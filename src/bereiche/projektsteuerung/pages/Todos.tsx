@@ -4,10 +4,11 @@
  * `TodoListe` steht als Seite „To-Do-Liste“ in der Seitenleiste – je Projekt
  * eine Karte, wie die Phasen in der Baubetriebsplanung, dazu „Ohne Projekt“ –
  * und als Reiter „To-Dos“ im Projekt (nur dessen Karte). Die Karten sind schlank:
- * Kopf nur mit dem Projekt und „Neues To-Do“, das die Eingabezeile unter den
+ * Kopf nur mit dem Projekt und dem blauen „+“ (Neues To-Do) – in Form und
+ * Lage wie die Erledigt-Haken darunter –, das die Eingabezeile unter den
  * vorhandenen Aufgaben öffnet – man schreibt die Liste fort; ein Klick auf
  * eine Zeile öffnet sie zum Bearbeiten. Erledigt wird mit dem
- * kleinen Haken des Planlaufmanagements (`ErledigtHaken`), daneben löscht der
+ * kleinen Haken des Planlaufmanagements (`ErledigtHaken`), davor löscht der
  * Papierkorb eine erledigte Aufgabe sofort, „Erledigte löschen“ im Filter
  * „Erledigt“ alle der Ansicht nach Rückfrage; eine Zeile, die
  * damit oder mit dem Stern die Auswahl verlässt, bleibt noch kurz stehen
@@ -406,9 +407,9 @@ export function TodoListe({
 }
 
 /**
- * Karte einer Gruppe: im Kopf das Projekt und „Neues To-Do“, darunter die
- * Aufgaben in der Reihenfolge der Liste und – erst nach „Neues To-Do“ – die
- * Zeile für die nächste Aufgabe dieser Gruppe.
+ * Karte einer Gruppe: im Kopf das Projekt und rechts das blaue „+“ (Neues
+ * To-Do, über den Erledigt-Haken), darunter die Aufgaben in der Reihenfolge der
+ * Liste und – erst nach dem „+“ – die Zeile für die nächste Aufgabe dieser Gruppe.
  */
 function TodoGruppe({
   projekt,
@@ -456,7 +457,7 @@ function TodoGruppe({
   const { data, addTodo, todosTauschen } = useStore();
   const toast = useToast();
   const [neu, setNeu] = useState({ text: '', termin: '' });
-  // Die Eingabezeile erscheint erst nach „Neues To-Do“ (oder geöffnet über „Aufgabe zu weiterem Projekt“)
+  // Die Eingabezeile erscheint erst nach dem „+“ (oder geöffnet über „Aufgabe zu weiterem Projekt“)
   const [eingabe, setEingabe] = useState(fokus);
   const feld = useRef<HTMLInputElement>(null);
   const knopf = useRef<HTMLButtonElement>(null);
@@ -517,11 +518,6 @@ function TodoGruppe({
           }
           actions={
             <>
-              {eintragbar ? (
-                <button ref={knopf} type="button" className="btn btn-primary btn-sm" onClick={oeffnen}>
-                  <Icon name="plus" size={13} /> Neues To-Do
-                </button>
-              ) : null}
               {/* Bei offener Eingabezeile nicht – deren Kreuz schließt nur die Zeile */}
               {onEntfernen && !eingabe ? (
                 <button
@@ -534,13 +530,26 @@ function TodoGruppe({
                   <Icon name="schliessen" size={15} />
                 </button>
               ) : null}
+              {/* Ganz rechts, in Form und Lage wie die Erledigt-Haken darunter */}
+              {eintragbar ? (
+                <button
+                  ref={knopf}
+                  type="button"
+                  className="btn btn-primary btn-sm ps-neu-knopf"
+                  title="Neues To-Do"
+                  aria-label={`Neues To-Do zu „${name}“`}
+                  onClick={oeffnen}
+                >
+                  <Icon name="plus" size={13} />
+                </button>
+              ) : null}
             </>
           }
         />
       </div>
       {todos.length === 0 ? (
         leer && !eingabe ? (
-          <p className="card-pad small tertiary pt-0">Noch keine Aufgaben – „Neues To-Do“ legt die erste an.</p>
+          <p className="card-pad small tertiary pt-0">Noch keine Aufgaben – das „+“ oben rechts legt die erste an.</p>
         ) : null
       ) : (
         <div className="table-scroll">
@@ -566,7 +575,7 @@ function TodoGruppe({
                     <motion.tr
                       key={t.id}
                       {...listenEintrag}
-                      className="clickable"
+                      className={fertig(t) ? 'clickable ps-fertig' : 'clickable'}
                       {...alsKlickZeile(() => onBearbeiten(t.id))}
                     >
                       <td className="text-center" onClick={(e) => e.stopPropagation()}>
@@ -648,7 +657,7 @@ function TodoGruppe({
                         >
                           <Icon name="runter" size={14} />
                         </button>
-                        <ErledigtHaken erledigt={fertig(t)} text={t.text} onUmschalten={() => onErledigen(t)} />
+                        {/* Der Papierkorb vor dem Haken: So stehen alle Haken rechts in einer Spalte, unter dem „+“ */}
                         {fertig(t) ? (
                           <button
                             type="button"
@@ -660,6 +669,7 @@ function TodoGruppe({
                             <Icon name="loeschen" size={14} />
                           </button>
                         ) : null}
+                        <ErledigtHaken erledigt={fertig(t)} text={t.text} onUmschalten={() => onErledigen(t)} />
                       </td>
                     </motion.tr>
                   );
