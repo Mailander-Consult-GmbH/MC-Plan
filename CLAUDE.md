@@ -645,8 +645,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   `lib/router.ts` – so öffnen die Kacheln der Übersicht sie); ein gelöschtes
   Projekt lässt seine Aufgaben ohne Projekt stehen. Sie zeigt je Projekt eine schlanke Karte
   (`TodoGruppe`: Kopf ohne Zahlen, die Eingabezeile unter den vorhandenen Aufgaben erst nach
-  „Neues To-Do“ – auf Wunsch ein blauer Knopf je Karte, bewusst abweichend von „ein Hauptknopf je
-  Ansicht“; Karten am Kopf umordnen, eine leere Projektkarte über „Leere Karte entfernen“
+  dem „+“ (Neues To-Do) – auf Wunsch ein blauer Knopf je Karte, bewusst abweichend von „ein
+  Hauptknopf je Ansicht“, nur mit dem Symbol, in Form und Größe wie der Erledigt-Haken und ganz
+  rechts im Kopf genau über der Spalte der Haken (`ps-neu-knopf`; was im Kopf dazukommt, steht
+  links davon); Karten am Kopf umordnen, eine leere Projektkarte über „Leere Karte entfernen“
   entfernen – „Ohne Projekt“ steht immer da und hat das Kreuz auf Wunsch nicht, ein Ausblenden
   von Karten mit Aufgaben gibt es auf Wunsch nicht mehr; gespeichert in
   `todoKarten` – Reihenfolge allein über `kartenOrdnen`/`kartenEinreihen` in `domain/todos.ts`);
@@ -654,8 +656,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   (`todosTauschen`), nicht sortiert. Aus dem Protokoll übernimmt `todosAusProtokoll`
   (`todoAusAufgabe` mit `herkunft`); ob eine Aufgabe schon dort ist, sagt allein `inTodoListe` –
   den Status gleicht nichts ab. Erledigt wird in der To-Do-Liste mit
-  `ErledigtHaken` (`components/erledigen.tsx`, der kleine Haken des Planlaufmanagements; daneben
-  bei erledigten der Papierkorb, im Filter „Erledigt“ „Erledigte löschen“ über `todosLoeschen`); eine
+  `ErledigtHaken` (`components/erledigen.tsx`, der kleine Haken des Planlaufmanagements; davor
+  bei erledigten der Papierkorb – der Haken bleibt der letzte Knopf der Zeile, unter dem „+“ –, im Filter „Erledigt“ „Erledigte löschen“ über `todosLoeschen`); eine
   Zeile, die dadurch die Auswahl verlässt, hält `useNachlauf` kurz an ihrem Platz – gespeichert
   wird sofort, nicht erst danach. Die Klasse `ps-haken` gehört dem Kästchen „erledigt“ im
   Protokolleditor; der Knopf heißt `ps-erledigt-haken`. Der Zähler an „To-Do-Liste“ in der

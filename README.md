@@ -1684,13 +1684,14 @@ Eine schlichte Liste für sich selbst, unabhängig von den Protokollen – als H
 **To-Do-Liste** in der Seitenleiste über alle Aufgaben und als Reiter **To-Dos** im Projekt mit
 dessen Aufgaben. In der Seitenleisten-Ansicht steht **je Projekt eine Karte** (wie die Phasen der
 Baubetriebsplanung; nach Projektnummer, zuletzt **Ohne Projekt**), im Projekt-Reiter nur die des
-Projekts. Die Karten sind schlank: im Kopf nur das Projekt und der blaue Knopf **Neues To-Do**,
-darunter die Aufgaben in engen Zeilen. Die Liste wird **fortgeschrieben**: **Neues To-Do** öffnet
-unter den Aufgaben der Karte die Zeile für die nächste (**Neue Aufgabe …**, auf Wunsch mit
+Projekts. Die Karten sind schlank: im Kopf nur das Projekt und rechts das blaue **+** (*Neues
+To-Do*) – so groß wie der Erledigt-Haken und genau über der Spalte der Haken –, darunter die
+Aufgaben in engen Zeilen. Die Liste wird **fortgeschrieben**: Das **+** öffnet unter den Aufgaben
+der Karte die Zeile für die nächste (**Neue Aufgabe …**, auf Wunsch mit
 Fälligkeit, **Hinzufügen** oder Eingabetaste) – sie gehört zum Projekt der Karte, bleibt nach dem
 Aufnehmen für die nächste offen und schließt mit Escape oder dem Kreuz. Hat ein Projekt noch keine
 Karte, öffnet **Aufgabe zu weiterem Projekt …** unter den Karten eine, gleich mit offener
-Eingabezeile. Im Filter **Erledigt** gibt es kein *Neues To-Do* und keine leere Karte *Ohne
+Eingabezeile. Im Filter **Erledigt** gibt es kein **+** und keine leere Karte *Ohne
 Projekt*.
 
 Die **Reihenfolge der Karten** bestimmt man selbst: Am **Kopf** einer Karte – überall außer auf
@@ -1699,7 +1700,7 @@ Tastaturfokus, verschieben ihn die Pfeiltasten um einen Platz. Eine Karte mit Au
 da; eine Projektkarte, deren letzte offene Aufgabe erledigt oder gelöscht ist, verschwindet von
 selbst. Die Karte *Ohne Projekt* steht immer da, auch leer – zum Eintragen. **Leer** bleiben kann
 sonst nur eine über *Aufgabe zu weiterem Projekt …* geöffnete Projektkarte – sie zeigt im Kopf das
-Kreuz **Leere Karte entfernen** (nicht, solange ihre Eingabezeile offen ist). Entfernt bleibt sie
+Kreuz **Leere Karte entfernen** links neben dem **+** (nicht, solange ihre Eingabezeile offen ist). Entfernt bleibt sie
 weg, bis sie wieder Aufgaben zeigt oder unter *Aufgabe zu weiterem Projekt …* gewählt wird.
 Reihenfolge und entfernte Karten bleiben gespeichert (auch in der Sicherung). Im Projekt-Reiter gibt
 es beides nicht – dort steht nur die eine Karte.
@@ -1713,13 +1714,14 @@ oder in den nächsten 7 Tagen), **Erledigt**, **Alle**, dazu nach Projekt (auch 
 und eine Suche; was in der Ansicht **Wichtig** neu eingetragen wird, ist wichtig. Ein Klick auf
 eine Zeile öffnet die Aufgabe zum Bearbeiten (Aufgabe, Projekt – ein anderes Projekt verschiebt
 sie in dessen Karte –, Fällig am, Notiz, wichtig, erledigt) und Löschen. Aufgaben aus einem
-Protokoll kommen über **In die To-Do-Liste** im Protokoll (siehe dort). Neben dem Haken einer
-erledigten Aufgabe löscht ein **Papierkorb** sie sofort; im Filter **Erledigt** löscht **Erledigte
+Protokoll kommen über **In die To-Do-Liste** im Protokoll (siehe dort). Vor dem Haken einer
+erledigten Aufgabe löscht ein **Papierkorb** sie sofort – so bleiben alle Haken in einer Spalte; im Filter **Erledigt** löscht **Erledigte
 löschen** nach einer Rückfrage alle erledigten der Ansicht (nach Projektauswahl und Suche, im
 Projekt-Reiter die des Projekts). Der Zähler am Menüpunkt nennt die fälligen und überfälligen
 Aufgaben – rot wie die Zähler der Projekte im Planlaufmanagement. Wird ein Projekt gelöscht,
 bleiben seine Aufgaben ohne Projekt stehen. Schmal stehen Stern und Text oben, Termin, Status,
-Pfeile, Haken und Papierkorb darunter; *Neues To-Do* bleibt rechts neben dem Projektnamen.
+Pfeile, Papierkorb und Haken darunter – bei erledigten Aufgaben statt des Termins nur „Erledigt
+am …“ –; das **+** bleibt rechts neben dem Projektnamen über den Haken.
 
 Die Listen bewegen sich wie die Menüleiste: Erledigt ist der Haken grün gefüllt und springt kurz
 auf, der Text wird durchgestrichen; die Zeile bleibt noch einen Augenblick an ihrem Platz – ein
