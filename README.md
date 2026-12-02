@@ -1076,7 +1076,8 @@ nennt ein Hinweis sie mit einem Verweis auf die Einstellungen des Projekts.
   in der Regel im Projektnamen, auch in der Einleitung; Fahrweg: Projektnummer, Projektname und
   Streckenabschnitte), ein Bild (wird auf höchstens 1600 px Breite
   verkleinert) und die Zeilen **Aufgestellt** und **Freigegeben** mit Ort, Datum, Funktion (OE) und
-  Name. Leere Felder füllt KaPlan vor (grau im Feld): aufgestellt vom Planlaufmanagement (eigener
+  Name. Leere Felder füllt KaPlan vor (als Vorschlag in Schriftfarbe im leeren Feld – wer etwas
+  einträgt, ersetzt ihn): aufgestellt vom Planlaufmanagement (eigener
   Kontakt, „PLM, Firma“, Datum der ersten Ausgabe), freigegeben von der Projektleitung („OE,
   Firma“); der Ort kommt aus der letzten Zeile der Anschrift. **Zuletzt geändert** wird nicht
   eingetragen: Die Zeile erscheint ab der zweiten Ausgabe mit deren Datum und der Person, die
@@ -2194,6 +2195,12 @@ Menüleiste, die selbst eine Karte ist:
   Überschriften in mittlerer Stärke, Beschriftungen klein und gedämpft, keine Versalien.
 * **Formen:** Knöpfe, Kennzeichen, Suchfeld, Reiter und Segmente sind Pillen; Felder haben 12 px
   Rundung.
+* **Eingabefelder:** Grau steht nur ein Platzhalter, der Beispiel oder Hinweis ist und beim Tippen
+  verschwindet. Ein Vorschlag, der ohne Eingabe gilt – im Pflichtenheft die Unterschriften aus den
+  Kontakten und die Bezeichnungen der Ansprechpartner-Zeilen und Gewerke, im Workflow-Editor die
+  Antworten „Ja“/„Nein“, im Terminnachweis die Tage „0“ –, steht in Schriftfarbe wie ein
+  Eintrag (`vorschlag` an `TextInput`). Gesperrte Felder (etwa der Projektname im Assistenten des
+  Pflichtenhefts) zeigen ihren Wert ebenfalls in Schriftfarbe, auf grauer Fläche.
 * **Symbole:** Lucide-Icons (`lucide-react`) über `Icon` in `src/shared/icons.tsx`.
 * **Bewegung** (`framer-motion`, `src/shared/bewegung.tsx`): Anklickbare Karten und Kennzahlen
   heben sich beim Überfahren an, Kennzahlen zählen hoch, Fortschrittsbalken wachsen, die Fläche des
