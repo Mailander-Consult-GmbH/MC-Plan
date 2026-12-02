@@ -508,7 +508,7 @@ function AnsprechpartnerVorschau({
                     return { ...p, zeilenNamen: namen };
                   })
                 }
-                placeholder={z.vorgabe}
+                vorschlag={z.vorgabe}
                 aria-label={`Bezeichnung der Zeile ${z.vorgabe}`}
               />
               <div className="small">
@@ -601,7 +601,7 @@ function GewerkNamen({ ph, aendern }: { ph: Pflichtenheft; aendern: (fn: (p: Pfl
                   return { ...p, gewerkNamen: namen };
                 })
               }
-              placeholder={g}
+              vorschlag={g}
             />
           </label>
         ))}

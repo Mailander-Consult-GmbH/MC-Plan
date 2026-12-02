@@ -15,7 +15,7 @@ import {
   type BausteinTon,
   type BausteinVerzeichnis,
 } from '../../../../../shared/bausteinEditor';
-import { TextInput } from '../../../../../shared/ui';
+import { TextInput, type TextInputProps } from '../../../../../shared/ui';
 
 /* ------------------------------------------------------------------ */
 /* Hilfen                                                              */
@@ -142,7 +142,7 @@ export function EntwurfFeld({
   wert,
   onChange,
   ...rest
-}: { wert: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+}: { wert: string; onChange: (v: string) => void } & Omit<TextInputProps, 'value' | 'onChange'>) {
   const [entwurf, setEntwurf] = useEntwurf(wert, onChange);
   return <TextInput value={entwurf} onChange={setEntwurf} {...rest} />;
 }
@@ -228,7 +228,10 @@ export function BildWahl({ wert, onChange }: { wert: string; onChange: (url: str
   );
 }
 
-/** Ort, Datum, Funktion (OE) und Name einer Unterschriftszeile; die Vorbelegung steht grau im Feld. */
+/**
+ * Ort, Datum, Funktion (OE) und Name einer Unterschriftszeile; die Vorbelegung steht als
+ * Vorschlag in Schriftfarbe im leeren Feld (`vorschlag`) – sie gilt, solange nichts eingetragen ist.
+ */
 export function UnterschriftFelder({
   label,
   wert,
@@ -244,7 +247,7 @@ export function UnterschriftFelder({
     <div className="phe-unterschrift">
       <div className="phe-unterschrift-titel">{label}</div>
       <div className="phe-unterschrift-felder">
-        <EntwurfFeld wert={wert.ort} onChange={(v) => onChange({ ort: v })} placeholder={vorgabe.ort || 'Ort'} aria-label={`${label}: Ort`} />
+        <EntwurfFeld wert={wert.ort} onChange={(v) => onChange({ ort: v })} vorschlag={vorgabe.ort} placeholder="Ort" aria-label={`${label}: Ort`} />
         <TextInput
           type="date"
           value={wert.datum ?? ''}
@@ -255,10 +258,11 @@ export function UnterschriftFelder({
         <EntwurfFeld
           wert={wert.funktion}
           onChange={(v) => onChange({ funktion: v })}
-          placeholder={vorgabe.funktion || 'Funktion (OE)'}
+          vorschlag={vorgabe.funktion}
+          placeholder="Funktion (OE)"
           aria-label={`${label}: Funktion (OE)`}
         />
-        <EntwurfFeld wert={wert.name} onChange={(v) => onChange({ name: v })} placeholder={vorgabe.name || 'Name'} aria-label={`${label}: Name`} />
+        <EntwurfFeld wert={wert.name} onChange={(v) => onChange({ name: v })} vorschlag={vorgabe.name} placeholder="Name" aria-label={`${label}: Name`} />
       </div>
     </div>
   );
