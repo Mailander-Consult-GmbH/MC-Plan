@@ -1733,8 +1733,9 @@ function SchrittDetails({
                 <div key={a.id} className={`wf-antwort-karte ${n === 0 ? 'standard' : ''}`}>
                   <div className="wf-antwort-zeile">
                     <span className="wf-punkt" />
+                    {/* Leer gilt beim Speichern die Vorgabe („Ja“, „Nein“, „Antwort …“) – sie steht als Vorschlag in Schriftfarbe */}
                     <input
-                      className="input"
+                      className="input vorschlag"
                       value={a.text}
                       placeholder={STANDARD_ANTWORTEN[n] ?? `Antwort ${n + 1}`}
                       aria-label={`Antwort ${n + 1}`}

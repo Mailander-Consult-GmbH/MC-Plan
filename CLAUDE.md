@@ -198,6 +198,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   Töne zeigt ein Ampelpunkt, `red` die Verlaufskarte), `Progress`, `Badge`, `Avatar`, `Callout`
   (Symbol aus dem `icon`-Zeichen: „i“, „!“, „✓“), `EmptyState` (Symbol in runder, zart blauer
   Fläche), `Search` (Pille), `Segmented` (blaue Fläche gleitet), `Modal`, `ConfirmDialog`.
+* **Eingabefelder:** Ein grauer `placeholder` ist nur Beispiel oder Hinweis. Gilt ein Wert, wenn
+  nichts eingetragen ist (Vorbelegung aus Kontakten, Katalog oder Vorgabe), steht er als
+  `vorschlag` an `TextInput` (bzw. `EntwurfFeld`; an einem eigenen `<input>` die Klasse
+  `input vorschlag`) – in Schriftfarbe, nicht grau. Gesperrte Felder (`:disabled`) zeigen ihren
+  Wert in Schriftfarbe auf `--bg-subtle`, nicht blass (beides in `global.css`).
 * **Knöpfe:** `.btn` weiße Pille mit feiner Linie, `.btn-primary` blaue Pille – **ein** Hauptknopf
   je Ansicht –, `.btn-ghost`, `.btn-outline`, `.btn-icon` (rund). Löschen: der Auslöser ist
   `.btn-danger` (rote Schrift), die Bestätigung `.btn-primary.btn-rot` (rot gefüllt) – nicht per

@@ -413,7 +413,7 @@ function ZuordnenZeile({
       <span>
         <SeiteBadge seite={seite} />
       </span>
-      <TextInput value={tage} onChange={onTage} inputMode="numeric" placeholder="0" aria-label={`Tage ${SEITE_LABEL[seite]}`} />
+      <TextInput value={tage} onChange={onTage} inputMode="numeric" vorschlag="0" aria-label={`Tage ${SEITE_LABEL[seite]}`} />
       <span className="pl-zuordnen-grund">
         <TextInput
           value={grund}
