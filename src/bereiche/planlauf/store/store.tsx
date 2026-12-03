@@ -230,11 +230,12 @@ interface StoreValue {
   abbrechenRun: (runId: ID, grund: string, art: AbbruchArt, neuerIndex: string | null) => void;
   /**
    * Bricht einen Lauf wegen eines neuen Index (bzw. einer neuen Ausgabe) ab,
-   * hebt den Eintrag auf den neuen Index und beginnt einen neuen Lauf mit
-   * derselben Kette (alle Lauffelder zurückgesetzt) – in einem Schritt.
-   * Liefert die Kennung des neuen Laufs.
+   * hebt den Eintrag auf den neuen Index samt dessen Eingang Soll (null: Termine
+   * ab dem Start) und beginnt einen neuen Lauf mit derselben Kette (alle
+   * Lauffelder zurückgesetzt) – in einem Schritt. Der Basisplan des neuen Laufs
+   * rechnet schon mit dem neuen Eingang Soll. Liefert die Kennung des neuen Laufs.
    */
-  neuerIndexStarten: (runId: ID, grund: string, neuerIndex: string) => ID | null;
+  neuerIndexStarten: (runId: ID, grund: string, neuerIndex: string, eingangSoll: ISODate | null) => ID | null;
   /**
    * Beginnt einen laufenden Planlauf mit einem (anderen) Workflow von vorn:
    * Der bisherige Lauf endet als „neu gestartet“ und bleibt zum Nachschlagen
@@ -767,7 +768,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         laufAendern(d, runId, (r) => ({ ...r, ...abbruch(art, grund, v.heute ?? today()), abbruchNeuerIndex: neuerIndex })),
       ),
 
-    neuerIndexStarten: (runId, grund, neuerIndex) => {
+    neuerIndexStarten: (runId, grund, neuerIndex, eingangSoll) => {
       const vorher = data.runs.find((r) => r.id === runId);
       if (!vorher || vorher.status !== 'laufend' || !neuerIndex.trim()) return null;
       if (!data.documents.some((x) => x.id === vorher.documentId)) return null;
@@ -776,7 +777,10 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const alt = d.runs.find((r) => r.id === runId);
         if (!alt || alt.status !== 'laufend') return d;
         const heute = v.heute ?? today();
-        const documents = d.documents.map((x) => (x.id === alt.documentId ? { ...x, index: neuerIndex } : x));
+        // Das Eingang Soll gehört zum Index: Es gilt ab jetzt für den neuen Lauf und seinen Basisplan (mitBasis)
+        const documents = d.documents.map((x) =>
+          x.id === alt.documentId ? { ...x, index: neuerIndex, eingangSoll: eingangSoll || null } : x,
+        );
         const eintrag = documents.find((x) => x.id === alt.documentId);
         if (!eintrag) return d;
         const lauf: PlanRun = {

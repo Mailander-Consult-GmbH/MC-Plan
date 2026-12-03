@@ -49,7 +49,6 @@ import {
   hatEigenenPlanlauf,
   istPrueferRolle,
   verzeichnisGebuendelt,
-  type AbbruchArt,
   type ID,
   type Nachweis,
   type PlanDocument,
@@ -87,6 +86,7 @@ import {
   TextInput,
 } from '../../../../shared/ui';
 import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
+import { AbbruchDialog } from '../../components/AbbruchDialog';
 import { EmailDialog } from '../../components/EmailDialog';
 import { useSchrittStatus } from '../../components/SchrittStatus';
 import { LaufSchritte } from '../../components/AblaufVorschau';
@@ -150,8 +150,6 @@ export function PlanlaufDetail({
     data,
     aenderungenAnwenden,
     deleteRun,
-    abbrechenRun,
-    neuerIndexStarten,
     planHerausloesen,
     verzeichnisAufteilen,
   } = useStore();
@@ -948,24 +946,7 @@ export function PlanlaufDetail({
       ) : null}
 
       {abbrechen ? (
-        <AbbruchDialog
-          run={run}
-          doc={doc}
-          onClose={() => setAbbrechen(false)}
-          onAbbrechen={(grund, art, neuerIndex) => {
-            if (art === 'neuer_index' && doc) {
-              // Abbrechen, Eintrag auf den neuen Index heben und neu beginnen – ein Schritt im Store
-              const id = neuerIndexStarten(run.id, grund, neuerIndex);
-              if (id) {
-                toast(`Neuer Planlauf mit ${INDEX_LABEL[doc.kind]} ${neuerIndex} gestartet.`);
-                oeffneLauf?.(id);
-              }
-              return;
-            }
-            abbrechenRun(run.id, grund, art, null);
-            toast('Planlauf abgebrochen – er bleibt in der Projektansicht sichtbar.');
-          }}
-        />
+        <AbbruchDialog run={run} doc={doc} onClose={() => setAbbrechen(false)} onNeuerLauf={(id) => oeffneLauf?.(id)} />
       ) : null}
 
       {laufLoeschen ? (
@@ -1315,117 +1296,6 @@ function NeustartDialog({
           onZuruecksetzen={() => wechseln(templateId)}
           neuerLauf
         />
-      </div>
-    </Modal>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-
-function AbbruchDialog({
-  run,
-  doc,
-  onClose,
-  onAbbrechen,
-}: {
-  run: PlanRun;
-  doc: PlanDocument | undefined;
-  onClose: () => void;
-  onAbbrechen: (grund: string, art: AbbruchArt, neuerIndex: string) => void;
-}) {
-  const toast = useToast();
-  const [grund, setGrund] = useState('');
-  const [art, setArt] = useState<AbbruchArt>('ersatzlos');
-  const [neuerIndex, setNeuerIndex] = useState('');
-
-  const indexBezeichnung = doc ? INDEX_LABEL[doc.kind] : 'Index';
-
-  return (
-    <Modal
-      titel="Planlauf abbrechen"
-      sub={run.name}
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" className="btn" onClick={onClose}>
-            Zurück
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary btn-rot"
-            onClick={() => {
-              if (!grund.trim()) {
-                toast('Bitte einen Grund angeben.');
-                return;
-              }
-              if (art === 'neuer_index' && !neuerIndex.trim()) {
-                toast(`Bitte ${indexBezeichnung} angeben.`);
-                return;
-              }
-              onAbbrechen(grund.trim(), art, neuerIndex.trim());
-              onClose();
-            }}
-          >
-            {art === 'neuer_index' ? 'Abbrechen und neu starten' : 'Planlauf abbrechen'}
-          </button>
-        </>
-      }
-    >
-      <div className="stack" style={{ gap: 14 }}>
-        <Field label="Art des Abbruchs">
-          <div className="stack" style={{ gap: 8 }}>
-            <label className="checkbox">
-              <input
-                type="radio"
-                name="abbruchart"
-                checked={art === 'ersatzlos'}
-                onChange={() => setArt('ersatzlos')}
-              />
-              Ersatzlos – der Eintrag wird nicht weiterverfolgt
-            </label>
-            <label className="checkbox">
-              <input
-                type="radio"
-                name="abbruchart"
-                checked={art === 'neuer_index'}
-                onChange={() => setArt('neuer_index')}
-              />
-              {doc?.kind === 'verzeichnis' ? 'Neue Ausgabe' : 'Neuer Index'} – der Planlauf beginnt damit von vorn
-            </label>
-          </div>
-        </Field>
-
-        {art === 'neuer_index' ? (
-          <Field
-            label={`${indexBezeichnung} des neuen Planlaufs`}
-            hint={`Der Eintrag erhält ${indexBezeichnung} „${neuerIndex || '…'}“; der Planlauf wird mit denselben Schritten neu begonnen.`}
-          >
-            <TextInput
-              value={neuerIndex}
-              onChange={setNeuerIndex}
-              autoFocus
-              placeholder={doc?.kind === 'verzeichnis' ? 'z.B. 03' : 'z.B. D'}
-            />
-          </Field>
-        ) : (
-          <Callout icon="i">
-            Der Lauf bleibt im Reiter „Planläufe“ ausgegraut sichtbar, sein Grund steht hier am Planlauf. In den
-            übergeordneten Ansichten (Übersicht, Fristen) erscheint er nicht mehr.
-          </Callout>
-        )}
-
-        <Field label="Grund des Abbruchs" hint="steht am Planlauf und in der Langfassung des Exports">
-          <TextArea
-            value={grund}
-            onChange={setGrund}
-            rows={3}
-            placeholder={
-              art === 'neuer_index'
-                ? 'z.B. Planinhalt geändert, Neuvorlage erforderlich'
-                : 'z.B. Planinhalt entfällt, Leistung neu beauftragt'
-            }
-          />
-        </Field>
       </div>
     </Modal>
   );

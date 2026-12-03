@@ -218,10 +218,14 @@ export function recalcRun(
   doc?: { eingangSoll: ISODate | null },
   heute: ISODate | null = today(),
 ): PlanRun {
-  // Ein neu gestarteter bzw. durch eine Sicherung ersetzter Lauf bleibt zum
-  // Nachschlagen so stehen, wie er endete – ein neues Eingang Soll des Eintrags
-  // gilt nur noch für den neuen Lauf.
-  if (run.status === 'abgebrochen' && (run.abbruchArt === 'neu_gestartet' || run.abbruchArt === 'aus_sicherung')) {
+  // Ein neu gestarteter, durch einen neuen Index bzw. eine neue Ausgabe oder
+  // durch eine Sicherung ersetzter Lauf bleibt zum Nachschlagen so stehen, wie
+  // er endete – ein neues Eingang Soll des Eintrags gilt nur noch für den neuen
+  // Lauf (sonst bekäme der erste Schritt des alten Index nachträglich dessen Soll).
+  if (
+    run.status === 'abgebrochen' &&
+    (run.abbruchArt === 'neu_gestartet' || run.abbruchArt === 'neuer_index' || run.abbruchArt === 'aus_sicherung')
+  ) {
     return run;
   }
   const arbeitstage = project?.settings.fristenInArbeitstagen ?? true;
