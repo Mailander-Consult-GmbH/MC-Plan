@@ -440,15 +440,45 @@ function kontaktInhalt(c: Contact): string {
 }
 
 /**
+ * Für die Prüfsumme stehen statt der Nummern der Anlagen feste Zeichen: Ein
+ * Kapitel, das hinzukommt, entfällt oder umgestellt wird, lässt die Anlagen
+ * nachrücken – die Kapitel, die eine Anlage nennen, gelten deshalb nicht als
+ * geändert.
+ */
+const ANLAGEN_OHNE_NUMMER: Record<string, string> = {
+  anlagePlanlaeufe: '[Anlage].1',
+  anlagePlancodierung: '[Anlage].2',
+  anlageAenderungsindex: '[Anlage].3',
+};
+
+/**
  * Inhalt des Pflichtenhefts je Stelle, so wie er gedruckt wird – zum
  * Erkennen von Änderungen zwischen zwei Ausgaben. Schlüssel: `deckblatt`,
  * `ab:<Abschnitt>` (Titel und Text), `ap:<Abschnitt>|<Zeile>` (je Zeile der
  * Ansprechpartner bzw. je Person des Planlaufmanagements), `wf:<Workflow>`,
  * `wfhinweis`, `pc:<Kategorie>` und `pchinweis`. Die Unterschriften zählen
- * nicht dazu, ebenso wenig Nummern: Umgestellte Kapitel gelten nicht als geändert.
+ * nicht dazu, ebenso wenig Nummern – die der Kapitel nicht und die der Anlagen
+ * im Text nicht (`ANLAGEN_OHNE_NUMMER`): Umgestellte Kapitel gelten nicht als
+ * geändert. Mit `bisherigeAnlage` (Nummer des Anlagenverzeichnisses) rechnet
+ * sie wie die Fassungen davor, die die Nummern der Anlagen einsetzten – nur
+ * für `offeneAenderungen`.
  */
-export function pflichtenheftStand(data: AppData, project: Project, ph: Pflichtenheft): Record<string, PflichtenheftStandEintrag> {
-  const werte = platzhalterWerte(data, project, ph);
+export function pflichtenheftStand(
+  data: AppData,
+  project: Project,
+  ph: Pflichtenheft,
+  bisherigeAnlage?: string,
+): Record<string, PflichtenheftStandEintrag> {
+  const werte = {
+    ...platzhalterWerte(data, project, ph),
+    ...(bisherigeAnlage === undefined
+      ? ANLAGEN_OHNE_NUMMER
+      : {
+          anlagePlanlaeufe: `${bisherigeAnlage}.1`,
+          anlagePlancodierung: `${bisherigeAnlage}.2`,
+          anlageAenderungsindex: `${bisherigeAnlage}.3`,
+        }),
+  };
   const nummern = kapitelNummern(ph.abschnitte);
   const anlage = anlagenNummer(ph.abschnitte);
   const stand: Record<string, PflichtenheftStandEintrag> = {};
@@ -492,6 +522,30 @@ export function pflichtenheftStand(data: AppData, project: Project, ph: Pflichte
   }
   setzen('pchinweis', `Anl. ${anlage}.2`, 'Hinweis zur Plancodierung', ph.plancodierung.hinweis);
   return stand;
+}
+
+/**
+ * Was sich seit der letzten Ausgabe geändert hat – die Einträge, die die
+ * nächste Ausgabe vorschlägt; leer ohne früheren Stand. Stände aus Fassungen
+ * vor `ANLAGEN_OHNE_NUMMER` rechneten die Nummern der Anlagen in die
+ * Prüfsumme ein – mit der Nummer des Anlagenverzeichnisses, die ihre Stelle
+ * „Anl. <Nummer>.1“ des Hinweises zu den Ablaufdiagrammen festhält: Gleicht
+ * der gespeicherte Wert dem so gerechneten, ist die Stelle unverändert (die
+ * nächste Ausgabe speichert den Stand neu).
+ */
+export function offeneAenderungen(data: AppData, project: Project, ph: Pflichtenheft): { stelle: string; text: string }[] {
+  const alt = ph.stand;
+  if (!alt) return [];
+  const neu = pflichtenheftStand(data, project, ph);
+  const bisherigeAnlage = /^Anl\. (\d+)\.1$/.exec(alt.wfhinweis?.stelle ?? '')?.[1];
+  let bisher: Record<string, PflichtenheftStandEintrag> | null = null;
+  for (const [k, e] of Object.entries(neu)) {
+    const a = alt[k];
+    if (!a || a.wert === e.wert || bisherigeAnlage === undefined) continue;
+    bisher ??= pflichtenheftStand(data, project, ph, bisherigeAnlage);
+    if (bisher[k]?.wert === a.wert) neu[k] = { ...e, wert: a.wert };
+  }
+  return aenderungenErmitteln(alt, neu);
 }
 
 /**

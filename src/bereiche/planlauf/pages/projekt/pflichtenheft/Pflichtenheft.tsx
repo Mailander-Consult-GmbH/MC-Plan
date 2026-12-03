@@ -20,14 +20,13 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   PFLICHTENHEFT_LOGO,
   PFLICHTENHEFT_STIL,
-  aenderungenErmitteln,
   ansprechpartnerZeilen,
   eigenerKontakt,
   kapitelNummern,
   letzteAenderung,
+  offeneAenderungen,
   pflichtenheftAufbereiten,
   pflichtenheftHtml,
-  pflichtenheftStand,
   platzhalterWerte,
   unterschriftVorgabe,
   unterschriftWert,
@@ -722,7 +721,7 @@ function AusgabenKarte({
   aendern: (fn: (p: Pflichtenheft) => Pflichtenheft) => void;
 }) {
   const { data } = useStore();
-  const offen = ph.stand ? aenderungenErmitteln(ph.stand, pflichtenheftStand(data, project, ph)) : [];
+  const offen = offeneAenderungen(data, project, ph);
   const eintragAendern = (ausgabeId: string, id: string, text: string | null) =>
     aendern((p) => ({
       ...p,

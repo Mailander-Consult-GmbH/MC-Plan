@@ -1,9 +1,9 @@
 /**
  * „Als PDF ausgeben“: Vor dem Druck vermerkt KaPlan die Ausgabe. Die erste
  * gilt als Aufstellung; danach vergleicht es den Inhalt mit dem Stand der
- * letzten Ausgabe (`pflichtenheftStand`, `aenderungenErmitteln`) und schlägt
- * die Einträge für den Änderungsindex vor – änderbar und abwählbar. Ohne
- * Änderungen druckt es sofort. „Als Vorabzug drucken“ druckt den aktuellen
+ * letzten Ausgabe (`offeneAenderungen`) und schlägt die Einträge für den
+ * Änderungsindex vor – änderbar und abwählbar. Ohne Änderungen druckt es
+ * sofort. „Als Vorabzug drucken“ druckt den aktuellen
  * Stand, als Vorabzug gekennzeichnet (Deckblatt und Fuß jeder Seite), ohne
  * eine Ausgabe oder Änderungen festzuhalten – etwa zur Abstimmung.
  */
@@ -11,10 +11,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   PFLICHTENHEFT_LOGO,
   PFLICHTENHEFT_STIL,
-  aenderungenErmitteln,
+  offeneAenderungen,
   pflichtenheftDateiname,
   pflichtenheftHtml,
-  pflichtenheftStand,
 } from '../../../domain/pflichtenheft';
 import type { AppData, Pflichtenheft, Project } from '../../../domain/types';
 import { useStore } from '../../../store/store';
@@ -39,7 +38,7 @@ export function AusgabeDialog({ project, ph, onClose }: { project: Project; ph: 
   const toast = useToast();
   const erst = ph.ausgaben.length === 0;
   const vorschlag = useMemo(
-    () => (ph.stand ? aenderungenErmitteln(ph.stand, pflichtenheftStand(data, project, ph)) : []),
+    () => offeneAenderungen(data, project, ph),
     // Nur beim Öffnen ermitteln – sonst ersetzte jede Eingabe die bearbeiteten Einträge
     [],
   );
