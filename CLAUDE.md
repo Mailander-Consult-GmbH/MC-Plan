@@ -379,7 +379,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   Farbe), die mitgelieferten Funktionen (`FUNKTIONS_KATALOG`: Art, Bezeichnung **ohne** Gewerk,
   Gewerk oder `null`, Kürzel; `KATALOG_GEWERKE`) und die Umbenennungen früherer Bezeichnungen
   (`FUNKTIONS_UMBENENNUNGEN` mit `umbenannt` für eine Funktion und `umbenannterVerweis` für eine
-  Stelle, die nur den Namen nennt). Die **Art ist ein Merkmal** jeder Funktion (`art`) und die
+  Stelle, die nur den Namen nennt), dazu gleichbedeutende Bezeichnungen (`FUNKTIONS_SYNONYME`,
+  `synonymVon` – nur fachlich sichere Entsprechungen; sie stellen keinen Bestand um, sondern helfen
+  allein beim Erkennen im Funktionen-Import des Planlaufmanagements). Die **Art ist ein Merkmal** jeder Funktion (`art`) und die
   erste Ebene der Gliederung in den Listen – **nicht Teil des Schlüssels**: Erkannt wird eine
   Funktion überall an Bezeichnung + Gewerk (`funktionsSchluessel`), jede Bezeichnung steht im
   Katalog in genau einer Art. `artVon`/`artAus` liefern die Art zu einer Bezeichnung (Katalog,
@@ -495,6 +497,19 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `standardFunktionAendern` (hinter `updateStandardRolle`, liefert die Zahl der Workflows und
     Projekte) zieht ebenso die übergreifenden Workflows mit und – über `funktionAendern` – die
     Funktionen dieser Bezeichnung in den Projekten (in jedem Gewerk),
+  * `domain/besetzung.ts` Besetzung der Funktionen eines Projekts als reine Funktionen: Store-Aktionen
+    `funktionBesetzen` und `personErsetzen` (je ein `mutate`; „Person ersetzen“ gibt alle
+    Funktionen einer Person weiter, sie bleibt ohne Funktion im Projekt) und die Rückfragen des
+    Besetzungsdialogs – `vorhandenePerson` (gleiche E-Mail, sonst gleicher Name: nicht still doppelt
+    anlegen), `identitaetGeaendert` (Name oder E-Mail überschrieben: berichtigen oder neue Person),
+    `besetzungsWechsel` (welche offenen Schritte laufender Planläufe die Person wechseln – gerechnet
+    mit `zustaendigkeitenNachziehen`, keine eigene Zuständigkeitsregel) und `anstehendeBehalten`
+    (anstehende bleiben von Hand bei der bisherigen Person),
+  * `domain/funktionErkennen.ts` Funktion aus dem Text einer Liste erkennen (`funktionErkennen`:
+    genau, frühere, gleichbedeutende, volle Bezeichnung mit Gewerk, eindeutiges Kürzel – geraten
+    wird nicht) und Vorschläge für eine neue Funktion, die kein Workflow nennt
+    (`aehnlicheFunktionen`); nur für den Funktionen-Import (`pages/projekt/RollenImport.tsx`), der
+    Import der Projektsteuerung sucht weiter mit `funktionSuchen`,
   * `domain/abgleich.ts` selektiver Abgleich mit einer Sicherung; Verweise zwischen Objekten
     stehen zentral in `VERWEISFELDER`. Funktionen ordnet er über die Kennung zu, dann über die
     Kennung ohne angehängtes „~Gewerk“ bei gleichem Gewerk (`kennungOhneGewerk`, auch für

@@ -392,7 +392,12 @@ Art, in der eine Funktion besetzt ist; unter *Alle* mit Gruppenzeilen), das Gewe
 Abzeichen an der Funktion und als Filter neben der Suche (mit den Gewerken, in denen eine Funktion
 besetzt ist). **Person hinzufügen** öffnet die Besetzung: die Funktion aus allen Funktionen des
 Projekts wählen (nach Art gruppiert, am Ende **+ Neue Funktion anlegen …**) und die Person dazu –
-neu erfasst oder eine, die das Projekt schon führt; sie bekommt die Funktion zusätzlich. Je
+neu erfasst oder eine, die das Projekt schon führt; sie bekommt die Funktion zusätzlich. Wer eine
+Person **neu erfasst, die das Projekt schon führt** (gleiche E-Mail, ohne E-Mail gleicher Vor- und
+Nachname), legt sie nicht stillschweigend doppelt an: Der Dialog „Person schon im Projekt“ fragt, ob
+die Funktion dieser Person zusätzlich zugewiesen werden soll – **Funktion zuweisen** nimmt die
+vorhandene Person („Was bei der Person schon steht, bleibt; leere Felder werden aus Ihren Angaben
+ergänzt.“), *Trotzdem neu anlegen* legt eine zweite an. Je
 Funktion steht in der Zeile, wer sie ausfüllt; ein Klick öffnet die Besetzung, in der eine im Projekt
 bekannte Person übernommen oder eine neue mit Anrede, Firma, Organisationseinheit (OE), E-Mail,
 Telefon, Mobil und Anschrift erfasst
@@ -400,6 +405,35 @@ wird – dazu die Felder **SharePoint-Link Eingang** (Ordner, in dem die Unterla
 bereitliegen) und **SharePoint-Link Ausgang** (Ordner, in den sie ihre Unterlagen hochlädt) für die
 Versandmail; hinterlegte Links stehen als kleine Links unter den Kontaktdaten in der Liste. Jede Funktion wird von genau einer Person ausgefüllt; eine Person kann mehrere Funktionen
 haben.
+
+Die **Angaben einer Person gelten überall, wo sie geführt wird** – in allen ihren Funktionen und
+über das Projektregister auch in den anderen Bereichen. Das sagt der Hinweis unter der gewählten
+Person: „Geänderte Angaben gelten für diese Person überall, wo sie geführt wird. Übernimmt jemand
+anderes, hier die Person wählen oder „– neue Person erfassen –“.“ Überschreibt man in der Besetzung
+einer Funktion Vorname, Nachname oder E-Mail der Person (ein bisher leeres Feld zu füllen oder nur
+die Groß- und Kleinschreibung zu ändern, zählt nicht), fragt der Dialog „Name oder E-Mail geändert“
+nach: **Angaben berichtigen** – dieselbe Person, die Kurzmeldung sagt „Angaben von … berichtigt.“ –
+oder **Neue Person anlegen**: Sie übernimmt die Funktion, die bisherige bleibt mit ihren Angaben im
+Projekt. Von den Personen ohne Funktion aus pflegt der Dialog ausdrücklich die Angaben der Person
+und fragt nicht.
+
+Gibt eine Besetzung **offene Schritte laufender Planläufe an eine andere Person**, fragt der Dialog
+„Zuständigkeit wechselt“ vorher, wie viele es sind und wie viele davon gerade anstehen („Damit gehen
+2 offene Schritte in 1 laufenden Planlauf von … an … – 1 davon steht gerade an.“). Mit dem Haken
+*Anstehende Schritte bei … lassen* bleibt die bisherige Person an den anstehenden Schritten von Hand
+eingetragen (das Änderungsprotokoll vermerkt „Zuständig für „…“ bleibt von Hand: …“), die übrigen
+offenen gehen an die neue; **Besetzung wechseln** speichert, und die Kurzmeldung nennt, wie viele
+Schritte übergeben wurden und wie viele bei der bisherigen Person bleiben.
+
+**Person ersetzen** (in der Besetzung einer Funktion, nicht beim Planlaufmanagement): Scheidet eine
+Person aus – etwa bei einem Prüferwechsel –, übernimmt eine andere **alle ihre Funktionen auf
+einmal**: eine Person aus dem Projekt (sie behält ihre Funktionen und bekommt diese dazu) oder eine
+neu erfasste (*Übernimmt*; führt das Projekt sie schon, fragt der Dialog wie beim Hinzufügen). Der
+Dialog nennt die Funktionen und wie viele offene Schritte laufender Planläufe dadurch die Person
+wechseln, mit demselben Haken für die anstehenden (sonst: „Kein offener Schritt eines laufenden
+Planlaufs wechselt dadurch die Person.“); **Funktionen übergeben** speichert. Die ausscheidende
+Person bleibt ohne Funktion im Projekt – erledigte Schritte nennen sie weiter –, die Kurzmeldung
+sagt es („… steht jetzt unter „Personen ohne Funktion“.“).
 
 Die unbesetzten Funktionen erscheinen im Projekt nur in dieser Auswahl – an der unbesetzten Funktion
 eines Gewerks steht dort, wer über die übergreifende Funktion einspringt („es gilt die übergreifende
@@ -449,7 +483,20 @@ Bezeichnung** – Listen nach der Vorlage vor dem Funktionskatalog nennen „Fac
 „Bauvorlageberechtiger“ oder „Bau AN“, in einem Gewerk auch „Bauüberwachung“ – meint die Funktion,
 die heute anders heißt: Die Zeile besetzt „Planprüfer“, „Bauvorlageberechtigter“, „Auftragnehmer“
 bzw. „Bauüberwacher“, und die Vorschau sagt, wie die Funktion jetzt heißt. Führt das Projekt die
-frühere Bezeichnung selbst noch, gilt sie wörtlich. Personen, die
+frühere Bezeichnung selbst noch, gilt sie wörtlich. Erkannt wird eine Funktion außerdem
+– in dieser Reihenfolge – an einer **gleichbedeutenden Bezeichnung** (eine kleine Tabelle im
+Funktionskatalog: „Prüfsachverständiger“ und „PSV“ meinen „Planprüfer“, „BVB“ meint
+„Bauvorlageberechtigter“), an der **vollen Bezeichnung mit Gewerk** („Planprüfer TK“, auch „Planprüfer
+(TK)“, ohne Spalte *Gewerk*; nennt die Zeile ein Gewerk, muss es dasselbe sein) und an einem
+**eindeutigen Kürzel** („PSV KIB“; mit Gewerk in der Zeile auch ohne den Gewerkzusatz). Geraten wird
+nicht: Ist der Text das Kürzel mehrerer Funktionen, sagt es die Vorschau (ohne Gewerk gilt nur die
+eine übergreifende darunter). Legte eine Zeile danach eine **neue Funktion an, die kein Workflow
+nennt** – Schritte fänden diese Person nicht –, warnt die Vorschau in Orange („kein Workflow nennt
+„…“ – meinten Sie „…“?“) und bietet in der Spalte *Funktion* je Zeile eine Auswahl: *Neue Funktion
+anlegen* (Vorgabe), *Ohne Funktion – nur die Person hinterlegen*, die Vorschläge unter *Meinten Sie …*
+(nach Kürzel, gleichbedeutender Bezeichnung, enthaltenen Wörtern und Tippfehlern, die Funktionen
+im Gewerk der Zeile und die, die ein Workflow nennt, zuerst) und alle Funktionen des Projekts nach
+Art. Die Kurzmeldung nennt danach, wie viele angelegte Funktionen kein Workflow nennt. Personen, die
 es im Projekt schon gibt, werden aktualisiert; eine leere Zelle oder fehlende Spalte heißt „keine
 Angabe“ und lässt stehen, was bei der Person schon eingetragen ist (Telefon, Firma, Anschrift,
 SharePoint-Links …), mehrere Zeilen derselben Person ergänzen einander. Erkannt wird eine Person
@@ -2192,8 +2239,10 @@ src/
                  Speicherns: useRegisterSpeicherZustand; nicht Gespeichertes übersteht das
                  Speichern eines anderen Fensters: eigeneAenderungenNachziehen)
     funktionskatalog.ts  Arten der Funktionen, Katalog der mitgelieferten Funktionen
-                 (Bezeichnung, Gewerk, Kürzel, Art), Umbenennungen früherer Bezeichnungen und die
-                 Hilfen dazu (artVon, funktionenVergleich, nachArt, kuerzelFuerGewerk, artAusText)
+                 (Bezeichnung, Gewerk, Kürzel, Art), Umbenennungen früherer Bezeichnungen,
+                 gleichbedeutende Bezeichnungen für den Funktionen-Import des Planlaufmanagements
+                 (FUNKTIONS_SYNONYME, synonymVon) und die Hilfen dazu (artVon,
+                 funktionenVergleich, nachArt, kuerzelFuerGewerk, artAusText)
     FunktionsArten.tsx   Reiter je Art, Gruppenzeile, Auswahl der Art, Filter und Abzeichen des
                  Gewerks – für die Funktionslisten beider Bereiche
     abgleich.ts  Abgleich Bereich ↔ Register als reine Funktionen (uebertragen, abgleichen),
@@ -2230,6 +2279,10 @@ src/
         bestand.ts   Ablauf von mutate, Löschen mit Löschvermerk, Sammelaktionen, Funktionen
                      ändern (funktionAendern, standardFunktionAendern – Umbenennen zieht
                      Schritte und E-Mail-Regeln mit)
+        besetzung.ts Besetzung der Funktionen eines Projekts: Funktion besetzen, Person ersetzen,
+                     Person schon im Projekt, geänderte Angaben, Wechsel offener Schritte
+        funktionErkennen.ts  Funktion aus dem Text einer Liste erkennen (volle Bezeichnung, Kürzel,
+                     gleichbedeutende Bezeichnung) und ähnliche vorschlagen – Funktionen-Import
         abgleich.ts  Selektiver Abgleich mit einer Sicherung
         terminrechner.ts  Späteste Übergabe bzw. Ende des Planlaufs aus einem Workflow
         workflowGraph.ts  Gliederung, Bearbeitung und Prüfung eines Workflows für den Editor
