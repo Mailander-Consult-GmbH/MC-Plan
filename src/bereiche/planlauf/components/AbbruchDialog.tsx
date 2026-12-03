@@ -133,7 +133,7 @@ export function AbbruchDialog({
             </Field>
             {doc ? (
               <Field
-                label={`Eingang Soll ${verzeichnis ? 'der neuen Ausgabe' : 'des neuen Index'}`}
+                label={verzeichnis ? 'Eingang Soll der neuen Ausgabe' : 'Eingang Soll des neuen Index'}
                 hint={eingangHinweis}
               >
                 <TextInput value={eingangSoll} onChange={setEingangSoll} type="date" />
