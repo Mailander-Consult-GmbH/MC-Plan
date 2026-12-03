@@ -520,8 +520,10 @@ export const PLANCODIERUNG_HINWEIS =
 /**
  * Mitgelieferte Plancodierung nach dem Muster eines Pflichtenhefts (Anlage
  * 11.2, Beispiel „THZ_AP_EuC_KIB_BD_BWP_0001_-.pdf“): acht Kategorien. Der
- * Katalog „Projekt“ ist projektbezogen und bleibt leer; sein Beispiel ist das
- * übergebene Kürzel der Betriebsstelle, sonst „THZ“ aus dem Muster.
+ * Katalog „Projekt“ ist projektbezogen und bleibt leer; sein Beispiel ist der
+ * übergebene Code des Projekts. Ohne ihn bleibt es leer – Kette und
+ * Druckfassung zeigen dort „…“, kein fremder Code aus dem Muster; den Code
+ * nennt der Anwender (`projektCodeFehlt`).
  */
 export function standardPlancodierung(neueId: (p: string) => string, projektKuerzel = ''): Plancodierung {
   const kategorie = (name: string, beispiel: string, eintraege: Vorlage): CodierungsKategorie => ({
@@ -532,7 +534,7 @@ export function standardPlancodierung(neueId: (p: string) => string, projektKuer
   });
   return {
     kategorien: [
-      kategorie('Projekt', projektKuerzel.trim() || 'THZ', []),
+      kategorie('Projekt', projektKuerzel.trim(), []),
       kategorie('Planungsphase', 'AP', PLANUNGSPHASE),
       kategorie('Planersteller', 'EuC', PLANERSTELLER),
       kategorie('Planungsfachbereich', 'KIB', PLANUNGSFACHBEREICH),
@@ -548,6 +550,25 @@ export function standardPlancodierung(neueId: (p: string) => string, projektKuer
   };
 }
 
+/**
+ * Code des Projekts im Muster-Pflichtenheft. Frühere Fassungen setzten ihn als
+ * Beispiel der Kategorie „Projekt“ ein, wenn der Assistent keinen Code bekam.
+ */
+export const MUSTER_PROJEKTCODE = 'THZ';
+
+/**
+ * Fehlt der Code des Projekts? Die Kategorie „Projekt“ hat keinen Code im
+ * Katalog und kein Beispiel (`fehlt`) oder als Beispiel nur „THZ“ aus dem
+ * Muster (`muster` – Pflichtenhefte aus früheren Fassungen; ein Projekt mit
+ * diesem Kürzel trüge es auch im Katalog). Ohne Kategorie „Projekt“ `null`.
+ */
+export function projektCodeFehlt(pc: Plancodierung): { kategorie: CodierungsKategorie; grund: 'fehlt' | 'muster' } | null {
+  const kategorie = pc.kategorien.find((k) => k.name.trim().toLowerCase() === 'projekt');
+  if (!kategorie || katalogVon(kategorie).codes.size > 0) return null;
+  const beispiel = kategorie.beispiel.trim();
+  if (!beispiel) return { kategorie, grund: 'fehlt' };
+  return beispiel === MUSTER_PROJEKTCODE ? { kategorie, grund: 'muster' } : null;
+}
 
 /* ------------------------------------------------------------------ */
 /* Druckfassung                                                        */
