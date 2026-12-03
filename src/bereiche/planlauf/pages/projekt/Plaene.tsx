@@ -48,6 +48,7 @@ import { LaufSchritte } from '../../components/AblaufVorschau';
 import { PlaeneImport } from './PlaeneImport';
 import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
 import { PaketDialog } from '../../components/PaketDialog';
+import { AbbruchDialog } from '../../components/AbbruchDialog';
 import { paketVon } from '../../domain/uebersicht';
 import { aktuelleSchritte } from '../../domain/ablauf';
 import { plancodePruefen } from '../../domain/plancodierung';
@@ -751,6 +752,9 @@ function PlanDialog({
     useStore();
   const toast = useToast();
   const [loeschen, setLoeschen] = useState(false);
+  /** Lauf, der statt gelöscht zu werden ersatzlos abgebrochen werden soll (Angebot der Löschrückfrage). */
+  const [abbruchId, setAbbruchId] = useState<ID | null>(null);
+  const abbruchLauf = data.runs.find((r) => r.id === abbruchId);
   const [nachtrag, setNachtrag] = useState<'herausloesen' | 'aufteilen' | 'buendeln' | null>(null);
 
   const vorlagen = data.templates.filter((t) => t.projectId === null || t.projectId === project.id);
@@ -1304,24 +1308,23 @@ function PlanDialog({
       ) : null}
 
       {loeschen && doc ? (
-        <ConfirmDialog
-          titel="Eintrag löschen?"
-          text={
-            doc.kind === 'verzeichnis' && planIds.length > 0
-              ? `„${doc.titel}“ wird mit seinem Planlauf gelöscht. Seine Pläne bleiben als Einzelpläne im Planpaket des Verzeichnisses erhalten${
-                  data.runs.some((r) => r.documentId === doc.id && r.status !== 'abgebrochen') &&
-                  data.documents.some((d) => d.parentId === doc.id && !hatEigenenPlanlauf(d, data.documents))
-                    ? '; wer bisher mitlief, führt den Stand des Verzeichnislaufs in einem eigenen Planlauf weiter.'
-                    : '.'
-                }`
-              : `„${doc.titel}“ wird mit seinem Planlauf gelöscht.`
-          }
-          onConfirm={() => {
-            deleteDocument(doc.id);
-            toast('Eintrag gelöscht.');
-            schliessen();
-          }}
+        <EintraegeLoeschenDialog
+          ids={[doc.id]}
           onClose={() => setLoeschen(false)}
+          onFertig={() => schliessen()}
+          onAbbrechenStatt={(r) => setAbbruchId(r.id)}
+        />
+      ) : null}
+
+      {abbruchLauf ? (
+        <AbbruchDialog
+          run={abbruchLauf}
+          doc={data.documents.find((d) => d.id === abbruchLauf.documentId)}
+          onClose={() => setAbbruchId(null)}
+          onNeuerLauf={(runId) => {
+            schliessen();
+            onLaufGestartet(runId);
+          }}
         />
       ) : null}
     </>

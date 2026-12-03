@@ -87,6 +87,7 @@ import {
 } from '../../../../shared/ui';
 import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
 import { AbbruchDialog } from '../../components/AbbruchDialog';
+import { LaufLoeschenDialog } from '../../components/PlanlisteAktionen';
 import { EmailDialog } from '../../components/EmailDialog';
 import { useSchrittStatus } from '../../components/SchrittStatus';
 import { LaufSchritte } from '../../components/AblaufVorschau';
@@ -149,7 +150,6 @@ export function PlanlaufDetail({
   const {
     data,
     aenderungenAnwenden,
-    deleteRun,
     planHerausloesen,
     verzeichnisAufteilen,
   } = useStore();
@@ -950,15 +950,11 @@ export function PlanlaufDetail({
       ) : null}
 
       {laufLoeschen ? (
-        <ConfirmDialog
-          titel="Planlauf löschen?"
-          text={`„${run.name}“ wird mit allen Terminen dauerhaft gelöscht.`}
-          onConfirm={() => {
-            deleteRun(run.id);
-            toast('Planlauf gelöscht.');
-            onZurueck();
-          }}
+        <LaufLoeschenDialog
+          run={run}
           onClose={() => setLaufLoeschen(false)}
+          onGeloescht={onZurueck}
+          onAbbrechenStatt={() => setAbbrechen(true)}
         />
       ) : null}
     </div>
