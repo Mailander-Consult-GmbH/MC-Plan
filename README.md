@@ -655,7 +655,8 @@ gelesen“), ein Gewerk, das das Projekt nicht führt, ein Datum, das sich nicht
 nicht gibt („31.02.2027“ – es wird nicht übernommen), eine Abweichung von der Plancodierung des
 Pflichtenhefts, eine Codierung, die in der Datei oder in KaPlan mehrfach vorkommt, und Schritte,
 für die der neue Planlauf nach der Besetzung keine Person fände („… ohne Person (…)“ mit der Zahl
-der Schritte und ihren Funktionen).
+der Schritte und ihren Funktionen; beim neuen Index ohne anderen Workflow zählen Schritte nicht mit,
+deren Person im bisherigen Lauf von Hand gesetzt ist – sie geht in den neuen Lauf mit).
 Oberhalb der Tabelle zählt die Vorschau die Zeilen je Stand und die Zeilen mit Hinweisen; **Nur
 Zeilen mit Hinweis** blendet die übrigen aus. Die Abschlussmeldung nennt, was angelegt, geändert
 und mit neuem Index gestartet wurde, und die gestarteten Planläufe mit Schritten ohne Person
