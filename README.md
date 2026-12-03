@@ -890,12 +890,15 @@ ein. Es gilt Gesamtverzug = Summe der Seiten + Seite fehlt − Zeitgewinn; ein R
 Die **Ursache der Nacharbeit** lässt sich je Entscheidung einer Seite zuordnen, mit **Zuordnen …**
 der Verzug einer Ausführung von Hand auf die Seiten verteilen (Grund Pflicht) und mit **Basis neu
 festlegen …** der Basisplan erneuern (Grund Pflicht). **Nachweis als Excel** gibt die Blätter
-*Ausführungen*, *Verzug je Seite*, *Erinnerungen* und *Protokoll* aus. **Nachweis als PDF** öffnet
-den Druckdialog (A4 quer, Dateiname wie die Excel-Datei): oben der Nachweis wie in der Karte –
-Kennzahlen, Hinweise, *Verzug je Ausführung* mit denselben Abzeichen (mit aufgefangenen Posten und
-Zeitgewinnen nur, wenn sie in der Karte aufgeklappt sind), *Ursache der Nacharbeit* und
-*Basisplan* –, darunter die Tabellen *Ausführungen*, *Erinnerungen* und *Protokoll*; gestaltet wie
-der PDF-Export der Planläufe.
+*Ausführungen*, *Verzug je Seite*, *Erinnerungen* und *Protokoll* aus. **Nachweis als PDF** fragt
+zuerst im Dialog *Terminnachweis als PDF*, welche Kapitel hinein sollen (leere stehen nicht zur
+Wahl; abgewählte bleiben abgewählt, solange die Seite offen ist), und öffnet mit **PDF erstellen**
+den Druckdialog (A4 quer, Dateiname wie die Excel-Datei, oben rechts auf jeder Seite das Logo von
+Mailänder Consult): oben der Nachweis wie in der Karte – *Übersicht* (Kennzahlen, Hinweise),
+*Verzug je Ausführung* mit denselben Abzeichen (aufgefangene Posten und Zeitgewinne auf Wunsch,
+vorgewählt, wenn sie in der Karte aufgeklappt sind), *Ursache der Nacharbeit* und *Basisplan* –,
+darunter die Tabellen *Ausführungen*, *Erinnerungen* und *Protokoll*; gestaltet wie der PDF-Export
+der Planläufe.
 
 ### Terminrechner
 Der **Terminrechner** (Seitenleiste, unter *Projekte*) rechnet mit den Regeln des Planlaufs –

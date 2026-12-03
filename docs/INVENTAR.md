@@ -202,10 +202,14 @@ verschoben, Nacharbeit (paralleler Block), Zeitgewinn) und „Zuordnen …“ (D
 „Ursache der Nacharbeit“ je Entscheidung (`nacharbeitSeiteSetzen`), „Basisplan“
 mit „Basis neu festlegen …“ (Grund Pflicht, `basisNeuFestlegen`), „Nachweis
 als Excel“ mit den Blättern „Ausführungen“, „Verzug je Seite“, „Erinnerungen“ und
-„Protokoll“ und „Nachweis als PDF“ (`nachweisHtml` mit `NACHWEIS_STIL` über `druckeHtml`:
-Kennzahlen, „Verzug je Ausführung“ – so viel, wie die Karte zeigt –, „Ursache der
-Nacharbeit“, „Basisplan“ und die Tabellen „Ausführungen“, „Erinnerungen“, „Protokoll“;
-Meldung „Druckdialog geöffnet – dort „Als PDF sichern“ wählen.“). Führt der Lauf an einem Schritt des Regelwegs im Basisplan vorbei
+„Protokoll“ und „Nachweis als PDF“: Dialog „Terminnachweis als PDF“
+(`NachweisPdfDialog`; „Welche Kapitel soll die PDF enthalten? Kopf mit Projekt und Stand steht
+immer darin.“, Haken je Kapitel „Übersicht“, „Verzug je Ausführung“ – darunter „Auch
+aufgefangene Posten und Zeitgewinne (…)“ –, „Ursache der Nacharbeit“, „Basisplan“,
+„Ausführungen“, „Erinnerungen“, „Protokoll“; leere Kapitel fehlen, Abgewähltes merkt sich die
+Seite), dann „PDF erstellen“ (`nachweisHtml` mit `NACHWEIS_STIL` über `druckeHtml`, Logo oben
+rechts über `logoImSeitenrand` und `DRUCK_LOGO` aus `src/shared/print.ts`; Meldung
+„Druckdialog geöffnet – dort „Als PDF sichern“ wählen.“). Führt der Lauf an einem Schritt des Regelwegs im Basisplan vorbei
 (Antwort ohne Nacharbeit, die ihn überspringt, oder Ausstieg aus einem Block
 nach vorn), entsteht ein Zeitgewinn in Höhe seiner Frist im Basisplan („Schritt
 „…“ des Basisplans entfällt“), für einen ganz ausgelassenen Block in Höhe

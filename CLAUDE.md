@@ -521,7 +521,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     „Zuletzt geändert“ und Änderungsindex entstehen allein daraus, nicht von Hand; ein Vorabzug
     druckt nur, gekennzeichnet, und vermerkt nichts), Druckfassung
     (`pflichtenheftHtml`, eigene helle Gestaltung; das Logo oben rechts auf jeder Seite steht als
-    `data:`-Adresse aus `bildAlsDatenUrl` im Seitenrand `@top-right` – nur so lässt sich ein Bild
+    `data:`-Adresse aus `bildAlsDatenUrl` im Seitenrand `@top-right` – `logoImSeitenrand` mit
+    `DRUCK_LOGO` aus `src/shared/print.ts`, ebenso im Terminnachweis als PDF; nur so lässt sich ein Bild
     dort in der Größe festlegen, und es ist beim Druck schon geladen; die Querformatseiten haben
     dafür oben 17 mm Rand; Dateiname `pflichtenheftDateiname`, gesetzt über `druckeHtml` mit
     `titelAlsDateiname` – Chrome und Edge nehmen den Titel des Fensters, nicht den des
