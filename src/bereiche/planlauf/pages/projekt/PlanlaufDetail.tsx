@@ -43,7 +43,7 @@ import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
 import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
 import { terminnachweis } from '../../domain/nachweis';
-import { tage, tageText, verzugBisHeute, vorlaufVon, zeitrahmen, type Zeitrahmen } from '../../domain/zaehlweise';
+import { tage, tageEinheit, tageText, verzugBisHeute, vorlaufVon, zeitrahmen, type Zeitrahmen } from '../../domain/zaehlweise';
 import { formatDate, today } from '../../../../shared/dates';
 import {
   INDEX_LABEL,
@@ -2108,7 +2108,8 @@ function SchrittDialog({
             options={kontakte.map((c) => ({ value: c.id, label: `${c.vorname} ${c.nachname} (${c.firma})` }))}
           />
         </Field>
-        <Field label="Frist in Tagen" hint="ab dem tatsächlichen Eingang">
+        {/* Einheit in der Zählweise des Projekts (Arbeits- bzw. Kalendertage) */}
+        <Field label={`Frist (${tageEinheit(project.settings.fristenInArbeitstagen)})`} hint="ab dem tatsächlichen Eingang">
           <TextInput
             value={String(form.fristTage)}
             onChange={(v) => set('fristTage', Number(v.replace(/\D/g, '')) || 0)}
