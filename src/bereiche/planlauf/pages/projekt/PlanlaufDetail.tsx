@@ -1677,15 +1677,22 @@ function SchrittDialog({
     return standardAntworten(newId).map((a, n) => ({ id: a.id, text: a.text, nacharbeit: a.nacharbeit, ziel: n > 0 ? vorgabe : null }));
   });
   const { ziele: rueckwege } = rueckZiele(run, verlauf, ort);
-  /** Andere Stelle: Ziele, die dort nicht mehr gehen, weichen der Vorgabe (zurück) bzw. „weiter“. */
+  /**
+   * Andere Stelle: Die Vorbelegung „zurück zum Schritt, hinter dem eingefügt
+   * wird“ zieht mit; andere Ziele, die dort nicht mehr gehen, weichen der
+   * Vorgabe (zurück) bzw. „weiter“.
+   */
   const ortWechseln = (wert: string) => {
+    const bisher = rueckZiele(run, verlauf, ort).vorgabe;
     setOrtWert(wert);
     const { ziele, vorgabe } = rueckZiele(run, verlauf, orte.find((o) => o.wert === wert));
     setAntworten((alt) =>
       alt.map((a) =>
-        a.ziel === null || a.ziel === 'ende' || ziele.some((z) => z.id === a.ziel)
-          ? a
-          : { ...a, ziel: a.nacharbeit ? vorgabe : null },
+        bisher !== null && a.ziel === bisher
+          ? { ...a, ziel: vorgabe }
+          : a.ziel === null || a.ziel === 'ende' || ziele.some((z) => z.id === a.ziel)
+            ? a
+            : { ...a, ziel: a.nacharbeit ? vorgabe : null },
       ),
     );
   };
