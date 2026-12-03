@@ -27,7 +27,7 @@
  * jede Ziffernfolge an dieser Stelle.
  */
 import { html } from '../../../shared/print';
-import type { CodierungsKategorie, Plancodierung } from './types';
+import type { CodierungsKategorie, DocumentKind, PlanDocument, Plancodierung } from './types';
 
 /* ------------------------------------------------------------------ */
 /* Kataloge lesen                                                      */
@@ -198,6 +198,20 @@ export function beispielCode(pc: Plancodierung, mitEndung = true): string {
   return mitEndung && code ? `${code}.pdf` : code;
 }
 
+/**
+ * Beispielcode als Platzhalter im Eintragsdialog, ohne Endung. Für ein
+ * Planverzeichnis steht in der Kategorie „Planart“ „PV“, wenn ihr Katalog den
+ * Code führt – das Beispiel des Schemas ist ein Plan („BWP“).
+ */
+export function beispielCodeFuer(pc: Plancodierung, kind: DocumentKind): string {
+  return pc.kategorien
+    .map((k) => {
+      if (kind === 'verzeichnis' && /\bplanart\b/i.test(k.name) && katalogVon(k).codes.has('PV')) return 'PV';
+      return k.beispiel.trim() || '…';
+    })
+    .join('_');
+}
+
 function zeichenName(z: string): string {
   if (z === ' ') return 'Leerzeichen';
   if (z === '\t') return 'Tabulator';
@@ -270,6 +284,55 @@ export function plancodePruefen(nummer: string, pc: Plancodierung): string[] {
     if (hinweis) hinweise.push(hinweis);
   });
   return hinweise;
+}
+
+/* ------------------------------------------------------------------ */
+/* Codierungen der Planliste                                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Wird die Codierung eines Eintrags geprüft? Pläne und Planverzeichnisse – das
+ * Pflichtenheft gibt die Regeln für beide vor; ein Planpaket trägt ein freies
+ * Kurzzeichen.
+ */
+export function codierungGeprueft(kind: DocumentKind): boolean {
+  return kind !== 'paket';
+}
+
+/** Gibt die Plancodierung ein Schema vor (mindestens eine Kategorie)? */
+export function hatSchema(pc: Plancodierung | undefined): pc is Plancodierung {
+  return Boolean(pc && pc.kategorien.length > 0);
+}
+
+/**
+ * Hinweise zur Codierung eines Plans bzw. Planverzeichnisses gegen das Schema
+ * (`plancodePruefen`); ohne Schema, bei einem Planpaket und ohne Codierung
+ * keine.
+ */
+export function schemaHinweise(eintrag: Pick<PlanDocument, 'kind' | 'nummer'>, pc: Plancodierung | undefined): string[] {
+  return hatSchema(pc) && codierungGeprueft(eintrag.kind) ? plancodePruefen(eintrag.nummer, pc) : [];
+}
+
+/** Schlüssel einer Codierung für den Vergleich: ohne Leerzeichen am Rand, ohne „.pdf“, ohne Groß-/Kleinschreibung. */
+export function codierungSchluessel(nummer: string): string {
+  return nummer.trim().replace(/\.pdf$/i, '').toLowerCase();
+}
+
+/**
+ * Andere Pläne und Planverzeichnisse, die dieselbe Codierung tragen
+ * (`codierungSchluessel`) – leer bei einem Planpaket und ohne Codierung. Für
+ * den Hinweis „mehrfach vergeben“ in der Planliste und die Warnung im
+ * Eintragsdialog; ein neuer Index ist kein neuer Eintrag.
+ */
+export function gleicheCodierung<T extends Pick<PlanDocument, 'id' | 'kind' | 'nummer'>>(
+  eintrag: { id?: string; kind: DocumentKind; nummer: string },
+  eintraege: readonly T[],
+): T[] {
+  const schluessel = codierungSchluessel(eintrag.nummer);
+  if (!schluessel || !codierungGeprueft(eintrag.kind)) return [];
+  return eintraege.filter(
+    (d) => d.id !== eintrag.id && codierungGeprueft(d.kind) && codierungSchluessel(d.nummer) === schluessel,
+  );
 }
 
 /* ------------------------------------------------------------------ */

@@ -64,7 +64,8 @@ import { IndexFrage, NeuerIndexDialog, indexWorte } from '../../components/Neuer
 import { IndexStaende } from '../../components/IndexStaende';
 import { paketVon } from '../../domain/uebersicht';
 import { aktuelleSchritte } from '../../domain/ablauf';
-import { plancodePruefen } from '../../domain/plancodierung';
+import { beispielCodeFuer, gleicheCodierung, hatSchema, schemaHinweise } from '../../domain/plancodierung';
+import { dateiLaden, xlsxErzeugen } from '../../../../shared/xlsx';
 import { EintraegeAendernDialog, EintraegeLoeschenDialog, PaketZuweisenDialog } from '../../components/PlanlisteAktionen';
 import '../../components/planliste.css';
 import {
@@ -154,6 +155,7 @@ function Kaestchen({
 
 export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: (runId: ID) => void }) {
   const { data } = useStore();
+  const toast = useToast();
   const [suche, setSuche] = useState('');
   const [filter, setFilter] = useState<Filter>('alle');
   const [sortFeld, setSortFeld] = useState<SortFeld>('lfd');
@@ -171,10 +173,33 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
   const alle = projektDokumente.filter((d) => d.kind !== 'paket');
   const pakete = projektDokumente.filter((d) => d.kind === 'paket');
 
-  /** Hinweise zur Plancodierung eines Plans, wenn das Pflichtenheft ein Schema festlegt (leer = in Ordnung). */
+  /*
+   * Hinweise zur Codierung je Plan und Planverzeichnis (leer = in Ordnung):
+   * Abweichungen vom Schema, wenn das Pflichtenheft eines festlegt
+   * (schemaHinweise), und – auch ohne Schema – eine Codierung, die ein anderer
+   * Eintrag des Projekts schon trägt (gleicheCodierung). Einmal je Zeichnen
+   * für alle Einträge gerechnet; danach richten sich Zeichen, Zahl, Filter und
+   * die Ausgabe der Abweichungen.
+   */
   const plancodierung = project.pflichtenheft?.plancodierung;
-  const codeHinweise = (d: PlanDocument): string[] =>
-    d.kind === 'plan' && plancodierung && plancodierung.kategorien.length > 0 ? plancodePruefen(d.nummer, plancodierung) : [];
+  const codeHinweisListe = new Map<ID, string[]>(
+    alle.map((d) => {
+      const doppelt = gleicheCodierung(d, alle);
+      return [
+        d.id,
+        [
+          ...schemaHinweise(d, plancodierung),
+          ...(doppelt.length > 0
+            ? [`Codierung mehrfach vergeben – auch ${doppelt.map((x) => `„${x.titel || x.nummer}“`).join(', ')}.`]
+            : []),
+        ],
+      ];
+    }),
+  );
+  const codeHinweise = (d: PlanDocument): string[] => codeHinweisListe.get(d.id) ?? [];
+  const abweichend = alle.filter((d) => codeHinweise(d).length > 0);
+  /** Filter „Weicht von der Plancodierung ab“: nur Einträge mit Hinweisen zur Codierung. */
+  const [nurAbweichend, setNurAbweichend] = useState(false);
 
   /** Planpaket eines Eintrags – Pläne eines Verzeichnisses tragen dessen Paket. */
   const paketIdVon = (d: PlanDocument): ID | null => {
@@ -187,6 +212,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
     const paket = pakete.find((p) => p.id === paketIdVon(d));
     return (
       (filter === 'alle' || d.kind === filter) &&
+      (!nurAbweichend || codeHinweise(d).length > 0) &&
       [d.nummer, d.titel, d.gewerk, d.index, d.planungsphase, paket?.titel, paket?.nummer]
         .join(' ')
         .toLowerCase()
@@ -280,7 +306,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
    * Paket. Leere Pakete erscheinen, solange weder Suche noch Filter gesetzt
    * sind oder ihr Name zur Suche passt.
    */
-  const ohneEinschraenkung = !suche.trim() && filter === 'alle';
+  const ohneEinschraenkung = !suche.trim() && filter === 'alle' && !nurAbweichend;
   const paketTrifft = (p: PlanDocument) =>
     Boolean(suche.trim()) && [p.nummer, p.titel, p.gewerk].join(' ').toLowerCase().includes(suche.toLowerCase());
   const paketGruppen = pakete
@@ -488,7 +514,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
                   <span
                     className="ml-1 inline-block align-[-2px] text-orange-text"
                     role="img"
-                    aria-label={`Plancodierung weicht vom Schema ab: ${hinweise.join(' ')}`}
+                    aria-label={`Hinweise zur Codierung: ${hinweise.join(' ')}`}
                     title={hinweise.join('\n')}
                   >
                     <Icon name="warnung" size={13} />
@@ -632,6 +658,33 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
 
   const keineZeilen = paketGruppen.length === 0 && ohnePaket.length === 0;
 
+  /**
+   * Abweichungen der Codierung als Excel-Datei zum Weiterleiten an den Planer:
+   * je Plan bzw. Planverzeichnis mit Hinweis eine Zeile mit Codierung, Titel
+   * und den Gründen – in der Reihenfolge der laufenden Nummern.
+   */
+  const abweichungenAusgeben = () => {
+    const sortiert = [...abweichend].sort((a, b) =>
+      (nummern.get(a.id) ?? '').localeCompare(nummern.get(b.id) ?? '', 'de', { numeric: true }),
+    );
+    const zeilen = [
+      ['Nr.', 'Art', 'Plancodierung / Name', 'Index/Ausgabe', 'Titel', 'Gewerk', 'Planverzeichnis', 'Hinweise zur Codierung'],
+      ...sortiert.map((d) => [
+        nummern.get(d.id) ?? '',
+        DOCUMENT_KIND_LABEL[d.kind],
+        d.nummer,
+        d.index,
+        d.titel,
+        d.gewerk,
+        verzeichnisName(d),
+        codeHinweise(d).join(' '),
+      ]),
+    ];
+    const name = `Abweichungen Plancodierung ${project.nummer || project.name} ${today()}.xlsx`.replace(/[\\/:*?"<>|]/g, '-');
+    dateiLaden(xlsxErzeugen([{ name: 'Abweichungen', zeilen, fixierteZeilen: 1 }]), name);
+    toast(`${eintraegeText(sortiert.length)} mit Abweichungen als Excel-Datei erstellt.`);
+  };
+
   return (
     <div className="stack">
       <div className="row-between wrap">
@@ -646,6 +699,12 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
             ]}
           />
           <Search value={suche} onChange={setSuche} placeholder="Nummer, Titel, Gewerk, Paket …" />
+          {abweichend.length > 0 || nurAbweichend ? (
+            <label className="checkbox">
+              <input type="checkbox" checked={nurAbweichend} onChange={(e) => setNurAbweichend(e.target.checked)} />
+              Weicht von der Plancodierung ab ({abweichend.length})
+            </label>
+          ) : null}
         </div>
         <div className="row wrap">
           <button type="button" className="btn btn-outline" onClick={() => setImportOffen(true)}>
@@ -665,7 +724,23 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
           titel="Planliste"
           sub={`${anzahl('paket')} Planpakete · ${anzahl('plan')} Pläne · ${anzahl('verzeichnis')} Planverzeichnisse${
             anzahlEingang > 0 ? ` · ${anzahlEingang} vor dem Eingang beim PLM` : ''
+          }${
+            abweichend.length > 0
+              ? ` · ${abweichend.length} ${abweichend.length === 1 ? 'weicht' : 'weichen'} von der Plancodierung ab`
+              : ''
           } · Spaltenüberschrift klicken zum Sortieren`}
+          actions={
+            abweichend.length > 0 ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={abweichungenAusgeben}
+                title="Pläne und Planverzeichnisse mit Hinweisen zur Codierung als Excel-Datei – zum Weiterleiten an den Planer"
+              >
+                <Icon name="export" size={13} /> Abweichungen als Excel
+              </button>
+            ) : undefined
+          }
         />
         {gewaehlt.length > 0 ? (
           <div className="pli-leiste" role="toolbar" aria-label="Aktionen für die Auswahl">
@@ -985,6 +1060,21 @@ export function PlanDialog({
   };
   /** Eintrag, für den der Planlauf startet: der Eintrag selbst oder das Verzeichnis des Plans. */
   const laufZiel = verzeichnisOhneLauf ?? { ...form, ...texte };
+
+  /*
+   * Plancodierung: Die Gründe einer Abweichung vom Schema stehen beim Eintippen
+   * unter dem Feld (schemaHinweise) – so auch für einen Eintrag, dessen Zeichen
+   * in der Planliste man auf dem Tablet nicht überfahren kann. Platzhalter ist
+   * das Beispiel des Schemas, sonst ein Code ohne Umlaut (die Prüfung ließe
+   * keinen zu).
+   */
+  const plancodierung = project.pflichtenheft?.plancodierung;
+  const codeGruende = schemaHinweise({ kind: form.kind, nummer: form.nummer }, plancodierung);
+  const codePlatzhalter = hatSchema(plancodierung)
+    ? beispielCodeFuer(plancodierung, form.kind)
+    : form.kind === 'verzeichnis'
+      ? 'NK-KIB-PV-001'
+      : 'NK-KIB-EU-001';
 
   // Die Wahl gebündelt/einzeln ist frei, solange weder das Verzeichnis noch
   // seine Pläne einen Lauf haben. Danach geht es nur noch Richtung „einzeln“.
@@ -1365,11 +1455,19 @@ export function PlanDialog({
               )}
             </Field>
             <Field label={NUMMER_LABEL[form.kind]}>
-              <TextInput
-                value={form.nummer}
-                onChange={(v) => set('nummer', v)}
-                placeholder={form.kind === 'plan' ? 'NK-KIB-EÜ-001' : 'NK-KIB-PV-001'}
-              />
+              <TextInput value={form.nummer} onChange={(v) => set('nummer', v)} placeholder={codePlatzhalter} />
+              {codeGruende.length > 0 ? (
+                <div className="flex items-start gap-1.5 text-[11.5px] text-orange-text">
+                  <span className="mt-px">
+                    <Icon name="warnung" size={13} />
+                  </span>
+                  <div className="min-w-0 break-words">
+                    {codeGruende.map((g) => (
+                      <div key={g}>{g}</div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </Field>
             <Field
               label={INDEX_LABEL[form.kind]}
