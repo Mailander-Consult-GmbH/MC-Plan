@@ -90,6 +90,40 @@ Stand: 12.11.2026, nach dem Entfernen der Bereiche Leistungsnachweise und Contro
 >   Gewerks die besetzte übergreifende – seit der Katalog viele Bezeichnungen je Gewerk
 >   mitliefert, blieben Schritte so ohne Person. Ergänzt ist außerdem „Planprüfer EEA“, der in der
 >   Liste fehlte.
+>
+> **Nachtrag 03.12.2026 – Stellungnahme zum Planlaufmanagement.** Umgesetzt sind die Punkte der
+> Stellungnahme der Anwender (Haken mit Antwort und Tag, Fristenliste, Zählweise, neuer Index,
+> Workflow-Editor, Importe, Personen) – alle im Planlaufmanagement; Baubetriebsplanung und
+> Projektsteuerung sind unverändert. Die Liste unten ist nicht neu durchgesehen. Berührt sind:
+>
+> * **R-11** – im Planlaufmanagement erledigt: Menüpunkt „Fristen & Erinnerungen“ mit rotem
+>   Zähler der überfälligen Schritte (`src/bereiche/planlauf/App.tsx`). Offen: Die
+>   Einstellungsseite der Baubetriebsplanung heißt weiter „Fristen“.
+> * **U-2** – im Planlaufmanagement erledigt: Kacheln, Zähler und „Fristen & Erinnerungen“ zählen
+>   dieselben Projekte – die markierten, ohne Markierung alle, archivierte nie (`sichtbareProjekte`
+>   in `src/bereiche/planlauf/pages/Dashboard.tsx`). Einen Umschalter „Markierte | Alle“ gibt es
+>   nach Entscheidung nicht. „Termine & Nachhaken“ der Baubetriebsplanung zeigt weiter alle.
+> * **R-10** – offen: Die Zähler der Seitenleiste bleiben nach Entscheidung, wie sie sind; der neue
+>   an „Fristen & Erinnerungen“ zählt wie die übrigen des Planlaufmanagements die markierten
+>   Projekte, die Baubetriebsplanung weiter alle.
+> * **U-6** – teilweise: „Überfällige Schritte“ und „Demnächst fällig“ öffnen die Fristenliste mit
+>   vorgewähltem Filter, im Projekt setzen „Fällige Schritte“ und „Überfällige Schritte“ den
+>   Statusfilter der Liste. „Laufende Planläufe“ und „To-Dos“ in der Übersicht reagieren weiter
+>   nicht.
+> * **P-4** – erledigt: Die Vorschau des Planlisten-Imports nennt ein unlesbares oder ungültiges
+>   Datum je Zeile („… nicht lesbar – nicht übernommen“,
+>   `src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx`).
+> * **P-16** – teilweise: Die Ablaufprüfung im Workflow-Editor meldet eine Funktion, die es nicht
+>   (mehr) gibt („… gibt es nicht – meinten Sie …?“), in Projektvarianten auch eine, die im
+>   Projekt niemand ausfüllt (`pruefen` in `src/bereiche/planlauf/domain/workflowGraph.ts`). Das
+>   sieht nur, wer den Workflow öffnet; die Folge für den nächsten Planlauf bleibt.
+> * **O-2** – teilweise: Der Haken des Planlaufmanagements erledigt nicht mehr sofort, sondern
+>   fragt wie der der Baubetriebsplanung in einem Menü (Schritt, Antwort, Tag). Die drei
+>   Aussehen bleiben.
+> * **W-2** – teilweise: Die Vorlaufzeit heißt im Planlaufmanagement „Vorlaufzeit „fällig““ und
+>   zählt in der Zählweise des Projekts; Vorgaben und Ort der Einstellung in den drei Bereichen
+>   sind unverändert.
+> * **W-3** und **W-4** – siehe jeweils „Stand 03.12.2026“.
 
 Diese Liste beantwortet die Frage: **Wo lösen Planlaufmanagement, Baubetriebsplanung und
 Projektsteuerung dasselbe unterschiedlich – in der Funktion, im Wortlaut, in der Optik oder im
