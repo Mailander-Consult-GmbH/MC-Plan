@@ -707,12 +707,15 @@ export function stepsAusTemplate(
 
 /**
  * Die Felder eines Laufschritts, die zu Beginn eines Laufs leer sind –
- * Termine, Ist, Antwort, Durchlauf, Historie, Erinnerungen, Nachweis.
+ * Termine (samt Grund und Seite eines Solls von Hand), Ist, Antwort,
+ * Durchlauf, Historie, Erinnerungen, Nachweis.
  */
 export function neueLaufFelder(): Pick<
   RunStep,
   | 'sollDatum'
   | 'sollManuell'
+  | 'sollGrund'
+  | 'sollSeite'
   | 'istDatum'
   | 'status'
   | 'letzteErinnerung'
@@ -732,6 +735,8 @@ export function neueLaufFelder(): Pick<
   return {
     sollDatum: null,
     sollManuell: false,
+    sollGrund: undefined,
+    sollSeite: undefined,
     istDatum: null,
     status: 'offen',
     letzteErinnerung: null,
