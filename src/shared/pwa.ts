@@ -3,7 +3,9 @@
  *
  * Der Service Worker wird nur im Produktionsbuild registriert und nur, wenn der
  * Browser ihn unterstützt. Die Anwendung funktioniert auch ohne ihn vollständig,
- * lediglich der Offline-Betrieb entfällt dann.
+ * lediglich der Offline-Betrieb entfällt dann. Bei jedem Start bittet sie ihn,
+ * die Programmdateien des veröffentlichten Builds abzulegen („vorhalten“,
+ * public/sw.js) – so startet KaPlan schon nach dem ersten Aufruf ohne Netz.
  *
  * Ein offenes Fenster (Browser-Tab oder installierte App) behält die Fassung,
  * mit der es geladen wurde, bis es neu geladen wird – auch wenn längst eine
@@ -43,9 +45,13 @@ export function registriereServiceWorker(): void {
   window.addEventListener('load', () => {
     // Relativ zur aktuellen Seite, damit auch Unterverzeichnisse (z.B. GitHub Pages) funktionieren
     const url = new URL('sw.js', document.baseURI);
-    void navigator.serviceWorker.register(url, { scope: './' }).catch((fehler) => {
-      console.warn('Service Worker konnte nicht registriert werden:', fehler);
-    });
+    void navigator.serviceWorker
+      .register(url, { scope: './' })
+      .then(() => navigator.serviceWorker.ready)
+      .then((registrierung) => registrierung.active?.postMessage('vorhalten'))
+      .catch((fehler) => {
+        console.warn('Service Worker konnte nicht registriert werden:', fehler);
+      });
   });
 }
 
