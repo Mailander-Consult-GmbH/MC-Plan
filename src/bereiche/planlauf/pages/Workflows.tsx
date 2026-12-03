@@ -193,7 +193,7 @@ export function Workflows({ projectId }: { projectId?: string }) {
             offen && offen.projectId === null
               ? `Projektübergreifender Workflow: Änderungen gelten für alle künftigen Planläufe aller Projekte; laufende Planläufe bleiben unverändert – nur geänderte E-Mail-Regeln lassen sich nach dem Speichern übernehmen.${
                   offen.herkunft === 'standard'
-                    ? ' Mitgelieferte Standard-Workflows ersetzt eine neue Fassung von KaPlan samt Änderungen – eigene Anpassungen daher besser als Kopie („Duplizieren“).'
+                    ? ' Ihre Änderungen an mitgelieferten Workflows bleiben auch mit neuen Fassungen von KaPlan erhalten.'
                     : ''
                 }`
               : undefined
