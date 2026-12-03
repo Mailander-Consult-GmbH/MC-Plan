@@ -14,21 +14,34 @@
  * meint die Funktion, die heute anders heißt – die Zeile besetzt „Planprüfer“
  * bzw. „Auftragnehmer“, sonst blieben die Schritte der Workflows ohne Person.
  * Führt das Projekt die frühere Bezeichnung selbst noch, gilt sie wörtlich.
+ *
+ * Erkannt wird eine Funktion außerdem über die volle Bezeichnung mit dem Gewerk
+ * („Planprüfer TK“ ohne Spalte „Gewerk“), ein eindeutiges Kürzel („PSV KIB“)
+ * und gleichbedeutende Bezeichnungen des Funktionskatalogs („Prüfsachverständiger“,
+ * „BVB“) – siehe `funktionErkennen` (domain/funktionErkennen.ts). Entstünde
+ * trotzdem eine neue Funktion, die kein Workflow nennt, warnt die Vorschau
+ * („meinten Sie …?“) und lässt je Zeile eine vorhandene Funktion wählen – oder
+ * die Person ohne Funktion hinterlegen. Sonst blieben die Funktionen, die die
+ * Schritte meinen, unbesetzt, obwohl die Liste die Person nennt.
  */
 import { useRef, useState } from 'react';
 import {
   EIGENE_ROLLE,
   SEITE_LABEL,
   UEBERGREIFEND,
+  funktionsName,
   istEigeneFunktion,
   kuerzelAus,
   seiteAusArt,
   type Contact,
   type ID,
   type Project,
+  type Role,
   type Seite,
   type Zuordnung,
 } from '../../domain/types';
+import { aehnlicheFunktionen, funktionErkennen } from '../../domain/funktionErkennen';
+import { inSchrittenGenannt } from '../../components/FunktionsListe';
 import { spaltenZuordnen, tabelleLesen } from '../../../../shared/xlsxLesen';
 import {
   ROLLEN_KOPFZEILE as KOPFZEILE,
@@ -36,7 +49,7 @@ import {
   rollenVorlageLaden,
 } from '../../domain/importVorlagen';
 import { GewerkAbzeichen } from '../../../../gemeinsam/FunktionsArten';
-import { artAusText, artInfo, artVon, umbenannt } from '../../../../gemeinsam/funktionskatalog';
+import { artAusText, artInfo, artText, artVon, funktionenVergleich, nachArt } from '../../../../gemeinsam/funktionskatalog';
 import { seiteAusText } from '../../components/SeiteAuswahl';
 import { useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
@@ -137,10 +150,22 @@ function personenZuordnen(kontakte: readonly Contact[]) {
   };
 }
 
+/** Wahl in der Vorschau: die Person ohne Funktion hinterlegen. */
+const OHNE_FUNKTION = '__ohne__';
+
 interface Zeile {
   /** Gewerk der Funktion; null = übergreifend. */
   gewerk: string | null;
+  /** Bezeichnung der Funktion – wie erkannt (funktionErkennen) bzw. in der Vorschau gewählt; leer = ohne Funktion. */
   funktion: string;
+  /**
+   * Die Zeile legte von sich aus eine neue Funktion an, die kein Workflow nennt:
+   * Vorschläge vorhandener Funktionen („meinten Sie …?“); in der Vorschau steht
+   * dann je Zeile eine Auswahl. undefined = keine Auswahl nötig.
+   */
+  vorschlaege?: Role[];
+  /** Die Funktion, die die Zeile anlegt, nennt kein Workflow (nach der Wahl in der Vorschau). */
+  ohneWorkflow: boolean;
   kuerzel: string;
   /** Art aus der Spalte „Art“; undefined = leer bzw. unbekannt (neue Funktionen: laut Funktionskatalog). */
   art: string | undefined;
@@ -181,10 +206,20 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   const [over, setOver] = useState(false);
   const [fehler, setFehler] = useState('');
   const [datei, setDatei] = useState('');
-  const [vorschau, setVorschau] = useState<Zeile[]>([]);
+  // Die gelesene Datei (Datenzeilen und Spalten) und die Wahl je Zeile; die Vorschau entsteht daraus bei jedem Zeichnen
+  const [roh, setRoh] = useState<{ zeilen: string[][]; spalten: Record<string, number> } | null>(null);
+  /** Je Zeile der Vorschau (Index): Kennung der gewählten Funktion bzw. OHNE_FUNKTION; fehlt = wie erkannt. */
+  const [wahl, setWahl] = useState<Record<number, string>>({});
 
   const rollen = data.roles.filter((r) => r.projectId === project.id);
   const kontakte = data.contacts.filter((c) => c.projectId === project.id);
+  // Funktionen zur Wahl in der Vorschau – ohne die eigene (sie füllt stets die angemeldete Person aus)
+  const waehlbar = rollen.filter((r) => !istEigeneFunktion(r)).sort(funktionenVergleich(data.gewerke));
+  // Bezeichnungen, die ein Workflow oder Planlauf des Projekts nennt – eine neue Funktion außerhalb davon bekäme keine Schritte
+  const genannt = inSchrittenGenannt([
+    ...data.templates.filter((t) => t.projectId === null || t.projectId === project.id),
+    ...data.runs.filter((r) => r.projectId === project.id),
+  ]);
 
   /** Vorhandene Funktion des Projekts zu Bezeichnung und Gewerk. */
   const findeRolle = (name: string, gewerk: string | null) =>
@@ -192,7 +227,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
 
   const lies = async (f: File) => {
     setFehler('');
-    setVorschau([]);
+    setRoh(null);
+    setWahl({});
     setDatei(f.name);
     try {
       const tabellen = await tabelleLesen(f);
@@ -209,7 +245,14 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
         );
         return;
       }
+      setRoh({ zeilen, spalten });
+    } catch (e) {
+      setFehler(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
+    }
+  };
 
+  /** Die Vorschau aus den Zeilen der Datei und der Wahl je Zeile. */
+  const berechnen = (zeilen: string[][], spalten: Record<string, number>): Zeile[] => {
       const wert = (zeile: string[], feld: string) =>
         spalten[feld] !== undefined ? (zeile[spalten[feld]] ?? '').trim() : '';
 
@@ -230,28 +273,42 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       // Zeilen ohne Namen entfallen – vor der Buchführung über neue Gewerke, Funktionen und Seiten: Nennt eine
       // solche Zeile ein Gewerk oder eine Funktion zuerst, gälte die Zeile mit Namen sonst nicht mehr als erste
       // Nennung, und das Gewerk würde nicht angelegt.
-      const ergebnis: Zeile[] = zeilen.filter((zeile) => wert(zeile, 'nachname')).map((zeile) => {
+      const ergebnis: Zeile[] = zeilen.filter((zeile) => wert(zeile, 'nachname')).map((zeile, index) => {
         // Das Gewerk in der Schreibweise der Gewerkeliste bzw. seiner ersten Nennung in der Datei: Gewerke
         // gelten ohne Groß-/Kleinschreibung als dieselben, Funktionen werden aber über das genaue Gewerk
         // gefunden – „kib“ legte sonst neben „Fachplaner KIB“ eine zweite Funktion „Fachplaner kib“ an.
         const gewerkRoh = wert(zeile, 'gewerk');
-        const gewerk =
+        const gewerkDerZeile =
           !gewerkRoh || gleich(gewerkRoh, UEBERGREIFEND)
             ? null
             : (data.gewerke.find((g) => gleich(g, gewerkRoh)) ?? neueGewerke.get(gewerkRoh.toLowerCase()) ?? gewerkRoh);
         const hinweise: string[] = [];
+        // Die Funktion der Zeile: genau, unter einer früheren oder gleichbedeutenden Bezeichnung, über die volle
+        // Bezeichnung mit Gewerk oder ein eindeutiges Kürzel (funktionErkennen) – oder wie in der Vorschau gewählt
+        const funktionRoh = wert(zeile, 'funktion');
+        const erkannt = funktionErkennen(rollen, funktionRoh, gewerkDerZeile);
+        const gewaehlt = wahl[index];
+        const gewaehlteRolle = gewaehlt && gewaehlt !== OHNE_FUNKTION ? rollen.find((r) => r.id === gewaehlt) : undefined;
+        const gewerk = gewaehlteRolle ? gewaehlteRolle.gewerk : erkannt.gewerk;
+        const bezeichnung = gewaehlteRolle?.name ?? erkannt.name;
         // Das Planlaufmanagement füllt stets die angemeldete Person aus; die
         // Person der Zeile wird deshalb ohne diese Funktion übernommen.
-        const funktionRoh = wert(zeile, 'funktion');
-        const eigeneFunktion = Boolean(funktionRoh) && istEigeneFunktion({ name: funktionRoh, gewerk });
-        // Eine frühere Bezeichnung meint die heutige Funktion – außer das Projekt führt sie selbst noch
-        const heutige = umbenannt(funktionRoh, gewerk);
-        const frueher = !eigeneFunktion && heutige !== funktionRoh && !findeRolle(funktionRoh, gewerk);
-        const funktion = eigeneFunktion ? '' : frueher ? heutige : funktionRoh;
+        const eigeneFunktion = Boolean(funktionRoh) && istEigeneFunktion({ name: bezeichnung, gewerk });
+        const funktion = eigeneFunktion || gewaehlt === OHNE_FUNKTION ? '' : bezeichnung;
         if (eigeneFunktion) {
           hinweise.push(`${EIGENE_ROLLE} übernimmt stets die angemeldete Person – die Person wird ohne Funktion hinterlegt`);
+        } else if (gewaehlteRolle) {
+          hinweise.push(`„${funktionRoh}“ übernommen als „${funktionsName(gewaehlteRolle)}“`);
+        } else if (gewaehlt !== OHNE_FUNKTION && erkannt.hinweis) {
+          hinweise.push(erkannt.hinweis);
         }
-        if (frueher) hinweise.push(`„${funktionRoh}“ heißt jetzt „${heutige}“`);
+        // Von sich aus legte die Zeile eine Funktion an, die kein Workflow nennt: Vorschläge und Wahl je Zeile
+        const neuOhneWorkflow = (name: string, g: string | null) =>
+          Boolean(name) && !istEigeneFunktion({ name, gewerk: g }) && !findeRolle(name, g) && !genannt.has(name.trim().toLowerCase());
+        const vorschlaege = neuOhneWorkflow(erkannt.name, erkannt.gewerk)
+          ? aehnlicheFunktionen(waehlbar, funktionRoh, gewerkDerZeile, wert(zeile, 'kuerzel'), genannt)
+          : undefined;
+        if (erkannt.kuerzelMehrdeutig && !gewaehlt) hinweise.push(`„${funktionRoh}“ ist das Kürzel mehrerer Funktionen`);
 
         let neuesGewerk = false;
         if (gewerk && !data.gewerke.some((g) => gleich(g, gewerk))) {
@@ -263,6 +320,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
         }
 
         let neueFunktion = false;
+        const ohneWorkflow = neuOhneWorkflow(funktion, gewerk);
         if (funktion) {
           const schluessel = `${funktion.toLowerCase()}|${gewerk ?? ''}`;
           if (!findeRolle(funktion, gewerk)) {
@@ -270,6 +328,12 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
             neueFunktionen.add(schluessel);
             if (neueFunktion) {
               hinweise.push(`Funktion „${funktion}${gewerk ? ` ${gewerk}` : ''}“ wird angelegt`);
+            }
+            if (ohneWorkflow) {
+              const vorschlag = vorschlaege?.[0];
+              hinweise.push(
+                `kein Workflow nennt „${funktion}“${vorschlag ? ` – meinten Sie „${funktionsName(vorschlag)}“?` : ''}`,
+              );
             }
           }
         } else if (!eigeneFunktion) {
@@ -351,6 +415,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
         return {
           gewerk,
           funktion,
+          vorschlaege,
+          ohneWorkflow,
           kuerzel: wert(zeile, 'kuerzel'),
           art,
           seite,
@@ -374,8 +440,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       }
       // Art je neuer Funktion: die erste gültige Angabe der Datei (wie beim Übernehmen)
       const artGenannt = genannteArten(ergebnis);
-      setVorschau(
-        ergebnis.map((z) => {
+      return ergebnis.map((z) => {
           if (!z.funktion) return z;
           const hinweise = z.hinweis ? [z.hinweis] : [];
           if (z.artUnbekannt !== undefined) {
@@ -398,12 +463,9 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
             hinweise.push(`ersetzt ${bisher.vorname} ${bisher.nachname} in dieser Funktion`);
           }
           return { ...z, hinweis: hinweise.join('; ') };
-        }),
-      );
-    } catch (e) {
-      setFehler(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
-    }
+        });
   };
+  const vorschau = roh ? berechnen(roh.zeilen, roh.spalten) : [];
 
   const uebernehmen = () => {
     // 1. Fehlende Gewerke anlegen
@@ -421,6 +483,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       const schluessel = `${z.funktion.toLowerCase()}|${z.gewerk ?? ''}`;
       if (z.funktion && z.seite !== undefined && !seiteVon.has(schluessel)) seiteVon.set(schluessel, z.seite);
     }
+    let ohneWorkflow = 0;
     for (const z of vorschau) {
       if (!z.funktion) continue;
       const schluessel = `${z.funktion.toLowerCase()}|${z.gewerk ?? ''}`;
@@ -449,6 +512,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       });
       rolleIds.set(schluessel, id);
       neueRollen += 1;
+      if (z.ohneWorkflow) ohneWorkflow += 1;
     }
 
     // 3. Zeilen je Person bündeln – eine Person kann mehrere Funktionen ausfüllen
@@ -524,7 +588,10 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
 
     const teile = [`${vorschau.length} Zeilen übernommen`];
     if (gewerkeNeu.length > 0) teile.push(`${gewerkeNeu.length} Gewerk(e) angelegt`);
-    if (neueRollen > 0) teile.push(`${neueRollen} Funktion(en) angelegt`);
+    // Eine neue Funktion, die kein Workflow nennt, besetzt keinen Schritt – das sagt die Meldung, statt das Projekt besetzt erscheinen zu lassen
+    if (neueRollen > 0) {
+      teile.push(`${neueRollen} Funktion(en) angelegt${ohneWorkflow > 0 ? ` – ${ohneWorkflow} davon nennt kein Workflow` : ''}`);
+    }
     if (seitenGeaendert > 0) teile.push(`Seite bei ${seitenGeaendert} Funktion(en) geändert`);
     if (angelegt > 0) teile.push(`${angelegt} Person(en) neu`);
     if (ergaenzt > 0) teile.push(`${ergaenzt} aktualisiert`);
@@ -533,6 +600,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   };
 
   const mitHinweis = vorschau.filter((v) => v.hinweis).length;
+  const ohneWorkflowZeilen = vorschau.filter((v) => v.ohneWorkflow).length;
+  const auswahlGruppen = nachArt(waehlbar);
   // Art, unter der die Funktion einer Zeile nach dem Import steht – wie `uebernehmen` sie vergibt:
   // die der vorhandenen Funktion, sonst die erste Angabe der Datei, sonst die des Funktionskatalogs
   const artGenannt = genannteArten(vorschau);
@@ -618,6 +687,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
             Angabe bekommt eine neue Funktion die Art des Funktionskatalogs.
             Optional ist <strong>Seite</strong> – die Seite der Funktion für den Verzug (Planer, Prüfer, Auftraggeber,
             PLM oder „nicht festgelegt“); ohne Angabe wird sie bei neuen Funktionen aus Art und Bezeichnung vorbelegt.
+            Eine Funktion wird auch über die volle Bezeichnung mit Gewerk („Planprüfer TK“), ein eindeutiges Kürzel
+            („PSV KIB“) und gleichbedeutende Bezeichnungen („Prüfsachverständiger“, „BVB“) erkannt.
             Gewerke und Funktionen, die es noch nicht gibt, werden beim Import angelegt; „Übergreifend“ steht für
             Funktionen ohne Gewerkbezug. Personen, die es im Projekt schon gibt, werden aktualisiert; leere Zellen
             lassen ihre vorhandenen Angaben stehen, und eine vorhandene Anschrift wird nur ersetzt, wenn die Zeile
@@ -631,6 +702,9 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
             {mitHinweis > 0 ? (
               <Callout ton="warn" icon="!">
                 {mitHinweis} Zeile(n) mit Hinweisen – sie werden trotzdem übernommen.
+                {ohneWorkflowZeilen > 0
+                  ? ` ${ohneWorkflowZeilen} Zeile(n) legen eine Funktion an, die kein Workflow nennt – Schritte fänden diese Personen nicht. Ist eine vorhandene Funktion gemeint, wählen Sie sie in der Spalte „Funktion“.`
+                  : ''}
               </Callout>
             ) : null}
             {/* overflow in beide Richtungen: Nur „overflowY“ machte aus dem „clip“ der Karte quer ein „hidden“ –
@@ -665,6 +739,45 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
                         {z.funktion && z.seite !== undefined ? (
                           <div className="tertiary small">Seite: {seiteText(z.seite)}</div>
                         ) : null}
+                        {/* Legte die Zeile eine Funktion an, die kein Workflow nennt: Wahl einer vorhandenen – die
+                            Vorschläge zuerst, dann alle Funktionen des Projekts nach Art – oder ohne Funktion */}
+                        {z.vorschlaege ? (
+                          <select
+                            className="select pl-import-auswahl"
+                            aria-label={`Funktion für ${`${z.person.vorname} ${z.person.nachname}`.trim()}`}
+                            value={wahl[i] ?? ''}
+                            onChange={(e) => {
+                              const wert = e.target.value;
+                              setWahl((w) => {
+                                const neu = { ...w };
+                                if (wert) neu[i] = wert;
+                                else delete neu[i];
+                                return neu;
+                              });
+                            }}
+                          >
+                            <option value="">Neue Funktion anlegen</option>
+                            <option value={OHNE_FUNKTION}>Ohne Funktion – nur die Person hinterlegen</option>
+                            {z.vorschlaege.length > 0 ? (
+                              <optgroup label="Meinten Sie …">
+                                {z.vorschlaege.map((r) => (
+                                  <option key={r.id} value={r.id}>
+                                    {funktionsName(r)}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            ) : null}
+                            {auswahlGruppen.map((g) => (
+                              <optgroup key={g.art.id} label={artText(g.art.id)}>
+                                {g.eintraege.map((r) => (
+                                  <option key={r.id} value={r.id}>
+                                    {funktionsName(r)}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            ))}
+                          </select>
+                        ) : null}
                       </td>
                       <td>
                         {z.person.vorname} {z.person.nachname}
@@ -676,7 +789,10 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
                           <div className="tertiary small">{z.person.anschrift.replace(/\n/g, ', ')}</div>
                         ) : null}
                       </td>
-                      <td className="small" style={{ color: z.hinweis ? 'var(--blau-text)' : undefined }}>
+                      <td
+                        className="small"
+                        style={{ color: z.ohneWorkflow ? 'var(--orange-text)' : z.hinweis ? 'var(--blau-text)' : undefined }}
+                      >
                         {z.hinweis || '–'}
                       </td>
                     </tr>

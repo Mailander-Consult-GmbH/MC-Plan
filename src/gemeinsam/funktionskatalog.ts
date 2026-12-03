@@ -375,6 +375,34 @@ export function umbenannt(name: string, gewerk: string | null): string {
   return u ? u.neu : name;
 }
 
+/* ------------------------------------------------------------------ */
+/* Gleichbedeutende Bezeichnungen                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Bezeichnungen, unter denen Listen der Anwender eine Funktion des Katalogs
+ * nennen – nur fachlich sichere Entsprechungen: „PSV“ (Prüfsachverständiger)
+ * ist das Kürzel des Planprüfers („PSV KIB“), „BVB“ das des
+ * Bauvorlageberechtigten („BVB KIB“). Anders als `FUNKTIONS_UMBENENNUNGEN`
+ * stellt diese Tabelle keinen Bestand um; sie hilft nur beim Erkennen einer
+ * Funktion beim Einlesen (Funktionen-Import des Planlaufmanagements,
+ * `funktionErkennen` in `bereiche/planlauf/domain/funktionErkennen.ts`).
+ * Nur eintragen, was eindeutig eine Bezeichnung des Katalogs meint.
+ */
+export const FUNKTIONS_SYNONYME: { text: string; name: string }[] = [
+  { text: 'Prüfsachverständiger', name: 'Planprüfer' },
+  { text: 'Prüfsachverständige', name: 'Planprüfer' },
+  { text: 'PSV', name: 'Planprüfer' },
+  { text: 'BVB', name: 'Bauvorlageberechtigter' },
+  { text: 'Bauvorlageberechtigte', name: 'Bauvorlageberechtigter' },
+  { text: 'Bauvorlagenberechtigter', name: 'Bauvorlageberechtigter' },
+];
+
+/** Die Bezeichnung des Katalogs, die ein gleichbedeutender Text meint (`FUNKTIONS_SYNONYME`); sonst undefined. */
+export function synonymVon(text: string): string | undefined {
+  return FUNKTIONS_SYNONYME.find((s) => norm(s.text) === norm(text))?.name;
+}
+
 /**
  * Heutige Bezeichnung für einen Verweis, der die Funktion nur beim Namen nennt
  * (Workflow-Schritt, E-Mail-Regel, Ansprechpartner im Pflichtenheft). Bei einer
