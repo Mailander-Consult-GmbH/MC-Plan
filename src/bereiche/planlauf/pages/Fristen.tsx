@@ -286,7 +286,8 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
         <Search value={suche} onChange={setSuche} placeholder="Schritt, Person, Projekt …" />
       </div>
 
-      <Card>
+      {/* data-fokus-liste: Verschwindet ein erledigter Schritt, bleibt der Fokus in der Karte (ErledigtButton) */}
+      <Card data-fokus-liste="">
         <CardHeader
           titel="Anstehende Prozessschritte"
           sub={

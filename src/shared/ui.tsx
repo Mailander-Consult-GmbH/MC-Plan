@@ -3,13 +3,18 @@
  * KoralleDashboard.jsx): Gestaltung in global.css, Bewegung in bewegung.tsx.
  */
 import { useEffect, useId, useRef, useState } from 'react';
-import type { ChangeEvent, CSSProperties, ReactNode } from 'react';
+import type { ChangeEvent, CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { BalkenFuellung, FEDER_STRAFF, Zaehler, hoverLift } from './bewegung';
 import { Icon, type IconName } from './icons';
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`card ${className}`}>{children}</div>;
+/** Karte; weitere Attribute gehen an das Element (etwa `data-fokus-liste`, src/shared/fokus.ts). */
+export function Card({ children, className = '', ...rest }: HTMLAttributes<HTMLDivElement> & { children: ReactNode }) {
+  return (
+    <div {...rest} className={`card ${className}`}>
+      {children}
+    </div>
+  );
 }
 
 export function CardHeader({

@@ -201,7 +201,8 @@ export function Uebersicht({
       </Card>
 
       <div ref={listeRef} className="pll-anker">
-      <Card>
+      {/* data-fokus-liste: Verschwindet ein Haken (Lauf abgeschlossen, Zeile aus dem Filter), bleibt der Fokus in der Karte */}
+      <Card data-fokus-liste="">
         <CardHeader
           titel="Planläufe"
           sub={

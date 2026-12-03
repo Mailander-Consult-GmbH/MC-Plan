@@ -16,7 +16,8 @@
  * anstehenden Schritten (parallele Zweige) welcher, bei einer Entscheidung mit
  * welcher Antwort, und an welchem Tag („Heute“, „Gestern“ bzw. der letzte
  * Arbeitstag, „Anderes Datum …“). Erledigt wird nie stillschweigend mit der
- * ersten Antwort.
+ * ersten Antwort. Verschwindet die Zeile danach aus ihrer Liste, hält
+ * `fokusInListeHalten` (src/shared/fokus.ts) den Tastaturfokus in der Liste.
  */
 import { useRef, useState } from 'react';
 import { addDays, formatDate, today, wochentag, type ISODate } from '../../../shared/dates';
@@ -40,6 +41,7 @@ import { Field, Modal, Select, TextInput, beiEnter } from '../../../shared/ui';
 import { NeuZustaendig } from './NeuZustaendig';
 import { Icon } from '../../../shared/icons';
 import { AufklappMenue, type MenueEintrag } from '../../../shared/menue';
+import { fokusInListeHalten } from '../../../shared/fokus';
 import './planlauf.css';
 import './auswahl.css';
 
@@ -227,6 +229,14 @@ export function ErledigtButton({
   const rahmen = zeitrahmen(data.projects.find((p) => p.id === run.projectId));
   const feiertage = rahmen.feiertage;
 
+  /**
+   * Vor dem Erledigen: Verlässt die Zeile danach die Liste (Fristenliste, Übersicht),
+   * geht der Fokus an den Haken der nächsten Zeile, sonst der vorigen, sonst an die
+   * Überschrift der Liste – auch erst nach „E-Mail senden“ bzw. „Schritt erledigen“.
+   * Die Liste trägt dafür `data-fokus-liste` (fokusInListeHalten).
+   */
+  const fokusHalten = () => fokusInListeHalten(knopf.current, '.btn-haken');
+
   /** Nach der Wahl des Schritts: Antwort bzw. Tag. */
   const weiter = (s: RunStep): Stufe =>
     s.typ === 'entscheidung' && s.antworten.length > 0 ? { art: 'antwort', stepId: s.id } : { art: 'datum', stepId: s.id };
@@ -274,6 +284,7 @@ export function ErledigtButton({
     const vorher = addDays(heute, -1, true, feiertage);
     const wahl = (istDatum: ISODate) => () => {
       setStufe(null);
+      fokusHalten();
       aktionen.erledigen(runId, stufe.stepId, 'erledigt', { antwortId: stufe.antwortId, istDatum });
     };
     titel = s ? `„${s.name}“${antwort ? ` mit „${antwort.text}“` : ''} erledigt am …` : '';
@@ -298,6 +309,7 @@ export function ErledigtButton({
         inhalt: 'Anderes Datum …',
         onWaehle: () => {
           setStufe(null);
+          fokusHalten();
           aktionen.mitDialog(runId, stufe.stepId, 'erledigt', { antwortId: stufe.antwortId });
         },
       },

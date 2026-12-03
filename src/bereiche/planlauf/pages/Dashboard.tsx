@@ -84,7 +84,8 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
         </p>
       ) : null}
 
-      <Card>
+      {/* data-fokus-liste: Verschwindet ein erledigtes To-Do, bleibt der Fokus in der Karte (ErledigtButton) */}
+      <Card data-fokus-liste="">
         <CardHeader
           titel={`Meine To-Dos als ${EIGENE_ROLLE}`}
           sub="Laufende Schritte im eigenen Verantwortungsbereich"
