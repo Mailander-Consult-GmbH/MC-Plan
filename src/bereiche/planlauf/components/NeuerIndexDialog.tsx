@@ -29,6 +29,7 @@ import {
 } from '../domain/types';
 import { kontaktFuerRolleUndGewerk, laufSchritteAusVorlage, planlaufName, vorlagenSchritte } from '../domain/engine';
 import { newId, useStore, type NeuerIndex } from '../store/store';
+import { workflowOptionen } from './workflowAuswahl';
 import { useToast } from '../../../shared/toast';
 import { formatDate, today } from '../../../shared/dates';
 import { Callout, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
@@ -43,6 +44,7 @@ export function indexWorte(doc: Pick<PlanDocument, 'kind'> | undefined) {
     label: doc ? INDEX_LABEL[doc.kind] : 'Index',
     neu: verzeichnis ? 'Neue Ausgabe' : 'Neuer Index',
     neuKlein: verzeichnis ? 'neue Ausgabe' : 'neuer Index',
+    anlegen: verzeichnis ? 'Neue Ausgabe anlegen' : 'Neuen Index anlegen',
   };
 }
 
@@ -148,7 +150,8 @@ export function useNeuerIndexFormular(
           onChange={setWorkflow}
           options={[
             { value: WIE_BISHER, label: `Wie bisher: „${run.templateName}“ (${run.steps.length} Schritte)` },
-            ...vorlagen.map((t) => ({ value: t.id, label: `${t.name} (${t.steps.length} Schritte)` })),
+            // Projektvarianten zuerst und gekennzeichnet – wie im Eintragsdialog
+            ...workflowOptionen(vorlagen),
           ]}
         />
       </Field>

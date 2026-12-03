@@ -65,6 +65,8 @@ import { IndexStaende } from '../../components/IndexStaende';
 import { paketVon } from '../../domain/uebersicht';
 import { aktuelleSchritte } from '../../domain/ablauf';
 import { beispielCodeFuer, gleicheCodierung, hatSchema, schemaHinweise } from '../../domain/plancodierung';
+import { aktuellerEigenerLauf } from '../../domain/planlisteImport';
+import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
 import { dateiLaden, xlsxErzeugen } from '../../../../shared/xlsx';
 import { EintraegeAendernDialog, EintraegeLoeschenDialog, PaketZuweisenDialog } from '../../components/PlanlisteAktionen';
 import '../../components/planliste.css';
@@ -1075,6 +1077,41 @@ export function PlanDialog({
     : form.kind === 'verzeichnis'
       ? 'NK-KIB-PV-001'
       : 'NK-KIB-EU-001';
+  /**
+   * Codierung schon vergeben: Ein anderer Plan bzw. ein anderes
+   * Planverzeichnis des Projekts trägt sie (gleicheCodierung). Beim Anlegen
+   * bietet der Dialog dann „Neuen Index anlegen …“ für jenen Eintrag an – wenn
+   * er einen aktuellen eigenen Planlauf hat (Weg über NeuerIndexDialog, A-28).
+   */
+  const projektEintraege = data.documents.filter((d) => d.projectId === project.id);
+  const gleicherCode = gleicheCodierung({ id: doc?.id, kind: form.kind, nummer: form.nummer }, projektEintraege)[0];
+  const gleicherCodeLauf =
+    gleicherCode && !doc ? aktuellerEigenerLauf(gleicherCode, projektEintraege, data.runs) : undefined;
+  /** „Neuen Index anlegen …“ für den Eintrag mit derselben Codierung. */
+  const [indexFuerVorhandenen, setIndexFuerVorhandenen] = useState(false);
+
+  /**
+   * „Weiteren Eintrag anlegen“ (nur beim Anlegen): Nach dem Speichern bleibt
+   * die Planliste offen, der Dialog leert Codierung, Titel, Index, Eingang Soll,
+   * Datum und Bemerkung und behält Art, Planpaket, Planverzeichnis, Gewerk,
+   * Planungsphase und Workflow.
+   */
+  const [weiter, setWeiter] = useState(false);
+  /** Nach dem Anlegen: weiter mit dem nächsten Eintrag oder schließen und – nach einem Start – den Lauf öffnen. */
+  const fertig = (genutzt: ID | null, runId?: ID) => {
+    if (!weiter || doc) {
+      schliessen(genutzt);
+      if (runId) oeffneLauf(runId);
+      return;
+    }
+    // Ein angelegtes Verzeichnis, das der Eintrag nicht nutzt, entfällt wie beim Schließen
+    if (neuesVerzeichnis && neuesVerzeichnis !== genutzt) deleteDocument(neuesVerzeichnis);
+    setNeuesVerzeichnis(null);
+    // Das Gewerk bleibt – in der Schreibweise, in der es gespeichert wurde
+    setForm((f) => ({ ...f, gewerk: texte.gewerk, nummer: '', titel: '', index: '', eingangSoll: '', datum: '', bemerkung: '' }));
+    setStart(today());
+    requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[data-feld="plan-nummer"]')?.focus());
+  };
 
   // Die Wahl gebündelt/einzeln ist frei, solange weder das Verzeichnis noch
   // seine Pläne einen Lauf haben. Danach geht es nur noch Richtung „einzeln“.
@@ -1163,8 +1200,9 @@ export function PlanDialog({
   /** Bearbeitbare Kopie der Vorlagenschritte. */
   const kopie = (id: string): ProcessTemplateStep[] => vorlagenSchritte(vorlagen.find((v) => v.id === id), newId);
 
-  const [templateId, setTemplateId] = useState(vorlagen[0]?.id ?? '');
-  const [steps, setSteps] = useState<ProcessTemplateStep[]>(() => kopie(vorlagen[0]?.id ?? ''));
+  // Vorgewählt ist der zuletzt im Projekt verwendete Workflow (workflowAuswahl.ts)
+  const [templateId, setTemplateId] = useState(() => zuletztVerwendeterWorkflow(data, project.id, vorlagen)?.id ?? '');
+  const [steps, setSteps] = useState<ProcessTemplateStep[]>(() => kopie(templateId));
   /** Die Schritte wurden über „Individueller Workflow“ für diesen Planlauf angepasst. */
   const [angepasst, setAngepasst] = useState(false);
   const [start, setStart] = useState(today());
@@ -1272,7 +1310,7 @@ export function PlanDialog({
               : 'Eintrag angelegt.',
         );
       }
-      schliessen(werte.parentId);
+      fertig(werte.parentId);
       return;
     }
 
@@ -1317,8 +1355,7 @@ export function PlanDialog({
         }`
       : 'Eintrag angelegt und Planlauf gestartet';
     toast(ohneKontakt > 0 ? `${gestartet} – ${ohneKontakt} Schritt(e) noch ohne Person.` : `${gestartet}.`);
-    schliessen(werte.parentId);
-    oeffneLauf(runId);
+    fertig(werte.parentId, runId);
   };
 
   /** Stand im Planlauf ohne eigenen Start: im Lauf des Verzeichnisses bzw. im eigenen Lauf (nach Status). */
@@ -1375,7 +1412,12 @@ export function PlanDialog({
               <button type="button" className="btn btn-danger" onClick={() => setLoeschen(true)}>
                 <Icon name="loeschen" size={14} /> Löschen
               </button>
-            ) : null}
+            ) : (
+              <label className="checkbox" title="Nach dem Anlegen bleibt die Planliste offen; Planpaket, Planverzeichnis, Gewerk und Workflow bleiben stehen.">
+                <input type="checkbox" checked={weiter} onChange={(e) => setWeiter(e.target.checked)} />
+                Weiteren Eintrag anlegen
+              </label>
+            )}
             <span className="spacer" />
             <button type="button" className="btn" onClick={() => schliessen()}>
               Abbrechen
@@ -1455,7 +1497,31 @@ export function PlanDialog({
               )}
             </Field>
             <Field label={NUMMER_LABEL[form.kind]}>
-              <TextInput value={form.nummer} onChange={(v) => set('nummer', v)} placeholder={codePlatzhalter} />
+              <TextInput
+                value={form.nummer}
+                onChange={(v) => set('nummer', v)}
+                placeholder={codePlatzhalter}
+                data-feld="plan-nummer"
+              />
+              {gleicherCode ? (
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-orange-text" role="status">
+                  <span className="flex items-start gap-1.5">
+                    <span className="mt-px">
+                      <Icon name="warnung" size={13} />
+                    </span>
+                    <span>
+                      Codierung bereits vorhanden – {DOCUMENT_KIND_LABEL[gleicherCode.kind]} „{gleicherCode.titel}“
+                      {gleicherCode.index ? ` (${INDEX_LABEL[gleicherCode.kind]} ${gleicherCode.index})` : ''}
+                      {gleicherCodeLauf ? `. ${indexWorte(gleicherCode).anlegen}?` : '.'}
+                    </span>
+                  </span>
+                  {gleicherCodeLauf ? (
+                    <button type="button" className="btn btn-sm btn-outline" onClick={() => setIndexFuerVorhandenen(true)}>
+                      {indexWorte(gleicherCode).neu} …
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
               {codeGruende.length > 0 ? (
                 <div className="flex items-start gap-1.5 text-[11.5px] text-orange-text">
                   <span className="mt-px">
@@ -1577,11 +1643,7 @@ export function PlanDialog({
               ) : null}
               <div className="form-grid">
                 <Field label="Workflow" full hint={vorlagen.find((t) => t.id === templateId)?.beschreibung}>
-                  <Select
-                    value={templateId}
-                    onChange={vorlageWechseln}
-                    options={vorlagen.map((t) => ({ value: t.id, label: `${t.name} (${t.steps.length} Schritte)` }))}
-                  />
+                  <Select value={templateId} onChange={vorlageWechseln} options={workflowOptionen(vorlagen)} />
                 </Field>
                 <Field label="Start des Planlaufs">
                   <TextInput value={start} onChange={setStart} type="date" />
@@ -1652,6 +1714,19 @@ export function PlanDialog({
             schliessen(neuerIndex.eintrag.parentId ?? null);
             oeffneLauf(id);
           }}
+        />
+      ) : null}
+
+      {indexFuerVorhandenen && gleicherCode && gleicherCodeLauf ? (
+        <NeuerIndexDialog
+          run={gleicherCodeLauf}
+          doc={gleicherCode}
+          vorschlag={{
+            index: texte.index && texte.index !== (gleicherCode.index ?? '').trim() ? texte.index : undefined,
+            eingangSoll: form.eingangSoll || undefined,
+          }}
+          onClose={() => setIndexFuerVorhandenen(false)}
+          onNeuerLauf={(id) => fertig(null, id)}
         />
       ) : null}
 
