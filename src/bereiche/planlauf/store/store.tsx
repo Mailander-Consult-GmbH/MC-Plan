@@ -16,7 +16,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { laufUebernehmen, planlaufName, schritteFuerNeuenLauf } from '../domain/engine';
+import { laufUebernehmen, laufUeberfuehrt, planlaufName, schritteFuerNeuenLauf } from '../domain/engine';
 import {
   aenderungenAufLauf,
   schrittErgaenzen,
@@ -64,7 +64,7 @@ import { useFremdeAenderung } from '../../../gemeinsam/useFremdeAenderung';
 import { useBenutzerAbgleich } from '../../../gemeinsam/useBenutzerAbgleich';
 import { SPEICHER_SCHLUESSEL, ladeDaten, speichereDaten, type LadeZustand, type SpeicherZustand } from './storage';
 import { formatDate, today } from '../../../shared/dates';
-import { funktionsName, istAktuellerLauf } from '../domain/types';
+import { funktionsName, istAktuellerLauf, laufAbgeloest, neuerIndexVon } from '../domain/types';
 import type {
   AbbruchArt,
   AppData,
@@ -176,7 +176,8 @@ interface StoreValue {
   /**
    * Ändert einen Eintrag und berichtigt Name und Index seines aktuellen Planlaufs
    * (istAktuellerLauf) – „Nur berichtigen“ nach einem geänderten Index; der Lauf
-   * selbst bleibt, wie er ist. Ein Schritt im Store.
+   * selbst bleibt, wie er ist. Trat er an die Stelle eines Vorgängers (neuer
+   * Index), geht dessen Vermerk „ersetzt durch …“ mit. Ein Schritt im Store.
    */
   eintragBerichtigen: (id: ID, patch: Partial<PlanDocument>) => void;
   deleteDocument: (id: ID) => void;
@@ -633,14 +634,29 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const bisher = d.documents.find((x) => x.id === id);
         if (!bisher) return d;
         const eintrag = { ...bisher, ...patch };
+        // Der direkte Vorgänger des aktuellen Laufs (überführte zählen nicht) nennt dessen Index
+        // als „ersetzt durch …“ – berichtigt wird er nur, wenn er genau diesen Index nennt.
+        const aktuell = d.runs.find((r) => r.documentId === id && istAktuellerLauf(r));
+        const position = aktuell ? d.runs.indexOf(aktuell) : -1;
+        const vorgaenger = d.runs
+          .slice(0, Math.max(position, 0))
+          .reverse()
+          .find((r) => r.documentId === id && !laufUeberfuehrt(r));
+        const vorgaengerId =
+          aktuell && vorgaenger && laufAbgeloest(vorgaenger) && (neuerIndexVon(vorgaenger) ?? '') === (aktuell.index ?? '')
+            ? vorgaenger.id
+            : null;
         return {
           ...d,
           documents: d.documents.map((x) => (x.id === id ? eintrag : x)),
-          runs: d.runs.map((r) =>
-            r.documentId === id && istAktuellerLauf(r)
-              ? { ...r, index: eintrag.index, name: planlaufName(eintrag) }
-              : r,
-          ),
+          runs: d.runs.map((r) => {
+            if (r.documentId !== id) return r;
+            if (istAktuellerLauf(r)) return { ...r, index: eintrag.index, name: planlaufName(eintrag) };
+            if (r.id !== vorgaengerId) return r;
+            return r.ersetztDurch
+              ? { ...r, ersetztDurch: { ...r.ersetztDurch, index: eintrag.index } }
+              : { ...r, abbruchNeuerIndex: eintrag.index };
+          }),
         };
       }),
     deleteDocument: (id) => mutate((d, v) => eintraegeLoeschen(d, [id], newId, v)),
