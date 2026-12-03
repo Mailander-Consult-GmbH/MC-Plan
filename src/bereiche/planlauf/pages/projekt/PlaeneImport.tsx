@@ -704,7 +704,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           <>
             {mitHinweis > 0 ? (
               <Callout ton="warn" icon="!">
-                {mitHinweis} Zeile(n) mit Hinweisen – bitte vor dem Übernehmen prüfen.
+                {mitHinweis === 1 ? 'Eine Zeile' : `${mitHinweis} Zeilen`} mit Hinweisen – bitte vor dem Übernehmen prüfen.
               </Callout>
             ) : null}
             <div className="row-between wrap" style={{ gap: 10 }}>
@@ -718,7 +718,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                 </label>
               ) : null}
             </div>
-            {/* overflow in beide Richtungen – nur „overflowY“ schnitte die Spalte „Hinweis“ bei 400 px ab */}
+            {/* overflow in beide Richtungen – nur „overflowY“ schnitte die Tabelle bei 400 px ab */}
             <div className="card" style={{ maxHeight: 360, overflow: 'auto' }}>
               <table className="table">
                 <thead>
@@ -736,13 +736,14 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                       </label>
                     </th>
                     <th>Art</th>
-                    <th className="min-w-[170px]">Bezeichnung / Titel</th>
+                    {/* Mindestbreiten: Sonst bräche der Abgleich („Titel: … → …“) Wort für Wort um. Die
+                        Hinweise stehen unter der Bezeichnung – als eigene Spalte lägen sie im breiten
+                        Dialog jenseits des rechten Rands. */}
+                    <th className="min-w-[220px]">Bezeichnung / Titel</th>
                     <th>Gewerk</th>
                     <th>Eingang Soll</th>
-                    {/* Mindestbreiten: Sonst bräche der Abgleich („Titel: … → …“) Wort für Wort um */}
                     <th className="min-w-[230px]">Abgleich</th>
                     <th className="min-w-[130px]">Workflow</th>
-                    <th className="min-w-[220px]">Hinweis</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -779,14 +780,23 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                               </span>
                             ) : null}
                           </div>
+                          {hinweise.length > 0 ? (
+                            <ul className="mt-1 grid gap-0.5 text-[12px] text-orange-text" aria-label="Hinweise">
+                              {hinweise.map((h) => (
+                                <li key={h} className="flex items-start gap-1.5">
+                                  <span className="mt-px shrink-0">
+                                    <Icon name="warnung" size={12} />
+                                  </span>
+                                  <span className="min-w-0">{h}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
                         </td>
                         <td className="small muted">{z.doc.gewerk || '–'}</td>
                         <td className="small">{z.doc.eingangSoll ? formatDate(z.doc.eingangSoll) : '–'}</td>
                         <td>{abgleichZelle(z)}</td>
                         <td className="small muted">{workflowZelle(z)}</td>
-                        <td className="small" style={{ color: hinweise.length > 0 ? 'var(--orange-text)' : undefined }}>
-                          {hinweise.length > 0 ? hinweise.map((h) => <div key={h}>{h}</div>) : '–'}
-                        </td>
                       </tr>
                     );
                   })}
