@@ -626,9 +626,11 @@ function BesetzungsDialog({
     const zahlen = wechselZahlen(wechsel);
     const behalten = ent.behalten ? zahlen.anstehend : 0;
     const vonName = zahlen.von.map((id) => kontaktName(kontakte.find((c) => c.id === id))).join(', ');
+    // Bleiben alle wechselnden Schritte bei der bisherigen Person, hieße es sonst „0 offene Schritte übergeben“
+    const uebergeben = zahlen.offen - behalten;
     const schritteText =
       zahlen.offen > 0
-        ? ` ${schritte(zahlen.offen - behalten)} übergeben${behalten > 0 ? `, ${schritte(behalten, 'anstehend')} ${behalten === 1 ? 'bleibt' : 'bleiben'} bei ${vonName}` : ''}.`
+        ? ` ${uebergeben > 0 ? `${schritte(uebergeben)} übergeben` : 'Kein offener Schritt übergeben'}${behalten > 0 ? `, ${schritte(behalten, 'anstehend')} ${behalten === 1 ? 'bleibt' : 'bleiben'} bei ${vonName}` : ''}.`
         : '';
     // Wechselt die Besetzung (oder bekommt die Funktion erst eine Person), sagt die Meldung, wer sie jetzt ausfüllt
     const besetzt = zielRolle && (!vorher || vorher.id !== ziel?.id);
