@@ -182,7 +182,7 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                     (r) => r.projectId === project.id,
                   );
                   const laufendeLaeufe = eigene.filter(istAktiv);
-                  // Mittel der nach Fristen gewichteten Lauf-Werte (ohne abgebrochene)
+                  // Mittel der nach Fristen gewichteten Lauf-Werte (nur aktuelle Läufe – ohne abgebrochene und ersetzte)
                   const pct = mittlererFortschritt(data, eigene);
                   const projektFristen = fristen.filter((f) => f.project.id === project.id);
                   const bald = projektFristen.filter((f) => f.ampel === 'faellig').length;

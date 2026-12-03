@@ -76,7 +76,8 @@ export function IndexStaende({
           {label} {run.index || '–'}
         </span>
         <RunStatusBadge status={run.status} />
-        <span className="min-w-0 flex-1 text-[12.5px] text-zweitrangig">{verbleib(run, doc)}</span>
+        {/* Mindestbreite: Schmal rückt der Text unter Index und Status, statt zu einer Wortspalte zu schrumpfen */}
+        <span className="min-w-[10rem] flex-1 text-[12.5px] text-zweitrangig">{verbleib(run, doc)}</span>
         {run.id === offenerLauf ? (
           <span className="text-[12.5px] text-gedaempft">geöffnet</span>
         ) : (
