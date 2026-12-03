@@ -184,7 +184,8 @@ hochzählen, damit installierte Fassungen die neuen Dateien laden.
 Ein Fenster, das vor einer Veröffentlichung geöffnet wurde (Browser-Tab oder installierte App),
 zeigt bis zum Neuladen weiter die alte Fassung. Deshalb trägt jeder Build eine Kennung aus Commit
 (`GITHUB_SHA` im Workflow) und Bauzeit (`vite.config.ts`): Sie steht als `fassung.json` neben der
-`index.html` und im Programm selbst. Die Anwendung vergleicht beide beim Start, wenn das Fenster
+`index.html` und im Programm selbst (daneben `dateien.json` mit der Liste der Programmdateien für
+den Offline-Start, siehe [Als App installieren](#als-app-installieren-pwa)). Die Anwendung vergleicht beide beim Start, wenn das Fenster
 wieder in den Vordergrund kommt, und alle fünf Minuten (`useNeueFassung` in `src/shared/pwa.ts`).
 Weichen sie ab, erscheint unten rechts **„Neue Fassung von KaPlan verfügbar“** mit **Neu laden**
 und **Später** (`src/shell/NeueFassung.tsx`). Dialoge und die aufgeklappte Seitenleiste liegen
@@ -201,7 +202,7 @@ funktionieren Direktaufrufe und das Neuladen ohne zusätzliche Serverregeln.
 
 ## Als App installieren (PWA)
 
-Die Anwendung ist eine installierbare Progressive Web App und läuft nach dem ersten Aufruf auch
+Die Anwendung ist eine installierbare Progressive Web App und startet nach dem ersten Aufruf auch
 ohne Netzverbindung – die Daten liegen ohnehin lokal im Browser.
 
 * **iPhone/iPad (Safari):** Teilen → *Zum Home-Bildschirm*
@@ -221,8 +222,20 @@ Enthalten sind `manifest.webmanifest`, App-Symbole auf einer dunkelblauen Kachel
 gültige Antwort ersetzt die zwischengespeicherte Startseite, eine Fehlerseite nicht – und
 bei fehlender Verbindung aus dem Zwischenspeicher beantwortet, Programmdateien (gehashte Namen unter
 `assets/`) kommen direkt aus dem Zwischenspeicher. Logos und Symbole werden wie Seitenaufrufe zuerst
-aus dem Netz geladen – ein unter gleichem Namen ausgetauschtes Logo erscheint also sofort. Der Service Worker ist nur im Produktionsbuild aktiv, in der Entwicklung
-stört er also nicht.
+aus dem Netz geladen – ein unter gleichem Namen ausgetauschtes Logo erscheint also sofort. Damit
+KaPlan schon nach dem **ersten** Aufruf ohne Netz startet, legt der Service Worker die Hülle
+(`SHELL`) und alle Programmdateien des Builds selbst ab (`vorhalten`) – beim Installieren und bei
+jedem Start der Anwendung (Nachricht „vorhalten“ aus `src/shared/pwa.ts`); welche Dateien zum Build
+gehören, liest er aus `dateien.json`, die der Build neben die `index.html` schreibt (Plugin
+„kaplan-dateien“ in `vite.config.ts`). Gesucht wird im Zwischenspeicher ohne Rücksicht auf
+`Vary` (`ignoreVary`), weil die Seite ihre Programmdateien mit `crossorigin` lädt. Startet der Build
+trotzdem nicht – ohne Netz vor dem ersten Aufruf oder weil eine Programmdatei fehlt –, zeigt die
+`index.html` statt des Hinweises für Entwickler einen Text für Anwender: „KaPlan konnte nicht
+starten“ mit „Ohne Netzverbindung startet KaPlan erst, nachdem es auf diesem Gerät einmal mit Netz
+geöffnet wurde. …“ bzw. „Die Programmdateien ließen sich nicht laden. …“. Der Hinweis für
+Entwickler (die gebaute Anwendung fehlt in `app/`) bleibt für den Fall, dass der Quellcode statt
+des Builds ausgeliefert wird. Der Service Worker ist nur im Produktionsbuild aktiv, in der
+Entwicklung stört er also nicht.
 
 Die **Seitenleiste** jedes Bereichs ist eine Karte wie die Kacheln des Inhalts. Unter den
 Menüpunkten stehen die markierten Projekte **zweizeilig**: neben dem Ordnersymbol oben klein die
@@ -903,7 +916,14 @@ Richtung, Datum, Fristen, ein **Szenario** (Antwort je Entscheidung im ersten Du
 der Standardverlauf) und wahlweise ein **Zielschritt** statt des Endes. Die Zwischenergebnisse
 nennen je Schritt Eingang und Fristende, auf dem kritischen Weg „spätestens“, für die übrigen den
 Puffer; Schritte in parallelen Zweigen tragen den Zweig samt Namen („Prüfstatik · Zweig 2 von 2“).
-Das Ergebnis lässt sich drucken.
+Liegt die Übergabe bzw. der Start vor heute, nennt ein Hinweis das früheste Ende bei Übergabe bzw.
+Start heute. Beginnt der Workflow mit *Eingang PLM*, steht im Ergebnis auch der **Beginn der
+Planerstellung** (Übergabe abzüglich der Frist dieses Schritts); liegt er vor heute, warnt der
+Rechner – etwa „Der Beginn der Planerstellung läge vor heute – dem Planer bleiben bis zur spätesten
+Übergabe nur 3 von 10 Arbeitstagen.“ – und nennt Übergabe und frühestes Ende, wenn der Planer ab
+heute die volle Frist bekommt („Bei voller Frist ab heute: Übergabe am …, Ende des Planlaufs
+frühestens am …“; `planerstellungKnapp` in `domain/terminrechner.ts`). Bei Arbeitstagen zählt die
+verbleibende Zeit in Arbeitstagen ab heute. Das Ergebnis lässt sich drucken – mit diesen Hinweisen.
 
 ### Fristen & Erinnerungen
 Fristenübersicht über alle Projekte – ohne archivierte –, sortiert nach Dringlichkeit und gefiltert nach
@@ -1062,14 +1082,26 @@ Stammdaten, Geschäftsbereich zuerst; Auftraggeber vorbelegt mit „DB InfraGO A
 den Funktionen im Pflichtenheft steht, weitere Personen des Planlaufmanagements, Hinweis auf
 Funktionen, die in keinem Gewerk besetzt sind), **Planläufe** (Workflows per Haken, vorgewählt die
 im Projekt verwendeten – Varianten des Projekts und Workflows seiner Planläufe) und
-**Plancodierung** (Code des Projekts, vorbelegt mit dem Kürzel der Betriebsstelle). Die Schritte
+**Plancodierung** (Code des Projekts – ihn nennt der Anwender; nur bei *Personenbahnhöfe* ist er
+mit dem Kürzel der Betriebsstelle aus dem ersten Schritt vorbelegt. Ohne Code mahnt der Schritt
+ihn an – „Der Code des Projekts fehlt noch. …“ –, erstellen lässt sich das Pflichtenheft trotzdem,
+mit der Meldung „Pflichtenheft erstellt – der Code des Projekts fehlt noch.“; einen Code aus dem
+Muster setzt KaPlan nicht ein). Die Schritte
 lassen sich oben direkt anwählen. **Pflichtenheft erstellen** schreibt Projektnummer und
 Stammdaten ins Projekt und legt das Pflichtenheft aus der **Vorlage des Geschäftsbereichs** an:
 *Personenbahnhöfe* nach dem Muster Hp Herbolzheim (SharePoint), *Fahrweg* nach dem Muster
 Hochrheinbahn (Planläufe mit Eplass, EG-Prüfung, eigenes Kapitel „Planläufe“); eigene Vorlagen gibt
-es nicht, angelegt wird einmal je Projekt. Oben wechselt **Bearbeiten** / **Vorschau**; daneben
+es nicht, angelegt wird einmal je Projekt. Verweise auf Kapitel („siehe Kapitel 3“) stehen in den
+Vorlagen als fester Text, nur die Nummern der Anlagen sind Platzhalter: *Personenbahnhöfe* hat kein
+Kapitel „Planläufe“ und verweist dafür auf die Anlage „Planläufe“ (Pflichtenhefte, die vorher
+angelegt wurden, behalten ihren Text). Oben wechselt **Bearbeiten** / **Vorschau**; daneben
 steht **Als PDF ausgeben**. Fehlen Stammdaten,
-nennt ein Hinweis sie mit einem Verweis auf die Einstellungen des Projekts.
+nennt ein Hinweis sie mit einem Verweis auf die Einstellungen des Projekts. Fehlt in der
+Plancodierung der Code des Projekts, steht oben „In der Plancodierung fehlt der Code des Projekts –
+an seiner Stelle steht „…“.“ (bei Pflichtenheften aus früheren Fassungen mit dem Beispiel des
+Musters: „… noch „THZ“ aus dem Muster-Pflichtenheft.“) mit **Zur Plancodierung**, das die
+Kategorie „Projekt“ öffnet; der Hinweis verschwindet, sobald sie ein eigenes Beispiel oder einen
+Code im Katalog hat (`projektCodeFehlt` in `domain/plancodierung.ts`).
 
 * **Deckblatt** – Titel (mit Platzhaltern, Vorgabe „Pflichtenheft Planlauf“ + Planungsphase), der
   **Text unter dem Titel** (Personenbahnhöfe: Projektnummer und Projektname – die Station steht
@@ -1079,8 +1111,8 @@ nennt ein Hinweis sie mit einem Verweis auf die Einstellungen des Projekts.
   Name. Leere Felder füllt KaPlan vor (grau im Feld): aufgestellt vom Planlaufmanagement (eigener
   Kontakt, „PLM, Firma“, Datum der ersten Ausgabe), freigegeben von der Projektleitung („OE,
   Firma“); der Ort kommt aus der letzten Zeile der Anschrift. **Zuletzt geändert** wird nicht
-  eingetragen: Die Zeile erscheint ab der zweiten Ausgabe mit deren Datum und der Person, die
-  ausgegeben hat.
+  eingetragen: Die Zeile erscheint ab der zweiten Ausgabe mit dem Datum der jüngsten und der
+  Person, die sie ausgegeben hat – auch wenn diese Ausgabe keinen Eintrag im Änderungsindex hat.
 * **Kapitel** – Kapitel und Unterkapitel; die Nummern entstehen aus der Reihenfolge (nach oben,
   nach unten, entfernen, **+ Kapitel**, **+ Ansprechpartner**). Ein Klick öffnet den Abschnitt: Titel,
   Gliederung (Kapitel/Unterkapitel) und Text. Projekt- und Stammdaten stehen im Text als farbige
@@ -1120,8 +1152,10 @@ nennt ein Hinweis sie mit einem Verweis auf die Einstellungen des Projekts.
   Mitgeliefert sind die acht Kategorien des
   Muster-Pflichtenhefts (Projekt, Planungsphase, Planersteller, Planungsfachbereich,
   Planungsobjekt, Planart, laufende Nummer, Index) mit ihren Katalogen; die Kategorie „Projekt“
-  füllt ein neues Pflichtenheft mit dem Code des Projekts aus dem Assistenten (Vorgabe: Kürzel der
-  Betriebsstelle) samt Station bzw. bei Fahrweg Projektname. Legt das
+  füllt ein neues Pflichtenheft mit dem Code des Projekts aus dem Assistenten (bei
+  *Personenbahnhöfe* vorbelegt mit dem Kürzel der Betriebsstelle) samt Station bzw. bei Fahrweg
+  Projektname. Ohne Code bleibt sie leer – in der Kette und in der Druckfassung steht dort „…“, und
+  die Planliste prüft die erste Stelle nicht. Legt das
   Pflichtenheft ein Schema fest, prüft die **Planliste** die Plancodierung jedes Plans
   (`plancodePruefen`): Weicht sie ab, steht neben der Nummer ein oranges Warnzeichen, sein Tooltip
   nennt die Gründe – unzulässige Zeichen (erlaubt sind a–z, A–Z, Ziffern, „-“ und „_“, die Endung
@@ -1133,13 +1167,21 @@ nennt ein Hinweis sie mit einem Verweis auf die Einstellungen des Projekts.
 * **Ausgaben und Änderungsindex** – **Als PDF ausgeben** vermerkt jede Ausgabe. Die erste gilt als
   Aufstellung (Dialog „Pflichtenheft ausgeben“). Danach vergleicht KaPlan den Inhalt mit dem Stand
   der letzten Ausgabe – Deckblatt, Titel und Text jedes Kapitels mit eingesetzten Platzhaltern, jede
-  Zeile der Ansprechpartner, jeder Workflow, jede Kategorie der Plancodierung; Unterschriften und
-  Kapitelnummern zählen nicht – und schlägt im Dialog „Änderungen vermerken“ die Einträge vor, etwa
+  Zeile der Ansprechpartner, jeder Workflow, jede Kategorie der Plancodierung; Unterschriften,
+  Kapitelnummern und die Nummern der Anlagen im Text zählen nicht (kommt ein Kapitel hinzu, rücken
+  die Anlagen nach, ohne dass die Kapitel, die sie nennen, als geändert gelten; ein Stand aus einer
+  früheren Fassung wird mit den damaligen Nummern verglichen, `offeneAenderungen`) – und schlägt im
+  Dialog „Änderungen vermerken“ die Einträge vor, etwa
   „Kap. 5.4 · Prüfstatiker OLA eingetragen“, „Anl. 11.1.2 · Planlauf „…“ geändert“ (änderbar,
-  abwählbar). **Vermerken und ausgeben** hält die Ausgabe fest und druckt. **Als Vorabzug drucken**
+  abwählbar). **Vermerken und ausgeben** hält die Ausgabe fest und druckt – jede so bestätigte
+  Ausgabe, auch wenn alle Einträge abgewählt sind: Dann sagt der Dialog „Kein Eintrag gewählt: Die
+  Ausgabe wird ohne Eintrag im Änderungsindex vermerkt. …“, die Meldung lautet „Ausgabe ohne Eintrag
+  im Änderungsindex vermerkt.“, „Zuletzt geändert“ erhält das Datum, und abgewählte Änderungen
+  werden nicht wieder vorgeschlagen. **Als Vorabzug drucken**
   (bei der ersten Ausgabe wie bei jeder weiteren) druckt nur: Nichts wird vermerkt, das Deckblatt
   trägt „Vorabzug vom … – nicht ausgegeben, Änderungen nicht vermerkt“, der Fuß jeder Seite
-  „Vorabzug vom … – nicht ausgegeben“. Ohne Änderung seit der letzten Ausgabe druckt KaPlan sofort. Die Karte zeigt, was sich seit der letzten
+  „Vorabzug vom … – nicht ausgegeben“. Ohne Änderung seit der letzten Ausgabe druckt KaPlan sofort
+  – ein Nachdruck des ausgegebenen Stands, keine neue Ausgabe. Die Karte zeigt, was sich seit der letzten
   Ausgabe geändert hat, und je Ausgabe Datum, Person und Einträge (Text änderbar, Eintrag
   entfernbar).
 * **Pflichtenheft löschen** – ganz unten, mit Rückfrage („Pflichtenheft löschen?“): Entfernt das
@@ -2032,7 +2074,8 @@ src/
                  behalten führende Nullen; Blätter über ihre Beziehung r:id zugeordnet, nicht
                  über die Nummer im Dateinamen; Zellen ohne Zellbezug folgen auf die vorige)
     print.ts     Druckausgabe als Grundlage der PDF-Fassung
-    pwa.ts       Registrierung des Service Workers; Fassung des Builds und Prüfung auf eine neuere
+    pwa.ts       Registrierung des Service Workers (danach „vorhalten“: Programmdateien für den
+                 Offline-Start ablegen); Fassung des Builds und Prüfung auf eine neuere
     global.css   Koralle-Design: Tailwind (Theme, Utilities), Schrift Outfit, Design-Tokens für
                  hell und dunkel, Bausteinklassen (@layer components)
   gemeinsam/     Projektregister – der einzige Bestand, den sich die Bereiche teilen
