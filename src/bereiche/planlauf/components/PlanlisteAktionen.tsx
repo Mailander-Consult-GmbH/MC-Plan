@@ -20,13 +20,14 @@ import {
   DOCUMENT_KIND_LABEL,
   PLANUNGSPHASEN,
   hatEigenenPlanlauf,
+  istAktuellerLauf,
   type AppData,
   type ID,
   type PlanDocument,
   type PlanRun,
   type Project,
 } from '../domain/types';
-import { gewerkeFuerProjekt, laufUeberfuehrt } from '../domain/engine';
+import { belegtEintrag, gewerkeFuerProjekt } from '../domain/engine';
 import { useStore } from '../store/store';
 import { exportiereDaten } from '../store/storage';
 import { useToast } from '../../../shared/toast';
@@ -327,8 +328,8 @@ export function EintraegeLoeschenDialog({
   const mitUebernahme = einzelplaene.filter(
     (p) =>
       !hatEigenenPlanlauf(p, data.documents) &&
-      !data.runs.some((r) => r.documentId === p.id && r.status !== 'abgebrochen') &&
-      data.runs.some((r) => r.documentId === p.parentId && r.status !== 'abgebrochen'),
+      !data.runs.some((r) => r.documentId === p.id && istAktuellerLauf(r)) &&
+      data.runs.some((r) => r.documentId === p.parentId && istAktuellerLauf(r)),
   ).length;
 
   /** Planverzeichnis samt Angabe, ob seine Pläne mitgehen. */
@@ -472,13 +473,13 @@ export function LaufLoeschenDialog({
   const doc = data.documents.find((d) => d.id === run.documentId);
   const mitDaten = hatNachweisdaten(run);
   const abbrechbar = Boolean(onAbbrechenStatt) && run.status === 'laufend' && mitDaten;
-  // Bleibt dem Eintrag kein anderer Lauf, startet ihn der Eintragsdialog in der Planliste neu – nur
-  // bei einem Eintrag mit eigenem Planlauf: Ein wieder gebündelter Plan läuft im Lauf seines
-  // Verzeichnisses mit, ein aufgeteiltes Verzeichnis ordnet seine Pläne nur
+  // Belegt kein anderer Lauf den Eintrag (belegtEintrag), startet ihn der Eintragsdialog in der
+  // Planliste neu – nur bei einem Eintrag mit eigenem Planlauf: Ein wieder gebündelter Plan läuft im
+  // Lauf seines Verzeichnisses mit, ein aufgeteiltes Verzeichnis ordnet seine Pläne nur
   const neuStartbar =
     doc !== undefined &&
     hatEigenenPlanlauf(doc, data.documents) &&
-    !data.runs.some((r) => r.id !== run.id && r.documentId === run.documentId && !laufUeberfuehrt(r));
+    !data.runs.some((r) => r.id !== run.id && r.documentId === run.documentId && belegtEintrag(r));
 
   const loeschen = () => {
     deleteRun(run.id);

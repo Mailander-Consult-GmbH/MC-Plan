@@ -20,6 +20,8 @@
 import { Fragment, useEffect, useState } from 'react';
 import {
   abbruchHinweis,
+  belegtEintrag,
+  ersetztHinweis,
   gewerkeFuerProjekt,
   laufUeberfuehrt,
   lfdNummern,
@@ -37,7 +39,10 @@ import {
   PLANUNGSPHASEN,
   SCHRITT_EINGANG,
   hatEigenenPlanlauf,
+  istAktuellerLauf,
   istEingangPLM,
+  laufAbgeloest,
+  neuerIndexVon,
   verzeichnisGebuendelt,
   type DocumentKind,
   type ID,
@@ -54,6 +59,8 @@ import { PlaeneImport } from './PlaeneImport';
 import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
 import { PaketDialog } from '../../components/PaketDialog';
 import { AbbruchDialog } from '../../components/AbbruchDialog';
+import { NeuerIndexDialog, indexWorte } from '../../components/NeuerIndexDialog';
+import { IndexStaende } from '../../components/IndexStaende';
 import { paketVon } from '../../domain/uebersicht';
 import { aktuelleSchritte } from '../../domain/ablauf';
 import { plancodePruefen } from '../../domain/plancodierung';
@@ -90,16 +97,21 @@ type Kaestchenzustand = 'an' | 'aus' | 'teilweise';
 type Sammelaktion = 'paket' | 'neues-paket' | 'aendern' | 'loeschen';
 
 /**
- * Maßgeblicher Planlauf eines Eintrags: der laufende, sonst der zuletzt
- * abgeschlossene, sonst der zuletzt abgebrochene. Überführte Läufe
- * (aufgeteilt, gebündelt, neu gestartet, aus einer Sicherung) zählen nicht –
- * an ihre Stelle ist ein anderer Lauf getreten. Neue Läufe werden stets
- * angehängt; die Reihenfolge im Bestand ist die zeitliche.
+ * Maßgeblicher Planlauf eines Eintrags: der aktuelle (istAktuellerLauf –
+ * laufend, sonst abgeschlossen), sonst der zuletzt abgebrochene, sonst der
+ * zuletzt durch einen neuen Index ersetzte (dessen Nachfolger gelöscht wurde).
+ * Überführte Läufe (aufgeteilt, gebündelt, neu gestartet, aus einer Sicherung)
+ * zählen nicht – an ihre Stelle ist ein anderer Lauf getreten. Neue Läufe
+ * werden stets angehängt; die Reihenfolge im Bestand ist die zeitliche.
  */
 function massgeblicherLauf(runs: PlanRun[], documentId: ID): PlanRun | undefined {
-  const laeufe = runs.filter((r) => r.documentId === documentId && !laufUeberfuehrt(r));
-  const letzter = (status: PlanRun['status']) => [...laeufe].reverse().find((r) => r.status === status);
-  return letzter('laufend') ?? letzter('abgeschlossen') ?? letzter('abgebrochen');
+  const laeufe = runs.filter((r) => r.documentId === documentId && !laufUeberfuehrt(r)).reverse();
+  return (
+    laeufe.find((r) => istAktuellerLauf(r) && r.status === 'laufend') ??
+    laeufe.find(istAktuellerLauf) ??
+    laeufe.find((r) => r.status === 'abgebrochen') ??
+    laeufe[0]
+  );
 }
 
 /** Tag des letzten Ist-Datums – das Ende eines abgeschlossenen Laufs. */
@@ -306,12 +318,13 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
   const anzahl = (art: DocumentKind) => projektDokumente.filter((d) => d.kind === art).length;
 
   /**
-   * Maßgeblicher Lauf eines Eintrags: der laufende, sonst der abgeschlossene.
-   * Pläne eines gebündelten Verzeichnisses zeigen den Lauf des Verzeichnisses.
+   * Aktueller Lauf eines Eintrags (istAktuellerLauf): der laufende, sonst der
+   * abgeschlossene. Pläne eines gebündelten Verzeichnisses zeigen den Lauf des
+   * Verzeichnisses.
    */
   const laufVon = (d: PlanDocument) => {
     const id = hatEigenenPlanlauf(d, data.documents) ? d.id : (d.parentId ?? d.id);
-    const laeufe = data.runs.filter((r) => r.documentId === id && r.status !== 'abgebrochen');
+    const laeufe = data.runs.filter((r) => r.documentId === id && istAktuellerLauf(r));
     return laeufe.find((r) => r.status === 'laufend') ?? laeufe[0];
   };
 
@@ -374,23 +387,27 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
   const abgeschlossen = (d: PlanDocument) => laufVon(d)?.status === 'abgeschlossen';
 
   /**
-   * Abgebrochene Läufe eines Eintrags. Wurde ein Lauf durch einen neuen Index
-   * ersetzt, steht das als Zusatz in der Liste – ebenso ein ersatzloser
-   * Abbruch, solange kein weiterer Lauf gestartet wurde.
+   * Abgelöste und abgebrochene Läufe eines Eintrags. Trat ein neuer Index an
+   * die Stelle eines Laufs – nach einem Abbruch oder nach dem Abschluss
+   * (Planänderung) –, steht das als Zusatz in der Liste; ebenso ein
+   * ersatzloser Abbruch, solange kein weiterer Lauf gestartet wurde.
    */
   const abbruchZusatz = (d: PlanDocument) => {
     // Aufgeteilte bzw. wieder gebündelte Läufe sind kein Abbruch des Eintrags
     const laeufe = data.runs.filter((r) => r.documentId === d.id && !laufUeberfuehrt(r));
-    const ersetzt = [...laeufe]
-      .reverse()
-      .find((r) => r.status === 'abgebrochen' && r.abbruchArt === 'neuer_index');
+    const ersetzt = [...laeufe].reverse().find(laufAbgeloest);
     if (ersetzt) {
       const label = INDEX_LABEL[d.kind];
+      const neu = neuerIndexVon(ersetzt) || d.index;
       return {
-        text: `${label} ${ersetzt.index || '–'} → ${ersetzt.abbruchNeuerIndex || d.index}`,
-        titel: `Planlauf zu ${label} ${ersetzt.index || '–'} abgebrochen${
-          ersetzt.abbruchDatum ? ` am ${formatDate(ersetzt.abbruchDatum)}` : ''
-        } und durch ${label} ${ersetzt.abbruchNeuerIndex || d.index} ersetzt.`,
+        text: `${label} ${ersetzt.index || '–'} → ${neu}`,
+        titel: ersetzt.ersetztDurch
+          ? `Planlauf zu ${label} ${ersetzt.index || '–'} abgeschlossen und am ${formatDate(
+              ersetzt.ersetztDurch.datum,
+            )} durch ${label} ${neu} ersetzt (Planänderung).`
+          : `Planlauf zu ${label} ${ersetzt.index || '–'} abgebrochen${
+              ersetzt.abbruchDatum ? ` am ${formatDate(ersetzt.abbruchDatum)}` : ''
+            } und durch ${label} ${neu} ersetzt.`,
       };
     }
     // Nur noch abgebrochene Läufe: der Eintrag wird nicht weiterverfolgt
@@ -815,9 +832,11 @@ function laufHinweis(run: PlanRun, kind: DocumentKind, verzeichnisLauf = false):
   if (run.status === 'laufend') return `Für diesen Eintrag läuft der Planlauf „${run.name}“. Die Schritte werden dort gepflegt.`;
   if (run.status === 'abgeschlossen') {
     const ende = letztesIst(run);
-    return ende
-      ? `Der Planlauf „${run.name}“ ist am ${formatDate(ende)} abgeschlossen.`
-      : `Der Planlauf „${run.name}“ ist abgeschlossen.`;
+    const satz = ende
+      ? `Der Planlauf „${run.name}“ ist am ${formatDate(ende)} abgeschlossen`
+      : `Der Planlauf „${run.name}“ ist abgeschlossen`;
+    // Ersetzt, aber ohne Nachfolger (gelöscht): Für den Eintrag lässt sich ein neuer Lauf starten
+    return run.ersetztDurch ? `${satz} – ${ersetztHinweis(run, kind)}.` : `${satz}.`;
   }
   const am = run.abbruchDatum ? ` am ${formatDate(run.abbruchDatum)}` : '';
   const grund = run.abbruchGrund ? ` Grund: ${run.abbruchGrund}` : '';
@@ -843,7 +862,11 @@ function mitlaufHinweis(run: PlanRun | undefined): string {
  * Anlage und Pflege eines Eintrags. Beim Anlegen – und bei Einträgen ohne
  * Planlauf – gehört die Workflow dazu, sodass Eintrag und Planlauf
  * gemeinsam entstehen. Hat der Eintrag einen Lauf, nennt der Dialog dessen
- * Status (läuft, abgeschlossen, abgebrochen) mit „Planlauf öffnen“.
+ * Status (läuft, abgeschlossen, abgebrochen) mit „Planlauf öffnen“ und – beim
+ * aktuellen eigenen Lauf – „Neuer Index …“ bzw. „Neue Ausgabe …“
+ * (NeuerIndexDialog; was im Dialog sonst geändert ist, gilt mit dem neuen
+ * Index). Ab dem zweiten Indexstand listet er alle Planläufe des Eintrags
+ * (IndexStaende).
  *
  * Steht in der Planliste und im Kopf des Planlaufs („Eintrag bearbeiten …“);
  * dort entfällt „Planlauf öffnen“ für den Lauf, der schon offen ist.
@@ -878,9 +901,9 @@ export function PlanDialog({
   const vorlagen = data.templates.filter((t) => t.projectId === null || t.projectId === project.id);
   const kontakte = data.contacts.filter((c) => c.projectId === project.id);
   const rollen = data.roles.filter((r) => r.projectId === project.id);
-  // Ein überführter Lauf (aufgeteilt, gebündelt, neu gestartet) zählt nicht – sonst
-  // ließe sich nach dem Löschen seines Nachfolgers kein Lauf mehr starten.
-  const vorhandenerLauf = doc ? data.runs.find((r) => r.documentId === doc.id && !laufUeberfuehrt(r)) : undefined;
+  // Ein überführter oder durch einen neuen Index abgelöster Lauf belegt den Eintrag nicht
+  // (belegtEintrag) – sonst ließe sich nach dem Löschen seines Nachfolgers kein Lauf mehr starten.
+  const vorhandenerLauf = doc ? data.runs.find((r) => r.documentId === doc.id && belegtEintrag(r)) : undefined;
   /** Der Lauf, dessen Status der Dialog nennt (laufend, sonst abgeschlossen, sonst abgebrochen). */
   const eigenerLauf = doc ? massgeblicherLauf(data.runs, doc.id) : undefined;
 
@@ -909,10 +932,8 @@ export function PlanDialog({
   // Plan eines Verzeichnisses: gehört automatisch zu dessen Planpaket
   const untergeordnet = form.kind === 'plan' && form.parentId !== null;
   const eltern = moeglicheEltern.find((d) => d.id === form.parentId);
-  /** Eigener, nicht abgebrochener Lauf – den behält ein Plan auch beim Verschieben. */
-  const eigenerAktiverLauf = doc
-    ? data.runs.find((r) => r.documentId === doc.id && r.status !== 'abgebrochen')
-    : undefined;
+  /** Eigener aktueller Lauf (istAktuellerLauf) – den behält ein Plan auch beim Verschieben. */
+  const eigenerAktiverLauf = doc ? data.runs.find((r) => r.documentId === doc.id && istAktuellerLauf(r)) : undefined;
   // Ein Plan läuft im Lauf seines Verzeichnisses mit, wenn dieses gebündelt ist
   // und der Plan nicht herausgelöst wurde.
   const laeuftMit =
@@ -931,7 +952,7 @@ export function PlanDialog({
     form.kind === 'plan' &&
     eltern &&
     verzeichnisGebuendelt(eltern) &&
-    !data.runs.some((r) => r.documentId === eltern.id && !laufUeberfuehrt(r))
+    !data.runs.some((r) => r.documentId === eltern.id && belegtEintrag(r))
       ? eltern
       : undefined;
   const braucheLauf = Boolean(verzeichnisOhneLauf) || (!vorhandenerLauf && !laeuftMit && !verzeichnisEinzeln);
@@ -985,9 +1006,7 @@ export function PlanDialog({
         Planlauf öffnen
       </button>
     ) : null;
-  const ohneEigenenLauf = planIds.filter(
-    (id) => !data.runs.some((r) => r.documentId === id && r.status !== 'abgebrochen'),
-  ).length;
+  const ohneEigenenLauf = planIds.filter((id) => !data.runs.some((r) => r.documentId === id && istAktuellerLauf(r))).length;
   const pakete = data.documents.filter((d) => d.projectId === project.id && d.kind === 'paket');
 
   // Pläne eines Verzeichnisses gehören automatisch zu dessen Planpaket
@@ -1060,26 +1079,55 @@ export function PlanDialog({
   const kontaktFuerRolle = (roleName: string): ID | null =>
     kontaktFuerRolleUndGewerk(kontakte, rollen, roleName, laufZiel.gewerk);
 
+  /** Die Angaben des Dialogs, wie sie in den Bestand gehen. */
+  const werteAusForm = () => ({
+    ...form,
+    ...texte,
+    eingangSoll: form.eingangSoll || null,
+    datum: form.kind === 'verzeichnis' ? form.datum || null : null,
+    parentId: form.kind === 'plan' ? form.parentId : null,
+    paketId: wirksamesPaket,
+    planlaufModus: form.kind === 'verzeichnis' ? form.planlaufModus : undefined,
+    // Ein Plan, der schon einen eigenen Lauf hat, behält ihn – auch wenn er
+    // in ein gebündeltes Verzeichnis verschoben wird.
+    eigenerLauf:
+      form.kind === 'plan' && form.parentId !== null && (doc?.eigenerLauf || Boolean(eigenerAktiverLauf))
+        ? true
+        : undefined,
+  });
+
+  /** „Neuer Index …“ bzw. „Neue Ausgabe …“: der Dialog dazu, vorbelegt aus dem Eintragsdialog. */
+  const [neuerIndex, setNeuerIndex] = useState<{
+    index?: string;
+    eingangSoll?: string;
+    eintrag: Partial<PlanDocument>;
+  } | null>(null);
+  /** Der aktuelle eigene Lauf des Eintrags – nur für ihn gibt es einen neuen Index. */
+  const indexLauf =
+    doc && eigenerLauf && istAktuellerLauf(eigenerLauf) && hatEigenenPlanlauf(doc, data.documents)
+      ? eigenerLauf
+      : undefined;
+  const worte = indexWorte(doc ?? form);
+
+  /**
+   * Öffnet „Neuer Index …“. Was im Dialog sonst geändert ist, gilt mit dem
+   * neuen Index (ein Schritt im Store); Index und Eingang Soll füllen ihn vor.
+   */
+  const neuenIndexOeffnen = (vorschlag: { index?: string; eingangSoll?: string } = {}) => {
+    if (!texte.titel) {
+      toast('Bitte einen Titel angeben.');
+      return;
+    }
+    const { index: _index, eingangSoll: _eingang, ...eintrag } = werteAusForm();
+    setNeuerIndex({ ...vorschlag, eintrag });
+  };
+
   const speichern = () => {
     if (!texte.titel) {
       toast('Bitte einen Titel angeben.');
       return;
     }
-    const werte = {
-      ...form,
-      ...texte,
-      eingangSoll: form.eingangSoll || null,
-      datum: form.kind === 'verzeichnis' ? form.datum || null : null,
-      parentId: form.kind === 'plan' ? form.parentId : null,
-      paketId: wirksamesPaket,
-      planlaufModus: form.kind === 'verzeichnis' ? form.planlaufModus : undefined,
-      // Ein Plan, der schon einen eigenen Lauf hat, behält ihn – auch wenn er
-      // in ein gebündeltes Verzeichnis verschoben wird.
-      eigenerLauf:
-        form.kind === 'plan' && form.parentId !== null && (doc?.eigenerLauf || Boolean(eigenerAktiverLauf))
-          ? true
-          : undefined,
-    };
+    const werte = werteAusForm();
 
     // Ohne eigenen Planlauf – etwa Pläne eines Verzeichnisses – bleibt es bei
     // den Stammdaten.
@@ -1166,7 +1214,24 @@ export function PlanDialog({
       <Callout icon="i">
         <div className="row-between wrap" style={{ gap: 10 }}>
           <span>{laufHinweis(eigenerLauf, doc?.kind ?? form.kind)}</span>
-          {oeffnenKnopf(eigenerLauf)}
+          <span className="row wrap" style={{ gap: 8 }}>
+            {indexLauf ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={() =>
+                  neuenIndexOeffnen({
+                    index: texte.index !== (doc?.index ?? '').trim() ? texte.index : undefined,
+                    eingangSoll: form.eingangSoll !== (doc?.eingangSoll ?? '') ? form.eingangSoll : undefined,
+                  })
+                }
+                title="Neuer Planlauf für den geänderten Stand – der bisherige bleibt als Indexstand erhalten"
+              >
+                {worte.neu} …
+              </button>
+            ) : null}
+            {oeffnenKnopf(eigenerLauf)}
+          </span>
         </div>
       </Callout>
     ) : null;
@@ -1407,8 +1472,34 @@ export function PlanDialog({
           ) : doc ? null : (
             laufStand
           )}
+          {/* Alle Planläufe des Eintrags je Index bzw. Ausgabe – erst ab dem zweiten */}
+          {doc ? (
+            <IndexStaende
+              runs={data.runs}
+              doc={doc}
+              offenerLauf={offenerLauf}
+              oeffneLauf={(id) => {
+                schliessen();
+                oeffneLauf(id);
+              }}
+            />
+          ) : null}
         </div>
       </Modal>
+
+      {neuerIndex && doc && indexLauf ? (
+        <NeuerIndexDialog
+          run={indexLauf}
+          doc={doc}
+          vorschlag={neuerIndex}
+          eintrag={neuerIndex.eintrag}
+          onClose={() => setNeuerIndex(null)}
+          onNeuerLauf={(id) => {
+            schliessen(neuerIndex.eintrag.parentId ?? null);
+            oeffneLauf(id);
+          }}
+        />
+      ) : null}
 
       {schnell ? (
         <SchnellDialog

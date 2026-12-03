@@ -27,6 +27,7 @@ import { aktuelleSchritte, istErledigt } from './ablauf';
 import { kontaktName } from './engine';
 import {
   ABBRUCH_ART_LABEL,
+  INDEX_LABEL,
   NACHWEIS_LABEL,
   SEITE_LABEL,
   type AppData,
@@ -47,6 +48,8 @@ export interface ProtokollRahmen {
   zeitpunkt: string;
   /** Kontakte (für Namen in Zuständigkeitswechseln). */
   kontakte: Contact[];
+  /** Einträge (für „Index“ bzw. „Ausgabe“); ohne Angabe heißt es „Index“. */
+  dokumente?: Pick<PlanDocument, 'id' | 'kind'>[];
 }
 
 const datum = (d: string | null | undefined) => (d ? formatDate(d) : '–');
@@ -218,6 +221,14 @@ export function laufAenderungenProtokollieren(
     );
   }
   if (alt.start !== neu.start) schreibe(`Start des Planlaufs geändert: ${datum(alt.start)} → ${datum(neu.start)}`);
+  const indexLabel = INDEX_LABEL[rahmen.dokumente?.find((x) => x.id === neu.documentId)?.kind ?? 'plan'];
+  if ((alt.index ?? '') !== (neu.index ?? '')) {
+    schreibe(`${indexLabel} des Planlaufs berichtigt: ${alt.index || '–'} → ${neu.index || '–'}`);
+  }
+  if (!alt.ersetztDurch && neu.ersetztDurch) {
+    const grund = neu.ersetztDurch.grund ? ` – ${neu.ersetztDurch.grund}` : '';
+    schreibe(`Planlauf ersetzt durch ${indexLabel} ${neu.ersetztDurch.index || '–'} (Planänderung)${grund}`);
+  }
   if (alt.status !== neu.status) {
     if (neu.status === 'abgeschlossen') schreibe('Planlauf abgeschlossen');
     else if (neu.status === 'laufend') schreibe('Planlauf läuft wieder');
@@ -269,7 +280,12 @@ export function eintragAenderungen(alt: PlanDocument, neu: PlanDocument): string
  */
 export function protokollNachziehen(alt: AppData, neu: AppData, bearbeiter: string, zeitpunkt: string): AppData {
   if (alt === neu) return neu;
-  const rahmen: ProtokollRahmen = { bearbeiter, zeitpunkt, kontakte: [...neu.contacts, ...alt.contacts] };
+  const rahmen: ProtokollRahmen = {
+    bearbeiter,
+    zeitpunkt,
+    kontakte: [...neu.contacts, ...alt.contacts],
+    dokumente: neu.documents,
+  };
   const altLaeufe = new Map(alt.runs.map((r) => [r.id, r]));
   const extra = new Map<ID, string[]>();
   const vermerke = (runs: PlanRun[], texte: string[]) => {

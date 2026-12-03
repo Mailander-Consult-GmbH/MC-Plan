@@ -5,7 +5,11 @@
  * Durchläufe; Aktionen an jedem anstehenden Schritt; Wieder öffnen,
  * Schritt anpassen bzw. einfügen; Terminnachweis und Protokoll. Im Kopf
  * „Eintrag bearbeiten …“ (der Eintragsdialog der Planliste, PlanDialog),
- * „Planlauf abbrechen“ (AbbruchDialog) und „Lauf löschen“ (LaufLoeschenDialog).
+ * „Neuer Index …“ bzw. „Neue Ausgabe …“ für den aktuellen Lauf – laufend wie
+ * abgeschlossen (NeuerIndexDialog) –, „Planlauf abbrechen“ (AbbruchDialog) und
+ * „Lauf löschen“ (LaufLoeschenDialog). Hat der Eintrag mehr als einen
+ * Indexstand, folgt dem Kopf die Karte „Indexstände“ (IndexStaende). Ein
+ * ersetzter Indexstand bleibt abgeschlossen und lässt sich nicht wieder öffnen.
  *
  * Dialoge merken sich nur IDs und lesen Lauf und Schritt nach jedem
  * Store-Update frisch – der Lauf kommt bei jeder Änderung neu aus `data`.
@@ -48,8 +52,11 @@ import {
   STEP_STATUS_LABEL,
   STEP_TYPE_LABEL,
   ANLIEGEN_OPTIONEN,
+  eingangSollDesLaufs,
   hatEigenenPlanlauf,
+  istAktuellerLauf,
   istPrueferRolle,
+  laufAbgeloest,
   verzeichnisGebuendelt,
   type ID,
   type Nachweis,
@@ -89,6 +96,8 @@ import {
 } from '../../../../shared/ui';
 import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
 import { AbbruchDialog } from '../../components/AbbruchDialog';
+import { NeuerIndexDialog, indexWorte } from '../../components/NeuerIndexDialog';
+import { IndexStaende } from '../../components/IndexStaende';
 import { LaufLoeschenDialog } from '../../components/PlanlisteAktionen';
 import { PlanDialog } from './Plaene';
 import { EmailDialog } from '../../components/EmailDialog';
@@ -165,6 +174,8 @@ export function PlanlaufDetail({
   /** „Eintrag bearbeiten …“: der Eintragsdialog der Planliste für den Eintrag dieses Laufs. */
   const [eintragOffen, setEintragOffen] = useState(false);
   const [abbrechen, setAbbrechen] = useState(false);
+  /** „Neuer Index …“ bzw. „Neue Ausgabe …“ (NeuerIndexDialog) – für den laufenden wie den abgeschlossenen Lauf. */
+  const [neuerIndex, setNeuerIndex] = useState(false);
   /** Neustart: „neu“ – Workflow ändern; „umstellen“ – auf die aktuelle Fassung, erledigte Schritte übernehmen. */
   const [neustart, setNeustart] = useState<'neu' | 'umstellen' | null>(null);
   const { setzeStatus, nachweisDialog } = useSchrittStatus();
@@ -180,8 +191,7 @@ export function PlanlaufDetail({
   // Pläne eines Verzeichnisses: laufen mit oder haben einen eigenen Lauf
   const plaene =
     doc?.kind === 'verzeichnis' ? data.documents.filter((d) => d.kind === 'plan' && d.parentId === doc.id) : [];
-  const eigenerLaufVon = (planId: string) =>
-    data.runs.find((r) => r.documentId === planId && r.status !== 'abgebrochen');
+  const eigenerLaufVon = (planId: string) => data.runs.find((r) => r.documentId === planId && istAktuellerLauf(r));
   const mitlaufend = plaene.filter((p) => !hatEigenenPlanlauf(p, data.documents));
   const ohneEigenenLauf = plaene.filter((p) => !eigenerLaufVon(p.id));
   /** Nur ein laufender, gebündelter Verzeichnislauf lässt sich herauslösen bzw. aufteilen. */
@@ -231,12 +241,20 @@ export function PlanlaufDetail({
     if (r.status !== 'abgebrochen' || r.abbruchArt !== 'neu_gestartet') break;
     vorherige.unshift(r);
   }
-  /** Der Lauf, der nach einem Neustart an die Stelle dieses Laufs getreten ist. */
+  /**
+   * Der aktuelle Lauf des Eintrags, der nach einem Neustart bzw. einem neuen
+   * Index an die Stelle dieses Laufs getreten ist.
+   */
+  const aktuelleDesEintrags = data.runs.filter(
+    (r) => r.documentId === run.documentId && r.id !== run.id && istAktuellerLauf(r),
+  );
   const nachfolger =
-    run.abbruchArt === 'neu_gestartet'
-      ? (data.runs.find((r) => r.documentId === run.documentId && r.status === 'laufend') ??
-        data.runs.find((r) => r.documentId === run.documentId && r.status === 'abgeschlossen'))
+    run.abbruchArt === 'neu_gestartet' || laufAbgeloest(run)
+      ? (aktuelleDesEintrags.find((r) => r.status === 'laufend') ?? aktuelleDesEintrags[0])
       : undefined;
+  /** Neuer Index bzw. neue Ausgabe – nur für den aktuellen Lauf eines Eintrags mit eigenem Planlauf. */
+  const indexAenderbar = Boolean(doc && hatEigenenPlanlauf(doc, data.documents) && istAktuellerLauf(run));
+  const worte = indexWorte(doc);
 
   /** Klappt einen erledigten oder künftigen Schritt auf bzw. wieder zu. */
   const klappen = (stepId: string) =>
@@ -259,7 +277,7 @@ export function PlanlaufDetail({
     const seite = info ? info.seite : seiteFuerSchritt(step.roleName, rollen, gewerk);
     const wieder = imVerlauf ? wiedereingang(step, verlauf, run.steps) : null;
     const ersterMitEingangSoll =
-      Boolean(doc?.eingangSoll) &&
+      Boolean(eingangSollDesLaufs(run, doc)) &&
       imVerlauf &&
       (verlauf.vorgaenger.get(step.id) ?? []).length === 0 &&
       (step.durchlauf ?? 1) === 1;
@@ -406,7 +424,7 @@ export function PlanlaufDetail({
               <Icon name="mail" size={13} /> Erinnern
             </button>
           </div>
-        ) : imVerlauf && erledigt && run.status !== 'abgebrochen' ? (
+        ) : imVerlauf && erledigt && istAktuellerLauf(run) ? (
           <div className="step-actions">
             <button type="button" className="btn btn-sm" onClick={() => setWiederOeffnenId(step.id)}>
               Wieder öffnen …
@@ -552,6 +570,7 @@ export function PlanlaufDetail({
   /* ---------------- Kopf ---------------- */
 
   const gv = nw.gesamtverzug;
+  const anzeigeIndex = istAktuellerLauf(run) ? doc?.index : run.index;
   const ende =
     run.status === 'abgebrochen'
       ? { label: 'Abgebrochen am', wert: formatDate(run.abbruchDatum) }
@@ -576,6 +595,20 @@ export function PlanlaufDetail({
               title="Stammdaten des Eintrags bearbeiten – derselbe Dialog wie in der Planliste"
             >
               <Icon name="bearbeiten" size={14} /> Eintrag bearbeiten …
+            </button>
+          ) : null}
+          {indexAenderbar ? (
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => setNeuerIndex(true)}
+              title={
+                run.status === 'laufend'
+                  ? 'Für den geänderten Stand beginnt ein neuer Planlauf – dieser wird abgebrochen'
+                  : 'Planänderung: Für den geänderten Stand beginnt ein neuer Planlauf – dieser bleibt abgeschlossen'
+              }
+            >
+              {worte.neu} …
             </button>
           ) : null}
           {run.status === 'laufend' ? (
@@ -632,8 +665,43 @@ export function PlanlaufDetail({
         </Callout>
       ) : run.status === 'abgebrochen' ? (
         <Callout ton="error" icon="!">
-          <strong>Planlauf abgebrochen{run.abbruchDatum ? ` am ${formatDate(run.abbruchDatum)}` : ''}.</strong>
-          <div>{run.abbruchGrund || 'Ohne Begründung.'}</div>
+          <div className="row-between wrap" style={{ gap: 10 }}>
+            <span>
+              <strong>
+                Planlauf abgebrochen{run.abbruchDatum ? ` am ${formatDate(run.abbruchDatum)}` : ''}
+                {run.abbruchArt === 'neuer_index' && run.abbruchNeuerIndex
+                  ? ` – ersetzt durch ${worte.label} ${run.abbruchNeuerIndex}`
+                  : ''}
+                .
+              </strong>
+              <div>{run.abbruchGrund || 'Ohne Begründung.'}</div>
+            </span>
+            {nachfolger ? (
+              <button type="button" className="btn btn-sm btn-outline" onClick={() => oeffneLauf?.(nachfolger.id)}>
+                Aktuellen Planlauf öffnen
+              </button>
+            ) : null}
+          </div>
+        </Callout>
+      ) : run.ersetztDurch ? (
+        <Callout icon="i">
+          <div className="row-between wrap" style={{ gap: 10 }}>
+            <span>
+              <strong>
+                Ersetzt durch {worte.label} {run.ersetztDurch.index || '–'} am {formatDate(run.ersetztDurch.datum)}{' '}
+                (Planänderung).
+              </strong>
+              <div>
+                Der Planlauf bleibt mit seinem Ist abgeschlossen und zum Nachschlagen erhalten.
+                {run.ersetztDurch.grund ? ` Anlass: ${run.ersetztDurch.grund}` : ''}
+              </div>
+            </span>
+            {nachfolger ? (
+              <button type="button" className="btn btn-sm btn-outline" onClick={() => oeffneLauf?.(nachfolger.id)}>
+                Aktuellen Planlauf öffnen
+              </button>
+            ) : null}
+          </div>
         </Callout>
       ) : null}
 
@@ -642,9 +710,10 @@ export function PlanlaufDetail({
           titel={doc ? `${doc.nummer} · ${doc.titel}` : run.name}
           sub={
             <>
+              {/* Ein abgelöster bzw. abgebrochener Lauf nennt seinen eigenen Index – der Eintrag führt schon den neuen */}
               {doc
                 ? `${doc.nummer} · ${doc.titel}${
-                    doc.index ? ` (${INDEX_LABEL[doc.kind]} ${doc.index})` : ''
+                    anzeigeIndex ? ` (${INDEX_LABEL[doc.kind]} ${anzeigeIndex})` : ''
                   }`
                 : 'ohne Plan'}{' '}
               · Start{' '}
@@ -728,6 +797,10 @@ export function PlanlaufDetail({
           </div>
         ) : null}
       </Card>
+
+      {doc ? (
+        <IndexStaende runs={data.runs} doc={doc} offenerLauf={run.id} oeffneLauf={(id) => oeffneLauf?.(id)} alsKarte />
+      ) : null}
 
       {plaene.length > 0 && doc ? (
         <Card>
@@ -962,6 +1035,15 @@ export function PlanlaufDetail({
 
       {abbrechen ? (
         <AbbruchDialog run={run} doc={doc} onClose={() => setAbbrechen(false)} onNeuerLauf={(id) => oeffneLauf?.(id)} />
+      ) : null}
+
+      {neuerIndex && doc && indexAenderbar ? (
+        <NeuerIndexDialog
+          run={run}
+          doc={doc}
+          onClose={() => setNeuerIndex(false)}
+          onNeuerLauf={(id) => oeffneLauf?.(id)}
+        />
       ) : null}
 
       {eintragOffen && doc ? (

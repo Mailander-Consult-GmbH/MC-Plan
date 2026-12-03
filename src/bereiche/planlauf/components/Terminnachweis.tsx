@@ -21,6 +21,7 @@ import {
 import {
   EMAIL_ANLASS_LABEL,
   SEITE_LABEL,
+  istAktuellerLauf,
   type PlanDocument,
   type PlanRun,
   type Seite,
@@ -100,7 +101,7 @@ export function TerminnachweisKarte({
         sub="Verzug gegenüber dem Basisplan – und welcher Seite er zuzurechnen ist"
         actions={
           <span className="row wrap" style={{ gap: 6 }}>
-            {run.status !== 'abgebrochen' ? (
+            {istAktuellerLauf(run) ? (
               <button type="button" className="btn btn-sm btn-outline" onClick={() => setBasis(true)}>
                 Basis neu festlegen …
               </button>

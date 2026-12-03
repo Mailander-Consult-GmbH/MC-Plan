@@ -4,7 +4,7 @@
  * Rücksprünge ausführen und offene Aufgaben einsammeln. Die Ablaufregeln selbst
  * (Blöcke, Nachfolger, anstehende Schritte) stehen in ablauf.ts.
  */
-import { addDays, diffDays, naechsterArbeitstag, today } from '../../../shared/dates';
+import { addDays, diffDays, formatDate, naechsterArbeitstag, today } from '../../../shared/dates';
 import {
   aktuelleSchritte,
   anstehendeSchritte,
@@ -26,6 +26,7 @@ import {
   INDEX_LABEL,
   STANDARD_BEARBEITER,
   hatEigenenPlanlauf,
+  laufAbgeloest,
   seiteAusFunktion,
   type DocumentKind,
   type AppData,
@@ -222,9 +223,11 @@ export function recalcRun(
   // durch eine Sicherung ersetzter Lauf bleibt zum Nachschlagen so stehen, wie
   // er endete – ein neues Eingang Soll des Eintrags gilt nur noch für den neuen
   // Lauf (sonst bekäme der erste Schritt des alten Index nachträglich dessen Soll).
+  // Ebenso ein abgeschlossener Lauf, an dessen Stelle ein neuer Index trat.
   if (
-    run.status === 'abgebrochen' &&
-    (run.abbruchArt === 'neu_gestartet' || run.abbruchArt === 'neuer_index' || run.abbruchArt === 'aus_sicherung')
+    run.ersetztDurch ||
+    (run.status === 'abgebrochen' &&
+      (run.abbruchArt === 'neu_gestartet' || run.abbruchArt === 'neuer_index' || run.abbruchArt === 'aus_sicherung'))
   ) {
     return run;
   }
@@ -329,6 +332,15 @@ export function abbruchHinweis(run: PlanRun, kind: DocumentKind = 'plan'): strin
   if (run.abbruchArt !== 'neuer_index') return 'ersatzlos abgebrochen';
   const label = INDEX_LABEL[kind];
   return run.abbruchNeuerIndex ? `ersetzt durch ${label} ${run.abbruchNeuerIndex}` : `ersetzt durch neuen ${label}`;
+}
+
+/**
+ * Hinweis zu einem abgeschlossenen Lauf, an dessen Stelle ein neuer Index bzw.
+ * eine neue Ausgabe trat (Planänderung) – sonst leer.
+ */
+export function ersetztHinweis(run: PlanRun, kind: DocumentKind = 'plan'): string {
+  if (!run.ersetztDurch) return '';
+  return `ersetzt durch ${INDEX_LABEL[kind]} ${run.ersetztDurch.index || '–'} am ${formatDate(run.ersetztDurch.datum)}`;
 }
 
 /** Läuft noch und ist nicht abgebrochen. */
@@ -559,6 +571,17 @@ export function laufUeberfuehrt(run: Pick<PlanRun, 'status' | 'abbruchArt'>): bo
       run.abbruchArt === 'neu_gestartet' ||
       run.abbruchArt === 'aus_sicherung')
   );
+}
+
+/**
+ * Der Lauf belegt seinen Eintrag – solange es ihn gibt, startet der
+ * Eintragsdialog keinen neuen: der aktuelle Lauf (istAktuellerLauf) und ein
+ * ersatzlos abgebrochener (der Eintrag wird nicht weiterverfolgt). Überführte
+ * und durch einen neuen Index abgelöste Läufe belegen ihn nicht – an ihre
+ * Stelle trat ein anderer; wurde der gelöscht, lässt sich neu starten.
+ */
+export function belegtEintrag(run: Pick<PlanRun, 'status' | 'abbruchArt' | 'ersetztDurch'>): boolean {
+  return !laufUeberfuehrt(run) && !laufAbgeloest(run);
 }
 
 export function eigenstaendigeLaeufe(documents: PlanDocument[], runs: PlanRun[]): PlanRun[] {

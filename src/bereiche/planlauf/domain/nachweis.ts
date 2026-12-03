@@ -26,6 +26,7 @@ import { aktuelleSchritte, istErledigt, nachfolger, strukturVon, verfolgen, type
 import { kontaktName, seiteFuerSchritt } from './engine';
 import { planEndeImRegelweg, prognose } from './simulation';
 import {
+  eingangSollDesLaufs,
   SEITE_LABEL,
   type Contact,
   type ID,
@@ -396,7 +397,8 @@ export function terminnachweis(
   const anfang = new Set<ID>(
     steps.length === 0 ? [] : st.lage[0] ? st.lage[0].block.zweige.map((z) => steps[z[0]].id) : [steps[0].id],
   );
-  const eingangSoll = doc?.eingangSoll ?? null;
+  // Trat ein neuer Index an die Stelle des Laufs, gilt das Eingang Soll von damals (eingangSollFest)
+  const eingangSoll = eingangSollDesLaufs(run, doc);
   const seiteOffen = (s: Pick<RunStep, 'roleName'>) => seiteFuerSchritt(s.roleName, rollen, gewerk);
   const kontaktOffen = (s: Pick<RunStep, 'contactId'>) => kontaktName(kontakte.find((c) => c.id === s.contactId));
 

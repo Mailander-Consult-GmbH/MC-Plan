@@ -5,7 +5,9 @@
  * Export (Kurz- und Langfassung): Planpakete sind reine Überschriften, ein
  * gebündelt laufendes Planverzeichnis ist ein Planlauf, dessen Pläne mitlaufen,
  * und ein Verzeichnis mit einzeln laufenden Plänen fasst diese nur zusammen.
- * Abgebrochene Läufe stehen gesammelt am Ende.
+ * Abgebrochene Läufe stehen gesammelt am Ende. Je Eintrag zählt allein sein
+ * aktueller Lauf (istAktuellerLauf); ein abgeschlossener Lauf, an dessen
+ * Stelle ein neuer Index trat, steht nur noch unter „Indexstände“ am Eintrag.
  */
 import {
   AMPEL_LABEL,
@@ -22,6 +24,7 @@ import { istErledigt, type Verlauf } from './ablauf';
 import {
   RUN_STATUS_LABEL,
   hatEigenenPlanlauf,
+  istAktuellerLauf,
   istEingangPLM,
   verzeichnisGebuendelt,
   type AppData,
@@ -66,17 +69,19 @@ export interface Stand {
 
 /**
  * Die Planläufe, die die Übersicht eines Projekts zeigt: je Eintrag der
- * laufende, sonst der abgeschlossene Lauf. Abgebrochene Läufe kommen
- * vollständig dazu – auch der Vorgänger eines neuen Index bleibt so sichtbar.
- * Aufgeteilte bzw. wieder gebündelte Läufe sind kein Abbruch und entfallen.
- * Läufe von Plänen, die in einem Planverzeichnis mitlaufen, zählen nicht.
+ * aktuelle Lauf (laufend, sonst abgeschlossen – istAktuellerLauf). Abgebrochene
+ * Läufe kommen vollständig dazu – auch der abgebrochene Vorgänger eines neuen
+ * Index bleibt so sichtbar. Aufgeteilte bzw. wieder gebündelte Läufe sind kein
+ * Abbruch und entfallen, ebenso abgeschlossene, an deren Stelle ein neuer Index
+ * trat (sie stehen unter „Indexstände“ am Eintrag). Läufe von Plänen, die in
+ * einem Planverzeichnis mitlaufen, zählen nicht.
  */
 export function massgeblicheLaeufe(data: Pick<AppData, 'documents' | 'runs'>, projectId: ID): PlanRun[] {
   const laeufe = eigenstaendigeLaeufe(data.documents, data.runs).filter((r) => r.projectId === projectId);
   const rang = (r: PlanRun) => (r.status === 'laufend' ? 0 : 1);
   const verworfen = laeufe.filter((r) => r.status === 'abgebrochen' && !laufUeberfuehrt(r));
   const aktuell = laeufe
-    .filter((r) => r.status !== 'abgebrochen')
+    .filter(istAktuellerLauf)
     .sort((a, b) => rang(a) - rang(b))
     .filter((r, i, alle) => alle.findIndex((x) => x.documentId === r.documentId) === i);
   return [...aktuell, ...verworfen];
@@ -208,9 +213,9 @@ export function laufFortschritt(data: Pick<AppData, 'projects' | 'documents'>, r
   );
 }
 
-/** Mittel der Lauf-Werte (Pakete, Projekte); abgebrochene Läufe zählen nicht. */
+/** Mittel der Lauf-Werte (Pakete, Projekte); nur aktuelle Läufe zählen – keine abgebrochenen oder ersetzten. */
 export function mittlererFortschritt(data: Pick<AppData, 'projects' | 'documents'>, runs: PlanRun[]): number {
-  const gezaehlt = runs.filter((r) => r.status !== 'abgebrochen');
+  const gezaehlt = runs.filter(istAktuellerLauf);
   if (gezaehlt.length === 0) return 0;
   return Math.round(gezaehlt.reduce((summe, r) => summe + laufFortschritt(data, r), 0) / gezaehlt.length);
 }
@@ -227,7 +232,7 @@ export interface Gliederung {
 
 export function gliederungBilden(documents: PlanDocument[], eintraege: UebersichtEintrag[]): Gliederung {
   const verworfene = eintraege.filter((e) => e.run.status === 'abgebrochen');
-  const laufende = eintraege.filter((e) => e.run.status !== 'abgebrochen');
+  const laufende = eintraege.filter((e) => istAktuellerLauf(e.run));
   const pakete = documents
     .filter((d) => d.kind === 'paket' && laufende.some((e) => paketVon(documents, e.doc) === d.id))
     .map((paket) => ({ paket, eintraege: laufende.filter((e) => paketVon(documents, e.doc) === paket.id) }));
@@ -276,7 +281,7 @@ export function mitlaufendePlaene(documents: PlanDocument[], verzeichnisId: ID):
  * Stand einer Klammer – eines Planpakets oder eines Verzeichnisses mit einzeln
  * laufenden Plänen: Sie laufen selbst nicht; Fortschritt und Status ergeben
  * sich aus den enthaltenen Einträgen mit eigenem Lauf. Je Eintrag zählt der
- * laufende, sonst der abgeschlossene Lauf; abgebrochene bleiben außen vor.
+ * aktuelle Lauf (istAktuellerLauf); abgebrochene und ersetzte bleiben außen vor.
  */
 export function standVon(zugehoerig: PlanDocument[], basis: PlanRun[], project: Project): Stand {
   const vorlaufTage = project.settings.erinnerungVorlaufTage;
@@ -285,7 +290,7 @@ export function standVon(zugehoerig: PlanDocument[], basis: PlanRun[], project: 
     .map(
       (d) =>
         basis
-          .filter((r) => r.documentId === d.id && r.status !== 'abgebrochen')
+          .filter((r) => r.documentId === d.id && istAktuellerLauf(r))
           .sort((a, b) => laufendZuerst(a) - laufendZuerst(b))[0],
     )
     .filter((r): r is PlanRun => Boolean(r));
@@ -427,7 +432,7 @@ export function standAnzeige(stand: Stand): { text: string; ton: StatusTon } | n
  * Pläne, die darin mitlaufen. Abgebrochene Läufe sind nicht wählbar.
  */
 export function auswahlSchluessel(documents: PlanDocument[], eintrag: Pick<UebersichtEintrag, 'run' | 'doc'>): ID[] {
-  if (eintrag.run.status === 'abgebrochen') return [];
+  if (!istAktuellerLauf(eintrag.run)) return [];
   const doc = eintrag.doc;
   const plaene = doc?.kind === 'verzeichnis' ? mitlaufendePlaene(documents, doc.id).map((p) => p.id) : [];
   return [eintrag.run.id, ...plaene];
@@ -465,7 +470,7 @@ export function auswahlAufloesen(
   const laeufe: PlanRun[] = [];
   const mitlaufend: MitlaufendeWahl[] = [];
   for (const run of runs) {
-    if (run.status === 'abgebrochen') continue;
+    if (!istAktuellerLauf(run)) continue;
     const doc = documents.find((d) => d.id === run.documentId);
     const plaene = doc?.kind === 'verzeichnis' ? mitlaufendePlaene(documents, doc.id) : [];
     const gewaehlt = plaene.filter((p) => auswahl.has(p.id));

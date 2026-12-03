@@ -24,7 +24,7 @@ import {
   PLAN_SPALTEN as SPALTEN,
   planVorlageLaden,
 } from '../../domain/importVorlagen';
-import { laufUeberfuehrt, planlaufAusWorkflow } from '../../domain/engine';
+import { belegtEintrag, planlaufAusWorkflow } from '../../domain/engine';
 import { formatDate, today } from '../../../../shared/dates';
 import { newId, useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
@@ -92,10 +92,11 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const vorhandenesVerzeichnis = (name: string) =>
     vorhandene.find((d) => d.kind === 'verzeichnis' && heisst(d, name));
   /**
-   * Hatte der Eintrag schon einen Planlauf? Ein abgebrochener startet nicht von
-   * selbst neu; überführte Läufe (aufgeteilt, gebündelt, neu gestartet) zählen nicht.
+   * Hatte der Eintrag schon einen Planlauf? Ein ersatzlos abgebrochener startet
+   * nicht von selbst neu; überführte und durch einen neuen Index abgelöste Läufe
+   * zählen nicht (belegtEintrag).
    */
-  const hatLauf = (docId: string) => data.runs.some((r) => r.documentId === docId && !laufUeberfuehrt(r));
+  const hatLauf = (docId: string) => data.runs.some((r) => r.documentId === docId && belegtEintrag(r));
 
   const lies = async (f: File) => {
     setFehler('');
