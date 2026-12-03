@@ -200,9 +200,12 @@ Nacharbeit, Planänderung, Soll von Hand, Übergabelücke, Erster Termin
 verschoben, Nacharbeit (paralleler Block), Zeitgewinn) und „Zuordnen …“ (Dialog
 „Verzug zuordnen“, Tage je Seite, „Grund (Pflicht)“; Store `verzugZuordnen`),
 „Ursache der Nacharbeit“ je Entscheidung (`nacharbeitSeiteSetzen`), „Basisplan“
-mit „Basis neu festlegen …“ (Grund Pflicht, `basisNeuFestlegen`) und „Nachweis
+mit „Basis neu festlegen …“ (Grund Pflicht, `basisNeuFestlegen`), „Nachweis
 als Excel“ mit den Blättern „Ausführungen“, „Verzug je Seite“, „Erinnerungen“ und
-„Protokoll“. Führt der Lauf an einem Schritt des Regelwegs im Basisplan vorbei
+„Protokoll“ und „Nachweis als PDF“ (`nachweisHtml` mit `NACHWEIS_STIL` über `druckeHtml`:
+Kennzahlen, „Verzug je Ausführung“ – so viel, wie die Karte zeigt –, „Ursache der
+Nacharbeit“, „Basisplan“ und die Tabellen „Ausführungen“, „Erinnerungen“, „Protokoll“;
+Meldung „Druckdialog geöffnet – dort „Als PDF sichern“ wählen.“). Führt der Lauf an einem Schritt des Regelwegs im Basisplan vorbei
 (Antwort ohne Nacharbeit, die ihn überspringt, oder Ausstieg aus einem Block
 nach vorn), entsteht ein Zeitgewinn in Höhe seiner Frist im Basisplan („Schritt
 „…“ des Basisplans entfällt“), für einen ganz ausgelassenen Block in Höhe
