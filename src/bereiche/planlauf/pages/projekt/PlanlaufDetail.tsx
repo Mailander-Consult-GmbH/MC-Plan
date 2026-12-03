@@ -1729,10 +1729,11 @@ function SchrittDialog({
    * ein eingefügter Schritt stets. Ein Soll von Hand (samt Grund und Seite) ist keine
    * Abweichung, ebenso wenig Person, Nachweis, Bemerkung oder Ist. Danach richten sich
    * das Kennzeichen `abweichung` und die Unterzeile „(individuelle Abweichung)“.
+   * Die Bezeichnung zählt wie gespeichert (ohne Leerzeichen am Rand).
    */
   const weichtAb =
     !step ||
-    form.name !== step.name ||
+    form.name.trim() !== step.name ||
     form.fristTage !== step.fristTage ||
     form.roleName !== step.roleName ||
     form.typ !== step.typ;
