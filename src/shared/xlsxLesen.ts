@@ -344,7 +344,8 @@ function tagGibtEs(jahr: number, monat: number, tag: number): boolean {
  * (auch mit Uhrzeit), „30.10.2026“, „30.10.26“, auch mit Uhrzeit
  * („30.10.2026 01:00“, „30.10.26 8:15:00“), und ISO („2026-10-30“,
  * „2026-10-30T01:00“). Die Uhrzeit fällt weg. Tag und Monat werden geprüft:
- * „31.02.2027“ ist ungültig, nicht der „2027-02-31“.
+ * „31.02.2027“ ist ungültig, nicht der „2027-02-31“; ein dreistelliges Jahr
+ * („30.10.202“) ist unlesbar.
  */
 export function datumPruefen(wert: string): DatumGelesen {
   const text = wert.trim();
@@ -359,7 +360,8 @@ export function datumPruefen(wert: string): DatumGelesen {
     tagGibtEs(Number(jahr), Number(monat), Number(tag))
       ? { datum: `${jahr}-${monat.padStart(2, '0')}-${tag.padStart(2, '0')}`, fehler: null }
       : { datum: null, fehler: 'ungueltig' };
-  const de = /^(\d{1,2})[.](\d{1,2})[.](\d{2,4})(?:,?[ T]+\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:\s*Uhr)?)?$/i.exec(text);
+  // Das Jahr zwei- oder vierstellig – „30.10.202“ ist kein Datum (nicht das Jahr 202)
+  const de = /^(\d{1,2})[.](\d{1,2})[.](\d{4}|\d{2})(?:,?[ T]+\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:\s*Uhr)?)?$/i.exec(text);
   if (de) return iso(de[3].length === 2 ? `20${de[3]}` : de[3], de[2], de[1]);
   const isoText = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
   if (isoText) return iso(isoText[1], isoText[2], isoText[3]);
