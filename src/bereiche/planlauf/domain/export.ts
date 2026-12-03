@@ -16,7 +16,10 @@
  * mehrere Schritte an, nennt „Nächster Schritt“ alle. Langfassung: je Planlauf
  * alle durchlaufenen und ausstehenden Schritte mit Durchlauf, Eingang, Soll,
  * Ist, Verzug und Seite; frühere Durchläufe (vor einem Rücksprung bzw. vor dem
- * Wieder öffnen) stehen als eigene Zeilen vor dem laufenden.
+ * Wieder öffnen) stehen als eigene Zeilen vor dem laufenden. Die offenen
+ * Schritte eines abgebrochenen Laufs entfallen (`ENTFAELLT_ABGEBROCHEN`, ohne
+ * Ampel); nie erreichte Schritte – außerhalb des Verlaufs – erscheinen bei
+ * keinem Lauf.
  */
 import { formatDate, today, type ISODate } from '../../../shared/dates';
 import { iconSvg } from '../../../shared/icons';
@@ -487,6 +490,11 @@ interface LangSchritt {
   durchlauf: number;
   /** Früherer, abgeschlossener Durchlauf (aus der Historie des Schritts). */
   frueher: boolean;
+  /**
+   * Offener Schritt eines abgebrochenen Laufs: entfällt – Status
+   * `ENTFAELLT_ABGEBROCHEN` statt einer Ampel, ohne voraussichtliche Termine.
+   */
+  entfaellt: boolean;
   status: string;
   erledigt: boolean;
   ueberfaellig: boolean;
@@ -537,6 +545,7 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
         typ: STEP_TYPE_LABEL[step.typ],
         durchlauf: h.durchlauf,
         frueher: true,
+        entfaellt: false,
         status: `${STEP_STATUS_LABEL[h.status]} · ${h.grund === 'ruecksprung' ? 'Rücksprung' : 'wieder geöffnet'}`,
         erledigt: h.status === 'erledigt' || h.status === 'uebersprungen',
         ueberfaellig: false,
@@ -558,6 +567,12 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
     const erledigt = istErledigt(step);
     const steht = anstehend.has(step.id);
     const ampel = ampelFuerSchritt(step, vorlauf, steht);
+    // Ein abgebrochener Lauf führt seine offenen Schritte nicht mehr aus: Sie entfallen –
+    // ohne Ampel und ohne voraussichtliche Termine; fest bleiben ein Eingang, der schon
+    // feststand, und ein Soll dazu bzw. eines von Hand. (Ein abgeschlossener Lauf hat im
+    // Verlauf nur erledigte Schritte; nie erreichte stehen wie bei jedem Lauf nicht im Verlauf.)
+    const entfaellt = !erledigt && run.status === 'abgebrochen';
+    const sollFest = Boolean(step.eingangIst) || step.sollManuell;
     const info = erledigt ? step.abschlussInfo : null;
     const antwort = step.antworten.find((a) => a.id === step.gewaehlteAntwortId);
     return {
@@ -566,18 +581,19 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
       typ: STEP_TYPE_LABEL[step.typ],
       durchlauf: step.durchlauf,
       frueher: false,
-      status: schrittStatus(step, vorlauf, steht),
+      entfaellt,
+      status: entfaellt ? ENTFAELLT_ABGEBROCHEN : schrittStatus(step, vorlauf, steht),
       erledigt,
-      ueberfaellig: !erledigt && ampel === 'ueberfaellig',
+      ueberfaellig: !erledigt && !entfaellt && ampel === 'ueberfaellig',
       // Abgeschlossene Schritte mit der Momentaufnahme beim Abschluss
       funktion: info?.roleName || step.roleName,
       seite: seiteText(info ? info.seite : seiteFuerSchritt(step.roleName, rollen, gewerk)),
       person: info?.kontaktName || personText(data, step),
       frist: step.fristTage,
-      eingang: step.eingangDatum,
-      eingangPrognose: !step.eingangIst && step.eingangDatum !== null,
-      soll: step.sollDatum,
-      sollPrognose: !erledigt && !steht && !step.sollManuell && step.sollDatum !== null,
+      eingang: entfaellt && !step.eingangIst ? null : step.eingangDatum,
+      eingangPrognose: !entfaellt && !step.eingangIst && step.eingangDatum !== null,
+      soll: entfaellt && !sollFest ? null : step.sollDatum,
+      sollPrognose: !entfaellt && !erledigt && !steht && !step.sollManuell && step.sollDatum !== null,
       ist: step.istDatum,
       verzug: erledigt
         ? step.sollDatum && step.istDatum
@@ -639,7 +655,9 @@ const LANG_EXCEL = {
  * Langfassung als Excel-Blatt: in A1 das Projekt, in A2 der Stand, darunter je
  * Ausführung eines Schritts eine Zeile – gegliedert wie die Übersicht. Eingang,
  * Soll und Ist sind echte Excel-Daten; voraussichtliche Termine stehen kursiv,
- * frühere Durchläufe grau.
+ * frühere Durchläufe grau – ebenso die offenen Schritte eines abgebrochenen
+ * Laufs („Entfällt (Planlauf abgebrochen)“, ohne Ampel) vor der Zeile
+ * „Planlauf abgebrochen“.
  */
 export function langBlatt(data: AppData, project: Project, auswahl?: Set<ID>): Blatt {
   const kopf = LANG_KOPF(project);
@@ -679,7 +697,8 @@ export function langBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
       }
       const run = zeile.eintrag.run;
       for (const s of langSchritte(data, project, run, zeile.eintrag.doc)) {
-        const grund: Stil | undefined = s.frueher ? LANG_EXCEL.frueher : undefined;
+        // Frühere Durchläufe und entfallene Schritte grau
+        const grund: Stil | undefined = s.frueher || s.entfaellt ? LANG_EXCEL.frueher : undefined;
         const text = (wert: string | number | null): Zelle => (grund ? { wert, stil: grund } : wert);
         zeilen.push([
           ...vorne.map((z) => (grund ? { wert: z as string, stil: grund } : z)),
@@ -736,7 +755,14 @@ export function langBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
   };
 }
 
-/** Status eines Schritts im Export: erledigt bzw. übersprungen, sonst die Ampel (künftige höchstens „Im Plan“). */
+/** Status eines offenen Schritts in einem abgebrochenen Lauf (Langfassung) – statt einer Ampel. */
+export const ENTFAELLT_ABGEBROCHEN = 'Entfällt (Planlauf abgebrochen)';
+
+/**
+ * Status eines Schritts im Export: erledigt bzw. übersprungen, sonst die Ampel
+ * (künftige höchstens „Im Plan“) – nur für laufende Läufe; offene Schritte eines
+ * abgebrochenen tragen `ENTFAELLT_ABGEBROCHEN`.
+ */
 function schrittStatus(step: RunStep, vorlauf: Vorlauf, anstehend: boolean): string {
   return step.status === 'erledigt' || step.status === 'uebersprungen'
     ? STEP_STATUS_LABEL[step.status]
@@ -785,7 +811,7 @@ export const EXPORT_STIL = `
   .block-unter { margin-left: 6mm; }
   .schritt + .schritt { margin-top: 1.2mm; }
   .kursiv { font-style: italic; }
-  tr.frueher td { color: #8e8e93; }
+  tr.frueher td, tr.entfaellt td { color: #8e8e93; }
 `;
 
 /** Einzug der ersten Spalte – wie in der Übersicht rücken Einträge unter Gruppenzeilen ein. */
@@ -911,7 +937,7 @@ function langHtml(data: AppData, project: Project, bericht: Bericht): string {
             iso ? `<td class="num${prognose ? ' kursiv' : ''}"${prognose ? ' title="voraussichtlich"' : ''}>${formatDate(iso)}</td>` : '<td class="num">–</td>';
           const schritte = langSchritte(data, project, run, zeile.eintrag.doc)
             .map(
-              (s) => `<tr${s.frueher ? ' class="frueher"' : ''}>
+              (s) => `<tr${s.frueher ? ' class="frueher"' : s.entfaellt ? ' class="entfaellt"' : ''}>
                 <td class="num">${s.nr ?? ''}</td>
                 <td>${html(s.name)}</td>
                 <td class="num">${s.durchlauf}</td>
@@ -958,7 +984,7 @@ export function exportHtml(data: AppData, project: Project, auswahl: Set<ID> | u
   const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Soll = Eingang + Frist in ${tageEinheit(
     project,
   )}; die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts. Termine künftiger Schritte sind voraussichtlich${
-    umfang === 'lang' ? ' (kursiv); Verzug in ' + tageEinheit(project) + ', frühere Durchläufe grau' : ''
+    umfang === 'lang' ? ' (kursiv); Verzug in ' + tageEinheit(project) + ', frühere Durchläufe und entfallene Schritte grau' : ''
   }.</p>`;
   return `${kopf}${umfang === 'kurz' ? kurzHtml(data, project, bericht) : langHtml(data, project, bericht)}${fuss}`;
 }
