@@ -1724,14 +1724,21 @@ function SchrittDialog({
       .sort()
       .pop() ?? null;
 
+  /**
+   * Ob die Änderung vom Workflow abweicht: Bezeichnung, Frist, Funktion oder Art –
+   * ein eingefügter Schritt stets. Ein Soll von Hand (samt Grund und Seite) ist keine
+   * Abweichung, ebenso wenig Person, Nachweis, Bemerkung oder Ist. Danach richten sich
+   * das Kennzeichen `abweichung` und die Unterzeile „(individuelle Abweichung)“.
+   */
+  const weichtAb =
+    !step ||
+    form.name !== step.name ||
+    form.fristTage !== step.fristTage ||
+    form.roleName !== step.roleName ||
+    form.typ !== step.typ;
+
   const anwenden = (mitNachfolgern: boolean) => {
     if (!step) return;
-    // Ein Soll von Hand ist keine Abweichung vom Workflow – es zählt nicht mit
-    const veraendert =
-      form.name !== step.name ||
-      form.fristTage !== step.fristTage ||
-      form.roleName !== step.roleName ||
-      form.typ !== step.typ;
     const patch: Partial<RunStep> = {
       name: form.name.trim(),
       typ: form.typ,
@@ -1746,7 +1753,7 @@ function SchrittDialog({
       bemerkung: form.bemerkung,
       nachweis: form.nachweis,
       versandAnliegen: form.versandAnliegen,
-      abweichung: step.abweichung || veraendert,
+      abweichung: step.abweichung || weichtAb,
     };
     if (erledigt && form.istDatum !== (step.istDatum ?? '')) patch.istDatum = form.istDatum;
     if (erledigt && form.nachweisNummer.trim() !== (step.nachweisNummer ?? '')) {
@@ -1927,7 +1934,7 @@ function SchrittDialog({
   return (
     <Modal
       titel={step ? 'Schritt anpassen' : 'Schritt einfügen'}
-      sub="Änderungen gelten nur für diesen Planlauf (individuelle Abweichung)"
+      sub={`Änderungen gelten nur für diesen Planlauf${weichtAb ? ' (individuelle Abweichung)' : ''}`}
       onClose={onClose}
       footer={
         <>
