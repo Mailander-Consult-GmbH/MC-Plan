@@ -5,6 +5,7 @@
 import { formatDate, today } from '../../../shared/dates';
 import { relativText, tageText, verzugBisHeute, zeitrahmen } from './zaehlweise';
 import { aktuelleSchritte, istErledigt, massgeblicheAntwort, verfolgen } from './ablauf';
+import { kontaktName } from './engine';
 import { mitlaufendePlaene, paketVon } from './uebersicht';
 import {
   VERSAND_ANLIEGEN_LABEL,
@@ -71,11 +72,27 @@ export const PLATZHALTER: Platzhalter[] = [
   P('planlauf', 'Planlauf', 'plan', 'Bezeichnung des Planlaufs', 'Planlauf NK-KIB-PV-001'),
   P('schritt', 'Schritt', 'plan', 'Name des Prozessschritts', 'Fachprüfung'),
   P('antwort', 'Antwort', 'plan', 'Entscheidung: die gewählte Antwort, z.B. „Nein“ (sonst leer)', 'Ja'),
+  P(
+    'ausloeser.schritt',
+    'Auslöser: Schritt',
+    'plan',
+    'Die Entscheidung, über die der Planlauf an diesen Schritt kam – etwa die Fachprüfung vor „Rückmeldung an Planer“ (ohne eine solche „[Auslöser fehlt]“)',
+    'Fachprüfung',
+  ),
+  P('ausloeser.antwort', 'Auslöser: Antwort', 'plan', 'Die dort gewählte Antwort, z.B. „Nein“', 'Nein'),
+  P(
+    'ausloeser.person',
+    'Auslöser: Person',
+    'plan',
+    'Wer die Entscheidung bearbeitet hat (ohne Person die Funktion), z.B. die Prüferin',
+    'Yuki Tanaka',
+  ),
   P('soll', 'Soll-Termin', 'termine', 'Soll-Termin, z.B. 14.03.2026', '30.09.2026'),
   P('frist', 'Frist', 'termine', 'Abstand zum Soll mit Einheit (Arbeits- bzw. Kalendertage nach Projekt), z.B. „in 3 Arbeitstagen“ oder „5 Arbeitstage überfällig“', 'in 5 Arbeitstagen'),
   P('verzug', 'Verzug', 'termine', 'Verzug mit Einheit, z.B. „5 Arbeitstage“ (0 falls im Plan)', '0'),
   P('verzug.zahl', 'Verzug (Zahl)', 'termine', 'Verzug als Zahl (Arbeits- bzw. Kalendertage nach Projekt)', '0'),
   P('heute', 'Heute', 'termine', 'Heutiges Datum', '15.09.2026'),
+  P('ausloeser.datum', 'Auslöser: Datum', 'termine', 'Ist-Datum der Entscheidung, z.B. 14.03.2026', '28.09.2026'),
   P('anliegen', 'Anliegen', 'versand', 'Versandmail: Anliegen des vorangehenden Versandschritts, z.B. „Freigabe“', 'Freigabe'),
   P('sharepoint.eingang', 'SharePoint Eingang', 'versand', 'Versandmail: SharePoint-Link Eingang des Empfängers', 'https://example.sharepoint.com/sites/nordkreuz/eingang'),
   P('sharepoint.ausgang', 'SharePoint Ausgang', 'versand', 'Versandmail: SharePoint-Link Ausgang des Empfängers', 'https://example.sharepoint.com/sites/nordkreuz/ausgang'),
@@ -131,6 +148,7 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
     planlauf: run.name,
     schritt: step.name,
     antwort: antwortText(step),
+    ...ausloeserWerte(run, step.id, data.contacts),
     soll: formatDate(step.sollDatum),
     frist: relativText(step.sollDatum, rahmen),
     verzug: tageText(verzug, rahmen.arbeitstage),
@@ -143,6 +161,58 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
     versandliste: versandListe([run.documentId], data.documents),
     heute: formatDate(today()),
     absender: project.settings.absenderName,
+  };
+}
+
+/**
+ * Die Entscheidung, über die der Planlauf an einen Schritt kam (Platzhalter
+ * {{ausloeser.…}}): der Schritt selbst, wenn er eine mit einer Antwort
+ * erledigte Entscheidung ist, sonst die nächste solche Entscheidung rückwärts
+ * im Verlauf (`Verlauf.vorgaenger`) – für „Erneute Vorlage von Planer“ nach
+ * „Fachprüfung: Nein“ und „Rückmeldung an Planer“ also die Fachprüfung. Von
+ * mehreren gleich weit zurück die zuletzt erledigte. Ohne solche Entscheidung
+ * undefined.
+ */
+export function ausloeserVon(run: Pick<PlanRun, 'steps'>, stepId: ID): RunStep | undefined {
+  const verlauf = verfolgen(run.steps);
+  const nachId = new Map(run.steps.map((s) => [s.id, s]));
+  const entschieden = (s: RunStep | undefined): s is RunStep => Boolean(s && s.typ === 'entscheidung' && s.status === 'erledigt');
+  const gesehen = new Set<ID>([stepId]);
+  let ebene: ID[] = [stepId];
+  while (ebene.length > 0) {
+    const treffer = ebene.map((id) => nachId.get(id)).filter(entschieden);
+    if (treffer.length > 0) {
+      return treffer.sort((a, b) => (b.abschlussInfo?.zeitpunkt ?? '').localeCompare(a.abschlussInfo?.zeitpunkt ?? ''))[0];
+    }
+    const davor: ID[] = [];
+    for (const id of ebene) {
+      for (const v of verlauf.vorgaenger.get(id) ?? []) {
+        if (gesehen.has(v)) continue;
+        gesehen.add(v);
+        davor.push(v);
+      }
+    }
+    ebene = davor;
+  }
+  return undefined;
+}
+
+/**
+ * Werte der Platzhalter {{ausloeser.schritt}}, {{ausloeser.antwort}},
+ * {{ausloeser.person}} und {{ausloeser.datum}}; ohne Entscheidung steht
+ * „[Auslöser fehlt]“ für den Schritt (der Dialog weist auf Lücken hin), die
+ * übrigen bleiben leer.
+ */
+function ausloeserWerte(run: Pick<PlanRun, 'steps'>, stepId: ID, contacts: Contact[]): Record<string, string> {
+  const a = ausloeserVon(run, stepId);
+  const person = a
+    ? a.abschlussInfo?.kontaktName || kontaktName(contacts.find((c) => c.id === a.contactId)) || a.abschlussInfo?.roleName || a.roleName
+    : '';
+  return {
+    'ausloeser.schritt': a ? a.name : FEHLT_AUSLOESER,
+    'ausloeser.antwort': a ? (massgeblicheAntwort(a)?.text ?? '') : '',
+    'ausloeser.person': person,
+    'ausloeser.datum': a ? formatDate(a.istDatum) : '',
   };
 }
 
@@ -338,6 +408,8 @@ export const ORDNERNAME_PLATZHALTER = 'ORDNERNAME EINFÜGEN';
 export const FEHLT_EINGANG = '[SharePoint-Link Eingang fehlt]';
 export const FEHLT_AUSGANG = '[SharePoint-Link Ausgang fehlt]';
 export const FEHLT_ANLIEGEN = '[Anliegen fehlt]';
+/** {{ausloeser.schritt}}, wenn keine Entscheidung zu dem Schritt geführt hat (siehe ausloeserVon). */
+export const FEHLT_AUSLOESER = '[Auslöser fehlt]';
 
 /** Lücken im Text („[… fehlt]“) – der Dialog weist darauf hin. */
 export function fehlendeAngaben(text: string): string[] {

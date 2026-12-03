@@ -17,8 +17,10 @@ export type ISODate = string;
  * (`migriere` in store/storage.ts; dort stehen die früheren Fassungen).
  * Fassung 18: Art der Funktion (`StandardRolle.art`, `Role.art`) – ältere
  * Stände erhalten sie laut Funktionskatalog (src/gemeinsam/funktionskatalog.ts).
+ * Fassung 19: mitgelieferte E-Mail-Vorlage „Rückmeldung mit Prüfvermerken“
+ * (ohne Löschvermerk ergänzt; die Workflows bleiben unverändert).
  */
-export const DATEN_VERSION = 18;
+export const DATEN_VERSION = 19;
 
 /**
  * Fassung der mitgelieferten Stammdaten (Funktionen und Standard-Prozess-

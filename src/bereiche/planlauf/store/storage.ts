@@ -14,6 +14,7 @@ import {
   versandAnliegenNachName,
   type AppData,
   type EmailTemplate,
+  type Loeschvermerk,
   type Erinnerung,
   type ID,
   type MailRegel,
@@ -30,6 +31,7 @@ import {
   STANDARD_FASSUNG5_FINGERABDRUCK,
   STANDARD_ROLLEN,
   STANDARD_TEMPLATES,
+  rueckmeldungVorlage,
   sammelVorlage,
   seedData,
   standardVorlagen,
@@ -509,18 +511,23 @@ function wiedereingangSchaetzen(run: PlanRun, heute: string, zeitpunkt: string):
  * E-Mail-Vorlagen ab Fassung 13: {{verzug}} nennt die Einheit („5 Arbeitstage“).
  * Wo eine Vorlage die Einheit selbst schreibt („seit {{verzug}} Tagen“), steht
  * fortan die reine Zahl {{verzug.zahl}}; die Sammelerinnerung kommt hinzu,
- * ab Fassung 14 die Vorlage „Versand“.
+ * ab Fassung 14 die Vorlage „Versand“, ab Fassung 19 „Rückmeldung mit
+ * Prüfvermerken“. Ergänzt wird eine mitgelieferte Vorlage nur, wenn sie fehlt
+ * und kein Löschvermerk sagt, dass sie gelöscht wurde. Die Workflows bleiben
+ * unberührt – wer die neue Vorlage an einer Regel nutzen will, wählt sie im
+ * Workflow-Editor.
  */
-function vorlagenFassung13(vorlagen: EmailTemplate[]): EmailTemplate[] {
+function vorlagenFassung13(vorlagen: EmailTemplate[], geloescht: Loeschvermerk[]): EmailTemplate[] {
   const zahl = (text: string) => text.replace(/\{\{\s*verzug\s*\}\}(\s+(?:Kalender|Arbeits)?[Tt]ag)/g, '{{verzug.zahl}}$1');
   const liste = vorlagen.map((v) => {
     const betreff = zahl(v.betreff);
     const text = zahl(v.text);
     return betreff === v.betreff && text === v.text ? v : { ...v, betreff, text };
   });
+  const entfernt = new Set(geloescht.filter((g) => g.art === 'emailVorlage').map((g) => g.id));
   // Mitgelieferte Vorlagen, die später hinzukamen, werden ergänzt
-  return [sammelVorlage(), versandVorlage()].reduce(
-    (alle, neu) => (alle.some((v) => v.id === neu.id) ? alle : [...alle, neu]),
+  return [sammelVorlage(), versandVorlage(), rueckmeldungVorlage()].reduce(
+    (alle, neu) => (alle.some((v) => v.id === neu.id) || entfernt.has(neu.id) ? alle : [...alle, neu]),
     liste,
   );
 }
@@ -541,6 +548,8 @@ function vorlagenFassung13(vorlagen: EmailTemplate[]): EmailTemplate[] {
  * Ab Fassung 18: Art der Funktion an den projektübergreifenden Funktionen und
  * denen der Projekte (`mitArt`) – sonst nichts Fachliches; Bezeichnungen und
  * Bestand der Funktionen stellt `stammdatenAktualisieren` um (Stammdaten-Fassung 7).
+ * Ab Fassung 19: die mitgelieferte Vorlage „Rückmeldung mit Prüfvermerken“
+ * (siehe vorlagenFassung13) – die E-Mail-Regeln der Workflows bleiben, wie sie sind.
  */
 function migriere(daten: AppData): AppData {
   if (daten.version === DATEN_VERSION) return ohneFarbmodus(daten);
@@ -585,17 +594,20 @@ function migriere(daten: AppData): AppData {
     // Projektvorlagen wandern beim ersten Laden in die gemeinsame Liste.
     emailVorlagen:
       daten.emailVorlagen && daten.emailVorlagen.length > 0
-        ? vorlagenFassung13(daten.emailVorlagen)
+        ? vorlagenFassung13(daten.emailVorlagen, daten.geloescht ?? [])
         : ((daten.projects ?? []).flatMap(
             (p) => (p.settings as { emailTemplates?: EmailTemplate[] }).emailTemplates ?? [],
           ).length > 0
-            ? vorlagenFassung13([
-                ...new Map(
-                  (daten.projects ?? [])
-                    .flatMap((p) => (p.settings as { emailTemplates?: EmailTemplate[] }).emailTemplates ?? [])
-                    .map((t) => [t.name, t]),
-                ).values(),
-              ])
+            ? vorlagenFassung13(
+                [
+                  ...new Map(
+                    (daten.projects ?? [])
+                      .flatMap((p) => (p.settings as { emailTemplates?: EmailTemplate[] }).emailTemplates ?? [])
+                      .map((t) => [t.name, t]),
+                  ).values(),
+                ],
+                daten.geloescht ?? [],
+              )
             : standardVorlagen()),
     projects: (daten.projects ?? []).map((p) => {
       const { emailTemplates: _alt, ...settings } = p.settings as typeof p.settings & {

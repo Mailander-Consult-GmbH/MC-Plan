@@ -148,6 +148,16 @@ const BLOCK_NAMEN: Record<string, { name: string; zweige: string[] }> = {
   post: { name: 'Postversand', zweige: ['Bau AN', 'BÜW'] },
 };
 
+/**
+ * Vorlage der vorbelegten E-Mail-Regel je Schrittname (sonst „Vorlage
+ * automatisch wählen“): Die Rückmeldung an den Planer nach einer Ablehnung
+ * nennt Prüfschritt, Antwort und Prüfer (Vorlage „Rückmeldung mit
+ * Prüfvermerken“, siehe rueckmeldungVorlage).
+ */
+const VORLAGE_NACH_SCHRITT: Record<string, ID> = {
+  'Rückmeldung an Planer': 'mail-rueckmeldung',
+};
+
 /** Baut aus der Aufstellung einen Workflow mit eindeutigen IDs. */
 function kette(id: string, name: string, beschreibung: string, roh: RohSchritt[]): ProcessTemplate {
   const sid = (code: string | undefined): ID | 'ende' | null => {
@@ -194,8 +204,13 @@ function kette(id: string, name: string, beschreibung: string, roh: RohSchritt[]
   });
 
   // E-Mail an die danach Zuständigen überall, wo die Arbeit an eine andere
-  // Funktion übergeht – bei Entscheidungen je Antwort (siehe uebergabeRegeln)
-  return { id, projectId: null, name, beschreibung, herkunft: 'standard', steps: uebergabeRegeln(steps) };
+  // Funktion übergeht – bei Entscheidungen je Antwort (siehe uebergabeRegeln);
+  // einzelne Schritte mit fester Vorlage (VORLAGE_NACH_SCHRITT)
+  const mitRegeln = uebergabeRegeln(steps).map((s) => {
+    const vorlageId = VORLAGE_NACH_SCHRITT[s.name];
+    return vorlageId ? { ...s, mails: s.mails.map((r) => ({ ...r, vorlageId })) } : s;
+  });
+  return { id, projectId: null, name, beschreibung, herkunft: 'standard', steps: mitRegeln };
 }
 
 /** Fristen als Erfahrungswerte – in der Aufstellung nicht vorgegeben. */
@@ -488,7 +503,34 @@ Mit freundlichen Grüßen
     },
     sammelVorlage(),
     versandVorlage(),
+    rueckmeldungVorlage(),
   ];
+}
+
+/**
+ * Vorlage „Rückmeldung mit Prüfvermerken“: Nach einer Ablehnung (etwa
+ * „Fachprüfung: Nein“) erhält der Planer mit „Rückmeldung an Planer“ Prüfschritt,
+ * Antwort, Prüfer und Datum ({{ausloeser.…}}, siehe ausloeserVon in
+ * domain/email.ts) und den Termin der erneuten Vorlage ({{soll}} des Schritts
+ * „Erneute Vorlage von Planer“). In den mitgelieferten Workflows an „Rückmeldung
+ * an Planer“ hinterlegt (VORLAGE_NACH_SCHRITT); vorhandene Bestände erhalten
+ * mit Daten-Fassung 19 nur die Vorlage, ihre Workflows bleiben, wie sie sind.
+ */
+export function rueckmeldungVorlage(): EmailTemplate {
+  return {
+    id: 'mail-rueckmeldung',
+    name: 'Rückmeldung mit Prüfvermerken',
+    anlass: 'uebergabe',
+    betreff: '[{{projekt.nummer}}] Überarbeitung erforderlich: {{plan.nummer}} – {{plan}}',
+    text: `{{anrede}}
+
+im Projekt „{{projekt}}“ ({{projekt.nummer}}) hat der Prozessschritt „{{ausloeser.schritt}}“ für den Plan {{plan.nummer}} – {{plan}} das Ergebnis „{{ausloeser.antwort}}“ ergeben ({{ausloeser.person}}, {{ausloeser.datum}}).
+
+Die Prüfvermerke stellen wir Ihnen mit den geprüften Unterlagen bereit. Bitte arbeiten Sie die Vermerke ein und legen Sie den überarbeiteten Plan bis zum {{soll}} erneut vor.
+
+Mit freundlichen Grüßen
+{{absender}}`,
+  };
 }
 
 /**
