@@ -810,7 +810,9 @@ function laufHinweis(run: PlanRun, kind: DocumentKind): string {
   if (run.status === 'laufend') return `Für diesen Eintrag läuft der Planlauf „${run.name}“. Die Schritte werden dort gepflegt.`;
   if (run.status === 'abgeschlossen') {
     const ende = letztesIst(run);
-    return `Der Planlauf „${run.name}“ ist${ende ? ` am ${formatDate(ende)}` : ''} abgeschlossen.`;
+    return ende
+      ? `Der Planlauf „${run.name}“ ist am ${formatDate(ende)} abgeschlossen.`
+      : `Der Planlauf „${run.name}“ ist abgeschlossen.`;
   }
   const am = run.abbruchDatum ? ` am ${formatDate(run.abbruchDatum)}` : '';
   const grund = run.abbruchGrund ? ` Grund: ${run.abbruchGrund}` : '';
