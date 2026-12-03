@@ -94,6 +94,22 @@ export function querformatImDruck(): boolean {
   return typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('page', 'quer');
 }
 
+/** Druckdatei des Logos von Mailänder Consult unter `public/` – oben rechts in den Druckfassungen. */
+export const DRUCK_LOGO = 'logos/Druck_Mailaender_Consult.png';
+
+/**
+ * CSS für ein Logo oben rechts auf jeder Druckseite: als Hintergrund im
+ * Seitenrand (`@top-right`) – ein Bild im Seitenrand lässt sich nur so in der
+ * Größe festlegen; es sitzt mittig im oberen Rand, der also höher sein muss als
+ * das Logo. `datenUrl` aus `bildAlsDatenUrl` (sonst lädt der Browser es womöglich
+ * erst nach dem Öffnen des Druckdialogs); leer: kein Logo.
+ */
+export function logoImSeitenrand(datenUrl: string, hoeheMm = 8): string {
+  if (!datenUrl) return '';
+  return `@page { @top-right { content: ""; width: 60mm; background-image: url("${datenUrl.replace(/"/g, '%22')}");
+    background-repeat: no-repeat; background-position: right center; background-size: auto ${hoeheMm}mm; } }`;
+}
+
 const datenUrls = new Map<string, Promise<string>>();
 
 /**

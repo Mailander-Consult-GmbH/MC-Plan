@@ -7,12 +7,14 @@
  * oder als PDF über den Druckdialog (`nachweisHtml`: Kennzahlen, Verzug je
  * Ausführung und Ursache der Nacharbeit wie in der Karte, dazu die Tabellen der
  * Ausführungen, Erinnerungen und des Protokolls – Gestaltung wie der Export der
- * Planläufe, `EXPORT_STIL`).
+ * Planläufe, `EXPORT_STIL`, mit dem Logo von Mailänder Consult oben rechts).
+ * Welche Kapitel die PDF enthält, kreuzt man vorher im Dialog an
+ * (`NachweisPdfDialog`).
  *
  * Dialoge merken sich nur Schlüssel bzw. IDs und lesen nach jedem Store-Update
  * frisch aus dem übergebenen Nachweis bzw. Lauf.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AUSFUEHRUNGS_ART_LABEL,
   POSTEN_ART_LABEL,
@@ -32,7 +34,7 @@ import {
 import { EXPORT_STIL } from '../domain/export';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
-import { druckeHtml, html } from '../../../shared/print';
+import { DRUCK_LOGO, bildAlsDatenUrl, druckeHtml, html, logoImSeitenrand } from '../../../shared/print';
 import { formatDate, today } from '../../../shared/dates';
 import { dateiLaden, xlsxErzeugen, type Blatt, type Zelle } from '../../../shared/xlsx';
 import { Badge, Callout, Card, CardHeader, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
@@ -79,6 +81,7 @@ export function TerminnachweisKarte({
   const [zuordnen, setZuordnen] = useState<string | null>(null);
   const [basis, setBasis] = useState(false);
   const [alle, setAlle] = useState(false);
+  const [pdfDialog, setPdfDialog] = useState(false);
   const e = einheit(nw.arbeitstage);
 
   // Posten je Ausführung, in der Reihenfolge der Ausführungen
@@ -98,11 +101,7 @@ export function TerminnachweisKarte({
     dateiLaden(blob, `${dateiname}.xlsx`);
     toast('Terminnachweis als Excel-Datei erstellt.');
   };
-  // Verzug je Ausführung wie gerade in der Karte – mit oder ohne aufgefangene Posten
-  const pdf = () => {
-    druckeHtml(dateiname, nachweisHtml(project, run, doc, nw, alle), NACHWEIS_STIL, { titelAlsDateiname: true });
-    toast('Druckdialog geöffnet – dort „Als PDF sichern“ wählen.');
-  };
+
 
   return (
     <Card>
@@ -116,7 +115,7 @@ export function TerminnachweisKarte({
                 Basis neu festlegen …
               </button>
             ) : null}
-            <button type="button" className="btn btn-sm btn-outline" onClick={pdf}>
+            <button type="button" className="btn btn-sm btn-outline" onClick={() => setPdfDialog(true)}>
               <Icon name="export" size={13} /> Nachweis als PDF
             </button>
             <button type="button" className="btn btn-sm btn-outline" onClick={excel}>
@@ -266,6 +265,17 @@ export function TerminnachweisKarte({
         />
       ) : null}
       {basis ? <BasisDialog run={run} onClose={() => setBasis(false)} /> : null}
+      {pdfDialog ? (
+        <NachweisPdfDialog
+          project={project}
+          run={run}
+          doc={doc}
+          nw={nw}
+          dateiname={dateiname}
+          alleVorgabe={alle}
+          onClose={() => setPdfDialog(false)}
+        />
+      ) : null}
     </Card>
   );
 }
@@ -648,12 +658,149 @@ export function nachweisBlaetter(
 /* PDF                                                                 */
 /* ------------------------------------------------------------------ */
 
+/** Kapitel der PDF-Fassung, im Dialog vor der Ausgabe einzeln wählbar. Kopf und Fuß stehen immer darin. */
+export type NachweisKapitel = 'uebersicht' | 'verzug' | 'nacharbeit' | 'basis' | 'ausfuehrungen' | 'erinnerungen' | 'protokoll';
+
+const ALLE_KAPITEL: NachweisKapitel[] = ['uebersicht', 'verzug', 'nacharbeit', 'basis', 'ausfuehrungen', 'erinnerungen', 'protokoll'];
+
+/** Zuletzt abgewählte Kapitel – gelten für die nächste Ausgabe, solange die Seite offen ist. */
+let abgewaehlt = new Set<NachweisKapitel>();
+
+const nacharbeitVon = (nw: Terminnachweis) =>
+  nw.ausfuehrungen.filter((a) => a.antwortNacharbeit && (a.zustand === 'erledigt' || a.zustand === 'uebersprungen'));
+const erinnerungenVon = (run: PlanRun) =>
+  run.steps
+    .flatMap((s) => (s.erinnerungen ?? []).map((er) => ({ s, er })))
+    .sort((x, y) => x.er.zeitpunkt.localeCompare(y.er.zeitpunkt));
+
+/** „Nachweis als PDF“: Kapitel ankreuzen, dann den Druckdialog öffnen. */
+function NachweisPdfDialog({
+  project,
+  run,
+  doc,
+  nw,
+  dateiname,
+  alleVorgabe,
+  onClose,
+}: {
+  project: { name: string; nummer?: string };
+  run: PlanRun;
+  doc: PlanDocument | undefined;
+  nw: Terminnachweis;
+  dateiname: string;
+  /** Aufgefangene Posten und Zeitgewinne – vorgewählt, wenn sie in der Karte aufgeklappt sind. */
+  alleVorgabe: boolean;
+  onClose: () => void;
+}) {
+  const toast = useToast();
+  const gruppen = nw.ausfuehrungen.filter((a) => nw.posten.some((p) => p.schluessel === a.schluessel));
+  const wichtig = gruppen.filter((a) =>
+    nw.posten.some((p) => p.schluessel === a.schluessel && p.art !== 'zeitgewinn' && p.gezaehlt > 0),
+  );
+  const anzahl: Partial<Record<NachweisKapitel, number>> = {
+    nacharbeit: nacharbeitVon(nw).length,
+    ausfuehrungen: nw.ausfuehrungen.length,
+    erinnerungen: erinnerungenVon(run).length,
+    protokoll: (run.protokoll ?? []).length,
+  };
+  // Leere Kapitel sind nicht wählbar
+  const verfuegbar = ALLE_KAPITEL.filter((k) => anzahl[k] === undefined || anzahl[k]! > 0);
+  const [wahl, setWahl] = useState<Set<NachweisKapitel>>(() => new Set(verfuegbar.filter((k) => !abgewaehlt.has(k))));
+  const [alle, setAlle] = useState(alleVorgabe);
+  const [logo, setLogo] = useState('');
+  useEffect(() => {
+    let aktiv = true;
+    void bildAlsDatenUrl(DRUCK_LOGO).then((url) => aktiv && setLogo(url));
+    return () => {
+      aktiv = false;
+    };
+  }, []);
+
+  const KAPITEL: { id: NachweisKapitel; label: string; hinweis: string }[] = [
+    { id: 'uebersicht', label: 'Übersicht', hinweis: 'Geplantes Ende, Ende, Gesamtverzug, Verzug je Seite und Hinweise' },
+    { id: 'verzug', label: 'Verzug je Ausführung', hinweis: 'Posten mit Seiten und Tagen' },
+    { id: 'nacharbeit', label: 'Ursache der Nacharbeit', hinweis: 'Seite je Entscheidung' },
+    { id: 'basis', label: 'Basisplan', hinweis: 'Festgelegt am, Beginn, geplantes Ende' },
+    { id: 'ausfuehrungen', label: 'Ausführungen', hinweis: 'Tabelle aller Schritte und Durchläufe' },
+    { id: 'erinnerungen', label: 'Erinnerungen', hinweis: 'Versandte Erinnerungen' },
+    { id: 'protokoll', label: 'Protokoll', hinweis: 'Änderungsprotokoll des Planlaufs' },
+  ];
+
+  const umschalten = (k: NachweisKapitel) =>
+    setWahl((alt) => {
+      const neu = new Set(alt);
+      if (neu.has(k)) neu.delete(k);
+      else neu.add(k);
+      return neu;
+    });
+
+  const drucken = () => {
+    abgewaehlt = new Set(verfuegbar.filter((k) => !wahl.has(k)));
+    druckeHtml(dateiname, nachweisHtml(project, run, doc, nw, { kapitel: wahl, alle, logo }), NACHWEIS_STIL, {
+      titelAlsDateiname: true,
+    });
+    toast('Druckdialog geöffnet – dort „Als PDF sichern“ wählen.');
+    onClose();
+  };
+
+  const haken = { width: 15, height: 15, accentColor: 'var(--accent)', flex: 'none' } as const;
+
+  return (
+    <Modal
+      titel="Terminnachweis als PDF"
+      sub={run.name}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button type="button" className="btn btn-primary" onClick={drucken} disabled={wahl.size === 0}>
+            <Icon name="export" size={14} /> PDF erstellen
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 12 }}>
+        <p className="small muted" style={{ margin: 0 }}>
+          Welche Kapitel soll die PDF enthalten? Kopf mit Projekt und Stand steht immer darin.
+        </p>
+        <div className="card">
+          {KAPITEL.filter((k) => verfuegbar.includes(k.id)).map((k) => (
+            <div key={k.id}>
+              <label className="list-row clickable" style={{ cursor: 'pointer' }}>
+                <input type="checkbox" checked={wahl.has(k.id)} onChange={() => umschalten(k.id)} style={haken} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <strong>{k.label}</strong>
+                  {anzahl[k.id] !== undefined ? <span className="small tertiary"> · {anzahl[k.id]}</span> : null}
+                  <span className="small tertiary" style={{ display: 'block' }}>
+                    {k.hinweis}
+                  </span>
+                </span>
+              </label>
+              {k.id === 'verzug' && wahl.has('verzug') && gruppen.length > wichtig.length ? (
+                <label className="list-row clickable" style={{ cursor: 'pointer', paddingLeft: 46 }}>
+                  <input type="checkbox" checked={alle} onChange={() => setAlle((a) => !a)} style={haken} />
+                  <span className="small" style={{ flex: 1, minWidth: 0 }}>
+                    Auch aufgefangene Posten und Zeitgewinne ({gruppen.length - wichtig.length})
+                  </span>
+                </label>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 /**
  * Gestaltung der PDF-Fassung: die des Exports der Planläufe (`EXPORT_STIL`,
  * Badges in den Farben der Oberfläche) und dazu Kennzahlen und Zeilen wie in
  * der Karte „Terminnachweis“. Ein Dokument mit fester, heller Gestaltung.
  */
 export const NACHWEIS_STIL = `${EXPORT_STIL}
+  @page { margin-top: 18mm; }
   .badge.purple { background: rgba(155,81,224,.14); color: #7b3fb8; }
   h2.abschnitt { font-size: 11pt; margin: 6mm 0 2mm; page-break-after: avoid; break-after: avoid; }
   .kennzahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(32mm, 1fr)); gap: 3mm 5mm;
@@ -707,16 +854,18 @@ function postenHtml(p: NachweisPosten, arbeitstage: boolean): string {
  * Der Terminnachweis als HTML für den Druckdialog – oben wie die Karte
  * (Kennzahlen, Verzug je Ausführung, Ursache der Nacharbeit, Basisplan),
  * darunter die Tabellen der Excel-Fassung (Ausführungen, Erinnerungen,
- * Protokoll). `alle`: auch aufgefangene Posten und Zeitgewinne, wie in der
- * Karte aufgeklappt.
+ * Protokoll). `kapitel`: die gewählten (ohne Angabe alle); `alle`: auch
+ * aufgefangene Posten und Zeitgewinne; `logo`: Logo oben rechts auf jeder
+ * Seite als `data:`-Adresse (`bildAlsDatenUrl(DRUCK_LOGO)`).
  */
 export function nachweisHtml(
   project: { name: string; nummer?: string },
   run: PlanRun,
   doc: PlanDocument | undefined,
   nw: Terminnachweis,
-  alle = false,
+  { kapitel, alle = false, logo = '' }: { kapitel?: Set<NachweisKapitel>; alle?: boolean; logo?: string } = {},
 ): string {
+  const mit = (k: NachweisKapitel) => !kapitel || kapitel.has(k);
   const e = einheit(nw.arbeitstage);
   const kennzahl = (label: string, wert: string, ton = '') =>
     `<div class="kennzahl ${ton}"><span class="kennzahl-label">${html(label)}</span><span class="kennzahl-wert">${html(wert)}</span></div>`;
@@ -776,9 +925,7 @@ export function nachweisHtml(
           })
           .join('');
 
-  const nacharbeit = nw.ausfuehrungen.filter(
-    (a) => a.antwortNacharbeit && (a.zustand === 'erledigt' || a.zustand === 'uebersprungen'),
-  );
+  const nacharbeit = nacharbeitVon(nw);
   const ursache =
     nacharbeit.length === 0
       ? ''
@@ -820,9 +967,7 @@ export function nachweisHtml(
     )
     .join('')}</tbody></table>`;
 
-  const erinnerungenListe = run.steps
-    .flatMap((s) => (s.erinnerungen ?? []).map((er) => ({ s, er })))
-    .sort((x, y) => x.er.zeitpunkt.localeCompare(y.er.zeitpunkt));
+  const erinnerungenListe = erinnerungenVon(run);
   const erinnerungen =
     erinnerungenListe.length === 0
       ? ''
@@ -853,8 +998,19 @@ export function nachweisHtml(
   const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Verzug gegenüber dem Basisplan in ${
     nw.arbeitstage ? 'Arbeitstagen' : 'Kalendertagen'
   }; Termine künftiger Schritte sind voraussichtlich (grau).${
-    alle ? '' : ' Ohne durch Puffer aufgefangene Posten und Zeitgewinne (in KaPlan aufklappbar).'
+    alle || !mit('verzug') ? '' : ' Verzug je Ausführung ohne durch Puffer aufgefangene Posten und Zeitgewinne.'
   }</p>`;
 
-  return `${kopf}${summen}<h2 class="abschnitt">Verzug je Ausführung</h2>${verzug}${ursache}${basis}${ausfuehrungen}${erinnerungen}${protokoll}${fuss}`;
+  return [
+    logo ? `<style>${logoImSeitenrand(logo)}</style>` : '',
+    kopf,
+    mit('uebersicht') ? summen : '',
+    mit('verzug') ? `<h2 class="abschnitt">Verzug je Ausführung</h2>${verzug}` : '',
+    mit('nacharbeit') ? ursache : '',
+    mit('basis') ? basis : '',
+    mit('ausfuehrungen') ? ausfuehrungen : '',
+    mit('erinnerungen') ? erinnerungen : '',
+    mit('protokoll') ? protokoll : '',
+    fuss,
+  ].join('');
 }
