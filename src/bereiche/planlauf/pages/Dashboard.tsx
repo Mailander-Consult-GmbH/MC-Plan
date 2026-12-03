@@ -1,6 +1,8 @@
 /**
  * Startseite: Kennzahlen, eigene To-Dos und die laufenden Planläufe,
- * nach Projekten gegliedert. Angezeigt werden die markierten Projekte.
+ * nach Projekten gegliedert. Angezeigt werden die markierten Projekte. An den
+ * eigenen To-Dos gibt es keine Erinnerung an sich selbst; an einem eigenen
+ * Versandschritt steht stattdessen „Versandmail …“.
  */
 import { eigeneTodos, eigenstaendigeLaeufe, istAktiv, offeneFristen } from '../domain/engine';
 import { mittlererFortschritt } from '../domain/uebersicht';
@@ -12,6 +14,8 @@ import { useStore } from '../store/store';
 import { AmpelBadge, AmpelPunkt } from '../components/common';
 import { Card, CardHeader, EmptyState, Progress, Stat, alsKlickZeile } from '../../../shared/ui';
 import { EmailDialog } from '../components/EmailDialog';
+import { SammelErinnern } from '../components/SammelErinnern';
+import { anEigenePerson, eigenerVersandschritt } from '../domain/mailRegeln';
 import { Icon } from '../../../shared/icons';
 import { ErledigtButton, useSchrittStatus } from '../components/SchrittStatus';
 import { useArchivierte } from '../../../gemeinsam/ProjektBereiche';
@@ -30,6 +34,8 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
   const { data } = useStore();
   const schrittStatus = useSchrittStatus();
   const [mail, setMail] = useState<{ project: Project; run: PlanRun; step: RunStep } | null>(null);
+  /** Lauf, für dessen eigenen Versandschritt die Versandmail vorbereitet wird. */
+  const [versand, setVersand] = useState<string | null>(null);
   const archiviert = useArchivierte('planlauf');
   const projekte = sichtbareProjekte(data.projects, archiviert);
   const ids = projekte.map((p) => p.id);
@@ -129,18 +135,37 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                       <AmpelBadge ampel={f.ampel} />
                     </td>
                     <td className="actions">
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline"
-                        title="Vorbereitete E-Mail an die zuständige Person"
-                        aria-label="Erinnerung vorbereiten"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setMail({ project: f.project, run: f.run, step: f.step });
-                        }}
-                      >
-                        <Icon name="mail" size={13} />
-                      </button>{' '}
+                      {/* Keine Erinnerung an sich selbst; am eigenen Versandschritt die Versandmail */}
+                      {eigenerVersandschritt(data.contacts, f.run, f.step) ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            title="Versandmail an die danach Zuständigen"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setVersand(f.run.id);
+                            }}
+                          >
+                            <Icon name="mail" size={13} /> Versandmail …
+                          </button>{' '}
+                        </>
+                      ) : !anEigenePerson(data.contacts, f.step.contactId, f.step.roleName) ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            title="Vorbereitete E-Mail an die zuständige Person"
+                            aria-label="Erinnerung vorbereiten"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setMail({ project: f.project, run: f.run, step: f.step });
+                            }}
+                          >
+                            <Icon name="mail" size={13} />
+                          </button>{' '}
+                        </>
+                      ) : null}
                       <ErledigtButton runId={f.run.id} stepIds={[f.step.id]} aktionen={schrittStatus} />
                     </td>
                   </tr>
@@ -233,6 +258,7 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
       {mail ? (
         <EmailDialog project={mail.project} run={mail.run} step={mail.step} onClose={() => setMail(null)} />
       ) : null}
+      {versand ? <SammelErinnern art="versand" runIds={[versand]} onClose={() => setVersand(null)} /> : null}
       {schrittStatus.nachweisDialog}
     </div>
   );

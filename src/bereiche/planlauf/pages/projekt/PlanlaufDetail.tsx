@@ -88,6 +88,8 @@ import {
 } from '../../../../shared/ui';
 import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
 import { EmailDialog } from '../../components/EmailDialog';
+import { SammelErinnern } from '../../components/SammelErinnern';
+import { anEigenePerson, eigenerVersandschritt } from '../../domain/mailRegeln';
 import { antwortWeg, useSchrittStatus } from '../../components/SchrittStatus';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { TerminnachweisKarte } from '../../components/Terminnachweis';
@@ -157,6 +159,8 @@ export function PlanlaufDetail({
   } = useStore();
   const toast = useToast();
   const [mailStepId, setMailStepId] = useState<ID | null>(null);
+  /** Versandmail für den eigenen Versandschritt dieses Laufs. */
+  const [versandOffen, setVersandOffen] = useState(false);
   const [bearbeitenId, setBearbeitenId] = useState<ID | null>(null);
   const [wiederOeffnenId, setWiederOeffnenId] = useState<ID | null>(null);
   const [neuerSchritt, setNeuerSchritt] = useState(false);
@@ -426,14 +430,26 @@ export function PlanlaufDetail({
             <button type="button" className="btn btn-sm" onClick={() => abschliessen(step, 'uebersprungen')}>
               Überspringen
             </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              onClick={() => setMailStepId(step.id)}
-              title="Vorbereitete E-Mail an die zuständige Person"
-            >
-              <Icon name="mail" size={13} /> Erinnern
-            </button>
+            {/* Keine Erinnerung an sich selbst; am eigenen Versandschritt die Versandmail */}
+            {eigenerVersandschritt(data.contacts, run, step) ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={() => setVersandOffen(true)}
+                title="Versandmail an die danach Zuständigen"
+              >
+                <Icon name="mail" size={13} /> Versandmail …
+              </button>
+            ) : !anEigenePerson(data.contacts, step.contactId, step.roleName) ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={() => setMailStepId(step.id)}
+                title="Vorbereitete E-Mail an die zuständige Person"
+              >
+                <Icon name="mail" size={13} /> Erinnern
+              </button>
+            ) : null}
           </div>
         ) : imVerlauf && erledigt && run.status !== 'abgebrochen' ? (
           <div className="step-actions">
@@ -899,6 +915,7 @@ export function PlanlaufDetail({
       {mailStepId && run.steps.some((s) => s.id === mailStepId) ? (
         <EmailDialog project={project} runId={run.id} stepId={mailStepId} onClose={() => setMailStepId(null)} />
       ) : null}
+      {versandOffen ? <SammelErinnern art="versand" runIds={[run.id]} onClose={() => setVersandOffen(false)} /> : null}
 
       {bearbeitenId && run.steps.some((s) => s.id === bearbeitenId) ? (
         <SchrittDialog

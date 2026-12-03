@@ -11,6 +11,12 @@
  * Anliegen eine E-Mail mit der Vorlage „Versand“ über alle gewählten Pläne, die
  * an einem Versandschritt stehen (email.versandPosten) – Empfänger ist, wer
  * nach dem Versandschritt zuständig ist. Vermerkt wird am anstehenden Schritt.
+ * So öffnet ihn auch „Versandmail …“ an einem eigenen Versandschritt (Übersicht,
+ * Fristen, Planlaufliste, Planlauf) für diesen einen Lauf.
+ *
+ * An die eigene Person geht nichts (mailRegeln.anEigenePerson): Eigene Schritte
+ * – Funktion Planlaufmanagement bzw. der eigene Kontakt – bleiben außen vor und
+ * werden gezählt genannt.
  */
 import { useState } from 'react';
 import { formatDate } from '../../../shared/dates';
@@ -23,6 +29,7 @@ import {
   type SammelPosten,
 } from '../domain/email';
 import { anstehendeSchritte } from '../domain/uebersicht';
+import { anEigenePerson } from '../domain/mailRegeln';
 import { EMAIL_ANLASS_LABEL, VERSAND_ANLIEGEN_LABEL, type Contact, type ID, type VersandAnliegen } from '../domain/types';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
@@ -73,12 +80,16 @@ export function SammelErinnern({
     return run && run.status === 'laufend' ? [run] : [];
   });
   type Posten = SammelPosten & { vermerk: SammelPosten; anliegen: VersandAnliegen | null };
-  const posten: Posten[] = laeufe.flatMap((run): Posten[] =>
+  const allePosten: Posten[] = laeufe.flatMap((run): Posten[] =>
     versand
       ? versandPosten(run).map((p) => ({ run, step: p.step, vermerk: { run, step: p.vermerk }, anliegen: p.anliegen }))
       : anstehendeSchritte(run).map((step) => ({ run, step, vermerk: { run, step }, anliegen: null })),
   );
-  const ohneVersand = versand ? laeufe.filter((r) => !posten.some((p) => p.run.id === r.id)) : [];
+  // Schritte der eigenen Person (Planlaufmanagement) – an sie geht keine E-Mail
+  const eigen = (p: Posten) => anEigenePerson(data.contacts, p.step.contactId, p.step.roleName);
+  const posten = allePosten.filter((p) => !eigen(p));
+  const eigene = allePosten.length - posten.length;
+  const ohneVersand = versand ? laeufe.filter((r) => !allePosten.some((p) => p.run.id === r.id)) : [];
   const vorlauf = (p: SammelPosten) =>
     data.projects.find((pr) => pr.id === p.run.projectId)?.settings.erinnerungVorlaufTage ?? 0;
   const ueberfaellig = (p: SammelPosten) => ampelFuerSchritt(p.step, vorlauf(p), true) === 'ueberfaellig';
@@ -193,7 +204,9 @@ export function SammelErinnern({
           <Callout ton="warn" icon="!">
             {versand
               ? 'Keiner der gewählten Planläufe steht an einem Versandschritt (Schritt mit „Anliegen in der Versandmail“) oder direkt danach.'
-              : 'In den gewählten Planläufen steht kein Schritt mit zuständiger Person an.'}
+              : eigene > 0 && posten.length === 0
+                ? 'In den gewählten Planläufen steht kein Schritt bei einer anderen Person an.'
+                : 'In den gewählten Planläufen steht kein Schritt mit zuständiger Person an.'}
           </Callout>
         ) : (
           <div className="pll-gruppen">
@@ -269,6 +282,13 @@ export function SammelErinnern({
             })}
           </div>
         )}
+
+        {eigene > 0 ? (
+          <p className="small muted" style={{ margin: 0 }}>
+            {eigene === 1 ? 'Ein Schritt liegt' : `${eigene} Schritte liegen`} bei Ihnen selbst (Planlaufmanagement) und{' '}
+            {eigene === 1 ? 'bleibt' : 'bleiben'} hier außen vor.
+          </p>
+        ) : null}
 
         {ohneVersand.length > 0 ? (
           <Callout ton="warn" icon="!">

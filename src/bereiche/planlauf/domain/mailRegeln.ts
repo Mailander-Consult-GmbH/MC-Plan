@@ -22,11 +22,12 @@
  */
 import { istErledigt, nachfolger, strukturVon, verfolgen, type AblaufSchritt, type Struktur } from './ablauf';
 import { kontaktFuerRolleUndGewerk } from './engine';
-import { versandSchrittVor, vorlageVorschlagen } from './email';
+import { versandPosten, versandSchrittVor, vorlageVorschlagen } from './email';
 import {
   EIGENE_ROLLE,
   type Antwort,
   type AppData,
+  type Contact,
   type EmailTemplate,
   type ID,
   type MailRegel,
@@ -47,6 +48,36 @@ const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toL
 
 /** Die eigene Funktion (Planlaufmanagement) – an sie geht keine E-Mail. */
 const istEigeneRolle = (roleName: string) => gleich(roleName, EIGENE_ROLLE);
+
+/**
+ * Ginge eine E-Mail an die eigene Person? So beim eigenen Kontakt (`eigen`)
+ * und – ohne bekannten Kontakt – bei der Funktion Planlaufmanagement. An sie
+ * bereitet KaPlan nichts vor: keine Vorschläge nach einem Abschluss
+ * (mailVorschlaege) und kein Erinnern (Übersicht, Fristen, Planlaufliste,
+ * Planlauf, „Erinnern …“). Füllt jemand anderes das Planlaufmanagement aus,
+ * geht die E-Mail an ihn.
+ */
+export function anEigenePerson(contacts: Pick<Contact, 'id' | 'eigen'>[], contactId: ID | null, roleName: string): boolean {
+  const kontakt = contactId ? contacts.find((c) => c.id === contactId) : undefined;
+  return kontakt ? kontakt.eigen : istEigeneRolle(roleName);
+}
+
+/**
+ * Ein eigener Versandschritt, der gerade ansteht (etwa „PLM an BVB zur
+ * Freigabe“): Statt einer Erinnerung an sich selbst gehört dorthin die
+ * Versandmail an die danach Zuständigen (SammelErinnern mit `art="versand"`).
+ */
+export function eigenerVersandschritt(
+  contacts: Pick<Contact, 'id' | 'eigen'>[],
+  run: PlanRun,
+  step: Pick<RunStep, 'id' | 'contactId' | 'roleName' | 'versandAnliegen'>,
+): boolean {
+  return (
+    Boolean(step.versandAnliegen) &&
+    anEigenePerson(contacts, step.contactId, step.roleName) &&
+    versandPosten(run).some((p) => p.vermerk.id === step.id)
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /* Vorbelegung                                                         */
@@ -289,8 +320,8 @@ export function mailVorschlaege(
 ): MailVorschlag[] {
   const liste: MailVorschlag[] = [];
   const dazu = (v: Omit<MailVorschlag, 'schluessel'>) => {
+    if (anEigenePerson(data.contacts, v.contactId, v.roleName)) return;
     const kontakt = v.contactId ? data.contacts.find((c) => c.id === v.contactId) : undefined;
-    if (kontakt?.eigen || (!kontakt && istEigeneRolle(v.roleName))) return;
     const contactId = kontakt ? kontakt.id : null;
     const schluessel = `${v.art}|${contactId ?? `ohne:${v.roleName.trim().toLowerCase()}`}|${v.vorlageId ?? ''}`;
     const vorhanden = liste.find((x) => x.schluessel === schluessel);

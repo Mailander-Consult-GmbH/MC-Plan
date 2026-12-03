@@ -2,8 +2,9 @@
  * Fristenübersicht mit Erinnerungsfunktion: anstehende Prozessschritte über
  * alle nicht archivierten Projekte – je anstehendem Schritt eine Zeile, in
  * parallelen Zweigen also mehrere je Planlauf –, gefiltert nach Dringlichkeit,
- * mit Button für die vorbereitete E-Mail. Im Projekt: nur dessen Schritte, auch
- * wenn es archiviert ist.
+ * mit Button für die vorbereitete E-Mail – nicht an die eigene Person; an einem
+ * eigenen Versandschritt „Versandmail …“ (mailRegeln.eigenerVersandschritt). Im
+ * Projekt: nur dessen Schritte, auch wenn es archiviert ist.
  */
 import { Fragment, useMemo, useState } from 'react';
 import { aktuelleSchritte, offeneFristen, type Ampel } from '../domain/engine';
@@ -14,6 +15,8 @@ import { useStore } from '../store/store';
 import { AmpelBadge, AmpelPunkt } from '../components/common';
 import { Card, CardHeader, EmptyState, Search, Segmented } from '../../../shared/ui';
 import { EmailDialog } from '../components/EmailDialog';
+import { SammelErinnern } from '../components/SammelErinnern';
+import { anEigenePerson, eigenerVersandschritt } from '../domain/mailRegeln';
 import { ErledigtButton, useSchrittStatus } from '../components/SchrittStatus';
 import { Icon } from '../../../shared/icons';
 import { useArchivierte } from '../../../gemeinsam/ProjektBereiche';
@@ -32,6 +35,8 @@ export function Fristen({
   const [filter, setFilter] = useState<Filter>('alle');
   const [suche, setSuche] = useState('');
   const [mail, setMail] = useState<{ project: Project; run: PlanRun; step: RunStep } | null>(null);
+  /** Lauf, für dessen eigenen Versandschritt die Versandmail vorbereitet wird. */
+  const [versand, setVersand] = useState<string | null>(null);
 
   // Gesamtansicht: archivierte Projekte (Projektregister) bleiben außen vor, wie in der Übersicht
   const archiviert = useArchivierte('planlauf');
@@ -188,14 +193,30 @@ export function Fristen({
                       ) : null}
                     </td>
                     <td className="actions">
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline"
-                        onClick={() => setMail({ project: f.project, run: f.run, step: f.step })}
-                        title="Vorgefertigte E-Mail vorbereiten"
-                      >
-                        <Icon name="mail" size={13} /> Erinnern
-                      </button>{' '}
+                      {/* Keine Erinnerung an sich selbst; am eigenen Versandschritt die Versandmail */}
+                      {eigenerVersandschritt(data.contacts, f.run, f.step) ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            onClick={() => setVersand(f.run.id)}
+                            title="Versandmail an die danach Zuständigen"
+                          >
+                            <Icon name="mail" size={13} /> Versandmail …
+                          </button>{' '}
+                        </>
+                      ) : !anEigenePerson(data.contacts, f.step.contactId, f.step.roleName) ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            onClick={() => setMail({ project: f.project, run: f.run, step: f.step })}
+                            title="Vorgefertigte E-Mail vorbereiten"
+                          >
+                            <Icon name="mail" size={13} /> Erinnern
+                          </button>{' '}
+                        </>
+                      ) : null}
                       <ErledigtButton runId={f.run.id} stepIds={[f.step.id]} aktionen={schrittStatus} />
                     </td>
                   </tr>
@@ -211,6 +232,7 @@ export function Fristen({
       {mail ? (
         <EmailDialog project={mail.project} run={mail.run} step={mail.step} onClose={() => setMail(null)} />
       ) : null}
+      {versand ? <SammelErinnern art="versand" runIds={[versand]} onClose={() => setVersand(null)} /> : null}
       {schrittStatus.nachweisDialog}
     </div>
   );
