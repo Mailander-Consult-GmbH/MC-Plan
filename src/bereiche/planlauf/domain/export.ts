@@ -981,10 +981,10 @@ export function exportHtml(data: AppData, project: Project, auswahl: Set<ID> | u
     }</div>
   </div>`;
   // Fristregel: die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts
-  const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Soll = Eingang + Frist in ${tageEinheit(
-    project,
-  )}; die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts. Termine künftiger Schritte sind voraussichtlich${
-    umfang === 'lang' ? ' (kursiv); Verzug in ' + tageEinheit(project) + ', frühere Durchläufe und entfallene Schritte grau' : ''
+  // „in Arbeitstagen“ bzw. „in Kalendertagen“ (Dativ; die Spaltenköpfe nennen die Einheit im Nominativ)
+  const inEinheit = `in ${tageEinheit(project)}n`;
+  const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Soll = Eingang + Frist ${inEinheit}; die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts. Termine künftiger Schritte sind voraussichtlich${
+    umfang === 'lang' ? ` (kursiv); Verzug ${inEinheit}, frühere Durchläufe und entfallene Schritte grau` : ''
   }.</p>`;
   return `${kopf}${umfang === 'kurz' ? kurzHtml(data, project, bericht) : langHtml(data, project, bericht)}${fuss}`;
 }
