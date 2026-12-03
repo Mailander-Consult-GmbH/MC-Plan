@@ -206,7 +206,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   mittig auf ihrem rechten Rand (`.leiste-griff`, `src/shared/seitenleiste.tsx`); der Knopf
   „Menü“ in der Kopfzeile (`SeitenleisteKnopf`) erscheint nur in der schmalen Ansicht. Die
   markierten Projekte stehen zweizeilig – Projektnummer klein über dem Namen (`NavItem` mit
-  `nummer`, `.nav-label.zweizeilig`; ohne Nummer einzeilig), in allen drei Bereichen gleich. Eingeklappt bleiben Symbole (Name im Tooltip, Zähler als Marke
+  `nummer`, `.nav-label.zweizeilig`; ohne Nummer einzeilig), in allen drei Bereichen gleich. Ein
+  Zähler sagt im Planlaufmanagement mit `badgeTitel` im Klartext, was er zählt (Tooltip, Name des
+  Menüpunkts, `title`/`aria-label` der Marke). Eingeklappt bleiben Symbole (Name im Tooltip, Zähler als Marke
   am Symbol) – auch die der markierten Projekte, unter einer Trennlinie statt der Überschrift –,
   `KaPlanZeichen` (das Symbol des Logos allein), die Initialen der angemeldeten Person und der
   Bereichswechsel; Sicherungsknöpfe und Texte entfallen.
@@ -466,6 +468,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     liefert danach die Person und ist die einzige Stelle, die Zuständigkeit, neue Planläufe,
     E-Mail-Regeln und Vorbelegungen fragen. `zustaendigkeitenNachziehen`: „von Hand“ gilt nur mit
     Person),
+  * `domain/zaehlweise.ts` Zählweise der Fristen (Projekteinstellung `fristenInArbeitstagen`):
+    **die einzige Stelle, die Fristen, Verzug und Abstand zum Soll für die Anzeige zählt und
+    beschriftet** – `tage`, `tageText` („5 Arbeitstage“), `relativText` („in 3 Kalendertagen“,
+    „heute fällig“), `verzugBisHeute`, `tageEinheit` (ohne Projekt „Tage“ mit `NACH_PROJEKT`) und
+    die Vorlaufzeit „fällig“ (`vorlaufVon`, gezählt in derselben Zählweise; `ampelFuerSchritt`
+    nimmt sie). Jede Anzeige schreibt die Einheit aus; `relativeLabel` in `src/shared/dates.ts`
+    bleibt fachfrei (Kalendertage ohne Einheit) und wird im Planlaufmanagement nicht verwendet,
   * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen,
   * `domain/simulation.ts` Prognose, Basisplan und Rückwärtsrechnung – erledigt die Schritte mit
     `schrittStatusSetzen` und rechnet mit `recalcSollDaten`, also ohne eigene Regeln,
@@ -559,7 +568,15 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     ändert, prüft je offenem Schritt, wer bisher an ihm stand (Person der gemeinten Funktion,
     `rolleFuerSchritt`), gegen `kontaktFuerRolleUndGewerk` danach – hatte er niemanden, gilt die
     neue Besetzung,
-  * `lib/router.ts` Hash-Router, `pages/` Ansichten, `components/` fachliche Bausteine.
+  * `lib/router.ts` Hash-Router, `pages/` Ansichten, `components/` fachliche Bausteine. Die
+    Fristenliste `pages/Fristen.tsx` (Menüpunkt „Fristen & Erinnerungen“ unter „Übersicht“) zeigt
+    dieselben Projekte wie Übersicht und Zähler (`sichtbareProjekte`); ihr Statusfilter steht in
+    der Adresse (`FristFilter`, `#/planlauf/fristen/<filter>`, ohne Filter `#/planlauf/fristen`) –
+    so öffnen die Kacheln der Übersicht sie mit genau der gezählten Menge. Gliederung und übrige
+    Filter sind Zustand der Ansicht. „Erinnern …“ dort ist `SammelErinnern` mit `schritte` – auch
+    über mehrere Projekte: je E-Mail-Adresse eine E-Mail, vermerkt an dem Kontakt, der im Projekt
+    des Schritts gilt; `{{projekte}}` und die Projektnummer in `{{liste}}` (`email.ts`) machen den
+    Text dafür tauglich.
 * `src/bereiche/baubetrieb/` – gleich aufgebaut: `domain/workflow.ts` Standard-Workflows je Phase
   und Nachschlagen von Status (Anmeldungen verweisen per `statusId` auf einen Status; die
   Workflows liegen im Bestand und sind bearbeitbar), `domain/workflowPflege.ts` Speichern,

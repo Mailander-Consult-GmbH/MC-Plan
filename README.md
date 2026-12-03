@@ -228,7 +228,9 @@ Die **Seitenleiste** jedes Bereichs ist eine Karte wie die Kacheln des Inhalts. 
 Menüpunkten stehen die markierten Projekte **zweizeilig**: neben dem Ordnersymbol oben klein die
 Projektnummer, darunter der Name (ohne Projektnummer nur der Name). Der Griff mittig auf
 ihrem rechten Rand klappt sie ein und wieder aus: Es bleibt eine schmale Leiste mit den Symbolen der Menüpunkte (der
-Name steht im Tooltip, Zähler als kleine Marke am Symbol), darunter – nach einer Trennlinie – die
+Name steht im Tooltip, Zähler als kleine Marke am Symbol; im Planlaufmanagement sagen Tooltip und
+Name für Bildschirmleser jedes Zählers im Klartext, was er zählt, etwa „Übersicht – 6 eigene
+anstehende Schritte“ – aus- wie eingeklappt), darunter – nach einer Trennlinie – die
 markierten Projekte ebenfalls als Symbole mit Projektnummer und Namen im Tooltip, dazu das Symbol von KaPlan,
 die Initialen der angemeldeten Person und der Bereichswechsel; die Knöpfe der Sicherung und die
 Texte stehen nur in der ausgeklappten Leiste. Ob sie eingeklappt ist, merkt sich der
@@ -575,7 +577,11 @@ Zeile den Workflow bzw. *läuft im Verzeichnis mit* und weist auf Bezeichnungen 
 mehrfach vorkommen.
 
 ### Planläufe im Projekt
-Der erste Reiter eines Projekts, **Planläufe**, zeigt Kennzahlen und die Planlaufliste. Je Eintrag
+Der erste Reiter eines Projekts, **Planläufe**, zeigt Kennzahlen und die Planlaufliste; die Kacheln
+**Fällige Schritte** und **Überfällige Schritte** setzen den Statusfilter der Liste auf „Fällig“
+bzw. „Überfällig“ und rollen zu ihr (die Kacheln zählen Schritte, die Liste Planläufe – stehen in
+einem Lauf mehrere an, ist die Liste kürzer; ein Eingang beim Planlaufmanagement gilt dort, solange
+er nicht überfällig ist, als „Angekündigt“). Je Eintrag
 steht in der Spalte **Aktueller Stand** der zuletzt erledigte Prozessschritt vor dem offenen –
 übersprungene Schritte zählen nicht, und auch nach dem Wiederöffnen eines früheren Schritts liegt er
 nie dahinter; nach einem Rücksprung ist es der zuletzt bis zum Wiedereingang erledigte –, darunter
@@ -617,7 +623,8 @@ Planpaket*, Verzeichnis und Kopfzeile wählen ihren Inhalt, abgebrochene Läufe 
 Die Aktionsleiste bietet **Schritte erledigen …** (Ist-Datum, erledigt oder übersprungen, je Lauf
 die anstehenden Schritte; gleichnamige Schritte lassen sich gemeinsam beantworten und mit einer
 Nachweis-Nr. versehen; eine Vorschau nennt Rücksprünge und Abschlüsse, danach folgen das Ergebnis
-und auf Wunsch **E-Mail senden**), **Erinnern …** (eine E-Mail je Person mit all ihren Schritten –
+und auf Wunsch **E-Mail senden**), **Erinnern …** (eine E-Mail je Person mit all ihren Schritten – Kontakte gleicher E-Mail-Adresse
+gelten als eine Person –
 ohne Schritte bei Ihnen selbst, ein Hinweis nennt ihre Zahl),
 **Versandmail …** (siehe *Versandmail*),
 **Exportieren …** (Export mit der Auswahl vorgewählt) und **Auswahl aufheben**. Ein gewählter
@@ -655,7 +662,8 @@ offene Schritt wieder der Besetzung seiner Funktion – die Rückfrage *Person l
 vorher.
 
 ### Prozessketten
-Ein Schritt ist eine **Aufgabe** oder eine **Entscheidung**, hat eine Frist in Tagen und
+Ein Schritt ist eine **Aufgabe** oder eine **Entscheidung**, hat eine Frist in Tagen (siehe
+*Zählweise* unter *Planläufe (Soll-/Ist-Termine)*) und
 einen Verantwortlichen (Funktion). Entscheidungen erhalten zwei Antwortmöglichkeiten („Ja“/„Nein“ als
 Vorbelegung, frei überschreibbar); weitere lassen sich ergänzen. Je Antwort wird festgelegt, mit
 welchem Schritt es weitergeht – mit dem nächsten Schritt, einem beliebigen anderen oder dem Ende des
@@ -824,9 +832,18 @@ jeweiligen Lauf und sind als solche gekennzeichnet.
   **festen Eingang**: den Abschluss seines Vorgängers – nach einem parallelen Block den spätesten
   Abschluss der Zweige –, beim ersten Schritt den Start. **Soll = Eingang + Frist**, wahlweise in
   Arbeitstagen (Mo–Fr, ohne hinterlegte Feiertage; das Soll fällt mindestens auf den nächsten
-  Arbeitstag) oder Kalendertagen. Der erste Schritt erhält das *Eingang Soll* des Eintrags, falls
+  Arbeitstag) oder Kalendertagen (Projekteinstellung *Zählweise*). Der erste Schritt erhält das *Eingang Soll* des Eintrags, falls
   hinterlegt. Der feste Eingang ändert sich danach nicht mehr von selbst; unter *Anpassen* lässt er
   sich ändern, auf Wunsch samt dem Eingang der Nachfolger.
+* **Zählweise:** Was der Bereich an Fristen, Verzug und Abstand zum Soll zeigt, zählt in der
+  Zählweise des Projekts und schreibt die Einheit aus – „Frist: 15 Arbeitstage“, „5 Arbeitstage
+  überfällig“, „in 3 Kalendertagen“, „heute fällig“, „morgen fällig“: in Übersicht, Fristenliste,
+  Planlaufliste, Planlauf (auch frühere Durchläufe und Protokoll), Terminnachweis, Export
+  (Kurzfassung), `{{frist}}` und `{{verzug}}`, Workflow-Editor und Workflow-Liste
+  („35 Arbeitstage im Standardverlauf“). Wo kein Projekt die Zählweise festlegt – bei den
+  projektübergreifenden Workflows –, steht „Tage (Arbeits- oder Kalendertage nach Projekt)“. Liegt
+  zwischen heute und einem Soll kein Arbeitstag (ein Soll von Hand am Wochenende), nennt der Text
+  das Datum („fällig am …“, „überfällig seit …“). Auch die Vorlaufzeit „fällig“ zählt so.
 * Künftige Schritte rechnen mit dem **voraussichtlichen Eingang** – erledigte Vorgänger mit ihrem
   Abschluss, offene mit ihrem Soll, frühestens heute. Diese **Prognose** liegt nie in der
   Vergangenheit und ist als „voraussichtlich“ gekennzeichnet; aus ihr ergibt sich auch das
@@ -946,11 +963,41 @@ Puffer; Schritte in parallelen Zweigen tragen den Zweig samt Namen („Prüfstat
 Das Ergebnis lässt sich drucken.
 
 ### Fristen & Erinnerungen
-Fristenübersicht über alle Projekte – ohne archivierte –, sortiert nach Dringlichkeit und gefiltert nach
-überfällig / fällig / im Plan. Angezeigt werden **alle anstehenden Schritte** – bei parallelen
-Zweigen mehrere je Planlauf. Ein Schritt gilt als *fällig*, sobald der Soll-Termin näher liegt als
-die in den Projekteinstellungen gepflegte Vorlaufzeit. Die Suche findet alles, was die Zeile zeigt –
-Schritt, Planlauf, Plannummer und -titel, Projektnummer und -name, Funktion, Person und Firma.
+Ein eigener Menüpunkt direkt unter **Übersicht** (Symbol Uhr, auch in der eingeklappten
+Seitenleiste). Sein **Zähler** nennt die überfälligen Schritte der markierten Projekte (ohne
+Markierung aller) – rot wie die Zähler der Projekte; der Tooltip sagt es im Klartext („Fristen &
+Erinnerungen – 3 überfällige Schritte“).
+
+Die Fristenliste zeigt dieselben Projekte wie die Übersicht: die **markierten**, ohne Markierung
+alle – archivierte nie. Die Unterzeile sagt, welche: „Anstehende Prozessschritte der markierten
+Projekte“ bzw. „Anstehende Prozessschritte aller Projekte – keines ist markiert“. Angezeigt werden
+**alle anstehenden Schritte** – bei parallelen Zweigen mehrere je Planlauf –, gefiltert nach
+*Alle / Überfällig / Fällig / Im Plan* (die Zahlen zählen, was die übrigen Filter übrig lassen).
+Ein Schritt gilt als *fällig*, sobald bis zu seinem Soll höchstens die Vorlaufzeit „fällig“ der
+Projekteinstellungen bleibt – gezählt wie die Fristen in Arbeits- bzw. Kalendertagen. Der
+Statusfilter lässt sich über die Adresse vorwählen (`#/planlauf/fristen/ueberfaellig`,
+`…/faellig`, `…/geplant`; `#/planlauf/fristen` zeigt alle) – so öffnen die Kacheln der Übersicht
+die Liste mit genau den Schritten, die sie zählen.
+
+* **Gliedern nach** *Dringlichkeit* (Überfällig, Fällig, Im Plan, Ohne Termin), *Projekt* oder
+  *Person/Firma* (dieselbe E-Mail-Adresse – sonst Name und Firma – gilt über Projekte hinweg als
+  eine Person; Schritte ohne Person stehen zuletzt unter „Ohne zuständige Person“).
+* **Filter** in der Zeile unter dem Kartenkopf: *Projekt* (bei mehreren Projekten), *Funktion*,
+  *Person/Firma* (je Person, „… – alle Personen“ für eine Firma mit mehreren Personen, „Ohne
+  zuständige Person“), *Gewerk*, *Seite* und *zuletzt erinnert* („Noch nie erinnert“, „Seit über
+  einer Woche nicht erinnert“, „Seit über zwei Wochen nicht erinnert“, „In der letzten Woche
+  erinnert“); daneben **Filter zurücksetzen**. Die Suche findet alles, was die Zeile zeigt –
+  Schritt, Planlauf, Plannummer und -titel, Projektnummer und -name, Funktion, Gewerk, Person und
+  Firma. Ohne Treffer heißt es „Kein Schritt gefunden“.
+* Jede Zeile nennt Schritt und Planlauf (mit Projektnummer, wenn nicht nach Projekt gegliedert),
+  Funktion mit Seite und Person, Gewerk, Soll-Termin mit Abstand in der Zählweise des Projekts
+  („5 Arbeitstage überfällig“, „in 3 Kalendertagen“), Status und die letzte vorbereitete E-Mail;
+  der **Erledigt-Haken** ist derselbe wie in der Planlaufliste.
+* **Mehrfachauswahl:** Über die Kästchen lassen sich Schritte wählen – auch aus mehreren
+  Projekten. **Erinnern …** schreibt je Person **eine** Sammel-E-Mail mit ihren gewählten
+  Schritten; wer in mehreren Projekten dieselbe E-Mail-Adresse hat, bekommt eine. Vermerkt wird
+  jeder Schritt an seinem eigenen Kontakt (Kontakte gehören je einem Projekt). Schritte bei Ihnen
+  selbst bleiben außen vor.
 
 Je Schritt öffnet der Button **Erinnern** ein Fenster mit der vorbereiteten E-Mail – nicht an
 Schritten bei Ihnen selbst; an einem eigenen Versandschritt steht **Versandmail …**. Die zur Lage
@@ -959,9 +1006,16 @@ Schritt, Frist und Empfänger ersetzt (`{{verzug}}` nennt die Einheit, etwa „5
 `{{verzug.zahl}}` nur die Zahl). Von dort lässt sich die Nachricht in **Outlook** öffnen
 (`mailto:`, also das eingerichtete Standardprogramm); jede vorbereitete E-Mail wird am Schritt vermerkt. Ein Wechsel der Vorlage füllt
 Betreff und Nachricht neu, ein von Hand eingetragener Empfänger bleibt stehen; fehlt jede Vorlage,
-verweist der Dialog auf **Vorlagen › E-Mail-Vorlagen**. Stehen bei einer Person
-mehrere Schritte an, entsteht eine **Sammel-E-Mail** (Vorlage *Sammelerinnerung*, Platzhalter
-`{{liste}}` und `{{anzahl}}`). Ist sie für die Übergabe an das Mailprogramm zu lang, bietet der Dialog
+verweist der Dialog auf **Vorlagen › E-Mail-Vorlagen**. `{{frist}}` nennt den Abstand zum Soll
+mit Einheit in der Zählweise des Projekts („in 3 Arbeitstagen“, „5 Arbeitstage überfällig“).
+Stehen bei einer Person mehrere Schritte an, entsteht eine **Sammel-E-Mail** (Vorlage
+*Sammelerinnerung*, Platzhalter `{{liste}}` und `{{anzahl}}`). Sie passt für ein und für mehrere
+Projekte: `{{projekte}}` lautet „im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)“ bzw. „in den
+Projekten „…“ (…) und „…“ (…)“ – steht in einer älteren Vorlage noch der frühere Satz „im Projekt
+„{{projekt}}“ ({{projekt.nummer}})“, setzt die Sammel-E-Mail dafür `{{projekte}}` ein –,
+`{{projekt.nummer}}` nennt dann alle Nummern („[2026-014, 2026-021] Offene Prozessschritte (2)“),
+und `{{liste}}` nennt je Zeile vorn die Projektnummer. Absender und übrige Einzelwerte kommen vom
+dringlichsten Schritt. Ist sie für die Übergabe an das Mailprogramm zu lang, bietet der Dialog
 stattdessen **Text kopieren** an.
 
 ### Versandmail
@@ -1045,7 +1099,9 @@ archivierte Projekte in keinem Fall (siehe
 „Kein Projekt markiert“ erscheint nach derselben Regel – wenn es nicht archivierte Projekte gibt und
 keines davon markiert ist; das gilt ebenso in den Übersichten der anderen Bereiche. Die
 Übersicht zeigt Kennzahlen, die eigenen **To-Dos** (laufende Schritte des Planlaufmanagements) und
-die laufenden Planläufe nach Projekt gegliedert. In einem markierten Projekt ist die angemeldete
+die laufenden Planläufe nach Projekt gegliedert. Die Kacheln **Überfällige Schritte** und
+**Demnächst fällig** öffnen *Fristen & Erinnerungen* mit dem Filter „Überfällig“ bzw. „Fällig“ –
+über dieselben Projekte, also genau die gezählten Schritte. In einem markierten Projekt ist die angemeldete
 Person automatisch das **Planlaufmanagement** und ist damit für dessen Schritte zuständig; unter
 **Funktion** wird es deshalb nicht eigens geführt.
 
@@ -1205,8 +1261,11 @@ schmalen Fenster verkleinert sie die Blätter.
 
 ### Projekteinstellungen
 **Projektdaten** (Projektnummer, G-Nummer, Beschreibung) und **Stammdaten** (siehe
-[Projekte](#projekte)), Vorlaufzeit für Erinnerungen, Arbeitstage/Feiertage (aufgelistet als TT.MM.JJJJ) und Absenderangaben sowie – wie im Reiter
-*Planläufe* – der **Export**. Unten stehen die Karten **Projekt archivieren** (mit **Archivieren**;
+[Projekte](#projekte)), die Karte **Fristenrechnung** (Grundlage der Soll-Termine und der Ampel:
+*Zählweise* „In Arbeitstagen rechnen (Mo–Fr, ohne Feiertage)“, *Vorlaufzeit „fällig“* – die
+Beschriftung nennt die Einheit, Arbeitstage bzw. Kalendertage, denn sie zählt wie die Fristen –
+und *Feiertage*, aufgelistet als TT.MM.JJJJ), die Karte **E-Mails** mit den Absenderangaben und
+dem Verweis auf die Vorlagen sowie – wie im Reiter *Planläufe* – der **Export**. Unten stehen die Karten **Projekt archivieren** (mit **Archivieren**;
 sie steht nur, wenn es etwas zu archivieren gibt – das Projekt also nicht schon archiviert und dem
 Projektregister bekannt ist, siehe [Gemeinsame Projekte](#gemeinsame-projekte)) und
 **Projekt löschen** (danach erscheint die Projektliste). Die
@@ -2109,6 +2168,8 @@ src/
         ablauf.ts    Ablaufverfolgung – die einzige Auflösung der Ziele, parallele Blöcke
                      (samt Namen), Zweige, Ausstiege, Rücksprünge, anstehende Schritte,
                      Einfügestellen
+        zaehlweise.ts  Zählweise der Fristen (Arbeits- oder Kalendertage nach Projekt): Zählen,
+                     Texte mit Einheit („5 Arbeitstage überfällig“), Vorlaufzeit „fällig“
         engine.ts    Fristenrechnung ab dem tatsächlichen Eingang, Rücksprung mit Historie,
                      Ampel, Verzug, gewichteter Fortschritt, To-Dos, Zuständigkeiten
                      (zustaendigeRolle, kontaktFuerRolleUndGewerk; rolleFuerSchritt für die Seite)
@@ -2142,7 +2203,8 @@ src/
         katalogUmstellung.ts  Umstellung eines Bestands auf den Funktionskatalog (Stammdaten 7):
                      Umbenennen samt Verweisen, Art, Vorlagen, Funktionen der Projekte, Gewerke
         store.tsx    Zentraler Zustand, alle Schreibzugriffe, Lade- und Speicherzustand
-      lib/router.ts  Hash-Adressen unterhalb von #/planlauf (Übersicht unter #/planlauf selbst)
+      lib/router.ts  Hash-Adressen unterhalb von #/planlauf (Übersicht unter #/planlauf selbst,
+                     Statusfilter der Fristenliste unter #/planlauf/fristen/<filter>)
       pages/         Ansichten (Übersicht, Fristen, Projekte, Workflows, Funktionen, Vorlagen,
                      Terminrechner, Projektreiter; projekt/pflichtenheft/ der Reiter
                      „Pflichtenheft“ mit Assistent und Ausgabe-Dialog, projekt/Stammdaten.tsx die Karte „Stammdaten“)
