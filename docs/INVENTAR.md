@@ -159,7 +159,8 @@ ersten Schritt geht es nicht, solange der Eintrag ein Eingang Soll hat – es gi
 für den ersten Schritt.“; Store `schrittImLaufEinfuegen`; eine eingefügte
 Entscheidung hat das Feld „Antworten“ – vorbelegt aus `standardAntworten`
 (`workflowGraph.ts`): „Ja“ mit dem bisherigen Weg der Stelle, „Nein“ zurück zum
-Schritt, hinter dem eingefügt wird, mit „Nacharbeit“; je Antwort Text, Weg
+Schritt, hinter dem eingefügt wird, mit „Nacharbeit“ (bei einer anderen Stelle
+zieht diese Vorbelegung mit, `ortWechseln`); je Antwort Text, Weg
 („Zurück zu …“ bis zur Einfügestelle ohne andere Zweige, `rueckZiele` in
 `PlanlaufDetail.tsx`, „Planlauf beenden“ bzw. „Zweig beenden“), „Nacharbeit“,
 „Antwort … entfernen“ (mindestens zwei) und „Antwort“; steht der neue Schritt
@@ -191,7 +192,8 @@ abgefragt – im Dialog „… erfassen“ zusammen mit Antwort und „Ist“
 (`ErledigenDialog` in `src/bereiche/planlauf/components/SchrittStatus.tsx`), bei
 einer Entscheidung nur zur ersten Antwort (`braucheNachweis`). Die Kurzmeldung
 eines Abschlusses nennt die Antwort und ein Ist, das nicht heute ist („„…“:
-Erledigt mit „…“ am …“, `schrittStatusSetzen` in `abschluss.ts`).
+Erledigt mit „…“ am …“, `schrittStatusSetzen` in `abschluss.ts`; schließt der
+Schritt den Planlauf ab, folgt „– alle Schritte erledigt, Planlauf abgeschlossen.“).
 
 Folgt ein laufender Lauf noch einer früheren Fassung seines Workflows
 (`alteFassung`), steht im Kopf der Hinweis mit „Auf aktuelle Fassung umstellen

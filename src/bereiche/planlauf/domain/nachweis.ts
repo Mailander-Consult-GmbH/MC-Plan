@@ -79,7 +79,6 @@ export function verzugBisHeute(step: Pick<RunStep, 'sollDatum'>, rahmen: Zeitrah
   return step.sollDatum ? Math.max(0, tage(step.sollDatum, heute, rahmen)) : 0;
 }
 
-/** Soll nach der Fristregel: Eingang + Frist, bei Arbeitstagen mindestens der nächste Arbeitstag. */
 /**
  * Vorbelegte Seite des Postens „Soll von Hand“: die Seite, auf deren Wunsch das
  * Soll gesetzt wurde, sonst die Seite der Funktion des Schritts.
@@ -95,6 +94,7 @@ function sollHandText(a: Pick<NachweisAusfuehrung, 'sollGrund'>): string {
     : 'Soll von Hand gesetzt (vereinbarte Fristverlängerung)';
 }
 
+/** Soll nach der Fristregel: Eingang + Frist, bei Arbeitstagen mindestens der nächste Arbeitstag. */
 function fristSoll(eingang: ISODate, frist: number, rahmen: Zeitrahmen): ISODate {
   return rahmen.arbeitstage
     ? naechsterArbeitstag(addDays(eingang, frist, true, rahmen.feiertage), rahmen.feiertage)

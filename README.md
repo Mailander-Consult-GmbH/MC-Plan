@@ -595,7 +595,8 @@ vor dem Eingang liegt – oder **Anderes Datum …** (Dialog *Schritt erledigen*
 höchstens heute; ein Ist vor dem Eingang zeigt einen Hinweis). Verlangt der Schritt eine Freigabe-
 bzw. Prüfbericht-Nr., fragt derselbe Dialog sie mit ab – nur bei der ersten (zustimmenden)
 Antwort. Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
-Erledigt mit „Nein“ am 02.12.2026“).
+Erledigt mit „Nein“ am 02.12.2026“) – auch, wenn der Schritt den Planlauf abschließt (dann mit
+„– alle Schritte erledigt, Planlauf abgeschlossen.“).
 
 **Erinnert wird nicht an sich selbst:** Steht ein Schritt bei Ihnen selbst (eigener Kontakt bzw.
 Funktion Planlaufmanagement), fehlt an ihm der Knopf *Erinnern* – in Übersicht, Fristenliste,
@@ -797,7 +798,8 @@ Exportfassungen.
 Über **Schritt einfügen** wird ein zusätzlicher Prüfschritt in den laufenden Verlauf eingehängt –
 mit Funktion (z.B. Erdungsprüfer), Frist und Nachweis. Eine eingefügte **Entscheidung** bekommt
 ihre **Antworten** gleich mit – vorbelegt wie im Workflow-Editor mit „Ja“ (weiter, wohin es an der
-Stelle bisher ging) und „Nein“ (zurück zum Schritt, hinter dem eingefügt wird, mit Nacharbeit); je
+Stelle bisher ging) und „Nein“ (zurück zum Schritt, hinter dem eingefügt wird, mit Nacharbeit – die
+Vorbelegung zieht mit, wenn eine andere Stelle gewählt wird); je
 Antwort Text, Weg (weiter, zurück zu einem Schritt bis zur Einfügestelle, Planlauf bzw. Zweig
 beenden) und *Nacharbeit*, weitere über **Antwort**. Steht der neue Schritt hinter einem
 **Versandschritt**, warnt der Dialog: Dessen Versandmail ginge dann an die Zuständigen des neuen
