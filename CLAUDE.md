@@ -499,10 +499,14 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     (Antwort-IDs werden beim Kopieren von Schritten neu vergeben). `mailVorschlaege` wertet sie
     nach einem Abschluss aus (Dialog „E-Mail senden“, `components/NeuZustaendig.tsx`; die gewählte
     Antwort steht im `MailEreignis`, weil ein Rücksprung den Schritt sofort zurücksetzt);
-    `uebergabeRegeln` ist die Vorbelegung der mitgelieferten Workflows und der Umstellung auf
-    Fassung 15 – mit Kennungen aus denen der Schritte, damit Bestand und Sicherung gleich
-    ausfallen; `mailRegelnUebernehmen` trägt geänderte Regeln in laufende Planläufe nach. Ohne
-    Regel wird keine E-Mail vorgeschlagen,
+    `uebergabeRegeln` ist die Vorbelegung der mitgelieferten Workflows, der Umstellung auf
+    Fassung 15 und eines im Lauf eingefügten Schritts („Schritt einfügen“, berechnet an der Probe
+    mit dem neuen Schritt) – mit Kennungen aus denen der Schritte, damit Bestand und Sicherung
+    gleich ausfallen; `mailRegelnUebernehmen` trägt geänderte Regeln in laufende Planläufe nach. Ohne
+    Regel wird keine E-Mail vorgeschlagen. Ob ein Schritt bei der eigenen Person liegt, sagt allein
+    `anEigenePerson` (eigener Kontakt, ohne Person die Funktion Planlaufmanagement) – an sie wird
+    weder erinnert noch eine E-Mail vorgeschlagen; an einem eigenen anstehenden Versandschritt
+    (`eigenerVersandschritt`) bieten die Ansichten statt „Erinnern“ „Versandmail …“,
   * `domain/pflichtenheft.ts` Pflichtenheft eines Projekts (`Project.pflichtenheft`, Reiter
     `pflichtenheft`, `pages/projekt/pflichtenheft/` – erstellt über den Assistenten
     `Assistent.tsx`, einmal je Projekt; gelöscht über `pflichtenheftLoeschen`, Karte ganz unten –
@@ -707,7 +711,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   einzigen `mutate`. IDs mit `newId(prefix)`.
 * Status und Ist eines Schritts nur über `domain/abschluss.ts` ändern (`schrittStatusSetzen`,
   `wiederOeffnen`, `aenderungenAufLauf`) – dort entstehen Historie, Rücksprung und die
-  Momentaufnahme der Person. Der feste Eingang `eingangIst` wird beim Anstehen festgeschrieben und
+  Momentaufnahme der Person. In der Oberfläche erledigt wird über `useSchrittStatus` und den
+  Haken `ErledigtButton` (`components/SchrittStatus.tsx`, Dialog `ErledigenDialog`) – nicht
+  nachbauen: Er erledigt nie stillschweigend, sondern fragt nach Schritt, Antwort und Tag (Ist
+  höchstens heute). Ein Soll von Hand (`sollManuell`, freiwillig mit `sollGrund`/`sollSeite`) ist
+  keine Abweichung vom Workflow – `abweichung` setzt es nicht. Der feste Eingang `eingangIst` wird beim Anstehen festgeschrieben und
   danach von der Fristenrechnung nicht mehr geändert, nur noch ausdrücklich.
 * Wer löscht, hinterlässt einen Löschvermerk in `AppData.geloescht` (`loeschvermerk` bzw. die
   Löschfunktionen in `domain/bestand.ts`) – der Abgleich braucht ihn. Neue Verweisfelder in `VERWEISFELDER`

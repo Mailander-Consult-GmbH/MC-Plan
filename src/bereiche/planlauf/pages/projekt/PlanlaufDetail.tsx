@@ -1603,7 +1603,10 @@ type SchrittForm = {
  * Schritt anpassen (mit `stepId`) bzw. einfügen. Kein Statusfeld – der Status
  * ändert sich nur über Erledigt, Überspringen und Wieder öffnen. Das Ist ist
  * nur bei erledigten Schritten änderbar, der Eingang bei anstehenden und
- * erledigten. Alles in einem Schritt über `aenderungenAnwenden` bzw.
+ * erledigten. Ein Soll von Hand (freiwillig mit Grund und Seite) ist keine
+ * Abweichung. Beim Einfügen: Antworten einer Entscheidung („Ja“ weiter, „Nein“
+ * zurück mit Nacharbeit), Hinweis hinter einem Versandschritt und E-Mail-Regeln
+ * wie `uebergabeRegeln`. Alles in einem Schritt über `aenderungenAnwenden` bzw.
  * `schrittImLaufEinfuegen`.
  */
 function SchrittDialog({

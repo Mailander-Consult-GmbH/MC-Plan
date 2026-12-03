@@ -262,7 +262,7 @@ Größenänderung des Fensters und ein zweiter Klick auf den Knopf schließen es
 Wahl kehrt der Fokus an den Knopf zurück, sofern es ihn noch gibt – öffnet die Wahl einen
 Dialog, steht er dort und kehrt erst nach dessen Schließen zurück. Der Erledigt-Haken einer Zeile
 der Planlaufliste bleibt dabei derselbe Knopf, auch wenn nach der Wahl nur noch ein Schritt
-ansteht (dann erledigt er ihn direkt).
+ansteht (dann fragt er gleich nach Antwort bzw. Tag).
 
 Dialoge sind ebenfalls ein gemeinsamer Baustein (`Modal` in `src/shared/ui.tsx`). Beim Öffnen
 behält ein Feld mit `autoFocus` den Fokus; sonst bekommt ihn das erste Eingabefeld (Text, Zahl,
@@ -583,7 +583,26 @@ in Grau sein Erledigungsdatum, und in der Spalte **Nächster Schritt** der offen
 Frist. Stehen in parallelen Zweigen mehrere Schritte an, nennt die Zeile den dringlichsten mit
 „+n parallel“; Erinnern und Erledigt-Haken fragen dann in einem Menü nach dem Schritt („Welcher
 Schritt ist erledigt?“ bzw. „Erinnerung zu welchem Schritt?“). Status, Filter und Suche
-berücksichtigen alle anstehenden Schritte. Der **Fortschritt** ist nach Fristen gewichtet: die
+berücksichtigen alle anstehenden Schritte.
+
+Der **Erledigt-Haken** ist in der Planlaufliste, in *Meine To-Dos* der Übersicht und in der
+Fristenliste derselbe Baustein (`ErledigtButton` in `components/SchrittStatus.tsx`) und erledigt
+nie stillschweigend: Bei einer Entscheidung fragt er nach der Antwort („„Formale Prüfung“ – mit
+welcher Antwort?“; je Antwort ihr Weg, etwa „weiter mit „PLM an BVB zur Freigabe““ oder „zurück
+zu …“ mit „· Nacharbeit“, die schon vorgemerkte ist hervorgehoben), danach nach dem Tag:
+**Heute**, **Gestern** – liegt gestern kein Arbeitstag: **Letzter Arbeitstag**; nur, wenn er nicht
+vor dem Eingang liegt – oder **Anderes Datum …** (Dialog *Schritt erledigen* mit Antwort und Ist,
+höchstens heute; ein Ist vor dem Eingang zeigt einen Hinweis). Verlangt der Schritt eine Freigabe-
+bzw. Prüfbericht-Nr., fragt derselbe Dialog sie mit ab – nur bei der ersten (zustimmenden)
+Antwort. Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
+Erledigt mit „Nein“ am 02.12.2026“).
+
+**Erinnert wird nicht an sich selbst:** Steht ein Schritt bei Ihnen selbst (eigener Kontakt bzw.
+Funktion Planlaufmanagement), fehlt an ihm der Knopf *Erinnern* – in Übersicht, Fristenliste,
+Planlaufliste und Planlauf –, und *Erinnern …* lässt ihn mit einem Hinweis außen vor. Ist er ein
+anstehender **Versandschritt** (etwa „PLM an BVB zur Freigabe“), steht dort stattdessen
+**Versandmail …**: die Versandmail an die danach Zuständigen für diesen Planlauf (siehe
+*Versandmail*). Der **Fortschritt** ist nach Fristen gewichtet: die
 Fristen der erledigten Schritte im Verhältnis zu ihnen plus den Fristen aller laut Prognose noch
 ausstehenden Ausführungen – ein Rücksprung senkt ihn also; 100 % hat nur ein abgeschlossener Lauf.
 Die Liste ist nach Planpaketen gegliedert; Planverzeichnisse lassen sich am Pfeil vor Symbol und Titel
@@ -597,7 +616,8 @@ Planpaket*, Verzeichnis und Kopfzeile wählen ihren Inhalt, abgebrochene Läufe 
 Die Aktionsleiste bietet **Schritte erledigen …** (Ist-Datum, erledigt oder übersprungen, je Lauf
 die anstehenden Schritte; gleichnamige Schritte lassen sich gemeinsam beantworten und mit einer
 Nachweis-Nr. versehen; eine Vorschau nennt Rücksprünge und Abschlüsse, danach folgen das Ergebnis
-und auf Wunsch **E-Mail senden**), **Erinnern …** (eine E-Mail je Person mit all ihren Schritten),
+und auf Wunsch **E-Mail senden**), **Erinnern …** (eine E-Mail je Person mit all ihren Schritten –
+ohne Schritte bei Ihnen selbst, ein Hinweis nennt ihre Zahl),
 **Versandmail …** (siehe *Versandmail*),
 **Exportieren …** (Export mit der Auswahl vorgewählt) und **Auswahl aufheben**. Ein gewählter
 mitlaufender Plan wirkt auf den Planlauf seines Verzeichnisses.
@@ -775,7 +795,16 @@ Exportfassungen.
 
 ### Prüfer individuell ergänzen
 Über **Schritt einfügen** wird ein zusätzlicher Prüfschritt in den laufenden Verlauf eingehängt –
-mit Funktion (z.B. Erdungsprüfer), Frist und Nachweis. Die Einfügeposition wird aus dem aktuellen
+mit Funktion (z.B. Erdungsprüfer), Frist und Nachweis. Eine eingefügte **Entscheidung** bekommt
+ihre **Antworten** gleich mit – vorbelegt wie im Workflow-Editor mit „Ja“ (weiter, wohin es an der
+Stelle bisher ging) und „Nein“ (zurück zum Schritt, hinter dem eingefügt wird, mit Nacharbeit); je
+Antwort Text, Weg (weiter, zurück zu einem Schritt bis zur Einfügestelle, Planlauf bzw. Zweig
+beenden) und *Nacharbeit*, weitere über **Antwort**. Steht der neue Schritt hinter einem
+**Versandschritt**, warnt der Dialog: Dessen Versandmail ginge dann an die Zuständigen des neuen
+Schritts. Der neue Schritt bekommt die **E-Mail-Regel** an die danach Zuständigen wie die
+mitgelieferten Workflows (bei Entscheidungen je Antwort, nur wenn danach eine andere Funktion als
+das Planlaufmanagement übernimmt); der Dialog nennt sie („Nach dem Erledigen wird eine E-Mail an
+die danach Zuständigen vorgeschlagen.“). Die Einfügeposition wird aus dem aktuellen
 Verlauf gewählt, vorgeschlagen ist die Stelle hinter dem anstehenden Schritt; angeboten werden nur
 Stellen, hinter denen noch nichts erledigt ist – die Stelle *– an den Anfang –* vor dem ersten
 Schritt nur, wenn der Eintrag kein Eingang Soll hat (es gilt für den ersten Schritt; der Hinweis am
@@ -802,7 +831,11 @@ jeweiligen Lauf und sind als solche gekennzeichnet.
   voraussichtliche Ende des Laufs.
 * Ein Soll-Termin kann **manuell festgesetzt** werden und bildet dann die Basis für alle folgenden
   Schritte. Er bleibt auch stehen, solange der Schritt nicht im aktuellen Verlauf liegt (andere
-  Antwort, abgeschnittener Zweig), und gilt, sobald der Schritt erreicht wird.
+  Antwort, abgeschnittener Zweig), und gilt, sobald der Schritt erreicht wird. Ein Soll von Hand
+  ist **keine Abweichung** vom Workflow. Dazu lassen sich freiwillig ein **Grund** und **Auf Wunsch
+  von** (Seite) angeben: Der Grund steht im Änderungsprotokoll, am Soll („(von Hand: …)“) und im
+  Posten *Soll von Hand* des Terminnachweises; die Seite belegt diesen Posten vor (ohne Angabe die
+  Seite der Funktion), und in *Verzug zuordnen* ist der Grund für sie vorgeschlagen.
 * Führt eine Antwort oder das „Weiter mit“ einer Aufgabe zurück auf einen früheren Schritt
   (**Rücksprung**), beginnt mit dem Erledigen dieses Schritts ein **weiterer Durchlauf** ab dem Ziel:
   Das Ziel und alles, was ab ihm schon begonnen war, wird zurückgesetzt und als „2. Durchlauf“
@@ -830,7 +863,11 @@ jeweiligen Lauf und sind als solche gekennzeichnet.
   Antwort; ohne Auswahl der ersten Möglichkeit. Schritte, die nur bei anderer Antwort durchlaufen
   werden, sind unterhalb der Liste aufgeführt.
 * Im Planlauf sind die Schaltflächen (Erledigt, Überspringen, Erinnern) nur an **anstehenden
-  Schritten** sichtbar; *Anpassen* steht als Stiftsymbol rechts an jeder Zeile.
+  Schritten** sichtbar; *Anpassen* steht als Stiftsymbol rechts an jeder Zeile. Neben **Erledigt**
+  steht das Feld **Ist** (Vorgabe heute, höchstens heute; liegt es vor dem Eingang, steht „vor dem
+  Eingang (…)“ daneben). Bei einer Entscheidung heißt der Knopf nach der gewählten Antwort
+  („Erledigt mit „Ja““); die Antworten zeigen ihren Weg als Tooltip. An eigenen Schritten fehlt
+  *Erinnern*, an einem eigenen Versandschritt steht **Versandmail …**.
 * Abgeschlossene Schritte bieten **Wieder öffnen …**. Der Dialog fragt nach der Art: **Korrektur**
   (Fehlbedienung – das Ist entfällt, Nachfolger, die dadurch nicht mehr anstehen, warten wieder;
   nur solange kein Nachfolger ein Ist hat) oder **Erneute Bearbeitung** (ab diesem Schritt beginnt
@@ -867,7 +904,8 @@ jeweiligen Lauf und sind als solche gekennzeichnet.
 ### Terminnachweis
 Die Karte **Terminnachweis** im Planlauf zeigt den Verzug gegenüber dem **Basisplan** – dem beim
 Start festgehaltenen Plan mit Fristen und geplantem Ende – und rechnet ihn einer **Seite** zu:
-Planer, Prüfer, Auftraggeber oder PLM, vorbelegt aus der Funktion des Schritts. Der Gesamtverzug
+Planer, Prüfer, Auftraggeber oder PLM, vorbelegt aus der Funktion des Schritts (beim Soll von Hand
+aus *Auf Wunsch von*, falls angegeben). Der Gesamtverzug
 zerfällt in Posten je Ausführung: Fristüberschreitung, Nacharbeit (der Weg nach einer Antwort, die
 zu Nacharbeit führt, oder eine erneute Bearbeitung), Planänderung, Soll von Hand, Übergabelücke,
 erster Termin verschoben und Zeitgewinn. Ein paralleler Block zählt als Ganzes: nur sein Verzug
@@ -912,7 +950,8 @@ Zweigen mehrere je Planlauf. Ein Schritt gilt als *fällig*, sobald der Soll-Ter
 die in den Projekteinstellungen gepflegte Vorlaufzeit. Die Suche findet alles, was die Zeile zeigt –
 Schritt, Planlauf, Plannummer und -titel, Projektnummer und -name, Funktion, Person und Firma.
 
-Je Schritt öffnet der Button **Erinnern** ein Fenster mit der vorbereiteten E-Mail: Die zur Lage
+Je Schritt öffnet der Button **Erinnern** ein Fenster mit der vorbereiteten E-Mail – nicht an
+Schritten bei Ihnen selbst; an einem eigenen Versandschritt steht **Versandmail …**. Die zur Lage
 passende Vorlage (Erinnerung oder Mahnung) wird ausgewählt, die Platzhalter aus Projekt, Plan,
 Schritt, Frist und Empfänger ersetzt (`{{verzug}}` nennt die Einheit, etwa „5 Arbeitstage“,
 `{{verzug.zahl}}` nur die Zahl). Von dort lässt sich die Nachricht in **Outlook** öffnen
@@ -951,7 +990,8 @@ weist darauf hin. „ORDNERNAME EINFÜGEN“ wird vor dem Absenden von Hand erse
 Ausgelöst wird die Versandmail auf zwei Wegen: nach dem Erledigen eines Versandschritts in
 **E-Mail senden** – wenn der Workflow dort eine E-Mail an die nächsten Zuständigen vorsieht (siehe
 *E-Mail-Regeln*; in den mitgelieferten Workflows ist das so) – und gesammelt über **Versandmail …**
-in der Planlaufliste. Dort gilt je
+in der Planlaufliste; für einen einzelnen Planlauf auch über **Versandmail …** an seinem eigenen
+anstehenden Versandschritt (Übersicht, Fristenliste, Planlaufliste, Planlauf). Dort gilt je
 gewähltem Planlauf: Steht ein Versandschritt an (etwa „PLM an BVB zur Freigabe“), ist Empfänger
 die Person des Schritts danach (bei einem parallelen Block jedes Zweigs); steht der Schritt direkt
 nach einem erledigten Versandschritt an, dessen Person. Je Empfänger und Anliegen entsteht **eine**
@@ -2082,7 +2122,8 @@ src/
         abschluss.ts Statuswechsel, Wieder öffnen, Einfügen eines Schritts samt Nachweis
         email.ts     Platzhalter und Aufbereitung der Vorlagen, Sammel-E-Mail, Versandmail
         mailRegeln.ts  E-Mail-Regeln der Workflows: Vorbelegung, Auswertung nach einem Abschluss,
-                     Bearbeiten im Editor, Übernahme in laufende Planläufe
+                     Bearbeiten im Editor, Übernahme in laufende Planläufe; eigene Schritte
+                     (anEigenePerson, eigenerVersandschritt)
         uebersicht.ts  Gliederung und Zeilenwerte der Planlaufliste – auch für den Export
         export.ts    Kurz- und Langfassung für Excel und PDF
         importVorlagen.ts  Spalten und Schreibweisen der Excel-Vorlagen
@@ -2106,6 +2147,7 @@ src/
       components/    Fachliche Bausteine (common.tsx, WorkflowEditor, AblaufVorschau, EmailDialog,
                      PlanlaufListe, PaketDialog, BuendelnDialog, SicherungEinspielen, Abgleich,
                      Hinweisleisten, Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
+                     SchrittStatus (Erledigt-Haken mit Antwort und Tag, Dialog „Schritt erledigen“),
                      SammelErinnern, PlanlisteAktionen, SeiteAuswahl, FunktionsFelder (Dialog einer
                      Funktion), FunktionsListe (Zelle einer Funktion in den Listen) …)
     baubetrieb/  Bereich „Baubetriebsplanung“ (erster Entwurf)
