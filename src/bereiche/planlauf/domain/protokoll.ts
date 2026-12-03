@@ -16,7 +16,11 @@
  *   verglichen.
  * * Änderungen an Arbeitstagen und Feiertagen eines Projekts bzw. am Eingang
  *   Soll eines Eintrags erscheinen an allen laufenden Läufen des Projekts bzw.
- *   des Eintrags – sie verschieben deren Termine.
+ *   des Eintrags – sie verschieben deren Termine. Ein Lauf, der mit derselben
+ *   Änderung erst entsteht (neuer Index mit neuem Eingang Soll, „Workflow
+ *   ändern …“), bekommt den Vermerk nicht: Seine Termine rechnen von Anfang an
+ *   mit dem neuen Stand, und sein Protokoll enthielte sonst schon beim Start
+ *   mehr als den Start (siehe hatNachweisdaten in components/PlanlisteAktionen.tsx).
  */
 import { formatDate } from '../../../shared/dates';
 import { aktuelleSchritte, istErledigt } from './ablauf';
@@ -270,7 +274,10 @@ export function protokollNachziehen(alt: AppData, neu: AppData, bearbeiter: stri
   const extra = new Map<ID, string[]>();
   const vermerke = (runs: PlanRun[], texte: string[]) => {
     if (texte.length === 0) return;
-    for (const r of runs) if (r.status === 'laufend') extra.set(r.id, [...(extra.get(r.id) ?? []), ...texte]);
+    // Nur Läufe, die es vorher schon gab – ein eben gestarteter hat nichts verschoben
+    for (const r of runs) {
+      if (r.status === 'laufend' && altLaeufe.has(r.id)) extra.set(r.id, [...(extra.get(r.id) ?? []), ...texte]);
+    }
   };
 
   if (alt.projects !== neu.projects) {
