@@ -131,8 +131,8 @@ interface StoreValue {
   ) => void;
   /**
    * Vermerkt eine Ausgabe („Als PDF ausgeben“): heute, von der angemeldeten
-   * Person, mit den Einträgen für den Änderungsindex; der Stand des
-   * Pflichtenhefts gilt danach als ausgegeben.
+   * Person, mit den Einträgen für den Änderungsindex – auch ohne einen; der
+   * Stand des Pflichtenhefts gilt danach als ausgegeben.
    */
   pflichtenheftAusgeben: (projectId: ID, aenderungen: { stelle: string; text: string }[]) => void;
   /** Ändert das Pflichtenheft auf dem jeweils aktuellen Stand (auch bei verzögertem Speichern). */
@@ -503,8 +503,10 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         if (!p?.pflichtenheft) return d;
         const ph = pflichtenheftAufbereiten(p.pflichtenheft);
         const stand = pflichtenheftStand(d, p, ph);
-        // Ohne früheren Stand (ältere Pflichtenhefte) wird nur der Stand festgehalten
-        const neueAusgabe = ph.ausgaben.length === 0 || (ph.stand !== null && aenderungen.length > 0);
+        // Jede bestätigte Ausgabe wird vermerkt, auch ohne Einträge im Änderungsindex – sonst
+        // gälten abgewählte Änderungen als ausgegeben, ohne dass es eine Ausgabe gäbe; ohne
+        // früheren Stand (ältere Pflichtenhefte) wird nur der Stand festgehalten
+        const neueAusgabe = ph.ausgaben.length === 0 || ph.stand !== null;
         const ausgaben = neueAusgabe
           ? [
               ...ph.ausgaben,

@@ -401,7 +401,7 @@ export function unterschriftVorgabe(data: AppData, project: Project, ph: Pflicht
   };
 }
 
-/** Die jüngste Ausgabe mit Änderungen – „Zuletzt geändert“; vor der zweiten Ausgabe keine. */
+/** Die jüngste Ausgabe nach der ersten – „Zuletzt geändert“, auch ohne Einträge im Änderungsindex; vor der zweiten Ausgabe keine. */
 export function letzteAenderung(ph: Pflichtenheft): PflichtenheftAusgabe | null {
   return ph.ausgaben.length >= 2 ? ph.ausgaben[ph.ausgaben.length - 1] : null;
 }

@@ -236,8 +236,8 @@ export interface PflichtenheftAenderung {
 
 /**
  * Ausgabe des Pflichtenhefts („Als PDF ausgeben“): Die erste ist die
- * Aufstellung, jede weitere mit Änderungen erscheint als „Zuletzt geändert“
- * auf dem Deckblatt und mit ihren Änderungen im Änderungsindex.
+ * Aufstellung, jede weitere erscheint als „Zuletzt geändert“ auf dem
+ * Deckblatt und mit ihren Änderungen (auch keinen) im Änderungsindex.
  */
 export interface PflichtenheftAusgabe {
   id: ID;
