@@ -21,7 +21,9 @@
  * Codierung jedes Plans und Planverzeichnisses (schemaHinweise) und meldet
  * doppelt vergebene (codierungsGruppen – einmal gruppiert, neu gerechnet nur
  * mit den Einträgen) – Warnsymbol mit den Gründen, Zahl in der Unterzeile,
- * Filter „Weicht von der Plancodierung ab“ und „Abweichungen als Excel“.
+ * Filter „Weicht von der Plancodierung ab“ und „Abweichungen als Excel“. Der
+ * Eintragsdialog und der Kurzdialog „Neues Planverzeichnis“ zeigen dieselben
+ * Gründe beim Eintippen (CodierungsHinweise), ohne das Anlegen zu sperren.
  */
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
@@ -55,6 +57,7 @@ import {
   type ID,
   type PlanDocument,
   type PlanRun,
+  type Plancodierung,
   type ProcessTemplateStep,
   type Project,
 } from '../../domain/types';
@@ -1095,11 +1098,7 @@ export function PlanDialog({
    */
   const plancodierung = project.pflichtenheft?.plancodierung;
   const codeGruende = schemaHinweise({ kind: form.kind, nummer: form.nummer }, plancodierung);
-  const codePlatzhalter = hatSchema(plancodierung)
-    ? beispielCodeFuer(plancodierung, form.kind)
-    : form.kind === 'verzeichnis'
-      ? 'NK-KIB-PV-001'
-      : 'NK-KIB-EU-001';
+  const codePlatzhalter = codierungPlatzhalter(plancodierung, form.kind);
   /**
    * Codierung schon vergeben: Ein anderer Plan bzw. ein anderes
    * Planverzeichnis des Projekts trägt sie (gleicheCodierung). Beim Anlegen
@@ -1528,37 +1527,11 @@ export function PlanDialog({
                 placeholder={codePlatzhalter}
                 data-feld="plan-nummer"
               />
-              {gleicherCode ? (
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-orange-text" role="status">
-                  <span className="flex items-start gap-1.5">
-                    <span className="mt-px">
-                      <Icon name="warnung" size={13} />
-                    </span>
-                    <span>
-                      Codierung bereits vorhanden – {DOCUMENT_KIND_LABEL[gleicherCode.kind]} „{gleicherCode.titel}“
-                      {gleicherCode.index ? ` (${INDEX_LABEL[gleicherCode.kind]} ${gleicherCode.index})` : ''}
-                      {gleicherCodeLauf ? `. ${indexWorte(gleicherCode).anlegen}?` : '.'}
-                    </span>
-                  </span>
-                  {gleicherCodeLauf ? (
-                    <button type="button" className="btn btn-sm btn-outline" onClick={() => setIndexFuerVorhandenen(true)}>
-                      {indexWorte(gleicherCode).neu} …
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-              {codeGruende.length > 0 ? (
-                <div className="flex items-start gap-1.5 text-[11.5px] text-orange-text">
-                  <span className="mt-px">
-                    <Icon name="warnung" size={13} />
-                  </span>
-                  <div className="min-w-0 break-words">
-                    {codeGruende.map((g) => (
-                      <div key={g}>{g}</div>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
+              <CodierungsHinweise
+                gleicherCode={gleicherCode}
+                codeGruende={codeGruende}
+                onNeuerIndex={gleicherCodeLauf ? () => setIndexFuerVorhandenen(true) : undefined}
+              />
             </Field>
             <Field
               label={INDEX_LABEL[form.kind]}
@@ -1758,6 +1731,9 @@ export function PlanDialog({
       {schnell ? (
         <SchnellDialog
           art={schnell}
+          plancodierung={plancodierung}
+          // Ein zuvor angelegtes, ungenutztes Verzeichnis ersetzt das neue (schnellAnlegen) – es zählt nicht
+          eintraege={projektEintraege.filter((d) => d.id !== neuesVerzeichnis)}
           onClose={() => setSchnell(null)}
           onAnlegen={(titel, nummer) => schnellAnlegen(schnell, titel, nummer)}
         />
@@ -1826,17 +1802,86 @@ export function PlanDialog({
   );
 }
 
+/** Platzhalter im Feld der Codierung: das Beispiel des Schemas, sonst ein Code ohne Umlaut (die Prüfung ließe keinen zu). */
+function codierungPlatzhalter(plancodierung: Plancodierung | undefined, kind: DocumentKind): string {
+  if (hatSchema(plancodierung)) return beispielCodeFuer(plancodierung, kind);
+  return kind === 'verzeichnis' ? 'NK-KIB-PV-001' : 'NK-KIB-EU-001';
+}
+
+/**
+ * Hinweise unter dem Feld der Codierung, live beim Eintippen – im
+ * Eintragsdialog und im Kurzdialog „Neues Planverzeichnis“: „Codierung bereits
+ * vorhanden – …“ (gleicheCodierung) und die Abweichungen vom Schema des
+ * Pflichtenhefts (schemaHinweise). Sie sperren das Anlegen nicht.
+ * `onNeuerIndex`: Angebot „Neuer Index …“ für den Eintrag mit derselben
+ * Codierung, wenn er einen aktuellen eigenen Planlauf hat (nur im
+ * Eintragsdialog beim Anlegen).
+ */
+function CodierungsHinweise({
+  gleicherCode,
+  codeGruende,
+  onNeuerIndex,
+}: {
+  gleicherCode: PlanDocument | undefined;
+  codeGruende: readonly string[];
+  onNeuerIndex?: () => void;
+}) {
+  return (
+    <>
+      {gleicherCode ? (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-orange-text" role="status">
+          <span className="flex items-start gap-1.5">
+            <span className="mt-px">
+              <Icon name="warnung" size={13} />
+            </span>
+            <span>
+              Codierung bereits vorhanden – {DOCUMENT_KIND_LABEL[gleicherCode.kind]} „{gleicherCode.titel}“
+              {gleicherCode.index ? ` (${INDEX_LABEL[gleicherCode.kind]} ${gleicherCode.index})` : ''}
+              {onNeuerIndex ? `. ${indexWorte(gleicherCode).anlegen}?` : '.'}
+            </span>
+          </span>
+          {onNeuerIndex ? (
+            <button type="button" className="btn btn-sm btn-outline" onClick={onNeuerIndex}>
+              {indexWorte(gleicherCode).neu} …
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {codeGruende.length > 0 ? (
+        <div className="flex items-start gap-1.5 text-[11.5px] text-orange-text">
+          <span className="mt-px">
+            <Icon name="warnung" size={13} />
+          </span>
+          <div className="min-w-0 break-words">
+            {codeGruende.map((g) => (
+              <div key={g}>{g}</div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 /**
  * Kleiner Dialog, um aus der Auswahl heraus ein Planverzeichnis oder ein
  * Planpaket anzulegen, ohne den Eintrag zu verlassen. Den Planlauf eines
- * Planverzeichnisses startet der Plandialog beim Speichern.
+ * Planverzeichnisses startet der Plandialog beim Speichern. Unter der
+ * Codierung eines Planverzeichnisses stehen dieselben Hinweise wie im
+ * Eintragsdialog (CodierungsHinweise) – ohne das Anlegen zu sperren.
  */
 function SchnellDialog({
   art,
+  plancodierung,
+  eintraege,
   onClose,
   onAnlegen,
 }: {
   art: 'verzeichnis' | 'paket';
+  /** Schema des Pflichtenhefts, gegen das die Codierung geprüft wird. */
+  plancodierung: Plancodierung | undefined;
+  /** Einträge des Projekts – trägt einer die Codierung schon, sagt es der Hinweis. */
+  eintraege: readonly PlanDocument[];
   onClose: () => void;
   onAnlegen: (titel: string, nummer: string) => void;
 }) {
@@ -1844,6 +1889,9 @@ function SchnellDialog({
   const [titel, setTitel] = useState('');
   const [nummer, setNummer] = useState('');
   const verzeichnis = art === 'verzeichnis';
+  // Ein Planpaket trägt ein freies Kurzzeichen – geprüft wird nur die Codierung eines Planverzeichnisses
+  const codeGruende = verzeichnis ? schemaHinweise({ kind: 'verzeichnis', nummer }, plancodierung) : [];
+  const gleicherCode = verzeichnis ? gleicheCodierung({ kind: 'verzeichnis', nummer }, eintraege)[0] : undefined;
 
   const speichern = () => {
     if (verzeichnis ? !titel.trim() && !nummer.trim() : !titel.trim()) {
@@ -1883,9 +1931,10 @@ function SchnellDialog({
                 value={nummer}
                 onChange={setNummer}
                 autoFocus
-                placeholder="NK-KIB-PV-001"
+                placeholder={codierungPlatzhalter(plancodierung, 'verzeichnis')}
                 onKeyDown={beiEnter(speichern)}
               />
+              <CodierungsHinweise gleicherCode={gleicherCode} codeGruende={codeGruende} />
             </Field>
             <Field label="Titel" full>
               <TextInput
