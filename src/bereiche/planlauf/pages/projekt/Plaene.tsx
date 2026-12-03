@@ -19,11 +19,11 @@
  *
  * Plancodierung: Gibt das Pflichtenheft ein Schema vor, prüft die Liste die
  * Codierung jedes Plans und Planverzeichnisses (schemaHinweise) und meldet
- * doppelt vergebene (gleicheCodierung) – Warnsymbol mit den Gründen, Zahl in
- * der Unterzeile, Filter „Weicht von der Plancodierung ab“ und „Abweichungen
- * als Excel“.
+ * doppelt vergebene (codierungsGruppen – einmal gruppiert, neu gerechnet nur
+ * mit den Einträgen) – Warnsymbol mit den Gründen, Zahl in der Unterzeile,
+ * Filter „Weicht von der Plancodierung ab“ und „Abweichungen als Excel“.
  */
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   abbruchHinweis,
   belegtEintrag,
@@ -70,7 +70,7 @@ import { IndexFrage, NeuerIndexDialog, indexWorte } from '../../components/Neuer
 import { IndexStaende } from '../../components/IndexStaende';
 import { paketVon } from '../../domain/uebersicht';
 import { aktuelleSchritte } from '../../domain/ablauf';
-import { beispielCodeFuer, gleicheCodierung, hatSchema, schemaHinweise } from '../../domain/plancodierung';
+import { beispielCodeFuer, codierungsGruppen, gleicheCodierung, hatSchema, schemaHinweise } from '../../domain/plancodierung';
 import { aktuellerEigenerLauf } from '../../domain/planlisteImport';
 import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
 import { dateiLaden, xlsxErzeugen } from '../../../../shared/xlsx';
@@ -185,25 +185,31 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
    * Hinweise zur Codierung je Plan und Planverzeichnis (leer = in Ordnung):
    * Abweichungen vom Schema, wenn das Pflichtenheft eines festlegt
    * (schemaHinweise), und – auch ohne Schema – eine Codierung, die ein anderer
-   * Eintrag des Projekts schon trägt (gleicheCodierung). Einmal je Zeichnen
-   * für alle Einträge gerechnet; danach richten sich Zeichen, Zahl, Filter und
-   * die Ausgabe der Abweichungen.
+   * Eintrag des Projekts schon trägt (codierungsGruppen, dieselbe Frage wie
+   * gleicheCodierung, aber einmal gruppiert statt je Eintrag über alle). Neu
+   * gerechnet nur, wenn sich die Einträge oder das Schema ändern – nicht bei
+   * jedem Tastendruck in der Suche (`alle` ist je Zeichnen ein neues Array);
+   * danach richten sich Zeichen, Zahl, Filter und die Ausgabe der Abweichungen.
    */
   const plancodierung = project.pflichtenheft?.plancodierung;
-  const codeHinweisListe = new Map<ID, string[]>(
-    alle.map((d) => {
-      const doppelt = gleicheCodierung(d, alle);
-      return [
-        d.id,
-        [
-          ...schemaHinweise(d, plancodierung),
-          ...(doppelt.length > 0
-            ? [`Codierung mehrfach vergeben – auch ${doppelt.map((x) => `„${x.titel || x.nummer}“`).join(', ')}.`]
-            : []),
-        ],
-      ];
-    }),
-  );
+  const codeHinweisListe = useMemo(() => {
+    const eintraege = data.documents.filter((d) => d.projectId === project.id && d.kind !== 'paket');
+    const gleicheCodierungVon = codierungsGruppen(eintraege);
+    return new Map<ID, string[]>(
+      eintraege.map((d) => {
+        const doppelt = gleicheCodierungVon(d);
+        return [
+          d.id,
+          [
+            ...schemaHinweise(d, plancodierung),
+            ...(doppelt.length > 0
+              ? [`Codierung mehrfach vergeben – auch ${doppelt.map((x) => `„${x.titel || x.nummer}“`).join(', ')}.`]
+              : []),
+          ],
+        ];
+      }),
+    );
+  }, [data.documents, project.id, plancodierung]);
   const codeHinweise = (d: PlanDocument): string[] => codeHinweisListe.get(d.id) ?? [];
   const abweichend = alle.filter((d) => codeHinweise(d).length > 0);
   /** Filter „Weicht von der Plancodierung ab“: nur Einträge mit Hinweisen zur Codierung. */

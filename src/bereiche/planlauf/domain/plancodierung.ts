@@ -31,7 +31,10 @@
  * „Weicht von der Plancodierung ab“, Ausgabe als Excel), live im
  * Eintragsdialog und in der Vorschau des Excel-Imports. Dieselbe Codierung
  * erkennt `codierungSchluessel` (ohne Groß-/Kleinschreibung und „.pdf“);
- * `gleicheCodierung` nennt die Einträge, die sie schon tragen.
+ * `gleicheCodierung` nennt die Einträge, die sie schon tragen – für einen
+ * Eintrag (Eintragsdialog, Kurzdialog „Neues Planverzeichnis“);
+ * `codierungsGruppen` beantwortet dieselbe Frage für alle Einträge der
+ * Planliste bzw. alle Zeilen des Imports mit einmal gruppierten Einträgen.
  */
 import { html } from '../../../shared/print';
 import type { CodierungsKategorie, DocumentKind, PlanDocument, Plancodierung } from './types';
@@ -340,6 +343,34 @@ export function gleicheCodierung<T extends Pick<PlanDocument, 'id' | 'kind' | 'n
   return eintraege.filter(
     (d) => d.id !== eintrag.id && codierungGeprueft(d.kind) && codierungSchluessel(d.nummer) === schluessel,
   );
+}
+
+/**
+ * `gleicheCodierung` für viele Einträge auf einmal: gruppiert `eintraege`
+ * einmal nach `codierungSchluessel` (nur Pläne und Planverzeichnisse, ohne
+ * leere Codierung) und liefert eine Suche, die für jeden Eintrag dasselbe
+ * ergibt wie `gleicheCodierung(eintrag, eintraege)` – in derselben
+ * Reihenfolge, ohne den Eintrag selbst. Je Eintrag alle zu durchsuchen wäre
+ * quadratisch; die Planliste fragt bei jedem Zeichnen jeden Eintrag, der
+ * Import jede Zeile.
+ */
+export function codierungsGruppen<T extends Pick<PlanDocument, 'id' | 'kind' | 'nummer'>>(
+  eintraege: readonly T[],
+): (eintrag: { id?: string; kind: DocumentKind; nummer: string }) => T[] {
+  const gruppen = new Map<string, T[]>();
+  for (const d of eintraege) {
+    if (!codierungGeprueft(d.kind)) continue;
+    const schluessel = codierungSchluessel(d.nummer);
+    if (!schluessel) continue;
+    const gruppe = gruppen.get(schluessel);
+    if (gruppe) gruppe.push(d);
+    else gruppen.set(schluessel, [d]);
+  }
+  return (eintrag) => {
+    if (!codierungGeprueft(eintrag.kind)) return [];
+    const gruppe = gruppen.get(codierungSchluessel(eintrag.nummer));
+    return gruppe ? gruppe.filter((d) => d.id !== eintrag.id) : [];
+  };
 }
 
 /* ------------------------------------------------------------------ */

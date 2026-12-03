@@ -59,7 +59,7 @@ import {
   type ZeilenAbgleich,
   type ZeilenEintrag,
 } from '../../domain/planlisteImport';
-import { codierungSchluessel, gleicheCodierung, schemaHinweise } from '../../domain/plancodierung';
+import { codierungSchluessel, codierungsGruppen, schemaHinweise } from '../../domain/plancodierung';
 import { formatDate, today } from '../../../../shared/dates';
 import { newId, useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
@@ -232,6 +232,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       const dateiSchluessel = (e: { kind: DocumentKind; nummer: string; titel: string }) =>
         `${e.kind === 'paket' ? 'paket' : 'eintrag'}:${codierungSchluessel(e.nummer) || `titel:${e.titel.trim().toLowerCase()}`}`;
       const schonGelesen = new Set<string>();
+      // Mehrfach vergebene Codierungen im Bestand: einmal gruppiert statt je Zeile über alle Einträge
+      const gleicheCodierungVon = codierungsGruppen(vorhandene);
 
       const ergebnis: Zeile[] = mitInhalt.map((zeile, i) => {
         const artRoh = wert(zeile, 'art');
@@ -274,7 +276,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         };
         const abgleich = zeileAbgleichen(eintrag, vorhandene, data.runs);
         hinweise.push(...abgleich.hinweise);
-        if (abgleich.vorhanden && gleicheCodierung(abgleich.vorhanden, vorhandene).length > 0) {
+        if (abgleich.vorhanden && gleicheCodierungVon(abgleich.vorhanden).length > 0) {
           hinweise.push(`Codierung in KaPlan mehrfach vergeben – abgeglichen mit „${abgleich.vorhanden.titel}“`);
         }
 
