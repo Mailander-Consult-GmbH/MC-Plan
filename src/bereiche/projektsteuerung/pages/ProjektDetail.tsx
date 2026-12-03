@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { ArchivHinweis, ArchivKnopf, useLoeschHinweis } from '../../../gemeinsam/ProjektBereiche';
 import { Icon } from '../../../shared/icons';
 import { useToast } from '../../../shared/toast';
-import { Badge, ConfirmDialog } from '../../../shared/ui';
+import { Badge, ConfirmDialog, Reiter } from '../../../shared/ui';
 import { PROJEKT_STATUS_LABEL, type Projekt } from '../domain/types';
 import type { ProjektTab, Route } from '../lib/router';
 import { useStore } from '../store/store';
@@ -64,19 +64,7 @@ export function ProjektDetail({
 
       <ArchivHinweis bereich="projektsteuerung" lokaleId={projekt.id} />
 
-      <div className="tabs">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={t.id === tab ? 'active' : ''}
-            title={t.titel}
-            onClick={() => gotoTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Reiter wahl={tab} onWahl={gotoTab} optionen={TABS.map((t) => ({ wert: t.id, label: t.label, titel: t.titel }))} />
 
       {tab === 'beteiligte' ? <Beteiligte key={projekt.id} projekt={projekt} /> : null}
       {tab === 'protokolle' ? <Protokolle projekt={projekt} navigate={navigate} /> : null}

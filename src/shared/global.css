@@ -1355,9 +1355,11 @@
 .mail-vorschau { white-space: pre-wrap; font-family: inherit; font-size: 13.5px; margin: 10px 0 0; color: var(--text-secondary); }
 
 /* Seitenauswahl als Pillen: die gewählte blau (in der Vorlage ist der gewählte Tag dunkel).
-   Umbricht bei Platzmangel, statt zu scrollen */
+   Umbricht bei Platzmangel, statt zu scrollen. Die blaue Fläche gleitet zum neuen Reiter
+   (Reiter in ui.tsx, .tabs-aktiv); von Hand gebaute Reiter ohne sie färben den Knopf selbst */
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .tabs button {
+  position: relative;
   border: none; background: none;
   padding: 7px 15px;
   border-radius: 999px;
@@ -1368,7 +1370,10 @@
   transition: color 0.15s ease, background 0.15s ease;
 }
 .tabs button:hover { color: var(--text); background: var(--bg-hover); }
-.tabs button.active, .tabs button.active:hover { color: var(--auf-accent); background: var(--accent-verlauf); }
+.tabs button.active, .tabs button.active:hover { color: var(--auf-accent); background: none; }
+.tabs-aktiv { position: absolute; inset: 0; border-radius: 999px; background: var(--accent-verlauf); }
+.tabs-text { position: relative; }
+.tabs button.active:not(:has(.tabs-aktiv)) { background: var(--accent-verlauf); }
 
 .drop-zone {
   border: 1.5px dashed var(--separator-strong);

@@ -2010,7 +2010,8 @@ src/
     BereichWechsel.tsx  Rückweg aus einem Bereich zur Bereichsauswahl
   shared/        Bausteine ohne fachlichen Bezug – von keinem Bereich abhängig
     ui.tsx       Karten, Felder, Dialoge (Modal: Fokus, Tab, Escape, Fokus zurück), Segmented
-                 Controls (die gewählte Option mit aria-pressed), alsKnopf, alsKlickZeile
+                 Controls (die gewählte Option mit aria-pressed), Reiter (.tabs mit gleitender
+                 Fläche), alsKnopf, alsKlickZeile
                  (anklickbare Zeilen als Tab-Halt), beiEnter (Eingabetaste im Dialogfeld) …
     icons.tsx    Symbole (Lucide) unter den fachlichen Namen der Anwendung (Icon); iconSvg mit
                  eigenen Strichzeichnungen für die Druckfassungen
@@ -2204,7 +2205,8 @@ Menüleiste, die selbst eine Karte ist:
 * **Symbole:** Lucide-Icons (`lucide-react`) über `Icon` in `src/shared/icons.tsx`.
 * **Bewegung** (`framer-motion`, `src/shared/bewegung.tsx`): Anklickbare Karten und Kennzahlen
   heben sich beim Überfahren an, Kennzahlen zählen hoch, Fortschrittsbalken wachsen, die Fläche des
-  aktiven Menüpunkts und des gewählten Segments gleitet zur neuen Wahl, Ansichten blenden ein.
+  aktiven Menüpunkts, des gewählten Segments und des gewählten Reiters (etwa im Projekt von
+  „Planläufe“ zu „Pflichtenheft“) gleitet zur neuen Wahl, Ansichten blenden ein.
   Einträge einer Liste blenden ein und aus und gleiten an ihren neuen Platz, ein Haken oder Stern
   springt beim Umschalten kurz auf, und Karten lassen sich am Kopf per Ziehen umordnen (bisher in
   den To-Do-Listen der Projektsteuerung). Wer
