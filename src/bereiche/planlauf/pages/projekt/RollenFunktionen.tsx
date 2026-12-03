@@ -1024,7 +1024,7 @@ function AngabenFrage({
           {rolle ? `übernimmt „${funktionsName(rolle)}“` : 'kommt ins Projekt'}; {alt} bleibt mit den bisherigen Angaben im
           Projekt.
           {nichtUebernommen.length > 0
-            ? ` Nicht übernommen ${nichtUebernommen.length === 1 ? 'wird' : 'werden'} ${aufzaehlung(nichtUebernommen.map((f) => ANGABEN_NAMEN[f]))} von ${alt}.`
+            ? `${nichtUebernommen.length === 1 ? ' Nicht übernommen wird ' : ' Nicht übernommen werden '}${aufzaehlung(nichtUebernommen.map((f) => ANGABEN_NAMEN[f]))} von ${alt}.`
             : ''}
         </p>
       </div>
