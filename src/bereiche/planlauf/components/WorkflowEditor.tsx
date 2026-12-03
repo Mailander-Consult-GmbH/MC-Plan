@@ -15,7 +15,10 @@
  * ohne Auswahl die Übersicht über den Workflow. Im Abschnitt „E-Mails“ der
  * Schrittdetails stehen die E-Mail-Regeln des Schritts – wann, an wen, mit
  * welcher Vorlage, bei Entscheidungen je Antwort (domain/mailRegeln.ts); die
- * Übersicht listet die E-Mails des ganzen Workflows. Auf schmalen Bildschirmen
+ * Übersicht listet die E-Mails des ganzen Workflows. Die Ablaufprüfung
+ * (`pruefen` in domain/workflowGraph.ts) meldet auch Funktionen, die es nicht
+ * gibt (mit Vorschlag), in Projektvarianten solche, die im Projekt niemand
+ * ausfüllt – ohne das Speichern zu sperren. Auf schmalen Bildschirmen
  * stehen die Abweichungen unter dem Standardverlauf und die Details öffnen
  * sich als Blatt von unten.
  *
@@ -70,6 +73,7 @@ import {
   type Bearbeitung,
   type Einfuegestelle,
   type Gliederung,
+  type Hinweis,
   type Kante,
   type Ziel,
   type ZweigGliederung,
@@ -171,6 +175,7 @@ export function WorkflowEditor({
   name: anfangsName,
   beschreibung: anfangsBeschreibung = '',
   rollen,
+  besetzt = null,
   arbeitstage = null,
   speichernLabel,
   onSpeichern,
@@ -186,6 +191,11 @@ export function WorkflowEditor({
   beschreibung?: string;
   /** Vorschläge für die verantwortliche Funktion. */
   rollen: string[];
+  /**
+   * Nur in Projektvarianten: die Bezeichnungen, die im Projekt jemand ausfüllt –
+   * die Ablaufprüfung meldet die übrigen als „im Projekt nicht besetzt“.
+   */
+  besetzt?: string[] | null;
   /**
    * Zählweise der Fristen (nur Anzeige): Arbeitstage bzw. Kalendertage des
    * Projekts; ohne Projekt (`null`, Vorgabe) „Tage“ nach Projekt.
@@ -270,7 +280,19 @@ export function WorkflowEditor({
   );
 
   const gliederung = useMemo(() => gliedern(steps), [steps]);
-  const hinweise = useMemo(() => pruefen(steps), [steps]);
+  // Die Listen der Funktionen kommen je Zeichnen neu – verglichen wird ihr Inhalt, damit
+  // die Prüfung nicht bei jedem Überfahren einer Karte neu läuft
+  const rollenText = rollen.join('\n');
+  const besetztText = besetzt ? besetzt.join('\n') : null;
+  /** Alle Bezeichnungen, die es gibt – eine andere meldet die Ablaufprüfung (ohne zu sperren). */
+  const bekannteFunktionen = useMemo(
+    () => [EIGENE_ROLLE, ...data.standardRollen.map((r) => r.name), ...data.roles.map((r) => r.name), ...rollenText.split('\n')],
+    [data.standardRollen, data.roles, rollenText],
+  );
+  const hinweise = useMemo(
+    () => pruefen(steps, { bekannt: bekannteFunktionen, besetzt: besetztText === null ? null : besetztText.split('\n') }),
+    [steps, bekannteFunktionen, besetztText],
+  );
   const fehlend = useMemo(() => new Set(hinweise.filter((h) => h.sperrt && h.stepId).map((h) => h.stepId!)), [hinweise]);
   const dauer = dauerImStandardverlauf(steps);
   // Zählungen über alle Schritte – auch die in parallelen Blöcken
@@ -463,6 +485,7 @@ export function WorkflowEditor({
         gliederung={gliederung}
         bildFolge={bildFolge}
         rollenListe={rollenListe}
+        funktionsHinweise={hinweise.filter((h) => h.stepId === gewaehlt.id && h.funktion)}
         onAuswahl={setAuswahl}
         onSchrittAendern={schrittAendern}
         onSchritteAendern={aendernSchritte}
@@ -1443,6 +1466,7 @@ function SchrittDetails({
   gliederung,
   bildFolge,
   rollenListe,
+  funktionsHinweise,
   onAuswahl,
   onSchrittAendern,
   onSchritteAendern,
@@ -1458,6 +1482,8 @@ function SchrittDetails({
   gliederung: Gliederung;
   bildFolge: ID[];
   rollenListe: string[];
+  /** Hinweise der Ablaufprüfung zur Funktion dieses Schritts (unbekannt, im Projekt nicht besetzt). */
+  funktionsHinweise: Hinweis[];
   onAuswahl: (id: ID | 'uebersicht' | null) => void;
   onSchrittAendern: (id: ID, f: (s: ProcessTemplateStep) => ProcessTemplateStep, feld?: string | null) => void;
   onSchritteAendern: (f: (s: ProcessTemplateStep[]) => ProcessTemplateStep[], feld?: string | null) => void;
@@ -1704,6 +1730,21 @@ function SchrittDetails({
             ))}
           </datalist>
         </label>
+        {funktionsHinweise.map((h) => (
+          <div key={h.text} className="wf-funktion-hinweis" role="status">
+            <Icon name="warnung" size={13} />
+            <span>{h.funktion!.text}</span>
+            {h.funktion!.vorschlag ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost"
+                onClick={() => onSchrittAendern(step.id, (s) => funktionSetzen(s, h.funktion!.vorschlag!))}
+              >
+                „{h.funktion!.vorschlag}“ übernehmen
+              </button>
+            ) : null}
+          </div>
+        ))}
 
         <div className="wf-feld-reihe">
           <label className="wf-feld">

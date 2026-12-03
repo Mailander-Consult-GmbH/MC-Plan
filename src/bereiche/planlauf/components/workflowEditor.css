@@ -448,6 +448,21 @@
 .wf-art { width: 100%; }
 .wf-art button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .wf-hilfe { font-size: 11.5px; color: var(--text-tertiary); line-height: 1.45; }
+/* Hinweis der Ablaufprüfung zur Funktion des Schritts (unbekannt, nicht besetzt) – unter dem Feld */
+.wf-funktion-hinweis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 7px 9px;
+  border-radius: var(--rund-s);
+  background: var(--orange-soft);
+  color: var(--text);
+}
+.wf-funktion-hinweis > svg { flex: none; color: var(--orange-text); }
+.wf-funktion-hinweis > span { flex: 1 1 160px; min-width: 0; }
 
 .wf-abschnitt {
   display: flex;

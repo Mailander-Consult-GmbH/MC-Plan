@@ -1039,20 +1039,99 @@ export interface Hinweis {
   text: string;
   /** Verhindert das Speichern. */
   sperrt: boolean;
+  /**
+   * Hinweis zur verantwortlichen Funktion des Schritts (siehe `pruefen`): der
+   * Text ohne Schrittnummer für die Schrittdetails und – bei einer
+   * unbekannten Bezeichnung – die ähnlichste bekannte als Vorschlag.
+   */
+  funktion?: { text: string; vorschlag: string | null };
 }
 
-export function pruefen(steps: ProcessTemplateStep[]): Hinweis[] {
+/** Was `pruefen` über die Funktionen weiß (Workflow-Editor). */
+export interface FunktionsBestand {
+  /** Alle Bezeichnungen, die es gibt: Planlaufmanagement, projektübergreifende und Projektfunktionen. */
+  bekannt: string[];
+  /** Nur in Projektvarianten: die Bezeichnungen, die im Projekt jemand ausfüllt; sonst null. */
+  besetzt: string[] | null;
+}
+
+/** Editierabstand (Levenshtein) zweier Texte. */
+function editierabstand(a: string, b: string): number {
+  let vorher = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const jetzt = [i];
+    for (let j = 1; j <= b.length; j++) {
+      jetzt[j] = Math.min(vorher[j] + 1, jetzt[j - 1] + 1, vorher[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    vorher = jetzt;
+  }
+  return vorher[b.length];
+}
+
+/**
+ * Die bekannte Bezeichnung, die eine unbekannte vermutlich meint (ohne
+ * Groß-/Kleinschreibung): die mit dem kleinsten Editierabstand, wenn
+ * höchstens ein Viertel der Zeichen (mindestens zwei) abweicht – etwa
+ * „Planlaufmanagment“ → „Planlaufmanagement“; sonst eine, die die Eingabe
+ * enthält oder in ihr steckt (ab fünf Zeichen, die mit dem kleinsten
+ * Längenunterschied). Ohne Treffer null.
+ */
+export function aehnlicheBezeichnung(name: string, bekannt: string[]): string | null {
+  const gesucht = name.trim().toLowerCase();
+  if (!gesucht) return null;
+  const kandidaten = [...new Set(bekannt.map((b) => b.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+  const grenze = Math.max(2, Math.floor(gesucht.length / 4));
+  let beste: { name: string; wert: number } | null = null;
+  for (const k of kandidaten) {
+    const d = editierabstand(gesucht, k.toLowerCase());
+    if (d <= grenze && (!beste || d < beste.wert)) beste = { name: k, wert: d };
+  }
+  if (beste) return beste.name;
+  for (const k of kandidaten) {
+    const klein = k.toLowerCase();
+    const kurz = Math.min(klein.length, gesucht.length);
+    if (kurz < 5 || !(klein.includes(gesucht) || gesucht.includes(klein))) continue;
+    const d = Math.abs(klein.length - gesucht.length);
+    if (!beste || d < beste.wert) beste = { name: k, wert: d };
+  }
+  return beste?.name ?? null;
+}
+
+/**
+ * Hinweise zum Workflow; das Speichern sperren nur die mit `sperrt`.
+ * Mit `funktionen` prüft sie auch die verantwortlichen Funktionen – ohne zu
+ * sperren: eine Bezeichnung, die es nicht gibt („… gibt es nicht – meinten
+ * Sie …?“; der Schritt fände im Planlauf keine Person, und eine falsch
+ * geschriebene Funktion Planlaufmanagement gälte nicht als die eigene), in
+ * Projektvarianten zusätzlich eine, die im Projekt niemand ausfüllt.
+ * Verglichen wird wie bei der Zuständigkeit ohne Groß-/Kleinschreibung.
+ */
+export function pruefen(steps: ProcessTemplateStep[], funktionen?: FunktionsBestand): Hinweis[] {
   if (steps.length === 0) return [{ stepId: null, text: 'Der Workflow hat noch keinen Schritt.', sperrt: true }];
   const g = gliedern(steps);
   const st = strukturVon(steps);
   const nr = (id: ID) => String((st.index.get(id) ?? 0) + 1).padStart(2, '0');
   const hinweise: Hinweis[] = [];
+  const schluessel = (name: string) => name.trim().toLowerCase();
+  const bekannt = funktionen ? new Set(funktionen.bekannt.map(schluessel)) : null;
+  const besetzt = funktionen?.besetzt ? new Set(funktionen.besetzt.map(schluessel)) : null;
   steps.forEach((s) => {
     if (!s.name.trim()) hinweise.push({ stepId: s.id, text: `Schritt ${nr(s.id)} hat keine Bezeichnung.`, sperrt: true });
     if (s.typ === 'entscheidung' && s.antworten.length === 0)
       hinweise.push({ stepId: s.id, text: `Entscheidung ${nr(s.id)} hat keine Antwort.`, sperrt: true });
-    if (!s.roleName.trim())
+    const rolle = s.roleName.trim();
+    if (!rolle) {
       hinweise.push({ stepId: s.id, text: `Schritt ${nr(s.id)} hat keine verantwortliche Funktion.`, sperrt: false });
+    } else if (bekannt && !bekannt.has(schluessel(rolle))) {
+      const vorschlag = aehnlicheBezeichnung(rolle, funktionen!.bekannt);
+      const text = vorschlag
+        ? `Funktion „${rolle}“ gibt es nicht – meinten Sie „${vorschlag}“?`
+        : `Funktion „${rolle}“ gibt es nicht – im Planlauf hätte der Schritt keine zuständige Person.`;
+      hinweise.push({ stepId: s.id, text: `Schritt ${nr(s.id)}: ${text}`, sperrt: false, funktion: { text, vorschlag } });
+    } else if (besetzt && !besetzt.has(schluessel(rolle))) {
+      const text = `Funktion „${rolle}“ ist im Projekt nicht besetzt.`;
+      hinweise.push({ stepId: s.id, text: `Schritt ${nr(s.id)}: ${text}`, sperrt: false, funktion: { text, vorschlag: null } });
+    }
   });
 
   const blockVon = (id: ID) => {

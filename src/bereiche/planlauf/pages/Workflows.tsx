@@ -11,7 +11,7 @@
  * „Arbeits- oder Kalendertage nach Projekt“ (zaehlweise.ts).
  */
 import { useState } from 'react';
-import { vorlagenSchritte } from '../domain/engine';
+import { besetzteFunktionen, vorlagenSchritte } from '../domain/engine';
 import { neuerSchritt } from '../domain/workflowGraph';
 import { laeufeMitAnderenRegeln, regelnGeaendert } from '../domain/mailRegeln';
 import { EIGENE_ROLLE, type ProcessTemplate, type ProcessTemplateStep } from '../domain/types';
@@ -46,6 +46,18 @@ export function Workflows({ projectId }: { projectId?: string }) {
     ...data.standardRollen.map((r) => r.name),
     ...data.roles.filter((r) => !projectId || r.projectId === projectId).map((r) => r.name),
   ];
+
+  /**
+   * Projektvarianten: die besetzten Funktionen ihres Projekts – die
+   * Ablaufprüfung meldet Schritte, deren Funktion dort niemand ausfüllt.
+   */
+  const besetztIn = (id: string | null) =>
+    id
+      ? besetzteFunktionen(
+          data.contacts.filter((c) => c.projectId === id),
+          data.roles.filter((r) => r.projectId === id),
+        )
+      : null;
 
   const duplizieren = (t: ProcessTemplate) => {
     addTemplate({
@@ -202,6 +214,7 @@ export function Workflows({ projectId }: { projectId?: string }) {
           name={offen?.name ?? ''}
           beschreibung={offen?.beschreibung ?? ''}
           rollen={rollen}
+          besetzt={besetztIn(offen ? offen.projectId : (projectId ?? null))}
           arbeitstage={arbeitstage}
           speichernLabel="Speichern"
           onSpeichern={({ steps, name, beschreibung }) => {
