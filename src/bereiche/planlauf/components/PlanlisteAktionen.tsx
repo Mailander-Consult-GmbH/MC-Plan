@@ -472,9 +472,13 @@ export function LaufLoeschenDialog({
   const doc = data.documents.find((d) => d.id === run.documentId);
   const mitDaten = hatNachweisdaten(run);
   const abbrechbar = Boolean(onAbbrechenStatt) && run.status === 'laufend' && mitDaten;
-  // Bleibt dem Eintrag kein anderer Lauf, startet ihn der Eintragsdialog in der Planliste neu
+  // Bleibt dem Eintrag kein anderer Lauf, startet ihn der Eintragsdialog in der Planliste neu – nur
+  // bei einem Eintrag mit eigenem Planlauf: Ein wieder gebündelter Plan läuft im Lauf seines
+  // Verzeichnisses mit, ein aufgeteiltes Verzeichnis ordnet seine Pläne nur
   const neuStartbar =
-    doc !== undefined && !data.runs.some((r) => r.id !== run.id && r.documentId === run.documentId && !laufUeberfuehrt(r));
+    doc !== undefined &&
+    hatEigenenPlanlauf(doc, data.documents) &&
+    !data.runs.some((r) => r.id !== run.id && r.documentId === run.documentId && !laufUeberfuehrt(r));
 
   const loeschen = () => {
     deleteRun(run.id);
