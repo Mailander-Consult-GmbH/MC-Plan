@@ -14,6 +14,11 @@
  * für „Neuer Index“ im Dialog „Planlauf abbrechen“ (AbbruchDialog.tsx).
  * `NeuerIndexDialog` steht im Kopf des Planlaufs („Neuer Index …“) und im
  * Eintragsdialog der Planliste (Knopf und Rückfrage zum geänderten Index).
+ *
+ * `IndexFrage` ist diese Rückfrage: Ändert sich im Eintragsdialog der Index
+ * eines Eintrags mit aktuellem eigenem Planlauf, entscheidet man beim
+ * Speichern zwischen „Nur berichtigen“ (Name und Index des Laufs gehen mit,
+ * `eintragBerichtigen`) und „Neuer Index – neuer Planlauf …“ (dieser Dialog).
  */
 import { useState, type ReactNode } from 'react';
 import {
@@ -22,7 +27,7 @@ import {
   type PlanDocument,
   type PlanRun,
 } from '../domain/types';
-import { kontaktFuerRolleUndGewerk, laufSchritteAusVorlage, vorlagenSchritte } from '../domain/engine';
+import { kontaktFuerRolleUndGewerk, laufSchritteAusVorlage, planlaufName, vorlagenSchritte } from '../domain/engine';
 import { newId, useStore, type NeuerIndex } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { formatDate, today } from '../../../shared/dates';
@@ -235,6 +240,91 @@ export function NeuerIndexDialog({
             placeholder={laufend ? 'z.B. Planinhalt geändert, Neuvorlage erforderlich' : 'z.B. Planänderung nach Genehmigung'}
           />
         </Field>
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * Rückfrage beim Speichern des Eintragsdialogs, wenn sich der Index eines
+ * Eintrags mit aktuellem eigenem Planlauf geändert hat: nur berichtigen (etwa
+ * ein Schreibfehler) oder neuer Index mit neuem Planlauf (NeuerIndexDialog).
+ * Ohne Index gibt es keinen neuen Planlauf – dann bleibt nur das Berichtigen.
+ */
+export function IndexFrage({
+  run,
+  doc,
+  eintrag,
+  onClose,
+  onBerichtigen,
+  onNeuerIndex,
+}: {
+  /** Der aktuelle eigene Lauf des Eintrags. */
+  run: PlanRun;
+  doc: PlanDocument;
+  /** Nummer, Titel und Index, wie sie im Eintragsdialog stehen. */
+  eintrag: { nummer: string; titel: string; index: string };
+  onClose: () => void;
+  onBerichtigen: () => void;
+  onNeuerIndex: () => void;
+}) {
+  const worte = indexWorte(doc);
+  const laufend = run.status === 'laufend';
+  const bisher = (doc.index ?? '').trim();
+  const neu = eintrag.index.trim();
+  const neuerName = planlaufName({ ...eintrag, kind: doc.kind, index: neu });
+
+  return (
+    <Modal
+      titel={`${worte.label} geändert`}
+      sub={run.name}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Zurück
+          </button>
+          <button type="button" className={neu ? 'btn btn-outline' : 'btn btn-primary'} onClick={onBerichtigen}>
+            Nur berichtigen
+          </button>
+          {neu ? (
+            <button type="button" className="btn btn-primary" onClick={onNeuerIndex}>
+              {worte.neu} – neuer Planlauf …
+            </button>
+          ) : null}
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 12 }}>
+        <p>
+          {worte.label} {bisher || 'ohne'} → {neu || 'ohne'}. Zum Eintrag gehört der{' '}
+          {laufend ? 'laufende' : 'abgeschlossene'} Planlauf „{run.name}“. Wie soll die Änderung gelten?
+        </p>
+        <div className="rounded-2xl bg-flaeche px-4 py-3">
+          <div className="font-semibold">Nur berichtigen</div>
+          <div className="text-[12.5px] text-zweitrangig">
+            {laufend
+              ? 'Etwa ein Schreibfehler: Der Planlauf läuft unverändert weiter'
+              : 'Etwa ein Schreibfehler: Der Planlauf bleibt unverändert abgeschlossen'}{' '}
+            und heißt künftig „{neuerName}“.
+          </div>
+        </div>
+        {neu ? (
+          <div className="rounded-2xl bg-flaeche px-4 py-3">
+            <div className="font-semibold">{worte.neu} – neuer Planlauf</div>
+            <div className="text-[12.5px] text-zweitrangig">
+              {laufend
+                ? `Der Plan wurde geändert: Der laufende Planlauf wird abgebrochen (${worte.neuKlein}) und bleibt zum Nachschlagen erhalten.`
+                : `Der Plan wurde geändert: Der abgeschlossene Planlauf bleibt mit seinem Ist erhalten und erhält den Vermerk „ersetzt durch ${worte.label} ${neu}“.`}{' '}
+              Für {worte.label} {neu} beginnt ein neuer Planlauf – Eingang Soll und Workflow im nächsten Schritt.
+            </div>
+          </div>
+        ) : (
+          <div className="text-[12.5px] text-gedaempft">
+            Ohne {worte.label} gibt es keinen neuen Planlauf – dafür im Eintrag {worte.label === 'Index' ? 'den neuen' : 'die neue'}{' '}
+            {worte.label} angeben.
+          </div>
+        )}
       </div>
     </Modal>
   );

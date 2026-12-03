@@ -59,7 +59,7 @@ import { PlaeneImport } from './PlaeneImport';
 import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
 import { PaketDialog } from '../../components/PaketDialog';
 import { AbbruchDialog } from '../../components/AbbruchDialog';
-import { NeuerIndexDialog, indexWorte } from '../../components/NeuerIndexDialog';
+import { IndexFrage, NeuerIndexDialog, indexWorte } from '../../components/NeuerIndexDialog';
 import { IndexStaende } from '../../components/IndexStaende';
 import { paketVon } from '../../domain/uebersicht';
 import { aktuelleSchritte } from '../../domain/ablauf';
@@ -865,8 +865,11 @@ function mitlaufHinweis(run: PlanRun | undefined): string {
  * Status (läuft, abgeschlossen, abgebrochen) mit „Planlauf öffnen“ und – beim
  * aktuellen eigenen Lauf – „Neuer Index …“ bzw. „Neue Ausgabe …“
  * (NeuerIndexDialog; was im Dialog sonst geändert ist, gilt mit dem neuen
- * Index). Ab dem zweiten Indexstand listet er alle Planläufe des Eintrags
- * (IndexStaende).
+ * Index). Ist der Index im Dialog geändert, fragt „Speichern“ erst nach
+ * (IndexFrage): „Nur berichtigen“ zieht Name und Index des Laufs nach
+ * (eintragBerichtigen), „Neuer Index – neuer Planlauf …“ öffnet den
+ * NeuerIndexDialog. Ab dem zweiten Indexstand listet er alle Planläufe des
+ * Eintrags (IndexStaende).
  *
  * Steht in der Planliste und im Kopf des Planlaufs („Eintrag bearbeiten …“);
  * dort entfällt „Planlauf öffnen“ für den Lauf, der schon offen ist.
@@ -889,8 +892,16 @@ export function PlanDialog({
   /** Nach dem Löschen des Eintrags (samt seiner Planläufe). */
   onGeloescht?: () => void;
 }) {
-  const { data, addDocument, updateDocument, deleteDocument, addRun, planHerausloesen, verzeichnisAufteilen } =
-    useStore();
+  const {
+    data,
+    addDocument,
+    updateDocument,
+    eintragBerichtigen,
+    deleteDocument,
+    addRun,
+    planHerausloesen,
+    verzeichnisAufteilen,
+  } = useStore();
   const toast = useToast();
   const [loeschen, setLoeschen] = useState(false);
   /** Lauf, der statt gelöscht zu werden ersatzlos abgebrochen werden soll (Angebot der Löschrückfrage). */
@@ -1108,33 +1119,57 @@ export function PlanDialog({
       ? eigenerLauf
       : undefined;
   const worte = indexWorte(doc ?? form);
+  /** Der Index des Eintrags ist im Dialog geändert, und er hat einen aktuellen eigenen Lauf – Rückfrage beim Speichern. */
+  const indexGeaendert = Boolean(doc && indexLauf && texte.index !== (doc.index ?? '').trim());
+  /** Rückfrage „Index geändert“: nur berichtigen oder neuer Index mit neuem Planlauf. */
+  const [indexFrage, setIndexFrage] = useState(false);
 
   /**
    * Öffnet „Neuer Index …“. Was im Dialog sonst geändert ist, gilt mit dem
-   * neuen Index (ein Schritt im Store); Index und Eingang Soll füllen ihn vor.
+   * neuen Index (ein Schritt im Store); ein geänderter Index und ein
+   * geändertes Eingang Soll füllen ihn vor.
    */
-  const neuenIndexOeffnen = (vorschlag: { index?: string; eingangSoll?: string } = {}) => {
+  const neuenIndexOeffnen = () => {
     if (!texte.titel) {
       toast('Bitte einen Titel angeben.');
       return;
     }
     const { index: _index, eingangSoll: _eingang, ...eintrag } = werteAusForm();
-    setNeuerIndex({ ...vorschlag, eintrag });
+    setNeuerIndex({
+      index: texte.index !== (doc?.index ?? '').trim() ? texte.index : undefined,
+      eingangSoll: form.eingangSoll !== (doc?.eingangSoll ?? '') ? form.eingangSoll : undefined,
+      eintrag,
+    });
   };
 
-  const speichern = () => {
+  /**
+   * Speichert den Eintrag. Ist sein Index geändert und hat er einen aktuellen
+   * eigenen Lauf, fragt der Dialog erst nach (indexFrage); „Nur berichtigen“
+   * speichert dann mit `berichtigen` – Name und Index des Laufs gehen mit.
+   */
+  const speichern = (berichtigen = false) => {
     if (!texte.titel) {
       toast('Bitte einen Titel angeben.');
       return;
     }
+    if (indexGeaendert && !berichtigen) {
+      setIndexFrage(true);
+      return;
+    }
     const werte = werteAusForm();
+    const eintragAendern = (id: ID, w: Partial<PlanDocument>) =>
+      berichtigen ? eintragBerichtigen(id, w) : updateDocument(id, w);
 
     // Ohne eigenen Planlauf – etwa Pläne eines Verzeichnisses – bleibt es bei
     // den Stammdaten.
     if (!braucheLauf) {
       if (doc) {
-        updateDocument(doc.id, werte);
-        toast('Eintrag aktualisiert.');
+        eintragAendern(doc.id, werte);
+        toast(
+          berichtigen
+            ? `Eintrag aktualisiert – ${worte.label} des Planlaufs berichtigt (${texte.index || 'ohne'}).`
+            : 'Eintrag aktualisiert.',
+        );
       } else {
         addDocument({ ...werte, projectId: project.id });
         toast(
@@ -1155,7 +1190,7 @@ export function PlanDialog({
     }
 
     const documentId = doc ? doc.id : addDocument({ ...werte, projectId: project.id });
-    if (doc) updateDocument(doc.id, werte);
+    if (doc) eintragAendern(doc.id, werte);
     // Startet der Lauf des Verzeichnisses, trägt er den Eingang des Plans, solange das Verzeichnis keinen hat
     if (verzeichnisOhneLauf && !verzeichnisOhneLauf.eingangSoll && werte.eingangSoll) {
       updateDocument(verzeichnisOhneLauf.id, { eingangSoll: werte.eingangSoll });
@@ -1219,12 +1254,7 @@ export function PlanDialog({
               <button
                 type="button"
                 className="btn btn-sm btn-outline"
-                onClick={() =>
-                  neuenIndexOeffnen({
-                    index: texte.index !== (doc?.index ?? '').trim() ? texte.index : undefined,
-                    eingangSoll: form.eingangSoll !== (doc?.eingangSoll ?? '') ? form.eingangSoll : undefined,
-                  })
-                }
+                onClick={neuenIndexOeffnen}
                 title="Neuer Planlauf für den geänderten Stand – der bisherige bleibt als Indexstand erhalten"
               >
                 {worte.neu} …
@@ -1258,7 +1288,7 @@ export function PlanDialog({
             <button type="button" className="btn" onClick={() => schliessen()}>
               Abbrechen
             </button>
-            <button type="button" className="btn btn-primary" onClick={speichern}>
+            <button type="button" className="btn btn-primary" onClick={() => speichern()}>
               {braucheLauf ? (doc ? 'Planlauf starten' : 'Anlegen und Planlauf starten') : 'Speichern'}
             </button>
           </>
@@ -1339,7 +1369,14 @@ export function PlanDialog({
                 placeholder={form.kind === 'plan' ? 'NK-KIB-EÜ-001' : 'NK-KIB-PV-001'}
               />
             </Field>
-            <Field label={INDEX_LABEL[form.kind]} hint="bleibt leer, solange nichts vergeben ist">
+            <Field
+              label={INDEX_LABEL[form.kind]}
+              hint={
+                indexLauf
+                  ? 'eine Änderung fragt beim Speichern: nur berichtigen oder neuer Planlauf'
+                  : 'bleibt leer, solange nichts vergeben ist'
+              }
+            >
               <TextInput value={form.index} onChange={(v) => set('index', v)} placeholder="ohne" />
             </Field>
             <Field label="Titel" full>
@@ -1486,6 +1523,23 @@ export function PlanDialog({
           ) : null}
         </div>
       </Modal>
+
+      {indexFrage && doc && indexLauf ? (
+        <IndexFrage
+          run={indexLauf}
+          doc={doc}
+          eintrag={texte}
+          onClose={() => setIndexFrage(false)}
+          onBerichtigen={() => {
+            setIndexFrage(false);
+            speichern(true);
+          }}
+          onNeuerIndex={() => {
+            setIndexFrage(false);
+            neuenIndexOeffnen();
+          }}
+        />
+      ) : null}
 
       {neuerIndex && doc && indexLauf ? (
         <NeuerIndexDialog

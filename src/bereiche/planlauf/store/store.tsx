@@ -173,6 +173,12 @@ interface StoreValue {
   /* Dokumente */
   addDocument: (d: Omit<PlanDocument, 'id'>) => ID;
   updateDocument: (id: ID, patch: Partial<PlanDocument>) => void;
+  /**
+   * Ändert einen Eintrag und berichtigt Name und Index seines aktuellen Planlaufs
+   * (istAktuellerLauf) – „Nur berichtigen“ nach einem geänderten Index; der Lauf
+   * selbst bleibt, wie er ist. Ein Schritt im Store.
+   */
+  eintragBerichtigen: (id: ID, patch: Partial<PlanDocument>) => void;
   deleteDocument: (id: ID) => void;
   /**
    * Ordnet Einträge einem Planpaket zu (null = keinem). Pläne eines
@@ -622,6 +628,21 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
       return id;
     },
     updateDocument: (id, patch) => mutate((d) => ({ ...d, documents: upd(d.documents, id, patch) })),
+    eintragBerichtigen: (id, patch) =>
+      mutate((d) => {
+        const bisher = d.documents.find((x) => x.id === id);
+        if (!bisher) return d;
+        const eintrag = { ...bisher, ...patch };
+        return {
+          ...d,
+          documents: d.documents.map((x) => (x.id === id ? eintrag : x)),
+          runs: d.runs.map((r) =>
+            r.documentId === id && istAktuellerLauf(r)
+              ? { ...r, index: eintrag.index, name: planlaufName(eintrag) }
+              : r,
+          ),
+        };
+      }),
     deleteDocument: (id) => mutate((d, v) => eintraegeLoeschen(d, [id], newId, v)),
     dokumenteLoeschen: (ids) => mutate((d, v) => eintraegeLoeschen(d, ids, newId, v)),
     dokumentePaketZuweisen: (ids, paketId) => mitErgebnis((d) => {
