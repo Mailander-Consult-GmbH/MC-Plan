@@ -509,9 +509,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Besetzungsdialogs – `vorhandenePerson` (gleiche E-Mail, sonst gleicher Name: nicht still doppelt
     anlegen), `identitaetGeaendert` (Name oder E-Mail überschrieben: berichtigen oder neue Person –
     was eine neue Person von der bisherigen übernimmt, sagt allein `angabenFuerNeuePerson`: Name,
-    E-Mail und Geändertes, Persönliches nie, die Organisation nur bei gleicher Firma; ein neues Feld
-    der Angaben braucht einen Eintrag in `ANGABE_GEHOERT`), `besetzungsWechsel` (welche offenen Schritte laufender Planläufe die Person wechseln – gerechnet
-    mit `zustaendigkeitenNachziehen`, keine eigene Zuständigkeitsregel) und `anstehendeBehalten`
+    E-Mail und jedes geänderte Feld; Unverändertes zur Person (Anrede, Telefon, Mobil, Notiz) nie,
+    Unverändertes zur Organisation nur bei gleicher Firma; ein neues Feld der Angaben braucht einen
+    Eintrag in `ANGABE_GEHOERT`), `besetzungsWechsel` (welche offenen Schritte laufender Planläufe
+    die Person wechseln – gerechnet mit `zustaendigkeitenNachziehen`, keine eigene
+    Zuständigkeitsregel) und `anstehendeBehalten`
     (anstehende bleiben von Hand bei der bisherigen Person),
   * `domain/funktionErkennen.ts` Funktion aus dem Text einer Liste erkennen (`funktionErkennen`:
     genau, frühere, gleichbedeutende, volle Bezeichnung mit Gewerk, eindeutiges Kürzel – geraten
@@ -577,7 +579,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     erkennt `codierungSchluessel`, doppelte nennt `gleicheCodierung` für einen Eintrag
     (Eintragsdialog, Kurzdialog „Neues Planverzeichnis“ – beide mit dem Baustein
     `CodierungsHinweise` in `Plaene.tsx`) und `codierungsGruppen` für alle auf einmal (Planliste,
-    Import – nicht `gleicheCodierung` je Eintrag über alle, das ist quadratisch): sie fragen nur diese; die Einträge einer Kategorie bleiben Text –
+    Import – nicht `gleicheCodierung` je Eintrag über alle, das ist quadratisch): sie fragen nur
+    diese; die Einträge einer Kategorie bleiben Text –
     der Editor `PlancodierungEditor.tsx`/`CodierungsKatalog.tsx` liest sie mit `eintraegeLesen` und
     schreibt sie mit `eintraegeSchreiben` verlustfrei zurück). Die G-Nummer (`Project.gNummer`) teilt das
     Register mit der Baubetriebsplanung (`RegisterProjekt.gNummer`, `null` = noch unbekannt),

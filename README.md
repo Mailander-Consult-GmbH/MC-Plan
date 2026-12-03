@@ -428,9 +428,9 @@ die Groß- und Kleinschreibung zu ändern, zählt nicht), fragt der Dialog „Na
 nach: **Angaben berichtigen** – dieselbe Person, die Kurzmeldung sagt „Angaben von … berichtigt.“ –
 oder **Neue Person anlegen**: Sie übernimmt die Funktion, die bisherige bleibt mit ihren Angaben im
 Projekt. Die neue Person bekommt Vorname, Nachname, E-Mail und jedes Feld, das im Formular geändert
-wurde; was zur bisherigen Person selbst gehört (Anrede, Telefon, Mobil, Notiz), bleibt leer, und die
-Angaben ihrer Organisation (Firma, OE, Anschrift, SharePoint-Links) gehen nur mit, solange die Firma
-dieselbe bleibt (`angabenFuerNeuePerson` in `domain/besetzung.ts`). Was nicht übernommen wird, nennt
+wurde; was unverändert zur bisherigen Person selbst gehört (Anrede, Telefon, Mobil, Notiz), bleibt
+leer, und unveränderte Angaben ihrer Organisation (Firma, OE, Anschrift, SharePoint-Links) gehen nur
+mit, solange die Firma dieselbe bleibt (`angabenFuerNeuePerson` in `domain/besetzung.ts`). Was nicht übernommen wird, nennt
 die Rückfrage („Nicht übernommen werden Anrede, Telefon und Notiz von …“). Führt das Projekt die neue
 Person schon, fragt danach „Person schon im Projekt“ – die abgelöste Person zählt dabei nicht mit,
 und die vorhandene wird nur mit dem Eingegebenen ergänzt, nicht mit Angaben der bisherigen. Von den
