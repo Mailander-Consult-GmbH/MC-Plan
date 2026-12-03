@@ -121,11 +121,6 @@ export function wochentag(iso: ISODate | null | undefined): string {
   return d ? WOCHENTAGE[d.getDay()] : '';
 }
 
-/** "1 Tag" / "5 Tage" */
-export function tageLabel(anzahl: number): string {
-  return `${anzahl} ${Math.abs(anzahl) === 1 ? 'Tag' : 'Tage'}`;
-}
-
 /** "in 3 Tagen", "heute", "seit 2 Tagen überfällig" */
 export function relativeLabel(iso: ISODate | null): string {
   if (!iso) return 'kein Termin';
