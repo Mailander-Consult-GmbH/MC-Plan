@@ -795,7 +795,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   Momentaufnahme der Person. In der Oberfläche erledigt wird über `useSchrittStatus` und den
   Haken `ErledigtButton` (`components/SchrittStatus.tsx`, Dialog `ErledigenDialog`) – nicht
   nachbauen: Er erledigt nie stillschweigend, sondern fragt nach Schritt, Antwort und Tag (Ist
-  höchstens heute). Verlässt eine Zeile nach dem Erledigen die Liste, trägt die Liste
+  höchstens heute). Kann eine Zeile nach dem Erledigen die Liste verlassen, trägt die Liste
   `data-fokus-liste` – dann geht der Fokus an den nächsten Haken (`fokusInListeHalten`, ruft der
   Haken selbst auf); eine neue Liste mit Haken braucht nur das Attribut. Ein Soll von Hand
   (`sollManuell`, freiwillig mit `sollGrund`/`sollSeite`) ist keine Abweichung vom Workflow –

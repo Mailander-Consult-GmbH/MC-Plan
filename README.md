@@ -1213,9 +1213,10 @@ Start heute. Beginnt der Workflow mit *Eingang PLM*, steht im Ergebnis auch der 
 Planerstellung** (Übergabe abzüglich der Frist dieses Schritts); liegt er vor heute, warnt der
 Rechner – etwa „Der Beginn der Planerstellung läge vor heute – dem Planer bleiben bis zur spätesten
 Übergabe nur 3 von 10 Arbeitstagen.“ (bei einem Tag „bleibt … nur 1 von …“; bleibt keiner: „Die
-späteste Übergabe wäre schon heute – für die Planerstellung bleibt keiner der 10 Arbeitstage.“ bzw.
-„Bis zur spätesten Übergabe liegt kein Arbeitstag mehr – …“, bei einer Frist von einem Tag „…
-bleibt nicht einmal 1 Arbeitstag.“) – und nennt Übergabe und frühestes Ende, wenn der Planer ab
+späteste Übergabe wäre schon heute – für die Planerstellung bleibt keiner der 10 Arbeitstage.“,
+vorwärts ohne „späteste“; liegen bis zur eingegebenen Übergabe nur noch Wochenende oder Feiertage:
+„Bis zur Übergabe liegt kein Arbeitstag mehr – …“; bei einer Frist von einem Tag „… bleibt nicht
+einmal 1 Arbeitstag.“) – und nennt Übergabe und frühestes Ende, wenn der Planer ab
 heute die volle Frist bekommt („Bei voller Frist ab heute: Übergabe am …, Ende des Planlaufs
 frühestens am …“; `planerstellungKnapp` in `domain/terminrechner.ts`). Bei Arbeitstagen zählt die
 verbleibende Zeit in Arbeitstagen ab heute. Das Ergebnis lässt sich drucken – mit diesen Hinweisen.
@@ -1330,7 +1331,9 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Zwei Umfänge:
   abgebrochenen Lauf stehen die nicht erledigten Schritte als **„Entfällt (Planlauf abgebrochen)“**
   – ebenfalls grau, ohne Ampel und ohne voraussichtliche Termine (ein schon fester Eingang und sein
   Soll bzw. ein Soll von Hand bleiben) –, darunter die Zeile *Planlauf abgebrochen* mit Datum und
-  Grund. Nie erreichte Schritte – auch eines abgeschlossenen Laufs – erscheinen nicht.
+  Grund. Schritte abseits des Wegs, den der Lauf genommen hat bzw. nehmen würde (etwa hinter dem
+  nicht gewählten Ausgang einer Entscheidung), erscheinen bei keinem Lauf – auch nicht bei einem
+  abgeschlossenen.
 
 Beides jeweils als **Excel** (.xlsx, ohne zusätzliche Programmbibliothek erzeugt) und als **PDF**
 über den Druckdialog des Browsers („Als PDF sichern“). Das PDF der Kurzfassung sieht aus wie die
