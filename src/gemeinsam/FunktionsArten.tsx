@@ -16,7 +16,7 @@
  * Arten, Reihenfolge und Namen kommen aus `funktionskatalog.ts`.
  */
 import { useEffect } from 'react';
-import { Badge } from '../shared/ui';
+import { Badge, Reiter } from '../shared/ui';
 import { FUNKTIONS_ARTEN, artInfo, artRang, artText } from './funktionskatalog';
 import './gemeinsam.css';
 
@@ -49,32 +49,21 @@ export function ArtReiter({
   const vorhanden = [...new Set(arten.map((a) => artInfo(a).id))].sort((a, b) => artRang(a) - artRang(b));
   const aktiv = artWahlGueltig(wahl, vorhanden);
   return (
-    <div className="tabs gem-artreiter" role="group" aria-label="Art der Funktion">
-      <button
-        type="button"
-        className={aktiv === ALLE_ARTEN ? 'active' : ''}
-        aria-pressed={aktiv === ALLE_ARTEN}
-        onClick={() => onWahl(ALLE_ARTEN)}
-      >
-        Alle
-      </button>
-      {vorhanden.map((id) => {
-        const art = artInfo(id);
-        const n = anzahl?.(id);
-        return (
-          <button
-            key={id}
-            type="button"
-            className={aktiv === id ? 'active' : ''}
-            aria-pressed={aktiv === id}
-            title={n === undefined ? art.name : `${art.name} · ${n}`}
-            onClick={() => onWahl(id)}
-          >
-            {art.kuerzel}
-          </button>
-        );
-      })}
-    </div>
+    <Reiter
+      className="gem-artreiter"
+      gruppe="Art der Funktion"
+      gedrueckt
+      wahl={aktiv}
+      onWahl={onWahl}
+      optionen={[
+        { wert: ALLE_ARTEN, label: 'Alle' },
+        ...vorhanden.map((id) => {
+          const art = artInfo(id);
+          const n = anzahl?.(id);
+          return { wert: id, label: art.kuerzel, titel: n === undefined ? art.name : `${art.name} · ${n}` };
+        }),
+      ]}
+    />
   );
 }
 
