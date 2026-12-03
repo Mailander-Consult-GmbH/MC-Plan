@@ -427,8 +427,14 @@ einer Funktion Vorname, Nachname oder E-Mail der Person (ein bisher leeres Feld 
 die Groß- und Kleinschreibung zu ändern, zählt nicht), fragt der Dialog „Name oder E-Mail geändert“
 nach: **Angaben berichtigen** – dieselbe Person, die Kurzmeldung sagt „Angaben von … berichtigt.“ –
 oder **Neue Person anlegen**: Sie übernimmt die Funktion, die bisherige bleibt mit ihren Angaben im
-Projekt. Von den Personen ohne Funktion aus pflegt der Dialog ausdrücklich die Angaben der Person
-und fragt nicht.
+Projekt. Die neue Person bekommt Vorname, Nachname, E-Mail und jedes Feld, das im Formular geändert
+wurde; was zur bisherigen Person selbst gehört (Anrede, Telefon, Mobil, Notiz), bleibt leer, und die
+Angaben ihrer Organisation (Firma, OE, Anschrift, SharePoint-Links) gehen nur mit, solange die Firma
+dieselbe bleibt (`angabenFuerNeuePerson` in `domain/besetzung.ts`). Was nicht übernommen wird, nennt
+die Rückfrage („Nicht übernommen werden Anrede, Telefon und Notiz von …“). Führt das Projekt die neue
+Person schon, fragt danach „Person schon im Projekt“ – die abgelöste Person zählt dabei nicht mit,
+und die vorhandene wird nur mit dem Eingegebenen ergänzt, nicht mit Angaben der bisherigen. Von den
+Personen ohne Funktion aus pflegt der Dialog ausdrücklich die Angaben der Person und fragt nicht.
 
 Gibt eine Besetzung **offene Schritte laufender Planläufe an eine andere Person**, fragt der Dialog
 „Zuständigkeit wechselt“ vorher, wie viele es sind und wie viele davon gerade anstehen („Damit gehen
@@ -572,7 +578,10 @@ Abschnitt *Ablauf dieses Planlaufs* zeigt seinen Standardverlauf als Punktkette.
 Workflow** öffnet sich derselbe Workflow-Editor wie unter *Workflows*, um die Schritte nur für
 diesen Lauf anzupassen (Kennzeichen *Individuell angepasst*, zurück über *Auf Workflow
 zurücksetzen*); der Workflow selbst bleibt unverändert. Ein Planverzeichnis, das beim Anlegen eines Plans über
-*+ Neues Planverzeichnis anlegen …* entsteht, fragt Codierung und Titel ab; sein Planlauf startet
+*+ Neues Planverzeichnis anlegen …* entsteht, fragt Codierung und Titel ab – mit denselben Hinweisen
+unter der Codierung wie der Eintragsdialog („Codierung bereits vorhanden – …“ und die Abweichungen vom
+Schema der Plancodierung; sie sperren das Anlegen nicht, *Neuer Index …* bietet nur der
+Eintragsdialog an); sein Planlauf startet
 mit dem Speichern des Plans (**Anlegen und Planlauf starten**) nach dem Workflow im Dialog, und der
 Plan läuft darin mit. Wird der Plan nicht gespeichert oder ein anderes Verzeichnis gewählt, entfällt
 das angelegte Verzeichnis wieder. Ebenso startet ein vorhandenes gebündeltes Verzeichnis, das noch
@@ -614,7 +623,9 @@ dabei gewählt und entfällt erst beim Schließen.
 
 **Plancodierung prüfen:** Legt das Pflichtenheft ein Schema fest, prüft die Planliste die Codierung
 jedes Plans und Planverzeichnisses (siehe *Pflichtenheft*, Anlage *Plancodierung*) und meldet eine
-Codierung, die mehrere Einträge tragen („Codierung mehrfach vergeben – auch „…“.“). Abweichende
+Codierung, die mehrere Einträge tragen („Codierung mehrfach vergeben – auch „…“.“; gesucht wird
+einmal gruppiert, neu gerechnet nur, wenn sich die Einträge ändern – die Suche bleibt auch bei
+langen Listen flüssig). Abweichende
 Einträge tragen ein oranges Warnzeichen mit den Gründen im Tooltip; die Unterzeile der Karte zählt
 sie („… von der Plancodierung ab“), das Kästchen **Weicht von der Plancodierung ab (n)**
 neben der Suche zeigt nur sie, und **Abweichungen als Excel** im Kopf der Karte gibt sie mit den
@@ -2450,7 +2461,8 @@ src/
                      ändern (funktionAendern, standardFunktionAendern – Umbenennen zieht
                      Schritte und E-Mail-Regeln mit)
         besetzung.ts Besetzung der Funktionen eines Projekts: Funktion besetzen, Person ersetzen,
-                     Person schon im Projekt, geänderte Angaben, Wechsel offener Schritte
+                     Person schon im Projekt, geänderte Angaben (was eine neue Person von der
+                     bisherigen übernimmt), Wechsel offener Schritte
         funktionErkennen.ts  Funktion aus dem Text einer Liste erkennen (volle Bezeichnung, Kürzel,
                      gleichbedeutende Bezeichnung) und ähnliche vorschlagen – Funktionen-Import
         abgleich.ts  Selektiver Abgleich mit einer Sicherung
@@ -2475,7 +2487,8 @@ src/
         pflichtenheftVorlagen.ts  Mitgelieferte Vorlagen je Geschäftsbereich
         ablaufDiagramm.ts  Ablaufdiagramm eines Workflows als SVG (Anlage „Planläufe“)
         plancodierung.ts   Plancodierung: Kataloge lesen und schreiben, mitgelieferte Kataloge,
-                     Prüfung (auch der Codierungen der Planliste, doppelte), Druckfassung
+                     Prüfung (auch der Codierungen der Planliste, doppelte – für alle Einträge
+                     einmal gruppiert), Druckfassung
         planlisteImport.ts  Excel-Import der Planliste: Art lesen, Abgleich einer Zeile mit dem
                      Bestand (neu, ändert, neuer Index, unverändert), Schritte ohne Person
       store/
