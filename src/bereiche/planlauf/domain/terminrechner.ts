@@ -38,6 +38,12 @@ export const ANKER_LABEL: Record<AnkerArt, string> = {
   start: 'Start des Planlaufs',
 };
 
+/** Der Anker mit Artikel am Satzanfang: „Die Übergabe …“ bzw. „Der Start …“. */
+export const ANKER_MIT_ARTIKEL: Record<AnkerArt, string> = {
+  uebergabe: `Die ${ANKER_LABEL.uebergabe}`,
+  start: `Der ${ANKER_LABEL.start}`,
+};
+
 /** Beginnt der Workflow mit „Eingang PLM“, ist der Anker die Übergabe, sonst der Start. */
 export function ankerArtVon(steps: ProcessTemplateStep[]): AnkerArt {
   const erster = steps[0];
@@ -108,6 +114,15 @@ export interface TerminrechnerErgebnis {
   zeilen: TerminZeile[];
   /** Rückwärts: der Anker läge vor heute – frühestes Ende bei Übergabe (bzw. Start) heute. */
   vergangenheit: { anker: ISODate; fruehestesEnde: ISODate | null } | null;
+  /**
+   * Der Beginn der Planerstellung läge vor heute (nur bei Übergabe als Anker):
+   * Dem Planer bleiben bis zur Übergabe nur `verbleibend` der `frist` Tage (in
+   * der Einheit der Fristen). Dazu die Übergabe bei voller Frist ab heute und
+   * das früheste Ende am Ziel von dort aus. Vorwärts nur, wenn die Übergabe
+   * nicht vor heute liegt; rückwärts auch dann (`vergangenheit`, ergänzt um
+   * das Ende bei voller Frist).
+   */
+  planerstellungKnapp: { verbleibend: number; frist: number; uebergabe: ISODate; fruehestesEnde: ISODate | null } | null;
   /** Vorwärts: das eingegebene Datum liegt vor heute. */
   datumVorHeute: boolean;
 }
@@ -237,6 +252,7 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
     dauer: null,
     zeilen: [],
     vergangenheit: null,
+    planerstellungKnapp: null,
     datumVorHeute: false,
   };
   if (e.steps.length === 0) return { ...basis, zustand: 'leer' };
@@ -314,6 +330,22 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
   const erster = e.steps[0];
   const planerstellung =
     ankerArt === 'uebergabe' ? { beginn: addDays(anker, -erster.fristTage, arbeitstage, feiertage), frist: erster.fristTage } : null;
+  // Beginn der Planerstellung vor heute: verglichen wird die Zeit, die dem Planer ab heute bleibt –
+  // bei Arbeitstagen zählt ein Wochenende nicht als verlorene Zeit (wie `addDays`)
+  let planerstellungKnapp: TerminrechnerErgebnis['planerstellungKnapp'] = null;
+  if (planerstellung && (anker >= heute || e.richtung === 'rueckwaerts')) {
+    const verbleibend = Math.max(0, arbeitstage ? diffArbeitstage(heute, anker, feiertage) : diffDays(heute, anker));
+    if (verbleibend < planerstellung.frist) {
+      const uebergabe = addDays(heute, planerstellung.frist, arbeitstage, feiertage);
+      const voll = vorwaertsRechnen(uebergabe);
+      planerstellungKnapp = {
+        verbleibend,
+        frist: planerstellung.frist,
+        uebergabe,
+        fruehestesEnde: voll.fehler ? null : endeAmZiel(voll, ziel),
+      };
+    }
+  }
 
   const zeilen: TerminZeile[] = sim.ausfuehrungen.map((a, i) => {
     const planung = planerstellung !== null && i === 0 && a.stepId === erster.id && a.durchlauf <= 1;
@@ -349,7 +381,28 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
     dauer: { arbeitstage: diffArbeitstage(anker, ende, feiertage), kalendertage: diffDays(anker, ende) },
     zeilen,
     vergangenheit,
+    planerstellungKnapp,
     datumVorHeute: e.richtung === 'vorwaerts' && anker < heute,
+  };
+}
+
+/**
+ * Hinweis „Beginn der Planerstellung läge vor heute“ als Text – für Seite und
+ * Druck: was dem Planer bleibt und das früheste Ende bei voller Frist ab heute.
+ */
+export function planerstellungKnappText(
+  erg: Pick<TerminrechnerErgebnis, 'richtung' | 'planerstellungKnapp'>,
+  arbeitstage: boolean,
+  zielName: string | null,
+): { satz: string; voll: string; ende: string } | null {
+  const k = erg.planerstellungKnapp;
+  if (!k) return null;
+  return {
+    satz: `Der Beginn der Planerstellung läge vor heute – dem Planer bleiben bis zur ${
+      erg.richtung === 'rueckwaerts' ? 'spätesten ' : ''
+    }Übergabe nur ${k.verbleibend} von ${fristText(k.frist, arbeitstage)}.`,
+    voll: `Bei voller Frist ab heute: Übergabe am ${mitWochentag(k.uebergabe)}, ${endeLabel(zielName)} frühestens am`,
+    ende: mitWochentag(k.fruehestesEnde),
   };
 }
 
@@ -433,11 +486,17 @@ export function terminDruckHtml(e: TerminrechnerEingabe, erg: TerminrechnerErgeb
   if (kopf.szenario.length > 0) kennzahlen.push(kennzahl('Szenario', kopf.szenario.join('; ')));
   else kennzahlen.push(kennzahl('Szenario', 'Standardverlauf'));
 
+  const knapp = planerstellungKnappText(erg, e.arbeitstage, kopf.zielName);
+  const voll = knapp ? `${html(knapp.voll)} <strong>${html(knapp.ende)}</strong>.` : '';
   const hinweis = erg.vergangenheit
-    ? `<div class="hinweis">Die ${html(ANKER_LABEL[erg.ankerArt])} läge vor heute. Frühestes Ende bei ${
+    ? `<div class="hinweis">${html(ANKER_MIT_ARTIKEL[erg.ankerArt])} läge vor heute. Frühestes Ende bei ${
         erg.ankerArt === 'uebergabe' ? 'Übergabe' : 'Start'
-      } am ${html(mitWochentag(erg.vergangenheit.anker))}: <strong>${html(mitWochentag(erg.vergangenheit.fruehestesEnde))}</strong></div>`
-    : '';
+      } am ${html(mitWochentag(erg.vergangenheit.anker))}: <strong>${html(mitWochentag(erg.vergangenheit.fruehestesEnde))}</strong>${
+        voll ? `. ${voll}` : ''
+      }</div>`
+    : knapp
+      ? `<div class="hinweis">${html(knapp.satz)} ${voll}</div>`
+      : '';
 
   const zeilen = erg.zeilen
     .map((z) => {

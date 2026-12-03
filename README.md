@@ -184,7 +184,8 @@ hochzählen, damit installierte Fassungen die neuen Dateien laden.
 Ein Fenster, das vor einer Veröffentlichung geöffnet wurde (Browser-Tab oder installierte App),
 zeigt bis zum Neuladen weiter die alte Fassung. Deshalb trägt jeder Build eine Kennung aus Commit
 (`GITHUB_SHA` im Workflow) und Bauzeit (`vite.config.ts`): Sie steht als `fassung.json` neben der
-`index.html` und im Programm selbst. Die Anwendung vergleicht beide beim Start, wenn das Fenster
+`index.html` und im Programm selbst (daneben `dateien.json` mit der Liste der Programmdateien für
+den Offline-Start, siehe [Als App installieren](#als-app-installieren-pwa)). Die Anwendung vergleicht beide beim Start, wenn das Fenster
 wieder in den Vordergrund kommt, und alle fünf Minuten (`useNeueFassung` in `src/shared/pwa.ts`).
 Weichen sie ab, erscheint unten rechts **„Neue Fassung von KaPlan verfügbar“** mit **Neu laden**
 und **Später** (`src/shell/NeueFassung.tsx`). Dialoge und die aufgeklappte Seitenleiste liegen
@@ -201,7 +202,7 @@ funktionieren Direktaufrufe und das Neuladen ohne zusätzliche Serverregeln.
 
 ## Als App installieren (PWA)
 
-Die Anwendung ist eine installierbare Progressive Web App und läuft nach dem ersten Aufruf auch
+Die Anwendung ist eine installierbare Progressive Web App und startet nach dem ersten Aufruf auch
 ohne Netzverbindung – die Daten liegen ohnehin lokal im Browser.
 
 * **iPhone/iPad (Safari):** Teilen → *Zum Home-Bildschirm*
@@ -221,8 +222,20 @@ Enthalten sind `manifest.webmanifest`, App-Symbole auf einer dunkelblauen Kachel
 gültige Antwort ersetzt die zwischengespeicherte Startseite, eine Fehlerseite nicht – und
 bei fehlender Verbindung aus dem Zwischenspeicher beantwortet, Programmdateien (gehashte Namen unter
 `assets/`) kommen direkt aus dem Zwischenspeicher. Logos und Symbole werden wie Seitenaufrufe zuerst
-aus dem Netz geladen – ein unter gleichem Namen ausgetauschtes Logo erscheint also sofort. Der Service Worker ist nur im Produktionsbuild aktiv, in der Entwicklung
-stört er also nicht.
+aus dem Netz geladen – ein unter gleichem Namen ausgetauschtes Logo erscheint also sofort. Damit
+KaPlan schon nach dem **ersten** Aufruf ohne Netz startet, legt der Service Worker die Hülle
+(`SHELL`) und alle Programmdateien des Builds selbst ab (`vorhalten`) – beim Installieren und bei
+jedem Start der Anwendung (Nachricht „vorhalten“ aus `src/shared/pwa.ts`); welche Dateien zum Build
+gehören, liest er aus `dateien.json`, die der Build neben die `index.html` schreibt (Plugin
+„kaplan-dateien“ in `vite.config.ts`). Gesucht wird im Zwischenspeicher ohne Rücksicht auf
+`Vary` (`ignoreVary`), weil die Seite ihre Programmdateien mit `crossorigin` lädt. Startet der Build
+trotzdem nicht – ohne Netz vor dem ersten Aufruf oder weil eine Programmdatei fehlt –, zeigt die
+`index.html` statt des Hinweises für Entwickler einen Text für Anwender: „KaPlan konnte nicht
+starten“ mit „Ohne Netzverbindung startet KaPlan erst, nachdem es auf diesem Gerät einmal mit Netz
+geöffnet wurde. …“ bzw. „Die Programmdateien ließen sich nicht laden. …“. Der Hinweis für
+Entwickler (die gebaute Anwendung fehlt in `app/`) bleibt für den Fall, dass der Quellcode statt
+des Builds ausgeliefert wird. Der Service Worker ist nur im Produktionsbuild aktiv, in der
+Entwicklung stört er also nicht.
 
 Die **Seitenleiste** jedes Bereichs ist eine Karte wie die Kacheln des Inhalts. Unter den
 Menüpunkten stehen die markierten Projekte **zweizeilig**: neben dem Ordnersymbol oben klein die
@@ -528,7 +541,12 @@ VA oder freie Eingabe), Planungsphase (Entwurfs-, Genehmigungs- oder Ausführung
 der Soll-Termin für den Eingang und eine Bemerkung geführt. Plancodierung, Index, Titel, Gewerk und
 Planungsphase – beim Planpaket Name, Kurzzeichen und Gewerk – werden ohne Leerzeichen am Rand
 gespeichert, damit der Name des Planlaufs, die Besetzung nach Gewerk und das Wiedererkennen im
-Excel-Import stimmen.
+Excel-Import stimmen. Ein Gewerk, das nur anders geschrieben ist als in der Gewerkeliste („lst“
+statt „LST“), ist dasselbe: Gespeichert wird es – im Dialog eines Eintrags, im Planpaket, in der
+Sammelaktion *Gewerk/Planungsphase …* und im Excel-Import – in der Schreibweise der Liste
+(`gewerkWieInListe`), und die Besetzung nach Gewerk (Funktion des Schritts, zuständige Person,
+Seite im Terminnachweis) sieht über Groß- und Kleinschreibung hinweg (`gleichesGewerk` in
+`domain/engine.ts`).
 
 Pläne lassen sich einem **Planpaket oder Planverzeichnis unterordnen**. Wie die Pläne eines
 **Planverzeichnisses** laufen, legt das Verzeichnis fest (siehe nächster Abschnitt). In der
@@ -547,8 +565,9 @@ Wird ein Paket gelöscht, bleiben seine Einträge mit ihren Planläufen erhalten
 auch Name, Kurzzeichen und Gewerk des Pakets. Frühere Adressen der eigenen Seite *Planpakete*
 führen auf die Planliste.
 
-**Zu jedem Eintrag mit eigenem Lauf gehört genau ein laufender Planlauf – er startet immer
-automatisch.** Er entsteht zusammen mit dem Eintrag: Im selben Dialog wird der Workflow gewählt; der
+**Zu jedem Eintrag mit eigenem Lauf gehört genau ein aktueller Planlauf – er startet immer
+automatisch.** Aktuell ist der laufende bzw. abgeschlossene Lauf, an dessen Stelle weder ein
+neuer Index noch ein Neustart getreten ist (siehe *Planänderung: neuer Index*). Er entsteht zusammen mit dem Eintrag: Im selben Dialog wird der Workflow gewählt; der
 Abschnitt *Ablauf dieses Planlaufs* zeigt seinen Standardverlauf als Punktkette. Über **Individueller
 Workflow** öffnet sich derselbe Workflow-Editor wie unter *Workflows*, um die Schritte nur für
 diesen Lauf anzupassen (Kennzeichen *Individuell angepasst*, zurück über *Auf Workflow
@@ -561,8 +580,46 @@ nie einen Planlauf hatte, ihn mit dem ersten Plan, der darin gespeichert wird. D
 lässt sich über die Spaltenüberschriften sortieren; den Stand der Abläufe zeigt der Reiter
 **Planläufe**. Ein Klick auf die Zeile öffnet den Eintrag.
 
+**Planliste und Planlauf sind verknüpft:** Die Spalte **Planlauf** zeigt den Status des
+maßgeblichen Laufs (der aktuelle – *Laufend* oder *Abgeschlossen* –, sonst *Abgebrochen*) als Verweis – ein Klick
+öffnet den Lauf, bei Plänen, die im Verzeichnis mitlaufen, den des Verzeichnisses (*im
+Verzeichnis*); ohne Lauf steht *nicht gestartet*. Der Dialog eines Eintrags nennt oben, wo er im
+Planlauf steht – „Für diesen Eintrag läuft der Planlauf …“, „… ist am … abgeschlossen.“ bzw. „…
+wurde am … ersatzlos abgebrochen …“ samt Grund; beim Plan, der im Verzeichnis mitläuft, ebenso nach
+dem Stand des Verzeichnislaufs („Dieser Plan lief im Planlauf des Verzeichnisses mit.“, sobald der
+nicht mehr läuft) – und bietet **Planlauf öffnen**, beim aktuellen eigenen Lauf zudem **Neuer
+Index …** bzw. **Neue Ausgabe …**. Ab dem zweiten Planlauf eines Eintrags listet der Dialog unter
+*Indexstände* alle seine Planläufe. Umgekehrt öffnet **Eintrag bearbeiten …** im Kopf des
+Planlaufs denselben Dialog.
+
 Die Feldbezeichnungen richten sich nach der Art: **Plancodierung** beim Plan, **Name Planpaket**
 beim Paket und **Codierung** beim Verzeichnis, wo statt *Index* die **Ausgabe** geführt wird.
+
+**Neuer Eintrag:** In der Auswahl des Workflows stehen die **Projektvarianten zuerst** und
+gekennzeichnet („… (Projektvariante, … Schritte)“, Gruppen *Projektvarianten* und *Übergreifende
+Workflows*); vorgewählt ist der **zuletzt im Projekt verwendete** Workflow – der des jüngsten
+Planlaufs, ohne Planlauf die erste Projektvariante (`components/workflowAuswahl.ts`; ebenso im
+Dialog *Neuer Index* und im Excel-Import). Gibt das Pflichtenheft eine Plancodierung vor, zeigt
+das Feld einen Beispielcode als Platzhalter (beim Planverzeichnis mit „PV“ als Planart) und nennt
+beim Eintippen darunter die Gründe einer Abweichung. Trägt schon ein Eintrag die Codierung (ohne
+Rücksicht auf Groß- und Kleinschreibung), warnt der Dialog „Codierung bereits vorhanden – …
+„…“ (Index …)“; hat dieser Eintrag einen aktuellen eigenen Planlauf, fragt er „Neuen Index
+anlegen“ bzw. „Neue Ausgabe anlegen“ und bietet **Neuer Index …** bzw. **Neue Ausgabe …** – derselbe Dialog wie im Planlauf,
+vorbelegt mit Index und Eingang Soll aus dem Dialog; so entsteht kein zweiter Eintrag. Mit dem
+Haken **Weiteren Eintrag anlegen** im Fuß bleibt der Dialog nach dem Anlegen offen: Planpaket,
+Planverzeichnis, Gewerk, Planungsphase und Workflow bleiben stehen, Codierung, Titel, Index, Eingang
+Soll und Bemerkung werden geleert, und der Cursor steht wieder in der Plancodierung. Ein aus der
+Auswahl angelegtes Planverzeichnis, das noch kein Eintrag nutzt (etwa nach *Neuer Index …*), bleibt
+dabei gewählt und entfällt erst beim Schließen.
+
+**Plancodierung prüfen:** Legt das Pflichtenheft ein Schema fest, prüft die Planliste die Codierung
+jedes Plans und Planverzeichnisses (siehe *Pflichtenheft*, Anlage *Plancodierung*) und meldet eine
+Codierung, die mehrere Einträge tragen („Codierung mehrfach vergeben – auch „…“.“). Abweichende
+Einträge tragen ein oranges Warnzeichen mit den Gründen im Tooltip; die Unterzeile der Karte zählt
+sie („… von der Plancodierung ab“), das Kästchen **Weicht von der Plancodierung ab (n)**
+neben der Suche zeigt nur sie, und **Abweichungen als Excel** im Kopf der Karte gibt sie mit den
+Gründen als Liste aus (Nr., Art, Plancodierung / Name, Index/Ausgabe, Titel, Gewerk,
+Planverzeichnis, Hinweise zur Codierung).
 
 **Farbige Bezeichnungen:** Steht in einem Planlauf noch der Schritt **Eingang PLM** aus, ist der
 Plan angekündigt, aber noch nicht eingegangen – seine Bezeichnung steht in Planliste und
@@ -579,7 +636,10 @@ Pläne folgen dem Paket ihres Verzeichnisses), **Neues Planpaket aus Auswahl …
 **Gewerk/Planungsphase …** (ein leeres Feld bleibt unverändert), **Löschen …** und **Auswahl
 aufheben**. Die Rückfrage zum Löschen nennt jedes Verzeichnis mit oder ohne seine Pläne, die Zahl
 der Planläufe – davon die mit Ist-Daten bzw. Protokoll –, die künftigen Einzelpläne und bietet
-**Sicherung vorher herunterladen**.
+**Sicherung vorher herunterladen**. Dieselbe Rückfrage stellt **Löschen** im Dialog eines einzelnen
+Eintrags; **Lauf löschen** im Planlauf fragt ebenso nach (mit Warnung bei Ist-Daten bzw. Protokoll;
+der Eintrag bleibt in der Planliste). Hat ein laufender Lauf schon Ist-Daten bzw. Protokoll, bieten
+beide Rückfragen **Stattdessen ersatzlos abbrechen …** an – dann bleibt der Nachweis erhalten.
 
 ### Planverzeichnisse: gebündelt oder Pläne einzeln
 Jedes Planverzeichnis läuft auf eine von zwei Arten:
@@ -614,15 +674,43 @@ Planlauf weiter.
 **Excel-Import:** Planlisten lassen sich als `.xlsx` oder `.csv` einlesen. Erwartete Spalten:
 *Art · Plancodierung / Name · Index/Ausgabe · Titel · Gewerk · Planungsphase · Planpaket ·
 Planverzeichnis · Eingang Soll · Datum Ausgabe · Workflow · Bemerkung* (frühere Schreibweisen wie
-*Name PlanVZ* werden weiter erkannt). Genannte, aber noch nicht vorhandene Planpakete und
-Planverzeichnisse entstehen beim Import; ein neues Verzeichnis übernimmt das früheste *Eingang Soll*
-seiner Pläne. Verweise auf Pakete und Verzeichnisse gelten über Codierung bzw. Kurzzeichen oder
-Titel, auch auf Einträge derselben Datei. **Jeder Eintrag mit eigenem Planlauf startet ihn beim
-Import** – auch Zeilen ohne Codierung, ein dabei neu angelegtes Planverzeichnis und ein vorhandenes
-gebündeltes Verzeichnis, das noch nie einen Lauf hatte: nach dem in *Workflow* genannten Workflow,
-sonst nach dem im Dialog unter *Workflow für Einträge ohne Angabe* gewählten. Die Vorschau nennt je
-Zeile den Workflow bzw. *läuft im Verzeichnis mit* und weist auf Bezeichnungen hin, die in der Datei
-mehrfach vorkommen.
+*Name PlanVZ* werden weiter erkannt). In *Art* steht Plan (auch leer), Planpaket („Paket“, „PP“)
+oder Planverzeichnis („Verzeichnis“, „PV“, „VZ“, „Plan VZ“). Genannte, aber noch nicht vorhandene
+Planpakete und Planverzeichnisse entstehen beim Import; ein neues Verzeichnis übernimmt das
+früheste *Eingang Soll* seiner Pläne. Verweise auf Pakete und Verzeichnisse gelten über Codierung
+bzw. Kurzzeichen oder Titel – wie der Abgleich ohne Groß- und Kleinschreibung und „.pdf“ –, auch
+auf Einträge derselben Datei. **Jeder neue Eintrag mit eigenem
+Planlauf startet ihn beim Import** – auch Zeilen ohne Codierung, ein dabei neu angelegtes
+Planverzeichnis und ein vorhandenes gebündeltes Verzeichnis, das noch nie einen Lauf hatte: nach
+dem in *Workflow* genannten Workflow, sonst nach dem im Dialog unter *Workflow für Einträge ohne
+Angabe* gewählten (vorgewählt ist der zuletzt im Projekt verwendete).
+
+Eine **fortgeschriebene Planliste lässt sich erneut einlesen**: Jede Zeile wird über die
+Codierung (ohne Groß- und Kleinschreibung und „.pdf“; ein Planpaket über Name oder Kurzzeichen)
+mit der Planliste abgeglichen (`zeileAbgleichen` in `domain/planlisteImport.ts`). Die Spalte
+*Abgleich* der Vorschau nennt den Stand: **neu** (wird angelegt, sein Planlauf startet),
+**ändert** (Titel, Gewerk, Planungsphase, Eingang Soll oder Datum der Ausgabe weichen ab – je
+Feld „…: … → …“; eine leere Zelle ändert nichts, das Gewerk zählt ohne Groß- und
+Kleinschreibung), **neuer Index** bzw. **neue Ausgabe** (der Eintrag hat einen aktuellen eigenen
+Planlauf und die Zeile einen anderen Index: neuer Planlauf auf demselben Weg wie *Neuer Index …*,
+mit dem *Eingang Soll* der Zeile – ohne Angabe ab heute; ein laufender Lauf wird abgebrochen, ein
+abgeschlossener bleibt) oder **unverändert** („schon in der Planliste“). Ein Index, den ein
+früherer Planlauf des Eintrags trug, gilt als älterer Stand der Liste und startet nichts. Ein
+Kästchen je Zeile entscheidet, was übernommen wird; vorgewählt sind Neues und Änderungen,
+Unverändertes lässt sich nicht wählen. Nennt die Datei eine Codierung mehrfach, zählt nur die
+erste Zeile – nichts wird doppelt angelegt.
+
+**Hinweise je Zeile** stehen unter der Bezeichnung: unbekannte Art („Art „…“ unbekannt – als Plan
+gelesen“), ein Gewerk, das das Projekt nicht führt, ein Datum, das sich nicht lesen lässt oder
+nicht gibt („31.02.2027“ – es wird nicht übernommen), eine Abweichung von der Plancodierung des
+Pflichtenhefts, eine Codierung, die in der Datei oder in KaPlan mehrfach vorkommt, und Schritte,
+für die der neue Planlauf nach der Besetzung keine Person fände („… ohne Person (…)“ mit der Zahl
+der Schritte und ihren Funktionen; beim neuen Index ohne anderen Workflow zählen Schritte nicht mit,
+deren Person im bisherigen Lauf von Hand gesetzt ist – sie geht in den neuen Lauf mit).
+Oberhalb der Tabelle zählt die Vorschau die Zeilen je Stand und die Zeilen mit Hinweisen; **Nur
+Zeilen mit Hinweis** blendet die übrigen aus. Die Abschlussmeldung nennt, was angelegt, geändert
+und mit neuem Index gestartet wurde, und die gestarteten Planläufe mit Schritten ohne Person
+(„… bitte die Besetzung im Reiter „Funktion“ prüfen.“).
 
 ### Planläufe im Projekt
 Der erste Reiter eines Projekts, **Planläufe**, zeigt Kennzahlen und die Planlaufliste; die Kacheln
@@ -988,11 +1076,19 @@ jeweiligen Lauf und sind als solche gekennzeichnet.
 * Jede vorbereitete E-Mail wird am Schritt als **Erinnerung** vermerkt („E-Mail vorbereitet am … an
   …“, das Datum zweistellig als TT.MM.JJJJ). Die Karte **Protokoll** führt alle Änderungen am Lauf – wer wann einen Schritt erledigt,
   wieder geöffnet, angepasst, eine Person gewählt oder eine E-Mail vorbereitet hat, Rücksprünge,
-  geänderte Arbeitstage, Feiertage oder Eingang Soll –, neueste zuerst; berechnete Termine
-  erscheinen dort nicht.
+  geänderte Arbeitstage, Feiertage oder Eingang Soll (an den Läufen, deren Termine sich dadurch
+  verschieben – nicht an einem Lauf, der mit derselben Änderung erst beginnt, etwa mit einem neuen
+  Index), einen berichtigten Index („Index des Planlaufs berichtigt: A → B“) und die Ablösung
+  durch einen neuen Index („Planlauf ersetzt durch Index … (Planänderung)“) –, neueste zuerst;
+  berechnete Termine erscheinen dort nicht.
 * Ein Lauf kann mit Begründung **abgebrochen** werden – wahlweise **ersatzlos** oder mit **neuem
-  Index bzw. neuer Ausgabe**. Im zweiten Fall erhält der Eintrag den angegebenen Index, und der
-  Planlauf beginnt mit denselben Schritten von vorn.
+  Index bzw. neuer Ausgabe**. Im zweiten Fall fragt der Dialog dieselben Angaben ab wie **Neuer
+  Index …** (siehe *Planänderung: neuer Index*): Der Eintrag erhält den angegebenen Index und das
+  **Eingang Soll des neuen Index** (bzw. der neuen Ausgabe), und der neue Planlauf beginnt von
+  vorn – mit denselben Schritten oder einem anderen Workflow des Projekts; Termin des ersten
+  Schritts und Basisplan des neuen Laufs rechnen damit. Das bisherige Eingang Soll ist nur
+  vorbelegt, solange es nicht verstrichen ist; leer gelten die Termine ab heute. Der abgebrochene
+  Lauf behält seine Soll-Termine und sein Eingang Soll.
 * Über **Workflow ändern …** lässt sich ein laufender Planlauf mit einem anderen (oder demselben)
   Workflow **von vorn beginnen**: Workflow wählen, Schritte bei Bedarf über *Individueller Workflow* anpassen, Start und
   *Eingang Soll* setzen, optional einen Grund angeben, dann **Neu starten**. Mit **Erledigte Schritte
@@ -1010,6 +1106,44 @@ jeweiligen Lauf und sind als solche gekennzeichnet.
   sich weiterhin zum Nachschlagen öffnen, bietet dort aber keine Aktionen mehr und erscheint nicht
   in der Fristenliste. In der **Planliste** trägt der Eintrag den entsprechenden Zusatz
   (`Index B → C` bzw. `abgebrochen`).
+
+### Planänderung: neuer Index
+Ein neuer Index bzw. eine neue Ausgabe lässt sich auch **nach dem Abschluss** eines Planlaufs
+starten – etwa für eine Planänderung nach der Genehmigung. **Neuer Index …** (beim Verzeichnis
+**Neue Ausgabe …**) steht im Kopf des aktuellen Planlaufs eines Eintrags mit eigenem Lauf und im
+Dialog des Eintrags in der Planliste, für den laufenden wie für den abgeschlossenen Lauf. Der
+Dialog fragt **Index des neuen Planlaufs**, **Eingang Soll des neuen Index** (vorbelegt wie beim
+Abbruch) und **Workflow des neuen Planlaufs** ab: In der Regel durchläuft der neue Index den ganzen
+Workflow – vorgewählt ist „Wie bisher: …“ mit denselben Schritten wie im bisherigen Lauf, wählbar
+ist jeder Workflow des Projekts. Beim laufenden Lauf ist der **Grund des Abbruchs** Pflicht, beim
+abgeschlossenen ist der **Anlass der Änderung** freiwillig; **Neuen Planlauf starten** öffnet den
+neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index.
+
+* Ein **laufender** Lauf endet als *abgebrochen (neuer Index)* – wie beim Abbruch mit neuem Index.
+* Ein **abgeschlossener** Lauf bleibt abgeschlossen – mit seinem Ist, seinen Soll-Terminen und
+  seinem Terminnachweis – und trägt den Vermerk „Ersetzt durch Index … am … (Planänderung).“ mit
+  **Aktuellen Planlauf öffnen**. Er wird nicht mehr nachgerechnet und bietet weder **Wieder öffnen
+  …** noch **Basis neu festlegen …**; seine Unterzeile nennt seinen eigenen Index.
+* Beide behalten ihr **Eingang Soll**, damit ihr Terminnachweis nicht mit dem des neuen Index
+  rechnet.
+* **Ein aktueller Lauf je Eintrag:** Planlaufliste, Zähler, Fristen, Export, Kennzahlen und
+  Sammelaktionen führen nur den neuen Lauf; der ersetzte erscheint dort nicht, auch nicht unter
+  *Abgebrochen*. Wird der neue Lauf gelöscht, lässt sich der Eintrag wieder mit einem Planlauf
+  starten.
+* Die Karte **Indexstände** im Planlauf – und dieselbe Liste im Eintragsdialog – zeigt ab dem
+  zweiten Planlauf eines Eintrags alle seine Läufe je Index, den neuesten oben: Status, „aktuell ·
+  seit …“ bzw. „abgeschlossen am … · ersetzt durch Index … am …“ oder den Abbruch, und **Planlauf
+  öffnen**. Überführte Läufe (aufgeteilt, gebündelt, neu gestartet) stehen dort nicht.
+
+**Index im Eintragsdialog geändert:** Hat ein Eintrag einen aktuellen eigenen Planlauf und ändert
+sich im Dialog sein Index, fragt **Speichern** erst nach (**Index geändert** bzw. **Ausgabe
+geändert**): **Nur berichtigen** – etwa bei einem Schreibfehler – speichert den Eintrag und zieht
+Name und Index des Planlaufs nach; der Lauf bleibt, wie er ist. Trat er als neuer Index an die
+Stelle eines Vorgängers, nennt auch dessen Vermerk („ersetzt durch …“) und der Zusatz in der
+Planliste den berichtigten Index. **Neuer Index – neuer Planlauf …**
+öffnet den Dialog **Neuer Index**, vorbelegt mit dem neuen Index und einem geänderten Eingang Soll.
+**Zurück** speichert nichts. Ohne Index gibt es keinen neuen Planlauf – dann bleibt nur das
+Berichtigen.
 
 ### Terminnachweis
 Die Karte **Terminnachweis** im Planlauf zeigt den Verzug gegenüber dem **Basisplan** – dem beim
@@ -1051,7 +1185,14 @@ Richtung, Datum, Fristen, ein **Szenario** (Antwort je Entscheidung im ersten Du
 der Standardverlauf) und wahlweise ein **Zielschritt** statt des Endes. Die Zwischenergebnisse
 nennen je Schritt Eingang und Fristende, auf dem kritischen Weg „spätestens“, für die übrigen den
 Puffer; Schritte in parallelen Zweigen tragen den Zweig samt Namen („Prüfstatik · Zweig 2 von 2“).
-Das Ergebnis lässt sich drucken.
+Liegt die Übergabe bzw. der Start vor heute, nennt ein Hinweis das früheste Ende bei Übergabe bzw.
+Start heute. Beginnt der Workflow mit *Eingang PLM*, steht im Ergebnis auch der **Beginn der
+Planerstellung** (Übergabe abzüglich der Frist dieses Schritts); liegt er vor heute, warnt der
+Rechner – etwa „Der Beginn der Planerstellung läge vor heute – dem Planer bleiben bis zur spätesten
+Übergabe nur 3 von 10 Arbeitstagen.“ – und nennt Übergabe und frühestes Ende, wenn der Planer ab
+heute die volle Frist bekommt („Bei voller Frist ab heute: Übergabe am …, Ende des Planlaufs
+frühestens am …“; `planerstellungKnapp` in `domain/terminrechner.ts`). Bei Arbeitstagen zählt die
+verbleibende Zeit in Arbeitstagen ab heute. Das Ergebnis lässt sich drucken – mit diesen Hinweisen.
 
 ### Fristen & Erinnerungen
 Ein eigener Menüpunkt direkt unter **Übersicht** (Symbol Uhr, auch in der eingeklappten
@@ -1251,14 +1392,26 @@ Stammdaten, Geschäftsbereich zuerst; Auftraggeber vorbelegt mit „DB InfraGO A
 den Funktionen im Pflichtenheft steht, weitere Personen des Planlaufmanagements, Hinweis auf
 Funktionen, die in keinem Gewerk besetzt sind), **Planläufe** (Workflows per Haken, vorgewählt die
 im Projekt verwendeten – Varianten des Projekts und Workflows seiner Planläufe) und
-**Plancodierung** (Code des Projekts, vorbelegt mit dem Kürzel der Betriebsstelle). Die Schritte
+**Plancodierung** (Code des Projekts – ihn nennt der Anwender; nur bei *Personenbahnhöfe* ist er
+mit dem Kürzel der Betriebsstelle aus dem ersten Schritt vorbelegt. Ohne Code mahnt der Schritt
+ihn an – „Der Code des Projekts fehlt noch. …“ –, erstellen lässt sich das Pflichtenheft trotzdem,
+mit der Meldung „Pflichtenheft erstellt – der Code des Projekts fehlt noch.“; einen Code aus dem
+Muster setzt KaPlan nicht ein). Die Schritte
 lassen sich oben direkt anwählen. **Pflichtenheft erstellen** schreibt Projektnummer und
 Stammdaten ins Projekt und legt das Pflichtenheft aus der **Vorlage des Geschäftsbereichs** an:
 *Personenbahnhöfe* nach dem Muster Hp Herbolzheim (SharePoint), *Fahrweg* nach dem Muster
 Hochrheinbahn (Planläufe mit Eplass, EG-Prüfung, eigenes Kapitel „Planläufe“); eigene Vorlagen gibt
-es nicht, angelegt wird einmal je Projekt. Oben wechselt **Bearbeiten** / **Vorschau**; daneben
+es nicht, angelegt wird einmal je Projekt. Verweise auf Kapitel („siehe Kapitel 3“) stehen in den
+Vorlagen als fester Text, nur die Nummern der Anlagen sind Platzhalter: *Personenbahnhöfe* hat kein
+Kapitel „Planläufe“ und verweist dafür auf die Anlage „Planläufe“ (Pflichtenhefte, die vorher
+angelegt wurden, behalten ihren Text). Oben wechselt **Bearbeiten** / **Vorschau**; daneben
 steht **Als PDF ausgeben**. Fehlen Stammdaten,
-nennt ein Hinweis sie mit einem Verweis auf die Einstellungen des Projekts.
+nennt ein Hinweis sie mit einem Verweis auf die Einstellungen des Projekts. Fehlt in der
+Plancodierung der Code des Projekts, steht oben „In der Plancodierung fehlt der Code des Projekts –
+an seiner Stelle steht „…“.“ (bei Pflichtenheften aus früheren Fassungen mit dem Beispiel des
+Musters: „… noch „THZ“ aus dem Muster-Pflichtenheft.“) mit **Zur Plancodierung**, das die
+Kategorie „Projekt“ öffnet; der Hinweis verschwindet, sobald sie ein eigenes Beispiel oder einen
+Code im Katalog hat (`projektCodeFehlt` in `domain/plancodierung.ts`).
 
 * **Deckblatt** – Titel (mit Platzhaltern, Vorgabe „Pflichtenheft Planlauf“ + Planungsphase), der
   **Text unter dem Titel** (Personenbahnhöfe: Projektnummer und Projektname – die Station steht
@@ -1268,8 +1421,8 @@ nennt ein Hinweis sie mit einem Verweis auf die Einstellungen des Projekts.
   Name. Leere Felder füllt KaPlan vor (grau im Feld): aufgestellt vom Planlaufmanagement (eigener
   Kontakt, „PLM, Firma“, Datum der ersten Ausgabe), freigegeben von der Projektleitung („OE,
   Firma“); der Ort kommt aus der letzten Zeile der Anschrift. **Zuletzt geändert** wird nicht
-  eingetragen: Die Zeile erscheint ab der zweiten Ausgabe mit deren Datum und der Person, die
-  ausgegeben hat.
+  eingetragen: Die Zeile erscheint ab der zweiten Ausgabe mit dem Datum der jüngsten und der
+  Person, die sie ausgegeben hat – auch wenn diese Ausgabe keinen Eintrag im Änderungsindex hat.
 * **Kapitel** – Kapitel und Unterkapitel; die Nummern entstehen aus der Reihenfolge (nach oben,
   nach unten, entfernen, **+ Kapitel**, **+ Ansprechpartner**). Ein Klick öffnet den Abschnitt: Titel,
   Gliederung (Kapitel/Unterkapitel) und Text. Projekt- und Stammdaten stehen im Text als farbige
@@ -1309,11 +1462,15 @@ nennt ein Hinweis sie mit einem Verweis auf die Einstellungen des Projekts.
   Mitgeliefert sind die acht Kategorien des
   Muster-Pflichtenhefts (Projekt, Planungsphase, Planersteller, Planungsfachbereich,
   Planungsobjekt, Planart, laufende Nummer, Index) mit ihren Katalogen; die Kategorie „Projekt“
-  füllt ein neues Pflichtenheft mit dem Code des Projekts aus dem Assistenten (Vorgabe: Kürzel der
-  Betriebsstelle) samt Station bzw. bei Fahrweg Projektname. Legt das
-  Pflichtenheft ein Schema fest, prüft die **Planliste** die Plancodierung jedes Plans
-  (`plancodePruefen`): Weicht sie ab, steht neben der Nummer ein oranges Warnzeichen, sein Tooltip
-  nennt die Gründe – unzulässige Zeichen (erlaubt sind a–z, A–Z, Ziffern, „-“ und „_“, die Endung
+  füllt ein neues Pflichtenheft mit dem Code des Projekts aus dem Assistenten (bei
+  *Personenbahnhöfe* vorbelegt mit dem Kürzel der Betriebsstelle) samt Station bzw. bei Fahrweg
+  Projektname. Ohne Code bleibt sie leer – in der Kette und in der Druckfassung steht dort „…“, und
+  die Planliste prüft die erste Stelle nicht; auch das leere Feld „Beispiel“ zeigt dort keinen
+  fremden Code, sondern nur „Code“ (`istProjektKategorie`). Legt das
+  Pflichtenheft ein Schema fest, prüft die **Planliste** die Plancodierung jedes Plans und
+  Planverzeichnisses (`plancodePruefen`, `schemaHinweise`) – ebenso der Eintragsdialog beim
+  Eintippen und die Vorschau des Excel-Imports: Weicht sie ab, steht neben der Nummer ein oranges
+  Warnzeichen, sein Tooltip nennt die Gründe – unzulässige Zeichen (erlaubt sind a–z, A–Z, Ziffern, „-“ und „_“, die Endung
   .pdf zählt nicht), falsche Zahl der Kategorien (ohne den Index, den die Planliste in einem
   eigenen Feld führt, ist eine weniger erlaubt), Codes, die der Katalog nicht kennt (nur bei
   Katalogen mit Codes; nach „-“ ist die Gliederung frei), eine laufende Nummer mit falscher
@@ -1322,13 +1479,21 @@ nennt ein Hinweis sie mit einem Verweis auf die Einstellungen des Projekts.
 * **Ausgaben und Änderungsindex** – **Als PDF ausgeben** vermerkt jede Ausgabe. Die erste gilt als
   Aufstellung (Dialog „Pflichtenheft ausgeben“). Danach vergleicht KaPlan den Inhalt mit dem Stand
   der letzten Ausgabe – Deckblatt, Titel und Text jedes Kapitels mit eingesetzten Platzhaltern, jede
-  Zeile der Ansprechpartner, jeder Workflow, jede Kategorie der Plancodierung; Unterschriften und
-  Kapitelnummern zählen nicht – und schlägt im Dialog „Änderungen vermerken“ die Einträge vor, etwa
+  Zeile der Ansprechpartner, jeder Workflow, jede Kategorie der Plancodierung; Unterschriften,
+  Kapitelnummern und die Nummern der Anlagen im Text zählen nicht (kommt ein Kapitel hinzu, rücken
+  die Anlagen nach, ohne dass die Kapitel, die sie nennen, als geändert gelten; ein Stand aus einer
+  früheren Fassung wird mit den damaligen Nummern verglichen, `offeneAenderungen`) – und schlägt im
+  Dialog „Änderungen vermerken“ die Einträge vor, etwa
   „Kap. 5.4 · Prüfstatiker OLA eingetragen“, „Anl. 11.1.2 · Planlauf „…“ geändert“ (änderbar,
-  abwählbar). **Vermerken und ausgeben** hält die Ausgabe fest und druckt. **Als Vorabzug drucken**
+  abwählbar). **Vermerken und ausgeben** hält die Ausgabe fest und druckt – jede so bestätigte
+  Ausgabe, auch wenn alle Einträge abgewählt sind: Dann sagt der Dialog „Kein Eintrag gewählt: Die
+  Ausgabe wird ohne Eintrag im Änderungsindex vermerkt. …“, die Meldung lautet „Ausgabe ohne Eintrag
+  im Änderungsindex vermerkt.“, „Zuletzt geändert“ erhält das Datum, und abgewählte Änderungen
+  werden nicht wieder vorgeschlagen. **Als Vorabzug drucken**
   (bei der ersten Ausgabe wie bei jeder weiteren) druckt nur: Nichts wird vermerkt, das Deckblatt
   trägt „Vorabzug vom … – nicht ausgegeben, Änderungen nicht vermerkt“, der Fuß jeder Seite
-  „Vorabzug vom … – nicht ausgegeben“. Ohne Änderung seit der letzten Ausgabe druckt KaPlan sofort. Die Karte zeigt, was sich seit der letzten
+  „Vorabzug vom … – nicht ausgegeben“. Ohne Änderung seit der letzten Ausgabe druckt KaPlan sofort
+  – ein Nachdruck des ausgegebenen Stands, keine neue Ausgabe. Die Karte zeigt, was sich seit der letzten
   Ausgabe geändert hat, und je Ausgabe Datum, Person und Einträge (Text änderbar, Eintrag
   entfernbar).
 * **Pflichtenheft löschen** – ganz unten, mit Rückfrage („Pflichtenheft löschen?“): Entfernt das
@@ -2229,10 +2394,12 @@ src/
     dates.ts     Fristen- und Datumsrechnung
     xlsx.ts      Erzeugt Excel-Arbeitsmappen ohne externe Abhängigkeit (mit Zellformaten)
     xlsxLesen.ts Liest Excel- und CSV-Listen für die Importe (Zahlenformate aus Nullen wie „00000“
-                 behalten führende Nullen; Blätter über ihre Beziehung r:id zugeordnet, nicht
+                 behalten führende Nullen; datumPruefen unterscheidet unlesbare (auch ein
+                 dreistelliges Jahr) und ungültige Daten wie den 31.02.; Blätter über ihre Beziehung r:id zugeordnet, nicht
                  über die Nummer im Dateinamen; Zellen ohne Zellbezug folgen auf die vorige)
     print.ts     Druckausgabe als Grundlage der PDF-Fassung
-    pwa.ts       Registrierung des Service Workers; Fassung des Builds und Prüfung auf eine neuere
+    pwa.ts       Registrierung des Service Workers (danach „vorhalten“: Programmdateien für den
+                 Offline-Start ablegen); Fassung des Builds und Prüfung auf eine neuere
     global.css   Koralle-Design: Tailwind (Theme, Utilities), Schrift Outfit, Design-Tokens für
                  hell und dunkel, Bausteinklassen (@layer components)
   gemeinsam/     Projektregister – der einzige Bestand, den sich die Bereiche teilen
@@ -2306,7 +2473,9 @@ src/
         pflichtenheftVorlagen.ts  Mitgelieferte Vorlagen je Geschäftsbereich
         ablaufDiagramm.ts  Ablaufdiagramm eines Workflows als SVG (Anlage „Planläufe“)
         plancodierung.ts   Plancodierung: Kataloge lesen und schreiben, mitgelieferte Kataloge,
-                     Prüfung, Druckfassung
+                     Prüfung (auch der Codierungen der Planliste, doppelte), Druckfassung
+        planlisteImport.ts  Excel-Import der Planliste: Art lesen, Abgleich einer Zeile mit dem
+                     Bestand (neu, ändert, neuer Index, unverändert), Schritte ohne Person
       store/
         storage.ts   Persistenz (localStorage), Migration, Rohkopie vor der Umstellung, Sicherung
         katalogUmstellung.ts  Umstellung eines Bestands auf den Funktionskatalog (Stammdaten 7):
@@ -2321,8 +2490,13 @@ src/
                      PlanlaufListe, PaketDialog, BuendelnDialog, SicherungEinspielen, Abgleich,
                      Hinweisleisten, Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
                      SchrittStatus (Erledigt-Haken mit Antwort und Tag, Dialog „Schritt erledigen“),
-                     SammelErinnern, PlanlisteAktionen, SeiteAuswahl, FunktionsFelder (Dialog einer
-                     Funktion), FunktionsListe (Zelle einer Funktion in den Listen) …)
+                     SammelErinnern, PlanlisteAktionen (Sammelaktionen und die Rückfragen zum Löschen,
+                     auch einzeln), AbbruchDialog („Planlauf abbrechen“), NeuerIndexDialog
+                     („Neuer Index …“ und die Rückfrage „Index geändert“), IndexStaende
+                     (Planläufe eines Eintrags je Index), SeiteAuswahl, FunktionsFelder
+                     (Dialog einer Funktion), FunktionsListe (Zelle einer Funktion in den Listen),
+                     workflowAuswahl.ts (Workflow-Auswahl: Projektvarianten zuerst, zuletzt
+                     verwendeter vorgewählt) …)
     baubetrieb/  Bereich „Baubetriebsplanung“ (erster Entwurf)
       index.tsx  Einstiegspunkt samt Datenbestand des Bereichs
       App.tsx    Seitenleiste, Kopfzeile und Auswahl der Ansicht

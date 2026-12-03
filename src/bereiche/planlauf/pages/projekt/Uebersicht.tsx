@@ -24,7 +24,7 @@ import {
 import { vorlaufVon } from '../../domain/zaehlweise';
 import { ExportDialog } from './ExportDialog';
 import { Icon } from '../../../../shared/icons';
-import { type Contact, type DocumentKind, type ID, type Project } from '../../domain/types';
+import { istAktuellerLauf, type Contact, type DocumentKind, type ID, type Project } from '../../domain/types';
 import type { ProjektTab } from '../../lib/router';
 import { useStore } from '../../store/store';
 import { Card, CardHeader, EmptyState, Progress, Search, Segmented, Stat } from '../../../../shared/ui';
@@ -76,7 +76,8 @@ export function Uebersicht({
     (r) => r.projectId === project.id,
   );
   const aktiv = laeufe.filter((r) => r.status === 'laufend');
-  const abgeschlossen = laeufe.filter((r) => r.status === 'abgeschlossen');
+  // Ersetzte Indexstände zählen nicht – je Eintrag nur der aktuelle Lauf
+  const abgeschlossen = laeufe.filter((r) => r.status === 'abgeschlossen' && istAktuellerLauf(r));
 
   // Je Eintrag der maßgebliche Lauf – der laufende, sonst der abgeschlossene;
   // abgebrochene Läufe stehen gesammelt am Ende (dieselbe Auswahl wie im Export).

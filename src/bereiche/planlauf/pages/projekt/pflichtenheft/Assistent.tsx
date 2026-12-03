@@ -5,6 +5,11 @@
  * erstellen“ schreibt Projektnummer der DB und Stammdaten ins Projekt und legt
  * das Pflichtenheft aus der Vorlage des Geschäftsbereichs an – in einem
  * Schritt (`pflichtenheftAnlegen`).
+ *
+ * Den Code des Projekts (erste Stelle der Plancodierung) nennt der Anwender;
+ * vorbelegt ist er nur bei Personenbahnhöfen mit dem Kürzel der Betriebsstelle
+ * aus Schritt 1. Ohne Code mahnt der letzte Schritt ihn an – ein Beispiel aus
+ * dem Muster setzt KaPlan nicht ein.
  */
 import { useMemo, useState } from 'react';
 import {
@@ -71,7 +76,11 @@ export function PflichtenheftAssistent({
 
   const gb = GESCHAEFTSBEREICHE.find((g) => g.id === geschaeftsbereichVon(stammdaten.geschaeftsbereich))!;
   const projektNeu: Project = { ...project, gNummer, stammdaten };
-  const kuerzel = projektKuerzel ?? stammdaten.stationKuerzel;
+  // Das Kürzel der Betriebsstelle nur, wo die Stammdaten es zeigen – bei Fahrweg ist das Feld verborgen
+  const kuerzel = projektKuerzel ?? (gb.station ? stammdaten.stationKuerzel : '');
+  const ohneCode = !kuerzel.trim();
+  // „Vorbelegt“ nur, solange das Feld wirklich das Kürzel aus Schritt 1 zeigt
+  const vorbelegt = projektKuerzel === null && gb.station && !ohneCode;
   // Probeweise erstellt – für die Ansprechpartner und die Vorbelegung der Unterschriften
   const probe = useMemo(
     () => neuesPflichtenheft(data, projektNeu, (p) => `${p}-probe-${Math.random().toString(36).slice(2, 8)}`, { kontaktIds }),
@@ -84,7 +93,7 @@ export function PflichtenheftAssistent({
       { workflowIds, kontaktIds, titelbild, aufgestellt, freigegeben, projektKuerzel: kuerzel },
       { gNummer: gNummer.trim(), stammdaten },
     );
-    toast('Pflichtenheft erstellt.');
+    toast(ohneCode ? 'Pflichtenheft erstellt – der Code des Projekts fehlt noch.' : 'Pflichtenheft erstellt.');
     onClose();
   };
   const letzter = schritt === SCHRITTE.length - 1;
@@ -217,14 +226,37 @@ export function PflichtenheftAssistent({
             des Projekts – die erste Stelle jeder Plancodierung.
           </p>
           <div className="form-grid">
-            <Field label="Code des Projekts" hint={gb.station ? 'Vorgabe: das Kürzel der Betriebsstelle' : 'z. B. ein Kürzel der Strecke oder des Projekts'}>
-              <TextInput value={kuerzel} onChange={(v) => setProjektKuerzel(v)} placeholder={gb.station ? 'THZ' : 'HRB'} />
+            <Field
+              label="Code des Projekts"
+              hint={
+                vorbelegt
+                  ? 'Vorbelegt mit dem Kürzel der Betriebsstelle aus Schritt 1 – bitte prüfen'
+                  : gb.station
+                    ? 'Etwa das Kürzel der Betriebsstelle'
+                    : 'Etwa ein Kürzel der Strecke oder des Projekts'
+              }
+            >
+              <TextInput value={kuerzel} onChange={(v) => setProjektKuerzel(v)} spellCheck={false} aria-label="Code des Projekts" />
             </Field>
           </div>
-          <Callout icon="✓">
-            Bereit: Vorlage „{gb.label}“, {workflowIds.length} {workflowIds.length === 1 ? 'Planlauf' : 'Planläufe'}
-            {kontaktIds.length > 0 ? `, ${kontaktIds.length} weitere Person(en) im Planlaufmanagement` : ''}.
-          </Callout>
+          {ohneCode ? (
+            <>
+              <Callout icon="!" ton="warn">
+                Der Code des Projekts fehlt noch. Ohne ihn steht in der Plancodierung „…“ an erster Stelle, und die Planliste prüft diese
+                Stelle nicht. Bitte den Code nennen – er lässt sich auch später unter „Plancodierung“ in der Kategorie „Projekt“
+                eintragen.
+              </Callout>
+              <p className="small muted">
+                Vorlage „{gb.label}“, {workflowIds.length} {workflowIds.length === 1 ? 'Planlauf' : 'Planläufe'}
+                {kontaktIds.length > 0 ? `, ${kontaktIds.length} weitere Person(en) im Planlaufmanagement` : ''}.
+              </p>
+            </>
+          ) : (
+            <Callout icon="✓">
+              Bereit: Vorlage „{gb.label}“, {workflowIds.length} {workflowIds.length === 1 ? 'Planlauf' : 'Planläufe'}
+              {kontaktIds.length > 0 ? `, ${kontaktIds.length} weitere Person(en) im Planlaufmanagement` : ''}.
+            </Callout>
+          )}
         </div>
       ) : null}
     </Modal>

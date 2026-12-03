@@ -238,8 +238,8 @@ export interface PflichtenheftAenderung {
 
 /**
  * Ausgabe des Pflichtenhefts („Als PDF ausgeben“): Die erste ist die
- * Aufstellung, jede weitere mit Änderungen erscheint als „Zuletzt geändert“
- * auf dem Deckblatt und mit ihren Änderungen im Änderungsindex.
+ * Aufstellung, jede weitere erscheint als „Zuletzt geändert“ auf dem
+ * Deckblatt und mit ihren Änderungen (auch keinen) im Änderungsindex.
  */
 export interface PflichtenheftAusgabe {
   id: ID;
@@ -883,6 +883,20 @@ export interface PlanRun {
   abbruchArt: AbbruchArt | null;
   /** Bei „neuer Index“: der Index bzw. die Ausgabe des Nachfolgelaufs. */
   abbruchNeuerIndex: string | null;
+  /**
+   * Planänderung nach dem Abschluss: An die Stelle dieses abgeschlossenen Laufs
+   * trat ein neuer Index bzw. eine neue Ausgabe. Der Lauf bleibt „abgeschlossen“
+   * mit seinem Ist, ist aber nicht mehr der aktuelle Lauf des Eintrags
+   * (istAktuellerLauf). Fehlt bzw. null = nicht ersetzt.
+   */
+  ersetztDurch?: ErsetztDurch | null;
+  /**
+   * Eingang Soll des Eintrags in dem Augenblick, in dem ein neuer Index bzw. eine
+   * neue Ausgabe (oder ein Neustart) an die Stelle dieses Laufs trat – das
+   * Eingang Soll des Eintrags gilt danach nur noch für den neuen Lauf. Fehlt =
+   * es gilt das des Eintrags (eingangSollDesLaufs).
+   */
+  eingangSollFest?: ISODate | null;
   /** Kopie der Schritte – individuelle Abweichungen ändern nur diese Instanz. */
   steps: RunStep[];
   bemerkung: string;
@@ -890,6 +904,50 @@ export interface PlanRun {
   protokoll: ProtokollEintrag[];
   /** Beim Start festgehaltener Plan (Grundlage des Terminnachweises). */
   basis: Basisplan | null;
+}
+
+/** Vermerk an einem abgeschlossenen Lauf, an dessen Stelle ein neuer Index trat. */
+export interface ErsetztDurch {
+  /** Index bzw. Ausgabe des neuen Laufs. */
+  index: string;
+  /** Tag der Planänderung. */
+  datum: ISODate;
+  /** Anlass der Änderung; leer = ohne Angabe. */
+  grund: string;
+}
+
+/**
+ * Je Eintrag gilt höchstens ein Lauf als aktueller: weder abgebrochen noch
+ * durch einen neuen Index bzw. eine neue Ausgabe ersetzt. Listen, Zähler,
+ * Fristen, Export und Abgleich fragen allein hier – nicht „nicht abgebrochen“.
+ */
+export function istAktuellerLauf(run: Pick<PlanRun, 'status' | 'ersetztDurch'>): boolean {
+  return run.status !== 'abgebrochen' && !run.ersetztDurch;
+}
+
+/**
+ * Ein neuer Index bzw. eine neue Ausgabe trat an die Stelle des Laufs: nach
+ * dem Abschluss (ersetztDurch) oder mit dem Abbruch eines laufenden Laufs
+ * (Abbruchart „neuer Index“).
+ */
+export function laufAbgeloest(run: Pick<PlanRun, 'status' | 'abbruchArt' | 'ersetztDurch'>): boolean {
+  return Boolean(run.ersetztDurch) || (run.status === 'abgebrochen' && run.abbruchArt === 'neuer_index');
+}
+
+/** Index bzw. Ausgabe des Nachfolgers eines abgelösten Laufs (siehe laufAbgeloest); sonst null. */
+export function neuerIndexVon(run: Pick<PlanRun, 'abbruchNeuerIndex' | 'ersetztDurch'>): string | null {
+  return run.ersetztDurch ? run.ersetztDurch.index : run.abbruchNeuerIndex;
+}
+
+/**
+ * Eingang Soll, das für einen Lauf gilt: das des Eintrags – außer bei einem
+ * Lauf, an dessen Stelle ein anderer trat (eingangSollFest).
+ */
+export function eingangSollDesLaufs(
+  run: Pick<PlanRun, 'eingangSollFest'>,
+  doc: Pick<PlanDocument, 'eingangSoll'> | undefined,
+): ISODate | null {
+  return run.eingangSollFest !== undefined ? run.eingangSollFest : (doc?.eingangSoll ?? null);
 }
 
 export type StepStatus = 'offen' | 'laufend' | 'erledigt' | 'uebersprungen';

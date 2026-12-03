@@ -25,9 +25,16 @@
  * Bahnsteig 1); was dahinter steht, ist frei. Ein Code mit „n“ als Platzhalter
  * („RHnn“ – „Rahmenblock Nr. nn“, an „Nr.“ in der Bezeichnung erkannt) gilt für
  * jede Ziffernfolge an dieser Stelle.
+ *
+ * Codierungen der Planliste: Geprüft werden Pläne und Planverzeichnisse
+ * (`codierungGeprueft`, `schemaHinweise`) – in der Planliste (Zahl, Filter
+ * „Weicht von der Plancodierung ab“, Ausgabe als Excel), live im
+ * Eintragsdialog und in der Vorschau des Excel-Imports. Dieselbe Codierung
+ * erkennt `codierungSchluessel` (ohne Groß-/Kleinschreibung und „.pdf“);
+ * `gleicheCodierung` nennt die Einträge, die sie schon tragen.
  */
 import { html } from '../../../shared/print';
-import type { CodierungsKategorie, Plancodierung } from './types';
+import type { CodierungsKategorie, DocumentKind, PlanDocument, Plancodierung } from './types';
 
 /* ------------------------------------------------------------------ */
 /* Kataloge lesen                                                      */
@@ -198,6 +205,20 @@ export function beispielCode(pc: Plancodierung, mitEndung = true): string {
   return mitEndung && code ? `${code}.pdf` : code;
 }
 
+/**
+ * Beispielcode als Platzhalter im Eintragsdialog, ohne Endung. Für ein
+ * Planverzeichnis steht in der Kategorie „Planart“ „PV“, wenn ihr Katalog den
+ * Code führt – das Beispiel des Schemas ist ein Plan („BWP“).
+ */
+export function beispielCodeFuer(pc: Plancodierung, kind: DocumentKind): string {
+  return pc.kategorien
+    .map((k) => {
+      if (kind === 'verzeichnis' && /\bplanart\b/i.test(k.name) && katalogVon(k).codes.has('PV')) return 'PV';
+      return k.beispiel.trim() || '…';
+    })
+    .join('_');
+}
+
 function zeichenName(z: string): string {
   if (z === ' ') return 'Leerzeichen';
   if (z === '\t') return 'Tabulator';
@@ -270,6 +291,55 @@ export function plancodePruefen(nummer: string, pc: Plancodierung): string[] {
     if (hinweis) hinweise.push(hinweis);
   });
   return hinweise;
+}
+
+/* ------------------------------------------------------------------ */
+/* Codierungen der Planliste                                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Wird die Codierung eines Eintrags geprüft? Pläne und Planverzeichnisse – das
+ * Pflichtenheft gibt die Regeln für beide vor; ein Planpaket trägt ein freies
+ * Kurzzeichen.
+ */
+export function codierungGeprueft(kind: DocumentKind): boolean {
+  return kind !== 'paket';
+}
+
+/** Gibt die Plancodierung ein Schema vor (mindestens eine Kategorie)? */
+export function hatSchema(pc: Plancodierung | undefined): pc is Plancodierung {
+  return Boolean(pc && pc.kategorien.length > 0);
+}
+
+/**
+ * Hinweise zur Codierung eines Plans bzw. Planverzeichnisses gegen das Schema
+ * (`plancodePruefen`); ohne Schema, bei einem Planpaket und ohne Codierung
+ * keine.
+ */
+export function schemaHinweise(eintrag: Pick<PlanDocument, 'kind' | 'nummer'>, pc: Plancodierung | undefined): string[] {
+  return hatSchema(pc) && codierungGeprueft(eintrag.kind) ? plancodePruefen(eintrag.nummer, pc) : [];
+}
+
+/** Schlüssel einer Codierung für den Vergleich: ohne Leerzeichen am Rand, ohne „.pdf“, ohne Groß-/Kleinschreibung. */
+export function codierungSchluessel(nummer: string): string {
+  return nummer.trim().replace(/\.pdf$/i, '').toLowerCase();
+}
+
+/**
+ * Andere Pläne und Planverzeichnisse, die dieselbe Codierung tragen
+ * (`codierungSchluessel`) – leer bei einem Planpaket und ohne Codierung. Für
+ * den Hinweis „mehrfach vergeben“ in der Planliste und die Warnung im
+ * Eintragsdialog; ein neuer Index ist kein neuer Eintrag.
+ */
+export function gleicheCodierung<T extends Pick<PlanDocument, 'id' | 'kind' | 'nummer'>>(
+  eintrag: { id?: string; kind: DocumentKind; nummer: string },
+  eintraege: readonly T[],
+): T[] {
+  const schluessel = codierungSchluessel(eintrag.nummer);
+  if (!schluessel || !codierungGeprueft(eintrag.kind)) return [];
+  return eintraege.filter(
+    (d) => d.id !== eintrag.id && codierungGeprueft(d.kind) && codierungSchluessel(d.nummer) === schluessel,
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -520,8 +590,10 @@ export const PLANCODIERUNG_HINWEIS =
 /**
  * Mitgelieferte Plancodierung nach dem Muster eines Pflichtenhefts (Anlage
  * 11.2, Beispiel „THZ_AP_EuC_KIB_BD_BWP_0001_-.pdf“): acht Kategorien. Der
- * Katalog „Projekt“ ist projektbezogen und bleibt leer; sein Beispiel ist das
- * übergebene Kürzel der Betriebsstelle, sonst „THZ“ aus dem Muster.
+ * Katalog „Projekt“ ist projektbezogen und bleibt leer; sein Beispiel ist der
+ * übergebene Code des Projekts. Ohne ihn bleibt es leer – Kette und
+ * Druckfassung zeigen dort „…“, kein fremder Code aus dem Muster; den Code
+ * nennt der Anwender (`projektCodeFehlt`).
  */
 export function standardPlancodierung(neueId: (p: string) => string, projektKuerzel = ''): Plancodierung {
   const kategorie = (name: string, beispiel: string, eintraege: Vorlage): CodierungsKategorie => ({
@@ -532,7 +604,7 @@ export function standardPlancodierung(neueId: (p: string) => string, projektKuer
   });
   return {
     kategorien: [
-      kategorie('Projekt', projektKuerzel.trim() || 'THZ', []),
+      kategorie('Projekt', projektKuerzel.trim(), []),
       kategorie('Planungsphase', 'AP', PLANUNGSPHASE),
       kategorie('Planersteller', 'EuC', PLANERSTELLER),
       kategorie('Planungsfachbereich', 'KIB', PLANUNGSFACHBEREICH),
@@ -548,6 +620,34 @@ export function standardPlancodierung(neueId: (p: string) => string, projektKuer
   };
 }
 
+/**
+ * Code des Projekts im Muster-Pflichtenheft. Frühere Fassungen setzten ihn als
+ * Beispiel der Kategorie „Projekt“ ein, wenn der Assistent keinen Code bekam.
+ */
+export const MUSTER_PROJEKTCODE = 'THZ';
+
+/**
+ * Die Kategorie „Projekt“ – die Stelle für den Code des Projekts, den der
+ * Anwender nennt. Der Editor zeigt in ihrem Feld „Beispiel“ deshalb keinen
+ * Beispielcode als Platzhalter.
+ */
+export function istProjektKategorie(k: Pick<CodierungsKategorie, 'name'>): boolean {
+  return k.name.trim().toLowerCase() === 'projekt';
+}
+
+/**
+ * Fehlt der Code des Projekts? Die Kategorie „Projekt“ hat keinen Code im
+ * Katalog und kein Beispiel (`fehlt`) oder als Beispiel nur „THZ“ aus dem
+ * Muster (`muster` – Pflichtenhefte aus früheren Fassungen; ein Projekt mit
+ * diesem Kürzel trüge es auch im Katalog). Ohne Kategorie „Projekt“ `null`.
+ */
+export function projektCodeFehlt(pc: Plancodierung): { kategorie: CodierungsKategorie; grund: 'fehlt' | 'muster' } | null {
+  const kategorie = pc.kategorien.find(istProjektKategorie);
+  if (!kategorie || katalogVon(kategorie).codes.size > 0) return null;
+  const beispiel = kategorie.beispiel.trim();
+  if (!beispiel) return { kategorie, grund: 'fehlt' };
+  return beispiel === MUSTER_PROJEKTCODE ? { kategorie, grund: 'muster' } : null;
+}
 
 /* ------------------------------------------------------------------ */
 /* Druckfassung                                                        */

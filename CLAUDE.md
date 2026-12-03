@@ -447,7 +447,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   (`padding: 0`, stehen so in einer Flucht mit nicht anklickbaren) – alles in `global.css`, nicht
   je Bereich per Inline-Style nachbessern. `xlsxLesen.ts` ordnet die Blätter einer Mappe über
   ihre Beziehung `r:id` (`xl/_rels/workbook.xml.rels`) zu, nicht über die Nummer im Dateinamen
-  (nur als Rückfall); Zellen ohne Zellbezug folgen auf die vorige.
+  (nur als Rückfall); Zellen ohne Zellbezug folgen auf die vorige. Ein Datum liest `datumLesen`;
+  wer melden will, warum eines fehlt, nimmt `datumPruefen` (`unlesbar` oder `ungueltig` wie der
+  31.02.). `Select` (`ui.tsx`) fasst aufeinanderfolgende Optionen mit gleicher `gruppe` zu einer
+  `optgroup` zusammen.
 * `src/bereiche/planlauf/`:
   * `domain/types.ts` Datenmodell (flache Listen in `AppData`, Verweise über IDs – außer: Schritte
     nennen ihre Funktion per `roleName`, Gewerke sind Namen; Umbenennungen müssen diese Stellen
@@ -469,7 +472,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     besetzte übergreifende gleichen Namens**, sonst die gemeinte; `kontaktFuerRolleUndGewerk`
     liefert danach die Person und ist die einzige Stelle, die Zuständigkeit, neue Planläufe,
     E-Mail-Regeln und Vorbelegungen fragen. `zustaendigkeitenNachziehen`: „von Hand“ gilt nur mit
-    Person),
+    Person). Das Gewerk zählt dort ohne Groß-/Kleinschreibung (`gleichesGewerk`,
+    `rolleDesGewerks` – auch in `funktionenFuerGewerk` und `seiteFuerSchritt`); gespeichert wird es
+    in der Schreibweise der Gewerkeliste (`gewerkWieInListe` – Eintragsdialog, Paket,
+    Sammelaktion, Import),
   * `domain/zaehlweise.ts` Zählweise der Fristen (Projekteinstellung `fristenInArbeitstagen`):
     **die einzige Stelle, die Fristen, Verzug und Abstand zum Soll für die Anzeige zählt und
     beschriftet** – `tage`, `tageText` („5 Arbeitstage“), `relativText` („in 3 Kalendertagen“,
@@ -564,7 +570,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `GESCHAEFTSBEREICHE` (`domain/types.ts`) – ein neuer Geschäftsbereich braucht dort einen
     Eintrag und eine Vorlage. Dazu `domain/ablaufDiagramm.ts` (Ablaufdiagramm
     eines Workflows als SVG, allein über `gliedern`) und `domain/plancodierung.ts` (Kataloge,
-    `plancodePruefen` für die Planliste, Druckfassung; die Einträge einer Kategorie bleiben Text –
+    `plancodePruefen`, Druckfassung; die Codierungen der Planliste prüft allein `schemaHinweise` –
+    Pläne und Planverzeichnisse, nicht Planpakete, `codierungGeprueft` –, dieselbe Codierung
+    erkennt `codierungSchluessel`, doppelte nennt `gleicheCodierung`: Planliste, Eintragsdialog und
+    Import fragen nur diese; die Einträge einer Kategorie bleiben Text –
     der Editor `PlancodierungEditor.tsx`/`CodierungsKatalog.tsx` liest sie mit `eintraegeLesen` und
     schreibt sie mit `eintraegeSchreiben` verlustfrei zurück). Die G-Nummer (`Project.gNummer`) teilt das
     Register mit der Baubetriebsplanung (`RegisterProjekt.gNummer`, `null` = noch unbekannt),
@@ -605,6 +614,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Funktionen (Vorschlag aus `aehnlicheBezeichnung`) und in Projektvarianten im Projekt unbesetzte
     (`besetzteFunktionen` in `domain/engine.ts`) – als Hinweis, der das Speichern nicht sperrt;
     der „Hinweis zum Schritt“ ist `beschreibung` am Workflow-Schritt,
+  * `domain/planlisteImport.ts` Excel-Import der Planliste (`pages/projekt/PlaeneImport.tsx`):
+    `artLesen`, `zeileAbgleichen` (Stand je Zeile über die Codierung – `neu`, `aendern`, `index`,
+    `gleich`; ein neuer Index läuft über `neuerIndexStarten` wie im Dialog „Neuer Index“, nie als
+    zweiter Eintrag), `schritteOhnePerson` (über `kontaktFuerRolleUndGewerk`),
+  * `components/workflowAuswahl.ts` die Auswahl des Workflows für neue Planläufe
+    (`workflowOptionen`: Projektvarianten zuerst und gekennzeichnet; `zuletztVerwendeterWorkflow`:
+    der des jüngsten Planlaufs im Projekt) – Eintragsdialog, „Neuer Index“ und Import nutzen sie,
   * `lib/router.ts` Hash-Router, `pages/` Ansichten, `components/` fachliche Bausteine. Die
     Fristenliste `pages/Fristen.tsx` (Menüpunkt „Fristen & Erinnerungen“ unter „Übersicht“) zeigt
     dieselben Projekte wie Übersicht und Zähler (`sichtbareProjekte`); ihr Statusfilter steht in
@@ -809,6 +825,22 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
 * Ob ein Eintrag einen eigenen Planlauf hat, entscheidet allein `hatEigenenPlanlauf`
   (`domain/types.ts`): Planverzeichnisse laufen gebündelt oder mit Plänen einzeln, Pläne lassen
   sich herauslösen und wieder bündeln.
+* Welcher Lauf eines Eintrags **aktuell** ist, entscheidet allein `istAktuellerLauf`
+  (`domain/types.ts`): nicht abgebrochen und nicht durch einen neuen Index ersetzt
+  (`ersetztDurch`) – je Eintrag höchstens einer. Listen, Zähler, Fristen, Export, Übersicht,
+  Sammelaktionen, Bündeln und Aufteilen, Löschen und die Konsistenzprüfung des Abgleichs („mehr als
+  ein aktueller Planlauf“) fragen sie, nicht `status !== 'abgebrochen'`. Ob ein Eintrag noch einen
+  Lauf belegt (sonst lässt er sich neu starten), sagt `belegtEintrag` (`engine.ts`). Einen neuen
+  Index startet nur `neuerIndexStarten` (Store; Dialog `NeuerIndexDialog`, Felder
+  `useNeuerIndexFormular` – auch im Abbruchdialog –, beide in `components/NeuerIndexDialog.tsx`):
+  Ein laufender Lauf wird abgebrochen (`neuer_index`), ein abgeschlossener bleibt abgeschlossen
+  und erhält `ersetztDurch` – `recalcRun` rechnet ihn nicht mehr nach; beide halten ihr Eingang
+  Soll in `eingangSollFest`, das der Terminnachweis über `eingangSollDesLaufs` liest. Ändert sich
+  im Eintragsdialog der Index eines Eintrags mit aktuellem eigenem Lauf, fragt `IndexFrage`:
+  „Nur berichtigen“ (`eintragBerichtigen`: Eintrag samt Name und Index des Laufs und dem Vermerk
+  „ersetzt durch …“ seines direkten Vorgängers, ein `mutate`)
+  oder neuer Index. Die Läufe eines Eintrags je Index zeigt `IndexStaende`
+  (`components/IndexStaende.tsx`).
 * Neue Route: Typ `Route` sowie `routeToHash`/`hashToRoute` in `lib/router.ts` erweitern und in
   `App.tsx` rendern. Frühere Adressen bleiben per Umleitung gültig. Die Übersicht eines Bereichs
   steht unter dessen Adresse (`#/planlauf`, `#/baubetrieb`, `#/projektsteuerung`) – `routeToHash`

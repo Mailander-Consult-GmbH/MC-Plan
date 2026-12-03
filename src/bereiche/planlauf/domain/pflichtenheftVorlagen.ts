@@ -5,6 +5,14 @@
  * `PFLICHTENHEFT_PLATZHALTER` in pflichtenheft.ts). Jedes neue
  * Pflichtenheft entsteht aus der Vorlage seines Geschäftsbereichs
  * (`standardVorlage`); eigene Vorlagen gibt es nicht.
+ *
+ * Verweise auf Kapitel („siehe Kapitel 3“) stehen als fester Text – anders als
+ * die Nummern der Anlagen gibt es für sie keinen Platzhalter. Wer Kapitel einer
+ * Vorlage ergänzt, entfernt oder umstellt, prüft die Verweise der Vorlage mit:
+ * Personenbahnhöfe – Kapitel 3 „Plannummerierung“ (ein Kapitel „Planläufe“
+ * gibt es dort nicht, die Planläufe stehen in der Anlage); Fahrweg – Kapitel 3
+ * „Plancodierung und Dateibenennung“ und Kapitel 8 „Planläufe“. Ein
+ * bestehendes Pflichtenheft behält seinen Text.
  */
 import { standardPlancodierung } from './plancodierung';
 import { ROLLE_BVB, ROLLE_PL, ROLLE_PRST, ROLLE_PSV } from './seed';
@@ -35,7 +43,7 @@ Mailänder Consult (MC) ist von der {{auftraggeber}} mit dem Planlaufmanagement 
     titel: 'Abwicklung der Planläufe',
     text: `Die Projektleitung der {{auftraggeber}} hat entschieden, die Planläufe in digitaler Form durchzuführen. Deshalb erfolgen alle Prüfungen anhand der PDF-Daten der zu prüfenden Unterlagen. Unterschriften erfolgen mit fortgeschrittener elektronischer Signatur gemäß Signaturgesetz (Verordnung (EU) Nr. 910/2014).
 
-Das Planlaufmanagement MC steuert und überwacht die Planläufe (siehe Kapitel 8 und Anlage {{anlagePlanlaeufe}}) in formaler und terminlicher Hinsicht. Verteilungen und Übergaben von Plänen erfolgen in der Regel digital. Das Planlaufmanagement richtet dazu jedem am Planlauf Beteiligten ein SharePoint-Verzeichnis ‚Eingang‘ zum Herunterladen und ein SharePoint-Verzeichnis ‚Ausgang‘ zum Hochladen ein.
+Das Planlaufmanagement MC steuert und überwacht die Planläufe (siehe Anlage {{anlagePlanlaeufe}}) in formaler und terminlicher Hinsicht. Verteilungen und Übergaben von Plänen erfolgen in der Regel digital. Das Planlaufmanagement richtet dazu jedem am Planlauf Beteiligten ein SharePoint-Verzeichnis ‚Eingang‘ zum Herunterladen und ein SharePoint-Verzeichnis ‚Ausgang‘ zum Hochladen ein.
 
 Das Planlaufmanagement stellt die genehmigten Unterlagen einschließlich der Prüfberichte und Freigabeschreiben auf einem zentralen SharePoint-Ordner bereit. Alle Projektbeteiligten mit berechtigtem Interesse erhalten Lese-Zugriff auf diesen Ordner.
 

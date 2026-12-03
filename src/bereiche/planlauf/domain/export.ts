@@ -41,6 +41,7 @@ import {
   STEP_STATUS_LABEL,
   STEP_TYPE_LABEL,
   hatEigenenPlanlauf,
+  istAktuellerLauf,
   type AppData,
   type DocumentKind,
   type ID,
@@ -131,12 +132,12 @@ export function berichtBilden(data: AppData, project: Project, auswahl?: Set<ID>
   const eintraege = eintraegeVon(documents, alleLaeufe).filter(
     (e) =>
       gewaehlt(e.run.id) ||
-      (e.run.status !== 'abgebrochen' &&
+      (istAktuellerLauf(e.run) &&
         e.doc?.kind === 'verzeichnis' &&
         mitlaufendePlaene(documents, e.doc.id).some((p) => gewaehlt(p.id))),
   );
   const gliederung = gliederungBilden(documents, eintraege);
-  const laufende = eintraege.filter((e) => e.run.status !== 'abgebrochen');
+  const laufende = eintraege.filter((e) => istAktuellerLauf(e.run));
   const basis = eigeneLaeufeDesProjekts(data, project.id);
 
   /** Zeilen einer Gruppe: Planläufe, darunter die Pläne ihrer Verzeichnisse. */

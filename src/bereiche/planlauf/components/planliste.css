@@ -44,6 +44,17 @@
   margin-right: 4px;
 }
 
+/* Spalte „Planlauf“: der Status als Verweis auf den Lauf */
+.pli-laufverweis {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  border-radius: var(--rund-s);
+  color: var(--text-tertiary);
+}
+.pli-laufverweis:hover .badge { box-shadow: inset 0 0 0 1px currentColor; }
+
 /* Löschen-Rückfrage: betroffene Einträge */
 .pli-liste {
   margin: 0;

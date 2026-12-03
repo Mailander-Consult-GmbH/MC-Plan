@@ -9,6 +9,9 @@
  * sie als farbige Platzhalter. „Vorschau“ zeigt das Dokument so, wie es
  * gedruckt wird; „Als PDF ausgeben“ öffnet den Druckdialog (domain/pflichtenheft.ts).
  *
+ * Fehlt in der Plancodierung der Code des Projekts (`projektCodeFehlt`), mahnt
+ * ihn ein Hinweis oben an – mit einem Sprung zur Kategorie „Projekt“.
+ *
  * Ganz unten löscht „Pflichtenheft löschen“ (mit Rückfrage) das Pflichtenheft;
  * danach lässt sich mit dem Assistenten ein neues erstellen.
  *
@@ -20,14 +23,13 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   PFLICHTENHEFT_LOGO,
   PFLICHTENHEFT_STIL,
-  aenderungenErmitteln,
   ansprechpartnerZeilen,
   eigenerKontakt,
   kapitelNummern,
   letzteAenderung,
+  offeneAenderungen,
   pflichtenheftAufbereiten,
   pflichtenheftHtml,
-  pflichtenheftStand,
   platzhalterWerte,
   unterschriftVorgabe,
   unterschriftWert,
@@ -35,6 +37,7 @@ import {
   verwendeteWorkflows,
   waehlbareWorkflows,
 } from '../../../domain/pflichtenheft';
+import { MUSTER_PROJEKTCODE, projektCodeFehlt } from '../../../domain/plancodierung';
 import {
   GESCHAEFTSBEREICHE,
   funktionsName,
@@ -123,6 +126,19 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
     !s.auftraggeber.trim() ? 'Auftraggeber' : '',
     !s.strecken.length ? 'Strecken' : '',
   ].filter(Boolean);
+  const ohneCode = projektCodeFehlt(ph.plancodierung);
+  /** Zur Kategorie „Projekt“ der Plancodierung: wählen, hinscrollen, Fokus auf ihr Glied. */
+  const zumProjektCode = () => {
+    if (!ohneCode) return;
+    setAnsicht('bearbeiten');
+    requestAnimationFrame(() => {
+      const glied = document.querySelector<HTMLElement>(`[data-pc-kategorie="${ohneCode.kategorie.id}"]`);
+      if (!glied) return;
+      glied.click();
+      glied.closest('.card')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      glied.focus({ preventScroll: true });
+    });
+  };
 
   return (
     <div className="stack">
@@ -146,6 +162,19 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
         <Callout icon="!" ton="warn">
           Dieser Browser kann im Druck nicht zwischen Hoch- und Querformat wechseln – Ablaufdiagramme und Plancodierung
           stünden im Hochformat. Für die PDF-Ausgabe bitte Microsoft Edge oder Google Chrome verwenden.
+        </Callout>
+      ) : null}
+
+      {ohneCode ? (
+        <Callout icon="!" ton="warn">
+          {ohneCode.grund === 'muster'
+            ? `In der Plancodierung steht als Code des Projekts noch „${MUSTER_PROJEKTCODE}“ aus dem Muster-Pflichtenheft.`
+            : 'In der Plancodierung fehlt der Code des Projekts – an seiner Stelle steht „…“.'}{' '}
+          Bitte den Code dieses Projekts in der Kategorie „Projekt“ als Beispiel und im Katalog eintragen; erst dann prüft die
+          Planliste die erste Stelle.{' '}
+          <button type="button" className="link-btn phe-link" onClick={zumProjektCode}>
+            Zur Plancodierung
+          </button>
         </Callout>
       ) : null}
 
@@ -722,7 +751,7 @@ function AusgabenKarte({
   aendern: (fn: (p: Pflichtenheft) => Pflichtenheft) => void;
 }) {
   const { data } = useStore();
-  const offen = ph.stand ? aenderungenErmitteln(ph.stand, pflichtenheftStand(data, project, ph)) : [];
+  const offen = offeneAenderungen(data, project, ph);
   const eintragAendern = (ausgabeId: string, id: string, text: string | null) =>
     aendern((p) => ({
       ...p,

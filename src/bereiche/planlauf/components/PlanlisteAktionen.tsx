@@ -3,6 +3,13 @@
  * zuweisen, Gewerk/Planungsphase setzen, Löschen. „Neues Planpaket aus
  * Auswahl …“ steckt im PaketDialog.
  *
+ * Die Rückfragen zum Löschen gelten auch einzeln: `EintraegeLoeschenDialog`
+ * mit einer Kennung für „Löschen“ im Eintragsdialog, `LaufLoeschenDialog` für
+ * „Lauf löschen“ im Planlauf. Beide warnen vor verlorenen Ist-Daten bzw.
+ * Protokoll (`hatNachweisdaten`) und bieten für einen laufenden Lauf mit
+ * solchen Daten „Stattdessen ersatzlos abbrechen …“ an – der Aufrufer öffnet
+ * dazu den AbbruchDialog.
+ *
  * Die Dialoge erhalten die Kennungen der Auswahl und lesen die Einträge aus
  * dem aktuellen Stand. Pläne eines Planverzeichnisses gehören zum Paket ihres
  * Verzeichnisses (paketBetroffene in domain/bestand.ts): Sie ziehen mit, wenn
@@ -13,13 +20,14 @@ import {
   DOCUMENT_KIND_LABEL,
   PLANUNGSPHASEN,
   hatEigenenPlanlauf,
+  istAktuellerLauf,
   type AppData,
   type ID,
   type PlanDocument,
   type PlanRun,
   type Project,
 } from '../domain/types';
-import { gewerkeFuerProjekt } from '../domain/engine';
+import { belegtEintrag, gewerkWieInListe, gewerkeFuerProjekt } from '../domain/engine';
 import { useStore } from '../store/store';
 import { exportiereDaten } from '../store/storage';
 import { useToast } from '../../../shared/toast';
@@ -172,7 +180,8 @@ export function EintraegeAendernDialog({
 
   const speichern = () => {
     const patch: { gewerk?: string; planungsphase?: string } = {};
-    if (gewerk.trim()) patch.gewerk = gewerk.trim();
+    // In der Schreibweise der Gewerkeliste – „lst“ fände die Funktionen „LST“ zwar, stünde aber anders da
+    if (gewerk.trim()) patch.gewerk = gewerkWieInListe(gewerkeFuerProjekt(data, project.id), gewerk);
     if (phase.trim()) patch.planungsphase = phase.trim();
     const geaendert = docs.filter(
       (d) =>
@@ -245,10 +254,42 @@ export function EintraegeAendernDialog({
 /* ------------------------------------------------------------------ */
 
 /** Lauf mit Nachweisdaten: Ist-Daten, frühere Durchläufe, Erinnerungen oder Protokoll über den Start hinaus. */
-function hatNachweisdaten(r: PlanRun): boolean {
+export function hatNachweisdaten(r: PlanRun): boolean {
   return (
     r.protokoll.length > 1 ||
     r.steps.some((s) => s.istDatum || s.historie.length > 0 || s.erinnerungen.length > 0)
+  );
+}
+
+/**
+ * Hinweis unter der Rückfrage: Im Bestand bleibt nur ein Löschvermerk. Hat
+ * ein laufender Lauf schon Ist-Daten bzw. Protokoll, bietet er an, ihn
+ * stattdessen ersatzlos abzubrechen – der Nachweis bleibt dann erhalten.
+ */
+function LoeschHinweis({
+  mitDaten,
+  sicherung,
+  abbrechen,
+}: {
+  mitDaten: boolean;
+  sicherung: boolean;
+  abbrechen?: () => void;
+}) {
+  return (
+    <Callout ton={mitDaten ? 'warn' : ''} icon={mitDaten ? '!' : 'i'}>
+      <div>
+        Im Bestand bleibt nur ein Löschvermerk.
+        {sicherung ? ' Wer die Planläufe noch braucht, lädt vorher eine Sicherung herunter.' : ''}
+        {abbrechen
+          ? ' Wer den Nachweis behalten will, bricht den laufenden Planlauf stattdessen ersatzlos ab – er bleibt dann ausgegraut sichtbar.'
+          : ''}
+      </div>
+      {abbrechen ? (
+        <button type="button" className="btn btn-sm btn-outline" style={{ marginTop: 8 }} onClick={abbrechen}>
+          Stattdessen ersatzlos abbrechen …
+        </button>
+      ) : null}
+    </Callout>
   );
 }
 
@@ -256,14 +297,21 @@ export function EintraegeLoeschenDialog({
   ids,
   onClose,
   onFertig,
+  onAbbrechenStatt,
 }: {
   ids: ID[];
   onClose: () => void;
   onFertig: () => void;
+  /**
+   * Bietet für einen laufenden Lauf mit Ist-Daten bzw. Protokoll an, ihn statt
+   * zu löschen ersatzlos abzubrechen (der Dialog schließt vorher).
+   */
+  onAbbrechenStatt?: (run: PlanRun) => void;
 }) {
   const { data, dokumenteLoeschen } = useStore();
   const toast = useToast();
   const docs = eintraegeVon(data, ids);
+  const einzeln = docs.length === 1;
   const weg = new Set(docs.map((d) => d.id));
   const verzeichnisse = docs.filter((d) => d.kind === 'verzeichnis');
   const plaene = docs.filter((d) => d.kind === 'plan');
@@ -271,6 +319,8 @@ export function EintraegeLoeschenDialog({
   const einzelnGewaehlt = plaene.filter((p) => !(p.parentId && weg.has(p.parentId)));
   const laeufe = data.runs.filter((r) => weg.has(r.documentId));
   const mitDaten = laeufe.filter(hatNachweisdaten).length;
+  /** Laufender Lauf mit Nachweisdaten – ließe sich statt zu löschen ersatzlos abbrechen. */
+  const abbrechbar = onAbbrechenStatt ? laeufe.find((r) => r.status === 'laufend' && hatNachweisdaten(r)) : undefined;
   /** Pläne gelöschter Verzeichnisse, die selbst bleiben – sie werden Einzelpläne. */
   const einzelplaene = data.documents.filter(
     (d) => d.kind === 'plan' && d.parentId !== null && weg.has(d.parentId) && !weg.has(d.id),
@@ -279,8 +329,8 @@ export function EintraegeLoeschenDialog({
   const mitUebernahme = einzelplaene.filter(
     (p) =>
       !hatEigenenPlanlauf(p, data.documents) &&
-      !data.runs.some((r) => r.documentId === p.id && r.status !== 'abgebrochen') &&
-      data.runs.some((r) => r.documentId === p.parentId && r.status !== 'abgebrochen'),
+      !data.runs.some((r) => r.documentId === p.id && istAktuellerLauf(r)) &&
+      data.runs.some((r) => r.documentId === p.parentId && istAktuellerLauf(r)),
   ).length;
 
   /** Planverzeichnis samt Angabe, ob seine Pläne mitgehen. */
@@ -300,7 +350,7 @@ export function EintraegeLoeschenDialog({
 
   const loeschen = () => {
     dokumenteLoeschen(ids);
-    toast(`${eintraege(docs.length)} gelöscht.`);
+    toast(einzeln ? 'Eintrag gelöscht.' : `${eintraege(docs.length)} gelöscht.`);
     onFertig();
     onClose();
   };
@@ -314,8 +364,12 @@ export function EintraegeLoeschenDialog({
 
   return (
     <Modal
-      titel={`${eintraege(docs.length)} löschen?`}
-      sub="Einträge und ihre Planläufe werden aus dem Bestand entfernt"
+      titel={einzeln ? `${DOCUMENT_KIND_LABEL[docs[0].kind]} löschen?` : `${eintraege(docs.length)} löschen?`}
+      sub={
+        einzeln
+          ? 'Der Eintrag und seine Planläufe werden aus dem Bestand entfernt'
+          : 'Einträge und ihre Planläufe werden aus dem Bestand entfernt'
+      }
       onClose={onClose}
       footer={
         <>
@@ -327,7 +381,7 @@ export function EintraegeLoeschenDialog({
             Abbrechen
           </button>
           <button type="button" className="btn btn-primary btn-rot" onClick={loeschen} disabled={docs.length === 0}>
-            <Icon name="loeschen" size={14} /> {eintraege(docs.length)} löschen
+            <Icon name="loeschen" size={14} /> {einzeln ? 'Löschen' : `${eintraege(docs.length)} löschen`}
           </button>
         </>
       }
@@ -352,7 +406,12 @@ export function EintraegeLoeschenDialog({
           ) : (
             <>
               <strong>{laeufeText(laeufe.length)}</strong> {laeufe.length === 1 ? 'wird' : 'werden'} mit gelöscht
-              {mitDaten > 0 ? (
+              {mitDaten > 0 && laeufe.length === 1 ? (
+                <>
+                  {' '}
+                  – er enthält <strong>erfasste Ist-Daten bzw. Protokoll</strong>, dieser Nachweis geht verloren
+                </>
+              ) : mitDaten > 0 ? (
                 <>
                   , davon <strong>{mitDaten}</strong> mit erfassten Ist-Daten bzw. Protokoll – dieser Nachweis geht
                   verloren
@@ -374,9 +433,108 @@ export function EintraegeLoeschenDialog({
             .
           </div>
         ) : null}
-        <Callout ton={mitDaten > 0 ? 'warn' : ''} icon={mitDaten > 0 ? '!' : 'i'}>
-          Im Bestand bleibt nur ein Löschvermerk. Wer die Planläufe noch braucht, lädt vorher eine Sicherung herunter.
-        </Callout>
+        <LoeschHinweis
+          mitDaten={mitDaten > 0}
+          sicherung
+          abbrechen={
+            abbrechbar && onAbbrechenStatt
+              ? () => {
+                  onClose();
+                  onAbbrechenStatt(abbrechbar);
+                }
+              : undefined
+          }
+        />
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * „Lauf löschen“ im Planlauf: dieselbe Rückfrage wie beim Löschen von
+ * Einträgen – mit Warnung, wenn der Lauf Ist-Daten bzw. Protokoll hat, und
+ * für einen laufenden Lauf mit dem Angebot, ihn stattdessen ersatzlos
+ * abzubrechen. Der Eintrag bleibt in der Planliste.
+ */
+export function LaufLoeschenDialog({
+  run,
+  onClose,
+  onGeloescht,
+  onAbbrechenStatt,
+}: {
+  run: PlanRun;
+  onClose: () => void;
+  /** Nach dem Löschen – etwa zurück zur Liste der Planläufe. */
+  onGeloescht: () => void;
+  /** Bricht den Lauf statt zu löschen ersatzlos ab (der Dialog schließt vorher). */
+  onAbbrechenStatt?: () => void;
+}) {
+  const { data, deleteRun } = useStore();
+  const toast = useToast();
+  const doc = data.documents.find((d) => d.id === run.documentId);
+  const mitDaten = hatNachweisdaten(run);
+  const abbrechbar = Boolean(onAbbrechenStatt) && run.status === 'laufend' && mitDaten;
+  // Belegt kein anderer Lauf den Eintrag (belegtEintrag), startet ihn der Eintragsdialog in der
+  // Planliste neu – nur bei einem Eintrag mit eigenem Planlauf: Ein wieder gebündelter Plan läuft im
+  // Lauf seines Verzeichnisses mit, ein aufgeteiltes Verzeichnis ordnet seine Pläne nur
+  const neuStartbar =
+    doc !== undefined &&
+    hatEigenenPlanlauf(doc, data.documents) &&
+    !data.runs.some((r) => r.id !== run.id && r.documentId === run.documentId && belegtEintrag(r));
+
+  const loeschen = () => {
+    deleteRun(run.id);
+    toast('Planlauf gelöscht.');
+    onClose();
+    onGeloescht();
+  };
+
+  return (
+    <Modal
+      titel="Planlauf löschen?"
+      sub={run.name}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button type="button" className="btn btn-primary btn-rot" onClick={loeschen}>
+            <Icon name="loeschen" size={14} /> Löschen
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 12 }}>
+        <div className="small">
+          „{run.name}“ wird mit allen Terminen dauerhaft gelöscht
+          {mitDaten ? (
+            <>
+              {' '}
+              – er enthält <strong>erfasste Ist-Daten bzw. Protokoll</strong>, dieser Nachweis geht verloren
+            </>
+          ) : null}
+          .
+        </div>
+        {doc ? (
+          <div className="small">
+            {DOCUMENT_KIND_LABEL[doc.kind]} „{doc.nummer ? `${doc.nummer} · ` : ''}
+            {doc.titel}“ bleibt in der Planliste
+            {neuStartbar ? '; dort lässt sich ein neuer Planlauf starten' : ''}.
+          </div>
+        ) : null}
+        <LoeschHinweis
+          mitDaten={mitDaten}
+          sicherung={false}
+          abbrechen={
+            abbrechbar && onAbbrechenStatt
+              ? () => {
+                  onClose();
+                  onAbbrechenStatt();
+                }
+              : undefined
+          }
+        />
       </div>
     </Modal>
   );

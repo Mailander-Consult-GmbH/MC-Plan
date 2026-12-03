@@ -12,7 +12,7 @@
  */
 import { useState } from 'react';
 import { DOCUMENT_KIND_LABEL, INDEX_LABEL, type ID, type PlanDocument, type Project } from '../domain/types';
-import { gewerkeFuerProjekt } from '../domain/engine';
+import { gewerkWieInListe, gewerkeFuerProjekt } from '../domain/engine';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { DocKindIcon } from './common';
@@ -84,7 +84,7 @@ export function PaketDialog({
       ...form,
       nummer: form.nummer.trim(),
       titel: form.titel.trim(),
-      gewerk: form.gewerk.trim(),
+      gewerk: gewerkWieInListe(gewerkeFuerProjekt(data, project.id), form.gewerk),
       planungsphase: form.planungsphase.trim(),
     };
     if (ausAuswahl) {

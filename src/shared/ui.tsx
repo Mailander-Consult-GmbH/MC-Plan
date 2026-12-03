@@ -142,6 +142,10 @@ export function TextArea({
   );
 }
 
+/**
+ * Auswahlfeld. Optionen mit `gruppe` stehen unter deren Überschrift
+ * (`optgroup`) – aufeinanderfolgende Optionen derselben Gruppe bilden eine.
+ */
 export function Select({
   value,
   onChange,
@@ -151,19 +155,35 @@ export function Select({
 }: {
   value: string;
   onChange: (v: string) => void;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; gruppe?: string }[];
   placeholder?: string;
   /** Name für Hilfstechnik, wo kein sichtbares Label zur Auswahl gehört (etwa in einer Zeile mehrerer Felder). */
   'aria-label'?: string;
 }) {
+  const option = (o: { value: string; label: string }) => (
+    <option key={o.value} value={o.value}>
+      {o.label}
+    </option>
+  );
+  // Aufeinanderfolgende Optionen derselben Gruppe zusammenfassen
+  const bloecke: { gruppe?: string; optionen: typeof options }[] = [];
+  for (const o of options) {
+    const letzter = bloecke[bloecke.length - 1];
+    if (letzter && letzter.gruppe === o.gruppe) letzter.optionen.push(o);
+    else bloecke.push({ gruppe: o.gruppe, optionen: [o] });
+  }
   return (
     <select className="select" value={value} onChange={(e) => onChange(e.target.value)} aria-label={ariaLabel}>
       {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
+      {bloecke.map((b, i) =>
+        b.gruppe ? (
+          <optgroup key={`${i}-${b.gruppe}`} label={b.gruppe}>
+            {b.optionen.map(option)}
+          </optgroup>
+        ) : (
+          b.optionen.map(option)
+        ),
+      )}
     </select>
   );
 }

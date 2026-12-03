@@ -27,6 +27,7 @@ import {
   INDEX_LABEL,
   SCHRITT_EINGANG,
   hatEigenenPlanlauf,
+  istAktuellerLauf,
   type PlanDocument,
   type PlanRun,
   type Project,
@@ -183,7 +184,7 @@ export function PlanlaufListe({
   // Einträge eines Planpakets stehen unter ihrer Paketzeile.
   const gliederung = gliederungBilden(data.documents, eintraege);
   const verworfene = gliederung.verworfene;
-  const laufende = eintraege.filter((e) => e.run.status !== 'abgebrochen');
+  const laufende = eintraege.filter((e) => istAktuellerLauf(e.run));
   const pakete = gliederung.pakete.map((g) => g.paket);
   const ohnePaket = gliederung.ohnePaket;
 

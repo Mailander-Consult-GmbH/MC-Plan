@@ -16,7 +16,11 @@
  *   verglichen.
  * * Änderungen an Arbeitstagen und Feiertagen eines Projekts bzw. am Eingang
  *   Soll eines Eintrags erscheinen an allen laufenden Läufen des Projekts bzw.
- *   des Eintrags – sie verschieben deren Termine.
+ *   des Eintrags – sie verschieben deren Termine. Ein Lauf, der mit derselben
+ *   Änderung erst entsteht (neuer Index mit neuem Eingang Soll, „Workflow
+ *   ändern …“), bekommt den Vermerk nicht: Seine Termine rechnen von Anfang an
+ *   mit dem neuen Stand, und sein Protokoll enthielte sonst schon beim Start
+ *   mehr als den Start (siehe hatNachweisdaten in components/PlanlisteAktionen.tsx).
  */
 import { formatDate } from '../../../shared/dates';
 import { aktuelleSchritte, istErledigt } from './ablauf';
@@ -24,6 +28,7 @@ import { kontaktName } from './engine';
 import { tageText, zeitrahmen } from './zaehlweise';
 import {
   ABBRUCH_ART_LABEL,
+  INDEX_LABEL,
   NACHWEIS_LABEL,
   SEITE_LABEL,
   type AppData,
@@ -56,6 +61,8 @@ export interface ProtokollRahmen {
   kontakte: Contact[];
   /** Projekte – für die Zählweise der Fristen (ohne Angabe: Arbeitstage). */
   projekte?: Pick<Project, 'id' | 'settings'>[];
+  /** Einträge (für „Index“ bzw. „Ausgabe“); ohne Angabe heißt es „Index“. */
+  dokumente?: Pick<PlanDocument, 'id' | 'kind'>[];
 }
 
 const datum = (d: string | null | undefined) => (d ? formatDate(d) : '–');
@@ -235,6 +242,14 @@ export function laufAenderungenProtokollieren(
     );
   }
   if (alt.start !== neu.start) schreibe(`Start des Planlaufs geändert: ${datum(alt.start)} → ${datum(neu.start)}`);
+  const indexLabel = INDEX_LABEL[rahmen.dokumente?.find((x) => x.id === neu.documentId)?.kind ?? 'plan'];
+  if ((alt.index ?? '') !== (neu.index ?? '')) {
+    schreibe(`${indexLabel} des Planlaufs berichtigt: ${alt.index || '–'} → ${neu.index || '–'}`);
+  }
+  if (!alt.ersetztDurch && neu.ersetztDurch) {
+    const grund = neu.ersetztDurch.grund ? ` – ${neu.ersetztDurch.grund}` : '';
+    schreibe(`Planlauf ersetzt durch ${indexLabel} ${neu.ersetztDurch.index || '–'} (Planänderung)${grund}`);
+  }
   if (alt.status !== neu.status) {
     if (neu.status === 'abgeschlossen') schreibe('Planlauf abgeschlossen');
     else if (neu.status === 'laufend') schreibe('Planlauf läuft wieder');
@@ -286,12 +301,21 @@ export function eintragAenderungen(alt: PlanDocument, neu: PlanDocument): string
  */
 export function protokollNachziehen(alt: AppData, neu: AppData, bearbeiter: string, zeitpunkt: string): AppData {
   if (alt === neu) return neu;
-  const rahmen: ProtokollRahmen = { bearbeiter, zeitpunkt, kontakte: [...neu.contacts, ...alt.contacts], projekte: neu.projects };
+  const rahmen: ProtokollRahmen = {
+    bearbeiter,
+    zeitpunkt,
+    kontakte: [...neu.contacts, ...alt.contacts],
+    projekte: neu.projects,
+    dokumente: neu.documents,
+  };
   const altLaeufe = new Map(alt.runs.map((r) => [r.id, r]));
   const extra = new Map<ID, string[]>();
   const vermerke = (runs: PlanRun[], texte: string[]) => {
     if (texte.length === 0) return;
-    for (const r of runs) if (r.status === 'laufend') extra.set(r.id, [...(extra.get(r.id) ?? []), ...texte]);
+    // Nur Läufe, die es vorher schon gab – ein eben gestarteter hat nichts verschoben
+    for (const r of runs) {
+      if (r.status === 'laufend' && altLaeufe.has(r.id)) extra.set(r.id, [...(extra.get(r.id) ?? []), ...texte]);
+    }
   };
 
   if (alt.projects !== neu.projects) {

@@ -4,7 +4,7 @@
  * Rücksprünge ausführen und offene Aufgaben einsammeln. Die Ablaufregeln selbst
  * (Blöcke, Nachfolger, anstehende Schritte) stehen in ablauf.ts.
  */
-import { addDays, diffDays, naechsterArbeitstag, today } from '../../../shared/dates';
+import { addDays, diffDays, formatDate, naechsterArbeitstag, today } from '../../../shared/dates';
 import {
   aktuelleSchritte,
   anstehendeSchritte,
@@ -27,6 +27,7 @@ import {
   INDEX_LABEL,
   STANDARD_BEARBEITER,
   hatEigenenPlanlauf,
+  laufAbgeloest,
   seiteAusFunktion,
   type DocumentKind,
   type AppData,
@@ -219,10 +220,16 @@ export function recalcRun(
   doc?: { eingangSoll: ISODate | null },
   heute: ISODate | null = today(),
 ): PlanRun {
-  // Ein neu gestarteter bzw. durch eine Sicherung ersetzter Lauf bleibt zum
-  // Nachschlagen so stehen, wie er endete – ein neues Eingang Soll des Eintrags
-  // gilt nur noch für den neuen Lauf.
-  if (run.status === 'abgebrochen' && (run.abbruchArt === 'neu_gestartet' || run.abbruchArt === 'aus_sicherung')) {
+  // Ein neu gestarteter, durch einen neuen Index bzw. eine neue Ausgabe oder
+  // durch eine Sicherung ersetzter Lauf bleibt zum Nachschlagen so stehen, wie
+  // er endete – ein neues Eingang Soll des Eintrags gilt nur noch für den neuen
+  // Lauf (sonst bekäme der erste Schritt des alten Index nachträglich dessen Soll).
+  // Ebenso ein abgeschlossener Lauf, an dessen Stelle ein neuer Index trat.
+  if (
+    run.ersetztDurch ||
+    (run.status === 'abgebrochen' &&
+      (run.abbruchArt === 'neu_gestartet' || run.abbruchArt === 'neuer_index' || run.abbruchArt === 'aus_sicherung'))
+  ) {
     return run;
   }
   const arbeitstage = project?.settings.fristenInArbeitstagen ?? true;
@@ -319,6 +326,15 @@ export function abbruchHinweis(run: PlanRun, kind: DocumentKind = 'plan'): strin
   return run.abbruchNeuerIndex ? `ersetzt durch ${label} ${run.abbruchNeuerIndex}` : `ersetzt durch neuen ${label}`;
 }
 
+/**
+ * Hinweis zu einem abgeschlossenen Lauf, an dessen Stelle ein neuer Index bzw.
+ * eine neue Ausgabe trat (Planänderung) – sonst leer.
+ */
+export function ersetztHinweis(run: PlanRun, kind: DocumentKind = 'plan'): string {
+  if (!run.ersetztDurch) return '';
+  return `ersetzt durch ${INDEX_LABEL[kind]} ${run.ersetztDurch.index || '–'} am ${formatDate(run.ersetztDurch.datum)}`;
+}
+
 /** Läuft noch und ist nicht abgebrochen. */
 export function istAktiv(run: PlanRun): boolean {
   return run.status === 'laufend';
@@ -380,6 +396,20 @@ export function eigeneTodos(data: AppData, projectIds?: ID[]): FristEintrag[] {
 }
 
 /**
+ * Ist die Funktion eine des Gewerks? Gewerke gelten ohne Groß-/Kleinschreibung
+ * und Leerzeichen am Rand als dieselben – ein Eintrag mit „lst“ findet die
+ * Funktionen „LST“. Übergreifende Funktionen (`gewerk: null`) gehören zu keinem.
+ */
+export function rolleDesGewerks(rolle: Pick<Role, 'gewerk'>, gewerk: string): boolean {
+  return rolle.gewerk !== null && gleichesGewerk(rolle.gewerk, gewerk);
+}
+
+/** Zwei Angaben eines Gewerks – ohne Groß-/Kleinschreibung und Leerzeichen am Rand. */
+export function gleichesGewerk(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/**
  * Funktionen, die für einen Eintrag eines Gewerks in Frage kommen: die des
  * Gewerks und die übergreifenden – je Bezeichnung einmal. Ein Schritt merkt sich
  * nur die Bezeichnung; welche Funktion und damit welche Person gemeint ist,
@@ -387,7 +417,7 @@ export function eigeneTodos(data: AppData, projectIds?: ID[]): FristEintrag[] {
  * Ohne Gewerk kommen alle Funktionen in Frage.
  */
 export function funktionenFuerGewerk(rollen: Role[], gewerk: string): string[] {
-  const passend = rollen.filter((r) => !gewerk || r.gewerk === null || r.gewerk === gewerk);
+  const passend = rollen.filter((r) => !gewerk.trim() || r.gewerk === null || rolleDesGewerks(r, gewerk));
   return [...new Set(passend.map((r) => r.name))];
 }
 
@@ -402,7 +432,7 @@ export function funktionenFuerGewerk(rollen: Role[], gewerk: string): string[] {
 export function rolleFuerSchritt(rollen: Role[], roleName: string, gewerk: string): Role | undefined {
   const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const passende = rollen.filter((r) => gleich(r.name, roleName));
-  return passende.find((r) => r.gewerk === gewerk) ?? passende.find((r) => r.gewerk === null);
+  return passende.find((r) => rolleDesGewerks(r, gewerk)) ?? passende.find((r) => r.gewerk === null);
 }
 
 /**
@@ -413,6 +443,9 @@ export function rolleFuerSchritt(rollen: Role[], roleName: string, gewerk: strin
  * Katalog liefert viele Bezeichnungen je Gewerk mit, besetzt ist oft nur die
  * übergreifende. Füllt keine von beiden jemand aus, ist es die Funktion, die
  * der Schritt meint (`rolleFuerSchritt`).
+ *
+ * Das Gewerk zählt ohne Groß-/Kleinschreibung (`rolleDesGewerks`) – ebenso in
+ * `rolleFuerSchritt`, `seiteFuerSchritt` und `funktionenFuerGewerk`.
  *
  * Die einzige Stelle, die diese Regel kennt: Zuständigkeit, neue Planläufe,
  * E-Mail-Regeln „an Funktion“ und die Vorbelegung im Schrittdialog fragen
@@ -425,7 +458,7 @@ export function zustaendigeRolle(kontakte: Contact[], rollen: Role[], roleName: 
   const passende = rollen.filter((r) => gleich(r.name, roleName));
   const besetzt = (rolle: Role | undefined): rolle is Role =>
     !!rolle && kontakte.some((c) => c.zuordnungen.some((z) => z.roleId === rolle.id));
-  const desGewerks = passende.find((r) => r.gewerk === gewerk);
+  const desGewerks = passende.find((r) => rolleDesGewerks(r, gewerk));
   const uebergreifend = passende.find((r) => r.gewerk === null);
   if (besetzt(desGewerks)) return desGewerks;
   if (besetzt(uebergreifend)) return uebergreifend;
@@ -469,7 +502,7 @@ export function kontaktName(kontakt: Pick<Contact, 'vorname' | 'nachname' | 'fir
 export function seiteFuerSchritt(roleName: string, rollen: Role[], gewerk: string): Seite | null {
   const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const passende = rollen.filter((r) => gleich(r.name, roleName));
-  const rolle = passende.find((r) => r.gewerk === gewerk) ?? passende.find((r) => r.gewerk === null);
+  const rolle = passende.find((r) => rolleDesGewerks(r, gewerk)) ?? passende.find((r) => r.gewerk === null);
   if (!rolle) return seiteAusFunktion(roleName);
   return rolle.seite !== undefined ? rolle.seite : seiteAusFunktion(rolle.name);
 }
@@ -561,6 +594,17 @@ export function laufUeberfuehrt(run: Pick<PlanRun, 'status' | 'abbruchArt'>): bo
       run.abbruchArt === 'neu_gestartet' ||
       run.abbruchArt === 'aus_sicherung')
   );
+}
+
+/**
+ * Der Lauf belegt seinen Eintrag – solange es ihn gibt, startet der
+ * Eintragsdialog keinen neuen: der aktuelle Lauf (istAktuellerLauf) und ein
+ * ersatzlos abgebrochener (der Eintrag wird nicht weiterverfolgt). Überführte
+ * und durch einen neuen Index abgelöste Läufe belegen ihn nicht – an ihre
+ * Stelle trat ein anderer; wurde der gelöscht, lässt sich neu starten.
+ */
+export function belegtEintrag(run: Pick<PlanRun, 'status' | 'abbruchArt' | 'ersetztDurch'>): boolean {
+  return !laufUeberfuehrt(run) && !laufAbgeloest(run);
 }
 
 export function eigenstaendigeLaeufe(documents: PlanDocument[], runs: PlanRun[]): PlanRun[] {
@@ -1123,6 +1167,18 @@ export function gewerkeFuerProjekt(
     .map((r) => r.gewerk)
     .filter((g): g is string => Boolean(g));
   return [...new Set([...data.gewerke, ...ausRollen])].sort((a, b) => a.localeCompare(b, 'de'));
+}
+
+/**
+ * Ein eingegebenes oder eingelesenes Gewerk in der Schreibweise der
+ * Gewerkeliste des Projekts (`gewerkeFuerProjekt`): „lst“ wird „LST“. Ein
+ * Gewerk, das die Liste nicht kennt, bleibt, wie es ist (ohne Leerzeichen am
+ * Rand). Beim Speichern im Eintragsdialog, in den Sammelaktionen und beim
+ * Import der Planliste.
+ */
+export function gewerkWieInListe(gewerke: readonly string[], gewerk: string): string {
+  const text = gewerk.trim();
+  return (text && gewerke.find((g) => gleichesGewerk(g, text))) || text;
 }
 
 /* ------------------------------------------------------------------ */

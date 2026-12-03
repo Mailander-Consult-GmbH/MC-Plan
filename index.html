@@ -61,22 +61,78 @@
         die Anwendung nicht. Das Skript unten wechselt dann automatisch zur
         gebauten Fassung im Unterverzeichnis ./app/. Dieser Build ist eingecheckt
         und wird vom Workflow nach jedem Push auf main erneuert (siehe README,
-        Abschnitt „Veröffentlichen“). Fehlt er, bleibt der Hinweis stehen.
+        Abschnitt „Veröffentlichen“). Fehlt er, bleibt der Hinweis für
+        Entwickler stehen.
+
+        Im Build gilt der Hinweis für Entwickler nicht: Das Skript unten blendet
+        ihn aus. Lassen sich dort die Programmdateien nicht laden – etwa ohne
+        Netz, bevor KaPlan auf dem Gerät einmal mit Netz geöffnet wurde –,
+        erscheint stattdessen der Hinweis für Anwender.
       -->
       <div class="lade-hinweis" style="font-family: Outfit, system-ui, -apple-system, 'Segoe UI', sans-serif; max-width: 40rem; margin: 12vh auto; padding: 0 1.5rem; line-height: 1.5;">
         <h1 style="font-size: 1.4rem; font-weight: 500; letter-spacing: -0.02em; margin: 0 0 .75rem;">KaPlan wird geladen …</h1>
-        <p style="margin: 0 0 1rem;">
-          Falls diese Meldung stehen bleibt, fehlt die gebaute Anwendung im Ordner
-          <strong>app/</strong>. Sie entsteht mit <code>npm run build</code>
-          und wird aus <code>dist/</code> nach
-          <code>app/</code> übernommen.
-        </p>
-        <p style="margin: 0;">
-          Lokal wird die Anwendung mit <code>npm run dev</code>
-          gestartet oder mit <code>npm run build</code> gebaut.
-        </p>
+        <div data-lade-hinweis="entwickler">
+          <p style="margin: 0 0 1rem;">
+            Falls diese Meldung stehen bleibt, fehlt die gebaute Anwendung im Ordner
+            <strong>app/</strong>. Sie entsteht mit <code>npm run build</code>
+            und wird aus <code>dist/</code> nach
+            <code>app/</code> übernommen.
+          </p>
+          <p style="margin: 0;">
+            Lokal wird die Anwendung mit <code>npm run dev</code>
+            gestartet oder mit <code>npm run build</code> gebaut.
+          </p>
+        </div>
+        <div data-lade-hinweis="anwender" hidden>
+          <p data-lade-grund="offline" style="margin: 0 0 1rem;">
+            Ohne Netzverbindung startet KaPlan erst, nachdem es auf diesem Gerät
+            einmal mit Netz geöffnet wurde. Bitte die Verbindung herstellen und
+            die Seite neu laden.
+          </p>
+          <p data-lade-grund="netz" style="margin: 0 0 1rem;" hidden>
+            Die Programmdateien ließen sich nicht laden. Bitte die Seite neu laden;
+            bleibt diese Meldung stehen, die Netzverbindung prüfen.
+          </p>
+          <p style="margin: 0;">Ihre Daten liegen im Browser und bleiben erhalten.</p>
+        </div>
       </div>
     </div>
+    <script>
+      /*
+        Hinweis für Anwender im Build: Dort steht die Programmdatei schon als
+        Modul unter assets/ im Kopf (im Quellcode nicht). Der Hinweis für
+        Entwickler verschwindet sofort; scheitert das Laden einer Programmdatei
+        (oder ist das Gerät nach acht Sekunden noch offline und KaPlan nicht
+        gestartet), erscheint der Hinweis für Anwender – ohne Netz ein eigener
+        Text. Startet die Anwendung, ersetzt React den ganzen Inhalt von #root.
+      */
+      (function () {
+        if (!document.querySelector('script[type="module"][src*="assets/"]')) return;
+        var wurzel = document.getElementById('root');
+        var entwickler = wurzel.querySelector('[data-lade-hinweis="entwickler"]');
+        if (entwickler) entwickler.hidden = true;
+        function zeigen() {
+          var anwender = wurzel.querySelector('[data-lade-hinweis="anwender"]');
+          if (!anwender) return;
+          var offline = navigator.onLine === false;
+          wurzel.querySelector('h1').textContent = 'KaPlan konnte nicht starten';
+          wurzel.querySelector('[data-lade-grund="offline"]').hidden = !offline;
+          wurzel.querySelector('[data-lade-grund="netz"]').hidden = offline;
+          anwender.hidden = false;
+        }
+        window.addEventListener(
+          'error',
+          function (ereignis) {
+            var ziel = ereignis.target;
+            if (ziel && ziel.tagName === 'SCRIPT') zeigen();
+          },
+          true,
+        );
+        setTimeout(function () {
+          if (navigator.onLine === false) zeigen();
+        }, 8000);
+      })();
+    </script>
     <script>
       /*
         Notausgang für statisch ausgelieferten Quellcode: Startet die Anwendung

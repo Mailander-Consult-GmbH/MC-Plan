@@ -326,26 +326,49 @@ export function spaltenZuordnen(
   return zuordnung;
 }
 
+/** Ergebnis von `datumPruefen`: das ISO-Datum, sonst warum keines gelesen wurde (leere Angabe: beides leer). */
+export interface DatumGelesen {
+  datum: string | null;
+  /** `unlesbar`: keine bekannte Schreibweise („KW 05/2027“); `ungueltig`: Tag oder Monat gibt es nicht („31.02.2027“). */
+  fehler: 'unlesbar' | 'ungueltig' | null;
+}
+
+/** Gibt es den Tag? Monat 1–12, Tag bis zum Monatsende (Schaltjahre mitgerechnet). */
+function tagGibtEs(jahr: number, monat: number, tag: number): boolean {
+  if (monat < 1 || monat > 12 || tag < 1) return false;
+  return tag <= new Date(Date.UTC(jahr, monat, 0)).getUTCDate();
+}
+
 /**
  * Wandelt gebräuchliche Datumsangaben in ein ISO-Datum – Excel-Tageszahl
  * (auch mit Uhrzeit), „30.10.2026“, „30.10.26“, auch mit Uhrzeit
  * („30.10.2026 01:00“, „30.10.26 8:15:00“), und ISO („2026-10-30“,
- * „2026-10-30T01:00“). Die Uhrzeit fällt weg.
+ * „2026-10-30T01:00“). Die Uhrzeit fällt weg. Tag und Monat werden geprüft:
+ * „31.02.2027“ ist ungültig, nicht der „2027-02-31“; ein dreistelliges Jahr
+ * („30.10.202“) ist unlesbar.
  */
-export function datumLesen(wert: string): string | null {
+export function datumPruefen(wert: string): DatumGelesen {
   const text = wert.trim();
-  if (!text) return null;
+  if (!text) return { datum: null, fehler: null };
   // Excel speichert Datumsangaben als Tageszahl seit dem 30.12.1899
   if (/^\d{5}(\.\d+)?$/.test(text)) {
     const tage = Number(text);
     const d = new Date(Date.UTC(1899, 11, 30) + tage * 86_400_000);
-    return d.toISOString().slice(0, 10);
+    return { datum: d.toISOString().slice(0, 10), fehler: null };
   }
-  const de = /^(\d{1,2})[.](\d{1,2})[.](\d{2,4})(?:,?[ T]+\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:\s*Uhr)?)?$/i.exec(text);
-  if (de) {
-    const jahr = de[3].length === 2 ? `20${de[3]}` : de[3];
-    return `${jahr}-${de[2].padStart(2, '0')}-${de[1].padStart(2, '0')}`;
-  }
-  if (/^\d{4}-\d{2}-\d{2}/.test(text)) return text.slice(0, 10);
-  return null;
+  const iso = (jahr: string, monat: string, tag: string): DatumGelesen =>
+    tagGibtEs(Number(jahr), Number(monat), Number(tag))
+      ? { datum: `${jahr}-${monat.padStart(2, '0')}-${tag.padStart(2, '0')}`, fehler: null }
+      : { datum: null, fehler: 'ungueltig' };
+  // Das Jahr zwei- oder vierstellig – „30.10.202“ ist kein Datum (nicht das Jahr 202)
+  const de = /^(\d{1,2})[.](\d{1,2})[.](\d{4}|\d{2})(?:,?[ T]+\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:\s*Uhr)?)?$/i.exec(text);
+  if (de) return iso(de[3].length === 2 ? `20${de[3]}` : de[3], de[2], de[1]);
+  const isoText = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+  if (isoText) return iso(isoText[1], isoText[2], isoText[3]);
+  return { datum: null, fehler: 'unlesbar' };
+}
+
+/** Wie `datumPruefen`, nur das Datum – null bei leerer, unlesbarer oder ungültiger Angabe. */
+export function datumLesen(wert: string): string | null {
+  return datumPruefen(wert).datum;
 }

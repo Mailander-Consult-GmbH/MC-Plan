@@ -19,8 +19,8 @@
  * (zentrale Tabelle `VERWEISFELDER`). Eine Eintragseinheit wird als Ganzes
  * übernommen: ihre Läufe kommen aus der Sicherung, Läufe gleicher Kennung
  * behalten Protokoll, frühere Durchläufe und Erinnerungen beider Seiten, nur im
- * Bestand vorhandene, nicht abgebrochene Läufe enden als „durch Sicherung
- * ersetzt“. Danach prüft eine Konsistenzprüfung den Stand; bei einem Verstoß
+ * Bestand vorhandene aktuelle Läufe (istAktuellerLauf) enden als „durch
+ * Sicherung ersetzt“. Danach prüft eine Konsistenzprüfung den Stand; bei einem Verstoß
  * wird nichts übernommen.
  *
  * Beide Funktionen sind rein; der Store übernimmt das Ergebnis über
@@ -32,6 +32,7 @@ import {
   DOCUMENT_KIND_LABEL,
   funktionsName,
   hatEigenenPlanlauf,
+  istAktuellerLauf,
   type Antwort,
   type AppData,
   type Contact,
@@ -311,6 +312,8 @@ const FELDNAMEN: Record<string, string> = {
   abbruchDatum: 'Abbruch',
   abbruchArt: 'Abbruch',
   abbruchNeuerIndex: 'Abbruch',
+  ersetztDurch: 'Ersetzt durch',
+  eingangSollFest: 'Eingang Soll',
   basis: 'Basisplan',
   projectId: 'Projekt',
   documentId: 'Eintrag',
@@ -609,7 +612,7 @@ const laufName = (r: PlanRun) =>
 function endendeLaeufe(b: Einheit, s: Einheit): PlanRun[] {
   const sDocs = new Set(s.docs.map((d) => d.id));
   const sRuns = new Set(s.runs.map((r) => r.id));
-  return b.runs.filter((r) => r.status !== 'abgebrochen' && !sRuns.has(r.id) && sDocs.has(r.documentId));
+  return b.runs.filter((r) => istAktuellerLauf(r) && !sRuns.has(r.id) && sDocs.has(r.documentId));
 }
 
 /** Was die Übernahme der Einheit am Bestand ändern würde. */
@@ -1147,11 +1150,11 @@ function einheitUebernehmen(d: AppData, b: Einheit | undefined, s: Einheit, v: V
   const einheitDocs = new Set([...sDocIds, ...(b?.docs.map((x) => x.id) ?? [])]);
   let beendet = 0;
   runs = runs.map((r) => {
-    if (sRunIds.has(r.id) || !einheitDocs.has(r.documentId) || r.status === 'abgebrochen') return r;
+    if (sRunIds.has(r.id) || !einheitDocs.has(r.documentId) || !istAktuellerLauf(r)) return r;
     if (!sDocIds.has(r.documentId)) {
       // Eintrag nur im Bestand: der Lauf bleibt, solange er der einzige eigenständige ist
       const doc = documents.find((x) => x.id === r.documentId);
-      const allein = !runs.some((x) => x.id !== r.id && x.documentId === r.documentId && x.status !== 'abgebrochen');
+      const allein = !runs.some((x) => x.id !== r.id && x.documentId === r.documentId && istAktuellerLauf(x));
       if (doc && hatEigenenPlanlauf(doc, documents) && allein) return r;
     }
     beendet++;
@@ -1320,13 +1323,13 @@ export function konsistenzVerstoesse(d: AppData): string[] {
   for (const r of d.runs) {
     if (!projekte.has(r.projectId)) fehler.push(`${laufName(r)}: Projekt fehlt`);
     if (!docs.has(r.documentId)) fehler.push(`${laufName(r)}: Eintrag fehlt`);
-    if (r.status !== 'abgebrochen') laeufeJeEintrag.set(r.documentId, [...(laeufeJeEintrag.get(r.documentId) ?? []), r]);
+    if (istAktuellerLauf(r)) laeufeJeEintrag.set(r.documentId, [...(laeufeJeEintrag.get(r.documentId) ?? []), r]);
   }
   for (const [id, laeufe] of laeufeJeEintrag) {
     const x = docs.get(id);
     if (!x) continue;
     if (hatEigenenPlanlauf(x, d.documents)) {
-      if (laeufe.length > 1) fehler.push(`${eintragName(x)}: mehr als ein nicht abgebrochener Planlauf`);
+      if (laeufe.length > 1) fehler.push(`${eintragName(x)}: mehr als ein aktueller Planlauf`);
     } else if (laeufe.some((r) => r.status === 'laufend')) {
       fehler.push(`${eintragName(x)}: laufender Planlauf, obwohl der Eintrag keinen eigenen Planlauf hat`);
     }
