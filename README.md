@@ -1323,7 +1323,10 @@ nur als Ganzes löschen (Rücktaste/Entf), Eingefügtes kommt als reiner Text an
 Bausteine „Auslöser: Schritt“, „Auslöser: Antwort“, „Auslöser: Person“ und „Auslöser: Datum“ nennen
 die Entscheidung, über die der Planlauf an den Schritt kam – die nächste erledigte Entscheidung
 rückwärts im Verlauf, für „Rückmeldung an Planer“ nach „Fachprüfung: Nein“ also die Fachprüfung, ihre
-Antwort, die Person, die sie bearbeitet hat (ohne Person die Funktion), und ihr Ist-Datum; ohne
+Antwort, die Person, die sie bearbeitet hat (ohne Person die Funktion), und ihr Ist-Datum. Kommen
+mehrere in Frage – nach dem parallelen Prüfblock etwa Fachprüfung und Prüfstatik –, zählt die, deren
+Antwort zu dem Schritt führt: Lehnt die Prüfstatik ab und erledigt die Fachprüfung danach mit „Ja“,
+nennt die E-Mail die Prüfstatik. Ohne
 solche Entscheidung steht „[Auslöser fehlt]“ im Text, und der E-Mail-Dialog weist darauf hin. Daneben
 zeigt eine Vorschau Betreff und Text mit Beispielwerten (Links anklickbar, „ORDNERNAME EINFÜGEN“
 rot und fett); auf schmalen Bildschirmen wechselt man zwischen „Bearbeiten“ und „Vorschau“. Die

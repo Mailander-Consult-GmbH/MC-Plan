@@ -492,7 +492,8 @@ von `protokollNachziehen` (`src/bereiche/planlauf/domain/protokoll.ts`).
   `{{ausloeser.datum}}` (Bausteine „Auslöser: Schritt“, „Auslöser: Antwort“, „Auslöser:
   Person“, „Auslöser: Datum“): die nächste mit Antwort erledigte Entscheidung rückwärts im
   Verlauf (`ausloeserVon` in `email.ts`, über `Verlauf.vorgaenger`, auch über den Ausstieg
-  aus einem Block), ihre Antwort (`massgeblicheAntwort`), die Person aus der
+  aus einem Block; von mehreren gleich weit zurück die, deren gewählte Antwort zu dem Schritt
+  führt – `nachfolger` –, sonst die zuletzt erledigte), ihre Antwort (`massgeblicheAntwort`), die Person aus der
   Momentaufnahme des Abschlusses (sonst Kontakt, sonst Funktion) und ihr Ist-Datum; ohne
   solche Entscheidung „[Auslöser fehlt]“ (`FEHLT_AUSLOESER`). In den Standard-Workflows trägt
   die Regel an „Rückmeldung an Planer“ diese Vorlage (`VORLAGE_NACH_SCHRITT` in `seed.ts`);

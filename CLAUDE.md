@@ -523,7 +523,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     eine neue `DATEN_VERSION` – nicht `STAMMDATEN_VERSION`; ergänzt wird sie nur, wenn sie fehlt
     und kein Löschvermerk `emailVorlage` sie nennt, die Regeln vorhandener Workflows bleiben.
     Die Entscheidung, über die ein Lauf an einen Schritt kam (Platzhalter `{{ausloeser.…}}`),
-    liefert allein `ausloeserVon` (`domain/email.ts`, über `Verlauf.vorgaenger`). E-Mails gehen
+    liefert allein `ausloeserVon` (`domain/email.ts`, über `Verlauf.vorgaenger`; von mehreren
+    gleich weit zurück die, deren gewählte Antwort laut `nachfolger` zu dem Schritt führt – nach
+    einem parallelen Block nicht die im anderen Zweig zuletzt erledigte). E-Mails gehen
     nur per mailto an Outlook („In Outlook öffnen“, `mailLinks`; zu lang: „Text kopieren“) – keine
     Verknüpfung zu Outlook im Web, kein formatierter Text in der Zwischenablage, keine .eml; nicht
     wieder einführen, ohne dass es verlangt wird (`Erinnerung.weg` `web` steht nur noch in
