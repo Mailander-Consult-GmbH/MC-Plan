@@ -7,8 +7,10 @@
  * ist, bietet eine Aktionsleiste Sammelaktionen an; vor „Schritte erledigen …“,
  * „Erinnern …“ und „Versandmail …“ wird die Auswahl in Planläufe aufgelöst (ohne Dubletten,
  * gewählte mitlaufende Pläne wirken auf den Lauf ihres Verzeichnisses).
+ * Die Kacheln „Fällige Schritte“ und „Überfällige Schritte“ setzen den
+ * Statusfilter der Liste.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { eigenstaendigeLaeufe, offeneFristen } from '../../domain/engine';
 import {
   anstehendeSchritte,
@@ -156,6 +158,13 @@ export function Uebersicht({
     setPersonFilter('');
   };
 
+  /** Kacheln „Fällige/Überfällige Schritte“: setzen den Statusfilter der Liste und rollen zu ihr. */
+  const listeRef = useRef<HTMLDivElement>(null);
+  const nachStatus = (wert: 'faellig' | 'ueberfaellig') => {
+    setStatusFilter(wert);
+    listeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const fristen = offeneFristen(data, [project.id]);
   const faellig = fristen.filter((f) => f.ampel === 'faellig').length;
   const ueberfaellig = fristen.filter((f) => f.ampel === 'ueberfaellig').length;
@@ -171,8 +180,13 @@ export function Uebersicht({
           <Stat wert={anzahl('paket')} label="Planpakete" onClick={() => gotoTab('plaene')} />
           <Stat wert={anzahl('verzeichnis')} label="Planverzeichnisse" onClick={() => gotoTab('plaene')} />
           <Stat wert={anzahl('plan')} label="Pläne" onClick={() => gotoTab('plaene')} />
-          <Stat wert={faellig} label="Fällige Schritte" ton={faellig ? 'orange' : ''} />
-          <Stat wert={ueberfaellig} label="Überfällige Schritte" ton={ueberfaellig ? 'red' : 'green'} />
+          <Stat wert={faellig} label="Fällige Schritte" ton={faellig ? 'orange' : ''} onClick={() => nachStatus('faellig')} />
+          <Stat
+            wert={ueberfaellig}
+            label="Überfällige Schritte"
+            ton={ueberfaellig ? 'red' : 'green'}
+            onClick={() => nachStatus('ueberfaellig')}
+          />
         </div>
         <div className="card-pad row" style={{ gap: 14 }}>
           <span className="small muted" style={{ flex: 'none' }}>
@@ -185,6 +199,7 @@ export function Uebersicht({
         </div>
       </Card>
 
+      <div ref={listeRef} className="pll-anker">
       <Card>
         <CardHeader
           titel="Planläufe"
@@ -300,6 +315,7 @@ export function Uebersicht({
           />
         )}
       </Card>
+      </div>
 
       {exportOffen ? (
         <ExportDialog

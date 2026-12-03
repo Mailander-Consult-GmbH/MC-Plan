@@ -1,6 +1,8 @@
 /**
  * Startseite: Kennzahlen, eigene To-Dos und die laufenden Planläufe,
- * nach Projekten gegliedert. Angezeigt werden die markierten Projekte. An den
+ * nach Projekten gegliedert. Angezeigt werden die markierten Projekte; die
+ * Kacheln „Überfällige Schritte“ und „Demnächst fällig“ öffnen die Fristenliste
+ * mit dem passenden Filter über dieselben Projekte. An den
  * eigenen To-Dos gibt es keine Erinnerung an sich selbst; an einem eigenen
  * Versandschritt steht stattdessen „Versandmail …“.
  */
@@ -64,13 +66,14 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
           wert={ueberfaellig.length}
           label="Überfällige Schritte"
           ton={ueberfaellig.length ? 'red' : 'green'}
-          onClick={() => navigate({ view: 'fristen' })}
+          // Die Fristenliste zeigt dieselben (markierten) Projekte – mit dem Filter genau die gezählten Schritte
+          onClick={() => navigate({ view: 'fristen', filter: 'ueberfaellig' })}
         />
         <Stat
           wert={faellig.length}
           label="Demnächst fällig"
           ton={faellig.length ? 'orange' : ''}
-          onClick={() => navigate({ view: 'fristen' })}
+          onClick={() => navigate({ view: 'fristen', filter: 'faellig' })}
         />
       </div>
 

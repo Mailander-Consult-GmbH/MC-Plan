@@ -9,9 +9,17 @@ import type { ID } from '../domain/types';
 /** Reiter im Projekt; „uebersicht“ ist der Reiter „Planläufe“. */
 export type ProjektTab = 'uebersicht' | 'plaene' | 'rollen' | 'ketten' | 'pflichtenheft' | 'einstellungen';
 
+/**
+ * Statusfilter der Fristenliste („Fristen & Erinnerungen“) – über die Adresse
+ * vorwählbar (`#/planlauf/fristen/ueberfaellig`), so öffnen die Kacheln der
+ * Übersicht die Liste mit genau der Menge, die sie zählen.
+ */
+export type FristFilter = 'alle' | 'ueberfaellig' | 'faellig' | 'geplant';
+const FRIST_FILTER: FristFilter[] = ['alle', 'ueberfaellig', 'faellig', 'geplant'];
+
 export type Route =
   | { view: 'dashboard' }
-  | { view: 'fristen' }
+  | { view: 'fristen'; filter?: FristFilter }
   | { view: 'projekte' }
   | { view: 'ketten' }
   | { view: 'rollen' }
@@ -42,6 +50,9 @@ export function routeToHash(r: Route): string {
       return `#/${PREFIX}/projekt/${r.projectId}/${r.tab}`;
     case 'planlauf':
       return `#/${PREFIX}/projekt/${r.projectId}/planlauf/${r.runId}`;
+    // Ohne Filter (bzw. „alle“) bleibt es bei der bisherigen Adresse `#/planlauf/fristen`
+    case 'fristen':
+      return r.filter && r.filter !== 'alle' ? `#/${PREFIX}/fristen/${r.filter}` : `#/${PREFIX}/fristen`;
     default:
       return `#/${PREFIX}/${r.view}`;
   }
@@ -62,7 +73,11 @@ export function hashToRoute(hash: string): Route {
       : (ALTE_TABS[gewaehlt ?? ''] ?? 'uebersicht');
     return { view: 'projekt', projectId: teile[1], tab };
   }
-  if (teile[0] === 'fristen') return { view: 'fristen' };
+  if (teile[0] === 'fristen') {
+    // Ein unbekannter Filter fällt auf die ganze Liste zurück
+    const filter = FRIST_FILTER.find((f) => f === teile[1]);
+    return filter && filter !== 'alle' ? { view: 'fristen', filter } : { view: 'fristen' };
+  }
   if (teile[0] === 'projekte') return { view: 'projekte' };
   if (teile[0] === 'ketten') return { view: 'ketten' };
   if (teile[0] === 'rollen') return { view: 'rollen' };

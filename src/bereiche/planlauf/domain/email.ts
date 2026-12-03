@@ -55,7 +55,14 @@ export const PLATZHALTER: Platzhalter[] = [
   P('empfaenger.anschrift', 'Anschrift', 'empfaenger', 'Anschrift des Empfängers (einzeilig)', 'Billstraße 88, 20539 Hamburg'),
   P('rolle', 'Funktion', 'empfaenger', 'Funktion im Prozessschritt', 'Fachplaner'),
   P('projekt', 'Projekt', 'plan', 'Projektname', 'Ausbaustrecke Nordkreuz'),
-  P('projekt.nummer', 'Projektnummer', 'plan', 'Projektnummer', '2026-014'),
+  P('projekt.nummer', 'Projektnummer', 'plan', 'Projektnummer (Sammel-E-Mail über mehrere Projekte: alle, mit Komma)', '2026-014'),
+  P(
+    'projekte',
+    'Projekt mit Nummer',
+    'plan',
+    '„im Projekt „Name“ (Nummer)“ – in einer Sammel-E-Mail über mehrere Projekte „in den Projekten … und …“',
+    'im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)',
+  ),
   P('plan', 'Plantitel', 'plan', 'Titel von Plan / Paket / Verzeichnis', 'Planverzeichnis Überbau'),
   P('plan.nummer', 'Plannummer', 'plan', 'Plannummer', 'NK-KIB-PV-001'),
   P('plan.index', 'Planindex', 'plan', 'Planindex', 'C'),
@@ -79,7 +86,13 @@ export const PLATZHALTER: Platzhalter[] = [
     'Versandmail: Unterlagen nach Planpaketen („Paket:“ und darunter „* Codierung Titel“)',
     'NK-KIB-PP-01 Überbau:\n* NK-KIB-PV-001 Planverzeichnis Überbau\n  – NK-KIB-001 Übersicht\n  – NK-KIB-002 Bewehrung',
   ),
-  P('liste', 'Planliste', 'sonstiges', 'Sammel-E-Mail: Liste der Pläne mit Schritt und Soll', '• NK-KIB-PV-001 – Planverzeichnis Überbau (Index C): Fachprüfung, Soll 30.09.2026'),
+  P(
+    'liste',
+    'Planliste',
+    'sonstiges',
+    'Sammel-E-Mail: Liste der Pläne mit Schritt und Soll – über mehrere Projekte je Zeile mit der Projektnummer vorn',
+    '• NK-KIB-PV-001 – Planverzeichnis Überbau (Index C): Fachprüfung, Soll 30.09.2026',
+  ),
   P('anzahl', 'Anzahl Pläne', 'sonstiges', 'Sammel-E-Mail: Anzahl der Pläne in der Liste', '1'),
   P('absender', 'Absender', 'sonstiges', 'Absendername aus den Projekteinstellungen', 'Planlaufmanagement Nordkreuz'),
 ];
@@ -109,6 +122,7 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
     rolle: step.roleName,
     projekt: project.name,
     'projekt.nummer': project.nummer,
+    projekte: projekteText([project]),
     plan: doc?.titel ?? '',
     'plan.nummer': doc?.nummer ?? '',
     'plan.index': doc?.index ?? '',
@@ -205,36 +219,71 @@ export interface SammelPosten {
   step: RunStep;
 }
 
-/** Eine Zeile der Liste: „• Plancodierung – Titel: Schritt, Soll 14.03.2026 (3 Arbeitstage überfällig)“. */
+/**
+ * Eine Zeile der Liste: „• Plancodierung – Titel: Schritt, Soll 14.03.2026 (3 Arbeitstage überfällig)“;
+ * mit `projektNummer` (Liste über mehrere Projekte) steht sie vorn: „• 2026-014 · Plancodierung – …“.
+ */
 function listenZeile(
   posten: { step: RunStep; doc: Pick<PlanDocument, 'nummer' | 'titel' | 'index'> | undefined },
   arbeitstage: boolean,
   verzug?: number,
+  projektNummer?: string,
 ): string {
   const { step, doc } = posten;
   const plan = doc ? [doc.nummer, doc.titel].filter(Boolean).join(' – ') + (doc.index ? ` (Index ${doc.index})` : '') : '';
   const ueber = verzug && verzug > 0 ? ` (${tageText(verzug, arbeitstage)} überfällig)` : '';
-  return `• ${plan ? `${plan}: ` : ''}${step.name}, Soll ${formatDate(step.sollDatum)}${ueber}`;
+  const vorn = projektNummer ? `${projektNummer} · ` : '';
+  return `• ${vorn}${plan ? `${plan}: ` : ''}${step.name}, Soll ${formatDate(step.sollDatum)}${ueber}`;
 }
 
-/** Liste der Pläne mit Schritt und Soll – frühestes Soll zuerst (Platzhalter {{liste}}). */
+/**
+ * Liste der Pläne mit Schritt und Soll – frühestes Soll zuerst (Platzhalter
+ * {{liste}}). Stammen die Schritte aus mehreren Projekten, nennt jede Zeile
+ * vorn die Projektnummer (ohne Nummer den Projektnamen).
+ */
 export function sammelListe(posten: SammelPosten[], data: Pick<AppData, 'documents' | 'projects'>): string {
+  const mehrere = new Set(posten.map((p) => p.run.projectId)).size > 1;
   return [...posten]
     .sort((a, b) => (a.step.sollDatum ?? '9999').localeCompare(b.step.sollDatum ?? '9999'))
     .map(({ run, step }) => {
       const project = data.projects.find((p) => p.id === run.projectId);
       const rahmen = zeitrahmen(project);
       const doc = data.documents.find((d) => d.id === run.documentId);
-      return listenZeile({ step, doc }, rahmen.arbeitstage, verzugBisHeute(step, rahmen));
+      const nummer = mehrere ? project?.nummer || project?.name : undefined;
+      return listenZeile({ step, doc }, rahmen.arbeitstage, verzugBisHeute(step, rahmen), nummer);
     })
     .join('\n');
 }
 
 /**
+ * {{projekte}}: „im Projekt „Name“ (Nummer)“, über mehrere Projekte „in den
+ * Projekten „A“ (Nummer) und „B“ (Nummer)“ – so passt derselbe Satz der
+ * Sammelerinnerung für ein und für mehrere Projekte.
+ */
+export function projekteText(projekte: Pick<Project, 'name' | 'nummer'>[]): string {
+  const einzeln = (p: Pick<Project, 'name' | 'nummer'>) => `„${p.name}“${p.nummer ? ` (${p.nummer})` : ''}`;
+  if (projekte.length === 0) return '';
+  if (projekte.length === 1) return `im Projekt ${einzeln(projekte[0])}`;
+  const teile = projekte.map(einzeln);
+  return `in den Projekten ${teile.slice(0, -1).join(', ')} und ${teile[teile.length - 1]}`;
+}
+
+/**
+ * Frühere Fassung des Satzes in der Sammelerinnerung (und in den Erinnerungen):
+ * „im Projekt „{{projekt}}“ ({{projekt.nummer}})“. In einer Sammel-E-Mail steht
+ * dafür {{projekte}} – vorhandene Vorlagen passen so auch über mehrere Projekte.
+ */
+const PROJEKT_SATZ_FRUEHER = /im Projekt „\{\{\s*projekt\s*\}\}“ \(\{\{\s*projekt\.nummer\s*\}\}\)/g;
+
+/**
  * Sammel-E-Mail an eine Person über alle ihre anstehenden Schritte. Einzelwerte
- * (Projekt, Plan, Schritt, Soll …) stammen vom dringlichsten Posten; {{liste}}
+ * (Projekt, Plan, Schritt, Soll, Absender …) stammen vom dringlichsten Posten; {{liste}}
  * nennt alle, {{versandliste}} ebenso nach Planpaketen. Enthält die Vorlage
- * keinen der beiden Platzhalter, wird {{liste}} angehängt. `zuLang`: die mailto-Verknüpfung überschreitet MAILTO_GRENZE.
+ * keinen der beiden Platzhalter, wird {{liste}} angehängt. Über mehrere
+ * Projekte (Fristenliste) nennen {{projekt}} und {{projekt.nummer}} alle,
+ * {{projekte}} sagt „in den Projekten …“ (auch statt des früheren Satzes,
+ * PROJEKT_SATZ_FRUEHER), und {{liste}} nennt je Zeile die Projektnummer.
+ * `zuLang`: die mailto-Verknüpfung überschreitet MAILTO_GRENZE.
  */
 export function sammelMailVorbereiten(
   template: EmailTemplate,
@@ -247,11 +296,20 @@ export function sammelMailVorbereiten(
     erster && project
       ? werteFuerKontext({ project, run: erster.run, step: erster.step, contact: ctx.contact, data: ctx.data })
       : {};
-  const projekte = new Set(ctx.posten.map((p) => p.run.projectId));
+  const projektIds = new Set(ctx.posten.map((p) => p.run.projectId));
+  const projekte = ctx.data.projects
+    .filter((p) => projektIds.has(p.id))
+    .sort((a, b) => `${a.nummer} ${a.name}`.localeCompare(`${b.nummer} ${b.name}`, 'de', { numeric: true }));
   const alle = {
     ...werte,
-    // Über mehrere Projekte: kein einzelnes Projekt nennen
-    ...(projekte.size > 1 ? { projekt: 'mehrere Projekte', 'projekt.nummer': '' } : {}),
+    // Über mehrere Projekte: alle nennen, nicht nur das des dringlichsten Schritts
+    ...(projekte.length > 1
+      ? {
+          projekt: projekte.map((p) => p.name).join(', '),
+          'projekt.nummer': projekte.map((p) => p.nummer).filter(Boolean).join(', '),
+          projekte: projekteText(projekte),
+        }
+      : {}),
     liste: sammelListe(ctx.posten, ctx.data),
     anzahl: String(ctx.posten.length),
     versandliste: versandListe(
@@ -261,9 +319,10 @@ export function sammelMailVorbereiten(
   };
   const betreff = fuelleVorlage(template.betreff, alle);
   // Die Versandmail bringt mit {{versandliste}} ihre eigene Liste mit
-  const vorlageText = /\{\{\s*(?:liste|versandliste)\s*\}\}/.test(template.text)
+  const mitListe = /\{\{\s*(?:liste|versandliste)\s*\}\}/.test(template.text)
     ? template.text
     : `${template.text}\n\n{{liste}}`;
+  const vorlageText = mitListe.replace(PROJEKT_SATZ_FRUEHER, '{{projekte}}');
   const text = fuelleVorlage(vorlageText, alle);
   const an = ctx.contact?.email ?? '';
   return { an, betreff, text, ...mailLinks(an, betreff, text) };

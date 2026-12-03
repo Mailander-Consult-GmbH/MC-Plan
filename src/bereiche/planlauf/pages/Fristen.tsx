@@ -1,98 +1,271 @@
 /**
- * Fristenübersicht mit Erinnerungsfunktion: anstehende Prozessschritte über
- * alle nicht archivierten Projekte – je anstehendem Schritt eine Zeile, in
- * parallelen Zweigen also mehrere je Planlauf –, gefiltert nach Dringlichkeit,
- * mit Button für die vorbereitete E-Mail – nicht an die eigene Person; an einem
- * eigenen Versandschritt „Versandmail …“ (mailRegeln.eigenerVersandschritt). Im
- * Projekt: nur dessen Schritte, auch wenn es archiviert ist.
+ * Fristenliste „Fristen & Erinnerungen“ (Menüpunkt unter „Übersicht“): je
+ * anstehendem Schritt eine Zeile – in parallelen Zweigen also mehrere je
+ * Planlauf – über die markierten Projekte, ohne Markierung über alle;
+ * archivierte nie (sichtbareProjekte – dieselbe Menge wie Übersicht und Zähler
+ * der Seitenleiste).
+ *
+ * Statusfilter (über die Adresse vorwählbar, `startFilter` – so öffnen die
+ * Kacheln der Übersicht die Liste), Gliederung nach Dringlichkeit, Projekt oder
+ * Person/Firma, Filter nach Projekt, Funktion, Person/Firma, Gewerk, Seite und
+ * letzter Erinnerung, dazu die Suche. Mehrfachauswahl: „Erinnern …“ öffnet
+ * SammelErinnern mit den gewählten Schritten – auch aus mehreren Projekten, je
+ * E-Mail-Adresse eine E-Mail. Einzeln: „Erinnern“ – nicht an die eigene Person;
+ * an einem eigenen Versandschritt „Versandmail …“
+ * (mailRegeln.eigenerVersandschritt). Der Haken erledigt den Schritt.
+ * Gliederung, Filter und Auswahl sind Zustand der Ansicht, nicht der Adresse.
  */
-import { Fragment, useMemo, useState } from 'react';
-import { aktuelleSchritte, offeneFristen, type Ampel } from '../domain/engine';
+import { useMemo, useState, type ReactNode } from 'react';
+import { AMPEL_LABEL, aktuelleSchritte, offeneFristen, seiteFuerSchritt, type Ampel, type FristEintrag } from '../domain/engine';
 import { formatDate } from '../../../shared/dates';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
-import type { PlanRun, Project, RunStep } from '../domain/types';
-import type { Route } from '../lib/router';
+import { SEITE_LABEL, type Contact, type PlanDocument, type PlanRun, type Project, type RunStep, type Seite } from '../domain/types';
+import type { FristFilter, Route } from '../lib/router';
 import { useStore } from '../store/store';
 import { AmpelBadge, AmpelPunkt } from '../components/common';
-import { Card, CardHeader, EmptyState, Search, Segmented } from '../../../shared/ui';
+import { Card, CardHeader, EmptyState, Search, Segmented, Select } from '../../../shared/ui';
 import { EmailDialog } from '../components/EmailDialog';
 import { SammelErinnern } from '../components/SammelErinnern';
 import { anEigenePerson, eigenerVersandschritt } from '../domain/mailRegeln';
 import { ErledigtButton, useSchrittStatus } from '../components/SchrittStatus';
 import { Icon } from '../../../shared/icons';
 import { useArchivierte } from '../../../gemeinsam/ProjektBereiche';
+import { sichtbareProjekte } from './Dashboard';
+import '../components/auswahl.css';
 
-type Filter = 'alle' | 'ueberfaellig' | 'faellig' | 'geplant';
+type Gliederung = 'dringlichkeit' | 'projekt' | 'person';
+/** Letzte vorbereitete Erinnerung an einem Schritt (`letzteErinnerung`). */
+type ErinnertFilter = '' | 'nie' | 'woche' | 'zweiWochen' | 'letzteWoche';
 
-export function Fristen({
-  navigate,
-  projectId,
-}: {
-  navigate: (r: Route) => void;
-  projectId?: string;
-}) {
+const WOCHE = 7 * 24 * 60 * 60 * 1000;
+
+/** Eine Zeile der Liste: der anstehende Schritt mit dem, wonach gefiltert und gegliedert wird. */
+interface Zeile extends FristEintrag {
+  schluessel: string;
+  doc: PlanDocument | undefined;
+  kontakt: Contact | undefined;
+  gewerk: string;
+  seite: Seite | null;
+  /** Person über Projekte hinweg: E-Mail-Adresse, sonst Name und Firma; leer ohne Person. */
+  person: string;
+  firma: string;
+}
+
+const ERINNERT_OPTIONEN: { value: ErinnertFilter; label: string }[] = [
+  { value: 'nie', label: 'Noch nie erinnert' },
+  { value: 'woche', label: 'Seit über einer Woche nicht erinnert' },
+  { value: 'zweiWochen', label: 'Seit über zwei Wochen nicht erinnert' },
+  { value: 'letzteWoche', label: 'In der letzten Woche erinnert' },
+];
+
+/** Reihenfolge der Dringlichkeit in der Gliederung. */
+const DRINGLICHKEIT: Ampel[] = ['ueberfaellig', 'faellig', 'geplant', 'neutral'];
+
+function personName(k: Contact): string {
+  return `${k.vorname} ${k.nachname}`.trim();
+}
+
+function erinnertPasst(step: RunStep, filter: ErinnertFilter, jetzt: number): boolean {
+  if (!filter) return true;
+  const zuletzt = step.letzteErinnerung ? new Date(step.letzteErinnerung).getTime() : null;
+  if (filter === 'nie') return zuletzt === null;
+  if (filter === 'letzteWoche') return zuletzt !== null && jetzt - zuletzt <= WOCHE;
+  const frist = filter === 'woche' ? WOCHE : 2 * WOCHE;
+  return zuletzt === null || jetzt - zuletzt > frist;
+}
+
+export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => void; startFilter?: FristFilter }) {
   const { data } = useStore();
   const schrittStatus = useSchrittStatus();
-  const [filter, setFilter] = useState<Filter>('alle');
+  const [filter, setFilter] = useState<FristFilter>(startFilter ?? 'alle');
+  const [gliederung, setGliederung] = useState<Gliederung>('dringlichkeit');
   const [suche, setSuche] = useState('');
+  const [projektFilter, setProjektFilter] = useState('');
+  const [funktionFilter, setFunktionFilter] = useState('');
+  const [personFilter, setPersonFilter] = useState('');
+  const [gewerkFilter, setGewerkFilter] = useState('');
+  const [seiteFilter, setSeiteFilter] = useState('');
+  const [erinnertFilter, setErinnertFilter] = useState<ErinnertFilter>('');
+  /** Gewählte Zeilen (Lauf-ID|Schritt-ID). */
+  const [auswahl, setAuswahl] = useState<Set<string>>(() => new Set());
   const [mail, setMail] = useState<{ project: Project; run: PlanRun; step: RunStep } | null>(null);
   /** Lauf, für dessen eigenen Versandschritt die Versandmail vorbereitet wird. */
   const [versand, setVersand] = useState<string | null>(null);
+  /** Schritte für „Erinnern …“ – beim Öffnen festgehalten. */
+  const [sammel, setSammel] = useState<{ runId: string; stepId: string }[] | null>(null);
 
-  // Gesamtansicht: archivierte Projekte (Projektregister) bleiben außen vor, wie in der Übersicht
+  // Dieselben Projekte wie Übersicht und Zähler der Seitenleiste: markierte, sonst alle; archivierte nie
   const archiviert = useArchivierte('planlauf');
-  const alle = useMemo(
-    () =>
-      offeneFristen(
-        data,
-        projectId ? [projectId] : data.projects.filter((p) => !archiviert.has(p.id)).map((p) => p.id),
-      ),
-    [data, projectId, archiviert],
-  );
+  const zeilen = useMemo((): Zeile[] => {
+    const ids = sichtbareProjekte(data.projects, archiviert).map((p) => p.id);
+    return offeneFristen(data, ids).map((f) => {
+      const doc = data.documents.find((d) => d.id === f.run.documentId);
+      const kontakt = data.contacts.find((c) => c.id === f.step.contactId);
+      const gewerk = doc?.gewerk ?? '';
+      const rollen = data.roles.filter((r) => r.projectId === f.project.id);
+      const person = kontakt
+        ? kontakt.email.trim().toLowerCase() || `${personName(kontakt)}|${kontakt.firma}`.toLowerCase()
+        : '';
+      return {
+        ...f,
+        schluessel: `${f.run.id}|${f.step.id}`,
+        doc,
+        kontakt,
+        gewerk,
+        seite: seiteFuerSchritt(f.step.roleName, rollen, gewerk),
+        person,
+        firma: kontakt?.firma.trim() ?? '',
+      };
+    });
+  }, [data, archiviert]);
 
-  const eintraege = alle.filter((f) => {
-    if (filter !== 'alle' && f.ampel !== (filter as Ampel)) return false;
-    if (!suche.trim()) return true;
-    const kontakt = data.contacts.find((c) => c.id === f.step.contactId);
+  // Auswahllisten aus allen Zeilen der angezeigten Projekte
+  const sortiert = (werte: string[]) => [...new Set(werte.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+  const projekte = [...new Map(zeilen.map((z) => [z.project.id, z.project])).values()].sort((a, b) =>
+    `${a.nummer} ${a.name}`.localeCompare(`${b.nummer} ${b.name}`, 'de', { numeric: true }),
+  );
+  const funktionen = sortiert(zeilen.map((z) => z.step.roleName));
+  const gewerke = sortiert(zeilen.map((z) => z.gewerk));
+  const seiten = (Object.keys(SEITE_LABEL) as Seite[]).filter((s) => zeilen.some((z) => z.seite === s));
+  const personen = [...new Map(zeilen.filter((z) => z.kontakt).map((z) => [z.person, z.kontakt!])).entries()].sort(
+    ([, a], [, b]) => `${a.nachname} ${a.vorname}`.localeCompare(`${b.nachname} ${b.vorname}`, 'de'),
+  );
+  // Eine Firma lässt sich als Ganzes wählen, wenn mehrere ihrer Personen Schritte haben
+  const firmen = sortiert(zeilen.map((z) => z.firma)).filter(
+    (firma) => new Set(zeilen.filter((z) => z.firma === firma).map((z) => z.person)).size > 1,
+  );
+  const personOptionen = [
+    ...personen.map(([schluessel, k]) => ({
+      value: `p:${schluessel}`,
+      label: k.firma ? `${personName(k)} (${k.firma})` : personName(k),
+    })),
+    ...firmen.map((firma) => ({ value: `f:${firma}`, label: `${firma} – alle Personen` })),
+    ...(zeilen.some((z) => !z.kontakt) ? [{ value: 'ohne', label: 'Ohne zuständige Person' }] : []),
+  ];
+
+  const jetzt = Date.now();
+  const q = suche.trim().toLowerCase();
+  // Alle Filter außer dem Status – die Zahlen am Statusfilter zählen, was sie übrig lassen
+  const vorStatus = zeilen.filter((z) => {
+    if (projektFilter && z.project.id !== projektFilter) return false;
+    if (funktionFilter && z.step.roleName !== funktionFilter) return false;
+    if (gewerkFilter && z.gewerk !== gewerkFilter) return false;
+    if (seiteFilter && (z.seite ?? 'ohne') !== seiteFilter) return false;
+    if (personFilter === 'ohne' && z.kontakt) return false;
+    if (personFilter.startsWith('p:') && z.person !== personFilter.slice(2)) return false;
+    if (personFilter.startsWith('f:') && z.firma !== personFilter.slice(2)) return false;
+    if (!erinnertPasst(z.step, erinnertFilter, jetzt)) return false;
+    if (!q) return true;
     // Gesucht wird in allem, was die Zeile zeigt – auch Projekt- und Plannummer und der Vorname
-    const doc = data.documents.find((d) => d.id === f.run.documentId);
-    const heu = [
-      f.step.name,
-      f.run.name,
-      doc?.nummer ?? '',
-      doc?.titel ?? '',
-      f.project.nummer,
-      f.project.name,
-      f.step.roleName,
-      kontakt?.vorname ?? '',
-      kontakt?.nachname ?? '',
-      kontakt?.firma ?? '',
+    return [
+      z.step.name,
+      z.run.name,
+      z.doc?.nummer ?? '',
+      z.doc?.titel ?? '',
+      z.project.nummer,
+      z.project.name,
+      z.step.roleName,
+      z.gewerk,
+      z.kontakt?.vorname ?? '',
+      z.kontakt?.nachname ?? '',
+      z.kontakt?.firma ?? '',
     ]
       .join(' ')
-      .toLowerCase();
-    return heu.includes(suche.toLowerCase());
+      .toLowerCase()
+      .includes(q);
   });
+  const eintraege = vorStatus.filter((z) => filter === 'alle' || z.ampel === filter);
+  const zaehler = (a: Ampel) => vorStatus.filter((z) => z.ampel === a).length;
 
-  const zaehler = (a: Ampel) => alle.filter((f) => f.ampel === a).length;
+  const filterAktiv = Boolean(projektFilter || funktionFilter || personFilter || gewerkFilter || seiteFilter || erinnertFilter);
+  const filterLoeschen = () => {
+    setProjektFilter('');
+    setFunktionFilter('');
+    setPersonFilter('');
+    setGewerkFilter('');
+    setSeiteFilter('');
+    setErinnertFilter('');
+    setSuche('');
+  };
 
-  // In der Gesamtansicht nach Projekten gliedern; im Projekt genügt eine Liste.
-  const projekte = projectId
-    ? []
-    : [...new Map(eintraege.map((f) => [f.project.id, f.project])).values()].sort((a, b) =>
-        `${a.nummer} ${a.name}`.localeCompare(`${b.nummer} ${b.name}`, 'de', { numeric: true }),
-      );
-  const gruppen = projectId
-    ? [{ project: null, zeilen: eintraege }]
-    : projekte.map((p) => ({ project: p, zeilen: eintraege.filter((f) => f.project.id === p.id) }));
+  // Auswahl: nur angezeigte Zeilen zählen (Filterwechsel, erledigte Schritte)
+  const sichtbar = new Set(eintraege.map((z) => z.schluessel));
+  const gewaehlt = eintraege.filter((z) => auswahl.has(z.schluessel));
+  const alleGewaehlt = eintraege.length > 0 && gewaehlt.length === eintraege.length;
+  const auswahlAendern = (schluessel: string[], an: boolean) =>
+    setAuswahl((alt) => {
+      const neu = new Set([...alt].filter((s) => sichtbar.has(s)));
+      schluessel.forEach((s) => (an ? neu.add(s) : neu.delete(s)));
+      return neu;
+    });
+
+  // Gliederung
+  const gruppen: { schluessel: string; kopf: ReactNode; zeilen: Zeile[] }[] = (() => {
+    if (gliederung === 'dringlichkeit') {
+      return DRINGLICHKEIT.map((a) => ({
+        schluessel: `a:${a}`,
+        kopf: (
+          <span className="inline-flex items-center gap-2">
+            <AmpelPunkt ampel={a} />
+            <strong>{AMPEL_LABEL[a]}</strong>
+          </span>
+        ),
+        zeilen: eintraege.filter((z) => z.ampel === a),
+      })).filter((g) => g.zeilen.length > 0);
+    }
+    if (gliederung === 'projekt') {
+      return projekte
+        .map((p) => ({
+          schluessel: `p:${p.id}`,
+          kopf: (
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => navigate({ view: 'projekt', projectId: p.id, tab: 'uebersicht' })}
+            >
+              <span className="num tertiary">{p.nummer}</span> <strong>{p.name}</strong>
+            </button>
+          ),
+          zeilen: eintraege.filter((z) => z.project.id === p.id),
+        }))
+        .filter((g) => g.zeilen.length > 0);
+    }
+    // Person/Firma: nach Firma, dann Name; ohne Person zuletzt
+    const nachPerson = [...new Map(eintraege.filter((z) => z.kontakt).map((z) => [z.person, z.kontakt!])).entries()]
+      .sort(([, a], [, b]) =>
+        `${a.firma}|${a.nachname} ${a.vorname}`.localeCompare(`${b.firma}|${b.nachname} ${b.vorname}`, 'de'),
+      )
+      .map(([schluessel, k]) => ({
+        schluessel: `k:${schluessel}`,
+        kopf: (
+          <span>
+            <strong>{personName(k)}</strong>
+            {k.firma ? <span className="muted"> · {k.firma}</span> : null}
+          </span>
+        ),
+        zeilen: eintraege.filter((z) => z.person === schluessel),
+      }));
+    const ohne = eintraege.filter((z) => !z.kontakt);
+    return ohne.length > 0
+      ? [...nachPerson, { schluessel: 'k:ohne', kopf: <strong>Ohne zuständige Person</strong>, zeilen: ohne }]
+      : nachPerson;
+  })();
+
+  const spalten = 8;
+  const statusLeer: Record<Exclude<FristFilter, 'alle'>, { titel: string; text: string }> = {
+    ueberfaellig: { titel: 'Nichts überfällig', text: 'Kein anstehender Schritt hat sein Soll überschritten.' },
+    faellig: { titel: 'Nichts fällig', text: 'Kein anstehender Schritt ist demnächst fällig.' },
+    geplant: { titel: 'Nichts im Plan', text: 'Kein anstehender Schritt liegt vor seiner Vorlaufzeit „fällig“.' },
+  };
 
   return (
     <div className="stack">
       <div className="row-between wrap">
-        <Segmented<Filter>
+        <Segmented<FristFilter>
           value={filter}
           onChange={setFilter}
           options={[
-            { value: 'alle', label: `Alle (${alle.length})` },
+            { value: 'alle', label: `Alle (${vorStatus.length})` },
             { value: 'ueberfaellig', label: `Überfällig (${zaehler('ueberfaellig')})` },
             { value: 'faellig', label: `Fällig (${zaehler('faellig')})` },
             { value: 'geplant', label: `Im Plan (${zaehler('geplant')})` },
@@ -104,129 +277,261 @@ export function Fristen({
       <Card>
         <CardHeader
           titel="Anstehende Prozessschritte"
-          sub="Alle anstehenden Schritte – bei parallelen Zweigen mehrere je Planlauf; Erinnerungen aus den E-Mail-Vorlagen"
+          sub={
+            filterAktiv || q || filter !== 'alle'
+              ? `${eintraege.length} von ${zeilen.length} Schritten · Erinnerungen aus den E-Mail-Vorlagen`
+              : 'Bei parallelen Zweigen mehrere je Planlauf · Erinnerungen aus den E-Mail-Vorlagen'
+          }
+          actions={
+            <span className="row wrap" style={{ gap: 8 }}>
+              <span className="small tertiary">Gliedern nach</span>
+              <Segmented<Gliederung>
+                value={gliederung}
+                onChange={setGliederung}
+                options={[
+                  { value: 'dringlichkeit', label: 'Dringlichkeit' },
+                  { value: 'projekt', label: 'Projekt' },
+                  { value: 'person', label: 'Person/Firma' },
+                ]}
+              />
+            </span>
+          }
         />
-        {eintraege.length === 0 ? (
-          <EmptyState icon="check" titel="Nichts offen" text="Für diese Auswahl gibt es keine offenen Fristen." />
+        {zeilen.length > 0 ? (
+          <div className="pl-fristen-filter" role="group" aria-label="Filter">
+            <Icon name="filter" size={14} />
+            {projekte.length > 1 ? (
+              <Select
+                value={projektFilter}
+                onChange={setProjektFilter}
+                placeholder="Alle Projekte"
+                aria-label="Projekt"
+                options={projekte.map((p) => ({ value: p.id, label: `${p.nummer} ${p.name}`.trim() }))}
+              />
+            ) : null}
+            <Select
+              value={funktionFilter}
+              onChange={setFunktionFilter}
+              placeholder="Alle Funktionen"
+              aria-label="Funktion"
+              options={funktionen.map((f) => ({ value: f, label: f }))}
+            />
+            <Select
+              value={personFilter}
+              onChange={setPersonFilter}
+              placeholder="Alle Personen und Firmen"
+              aria-label="Person/Firma"
+              options={personOptionen}
+            />
+            {gewerke.length > 0 ? (
+              <Select
+                value={gewerkFilter}
+                onChange={setGewerkFilter}
+                placeholder="Alle Gewerke"
+                aria-label="Gewerk"
+                options={gewerke.map((g) => ({ value: g, label: g }))}
+              />
+            ) : null}
+            <Select
+              value={seiteFilter}
+              onChange={setSeiteFilter}
+              placeholder="Alle Seiten"
+              aria-label="Seite"
+              options={[
+                ...seiten.map((s) => ({ value: s, label: `Seite ${SEITE_LABEL[s]}` })),
+                ...(zeilen.some((z) => !z.seite) ? [{ value: 'ohne', label: 'Ohne Seite' }] : []),
+              ]}
+            />
+            <Select
+              value={erinnertFilter}
+              onChange={(v) => setErinnertFilter(v as ErinnertFilter)}
+              placeholder="Zuletzt erinnert: egal"
+              aria-label="Zuletzt erinnert"
+              options={ERINNERT_OPTIONEN}
+            />
+            {filterAktiv ? (
+              <button type="button" className="btn btn-sm btn-ghost" onClick={filterLoeschen}>
+                Filter zurücksetzen
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        {gewaehlt.length > 0 ? (
+          <div className="pll-leiste" role="toolbar" aria-label="Aktionen für die Auswahl">
+            <span className="pll-anzahl">{gewaehlt.length} ausgewählt</span>
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              title="Je Person eine E-Mail mit ihren gewählten Schritten – auch über mehrere Projekte"
+              onClick={() => setSammel(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })))}
+            >
+              <Icon name="mail" size={13} /> Erinnern …
+            </button>
+            <span className="pll-leiste-rest" />
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setAuswahl(new Set())}>
+              Auswahl aufheben
+            </button>
+          </div>
+        ) : null}
+        {zeilen.length === 0 ? (
+          <EmptyState icon="check" titel="Nichts offen" text="In den angezeigten Projekten steht kein Prozessschritt an." />
+        ) : eintraege.length === 0 ? (
+          filterAktiv || q ? (
+            <EmptyState
+              icon="suche"
+              titel="Kein Schritt gefunden"
+              text={filterAktiv ? 'Für diese Filter gibt es keinen Treffer.' : 'Für diese Suche gibt es keinen Treffer.'}
+              action={
+                <button type="button" className="btn btn-outline" onClick={filterLoeschen}>
+                  Filter zurücksetzen
+                </button>
+              }
+            />
+          ) : (
+            <EmptyState icon="check" {...statusLeer[filter as Exclude<FristFilter, 'alle'>]} />
+          )
         ) : (
-          <div className="table-scroll"><table className="table table-stack">
-            <thead>
-              <tr>
-                <th className="col-optional" style={{ width: 22 }} />
-                <th>Schritt / Planlauf</th>
-                <th className="col-optional">Funktion & Person</th>
-                <th>Soll-Termin</th>
-                <th>Status</th>
-                <th className="actions">Aktion</th>
-              </tr>
-            </thead>
-            <tbody>
-              {gruppen.map((gruppe) => (
-                <Fragment key={gruppe.project?.id ?? 'alle'}>
-                {gruppe.project ? (
-                  <tr className="gruppe-zeile">
-                    <td colSpan={6}>
-                      <button
-                        type="button"
-                        className="link-btn"
-                        onClick={() =>
-                          navigate({ view: 'projekt', projectId: gruppe.project!.id, tab: 'uebersicht' })
-                        }
-                      >
-                        <span className="num tertiary">{gruppe.project.nummer}</span>{' '}
-                        <strong>{gruppe.project.name}</strong>
-                      </button>
+          <div className="table-scroll">
+            <table className="table table-stack pl-fristen">
+              <thead>
+                <tr>
+                  <th className="pll-wahl">
+                    <input
+                      type="checkbox"
+                      checked={alleGewaehlt}
+                      title={alleGewaehlt ? 'Auswahl aufheben' : 'Alle angezeigten Schritte auswählen'}
+                      aria-label="Alle angezeigten Schritte auswählen"
+                      ref={(el) => {
+                        if (el) el.indeterminate = gewaehlt.length > 0 && !alleGewaehlt;
+                      }}
+                      onChange={() => auswahlAendern([...sichtbar], !alleGewaehlt)}
+                    />
+                  </th>
+                  <th className="col-optional" style={{ width: 22 }} />
+                  <th>Schritt / Planlauf</th>
+                  <th>Funktion & Person</th>
+                  <th className="col-optional">Gewerk</th>
+                  <th>Soll-Termin</th>
+                  <th>Status</th>
+                  <th className="actions">Aktion</th>
+                </tr>
+              </thead>
+              <tbody>
+                {/* Eine flache, geschlüsselte Liste: Gruppenzeile mit eigenem Schlüssel, darunter ihre Schritte */}
+                {gruppen.flatMap((gruppe) => [
+                  <tr key={gruppe.schluessel} className="gruppe-zeile">
+                    <td colSpan={spalten}>
+                      {gruppe.kopf}
                       <span className="small tertiary">
                         {' '}
                         · {gruppe.zeilen.length} {gruppe.zeilen.length === 1 ? 'Schritt' : 'Schritte'}
                       </span>
                     </td>
-                  </tr>
-                ) : null}
-                {gruppe.zeilen.map((f) => {
-                const kontakt = data.contacts.find((c) => c.id === f.step.contactId);
-                // Weitere Schritte desselben Laufs, die parallel anstehen
-                const parallel = aktuelleSchritte(f.run).filter((s) => s.id !== f.step.id);
-                return (
-                  <tr key={`${f.run.id}-${f.step.id}`}>
-                    <td className="col-optional"><AmpelPunkt ampel={f.ampel} /></td>
-                    <td>
-                      <button
-                        type="button"
-                        className="link-btn"
-                        onClick={() => navigate({ view: 'planlauf', projectId: f.project.id, runId: f.run.id })}
-                      >
-                        <strong>{f.step.name}</strong>
-                      </button>
-                      {parallel.length > 0 ? (
-                        <span
-                          className="badge zusatz"
-                          title={`Parallel dazu: ${parallel.map((s) => s.name).join(', ')}`}
-                        >
-                          +{parallel.length} parallel
-                        </span>
-                      ) : null}
-                      <div className="small tertiary">
-                        {(() => {
-                          const doc = data.documents.find((d) => d.id === f.run.documentId);
-                          return doc ? `${doc.nummer} · ${doc.titel}` : f.run.name;
-                        })()}
-                        {projectId ? ` · ${f.project.nummer} ${f.project.name}` : ''}
-                      </div>
-                    </td>
-                    <td className="small col-optional">
-                      {f.step.roleName || <span className="tertiary">ohne Funktion</span>}
-                      <div className="tertiary small">
-                        {kontakt ? `${kontakt.vorname} ${kontakt.nachname}, ${kontakt.firma}` : 'keine Person zugeordnet'}
-                      </div>
-                    </td>
-                    <td className="small">
-                      {formatDate(f.step.sollDatum)}
-                      <div className="tertiary small">{relativText(f.step.sollDatum, zeitrahmen(f.project))}</div>
-                    </td>
-                    <td>
-                      <AmpelBadge ampel={f.ampel} />
-                      {f.step.letzteErinnerung ? (
-                        <div className="tertiary small" title={new Date(f.step.letzteErinnerung).toLocaleString('de-DE')}>
-                          E-Mail vorbereitet am{' '}
-                          {new Date(f.step.letzteErinnerung).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td className="actions">
-                      {/* Keine Erinnerung an sich selbst; am eigenen Versandschritt die Versandmail */}
-                      {eigenerVersandschritt(data.contacts, f.run, f.step) ? (
-                        <>
+                  </tr>,
+                  ...gruppe.zeilen.map((z) => {
+                    const { kontakt } = z;
+                    // Weitere Schritte desselben Laufs, die parallel anstehen
+                    const parallel = aktuelleSchritte(z.run).filter((s) => s.id !== z.step.id);
+                    const bezeichnung = `${z.step.name} – ${z.doc?.nummer ?? z.run.name}`;
+                    return (
+                      <tr key={z.schluessel}>
+                        <td className="pll-wahl">
+                          <input
+                            type="checkbox"
+                            checked={auswahl.has(z.schluessel)}
+                            title={`Auswählen: ${bezeichnung}`}
+                            aria-label={`Auswählen: ${bezeichnung}`}
+                            onChange={(e) => auswahlAendern([z.schluessel], e.target.checked)}
+                          />
+                        </td>
+                        <td className="col-optional">
+                          <AmpelPunkt ampel={z.ampel} />
+                        </td>
+                        <td>
                           <button
                             type="button"
-                            className="btn btn-sm btn-outline"
-                            onClick={() => setVersand(f.run.id)}
-                            title="Versandmail an die danach Zuständigen"
+                            className="link-btn"
+                            onClick={() => navigate({ view: 'planlauf', projectId: z.project.id, runId: z.run.id })}
                           >
-                            <Icon name="mail" size={13} /> Versandmail …
-                          </button>{' '}
-                        </>
-                      ) : !anEigenePerson(data.contacts, f.step.contactId, f.step.roleName) ? (
-                        <>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline"
-                            onClick={() => setMail({ project: f.project, run: f.run, step: f.step })}
-                            title="Vorgefertigte E-Mail vorbereiten"
-                          >
-                            <Icon name="mail" size={13} /> Erinnern
-                          </button>{' '}
-                        </>
-                      ) : null}
-                      <ErledigtButton runId={f.run.id} stepIds={[f.step.id]} aktionen={schrittStatus} />
-                    </td>
-                  </tr>
-                );
-                })}
-                </Fragment>
-              ))}
-            </tbody>
-          </table></div>
+                            <strong>{z.step.name}</strong>
+                          </button>
+                          {parallel.length > 0 ? (
+                            <span
+                              className="badge zusatz"
+                              title={`Parallel dazu: ${parallel.map((s) => s.name).join(', ')}`}
+                            >
+                              +{parallel.length} parallel
+                            </span>
+                          ) : null}
+                          <div className="small tertiary">
+                            {z.doc ? `${z.doc.nummer} · ${z.doc.titel}` : z.run.name}
+                            {gliederung !== 'projekt' ? ` · ${z.project.nummer || z.project.name}` : ''}
+                          </div>
+                        </td>
+                        <td className="small">
+                          {z.step.roleName || <span className="tertiary">ohne Funktion</span>}
+                          {z.seite ? <span className="tertiary"> · Seite {SEITE_LABEL[z.seite]}</span> : null}
+                          <div className="tertiary small">
+                            {kontakt
+                              ? [personName(kontakt), kontakt.firma].filter(Boolean).join(', ')
+                              : 'keine Person zugeordnet'}
+                          </div>
+                        </td>
+                        <td className="small muted col-optional">{z.gewerk || '–'}</td>
+                        <td className="small">
+                          {formatDate(z.step.sollDatum)}
+                          <div className="tertiary small">{relativText(z.step.sollDatum, zeitrahmen(z.project))}</div>
+                        </td>
+                        <td>
+                          <AmpelBadge ampel={z.ampel} />
+                          {z.step.letzteErinnerung ? (
+                            <div
+                              className="tertiary small"
+                              title={new Date(z.step.letzteErinnerung).toLocaleString('de-DE')}
+                            >
+                              E-Mail vorbereitet am{' '}
+                              {new Date(z.step.letzteErinnerung).toLocaleDateString('de-DE', {
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric',
+                              })}
+                            </div>
+                          ) : null}
+                        </td>
+                        <td className="actions">
+                          {/* Keine Erinnerung an sich selbst; am eigenen Versandschritt die Versandmail */}
+                          {eigenerVersandschritt(data.contacts, z.run, z.step) ? (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-outline"
+                                onClick={() => setVersand(z.run.id)}
+                                title="Versandmail an die danach Zuständigen"
+                              >
+                                <Icon name="mail" size={13} /> Versandmail …
+                              </button>{' '}
+                            </>
+                          ) : !anEigenePerson(data.contacts, z.step.contactId, z.step.roleName) ? (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-outline"
+                                onClick={() => setMail({ project: z.project, run: z.run, step: z.step })}
+                                title="Vorgefertigte E-Mail vorbereiten"
+                              >
+                                <Icon name="mail" size={13} /> Erinnern
+                              </button>{' '}
+                            </>
+                          ) : null}
+                          <ErledigtButton runId={z.run.id} stepIds={[z.step.id]} aktionen={schrittStatus} />
+                        </td>
+                      </tr>
+                    );
+                  }),
+                ])}
+              </tbody>
+            </table>
+          </div>
         )}
       </Card>
 
@@ -234,6 +539,7 @@ export function Fristen({
         <EmailDialog project={mail.project} run={mail.run} step={mail.step} onClose={() => setMail(null)} />
       ) : null}
       {versand ? <SammelErinnern art="versand" runIds={[versand]} onClose={() => setVersand(null)} /> : null}
+      {sammel ? <SammelErinnern schritte={sammel} onClose={() => setSammel(null)} /> : null}
       {schrittStatus.nachweisDialog}
     </div>
   );

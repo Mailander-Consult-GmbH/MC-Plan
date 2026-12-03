@@ -66,7 +66,9 @@ export function App() {
     setMenuOffen(false);
   };
 
-  const kopf = kopfzeile(route, projekt?.name, lauf?.name);
+  // Ohne Markierung zeigen Übersicht und Fristenliste alle Projekte (sichtbareProjekte)
+  const keinesMarkiert = !markierte.some((p) => p.markiert);
+  const kopf = kopfzeile(route, projekt?.name, lauf?.name, keinesMarkiert);
 
   return (
     <div className={`app ${leiste.eingeklappt ? 'leiste-zu' : ''}`}>
@@ -215,7 +217,10 @@ export function App() {
             <RegisterHinweis />
             <Einblenden schluessel={route.view}>
               {route.view === 'dashboard' ? <Dashboard navigate={gehe} /> : null}
-              {route.view === 'fristen' ? <Fristen navigate={gehe} /> : null}
+              {/* Der Filter aus der Adresse (Kacheln der Übersicht) wählt die Liste neu vor */}
+              {route.view === 'fristen' ? (
+                <Fristen key={route.filter ?? 'alle'} startFilter={route.filter} navigate={gehe} />
+              ) : null}
               {route.view === 'projekte' ? <Projekte navigate={gehe} /> : null}
               {route.view === 'ketten' ? <Workflows /> : null}
               {route.view === 'rollen' ? <Funktionen /> : null}
@@ -369,12 +374,22 @@ function NichtGefunden({ onZurueck }: { onZurueck: () => void }) {
   );
 }
 
-function kopfzeile(route: Route, projektName?: string, laufName?: string): { titel: string; sub?: string } {
+function kopfzeile(
+  route: Route,
+  projektName?: string,
+  laufName?: string,
+  keinesMarkiert = false,
+): { titel: string; sub?: string } {
   switch (route.view) {
     case 'dashboard':
       return { titel: 'Übersicht', sub: 'Alle Projekte auf einen Blick' };
     case 'fristen':
-      return { titel: 'Fristen & Erinnerungen', sub: 'Anstehende Prozessschritte über alle Projekte' };
+      return {
+        titel: 'Fristen & Erinnerungen',
+        sub: keinesMarkiert
+          ? 'Anstehende Prozessschritte aller Projekte – keines ist markiert'
+          : 'Anstehende Prozessschritte der markierten Projekte',
+      };
     case 'projekte':
       return { titel: 'Projekte', sub: 'Projektverwaltung' };
     case 'ketten':

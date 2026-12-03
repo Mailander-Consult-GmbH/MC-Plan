@@ -518,7 +518,9 @@ Ordnername: ORDNERNAME EINFÜGEN
 
 /**
  * Vorlage der Sammelerinnerung: eine E-Mail je Person mit allen Plänen, deren
- * Schritt bei ihr ansteht ({{liste}}, siehe domain/email.ts).
+ * Schritt bei ihr ansteht ({{liste}}, siehe domain/email.ts). {{projekte}}
+ * passt für ein Projekt („im Projekt …“) wie für mehrere aus der Fristenliste
+ * („in den Projekten …“).
  */
 export function sammelVorlage(): EmailTemplate {
   return {
@@ -528,7 +530,7 @@ export function sammelVorlage(): EmailTemplate {
     betreff: '[{{projekt.nummer}}] Offene Prozessschritte ({{anzahl}})',
     text: `{{anrede}}
 
-im Projekt „{{projekt}}“ ({{projekt.nummer}}) stehen bei Ihnen folgende Prozessschritte aus:
+{{projekte}} stehen bei Ihnen folgende Prozessschritte aus:
 
 {{liste}}
 
