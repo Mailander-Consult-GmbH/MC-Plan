@@ -4,7 +4,7 @@
  */
 import { formatDate, today } from '../../../shared/dates';
 import { relativText, tageText, verzugBisHeute, zeitrahmen } from './zaehlweise';
-import { aktuelleSchritte, istErledigt, massgeblicheAntwort, verfolgen } from './ablauf';
+import { aktuelleSchritte, istErledigt, massgeblicheAntwort, nachfolger, strukturVon, verfolgen, zielVon } from './ablauf';
 import { kontaktName } from './engine';
 import { mitlaufendePlaene, paketVon } from './uebersicht';
 import {
@@ -170,19 +170,34 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
  * erledigte Entscheidung ist, sonst die nächste solche Entscheidung rückwärts
  * im Verlauf (`Verlauf.vorgaenger`) – für „Erneute Vorlage von Planer“ nach
  * „Fachprüfung: Nein“ und „Rückmeldung an Planer“ also die Fachprüfung. Von
- * mehreren gleich weit zurück die zuletzt erledigte. Ohne solche Entscheidung
+ * mehreren gleich weit zurück zählt die, deren gewählte Antwort zu dem Schritt
+ * führt (`nachfolger`) – nach dem Ausstieg aus einem Block also die ablehnende
+ * Prüfung, nicht die im anderen Zweig danach mit „Ja“ erledigte –, darunter
+ * bzw. ohne eine solche die zuletzt erledigte. Ohne solche Entscheidung
  * undefined.
  */
 export function ausloeserVon(run: Pick<PlanRun, 'steps'>, stepId: ID): RunStep | undefined {
   const verlauf = verfolgen(run.steps);
+  const struktur = strukturVon(run.steps);
   const nachId = new Map(run.steps.map((s) => [s.id, s]));
   const entschieden = (s: RunStep | undefined): s is RunStep => Boolean(s && s.typ === 'entscheidung' && s.status === 'erledigt');
+  /** Führt die gewählte Antwort der Entscheidung zu einem dieser Schritte (auch als Ausstieg aus dem Block)? */
+  const fuehrtZu = (d: RunStep, ziele: Set<ID>) => {
+    const i = struktur.index.get(d.id);
+    if (i === undefined) return false;
+    const f = nachfolger(run.steps, i, zielVon(d), struktur);
+    return (f.art === 'schritt' || f.art === 'ausstieg') && ziele.has(run.steps[f.index].id);
+  };
+  const zuletzt = (liste: RunStep[]) =>
+    [...liste].sort((a, b) => (b.abschlussInfo?.zeitpunkt ?? '').localeCompare(a.abschlussInfo?.zeitpunkt ?? ''))[0];
   const gesehen = new Set<ID>([stepId]);
   let ebene: ID[] = [stepId];
+  let danach = new Set<ID>();
   while (ebene.length > 0) {
     const treffer = ebene.map((id) => nachId.get(id)).filter(entschieden);
     if (treffer.length > 0) {
-      return treffer.sort((a, b) => (b.abschlussInfo?.zeitpunkt ?? '').localeCompare(a.abschlussInfo?.zeitpunkt ?? ''))[0];
+      const hierher = treffer.filter((d) => fuehrtZu(d, danach));
+      return zuletzt(hierher.length > 0 ? hierher : treffer);
     }
     const davor: ID[] = [];
     for (const id of ebene) {
@@ -192,6 +207,7 @@ export function ausloeserVon(run: Pick<PlanRun, 'steps'>, stepId: ID): RunStep |
         davor.push(v);
       }
     }
+    danach = new Set(ebene);
     ebene = davor;
   }
   return undefined;
