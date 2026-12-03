@@ -759,7 +759,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   und erhält `ersetztDurch` – `recalcRun` rechnet ihn nicht mehr nach; beide halten ihr Eingang
   Soll in `eingangSollFest`, das der Terminnachweis über `eingangSollDesLaufs` liest. Ändert sich
   im Eintragsdialog der Index eines Eintrags mit aktuellem eigenem Lauf, fragt `IndexFrage`:
-  „Nur berichtigen“ (`eintragBerichtigen`: Eintrag samt Name und Index des Laufs, ein `mutate`)
+  „Nur berichtigen“ (`eintragBerichtigen`: Eintrag samt Name und Index des Laufs und dem Vermerk
+  „ersetzt durch …“ seines direkten Vorgängers, ein `mutate`)
   oder neuer Index. Die Läufe eines Eintrags je Index zeigt `IndexStaende`
   (`components/IndexStaende.tsx`).
 * Neue Route: Typ `Route` sowie `routeToHash`/`hashToRoute` in `lib/router.ts` erweitern und in

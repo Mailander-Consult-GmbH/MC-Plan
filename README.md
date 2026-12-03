@@ -932,7 +932,9 @@ neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index.
 **Index im Eintragsdialog geändert:** Hat ein Eintrag einen aktuellen eigenen Planlauf und ändert
 sich im Dialog sein Index, fragt **Speichern** erst nach (**Index geändert** bzw. **Ausgabe
 geändert**): **Nur berichtigen** – etwa bei einem Schreibfehler – speichert den Eintrag und zieht
-Name und Index des Planlaufs nach; der Lauf bleibt, wie er ist. **Neuer Index – neuer Planlauf …**
+Name und Index des Planlaufs nach; der Lauf bleibt, wie er ist. Trat er als neuer Index an die
+Stelle eines Vorgängers, nennt auch dessen Vermerk („ersetzt durch …“) und der Zusatz in der
+Planliste den berichtigten Index. **Neuer Index – neuer Planlauf …**
 öffnet den Dialog **Neuer Index**, vorbelegt mit dem neuen Index und einem geänderten Eingang Soll.
 **Zurück** speichert nichts. Ohne Index gibt es keinen neuen Planlauf – dann bleibt nur das
 Berichtigen.
