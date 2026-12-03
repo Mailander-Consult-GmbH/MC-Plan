@@ -742,7 +742,9 @@ Standardverlauf steht seine Summe („Summe im Standardverlauf – je Block der 
 Fristfeld darf beim Tippen leer sein, ohne auf „0“ zu springen; gerechnet wird dann mit 0, beim
 Verlassen steht „0“ im Feld (0 bis 999, wie in den Schrittdetails). Auf schmalen Bildschirmen stehen die
 Schrittdetails in einem Blatt von unten, bei mittlerer Breite in einer Schublade; Escape schließt
-dann zuerst Blatt bzw. Schublade, erst danach den Editor.
+dann zuerst Blatt bzw. Schublade, erst danach den Editor. Unter 1280 px Fensterbreite entfallen die
+Kennzahlen im Kopf (Schritte, Blöcke, Dauer im Standardverlauf – sie stehen auch in der *Übersicht*);
+reicht der Platz dann noch nicht, rücken Umschalter und Werkzeuge unter den Titel.
 
 Mitgeliefert sind die drei vorgegebenen Ketten **VVBau ohne Prüfstatik**, **VVBau mit Prüfstatik**
 und **VVBau STE** mit ihren Verzweigungen und Rücksprüngen. Jede Prüf- bzw. Freigabeentscheidung
