@@ -490,7 +490,8 @@ Funktionskatalog: „Prüfsachverständiger“ und „PSV“ meinen „Planprüf
 (TK)“, ohne Spalte *Gewerk*; nennt die Zeile ein Gewerk, muss es dasselbe sein) und an einem
 **eindeutigen Kürzel** („PSV KIB“; mit Gewerk in der Zeile auch ohne den Gewerkzusatz). Geraten wird
 nicht: Ist der Text das Kürzel mehrerer Funktionen, sagt es die Vorschau (ohne Gewerk gilt nur die
-eine übergreifende darunter). Legte eine Zeile danach eine **neue Funktion an, die kein Workflow
+eine übergreifende darunter) – auch dann, wenn er sich als volle Bezeichnung lesen ließe („PSV OLA“
+tragen „Planprüfer OLA“ und „Planprüfer Erdung OLA“). Legte eine Zeile danach eine **neue Funktion an, die kein Workflow
 nennt** – Schritte fänden diese Person nicht –, warnt die Vorschau in Orange („kein Workflow nennt
 „…“ – meinten Sie „…“?“) und bietet in der Spalte *Funktion* je Zeile eine Auswahl: *Neue Funktion
 anlegen* (Vorgabe), *Ohne Funktion – nur die Person hinterlegen*, die Vorschläge unter *Meinten Sie …*
