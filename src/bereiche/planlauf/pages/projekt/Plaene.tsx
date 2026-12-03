@@ -806,11 +806,12 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
 }
 
 /**
- * Hinweis im Eintragsdialog zum Lauf des Eintrags – je nach Status. `wer`
- * nennt, was ein ersatzloser Abbruch nicht weiterverfolgt (beim mitlaufenden
- * Plan das Verzeichnis, siehe mitlaufHinweis).
+ * Hinweis im Eintragsdialog zum Lauf des Eintrags – je nach Status. Mit
+ * `verzeichnisLauf` ist es der Lauf des Verzeichnisses, in dem ein Plan
+ * mitläuft (siehe mitlaufHinweis): Ein ersatzloser Abbruch verfolgt dann das
+ * Verzeichnis nicht weiter.
  */
-function laufHinweis(run: PlanRun, kind: DocumentKind, wer = 'der Eintrag'): string {
+function laufHinweis(run: PlanRun, kind: DocumentKind, verzeichnisLauf = false): string {
   if (run.status === 'laufend') return `Für diesen Eintrag läuft der Planlauf „${run.name}“. Die Schritte werden dort gepflegt.`;
   if (run.status === 'abgeschlossen') {
     const ende = letztesIst(run);
@@ -823,7 +824,9 @@ function laufHinweis(run: PlanRun, kind: DocumentKind, wer = 'der Eintrag'): str
   if (run.abbruchArt === 'neuer_index') {
     return `Der Planlauf „${run.name}“ wurde${am} abgebrochen (${abbruchHinweis(run, kind)}).${grund}`;
   }
-  return `Der Planlauf „${run.name}“ wurde${am} ersatzlos abgebrochen – ${wer} wird nicht weiterverfolgt.${grund}`;
+  return verzeichnisLauf
+    ? `Der Planlauf „${run.name}“ wurde${am} ersatzlos abgebrochen – das Verzeichnis wird nicht weiterverfolgt.${grund}`
+    : `Der Planlauf „${run.name}“ wurde${am} ersatzlos abgebrochen – der Eintrag wird nicht weiterverfolgt.${grund}`;
 }
 
 /**
@@ -833,7 +836,7 @@ function laufHinweis(run: PlanRun, kind: DocumentKind, wer = 'der Eintrag'): str
 function mitlaufHinweis(run: PlanRun | undefined): string {
   if (!run) return 'Dieser Plan läuft im Planlauf des Verzeichnisses mit.';
   if (run.status === 'laufend') return `Dieser Plan läuft im Planlauf des Verzeichnisses mit („${run.name}“).`;
-  return `Dieser Plan lief im Planlauf des Verzeichnisses mit. ${laufHinweis(run, 'verzeichnis', 'das Verzeichnis')}`;
+  return `Dieser Plan lief im Planlauf des Verzeichnisses mit. ${laufHinweis(run, 'verzeichnis', true)}`;
 }
 
 /**
