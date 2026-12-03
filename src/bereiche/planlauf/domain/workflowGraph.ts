@@ -1115,7 +1115,8 @@ export function pruefen(steps: ProcessTemplateStep[]): Hinweis[] {
 
 /**
  * Antworten ohne Text erhalten beim Speichern „Ja“, „Nein“ bzw. „Antwort n“;
- * Namen von Blöcken und Zweigen werden gekürzt; parallele Blöcke werden
+ * Bezeichnung, Funktion und Hinweis zum Schritt (`beschreibung`) sowie Namen
+ * von Blöcken und Zweigen werden gekürzt; parallele Blöcke werden
  * geordnet (siehe `bloeckeOrdnen` in ablauf.ts); E-Mail-Regeln stehen in fester
  * Form (`regelnBereinigen` in mailRegeln.ts) – die der Antworten einer
  * Entscheidung, die zur Aufgabe wurde, entfallen mit den Antworten.
@@ -1126,6 +1127,7 @@ export function bereinigen(steps: ProcessTemplateStep[]): ProcessTemplateStep[] 
       ...s,
       name: s.name.trim(),
       roleName: s.roleName.trim(),
+      beschreibung: (s.beschreibung ?? '').trim(),
       // Bei Entscheidungen bestimmen die Antworten den Verlauf
       naechster: s.typ === 'entscheidung' && s.antworten.length > 0 ? null : s.naechster,
       antworten:

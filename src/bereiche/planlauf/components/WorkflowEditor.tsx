@@ -1200,6 +1200,8 @@ function KarteAnzeige({
   const entscheidung = step.typ === 'entscheidung';
   /** Zahl der E-Mails, die der Schritt vorsieht (am Schritt und an seinen Antworten). */
   const mails = regelnVon(step).length;
+  /** Hinweis zum Schritt (Arbeitsanweisung) – auf der Karte nur als Kennzeichen, der Text im Tooltip. */
+  const hinweis = (step.beschreibung ?? '').trim();
   // Karten im Zweig: wie im Standardverlauf bzw. wie Abweichungen, im Zweig gestrichelt
   const ortKlasse = ort === 'zweig' ? 'haupt wf-parallel-karte' : ort === 'zweigabw' ? 'abweichung wf-parallel-gestrichelt' : ort;
   return (
@@ -1236,12 +1238,17 @@ function KarteAnzeige({
           {tage(step.fristTage, arbeitstage)}
         </span>
       </span>
-      {step.nachweis !== 'keine' || mails > 0 ? (
+      {step.nachweis !== 'keine' || mails > 0 || hinweis ? (
         <span className="wf-merkmale">
           {step.nachweis !== 'keine' ? <span className="wf-merkmal">{NACHWEIS_LABEL[step.nachweis]}</span> : null}
           {mails > 0 ? (
             <span className="wf-merkmal">
               <Icon name="mail" size={11} /> {mails === 1 ? 'E-Mail' : `${mails} E-Mails`}
+            </span>
+          ) : null}
+          {hinweis ? (
+            <span className="wf-merkmal" title={`Hinweis zum Schritt: ${hinweis}`}>
+              <Icon name="info" size={11} /> Hinweis
             </span>
           ) : null}
         </span>
@@ -1730,6 +1737,19 @@ function SchrittDetails({
         </div>
         <p className="wf-hilfe">
           Die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts. Ein Nachweis wird beim Erledigen abgefragt.
+        </p>
+        <label className="wf-feld">
+          <span>Hinweis zum Schritt</span>
+          <textarea
+            className="textarea"
+            rows={3}
+            value={step.beschreibung ?? ''}
+            placeholder="z. B. Prüfbericht mit Prüfvermerken anfordern und ablegen"
+            onChange={(e) => aendern({ beschreibung: e.target.value }, `${step.id}:beschreibung`)}
+          />
+        </label>
+        <p className="wf-hilfe">
+          Arbeitsanweisung für diesen Schritt: Jeder neue Planlauf übernimmt sie als Bemerkung am Schritt.
         </p>
       </div>
 
