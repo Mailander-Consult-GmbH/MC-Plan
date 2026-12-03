@@ -1216,7 +1216,8 @@ die Liste mit genau den Schritten, die sie zählen.
   eine Person; Schritte ohne Person stehen zuletzt unter „Ohne zuständige Person“).
 * **Filter** in der Zeile unter dem Kartenkopf: *Projekt* (bei mehreren Projekten), *Funktion*,
   *Person/Firma* (je Person, „… – alle Personen“ für eine Firma mit mehreren Personen, „Ohne
-  zuständige Person“), *Gewerk*, *Seite* und *zuletzt erinnert* („Noch nie erinnert“, „Seit über
+  zuständige Person“), *Gewerk* (in der Schreibweise der Gewerkeliste – ein älterer Eintrag mit
+  „lst“ steht unter „LST“), *Seite* und *zuletzt erinnert* („Noch nie erinnert“, „Seit über
   einer Woche nicht erinnert“, „Seit über zwei Wochen nicht erinnert“, „In der letzten Woche
   erinnert“); daneben **Filter zurücksetzen**. Die Suche findet alles, was die Zeile zeigt –
   Schritt, Planlauf, Plannummer und -titel, Projektnummer und -name, Funktion, Gewerk, Person und
