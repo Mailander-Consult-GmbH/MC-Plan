@@ -32,10 +32,15 @@ import {
   folgeImVerlauf,
   istBegonnen,
   istErledigt,
+  nachfolger,
+  schrittImLaufEinfuegen as mitEingefuegtem,
+  strukturVon,
   zweigTitel,
   type Abschnitt,
   type EinfuegePosition,
 } from '../../domain/ablauf';
+import { standardAntworten } from '../../domain/workflowGraph';
+import { versandSchrittVor } from '../../domain/email';
 import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
 import { tage, tageText, terminnachweis, verzugBisHeute, zeitrahmen, type Zeitrahmen } from '../../domain/nachweis';
 import { formatDate, tageLabel, today } from '../../../../shared/dates';
@@ -43,6 +48,7 @@ import {
   INDEX_LABEL,
   NACHWEIS_LABEL,
   SEITE_LABEL,
+  STANDARD_ANTWORTEN,
   STEP_STATUS_LABEL,
   STEP_TYPE_LABEL,
   ANLIEGEN_OPTIONEN,
@@ -50,6 +56,7 @@ import {
   istPrueferRolle,
   verzeichnisGebuendelt,
   type AbbruchArt,
+  type Antwort,
   type ID,
   type Nachweis,
   type PlanDocument,
@@ -90,7 +97,7 @@ import {
 import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
 import { EmailDialog } from '../../components/EmailDialog';
 import { SammelErinnern } from '../../components/SammelErinnern';
-import { anEigenePerson, eigenerVersandschritt } from '../../domain/mailRegeln';
+import { anEigenePerson, eigenerVersandschritt, uebergabeRegeln } from '../../domain/mailRegeln';
 import { antwortWeg, useSchrittStatus } from '../../components/SchrittStatus';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { TerminnachweisKarte } from '../../components/Terminnachweis';
@@ -1532,6 +1539,45 @@ function einfuegeOrte(run: PlanRun, verlauf: Verlauf<RunStep>, nummer: Map<ID, n
   return orte;
 }
 
+/** Antwort einer eingefügten Entscheidung im Dialog – E-Mail-Regeln entstehen erst beim Einfügen. */
+type AntwortEntwurf = Pick<Antwort, 'id' | 'text' | 'ziel' | 'nacharbeit'>;
+
+/**
+ * Wohin die Antworten einer an `ort` eingefügten Entscheidung zurückführen
+ * können: die Schritte des Verlaufs bis zur Einfügestelle, ohne die anderer
+ * Zweige (unzulässig, siehe nachfolger). `vorgabe` ist das Ziel von „Nein“ –
+ * der Schritt, hinter dem eingefügt wird, sonst der letzte mögliche.
+ */
+function rueckZiele(
+  run: PlanRun,
+  verlauf: Verlauf<RunStep>,
+  ort: EinfuegeOrt | undefined,
+): { ziele: RunStep[]; vorgabe: ID | null } {
+  if (!ort || ort.nachId === null) return { ziele: [], vorgabe: null };
+  // Probe mit einer Entscheidung an der Stelle – welche Ziele zulässig sind, hängt nur von der Lage ab
+  const neu: RunStep = {
+    ...run.steps[0],
+    ...neueLaufFelder(),
+    id: '\u0000probe',
+    typ: 'entscheidung',
+    antworten: [{ id: '\u0000probe-a', text: '', ziel: null, nacharbeit: false, mails: [] }],
+    naechster: null,
+    parallel: null,
+  };
+  const probe = mitEingefuegtem(run.steps, ort.nachId, neu, ort.position);
+  const i = probe.findIndex((s) => s.id === neu.id);
+  if (i < 0) return { ziele: [], vorgabe: null };
+  const reihe = verlauf.schritte;
+  const anker = reihe.findIndex((s) => s.id === ort.nachId);
+  const block = ort.position === 'nach_block' ? reihe[anker]?.parallel?.block : undefined;
+  // Nach dem Block: bis zu seinem letzten Schritt (Zweige stehen flach hintereinander)
+  const bis = block ? reihe.reduce((m, s, k) => (s.parallel?.block === block ? k : m), anker) : anker;
+  const st = strukturVon(probe);
+  const ziele = reihe.slice(0, bis + 1).filter((s) => nachfolger(probe, i, s.id, st).art !== 'zweigende');
+  const vorgabe = ziele.some((s) => s.id === ort.nachId) ? ort.nachId : (ziele[ziele.length - 1]?.id ?? null);
+  return { ziele, vorgabe };
+}
+
 type SchrittForm = {
   name: string;
   typ: StepType;
@@ -1619,6 +1665,29 @@ function SchrittDialog({
       ''
     );
   });
+  const ort = orte.find((o) => o.wert === ortWert);
+  // Die Kennung des neuen Schritts entsteht einmal, vor dem Store-Aufruf (StrictMode)
+  const [neuId] = useState(() => newId('rs'));
+  /** Antworten einer eingefügten Entscheidung – wie im Workflow-Editor „Ja“ weiter, „Nein“ zurück mit Nacharbeit. */
+  const [antworten, setAntworten] = useState<AntwortEntwurf[]>(() => {
+    const { vorgabe } = rueckZiele(run, verlauf, orte.find((o) => o.wert === ortWert));
+    return standardAntworten(newId).map((a, n) => ({ id: a.id, text: a.text, nacharbeit: a.nacharbeit, ziel: n > 0 ? vorgabe : null }));
+  });
+  const { ziele: rueckwege } = rueckZiele(run, verlauf, ort);
+  /** Andere Stelle: Ziele, die dort nicht mehr gehen, weichen der Vorgabe (zurück) bzw. „weiter“. */
+  const ortWechseln = (wert: string) => {
+    setOrtWert(wert);
+    const { ziele, vorgabe } = rueckZiele(run, verlauf, orte.find((o) => o.wert === wert));
+    setAntworten((alt) =>
+      alt.map((a) =>
+        a.ziel === null || a.ziel === 'ende' || ziele.some((z) => z.id === a.ziel)
+          ? a
+          : { ...a, ziel: a.nacharbeit ? vorgabe : null },
+      ),
+    );
+  };
+  const antwortAendern = (id: ID, patch: Partial<AntwortEntwurf>) =>
+    setAntworten((alt) => alt.map((a) => (a.id === id ? { ...a, ...patch } : a)));
 
   // Wer die Funktion im Projekt ausfüllt – Grundlage der automatischen Zuordnung
   const gewerk = data.documents.find((d) => d.id === run.documentId)?.gewerk ?? '';
@@ -1713,36 +1782,90 @@ function SchrittDialog({
     onClose();
   };
 
+  /** Der einzufügende Schritt, wie ihn das Formular beschreibt (ohne E-Mail-Regeln). */
+  const entwurf: RunStep = {
+    ...neueLaufFelder(),
+    id: neuId,
+    name: form.name.trim(),
+    typ: form.typ,
+    roleName: form.roleName,
+    contactId: form.contactId,
+    contactManuell: form.contactManuell,
+    fristTage: Number(form.fristTage) || 0,
+    bemerkung: form.bemerkung,
+    abweichung: true,
+    antworten: form.typ === 'entscheidung' ? antworten.map((a) => ({ ...a, text: a.text.trim(), mails: [] })) : [],
+    naechster: null,
+    nachweis: form.nachweis,
+    mails: [],
+    versandAnliegen: form.versandAnliegen,
+    parallel: null,
+  };
+  /** Die Schritte mit dem eingefügten – Grundlage für Wege, E-Mail-Regeln und den Hinweis zum Versand. */
+  const probe = !step && ort ? mitEingefuegtem(run.steps, ort.nachId, entwurf, ort.position) : run.steps;
+  const imProbe = probe.find((s) => s.id === neuId);
+  /**
+   * E-Mail-Regel wie bei den mitgelieferten Workflows (uebergabeRegeln): an die
+   * danach Zuständigen, wenn die Arbeit an eine andere Funktion als das
+   * Planlaufmanagement übergeht – bei Entscheidungen je Antwort.
+   */
+  const neuMitRegeln: RunStep | null = (() => {
+    const geregelt = imProbe ? uebergabeRegeln(probe).find((s) => s.id === neuId) : undefined;
+    if (!geregelt) return null;
+    return {
+      ...entwurf,
+      mails: geregelt.mails,
+      antworten: entwurf.antworten.map((a) => ({ ...a, mails: geregelt.antworten.find((x) => x.id === a.id)?.mails ?? [] })),
+    };
+  })();
+  const mitRegel = Boolean(neuMitRegeln && (neuMitRegeln.mails.length > 0 || neuMitRegeln.antworten.some((a) => a.mails.length > 0)));
+  /** Steht der neue Schritt hinter einem Versandschritt, gilt dessen Versandmail künftig ihm. */
+  const versandVor = imProbe ? versandSchrittVor({ steps: probe }, neuId) : undefined;
+  const bisherNachVersand = versandVor
+    ? [
+        ...new Set(
+          run.steps
+            .filter((s) => (verlauf.vorgaenger.get(s.id) ?? []).includes(versandVor.id))
+            .map((s) => s.roleName)
+            .filter(Boolean),
+        ),
+      ]
+    : [];
+  /** Wohin „weiter“ führt – dorthin, wohin der Übergang an der Stelle bisher führte (Auswahl der Antworten). */
+  const weiterText = (() => {
+    const p = !step && ort ? mitEingefuegtem(run.steps, ort.nachId, { ...entwurf, typ: 'aufgabe', antworten: [] }, ort.position) : [];
+    const n = p.find((s) => s.id === neuId);
+    const text = n ? antwortWeg(p, neuId, { id: '', text: '', ziel: n.naechster, nacharbeit: false, mails: [] }) : 'weiter mit dem nächsten Schritt';
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  })();
+  const imZweig = Boolean(imProbe?.parallel);
+
   const einfuegen = () => {
-    const ort = orte.find((o) => o.wert === ortWert);
     if (!ort) {
       toast('Bitte eine Stelle zum Einfügen wählen.');
       return;
     }
-    // Die ID entsteht vor dem Store-Aufruf (StrictMode)
-    const neu: RunStep = {
-      ...neueLaufFelder(),
-      id: newId('rs'),
-      name: form.name.trim(),
-      typ: form.typ,
-      roleName: form.roleName,
-      contactId: form.contactId,
-      contactManuell: form.contactManuell,
-      fristTage: Number(form.fristTage) || 0,
-      bemerkung: form.bemerkung,
-      abweichung: true,
-      antworten: [],
-      naechster: null,
-      nachweis: form.nachweis,
-      // E-Mail-Regeln legt der Workflow fest – ein eingefügter Schritt hat keine
-      mails: [],
-      versandAnliegen: form.versandAnliegen,
-      parallel: null,
-    };
+    if (form.typ === 'entscheidung') {
+      if (antworten.length < 2) {
+        toast('Eine Entscheidung braucht mindestens zwei Antworten.');
+        return;
+      }
+      if (antworten.some((a) => !a.text.trim())) {
+        toast('Bitte jeder Antwort einen Text geben.');
+        return;
+      }
+      if (new Set(antworten.map((a) => a.text.trim().toLowerCase())).size < antworten.length) {
+        toast('Zwei Antworten haben denselben Text.');
+        return;
+      }
+    }
+    const neu = neuMitRegeln ?? entwurf;
     const ergebnis = schrittImLaufEinfuegen(run.id, ort.nachId, neu, ort.position);
     toast(
       ergebnis?.art === 'aenderung' && ergebnis.aenderungen.length > 0
-        ? 'Schritt eingefügt – als Abweichung markiert.'
+        ? mitRegel
+          ? 'Schritt eingefügt – als Abweichung markiert, mit E-Mail an die danach Zuständigen.'
+          : 'Schritt eingefügt – als Abweichung markiert.'
         : ergebnis?.art === 'aenderung'
           ? ergebnis.meldung
           : 'Der Schritt ließ sich nicht einfügen.',
@@ -1868,13 +1991,94 @@ function SchrittDialog({
             {orte.length > 0 ? (
               <Select
                 value={ortWert}
-                onChange={setOrtWert}
+                onChange={ortWechseln}
                 options={orte.map((o) => ({ value: o.wert, label: o.label }))}
               />
             ) : (
               <span className="small muted">Im Verlauf gibt es keine Stelle, an der sich noch ein Schritt einfügen lässt.</span>
             )}
           </Field>
+        ) : null}
+        {!step && form.typ === 'entscheidung' ? (
+          <Field
+            label="Antworten"
+            full
+            hint="Die erste Antwort bildet den Standardverlauf. „Nacharbeit“: Der Weg danach zählt im Terminnachweis als Nacharbeit."
+          >
+            <div className="pl-antworten">
+              {antworten.map((a, n) => (
+                <div key={a.id} className="pl-antwort">
+                  <TextInput
+                    value={a.text}
+                    onChange={(v) => antwortAendern(a.id, { text: v })}
+                    placeholder={STANDARD_ANTWORTEN[n] ?? `Antwort ${n + 1}`}
+                    aria-label={`Antwort ${n + 1}`}
+                  />
+                  <Select
+                    value={a.ziel ?? ''}
+                    onChange={(v) => antwortAendern(a.id, { ziel: v === '' ? null : v })}
+                    aria-label={`Weiter nach Antwort ${n + 1}`}
+                    options={[
+                      { value: '', label: weiterText },
+                      ...rueckwege.map((z) => ({ value: z.id, label: `Zurück zu ${nummer.get(z.id) ?? '?'}. ${z.name}` })),
+                      { value: 'ende', label: imZweig ? 'Zweig beenden' : 'Planlauf beenden' },
+                    ]}
+                  />
+                  <label className="checkbox">
+                    <input
+                      type="checkbox"
+                      checked={a.nacharbeit}
+                      onChange={(e) => antwortAendern(a.id, { nacharbeit: e.target.checked })}
+                    />
+                    Nacharbeit
+                  </label>
+                  <button
+                    type="button"
+                    className="btn-icon"
+                    aria-label={`Antwort ${n + 1} entfernen`}
+                    title="Antwort entfernen"
+                    disabled={antworten.length <= 2}
+                    onClick={() => setAntworten((alt) => alt.filter((x) => x.id !== a.id))}
+                  >
+                    <Icon name="schliessen" size={15} />
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={() =>
+                  // Jede weitere Antwort führt zunächst in Nacharbeit, wie im Workflow-Editor
+                  setAntworten((alt) => [...alt, { id: newId('ant'), text: '', ziel: null, nacharbeit: true }])
+                }
+              >
+                <Icon name="plus" size={13} /> Antwort
+              </button>
+            </div>
+          </Field>
+        ) : null}
+        {!step && versandVor ? (
+          <div className="full">
+            <Callout ton="warn" icon="!">
+              „{versandVor.name}“ ist ein Versandschritt: Seine Versandmail geht dann an die Zuständigen des neuen
+              Schritts{form.roleName ? ` (${form.roleName})` : ''}
+              {bisherNachVersand.length > 0 ? ` statt an die bisher danach Zuständigen (${bisherNachVersand.join(', ')})` : ''}.
+              {istErledigt(versandVor) ? '' : ` Soll erst danach versandt werden, den Schritt vor „${versandVor.name}“ einfügen.`}
+            </Callout>
+          </div>
+        ) : null}
+        {!step && imProbe ? (
+          <p className="small muted full pl-einfuegen-mail">
+            <Icon name="mail" size={13} />{' '}
+            {mitRegel
+              ? form.typ === 'entscheidung'
+                ? `Nach ${(neuMitRegeln?.antworten ?? [])
+                    .filter((x) => x.mails.length > 0)
+                    .map((x) => `„${x.text || '…'}“`)
+                    .join(' und ')} wird eine E-Mail an die danach Zuständigen vorgeschlagen.`
+                : 'Nach dem Erledigen wird eine E-Mail an die danach Zuständigen vorgeschlagen.'
+              : 'Eine E-Mail wird nicht vorgeschlagen – danach übernimmt keine andere Funktion als das Planlaufmanagement.'}
+          </p>
         ) : null}
         <Field
           label="Zuständige Person"

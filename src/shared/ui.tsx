@@ -147,14 +147,17 @@ export function Select({
   onChange,
   options,
   placeholder,
+  'aria-label': ariaLabel,
 }: {
   value: string;
   onChange: (v: string) => void;
   options: { value: string; label: string }[];
   placeholder?: string;
+  /** Name für Hilfstechnik, wo kein sichtbares Label zur Auswahl gehört (etwa in einer Zeile mehrerer Felder). */
+  'aria-label'?: string;
 }) {
   return (
-    <select className="select" value={value} onChange={(e) => onChange(e.target.value)}>
+    <select className="select" value={value} onChange={(e) => onChange(e.target.value)} aria-label={ariaLabel}>
       {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
       {options.map((o) => (
         <option key={o.value} value={o.value}>
