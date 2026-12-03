@@ -140,8 +140,18 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     return eltern && !verzeichnisGebuendelt(eltern) ? 'eigen' : 'mit';
   };
 
-  /** Trägt ein Eintrag den Namen – als Codierung bzw. Kurzzeichen oder als Titel? */
-  const heisst = (e: { nummer: string; titel: string }, name: string) => e.nummer === name || e.titel === name;
+  /**
+   * Trägt ein Eintrag den Namen – als Codierung bzw. Kurzzeichen oder als Titel? Wie beim Abgleich
+   * der Zeilen ohne Groß-/Kleinschreibung und „.pdf“ (codierungSchluessel) – sonst legte
+   * „nk-kib-pv-001“ in der Spalte „Planverzeichnis“ ein zweites Verzeichnis neben „NK-KIB-PV-001“ an.
+   */
+  const heisst = (e: { nummer: string; titel: string }, name: string) => {
+    const schluessel = codierungSchluessel(name);
+    return (
+      Boolean(schluessel) &&
+      (codierungSchluessel(e.nummer) === schluessel || e.titel.trim().toLowerCase() === name.trim().toLowerCase())
+    );
+  };
   /** Vorhandenes Planverzeichnis des Projekts, das eine Zeile nennt. */
   const vorhandenesVerzeichnis = (name: string) =>
     vorhandene.find((d) => d.kind === 'verzeichnis' && heisst(d, name));
@@ -351,11 +361,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
     // Ein fehlendes Verzeichnis übernimmt das früheste Eingang Soll der Pläne,
     // die es nennen – sein Planlauf trägt deren Eingang.
+    // Schlüssel wie bei heisst – „NK-X-PV-1“ und „nk-x-pv-1“ meinen dasselbe Verzeichnis.
     const eingangVon = new Map<string, string>();
     for (const z of neueZeilen) {
       if (!z.parentNummer || !z.doc.eingangSoll) continue;
-      const bisher = eingangVon.get(z.parentNummer);
-      if (!bisher || z.doc.eingangSoll < bisher) eingangVon.set(z.parentNummer, z.doc.eingangSoll);
+      const schluessel = codierungSchluessel(z.parentNummer);
+      const bisher = eingangVon.get(schluessel);
+      if (!bisher || z.doc.eingangSoll < bisher) eingangVon.set(schluessel, z.doc.eingangSoll);
     }
 
     let ergaenzt = 0;
@@ -405,7 +417,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         index: '',
         gewerk,
         planungsphase: '',
-        eingangSoll: kind === 'verzeichnis' ? (eingangVon.get(name) ?? null) : null,
+        eingangSoll: kind === 'verzeichnis' ? (eingangVon.get(codierungSchluessel(name)) ?? null) : null,
         datum: null,
         bemerkung: 'beim Import angelegt',
       };
