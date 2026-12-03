@@ -524,6 +524,14 @@ nie einen Planlauf hatte, ihn mit dem ersten Plan, der darin gespeichert wird. D
 lässt sich über die Spaltenüberschriften sortieren; den Stand der Abläufe zeigt der Reiter
 **Planläufe**. Ein Klick auf die Zeile öffnet den Eintrag.
 
+**Planliste und Planlauf sind verknüpft:** Die Spalte **Planlauf** zeigt den Status des
+maßgeblichen Laufs (*Laufend*, sonst *Abgeschlossen*, sonst *Abgebrochen*) als Verweis – ein Klick
+öffnet den Lauf, bei Plänen, die im Verzeichnis mitlaufen, den des Verzeichnisses (*im
+Verzeichnis*); ohne Lauf steht *nicht gestartet*. Der Dialog eines Eintrags nennt oben, wo er im
+Planlauf steht – „Für diesen Eintrag läuft der Planlauf …“, „… ist am … abgeschlossen.“ bzw. „…
+wurde am … ersatzlos abgebrochen …“ samt Grund – und bietet **Planlauf öffnen**. Umgekehrt öffnet
+**Eintrag bearbeiten …** im Kopf des Planlaufs denselben Dialog.
+
 Die Feldbezeichnungen richten sich nach der Art: **Plancodierung** beim Plan, **Name Planpaket**
 beim Paket und **Codierung** beim Verzeichnis, wo statt *Index* die **Ausgabe** geführt wird.
 
@@ -542,7 +550,10 @@ Pläne folgen dem Paket ihres Verzeichnisses), **Neues Planpaket aus Auswahl …
 **Gewerk/Planungsphase …** (ein leeres Feld bleibt unverändert), **Löschen …** und **Auswahl
 aufheben**. Die Rückfrage zum Löschen nennt jedes Verzeichnis mit oder ohne seine Pläne, die Zahl
 der Planläufe – davon die mit Ist-Daten bzw. Protokoll –, die künftigen Einzelpläne und bietet
-**Sicherung vorher herunterladen**.
+**Sicherung vorher herunterladen**. Dieselbe Rückfrage stellt **Löschen** im Dialog eines einzelnen
+Eintrags; **Lauf löschen** im Planlauf fragt ebenso nach (mit Warnung bei Ist-Daten bzw. Protokoll;
+der Eintrag bleibt in der Planliste). Hat ein laufender Lauf schon Ist-Daten bzw. Protokoll, bieten
+beide Rückfragen **Stattdessen ersatzlos abbrechen …** an – dann bleibt der Nachweis erhalten.
 
 ### Planverzeichnisse: gebündelt oder Pläne einzeln
 Jedes Planverzeichnis läuft auf eine von zwei Arten:
@@ -857,8 +868,11 @@ jeweiligen Lauf und sind als solche gekennzeichnet.
   geänderte Arbeitstage, Feiertage oder Eingang Soll –, neueste zuerst; berechnete Termine
   erscheinen dort nicht.
 * Ein Lauf kann mit Begründung **abgebrochen** werden – wahlweise **ersatzlos** oder mit **neuem
-  Index bzw. neuer Ausgabe**. Im zweiten Fall erhält der Eintrag den angegebenen Index, und der
-  Planlauf beginnt mit denselben Schritten von vorn.
+  Index bzw. neuer Ausgabe**. Im zweiten Fall erhält der Eintrag den angegebenen Index und das
+  **Eingang Soll des neuen Index** (bzw. der neuen Ausgabe), und der Planlauf beginnt mit denselben
+  Schritten von vorn; Termin des ersten Schritts und Basisplan des neuen Laufs rechnen damit. Das
+  bisherige Eingang Soll ist nur vorbelegt, solange es nicht verstrichen ist; leer gelten die
+  Termine ab heute. Der abgebrochene Lauf behält seine Soll-Termine.
 * Über **Workflow ändern …** lässt sich ein laufender Planlauf mit einem anderen (oder demselben)
   Workflow **von vorn beginnen**: Workflow wählen, Schritte bei Bedarf über *Individueller Workflow* anpassen, Start und
   *Eingang Soll* setzen, optional einen Grund angeben, dann **Neu starten**. Mit **Erledigte Schritte
@@ -2150,8 +2164,9 @@ src/
       components/    Fachliche Bausteine (common.tsx, WorkflowEditor, AblaufVorschau, EmailDialog,
                      PlanlaufListe, PaketDialog, BuendelnDialog, SicherungEinspielen, Abgleich,
                      Hinweisleisten, Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
-                     SammelErinnern, PlanlisteAktionen, SeiteAuswahl, FunktionsFelder (Dialog einer
-                     Funktion), FunktionsListe (Zelle einer Funktion in den Listen) …)
+                     SammelErinnern, PlanlisteAktionen (Sammelaktionen und die Rückfragen zum Löschen,
+                     auch einzeln), AbbruchDialog („Planlauf abbrechen“), SeiteAuswahl, FunktionsFelder
+                     (Dialog einer Funktion), FunktionsListe (Zelle einer Funktion in den Listen) …)
     baubetrieb/  Bereich „Baubetriebsplanung“ (erster Entwurf)
       index.tsx  Einstiegspunkt samt Datenbestand des Bereichs
       App.tsx    Seitenleiste, Kopfzeile und Auswahl der Ansicht
