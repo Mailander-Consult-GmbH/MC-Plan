@@ -8,7 +8,8 @@
  *   sonst eine zweite an – mit eigener Besetzung und doppelt im Register.
  * * `identitaetGeaendert`: Name oder E-Mail einer gewählten Person wurden
  *   überschrieben – berichtigte Angaben derselben Person oder eine neue Person?
- *   Die Angaben einer Person gelten überall, wo sie geführt wird.
+ *   Die Angaben einer Person gelten überall, wo sie geführt wird. Eine neue
+ *   Person erbt von der bisherigen nur, was `angabenFuerNeuePerson` zulässt.
  * * `besetzungsWechsel`: welche offenen Schritte laufender Planläufe eine
  *   Änderung der Besetzung an eine andere Person gibt. Gerechnet wird mit
  *   `zustaendigkeitenNachziehen` (Stand nachher gegen vorher) – die Regel, wer
@@ -87,6 +88,67 @@ export function identitaetGeaendert(
   angaben: Pick<KontaktAngaben, 'vorname' | 'nachname' | 'email'>,
 ): boolean {
   return (['vorname', 'nachname', 'email'] as const).some((f) => norm(kontakt[f]) !== '' && norm(kontakt[f]) !== norm(angaben[f]));
+}
+
+/**
+ * Wem eine Angabe der Person gehört – jedes Feld von `KontaktAngaben` muss hier
+ * stehen:
+ *
+ * * `identitaet`: woran die Person erkannt wird (Name, E-Mail).
+ * * `persoenlich`: zur Person selbst – Anrede (geht in die Anrede der E-Mails),
+ *   Durchwahl, Mobilnummer und die Notiz über sie.
+ * * `organisation`: zur Firma, für die sie arbeitet – Firma, OE, Anschrift und
+ *   die SharePoint-Ordner für den Austausch mit ihr. Wer bei derselben Firma
+ *   nachfolgt, arbeitet mit ihnen weiter.
+ */
+const ANGABE_GEHOERT: Record<keyof KontaktAngaben, 'identitaet' | 'persoenlich' | 'organisation'> = {
+  vorname: 'identitaet',
+  nachname: 'identitaet',
+  email: 'identitaet',
+  anrede: 'persoenlich',
+  telefon: 'persoenlich',
+  mobil: 'persoenlich',
+  notiz: 'persoenlich',
+  firma: 'organisation',
+  oe: 'organisation',
+  anschrift: 'organisation',
+  sharepointEingang: 'organisation',
+  sharepointAusgang: 'organisation',
+};
+
+/**
+ * „Neue Person anlegen“, nachdem im Formular einer gewählten Person Name oder
+ * E-Mail überschrieben wurden (`identitaetGeaendert`): Das Formular trägt noch
+ * alles Übrige der bisherigen Person. Übernommen werden Vorname, Nachname und
+ * E-Mail sowie jedes Feld, das gegenüber der bisherigen Person geändert wurde
+ * (verglichen wie `norm`: ohne Leerzeichen am Rand und Groß-/Kleinschreibung).
+ * Unverändert Persönliches bleibt leer; unveränderte Angaben der Organisation
+ * gehen nur mit, solange die Firma dieselbe bleibt (`ANGABE_GEHOERT`).
+ * `nichtUebernommen`: die Felder, die bei der bisherigen Person gefüllt sind
+ * und deshalb leer bleiben – für den Hinweis in der Rückfrage.
+ * `eingegeben`: nur Name, E-Mail und die geänderten Felder – damit allein
+ * ergänzt `leereErgaenzen` eine Person, die das Projekt schon führt (Rückfrage
+ * „Person schon im Projekt“): Die von der bisherigen Person stehen gebliebenen
+ * Angaben der Organisation gehören nicht zu ihr.
+ */
+export function angabenFuerNeuePerson(
+  kontakt: Partial<KontaktAngaben>,
+  angaben: KontaktAngaben,
+): { angaben: KontaktAngaben; eingegeben: Partial<KontaktAngaben>; nichtUebernommen: (keyof KontaktAngaben)[] } {
+  const geaendert = (f: keyof KontaktAngaben) => norm(kontakt[f]) !== norm(angaben[f]);
+  const firmaBleibt = !geaendert('firma');
+  const neu: KontaktAngaben = { ...KEINE_ANGABEN };
+  const eingegeben: Partial<KontaktAngaben> = {};
+  const nichtUebernommen: (keyof KontaktAngaben)[] = [];
+  for (const f of Object.keys(KEINE_ANGABEN) as (keyof KontaktAngaben)[]) {
+    const art = ANGABE_GEHOERT[f];
+    if (art === 'identitaet' || geaendert(f)) {
+      neu[f] = angaben[f];
+      eingegeben[f] = angaben[f];
+    } else if (art === 'organisation' && firmaBleibt) neu[f] = angaben[f];
+    else if (norm(kontakt[f])) nichtUebernommen.push(f);
+  }
+  return { angaben: neu, eingegeben, nichtUebernommen };
 }
 
 /** Nur die Angaben, die bei der Person noch leer sind – eine vorhandene Person behält, was sie hat. */

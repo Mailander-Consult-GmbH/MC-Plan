@@ -36,6 +36,7 @@ import {
 import { gewerkeFuerProjekt, kontaktName, zustaendigkeitenNachziehen } from '../../domain/engine';
 import {
   KEINE_ANGABEN,
+  angabenFuerNeuePerson,
   besetzungsWechsel,
   funktionBesetzen as besetzungRechnen,
   identitaetGeaendert,
@@ -581,6 +582,12 @@ function BesetzungsDialog({
     }
     let ziel = personId ? kontakte.find((c) => c.id === personId) : kontakt;
     let angaben: Partial<KontaktAngaben> = form;
+    /** Angaben einer neuen Person: das Formular – nach „Neue Person anlegen“ ohne das, was nur die bisherige betrifft. */
+    let neueAngaben: KontaktAngaben = form;
+    /** Womit eine Person ergänzt wird, die das Projekt schon führt – nach „Neue Person anlegen“ nur das Eingegebene. */
+    let ergaenzen: Partial<KontaktAngaben> = form;
+    /** Die Person, an deren Stelle eine neue tritt – sie zählt nicht als „schon im Projekt“ (wie bei „Person ersetzen“). */
+    let abgeloest: ID | undefined;
     // Name oder E-Mail einer gewählten Person überschrieben: dieselbe Person berichtigen oder eine neue?
     // Von der Person aus („Personen ohne Funktion“) pflegt der Dialog ausdrücklich ihre Angaben.
     if (ziel && !kontakt && identitaetGeaendert(ziel, form)) {
@@ -588,18 +595,26 @@ function BesetzungsDialog({
         setFrage({ art: 'angaben', kontakt: ziel, ent });
         return;
       }
-      if (ent.angaben === 'neu') ziel = undefined;
+      if (ent.angaben === 'neu') {
+        // Das Formular trägt noch Anrede, Telefon, Firma … der bisherigen Person – die neue erbt sie nicht
+        const fuerNeue = angabenFuerNeuePerson(ziel, form);
+        neueAngaben = fuerNeue.angaben;
+        ergaenzen = fuerNeue.eingegeben;
+        angaben = neueAngaben;
+        abgeloest = ziel.id;
+        ziel = undefined;
+      }
     }
     // Eine neu erfasste Person, die das Projekt schon führt, wird nicht stillschweigend doppelt angelegt
     if (!ziel) {
-      const vorhanden = vorhandenePerson(kontakte, form);
+      const vorhanden = vorhandenePerson(kontakte, neueAngaben, abgeloest);
       if (vorhanden && !ent.doppelt) {
         setFrage({ art: 'doppelt', ...vorhanden, ent });
         return;
       }
       if (vorhanden && ent.doppelt === 'vorhanden') {
         ziel = vorhanden.kontakt;
-        angaben = leereErgaenzen(vorhanden.kontakt, form);
+        angaben = leereErgaenzen(vorhanden.kontakt, ergaenzen);
       }
     }
     const besetzung = {
@@ -820,6 +835,7 @@ function BesetzungsDialog({
           key="angaben"
           kontakt={frage.kontakt}
           angaben={form}
+          nichtUebernommen={angabenFuerNeuePerson(frage.kontakt, form).nichtUebernommen}
           rolle={zielRolle}
           funktionen={frage.kontakt.zuordnungen.length}
           onBerichtigen={() => {
@@ -916,15 +932,38 @@ function BesetzungsDialog({
   );
 }
 
+/** Namen der Angaben einer Person, wie die Rückfrage sie aufzählt. */
+const ANGABEN_NAMEN: Record<keyof KontaktAngaben, string> = {
+  anrede: 'Anrede',
+  vorname: 'Vorname',
+  nachname: 'Nachname',
+  firma: 'Firma',
+  email: 'E-Mail',
+  telefon: 'Telefon',
+  mobil: 'Mobil',
+  oe: 'OE',
+  anschrift: 'Anschrift',
+  sharepointEingang: 'SharePoint-Link Eingang',
+  sharepointAusgang: 'SharePoint-Link Ausgang',
+  notiz: 'Notiz',
+};
+
+/** „Anrede“, „Anrede und Telefon“, „Anrede, Telefon und Notiz“. */
+const aufzaehlung = (teile: readonly string[]) =>
+  teile.length > 1 ? `${teile.slice(0, -1).join(', ')} und ${teile[teile.length - 1]}` : (teile[0] ?? '');
+
 /**
  * Rückfrage: Name oder E-Mail einer gewählten Person wurden überschrieben.
  * Ihre Angaben gelten überall, wo sie geführt wird – in allen ihren
  * Funktionen und über das Projektregister in den anderen Bereichen. Ein
- * Prüferwechsel ist deshalb eine neue Person, kein Umbenennen.
+ * Prüferwechsel ist deshalb eine neue Person, kein Umbenennen. Was die neue
+ * Person von der bisherigen nicht übernimmt (`angabenFuerNeuePerson`), steht
+ * unter „Neue Person anlegen“.
  */
 function AngabenFrage({
   kontakt,
   angaben,
+  nichtUebernommen,
   rolle,
   funktionen,
   onBerichtigen,
@@ -933,6 +972,8 @@ function AngabenFrage({
 }: {
   kontakt: Contact;
   angaben: KontaktAngaben;
+  /** Gefüllte Angaben der bisherigen Person, die eine neue Person nicht übernimmt. */
+  nichtUebernommen: readonly (keyof KontaktAngaben)[];
   rolle: Role | undefined;
   /** Zahl der Funktionen, die die Person ausfüllt. */
   funktionen: number;
@@ -982,6 +1023,9 @@ function AngabenFrage({
           <strong>Neue Person anlegen:</strong> Eine neue Person mit diesen Angaben{' '}
           {rolle ? `übernimmt „${funktionsName(rolle)}“` : 'kommt ins Projekt'}; {alt} bleibt mit den bisherigen Angaben im
           Projekt.
+          {nichtUebernommen.length > 0
+            ? ` Nicht übernommen ${nichtUebernommen.length === 1 ? 'wird' : 'werden'} ${aufzaehlung(nichtUebernommen.map((f) => ANGABEN_NAMEN[f]))} von ${alt}.`
+            : ''}
         </p>
       </div>
     </Modal>
