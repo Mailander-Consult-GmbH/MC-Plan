@@ -529,7 +529,9 @@ maßgeblichen Laufs (*Laufend*, sonst *Abgeschlossen*, sonst *Abgebrochen*) als 
 öffnet den Lauf, bei Plänen, die im Verzeichnis mitlaufen, den des Verzeichnisses (*im
 Verzeichnis*); ohne Lauf steht *nicht gestartet*. Der Dialog eines Eintrags nennt oben, wo er im
 Planlauf steht – „Für diesen Eintrag läuft der Planlauf …“, „… ist am … abgeschlossen.“ bzw. „…
-wurde am … ersatzlos abgebrochen …“ samt Grund – und bietet **Planlauf öffnen**. Umgekehrt öffnet
+wurde am … ersatzlos abgebrochen …“ samt Grund; beim Plan, der im Verzeichnis mitläuft, ebenso nach
+dem Stand des Verzeichnislaufs („Dieser Plan lief im Planlauf des Verzeichnisses mit.“, sobald der
+nicht mehr läuft) – und bietet **Planlauf öffnen**. Umgekehrt öffnet
 **Eintrag bearbeiten …** im Kopf des Planlaufs denselben Dialog.
 
 Die Feldbezeichnungen richten sich nach der Art: **Plancodierung** beim Plan, **Name Planpaket**
@@ -865,8 +867,9 @@ jeweiligen Lauf und sind als solche gekennzeichnet.
 * Jede vorbereitete E-Mail wird am Schritt als **Erinnerung** vermerkt („E-Mail vorbereitet am … an
   …“, das Datum zweistellig als TT.MM.JJJJ). Die Karte **Protokoll** führt alle Änderungen am Lauf – wer wann einen Schritt erledigt,
   wieder geöffnet, angepasst, eine Person gewählt oder eine E-Mail vorbereitet hat, Rücksprünge,
-  geänderte Arbeitstage, Feiertage oder Eingang Soll –, neueste zuerst; berechnete Termine
-  erscheinen dort nicht.
+  geänderte Arbeitstage, Feiertage oder Eingang Soll (an den Läufen, deren Termine sich dadurch
+  verschieben – nicht an einem Lauf, der mit derselben Änderung erst beginnt, etwa mit einem neuen
+  Index) –, neueste zuerst; berechnete Termine erscheinen dort nicht.
 * Ein Lauf kann mit Begründung **abgebrochen** werden – wahlweise **ersatzlos** oder mit **neuem
   Index bzw. neuer Ausgabe**. Im zweiten Fall erhält der Eintrag den angegebenen Index und das
   **Eingang Soll des neuen Index** (bzw. der neuen Ausgabe), und der Planlauf beginnt mit denselben
