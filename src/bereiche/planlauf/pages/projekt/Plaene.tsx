@@ -5,7 +5,10 @@
  * Die Planpakete gliedern die Liste – je Paket seine Einträge, danach die
  * ohne Paket. Die Liste führt die Stammdaten – Art, Bezeichnung, Gewerk,
  * Zugehörigkeit und den Soll-Termin des Eingangs. Der Stand der Planläufe
- * steht im Reiter „Planläufe“. Planpakete werden hier angelegt und gepflegt.
+ * steht im Reiter „Planläufe“; die Spalte „Planlauf“ nennt nur den Status des
+ * maßgeblichen Laufs und öffnet ihn (massgeblicherLauf). Der Eintragsdialog
+ * (PlanDialog) steht auch im Kopf des Planlaufs („Eintrag bearbeiten …“).
+ * Planpakete werden hier angelegt und gepflegt.
  *
  * Mehrfachauswahl: Die Kästchen-Spalte wählt Einträge für die Sammelaktionen
  * (Planpaket zuweisen, neues Planpaket, Gewerk/Planungsphase, Löschen). Das
@@ -16,6 +19,7 @@
  */
 import { Fragment, useEffect, useState } from 'react';
 import {
+  abbruchHinweis,
   gewerkeFuerProjekt,
   laufUeberfuehrt,
   lfdNummern,
@@ -38,12 +42,13 @@ import {
   type DocumentKind,
   type ID,
   type PlanDocument,
+  type PlanRun,
   type ProcessTemplateStep,
   type Project,
 } from '../../domain/types';
 import { newId, useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
-import { DocKindIcon } from '../../components/common';
+import { DocKindIcon, RunStatusBadge } from '../../components/common';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { PlaeneImport } from './PlaeneImport';
 import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
@@ -83,6 +88,27 @@ const OHNE_PAKET = '__ohne-paket__';
 
 type Kaestchenzustand = 'an' | 'aus' | 'teilweise';
 type Sammelaktion = 'paket' | 'neues-paket' | 'aendern' | 'loeschen';
+
+/**
+ * Maßgeblicher Planlauf eines Eintrags: der laufende, sonst der zuletzt
+ * abgeschlossene, sonst der zuletzt abgebrochene. Überführte Läufe
+ * (aufgeteilt, gebündelt, neu gestartet, aus einer Sicherung) zählen nicht –
+ * an ihre Stelle ist ein anderer Lauf getreten. Neue Läufe werden stets
+ * angehängt; die Reihenfolge im Bestand ist die zeitliche.
+ */
+function massgeblicherLauf(runs: PlanRun[], documentId: ID): PlanRun | undefined {
+  const laeufe = runs.filter((r) => r.documentId === documentId && !laufUeberfuehrt(r));
+  const letzter = (status: PlanRun['status']) => [...laeufe].reverse().find((r) => r.status === status);
+  return letzter('laufend') ?? letzter('abgeschlossen') ?? letzter('abgebrochen');
+}
+
+/** Tag des letzten Ist-Datums – das Ende eines abgeschlossenen Laufs. */
+const letztesIst = (run: PlanRun): string | null =>
+  run.steps
+    .map((s) => s.istDatum)
+    .filter((x): x is string => Boolean(x))
+    .sort()
+    .pop() ?? null;
 
 /** Kästchen der Auswahl mit Zwischenstand „teilweise“. */
 function Kaestchen({
@@ -290,6 +316,50 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
   };
 
   /**
+   * Planlauf, auf den die Spalte „Planlauf“ verweist: der maßgebliche eigene
+   * Lauf des Eintrags, bei einem Plan, der im Verzeichnis mitläuft, der des
+   * Verzeichnisses (`mitlaufend`).
+   */
+  const laufVerweis = (d: PlanDocument): { run: PlanRun; mitlaufend: boolean } | null => {
+    const eigener = massgeblicherLauf(data.runs, d.id);
+    if (eigener) return { run: eigener, mitlaufend: false };
+    if (d.kind !== 'plan' || !d.parentId || hatEigenenPlanlauf(d, data.documents)) return null;
+    const imVerzeichnis = massgeblicherLauf(data.runs, d.parentId);
+    return imVerzeichnis ? { run: imVerzeichnis, mitlaufend: true } : null;
+  };
+
+  /** Zelle „Planlauf“: der Status als Verweis auf den Lauf – ein Klick darauf öffnet keinen Dialog. */
+  const laufZelle = (d: PlanDocument) => {
+    const verweis = laufVerweis(d);
+    if (!verweis) {
+      return (
+        <td className="small tertiary">{hatEigenenPlanlauf(d, data.documents) ? 'nicht gestartet' : '–'}</td>
+      );
+    }
+    const titel = verweis.mitlaufend
+      ? `Läuft im Planlauf des Verzeichnisses mit – „${verweis.run.name}“ öffnen`
+      : `Planlauf „${verweis.run.name}“ öffnen`;
+    return (
+      <td>
+        <button
+          type="button"
+          className="link-btn pli-laufverweis"
+          title={titel}
+          aria-label={titel}
+          onClick={(e) => {
+            e.stopPropagation();
+            oeffneLauf(verweis.run.id);
+          }}
+        >
+          <RunStatusBadge status={verweis.run.status} />
+          {verweis.mitlaufend ? <span className="small tertiary">im Verzeichnis</span> : null}
+          <Icon name="chevron" size={12} />
+        </button>
+      </td>
+    );
+  };
+
+  /**
    * Der Eingang beim Planlaufmanagement steht noch aus: Der Plan ist
    * angekündigt, aber noch nicht eingegangen – die Zeile wird gelb hinterlegt.
    */
@@ -449,6 +519,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
         <td className="small muted">{doc.gewerk || '–'}</td>
         <td className="small muted col-optional">{verzeichnisName(doc) || '–'}</td>
         <td className="small">{doc.eingangSoll ? formatDate(doc.eingangSoll) : '–'}</td>
+        {laufZelle(doc)}
         <td className="actions">
           <button
             type="button"
@@ -521,6 +592,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
           </span>
         </td>
         <td className="col-optional" />
+        <td />
         <td />
         <td className="actions">
           <button
@@ -645,6 +717,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
                   {kopf('gewerk', 'Gewerk')}
                   {kopf('parent', 'Planverzeichnis', 'col-optional')}
                   {kopf('eingangSoll', 'Eingang Soll')}
+                  <th>Planlauf</th>
                   <th className="actions" />
                 </tr>
               </thead>
@@ -674,7 +747,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
                       </button>
                     </td>
                     <td className="col-optional" />
-                    <td colSpan={2} />
+                    <td colSpan={3} />
                   </tr>
                 ) : null}
                 {paketGruppen.length === 0 || !zugeklappt.includes(OHNE_PAKET)
@@ -693,7 +766,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
           project={project}
           doc={dialog.doc}
           onClose={() => setDialog(null)}
-          onLaufGestartet={oeffneLauf}
+          oeffneLauf={oeffneLauf}
         />
       ) : null}
 
@@ -732,21 +805,47 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
   );
 }
 
+/** Hinweis im Eintragsdialog zum Lauf des Eintrags – je nach Status. */
+function laufHinweis(run: PlanRun, kind: DocumentKind): string {
+  if (run.status === 'laufend') return `Für diesen Eintrag läuft der Planlauf „${run.name}“. Die Schritte werden dort gepflegt.`;
+  if (run.status === 'abgeschlossen') {
+    const ende = letztesIst(run);
+    return `Der Planlauf „${run.name}“ ist${ende ? ` am ${formatDate(ende)}` : ''} abgeschlossen.`;
+  }
+  const am = run.abbruchDatum ? ` am ${formatDate(run.abbruchDatum)}` : '';
+  const grund = run.abbruchGrund ? ` Grund: ${run.abbruchGrund}` : '';
+  if (run.abbruchArt === 'neuer_index') {
+    return `Der Planlauf „${run.name}“ wurde${am} abgebrochen (${abbruchHinweis(run, kind)}).${grund}`;
+  }
+  return `Der Planlauf „${run.name}“ wurde${am} ersatzlos abgebrochen – der Eintrag wird nicht weiterverfolgt.${grund}`;
+}
+
 /**
  * Anlage und Pflege eines Eintrags. Beim Anlegen – und bei Einträgen ohne
  * Planlauf – gehört die Workflow dazu, sodass Eintrag und Planlauf
- * gemeinsam entstehen.
+ * gemeinsam entstehen. Hat der Eintrag einen Lauf, nennt der Dialog dessen
+ * Status (läuft, abgeschlossen, abgebrochen) mit „Planlauf öffnen“.
+ *
+ * Steht in der Planliste und im Kopf des Planlaufs („Eintrag bearbeiten …“);
+ * dort entfällt „Planlauf öffnen“ für den Lauf, der schon offen ist.
  */
-function PlanDialog({
+export function PlanDialog({
   project,
   doc,
   onClose,
-  onLaufGestartet,
+  oeffneLauf,
+  offenerLauf,
+  onGeloescht,
 }: {
   project: Project;
   doc?: PlanDocument;
   onClose: () => void;
-  onLaufGestartet: (runId: ID) => void;
+  /** Öffnet einen Planlauf – nach dem Start bzw. über „Planlauf öffnen“. */
+  oeffneLauf: (runId: ID) => void;
+  /** Der Planlauf, aus dem der Dialog geöffnet wurde. */
+  offenerLauf?: ID;
+  /** Nach dem Löschen des Eintrags (samt seiner Planläufe). */
+  onGeloescht?: () => void;
 }) {
   const { data, addDocument, updateDocument, deleteDocument, addRun, planHerausloesen, verzeichnisAufteilen } =
     useStore();
@@ -763,6 +862,8 @@ function PlanDialog({
   // Ein überführter Lauf (aufgeteilt, gebündelt, neu gestartet) zählt nicht – sonst
   // ließe sich nach dem Löschen seines Nachfolgers kein Lauf mehr starten.
   const vorhandenerLauf = doc ? data.runs.find((r) => r.documentId === doc.id && !laufUeberfuehrt(r)) : undefined;
+  /** Der Lauf, dessen Status der Dialog nennt (laufend, sonst abgeschlossen, sonst abgebrochen). */
+  const eigenerLauf = doc ? massgeblicherLauf(data.runs, doc.id) : undefined;
 
   const [form, setForm] = useState({
     kind: doc?.kind ?? ('plan' as DocumentKind),
@@ -848,6 +949,23 @@ function PlanDialog({
     doc && laeuftMit && eltern
       ? data.runs.find((r) => r.documentId === eltern.id && r.status === 'laufend')
       : undefined;
+  /** Lauf des Verzeichnisses, in dem der Plan mitläuft – für „Planlauf öffnen“. */
+  const verzeichnisLauf = doc && laeuftMit && eltern ? massgeblicherLauf(data.runs, eltern.id) : undefined;
+
+  /** „Planlauf öffnen“ – nicht für den Lauf, aus dem der Dialog geöffnet wurde. */
+  const oeffnenKnopf = (run: PlanRun | undefined) =>
+    run && run.id !== offenerLauf ? (
+      <button
+        type="button"
+        className="btn btn-sm btn-outline"
+        onClick={() => {
+          schliessen();
+          oeffneLauf(run.id);
+        }}
+      >
+        Planlauf öffnen
+      </button>
+    ) : null;
   const ohneEigenenLauf = planIds.filter(
     (id) => !data.runs.some((r) => r.documentId === id && r.status !== 'abgebrochen'),
   ).length;
@@ -1006,8 +1124,36 @@ function PlanDialog({
       : 'Eintrag angelegt und Planlauf gestartet';
     toast(ohneKontakt > 0 ? `${gestartet} – ${ohneKontakt} Schritt(e) noch ohne Person.` : `${gestartet}.`);
     schliessen(werte.parentId);
-    onLaufGestartet(runId);
+    oeffneLauf(runId);
   };
+
+  /** Stand im Planlauf ohne eigenen Start: im Lauf des Verzeichnisses bzw. im eigenen Lauf (nach Status). */
+  const laufStand =
+    braucheLauf || verzeichnisEinzeln ? null : laeuftMit ? (
+      <Callout icon="i">
+        <div className="row-between wrap" style={{ gap: 10 }}>
+          <span>
+            Dieser Plan läuft im Planlauf des Verzeichnisses mit
+            {verzeichnisLauf ? ` („${verzeichnisLauf.name}“)` : ''}.
+          </span>
+          <span className="row wrap" style={{ gap: 8 }}>
+            {elternLauf ? (
+              <button type="button" className="btn btn-sm btn-outline" onClick={() => setNachtrag('herausloesen')}>
+                Aus dem Verzeichnislauf herauslösen …
+              </button>
+            ) : null}
+            {oeffnenKnopf(verzeichnisLauf)}
+          </span>
+        </div>
+      </Callout>
+    ) : eigenerLauf ? (
+      <Callout icon="i">
+        <div className="row-between wrap" style={{ gap: 10 }}>
+          <span>{laufHinweis(eigenerLauf, doc?.kind ?? form.kind)}</span>
+          {oeffnenKnopf(eigenerLauf)}
+        </div>
+      </Callout>
+    ) : null;
 
   return (
     <>
@@ -1038,6 +1184,8 @@ function PlanDialog({
         }
       >
         <div className="stack" style={{ gap: 16 }}>
+          {/* Wo ein vorhandener Eintrag im Planlauf steht, steht oben – mit „Planlauf öffnen“ */}
+          {doc ? laufStand : null}
           <div className="form-grid">
             <Field label="Art">
               <Select
@@ -1240,25 +1388,8 @@ function PlanDialog({
               Die Pläne dieses Verzeichnisses durchlaufen den Planlauf einzeln; das Verzeichnis selbst ordnet sie
               nur. Den Planlauf eines Plans startest du über den Plan.
             </Callout>
-          ) : laeuftMit ? (
-            <Callout icon="i">
-              <div className="row-between wrap" style={{ gap: 10 }}>
-                <span>
-                  Dieser Plan läuft im Planlauf des Verzeichnisses mit
-                  {elternLauf ? ` („${elternLauf.name}“)` : ''}.
-                </span>
-                {elternLauf ? (
-                  <button type="button" className="btn btn-sm btn-outline" onClick={() => setNachtrag('herausloesen')}>
-                    Aus dem Verzeichnislauf herauslösen …
-                  </button>
-                ) : null}
-              </div>
-            </Callout>
-          ) : (
-            <Callout icon="i">
-              Für diesen Eintrag läuft bereits der Planlauf „{vorhandenerLauf?.name}“. Die Schritte werden dort
-              gepflegt.
-            </Callout>
+          ) : doc ? null : (
+            laufStand
           )}
         </div>
       </Modal>
@@ -1281,7 +1412,7 @@ function PlanDialog({
             if (!runId) return;
             toast('Plan herausgelöst – er läuft jetzt einzeln weiter.');
             schliessen();
-            onLaufGestartet(runId);
+            oeffneLauf(runId);
           }}
           onClose={() => setNachtrag(null)}
         />
@@ -1311,7 +1442,10 @@ function PlanDialog({
         <EintraegeLoeschenDialog
           ids={[doc.id]}
           onClose={() => setLoeschen(false)}
-          onFertig={() => schliessen()}
+          onFertig={() => {
+            schliessen();
+            onGeloescht?.();
+          }}
           onAbbrechenStatt={(r) => setAbbruchId(r.id)}
         />
       ) : null}
@@ -1323,7 +1457,7 @@ function PlanDialog({
           onClose={() => setAbbruchId(null)}
           onNeuerLauf={(runId) => {
             schliessen();
-            onLaufGestartet(runId);
+            oeffneLauf(runId);
           }}
         />
       ) : null}

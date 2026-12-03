@@ -3,7 +3,9 @@
  * und Verzug; der Verlauf (domain/ablauf.ts) mit parallelen Blöcken als Gruppe,
  * je Schritt Eingang, Frist, Soll, Ist, Verzug, Seite, Erinnerungen und frühere
  * Durchläufe; Aktionen an jedem anstehenden Schritt; Wieder öffnen,
- * Schritt anpassen bzw. einfügen; Terminnachweis und Protokoll.
+ * Schritt anpassen bzw. einfügen; Terminnachweis und Protokoll. Im Kopf
+ * „Eintrag bearbeiten …“ (der Eintragsdialog der Planliste, PlanDialog),
+ * „Planlauf abbrechen“ (AbbruchDialog) und „Lauf löschen“ (LaufLoeschenDialog).
  *
  * Dialoge merken sich nur IDs und lesen Lauf und Schritt nach jedem
  * Store-Update frisch – der Lauf kommt bei jeder Änderung neu aus `data`.
@@ -88,6 +90,7 @@ import {
 import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
 import { AbbruchDialog } from '../../components/AbbruchDialog';
 import { LaufLoeschenDialog } from '../../components/PlanlisteAktionen';
+import { PlanDialog } from './Plaene';
 import { EmailDialog } from '../../components/EmailDialog';
 import { useSchrittStatus } from '../../components/SchrittStatus';
 import { LaufSchritte } from '../../components/AblaufVorschau';
@@ -159,6 +162,8 @@ export function PlanlaufDetail({
   const [wiederOeffnenId, setWiederOeffnenId] = useState<ID | null>(null);
   const [neuerSchritt, setNeuerSchritt] = useState(false);
   const [laufLoeschen, setLaufLoeschen] = useState(false);
+  /** „Eintrag bearbeiten …“: der Eintragsdialog der Planliste für den Eintrag dieses Laufs. */
+  const [eintragOffen, setEintragOffen] = useState(false);
   const [abbrechen, setAbbrechen] = useState(false);
   /** Neustart: „neu“ – Workflow ändern; „umstellen“ – auf die aktuelle Fassung, erledigte Schritte übernehmen. */
   const [neustart, setNeustart] = useState<'neu' | 'umstellen' | null>(null);
@@ -563,6 +568,16 @@ export function PlanlaufDetail({
           <Icon name="zurueck" size={14} /> Planläufe
         </button>
         <div className="row wrap">
+          {doc ? (
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => setEintragOffen(true)}
+              title="Stammdaten des Eintrags bearbeiten – derselbe Dialog wie in der Planliste"
+            >
+              <Icon name="bearbeiten" size={14} /> Eintrag bearbeiten …
+            </button>
+          ) : null}
           {run.status === 'laufend' ? (
             <>
               <button
@@ -947,6 +962,17 @@ export function PlanlaufDetail({
 
       {abbrechen ? (
         <AbbruchDialog run={run} doc={doc} onClose={() => setAbbrechen(false)} onNeuerLauf={(id) => oeffneLauf?.(id)} />
+      ) : null}
+
+      {eintragOffen && doc ? (
+        <PlanDialog
+          project={project}
+          doc={doc}
+          onClose={() => setEintragOffen(false)}
+          oeffneLauf={(id) => oeffneLauf?.(id)}
+          offenerLauf={run.id}
+          onGeloescht={onZurueck}
+        />
       ) : null}
 
       {laufLoeschen ? (
