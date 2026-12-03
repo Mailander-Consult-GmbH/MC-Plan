@@ -215,7 +215,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   am Symbol) – auch die der markierten Projekte, unter einer Trennlinie statt der Überschrift –,
   `KaPlanZeichen` (das Symbol des Logos allein), die Initialen der angemeldeten Person und der
   Bereichswechsel; Sicherungsknöpfe und Texte entfallen.
-* `.tabs` sind Pillen, die gewählte blau; `.badge` mit Ton (`green`, `orange`, `red`, `blue`,
+* `.tabs` sind Pillen, die gewählte blau – gebaut mit `Reiter` (`ui.tsx`, auch für filternde
+  Reiter wie `ArtReiter`: `gedrueckt`, `gruppe`), nicht von Hand; `.badge` mit Ton (`green`, `orange`, `red`, `blue`,
   `purple`, `gelb`); Ampelpunkt `.dot`; Stern der Projektmarkierung `Icon name="stern"` in `.stern`.
 * **Funktionslisten** (Einstellungen → Funktionen und die Listen in den Projekten, in
   Planlaufmanagement und Projektsteuerung gleich): erste Ebene die Art der Funktion über
@@ -257,7 +258,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   `hoverLift` an einem `motion`-Element – das dann die Klasse `bewegt` trägt, damit keine
   CSS-Transition dagegenläuft – oder die Klasse `.card-click`.
 * Zahlen **zählen hoch** (`Zaehler`), Balken **wachsen** (`BalkenFuellung`), die Fläche des aktiven
-  Menüpunkts und des gewählten Segments **gleitet** (`layoutId`), eine Ansicht **blendet ein**
+  Menüpunkts, des gewählten Segments und des gewählten Reiters **gleitet** (`layoutId`, je Gruppe
+  eine eigene Kennung über `useId`), eine Ansicht **blendet ein**
   (`Einblenden` – nur über die Deckkraft: Eine Verschiebung an einem Vorfahren machte ihn zum
   Bezug der fest positionierten Dialoge in der Ansicht).
 * Einträge einer Liste (Tabellenzeilen, Karten) **kommen, gehen und gleiten**: `listenEintrag` an
