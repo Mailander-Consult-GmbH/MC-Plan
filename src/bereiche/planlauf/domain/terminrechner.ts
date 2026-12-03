@@ -38,6 +38,12 @@ export const ANKER_LABEL: Record<AnkerArt, string> = {
   start: 'Start des Planlaufs',
 };
 
+/** Der Anker mit Artikel am Satzanfang: „Die Übergabe …“ bzw. „Der Start …“. */
+export const ANKER_MIT_ARTIKEL: Record<AnkerArt, string> = {
+  uebergabe: `Die ${ANKER_LABEL.uebergabe}`,
+  start: `Der ${ANKER_LABEL.start}`,
+};
+
 /** Beginnt der Workflow mit „Eingang PLM“, ist der Anker die Übergabe, sonst der Start. */
 export function ankerArtVon(steps: ProcessTemplateStep[]): AnkerArt {
   const erster = steps[0];
@@ -483,7 +489,7 @@ export function terminDruckHtml(e: TerminrechnerEingabe, erg: TerminrechnerErgeb
   const knapp = planerstellungKnappText(erg, e.arbeitstage, kopf.zielName);
   const voll = knapp ? `${html(knapp.voll)} <strong>${html(knapp.ende)}</strong>.` : '';
   const hinweis = erg.vergangenheit
-    ? `<div class="hinweis">Die ${html(ANKER_LABEL[erg.ankerArt])} läge vor heute. Frühestes Ende bei ${
+    ? `<div class="hinweis">${html(ANKER_MIT_ARTIKEL[erg.ankerArt])} läge vor heute. Frühestes Ende bei ${
         erg.ankerArt === 'uebergabe' ? 'Übergabe' : 'Start'
       } am ${html(mitWochentag(erg.vergangenheit.anker))}: <strong>${html(mitWochentag(erg.vergangenheit.fruehestesEnde))}</strong>${
         voll ? `. ${voll}` : ''

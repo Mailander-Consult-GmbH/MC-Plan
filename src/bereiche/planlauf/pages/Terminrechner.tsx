@@ -13,6 +13,7 @@ import { Icon } from '../../../shared/icons';
 import { Badge, Callout, Card, CardHeader, EmptyState, Field, Segmented, Select, TextInput } from '../../../shared/ui';
 import {
   ANKER_LABEL,
+  ANKER_MIT_ARTIKEL,
   DRUCK_STIL,
   einheit,
   endeLabel,
@@ -388,7 +389,7 @@ function ErgebnisInhalt({
       </div>
       {r.vergangenheit ? (
         <Callout ton="warn" icon="!">
-          Die {ANKER_LABEL[r.ankerArt]} läge vor heute – der Termin ist mit diesen Fristen nicht mehr zu halten.{' '}
+          {ANKER_MIT_ARTIKEL[r.ankerArt]} läge vor heute – der Termin ist mit diesen Fristen nicht mehr zu halten.{' '}
           Frühestes Ende bei {r.ankerArt === 'uebergabe' ? 'Übergabe' : 'Start'} heute
           {r.vergangenheit.anker !== today() ? ` (${mitWochentag(r.vergangenheit.anker)})` : ''}:{' '}
           <strong>{mitWochentag(r.vergangenheit.fruehestesEnde)}</strong>
