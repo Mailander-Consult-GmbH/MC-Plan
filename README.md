@@ -688,14 +688,20 @@ schachteln.
 
 **Workflow-Editor.** Workflows werden in einem bildschirmfüllenden Editor bearbeitet – projektübergreifend
 unter *Workflows*, als Projektvariante im Reiter *Workflows* des Projekts und für einen einzelnen
-Planlauf über *Individueller Workflow*. Links steht der Ablauf als Bild: in der Spalte
+Planlauf über *Individueller Workflow*. Über einem projektübergreifenden Workflow steht, dass Änderungen für alle
+künftigen Planläufe aller Projekte gelten und laufende unverändert bleiben; bei einem mitgelieferten
+dazu „Ihre Änderungen an mitgelieferten Workflows bleiben auch mit neuen Fassungen von KaPlan
+erhalten.“ – seit Stammdatenfassung 7 ersetzt eine neue Fassung die Standard-Workflows nicht mehr. Links steht der Ablauf als Bild: in der Spalte
 *Standardverlauf* die Karten des Regelwegs von *Planlauf starten* bis *Planlauf beenden*, rechts
 daneben unter *Abweichungen* die Schritte, die nur über eine andere Antwort erreicht werden, mit
 farbigen Linien und Antwortbeschriftungen; Rücksprünge sind eigens gekennzeichnet. Jede Karte zeigt
 Art, Nummer, Bezeichnung, Funktion und Frist. Ein Klick öffnet rechts die *Schrittdetails*
-(Bezeichnung, Art, verantwortliche Funktion, Frist, Nachweis, „Weiter mit“ bzw. die Antworten mit
+(Bezeichnung, Art, verantwortliche Funktion, Frist, Nachweis, *Hinweis zum Schritt*, „Weiter mit“ bzw. die Antworten mit
 *Als Standardverlauf*, *E-Mails* (siehe *E-Mail-Regeln*), *Anliegen in der Versandmail*, Verschieben im Standardverlauf, Duplizieren,
-Entfernen). Karten mit E-Mail-Regeln tragen das Kennzeichen „E-Mail“ bzw. „… E-Mails“; ohne gewählten
+Entfernen). Karten mit E-Mail-Regeln tragen das Kennzeichen „E-Mail“ bzw. „… E-Mails“, Karten mit
+einem *Hinweis zum Schritt* das Kennzeichen „Hinweis“ (der Text steht im Tooltip). Der Hinweis ist
+eine Arbeitsanweisung für den Schritt (etwa „Prüfbericht mit Prüfvermerken anfordern und
+ablegen“); jeder neue Planlauf übernimmt ihn als Bemerkung am Schritt. Ohne gewählten
 Schritt listet die *Übersicht* alle E-Mails des Workflows, ein Klick führt zum Schritt. „+“ zwischen zwei Karten fügt dort eine Aufgabe ein, *Schritt hinzufügen* hängt einen
 Schritt an. Ein paralleler Block erscheint als Containerkarte „Parallel · … Zweige“ mit den
 Zweigen nebeneinander (bei Platzmangel untereinander), Gabel- und Zusammenführungsbalken, „+“ je
@@ -713,7 +719,28 @@ Karte heißt dann etwa „Versand · parallel, 4 Zweige“, die Zweigköpfe trag
 „Zweig 1“ usw. Neue Schritte im Block bzw. Zweig übernehmen die Namen, ein neuer Block beginnt ohne;
 Planläufe übernehmen sie mit dem Workflow. Änderungen lassen sich rückgängig machen (Strg+Z / Strg+Y); die Fußzeile meldet
 Unvollständiges (fehlende Bezeichnung, Entscheidung ohne Antwort, nie erreichte Schritte), und
-erst *Speichern* bzw. *Übernehmen* schreibt den Stand. Auf schmalen Bildschirmen stehen die
+erst *Speichern* bzw. *Übernehmen* schreibt den Stand.
+
+Die Fußzeile prüft auch die **verantwortlichen Funktionen** – als Hinweis, der das Speichern nicht
+sperrt: Eine Bezeichnung, die es weder projektübergreifend noch in einem Projekt gibt, meldet sie
+mit „Funktion „…“ gibt es nicht – meinten Sie „…“?“ (die ähnlichste bekannte Bezeichnung, etwa
+„Planlaufmanagement“ für „Planlaufmanagment“) bzw. „… – im Planlauf hätte der Schritt keine
+zuständige Person.“, wenn keine ähnlich ist. In einer **Projektvariante** meldet sie zusätzlich
+eine Funktion, die im Projekt niemand ausfüllt: „Funktion „…“ ist im Projekt nicht besetzt.“
+Derselbe Hinweis steht in den Schrittdetails unter der Funktion, mit dem Knopf „„…“ übernehmen“
+für den Vorschlag. Im Editor eines einzelnen Planlaufs (*Individueller Workflow*) prüft sie nur, ob
+es die Funktion gibt.
+
+Oben schaltet **Ablaufbild / Schritte und Fristen** auf eine **Tabelle** aller Schritte in der
+Reihenfolge des Ablaufbilds – gegliedert in *Standardverlauf*, *Abweichungen* und *Nicht
+erreichbar* – mit den Spalten *Nr.*, *Bezeichnung*, *Funktion*, *Frist* (die Überschrift nennt die
+Einheit wie im Kopf: Arbeitstage bzw. Kalendertage, projektübergreifend „Tage“) und *Nachweis*.
+Bezeichnung, Funktion, Frist und Nachweis lassen sich dort direkt ändern – Fristen etwa in einem
+Zug –, mit denselben Rückgängig-Schritten wie in den Schrittdetails; ein Klick auf *Nr.* öffnet den
+Schritt in den Schrittdetails, Schritte in parallelen Blöcken nennen Block und Zweig. Unter dem
+Standardverlauf steht seine Summe („Summe im Standardverlauf – je Block der längste Zweig“). Ein
+Fristfeld darf beim Tippen leer sein, ohne auf „0“ zu springen; gerechnet wird dann mit 0, beim
+Verlassen steht „0“ im Feld (0 bis 999, wie in den Schrittdetails). Auf schmalen Bildschirmen stehen die
 Schrittdetails in einem Blatt von unten, bei mittlerer Breite in einer Schublade; Escape schließt
 dann zuerst Blatt bzw. Schublade, erst danach den Editor.
 
@@ -758,6 +785,19 @@ die Arbeit an eine andere Funktion als das Planlaufmanagement übergeht – bei 
 Antwort („BVB-Freigabe“: nur bei „Nachreichung“, denn nach „Ja“ und „Nein“ ist das
 Planlaufmanagement an der Reihe). An die eigene Person geht nie eine E-Mail. Der Platzhalter
 `{{antwort}}` nennt in der E-Mail die gewählte Antwort einer Entscheidung.
+
+Die Regel an **Rückmeldung an Planer** nutzt in den mitgelieferten Workflows die Vorlage
+**Rückmeldung mit Prüfvermerken**: Sie nennt dem Planer, welcher Prüfschritt mit welchem Ergebnis
+zurückgewiesen hat, wer geprüft hat und wann, und bis wann der überarbeitete Plan erneut vorzulegen
+ist (Platzhalter `{{ausloeser.schritt}}`, `{{ausloeser.antwort}}`, `{{ausloeser.person}}` und
+`{{ausloeser.datum}}`, siehe [Projekteinstellungen](#projekteinstellungen)). **Vorhandene Bestände**
+erhalten mit dieser Fassung nur die Vorlage – ihre Workflows bleiben, wie sie sind. Wer sie dort
+nutzen will, öffnet unter *Workflows* (bzw. im Reiter *Workflows* des Projekts) den Workflow, wählt
+die Karte „Rückmeldung an Planer“ und stellt in den Schrittdetails unter *E-Mails* bei *Vorlage*
+„Rückmeldung mit Prüfvermerken“ ein (gibt es noch keine Regel: mit *E-Mail* eine anlegen, *Nach dem
+Erledigen* an *Nächste Zuständige*); nach dem Speichern fragt KaPlan, ob laufende Planläufe die
+geänderte Regel übernehmen sollen. Eine gelöschte mitgelieferte Vorlage kommt mit einer neuen
+Fassung nicht wieder.
 
 Planläufe übernehmen die Regeln beim Start mit ihren Schritten. Ändert das Speichern eines
 Workflows seine E-Mail-Regeln, fragt KaPlan, ob laufende Planläufe aus diesem Workflow sie
@@ -1279,7 +1319,12 @@ gespeichert wird weiterhin der Text mit `{{schluessel}}`. Farbige Knöpfe unter
 lila, Sonstiges grau – fügen einen Baustein an der Schreibmarke des zuletzt bearbeiteten Felds
 (Betreff oder Text) ein; der Tooltip nennt Beschreibung und Beispielwert. Ein Baustein lässt sich
 nur als Ganzes löschen (Rücktaste/Entf), Eingefügtes kommt als reiner Text an (darin enthaltene
-`{{…}}` werden zu Bausteinen), unbekannte Platzhalter erscheinen grau als „unbekannt: …“. Daneben
+`{{…}}` werden zu Bausteinen), unbekannte Platzhalter erscheinen grau als „unbekannt: …“. Die
+Bausteine „Auslöser: Schritt“, „Auslöser: Antwort“, „Auslöser: Person“ und „Auslöser: Datum“ nennen
+die Entscheidung, über die der Planlauf an den Schritt kam – die nächste erledigte Entscheidung
+rückwärts im Verlauf, für „Rückmeldung an Planer“ nach „Fachprüfung: Nein“ also die Fachprüfung, ihre
+Antwort, die Person, die sie bearbeitet hat (ohne Person die Funktion), und ihr Ist-Datum; ohne
+solche Entscheidung steht „[Auslöser fehlt]“ im Text, und der E-Mail-Dialog weist darauf hin. Daneben
 zeigt eine Vorschau Betreff und Text mit Beispielwerten (Links anklickbar, „ORDNERNAME EINFÜGEN“
 rot und fett); auf schmalen Bildschirmen wechselt man zwischen „Bearbeiten“ und „Vorschau“. Die
 Vorlagenliste zeigt je Vorlage nur den Namen und den Anlass als farbiges Abzeichen – ohne Anriss
@@ -2182,9 +2227,13 @@ src/
                      Schritte und E-Mail-Regeln mit)
         abgleich.ts  Selektiver Abgleich mit einer Sicherung
         terminrechner.ts  Späteste Übergabe bzw. Ende des Planlaufs aus einem Workflow
-        workflowGraph.ts  Gliederung und Bearbeitung eines Workflows für den Editor (blockbewusst)
+        workflowGraph.ts  Gliederung, Bearbeitung und Prüfung eines Workflows für den Editor
+                     (blockbewusst; pruefen meldet auch unbekannte bzw. im Projekt unbesetzte
+                     Funktionen, aehnlicheBezeichnung schlägt die gemeinte vor)
         abschluss.ts Statuswechsel, Wieder öffnen, Einfügen eines Schritts samt Nachweis
-        email.ts     Platzhalter und Aufbereitung der Vorlagen, Sammel-E-Mail, Versandmail
+        email.ts     Platzhalter und Aufbereitung der Vorlagen, Sammel-E-Mail, Versandmail,
+                     auslösende Entscheidung eines Schritts (ausloeserVon, {{ausloeser.…}});
+                     Übergabe an Outlook nur über mailto (mailLinks)
         mailRegeln.ts  E-Mail-Regeln der Workflows: Vorbelegung, Auswertung nach einem Abschluss,
                      Bearbeiten im Editor, Übernahme in laufende Planläufe; eigene Schritte
                      (anEigenePerson, eigenerVersandschritt)

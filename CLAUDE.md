@@ -515,7 +515,19 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Regel wird keine E-Mail vorgeschlagen. Ob ein Schritt bei der eigenen Person liegt, sagt allein
     `anEigenePerson` (eigener Kontakt, ohne Person die Funktion Planlaufmanagement) – an sie wird
     weder erinnert noch eine E-Mail vorgeschlagen; an einem eigenen anstehenden Versandschritt
-    (`eigenerVersandschritt`) bieten die Ansichten statt „Erinnern“ „Versandmail …“,
+    (`eigenerVersandschritt`) bieten die Ansichten statt „Erinnern“ „Versandmail …“.
+    Eine feste Vorlage an einer vorbelegten Regel der Standard-Workflows steht in
+    `VORLAGE_NACH_SCHRITT` (`domain/seed.ts`, nach Schrittname: „Rückmeldung an Planer“ →
+    „Rückmeldung mit Prüfvermerken“). Eine **neue mitgelieferte E-Mail-Vorlage** kommt in
+    `standardVorlagen` und in die Liste von `vorlagenFassung13` (`store/storage.ts`) und braucht
+    eine neue `DATEN_VERSION` – nicht `STAMMDATEN_VERSION`; ergänzt wird sie nur, wenn sie fehlt
+    und kein Löschvermerk `emailVorlage` sie nennt, die Regeln vorhandener Workflows bleiben.
+    Die Entscheidung, über die ein Lauf an einen Schritt kam (Platzhalter `{{ausloeser.…}}`),
+    liefert allein `ausloeserVon` (`domain/email.ts`, über `Verlauf.vorgaenger`). E-Mails gehen
+    nur per mailto an Outlook („In Outlook öffnen“, `mailLinks`; zu lang: „Text kopieren“) – keine
+    Verknüpfung zu Outlook im Web, kein formatierter Text in der Zwischenablage, keine .eml; nicht
+    wieder einführen, ohne dass es verlangt wird (`Erinnerung.weg` `web` steht nur noch in
+    Einträgen früherer Fassungen),
   * `domain/pflichtenheft.ts` Pflichtenheft eines Projekts (`Project.pflichtenheft`, Reiter
     `pflichtenheft`, `pages/projekt/pflichtenheft/` – erstellt über den Assistenten
     `Assistent.tsx`, einmal je Projekt; gelöscht über `pflichtenheftLoeschen`, Karte ganz unten –
@@ -568,6 +580,14 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     ändert, prüft je offenem Schritt, wer bisher an ihm stand (Person der gemeinten Funktion,
     `rolleFuerSchritt`), gegen `kontaktFuerRolleUndGewerk` danach – hatte er niemanden, gilt die
     neue Besetzung,
+  * `components/WorkflowEditor.tsx` Workflow-Editor (projektübergreifend, Projektvariante,
+    einzelner Planlauf): Ablaufbild und Tabelle „Schritte und Fristen“ (`SchrittTabelle`, in der
+    Reihenfolge `bildFolge`) ändern denselben Stand mit denselben Rückgängig-Schritten (`aendern`
+    mit `feld`); Fristfelder nur über `FristEingabe` (darf beim Tippen leer sein, 0 bis 999). Die
+    Ablaufprüfung `pruefen` (`domain/workflowGraph.ts`) meldet mit `FunktionsBestand` unbekannte
+    Funktionen (Vorschlag aus `aehnlicheBezeichnung`) und in Projektvarianten im Projekt unbesetzte
+    (`besetzteFunktionen` in `domain/engine.ts`) – als Hinweis, der das Speichern nicht sperrt;
+    der „Hinweis zum Schritt“ ist `beschreibung` am Workflow-Schritt,
   * `lib/router.ts` Hash-Router, `pages/` Ansichten, `components/` fachliche Bausteine. Die
     Fristenliste `pages/Fristen.tsx` (Menüpunkt „Fristen & Erinnerungen“ unter „Übersicht“) zeigt
     dieselben Projekte wie Übersicht und Zähler (`sichtbareProjekte`); ihr Statusfilter steht in
