@@ -557,13 +557,22 @@ export function standardPlancodierung(neueId: (p: string) => string, projektKuer
 export const MUSTER_PROJEKTCODE = 'THZ';
 
 /**
+ * Die Kategorie „Projekt“ – die Stelle für den Code des Projekts, den der
+ * Anwender nennt. Der Editor zeigt in ihrem Feld „Beispiel“ deshalb keinen
+ * Beispielcode als Platzhalter.
+ */
+export function istProjektKategorie(k: Pick<CodierungsKategorie, 'name'>): boolean {
+  return k.name.trim().toLowerCase() === 'projekt';
+}
+
+/**
  * Fehlt der Code des Projekts? Die Kategorie „Projekt“ hat keinen Code im
  * Katalog und kein Beispiel (`fehlt`) oder als Beispiel nur „THZ“ aus dem
  * Muster (`muster` – Pflichtenhefte aus früheren Fassungen; ein Projekt mit
  * diesem Kürzel trüge es auch im Katalog). Ohne Kategorie „Projekt“ `null`.
  */
 export function projektCodeFehlt(pc: Plancodierung): { kategorie: CodierungsKategorie; grund: 'fehlt' | 'muster' } | null {
-  const kategorie = pc.kategorien.find((k) => k.name.trim().toLowerCase() === 'projekt');
+  const kategorie = pc.kategorien.find(istProjektKategorie);
   if (!kategorie || katalogVon(kategorie).codes.size > 0) return null;
   const beispiel = kategorie.beispiel.trim();
   if (!beispiel) return { kategorie, grund: 'fehlt' };

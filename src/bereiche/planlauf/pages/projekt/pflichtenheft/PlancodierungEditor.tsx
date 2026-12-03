@@ -15,7 +15,7 @@
  */
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { beispielCode, eintraegeLesen, pruefRegelText, standardPlancodierung } from '../../../domain/plancodierung';
+import { beispielCode, eintraegeLesen, istProjektKategorie, pruefRegelText, standardPlancodierung } from '../../../domain/plancodierung';
 import type { CodierungsKategorie, Plancodierung } from '../../../domain/types';
 import { ConfirmDialog, Field, Segmented, TextArea, TextInput } from '../../../../../shared/ui';
 import { Icon } from '../../../../../shared/icons';
@@ -408,7 +408,8 @@ function KategorieKachel({
             <TextInput
               value={k.beispiel}
               onChange={(v) => onAendern({ beispiel: v })}
-              placeholder="BWP"
+              // Den Code des Projekts nennt der Anwender – dort kein fremder Code als Muster
+              placeholder={istProjektKategorie(k) ? 'Code des Projekts' : 'BWP'}
               aria-label={`Beispiel der ${index + 1}. Kategorie`}
               spellCheck={false}
             />

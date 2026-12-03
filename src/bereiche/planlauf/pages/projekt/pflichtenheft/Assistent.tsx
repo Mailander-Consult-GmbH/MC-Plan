@@ -79,6 +79,8 @@ export function PflichtenheftAssistent({
   // Das Kürzel der Betriebsstelle nur, wo die Stammdaten es zeigen – bei Fahrweg ist das Feld verborgen
   const kuerzel = projektKuerzel ?? (gb.station ? stammdaten.stationKuerzel : '');
   const ohneCode = !kuerzel.trim();
+  // „Vorbelegt“ nur, solange das Feld wirklich das Kürzel aus Schritt 1 zeigt
+  const vorbelegt = projektKuerzel === null && gb.station && !ohneCode;
   // Probeweise erstellt – für die Ansprechpartner und die Vorbelegung der Unterschriften
   const probe = useMemo(
     () => neuesPflichtenheft(data, projektNeu, (p) => `${p}-probe-${Math.random().toString(36).slice(2, 8)}`, { kontaktIds }),
@@ -227,9 +229,11 @@ export function PflichtenheftAssistent({
             <Field
               label="Code des Projekts"
               hint={
-                gb.station
+                vorbelegt
                   ? 'Vorbelegt mit dem Kürzel der Betriebsstelle aus Schritt 1 – bitte prüfen'
-                  : 'Etwa ein Kürzel der Strecke oder des Projekts'
+                  : gb.station
+                    ? 'Etwa das Kürzel der Betriebsstelle'
+                    : 'Etwa ein Kürzel der Strecke oder des Projekts'
               }
             >
               <TextInput value={kuerzel} onChange={(v) => setProjektKuerzel(v)} spellCheck={false} aria-label="Code des Projekts" />
