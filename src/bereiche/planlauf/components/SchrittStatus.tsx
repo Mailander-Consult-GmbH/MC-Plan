@@ -76,7 +76,16 @@ export function antwortWeg(steps: RunStep[], stepId: ID, antwort: Antwort): stri
   return antwort.nacharbeit ? `${weg} · Nacharbeit` : weg;
 }
 
-export function useSchrittStatus() {
+export function useSchrittStatus({
+  nachAbschluss,
+}: {
+  /**
+   * Nach einem gelungenen Abschluss (erledigt bzw. übersprungen) – auch erst nach
+   * dem Dialog „… erfassen“; nicht, wenn dieser abgebrochen wird. Die Planlaufseite
+   * setzt damit ihr Ist-Feld zurück.
+   */
+  nachAbschluss?: (runId: ID, stepId: ID) => void;
+} = {}) {
   const { data, aenderungenAnwenden, schritteAbschliessen, wiederOeffnen } = useStore();
   const toast = useToast();
   const [dialog, setDialog] = useState<DialogStand | null>(null);
@@ -120,6 +129,7 @@ export function useSchrittStatus() {
       return ergebnis;
     }
     toast(ergebnis.meldung);
+    if (abschluss) nachAbschluss?.(runId, stepId);
 
     // Nach einem Abschluss: die E-Mails anbieten, die der Workflow dafür vorsieht
     if (abschluss && (data.bearbeiter?.mailNachfrage ?? true)) {

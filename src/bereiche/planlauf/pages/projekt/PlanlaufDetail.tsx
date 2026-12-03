@@ -191,9 +191,20 @@ export function PlanlaufDetail({
   const [neuerIndex, setNeuerIndex] = useState(false);
   /** Neustart: „neu“ – Workflow ändern; „umstellen“ – auf die aktuelle Fassung, erledigte Schritte übernehmen. */
   const [neustart, setNeustart] = useState<'neu' | 'umstellen' | null>(null);
-  const { setzeStatus, nachweisDialog } = useSchrittStatus();
-  /** Ist je anstehendem Schritt für „Erledigt“ und „Überspringen“ – ohne Eintrag heute. */
+  /**
+   * Ist je anstehendem Schritt für „Erledigt“ und „Überspringen“ – ohne Eintrag heute.
+   * Es gilt, bis der Schritt abgeschlossen ist: Wird der Dialog „… erfassen“
+   * (Nachweis-Nr.) abgebrochen, bleibt das gewählte Ist stehen.
+   */
   const [istWahl, setIstWahl] = useState<Record<ID, string>>({});
+  const { setzeStatus, nachweisDialog } = useSchrittStatus({
+    nachAbschluss: (_runId, stepId) =>
+      setIstWahl((alt) => {
+        if (!(stepId in alt)) return alt;
+        const { [stepId]: _weg, ...rest } = alt;
+        return rest;
+      }),
+  });
   const [aufgeklappt, setAufgeklappt] = useState<string[]>([]);
   const [durchlaeufeOffen, setDurchlaeufeOffen] = useState<string[]>([]);
   /** Die Pläne eines Verzeichnisses sind zunächst zugeklappt. */
@@ -292,11 +303,8 @@ export function PlanlaufDetail({
       toast('Das Ist-Datum darf nicht in der Zukunft liegen.');
       return;
     }
+    // Das Feld setzt nachAbschluss zurück – fehlt noch die Nachweis-Nr., bleibt es bis dahin stehen
     setzeStatus(run, step, status, { istDatum: ist });
-    setIstWahl((alt) => {
-      const { [step.id]: _weg, ...rest } = alt;
-      return rest;
-    });
   };
 
   /* ---------------- Ein Schritt ---------------- */
