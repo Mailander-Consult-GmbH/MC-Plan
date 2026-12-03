@@ -409,7 +409,7 @@ function KategorieKachel({
               value={k.beispiel}
               onChange={(v) => onAendern({ beispiel: v })}
               // Den Code des Projekts nennt der Anwender – dort kein fremder Code als Muster
-              placeholder={istProjektKategorie(k) ? 'Code des Projekts' : 'BWP'}
+              placeholder={istProjektKategorie(k) ? 'Code' : 'BWP'}
               aria-label={`Beispiel der ${index + 1}. Kategorie`}
               spellCheck={false}
             />
