@@ -193,7 +193,9 @@ export function laufAenderungenProtokollieren(
     }
     if (a.bemerkung !== s.bemerkung) schreibe(`Bemerkung zu „${s.name}“ geändert`, s.id);
     if (a.contactId !== s.contactId || a.contactManuell !== s.contactManuell) {
-      if (s.contactManuell) schreibe(`Zuständig für „${s.name}“ von Hand: ${person(a.contactId)} → ${person(s.contactId)}`, s.id);
+      // Bleibt die Person und wird nur „von Hand“ (beim Wechsel der Besetzung: anstehende Schritte bleiben bei der bisherigen)
+      if (s.contactManuell && a.contactId === s.contactId) schreibe(`Zuständig für „${s.name}“ bleibt von Hand: ${person(s.contactId)}`, s.id);
+      else if (s.contactManuell) schreibe(`Zuständig für „${s.name}“ von Hand: ${person(a.contactId)} → ${person(s.contactId)}`, s.id);
       else if (a.contactManuell) schreibe(`Zuständigkeit für „${s.name}“ folgt wieder der Besetzung: ${person(s.contactId)}`, s.id);
       else if (anstehend.has(s.id)) besetzung.push(`„${s.name}“ ${person(a.contactId)} → ${person(s.contactId)}`);
     }

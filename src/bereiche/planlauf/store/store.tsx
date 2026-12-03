@@ -49,6 +49,7 @@ import {
   type Vorgang,
   workflowsMitAlterBezeichnung,
 } from '../domain/bestand';
+import { funktionBesetzen, personErsetzen, type Besetzung, type Ersetzung } from '../domain/besetzung';
 import { basisplanFestlegen } from '../domain/simulation';
 import { laeufeMitAnderenRegeln, mailRegelnUebernehmen } from '../domain/mailRegeln';
 import { seedData } from '../domain/seed';
@@ -170,6 +171,18 @@ interface StoreValue {
   updateContact: (id: ID, patch: Partial<Contact>) => void;
   /** Löscht einen Kontakt; nur offene Schritte verlieren die Person. */
   deleteContact: (id: ID) => void;
+  /**
+   * Speichert eine Person und gibt ihr wahlweise eine Funktion – in einem Schritt: Wer die Funktion
+   * bisher ausfüllte, verliert sie; mit `anstehendeBehalten` bleiben die anstehenden Schritte, die
+   * dadurch wechselten, bei der bisherigen Person (siehe domain/besetzung.ts). Liefert die Kennung
+   * der Person (bei einer neuen die vergebene).
+   */
+  funktionBesetzen: (b: Omit<Besetzung, 'neueId'>) => ID;
+  /**
+   * „Person ersetzen“: Alle Funktionen einer ausscheidenden Person gehen an eine vorhandene oder
+   * neue; die ausscheidende bleibt ohne Funktion im Projekt. Liefert die Kennung der übernehmenden.
+   */
+  personErsetzen: (e: Omit<Ersetzung, 'neueId'>) => ID;
   /* Dokumente */
   addDocument: (d: Omit<PlanDocument, 'id'>) => ID;
   updateDocument: (id: ID, patch: Partial<PlanDocument>) => void;
@@ -595,6 +608,17 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
     },
     updateContact: (id, patch) => mutate((d) => ({ ...d, contacts: upd(d.contacts, id, patch) })),
     deleteContact: (id) => mutate((d, v) => kontaktLoeschen(d, id, v)),
+    funktionBesetzen: (b) => {
+      // Kennung vor `mutate` – im StrictMode läuft die Änderungsfunktion doppelt
+      const neueId = newId('con');
+      mutate((d) => funktionBesetzen(d, { ...b, neueId }));
+      return b.kontaktId ?? neueId;
+    },
+    personErsetzen: (e) => {
+      const neueId = newId('con');
+      mutate((d) => personErsetzen(d, { ...e, neueId }));
+      return e.kontaktId ?? neueId;
+    },
 
     addDocument: (doc) => {
       const id = newId('doc');

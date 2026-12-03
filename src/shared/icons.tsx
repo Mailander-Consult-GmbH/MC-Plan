@@ -8,6 +8,7 @@ import {
   Archive,
   ArrowDown,
   ArrowLeft,
+  ArrowLeftRight,
   ArrowRight,
   ArrowUp,
   Bell,
@@ -109,6 +110,8 @@ const symbole = {
   drucken: Printer,
   bild: ImagePlus,
   vorschau: Eye,
+  // Person ersetzen – alle Funktionen gehen an eine andere Person
+  ersetzen: ArrowLeftRight,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof symbole;

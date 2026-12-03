@@ -1,0 +1,243 @@
+/**
+ * Besetzung der Funktionen eines Projekts – wer welche Funktion ausfüllt – als
+ * reine Funktionen für den Store (`funktionBesetzen`, `personErsetzen`) und die
+ * Rückfragen im Besetzungsdialog (`pages/projekt/RollenFunktionen.tsx`):
+ *
+ * * `vorhandenePerson`: Wer eine Person neu erfasst, die das Projekt schon
+ *   führt (gleiche E-Mail, ohne E-Mail gleicher Vor- und Nachname), legte
+ *   sonst eine zweite an – mit eigener Besetzung und doppelt im Register.
+ * * `identitaetGeaendert`: Name oder E-Mail einer gewählten Person wurden
+ *   überschrieben – berichtigte Angaben derselben Person oder eine neue Person?
+ *   Die Angaben einer Person gelten überall, wo sie geführt wird.
+ * * `besetzungsWechsel`: welche offenen Schritte laufender Planläufe eine
+ *   Änderung der Besetzung an eine andere Person gibt. Gerechnet wird mit
+ *   `zustaendigkeitenNachziehen` (Stand nachher gegen vorher) – die Regel, wer
+ *   zuständig ist, steht allein in `domain/engine.ts`.
+ * * `anstehendeBehalten`: Die anstehenden dieser Schritte bleiben bei der
+ *   bisherigen Person (von Hand, `contactManuell`), die übrigen offenen folgen
+ *   der neuen Besetzung.
+ */
+import { aktuelleSchritte, istErledigt } from './ablauf';
+import { zustaendigkeitenNachziehen } from './engine';
+import type { AppData, Contact, ID, Zuordnung } from './types';
+
+/** Die Angaben einer Person, wie der Besetzungsdialog sie erfasst. */
+export type KontaktAngaben = Pick<
+  Contact,
+  | 'anrede'
+  | 'vorname'
+  | 'nachname'
+  | 'firma'
+  | 'email'
+  | 'telefon'
+  | 'mobil'
+  | 'oe'
+  | 'anschrift'
+  | 'sharepointEingang'
+  | 'sharepointAusgang'
+  | 'notiz'
+>;
+
+/** Leere Angaben – Vorgabe für eine neue Person. */
+export const KEINE_ANGABEN: KontaktAngaben = {
+  anrede: '',
+  vorname: '',
+  nachname: '',
+  firma: '',
+  email: '',
+  telefon: '',
+  mobil: '',
+  oe: '',
+  anschrift: '',
+  sharepointEingang: '',
+  sharepointAusgang: '',
+  notiz: '',
+};
+
+const norm = (s: string | undefined) => (s ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+const nameVon = (p: Pick<Contact, 'vorname' | 'nachname'>) => norm(`${p.vorname} ${p.nachname}`);
+
+/**
+ * Die Person des Projekts, die erfasste Angaben schon meinen: gleiche E-Mail –
+ * ersatzweise gleicher Vor- und Nachname, wenn keine E-Mail widerspricht (eine
+ * der beiden Seiten hat keine). `ausser`: diese Person zählt nicht (etwa die,
+ * die gerade ersetzt wird).
+ */
+export function vorhandenePerson(
+  kontakte: readonly Contact[],
+  angaben: Pick<KontaktAngaben, 'vorname' | 'nachname' | 'email'>,
+  ausser?: ID,
+): { kontakt: Contact; grund: 'email' | 'name' } | undefined {
+  const andere = kontakte.filter((c) => c.id !== ausser);
+  const email = norm(angaben.email);
+  const mitEmail = email ? andere.find((c) => norm(c.email) === email) : undefined;
+  if (mitEmail) return { kontakt: mitEmail, grund: 'email' };
+  if (!norm(angaben.nachname)) return undefined;
+  const mitName = andere.find((c) => nameVon(c) === nameVon(angaben) && (!email || !norm(c.email)));
+  return mitName ? { kontakt: mitName, grund: 'name' } : undefined;
+}
+
+/**
+ * Wurden Name oder E-Mail einer Person überschrieben? Ein bisher leeres Feld
+ * zu füllen oder nur die Schreibweise (groß/klein, Leerzeichen) zu ändern,
+ * zählt nicht – das berichtigt dieselbe Person.
+ */
+export function identitaetGeaendert(
+  kontakt: Pick<KontaktAngaben, 'vorname' | 'nachname' | 'email'>,
+  angaben: Pick<KontaktAngaben, 'vorname' | 'nachname' | 'email'>,
+): boolean {
+  return (['vorname', 'nachname', 'email'] as const).some((f) => norm(kontakt[f]) !== '' && norm(kontakt[f]) !== norm(angaben[f]));
+}
+
+/** Nur die Angaben, die bei der Person noch leer sind – eine vorhandene Person behält, was sie hat. */
+export function leereErgaenzen(kontakt: Contact, angaben: Partial<KontaktAngaben>): Partial<KontaktAngaben> {
+  const ergaenzt: Partial<KontaktAngaben> = {};
+  for (const feld of Object.keys(KEINE_ANGABEN) as (keyof KontaktAngaben)[]) {
+    const wert = angaben[feld];
+    if (wert?.trim() && !(kontakt[feld] ?? '').trim()) ergaenzt[feld] = wert;
+  }
+  return ergaenzt;
+}
+
+/** Ein offener Schritt, den eine Änderung der Besetzung an eine andere Person gibt. */
+export interface Wechsel {
+  runId: ID;
+  stepId: ID;
+  /** Bisher zuständig. */
+  von: ID;
+  /** Danach zuständig (null: niemand). */
+  an: ID | null;
+  /** Der Schritt steht gerade an. */
+  anstehend: boolean;
+}
+
+/**
+ * Offene Schritte laufender Planläufe des Projekts, die nach der Änderung
+ * (`nachher`, schon mit `zustaendigkeitenNachziehen` gerechnet) eine andere
+ * Person haben als vorher. Schritte ohne bisherige Person zählen nicht – sie
+ * bekommen erst eine.
+ */
+export function besetzungsWechsel(vorher: AppData, nachher: AppData, projectId: ID): Wechsel[] {
+  const wechsel: Wechsel[] = [];
+  for (const run of vorher.runs) {
+    if (run.projectId !== projectId || run.status !== 'laufend') continue;
+    const neu = nachher.runs.find((r) => r.id === run.id);
+    if (!neu) continue;
+    const anstehend = new Set(aktuelleSchritte(run).map((s) => s.id));
+    for (const s of run.steps) {
+      if (!s.contactId || istErledigt(s)) continue;
+      const danach = neu.steps.find((x) => x.id === s.id);
+      if (!danach || danach.contactId === s.contactId) continue;
+      wechsel.push({ runId: run.id, stepId: s.id, von: s.contactId, an: danach.contactId, anstehend: anstehend.has(s.id) });
+    }
+  }
+  return wechsel;
+}
+
+/**
+ * Lässt die anstehenden Schritte, die `neu` an eine andere Person gäbe, bei der
+ * bisherigen: Sie bekommt sie von Hand (`contactManuell`), so zieht
+ * `zustaendigkeitenNachziehen` sie nicht um. Die übrigen offenen Schritte
+ * folgen der neuen Besetzung.
+ */
+export function anstehendeBehalten(vorher: AppData, neu: AppData, projectId: ID): AppData {
+  const bleiben = new Set(
+    besetzungsWechsel(vorher, zustaendigkeitenNachziehen(neu), projectId)
+      .filter((w) => w.anstehend)
+      .map((w) => `${w.runId}|${w.stepId}`),
+  );
+  if (bleiben.size === 0) return neu;
+  return {
+    ...neu,
+    runs: neu.runs.map((run) =>
+      run.steps.some((s) => bleiben.has(`${run.id}|${s.id}`))
+        ? { ...run, steps: run.steps.map((s) => (bleiben.has(`${run.id}|${s.id}`) ? { ...s, contactManuell: true } : s)) }
+        : run,
+    ),
+  };
+}
+
+/** Besetzung einer Funktion bzw. Angaben einer Person aus dem Besetzungsdialog. */
+export interface Besetzung {
+  projectId: ID;
+  /** Funktion, die die Person ausfüllt; null = nur die Angaben speichern. */
+  rolleId: ID | null;
+  /** Vorhandene Person – null: eine neue mit `neueId`. */
+  kontaktId: ID | null;
+  neueId: ID;
+  /** Angaben der Person (bei einer vorhandenen nur, was sich ändert). */
+  angaben: Partial<KontaktAngaben>;
+  /** Anstehende Schritte bleiben bei der bisherigen Person (siehe `anstehendeBehalten`). */
+  anstehendeBehalten: boolean;
+}
+
+/**
+ * Speichert die Person und gibt ihr die Funktion; wer die Funktion bisher
+ * ausfüllte, verliert sie (eine Funktion hat genau eine Person). Die Schritte
+ * laufender Planläufe zieht danach `zustaendigkeitenNachziehen` nach.
+ */
+export function funktionBesetzen(daten: AppData, b: Besetzung): AppData {
+  const rolle = b.rolleId ? daten.roles.find((r) => r.id === b.rolleId && r.projectId === b.projectId) : undefined;
+  const zuordnung: Zuordnung[] = rolle ? [{ roleId: rolle.id, gewerk: rolle.gewerk }] : [];
+  const ohneRolle = (zuordnungen: Zuordnung[]) => zuordnungen.filter((z) => z.roleId !== rolle?.id);
+  const contacts = daten.contacts.map((c) => {
+    if (c.id === b.kontaktId) return { ...c, ...b.angaben, zuordnungen: [...ohneRolle(c.zuordnungen), ...zuordnung] };
+    if (rolle && c.projectId === b.projectId && c.zuordnungen.some((z) => z.roleId === rolle.id)) {
+      return { ...c, zuordnungen: ohneRolle(c.zuordnungen) };
+    }
+    return c;
+  });
+  if (!b.kontaktId) {
+    contacts.push({ ...KEINE_ANGABEN, ...b.angaben, id: b.neueId, projectId: b.projectId, zuordnungen: zuordnung, eigen: false });
+  }
+  const neu = { ...daten, contacts };
+  return b.anstehendeBehalten ? anstehendeBehalten(daten, neu, b.projectId) : neu;
+}
+
+/** „Person ersetzen“: Eine Person scheidet aus, eine andere übernimmt alle ihre Funktionen. */
+export interface Ersetzung {
+  projectId: ID;
+  /** Die ausscheidende Person. */
+  altId: ID;
+  /** Wer übernimmt: eine vorhandene Person – null: eine neue mit `neueId`. */
+  kontaktId: ID | null;
+  neueId: ID;
+  /** Angaben der neuen Person bzw. das, was bei der vorhandenen ergänzt wird. */
+  angaben: Partial<KontaktAngaben>;
+  anstehendeBehalten: boolean;
+}
+
+/**
+ * Gibt alle Funktionen der ausscheidenden Person an die übernehmende; die
+ * ausscheidende bleibt ohne Funktion im Projekt (erledigte Schritte und
+ * Erinnerungen nennen sie weiter). Offene Schritte laufender Planläufe folgen
+ * der neuen Besetzung – außer den anstehenden, wenn `anstehendeBehalten`.
+ */
+export function personErsetzen(daten: AppData, e: Ersetzung): AppData {
+  const alt = daten.contacts.find((c) => c.id === e.altId && c.projectId === e.projectId);
+  if (!alt || alt.id === e.kontaktId) return daten;
+  const uebergeben = alt.zuordnungen;
+  const contacts = daten.contacts.map((c) => {
+    if (c.id === alt.id) return { ...c, zuordnungen: [] };
+    if (c.id === e.kontaktId) {
+      const dazu = uebergeben.filter((z) => !c.zuordnungen.some((x) => x.roleId === z.roleId));
+      return { ...c, ...e.angaben, zuordnungen: [...c.zuordnungen, ...dazu] };
+    }
+    return c;
+  });
+  if (!e.kontaktId) {
+    contacts.push({ ...KEINE_ANGABEN, ...e.angaben, id: e.neueId, projectId: e.projectId, zuordnungen: uebergeben, eigen: false });
+  }
+  const neu = { ...daten, contacts };
+  return e.anstehendeBehalten ? anstehendeBehalten(daten, neu, e.projectId) : neu;
+}
+
+/** Zahlen für Rückfrage und Kurzmeldung: offene und anstehende Schritte, laufende Planläufe, bisherige Personen. */
+export function wechselZahlen(wechsel: readonly Wechsel[]): { offen: number; anstehend: number; laeufe: number; von: ID[] } {
+  return {
+    offen: wechsel.length,
+    anstehend: wechsel.filter((w) => w.anstehend).length,
+    laeufe: new Set(wechsel.map((w) => w.runId)).size,
+    von: [...new Set(wechsel.map((w) => w.von))],
+  };
+}

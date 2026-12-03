@@ -61,4 +61,10 @@
 /* SharePoint-Links einer Person */
 .pl-sharepoint { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; }
 .pl-sharepoint a { white-space: nowrap; }
+
+/* „Person ersetzen“ (RollenFunktionen.tsx): die Funktionen der ausscheidenden Person als graue Kachel */
+.pl-ersetzen-funktionen {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 12px 14px; border-radius: var(--rund-l); background: var(--bg-subtle);
+}
 }

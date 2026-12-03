@@ -27,12 +27,25 @@ import {
   funktionsName,
   istEigeneFunktion,
   kuerzelAus,
+  type AppData,
   type Contact,
   type ID,
   type Project,
   type Role,
 } from '../../domain/types';
-import { gewerkeFuerProjekt } from '../../domain/engine';
+import { gewerkeFuerProjekt, kontaktName, zustaendigkeitenNachziehen } from '../../domain/engine';
+import {
+  KEINE_ANGABEN,
+  besetzungsWechsel,
+  funktionBesetzen as besetzungRechnen,
+  identitaetGeaendert,
+  leereErgaenzen,
+  personErsetzen as ersetzungRechnen,
+  vorhandenePerson,
+  wechselZahlen,
+  type KontaktAngaben,
+  type Wechsel,
+} from '../../domain/besetzung';
 import { useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
 import {
@@ -40,6 +53,7 @@ import {
   ALLE_GEWERKE,
   ArtGruppenZeile,
   ArtReiter,
+  GewerkAbzeichen,
   GewerkFilter,
   OHNE_GEWERK,
   artWahlGueltig,
@@ -54,6 +68,7 @@ import { FunktionsZelle, anzahlText, inSchrittenGenannt } from '../../components
 import { RollenImport } from './RollenImport';
 import {
   Avatar,
+  Callout,
   Card,
   CardHeader,
   ConfirmDialog,
@@ -442,6 +457,28 @@ export function RollenFunktionen({ project }: { project: Project }) {
 /** Wahl „+ Neue Funktion anlegen …“ am Ende der Funktionsauswahl. */
 const NEUE_FUNKTION = '__neu__';
 
+/** Platzhalter-Kennung einer neuen Person – nur für die Vorschau, welche Schritte wechseln. */
+const NEUE_PERSON = '__neue-person__';
+
+/** Anzahl mit Wort: „1 offener Schritt“, „3 offene Schritte“. */
+const schritte = (n: number, art: 'offen' | 'anstehend' = 'offen') =>
+  art === 'offen' ? `${n} ${n === 1 ? 'offener Schritt' : 'offene Schritte'}` : `${n} ${n === 1 ? 'anstehender' : 'anstehende'}`;
+
+/** Entscheidungen aus den Rückfragen beim Speichern – mit ihnen läuft `speichern` erneut. */
+interface Entscheidungen {
+  /** Name oder E-Mail der gewählten Person geändert: Angaben berichtigen oder eine neue Person anlegen. */
+  angaben?: 'berichtigen' | 'neu';
+  /** Die neu erfasste Person führt das Projekt schon: sie verwenden oder trotzdem neu anlegen. */
+  doppelt?: 'vorhanden' | 'neu';
+  /** Wechsel bestätigt; true: anstehende Schritte bei der bisherigen Person lassen. */
+  behalten?: boolean;
+}
+
+type Rueckfrage =
+  | { art: 'angaben'; kontakt: Contact; ent: Entscheidungen }
+  | { art: 'doppelt'; kontakt: Contact; grund: 'email' | 'name'; ent: Entscheidungen }
+  | { art: 'wechsel'; wechsel: Wechsel[]; nachher: AppData; ent: Entscheidungen };
+
 /**
  * Drei Wege zum selben Ziel:
  *
@@ -453,6 +490,15 @@ const NEUE_FUNKTION = '__neu__';
  *   Projekts wählen – die große Liste, nach Art gegliedert, mit „+ Neue
  *   Funktion anlegen …“ am Ende – und die Person dazu: neu erfasst oder eine,
  *   die das Projekt schon führt (sie bekommt die Funktion zusätzlich).
+ *
+ * Beim Speichern fragt der Dialog nach (domain/besetzung.ts), statt still
+ * etwas Ungewolltes zu tun: Sind Name oder E-Mail einer gewählten Person
+ * überschrieben, ob ihre Angaben berichtigt werden (sie gelten überall, wo sie
+ * geführt wird) oder eine neue Person die Funktion übernimmt; führt das
+ * Projekt eine neu erfasste Person schon (gleiche E-Mail, ohne E-Mail gleicher
+ * Name), ob die vorhandene die Funktion zusätzlich bekommt; und gibt die
+ * Änderung offene Schritte laufender Planläufe an eine andere Person, wie
+ * viele es sind – die anstehenden lassen sich bei der bisherigen lassen.
  */
 function BesetzungsDialog({
   project,
@@ -476,7 +522,7 @@ function BesetzungsDialog({
   /** Nach dem Speichern mit Funktion – die Liste folgt ihr in ihre Art und ihr Gewerk. */
   onBesetzt?: (rolle: Role) => void;
 }) {
-  const { addContact, updateContact, deleteContact } = useStore();
+  const { data, funktionBesetzen, updateContact, deleteContact } = useStore();
   const toast = useToast();
   const bisher = kontakt ?? (rolle ? kontakte.find((c) => c.zuordnungen.some((z) => z.roleId === rolle.id)) : undefined);
   const [personId, setPersonId] = useState<ID | ''>(bisher?.id ?? '');
@@ -484,21 +530,9 @@ function BesetzungsDialog({
   const [rolleId, setRolleId] = useState<ID | ''>('');
   const [loeschen, setLoeschen] = useState(false);
   const [neueFunktion, setNeueFunktion] = useState(false);
-  const leer = {
-    anrede: '',
-    vorname: '',
-    nachname: '',
-    firma: '',
-    email: '',
-    telefon: '',
-    mobil: '',
-    oe: '',
-    anschrift: '',
-    sharepointEingang: '',
-    sharepointAusgang: '',
-    notiz: '',
-  };
-  const werteVon = (c?: Contact) =>
+  const [ersetzen, setErsetzen] = useState(false);
+  const [frage, setFrage] = useState<Rueckfrage | null>(null);
+  const werteVon = (c?: Contact): KontaktAngaben =>
     c
       ? {
           anrede: c.anrede,
@@ -514,7 +548,7 @@ function BesetzungsDialog({
           sharepointAusgang: c.sharepointAusgang ?? '',
           notiz: c.notiz,
         }
-      : leer;
+      : KEINE_ANGABEN;
   const [form, setForm] = useState(werteVon(bisher));
 
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -531,6 +565,8 @@ function BesetzungsDialog({
   const vorherigerInhaber = gewaehlteRolle
     ? kontakte.find((c) => c.zuordnungen.some((z) => z.roleId === gewaehlteRolle.id))
     : undefined;
+  // Funktion: entweder die Zeile, aus der der Dialog kommt, oder die Auswahl
+  const zielRolle = rolle ?? gewaehlteRolle;
 
   /** Andere Person übernehmen – ihre Angaben füllen das Formular. */
   const personWechseln = (id: string) => {
@@ -538,31 +574,70 @@ function BesetzungsDialog({
     setForm(werteVon(kontakte.find((c) => c.id === id)));
   };
 
-  const speichern = () => {
+  const speichern = (ent: Entscheidungen = {}) => {
     if (!form.nachname.trim()) {
       toast('Bitte einen Nachnamen angeben.');
       return;
     }
-    // Funktion: entweder die Zeile, aus der der Dialog kommt, oder die Auswahl
-    const zielRolle = rolle ?? rollen.find((r) => r.id === rolleId);
-    const ziel = personId ? kontakte.find((c) => c.id === personId) : kontakt;
-    const zuordnung = zielRolle ? [{ roleId: zielRolle.id, gewerk: zielRolle.gewerk }] : [];
-    const vorher = zielRolle
-      ? kontakte.find((c) => c.zuordnungen.some((z) => z.roleId === zielRolle.id))
-      : undefined;
-
-    if (ziel) {
-      const vorhanden = ziel.zuordnungen.filter((z) => !zielRolle || z.roleId !== zielRolle.id);
-      updateContact(ziel.id, { ...form, zuordnungen: [...vorhanden, ...zuordnung] });
-    } else {
-      addContact({ ...form, projectId: project.id, zuordnungen: zuordnung, eigen: false });
+    let ziel = personId ? kontakte.find((c) => c.id === personId) : kontakt;
+    let angaben: Partial<KontaktAngaben> = form;
+    // Name oder E-Mail einer gewählten Person überschrieben: dieselbe Person berichtigen oder eine neue?
+    // Von der Person aus („Personen ohne Funktion“) pflegt der Dialog ausdrücklich ihre Angaben.
+    if (ziel && !kontakt && identitaetGeaendert(ziel, form)) {
+      if (!ent.angaben) {
+        setFrage({ art: 'angaben', kontakt: ziel, ent });
+        return;
+      }
+      if (ent.angaben === 'neu') ziel = undefined;
+    }
+    // Eine neu erfasste Person, die das Projekt schon führt, wird nicht stillschweigend doppelt angelegt
+    if (!ziel) {
+      const vorhanden = vorhandenePerson(kontakte, form);
+      if (vorhanden && !ent.doppelt) {
+        setFrage({ art: 'doppelt', ...vorhanden, ent });
+        return;
+      }
+      if (vorhanden && ent.doppelt === 'vorhanden') {
+        ziel = vorhanden.kontakt;
+        angaben = leereErgaenzen(vorhanden.kontakt, form);
+      }
+    }
+    const besetzung = {
+      projectId: project.id,
+      rolleId: zielRolle?.id ?? null,
+      kontaktId: ziel?.id ?? null,
+      angaben,
+      anstehendeBehalten: ent.behalten ?? false,
+    };
+    // Gibt die Änderung offene Schritte laufender Planläufe an eine andere Person: erst sagen, wie viele
+    const nachher = zustaendigkeitenNachziehen(
+      besetzungRechnen(data, { ...besetzung, neueId: NEUE_PERSON, anstehendeBehalten: false }),
+    );
+    const wechsel = besetzungsWechsel(data, nachher, project.id);
+    if (wechsel.length > 0 && ent.behalten === undefined) {
+      setFrage({ art: 'wechsel', wechsel, nachher, ent });
+      return;
     }
 
-    // Bisherige Besetzung der Funktion aufheben, wenn jemand anderes übernimmt
-    if (zielRolle && vorher && vorher.id !== ziel?.id) {
-      updateContact(vorher.id, { zuordnungen: vorher.zuordnungen.filter((z) => z.roleId !== zielRolle.id) });
-    }
-    toast(zielRolle ? `${funktionsName(zielRolle)} besetzt.` : 'Person gespeichert.');
+    const vorher = zielRolle ? inhaberVon(zielRolle) : undefined;
+    funktionBesetzen(besetzung);
+    const name = kontaktName({ ...ziel, ...angaben } as Contact);
+    const statt = vorher && vorher.id !== ziel?.id ? ` (bisher ${kontaktName(vorher)})` : '';
+    const zahlen = wechselZahlen(wechsel);
+    const behalten = ent.behalten ? zahlen.anstehend : 0;
+    const vonName = zahlen.von.map((id) => kontaktName(kontakte.find((c) => c.id === id))).join(', ');
+    const schritteText =
+      zahlen.offen > 0
+        ? ` ${schritte(zahlen.offen - behalten)} übergeben${behalten > 0 ? `, ${schritte(behalten, 'anstehend')} ${behalten === 1 ? 'bleibt' : 'bleiben'} bei ${vonName}` : ''}.`
+        : '';
+    // Wechselt die Besetzung (oder bekommt die Funktion erst eine Person), sagt die Meldung, wer sie jetzt ausfüllt
+    const besetzt = zielRolle && (!vorher || vorher.id !== ziel?.id);
+    const kopf = besetzt
+      ? `${funktionsName(zielRolle)} besetzt: ${name}${statt}.`
+      : ent.angaben === 'berichtigen'
+        ? `Angaben von ${name} berichtigt.`
+        : `Angaben von ${name} gespeichert.`;
+    toast(`${kopf}${schritteText}`);
     if (zielRolle) onBesetzt?.(zielRolle);
     onClose();
   };
@@ -593,6 +668,12 @@ function BesetzungsDialog({
                 Besetzung aufheben
               </button>
             ) : null}
+            {/* Eine Person scheidet aus: alle ihre Funktionen auf einmal an jemand anderen */}
+            {rolle && bisher && !bisher.eigen ? (
+              <button type="button" className="btn" onClick={() => setErsetzen(true)}>
+                <Icon name="ersetzen" size={14} /> Person ersetzen
+              </button>
+            ) : null}
             {!rolle && bisher && !bisher.eigen ? (
               <button type="button" className="btn btn-danger" onClick={() => setLoeschen(true)}>
                 <Icon name="loeschen" size={14} /> Person löschen
@@ -602,7 +683,7 @@ function BesetzungsDialog({
             <button type="button" className="btn" onClick={onClose}>
               Abbrechen
             </button>
-            <button type="button" className="btn btn-primary" onClick={speichern}>
+            <button type="button" className="btn btn-primary" onClick={() => speichern()}>
               Speichern
             </button>
           </>
@@ -656,7 +737,11 @@ function BesetzungsDialog({
             <Field
               label="Person"
               full
-              hint="Eine im Projekt bekannte Person übernehmen oder die Angaben unten neu erfassen."
+              hint={
+                personId
+                  ? 'Geänderte Angaben gelten für diese Person überall, wo sie geführt wird. Übernimmt jemand anderes, hier die Person wählen oder „– neue Person erfassen –“.'
+                  : 'Eine Person aus dem Projekt wählen – oder unten eine neue erfassen.'
+              }
             >
               <Select
                 value={personId}
@@ -728,6 +813,80 @@ function BesetzungsDialog({
         </div>
       </Modal>
 
+      {frage?.art === 'angaben' ? (
+        <AngabenFrage
+          key="angaben"
+          kontakt={frage.kontakt}
+          angaben={form}
+          rolle={zielRolle}
+          funktionen={frage.kontakt.zuordnungen.length}
+          onBerichtigen={() => {
+            setFrage(null);
+            speichern({ ...frage.ent, angaben: 'berichtigen' });
+          }}
+          onNeu={() => {
+            setFrage(null);
+            speichern({ ...frage.ent, angaben: 'neu' });
+          }}
+          onClose={() => setFrage(null)}
+        />
+      ) : null}
+
+      {frage?.art === 'doppelt' ? (
+        <PersonSchonImProjekt
+          key="doppelt"
+          kontakt={frage.kontakt}
+          grund={frage.grund}
+          frage={
+            zielRolle && !frage.kontakt.zuordnungen.some((z) => z.roleId === zielRolle.id)
+              ? `Funktion „${funktionsName(zielRolle)}“ dieser Person zusätzlich zuweisen?`
+              : zielRolle
+                ? `sie füllt „${funktionsName(zielRolle)}“ schon aus. Die vorhandene Person verwenden?`
+                : 'die vorhandene Person verwenden?'
+          }
+          verwenden={
+            zielRolle && !frage.kontakt.zuordnungen.some((z) => z.roleId === zielRolle.id)
+              ? 'Funktion zuweisen'
+              : 'Vorhandene Person verwenden'
+          }
+          onVerwenden={() => {
+            setFrage(null);
+            speichern({ ...frage.ent, doppelt: 'vorhanden' });
+          }}
+          onNeu={() => {
+            setFrage(null);
+            speichern({ ...frage.ent, doppelt: 'neu' });
+          }}
+          onClose={() => setFrage(null)}
+        />
+      ) : null}
+
+      {frage?.art === 'wechsel' ? (
+        <WechselFrage
+          key="wechsel"
+          wechsel={frage.wechsel}
+          nachher={frage.nachher}
+          vorher={data}
+          titel={zielRolle ? funktionsName(zielRolle) : undefined}
+          bestaetigen="Besetzung wechseln"
+          onBestaetigen={(behalten) => {
+            setFrage(null);
+            speichern({ ...frage.ent, behalten });
+          }}
+          onClose={() => setFrage(null)}
+        />
+      ) : null}
+
+      {ersetzen && bisher ? (
+        <PersonErsetzenDialog
+          project={project}
+          alt={bisher}
+          kontakte={kontakte}
+          onClose={() => setErsetzen(false)}
+          onErsetzt={onClose}
+        />
+      ) : null}
+
       {neueFunktion ? (
         <FunktionsDialog
           project={project}
@@ -749,6 +908,409 @@ function BesetzungsDialog({
             onClose();
           }}
           onClose={() => setLoeschen(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * Rückfrage: Name oder E-Mail einer gewählten Person wurden überschrieben.
+ * Ihre Angaben gelten überall, wo sie geführt wird – in allen ihren
+ * Funktionen und über das Projektregister in den anderen Bereichen. Ein
+ * Prüferwechsel ist deshalb eine neue Person, kein Umbenennen.
+ */
+function AngabenFrage({
+  kontakt,
+  angaben,
+  rolle,
+  funktionen,
+  onBerichtigen,
+  onNeu,
+  onClose,
+}: {
+  kontakt: Contact;
+  angaben: KontaktAngaben;
+  rolle: Role | undefined;
+  /** Zahl der Funktionen, die die Person ausfüllt. */
+  funktionen: number;
+  onBerichtigen: () => void;
+  onNeu: () => void;
+  onClose: () => void;
+}) {
+  const alt = kontaktName(kontakt);
+  const neu = kontaktName(angaben as Contact);
+  const mitEmail = (name: string, email: string) => (email.trim() ? `${name} (${email.trim()})` : name);
+  return (
+    <Modal
+      titel="Name oder E-Mail geändert"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Zurück
+          </button>
+          <span className="spacer" />
+          <button type="button" className="btn" onClick={onBerichtigen}>
+            Angaben berichtigen
+          </button>
+          <button type="button" className="btn btn-primary" onClick={onNeu}>
+            Neue Person anlegen
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 10 }}>
+        <p>
+          Statt <strong>{mitEmail(alt, kontakt.email)}</strong> steht jetzt <strong>{mitEmail(neu, angaben.email)}</strong>.
+          Ist das dieselbe Person mit berichtigten Angaben – oder {rolle ? `übernimmt eine neue Person „${funktionsName(rolle)}“` : 'eine neue Person'}?
+        </p>
+        <p className="muted small">
+          <strong>Angaben berichtigen:</strong> Die neuen Angaben gelten danach überall, wo die Person geführt wird –{' '}
+          {funktionen > 2
+            ? `in allen ${funktionen} Funktionen`
+            : funktionen === 2
+              ? 'in beiden Funktionen'
+              : funktionen === 1
+                ? 'in ihrer Funktion'
+                : 'im Projekt'}{' '}
+          und über das Projektregister auch in den anderen Bereichen von KaPlan.
+        </p>
+        <p className="muted small">
+          <strong>Neue Person anlegen:</strong> Eine neue Person mit diesen Angaben{' '}
+          {rolle ? `übernimmt „${funktionsName(rolle)}“` : 'kommt ins Projekt'}; {alt} bleibt mit den bisherigen Angaben im
+          Projekt.
+        </p>
+      </div>
+    </Modal>
+  );
+}
+
+/** Rückfrage: Die neu erfasste Person führt das Projekt schon (gleiche E-Mail, ohne E-Mail gleicher Name). */
+function PersonSchonImProjekt({
+  kontakt,
+  grund,
+  frage,
+  verwenden,
+  onVerwenden,
+  onNeu,
+  onClose,
+}: {
+  kontakt: Contact;
+  grund: 'email' | 'name';
+  /** Frage nach dem ersten Satz, etwa „Funktion … dieser Person zusätzlich zuweisen?“. */
+  frage: string;
+  /** Beschriftung des Hauptknopfs. */
+  verwenden: string;
+  onVerwenden: () => void;
+  onNeu: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal
+      titel="Person schon im Projekt"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Zurück
+          </button>
+          <span className="spacer" />
+          <button type="button" className="btn" onClick={onNeu}>
+            Trotzdem neu anlegen
+          </button>
+          <button type="button" className="btn btn-primary" onClick={onVerwenden}>
+            {verwenden}
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 10 }}>
+        <p>
+          <strong>{kontaktName(kontakt)}</strong> ist schon im Projekt (
+          {grund === 'email' ? `gleiche E-Mail ${kontakt.email.trim()}` : 'gleicher Name'}) – {frage}
+        </p>
+        <p className="muted small">Was bei der Person schon steht, bleibt; leere Felder werden aus Ihren Angaben ergänzt.</p>
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * Rückfrage: Die Änderung gibt offene Schritte laufender Planläufe an eine
+ * andere Person. Sagt, wie viele (und wie viele davon gerade anstehen), und
+ * bietet an, die anstehenden bei der bisherigen Person zu lassen.
+ */
+function WechselFrage({
+  wechsel,
+  vorher,
+  nachher,
+  titel,
+  bestaetigen,
+  onBestaetigen,
+  onClose,
+}: {
+  wechsel: Wechsel[];
+  vorher: AppData;
+  nachher: AppData;
+  titel?: string;
+  bestaetigen: string;
+  onBestaetigen: (behalten: boolean) => void;
+  onClose: () => void;
+}) {
+  const [behalten, setBehalten] = useState(false);
+  const zahlen = wechselZahlen(wechsel);
+  const von = zahlen.von.map((id) => kontaktName(vorher.contacts.find((c) => c.id === id))).join(', ');
+  const an = [...new Set(wechsel.map((w) => w.an))]
+    .map((id) => (id ? kontaktName(nachher.contacts.find((c) => c.id === id)) : 'niemanden'))
+    .join(', ');
+  return (
+    <Modal
+      titel="Zuständigkeit wechselt"
+      sub={titel}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Zurück
+          </button>
+          <span className="spacer" />
+          <button type="button" className="btn btn-primary" onClick={() => onBestaetigen(behalten && zahlen.anstehend > 0)}>
+            {bestaetigen}
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 12 }}>
+        <p>
+          Damit {zahlen.offen === 1 ? 'geht' : 'gehen'} <strong>{schritte(zahlen.offen)}</strong> in{' '}
+          {zahlen.laeufe === 1 ? '1 laufenden Planlauf' : `${zahlen.laeufe} laufenden Planläufen`} von {von} an {an}
+          {zahlen.anstehend > 0
+            ? ` – ${zahlen.anstehend === 1 ? '1 davon steht' : `${zahlen.anstehend} davon stehen`} gerade an`
+            : ''}
+          .
+        </p>
+        {zahlen.anstehend > 0 ? (
+          <label className="checkbox">
+            <input type="checkbox" checked={behalten} onChange={(e) => setBehalten(e.target.checked)} />
+            {zahlen.anstehend === 1 ? 'Anstehenden Schritt' : 'Anstehende Schritte'} bei {von} lassen
+          </label>
+        ) : null}
+        {zahlen.anstehend > 0 ? (
+          <p className="muted small">
+            {behalten
+              ? `${von} bleibt an ${zahlen.anstehend === 1 ? 'ihm' : 'ihnen'} von Hand eingetragen; die übrigen offenen Schritte gehen an ${an}.`
+              : `Ohne Haken gehen auch die anstehenden Schritte an ${an}.`}
+          </p>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * „Person ersetzen“: Eine Person scheidet aus (Prüferwechsel, neue
+ * Bauleitung), eine andere – vorhanden oder neu – übernimmt alle ihre
+ * Funktionen auf einmal. Die ausscheidende bleibt ohne Funktion im Projekt
+ * („Personen ohne Funktion“); erledigte Schritte nennen sie weiter. Offene
+ * Schritte laufender Planläufe gehen an die übernehmende – die anstehenden auf
+ * Wunsch nicht.
+ */
+function PersonErsetzenDialog({
+  project,
+  alt,
+  kontakte,
+  onClose,
+  onErsetzt,
+}: {
+  project: Project;
+  alt: Contact;
+  kontakte: Contact[];
+  onClose: () => void;
+  /** Nach dem Übergeben – schließt auch den Besetzungsdialog. */
+  onErsetzt: () => void;
+}) {
+  const { data, personErsetzen } = useStore();
+  const toast = useToast();
+  const [personId, setPersonId] = useState<ID | ''>('');
+  const [form, setForm] = useState<KontaktAngaben>(KEINE_ANGABEN);
+  const [behalten, setBehalten] = useState(false);
+  const [doppelt, setDoppelt] = useState<{ kontakt: Contact; grund: 'email' | 'name' } | null>(null);
+  const set = <K extends keyof KontaktAngaben>(k: K, v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  const altName = kontaktName(alt);
+  const funktionen = alt.zuordnungen
+    .map((z) => data.roles.find((r) => r.id === z.roleId))
+    .filter((r): r is Role => Boolean(r))
+    .sort(funktionenVergleich());
+  const andere = kontakte.filter((c) => c.id !== alt.id);
+  const gewaehlt = andere.find((c) => c.id === personId);
+
+  // Welche offenen Schritte laufender Planläufe dadurch an die übernehmende Person gehen
+  const nachher = zustaendigkeitenNachziehen(
+    ersetzungRechnen(data, {
+      projectId: project.id,
+      altId: alt.id,
+      kontaktId: personId || null,
+      neueId: NEUE_PERSON,
+      angaben: personId ? {} : form,
+      anstehendeBehalten: false,
+    }),
+  );
+  const zahlen = wechselZahlen(besetzungsWechsel(data, nachher, project.id));
+  const anName = gewaehlt ? kontaktName(gewaehlt) : kontaktName(form as Contact) || 'die neue Person';
+
+  const uebergeben = (ent: { doppelt?: 'vorhanden' | 'neu' } = {}) => {
+    if (!personId && !form.nachname.trim()) {
+      toast('Bitte einen Nachnamen angeben – oder eine Person aus dem Projekt wählen.');
+      return;
+    }
+    let kontaktId: ID | null = personId || null;
+    let angaben: Partial<KontaktAngaben> = personId ? {} : form;
+    let name = anName;
+    if (!personId) {
+      const vorhanden = vorhandenePerson(kontakte, form, alt.id);
+      if (vorhanden && !ent.doppelt) {
+        setDoppelt(vorhanden);
+        return;
+      }
+      if (vorhanden && ent.doppelt === 'vorhanden') {
+        kontaktId = vorhanden.kontakt.id;
+        angaben = leereErgaenzen(vorhanden.kontakt, form);
+        name = kontaktName(vorhanden.kontakt);
+      }
+    }
+    const bleiben = behalten ? zahlen.anstehend : 0;
+    personErsetzen({ projectId: project.id, altId: alt.id, kontaktId, angaben, anstehendeBehalten: bleiben > 0 });
+    const n = funktionen.length;
+    const mit = zahlen.offen - bleiben;
+    const schritteText =
+      zahlen.offen > 0
+        ? ` (${mit > 0 ? `${schritte(mit)} ${mit === 1 ? 'geht' : 'gehen'} mit` : 'ohne offene Schritte'}${
+            bleiben > 0 ? `, ${schritte(bleiben, 'anstehend')} ${bleiben === 1 ? 'bleibt' : 'bleiben'} bei ${altName}` : ''
+          })`
+        : '';
+    toast(
+      `${n === 1 ? '1 Funktion' : `${n} Funktionen`} von ${altName} an ${name} übergeben${schritteText}. ${altName} steht jetzt unter „Personen ohne Funktion“.`,
+    );
+    onClose();
+    onErsetzt();
+  };
+
+  return (
+    <>
+      <Modal
+        titel="Person ersetzen"
+        sub={`${altName} scheidet aus – eine andere Person übernimmt alle Funktionen`}
+        onClose={onClose}
+        footer={
+          <>
+            <button type="button" className="btn" onClick={onClose}>
+              Abbrechen
+            </button>
+            <span className="spacer" />
+            <button type="button" className="btn btn-primary" onClick={() => uebergeben()}>
+              Funktionen übergeben
+            </button>
+          </>
+        }
+      >
+        <div className="stack" style={{ gap: 14 }}>
+          <p className="muted">
+            {altName} füllt in diesem Projekt{' '}
+            {funktionen.length === 1 ? 'eine Funktion aus. Sie geht' : `${funktionen.length} Funktionen aus. Alle gehen`} an
+            die Person, die Sie hier wählen; {altName} bleibt danach ohne Funktion im Projekt.
+          </p>
+          <div className="pl-ersetzen-funktionen">
+            {funktionen.map((r) => (
+              <span key={r.id} className="pl-funktion-text">
+                <strong>{r.name}</strong>
+                <GewerkAbzeichen gewerk={r.gewerk} />
+              </span>
+            ))}
+          </div>
+          <div className="form-grid">
+            <Field
+              label="Übernimmt"
+              full
+              hint={personId ? 'Die Person behält ihre Funktionen und bekommt diese dazu.' : 'Eine Person aus dem Projekt wählen – oder unten eine neue erfassen.'}
+            >
+              <Select
+                value={personId}
+                onChange={setPersonId}
+                placeholder="– neue Person erfassen –"
+                options={andere.map((c) => ({ value: c.id, label: `${c.vorname} ${c.nachname}${c.firma ? ` (${c.firma})` : ''}` }))}
+              />
+            </Field>
+            {personId ? null : (
+              <>
+                <Field label="Anrede">
+                  <Select
+                    value={form.anrede}
+                    onChange={(v) => set('anrede', v)}
+                    options={[
+                      { value: '', label: 'ohne Anrede' },
+                      { value: 'Frau', label: 'Frau' },
+                      { value: 'Herr', label: 'Herr' },
+                    ]}
+                  />
+                </Field>
+                <Field label="Vorname">
+                  <TextInput value={form.vorname} onChange={(v) => set('vorname', v)} />
+                </Field>
+                <Field label="Nachname">
+                  <TextInput value={form.nachname} onChange={(v) => set('nachname', v)} />
+                </Field>
+                <Field label="Firma / Büro">
+                  <TextInput value={form.firma} onChange={(v) => set('firma', v)} />
+                </Field>
+                <Field label="E-Mail">
+                  <TextInput value={form.email} onChange={(v) => set('email', v)} type="email" />
+                </Field>
+                <Field label="Telefon">
+                  <TextInput value={form.telefon} onChange={(v) => set('telefon', v)} type="tel" />
+                </Field>
+              </>
+            )}
+          </div>
+          {zahlen.offen > 0 ? (
+            <Callout icon="i">
+              Damit {zahlen.offen === 1 ? 'geht' : 'gehen'} <strong>{schritte(zahlen.offen)}</strong> in{' '}
+              {zahlen.laeufe === 1 ? '1 laufenden Planlauf' : `${zahlen.laeufe} laufenden Planläufen`} an {anName}
+              {zahlen.anstehend > 0
+                ? ` – ${zahlen.anstehend === 1 ? '1 davon steht' : `${zahlen.anstehend} davon stehen`} gerade an`
+                : ''}
+              .
+              {zahlen.anstehend > 0 ? (
+                <div style={{ marginTop: 8 }}>
+                  <label className="checkbox">
+                    <input type="checkbox" checked={behalten} onChange={(e) => setBehalten(e.target.checked)} />
+                    {zahlen.anstehend === 1 ? 'Anstehenden Schritt' : 'Anstehende Schritte'} bei {altName} lassen
+                  </label>
+                </div>
+              ) : null}
+            </Callout>
+          ) : (
+            <Callout icon="i">Kein offener Schritt eines laufenden Planlaufs wechselt dadurch die Person.</Callout>
+          )}
+        </div>
+      </Modal>
+
+      {doppelt ? (
+        <PersonSchonImProjekt
+          kontakt={doppelt.kontakt}
+          grund={doppelt.grund}
+          frage="dieser Person die Funktionen übergeben?"
+          verwenden="Vorhandene Person übernimmt"
+          onVerwenden={() => {
+            setDoppelt(null);
+            uebergeben({ doppelt: 'vorhanden' });
+          }}
+          onNeu={() => {
+            setDoppelt(null);
+            uebergeben({ doppelt: 'neu' });
+          }}
+          onClose={() => setDoppelt(null)}
         />
       ) : null}
     </>
