@@ -12,12 +12,12 @@ import { useState } from 'react';
 import {
   AUSFUEHRUNGS_ART_LABEL,
   POSTEN_ART_LABEL,
-  tageText,
   type AusfuehrungsZustand,
   type NachweisAusfuehrung,
   type NachweisPosten,
   type Terminnachweis,
 } from '../domain/nachweis';
+import { tageText } from '../domain/zaehlweise';
 import {
   EMAIL_ANLASS_LABEL,
   SEITE_LABEL,

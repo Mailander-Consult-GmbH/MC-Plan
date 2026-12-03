@@ -6,7 +6,8 @@
  */
 import { eigeneTodos, eigenstaendigeLaeufe, istAktiv, offeneFristen } from '../domain/engine';
 import { mittlererFortschritt } from '../domain/uebersicht';
-import { formatDate, relativeLabel } from '../../../shared/dates';
+import { formatDate } from '../../../shared/dates';
+import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { useState } from 'react';
 import { EIGENE_ROLLE, type PlanRun, type Project, type RunStep } from '../domain/types';
 import type { Route } from '../lib/router';
@@ -129,7 +130,7 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                     </td>
                     <td className="small">
                       {formatDate(f.step.sollDatum)}
-                      <div className="tertiary small">{relativeLabel(f.step.sollDatum)}</div>
+                      <div className="tertiary small">{relativText(f.step.sollDatum, zeitrahmen(f.project))}</div>
                     </td>
                     <td>
                       <AmpelBadge ampel={f.ampel} />

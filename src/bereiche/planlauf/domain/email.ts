@@ -2,8 +2,8 @@
  * Aufbereitung vorgefertigter E-Mails aus den Projektvorlagen.
  * Platzhalter werden im Format {{schluessel}} ersetzt.
  */
-import { formatDate, relativeLabel, today } from '../../../shared/dates';
-import { tageText, verzugBisHeute, zeitrahmen } from './nachweis';
+import { formatDate, today } from '../../../shared/dates';
+import { relativText, tageText, verzugBisHeute, zeitrahmen } from './zaehlweise';
 import { aktuelleSchritte, istErledigt, massgeblicheAntwort, verfolgen } from './ablauf';
 import { mitlaufendePlaene, paketVon } from './uebersicht';
 import {
@@ -65,7 +65,7 @@ export const PLATZHALTER: Platzhalter[] = [
   P('schritt', 'Schritt', 'plan', 'Name des Prozessschritts', 'Fachprüfung'),
   P('antwort', 'Antwort', 'plan', 'Entscheidung: die gewählte Antwort, z.B. „Nein“ (sonst leer)', 'Ja'),
   P('soll', 'Soll-Termin', 'termine', 'Soll-Termin, z.B. 14.03.2026', '30.09.2026'),
-  P('frist', 'Frist', 'termine', 'Relative Frist, z.B. „in 3 Tagen“', 'in 5 Tagen'),
+  P('frist', 'Frist', 'termine', 'Abstand zum Soll mit Einheit (Arbeits- bzw. Kalendertage nach Projekt), z.B. „in 3 Arbeitstagen“ oder „5 Arbeitstage überfällig“', 'in 5 Arbeitstagen'),
   P('verzug', 'Verzug', 'termine', 'Verzug mit Einheit, z.B. „5 Arbeitstage“ (0 falls im Plan)', '0'),
   P('verzug.zahl', 'Verzug (Zahl)', 'termine', 'Verzug als Zahl (Arbeits- bzw. Kalendertage nach Projekt)', '0'),
   P('heute', 'Heute', 'termine', 'Heutiges Datum', '15.09.2026'),
@@ -98,7 +98,7 @@ export interface MailKontext {
 export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
   const { project, run, step, contact, data } = ctx;
   const doc = data.documents.find((d) => d.id === run.documentId);
-  // Verzug wie im Terminnachweis: Arbeits- bzw. Kalendertage nach Projekteinstellung
+  // Frist und Verzug wie im Terminnachweis: Arbeits- bzw. Kalendertage nach Projekteinstellung
   const rahmen = zeitrahmen(project);
   const verzug = verzugBisHeute(step, rahmen);
   return {
@@ -118,7 +118,7 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
     schritt: step.name,
     antwort: antwortText(step),
     soll: formatDate(step.sollDatum),
-    frist: relativeLabel(step.sollDatum),
+    frist: relativText(step.sollDatum, rahmen),
     verzug: tageText(verzug, rahmen.arbeitstage),
     'verzug.zahl': String(verzug),
     liste: listenZeile({ step, doc }, rahmen.arbeitstage, verzug),

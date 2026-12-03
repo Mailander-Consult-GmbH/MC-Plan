@@ -21,6 +21,7 @@
 import { formatDate } from '../../../shared/dates';
 import { aktuelleSchritte, istErledigt } from './ablauf';
 import { kontaktName } from './engine';
+import { tageText, zeitrahmen } from './zaehlweise';
 import {
   ABBRUCH_ART_LABEL,
   NACHWEIS_LABEL,
@@ -53,6 +54,8 @@ export interface ProtokollRahmen {
   zeitpunkt: string;
   /** Kontakte (für Namen in Zuständigkeitswechseln). */
   kontakte: Contact[];
+  /** Projekte – für die Zählweise der Fristen (ohne Angabe: Arbeitstage). */
+  projekte?: Pick<Project, 'id' | 'settings'>[];
 }
 
 const datum = (d: string | null | undefined) => (d ? formatDate(d) : '–');
@@ -89,6 +92,9 @@ export function laufAenderungenProtokollieren(
   const schreibe = (text: string, stepId: ID | null = null) =>
     eintraege.push({ zeitpunkt: rahmen.zeitpunkt, bearbeiter: rahmen.bearbeiter, stepId, text });
   const person = (id: ID | null) => (id ? kontaktName(rahmen.kontakte.find((c) => c.id === id)) || 'unbekannt' : '–');
+  // Fristen in der Zählweise des Projekts: „Frist 5 Arbeitstage“ bzw. Kalendertage
+  const arbeitstage = zeitrahmen(rahmen.projekte?.find((p) => p.id === neu.projectId)).arbeitstage;
+  const frist = (n: number) => tageText(n, arbeitstage);
 
   if (!alt) {
     if ((neu.protokoll ?? []).length > 0) return [];
@@ -144,7 +150,7 @@ export function laufAenderungenProtokollieren(
   for (const s of neu.steps) {
     const a = altSchritte.get(s.id);
     if (!a) {
-      schreibe(`Schritt „${s.name}“ ergänzt (${s.roleName}, Frist ${s.fristTage} Tage)`, s.id);
+      schreibe(`Schritt „${s.name}“ ergänzt (${s.roleName}, Frist ${frist(s.fristTage)})`, s.id);
       continue;
     }
     if (unterdrueckt.has(s.id) || a === s) continue;
@@ -175,7 +181,7 @@ export function laufAenderungenProtokollieren(
     } else if (!s.sollManuell && a.sollManuell) {
       schreibe(`Soll von „${s.name}“ wird wieder berechnet`, s.id);
     }
-    if (a.fristTage !== s.fristTage) schreibe(`Frist von „${s.name}“ geändert: ${a.fristTage} → ${s.fristTage} Tage`, s.id);
+    if (a.fristTage !== s.fristTage) schreibe(`Frist von „${s.name}“ geändert: ${a.fristTage} → ${frist(s.fristTage)}`, s.id);
     if (a.name !== s.name) schreibe(`Bezeichnung geändert: „${a.name}“ → „${s.name}“`, s.id);
     if (a.roleName !== s.roleName) {
       const wechsel = funktionswechsel(a, s);
@@ -278,7 +284,7 @@ export function eintragAenderungen(alt: PlanDocument, neu: PlanDocument): string
  */
 export function protokollNachziehen(alt: AppData, neu: AppData, bearbeiter: string, zeitpunkt: string): AppData {
   if (alt === neu) return neu;
-  const rahmen: ProtokollRahmen = { bearbeiter, zeitpunkt, kontakte: [...neu.contacts, ...alt.contacts] };
+  const rahmen: ProtokollRahmen = { bearbeiter, zeitpunkt, kontakte: [...neu.contacts, ...alt.contacts], projekte: neu.projects };
   const altLaeufe = new Map(alt.runs.map((r) => [r.id, r]));
   const extra = new Map<ID, string[]>();
   const vermerke = (runs: PlanRun[], texte: string[]) => {

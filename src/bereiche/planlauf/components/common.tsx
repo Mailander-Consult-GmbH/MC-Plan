@@ -1,7 +1,6 @@
 /** Fachliche Anzeige-Bausteine, die in mehreren Ansichten gebraucht werden. */
 import type { CSSProperties, ReactNode } from 'react';
 import { AMPEL_LABEL, type Ampel } from '../domain/engine';
-import { formatDate, relativeLabel } from '../../../shared/dates';
 import {
   DOCUMENT_KIND_LABEL,
   RUN_STATUS_LABEL,
@@ -9,7 +8,6 @@ import {
   STEP_TYPE_LABEL,
   type DocumentKind,
   type Erinnerung,
-  type ISODate,
   type Role,
   type RunStatus,
   type Seite,
@@ -77,23 +75,6 @@ export function RollenChips({ roles }: { roles: Role[] }) {
           {r.name}
         </span>
       ))}
-    </span>
-  );
-}
-
-export function Termin({ soll, ist }: { soll: ISODate | null; ist: ISODate | null }) {
-  return (
-    <span className="small">
-      <span className="muted">Soll </span>
-      <b>{formatDate(soll)}</b>
-      {ist ? (
-        <>
-          <span className="muted"> · Ist </span>
-          <b>{formatDate(ist)}</b>
-        </>
-      ) : (
-        <span className="tertiary"> · {relativeLabel(soll)}</span>
-      )}
     </span>
   );
 }

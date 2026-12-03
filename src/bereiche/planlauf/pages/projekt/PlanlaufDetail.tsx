@@ -42,8 +42,9 @@ import {
 import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
 import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
-import { tage, tageText, terminnachweis, verzugBisHeute, zeitrahmen, type Zeitrahmen } from '../../domain/nachweis';
-import { formatDate, tageLabel, today } from '../../../../shared/dates';
+import { terminnachweis } from '../../domain/nachweis';
+import { tage, tageText, verzugBisHeute, vorlaufVon, zeitrahmen, type Zeitrahmen } from '../../domain/zaehlweise';
+import { formatDate, today } from '../../../../shared/dates';
 import {
   INDEX_LABEL,
   NACHWEIS_LABEL,
@@ -215,7 +216,7 @@ export function PlanlaufDetail({
   // Ein abgebrochener Lauf hat keine anstehenden Schritte mehr (keine Ampel, kein Verzug).
   const anstehendeListe = run.status === 'laufend' ? aktuelleSchritte(run) : [];
   const anstehend = new Set(anstehendeListe.map((s) => s.id));
-  const vorlauf = project.settings.erinnerungVorlaufTage;
+  const vorlauf = vorlaufVon(project);
   const abweichungen = run.steps.filter((s) => s.abweichung).length;
   const beendet = run.status !== 'laufend';
   const nw = useMemo(() => terminnachweis(run, project, rollen, kontakte, doc), [run, project, rollen, kontakte, doc]);
@@ -338,7 +339,7 @@ export function PlanlaufDetail({
             </span>
           ) : null}
           <span>
-            Frist: <b>{ersterMitEingangSoll ? 'Eingang laut Eintrag' : tageLabel(step.fristTage)}</b>
+            Frist: <b>{ersterMitEingangSoll ? 'Eingang laut Eintrag' : tageText(step.fristTage, rahmen.arbeitstage)}</b>
           </span>
           <span className={kuenftig ? 'pl-voraussichtlich' : ''}>
             Soll: {kuenftig ? 'voraussichtlich ' : ''}
@@ -1078,7 +1079,7 @@ function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahm
                 {h.eingangGeschaetzt ? ' (geschätzt)' : ''}
               </span>
               <span>
-                Frist: <b>{tageLabel(h.fristTage)}</b>
+                Frist: <b>{tageText(h.fristTage, rahmen.arbeitstage)}</b>
               </span>
               <span>
                 Soll: <b>{formatDate(h.soll)}</b>

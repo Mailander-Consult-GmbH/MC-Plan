@@ -21,7 +21,8 @@
  * dem Basisplan ist ein Zeitgewinn. So gilt Gesamtverzug = Σ Seiten + Seite
  * fehlt − Zeitgewinn; der Rest `nichtErklaert` ist im Regelfall 0.
  */
-import { addDays, diffArbeitstage, diffDays, naechsterArbeitstag, today } from '../../../shared/dates';
+import { addDays, naechsterArbeitstag, today } from '../../../shared/dates';
+import { tage, zeitrahmen, type Zeitrahmen } from './zaehlweise';
 import { aktuelleSchritte, istErledigt, nachfolger, strukturVon, verfolgen, type Struktur } from './ablauf';
 import { kontaktName, seiteFuerSchritt } from './engine';
 import { planEndeImRegelweg, prognose } from './simulation';
@@ -40,44 +41,6 @@ import {
   type Seite,
   type VerzugAnteil,
 } from './types';
-
-/* ------------------------------------------------------------------ */
-/* Tage zählen                                                         */
-/* ------------------------------------------------------------------ */
-
-/** Wie Tage gezählt werden: Arbeitstage (mit Feiertagen) oder Kalendertage. */
-export interface Zeitrahmen {
-  arbeitstage: boolean;
-  feiertage: ISODate[];
-}
-
-/** Zählweise eines Projekts (ohne Projekt: Arbeitstage ohne Feiertage). */
-export function zeitrahmen(project?: Pick<Project, 'settings'> | null): Zeitrahmen {
-  return {
-    arbeitstage: project?.settings.fristenInArbeitstagen ?? true,
-    feiertage: project?.settings.feiertage ?? [],
-  };
-}
-
-/**
- * Tage von `a` bis `b`: Arbeitstage im Zeitraum (a, b] bzw. Kalendertage;
- * negativ, wenn `b` vor `a` liegt. Dieselbe Zählung gilt im Nachweis, in der
- * Mahnung ({{verzug}}) und in der Oberfläche.
- */
-export function tage(a: ISODate, b: ISODate, rahmen: Zeitrahmen): number {
-  return rahmen.arbeitstage ? diffArbeitstage(a, b, rahmen.feiertage) : diffDays(a, b);
-}
-
-/** „1 Arbeitstag“, „5 Arbeitstage“, „3 Kalendertage“. */
-export function tageText(anzahl: number, arbeitstage: boolean): string {
-  const wort = arbeitstage ? 'Arbeitstag' : 'Kalendertag';
-  return `${anzahl} ${Math.abs(anzahl) === 1 ? wort : `${wort}e`}`;
-}
-
-/** Verzug eines Schritts bis heute (0, solange das Soll nicht überschritten ist). */
-export function verzugBisHeute(step: Pick<RunStep, 'sollDatum'>, rahmen: Zeitrahmen, heute: ISODate = today()): number {
-  return step.sollDatum ? Math.max(0, tage(step.sollDatum, heute, rahmen)) : 0;
-}
 
 /**
  * Vorbelegte Seite des Postens „Soll von Hand“: die Seite, auf deren Wunsch das

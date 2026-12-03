@@ -21,6 +21,7 @@ import {
   type Zweigverlauf,
 } from './ablauf';
 import { prognose } from './simulation';
+import { tage, vorlaufVon, type Vorlauf } from './zaehlweise';
 import {
   EIGENE_ROLLE,
   INDEX_LABEL,
@@ -238,15 +239,17 @@ export function recalcRun(
  * Ampel eines Schritts. Nur anstehende Schritte können fällig oder überfällig
  * sein; künftige Schritte (`anstehend = false`) stehen höchstens „Im Plan“ –
  * ihr Soll ist eine Prognose. Ob ein Schritt ansteht, weiß nur der Aufrufer
- * (siehe aktuelleSchritte); deshalb gibt es dafür keine Vorgabe.
+ * (siehe aktuelleSchritte); deshalb gibt es dafür keine Vorgabe. Überfällig
+ * ist ein Schritt ab dem Tag nach dem Soll; fällig, sobald bis zum Soll
+ * höchstens die Vorlaufzeit bleibt – gezählt in der Zählweise des Projekts
+ * (`vorlaufVon`, Arbeits- oder Kalendertage).
  */
-export function ampelFuerSchritt(step: RunStep, vorlaufTage: number, anstehend: boolean, heute: ISODate = today()): Ampel {
+export function ampelFuerSchritt(step: RunStep, vorlauf: Vorlauf, anstehend: boolean, heute: ISODate = today()): Ampel {
   if (step.status === 'erledigt' || step.status === 'uebersprungen') return 'erledigt';
   if (!step.sollDatum) return 'neutral';
   if (!anstehend) return 'geplant';
-  const delta = diffDays(heute, step.sollDatum);
-  if (delta < 0) return 'ueberfaellig';
-  if (delta <= vorlaufTage) return 'faellig';
+  if (diffDays(heute, step.sollDatum) < 0) return 'ueberfaellig';
+  if (tage(heute, step.sollDatum, vorlauf) <= vorlauf.tage) return 'faellig';
   return 'geplant';
 }
 
@@ -262,17 +265,6 @@ export function aktuellerSchritt(run: Pick<PlanRun, 'steps'>): RunStep | undefin
     else if (s.sollDatum && (!fuehrend.sollDatum || s.sollDatum < fuehrend.sollDatum)) fuehrend = s;
   }
   return fuehrend;
-}
-
-/** Verzug des Laufs in Kalendertagen (>0 = überfällig): der größte unter den anstehenden Schritten. */
-export function verzugTage(run: Pick<PlanRun, 'steps'>, heute: ISODate = today()): number {
-  let verzug = 0;
-  for (const step of aktuelleSchritte(run)) {
-    if (!step.sollDatum) continue;
-    const delta = diffDays(heute, step.sollDatum);
-    if (delta < 0) verzug = Math.max(verzug, -delta);
-  }
-  return verzug;
 }
 
 const fortschrittSpeicher = new WeakMap<PlanRun, number>();
@@ -341,6 +333,10 @@ export interface FristEintrag {
   step: RunStep;
   project: Project;
   ampel: Ampel;
+  /**
+   * Kalendertage bis zum Soll (9999 ohne Soll) – nur zum Sortieren, auch über
+   * Projekte verschiedener Zählweise; angezeigt wird zaehlweise.relativText.
+   */
   tageBisSoll: number;
 }
 
@@ -359,7 +355,7 @@ export function offeneFristen(data: AppData, projectIds?: ID[]): FristEintrag[] 
     const project = data.projects.find((p) => p.id === run.projectId);
     if (!project) continue;
     for (const step of aktuelleSchritte(run)) {
-      const ampel = ampelFuerSchritt(step, project.settings.erinnerungVorlaufTage, true);
+      const ampel = ampelFuerSchritt(step, vorlaufVon(project), true);
       if (ampel === 'erledigt') continue;
       eintraege.push({
         run,

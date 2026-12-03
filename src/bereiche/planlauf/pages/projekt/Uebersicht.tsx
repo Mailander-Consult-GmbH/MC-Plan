@@ -19,6 +19,7 @@ import {
   statusWerte,
   waehlbareSchluessel,
 } from '../../domain/uebersicht';
+import { vorlaufVon } from '../../domain/zaehlweise';
 import { ExportDialog } from './ExportDialog';
 import { Icon } from '../../../../shared/icons';
 import { type Contact, type DocumentKind, type ID, type Project } from '../../domain/types';
@@ -85,7 +86,7 @@ export function Uebersicht({
    * sobald einer seiner Schritte passt.
    */
   const statusVon = (r: (typeof laeufe)[number]) =>
-    statusWerte(r, anstehendeSchritte(r), project.settings.erinnerungVorlaufTage);
+    statusWerte(r, anstehendeSchritte(r), vorlaufVon(project));
 
   // Suche, Status und Personenauswahl über alle anstehenden Schritte (parallele Zweige)
   const gefiltert = massgeblich.filter((r) => {

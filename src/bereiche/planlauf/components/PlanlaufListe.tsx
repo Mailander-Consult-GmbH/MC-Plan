@@ -21,7 +21,8 @@
  */
 import { Fragment, useRef, useState } from 'react';
 import { abbruchHinweis } from '../domain/engine';
-import { formatDate, relativeLabel } from '../../../shared/dates';
+import { formatDate } from '../../../shared/dates';
+import { relativText, vorlaufVon } from '../domain/zaehlweise';
 import {
   INDEX_LABEL,
   SCHRITT_EINGANG,
@@ -197,7 +198,8 @@ export function PlanlaufListe({
    * einzeln laufenden Plänen: Sie laufen selbst nicht, Fortschritt und Status
    * ergeben sich aus den enthaltenen Einträgen mit eigenem Lauf.
    */
-  const vorlauf = project.settings.erinnerungVorlaufTage;
+  // Vorlaufzeit „fällig“ und Zählweise des Projekts (Arbeits- oder Kalendertage)
+  const vorlauf = vorlaufVon(project);
   const paketStand = (paketId: string) => paketStandVon(data.documents, paketId, alleRuns ?? runs, project);
   const verzeichnisStand = (verzeichnisId: string) =>
     verzeichnisStandVon(data.documents, verzeichnisId, alleRuns ?? runs, project);
@@ -574,7 +576,7 @@ export function PlanlaufListe({
                       </span>
                     ) : null}
                   </div>
-                  <span className="tertiary small">{relativeLabel(step.sollDatum)}</span>
+                  <span className="tertiary small">{relativText(step.sollDatum, vorlauf)}</span>
                 </>
               ) : (
                 <span className="tertiary">–</span>
@@ -931,7 +933,7 @@ export function PlanlaufListe({
                 <>
                   {z.step.name}
                   <span className="pll-menu-sub">
-                    {personVon(z.step)} · {relativeLabel(z.step.sollDatum)}
+                    {personVon(z.step)} · {relativText(z.step.sollDatum, vorlauf)}
                   </span>
                 </>
               ),

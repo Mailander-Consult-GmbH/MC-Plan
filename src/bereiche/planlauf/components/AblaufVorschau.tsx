@@ -10,6 +10,7 @@ import { Fragment, useState } from 'react';
 import { STEP_TYPE_LABEL, type ProcessTemplate, type ProcessTemplateStep } from '../domain/types';
 import { anzahlBloecke, dauerImStandardverlauf, gliedern, istBlockAnzeige } from '../domain/workflowGraph';
 import { blockTitel, zweigTitel } from '../domain/ablauf';
+import { tageEinheit } from '../domain/zaehlweise';
 import { Badge } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import { WorkflowEditor } from './WorkflowEditor';
@@ -124,7 +125,7 @@ export function LaufSchritte({
           <div className="small tertiary">
             {z.schritte} {z.schritte === 1 ? 'Schritt' : 'Schritte'} · {z.entscheidungen} {z.entscheidungen === 1 ? 'Entscheidung' : 'Entscheidungen'} ·{' '}
             {z.bloecke > 0 ? `${z.bloecke} ${z.bloecke === 1 ? 'paralleler Block' : 'parallele Blöcke'} · ` : ''}
-            {z.tage} Tage im Standardverlauf{arbeitstage ? ' (Arbeitstage)' : ''}
+            {z.tage} {tageEinheit(arbeitstage, z.tage)} im Standardverlauf
           </div>
         </div>
         <div className="row wrap" style={{ gap: 6 }}>

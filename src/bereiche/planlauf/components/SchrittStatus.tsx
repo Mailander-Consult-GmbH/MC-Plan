@@ -19,7 +19,8 @@
  * ersten Antwort.
  */
 import { useRef, useState } from 'react';
-import { addDays, formatDate, relativeLabel, today, wochentag, type ISODate } from '../../../shared/dates';
+import { addDays, formatDate, today, wochentag, type ISODate } from '../../../shared/dates';
+import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { aenderungenAufLauf, braucheNachweis, schrittStatusSetzen, type Abschluss } from '../domain/abschluss';
 import { istErledigt, massgeblicheAntwort, nachfolger } from '../domain/ablauf';
 import { kontextFuer } from '../domain/bestand';
@@ -213,7 +214,8 @@ export function ErledigtButton({
   const schritte = run ? stepIds.flatMap((id) => run.steps.filter((s) => s.id === id)) : [];
   if (!run || schritte.length === 0) return null;
   const einer = schritte.length === 1;
-  const feiertage = data.projects.find((p) => p.id === run.projectId)?.settings.feiertage ?? [];
+  const rahmen = zeitrahmen(data.projects.find((p) => p.id === run.projectId));
+  const feiertage = rahmen.feiertage;
 
   /** Nach der Wahl des Schritts: Antwort bzw. Tag. */
   const weiter = (s: RunStep): Stufe =>
@@ -234,7 +236,7 @@ export function ErledigtButton({
         <>
           {s.name}
           <span className="pll-menu-sub">
-            {personVon(s)} · {relativeLabel(s.sollDatum)}
+            {personVon(s)} · {relativText(s.sollDatum, rahmen)}
           </span>
         </>
       ),

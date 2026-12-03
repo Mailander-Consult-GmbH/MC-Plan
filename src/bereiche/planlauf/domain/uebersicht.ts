@@ -19,6 +19,7 @@ import {
   type Ampel,
 } from './engine';
 import { istErledigt, type Verlauf } from './ablauf';
+import { vorlaufVon, type Vorlauf } from './zaehlweise';
 import {
   RUN_STATUS_LABEL,
   hatEigenenPlanlauf,
@@ -279,7 +280,7 @@ export function mitlaufendePlaene(documents: PlanDocument[], verzeichnisId: ID):
  * laufende, sonst der abgeschlossene Lauf; abgebrochene bleiben außen vor.
  */
 export function standVon(zugehoerig: PlanDocument[], basis: PlanRun[], project: Project): Stand {
-  const vorlaufTage = project.settings.erinnerungVorlaufTage;
+  const vorlauf = vorlaufVon(project);
   const laufendZuerst = (r: PlanRun) => (r.status === 'laufend' ? 0 : 1);
   const laeufe = zugehoerig
     .map(
@@ -298,7 +299,7 @@ export function standVon(zugehoerig: PlanDocument[], basis: PlanRun[], project: 
   // Dringlichkeit: der kritischste anstehende Schritt der laufenden Einträge
   const ampeln = laeufe
     .filter((r) => r.status === 'laufend')
-    .map((r) => laufAmpel(aktuelleSchritte(r), vorlaufTage));
+    .map((r) => laufAmpel(aktuelleSchritte(r), vorlauf));
   const ampel = AMPEL_RANG.find((a) => a !== 'erledigt' && ampeln.includes(a)) ?? (ampeln.length ? 'neutral' : null);
   return { pct, status, ampel };
 }
@@ -310,8 +311,8 @@ const AMPEL_RANG: Ampel[] = ['ueberfaellig', 'faellig', 'geplant', 'neutral', 'e
  * Dringlichste Ampel über alle anstehenden Schritte eines Laufs; ohne
  * anstehenden Schritt „erledigt“.
  */
-export function laufAmpel(schritte: RunStep[], vorlaufTage: number): Ampel {
-  const ampeln = schritte.map((s) => ampelFuerSchritt(s, vorlaufTage, true));
+export function laufAmpel(schritte: RunStep[], vorlauf: Vorlauf): Ampel {
+  const ampeln = schritte.map((s) => ampelFuerSchritt(s, vorlauf, true));
   return AMPEL_RANG.find((a) => ampeln.includes(a)) ?? 'erledigt';
 }
 
@@ -323,16 +324,16 @@ export function laufAmpel(schritte: RunStep[], vorlaufTage: number): Ampel {
  */
 export type StatusWert = Ampel | 'angekuendigt' | 'abgeschlossen' | 'abgebrochen';
 
-function schrittStatusWert(step: RunStep, vorlaufTage: number): StatusWert {
-  const ampel = ampelFuerSchritt(step, vorlaufTage, true);
+function schrittStatusWert(step: RunStep, vorlauf: Vorlauf): StatusWert {
+  const ampel = ampelFuerSchritt(step, vorlauf, true);
   if (ampel !== 'ueberfaellig' && istEingangPLM(step.name)) return 'angekuendigt';
   return ampel;
 }
 
 /** Maßgeblicher Status einer Zeile – der dringlichste ihrer anstehenden Schritte. */
-export function statusWert(run: PlanRun, schritte: RunStep[], vorlaufTage: number): StatusWert {
+export function statusWert(run: PlanRun, schritte: RunStep[], vorlauf: Vorlauf): StatusWert {
   if (run.status !== 'laufend') return run.status;
-  const ampel = laufAmpel(schritte, vorlaufTage);
+  const ampel = laufAmpel(schritte, vorlauf);
   if (ampel === 'ueberfaellig') return ampel;
   if (schritte.some((s) => istEingangPLM(s.name))) return 'angekuendigt';
   return schritte.length ? ampel : 'neutral';
@@ -342,10 +343,10 @@ export function statusWert(run: PlanRun, schritte: RunStep[], vorlaufTage: numbe
  * Alle Statuswerte einer Zeile – je anstehendem Schritt einer. Der
  * Statusfilter trifft eine Zeile, sobald einer ihrer Schritte passt.
  */
-export function statusWerte(run: PlanRun, schritte: RunStep[], vorlaufTage: number): StatusWert[] {
+export function statusWerte(run: PlanRun, schritte: RunStep[], vorlauf: Vorlauf): StatusWert[] {
   if (run.status !== 'laufend') return [run.status];
   if (schritte.length === 0) return ['neutral'];
-  return [...new Set(schritte.map((s) => schrittStatusWert(s, vorlaufTage)))];
+  return [...new Set(schritte.map((s) => schrittStatusWert(s, vorlauf)))];
 }
 
 /** Stand eines Planpakets aus seinen Einträgen mit eigenem Lauf. */
@@ -402,10 +403,10 @@ export function wartetAufEingang(run: PlanRun, schritte: RunStep[]): boolean {
 export function statusAnzeige(
   run: PlanRun,
   schritte: RunStep[],
-  vorlaufTage: number,
+  vorlauf: Vorlauf,
 ): { text: string; ton: StatusTon } {
   if (run.status !== 'laufend') return { text: RUN_STATUS_LABEL[run.status], ton: RUN_STATUS_TON[run.status] };
-  const ampel = laufAmpel(schritte, vorlaufTage);
+  const ampel = laufAmpel(schritte, vorlauf);
   if (wartetAufEingang(run, schritte) && ampel !== 'ueberfaellig') return { text: 'Angekündigt', ton: 'gelb' };
   return { text: AMPEL_LABEL[ampel], ton: AMPEL_TON[ampel] };
 }

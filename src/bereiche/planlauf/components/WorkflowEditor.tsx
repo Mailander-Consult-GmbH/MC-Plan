@@ -25,7 +25,7 @@
  * Dialog heraus geöffnet wird, dessen Hintergrundfilter fest positionierte
  * Elemente sonst einschließt.
  */
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   EIGENE_ROLLE,
@@ -86,6 +86,7 @@ import {
   zeitpunktAusWert,
   zeitpunktWert,
 } from '../domain/mailRegeln';
+import { NACH_PROJEKT, tageEinheit, tageText } from '../domain/zaehlweise';
 import { newId, useStore } from '../store/store';
 import { kuerzelDerBezeichnung } from '../../../gemeinsam/funktionskatalog';
 import { useToast } from '../../../shared/toast';
@@ -116,7 +117,14 @@ interface Verlauf {
 }
 
 const nr = (i: number) => String(i + 1).padStart(2, '0');
-const tage = (n: number) => `${n} ${n === 1 ? 'Tag' : 'Tage'}`;
+/**
+ * Zählweise der Fristen im Editor (nur Anzeige): Arbeitstage (`true`),
+ * Kalendertage (`false`) oder – projektübergreifend – nach Projekt (`null`).
+ */
+const ZaehlweiseKontext = createContext<boolean | null>(null);
+/** „5 Arbeitstage“, „5 Kalendertage“; ohne Projekt „5 Tage“. */
+const tage = (n: number, arbeitstage: boolean | null) =>
+  arbeitstage === null ? `${n} ${n === 1 ? 'Tag' : 'Tage'}` : tageText(n, arbeitstage);
 const schritteText = (n: number) => `${n} ${n === 1 ? 'Schritt' : 'Schritte'}`;
 const bloeckeText = (n: number) => `${n} ${n === 1 ? 'paralleler Block' : 'parallele Blöcke'}`;
 
@@ -163,7 +171,7 @@ export function WorkflowEditor({
   name: anfangsName,
   beschreibung: anfangsBeschreibung = '',
   rollen,
-  arbeitstage = false,
+  arbeitstage = null,
   speichernLabel,
   onSpeichern,
   onClose,
@@ -178,8 +186,11 @@ export function WorkflowEditor({
   beschreibung?: string;
   /** Vorschläge für die verantwortliche Funktion. */
   rollen: string[];
-  /** Fristen werden in Arbeitstagen gerechnet (nur Anzeige). */
-  arbeitstage?: boolean;
+  /**
+   * Zählweise der Fristen (nur Anzeige): Arbeitstage bzw. Kalendertage des
+   * Projekts; ohne Projekt (`null`, Vorgabe) „Tage“ nach Projekt.
+   */
+  arbeitstage?: boolean | null;
   speichernLabel: string;
   onSpeichern: (ergebnis: WorkflowErgebnis) => void;
   onClose: () => void;
@@ -480,6 +491,7 @@ export function WorkflowEditor({
     );
 
   return createPortal(
+    <ZaehlweiseKontext.Provider value={arbeitstage}>
     <div className="wf-overlay" onMouseDown={(e) => e.target === e.currentTarget && schliessen()}>
       <div className="wf-dialog" role="dialog" aria-modal="true" aria-label={titel} ref={dialogRef} tabIndex={-1}>
         <header className="wf-kopf">
@@ -500,7 +512,7 @@ export function WorkflowEditor({
           <div className="wf-werkzeuge">
             <span className="wf-kennzahl">
               {schritteText(steps.length)}
-              {bloecke > 0 ? ` · ${bloeckeText(bloecke)}` : ''} · {tage(dauer)} im Standardverlauf
+              {bloecke > 0 ? ` · ${bloeckeText(bloecke)}` : ''} · {tage(dauer, arbeitstage)} im Standardverlauf
             </span>
             <div className="wf-knopfgruppe">
               <button
@@ -665,7 +677,9 @@ export function WorkflowEditor({
               </span>
             ) : null}
             {bloecke > 0 ? <span className="tertiary">{bloeckeText(bloecke)}</span> : null}
-            {arbeitstage ? <span className="tertiary">Fristen in Arbeitstagen</span> : null}
+            <span className="tertiary">
+              {arbeitstage === null ? `Fristen in Tagen (${NACH_PROJEKT})` : `Fristen in ${tageEinheit(arbeitstage)}n`}
+            </span>
           </span>
           <span className="spacer" />
           <button type="button" className="btn" onClick={schliessen}>
@@ -687,7 +701,8 @@ export function WorkflowEditor({
           onClose={() => setVerwerfenFrage(false)}
         />
       ) : null}
-    </div>,
+    </div>
+    </ZaehlweiseKontext.Provider>,
     document.body,
   );
 }
@@ -1181,6 +1196,7 @@ function KarteAnzeige({
   onClick: (perTastatur: boolean) => void;
   onHover: (id: ID | null) => void;
 }) {
+  const arbeitstage = useContext(ZaehlweiseKontext);
   const entscheidung = step.typ === 'entscheidung';
   /** Zahl der E-Mails, die der Schritt vorsieht (am Schritt und an seinen Antworten). */
   const mails = regelnVon(step).length;
@@ -1217,7 +1233,7 @@ function KarteAnzeige({
         </span>
         <span className="wf-frist">
           <Icon name="frist" size={12} />
-          {tage(step.fristTage)}
+          {tage(step.fristTage, arbeitstage)}
         </span>
       </span>
       {step.nachweis !== 'keine' || mails > 0 ? (
@@ -1447,6 +1463,7 @@ function SchrittDetails({
   onBlockNameFokussiert: () => void;
   schmal: boolean;
 }) {
+  const arbeitstage = useContext(ZaehlweiseKontext);
   const { data } = useStore();
   const blockNameRef = useRef<HTMLInputElement>(null);
   const i = steps.indexOf(step);
@@ -1693,7 +1710,7 @@ function SchrittDetails({
                   aendern({ fristTage: Number(e.target.value.replace(/\D/g, '')) || 0 }, `${step.id}:frist`)
                 }
               />
-              <span>Tage</span>
+              <span title={arbeitstage === null ? NACH_PROJEKT : undefined}>{tageEinheit(arbeitstage)}</span>
             </span>
           </label>
           <label className="wf-feld">
@@ -2089,7 +2106,7 @@ function Uebersicht({
   dauer: number;
   /** Zahl der parallelen Blöcke. */
   bloecke: number;
-  arbeitstage: boolean;
+  arbeitstage: boolean | null;
   /** E-Mail-Vorlagen – für die Liste der E-Mails des Workflows. */
   vorlagen: EmailTemplate[];
   onAuswahl: (id: ID | 'uebersicht' | null) => void;
@@ -2138,7 +2155,7 @@ function Uebersicht({
         <div>
           <b>{dauer}</b>
           <span>
-            Tage im Standardverlauf{arbeitstage ? ' (Arbeitstage)' : ''}
+            {tageEinheit(arbeitstage, dauer)} im Standardverlauf{arbeitstage === null ? ` (${NACH_PROJEKT})` : ''}
             {bloecke > 0 ? ' – je Block der längste Zweig' : ''}
           </span>
         </div>

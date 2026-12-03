@@ -22,6 +22,7 @@ import {
   vorlageVorschlagen,
 } from '../domain/email';
 import { aktuelleSchritte, ampelFuerSchritt, kontaktName } from '../domain/engine';
+import { vorlaufVon } from '../domain/zaehlweise';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { Callout, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
@@ -80,7 +81,7 @@ export function EmailDialog({
   const sammel = eintraege.length > 1;
   const project = projectVorgabe ?? data.projects.find((p) => p.id === erster?.run.projectId);
   const kontakt = data.contacts.find((c) => c.id === (empfaengerId !== undefined ? empfaengerId : erster?.step.contactId)) ?? null;
-  const vorlauf = project?.settings.erinnerungVorlaufTage ?? 0;
+  const vorlauf = vorlaufVon(project);
   const ueberfaellig = eintraege.some(
     ({ run, step }) =>
       ampelFuerSchritt(step, vorlauf, aktuelleSchritte(run).some((s) => s.id === step.id)) === 'ueberfaellig',

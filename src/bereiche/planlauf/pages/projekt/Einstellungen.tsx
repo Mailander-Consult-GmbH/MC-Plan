@@ -8,6 +8,7 @@ import { type Project } from '../../domain/types';
 import type { Route } from '../../lib/router';
 import { useStore } from '../../store/store';
 import { formatDate } from '../../../../shared/dates';
+import { tageEinheit } from '../../domain/zaehlweise';
 import { useToast } from '../../../../shared/toast';
 import { ProjektDialog } from '../Projekte';
 import { ExportDialog } from './ExportDialog';
@@ -66,7 +67,11 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
         <CardHeader titel="Fristen & Erinnerungen" sub="Grundlage der Soll-Termin-Berechnung" />
         <div className="card-pad">
           <div className="form-grid">
-            <Field label="Vorlaufzeit für Erinnerungen (Tage)" hint="Ab wann ein Schritt als „fällig“ gemeldet wird.">
+            {/* Die Vorlaufzeit zählt wie die Fristen in Arbeits- bzw. Kalendertagen (zaehlweise.vorlaufVon) */}
+            <Field
+              label={`Vorlaufzeit „fällig“ (${tageEinheit(s.fristenInArbeitstagen)})`}
+              hint="Ein anstehender Schritt gilt als „fällig“, sobald bis zu seinem Soll höchstens so viele Tage bleiben – gezählt wie die Fristen."
+            >
               <TextInput
                 value={String(s.erinnerungVorlaufTage)}
                 onChange={(v) => setSettings({ erinnerungVorlaufTage: Number(v.replace(/\D/g, '')) || 0 })}

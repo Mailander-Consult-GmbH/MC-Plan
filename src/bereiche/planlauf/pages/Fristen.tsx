@@ -8,7 +8,8 @@
  */
 import { Fragment, useMemo, useState } from 'react';
 import { aktuelleSchritte, offeneFristen, type Ampel } from '../domain/engine';
-import { formatDate, relativeLabel } from '../../../shared/dates';
+import { formatDate } from '../../../shared/dates';
+import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import type { PlanRun, Project, RunStep } from '../domain/types';
 import type { Route } from '../lib/router';
 import { useStore } from '../store/store';
@@ -181,7 +182,7 @@ export function Fristen({
                     </td>
                     <td className="small">
                       {formatDate(f.step.sollDatum)}
-                      <div className="tertiary small">{relativeLabel(f.step.sollDatum)}</div>
+                      <div className="tertiary small">{relativText(f.step.sollDatum, zeitrahmen(f.project))}</div>
                     </td>
                     <td>
                       <AmpelBadge ampel={f.ampel} />

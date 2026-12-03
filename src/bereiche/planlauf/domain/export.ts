@@ -18,7 +18,7 @@
  * Ist, Verzug und Seite; frühere Durchläufe (vor einem Rücksprung bzw. vor dem
  * Wieder öffnen) stehen als eigene Zeilen vor dem laufenden.
  */
-import { formatDate, relativeLabel, today, type ISODate } from '../../../shared/dates';
+import { formatDate, today, type ISODate } from '../../../shared/dates';
 import { iconSvg } from '../../../shared/icons';
 import { html } from '../../../shared/print';
 import { spalte, type Blatt, type Stil, type Zelle } from '../../../shared/xlsx';
@@ -31,7 +31,7 @@ import {
   pfad,
   seiteFuerSchritt,
 } from './engine';
-import { tage, verzugBisHeute, zeitrahmen } from './nachweis';
+import { relativText, tage, verzugBisHeute, vorlaufVon, zeitrahmen, type Vorlauf } from './zaehlweise';
 import {
   DOCUMENT_KIND_LABEL,
   INDEX_LABEL,
@@ -248,7 +248,7 @@ function indexText(kind: DocumentKind, index: string): string {
 }
 
 function zeilenWerte(data: AppData, project: Project, zeile: BerichtZeile): ZeilenWerte {
-  const vorlauf = project.settings.erinnerungVorlaufTage;
+  const vorlauf = vorlaufVon(project);
   if (zeile.art === 'klammer') {
     const v = zeile.verzeichnis;
     return {
@@ -313,7 +313,8 @@ function zeilenWerte(data: AppData, project: Project, zeile: BerichtZeile): Zeil
     schritte: schritte.map((step) => ({
       name: step.name,
       soll: step.sollDatum ? formatDate(step.sollDatum) : '',
-      frist: relativeLabel(step.sollDatum),
+      // Abstand zum Soll in der Zählweise des Projekts, mit Einheit
+      frist: relativText(step.sollDatum, vorlauf),
       funktion: step.roleName,
       person: personText(data, step),
     })),
@@ -375,7 +376,7 @@ const KURZ_KOPF = [
  * eigenem Lauf in der Liste.
  */
 export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>): Blatt {
-  const vorlauf = project.settings.erinnerungVorlaufTage;
+  const vorlauf = vorlaufVon(project);
   const bericht = berichtBilden(data, project, auswahl);
   const bloecke: Record<RunStatus, Zelle[][]> = { laufend: [], abgeschlossen: [], abgebrochen: [] };
 
@@ -517,7 +518,7 @@ const seiteText = (seite: Seite | null | undefined) => (seite ? SEITE_LABEL[seit
  * berührt, folgen am Ende (ohne Nr.).
  */
 function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDocument | undefined): LangSchritt[] {
-  const vorlauf = project.settings.erinnerungVorlaufTage;
+  const vorlauf = vorlaufVon(project);
   const rahmen = zeitrahmen(project);
   const heute = today();
   const rollen = data.roles.filter((r) => r.projectId === run.projectId);
@@ -735,7 +736,7 @@ export function langBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
 }
 
 /** Status eines Schritts im Export: erledigt bzw. übersprungen, sonst die Ampel (künftige höchstens „Im Plan“). */
-function schrittStatus(step: RunStep, vorlauf: number, anstehend: boolean): string {
+function schrittStatus(step: RunStep, vorlauf: Vorlauf, anstehend: boolean): string {
   return step.status === 'erledigt' || step.status === 'uebersprungen'
     ? STEP_STATUS_LABEL[step.status]
     : AMPEL_LABEL[ampelFuerSchritt(step, vorlauf, anstehend)];

@@ -21,6 +21,7 @@
 import { useState } from 'react';
 import { formatDate } from '../../../shared/dates';
 import { ampelFuerSchritt, kontaktName } from '../domain/engine';
+import { vorlaufVon } from '../domain/zaehlweise';
 import {
   fehlendeAngaben,
   sammelMailVorbereiten,
@@ -90,8 +91,7 @@ export function SammelErinnern({
   const posten = allePosten.filter((p) => !eigen(p));
   const eigene = allePosten.length - posten.length;
   const ohneVersand = versand ? laeufe.filter((r) => !allePosten.some((p) => p.run.id === r.id)) : [];
-  const vorlauf = (p: SammelPosten) =>
-    data.projects.find((pr) => pr.id === p.run.projectId)?.settings.erinnerungVorlaufTage ?? 0;
+  const vorlauf = (p: SammelPosten) => vorlaufVon(data.projects.find((pr) => pr.id === p.run.projectId));
   const ueberfaellig = (p: SammelPosten) => ampelFuerSchritt(p.step, vorlauf(p), true) === 'ueberfaellig';
 
   // Je Person (bei der Versandmail je Person und Anliegen) ihre Schritte; Schritte ohne (bekannte) Person gesondert
