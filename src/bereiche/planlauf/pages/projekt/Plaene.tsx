@@ -337,7 +337,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
       );
     }
     const titel = verweis.mitlaufend
-      ? `Läuft im Planlauf des Verzeichnisses mit – „${verweis.run.name}“ öffnen`
+      ? `Planlauf des Verzeichnisses „${verweis.run.name}“ öffnen`
       : `Planlauf „${verweis.run.name}“ öffnen`;
     return (
       <td>
@@ -805,8 +805,12 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
   );
 }
 
-/** Hinweis im Eintragsdialog zum Lauf des Eintrags – je nach Status. */
-function laufHinweis(run: PlanRun, kind: DocumentKind): string {
+/**
+ * Hinweis im Eintragsdialog zum Lauf des Eintrags – je nach Status. `wer`
+ * nennt, was ein ersatzloser Abbruch nicht weiterverfolgt (beim mitlaufenden
+ * Plan das Verzeichnis, siehe mitlaufHinweis).
+ */
+function laufHinweis(run: PlanRun, kind: DocumentKind, wer = 'der Eintrag'): string {
   if (run.status === 'laufend') return `Für diesen Eintrag läuft der Planlauf „${run.name}“. Die Schritte werden dort gepflegt.`;
   if (run.status === 'abgeschlossen') {
     const ende = letztesIst(run);
@@ -819,7 +823,17 @@ function laufHinweis(run: PlanRun, kind: DocumentKind): string {
   if (run.abbruchArt === 'neuer_index') {
     return `Der Planlauf „${run.name}“ wurde${am} abgebrochen (${abbruchHinweis(run, kind)}).${grund}`;
   }
-  return `Der Planlauf „${run.name}“ wurde${am} ersatzlos abgebrochen – der Eintrag wird nicht weiterverfolgt.${grund}`;
+  return `Der Planlauf „${run.name}“ wurde${am} ersatzlos abgebrochen – ${wer} wird nicht weiterverfolgt.${grund}`;
+}
+
+/**
+ * Hinweis beim Plan, der im Lauf seines Verzeichnisses mitläuft – ebenso nach
+ * dem Status dieses Laufs: läuft er nicht mehr, folgt dessen Stand.
+ */
+function mitlaufHinweis(run: PlanRun | undefined): string {
+  if (!run) return 'Dieser Plan läuft im Planlauf des Verzeichnisses mit.';
+  if (run.status === 'laufend') return `Dieser Plan läuft im Planlauf des Verzeichnisses mit („${run.name}“).`;
+  return `Dieser Plan lief im Planlauf des Verzeichnisses mit. ${laufHinweis(run, 'verzeichnis', 'das Verzeichnis')}`;
 }
 
 /**
@@ -1134,10 +1148,7 @@ export function PlanDialog({
     braucheLauf || verzeichnisEinzeln ? null : laeuftMit ? (
       <Callout icon="i">
         <div className="row-between wrap" style={{ gap: 10 }}>
-          <span>
-            Dieser Plan läuft im Planlauf des Verzeichnisses mit
-            {verzeichnisLauf ? ` („${verzeichnisLauf.name}“)` : ''}.
-          </span>
+          <span>{mitlaufHinweis(verzeichnisLauf)}</span>
           <span className="row wrap" style={{ gap: 8 }}>
             {elternLauf ? (
               <button type="button" className="btn btn-sm btn-outline" onClick={() => setNachtrag('herausloesen')}>
