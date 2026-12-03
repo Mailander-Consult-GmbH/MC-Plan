@@ -3,12 +3,18 @@
  * dem Basisplan, je Ausführung aufgeschlüsselt und den Seiten zugerechnet.
  * Dazu die Zuordnung von Hand (Tage je Seite mit Grund), die Ursache der
  * Nacharbeit je Entscheidung, „Basis neu festlegen …“ und der Nachweis als
- * Excel-Datei (Blätter Ausführungen, Verzug je Seite, Erinnerungen, Protokoll).
+ * Excel-Datei (Blätter Ausführungen, Verzug je Seite, Erinnerungen, Protokoll)
+ * oder als PDF über den Druckdialog (`nachweisHtml`: Kennzahlen, Verzug je
+ * Ausführung und Ursache der Nacharbeit wie in der Karte, dazu die Tabellen der
+ * Ausführungen, Erinnerungen und des Protokolls – Gestaltung wie der Export der
+ * Planläufe, `EXPORT_STIL`, mit dem Logo von Mailänder Consult oben rechts).
+ * Welche Kapitel die PDF enthält, kreuzt man vorher im Dialog an
+ * (`NachweisPdfDialog`).
  *
  * Dialoge merken sich nur Schlüssel bzw. IDs und lesen nach jedem Store-Update
  * frisch aus dem übergebenen Nachweis bzw. Lauf.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AUSFUEHRUNGS_ART_LABEL,
   POSTEN_ART_LABEL,
@@ -25,8 +31,10 @@ import {
   type PlanRun,
   type Seite,
 } from '../domain/types';
+import { EXPORT_STIL } from '../domain/export';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
+import { DRUCK_LOGO, bildAlsDatenUrl, druckeHtml, html, logoImSeitenrand } from '../../../shared/print';
 import { formatDate, today } from '../../../shared/dates';
 import { dateiLaden, xlsxErzeugen, type Blatt, type Zelle } from '../../../shared/xlsx';
 import { Badge, Callout, Card, CardHeader, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
@@ -73,6 +81,7 @@ export function TerminnachweisKarte({
   const [zuordnen, setZuordnen] = useState<string | null>(null);
   const [basis, setBasis] = useState(false);
   const [alle, setAlle] = useState(false);
+  const [pdfDialog, setPdfDialog] = useState(false);
   const e = einheit(nw.arbeitstage);
 
   // Posten je Ausführung, in der Reihenfolge der Ausführungen
@@ -86,12 +95,13 @@ export function TerminnachweisKarte({
   );
   const offenZuordnen = zuordnen ? nw.ausfuehrungen.find((a) => a.schluessel === zuordnen) : undefined;
 
+  const dateiname = `Terminnachweis ${doc?.nummer || run.name} ${today()}`.replace(/[\\/:*?"<>|]/g, '-');
   const excel = () => {
     const blob = xlsxErzeugen(nachweisBlaetter(project, run, doc, nw));
-    const name = `Terminnachweis ${doc?.nummer || run.name} ${today()}.xlsx`.replace(/[\\/:*?"<>|]/g, '-');
-    dateiLaden(blob, name);
+    dateiLaden(blob, `${dateiname}.xlsx`);
     toast('Terminnachweis als Excel-Datei erstellt.');
   };
+
 
   return (
     <Card>
@@ -105,6 +115,9 @@ export function TerminnachweisKarte({
                 Basis neu festlegen …
               </button>
             ) : null}
+            <button type="button" className="btn btn-sm btn-outline" onClick={() => setPdfDialog(true)}>
+              <Icon name="export" size={13} /> Nachweis als PDF
+            </button>
             <button type="button" className="btn btn-sm btn-outline" onClick={excel}>
               <Icon name="export" size={13} /> Nachweis als Excel
             </button>
@@ -252,6 +265,17 @@ export function TerminnachweisKarte({
         />
       ) : null}
       {basis ? <BasisDialog run={run} onClose={() => setBasis(false)} /> : null}
+      {pdfDialog ? (
+        <NachweisPdfDialog
+          project={project}
+          run={run}
+          doc={doc}
+          nw={nw}
+          dateiname={dateiname}
+          alleVorgabe={alle}
+          onClose={() => setPdfDialog(false)}
+        />
+      ) : null}
     </Card>
   );
 }
@@ -628,4 +652,365 @@ export function nachweisBlaetter(
   };
 
   return [ausfuehrungen, verzug, erinnerungen, protokoll];
+}
+
+/* ------------------------------------------------------------------ */
+/* PDF                                                                 */
+/* ------------------------------------------------------------------ */
+
+/** Kapitel der PDF-Fassung, im Dialog vor der Ausgabe einzeln wählbar. Kopf und Fuß stehen immer darin. */
+export type NachweisKapitel = 'uebersicht' | 'verzug' | 'nacharbeit' | 'basis' | 'ausfuehrungen' | 'erinnerungen' | 'protokoll';
+
+const ALLE_KAPITEL: NachweisKapitel[] = ['uebersicht', 'verzug', 'nacharbeit', 'basis', 'ausfuehrungen', 'erinnerungen', 'protokoll'];
+
+/** Zuletzt abgewählte Kapitel – gelten für die nächste Ausgabe, solange die Seite offen ist. */
+let abgewaehlt = new Set<NachweisKapitel>();
+
+const nacharbeitVon = (nw: Terminnachweis) =>
+  nw.ausfuehrungen.filter((a) => a.antwortNacharbeit && (a.zustand === 'erledigt' || a.zustand === 'uebersprungen'));
+const erinnerungenVon = (run: PlanRun) =>
+  run.steps
+    .flatMap((s) => (s.erinnerungen ?? []).map((er) => ({ s, er })))
+    .sort((x, y) => x.er.zeitpunkt.localeCompare(y.er.zeitpunkt));
+
+/** „Nachweis als PDF“: Kapitel ankreuzen, dann den Druckdialog öffnen. */
+function NachweisPdfDialog({
+  project,
+  run,
+  doc,
+  nw,
+  dateiname,
+  alleVorgabe,
+  onClose,
+}: {
+  project: { name: string; nummer?: string };
+  run: PlanRun;
+  doc: PlanDocument | undefined;
+  nw: Terminnachweis;
+  dateiname: string;
+  /** Aufgefangene Posten und Zeitgewinne – vorgewählt, wenn sie in der Karte aufgeklappt sind. */
+  alleVorgabe: boolean;
+  onClose: () => void;
+}) {
+  const toast = useToast();
+  const gruppen = nw.ausfuehrungen.filter((a) => nw.posten.some((p) => p.schluessel === a.schluessel));
+  const wichtig = gruppen.filter((a) =>
+    nw.posten.some((p) => p.schluessel === a.schluessel && p.art !== 'zeitgewinn' && p.gezaehlt > 0),
+  );
+  const anzahl: Partial<Record<NachweisKapitel, number>> = {
+    nacharbeit: nacharbeitVon(nw).length,
+    ausfuehrungen: nw.ausfuehrungen.length,
+    erinnerungen: erinnerungenVon(run).length,
+    protokoll: (run.protokoll ?? []).length,
+  };
+  // Leere Kapitel sind nicht wählbar
+  const verfuegbar = ALLE_KAPITEL.filter((k) => anzahl[k] === undefined || anzahl[k]! > 0);
+  const [wahl, setWahl] = useState<Set<NachweisKapitel>>(() => new Set(verfuegbar.filter((k) => !abgewaehlt.has(k))));
+  const [alle, setAlle] = useState(alleVorgabe);
+  const [logo, setLogo] = useState('');
+  useEffect(() => {
+    let aktiv = true;
+    void bildAlsDatenUrl(DRUCK_LOGO).then((url) => aktiv && setLogo(url));
+    return () => {
+      aktiv = false;
+    };
+  }, []);
+
+  const KAPITEL: { id: NachweisKapitel; label: string; hinweis: string }[] = [
+    { id: 'uebersicht', label: 'Übersicht', hinweis: 'Geplantes Ende, Ende, Gesamtverzug, Verzug je Seite und Hinweise' },
+    { id: 'verzug', label: 'Verzug je Ausführung', hinweis: 'Posten mit Seiten und Tagen' },
+    { id: 'nacharbeit', label: 'Ursache der Nacharbeit', hinweis: 'Seite je Entscheidung' },
+    { id: 'basis', label: 'Basisplan', hinweis: 'Festgelegt am, Beginn, geplantes Ende' },
+    { id: 'ausfuehrungen', label: 'Ausführungen', hinweis: 'Tabelle aller Schritte und Durchläufe' },
+    { id: 'erinnerungen', label: 'Erinnerungen', hinweis: 'Versandte Erinnerungen' },
+    { id: 'protokoll', label: 'Protokoll', hinweis: 'Änderungsprotokoll des Planlaufs' },
+  ];
+
+  const umschalten = (k: NachweisKapitel) =>
+    setWahl((alt) => {
+      const neu = new Set(alt);
+      if (neu.has(k)) neu.delete(k);
+      else neu.add(k);
+      return neu;
+    });
+
+  const drucken = () => {
+    abgewaehlt = new Set(verfuegbar.filter((k) => !wahl.has(k)));
+    druckeHtml(dateiname, nachweisHtml(project, run, doc, nw, { kapitel: wahl, alle, logo }), NACHWEIS_STIL, {
+      titelAlsDateiname: true,
+    });
+    toast('Druckdialog geöffnet – dort „Als PDF sichern“ wählen.');
+    onClose();
+  };
+
+  const haken = { width: 15, height: 15, accentColor: 'var(--accent)', flex: 'none' } as const;
+
+  return (
+    <Modal
+      titel="Terminnachweis als PDF"
+      sub={run.name}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button type="button" className="btn btn-primary" onClick={drucken} disabled={wahl.size === 0}>
+            <Icon name="export" size={14} /> PDF erstellen
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 12 }}>
+        <p className="small muted" style={{ margin: 0 }}>
+          Welche Kapitel soll die PDF enthalten? Kopf mit Projekt und Stand steht immer darin.
+        </p>
+        <div className="card">
+          {KAPITEL.filter((k) => verfuegbar.includes(k.id)).map((k) => (
+            <div key={k.id}>
+              <label className="list-row clickable" style={{ cursor: 'pointer' }}>
+                <input type="checkbox" checked={wahl.has(k.id)} onChange={() => umschalten(k.id)} style={haken} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <strong>{k.label}</strong>
+                  {anzahl[k.id] !== undefined ? <span className="small tertiary"> · {anzahl[k.id]}</span> : null}
+                  <span className="small tertiary" style={{ display: 'block' }}>
+                    {k.hinweis}
+                  </span>
+                </span>
+              </label>
+              {k.id === 'verzug' && wahl.has('verzug') && gruppen.length > wichtig.length ? (
+                <label className="list-row clickable" style={{ cursor: 'pointer', paddingLeft: 46 }}>
+                  <input type="checkbox" checked={alle} onChange={() => setAlle((a) => !a)} style={haken} />
+                  <span className="small" style={{ flex: 1, minWidth: 0 }}>
+                    Auch aufgefangene Posten und Zeitgewinne ({gruppen.length - wichtig.length})
+                  </span>
+                </label>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * Gestaltung der PDF-Fassung: die des Exports der Planläufe (`EXPORT_STIL`,
+ * Badges in den Farben der Oberfläche) und dazu Kennzahlen und Zeilen wie in
+ * der Karte „Terminnachweis“. Ein Dokument mit fester, heller Gestaltung.
+ */
+export const NACHWEIS_STIL = `${EXPORT_STIL}
+  @page { margin-top: 18mm; }
+  .badge.purple { background: rgba(155,81,224,.14); color: #7b3fb8; }
+  h2.abschnitt { font-size: 11pt; margin: 6mm 0 2mm; page-break-after: avoid; break-after: avoid; }
+  .kennzahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(32mm, 1fr)); gap: 3mm 5mm;
+    padding: 3mm 0 1mm; }
+  .kennzahl { display: flex; flex-direction: column; gap: .6mm; }
+  .kennzahl-label { font-size: 8pt; color: #8e8e93; }
+  .kennzahl-wert { font-size: 14pt; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .kennzahl.rot .kennzahl-wert { color: #c9261c; }
+  .kennzahl.orange .kennzahl-wert { color: #b26a00; }
+  .kennzahl.gruen .kennzahl-wert { color: #1f7a37; }
+  .hinweise { margin: 3mm 0 0; padding: 2.5mm 3.5mm; border-radius: 3mm; background: rgba(255,149,0,.1); color: #8a5300; }
+  .posten { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5mm 5mm; padding: 2.5mm 0;
+    border-bottom: 1px solid rgba(0,0,0,.08); break-inside: avoid; page-break-inside: avoid; }
+  .posten:last-child { border-bottom: none; }
+  .posten-text { display: flex; flex-direction: column; gap: .8mm; color: #3a3a3c; }
+  .posten-text .name { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5mm; color: #1d1d1f; }
+  .seiten { display: flex; flex-wrap: wrap; gap: 1.2mm; justify-content: flex-end; align-items: flex-start; }
+  .aufgefangen { color: #8e8e93; text-decoration: line-through; }
+  .frueher { color: #1f7a37; }
+  table.tabelle { font-size: 8pt; }
+  table.tabelle th { font-size: 7.5pt; font-weight: 600; color: #8e8e93; text-transform: none; letter-spacing: 0;
+    border-bottom: 1px solid rgba(0,0,0,.12); padding: 1.5mm 2mm; white-space: nowrap; }
+  table.tabelle td { padding: 1.5mm 2mm; border-bottom: 1px solid rgba(0,0,0,.08); vertical-align: top; }
+  table.tabelle td.zahl { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.tabelle td.schritt { min-width: 34mm; }
+  table.tabelle td.person { min-width: 24mm; }
+  tr.prognose td { color: #8e8e93; }
+`;
+
+const badgeHtml = (text: string, ton = '') => `<span class="badge ${ton}">${html(text)}</span>`;
+const datumHtml = (iso: string | null | undefined) => (iso ? formatDate(iso) : '–');
+
+/** Eine Posten-Zeile wie `PostenZeile` in der Karte. */
+function postenHtml(p: NachweisPosten, arbeitstage: boolean): string {
+  const aufgefangen = p.art !== 'zeitgewinn' && p.gezaehlt < p.tage;
+  const label = POSTEN_ART_LABEL[p.art];
+  const tage =
+    p.art === 'zeitgewinn'
+      ? `<span class="frueher">${html(tageText(p.tage, arbeitstage))} gewonnen</span>`
+      : aufgefangen && p.gezaehlt === 0
+        ? `<span class="aufgefangen">${html(tageText(p.tage, arbeitstage))}</span>`
+        : `<b>${html(tageText(p.gezaehlt, arbeitstage))}</b>`;
+  return `<span>${html(p.text.startsWith(label) ? p.text : `${label}: ${p.text}`)} – ${tage}${
+    aufgefangen && p.gezaehlt > 0 ? html(` (von ${p.tage}, Rest durch Puffer aufgefangen)`) : ''
+  }${aufgefangen && p.gezaehlt === 0 ? ' (durch Puffer aufgefangen)' : ''}${
+    p.seite && p.art !== 'zeitgewinn' ? html(` · Vorgabe ${SEITE_LABEL[p.seite]}`) : ''
+  }</span>`;
+}
+
+/**
+ * Der Terminnachweis als HTML für den Druckdialog – oben wie die Karte
+ * (Kennzahlen, Verzug je Ausführung, Ursache der Nacharbeit, Basisplan),
+ * darunter die Tabellen der Excel-Fassung (Ausführungen, Erinnerungen,
+ * Protokoll). `kapitel`: die gewählten (ohne Angabe alle); `alle`: auch
+ * aufgefangene Posten und Zeitgewinne; `logo`: Logo oben rechts auf jeder
+ * Seite als `data:`-Adresse (`bildAlsDatenUrl(DRUCK_LOGO)`).
+ */
+export function nachweisHtml(
+  project: { name: string; nummer?: string },
+  run: PlanRun,
+  doc: PlanDocument | undefined,
+  nw: Terminnachweis,
+  { kapitel, alle = false, logo = '' }: { kapitel?: Set<NachweisKapitel>; alle?: boolean; logo?: string } = {},
+): string {
+  const mit = (k: NachweisKapitel) => !kapitel || kapitel.has(k);
+  const e = einheit(nw.arbeitstage);
+  const kennzahl = (label: string, wert: string, ton = '') =>
+    `<div class="kennzahl ${ton}"><span class="kennzahl-label">${html(label)}</span><span class="kennzahl-wert">${html(wert)}</span></div>`;
+
+  const kopf = `<div class="kopf">
+    <h1>Terminnachweis · ${html(run.name)}</h1>
+    <div class="meta">${html([project.nummer, project.name].filter(Boolean).join(' · '))}${
+      doc ? ` · ${html([doc.nummer, doc.titel].filter(Boolean).join(' · '))}` : ''
+    } · Stand: ${formatDate(today())}</div>
+  </div>`;
+
+  const summen = `<div class="kennzahlen">${[
+    kennzahl('Geplantes Ende (Basis)', datumHtml(nw.basisEnde)),
+    kennzahl(nw.endeIstPrognose ? 'Ende voraussichtlich' : 'Ende', datumHtml(nw.ende)),
+    kennzahl(
+      'Gesamtverzug',
+      nw.gesamtverzug === null ? '–' : `${nw.gesamtverzug} ${e}`,
+      nw.gesamtverzug !== null && nw.gesamtverzug > 0 ? 'rot' : nw.gesamtverzug !== null && nw.gesamtverzug < 0 ? 'gruen' : '',
+    ),
+    ...SEITEN.map((s) => kennzahl(SEITE_LABEL[s], `${nw.summen[s]} ${e}`)),
+    nw.seiteFehlt > 0 ? kennzahl('Seite fehlt', `${nw.seiteFehlt} ${e}`, 'orange') : '',
+    nw.zeitgewinn > 0 ? kennzahl('Zeitgewinn', `−${nw.zeitgewinn} ${e}`, 'gruen') : '',
+    nw.nichtErklaert ? kennzahl('Nicht erklärt', `${nw.nichtErklaert} ${e}`, 'orange') : '',
+  ].join('')}</div>${
+    nw.warnungen.length > 0 ? `<div class="hinweise">${nw.warnungen.map((w) => `<div>${html(w)}</div>`).join('')}</div>` : ''
+  }`;
+
+  // Verzug je Ausführung – dieselbe Auswahl wie in der Karte
+  const gruppen = nw.ausfuehrungen
+    .map((a) => ({ a, posten: nw.posten.filter((p) => p.schluessel === a.schluessel) }))
+    .filter((g) => g.posten.length > 0);
+  const sichtbar = alle ? gruppen : gruppen.filter((g) => g.posten.some((p) => p.art !== 'zeitgewinn' && p.gezaehlt > 0));
+  const verzug =
+    sichtbar.length === 0
+      ? '<p class="grau">Kein Verzug – der Planlauf liegt im Basisplan.</p>'
+      : sichtbar
+          .map(({ a, posten }) => {
+            const seiten = nw.verteilung
+              .filter((v) => v.schluessel === a.schluessel)
+              .map((v) =>
+                v.seite
+                  ? badgeHtml(`${SEITE_LABEL[v.seite]} ${v.tage} ${e}${v.hand ? ' · von Hand' : ''}`, v.hand ? 'blue' : '')
+                  : badgeHtml(`Seite fehlt ${v.tage} ${e}`, 'gelb'),
+              )
+              .join('');
+            return `<div class="posten"><div class="posten-text">
+              <span class="name"><strong>${html(ausfuehrungsName(a))}</strong>${
+                a.art !== 'regel' ? badgeHtml(AUSFUEHRUNGS_ART_LABEL[a.art], a.art === 'nacharbeit' ? 'purple' : 'orange') : ''
+              }${a.zustand === 'prognose' || a.zustand === 'laufend' ? badgeHtml('voraussichtlich') : ''}</span>
+              ${posten.map((p) => postenHtml(p, nw.arbeitstage)).join('')}
+              ${
+                a.ausloeser
+                  ? `<span>ausgelöst durch „${html(a.ausloeser.name)}“${a.ausloeser.antwort ? ` (Antwort „${html(a.ausloeser.antwort)}“)` : ''}</span>`
+                  : ''
+              }
+            </div><div class="seiten">${seiten}</div></div>`;
+          })
+          .join('');
+
+  const nacharbeit = nacharbeitVon(nw);
+  const ursache =
+    nacharbeit.length === 0
+      ? ''
+      : `<h2 class="abschnitt">Ursache der Nacharbeit</h2>${nacharbeit
+          .map(
+            (a) => `<div class="posten"><div class="posten-text"><strong>${html(ausfuehrungsName(a))}</strong><span>Antwort „${html(
+              a.antwort ?? '–',
+            )}“${a.ist ? ` am ${formatDate(a.ist)}` : ''}</span></div><div class="seiten">${
+              a.nacharbeitSeite ? badgeHtml(SEITE_LABEL[a.nacharbeitSeite]) : badgeHtml('nicht festgelegt', 'gelb')
+            }</div></div>`,
+          )
+          .join('')}`;
+
+  const basis = `<h2 class="abschnitt">Basisplan</h2><p class="mittel">${
+    run.basis
+      ? html(
+          `Festgelegt am ${zeitpunktText(run.basis.festgelegtAm)} (${run.basis.grund || 'ohne Grund'}) · Beginn ${formatDate(
+            run.basis.anker,
+          )} · geplantes Ende ${formatDate(run.basis.planEnde)} · Fristen in ${run.basis.arbeitstage ? 'Arbeitstagen' : 'Kalendertagen'}`,
+        )
+      : 'Für diesen Planlauf ist noch kein Basisplan festgelegt.'
+  }</p>`;
+
+  const ausfuehrungen = `<h2 class="abschnitt">Ausführungen</h2><table class="tabelle"><thead><tr>
+    <th>Schritt</th><th title="Durchlauf">Dl.</th><th>Art</th><th>Zustand</th><th>Funktion</th><th>Person</th><th>Seite</th>
+    <th>Eingang</th><th>Frist (${e})</th><th>Basis (${e})</th><th>Soll</th><th>Ist bzw. voraussichtlich</th>
+    <th>Dauer (${e})</th><th>Abweichung (${e})</th><th>Antwort</th></tr></thead><tbody>${nw.ausfuehrungen
+    .map(
+      (a) => `<tr${a.zustand === 'prognose' ? ' class="prognose"' : ''}>
+        <td class="schritt">${html(a.name)}</td><td class="zahl">${a.durchlauf}</td><td>${html(AUSFUEHRUNGS_ART_LABEL[a.art])}</td>
+        <td>${html(ZUSTAND_LABEL[a.zustand])}</td><td>${html(a.roleName)}</td><td class="person">${html(a.kontaktName || '–')}</td>
+        <td>${a.seite ? html(SEITE_LABEL[a.seite]) : badgeHtml('Seite fehlt', 'gelb')}</td>
+        <td class="zahl">${datumHtml(a.eingang)}${a.eingangGeschaetzt ? ' <span class="grau">(geschätzt)</span>' : ''}</td>
+        <td class="zahl">${a.frist}</td><td class="zahl">${a.basisFrist ?? '–'}</td>
+        <td class="zahl">${datumHtml(a.soll)}${a.sollManuell ? ' <span class="grau">(von Hand)</span>' : ''}</td>
+        <td class="zahl">${datumHtml(a.ist)}</td><td class="zahl">${a.dauer ?? '–'}</td>
+        <td class="zahl${a.abweichung > 0 ? ' ueberfaellig' : a.abweichung < 0 ? ' erledigt' : ''}">${a.abweichung}</td>
+        <td>${html(a.antwort ?? '')}</td></tr>`,
+    )
+    .join('')}</tbody></table>`;
+
+  const erinnerungenListe = erinnerungenVon(run);
+  const erinnerungen =
+    erinnerungenListe.length === 0
+      ? ''
+      : `<h2 class="abschnitt">Erinnerungen</h2><table class="tabelle"><thead><tr><th>Schritt</th><th title="Durchlauf">Dl.</th>
+        <th>Zeitpunkt</th><th>Person</th><th>An</th><th>Betreff</th><th>Anlass</th><th>Weg</th></tr></thead><tbody>${erinnerungenListe
+          .map(
+            ({ s, er }) => `<tr><td>${html(s.name)}</td><td class="zahl">${er.durchlauf ?? ''}</td><td>${html(
+              zeitpunktText(er.zeitpunkt),
+            )}</td><td>${html(er.kontaktName)}</td><td>${html(er.an)}</td><td>${html(er.betreff)}</td><td>${html(
+              er.anlass ? EMAIL_ANLASS_LABEL[er.anlass] : '',
+            )}</td><td>${html(WEG_LABEL[er.weg] ?? er.weg)}</td></tr>`,
+          )
+          .join('')}</tbody></table>`;
+
+  const protokollListe = run.protokoll ?? [];
+  const protokoll =
+    protokollListe.length === 0
+      ? ''
+      : `<h2 class="abschnitt">Protokoll</h2><table class="tabelle"><thead><tr><th>Zeitpunkt</th><th>Bearbeiter</th>
+        <th>Schritt</th><th>Eintrag</th></tr></thead><tbody>${protokollListe
+          .map(
+            (p) => `<tr><td style="white-space:nowrap">${html(zeitpunktText(p.zeitpunkt))}</td><td>${html(p.bearbeiter)}</td><td>${html(
+              p.stepId ? (run.steps.find((s) => s.id === p.stepId)?.name ?? '') : '',
+            )}</td><td>${html(p.text)}</td></tr>`,
+          )
+          .join('')}</tbody></table>`;
+
+  const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Verzug gegenüber dem Basisplan in ${
+    nw.arbeitstage ? 'Arbeitstagen' : 'Kalendertagen'
+  }; Termine künftiger Schritte sind voraussichtlich (grau).${
+    alle || !mit('verzug') ? '' : ' Verzug je Ausführung ohne durch Puffer aufgefangene Posten und Zeitgewinne.'
+  }</p>`;
+
+  return [
+    logo ? `<style>${logoImSeitenrand(logo)}</style>` : '',
+    kopf,
+    mit('uebersicht') ? summen : '',
+    mit('verzug') ? `<h2 class="abschnitt">Verzug je Ausführung</h2>${verzug}` : '',
+    mit('nacharbeit') ? ursache : '',
+    mit('basis') ? basis : '',
+    mit('ausfuehrungen') ? ausfuehrungen : '',
+    mit('erinnerungen') ? erinnerungen : '',
+    mit('protokoll') ? protokoll : '',
+    fuss,
+  ].join('');
 }
