@@ -16,6 +16,12 @@
  * Plänen („teilweise“, wenn die Auswahl davon abweicht); Planpaket, „Ohne
  * Planpaket“ und Kopfzeile wählen ihren Inhalt. Gewählt bleiben nur sichtbare
  * Einträge – Suche und Filter beschneiden die Auswahl.
+ *
+ * Plancodierung: Gibt das Pflichtenheft ein Schema vor, prüft die Liste die
+ * Codierung jedes Plans und Planverzeichnisses (schemaHinweise) und meldet
+ * doppelt vergebene (gleicheCodierung) – Warnsymbol mit den Gründen, Zahl in
+ * der Unterzeile, Filter „Weicht von der Plancodierung ab“ und „Abweichungen
+ * als Excel“.
  */
 import { Fragment, useEffect, useState } from 'react';
 import {
@@ -948,6 +954,17 @@ function mitlaufHinweis(run: PlanRun | undefined): string {
  * (eintragBerichtigen), „Neuer Index – neuer Planlauf …“ öffnet den
  * NeuerIndexDialog. Ab dem zweiten Indexstand listet er alle Planläufe des
  * Eintrags (IndexStaende).
+ *
+ * Neuer Eintrag: Vorgewählt ist der zuletzt im Projekt verwendete Workflow,
+ * Projektvarianten stehen zuerst (workflowAuswahl.ts). Unter der Plancodierung
+ * stehen live die Abweichungen vom Schema des Pflichtenhefts (schemaHinweise;
+ * Platzhalter beispielCodeFuer). Trägt ein Eintrag die Codierung schon
+ * (gleicheCodierung), warnt der Dialog „Codierung bereits vorhanden – …“ und
+ * bietet bei einem aktuellen eigenen Planlauf „Neuer Index …“ an – derselbe
+ * NeuerIndexDialog wie im Planlauf; er legt nichts doppelt an. Mit „Weiteren
+ * Eintrag anlegen“ bleibt der Dialog nach dem Anlegen offen: Planpaket,
+ * Planverzeichnis, Gewerk, Planungsphase und Workflow bleiben stehen
+ * (`fertig`).
  *
  * Steht in der Planliste und im Kopf des Planlaufs („Eintrag bearbeiten …“);
  * dort entfällt „Planlauf öffnen“ für den Lauf, der schon offen ist.

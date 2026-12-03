@@ -491,7 +491,12 @@ VA oder freie Eingabe), Planungsphase (Entwurfs-, Genehmigungs- oder Ausführung
 der Soll-Termin für den Eingang und eine Bemerkung geführt. Plancodierung, Index, Titel, Gewerk und
 Planungsphase – beim Planpaket Name, Kurzzeichen und Gewerk – werden ohne Leerzeichen am Rand
 gespeichert, damit der Name des Planlaufs, die Besetzung nach Gewerk und das Wiedererkennen im
-Excel-Import stimmen.
+Excel-Import stimmen. Ein Gewerk, das nur anders geschrieben ist als in der Gewerkeliste („lst“
+statt „LST“), ist dasselbe: Gespeichert wird es – im Dialog eines Eintrags, im Planpaket, in der
+Sammelaktion *Gewerk/Planungsphase …* und im Excel-Import – in der Schreibweise der Liste
+(`gewerkWieInListe`), und die Besetzung nach Gewerk (Funktion des Schritts, zuständige Person,
+Seite im Terminnachweis) sieht über Groß- und Kleinschreibung hinweg (`gleichesGewerk` in
+`domain/engine.ts`).
 
 Pläne lassen sich einem **Planpaket oder Planverzeichnis unterordnen**. Wie die Pläne eines
 **Planverzeichnisses** laufen, legt das Verzeichnis fest (siehe nächster Abschnitt). In der
@@ -539,6 +544,30 @@ Planlaufs denselben Dialog.
 
 Die Feldbezeichnungen richten sich nach der Art: **Plancodierung** beim Plan, **Name Planpaket**
 beim Paket und **Codierung** beim Verzeichnis, wo statt *Index* die **Ausgabe** geführt wird.
+
+**Neuer Eintrag:** In der Auswahl des Workflows stehen die **Projektvarianten zuerst** und
+gekennzeichnet („… (Projektvariante, … Schritte)“, Gruppen *Projektvarianten* und *Übergreifende
+Workflows*); vorgewählt ist der **zuletzt im Projekt verwendete** Workflow – der des jüngsten
+Planlaufs, ohne Planlauf die erste Projektvariante (`components/workflowAuswahl.ts`; ebenso im
+Dialog *Neuer Index* und im Excel-Import). Gibt das Pflichtenheft eine Plancodierung vor, zeigt
+das Feld einen Beispielcode als Platzhalter (beim Planverzeichnis mit „PV“ als Planart) und nennt
+beim Eintippen darunter die Gründe einer Abweichung. Trägt schon ein Eintrag die Codierung (ohne
+Rücksicht auf Groß- und Kleinschreibung), warnt der Dialog „Codierung bereits vorhanden – …
+„…“ (Index …)“; hat dieser Eintrag einen aktuellen eigenen Planlauf, fragt er „Neuen Index
+anlegen“ bzw. „Neue Ausgabe anlegen“ und bietet **Neuer Index …** bzw. **Neue Ausgabe …** – derselbe Dialog wie im Planlauf,
+vorbelegt mit Index und Eingang Soll aus dem Dialog; so entsteht kein zweiter Eintrag. Mit dem
+Haken **Weiteren Eintrag anlegen** im Fuß bleibt der Dialog nach dem Anlegen offen: Planpaket,
+Planverzeichnis, Gewerk, Planungsphase und Workflow bleiben stehen, Codierung, Titel, Index, Eingang
+Soll und Bemerkung werden geleert, und der Cursor steht wieder in der Plancodierung.
+
+**Plancodierung prüfen:** Legt das Pflichtenheft ein Schema fest, prüft die Planliste die Codierung
+jedes Plans und Planverzeichnisses (siehe *Pflichtenheft*, Anlage *Plancodierung*) und meldet eine
+Codierung, die mehrere Einträge tragen („Codierung mehrfach vergeben – auch „…“.“). Abweichende
+Einträge tragen ein oranges Warnzeichen mit den Gründen im Tooltip; die Unterzeile der Karte zählt
+sie („… von der Plancodierung ab“), das Kästchen **Weicht von der Plancodierung ab (n)**
+neben der Suche zeigt nur sie, und **Abweichungen als Excel** im Kopf der Karte gibt sie mit den
+Gründen als Liste aus (Nr., Art, Plancodierung / Name, Index/Ausgabe, Titel, Gewerk,
+Planverzeichnis, Hinweise zur Codierung).
 
 **Farbige Bezeichnungen:** Steht in einem Planlauf noch der Schritt **Eingang PLM** aus, ist der
 Plan angekündigt, aber noch nicht eingegangen – seine Bezeichnung steht in Planliste und
@@ -593,15 +622,41 @@ Planlauf weiter.
 **Excel-Import:** Planlisten lassen sich als `.xlsx` oder `.csv` einlesen. Erwartete Spalten:
 *Art · Plancodierung / Name · Index/Ausgabe · Titel · Gewerk · Planungsphase · Planpaket ·
 Planverzeichnis · Eingang Soll · Datum Ausgabe · Workflow · Bemerkung* (frühere Schreibweisen wie
-*Name PlanVZ* werden weiter erkannt). Genannte, aber noch nicht vorhandene Planpakete und
-Planverzeichnisse entstehen beim Import; ein neues Verzeichnis übernimmt das früheste *Eingang Soll*
-seiner Pläne. Verweise auf Pakete und Verzeichnisse gelten über Codierung bzw. Kurzzeichen oder
-Titel, auch auf Einträge derselben Datei. **Jeder Eintrag mit eigenem Planlauf startet ihn beim
-Import** – auch Zeilen ohne Codierung, ein dabei neu angelegtes Planverzeichnis und ein vorhandenes
-gebündeltes Verzeichnis, das noch nie einen Lauf hatte: nach dem in *Workflow* genannten Workflow,
-sonst nach dem im Dialog unter *Workflow für Einträge ohne Angabe* gewählten. Die Vorschau nennt je
-Zeile den Workflow bzw. *läuft im Verzeichnis mit* und weist auf Bezeichnungen hin, die in der Datei
-mehrfach vorkommen.
+*Name PlanVZ* werden weiter erkannt). In *Art* steht Plan (auch leer), Planpaket („Paket“, „PP“)
+oder Planverzeichnis („Verzeichnis“, „PV“, „VZ“, „Plan VZ“). Genannte, aber noch nicht vorhandene
+Planpakete und Planverzeichnisse entstehen beim Import; ein neues Verzeichnis übernimmt das
+früheste *Eingang Soll* seiner Pläne. Verweise auf Pakete und Verzeichnisse gelten über Codierung
+bzw. Kurzzeichen oder Titel, auch auf Einträge derselben Datei. **Jeder neue Eintrag mit eigenem
+Planlauf startet ihn beim Import** – auch Zeilen ohne Codierung, ein dabei neu angelegtes
+Planverzeichnis und ein vorhandenes gebündeltes Verzeichnis, das noch nie einen Lauf hatte: nach
+dem in *Workflow* genannten Workflow, sonst nach dem im Dialog unter *Workflow für Einträge ohne
+Angabe* gewählten (vorgewählt ist der zuletzt im Projekt verwendete).
+
+Eine **fortgeschriebene Planliste lässt sich erneut einlesen**: Jede Zeile wird über die
+Codierung (ohne Groß- und Kleinschreibung und „.pdf“; ein Planpaket über Name oder Kurzzeichen)
+mit der Planliste abgeglichen (`zeileAbgleichen` in `domain/planlisteImport.ts`). Die Spalte
+*Abgleich* der Vorschau nennt den Stand: **neu** (wird angelegt, sein Planlauf startet),
+**ändert** (Titel, Gewerk, Planungsphase, Eingang Soll oder Datum der Ausgabe weichen ab – je
+Feld „…: … → …“; eine leere Zelle ändert nichts, das Gewerk zählt ohne Groß- und
+Kleinschreibung), **neuer Index** bzw. **neue Ausgabe** (der Eintrag hat einen aktuellen eigenen
+Planlauf und die Zeile einen anderen Index: neuer Planlauf auf demselben Weg wie *Neuer Index …*,
+mit dem *Eingang Soll* der Zeile – ohne Angabe ab heute; ein laufender Lauf wird abgebrochen, ein
+abgeschlossener bleibt) oder **unverändert** („schon in der Planliste“). Ein Index, den ein
+früherer Planlauf des Eintrags trug, gilt als älterer Stand der Liste und startet nichts. Ein
+Kästchen je Zeile entscheidet, was übernommen wird; vorgewählt sind Neues und Änderungen,
+Unverändertes lässt sich nicht wählen. Nennt die Datei eine Codierung mehrfach, zählt nur die
+erste Zeile – nichts wird doppelt angelegt.
+
+**Hinweise je Zeile** stehen unter der Bezeichnung: unbekannte Art („Art „…“ unbekannt – als Plan
+gelesen“), ein Gewerk, das das Projekt nicht führt, ein Datum, das sich nicht lesen lässt oder
+nicht gibt („31.02.2027“ – es wird nicht übernommen), eine Abweichung von der Plancodierung des
+Pflichtenhefts, eine Codierung, die in der Datei oder in KaPlan mehrfach vorkommt, und Schritte,
+für die der neue Planlauf nach der Besetzung keine Person fände („… ohne Person (…)“ mit der Zahl
+der Schritte und ihren Funktionen).
+Oberhalb der Tabelle zählt die Vorschau die Zeilen je Stand und die Zeilen mit Hinweisen; **Nur
+Zeilen mit Hinweis** blendet die übrigen aus. Die Abschlussmeldung nennt, was angelegt, geändert
+und mit neuem Index gestartet wurde, und die gestarteten Planläufe mit Schritten ohne Person
+(„… bitte die Besetzung im Reiter „Funktion“ prüfen.“).
 
 ### Planläufe im Projekt
 Der erste Reiter eines Projekts, **Planläufe**, zeigt Kennzahlen und die Planlaufliste. Je Eintrag
@@ -1219,9 +1274,10 @@ Code im Katalog hat (`projektCodeFehlt` in `domain/plancodierung.ts`).
   Projektname. Ohne Code bleibt sie leer – in der Kette und in der Druckfassung steht dort „…“, und
   die Planliste prüft die erste Stelle nicht; auch das leere Feld „Beispiel“ zeigt dort keinen
   fremden Code, sondern nur „Code“ (`istProjektKategorie`). Legt das
-  Pflichtenheft ein Schema fest, prüft die **Planliste** die Plancodierung jedes Plans
-  (`plancodePruefen`): Weicht sie ab, steht neben der Nummer ein oranges Warnzeichen, sein Tooltip
-  nennt die Gründe – unzulässige Zeichen (erlaubt sind a–z, A–Z, Ziffern, „-“ und „_“, die Endung
+  Pflichtenheft ein Schema fest, prüft die **Planliste** die Plancodierung jedes Plans und
+  Planverzeichnisses (`plancodePruefen`, `schemaHinweise`) – ebenso der Eintragsdialog beim
+  Eintippen und die Vorschau des Excel-Imports: Weicht sie ab, steht neben der Nummer ein oranges
+  Warnzeichen, sein Tooltip nennt die Gründe – unzulässige Zeichen (erlaubt sind a–z, A–Z, Ziffern, „-“ und „_“, die Endung
   .pdf zählt nicht), falsche Zahl der Kategorien (ohne den Index, den die Planliste in einem
   eigenen Feld führt, ist eine weniger erlaubt), Codes, die der Katalog nicht kennt (nur bei
   Katalogen mit Codes; nach „-“ ist die Gliederung frei), eine laufende Nummer mit falscher
@@ -2134,7 +2190,8 @@ src/
     dates.ts     Fristen- und Datumsrechnung
     xlsx.ts      Erzeugt Excel-Arbeitsmappen ohne externe Abhängigkeit (mit Zellformaten)
     xlsxLesen.ts Liest Excel- und CSV-Listen für die Importe (Zahlenformate aus Nullen wie „00000“
-                 behalten führende Nullen; Blätter über ihre Beziehung r:id zugeordnet, nicht
+                 behalten führende Nullen; datumPruefen unterscheidet unlesbare und ungültige
+                 Daten wie den 31.02.; Blätter über ihre Beziehung r:id zugeordnet, nicht
                  über die Nummer im Dateinamen; Zellen ohne Zellbezug folgen auf die vorige)
     print.ts     Druckausgabe als Grundlage der PDF-Fassung
     pwa.ts       Registrierung des Service Workers (danach „vorhalten“: Programmdateien für den
@@ -2199,7 +2256,9 @@ src/
         pflichtenheftVorlagen.ts  Mitgelieferte Vorlagen je Geschäftsbereich
         ablaufDiagramm.ts  Ablaufdiagramm eines Workflows als SVG (Anlage „Planläufe“)
         plancodierung.ts   Plancodierung: Kataloge lesen und schreiben, mitgelieferte Kataloge,
-                     Prüfung, Druckfassung
+                     Prüfung (auch der Codierungen der Planliste, doppelte), Druckfassung
+        planlisteImport.ts  Excel-Import der Planliste: Art lesen, Abgleich einer Zeile mit dem
+                     Bestand (neu, ändert, neuer Index, unverändert), Schritte ohne Person
       store/
         storage.ts   Persistenz (localStorage), Migration, Rohkopie vor der Umstellung, Sicherung
         katalogUmstellung.ts  Umstellung eines Bestands auf den Funktionskatalog (Stammdaten 7):
@@ -2216,7 +2275,9 @@ src/
                      auch einzeln), AbbruchDialog („Planlauf abbrechen“), NeuerIndexDialog
                      („Neuer Index …“ und die Rückfrage „Index geändert“), IndexStaende
                      (Planläufe eines Eintrags je Index), SeiteAuswahl, FunktionsFelder
-                     (Dialog einer Funktion), FunktionsListe (Zelle einer Funktion in den Listen) …)
+                     (Dialog einer Funktion), FunktionsListe (Zelle einer Funktion in den Listen),
+                     workflowAuswahl.ts (Workflow-Auswahl: Projektvarianten zuerst, zuletzt
+                     verwendeter vorgewählt) …)
     baubetrieb/  Bereich „Baubetriebsplanung“ (erster Entwurf)
       index.tsx  Einstiegspunkt samt Datenbestand des Bereichs
       App.tsx    Seitenleiste, Kopfzeile und Auswahl der Ansicht

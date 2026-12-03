@@ -13,7 +13,8 @@
  * Prüfungen je Zeile: unbekannte Art, unbekanntes Gewerk, unlesbares oder
  * ungültiges Datum, Abweichung von der Plancodierung des Pflichtenhefts und
  * Schritte, für die der neue Planlauf keine Person fände
- * (`schritteOhnePerson`); „Nur Zeilen mit Hinweis“ blendet die übrigen aus.
+ * (`schritteOhnePerson`). Die Hinweise stehen unter der Bezeichnung der
+ * Zeile; „Nur Zeilen mit Hinweis“ blendet die übrigen aus.
  * Die Abschlussmeldung nennt die gestarteten Läufe mit Schritten ohne Person.
  *
  * Übergeordnete Einträge werden über die Spalten „Planpaket“ und

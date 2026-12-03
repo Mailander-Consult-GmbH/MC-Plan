@@ -443,7 +443,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   (`padding: 0`, stehen so in einer Flucht mit nicht anklickbaren) – alles in `global.css`, nicht
   je Bereich per Inline-Style nachbessern. `xlsxLesen.ts` ordnet die Blätter einer Mappe über
   ihre Beziehung `r:id` (`xl/_rels/workbook.xml.rels`) zu, nicht über die Nummer im Dateinamen
-  (nur als Rückfall); Zellen ohne Zellbezug folgen auf die vorige.
+  (nur als Rückfall); Zellen ohne Zellbezug folgen auf die vorige. Ein Datum liest `datumLesen`;
+  wer melden will, warum eines fehlt, nimmt `datumPruefen` (`unlesbar` oder `ungueltig` wie der
+  31.02.). `Select` (`ui.tsx`) fasst aufeinanderfolgende Optionen mit gleicher `gruppe` zu einer
+  `optgroup` zusammen.
 * `src/bereiche/planlauf/`:
   * `domain/types.ts` Datenmodell (flache Listen in `AppData`, Verweise über IDs – außer: Schritte
     nennen ihre Funktion per `roleName`, Gewerke sind Namen; Umbenennungen müssen diese Stellen
@@ -465,7 +468,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     besetzte übergreifende gleichen Namens**, sonst die gemeinte; `kontaktFuerRolleUndGewerk`
     liefert danach die Person und ist die einzige Stelle, die Zuständigkeit, neue Planläufe,
     E-Mail-Regeln und Vorbelegungen fragen. `zustaendigkeitenNachziehen`: „von Hand“ gilt nur mit
-    Person),
+    Person). Das Gewerk zählt dort ohne Groß-/Kleinschreibung (`gleichesGewerk`,
+    `rolleDesGewerks` – auch in `funktionenFuerGewerk` und `seiteFuerSchritt`); gespeichert wird es
+    in der Schreibweise der Gewerkeliste (`gewerkWieInListe` – Eintragsdialog, Paket,
+    Sammelaktion, Import),
   * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen,
   * `domain/simulation.ts` Prognose, Basisplan und Rückwärtsrechnung – erledigt die Schritte mit
     `schrittStatusSetzen` und rechnet mit `recalcSollDaten`, also ohne eigene Regeln,
@@ -522,7 +528,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `GESCHAEFTSBEREICHE` (`domain/types.ts`) – ein neuer Geschäftsbereich braucht dort einen
     Eintrag und eine Vorlage. Dazu `domain/ablaufDiagramm.ts` (Ablaufdiagramm
     eines Workflows als SVG, allein über `gliedern`) und `domain/plancodierung.ts` (Kataloge,
-    `plancodePruefen` für die Planliste, Druckfassung; die Einträge einer Kategorie bleiben Text –
+    `plancodePruefen`, Druckfassung; die Codierungen der Planliste prüft allein `schemaHinweise` –
+    Pläne und Planverzeichnisse, nicht Planpakete, `codierungGeprueft` –, dieselbe Codierung
+    erkennt `codierungSchluessel`, doppelte nennt `gleicheCodierung`: Planliste, Eintragsdialog und
+    Import fragen nur diese; die Einträge einer Kategorie bleiben Text –
     der Editor `PlancodierungEditor.tsx`/`CodierungsKatalog.tsx` liest sie mit `eintraegeLesen` und
     schreibt sie mit `eintraegeSchreiben` verlustfrei zurück). Die G-Nummer (`Project.gNummer`) teilt das
     Register mit der Baubetriebsplanung (`RegisterProjekt.gNummer`, `null` = noch unbekannt),
@@ -555,6 +564,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     ändert, prüft je offenem Schritt, wer bisher an ihm stand (Person der gemeinten Funktion,
     `rolleFuerSchritt`), gegen `kontaktFuerRolleUndGewerk` danach – hatte er niemanden, gilt die
     neue Besetzung,
+  * `domain/planlisteImport.ts` Excel-Import der Planliste (`pages/projekt/PlaeneImport.tsx`):
+    `artLesen`, `zeileAbgleichen` (Stand je Zeile über die Codierung – `neu`, `aendern`, `index`,
+    `gleich`; ein neuer Index läuft über `neuerIndexStarten` wie im Dialog „Neuer Index“, nie als
+    zweiter Eintrag), `schritteOhnePerson` (über `kontaktFuerRolleUndGewerk`),
+  * `components/workflowAuswahl.ts` die Auswahl des Workflows für neue Planläufe
+    (`workflowOptionen`: Projektvarianten zuerst und gekennzeichnet; `zuletztVerwendeterWorkflow`:
+    der des jüngsten Planlaufs im Projekt) – Eintragsdialog, „Neuer Index“ und Import nutzen sie,
   * `lib/router.ts` Hash-Router, `pages/` Ansichten, `components/` fachliche Bausteine.
 * `src/bereiche/baubetrieb/` – gleich aufgebaut: `domain/workflow.ts` Standard-Workflows je Phase
   und Nachschlagen von Status (Anmeldungen verweisen per `statusId` auf einen Status; die

@@ -1,6 +1,7 @@
 /**
- * Auswahl des Workflows für neue Planläufe – im Eintragsdialog der Planliste
- * und im Excel-Import (Workflow für Einträge ohne Angabe).
+ * Auswahl des Workflows für neue Planläufe – im Eintragsdialog der Planliste,
+ * im Dialog „Neuer Index“ (nach „wie bisher“) und im Excel-Import (Workflow
+ * für Einträge ohne Angabe).
  *
  * Projektvarianten stehen zuerst und sind gekennzeichnet („Projektvariante“,
  * eigene Gruppe in der Auswahl), danach die übergreifenden Workflows.

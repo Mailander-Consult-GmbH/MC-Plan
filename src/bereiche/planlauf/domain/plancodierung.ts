@@ -25,6 +25,13 @@
  * Bahnsteig 1); was dahinter steht, ist frei. Ein Code mit „n“ als Platzhalter
  * („RHnn“ – „Rahmenblock Nr. nn“, an „Nr.“ in der Bezeichnung erkannt) gilt für
  * jede Ziffernfolge an dieser Stelle.
+ *
+ * Codierungen der Planliste: Geprüft werden Pläne und Planverzeichnisse
+ * (`codierungGeprueft`, `schemaHinweise`) – in der Planliste (Zahl, Filter
+ * „Weicht von der Plancodierung ab“, Ausgabe als Excel), live im
+ * Eintragsdialog und in der Vorschau des Excel-Imports. Dieselbe Codierung
+ * erkennt `codierungSchluessel` (ohne Groß-/Kleinschreibung und „.pdf“);
+ * `gleicheCodierung` nennt die Einträge, die sie schon tragen.
  */
 import { html } from '../../../shared/print';
 import type { CodierungsKategorie, DocumentKind, PlanDocument, Plancodierung } from './types';
