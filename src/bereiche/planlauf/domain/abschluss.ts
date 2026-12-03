@@ -6,7 +6,7 @@
  * So verhalten sich der Planlauf, die Übersichtslisten – Fristen, Dashboard,
  * Pläne – und die Simulation (domain/simulation.ts) identisch.
  */
-import { today } from '../../../shared/dates';
+import { formatDate, today } from '../../../shared/dates';
 import {
   aktuelleSchritte,
   anstehendeSchritte,
@@ -250,6 +250,8 @@ function ergebnis(
  * Danach werden Rücksprünge anderer Zweige nachgeholt, die fällig geworden sind
  * (siehe ausstehendeRuecksprunge).
  * „Offen“ bzw. „laufend“ an einem erledigten Schritt heißt Wieder öffnen.
+ * Die Meldung (Kurzmeldung der Oberfläche) nennt beim Erledigen einer
+ * Entscheidung die Antwort und ein Ist, das nicht heute ist.
  */
 export function schrittStatusSetzen(
   run: PlanRun,
@@ -274,10 +276,15 @@ export function schrittStatusSetzen(
   }
 
   const antwort = aktuell.typ === 'entscheidung' ? massgeblicheAntwort(aktuell) : undefined;
+  const ist = optionen.istDatum ?? aktuell.istDatum ?? heute;
+  // Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist
+  const meldung = `„${aktuell.name}“: ${STEP_STATUS_LABEL[status]}${
+    antwort && status === 'erledigt' ? ` mit „${antwort.text}“` : ''
+  }${ist !== heute ? ` am ${formatDate(ist)}` : ''}`;
   const abgeschlossenerSchritt: RunStep = {
     ...aktuell,
     status,
-    istDatum: optionen.istDatum ?? aktuell.istDatum ?? heute,
+    istDatum: ist,
     nachweisNummer: nachweisNummer !== undefined ? nachweisNummer : aktuell.nachweisNummer,
     gewaehlteAntwortId: antwort ? antwort.id : aktuell.gewaehlteAntwortId,
     abschlussInfo: abschlussInfoVon(aktuell, optionen.kontext, zeitpunkt),
@@ -297,7 +304,7 @@ export function schrittStatusSetzen(
       run,
       vorher,
       steps,
-      `Rücksprung zu „${ziel.name}“ – weiterer Durchlauf gestartet.`,
+      `${meldung} – Rücksprung zu „${ziel.name}“, weiterer Durchlauf gestartet.`,
       { art: 'zweig', zielId: ziel.id, ausloeserId: ausloeser.id, vorgaengerIds: [ausloeser.id], eintritte: eintritteVon(steps, run.steps) },
       rk,
     );
@@ -316,7 +323,7 @@ export function schrittStatusSetzen(
       run,
       vorher,
       steps,
-      `Rücksprung zu „${ziel.name}“ – weiterer Durchlauf gestartet.`,
+      `${meldung} – Rücksprung zu „${ziel.name}“, weiterer Durchlauf gestartet.`,
       {
         art: 'oben',
         zielId: ziel.id,
@@ -328,7 +335,7 @@ export function schrittStatusSetzen(
     );
   }
 
-  return ergebnis(run, vorher, statusAbgleichen(steps), `„${aktuell.name}“: ${STEP_STATUS_LABEL[status]}`, null, rk);
+  return ergebnis(run, vorher, statusAbgleichen(steps), meldung, null, rk);
 }
 
 /**

@@ -88,7 +88,7 @@ import {
 } from '../../../../shared/ui';
 import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
 import { EmailDialog } from '../../components/EmailDialog';
-import { useSchrittStatus } from '../../components/SchrittStatus';
+import { antwortWeg, useSchrittStatus } from '../../components/SchrittStatus';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { TerminnachweisKarte } from '../../components/Terminnachweis';
 import { ProtokollKarte } from '../../components/Protokoll';
@@ -165,6 +165,8 @@ export function PlanlaufDetail({
   /** Neustart: „neu“ – Workflow ändern; „umstellen“ – auf die aktuelle Fassung, erledigte Schritte übernehmen. */
   const [neustart, setNeustart] = useState<'neu' | 'umstellen' | null>(null);
   const { setzeStatus, nachweisDialog } = useSchrittStatus();
+  /** Ist je anstehendem Schritt für „Erledigt“ und „Überspringen“ – ohne Eintrag heute. */
+  const [istWahl, setIstWahl] = useState<Record<ID, string>>({});
   const [aufgeklappt, setAufgeklappt] = useState<string[]>([]);
   const [durchlaeufeOffen, setDurchlaeufeOffen] = useState<string[]>([]);
   /** Die Pläne eines Verzeichnisses sind zunächst zugeklappt. */
@@ -243,6 +245,25 @@ export function PlanlaufDetail({
 
   const waehleAntwort = (step: RunStep, antwortId: string) =>
     aenderungenAnwenden(run.id, [{ art: 'step', stepId: step.id, patch: { gewaehlteAntwortId: antwortId } }]);
+
+  /** Erledigt bzw. überspringt einen anstehenden Schritt mit dem Ist aus dem Feld daneben (Vorgabe heute). */
+  const abschliessen = (step: RunStep, status: 'erledigt' | 'uebersprungen') => {
+    const heute = today();
+    const ist = istWahl[step.id] ?? heute;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ist)) {
+      toast('Bitte das Ist-Datum angeben.');
+      return;
+    }
+    if (ist > heute) {
+      toast('Das Ist-Datum darf nicht in der Zukunft liegen.');
+      return;
+    }
+    setzeStatus(run, step, status, { istDatum: ist });
+    setIstWahl((alt) => {
+      const { [step.id]: _weg, ...rest } = alt;
+      return rest;
+    });
+  };
 
   /* ---------------- Ein Schritt ---------------- */
 
@@ -340,12 +361,6 @@ export function PlanlaufDetail({
             {step.antworten.map((a) => {
               const gewaehlt = massgeblicheAntwort(step)?.id === a.id;
               const gesetzt = step.gewaehlteAntwortId === a.id;
-              const ziel =
-                a.ziel === 'ende'
-                  ? 'beendet den Planlauf'
-                  : a.ziel
-                    ? `weiter mit „${run.steps.find((s) => s.id === a.ziel)?.name ?? '?'}“`
-                    : 'weiter mit dem nächsten Schritt';
               return (
                 <button
                   key={a.id}
@@ -353,10 +368,11 @@ export function PlanlaufDetail({
                   className={`antwort-chip ${gewaehlt ? 'gewaehlt' : ''}`}
                   onClick={() => waehleAntwort(step, a.id)}
                   disabled={!dauerhaftOffen}
-                  title={a.nacharbeit ? `${ziel} – führt zu Nacharbeit` : ziel}
+                  aria-pressed={gewaehlt}
+                  title={antwortWeg(run.steps, step.id, a)}
                 >
                   {a.text}
-                  {gesetzt ? ' ✓' : ''}
+                  {gesetzt ? <Icon name="check" size={12} /> : null}
                 </button>
               );
             })}
@@ -388,10 +404,26 @@ export function PlanlaufDetail({
 
         {dauerhaftOffen ? (
           <div className="step-actions">
-            <button type="button" className="btn btn-sm btn-primary" onClick={() => setzeStatus(run, step, 'erledigt')}>
-              <Icon name="check" size={13} /> Erledigt
+            <button type="button" className="btn btn-sm btn-primary" onClick={() => abschliessen(step, 'erledigt')}>
+              <Icon name="check" size={13} />{' '}
+              {step.typ === 'entscheidung' && massgeblicheAntwort(step)
+                ? `Erledigt mit „${massgeblicheAntwort(step)!.text}“`
+                : 'Erledigt'}
             </button>
-            <button type="button" className="btn btn-sm" onClick={() => setzeStatus(run, step, 'uebersprungen')}>
+            <label className="pl-ist-feld" title="Tag der Erledigung – höchstens heute">
+              <span>Ist</span>
+              <input
+                type="date"
+                className="input"
+                value={istWahl[step.id] ?? today()}
+                max={today()}
+                onChange={(e) => setIstWahl((alt) => ({ ...alt, [step.id]: e.target.value }))}
+              />
+            </label>
+            {step.eingangIst && (istWahl[step.id] ?? today()) < step.eingangIst ? (
+              <span className="pl-ist-warnung">vor dem Eingang ({formatDate(step.eingangIst)})</span>
+            ) : null}
+            <button type="button" className="btn btn-sm" onClick={() => abschliessen(step, 'uebersprungen')}>
               Überspringen
             </button>
             <button

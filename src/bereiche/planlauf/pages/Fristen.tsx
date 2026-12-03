@@ -28,7 +28,7 @@ export function Fristen({
   projectId?: string;
 }) {
   const { data } = useStore();
-  const { setzeStatus, nachweisDialog } = useSchrittStatus();
+  const schrittStatus = useSchrittStatus();
   const [filter, setFilter] = useState<Filter>('alle');
   const [suche, setSuche] = useState('');
   const [mail, setMail] = useState<{ project: Project; run: PlanRun; step: RunStep } | null>(null);
@@ -196,11 +196,7 @@ export function Fristen({
                       >
                         <Icon name="mail" size={13} /> Erinnern
                       </button>{' '}
-                      <ErledigtButton
-                        run={f.run}
-                        step={f.step}
-                        onErledigen={(run, step) => setzeStatus(run, step, 'erledigt')}
-                      />
+                      <ErledigtButton runId={f.run.id} stepIds={[f.step.id]} aktionen={schrittStatus} />
                     </td>
                   </tr>
                 );
@@ -215,7 +211,7 @@ export function Fristen({
       {mail ? (
         <EmailDialog project={mail.project} run={mail.run} step={mail.step} onClose={() => setMail(null)} />
       ) : null}
-      {nachweisDialog}
+      {schrittStatus.nachweisDialog}
     </div>
   );
 }

@@ -28,7 +28,7 @@ export function sichtbareProjekte(projects: Project[], archiviert: Set<string>):
 
 export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
   const { data } = useStore();
-  const { setzeStatus, nachweisDialog } = useSchrittStatus();
+  const schrittStatus = useSchrittStatus();
   const [mail, setMail] = useState<{ project: Project; run: PlanRun; step: RunStep } | null>(null);
   const archiviert = useArchivierte('planlauf');
   const projekte = sichtbareProjekte(data.projects, archiviert);
@@ -141,11 +141,7 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                       >
                         <Icon name="mail" size={13} />
                       </button>{' '}
-                      <ErledigtButton
-                        run={f.run}
-                        step={f.step}
-                        onErledigen={(run, step) => setzeStatus(run, step, 'erledigt')}
-                      />
+                      <ErledigtButton runId={f.run.id} stepIds={[f.step.id]} aktionen={schrittStatus} />
                     </td>
                   </tr>
                 ))}
@@ -237,7 +233,7 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
       {mail ? (
         <EmailDialog project={mail.project} run={mail.run} step={mail.step} onClose={() => setMail(null)} />
       ) : null}
-      {nachweisDialog}
+      {schrittStatus.nachweisDialog}
     </div>
   );
 }

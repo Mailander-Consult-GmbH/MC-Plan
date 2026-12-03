@@ -14,7 +14,8 @@
  *
  * Stehen in parallelen Zweigen mehrere Schritte eines Laufs an, zeigt „Nächster
  * Schritt“ den führenden (frühestes Soll) mit „+n parallel“; Erinnern und der
- * Erledigt-Haken fragen dann nach dem Schritt.
+ * Erledigt-Haken fragen dann nach dem Schritt. Der Haken (ErledigtButton) fragt
+ * bei Entscheidungen außerdem die Antwort und in jedem Fall den Tag.
  */
 import { Fragment, useRef, useState } from 'react';
 import { abbruchHinweis } from '../domain/engine';
@@ -49,7 +50,7 @@ import { useStore } from '../store/store';
 import { AmpelBadge, AngekuendigtBadge, DocKindIcon, RunStatusBadge } from './common';
 import { BuendelnDialog } from './BuendelnDialog';
 import { EmailDialog } from './EmailDialog';
-import { useSchrittStatus } from './SchrittStatus';
+import { ErledigtButton, useSchrittStatus } from './SchrittStatus';
 import { ConfirmDialog, EmptyState, Progress, alsKlickZeile } from '../../../shared/ui';
 import { useToast } from '../../../shared/toast';
 import { Icon } from '../../../shared/icons';
@@ -115,19 +116,18 @@ export function PlanlaufListe({
 }) {
   const { data, planHerausloesen } = useStore();
   const toast = useToast();
-  const { setzeStatus, nachweisDialog } = useSchrittStatus();
+  const schrittStatus = useSchrittStatus();
   /** Plan, der aus dem laufenden Lauf seines Verzeichnisses herausgelöst werden soll. */
   const [herausloesen, setHerausloesen] = useState<{ plan: PlanDocument; lauf: PlanRun } | null>(null);
   /** Verzeichnis, dessen einzeln laufende Pläne wieder gebündelt werden sollen. */
   const [buendeln, setBuendeln] = useState<PlanDocument | null>(null);
   const [mail, setMail] = useState<{ run: PlanRun; step: RunStep } | null>(null);
   /**
-   * Stehen mehrere Schritte an, fragt ein kleines Menü am Erledigt-Haken bzw.
-   * an der Erinnern-Schaltfläche nach dem Schritt (AufklappMenue am Knopf in
-   * `wahlKnopf`).
+   * Stehen mehrere Schritte an, fragt ein kleines Menü an der
+   * Erinnern-Schaltfläche nach dem Schritt (AufklappMenue am Knopf in
+   * `wahlKnopf`); der Erledigt-Haken fragt selbst (ErledigtButton).
    */
   const [schrittWahl, setSchrittWahl] = useState<{
-    art: 'erledigt' | 'mail';
     run: PlanRun;
     schritte: RunStep[];
   } | null>(null);
@@ -281,17 +281,16 @@ export function PlanlaufListe({
    * Öffnet das Menü zur Schrittwahl an der angeklickten Schaltfläche; ein
    * zweiter Klick auf dieselbe schließt es wieder.
    */
-  const schrittWaehlen = (art: 'erledigt' | 'mail', run: PlanRun, schritte: RunStep[], ziel: HTMLElement) => {
+  const schrittWaehlen = (run: PlanRun, schritte: RunStep[], ziel: HTMLElement) => {
     if (schrittWahl && wahlKnopf.current === ziel) {
       setSchrittWahl(null);
       return;
     }
     wahlKnopf.current = ziel;
-    setSchrittWahl({ art, run, schritte });
+    setSchrittWahl({ run, schritte });
   };
   /** Ist das Menü zur Schrittwahl an diesem Knopf offen? */
-  const wahlOffen = (art: 'erledigt' | 'mail', run: PlanRun) =>
-    schrittWahl?.art === art && schrittWahl.run.id === run.id;
+  const wahlOffen = (run: PlanRun) => schrittWahl?.run.id === run.id;
 
   /** Person eines Schritts für Anzeige und Tooltip. */
   const personVon = (step: RunStep) => {
@@ -601,37 +600,17 @@ export function PlanlaufListe({
                 }
                 aria-label="Erinnerung vorbereiten"
                 aria-haspopup={weitere.length > 0 ? 'menu' : undefined}
-                aria-expanded={weitere.length > 0 ? wahlOffen('mail', run) : undefined}
+                aria-expanded={weitere.length > 0 ? wahlOffen(run) : undefined}
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (weitere.length > 0) schrittWaehlen('mail', run, schritte, e.currentTarget);
+                  if (weitere.length > 0) schrittWaehlen(run, schritte, e.currentTarget);
                   else setMail({ run, step });
                 }}
               >
                 <Icon name="mail" size={13} />
               </button>{' '}
-              {/* Ein Knopf für einen wie für mehrere anstehende Schritte: Steht nach der Wahl im
-                  Menü nur noch einer an, bleibt er dasselbe Element, und der Fokus kehrt zu ihm
-                  zurück (AufklappMenue) */}
-              <button
-                type="button"
-                className="btn btn-sm btn-haken"
-                title={
-                  weitere.length > 0
-                    ? `${schritte.length} Schritte stehen an – welcher ist erledigt?`
-                    : `„${step.name}“ als erledigt vermerken`
-                }
-                aria-label="Schritt als erledigt vermerken"
-                aria-haspopup={weitere.length > 0 ? 'menu' : undefined}
-                aria-expanded={weitere.length > 0 ? wahlOffen('erledigt', run) : undefined}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (weitere.length > 0) schrittWaehlen('erledigt', run, schritte, e.currentTarget);
-                  else setzeStatus(run, step, 'erledigt');
-                }}
-              >
-                <Icon name="check" size={13} />
-              </button>
+              {/* Der Haken fragt nach Schritt, Antwort und Tag (ErledigtButton) */}
+              <ErledigtButton runId={run.id} stepIds={schritte.map((s) => s.id)} aktionen={schrittStatus} />
             </>
           ) : null}
         </td>
@@ -908,7 +887,7 @@ export function PlanlaufListe({
       {schrittWahl ? (
         <AufklappMenue
           anker={wahlKnopf}
-          titel={schrittWahl.art === 'erledigt' ? 'Welcher Schritt ist erledigt?' : 'Erinnerung zu welchem Schritt?'}
+          titel="Erinnerung zu welchem Schritt?"
           eintraege={schrittWahl.schritte.map((s) => ({
             key: s.id,
             inhalt: (
@@ -920,10 +899,9 @@ export function PlanlaufListe({
               </>
             ),
             onWaehle: () => {
-              const { art, run } = schrittWahl;
+              const { run } = schrittWahl;
               setSchrittWahl(null);
-              if (art === 'erledigt') setzeStatus(run, s, 'erledigt');
-              else setMail({ run, step: s });
+              setMail({ run, step: s });
             },
           }))}
           onSchliessen={(fokusZurueck) => {
@@ -935,7 +913,7 @@ export function PlanlaufListe({
       {mail ? (
         <EmailDialog project={project} run={mail.run} step={mail.step} onClose={() => setMail(null)} />
       ) : null}
-      {nachweisDialog}
+      {schrittStatus.nachweisDialog}
       {buendeln ? <BuendelnDialog verzeichnis={buendeln} onClose={() => setBuendeln(null)} /> : null}
       {herausloesen ? (
         <ConfirmDialog

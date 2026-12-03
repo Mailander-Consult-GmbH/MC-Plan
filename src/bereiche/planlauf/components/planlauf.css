@@ -191,9 +191,14 @@
 .pl-zustaendig-haken { color: var(--gruen-text); display: flex; }
 .pl-zustaendig-haken.offen { color: var(--text-tertiary); }
 
-/* Erledigt-Haken mit Auswahl bei mehreren anstehenden Schritten; das Menü ist
+/* Erledigt-Haken (ErledigtButton) mit Menü für Schritt, Antwort und Tag; das Menü ist
    das gemeinsame AufklappMenue (.aufklapp-menue, src/shared/menue.tsx). */
 .pl-haken { display: inline-flex; }
+
+/* Ist neben „Erledigt“ am anstehenden Schritt (Vorgabe und Höchstwert heute) */
+.pl-ist-feld { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+.pl-ist-feld .input { width: auto; padding: 3px 8px; font-size: 12px; }
+.pl-ist-warnung { font-size: 12px; color: var(--orange-text); }
 
 @media (max-width: 640px) {
   .pl-zustaendig { grid-template-columns: 22px minmax(0, 1fr); }
