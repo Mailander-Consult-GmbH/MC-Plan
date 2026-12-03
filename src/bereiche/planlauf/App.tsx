@@ -50,7 +50,11 @@ export function App() {
   const markierte = sichtbareProjekte(data.projects, archiviert);
   const aktiveAnzahl = data.projects.filter((p) => !archiviert.has(p.id)).length;
   const markierteIds = markierte.map((p) => p.id);
+  // Zähler der Seitenleiste – je über die markierten Projekte (ohne Markierung alle)
   const todos = eigeneTodos(data, markierteIds).length;
+  const fristen = offeneFristen(data, markierteIds);
+  /** Überfällige Schritte – dieselbe Menge wie „Fristen & Erinnerungen“ mit dem Filter „Überfällig“. */
+  const ueberfaellig = fristen.filter((f) => f.ampel === 'ueberfaellig');
   const projekt =
     route.view === 'projekt' || route.view === 'planlauf'
       ? data.projects.find((p) => p.id === route.projectId)
@@ -80,7 +84,17 @@ export function App() {
           label="Übersicht"
           aktiv={route.view === 'dashboard'}
           badge={todos > 0 ? String(todos) : undefined}
+          badgeTitel={anzahlText(todos, 'eigener anstehender Schritt', 'eigene anstehende Schritte')}
           onClick={() => gehe({ view: 'dashboard' })}
+        />
+        <NavItem
+          icon="frist"
+          label="Fristen & Erinnerungen"
+          aktiv={route.view === 'fristen'}
+          badge={ueberfaellig.length > 0 ? String(ueberfaellig.length) : undefined}
+          badgeTitel={anzahlText(ueberfaellig.length, 'überfälliger Schritt', 'überfällige Schritte')}
+          badgeAlarm
+          onClick={() => gehe({ view: 'fristen' })}
         />
         <NavItem icon="projekt" label="Projekte" aktiv={route.view === 'projekte'} onClick={() => gehe({ view: 'projekte' })} />
         <NavItem
@@ -112,7 +126,7 @@ export function App() {
             {markierte.length < aktiveAnzahl ? <span className="tertiary"> (markierte)</span> : null}
           </div>
           {markierte.map((p) => {
-            const offen = offeneFristen(data, [p.id]).filter((f) => f.ampel === 'ueberfaellig').length;
+            const offen = ueberfaellig.filter((f) => f.project.id === p.id).length;
             return (
               <NavItem
                 key={p.id}
@@ -121,6 +135,7 @@ export function App() {
                 label={p.name}
                 aktiv={projekt?.id === p.id}
                 badge={offen > 0 ? String(offen) : undefined}
+                badgeTitel={anzahlText(offen, 'überfälliger Schritt', 'überfällige Schritte')}
                 badgeAlarm
                 onClick={() => gehe({ view: 'projekt', projectId: p.id, tab: 'uebersicht' })}
               />
@@ -264,12 +279,18 @@ export function App() {
   );
 }
 
+/** „1 überfälliger Schritt“, „3 überfällige Schritte“ – Klartext eines Zählers. */
+function anzahlText(n: number, einzahl: string, mehrzahl: string): string {
+  return `${n} ${n === 1 ? einzahl : mehrzahl}`;
+}
+
 function NavItem({
   icon,
   label,
   nummer,
   aktiv,
   badge,
+  badgeTitel,
   badgeAlarm,
   unter,
   offen,
@@ -281,6 +302,11 @@ function NavItem({
   nummer?: string;
   aktiv: boolean;
   badge?: string;
+  /**
+   * Was der Zähler zählt, im Klartext („3 überfällige Schritte“) – als Tooltip
+   * und für Hilfstechnik, auch in der eingeklappten Leiste.
+   */
+  badgeTitel?: string;
   badgeAlarm?: boolean;
   /** Unterpunkt einer aufklappbaren Gruppe (eingerückt). */
   unter?: boolean;
@@ -288,12 +314,16 @@ function NavItem({
   offen?: boolean;
   onClick: () => void;
 }) {
+  const name = nummer ? `${nummer} ${label}` : label;
+  // Mit Zähler nennen Tooltip und Name des Knopfs auch, was gezählt wird
+  const mitZaehler = badge && badgeTitel ? `${name} – ${badgeTitel}` : name;
   return (
     <button
       type="button"
       className={`nav-item ${aktiv ? 'active' : ''} ${unter ? 'unter' : ''}`}
       onClick={onClick}
-      title={nummer ? `${nummer} ${label}` : label}
+      title={mitZaehler}
+      aria-label={badge && badgeTitel ? mitZaehler : undefined}
       aria-expanded={offen}
     >
       {aktiv ? <NavAktiv /> : null}
@@ -308,7 +338,11 @@ function NavItem({
       ) : (
         <span className="nav-label">{label}</span>
       )}
-      {badge ? <span className={`nav-badge ${badgeAlarm ? 'alert' : ''}`}>{badge}</span> : null}
+      {badge ? (
+        <span className={`nav-badge ${badgeAlarm ? 'alert' : ''}`} title={badgeTitel} aria-label={badgeTitel}>
+          {badge}
+        </span>
+      ) : null}
       {offen !== undefined ? (
         <span className={`nav-pfeil ${offen ? 'offen' : ''}`}>
           <Icon name="chevron" size={13} />

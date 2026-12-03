@@ -1,5 +1,5 @@
 /**
- * Projekteinstellungen: Projektdaten, Stammdaten, Fristen und Erinnerungen, Export, Archivieren und Löschen.
+ * Projekteinstellungen: Projektdaten, Stammdaten, Fristenrechnung, E-Mails (Absender), Export, Archivieren und Löschen.
  * Die E-Mail-Vorlagen gelten für alle Projekte und stehen auf der Seite „Vorlagen“ – hier nur der Verweis.
  */
 import { useState } from 'react';
@@ -63,10 +63,21 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
 
       <StammdatenKarte project={project} />
 
+      {/* Grundlage der Soll-Termine und der Ampel; „Fristen & Erinnerungen“ heißt die Fristenliste der Seitenleiste */}
       <Card>
-        <CardHeader titel="Fristen & Erinnerungen" sub="Grundlage der Soll-Termin-Berechnung" />
+        <CardHeader titel="Fristenrechnung" sub="Grundlage der Soll-Termine und der Ampel" />
         <div className="card-pad">
           <div className="form-grid">
+            <Field label="Zählweise">
+              <label className="checkbox" style={{ paddingTop: 7 }}>
+                <input
+                  type="checkbox"
+                  checked={s.fristenInArbeitstagen}
+                  onChange={(e) => setSettings({ fristenInArbeitstagen: e.target.checked })}
+                />
+                In Arbeitstagen rechnen (Mo–Fr, ohne Feiertage)
+              </label>
+            </Field>
             {/* Die Vorlaufzeit zählt wie die Fristen in Arbeits- bzw. Kalendertagen (zaehlweise.vorlaufVon) */}
             <Field
               label={`Vorlaufzeit „fällig“ (${tageEinheit(s.fristenInArbeitstagen)})`}
@@ -77,22 +88,6 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
                 onChange={(v) => setSettings({ erinnerungVorlaufTage: Number(v.replace(/\D/g, '')) || 0 })}
                 inputMode="numeric"
               />
-            </Field>
-            <Field label="Fristenrechnung">
-              <label className="checkbox" style={{ paddingTop: 7 }}>
-                <input
-                  type="checkbox"
-                  checked={s.fristenInArbeitstagen}
-                  onChange={(e) => setSettings({ fristenInArbeitstagen: e.target.checked })}
-                />
-                In Arbeitstagen rechnen (Mo–Fr, ohne Feiertage)
-              </label>
-            </Field>
-            <Field label="Absendername" hint="wird als {{absender}} in E-Mails eingesetzt">
-              <TextInput value={s.absenderName} onChange={(v) => setSettings({ absenderName: v })} />
-            </Field>
-            <Field label="Absender-E-Mail">
-              <TextInput value={s.absenderEmail} onChange={(v) => setSettings({ absenderEmail: v })} type="email" />
             </Field>
             <Field label="Feiertage" full hint="Werden bei der Fristenrechnung in Arbeitstagen übersprungen.">
               <div className="row wrap" style={{ gap: 6, marginBottom: 8 }}>
@@ -132,6 +127,24 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
       </Card>
 
       <Card>
+        <CardHeader titel="E-Mails" sub="Absender in diesem Projekt; die Texte stehen projektübergreifend unter „Vorlagen“" />
+        <div className="card-pad stack">
+          <div className="form-grid">
+            <Field label="Absendername" hint="wird als {{absender}} in E-Mails eingesetzt">
+              <TextInput value={s.absenderName} onChange={(v) => setSettings({ absenderName: v })} />
+            </Field>
+            <Field label="Absender-E-Mail">
+              <TextInput value={s.absenderEmail} onChange={(v) => setSettings({ absenderEmail: v })} type="email" />
+            </Field>
+          </div>
+          <Callout icon="i">
+            Die Standardtexte der E-Mails stehen unter <strong>Vorlagen</strong> in der Seitenleiste. Sie gelten
+            für alle Projekte; Absender und Fristenrechnung bleiben projektbezogen.
+          </Callout>
+        </div>
+      </Card>
+
+      <Card>
         <CardHeader
           titel="Export"
           sub="Planläufe als Excel-Datei oder PDF ausgeben"
@@ -145,16 +158,6 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
           <p className="small muted">
             Auswahl der Einträge nach Planpaketen gegliedert, wahlweise als Kurz- oder Langfassung – auch über „Export“ im Reiter „Planläufe“.
           </p>
-        </div>
-      </Card>
-
-      <Card>
-        <CardHeader titel="E-Mail-Texte" sub="Projektübergreifend im Reiter „Vorlagen“ gepflegt" />
-        <div className="card-pad">
-          <Callout icon="i">
-            Die Standardtexte der E-Mails stehen unter <strong>Vorlagen</strong> in der Seitenleiste. Sie gelten
-            für alle Projekte; Absender und Vorlaufzeit bleiben projektbezogen.
-          </Callout>
         </div>
       </Card>
 
