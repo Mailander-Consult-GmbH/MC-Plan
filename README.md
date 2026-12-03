@@ -277,9 +277,9 @@ Größenänderung des Fensters und ein zweiter Klick auf den Knopf schließen es
 Wahl kehrt der Fokus an den Knopf zurück, sofern es ihn noch gibt – öffnet die Wahl einen
 Dialog, steht er dort und kehrt erst nach dessen Schließen zurück. Verschwindet der Knopf mit
 seiner Zeile (ein erledigter Schritt verlässt die Liste), hält `fokusInListeHalten`
-(`src/shared/fokus.ts`) den Fokus in der Liste – siehe *Erledigt-Haken*. Der Erledigt-Haken einer Zeile
-der Planlaufliste bleibt dabei derselbe Knopf, auch wenn nach der Wahl nur noch ein Schritt
-ansteht (dann fragt er gleich nach Antwort bzw. Tag).
+(`src/shared/fokus.ts`) den Fokus in der Liste – siehe *Erledigt-Haken*. Der Erledigt-Haken
+einer Zeile der Planlaufliste bleibt dabei derselbe Knopf, auch wenn nach der Wahl nur noch ein
+Schritt ansteht (dann fragt er gleich nach Antwort bzw. Tag).
 
 Dialoge sind ebenfalls ein gemeinsamer Baustein (`Modal` in `src/shared/ui.tsx`). Beim Öffnen
 behält ein Feld mit `autoFocus` den Fokus; sonst bekommt ihn das erste Eingabefeld (Text, Zahl,
@@ -432,11 +432,12 @@ oder **Neue Person anlegen**: Sie übernimmt die Funktion, die bisherige bleibt 
 Projekt. Die neue Person bekommt Vorname, Nachname, E-Mail und jedes Feld, das im Formular geändert
 wurde; was unverändert zur bisherigen Person selbst gehört (Anrede, Telefon, Mobil, Notiz), bleibt
 leer, und unveränderte Angaben ihrer Organisation (Firma, OE, Anschrift, SharePoint-Links) gehen nur
-mit, solange die Firma dieselbe bleibt (`angabenFuerNeuePerson` in `domain/besetzung.ts`). Was nicht übernommen wird, nennt
-die Rückfrage („Nicht übernommen werden Anrede, Telefon und Notiz von …“). Führt das Projekt die neue
-Person schon, fragt danach „Person schon im Projekt“ – die abgelöste Person zählt dabei nicht mit,
-und die vorhandene wird nur mit dem Eingegebenen ergänzt, nicht mit Angaben der bisherigen. Von den
-Personen ohne Funktion aus pflegt der Dialog ausdrücklich die Angaben der Person und fragt nicht.
+mit, solange die Firma dieselbe bleibt (`angabenFuerNeuePerson` in `domain/besetzung.ts`). Was
+nicht übernommen wird, nennt die Rückfrage („Nicht übernommen werden Anrede, Telefon und Notiz
+von …“). Führt das Projekt die neue Person schon, fragt danach „Person schon im Projekt“ – die
+abgelöste Person zählt dabei nicht mit, und die vorhandene wird nur mit dem Eingegebenen ergänzt,
+nicht mit Angaben der bisherigen. Von den Personen ohne Funktion aus pflegt der Dialog
+ausdrücklich die Angaben der Person und fragt nicht.
 
 Gibt eine Besetzung **offene Schritte laufender Planläufe an eine andere Person**, fragt der Dialog
 „Zuständigkeit wechselt“ vorher, wie viele es sind und wie viele davon gerade anstehen („Damit gehen
@@ -1086,9 +1087,10 @@ Seite, Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
   steht das Feld **Ist** (Vorgabe heute, höchstens heute; liegt es vor dem Eingang, steht „vor dem
   Eingang (…)“ daneben). Verlangt der Schritt eine Freigabe- bzw. Prüfbericht-Nr., fragt danach der
   Dialog *… erfassen* mit diesem Ist; wird er abgebrochen, bleibt das gewählte Ist im Feld stehen –
-  zurück auf heute geht es erst, wenn der Schritt erledigt ist. Bei einer Entscheidung heißt der Knopf nach der gewählten Antwort
-  („Erledigt mit „Ja““); die Antworten zeigen ihren Weg als Tooltip. An eigenen Schritten fehlt
-  *Erinnern*, an einem eigenen Versandschritt steht **Versandmail …**.
+  zurück auf heute geht es erst, wenn der Schritt erledigt ist. Bei einer Entscheidung heißt der
+  Knopf nach der gewählten Antwort („Erledigt mit „Ja““); die Antworten zeigen ihren Weg als
+  Tooltip. An eigenen Schritten fehlt *Erinnern*, an einem eigenen Versandschritt steht
+  **Versandmail …**.
 * Abgeschlossene Schritte bieten **Wieder öffnen …**. Der Dialog fragt nach der Art: **Korrektur**
   (Fehlbedienung – das Ist entfällt, Nachfolger, die dadurch nicht mehr anstehen, warten wieder;
   nur solange kein Nachfolger ein Ist hat) oder **Erneute Bearbeitung** (ab diesem Schritt beginnt
