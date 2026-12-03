@@ -7,8 +7,9 @@
  *
  * Statusfilter (über die Adresse vorwählbar, `startFilter` – so öffnen die
  * Kacheln der Übersicht die Liste), Gliederung nach Dringlichkeit, Projekt oder
- * Person/Firma, Filter nach Projekt, Funktion, Person/Firma, Gewerk, Seite und
- * letzter Erinnerung, dazu die Suche. Mehrfachauswahl: „Erinnern …“ öffnet
+ * Person/Firma, Filter nach Projekt, Funktion, Person/Firma, Gewerk (in der
+ * Schreibweise der Gewerkeliste, gewerkWieInListe – „lst“ eines älteren Eintrags
+ * steht unter „LST“), Seite und letzter Erinnerung, dazu die Suche. Mehrfachauswahl: „Erinnern …“ öffnet
  * SammelErinnern mit den gewählten Schritten – auch aus mehreren Projekten, je
  * E-Mail-Adresse eine E-Mail. Einzeln: „Erinnern“ – nicht an die eigene Person;
  * an einem eigenen Versandschritt „Versandmail …“
@@ -16,7 +17,16 @@
  * Gliederung, Filter und Auswahl sind Zustand der Ansicht, nicht der Adresse.
  */
 import { useMemo, useState, type ReactNode } from 'react';
-import { AMPEL_LABEL, aktuelleSchritte, offeneFristen, seiteFuerSchritt, type Ampel, type FristEintrag } from '../domain/engine';
+import {
+  AMPEL_LABEL,
+  aktuelleSchritte,
+  gewerkWieInListe,
+  gewerkeFuerProjekt,
+  offeneFristen,
+  seiteFuerSchritt,
+  type Ampel,
+  type FristEintrag,
+} from '../domain/engine';
 import { formatDate } from '../../../shared/dates';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { SEITE_LABEL, type Contact, type PlanDocument, type PlanRun, type Project, type RunStep, type Seite } from '../domain/types';
@@ -98,10 +108,12 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
   const archiviert = useArchivierte('planlauf');
   const zeilen = useMemo((): Zeile[] => {
     const ids = sichtbareProjekte(data.projects, archiviert).map((p) => p.id);
+    const gewerkListen = new Map(ids.map((id) => [id, gewerkeFuerProjekt(data, id)]));
     return offeneFristen(data, ids).map((f) => {
       const doc = data.documents.find((d) => d.id === f.run.documentId);
       const kontakt = data.contacts.find((c) => c.id === f.step.contactId);
-      const gewerk = doc?.gewerk ?? '';
+      // In der Schreibweise der Gewerkeliste: Ein älterer Eintrag mit „lst“ steht unter „LST“
+      const gewerk = gewerkWieInListe(gewerkListen.get(f.project.id) ?? [], doc?.gewerk ?? '');
       const rollen = data.roles.filter((r) => r.projectId === f.project.id);
       const person = kontakt
         ? kontakt.email.trim().toLowerCase() || `${personName(kontakt)}|${kontakt.firma}`.toLowerCase()
