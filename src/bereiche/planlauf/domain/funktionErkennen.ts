@@ -52,7 +52,8 @@ const ohneZeichen = (s: string) =>
  * 3. eine gleichbedeutende Bezeichnung (`synonymVon`) in diesem Gewerk;
  * 4. die volle Bezeichnung mit dem Gewerk im Text („Planprüfer TK“, auch mit
  *    früherer oder gleichbedeutender Bezeichnung) – nennt die Zeile ein
- *    Gewerk, muss es dasselbe sein;
+ *    Gewerk, muss es dasselbe sein; nicht, wenn der Text selbst das Kürzel
+ *    mehrerer Funktionen ist („PSV OLA“ – dann gilt Schritt 5);
  * 5. ein eindeutiges Kürzel („PSV KIB“; mit Gewerk der Zeile auch ohne den
  *    Gewerkzusatz, „PSt“ im Gewerk KIB). Tragen es mehrere Funktionen, gilt
  *    ohne Gewerk der Zeile die eine übergreifende darunter, sonst keine.
@@ -92,7 +93,11 @@ export function funktionErkennen(rollen: readonly Role[], text: string, gewerk: 
     const vorn = voll.slice(0, -ende.length).trim();
     return gleich(r.name, vorn) || gleich(r.name, umbenannt(vorn, r.gewerk)) || gleich(r.name, synonymVon(vorn));
   });
-  if (mitGewerk.length === 1) {
+  // Ist der Text selbst das Kürzel mehrerer Funktionen („PSV OLA“: Planprüfer und Planprüfer Erdung), gilt er nicht
+  // als volle Bezeichnung – über die gleichbedeutende Bezeichnung („PSV“ = Planprüfer) würde sonst doch geraten
+  const kuerzelVieler =
+    rollen.filter((r) => r.kuerzel.trim() && gleich(r.kuerzel, t) && (gewerk === null || (r.gewerk ?? '') === gewerk)).length > 1;
+  if (mitGewerk.length === 1 && !kuerzelVieler) {
     const r = mitGewerk[0];
     return gefunden(r, 'voll', gewerk ? '' : `„${t}“ erkannt als „${r.name}“ im Gewerk ${r.gewerk}`);
   }
