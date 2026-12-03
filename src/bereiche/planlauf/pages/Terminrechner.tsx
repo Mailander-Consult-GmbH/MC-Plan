@@ -21,6 +21,7 @@ import {
   fristText,
   hauptLabel,
   mitWochentag,
+  planerstellungKnappText,
   tageText,
   terminBerechnen,
   terminDruckHtml,
@@ -348,6 +349,7 @@ function ErgebnisInhalt({
 
   const r = ergebnis;
   const rueck = r.richtung === 'rueckwaerts';
+  const knapp = planerstellungKnappText(r, arbeitstage, zielName);
   const haupt = rueck ? r.anker : r.ende;
   const zeilen: [string, string][] = [];
   if (rueck) {
@@ -390,6 +392,15 @@ function ErgebnisInhalt({
           Frühestes Ende bei {r.ankerArt === 'uebergabe' ? 'Übergabe' : 'Start'} heute
           {r.vergangenheit.anker !== today() ? ` (${mitWochentag(r.vergangenheit.anker)})` : ''}:{' '}
           <strong>{mitWochentag(r.vergangenheit.fruehestesEnde)}</strong>
+          {knapp ? (
+            <>
+              . {knapp.voll} <strong>{knapp.ende}</strong>.
+            </>
+          ) : null}
+        </Callout>
+      ) : knapp ? (
+        <Callout ton="warn" icon="!">
+          {knapp.satz} {knapp.voll} <strong>{knapp.ende}</strong>.
         </Callout>
       ) : null}
       {r.datumVorHeute ? (
