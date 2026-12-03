@@ -305,6 +305,11 @@ function ZuordnenDialog({
       { tage: string; grund: string }
     >;
     for (const z of a.verzugZuordnung) start[z.seite] = { tage: String(z.tage), grund: z.grund };
+    // Ohne Zuordnung von Hand schlägt der Grund eines Solls von Hand den Grund seiner Seite vor
+    const sollSeite = a.sollSeite ?? a.seite;
+    if (a.verzugZuordnung.length === 0 && a.sollManuell && a.sollGrund && sollSeite) {
+      start[sollSeite] = { ...start[sollSeite], grund: a.sollGrund };
+    }
     return start;
   });
   const zahl = (s: Seite) => Number(werte[s].tage.replace(/\D/g, '')) || 0;
@@ -538,7 +543,7 @@ export function nachweisBlaetter(
         a.frist,
         a.basisFrist ?? 'nicht im Basisplan',
         datum(a.soll),
-        a.sollManuell ? 'ja' : '',
+        a.sollManuell ? (a.sollGrund ? `ja – ${a.sollGrund}` : 'ja') : '',
         datum(a.ist),
         a.dauer ?? '',
         a.abweichung,

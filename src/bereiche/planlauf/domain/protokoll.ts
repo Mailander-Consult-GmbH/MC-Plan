@@ -36,6 +36,16 @@ import {
   type VerzugAnteil,
 } from './types';
 
+/** Grund und Seite eines Solls von Hand, wie das Protokoll sie nennt – leer ohne Angaben. */
+function sollAngaben(s: Pick<RunStep, 'sollGrund' | 'sollSeite'>): string {
+  return [
+    s.sollGrund?.trim() ? `Grund: ${s.sollGrund.trim()}` : '',
+    s.sollSeite ? `auf Wunsch von ${SEITE_LABEL[s.sollSeite]}` : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
 /** Rahmen eines Protokolleintrags. */
 export interface ProtokollRahmen {
   bearbeiter: string;
@@ -158,7 +168,10 @@ export function laufAenderungenProtokollieren(
       schreibe(`Eingang von „${s.name}“ geändert: ${datum(a.eingangIst)} → ${datum(s.eingangIst)}`, s.id);
     }
     if (s.sollManuell && (!a.sollManuell || a.sollDatum !== s.sollDatum)) {
-      schreibe(`Soll von „${s.name}“ von Hand gesetzt: ${datum(s.sollDatum)}`, s.id);
+      const zusatz = sollAngaben(s);
+      schreibe(`Soll von „${s.name}“ von Hand gesetzt: ${datum(s.sollDatum)}${zusatz ? ` (${zusatz})` : ''}`, s.id);
+    } else if (s.sollManuell && a.sollManuell && sollAngaben(a) !== sollAngaben(s)) {
+      schreibe(`Angaben zum Soll von „${s.name}“ geändert: ${sollAngaben(s) || 'ohne Grund'}`, s.id);
     } else if (!s.sollManuell && a.sollManuell) {
       schreibe(`Soll von „${s.name}“ wird wieder berechnet`, s.id);
     }

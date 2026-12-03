@@ -924,8 +924,24 @@ export interface RunStep {
    * Außerhalb des Verlaufs leer – außer einem von Hand gesetzten Soll.
    */
   sollDatum: ISODate | null;
-  /** true, sobald der Nutzer das Soll-Datum manuell gesetzt hat – nur zusammen mit einem Datum. */
+  /**
+   * true, sobald der Nutzer das Soll-Datum manuell gesetzt hat – nur zusammen
+   * mit einem Datum. Ein Soll von Hand ist keine Abweichung vom Workflow
+   * (`abweichung` bleibt unberührt).
+   */
   sollManuell: boolean;
+  /**
+   * Nur mit sollManuell, freiwillig: Grund des Solls von Hand. Steht im
+   * Änderungsprotokoll, im Posten „Soll von Hand“ des Terminnachweises und
+   * als Vorschlag in dessen Zuordnung von Hand.
+   */
+  sollGrund?: string;
+  /**
+   * Nur mit sollManuell, freiwillig: auf Wunsch welcher Seite das Soll von Hand
+   * gesetzt wurde. Belegt den Posten „Soll von Hand“ im Terminnachweis vor –
+   * ohne Angabe die Seite der Funktion des Schritts.
+   */
+  sollSeite?: Seite | null;
   istDatum: ISODate | null;
   /**
    * Fester, tatsächlicher Eingang: gesetzt, sobald der Schritt ansteht – aus dem
@@ -1005,6 +1021,10 @@ export interface SchrittDurchlauf {
   eingangGeschaetzt: boolean;
   soll: ISODate | null;
   sollManuell: boolean;
+  /** Siehe RunStep.sollGrund. */
+  sollGrund?: string;
+  /** Siehe RunStep.sollSeite. */
+  sollSeite?: Seite | null;
   ist: ISODate | null;
   status: StepStatus;
   fristTage: number;

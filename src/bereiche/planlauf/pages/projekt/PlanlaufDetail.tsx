@@ -58,6 +58,7 @@ import {
   type ProcessTemplateStep,
   type Project,
   type RunStep,
+  type Seite,
   type StepType,
   type VersandAnliegen,
 } from '../../domain/types';
@@ -335,7 +336,7 @@ export function PlanlaufDetail({
           <span className={kuenftig ? 'pl-voraussichtlich' : ''}>
             Soll: {kuenftig ? 'voraussichtlich ' : ''}
             <b>{formatDate(step.sollDatum)}</b>
-            {step.sollManuell ? ' (von Hand)' : ''}
+            {step.sollManuell ? (step.sollGrund ? ` (von Hand: ${step.sollGrund})` : ' (von Hand)') : ''}
           </span>
           {erledigt || step.istDatum ? (
             <span>
@@ -1074,7 +1075,7 @@ function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahm
               </span>
               <span>
                 Soll: <b>{formatDate(h.soll)}</b>
-                {h.sollManuell ? ' (von Hand)' : ''}
+                {h.sollManuell ? (h.sollGrund ? ` (von Hand: ${h.sollGrund})` : ' (von Hand)') : ''}
               </span>
               <span>
                 Ist: <b>{formatDate(h.ist)}</b>
@@ -1541,6 +1542,9 @@ type SchrittForm = {
   fristTage: number;
   sollManuell: boolean;
   sollDatum: string;
+  /** Freiwillig: Grund und Seite eines Solls von Hand (siehe RunStep.sollGrund/sollSeite). */
+  sollGrund: string;
+  sollSeite: Seite | null;
   istDatum: string;
   eingangIst: string;
   nachweisNummer: string;
@@ -1587,6 +1591,8 @@ function SchrittDialog({
     fristTage: step?.fristTage ?? 5,
     sollManuell: step?.sollManuell ?? false,
     sollDatum: step?.sollDatum ?? today(),
+    sollGrund: step?.sollGrund ?? '',
+    sollSeite: step?.sollSeite ?? null,
     istDatum: step?.istDatum ?? '',
     eingangIst: step?.eingangIst ?? '',
     nachweisNummer: step?.nachweisNummer ?? '',
@@ -1658,12 +1664,12 @@ function SchrittDialog({
 
   const anwenden = (mitNachfolgern: boolean) => {
     if (!step) return;
+    // Ein Soll von Hand ist keine Abweichung vom Workflow – es zählt nicht mit
     const veraendert =
       form.name !== step.name ||
       form.fristTage !== step.fristTage ||
       form.roleName !== step.roleName ||
-      form.typ !== step.typ ||
-      form.sollManuell !== step.sollManuell;
+      form.typ !== step.typ;
     const patch: Partial<RunStep> = {
       name: form.name.trim(),
       typ: form.typ,
@@ -1673,6 +1679,8 @@ function SchrittDialog({
       fristTage: Number(form.fristTage) || 0,
       sollManuell: form.sollManuell,
       sollDatum: form.sollManuell ? form.sollDatum : step.sollDatum,
+      sollGrund: form.sollManuell && form.sollGrund.trim() ? form.sollGrund.trim() : undefined,
+      sollSeite: form.sollManuell && form.sollSeite ? form.sollSeite : undefined,
       bemerkung: form.bemerkung,
       nachweis: form.nachweis,
       versandAnliegen: form.versandAnliegen,
@@ -1931,7 +1939,11 @@ function SchrittDialog({
           </div>
         ) : null}
         {step ? (
-          <Field label="Soll-Termin festsetzen" full hint="Überschreibt die Fristenrechnung ab diesem Schritt.">
+          <Field
+            label="Soll-Termin festsetzen"
+            full
+            hint="Überschreibt die Fristenrechnung ab diesem Schritt – keine Abweichung vom Workflow."
+          >
             <label className="checkbox">
               <input
                 type="checkbox"
@@ -1942,10 +1954,35 @@ function SchrittDialog({
             </label>
             {form.sollManuell ? (
               <div style={{ marginTop: 8 }}>
-                <TextInput value={form.sollDatum ?? ''} onChange={(v) => set('sollDatum', v)} type="date" />
+                <TextInput
+                  value={form.sollDatum ?? ''}
+                  onChange={(v) => set('sollDatum', v)}
+                  type="date"
+                  aria-label="Soll-Termin"
+                />
               </div>
             ) : null}
           </Field>
+        ) : null}
+        {step && form.sollManuell ? (
+          <>
+            <Field label="Grund (freiwillig)" hint="steht im Änderungsprotokoll und im Terminnachweis">
+              <TextInput
+                value={form.sollGrund}
+                onChange={(v) => set('sollGrund', v)}
+                placeholder="z. B. Fristverlängerung vereinbart"
+                aria-label="Grund des Solls von Hand"
+              />
+            </Field>
+            <Field label="Auf Wunsch von (freiwillig)" hint="belegt im Terminnachweis die Seite vor">
+              <Select
+                value={form.sollSeite ?? ''}
+                onChange={(v) => set('sollSeite', (v || null) as Seite | null)}
+                placeholder="– Seite der Funktion –"
+                options={(Object.keys(SEITE_LABEL) as Seite[]).map((s) => ({ value: s, label: SEITE_LABEL[s] }))}
+              />
+            </Field>
+          </>
         ) : null}
         <Field label="Bemerkung" full>
           <TextArea value={form.bemerkung} onChange={(v) => set('bemerkung', v)} rows={2} />

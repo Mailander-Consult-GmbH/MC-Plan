@@ -80,6 +80,21 @@ export function verzugBisHeute(step: Pick<RunStep, 'sollDatum'>, rahmen: Zeitrah
 }
 
 /** Soll nach der Fristregel: Eingang + Frist, bei Arbeitstagen mindestens der nächste Arbeitstag. */
+/**
+ * Vorbelegte Seite des Postens „Soll von Hand“: die Seite, auf deren Wunsch das
+ * Soll gesetzt wurde, sonst die Seite der Funktion des Schritts.
+ */
+function sollHandSeite(a: Pick<NachweisAusfuehrung, 'sollSeite' | 'seite'>): Seite | null {
+  return a.sollSeite ?? a.seite;
+}
+
+/** Text des Postens „Soll von Hand“ – mit dem angegebenen Grund. */
+function sollHandText(a: Pick<NachweisAusfuehrung, 'sollGrund'>): string {
+  return a.sollGrund.trim()
+    ? `Soll von Hand gesetzt – ${a.sollGrund.trim()}`
+    : 'Soll von Hand gesetzt (vereinbarte Fristverlängerung)';
+}
+
 function fristSoll(eingang: ISODate, frist: number, rahmen: Zeitrahmen): ISODate {
   return rahmen.arbeitstage
     ? naechsterArbeitstag(addDays(eingang, frist, true, rahmen.feiertage), rahmen.feiertage)
@@ -123,6 +138,10 @@ export interface NachweisAusfuehrung {
   eingangGeschaetzt: boolean;
   soll: ISODate | null;
   sollManuell: boolean;
+  /** Grund des Solls von Hand (leer ohne Angabe, siehe RunStep.sollGrund). */
+  sollGrund: string;
+  /** Auf Wunsch welcher Seite das Soll von Hand gesetzt wurde (siehe RunStep.sollSeite). */
+  sollSeite: Seite | null;
   /** Ist bzw. bei laufenden und künftigen Ausführungen das voraussichtliche Ende. */
   ist: ISODate | null;
   frist: number;
@@ -455,6 +474,8 @@ export function terminnachweis(
         eingangGeschaetzt: h.eingangGeschaetzt,
         soll: h.soll,
         sollManuell: h.sollManuell,
+        sollGrund: h.sollManuell ? (h.sollGrund ?? '') : '',
+        sollSeite: h.sollManuell ? (h.sollSeite ?? null) : null,
         ist: h.ist,
         frist: h.fristTage,
         antwort: h.antwort,
@@ -484,6 +505,8 @@ export function terminnachweis(
       eingangGeschaetzt: s.eingangGeschaetzt ?? false,
       soll: s.sollDatum,
       sollManuell: s.sollManuell,
+      sollGrund: s.sollManuell ? (s.sollGrund ?? '') : '',
+      sollSeite: s.sollManuell ? (s.sollSeite ?? null) : null,
       ist: s.istDatum,
       frist: s.fristTage,
       antwort: antwort?.text ?? null,
@@ -521,6 +544,8 @@ export function terminnachweis(
         eingangGeschaetzt: jetzt ? (s?.eingangGeschaetzt ?? false) : false,
         soll: a.soll,
         sollManuell: jetzt ? Boolean(s?.sollManuell) : false,
+        sollGrund: jetzt && s?.sollManuell ? (s.sollGrund ?? '') : '',
+        sollSeite: jetzt && s?.sollManuell ? (s.sollSeite ?? null) : null,
         ist: a.ist,
         frist: a.frist,
         antwort: a.antwort,
@@ -705,7 +730,7 @@ export function terminnachweis(
         : 'Eingang später als der Abschluss des Vorgängers',
     );
     const sollVerschoben = a.soll ? t(fs, a.soll) : 0;
-    if (a.sollManuell) neuerPosten(liste, a, 'soll_hand', sollVerschoben, a.seite, 'Soll von Hand gesetzt (vereinbarte Fristverlängerung)');
+    if (a.sollManuell) neuerPosten(liste, a, 'soll_hand', sollVerschoben, sollHandSeite(a), sollHandText(a));
     else neuerPosten(liste, a, 'planaenderung', sollVerschoben, 'auftraggeber', 'Soll abweichend von Eingang + Frist (Kalender geändert)');
     const abw = a.soll ? t(a.soll, a.i) : 0;
     if (geplant) {
@@ -824,7 +849,7 @@ export function terminnachweis(
         a.mitEingangSoll ? 'Eingang Soll gegenüber dem Basisplan verschoben' : 'Termin des ersten Schritts gegenüber dem Basisplan verschoben',
       );
     }
-    if (a.sollManuell && a.soll) neuerPosten(liste, a, 'soll_hand', t(ohneHand, a.soll), a.seite, 'Soll von Hand gesetzt (vereinbarte Fristverlängerung)');
+    if (a.sollManuell && a.soll) neuerPosten(liste, a, 'soll_hand', t(ohneHand, a.soll), sollHandSeite(a), sollHandText(a));
     // Gemessen wird am Soll von Hand, sonst am Soll ab dem Start – die drei Posten ergeben zusammen geplant → Ist
     const abw = a.soll ? t(a.sollManuell ? a.soll : ohneHand, a.i) : 0;
     neuerPosten(liste, a, 'frist', abw, a.seite, abw >= 0 ? (a.mitEingangSoll ? 'Eingang nach dem Eingang Soll' : 'Frist überschritten') : 'Vor dem Soll erledigt');
