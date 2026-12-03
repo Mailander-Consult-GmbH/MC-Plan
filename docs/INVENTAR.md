@@ -125,7 +125,8 @@ geöffnet werden?“) mit „Korrektur“ – nur solange kein Nachfolger ein Is
 (`wiederOeffnenArt` in `abschluss.ts`) – oder „Erneute Bearbeitung“ mit
 „Eingang des neuen Durchlaufs“; Store `wiederOeffnen`. Jede Zeile **Anpassen**
 („Schritt anpassen“: Bezeichnung, Art, Funktion, zuständige Person – „– laut
-Funktion –“ –, Frist, Eingang, „Ist-Termin“ nur bei erledigten Schritten,
+Funktion –“ –, Frist mit der Einheit des Projekts – `Frist (…)` mit Arbeitstage bzw. Kalendertage
+aus `tageEinheit` in `src/bereiche/planlauf/domain/zaehlweise.ts` –, Eingang, „Ist-Termin“ nur bei erledigten Schritten,
 „Soll-Termin festsetzen“ – „Überschreibt die Fristenrechnung ab diesem Schritt –
 keine Abweichung vom Workflow.“, dazu „Grund (freiwillig)“ und „Auf Wunsch von
 (freiwillig)“ mit „– Seite der Funktion –“ (`sollGrund`, `sollSeite` in

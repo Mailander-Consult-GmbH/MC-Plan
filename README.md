@@ -838,8 +838,9 @@ jeweiligen Lauf und sind als solche gekennzeichnet.
 * **Zählweise:** Was der Bereich an Fristen, Verzug und Abstand zum Soll zeigt, zählt in der
   Zählweise des Projekts und schreibt die Einheit aus – „Frist: 15 Arbeitstage“, „5 Arbeitstage
   überfällig“, „in 3 Kalendertagen“, „heute fällig“, „morgen fällig“: in Übersicht, Fristenliste,
-  Planlaufliste, Planlauf (auch frühere Durchläufe und Protokoll), Terminnachweis, Export
-  (Kurzfassung), `{{frist}}` und `{{verzug}}`, Workflow-Editor und Workflow-Liste
+  Planlaufliste, Planlauf (auch frühere Durchläufe, Protokoll und das Feld *Frist* unter
+  *Anpassen*, beschriftet mit Arbeitstage bzw. Kalendertage), Terminnachweis, Export (Kurzfassung),
+  `{{frist}}` und `{{verzug}}`, Workflow-Editor (Einheit im Feld *Frist*) und Workflow-Liste
   („35 Arbeitstage im Standardverlauf“). Wo kein Projekt die Zählweise festlegt – bei den
   projektübergreifenden Workflows –, steht „Tage (Arbeits- oder Kalendertage nach Projekt)“. Liegt
   zwischen heute und einem Soll kein Arbeitstag (ein Soll von Hand am Wochenende), nennt der Text
