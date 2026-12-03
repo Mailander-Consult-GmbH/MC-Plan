@@ -598,6 +598,46 @@
 .wf-hinweis-knopf.sperrt { background: var(--red-soft); }
 .wf-ok { display: inline-flex; align-items: center; gap: 5px; color: var(--gruen-text); font-weight: 600; }
 
+/* Tabelle „Schritte und Fristen“ (SchrittTabelle) ---------------------- */
+.wf-tabelle-karte { max-width: 1100px; }
+.wf-tabelle td { padding-top: 8px; padding-bottom: 8px; vertical-align: top; }
+/* Die Bezeichnung bekommt den meisten Platz; Frist und Nachweis so breit wie nötig */
+.wf-tabelle td:nth-child(2) { width: 46%; min-width: 220px; }
+.wf-tabelle td:nth-child(3) { width: 30%; min-width: 180px; }
+.wf-tabelle td:nth-child(5) { width: 180px; min-width: 180px; }
+.wf-tabelle-frist { width: 96px; }
+.wf-tabelle-frist .input { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
+.wf-tabelle-nr {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+  padding: 2px 6px;
+  border: none;
+  border-radius: var(--rund-s);
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--marke-text);
+  cursor: pointer;
+}
+.wf-tabelle-nr:hover { background: var(--accent-soft); }
+.wf-tabelle-aktiv td { background: var(--accent-soft); }
+.wf-tabelle-lage { margin-top: 4px; font-size: 11.5px; color: var(--text-tertiary); }
+.wf-tabelle-warnung { display: flex; gap: 5px; margin-top: 4px; font-size: 11.5px; line-height: 1.35; color: var(--orange-text); }
+.wf-tabelle-warnung > svg { flex: none; margin-top: 1px; }
+.wf-tabelle .wf-tabelle-gruppe td {
+  padding-top: 10px;
+  padding-bottom: 6px;
+  background: var(--fill-gruppe);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.wf-tabelle .wf-tabelle-summe td { font-size: 12.5px; color: var(--text-secondary); vertical-align: middle; }
+.wf-tabelle .wf-tabelle-summe td:last-child { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+
 /* Ablauf-Vorschau (AblaufVorschau.tsx) -------------------------------- */
 .wf-vorschau { display: flex; align-items: center; flex-wrap: wrap; row-gap: 6px; min-width: 0; }
 .wf-vorschau-knoten {

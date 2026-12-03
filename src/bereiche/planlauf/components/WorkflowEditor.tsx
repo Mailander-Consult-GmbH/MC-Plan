@@ -11,6 +11,9 @@
  * einem Zweig heraus stehen als Text auf der Karte, nie als Linie. Block und
  * Zweige tragen ihren Namen im Kopf (bearbeitet im Abschnitt „Parallel“ der
  * Schrittdetails; ein Klick auf den Kopf der Containerkarte führt dorthin).
+ * Statt des Bilds zeigt „Schritte und Fristen“ alle Schritte als Tabelle
+ * (Nr., Bezeichnung, Funktion, Frist, Nachweis – direkt änderbar, mit der
+ * Summe im Standardverlauf; `SchrittTabelle`).
  * Rechts stehen die Schrittdetails des gewählten Schritts,
  * ohne Auswahl die Übersicht über den Workflow. Im Abschnitt „E-Mails“ der
  * Schrittdetails stehen die E-Mail-Regeln des Schritts – wann, an wen, mit
@@ -94,7 +97,7 @@ import { NACH_PROJEKT, tageEinheit, tageText } from '../domain/zaehlweise';
 import { newId, useStore } from '../store/store';
 import { kuerzelDerBezeichnung } from '../../../gemeinsam/funktionskatalog';
 import { useToast } from '../../../shared/toast';
-import { ConfirmDialog } from '../../../shared/ui';
+import { ConfirmDialog, Segmented } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import './workflowEditor.css';
 
@@ -226,6 +229,8 @@ export function WorkflowEditor({
     anfangsSchritte.length === 1 && !anfangsSchritte[0].name ? anfangsSchritte[0].id : null,
   );
   const [menuOffen, setMenuOffen] = useState(false);
+  /** Ansicht der Arbeitsfläche: Ablaufbild oder Tabelle „Schritte und Fristen“. */
+  const [ansicht, setAnsicht] = useState<'bild' | 'tabelle'>('bild');
   const [verwerfenFrage, setVerwerfenFrage] = useState(false);
   const [hover, setHover] = useState<ID | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -533,6 +538,14 @@ export function WorkflowEditor({
             {untertitel ? <div className="wf-kopf-sub">{untertitel}</div> : null}
           </div>
           <div className="wf-werkzeuge">
+            <Segmented
+              value={ansicht}
+              onChange={setAnsicht}
+              options={[
+                { value: 'bild', label: 'Ablaufbild' },
+                { value: 'tabelle', label: 'Schritte und Fristen' },
+              ]}
+            />
             <span className="wf-kennzahl">
               {schritteText(steps.length)}
               {bloecke > 0 ? ` · ${bloeckeText(bloecke)}` : ''} · {tage(dauer, arbeitstage)} im Standardverlauf
@@ -647,6 +660,19 @@ export function WorkflowEditor({
                   </button>
                 </div>
               </div>
+            ) : ansicht === 'tabelle' ? (
+              <SchrittTabelle
+                steps={steps}
+                gliederung={gliederung}
+                bildFolge={bildFolge}
+                auswahl={gewaehlt?.id ?? null}
+                dauer={dauer}
+                bloecke={bloecke}
+                arbeitstage={arbeitstage}
+                hinweise={hinweise}
+                onAuswahl={setAuswahl}
+                onSchrittAendern={schrittAendern}
+              />
             ) : (
               <Ablaufbild
                 steps={steps}
@@ -677,6 +703,13 @@ export function WorkflowEditor({
             </>
           ) : null}
         </div>
+
+        {/* Vorschläge für die Funktion – Schrittdetails und Tabelle teilen sich die Liste */}
+        <datalist id="wf-rollen">
+          {rollenListe.map((r) => (
+            <option key={r} value={r} />
+          ))}
+        </datalist>
 
         <footer className="wf-fuss">
           <span className="wf-fuss-info">
@@ -1724,11 +1757,6 @@ function SchrittDetails({
             placeholder="z. B. Fachplaner"
             onChange={(e) => onSchrittAendern(step.id, (s) => funktionSetzen(s, e.target.value), `${step.id}:rolle`)}
           />
-          <datalist id="wf-rollen">
-            {rollenListe.map((r) => (
-              <option key={r} value={r} />
-            ))}
-          </datalist>
         </label>
         {funktionsHinweise.map((h) => (
           <div key={h.text} className="wf-funktion-hinweis" role="status">
@@ -1750,13 +1778,9 @@ function SchrittDetails({
           <label className="wf-feld">
             <span>Frist</span>
             <span className="wf-mit-einheit">
-              <input
-                className="input"
-                inputMode="numeric"
-                value={step.fristTage}
-                onChange={(e) =>
-                  aendern({ fristTage: Number(e.target.value.replace(/\D/g, '')) || 0 }, `${step.id}:frist`)
-                }
+              <FristEingabe
+                wert={step.fristTage}
+                onWert={(fristTage) => aendern({ fristTage }, `${step.id}:frist`)}
               />
               <span title={arbeitstage === null ? NACH_PROJEKT : undefined}>{tageEinheit(arbeitstage)}</span>
             </span>
@@ -2141,6 +2165,213 @@ function SchrittDetails({
 }
 
 /* ------------------------------------------------------------------ */
+/* Frist-Feld                                                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Feld für eine Frist in Tagen (0–999): Es darf beim Tippen leer sein, ohne
+ * auf „0“ zu springen – der Workflow rechnet dann mit 0, beim Verlassen steht
+ * „0“ im Feld. Ändert sich der Wert von außen (Rückgängig, das andere Feld
+ * derselben Frist), zeigt das Feld ihn.
+ */
+function FristEingabe({ wert, onWert, label }: { wert: number; onWert: (tage: number) => void; label?: string }) {
+  const [text, setText] = useState(String(wert));
+  if (text !== String(wert) && !(text === '' && wert === 0)) setText(String(wert));
+  return (
+    <input
+      className="input"
+      inputMode="numeric"
+      aria-label={label}
+      value={text}
+      onChange={(e) => {
+        const ziffern = e.target.value.replace(/\D/g, '').slice(0, 3);
+        const tage = ziffern === '' ? 0 : Number(ziffern);
+        // Führende Nullen entfallen („07“ → „7“), leer bleibt leer
+        setText(ziffern === '' ? '' : String(tage));
+        if (tage !== wert) onWert(tage);
+      }}
+      onBlur={() => {
+        if (text === '') setText('0');
+      }}
+    />
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Tabelle „Schritte und Fristen“                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Alle Schritte als Tabelle in der Reihenfolge des Ablaufbilds –
+ * Standardverlauf, Abweichungen, nicht erreichbare Schritte – mit Nr.,
+ * Bezeichnung, Funktion, Frist und Nachweis, direkt änderbar (dieselben
+ * Rückgängig-Schritte wie in den Schrittdetails). Unter dem Standardverlauf
+ * steht seine Summe (je Block der längste Zweig, `dauerImStandardverlauf`).
+ * „Nr.“ öffnet den Schritt in den Schrittdetails.
+ */
+function SchrittTabelle({
+  steps,
+  gliederung,
+  bildFolge,
+  auswahl,
+  dauer,
+  bloecke,
+  arbeitstage,
+  hinweise,
+  onAuswahl,
+  onSchrittAendern,
+}: {
+  steps: ProcessTemplateStep[];
+  gliederung: Gliederung;
+  bildFolge: ID[];
+  auswahl: ID | null;
+  dauer: number;
+  bloecke: number;
+  arbeitstage: boolean | null;
+  hinweise: Hinweis[];
+  onAuswahl: (id: ID) => void;
+  onSchrittAendern: (id: ID, f: (s: ProcessTemplateStep) => ProcessTemplateStep, feld?: string | null) => void;
+}) {
+  const index = new Map(steps.map((s, i) => [s.id, i]));
+  const imStandard = new Set(gliederung.haupt);
+  const unerreichbar = new Set(gliederung.unerreichbar);
+  const gruppen = [
+    { titel: 'Standardverlauf', ids: bildFolge.filter((id) => imStandard.has(id)), summe: true },
+    { titel: 'Abweichungen', ids: bildFolge.filter((id) => !imStandard.has(id) && !unerreichbar.has(id)), summe: false },
+    { titel: 'Nicht erreichbar', ids: bildFolge.filter((id) => unerreichbar.has(id)), summe: false },
+  ].filter((g) => g.ids.length > 0);
+  /** Lage im parallelen Block: „Prüfung · Fachprüfung“ bzw. „Parallel · Zweig 2“. */
+  const lageText = (s: ProcessTemplateStep) => {
+    if (!s.parallel) return '';
+    const b = gliederung.bloecke[s.parallel.block];
+    const z = b?.zweige[s.parallel.zweig];
+    return `${b?.name || 'Parallel'} · ${zweigTitel(z?.name ?? '', s.parallel.zweig)}`;
+  };
+  const einheit = tageEinheit(arbeitstage);
+
+  const zeile = (id: ID) => {
+    const i = index.get(id);
+    if (i === undefined) return null;
+    const s = steps[i];
+    const entscheidung = s.typ === 'entscheidung';
+    const funktion = hinweise.find((h) => h.stepId === s.id && h.funktion)?.funktion;
+    const lage = lageText(s);
+    return (
+      <tr key={s.id} className={auswahl === s.id ? 'wf-tabelle-aktiv' : ''}>
+        <td>
+          <button
+            type="button"
+            className="wf-tabelle-nr"
+            onClick={() => onAuswahl(s.id)}
+            title="In den Schrittdetails öffnen"
+            aria-label={`Schritt ${nr(i)} in den Schrittdetails öffnen`}
+          >
+            <span className={`wf-typ ${s.typ}`}>
+              <Icon name={entscheidung ? 'raute' : 'aufgabe'} size={12} />
+            </span>
+            {nr(i)}
+          </button>
+        </td>
+        <td>
+          <input
+            className={`input ${s.name.trim() ? '' : 'wf-pflicht'}`}
+            value={s.name}
+            placeholder="Bezeichnung fehlt"
+            aria-label={`Bezeichnung von Schritt ${nr(i)}`}
+            onChange={(e) => onSchrittAendern(s.id, (x) => ({ ...x, name: e.target.value }), `${s.id}:name`)}
+          />
+          {lage ? <div className="wf-tabelle-lage">{lage}</div> : null}
+        </td>
+        <td>
+          <input
+            className="input"
+            list="wf-rollen"
+            value={s.roleName}
+            placeholder="keine Funktion"
+            aria-label={`Funktion von Schritt ${nr(i)}`}
+            onChange={(e) => onSchrittAendern(s.id, (x) => funktionSetzen(x, e.target.value), `${s.id}:rolle`)}
+          />
+          {funktion ? (
+            <div className="wf-tabelle-warnung">
+              <Icon name="warnung" size={12} />
+              <span>{funktion.text}</span>
+            </div>
+          ) : null}
+        </td>
+        <td className="wf-tabelle-frist">
+          <FristEingabe
+            wert={s.fristTage}
+            label={`Frist von Schritt ${nr(i)} in ${tageEinheit(arbeitstage)}n`}
+            onWert={(fristTage) => onSchrittAendern(s.id, (x) => ({ ...x, fristTage }), `${s.id}:frist`)}
+          />
+        </td>
+        <td>
+          <select
+            className="select"
+            value={s.nachweis}
+            aria-label={`Nachweis von Schritt ${nr(i)}`}
+            onChange={(e) => onSchrittAendern(s.id, (x) => ({ ...x, nachweis: e.target.value as Nachweis }))}
+          >
+            {Object.entries(NACHWEIS_LABEL).map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </td>
+      </tr>
+    );
+  };
+
+  return (
+    <div className="card wf-tabelle-karte">
+      <div className="card-header">
+        <div style={{ minWidth: 0 }}>
+          <h2>Schritte und Fristen</h2>
+          <div className="sub">
+            In der Reihenfolge des Ablaufbilds. Bezeichnung, Funktion, Frist und Nachweis lassen sich hier ändern; „Nr.“
+            öffnet die Schrittdetails.
+          </div>
+        </div>
+      </div>
+      <div className="table-scroll">
+        <table className="table wf-tabelle">
+          <thead>
+            <tr>
+              <th>Nr.</th>
+              <th>Bezeichnung</th>
+              <th>Funktion</th>
+              <th title={arbeitstage === null ? NACH_PROJEKT : undefined}>Frist ({einheit})</th>
+              <th>Nachweis</th>
+            </tr>
+          </thead>
+          <tbody>
+            {gruppen.flatMap((g) => [
+              <tr key={`gruppe:${g.titel}`} className="wf-tabelle-gruppe">
+                <td colSpan={5}>{g.titel}</td>
+              </tr>,
+              ...g.ids.map(zeile),
+              ...(g.summe
+                ? [
+                    <tr key="summe" className="wf-tabelle-summe">
+                      <td colSpan={3}>
+                        Summe im Standardverlauf
+                        {bloecke > 0 ? ' – je Block der längste Zweig' : ''}
+                        {arbeitstage === null ? ` (${NACH_PROJEKT})` : ''}
+                      </td>
+                      <td colSpan={2}>{tage(dauer, arbeitstage)}</td>
+                    </tr>,
+                  ]
+                : []),
+            ])}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Übersicht ohne gewählten Schritt                                    */
 /* ------------------------------------------------------------------ */
 
@@ -2308,6 +2539,7 @@ function Uebersicht({
         <h4>Bedienung</h4>
         <ul className="wf-tipps">
           <li>Karte anklicken, um den Schritt zu bearbeiten.</li>
+          <li>„Schritte und Fristen“ oben zeigt alle Schritte als Tabelle – Fristen lassen sich dort in einem Zug ändern.</li>
           <li>„+“ zwischen zwei Karten fügt dort eine Aufgabe ein – auch im Zweig eines parallelen Blocks.</li>
           <li>Parallele Zweige: „Schritt hinzufügen“ → „Parallele Zweige“ oder in den Schrittdetails „Parallel dazu ausführen“.</li>
           <li>Ein Klick auf den Kopf eines Blocks führt zu „Name des Blocks“; Zweige erhalten in den Schrittdetails einen Namen.</li>
