@@ -1121,9 +1121,11 @@ export function PlanDialog({
       if (runId) oeffneLauf(runId);
       return;
     }
-    // Ein angelegtes Verzeichnis, das der Eintrag nicht nutzt, entfällt wie beim Schließen
-    if (neuesVerzeichnis && neuesVerzeichnis !== genutzt) deleteDocument(neuesVerzeichnis);
-    setNeuesVerzeichnis(null);
+    // Ein aus der Auswahl angelegtes Verzeichnis gehört zum Bestand, sobald ein Eintrag es nutzt.
+    // Nutzte dieser es nicht (etwa nach „Neuer Index …“ für eine vorhandene Codierung), bleibt es
+    // für den nächsten Eintrag gewählt und entfällt erst beim Schließen – gelöscht, während das
+    // Formular es noch nennt, hinge der nächste Plan an einem Verzeichnis, das es nicht mehr gibt.
+    if (neuesVerzeichnis && neuesVerzeichnis === genutzt) setNeuesVerzeichnis(null);
     // Das Gewerk bleibt – in der Schreibweise, in der es gespeichert wurde
     setForm((f) => ({ ...f, gewerk: texte.gewerk, nummer: '', titel: '', index: '', eingangSoll: '', datum: '', bemerkung: '' }));
     setStart(today());
