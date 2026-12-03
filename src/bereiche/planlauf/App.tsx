@@ -62,7 +62,7 @@ export function App() {
     setMenuOffen(false);
   };
 
-  const kopf = kopfzeile(route, projekt?.name, lauf?.name);
+  const kopf = kopfzeile(route, projekt?.name, lauf?.name, projekt?.nummer);
 
   return (
     <div className={`app ${leiste.eingeklappt ? 'leiste-zu' : ''}`}>
@@ -335,7 +335,13 @@ function NichtGefunden({ onZurueck }: { onZurueck: () => void }) {
   );
 }
 
-function kopfzeile(route: Route, projektName?: string, laufName?: string): { titel: string; sub?: string } {
+/** Titel und Unterzeile der Kopfzeile; im Projekt steht über dem Namen die Projektnummer (leer: keine Unterzeile). */
+function kopfzeile(
+  route: Route,
+  projektName?: string,
+  laufName?: string,
+  projektNummer?: string,
+): { titel: string; sub?: string } {
   switch (route.view) {
     case 'dashboard':
       return { titel: 'Übersicht', sub: 'Alle Projekte auf einen Blick' };
@@ -352,7 +358,7 @@ function kopfzeile(route: Route, projektName?: string, laufName?: string): { tit
     case 'terminrechner':
       return { titel: 'Terminrechner', sub: 'Späteste Übergabe und Ende des Planlaufs aus den Fristen' };
     case 'projekt':
-      return { titel: projektName ?? 'Projekt', sub: 'Projektarbeitsbereich' };
+      return { titel: projektName ?? 'Projekt', sub: projektNummer?.trim() || undefined };
     case 'planlauf':
       return { titel: laufName ?? 'Planlauf', sub: projektName };
     default:

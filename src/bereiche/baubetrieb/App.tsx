@@ -74,7 +74,7 @@ export function App() {
     setMenuOffen(false);
   };
 
-  const kopf = kopfzeile(route, projekt?.name, anmeldung ? anmeldungBezeichnung(anmeldung) : undefined);
+  const kopf = kopfzeile(route, projekt?.name, anmeldung ? anmeldungBezeichnung(anmeldung) : undefined, projekt?.projektnummer);
 
   return (
     <div className={`app ${leiste.eingeklappt ? 'leiste-zu' : ''}`}>
@@ -336,7 +336,13 @@ function NichtGefunden({ onZurueck }: { onZurueck: () => void }) {
   );
 }
 
-function kopfzeile(route: Route, projektName?: string, anmeldungName?: string): { titel: string; sub?: string } {
+/** Titel und Unterzeile der Kopfzeile; im Projekt steht über dem Namen die Projektnummer (leer: keine Unterzeile). */
+function kopfzeile(
+  route: Route,
+  projektName?: string,
+  anmeldungName?: string,
+  projektNummer?: string,
+): { titel: string; sub?: string } {
   switch (route.view) {
     case 'uebersicht':
       return { titel: 'Übersicht', sub: 'Baubetriebliche Anmeldungen für Sperrpausen' };
@@ -351,7 +357,7 @@ function kopfzeile(route: Route, projektName?: string, anmeldungName?: string): 
     case 'fristen':
       return { titel: 'Fristen', sub: 'Fristen laut Richtlinie, Ampel und Nachhaken' };
     case 'projekt':
-      return { titel: projektName ?? 'Projekt', sub: 'Projekt' };
+      return { titel: projektName ?? 'Projekt', sub: projektNummer?.trim() || undefined };
     case 'anmeldung':
       return { titel: anmeldungName || 'Anmeldung', sub: projektName };
   }
