@@ -510,8 +510,9 @@ Wird ein Paket gelöscht, bleiben seine Einträge mit ihren Planläufen erhalten
 auch Name, Kurzzeichen und Gewerk des Pakets. Frühere Adressen der eigenen Seite *Planpakete*
 führen auf die Planliste.
 
-**Zu jedem Eintrag mit eigenem Lauf gehört genau ein laufender Planlauf – er startet immer
-automatisch.** Er entsteht zusammen mit dem Eintrag: Im selben Dialog wird der Workflow gewählt; der
+**Zu jedem Eintrag mit eigenem Lauf gehört genau ein aktueller Planlauf – er startet immer
+automatisch.** Aktuell ist der laufende bzw. abgeschlossene Lauf, an dessen Stelle weder ein
+neuer Index noch ein Neustart getreten ist (siehe *Planänderung: neuer Index*). Er entsteht zusammen mit dem Eintrag: Im selben Dialog wird der Workflow gewählt; der
 Abschnitt *Ablauf dieses Planlaufs* zeigt seinen Standardverlauf als Punktkette. Über **Individueller
 Workflow** öffnet sich derselbe Workflow-Editor wie unter *Workflows*, um die Schritte nur für
 diesen Lauf anzupassen (Kennzeichen *Individuell angepasst*, zurück über *Auf Workflow
@@ -525,14 +526,16 @@ lässt sich über die Spaltenüberschriften sortieren; den Stand der Abläufe ze
 **Planläufe**. Ein Klick auf die Zeile öffnet den Eintrag.
 
 **Planliste und Planlauf sind verknüpft:** Die Spalte **Planlauf** zeigt den Status des
-maßgeblichen Laufs (*Laufend*, sonst *Abgeschlossen*, sonst *Abgebrochen*) als Verweis – ein Klick
+maßgeblichen Laufs (der aktuelle – *Laufend* oder *Abgeschlossen* –, sonst *Abgebrochen*) als Verweis – ein Klick
 öffnet den Lauf, bei Plänen, die im Verzeichnis mitlaufen, den des Verzeichnisses (*im
 Verzeichnis*); ohne Lauf steht *nicht gestartet*. Der Dialog eines Eintrags nennt oben, wo er im
 Planlauf steht – „Für diesen Eintrag läuft der Planlauf …“, „… ist am … abgeschlossen.“ bzw. „…
 wurde am … ersatzlos abgebrochen …“ samt Grund; beim Plan, der im Verzeichnis mitläuft, ebenso nach
 dem Stand des Verzeichnislaufs („Dieser Plan lief im Planlauf des Verzeichnisses mit.“, sobald der
-nicht mehr läuft) – und bietet **Planlauf öffnen**. Umgekehrt öffnet
-**Eintrag bearbeiten …** im Kopf des Planlaufs denselben Dialog.
+nicht mehr läuft) – und bietet **Planlauf öffnen**, beim aktuellen eigenen Lauf zudem **Neuer
+Index …** bzw. **Neue Ausgabe …**. Ab dem zweiten Planlauf eines Eintrags listet der Dialog unter
+*Indexstände* alle seine Planläufe. Umgekehrt öffnet **Eintrag bearbeiten …** im Kopf des
+Planlaufs denselben Dialog.
 
 Die Feldbezeichnungen richten sich nach der Art: **Plancodierung** beim Plan, **Name Planpaket**
 beim Paket und **Codierung** beim Verzeichnis, wo statt *Index* die **Ausgabe** geführt wird.
@@ -869,13 +872,17 @@ jeweiligen Lauf und sind als solche gekennzeichnet.
   wieder geöffnet, angepasst, eine Person gewählt oder eine E-Mail vorbereitet hat, Rücksprünge,
   geänderte Arbeitstage, Feiertage oder Eingang Soll (an den Läufen, deren Termine sich dadurch
   verschieben – nicht an einem Lauf, der mit derselben Änderung erst beginnt, etwa mit einem neuen
-  Index) –, neueste zuerst; berechnete Termine erscheinen dort nicht.
+  Index), einen berichtigten Index („Index des Planlaufs berichtigt: A → B“) und die Ablösung
+  durch einen neuen Index („Planlauf ersetzt durch Index … (Planänderung)“) –, neueste zuerst;
+  berechnete Termine erscheinen dort nicht.
 * Ein Lauf kann mit Begründung **abgebrochen** werden – wahlweise **ersatzlos** oder mit **neuem
-  Index bzw. neuer Ausgabe**. Im zweiten Fall erhält der Eintrag den angegebenen Index und das
-  **Eingang Soll des neuen Index** (bzw. der neuen Ausgabe), und der Planlauf beginnt mit denselben
-  Schritten von vorn; Termin des ersten Schritts und Basisplan des neuen Laufs rechnen damit. Das
-  bisherige Eingang Soll ist nur vorbelegt, solange es nicht verstrichen ist; leer gelten die
-  Termine ab heute. Der abgebrochene Lauf behält seine Soll-Termine.
+  Index bzw. neuer Ausgabe**. Im zweiten Fall fragt der Dialog dieselben Angaben ab wie **Neuer
+  Index …** (siehe *Planänderung: neuer Index*): Der Eintrag erhält den angegebenen Index und das
+  **Eingang Soll des neuen Index** (bzw. der neuen Ausgabe), und der neue Planlauf beginnt von
+  vorn – mit denselben Schritten oder einem anderen Workflow des Projekts; Termin des ersten
+  Schritts und Basisplan des neuen Laufs rechnen damit. Das bisherige Eingang Soll ist nur
+  vorbelegt, solange es nicht verstrichen ist; leer gelten die Termine ab heute. Der abgebrochene
+  Lauf behält seine Soll-Termine und sein Eingang Soll.
 * Über **Workflow ändern …** lässt sich ein laufender Planlauf mit einem anderen (oder demselben)
   Workflow **von vorn beginnen**: Workflow wählen, Schritte bei Bedarf über *Individueller Workflow* anpassen, Start und
   *Eingang Soll* setzen, optional einen Grund angeben, dann **Neu starten**. Mit **Erledigte Schritte
@@ -893,6 +900,42 @@ jeweiligen Lauf und sind als solche gekennzeichnet.
   sich weiterhin zum Nachschlagen öffnen, bietet dort aber keine Aktionen mehr und erscheint nicht
   in der Fristenliste. In der **Planliste** trägt der Eintrag den entsprechenden Zusatz
   (`Index B → C` bzw. `abgebrochen`).
+
+### Planänderung: neuer Index
+Ein neuer Index bzw. eine neue Ausgabe lässt sich auch **nach dem Abschluss** eines Planlaufs
+starten – etwa für eine Planänderung nach der Genehmigung. **Neuer Index …** (beim Verzeichnis
+**Neue Ausgabe …**) steht im Kopf des aktuellen Planlaufs eines Eintrags mit eigenem Lauf und im
+Dialog des Eintrags in der Planliste, für den laufenden wie für den abgeschlossenen Lauf. Der
+Dialog fragt **Index des neuen Planlaufs**, **Eingang Soll des neuen Index** (vorbelegt wie beim
+Abbruch) und **Workflow des neuen Planlaufs** ab: In der Regel durchläuft der neue Index den ganzen
+Workflow – vorgewählt ist „Wie bisher: …“ mit denselben Schritten wie im bisherigen Lauf, wählbar
+ist jeder Workflow des Projekts. Beim laufenden Lauf ist der **Grund des Abbruchs** Pflicht, beim
+abgeschlossenen ist der **Anlass der Änderung** freiwillig; **Neuen Planlauf starten** öffnet den
+neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index.
+
+* Ein **laufender** Lauf endet als *abgebrochen (neuer Index)* – wie beim Abbruch mit neuem Index.
+* Ein **abgeschlossener** Lauf bleibt abgeschlossen – mit seinem Ist, seinen Soll-Terminen und
+  seinem Terminnachweis – und trägt den Vermerk „Ersetzt durch Index … am … (Planänderung).“ mit
+  **Aktuellen Planlauf öffnen**. Er wird nicht mehr nachgerechnet und bietet weder **Wieder öffnen
+  …** noch **Basis neu festlegen …**; seine Unterzeile nennt seinen eigenen Index.
+* Beide behalten ihr **Eingang Soll**, damit ihr Terminnachweis nicht mit dem des neuen Index
+  rechnet.
+* **Ein aktueller Lauf je Eintrag:** Planlaufliste, Zähler, Fristen, Export, Kennzahlen und
+  Sammelaktionen führen nur den neuen Lauf; der ersetzte erscheint dort nicht, auch nicht unter
+  *Abgebrochen*. Wird der neue Lauf gelöscht, lässt sich der Eintrag wieder mit einem Planlauf
+  starten.
+* Die Karte **Indexstände** im Planlauf – und dieselbe Liste im Eintragsdialog – zeigt ab dem
+  zweiten Planlauf eines Eintrags alle seine Läufe je Index, den neuesten oben: Status, „aktuell ·
+  seit …“ bzw. „abgeschlossen am … · ersetzt durch Index … am …“ oder den Abbruch, und **Planlauf
+  öffnen**. Überführte Läufe (aufgeteilt, gebündelt, neu gestartet) stehen dort nicht.
+
+**Index im Eintragsdialog geändert:** Hat ein Eintrag einen aktuellen eigenen Planlauf und ändert
+sich im Dialog sein Index, fragt **Speichern** erst nach (**Index geändert** bzw. **Ausgabe
+geändert**): **Nur berichtigen** – etwa bei einem Schreibfehler – speichert den Eintrag und zieht
+Name und Index des Planlaufs nach; der Lauf bleibt, wie er ist. **Neuer Index – neuer Planlauf …**
+öffnet den Dialog **Neuer Index**, vorbelegt mit dem neuen Index und einem geänderten Eingang Soll.
+**Zurück** speichert nichts. Ohne Index gibt es keinen neuen Planlauf – dann bleibt nur das
+Berichtigen.
 
 ### Terminnachweis
 Die Karte **Terminnachweis** im Planlauf zeigt den Verzug gegenüber dem **Basisplan** – dem beim
@@ -2168,7 +2211,9 @@ src/
                      PlanlaufListe, PaketDialog, BuendelnDialog, SicherungEinspielen, Abgleich,
                      Hinweisleisten, Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
                      SammelErinnern, PlanlisteAktionen (Sammelaktionen und die Rückfragen zum Löschen,
-                     auch einzeln), AbbruchDialog („Planlauf abbrechen“), SeiteAuswahl, FunktionsFelder
+                     auch einzeln), AbbruchDialog („Planlauf abbrechen“), NeuerIndexDialog
+                     („Neuer Index …“ und die Rückfrage „Index geändert“), IndexStaende
+                     (Planläufe eines Eintrags je Index), SeiteAuswahl, FunktionsFelder
                      (Dialog einer Funktion), FunktionsListe (Zelle einer Funktion in den Listen) …)
     baubetrieb/  Bereich „Baubetriebsplanung“ (erster Entwurf)
       index.tsx  Einstiegspunkt samt Datenbestand des Bereichs

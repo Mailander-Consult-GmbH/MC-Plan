@@ -747,6 +747,21 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
 * Ob ein Eintrag einen eigenen Planlauf hat, entscheidet allein `hatEigenenPlanlauf`
   (`domain/types.ts`): Planverzeichnisse laufen gebündelt oder mit Plänen einzeln, Pläne lassen
   sich herauslösen und wieder bündeln.
+* Welcher Lauf eines Eintrags **aktuell** ist, entscheidet allein `istAktuellerLauf`
+  (`domain/types.ts`): nicht abgebrochen und nicht durch einen neuen Index ersetzt
+  (`ersetztDurch`) – je Eintrag höchstens einer. Listen, Zähler, Fristen, Export, Übersicht,
+  Sammelaktionen, Bündeln und Aufteilen, Löschen und die Konsistenzprüfung des Abgleichs („mehr als
+  ein aktueller Planlauf“) fragen sie, nicht `status !== 'abgebrochen'`. Ob ein Eintrag noch einen
+  Lauf belegt (sonst lässt er sich neu starten), sagt `belegtEintrag` (`engine.ts`). Einen neuen
+  Index startet nur `neuerIndexStarten` (Store; Dialog `NeuerIndexDialog`, Felder
+  `useNeuerIndexFormular` – auch im Abbruchdialog –, beide in `components/NeuerIndexDialog.tsx`):
+  Ein laufender Lauf wird abgebrochen (`neuer_index`), ein abgeschlossener bleibt abgeschlossen
+  und erhält `ersetztDurch` – `recalcRun` rechnet ihn nicht mehr nach; beide halten ihr Eingang
+  Soll in `eingangSollFest`, das der Terminnachweis über `eingangSollDesLaufs` liest. Ändert sich
+  im Eintragsdialog der Index eines Eintrags mit aktuellem eigenem Lauf, fragt `IndexFrage`:
+  „Nur berichtigen“ (`eintragBerichtigen`: Eintrag samt Name und Index des Laufs, ein `mutate`)
+  oder neuer Index. Die Läufe eines Eintrags je Index zeigt `IndexStaende`
+  (`components/IndexStaende.tsx`).
 * Neue Route: Typ `Route` sowie `routeToHash`/`hashToRoute` in `lib/router.ts` erweitern und in
   `App.tsx` rendern. Frühere Adressen bleiben per Umleitung gültig. Die Übersicht eines Bereichs
   steht unter dessen Adresse (`#/planlauf`, `#/baubetrieb`, `#/projektsteuerung`) – `routeToHash`
