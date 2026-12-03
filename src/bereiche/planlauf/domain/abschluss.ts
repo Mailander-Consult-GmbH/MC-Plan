@@ -251,7 +251,8 @@ function ergebnis(
  * (siehe ausstehendeRuecksprunge).
  * „Offen“ bzw. „laufend“ an einem erledigten Schritt heißt Wieder öffnen.
  * Die Meldung (Kurzmeldung der Oberfläche) nennt beim Erledigen einer
- * Entscheidung die Antwort und ein Ist, das nicht heute ist.
+ * Entscheidung die Antwort und ein Ist, das nicht heute ist – auch dann, wenn
+ * der Planlauf damit abgeschlossen ist.
  */
 export function schrittStatusSetzen(
   run: PlanRun,
@@ -335,7 +336,11 @@ export function schrittStatusSetzen(
     );
   }
 
-  return ergebnis(run, vorher, statusAbgleichen(steps), meldung, null, rk);
+  const fertig = ergebnis(run, vorher, statusAbgleichen(steps), meldung, null, rk);
+  // Schließt der Schritt den Lauf ab, nennt die Kurzmeldung trotzdem Antwort und Ist
+  return fertig.art === 'aenderung' && fertig.abgeschlossen
+    ? { ...fertig, meldung: `${meldung} – alle Schritte erledigt, Planlauf abgeschlossen.` }
+    : fertig;
 }
 
 /**
