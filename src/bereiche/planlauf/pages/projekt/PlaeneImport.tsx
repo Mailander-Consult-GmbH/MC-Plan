@@ -24,7 +24,7 @@ import {
   PLAN_SPALTEN as SPALTEN,
   planVorlageLaden,
 } from '../../domain/importVorlagen';
-import { belegtEintrag, planlaufAusWorkflow } from '../../domain/engine';
+import { belegtEintrag, gewerkWieInListe, gewerkeFuerProjekt, planlaufAusWorkflow } from '../../domain/engine';
 import { formatDate, today } from '../../../../shared/dates';
 import { newId, useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
@@ -64,6 +64,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const vorlagen = data.templates.filter((t) => t.projectId === null || t.projectId === project.id);
   const rollen = data.roles.filter((r) => r.projectId === project.id);
   const kontakte = data.contacts.filter((c) => c.projectId === project.id);
+  const gewerke = gewerkeFuerProjekt(data, project.id);
 
   const vorlage = planVorlageLaden;
 
@@ -170,7 +171,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             nummer,
             titel: wert(zeile, 'titel') || nummer,
             index: wert(zeile, 'index'),
-            gewerk: wert(zeile, 'gewerk'),
+            // In der Schreibweise der Gewerkeliste: „lst“ wird „LST“
+            gewerk: gewerkWieInListe(gewerke, wert(zeile, 'gewerk')),
             planungsphase: wert(zeile, 'planungsphase'),
             eingangSoll: datumLesen(wert(zeile, 'eingangSoll')),
             datum: art === 'verzeichnis' ? datumLesen(wert(zeile, 'datum')) : null,

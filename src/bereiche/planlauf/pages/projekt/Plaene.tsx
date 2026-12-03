@@ -23,6 +23,7 @@ import {
   belegtEintrag,
   ersetztHinweis,
   gewerkeFuerProjekt,
+  gewerkWieInListe,
   laufUeberfuehrt,
   lfdNummern,
   funktionenFuerGewerk,
@@ -972,13 +973,14 @@ export function PlanDialog({
    * so gehen sie in den Bestand, in den Namen des Planlaufs und in die Suche
    * nach den Personen des Gewerks. Sonst hieße der Lauf „Planlauf   Titel  “,
    * das Gewerk „ KIB “ fände seine Funktionen nicht, und der Excel-Import
-   * erkennte ein so benanntes Planverzeichnis nicht wieder.
+   * erkennte ein so benanntes Planverzeichnis nicht wieder. Das Gewerk steht in
+   * der Schreibweise der Gewerkeliste („lst“ wird „LST“, gewerkWieInListe).
    */
   const texte = {
     nummer: form.nummer.trim(),
     titel: form.titel.trim(),
     index: form.index.trim(),
-    gewerk: form.gewerk.trim(),
+    gewerk: gewerkWieInListe(gewerkeFuerProjekt(data, project.id), form.gewerk),
     planungsphase: form.planungsphase.trim(),
   };
   /** Eintrag, für den der Planlauf startet: der Eintrag selbst oder das Verzeichnis des Plans. */

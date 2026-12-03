@@ -400,6 +400,20 @@ export function eigeneTodos(data: AppData, projectIds?: ID[]): FristEintrag[] {
 }
 
 /**
+ * Ist die Funktion eine des Gewerks? Gewerke gelten ohne Groß-/Kleinschreibung
+ * und Leerzeichen am Rand als dieselben – ein Eintrag mit „lst“ findet die
+ * Funktionen „LST“. Übergreifende Funktionen (`gewerk: null`) gehören zu keinem.
+ */
+export function rolleDesGewerks(rolle: Pick<Role, 'gewerk'>, gewerk: string): boolean {
+  return rolle.gewerk !== null && gleichesGewerk(rolle.gewerk, gewerk);
+}
+
+/** Zwei Angaben eines Gewerks – ohne Groß-/Kleinschreibung und Leerzeichen am Rand. */
+export function gleichesGewerk(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/**
  * Funktionen, die für einen Eintrag eines Gewerks in Frage kommen: die des
  * Gewerks und die übergreifenden – je Bezeichnung einmal. Ein Schritt merkt sich
  * nur die Bezeichnung; welche Funktion und damit welche Person gemeint ist,
@@ -407,7 +421,7 @@ export function eigeneTodos(data: AppData, projectIds?: ID[]): FristEintrag[] {
  * Ohne Gewerk kommen alle Funktionen in Frage.
  */
 export function funktionenFuerGewerk(rollen: Role[], gewerk: string): string[] {
-  const passend = rollen.filter((r) => !gewerk || r.gewerk === null || r.gewerk === gewerk);
+  const passend = rollen.filter((r) => !gewerk.trim() || r.gewerk === null || rolleDesGewerks(r, gewerk));
   return [...new Set(passend.map((r) => r.name))];
 }
 
@@ -422,7 +436,7 @@ export function funktionenFuerGewerk(rollen: Role[], gewerk: string): string[] {
 export function rolleFuerSchritt(rollen: Role[], roleName: string, gewerk: string): Role | undefined {
   const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const passende = rollen.filter((r) => gleich(r.name, roleName));
-  return passende.find((r) => r.gewerk === gewerk) ?? passende.find((r) => r.gewerk === null);
+  return passende.find((r) => rolleDesGewerks(r, gewerk)) ?? passende.find((r) => r.gewerk === null);
 }
 
 /**
@@ -433,6 +447,9 @@ export function rolleFuerSchritt(rollen: Role[], roleName: string, gewerk: strin
  * Katalog liefert viele Bezeichnungen je Gewerk mit, besetzt ist oft nur die
  * übergreifende. Füllt keine von beiden jemand aus, ist es die Funktion, die
  * der Schritt meint (`rolleFuerSchritt`).
+ *
+ * Das Gewerk zählt ohne Groß-/Kleinschreibung (`rolleDesGewerks`) – ebenso in
+ * `rolleFuerSchritt`, `seiteFuerSchritt` und `funktionenFuerGewerk`.
  *
  * Die einzige Stelle, die diese Regel kennt: Zuständigkeit, neue Planläufe,
  * E-Mail-Regeln „an Funktion“ und die Vorbelegung im Schrittdialog fragen
@@ -445,7 +462,7 @@ export function zustaendigeRolle(kontakte: Contact[], rollen: Role[], roleName: 
   const passende = rollen.filter((r) => gleich(r.name, roleName));
   const besetzt = (rolle: Role | undefined): rolle is Role =>
     !!rolle && kontakte.some((c) => c.zuordnungen.some((z) => z.roleId === rolle.id));
-  const desGewerks = passende.find((r) => r.gewerk === gewerk);
+  const desGewerks = passende.find((r) => rolleDesGewerks(r, gewerk));
   const uebergreifend = passende.find((r) => r.gewerk === null);
   if (besetzt(desGewerks)) return desGewerks;
   if (besetzt(uebergreifend)) return uebergreifend;
@@ -479,7 +496,7 @@ export function kontaktName(kontakt: Pick<Contact, 'vorname' | 'nachname' | 'fir
 export function seiteFuerSchritt(roleName: string, rollen: Role[], gewerk: string): Seite | null {
   const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const passende = rollen.filter((r) => gleich(r.name, roleName));
-  const rolle = passende.find((r) => r.gewerk === gewerk) ?? passende.find((r) => r.gewerk === null);
+  const rolle = passende.find((r) => rolleDesGewerks(r, gewerk)) ?? passende.find((r) => r.gewerk === null);
   if (!rolle) return seiteAusFunktion(roleName);
   return rolle.seite !== undefined ? rolle.seite : seiteAusFunktion(rolle.name);
 }
@@ -1135,6 +1152,18 @@ export function gewerkeFuerProjekt(
     .map((r) => r.gewerk)
     .filter((g): g is string => Boolean(g));
   return [...new Set([...data.gewerke, ...ausRollen])].sort((a, b) => a.localeCompare(b, 'de'));
+}
+
+/**
+ * Ein eingegebenes oder eingelesenes Gewerk in der Schreibweise der
+ * Gewerkeliste des Projekts (`gewerkeFuerProjekt`): „lst“ wird „LST“. Ein
+ * Gewerk, das die Liste nicht kennt, bleibt, wie es ist (ohne Leerzeichen am
+ * Rand). Beim Speichern im Eintragsdialog, in den Sammelaktionen und beim
+ * Import der Planliste.
+ */
+export function gewerkWieInListe(gewerke: readonly string[], gewerk: string): string {
+  const text = gewerk.trim();
+  return (text && gewerke.find((g) => gleichesGewerk(g, text))) || text;
 }
 
 /* ------------------------------------------------------------------ */

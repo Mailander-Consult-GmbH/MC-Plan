@@ -27,7 +27,7 @@ import {
   type PlanRun,
   type Project,
 } from '../domain/types';
-import { belegtEintrag, gewerkeFuerProjekt } from '../domain/engine';
+import { belegtEintrag, gewerkWieInListe, gewerkeFuerProjekt } from '../domain/engine';
 import { useStore } from '../store/store';
 import { exportiereDaten } from '../store/storage';
 import { useToast } from '../../../shared/toast';
@@ -180,7 +180,8 @@ export function EintraegeAendernDialog({
 
   const speichern = () => {
     const patch: { gewerk?: string; planungsphase?: string } = {};
-    if (gewerk.trim()) patch.gewerk = gewerk.trim();
+    // In der Schreibweise der Gewerkeliste – „lst“ fände die Funktionen „LST“ zwar, stünde aber anders da
+    if (gewerk.trim()) patch.gewerk = gewerkWieInListe(gewerkeFuerProjekt(data, project.id), gewerk);
     if (phase.trim()) patch.planungsphase = phase.trim();
     const geaendert = docs.filter(
       (d) =>
