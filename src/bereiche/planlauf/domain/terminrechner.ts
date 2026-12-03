@@ -120,9 +120,17 @@ export interface TerminrechnerErgebnis {
    * der Einheit der Fristen). Dazu die Übergabe bei voller Frist ab heute und
    * das früheste Ende am Ziel von dort aus. Vorwärts nur, wenn die Übergabe
    * nicht vor heute liegt; rückwärts auch dann (`vergangenheit`, ergänzt um
-   * das Ende bei voller Frist).
+   * das Ende bei voller Frist). `uebergabeHeute`: Die Übergabe (der Anker)
+   * wäre heute – bei 0 verbleibenden Tagen sonst ein Tag ohne Arbeitstag
+   * dazwischen (Wochenende, Feiertag).
    */
-  planerstellungKnapp: { verbleibend: number; frist: number; uebergabe: ISODate; fruehestesEnde: ISODate | null } | null;
+  planerstellungKnapp: {
+    verbleibend: number;
+    frist: number;
+    uebergabe: ISODate;
+    fruehestesEnde: ISODate | null;
+    uebergabeHeute: boolean;
+  } | null;
   /** Vorwärts: das eingegebene Datum liegt vor heute. */
   datumVorHeute: boolean;
 }
@@ -343,6 +351,7 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
         frist: planerstellung.frist,
         uebergabe,
         fruehestesEnde: voll.fehler ? null : endeAmZiel(voll, ziel),
+        uebergabeHeute: anker === heute,
       };
     }
   }
@@ -389,6 +398,8 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
 /**
  * Hinweis „Beginn der Planerstellung läge vor heute“ als Text – für Seite und
  * Druck: was dem Planer bleibt und das früheste Ende bei voller Frist ab heute.
+ * Bleibt kein Tag, sagt der Satz, dass die Übergabe schon heute wäre (bzw. kein
+ * Arbeitstag mehr davor liegt) und für die Planerstellung keiner der Tage bleibt.
  */
 export function planerstellungKnappText(
   erg: Pick<TerminrechnerErgebnis, 'richtung' | 'planerstellungKnapp'>,
@@ -397,10 +408,21 @@ export function planerstellungKnappText(
 ): { satz: string; voll: string; ende: string } | null {
   const k = erg.planerstellungKnapp;
   if (!k) return null;
+  const spaeteste = erg.richtung === 'rueckwaerts';
+  let satz: string;
+  if (k.verbleibend > 0) {
+    satz = `Der Beginn der Planerstellung läge vor heute – dem Planer ${k.verbleibend === 1 ? 'bleibt' : 'bleiben'} bis zur ${
+      spaeteste ? 'spätesten ' : ''
+    }Übergabe nur ${k.verbleibend} von ${fristText(k.frist, arbeitstage)}.`;
+  } else {
+    const wann = k.uebergabeHeute
+      ? `Die ${spaeteste ? 'späteste ' : ''}Übergabe wäre schon heute`
+      : `Bis zur ${spaeteste ? 'spätesten ' : ''}Übergabe liegt kein Arbeitstag mehr`;
+    const keiner = k.frist === 1 ? `nicht einmal ${tageText(1, arbeitstage)}` : `keiner der ${tageText(k.frist, arbeitstage)}`;
+    satz = `${wann} – für die Planerstellung bleibt ${keiner}.`;
+  }
   return {
-    satz: `Der Beginn der Planerstellung läge vor heute – dem Planer bleiben bis zur ${
-      erg.richtung === 'rueckwaerts' ? 'spätesten ' : ''
-    }Übergabe nur ${k.verbleibend} von ${fristText(k.frist, arbeitstage)}.`,
+    satz,
     voll: `Bei voller Frist ab heute: Übergabe am ${mitWochentag(k.uebergabe)}, ${endeLabel(zielName)} frühestens am`,
     ende: mitWochentag(k.fruehestesEnde),
   };
