@@ -558,7 +558,9 @@ anlegen“ bzw. „Neue Ausgabe anlegen“ und bietet **Neuer Index …** bzw. *
 vorbelegt mit Index und Eingang Soll aus dem Dialog; so entsteht kein zweiter Eintrag. Mit dem
 Haken **Weiteren Eintrag anlegen** im Fuß bleibt der Dialog nach dem Anlegen offen: Planpaket,
 Planverzeichnis, Gewerk, Planungsphase und Workflow bleiben stehen, Codierung, Titel, Index, Eingang
-Soll und Bemerkung werden geleert, und der Cursor steht wieder in der Plancodierung.
+Soll und Bemerkung werden geleert, und der Cursor steht wieder in der Plancodierung. Ein aus der
+Auswahl angelegtes Planverzeichnis, das noch kein Eintrag nutzt (etwa nach *Neuer Index …*), bleibt
+dabei gewählt und entfällt erst beim Schließen.
 
 **Plancodierung prüfen:** Legt das Pflichtenheft ein Schema fest, prüft die Planliste die Codierung
 jedes Plans und Planverzeichnisses (siehe *Pflichtenheft*, Anlage *Plancodierung*) und meldet eine
@@ -626,7 +628,8 @@ Planverzeichnis · Eingang Soll · Datum Ausgabe · Workflow · Bemerkung* (frü
 oder Planverzeichnis („Verzeichnis“, „PV“, „VZ“, „Plan VZ“). Genannte, aber noch nicht vorhandene
 Planpakete und Planverzeichnisse entstehen beim Import; ein neues Verzeichnis übernimmt das
 früheste *Eingang Soll* seiner Pläne. Verweise auf Pakete und Verzeichnisse gelten über Codierung
-bzw. Kurzzeichen oder Titel, auch auf Einträge derselben Datei. **Jeder neue Eintrag mit eigenem
+bzw. Kurzzeichen oder Titel – wie der Abgleich ohne Groß- und Kleinschreibung und „.pdf“ –, auch
+auf Einträge derselben Datei. **Jeder neue Eintrag mit eigenem
 Planlauf startet ihn beim Import** – auch Zeilen ohne Codierung, ein dabei neu angelegtes
 Planverzeichnis und ein vorhandenes gebündeltes Verzeichnis, das noch nie einen Lauf hatte: nach
 dem in *Workflow* genannten Workflow, sonst nach dem im Dialog unter *Workflow für Einträge ohne
@@ -2190,8 +2193,8 @@ src/
     dates.ts     Fristen- und Datumsrechnung
     xlsx.ts      Erzeugt Excel-Arbeitsmappen ohne externe Abhängigkeit (mit Zellformaten)
     xlsxLesen.ts Liest Excel- und CSV-Listen für die Importe (Zahlenformate aus Nullen wie „00000“
-                 behalten führende Nullen; datumPruefen unterscheidet unlesbare und ungültige
-                 Daten wie den 31.02.; Blätter über ihre Beziehung r:id zugeordnet, nicht
+                 behalten führende Nullen; datumPruefen unterscheidet unlesbare (auch ein
+                 dreistelliges Jahr) und ungültige Daten wie den 31.02.; Blätter über ihre Beziehung r:id zugeordnet, nicht
                  über die Nummer im Dateinamen; Zellen ohne Zellbezug folgen auf die vorige)
     print.ts     Druckausgabe als Grundlage der PDF-Fassung
     pwa.ts       Registrierung des Service Workers (danach „vorhalten“: Programmdateien für den
