@@ -79,7 +79,7 @@ export function RollenChips({ roles }: { roles: Role[] }) {
   );
 }
 
-/** Wie eine vorbereitete E-Mail auf den Weg gebracht wurde. */
+/** Wie eine vorbereitete E-Mail auf den Weg gebracht wurde (`web` nur in Einträgen früherer Fassungen). */
 export const WEG_LABEL: Record<Erinnerung['weg'], string> = {
   outlook: 'Outlook',
   web: 'Outlook im Web',

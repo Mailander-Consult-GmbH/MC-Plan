@@ -1050,6 +1050,12 @@ export interface Erinnerung {
   an: string;
   betreff: string;
   anlass: EmailAnlass | null;
+  /**
+   * Weg der Übergabe: „In Outlook öffnen“ (mailto), „Text kopieren“ bzw. als
+   * Sammel-E-Mail. `web` erzeugt KaPlan nicht mehr (einen Knopf „Outlook im
+   * Web“ gibt es nicht); es bleibt nur, damit Einträge früherer Fassungen
+   * lesbar bleiben.
+   */
   weg: 'outlook' | 'web' | 'kopie' | 'sammel';
   /** Durchlauf des Schritts; null = unbekannt (vor Fassung 13). */
   durchlauf: number | null;

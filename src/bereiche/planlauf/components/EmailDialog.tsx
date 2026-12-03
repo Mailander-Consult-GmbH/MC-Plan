@@ -123,7 +123,7 @@ export function EmailDialog({
   const { mailto, zuLang } = mailLinks(an, betreff, text);
 
   /** Vermerkt die vorbereitete E-Mail an allen Schritten (Erinnerungen, Protokoll). */
-  const merkeVersand = (weg: 'outlook' | 'web' | 'kopie') => {
+  const merkeVersand = (weg: 'outlook' | 'kopie') => {
     erinnerungenVermerken(
       (vermerk ?? eintraege.map(({ run, step }) => ({ runId: run.id, stepId: step.id }))).map(({ runId: r, stepId: s }) => ({
         runId: r,

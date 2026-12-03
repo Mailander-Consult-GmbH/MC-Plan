@@ -179,8 +179,6 @@ export interface VorbereiteteMail {
   text: string;
   /** Öffnet das lokal eingerichtete Outlook (bzw. das Standard-Mailprogramm). */
   mailto: string;
-  /** Öffnet ein neues Fenster in Outlook im Web. */
-  outlookWeb: string;
 }
 
 export function mailVorbereiten(template: EmailTemplate, ctx: MailKontext): VorbereiteteMail {
@@ -197,16 +195,10 @@ export function mailVorbereiten(template: EmailTemplate, ctx: MailKontext): Vorb
  */
 export const MAILTO_GRENZE = 1800;
 
-/** Baut die Verknüpfungen für Outlook (lokal) und Outlook im Web; `zuLang`: über MAILTO_GRENZE. */
+/** Baut die mailto-Verknüpfung für Outlook („In Outlook öffnen“); `zuLang`: über MAILTO_GRENZE. */
 export function mailLinks(an: string, betreff: string, text: string) {
   const mailto = `mailto:${encodeURIComponent(an)}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`;
-  return {
-    mailto,
-    outlookWeb:
-      'https://outlook.office.com/mail/deeplink/compose?' +
-      `to=${encodeURIComponent(an)}&subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`,
-    zuLang: mailto.length > MAILTO_GRENZE,
-  };
+  return { mailto, zuLang: mailto.length > MAILTO_GRENZE };
 }
 
 /* ------------------------------------------------------------------ */

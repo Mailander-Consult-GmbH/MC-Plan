@@ -45,7 +45,7 @@ import { Callout, Field, Modal, Select } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import './auswahl.css';
 
-type Weg = 'outlook' | 'web' | 'kopie';
+type Weg = 'outlook' | 'kopie';
 
 /** Ein Schritt, an dem vermerkt wird, mit dem Kontakt, an den die E-Mail dort ging. */
 type Vermerk = SammelPosten & { kontakt: Contact };
@@ -68,7 +68,6 @@ function empfaengerSchluessel(kontakt: Contact): string {
 
 const WEG_TEXT: Record<Weg, string> = {
   outlook: 'in Outlook geöffnet',
-  web: 'in Outlook im Web geöffnet',
   kopie: 'in die Zwischenablage kopiert',
 };
 

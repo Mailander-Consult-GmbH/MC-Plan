@@ -823,7 +823,7 @@ export function seedData(): AppData {
       ],
       [
         { schritt: 'Fachprüfung', tage: -8, anlass: 'erinnerung', weg: 'outlook' },
-        { schritt: 'Fachprüfung', tage: -1, anlass: 'ueberfaellig', weg: 'web' },
+        { schritt: 'Fachprüfung', tage: -1, anlass: 'ueberfaellig', weg: 'outlook' },
       ],
     ),
     // Nachreichung: die Fachprüfung verlangt Unterlagen nach
