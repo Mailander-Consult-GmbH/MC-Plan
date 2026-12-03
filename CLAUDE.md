@@ -422,7 +422,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   (`menue.tsx`: Portal, bleibt im Fenster, Tastatur; eigene Menüs werden von `.card`/`.table-scroll`
   abgeschnitten); `tabellen.ts` (`tabellenBreiteBeobachten`, in `main.tsx`) lässt überbreite
   Tabellen quer scrollen (`table-scroll-quer`); `scrollen.ts` (`useNachObenBeiSeitenwechsel`)
-  hängt am `.content` jedes Bereichs; `seitenleiste.tsx` (`useSeitenleiste`, `SeitenleisteKnopf`, `SeitenleisteGriff`)
+  hängt am `.content` jedes Bereichs; `fokus.ts` (`fokusInListeHalten`) hält den Tastaturfokus
+  in einer Liste mit `data-fokus-liste` (etwa an `Card` – sie reicht weitere Attribute durch),
+  wenn die Zeile mit dem Auslöser nach der Aktion verschwindet: nächstes gleichartiges Element,
+  sonst voriges, sonst die Überschrift der Liste; solange ein Dialog offen ist, wartet er;
+  `seitenleiste.tsx` (`useSeitenleiste`, `SeitenleisteKnopf`, `SeitenleisteGriff`)
   hält in jeder `App.tsx` die Seitenleiste: in der schmalen Ansicht (bis 860 px) liegt sie über
   dem Inhalt und schließt bei jedem Seitenwechsel (`hashchange`), in der breiten lässt sie sich
   auf eine Leiste mit Symbolen einklappen – der Zustand gehört zum Gerät (Schlüssel
@@ -791,8 +795,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   Momentaufnahme der Person. In der Oberfläche erledigt wird über `useSchrittStatus` und den
   Haken `ErledigtButton` (`components/SchrittStatus.tsx`, Dialog `ErledigenDialog`) – nicht
   nachbauen: Er erledigt nie stillschweigend, sondern fragt nach Schritt, Antwort und Tag (Ist
-  höchstens heute). Ein Soll von Hand (`sollManuell`, freiwillig mit `sollGrund`/`sollSeite`) ist
-  keine Abweichung vom Workflow – `abweichung` setzt es nicht. Der feste Eingang `eingangIst` wird beim Anstehen festgeschrieben und
+  höchstens heute). Verlässt eine Zeile nach dem Erledigen die Liste, trägt die Liste
+  `data-fokus-liste` – dann geht der Fokus an den nächsten Haken (`fokusInListeHalten`, ruft der
+  Haken selbst auf); eine neue Liste mit Haken braucht nur das Attribut. Ein Soll von Hand
+  (`sollManuell`, freiwillig mit `sollGrund`/`sollSeite`) ist keine Abweichung vom Workflow –
+  `abweichung` setzt es nicht; was als Abweichung zählt (Bezeichnung, Frist, Funktion, Art),
+  prüft in „Schritt anpassen“ allein `weichtAb` – für das Kennzeichen wie für die Unterzeile
+  „(individuelle Abweichung)“. Der feste Eingang `eingangIst` wird beim Anstehen festgeschrieben und
   danach von der Fristenrechnung nicht mehr geändert, nur noch ausdrücklich.
 * Wer löscht, hinterlässt einen Löschvermerk in `AppData.geloescht` (`loeschvermerk` bzw. die
   Löschfunktionen in `domain/bestand.ts`) – der Abgleich braucht ihn. Neue Verweisfelder in `VERWEISFELDER`

@@ -275,7 +275,9 @@ erhält den Fokus, Pfeiltasten sowie Pos1/Ende wechseln den Eintrag; Escape schl
 gibt den Fokus an den Knopf zurück. Tab, ein Klick oder Tippen daneben, Scrollen, eine
 Größenänderung des Fensters und ein zweiter Klick auf den Knopf schließen es ebenfalls. Nach einer
 Wahl kehrt der Fokus an den Knopf zurück, sofern es ihn noch gibt – öffnet die Wahl einen
-Dialog, steht er dort und kehrt erst nach dessen Schließen zurück. Der Erledigt-Haken einer Zeile
+Dialog, steht er dort und kehrt erst nach dessen Schließen zurück. Verschwindet der Knopf mit
+seiner Zeile (ein erledigter Schritt verlässt die Liste), hält `fokusInListeHalten`
+(`src/shared/fokus.ts`) den Fokus in der Liste – siehe *Erledigt-Haken*. Der Erledigt-Haken einer Zeile
 der Planlaufliste bleibt dabei derselbe Knopf, auch wenn nach der Wahl nur noch ein Schritt
 ansteht (dann fragt er gleich nach Antwort bzw. Tag).
 
@@ -749,7 +751,12 @@ höchstens heute; ein Ist vor dem Eingang zeigt einen Hinweis). Verlangt der Sch
 bzw. Prüfbericht-Nr., fragt derselbe Dialog sie mit ab – nur bei der ersten (zustimmenden)
 Antwort. Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
 Erledigt mit „Nein“ am 02.12.2026“) – auch, wenn der Schritt den Planlauf abschließt (dann mit
-„– alle Schritte erledigt, Planlauf abgeschlossen.“).
+„– alle Schritte erledigt, Planlauf abgeschlossen.“). Verschwindet die Zeile danach aus der Liste
+– in der Fristenliste, unter *Meine To-Dos* oder in den Planläufen eines Projekts, wenn der Lauf
+endet oder aus dem Filter fällt –, bleibt der Tastaturfokus in der Liste: am Haken der nächsten
+Zeile, sonst der vorigen, sonst an der Überschrift der Karte; folgt noch der Dialog *E-Mail senden*
+oder *… erfassen*, erst nach dessen Schließen (`fokusInListeHalten` in `src/shared/fokus.ts`, die
+Karte trägt `data-fokus-liste`).
 
 **Erinnert wird nicht an sich selbst:** Steht ein Schritt bei Ihnen selbst (eigener Kontakt bzw.
 Funktion Planlaufmanagement), fehlt an ihm der Knopf *Erinnern* – in Übersicht, Fristenliste,
@@ -1015,7 +1022,10 @@ richtig gesetzt, auch hinter Entscheidungen.
 Ein Planlauf ist die laufende Instanz einer Prozesskette für einen Plan oder ein gebündeltes
 Planverzeichnis. Beim Start werden die Schritte der Vorlage kopiert und lassen sich **für diesen Lauf**
 noch ergänzen, ändern oder entfernen – **individuelle Abweichungen** wirken deshalb nur auf den
-jeweiligen Lauf und sind als solche gekennzeichnet.
+jeweiligen Lauf und sind als solche gekennzeichnet. Als Abweichung zählen eine geänderte
+Bezeichnung, Art, Funktion oder Frist und ein eingefügter Schritt; nur dann nennt der Dialog
+*Schritt anpassen* die Änderung „(individuelle Abweichung)“. Ein Soll von Hand samt Grund und
+Seite, Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
 
 * **Die Frist zählt ab dem tatsächlichen Eingang.** Sobald ein Schritt ansteht, erhält er einen
   **festen Eingang**: den Abschluss seines Vorgängers – nach einem parallelen Block den spätesten
@@ -1074,7 +1084,9 @@ jeweiligen Lauf und sind als solche gekennzeichnet.
 * Im Planlauf sind die Schaltflächen (Erledigt, Überspringen, Erinnern) nur an **anstehenden
   Schritten** sichtbar; *Anpassen* steht als Stiftsymbol rechts an jeder Zeile. Neben **Erledigt**
   steht das Feld **Ist** (Vorgabe heute, höchstens heute; liegt es vor dem Eingang, steht „vor dem
-  Eingang (…)“ daneben). Bei einer Entscheidung heißt der Knopf nach der gewählten Antwort
+  Eingang (…)“ daneben). Verlangt der Schritt eine Freigabe- bzw. Prüfbericht-Nr., fragt danach der
+  Dialog *… erfassen* mit diesem Ist; wird er abgebrochen, bleibt das gewählte Ist im Feld stehen –
+  zurück auf heute geht es erst, wenn der Schritt erledigt ist. Bei einer Entscheidung heißt der Knopf nach der gewählten Antwort
   („Erledigt mit „Ja““); die Antworten zeigen ihren Weg als Tooltip. An eigenen Schritten fehlt
   *Erinnern*, an einem eigenen Versandschritt steht **Versandmail …**.
 * Abgeschlossene Schritte bieten **Wieder öffnen …**. Der Dialog fragt nach der Art: **Korrektur**
@@ -1200,7 +1212,10 @@ Liegt die Übergabe bzw. der Start vor heute, nennt ein Hinweis das früheste En
 Start heute. Beginnt der Workflow mit *Eingang PLM*, steht im Ergebnis auch der **Beginn der
 Planerstellung** (Übergabe abzüglich der Frist dieses Schritts); liegt er vor heute, warnt der
 Rechner – etwa „Der Beginn der Planerstellung läge vor heute – dem Planer bleiben bis zur spätesten
-Übergabe nur 3 von 10 Arbeitstagen.“ – und nennt Übergabe und frühestes Ende, wenn der Planer ab
+Übergabe nur 3 von 10 Arbeitstagen.“ (bei einem Tag „bleibt … nur 1 von …“; bleibt keiner: „Die
+späteste Übergabe wäre schon heute – für die Planerstellung bleibt keiner der 10 Arbeitstage.“ bzw.
+„Bis zur spätesten Übergabe liegt kein Arbeitstag mehr – …“, bei einer Frist von einem Tag „…
+bleibt nicht einmal 1 Arbeitstag.“) – und nennt Übergabe und frühestes Ende, wenn der Planer ab
 heute die volle Frist bekommt („Bei voller Frist ab heute: Übergabe am …, Ende des Planlaufs
 frühestens am …“; `planerstellungKnapp` in `domain/terminrechner.ts`). Bei Arbeitstagen zählt die
 verbleibende Zeit in Arbeitstagen ab heute. Das Ergebnis lässt sich drucken – mit diesen Hinweisen.
@@ -1311,7 +1326,11 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Zwei Umfänge:
   nach Planpaket, Plancode, Stand und Frist (siehe unten).
 * **Langfassung** – je Planlauf zusätzlich alle bereits durchlaufenen und alle ausstehenden
   Schritte mit Verantwortlichen, Durchlauf, Eingang, Soll, Ist, Verzug und Seite; frühere
-  Durchläufe stehen als eigene graue Zeilen, voraussichtliche Termine kursiv.
+  Durchläufe stehen als eigene graue Zeilen, voraussichtliche Termine kursiv. Bei einem
+  abgebrochenen Lauf stehen die nicht erledigten Schritte als **„Entfällt (Planlauf abgebrochen)“**
+  – ebenfalls grau, ohne Ampel und ohne voraussichtliche Termine (ein schon fester Eingang und sein
+  Soll bzw. ein Soll von Hand bleiben) –, darunter die Zeile *Planlauf abgebrochen* mit Datum und
+  Grund. Nie erreichte Schritte – auch eines abgeschlossenen Laufs – erscheinen nicht.
 
 Beides jeweils als **Excel** (.xlsx, ohne zusätzliche Programmbibliothek erzeugt) und als **PDF**
 über den Druckdialog des Browsers („Als PDF sichern“). Das PDF der Kurzfassung sieht aus wie die
@@ -2398,6 +2417,8 @@ src/
     bausteinEditor.tsx  Eingabefeld mit farbigen, nicht teilbaren Bausteinen (BausteinEditor,
                  BausteinText; Gestaltung bausteinEditor.css, Präfix bst-)
     menue.tsx    Aufklappmenü an einem Knopf (AufklappMenue): Portal, bleibt im Fenster, Tastatur
+    fokus.ts     Fokus in einer Liste halten, wenn die Zeile mit dem Auslöser verschwindet
+                 (fokusInListeHalten, Liste mit data-fokus-liste): nächste, vorige, Überschrift
     tabellen.ts  Breite Tabellen scrollen quer (tabellenBreiteBeobachten, Klasse table-scroll-quer)
     scrollen.ts  Eine neue Seite beginnt oben (useNachObenBeiSeitenwechsel)
     seitenleiste.tsx  Seitenleiste: schmal ein Menü, das bei jedem Seitenwechsel schließt, breit
