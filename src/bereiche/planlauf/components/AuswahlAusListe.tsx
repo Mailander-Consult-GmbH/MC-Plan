@@ -3,8 +3,9 @@
  * etwa die 25 Codes aus dem Lieferschreiben des Planers – und die Planläufe der
  * gefundenen Einträge auswählen. Abgleich und Auswahl stehen allein in
  * domain/lieferliste.ts; die Vorschau nennt Treffer, Einträge ohne aktuellen
- * Planlauf, einen anderen Index, mehrdeutige Codes, Planpakete und nicht
- * gefundene Codes.
+ * Planlauf, einen anderen Index, mehrdeutige Codes (auch eine Endung, die
+ * vom Index abweicht, sich aber nicht sicher als Index lesen lässt),
+ * Planpakete und nicht gefundene Codes.
  * „Auswählen“ übergibt die Auswahlschlüssel und – gibt es ihn – den Schritt,
  * der in allen gefundenen laufenden Planläufen ansteht; mit ihm ist
  * „Schritte erledigen …“ danach vorbelegt.

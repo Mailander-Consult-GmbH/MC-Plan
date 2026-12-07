@@ -819,9 +819,11 @@ Kleinschreibung, Leerzeichen am Rand und „.pdf“; ein angehängter Index („
 „(B)“) wird nur abgetrennt, wenn die Codierung selbst nicht in der Planliste steht und das Ergebnis
 eindeutig ist; nach „-“ bzw. einem Leerzeichen nur bei einem Eintrag, der selbst einen Index führt
 (sonst ließe sich „…-03“ nicht von einem weiteren Blatt unterscheiden – der Code gilt dann als
-mehrdeutig). Die Vorschau nennt die gefundenen Einträge mit ihrem anstehenden Schritt, dazu – nicht
-ausgewählt – Einträge ohne aktuellen Planlauf, Codes mit einem anderen Index als in der Planliste
-(ein neuer Stand gehört über *Neuer Index …* in die Planliste), mehrdeutige Codes, Planpakete (ein
+mehrdeutig). Aus demselben Grund meldet eine solche Endung keinen neuen Stand: Weicht sie vom Index
+des Eintrags ab („…-005-02“ bei Index A), steht der Code ebenfalls unter „Mehrdeutig“ – es kann ein
+anderer Index oder ein weiteres Blatt sein. Die Vorschau nennt die gefundenen Einträge mit ihrem anstehenden Schritt, dazu – nicht
+ausgewählt – Einträge ohne aktuellen Planlauf, Codes mit einem sicher lesbaren anderen Index als in
+der Planliste („_B“, „Index B“, „(B)“; ein neuer Stand gehört über *Neuer Index …* in die Planliste), mehrdeutige Codes, Planpakete (ein
 Paket hat keinen eigenen Planlauf – seine Pläne nennen) und nicht gefundene Codes (angelegt wird
 nichts – neue Einträge kommen über die Planliste bzw. ihren Excel-Import). *… auswählen* setzt die
 Filter zurück und die Auswahl auf die aktuellen Planläufe der Treffer. Steht in allen derselbe
