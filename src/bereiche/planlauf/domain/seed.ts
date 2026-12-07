@@ -13,6 +13,7 @@ import { FUNKTIONS_KATALOG, artInfo } from '../../../gemeinsam/funktionskatalog'
 import { aktuelleSchritte, kontaktFuerRolleUndGewerk, kontaktName, planlaufName, recalcRun, stepsAusTemplate } from './engine';
 import { aenderungenAufLauf, braucheNachweis, schrittStatusSetzen } from './abschluss';
 import { basisplanFestlegen } from './simulation';
+import { vorgabeFeiertage } from './feiertage';
 import { laufAenderungenProtokollieren } from './protokoll';
 import { uebergabeRegeln } from './mailRegeln';
 import {
@@ -627,8 +628,10 @@ interface DemoErinnerung {
 
 export function seedData(): AppData {
   const heute = today();
-  /** Arbeitstage relativ zu einem Datum. */
-  const at = (d: ISODate, n: number) => addDays(d, n, true);
+  // Wie jedes neue Projekt mit den Feiertagen des laufenden und der zwei folgenden Jahre
+  const feiertage = vorgabeFeiertage(heute);
+  /** Arbeitstage relativ zu einem Datum – mit den Feiertagen des Projekts. */
+  const at = (d: ISODate, n: number) => addDays(d, n, true, feiertage);
   const projectId = zufallsId('prj');
   const rollen = projektRollen(projectId);
   /**
@@ -640,7 +643,7 @@ export function seedData(): AppData {
 
   // Starttermine der Planläufe – so gewählt, dass die Läufe heute an der gewünschten Stelle stehen
   // (gezählt ab dem letzten Arbeitstag, damit die Überfälligkeit auch am Wochenende stimmt)
-  const bezug = istArbeitstag(heute) ? heute : at(heute, -1);
+  const bezug = istArbeitstag(heute, feiertage) ? heute : at(heute, -1);
   const start = {
     pruefblock: at(bezug, -47),
     nachreichung: at(bezug, -33),
@@ -672,7 +675,7 @@ export function seedData(): AppData {
     settings: {
       erinnerungVorlaufTage: 5,
       fristenInArbeitstagen: true,
-      feiertage: [],
+      feiertage,
       absenderName: 'Planlaufmanagement Nordkreuz',
       absenderEmail: 'planlauf@example.de',
     },

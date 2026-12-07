@@ -16,7 +16,9 @@
  *   verglichen.
  * * Änderungen an Arbeitstagen und Feiertagen eines Projekts bzw. am Eingang
  *   Soll eines Eintrags erscheinen an allen laufenden Läufen des Projekts bzw.
- *   des Eintrags – sie verschieben deren Termine. Ein Lauf, der mit derselben
+ *   des Eintrags – sie verschieben deren Termine. Ergänzte bzw. entfernte freie
+ *   Tage stehen in einer Zeile je Speichern (Zahl und Tage), nie die daraus
+ *   verschobenen Soll-Termine. Ein Lauf, der mit derselben
  *   Änderung erst entsteht (neuer Index mit neuem Eingang Soll, „Workflow
  *   ändern …“), bekommt den Vermerk nicht: Seine Termine rechnen von Anfang an
  *   mit dem neuen Stand, und sein Protokoll enthielte sonst schon beim Start
@@ -277,14 +279,22 @@ export function projektAenderungen(alt: Project, neu: Project): string[] {
   const nachher = new Set(neu.settings.feiertage ?? []);
   const dazu = [...nachher].filter((d) => !vorher.has(d)).sort();
   const weg = [...vorher].filter((d) => !nachher.has(d)).sort();
-  if (dazu.length > 0 || weg.length > 0) {
-    const teile = [
-      ...(dazu.length > 0 ? [`ergänzt ${dazu.map(datum).join(', ')}`] : []),
-      ...(weg.length > 0 ? [`entfernt ${weg.map(datum).join(', ')}`] : []),
-    ];
-    texte.push(`Projekt: Feiertage ${teile.join('; ')}`);
-  }
+  // Eine Zeile je Speichern, auch wenn ein Dialog viele Tage auf einmal einträgt
+  const teile = [freieTageText(dazu, 'ergänzt'), freieTageText(weg, 'entfernt')].filter(Boolean);
+  if (teile.length > 0) texte.push(`Projekt: ${teile.join('; ')}`);
   return texte;
+}
+
+/**
+ * „2 freie Tage ergänzt (01.01.2027, 06.01.2027)“ – ab vier Tagen nur Zahl,
+ * erster und letzter Tag: „28 freie Tage ergänzt (01.01.2026 bis 26.12.2028)“.
+ * Leer ohne Tage.
+ */
+function freieTageText(tage: string[], was: 'ergänzt' | 'entfernt'): string {
+  if (tage.length === 0) return '';
+  const zahl = tage.length === 1 ? '1 freier Tag' : `${tage.length} freie Tage`;
+  const welche = tage.length <= 3 ? tage.map(datum).join(', ') : `${datum(tage[0])} bis ${datum(tage[tage.length - 1])}`;
+  return `${zahl} ${was} (${welche})`;
 }
 
 /** Texte zu Änderungen an einem Eintrag, die die Termine seines Laufs verschieben. */

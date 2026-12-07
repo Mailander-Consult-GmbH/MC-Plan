@@ -113,6 +113,64 @@ export function diffArbeitstage(a: ISODate, b: ISODate, feiertage: ISODate[] = [
   return anzahl;
 }
 
+/** Ostersonntag eines Jahres im gregorianischen Kalender (Osterformel nach Meeus/Jones/Butcher). */
+export function ostersonntag(jahr: number): ISODate {
+  const a = jahr % 19;
+  const b = Math.floor(jahr / 100);
+  const c = jahr % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const monat = Math.floor((h + l - 7 * m + 114) / 31);
+  const tag = ((h + l - 7 * m + 114) % 31) + 1;
+  return toISO(new Date(jahr, monat - 1, tag));
+}
+
+/** Ein gesetzlicher Feiertag mit seinem Namen. */
+export interface Feiertag {
+  datum: ISODate;
+  name: string;
+}
+
+/**
+ * Die gesetzlichen Feiertage in Baden-Württemberg eines Jahres, nach Datum
+ * geordnet – auch die, die auf ein Wochenende fallen. Bewegliche Feiertage
+ * hängen am Ostersonntag (`ostersonntag`).
+ */
+export function feiertageBadenWuerttemberg(jahr: number): Feiertag[] {
+  const ostern = ostersonntag(jahr);
+  const fest = (monat: number, tag: number) => toISO(new Date(jahr, monat - 1, tag));
+  const nachOstern = (tage: number) => addDays(ostern, tage);
+  const liste: Feiertag[] = [
+    { datum: fest(1, 1), name: 'Neujahr' },
+    { datum: fest(1, 6), name: 'Heilige Drei Könige' },
+    { datum: nachOstern(-2), name: 'Karfreitag' },
+    { datum: nachOstern(1), name: 'Ostermontag' },
+    { datum: fest(5, 1), name: 'Tag der Arbeit' },
+    { datum: nachOstern(39), name: 'Christi Himmelfahrt' },
+    { datum: nachOstern(50), name: 'Pfingstmontag' },
+    { datum: nachOstern(60), name: 'Fronleichnam' },
+    { datum: fest(10, 3), name: 'Tag der Deutschen Einheit' },
+    { datum: fest(11, 1), name: 'Allerheiligen' },
+    { datum: fest(12, 25), name: '1. Weihnachtsfeiertag' },
+    { datum: fest(12, 26), name: '2. Weihnachtsfeiertag' },
+  ];
+  // Christi Himmelfahrt fällt selten auf den 1. Mai – nach Datum ordnen
+  return liste.sort((x, y) => (x.datum < y.datum ? -1 : x.datum > y.datum ? 1 : 0));
+}
+
+/** Ist der Tag ein Samstag oder Sonntag? */
+export function istWochenende(iso: ISODate): boolean {
+  const d = parseISO(iso);
+  return d ? isWeekend(d) : false;
+}
+
 const WOCHENTAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'] as const;
 
 /** Kurzer Wochentag eines Datums: "Mo" … "So" (leer bei ungültigem Datum). */

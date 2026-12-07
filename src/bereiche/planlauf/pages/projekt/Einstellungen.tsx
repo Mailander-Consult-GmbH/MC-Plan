@@ -7,10 +7,10 @@ import { ArchivKnopf, useArchivierbar, useLoeschHinweis } from '../../../../geme
 import { type Project } from '../../domain/types';
 import type { Route } from '../../lib/router';
 import { useStore } from '../../store/store';
-import { formatDate } from '../../../../shared/dates';
 import { tageEinheit } from '../../domain/zaehlweise';
 import { useToast } from '../../../../shared/toast';
 import { ProjektDialog } from '../Projekte';
+import { FreieTageFeld } from '../../components/FreieTage';
 import { ExportDialog } from './ExportDialog';
 import { StammdatenKarte } from './Stammdaten';
 import {
@@ -28,7 +28,6 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
   const toast = useToast();
   const [projektDialog, setProjektDialog] = useState(false);
   const [loeschen, setLoeschen] = useState(false);
-  const [neuerFeiertag, setNeuerFeiertag] = useState('');
   const [exportOffen, setExportOffen] = useState(false);
   const loeschHinweis = useLoeschHinweis('planlauf', project.id);
   // Die Karte steht nur, wenn es etwas zu archivieren gibt (nicht archiviert, dem Register bekannt)
@@ -89,38 +88,9 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
                 inputMode="numeric"
               />
             </Field>
-            <Field label="Feiertage" full hint="Werden bei der Fristenrechnung in Arbeitstagen übersprungen.">
-              <div className="row wrap" style={{ gap: 6, marginBottom: 8 }}>
-                {s.feiertage.length === 0 ? <span className="tertiary small">keine hinterlegt</span> : null}
-                {s.feiertage.map((f) => (
-                  <span key={f} className="badge">
-                    {formatDate(f)}
-                    <button
-                      type="button"
-                      className="btn-icon"
-                      style={{ padding: 0, marginLeft: 2 }}
-                      onClick={() => setSettings({ feiertage: s.feiertage.filter((x) => x !== f) })}
-                      aria-label="Feiertag entfernen"
-                    >
-                      <Icon name="schliessen" size={12} />
-                    </button>
-                  </span>
-                ))}
-              </div>
-              <div className="row">
-                <TextInput value={neuerFeiertag} onChange={setNeuerFeiertag} type="date" />
-                <button
-                  type="button"
-                  className="btn btn-outline"
-                  onClick={() => {
-                    if (!neuerFeiertag || s.feiertage.includes(neuerFeiertag)) return;
-                    setSettings({ feiertage: [...s.feiertage, neuerFeiertag].sort() });
-                    setNeuerFeiertag('');
-                  }}
-                >
-                  <Icon name="plus" size={14} />
-                </button>
-              </div>
+            {/* Feiertage Baden-Württembergs mit Namen, freie Zeiträume zusammengefasst (components/FreieTage.tsx) */}
+            <Field label="Feiertage und freie Tage" full hint="Werden bei der Fristenrechnung in Arbeitstagen übersprungen.">
+              <FreieTageFeld project={project} />
             </Field>
           </div>
         </div>

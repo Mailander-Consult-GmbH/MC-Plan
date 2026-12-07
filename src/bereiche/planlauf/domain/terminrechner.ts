@@ -435,6 +435,8 @@ export function planerstellungKnappText(
 export interface TerminDruckKopf {
   workflowName: string;
   projektName: string | null;
+  /** Ohne Projekt: Wurden die gesetzlichen Feiertage Baden-Württembergs übersprungen? */
+  feiertageBW?: boolean;
   zielName: string | null;
   /** Abweichende Antworten des Szenarios: „Formale Prüfung: Nein“. */
   szenario: string[];
@@ -470,7 +472,13 @@ export const DRUCK_STIL = `
 export function terminDruckHtml(e: TerminrechnerEingabe, erg: TerminrechnerErgebnis, kopf: TerminDruckKopf): string {
   const ein = einheit(e.arbeitstage);
   const meta = [
-    kopf.projektName ? `Projekt ${kopf.projektName}` : 'Ohne Projekt (Mo–Fr, ohne Feiertage)',
+    kopf.projektName
+      ? `Projekt ${kopf.projektName}`
+      : !e.arbeitstage
+        ? 'Ohne Projekt'
+        : kopf.feiertageBW
+          ? 'Ohne Projekt (Mo–Fr, Feiertage Baden-Württemberg arbeitsfrei)'
+          : 'Ohne Projekt (Mo–Fr, ohne Feiertage)',
     e.richtung === 'rueckwaerts' ? 'Rückwärts gerechnet' : 'Vorwärts gerechnet',
     e.arbeitstage ? 'Fristen in Arbeitstagen' : 'Fristen in Kalendertagen',
     `Stand ${formatDate(e.heute ?? today())}`,

@@ -14,9 +14,11 @@ import {
   useArchivierte,
   useSucheOhneTreffer,
 } from '../../../gemeinsam/ProjektBereiche';
+import { vorgabeFeiertage } from '../domain/feiertage';
 import { leereStammdaten, type Project, type ProjectStatus } from '../domain/types';
 import type { Route } from '../lib/router';
 import { useStore } from '../store/store';
+import { today } from '../../../shared/dates';
 import { useToast } from '../../../shared/toast';
 import { Badge, Card, EmptyState, Field, Modal, Search, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
@@ -189,7 +191,8 @@ export function ProjektDialog({
       settings: {
         erinnerungVorlaufTage: 5,
         fristenInArbeitstagen: true,
-        feiertage: [],
+        // Gesetzliche Feiertage Baden-Württembergs des laufenden und der zwei folgenden Jahre
+        feiertage: vorgabeFeiertage(today()),
         absenderName: '',
         absenderEmail: '',
       },

@@ -1,0 +1,195 @@
+/**
+ * Freie Tage eines Projekts (`ProjectSettings.feiertage`): gesetzliche
+ * Feiertage – immer die Baden-Württembergs (`feiertageBadenWuerttemberg` in
+ * src/shared/dates.ts) – und von Hand eingetragene freie Zeiträume, etwa eine
+ * Betriebsruhe. Gespeichert wird beides als Liste einzelner Tage im
+ * vorhandenen Feld, und nur Tage von Montag bis Freitag – nur sie ändern die
+ * Zählung in Arbeitstagen. Einen Zeitraum gibt es nur in der Anzeige: Tage,
+ * zwischen denen allein Wochenenden und eingetragene Feiertage liegen, stehen
+ * dort zusammengefasst (`freieTageGliedern`).
+ *
+ * Neue Projekte beginnen mit den Feiertagen des laufenden und der zwei
+ * folgenden Jahre (`vorgabeFeiertage` – Anlegen, „Übernehmen in …“,
+ * Demodaten); vorhandene Projekte werden nie still ergänzt, das verschöbe
+ * laufende Planläufe. Für sie gibt es den Hinweis `fehlendeFeiertagsjahre`
+ * und den Dialog „Feiertage übernehmen …“, der vorher zeigt, welche offenen
+ * Schritte sich verschieben (`verschiebungenDurchFreieTage`).
+ */
+import { addDays, feiertageBadenWuerttemberg, istWochenende, parseISO, type Feiertag } from '../../../shared/dates';
+import { aktuelleSchritte, istErledigt } from './ablauf';
+import { recalcRun } from './engine';
+import { istAktuellerLauf, type AppData, type ID, type ISODate, type Project } from './types';
+
+/** Jahr eines ISO-Datums. */
+export function jahrVon(iso: ISODate): number {
+  return Number(iso.slice(0, 4));
+}
+
+/**
+ * Die gesetzlichen Feiertage Baden-Württembergs der Jahre `von` bis `bis`
+ * (einschließlich), nach Datum – auch die am Wochenende. Fallen zwei auf
+ * denselben Tag, steht er einmal mit beiden Namen.
+ */
+export function feiertageDerJahre(von: number, bis: number): Feiertag[] {
+  const nachTag = new Map<ISODate, string[]>();
+  for (let jahr = von; jahr <= bis; jahr++) {
+    for (const f of feiertageBadenWuerttemberg(jahr)) nachTag.set(f.datum, [...(nachTag.get(f.datum) ?? []), f.name]);
+  }
+  return [...nachTag.entries()].map(([datum, namen]) => ({ datum, name: namen.join(' und ') }));
+}
+
+/** Die Feiertage der Jahre, die die Zählung ändern: nur die von Montag bis Freitag. */
+export function feiertageMoBisFr(von: number, bis: number): ISODate[] {
+  return feiertageDerJahre(von, bis)
+    .map((f) => f.datum)
+    .filter((d) => !istWochenende(d));
+}
+
+/**
+ * Freie Tage eines neuen Projekts: die Feiertage Baden-Württembergs von
+ * Montag bis Freitag im laufenden und in den zwei folgenden Jahren.
+ */
+export function vorgabeFeiertage(heute: ISODate): ISODate[] {
+  const jahr = jahrVon(heute);
+  return feiertageMoBisFr(jahr, jahr + 2);
+}
+
+/** Die Tage von Montag bis Freitag im Zeitraum `von`–`bis` (einschließlich); leer, wenn `bis` vor `von` liegt. */
+export function zeitraumTage(von: ISODate, bis: ISODate): ISODate[] {
+  if (!parseISO(von) || !parseISO(bis) || bis < von) return [];
+  const tage: ISODate[] = [];
+  // Höchstens gut drei Jahre – ein Tippfehler im Jahr soll keine Tausende Tage eintragen
+  for (let d = von, i = 0; d <= bis && i < 1200; d = addDays(d, 1), i++) if (!istWochenende(d)) tage.push(d);
+  return tage;
+}
+
+/** Ein Eintrag der Anzeige: ein Feiertag mit Namen, ein einzelner freier Tag oder ein Zeitraum. */
+export type FreierEintrag =
+  | { art: 'feiertag'; datum: ISODate; name: string; tage: ISODate[] }
+  | { art: 'tag'; datum: ISODate; tage: ISODate[] }
+  | { art: 'zeitraum'; von: ISODate; bis: ISODate; tage: ISODate[] };
+
+/** Erstes Datum eines Eintrags (zum Ordnen und für das Jahr). */
+export function eintragBeginn(e: FreierEintrag): ISODate {
+  return e.art === 'zeitraum' ? e.von : e.datum;
+}
+
+/**
+ * Gliedert die freien Tage eines Projekts für die Anzeige: Feiertage
+ * Baden-Württembergs stehen einzeln mit Namen; die übrigen Tage sind zu
+ * Zeiträumen zusammengefasst, wenn zwischen ihnen nur Wochenenden und
+ * eingetragene Feiertage liegen. `tage` nennt je Eintrag, was „Entfernen“
+ * aus der Liste nimmt – bei einem Zeitraum nicht die Feiertage darin.
+ */
+export function freieTageGliedern(feiertage: ISODate[]): FreierEintrag[] {
+  const alle = [...new Set(feiertage)].filter((d) => parseISO(d)).sort();
+  if (alle.length === 0) return [];
+  const eingetragen = new Set(alle);
+  const namen = new Map(feiertageDerJahre(jahrVon(alle[0]), jahrVon(alle[alle.length - 1])).map((f) => [f.datum, f.name]));
+  const eintraege: FreierEintrag[] = [];
+  let gruppe: ISODate[] = [];
+  const abschliessen = () => {
+    if (gruppe.length === 1) eintraege.push({ art: 'tag', datum: gruppe[0], tage: gruppe });
+    else if (gruppe.length > 1) eintraege.push({ art: 'zeitraum', von: gruppe[0], bis: gruppe[gruppe.length - 1], tage: gruppe });
+    gruppe = [];
+  };
+  /** Liegen zwischen zwei Tagen nur Wochenenden und eingetragene Feiertage? */
+  const luecklos = (a: ISODate, b: ISODate) => {
+    // Endet spätestens am ersten Arbeitstag – bei einer großen Lücke also nach wenigen Tagen
+    for (let d = addDays(a, 1); d < b; d = addDays(d, 1)) {
+      if (!istWochenende(d) && !(eingetragen.has(d) && namen.has(d))) return false;
+    }
+    return true;
+  };
+  for (const d of alle) {
+    const name = namen.get(d);
+    if (name) {
+      eintraege.push({ art: 'feiertag', datum: d, name, tage: [d] });
+      continue;
+    }
+    if (gruppe.length > 0 && !luecklos(gruppe[gruppe.length - 1], d)) abschliessen();
+    gruppe.push(d);
+  }
+  abschliessen();
+  return eintraege.sort((x, y) => (eintragBeginn(x) < eintragBeginn(y) ? -1 : eintragBeginn(x) > eintragBeginn(y) ? 1 : 0));
+}
+
+/**
+ * Jahre (laufendes und nächstes), für die ein Projekt, das in Arbeitstagen
+ * rechnet, keinen einzigen Feiertag Baden-Württembergs eingetragen hat –
+ * Grundlage des Hinweises in den Projekteinstellungen und in der Übersicht.
+ * Bei Kalendertagen leer: Dort zählen Feiertage nicht.
+ */
+export function fehlendeFeiertagsjahre(project: Pick<Project, 'settings'>, heute: ISODate): number[] {
+  if (!project.settings.fristenInArbeitstagen) return [];
+  const eingetragen = new Set(project.settings.feiertage);
+  const jahr = jahrVon(heute);
+  return [jahr, jahr + 1].filter((j) => !feiertageMoBisFr(j, j).some((d) => eingetragen.has(d)));
+}
+
+/** Ein offener Schritt, dessen Soll sich mit geänderten freien Tagen verschiebt. */
+export interface Verschiebung {
+  runId: ID;
+  /** Name des Planlaufs („Planlauf NK-KIB-PV-001 Index C“). */
+  lauf: string;
+  stepId: ID;
+  schritt: string;
+  /** Steht der Schritt derzeit an (sonst: künftiger Schritt mit voraussichtlichem Soll). */
+  anstehend: boolean;
+  sollAlt: ISODate;
+  sollNeu: ISODate;
+}
+
+/**
+ * Was neue freie Tage (`feiertage`, die ganze neue Liste) im Projekt
+ * verschieben: die offenen Schritte laufender, aktueller Planläufe, deren
+ * Soll sich ändert (je Lauf nach dem bisherigen Soll), und die Zahl der
+ * erledigten Schritte, deren Soll – und damit deren Abweichung im
+ * Terminnachweis – neu gerechnet wird. Gerechnet wird mit `recalcRun`, also
+ * genau so, wie der Store nach dem Speichern rechnet.
+ */
+export function verschiebungenDurchFreieTage(
+  data: Pick<AppData, 'projects' | 'runs' | 'documents'>,
+  projectId: ID,
+  feiertage: ISODate[],
+  heute: ISODate,
+): { offen: Verschiebung[]; laeufe: number; erledigt: number } {
+  const project = data.projects.find((p) => p.id === projectId);
+  if (!project) return { offen: [], laeufe: 0, erledigt: 0 };
+  const neu: Project = { ...project, settings: { ...project.settings, feiertage } };
+  const offen: Verschiebung[] = [];
+  const laeufe = new Set<ID>();
+  let erledigt = 0;
+  for (const run of data.runs) {
+    if (run.projectId !== projectId || !istAktuellerLauf(run)) continue;
+    const doc = data.documents.find((d) => d.id === run.documentId);
+    const vorher = recalcRun(run, project, doc, heute);
+    const nachher = recalcRun(run, neu, doc, heute);
+    if (vorher.steps === nachher.steps) continue;
+    const anstehend = new Set(aktuelleSchritte(vorher).map((s) => s.id));
+    const neuNachId = new Map(nachher.steps.map((s) => [s.id, s]));
+    for (const s of vorher.steps) {
+      const n = neuNachId.get(s.id);
+      if (!n || !s.sollDatum || !n.sollDatum || s.sollDatum === n.sollDatum) continue;
+      if (istErledigt(s)) {
+        erledigt++;
+        continue;
+      }
+      if (run.status !== 'laufend') continue;
+      laeufe.add(run.id);
+      offen.push({
+        runId: run.id,
+        lauf: run.name,
+        stepId: s.id,
+        schritt: s.name,
+        anstehend: anstehend.has(s.id),
+        sollAlt: s.sollDatum,
+        sollNeu: n.sollDatum,
+      });
+    }
+  }
+  // Je Lauf nach dem bisherigen Soll – so steht der nächste Termin oben
+  const reihe = new Map(data.runs.map((r, i) => [r.id, i]));
+  offen.sort((a, b) => reihe.get(a.runId)! - reihe.get(b.runId)! || (a.sollAlt < b.sollAlt ? -1 : a.sollAlt > b.sollAlt ? 1 : 0));
+  return { offen, laeufe: laeufe.size, erledigt };
+}

@@ -31,6 +31,7 @@ import { Card, CardHeader, EmptyState, Progress, Search, Segmented, Stat } from 
 import { PlanlaufListe } from '../../components/PlanlaufListe';
 import { SammelErledigen } from '../../components/SammelErledigen';
 import { SammelErinnern } from '../../components/SammelErinnern';
+import { FeiertageHinweis } from '../../components/FreieTage';
 import '../../components/auswahl.css';
 
 /** Auswahl der Statusspalte – laufende Läufe nach ihrer Ampel. */
@@ -176,6 +177,8 @@ export function Uebersicht({
 
   return (
     <div className="stack">
+      {/* Rechnet das Projekt in Arbeitstagen ohne Feiertage für dieses oder nächstes Jahr: Hinweis mit „Feiertage übernehmen …“ */}
+      <FeiertageHinweis project={project} />
       <Card>
         <div className="kennzahlen">
           <Stat wert={anzahl('paket')} label="Planpakete" onClick={() => gotoTab('plaene')} />

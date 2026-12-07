@@ -36,7 +36,9 @@ import {
   type FunktionsBezug,
   type RegisterPerson,
 } from '../../../gemeinsam/register';
+import { today } from '../../../shared/dates';
 import { kontaktLoeschen, projektLoeschen, type Vorgang } from './bestand';
+import { vorgabeFeiertage } from './feiertage';
 import {
   istEigeneFunktion,
   kuerzelAus,
@@ -45,6 +47,7 @@ import {
   type AppData,
   type Contact,
   type ID,
+  type ISODate,
   type Project,
   type Role,
   type Zuordnung,
@@ -131,8 +134,15 @@ const felder = (p: RegisterPerson) => ({
   notiz: p.notiz,
 });
 
-/** Neues Projekt aus dem Register – mit den Einstellungen eines im Planlaufmanagement angelegten Projekts. */
-function neuesProjekt(id: ID, werte: { nummer: string; gNummer: string | null; name: string; beschreibung: string }): Project {
+/**
+ * Neues Projekt aus dem Register – mit den Einstellungen eines im
+ * Planlaufmanagement angelegten Projekts, auch den Feiertagen (`vorgabeFeiertage`).
+ */
+function neuesProjekt(
+  id: ID,
+  werte: { nummer: string; gNummer: string | null; name: string; beschreibung: string },
+  heute: ISODate,
+): Project {
   return {
     id,
     nummer: werte.nummer,
@@ -142,7 +152,13 @@ function neuesProjekt(id: ID, werte: { nummer: string; gNummer: string | null; n
     status: 'aktiv',
     markiert: true,
     beschreibung: werte.beschreibung,
-    settings: { erinnerungVorlaufTage: 5, fristenInArbeitstagen: true, feiertage: [], absenderName: '', absenderEmail: '' },
+    settings: {
+      erinnerungVorlaufTage: 5,
+      fristenInArbeitstagen: true,
+      feiertage: vorgabeFeiertage(heute),
+      absenderName: '',
+      absenderEmail: '',
+    },
   };
 }
 
@@ -170,7 +186,7 @@ export function registerPlanAnwenden(daten: AppData, plan: Plan, vorgang: Vorgan
       gewerk: r.gewerk,
       seite: r.seite ?? null,
     }));
-    d = { ...d, projects: [...d.projects, neuesProjekt(id, projekt)], roles: [...d.roles, ...rollen] };
+    d = { ...d, projects: [...d.projects, neuesProjekt(id, projekt, vorgang.heute ?? today())], roles: [...d.roles, ...rollen] };
   }
 
   // Stammdaten
