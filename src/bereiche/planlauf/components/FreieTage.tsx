@@ -11,6 +11,7 @@
  */
 import { Fragment, useState } from 'react';
 import { formatDate, istWochenende, today, wochentag } from '../../../shared/dates';
+import { fokusInListeHalten } from '../../../shared/fokus';
 import { Icon } from '../../../shared/icons';
 import { useToast } from '../../../shared/toast';
 import { Badge, Callout, Field, Modal, TextInput } from '../../../shared/ui';
@@ -52,14 +53,17 @@ export function FreieTageFeld({ project }: { project: Project }) {
   const eintraege = freieTageGliedern(project.settings.feiertage);
   const jahre = [...new Set(eintraege.map((e) => jahrVon(eintragBeginn(e))))];
 
-  const entfernen = (e: FreierEintrag) => {
+  const entfernen = (e: FreierEintrag, ausloeser: HTMLElement) => {
+    // Das Kennzeichen verschwindet samt Kreuz – der Tastaturfokus geht an das nächste Kreuz bzw. an
+    // „Feiertage übernehmen …“, nicht verloren (`data-fokus-liste`, src/shared/fokus.ts)
+    fokusInListeHalten(ausloeser, '[data-freie-tage-fokus]');
     const weg = new Set(e.tage);
     speichern(project.settings.feiertage.filter((d) => !weg.has(d)));
     toast(e.art === 'zeitraum' ? 'Zeitraum entfernt.' : e.art === 'feiertag' ? 'Feiertag entfernt.' : 'Freier Tag entfernt.');
   };
 
   return (
-    <div className="stack" style={{ gap: 10 }}>
+    <div className="stack" style={{ gap: 10 }} data-fokus-liste>
       <FeiertageHinweis project={project} ohneKnopf />
       {eintraege.length === 0 ? <span className="tertiary small">keine hinterlegt</span> : null}
       {jahre.map((jahr) => (
@@ -74,7 +78,8 @@ export function FreieTageFeld({ project }: { project: Project }) {
                   type="button"
                   className="btn-icon"
                   style={{ padding: 0, marginLeft: 2 }}
-                  onClick={() => entfernen(e)}
+                  data-freie-tage-fokus
+                  onClick={(ev) => entfernen(e, ev.currentTarget)}
                   aria-label={entfernenLabel(e)}
                   title={entfernenLabel(e)}
                 >
@@ -85,7 +90,7 @@ export function FreieTageFeld({ project }: { project: Project }) {
         </div>
       ))}
       <div className="row wrap" style={{ gap: 8 }}>
-        <button type="button" className="btn btn-outline btn-sm" onClick={() => setDialog('feiertage')}>
+        <button type="button" className="btn btn-outline btn-sm" data-freie-tage-fokus onClick={() => setDialog('feiertage')}>
           <Icon name="kalender" size={13} /> Feiertage übernehmen …
         </button>
         <button type="button" className="btn btn-outline btn-sm" onClick={() => setDialog('zeitraum')}>
