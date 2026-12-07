@@ -688,7 +688,7 @@ export function PlanlaufDetail({
       ? { label: 'Abgebrochen am', wert: formatDate(run.abbruchDatum) }
       : run.status === 'abgeschlossen'
         ? { label: 'Abgeschlossen am', wert: formatDate(nw.ende) }
-        : { label: 'Voraussichtliches Ende', wert: nw.ende ? formatDate(nw.ende) : '–' };
+        : { label: 'Ende voraussichtlich', wert: nw.ende ? formatDate(nw.ende) : '–' };
   // Freigabe getrennt vom Ende – das Ende schließt Genehmigung und Versand ein. Ohne
   // Freigabe sagt die Unterzeile, ob der Workflow keinen Schritt mit Freigabe-Nr. hat
   // oder der Lauf ihn nicht erreicht (Prognose) bzw. nicht erledigt hat (beendet).
