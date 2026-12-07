@@ -731,7 +731,10 @@ Der erste Reiter eines Projekts, **Planläufe**, zeigt Kennzahlen und die Planla
 **Fällige Schritte** und **Überfällige Schritte** setzen den Statusfilter der Liste auf „Fällig“
 bzw. „Überfällig“ und rollen zu ihr (die Kacheln zählen Schritte, die Liste Planläufe – stehen in
 einem Lauf mehrere an, ist die Liste kürzer; ein Eingang beim Planlaufmanagement gilt dort, solange
-er nicht überfällig ist, als „Angekündigt“). Je Eintrag
+er nicht überfällig ist, als „Angekündigt“). Die Kachel **Pläne mit Verzug ggü. Basis** zählt die
+aktuellen Planläufe, deren voraussichtliches Ende nach dem geplanten Ende des Basisplans liegt; ein
+Klick blendet die Spalte *Verzug ggü. Basis* ein, filtert sie auf „Mit Verzug“, sortiert den größten
+Verzug nach oben und rollt zur Liste. Je Eintrag
 steht in der Spalte **Aktueller Stand** der zuletzt erledigte Prozessschritt vor dem offenen –
 übersprungene Schritte zählen nicht, und auch nach dem Wiederöffnen eines früheren Schritts liegt er
 nie dahinter; nach einem Rücksprung ist es der zuletzt bis zum Wiedereingang erledigte –, darunter
@@ -789,6 +792,21 @@ Die Planlaufliste lässt sich über die Spaltenüberschriften **sortieren** – 
 Datum des aktuellen Stands, Soll-Termin des nächsten Schritts, Zuständigkeit, Fortschritt oder Status
 (überfällige zuerst). Ein zweiter Klick kehrt die Richtung um, ein dritter hebt die Sortierung auf. Sortiert wird
 innerhalb der Planpakete, die Paketzeilen folgen derselben Spalte.
+
+**Spalten zum Terminrisiko:** Der Knopf *Spalten* in der Kartenzeile blendet drei weitere Spalten
+ein – **Freigabe voraussichtlich** (Abschluss des Schritts mit Freigabe-Nr. laut Prognose, nach der
+Freigabe ihr Ist mit „erteilt“; hat der Workflow keinen solchen Schritt, steht „–“), **Ende
+voraussichtlich** (Ende des Planlaufs laut Prognose, einschließlich Genehmigung und Versand; bei
+abgeschlossenen Läufen das Ist mit „abgeschlossen“) und **Verzug ggü. Basis** (voraussichtliches
+Ende gegenüber dem geplanten Ende des Basisplans in der Zählweise des Projekts, sonst „im Plan“ bzw.
+„… früher“; ohne Basisplan „–“). Sie lassen sich sortieren – Läufe ohne Wert stehen in beiden
+Richtungen hinten – und filtern: Freigabe und Ende nach Monat oder „Ohne Angabe“, der Verzug nach
+„Mit Verzug“, „Im Plan oder früher“ und „Nicht bestimmbar“. Paket- und Verzeichniszeilen nennen die
+späteste Freigabe, das späteste Ende und den größten Verzug ihrer Läufe, abgebrochene Läufe „–“.
+Welche Spalten zu sehen sind, merkt sich das Gerät wie die eingeklappte Seitenleiste (Schlüssel
+`kaplan-planlaufliste-spalten.v1`), nicht der Bestand und keine Sicherung; eine ausgeblendete
+Spalte filtert und sortiert nicht. Gerechnet wird allein mit dem Terminnachweis jedes Laufs, der
+zwischengespeichert bleibt, bis sich Lauf, Eintrag oder Projekteinstellungen ändern.
 
 Die **Kopfzeile der Tabellen bleibt beim Scrollen stehen**, sodass die Spaltenbezeichnungen auch in
 langen Listen sichtbar sind – solange die Tabelle in ihre Karte passt; eine breitere scrollt quer.
@@ -1068,7 +1086,12 @@ Seite, Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
 * Künftige Schritte rechnen mit dem **voraussichtlichen Eingang** – erledigte Vorgänger mit ihrem
   Abschluss, offene mit ihrem Soll, frühestens heute. Diese **Prognose** liegt nie in der
   Vergangenheit und ist als „voraussichtlich“ gekennzeichnet; aus ihr ergibt sich auch das
-  voraussichtliche Ende des Laufs.
+  voraussichtliche Ende des Laufs. Der Kopf des Planlaufs nennt Freigabe und Ende getrennt:
+  **Freigabe voraussichtlich** bzw. **Freigabe erteilt am** – der Abschluss des Schritts mit
+  Freigabe-Nr. (die letzte Ausführung, die nicht übersprungen oder in Nacharbeit geschickt wurde;
+  ohne einen solchen Schritt „kein Schritt mit Freigabe-Nr.“) – und das Ende einschließlich
+  Genehmigung und Versand; *Verzug gegenüber Basis* steht in der Zählweise des Projekts, „im Plan“
+  bzw. „… früher“.
 * Ein Soll-Termin kann **manuell festgesetzt** werden und bildet dann die Basis für alle folgenden
   Schritte. Er bleibt auch stehen, solange der Schritt nicht im aktuellen Verlauf liegt (andere
   Antwort, abgeschnittener Zweig), und gilt, sobald der Schritt erreicht wird. Ein Soll von Hand
@@ -2537,14 +2560,17 @@ src/
                      (samt Namen), Zweige, Ausstiege, Rücksprünge, anstehende Schritte,
                      Einfügestellen
         zaehlweise.ts  Zählweise der Fristen (Arbeits- oder Kalendertage nach Projekt): Zählen,
-                     Texte mit Einheit („5 Arbeitstage überfällig“), Vorlaufzeit „fällig“
+                     Texte mit Einheit („5 Arbeitstage überfällig“), Vorlaufzeit „fällig“,
+                     Verzug gegenüber der Basis (basisVerzugText)
         feiertage.ts Freie Tage eines Projekts: Vorgabe für neue Projekte, Zeiträume, Anzeige,
                      Hinweis bei fehlenden Feiertagen, Vorschau der Verschiebungen
         engine.ts    Fristenrechnung ab dem tatsächlichen Eingang, Rücksprung mit Historie,
                      Ampel, Verzug, gewichteter Fortschritt, To-Dos, Zuständigkeiten
                      (zustaendigeRolle, kontaktFuerRolleUndGewerk; rolleFuerSchritt für die Seite)
         simulation.ts  Simulation eines Laufs: Prognose, Basisplan, Rückwärtsrechnung
-        nachweis.ts  Terminnachweis – Verzug gegenüber dem Basisplan je Seite
+        nachweis.ts  Terminnachweis – Verzug gegenüber dem Basisplan je Seite; je Lauf
+                     zwischengespeichert, daraus Freigabe, Ende und Verzug der Planlaufliste
+                     (freigabeVon, laufTermineImProjekt)
         protokoll.ts Änderungsprotokoll der Planläufe (protokollNachziehen)
         bestand.ts   Ablauf von mutate, Löschen mit Löschvermerk, Sammelaktionen, Funktionen
                      ändern (funktionAendern, standardFunktionAendern – Umbenennen zieht
@@ -2595,7 +2621,8 @@ src/
                      „Pflichtenheft“ mit Assistent und Ausgabe-Dialog, projekt/Stammdaten.tsx die Karte „Stammdaten“)
       components/    Fachliche Bausteine (common.tsx, WorkflowEditor, WorkflowDruck (Dialog
                      „Workflow drucken“), AblaufVorschau, EmailDialog,
-                     PlanlaufListe, PaketDialog, BuendelnDialog, SicherungEinspielen, Abgleich,
+                     PlanlaufListe, TerminSpalten (Spalten zum Terminrisiko), PaketDialog,
+                     BuendelnDialog, SicherungEinspielen, Abgleich,
                      Hinweisleisten, Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
                      SchrittStatus (Erledigt-Haken mit Antwort und Tag, Dialog „Schritt erledigen“),
                      SammelErinnern, PlanlisteAktionen (Sammelaktionen und die Rückfragen zum Löschen,

@@ -485,7 +485,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     beschriftet** – `tage`, `tageText` („5 Arbeitstage“), `relativText` („in 3 Kalendertagen“,
     „heute fällig“), `verzugBisHeute`, `tageEinheit` (ohne Projekt „Tage“ mit `NACH_PROJEKT`) und
     die Vorlaufzeit „fällig“ (`vorlaufVon`, gezählt in derselben Zählweise; `ampelFuerSchritt`
-    nimmt sie). Jede Anzeige schreibt die Einheit aus; `relativeLabel` in `src/shared/dates.ts`
+    nimmt sie), dazu der Verzug gegenüber der Basis (`basisVerzugText`: „im Plan“, „… früher“). Jede Anzeige schreibt die Einheit aus; `relativeLabel` in `src/shared/dates.ts`
     bleibt fachfrei (Kalendertage ohne Einheit) und wird im Planlaufmanagement nicht verwendet,
   * `domain/feiertage.ts` freie Tage eines Projekts (`settings.feiertage`, gespeichert nur Tage
     von Montag bis Freitag; Feiertage sind immer die Baden-Württembergs, `feiertageBadenWuerttemberg`
@@ -504,7 +504,15 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `schrittStatusSetzen` und rechnet mit `recalcSollDaten`, also ohne eigene Regeln,
   * `domain/nachweis.ts` Terminnachweis (Verzug gegenüber dem Basisplan je Seite; ein Eingang
     Soll vor dem Start des Laufs zählt dort ab dem Start, `abStart` – so rechnet der Basisplan;
-    endet er schon mit dem ersten Schritt, wird am Eingang Soll selbst gemessen),
+    endet er schon mit dem ersten Schritt, wird am Eingang Soll selbst gemessen). Der Nachweis
+    eines Laufs ist je Lauf zwischengespeichert (`terminnachweisGemerkt`, `terminnachweisImBestand`;
+    gilt, solange Lauf, Eintrag, Projekteinstellungen, Funktionen und Kontakte dieselben Objekte
+    sind); daraus liefert `laufTermineImProjekt` Freigabe, Ende und Verzug ggü. Basis der
+    Planlaufliste (unabhängig von Funktionen und Kontakten zwischengespeichert). Welcher Schritt
+    die Freigabe ist, sagt allein `freigabeVon` – die letzte Ausführung eines Schritts mit
+    Nachweis „Freigabe-Nr.“, nicht übersprungen, ohne Nacharbeit-Antwort; ein eigenes Kennzeichen
+    gibt es nicht. Die Spalten dazu (`components/TerminSpalten.tsx`) wählt das Gerät
+    (`kaplan-planlaufliste-spalten.v1`), nicht der Bestand,
   * `domain/protokoll.ts` Änderungsprotokoll: `protokollNachziehen` vergleicht in jedem `mutate()`
     alten und neuen Stand und schreibt je Lauf, was jemand getan hat (nichts Berechnetes),
   * `domain/bestand.ts` Ablauf von `mutate()` (`bestandAendern`), Löschen mit Löschvermerk

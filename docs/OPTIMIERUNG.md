@@ -108,8 +108,8 @@ Stand: 12.11.2026, nach dem Entfernen der Bereiche Leistungsnachweise und Contro
 >   Projekte, die Baubetriebsplanung weiter alle.
 > * **U-6** – teilweise: „Überfällige Schritte“ und „Demnächst fällig“ öffnen die Fristenliste mit
 >   vorgewähltem Filter, im Projekt setzen „Fällige Schritte“ und „Überfällige Schritte“ den
->   Statusfilter der Liste. „Laufende Planläufe“ und „To-Dos“ in der Übersicht reagieren weiter
->   nicht.
+>   Statusfilter der Liste, „Pläne mit Verzug ggü. Basis“ filtert und sortiert sie nach dem Verzug.
+>   „Laufende Planläufe“ und „To-Dos“ in der Übersicht reagieren weiter nicht.
 > * **P-4** – erledigt: Die Vorschau des Planlisten-Imports nennt ein unlesbares oder ungültiges
 >   Datum je Zeile („… nicht lesbar – nicht übernommen“,
 >   `src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx`).
