@@ -60,6 +60,19 @@ function summenSatz(arbeitstage: boolean): string {
   )} – das Projekt verzögert sich aber nur um ${fuenf}. Terminkritisch ist der größte Verzug je Planpaket.`;
 }
 
+/**
+ * Verzug, den die Terminnachweise keiner Seite zurechnen („Nicht erklärt“ –
+ * etwa nach geänderten freien Tagen): Er steckt im größten Verzug, nicht in den
+ * Summen. null, wenn es ihn nicht gibt.
+ */
+function nichtErklaertSatz(pn: Pick<ProjektNachweis, 'nichtErklaert' | 'arbeitstage'>): string | null {
+  const { laeufe, tage } = pn.nichtErklaert;
+  if (laeufe === 0) return null;
+  const wo = laeufe === 1 ? 'In 1 Planlauf' : `In ${laeufe} Planläufen`;
+  const um = laeufe === 1 ? 'um' : 'zusammen um';
+  return `${wo} weicht der Gesamtverzug von den zugerechneten Tagen ab – ${um} ${tageText(tage, pn.arbeitstage)} („Nicht erklärt“ im Terminnachweis), etwa weil sich die Feiertage oder freien Tage des Projekts geändert haben. Der größte Verzug enthält diesen Unterschied, die Summen nicht – bis im Planlauf „Basis neu festlegen …“ gewählt wird.`;
+}
+
 /** Zahl in der Tabelle; Nullwerte treten zurück. */
 const zahlKlasse = (n: number) => (n === 0 ? 'zahl leer' : 'zahl');
 
@@ -126,6 +139,12 @@ export function VerzugImProjekt({ project }: { project: Project }) {
           ) : null}
         </div>
         <Callout icon="i">{summenSatz(at)}</Callout>
+        {/* Seit sich freie Tage ändern lassen, kann ein Teil des Gesamtverzugs keiner Seite zugerechnet sein */}
+        {nichtErklaertSatz(pn) ? (
+          <Callout ton="warn" icon="!">
+            {nichtErklaertSatz(pn)}
+          </Callout>
+        ) : null}
       </div>
 
       <div className="pl-nachweis-abschnitt">
@@ -311,6 +330,7 @@ export function verzugImProjektBlaetter(
       [`Größter Verzug eines Planlaufs (${e})`, pn.groessterVerzug ?? '', pn.groessterLauf?.name ?? ''],
       [`Summe der Verzugstage (${e})`, pn.verzugstage],
       [summenSatz(pn.arbeitstage)],
+      ...(nichtErklaertSatz(pn) ? [[nichtErklaertSatz(pn) ?? '']] : []),
       [],
       [fett('Seite'), fett(`Verzug (${e})`)],
       ...SEITEN.map((s): Zelle[] => [SEITE_LABEL[s], pn.summen.seiten[s]]),

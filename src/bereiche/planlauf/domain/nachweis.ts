@@ -1140,6 +1140,14 @@ export interface ProjektNachweis {
   groessterVerzug: number | null;
   /** Der terminkritische Lauf – nur, wenn er im Verzug ist (`groessterVerzug` > 0); sonst null. */
   groessterLauf: PlanRun | null;
+  /**
+   * Läufe, deren Gesamtverzug von den zugerechneten Tagen abweicht
+   * (`Terminnachweis.nichtErklaert` ≠ 0 – etwa nachdem sich die freien Tage
+   * des Projekts geändert haben), und die Summe der Beträge (ein Unterschied
+   * nach oben und einer nach unten heben sich nicht auf). Er steckt im größten
+   * Verzug, nicht in den Summen je Seite.
+   */
+  nichtErklaert: { laeufe: number; tage: number };
   /** Je Planpaket, mit dem größten Verzug darin – der größte zuerst. */
   jePaket: VerzugGruppe[];
   jeGewerk: VerzugGruppe[];
@@ -1219,8 +1227,13 @@ export function projektNachweis(
 
   const summen = leereSummen();
   let groesster: { tage: number; run: PlanRun } | null = null;
+  const nichtErklaert = { laeufe: 0, tage: 0 };
   for (const l of laeufe) {
     summenAddieren(summen, l.nw);
+    if (l.nw.nichtErklaert) {
+      nichtErklaert.laeufe += 1;
+      nichtErklaert.tage += Math.abs(l.nw.nichtErklaert);
+    }
     const gv = l.nw.gesamtverzug;
     if (gv !== null && (!groesster || gv > groesster.tage)) groesster = { tage: gv, run: l.run };
   }
@@ -1316,6 +1329,7 @@ export function projektNachweis(
     verzugstage: verzugstageVon(summen),
     groessterVerzug: groesster?.tage ?? null,
     groessterLauf: groesster && groesster.tage > 0 ? groesster.run : null,
+    nichtErklaert,
     jePaket,
     jeGewerk,
     jeFirma,
