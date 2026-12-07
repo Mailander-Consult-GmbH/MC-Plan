@@ -25,7 +25,8 @@
  * Karte „Lücken der Zuständigkeit“ (domain/besetzung.ts,
  * `zustaendigkeitsLuecken`): je Funktion · Gewerk die Zahl der Planläufe und
  * Schritte, mit „Besetzen …“ (Besetzungsdialog der gemeinten Funktion) bzw.
- * „Funktion anlegen …“, wenn das Projekt keine Funktion dieses Namens führt.
+ * „Funktion anlegen …“, wenn das Projekt sie weder für das Gewerk noch
+ * übergreifend führt.
  * Sie zeigt nur die Lücken – keine Liste der unbesetzten Funktionen.
  */
 import { useMemo, useState } from 'react';

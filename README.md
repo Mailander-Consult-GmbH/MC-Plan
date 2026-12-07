@@ -404,8 +404,9 @@ steht oben die Karte *Lücken der Zuständigkeit* – je Funktion und Gewerk, wi
 offene Schritte betroffen sind und wie viele davon gerade anstehen (etwa „Fachplaner · VA“ mit „1
 Planlauf, 3 offene Schritte (davon 1 anstehender)“), darunter die Planläufe. **Besetzen …** öffnet
 die Besetzung der Funktion, die die Schritte meinen (die des Gewerks, sonst die übergreifende);
-führt das Projekt keine Funktion dieses Namens, legt **Funktion anlegen …** sie an (Bezeichnung und
-Gewerk vorbelegt) und öffnet danach gleich die Besetzung. Offen ist jeder Schritt, der weder
+führt das Projekt sie weder für das Gewerk noch übergreifend (in anderen Gewerken kann es sie
+geben), legt **Funktion anlegen …** sie an (Bezeichnung und Gewerk vorbelegt) und öffnet danach
+gleich die Besetzung. Offen ist jeder Schritt, der weder
 erledigt noch übersprungen ist – auch einer, der erst nach einer anderen Antwort an die Reihe käme;
 von Hand übernommene Schritte und die des Planlaufmanagements sind keine Lücke. Die Karte
 verschwindet, sobald alle Schritte jemanden haben; eine Liste der unbesetzten Funktionen gibt es
