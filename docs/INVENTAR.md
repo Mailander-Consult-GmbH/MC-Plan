@@ -136,7 +136,7 @@ Fristenliste): „Art“ (`Segmented` „Telefonat“, „Besprechung“, „Not
 ersetzt sie.“), Knopf „Vermerken“; Store `vermerkHinzufuegen` (ein `mutate`,
 `vermerkAnfuegen` in `src/bereiche/planlauf/domain/vermerke.ts`: Eintrag in `erinnerungen` mit
 `weg` = Art und `text`, `datum`, `wiedervorlage`, ohne `letzteErinnerung`), Kurzmeldung „… zu „…“
-vermerkt.“ bzw. mit der Wiedervorlage wie im Kennzeichen am Schritt (`wiedervorlageText`: „– Wiedervorlage heute“ bzw. „– Wiedervorlage am …“). Die Antworten einer Entscheidung
+vermerkt.“ bzw. mit der Wiedervorlage nach einem Gedankenstrich wie im Kennzeichen am Schritt (`wiedervorlageText`: „Wiedervorlage heute“ bzw. „Wiedervorlage am …“). Die Antworten einer Entscheidung
 zeigen ihren Weg als Tooltip (`antwortWeg` in `SchrittStatus.tsx`). Je Schritt stehen Eingang
 (fest, „voraussichtlich“, „geschätzt“ oder „Wiedereingang am …“), Frist, Soll,
 Ist, Verzug bzw. Abweichung (Frist und Verzug mit Einheit in der Zählweise des Projekts, `tageText`
