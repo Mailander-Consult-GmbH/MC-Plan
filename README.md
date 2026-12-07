@@ -817,14 +817,17 @@ Codes aus dem Lieferschreiben des Planers: Plancodierungen einfügen (je Zeile o
 Semikolon, Komma bzw. Tabulator, auch eine aus Excel kopierte Spalte). Verglichen wird ohne Groß-/
 Kleinschreibung, Leerzeichen am Rand und „.pdf“; ein angehängter Index („_B“, „-B“, „ Index B“,
 „(B)“) wird nur abgetrennt, wenn die Codierung selbst nicht in der Planliste steht und das Ergebnis
-eindeutig ist. Die Vorschau nennt die gefundenen Einträge mit ihrem anstehenden Schritt, dazu – nicht
+eindeutig ist; nach „-“ bzw. einem Leerzeichen nur bei einem Eintrag, der selbst einen Index führt
+(sonst ließe sich „…-03“ nicht von einem weiteren Blatt unterscheiden – der Code gilt dann als
+mehrdeutig). Die Vorschau nennt die gefundenen Einträge mit ihrem anstehenden Schritt, dazu – nicht
 ausgewählt – Einträge ohne aktuellen Planlauf, Codes mit einem anderen Index als in der Planliste
-(ein neuer Stand gehört über *Neuer Index …* in die Planliste), mehrdeutige und nicht gefundene
-Codes (angelegt wird nichts – neue Einträge kommen über die Planliste bzw. ihren Excel-Import).
-*… auswählen* setzt die Filter zurück und die Auswahl auf die aktuellen Planläufe der Treffer. Steht
-in allen derselbe Schritt an (etwa *Eingang PLM*), ist **Schritte erledigen …** danach mit ihm
-vorbelegt – parallel anstehende andere Schritte sind dann abgewählt –, solange die Auswahl
-unverändert bleibt.
+(ein neuer Stand gehört über *Neuer Index …* in die Planliste), mehrdeutige Codes, Planpakete (ein
+Paket hat keinen eigenen Planlauf – seine Pläne nennen) und nicht gefundene Codes (angelegt wird
+nichts – neue Einträge kommen über die Planliste bzw. ihren Excel-Import). *… auswählen* setzt die
+Filter zurück und die Auswahl auf die aktuellen Planläufe der Treffer. Steht in allen derselbe
+Schritt an (etwa *Eingang PLM*), ist **Schritte erledigen …** danach mit ihm vorbelegt – parallel
+anstehende andere Schritte sind dann abgewählt –, solange die Auswahl unverändert bleibt; maßgeblich
+ist der Stand beim Öffnen.
 
 Die Planlaufliste lässt sich über die Spaltenüberschriften **sortieren** – nach Bezeichnung, Gewerk,
 Datum des aktuellen Stands, Soll-Termin des nächsten Schritts, Zuständigkeit, Fortschritt oder Status

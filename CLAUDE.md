@@ -693,8 +693,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Plancodierungen mit der Planliste abgleicht** (`lieferlisteAbgleichen` über
     `codierungSchluessel`, die Einträge einmal in Maps gruppiert, nicht je Code alle durchsucht;
     einen angehängten Index trennt `indexAbtrennen` nur ab, wenn die Codierung selbst nicht
-    vorkommt und das Ergebnis eindeutig ist; ein anderer Index als in der Planliste ist kein
-    Treffer). Ausgewählt wird mit den Schlüsseln der Kästchen (`auswahlSchluessel`, aktueller
+    vorkommt und das Ergebnis eindeutig ist – nach „-“ bzw. Leerzeichen nur bei Einträgen mit
+    Index (`sicher`); ein anderer Index als in der Planliste ist kein Treffer, ein Planpaket wird
+    nur genannt). Ausgewählt wird mit den Schlüsseln der Kästchen (`auswahlSchluessel`, aktueller
     Lauf); `gemeinsamerAnstehenderSchritt` belegt „Schritte erledigen …“ vor (`vorbelegt` an
     `SammelErledigen`, nur solange die Auswahl aus der Liste unverändert ist),
   * `components/workflowAuswahl.ts` die Auswahl des Workflows für neue Planläufe
