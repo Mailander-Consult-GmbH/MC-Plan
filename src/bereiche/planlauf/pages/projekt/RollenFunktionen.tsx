@@ -556,7 +556,12 @@ function LueckenKarte({
                 {!l.roleName ? (
                   <div className="small tertiary">Die Funktion wird im Planlauf unter „Schritt anpassen“ gewählt.</div>
                 ) : !l.rolle ? (
-                  <div className="small tertiary">Das Projekt führt keine Funktion „{l.roleName}“.</div>
+                  // Gemeint ist die Funktion des Gewerks oder die übergreifende – in anderen Gewerken kann es sie geben
+                  <div className="small tertiary">
+                    {l.gewerk
+                      ? `Das Projekt führt die Funktion „${l.roleName}“ weder für ${l.gewerk} noch übergreifend.`
+                      : `Das Projekt führt keine übergreifende Funktion „${l.roleName}“.`}
+                  </div>
                 ) : uebergreifend ? (
                   <div className="small tertiary">Besetzt wird die übergreifende Funktion – sie gilt in allen Gewerken.</div>
                 ) : null}
