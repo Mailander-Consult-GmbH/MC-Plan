@@ -637,7 +637,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Druckfassung eines Workflows, „Drucken / PDF …“ an der Karte und im Editor, Dialog
     `components/WorkflowDruck.tsx`: Papierformat A4/A3/A2 quer – in `@page` als Maße in mm, „A2“
     kennen die Browser dort nicht –, Tabelle der Schritte in der Reihenfolge `bildFolge`; die
-    Einheit folgt der Zählweise der Ansicht, projektübergreifend „Tage“ mit `NACH_PROJEKT`) und `domain/plancodierung.ts` (Kataloge,
+    Einheit folgt der Zählweise der Ansicht, projektübergreifend „Tage“ mit `NACH_PROJEKT`; wie groß
+    die Schrift im eingepassten Bild wird, sagt `diagrammSchriftPt` – der Dialog warnt unter
+    `SCHRIFT_LESBAR_PT`) und `domain/plancodierung.ts` (Kataloge,
     `plancodePruefen`, Druckfassung; die Codierungen der Planliste prüft allein `schemaHinweise` –
     Pläne und Planverzeichnisse, nicht Planpakete, `codierungGeprueft` –, dieselbe Codierung
     erkennt `codierungSchluessel`, doppelte nennt `gleicheCodierung` für einen Eintrag

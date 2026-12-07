@@ -983,7 +983,8 @@ Datum der letzten gespeicherten Änderung oder „Stand: im Editor geändert, no
 und das Druckdatum, darunter die Beschreibung und das **Ablaufdiagramm** – dasselbe Bild wie in der
 Anlage des Pflichtenhefts, eingepasst in das gewählte Format; je größer das Papier, desto größer
 darf die Schrift werden (bei *VVBau mit Prüfstatik* etwa 5 pt auf A4, 7,5 pt auf A3, 11,5 pt auf
-A2). Die Tabelle steht auf einer eigenen Seite in der Reihenfolge des Ablaufbilds – gegliedert wie
+A2). Wird sie auf dem gewählten Format kleiner als 6 pt, warnt der Dialog und nennt das kleinste
+Format, auf dem sie gut lesbar ist („… Gut lesbar ist sie ab A3 quer.“). Die Tabelle steht auf einer eigenen Seite in der Reihenfolge des Ablaufbilds – gegliedert wie
 *Schritte und Fristen* – mit *Nr.*, *Bezeichnung* (dazu Block und Zweig, bei Entscheidungen die
 Antworten), *Funktion*, *Frist* mit ausgeschriebener Einheit, *Nachweis*, *E-Mail-Regeln* (kurz,
 etwa „Erledigt: E-Mail an die Zuständigen danach“) und *Hinweis zum Schritt*, ohne Termine. Die
