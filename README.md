@@ -834,7 +834,10 @@ ist der Stand beim Öffnen.
 Die Planlaufliste lässt sich über die Spaltenüberschriften **sortieren** – nach Bezeichnung, Gewerk,
 Datum des aktuellen Stands, Soll-Termin des nächsten Schritts, Zuständigkeit, Fortschritt oder Status
 (überfällige zuerst). Ein zweiter Klick kehrt die Richtung um, ein dritter hebt die Sortierung auf. Sortiert wird
-innerhalb der Planpakete, die Paketzeilen folgen derselben Spalte.
+innerhalb der Planpakete, die Paketzeilen folgen derselben Spalte; *Ohne Planpaket* steht am Ende –
+nur nach einer Spalte zum Terminrisiko (siehe unten) ordnet es sich mit dem zusammengefassten Wert
+seiner Einträge zwischen die Pakete ein, damit etwa der größte Verzug oben steht, auch wenn er in
+keinem Planpaket liegt.
 
 **Spalten zum Terminrisiko:** Der Knopf *Spalten* in der Kartenzeile blendet drei weitere Spalten
 ein – **Freigabe voraussichtlich** (Abschluss des Schritts mit Freigabe-Nr. laut Prognose, nach der
