@@ -29,6 +29,7 @@ import { planEndeImRegelweg, prognose } from './simulation';
 import {
   eingangSollDesLaufs,
   SEITE_LABEL,
+  type AppData,
   type Contact,
   type ID,
   type ISODate,
@@ -1084,4 +1085,76 @@ export function terminnachweis(
     nichtErklaert,
     warnungen,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Zwischenspeicher je Lauf                                            */
+/* ------------------------------------------------------------------ */
+
+/** Eingaben, mit denen ein gemerkter Nachweis entstand. */
+interface Gemerkt {
+  settings: Project['settings'] | undefined;
+  rollen: Role[];
+  kontakte: Contact[];
+  doc: Pick<PlanDocument, 'eingangSoll' | 'gewerk'> | undefined;
+  heute: ISODate;
+  nw: Terminnachweis;
+}
+
+const nachweisSpeicher = new WeakMap<PlanRun, Gemerkt>();
+
+/** Gleiche Einträge in gleicher Reihenfolge (Vergleich der Referenzen). */
+function gleicheEintraege<T>(a: readonly T[], b: readonly T[]): boolean {
+  return a === b || (a.length === b.length && a.every((x, i) => x === b[i]));
+}
+
+/**
+ * Terminnachweis eines Laufs, je Lauf-Objekt zwischengespeichert – für
+ * Listen, die ihn für viele Läufe zugleich brauchen (Planlaufliste,
+ * Projektübersicht). Er gilt, solange Lauf, Einstellungen des Projekts,
+ * Eintrag, Funktionen und Kontakte des Projekts dieselben Objekte sind und
+ * der Tag derselbe ist; jede Änderung im Store erzeugt neue Objekte. Gerechnet
+ * wird allein mit `terminnachweis` – es gibt keine zweite Regel.
+ */
+export function terminnachweisGemerkt(
+  run: PlanRun,
+  project: Pick<Project, 'settings'> | undefined,
+  rollen: Role[],
+  kontakte: Contact[],
+  doc: Pick<PlanDocument, 'eingangSoll' | 'gewerk'> | undefined,
+  heute: ISODate = today(),
+): Terminnachweis {
+  const alt = nachweisSpeicher.get(run);
+  if (
+    alt &&
+    alt.settings === project?.settings &&
+    alt.doc === doc &&
+    alt.heute === heute &&
+    gleicheEintraege(alt.rollen, rollen) &&
+    gleicheEintraege(alt.kontakte, kontakte)
+  ) {
+    return alt.nw;
+  }
+  const nw = terminnachweis(run, project, rollen, kontakte, doc, heute);
+  nachweisSpeicher.set(run, { settings: project?.settings, rollen, kontakte, doc, heute, nw });
+  return nw;
+}
+
+/**
+ * Terminnachweis eines Laufs mit Projekt, Funktionen, Kontakten und Eintrag
+ * aus dem Bestand (zwischengespeichert, siehe terminnachweisGemerkt).
+ */
+export function terminnachweisImBestand(
+  data: Pick<AppData, 'projects' | 'roles' | 'contacts' | 'documents'>,
+  run: PlanRun,
+  heute: ISODate = today(),
+): Terminnachweis {
+  return terminnachweisGemerkt(
+    run,
+    data.projects.find((p) => p.id === run.projectId),
+    data.roles.filter((r) => r.projectId === run.projectId),
+    data.contacts.filter((c) => c.projectId === run.projectId),
+    data.documents.find((d) => d.id === run.documentId),
+    heute,
+  );
 }
