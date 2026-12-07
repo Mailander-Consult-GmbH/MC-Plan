@@ -27,11 +27,15 @@
  *    der Codierung („…-GR“, „…-102“) nicht als Index gilt – und nur bei einem
  *    Eintrag, der selbst einen Index führt: Ohne ihn ließe sich „…-01“ nicht
  *    von einem weiteren Blatt unterscheiden; der Code gilt dann als mehrdeutig
- *    (`ohneIndex`), nicht als Treffer.
+ *    (`ohneIndex`), nicht als Treffer. Aus demselben Grund behauptet eine
+ *    solche Endung keinen anderen Index: Weicht sie vom Index des Eintrags ab
+ *    („…-005-02“ bei Index A), gilt der Code als mehrdeutig
+ *    (`unsichererIndex`), nicht als neuer Stand; stimmt sie überein, ist er
+ *    ein Treffer.
  * 4. Nennt der Code ein Planpaket, steht er unter `pakete` – ein Paket hat
  *    keinen eigenen Planlauf und wird nicht ausgewählt.
- * Nennt die Liste einen anderen Index, als der Eintrag führt, ist das ein neuer
- * Stand (`andererIndex`), kein Treffer – er gehört über „Neuer Index …“ in die
+ * Nennt die Liste – sicher lesbar – einen anderen Index, als der Eintrag führt,
+ * ist das ein neuer Stand (`andererIndex`), kein Treffer – er gehört über „Neuer Index …“ in die
  * Planliste. „-“ als Index zählt wie keiner; ein Eintrag ohne Index
  * widerspricht keinem.
  *
@@ -145,10 +149,12 @@ export interface LieferAbgleich {
   /** Die Liste nennt einen anderen Index als die Planliste – nicht ausgewählt. */
   andererIndex: ListenTreffer[];
   /**
-   * Der Code trifft mehrere Einträge – oder (`ohneIndex`) einen ohne Index,
-   * bei dem sich die Endung nicht sicher als Index lesen lässt – nicht ausgewählt.
+   * Der Code trifft mehrere Einträge – oder einen, bei dem sich die Endung
+   * nicht sicher als Index lesen lässt: `ohneIndex` (der Eintrag führt keinen)
+   * bzw. `unsichererIndex` (die Endung, die vom Index des Eintrags abweicht) –
+   * nicht ausgewählt.
    */
-  mehrdeutig: { code: string; kandidaten: PlanDocument[]; ohneIndex?: boolean }[];
+  mehrdeutig: { code: string; kandidaten: PlanDocument[]; ohneIndex?: boolean; unsichererIndex?: string }[];
   /** Codes, die ein Planpaket nennen – ein Paket hat keinen eigenen Planlauf, nicht ausgewählt. */
   pakete: ListenTreffer[];
   /** Codes, die die Planliste nicht kennt. */
@@ -266,13 +272,14 @@ export function lieferlisteAbgleichen(
     }
     // Angehängten Index abtrennen – nur wenn eindeutig. Nach „-“ bzw. Leerzeichen
     // nur bei Einträgen mit Index; die übrigen merkt `unsicher` (Regel 3)
-    const gefunden: { doc: PlanDocument; index: string }[] = [];
+    // Je Eintrag die sicherste Lesart (die Muster stehen sicher vor unsicher)
+    const gefunden: { doc: PlanDocument; index: string; sicher: boolean }[] = [];
     const unsicher: PlanDocument[] = [];
     for (const { basis, index, sicher } of indexAbtrennen(schluessel)) {
       for (const doc of unter(basis)) {
         if (!sicher && indexNorm(doc.index) === '') {
           if (!unsicher.includes(doc)) unsicher.push(doc);
-        } else if (!gefunden.some((g) => g.doc.id === doc.id)) gefunden.push({ doc, index });
+        } else if (!gefunden.some((g) => g.doc.id === doc.id)) gefunden.push({ doc, index, sicher });
       }
     }
     if (gefunden.length === 0) {
@@ -283,8 +290,14 @@ export function lieferlisteAbgleichen(
       continue;
     }
     const passend = gefunden.length === 1 ? gefunden : gefunden.filter((g) => !indexWeichtAb(g.index, g.doc.index) && indexNorm(g.doc.index) !== '');
-    if (passend.length === 1) treffen({ code, doc: passend[0].doc, index: passend[0].index });
-    else ergebnis.mehrdeutig.push({ code, kandidaten: gefunden.map((g) => g.doc) });
+    if (passend.length !== 1) {
+      ergebnis.mehrdeutig.push({ code, kandidaten: gefunden.map((g) => g.doc) });
+      continue;
+    }
+    const { doc, index, sicher } = passend[0];
+    // Eine unsichere Endung, die vom Index abweicht, kann ebenso ein weiteres Blatt sein (Regel 3)
+    if (!sicher && indexWeichtAb(index, doc.index)) ergebnis.mehrdeutig.push({ code, kandidaten: [doc], unsichererIndex: index });
+    else treffen({ code, doc, index });
   }
   return ergebnis;
 }

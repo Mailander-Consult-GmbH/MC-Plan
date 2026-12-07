@@ -86,6 +86,13 @@ export function AuswahlAusListe({
   const indexZeigen = (t: ListenTreffer) =>
     t.index === '-' ? '„-“' : /[A-Z]/.test(t.doc.index) ? (t.index ?? '').toUpperCase() : (t.index ?? '');
 
+  /** Die Endung weicht vom Index ab, lässt sich aber nicht sicher als Index lesen (lieferliste.ts, Regel 3). */
+  const unsichererIndexText = (doc: PlanDocument, endung: string) => {
+    const anderer = doc.kind === 'verzeichnis' ? 'eine andere Ausgabe' : 'ein anderer Index';
+    const zeigen = /[A-Z]/.test(doc.index) ? endung.toUpperCase() : endung;
+    return `Der Eintrag führt ${INDEX_LABEL[doc.kind]} ${doc.index.trim()} – ob die Endung „${zeigen}“ ${anderer} oder ein weiteres Blatt ist, lässt sich nicht sicher sagen. Einen neuen Stand erfassen Sie in der Planliste über „${indexWorte(doc).neu} …“, ein weiteres Blatt als neuen Eintrag.`;
+  };
+
   const ohneLaufText = (t: ListenTreffer) =>
     t.doc.kind === 'verzeichnis' && !verzeichnisGebuendelt(t.doc)
       ? 'Pläne laufen einzeln – das Verzeichnis selbst hat keinen Planlauf'
@@ -194,7 +201,9 @@ export function AuswahlAusListe({
                     <span className="pll-warnung">
                       {m.ohneIndex
                         ? 'Der Eintrag führt keinen Index – ob die Endung ein Index oder ein weiteres Blatt ist, lässt sich nicht sicher sagen. Bitte in der Liste von Hand wählen.'
-                        : 'Bitte in der Liste von Hand wählen.'}
+                        : m.unsichererIndex !== undefined
+                          ? unsichererIndexText(m.kandidaten[0], m.unsichererIndex)
+                          : 'Bitte in der Liste von Hand wählen.'}
                     </span>,
                   ),
                 ),
