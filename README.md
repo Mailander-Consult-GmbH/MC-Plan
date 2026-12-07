@@ -642,7 +642,8 @@ dabei gewählt und entfällt erst beim Schließen.
 
 **Plancodierung prüfen:** Legt das Pflichtenheft ein Schema fest, prüft die Planliste die Codierung
 jedes Plans und Planverzeichnisses (siehe *Pflichtenheft*, Anlage *Plancodierung*) und meldet eine
-Codierung, die mehrere Einträge tragen („Codierung mehrfach vergeben – auch „…“.“; gesucht wird
+Codierung, die mehrere Einträge tragen („Codierung mehrfach vergeben – auch „…“.“; verglichen wird
+ohne Groß- und Kleinschreibung und „.pdf“ – auch mit Leerzeichen davor –; gesucht wird
 einmal gruppiert, neu gerechnet nur, wenn sich die Einträge ändern – die Suche bleibt auch bei
 langen Listen flüssig). Abweichende
 Einträge tragen ein oranges Warnzeichen mit den Gründen im Tooltip; die Unterzeile der Karte zählt
@@ -806,6 +807,20 @@ ohne Schritte bei Ihnen selbst, ein Hinweis nennt ihre Zahl),
 **Versandmail …** (siehe *Versandmail*),
 **Exportieren …** (Export mit der Auswahl vorgewählt) und **Auswahl aufheben**. Ein gewählter
 mitlaufender Plan wirkt auf den Planlauf seines Verzeichnisses.
+
+**Auswahl aus Liste …** (im Kopf der Karte neben *Export*) wählt viele Pläne auf einmal – etwa die
+Codes aus dem Lieferschreiben des Planers: Plancodierungen einfügen (je Zeile oder getrennt durch
+Semikolon, Komma bzw. Tabulator, auch eine aus Excel kopierte Spalte). Verglichen wird ohne Groß-/
+Kleinschreibung, Leerzeichen am Rand und „.pdf“; ein angehängter Index („_B“, „-B“, „ Index B“,
+„(B)“) wird nur abgetrennt, wenn die Codierung selbst nicht in der Planliste steht und das Ergebnis
+eindeutig ist. Die Vorschau nennt die gefundenen Einträge mit ihrem anstehenden Schritt, dazu – nicht
+ausgewählt – Einträge ohne aktuellen Planlauf, Codes mit einem anderen Index als in der Planliste
+(ein neuer Stand gehört über *Neuer Index …* in die Planliste), mehrdeutige und nicht gefundene
+Codes (angelegt wird nichts – neue Einträge kommen über die Planliste bzw. ihren Excel-Import).
+*… auswählen* setzt die Filter zurück und die Auswahl auf die aktuellen Planläufe der Treffer. Steht
+in allen derselbe Schritt an (etwa *Eingang PLM*), ist **Schritte erledigen …** danach mit ihm
+vorbelegt – parallel anstehende andere Schritte sind dann abgewählt –, solange die Auswahl
+unverändert bleibt.
 
 Die Planlaufliste lässt sich über die Spaltenüberschriften **sortieren** – nach Bezeichnung, Gewerk,
 Datum des aktuellen Stands, Soll-Termin des nächsten Schritts, Zuständigkeit, Fortschritt oder Status
@@ -2638,6 +2653,9 @@ src/
                      Bearbeiten im Editor, Übernahme in laufende Planläufe; eigene Schritte
                      (anEigenePerson, eigenerVersandschritt)
         uebersicht.ts  Gliederung und Zeilenwerte der Planlaufliste – auch für den Export
+        lieferliste.ts  „Auswahl aus Liste …“: Plancodierungen einer eingefügten Liste mit der
+                     Planliste abgleichen (Index abtrennen nur eindeutig), Auswahl und gemeinsamer
+                     anstehender Schritt
         export.ts    Kurz- und Langfassung für Excel und PDF
         importVorlagen.ts  Spalten und Schreibweisen der Excel-Vorlagen
         seed.ts      Funktionen aus dem Funktionskatalog, Standard-Prozessketten und Demodaten
@@ -2671,7 +2689,8 @@ src/
                      SchrittStatus (Erledigt-Haken mit Antwort und Tag, Dialog „Schritt erledigen“),
                      VerzugImProjekt (Karte und Excel „Verzug im Projekt“, gerechnet mit
                      projektNachweis in domain/nachweis.ts),
-                     SammelErinnern, PlanlisteAktionen (Sammelaktionen und die Rückfragen zum Löschen,
+                     SammelErinnern, AuswahlAusListe („Auswahl aus Liste …“),
+                     PlanlisteAktionen (Sammelaktionen und die Rückfragen zum Löschen,
                      auch einzeln), AbbruchDialog („Planlauf abbrechen“), NeuerIndexDialog
                      („Neuer Index …“ und die Rückfrage „Index geändert“), IndexStaende
                      (Planläufe eines Eintrags je Index), FreieTage (Feiertage und freie Tage

@@ -678,6 +678,15 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     und „Maßnahmen“ (die Bemerkung des Eintrags) –, liefert für Excel (`kurzBlatt`) und PDF
     (`kurzHtml`) allein `zeilenWerte`; eine neue Angabe dort ergänzen, nicht je Ausgabe. A1 der
     Excel-Kurzfassung nennt Projektnummer und Namen (`projektKopf`),
+  * `domain/lieferliste.ts` „Auswahl aus Liste …“ im Reiter „Planläufe“
+    (`components/AuswahlAusListe.tsx`) – **die einzige Stelle, die eine eingefügte Liste von
+    Plancodierungen mit der Planliste abgleicht** (`lieferlisteAbgleichen` über
+    `codierungSchluessel`, die Einträge einmal in Maps gruppiert, nicht je Code alle durchsucht;
+    einen angehängten Index trennt `indexAbtrennen` nur ab, wenn die Codierung selbst nicht
+    vorkommt und das Ergebnis eindeutig ist; ein anderer Index als in der Planliste ist kein
+    Treffer). Ausgewählt wird mit den Schlüsseln der Kästchen (`auswahlSchluessel`, aktueller
+    Lauf); `gemeinsamerAnstehenderSchritt` belegt „Schritte erledigen …“ vor (`vorbelegt` an
+    `SammelErledigen`, nur solange die Auswahl aus der Liste unverändert ist),
   * `components/workflowAuswahl.ts` die Auswahl des Workflows für neue Planläufe
     (`workflowOptionen`: Projektvarianten zuerst und gekennzeichnet; `zuletztVerwendeterWorkflow`:
     der des jüngsten Planlaufs im Projekt) – Eintragsdialog, „Neuer Index“ und Import nutzen sie,
