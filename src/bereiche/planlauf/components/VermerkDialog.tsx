@@ -7,7 +7,7 @@
  * Ob die Wiedervorlage offen und fällig ist, sagt allein domain/vermerke.ts.
  */
 import { useState } from 'react';
-import { formatDate, today } from '../../../shared/dates';
+import { today } from '../../../shared/dates';
 import { kontaktName } from '../domain/engine';
 import { VERMERK_ARTEN, VERMERK_LABEL, wiedervorlageText, offeneWiedervorlage } from '../domain/vermerke';
 import type { PlanRun, RunStep, VermerkArt } from '../domain/types';
@@ -53,7 +53,8 @@ export function VermerkDialog({ run, step, onClose }: { run: PlanRun; step: RunS
     onClose();
     vermerkHinzufuegen(run.id, step.id, { art, text, datum, wiedervorlage: wiedervorlage || null });
     toast(
-      `${VERMERK_LABEL[art]} zu „${step.name}“ vermerkt${wiedervorlage ? ` – Wiedervorlage am ${formatDate(wiedervorlage)}` : ''}.`,
+      // Die Wiedervorlage wie im Kennzeichen am Schritt („Wiedervorlage heute“ bzw. „… am …“)
+      `${VERMERK_LABEL[art]} zu „${step.name}“ vermerkt${wiedervorlage ? ` – ${wiedervorlageText(wiedervorlage, heute)}` : ''}.`,
     );
   };
 

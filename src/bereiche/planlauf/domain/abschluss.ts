@@ -103,7 +103,8 @@ export function nacharbeitAngaben(x: { nacharbeitGrund?: string; nacharbeitBeric
   const bericht = (x.nacharbeitBericht ?? '').trim();
   const grund = (x.nacharbeitGrund ?? '').trim().replace(/\s*\n\s*/g, ' / ');
   if (bericht) teile.push(`ablehnender Bericht ${bericht}`);
-  if (grund) teile.push(`Grund: ${grund}`);
+  // Wie das Feld im Erledigen-Dialog und die Zeile im Verlauf heißen
+  if (grund) teile.push(`Grund / Prüfvermerke: ${grund}`);
   return teile;
 }
 

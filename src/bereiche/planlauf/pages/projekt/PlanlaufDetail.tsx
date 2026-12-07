@@ -133,6 +133,7 @@ import { LaufSchritte } from '../../components/AblaufVorschau';
 import { TerminnachweisKarte } from '../../components/Terminnachweis';
 import { ProtokollKarte } from '../../components/Protokoll';
 import { Icon } from '../../../../shared/icons';
+import { fokusInListeHalten } from '../../../../shared/fokus';
 import '../../components/planlauf.css';
 
 /**
@@ -309,8 +310,12 @@ export function PlanlaufDetail({
   const waehleAntwort = (step: RunStep, antwortId: string) =>
     aenderungenAnwenden(run.id, [{ art: 'step', stepId: step.id, patch: { gewaehlteAntwortId: antwortId } }]);
 
-  /** Erledigt bzw. überspringt einen anstehenden Schritt mit dem Ist aus dem Feld daneben (Vorgabe heute). */
-  const abschliessen = (step: RunStep, status: 'erledigt' | 'uebersprungen') => {
+  /**
+   * Erledigt bzw. überspringt einen anstehenden Schritt mit dem Ist aus dem Feld daneben (Vorgabe heute).
+   * Der Knopf verschwindet danach – der Tastaturfokus geht an den Knopf des nun anstehenden Schritts
+   * (auch nach einem Rücksprung und erst nach einem Dialog), nicht verloren (fokusInListeHalten).
+   */
+  const abschliessen = (step: RunStep, status: 'erledigt' | 'uebersprungen', ausloeser: HTMLElement) => {
     const heute = today();
     const ist = istWahl[step.id] ?? heute;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ist)) {
@@ -321,6 +326,7 @@ export function PlanlaufDetail({
       toast('Das Ist-Datum darf nicht in der Zukunft liegen.');
       return;
     }
+    fokusInListeHalten(ausloeser, '[data-schritt-aktion]');
     // Führt die Antwort in Nacharbeit: erst der Dialog – freiwillig mit Grund / Prüfvermerken und Bericht-Nr.
     const antwort = step.typ === 'entscheidung' ? massgeblicheAntwort(step) : undefined;
     if (status === 'erledigt' && antwort?.nacharbeit) {
@@ -480,7 +486,12 @@ export function PlanlaufDetail({
 
         {dauerhaftOffen ? (
           <div className="step-actions">
-            <button type="button" className="btn btn-sm btn-primary" onClick={() => abschliessen(step, 'erledigt')}>
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              data-schritt-aktion=""
+              onClick={(e) => abschliessen(step, 'erledigt', e.currentTarget)}
+            >
               <Icon name="check" size={13} />{' '}
               {step.typ === 'entscheidung' && massgeblicheAntwort(step)
                 ? `Erledigt mit „${massgeblicheAntwort(step)!.text}“`
@@ -499,7 +510,12 @@ export function PlanlaufDetail({
             {step.eingangIst && (istWahl[step.id] ?? today()) < step.eingangIst ? (
               <span className="pl-ist-warnung">vor dem Eingang ({formatDate(step.eingangIst)})</span>
             ) : null}
-            <button type="button" className="btn btn-sm" onClick={() => abschliessen(step, 'uebersprungen')}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              data-schritt-aktion=""
+              onClick={(e) => abschliessen(step, 'uebersprungen', e.currentTarget)}
+            >
               Überspringen
             </button>
             {/* Keine Erinnerung an sich selbst; am eigenen Versandschritt die Versandmail */}
@@ -1010,7 +1026,8 @@ export function PlanlaufDetail({
         </Card>
       ) : null}
 
-      <Card>
+      {/* data-fokus-liste: Nach dem Erledigen geht der Fokus an den Knopf des nun anstehenden Schritts */}
+      <Card data-fokus-liste="">
         <CardHeader
           titel="Prozessschritte"
           sub="Die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts."
