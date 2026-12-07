@@ -1313,8 +1313,13 @@ die Firma der Person, die die Funktion des Schritts heute ausfüllt, nicht an di
 Schritt bearbeitet hat; je Person wird nicht gegliedert. Abgebrochene Planläufe, die nicht in einen
 anderen überführt sind, zählen nur mit **Abgebrochene Läufe einbeziehen** (Vorgabe aus; ohne solche
 Läufe gesperrt). Sie haben kein Ende und deshalb keinen größten Verzug, wohl aber Verzugstage bis zum
-Abbruch. **Verzug im Projekt als Excel** gibt die Blätter *Je Seite* (mit der Gliederung je Firma),
-*Je Planpaket*, *Je Gewerk*, *Je Planlauf*, *Posten* und *Erinnerungen* aus. Gerechnet wird allein
+Abbruch. Weicht in Läufen der Gesamtverzug von den zugerechneten Tagen ab (*Nicht erklärt* im
+Terminnachweis – etwa nachdem sich die Feiertage oder freien Tage des Projekts geändert haben), sagt
+ein weiterer Hinweis, in wie vielen Läufen und um wie viele Tage: Der größte Verzug enthält diesen
+Unterschied, die Summen nicht, bis im Planlauf **Basis neu festlegen …** gewählt wird. **Verzug im
+Projekt als Excel** gibt die Blätter *Je Seite* (mit der Gliederung je Firma),
+*Je Planpaket*, *Je Gewerk*, *Je Planlauf*, *Posten* und *Erinnerungen* (E-Mails und Vermerke wie im
+Terminnachweis) aus. Gerechnet wird allein
 mit den Terminnachweisen der Läufe (`projektNachweis` in `domain/nachweis.ts`); der Nachweis im
 Planlauf bleibt, wie er ist.
 

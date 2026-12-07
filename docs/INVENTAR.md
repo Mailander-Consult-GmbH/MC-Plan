@@ -104,7 +104,7 @@ mit Freigabe-Nr.“, „laut Prognose nicht erreicht“ oder „nicht erteilt“
 Workflow einen solchen Schritt hat – `hatFreigabeschritt` – und ob der Lauf noch läuft; in der
 Spalte „Freigabe voraussichtlich“ der Planlaufliste sagt es der Tooltip: „Der Workflow hat keinen
 Schritt mit Freigabe-Nr.“, „Die Prognose erreicht keinen Schritt mit Freigabe-Nr.“ bzw. „Ohne
-erteilte Freigabe beendet“), „Voraussichtliches Ende“ bzw.
+erteilte Freigabe beendet“), „Ende voraussichtlich“ (wie die Spalte der Planlaufliste und der Terminnachweis) bzw.
 „Abgeschlossen am“ samt geplantem Ende, „Verzug gegenüber Basis“ (`basisVerzugText` in
 `zaehlweise.ts`: „im Plan“, „… früher“) und dem am stärksten überfälligen Schritt,
 Verlaufskette und Schrittliste („Prozessschritte“ – „Die Frist zählt ab dem
@@ -352,7 +352,12 @@ dem Lauf und „terminkritisch“ nur bei einem Verzug über 0, sonst „im Plan
 einen gibt); darunter der Hinweis „Die Summe der Verzugstage ist kein Projektverzug: Haben 10
 parallel laufende Pläne je … Verzug, ergibt das in der Summe … – das Projekt verzögert sich aber nur
 um …. Terminkritisch ist der größte Verzug je Planpaket.“ (Tage über `tageText` in
-`src/bereiche/planlauf/domain/zaehlweise.ts`). Gliederung als `Segmented` „Je Seite“ (Planer,
+`src/bereiche/planlauf/domain/zaehlweise.ts`). Weicht in Läufen der Gesamtverzug von den
+zugerechneten Tagen ab (`nichtErklaert` aus `projektNachweis`: Zahl der Läufe und Summe der Beträge),
+folgt der Hinweis „In … weicht der Gesamtverzug von den zugerechneten Tagen ab – … („Nicht
+erklärt“ im Terminnachweis), etwa weil sich die Feiertage oder freien Tage des Projekts
+geändert haben. Der größte Verzug enthält diesen Unterschied, die Summen nicht – bis im Planlauf
+„Basis neu festlegen …“ gewählt wird.“ Gliederung als `Segmented` „Je Seite“ (Planer,
 Prüfer, Auftraggeber, PLM, „Seite fehlt“, „Summe der Verzugstage“, „Zeitgewinn“), „Je Planpaket“
 (Vorgabe; Spalten „Planläufe“, „Größter Verzug“, „Summe“ – mit der Einheit – und „Je Seite“, unter
 dem Namen der Lauf mit dem größten Verzug, wenn er im Verzug ist; „Ohne Planpaket“), „Je Gewerk“ („Ohne Gewerk“) und „Je
@@ -365,8 +370,10 @@ die nicht in einen anderen überführt sind). Bei 400 px kommen die Tabellen ohn
 (`.pl-verzugstabelle` in `src/bereiche/planlauf/components/planlauf.css`). „Verzug im Projekt als
 Excel“ (`verzugImProjektBlaetter`; Meldung „Verzug im Projekt als Excel-Datei erstellt.“, Dateiname
 „Verzug im Projekt“ mit Projektnummer und Datum) mit den Blättern „Je Seite“ (Kopfangaben, der Satz
-zur Summe, die Seiten und „Je Firma (…)“), „Je Planpaket“, „Je Gewerk“, „Je Planlauf“, „Posten“ und
-„Erinnerungen“. Karte **Protokoll** (`src/bereiche/planlauf/components/Protokoll.tsx`):
+zur Summe und gegebenenfalls der zum nicht zugerechneten Verzug, die Seiten und „Je Firma (…)“), „Je
+Planpaket“, „Je Gewerk“, „Je Planlauf“, „Posten“ und „Erinnerungen“ (E-Mails und Vermerke mit
+denselben Spalten wie im Terminnachweis: „Art“, „Tag“, „Text“, „Wiedervorlage“, der „Weg“ nur bei
+E-Mails). Karte **Protokoll** (`src/bereiche/planlauf/components/Protokoll.tsx`):
 Änderungen am Lauf, neueste zuerst, 20 Einträge, dann „Alle (…)“; geschrieben
 von `protokollNachziehen` (`src/bereiche/planlauf/domain/protokoll.ts`). Ein Vermerk steht als eine
 Zeile („Telefonat zu „…“ vermerkt (…, mit …): … – Wiedervorlage …“), der Abschluss mit einer
