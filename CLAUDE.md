@@ -519,7 +519,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     über `massgeblicheLaeufe` und die zwischengespeicherten Nachweise, ohne eigene Regeln;
     abgebrochene Läufe nur mit `abgebrochene`. Summen je Seite, der größte Verzug eines Laufs (die
     terminkritische Zahl – die Summe der Verzugstage ist kein Projektverzug, das sagt die Karte
-    ausdrücklich) und die Gliederung je Planpaket, Gewerk und Firma; die Firma ist eine Näherung
+    ausdrücklich; `groessterLauf` nur bei einem Verzug über 0, sonst nennt nichts einen Lauf) und die Gliederung je Planpaket, Gewerk und Firma; die Firma ist eine Näherung
     über die Person, die die Funktion des Schritts heute ausfüllt (`kontaktFuerRolleUndGewerk`),
     und wird so beschriftet (`FIRMA_HINWEIS`). Je Person wird nicht gegliedert (Kennzahlen nur nach
     Funktion bzw. Firma) – nicht einführen, ohne dass es verlangt wird. Karte und Excel stehen in

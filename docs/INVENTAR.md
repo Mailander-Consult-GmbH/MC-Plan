@@ -328,7 +328,9 @@ wenn das Projekt maßgebliche Planläufe hat
 (`src/bereiche/planlauf/components/VerzugImProjekt.tsx`, Rechnung `projektNachweis` in
 `nachweis.ts` – die Terminnachweise der maßgeblichen Läufe aus `massgeblicheLaeufe`, je Lauf
 zwischengespeichert): „Gegenüber dem Basisplan der aktuellen Planläufe – und welcher Seite er
-zuzurechnen ist“, Kennzahlen „Größter Verzug eines Planlaufs“ (mit dem Lauf und „terminkritisch“),
+zuzurechnen ist“, Kennzahlen „Größter Verzug eines Planlaufs“ (Wert über `basisVerzugText`; mit
+dem Lauf und „terminkritisch“ nur bei einem Verzug über 0, sonst „im Plan“ bzw. „… früher“ und
+„kein Planlauf im Verzug“),
 „Summe der Verzugstage“ („über … Planläufe – kein Projektverzug“) und „Zeitgewinn“ (nur, wenn es
 einen gibt); darunter der Hinweis „Die Summe der Verzugstage ist kein Projektverzug: Haben 10
 parallel laufende Pläne je … Verzug, ergibt das in der Summe … – das Projekt verzögert sich aber nur
@@ -336,7 +338,7 @@ um …. Terminkritisch ist der größte Verzug je Planpaket.“ (Tage über `tag
 `src/bereiche/planlauf/domain/zaehlweise.ts`). Gliederung als `Segmented` „Je Seite“ (Planer,
 Prüfer, Auftraggeber, PLM, „Seite fehlt“, „Summe der Verzugstage“, „Zeitgewinn“), „Je Planpaket“
 (Vorgabe; Spalten „Planläufe“, „Größter Verzug“, „Summe“ – mit der Einheit – und „Je Seite“, unter
-dem Namen der Lauf mit dem größten Verzug; „Ohne Planpaket“), „Je Gewerk“ („Ohne Gewerk“) und „Je
+dem Namen der Lauf mit dem größten Verzug, wenn er im Verzug ist; „Ohne Planpaket“), „Je Gewerk“ („Ohne Gewerk“) und „Je
 Firma“ (ohne größten Verzug; Hinweis „Je Firma … – nicht je Person.“ mit `FIRMA_HINWEIS`
 „näherungsweise: Firma der Person, die die Funktion des Schritts heute ausfüllt“; die Tage einer Ausführung gehen an die
 Firma der Person aus `kontaktFuerRolleUndGewerk`, sonst „Ohne Firma“ bzw. „Ohne zuständige

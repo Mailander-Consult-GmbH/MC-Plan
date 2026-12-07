@@ -1269,11 +1269,13 @@ festlegen …** der Basisplan erneuern (Grund Pflicht). **Nachweis als Excel** g
 
 **Verzug im Projekt:** Die Karte unter der Planlaufliste (Reiter *Planläufe*) fasst die
 Terminnachweise der aktuellen Planläufe eines Projekts zusammen – mit den Kennzahlen **Größter
-Verzug eines Planlaufs** (der terminkritische Lauf) und **Summe der Verzugstage**. Ein Hinweis sagt,
+Verzug eines Planlaufs** (der terminkritische Lauf – genannt nur, wenn er im Verzug ist; sonst
+steht dort „im Plan“ bzw. „… früher“ und „kein Planlauf im Verzug“) und **Summe der
+Verzugstage**. Ein Hinweis sagt,
 warum die Summe kein Projektverzug ist: Haben 10 parallel laufende Pläne je 5 Arbeitstage Verzug,
 ergibt das 50 Arbeitstage in der Summe, das Projekt verzögert sich aber nur um 5 – terminkritisch
 ist der größte Verzug je Planpaket. Gegliedert wird **Je Seite** (Planer, Prüfer, Auftraggeber, PLM,
-Seite fehlt, Zeitgewinn), **Je Planpaket** (Vorgabe; größter Verzug, der Lauf dazu und die Summe),
+Seite fehlt, Zeitgewinn), **Je Planpaket** (Vorgabe; größter Verzug, der Lauf dazu – nur bei Verzug – und die Summe),
 **Je Gewerk** und **Je Firma** – die Firma nur näherungsweise: Die Tage einer Ausführung gehen an
 die Firma der Person, die die Funktion des Schritts heute ausfüllt, nicht an die Person, die den
 Schritt bearbeitet hat; je Person wird nicht gegliedert. Abgebrochene Planläufe, die nicht in einen
