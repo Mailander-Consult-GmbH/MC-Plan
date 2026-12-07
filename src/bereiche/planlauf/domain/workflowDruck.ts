@@ -119,12 +119,9 @@ export function workflowDruckTitel(name: string): string {
   return `Workflow ${name.trim() || 'ohne Namen'}`;
 }
 
-/**
- * Das HTML der Druckfassung für `druckeHtml`: Inhalt und eigene Stilangaben
- * (Papierformat in `@page`, Tabelle).
- */
-export function workflowDruckHtml(w: WorkflowDruck, o: WorkflowDruckOptionen): { titel: string; inhalt: string; stil: string } {
-  const seite = SEITE[o.papier];
+/** Das Ablaufbild für ein Papierformat, eingepasst wie in der Druckfassung. */
+function diagrammFuer(w: Pick<WorkflowDruck, 'beschreibung' | 'steps'>, papier: Papierformat, arbeitstage: boolean | null): string {
+  const seite = SEITE[papier];
   // Bedruckbare Fläche: Seite abzüglich des Rands
   const flaeche = { breite: seite.breite - 2 * RAND.seite, hoehe: seite.hoehe - 2 * RAND.oben };
   const beschreibung = w.beschreibung.trim();
@@ -137,13 +134,44 @@ export function workflowDruckHtml(w: WorkflowDruck, o: WorkflowDruckOptionen): {
     ? beschreibung.split('\n').reduce((n, absatz) => n + Math.max(1, Math.ceil(absatz.length / zeichenJeZeile)), 0)
     : 0;
   const hoeheMm = Math.max(60, flaeche.hoehe - 30 - zeilen * 4.5);
-  const { svg } = ablaufDiagrammSvg(w.steps, {
-    einheit: o.arbeitstage === null ? null : o.arbeitstage ? 'AT' : 'KT',
+  return ablaufDiagrammSvg(w.steps, {
+    einheit: arbeitstage === null ? null : arbeitstage ? 'AT' : 'KT',
     breiteMm: flaeche.breite,
     hoeheMm,
     // Größeres Papier, größere Schrift: Der größte Maßstab wächst mit der Seite (A4 wie im Pflichtenheft)
     massstabMax: MASSSTAB_MAX * (seite.breite / SEITE.A4.breite),
-  });
+  }).svg;
+}
+
+/** Ab dieser Größe (pt) bleibt die Schrift der Schritte im Ablaufbild gut lesbar. */
+export const SCHRIFT_LESBAR_PT = 6;
+
+/**
+ * Schriftgröße der Schritte im Ablaufbild in pt für ein Papierformat: die
+ * Grundschrift des Diagramms (10 Einheiten) mal seinem Maßstab (Breite in mm
+ * je Einheit der viewBox). Der Dialog warnt damit, wenn ein großer Workflow
+ * auf einem kleinen Format kaum lesbar wird. null ohne Schritte.
+ */
+export function diagrammSchriftPt(
+  w: Pick<WorkflowDruck, 'beschreibung' | 'steps'>,
+  papier: Papierformat,
+  arbeitstage: boolean | null,
+): number | null {
+  if (w.steps.length === 0) return null;
+  const m = /viewBox="0 0 ([\d.]+) [\d.]+" width="([\d.]+)mm"/.exec(diagrammFuer(w, papier, arbeitstage));
+  if (!m) return null;
+  const mmJeEinheit = Number(m[2]) / Number(m[1]);
+  return (10 * mmJeEinheit * 72) / 25.4;
+}
+
+/**
+ * Das HTML der Druckfassung für `druckeHtml`: Inhalt und eigene Stilangaben
+ * (Papierformat in `@page`, Tabelle).
+ */
+export function workflowDruckHtml(w: WorkflowDruck, o: WorkflowDruckOptionen): { titel: string; inhalt: string; stil: string } {
+  const seite = SEITE[o.papier];
+  const beschreibung = w.beschreibung.trim();
+  const svg = diagrammFuer(w, o.papier, o.arbeitstage);
 
   const name = w.name.trim() || 'Workflow ohne Namen';
   const stand = standText(w);
