@@ -153,6 +153,7 @@ export function LaufSchritte({
           steps={steps}
           rollen={rollen}
           arbeitstage={arbeitstage}
+          druck={{ art: `Individueller Workflow – nur für ${bezug}`, name: vorlage?.name ?? '' }}
           speichernLabel="Übernehmen"
           onSpeichern={(e) => {
             // Ohne Änderung bleibt es beim Workflow

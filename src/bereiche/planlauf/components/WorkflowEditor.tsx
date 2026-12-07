@@ -27,12 +27,16 @@
  *
  * Der Editor arbeitet auf einer eigenen Kopie der Schritte (mit Rückgängig
  * und Wiederholen) und gibt sie erst mit „Speichern“ bzw. „Übernehmen“ zurück.
+ * „Drucken / PDF …“ im Kopf druckt diesen Stand – auch ungespeichert
+ * (components/WorkflowDruck.tsx).
  * Er wird über ein Portal an `document.body` gehängt, weil er auch aus einem
  * Dialog heraus geöffnet wird, dessen Hintergrundfilter fest positionierte
  * Elemente sonst einschließt.
  */
 import { Fragment, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { WorkflowDruckDialog } from './WorkflowDruck';
+import type { WorkflowDruck } from '../domain/workflowDruck';
 import {
   EIGENE_ROLLE,
   NACHWEIS_LABEL,
@@ -53,6 +57,7 @@ import {
   artSetzen,
   ausBlockLoesen,
   bereinigen,
+  bildFolge as bildFolgeVon,
   blockAufloesen,
   blockBenennen,
   dauerImStandardverlauf,
@@ -68,6 +73,7 @@ import {
   parallelDazu,
   pruefen,
   standardKante,
+  unerreichbarOben,
   verschiebbar,
   zielSetzen,
   zweigBenennen,
@@ -135,28 +141,6 @@ const tage = (n: number, arbeitstage: boolean | null) =>
 const schritteText = (n: number) => `${n} ${n === 1 ? 'Schritt' : 'Schritte'}`;
 const bloeckeText = (n: number) => `${n} ${n === 1 ? 'paralleler Block' : 'parallele Blöcke'}`;
 
-/**
- * Was im Bild unter „Nicht erreichbar“ steht: einzelne Schritte und ganze
- * Blöcke, die nie erreicht werden. Unerreichbare Schritte in einem erreichten
- * Block stehen bei ihrem Zweig.
- */
-function unerreichbarOben(g: Gliederung, steps: ProcessTemplateStep[]): Anzeige[] {
-  const blockVon = new Map(steps.map((s) => [s.id, s.parallel?.block ?? null]));
-  const ergebnis: Anzeige[] = [];
-  const gesehen = new Set<ID>();
-  for (const id of g.unerreichbar) {
-    const b = blockVon.get(id) ?? null;
-    if (!b || !g.bloecke[b]) {
-      ergebnis.push(id);
-      continue;
-    }
-    if (g.bloecke[b].erreichbar || gesehen.has(b)) continue;
-    gesehen.add(b);
-    ergebnis.push({ block: b });
-  }
-  return ergebnis;
-}
-
 /** Bildschirm schmaler als die Arbeitsfläche mit zwei Spalten. */
 function useSchmal(grenze = 820): boolean {
   const abfrage = `(max-width: ${grenze}px)`;
@@ -180,6 +164,7 @@ export function WorkflowEditor({
   rollen,
   besetzt = null,
   arbeitstage = null,
+  druck,
   speichernLabel,
   onSpeichern,
   onClose,
@@ -204,6 +189,11 @@ export function WorkflowEditor({
    * Projekts; ohne Projekt (`null`, Vorgabe) „Tage“ nach Projekt.
    */
   arbeitstage?: boolean | null;
+  /**
+   * Kopf der Druckfassung („Drucken / PDF …“): Art des Workflows, Stand und –
+   * ohne eigenen Namen im Editor (individueller Workflow eines Planlaufs) – der Name.
+   */
+  druck: Pick<WorkflowDruck, 'art' | 'geaendertAm' | 'mitgeliefert'> & { name?: string };
   speichernLabel: string;
   onSpeichern: (ergebnis: WorkflowErgebnis) => void;
   onClose: () => void;
@@ -232,6 +222,7 @@ export function WorkflowEditor({
   /** Ansicht der Arbeitsfläche: Ablaufbild oder Tabelle „Schritte und Fristen“. */
   const [ansicht, setAnsicht] = useState<'bild' | 'tabelle'>('bild');
   const [verwerfenFrage, setVerwerfenFrage] = useState(false);
+  const [druckOffen, setDruckOffen] = useState(false);
   const [hover, setHover] = useState<ID | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -310,28 +301,8 @@ export function WorkflowEditor({
     if (auswahl && auswahl !== 'uebersicht' && !steps.some((s) => s.id === auswahl)) setAuswahl(null);
   }, [auswahl, steps]);
 
-  /**
-   * Reihenfolge der Karten im Bild: Standardverlauf (ein Block mit seinen
-   * Zweigen samt deren Abweichungen), Abweichungen, nicht erreichbar.
-   */
-  const bildFolge = useMemo(() => {
-    const folge: ID[] = [];
-    const gesehen = new Set<ID>();
-    const dazu = (id: ID) => {
-      if (gesehen.has(id)) return;
-      gesehen.add(id);
-      folge.push(id);
-    };
-    const anzeige = (e: Anzeige) => {
-      if (!istBlockAnzeige(e)) return dazu(e);
-      for (const z of gliederung.bloecke[e.block]?.zweige ?? []) [...z.standard, ...z.abweichungen, ...z.unerreichbar].forEach(dazu);
-    };
-    gliederung.hauptAnzeige.forEach(anzeige);
-    gliederung.abweichungen.forEach((a) => anzeige(gliederung.bloecke[a.id] ? { block: a.id } : a.id));
-    unerreichbarOben(gliederung, steps).forEach(anzeige);
-    steps.forEach((s) => dazu(s.id));
-    return folge;
-  }, [gliederung, steps]);
+  /** Reihenfolge der Karten im Bild (`bildFolge` in domain/workflowGraph.ts). */
+  const bildFolge = useMemo(() => bildFolgeVon(gliederung, steps), [gliederung, steps]);
 
   /* ---------------------------------------------------------------- */
   /* Bearbeitungen                                                     */
@@ -421,6 +392,7 @@ export function WorkflowEditor({
         // Der Editor liegt über anderen Dialogen – Escape gilt nur ihm
         e.stopPropagation();
         if (verwerfenFrage) setVerwerfenFrage(false);
+        else if (druckOffen) setDruckOffen(false);
         else if (menuOffen) setMenuOffen(false);
         // Liegen die Schrittdetails als Blatt (schmal) oder Schublade (mittel) über der Fläche,
         // schließt Escape zuerst sie – wie in der Baubetriebsplanung
@@ -430,7 +402,7 @@ export function WorkflowEditor({
       }
       const mod = e.ctrlKey || e.metaKey;
       // Tippen ist je Feld zu einem Schritt zusammengefasst – Rückgängig gilt daher auch in Feldern
-      if (!mod || verwerfenFrage) return;
+      if (!mod || verwerfenFrage || druckOffen) return;
       const k = e.key.toLowerCase();
       if (k === 'z' && !e.shiftKey) {
         e.preventDefault();
@@ -442,7 +414,7 @@ export function WorkflowEditor({
     };
     window.addEventListener('keydown', taste, true);
     return () => window.removeEventListener('keydown', taste, true);
-  }, [auswahl, menuOffen, mittel, rueckgaengig, schliessen, schmal, verwerfenFrage, wiederholen]);
+  }, [auswahl, druckOffen, menuOffen, mittel, rueckgaengig, schliessen, schmal, verwerfenFrage, wiederholen]);
 
   /* ---------------------------------------------------------------- */
   /* Darstellung                                                       */
@@ -572,6 +544,9 @@ export function WorkflowEditor({
                 <Icon name="wiederholen" size={17} />
               </button>
             </div>
+            <button type="button" className="btn btn-sm btn-outline" onClick={() => setDruckOffen(true)}>
+              <Icon name="drucken" size={13} /> Drucken / PDF …
+            </button>
             {schmal || mittel ? (
               <button type="button" className="btn btn-sm btn-outline" onClick={() => setAuswahl('uebersicht')}>
                 <Icon name="info" size={13} /> Übersicht
@@ -747,6 +722,21 @@ export function WorkflowEditor({
         </footer>
       </div>
 
+      {druckOffen ? (
+        <WorkflowDruckDialog
+          workflow={{
+            name: mitStammdaten ? name : (druck.name ?? ''),
+            beschreibung: mitStammdaten ? beschreibung : '',
+            steps,
+            art: druck.art,
+            geaendertAm: druck.geaendertAm,
+            mitgeliefert: druck.mitgeliefert,
+            ungespeichert: geaendert,
+          }}
+          arbeitstage={arbeitstage}
+          onClose={() => setDruckOffen(false)}
+        />
+      ) : null}
       {verwerfenFrage ? (
         <ConfirmDialog
           titel="Änderungen verwerfen?"

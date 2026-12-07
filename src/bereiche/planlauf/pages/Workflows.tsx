@@ -3,7 +3,8 @@
  * Workflows und eigene) und – nur im Reiter „Workflows“ eines Projekts – dessen
  * Projektvarianten. Jede Karte zeigt den
  * Standardverlauf als Punktkette; „Öffnen“ führt in den grafischen
- * Workflow-Editor (components/WorkflowEditor.tsx). Ändert das Speichern die
+ * Workflow-Editor (components/WorkflowEditor.tsx), „Drucken / PDF …“ in den
+ * Druckdialog (components/WorkflowDruck.tsx). Ändert das Speichern die
  * E-Mail-Regeln eines Workflows, aus dem Planläufe laufen, fragt die Seite, ob
  * diese die neuen Regeln übernehmen (`mailRegelnInLaeufeUebernehmen`).
  * Fristen und „Tage im Standardverlauf“ stehen im Projekt in dessen Zählweise
@@ -22,12 +23,15 @@ import { Icon } from '../../../shared/icons';
 import { AblaufVorschau, ablaufZahlen } from '../components/AblaufVorschau';
 import { NACH_PROJEKT, tageEinheit } from '../domain/zaehlweise';
 import { WorkflowEditor } from '../components/WorkflowEditor';
+import { WorkflowDruckDialog } from '../components/WorkflowDruck';
+import type { WorkflowDruck } from '../domain/workflowDruck';
 
 export function Workflows({ projectId }: { projectId?: string }) {
   const { data, addTemplate, updateTemplate, deleteTemplate, mailRegelnInLaeufeUebernehmen } = useStore();
   const toast = useToast();
   const [editor, setEditor] = useState<{ template?: ProcessTemplate; steps: ProcessTemplateStep[] } | null>(null);
   const [loeschen, setLoeschen] = useState<ProcessTemplate | null>(null);
+  const [druck, setDruck] = useState<ProcessTemplate | null>(null);
   /** Nach dem Speichern geänderter E-Mail-Regeln: Rückfrage, ob laufende Planläufe sie übernehmen. */
   const [regelnFuer, setRegelnFuer] = useState<{ id: string; name: string; laeufe: number } | null>(null);
 
@@ -75,6 +79,18 @@ export function Workflows({ projectId }: { projectId?: string }) {
     const p = data.projects.find((x) => x.id === id);
     return p ? (p.nummer ? `${p.nummer} ${p.name}` : p.name) : '';
   };
+
+  /** Kopf der Druckfassung: Art des Workflows und Stand (domain/workflowDruck.ts). */
+  const druckKopf = (t: ProcessTemplate): Pick<WorkflowDruck, 'art' | 'geaendertAm' | 'mitgeliefert'> => ({
+    art:
+      t.projectId !== null
+        ? `Projektvariante · ${projektName(t.projectId)}`
+        : t.herkunft === 'standard'
+          ? 'Projektübergreifender Standard-Workflow'
+          : 'Projektübergreifender Workflow',
+    geaendertAm: t.geaendertAm,
+    mitgeliefert: t.herkunft === 'standard' && t.projectId === null,
+  });
 
   const karte = (t: ProcessTemplate) => {
     const z = ablaufZahlen(t.steps);
@@ -125,6 +141,9 @@ export function Workflows({ projectId }: { projectId?: string }) {
           </button>
           <button type="button" className="btn btn-sm" onClick={() => duplizieren(t)}>
             <Icon name="kopieren" size={13} /> Duplizieren
+          </button>
+          <button type="button" className="btn btn-sm" onClick={() => setDruck(t)}>
+            <Icon name="drucken" size={13} /> Drucken / PDF …
           </button>
           <span className="spacer" />
           {!mitgeliefert ? (
@@ -211,6 +230,7 @@ export function Workflows({ projectId }: { projectId?: string }) {
               : undefined
           }
           steps={editor.steps}
+          druck={offen ? druckKopf(offen) : { art: projectId ? `Projektvariante · ${projektName(projectId)}` : 'Projektübergreifender Workflow' }}
           name={offen?.name ?? ''}
           beschreibung={offen?.beschreibung ?? ''}
           rollen={rollen}
@@ -231,6 +251,13 @@ export function Workflows({ projectId }: { projectId?: string }) {
             setEditor(null);
           }}
           onClose={() => setEditor(null)}
+        />
+      ) : null}
+      {druck ? (
+        <WorkflowDruckDialog
+          workflow={{ name: druck.name, beschreibung: druck.beschreibung, steps: druck.steps, ...druckKopf(druck) }}
+          arbeitstage={arbeitstage}
+          onClose={() => setDruck(null)}
         />
       ) : null}
       {regelnFuer ? (

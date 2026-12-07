@@ -401,6 +401,53 @@ export function gliedern(steps: ProcessTemplateStep[]): Gliederung {
   };
 }
 
+/**
+ * Was im Bild unter „Nicht erreichbar“ steht: einzelne Schritte und ganze
+ * Blöcke, die nie erreicht werden. Unerreichbare Schritte in einem erreichten
+ * Block stehen bei ihrem Zweig.
+ */
+export function unerreichbarOben(g: Gliederung, steps: ProcessTemplateStep[]): Anzeige[] {
+  const blockVon = new Map(steps.map((s) => [s.id, s.parallel?.block ?? null]));
+  const ergebnis: Anzeige[] = [];
+  const gesehen = new Set<ID>();
+  for (const id of g.unerreichbar) {
+    const b = blockVon.get(id) ?? null;
+    if (!b || !g.bloecke[b]) {
+      ergebnis.push(id);
+      continue;
+    }
+    if (g.bloecke[b].erreichbar || gesehen.has(b)) continue;
+    gesehen.add(b);
+    ergebnis.push({ block: b });
+  }
+  return ergebnis;
+}
+
+/**
+ * Reihenfolge der Schritte im Ablaufbild: Standardverlauf (ein Block mit
+ * seinen Zweigen samt deren Abweichungen), Abweichungen, nicht erreichbar –
+ * für die Karten und die Tabelle „Schritte und Fristen“ des Editors und die
+ * Tabelle der Druckfassung (domain/workflowDruck.ts).
+ */
+export function bildFolge(g: Gliederung, steps: ProcessTemplateStep[]): ID[] {
+  const folge: ID[] = [];
+  const gesehen = new Set<ID>();
+  const dazu = (id: ID) => {
+    if (gesehen.has(id)) return;
+    gesehen.add(id);
+    folge.push(id);
+  };
+  const anzeige = (e: Anzeige) => {
+    if (!istBlockAnzeige(e)) return dazu(e);
+    for (const z of g.bloecke[e.block]?.zweige ?? []) [...z.standard, ...z.abweichungen, ...z.unerreichbar].forEach(dazu);
+  };
+  g.hauptAnzeige.forEach(anzeige);
+  g.abweichungen.forEach((a) => anzeige(g.bloecke[a.id] ? { block: a.id } : a.id));
+  unerreichbarOben(g, steps).forEach(anzeige);
+  steps.forEach((s) => dazu(s.id));
+  return folge;
+}
+
 /** Summe der Fristen im Standardverlauf; je paralleler Block zählt der längste Zweig. */
 export function dauerImStandardverlauf(steps: ProcessTemplateStep[]): number {
   const frist = (liste: ProcessTemplateStep[]) => liste.reduce((summe, s) => summe + s.fristTage, 0);
