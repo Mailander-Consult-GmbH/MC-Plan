@@ -1340,30 +1340,92 @@ export function projektNachweis(
 /* Zwischenspeicher je Lauf                                            */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Was der Terminnachweis aus Projekt und Eintrag liest – nur das entscheidet,
+ * ob ein gemerkter Nachweis noch gilt: die Zählweise und die freien Tage des
+ * Projekts (`zeitrahmen`, auch in der Prognose), Eingang Soll und Gewerk des
+ * Eintrags und der Tag. Andere Einstellungen (Absender, Vorlaufzeit) und
+ * andere Felder des Eintrags (Bemerkung, Titel) rechnen ihn nicht neu.
+ */
+interface Eingaben {
+  arbeitstage: boolean;
+  /** Das Feld selbst (nicht zeitrahmen, das ohne Feld eine neue leere Liste liefert). */
+  feiertage: ISODate[] | undefined;
+  eingangSoll: ISODate | null | undefined;
+  gewerk: string | undefined;
+  heute: ISODate;
+}
+
+function eingabenVon(
+  project: Pick<Project, 'settings'> | undefined,
+  doc: Pick<PlanDocument, 'eingangSoll' | 'gewerk'> | undefined,
+  heute: ISODate,
+): Eingaben {
+  return {
+    arbeitstage: zeitrahmen(project).arbeitstage,
+    feiertage: project?.settings.feiertage,
+    eingangSoll: doc?.eingangSoll,
+    gewerk: doc?.gewerk,
+    heute,
+  };
+}
+
+function gleicheEingaben(a: Eingaben, b: Eingaben): boolean {
+  return (
+    a.arbeitstage === b.arbeitstage &&
+    a.feiertage === b.feiertage &&
+    a.eingangSoll === b.eingangSoll &&
+    a.gewerk === b.gewerk &&
+    a.heute === b.heute
+  );
+}
+
+/**
+ * Was der Nachweis von Funktionen und Kontakten liest, als Zeichenkette: je
+ * Funktion Bezeichnung, Gewerk und Seite (`seiteFuerSchritt`), je Kontakt
+ * Kennung und Name (`kontaktName`). Eine geänderte Telefonnummer oder Notiz
+ * rechnet so keinen Nachweis neu. Je Liste einmal gebildet (Listen werden je
+ * Aufruf einmal gefiltert und für alle Läufe weitergereicht).
+ */
+const rollenSignaturen = new WeakMap<readonly Role[], string>();
+const kontaktSignaturen = new WeakMap<readonly Contact[], string>();
+const TRENNER = '\u0001';
+function rollenSignatur(rollen: readonly Role[]): string {
+  let s = rollenSignaturen.get(rollen);
+  if (s === undefined) {
+    // null (keine Seite) und undefined (Seite aus der Bezeichnung) sind verschieden
+    s = rollen.map((r) => [r.name, r.gewerk ?? '\u0002', r.seite === undefined ? '\u0003' : (r.seite ?? '\u0004')].join(TRENNER)).join('\u0000');
+    rollenSignaturen.set(rollen, s);
+  }
+  return s;
+}
+function kontaktSignatur(kontakte: readonly Contact[]): string {
+  let s = kontaktSignaturen.get(kontakte);
+  if (s === undefined) {
+    s = kontakte.map((c) => [c.id, c.vorname, c.nachname, c.firma].join(TRENNER)).join('\u0000');
+    kontaktSignaturen.set(kontakte, s);
+  }
+  return s;
+}
+
 /** Eingaben, mit denen ein gemerkter Nachweis entstand. */
 interface Gemerkt {
-  settings: Project['settings'] | undefined;
-  rollen: Role[];
-  kontakte: Contact[];
-  doc: Pick<PlanDocument, 'eingangSoll' | 'gewerk'> | undefined;
-  heute: ISODate;
+  eingaben: Eingaben;
+  rollen: string;
+  kontakte: string;
   nw: Terminnachweis;
 }
 
 const nachweisSpeicher = new WeakMap<PlanRun, Gemerkt>();
 
-/** Gleiche Einträge in gleicher Reihenfolge (Vergleich der Referenzen). */
-function gleicheEintraege<T>(a: readonly T[], b: readonly T[]): boolean {
-  return a === b || (a.length === b.length && a.every((x, i) => x === b[i]));
-}
-
 /**
  * Terminnachweis eines Laufs, je Lauf-Objekt zwischengespeichert – für
  * Listen, die ihn für viele Läufe zugleich brauchen (Planlaufliste,
- * Projektübersicht). Er gilt, solange Lauf, Einstellungen des Projekts,
- * Eintrag, Funktionen und Kontakte des Projekts dieselben Objekte sind und
- * der Tag derselbe ist; jede Änderung im Store erzeugt neue Objekte. Gerechnet
- * wird allein mit `terminnachweis` – es gibt keine zweite Regel.
+ * Projektübersicht, Verzug im Projekt). Er gilt, solange der Lauf dasselbe
+ * Objekt ist (jede Änderung im Store erzeugt ein neues) und sich nichts
+ * geändert hat, was der Nachweis liest (`Eingaben`, `rollenSignatur`,
+ * `kontaktSignatur`). Gerechnet wird allein mit `terminnachweis` – es gibt
+ * keine zweite Regel.
  */
 export function terminnachweisGemerkt(
   run: PlanRun,
@@ -1373,19 +1435,13 @@ export function terminnachweisGemerkt(
   doc: Pick<PlanDocument, 'eingangSoll' | 'gewerk'> | undefined,
   heute: ISODate = today(),
 ): Terminnachweis {
+  const eingaben = eingabenVon(project, doc, heute);
+  const rs = rollenSignatur(rollen);
+  const ks = kontaktSignatur(kontakte);
   const alt = nachweisSpeicher.get(run);
-  if (
-    alt &&
-    alt.settings === project?.settings &&
-    alt.doc === doc &&
-    alt.heute === heute &&
-    gleicheEintraege(alt.rollen, rollen) &&
-    gleicheEintraege(alt.kontakte, kontakte)
-  ) {
-    return alt.nw;
-  }
+  if (alt && gleicheEingaben(alt.eingaben, eingaben) && alt.rollen === rs && alt.kontakte === ks) return alt.nw;
   const nw = terminnachweis(run, project, rollen, kontakte, doc, heute);
-  nachweisSpeicher.set(run, { settings: project?.settings, rollen, kontakte, doc, heute, nw });
+  nachweisSpeicher.set(run, { eingaben, rollen: rs, kontakte: ks, nw });
   return nw;
 }
 
@@ -1482,10 +1538,7 @@ export function laufTermineAus(run: Pick<PlanRun, 'steps'>, nw: Terminnachweis):
  * offener Ausführungen) – eine geänderte Besetzung rechnet sie deshalb nicht
  * neu; ändert sie Zuständigkeiten, ist der Lauf ohnehin ein neues Objekt.
  */
-const termineSpeicher = new WeakMap<
-  PlanRun,
-  { settings: Project['settings'] | undefined; doc: PlanDocument | undefined; heute: ISODate; t: LaufTermine }
->();
+const termineSpeicher = new WeakMap<PlanRun, { eingaben: Eingaben; t: LaufTermine }>();
 
 /**
  * Termine der Läufe eines Projekts – Projekt, Funktionen, Kontakte und
@@ -1503,12 +1556,13 @@ export function laufTermineImProjekt(
   const docs = new Map(data.documents.filter((d) => d.projectId === projectId).map((d) => [d.id, d]));
   return (run) => {
     const doc = docs.get(run.documentId);
+    const eingaben = eingabenVon(project, doc, heute);
     const alt = termineSpeicher.get(run);
-    if (alt && alt.settings === project?.settings && alt.doc === doc && alt.heute === heute) return alt.t;
+    if (alt && gleicheEingaben(alt.eingaben, eingaben)) return alt.t;
     rollen ??= data.roles.filter((r) => r.projectId === projectId);
     kontakte ??= data.contacts.filter((c) => c.projectId === projectId);
     const t = laufTermineAus(run, terminnachweisGemerkt(run, project, rollen, kontakte, doc, heute));
-    termineSpeicher.set(run, { settings: project?.settings, doc, heute, t });
+    termineSpeicher.set(run, { eingaben, t });
     return t;
   };
 }
