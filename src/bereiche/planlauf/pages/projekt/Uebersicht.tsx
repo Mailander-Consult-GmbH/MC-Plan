@@ -55,6 +55,7 @@ import { SammelErinnern } from '../../components/SammelErinnern';
 import { FeiertageHinweis } from '../../components/FreieTage';
 import { VerzugImProjekt } from '../../components/VerzugImProjekt';
 import { AuswahlAusListe } from '../../components/AuswahlAusListe';
+import { gemeinsamerAnstehenderSchritt } from '../../domain/lieferliste';
 import { useToast } from '../../../../shared/toast';
 import '../../components/auswahl.css';
 
@@ -104,11 +105,12 @@ export function Uebersicht({
   /** Dialog „Auswahl aus Liste“ offen. */
   const [listeOffen, setListeOffen] = useState(false);
   /**
-   * Auswahl aus der Liste: ihre Schlüssel (sortiert, verbunden) und der Schritt,
-   * der in allen ihren Läufen ansteht – solange die Auswahl so bleibt, belegt er
-   * „Schritte erledigen …“ vor.
+   * Auswahl aus der Liste: ihre Schlüssel (sortiert, verbunden) – solange die
+   * Auswahl so bleibt, belegt der Schritt, der in allen ihren Läufen ansteht,
+   * „Schritte erledigen …“ vor (beim Öffnen neu bestimmt: ist inzwischen etwas
+   * erledigt, gilt der Stand von dann).
    */
-  const [listenAuswahl, setListenAuswahl] = useState<{ signatur: string; schritt: string } | null>(null);
+  const [listenSignatur, setListenSignatur] = useState<string | null>(null);
   const signatur = (ids: Iterable<string>) => [...ids].sort().join('|');
   const dokumente = data.documents.filter((d) => d.projectId === project.id);
   // Ohne die Läufe von Plänen, die in einem Planverzeichnis mitlaufen
@@ -212,7 +214,7 @@ export function Uebersicht({
       runIds: laufendGewaehlt.map((r) => r.id),
       hinweise: aufgeloest.mitlaufend.filter((m) => m.lauf.status === 'laufend').map(mitlaufendHinweis),
       vorbelegt:
-        art === 'erledigen' && listenAuswahl && listenAuswahl.signatur === signatur(gewaehlt) ? listenAuswahl.schritt : null,
+        art === 'erledigen' && listenSignatur === signatur(gewaehlt) ? gemeinsamerAnstehenderSchritt(laufendGewaehlt) : null,
     });
   const filterLoeschen = () => {
     setSuche('');
@@ -230,7 +232,7 @@ export function Uebersicht({
   const ausListeWaehlen = (ids: ID[], schritt: string | null, anzahl: number) => {
     filterLoeschen();
     setAuswahl(new Set(ids));
-    setListenAuswahl(schritt ? { signatur: signatur(ids), schritt } : null);
+    setListenSignatur(signatur(ids));
     toast(
       `${anzahl} ${anzahl === 1 ? 'Eintrag' : 'Einträge'} ausgewählt${
         schritt ? ` – „Schritte erledigen …“ ist mit „${schritt}“ vorbelegt` : ''

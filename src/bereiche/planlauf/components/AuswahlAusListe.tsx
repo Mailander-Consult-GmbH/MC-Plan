@@ -3,7 +3,8 @@
  * etwa die 25 Codes aus dem Lieferschreiben des Planers – und die Planläufe der
  * gefundenen Einträge auswählen. Abgleich und Auswahl stehen allein in
  * domain/lieferliste.ts; die Vorschau nennt Treffer, Einträge ohne aktuellen
- * Planlauf, einen anderen Index, mehrdeutige und nicht gefundene Codes.
+ * Planlauf, einen anderen Index, mehrdeutige Codes, Planpakete und nicht
+ * gefundene Codes.
  * „Auswählen“ übergibt die Auswahlschlüssel und – gibt es ihn – den Schritt,
  * der in allen gefundenen laufenden Planläufen ansteht; mit ihm ist
  * „Schritte erledigen …“ danach vorbelegt.
@@ -129,6 +130,9 @@ export function AuswahlAusListe({
               {abgleich.ohneLauf.length ? ` · ${abgleich.ohneLauf.length} ohne Planlauf` : ''}
               {abgleich.andererIndex.length ? ` · ${abgleich.andererIndex.length} mit anderem Index` : ''}
               {abgleich.mehrdeutig.length ? ` · ${abgleich.mehrdeutig.length} mehrdeutig` : ''}
+              {abgleich.pakete.length
+                ? ` · ${abgleich.pakete.length} ${abgleich.pakete.length === 1 ? 'Planpaket' : 'Planpakete'}`
+                : ''}
               {abgleich.nichtGefunden.length ? ` · ${abgleich.nichtGefunden.length} nicht gefunden` : ''}
               {abgleich.doppelt.length ? ` · ${abgleich.doppelt.length} doppelt genannt` : ''}
             </p>
@@ -163,7 +167,7 @@ export function AuswahlAusListe({
                 `Anderer Index (${abgleich.andererIndex.length}) – nicht ausgewählt`,
                 abgleich.andererIndex.map((t) =>
                   zeile(
-                    `i-${t.doc.id}`,
+                    `i-${t.doc.id}-${t.code}`,
                     t.code,
                     eintragText(t.doc),
                     <span className="pll-warnung">
@@ -184,10 +188,28 @@ export function AuswahlAusListe({
                   zeile(
                     `m-${m.code}`,
                     m.code,
-                    `trifft ${m.kandidaten.length} Einträge: ${m.kandidaten
+                    `${m.kandidaten.length === 1 ? 'passt zu' : `trifft ${m.kandidaten.length} Einträge:`} ${m.kandidaten
                       .map((d) => `${eintragText(d)} (${DOCUMENT_KIND_LABEL[d.kind]})`)
                       .join('; ')}`,
-                    <span className="pll-warnung">Bitte in der Liste von Hand wählen.</span>,
+                    <span className="pll-warnung">
+                      {m.ohneIndex
+                        ? 'Der Eintrag führt keinen Index – ob die Endung ein Index oder ein weiteres Blatt ist, lässt sich nicht sicher sagen. Bitte in der Liste von Hand wählen.'
+                        : 'Bitte in der Liste von Hand wählen.'}
+                    </span>,
+                  ),
+                ),
+              )}
+              {gruppe(
+                `Planpaket (${abgleich.pakete.length}) – nicht ausgewählt`,
+                abgleich.pakete.map((t) =>
+                  zeile(
+                    `p-${t.doc.id}`,
+                    t.code,
+                    eintragText(t.doc),
+                    <span className="pll-warnung">
+                      Ein Planpaket hat keinen eigenen Planlauf – bitte die Codierungen seiner Pläne und
+                      Planverzeichnisse einfügen.
+                    </span>,
                   ),
                 ),
               )}

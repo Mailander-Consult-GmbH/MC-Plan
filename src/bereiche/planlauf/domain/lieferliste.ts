@@ -24,7 +24,12 @@
  *    oder unter mehreren genau einen mit eben diesem Index –, ist es ein
  *    Treffer, sonst mehrdeutig. Nach „-“ und Leerzeichen gilt als Index nur
  *    ein Buchstabe oder eine ein- bis zweistellige Zahl, damit eine Gliederung
- *    der Codierung („…-GR“, „…-102“) nicht als Index gilt.
+ *    der Codierung („…-GR“, „…-102“) nicht als Index gilt – und nur bei einem
+ *    Eintrag, der selbst einen Index führt: Ohne ihn ließe sich „…-01“ nicht
+ *    von einem weiteren Blatt unterscheiden; der Code gilt dann als mehrdeutig
+ *    (`ohneIndex`), nicht als Treffer.
+ * 4. Nennt der Code ein Planpaket, steht er unter `pakete` – ein Paket hat
+ *    keinen eigenen Planlauf und wird nicht ausgewählt.
  * Nennt die Liste einen anderen Index, als der Eintrag führt, ist das ein neuer
  * Stand (`andererIndex`), kein Treffer – er gehört über „Neuer Index …“ in die
  * Planliste. „-“ als Index zählt wie keiner; ein Eintrag ohne Index
@@ -93,18 +98,22 @@ const INDEX_MUSTER: RegExp[] = [
   new RegExp(`^(.+?)\\s+${KURZ}$`),
 ];
 
+/** Die letzten beiden Muster („-B“, „ B“) sind unsicher – siehe Kopf der Datei, Regel 3. */
+const SICHERE_MUSTER = INDEX_MUSTER.length - 2;
+
 /**
  * Mögliche Lesarten eines Schlüssels mit angehängtem Index: je Muster die
- * Codierung davor und der Index (ohne Dubletten der Codierung).
+ * Codierung davor und der Index (ohne Dubletten der Codierung). `sicher`:
+ * mit Kennwort, in Klammern oder nach „_“ – nach „-“ bzw. Leerzeichen nicht.
  */
-export function indexAbtrennen(schluessel: string): { basis: string; index: string }[] {
-  const lesarten: { basis: string; index: string }[] = [];
-  for (const muster of INDEX_MUSTER) {
+export function indexAbtrennen(schluessel: string): { basis: string; index: string; sicher: boolean }[] {
+  const lesarten: { basis: string; index: string; sicher: boolean }[] = [];
+  INDEX_MUSTER.forEach((muster, i) => {
     const m = muster.exec(schluessel);
-    if (!m) continue;
+    if (!m) return;
     const basis = m[1].replace(/[\s_-]+$/, '').trim();
-    if (basis && !lesarten.some((l) => l.basis === basis)) lesarten.push({ basis, index: m[2] });
-  }
+    if (basis && !lesarten.some((l) => l.basis === basis)) lesarten.push({ basis, index: m[2], sicher: i < SICHERE_MUSTER });
+  });
   return lesarten;
 }
 
@@ -135,8 +144,13 @@ export interface LieferAbgleich {
   ohneLauf: ListenTreffer[];
   /** Die Liste nennt einen anderen Index als die Planliste – nicht ausgewählt. */
   andererIndex: ListenTreffer[];
-  /** Der Code trifft mehrere Einträge – nicht ausgewählt. */
-  mehrdeutig: { code: string; kandidaten: PlanDocument[] }[];
+  /**
+   * Der Code trifft mehrere Einträge – oder (`ohneIndex`) einen ohne Index,
+   * bei dem sich die Endung nicht sicher als Index lesen lässt – nicht ausgewählt.
+   */
+  mehrdeutig: { code: string; kandidaten: PlanDocument[]; ohneIndex?: boolean }[];
+  /** Codes, die ein Planpaket nennen – ein Paket hat keinen eigenen Planlauf, nicht ausgewählt. */
+  pakete: ListenTreffer[];
   /** Codes, die die Planliste nicht kennt. */
   nichtGefunden: string[];
   /** Codes, die einen schon getroffenen Eintrag noch einmal nennen (anders geschrieben). */
@@ -167,6 +181,7 @@ export function lieferlisteAbgleichen(
     ohneLauf: [],
     andererIndex: [],
     mehrdeutig: [],
+    pakete: [],
     nichtGefunden: [],
     doppelt: [],
   };
@@ -176,7 +191,9 @@ export function lieferlisteAbgleichen(
   // als letzte Stelle – nach der Codierung ohne ihn
   const genau = new Map<string, PlanDocument[]>();
   const ohneIndex = new Map<string, PlanDocument[]>();
+  const pakete = new Map<string, PlanDocument>();
   for (const d of dokumente) {
+    if (d.kind === 'paket' && codierungSchluessel(d.nummer)) pakete.set(codierungSchluessel(d.nummer), d);
     if (!codierungGeprueft(d.kind)) continue;
     const schluessel = codierungSchluessel(d.nummer);
     if (!schluessel) continue;
@@ -212,7 +229,9 @@ export function lieferlisteAbgleichen(
   const treffen = (t: ListenTreffer) => {
     if (indexWeichtAb(t.index, t.doc.index)) {
       const k = `${t.doc.id}\u0000${indexNorm(t.index ?? '')}`;
-      if (!abweichend.has(k)) ergebnis.andererIndex.push(t);
+      // Derselbe andere Index noch einmal (anders geschrieben) zählt unter „doppelt“
+      if (abweichend.has(k)) ergebnis.doppelt.push(t.code);
+      else ergebnis.andererIndex.push(t);
       abweichend.add(k);
       return;
     }
@@ -245,13 +264,22 @@ export function lieferlisteAbgleichen(
       ergebnis.mehrdeutig.push({ code, kandidaten: direkt });
       continue;
     }
-    // Angehängten Index abtrennen – nur wenn eindeutig
+    // Angehängten Index abtrennen – nur wenn eindeutig. Nach „-“ bzw. Leerzeichen
+    // nur bei Einträgen mit Index; die übrigen merkt `unsicher` (Regel 3)
     const gefunden: { doc: PlanDocument; index: string }[] = [];
-    for (const { basis, index } of indexAbtrennen(schluessel)) {
-      for (const doc of unter(basis)) if (!gefunden.some((g) => g.doc.id === doc.id)) gefunden.push({ doc, index });
+    const unsicher: PlanDocument[] = [];
+    for (const { basis, index, sicher } of indexAbtrennen(schluessel)) {
+      for (const doc of unter(basis)) {
+        if (!sicher && indexNorm(doc.index) === '') {
+          if (!unsicher.includes(doc)) unsicher.push(doc);
+        } else if (!gefunden.some((g) => g.doc.id === doc.id)) gefunden.push({ doc, index });
+      }
     }
     if (gefunden.length === 0) {
-      ergebnis.nichtGefunden.push(code);
+      const paket = pakete.get(schluessel);
+      if (unsicher.length > 0) ergebnis.mehrdeutig.push({ code, kandidaten: unsicher, ohneIndex: true });
+      else if (paket) ergebnis.pakete.push({ code, doc: paket, index: null });
+      else ergebnis.nichtGefunden.push(code);
       continue;
     }
     const passend = gefunden.length === 1 ? gefunden : gefunden.filter((g) => !indexWeichtAb(g.index, g.doc.index) && indexNorm(g.doc.index) !== '');
