@@ -11,7 +11,9 @@
  * Kurzfassung: Die PDF-Fassung gibt die Tabelle der Übersicht so wieder, wie
  * sie im Programm erscheint (ohne Schaltflächen) – Aktueller Stand, Nächster
  * Schritt, Zuständig, Fortschritt und Status, dazu „Maßnahmen“ (die Bemerkung
- * des Eintrags), sobald ein Eintrag eine hat. In Excel ist sie ein formatiertes
+ * des Eintrags), sobald ein Eintrag eine hat – nur an Zeilen, die auch Excel
+ * führt (Planläufe und mitlaufende Pläne), nicht an Paket- und
+ * Verzeichniszeilen. Beide Fassungen nennen im Kopf Projektnummer und Namen. In Excel ist sie ein formatiertes
  * Blatt mit Planpaket, Plancode, Index/Ausgabe, Titel, Gewerk, Aktuellem Stand,
  * Datum, Nächstem Schritt, Frist, Zuständig, Fortschritt, Status und Maßnahmen
  * (kurzBlatt) – Zuständig, Fortschritt, Status und Maßnahmen aus denselben
@@ -276,7 +278,8 @@ function zeilenWerte(data: AppData, project: Project, zeile: BerichtZeile): Zeil
       hinweis: `${zeile.anzahl} ${zeile.anzahl === 1 ? 'laufender Plan' : 'laufende Pläne'}`,
       abbruch: null,
       farbe: '',
-      massnahmen: v.bemerkung.trim(),
+      // Eine Verzeichnisklammer läuft selbst nicht und fehlt in Excel – „Maßnahmen“ nur an Einträgen mit Planlauf
+      massnahmen: '',
     };
   }
   if (zeile.art === 'mitlaufend') {
@@ -697,7 +700,7 @@ export function langBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
   const kopf = LANG_KOPF(project);
   const letzte = spalte(kopf.length - 1);
   const zeilen: Zelle[][] = [
-    [{ wert: `Projekt: ${project.name}`, stil: EXCEL.titel }],
+    [{ wert: projektKopf(project), stil: EXCEL.titel }],
     [{ wert: `Stand: ${formatDate(today())} · ${UMFANG_LABEL.lang}`, stil: EXCEL.stand }],
     [],
     kopf.map((titel) => ({ wert: titel, stil: EXCEL.kopf })),
@@ -896,7 +899,7 @@ function kurzHtml(data: AppData, project: Project, bericht: Bericht): string {
           <td class="klein mittel">${html(p.gewerk || '–')}</td>
           <td class="klein grau" colspan="3">Planpaket · ${gruppe.laeufe} ${gruppe.laeufe === 1 ? 'laufender Eintrag' : 'laufende Einträge'}</td>
           <td>${balken(gruppe.stand?.pct ?? 0)}</td>
-          <td>${gruppe.stand ? badge(standAnzeige(gruppe.stand)) : ''}</td>${massnahmen(p.bemerkung.trim())}</tr>`;
+          <td>${gruppe.stand ? badge(standAnzeige(gruppe.stand)) : ''}</td>${massnahmen('')}</tr>`;
       } else if (gruppe.art === 'ohne-paket' && bericht.mitPaketen) {
         kopfzeile = `<tr class="paket"><td colspan="${spalten}" class="klein mittel">Ohne Planpaket · ${gruppe.laeufe} ${gruppe.laeufe === 1 ? 'Eintrag' : 'Einträge'}</td></tr>`;
       } else if (gruppe.art === 'abgebrochen') {
