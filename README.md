@@ -1485,10 +1485,11 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Zwei Umfänge:
 * **Kurzfassung** – als PDF genau die Angaben der Planlaufliste: Aktueller Stand, Nächster
   Schritt (bei parallelen Zweigen alle anstehenden), Zuständig, Fortschritt und Status, dazu als
   letzte Spalte **Maßnahmen** – die Bemerkung des Eintrags –, sobald ein gewählter Eintrag eine
-  hat; in Excel nach Planpaket, Plancode, Stand und Frist mit denselben Angaben zu Zuständig,
+  hat (nur an Planläufen und mitlaufenden Plänen, nicht an Paket- und Verzeichniszeilen, die Excel
+  nicht führt – so stehen in beiden Fassungen dieselben Maßnahmen); in Excel nach Planpaket, Plancode, Stand und Frist mit denselben Angaben zu Zuständig,
   Fortschritt, Status und Maßnahmen (siehe unten).
-* **Langfassung** – je Planlauf zusätzlich alle bereits durchlaufenen und alle ausstehenden
-  Schritte mit Verantwortlichen, Durchlauf, Eingang, Soll, Ist, Verzug und Seite; frühere
+* **Langfassung** – in Excel wie die Kurzfassung mit Projektnummer und Namen in A1; je Planlauf
+  zusätzlich alle bereits durchlaufenen und alle ausstehenden Schritte mit Verantwortlichen, Durchlauf, Eingang, Soll, Ist, Verzug und Seite; frühere
   Durchläufe stehen als eigene graue Zeilen, voraussichtliche Termine kursiv. Die *Bemerkung*
   nennt die Antwort einer Entscheidung und – bei Nacharbeit – den ablehnenden Bericht und den
   Grund. Bei einem
