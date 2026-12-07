@@ -4,7 +4,9 @@
  * `schritteAbschliessen` im Store, nacheinander auf dem jeweils aktuellen Stand.
  *
  * Gemeinsam gelten Ist-Datum und Art (erledigt bzw. übersprungen). Je Lauf
- * stehen seine anstehenden Schritte zur Wahl – in parallelen Zweigen mehrere.
+ * stehen seine anstehenden Schritte zur Wahl – in parallelen Zweigen mehrere;
+ * nach „Auswahl aus Liste …“ ist nur der Schritt vorgewählt, der in allen
+ * gewählten Läufen ansteht (`vorbelegt`).
  * Gleichnamige Schritte lassen sich zusammen wählen und mit derselben Antwort
  * versehen; die Freigabe- bzw. Prüfbericht-Nr. wird je Zeile erfasst und lässt
  * sich auf alle gleichen Schritte übertragen. Ein Ist vor dem Eingang ist nur
@@ -50,15 +52,32 @@ interface Zahlen {
   art: Art;
 }
 
+/** Die anstehenden Schritte der gewählten Läufe – frisch aus dem Bestand. */
+function zeilenVon(data: { runs: PlanRun[]; documents: PlanDocument[] }, runIds: ID[]): Zeile[] {
+  return runIds.flatMap((id) => {
+    const run = data.runs.find((r) => r.id === id);
+    if (!run || run.status !== 'laufend') return [];
+    const doc = data.documents.find((d) => d.id === run.documentId);
+    return anstehendeSchritte(run).map((step) => ({ schluessel: `${run.id}#${step.id}`, run, doc, step }));
+  });
+}
+
 export function SammelErledigen({
   runIds,
   hinweise = [],
+  vorbelegt = null,
   onClose,
 }: {
   /** Die gewählten Planläufe (aus der Auswahl aufgelöst, ohne Dubletten). */
   runIds: ID[];
   /** Hinweise zur Auflösung – etwa „wirkt auf den Planlauf von …“. */
   hinweise?: string[];
+  /**
+   * Nach „Auswahl aus Liste …“: der Schritt, der in allen gewählten Läufen
+   * ansteht (gemeinsamerAnstehenderSchritt) – nur er ist zunächst gewählt,
+   * parallel anstehende andere nicht. Ohne Angabe sind alle gewählt.
+   */
+  vorbelegt?: string | null;
   onClose: () => void;
 }) {
   const { data, schritteAbschliessen } = useStore();
@@ -66,8 +85,12 @@ export function SammelErledigen({
   const heute = today();
   const [istDatum, setIstDatum] = useState<ISODate>(heute);
   const [art, setArt] = useState<Art>('erledigt');
-  /** Abgewählte Schritte – zunächst sind alle anstehenden gewählt. */
-  const [aus, setAus] = useState<Set<string>>(() => new Set());
+  /** Abgewählte Schritte – zunächst sind alle anstehenden gewählt (mit `vorbelegt` nur diese). */
+  const [aus, setAus] = useState<Set<string>>(() =>
+    vorbelegt
+      ? new Set(zeilenVon(data, runIds).filter((z) => z.step.name !== vorbelegt).map((z) => z.schluessel))
+      : new Set(),
+  );
   /** Gewählte Antwort je Entscheidung (Antwort-ID). */
   const [antworten, setAntworten] = useState<Record<string, ID>>({});
   /** Freigabe- bzw. Prüfbericht-Nr. je Schritt. */
@@ -77,12 +100,7 @@ export function SammelErledigen({
   const [neuOffen, setNeuOffen] = useState(false);
 
   // Läufe und Schritte frisch aus dem Bestand
-  const zeilen: Zeile[] = runIds.flatMap((id) => {
-    const run = data.runs.find((r) => r.id === id);
-    if (!run || run.status !== 'laufend') return [];
-    const doc = data.documents.find((d) => d.id === run.documentId);
-    return anstehendeSchritte(run).map((step) => ({ schluessel: `${run.id}#${step.id}`, run, doc, step }));
-  });
+  const zeilen = zeilenVon(data, runIds);
   const laufIds = [...new Set(zeilen.map((z) => z.run.id))];
 
   const gewaehlt = (z: Zeile) => !aus.has(z.schluessel);
@@ -303,8 +321,11 @@ export function SammelErledigen({
       }
     >
       <div className="stack" style={{ gap: 14 }}>
-        {hinweise.length > 0 ? (
+        {hinweise.length > 0 || vorbelegt ? (
           <div className="pll-hinweise">
+            {vorbelegt ? (
+              <Callout>Vorgewählt ist „{vorbelegt}“ – der Schritt, der in allen gewählten Planläufen ansteht.</Callout>
+            ) : null}
             {hinweise.map((h) => (
               <Callout key={h}>{h}</Callout>
             ))}
