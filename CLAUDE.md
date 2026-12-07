@@ -502,7 +502,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen;
     Grund und Nr. des ablehnenden Berichts einer Nacharbeit-Antwort (`nacharbeitGrund`,
     `nacharbeitBericht`, freiwillig im Dialog „Schritt erledigen“) setzt nur `schrittStatusSetzen`,
-    in Worten liefert sie allein `nacharbeitAngaben` (Protokoll, Langfassung),
+    in Worten liefert sie allein `nacharbeitAngaben` (Protokoll, Langfassung, Terminnachweis),
   * `domain/vermerke.ts` Vermerke (Telefonat, Besprechung, Notiz) und Wiedervorlage am Schritt:
     Ein Vermerk ist ein Eintrag in `RunStep.erinnerungen` mit der Art als `weg` (`istVermerk`) und
     setzt `letzteErinnerung` nicht – „Noch nie erinnert“ und der Abgleich zählen nur E-Mails.

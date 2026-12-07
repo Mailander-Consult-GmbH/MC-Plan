@@ -776,8 +776,8 @@ bzw. Prüfbericht-Nr., fragt derselbe Dialog sie mit ab – nur bei der ersten (
 Antwort. Führt die Antwort in Nacharbeit (etwa „Nein“), bietet das Menü zusätzlich **Mit Grund /
 Prüfvermerken …**: Der Dialog nimmt dann freiwillig **Grund / Prüfvermerke** und die **Nr. des
 ablehnenden Berichts** auf. Beides bleibt am Durchlauf – nach einem Rücksprung unter *Frühere
-Durchläufe* – und steht im Änderungsprotokoll und in der Spalte *Bemerkung* der Export-Langfassung
-(„ablehnender Bericht PB-2026-0033 · Grund: …“). Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
+Durchläufe* – und steht im Änderungsprotokoll, in der Spalte *Bemerkung* der Export-Langfassung
+(„ablehnender Bericht PB-2026-0033 · Grund: …“) und im Terminnachweis bei der Antwort. Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
 Erledigt mit „Nein“ am 02.12.2026“) – auch, wenn der Schritt den Planlauf abschließt (dann mit
 „– alle Schritte erledigt, Planlauf abgeschlossen.“). Verschwindet die Zeile danach aus der Liste
 – in der Fristenliste, unter *Meine To-Dos* oder in den Planläufen eines Projekts, wenn der Lauf
@@ -1292,7 +1292,8 @@ Läufen. Bei laufenden Läufen geht die Prognose bis zum Ende
 ein. Es gilt Gesamtverzug = Summe der Seiten + Seite fehlt − Zeitgewinn; ein Rest erscheint als
 *Nicht erklärt*.
 
-Die **Ursache der Nacharbeit** lässt sich je Entscheidung einer Seite zuordnen, mit **Zuordnen …**
+Die **Ursache der Nacharbeit** lässt sich je Entscheidung einer Seite zuordnen (unter der Antwort
+stehen ablehnender Bericht und Grund, wenn sie beim Erledigen erfasst wurden), mit **Zuordnen …**
 der Verzug einer Ausführung von Hand auf die Seiten verteilen (Grund Pflicht) und mit **Basis neu
 festlegen …** der Basisplan erneuern (Grund Pflicht). **Nachweis als Excel** gibt die Blätter
 *Ausführungen*, *Verzug je Seite*, *Erinnerungen* (E-Mails und Vermerke mit Art, Tag, Text und
@@ -2731,13 +2732,13 @@ src/
                      VerzugImProjekt (Karte und Excel „Verzug im Projekt“, gerechnet mit
                      projektNachweis in domain/nachweis.ts),
                      SammelErinnern, AuswahlAusListe („Auswahl aus Liste …“),
-                     VermerkDialog („Vermerk …“),
                      PlanlisteAktionen (Sammelaktionen und die Rückfragen zum Löschen,
                      auch einzeln), AbbruchDialog („Planlauf abbrechen“), NeuerIndexDialog
                      („Neuer Index …“ und die Rückfrage „Index geändert“), IndexStaende
                      (Planläufe eines Eintrags je Index), FreieTage (Feiertage und freie Tage
                      in den Projekteinstellungen, Dialoge, Hinweis), SeiteAuswahl, FunktionsFelder
                      (Dialog einer Funktion), FunktionsListe (Zelle einer Funktion in den Listen),
+                     VermerkDialog („Vermerk …“),
                      workflowAuswahl.ts (Workflow-Auswahl: Projektvarianten zuerst, zuletzt
                      verwendeter vorgewählt) …)
     baubetrieb/  Bereich „Baubetriebsplanung“ (erster Entwurf)

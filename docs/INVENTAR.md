@@ -320,7 +320,7 @@ Funktion – `sollHandText`, `sollHandSeite` in `nachweis.ts`) und „Zuordnen �
 (Dialog „Verzug zuordnen“, Tage je Seite, „Grund (Pflicht)“ – ohne Zuordnung von
 Hand ist dort der Grund eines Solls von Hand für dessen Seite eingetragen; Store
 `verzugZuordnen`),
-„Ursache der Nacharbeit“ je Entscheidung (`nacharbeitSeiteSetzen`), „Basisplan“
+„Ursache der Nacharbeit“ je Entscheidung (`nacharbeitSeiteSetzen`; unter der Antwort ablehnender Bericht und Grund aus `nacharbeitAngaben`, ebenso in der Spalte „Antwort“ des Blatts „Ausführungen“ – `nacharbeitText` in `src/bereiche/planlauf/components/Terminnachweis.tsx`), „Basisplan“
 mit „Basis neu festlegen …“ (Grund Pflicht, `basisNeuFestlegen`) und „Nachweis
 als Excel“ mit den Blättern „Ausführungen“, „Verzug je Seite“, „Erinnerungen“ (E-Mails und
 Vermerke; Spalten u. a. „Art“ – „E-Mail“ bzw. die Art des Vermerks, `eintragArt` –, „Tag“, „Text“
