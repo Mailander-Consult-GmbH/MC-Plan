@@ -516,8 +516,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Soll vor dem Start des Laufs zählt dort ab dem Start, `abStart` – so rechnet der Basisplan;
     endet er schon mit dem ersten Schritt, wird am Eingang Soll selbst gemessen). Der Nachweis
     eines Laufs ist je Lauf zwischengespeichert (`terminnachweisGemerkt`, `terminnachweisImBestand`;
-    gilt, solange Lauf, Eintrag, Projekteinstellungen, Funktionen und Kontakte dieselben Objekte
-    sind); daraus liefert `laufTermineImProjekt` Freigabe, Ende und Verzug ggü. Basis der
+    gilt, solange der Lauf dasselbe Objekt ist und sich nichts geändert hat, was der Nachweis liest:
+    Zählweise und freie Tage des Projekts, Eingang Soll und Gewerk des Eintrags, der Tag – `Eingaben`
+    –, Bezeichnung, Gewerk und Seite der Funktionen und Kennung, Name und Firma der Kontakte –
+    `rollenSignatur`, `kontaktSignatur`; liest der Nachweis ein weiteres Feld, gehört es dorthin);
+    daraus liefert `laufTermineImProjekt` Freigabe, Ende und Verzug ggü. Basis der
     Planlaufliste (unabhängig von Funktionen und Kontakten zwischengespeichert). Welcher Schritt
     die Freigabe ist, sagt allein `freigabeVon` (ob es einen Kandidaten gibt: `hatFreigabeschritt`)
     – die letzte Ausführung eines Schritts mit Nachweis „Freigabe-Nr.“, nicht übersprungen, ohne

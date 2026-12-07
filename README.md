@@ -848,7 +848,10 @@ späteste Freigabe, das späteste Ende und den größten Verzug ihrer Läufe, ab
 Welche Spalten zu sehen sind, merkt sich das Gerät wie die eingeklappte Seitenleiste (Schlüssel
 `kaplan-planlaufliste-spalten.v1`), nicht der Bestand und keine Sicherung; eine ausgeblendete
 Spalte filtert und sortiert nicht. Gerechnet wird allein mit dem Terminnachweis jedes Laufs, der
-zwischengespeichert bleibt, bis sich Lauf, Eintrag oder Projekteinstellungen ändern.
+zwischengespeichert bleibt, bis sich der Lauf ändert oder etwas, das der Nachweis liest: Zählweise
+und freie Tage des Projekts, Eingang Soll und Gewerk des Eintrags, Bezeichnung, Gewerk und Seite
+der Funktionen, Name und Firma der Kontakte. Ein geänderter Absender oder eine neue Telefonnummer
+rechnet also nichts neu.
 
 Die **Kopfzeile der Tabellen bleibt beim Scrollen stehen**, sodass die Spaltenbezeichnungen auch in
 langen Listen sichtbar sind – solange die Tabelle in ihre Karte passt; eine breitere scrollt quer.
