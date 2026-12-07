@@ -134,6 +134,35 @@ Stand: 12.11.2026, nach dem Entfernen der Bereiche Leistungsnachweise und Contro
 >   Tabelle nicht genannt).
 > * **Abschnitt 9** – neu sind P-19 (Codierung mit Leerzeichen vor „.pdf“) und P-20 (neue Person
 >   mit unveränderter E-Mail).
+>
+> **Nachtrag 07.12.2026 – Planlaufmanagement, Stufe 1 und Teile von Stufe 2.** Umgesetzt sind
+> N-1 (gesetzliche Feiertage Baden-Württemberg, „Zeitraum hinzufügen …“ für freie Tage, Vorgabe
+> für neue Projekte), N-2 (Spalten zum Terminrisiko in der Planlaufliste: Freigabe, Ende und
+> „Verzug ggü. Basis“; nach einer dieser Spalten ordnet sich auch „Ohne Planpaket“ ein), N-3
+> (Karte „Verzug im Projekt“ mit „Je Seite“, „Je Planpaket“, „Je Gewerk“ und „Je Firma“ und
+> „Verzug im Projekt als Excel“), N-4 (Karte „Lücken der Zuständigkeit“ im Reiter „Funktion“,
+> „… ohne Person“ in der Planlaufliste), N-5 (Vermerke und Wiedervorlage am Schritt, „Grund /
+> Prüfvermerke“ und Bericht-Nr. beim Erledigen mit einer Nacharbeit-Antwort), N-6 nur Stufe 1
+> (Excel-Kurzfassung mit denselben Angaben wie die PDF-Kurzfassung, Spalte „Maßnahmen“,
+> Projektnummer im Kopf der Excel-Kurz- und -Langfassung), N-9 („Auswahl aus Liste …“: Lieferliste einfügen und
+> Planläufe auswählen) und N-10 (Workflow drucken auf A4, A3 oder A2 quer, mit Warnung, wenn die
+> Schrift im Ablaufbild zu klein wird). Alles im Planlaufmanagement; Baubetriebsplanung und
+> Projektsteuerung sind unverändert. Die Liste unten ist nicht neu durchgesehen. Offen bleibt:
+>
+> * **G-7c** – noch unbeantwortet, welche Zahl, welche Gliederung und ob abgebrochene Läufe
+>   zählen. „Verzug im Projekt“ zeigt deshalb alles; jede Antwort heißt nur ausblenden.
+> * **G-7g** – eine Betriebsruhe trägt niemand automatisch ein; „Zeitraum hinzufügen …“ ist nur
+>   ein Werkzeug.
+> * **A-42** – „Verzug im Projekt“ gibt es nur als Excel, nicht als PDF.
+> * **N-6 Stufe 2** (Statusbericht) ist nicht gebaut.
+> * **Rechenzeit** – den Terminnachweis merkt sich die Anwendung je Planlauf; die erste Rechnung
+>   über einen großen Bestand (gut 300 Planläufe) dauert aber knapp eine Sekunde.
+> * **Kennzahlen** – lange Beschriftungen einer Kennzahl (`Stat`) brechen in schmalen Spalten um,
+>   die Werte stehen dann nicht mehr auf einer Höhe. Das gilt in allen drei Bereichen gleich.
+> * **Auswahlfelder** – lange Einträge schneidet das Auswahlfeld des Browsers in der geschlossenen
+>   Ansicht ab, wie in allen Filtern; aufgeklappt stehen sie ganz da.
+> * **U-8** – im Planlauf selbst bleibt der Fokus jetzt ebenfalls in der Liste der Prozessschritte
+>   („Erledigt“, „Überspringen“). Die To-Do-Liste der Projektsteuerung ist unverändert.
 
 Diese Liste beantwortet die Frage: **Wo lösen Planlaufmanagement, Baubetriebsplanung und
 Projektsteuerung dasselbe unterschiedlich – in der Funktion, im Wortlaut, in der Optik oder im
