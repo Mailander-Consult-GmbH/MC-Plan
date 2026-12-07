@@ -8,9 +8,14 @@
  * „Erinnern …“ und „Versandmail …“ wird die Auswahl in Planläufe aufgelöst (ohne Dubletten,
  * gewählte mitlaufende Pläne wirken auf den Lauf ihres Verzeichnisses).
  * Die Kacheln „Fällige Schritte“ und „Überfällige Schritte“ setzen den
- * Statusfilter der Liste.
+ * Statusfilter der Liste. „Pläne mit Verzug ggü. Basis“ zählt die aktuellen
+ * Läufe mit Verzug gegenüber dem Basisplan (Terminnachweis, je Lauf
+ * zwischengespeichert), blendet die Spalte ein, filtert und sortiert danach.
+ * Die Spalten zum Terminrisiko wählt „Spalten“ (TerminSpalten.tsx).
  */
 import { useRef, useState } from 'react';
+import { laufTermineImProjekt, type LaufTermine } from '../../domain/nachweis';
+import { today } from '../../../../shared/dates';
 import { eigenstaendigeLaeufe, offeneFristen } from '../../domain/engine';
 import {
   anstehendeSchritte,
@@ -24,11 +29,21 @@ import {
 import { vorlaufVon } from '../../domain/zaehlweise';
 import { ExportDialog } from './ExportDialog';
 import { Icon } from '../../../../shared/icons';
-import { istAktuellerLauf, type Contact, type DocumentKind, type ID, type Project } from '../../domain/types';
+import { istAktuellerLauf, type Contact, type DocumentKind, type ID, type PlanRun, type Project } from '../../domain/types';
 import type { ProjektTab } from '../../lib/router';
 import { useStore } from '../../store/store';
 import { Card, CardHeader, EmptyState, Progress, Search, Segmented, Stat } from '../../../../shared/ui';
-import { PlanlaufListe } from '../../components/PlanlaufListe';
+import { PlanlaufListe, type SortFeld } from '../../components/PlanlaufListe';
+import {
+  SpaltenWahl,
+  VERZUG_FILTER,
+  monatPasst,
+  monatsOptionen,
+  terminDatum,
+  useTerminSpalten,
+  verzugPasst,
+  type TerminSpalte,
+} from '../../components/TerminSpalten';
 import { SammelErledigen } from '../../components/SammelErledigen';
 import { SammelErinnern } from '../../components/SammelErinnern';
 import { FeiertageHinweis } from '../../components/FreieTage';
@@ -62,6 +77,11 @@ export function Uebersicht({
   const [gewerkFilter, setGewerkFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [personFilter, setPersonFilter] = useState('');
+  // Spalten zum Terminrisiko – gewählt je Gerät, gefiltert wie die übrigen Spalten
+  const [terminSpalten, terminSpalteSetzen] = useTerminSpalten();
+  const [terminFilter, setTerminFilter] = useState<Record<TerminSpalte, string>>({ freigabe: '', ende: '', verzug: '' });
+  /** Sortierung, die eine Kachel der Liste vorgibt. */
+  const [sortVorgabe, setSortVorgabe] = useState<{ feld: SortFeld; absteigend: boolean; nr: number }>();
   const [exportOffen, setExportOffen] = useState(false);
   /** Gewählte Zeilen der Liste (Lauf-ID bzw. ID eines mitlaufenden Plans). */
   const [auswahl, setAuswahl] = useState<Set<ID>>(() => new Set());
@@ -91,6 +111,24 @@ export function Uebersicht({
    */
   const statusVon = (r: (typeof laeufe)[number]) =>
     statusWerte(r, anstehendeSchritte(r), vorlaufVon(project));
+  /** Freigabe, Ende und Verzug eines Laufs (Terminnachweis, je Lauf zwischengespeichert); abgebrochene haben keine. */
+  const termineImProjekt = laufTermineImProjekt(data, project.id, today());
+  const termine = new Map<ID, LaufTermine | null>(
+    massgeblich.map((r) => [r.id, r.status === 'abgebrochen' ? null : termineImProjekt(r)]),
+  );
+  const termineVon = (r: PlanRun) => termine.get(r.id) ?? null;
+  /** Ausgeblendete Terminspalten filtern nicht. */
+  const terminFilterWert = (sp: TerminSpalte) => (terminSpalten.includes(sp) ? terminFilter[sp] : '');
+  const terminPasst = (r: PlanRun) => {
+    const f = terminFilterWert('freigabe');
+    const e = terminFilterWert('ende');
+    const v = terminFilterWert('verzug');
+    if (!f && !e && !v) return true;
+    const t = termineVon(r);
+    return (
+      monatPasst(terminDatum(t, 'freigabe'), f) && monatPasst(terminDatum(t, 'ende'), e) && verzugPasst(t?.verzug ?? null, v)
+    );
+  };
 
   // Suche, Status und Personenauswahl über alle anstehenden Schritte (parallele Zweige)
   const gefiltert = massgeblich.filter((r) => {
@@ -107,7 +145,8 @@ export function Uebersicht({
       (!suche || text.includes(suche.toLowerCase())) &&
       (!gewerkFilter || (doc?.gewerk ?? '') === gewerkFilter) &&
       (!statusFilter || (statusVon(r) as string[]).includes(statusFilter)) &&
-      (!personFilter || anstehend.some((s) => s.contactId === personFilter))
+      (!personFilter || anstehend.some((s) => s.contactId === personFilter)) &&
+      terminPasst(r)
     );
   });
 
@@ -127,12 +166,13 @@ export function Uebersicht({
     .filter((c): c is Contact => Boolean(c))
     .sort((a, b) => a.nachname.localeCompare(b.nachname, 'de'));
 
-  const filterAktiv = Boolean(suche || gewerkFilter || statusFilter || personFilter);
+  const terminFilterAktiv = terminSpalten.map(terminFilterWert);
+  const filterAktiv = Boolean(suche || gewerkFilter || statusFilter || personFilter || terminFilterAktiv.some(Boolean));
 
   // Auswahl: nur angezeigte, nicht abgebrochene Einträge sind wählbar. Bei
   // jedem Filterwechsel wird sie auf das Angezeigte beschnitten.
   const waehlbar = waehlbareSchluessel(data.documents, gefiltert);
-  const filterSchluessel = [suche, gewerkFilter, statusFilter, personFilter].join('\u0000');
+  const filterSchluessel = [suche, gewerkFilter, statusFilter, personFilter, ...terminFilterAktiv].join('\u0000');
   const [zuletztGefiltert, setZuletztGefiltert] = useState(filterSchluessel);
   if (zuletztGefiltert !== filterSchluessel) {
     setZuletztGefiltert(filterSchluessel);
@@ -158,6 +198,12 @@ export function Uebersicht({
     setGewerkFilter('');
     setStatusFilter('');
     setPersonFilter('');
+    setTerminFilter({ freigabe: '', ende: '', verzug: '' });
+  };
+  /** Spalte zum Terminrisiko ein- bzw. ausblenden – ihr Filter entfällt mit ihr. */
+  const terminSpalteWaehlen = (sp: TerminSpalte, an: boolean) => {
+    terminSpalteSetzen(sp, an);
+    if (!an) setTerminFilter((f) => ({ ...f, [sp]: '' }));
   };
 
   /** Kacheln „Fällige/Überfällige Schritte“: setzen den Statusfilter der Liste und rollen zu ihr. */
@@ -166,6 +212,16 @@ export function Uebersicht({
     setStatusFilter(wert);
     listeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  /** Kachel „Pläne mit Verzug ggü. Basis“: Spalte einblenden, nach Verzug filtern und absteigend sortieren. */
+  const nachVerzug = () => {
+    terminSpalteSetzen('verzug', true);
+    setTerminFilter((f) => ({ ...f, verzug: 'verzug' }));
+    setSortVorgabe((v) => ({ feld: 'verzug', absteigend: true, nr: (v?.nr ?? 0) + 1 }));
+    listeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  // Nur aktuelle Läufe – je Eintrag einer, wie bei den übrigen Kacheln
+  const mitVerzug = massgeblich.filter((r) => istAktuellerLauf(r) && (termineVon(r)?.verzug ?? 0) > 0).length;
 
   const fristen = offeneFristen(data, [project.id]);
   const faellig = fristen.filter((f) => f.ampel === 'faellig').length;
@@ -190,6 +246,12 @@ export function Uebersicht({
             label="Überfällige Schritte"
             ton={ueberfaellig ? 'red' : 'green'}
             onClick={() => nachStatus('ueberfaellig')}
+          />
+          <Stat
+            wert={mitVerzug}
+            label="Pläne mit Verzug ggü. Basis"
+            ton={mitVerzug ? 'orange' : 'green'}
+            onClick={nachVerzug}
           />
         </div>
         <div className="card-pad row" style={{ gap: 14 }}>
@@ -224,6 +286,7 @@ export function Uebersicht({
                   { value: '2', label: '+ Pläne & Verzeichnisse' },
                 ]}
               />
+              <SpaltenWahl spalten={terminSpalten} setzen={terminSpalteWaehlen} />
               {filterAktiv ? (
                 <button type="button" className="btn btn-sm btn-ghost" onClick={filterLoeschen}>
                   Filter zurücksetzen
@@ -300,18 +363,28 @@ export function Uebersicht({
             project={project}
             runs={gefiltert}
             spaltenFilter={{
-              werte: { gewerk: gewerkFilter, zustaendig: personFilter, status: statusFilter },
+              werte: { gewerk: gewerkFilter, zustaendig: personFilter, status: statusFilter, ...terminFilter },
               setzen: (feld, wert) => {
                 if (feld === 'gewerk') setGewerkFilter(wert);
                 else if (feld === 'zustaendig') setPersonFilter(wert);
-                else setStatusFilter(wert);
+                else if (feld === 'status') setStatusFilter(wert);
+                else setTerminFilter((f) => ({ ...f, [feld]: wert }));
               },
               optionen: {
                 gewerk: gewerke.map((g) => ({ value: g, label: g })),
                 zustaendig: personen.map((c) => ({ value: c.id, label: `${c.vorname} ${c.nachname}` })),
                 status: STATUS_FILTER,
+                // Monatsauswahl nur für eingeblendete Spalten
+                freigabe: terminSpalten.includes('freigabe')
+                  ? monatsOptionen(massgeblich.map((r) => terminDatum(termineVon(r), 'freigabe')))
+                  : [],
+                ende: terminSpalten.includes('ende') ? monatsOptionen(massgeblich.map((r) => terminDatum(termineVon(r), 'ende'))) : [],
+                verzug: VERZUG_FILTER,
               },
             }}
+            terminSpalten={terminSpalten}
+            termine={termine}
+            sortVorgabe={sortVorgabe}
             alleRuns={laeufe}
             ebene={Number(ebene) as 1 | 2}
             auswahl={gewaehlt}

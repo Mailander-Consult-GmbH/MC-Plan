@@ -1158,3 +1158,97 @@ export function terminnachweisImBestand(
     heute,
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* Termine eines Laufs für Listen: Freigabe, Ende, Verzug              */
+/* ------------------------------------------------------------------ */
+
+/** Freigabe eines Laufs: Abschluss des Freigabeschritts (siehe freigabeVon). */
+export interface Freigabe {
+  /** Ist bzw. voraussichtliches Ende laut Prognose. */
+  datum: ISODate;
+  /** Schon erteilt (Schritt erledigt) – sonst voraussichtlich. */
+  erteilt: boolean;
+  /** Bezeichnung des Schritts. */
+  name: string;
+}
+
+/**
+ * Freigabe eines Laufs – die einzige Stelle, die den Freigabeschritt
+ * bestimmt, ohne eigenes Kennzeichen: die letzte Ausführung auf dem Weg des
+ * Laufs (erledigt, laufend oder laut Prognose) eines Schritts mit Nachweis
+ * „Freigabe-Nr.“ (`nachweis === 'freigabe'`), die nicht übersprungen wurde
+ * und nicht mit einer Nacharbeit-Antwort endete (ein „Nein“ oder eine
+ * verlangte Nachreichung ist keine Freigabe). Ohne solchen Schritt – etwa
+ * in einem Workflow ohne Freigabe-Nr. – null.
+ */
+export function freigabeVon(run: Pick<PlanRun, 'steps'>, nw: Terminnachweis): Freigabe | null {
+  const mitFreigabe = new Set(run.steps.filter((s) => s.nachweis === 'freigabe').map((s) => s.id));
+  for (let k = nw.ausfuehrungen.length - 1; k >= 0; k--) {
+    const a = nw.ausfuehrungen[k];
+    if (!mitFreigabe.has(a.stepId) || a.zustand === 'uebersprungen' || a.antwortNacharbeit || !a.ist) continue;
+    return { datum: a.ist, erteilt: a.zustand === 'erledigt', name: a.name };
+  }
+  return null;
+}
+
+/** Termine eines Laufs, wie sie Planlaufliste und Kopf des Laufs zeigen. */
+export interface LaufTermine {
+  freigabe: Freigabe | null;
+  /** Ende: Ist bzw. Prognose (Terminnachweis); null bei abgebrochenen Läufen. */
+  ende: ISODate | null;
+  endeIstPrognose: boolean;
+  basisEnde: ISODate | null;
+  /** Gesamtverzug gegenüber dem Basisplan; null ohne Basisplan bzw. Ende. */
+  verzug: number | null;
+  arbeitstage: boolean;
+}
+
+/** Termine eines Laufs aus seinem Terminnachweis. */
+export function laufTermineAus(run: Pick<PlanRun, 'steps'>, nw: Terminnachweis): LaufTermine {
+  return {
+    freigabe: freigabeVon(run, nw),
+    ende: nw.ende,
+    endeIstPrognose: nw.endeIstPrognose,
+    basisEnde: nw.basisEnde,
+    verzug: nw.gesamtverzug,
+    arbeitstage: nw.arbeitstage,
+  };
+}
+
+/**
+ * Gemerkte Termine je Lauf-Objekt. Freigabe, Ende und Verzug hängen nicht an
+ * Funktionen und Kontakten (die bestimmen im Nachweis nur Seite und Person
+ * offener Ausführungen) – eine geänderte Besetzung rechnet sie deshalb nicht
+ * neu; ändert sie Zuständigkeiten, ist der Lauf ohnehin ein neues Objekt.
+ */
+const termineSpeicher = new WeakMap<
+  PlanRun,
+  { settings: Project['settings'] | undefined; doc: PlanDocument | undefined; heute: ISODate; t: LaufTermine }
+>();
+
+/**
+ * Termine der Läufe eines Projekts – Projekt, Funktionen, Kontakte und
+ * Einträge werden einmal bestimmt, die Termine je Lauf zwischengespeichert
+ * (über terminnachweisGemerkt). Für Listen über viele Läufe.
+ */
+export function laufTermineImProjekt(
+  data: Pick<AppData, 'projects' | 'roles' | 'contacts' | 'documents'>,
+  projectId: ID,
+  heute: ISODate = today(),
+): (run: PlanRun) => LaufTermine {
+  const project = data.projects.find((p) => p.id === projectId);
+  let rollen: Role[] | null = null;
+  let kontakte: Contact[] | null = null;
+  const docs = new Map(data.documents.filter((d) => d.projectId === projectId).map((d) => [d.id, d]));
+  return (run) => {
+    const doc = docs.get(run.documentId);
+    const alt = termineSpeicher.get(run);
+    if (alt && alt.settings === project?.settings && alt.doc === doc && alt.heute === heute) return alt.t;
+    rollen ??= data.roles.filter((r) => r.projectId === projectId);
+    kontakte ??= data.contacts.filter((c) => c.projectId === projectId);
+    const t = laufTermineAus(run, terminnachweisGemerkt(run, project, rollen, kontakte, doc, heute));
+    termineSpeicher.set(run, { settings: project?.settings, doc, heute, t });
+    return t;
+  };
+}

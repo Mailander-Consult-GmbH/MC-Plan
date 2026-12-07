@@ -1,6 +1,6 @@
 /**
- * Detailansicht eines Planlaufs: Kopf mit Fortschritt, voraussichtlichem Ende
- * und Verzug; der Verlauf (domain/ablauf.ts) mit parallelen Blöcken als Gruppe,
+ * Detailansicht eines Planlaufs: Kopf mit Fortschritt, voraussichtlicher
+ * Freigabe (nachweis.freigabeVon), voraussichtlichem Ende und Verzug; der Verlauf (domain/ablauf.ts) mit parallelen Blöcken als Gruppe,
  * je Schritt Eingang, Frist, Soll, Ist, Verzug, Seite, Erinnerungen und frühere
  * Durchläufe; Aktionen an jedem anstehenden Schritt; Wieder öffnen,
  * Schritt anpassen bzw. einfügen; Terminnachweis und Protokoll. Im Kopf
@@ -48,8 +48,17 @@ import {
 import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
 import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
-import { terminnachweis } from '../../domain/nachweis';
-import { tage, tageEinheit, tageText, verzugBisHeute, vorlaufVon, zeitrahmen, type Zeitrahmen } from '../../domain/zaehlweise';
+import { freigabeVon, terminnachweis } from '../../domain/nachweis';
+import {
+  basisVerzugText,
+  tage,
+  tageEinheit,
+  tageText,
+  verzugBisHeute,
+  vorlaufVon,
+  zeitrahmen,
+  type Zeitrahmen,
+} from '../../domain/zaehlweise';
 import { formatDate, today } from '../../../../shared/dates';
 import {
   INDEX_LABEL,
@@ -642,6 +651,8 @@ export function PlanlaufDetail({
       : run.status === 'abgeschlossen'
         ? { label: 'Abgeschlossen am', wert: formatDate(nw.ende) }
         : { label: 'Voraussichtliches Ende', wert: nw.ende ? formatDate(nw.ende) : '–' };
+  // Freigabe getrennt vom Ende – das Ende schließt Genehmigung und Versand ein
+  const freigabe = freigabeVon(run, nw);
   const abseitsMitVergangenheit = abseits.filter((s) => (s.historie ?? []).length > 0 || istBegonnen(s));
   const abseitsUebrige = abseits.filter((s) => !abseitsMitVergangenheit.includes(s));
 
@@ -796,21 +807,18 @@ export function PlanlaufDetail({
             <Progress wert={fortschrittWert} />
           </Kennzahl>
           <Kennzahl
+            label={freigabe?.erteilt ? 'Freigabe erteilt am' : 'Freigabe voraussichtlich'}
+            wert={freigabe ? formatDate(freigabe.datum) : '–'}
+            sub={freigabe ? `„${freigabe.name}“` : 'kein Schritt mit Freigabe-Nr.'}
+          />
+          <Kennzahl
             label={ende.label}
             wert={ende.wert}
             sub={nw.basisEnde ? `geplant ${formatDate(nw.basisEnde)}` : 'ohne Basisplan'}
           />
           <Kennzahl
             label="Verzug gegenüber Basis"
-            wert={
-              gv === null
-                ? '–'
-                : gv > 0
-                  ? tageText(gv, rahmen.arbeitstage)
-                  : gv < 0
-                    ? `${tageText(-gv, rahmen.arbeitstage)} früher`
-                    : 'im Plan'
-            }
+            wert={basisVerzugText(gv, rahmen.arbeitstage)}
             ton={gv === null ? '' : gv > 0 ? 'rot' : 'gruen'}
             sub={
               ueberfaellig

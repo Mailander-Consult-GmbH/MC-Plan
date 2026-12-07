@@ -18,6 +18,10 @@
  * bei Entscheidungen außerdem die Antwort und in jedem Fall den Tag. Erinnert
  * wird nie die eigene Person (mailRegeln.anEigenePerson); an einem eigenen
  * Versandschritt bietet die E-Mail-Schaltfläche die Versandmail an.
+ *
+ * Mit `terminSpalten` zeigt die Liste vor „Status“ die gewählten Spalten zum
+ * Terminrisiko (Freigabe und Ende voraussichtlich, Verzug ggü. Basis –
+ * TerminSpalten.tsx); Paket- und Klammerzeilen fassen ihre Einträge zusammen.
  */
 import { Fragment, useRef, useState } from 'react';
 import { abbruchHinweis } from '../domain/engine';
@@ -61,9 +65,11 @@ import { ConfirmDialog, EmptyState, Progress, alsKlickZeile } from '../../../sha
 import { useToast } from '../../../shared/toast';
 import { Icon } from '../../../shared/icons';
 import { AufklappMenue } from '../../../shared/menue';
+import type { LaufTermine } from '../domain/nachweis';
+import { TERMIN_SPALTEN, TerminZelle, terminSortWert, termineZusammenfassen, type TerminSpalte } from './TerminSpalten';
 
 /** Spalten, nach denen sich die Liste sortieren lässt. */
-type SortFeld = 'titel' | 'gewerk' | 'stand' | 'schritt' | 'zustaendig' | 'fortschritt' | 'status';
+export type SortFeld = 'titel' | 'gewerk' | 'stand' | 'schritt' | 'zustaendig' | 'fortschritt' | 'status' | TerminSpalte;
 
 /**
  * Was die E-Mail-Schaltfläche einer Zeile anbietet: eine Erinnerung an die
@@ -73,7 +79,7 @@ type SortFeld = 'titel' | 'gewerk' | 'stand' | 'schritt' | 'zustaendig' | 'forts
 type MailZiel = { art: 'erinnern'; step: RunStep } | { art: 'versand'; step: RunStep };
 
 /** Spalten mit Filter in der Überschrift. */
-export type FilterFeld = 'gewerk' | 'zustaendig' | 'status';
+export type FilterFeld = 'gewerk' | 'zustaendig' | 'status' | TerminSpalte;
 
 /**
  * Filter, die in den Spaltenüberschriften angeboten werden. Gefiltert wird
@@ -105,6 +111,9 @@ export function PlanlaufListe({
   auswahl,
   onAuswahl,
   oeffneLauf,
+  terminSpalten = [],
+  termine,
+  sortVorgabe,
 }: {
   project: Project;
   /** Anzuzeigende Planläufe des Projekts. */
@@ -126,6 +135,12 @@ export function PlanlaufListe({
   /** Wählt die Schlüssel aus (`true`) bzw. ab. */
   onAuswahl?: (ids: string[], gewaehlt: boolean) => void;
   oeffneLauf: (runId: string) => void;
+  /** Gewählte Spalten zum Terminrisiko (vor „Status“). */
+  terminSpalten?: TerminSpalte[];
+  /** Termine je Lauf-ID (domain/nachweis.ts, laufTermineImProjekt) – Grundlage der Terminspalten. */
+  termine?: Map<string, LaufTermine | null>;
+  /** Sortierung von außen (Kachel der Übersicht); ein neuer Wert von `nr` setzt sie erneut. */
+  sortVorgabe?: { feld: SortFeld; absteigend: boolean; nr: number };
 }) {
   const { data, planHerausloesen } = useStore();
   const toast = useToast();
@@ -154,8 +169,19 @@ export function PlanlaufListe({
   /** Die abgebrochenen Läufe am Ende der Liste sind zunächst zugeklappt. */
   const [verworfeneOffen, setVerworfeneOffen] = useState(false);
   /** Sortierung; ohne Angabe gilt die vorgegebene Reihenfolge. */
-  const [sortFeld, setSortFeld] = useState<SortFeld | null>(null);
-  const [absteigend, setAbsteigend] = useState(false);
+  const [gewaehltesSortFeld, setSortFeld] = useState<SortFeld | null>(sortVorgabe?.feld ?? null);
+  const [absteigend, setAbsteigend] = useState(sortVorgabe?.absteigend ?? false);
+  const [vorgabeNr, setVorgabeNr] = useState(sortVorgabe?.nr);
+  if (sortVorgabe && sortVorgabe.nr !== vorgabeNr) {
+    setVorgabeNr(sortVorgabe.nr);
+    setSortFeld(sortVorgabe.feld);
+    setAbsteigend(sortVorgabe.absteigend);
+  }
+  /** Eine ausgeblendete Terminspalte sortiert nicht mehr. */
+  const sortFeld =
+    gewaehltesSortFeld && TERMIN_SPALTEN.some((t) => t.id === gewaehltesSortFeld) && !terminSpalten.includes(gewaehltesSortFeld as TerminSpalte)
+      ? null
+      : gewaehltesSortFeld;
   /**
    * Spalte mit offener Filterauswahl; das Menü (AufklappMenue) hängt am
    * Filterknopf in `filterKnopf`.
@@ -205,9 +231,29 @@ export function PlanlaufListe({
   const verzeichnisStand = (verzeichnisId: string) =>
     verzeichnisStandVon(data.documents, verzeichnisId, alleRuns ?? runs, project);
 
+  /** Termine eines Laufs; abgebrochene haben keine. */
+  const termineVon = (run: PlanRun): LaufTermine | null => termine?.get(run.id) ?? null;
+  /** Zusammengefasste Termine einer Gruppe (Planpaket, Verzeichnisklammer). */
+  const termineDerListe = (liste: Eintrag[]) => termineZusammenfassen(liste.map((e) => termineVon(e.run)));
+  /** Zellen der gewählten Terminspalten. */
+  const terminZellen = (t: LaufTermine | null) =>
+    terminSpalten.map((sp) => (
+      <td key={sp} className="small">
+        <TerminZelle t={t} spalte={sp} />
+      </td>
+    ));
+  /** Leere Zellen der Terminspalten (Unterzeilen). */
+  const terminLeer = () => terminSpalten.map((sp) => <td key={sp} />);
+  /** Spalten einer Zeile über die ganze Breite. */
+  const breite = 8 + terminSpalten.length;
+
   /** Sortierschlüssel eines Eintrags je Spalte. */
   const schluessel = (e: Eintrag, feld: SortFeld): string | number => {
     switch (feld) {
+      case 'freigabe':
+      case 'ende':
+      case 'verzug':
+        return terminSortWert(termineVon(e.run), feld, absteigend);
       case 'gewerk':
         return e.doc?.gewerk?.toLowerCase() ?? '';
       case 'stand':
@@ -372,14 +418,15 @@ export function PlanlaufListe({
       titel,
       stil,
       filter,
-    }: { klasse?: string; titel?: string; stil?: React.CSSProperties; filter?: FilterFeld } = {},
+      schluessel: key,
+    }: { klasse?: string; titel?: string; stil?: React.CSSProperties; filter?: FilterFeld; schluessel?: string } = {},
   ) => {
     const optionen = filter && spaltenFilter ? spaltenFilter.optionen[filter] : null;
     const wert = filter && spaltenFilter ? spaltenFilter.werte[filter] : '';
     const gewaehlt = optionen?.find((o) => o.value === wert);
     const offen = filter !== undefined && filterOffen === filter;
     return (
-      <th className={`${klasse} ${gewaehlt ? 'gefiltert' : ''}`} style={stil}>
+      <th key={key} className={`${klasse} ${gewaehlt ? 'gefiltert' : ''}`} style={stil}>
         <span className="th-inhalt">
           <button type="button" className="sort-btn" onClick={() => spalteWaehlen(feld)} title={titel}>
             {children}
@@ -442,6 +489,13 @@ export function PlanlaufListe({
         const wert = (p: PlanDocument): string | number => {
           if (sortFeld === 'gewerk') return p.gewerk.toLowerCase();
           if (sortFeld === 'fortschritt') return paketStand(p.id).pct;
+          if (sortFeld === 'freigabe' || sortFeld === 'ende' || sortFeld === 'verzug') {
+            return terminSortWert(
+              termineDerListe(laufende.filter((e) => paketVon(e.doc) === p.id)),
+              sortFeld,
+              absteigend,
+            );
+          }
           if (sortFeld === 'status') {
             const stand = paketStand(p.id);
             if (stand.status && stand.status !== 'laufend') return STATUS_RANG[stand.status];
@@ -604,6 +658,7 @@ export function PlanlaufListe({
             </td>
           </>
         )}
+        {terminZellen(termineVon(run))}
         <td>
           {run.status !== 'laufend' ? (
             <RunStatusBadge status={run.status} />
@@ -678,6 +733,7 @@ export function PlanlaufListe({
                 läuft im Planlauf des Verzeichnisses mit
               </td>
               <td className="col-optional" />
+              {terminLeer()}
               <td />
               <td className="actions">
                 {run.status === 'laufend' ? (
@@ -748,6 +804,7 @@ export function PlanlaufListe({
               <span className="small tertiary">{stand.pct}%</span>
             </span>
           </td>
+          {terminZellen(terminSpalten.length > 0 ? termineDerListe(kinder) : null)}
           <td>
             {stand.status === 'laufend' && stand.ampel ? (
               <AmpelBadge ampel={stand.ampel} />
@@ -812,6 +869,9 @@ export function PlanlaufListe({
               {kopf('schritt', 'Nächster Schritt', { titel: 'Nach Soll-Termin des nächsten Schritts sortieren' })}
               {kopf('zustaendig', 'Zuständig', { klasse: 'col-optional', filter: 'zustaendig' })}
               {kopf('fortschritt', 'Fortschritt', { klasse: 'col-optional', stil: { width: 112 } })}
+              {TERMIN_SPALTEN.filter((t) => terminSpalten.includes(t.id)).map((t) =>
+                kopf(t.id, t.kopf, { titel: t.titel, filter: t.id, schluessel: t.id }),
+              )}
               {kopf('status', 'Status', { titel: 'Überfällige zuerst', filter: 'status' })}
               <th className="actions" />
             </tr>
@@ -854,6 +914,7 @@ export function PlanlaufListe({
                         <span className="small tertiary">{stand.pct}%</span>
                       </span>
                     </td>
+                    {terminZellen(terminSpalten.length > 0 ? termineDerListe(inhalt) : null)}
                     <td>
                       {stand.status === 'laufend' && stand.ampel ? (
                         <AmpelBadge ampel={stand.ampel} />
@@ -871,7 +932,7 @@ export function PlanlaufListe({
             {ohnePaket.length > 0 && pakete.length > 0 ? (
               <tr className="paket-zeile ohne-paket">
                 {kaestchen(idsVonListe(ohnePaket), 'Einträge ohne Planpaket auswählen')}
-                <td colSpan={8}>
+                <td colSpan={breite}>
                   <button
                     type="button"
                     className={`gruppe-btn ${istOffen('ohne-paket') ? 'offen' : ''}`}
@@ -895,7 +956,7 @@ export function PlanlaufListe({
               <tr className="paket-zeile ohne-paket">
                 {/* Abgebrochene Läufe sind nicht wählbar */}
                 {kaestchen([], '')}
-                <td colSpan={8}>
+                <td colSpan={breite}>
                   <button
                     type="button"
                     className={`gruppe-btn ${verworfeneOffen ? 'offen' : ''}`}

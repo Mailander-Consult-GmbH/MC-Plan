@@ -64,6 +64,18 @@ export function tageEinheit(arbeitstage: boolean | null, anzahl = 2): string {
 /** Zusatz zu „Tage“, wo kein Projekt die Zählweise festlegt. */
 export const NACH_PROJEKT = 'Arbeits- oder Kalendertage nach Projekt';
 
+/**
+ * Verzug gegenüber dem Basisplan zum Anzeigen: „5 Arbeitstage“, „3
+ * Kalendertage früher“, „im Plan“, ohne Wert „–“ (Kopf des Laufs,
+ * Planlaufliste).
+ */
+export function basisVerzugText(verzug: number | null, arbeitstage: boolean): string {
+  if (verzug === null) return '–';
+  if (verzug > 0) return tageText(verzug, arbeitstage);
+  if (verzug < 0) return `${tageText(-verzug, arbeitstage)} früher`;
+  return 'im Plan';
+}
+
 /** Verzug eines Schritts bis heute (0, solange das Soll nicht überschritten ist). */
 export function verzugBisHeute(step: Pick<RunStep, 'sollDatum'>, rahmen: Zeitrahmen, heute: ISODate = today()): number {
   return step.sollDatum ? Math.max(0, tage(step.sollDatum, heute, rahmen)) : 0;
