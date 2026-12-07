@@ -28,6 +28,7 @@
  */
 import { kontaktName } from './engine';
 import { regelnVon } from './mailRegeln';
+import { istVermerk } from './vermerke';
 import {
   DOCUMENT_KIND_LABEL,
   funktionsName,
@@ -1112,7 +1113,12 @@ export function laufVereinigen(bestand: PlanRun, sicherung: PlanRun): PlanRun {
     const erinnerungen = vereinigen(st.erinnerungen, bt.erinnerungen, erinnerungSchluessel).sort((a, b) =>
       a.zeitpunkt < b.zeitpunkt ? -1 : a.zeitpunkt > b.zeitpunkt ? 1 : 0,
     );
-    const letzte = juengster([st.letzteErinnerung, bt.letzteErinnerung, ...erinnerungen.map((e) => e.zeitpunkt)]);
+    // Die letzte Erinnerung zählt nur E-Mails – Vermerke (Telefonat, Notiz …) setzen sie nicht
+    const letzte = juengster([
+      st.letzteErinnerung,
+      bt.letzteErinnerung,
+      ...erinnerungen.filter((e) => !istVermerk(e)).map((e) => e.zeitpunkt),
+    ]);
     return { ...st, historie, erinnerungen, letzteErinnerung: letzte };
   });
   return { ...sicherung, protokoll, steps };

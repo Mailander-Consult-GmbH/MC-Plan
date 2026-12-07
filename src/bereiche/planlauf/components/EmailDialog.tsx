@@ -29,7 +29,7 @@ import { Callout, Field, Modal, Select, TextArea, TextInput } from '../../../sha
 import { Icon } from '../../../shared/icons';
 import { formatDate } from '../../../shared/dates';
 import type { MailPosten } from '../domain/mailRegeln';
-import { erinnerungText } from './common';
+import { eintraegeDesDurchlaufs, eintragText } from '../domain/vermerke';
 import './planlauf.css';
 
 /** Ein Schritt, zu dem die E-Mail vorbereitet wird. */
@@ -182,10 +182,8 @@ export function EmailDialog({
     );
   }
 
-  // Bisherige Erinnerungen im laufenden Durchlauf
-  const bisher = sammel
-    ? []
-    : (erster.step.erinnerungen ?? []).filter((e) => e.durchlauf === null || e.durchlauf === erster.step.durchlauf);
+  // Bisherige Erinnerungen und Vermerke im laufenden Durchlauf
+  const bisher = sammel ? [] : eintraegeDesDurchlaufs(erster.step);
 
   return (
     <Modal
@@ -268,7 +266,7 @@ export function EmailDialog({
         {bisher.length > 0 ? (
           <div className="pl-liste">
             {bisher.slice(-3).map((e) => (
-              <span key={e.zeitpunkt}>{erinnerungText(e)}</span>
+              <span key={e.zeitpunkt}>{eintragText(e)}</span>
             ))}
           </div>
         ) : null}

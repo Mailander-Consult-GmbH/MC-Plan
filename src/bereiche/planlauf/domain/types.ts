@@ -1018,7 +1018,7 @@ export interface RunStep {
   abschlussInfo: AbschlussInfo | null;
   /** Frühere, durch Rücksprung oder erneute Bearbeitung beendete Durchläufe. */
   historie: SchrittDurchlauf[];
-  /** Vorbereitete Erinnerungen (letzteErinnerung = Zeitpunkt der letzten). */
+  /** Vorbereitete Erinnerungen und Vermerke (letzteErinnerung = Zeitpunkt der letzten E-Mail). */
   erinnerungen: Erinnerung[];
   /** Von Hand zugeordnete Verzugstage des laufenden Durchlaufs. */
   verzugZuordnung: VerzugAnteil[];
@@ -1100,7 +1100,18 @@ export interface SchrittDurchlauf {
   beendetAm: string;
 }
 
-/** Eine vorbereitete Erinnerung bzw. E-Mail zu einem Schritt. */
+/** Wie eine vorbereitete E-Mail auf den Weg gebracht wurde (siehe Erinnerung.weg). */
+export type EmailWeg = 'outlook' | 'web' | 'kopie' | 'sammel';
+
+/** Art eines Vermerks am Schritt (siehe Erinnerung.weg, domain/vermerke.ts). */
+export type VermerkArt = 'telefon' | 'besprechung' | 'notiz';
+
+/**
+ * Eine vorbereitete Erinnerung bzw. E-Mail zu einem Schritt – oder ein
+ * Vermerk (Telefonat, Besprechung, Notiz; `weg` ist dann die Art). Vermerke
+ * setzen `letzteErinnerung` nicht; ob ein Eintrag ein Vermerk ist und ob eine
+ * Wiedervorlage offen ist, sagt allein domain/vermerke.ts.
+ */
 export interface Erinnerung {
   /** ISO-Zeitstempel. */
   zeitpunkt: string;
@@ -1114,11 +1125,17 @@ export interface Erinnerung {
    * Weg der Übergabe: „In Outlook öffnen“ (mailto), „Text kopieren“ bzw. als
    * Sammel-E-Mail. `web` erzeugt KaPlan nicht mehr (einen Knopf „Outlook im
    * Web“ gibt es nicht); es bleibt nur, damit Einträge früherer Fassungen
-   * lesbar bleiben.
+   * lesbar bleiben. Bei einem Vermerk seine Art.
    */
-  weg: 'outlook' | 'web' | 'kopie' | 'sammel';
+  weg: EmailWeg | VermerkArt;
   /** Durchlauf des Schritts; null = unbekannt (vor Fassung 13). */
   durchlauf: number | null;
+  /** Nur Vermerke: was besprochen bzw. notiert wurde. */
+  text?: string;
+  /** Nur Vermerke: Tag des Telefonats bzw. der Besprechung (`zeitpunkt` ist die Erfassung). */
+  datum?: ISODate;
+  /** Nur Vermerke, freiwillig: Tag der Wiedervorlage (offen und fällig: domain/vermerke.ts). */
+  wiedervorlage?: ISODate;
 }
 
 /** Von Hand einer Seite zugeordnete Verzugstage. */

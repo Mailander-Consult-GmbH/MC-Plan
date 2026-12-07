@@ -96,9 +96,16 @@ import {
   RunStatusBadge,
   SeiteBadge,
   StepTypBadge,
-  erinnerungText,
   zeitpunktText,
 } from '../../components/common';
+import {
+  eintraegeDesDurchlaufs,
+  eintragText,
+  offeneWiedervorlage,
+  wiedervorlageFaellig,
+  wiedervorlageText,
+} from '../../domain/vermerke';
+import { VermerkDialog } from '../../components/VermerkDialog';
 import {
   Badge,
   Callout,
@@ -187,6 +194,8 @@ export function PlanlaufDetail({
   } = useStore();
   const toast = useToast();
   const [mailStepId, setMailStepId] = useState<ID | null>(null);
+  /** Schritt, zu dem der Dialog „Vermerk“ offen ist. */
+  const [vermerkStepId, setVermerkStepId] = useState<ID | null>(null);
   /** Versandmail für den eigenen Versandschritt dieses Laufs. */
   const [versandOffen, setVersandOffen] = useState(false);
   const [bearbeitenId, setBearbeitenId] = useState<ID | null>(null);
@@ -335,9 +344,8 @@ export function PlanlaufDetail({
     const kuenftig = !erledigt && !istAktiv;
     const verzugJetzt = istAktiv ? verzugBisHeute(step, rahmen) : 0;
     const abweichung = erledigt && step.sollDatum && step.istDatum ? tage(step.sollDatum, step.istDatum, rahmen) : 0;
-    const erinnerungen = (step.erinnerungen ?? []).filter(
-      (e) => e.durchlauf === null || e.durchlauf === (step.durchlauf ?? 1),
-    );
+    // E-Mails und Vermerke des laufenden Durchlaufs (domain/vermerke.ts)
+    const erinnerungen = eintraegeDesDurchlaufs(step);
     const historie = step.historie ?? [];
     const historieOffen = durchlaeufeOffen.includes(step.id);
     return (
@@ -439,7 +447,7 @@ export function PlanlaufDetail({
           <div className="pl-liste">
             {erinnerungen.length > 3 ? <span>… {erinnerungen.length - 3} frühere Erinnerungen</span> : null}
             {erinnerungen.slice(-3).map((e, i) => (
-              <span key={`${e.zeitpunkt}-${i}`}>{erinnerungText(e)}</span>
+              <span key={`${e.zeitpunkt}-${i}`}>{eintragText(e)}</span>
             ))}
           </div>
         ) : null}
@@ -497,6 +505,14 @@ export function PlanlaufDetail({
                 <Icon name="mail" size={13} /> Erinnern
               </button>
             ) : null}
+            <button
+              type="button"
+              className="btn btn-sm btn-outline"
+              onClick={() => setVermerkStepId(step.id)}
+              title="Telefonat, Besprechung oder Notiz zum Schritt festhalten – mit Wiedervorlage"
+            >
+              <Icon name="vermerk" size={13} /> Vermerk …
+            </button>
           </div>
         ) : imVerlauf && erledigt && istAktuellerLauf(run) ? (
           <div className="step-actions">
@@ -557,6 +573,11 @@ export function PlanlaufDetail({
                 {step.status === 'uebersprungen' ? <Badge>Übersprungen</Badge> : <AmpelBadge ampel={ampel} />}
                 {step.abweichung ? <Badge ton="orange">Abweichung</Badge> : null}
                 {(step.durchlauf ?? 1) > 1 ? <Badge ton="purple">{step.durchlauf}. Durchlauf</Badge> : null}
+                {(() => {
+                  // Offene Wiedervorlage aus dem jüngsten Vermerk (domain/vermerke.ts) – fällig in Blau
+                  const wv = offeneWiedervorlage(run, step);
+                  return wv ? <Badge ton={wiedervorlageFaellig(run, step) ? 'blue' : ''}>{wiedervorlageText(wv)}</Badge> : null;
+                })()}
               </>
             ) : (
               <span className="small tertiary">
@@ -1036,6 +1057,13 @@ export function PlanlaufDetail({
 
       <ProtokollKarte run={run} />
 
+      {vermerkStepId && run.steps.some((s) => s.id === vermerkStepId) ? (
+        <VermerkDialog
+          run={run}
+          step={run.steps.find((s) => s.id === vermerkStepId)!}
+          onClose={() => setVermerkStepId(null)}
+        />
+      ) : null}
       {mailStepId && run.steps.some((s) => s.id === mailStepId) ? (
         <EmailDialog project={project} runId={run.id} stepId={mailStepId} onClose={() => setMailStepId(null)} />
       ) : null}
@@ -1220,7 +1248,7 @@ function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahm
             {h.bemerkung ? <span className="small tertiary">{h.bemerkung}</span> : null}
             {erinnerungen.map((e, k) => (
               <span className="small muted" key={`${e.zeitpunkt}-${k}`}>
-                {erinnerungText(e)}
+                {eintragText(e)}
               </span>
             ))}
           </div>

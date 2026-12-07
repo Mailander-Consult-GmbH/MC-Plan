@@ -33,6 +33,7 @@ import { dateiLaden, xlsxErzeugen, type Blatt, type Zelle } from '../../../share
 import { Badge, Callout, Card, CardHeader, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import { Kennzahl, SeiteBadge, WEG_LABEL, zeitpunktText } from './common';
+import { eintragArt, emailWeg } from '../domain/vermerke';
 import './planlauf.css';
 
 const SEITEN = Object.keys(SEITE_LABEL) as Seite[];
@@ -602,20 +603,28 @@ export function nachweisBlaetter(
     name: 'Erinnerungen',
     fixierteZeilen: 1,
     zeilen: [
-      ['Schritt', 'Durchlauf', 'Zeitpunkt', 'Person', 'An', 'Betreff', 'Anlass', 'Weg'],
+      // E-Mails und Vermerke (Telefonat, Besprechung, Notiz) mit Art, Tag, Text und Wiedervorlage
+      ['Schritt', 'Durchlauf', 'Zeitpunkt', 'Art', 'Person', 'An', 'Betreff', 'Anlass', 'Weg', 'Tag', 'Text', 'Wiedervorlage'],
       ...run.steps
         .flatMap((s) => (s.erinnerungen ?? []).map((er) => ({ s, er })))
         .sort((x, y) => x.er.zeitpunkt.localeCompare(y.er.zeitpunkt))
-        .map(({ s, er }): Zelle[] => [
-          s.name,
-          er.durchlauf ?? '',
-          zeitpunktText(er.zeitpunkt),
-          er.kontaktName,
-          er.an,
-          er.betreff,
-          er.anlass ? EMAIL_ANLASS_LABEL[er.anlass] : '',
-          WEG_LABEL[er.weg] ?? er.weg,
-        ]),
+        .map(({ s, er }): Zelle[] => {
+          const weg = emailWeg(er);
+          return [
+            s.name,
+            er.durchlauf ?? '',
+            zeitpunktText(er.zeitpunkt),
+            eintragArt(er),
+            er.kontaktName,
+            er.an,
+            er.betreff,
+            er.anlass ? EMAIL_ANLASS_LABEL[er.anlass] : '',
+            weg ? (WEG_LABEL[weg] ?? weg) : '',
+            datum(er.datum),
+            er.text ?? '',
+            datum(er.wiedervorlage),
+          ];
+        }),
     ],
   };
 

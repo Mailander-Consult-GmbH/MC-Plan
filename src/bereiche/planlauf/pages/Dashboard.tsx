@@ -1,8 +1,9 @@
 /**
  * Startseite: Kennzahlen, eigene To-Dos und die laufenden Planläufe,
  * nach Projekten gegliedert. Angezeigt werden die markierten Projekte; die
- * Kacheln „Überfällige Schritte“ und „Demnächst fällig“ öffnen die Fristenliste
- * mit dem passenden Filter über dieselben Projekte. An den
+ * Kacheln „Überfällige Schritte“, „Demnächst fällig“ und „Heute wiedervorlegen“
+ * (fällige Wiedervorlagen aus Vermerken, domain/vermerke.ts) öffnen die
+ * Fristenliste mit dem passenden Filter über dieselben Projekte. An den
  * eigenen To-Dos gibt es keine Erinnerung an sich selbst; an einem eigenen
  * Versandschritt steht stattdessen „Versandmail …“.
  */
@@ -22,6 +23,7 @@ import { anEigenePerson, eigenerVersandschritt } from '../domain/mailRegeln';
 import { Icon } from '../../../shared/icons';
 import { ErledigtButton, useSchrittStatus } from '../components/SchrittStatus';
 import { useArchivierte } from '../../../gemeinsam/ProjektBereiche';
+import { wiedervorlageFaellig } from '../domain/vermerke';
 
 /**
  * Markierte Projekte; ohne Markierung werden alle angezeigt. Archivierte
@@ -46,6 +48,8 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
   const fristen = offeneFristen(data, ids);
   const ueberfaellig = fristen.filter((f) => f.ampel === 'ueberfaellig');
   const faellig = fristen.filter((f) => f.ampel === 'faellig');
+  // Anstehende Schritte, deren Wiedervorlage heute oder früher fällig ist – dieselbe Menge wie in der Fristenliste
+  const wiedervorlage = fristen.filter((f) => wiedervorlageFaellig(f.run, f.step));
   const todos = eigeneTodos(data, ids);
   // Nur eigenständige Läufe zählen: Pläne eines gebündelten Verzeichnisses
   // laufen in dessen Lauf mit (siehe hatEigenenPlanlauf).
@@ -74,6 +78,12 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
           label="Demnächst fällig"
           ton={faellig.length ? 'orange' : ''}
           onClick={() => navigate({ view: 'fristen', filter: 'faellig' })}
+        />
+        <Stat
+          wert={wiedervorlage.length}
+          label="Heute wiedervorlegen"
+          ton={wiedervorlage.length ? 'blue' : ''}
+          onClick={() => navigate({ view: 'fristen', filter: 'wiedervorlage' })}
         />
       </div>
 

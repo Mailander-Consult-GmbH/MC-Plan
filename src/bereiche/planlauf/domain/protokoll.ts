@@ -28,6 +28,7 @@ import { formatDate } from '../../../shared/dates';
 import { aktuelleSchritte, istErledigt } from './ablauf';
 import { kontaktName } from './engine';
 import { tageText, zeitrahmen } from './zaehlweise';
+import { VERMERK_LABEL, istVermerk, vermerkKurz } from './vermerke';
 import {
   ABBRUCH_ART_LABEL,
   INDEX_LABEL,
@@ -35,6 +36,7 @@ import {
   SEITE_LABEL,
   type AppData,
   type Contact,
+  type EmailWeg,
   type ID,
   type PlanDocument,
   type PlanRun,
@@ -210,7 +212,19 @@ export function laufAenderungenProtokollieren(
     }
     if ((s.erinnerungen ?? []).length > (a.erinnerungen ?? []).length) {
       for (const e of s.erinnerungen.slice((a.erinnerungen ?? []).length)) {
-        const weg = { outlook: 'Outlook', web: 'Outlook im Web', kopie: 'Zwischenablage', sammel: 'Sammel-E-Mail' }[e.weg];
+        if (istVermerk(e)) {
+          // Ein Vermerk in einer Zeile: Art, Tag, Person, Text und Wiedervorlage
+          const mit = e.weg !== 'notiz' && e.kontaktName ? `, mit ${e.kontaktName}` : '';
+          const text = vermerkKurz(e.text);
+          schreibe(
+            `${VERMERK_LABEL[e.weg]} zu „${s.name}“ vermerkt (${datum(e.datum ?? e.zeitpunkt.slice(0, 10))}${mit})${text ? `: ${text}` : ''}${
+              e.wiedervorlage ? ` – Wiedervorlage ${datum(e.wiedervorlage)}` : ''
+            }`,
+            s.id,
+          );
+          continue;
+        }
+        const weg = { outlook: 'Outlook', web: 'Outlook im Web', kopie: 'Zwischenablage', sammel: 'Sammel-E-Mail' }[e.weg as EmailWeg];
         schreibe(`E-Mail zu „${s.name}“ vorbereitet an ${e.kontaktName || e.an || 'unbekannt'} (${weg})`, s.id);
       }
     }

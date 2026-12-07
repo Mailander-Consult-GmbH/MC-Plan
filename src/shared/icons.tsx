@@ -13,6 +13,7 @@ import {
   ArrowUp,
   Bell,
   BookUser,
+  CalendarClock,
   CalendarDays,
   Check,
   ChevronLeft,
@@ -34,6 +35,7 @@ import {
   List,
   Mail,
   Menu,
+  NotebookPen,
   Package,
   Pencil,
   Plus,
@@ -115,6 +117,9 @@ const symbole = {
   ersetzen: ArrowLeftRight,
   // Auswahl aus einer eingefügten Liste (Lieferliste im Planlaufmanagement)
   einfuegen: ClipboardPaste,
+  // Vermerk am Schritt (Telefonat, Besprechung, Notiz) und seine Wiedervorlage
+  vermerk: NotebookPen,
+  wiedervorlage: CalendarClock,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof symbole;

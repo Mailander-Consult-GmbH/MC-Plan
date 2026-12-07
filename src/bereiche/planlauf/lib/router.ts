@@ -12,10 +12,12 @@ export type ProjektTab = 'uebersicht' | 'plaene' | 'rollen' | 'ketten' | 'pflich
 /**
  * Statusfilter der Fristenliste („Fristen & Erinnerungen“) – über die Adresse
  * vorwählbar (`#/planlauf/fristen/ueberfaellig`), so öffnen die Kacheln der
- * Übersicht die Liste mit genau der Menge, die sie zählen.
+ * Übersicht die Liste mit genau der Menge, die sie zählen. `wiedervorlage`
+ * wählt statt eines Status den Filter „Wiedervorlage heute fällig“ vor
+ * (Kachel „Heute wiedervorlegen“).
  */
-export type FristFilter = 'alle' | 'ueberfaellig' | 'faellig' | 'geplant';
-const FRIST_FILTER: FristFilter[] = ['alle', 'ueberfaellig', 'faellig', 'geplant'];
+export type FristFilter = 'alle' | 'ueberfaellig' | 'faellig' | 'geplant' | 'wiedervorlage';
+const FRIST_FILTER: FristFilter[] = ['alle', 'ueberfaellig', 'faellig', 'geplant', 'wiedervorlage'];
 
 export type Route =
   | { view: 'dashboard' }
