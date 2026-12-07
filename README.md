@@ -1318,9 +1318,13 @@ ist der größte Verzug je Planpaket. Gegliedert wird **Je Seite** (Planer, Prü
 Seite fehlt, Zeitgewinn), **Je Planpaket** (Vorgabe; größter Verzug, der Lauf dazu – nur bei Verzug – und die Summe),
 **Je Gewerk** und **Je Firma** – die Firma nur näherungsweise: Die Tage einer Ausführung gehen an
 die Firma der Person, die die Funktion des Schritts heute ausfüllt, nicht an die Person, die den
-Schritt bearbeitet hat; je Person wird nicht gegliedert. Abgebrochene Planläufe, die nicht in einen
+Schritt bearbeitet hat; je Person wird nicht gegliedert. Die Firma ist nicht die Verursacherin:
+Wem die Tage zuzurechnen sind, zeigt daneben die Spalte *Je Seite* – Planerverzug bei einer
+Prüfstelle stammt etwa aus einer Prüfung, die auf eine Nachreichung wartet; das sagt die Karte
+unter *Je Firma* ausdrücklich. Bis 640 px Breite heißen die Segmente kurz *Seite*, *Planpaket*,
+*Gewerk* und *Firma*. Abgebrochene Planläufe, die nicht in einen
 anderen überführt sind, zählen nur mit **Abgebrochene Läufe einbeziehen** (Vorgabe aus; ohne solche
-Läufe gesperrt). Sie haben kein Ende und deshalb keinen größten Verzug, wohl aber Verzugstage bis zum
+Läufe gesperrt mit dem Zusatz „(keine im Projekt)“). Sie haben kein Ende und deshalb keinen größten Verzug, wohl aber Verzugstage bis zum
 Abbruch. Weicht in Läufen der Gesamtverzug von den zugerechneten Tagen ab (*Nicht erklärt* im
 Terminnachweis – etwa nachdem sich die Feiertage oder freien Tage des Projekts geändert haben), sagt
 ein weiterer Hinweis, in wie vielen Läufen und um wie viele Tage: Der größte Verzug enthält diesen

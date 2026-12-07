@@ -359,18 +359,20 @@ erklärt“ im Terminnachweis), etwa weil sich die Feiertage oder freien Tage de
 geändert haben. Der größte Verzug enthält diesen Unterschied, die Summen nicht – bis im Planlauf
 „Basis neu festlegen …“ gewählt wird.“ Gliederung als `Segmented` „Je Seite“ (Planer,
 Prüfer, Auftraggeber, PLM, „Seite fehlt“, „Summe der Verzugstage“, „Zeitgewinn“), „Je Planpaket“
-(Vorgabe; Spalten „Planläufe“, „Größter Verzug“, „Summe“ – mit der Einheit – und „Je Seite“, unter
+(Vorgabe; Spalten „Planläufe“, „Größter Verzug“, „Summe“ und „Je Seite“ – alle mit der Einheit im Kopf –, unter
 dem Namen der Lauf mit dem größten Verzug, wenn er im Verzug ist; „Ohne Planpaket“), „Je Gewerk“ („Ohne Gewerk“) und „Je
 Firma“ (ohne größten Verzug; Hinweis „Je Firma … – nicht je Person.“ mit `FIRMA_HINWEIS`
-„näherungsweise: Firma der Person, die die Funktion des Schritts heute ausfüllt“; die Tage einer Ausführung gehen an die
+„näherungsweise: Firma der Person, die die Funktion des Schritts heute ausfüllt“, dahinter
+`FIRMA_ERKLAERUNG` „Die Tage stehen bei der Firma, die den Schritt heute bearbeitet – wem sie zuzurechnen sind, sagt „Je Seite“. Planerverzug bei einer Prüfstelle etwa stammt aus einer Prüfung, die auf eine Nachreichung des Planers wartet.“; die Tage einer Ausführung gehen an die
 Firma der Person aus `kontaktFuerRolleUndGewerk`, sonst „Ohne Firma“ bzw. „Ohne zuständige
-Person“); der größte Verzug steht zuerst. Kästchen „Abgebrochene Läufe einbeziehen“ (Vorgabe aus,
-Zustand der Ansicht; mit der Zahl solcher Läufe, ohne sie gesperrt – gemeint sind abgebrochene Läufe,
+Person“); der größte Verzug steht zuerst. Bis 640 px Breite fehlt den Segmenten das „Je“
+(„Seite“, „Planpaket“, „Gewerk“, „Firma“), damit alle vier in die Karte passen. Kästchen „Abgebrochene Läufe einbeziehen“ (Vorgabe aus,
+Zustand der Ansicht; mit der Zahl solcher Läufe, ohne sie gesperrt mit „(keine im Projekt)“ – gemeint sind abgebrochene Läufe,
 die nicht in einen anderen überführt sind). Bei 400 px kommen die Tabellen ohne Querrollen aus
 (`.pl-verzugstabelle` in `src/bereiche/planlauf/components/planlauf.css`). „Verzug im Projekt als
 Excel“ (`verzugImProjektBlaetter`; Meldung „Verzug im Projekt als Excel-Datei erstellt.“, Dateiname
 „Verzug im Projekt“ mit Projektnummer und Datum) mit den Blättern „Je Seite“ (Kopfangaben, der Satz
-zur Summe und gegebenenfalls der zum nicht zugerechneten Verzug, die Seiten und „Je Firma (…)“), „Je
+zur Summe und gegebenenfalls der zum nicht zugerechneten Verzug, die Seiten und „Je Firma (…)“ mit `FIRMA_ERKLAERUNG`), „Je
 Planpaket“, „Je Gewerk“, „Je Planlauf“, „Posten“ und „Erinnerungen“ (E-Mails und Vermerke mit
 denselben Spalten wie im Terminnachweis: „Art“, „Tag“, „Text“, „Wiedervorlage“, der „Weg“ nur bei
 E-Mails). Karte **Protokoll** (`src/bereiche/planlauf/components/Protokoll.tsx`):

@@ -197,7 +197,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
 * `Card`/`CardHeader` (Kopf ohne Linie), `Stat` (Beschriftung klein oben, Wert groß darunter; die
   Töne zeigt ein Ampelpunkt, `red` die Verlaufskarte), `Progress`, `Badge`, `Avatar`, `Callout`
   (Symbol aus dem `icon`-Zeichen: „i“, „!“, „✓“), `EmptyState` (Symbol in runder, zart blauer
-  Fläche), `Search` (Pille), `Segmented` (blaue Fläche gleitet), `Modal`, `ConfirmDialog`.
+  Fläche), `Search` (Pille), `Segmented` (blaue Fläche gleitet; die Beschriftung darf ein Element sein, etwa
+  mit `max-sm:hidden` für eine kürzere Fassung in der schmalen Ansicht), `Modal`, `ConfirmDialog`.
 * **Knöpfe:** `.btn` weiße Pille mit feiner Linie, `.btn-primary` blaue Pille – **ein** Hauptknopf
   je Ansicht –, `.btn-ghost`, `.btn-outline`, `.btn-icon` (rund). Löschen: der Auslöser ist
   `.btn-danger` (rote Schrift), die Bestätigung `.btn-primary.btn-rot` (rot gefüllt) – nicht per
