@@ -1600,7 +1600,7 @@ Christi Himmelfahrt, Pfingstmontag, Fronleichnam, Tag der Deutschen Einheit, All
 2. Weihnachtsfeiertag; die beweglichen nach der Osterformel). Die Liste steht je Jahr, Feiertage mit
 Namen („06.01. Heilige Drei Könige“), eingetragene Zeiträume zusammengefasst und blau („23.12.2026 –
 08.01.2027 frei (10 Tage)“); jeder Eintrag lässt sich mit dem Kreuz entfernen, ein Zeitraum als
-Ganzes (die Feiertage darin bleiben).
+Ganzes (die Feiertage darin bleiben); per Tastatur geht der Fokus danach an das nächste Kreuz.
 * **Feiertage übernehmen …** – Dialog mit den Jahren (laufendes bis drittes folgendes, vorgewählt
   das laufende und das nächste); er zeigt jeden Feiertag mit Wochentag und Stand („wird ergänzt“,
   „schon eingetragen“, „Samstag – zählt ohnehin nicht“) und darunter **Was sich verschiebt**: die
