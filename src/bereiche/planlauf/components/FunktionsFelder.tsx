@@ -64,11 +64,12 @@ function nachziehen(f: FunktionsWerte, hand: VonHand): FunktionsWerte {
 /**
  * Zustand des Dialogs. `funktion`: die Funktion, die bearbeitet wird (sonst
  * eine neue); `vorgabe` für eine neue: die Art des gewählten Reiters
- * (`undefined` unter „Alle“) und das im Filter gewählte Gewerk.
+ * (`undefined` unter „Alle“), das im Filter gewählte Gewerk und – aus einer
+ * Lücke der Zuständigkeit – die Bezeichnung, die die Schritte nennen.
  */
 export function useFunktionsFormular(
   funktion: FunktionsWerte | undefined,
-  vorgabe: { art?: string; gewerk: string | null },
+  vorgabe: { art?: string; gewerk: string | null; name?: string },
 ) {
   const [vonHand, setVonHand] = useState<VonHand>(() => ({
     art: Boolean(funktion) || vorgabe.art !== undefined,
@@ -89,7 +90,7 @@ export function useFunktionsFormular(
         }
       : nachziehen(
           {
-            name: '',
+            name: vorgabe.name ?? '',
             kuerzel: '',
             farbe: '',
             beschreibung: '',

@@ -32,6 +32,7 @@ import {
   type Role,
 } from './types';
 import { belegtEintrag, gleichesGewerk, kontaktFuerRolleUndGewerk } from './engine';
+import { anEigenePerson } from './mailRegeln';
 import { formatDate } from '../../../shared/dates';
 
 /**
@@ -203,7 +204,10 @@ export function aenderungenAlsEintrag(aenderungen: readonly FeldAenderung[], zei
 /**
  * Schritte ohne Person: Funktionen der Schritte, für die nach der Besetzung
  * (`kontaktFuerRolleUndGewerk`) bei einem Eintrag des Gewerks niemand
- * zuständig ist – wie es der neue Planlauf vorfände.
+ * zuständig ist – wie es der neue Planlauf vorfände. Schritte der eigenen
+ * Person (`anEigenePerson`: die Funktion Planlaufmanagement) sind keine Lücke.
+ * Auch die Meldung beim Anlegen eines Eintrags mit Planlauf (Plaene.tsx) zählt
+ * hiermit.
  */
 export function schritteOhnePerson(
   funktionen: readonly string[],
@@ -211,6 +215,8 @@ export function schritteOhnePerson(
   kontakte: Contact[],
   rollen: Role[],
 ): { anzahl: number; funktionen: string[] } {
-  const ohne = funktionen.filter((name) => !kontaktFuerRolleUndGewerk(kontakte, rollen, name, gewerk));
+  const ohne = funktionen.filter(
+    (name) => !kontaktFuerRolleUndGewerk(kontakte, rollen, name, gewerk) && !anEigenePerson(kontakte, null, name),
+  );
   return { anzahl: ohne.length, funktionen: [...new Set(ohne.map((n) => n.trim() || 'ohne Funktion'))] };
 }

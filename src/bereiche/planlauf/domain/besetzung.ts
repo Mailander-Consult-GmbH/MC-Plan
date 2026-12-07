@@ -17,10 +17,15 @@
  * * `anstehendeBehalten`: Die anstehenden dieser Schritte bleiben bei der
  *   bisherigen Person (von Hand, `contactManuell`), die übrigen offenen folgen
  *   der neuen Besetzung.
+ * * `schritteOhneZustaendige` und `zustaendigkeitsLuecken`: offene Schritte
+ *   laufender Planläufe, für die nach der Besetzung niemand zuständig ist – je
+ *   Lauf (Planlaufliste) und nach Funktion · Gewerk gruppiert (Karte „Lücken
+ *   der Zuständigkeit“ im Reiter „Funktion“).
  */
 import { aktuelleSchritte, istErledigt } from './ablauf';
-import { zustaendigkeitenNachziehen } from './engine';
-import type { AppData, Contact, ID, Zuordnung } from './types';
+import { kontaktFuerRolleUndGewerk, rolleFuerSchritt, zustaendigkeitenNachziehen } from './engine';
+import { anEigenePerson } from './mailRegeln';
+import { istAktuellerLauf, type AppData, type Contact, type ID, type Role, type RunStep, type Zuordnung } from './types';
 
 /** Die Angaben einer Person, wie der Besetzungsdialog sie erfasst. */
 export type KontaktAngaben = Pick<
@@ -302,4 +307,132 @@ export function wechselZahlen(wechsel: readonly Wechsel[]): { offen: number; ans
     laeufe: new Set(wechsel.map((w) => w.runId)).size,
     von: [...new Set(wechsel.map((w) => w.von))],
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Lücken der Zuständigkeit                                            */
+/* ------------------------------------------------------------------ */
+
+/** Ein offener Schritt, für den niemand zuständig ist. */
+export interface SchrittOhnePerson {
+  step: RunStep;
+  /** Der Schritt steht gerade an (`aktuelleSchritte`). */
+  anstehend: boolean;
+}
+
+/** Gleiche Bezeichnung bzw. gleiches Gewerk – ohne Groß-/Kleinschreibung und Leerzeichen am Rand. */
+const normal = (text: string) => text.trim().toLowerCase();
+
+/**
+ * Offene Schritte der laufenden, aktuellen Planläufe eines Projekts, für die
+ * nach der Besetzung niemand zuständig ist – je Lauf-ID; Läufe ohne solche
+ * Schritte fehlen. Offen ist jeder Schritt, der weder erledigt noch
+ * übersprungen ist – auch einer, der erst nach einer anderen Antwort an die
+ * Reihe käme. Wer zuständig ist, sagt allein `kontaktFuerRolleUndGewerk`
+ * (mit dem Gewerk des Eintrags); ein Schritt, den jemand von Hand übernommen
+ * hat, ist keine Lücke, ebenso wenig einer bei der eigenen Person
+ * (`anEigenePerson` – die Funktion Planlaufmanagement übernimmt stets die
+ * angemeldete Person).
+ */
+export function schritteOhneZustaendige(
+  data: Pick<AppData, 'runs' | 'documents' | 'contacts' | 'roles'>,
+  projectId: ID,
+): Map<ID, SchrittOhnePerson[]> {
+  const kontakte = data.contacts.filter((c) => c.projectId === projectId);
+  const rollen = data.roles.filter((r) => r.projectId === projectId);
+  // Je Bezeichnung und Gewerk einmal gefragt – viele Schritte nennen dieselbe Funktion
+  const frei = new Map<string, boolean>();
+  const ohnePerson = (roleName: string, gewerk: string) => {
+    const schluessel = `${normal(roleName)}\u0000${normal(gewerk)}`;
+    let wert = frei.get(schluessel);
+    if (wert === undefined) {
+      const kontakt = kontaktFuerRolleUndGewerk(kontakte, rollen, roleName, gewerk);
+      wert = kontakt === null && !anEigenePerson(kontakte, null, roleName);
+      frei.set(schluessel, wert);
+    }
+    return wert;
+  };
+  const ergebnis = new Map<ID, SchrittOhnePerson[]>();
+  for (const run of data.runs) {
+    if (run.projectId !== projectId || run.status !== 'laufend' || !istAktuellerLauf(run)) continue;
+    const gewerk = data.documents.find((d) => d.id === run.documentId)?.gewerk ?? '';
+    const offen = run.steps.filter(
+      (s) => !istErledigt(s) && !(s.contactManuell && s.contactId) && ohnePerson(s.roleName, gewerk),
+    );
+    if (offen.length === 0) continue;
+    const anstehend = new Set(aktuelleSchritte(run).map((s) => s.id));
+    ergebnis.set(
+      run.id,
+      offen.map((step) => ({ step, anstehend: anstehend.has(step.id) })),
+    );
+  }
+  return ergebnis;
+}
+
+/** Eine Lücke der Zuständigkeit: Funktion · Gewerk, für die offene Schritte niemanden haben. */
+export interface Luecke {
+  /** Bezeichnung der Funktion, wie die Schritte sie nennen ('' = Schritte ohne Funktion). */
+  roleName: string;
+  /** Gewerk der Einträge ('' = ohne Gewerk). */
+  gewerk: string;
+  /**
+   * Die Funktion des Projekts, die die Schritte meinen (`rolleFuerSchritt`:
+   * die des Gewerks, ersatzweise die übergreifende) – fehlt, wenn das Projekt
+   * keine Funktion dieses Namens führt.
+   */
+  rolle: Role | undefined;
+  /** Betroffene Planläufe. */
+  laeufe: ID[];
+  /** Offene Schritte ohne Person … */
+  schritte: number;
+  /** … davon gerade anstehend. */
+  anstehend: number;
+}
+
+/**
+ * Die Lücken der Zuständigkeit eines Projekts, gruppiert nach Funktion ·
+ * Gewerk – gerechnet aus `schritteOhneZustaendige`. Zuerst die mit
+ * anstehenden Schritten, dann nach Zahl der Schritte und Bezeichnung.
+ */
+export function zustaendigkeitsLuecken(
+  data: Pick<AppData, 'runs' | 'documents' | 'contacts' | 'roles'>,
+  projectId: ID,
+  jeLauf: Map<ID, SchrittOhnePerson[]> = schritteOhneZustaendige(data, projectId),
+): Luecke[] {
+  const rollen = data.roles.filter((r) => r.projectId === projectId);
+  const gruppen = new Map<string, Luecke>();
+  for (const [runId, schritte] of jeLauf) {
+    const run = data.runs.find((r) => r.id === runId);
+    const gewerk = (run && data.documents.find((d) => d.id === run.documentId)?.gewerk) || '';
+    for (const { step, anstehend } of schritte) {
+      const schluessel = `${normal(step.roleName)}\u0000${normal(gewerk)}`;
+      let luecke = gruppen.get(schluessel);
+      if (!luecke) {
+        luecke = {
+          roleName: step.roleName.trim(),
+          gewerk: gewerk.trim(),
+          rolle: step.roleName.trim() ? rolleFuerSchritt(rollen, step.roleName, gewerk) : undefined,
+          laeufe: [],
+          schritte: 0,
+          anstehend: 0,
+        };
+        gruppen.set(schluessel, luecke);
+      }
+      if (!luecke.laeufe.includes(runId)) luecke.laeufe.push(runId);
+      luecke.schritte += 1;
+      if (anstehend) luecke.anstehend += 1;
+    }
+  }
+  return [...gruppen.values()].sort(
+    (a, b) =>
+      b.anstehend - a.anstehend ||
+      b.schritte - a.schritte ||
+      `${a.roleName} ${a.gewerk}`.localeCompare(`${b.roleName} ${b.gewerk}`, 'de'),
+  );
+}
+
+/** „Fachplaner · VA“ – Bezeichnung einer Lücke; ohne Gewerk nur die Funktion, ohne Funktion „Ohne Funktion“. */
+export function lueckeName(l: Pick<Luecke, 'roleName' | 'gewerk'>): string {
+  const funktion = l.roleName || 'Ohne Funktion';
+  return l.gewerk ? `${funktion} · ${l.gewerk}` : funktion;
 }

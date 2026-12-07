@@ -15,7 +15,8 @@
  * Schritte, für die der neue Planlauf keine Person fände
  * (`schritteOhnePerson`). Die Hinweise stehen unter der Bezeichnung der
  * Zeile; „Nur Zeilen mit Hinweis“ blendet die übrigen aus.
- * Die Abschlussmeldung nennt die gestarteten Läufe mit Schritten ohne Person.
+ * Die Abschlussmeldung nennt die gestarteten Läufe mit Schritten ohne Person
+ * und die Zahl dieser Schritte (eigene – Planlaufmanagement – zählen nicht).
  *
  * Übergeordnete Einträge werden über die Spalten „Planpaket“ und
  * „Planverzeichnis“ zugeordnet. Jeder neue Eintrag mit eigenem Planlauf startet
@@ -378,8 +379,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
     let ergaenzt = 0;
     const gestartet = new Set<string>();
-    /** Gestartete Läufe mit Schritten ohne Person – für die Abschlussmeldung. */
-    const luecken: string[] = [];
+    /** Gestartete Läufe mit Schritten ohne Person und deren Zahl – für die Abschlussmeldung. */
+    const luecken: { name: string; schritte: number }[] = [];
     /** Startet den Planlauf eines Eintrags nach dem Workflow seiner Zeile – je Eintrag einmal. */
     const laufStarten = (
       documentId: string,
@@ -396,7 +397,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         today(),
         () => newId('rs'),
       );
-      if (lauf.steps.some((s) => !s.contactId)) luecken.push(eintrag.nummer || eintrag.titel);
+      const ohne = schritteOhnePerson(
+        lauf.steps.filter((s) => !(s.contactManuell && s.contactId)).map((s) => s.roleName),
+        eintrag.gewerk,
+        kontakte,
+        rollen,
+      );
+      if (ohne.anzahl > 0) luecken.push({ name: eintrag.nummer || eintrag.titel, schritte: ohne.anzahl });
       addRun(lauf);
     };
     /** Legt ein in der Liste genanntes, aber noch unbekanntes Paket bzw.
@@ -500,7 +507,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       });
       if (!id) continue;
       indexGestartet += 1;
-      if (ohnePerson(z)) luecken.push(doc.nummer || doc.titel);
+      const ohne = ohnePerson(z);
+      if (ohne) luecken.push({ name: doc.nummer || doc.titel, schritte: ohne.anzahl });
     }
 
     const teile: string[] = [];
@@ -517,10 +525,15 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     if (ergaenzt > 0) teile.push(`${ergaenzt} Paket(e)/Verzeichnis(se) ergänzt`);
     const laeufe = gestartet.size + indexGestartet;
     if (laeufe > 0) teile.push(`${laeufe} ${laeufe === 1 ? 'Planlauf' : 'Planläufe'} gestartet`);
+    // Wie viele Läufe und wie viele Schritte zusammen ohne Person sind – die Funktionen nennt die Vorschau je Zeile
+    const lueckenSchritte = luecken.reduce((n, l) => n + l.schritte, 0);
     const lueckenText =
       luecken.length > 0
-        ? ` ${luecken.length === 1 ? 'Einer' : luecken.length} davon mit Schritten ohne Person: ${luecken
+        ? ` ${luecken.length === 1 ? 'Einer' : luecken.length} davon mit ${luecken.length === 1 ? '' : 'zusammen '}${lueckenSchritte} ${
+            lueckenSchritte === 1 ? 'Schritt ohne Person' : 'Schritten ohne Person'
+          }: ${luecken
             .slice(0, 3)
+            .map((l) => l.name)
             .join(', ')}${luecken.length > 3 ? ' …' : ''} – bitte die Besetzung im Reiter „Funktion“ prüfen.`
         : '';
     toast(`${teile.join(', ') || 'Nichts übernommen'}.${lueckenText}`);

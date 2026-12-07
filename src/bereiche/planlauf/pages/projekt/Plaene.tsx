@@ -74,7 +74,7 @@ import { IndexStaende } from '../../components/IndexStaende';
 import { paketVon } from '../../domain/uebersicht';
 import { aktuelleSchritte } from '../../domain/ablauf';
 import { beispielCodeFuer, codierungsGruppen, gleicheCodierung, hatSchema, schemaHinweise } from '../../domain/plancodierung';
-import { aktuellerEigenerLauf } from '../../domain/planlisteImport';
+import { aktuellerEigenerLauf, schritteOhnePerson } from '../../domain/planlisteImport';
 import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
 import { dateiLaden, xlsxErzeugen } from '../../../../shared/xlsx';
 import { EintraegeAendernDialog, EintraegeLoeschenDialog, PaketZuweisenDialog } from '../../components/PlanlisteAktionen';
@@ -1372,13 +1372,25 @@ export function PlanDialog({
       basis: null,
     });
 
-    const ohneKontakt = markiert.filter((s) => !s.contactId).length;
+    // Schritte ohne Person – mit ihren Funktionen; von Hand gewählte Personen und die eigene zählen nicht
+    const ohne = schritteOhnePerson(
+      markiert.filter((s) => !(s.contactManuell && s.contactId)).map((s) => s.roleName),
+      laufZiel.gewerk,
+      kontakte,
+      rollen,
+    );
     const gestartet = verzeichnisOhneLauf
       ? `Planlauf des Verzeichnisses „${verzeichnisOhneLauf.nummer || verzeichnisOhneLauf.titel}“ gestartet – ${
           werte.eigenerLauf ? 'der Plan behält seinen eigenen Planlauf' : 'der Plan läuft darin mit'
         }`
       : 'Eintrag angelegt und Planlauf gestartet';
-    toast(ohneKontakt > 0 ? `${gestartet} – ${ohneKontakt} Schritt(e) noch ohne Person.` : `${gestartet}.`);
+    toast(
+      ohne.anzahl > 0
+        ? `${gestartet} – ${ohne.anzahl} ${ohne.anzahl === 1 ? 'Schritt' : 'Schritte'} noch ohne Person (${ohne.funktionen.join(
+            ', ',
+          )}); bitte die Besetzung im Reiter „Funktion“ prüfen.`
+        : `${gestartet}.`,
+    );
     fertig(werte.parentId, runId);
   };
 

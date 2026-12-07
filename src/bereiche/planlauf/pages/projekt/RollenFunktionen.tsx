@@ -20,8 +20,15 @@
  *
  * Die eigene Funktion Planlaufmanagement erscheint hier nicht: Sie füllt stets
  * die angemeldete Person mit ihrem Profil aus (siehe istEigeneFunktion).
+ *
+ * Solange offene Schritte laufender Planläufe niemanden haben, steht oben die
+ * Karte „Lücken der Zuständigkeit“ (domain/besetzung.ts,
+ * `zustaendigkeitsLuecken`): je Funktion · Gewerk die Zahl der Planläufe und
+ * Schritte, mit „Besetzen …“ (Besetzungsdialog der gemeinten Funktion) bzw.
+ * „Funktion anlegen …“, wenn das Projekt keine Funktion dieses Namens führt.
+ * Sie zeigt nur die Lücken – keine Liste der unbesetzten Funktionen.
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   EIGENE_ROLLE,
   funktionsName,
@@ -33,7 +40,7 @@ import {
   type Project,
   type Role,
 } from '../../domain/types';
-import { gewerkeFuerProjekt, kontaktName, zustaendigkeitenNachziehen } from '../../domain/engine';
+import { gewerkWieInListe, gewerkeFuerProjekt, kontaktName, zustaendigkeitenNachziehen } from '../../domain/engine';
 import {
   KEINE_ANGABEN,
   angabenFuerNeuePerson,
@@ -41,12 +48,16 @@ import {
   funktionBesetzen as besetzungRechnen,
   identitaetGeaendert,
   leereErgaenzen,
+  lueckeName,
   personErsetzen as ersetzungRechnen,
   vorhandenePerson,
   wechselZahlen,
+  zustaendigkeitsLuecken,
   type KontaktAngaben,
+  type Luecke,
   type Wechsel,
 } from '../../domain/besetzung';
+import { fokusInListeHalten } from '../../../../shared/fokus';
 import { useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
 import {
@@ -101,6 +112,10 @@ export function RollenFunktionen({ project }: { project: Project }) {
   const [personLoeschen, setPersonLoeschen] = useState<Contact | null>(null);
   const [person, setPerson] = useState<Contact | null>(null);
   const [neuePerson, setNeuePerson] = useState(false);
+  /** Lücke, für die das Projekt noch keine Funktion führt – „Funktion anlegen …“. */
+  const [lueckeAnlegen, setLueckeAnlegen] = useState<Luecke | null>(null);
+  /** Aus einer Lücke neu angelegte Funktion – sie wird danach gleich besetzt. */
+  const [angelegtId, setAngelegtId] = useState<ID | null>(null);
 
   // Die eigene Funktion füllt immer die angemeldete Person aus – sie wird hier
   // weder angezeigt noch zur Auswahl angeboten.
@@ -114,6 +129,20 @@ export function RollenFunktionen({ project }: { project: Project }) {
 
   /** Gewerke aus den Stammdaten, ergänzt um die im Projekt vorkommenden. */
   const gewerke = gewerkeFuerProjekt(data, project.id);
+
+  // Offene Schritte laufender Planläufe ohne zuständige Person – nach Funktion · Gewerk
+  const luecken = useMemo(
+    () => zustaendigkeitsLuecken({ runs: data.runs, documents: data.documents, contacts: data.contacts, roles: data.roles }, project.id),
+    [data.runs, data.documents, data.contacts, data.roles, project.id],
+  );
+  const angelegt = angelegtId ? rollen.find((r) => r.id === angelegtId) : undefined;
+  /** Besetzen bzw. Anlegen aus einer Lücke; der Fokus bleibt danach in der Karte (die Zeile kann gehen). */
+  const lueckeSchliessen = (l: Luecke, ausloeser: HTMLElement | null) => {
+    if (!l.roleName) return;
+    fokusInListeHalten(ausloeser, '.pl-luecke-knopf');
+    if (l.rolle) setBesetzen(l.rolle);
+    else setLueckeAnlegen(l);
+  };
 
   // Wer welche Funktion ausfüllt – je Funktion die erste Person, die sie nennt
   const inhaber = new Map<ID, Contact>();
@@ -171,7 +200,10 @@ export function RollenFunktionen({ project }: { project: Project }) {
   const eigeneFehlt = (alleArten || art === 'ps-plm') && gewerkPasst(null, gewerkFilter);
 
   return (
-    <div className="stack">
+    // Liste für den Fokus: Schließt eine Besetzung die letzte Lücke, geht er an die nächste Überschrift
+    <div className="stack" data-fokus-liste>
+      {luecken.length > 0 ? <LueckenKarte luecken={luecken} runs={data.runs} onSchliessen={lueckeSchliessen} /> : null}
+
       <ArtReiter
         arten={gefuehrt.map((r) => r.art)}
         wahl={art}
@@ -408,6 +440,32 @@ export function RollenFunktionen({ project }: { project: Project }) {
         />
       ) : null}
 
+      {angelegt ? (
+        <BesetzungsDialog
+          project={project}
+          rolle={angelegt}
+          rollen={rollen}
+          gewerke={gewerke}
+          kontakte={kontakte}
+          onClose={() => setAngelegtId(null)}
+          onBesetzt={zeigen}
+        />
+      ) : null}
+
+      {lueckeAnlegen ? (
+        <FunktionsDialog
+          project={project}
+          gewerke={gewerke}
+          vorgabe={{
+            name: lueckeAnlegen.roleName,
+            gewerk: lueckeAnlegen.gewerk ? gewerkWieInListe(gewerke, lueckeAnlegen.gewerk) : null,
+          }}
+          onClose={() => setLueckeAnlegen(null)}
+          onGespeichert={() => undefined}
+          onAngelegt={setAngelegtId}
+        />
+      ) : null}
+
       {funktionDialog ? (
         <FunktionsDialog
           project={project}
@@ -450,6 +508,69 @@ export function RollenFunktionen({ project }: { project: Project }) {
         />
       ) : null}
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+/**
+ * Karte „Lücken der Zuständigkeit“: je Funktion · Gewerk, wie viele offene
+ * Schritte laufender Planläufe niemanden haben („Fachplaner · VA – 1 Planlauf,
+ * 3 offene Schritte“), mit dem Weg zur Besetzung.
+ */
+function LueckenKarte({
+  luecken,
+  runs,
+  onSchliessen,
+}: {
+  luecken: Luecke[];
+  runs: AppData['runs'];
+  onSchliessen: (l: Luecke, ausloeser: HTMLElement | null) => void;
+}) {
+  const schritteGesamt = luecken.reduce((n, l) => n + l.schritte, 0);
+  return (
+    <Card>
+      <CardHeader
+        titel="Lücken der Zuständigkeit"
+        sub={`${schritteGesamt === 1 ? '1 offener Schritt' : `${schritteGesamt} offene Schritte`} laufender Planläufe ${
+          schritteGesamt === 1 ? 'hat' : 'haben'
+        } keine zuständige Person – mit der Besetzung bekommen sie eine.`}
+      />
+      {/* Zeilen statt Tabelle: Schmal bricht der Knopf unter den Text um und bleibt ohne Querrollen erreichbar */}
+      <div>
+        {luecken.map((l) => {
+          const namen = l.laeufe.map((id) => runs.find((r) => r.id === id)?.name ?? '').filter(Boolean);
+          const uebergreifend = l.rolle && l.rolle.gewerk === null && l.gewerk;
+          return (
+            <div key={`${l.roleName}|${l.gewerk}`} className="list-row">
+              <div className="min-w-0 flex-1">
+                <strong>{lueckeName(l)}</strong>
+                <div className="small muted">
+                  {l.laeufe.length === 1 ? '1 Planlauf' : `${l.laeufe.length} Planläufe`}, {schritte(l.schritte)}
+                  {l.anstehend > 0 ? ` (davon ${schritte(l.anstehend, 'anstehend')})` : ''}
+                </div>
+                <div className="small tertiary">
+                  {namen.slice(0, 3).join(', ')}
+                  {namen.length > 3 ? ` und ${namen.length - 3} weitere` : ''}
+                </div>
+                {!l.roleName ? (
+                  <div className="small tertiary">Die Funktion wird im Planlauf unter „Schritt anpassen“ gewählt.</div>
+                ) : !l.rolle ? (
+                  <div className="small tertiary">Das Projekt führt keine Funktion „{l.roleName}“.</div>
+                ) : uebergreifend ? (
+                  <div className="small tertiary">Besetzt wird die übergreifende Funktion – sie gilt in allen Gewerken.</div>
+                ) : null}
+              </div>
+              {l.roleName ? (
+                <button type="button" className="btn btn-sm pl-luecke-knopf" onClick={(e) => onSchliessen(l, e.currentTarget)}>
+                  {l.rolle ? 'Besetzen …' : 'Funktion anlegen …'}
+                </button>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </Card>
   );
 }
 
@@ -1379,8 +1500,8 @@ function FunktionsDialog({
   project: Project;
   rolle?: Role;
   gewerke: string[];
-  /** Für eine neue Funktion: Art und Gewerk, mit denen die Maske vorbelegt ist. */
-  vorgabe: { art?: string; gewerk: string | null };
+  /** Für eine neue Funktion: Art, Gewerk und ggf. Bezeichnung, mit denen die Maske vorbelegt ist. */
+  vorgabe: { art?: string; gewerk: string | null; name?: string };
   onClose: () => void;
   /** Nach dem Speichern – die Liste folgt der Funktion in ihre Art und ihr Gewerk. */
   onGespeichert: (funktion: Pick<Role, 'art' | 'gewerk'>, neu: boolean) => void;
