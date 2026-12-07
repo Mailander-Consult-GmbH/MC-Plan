@@ -590,7 +590,12 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Druckrahmens; Text im Seitenrand braucht eine eigene Schrift, `DRUCK_SCHRIFT`). Welche Stammdaten gelten, sagt
     `GESCHAEFTSBEREICHE` (`domain/types.ts`) – ein neuer Geschäftsbereich braucht dort einen
     Eintrag und eine Vorlage. Dazu `domain/ablaufDiagramm.ts` (Ablaufdiagramm
-    eines Workflows als SVG, allein über `gliedern`) und `domain/plancodierung.ts` (Kataloge,
+    eines Workflows als SVG, allein über `gliedern`; ohne die Optionen `breiteMm`/`massstabMax`
+    bleibt es das Bild der Pflichtenheft-Anlage, A4 quer), `domain/workflowDruck.ts` (die
+    Druckfassung eines Workflows, „Drucken / PDF …“ an der Karte und im Editor, Dialog
+    `components/WorkflowDruck.tsx`: Papierformat A4/A3/A2 quer – in `@page` als Maße in mm, „A2“
+    kennen die Browser dort nicht –, Tabelle der Schritte in der Reihenfolge `bildFolge`; die
+    Einheit folgt der Zählweise der Ansicht, projektübergreifend „Tage“ mit `NACH_PROJEKT`) und `domain/plancodierung.ts` (Kataloge,
     `plancodePruefen`, Druckfassung; die Codierungen der Planliste prüft allein `schemaHinweise` –
     Pläne und Planverzeichnisse, nicht Planpakete, `codierungGeprueft` –, dieselbe Codierung
     erkennt `codierungSchluessel`, doppelte nennt `gleicheCodierung` für einen Eintrag
@@ -632,8 +637,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     neue Besetzung,
   * `components/WorkflowEditor.tsx` Workflow-Editor (projektübergreifend, Projektvariante,
     einzelner Planlauf): Ablaufbild und Tabelle „Schritte und Fristen“ (`SchrittTabelle`, in der
-    Reihenfolge `bildFolge`) ändern denselben Stand mit denselben Rückgängig-Schritten (`aendern`
-    mit `feld`); Fristfelder nur über `FristEingabe` (darf beim Tippen leer sein, 0 bis 999). Die
+    Reihenfolge `bildFolge` aus `domain/workflowGraph.ts` – dieselbe im Druck) ändern denselben
+    Stand mit denselben Rückgängig-Schritten (`aendern` mit `feld`); Fristfelder nur über `FristEingabe` (darf beim Tippen leer sein, 0 bis 999). Die
     Ablaufprüfung `pruefen` (`domain/workflowGraph.ts`) meldet mit `FunktionsBestand` unbekannte
     Funktionen (Vorschlag aus `aehnlicheBezeichnung`) und in Projektvarianten im Projekt unbesetzte
     (`besetzteFunktionen` in `domain/engine.ts`) – als Hinweis, der das Speichern nicht sperrt;

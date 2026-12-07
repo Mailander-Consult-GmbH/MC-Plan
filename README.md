@@ -901,6 +901,25 @@ dann zuerst Blatt bzw. Schublade, erst danach den Editor. Unter 1280 px Fensterb
 Kennzahlen im Kopf (Schritte, Blöcke, Dauer im Standardverlauf – sie stehen auch in der *Übersicht*);
 reicht der Platz dann noch nicht, rücken Umschalter und Werkzeuge unter den Titel.
 
+**Workflow drucken.** *Drucken / PDF …* steht an jeder Workflow-Karte (projektübergreifende Workflows
+und Projektvarianten) und im Kopf des Workflow-Editors – dort wird der Stand im Editor gedruckt, auch
+mit noch nicht gespeicherten Änderungen (der Kopf sagt das), ebenso im *Individuellen Workflow*
+eines Planlaufs. Der Dialog **Workflow drucken** fragt nach dem **Papierformat** – *A4 quer*,
+*A3 quer* (Vorgabe) oder *A2 quer* – und ob die **Tabelle der Schritte** mitkommt. Gedruckt werden
+im Kopf Name, Art des Workflows (etwa „Projektübergreifender Standard-Workflow“ oder
+„Projektvariante · …“), die Zählweise der Fristen, der Stand („Stand: mitgelieferte Fassung“, das
+Datum der letzten gespeicherten Änderung oder „Stand: im Editor geändert, noch nicht gespeichert“)
+und das Druckdatum, darunter die Beschreibung und das **Ablaufdiagramm** – dasselbe Bild wie in der
+Anlage des Pflichtenhefts, eingepasst in das gewählte Format; je größer das Papier, desto größer
+darf die Schrift werden (bei *VVBau mit Prüfstatik* etwa 5 pt auf A4, 7,5 pt auf A3, 11,5 pt auf
+A2). Die Tabelle steht auf einer eigenen Seite in der Reihenfolge des Ablaufbilds – gegliedert wie
+*Schritte und Fristen* – mit *Nr.*, *Bezeichnung* (dazu Block und Zweig, bei Entscheidungen die
+Antworten), *Funktion*, *Frist* mit ausgeschriebener Einheit, *Nachweis*, *E-Mail-Regeln* (kurz,
+etwa „Erledigt: E-Mail an die Zuständigen danach“) und *Hinweis zum Schritt*, ohne Termine. Die
+Einheit folgt der Ansicht: im Projekt dessen Zählweise (Arbeits- bzw. Kalendertage, im Bild „AT“
+bzw. „KT“), projektübergreifend „Tage“ mit dem Zusatz „Arbeits- oder Kalendertage nach Projekt“.
+Das Papierformat gibt KaPlan dem Druckdialog vor; „Als PDF sichern“ übernimmt es.
+
 Mitgeliefert sind die drei vorgegebenen Ketten **VVBau ohne Prüfstatik**, **VVBau mit Prüfstatik**
 und **VVBau STE** mit ihren Verzweigungen und Rücksprüngen. Jede Prüf- bzw. Freigabeentscheidung
 hat neben „Ja“ und „Nein“ die Antwort **Nachreichung**: Der Fachplaner reicht beim ablehnenden
@@ -2531,7 +2550,8 @@ src/
                      gleichbedeutende Bezeichnung) und ähnliche vorschlagen – Funktionen-Import
         abgleich.ts  Selektiver Abgleich mit einer Sicherung
         terminrechner.ts  Späteste Übergabe bzw. Ende des Planlaufs aus einem Workflow
-        workflowGraph.ts  Gliederung, Bearbeitung und Prüfung eines Workflows für den Editor
+        workflowGraph.ts  Gliederung, Bearbeitung und Prüfung eines Workflows für den Editor,
+                     Reihenfolge des Ablaufbilds (bildFolge)
                      (blockbewusst; pruefen meldet auch unbekannte bzw. im Projekt unbesetzte
                      Funktionen, aehnlicheBezeichnung schlägt die gemeinte vor)
         abschluss.ts Statuswechsel, Wieder öffnen, Einfügen eines Schritts samt Nachweis
@@ -2549,7 +2569,9 @@ src/
         pflichtenheft.ts  Pflichtenheft: Platzhalter, Ansprechpartner, Unterschriften, Ausgaben
                      (Stand und Änderungen), Druckfassung
         pflichtenheftVorlagen.ts  Mitgelieferte Vorlagen je Geschäftsbereich
-        ablaufDiagramm.ts  Ablaufdiagramm eines Workflows als SVG (Anlage „Planläufe“)
+        ablaufDiagramm.ts  Ablaufdiagramm eines Workflows als SVG (Anlage „Planläufe“, Workflow drucken)
+        workflowDruck.ts   Druckfassung eines Workflows: Papierformat, Kopf, Ablaufdiagramm,
+                     Tabelle der Schritte
         plancodierung.ts   Plancodierung: Kataloge lesen und schreiben, mitgelieferte Kataloge,
                      Prüfung (auch der Codierungen der Planliste, doppelte – für alle Einträge
                      einmal gruppiert), Druckfassung
@@ -2573,7 +2595,8 @@ src/
                      auch einzeln), AbbruchDialog („Planlauf abbrechen“), NeuerIndexDialog
                      („Neuer Index …“ und die Rückfrage „Index geändert“), IndexStaende
                      (Planläufe eines Eintrags je Index), FreieTage (Feiertage und freie Tage
-                     in den Projekteinstellungen, Dialoge, Hinweis), SeiteAuswahl, FunktionsFelder
+                     in den Projekteinstellungen, Dialoge, Hinweis), WorkflowDruck (Dialog
+                     „Workflow drucken“), SeiteAuswahl, FunktionsFelder
                      (Dialog einer Funktion), FunktionsListe (Zelle einer Funktion in den Listen),
                      workflowAuswahl.ts (Workflow-Auswahl: Projektvarianten zuerst, zuletzt
                      verwendeter vorgewählt) …)
