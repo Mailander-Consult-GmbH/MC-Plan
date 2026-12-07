@@ -3,8 +3,8 @@
  * voraussichtlich“, „Ende voraussichtlich“ und „Verzug ggü. Basis“.
  *
  * Die Werte kommen allein aus dem Terminnachweis des Laufs
- * (domain/nachweis.ts: `laufTermine`, zwischengespeichert je Lauf; den
- * Freigabeschritt bestimmt `freigabeVon`), die Tage zählt und beschriftet
+ * (domain/nachweis.ts: `laufTermineImProjekt`, zwischengespeichert je Lauf;
+ * den Freigabeschritt bestimmt `freigabeVon`), die Tage zählt und beschriftet
  * domain/zaehlweise.ts. Welche Spalten zu sehen sind, gehört zum Gerät – wie
  * die eingeklappte Seitenleiste – und liegt unter einem eigenen Schlüssel im
  * Browser, nicht im Bestand und nicht in einer Sicherung.
@@ -201,6 +201,16 @@ export function terminSortWert(t: LaufTermine | null, spalte: TerminSpalte, abst
   return terminDatum(t, spalte) ?? (absteigend ? '' : '9999-99-99');
 }
 
+/**
+ * Warum keine Freigabe steht: Der Workflow hat keinen Schritt mit
+ * Freigabe-Nr., die Prognose eines laufenden Laufs erreicht ihn nicht, oder
+ * der Lauf endete, ohne ihn zu erledigen (übersprungen).
+ */
+function ohneFreigabeTitel(t: Pick<LaufTermine, 'freigabeschritt' | 'endeIstPrognose'>): string {
+  if (!t.freigabeschritt) return 'Der Workflow hat keinen Schritt mit Freigabe-Nr.';
+  return t.endeIstPrognose ? 'Die Prognose erreicht keinen Schritt mit Freigabe-Nr.' : 'Ohne erteilte Freigabe beendet';
+}
+
 /** Zelleninhalt einer Terminspalte. */
 export function TerminZelle({ t, spalte }: { t: LaufTermine | null; spalte: TerminSpalte }) {
   if (!t) return <span className="tertiary">–</span>;
@@ -218,7 +228,7 @@ export function TerminZelle({ t, spalte }: { t: LaufTermine | null; spalte: Term
   }
   if (spalte === 'freigabe') {
     const f = t.freigabe;
-    if (!f) return <span className="tertiary" title="Der Workflow hat keinen Schritt mit Freigabe-Nr.">–</span>;
+    if (!f) return <span className="tertiary" title={ohneFreigabeTitel(t)}>–</span>;
     return (
       <span title={`„${f.name}“ – ${f.erteilt ? 'erteilt' : 'voraussichtlich'}`}>
         <div>{formatDate(f.datum)}</div>
@@ -252,6 +262,7 @@ export function termineZusammenfassen(liste: (LaufTermine | null)[]): LaufTermin
   const verzuege = da.map((t) => t.verzug).filter((v): v is number => v !== null);
   return {
     freigabe: letzte ? { ...letzte, erteilt: freigaben.every((f) => f.erteilt) } : null,
+    freigabeschritt: da.some((t) => t.freigabeschritt),
     ende: letztesEnde?.ende ?? null,
     endeIstPrognose: da.some((t) => t.endeIstPrognose),
     basisEnde: letztesEnde?.basisEnde ?? null,

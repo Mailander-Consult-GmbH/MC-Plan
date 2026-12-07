@@ -1399,16 +1399,24 @@ export interface Freigabe {
   name: string;
 }
 
+/** Hat der Lauf einen Schritt mit Nachweis „Freigabe-Nr.“ – den Kandidaten für freigabeVon? */
+export function hatFreigabeschritt(run: Pick<PlanRun, 'steps'>): boolean {
+  return run.steps.some((s) => s.nachweis === 'freigabe');
+}
+
 /**
  * Freigabe eines Laufs – die einzige Stelle, die den Freigabeschritt
  * bestimmt, ohne eigenes Kennzeichen: die letzte Ausführung auf dem Weg des
  * Laufs (erledigt, laufend oder laut Prognose) eines Schritts mit Nachweis
- * „Freigabe-Nr.“ (`nachweis === 'freigabe'`), die nicht übersprungen wurde
- * und nicht mit einer Nacharbeit-Antwort endete (ein „Nein“ oder eine
- * verlangte Nachreichung ist keine Freigabe). Ohne solchen Schritt – etwa
- * in einem Workflow ohne Freigabe-Nr. – null.
+ * „Freigabe-Nr.“ (`nachweis === 'freigabe'`, hatFreigabeschritt), die nicht
+ * übersprungen wurde und nicht mit einer Nacharbeit-Antwort endete (ein
+ * „Nein“ oder eine verlangte Nachreichung ist keine Freigabe). null, wenn der
+ * Workflow keinen solchen Schritt hat – oder der Lauf ihn nicht erreicht: Die
+ * Prognose eines laufenden führt nicht hin, ein beendeter erledigte ihn nicht
+ * (abgebrochen, übersprungen).
  */
 export function freigabeVon(run: Pick<PlanRun, 'steps'>, nw: Terminnachweis): Freigabe | null {
+  if (!hatFreigabeschritt(run)) return null;
   const mitFreigabe = new Set(run.steps.filter((s) => s.nachweis === 'freigabe').map((s) => s.id));
   for (let k = nw.ausfuehrungen.length - 1; k >= 0; k--) {
     const a = nw.ausfuehrungen[k];
@@ -1421,6 +1429,8 @@ export function freigabeVon(run: Pick<PlanRun, 'steps'>, nw: Terminnachweis): Fr
 /** Termine eines Laufs, wie sie Planlaufliste und Kopf des Laufs zeigen. */
 export interface LaufTermine {
   freigabe: Freigabe | null;
+  /** Der Lauf hat einen Schritt mit Freigabe-Nr. (hatFreigabeschritt) – ohne Freigabe hat er ihn dann nicht erreicht. */
+  freigabeschritt: boolean;
   /** Ende: Ist bzw. Prognose (Terminnachweis); null bei abgebrochenen Läufen. */
   ende: ISODate | null;
   endeIstPrognose: boolean;
@@ -1434,6 +1444,7 @@ export interface LaufTermine {
 export function laufTermineAus(run: Pick<PlanRun, 'steps'>, nw: Terminnachweis): LaufTermine {
   return {
     freigabe: freigabeVon(run, nw),
+    freigabeschritt: hatFreigabeschritt(run),
     ende: nw.ende,
     endeIstPrognose: nw.endeIstPrognose,
     basisEnde: nw.basisEnde,

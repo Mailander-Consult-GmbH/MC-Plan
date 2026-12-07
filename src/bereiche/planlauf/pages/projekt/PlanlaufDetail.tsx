@@ -48,7 +48,7 @@ import {
 import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
 import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
-import { freigabeVon, terminnachweis } from '../../domain/nachweis';
+import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
 import {
   basisVerzugText,
   tage,
@@ -651,8 +651,25 @@ export function PlanlaufDetail({
       : run.status === 'abgeschlossen'
         ? { label: 'Abgeschlossen am', wert: formatDate(nw.ende) }
         : { label: 'Voraussichtliches Ende', wert: nw.ende ? formatDate(nw.ende) : '–' };
-  // Freigabe getrennt vom Ende – das Ende schließt Genehmigung und Versand ein
+  // Freigabe getrennt vom Ende – das Ende schließt Genehmigung und Versand ein. Ohne
+  // Freigabe sagt die Unterzeile, ob der Workflow keinen Schritt mit Freigabe-Nr. hat
+  // oder der Lauf ihn nicht erreicht (Prognose) bzw. nicht erledigt hat (beendet).
   const freigabe = freigabeVon(run, nw);
+  const freigabeKennzahl = freigabe
+    ? {
+        label: freigabe.erteilt ? 'Freigabe erteilt am' : 'Freigabe voraussichtlich',
+        wert: formatDate(freigabe.datum),
+        sub: `„${freigabe.name}“`,
+      }
+    : {
+        label: run.status === 'laufend' ? 'Freigabe voraussichtlich' : 'Freigabe',
+        wert: '–',
+        sub: !hatFreigabeschritt(run)
+          ? 'kein Schritt mit Freigabe-Nr.'
+          : run.status === 'laufend'
+            ? 'laut Prognose nicht erreicht'
+            : 'nicht erteilt',
+      };
   const abseitsMitVergangenheit = abseits.filter((s) => (s.historie ?? []).length > 0 || istBegonnen(s));
   const abseitsUebrige = abseits.filter((s) => !abseitsMitVergangenheit.includes(s));
 
@@ -806,11 +823,7 @@ export function PlanlaufDetail({
           >
             <Progress wert={fortschrittWert} />
           </Kennzahl>
-          <Kennzahl
-            label={freigabe?.erteilt ? 'Freigabe erteilt am' : 'Freigabe voraussichtlich'}
-            wert={freigabe ? formatDate(freigabe.datum) : '–'}
-            sub={freigabe ? `„${freigabe.name}“` : 'kein Schritt mit Freigabe-Nr.'}
-          />
+          <Kennzahl label={freigabeKennzahl.label} wert={freigabeKennzahl.wert} sub={freigabeKennzahl.sub} />
           <Kennzahl
             label={ende.label}
             wert={ende.wert}
