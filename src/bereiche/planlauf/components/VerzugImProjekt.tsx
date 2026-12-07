@@ -17,7 +17,7 @@
  * und „Erinnerungen“ aus. Der Einzelnachweis (Terminnachweis.tsx) bleibt
  * unverändert; Zählweise und Einheit kommen aus domain/zaehlweise.ts.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   POSTEN_ART_LABEL,
   projektNachweis,
@@ -41,15 +41,29 @@ const SEITEN = Object.keys(SEITE_LABEL) as Seite[];
 
 type Gliederung = 'seite' | 'paket' | 'gewerk' | 'firma';
 
-const GLIEDERUNGEN: { value: Gliederung; label: string }[] = [
-  { value: 'seite', label: 'Je Seite' },
-  { value: 'paket', label: 'Je Planpaket' },
-  { value: 'gewerk', label: 'Je Gewerk' },
-  { value: 'firma', label: 'Je Firma' },
+/** „Je Seite“ … – schmal (bis 640 px) ohne „Je“, damit alle vier Segmente in die Karte passen. */
+const je = (wort: string) => (
+  <>
+    <span className="max-sm:hidden">Je </span>
+    {wort}
+  </>
+);
+const GLIEDERUNGEN: { value: Gliederung; label: ReactNode }[] = [
+  { value: 'seite', label: je('Seite') },
+  { value: 'paket', label: je('Planpaket') },
+  { value: 'gewerk', label: je('Gewerk') },
+  { value: 'firma', label: je('Firma') },
 ];
 
 /** Beschriftung der Gliederung je Firma – sie ist eine Näherung. */
 export const FIRMA_HINWEIS = 'näherungsweise: Firma der Person, die die Funktion des Schritts heute ausfüllt';
+
+/**
+ * Was die Gliederung je Firma zeigt: die Tage der Schritte, die Personen der
+ * Firma heute bearbeiten – zugerechnet bleiben sie der Seite des Nachweises.
+ */
+export const FIRMA_ERKLAERUNG =
+  'Die Tage stehen bei der Firma, die den Schritt heute bearbeitet – wem sie zuzurechnen sind, sagt „Je Seite“. Planerverzug bei einer Prüfstelle etwa stammt aus einer Prüfung, die auf eine Nachreichung des Planers wartet.';
 
 /** Der Satz zur Summe – mit der Einheit des Projekts. */
 function summenSatz(arbeitstage: boolean): string {
@@ -157,7 +171,8 @@ export function VerzugImProjekt({ project }: { project: Project }) {
               onChange={(e) => setAbgebrochene(e.target.checked)}
               disabled={pn.abgebrochene === 0}
             />
-            Abgebrochene Läufe einbeziehen{pn.abgebrochene > 0 ? ` (${pn.abgebrochene})` : ''}
+            {/* Gesperrt, solange es keinen abgebrochenen Lauf gibt – dann sagt es das */}
+            Abgebrochene Läufe einbeziehen{pn.abgebrochene > 0 ? ` (${pn.abgebrochene})` : ' (keine im Projekt)'}
           </label>
         </div>
         {gliederung === 'paket' ? (
@@ -166,7 +181,9 @@ export function VerzugImProjekt({ project }: { project: Project }) {
             angefallen ist.
           </p>
         ) : gliederung === 'firma' ? (
-          <p className="small muted m-0">Je Firma {FIRMA_HINWEIS} – nicht je Person.</p>
+          <p className="small muted m-0">
+            Je Firma {FIRMA_HINWEIS} – nicht je Person. {FIRMA_ERKLAERUNG}
+          </p>
         ) : null}
       </div>
       {/* Die Tabelle steht mit dem Kartenrand in einer Flucht */}
@@ -253,7 +270,10 @@ function GruppenTabelle({
               Summe
               <br />({einheit})
             </th>
-            <th className="col-optional">Je Seite</th>
+            <th className="col-optional">
+              Je Seite
+              <br />({einheit})
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -339,6 +359,7 @@ export function verzugImProjektBlaetter(
       [fett('Summe der Verzugstage'), pn.verzugstage],
       [],
       [fett(`Je Firma (${FIRMA_HINWEIS})`)],
+      [FIRMA_ERKLAERUNG],
       [fett('Firma'), fett('Planläufe'), ...summenKopf(e).map((z) => fett(String(z)))],
       ...pn.jeFirma.map((g): Zelle[] => [g.name, g.laeufe, ...summenZellen(g.summen, g.verzugstage)]),
     ],

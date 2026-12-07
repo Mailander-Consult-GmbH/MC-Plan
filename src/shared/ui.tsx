@@ -200,7 +200,8 @@ export function Segmented<T extends string>({
 }: {
   value: T;
   onChange: (v: T) => void;
-  options: { value: T; label: string }[];
+  /** Beschriftung – Text oder, etwa für eine kürzere Fassung in der schmalen Ansicht, ein Element. */
+  options: { value: T; label: ReactNode }[];
 }) {
   // Eigene Kennung je Gruppe: Die blaue Fläche gleitet nur innerhalb dieser Segmente
   const flaeche = useId();
