@@ -45,6 +45,8 @@ const SEITE: Record<Papierformat, { breite: number; hoehe: number }> = {
 };
 /** Rand der Seite in mm (wie die Grundgestaltung von `htmlDokument`). */
 const RAND = { oben: 14, seite: 12 };
+/** Größte Breite der Beschreibung in mm – lange Zeilen bleiben lesbar; danach bricht sie um. */
+const BESCHREIBUNG_BREITE = 240;
 
 /** Was gedruckt wird: der Workflow, wie ihn Karte oder Editor gerade zeigen. */
 export interface WorkflowDruck {
@@ -127,8 +129,10 @@ export function workflowDruckHtml(w: WorkflowDruck, o: WorkflowDruckOptionen): {
   const flaeche = { breite: seite.breite - 2 * RAND.seite, hoehe: seite.hoehe - 2 * RAND.oben };
   const beschreibung = w.beschreibung.trim();
   // Kopf ≈ 24 mm, je Zeile der Beschreibung 4,5 mm (9,5 pt, gut 1,8 mm je Zeichen), dazu Luft:
-  // Ein zu hohes Bild rückte Chrome als Ganzes auf die nächste Seite
-  const zeichenJeZeile = Math.floor(flaeche.breite / 1.85);
+  // Ein zu hohes Bild rückte Chrome als Ganzes auf die nächste Seite. Die Beschreibung bricht
+  // bei BESCHREIBUNG_BREITE um, nicht am Rand der Seite – auf A3 und A2 hat sie also mehr Zeilen,
+  // als die Breite der Seite vermuten ließe
+  const zeichenJeZeile = Math.floor(Math.min(flaeche.breite, BESCHREIBUNG_BREITE) / 1.85);
   const zeilen = beschreibung
     ? beschreibung.split('\n').reduce((n, absatz) => n + Math.max(1, Math.ceil(absatz.length / zeichenJeZeile)), 0)
     : 0;
@@ -154,7 +158,7 @@ export function workflowDruckHtml(w: WorkflowDruck, o: WorkflowDruckOptionen): {
   if (o.mitTabelle) inhalt += `\n<section class="wf-tabellenseite">${schrittTabelle(w, o)}</section>`;
   const stil = `
   @page { size: ${seite.breite}mm ${seite.hoehe}mm; margin: ${RAND.oben}mm ${RAND.seite}mm; }
-  .wf-beschreibung { margin: 2mm 0 0; max-width: 240mm; }
+  .wf-beschreibung { margin: 2mm 0 0; max-width: ${BESCHREIBUNG_BREITE}mm; }
   .wf-diagramm svg { display: block; }
   .wf-tabellenseite { break-before: page; }
   .wf-tabellenseite h2 { margin-top: 0; }
