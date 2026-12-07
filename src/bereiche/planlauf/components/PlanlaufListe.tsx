@@ -516,29 +516,34 @@ export function PlanlaufListe({
   /**
    * Die Paketzeilen folgen derselben Sortierung, soweit sie auf ein Paket
    * anwendbar ist – Schritt und Zuständigkeit gibt es je Paket nicht.
+   * `null` steht für „Ohne Planpaket“: Es steht am Ende, nur nach einer
+   * Terminspalte ordnet es sich nach dem zusammengefassten Wert seiner
+   * Einträge ein wie ein Paket – sonst stünde etwa der größte Verzug, liegt er
+   * in keinem Planpaket, ganz unten.
    */
-  const paketeSortiert = !sortFeld
-    ? pakete
-    : [...pakete].sort((a, b) => {
-        const wert = (p: PlanDocument): string | number => {
-          if (sortFeld === 'gewerk') return p.gewerk.toLowerCase();
-          if (sortFeld === 'fortschritt') return paketStand(p.id).pct;
-          if (sortFeld === 'freigabe' || sortFeld === 'ende' || sortFeld === 'verzug') {
-            return terminSortWert(
-              termineDerListe(laufende.filter((e) => paketVon(e.doc) === p.id)),
-              sortFeld,
-              absteigend,
-            );
-          }
-          if (sortFeld === 'status') {
-            const stand = paketStand(p.id);
-            if (stand.status && stand.status !== 'laufend') return STATUS_RANG[stand.status];
-            return STATUS_RANG[stand.ampel ?? 'neutral'] ?? 9;
-          }
-          return `${p.nummer} ${p.titel}`.toLowerCase();
-        };
-        return vergleich(wert(a), wert(b));
-      });
+  const terminFeld = sortFeld === 'freigabe' || sortFeld === 'ende' || sortFeld === 'verzug' ? sortFeld : null;
+  const gruppenFolge: (PlanDocument | null)[] = !sortFeld
+    ? [...pakete, null]
+    : [...pakete, ...(terminFeld ? [null] : [])]
+        .sort((a, b) => {
+          const wert = (p: PlanDocument | null): string | number => {
+            if (terminFeld) {
+              const liste = p ? laufende.filter((e) => paketVon(e.doc) === p.id) : ohnePaket;
+              return terminSortWert(termineDerListe(liste), terminFeld, absteigend);
+            }
+            if (!p) return '';
+            if (sortFeld === 'gewerk') return p.gewerk.toLowerCase();
+            if (sortFeld === 'fortschritt') return paketStand(p.id).pct;
+            if (sortFeld === 'status') {
+              const stand = paketStand(p.id);
+              if (stand.status && stand.status !== 'laufend') return STATUS_RANG[stand.status];
+              return STATUS_RANG[stand.ampel ?? 'neutral'] ?? 9;
+            }
+            return `${p.nummer} ${p.titel}`.toLowerCase();
+          };
+          return vergleich(wert(a), wert(b));
+        })
+        .concat(terminFeld ? [] : [null]);
 
   if (eintraege.length === 0) {
     return (
@@ -912,7 +917,44 @@ export function PlanlaufListe({
             </tr>
           </thead>
           <tbody>
-            {paketeSortiert.map((paket) => {
+            {gruppenFolge.map((paket) => {
+              if (!paket) {
+                const knopf = (
+                  <button
+                    type="button"
+                    className={`gruppe-btn ${istOffen('ohne-paket') ? 'offen' : ''}`}
+                    onClick={() => klappen('ohne-paket')}
+                  >
+                    <span className="chev">
+                      <Icon name="chevron" size={13} />
+                    </span>
+                    <span className="small muted">
+                      Ohne Planpaket · {ohnePaket.length} {ohnePaket.length === 1 ? 'Eintrag' : 'Einträge'}
+                    </span>
+                  </button>
+                );
+                return (
+                  <Fragment key="ohne-paket">
+                    {ohnePaket.length > 0 && pakete.length > 0 ? (
+                      <tr className="paket-zeile ohne-paket">
+                        {kaestchen(idsVonListe(ohnePaket), 'Einträge ohne Planpaket auswählen')}
+                        {terminSpalten.length > 0 ? (
+                          // Mit Terminspalten wie eine Paketzeile: spätestes Datum, größter Verzug
+                          <>
+                            <td colSpan={4}>{knopf}</td>
+                            <td className="col-optional" colSpan={2} />
+                            {terminZellen(termineDerListe(ohnePaket))}
+                            <td colSpan={2} />
+                          </>
+                        ) : (
+                          <td colSpan={breite}>{knopf}</td>
+                        )}
+                      </tr>
+                    ) : null}
+                    {pakete.length === 0 || istOffen('ohne-paket') ? knotenZeilen(ohnePaket, pakete.length > 0) : null}
+                  </Fragment>
+                );
+              }
               const inhalt = sortieren(laufende.filter((e) => paketVon(e.doc) === paket.id));
               const aufgeklappt = istOffen(paket.id);
               const stand = paketStand(paket.id);
@@ -963,29 +1005,6 @@ export function PlanlaufListe({
                 </Fragment>
               );
             })}
-
-            {ohnePaket.length > 0 && pakete.length > 0 ? (
-              <tr className="paket-zeile ohne-paket">
-                {kaestchen(idsVonListe(ohnePaket), 'Einträge ohne Planpaket auswählen')}
-                <td colSpan={breite}>
-                  <button
-                    type="button"
-                    className={`gruppe-btn ${istOffen('ohne-paket') ? 'offen' : ''}`}
-                    onClick={() => klappen('ohne-paket')}
-                  >
-                    <span className="chev">
-                      <Icon name="chevron" size={13} />
-                    </span>
-                    <span className="small muted">
-                      Ohne Planpaket · {ohnePaket.length} {ohnePaket.length === 1 ? 'Eintrag' : 'Einträge'}
-                    </span>
-                  </button>
-                </td>
-              </tr>
-            ) : null}
-            {pakete.length === 0 || istOffen('ohne-paket')
-              ? knotenZeilen(ohnePaket, pakete.length > 0)
-              : null}
 
             {verworfene.length > 0 ? (
               <tr className="paket-zeile ohne-paket">
