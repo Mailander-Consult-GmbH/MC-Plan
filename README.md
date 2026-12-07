@@ -399,6 +399,18 @@ Kurzmeldung nennt, wo die Funktion jetzt so heißt („Funktion gespeichert – 
 3 Workflows und 2 Projekten „…“.“).
 
 ### Funktion (im Projekt)
+**Lücken der Zuständigkeit:** Haben offene Schritte laufender Planläufe keine zuständige Person,
+steht oben die Karte *Lücken der Zuständigkeit* – je Funktion und Gewerk, wie viele Planläufe und
+offene Schritte betroffen sind und wie viele davon gerade anstehen (etwa „Fachplaner · VA“ mit „1
+Planlauf, 3 offene Schritte (davon 1 anstehender)“), darunter die Planläufe. **Besetzen …** öffnet
+die Besetzung der Funktion, die die Schritte meinen (die des Gewerks, sonst die übergreifende);
+führt das Projekt keine Funktion dieses Namens, legt **Funktion anlegen …** sie an (Bezeichnung und
+Gewerk vorbelegt) und öffnet danach gleich die Besetzung. Offen ist jeder Schritt, der weder
+erledigt noch übersprungen ist – auch einer, der erst nach einer anderen Antwort an die Reihe käme;
+von Hand übernommene Schritte und die des Planlaufmanagements sind keine Lücke. Die Karte
+verschwindet, sobald alle Schritte jemanden haben; eine Liste der unbesetzten Funktionen gibt es
+bewusst nicht.
+
 Die Seite zeigt die **besetzten Funktionen** – wer im Projekt welche Funktion ausfüllt, wie die
 Projektbeteiligten der Projektsteuerung. Ein Projekt führt alle Funktionen des Katalogs, die meisten
 unbesetzt; diese große Liste steht **im Hintergrund zur Auswahl**. Gegliedert ist – wie im
@@ -580,7 +592,10 @@ neuer Index noch ein Neustart getreten ist (siehe *Planänderung: neuer Index*).
 Abschnitt *Ablauf dieses Planlaufs* zeigt seinen Standardverlauf als Punktkette. Über **Individueller
 Workflow** öffnet sich derselbe Workflow-Editor wie unter *Workflows*, um die Schritte nur für
 diesen Lauf anzupassen (Kennzeichen *Individuell angepasst*, zurück über *Auf Workflow
-zurücksetzen*); der Workflow selbst bleibt unverändert. Ein Planverzeichnis, das beim Anlegen eines Plans über
+zurücksetzen*); der Workflow selbst bleibt unverändert. Fände der neue Lauf für Schritte keine
+Person, nennt die Kurzmeldung ihre Zahl und Funktionen („… – 5 Schritte noch ohne Person (Fachplaner,
+Bauvorlageberechtigter); bitte die Besetzung im Reiter „Funktion“ prüfen.“; Schritte des
+Planlaufmanagements zählen nicht, sie übernimmt die angemeldete Person). Ein Planverzeichnis, das beim Anlegen eines Plans über
 *+ Neues Planverzeichnis anlegen …* entsteht, fragt Codierung und Titel ab – mit denselben Hinweisen
 unter der Codierung wie der Eintragsdialog („Codierung bereits vorhanden – …“ und die Abweichungen vom
 Schema der Plancodierung; sie sperren das Anlegen nicht, *Neuer Index …* bietet nur der
@@ -723,8 +738,9 @@ der Schritte und ihren Funktionen; beim neuen Index ohne anderen Workflow zähle
 deren Person im bisherigen Lauf von Hand gesetzt ist – sie geht in den neuen Lauf mit).
 Oberhalb der Tabelle zählt die Vorschau die Zeilen je Stand und die Zeilen mit Hinweisen; **Nur
 Zeilen mit Hinweis** blendet die übrigen aus. Die Abschlussmeldung nennt, was angelegt, geändert
-und mit neuem Index gestartet wurde, und die gestarteten Planläufe mit Schritten ohne Person
-(„… bitte die Besetzung im Reiter „Funktion“ prüfen.“).
+und mit neuem Index gestartet wurde, und die gestarteten Planläufe mit Schritten ohne Person samt
+deren Zahl („… davon mit zusammen 10 Schritten ohne Person: … – bitte die Besetzung im Reiter
+„Funktion“ prüfen.“). Schritte des Planlaufmanagements zählen in Hinweis und Meldung nicht mit.
 
 ### Planläufe im Projekt
 Der erste Reiter eines Projekts, **Planläufe**, zeigt Kennzahlen und die Planlaufliste; die Kacheln
@@ -742,7 +758,9 @@ in Grau sein Erledigungsdatum, und in der Spalte **Nächster Schritt** der offen
 Frist. Stehen in parallelen Zweigen mehrere Schritte an, nennt die Zeile den dringlichsten mit
 „+n parallel“; Erinnern und Erledigt-Haken fragen dann in einem Menü nach dem Schritt („Welcher
 Schritt ist erledigt?“ bzw. „Erinnerung zu welchem Schritt?“). Status, Filter und Suche
-berücksichtigen alle anstehenden Schritte.
+berücksichtigen alle anstehenden Schritte. Haben offene Schritte eines laufenden Planlaufs keine
+zuständige Person, steht unter seiner Bezeichnung **n Schritte ohne Person** – ein Verweis auf den
+Reiter *Funktion* mit der Karte *Lücken der Zuständigkeit*; die Funktionen nennt der Tooltip.
 
 Der **Erledigt-Haken** ist in der Planlaufliste, in *Meine To-Dos* der Übersicht und in der
 Fristenliste derselbe Baustein (`ErledigtButton` in `components/SchrittStatus.tsx`) und erledigt
@@ -2577,7 +2595,8 @@ src/
                      Schritte und E-Mail-Regeln mit)
         besetzung.ts Besetzung der Funktionen eines Projekts: Funktion besetzen, Person ersetzen,
                      Person schon im Projekt, geänderte Angaben (was eine neue Person von der
-                     bisherigen übernimmt), Wechsel offener Schritte
+                     bisherigen übernimmt), Wechsel offener Schritte, Lücken der Zuständigkeit
+                     (schritteOhneZustaendige, zustaendigkeitsLuecken)
         funktionErkennen.ts  Funktion aus dem Text einer Liste erkennen (volle Bezeichnung, Kürzel,
                      gleichbedeutende Bezeichnung) und ähnliche vorschlagen – Funktionen-Import
         abgleich.ts  Selektiver Abgleich mit einer Sicherung
