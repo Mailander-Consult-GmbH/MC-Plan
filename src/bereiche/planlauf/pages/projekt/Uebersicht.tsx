@@ -47,6 +47,7 @@ import {
 import { SammelErledigen } from '../../components/SammelErledigen';
 import { SammelErinnern } from '../../components/SammelErinnern';
 import { FeiertageHinweis } from '../../components/FreieTage';
+import { VerzugImProjekt } from '../../components/VerzugImProjekt';
 import '../../components/auswahl.css';
 
 /** Auswahl der Statusspalte – laufende Läufe nach ihrer Ampel. */
@@ -394,6 +395,9 @@ export function Uebersicht({
         )}
       </Card>
       </div>
+
+      {/* Unter der Liste: die Terminnachweise der aktuellen Läufe zusammengefasst (VerzugImProjekt.tsx) */}
+      <VerzugImProjekt project={project} />
 
       {exportOffen ? (
         <ExportDialog

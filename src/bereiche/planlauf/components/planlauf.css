@@ -228,6 +228,10 @@
   .pl-protokoll-zeile { grid-template-columns: minmax(0, 1fr); padding: 10px 16px; }
   .pl-zuordnen { grid-template-columns: minmax(80px, 1fr) minmax(64px, 80px); }
   .pl-zuordnen > .pl-zuordnen-grund { grid-column: 1 / -1; }
+  /* „Verzug im Projekt“: ohne die Mindestbreite der Tabellen – bei 400 px bleiben Name, größter Verzug und
+     Summe ohne Querrollen zu sehen (Planläufe und „Je Seite“ entfallen, col-optional) */
+  .table-scroll .table.pl-verzugstabelle { min-width: 0; }
+  .table.pl-verzugstabelle td:first-child { overflow-wrap: anywhere; }
   .pl-block { margin: 8px; }
   .pl-posten-zeile { grid-template-columns: minmax(0, 1fr); }
   .pl-nachweis-abschnitt { padding: 14px 16px; }
