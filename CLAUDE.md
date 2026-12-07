@@ -499,7 +499,17 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `components/FreieTage.tsx` (`FreieTageFeld`, `FeiertageHinweis`, Dialoge mit **einem**
     `updateProject`); das Änderungsprotokoll schreibt je Speichern eine Zeile „Projekt: …“
     (`freieTageText` in `domain/protokoll.ts`),
-  * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen,
+  * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen;
+    Grund und Nr. des ablehnenden Berichts einer Nacharbeit-Antwort (`nacharbeitGrund`,
+    `nacharbeitBericht`, freiwillig im Dialog „Schritt erledigen“) setzt nur `schrittStatusSetzen`,
+    in Worten liefert sie allein `nacharbeitAngaben` (Protokoll, Langfassung),
+  * `domain/vermerke.ts` Vermerke (Telefonat, Besprechung, Notiz) und Wiedervorlage am Schritt:
+    Ein Vermerk ist ein Eintrag in `RunStep.erinnerungen` mit der Art als `weg` (`istVermerk`) und
+    setzt `letzteErinnerung` nicht – „Noch nie erinnert“ und der Abgleich zählen nur E-Mails.
+    **Die einzige Stelle**, die sagt, ob eine Wiedervorlage offen und fällig ist
+    (`offeneWiedervorlage`: die des jüngsten Eintrags im Durchlauf, nur am offenen Schritt eines
+    aktuellen laufenden Laufs; `wiedervorlageFaellig`); angelegt wird nur über `vermerkAnfuegen`
+    (Store `vermerkHinzufuegen`, Dialog `components/VermerkDialog.tsx`),
   * `domain/simulation.ts` Prognose, Basisplan und Rückwärtsrechnung – erledigt die Schritte mit
     `schrittStatusSetzen` und rechnet mit `recalcSollDaten`, also ohne eigene Regeln,
   * `domain/nachweis.ts` Terminnachweis (Verzug gegenüber dem Basisplan je Seite; ein Eingang
@@ -694,7 +704,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Fristenliste `pages/Fristen.tsx` (Menüpunkt „Fristen & Erinnerungen“ unter „Übersicht“) zeigt
     dieselben Projekte wie Übersicht und Zähler (`sichtbareProjekte`); ihr Statusfilter steht in
     der Adresse (`FristFilter`, `#/planlauf/fristen/<filter>`, ohne Filter `#/planlauf/fristen`) –
-    so öffnen die Kacheln der Übersicht sie mit genau der gezählten Menge. Gliederung und übrige
+    so öffnen die Kacheln der Übersicht sie mit genau der gezählten Menge (`wiedervorlage` wählt
+    statt eines Status den Filter „Wiedervorlage heute fällig“ – Kachel „Heute wiedervorlegen“). Gliederung und übrige
     Filter sind Zustand der Ansicht. „Erinnern …“ dort ist `SammelErinnern` mit `schritte` – auch
     über mehrere Projekte: je E-Mail-Adresse eine E-Mail, vermerkt an dem Kontakt, der im Projekt
     des Schritts gilt; `{{projekte}}` und die Projektnummer in `{{liste}}` (`email.ts`) machen den

@@ -984,7 +984,10 @@ Ampelpunkt und -marke unter U-1 und U-10, der Haken-Knopf unter O-2.
 * **Heute:** Die Karte der Workflow-Liste und die Punktkette des Standardverlaufs sind in beiden
   Bereichen je eigens gebaut (rund 150 Zeilen je), die Leerzustände weichen im Wortlaut ab. Die
   Fristenlisten („Fristen & Erinnerungen“, „Termine & Nachhaken“) haben dasselbe Gerüst (rund 200
-  Zeilen je), ordnen die Projekte aber einmal nach Nummer, einmal nach Name. In den beiden
+  Zeilen je), ordnen die Projekte aber einmal nach Nummer, einmal nach Name. Einen Tag zum
+  Wiedervorlegen kennen seit dem 07.12.2026 beide – im Planlaufmanagement die Wiedervorlage eines
+  Vermerks (`domain/vermerke.ts`, Kachel „Heute wiedervorlegen“), in der Baubetriebsplanung den
+  „Nächster Nachhak-Termin“ –, je mit eigenem Wort und eigener Regel. In den beiden
   Editoren heißen gleiche Dinge schon verschieden („Art“ / „Typ“, „Früher im Ablauf“ / „Früher in
   der Reihenfolge“).
 * **Vorschlag:** Karte und Punktkette als fachfreie Bausteine zusammen mit der gemeinsamen
