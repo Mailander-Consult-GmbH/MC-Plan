@@ -487,6 +487,18 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     die Vorlaufzeit „fällig“ (`vorlaufVon`, gezählt in derselben Zählweise; `ampelFuerSchritt`
     nimmt sie). Jede Anzeige schreibt die Einheit aus; `relativeLabel` in `src/shared/dates.ts`
     bleibt fachfrei (Kalendertage ohne Einheit) und wird im Planlaufmanagement nicht verwendet,
+  * `domain/feiertage.ts` freie Tage eines Projekts (`settings.feiertage`, gespeichert nur Tage
+    von Montag bis Freitag; Feiertage sind immer die Baden-Württembergs, `feiertageBadenWuerttemberg`
+    mit `ostersonntag` in `src/shared/dates.ts`): Was ein **neues** Projekt mitbekommt, sagt allein
+    `vorgabeFeiertage` (laufendes und zwei folgende Jahre – Anlegen, `neuesProjekt` beim
+    „Übernehmen in …“, Demodaten); vorhandene Projekte werden nie still ergänzt, das verschöbe
+    laufende Planläufe – dafür der Hinweis `fehlendeFeiertagsjahre` (`FeiertageHinweis`) und der
+    Dialog „Feiertage übernehmen …“. Was eine Änderung verschiebt, rechnet allein
+    `verschiebungenDurchFreieTage` (mit `recalcRun`, wie der Store danach). Einen Zeitraum gibt es
+    nur in der Anzeige (`freieTageGliedern`) – kein eigenes Datenfeld. Die Bausteine stehen in
+    `components/FreieTage.tsx` (`FreieTageFeld`, `FeiertageHinweis`, Dialoge mit **einem**
+    `updateProject`); das Änderungsprotokoll schreibt je Speichern eine Zeile „Projekt: …“
+    (`freieTageText` in `domain/protokoll.ts`),
   * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen,
   * `domain/simulation.ts` Prognose, Basisplan und Rückwärtsrechnung – erledigt die Schritte mit
     `schrittStatusSetzen` und rechnet mit `recalcSollDaten`, also ohne eigene Regeln,
@@ -530,7 +542,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Löschvermerke), zuletzt über Projekt, Name und Gewerk; fehlende Gewerke ergänzt er nur, wenn
     sie mit dem Übernommenen hereinkommen (`verweiseBereinigen` – dann auch ein vorher gelöschtes,
     etwa mit einem als Kopie übernommenen Projekt),
-  * `domain/terminrechner.ts` Terminrechner über `simulieren`/`rueckwaerts`,
+  * `domain/terminrechner.ts` Terminrechner über `simulieren`/`rueckwaerts` (ohne Projekt in
+    Arbeitstagen mit den Feiertagen Baden-Württembergs, abschaltbar; mit Projekt dessen freie Tage),
   * `domain/mailRegeln.ts` E-Mail-Regeln der Workflows (`MailRegel` in `types.ts`): Regeln stehen
     am Schritt (`mails`, „anstehen“ bzw. „abschluss“) und – für verschiedene E-Mails je Ausgang
     einer Entscheidung – an der Antwort (`Antwort.mails`), nicht als Verweis auf eine Antwort-ID

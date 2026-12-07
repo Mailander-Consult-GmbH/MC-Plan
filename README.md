@@ -1031,7 +1031,8 @@ Seite, Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
 * **Die Frist zählt ab dem tatsächlichen Eingang.** Sobald ein Schritt ansteht, erhält er einen
   **festen Eingang**: den Abschluss seines Vorgängers – nach einem parallelen Block den spätesten
   Abschluss der Zweige –, beim ersten Schritt den Start. **Soll = Eingang + Frist**, wahlweise in
-  Arbeitstagen (Mo–Fr, ohne hinterlegte Feiertage; das Soll fällt mindestens auf den nächsten
+  Arbeitstagen (Mo–Fr, ohne die hinterlegten Feiertage und freien Tage des Projekts – siehe
+  [Projekteinstellungen](#projekteinstellungen); das Soll fällt mindestens auf den nächsten
   Arbeitstag) oder Kalendertagen (Projekteinstellung *Zählweise*). Der erste Schritt erhält das *Eingang Soll* des Eintrags, falls
   hinterlegt. Der feste Eingang ändert sich danach nicht mehr von selbst; unter *Anpassen* lässt er
   sich ändern, auf Wunsch samt dem Eingang der Nachfolger.
@@ -1103,7 +1104,8 @@ Seite, Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
   wieder geöffnet, angepasst, eine Person gewählt oder eine E-Mail vorbereitet hat, Rücksprünge,
   geänderte Arbeitstage, Feiertage oder Eingang Soll (an den Läufen, deren Termine sich dadurch
   verschieben – nicht an einem Lauf, der mit derselben Änderung erst beginnt, etwa mit einem neuen
-  Index), einen berichtigten Index („Index des Planlaufs berichtigt: A → B“) und die Ablösung
+  Index; geänderte freie Tage in einer Zeile je Speichern, etwa „Projekt: 17 freie Tage ergänzt
+  (01.01.2026 bis 01.11.2027)“, bis zu drei Tage mit Datum), einen berichtigten Index („Index des Planlaufs berichtigt: A → B“) und die Ablösung
   durch einen neuen Index („Planlauf ersetzt durch Index … (Planänderung)“) –, neueste zuerst;
   berechnete Termine erscheinen dort nicht.
 * Ein Lauf kann mit Begründung **abgebrochen** werden – wahlweise **ersatzlos** oder mit **neuem
@@ -1204,8 +1206,10 @@ Der **Terminrechner** (Seitenleiste, unter *Projekte*) rechnet mit den Regeln de
 Fristen ab Eingang, parallele Zweige, Rücksprünge und Nachreichungen –, ohne einen Lauf anzulegen:
 **Rückwärts** vom Termin auf der Baustelle bis zur spätesten Übergabe des Planers (bzw. zum
 spätesten Start des Planlaufs, wenn der Workflow nicht mit *Eingang PLM* beginnt), **Vorwärts** vom
-Eingang der Planung bzw. Start bis zum Ende des Planlaufs. Eingaben: Projekt (Arbeitstage und
-Feiertage; ohne Projekt Mo–Fr ohne Feiertage), Workflow (übergreifend und Projektvarianten),
+Eingang der Planung bzw. Start bis zum Ende des Planlaufs. Eingaben: Projekt (Arbeitstage,
+Feiertage und freie Tage des Projekts; ohne Projekt Mo–Fr, in Arbeitstagen ohne die gesetzlichen
+Feiertage Baden-Württembergs – abschaltbar mit „Gesetzliche Feiertage Baden-Württemberg
+überspringen“, auch im Druck benannt), Workflow (übergreifend und Projektvarianten),
 Richtung, Datum, Fristen, ein **Szenario** (Antwort je Entscheidung im ersten Durchlauf, Vorgabe
 der Standardverlauf) und wahlweise ein **Zielschritt** statt des Endes. Die Zwischenergebnisse
 nennen je Schritt Eingang und Fristende, auf dem kritischen Weg „spätestens“, für die übrigen den
@@ -1556,13 +1560,44 @@ schmalen Fenster verkleinert sie die Blätter.
 [Projekte](#projekte)), die Karte **Fristenrechnung** (Grundlage der Soll-Termine und der Ampel:
 *Zählweise* „In Arbeitstagen rechnen (Mo–Fr, ohne Feiertage)“, *Vorlaufzeit „fällig“* – die
 Beschriftung nennt die Einheit, Arbeitstage bzw. Kalendertage, denn sie zählt wie die Fristen –
-und *Feiertage*, aufgelistet als TT.MM.JJJJ), die Karte **E-Mails** mit den Absenderangaben und
+und *Feiertage und freie Tage*, siehe unten), die Karte **E-Mails** mit den Absenderangaben und
 dem Verweis auf die Vorlagen sowie – wie im Reiter *Planläufe* – der **Export**. Unten stehen die Karten **Projekt archivieren** (mit **Archivieren**;
 sie steht nur, wenn es etwas zu archivieren gibt – das Projekt also nicht schon archiviert und dem
 Projektregister bekannt ist, siehe [Gemeinsame Projekte](#gemeinsame-projekte)) und
 **Projekt löschen** (danach erscheint die Projektliste). Die
 **E-Mail-Texte** (Betreff und Text) werden projektübergreifend unter
 **Einstellungen › Vorlagen** in der Seitenleiste gepflegt; dort liegen auch die Excel-Vorlagen für die Importe.
+
+**Feiertage und freie Tage.** Wer in Arbeitstagen rechnet, braucht die Feiertage – sonst zählen sie
+als Arbeitstage, und die Soll-Termine fallen zu früh. Es gelten immer die **gesetzlichen Feiertage
+Baden-Württembergs** (Neujahr, Heilige Drei Könige, Karfreitag, Ostermontag, Tag der Arbeit,
+Christi Himmelfahrt, Pfingstmontag, Fronleichnam, Tag der Deutschen Einheit, Allerheiligen, 1. und
+2. Weihnachtsfeiertag; die beweglichen nach der Osterformel). Die Liste steht je Jahr, Feiertage mit
+Namen („06.01. Heilige Drei Könige“), eingetragene Zeiträume zusammengefasst und blau („23.12.2026 –
+08.01.2027 frei (10 Tage)“); jeder Eintrag lässt sich mit dem Kreuz entfernen, ein Zeitraum als
+Ganzes (die Feiertage darin bleiben).
+* **Feiertage übernehmen …** – Dialog mit den Jahren (laufendes bis drittes folgendes, vorgewählt
+  das laufende und das nächste); er zeigt jeden Feiertag mit Wochentag und Stand („wird ergänzt“,
+  „schon eingetragen“, „Samstag – zählt ohnehin nicht“) und darunter **Was sich verschiebt**: die
+  offenen Schritte laufender Planläufe des Projekts, die damit ein anderes Soll bekommen (bisher →
+  neu), dazu die Zahl erledigter Schritte mit neuem Soll. Im Terminnachweis wird eine solche
+  Verschiebung keiner Seite zugerechnet: Das Ende des Basisplans bleibt stehen, der Unterschied
+  erscheint als „Nicht erklärt“, bis jemand dort „Basis neu festlegen …“ wählt; frühere Durchläufe
+  eines Schritts zeigen ihn als „Kalender geändert“. Übernehmen ist eine Änderung mit einer Zeile im
+  Protokoll jedes laufenden Planlaufs.
+* **Zeitraum hinzufügen …** – „Von“ und „Bis“ (für einen Tag „Bis“ leer lassen), etwa für eine
+  Betriebsruhe; eingetragen werden die Tage von Montag bis Freitag, mit derselben Vorschau. Ob ein
+  solcher Zeitraum die Fristen tatsächlich verlängert, entscheidet, wer ihn einträgt – KaPlan trägt
+  nichts von selbst ein.
+* Ein **neues Projekt** (*Neues Projekt*, *Übernehmen in Planlaufmanagement*) und die Demodaten
+  beginnen mit den Feiertagen des laufenden und der zwei folgenden Jahre. Vorhandene Projekte
+  ändert KaPlan nicht still – das verschöbe laufende Planläufe. Fehlt einem Projekt, das in
+  Arbeitstagen rechnet, für das laufende oder nächste Jahr jeder Feiertag, weist ein Hinweis in den
+  Projekteinstellungen und oben im Reiter *Planläufe* darauf hin („Für 2026 und 2027 sind keine
+  Feiertage eingetragen – …“, mit *Feiertage übernehmen …*).
+* Gespeichert werden die Tage im vorhandenen Feld der Projekteinstellungen (`settings.feiertage`),
+  nur Montag bis Freitag; einen Zeitraum gibt es nur in der Anzeige. Sicherung und Abgleich führen
+  das Feld wie bisher als Teil der Einstellungen.
 Im Editor erscheinen Platzhalter als farbige **Bausteine** mit verständlicher Beschriftung
 („Anrede“, „Plannummer“, „Soll-Termin“, „SharePoint Eingang“ …) statt als `{{schluessel}}`;
 gespeichert wird weiterhin der Text mit `{{schluessel}}`. Farbige Knöpfe unter
@@ -2430,7 +2465,8 @@ src/
                  einklappbar (useSeitenleiste, SeitenleisteKnopf, SeitenleisteGriff)
     speicher.ts  Rohkopien im localStorage: anlegen vor dem Einspielen, bei vollem Speicher
                  einzeln räumen (nachRaeumenSpeichern)
-    dates.ts     Fristen- und Datumsrechnung
+    dates.ts     Fristen- und Datumsrechnung, Osterformel und gesetzliche Feiertage
+                 Baden-Württembergs (ostersonntag, feiertageBadenWuerttemberg)
     xlsx.ts      Erzeugt Excel-Arbeitsmappen ohne externe Abhängigkeit (mit Zellformaten)
     xlsxLesen.ts Liest Excel- und CSV-Listen für die Importe (Zahlenformate aus Nullen wie „00000“
                  behalten führende Nullen; datumPruefen unterscheidet unlesbare (auch ein
@@ -2477,6 +2513,8 @@ src/
                      Einfügestellen
         zaehlweise.ts  Zählweise der Fristen (Arbeits- oder Kalendertage nach Projekt): Zählen,
                      Texte mit Einheit („5 Arbeitstage überfällig“), Vorlaufzeit „fällig“
+        feiertage.ts Freie Tage eines Projekts: Vorgabe für neue Projekte, Zeiträume, Anzeige,
+                     Hinweis bei fehlenden Feiertagen, Vorschau der Verschiebungen
         engine.ts    Fristenrechnung ab dem tatsächlichen Eingang, Rücksprung mit Historie,
                      Ampel, Verzug, gewichteter Fortschritt, To-Dos, Zuständigkeiten
                      (zustaendigeRolle, kontaktFuerRolleUndGewerk; rolleFuerSchritt für die Seite)
@@ -2534,7 +2572,8 @@ src/
                      SammelErinnern, PlanlisteAktionen (Sammelaktionen und die Rückfragen zum Löschen,
                      auch einzeln), AbbruchDialog („Planlauf abbrechen“), NeuerIndexDialog
                      („Neuer Index …“ und die Rückfrage „Index geändert“), IndexStaende
-                     (Planläufe eines Eintrags je Index), SeiteAuswahl, FunktionsFelder
+                     (Planläufe eines Eintrags je Index), FreieTage (Feiertage und freie Tage
+                     in den Projekteinstellungen, Dialoge, Hinweis), SeiteAuswahl, FunktionsFelder
                      (Dialog einer Funktion), FunktionsListe (Zelle einer Funktion in den Listen),
                      workflowAuswahl.ts (Workflow-Auswahl: Projektvarianten zuerst, zuletzt
                      verwendeter vorgewählt) …)
