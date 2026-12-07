@@ -323,9 +323,13 @@ export function schemaHinweise(eintrag: Pick<PlanDocument, 'kind' | 'nummer'>, p
   return hatSchema(pc) && codierungGeprueft(eintrag.kind) ? plancodePruefen(eintrag.nummer, pc) : [];
 }
 
-/** Schlüssel einer Codierung für den Vergleich: ohne Leerzeichen am Rand, ohne „.pdf“, ohne Groß-/Kleinschreibung. */
+/**
+ * Schlüssel einer Codierung für den Vergleich: ohne Leerzeichen am Rand, ohne
+ * „.pdf“ (samt Leerzeichen davor – „NK-KIB-PV-001 .PDF“ ist „nk-kib-pv-001“),
+ * ohne Groß-/Kleinschreibung.
+ */
 export function codierungSchluessel(nummer: string): string {
-  return nummer.trim().replace(/\.pdf$/i, '').toLowerCase();
+  return nummer.trim().replace(/\s*\.pdf$/i, '').toLowerCase();
 }
 
 /**
