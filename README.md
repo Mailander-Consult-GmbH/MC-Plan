@@ -1208,8 +1208,9 @@ Seite, Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
   wieder geöffnet, angepasst, eine Person gewählt oder eine E-Mail vorbereitet hat, Rücksprünge,
   geänderte Arbeitstage, Feiertage oder Eingang Soll (an den Läufen, deren Termine sich dadurch
   verschieben – nicht an einem Lauf, der mit derselben Änderung erst beginnt, etwa mit einem neuen
-  Index; geänderte freie Tage in einer Zeile je Speichern, etwa „Projekt: 17 freie Tage ergänzt
-  (01.01.2026 bis 01.11.2027)“, bis zu drei Tage mit Datum), einen berichtigten Index („Index des Planlaufs berichtigt: A → B“) und die Ablösung
+  Index; geänderte freie Tage in einer Zeile je Speichern, bis zu drei Tage mit Datum, mehr
+  gegliedert wie die Liste der Einstellungen – etwa „Projekt: 17 freie Tage ergänzt: Feiertage 2026
+  und 2027“ oder „… ergänzt: Zeitraum 23.12.2026 bis 08.01.2027, 03.03.2027“), einen berichtigten Index („Index des Planlaufs berichtigt: A → B“) und die Ablösung
   durch einen neuen Index („Planlauf ersetzt durch Index … (Planänderung)“) –, neueste zuerst;
   berechnete Termine erscheinen dort nicht.
 * Ein Lauf kann mit Begründung **abgebrochen** werden – wahlweise **ersatzlos** oder mit **neuem
