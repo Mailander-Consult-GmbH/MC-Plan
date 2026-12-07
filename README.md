@@ -1348,8 +1348,10 @@ wählt die Pläne unter sich mit, ein mitlaufender Plan sein Verzeichnis. Ist im
 ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Zwei Umfänge:
 
 * **Kurzfassung** – als PDF genau die Angaben der Planlaufliste: Aktueller Stand, Nächster
-  Schritt (bei parallelen Zweigen alle anstehenden), Zuständig, Fortschritt und Status; in Excel
-  nach Planpaket, Plancode, Stand und Frist (siehe unten).
+  Schritt (bei parallelen Zweigen alle anstehenden), Zuständig, Fortschritt und Status, dazu als
+  letzte Spalte **Maßnahmen** – die Bemerkung des Eintrags –, sobald ein gewählter Eintrag eine
+  hat; in Excel nach Planpaket, Plancode, Stand und Frist mit denselben Angaben zu Zuständig,
+  Fortschritt, Status und Maßnahmen (siehe unten).
 * **Langfassung** – je Planlauf zusätzlich alle bereits durchlaufenen und alle ausstehenden
   Schritte mit Verantwortlichen, Durchlauf, Eingang, Soll, Ist, Verzug und Seite; frühere
   Durchläufe stehen als eigene graue Zeilen, voraussichtliche Termine kursiv. Bei einem
@@ -1364,10 +1366,14 @@ Beides jeweils als **Excel** (.xlsx, ohne zusätzliche Programmbibliothek erzeug
 über den Druckdialog des Browsers („Als PDF sichern“). Das PDF der Kurzfassung sieht aus wie die
 Planlaufliste im Programm – ohne Schaltflächen für E-Mail, Erledigt oder Auf-/Zuklappen.
 
-Die **Kurzfassung in Excel** nennt in A1 das Projekt („Projekt: …“) und in A2 den Stand („Stand:
-TT.MM.JJJJ“). Darunter steht je Zeile der Planlaufliste eine Zeile mit den Spalten *Planpaket*
-(„ohne Planpaket“, wenn keines) · *Plancode* · *Index/Ausgabe* · *Titel* · *Gewerk* · *Aktueller
-Stand* · *Datum* · *Nächster Schritt* · *Frist*. Laufende Planläufe stehen zuerst; abgeschlossene
+Die **Kurzfassung in Excel** nennt in A1 das Projekt mit Projektnummer („Projekt: 2026-014 ·
+Ausbaustrecke Nordkreuz“) und in A2 den Stand („Stand: TT.MM.JJJJ“). Darunter steht je Zeile der
+Planlaufliste eine Zeile mit den Spalten *Planpaket* („ohne Planpaket“, wenn keines) · *Plancode* ·
+*Index/Ausgabe* · *Titel* · *Gewerk* · *Aktueller Stand* · *Datum* · *Nächster Schritt* · *Frist* ·
+*Zuständig* (je anstehendem Schritt „Person (Funktion)“, ohne Person „keine Person (…)“) ·
+*Fortschritt* (Prozentzahl) · *Status* (wie in der Liste, etwa „Überfällig“) · *Maßnahmen* (die
+Bemerkung des Eintrags, umbrochen; bei abgebrochenen Läufen leer – die Bemerkung gilt dem heutigen
+Index). Zuständig, Fortschritt, Status und Maßnahmen stammen aus denselben Zeilenwerten wie das PDF. Laufende Planläufe stehen zuerst; abgeschlossene
 folgen gesondert unter **Abgeschlossen (n)** grün hinterlegt, abgebrochene unter **Abgebrochen (n)**
 grau – jeweils in der Reihenfolge der Liste. Datum und Frist sind echte Excel-Daten; eine fällige
 Frist ist orange, eine überfällige rot hinterlegt. Ein mitlaufender Plan nennt in *Aktueller Stand*
