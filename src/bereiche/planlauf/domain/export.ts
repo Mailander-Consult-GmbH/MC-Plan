@@ -10,9 +10,12 @@
  *
  * Kurzfassung: Die PDF-Fassung gibt die Tabelle der Übersicht so wieder, wie
  * sie im Programm erscheint (ohne Schaltflächen) – Aktueller Stand, Nächster
- * Schritt, Zuständig, Fortschritt und Status. In Excel ist sie ein formatiertes
+ * Schritt, Zuständig, Fortschritt und Status, dazu „Maßnahmen“ (die Bemerkung
+ * des Eintrags), sobald ein Eintrag eine hat. In Excel ist sie ein formatiertes
  * Blatt mit Planpaket, Plancode, Index/Ausgabe, Titel, Gewerk, Aktuellem Stand,
- * Datum, Nächstem Schritt und Frist (kurzBlatt). Stehen in parallelen Zweigen
+ * Datum, Nächstem Schritt, Frist, Zuständig, Fortschritt, Status und Maßnahmen
+ * (kurzBlatt) – Zuständig, Fortschritt, Status und Maßnahmen aus denselben
+ * Zeilenwerten wie im PDF (`zeilenWerte`). Stehen in parallelen Zweigen
  * mehrere Schritte an, nennt „Nächster Schritt“ alle. Langfassung: je Planlauf
  * alle durchlaufenen und ausstehenden Schritte mit Durchlauf, Eingang, Soll,
  * Ist, Verzug und Seite; frühere Durchläufe (vor einem Rücksprung bzw. vor dem
@@ -240,6 +243,8 @@ interface ZeilenWerte {
   abbruch: { wann: string; wie: string } | null;
   /** Farbe der Bezeichnung wie in der Übersicht. */
   farbe: '' | 'eingang' | 'fertig' | 'verworfen';
+  /** Spalte „Maßnahmen“: die Bemerkung des Eintrags – nicht bei abgebrochenen Läufen (sie gilt dem heutigen Index). */
+  massnahmen: string;
 }
 
 function personText(data: AppData, step: RunStep | undefined): string {
@@ -270,6 +275,7 @@ function zeilenWerte(data: AppData, project: Project, zeile: BerichtZeile): Zeil
       hinweis: `${zeile.anzahl} ${zeile.anzahl === 1 ? 'laufender Plan' : 'laufende Pläne'}`,
       abbruch: null,
       farbe: '',
+      massnahmen: v.bemerkung.trim(),
     };
   }
   if (zeile.art === 'mitlaufend') {
@@ -289,6 +295,7 @@ function zeilenWerte(data: AppData, project: Project, zeile: BerichtZeile): Zeil
       hinweis: 'läuft im Planlauf des Verzeichnisses mit',
       abbruch: null,
       farbe: '',
+      massnahmen: p.bemerkung.trim(),
     };
   }
   const { run, doc } = zeile.eintrag;
@@ -327,7 +334,13 @@ function zeilenWerte(data: AppData, project: Project, zeile: BerichtZeile): Zeil
     hinweis: abbruch ? `${abbruch.wann} · ${abbruch.wie}` : '',
     abbruch,
     farbe: abgebrochen ? 'verworfen' : run.status === 'abgeschlossen' ? 'fertig' : wartetAufEingang(run, schritte) ? 'eingang' : '',
+    massnahmen: abgebrochen ? '' : (doc?.bemerkung ?? '').trim(),
   };
+}
+
+/** Zuständig für einen anstehenden Schritt: „Person (Funktion)“, ohne Person „keine Person (Funktion)“. */
+function zustaendigText(s: ZeilenWerte['schritte'][number]): string {
+  return `${s.person || 'keine Person'} (${s.funktion || 'ohne Funktion'})`;
 }
 
 /** Planverzeichnis einer Zeile (bei Plänen ihr Verzeichnis, bei Verzeichnissen sie selbst). */
@@ -358,6 +371,11 @@ const EXCEL = {
   ueberfaellig: { rahmen: true, fuellung: 'D93025', farbe: 'FFFFFF', fett: true },
 } satisfies Record<string, Stil>;
 
+/** Projekt im Kopf (A1) – mit Projektnummer, wie der Kopf der PDF-Fassung. */
+function projektKopf(project: Project): string {
+  return `Projekt: ${[project.nummer.trim(), project.name.trim()].filter(Boolean).join(' · ')}`;
+}
+
 const KURZ_KOPF = [
   'Planpaket',
   'Plancode',
@@ -368,15 +386,21 @@ const KURZ_KOPF = [
   'Datum',
   'Nächster Schritt',
   'Frist',
+  'Zuständig',
+  'Fortschritt',
+  'Status',
+  'Maßnahmen',
 ];
 
 /**
- * Kurzfassung als Excel-Blatt: in A1 das Projekt, in A2 der Stand, darunter je
- * Zeile der Übersicht eine Zeile. Laufende Planläufe stehen zuerst, danach
+ * Kurzfassung als Excel-Blatt: in A1 das Projekt mit Nummer, in A2 der Stand,
+ * darunter je Zeile der Übersicht eine Zeile. Laufende Planläufe stehen zuerst, danach
  * gesondert die abgeschlossenen (grün) und die abgebrochenen (grau) – jeweils
  * in der Reihenfolge der Übersicht. Datum und Frist sind echte Excel-Daten; die
  * Frist ist bei fälligen Schritten orange, bei überfälligen rot hinterlegt.
- * Verzeichnisklammern laufen selbst nicht und fehlen – ihre Pläne stehen mit
+ * Zuständig nennt je anstehendem Schritt Person und Funktion, Fortschritt ist
+ * eine Prozentzahl, Status der Text der Übersicht, Maßnahmen die Bemerkung des
+ * Eintrags – wie im PDF. Verzeichnisklammern laufen selbst nicht und fehlen – ihre Pläne stehen mit
  * eigenem Lauf in der Liste.
  */
 export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>): Blatt {
@@ -421,6 +445,8 @@ export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
       }
       // Ein abgebrochener Lauf trägt seinen eigenen Index
       const index = zeile.art === 'lauf' && run.status === 'abgebrochen' ? run.index : (doc?.index ?? '');
+      // Zuständig, Fortschritt, Status und Maßnahmen wie in der PDF-Fassung
+      const w = zeilenWerte(data, project, zeile);
 
       bloecke[run.status].push([
         zelle(paketDerZeile(data, zeile)?.titel ?? 'ohne Planpaket'),
@@ -432,13 +458,17 @@ export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
         zelle(datum, grund, true),
         zelle(naechster),
         frist,
+        zelle(w.schritte.map(zustaendigText).join('; ')),
+        w.pct === null ? zelle('') : { wert: w.pct / 100, stil: { ...grund, zahlenformat: '0%', rechts: true } },
+        zelle(w.status?.text ?? ''),
+        zelle(w.massnahmen, { ...grund, umbruch: true }),
       ]);
     }
   }
 
   const letzte = spalte(KURZ_KOPF.length - 1);
   const zeilen: Zelle[][] = [
-    [{ wert: `Projekt: ${project.name}`, stil: EXCEL.titel }],
+    [{ wert: projektKopf(project), stil: EXCEL.titel }],
     [{ wert: `Stand: ${formatDate(today())}`, stil: EXCEL.stand }],
     [],
     KURZ_KOPF.map((titel) => ({ wert: titel, stil: EXCEL.kopf })),
@@ -460,7 +490,7 @@ export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
     name: UMFANG_LABEL.kurz,
     zeilen,
     kopfzeileFett: false,
-    spaltenbreiten: [28, 28, 14, 44, 10, 36, 12, 36, 12],
+    spaltenbreiten: [28, 28, 14, 44, 10, 36, 12, 36, 12, 34, 11, 24, 40],
     zusammenfassen,
     fixierteZeilen: 4,
     querformat: true,
@@ -812,7 +842,11 @@ export const EXPORT_STIL = `
   .schritt + .schritt { margin-top: 1.2mm; }
   .kursiv { font-style: italic; }
   tr.frueher td, tr.entfaellt td { color: #8e8e93; }
+  td.massnahmen { min-width: 38mm; max-width: 60mm; }
 `;
+
+/** Mehrzeiliger Text (etwa die Bemerkung eines Eintrags) für eine Tabellenzelle. */
+const mehrzeiligerText = (text: string) => html(text).replace(/\n/g, '<br>');
 
 /** Einzug der ersten Spalte – wie in der Übersicht rücken Einträge unter Gruppenzeilen ein. */
 const AUSRICHTUNG = (ebene: number, eingerueckt: boolean) => `padding-left:${(eingerueckt ? 6 : 2.5) + ebene * 6}mm`;
@@ -834,10 +868,18 @@ function bezeichnung(w: ZeilenWerte, fett = true): string {
   }<div><span class="${fett ? 'titel' : 'klein'}">${html(w.titel)}</span>${w.zusatz ? `<span class="klein grau"> · ${html(w.zusatz)}</span>` : ''}</div></span></span>`;
 }
 
-/** Kurzfassung als HTML-Tabelle – wie die Tabelle im Reiter „Planläufe“. */
+/**
+ * Kurzfassung als HTML-Tabelle – wie die Tabelle im Reiter „Planläufe“; die
+ * Spalte „Maßnahmen“ (Bemerkung des Eintrags) nur, wenn ein Eintrag eine hat.
+ */
 function kurzHtml(data: AppData, project: Project, bericht: Bericht): string {
+  const werte = new Map(bericht.gruppen.flatMap((g) => g.zeilen.map((z) => [z, zeilenWerte(data, project, z)] as const)));
+  const mitMassnahmen = [...werte.values()].some((w) => w.massnahmen);
+  const spalten = mitMassnahmen ? 8 : 7;
+  /** Zelle „Maßnahmen“ am Zeilenende – leer, wo es keine gibt. */
+  const massnahmen = (text: string) => (mitMassnahmen ? `<td class="klein massnahmen">${mehrzeiligerText(text)}</td>` : '');
   const kopf = `<thead><tr><th>Plan / Planverzeichnis</th><th>Gewerk</th><th>Aktueller Stand</th>
-    <th>Nächster Schritt</th><th>Zuständig</th><th>Fortschritt</th><th>Status</th></tr></thead>`;
+    <th>Nächster Schritt</th><th>Zuständig</th><th>Fortschritt</th><th>Status</th>${mitMassnahmen ? '<th>Maßnahmen</th>' : ''}</tr></thead>`;
   const zeilen = bericht.gruppen
     .map((gruppe) => {
       const imPaket = bericht.mitPaketen;
@@ -850,26 +892,26 @@ function kurzHtml(data: AppData, project: Project, bericht: Bericht): string {
           <td class="klein mittel">${html(p.gewerk || '–')}</td>
           <td class="klein grau" colspan="3">Planpaket · ${gruppe.laeufe} ${gruppe.laeufe === 1 ? 'laufender Eintrag' : 'laufende Einträge'}</td>
           <td>${balken(gruppe.stand?.pct ?? 0)}</td>
-          <td>${gruppe.stand ? badge(standAnzeige(gruppe.stand)) : ''}</td></tr>`;
+          <td>${gruppe.stand ? badge(standAnzeige(gruppe.stand)) : ''}</td>${massnahmen(p.bemerkung.trim())}</tr>`;
       } else if (gruppe.art === 'ohne-paket' && bericht.mitPaketen) {
-        kopfzeile = `<tr class="paket"><td colspan="7" class="klein mittel">Ohne Planpaket · ${gruppe.laeufe} ${gruppe.laeufe === 1 ? 'Eintrag' : 'Einträge'}</td></tr>`;
+        kopfzeile = `<tr class="paket"><td colspan="${spalten}" class="klein mittel">Ohne Planpaket · ${gruppe.laeufe} ${gruppe.laeufe === 1 ? 'Eintrag' : 'Einträge'}</td></tr>`;
       } else if (gruppe.art === 'abgebrochen') {
-        kopfzeile = `<tr class="paket"><td colspan="7" class="klein mittel">Abgebrochen · ${gruppe.laeufe} ${gruppe.laeufe === 1 ? 'Planlauf' : 'Planläufe'}</td></tr>`;
+        kopfzeile = `<tr class="paket"><td colspan="${spalten}" class="klein mittel">Abgebrochen · ${gruppe.laeufe} ${gruppe.laeufe === 1 ? 'Planlauf' : 'Planläufe'}</td></tr>`;
       }
       const inhalt = gruppe.zeilen
         .map((zeile) => {
-          const w = zeilenWerte(data, project, zeile);
+          const w = werte.get(zeile)!;
           const klassen = [zeile.ebene > 0 && zeile.art === 'mitlaufend' ? 'unter' : '', w.farbe].filter(Boolean).join(' ');
           const erste = `<td style="${AUSRICHTUNG(zeile.ebene, imPaket)}">${bezeichnung(w, zeile.art !== 'mitlaufend')}</td>`;
           const gewerk = `<td class="klein mittel">${html(w.gewerk || '–')}</td>`;
           if (zeile.art === 'mitlaufend') {
-            return `<tr class="${klassen}">${erste}${gewerk}<td class="klein grau" colspan="3">${html(w.hinweis)}</td><td></td><td></td></tr>`;
+            return `<tr class="${klassen}">${erste}${gewerk}<td class="klein grau" colspan="3">${html(w.hinweis)}</td><td></td><td></td>${massnahmen(w.massnahmen)}</tr>`;
           }
           if (zeile.art === 'klammer') {
-            return `<tr class="${klassen}">${erste}${gewerk}<td class="klein grau" colspan="3">${html(w.hinweis)}</td><td>${balken(w.pct ?? 0)}</td><td>${badge(w.status)}</td></tr>`;
+            return `<tr class="${klassen}">${erste}${gewerk}<td class="klein grau" colspan="3">${html(w.hinweis)}</td><td>${balken(w.pct ?? 0)}</td><td>${badge(w.status)}</td>${massnahmen(w.massnahmen)}</tr>`;
           }
           if (w.abbruch) {
-            return `<tr class="${klassen}">${erste}${gewerk}<td class="klein grau" colspan="4"><div>${html(w.abbruch.wann)}</div><span class="klein">${html(w.abbruch.wie)}</span></td><td>${badge(w.status)}</td></tr>`;
+            return `<tr class="${klassen}">${erste}${gewerk}<td class="klein grau" colspan="4"><div>${html(w.abbruch.wann)}</div><span class="klein">${html(w.abbruch.wie)}</span></td><td>${badge(w.status)}</td>${massnahmen(w.massnahmen)}</tr>`;
           }
           const zweizeilig = (oben: string, unten: string) =>
             `<td class="klein"><div>${html(oben)}</div><span class="klein grau">${html(unten)}</span></td>`;
@@ -884,7 +926,7 @@ function kurzHtml(data: AppData, project: Project, bericht: Bericht): string {
             w.stand ? zweizeilig(w.stand.name, w.stand.datum || 'ohne Datum') : '<td class="klein grau">–</td>'
           }${mehrzeilig(w.schritte.map((s) => [s.name, s.frist]))}${mehrzeilig(
             w.schritte.map((s) => [s.funktion || '–', s.person || 'keine Person']),
-          )}<td>${balken(w.pct)}</td><td>${badge(w.status)}</td></tr>`;
+          )}<td>${balken(w.pct)}</td><td>${badge(w.status)}</td>${massnahmen(w.massnahmen)}</tr>`;
         })
         .join('');
       return kopfzeile + inhalt;

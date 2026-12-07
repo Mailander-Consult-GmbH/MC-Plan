@@ -3,7 +3,8 @@
  * den Druckdialog).
  *
  * Kurzfassung: als PDF genau die Angaben der Übersicht im Reiter „Planläufe“,
- * in Excel ein formatiertes Blatt nach Planpaket, Plancode, Stand und Frist.
+ * in Excel ein formatiertes Blatt nach Planpaket, Plancode, Stand und Frist mit
+ * Zuständig, Fortschritt, Status und Maßnahmen (Bemerkung des Eintrags).
  * Langfassung: zusätzlich alle durchlaufenen und ausstehenden Schritte.
  * Die Auswahl der Einträge ist wie die Übersicht nach Planpaketen gegliedert;
  * gewählt wird je Planlauf bzw. mitlaufendem Plan. Ein Verzeichnis wählt die
@@ -178,7 +179,7 @@ export function ExportDialog({
           />
           <span className="hint">
             {umfang === 'kurz'
-              ? 'Als PDF genau die Angaben des Reiters „Planläufe“ wie im Programm: Aktueller Stand, Nächster Schritt, Zuständig, Fortschritt und Status. In Excel die Spalten Planpaket, Plancode, Index/Ausgabe, Titel, Gewerk, Aktueller Stand, Datum, Nächster Schritt und Frist; abgeschlossene Planläufe grün und abgebrochene grau gesondert am Ende.'
+              ? 'Als PDF genau die Angaben des Reiters „Planläufe“ wie im Programm: Aktueller Stand, Nächster Schritt, Zuständig, Fortschritt und Status, dazu die Bemerkung der Einträge als „Maßnahmen“, sofern eine eingetragen ist. In Excel die Spalten Planpaket, Plancode, Index/Ausgabe, Titel, Gewerk, Aktueller Stand, Datum, Nächster Schritt, Frist, Zuständig, Fortschritt, Status und Maßnahmen; abgeschlossene Planläufe grün und abgebrochene grau gesondert am Ende.'
               : 'Je Planlauf alle bereits durchlaufenen und alle ausstehenden Schritte mit Durchlauf, Verantwortlichen, Seite, Eingang, Soll, Ist und Verzug – frühere Durchläufe als eigene Zeilen, gegliedert nach Planpaketen.'}
           </span>
         </Field>
