@@ -4,12 +4,18 @@
  */
 export type ISODate = string;
 
+/**
+ * Einmal angelegt: `toLocaleDateString` legt bei jedem Aufruf ein neues
+ * Format an – in langen Listen spürbar langsam.
+ */
+const DATUM_FORMAT = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
 /** Formatiert ein ISO-Datum als "14.03.2026". */
 export function formatDate(iso: ISODate | null | undefined): string {
   if (!iso) return '–';
   const d = parseISO(iso);
   if (!d) return '–';
-  return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return DATUM_FORMAT.format(d);
 }
 
 /** Formatiert ein ISO-Datum kurz als "14. Mär". */
