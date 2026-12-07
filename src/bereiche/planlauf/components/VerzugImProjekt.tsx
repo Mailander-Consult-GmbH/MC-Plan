@@ -8,7 +8,9 @@
  * Ansicht).
  *
  * Die Summe der Verzugstage ist kein Projektverzug; terminkritisch ist der
- * größte Verzug je Planpaket – das sagt die Karte ausdrücklich.
+ * größte Verzug je Planpaket – das sagt die Karte ausdrücklich. Einen Lauf
+ * nennt sie (wie Gruppenzeilen und Excel) nur, wenn er im Verzug ist; sonst
+ * „im Plan“ oder „… früher“ mit „kein Planlauf im Verzug“.
  *
  * „Verzug im Projekt als Excel“ gibt die Blätter „Je Seite“ (mit der
  * Gliederung je Firma), „Je Planpaket“, „Je Gewerk“, „Je Planlauf“, „Posten“
@@ -23,7 +25,7 @@ import {
   type VerzugGruppe,
   type VerzugSummen,
 } from '../domain/nachweis';
-import { tageEinheit, tageText } from '../domain/zaehlweise';
+import { basisVerzugText, tageEinheit, tageText } from '../domain/zaehlweise';
 import { EMAIL_ANLASS_LABEL, RUN_STATUS_LABEL, SEITE_LABEL, type Project, type Seite } from '../domain/types';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
@@ -103,9 +105,15 @@ export function VerzugImProjekt({ project }: { project: Project }) {
         <div className="pl-summen">
           <Kennzahl
             label="Größter Verzug eines Planlaufs"
-            wert={pn.groessterVerzug === null ? '–' : tageText(pn.groessterVerzug, at)}
+            wert={basisVerzugText(pn.groessterVerzug, at)}
             ton={pn.groessterVerzug !== null && pn.groessterVerzug > 0 ? 'rot' : ''}
-            sub={pn.groessterLauf ? `${pn.groessterLauf.name} – terminkritisch` : undefined}
+            sub={
+              pn.groessterLauf
+                ? `${pn.groessterLauf.name} – terminkritisch`
+                : pn.groessterVerzug !== null
+                  ? 'kein Planlauf im Verzug'
+                  : undefined
+            }
           />
           <Kennzahl
             label="Summe der Verzugstage"

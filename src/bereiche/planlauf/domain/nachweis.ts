@@ -1124,6 +1124,7 @@ export interface VerzugGruppe {
   verzugstage: number;
   /** Größter Gesamtverzug eines Laufs der Gruppe (abgebrochene Läufe haben keinen); bei der Firma null. */
   groessterVerzug: number | null;
+  /** Der Lauf dazu – nur, wenn er im Verzug ist (`groessterVerzug` > 0); sonst null. */
   groessterLauf: PlanRun | null;
 }
 
@@ -1135,8 +1136,9 @@ export interface ProjektNachweis {
   /** Je Seite über alle Läufe. */
   summen: VerzugSummen;
   verzugstage: number;
-  /** Der größte Verzug eines Laufs im Projekt – die terminkritische Zahl. */
+  /** Der größte Verzug eines Laufs im Projekt – die terminkritische Zahl (0 oder weniger: kein Lauf im Verzug). */
   groessterVerzug: number | null;
+  /** Der terminkritische Lauf – nur, wenn er im Verzug ist (`groessterVerzug` > 0); sonst null. */
   groessterLauf: PlanRun | null;
   /** Je Planpaket, mit dem größten Verzug darin – der größte zuerst. */
   jePaket: VerzugGruppe[];
@@ -1241,7 +1243,14 @@ export function projektNachweis(
         g.groessterLauf = l.run;
       }
     }
-    return [...gruppen.values()].map((g) => ({ ...g, verzugstage: verzugstageVon(g.summen) })).sort(gruppenVergleich);
+    return [...gruppen.values()]
+      .map((g) => ({
+        ...g,
+        verzugstage: verzugstageVon(g.summen),
+        // Ein Lauf ohne Verzug ist nicht „der mit dem größten Verzug“.
+        groessterLauf: g.groessterVerzug !== null && g.groessterVerzug > 0 ? g.groessterLauf : null,
+      }))
+      .sort(gruppenVergleich);
   };
 
   const jePaket = gruppieren((l) => {
@@ -1306,7 +1315,7 @@ export function projektNachweis(
     summen,
     verzugstage: verzugstageVon(summen),
     groessterVerzug: groesster?.tage ?? null,
-    groessterLauf: groesster?.run ?? null,
+    groessterLauf: groesster && groesster.tage > 0 ? groesster.run : null,
     jePaket,
     jeGewerk,
     jeFirma,
