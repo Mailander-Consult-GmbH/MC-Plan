@@ -2,8 +2,10 @@
  * Karte „Terminnachweis“ eines Planlaufs (domain/nachweis.ts): Verzug gegenüber
  * dem Basisplan, je Ausführung aufgeschlüsselt und den Seiten zugerechnet.
  * Dazu die Zuordnung von Hand (Tage je Seite mit Grund), die Ursache der
- * Nacharbeit je Entscheidung, „Basis neu festlegen …“ und der Nachweis als
- * Excel-Datei (Blätter Ausführungen, Verzug je Seite, Erinnerungen, Protokoll).
+ * Nacharbeit je Entscheidung (mit ablehnendem Bericht und Grund, wenn beim
+ * Erledigen erfasst – nacharbeitAngaben), „Basis neu festlegen …“ und der
+ * Nachweis als Excel-Datei (Blätter Ausführungen, Verzug je Seite,
+ * Erinnerungen, Protokoll).
  *
  * Dialoge merken sich nur Schlüssel bzw. IDs und lesen nach jedem Store-Update
  * frisch aus dem übergebenen Nachweis bzw. Lauf.
@@ -34,7 +36,23 @@ import { Badge, Callout, Card, CardHeader, Field, Modal, Select, TextArea, TextI
 import { Icon } from '../../../shared/icons';
 import { Kennzahl, SeiteBadge, WEG_LABEL, zeitpunktText } from './common';
 import { eintragArt, emailWeg } from '../domain/vermerke';
+import { nacharbeitAngaben } from '../domain/abschluss';
 import './planlauf.css';
+
+/**
+ * Ablehnender Bericht und Grund einer Ausführung mit Nacharbeit-Antwort in
+ * einer Zeile – aus dem Schritt (laufender Durchlauf) bzw. seiner Historie;
+ * leer ohne Angaben.
+ */
+function nacharbeitText(run: PlanRun, a: Pick<NachweisAusfuehrung, 'stepId' | 'durchlauf' | 'blockDurchgang'>): string {
+  const s = run.steps.find((x) => x.id === a.stepId);
+  if (!s) return '';
+  const quelle =
+    (s.durchlauf ?? 1) === a.durchlauf && (s.blockDurchgang ?? 1) === a.blockDurchgang
+      ? s
+      : (s.historie ?? []).find((h) => h.durchlauf === a.durchlauf && (h.blockDurchgang ?? 1) === a.blockDurchgang);
+  return quelle ? nacharbeitAngaben(quelle).join(' · ') : '';
+}
 
 const SEITEN = Object.keys(SEITE_LABEL) as Seite[];
 
@@ -216,6 +234,7 @@ export function TerminnachweisKarte({
                 <span>
                   Antwort „{a.antwort ?? '–'}“{a.ist ? ` am ${formatDate(a.ist)}` : ''}
                 </span>
+                {nacharbeitText(run, a) ? <span className="pl-grund">{nacharbeitText(run, a)}</span> : null}
               </div>
               <Select
                 value={a.nacharbeitSeite ?? ''}
@@ -549,7 +568,8 @@ export function nachweisBlaetter(
         datum(a.ist),
         a.dauer ?? '',
         a.abweichung,
-        a.antwort ?? '',
+        // Bei Nacharbeit mit ablehnendem Bericht und Grund (nacharbeitAngaben)
+        [a.antwort ?? '', a.antwortNacharbeit ? nacharbeitText(run, a) : ''].filter(Boolean).join(' · '),
         a.nacharbeitSeite ? SEITE_LABEL[a.nacharbeitSeite] : '',
         a.terminwirksam ? 'ja' : 'nein',
       ]),

@@ -80,6 +80,9 @@ const symbole = {
   export: Upload,
   importieren: Download,
   glocke: Bell,
+  // Vermerk am Schritt (Telefonat, Besprechung, Notiz) und seine Wiedervorlage
+  vermerk: NotebookPen,
+  wiedervorlage: CalendarClock,
   suche: Search,
   filter: Funnel,
   kalender: CalendarDays,
@@ -117,9 +120,6 @@ const symbole = {
   ersetzen: ArrowLeftRight,
   // Auswahl aus einer eingefügten Liste (Lieferliste im Planlaufmanagement)
   einfuegen: ClipboardPaste,
-  // Vermerk am Schritt (Telefonat, Besprechung, Notiz) und seine Wiedervorlage
-  vermerk: NotebookPen,
-  wiedervorlage: CalendarClock,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof symbole;
