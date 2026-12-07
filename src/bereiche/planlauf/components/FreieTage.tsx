@@ -335,10 +335,11 @@ export function ZeitraumDialog({ project, onClose }: { project: Project; onClose
       <div className="stack" style={{ gap: 14 }}>
         <div className="form-grid">
           <Field label="Von">
-            <TextInput type="date" value={von} onChange={setVon} />
+            {/* Field verknüpft sein Label nicht – der Name für Bildschirmleser steht am Feld */}
+            <TextInput type="date" value={von} onChange={setVon} aria-label="Von" />
           </Field>
           <Field label="Bis" hint="Für einen einzelnen Tag leer lassen.">
-            <TextInput type="date" value={bis} onChange={setBis} min={von || undefined} />
+            <TextInput type="date" value={bis} onChange={setBis} min={von || undefined} aria-label="Bis" />
           </Field>
         </div>
         {verkehrt ? (

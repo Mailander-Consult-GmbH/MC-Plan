@@ -28,6 +28,7 @@ import { formatDate } from '../../../shared/dates';
 import { aktuelleSchritte, istErledigt } from './ablauf';
 import { kontaktName } from './engine';
 import { nacharbeitAngaben } from './abschluss';
+import { eintragBeginn, freieTageGliedern, jahrVon } from './feiertage';
 import { tageText, zeitrahmen } from './zaehlweise';
 import { VERMERK_LABEL, istVermerk, vermerkKurz } from './vermerke';
 import {
@@ -305,21 +306,51 @@ export function projektAenderungen(alt: Project, neu: Project): string[] {
   const dazu = [...nachher].filter((d) => !vorher.has(d)).sort();
   const weg = [...vorher].filter((d) => !nachher.has(d)).sort();
   // Eine Zeile je Speichern, auch wenn ein Dialog viele Tage auf einmal einträgt
-  const teile = [freieTageText(dazu, 'ergänzt'), freieTageText(weg, 'entfernt')].filter(Boolean);
+  const teile = [freieTageText(dazu, 'ergänzt', [...nachher]), freieTageText(weg, 'entfernt', [...vorher])].filter(Boolean);
   if (teile.length > 0) texte.push(`Projekt: ${teile.join('; ')}`);
   return texte;
 }
 
+/** „2026“, „2026 und 2027“, „2026, 2027 und 2028“. */
+function aufzaehlen(teile: string[]): string {
+  return teile.length <= 1 ? (teile[0] ?? '') : `${teile.slice(0, -1).join(', ')} und ${teile[teile.length - 1]}`;
+}
+
 /**
- * „2 freie Tage ergänzt (01.01.2027, 06.01.2027)“ – ab vier Tagen nur Zahl,
- * erster und letzter Tag: „28 freie Tage ergänzt (01.01.2026 bis 26.12.2028)“.
- * Leer ohne Tage.
+ * „2 freie Tage ergänzt (01.01.2027, 06.01.2027)“ – ab vier Tagen gegliedert
+ * wie die Liste der Einstellungen (`freieTageGliedern`), damit es sich nicht
+ * wie ein durchgehender Zeitraum liest: „17 freie Tage ergänzt: Feiertage 2026
+ * und 2027“, „12 freie Tage ergänzt: 2 Feiertage 2026, Zeitraum 23.12.2026 bis
+ * 08.01.2027“. Gegliedert wird in der Liste, in der die Tage stehen bzw.
+ * standen (`kontext`) – ein Zeitraum über eingetragene Feiertage hinweg bleibt
+ * so einer; genannt werden nur die geänderten Tage. Leer ohne Tage.
  */
-function freieTageText(tage: string[], was: 'ergänzt' | 'entfernt'): string {
+function freieTageText(tage: string[], was: 'ergänzt' | 'entfernt', kontext: string[]): string {
   if (tage.length === 0) return '';
   const zahl = tage.length === 1 ? '1 freier Tag' : `${tage.length} freie Tage`;
-  const welche = tage.length <= 3 ? tage.map(datum).join(', ') : `${datum(tage[0])} bis ${datum(tage[tage.length - 1])}`;
-  return `${zahl} ${was} (${welche})`;
+  if (tage.length <= 3) return `${zahl} ${was} (${tage.map(datum).join(', ')})`;
+  const geaendert = new Set(tage);
+  const eintraege = freieTageGliedern(kontext)
+    .map((e) => ({ ...e, tage: e.tage.filter((d) => geaendert.has(d)) }))
+    .filter((e) => e.tage.length > 0);
+  const feiertage = eintraege.filter((e) => e.art === 'feiertag');
+  // Von einem Zeitraum nur die geänderten Tage – etwa wenn er nur verlängert wurde
+  const zeitraeume = eintraege.flatMap((e) =>
+    e.art !== 'zeitraum' ? [] : e.tage.length === 1 ? [] : [{ von: e.tage[0], bis: e.tage[e.tage.length - 1] }],
+  );
+  const einzeln = eintraege.flatMap((e) => (e.art === 'tag' || (e.art === 'zeitraum' && e.tage.length === 1) ? e.tage : []));
+  const teile: string[] = [];
+  if (feiertage.length > 0) {
+    const jahre = aufzaehlen([...new Set(feiertage.map((e) => String(jahrVon(eintragBeginn(e)))))]);
+    // Die Zahl nur, wenn noch anderes folgt – sonst stünde sie zweimal da
+    const anzahl = feiertage.length === tage.length ? '' : feiertage.length === 1 ? '1 ' : `${feiertage.length} `;
+    teile.push(`${anzahl}${feiertage.length === 1 ? 'Feiertag' : 'Feiertage'} ${jahre}`);
+  }
+  if (zeitraeume.length > 3) teile.push(`${zeitraeume.length} Zeiträume`);
+  else teile.push(...zeitraeume.map((z) => `Zeitraum ${datum(z.von)} bis ${datum(z.bis)}`));
+  if (einzeln.length > 3) teile.push(`${einzeln.length} einzelne Tage`);
+  else if (einzeln.length > 0) teile.push(einzeln.map(datum).join(', '));
+  return `${zahl} ${was}: ${teile.join(', ')}`;
 }
 
 /** Texte zu Änderungen an einem Eintrag, die die Termine seines Laufs verschieben. */
