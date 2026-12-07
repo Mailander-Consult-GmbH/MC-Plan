@@ -15,8 +15,9 @@
  * Planlaufliste). Er fragt in einem Menü nacheinander: bei mehreren
  * anstehenden Schritten (parallele Zweige) welcher, bei einer Entscheidung mit
  * welcher Antwort, und an welchem Tag („Heute“, „Gestern“ bzw. der letzte
- * Arbeitstag, „Anderes Datum …“). Erledigt wird nie stillschweigend mit der
- * ersten Antwort. Verschwindet die Zeile danach aus ihrer Liste, hält
+ * Arbeitstag, „Anderes Datum …“; bei einer Antwort, die in Nacharbeit führt,
+ * zusätzlich „Mit Grund / Prüfvermerken …“). Erledigt wird nie stillschweigend
+ * mit der ersten Antwort. Verschwindet die Zeile danach aus ihrer Liste, hält
  * `fokusInListeHalten` (src/shared/fokus.ts) den Tastaturfokus in der Liste.
  */
 import { useRef, useState } from 'react';
@@ -37,7 +38,7 @@ import {
 } from '../domain/types';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
-import { Field, Modal, Select, TextInput, beiEnter } from '../../../shared/ui';
+import { Field, Modal, Select, TextArea, TextInput, beiEnter } from '../../../shared/ui';
 import { NeuZustaendig } from './NeuZustaendig';
 import { Icon } from '../../../shared/icons';
 import { AufklappMenue, type MenueEintrag } from '../../../shared/menue';
@@ -51,6 +52,10 @@ export interface ErledigenWahl {
   antwortId?: ID;
   /** Ist-Datum; ohne Angabe heute. */
   istDatum?: ISODate;
+  /** Nur mit einer Nacharbeit-Antwort, freiwillig: Grund bzw. Prüfvermerke. */
+  nacharbeitGrund?: string;
+  /** Nur mit einer Nacharbeit-Antwort, freiwillig: Nr. des ablehnenden Berichts. */
+  nacharbeitBericht?: string;
 }
 
 /** Ein offener Dialog „Schritt erledigen“ bzw. „… erfassen“. */
@@ -116,8 +121,18 @@ export function useSchrittStatus({
     let ergebnis: Abschluss | null;
     if (abschluss) {
       ergebnis =
-        schritteAbschliessen([{ runId, stepId, status, nachweisNummer, antwortId, istDatum: wahl.istDatum }])[0]?.ergebnis ??
-        null;
+        schritteAbschliessen([
+          {
+            runId,
+            stepId,
+            status,
+            nachweisNummer,
+            antwortId,
+            istDatum: wahl.istDatum,
+            nacharbeitGrund: wahl.nacharbeitGrund,
+            nacharbeitBericht: wahl.nacharbeitBericht,
+          },
+        ])[0]?.ergebnis ?? null;
       if (!ergebnis) toast(`„${step.name}“ steht nicht an.`);
     } else if (istErledigt(step)) {
       ergebnis = wiederOeffnen(runId, stepId);
@@ -313,6 +328,24 @@ export function ErledigtButton({
           aktionen.mitDialog(runId, stufe.stepId, 'erledigt', { antwortId: stufe.antwortId });
         },
       },
+      // Führt die Antwort in Nacharbeit: Grund bzw. Prüfvermerke und Bericht-Nr. im Dialog (freiwillig)
+      ...(antwort?.nacharbeit
+        ? [
+            {
+              key: 'grund',
+              inhalt: (
+                <>
+                  Mit Grund / Prüfvermerken …<span className="pll-menu-sub">Tag, Grund und Nr. des ablehnenden Berichts</span>
+                </>
+              ),
+              onWaehle: () => {
+                setStufe(null);
+                fokusHalten();
+                aktionen.mitDialog(runId, stufe.stepId, 'erledigt', { antwortId: stufe.antwortId });
+              },
+            },
+          ]
+        : []),
     ];
   }
 
@@ -354,8 +387,12 @@ export function ErledigtButton({
 /**
  * Schritt erledigen: Antwort (bei Entscheidungen), Ist (Vorgabe und Höchstwert
  * heute) und – verlangt der Schritt mit dieser Antwort einen Nachweis – die
- * Freigabe- bzw. Prüfbericht-Nummer. Öffnet über „Anderes Datum …“ am Haken
- * und immer dann, wenn beim Erledigen die Nachweis-Nr. fehlt.
+ * Freigabe- bzw. Prüfbericht-Nummer. Führt die Antwort in Nacharbeit, lassen
+ * sich freiwillig „Grund / Prüfvermerke“ und die „Nr. des ablehnenden
+ * Berichts“ erfassen (am Durchlauf gespeichert, domain/abschluss.ts). Öffnet
+ * über „Anderes Datum …“ bzw. „Mit Grund / Prüfvermerken …“ am Haken, auf der
+ * Planlaufseite beim Erledigen mit einer Nacharbeit-Antwort und immer dann,
+ * wenn beim Erledigen die Nachweis-Nr. fehlt.
  */
 export function ErledigenDialog({
   run,
@@ -381,7 +418,11 @@ export function ErledigenDialog({
   );
   const [ist, setIst] = useState<ISODate>(wahl.istDatum ?? heute);
   const [nummer, setNummer] = useState('');
+  const [grund, setGrund] = useState(wahl.nacharbeitGrund ?? '');
+  const [bericht, setBericht] = useState(wahl.nacharbeitBericht ?? '');
   const antwort = step.antworten.find((a) => a.id === antwortId);
+  // Grund und Bericht-Nr. nur, wenn die gewählte Antwort in Nacharbeit führt
+  const mitNacharbeit = entscheidung && status === 'erledigt' && Boolean(antwort?.nacharbeit);
   const nachweisNoetig = braucheNachweis({ ...step, gewaehlteAntwortId: antwortId || null }, status);
   const bezeichnung = NACHWEIS_LABEL[step.nachweis];
   const istGueltig = /^\d{4}-\d{2}-\d{2}$/.test(ist);
@@ -401,7 +442,11 @@ export function ErledigenDialog({
       return;
     }
     onClose();
-    onErledigen(nachweisNoetig ? nummer.trim() : undefined, { antwortId: entscheidung ? antwortId : undefined, istDatum: ist });
+    onErledigen(nachweisNoetig ? nummer.trim() : undefined, {
+      antwortId: entscheidung ? antwortId : undefined,
+      istDatum: ist,
+      ...(mitNacharbeit ? { nacharbeitGrund: grund.trim(), nacharbeitBericht: bericht.trim() } : {}),
+    });
   };
 
   const knopf = nachweisNoetig
@@ -453,6 +498,22 @@ export function ErledigenDialog({
               onKeyDown={beiEnter(uebernehmen)}
             />
           </Field>
+        ) : null}
+        {mitNacharbeit ? (
+          <>
+            <Field label="Nr. des ablehnenden Berichts" hint="freiwillig">
+              <TextInput
+                value={bericht}
+                onChange={setBericht}
+                aria-label="Nr. des ablehnenden Berichts"
+                placeholder="z.B. PB-2026-0033"
+                onKeyDown={beiEnter(uebernehmen)}
+              />
+            </Field>
+            <Field label="Grund / Prüfvermerke" full hint="freiwillig – steht im Verlauf, im Protokoll und im Export">
+              <TextArea value={grund} onChange={setGrund} rows={3} aria-label="Grund / Prüfvermerke" />
+            </Field>
+          </>
         ) : null}
         {vorEingang ? (
           <span className="pll-warnung full">Das Ist liegt vor dem Eingang ({formatDate(step.eingangIst)}).</span>

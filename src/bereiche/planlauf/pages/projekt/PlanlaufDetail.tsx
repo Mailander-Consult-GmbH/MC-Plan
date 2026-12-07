@@ -215,7 +215,7 @@ export function PlanlaufDetail({
    * (Nachweis-Nr.) abgebrochen, bleibt das gewählte Ist stehen.
    */
   const [istWahl, setIstWahl] = useState<Record<ID, string>>({});
-  const { setzeStatus, nachweisDialog } = useSchrittStatus({
+  const { setzeStatus, mitDialog, nachweisDialog } = useSchrittStatus({
     nachAbschluss: (_runId, stepId) =>
       setIstWahl((alt) => {
         if (!(stepId in alt)) return alt;
@@ -319,6 +319,12 @@ export function PlanlaufDetail({
     }
     if (ist > heute) {
       toast('Das Ist-Datum darf nicht in der Zukunft liegen.');
+      return;
+    }
+    // Führt die Antwort in Nacharbeit: erst der Dialog – freiwillig mit Grund / Prüfvermerken und Bericht-Nr.
+    const antwort = step.typ === 'entscheidung' ? massgeblicheAntwort(step) : undefined;
+    if (status === 'erledigt' && antwort?.nacharbeit) {
+      mitDialog(run.id, step.id, 'erledigt', { antwortId: antwort.id, istDatum: ist });
       return;
     }
     // Das Feld setzt nachAbschluss zurück – fehlt noch die Nachweis-Nr., bleibt es bis dahin stehen
@@ -442,6 +448,17 @@ export function PlanlaufDetail({
         ) : null}
 
         {step.bemerkung ? <p className="small tertiary">{step.bemerkung}</p> : null}
+
+        {erledigt && (step.nacharbeitBericht || step.nacharbeitGrund) ? (
+          <div className="pl-liste">
+            {step.nacharbeitBericht ? (
+              <span>
+                Ablehnender Bericht: <b>{step.nacharbeitBericht}</b>
+              </span>
+            ) : null}
+            {step.nacharbeitGrund ? <span className="pl-grund">Grund / Prüfvermerke: {step.nacharbeitGrund}</span> : null}
+          </div>
+        ) : null}
 
         {erinnerungen.length > 0 ? (
           <div className="pl-liste">
@@ -1244,7 +1261,15 @@ function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahm
                   Nachweis: <b>{h.nachweisNummer}</b>
                 </span>
               ) : null}
+              {h.nacharbeitBericht ? (
+                <span>
+                  Ablehnender Bericht: <b>{h.nacharbeitBericht}</b>
+                </span>
+              ) : null}
             </div>
+            {h.nacharbeitGrund ? (
+              <span className="small pl-grund">Grund / Prüfvermerke: {h.nacharbeitGrund}</span>
+            ) : null}
             {h.bemerkung ? <span className="small tertiary">{h.bemerkung}</span> : null}
             {erinnerungen.map((e, k) => (
               <span className="small muted" key={`${e.zeitpunkt}-${k}`}>

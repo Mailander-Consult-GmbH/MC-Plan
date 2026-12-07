@@ -1024,6 +1024,14 @@ export interface RunStep {
   verzugZuordnung: VerzugAnteil[];
   /** Nur Entscheidungen: Ursache der Nacharbeit, wenn mit einer Nacharbeit-Antwort erledigt. */
   nacharbeitSeite: Seite | null;
+  /**
+   * Nur Entscheidungen, mit einer Nacharbeit-Antwort erledigt, freiwillig: Grund
+   * bzw. Prüfvermerke (Dialog „Schritt erledigen“). Geht mit dem Durchlauf in
+   * die Historie; steht im Protokoll und in der Export-Langfassung.
+   */
+  nacharbeitGrund?: string;
+  /** Wie nacharbeitGrund: Nr. des ablehnenden Berichts. */
+  nacharbeitBericht?: string;
   /** Zweig eines parallelen Blocks (siehe ProcessTemplateStep). */
   parallel: Parallel | null;
   /**
@@ -1092,6 +1100,10 @@ export interface SchrittDurchlauf {
   antwort: string | null;
   antwortNacharbeit: boolean;
   nacharbeitSeite: Seite | null;
+  /** Siehe RunStep.nacharbeitGrund. */
+  nacharbeitGrund?: string;
+  /** Siehe RunStep.nacharbeitBericht. */
+  nacharbeitBericht?: string;
   nachweisNummer: string | null;
   bemerkung: string;
   verzugZuordnung: VerzugAnteil[];

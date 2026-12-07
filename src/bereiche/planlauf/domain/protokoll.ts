@@ -27,6 +27,7 @@
 import { formatDate } from '../../../shared/dates';
 import { aktuelleSchritte, istErledigt } from './ablauf';
 import { kontaktName } from './engine';
+import { nacharbeitAngaben } from './abschluss';
 import { tageText, zeitrahmen } from './zaehlweise';
 import { VERMERK_LABEL, istVermerk, vermerkKurz } from './vermerke';
 import {
@@ -81,12 +82,17 @@ function anteileText(anteile: VerzugAnteil[]): string {
   return anteile.map((a) => `${SEITE_LABEL[a.seite]} ${a.tage}${a.grund ? ` (${a.grund})` : ''}`).join(', ');
 }
 
-/** Text zum Abschluss eines Schritts: „„X“ erledigt (Ist …, Antwort „…“, Prüfbericht-Nr. …)“. */
+/**
+ * Text zum Abschluss eines Schritts: „„X“ erledigt (Ist …, Antwort „…“,
+ * Prüfbericht-Nr. …)“ – bei einer Nacharbeit-Antwort mit ablehnendem Bericht
+ * und Grund (nacharbeitAngaben).
+ */
 export function abschlussText(s: RunStep): string {
   const teile = [`Ist ${datum(s.istDatum)}`];
   const antwort = antwortText(s);
   if (antwort) teile.push(`Antwort „${antwort}“`);
   if (s.nachweisNummer && s.nachweis !== 'keine') teile.push(`${NACHWEIS_LABEL[s.nachweis]} ${s.nachweisNummer}`);
+  teile.push(...nacharbeitAngaben(s));
   return `„${s.name}“ ${s.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (${teile.join(', ')})`;
 }
 
@@ -139,7 +145,12 @@ export function laufAenderungenProtokollieren(
     } else {
       const h = ausloeser ? letzter(ausloeser) : null;
       const vorher = ausloeser && h
-        ? `„${ausloeser.name}“ ${h.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (Ist ${datum(h.ist)}${h.antwort ? `, Antwort „${h.antwort}“` : ''}) – `
+        ? `„${ausloeser.name}“ ${h.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (${[
+            `Ist ${datum(h.ist)}`,
+            ...(h.antwort ? [`Antwort „${h.antwort}“`] : []),
+            // Grund und Bericht-Nr. der Nacharbeit-Antwort, die zurückführte
+            ...nacharbeitAngaben(h),
+          ].join(', ')}) – `
         : '';
       schreibe(`${vorher}Rücksprung zu „${ziel.name}“, Durchlauf ${ziel.durchlauf}, Wiedereingang ${datum(ziel.eingangIst)} (${umfang})`, ziel.id);
     }
