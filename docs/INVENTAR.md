@@ -316,7 +316,33 @@ Start weiter, die Tage zwischen Eingang Soll und Start sind kein Verzug; das
 gilt für das geplante Soll, das geplante Blockende und das Soll, an dem der
 erste Schritt gemessen wird („Eingang nach dem Eingang Soll“). Endet der
 Basisplan schon mit dem ersten Schritt – sein Plan-Ende liegt dann vor dem
-Start (`planEndetVorStart`) –, wird am Eingang Soll selbst gemessen. Karte **Protokoll** (`src/bereiche/planlauf/components/Protokoll.tsx`):
+Start (`planEndetVorStart`) –, wird am Eingang Soll selbst gemessen.
+
+Karte **Verzug im Projekt** im Reiter „Planläufe“ (`uebersicht`) unter der Planlaufliste – nur,
+wenn das Projekt maßgebliche Planläufe hat
+(`src/bereiche/planlauf/components/VerzugImProjekt.tsx`, Rechnung `projektNachweis` in
+`nachweis.ts` – die Terminnachweise der maßgeblichen Läufe aus `massgeblicheLaeufe`, je Lauf
+zwischengespeichert): „Gegenüber dem Basisplan der aktuellen Planläufe – und welcher Seite er
+zuzurechnen ist“, Kennzahlen „Größter Verzug eines Planlaufs“ (mit dem Lauf und „terminkritisch“),
+„Summe der Verzugstage“ („über … Planläufe – kein Projektverzug“) und „Zeitgewinn“ (nur, wenn es
+einen gibt); darunter der Hinweis „Die Summe der Verzugstage ist kein Projektverzug: Haben 10
+parallel laufende Pläne je … Verzug, ergibt das in der Summe … – das Projekt verzögert sich aber nur
+um …. Terminkritisch ist der größte Verzug je Planpaket.“ (Tage über `tageText` in
+`src/bereiche/planlauf/domain/zaehlweise.ts`). Gliederung als `Segmented` „Je Seite“ (Planer,
+Prüfer, Auftraggeber, PLM, „Seite fehlt“, „Summe der Verzugstage“, „Zeitgewinn“), „Je Planpaket“
+(Vorgabe; Spalten „Planläufe“, „Größter Verzug“, „Summe“ – mit der Einheit – und „Je Seite“, unter
+dem Namen der Lauf mit dem größten Verzug; „Ohne Planpaket“), „Je Gewerk“ („Ohne Gewerk“) und „Je
+Firma“ (ohne größten Verzug; Hinweis „Je Firma … – nicht je Person.“ mit `FIRMA_HINWEIS`
+„näherungsweise: Firma der Person, die die Funktion des Schritts heute ausfüllt“; die Tage einer Ausführung gehen an die
+Firma der Person aus `kontaktFuerRolleUndGewerk`, sonst „Ohne Firma“ bzw. „Ohne zuständige
+Person“); der größte Verzug steht zuerst. Kästchen „Abgebrochene Läufe einbeziehen“ (Vorgabe aus,
+Zustand der Ansicht; mit der Zahl solcher Läufe, ohne sie gesperrt – gemeint sind abgebrochene Läufe,
+die nicht in einen anderen überführt sind). Bei 400 px kommen die Tabellen ohne Querrollen aus
+(`.pl-verzugstabelle` in `src/bereiche/planlauf/components/planlauf.css`). „Verzug im Projekt als
+Excel“ (`verzugImProjektBlaetter`; Meldung „Verzug im Projekt als Excel-Datei erstellt.“, Dateiname
+„Verzug im Projekt“ mit Projektnummer und Datum) mit den Blättern „Je Seite“ (Kopfangaben, der Satz
+zur Summe, die Seiten und „Je Firma (…)“), „Je Planpaket“, „Je Gewerk“, „Je Planlauf“, „Posten“ und
+„Erinnerungen“. Karte **Protokoll** (`src/bereiche/planlauf/components/Protokoll.tsx`):
 Änderungen am Lauf, neueste zuerst, 20 Einträge, dann „Alle (…)“; geschrieben
 von `protokollNachziehen` (`src/bereiche/planlauf/domain/protokoll.ts`). Geänderte Arbeitstage,
 Feiertage und Eingang Soll („Eingang Soll des Eintrags geändert: … → …“) stehen nur an laufenden
