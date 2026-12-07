@@ -98,8 +98,13 @@ und bleiben damit als Lesezeichen gültig. Adressen der entfernten Bereiche
 
 `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx`: Kopf mit Stammdaten, Status,
 „Fortschritt“, „Freigabe voraussichtlich“ bzw. „Freigabe erteilt am“ (Schritt mit
-Freigabe-Nr. laut `freigabeVon` in `src/bereiche/planlauf/domain/nachweis.ts`, ohne
-solchen Schritt „kein Schritt mit Freigabe-Nr.“), „Voraussichtliches Ende“ bzw.
+Freigabe-Nr. laut `freigabeVon` in `src/bereiche/planlauf/domain/nachweis.ts`; ohne Freigabe
+„Freigabe voraussichtlich“ bzw. bei einem beendeten Lauf „Freigabe“ mit „–“ und „kein Schritt
+mit Freigabe-Nr.“, „laut Prognose nicht erreicht“ oder „nicht erteilt“, je nachdem, ob der
+Workflow einen solchen Schritt hat – `hatFreigabeschritt` – und ob der Lauf noch läuft; in der
+Spalte „Freigabe voraussichtlich“ der Planlaufliste sagt es der Tooltip: „Der Workflow hat keinen
+Schritt mit Freigabe-Nr.“, „Die Prognose erreicht keinen Schritt mit Freigabe-Nr.“ bzw. „Ohne
+erteilte Freigabe beendet“), „Voraussichtliches Ende“ bzw.
 „Abgeschlossen am“ samt geplantem Ende, „Verzug gegenüber Basis“ (`basisVerzugText` in
 `zaehlweise.ts`: „im Plan“, „… früher“) und dem am stärksten überfälligen Schritt,
 Verlaufskette und Schrittliste („Prozessschritte“ – „Die Frist zählt ab dem

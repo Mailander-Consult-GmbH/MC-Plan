@@ -813,7 +813,8 @@ innerhalb der Planpakete, die Paketzeilen folgen derselben Spalte.
 
 **Spalten zum Terminrisiko:** Der Knopf *Spalten* in der Kartenzeile blendet drei weitere Spalten
 ein – **Freigabe voraussichtlich** (Abschluss des Schritts mit Freigabe-Nr. laut Prognose, nach der
-Freigabe ihr Ist mit „erteilt“; hat der Workflow keinen solchen Schritt, steht „–“), **Ende
+Freigabe ihr Ist mit „erteilt“; hat der Workflow keinen solchen Schritt, erreicht ihn die Prognose
+nicht oder endete der Lauf ohne ihn, steht „–“ und der Tooltip sagt, warum), **Ende
 voraussichtlich** (Ende des Planlaufs laut Prognose, einschließlich Genehmigung und Versand; bei
 abgeschlossenen Läufen das Ist mit „abgeschlossen“) und **Verzug ggü. Basis** (voraussichtliches
 Ende gegenüber dem geplanten Ende des Basisplans in der Zählweise des Projekts, sonst „im Plan“ bzw.
@@ -1110,7 +1111,8 @@ Seite, Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
   voraussichtliche Ende des Laufs. Der Kopf des Planlaufs nennt Freigabe und Ende getrennt:
   **Freigabe voraussichtlich** bzw. **Freigabe erteilt am** – der Abschluss des Schritts mit
   Freigabe-Nr. (die letzte Ausführung, die nicht übersprungen oder in Nacharbeit geschickt wurde;
-  ohne einen solchen Schritt „kein Schritt mit Freigabe-Nr.“) – und das Ende einschließlich
+  ohne Freigabe „kein Schritt mit Freigabe-Nr.“, „laut Prognose nicht erreicht“ oder bei einem
+  beendeten Lauf „nicht erteilt“) – und das Ende einschließlich
   Genehmigung und Versand; *Verzug gegenüber Basis* steht in der Zählweise des Projekts, „im Plan“
   bzw. „… früher“.
 * Ein Soll-Termin kann **manuell festgesetzt** werden und bildet dann die Basis für alle folgenden

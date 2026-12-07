@@ -509,9 +509,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     gilt, solange Lauf, Eintrag, Projekteinstellungen, Funktionen und Kontakte dieselben Objekte
     sind); daraus liefert `laufTermineImProjekt` Freigabe, Ende und Verzug ggü. Basis der
     Planlaufliste (unabhängig von Funktionen und Kontakten zwischengespeichert). Welcher Schritt
-    die Freigabe ist, sagt allein `freigabeVon` – die letzte Ausführung eines Schritts mit
-    Nachweis „Freigabe-Nr.“, nicht übersprungen, ohne Nacharbeit-Antwort; ein eigenes Kennzeichen
-    gibt es nicht. Die Spalten dazu (`components/TerminSpalten.tsx`) wählt das Gerät
+    die Freigabe ist, sagt allein `freigabeVon` (ob es einen Kandidaten gibt: `hatFreigabeschritt`)
+    – die letzte Ausführung eines Schritts mit Nachweis „Freigabe-Nr.“, nicht übersprungen, ohne
+    Nacharbeit-Antwort; ein eigenes Kennzeichen gibt es nicht. Die Spalten dazu (`components/TerminSpalten.tsx`) wählt das Gerät
     (`kaplan-planlaufliste-spalten.v1`), nicht der Bestand,
   * `domain/protokoll.ts` Änderungsprotokoll: `protokollNachziehen` vergleicht in jedem `mutate()`
     alten und neuen Stand und schreibt je Lauf, was jemand getan hat (nichts Berechnetes),
