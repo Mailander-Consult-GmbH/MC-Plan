@@ -9,7 +9,7 @@
  * und speichern mit einem einzigen `updateProject` (ein `mutate`, eine Zeile
  * im Änderungsprotokoll je Lauf). Die Regeln stehen in domain/feiertage.ts.
  */
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { formatDate, istWochenende, today, wochentag } from '../../../shared/dates';
 import { fokusInListeHalten } from '../../../shared/fokus';
 import { Icon } from '../../../shared/icons';
@@ -148,8 +148,25 @@ function entfernenLabel(e: FreierEintrag): string {
 export function FeiertageHinweis({ project, ohneKnopf = false }: { project: Project; ohneKnopf?: boolean }) {
   const [offen, setOffen] = useState(false);
   const jahre = fehlendeFeiertagsjahre(project, today());
+  const anker = useRef<HTMLSpanElement>(null);
+  const warOffen = useRef(false);
+  // Nach dem Übernehmen verschwindet der Hinweis samt seinem Knopf, und der Dialog fände keinen
+  // Öffner mehr – der Tastaturfokus bliebe auf body. Er geht dann an die Stelle des Hinweises.
+  // Der Effekt läuft nach dem Aufräumen des Dialogs (`Modal`), das den Fokus sonst zurückgibt.
+  useEffect(() => {
+    if (offen) {
+      warOffen.current = true;
+      return;
+    }
+    if (!warOffen.current) return;
+    warOffen.current = false;
+    const aktiv = document.activeElement;
+    if (!aktiv || aktiv === document.body) anker.current?.focus({ preventScroll: true });
+  }, [offen]);
   return (
     <>
+      {/* Außerhalb des Flusses (`absolute`, ohne Größe): kein Abstand in `.stack`, wenn der Hinweis fehlt */}
+      {ohneKnopf ? null : <span ref={anker} tabIndex={-1} className="absolute outline-none" />}
       {jahre.length === 0 ? null : (
         <Callout ton="warn" icon="!">
           {`Für ${jahre.join(' und ')} sind keine Feiertage eingetragen – `}
