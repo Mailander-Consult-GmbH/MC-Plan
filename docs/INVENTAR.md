@@ -124,6 +124,10 @@ Versandschritt stattdessen „Versandmail …“) und **Vermerk …** (Tooltip
 „Telefonat, Besprechung oder Notiz zum Schritt festhalten – mit Wiedervorlage“). Führt
 die gewählte Antwort in Nacharbeit (`Antwort.nacharbeit`), öffnet „Erledigt mit „…““ den
 Dialog „Schritt erledigen“ mit Antwort und Ist (`mitDialog` aus `useSchrittStatus`).
+Verschwindet der Knopf nach „Erledigt“ bzw. „Überspringen“ mit seinem Schritt (auch nach einem
+Rücksprung und erst nach einem Dialog), geht der Tastaturfokus an den Knopf des nun anstehenden
+Schritts (`fokusInListeHalten` mit `data-schritt-aktion`, `data-fokus-liste` an der Karte
+„Prozessschritte“).
 Dialog „Vermerk“ (`src/bereiche/planlauf/components/VermerkDialog.tsx`, auch aus der
 Fristenliste): „Art“ (`Segmented` „Telefonat“, „Besprechung“, „Notiz“), „Text“ (Hinweis
 „Vermerkt mit der zuständigen Person: …“ bzw. „Dem Schritt ist keine Person zugeordnet.“),
@@ -132,7 +136,7 @@ Fristenliste): „Art“ (`Segmented` „Telefonat“, „Besprechung“, „Not
 ersetzt sie.“), Knopf „Vermerken“; Store `vermerkHinzufuegen` (ein `mutate`,
 `vermerkAnfuegen` in `src/bereiche/planlauf/domain/vermerke.ts`: Eintrag in `erinnerungen` mit
 `weg` = Art und `text`, `datum`, `wiedervorlage`, ohne `letzteErinnerung`), Kurzmeldung „… zu „…“
-vermerkt.“ bzw. mit „– Wiedervorlage am …“. Die Antworten einer Entscheidung
+vermerkt.“ bzw. mit der Wiedervorlage wie im Kennzeichen am Schritt (`wiedervorlageText`: „– Wiedervorlage heute“ bzw. „– Wiedervorlage am …“). Die Antworten einer Entscheidung
 zeigen ihren Weg als Tooltip (`antwortWeg` in `SchrittStatus.tsx`). Je Schritt stehen Eingang
 (fest, „voraussichtlich“, „geschätzt“ oder „Wiedereingang am …“), Frist, Soll,
 Ist, Verzug bzw. Abweichung (Frist und Verzug mit Einheit in der Zählweise des Projekts, `tageText`
@@ -379,7 +383,7 @@ E-Mails). Karte **Protokoll** (`src/bereiche/planlauf/components/Protokoll.tsx`)
 Änderungen am Lauf, neueste zuerst, 20 Einträge, dann „Alle (…)“; geschrieben
 von `protokollNachziehen` (`src/bereiche/planlauf/domain/protokoll.ts`). Ein Vermerk steht als eine
 Zeile („Telefonat zu „…“ vermerkt (…, mit …): … – Wiedervorlage …“), der Abschluss mit einer
-Nacharbeit-Antwort samt „ablehnender Bericht …“ und „Grund: …“ (`nacharbeitAngaben` in
+Nacharbeit-Antwort samt „ablehnender Bericht …“ und „Grund / Prüfvermerke: …“ (`nacharbeitAngaben` in
 `src/bereiche/planlauf/domain/abschluss.ts`; ebenso vor einem Rücksprung und in der Spalte
 „Bemerkung“ der Export-Langfassung). Geänderte Arbeitstage,
 Feiertage und Eingang Soll („Eingang Soll des Eintrags geändert: … → …“) stehen nur an laufenden

@@ -777,7 +777,7 @@ Antwort. Führt die Antwort in Nacharbeit (etwa „Nein“), bietet das Menü zu
 Prüfvermerken …**: Der Dialog nimmt dann freiwillig **Grund / Prüfvermerke** und die **Nr. des
 ablehnenden Berichts** auf. Beides bleibt am Durchlauf – nach einem Rücksprung unter *Frühere
 Durchläufe* – und steht im Änderungsprotokoll, in der Spalte *Bemerkung* der Export-Langfassung
-(„ablehnender Bericht PB-2026-0033 · Grund: …“) und im Terminnachweis bei der Antwort. Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
+(„ablehnender Bericht PB-2026-0033 · Grund / Prüfvermerke: …“) und im Terminnachweis bei der Antwort. Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
 Erledigt mit „Nein“ am 02.12.2026“) – auch, wenn der Schritt den Planlauf abschließt (dann mit
 „– alle Schritte erledigt, Planlauf abgeschlossen.“). Verschwindet die Zeile danach aus der Liste
 – in der Fristenliste, unter *Meine To-Dos* oder in den Planläufen eines Projekts, wenn der Lauf
@@ -1189,13 +1189,15 @@ Seite, Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
   Tooltip. An eigenen Schritten fehlt *Erinnern*, an einem eigenen Versandschritt steht
   **Versandmail …**. Führt die gewählte Antwort in Nacharbeit, öffnet *Erledigt mit „Nein“* den
   Dialog *Schritt erledigen* mit Antwort und Ist – für Grund / Prüfvermerke und die Nr. des
-  ablehnenden Berichts (freiwillig).
+  ablehnenden Berichts (freiwillig). Nach dem Erledigen steht der Tastaturfokus auf dem Knopf des
+  nun anstehenden Schritts, auch nach einem Rücksprung.
 * **Vermerk …** an jedem anstehenden Schritt hält ein Telefonat, eine Besprechung oder eine Notiz
   fest (siehe *Vermerke und Wiedervorlage* unter
   [Fristen & Erinnerungen](#fristen--erinnerungen)). Vermerke stehen mit den vorbereiteten E-Mails
   des Durchlaufs unter dem Schritt („Telefonat am 07.12.2026 mit …: … – Wiedervorlage am …“), eine
   offene Wiedervorlage zusätzlich als Kennzeichen im Schrittkopf („Wiedervorlage heute“, fällig
-  blau).
+  blau) – so nennt sie auch die Kurzmeldung nach dem Speichern; die Zeile des Vermerks behält das
+  Datum.
 * Abgeschlossene Schritte bieten **Wieder öffnen …**. Der Dialog fragt nach der Art: **Korrektur**
   (Fehlbedienung – das Ist entfällt, Nachfolger, die dadurch nicht mehr anstehen, warten wieder;
   nur solange kein Nachfolger ein Ist hat) oder **Erneute Bearbeitung** (ab diesem Schritt beginnt
