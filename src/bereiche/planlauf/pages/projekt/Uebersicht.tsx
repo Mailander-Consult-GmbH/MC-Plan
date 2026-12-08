@@ -7,11 +7,12 @@
  * ist, bietet eine Aktionsleiste Sammelaktionen an; vor „Schritte erledigen …“,
  * „Erinnern …“ und „Versandmail …“ wird die Auswahl in Planläufe aufgelöst (ohne Dubletten,
  * gewählte mitlaufende Pläne wirken auf den Lauf ihres Verzeichnisses).
- * Die Kacheln „Fällige Schritte“ und „Überfällige Schritte“ setzen den
- * Statusfilter der Liste.
+ * Die Kacheln „Fällige Planläufe“ und „Überfällige Planläufe“ zählen
+ * Planläufe wie die Liste (Status je Lauf, `statusVon`) und zeigen beim Klick
+ * genau diese Menge (Statusfilter, übrige Filter zurückgesetzt).
  */
 import { useRef, useState } from 'react';
-import { eigenstaendigeLaeufe, offeneFristen } from '../../domain/engine';
+import { eigenstaendigeLaeufe } from '../../domain/engine';
 import {
   anstehendeSchritte,
   auswahlAufloesen,
@@ -160,16 +161,20 @@ export function Uebersicht({
     setPersonFilter('');
   };
 
-  /** Kacheln „Fällige/Überfällige Schritte“: setzen den Statusfilter der Liste und rollen zu ihr. */
+  /**
+   * Kacheln „Fällige/Überfällige Planläufe“: zeigen genau die gezählten Läufe –
+   * übrige Filter zurück, Statusfilter gesetzt – und rollen zur Liste.
+   */
   const listeRef = useRef<HTMLDivElement>(null);
   const nachStatus = (wert: 'faellig' | 'ueberfaellig') => {
+    filterLoeschen();
     setStatusFilter(wert);
     listeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const fristen = offeneFristen(data, [project.id]);
-  const faellig = fristen.filter((f) => f.ampel === 'faellig').length;
-  const ueberfaellig = fristen.filter((f) => f.ampel === 'ueberfaellig').length;
+  // Planläufe wie die Liste: ein Lauf zählt, sobald einer seiner anstehenden Schritte passt
+  const faellig = massgeblich.filter((r) => (statusVon(r) as string[]).includes('faellig')).length;
+  const ueberfaellig = massgeblich.filter((r) => (statusVon(r) as string[]).includes('ueberfaellig')).length;
   const anzahl = (art: DocumentKind) => dokumente.filter((d) => d.kind === art).length;
 
   // Gesamtfortschritt: Mittel der (nach Fristen gewichteten) Lauf-Werte ohne abgebrochene
@@ -184,10 +189,10 @@ export function Uebersicht({
           <Stat wert={anzahl('paket')} label="Planpakete" onClick={() => gotoTab('plaene')} />
           <Stat wert={anzahl('verzeichnis')} label="Planverzeichnisse" onClick={() => gotoTab('plaene')} />
           <Stat wert={anzahl('plan')} label="Pläne" onClick={() => gotoTab('plaene')} />
-          <Stat wert={faellig} label="Fällige Schritte" ton={faellig ? 'orange' : ''} onClick={() => nachStatus('faellig')} />
+          <Stat wert={faellig} label="Fällige Planläufe" ton={faellig ? 'orange' : ''} onClick={() => nachStatus('faellig')} />
           <Stat
             wert={ueberfaellig}
-            label="Überfällige Schritte"
+            label="Überfällige Planläufe"
             ton={ueberfaellig ? 'red' : 'green'}
             onClick={() => nachStatus('ueberfaellig')}
           />
