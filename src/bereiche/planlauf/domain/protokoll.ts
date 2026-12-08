@@ -40,6 +40,7 @@ import {
   type PlanDocument,
   type PlanRun,
   type Project,
+  type ProtokollArt,
   type ProtokollEintrag,
   type RunStep,
   type VerzugAnteil,
@@ -101,15 +102,16 @@ export function laufAenderungenProtokollieren(
   rahmen: ProtokollRahmen,
 ): ProtokollEintrag[] {
   const eintraege: ProtokollEintrag[] = [];
-  const schreibe = (text: string, stepId: ID | null = null) =>
-    eintraege.push({ zeitpunkt: rahmen.zeitpunkt, bearbeiter: rahmen.bearbeiter, stepId, text });
+  // `art`: nur Terminänderungen und Start/Ende des Laufs (für die Chronik, domain/chronik.ts)
+  const schreibe = (text: string, stepId: ID | null = null, art?: ProtokollArt) =>
+    eintraege.push({ zeitpunkt: rahmen.zeitpunkt, bearbeiter: rahmen.bearbeiter, stepId, text, ...(art ? { art } : {}) });
   const person = (id: ID | null) => (id ? kontaktName(rahmen.kontakte.find((c) => c.id === id)) || 'unbekannt' : '–');
   // Fristen in Arbeitstagen: „Frist 5 Arbeitstage“
   const frist = (n: number) => tageText(n);
 
   if (!alt) {
     if ((neu.protokoll ?? []).length > 0) return [];
-    schreibe(`Planlauf gestartet – Workflow „${neu.templateName}“, Start ${datum(neu.start)}`);
+    schreibe(`Planlauf gestartet – Workflow „${neu.templateName}“, Start ${datum(neu.start)}`, null, 'planlauf');
     return eintraege;
   }
   if (alt === neu || alt.protokoll !== neu.protokoll) return [];
@@ -182,17 +184,17 @@ export function laufAenderungenProtokollieren(
     }
     // Ein fester Eingang entsteht bzw. entfällt beim Anstehen von selbst – nur eine Änderung zählt
     if (a.eingangIst && s.eingangIst && a.eingangIst !== s.eingangIst) {
-      schreibe(`Eingang von „${s.name}“ geändert: ${datum(a.eingangIst)} → ${datum(s.eingangIst)}`, s.id);
+      schreibe(`Eingang von „${s.name}“ geändert: ${datum(a.eingangIst)} → ${datum(s.eingangIst)}`, s.id, 'termin');
     }
     if (s.sollManuell && (!a.sollManuell || a.sollDatum !== s.sollDatum)) {
       const zusatz = sollAngaben(s);
-      schreibe(`Soll von „${s.name}“ von Hand gesetzt: ${datum(s.sollDatum)}${zusatz ? ` (${zusatz})` : ''}`, s.id);
+      schreibe(`Soll von „${s.name}“ von Hand gesetzt: ${datum(s.sollDatum)}${zusatz ? ` (${zusatz})` : ''}`, s.id, 'termin');
     } else if (s.sollManuell && a.sollManuell && sollAngaben(a) !== sollAngaben(s)) {
-      schreibe(`Angaben zum Soll von „${s.name}“ geändert: ${sollAngaben(s) || 'ohne Grund'}`, s.id);
+      schreibe(`Angaben zum Soll von „${s.name}“ geändert: ${sollAngaben(s) || 'ohne Grund'}`, s.id, 'termin');
     } else if (!s.sollManuell && a.sollManuell) {
-      schreibe(`Soll von „${s.name}“ wird wieder berechnet`, s.id);
+      schreibe(`Soll von „${s.name}“ wird wieder berechnet`, s.id, 'termin');
     }
-    if (a.fristTage !== s.fristTage) schreibe(`Frist von „${s.name}“ geändert: ${a.fristTage} → ${frist(s.fristTage)}`, s.id);
+    if (a.fristTage !== s.fristTage) schreibe(`Frist von „${s.name}“ geändert: ${a.fristTage} → ${frist(s.fristTage)}`, s.id, 'termin');
     if (a.name !== s.name) schreibe(`Bezeichnung geändert: „${a.name}“ → „${s.name}“`, s.id);
     if (a.roleName !== s.roleName) {
       const wechsel = funktionswechsel(a, s);
@@ -243,20 +245,22 @@ export function laufAenderungenProtokollieren(
   if (alt.basis !== neu.basis && alt.basis && neu.basis && alt.basis.festgelegtAm !== neu.basis.festgelegtAm) {
     schreibe(
       `Basis neu festgelegt${neu.basis.grund ? ` (${neu.basis.grund})` : ''} – geplantes Ende ${datum(alt.basis.planEnde)} → ${datum(neu.basis.planEnde)}`,
+      null,
+      'termin',
     );
   }
-  if (alt.start !== neu.start) schreibe(`Start des Planlaufs geändert: ${datum(alt.start)} → ${datum(neu.start)}`);
+  if (alt.start !== neu.start) schreibe(`Start des Planlaufs geändert: ${datum(alt.start)} → ${datum(neu.start)}`, null, 'termin');
   const indexLabel = INDEX_LABEL[rahmen.dokumente?.find((x) => x.id === neu.documentId)?.kind ?? 'plan'];
   if ((alt.index ?? '') !== (neu.index ?? '')) {
     schreibe(`${indexLabel} des Planlaufs berichtigt: ${alt.index || '–'} → ${neu.index || '–'}`);
   }
   if (!alt.ersetztDurch && neu.ersetztDurch) {
     const grund = neu.ersetztDurch.grund ? ` – ${neu.ersetztDurch.grund}` : '';
-    schreibe(`Planlauf ersetzt durch ${indexLabel} ${neu.ersetztDurch.index || '–'} (Planänderung)${grund}`);
+    schreibe(`Planlauf ersetzt durch ${indexLabel} ${neu.ersetztDurch.index || '–'} (Planänderung)${grund}`, null, 'planlauf');
   }
   if (alt.status !== neu.status) {
-    if (neu.status === 'abgeschlossen') schreibe('Planlauf abgeschlossen');
-    else if (neu.status === 'laufend') schreibe('Planlauf läuft wieder');
+    if (neu.status === 'abgeschlossen') schreibe('Planlauf abgeschlossen', null, 'planlauf');
+    else if (neu.status === 'laufend') schreibe('Planlauf läuft wieder', null, 'planlauf');
     else {
       const art = neu.abbruchArt ? ABBRUCH_ART_LABEL[neu.abbruchArt] : 'abgebrochen';
       const grund =
@@ -265,6 +269,8 @@ export function laufAenderungenProtokollieren(
         neu.abbruchArt === 'ersatzlos' || !neu.abbruchArt
           ? `Planlauf abgebrochen${grund}`
           : `Planlauf beendet: ${art}${neu.abbruchNeuerIndex ? ` ${neu.abbruchNeuerIndex}` : ''}${grund}`,
+        null,
+        'planlauf',
       );
     }
   }
@@ -385,7 +391,8 @@ export function protokollNachziehen(alt: AppData, neu: AppData, bearbeiter: stri
   const runs = neu.runs.map((r) => {
     const a = altLaeufe.get(r.id);
     const eintraege = a === r ? [] : laufAenderungenProtokollieren(a, r, rahmen);
-    for (const text of extra.get(r.id) ?? []) eintraege.push({ zeitpunkt, bearbeiter, stepId: null, text });
+    // Freie Tage des Projekts und Eingang Soll des Eintrags verschieben Termine
+    for (const text of extra.get(r.id) ?? []) eintraege.push({ zeitpunkt, bearbeiter, stepId: null, text, art: 'termin' });
     if (eintraege.length === 0) return r;
     geaendert = true;
     return { ...r, protokoll: [...(r.protokoll ?? []), ...eintraege] };

@@ -1162,6 +1162,14 @@ export interface VerzugAnteil {
   bearbeiter: string;
 }
 
+/**
+ * Art eines Protokolleintrags, soweit die Chronik des Exports sie braucht
+ * (domain/chronik.ts): eine Terminänderung (Eingang, Soll von Hand, Frist,
+ * Start, Basis, freie Tage des Projekts, Eingang Soll des Eintrags) bzw.
+ * Start und Ende des Planlaufs.
+ */
+export type ProtokollArt = 'termin' | 'planlauf';
+
 /** Eintrag im Änderungsprotokoll eines Planlaufs. */
 export interface ProtokollEintrag {
   /** ISO-Zeitstempel. */
@@ -1171,6 +1179,12 @@ export interface ProtokollEintrag {
   text: string;
   /** Eintrag stammt aus dem Abgleich mit einer Sicherung. */
   quelle?: 'import';
+  /**
+   * Art für die Chronik (siehe ProtokollArt), gesetzt von domain/protokoll.ts;
+   * fehlt bei allen übrigen Einträgen und bei Einträgen früherer Fassungen –
+   * die erkennt die Chronik am Text.
+   */
+  art?: ProtokollArt;
 }
 
 /** Beim Start eines Laufs festgehaltener Plan. */

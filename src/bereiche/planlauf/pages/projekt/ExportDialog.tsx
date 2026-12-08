@@ -11,6 +11,8 @@
  * Die Auswahl der Einträge ist wie die Übersicht nach Planpaketen gegliedert;
  * gewählt wird je Planlauf bzw. mitlaufendem Plan. Ein Verzeichnis wählt die
  * Pläne unter sich mit, ein mitlaufender Plan sein Verzeichnis.
+ * Chronik: statt der Auswahl der Einträge Zeitraum, Planpaket, Gewerk und Art
+ * (ChronikFelder) – was im Zeitraum in den Planläufen geschah (domain/chronik.ts).
  */
 import { useState } from 'react';
 import {
@@ -35,6 +37,11 @@ import { useToast } from '../../../../shared/toast';
 import { Callout, Field, Modal, Segmented } from '../../../../shared/ui';
 import { DocKindIcon } from '../../components/common';
 import { Icon } from '../../../../shared/icons';
+import { CHRONIK_STIL, chronikBilden, chronikBlatt, chronikDateiname, chronikHtml } from '../../domain/chronik';
+import { ChronikFelder, chronikVorgabe, gewaehlterZeitraum, type ChronikWahl } from './ChronikFelder';
+
+/** Umfang des Exports: Kurz- oder Langfassung der gewählten Einträge oder die Chronik des Projekts. */
+type Umfang = ExportUmfang | 'chronik';
 
 /** Auswählbare Schlüssel einer Zeilenfolge (Klammern selbst sind nicht auswählbar). */
 const schluesselVon = (zeilen: BerichtZeile[]): ID[] =>
@@ -75,11 +82,16 @@ export function ExportDialog({
   const alleZeilen = bericht.gruppen.flatMap((g) => g.zeilen);
   const alleIds = schluesselVon(alleZeilen);
 
-  const [umfang, setUmfang] = useState<ExportUmfang>('kurz');
+  const [umfang, setUmfang] = useState<Umfang>('kurz');
   /** Termine, die die Kurzfassung zusätzlich führt – zunächst keine. */
   const [termine, setTermine] = useState<KurzTermin[]>([]);
   const terminUmschalten = (t: KurzTermin) =>
     setTermine((alt) => (alt.includes(t) ? alt.filter((x) => x !== t) : [...alt, t]));
+  const [chronikWahl, setChronikWahl] = useState<ChronikWahl>(() => chronikVorgabe());
+  const chronikZeitraum = umfang === 'chronik' ? gewaehlterZeitraum(chronikWahl) : null;
+  const chronik = chronikZeitraum ? chronikBilden(data, project, chronikZeitraum, chronikWahl.filter) : null;
+  /** Chronik: nichts zu exportieren ohne gültigen Zeitraum oder ohne Ereignis. */
+  const chronikLeer = !chronik || chronik.ereignisse.length === 0;
   const [auswahl, setAuswahl] = useState<Set<ID>>(() =>
     vorauswahl ? new Set(alleIds.filter((id) => vorauswahl.has(id))) : new Set(alleIds),
   );
@@ -101,6 +113,13 @@ export function ExportDialog({
   const alleUmschalten = () => setAuswahl(gewaehlt === alleIds.length ? new Set() : new Set(alleIds));
 
   const alsExcel = () => {
+    if (umfang === 'chronik') {
+      if (chronikLeer) return;
+      dateiLaden(xlsxErzeugen([chronikBlatt(data, project, chronik, chronikWahl.filter)]), `${chronikDateiname(project, chronik.zeitraum)}.xlsx`);
+      toast('Excel-Datei wurde erzeugt.');
+      onClose();
+      return;
+    }
     if (leer) {
       toast('Bitte mindestens einen Eintrag auswählen.');
       return;
@@ -116,6 +135,12 @@ export function ExportDialog({
   };
 
   const alsPdf = () => {
+    if (umfang === 'chronik') {
+      if (chronikLeer) return;
+      druckeHtml(chronikDateiname(project, chronik.zeitraum), chronikHtml(data, project, chronik, chronikWahl.filter), EXPORT_STIL + CHRONIK_STIL);
+      toast('Druckdialog geöffnet – dort „Als PDF sichern“ wählen.');
+      return;
+    }
     if (leer) {
       toast('Bitte mindestens einen Eintrag auswählen.');
       return;
@@ -166,10 +191,10 @@ export function ExportDialog({
           <button type="button" className="btn" onClick={onClose}>
             Abbrechen
           </button>
-          <button type="button" className="btn btn-outline" onClick={alsPdf} disabled={leer}>
+          <button type="button" className="btn btn-outline" onClick={alsPdf} disabled={umfang === 'chronik' ? chronikLeer : leer}>
             <Icon name="export" size={14} /> PDF
           </button>
-          <button type="button" className="btn btn-primary" onClick={alsExcel} disabled={leer}>
+          <button type="button" className="btn btn-primary" onClick={alsExcel} disabled={umfang === 'chronik' ? chronikLeer : leer}>
             <Icon name="export" size={14} /> Excel
           </button>
         </>
@@ -177,16 +202,19 @@ export function ExportDialog({
     >
       <div className="stack" style={{ gap: 16 }}>
         <Field label="Umfang">
-          <Segmented<ExportUmfang>
+          <Segmented<Umfang>
             value={umfang}
             onChange={setUmfang}
             options={[
               { value: 'kurz', label: 'Kurzfassung' },
               { value: 'lang', label: 'Langfassung' },
+              { value: 'chronik', label: 'Chronik' },
             ]}
           />
           <span className="hint">
-            {umfang === 'kurz'
+            {umfang === 'chronik'
+              ? 'Was im Zeitraum in den Planläufen des Projekts geschah – Erledigungen, Nachreichungen und Rücksprünge, E-Mails und Mahnungen, Terminänderungen sowie Start und Ende von Planläufen –, Tag für Tag, ohne Stand und Verzug. Etwa für den Wochen- oder Monatsbericht.'
+              : umfang === 'kurz'
               ? 'Als PDF genau die Angaben des Reiters „Planläufe“ wie im Programm: Aktueller Stand, Nächster Schritt, Zuständig, Fortschritt und Status, dazu die Bemerkung der Einträge als „Maßnahmen“, sofern eine eingetragen ist. In Excel die Spalten Planpaket, Plancode, Index/Ausgabe, Titel, Gewerk, Aktueller Stand, Datum, Nächster Schritt, Frist, Zuständig, Fortschritt, Status und Maßnahmen; abgeschlossene Planläufe grün und abgebrochene grau gesondert am Ende.'
               : 'Je Planlauf alle bereits durchlaufenen und alle ausstehenden Schritte mit Durchlauf, Verantwortlichen, Seite, Eingang, Soll, Ist und Verzug – frühere Durchläufe als eigene Zeilen, gegliedert nach Planpaketen.'}
           </span>
@@ -209,83 +237,87 @@ export function ExportDialog({
           </div>
         ) : null}
 
-        <div>
-          <div className="row-between" style={{ marginBottom: 6 }}>
-            <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>
-              Einträge ({gewaehlt} von {alleIds.length})
-            </label>
-            <button type="button" className="btn btn-sm btn-ghost" onClick={alleUmschalten}>
-              {gewaehlt === alleIds.length ? 'Keinen' : 'Alle'} auswählen
-            </button>
-          </div>
-
-          {vorauswahl ? (
-            <p className="small tertiary" style={{ marginBottom: 6 }}>
-              {vorauswahlHinweis ?? 'Vorgewählt sind die Einträge, die der Filter im Reiter „Planläufe“ zeigt.'}
-            </p>
-          ) : null}
-
-          {alleIds.length === 0 ? (
-            <Callout ton="warn" icon="!">
-              In diesem Projekt gibt es noch keinen Planlauf.
-            </Callout>
-          ) : (
-            <div className="card" style={{ maxHeight: 300, overflowY: 'auto' }}>
-              {bericht.gruppen.map((gruppe, gi) => {
-                const ids = schluesselVon(gruppe.zeilen);
-                const kopf = gruppe.art !== 'ohne-paket' || bericht.mitPaketen;
-                return (
-                  <div key={gi}>
-                    {kopf ? (
-                      <label className="list-row clickable" style={{ cursor: 'pointer', background: 'var(--fill-gruppe)' }}>
-                        {haken(ids)}
-                        {gruppe.art === 'paket' ? <DocKindIcon kind="paket" /> : null}
-                        <span style={{ flex: 1, minWidth: 0 }}>
-                          <strong>{gruppenTitel(gruppe)}</strong>
-                          <span className="small tertiary">
-                            {' '}
-                            · {ids.length} {ids.length === 1 ? 'Eintrag' : 'Einträge'}
+        {umfang === 'chronik' ? (
+          <ChronikFelder project={project} wahl={chronikWahl} onChange={setChronikWahl} chronik={chronik} />
+        ) : (
+          <div>
+            <div className="row-between" style={{ marginBottom: 6 }}>
+              <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>
+                Einträge ({gewaehlt} von {alleIds.length})
+              </label>
+              <button type="button" className="btn btn-sm btn-ghost" onClick={alleUmschalten}>
+                {gewaehlt === alleIds.length ? 'Keinen' : 'Alle'} auswählen
+              </button>
+            </div>
+  
+            {vorauswahl ? (
+              <p className="small tertiary" style={{ marginBottom: 6 }}>
+                {vorauswahlHinweis ?? 'Vorgewählt sind die Einträge, die der Filter im Reiter „Planläufe“ zeigt.'}
+              </p>
+            ) : null}
+  
+            {alleIds.length === 0 ? (
+              <Callout ton="warn" icon="!">
+                In diesem Projekt gibt es noch keinen Planlauf.
+              </Callout>
+            ) : (
+              <div className="card" style={{ maxHeight: 300, overflowY: 'auto' }}>
+                {bericht.gruppen.map((gruppe, gi) => {
+                  const ids = schluesselVon(gruppe.zeilen);
+                  const kopf = gruppe.art !== 'ohne-paket' || bericht.mitPaketen;
+                  return (
+                    <div key={gi}>
+                      {kopf ? (
+                        <label className="list-row clickable" style={{ cursor: 'pointer', background: 'var(--fill-gruppe)' }}>
+                          {haken(ids)}
+                          {gruppe.art === 'paket' ? <DocKindIcon kind="paket" /> : null}
+                          <span style={{ flex: 1, minWidth: 0 }}>
+                            <strong>{gruppenTitel(gruppe)}</strong>
+                            <span className="small tertiary">
+                              {' '}
+                              · {ids.length} {ids.length === 1 ? 'Eintrag' : 'Einträge'}
+                            </span>
                           </span>
-                        </span>
-                      </label>
-                    ) : null}
-                    {gruppe.zeilen.map((zeile, zi) => {
-                      const einzug = (kopf ? 26 : 0) + zeile.ebene * 22;
-                      if (zeile.art === 'klammer') {
-                        // Die Klammer wählt die Pläne aus, die unter ihr folgen
+                        </label>
+                      ) : null}
+                      {gruppe.zeilen.map((zeile, zi) => {
+                        const einzug = (kopf ? 26 : 0) + zeile.ebene * 22;
+                        if (zeile.art === 'klammer') {
+                          // Die Klammer wählt die Pläne aus, die unter ihr folgen
+                          return (
+                            <label key={zi} className="list-row clickable" style={{ cursor: 'pointer', paddingLeft: 20 + einzug }}>
+                              {haken(schluesselVon(unterzeilen(gruppe.zeilen, zi)))}
+                              <DocKindIcon kind="verzeichnis" />
+                              {eintragText(zeile.verzeichnis, '')}
+                              <span className="small tertiary">Pläne einzeln</span>
+                            </label>
+                          );
+                        }
+                        const id = zeilenSchluessel(zeile)!;
+                        const doc = zeile.art === 'mitlaufend' ? zeile.plan : zeile.eintrag.doc;
+                        // Ein Verzeichnis wählt seine Pläne mit, ein mitlaufender Plan sein Verzeichnis
+                        const ids = zeile.ebene === 0 ? [id, ...schluesselVon(unterzeilen(gruppe.zeilen, zi))] : [id];
+                        const mit = zeile.art === 'mitlaufend' ? [zeile.verzeichnisLauf.id] : [];
+                        const run = zeile.art === 'lauf' ? zeile.eintrag.run : undefined;
+                        const index = run?.status === 'abgebrochen' ? run.index : doc?.index;
                         return (
                           <label key={zi} className="list-row clickable" style={{ cursor: 'pointer', paddingLeft: 20 + einzug }}>
-                            {haken(schluesselVon(unterzeilen(gruppe.zeilen, zi)))}
-                            <DocKindIcon kind="verzeichnis" />
-                            {eintragText(zeile.verzeichnis, '')}
-                            <span className="small tertiary">Pläne einzeln</span>
+                            {haken(ids, mit)}
+                            {doc ? <DocKindIcon kind={doc.kind} /> : null}
+                            {eintragText(doc, run?.name ?? '', index)}
+                            {zeile.art === 'mitlaufend' ? (
+                              <span className="small tertiary">läuft im Verzeichnis mit</span>
+                            ) : null}
                           </label>
                         );
-                      }
-                      const id = zeilenSchluessel(zeile)!;
-                      const doc = zeile.art === 'mitlaufend' ? zeile.plan : zeile.eintrag.doc;
-                      // Ein Verzeichnis wählt seine Pläne mit, ein mitlaufender Plan sein Verzeichnis
-                      const ids = zeile.ebene === 0 ? [id, ...schluesselVon(unterzeilen(gruppe.zeilen, zi))] : [id];
-                      const mit = zeile.art === 'mitlaufend' ? [zeile.verzeichnisLauf.id] : [];
-                      const run = zeile.art === 'lauf' ? zeile.eintrag.run : undefined;
-                      const index = run?.status === 'abgebrochen' ? run.index : doc?.index;
-                      return (
-                        <label key={zi} className="list-row clickable" style={{ cursor: 'pointer', paddingLeft: 20 + einzug }}>
-                          {haken(ids, mit)}
-                          {doc ? <DocKindIcon kind={doc.kind} /> : null}
-                          {eintragText(doc, run?.name ?? '', index)}
-                          {zeile.art === 'mitlaufend' ? (
-                            <span className="small tertiary">läuft im Verzeichnis mit</span>
-                          ) : null}
-                        </label>
-                      );
-                    })}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         <p className="small tertiary">
           Excel wird als .xlsx-Datei heruntergeladen. Für PDF öffnet sich der Druckdialog des Browsers – dort
