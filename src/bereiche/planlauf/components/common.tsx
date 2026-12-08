@@ -7,7 +7,7 @@ import {
   SEITE_LABEL,
   STEP_TYPE_LABEL,
   type DocumentKind,
-  type EmailWeg,
+  type Erinnerung,
   type Role,
   type RunStatus,
   type Seite,
@@ -80,7 +80,7 @@ export function RollenChips({ roles }: { roles: Role[] }) {
 }
 
 /** Wie eine vorbereitete E-Mail auf den Weg gebracht wurde (`web` nur in Einträgen früherer Fassungen). */
-export const WEG_LABEL: Record<EmailWeg, string> = {
+export const WEG_LABEL: Record<Erinnerung['weg'], string> = {
   outlook: 'Outlook',
   web: 'Outlook im Web',
   kopie: 'kopiert',
@@ -93,6 +93,15 @@ export function zeitpunktText(iso: string | null | undefined): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+/** „E-Mail vorbereitet am 12.03.2026 an Erika Muster“. */
+export function erinnerungText(e: Pick<Erinnerung, 'zeitpunkt' | 'kontaktName' | 'an'>): string {
+  const d = new Date(e.zeitpunkt);
+  // zweistellig wie überall (formatDate): „05.03.2026“, nicht „5.3.2026“
+  const datum = Number.isNaN(d.getTime()) ? e.zeitpunkt : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const an = e.kontaktName || e.an;
+  return `E-Mail vorbereitet am ${datum}${an ? ` an ${an}` : ''}`;
 }
 
 /** Seite, der ein Verzug zugerechnet wird; ohne Seite der Hinweis „Seite fehlt“. */

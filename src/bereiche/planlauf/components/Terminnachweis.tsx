@@ -2,10 +2,9 @@
  * Karte „Terminnachweis“ eines Planlaufs (domain/nachweis.ts): Verzug gegenüber
  * dem Basisplan, je Ausführung aufgeschlüsselt und den Seiten zugerechnet.
  * Dazu die Zuordnung von Hand (Tage je Seite mit Grund), die Ursache der
- * Nacharbeit je Entscheidung (mit ablehnendem Bericht und Grund, wenn beim
- * Erledigen erfasst – nacharbeitAngaben), „Basis neu festlegen …“ und der
- * Nachweis als Excel-Datei (Blätter Ausführungen, Verzug je Seite,
- * Erinnerungen, Protokoll) oder als PDF über den Druckdialog (`nachweisHtml`:
+ * Nacharbeit je Entscheidung, „Basis neu festlegen …“ und der Nachweis als
+ * Excel-Datei (Blätter Ausführungen, Verzug je Seite, Erinnerungen, Protokoll)
+ * oder als PDF über den Druckdialog (`nachweisHtml`:
  * Kennzahlen, Verzug je Ausführung und Ursache der Nacharbeit wie in der
  * Karte, dazu die Tabellen der Ausführungen, Erinnerungen und des Protokolls –
  * Gestaltung wie der Export der Planläufe, `EXPORT_STIL`, mit dem Logo von
@@ -29,7 +28,6 @@ import {
   EMAIL_ANLASS_LABEL,
   SEITE_LABEL,
   istAktuellerLauf,
-  type Erinnerung,
   type PlanDocument,
   type PlanRun,
   type Seite,
@@ -43,24 +41,7 @@ import { dateiLaden, xlsxErzeugen, type Blatt, type Zelle } from '../../../share
 import { Badge, Callout, Card, CardHeader, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import { Kennzahl, SeiteBadge, WEG_LABEL, zeitpunktText } from './common';
-import { eintragArt, emailWeg } from '../domain/vermerke';
-import { nacharbeitAngaben } from '../domain/abschluss';
 import './planlauf.css';
-
-/**
- * Ablehnender Bericht und Grund einer Ausführung mit Nacharbeit-Antwort in
- * einer Zeile – aus dem Schritt (laufender Durchlauf) bzw. seiner Historie;
- * leer ohne Angaben.
- */
-function nacharbeitText(run: PlanRun, a: Pick<NachweisAusfuehrung, 'stepId' | 'durchlauf' | 'blockDurchgang'>): string {
-  const s = run.steps.find((x) => x.id === a.stepId);
-  if (!s) return '';
-  const quelle =
-    (s.durchlauf ?? 1) === a.durchlauf && (s.blockDurchgang ?? 1) === a.blockDurchgang
-      ? s
-      : (s.historie ?? []).find((h) => h.durchlauf === a.durchlauf && (h.blockDurchgang ?? 1) === a.blockDurchgang);
-  return quelle ? nacharbeitAngaben(quelle).join(' · ') : '';
-}
 
 const SEITEN = Object.keys(SEITE_LABEL) as Seite[];
 
@@ -247,7 +228,6 @@ export function TerminnachweisKarte({
                 <span>
                   Antwort „{a.antwort ?? '–'}“{a.ist ? ` am ${formatDate(a.ist)}` : ''}
                 </span>
-                {nacharbeitText(run, a) ? <span className="pl-grund">{nacharbeitText(run, a)}</span> : null}
               </div>
               <Select
                 value={a.nacharbeitSeite ?? ''}
@@ -592,8 +572,7 @@ export function nachweisBlaetter(
         datum(a.ist),
         a.dauer ?? '',
         a.abweichung,
-        // Bei Nacharbeit mit ablehnendem Bericht und Grund (nacharbeitAngaben)
-        [a.antwort ?? '', a.antwortNacharbeit ? nacharbeitText(run, a) : ''].filter(Boolean).join(' · '),
+        a.antwort ?? '',
         a.nacharbeitSeite ? SEITE_LABEL[a.nacharbeitSeite] : '',
         a.terminwirksam ? 'ja' : 'nein',
       ]),
@@ -647,28 +626,20 @@ export function nachweisBlaetter(
     name: 'Erinnerungen',
     fixierteZeilen: 1,
     zeilen: [
-      // E-Mails und Vermerke (Telefonat, Besprechung, Notiz) mit Art, Tag, Text und Wiedervorlage
-      ['Schritt', 'Durchlauf', 'Zeitpunkt', 'Art', 'Person', 'An', 'Betreff', 'Anlass', 'Weg', 'Tag', 'Text', 'Wiedervorlage'],
+      ['Schritt', 'Durchlauf', 'Zeitpunkt', 'Person', 'An', 'Betreff', 'Anlass', 'Weg'],
       ...run.steps
         .flatMap((s) => (s.erinnerungen ?? []).map((er) => ({ s, er })))
         .sort((x, y) => x.er.zeitpunkt.localeCompare(y.er.zeitpunkt))
-        .map(({ s, er }): Zelle[] => {
-          const weg = emailWeg(er);
-          return [
-            s.name,
-            er.durchlauf ?? '',
-            zeitpunktText(er.zeitpunkt),
-            eintragArt(er),
-            er.kontaktName,
-            er.an,
-            er.betreff,
-            er.anlass ? EMAIL_ANLASS_LABEL[er.anlass] : '',
-            weg ? (WEG_LABEL[weg] ?? weg) : '',
-            datum(er.datum),
-            er.text ?? '',
-            datum(er.wiedervorlage),
-          ];
-        }),
+        .map(({ s, er }): Zelle[] => [
+          s.name,
+          er.durchlauf ?? '',
+          zeitpunktText(er.zeitpunkt),
+          er.kontaktName,
+          er.an,
+          er.betreff,
+          er.anlass ? EMAIL_ANLASS_LABEL[er.anlass] : '',
+          WEG_LABEL[er.weg] ?? er.weg,
+        ]),
     ],
   };
 
@@ -885,12 +856,6 @@ function postenHtml(p: NachweisPosten, arbeitstage: boolean): string {
   }</span>`;
 }
 
-/** Spalte „Weg“ der PDF: bei einer E-Mail der Weg, bei einem Vermerk seine Art. */
-function wegOderArt(er: Pick<Erinnerung, 'weg'>): string {
-  const weg = emailWeg(er);
-  return weg ? (WEG_LABEL[weg] ?? weg) : eintragArt(er);
-}
-
 /**
  * Der Terminnachweis als HTML für den Druckdialog – oben wie die Karte
  * (Kennzahlen, Verzug je Ausführung, Ursache der Nacharbeit, Basisplan),
@@ -1019,7 +984,7 @@ export function nachweisHtml(
               zeitpunktText(er.zeitpunkt),
             )}</td><td>${html(er.kontaktName)}</td><td>${html(er.an)}</td><td>${html(er.betreff)}</td><td>${html(
               er.anlass ? EMAIL_ANLASS_LABEL[er.anlass] : '',
-            )}</td><td>${html(wegOderArt(er))}</td></tr>`,
+            )}</td><td>${html(WEG_LABEL[er.weg] ?? er.weg)}</td></tr>`,
           )
           .join('')}</tbody></table>`;
 

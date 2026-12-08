@@ -52,7 +52,6 @@ import {
 import { funktionBesetzen, personErsetzen, type Besetzung, type Ersetzung } from '../domain/besetzung';
 import { basisplanFestlegen } from '../domain/simulation';
 import { laeufeMitAnderenRegeln, mailRegelnUebernehmen } from '../domain/mailRegeln';
-import { vermerkAnfuegen, type NeuerVermerk } from '../domain/vermerke';
 import { seedData } from '../domain/seed';
 import {
   neuesPflichtenheft,
@@ -241,12 +240,6 @@ interface StoreValue {
   erinnerungVermerken: (runId: ID, stepId: ID, erinnerung: NeueErinnerung) => void;
   /** Wie erinnerungVermerken für mehrere Schritte (Sammel-Erinnern) in einem Schritt. */
   erinnerungenVermerken: (liste: { runId: ID; stepId: ID; erinnerung: NeueErinnerung }[]) => void;
-  /**
-   * Vermerkt ein Telefonat, eine Besprechung bzw. eine Notiz am offenen Schritt
-   * (domain/vermerke.ts, vermerkAnfuegen) – samt Wiedervorlage; die letzte
-   * Erinnerung bleibt.
-   */
-  vermerkHinzufuegen: (runId: ID, stepId: ID, vermerk: NeuerVermerk) => void;
   /** Ordnet den Verzug einer Ausführung (Schritt + Durchlauf, auch früherer Durchläufe) von Hand Seiten zu. */
   verzugZuordnen: (runId: ID, stepId: ID, durchlauf: number, anteile: Pick<VerzugAnteil, 'seite' | 'tage' | 'grund'>[]) => void;
   /** Ursache der Nacharbeit einer Entscheidung (Schritt + Durchlauf). */
@@ -810,9 +803,6 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
     erinnerungVermerken: (runId, stepId, erinnerung) =>
       mutate((d, v) => erinnerungenAnwenden(d, v, [{ runId, stepId, erinnerung }])),
     erinnerungenVermerken: (liste) => mutate((d, v) => erinnerungenAnwenden(d, v, liste)),
-
-    vermerkHinzufuegen: (runId, stepId, vermerk) =>
-      mutate((d, v) => laufAendern(d, runId, (r) => vermerkAnfuegen(r, stepId, vermerk, d.contacts, v.zeitpunkt))),
 
     verzugZuordnen: (runId, stepId, durchlauf, anteile) => {
       const zeitpunkt = new Date().toISOString();

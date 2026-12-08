@@ -27,10 +27,8 @@
 import { formatDate } from '../../../shared/dates';
 import { aktuelleSchritte, istErledigt } from './ablauf';
 import { kontaktName } from './engine';
-import { nacharbeitAngaben } from './abschluss';
 import { eintragBeginn, freieTageGliedern, jahrVon } from './feiertage';
 import { tageText, zeitrahmen } from './zaehlweise';
-import { VERMERK_LABEL, istVermerk, vermerkKurz } from './vermerke';
 import {
   ABBRUCH_ART_LABEL,
   INDEX_LABEL,
@@ -38,7 +36,6 @@ import {
   SEITE_LABEL,
   type AppData,
   type Contact,
-  type EmailWeg,
   type ID,
   type PlanDocument,
   type PlanRun,
@@ -83,17 +80,12 @@ function anteileText(anteile: VerzugAnteil[]): string {
   return anteile.map((a) => `${SEITE_LABEL[a.seite]} ${a.tage}${a.grund ? ` (${a.grund})` : ''}`).join(', ');
 }
 
-/**
- * Text zum Abschluss eines Schritts: „„X“ erledigt (Ist …, Antwort „…“,
- * Prüfbericht-Nr. …)“ – bei einer Nacharbeit-Antwort mit ablehnendem Bericht
- * und Grund (nacharbeitAngaben).
- */
+/** Text zum Abschluss eines Schritts: „„X“ erledigt (Ist …, Antwort „…“, Prüfbericht-Nr. …)“. */
 export function abschlussText(s: RunStep): string {
   const teile = [`Ist ${datum(s.istDatum)}`];
   const antwort = antwortText(s);
   if (antwort) teile.push(`Antwort „${antwort}“`);
   if (s.nachweisNummer && s.nachweis !== 'keine') teile.push(`${NACHWEIS_LABEL[s.nachweis]} ${s.nachweisNummer}`);
-  teile.push(...nacharbeitAngaben(s));
   return `„${s.name}“ ${s.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (${teile.join(', ')})`;
 }
 
@@ -146,12 +138,7 @@ export function laufAenderungenProtokollieren(
     } else {
       const h = ausloeser ? letzter(ausloeser) : null;
       const vorher = ausloeser && h
-        ? `„${ausloeser.name}“ ${h.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (${[
-            `Ist ${datum(h.ist)}`,
-            ...(h.antwort ? [`Antwort „${h.antwort}“`] : []),
-            // Grund und Bericht-Nr. der Nacharbeit-Antwort, die zurückführte
-            ...nacharbeitAngaben(h),
-          ].join(', ')}) – `
+        ? `„${ausloeser.name}“ ${h.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (Ist ${datum(h.ist)}${h.antwort ? `, Antwort „${h.antwort}“` : ''}) – `
         : '';
       schreibe(`${vorher}Rücksprung zu „${ziel.name}“, Durchlauf ${ziel.durchlauf}, Wiedereingang ${datum(ziel.eingangIst)} (${umfang})`, ziel.id);
     }
@@ -224,19 +211,7 @@ export function laufAenderungenProtokollieren(
     }
     if ((s.erinnerungen ?? []).length > (a.erinnerungen ?? []).length) {
       for (const e of s.erinnerungen.slice((a.erinnerungen ?? []).length)) {
-        if (istVermerk(e)) {
-          // Ein Vermerk in einer Zeile: Art, Tag, Person, Text und Wiedervorlage
-          const mit = e.weg !== 'notiz' && e.kontaktName ? `, mit ${e.kontaktName}` : '';
-          const text = vermerkKurz(e.text);
-          schreibe(
-            `${VERMERK_LABEL[e.weg]} zu „${s.name}“ vermerkt (${datum(e.datum ?? e.zeitpunkt.slice(0, 10))}${mit})${text ? `: ${text}` : ''}${
-              e.wiedervorlage ? ` – Wiedervorlage ${datum(e.wiedervorlage)}` : ''
-            }`,
-            s.id,
-          );
-          continue;
-        }
-        const weg = { outlook: 'Outlook', web: 'Outlook im Web', kopie: 'Zwischenablage', sammel: 'Sammel-E-Mail' }[e.weg as EmailWeg];
+        const weg = { outlook: 'Outlook', web: 'Outlook im Web', kopie: 'Zwischenablage', sammel: 'Sammel-E-Mail' }[e.weg];
         schreibe(`E-Mail zu „${s.name}“ vorbereitet an ${e.kontaktName || e.an || 'unbekannt'} (${weg})`, s.id);
       }
     }

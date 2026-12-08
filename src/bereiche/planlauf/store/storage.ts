@@ -550,6 +550,8 @@ function vorlagenFassung13(vorlagen: EmailTemplate[], geloescht: Loeschvermerk[]
  * Bestand der Funktionen stellt `stammdatenAktualisieren` um (Stammdaten-Fassung 7).
  * Ab Fassung 19: die mitgelieferte Vorlage „Rückmeldung mit Prüfvermerken“
  * (siehe vorlagenFassung13) – die E-Mail-Regeln der Workflows bleiben, wie sie sind.
+ * Ab Fassung 20: ohne Vermerke, Wiedervorlagen und Gründe einer
+ * Nacharbeit-Antwort (siehe ohneVermerkeUndGruende).
  */
 function migriere(daten: AppData): AppData {
   if (daten.version === DATEN_VERSION) return ohneFarbmodus(daten);
@@ -576,7 +578,8 @@ function migriere(daten: AppData): AppData {
     ...new Set(quellen.filter((g): g is string => Boolean(g && g.trim()))),
   ].sort((a, b) => a.localeCompare(b, 'de'));
 
-  return laeufeFassung13({
+  // Fassung 20 – N-5: Vermerke, Wiedervorlagen und Gründe einer Nacharbeit-Antwort entfallen
+  return ohneVermerkeUndGruende(laeufeFassung13({
     version: DATEN_VERSION,
     stammdatenVersion: daten.stammdatenVersion ?? 0,
     gewerke: gewerkeBestand,
@@ -743,7 +746,56 @@ function migriere(daten: AppData): AppData {
       })))),
     })),
     geloescht: daten.geloescht ?? [],
+  }));
+}
+
+/** Wege einer vorbereiteten E-Mail – andere Einträge in `erinnerungen` waren Vermerke (Fassung 19). */
+const EMAIL_WEGE: readonly string[] = ['outlook', 'web', 'kopie', 'sammel'];
+
+/**
+ * Fassung 20: Vermerke am Schritt gibt es nicht mehr. Einträge in
+ * `erinnerungen`, die keine E-Mail sind (Telefonat, Besprechung, Notiz),
+ * entfallen samt ihren Feldern `text`, `datum` und `wiedervorlage`; Grund und
+ * Nr. des ablehnenden Berichts einer Nacharbeit-Antwort (`nacharbeitGrund`,
+ * `nacharbeitBericht`) entfallen am Schritt und in seinen früheren
+ * Durchläufen. `letzteErinnerung` bleibt – Vermerke setzten sie nie. Die
+ * Zeilen des Änderungsprotokolls bleiben, wie sie geschrieben wurden.
+ * Idempotent: Ein Bestand ohne diese Angaben bleibt unverändert (dieselben
+ * Objekte).
+ */
+function ohneVermerkeUndGruende(daten: AppData): AppData {
+  const ohneGrund = <T extends object>(x: T): T => {
+    if (!('nacharbeitGrund' in x) && !('nacharbeitBericht' in x)) return x;
+    const { nacharbeitGrund: _grund, nacharbeitBericht: _bericht, ...rest } = x as T & {
+      nacharbeitGrund?: unknown;
+      nacharbeitBericht?: unknown;
+    };
+    return rest as T;
+  };
+  const nurEmails = (liste: Erinnerung[]): Erinnerung[] => {
+    const alt = liste as (Erinnerung & { text?: unknown; datum?: unknown; wiedervorlage?: unknown })[];
+    if (alt.every((e) => EMAIL_WEGE.includes(e.weg) && !('text' in e) && !('datum' in e) && !('wiedervorlage' in e))) return liste;
+    return alt
+      .filter((e) => EMAIL_WEGE.includes(e.weg))
+      .map(({ text: _text, datum: _datum, wiedervorlage: _wv, ...e }) => e);
+  };
+  let geaendert = false;
+  const runs = daten.runs.map((r) => {
+    let laufGeaendert = false;
+    const steps = r.steps.map((s) => {
+      const bisher = s.erinnerungen ?? [];
+      const erinnerungen = nurEmails(bisher);
+      const historie = (s.historie ?? []).map(ohneGrund);
+      const schritt = ohneGrund(s);
+      if (erinnerungen === bisher && historie.every((h, k) => h === s.historie[k]) && schritt === s) return s;
+      laufGeaendert = true;
+      return { ...schritt, erinnerungen, historie };
+    });
+    if (!laufGeaendert) return r;
+    geaendert = true;
+    return { ...r, steps };
   });
+  return geaendert ? { ...daten, runs } : daten;
 }
 
 /**

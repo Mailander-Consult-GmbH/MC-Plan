@@ -780,8 +780,6 @@ export function neueLaufFelder(): Pick<
   | 'erinnerungen'
   | 'verzugZuordnung'
   | 'nacharbeitSeite'
-  | 'nacharbeitGrund'
-  | 'nacharbeitBericht'
   | 'blockDurchgang'
 > {
   return {
@@ -803,8 +801,6 @@ export function neueLaufFelder(): Pick<
     erinnerungen: [],
     verzugZuordnung: [],
     nacharbeitSeite: null,
-    nacharbeitGrund: undefined,
-    nacharbeitBericht: undefined,
     blockDurchgang: 1,
   };
 }
@@ -929,8 +925,6 @@ export function erledigteUebernehmen(alt: RunStep[], neu: RunStep[]): RunStep[] 
               nachweisNummer: vorlage.nachweisNummer,
               abschlussInfo: vorlage.abschlussInfo,
               nacharbeitSeite: vorlage.nacharbeitSeite,
-              nacharbeitGrund: vorlage.nacharbeitGrund,
-              nacharbeitBericht: vorlage.nacharbeitBericht,
             }
           : x,
       );
@@ -990,8 +984,6 @@ export function durchlaufFesthalten(
     antwort: antwort.text,
     antwortNacharbeit: antwort.nacharbeit,
     nacharbeitSeite: s.nacharbeitSeite ?? null,
-    ...(s.nacharbeitGrund ? { nacharbeitGrund: s.nacharbeitGrund } : {}),
-    ...(s.nacharbeitBericht ? { nacharbeitBericht: s.nacharbeitBericht } : {}),
     nachweisNummer: s.nachweisNummer,
     bemerkung: s.bemerkung,
     verzugZuordnung: s.verzugZuordnung ?? [],
@@ -1130,8 +1122,6 @@ export function rueckSprungAnwenden(
       verzugZuordnung: [],
       abschlussInfo: null,
       nacharbeitSeite: null,
-      nacharbeitGrund: undefined,
-      nacharbeitBericht: undefined,
       letzteErinnerung: null,
       durchlauf: (s.durchlauf ?? 1) + 1,
       eingangIst: null,

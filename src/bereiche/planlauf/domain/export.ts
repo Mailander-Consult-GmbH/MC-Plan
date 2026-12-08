@@ -36,7 +36,6 @@ import { iconSvg } from '../../../shared/icons';
 import { html } from '../../../shared/print';
 import { spalte, type Blatt, type Stil, type Zelle } from '../../../shared/xlsx';
 import { istErledigt } from './ablauf';
-import { nacharbeitAngaben } from './abschluss';
 import {
   AMPEL_LABEL,
   abbruchHinweis,
@@ -687,8 +686,7 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
         ist: h.ist,
         verzug: h.soll && h.ist ? tage(h.soll, h.ist, rahmen) : null,
         nachweis: h.nachweisNummer ? `${NACHWEIS_LABEL[step.nachweis]} ${h.nachweisNummer}` : '',
-        // Bei einer Nacharbeit-Antwort mit ablehnendem Bericht und Grund (nacharbeitAngaben)
-        bemerkung: [h.antwort ? `Antwort: ${h.antwort}` : '', ...nacharbeitAngaben(h), h.bemerkung].filter(Boolean).join(' · '),
+        bemerkung: [h.antwort ? `Antwort: ${h.antwort}` : '', h.bemerkung].filter(Boolean).join(' · '),
       }));
 
   const aktuell = (step: RunStep, nr: number): LangSchritt => {
@@ -731,9 +729,7 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
           ? verzugBisHeute(step, rahmen, heute)
           : null,
       nachweis: step.nachweisNummer ? `${NACHWEIS_LABEL[step.nachweis]} ${step.nachweisNummer}` : '',
-      bemerkung: [antwort ? `Antwort: ${antwort.text}` : '', ...(erledigt ? nacharbeitAngaben(step) : []), step.bemerkung]
-        .filter(Boolean)
-        .join(' · '),
+      bemerkung: [antwort ? `Antwort: ${antwort.text}` : '', step.bemerkung].filter(Boolean).join(' · '),
     };
   };
 

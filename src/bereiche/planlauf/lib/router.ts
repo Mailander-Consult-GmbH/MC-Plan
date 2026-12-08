@@ -12,12 +12,10 @@ export type ProjektTab = 'uebersicht' | 'plaene' | 'rollen' | 'ketten' | 'pflich
 /**
  * Statusfilter der Fristenliste („Fristen & Erinnerungen“) – über die Adresse
  * vorwählbar (`#/planlauf/fristen/ueberfaellig`), so öffnen die Kacheln der
- * Übersicht die Liste mit genau der Menge, die sie zählen. `wiedervorlage`
- * wählt statt eines Status den Filter „Wiedervorlage heute fällig“ vor
- * (Kachel „Heute wiedervorlegen“).
+ * Übersicht die Liste mit genau der Menge, die sie zählen.
  */
-export type FristFilter = 'alle' | 'ueberfaellig' | 'faellig' | 'geplant' | 'wiedervorlage';
-const FRIST_FILTER: FristFilter[] = ['alle', 'ueberfaellig', 'faellig', 'geplant', 'wiedervorlage'];
+export type FristFilter = 'alle' | 'ueberfaellig' | 'faellig' | 'geplant';
+const FRIST_FILTER: FristFilter[] = ['alle', 'ueberfaellig', 'faellig', 'geplant'];
 
 export type Route =
   | { view: 'dashboard' }
@@ -76,7 +74,8 @@ export function hashToRoute(hash: string): Route {
     return { view: 'projekt', projectId: teile[1], tab };
   }
   if (teile[0] === 'fristen') {
-    // Ein unbekannter Filter fällt auf die ganze Liste zurück
+    // Ein unbekannter Filter fällt auf die ganze Liste zurück – auch das frühere
+    // `wiedervorlage` (Kachel „Heute wiedervorlegen“, entfallen)
     const filter = FRIST_FILTER.find((f) => f === teile[1]);
     return filter && filter !== 'alle' ? { view: 'fristen', filter } : { view: 'fristen' };
   }

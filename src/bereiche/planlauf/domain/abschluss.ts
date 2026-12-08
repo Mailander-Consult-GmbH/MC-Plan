@@ -87,25 +87,6 @@ export interface StatusOptionen {
   heute?: ISODate;
   /** Wieder öffnen mit erneuter Bearbeitung: Eingang des neuen Durchlaufs (Vorgabe: heute). */
   eingang?: ISODate;
-  /** Erledigen mit einer Nacharbeit-Antwort, freiwillig: Grund bzw. Prüfvermerke. */
-  nacharbeitGrund?: string;
-  /** Erledigen mit einer Nacharbeit-Antwort, freiwillig: Nr. des ablehnenden Berichts. */
-  nacharbeitBericht?: string;
-}
-
-/**
- * Nr. des ablehnenden Berichts und Grund bzw. Prüfvermerke einer Ausführung
- * (laufender oder früherer Durchlauf) als Teile einer Zeile – für Protokoll
- * und Export-Langfassung; leer ohne Angaben.
- */
-export function nacharbeitAngaben(x: { nacharbeitGrund?: string; nacharbeitBericht?: string }): string[] {
-  const teile: string[] = [];
-  const bericht = (x.nacharbeitBericht ?? '').trim();
-  const grund = (x.nacharbeitGrund ?? '').trim().replace(/\s*\n\s*/g, ' / ');
-  if (bericht) teile.push(`ablehnender Bericht ${bericht}`);
-  // Wie das Feld im Erledigen-Dialog und die Zeile im Verlauf heißen
-  if (grund) teile.push(`Grund / Prüfvermerke: ${grund}`);
-  return teile;
 }
 
 /**
@@ -301,14 +282,8 @@ export function schrittStatusSetzen(
   const meldung = `„${aktuell.name}“: ${STEP_STATUS_LABEL[status]}${
     antwort && status === 'erledigt' ? ` mit „${antwort.text}“` : ''
   }${ist !== heute ? ` am ${formatDate(ist)}` : ''}`;
-  // Grund und Bericht-Nr. nur beim Erledigen mit einer Nacharbeit-Antwort (freiwillig)
-  const mitNacharbeit = status === 'erledigt' && Boolean(antwort?.nacharbeit);
-  const nacharbeitGrund = mitNacharbeit ? (optionen.nacharbeitGrund ?? '').trim() : '';
-  const nacharbeitBericht = mitNacharbeit ? (optionen.nacharbeitBericht ?? '').trim() : '';
   const abgeschlossenerSchritt: RunStep = {
     ...aktuell,
-    nacharbeitGrund: nacharbeitGrund || undefined,
-    nacharbeitBericht: nacharbeitBericht || undefined,
     status,
     istDatum: ist,
     nachweisNummer: nachweisNummer !== undefined ? nachweisNummer : aktuell.nachweisNummer,
@@ -430,17 +405,7 @@ export function wiederOeffnen(
   if (art === 'korrektur') {
     const steps = statusAbgleichen(
       run.steps.map((s) =>
-        s.id === aktuell.id
-          ? {
-              ...s,
-              status: 'laufend' as const,
-              istDatum: null,
-              abschlussInfo: null,
-              nacharbeitSeite: null,
-              nacharbeitGrund: undefined,
-              nacharbeitBericht: undefined,
-            }
-          : s,
+        s.id === aktuell.id ? { ...s, status: 'laufend' as const, istDatum: null, abschlussInfo: null, nacharbeitSeite: null } : s,
       ),
     );
     return ergebnis(laufend, vorher, steps, `„${aktuell.name}“ wieder geöffnet.`, null, rk, wieder);

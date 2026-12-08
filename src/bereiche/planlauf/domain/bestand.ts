@@ -642,10 +642,6 @@ export interface SchrittAbschluss {
   nachweisNummer?: string;
   /** Antwort einer Entscheidung (ohne Angabe die gewählte bzw. erste). */
   antwortId?: ID | null;
-  /** Nur mit einer Nacharbeit-Antwort, freiwillig: Grund bzw. Prüfvermerke. */
-  nacharbeitGrund?: string;
-  /** Nur mit einer Nacharbeit-Antwort, freiwillig: Nr. des ablehnenden Berichts. */
-  nacharbeitBericht?: string;
 }
 
 export interface AbschlussErgebnis {
@@ -695,8 +691,6 @@ export function abschluesseAnwenden(
     }
     const ergebnis = schrittStatusSetzen(run, step, e.status, e.nachweisNummer, {
       istDatum: e.istDatum,
-      nacharbeitGrund: e.nacharbeitGrund,
-      nacharbeitBericht: e.nacharbeitBericht,
       kontext: kontextFuer(daten, run),
       zeitpunkt: vorgang.zeitpunkt,
       heute,

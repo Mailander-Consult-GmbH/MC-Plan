@@ -9,18 +9,12 @@
  * Kacheln der Übersicht die Liste), Gliederung nach Dringlichkeit, Projekt oder
  * Person/Firma, Filter nach Projekt, Funktion, Person/Firma, Gewerk (in der
  * Schreibweise der Gewerkeliste, gewerkWieInListe – „lst“ eines älteren Eintrags
- * steht unter „LST“), Seite, letzter Erinnerung und Wiedervorlage, dazu die
- * Suche. Mehrfachauswahl: „Erinnern …“ öffnet
+ * steht unter „LST“), Seite und letzter Erinnerung, dazu die Suche. Mehrfachauswahl: „Erinnern …“ öffnet
  * SammelErinnern mit den gewählten Schritten – auch aus mehreren Projekten, je
  * E-Mail-Adresse eine E-Mail. Einzeln: „Erinnern“ – nicht an die eigene Person;
  * an einem eigenen Versandschritt „Versandmail …“
- * (mailRegeln.eigenerVersandschritt) –, „Vermerk …“ (Telefonat, Besprechung,
- * Notiz mit Wiedervorlage, VermerkDialog) und der Haken, der den Schritt
- * erledigt. Die Statusspalte nennt die letzte E-Mail, den letzten Vermerk und
- * eine offene Wiedervorlage (domain/vermerke.ts). Gliederung, Filter und
- * Auswahl sind Zustand der Ansicht, nicht der Adresse – nur „Wiedervorlage
- * heute fällig“ lässt sich wie der Status über die Adresse vorwählen
- * (`#/planlauf/fristen/wiedervorlage`, Kachel „Heute wiedervorlegen“).
+ * (mailRegeln.eigenerVersandschritt). Der Haken erledigt den Schritt.
+ * Gliederung, Filter und Auswahl sind Zustand der Ansicht, nicht der Adresse.
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import {
@@ -33,37 +27,23 @@ import {
   type Ampel,
   type FristEintrag,
 } from '../domain/engine';
-import { formatDate, today, type ISODate } from '../../../shared/dates';
+import { formatDate } from '../../../shared/dates';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { SEITE_LABEL, type Contact, type PlanDocument, type PlanRun, type Project, type RunStep, type Seite } from '../domain/types';
 import type { FristFilter, Route } from '../lib/router';
 import { useStore } from '../store/store';
 import { AmpelBadge, AmpelPunkt } from '../components/common';
-import { Badge, Card, CardHeader, EmptyState, Search, Segmented, Select } from '../../../shared/ui';
+import { Card, CardHeader, EmptyState, Search, Segmented, Select } from '../../../shared/ui';
 import { EmailDialog } from '../components/EmailDialog';
 import { SammelErinnern } from '../components/SammelErinnern';
 import { anEigenePerson, eigenerVersandschritt } from '../domain/mailRegeln';
 import { ErledigtButton, useSchrittStatus } from '../components/SchrittStatus';
-import { VermerkDialog } from '../components/VermerkDialog';
-import {
-  VERMERK_LABEL,
-  istVermerk,
-  letzterVermerk,
-  offeneWiedervorlage,
-  vermerkKurz,
-  wiedervorlageFaellig,
-  wiedervorlageText,
-} from '../domain/vermerke';
 import { Icon } from '../../../shared/icons';
 import { useArchivierte } from '../../../gemeinsam/ProjektBereiche';
 import { sichtbareProjekte } from './Dashboard';
 import '../components/auswahl.css';
 
 type Gliederung = 'dringlichkeit' | 'projekt' | 'person';
-/** Der Statusfilter (Segmente); `wiedervorlage` aus der Adresse wählt den Filter „Wiedervorlage“ vor. */
-type StatusFilter = Exclude<FristFilter, 'wiedervorlage'>;
-/** Offene Wiedervorlage aus dem jüngsten Vermerk (domain/vermerke.ts). */
-type WiedervorlageFilter = '' | 'faellig' | 'offen';
 /** Letzte vorbereitete Erinnerung an einem Schritt (`letzteErinnerung`). */
 type ErinnertFilter = '' | 'nie' | 'woche' | 'zweiWochen' | 'letzteWoche';
 
@@ -79,10 +59,6 @@ interface Zeile extends FristEintrag {
   /** Person über Projekte hinweg: E-Mail-Adresse, sonst Name und Firma; leer ohne Person. */
   person: string;
   firma: string;
-  /** Tag der offenen Wiedervorlage (offeneWiedervorlage) – null ohne. */
-  wiedervorlage: ISODate | null;
-  /** Die Wiedervorlage ist heute oder früher fällig (wiedervorlageFaellig). */
-  wiedervorlageFaellig: boolean;
 }
 
 const ERINNERT_OPTIONEN: { value: ErinnertFilter; label: string }[] = [
@@ -90,11 +66,6 @@ const ERINNERT_OPTIONEN: { value: ErinnertFilter; label: string }[] = [
   { value: 'woche', label: 'Seit über einer Woche nicht erinnert' },
   { value: 'zweiWochen', label: 'Seit über zwei Wochen nicht erinnert' },
   { value: 'letzteWoche', label: 'In der letzten Woche erinnert' },
-];
-
-const WIEDERVORLAGE_OPTIONEN: { value: WiedervorlageFilter; label: string }[] = [
-  { value: 'faellig', label: 'Wiedervorlage heute fällig' },
-  { value: 'offen', label: 'Mit offener Wiedervorlage' },
 ];
 
 /** Reihenfolge der Dringlichkeit in der Gliederung. */
@@ -116,12 +87,7 @@ function erinnertPasst(step: RunStep, filter: ErinnertFilter, jetzt: number): bo
 export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => void; startFilter?: FristFilter }) {
   const { data } = useStore();
   const schrittStatus = useSchrittStatus();
-  const [filter, setFilter] = useState<StatusFilter>(
-    startFilter && startFilter !== 'wiedervorlage' ? startFilter : 'alle',
-  );
-  const [wiedervorlageFilter, setWiedervorlageFilter] = useState<WiedervorlageFilter>(
-    startFilter === 'wiedervorlage' ? 'faellig' : '',
-  );
+  const [filter, setFilter] = useState<FristFilter>(startFilter ?? 'alle');
   const [gliederung, setGliederung] = useState<Gliederung>('dringlichkeit');
   const [suche, setSuche] = useState('');
   const [projektFilter, setProjektFilter] = useState('');
@@ -137,13 +103,10 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
   const [versand, setVersand] = useState<string | null>(null);
   /** Schritte für „Erinnern …“ – beim Öffnen festgehalten. */
   const [sammel, setSammel] = useState<{ runId: string; stepId: string }[] | null>(null);
-  /** Schritt, zu dem der Dialog „Vermerk“ offen ist. */
-  const [vermerk, setVermerk] = useState<{ run: PlanRun; step: RunStep } | null>(null);
 
   // Dieselben Projekte wie Übersicht und Zähler der Seitenleiste: markierte, sonst alle; archivierte nie
   const archiviert = useArchivierte('planlauf');
   const zeilen = useMemo((): Zeile[] => {
-    const heute = today();
     const ids = sichtbareProjekte(data.projects, archiviert).map((p) => p.id);
     const gewerkListen = new Map(ids.map((id) => [id, gewerkeFuerProjekt(data, id)]));
     return offeneFristen(data, ids).map((f) => {
@@ -164,8 +127,6 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
         seite: seiteFuerSchritt(f.step.roleName, rollen, gewerk),
         person,
         firma: kontakt?.firma.trim() ?? '',
-        wiedervorlage: offeneWiedervorlage(f.run, f.step),
-        wiedervorlageFaellig: wiedervorlageFaellig(f.run, f.step, heute),
       };
     });
   }, [data, archiviert]);
@@ -206,8 +167,6 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
     if (personFilter.startsWith('p:') && z.person !== personFilter.slice(2)) return false;
     if (personFilter.startsWith('f:') && z.firma !== personFilter.slice(2)) return false;
     if (!erinnertPasst(z.step, erinnertFilter, jetzt)) return false;
-    if (wiedervorlageFilter === 'faellig' && !z.wiedervorlageFaellig) return false;
-    if (wiedervorlageFilter === 'offen' && !z.wiedervorlage) return false;
     if (!q) return true;
     // Gesucht wird in allem, was die Zeile zeigt – auch Projekt- und Plannummer und der Vorname
     return [
@@ -230,12 +189,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
   const eintraege = vorStatus.filter((z) => filter === 'alle' || z.ampel === filter);
   const zaehler = (a: Ampel) => vorStatus.filter((z) => z.ampel === a).length;
 
-  const filterAktiv = Boolean(
-    projektFilter || funktionFilter || personFilter || gewerkFilter || seiteFilter || erinnertFilter || wiedervorlageFilter,
-  );
-  // Nur der Filter „Wiedervorlage“ (etwa aus der Kachel „Heute wiedervorlegen“) – eigener Leerzustand
-  const nurWiedervorlage =
-    Boolean(wiedervorlageFilter) && !q && !(projektFilter || funktionFilter || personFilter || gewerkFilter || seiteFilter || erinnertFilter);
+  const filterAktiv = Boolean(projektFilter || funktionFilter || personFilter || gewerkFilter || seiteFilter || erinnertFilter);
   const filterLoeschen = () => {
     setProjektFilter('');
     setFunktionFilter('');
@@ -243,7 +197,6 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
     setGewerkFilter('');
     setSeiteFilter('');
     setErinnertFilter('');
-    setWiedervorlageFilter('');
     setSuche('');
   };
 
@@ -311,7 +264,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
   })();
 
   const spalten = 8;
-  const statusLeer: Record<Exclude<StatusFilter, 'alle'>, { titel: string; text: string }> = {
+  const statusLeer: Record<Exclude<FristFilter, 'alle'>, { titel: string; text: string }> = {
     ueberfaellig: { titel: 'Nichts überfällig', text: 'Kein anstehender Schritt hat sein Soll überschritten.' },
     faellig: { titel: 'Nichts fällig', text: 'Kein anstehender Schritt ist demnächst fällig.' },
     geplant: { titel: 'Nichts im Plan', text: 'Kein anstehender Schritt liegt vor seiner Vorlaufzeit „fällig“.' },
@@ -320,7 +273,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
   return (
     <div className="stack">
       <div className="row-between wrap">
-        <Segmented<StatusFilter>
+        <Segmented<FristFilter>
           value={filter}
           onChange={setFilter}
           options={[
@@ -409,15 +362,6 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
               aria-label="Zuletzt erinnert"
               options={ERINNERT_OPTIONEN}
             />
-            {wiedervorlageFilter || zeilen.some((z) => z.wiedervorlage) ? (
-              <Select
-                value={wiedervorlageFilter}
-                onChange={(v) => setWiedervorlageFilter(v as WiedervorlageFilter)}
-                placeholder="Wiedervorlage: egal"
-                aria-label="Wiedervorlage"
-                options={WIEDERVORLAGE_OPTIONEN}
-              />
-            ) : null}
             {filterAktiv ? (
               <button type="button" className="btn btn-sm btn-ghost" onClick={filterLoeschen}>
                 Filter zurücksetzen
@@ -445,22 +389,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
         {zeilen.length === 0 ? (
           <EmptyState icon="check" titel="Nichts offen" text="In den angezeigten Projekten steht kein Prozessschritt an." />
         ) : eintraege.length === 0 ? (
-          nurWiedervorlage ? (
-            <EmptyState
-              icon="wiedervorlage"
-              titel="Nichts wiedervorzulegen"
-              text={
-                wiedervorlageFilter === 'faellig'
-                  ? 'Heute ist keine Wiedervorlage fällig.'
-                  : 'Kein anstehender Schritt hat eine offene Wiedervorlage.'
-              }
-              action={
-                <button type="button" className="btn btn-outline" onClick={filterLoeschen}>
-                  Alle Schritte zeigen
-                </button>
-              }
-            />
-          ) : filterAktiv || q ? (
+          filterAktiv || q ? (
             <EmptyState
               icon="suche"
               titel="Kein Schritt gefunden"
@@ -472,7 +401,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
               }
             />
           ) : (
-            <EmptyState icon="check" {...statusLeer[filter as Exclude<StatusFilter, 'alle'>]} />
+            <EmptyState icon="check" {...statusLeer[filter as Exclude<FristFilter, 'alle'>]} />
           )
         ) : (
           <div className="table-scroll">
@@ -581,20 +510,6 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
                               })}
                             </div>
                           ) : null}
-                          {(() => {
-                            // Der jüngste Vermerk des Durchlaufs und eine offene Wiedervorlage (domain/vermerke.ts)
-                            const v = letzterVermerk(z.step);
-                            return v && istVermerk(v) ? (
-                              <div className="tertiary small" title={vermerkKurz(v.text, 400) || undefined}>
-                                {VERMERK_LABEL[v.weg]} am {formatDate(v.datum ?? v.zeitpunkt.slice(0, 10))}
-                              </div>
-                            ) : null;
-                          })()}
-                          {z.wiedervorlage ? (
-                            <div>
-                              <Badge ton={z.wiedervorlageFaellig ? 'blue' : ''}>{wiedervorlageText(z.wiedervorlage)}</Badge>
-                            </div>
-                          ) : null}
                         </td>
                         <td className="actions">
                           {/* Keine Erinnerung an sich selbst; am eigenen Versandschritt die Versandmail */}
@@ -621,14 +536,6 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
                               </button>{' '}
                             </>
                           ) : null}
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline"
-                            onClick={() => setVermerk({ run: z.run, step: z.step })}
-                            title="Telefonat, Besprechung oder Notiz zum Schritt festhalten – mit Wiedervorlage"
-                          >
-                            <Icon name="vermerk" size={13} /> Vermerk …
-                          </button>{' '}
                           <ErledigtButton runId={z.run.id} stepIds={[z.step.id]} aktionen={schrittStatus} />
                         </td>
                       </tr>
@@ -646,7 +553,6 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
       ) : null}
       {versand ? <SammelErinnern art="versand" runIds={[versand]} onClose={() => setVersand(null)} /> : null}
       {sammel ? <SammelErinnern schritte={sammel} onClose={() => setSammel(null)} /> : null}
-      {vermerk ? <VermerkDialog run={vermerk.run} step={vermerk.step} onClose={() => setVermerk(null)} /> : null}
       {schrittStatus.nachweisDialog}
     </div>
   );

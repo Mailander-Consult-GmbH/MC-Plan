@@ -19,8 +19,11 @@ export type ISODate = string;
  * Stände erhalten sie laut Funktionskatalog (src/gemeinsam/funktionskatalog.ts).
  * Fassung 19: mitgelieferte E-Mail-Vorlage „Rückmeldung mit Prüfvermerken“
  * (ohne Löschvermerk ergänzt; die Workflows bleiben unverändert).
+ * Fassung 20: Vermerke (Telefonat, Besprechung, Notiz) samt Wiedervorlage und
+ * Grund bzw. Bericht-Nr. einer Nacharbeit-Antwort entfallen
+ * (`ohneVermerkeUndGruende` in store/storage.ts).
  */
-export const DATEN_VERSION = 19;
+export const DATEN_VERSION = 20;
 
 /**
  * Fassung der mitgelieferten Stammdaten (Funktionen und Standard-Prozess-
@@ -1018,20 +1021,12 @@ export interface RunStep {
   abschlussInfo: AbschlussInfo | null;
   /** Frühere, durch Rücksprung oder erneute Bearbeitung beendete Durchläufe. */
   historie: SchrittDurchlauf[];
-  /** Vorbereitete Erinnerungen und Vermerke (letzteErinnerung = Zeitpunkt der letzten E-Mail). */
+  /** Vorbereitete Erinnerungen (letzteErinnerung = Zeitpunkt der letzten). */
   erinnerungen: Erinnerung[];
   /** Von Hand zugeordnete Verzugstage des laufenden Durchlaufs. */
   verzugZuordnung: VerzugAnteil[];
   /** Nur Entscheidungen: Ursache der Nacharbeit, wenn mit einer Nacharbeit-Antwort erledigt. */
   nacharbeitSeite: Seite | null;
-  /**
-   * Nur Entscheidungen, mit einer Nacharbeit-Antwort erledigt, freiwillig: Grund
-   * bzw. Prüfvermerke (Dialog „Schritt erledigen“). Geht mit dem Durchlauf in
-   * die Historie; steht im Protokoll und in der Export-Langfassung.
-   */
-  nacharbeitGrund?: string;
-  /** Wie nacharbeitGrund: Nr. des ablehnenden Berichts. */
-  nacharbeitBericht?: string;
   /** Zweig eines parallelen Blocks (siehe ProcessTemplateStep). */
   parallel: Parallel | null;
   /**
@@ -1100,10 +1095,6 @@ export interface SchrittDurchlauf {
   antwort: string | null;
   antwortNacharbeit: boolean;
   nacharbeitSeite: Seite | null;
-  /** Siehe RunStep.nacharbeitGrund. */
-  nacharbeitGrund?: string;
-  /** Siehe RunStep.nacharbeitBericht. */
-  nacharbeitBericht?: string;
   nachweisNummer: string | null;
   bemerkung: string;
   verzugZuordnung: VerzugAnteil[];
@@ -1112,18 +1103,7 @@ export interface SchrittDurchlauf {
   beendetAm: string;
 }
 
-/** Wie eine vorbereitete E-Mail auf den Weg gebracht wurde (siehe Erinnerung.weg). */
-export type EmailWeg = 'outlook' | 'web' | 'kopie' | 'sammel';
-
-/** Art eines Vermerks am Schritt (siehe Erinnerung.weg, domain/vermerke.ts). */
-export type VermerkArt = 'telefon' | 'besprechung' | 'notiz';
-
-/**
- * Eine vorbereitete Erinnerung bzw. E-Mail zu einem Schritt – oder ein
- * Vermerk (Telefonat, Besprechung, Notiz; `weg` ist dann die Art). Vermerke
- * setzen `letzteErinnerung` nicht; ob ein Eintrag ein Vermerk ist und ob eine
- * Wiedervorlage offen ist, sagt allein domain/vermerke.ts.
- */
+/** Eine vorbereitete Erinnerung bzw. E-Mail zu einem Schritt. */
 export interface Erinnerung {
   /** ISO-Zeitstempel. */
   zeitpunkt: string;
@@ -1137,17 +1117,11 @@ export interface Erinnerung {
    * Weg der Übergabe: „In Outlook öffnen“ (mailto), „Text kopieren“ bzw. als
    * Sammel-E-Mail. `web` erzeugt KaPlan nicht mehr (einen Knopf „Outlook im
    * Web“ gibt es nicht); es bleibt nur, damit Einträge früherer Fassungen
-   * lesbar bleiben. Bei einem Vermerk seine Art.
+   * lesbar bleiben.
    */
-  weg: EmailWeg | VermerkArt;
+  weg: 'outlook' | 'web' | 'kopie' | 'sammel';
   /** Durchlauf des Schritts; null = unbekannt (vor Fassung 13). */
   durchlauf: number | null;
-  /** Nur Vermerke: was besprochen bzw. notiert wurde. */
-  text?: string;
-  /** Nur Vermerke: Tag des Telefonats bzw. der Besprechung (`zeitpunkt` ist die Erfassung). */
-  datum?: ISODate;
-  /** Nur Vermerke, freiwillig: Tag der Wiedervorlage (offen und fällig: domain/vermerke.ts). */
-  wiedervorlage?: ISODate;
 }
 
 /** Von Hand einer Seite zugeordnete Verzugstage. */
