@@ -23,7 +23,8 @@ export type ISODate = string;
  * Grund bzw. Bericht-Nr. einer Nacharbeit-Antwort entfallen
  * (`ohneVermerkeUndGruende` in store/storage.ts); Fristen zählen fest in
  * Arbeitstagen – Projekte in Kalendertagen werden umgestellt
- * (`arbeitstageFassung20`).
+ * (`arbeitstageFassung20`); erledigte Schritte halten ihr Soll fest
+ * (`RunStep.sollFest`, nachgetragen von `sollFesthaltenFassung20`).
  */
 export const DATEN_VERSION = 20;
 
@@ -1012,6 +1013,17 @@ export interface RunStep {
    * ohne Angabe die Seite der Funktion des Schritts.
    */
   sollSeite?: Seite | null;
+  /**
+   * Beim Erledigen bzw. Überspringen festgehaltenes Soll (aus Eingang + Frist):
+   * Später hinzugekommene oder entfallene freie Tage verschieben es nicht mehr,
+   * verschoben werden nur offene Schritte. Gesetzt und gelöscht allein von
+   * `recalcSollDaten` (engine.ts) – in der Neuberechnung desselben Speicherns,
+   * mit dem der Schritt erledigt wird; „Wieder öffnen“ und ein Rücksprung
+   * löschen es. Ein Soll von Hand oder das Eingang Soll des ersten Schritts
+   * brauchen es nicht. Eine Korrektur von Eingang oder Frist am erledigten
+   * Schritt (`aenderungenAufLauf`) rechnet es neu.
+   */
+  sollFest?: ISODate;
   istDatum: ISODate | null;
   /**
    * Fester, tatsächlicher Eingang: gesetzt, sobald der Schritt ansteht – aus dem

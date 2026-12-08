@@ -412,7 +412,7 @@ function FolgenKurz({ folgen, anzahl }: { folgen: Folgen; anzahl: number }) {
  */
 function Verschiebungen({ folgen }: { folgen: Folgen }) {
   if (!folgen) return null;
-  const { offen, laeufe, erledigt } = folgen;
+  const { offen, laeufe } = folgen;
   const laufNamen = [...new Set(offen.map((v) => v.runId))];
   return (
     <div className="stack" style={{ gap: 8 }}>
@@ -471,13 +471,7 @@ function Verschiebungen({ folgen }: { folgen: Folgen }) {
           </div>
         </>
       )}
-      {erledigt > 0 ? (
-        <p className="small muted">
-          {`Außerdem bekommen ${erledigt === 1 ? '1 erledigter Schritt' : `${erledigt} erledigte Schritte`} ein anderes Soll`}
-          {' – ihre Abweichung im Terminnachweis wird neu gezählt.'}
-        </p>
-      ) : null}
-      {offen.length > 0 || erledigt > 0 ? (
+      {offen.length > 0 ? (
         <Callout icon="i">
           {'Im Terminnachweis wird eine solche Verschiebung keiner Seite zugerechnet: '}
           {'Das Ende des Basisplans bleibt stehen, der Unterschied erscheint als „Nicht erklärt“ – bis dort jemand „Basis neu festlegen …“ wählt.'}{' '}

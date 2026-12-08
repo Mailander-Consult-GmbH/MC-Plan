@@ -99,13 +99,21 @@ export function braucheNachweis(step: RunStep, status: StepStatus): boolean {
   return massgeblicheAntwort(step)?.id === step.antworten[0]?.id;
 }
 
-/** Wendet Änderungen auf einen Lauf an (ohne Neuberechnung der Termine). */
+/**
+ * Wendet Änderungen auf einen Lauf an (ohne Neuberechnung der Termine).
+ * Ändert sich Eingang oder Frist eines Schritts, entfällt sein festgehaltenes
+ * Soll (`sollFest`) – die nächste Rechnung hält das neue fest.
+ */
 export function aenderungenAufLauf(run: PlanRun, aenderungen: Aenderung[]): PlanRun {
+  const schritt = (s: RunStep, patch: Partial<RunStep>): RunStep => {
+    const neu = { ...s, ...patch };
+    return neu.sollFest && (neu.eingangIst !== s.eingangIst || neu.fristTage !== s.fristTage) ? { ...neu, sollFest: undefined } : neu;
+  };
   return aenderungen.reduce<PlanRun>(
     (lauf, a) =>
       a.art === 'run'
         ? { ...lauf, ...a.patch }
-        : { ...lauf, steps: lauf.steps.map((s) => (s.id === a.stepId ? { ...s, ...a.patch } : s)) },
+        : { ...lauf, steps: lauf.steps.map((s) => (s.id === a.stepId ? schritt(s, a.patch) : s)) },
     run,
   );
 }
@@ -405,7 +413,17 @@ export function wiederOeffnen(
   if (art === 'korrektur') {
     const steps = statusAbgleichen(
       run.steps.map((s) =>
-        s.id === aktuell.id ? { ...s, status: 'laufend' as const, istDatum: null, abschlussInfo: null, nacharbeitSeite: null } : s,
+        s.id === aktuell.id
+          ? {
+              ...s,
+              status: 'laufend' as const,
+              istDatum: null,
+              // Das beim Erledigen festgehaltene Soll entfällt
+              sollFest: undefined,
+              abschlussInfo: null,
+              nacharbeitSeite: null,
+            }
+          : s,
       ),
     );
     return ergebnis(laufend, vorher, steps, `„${aktuell.name}“ wieder geöffnet.`, null, rk, wieder);

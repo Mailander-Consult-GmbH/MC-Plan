@@ -115,6 +115,11 @@ function spaetestes(daten: (ISODate | null | undefined)[]): ISODate | null {
  *    Arbeitstag). Ein von Hand gesetztes Soll bleibt; der erste Schritt im
  *    ersten Durchlauf erhält das Eingang Soll des Eintrags, falls hinterlegt –
  *    nicht aber ein Zweiganfang, dessen Eingang aus einem Rücksprung stammt.
+ *    Ein erledigter bzw. übersprungener Schritt hält sein Soll aus Eingang +
+ *    Frist fest (`sollFest`, gesetzt in der ersten Rechnung nach dem
+ *    Erledigen): Später geänderte freie Tage verschieben nur offene Schritte.
+ *    Ist der Schritt nicht mehr erledigt (Wieder öffnen, Rücksprung), entfällt
+ *    das festgehaltene Soll.
  * 3. Künftige Schritte rechnen mit dem voraussichtlichen Eingang: erledigte
  *    Vorgänger mit ihrem Abschluss, offene mit ihrem Soll, frühestens heute.
  *    Diese Prognose liegt nie in der Vergangenheit.
@@ -172,6 +177,7 @@ export function recalcSollDaten(
 
     // 3. Soll
     let soll: ISODate;
+    let sollFest: ISODate | undefined;
     // Von Hand gilt nur mit Datum (ältere Stände führen das Kennzeichen auch ohne)
     const vonHand = step.sollManuell && Boolean(step.sollDatum);
     if (vonHand && step.sollDatum) soll = step.sollDatum;
@@ -179,12 +185,24 @@ export function recalcSollDaten(
     // der erst beim erneuten Betreten seines Blocks beginnt (Eingang aus dem Rücksprung)
     else if (ohneVorgaenger && (step.durchlauf ?? 1) <= 1 && (step.blockDurchgang ?? 1) <= 1 && eingangSoll) soll = eingangSoll;
     else {
-      soll = naechsterArbeitstag(addDays(eingang, step.fristTage, true, feiertage), feiertage);
+      // Erledigt: das beim Erledigen festgehaltene Soll – neue freie Tage verschieben es nicht mehr
+      soll =
+        erledigt && step.sollFest
+          ? step.sollFest
+          : naechsterArbeitstag(addDays(eingang, step.fristTage, true, feiertage), feiertage);
+      if (erledigt) sollFest = soll;
     }
 
     const gleich =
-      step.eingangIst === eingangIst && step.eingangDatum === eingang && step.sollDatum === soll && step.sollManuell === vonHand;
-    berechnet.set(step.id, gleich ? step : { ...step, eingangIst, eingangDatum: eingang, sollDatum: soll, sollManuell: vonHand });
+      step.eingangIst === eingangIst &&
+      step.eingangDatum === eingang &&
+      step.sollDatum === soll &&
+      step.sollManuell === vonHand &&
+      step.sollFest === sollFest;
+    berechnet.set(
+      step.id,
+      gleich ? step : { ...step, eingangIst, eingangDatum: eingang, sollDatum: soll, sollManuell: vonHand, sollFest },
+    );
   }
 
   let geaendert = false;
@@ -199,11 +217,19 @@ export function recalcSollDaten(
     const vonHand = step.sollManuell && Boolean(step.sollDatum);
     const soll = vonHand ? step.sollDatum : null;
     const eingangIst = istErledigt(step) ? step.eingangIst : null;
-    if (step.sollDatum === soll && step.sollManuell === vonHand && step.eingangDatum === null && step.eingangIst === eingangIst) {
+    // Ein festgehaltenes Soll bleibt, solange der Schritt erledigt ist
+    const sollFest = istErledigt(step) ? step.sollFest : undefined;
+    if (
+      step.sollDatum === soll &&
+      step.sollManuell === vonHand &&
+      step.eingangDatum === null &&
+      step.eingangIst === eingangIst &&
+      step.sollFest === sollFest
+    ) {
       return step;
     }
     geaendert = true;
-    return { ...step, sollDatum: soll, sollManuell: vonHand, eingangDatum: null, eingangIst };
+    return { ...step, sollDatum: soll, sollManuell: vonHand, eingangDatum: null, eingangIst, sollFest };
   });
   return geaendert ? ergebnis : steps;
 }
@@ -754,6 +780,7 @@ export function neueLaufFelder(): Pick<
   | 'sollManuell'
   | 'sollGrund'
   | 'sollSeite'
+  | 'sollFest'
   | 'istDatum'
   | 'status'
   | 'letzteErinnerung'
@@ -775,6 +802,7 @@ export function neueLaufFelder(): Pick<
     sollManuell: false,
     sollGrund: undefined,
     sollSeite: undefined,
+    sollFest: undefined,
     istDatum: null,
     status: 'offen',
     letzteErinnerung: null,
@@ -1107,6 +1135,7 @@ export function rueckSprungAnwenden(
       sollManuell: false,
       sollGrund: undefined,
       sollSeite: undefined,
+      sollFest: undefined,
       verzugZuordnung: [],
       abschlussInfo: null,
       nacharbeitSeite: null,

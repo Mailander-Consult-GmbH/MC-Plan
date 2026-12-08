@@ -141,23 +141,21 @@ export interface Verschiebung {
 /**
  * Was neue freie Tage (`feiertage`, die ganze neue Liste) im Projekt
  * verschieben: die offenen Schritte laufender, aktueller Planläufe, deren
- * Soll sich ändert (je Lauf nach dem bisherigen Soll), und die Zahl der
- * erledigten Schritte, deren Soll – und damit deren Abweichung im
- * Terminnachweis – neu gerechnet wird. Gerechnet wird mit `recalcRun`, also
- * genau so, wie der Store nach dem Speichern rechnet.
+ * Soll sich ändert (je Lauf nach dem bisherigen Soll). Erledigte Schritte
+ * behalten ihr Soll (`RunStep.sollFest`). Gerechnet wird mit `recalcRun`,
+ * also genau so, wie der Store nach dem Speichern rechnet.
  */
 export function verschiebungenDurchFreieTage(
   data: Pick<AppData, 'projects' | 'runs' | 'documents'>,
   projectId: ID,
   feiertage: ISODate[],
   heute: ISODate,
-): { offen: Verschiebung[]; laeufe: number; erledigt: number } {
+): { offen: Verschiebung[]; laeufe: number } {
   const project = data.projects.find((p) => p.id === projectId);
-  if (!project) return { offen: [], laeufe: 0, erledigt: 0 };
+  if (!project) return { offen: [], laeufe: 0 };
   const neu: Project = { ...project, settings: { ...project.settings, feiertage } };
   const offen: Verschiebung[] = [];
   const laeufe = new Set<ID>();
-  let erledigt = 0;
   for (const run of data.runs) {
     if (run.projectId !== projectId || !istAktuellerLauf(run)) continue;
     const doc = data.documents.find((d) => d.id === run.documentId);
@@ -169,11 +167,7 @@ export function verschiebungenDurchFreieTage(
     for (const s of vorher.steps) {
       const n = neuNachId.get(s.id);
       if (!n || !s.sollDatum || !n.sollDatum || s.sollDatum === n.sollDatum) continue;
-      if (istErledigt(s)) {
-        erledigt++;
-        continue;
-      }
-      if (run.status !== 'laufend') continue;
+      if (istErledigt(s) || run.status !== 'laufend') continue;
       laeufe.add(run.id);
       offen.push({
         runId: run.id,
@@ -189,5 +183,5 @@ export function verschiebungenDurchFreieTage(
   // Je Lauf nach dem bisherigen Soll – so steht der nächste Termin oben
   const reihe = new Map(data.runs.map((r, i) => [r.id, i]));
   offen.sort((a, b) => reihe.get(a.runId)! - reihe.get(b.runId)! || (a.sollAlt < b.sollAlt ? -1 : a.sollAlt > b.sollAlt ? 1 : 0));
-  return { offen, laeufe: laeufe.size, erledigt };
+  return { offen, laeufe: laeufe.size };
 }

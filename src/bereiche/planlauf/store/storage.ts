@@ -565,7 +565,8 @@ function vorlagenFassung13(vorlagen: EmailTemplate[], geloescht: Loeschvermerk[]
  * Ab Fassung 19: die mitgelieferte Vorlage „Rückmeldung mit Prüfvermerken“
  * (siehe vorlagenFassung13) – die E-Mail-Regeln der Workflows bleiben, wie sie sind.
  * Ab Fassung 20: ohne Vermerke, Wiedervorlagen und Gründe einer
- * Nacharbeit-Antwort (siehe ohneVermerkeUndGruende); Fristen in Arbeitstagen
+ * Nacharbeit-Antwort (siehe ohneVermerkeUndGruende); erledigte Schritte halten
+ * ihr bisheriges Soll fest (sollFesthaltenFassung20); Fristen in Arbeitstagen
  * für alle Projekte (arbeitstageFassung20).
  */
 function migriere(daten: AppData): AppData {
@@ -763,8 +764,10 @@ function migriere(daten: AppData): AppData {
   });
   // Fassung 20 – N-5: Vermerke, Wiedervorlagen und Gründe einer Nacharbeit-Antwort entfallen
   const ohneVermerke = ohneVermerkeUndGruende(gehoben);
+  // Fassung 20 – R-43: erledigte Schritte halten ihr bisheriges Soll fest
+  const festgehalten = sollFesthaltenFassung20(ohneVermerke);
   // Fassung 20 – G-4c: Fristen zählen fest in Arbeitstagen, Projekte in Kalendertagen werden umgestellt
-  return arbeitstageFassung20(ohneVermerke);
+  return arbeitstageFassung20(festgehalten);
 }
 
 /** Wege einer vorbereiteten E-Mail – andere Einträge in `erinnerungen` waren Vermerke (Fassung 19). */
@@ -814,6 +817,28 @@ function ohneVermerkeUndGruende(daten: AppData): AppData {
     return { ...r, steps };
   });
   return geaendert ? { ...daten, runs } : daten;
+}
+
+/**
+ * Fassung 20 – R-43: Erledigte und übersprungene Schritte behalten ihr Soll,
+ * wenn sich später die freien Tage ändern (`RunStep.sollFest`). Für Schritte,
+ * die vor der Umstellung erledigt wurden, wird das gespeicherte Soll einmalig
+ * festgehalten – bevor `durchrechnen` mit den heutigen freien Tagen (und nach
+ * `arbeitstageFassung20` in Arbeitstagen) neu rechnet. Ohne Soll von Hand;
+ * schon Festgehaltenes bleibt.
+ */
+function sollFesthaltenFassung20(daten: AppData): AppData {
+  return {
+    ...daten,
+    runs: daten.runs.map((r) => {
+      const steps = r.steps.map((s) =>
+        (s.status === 'erledigt' || s.status === 'uebersprungen') && !s.sollManuell && s.sollDatum && !s.sollFest
+          ? { ...s, sollFest: s.sollDatum }
+          : s,
+      );
+      return steps.some((s, k) => s !== r.steps[k]) ? { ...r, steps } : r;
+    }),
+  };
 }
 
 /** Text für Hinweis und Protokoll: „2026-014 Nordkreuz“ bzw. der Name. */
