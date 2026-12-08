@@ -742,10 +742,12 @@ Meldung nicht mit.
 
 ### Planläufe im Projekt
 Der erste Reiter eines Projekts, **Planläufe**, zeigt Kennzahlen und die Planlaufliste; die Kacheln
-**Fällige Schritte** und **Überfällige Schritte** setzen den Statusfilter der Liste auf „Fällig“
-bzw. „Überfällig“ und rollen zu ihr (die Kacheln zählen Schritte, die Liste Planläufe – stehen in
-einem Lauf mehrere an, ist die Liste kürzer; ein Eingang beim Planlaufmanagement gilt dort, solange
-er nicht überfällig ist, als „Angekündigt“). Je Eintrag
+**Fällige Planläufe** und **Überfällige Planläufe** zählen wie die Liste Planläufe – ein Lauf zählt,
+sobald einer seiner anstehenden Schritte fällig bzw. überfällig ist; stehen in einem Lauf mehrere
+an, zählt er einmal (ein Eingang beim Planlaufmanagement gilt, solange er nicht überfällig ist, als
+„Angekündigt“). Ein Klick setzt die übrigen Filter und die Suche zurück, den Statusfilter der Liste
+auf „Fällig“ bzw. „Überfällig“ und rollt zu ihr – die Liste zeigt dann genau so viele Planläufe, wie
+die Kachel zählt. Je Eintrag
 steht in der Spalte **Aktueller Stand** der zuletzt erledigte Prozessschritt vor dem offenen –
 übersprungene Schritte zählen nicht, und auch nach dem Wiederöffnen eines früheren Schritts liegt er
 nie dahinter; nach einem Rücksprung ist es der zuletzt bis zum Wiedereingang erledigte –, darunter
@@ -917,7 +919,10 @@ reicht der Platz dann noch nicht, rücken Umschalter und Werkzeuge unter den Tit
 und Projektvarianten) und im Kopf des Workflow-Editors – dort wird der Stand im Editor gedruckt, auch
 mit noch nicht gespeicherten Änderungen (der Kopf sagt das), ebenso im *Individuellen Workflow*
 eines Planlaufs. Der Dialog **Workflow drucken** fragt nach dem **Papierformat** – *A4 quer*,
-*A3 quer* (Vorgabe) oder *A2 quer* – und ob die **Tabelle der Schritte** mitkommt. Gedruckt werden
+*A3 quer* oder *A2 quer* – und ob die **Tabelle der Schritte** mitkommt. Vorgewählt ist das kleinste
+Format, auf dem die Schrift im Ablaufbild gut lesbar ist (ab 6 pt): *A3 quer*, für große Workflows
+*A2 quer*; *A4 quer* wird nie vorgewählt, bleibt aber wählbar (dann mit Warnung, wenn die Schrift
+zu klein wird). Auf mehrere Seiten verteilt wird das Bild nicht. Gedruckt werden
 im Kopf Name, Art des Workflows (etwa „Projektübergreifender Standard-Workflow“ oder
 „Projektvariante · …“), „Fristen in Arbeitstagen (AT)“, der Stand („Stand: mitgelieferte Fassung“, das
 Datum der letzten gespeicherten Änderung oder „Stand: im Editor geändert, noch nicht gespeichert“)
@@ -1124,8 +1129,19 @@ Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
   Freigabe“ usw.). Eine E-Mail an eine Funktion („Zur Kenntnis“) wird am erledigten Schritt
   vermerkt.
 * Bei **Entscheidungen** wird die Antwort im Lauf gewählt. Der angezeigte Verlauf folgt dieser
-  Antwort; ohne Auswahl der ersten Möglichkeit. Schritte, die nur bei anderer Antwort durchlaufen
-  werden, sind unterhalb der Liste aufgeführt.
+  Antwort; ohne Auswahl der ersten Möglichkeit. Unterhalb der Liste stehen Schritte außerhalb des
+  aktuellen Verlaufs getrennt: **Früher durchlaufen (vor dem Rücksprung)** – solche, die schon
+  einmal begonnen oder erledigt wurden – und **Nicht im aktuellen Verlauf – werden bei anderer
+  Entscheidung durchlaufen** – solche, die nie durchlaufen wurden.
+* Der Umschalter **Ablauf / Chronologie** im Kopf der Karte *Prozessschritte* zeigt statt des
+  Ablaufs alle **Ausführungen in zeitlicher Folge** – frühere Durchläufe eingeschlossen –, je Zeile
+  Nummer, Schritt, Durchlauf, Status („steht an“, „Erledigt“, „Übersprungen“ …), bei einem früheren
+  Durchlauf wodurch und wann er endete („beendet durch Rücksprung“ bzw. „beendet durch Wieder
+  öffnen“ mit Datum), Ist, Eingang (voraussichtlich kursiv), die Antwort („führt zu Nacharbeit“) und die Person
+  mit ihrer Funktion. Anstehende Schritte stehen nach den abgeschlossenen, die noch nicht begonnenen
+  des aktuellen Verlaufs am Ende („Noch nicht begonnen – voraussichtlich in dieser Folge:“). Die
+  Wahl gilt, solange die Seite offen ist; gerechnet wird nichts Neues – die Chronologie liest nur
+  Historie, Status, Ist, Eingang und Verlauf.
 * Im Planlauf sind die Schaltflächen (Erledigt, Überspringen, Erinnern) nur an **anstehenden
   Schritten** sichtbar; *Anpassen* steht als Stiftsymbol rechts an jeder Zeile. Neben **Erledigt**
   steht das Feld **Ist** (Vorgabe heute, höchstens heute; liegt es vor dem Eingang, steht „vor dem
@@ -1152,7 +1168,6 @@ Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
   gegliedert wie die Liste der Einstellungen – etwa „Projekt: 17 freie Tage ergänzt: Feiertage 2026
   und 2027“ oder „… ergänzt: Zeitraum 23.12.2026 bis 08.01.2027, 03.03.2027“, mit Bezeichnung
   „Zeitraum „Sperrpause“ …“), einen berichtigten Index („Index des Planlaufs berichtigt: A → B“) und die Ablösung
-
   durch einen neuen Index („Planlauf ersetzt durch Index … (Planänderung)“) –, neueste zuerst;
   berechnete Termine erscheinen dort nicht.
 * Ein Lauf kann mit Begründung **abgebrochen** werden – wahlweise **ersatzlos** oder mit **neuem
@@ -1302,7 +1317,8 @@ Die Fristenliste zeigt dieselben Projekte wie die Übersicht: die **markierten**
 alle – archivierte nie. Die Unterzeile sagt, welche: „Anstehende Prozessschritte der markierten
 Projekte“ bzw. „Anstehende Prozessschritte aller Projekte – keines ist markiert“. Angezeigt werden
 **alle anstehenden Schritte** – bei parallelen Zweigen mehrere je Planlauf –, gefiltert nach
-*Alle / Überfällig / Fällig / Im Plan* (die Zahlen zählen, was die übrigen Filter übrig lassen).
+*Alle / Überfällig / Demnächst fällig / Im Plan* (die Zahlen zählen, was die übrigen Filter übrig
+lassen; unter 640 px Breite heißt das dritte Segment kurz „Demnächst“).
 Ein Schritt gilt als *fällig*, sobald bis zu seinem Soll höchstens die Vorlaufzeit „fällig“ der
 Projekteinstellungen bleibt – gezählt wie die Fristen in Arbeitstagen. Der
 Statusfilter lässt sich über die Adresse vorwählen (`#/planlauf/fristen/ueberfaellig`,
@@ -1391,7 +1407,7 @@ eines Projekts ausgeben. Die Auswahl der Einträge ist wie die Planlaufliste geg
 Planpaket, *Ohne Planpaket* und *Abgebrochen* mit eigenem Haken. Gewählt wird je Planlauf, sodass
 ein abgebrochener Vorgänger und der laufende Lauf eines Eintrags getrennt bleiben; ein Verzeichnis
 wählt die Pläne unter sich mit, ein mitlaufender Plan sein Verzeichnis. Ist im Reiter *Planläufe*
-ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Zwei Umfänge:
+ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Drei Umfänge:
 
 * **Kurzfassung** – als PDF genau die Angaben der Planlaufliste: Aktueller Stand, Nächster
   Schritt (bei parallelen Zweigen alle anstehenden), Zuständig, Fortschritt und Status, dazu als
@@ -1412,8 +1428,28 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Zwei Umfänge:
   Grund. Schritte abseits des Wegs, den der Lauf genommen hat bzw. nehmen würde (etwa hinter dem
   nicht gewählten Ausgang einer Entscheidung), erscheinen bei keinem Lauf – auch nicht bei einem
   abgeschlossenen.
+* **Chronik** – was in einem Zeitraum in den Planläufen des Projekts geschah, Tag für Tag, etwa für
+  den Wochen- oder Monatsbericht; ohne Stand und Verzug. Statt der Auswahl der Einträge fragt der
+  Dialog nach dem **Zeitraum** (*Letzte Woche* – die letzten sieben Tage bis heute, Vorgabe –,
+  *Letzter Monat* – ab dem Tag nach demselben Tag des Vormonats – oder *Von–bis*, beide Tage
+  eingeschlossen), **Planpaket** („Alle Planpakete“, ein Paket oder „Ohne Planpaket“), **Gewerk**
+  und den **Arten**: *Erledigungen*, *Nachreichungen und Rücksprünge* (Erledigungen mit einer
+  Antwort, die zu Nacharbeit führt), *E-Mails und Mahnungen* (vorbereitete E-Mails, eine Mahnung
+  ist eine E-Mail zu einem überfälligen Schritt; Vermerke zählen nicht), *Terminänderungen* (aus dem
+  Änderungsprotokoll: Eingang, Soll von Hand, Frist, Basisplan, Start, Eingang Soll, freie Tage)
+  und *Start und Ende von Planläufen*. Ein Hinweis zählt vorab, was im Zeitraum steht („7
+  Ereignisse im Zeitraum: 3 Erledigungen, …“); ist es nichts, bleiben PDF und Excel gesperrt.
+  Gezählt werden alle Planläufe des Projekts, auch abgeschlossene, abgebrochene und ersetzte; was
+  ein neuer Index von seinem Vorgänger übernahm, steht einmal da. Erledigungen stehen am Tag ihres
+  Ist, alles Übrige am Tag der Erfassung. Excel: Blatt *Chronik* mit Projekt (A1), Zeitraum und
+  Stand (A2), Summe und Auswahl (A3) und den Spalten *Datum* · *Art* · *Planpaket* · *Plancode* ·
+  *Index/Ausgabe* · *Titel* · *Gewerk* · *Schritt* · *Was geschah* · *Person*; PDF: je Tag eine
+  Zeile, darunter die Ereignisse mit Art als Abzeichen (Mahnungen rot), Eintrag, Schritt, was
+  geschah, und Person. Dateiname „Planlauf-Chronik-<Projekt>-<von>-bis-<bis>“. Person ist bei
+  Erledigungen die beim Abschluss zuständige, bei E-Mails der Empfänger, sonst wer die Änderung
+  vorgenommen hat.
 
-Beides jeweils als **Excel** (.xlsx, ohne zusätzliche Programmbibliothek erzeugt) und als **PDF**
+Alle drei jeweils als **Excel** (.xlsx, ohne zusätzliche Programmbibliothek erzeugt) und als **PDF**
 über den Druckdialog des Browsers („Als PDF sichern“). Das PDF der Kurzfassung sieht aus wie die
 Planlaufliste im Programm – ohne Schaltflächen für E-Mail, Erledigt oder Auf-/Zuklappen.
 
@@ -1453,7 +1489,7 @@ archivierte Projekte in keinem Fall (siehe
 keines davon markiert ist; das gilt ebenso in den Übersichten der anderen Bereiche. Die
 Übersicht zeigt Kennzahlen, die eigenen **To-Dos** (laufende Schritte des Planlaufmanagements) und
 die laufenden Planläufe nach Projekt gegliedert. Die Kacheln **Überfällige Schritte** und
-**Demnächst fällig** öffnen *Fristen & Erinnerungen* mit dem Filter „Überfällig“ bzw. „Fällig“ –
+**Demnächst fällig** öffnen *Fristen & Erinnerungen* mit dem Filter „Überfällig“ bzw. „Demnächst fällig“ –
 über dieselben Projekte, also genau die gezählten Schritte. In einem markierten Projekt ist die angemeldete
 Person automatisch das **Planlaufmanagement** und ist damit für dessen Schritte zuständig; unter
 **Funktion** wird es deshalb nicht eigens geführt.
@@ -2602,7 +2638,6 @@ src/
                      (samt Namen), Zweige, Ausstiege, Rücksprünge, anstehende Schritte,
                      Einfügestellen
         zaehlweise.ts  Zählweise der Fristen (stets Arbeitstage): Zählen,
-
                      Texte mit Einheit („5 Arbeitstage überfällig“), Vorlaufzeit „fällig“,
                      Verzug gegenüber der Basis (basisVerzugText)
         feiertage.ts Freie Tage eines Projekts: Vorgabe für neue Projekte, Zeiträume, Anzeige,
@@ -2639,6 +2674,9 @@ src/
                      (anEigenePerson, eigenerVersandschritt)
         uebersicht.ts  Gliederung und Zeilenwerte der Planlaufliste – auch für den Export
         export.ts    Kurz- und Langfassung für Excel und PDF
+        chronik.ts   Umfang „Chronik“ des Exports: Ereignisse eines Zeitraums aus Ausführungen,
+                     E-Mails und Änderungsprotokoll (Art der Einträge), Filter, Excel und PDF
+        ausfuehrungen.ts  Alle Ausführungen eines Laufs in zeitlicher Folge (Chronologie im Planlauf)
         importVorlagen.ts  Spalten und Schreibweisen der Excel-Vorlagen
         seed.ts      Funktionen aus dem Funktionskatalog, Standard-Prozessketten und Demodaten
         register.ts  Sicht für das Projektregister und Übernahme von dort
@@ -2646,8 +2684,8 @@ src/
                      (Stand und Änderungen), Druckfassung
         pflichtenheftVorlagen.ts  Mitgelieferte Vorlagen je Geschäftsbereich
         ablaufDiagramm.ts  Ablaufdiagramm eines Workflows als SVG (Anlage „Planläufe“, Workflow drucken)
-        workflowDruck.ts   Druckfassung eines Workflows: Papierformat, Kopf, Ablaufdiagramm,
-                     Tabelle der Schritte
+        workflowDruck.ts   Druckfassung eines Workflows: Papierformat (Vorwahl des kleinsten gut
+                     lesbaren, papierVorwahl), Kopf, Ablaufdiagramm, Tabelle der Schritte
         plancodierung.ts   Plancodierung: Kataloge lesen und schreiben, mitgelieferte Kataloge,
                      Regel je Stelle (Text im Editor), doppelte Codierungen der Planliste (für
                      alle Einträge einmal gruppiert), Druckfassung
@@ -2662,7 +2700,9 @@ src/
                      Statusfilter der Fristenliste unter #/planlauf/fristen/<filter>)
       pages/         Ansichten (Übersicht, Fristen, Projekte, Workflows, Funktionen, Vorlagen,
                      Terminrechner, Projektreiter; projekt/pflichtenheft/ der Reiter
-                     „Pflichtenheft“ mit Assistent und Ausgabe-Dialog, projekt/Stammdaten.tsx die Karte „Stammdaten“)
+                     „Pflichtenheft“ mit Assistent und Ausgabe-Dialog, projekt/Stammdaten.tsx die Karte „Stammdaten“,
+                     projekt/ExportDialog.tsx der Dialog „Planläufe exportieren“ mit
+                     projekt/ChronikFelder.tsx für den Umfang „Chronik“)
       components/    Fachliche Bausteine (common.tsx, WorkflowEditor, WorkflowDruck (Dialog
                      „Workflow drucken“), AblaufVorschau, EmailDialog,
                      PlanlaufListe, PaketDialog,

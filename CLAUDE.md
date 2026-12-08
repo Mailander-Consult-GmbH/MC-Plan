@@ -540,7 +540,18 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     – die letzte Ausführung eines Schritts mit Nachweis „Freigabe-Nr.“, nicht übersprungen, ohne
     Nacharbeit-Antwort; ein eigenes Kennzeichen gibt es nicht,
   * `domain/protokoll.ts` Änderungsprotokoll: `protokollNachziehen` vergleicht in jedem `mutate()`
-    alten und neuen Stand und schreibt je Lauf, was jemand getan hat (nichts Berechnetes),
+    alten und neuen Stand und schreibt je Lauf, was jemand getan hat (nichts Berechnetes);
+    Terminänderungen sowie Start und Ende eines Laufs bekommen die Art (`ProtokollEintrag.art`
+    `termin` bzw. `planlauf`) – die Chronik des Exports liest sie; **ein neuer Eintrag dieser Art
+    trägt sie**, Einträge früherer Fassungen erkennt die Chronik am Anfang des Textes
+    (`TERMIN_TEXTE`, `PLANLAUF_TEXTE` in `domain/chronik.ts`),
+  * `domain/ausfuehrungen.ts` alle Ausführungen eines Laufs in zeitlicher Folge
+    (`ausfuehrungenDesLaufs`: Historie und aktuelle Schritte – abgeschlossene nach Ist, anstehende
+    nach Eingang, offene in der Folge des Verlaufs) für den Umschalter „Chronologie“ der Karte
+    „Prozessschritte“ (`pages/projekt/PlanlaufDetail.tsx`); rechnet nichts, liest nur Historie,
+    Status, Ist, Eingang und Verlauf. Unter dem Ablauf trennt die Ansicht Schritte außerhalb des
+    Verlaufs in „Früher durchlaufen (vor dem Rücksprung):“ (Historie oder begonnen) und „Nicht im
+    aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:“,
   * `domain/bestand.ts` Ablauf von `mutate()` (`bestandAendern`), Löschen mit Löschvermerk
     (`kontaktLoeschen` nimmt an offenen Schritten Person und „von Hand“ zurück), Sammelaktionen als
     reine Funktionen; `funktionAendern` (hinter `updateRole`): Ein Gewerkwechsel zieht
@@ -639,7 +650,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     kennen die Browser dort nicht –, Tabelle der Schritte in der Reihenfolge `bildFolge`; die
     Fristen stehen in Arbeitstagen („Fristen in Arbeitstagen (AT)“, `ZAEHLWEISE_TEXT`); wie groß
     die Schrift im eingepassten Bild wird, sagt `diagrammSchriftPt` – der Dialog warnt unter
-    `SCHRIFT_LESBAR_PT`) und `domain/plancodierung.ts` (Kataloge, Regel je Stelle nur als Text
+    `SCHRIFT_LESBAR_PT` und wählt mit `papierVorwahl` das kleinste Format vor, auf dem sie diese
+    Größe erreicht: A3, sonst A2, A4 nie) und `domain/plancodierung.ts` (Kataloge, Regel je Stelle nur als Text
     im Editor – `pruefRegelText` –, Druckfassung; gegen das Schema geprüft wird eine Codierung der
     Planliste nicht – sein Beispiel ist dort nur Platzhalter, `beispielCodeFuer`; verglichen werden
     Pläne und Planverzeichnisse, nicht Planpakete, `codierungGeprueft` –, dieselbe Codierung
@@ -699,13 +711,22 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     die Termine aus dem Terminnachweis, die die Kurzfassung auf Wunsch vor „Status“ führt
     (`KURZ_TERMINE`, Kästchen im Dialog; `laufTermineImProjekt`). A1 der Excel-Kurzfassung nennt
     Projektnummer und Namen (`projektKopf`),
+  * `domain/chronik.ts` der dritte Umfang des Exports, „Chronik“ (`pages/projekt/ExportDialog.tsx`
+    mit `ChronikFelder.tsx`): was in einem Zeitraum in den Planläufen eines Projekts geschah –
+    **die einzige Stelle dafür** (`chronikBilden`; Zeitraum `chronikZeitraum`, Filter nach
+    Planpaket, Gewerk und Art `CHRONIK_ARTEN`; Excel `chronikBlatt`, PDF `chronikHtml` mit
+    `CHRONIK_STIL`). Quellen sind allein Ausführungen (Historie und aktuelle Schritte, am Tag des
+    Ist), vorbereitete E-Mails (`erinnerungen` mit E-Mail-Weg) und das Änderungsprotokoll mit seiner
+    Art; alle Läufe des Projekts, auch abgebrochene und ersetzte, was ein neuer Index vom Vorgänger
+    übernahm, nur einmal. Eigene Datei neben `export.ts`, nicht dort hinein,
   * `components/workflowAuswahl.ts` die Auswahl des Workflows für neue Planläufe
     (`workflowOptionen`: Projektvarianten zuerst und gekennzeichnet; `zuletztVerwendeterWorkflow`:
     der des jüngsten Planlaufs im Projekt) – Eintragsdialog, „Neuer Index“ und Import nutzen sie,
   * `lib/router.ts` Hash-Router, `pages/` Ansichten, `components/` fachliche Bausteine. Die
     Fristenliste `pages/Fristen.tsx` (Menüpunkt „Fristen & Erinnerungen“ unter „Übersicht“) zeigt
     dieselben Projekte wie Übersicht und Zähler (`sichtbareProjekte`); ihr Statusfilter steht in
-    der Adresse (`FristFilter`, `#/planlauf/fristen/<filter>`, ohne Filter `#/planlauf/fristen`) –
+    der Adresse (`FristFilter`, `#/planlauf/fristen/<filter>`, ohne Filter `#/planlauf/fristen`;
+    `faellig` heißt in der Oberfläche „Demnächst fällig“, schmal „Demnächst“) –
     so öffnen die Kacheln der Übersicht sie mit genau der gezählten Menge. Gliederung und übrige
     Filter sind Zustand der Ansicht. „Erinnern …“ dort ist `SammelErinnern` mit `schritte` – auch
     über mehrere Projekte: je E-Mail-Adresse eine E-Mail, vermerkt an dem Kontakt, der im Projekt
