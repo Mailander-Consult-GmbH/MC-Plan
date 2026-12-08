@@ -74,21 +74,22 @@ export interface ChronikZeitraum {
 export type ChronikSchnellwahl = 'woche' | 'monat';
 
 /**
- * „Letzte Woche“: die sieben Tage bis heute; „Letzter Monat“: vom Tag nach
- * demselben Tag des Vormonats bis heute (am 31. März: ab 1. März).
+ * Kalenderzeiträume für Wochen- und Monatsbericht: „Letzte Woche“ ist Montag bis
+ * Sonntag der Vorwoche, „Letzter Monat“ der Vormonat vom 1. bis zum Letzten.
  */
 export function chronikZeitraum(wahl: ChronikSchnellwahl, heute: ISODate = today()): ChronikZeitraum {
   const d = parseISO(heute);
   if (!d) return { von: heute, bis: heute };
   if (wahl === 'woche') {
-    d.setDate(d.getDate() - 6);
-    return { von: toISO(d), bis: heute };
+    // Montag dieser Woche (getDay: 0 = Sonntag), davon eine Woche zurück
+    const montag = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+    const von = new Date(montag.getFullYear(), montag.getMonth(), montag.getDate() - 7);
+    const bis = new Date(montag.getFullYear(), montag.getMonth(), montag.getDate() - 1);
+    return { von: toISO(von), bis: toISO(bis) };
   }
-  const tag = d.getDate();
-  const vormonat = new Date(d.getFullYear(), d.getMonth() - 1, 1);
-  const tageImVormonat = new Date(vormonat.getFullYear(), vormonat.getMonth() + 1, 0).getDate();
-  vormonat.setDate(Math.min(tag, tageImVormonat) + 1);
-  return { von: toISO(vormonat), bis: heute };
+  const von = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+  const bis = new Date(d.getFullYear(), d.getMonth(), 0);
+  return { von: toISO(von), bis: toISO(bis) };
 }
 
 /** Filter der Chronik; leere Werte filtern nicht. */

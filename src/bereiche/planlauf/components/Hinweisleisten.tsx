@@ -13,8 +13,10 @@
  *    Quittieren (der umgestellte Stand ist da schon gespeichert).
  *  Beide Hinweise stehen im Bestand (`AppData.hinweiseNachUmstellung`) und
  *  bleiben so auch über ein Neuladen hinweg, bis jemand „Verstanden“ wählt.
+ *  Danach geht der Tastaturfokus an das „Verstanden“ des anderen Hinweises,
+ *  sonst an die Stelle der Leisten (`.ab-anker`) – nicht verloren an die Seite.
  */
-import { useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { exportiereDaten, rohdatenHerunterladen } from '../store/storage';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
@@ -34,6 +36,18 @@ export function Hinweisleisten() {
   } = useStore();
   const toast = useToast();
   const [neuBeginnen, setNeuBeginnen] = useState(false);
+  const anker = useRef<HTMLDivElement>(null);
+  const kopienKnopf = useRef<HTMLButtonElement>(null);
+  const umgestelltKnopf = useRef<HTMLButtonElement>(null);
+  // Der gedrückte Knopf verschwindet mit seinem Hinweis – der Fokus geht weiter, statt auf die Seite zu fallen
+  const quittieren = (aktion: () => void, weiter: RefObject<HTMLButtonElement | null>) => () => {
+    aktion();
+    requestAnimationFrame(() => {
+      const aktiv = document.activeElement;
+      if (aktiv && aktiv !== document.body) return;
+      (weiter.current ?? anker.current)?.focus({ preventScroll: true });
+    });
+  };
 
   const ladefehler = ladeZustand === 'ladefehler';
   const neuereFassung = ladeZustand === 'neuere_fassung';
@@ -41,7 +55,8 @@ export function Hinweisleisten() {
   const kopien = stammdatenKopien.length > 0;
   const umgestellt = zaehlweiseUmgestellt.length > 0;
   const leisten = ladefehler || neuereFassung || speicherfehler || kopien || umgestellt;
-  if (!leisten && !neuBeginnen) return null;
+  const ankerElement = <div ref={anker} tabIndex={-1} className="ab-anker" />;
+  if (!leisten && !neuBeginnen) return ankerElement;
 
   const gespeichertHerunterladen = () => {
     if (!rohdatenHerunterladen()) toast('Es ist kein gespeicherter Stand vorhanden, der sich herunterladen ließe.');
@@ -49,6 +64,7 @@ export function Hinweisleisten() {
 
   return (
     <>
+      {ankerElement}
       {leisten ? (
         <div className="ab-leisten">
           {ladefehler ? (
@@ -107,7 +123,12 @@ export function Hinweisleisten() {
                 Fassung; Projektvarianten und laufende Planläufe bleiben unverändert.
               </span>
               <span className="ab-leiste-knoepfe">
-                <button type="button" className="btn btn-sm btn-outline" onClick={stammdatenHinweisQuittieren}>
+                <button
+                  type="button"
+                  ref={kopienKnopf}
+                  className="btn btn-sm btn-outline"
+                  onClick={quittieren(stammdatenHinweisQuittieren, umgestelltKnopf)}
+                >
                   Verstanden
                 </button>
               </span>
@@ -123,7 +144,12 @@ export function Hinweisleisten() {
                 Terminnachweis.
               </span>
               <span className="ab-leiste-knoepfe">
-                <button type="button" className="btn btn-sm btn-outline" onClick={zaehlweiseHinweisQuittieren}>
+                <button
+                  type="button"
+                  ref={umgestelltKnopf}
+                  className="btn btn-sm btn-outline"
+                  onClick={quittieren(zaehlweiseHinweisQuittieren, kopienKnopf)}
+                >
                   Verstanden
                 </button>
               </span>

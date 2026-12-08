@@ -173,10 +173,20 @@
   flex-direction: column;
   gap: 8px;
   flex: none;
-  padding: 8px var(--seitenrand) 4px;
+  /* unten Platz für den Schatten der Leiste, den overflow sonst abschnitte – der Inhalt rückt
+     um dasselbe Maß darunter (der Rand bleibt bei 4 px) */
+  padding: 8px var(--seitenrand) 20px;
+  margin-bottom: -16px;
   /* rollt nie – hält wie .topbar den Platz des Rollbalkens frei, damit die Leisten in der Flucht von Kopf und Inhalt stehen */
   overflow: hidden;
   scrollbar-gutter: stable;
+}
+/* Ziel des Tastaturfokus, wenn der letzte Hinweis quittiert ist (Hinweisleisten.tsx) */
+.ab-anker {
+  flex: none;
+}
+.ab-anker:focus {
+  outline: none;
 }
 .ab-leiste {
   width: 100%;

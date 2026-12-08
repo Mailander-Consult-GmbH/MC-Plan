@@ -489,7 +489,8 @@ function pflichtenheftAufKopien(
       return { ...rest, [`wf:${kopie.id}`]: gleich ? { ...eintrag, wert: workflowStandWert(titel, kopie, vorlagen) } : eintrag } as S;
     };
     let stand = ph.stand;
-    const letzte = ph.ausgaben.at(-1);
+    // Ein beschädigter Stand ohne Liste der Ausgaben soll die Umstellung nicht abbrechen
+    const letzte = Array.isArray(ph.ausgaben) ? ph.ausgaben.at(-1) : undefined;
     let standVorher = letzte?.standVorher;
     const workflows = ph.workflows.map((w) => {
       const kopie = kopieVon.get(w.workflowId);

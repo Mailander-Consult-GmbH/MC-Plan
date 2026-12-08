@@ -580,9 +580,8 @@ export function VerzeichnisZuordnenDialog({
  * am Eintrag. Ein gemeinsames Eingang Soll gilt für alle; ohne Angabe behält
  * jeder Eintrag seins, solange es nicht zurückliegt. Unter einem gebündelten
  * Verzeichnis steht wie im Dialog am Eintrag je mitlaufendem Plan ein Feld
- * „Neuer Index“ (`plaene` an `neuerIndexStarten`; leer: der Index bleibt, ein
- * mit ausgewählter Plan hat den nächsten vorgeschlagen); herausgelöste Pläne
- * außerhalb der Auswahl nennt er nur.
+ * „Neuer Index“ (`plaene` an `neuerIndexStarten`; leer – die Vorgabe –: der
+ * Index bleibt); herausgelöste Pläne außerhalb der Auswahl nennt er nur.
  */
 export function NeuerIndexSammelDialog({
   ids,
@@ -607,13 +606,9 @@ export function NeuerIndexSammelDialog({
           .sort((a, b) => (a.nummer || a.titel).localeCompare(b.nummer || b.titel, 'de', { numeric: true }))
       : [];
   const mitlaufendeVon = (doc: PlanDocument) => plaeneVon(doc).filter((x) => !hatEigenenPlanlauf(x, data.documents));
-  const gewaehlt = new Set(ids);
-  const [planIndizes, setPlanIndizes] = useState<Record<ID, string>>(() =>
-    // Ein mit ausgewählter mitlaufender Plan bekommt wie die Einträge den nächsten Index vorgeschlagen
-    Object.fromEntries(
-      moeglich.flatMap(({ doc }) => mitlaufendeVon(doc).filter((x) => gewaehlt.has(x.id)).map((x) => [x.id, naechsterIndex(x.index)])),
-    ),
-  );
+  // Leer wie im Dialog am Eintrag: Das Kästchen eines Verzeichnisses wählt seine Pläne mit aus –
+  // ein vorbelegter Index gäbe ihnen sonst schon beim bloßen Anhaken einen neuen
+  const [planIndizes, setPlanIndizes] = useState<Record<ID, string>>({});
   const [eingangSoll, setEingangSoll] = useState('');
   const [grund, setGrund] = useState('');
   const neuerIndex = (doc: PlanDocument) => (indizes[doc.id] ?? '').trim();
