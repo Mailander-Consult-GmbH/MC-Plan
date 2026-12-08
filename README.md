@@ -1557,8 +1557,8 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Drei Umfänge:
   abgeschlossenen.
 * **Chronik** – was in einem Zeitraum in den Planläufen des Projekts geschah, Tag für Tag, etwa für
   den Wochen- oder Monatsbericht; ohne Stand und Verzug. Statt der Auswahl der Einträge fragt der
-  Dialog nach dem **Zeitraum** (*Letzte Woche* – die letzten sieben Tage bis heute, Vorgabe –,
-  *Letzter Monat* – ab dem Tag nach demselben Tag des Vormonats – oder *Von–bis*, beide Tage
+  Dialog nach dem **Zeitraum** (*Letzte Woche* – Montag bis Sonntag der Vorwoche, Vorgabe –,
+  *Letzter Monat* – der Vormonat vom 1. bis zum Letzten – oder *Von–bis*, beide Tage
   eingeschlossen), **Planpaket** („Alle Planpakete“, ein Paket oder „Ohne Planpaket“), **Gewerk**
   und den **Arten**: *Erledigungen*, *Nachreichungen und Rücksprünge* (Erledigungen mit einer
   Antwort, die zu Nacharbeit führt), *E-Mails und Mahnungen* (vorbereitete E-Mails, eine Mahnung
