@@ -802,25 +802,6 @@ ohne Schritte bei Ihnen selbst, ein Hinweis nennt ihre Zahl),
 **Exportieren …** (Export mit der Auswahl vorgewählt) und **Auswahl aufheben**. Ein gewählter
 mitlaufender Plan wirkt auf den Planlauf seines Verzeichnisses.
 
-**Auswahl aus Liste …** (im Kopf der Karte neben *Export*) wählt viele Pläne auf einmal – etwa die
-Codes aus dem Lieferschreiben des Planers: Plancodierungen einfügen (je Zeile oder getrennt durch
-Semikolon, Komma bzw. Tabulator, auch eine aus Excel kopierte Spalte). Verglichen wird ohne Groß-/
-Kleinschreibung, Leerzeichen am Rand und „.pdf“; ein angehängter Index („_B“, „-B“, „ Index B“,
-„(B)“) wird nur abgetrennt, wenn die Codierung selbst nicht in der Planliste steht und das Ergebnis
-eindeutig ist; nach „-“ bzw. einem Leerzeichen nur bei einem Eintrag, der selbst einen Index führt
-(sonst ließe sich „…-03“ nicht von einem weiteren Blatt unterscheiden – der Code gilt dann als
-mehrdeutig). Aus demselben Grund meldet eine solche Endung keinen neuen Stand: Weicht sie vom Index
-des Eintrags ab („…-005-02“ bei Index A), steht der Code ebenfalls unter „Mehrdeutig“ – es kann ein
-anderer Index oder ein weiteres Blatt sein. Die Vorschau nennt die gefundenen Einträge mit ihrem anstehenden Schritt, dazu – nicht
-ausgewählt – Einträge ohne aktuellen Planlauf, Codes mit einem sicher lesbaren anderen Index als in
-der Planliste („_B“, „Index B“, „(B)“; ein neuer Stand gehört über *Neuer Index …* in die Planliste), mehrdeutige Codes, Planpakete (ein
-Paket hat keinen eigenen Planlauf – seine Pläne nennen) und nicht gefundene Codes (angelegt wird
-nichts – neue Einträge kommen über die Planliste bzw. ihren Excel-Import). *… auswählen* setzt die
-Filter zurück und die Auswahl auf die aktuellen Planläufe der Treffer. Steht in allen derselbe
-Schritt an (etwa *Eingang PLM*), ist **Schritte erledigen …** danach mit ihm vorbelegt – parallel
-anstehende andere Schritte sind dann abgewählt –, solange die Auswahl unverändert bleibt; maßgeblich
-ist der Stand beim Öffnen.
-
 Die Planlaufliste lässt sich über die Spaltenüberschriften **sortieren** – nach Bezeichnung, Gewerk,
 Datum des aktuellen Stands, Soll-Termin des nächsten Schritts, Zuständigkeit, Fortschritt oder Status
 (überfällige zuerst). Ein zweiter Klick kehrt die Richtung um, ein dritter hebt die Sortierung auf. Sortiert wird
@@ -2639,9 +2620,6 @@ src/
                      Bearbeiten im Editor, Übernahme in laufende Planläufe; eigene Schritte
                      (anEigenePerson, eigenerVersandschritt)
         uebersicht.ts  Gliederung und Zeilenwerte der Planlaufliste – auch für den Export
-        lieferliste.ts  „Auswahl aus Liste …“: Plancodierungen einer eingefügten Liste mit der
-                     Planliste abgleichen (Index abtrennen nur eindeutig), Auswahl und gemeinsamer
-                     anstehender Schritt
         export.ts    Kurz- und Langfassung für Excel und PDF
         importVorlagen.ts  Spalten und Schreibweisen der Excel-Vorlagen
         seed.ts      Funktionen aus dem Funktionskatalog, Standard-Prozessketten und Demodaten
@@ -2673,7 +2651,7 @@ src/
                      BuendelnDialog, SicherungEinspielen, Abgleich,
                      Hinweisleisten, Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
                      SchrittStatus (Erledigt-Haken mit Antwort und Tag, Dialog „Schritt erledigen“),
-                     SammelErinnern, AuswahlAusListe („Auswahl aus Liste …“),
+                     SammelErinnern,
                      PlanlisteAktionen (Sammelaktionen und die Rückfragen zum Löschen,
                      auch einzeln), AbbruchDialog („Planlauf abbrechen“), NeuerIndexDialog
                      („Neuer Index …“ und die Rückfrage „Index geändert“), IndexStaende
