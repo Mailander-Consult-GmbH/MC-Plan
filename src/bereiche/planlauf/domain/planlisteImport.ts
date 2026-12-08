@@ -12,13 +12,21 @@
  * - `index` – der Eintrag hat einen aktuellen eigenen Planlauf, die Zeile nennt
  *   einen anderen Index bzw. eine andere Ausgabe: neuer Index, neuer Planlauf
  *   (`neuerIndexStarten`, mit dem Eingang Soll der Zeile). Ein Index, den ein
- *   früherer Planlauf des Eintrags trug, ist ein älterer Stand der Liste – er
- *   startet nichts.
+ *   früherer Planlauf des Eintrags trug, oder ein niedrigerer als der in
+ *   KaPlan (`indexVergleich`) ist ein älterer Stand der Liste – er startet
+ *   nichts, die Zeile ist nicht vorgewählt (`aelterStand`).
  * - `aendern` – Titel, Gewerk, Planungsphase, Eingang Soll oder Datum der
  *   Ausgabe weichen ab (eine leere Zelle ändert nichts; das Gewerk zählt ohne
  *   Groß-/Kleinschreibung), ohne eigenen Lauf auch der Index; oder ein Eintrag
- *   mit eigenem Planlauf hatte noch keinen (`laufStarten`).
+ *   mit eigenem Planlauf hatte noch keinen (`laufStarten`). Wurde sein Lauf
+ *   ersatzlos abgebrochen und nennt die Zeile einen neuen Index, startet ein
+ *   neuer Planlauf (`abgebrochenerLauf`; in der Vorschau abwählbar – dann
+ *   gilt nur der Index).
  * - `gleich` – nichts davon: Die Zeile wird nicht übernommen.
+ *
+ * Nennt die Datei eine Codierung mehrfach, gilt die Zeile mit dem höchsten
+ * Index (`hoechsterIndex`); lassen sich die Indizes nicht vergleichen, die
+ * erste.
  */
 import { codierungGeprueft, codierungSchluessel } from './plancodierung';
 import {
@@ -48,6 +56,37 @@ export function artLesen(wert: string): { kind: DocumentKind; bekannt: boolean }
     return { kind: 'verzeichnis', bekannt: true };
   }
   return { kind: 'plan', bekannt: ['', 'plan', 'pläne', 'plaene', 'einzelplan'].includes(t) };
+}
+
+/**
+ * Vergleicht zwei Indizes bzw. Ausgaben: Buchstaben alphabetisch (ohne
+ * Groß-/Kleinschreibung; ein längerer folgt auf einen kürzeren – „AA“ nach
+ * „Z“), Zahlen nach ihrer Größe („03“ wie „3“, „10“ nach „9“). Gleiche
+ * Angaben sind gleich. Negativ, wenn `a` vor `b` liegt, positiv danach, 0 bei
+ * gleichem Stand; null, wenn sich beide nicht vergleichen lassen (Buchstabe
+ * gegen Zahl, gemischte oder leere Angaben).
+ */
+export function indexVergleich(a: string, b: string): number | null {
+  const x = a.trim().toLowerCase();
+  const y = b.trim().toLowerCase();
+  if (x === y) return 0;
+  if (/^[a-z]+$/.test(x) && /^[a-z]+$/.test(y)) return x.length - y.length || (x < y ? -1 : 1);
+  if (/^\d+$/.test(x) && /^\d+$/.test(y)) return Math.sign(Number(x) - Number(y));
+  return null;
+}
+
+/**
+ * Stelle des höchsten Index in einer Liste (siehe `indexVergleich`; bei
+ * gleichem Stand der erste) – null, wenn sich zwei der Indizes nicht
+ * vergleichen lassen.
+ */
+export function hoechsterIndex(indizes: readonly string[]): number | null {
+  let hoechster = 0;
+  for (let i = 1; i < indizes.length; i++) {
+    for (let j = 0; j < i; j++) if (indexVergleich(indizes[i], indizes[j]) === null) return null;
+    if ((indexVergleich(indizes[i], indizes[hoechster]) ?? 0) > 0) hoechster = i;
+  }
+  return hoechster;
 }
 
 /** Stand einer Zeile gegenüber dem Bestand (siehe Kopf der Datei). */
@@ -88,8 +127,16 @@ export interface ZeilenAbgleich {
   indexLauf?: PlanRun;
   /** Ein Eintrag mit eigenem Planlauf, der noch keinen hatte: Der Lauf startet. */
   laufStarten: boolean;
-  /** Die Zeile nennt einen Index, den ein früherer Planlauf des Eintrags trug – ein älterer Stand der Liste. */
+  /**
+   * Die Zeile nennt einen Index, den ein früherer Planlauf des Eintrags trug, oder einen niedrigeren
+   * als KaPlan – ein älterer Stand der Liste.
+   */
   aelterStand: boolean;
+  /**
+   * Bei `aendern`: Der Planlauf des Eintrags wurde ersatzlos abgebrochen, die Zeile nennt einen neuen
+   * Index – mit ihm startet ein neuer Planlauf (in der Vorschau abwählbar, dann gilt nur der Index).
+   */
+  abgebrochenerLauf?: PlanRun;
   /** Hinweise aus dem Abgleich (älterer Index, andere Art). */
   hinweise: string[];
 }
@@ -175,19 +222,27 @@ export function zeileAbgleichen(
     if (frueher) {
       aelterStand = true;
       hinweise.push(`${label} ${neuIndex} ist ein früherer Stand – KaPlan führt ${label} ${altIndex || 'ohne'}`);
+    } else if ((indexVergleich(neuIndex, altIndex) ?? 0) < 0) {
+      // Niedriger als in KaPlan: eine ältere Liste – nicht vorgewählt, der Index bleibt
+      aelterStand = true;
+      hinweise.push(`${label} ${neuIndex} ist niedriger als ${label} ${altIndex} – ein älterer Stand der Liste`);
     } else {
       indexLauf = aktuellerEigenerLauf(doc, eintraege, runs);
       if (!indexLauf) aenderungen.push({ feld: 'index', label, alt: altIndex || 'ohne', neu: neuIndex });
     }
   }
 
-  const laufStarten =
-    !indexLauf &&
-    hatEigenenPlanlauf(doc, [...eintraege]) &&
-    !runs.some((r) => r.documentId === doc.id && belegtEintrag(r));
+  const eigeneLaeufe = runs.filter((r) => r.documentId === doc.id);
+  const mitEigenemLauf = !indexLauf && hatEigenenPlanlauf(doc, [...eintraege]);
+  const laufStarten = mitEigenemLauf && !eigeneLaeufe.some(belegtEintrag);
+  // Ersatzlos abgebrochen (belegt den Eintrag, ist aber nicht aktuell) und ein neuer Index: neuer Planlauf
+  const abgebrochenerLauf =
+    mitEigenemLauf && aenderungen.some((a) => a.feld === 'index') && !eigeneLaeufe.some(istAktuellerLauf)
+      ? eigeneLaeufe.filter(belegtEintrag).at(-1)
+      : undefined;
 
   const stand: ImportStand = indexLauf ? 'index' : aenderungen.length > 0 || laufStarten ? 'aendern' : 'gleich';
-  return { stand, vorhanden: doc, aenderungen, indexLauf, laufStarten, aelterStand, hinweise };
+  return { stand, vorhanden: doc, aenderungen, indexLauf, laufStarten, aelterStand, abgebrochenerLauf, hinweise };
 }
 
 /** Die Änderungen als Teil eines Eintrags (für updateDocument bzw. `eintrag` von neuerIndexStarten). */

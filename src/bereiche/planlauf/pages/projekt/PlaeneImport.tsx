@@ -7,8 +7,13 @@
  * Gewerk, Planungsphase, Eingang Soll …), „neuer Index“ bzw. „neue Ausgabe“
  * (neuer Planlauf über `neuerIndexStarten`, mit dem Eingang Soll der Zeile)
  * oder „unverändert“. Ein Kästchen je Zeile entscheidet, was übernommen wird;
- * vorgewählt sind Neues und Änderungen. Eine Codierung, die die Datei mehrfach
- * nennt, wird nur einmal übernommen – nichts wird doppelt angelegt.
+ * vorgewählt sind Neues und Änderungen, nicht ein älterer Stand (ein Index
+ * früherer Planläufe oder ein niedrigerer als in KaPlan). Wurde der Planlauf
+ * eines Eintrags ersatzlos abgebrochen und nennt die Zeile einen neuen Index,
+ * startet ein neuer Planlauf – abwählbar, dann gilt nur der Index. Eine
+ * Codierung, die die Datei mehrfach nennt, wird nur einmal übernommen – aus der
+ * Zeile mit dem höchsten Index (`hoechsterIndex`; lassen sich die Indizes nicht
+ * vergleichen, aus der ersten); nichts wird doppelt angelegt.
  *
  * Prüfungen je Zeile: unbekannte Art, unbekanntes Gewerk, unlesbares oder
  * ungültiges Datum und Schritte, für die der neue Planlauf keine Person fände
@@ -54,6 +59,7 @@ import {
 import {
   aenderungenAlsEintrag,
   artLesen,
+  hoechsterIndex,
   schritteOhnePerson,
   zeileAbgleichen,
   type ZeilenAbgleich,
@@ -84,6 +90,8 @@ interface Zeile {
   abgleich: ZeilenAbgleich;
   /** Lässt sich übernehmen – nicht „unverändert“ und nicht die Wiederholung einer Codierung der Datei. */
   waehlbar: boolean;
+  /** Wiederholung einer Codierung der Datei, die nicht gilt: warum (Titel des gesperrten Kästchens). */
+  wiederholung: string | null;
   /** Vorauswahl: Neues und Änderungen, nicht ein älterer Stand der Liste. */
   vorgewaehlt: boolean;
 }
@@ -91,7 +99,7 @@ interface Zeile {
 const eintraege = (n: number) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`;
 
 export function PlaeneImport({ project, onClose }: { project: Project; onClose: () => void }) {
-  const { data, addDocument, updateDocument, addRun, neuerIndexStarten } = useStore();
+  const { data, addDocument, updateDocument, addRun, updateRun, neuerIndexStarten } = useStore();
   const toast = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -101,6 +109,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   /** Gewählte Zeilen (Stelle in der Vorschau). */
   const [gewaehlt, setGewaehlt] = useState<Set<number>>(new Set());
   const [nurHinweise, setNurHinweise] = useState(false);
+  /** Zeilen mit ersatzlos abgebrochenem Planlauf, die keinen neuen starten – nur der Index wird übernommen. */
+  const [ohneNeustart, setOhneNeustart] = useState<Set<Zeile>>(new Set());
 
   const vorhandene = data.documents.filter((d) => d.projectId === project.id);
   const vorlagen = data.templates.filter((t) => t.projectId === null || t.projectId === project.id);
@@ -125,6 +135,18 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     const wf = vorlagen.find((t) => t.id === z.workflowId);
     return wf && wf.id !== z.abgleich.indexLauf?.templateId ? wf : undefined;
   };
+
+  /** Startet die Zeile nach einem ersatzlosen Abbruch einen neuen Planlauf (nicht abgewählt)? */
+  const neustart = (z: Zeile) => Boolean(z.abgleich.abgebrochenerLauf) && !ohneNeustart.has(z);
+  /**
+   * Workflow des neuen Planlaufs nach einem ersatzlosen Abbruch: der in der
+   * Zeile genannte, sonst der des abgebrochenen Laufs (wie beim neuen Index),
+   * sonst der im Dialog gewählte.
+   */
+  const neustartWorkflow = (z: Zeile): ProcessTemplate | undefined =>
+    vorlagen.find((t) => t.id === z.workflowId) ??
+    vorlagen.find((t) => t.id === z.abgleich.abgebrochenerLauf?.templateId) ??
+    standard;
 
   /**
    * Läuft der Eintrag einer neuen Zeile selbst? Pakete nie; Pläne eines
@@ -171,10 +193,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
    */
   const ohnePerson = (z: Zeile) => {
     const { stand, vorhanden, indexLauf, laufStarten } = z.abgleich;
-    const startet = (stand === 'neu' && laufArt(z) === 'eigen') || laufStarten || stand === 'index';
+    const startet = (stand === 'neu' && laufArt(z) === 'eigen') || laufStarten || stand === 'index' || neustart(z);
     if (!startet) return null;
     /** Workflow des neuen Laufs; beim neuen Index ohne anderen Workflow keiner – dann die Schritte des bisherigen. */
-    const workflow = stand === 'index' ? indexWorkflow(z) : workflowVon(z);
+    const workflow = stand === 'index' ? indexWorkflow(z) : neustart(z) ? neustartWorkflow(z) : workflowVon(z);
     const funktionen =
       stand === 'index' && !workflow
         ? (indexLauf?.steps ?? []).map((s) => s.roleName)
@@ -195,6 +217,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     setFehler('');
     setVorschau([]);
     setGewaehlt(new Set());
+    setOhneNeustart(new Set());
     setNurHinweise(false);
     setDatei(f.name);
     try {
@@ -230,7 +253,21 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       /** Schlüssel einer Zeile, um Wiederholungen in der Datei zu erkennen – Codierung, sonst Titel. */
       const dateiSchluessel = (e: { kind: DocumentKind; nummer: string; titel: string }) =>
         `${e.kind === 'paket' ? 'paket' : 'eintrag'}:${codierungSchluessel(e.nummer) || `titel:${e.titel.trim().toLowerCase()}`}`;
-      const schonGelesen = new Set<string>();
+      /**
+       * Nennt die Datei eine Codierung mehrfach, gilt die Zeile mit dem höchsten Index
+       * (hoechsterIndex); lassen sich die Indizes nicht vergleichen, die erste.
+       */
+      const zeilenJeSchluessel = new Map<string, number[]>();
+      inDatei.forEach((e, i) => {
+        const k = dateiSchluessel(e);
+        zeilenJeSchluessel.set(k, [...(zeilenJeSchluessel.get(k) ?? []), i]);
+      });
+      const geltend = new Map<string, { stelle: number; nachIndex: boolean }>();
+      for (const [k, stellen] of zeilenJeSchluessel) {
+        if (stellen.length < 2) continue;
+        const hoechster = hoechsterIndex(stellen.map((i) => wert(mitInhalt[i], 'index')));
+        geltend.set(k, hoechster === null ? { stelle: stellen[0], nachIndex: false } : { stelle: stellen[hoechster], nachIndex: true });
+      }
       // Mehrfach vergebene Codierungen im Bestand: einmal gruppiert statt je Zeile über alle Einträge
       const gleicheCodierungVon = codierungsGruppen(vorhandene);
 
@@ -289,11 +326,21 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           hinweise.push(`Codierung in KaPlan mehrfach vergeben – abgeglichen mit „${abgleich.vorhanden.titel}“`);
         }
 
-        // Eine Codierung, die die Datei schon nannte, wird nicht ein zweites Mal übernommen
-        const schluessel = dateiSchluessel(inDatei[i]);
-        const wiederholt = schonGelesen.has(schluessel);
-        schonGelesen.add(schluessel);
-        if (wiederholt) hinweise.push('Codierung kommt in der Datei mehrfach vor – übernommen wird nur die erste Zeile');
+        // Eine Codierung, die die Datei mehrfach nennt, wird nur aus der geltenden Zeile übernommen
+        const mehrfach = geltend.get(dateiSchluessel(inDatei[i]));
+        const wiederholt = Boolean(mehrfach && mehrfach.stelle !== i);
+        const geltendeZeile = mehrfach
+          ? mehrfach.nachIndex
+            ? `die Zeile mit dem höchsten ${INDEX_LABEL[art]} (${wert(mitInhalt[mehrfach.stelle], 'index') || 'ohne'})`
+            : 'die erste Zeile – die Angaben zu Index bzw. Ausgabe lassen sich nicht vergleichen'
+          : '';
+        if (mehrfach) {
+          hinweise.push(
+            wiederholt
+              ? `Codierung kommt in der Datei mehrfach vor – übernommen wird ${geltendeZeile}`
+              : `Codierung kommt in der Datei mehrfach vor – diese Zeile gilt (${mehrfach.nachIndex ? `höchster ${INDEX_LABEL[art]}` : 'die erste'})`,
+          );
+        }
 
         if (abgleich.stand === 'neu') {
           if (parentNummer && art !== 'plan') hinweise.push('nur Pläne können einem Planverzeichnis zugeordnet werden');
@@ -317,6 +364,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
         const waehlbar = abgleich.stand !== 'gleich' && !wiederholt;
         return {
+          wiederholung: wiederholt ? `Wiederholung in der Datei – übernommen wird ${geltendeZeile}` : null,
           doc: {
             projectId: project.id,
             kind: art,
@@ -394,10 +442,11 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       documentId: string,
       eintrag: { kind: DocumentKind; nummer: string; titel: string; index: string; gewerk: string },
       workflow: ProcessTemplate | undefined,
+      bemerkung?: string,
     ) => {
       if (!workflow || gestartet.has(documentId)) return;
       gestartet.add(documentId);
-      const lauf = planlaufAusWorkflow(
+      const roh = planlaufAusWorkflow(
         workflow,
         { ...eintrag, projectId: project.id, documentId },
         kontakte,
@@ -405,6 +454,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         today(),
         () => newId('rs'),
       );
+      const lauf = bemerkung ? { ...roh, bemerkung } : roh;
       const ohne = schritteOhnePerson(
         lauf.steps.filter((s) => !(s.contactManuell && s.contactId)).map((s) => s.roleName),
         eintrag.gewerk,
@@ -497,8 +547,25 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         aenderungen = aenderungen.filter((a) => a !== indexAenderung);
       }
       const patch = aenderungenAlsEintrag(aenderungen, z.eintrag);
+      // Ersatzlos abgebrochen, neuer Index: Der abgebrochene Lauf behält das Eingang Soll seines Index
+      // (Terminnachweis, wie beim neuen Index), dann startet der neue Planlauf
+      const abgebrochen = neustart(z) ? z.abgleich.abgebrochenerLauf : undefined;
+      if (abgebrochen && abgebrochen.eingangSollFest === undefined && 'eingangSoll' in patch) {
+        updateRun(abgebrochen.id, { eingangSollFest: doc.eingangSoll ?? null });
+      }
       if (Object.keys(patch).length > 0) updateDocument(doc.id, patch);
       if (z.abgleich.laufStarten) laufStarten(doc.id, { ...doc, ...patch }, workflowVon(z));
+      if (abgebrochen) {
+        const vorher = (doc.index ?? '').trim();
+        laufStarten(
+          doc.id,
+          { ...doc, ...patch },
+          neustartWorkflow(z),
+          `Neuer Planlauf mit ${INDEX_LABEL[doc.kind]} ${z.eintrag.index.trim()} laut Planliste „${datei}“ – „${abgebrochen.name}“${
+            vorher ? ` (${INDEX_LABEL[doc.kind]} ${vorher})` : ''
+          } war ersatzlos abgebrochen`,
+        );
+      }
     }
 
     // Neuer Index bzw. neue Ausgabe: neuer Planlauf wie über „Neuer Index …“
@@ -601,11 +668,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     }
     const label = vorhanden ? INDEX_LABEL[vorhanden.kind] : 'Index';
     const eingang = neuerIndexEingang(z);
+    const abgebrochen = z.abgleich.abgebrochenerLauf;
     return (
       <>
         <Badge ton={stand === 'index' ? 'purple' : 'orange'}>
           {stand === 'index' ? indexWorte(vorhanden).neuKlein : 'ändert'}
         </Badge>
+        {z.abgleich.aelterStand ? <div className="tertiary small">älterer Stand – nicht vorgewählt</div> : null}
         <div className="small" style={{ marginTop: 4 }}>
           {stand === 'index' ? (
             <div>
@@ -625,6 +694,26 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           ) : null}
           {laufStarten ? <div>Planlauf startet</div> : null}
         </div>
+        {abgebrochen ? (
+          <label className="checkbox small" style={{ marginTop: 4 }}>
+            <input
+              type="checkbox"
+              checked={neustart(z)}
+              onChange={(e) =>
+                setOhneNeustart((alt) => {
+                  const neu = new Set(alt);
+                  if (e.target.checked) neu.delete(z);
+                  else neu.add(z);
+                  return neu;
+                })
+              }
+            />
+            <span>
+              Neuen Planlauf starten
+              <span className="tertiary"> – der bisherige wurde ersatzlos abgebrochen; ohne Haken gilt nur der {label}</span>
+            </span>
+          </label>
+        ) : null}
       </>
     );
   };
@@ -636,6 +725,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       const wf = indexWorkflow(z);
       return wf ? wf.name : `wie bisher: ${indexLauf?.templateName ?? '–'}`;
     }
+    if (neustart(z)) return neustartWorkflow(z)?.name ?? '–';
     const startet = stand === 'neu' ? laufArt(z) : laufStarten ? 'eigen' : 'kein';
     if (stand === 'neu' && startet === 'mit') {
       return (
@@ -806,7 +896,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                       ? `${z.doc.nummer || z.doc.titel} übernehmen`
                       : z.abgleich.stand === 'gleich'
                         ? 'Unverändert – nichts zu übernehmen'
-                        : 'Wiederholung in der Datei – übernommen wird nur die erste Zeile';
+                        : (z.wiederholung ?? 'Wiederholung in der Datei');
                     return (
                       <tr key={i} className={z.waehlbar && gewaehlt.has(i) ? 'pli-gewaehlt' : undefined}>
                         <td className="pli-wahl">
