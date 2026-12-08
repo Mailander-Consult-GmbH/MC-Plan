@@ -879,6 +879,7 @@ function arbeitstageFassung20(daten: AppData): AppData {
                 bearbeiter: UMSTELLUNG_20,
                 stepId: null,
                 text: 'Projekt: Fristen jetzt in Arbeitstagen statt Kalendertagen – Soll-Termine offener Schritte neu gerechnet, der Basisplan bleibt',
+                art: 'termin' as const,
               },
             ],
           }
