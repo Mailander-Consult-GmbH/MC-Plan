@@ -1271,10 +1271,12 @@ function Chronologie({ eintraege, laufend }: { eintraege: Ausfuehrung[]; laufend
     <>
       {begonnen.length > 0 ? <ol aria-label="Chronologie">{begonnen.map((e, i) => zeileVon(e, i + 1))}</ol> : null}
       {offen.length > 0 ? (
-        <div className="pl-abseits">
-          <div className="small muted">Noch nicht begonnen – voraussichtlich in dieser Folge:</div>
+        <>
+          <div className="pl-abseits">
+            <div className="small muted">Noch nicht begonnen – voraussichtlich in dieser Folge:</div>
+          </div>
           <ol aria-label="Noch nicht begonnen">{offen.map((e, i) => zeileVon(e, begonnen.length + i + 1))}</ol>
-        </div>
+        </>
       ) : null}
     </>
   );
