@@ -58,6 +58,7 @@ export function Vorlagen() {
   const [loeschen, setLoeschen] = useState<EmailTemplate | null>(null);
   const [wiederherstellen, setWiederherstellen] = useState(false);
   const wiederherstellenKnopf = useRef<HTMLButtonElement>(null);
+  const neuKnopf = useRef<HTMLButtonElement>(null);
   // Gelöschte mitgelieferte Vorlagen – „Mitgelieferte Vorlage wiederherstellen“ holt sie zurück
   const fehlendeMitgelieferte = useMemo(
     () => standardVorlagen().filter((v) => !data.emailVorlagen.some((x) => x.id === v.id)),
@@ -118,7 +119,7 @@ export function Vorlagen() {
                   <Icon name="rueckgaengig" size={14} /> Mitgelieferte Vorlage wiederherstellen
                 </button>
               ) : null}
-              <button type="button" className="btn btn-primary" onClick={() => setDialog({})}>
+              <button ref={neuKnopf} type="button" className="btn btn-primary" onClick={() => setDialog({})}>
                 <Icon name="plus" size={14} /> Neue Vorlage
               </button>
             </div>
@@ -131,9 +132,13 @@ export function Vorlagen() {
                 key: v.id,
                 inhalt: v.name,
                 onWaehle: () => {
+                  const letzte = fehlendeMitgelieferte.length === 1;
                   mitgelieferteVorlageWiederherstellen(v.id);
                   setWiederherstellen(false);
                   toast(`Vorlage „${v.name}“ wiederhergestellt.`);
+                  // Mit der letzten fehlenden Vorlage entfällt der Knopf – der Fokus geht an den Nachbarn
+                  // „Neue Vorlage“, sonst fiele er auf body (das Menü gibt ihn nur an einen vorhandenen Knopf zurück)
+                  if (letzte) requestAnimationFrame(() => neuKnopf.current?.focus({ preventScroll: true }));
                 },
               }))}
               onSchliessen={(fokusZurueck) => {
