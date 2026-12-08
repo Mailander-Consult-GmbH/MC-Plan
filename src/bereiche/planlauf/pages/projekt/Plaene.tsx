@@ -1688,6 +1688,7 @@ export function PlanDialog({
           eintraege={projektEintraege.filter((d) => d.id !== neuesVerzeichnis)}
           onClose={() => setSchnell(null)}
           onAnlegen={(titel, nummer) => schnellAnlegen(schnell, titel, nummer)}
+          onWaehlen={(id) => set('parentId', id)}
         />
       ) : null}
 
@@ -1766,14 +1767,17 @@ function codierungPlatzhalter(plancodierung: Plancodierung | undefined, kind: Do
  * vorhanden – …“ (gleicheCodierung). Er sperrt das Anlegen nicht.
  * `onNeuerIndex`: Angebot „Neuer Index …“ für den Eintrag mit derselben
  * Codierung, wenn er einen aktuellen eigenen Planlauf hat (nur im
- * Eintragsdialog beim Anlegen).
+ * Eintragsdialog beim Anlegen). `onWaehlen`: Angebot „Vorhandenes wählen“ für
+ * ein Planverzeichnis mit derselben Codierung (nur im Kurzdialog).
  */
 function CodierungsHinweise({
   gleicherCode,
   onNeuerIndex,
+  onWaehlen,
 }: {
   gleicherCode: PlanDocument | undefined;
   onNeuerIndex?: () => void;
+  onWaehlen?: () => void;
 }) {
   return (
     <>
@@ -1794,6 +1798,11 @@ function CodierungsHinweise({
               {indexWorte(gleicherCode).neu} …
             </button>
           ) : null}
+          {onWaehlen ? (
+            <button type="button" className="btn btn-sm btn-outline" onClick={onWaehlen}>
+              Vorhandenes wählen
+            </button>
+          ) : null}
         </div>
       ) : null}
     </>
@@ -1805,7 +1814,10 @@ function CodierungsHinweise({
  * Planpaket anzulegen, ohne den Eintrag zu verlassen. Den Planlauf eines
  * Planverzeichnisses startet der Plandialog beim Speichern. Unter der
  * Codierung eines Planverzeichnisses steht derselbe Hinweis wie im
- * Eintragsdialog (CodierungsHinweise) – ohne das Anlegen zu sperren.
+ * Eintragsdialog (CodierungsHinweise) – ohne das Anlegen zu sperren. Trägt
+ * ein Planverzeichnis die Codierung schon, bietet der Hinweis „Vorhandenes
+ * wählen“: Der Kurzdialog schließt, und der Eintrag bekommt dieses
+ * Verzeichnis (`onWaehlen`).
  */
 function SchnellDialog({
   art,
@@ -1813,6 +1825,7 @@ function SchnellDialog({
   eintraege,
   onClose,
   onAnlegen,
+  onWaehlen,
 }: {
   art: 'verzeichnis' | 'paket';
   /** Schema des Pflichtenhefts – sein Beispiel ist der Platzhalter der Codierung. */
@@ -1821,6 +1834,8 @@ function SchnellDialog({
   eintraege: readonly PlanDocument[];
   onClose: () => void;
   onAnlegen: (titel: string, nummer: string) => void;
+  /** Ein vorhandenes Planverzeichnis statt eines neuen wählen. */
+  onWaehlen?: (id: ID) => void;
 }) {
   const toast = useToast();
   const [titel, setTitel] = useState('');
@@ -1870,7 +1885,17 @@ function SchnellDialog({
                 placeholder={codierungPlatzhalter(plancodierung, 'verzeichnis')}
                 onKeyDown={beiEnter(speichern)}
               />
-              <CodierungsHinweise gleicherCode={gleicherCode} />
+              <CodierungsHinweise
+                gleicherCode={gleicherCode}
+                onWaehlen={
+                  onWaehlen && gleicherCode?.kind === 'verzeichnis'
+                    ? () => {
+                        onWaehlen(gleicherCode.id);
+                        onClose();
+                      }
+                    : undefined
+                }
+              />
             </Field>
             <Field label="Titel" full>
               <TextInput
