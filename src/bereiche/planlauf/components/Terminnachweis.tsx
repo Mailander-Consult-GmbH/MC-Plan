@@ -9,7 +9,10 @@
  * Karte, dazu die Tabellen der Ausführungen, Erinnerungen und des Protokolls –
  * Gestaltung wie der Export der Planläufe, `EXPORT_STIL`, mit dem Logo von
  * Mailänder Consult oben rechts). Welche Kapitel die PDF enthält, kreuzt man
- * vorher im Dialog an (`NachweisPdfDialog`).
+ * vorher im Dialog an (`NachweisPdfDialog`). Der Posten „Kalender geändert“
+ * (geänderte freie Tage, keiner Seite zugerechnet) steht in Karte, Excel und
+ * PDF gesondert: als Kennzahl, als eigene Zeile über den Ausführungen
+ * (`kalenderLauf`) und gegebenenfalls als Posten einer Ausführung im Block.
  *
  * Dialoge merken sich nur Schlüssel bzw. IDs und lesen nach jedem Store-Update
  * frisch aus dem übergebenen Nachweis bzw. Lauf.
@@ -17,6 +20,7 @@
 import { useEffect, useState } from 'react';
 import {
   AUSFUEHRUNGS_ART_LABEL,
+  KALENDER_LAUF_TEXT,
   POSTEN_ART_LABEL,
   type AusfuehrungsZustand,
   type NachweisAusfuehrung,
@@ -55,10 +59,19 @@ const ZUSTAND_LABEL: Record<AusfuehrungsZustand, string> = {
 /** Kurzform der Einheit: Arbeitstage. */
 const AT = 'AT';
 
+/** Wert von „Kalender geändert“ mit Vorzeichen: „3 AT“, „−1 AT“. */
+const kalenderWert = (n: number) => (n < 0 ? `−${-n} ${AT}` : `${n} ${AT}`);
+
+/** Zusatz einer Posten-Zeile: Vorgabe der Seite bzw. „keiner Seite zugerechnet“. */
+function seitenZusatz(p: NachweisPosten): string {
+  if (p.art === 'kalender') return ' · keiner Seite zugerechnet';
+  return p.seite && p.art !== 'zeitgewinn' ? ` · Vorgabe ${SEITE_LABEL[p.seite]}` : '';
+}
+
 /** Gezählte Tage einer Ausführung, die sich von Hand Seiten zuordnen lassen. */
 function kapazitaet(nw: Terminnachweis, schluessel: string): number {
   return nw.posten
-    .filter((p) => p.schluessel === schluessel && p.art !== 'zeitgewinn')
+    .filter((p) => p.schluessel === schluessel && p.art !== 'zeitgewinn' && p.art !== 'kalender')
     .reduce((s, p) => s + p.gezaehlt, 0);
 }
 
@@ -143,6 +156,7 @@ export function TerminnachweisKarte({
           ))}
           {nw.seiteFehlt > 0 ? <Kennzahl label="Seite fehlt" wert={`${nw.seiteFehlt} ${e}`} ton="orange" /> : null}
           {nw.zeitgewinn > 0 ? <Kennzahl label="Zeitgewinn" wert={`−${nw.zeitgewinn} ${e}`} ton="gruen" /> : null}
+          {nw.kalender ? <Kennzahl label="Kalender geändert" wert={kalenderWert(nw.kalender)} /> : null}
           {nw.nichtErklaert ? <Kennzahl label="Nicht erklärt" wert={`${nw.nichtErklaert} ${e}`} ton="orange" /> : null}
         </div>
         {nw.warnungen.length > 0 ? (
@@ -163,10 +177,23 @@ export function TerminnachweisKarte({
             </button>
           ) : null}
         </div>
-        {sichtbar.length === 0 ? (
+        {sichtbar.length === 0 && !nw.kalenderLauf ? (
           <p className="small muted">Kein Verzug – der Planlauf liegt im Basisplan.</p>
         ) : (
           <div>
+            {nw.kalenderLauf ? (
+              <div className="pl-posten-zeile">
+                <div className="pl-posten-text">
+                  <strong>{POSTEN_ART_LABEL.kalender}</strong>
+                  <span>
+                    {KALENDER_LAUF_TEXT} – <b>{nw.kalenderLauf < 0 ? `${tageText(-nw.kalenderLauf)} früher` : tageText(nw.kalenderLauf)}</b>
+                  </span>
+                </div>
+                <span className="pl-seiten">
+                  <Badge>keiner Seite {kalenderWert(nw.kalenderLauf)}</Badge>
+                </span>
+              </div>
+            ) : null}
             {sichtbar.map(({ a, posten }) => {
               const verteilt = nw.verteilung.filter((v) => v.schluessel === a.schluessel);
               const zuordenbar = kapazitaet(nw, a.schluessel) > 0;
@@ -298,7 +325,7 @@ function PostenZeile({ p }: { p: NachweisPosten }) {
       )}
       {aufgefangen && p.gezaehlt > 0 ? ` (von ${p.tage}, Rest durch Puffer aufgefangen)` : ''}
       {aufgefangen && p.gezaehlt === 0 ? ' (durch Puffer aufgefangen)' : ''}
-      {p.seite && p.art !== 'zeitgewinn' ? ` · Vorgabe ${SEITE_LABEL[p.seite]}` : ''}
+      {seitenZusatz(p)}
     </span>
   );
 }
@@ -592,17 +619,21 @@ export function nachweisBlaetter(
       ...SEITEN.map((s): Zelle[] => [SEITE_LABEL[s], nw.summen[s]]),
       ['Seite fehlt', nw.seiteFehlt],
       ['Zeitgewinn', nw.zeitgewinn ? -nw.zeitgewinn : 0],
+      ['Kalender geändert (keiner Seite)', nw.kalender],
       ['Nicht erklärt', nw.nichtErklaert ?? ''],
       [],
       [fett('Posten')],
       [fett('Schritt'), fett('Durchlauf'), fett('Art'), fett('Beschreibung'), fett(`Tage (${e})`), fett('davon gezählt'), fett('Seite (Vorgabe)'), fett('voraussichtlich')],
+      ...(nw.kalenderLauf
+        ? [['', '', POSTEN_ART_LABEL.kalender, KALENDER_LAUF_TEXT, nw.kalenderLauf, nw.kalenderLauf, 'keiner Seite', ''] as Zelle[]]
+        : []),
       ...nw.posten.map((p): Zelle[] => [
         ...nameVon(p.schluessel),
         POSTEN_ART_LABEL[p.art],
         p.text,
         p.art === 'zeitgewinn' ? -p.tage : p.tage,
         p.art === 'zeitgewinn' ? -p.gezaehlt : p.gezaehlt,
-        p.seite ? SEITE_LABEL[p.seite] : p.art === 'zeitgewinn' ? '' : 'Seite fehlt',
+        p.art === 'kalender' ? 'keiner Seite' : p.seite ? SEITE_LABEL[p.seite] : p.art === 'zeitgewinn' ? '' : 'Seite fehlt',
         p.prognose ? 'ja' : '',
       ]),
       [],
@@ -720,7 +751,7 @@ function NachweisPdfDialog({
   }, []);
 
   const KAPITEL: { id: NachweisKapitel; label: string; hinweis: string }[] = [
-    { id: 'uebersicht', label: 'Übersicht', hinweis: 'Geplantes Ende, Ende, Gesamtverzug, Verzug je Seite und Hinweise' },
+    { id: 'uebersicht', label: 'Übersicht', hinweis: 'Geplantes Ende, Ende, Gesamtverzug, Verzug je Seite, Kalender geändert und Hinweise' },
     { id: 'verzug', label: 'Verzug je Ausführung', hinweis: 'Posten mit Seiten und Tagen' },
     { id: 'nacharbeit', label: 'Ursache der Nacharbeit', hinweis: 'Seite je Entscheidung' },
     { id: 'basis', label: 'Basisplan', hinweis: 'Festgelegt am, Beginn, geplantes Ende' },
@@ -848,9 +879,7 @@ function postenHtml(p: NachweisPosten): string {
         : `<b>${html(tageText(p.gezaehlt))}</b>`;
   return `<span>${html(p.text.startsWith(label) ? p.text : `${label}: ${p.text}`)} – ${tage}${
     aufgefangen && p.gezaehlt > 0 ? html(` (von ${p.tage}, Rest durch Puffer aufgefangen)`) : ''
-  }${aufgefangen && p.gezaehlt === 0 ? ' (durch Puffer aufgefangen)' : ''}${
-    p.seite && p.art !== 'zeitgewinn' ? html(` · Vorgabe ${SEITE_LABEL[p.seite]}`) : ''
-  }</span>`;
+  }${aufgefangen && p.gezaehlt === 0 ? ' (durch Puffer aufgefangen)' : ''}${html(seitenZusatz(p))}</span>`;
 }
 
 /**
@@ -891,6 +920,7 @@ export function nachweisHtml(
     ...SEITEN.map((s) => kennzahl(SEITE_LABEL[s], `${nw.summen[s]} ${e}`)),
     nw.seiteFehlt > 0 ? kennzahl('Seite fehlt', `${nw.seiteFehlt} ${e}`, 'orange') : '',
     nw.zeitgewinn > 0 ? kennzahl('Zeitgewinn', `−${nw.zeitgewinn} ${e}`, 'gruen') : '',
+    nw.kalender ? kennzahl('Kalender geändert', kalenderWert(nw.kalender)) : '',
     nw.nichtErklaert ? kennzahl('Nicht erklärt', `${nw.nichtErklaert} ${e}`, 'orange') : '',
   ].join('')}</div>${
     nw.warnungen.length > 0 ? `<div class="hinweise">${nw.warnungen.map((w) => `<div>${html(w)}</div>`).join('')}</div>` : ''
@@ -901,10 +931,19 @@ export function nachweisHtml(
     .map((a) => ({ a, posten: nw.posten.filter((p) => p.schluessel === a.schluessel) }))
     .filter((g) => g.posten.length > 0);
   const sichtbar = alle ? gruppen : gruppen.filter((g) => g.posten.some((p) => p.art !== 'zeitgewinn' && p.gezaehlt > 0));
+  // „Kalender geändert“ für den Lauf als Ganzes – keiner Ausführung zugeordnet, keiner Seite zugerechnet
+  const kalenderZeile = nw.kalenderLauf
+    ? `<div class="posten"><div class="posten-text"><strong>${html(POSTEN_ART_LABEL.kalender)}</strong><span>${html(
+        KALENDER_LAUF_TEXT,
+      )} – <b>${html(nw.kalenderLauf < 0 ? `${tageText(-nw.kalenderLauf)} früher` : tageText(nw.kalenderLauf))}</b></span></div><div class="seiten">${badgeHtml(
+        `keiner Seite ${kalenderWert(nw.kalenderLauf)}`,
+      )}</div></div>`
+    : '';
   const verzug =
-    sichtbar.length === 0
+    sichtbar.length === 0 && !kalenderZeile
       ? '<p class="grau">Kein Verzug – der Planlauf liegt im Basisplan.</p>'
-      : sichtbar
+      : kalenderZeile +
+        sichtbar
           .map(({ a, posten }) => {
             const seiten = nw.verteilung
               .filter((v) => v.schluessel === a.schluessel)
