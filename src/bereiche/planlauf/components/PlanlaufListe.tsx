@@ -23,10 +23,6 @@
  * bei Entscheidungen außerdem die Antwort und in jedem Fall den Tag. Erinnert
  * wird nie die eigene Person (mailRegeln.anEigenePerson); an einem eigenen
  * Versandschritt bietet die E-Mail-Schaltfläche die Versandmail an.
- *
- * Mit `terminSpalten` zeigt die Liste vor „Status“ die gewählten Spalten zum
- * Terminrisiko (Freigabe und Ende voraussichtlich, Verzug ggü. Basis –
- * TerminSpalten.tsx); Paket- und Klammerzeilen fassen ihre Einträge zusammen.
  */
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { abbruchHinweis } from '../domain/engine';
@@ -72,11 +68,9 @@ import { ConfirmDialog, EmptyState, Progress, alsKlickZeile } from '../../../sha
 import { useToast } from '../../../shared/toast';
 import { Icon } from '../../../shared/icons';
 import { AufklappMenue } from '../../../shared/menue';
-import type { LaufTermine } from '../domain/nachweis';
-import { TERMIN_SPALTEN, TerminZelle, terminSortWert, termineZusammenfassen, type TerminSpalte } from './TerminSpalten';
 
 /** Spalten, nach denen sich die Liste sortieren lässt. */
-export type SortFeld = 'titel' | 'gewerk' | 'stand' | 'schritt' | 'zustaendig' | 'fortschritt' | 'status' | TerminSpalte;
+type SortFeld = 'titel' | 'gewerk' | 'stand' | 'schritt' | 'zustaendig' | 'fortschritt' | 'status';
 
 /**
  * Was die E-Mail-Schaltfläche einer Zeile anbietet: eine Erinnerung an die
@@ -86,7 +80,7 @@ export type SortFeld = 'titel' | 'gewerk' | 'stand' | 'schritt' | 'zustaendig' |
 type MailZiel = { art: 'erinnern'; step: RunStep } | { art: 'versand'; step: RunStep };
 
 /** Spalten mit Filter in der Überschrift. */
-export type FilterFeld = 'gewerk' | 'zustaendig' | 'status' | TerminSpalte;
+export type FilterFeld = 'gewerk' | 'zustaendig' | 'status';
 
 /**
  * Filter, die in den Spaltenüberschriften angeboten werden. Gefiltert wird
@@ -118,9 +112,6 @@ export function PlanlaufListe({
   auswahl,
   onAuswahl,
   oeffneLauf,
-  terminSpalten = [],
-  termine,
-  sortVorgabe,
 }: {
   project: Project;
   /** Anzuzeigende Planläufe des Projekts. */
@@ -142,12 +133,6 @@ export function PlanlaufListe({
   /** Wählt die Schlüssel aus (`true`) bzw. ab. */
   onAuswahl?: (ids: string[], gewaehlt: boolean) => void;
   oeffneLauf: (runId: string) => void;
-  /** Gewählte Spalten zum Terminrisiko (vor „Status“). */
-  terminSpalten?: TerminSpalte[];
-  /** Termine je Lauf-ID (domain/nachweis.ts, laufTermineImProjekt) – Grundlage der Terminspalten. */
-  termine?: Map<string, LaufTermine | null>;
-  /** Sortierung von außen (Kachel der Übersicht); ein neuer Wert von `nr` setzt sie erneut. */
-  sortVorgabe?: { feld: SortFeld; absteigend: boolean; nr: number };
 }) {
   const { data, planHerausloesen } = useStore();
   const toast = useToast();
@@ -176,19 +161,8 @@ export function PlanlaufListe({
   /** Die abgebrochenen Läufe am Ende der Liste sind zunächst zugeklappt. */
   const [verworfeneOffen, setVerworfeneOffen] = useState(false);
   /** Sortierung; ohne Angabe gilt die vorgegebene Reihenfolge. */
-  const [gewaehltesSortFeld, setSortFeld] = useState<SortFeld | null>(sortVorgabe?.feld ?? null);
-  const [absteigend, setAbsteigend] = useState(sortVorgabe?.absteigend ?? false);
-  const [vorgabeNr, setVorgabeNr] = useState(sortVorgabe?.nr);
-  if (sortVorgabe && sortVorgabe.nr !== vorgabeNr) {
-    setVorgabeNr(sortVorgabe.nr);
-    setSortFeld(sortVorgabe.feld);
-    setAbsteigend(sortVorgabe.absteigend);
-  }
-  /** Eine ausgeblendete Terminspalte sortiert nicht mehr. */
-  const sortFeld =
-    gewaehltesSortFeld && TERMIN_SPALTEN.some((t) => t.id === gewaehltesSortFeld) && !terminSpalten.includes(gewaehltesSortFeld as TerminSpalte)
-      ? null
-      : gewaehltesSortFeld;
+  const [sortFeld, setSortFeld] = useState<SortFeld | null>(null);
+  const [absteigend, setAbsteigend] = useState(false);
   /**
    * Spalte mit offener Filterauswahl; das Menü (AufklappMenue) hängt am
    * Filterknopf in `filterKnopf`.
@@ -265,29 +239,9 @@ export function PlanlaufListe({
   const verzeichnisStand = (verzeichnisId: string) =>
     verzeichnisStandVon(data.documents, verzeichnisId, alleRuns ?? runs, project);
 
-  /** Termine eines Laufs; abgebrochene haben keine. */
-  const termineVon = (run: PlanRun): LaufTermine | null => termine?.get(run.id) ?? null;
-  /** Zusammengefasste Termine einer Gruppe (Planpaket, Verzeichnisklammer). */
-  const termineDerListe = (liste: Eintrag[]) => termineZusammenfassen(liste.map((e) => termineVon(e.run)));
-  /** Zellen der gewählten Terminspalten. */
-  const terminZellen = (t: LaufTermine | null) =>
-    terminSpalten.map((sp) => (
-      <td key={sp} className="small">
-        <TerminZelle t={t} spalte={sp} />
-      </td>
-    ));
-  /** Leere Zellen der Terminspalten (Unterzeilen). */
-  const terminLeer = () => terminSpalten.map((sp) => <td key={sp} />);
-  /** Spalten einer Zeile über die ganze Breite. */
-  const breite = 8 + terminSpalten.length;
-
   /** Sortierschlüssel eines Eintrags je Spalte. */
   const schluessel = (e: Eintrag, feld: SortFeld): string | number => {
     switch (feld) {
-      case 'freigabe':
-      case 'ende':
-      case 'verzug':
-        return terminSortWert(termineVon(e.run), feld, absteigend);
       case 'gewerk':
         return e.doc?.gewerk?.toLowerCase() ?? '';
       case 'stand':
@@ -452,15 +406,14 @@ export function PlanlaufListe({
       titel,
       stil,
       filter,
-      schluessel: key,
-    }: { klasse?: string; titel?: string; stil?: React.CSSProperties; filter?: FilterFeld; schluessel?: string } = {},
+    }: { klasse?: string; titel?: string; stil?: React.CSSProperties; filter?: FilterFeld } = {},
   ) => {
     const optionen = filter && spaltenFilter ? spaltenFilter.optionen[filter] : null;
     const wert = filter && spaltenFilter ? spaltenFilter.werte[filter] : '';
     const gewaehlt = optionen?.find((o) => o.value === wert);
     const offen = filter !== undefined && filterOffen === filter;
     return (
-      <th key={key} className={`${klasse} ${gewaehlt ? 'gefiltert' : ''}`} style={stil}>
+      <th className={`${klasse} ${gewaehlt ? 'gefiltert' : ''}`} style={stil}>
         <span className="th-inhalt">
           <button type="button" className="sort-btn" onClick={() => spalteWaehlen(feld)} title={titel}>
             {children}
@@ -516,34 +469,22 @@ export function PlanlaufListe({
   /**
    * Die Paketzeilen folgen derselben Sortierung, soweit sie auf ein Paket
    * anwendbar ist – Schritt und Zuständigkeit gibt es je Paket nicht.
-   * `null` steht für „Ohne Planpaket“: Es steht am Ende, nur nach einer
-   * Terminspalte ordnet es sich nach dem zusammengefassten Wert seiner
-   * Einträge ein wie ein Paket – sonst stünde etwa der größte Verzug, liegt er
-   * in keinem Planpaket, ganz unten.
    */
-  const terminFeld = sortFeld === 'freigabe' || sortFeld === 'ende' || sortFeld === 'verzug' ? sortFeld : null;
-  const gruppenFolge: (PlanDocument | null)[] = !sortFeld
-    ? [...pakete, null]
-    : [...pakete, ...(terminFeld ? [null] : [])]
-        .sort((a, b) => {
-          const wert = (p: PlanDocument | null): string | number => {
-            if (terminFeld) {
-              const liste = p ? laufende.filter((e) => paketVon(e.doc) === p.id) : ohnePaket;
-              return terminSortWert(termineDerListe(liste), terminFeld, absteigend);
-            }
-            if (!p) return '';
-            if (sortFeld === 'gewerk') return p.gewerk.toLowerCase();
-            if (sortFeld === 'fortschritt') return paketStand(p.id).pct;
-            if (sortFeld === 'status') {
-              const stand = paketStand(p.id);
-              if (stand.status && stand.status !== 'laufend') return STATUS_RANG[stand.status];
-              return STATUS_RANG[stand.ampel ?? 'neutral'] ?? 9;
-            }
-            return `${p.nummer} ${p.titel}`.toLowerCase();
-          };
-          return vergleich(wert(a), wert(b));
-        })
-        .concat(terminFeld ? [] : [null]);
+  const paketeSortiert = !sortFeld
+    ? pakete
+    : [...pakete].sort((a, b) => {
+        const wert = (p: PlanDocument): string | number => {
+          if (sortFeld === 'gewerk') return p.gewerk.toLowerCase();
+          if (sortFeld === 'fortschritt') return paketStand(p.id).pct;
+          if (sortFeld === 'status') {
+            const stand = paketStand(p.id);
+            if (stand.status && stand.status !== 'laufend') return STATUS_RANG[stand.status];
+            return STATUS_RANG[stand.ampel ?? 'neutral'] ?? 9;
+          }
+          return `${p.nummer} ${p.titel}`.toLowerCase();
+        };
+        return vergleich(wert(a), wert(b));
+      });
 
   if (eintraege.length === 0) {
     return (
@@ -698,7 +639,6 @@ export function PlanlaufListe({
             </td>
           </>
         )}
-        {terminZellen(termineVon(run))}
         <td>
           {run.status !== 'laufend' ? (
             <RunStatusBadge status={run.status} />
@@ -773,7 +713,6 @@ export function PlanlaufListe({
                 läuft im Planlauf des Verzeichnisses mit
               </td>
               <td className="col-optional" />
-              {terminLeer()}
               <td />
               <td className="actions">
                 {run.status === 'laufend' ? (
@@ -844,7 +783,6 @@ export function PlanlaufListe({
               <span className="small tertiary">{stand.pct}%</span>
             </span>
           </td>
-          {terminZellen(terminSpalten.length > 0 ? termineDerListe(kinder) : null)}
           <td>
             {stand.status === 'laufend' && stand.ampel ? (
               <AmpelBadge ampel={stand.ampel} />
@@ -909,52 +847,12 @@ export function PlanlaufListe({
               {kopf('schritt', 'Nächster Schritt', { titel: 'Nach Soll-Termin des nächsten Schritts sortieren' })}
               {kopf('zustaendig', 'Zuständig', { klasse: 'col-optional', filter: 'zustaendig' })}
               {kopf('fortschritt', 'Fortschritt', { klasse: 'col-optional', stil: { width: 112 } })}
-              {TERMIN_SPALTEN.filter((t) => terminSpalten.includes(t.id)).map((t) =>
-                kopf(t.id, t.kopf, { titel: t.titel, filter: t.id, schluessel: t.id }),
-              )}
               {kopf('status', 'Status', { titel: 'Überfällige zuerst', filter: 'status' })}
               <th className="actions" />
             </tr>
           </thead>
           <tbody>
-            {gruppenFolge.map((paket) => {
-              if (!paket) {
-                const knopf = (
-                  <button
-                    type="button"
-                    className={`gruppe-btn ${istOffen('ohne-paket') ? 'offen' : ''}`}
-                    onClick={() => klappen('ohne-paket')}
-                  >
-                    <span className="chev">
-                      <Icon name="chevron" size={13} />
-                    </span>
-                    <span className="small muted">
-                      Ohne Planpaket · {ohnePaket.length} {ohnePaket.length === 1 ? 'Eintrag' : 'Einträge'}
-                    </span>
-                  </button>
-                );
-                return (
-                  <Fragment key="ohne-paket">
-                    {ohnePaket.length > 0 && pakete.length > 0 ? (
-                      <tr className="paket-zeile ohne-paket">
-                        {kaestchen(idsVonListe(ohnePaket), 'Einträge ohne Planpaket auswählen')}
-                        {terminSpalten.length > 0 ? (
-                          // Mit Terminspalten wie eine Paketzeile: spätestes Datum, größter Verzug
-                          <>
-                            <td colSpan={4}>{knopf}</td>
-                            <td className="col-optional" colSpan={2} />
-                            {terminZellen(termineDerListe(ohnePaket))}
-                            <td colSpan={2} />
-                          </>
-                        ) : (
-                          <td colSpan={breite}>{knopf}</td>
-                        )}
-                      </tr>
-                    ) : null}
-                    {pakete.length === 0 || istOffen('ohne-paket') ? knotenZeilen(ohnePaket, pakete.length > 0) : null}
-                  </Fragment>
-                );
-              }
+            {paketeSortiert.map((paket) => {
               const inhalt = sortieren(laufende.filter((e) => paketVon(e.doc) === paket.id));
               const aufgeklappt = istOffen(paket.id);
               const stand = paketStand(paket.id);
@@ -991,7 +889,6 @@ export function PlanlaufListe({
                         <span className="small tertiary">{stand.pct}%</span>
                       </span>
                     </td>
-                    {terminZellen(terminSpalten.length > 0 ? termineDerListe(inhalt) : null)}
                     <td>
                       {stand.status === 'laufend' && stand.ampel ? (
                         <AmpelBadge ampel={stand.ampel} />
@@ -1006,11 +903,34 @@ export function PlanlaufListe({
               );
             })}
 
+            {ohnePaket.length > 0 && pakete.length > 0 ? (
+              <tr className="paket-zeile ohne-paket">
+                {kaestchen(idsVonListe(ohnePaket), 'Einträge ohne Planpaket auswählen')}
+                <td colSpan={8}>
+                  <button
+                    type="button"
+                    className={`gruppe-btn ${istOffen('ohne-paket') ? 'offen' : ''}`}
+                    onClick={() => klappen('ohne-paket')}
+                  >
+                    <span className="chev">
+                      <Icon name="chevron" size={13} />
+                    </span>
+                    <span className="small muted">
+                      Ohne Planpaket · {ohnePaket.length} {ohnePaket.length === 1 ? 'Eintrag' : 'Einträge'}
+                    </span>
+                  </button>
+                </td>
+              </tr>
+            ) : null}
+            {pakete.length === 0 || istOffen('ohne-paket')
+              ? knotenZeilen(ohnePaket, pakete.length > 0)
+              : null}
+
             {verworfene.length > 0 ? (
               <tr className="paket-zeile ohne-paket">
                 {/* Abgebrochene Läufe sind nicht wählbar */}
                 {kaestchen([], '')}
-                <td colSpan={breite}>
+                <td colSpan={8}>
                   <button
                     type="button"
                     className={`gruppe-btn ${verworfeneOffen ? 'offen' : ''}`}
