@@ -461,7 +461,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   ihre Beziehung `r:id` (`xl/_rels/workbook.xml.rels`) zu, nicht über die Nummer im Dateinamen
   (nur als Rückfall); Zellen ohne Zellbezug folgen auf die vorige. Ein Datum liest `datumLesen`;
   wer melden will, warum eines fehlt, nimmt `datumPruefen` (`unlesbar` oder `ungueltig` wie der
-  31.02.). `Select` (`ui.tsx`) fasst aufeinanderfolgende Optionen mit gleicher `gruppe` zu einer
+  31.02.). Die Kopfzeile einer Tabelle sucht `kopfzeileFinden` in den ersten 15 Zeilen
+  (`KOPFZEILE_SUCHTIEFE`; die erste mit mindestens zwei erkannten Spalten); `spaltenZuordnen`
+  nimmt eine Zuordnung von Hand (`GemerkteSpalten` unter `ueberschriftSchluessel`) vor den
+  erkannten Schreibweisen, `nichtZugeordnet` nennt die übrigen Überschriften. `Select` (`ui.tsx`) fasst aufeinanderfolgende Optionen mit gleicher `gruppe` zu einer
   `optgroup` zusammen.
 * `src/bereiche/planlauf/`:
   * `domain/types.ts` Datenmodell (flache Listen in `AppData`, Verweise über IDs – außer: Schritte
@@ -490,7 +493,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Person). Das Gewerk zählt dort ohne Groß-/Kleinschreibung (`gleichesGewerk`,
     `rolleDesGewerks` – auch in `funktionenFuerGewerk` und `seiteFuerSchritt`); gespeichert wird es
     in der Schreibweise der Gewerkeliste (`gewerkWieInListe` – Eintragsdialog, Paket,
-    Sammelaktion, Import),
+    Sammelaktion, Import); Bestände vor Fassung 20 hat `gewerkeWieInListeFassung20`
+    (`store/storage.ts`) einmal umgestellt – ohne Funktionen zusammenzuführen,
   * `domain/zaehlweise.ts` Zählweise der Fristen – seit Fassung 20 **stets Arbeitstage** (Mo–Fr
     ohne die freien Tage des Projekts, ohne Projekt ohne freie Tage); eine Wahl gibt es nicht mehr,
     `fristenInArbeitstagen` bleibt im Datenmodell und ist stets wahr (`arbeitstageFassung20` in
@@ -669,7 +673,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Standard-Workflows (nennen Funktionen über die Konstanten `ROLLE_…`), E-Mail-Vorlagen,
     Demodaten (Läufe über die Engine, zufällige IDs; Funktionen über Bezeichnung + Gewerk gesucht),
   * `store/store.tsx` alle Schreibzugriffe (ein neues Projekt legt seine Funktionen mit **einem**
-    `addRoles` an, nicht je Funktion ein `mutate`), `store/storage.ts` Laden, Speichern, Migration,
+    `addRoles` an, nicht je Funktion ein `mutate`), `store/storage.ts` Laden, Speichern, Migration
+    (Fassung 20: `gewerkeWieInListeFassung20`, `planverzeichnisPlvFassung20` – „PLV“ statt „PV“ im
+    Katalog „Planart“ der Pflichtenhefte, Codierungen vorhandener Pläne bleiben),
     `store/katalogUmstellung.ts` die Umstellung eines Bestands auf den Funktionskatalog
     (`funktionenAufKatalogUmstellen`, aus `stammdatenAktualisieren`): benennt Funktionen und alle
     Stellen um, die eine Funktion nur beim Namen nennen (Schritte, E-Mail-Regeln und
@@ -703,7 +709,26 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   * `domain/planlisteImport.ts` Excel-Import der Planliste (`pages/projekt/PlaeneImport.tsx`):
     `artLesen`, `zeileAbgleichen` (Stand je Zeile über die Codierung – `neu`, `aendern`, `index`,
     `gleich`; ein neuer Index läuft über `neuerIndexStarten` wie im Dialog „Neuer Index“, nie als
-    zweiter Eintrag), `schritteOhnePerson` (über `kontaktFuerRolleUndGewerk`),
+    zweiter Eintrag; ein niedrigerer Index als in KaPlan ist ein älterer Stand, `aelterStand` über
+    `indexVergleich`; nach einem ersatzlosen Abbruch startet ein neuer Index einen neuen Lauf,
+    `abgebrochenerLauf`; nennt die Datei eine Codierung mehrfach, gilt der höchste Index,
+    `hoechsterIndex`), `schritteOhnePerson` (über `kontaktFuerRolleUndGewerk`). Spalten und
+    Kopfzeile beider Importe (auch `pages/projekt/RollenImport.tsx`) über `kopfzeileFinden` und
+    `spaltenZuordnen` mit der Zuordnung von Hand des Projekts (`Project.importSpalten`, Dialog
+    „Spalten zuordnen“ in `components/SpaltenZuordnen.tsx` – gemerkt wird nur, was von der
+    erkannten Zuordnung abweicht),
+  * `domain/planlisteAktionen.ts` die Sammelaktionen der Planliste als reine Funktionen (Dialoge in
+    `components/PlanlisteAktionen.tsx`, Store `dokumenteEingangSoll`, `dokumenteVerzeichnis`):
+    `eingangSollStand`/`eingangSollAendern` (nur solange der erste Schritt offen ist,
+    `ersterSchrittOffen`; verschoben in Arbeitstagen mit den freien Tagen des Projekts),
+    `verzeichnisStand`/`verzeichnisZuordnen` (wie das Feld im Eintragsdialog; ein Plan mit eigenem
+    Lauf behält ihn), `naechsterIndex`, `indexStand` und `neustartStand` – „Neuer Index …“ und
+    „Workflow ändern …“ für die Auswahl laufen über `neuerIndexStarten` bzw. `planlaufNeuStarten`
+    wie die Dialoge am Eintrag; `domain/zustaendigkeitsMeldung.ts` die Kurzmeldung, wer nach einer
+    Änderung offene Schritte hat („2 offene Schritte jetzt bei …“) – gerechnet mit
+    `zustaendigkeitenNachziehen` auf der Probe (`laufVergleiche`; für neue Läufe
+    `zustaendigkeitNeuerLaeufe` mit `besetzteSchritte`), angehängt mit `mitZustaendigkeitsText`,
+    ohne eigene Zuständigkeitsregel,
   * `domain/export.ts` Kurz- und Langfassung für Excel und PDF auf der Gliederung der Planlaufliste
     (`berichtBilden`): Was eine Zeile der Kurzfassung zeigt – auch Zuständig, Fortschritt, Status
     und „Maßnahmen“ (die Bemerkung des Eintrags) –, liefert für Excel (`kurzBlatt`) und PDF
@@ -945,7 +970,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   `useNeuerIndexFormular` – auch im Abbruchdialog –, beide in `components/NeuerIndexDialog.tsx`):
   Ein laufender Lauf wird abgebrochen (`neuer_index`), ein abgeschlossener bleibt abgeschlossen
   und erhält `ersetztDurch` – `recalcRun` rechnet ihn nicht mehr nach; beide halten ihr Eingang
-  Soll in `eingangSollFest`, das der Terminnachweis über `eingangSollDesLaufs` liest. Ändert sich
+  Soll in `eingangSollFest`, das der Terminnachweis über `eingangSollDesLaufs` liest. Der neue
+  Lauf übernimmt keine Personen von Hand (`schritteFuerNeuenLauf`), und bei der neuen Ausgabe
+  eines gebündelten Verzeichnisses gehen dessen mitlaufende Pläne im selben `mutate` mit (neues
+  Eingang Soll, neuer Index über `plaene`, Vermerk `ausgabeVermerk` im Protokoll des bisherigen
+  Laufs) – ebenso für die Auswahl der Planliste und im Planlisten-Import. Ändert sich
   im Eintragsdialog der Index eines Eintrags mit aktuellem eigenem Lauf, fragt `IndexFrage`:
   „Nur berichtigen“ (`eintragBerichtigen`: Eintrag samt Name und Index des Laufs und dem Vermerk
   „ersetzt durch …“ seines direkten Vorgängers, ein `mutate`)
@@ -955,6 +984,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   `App.tsx` rendern. Frühere Adressen bleiben per Umleitung gültig. Die Übersicht eines Bereichs
   steht unter dessen Adresse (`#/planlauf`, `#/baubetrieb`, `#/projektsteuerung`) – `routeToHash`
   liefert sie so, `#/planlauf/dashboard` und `#/projektsteuerung/uebersicht` bleiben gültig.
+  Ein Planlauf merkt sich, woher er geöffnet wurde (`von` mit `LaufHerkunft`, Adresse
+  `…/von/<herkunft>`; ohne Herkunft führt „Zurück“ in den Reiter „Planläufe“) – wer einen Lauf aus
+  einer weiteren Liste öffnet, ergänzt `LaufHerkunft`/`HERKUNFT` (`lib/router.ts`) und
+  `ZURUECK_TITEL` (`App.tsx`). Die Projekte stehen in Seitenleiste, Übersicht und Projektliste
+  nach `nachProjektnummer` (`pages/Dashboard.tsx`).
 * Keine neuen Laufzeitabhängigkeiten ohne Rückfrage – Router, Excel-Import/-Export und PDF-Druck
   sind bewusst selbst geschrieben. Laufzeitabhängigkeiten sind `react`/`react-dom`,
   `framer-motion` (Bewegung) und `lucide-react` (Symbole); `tailwindcss` mit `@tailwindcss/vite`
