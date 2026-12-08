@@ -316,7 +316,8 @@ const FINGERABDRUECKE: Record<
  * **Standard-Workflows.** Stammt der Bestand aus einer Fassung vor 6 oder aus
  * einer mit Fingerabdruck (4, 5, 7), werden die mitgelieferten
  * Standard-Workflows ersetzt; ein selbst geänderter bleibt als eigene Kopie
- * „<Name> (eigene Fassung)“ mit neuer Kennung erhalten – erkannt am
+ * „<Name> (eigene Fassung)“ mit fester neuer Kennung erhalten
+ * (`<Kennung>-eigen-f<abgelöste Fassung>`, siehe `eigeneFassung`) – erkannt am
  * Fingerabdruck der damals mitgelieferten Fassung (ab Fassung 7 samt
  * E-Mail-Regeln). Der Vergleich läuft vor jeder Umbenennung: Der Fingerabdruck
  * zählt die früheren Bezeichnungen der Funktionen. Ein Pflichtenheft, das auf
@@ -354,6 +355,7 @@ function stammdatenAktualisieren(daten: AppData): { daten: AppData; kopien: stri
   if (bisher < 6 || vergleich) {
     const eigeneKetten = templates.filter((t) => t.projectId !== null || t.herkunft !== 'standard');
     const namen = new Set(templates.map((t) => t.name));
+    const belegt = new Set(templates.flatMap((t) => [t.id, ...t.steps.flatMap((x) => [x.id, ...x.antworten.map((a) => a.id)])]));
     const ersetzt = new Map<ID, ProcessTemplate>();
     kopien = vergleich
       ? templates
@@ -365,7 +367,7 @@ function stammdatenAktualisieren(daten: AppData): { daten: AppData; kopien: stri
             return !(typeof soll === 'string' ? [soll] : soll).includes(ist);
           })
           .map((t) => {
-            const kopie = eigeneFassung(t, namen);
+            const kopie = eigeneFassung(t, namen, bisher, belegt);
             namen.add(kopie.name);
             ersetzt.set(t.id, t);
             return kopie;
@@ -392,25 +394,41 @@ function stammdatenAktualisieren(daten: AppData): { daten: AppData; kopien: stri
 }
 
 /**
- * Kopie eines Standard-Workflows als eigener Workflow – neue Kennungen, Ziele
- * umgebogen. Heißt schon ein Workflow „<Name> (eigene Fassung)“ (etwa aus
- * einer früheren Fassung), bekommt die Kopie eine Nummer dazu.
+ * Kopie eines Standard-Workflows als eigener Workflow – feste neue Kennungen
+ * aus Kennung und abgelöster Stammdatenfassung (`bisher`): Workflow
+ * `<Kennung>-eigen-f<bisher>`, Schritte und Antworten `<Kennung>-e<bisher>`.
+ * So vergeben Bestand, Sicherung desselben Stands und ein zweites Gerät
+ * dieselben, und der Abgleich erkennt die Kopie wieder (wie die ergänzten
+ * Funktionen der Katalogumstellung); nur eine schon vergebene Kennung
+ * (`belegt`) weicht auf eine zufällige aus. Ziele umgebogen. Heißt schon ein
+ * Workflow „<Name> (eigene Fassung)“ (etwa aus einer früheren Fassung),
+ * bekommt die Kopie eine Nummer dazu.
  */
-function eigeneFassung(t: ProcessTemplate, vergeben: ReadonlySet<string> = new Set()): ProcessTemplate {
-  const ids = new Map(t.steps.map((s) => [s.id, neueId('ts')]));
+function eigeneFassung(
+  t: ProcessTemplate,
+  vergeben: ReadonlySet<string>,
+  bisher: number,
+  belegt: Set<string>,
+): ProcessTemplate {
+  const fest = (kennung: string, prefix: string) => {
+    const id = belegt.has(kennung) ? neueId(prefix) : kennung;
+    belegt.add(id);
+    return id;
+  };
+  const ids = new Map(t.steps.map((s) => [s.id, fest(`${s.id}-e${bisher}`, 'ts')]));
   const umbiegen = (z: ID | 'ende' | null) => (z === null || z === 'ende' ? z : (ids.get(z) ?? null));
   let name = `${t.name} (eigene Fassung)`;
   for (let n = 2; vergeben.has(name); n++) name = `${t.name} (eigene Fassung ${n})`;
   return {
     ...t,
-    id: neueId('tpl'),
+    id: fest(`${t.id}-eigen-f${bisher}`, 'tpl'),
     name,
     herkunft: 'manuell',
     steps: t.steps.map((s) => ({
       ...s,
       id: ids.get(s.id)!,
       naechster: umbiegen(s.naechster),
-      antworten: s.antworten.map((a) => ({ ...a, id: neueId('ant'), ziel: umbiegen(a.ziel) })),
+      antworten: s.antworten.map((a) => ({ ...a, id: fest(`${a.id}-e${bisher}`, 'ant'), ziel: umbiegen(a.ziel) })),
     })),
   };
 }
