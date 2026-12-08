@@ -229,7 +229,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   ihr Titel ist „Alle Funktionen“ bzw. der Name der Art. **In den Projekten stehen nur die
   besetzten Funktionen** (Projektsteuerung: Projektbeteiligte; Planlaufmanagement: „Besetzte
   Funktionen“) – die große Liste dient dort **nur der Auswahl** im Dialog „Person hinzufügen“
-  (mit „+ Neue Funktion anlegen …“); eine Ansicht aller Funktionen gibt es im Projekt auf Wunsch
+  (mit „+ Neue Funktion anlegen …“; im Planlaufmanagement ein Feld mit Suche, `FunktionsAuswahl` in
+  `components/FunktionsAuswahl.tsx` – derselbe Baustein wählt die Funktion im Workflow-Editor;
+  eine Funktion wird dort gewählt, nicht als Auswahlliste mit über hundert Einträgen oder als
+  getipptes Feld mit `datalist`); eine Ansicht aller Funktionen gibt es im Projekt auf Wunsch
   nicht – nicht wieder einführen, ohne dass es verlangt wird. Im Planlaufmanagement steht
   „Funktion löschen“ deshalb im Dialog „Funktion bearbeiten“ (`onLoeschen` an `FunktionsMaske`),
   und wer über die übergreifende Funktion einspringt, nennt die Auswahl. Die Tabellen kommen bei 400 px ohne
@@ -569,14 +572,16 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Projekte) zieht ebenso die übergreifenden Workflows mit und – über `funktionAendern` – die
     Funktionen dieser Bezeichnung in den Projekten (in jedem Gewerk),
   * `domain/besetzung.ts` Besetzung der Funktionen eines Projekts als reine Funktionen: Store-Aktionen
-    `funktionBesetzen` und `personErsetzen` (je ein `mutate`; „Person ersetzen“ gibt alle
-    Funktionen einer Person weiter, sie bleibt ohne Funktion im Projekt) und die Rückfragen des
+    `funktionBesetzen`, `personErsetzen` und `besetzungAufheben` (je ein `mutate`; „Person ersetzen“
+    gibt alle Funktionen einer Person weiter, sie bleibt ohne Funktion im Projekt; „Besetzung
+    aufheben“ fragt wie ein Personenwechsel „Zuständigkeit wechselt“) und die Rückfragen des
     Besetzungsdialogs – `vorhandenePerson` (gleiche E-Mail, sonst gleicher Name: nicht still doppelt
     anlegen), `identitaetGeaendert` (Name oder E-Mail überschrieben: berichtigen oder neue Person –
-    was eine neue Person von der bisherigen übernimmt, sagt allein `angabenFuerNeuePerson`: Name,
-    E-Mail und jedes geänderte Feld; Unverändertes zur Person (Anrede, Telefon, Mobil, Notiz) nie,
-    Unverändertes zur Organisation nur bei gleicher Firma; ein neues Feld der Angaben braucht einen
-    Eintrag in `ANGABE_GEHOERT`), `besetzungsWechsel` (welche offenen Schritte laufender Planläufe
+    was eine neue Person bekommt, sagt allein `angabenFuerNeuePerson`: nur Name, E-Mail und jedes
+    geänderte Feld; Unverändertes nie – weder zur Person (Anrede, Telefon, Mobil, Notiz) noch zur
+    Organisation (Firma, OE, Anschrift, SharePoint), auch bei gleicher Firma; mit unveränderter
+    E-Mail weist die Rückfrage auf die doppelte Adresse hin, anlegen bleibt möglich; ein neues
+    Feld der Angaben braucht einen Eintrag in `ANGABE_GEHOERT`), `besetzungsWechsel` (welche offenen Schritte laufender Planläufe
     die Person wechseln – gerechnet mit `zustaendigkeitenNachziehen`, keine eigene
     Zuständigkeitsregel) und `anstehendeBehalten`
     (anstehende bleiben von Hand bei der bisherigen Person); dazu die **Lücken der Zuständigkeit**:
@@ -616,10 +621,20 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     (`eigenerVersandschritt`) bieten die Ansichten statt „Erinnern“ „Versandmail …“.
     Eine feste Vorlage an einer vorbelegten Regel der Standard-Workflows steht in
     `VORLAGE_NACH_SCHRITT` (`domain/seed.ts`, nach Schrittname: „Rückmeldung an Planer“ →
-    „Rückmeldung mit Prüfvermerken“). Eine **neue mitgelieferte E-Mail-Vorlage** kommt in
-    `standardVorlagen` und in die Liste von `vorlagenFassung13` (`store/storage.ts`) und braucht
-    eine neue `DATEN_VERSION` – nicht `STAMMDATEN_VERSION`; ergänzt wird sie nur, wenn sie fehlt
-    und kein Löschvermerk `emailVorlage` sie nennt, die Regeln vorhandener Workflows bleiben.
+    „Rückmeldung mit Prüfvermerken“; in vorhandene Workflows hat sie Fassung 20 einmalig
+    eingetragen, `rueckmeldungsVorlageInWorkflows`). Eine **neue mitgelieferte E-Mail-Vorlage**
+    kommt in `standardVorlagen` und in die Liste von `vorlagenFassung13` (`store/storage.ts`) und
+    braucht eine neue `DATEN_VERSION` – nicht `STAMMDATEN_VERSION`; ergänzt wird sie nur, wenn sie
+    fehlt und kein Löschvermerk `emailVorlage` sie nennt, die Regeln vorhandener Workflows bleiben.
+    Die mitgelieferten Vorlagen enden **ohne Grußformel und ohne `{{absender}}`** (Outlook hängt
+    die Signatur an); ein **geänderter Text** einer mitgelieferten Vorlage braucht eine neue
+    `DATEN_VERSION`, und den bisherigen Text in `VORLAGENTEXTE_BIS_FASSUNG19` (`store/storage.ts`)
+    – umgestellt wird nur ein unveränderter Text (`vorlagenOhneGruss`). Wo eine Vorlage fest gewählt
+    ist, sagt allein `vorlageVerwendetIn` („Vorlage löschen?“), ob eine Regel eine gelöschte nennt,
+    `vorlageFehlt` (Ablaufprüfung, Feld der Regel); zurück holt eine gelöschte mitgelieferte nur
+    `mitgelieferteVorlageWiederherstellen` (entfernt den Löschvermerk). Die Freigabe-Nr. eines
+    Laufs (`{{freigabe.nr}}`) liefert `freigabeNummer` (`domain/email.ts`) – eigene Suche, nicht
+    `freigabeVon`.
     Die Entscheidung, über die ein Lauf an einen Schritt kam (Platzhalter `{{ausloeser.…}}`),
     liefert allein `ausloeserVon` (`domain/email.ts`, über `Verlauf.vorgaenger`; von mehreren
     gleich weit zurück die, deren gewählte Antwort laut `nachfolger` zu dem Schritt führt – nach
@@ -701,10 +716,15 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   * `components/WorkflowEditor.tsx` Workflow-Editor (projektübergreifend, Projektvariante,
     einzelner Planlauf): Ablaufbild und Tabelle „Schritte und Fristen“ (`SchrittTabelle`, in der
     Reihenfolge `bildFolge` aus `domain/workflowGraph.ts` – dieselbe im Druck) ändern denselben
-    Stand mit denselben Rückgängig-Schritten (`aendern` mit `feld`); Fristfelder nur über `FristEingabe` (darf beim Tippen leer sein, 0 bis 999). Die
+    Stand mit denselben Rückgängig-Schritten (`aendern` mit `feld`); Fristfelder nur über `FristEingabe` (darf beim Tippen leer sein, 0 bis 999).
+    Die Funktion eines Schritts wählt man in Schrittdetails und Tabelle aus `FunktionsAuswahl`
+    (`components/FunktionsAuswahl.tsx`, Liste mit Suche, nach Art gegliedert, mit den Gewerken –
+    Einträge `funktionsWahl` aus Prop `rollen`); ein Escape bei offener Liste schließt nur sie
+    (der Editor lässt `[role="combobox"][aria-expanded="true"]` durch). Die
     Ablaufprüfung `pruefen` (`domain/workflowGraph.ts`) meldet mit `FunktionsBestand` unbekannte
-    Funktionen (Vorschlag aus `aehnlicheBezeichnung`; die Besetzung im Projekt prüft sie nicht) –
-    als Hinweis, der das Speichern nicht sperrt;
+    Funktionen (Vorschlag aus `aehnlicheBezeichnung`; eine unbekannte Bezeichnung eines älteren
+    Bestands steht weiter im Feld; die Besetzung im Projekt prüft sie nicht) und Regeln mit
+    gelöschter Vorlage (`vorlageFehlt`) – als Hinweis, der das Speichern nicht sperrt;
     der „Hinweis zum Schritt“ ist `beschreibung` am Workflow-Schritt,
   * `domain/planlisteImport.ts` Excel-Import der Planliste (`pages/projekt/PlaeneImport.tsx`):
     `artLesen`, `zeileAbgleichen` (Stand je Zeile über die Codierung – `neu`, `aendern`, `index`,
@@ -753,10 +773,12 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     der Adresse (`FristFilter`, `#/planlauf/fristen/<filter>`, ohne Filter `#/planlauf/fristen`;
     `faellig` heißt in der Oberfläche „Demnächst fällig“, schmal „Demnächst“) –
     so öffnen die Kacheln der Übersicht sie mit genau der gezählten Menge. Gliederung und übrige
-    Filter sind Zustand der Ansicht. „Erinnern …“ dort ist `SammelErinnern` mit `schritte` – auch
-    über mehrere Projekte: je E-Mail-Adresse eine E-Mail, vermerkt an dem Kontakt, der im Projekt
-    des Schritts gilt; `{{projekte}}` und die Projektnummer in `{{liste}}` (`email.ts`) machen den
-    Text dafür tauglich.
+    Filter sind Zustand der Ansicht. „Erinnern …“ dort ist `SammelErinnern` mit `schritte` – **nur
+    für Schritte eines Projekts** (sonst gesperrt mit sichtbarem Hinweis „Erinnern geht nur für
+    Schritte eines Projekts – bitte nach Projekt filtern.“): Eine E-Mail umfasst stets genau ein
+    Projekt mit dessen Absender (`empfaengerSchluessel` je Projekt und Adresse); `{{liste}}` nennt
+    keine Projektnummer, `{{projekte}}` das eine Projekt. Projektübergreifende E-Mails nicht
+    wieder einführen, ohne dass es verlangt wird.
 * `src/bereiche/baubetrieb/` – gleich aufgebaut: `domain/workflow.ts` Standard-Workflows je Phase
   und Nachschlagen von Status (Anmeldungen verweisen per `statusId` auf einen Status; die
   Workflows liegen im Bestand und sind bearbeitbar), `domain/workflowPflege.ts` Speichern,
@@ -950,12 +972,19 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   **`STAMMDATEN_VERSION`** erhöhen, damit vorhandene Bestände sie übernehmen
   (`stammdatenAktualisieren`). Achtung: Das überschreibt die projektübergreifenden Funktionen
   gleichen Namens und Gewerks mit denen des Katalogs und stellt gelöschte mitgelieferte Funktionen
-  (auch in Projekten) wieder her. Die **Standard-Workflows ersetzt es seit Fassung 7 nicht mehr**
-  (nur ein Bestand vor Fassung 6 bekommt sie neu, selbst geänderte bleiben über `FINGERABDRUECKE`
-  als Kopie; aus Fassung 6 werden sie nur umbenannt, damit Änderungen der Nutzer bleiben). Eine
-  Fassung, die geänderte Standard-Workflows ausliefern soll, muss das in
-  `stammdatenAktualisieren` wieder einschalten und braucht dafür einen Fingerabdruck der
-  Fassung, die sie ablöst (samt E-Mail-Regeln).
+  (auch in Projekten) wieder her. Die **Standard-Workflows ersetzt es seit Fassung 8 wieder
+  automatisch** – für jeden Bestand vor Fassung 6 und für jede abgelöste Fassung mit Eintrag in
+  `FINGERABDRUECKE` (4, 5, 7; aus Fassung 6 werden sie nur umbenannt): Ein selbst geänderter
+  Standard-Workflow bleibt als Kopie „<Name> (eigene Fassung)“ mit neuer Kennung (Hinweisleiste
+  „Standard-Workflows aktualisiert.“), ein Pflichtenheft zeigt danach auf die Kopie
+  (`pflichtenheftAufKopien`), der ersetzte behält seine Kennung (Projektvarianten und laufende
+  Planläufe bleiben, neue Planläufe nehmen die neue Fassung), Regeln mit gelöschter Vorlage
+  wählen sie automatisch (`nurVorhandeneVorlagen`). **Ändert eine Fassung die
+  Standard-Workflows** (auch nur ihre E-Mail-Regeln), braucht sie einen Fingerabdruck der
+  Fassung, die sie ablöst (`workflowFingerabdruck` mit Blöcken und Regeln, wie
+  `STANDARD_FASSUNG7_FINGERABDRUCK` in `seed.ts` – je Workflow ein Wert oder mehrere zulässige),
+  einen Eintrag in `FINGERABDRUECKE` und eine neue `STAMMDATEN_VERSION`; ohne Fingerabdruck
+  der abgelösten Fassung ersetzt sie nichts.
 * `window.planlaufGestartet` nicht umbenennen – `index.html` und `app/index.html` rufen ihn auf.
 * Ob ein Eintrag einen eigenen Planlauf hat, entscheidet allein `hatEigenenPlanlauf`
   (`domain/types.ts`): Planverzeichnisse laufen gebündelt oder mit Plänen einzeln, Pläne lassen
