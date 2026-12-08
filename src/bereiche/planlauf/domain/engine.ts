@@ -465,15 +465,6 @@ export function zustaendigeRolle(kontakte: Contact[], rollen: Role[], roleName: 
   return desGewerks ?? uebergreifend;
 }
 
-/**
- * Bezeichnungen der Funktionen eines Projekts, die jemand ausfüllt – in
- * irgendeinem Gewerk. Die Ablaufprüfung einer Projektvariante im
- * Workflow-Editor meldet die übrigen als „im Projekt nicht besetzt“.
- */
-export function besetzteFunktionen(kontakte: Pick<Contact, 'zuordnungen'>[], rollen: Pick<Role, 'id' | 'name'>[]): string[] {
-  const besetzt = new Set(kontakte.flatMap((c) => c.zuordnungen.map((z) => z.roleId)));
-  return [...new Set(rollen.filter((r) => besetzt.has(r.id)).map((r) => r.name))];
-}
 
 /** Die Person, die einen Schritt mit dieser Funktion bei einem Eintrag des Gewerks bearbeitet (siehe `zustaendigeRolle`). */
 export function kontaktFuerRolleUndGewerk(

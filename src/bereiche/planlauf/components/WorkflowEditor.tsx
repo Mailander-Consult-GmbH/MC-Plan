@@ -162,7 +162,6 @@ export function WorkflowEditor({
   name: anfangsName,
   beschreibung: anfangsBeschreibung = '',
   rollen,
-  besetzt = null,
   arbeitstage = null,
   druck,
   speichernLabel,
@@ -179,11 +178,6 @@ export function WorkflowEditor({
   beschreibung?: string;
   /** Vorschläge für die verantwortliche Funktion. */
   rollen: string[];
-  /**
-   * Nur in Projektvarianten: die Bezeichnungen, die im Projekt jemand ausfüllt –
-   * die Ablaufprüfung meldet die übrigen als „im Projekt nicht besetzt“.
-   */
-  besetzt?: string[] | null;
   /**
    * Zählweise der Fristen (nur Anzeige): Arbeitstage bzw. Kalendertage des
    * Projekts; ohne Projekt (`null`, Vorgabe) „Tage“ nach Projekt.
@@ -276,18 +270,17 @@ export function WorkflowEditor({
   );
 
   const gliederung = useMemo(() => gliedern(steps), [steps]);
-  // Die Listen der Funktionen kommen je Zeichnen neu – verglichen wird ihr Inhalt, damit
+  // Die Liste der Funktionen kommt je Zeichnen neu – verglichen wird ihr Inhalt, damit
   // die Prüfung nicht bei jedem Überfahren einer Karte neu läuft
   const rollenText = rollen.join('\n');
-  const besetztText = besetzt ? besetzt.join('\n') : null;
   /** Alle Bezeichnungen, die es gibt – eine andere meldet die Ablaufprüfung (ohne zu sperren). */
   const bekannteFunktionen = useMemo(
     () => [EIGENE_ROLLE, ...data.standardRollen.map((r) => r.name), ...data.roles.map((r) => r.name), ...rollenText.split('\n')],
     [data.standardRollen, data.roles, rollenText],
   );
   const hinweise = useMemo(
-    () => pruefen(steps, { bekannt: bekannteFunktionen, besetzt: besetztText === null ? null : besetztText.split('\n') }),
-    [steps, bekannteFunktionen, besetztText],
+    () => pruefen(steps, { bekannt: bekannteFunktionen }),
+    [steps, bekannteFunktionen],
   );
   const fehlend = useMemo(() => new Set(hinweise.filter((h) => h.sperrt && h.stepId).map((h) => h.stepId!)), [hinweise]);
   const dauer = dauerImStandardverlauf(steps);
@@ -1505,7 +1498,7 @@ function SchrittDetails({
   gliederung: Gliederung;
   bildFolge: ID[];
   rollenListe: string[];
-  /** Hinweise der Ablaufprüfung zur Funktion dieses Schritts (unbekannt, im Projekt nicht besetzt). */
+  /** Hinweise der Ablaufprüfung zur Funktion dieses Schritts (unbekannte Bezeichnung). */
   funktionsHinweise: Hinweis[];
   onAuswahl: (id: ID | 'uebersicht' | null) => void;
   onSchrittAendern: (id: ID, f: (s: ProcessTemplateStep) => ProcessTemplateStep, feld?: string | null) => void;

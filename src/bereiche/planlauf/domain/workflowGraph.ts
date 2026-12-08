@@ -1098,8 +1098,6 @@ export interface Hinweis {
 export interface FunktionsBestand {
   /** Alle Bezeichnungen, die es gibt: Planlaufmanagement, projektübergreifende und Projektfunktionen. */
   bekannt: string[];
-  /** Nur in Projektvarianten: die Bezeichnungen, die im Projekt jemand ausfüllt; sonst null. */
-  besetzt: string[] | null;
 }
 
 /** Editierabstand (Levenshtein) zweier Texte. */
@@ -1149,8 +1147,8 @@ export function aehnlicheBezeichnung(name: string, bekannt: string[]): string | 
  * Mit `funktionen` prüft sie auch die verantwortlichen Funktionen – ohne zu
  * sperren: eine Bezeichnung, die es nicht gibt („… gibt es nicht – meinten
  * Sie …?“; der Schritt fände im Planlauf keine Person, und eine falsch
- * geschriebene Funktion Planlaufmanagement gälte nicht als die eigene), in
- * Projektvarianten zusätzlich eine, die im Projekt niemand ausfüllt.
+ * geschriebene Funktion Planlaufmanagement gälte nicht als die eigene). Ob
+ * jemand die Funktion im Projekt ausfüllt, prüft sie nicht – in keinem Editor.
  * Verglichen wird wie bei der Zuständigkeit ohne Groß-/Kleinschreibung.
  */
 export function pruefen(steps: ProcessTemplateStep[], funktionen?: FunktionsBestand): Hinweis[] {
@@ -1161,7 +1159,6 @@ export function pruefen(steps: ProcessTemplateStep[], funktionen?: FunktionsBest
   const hinweise: Hinweis[] = [];
   const schluessel = (name: string) => name.trim().toLowerCase();
   const bekannt = funktionen ? new Set(funktionen.bekannt.map(schluessel)) : null;
-  const besetzt = funktionen?.besetzt ? new Set(funktionen.besetzt.map(schluessel)) : null;
   steps.forEach((s) => {
     if (!s.name.trim()) hinweise.push({ stepId: s.id, text: `Schritt ${nr(s.id)} hat keine Bezeichnung.`, sperrt: true });
     if (s.typ === 'entscheidung' && s.antworten.length === 0)
@@ -1175,9 +1172,6 @@ export function pruefen(steps: ProcessTemplateStep[], funktionen?: FunktionsBest
         ? `Funktion „${rolle}“ gibt es nicht – meinten Sie „${vorschlag}“?`
         : `Funktion „${rolle}“ gibt es nicht – im Planlauf hätte der Schritt keine zuständige Person.`;
       hinweise.push({ stepId: s.id, text: `Schritt ${nr(s.id)}: ${text}`, sperrt: false, funktion: { text, vorschlag } });
-    } else if (besetzt && !besetzt.has(schluessel(rolle))) {
-      const text = `Funktion „${rolle}“ ist im Projekt nicht besetzt.`;
-      hinweise.push({ stepId: s.id, text: `Schritt ${nr(s.id)}: ${text}`, sperrt: false, funktion: { text, vorschlag: null } });
     }
   });
 

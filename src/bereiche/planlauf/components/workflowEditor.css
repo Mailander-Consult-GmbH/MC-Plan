@@ -452,7 +452,7 @@
 .wf-art { width: 100%; }
 .wf-art button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .wf-hilfe { font-size: 11.5px; color: var(--text-tertiary); line-height: 1.45; }
-/* Hinweis der Ablaufprüfung zur Funktion des Schritts (unbekannt, nicht besetzt) – unter dem Feld */
+/* Hinweis der Ablaufprüfung zur Funktion des Schritts (unbekannte Bezeichnung) – unter dem Feld */
 .wf-funktion-hinweis {
   display: flex;
   flex-wrap: wrap;
