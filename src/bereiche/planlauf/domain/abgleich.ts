@@ -272,6 +272,7 @@ const FELDNAMEN: Record<string, string> = {
   stammdaten: 'Stammdaten',
   pflichtenheft: 'Pflichtenheft',
   settings: 'Einstellungen',
+  importSpalten: 'Spaltenzuordnung der Importe',
   kuerzel: 'Kürzel',
   farbe: 'Farbe',
   // Art der Funktion (StandardRolle.art, Role.art) – „Art“ allein meint hier die Art des Eintrags (`kind`)
