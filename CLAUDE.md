@@ -854,7 +854,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   höchstens heute). Kann eine Zeile nach dem Erledigen die Liste verlassen, trägt die Liste
   `data-fokus-liste` – dann geht der Fokus an den nächsten Haken (`fokusInListeHalten`, ruft der
   Haken selbst auf); eine neue Liste mit Haken braucht nur das Attribut. Ein Soll von Hand
-  (`sollManuell`, freiwillig mit `sollGrund`/`sollSeite`) ist keine Abweichung vom Workflow –
+  (`sollManuell`, freiwillig mit `sollGrund`; `sollSeite` nur noch aus früheren Fassungen) ist
+  keine Abweichung vom Workflow –
   `abweichung` setzt es nicht; was als Abweichung zählt (Bezeichnung, Frist, Funktion, Art),
   prüft in „Schritt anpassen“ allein `weichtAb` – für das Kennzeichen wie für die Unterzeile
   „(individuelle Abweichung)“. Der feste Eingang `eingangIst` wird beim Anstehen festgeschrieben und

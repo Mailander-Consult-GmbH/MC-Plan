@@ -1057,8 +1057,8 @@ Planverzeichnis. Beim Start werden die Schritte der Vorlage kopiert und lassen s
 noch ergänzen, ändern oder entfernen – **individuelle Abweichungen** wirken deshalb nur auf den
 jeweiligen Lauf und sind als solche gekennzeichnet. Als Abweichung zählen eine geänderte
 Bezeichnung, Art, Funktion oder Frist und ein eingefügter Schritt; nur dann nennt der Dialog
-*Schritt anpassen* die Änderung „(individuelle Abweichung)“. Ein Soll von Hand samt Grund und
-Seite, Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
+*Schritt anpassen* die Änderung „(individuelle Abweichung)“. Ein Soll von Hand samt Grund,
+Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
 
 * **Die Frist zählt ab dem tatsächlichen Eingang.** Sobald ein Schritt ansteht, erhält er einen
   **festen Eingang**: den Abschluss seines Vorgängers – nach einem parallelen Block den spätesten
@@ -1091,10 +1091,11 @@ Seite, Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
 * Ein Soll-Termin kann **manuell festgesetzt** werden und bildet dann die Basis für alle folgenden
   Schritte. Er bleibt auch stehen, solange der Schritt nicht im aktuellen Verlauf liegt (andere
   Antwort, abgeschnittener Zweig), und gilt, sobald der Schritt erreicht wird. Ein Soll von Hand
-  ist **keine Abweichung** vom Workflow. Dazu lassen sich freiwillig ein **Grund** und **Auf Wunsch
-  von** (Seite) angeben: Der Grund steht im Änderungsprotokoll, am Soll („(von Hand: …)“) und im
-  Posten *Soll von Hand* des Terminnachweises; die Seite belegt diesen Posten vor (ohne Angabe die
-  Seite der Funktion), und in *Verzug zuordnen* ist der Grund für sie vorgeschlagen.
+  ist **keine Abweichung** vom Workflow. Dazu lässt sich freiwillig ein **Grund** angeben: Er
+  steht im Änderungsprotokoll, am Soll („(von Hand: …)“) und im Posten *Soll von Hand* des
+  Terminnachweises; diesen Posten belegt die Seite der Funktion vor, und in *Verzug zuordnen* ist
+  der Grund für sie vorgeschlagen. Eine Seite „auf Wunsch von“, die in einer früheren Fassung
+  angegeben wurde, gilt dort weiter, solange das Soll von Hand stehen bleibt.
 * Führt eine Antwort oder das „Weiter mit“ einer Aufgabe zurück auf einen früheren Schritt
   (**Rücksprung**), beginnt mit dem Erledigen dieses Schritts ein **weiterer Durchlauf** ab dem Ziel:
   Das Ziel und alles, was ab ihm schon begonnen war, wird zurückgesetzt und als „2. Durchlauf“
@@ -1215,8 +1216,7 @@ Berichtigen.
 ### Terminnachweis
 Die Karte **Terminnachweis** im Planlauf zeigt den Verzug gegenüber dem **Basisplan** – dem beim
 Start festgehaltenen Plan mit Fristen und geplantem Ende – und rechnet ihn einer **Seite** zu:
-Planer, Prüfer, Auftraggeber oder PLM, vorbelegt aus der Funktion des Schritts (beim Soll von Hand
-aus *Auf Wunsch von*, falls angegeben). Der Gesamtverzug
+Planer, Prüfer, Auftraggeber oder PLM, vorbelegt aus der Funktion des Schritts. Der Gesamtverzug
 zerfällt in Posten je Ausführung: Fristüberschreitung, Nacharbeit (der Weg nach einer Antwort, die
 zu Nacharbeit führt, oder eine erneute Bearbeitung), Planänderung, Soll von Hand, Übergabelücke,
 erster Termin verschoben und Zeitgewinn. Ein paralleler Block zählt als Ganzes: nur sein Verzug

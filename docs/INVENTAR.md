@@ -143,9 +143,9 @@ geöffnet werden?“) mit „Korrektur“ – nur solange kein Nachfolger ein Is
 Funktion –“ –, Frist mit der Einheit des Projekts – `Frist (…)` mit Arbeitstage bzw. Kalendertage
 aus `tageEinheit` in `src/bereiche/planlauf/domain/zaehlweise.ts` –, Eingang, „Ist-Termin“ nur bei erledigten Schritten,
 „Soll-Termin festsetzen“ – „Überschreibt die Fristenrechnung ab diesem Schritt –
-keine Abweichung vom Workflow.“, dazu „Grund (freiwillig)“ und „Auf Wunsch von
-(freiwillig)“ mit „– Seite der Funktion –“ (`sollGrund`, `sollSeite` in
-`domain/types.ts`) –, Bemerkung, Nachweis; kein Statusfeld). Unterzeile
+keine Abweichung vom Workflow.“, dazu „Grund (freiwillig)“ (`sollGrund` in
+`domain/types.ts`; `sollSeite` tragen nur Schritte aus früheren Fassungen, es bleibt, solange das
+Soll von Hand gilt) –, Bemerkung, Nachweis; kein Statusfeld). Unterzeile
 „Änderungen gelten nur für diesen Planlauf“; „ (individuelle Abweichung)“ hängt
 sie erst an, sobald Bezeichnung, Frist, Funktion oder Art vom Schritt abweichen
 (im Dialog „Schritt einfügen“ stets) – nach derselben Prüfung (`weichtAb` in `SchrittDialog`,
@@ -153,7 +153,8 @@ sie erst an, sobald Bezeichnung, Frist, Funktion oder Art vom Schritt abweichen
 Speichern `abweichung` gesetzt wird; Person, Nachweis, Bemerkung, Eingang, Ist
 und ein Soll von Hand zählen nicht. Ein Soll von Hand
 setzt `abweichung` nicht. Der Grund steht im Änderungsprotokoll („Soll von „…“
-von Hand gesetzt: …“ mit „(Grund: …, auf Wunsch von …)“, geänderte Angaben:
+von Hand gesetzt: …“ mit „(Grund: …)“ – bei einer Seite aus einer früheren Fassung auch „auf
+Wunsch von …“ –, geänderte Angaben:
 „Angaben zum Soll von „…“ geändert: …“, `protokoll.ts`), am Soll „(von Hand:
 …)“ und im Terminnachweis (siehe dort); im beendeten Durchlauf bleibt er
 festgehalten, ein Rücksprung setzt ihn mit dem Soll zurück. Ein von Hand
@@ -306,8 +307,8 @@ Summen je Seite, „Seite fehlt“, „Zeitgewinn“, „Nicht erklärt“ und W
 Nacharbeit, Planänderung, Soll von Hand, Übergabelücke, Erster Termin
 verschoben, Nacharbeit (paralleler Block), Zeitgewinn; „Soll von Hand“ mit dem
 Grund als „Soll von Hand gesetzt – …“, sonst „Soll von Hand gesetzt (vereinbarte
-Fristverlängerung)“, vorbelegt mit der Seite aus „Auf Wunsch von“, sonst der der
-Funktion – `sollHandText`, `sollHandSeite` in `nachweis.ts`) und „Zuordnen …“
+Fristverlängerung)“, vorbelegt mit der Seite der Funktion – eine Seite „auf Wunsch von“ aus
+einer früheren Fassung geht vor; `sollHandText`, `sollHandSeite` in `nachweis.ts`) und „Zuordnen …“
 (Dialog „Verzug zuordnen“, Tage je Seite, „Grund (Pflicht)“ – ohne Zuordnung von
 Hand ist dort der Grund eines Solls von Hand für dessen Seite eingetragen; Store
 `verzugZuordnen`),
