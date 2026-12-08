@@ -283,6 +283,13 @@ export interface PflichtenheftAusgabe {
   /** Wer ausgegeben hat (Name unter „Angemeldet als“). */
   von: string;
   aenderungen: PflichtenheftAenderung[];
+  /**
+   * Stand des Pflichtenhefts vor dieser Ausgabe (null vor der ersten) – damit
+   * „Letzte Ausgabe zurücknehmen“ ihn wiederherstellt. Steht nur an der
+   * jüngsten Ausgabe (die nächste nimmt ihn der vorigen ab); fehlt er,
+   * lässt sich die Ausgabe nicht zurücknehmen (etwa Ausgaben vor Fassung 20).
+   */
+  standVorher?: Record<string, PflichtenheftStandEintrag> | null;
 }
 
 /** Inhalt einer Stelle des Pflichtenhefts bei der letzten Ausgabe – zum Erkennen von Änderungen. */

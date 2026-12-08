@@ -23,6 +23,10 @@
  * Vorlage einfügen …“ holt einen entfernten Abschnitt der Vorlage zurück,
  * „Text der Vorlage wiederherstellen“ setzt einen überschriebenen Text zurück.
  *
+ * „Letzte Ausgabe zurücknehmen“ (Karte „Ausgaben und Änderungsindex“, mit
+ * Rückfrage) behebt einen abgebrochenen Druck oder einen Fehlklick: Die
+ * jüngste Ausgabe entfällt, ihr vorheriger Stand gilt wieder.
+ *
  * Ganz unten löscht „Pflichtenheft löschen“ (mit Rückfrage, die die verlorenen
  * Ausgaben nennt) das Pflichtenheft; danach lässt sich mit dem Assistenten ein
  * neues erstellen.
@@ -999,7 +1003,9 @@ function AusgabenKarte({
   ph: Pflichtenheft;
   aendern: (fn: (p: Pflichtenheft) => Pflichtenheft) => void;
 }) {
-  const { data } = useStore();
+  const { data, pflichtenheftAusgabeZuruecknehmen } = useStore();
+  const toast = useToast();
+  const [zuruecknehmen, setZuruecknehmen] = useState(false);
   const offen = offeneAenderungen(data, project, ph);
   const eintragAendern = (ausgabeId: string, id: string, text: string | null) =>
     aendern((p) => ({
@@ -1015,12 +1021,34 @@ function AusgabenKarte({
       ),
     }));
   const letzte = ph.ausgaben[ph.ausgaben.length - 1];
+  // Zurücknehmen lässt sich nur die jüngste Ausgabe, und nur, wenn sie ihren vorigen Stand trägt
+  const ruecknehmbar = letzte !== undefined && letzte.standVorher !== undefined;
+  const zurueckgenommen = () => {
+    pflichtenheftAusgabeZuruecknehmen(project.id);
+    toast('Ausgabe zurückgenommen.');
+    // Der Knopf verschwindet meist mit der Ausgabe – dann geht der Fokus an den Titel der Karte
+    requestAnimationFrame(() => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      const titel = document.querySelector<HTMLElement>('#phe-ausgaben h2');
+      if (!titel) return;
+      titel.setAttribute('tabindex', '-1');
+      titel.addEventListener('blur', () => titel.removeAttribute('tabindex'), { once: true });
+      titel.focus();
+    });
+  };
 
   return (
-    <Card>
+    <Card id="phe-ausgaben">
       <CardHeader
         titel="Ausgaben und Änderungsindex"
         sub="KaPlan vermerkt jede Ausgabe und erkennt, was sich seit der letzten geändert hat"
+        actions={
+          ruecknehmbar ? (
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setZuruecknehmen(true)}>
+              <Icon name="rueckgaengig" size={13} /> Letzte Ausgabe zurücknehmen
+            </button>
+          ) : undefined
+        }
       />
       <div className="card-pad stack">
         {ph.ausgaben.length === 0 ? (
@@ -1075,6 +1103,28 @@ function AusgabenKarte({
           );
         })}
       </div>
+      {zuruecknehmen && ruecknehmbar ? (
+        <ConfirmDialog
+          titel="Letzte Ausgabe zurücknehmen?"
+          text={zuruecknehmenText(ph)}
+          bestaetigenLabel="Zurücknehmen"
+          onConfirm={zurueckgenommen}
+          onClose={() => setZuruecknehmen(false)}
+        />
+      ) : null}
     </Card>
   );
+}
+
+/** Rückfrage zu „Letzte Ausgabe zurücknehmen“: was entfällt und was danach gilt. */
+function zuruecknehmenText(ph: Pflichtenheft): string {
+  const nr = ph.ausgaben.length;
+  const letzte = ph.ausgaben[nr - 1];
+  const n = letzte.aenderungen.length;
+  if (nr === 1) {
+    return `Die erste Ausgabe (Aufstellung vom ${formatDate(letzte.datum)}) wird zurückgenommen – etwa nach einem abgebrochenen Druck oder einem Fehlklick. Das Pflichtenheft gilt danach als noch nicht ausgegeben. Ein schon gedrucktes oder verteiltes Exemplar bleibt davon unberührt.`;
+  }
+  return `Ausgabe ${nr} vom ${formatDate(letzte.datum)} wird zurückgenommen – etwa nach einem abgebrochenen Druck oder einem Fehlklick. ${
+    n === 0 ? 'Sie hat keinen Eintrag im Änderungsindex.' : n === 1 ? 'Ihr Eintrag im Änderungsindex entfällt.' : `Ihre ${n} Einträge im Änderungsindex entfallen.`
+  } Zählung der Ausgaben, „Zuletzt geändert“ und Änderungsindex sind danach wie vor dieser Ausgabe; ihre Änderungen schlägt die nächste Ausgabe wieder vor. Ein schon gedrucktes oder verteiltes Exemplar bleibt davon unberührt.`;
 }

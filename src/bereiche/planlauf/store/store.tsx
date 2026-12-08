@@ -148,6 +148,13 @@ interface StoreValue {
    * Stand des Pflichtenhefts gilt danach als ausgegeben.
    */
   pflichtenheftAusgeben: (projectId: ID, aenderungen: { stelle: string; text: string }[]) => void;
+  /**
+   * Nimmt die jüngste Ausgabe zurück (abgebrochener Druck, Fehlklick): Sie
+   * entfällt samt ihren Einträgen im Änderungsindex, und der Stand davor gilt
+   * wieder – Zählung, „Zuletzt geändert“ und Änderungsindex sind wie vorher.
+   * Nur, wenn die Ausgabe ihren vorigen Stand trägt (`standVorher`).
+   */
+  pflichtenheftAusgabeZuruecknehmen: (projectId: ID) => void;
   /** Ändert das Pflichtenheft auf dem jeweils aktuellen Stand (auch bei verzögertem Speichern). */
   pflichtenheftAendern: (projectId: ID, fn: (ph: Pflichtenheft) => Pflichtenheft) => void;
   /**
@@ -612,16 +619,32 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const neueAusgabe = ph.ausgaben.length === 0 || ph.stand !== null;
         const ausgaben = neueAusgabe
           ? [
-              ...ph.ausgaben,
+              // Den vorigen Stand trägt nur die jüngste Ausgabe – zurücknehmen lässt sich allein sie
+              ...ph.ausgaben.map(({ standVorher: _frueher, ...a }) => a),
               {
                 id: newId('phaus'),
                 datum: v.heute ?? today(),
                 von: v.bearbeiter,
                 aenderungen: ph.ausgaben.length === 0 ? [] : aenderungen.map((a) => ({ id: newId('phaen'), ...a })),
+                standVorher: ph.stand,
               },
             ]
           : ph.ausgaben;
         return { ...d, projects: upd(d.projects, projectId, { pflichtenheft: { ...ph, ausgaben, stand } }) };
+      }),
+    pflichtenheftAusgabeZuruecknehmen: (projectId) =>
+      mutate((d) => {
+        const p = d.projects.find((x) => x.id === projectId);
+        if (!p?.pflichtenheft) return d;
+        const ph = pflichtenheftAufbereiten(p.pflichtenheft);
+        const letzte = ph.ausgaben[ph.ausgaben.length - 1];
+        if (!letzte || letzte.standVorher === undefined) return d;
+        return {
+          ...d,
+          projects: upd(d.projects, projectId, {
+            pflichtenheft: { ...ph, ausgaben: ph.ausgaben.slice(0, -1), stand: letzte.standVorher },
+          }),
+        };
       }),
     pflichtenheftAendern: (projectId, fn) =>
       mutate((d) => {
