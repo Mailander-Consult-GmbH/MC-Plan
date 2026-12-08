@@ -1913,8 +1913,9 @@ function SchrittDialog({
       sollManuell: form.sollManuell,
       sollDatum: form.sollManuell ? form.sollDatum : step.sollDatum,
       sollGrund: form.sollManuell && form.sollGrund.trim() ? form.sollGrund.trim() : undefined,
-      // „Auf Wunsch von“ gibt es nicht mehr; eine früher gespeicherte Seite bleibt, solange das Soll von Hand gilt
-      sollSeite: form.sollManuell ? step.sollSeite : undefined,
+      // „Auf Wunsch von“ gibt es nicht mehr; eine früher gespeicherte Seite bleibt nur, solange dieses Soll von Hand
+      // sein Datum behält – ein neues Datum zählt auf der Seite der Funktion
+      sollSeite: form.sollManuell && step.sollManuell && form.sollDatum === step.sollDatum ? step.sollSeite : undefined,
       bemerkung: form.bemerkung,
       nachweis: form.nachweis,
       versandAnliegen: form.versandAnliegen,

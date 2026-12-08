@@ -1055,8 +1055,9 @@ export interface RunStep {
   /**
    * Nur mit sollManuell: auf Wunsch welcher Seite das Soll von Hand gesetzt
    * wurde – nur noch aus früheren Fassungen (das Feld „Auf Wunsch von“ gibt es
-   * nicht mehr). Belegt den Posten „Soll von Hand“ im Terminnachweis vor –
-   * ohne Angabe die Seite der Funktion des Schritts.
+   * nicht mehr); sie bleibt, solange das Soll von Hand sein Datum behält
+   * (Schritt anpassen). Belegt den Posten „Soll von Hand“ im Terminnachweis
+   * vor – ohne Angabe die Seite der Funktion des Schritts.
    */
   sollSeite?: Seite | null;
   /**
