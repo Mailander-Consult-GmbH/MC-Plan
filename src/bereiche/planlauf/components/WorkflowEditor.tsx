@@ -22,11 +22,11 @@
  * Schritts wird in Schrittdetails und Tabelle aus einer Liste mit Suche
  * gewählt (`FunktionsAuswahl`, nach Art gegliedert, mit Gewerk). Die
  * Ablaufprüfung (`pruefen` in domain/workflowGraph.ts) meldet auch Funktionen,
- * die es nicht gibt (mit Vorschlag – etwa aus älteren Beständen), in
- * Projektvarianten solche, die im Projekt niemand ausfüllt – ohne das
- * Speichern zu sperren. Auf schmalen Bildschirmen
- * stehen die Abweichungen unter dem Standardverlauf und die Details öffnen
- * sich als Blatt von unten.
+ * die es nicht gibt (mit Vorschlag – etwa aus älteren Beständen), und
+ * E-Mail-Regeln mit gelöschter Vorlage – ohne das Speichern zu sperren; ob
+ * jemand eine Funktion im Projekt ausfüllt, prüft sie nicht. Auf schmalen
+ * Bildschirmen stehen die Abweichungen unter dem Standardverlauf und die
+ * Details öffnen sich als Blatt von unten.
  *
  * Der Editor arbeitet auf einer eigenen Kopie der Schritte (mit Rückgängig
  * und Wiederholen) und gibt sie erst mit „Speichern“ bzw. „Übernehmen“ zurück.

@@ -1273,25 +1273,6 @@ export function terminnachweisGemerkt(
   return nw;
 }
 
-/**
- * Terminnachweis eines Laufs mit Projekt, Funktionen, Kontakten und Eintrag
- * aus dem Bestand (zwischengespeichert, siehe terminnachweisGemerkt).
- */
-export function terminnachweisImBestand(
-  data: Pick<AppData, 'projects' | 'roles' | 'contacts' | 'documents'>,
-  run: PlanRun,
-  heute: ISODate = today(),
-): Terminnachweis {
-  return terminnachweisGemerkt(
-    run,
-    data.projects.find((p) => p.id === run.projectId),
-    data.roles.filter((r) => r.projectId === run.projectId),
-    data.contacts.filter((c) => c.projectId === run.projectId),
-    data.documents.find((d) => d.id === run.documentId),
-    heute,
-  );
-}
-
 /* ------------------------------------------------------------------ */
 /* Termine eines Laufs für Listen: Freigabe, Ende, Verzug              */
 /* ------------------------------------------------------------------ */
