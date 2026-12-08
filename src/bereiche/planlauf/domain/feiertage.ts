@@ -154,7 +154,7 @@ export function fehlendeFeiertagsjahre(project: Pick<Project, 'settings'>, heute
 /** Ein offener Schritt, dessen Soll sich mit geänderten freien Tagen verschiebt. */
 export interface Verschiebung {
   runId: ID;
-  /** Name des Planlaufs („Planlauf NK-KIB-PV-001 Index C“). */
+  /** Name des Planlaufs („Planlauf NK-KIB-PLV-001 Index C“). */
   lauf: string;
   stepId: ID;
   schritt: string;

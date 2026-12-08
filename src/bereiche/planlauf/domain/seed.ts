@@ -718,7 +718,7 @@ export function seedData(): AppData {
   // Planpaket – reines Ordnungsmerkmal, ohne eigenen Planlauf
   const paket = eintrag({ kind: 'paket', parentId: null, paketId: null, nummer: 'PP-Nordkanal', titel: 'Eisenbahnüberführung Nordkanal', index: '', gewerk: 'KIB', planungsphase: 'Ausführungsplanung', eingangSoll: null, datum: null, bemerkung: 'Bündelt die Unterlagen zum Bauwerk' });
   // Planverzeichnis mit eigenem Planlauf; die Pläne laufen darin mit
-  const verzeichnis = eintrag({ kind: 'verzeichnis', parentId: null, paketId: paket.id, nummer: 'NK-KIB-PV-001', titel: 'Planverzeichnis Überbau', index: 'C', gewerk: 'KIB', planungsphase: 'Ausführungsplanung', eingangSoll: at(start.pruefblock, 10), datum: start.pruefblock, bemerkung: '' });
+  const verzeichnis = eintrag({ kind: 'verzeichnis', parentId: null, paketId: paket.id, nummer: 'NK-KIB-PLV-001', titel: 'Planverzeichnis Überbau', index: 'C', gewerk: 'KIB', planungsphase: 'Ausführungsplanung', eingangSoll: at(start.pruefblock, 10), datum: start.pruefblock, bemerkung: '' });
   const plan = (nummer: string, titel: string, d: Partial<PlanDocument>) =>
     eintrag({ kind: 'plan', parentId: null, paketId: null, nummer, titel, index: '', gewerk: 'KIB', planungsphase: 'Ausführungsplanung', eingangSoll: null, datum: null, bemerkung: '', ...d });
   const grundriss = plan('NK-KIB-EÜ-001-GR', 'Grundriss Überbau', { parentId: verzeichnis.id, paketId: paket.id, index: 'C', eingangSoll: verzeichnis.eingangSoll });
@@ -730,7 +730,7 @@ export function seedData(): AppData {
   // Zwei Pläne warten auf den Versand an die BVB (Versandmail „Versand“)
   const lager = plan('NK-KIB-EÜ-003', 'Lager und Fahrbahnübergänge', { paketId: paket.id, index: 'A', eingangSoll: at(start.versand, 10) });
   const entwaesserung = plan('NK-KIB-EÜ-004', 'Entwässerung Überbau', { paketId: paket.id, index: 'A', eingangSoll: at(start.versand, 10) });
-  const verkehrsanlagen = eintrag({ kind: 'verzeichnis', parentId: null, paketId: null, nummer: 'NK-VA-PV-001', titel: 'Planverzeichnis Verkehrsanlagen', index: '02', gewerk: 'VA', planungsphase: 'Entwurfsplanung', eingangSoll: at(heute, 22), datum: null, bemerkung: 'Eingang angekündigt' });
+  const verkehrsanlagen = eintrag({ kind: 'verzeichnis', parentId: null, paketId: null, nummer: 'NK-VA-PLV-001', titel: 'Planverzeichnis Verkehrsanlagen', index: '02', gewerk: 'VA', planungsphase: 'Entwurfsplanung', eingangSoll: at(heute, 22), datum: null, bemerkung: 'Eingang angekündigt' });
 
   const data: AppData = {
     version: DATEN_VERSION,

@@ -34,9 +34,11 @@ export const PLAN_SPALTEN: Record<string, string[]> = {
   art: ['Art', 'Typ'],
   nummer: [
     'Plancodierung / Name',
+    'Plancodierung/Name Planpaket / Name PLV',
     'Plancodierung/Name Planpaket / Name Plan VZ',
     'Plancodierung',
     'Name Planpaket',
+    'Name PLV',
     'Name PlanVZ',
     'Name Plan VZ',
     'Codierung',
@@ -57,8 +59,8 @@ export const PLAN_SPALTEN: Record<string, string[]> = {
 
 export const PLAN_BEISPIELE: string[][] = [
   ['Planpaket', 'PP-Nordkanal', 'Eisenbahnüberführung Nordkanal', '', 'KIB', '', '', '', '', '', '', 'Bündelt die Unterlagen zum Bauwerk'],
-  ['Planverzeichnis', 'NK-KIB-PV-001', 'Planverzeichnis Überbau', 'C', 'KIB', 'Ausführungsplanung', 'Eisenbahnüberführung Nordkanal', '', '14.10.2026', '01.10.2026', 'VVBau mit Prüfstatik', ''],
-  ['Plan', 'NK-KIB-EÜ-001-GR', 'Grundriss Überbau', 'C', 'KIB', 'Ausführungsplanung', '', 'NK-KIB-PV-001', '14.10.2026', '', '', 'läuft im Verzeichnis mit'],
+  ['Planverzeichnis', 'NK-KIB-PLV-001', 'Planverzeichnis Überbau', 'C', 'KIB', 'Ausführungsplanung', 'Eisenbahnüberführung Nordkanal', '', '14.10.2026', '01.10.2026', 'VVBau mit Prüfstatik', ''],
+  ['Plan', 'NK-KIB-EÜ-001-GR', 'Grundriss Überbau', 'C', 'KIB', 'Ausführungsplanung', '', 'NK-KIB-PLV-001', '14.10.2026', '', '', 'läuft im Verzeichnis mit'],
   ['Plan', 'NK-LST-SP-102', 'Signallageplan Bereich Nord', 'B', 'LST', 'Ausführungsplanung', 'Bahnübergang Süd', '', '30.10.2026', '', 'VVBau STE', 'Einzelplan mit eigenem Planlauf'],
 ];
 

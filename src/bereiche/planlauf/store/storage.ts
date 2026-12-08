@@ -45,6 +45,7 @@ import { basisplanFestlegen } from '../domain/simulation';
 import { gliedern } from '../domain/workflowGraph';
 import { regelAnNaechste, uebergabeRegeln } from '../domain/mailRegeln';
 import { artAus, umbenannt } from '../../../gemeinsam/funktionskatalog';
+import { eintraegeLesen } from '../domain/plancodierung';
 import { GEWERKE_BIS_FASSUNG6, UEBERGREIFEND_BIS_FASSUNG6, funktionenAufKatalogUmstellen } from './katalogUmstellung';
 import { formatDate, today } from '../../../shared/dates';
 import { nachRaeumenSpeichern, rohkopieVorEinspielen as rohkopieAnlegen, speicherVoll, type RohkopieErgebnis } from '../../../shared/speicher';
@@ -567,7 +568,9 @@ function vorlagenFassung13(vorlagen: EmailTemplate[], geloescht: Loeschvermerk[]
  * Ab Fassung 20: ohne Vermerke, Wiedervorlagen und Gründe einer
  * Nacharbeit-Antwort (siehe ohneVermerkeUndGruende); erledigte Schritte halten
  * ihr bisheriges Soll fest (sollFesthaltenFassung20); Fristen in Arbeitstagen
- * für alle Projekte (arbeitstageFassung20).
+ * für alle Projekte (arbeitstageFassung20); Gewerke in der Schreibweise der
+ * Gewerkeliste (gewerkeWieInListeFassung20) und „PLV“ für Planverzeichnisse im
+ * Katalog „Planart“ der Pflichtenhefte (planverzeichnisPlvFassung20).
  */
 function migriere(daten: AppData): AppData {
   if (daten.version === DATEN_VERSION) return ohneFarbmodus(daten);
@@ -594,7 +597,7 @@ function migriere(daten: AppData): AppData {
     ...new Set(quellen.filter((g): g is string => Boolean(g && g.trim()))),
   ].sort((a, b) => a.localeCompare(b, 'de'));
 
-  const gehoben = laeufeFassung13({
+  let gehoben = laeufeFassung13({
     version: DATEN_VERSION,
     stammdatenVersion: daten.stammdatenVersion ?? 0,
     gewerke: gewerkeBestand,
@@ -763,11 +766,16 @@ function migriere(daten: AppData): AppData {
     geloescht: daten.geloescht ?? [],
   });
   // Fassung 20 – N-5: Vermerke, Wiedervorlagen und Gründe einer Nacharbeit-Antwort entfallen
-  const ohneVermerke = ohneVermerkeUndGruende(gehoben);
+  gehoben = ohneVermerkeUndGruende(gehoben);
   // Fassung 20 – R-43: erledigte Schritte halten ihr bisheriges Soll fest
-  const festgehalten = sollFesthaltenFassung20(ohneVermerke);
+  gehoben = sollFesthaltenFassung20(gehoben);
   // Fassung 20 – G-4c: Fristen zählen fest in Arbeitstagen, Projekte in Kalendertagen werden umgestellt
-  return arbeitstageFassung20(festgehalten);
+  gehoben = arbeitstageFassung20(gehoben);
+  // Fassung 20 – R-5: Gewerke, die sich von der Gewerkeliste nur in der Schreibweise unterscheiden, folgen ihr
+  gehoben = gewerkeWieInListeFassung20(gehoben, daten.gewerke ?? []);
+  // Fassung 20 – R-13: „PLV – Planverzeichnis“ statt „PV“ im Katalog „Planart“ der Pflichtenhefte
+  gehoben = planverzeichnisPlvFassung20(gehoben);
+  return gehoben;
 }
 
 /** Wege einer vorbereiteten E-Mail – andere Einträge in `erinnerungen` waren Vermerke (Fassung 19). */
@@ -886,6 +894,118 @@ function arbeitstageFassung20(daten: AppData): AppData {
         : r,
     ),
   };
+}
+
+/**
+ * Fassung 20 – R-5: Gewerke, die sich von der Gewerkeliste nur in der Groß- und
+ * Kleinschreibung unterscheiden („lst“ neben „LST“), erhalten einmalig die
+ * Schreibweise der Liste – an den Einträgen der Planliste, den Funktionen
+ * (projektübergreifend und in den Projekten) und den Zuordnungen der Kontakte.
+ * Entstünde dabei eine zweite Funktion gleicher Bezeichnung und gleichen
+ * Gewerks, bleibt die Funktion unverändert – zusammengeführt wird nichts; die
+ * Zuordnungen auf sie behalten ihre Schreibweise. Maßgeblich ist die gepflegte
+ * Liste vor der Umstellung (`liste`, ohne eine die mitgelieferten Gewerke);
+ * führt sie eine Schreibweise mehrfach, gilt die mitgelieferte, sonst die mit
+ * den meisten Großbuchstaben. Gewerke, die die Liste nicht kennt, bleiben. Ein
+ * zweiter Durchlauf ändert nichts mehr.
+ */
+function gewerkeWieInListeFassung20(daten: AppData, liste: readonly string[]): AppData {
+  const quelle = liste.some((g) => typeof g === 'string' && g.trim()) ? liste : GEWERKE;
+  const schreibweisen = new Map<string, string[]>();
+  for (const g of quelle) {
+    if (typeof g !== 'string' || !g.trim()) continue;
+    const k = g.trim().toLowerCase();
+    schreibweisen.set(k, [...(schreibweisen.get(k) ?? []), g]);
+  }
+  const grossbuchstaben = (g: string) => [...g].filter((z) => z !== z.toLowerCase()).length;
+  const kanon = new Map<string, string>();
+  for (const [k, varianten] of schreibweisen) {
+    const eigene = [...new Set(varianten)];
+    kanon.set(k, eigene.find((g) => GEWERKE.includes(g)) ?? [...eigene].sort((a, b) => grossbuchstaben(b) - grossbuchstaben(a))[0]);
+  }
+  const wieListe = (g: string) => kanon.get(g.trim().toLowerCase()) ?? g;
+
+  // Funktionen: Bezeichnung + Gewerk dürfen je Projekt (bzw. projektübergreifend) nicht doppelt entstehen
+  const schluessel = (projekt: string, name: string, gewerk: string | null) =>
+    `${projekt}|${name.trim().toLowerCase()}|${gewerk ?? ''}`;
+  const umschreiben = <T extends { name: string; gewerk: string | null }>(rollen: T[], projektVon: (r: T) => string): T[] => {
+    const belegt = new Set(rollen.map((r) => schluessel(projektVon(r), r.name, r.gewerk)));
+    return rollen.map((r) => {
+      if (!r.gewerk) return r;
+      const gewerk = wieListe(r.gewerk);
+      if (gewerk === r.gewerk) return r;
+      const neu = schluessel(projektVon(r), r.name, gewerk);
+      if (belegt.has(neu)) return r;
+      belegt.add(neu);
+      return { ...r, gewerk };
+    });
+  };
+  const standardRollen = umschreiben(daten.standardRollen, () => '');
+  const roles = umschreiben(daten.roles, (r) => r.projectId);
+  const rolleVon = new Map(roles.map((r) => [r.id, r]));
+
+  const documents = daten.documents.map((d) => {
+    const gewerk = d.gewerk ? wieListe(d.gewerk) : d.gewerk;
+    return gewerk === d.gewerk ? d : { ...d, gewerk };
+  });
+  const contacts = daten.contacts.map((c) => {
+    let anders = false;
+    const zuordnungen = c.zuordnungen.map((z) => {
+      if (!z.gewerk) return z;
+      // Die Zuordnung folgt ihrer Funktion – auch, wenn die ihre Schreibweise behält
+      const rolle = rolleVon.get(z.roleId);
+      const gewerk =
+        rolle?.gewerk && rolle.gewerk.trim().toLowerCase() === z.gewerk.trim().toLowerCase() ? rolle.gewerk : wieListe(z.gewerk);
+      if (gewerk === z.gewerk) return z;
+      anders = true;
+      return { ...z, gewerk };
+    });
+    return anders ? { ...c, zuordnungen } : c;
+  });
+  const gewerke = [
+    ...new Set(
+      [...daten.gewerke.map(wieListe), ...[...standardRollen, ...roles].map((r) => r.gewerk)].filter(
+        (g): g is string => Boolean(g && g.trim()),
+      ),
+    ),
+  ].sort((a, b) => a.localeCompare(b, 'de'));
+  return { ...daten, gewerke, standardRollen, roles, documents, contacts };
+}
+
+/**
+ * Fassung 20 – R-13: Planverzeichnisse heißen in der Plancodierung „PLV“. Im
+ * Katalog der Kategorie „Planart“ vorhandener Pflichtenhefte wird der Eintrag
+ * „PV“ mit der Bezeichnung „Planverzeichnis“ zu „PLV“ – nur dieser Eintrag und
+ * nur, solange der Katalog „PLV“ nicht schon führt; die übrigen Zeilen bleiben
+ * Zeichen für Zeichen, wie sie sind. Codierungen vorhandener Pläne bleiben
+ * unverändert. Ein zweiter Durchlauf ändert nichts mehr.
+ */
+function planverzeichnisPlvFassung20(daten: AppData): AppData {
+  const istCode = (code: string, gesucht: string) => code.trim().toUpperCase() === gesucht;
+  let geaendert = false;
+  const projects = daten.projects.map((p) => {
+    const pc = p.pflichtenheft?.plancodierung;
+    if (!pc || !Array.isArray(pc.kategorien)) return p;
+    let anders = false;
+    const kategorien = pc.kategorien.map((k) => {
+      if (!/\bplanart\b/i.test(k.name ?? '') || typeof k.eintraege !== 'string') return k;
+      if (eintraegeLesen(k.eintraege).some((z) => z.art === 'eintrag' && istCode(z.code, 'PLV'))) return k;
+      // Zeilenweise, damit Trennung und Schreibweise der übrigen Zeilen bleiben
+      const eintraege = k.eintraege.replace(/^([ \t]*)PV(?=[ \t])(.*)$/gim, (ganz: string, vor: string, rest: string) => {
+        const [z] = eintraegeLesen(`PV${rest}`);
+        return z?.art === 'eintrag' && istCode(z.code, 'PV') && z.bezeichnung.trim().toLowerCase() === 'planverzeichnis'
+          ? `${vor}PLV${rest}`
+          : ganz;
+      });
+      if (eintraege === k.eintraege) return k;
+      anders = true;
+      return { ...k, eintraege };
+    });
+    if (!anders || !p.pflichtenheft) return p;
+    geaendert = true;
+    return { ...p, pflichtenheft: { ...p.pflichtenheft, plancodierung: { ...pc, kategorien } } };
+  });
+  return geaendert ? { ...daten, projects } : daten;
 }
 
 /**

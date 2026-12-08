@@ -191,13 +191,13 @@ export function beispielCode(pc: Plancodierung, mitEndung = true): string {
 
 /**
  * Beispielcode als Platzhalter im Eintragsdialog, ohne Endung. Für ein
- * Planverzeichnis steht in der Kategorie „Planart“ „PV“, wenn ihr Katalog den
+ * Planverzeichnis steht in der Kategorie „Planart“ „PLV“, wenn ihr Katalog den
  * Code führt – das Beispiel des Schemas ist ein Plan („BWP“).
  */
 export function beispielCodeFuer(pc: Plancodierung, kind: DocumentKind): string {
   return pc.kategorien
     .map((k) => {
-      if (kind === 'verzeichnis' && /\bplanart\b/i.test(k.name) && katalogVon(k).codes.has('PV')) return 'PV';
+      if (kind === 'verzeichnis' && /\bplanart\b/i.test(k.name) && katalogVon(k).codes.has('PLV')) return 'PLV';
       return k.beispiel.trim() || '…';
     })
     .join('_');
@@ -222,7 +222,7 @@ export function hatSchema(pc: Plancodierung | undefined): pc is Plancodierung {
 
 /**
  * Schlüssel einer Codierung für den Vergleich: ohne Leerzeichen am Rand, ohne
- * „.pdf“ (samt Leerzeichen davor – „NK-KIB-PV-001 .PDF“ ist „nk-kib-pv-001“),
+ * „.pdf“ (samt Leerzeichen davor – „NK-KIB-PLV-001 .PDF“ ist „nk-kib-plv-001“),
  * ohne Groß-/Kleinschreibung.
  */
 export function codierungSchluessel(nummer: string): string {
@@ -389,7 +389,7 @@ const PLANART: Vorlage = [
   ['EB', 'Erläuterungsbericht'],
   ['Li', 'Liste'],
   ['MO', 'Montageplan'],
-  ['PV', 'Planverzeichnis'],
+  ['PLV', 'Planverzeichnis'],
   ['SM', 'Schema'],
   ['TB', 'technischer Bericht'],
   ['TDB', 'Technisches Datenblatt'],
@@ -419,7 +419,7 @@ const PLANART: Vorlage = [
   ['LRB', 'Leerrohrplan'],
   ['LS', 'Längsschnitt'],
   ['PB', 'Pfahlbewehrung'],
-  ['PV', 'Planverzeichnis'],
+  ['PLV', 'Planverzeichnis'],
   ['QP', 'Querprofil'],
   ['QS', 'Querschnitt'],
   ['RB', 'Rückbau'],
@@ -439,7 +439,7 @@ const PLANART: Vorlage = [
   ['WVP', 'Weichenverlegeplan'],
   ['WZ', 'Werkstattzeichnung'],
   'EEA 50Hz',
-  ['PV', 'Planverzeichnis'],
+  ['PLV', 'Planverzeichnis'],
   ['EeaE', 'Erdungsplan'],
   ['EeaH', 'Hauptverteilung Niederspannungsanlagen'],
   ['EeaI', 'Installationsplan'],
@@ -463,7 +463,7 @@ const PLANART: Vorlage = [
   ['SVP', 'Stromversorgungsplan'],
   ['ULS', 'Berechnung Überlastschutz'],
   'LST',
-  ['PV', 'Planverzeichnis'],
+  ['PLV', 'Planverzeichnis'],
   ['BSB', 'Blockschaltbild'],
   ['DWT', 'Durchrutschwegtabelle'],
   ['ET', 'Erdungstabelle'],
@@ -490,7 +490,7 @@ const PLANART: Vorlage = [
   ['WZT', 'Weichenzusatztabelle'],
   ['ZST', 'Zugfahrstraßentabelle'],
   'OLA',
-  ['PV', 'Planverzeichnis'],
+  ['PLV', 'Planverzeichnis'],
   ['EbsA', 'Absenkung'],
   ['EbsE', 'Bahnstromrückführung/Schutzerdung'],
   ['EbsH', 'Höhenplan'],
@@ -502,7 +502,7 @@ const PLANART: Vorlage = [
   ['EbsU', 'Übersichtsplan mit Schaltanweisung'],
   ['EbsX', 'Sonderzeichnung'],
   'TK',
-  ['PV', 'Planverzeichnis'],
+  ['PLV', 'Planverzeichnis'],
   ['Tkag', 'Gestell-/Verteiler-/Schrankbelegungsplan Tk'],
   ['Tkap', 'Aufstellungsplan Tk'],
   ['Tkee', 'Erdungsplan Tk'],

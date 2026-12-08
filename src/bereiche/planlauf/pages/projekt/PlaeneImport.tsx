@@ -142,7 +142,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   /**
    * Trägt ein Eintrag den Namen – als Codierung bzw. Kurzzeichen oder als Titel? Wie beim Abgleich
    * der Zeilen ohne Groß-/Kleinschreibung und „.pdf“ (codierungSchluessel) – sonst legte
-   * „nk-kib-pv-001“ in der Spalte „Planverzeichnis“ ein zweites Verzeichnis neben „NK-KIB-PV-001“ an.
+   * „nk-kib-plv-001“ in der Spalte „Planverzeichnis“ ein zweites Verzeichnis neben „NK-KIB-PLV-001“ an.
    */
   const heisst = (e: { nummer: string; titel: string }, name: string) => {
     const schluessel = codierungSchluessel(name);
@@ -376,7 +376,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
     // Ein fehlendes Verzeichnis übernimmt das früheste Eingang Soll der Pläne,
     // die es nennen – sein Planlauf trägt deren Eingang.
-    // Schlüssel wie bei heisst – „NK-X-PV-1“ und „nk-x-pv-1“ meinen dasselbe Verzeichnis.
+    // Schlüssel wie bei heisst – „NK-X-PLV-1“ und „nk-x-plv-1“ meinen dasselbe Verzeichnis.
     const eingangVon = new Map<string, string>();
     for (const z of neueZeilen) {
       if (!z.parentNummer || !z.doc.eingangSoll) continue;
@@ -742,7 +742,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         {vorschau.length === 0 && !fehler ? (
           <Callout icon="i">
             Erwartete Spalten: <strong>{KOPFZEILE.join(' · ')}</strong>. In <em>Art</em> steht Plan, Planpaket
-            oder Planverzeichnis. Der Planlauf startet beim Import immer – nach dem in <em>Workflow</em>
+            oder Planverzeichnis (auch „PLV“). Der Planlauf startet beim Import immer – nach dem in <em>Workflow</em>
             genannten Workflow, sonst nach dem oben gewählten. <em>Planpaket</em> ordnet den Eintrag einem Paket zu (reines
             Ordnungsmerkmal), <em>Planverzeichnis</em> ordnet einen Plan einem Verzeichnis unter – solche Pläne
             laufen im Planlauf des Verzeichnisses mit und erhalten keinen eigenen. Noch nicht angelegte Pakete

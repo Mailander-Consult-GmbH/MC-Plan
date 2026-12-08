@@ -24,7 +24,10 @@ export type ISODate = string;
  * (`ohneVermerkeUndGruende` in store/storage.ts); Fristen zählen fest in
  * Arbeitstagen – Projekte in Kalendertagen werden umgestellt
  * (`arbeitstageFassung20`); erledigte Schritte halten ihr Soll fest
- * (`RunStep.sollFest`, nachgetragen von `sollFesthaltenFassung20`).
+ * (`RunStep.sollFest`, nachgetragen von `sollFesthaltenFassung20`); Gewerke in
+ * der Schreibweise der Gewerkeliste (`gewerkeWieInListeFassung20`) und „PLV“
+ * statt „PV“ für Planverzeichnisse im Katalog „Planart“ vorhandener
+ * Pflichtenhefte (`planverzeichnisPlvFassung20`).
  */
 export const DATEN_VERSION = 20;
 

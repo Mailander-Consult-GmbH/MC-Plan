@@ -1757,7 +1757,7 @@ export function PlanDialog({
 /** Platzhalter im Feld der Codierung: das Beispiel des Schemas, sonst ein Code ohne Umlaut. */
 function codierungPlatzhalter(plancodierung: Plancodierung | undefined, kind: DocumentKind): string {
   if (hatSchema(plancodierung)) return beispielCodeFuer(plancodierung, kind);
-  return kind === 'verzeichnis' ? 'NK-KIB-PV-001' : 'NK-KIB-EU-001';
+  return kind === 'verzeichnis' ? 'NK-KIB-PLV-001' : 'NK-KIB-EU-001';
 }
 
 /**

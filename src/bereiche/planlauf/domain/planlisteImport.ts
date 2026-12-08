@@ -37,14 +37,14 @@ import { formatDate } from '../../../shared/dates';
 
 /**
  * Erkennt die Art aus der Spalte „Art“: Planpaket („Paket“, „PP“),
- * Planverzeichnis („Verzeichnis“, „PV“, „VZ“, „Plan VZ“) oder Plan („Plan“,
+ * Planverzeichnis („Verzeichnis“, „PLV“, „PV“, „VZ“, „Plan VZ“) oder Plan („Plan“,
  * „Pläne“, leer). Alles andere wird als Plan gelesen – `bekannt` ist dann
  * falsch, die Vorschau weist darauf hin.
  */
 export function artLesen(wert: string): { kind: DocumentKind; bekannt: boolean } {
   const t = wert.trim().toLowerCase().replace(/\s+/g, ' ');
   if (t.startsWith('planpaket') || t === 'paket' || t === 'pp') return { kind: 'paket', bekannt: true };
-  if (t.startsWith('planverzeichnis') || ['verzeichnis', 'pv', 'vz', 'plan vz', 'planvz'].includes(t)) {
+  if (t.startsWith('planverzeichnis') || ['verzeichnis', 'plv', 'pv', 'vz', 'plan vz', 'planvz'].includes(t)) {
     return { kind: 'verzeichnis', bekannt: true };
   }
   return { kind: 'plan', bekannt: ['', 'plan', 'pläne', 'plaene', 'einzelplan'].includes(t) };
