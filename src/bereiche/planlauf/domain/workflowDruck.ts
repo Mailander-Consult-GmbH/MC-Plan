@@ -11,8 +11,10 @@
  *
  * Reine Funktion ohne Oberfläche; gedruckt wird über `druckeHtml`
  * (shared/print.ts). Eigene, helle Gestaltung eines Druckdokuments. Die Anlage
- * „Planläufe und Ablaufdiagramme“ des Pflichtenhefts bleibt davon unberührt
- * (A4 quer, domain/pflichtenheft.ts).
+ * „Planläufe und Ablaufdiagramme“ des Pflichtenhefts (domain/pflichtenheft.ts)
+ * übernimmt die Tabelle der Schritte (`schrittTabelle`, Gestaltung
+ * `SCHRITT_TABELLE_STIL`) und das Seitenmaß A3 quer (`SEITE`) für ihre
+ * Ablaufdiagramme; ihr Format wählt kein Dialog, es ist immer A3 quer.
  */
 import { formatDate, type ISODate } from '../../../shared/dates';
 import { html } from '../../../shared/print';
@@ -36,7 +38,7 @@ export const PAPIERFORMATE: { value: Papierformat; label: string }[] = [
  * Seite im Querformat in mm – in `@page` als Maße, nicht als Name: „A2“
  * kennen die Browser dort nicht und drucken dann A4.
  */
-const SEITE: Record<Papierformat, { breite: number; hoehe: number }> = {
+export const SEITE: Record<Papierformat, { breite: number; hoehe: number }> = {
   A4: { breite: 297, hoehe: 210 },
   A3: { breite: 420, hoehe: 297 },
   A2: { breite: 594, hoehe: 420 },
@@ -194,6 +196,12 @@ export function workflowDruckHtml(w: WorkflowDruck, o: WorkflowDruckOptionen): {
   .wf-diagramm svg { display: block; }
   .wf-tabellenseite { break-before: page; }
   .wf-tabellenseite h2 { margin-top: 0; }
+${SCHRITT_TABELLE_STIL}`;
+  return { titel: workflowDruckTitel(w.name), inhalt, stil };
+}
+
+/** Gestaltung der Tabelle der Schritte – auch in der Anlage des Pflichtenhefts. */
+export const SCHRITT_TABELLE_STIL = `
   .wf-tab td.nr { white-space: nowrap; color: #6e6e73; }
   .wf-tab .klein { color: #6e6e73; font-size: 8pt; margin-top: 0.6mm; }
   .wf-tab .regel + .regel { margin-top: 0.8mm; }
@@ -201,13 +209,19 @@ export function workflowDruckHtml(w: WorkflowDruck, o: WorkflowDruckOptionen): {
   .wf-tab tr.summe td { font-weight: 600; border-top: 1px solid #c7c7cc; }
   .wf-tab .hinweis { max-width: 90mm; }
 `;
-  return { titel: workflowDruckTitel(w.name), inhalt, stil };
-}
 
-/** Die Tabelle der Schritte: Standardverlauf mit Summe, Abweichungen, nicht erreichbare Schritte. */
-function schrittTabelle(w: WorkflowDruck, o: WorkflowDruckOptionen): string {
+/**
+ * Die Tabelle der Schritte: Standardverlauf mit Summe, Abweichungen, nicht
+ * erreichbare Schritte – hier und in der Anlage „Planläufe“ des
+ * Pflichtenhefts (dort ohne eigene Überschrift, `ueberschrift` null).
+ */
+export function schrittTabelle(
+  w: Pick<WorkflowDruck, 'steps'>,
+  o: Pick<WorkflowDruckOptionen, 'arbeitstage' | 'vorlagen'>,
+  ueberschrift: string | null = 'Schritte und Fristen',
+): string {
   const steps = w.steps;
-  if (steps.length === 0) return '<h2>Schritte</h2><p class="grau">Der Workflow hat keine Schritte.</p>';
+  if (steps.length === 0) return `${ueberschrift === null ? '' : '<h2>Schritte</h2>'}<p class="grau">Der Workflow hat keine Schritte.</p>`;
   const g = gliedern(steps);
   const folge = bildFolge(g, steps);
   const index = new Map<ID, number>(steps.map((s, i) => [s.id, i]));
@@ -259,7 +273,7 @@ function schrittTabelle(w: WorkflowDruck, o: WorkflowDruckOptionen): string {
         }`,
     )
     .join('');
-  return `<h2>Schritte und Fristen</h2>
+  return `${ueberschrift === null ? '' : `<h2>${html(ueberschrift)}</h2>`}
 <table class="wf-tab">
 <thead><tr><th>Nr.</th><th>Bezeichnung</th><th>Funktion</th><th>Frist</th><th>Nachweis</th><th>E-Mail-Regeln</th><th>Hinweis zum Schritt</th></tr></thead>
 <tbody>${koerper}</tbody>

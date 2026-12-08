@@ -38,7 +38,9 @@
  *
  * **Größe:** Gerechnet wird in Einheiten (Schrift 10). `width`/`height` in mm
  * passen das Bild ganz in DIAGRAMM_BREITE_MM × DIAGRAMM_HOEHE_MM ein (A4 quer
- * abzüglich Rand und Überschrift; größere Formate über `breiteMm`/`hoeheMm`),
+ * abzüglich Rand und Überschrift; größere Formate – die Anlage des
+ * Pflichtenhefts immer A3 quer, der Workflow-Druck nach Wahl – über
+ * `breiteMm`/`hoeheMm`/`massstabMax`),
  * höchstens im Maßstab MASSSTAB_MAX – lange Workflows werden also kleiner
  * statt höher. Eine Seite ist bewusst die Grenze: Chrome rückt ein zu hohes
  * SVG beim Drucken als Ganzes auf die nächste Seite und schneidet es dort ab. Wer es anders will, setzt Breite und

@@ -25,7 +25,7 @@ import { funktionenVergleich } from '../../../gemeinsam/funktionskatalog';
 import { funktionsSchluessel } from '../../../gemeinsam/register';
 import { formatDate } from '../../../shared/dates';
 import { DRUCK_LOGO, DRUCK_SCHRIFT, html, logoImSeitenrand } from '../../../shared/print';
-import { ablaufDiagrammSvg } from './ablaufDiagramm';
+import { MASSSTAB_MAX, ablaufDiagrammSvg } from './ablaufDiagramm';
 import { MUSTER_PROJEKTCODE, plancodierungHtml, projektCodeFehlt } from './plancodierung';
 import {
   VORLAGE_BERICHTIGUNGEN,
@@ -35,6 +35,7 @@ import {
   vorlageSchluesselFuer,
 } from './pflichtenheftVorlagen';
 import { ROLLE_PL } from './seed';
+import { SCHRITT_TABELLE_STIL, SEITE, schrittTabelle } from './workflowDruck';
 import {
   EIGENE_ROLLE,
   GESCHAEFTSBEREICHE,
@@ -1079,13 +1080,17 @@ export function pflichtenheftDateiname(project: Project, vorabzug = false): stri
 /*
  * Seiten: Hochformat mit 20 mm Rand oben, die Anlagen im Querformat (`quer`,
  * `pc-quer` der Plancodierung) mit 17 mm – dort steht das Logo
- * (`seitenrandHtml`). Die Höhe der Ablaufdiagramme rechnet damit.
+ * (`seitenrandHtml`). Die Ablaufdiagramme stehen immer auf A3 quer
+ * (`a3-quer`, Maße aus `SEITE` in domain/workflowDruck.ts – in `@page` als
+ * Maße, nicht als Name), die Tabellen der Schritte auf A4 quer; das übrige
+ * Pflichtenheft bleibt A4. Die Höhe der Ablaufdiagramme rechnet damit.
  */
 export const PFLICHTENHEFT_STIL = `
   @page { size: A4 portrait; margin: 20mm 18mm 18mm 22mm;
     @bottom-right { content: "Seite " counter(page) " von " counter(pages);
       font-family: ${DRUCK_SCHRIFT}; font-size: 8pt; color: #6e6e73; } }
   @page quer { size: A4 landscape; margin: 17mm 12mm 14mm; }
+  @page a3-quer { size: ${SEITE.A3.breite}mm ${SEITE.A3.hoehe}mm; margin: 17mm 12mm 14mm; }
   @page deckblatt { @bottom-right { content: none; } }
   body { font-size: 10.5pt; line-height: 1.45; }
   p { margin: 0 0 3mm; }
@@ -1093,6 +1098,7 @@ export const PFLICHTENHEFT_STIL = `
   .ph-deckblatt { page: deckblatt; }
   .ph-umbruch { break-before: page; }
   .ph-quer { page: quer; }
+  .ph-a3 { page: a3-quer; }
   .ph-pc { page: pc-quer; }
   .ph-titel { font-size: 20pt; font-weight: 700; margin: 0 0 4mm; }
   .ph-projekt { font-size: 13pt; margin: 0 0 6mm; }
@@ -1131,7 +1137,9 @@ export const PFLICHTENHEFT_STIL = `
   .ph-diagramm svg { display: block; margin: 0 auto; }
   .ph-hinweis { font-size: 8.5pt; color: #3a3a3c; margin-top: 3mm; }
   .ph-hinweis p { margin: 0 0 1.5mm; }
-  table.ph-index td.datum { width: 26mm; white-space: nowrap; }
+  .ph-schritte .wf-tab { font-size: 9pt; }
+  .ph-schritte .wf-tab th, .ph-schritte .wf-tab td { padding: 1.5mm 2mm; vertical-align: top; }
+${SCHRITT_TABELLE_STIL}  table.ph-index td.datum { width: 26mm; white-space: nowrap; }
   table.ph-index td.stelle { width: 42mm; }
   table.ph-index td.ausgabe { width: 18mm; text-align: center; }
   .ph-ausgabe-nr { font-size: 11pt; font-weight: 700; margin: 0 0 10mm; }
@@ -1144,6 +1152,8 @@ export const PFLICHTENHEFT_STIL = `
       padding: 18mm 18mm 18mm 22mm; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
     }
     body > section.ph-quer, body > section.ph-pc { width: 297mm; padding: 17mm 12mm 12mm; }
+    /* A3 quer so breit wie gedruckt, verkleinert auf die Breite der Querblätter */
+    body > section.ph-a3 { width: ${SEITE.A3.breite}mm; padding: 17mm 12mm 12mm; zoom: ${(SEITE.A4.breite / SEITE.A3.breite).toFixed(3)}; }
   }
   /* Schmaler Rahmen: Blätter verkleinern, damit ein Querblatt ganz zu sehen ist */
   @media screen and (max-width: 1180px) { body { zoom: 0.85; } }
@@ -1248,16 +1258,28 @@ export function pflichtenheftHtml(
   });
   teile.push(`<section class="ph-umbruch ph-inhalt">${kapitel.join('')}</section>`);
 
-  // Anlage Planläufe: je Workflow eine Seite im Querformat
+  // Anlage Planläufe: je Workflow das Ablaufdiagramm auf einer Seite A3 quer, danach auf A4 quer die
+  // Tabelle der Schritte wie im Workflow-Druck (domain/workflowDruck.ts)
   const hinweis = ph.workflowHinweis.trim() ? `<div class="ph-hinweis">${textHtml(textEinsetzen(ph.workflowHinweis, werte))}</div>` : '';
+  const a3 = SEITE.A3;
   workflows.forEach(({ w, t }, i) => {
-    // Kopf (≈ 25 mm) und Hinweis lassen dem Bild auf A4 quer (179 mm) den Rest; die Gesamtdauer steht im Bild
-    const hoeheMm = Math.max(90, 145 - Math.ceil(ph.workflowHinweis.trim().length / 160) * 4.5);
-    const { svg } = ablaufDiagrammSvg(t.steps, { hoeheMm });
-    teile.push(`<section class="ph-umbruch ph-quer">
+    // Bedruckbar 396 × 266 mm: Kopf (≈ 25 mm, mit Luft 34 mm) und Hinweis (8,5 pt, gut 230 Zeichen je
+    // Zeile) lassen dem Bild den Rest; die Gesamtdauer steht im Bild. Der größte Maßstab wächst mit der
+    // Seite wie im Workflow-Druck
+    const hoeheMm = Math.max(140, a3.hoehe - 31 - 34 - Math.ceil(ph.workflowHinweis.trim().length / 230) * 4.5);
+    const { svg } = ablaufDiagrammSvg(t.steps, {
+      breiteMm: a3.breite - 24,
+      hoeheMm,
+      massstabMax: MASSSTAB_MAX * (a3.breite / SEITE.A4.breite),
+    });
+    teile.push(`<section class="ph-umbruch ph-a3">
   ${anlagenKopf(`${anlage}.1.${i + 1}`, w.titel, kopf)}
   <div class="ph-diagramm">${svg}</div>
   ${hinweis}
+</section>`);
+    teile.push(`<section class="ph-umbruch ph-quer ph-schritte">
+  ${anlagenKopf(`${anlage}.1.${i + 1}`, `${w.titel} – Schritte und Fristen`, kopf)}
+  ${schrittTabelle(t, { arbeitstage: project.settings.fristenInArbeitstagen, vorlagen: data.emailVorlagen }, null)}
 </section>`);
   });
 
@@ -1310,7 +1332,7 @@ function seitenrandHtml(logo: string): string {
     body > section { position: relative; }
     body > section::before { content: ""; position: absolute; top: 6mm; right: 18mm; width: 60mm; height: 8mm;
       background: ${bild} right center / auto 8mm no-repeat; }
-    body > section.ph-quer::before, body > section.ph-pc::before { top: 4.5mm; right: 12mm; }
+    body > section.ph-quer::before, body > section.ph-pc::before, body > section.ph-a3::before { top: 4.5mm; right: 12mm; }
   }`
       : ''
   }

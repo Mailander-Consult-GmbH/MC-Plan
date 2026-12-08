@@ -189,7 +189,7 @@ export function PflichtenheftAssistent({
 
       {schritt === 3 ? (
         <div className="stack" style={{ gap: 10 }}>
-          <p className="small muted">Je gewähltem Workflow entsteht eine Anlage mit dem Ablaufdiagramm. Vorgewählt sind die im Projekt verwendeten.</p>
+          <p className="small muted">Je gewähltem Workflow entsteht eine Anlage mit dem Ablaufdiagramm (A3 quer) und der Tabelle der Schritte. Vorgewählt sind die im Projekt verwendeten.</p>
           <div className="phe-workflows">
             {waehlbar.map((t) => {
               const an = workflowIds.includes(t.id);

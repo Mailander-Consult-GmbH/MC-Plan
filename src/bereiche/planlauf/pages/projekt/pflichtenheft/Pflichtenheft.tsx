@@ -919,7 +919,7 @@ function AnlagenKarte({ project, ph, aendern, bausteine }: KartenProps) {
     <Card id="phe-anlagen">
       <CardHeader
         titel="Planläufe und Ablaufdiagramme"
-        sub="Per Klick in das Pflichtenheft aufnehmen – je Workflow eine Anlage mit dem Ablaufdiagramm"
+        sub="Per Klick in das Pflichtenheft aufnehmen – je Workflow eine Anlage mit dem Ablaufdiagramm auf A3 quer und der Tabelle der Schritte"
       />
       <div className="card-pad stack">
         <div className="phe-workflows">
