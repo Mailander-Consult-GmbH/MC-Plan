@@ -96,6 +96,7 @@ import {
   regelSatz,
   regelZeitpunktSetzen,
   regelnVon,
+  vorlageFehlt,
   zeitpunktAusWert,
   zeitpunktWert,
 } from '../domain/mailRegeln';
@@ -265,8 +266,8 @@ export function WorkflowEditor({
     [data.standardRollen, data.roles, rollenText],
   );
   const hinweise = useMemo(
-    () => pruefen(steps, { bekannt: bekannteFunktionen }),
-    [steps, bekannteFunktionen],
+    () => pruefen(steps, { bekannt: bekannteFunktionen }, data.emailVorlagen),
+    [steps, bekannteFunktionen, data.emailVorlagen],
   );
   const fehlend = useMemo(() => new Set(hinweise.filter((h) => h.sperrt && h.stepId).map((h) => h.stepId!)), [hinweise]);
   const dauer = dauerImStandardverlauf(steps);
@@ -2027,15 +2028,21 @@ function SchrittDetails({
                   </label>
                   <label className="wf-feld">
                     <span>Vorlage</span>
+                    {/* Eine gelöschte Vorlage steht als eigener Eintrag da, statt still „automatisch“ zu zeigen (vorlageFehlt) */}
                     <select
                       className="select"
-                      value={data.emailVorlagen.some((v) => v.id === regel.vorlageId) ? (regel.vorlageId ?? '') : ''}
+                      value={regel.vorlageId ?? ''}
                       onChange={(e) => {
                         const vorlageId = e.target.value || null;
                         onSchrittAendern(step.id, (s) => regelAendern(s, regel.id, { vorlageId }));
                       }}
                     >
                       <option value="">Vorlage automatisch wählen</option>
+                      {vorlageFehlt(regel, data.emailVorlagen) ? (
+                        <option value={regel.vorlageId ?? ''} disabled>
+                          Vorlage fehlt – bitte wählen
+                        </option>
+                      ) : null}
                       {data.emailVorlagen.map((v) => (
                         <option key={v.id} value={v.id}>
                           {v.name}

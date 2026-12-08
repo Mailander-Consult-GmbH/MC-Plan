@@ -60,7 +60,7 @@ import { eingangSollAendern, verzeichnisZuordnen, type EingangSollAenderung } fr
 import { laufVergleiche, neueZustaendigkeiten, zustaendigkeitsText } from '../domain/zustaendigkeitsMeldung';
 import { basisplanFestlegen } from '../domain/simulation';
 import { laeufeMitAnderenRegeln, mailRegelnUebernehmen } from '../domain/mailRegeln';
-import { seedData } from '../domain/seed';
+import { seedData, standardVorlagen } from '../domain/seed';
 import {
   neuesPflichtenheft,
   pflichtenheftAufbereiten,
@@ -238,6 +238,8 @@ interface StoreValue {
   /* E-Mail-Vorlagen (projektübergreifend) */
   setEmailVorlage: (t: EmailTemplate) => void;
   deleteEmailVorlage: (id: ID) => void;
+  /** Holt eine gelöschte mitgelieferte Vorlage zurück (Text wie mitgeliefert) und nimmt ihren Löschvermerk weg. */
+  mitgelieferteVorlageWiederherstellen: (id: ID) => void;
   /* Vorlagen */
   addTemplate: (t: Omit<ProcessTemplate, 'id'> & { id?: ID }) => ID;
   updateTemplate: (id: ID, patch: Partial<ProcessTemplate>) => void;
@@ -783,6 +785,19 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
           ...d,
           emailVorlagen: d.emailVorlagen.filter((x) => x.id !== id),
           geloescht: [...(d.geloescht ?? []), loeschvermerk('emailVorlage', id, null, vorlage.name, v)],
+        };
+      }),
+
+    // Der Löschvermerk entfällt – sonst gälte die Vorlage beim Abgleich mit einer
+    // Sicherung weiter als gelöscht
+    mitgelieferteVorlageWiederherstellen: (id) =>
+      mutate((d) => {
+        const vorlage = standardVorlagen().find((x) => x.id === id);
+        if (!vorlage || d.emailVorlagen.some((x) => x.id === id)) return d;
+        return {
+          ...d,
+          emailVorlagen: [...d.emailVorlagen, vorlage],
+          geloescht: (d.geloescht ?? []).filter((g) => !(g.art === 'emailVorlage' && g.id === id)),
         };
       }),
 

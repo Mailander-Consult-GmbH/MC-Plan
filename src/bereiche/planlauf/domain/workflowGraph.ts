@@ -31,9 +31,9 @@ import {
   type Block,
   type Struktur,
 } from './ablauf';
-import { regelnBereinigen } from './mailRegeln';
+import { regelWannText, regelnBereinigen, regelnVon, vorlageFehlt } from './mailRegeln';
 import { verlaufDerKette } from './engine';
-import { STANDARD_ANTWORTEN, istPrueferRolle, type Antwort, type ID, type ProcessTemplateStep, type StepType } from './types';
+import { STANDARD_ANTWORTEN, istPrueferRolle, type Antwort, type EmailTemplate, type ID, type ProcessTemplateStep, type StepType } from './types';
 
 export type NeueId = (prefix: string) => string;
 
@@ -1150,8 +1150,14 @@ export function aehnlicheBezeichnung(name: string, bekannt: string[]): string | 
  * geschriebene Funktion Planlaufmanagement gälte nicht als die eigene). Ob
  * jemand die Funktion im Projekt ausfüllt, prüft sie nicht – in keinem Editor.
  * Verglichen wird wie bei der Zuständigkeit ohne Groß-/Kleinschreibung.
+ * Mit `vorlagen` meldet sie E-Mail-Regeln, deren Vorlage es nicht mehr gibt
+ * (ebenfalls ohne zu sperren).
  */
-export function pruefen(steps: ProcessTemplateStep[], funktionen?: FunktionsBestand): Hinweis[] {
+export function pruefen(
+  steps: ProcessTemplateStep[],
+  funktionen?: FunktionsBestand,
+  vorlagen?: readonly Pick<EmailTemplate, 'id'>[],
+): Hinweis[] {
   if (steps.length === 0) return [{ stepId: null, text: 'Der Workflow hat noch keinen Schritt.', sperrt: true }];
   const g = gliedern(steps);
   const st = strukturVon(steps);
@@ -1174,6 +1180,21 @@ export function pruefen(steps: ProcessTemplateStep[], funktionen?: FunktionsBest
       hinweise.push({ stepId: s.id, text: `Schritt ${nr(s.id)}: ${text}`, sperrt: false, funktion: { text, vorschlag } });
     }
   });
+
+  // E-Mail-Regeln, deren Vorlage es nicht mehr gibt (gelöscht) – beim Vorschlagen
+  // nähme KaPlan sonst still eine andere (vorlageFuerVorschlag)
+  if (vorlagen) {
+    for (const s of steps) {
+      for (const ort of regelnVon(s)) {
+        if (!vorlageFehlt(ort.regel, vorlagen)) continue;
+        hinweise.push({
+          stepId: s.id,
+          text: `Schritt ${nr(s.id)}: Die E-Mail-Regel „${regelWannText(ort, s)}“ nennt eine Vorlage, die es nicht mehr gibt – bitte eine Vorlage wählen.`,
+          sperrt: false,
+        });
+      }
+    }
+  }
 
   const blockVon = (id: ID) => {
     const k = st.index.get(id);

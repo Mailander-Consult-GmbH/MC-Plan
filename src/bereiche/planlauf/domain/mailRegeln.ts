@@ -242,10 +242,48 @@ export function regelAnText(regel: MailRegel): string {
   return regel.wann === 'anstehen' ? 'an die Zuständigen der Schritte danach' : 'an die Zuständigen der nächsten Schritte';
 }
 
-/** Eine Regel als Satz: „Bei „Nein“: „Rückmeldung“ an Fachplaner“. */
+/**
+ * Eine Regel als Satz: „Bei „Nein“: „Rückmeldung“ an Fachplaner“. Nennt die
+ * Regel eine Vorlage, die es nicht mehr gibt, steht dort „E-Mail (Vorlage
+ * fehlt)“ (siehe `vorlageFehlt`).
+ */
 export function regelSatz(ort: RegelOrt, step: Pick<MitRegeln, 'antworten'>, vorlagen: Pick<EmailTemplate, 'id' | 'name'>[]): string {
   const vorlage = vorlagen.find((v) => v.id === ort.regel.vorlageId);
-  return `${regelWannText(ort, step)}: ${vorlage ? `„${vorlage.name}“` : 'E-Mail'} ${regelAnText(ort.regel)}`;
+  const ohne = vorlageFehlt(ort.regel, vorlagen) ? 'E-Mail (Vorlage fehlt)' : 'E-Mail';
+  return `${regelWannText(ort, step)}: ${vorlage ? `„${vorlage.name}“` : ohne} ${regelAnText(ort.regel)}`;
+}
+
+/**
+ * Nennt die Regel eine Vorlage, die es nicht (mehr) gibt? Beim Vorschlagen
+ * wählt KaPlan dann die zur Lage passende (`vorlageFuerVorschlag`); die
+ * Ablaufprüfung im Workflow-Editor meldet die Regel (`pruefen`).
+ */
+export function vorlageFehlt(regel: Pick<MailRegel, 'vorlageId'>, vorlagen: readonly Pick<EmailTemplate, 'id'>[]): boolean {
+  return Boolean(regel.vorlageId) && !vorlagen.some((v) => v.id === regel.vorlageId);
+}
+
+/** Wo eine E-Mail-Vorlage in Regeln fest gewählt ist. */
+export interface VorlagenVerwendung {
+  /** Projektübergreifende Workflows. */
+  workflows: ProcessTemplate[];
+  /** Projektvarianten. */
+  varianten: ProcessTemplate[];
+  /** Laufende Planläufe (Regeln an ihren Schritten). */
+  laeufe: PlanRun[];
+}
+
+/**
+ * Workflows, Projektvarianten und laufende Planläufe, deren E-Mail-Regeln die
+ * Vorlage fest gewählt haben – für die Rückfrage „Vorlage löschen?“.
+ */
+export function vorlageVerwendetIn(data: Pick<AppData, 'templates' | 'runs'>, vorlageId: ID): VorlagenVerwendung {
+  const nutzt = (steps: readonly MitRegeln[]) => steps.some((s) => regelnVon(s).some((o) => o.regel.vorlageId === vorlageId));
+  const mitVorlage = data.templates.filter((t) => nutzt(t.steps));
+  return {
+    workflows: mitVorlage.filter((t) => t.projectId === null),
+    varianten: mitVorlage.filter((t) => t.projectId !== null),
+    laeufe: data.runs.filter((r) => r.status === 'laufend' && nutzt(r.steps)),
+  };
 }
 
 /* ------------------------------------------------------------------ */
