@@ -801,6 +801,12 @@ export function unterschriftVorgabe(data: AppData, project: Project, ph: Pflicht
   };
 }
 
+/** „Ausgabe 2 vom 30.11.2026“ – die jüngste Ausgabe, wie sie Deckblatt und Seitenfuß nennen; leer vor der ersten. */
+export function ausgabeText(ph: Pflichtenheft): string {
+  const letzte = ph.ausgaben[ph.ausgaben.length - 1];
+  return letzte ? `Ausgabe ${ph.ausgaben.length} vom ${formatDate(letzte.datum)}` : '';
+}
+
 /** Die jüngste Ausgabe nach der ersten – „Zuletzt geändert“, auch ohne Einträge im Änderungsindex; vor der zweiten Ausgabe keine. */
 export function letzteAenderung(ph: Pflichtenheft): PflichtenheftAusgabe | null {
   return ph.ausgaben.length >= 2 ? ph.ausgaben[ph.ausgaben.length - 1] : null;
@@ -1127,6 +1133,8 @@ export const PFLICHTENHEFT_STIL = `
   .ph-hinweis p { margin: 0 0 1.5mm; }
   table.ph-index td.datum { width: 26mm; white-space: nowrap; }
   table.ph-index td.stelle { width: 42mm; }
+  table.ph-index td.ausgabe { width: 18mm; text-align: center; }
+  .ph-ausgabe-nr { font-size: 11pt; font-weight: 700; margin: 0 0 10mm; }
   /* Vorschau am Bildschirm: je Abschnitt ein Blatt – die Anlagen im Querformat so breit wie gedruckt */
   @media screen {
     html, body { background: #e9e9ec; }
@@ -1172,9 +1180,16 @@ export function pflichtenheftHtml(
 
   // Vorabzug: Kennzeichen am Fuß jeder Seite (auch der Querformatseiten) und auf dem Deckblatt
   const vorabzug = optionen.vorabzug ? `Vorabzug vom ${formatDate(optionen.vorabzug)}` : '';
+  // Sonst die Ausgabe („Ausgabe 2 vom 30.11.2026“) auf dem Deckblatt und am Fuß der übrigen Seiten
+  const ausgabe = vorabzug ? '' : ausgabeText(ph);
   if (vorabzug) {
     teile.push(
       `<style>@page { @bottom-left { content: "${vorabzug} – nicht ausgegeben"; font-family: ${DRUCK_SCHRIFT}; font-size: 8pt; color: #c9261c; } }</style>`,
+    );
+  } else if (ausgabe) {
+    teile.push(
+      `<style>@page { @bottom-left { content: "${ausgabe}"; font-family: ${DRUCK_SCHRIFT}; font-size: 8pt; color: #6e6e73; } }
+  @page deckblatt { @bottom-left { content: none; } }</style>`,
     );
   }
 
@@ -1184,6 +1199,7 @@ export function pflichtenheftHtml(
   <h1 class="ph-titel">${html(titel)}</h1>
   ${ph.titelbild ? `<img class="ph-bild" src="${ph.titelbild.replace(/"/g, '%22')}" alt="">` : ''}
   <div class="ph-deckblatt-text">${textHtml(textEinsetzen(ph.deckblatt, werte))}</div>
+  ${ausgabe ? `<div class="ph-ausgabe-nr">${html(ausgabe)}</div>` : ''}
   ${(letzteAenderung(ph) ? (['aufgestellt', 'freigegeben', 'geaendert'] as const) : (['aufgestellt', 'freigegeben'] as const))
     .map((a) => unterschriftHtml(unterschriftWert(data, project, ph, a), a))
     .join('')}
@@ -1251,20 +1267,22 @@ export function pflichtenheftHtml(
   ${plancodierungHtml(ph.plancodierung, '')}
 </section>`);
 
-  // Anlage Änderungsindex: die Änderungen aller Ausgaben nach der ersten, jüngste zuerst
+  // Anlage Änderungsindex: die Änderungen aller Ausgaben nach der ersten – jüngste Ausgabe zuerst,
+  // ihre Einträge in der Reihenfolge des Dokuments (wie vorgeschlagen)
   const aenderungen = ph.ausgaben
+    .map((a, i) => ({ a, nr: i + 1 }))
     .slice(1)
-    .flatMap((a) => a.aenderungen.map((x) => ({ ...x, datum: a.datum })))
-    .reverse();
+    .reverse()
+    .flatMap(({ a, nr }) => a.aenderungen.map((x) => ({ ...x, datum: a.datum, nr })));
   teile.push(`<section class="ph-umbruch">
   ${anlagenKopf(`${anlage}.3`, 'Änderungsindex', kopf)}
   ${
     aenderungen.length === 0
       ? '<p class="grau">Noch keine Änderungen.</p>'
-      : `<table class="ph-tab ph-index"><tr><th>Kapitel / Anlage</th><th>Änderung</th><th>Datum</th></tr>${aenderungen
+      : `<table class="ph-tab ph-index"><tr><th>Ausgabe</th><th>Kapitel / Anlage</th><th>Änderung</th><th>Datum</th></tr>${aenderungen
           .map(
             (x) =>
-              `<tr><td class="stelle">${html(x.stelle)}</td><td>${html(x.text)}</td><td class="datum num">${html(formatDate(x.datum))}</td></tr>`,
+              `<tr><td class="ausgabe num">${x.nr}</td><td class="stelle">${html(x.stelle)}</td><td>${html(x.text)}</td><td class="datum num">${html(formatDate(x.datum))}</td></tr>`,
           )
           .join('')}</table>`
   }
