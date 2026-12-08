@@ -497,12 +497,14 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `rolleDesGewerks` – auch in `funktionenFuerGewerk` und `seiteFuerSchritt`); gespeichert wird es
     in der Schreibweise der Gewerkeliste (`gewerkWieInListe` – Eintragsdialog, Paket,
     Sammelaktion, Import); Bestände vor Fassung 20 hat `gewerkeWieInListeFassung20`
-    (`store/storage.ts`) einmal umgestellt – ohne Funktionen zusammenzuführen,
+    (`store/storage.ts`) einmal umgestellt (auch die Schlüssel von `Pflichtenheft.gewerkNamen`; die
+    Gewerkeliste führt danach nur die Schreibweise der Liste) – ohne Funktionen zusammenzuführen,
   * `domain/zaehlweise.ts` Zählweise der Fristen – seit Fassung 20 **stets Arbeitstage** (Mo–Fr
     ohne die freien Tage des Projekts, ohne Projekt ohne freie Tage); eine Wahl gibt es nicht mehr,
     `fristenInArbeitstagen` bleibt im Datenmodell und ist stets wahr (`arbeitstageFassung20` in
-    `store/storage.ts` stellte Projekte in Kalendertagen um, mit der einmaligen Hinweisleiste
-    „Fristen jetzt in Arbeitstagen.“ – `zaehlweiseUmgestellt` im Store); Kalendertage nicht wieder
+    `store/storage.ts` stellte Projekte in Kalendertagen um, mit der Hinweisleiste
+    „Fristen jetzt in Arbeitstagen.“ – `zaehlweiseUmgestellt` im Store, aus
+    `AppData.hinweiseNachUmstellung`, bis „Verstanden“); Kalendertage nicht wieder
     einführen, ohne dass es verlangt wird:
     **die einzige Stelle, die Fristen, Verzug und Abstand zum Soll für die Anzeige zählt und
     beschriftet** – `tage`, `tageText` („5 Arbeitstage“), `relativText` („in 3 Arbeitstagen“,
@@ -534,7 +536,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     endet er schon mit dem ersten Schritt, wird am Eingang Soll selbst gemessen). Geänderte
     freie Tage sind der Posten **„Kalender geändert“** (`kalender`, `kalenderLauf`) – keiner Seite
     zugerechnet, aber erklärt: das Ende des Basisplans mit den heutigen freien Tagen nachgerechnet,
-    verrechnet mit dem festgehaltenen Soll erledigter Ausführungen (`sollFest`); Gesamtverzug =
+    verrechnet mit dem festgehaltenen Soll erledigter Ausführungen (`sollFest`); nach der Umstellung
+    auf Arbeitstage enthält er auch den Unterschied der Zählweise (Basisplan bzw. festgehaltenes Soll
+    in Kalendertagen, `kalenderZaehlweise`, Text `kalenderLaufText`); Gesamtverzug =
     Seiten + Seite fehlt − Zeitgewinn + Kalender geändert, ein Rest ist `nichtErklaert`. Der Nachweis
     eines Laufs ist je Lauf zwischengespeichert (`terminnachweisGemerkt`;
     gilt, solange der Lauf dasselbe Objekt ist und sich nichts geändert hat, was der Nachweis liest:
@@ -666,12 +670,14 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `besetztOhneAbschnitt` – ohne die Funktion Planlaufmanagement und ohne Personen im Abschnitt
     Planlaufmanagement). Ansprechpartner allein aus den Funktionen des Projekts
     (`ansprechpartnerZeilen` – keine Personen im Pflichtenheft speichern), Ausgaben
-    (`pflichtenheftStand` je Stelle – Kapitelverweise mit aufgelöster Nummer, die Nummern der Anlagen
-    nicht –, `aenderungenErmitteln`, Store `pflichtenheftAusgeben` –
+    (`pflichtenheftStand` je Stelle über den festen Schlüssel des Abschnitts – ein mit „Aus der
+    Vorlage einfügen …“ zurückgeholter Abschnitt gilt als derselbe –, Kapitelverweise mit aufgelöster
+    Nummer, die Nummern der Anlagen nicht –, `aenderungenErmitteln`, Store `pflichtenheftAusgeben` –
     „Zuletzt geändert“ und Änderungsindex entstehen allein daraus, nicht von Hand; ein Vorabzug
     druckt nur, gekennzeichnet, und vermerkt nichts; die jüngste Ausgabe trägt den Stand davor,
     `standVorher`, mit dem `pflichtenheftAusgabeZuruecknehmen` sie zurücknimmt – nur die letzte,
-    nur eine ab Fassung 20; „Ausgabe … vom …“ auf Deckblatt und Seitenfuß liefert `ausgabeText`), Druckfassung
+    nur eine ab Fassung 20; jede Umschlüsselung des Stands – Umstellung, Kopie eines
+    Standard-Workflows – erfasst auch `standVorher`; „Ausgabe … vom …“ auf Deckblatt und Seitenfuß liefert `ausgabeText`), Druckfassung
     (`pflichtenheftHtml`, eigene helle Gestaltung; Anlage „Planläufe“ je Workflow das Ablaufdiagramm
     auf A3 quer – `@page a3-quer` mit den Maßen aus `SEITE`, immer A3, das übrige Pflichtenheft A4 –,
     danach auf A4 quer die Tabelle der Schritte aus `schrittTabelle` mit `SCHRITT_TABELLE_STIL`
@@ -783,9 +789,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     **die einzige Stelle dafür** (`chronikBilden`; Zeitraum `chronikZeitraum`, Filter nach
     Planpaket, Gewerk und Art `CHRONIK_ARTEN`; Excel `chronikBlatt`, PDF `chronikHtml` mit
     `CHRONIK_STIL`). Quellen sind allein Ausführungen (Historie und aktuelle Schritte, am Tag des
-    Ist), vorbereitete E-Mails (`erinnerungen` mit E-Mail-Weg) und das Änderungsprotokoll mit seiner
+    Ist), vorbereitete E-Mails (`erinnerungen`) und das Änderungsprotokoll mit seiner
     Art; alle Läufe des Projekts, auch abgebrochene und ersetzte, was ein neuer Index vom Vorgänger
-    übernahm, nur einmal. Eigene Datei neben `export.ts`, nicht dort hinein,
+    übernahm, nur einmal (im selben Lauf zählt jedes Ereignis). Eigene Datei neben `export.ts`, nicht dort hinein,
   * `components/workflowAuswahl.ts` die Auswahl des Workflows für neue Planläufe
     (`workflowOptionen`: Projektvarianten zuerst und gekennzeichnet; `zuletztVerwendeterWorkflow`:
     der des jüngsten Planlaufs im Projekt) – Eintragsdialog, „Neuer Index“ und Import nutzen sie,
@@ -997,8 +1003,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   (auch in Projekten) wieder her. Die **Standard-Workflows ersetzt es seit Fassung 8 wieder
   automatisch** – für jeden Bestand vor Fassung 6 und für jede abgelöste Fassung mit Eintrag in
   `FINGERABDRUECKE` (4, 5, 7; aus Fassung 6 werden sie nur umbenannt): Ein selbst geänderter
-  Standard-Workflow bleibt als Kopie „<Name> (eigene Fassung)“ mit neuer Kennung (Hinweisleiste
-  „Standard-Workflows aktualisiert.“), ein Pflichtenheft zeigt danach auf die Kopie
+  Standard-Workflow bleibt als Kopie „<Name> (eigene Fassung)“ mit fester neuer Kennung
+  (`<Kennung>-eigen-f<abgelöste Fassung>`, wie die ergänzten Funktionen: Bestand, Sicherung und
+  zweites Gerät vergeben dieselbe; Hinweisleiste „Standard-Workflows aktualisiert.“ bis
+  „Verstanden“ – vermerkt in `AppData.hinweiseNachUmstellung`, nicht in der Sicherung), ein Pflichtenheft zeigt danach auf die Kopie
   (`pflichtenheftAufKopien`), der ersetzte behält seine Kennung (Projektvarianten und laufende
   Planläufe bleiben, neue Planläufe nehmen die neue Fassung), Regeln mit gelöschter Vorlage
   wählen sie automatisch (`nurVorhandeneVorlagen`). **Ändert eine Fassung die

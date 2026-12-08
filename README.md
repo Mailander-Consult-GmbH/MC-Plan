@@ -657,8 +657,8 @@ gekennzeichnet („… (Projektvariante, … Schritte)“, Gruppen *Projektvaria
 Workflows*); vorgewählt ist der **zuletzt im Projekt verwendete** Workflow – der des jüngsten
 Planlaufs, ohne Planlauf die erste Projektvariante (`components/workflowAuswahl.ts`; ebenso im
 Dialog *Neuer Index* und im Excel-Import). Gibt das Pflichtenheft eine Plancodierung vor, zeigt
-das Feld einen Beispielcode als Platzhalter (beim Planverzeichnis mit „PLV“ als Planart) und nennt
-beim Eintippen darunter die Gründe einer Abweichung. Trägt schon ein Eintrag die Codierung (ohne
+das Feld einen Beispielcode als Platzhalter (beim Planverzeichnis mit „PLV“ als Planart); gegen das
+Schema geprüft wird die Codierung nicht. Trägt schon ein Eintrag die Codierung (ohne
 Rücksicht auf Groß- und Kleinschreibung), warnt der Dialog „Codierung bereits vorhanden – …
 „…“ (Index …)“; hat dieser Eintrag einen aktuellen eigenen Planlauf, fragt er „Neuen Index
 anlegen“ bzw. „Neue Ausgabe anlegen“ und bietet **Neuer Index …** bzw. **Neue Ausgabe …** – derselbe Dialog wie im Planlauf,
@@ -712,8 +712,8 @@ aufheben**:
   leeres Feld lässt den Eintrag aus. Es gilt dasselbe wie für *Neuer Index …* am Eintrag (siehe
   *Planänderung: neuer Index*), mit denselben Schritten wie bisher; ein gemeinsames Eingang Soll
   ist freiwillig, und sind laufende Planläufe dabei, ist der Grund des Abbruchs Pflicht.
-  Mitlaufende Pläne eines Verzeichnisses übernehmen dessen neues Eingang Soll und behalten ihren
-  Index.
+  Mitlaufende Pläne eines gewählten Verzeichnisses übernehmen dessen neues Eingang Soll; unter dem
+  Verzeichnis steht je mitlaufendem Plan ein Feld *Neuer Index* (leer: der Index des Plans bleibt).
 * **Workflow ändern …** beginnt die laufenden Planläufe der Auswahl mit einem anderen Workflow neu –
   wie *Workflow ändern …* im Planlauf, auf Wunsch mit den erledigten Schritten (**Erledigte Schritte
   übernehmen**). Ein abgeschlossener Planlauf braucht dafür einen neuen Index.
@@ -1020,7 +1020,8 @@ A2). Wird sie auf dem gewählten Format kleiner als 6 pt, warnt der Dialog und n
 Format, auf dem sie gut lesbar ist („… Gut lesbar ist sie ab A3 quer.“). Die Tabelle steht auf einer eigenen Seite in der Reihenfolge des Ablaufbilds – gegliedert wie
 *Schritte und Fristen* – mit *Nr.*, *Bezeichnung* (dazu Block und Zweig, bei Entscheidungen die
 Antworten), *Funktion*, *Frist* mit ausgeschriebener Einheit, *Nachweis*, *E-Mail-Regeln* (kurz,
-etwa „Erledigt: E-Mail an die Zuständigen danach“) und *Hinweis zum Schritt*, ohne Termine. Die
+etwa „Erledigt: E-Mail an die Zuständigen danach“; nennt eine Regel eine gelöschte Vorlage: „E-Mail
+(Vorlage fehlt)“) und *Hinweis zum Schritt*, ohne Termine. Die
 Einheit ist überall Arbeitstage (im Bild „AT“) – im Projekt wie projektübergreifend.
 Das Papierformat gibt KaPlan dem Druckdialog vor; „Als PDF sichern“ übernimmt es.
 
@@ -1086,7 +1087,8 @@ Termine der Planläufe bleiben dabei unverändert.
 
 Diese Ketten kamen mit Stammdatenfassung 5, das Anliegen mit Fassung 6. Ein vorhandener Bestand
 übernimmt sie beim Laden; wer einen mitgelieferten Workflow der Fassung 4 bzw. 5 selbst geändert
-hatte, behält diesen als eigene Kopie „… (eigene Fassung)“ – ein einmaliger Hinweis nennt sie.
+hatte, behält diesen als eigene Kopie „… (eigene Fassung)“ – ein Hinweis nennt sie, bis jemand
+„Verstanden“ wählt.
 Vorhandene Workflow-Kopien, Projektvarianten und Planläufe erhalten das Anliegen über den
 Schrittnamen. Laufende Planläufe behalten ihre Schritte;
 der Planlauf bietet dann **Auf aktuelle Fassung umstellen …**.
@@ -1112,9 +1114,10 @@ wieder **automatisch**: Unveränderte Standard-Workflows erkennt sie am Fingerab
 abgelösten Fassung (Schritte, Fristen, Nachweise, Antworten, Blöcke, Anliegen und E-Mail-Regeln;
 aus Fassung 7 gelten beide Stände als unverändert, mit und ohne die Vorlage „Rückmeldung mit
 Prüfvermerken“ an „Rückmeldung an Planer“). Einen selbst geänderten Standard-Workflow behält sie als
-Kopie „… (eigene Fassung)“ mit neuer Kennung, und die Hinweisleiste „Standard-Workflows
-aktualisiert.“ nennt die Kopien einmal („… Neue Planläufe nehmen die mitgelieferte Fassung;
-Projektvarianten und laufende Planläufe bleiben unverändert.“). Neue Planläufe nehmen danach die
+Kopie „… (eigene Fassung)“ mit einer festen neuen Kennung – so erkennt der Abgleich mit einer
+Sicherung desselben Stands sie wieder –, und die Hinweisleiste „Standard-Workflows aktualisiert.“
+nennt die Kopien, bis jemand „Verstanden“ wählt („… Neue Planläufe nehmen die mitgelieferte
+Fassung; Projektvarianten und laufende Planläufe bleiben unverändert.“). Neue Planläufe nehmen danach die
 neue Standardfassung – auch die Vorbelegung „zuletzt verwendet“ trifft sie, weil die Kennung bleibt.
 Verweist ein Pflichtenheft auf einen geänderten Standard-Workflow, zeigt es danach auf die Kopie,
 damit seine Anlage gleich bleibt. Nennt ein Standard-Workflow eine Vorlage, die gelöscht wurde, setzt
@@ -1213,7 +1216,8 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   steht im Änderungsprotokoll, am Soll („(von Hand: …)“) und im Posten *Soll von Hand* des
   Terminnachweises; diesen Posten belegt die Seite der Funktion vor, und in *Verzug zuordnen* ist
   der Grund für sie vorgeschlagen. Eine Seite „auf Wunsch von“, die in einer früheren Fassung
-  angegeben wurde, gilt dort weiter, solange das Soll von Hand stehen bleibt.
+  angegeben wurde, gilt dort weiter, solange das Soll von Hand mit demselben Datum stehen bleibt;
+  ein neues Datum zählt auf der Seite der Funktion.
 * Führt eine Antwort oder das „Weiter mit“ einer Aufgabe zurück auf einen früheren Schritt
   (**Rücksprung**), beginnt mit dem Erledigen dieses Schritts ein **weiterer Durchlauf** ab dem Ziel:
   Das Ziel und alles, was ab ihm schon begonnen war, wird zurückgesetzt und als „2. Durchlauf“
@@ -1375,12 +1379,17 @@ Block nach vorn), zählt dessen Frist aus dem Basisplan als Zeitgewinn („Schri
 entfällt“), ein ganz ausgelassener Block mit seiner geplanten Dauer – nicht bei abgebrochenen
 Läufen. Bei laufenden Läufen geht die Prognose bis zum Ende
 ein. **Kalender geändert** ist die Verschiebung, weil sich die Feiertage oder freien Tage des
-Projekts seit dem Basisplan geändert haben: Das Ende des Basisplans wird dafür mit den heutigen
+Projekts seit dem Basisplan geändert haben – bei einem Basisplan in Kalendertagen aus der Zeit vor
+Fassung 20 auch, weil Fristen seither in Arbeitstagen zählen (ebenso, wenn das Soll erledigter
+Schritte noch in Kalendertagen festgehalten ist): Das Ende des Basisplans wird dafür mit den heutigen
 freien Tagen nachgerechnet und mit dem beim Erledigen festgehaltenen Soll erledigter Schritte
 verrechnet – übrig bleibt, was die Änderung an offenen Schritten verschiebt (negativ: früher). Der
 Posten wird keiner Seite zugerechnet, gilt aber als erklärt; er steht als eigene Kennzahl in der
 Übersicht der Karte („Kalender geändert“, nur wenn es ihn gibt), als Posten „Freie Tage des
-Projekts seit dem Basisplan geändert – keiner Seite zugerechnet“ und in Excel und PDF. „Basis neu
+Projekts seit dem Basisplan geändert – keiner Seite zugerechnet“ (nach der Umstellung auf
+Arbeitstage „Basisplan in Kalendertagen, Fristen seit Fassung 20 in Arbeitstagen (…) – keiner
+Seite zugerechnet“ bzw. „Soll erledigter Schritte in Kalendertagen festgehalten, …“) und in Excel
+und PDF. „Basis neu
 festlegen …“ braucht es dafür nicht. Es gilt Gesamtverzug = Summe der Seiten + Seite fehlt −
 Zeitgewinn + Kalender geändert; ein Rest erscheint als *Nicht erklärt* (etwa wenn seit dem
 Basisplan ein Schritt des Basisplans entfiel).
@@ -1553,7 +1562,7 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Drei Umfänge:
   eingeschlossen), **Planpaket** („Alle Planpakete“, ein Paket oder „Ohne Planpaket“), **Gewerk**
   und den **Arten**: *Erledigungen*, *Nachreichungen und Rücksprünge* (Erledigungen mit einer
   Antwort, die zu Nacharbeit führt), *E-Mails und Mahnungen* (vorbereitete E-Mails, eine Mahnung
-  ist eine E-Mail zu einem überfälligen Schritt; Vermerke zählen nicht), *Terminänderungen* (aus dem
+  ist eine E-Mail zu einem überfälligen Schritt), *Terminänderungen* (aus dem
   Änderungsprotokoll: Eingang, Soll von Hand, Frist, Basisplan, Start, Eingang Soll, freie Tage)
   und *Start und Ende von Planläufen*. Ein Hinweis zählt vorab, was im Zeitraum steht („7
   Ereignisse im Zeitraum: 3 Erledigungen, …“); ist es nichts, bleiben PDF und Excel gesperrt.
@@ -1645,8 +1654,8 @@ wird nichts übernommen. Dazu merkt sich der Bestand Löschungen (Löschvermerke
 (*Gespeicherten Stand herunterladen* oder mit Demodaten neu beginnen), wenn er aus einer neueren
 Fassung von KaPlan stammt (nur *Seite neu laden*; Einspielen und *Zurücksetzen* sind dann
 gesperrt), wenn nicht gespeichert werden kann – Speicher voll oder vom Browser gesperrt (*Sicherung
-herunterladen*) – und einmalig, wenn ein selbst geänderter Standard-Workflow als Kopie behalten
-wurde. Bei einem Lade- oder Fassungsfehler zeigt die Anwendung Demodaten und speichert nicht, damit
+herunterladen*) – und, wenn ein selbst geänderter Standard-Workflow als Kopie behalten wurde, bis
+zum *Verstanden* (der Hinweis steht im Bestand und übersteht ein Neuladen). Bei einem Lade- oder Fassungsfehler zeigt die Anwendung Demodaten und speichert nicht, damit
 der gespeicherte Stand erhalten bleibt. Vor jeder Umstellung auf eine neue Fassung legt sie den
 gespeicherten Text als **Sicherungskopie** im Browser ab (Schlüssel
 `planlauf-management.data.v1.vor-fassung-<n>`). Nach einem Lade- oder Fassungsfehler bietet der
@@ -1863,8 +1872,9 @@ Kalendertagen gibt es seit Fassung 20 nicht mehr: Projekte, die bis dahin in Kal
 rechneten, stellt KaPlan beim ersten Laden auf Arbeitstage um – die Soll-Termine offener Schritte
 laufender Planläufe werden neu gerechnet, erledigte behalten ihr Soll, der Basisplan bleibt (den
 Unterschied zeigt der Terminnachweis), und im Protokoll jedes laufenden Planlaufs steht „Projekt:
-Fristen jetzt in Arbeitstagen statt Kalendertagen – …“. Einmalig erscheint oben die Leiste
-**Fristen jetzt in Arbeitstagen.** mit den umgestellten Projekten und **Verstanden**. Die
+Fristen jetzt in Arbeitstagen statt Kalendertagen – …“. Oben erscheint die Leiste
+**Fristen jetzt in Arbeitstagen.** mit den umgestellten Projekten – sie bleibt, auch über ein
+Neuladen hinweg, bis jemand **Verstanden** wählt. Die
 **E-Mail-Texte** (Betreff und Text) werden projektübergreifend unter
 **Einstellungen › Vorlagen** in der Seitenleiste gepflegt; dort liegen auch die Excel-Vorlagen für die Importe.
 
