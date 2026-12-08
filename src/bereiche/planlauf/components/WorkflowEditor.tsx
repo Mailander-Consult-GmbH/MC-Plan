@@ -18,10 +18,13 @@
  * ohne Auswahl die Übersicht über den Workflow. Im Abschnitt „E-Mails“ der
  * Schrittdetails stehen die E-Mail-Regeln des Schritts – wann, an wen, mit
  * welcher Vorlage, bei Entscheidungen je Antwort (domain/mailRegeln.ts); die
- * Übersicht listet die E-Mails des ganzen Workflows. Die Ablaufprüfung
- * (`pruefen` in domain/workflowGraph.ts) meldet auch Funktionen, die es nicht
- * gibt (mit Vorschlag), in Projektvarianten solche, die im Projekt niemand
- * ausfüllt – ohne das Speichern zu sperren. Auf schmalen Bildschirmen
+ * Übersicht listet die E-Mails des ganzen Workflows. Die Funktion eines
+ * Schritts wird in Schrittdetails und Tabelle aus einer Liste mit Suche
+ * gewählt (`FunktionsAuswahl`, nach Art gegliedert, mit Gewerk). Die
+ * Ablaufprüfung (`pruefen` in domain/workflowGraph.ts) meldet auch Funktionen,
+ * die es nicht gibt (mit Vorschlag – etwa aus älteren Beständen), in
+ * Projektvarianten solche, die im Projekt niemand ausfüllt – ohne das
+ * Speichern zu sperren. Auf schmalen Bildschirmen
  * stehen die Abweichungen unter dem Standardverlauf und die Details öffnen
  * sich als Blatt von unten.
  *
@@ -102,7 +105,8 @@ import {
 } from '../domain/mailRegeln';
 import { tageEinheit, tageText } from '../domain/zaehlweise';
 import { newId, useStore } from '../store/store';
-import { kuerzelDerBezeichnung } from '../../../gemeinsam/funktionskatalog';
+import { KATALOG_GEWERKE, artVon, gewerkRang, kuerzelDerBezeichnung } from '../../../gemeinsam/funktionskatalog';
+import { FunktionsAuswahl, type FunktionsWahl } from './FunktionsAuswahl';
 import { useToast } from '../../../shared/toast';
 import { ConfirmDialog, Segmented } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
@@ -168,7 +172,7 @@ export function WorkflowEditor({
   /** Mit Namen bearbeitet der Editor einen Workflow samt Name und Beschreibung. */
   name?: string;
   beschreibung?: string;
-  /** Vorschläge für die verantwortliche Funktion. */
+  /** Bezeichnungen, aus denen die verantwortliche Funktion eines Schritts gewählt wird. */
   rollen: string[];
   /**
    * Kopf der Druckfassung („Drucken / PDF …“): Art des Workflows, Stand und –
@@ -369,6 +373,8 @@ export function WorkflowEditor({
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // Eine offene Funktionsauswahl schließt Escape selbst (FunktionsAuswahl) – nicht den Editor
+        if (e.target instanceof Element && e.target.closest('[role="combobox"][aria-expanded="true"]')) return;
         // Der Editor liegt über anderen Dialogen – Escape gilt nur ihm
         e.stopPropagation();
         if (verwerfenFrage) setVerwerfenFrage(false);
@@ -422,6 +428,19 @@ export function WorkflowEditor({
     () => [...new Set([EIGENE_ROLLE, ...rollen].map((r) => r.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de')),
     [rollen],
   );
+  // Auswahl der Funktion eines Schritts (FunktionsAuswahl, in Schrittdetails und Tabelle): je Bezeichnung
+  // ein Eintrag, nach Art gegliedert, mit den Gewerken, in denen es sie gibt – wie die Kürzel über die
+  // projektübergreifenden und alle Projektfunktionen; gesucht wird auch nach dem Kürzel
+  const funktionsWahl = useMemo<FunktionsWahl[]>(() => {
+    const funktionen = [...data.standardRollen, ...data.roles];
+    return rollenListe.map((name) => {
+      const gleiche = funktionen.filter((f) => f.name.trim().toLowerCase() === name.toLowerCase());
+      const gewerke = [...new Set(gleiche.map((f) => f.gewerk))].sort(
+        (a, b) => gewerkRang(a, KATALOG_GEWERKE) - gewerkRang(b, KATALOG_GEWERKE) || (a ?? '').localeCompare(b ?? '', 'de'),
+      );
+      return { wert: name, name, art: gleiche[0]?.art ?? artVon(name, null), gewerke, suche: kuerzel(name) };
+    });
+  }, [rollenListe, data.standardRollen, data.roles, kuerzel]);
 
   /** Nach einem Klick auf den Kopf einer Containerkarte: das Feld „Name des Blocks“ fokussieren. */
   const [blockNameFokus, setBlockNameFokus] = useState(false);
@@ -442,6 +461,7 @@ export function WorkflowEditor({
         gliederung={gliederung}
         bildFolge={bildFolge}
         rollenListe={rollenListe}
+        funktionsWahl={funktionsWahl}
         funktionsHinweise={hinweise.filter((h) => h.stepId === gewaehlt.id && h.funktion)}
         onAuswahl={setAuswahl}
         onSchrittAendern={schrittAendern}
@@ -622,6 +642,7 @@ export function WorkflowEditor({
                 dauer={dauer}
                 bloecke={bloecke}
                 hinweise={hinweise}
+                funktionsWahl={funktionsWahl}
                 onAuswahl={setAuswahl}
                 onSchrittAendern={schrittAendern}
               />
@@ -655,13 +676,6 @@ export function WorkflowEditor({
             </>
           ) : null}
         </div>
-
-        {/* Vorschläge für die Funktion – Schrittdetails und Tabelle teilen sich die Liste */}
-        <datalist id="wf-rollen">
-          {rollenListe.map((r) => (
-            <option key={r} value={r} />
-          ))}
-        </datalist>
 
         <footer className="wf-fuss">
           <span className="wf-fuss-info">
@@ -1463,6 +1477,7 @@ function SchrittDetails({
   gliederung,
   bildFolge,
   rollenListe,
+  funktionsWahl,
   funktionsHinweise,
   onAuswahl,
   onSchrittAendern,
@@ -1479,6 +1494,8 @@ function SchrittDetails({
   gliederung: Gliederung;
   bildFolge: ID[];
   rollenListe: string[];
+  /** Funktionen zur Auswahl der verantwortlichen Funktion. */
+  funktionsWahl: FunktionsWahl[];
   /** Hinweise der Ablaufprüfung zur Funktion dieses Schritts (unbekannte Bezeichnung). */
   funktionsHinweise: Hinweis[];
   onAuswahl: (id: ID | 'uebersicht' | null) => void;
@@ -1713,12 +1730,11 @@ function SchrittDetails({
 
         <label className="wf-feld">
           <span>Verantwortliche Funktion</span>
-          <input
-            className="input"
-            value={step.roleName}
-            list="wf-rollen"
-            placeholder="z. B. Fachplaner"
-            onChange={(e) => onSchrittAendern(step.id, (s) => funktionSetzen(s, e.target.value), `${step.id}:rolle`)}
+          {/* Aus der Liste mit Suche – eine unbekannte Funktion eines älteren Bestands steht nur im Feld */}
+          <FunktionsAuswahl
+            eintraege={funktionsWahl}
+            wert={step.roleName}
+            onWahl={(name) => onSchrittAendern(step.id, (s) => funktionSetzen(s, name))}
           />
         </label>
         {funktionsHinweise.map((h) => (
@@ -2187,6 +2203,7 @@ function SchrittTabelle({
   dauer,
   bloecke,
   hinweise,
+  funktionsWahl,
   onAuswahl,
   onSchrittAendern,
 }: {
@@ -2197,6 +2214,8 @@ function SchrittTabelle({
   dauer: number;
   bloecke: number;
   hinweise: Hinweis[];
+  /** Funktionen zur Auswahl der verantwortlichen Funktion. */
+  funktionsWahl: FunktionsWahl[];
   onAuswahl: (id: ID) => void;
   onSchrittAendern: (id: ID, f: (s: ProcessTemplateStep) => ProcessTemplateStep, feld?: string | null) => void;
 }) {
@@ -2251,13 +2270,11 @@ function SchrittTabelle({
           {lage ? <div className="wf-tabelle-lage">{lage}</div> : null}
         </td>
         <td>
-          <input
-            className="input"
-            list="wf-rollen"
-            value={s.roleName}
-            placeholder="keine Funktion"
+          <FunktionsAuswahl
             aria-label={`Funktion von Schritt ${nr(i)}`}
-            onChange={(e) => onSchrittAendern(s.id, (x) => funktionSetzen(x, e.target.value), `${s.id}:rolle`)}
+            eintraege={funktionsWahl}
+            wert={s.roleName}
+            onWahl={(name) => onSchrittAendern(s.id, (x) => funktionSetzen(x, name))}
           />
           {funktion ? (
             <div className="wf-tabelle-warnung">

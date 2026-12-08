@@ -39,7 +39,7 @@ export function Workflows({ projectId }: { projectId?: string }) {
   const uebergreifend = vorlagen.filter((t) => t.projectId === null);
   const varianten = vorlagen.filter((t) => t.projectId !== null);
 
-  /** Vorschläge für die verantwortliche Funktion – im Projekt dessen Funktionen. */
+  /** Auswahl der verantwortlichen Funktion im Editor – im Projekt dessen Funktionen. */
   const rollen = [
     EIGENE_ROLLE,
     ...data.standardRollen.map((r) => r.name),

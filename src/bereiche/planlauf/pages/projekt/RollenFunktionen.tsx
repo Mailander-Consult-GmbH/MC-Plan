@@ -29,7 +29,7 @@
  * übergreifend führt.
  * Sie zeigt nur die Lücken – keine Liste der unbesetzten Funktionen.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   EIGENE_ROLLE,
   funktionsName,
@@ -75,10 +75,11 @@ import {
   gewerkWahlGueltig,
   useWahlNachziehen,
 } from '../../../../gemeinsam/FunktionsArten';
-import { artInfo, artText, funktionenVergleich, nachArt } from '../../../../gemeinsam/funktionskatalog';
+import { artInfo, funktionenVergleich, nachArt } from '../../../../gemeinsam/funktionskatalog';
 import { funktionsSchluessel } from '../../../../gemeinsam/register';
 import { FunktionsMaske, useFunktionsFormular } from '../../components/FunktionsFelder';
 import { FunktionsZelle, anzahlText, inSchrittenGenannt } from '../../components/FunktionsListe';
+import { FunktionsAuswahl, type FunktionsWahl } from '../../components/FunktionsAuswahl';
 import { RollenImport } from './RollenImport';
 import {
   Avatar,
@@ -94,6 +95,7 @@ import {
   TextArea,
   TextInput,
   alsKlickZeile,
+  beiEnter,
 } from '../../../../shared/ui';
 import { Icon } from '../../../../shared/icons';
 import '../../components/funktionen.css';
@@ -583,9 +585,6 @@ function LueckenKarte({
 
 /* ------------------------------------------------------------------ */
 
-/** Wahl „+ Neue Funktion anlegen …“ am Ende der Funktionsauswahl. */
-const NEUE_FUNKTION = '__neu__';
-
 /** Platzhalter-Kennung einer neuen Person – nur für die Vorschau, welche Schritte wechseln. */
 const NEUE_PERSON = '__neue-person__';
 
@@ -601,6 +600,8 @@ interface Entscheidungen {
   doppelt?: 'vorhanden' | 'neu';
   /** Wechsel bestätigt; true: anstehende Schritte bei der bisherigen Person lassen. */
   behalten?: boolean;
+  /** „Speichern und weitere Person“: Der Dialog bleibt danach mit leerem Formular offen. */
+  weitere?: boolean;
 }
 
 type Rueckfrage =
@@ -617,9 +618,15 @@ type Rueckfrage =
  * – von der Person aus (`kontakt` gesetzt, „Personen ohne Funktion“): Angaben
  *   pflegen und die Funktion wahlweise gleich dabei zuweisen;
  * – „Person hinzufügen“ (weder noch): die Funktion aus allen Funktionen des
- *   Projekts wählen – die große Liste, nach Art gegliedert, mit „+ Neue
- *   Funktion anlegen …“ am Ende – und die Person dazu: neu erfasst oder eine,
- *   die das Projekt schon führt (sie bekommt die Funktion zusätzlich).
+ *   Projekts wählen – die große Liste im Feld mit Suche (`FunktionsAuswahl`),
+ *   nach Art gegliedert, mit dem Kennzeichen „in Workflows genannt“ und
+ *   „+ Neue Funktion anlegen …“ am Ende – und die Person dazu: neu erfasst
+ *   oder eine, die das Projekt schon führt (sie bekommt die Funktion
+ *   zusätzlich). „Speichern und weitere Person“ hält den Dialog danach mit
+ *   leerem Formular offen.
+ *
+ * Ein Klick neben den Dialog verwirft nichts; die Eingabetaste in einem
+ * einzeiligen Feld speichert.
  *
  * Beim Speichern fragt der Dialog nach (domain/besetzung.ts), statt still
  * etwas Ungewolltes zu tun: Sind Name oder E-Mail einer gewählten Person
@@ -664,6 +671,7 @@ function BesetzungsDialog({
   const [neueFunktion, setNeueFunktion] = useState(false);
   const [ersetzen, setErsetzen] = useState(false);
   const [frage, setFrage] = useState<Rueckfrage | null>(null);
+  const funktionsFeld = useRef<HTMLInputElement>(null);
   const werteVon = (c?: Contact): KontaktAngaben =>
     c
       ? {
@@ -685,14 +693,42 @@ function BesetzungsDialog({
 
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
-  // Funktionen zur Auswahl: gegliedert nach ihrer Art, darin nach Bezeichnung und Gewerk
-  const auswahlGruppen = nachArt([...rollen].sort(funktionenVergleich(gewerke)));
   /** Wer eine Funktion ausfüllt. */
   const inhaberVon = (r: Role | undefined) =>
     r ? kontakte.find((c) => c.zuordnungen.some((z) => z.roleId === r.id)) : undefined;
   /** Die übergreifende Funktion gleichen Namens. */
   const uebergreifende = (r: Role) =>
     rollen.find((x) => x.gewerk === null && x.name.trim().toLowerCase() === r.name.trim().toLowerCase());
+  // Bezeichnungen, die ein Workflow oder Planlauf des Projekts nennt – Kennzeichen „in Workflows genannt“
+  const genannt = useMemo(
+    () =>
+      inSchrittenGenannt([
+        ...data.templates.filter((t) => t.projectId === null || t.projectId === project.id),
+        ...data.runs.filter((r) => r.projectId === project.id),
+      ]),
+    [data.templates, data.runs, project.id],
+  );
+  // Funktionen zur Auswahl: gegliedert nach ihrer Art (`FunktionsAuswahl`), darin nach Bezeichnung und Gewerk
+  const funktionsWahl: FunktionsWahl[] = [...rollen].sort(funktionenVergleich(gewerke)).map((r) => {
+    const inhaber = inhaberVon(r);
+    // Unbesetzte Funktion eines Gewerks: Ihre Schritte bearbeitet solange die Person der
+    // übergreifenden Funktion gleichen Namens (`kontaktFuerRolleUndGewerk`)
+    const vertretung = inhaber || r.gewerk === null ? undefined : inhaberVon(uebergreifende(r));
+    return {
+      wert: r.id,
+      name: r.name,
+      anzeige: funktionsName(r),
+      art: r.art,
+      gewerke: [r.gewerk],
+      zusatz: inhaber
+        ? `besetzt: ${inhaber.vorname} ${inhaber.nachname}`
+        : vertretung
+          ? `es gilt die übergreifende Funktion: ${vertretung.vorname} ${vertretung.nachname}`
+          : undefined,
+      genannt: genannt.has(r.name.trim().toLowerCase()),
+      suche: [r.kuerzel, inhaber?.vorname, inhaber?.nachname].filter(Boolean).join(' '),
+    };
+  });
   const gewaehlteRolle = rollen.find((r) => r.id === rolleId);
   const vorherigerInhaber = gewaehlteRolle
     ? kontakte.find((c) => c.zuordnungen.some((z) => z.roleId === gewaehlteRolle.id))
@@ -787,8 +823,18 @@ function BesetzungsDialog({
         : `Angaben von ${name} gespeichert.`;
     toast(`${kopf}${schritteText}`);
     if (zielRolle) onBesetzt?.(zielRolle);
+    if (ent.weitere) {
+      // Der Dialog bleibt für die nächste Person offen – mit leerem Formular, der Fokus in der Funktion
+      setPersonId('');
+      setRolleId('');
+      setForm(KEINE_ANGABEN);
+      funktionsFeld.current?.focus();
+      return;
+    }
     onClose();
   };
+  /** Eingabetaste in einem einzeiligen Feld: speichern. */
+  const enter = beiEnter(() => speichern());
 
   /**
    * Besetzung aufheben – verliert die Person dadurch offene Schritte laufender
@@ -827,6 +873,8 @@ function BesetzungsDialog({
               : 'Funktion wählen und die Person dazu erfassen – oder eine aus dem Projekt übernehmen'
         }
         onClose={onClose}
+        // Ein Klick daneben verwirft die Eingaben nicht
+        klickDanebenSchliesst={false}
         footer={
           <>
             {rolle && bisher ? (
@@ -849,6 +897,11 @@ function BesetzungsDialog({
             <button type="button" className="btn" onClick={onClose}>
               Abbrechen
             </button>
+            {!rolle && !kontakt ? (
+              <button type="button" className="btn" onClick={() => speichern({ weitere: true })}>
+                Speichern und weitere Person
+              </button>
+            ) : null}
             <button type="button" className="btn btn-primary" onClick={() => speichern()}>
               Speichern
             </button>
@@ -863,39 +916,20 @@ function BesetzungsDialog({
               hint={
                 gewaehlteRolle && vorherigerInhaber
                   ? `Bisher besetzt durch ${vorherigerInhaber.vorname} ${vorherigerInhaber.nachname} – die Besetzung wechselt.`
-                  : 'Aus den Funktionen des Projekts – oder eine neue anlegen. Kann auch offen bleiben.'
+                  : 'Zum Suchen tippen – nach Bezeichnung, Gewerk, Kürzel oder Person. „in Workflows genannt“: Ein Workflow oder Planlauf des Projekts nennt diese Bezeichnung. Kann auch offen bleiben.'
               }
             >
-              {/* Eigene Auswahl statt `Select`: je Art eine Gruppe – ein Projekt führt weit über hundert Funktionen */}
-              <select
-                className="select"
+              {/* Feld mit Suche statt einer Auswahlliste – ein Projekt führt weit über hundert Funktionen */}
+              <FunktionsAuswahl
                 aria-label="Funktion"
-                value={rolleId}
-                onChange={(e) => (e.target.value === NEUE_FUNKTION ? setNeueFunktion(true) : setRolleId(e.target.value))}
-              >
-                <option value="">– ohne Funktion –</option>
-                {auswahlGruppen.map((g) => (
-                  <optgroup key={g.art.id} label={artText(g.art.id)}>
-                    {g.eintraege.map((r) => {
-                      const inhaber = inhaberVon(r);
-                      // Unbesetzte Funktion eines Gewerks: Ihre Schritte bearbeitet solange die Person der
-                      // übergreifenden Funktion gleichen Namens (`kontaktFuerRolleUndGewerk`)
-                      const vertretung = inhaber || r.gewerk === null ? undefined : inhaberVon(uebergreifende(r));
-                      return (
-                        <option key={r.id} value={r.id}>
-                          {funktionsName(r)}
-                          {inhaber
-                            ? ` (besetzt: ${inhaber.vorname} ${inhaber.nachname})`
-                            : vertretung
-                              ? ` (es gilt die übergreifende Funktion: ${vertretung.vorname} ${vertretung.nachname})`
-                              : ''}
-                        </option>
-                      );
-                    })}
-                  </optgroup>
-                ))}
-                <option value={NEUE_FUNKTION}>+ Neue Funktion anlegen …</option>
-              </select>
+                eintraege={funktionsWahl}
+                wert={rolleId}
+                onWahl={setRolleId}
+                ohne="– ohne Funktion –"
+                neu={{ text: '+ Neue Funktion anlegen …', onWahl: () => setNeueFunktion(true) }}
+                onEnter={() => speichern()}
+                eingabeRef={funktionsFeld}
+              />
             </Field>
           )}
           {/* Von der Funktion aus und bei „Person hinzufügen“: eine Person des Projekts übernehmen oder neu erfassen */}
@@ -932,25 +966,25 @@ function BesetzungsDialog({
             />
           </Field>
           <Field label="Vorname">
-            <TextInput value={form.vorname} onChange={(v) => set('vorname', v)} />
+            <TextInput value={form.vorname} onChange={(v) => set('vorname', v)} onKeyDown={enter} />
           </Field>
           <Field label="Nachname">
-            <TextInput value={form.nachname} onChange={(v) => set('nachname', v)} />
+            <TextInput value={form.nachname} onChange={(v) => set('nachname', v)} onKeyDown={enter} />
           </Field>
           <Field label="Firma / Büro">
-            <TextInput value={form.firma} onChange={(v) => set('firma', v)} />
+            <TextInput value={form.firma} onChange={(v) => set('firma', v)} onKeyDown={enter} />
           </Field>
           <Field label="Organisationseinheit (OE)">
-            <TextInput value={form.oe} onChange={(v) => set('oe', v)} placeholder="z. B. V.IOF 21" />
+            <TextInput value={form.oe} onChange={(v) => set('oe', v)} placeholder="z. B. V.IOF 21" onKeyDown={enter} />
           </Field>
           <Field label="E-Mail">
-            <TextInput value={form.email} onChange={(v) => set('email', v)} type="email" />
+            <TextInput value={form.email} onChange={(v) => set('email', v)} type="email" onKeyDown={enter} />
           </Field>
           <Field label="Telefon">
-            <TextInput value={form.telefon} onChange={(v) => set('telefon', v)} type="tel" />
+            <TextInput value={form.telefon} onChange={(v) => set('telefon', v)} type="tel" onKeyDown={enter} />
           </Field>
           <Field label="Mobil">
-            <TextInput value={form.mobil} onChange={(v) => set('mobil', v)} type="tel" />
+            <TextInput value={form.mobil} onChange={(v) => set('mobil', v)} type="tel" onKeyDown={enter} />
           </Field>
           <Field label="Anschrift" full hint="Straße, PLZ und Ort">
             <TextArea value={form.anschrift} onChange={(v) => set('anschrift', v)} rows={2} />
