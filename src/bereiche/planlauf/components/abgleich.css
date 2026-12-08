@@ -167,14 +167,21 @@
   list-style: disc;
 }
 
-/* Hinweisleisten über dem Inhalt – wie der Kopf ohne Balken auf dem Seitengrund */
+/* Hinweisleisten über dem Inhalt – wie der Kopf ohne Balken auf dem Seitengrund, in derselben Flucht */
 .ab-leisten {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px 32px 4px;
+  flex: none;
+  padding: 8px var(--seitenrand) 4px;
+  /* rollt nie – hält wie .topbar den Platz des Rollbalkens frei, damit die Leisten in der Flucht von Kopf und Inhalt stehen */
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }
 .ab-leiste {
+  width: 100%;
+  max-width: var(--arbeitsbreite);
+  margin-inline: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -206,9 +213,6 @@
 }
 
 @media (max-width: 760px) {
-  .ab-leisten {
-    padding: 6px 16px 2px;
-  }
   .ab-projekt {
     padding: 4px 8px 8px;
   }
