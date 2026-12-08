@@ -698,7 +698,10 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
     if (niemand) {
       punkte.push({
         schluessel: `niemand:${a.id}`,
-        text: `${stelleVon(a)}: Noch niemand benannt${a.art === 'ansprechpartner' ? ' – gedruckt steht „Noch nicht benannt.“' : ''}.`,
+        text:
+          a.art === 'ansprechpartner'
+            ? `${stelleVon(a)}: Noch niemand benannt – gedruckt steht „Noch nicht benannt.“.`
+            : `${stelleVon(a)}: Noch niemand benannt.`,
         ziel: { art: 'abschnitt', id: a.id },
       });
     }
