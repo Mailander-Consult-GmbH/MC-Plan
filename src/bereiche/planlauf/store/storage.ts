@@ -43,6 +43,7 @@ import {
 import { eigeneKontakteSichern, recalcRun, zustaendigkeitenNachziehen } from '../domain/engine';
 import { anstehendeSchritte, istErledigt, statusAbgleichen, verfolgen } from '../domain/ablauf';
 import { basisplanFestlegen } from '../domain/simulation';
+import { pflichtenheftFassung20 } from '../domain/pflichtenheft';
 import { gliedern } from '../domain/workflowGraph';
 import { regelAnNaechste, uebergabeRegeln } from '../domain/mailRegeln';
 import { workflowStandWert } from '../domain/pflichtenheft';
@@ -794,7 +795,10 @@ function rueckmeldungsVorlageInWorkflows(daten: AppData): AppData {
  * mitgelieferte Vorlagen mit unverändertem Text ohne Grußformel und
  * {{absender}} (`vorlagenOhneGruss`) und „Rückmeldung mit Prüfvermerken“ an
  * den Regeln der Schritte „Rückmeldung an Planer“ ohne eigene Vorlage
- * (`rueckmeldungsVorlageInWorkflows`).
+ * (`rueckmeldungsVorlageInWorkflows`); im Pflichtenheft feste Schlüssel der
+ * Abschnitte, die Kapitelverweise der Vorlagen als Platzhalter und die
+ * berichtigten Sätze – nur, wo sie noch unverändert stehen
+ * (`pflichtenheftFassung20`).
  */
 function migriere(daten: AppData): AppData {
   if (daten.version === DATEN_VERSION) return ohneFarbmodus(daten);
@@ -865,6 +869,8 @@ function migriere(daten: AppData): AppData {
         gNummer: p.gNummer ?? '',
         stammdaten: { ...leereStammdaten(), ...(p.stammdaten ?? {}) },
         settings,
+        // Fassung 20 – R-8/R-9/A-46/A-54: Kapitelschlüssel, Kapitelverweise, berichtigte Sätze der Vorlagen
+        ...(p.pflichtenheft ? { pflichtenheft: pflichtenheftFassung20(p.pflichtenheft, (daten.version ?? 0) < 20) } : {}),
       };
     }),
     // Fassung 18: Art der Funktion

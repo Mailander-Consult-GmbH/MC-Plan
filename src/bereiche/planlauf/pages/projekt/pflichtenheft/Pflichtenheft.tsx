@@ -12,8 +12,15 @@
  * Fehlt in der Plancodierung der Code des Projekts (`projektCodeFehlt`), mahnt
  * ihn ein Hinweis oben an – mit einem Sprung zur Kategorie „Projekt“.
  *
- * Ganz unten löscht „Pflichtenheft löschen“ (mit Rückfrage) das Pflichtenheft;
- * danach lässt sich mit dem Assistenten ein neues erstellen.
+ * Kapitel tragen feste Schlüssel; Verweise auf sie stehen als Platzhalter im
+ * Text („Kapitel …“ in der Leiste) und folgen ihrer Nummer. Wer ein Kapitel
+ * entfernt, auf das verwiesen wird, erfährt es in der Rückfrage. „Aus der
+ * Vorlage einfügen …“ holt einen entfernten Abschnitt der Vorlage zurück,
+ * „Text der Vorlage wiederherstellen“ setzt einen überschriebenen Text zurück.
+ *
+ * Ganz unten löscht „Pflichtenheft löschen“ (mit Rückfrage, die die verlorenen
+ * Ausgaben nennt) das Pflichtenheft; danach lässt sich mit dem Assistenten ein
+ * neues erstellen.
  *
  * Längere Eingaben speichert die Seite verzögert (`useEntwurf`), damit nicht
  * jeder Tastendruck den ganzen Bestand schreibt.
@@ -24,7 +31,10 @@ import {
   PFLICHTENHEFT_LOGO,
   PFLICHTENHEFT_STIL,
   ansprechpartnerZeilen,
+  ausVorlageEinfuegen,
   eigenerKontakt,
+  eigenerSchluessel,
+  fehlendeVorlageAbschnitte,
   kapitelNummern,
   letzteAenderung,
   offeneAenderungen,
@@ -34,7 +44,9 @@ import {
   unterschriftVorgabe,
   unterschriftWert,
   UNTERSCHRIFT_LABEL,
+  verweiseAuf,
   verwendeteWorkflows,
+  vorlageText,
   waehlbareWorkflows,
 } from '../../../domain/pflichtenheft';
 import { MUSTER_PROJEKTCODE, projektCodeFehlt } from '../../../domain/plancodierung';
@@ -43,6 +55,7 @@ import {
   funktionsName,
   geschaeftsbereichVon,
   leereStammdaten,
+  type GeschaeftsbereichId,
   type Pflichtenheft,
   type PflichtenheftAbschnitt,
   type PflichtenheftArt,
@@ -54,13 +67,14 @@ import { bildAlsDatenUrl, htmlDokument, querformatImDruck } from '../../../../..
 import { Icon } from '../../../../../shared/icons';
 import { listenEintrag } from '../../../../../shared/bewegung';
 import { formatDate } from '../../../../../shared/dates';
+import { AufklappMenue } from '../../../../../shared/menue';
 import type { BausteinVerzeichnis } from '../../../../../shared/bausteinEditor';
 import { Badge, Callout, Card, CardHeader, ConfirmDialog, EmptyState, Field, Segmented } from '../../../../../shared/ui';
 import { useToast } from '../../../../../shared/toast';
 import { PlancodierungKarte } from './PlancodierungKarte';
 import { PflichtenheftAssistent } from './Assistent';
 import { AusgabeDialog } from './AusgabeDialog';
-import { ART_LABEL, BildWahl, EntwurfFeld, PlatzhalterText, UnterschriftFelder, usePlatzhalterBausteine } from './bausteine';
+import { ART_LABEL, BildWahl, EntwurfFeld, PlatzhalterText, UnterschriftFelder, kapitelZiele, usePlatzhalterBausteine, type KapitelZiel } from './bausteine';
 import './pflichtenheft.css';
 
 type Ansicht = 'bearbeiten' | 'vorschau';
@@ -95,7 +109,7 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
   }, [geloescht, ph]);
 
   const werte = useMemo(() => (ph ? platzhalterWerte(data, project, ph) : {}), [data, project, ph]);
-  const bausteine = usePlatzhalterBausteine(werte);
+  const bausteine = usePlatzhalterBausteine(werte, ph);
   const gb = GESCHAEFTSBEREICHE.find((g) => g.id === geschaeftsbereichVon(project.stammdaten?.geschaeftsbereich ?? ''))!;
 
   if (!ph) {
@@ -197,7 +211,7 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
       ) : (
         <>
           <DeckblattKarte project={project} ph={ph} aendern={aendern} bausteine={bausteine} />
-          <KapitelKarte project={project} ph={ph} aendern={aendern} bausteine={bausteine} gotoTab={gotoTab} />
+          <KapitelKarte project={project} ph={ph} aendern={aendern} bausteine={bausteine} gotoTab={gotoTab} gb={gb.id} />
           <AnlagenKarte project={project} ph={ph} aendern={aendern} bausteine={bausteine} />
           <PlancodierungKarte project={project} ph={ph} aendern={aendern} />
           <AusgabenKarte project={project} ph={ph} aendern={aendern} />
@@ -219,7 +233,7 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
       {loeschen ? (
         <ConfirmDialog
           titel="Pflichtenheft löschen?"
-          text={`Das Pflichtenheft von „${project.name}“ wird mit allen Texten, der Plancodierung, den Ausgaben und dem Änderungsindex gelöscht. G-Nummer und Stammdaten bleiben am Projekt; ein neues Pflichtenheft lässt sich danach wieder erstellen.`}
+          text={`${loeschUmfang(project.name, ph)} G-Nummer und Stammdaten bleiben am Projekt; ein neues Pflichtenheft lässt sich danach wieder erstellen.`}
           onConfirm={() => {
             pflichtenheftLoeschen(project.id);
             setGeloescht(true);
@@ -230,6 +244,15 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
       ) : null}
     </div>
   );
+}
+
+/** Was „Pflichtenheft löschen“ mitnimmt – mit der Zahl der vermerkten Ausgaben, die verloren gehen. */
+function loeschUmfang(name: string, ph: Pflichtenheft): string {
+  const n = ph.ausgaben.length;
+  if (n === 0) return `Das Pflichtenheft von „${name}“ wird mit allen Texten und der Plancodierung gelöscht; ausgegeben wurde es noch nicht.`;
+  if (n === 1)
+    return `Das Pflichtenheft von „${name}“ wird mit allen Texten, der Plancodierung und seiner einen Ausgabe (Aufstellung vom ${formatDate(ph.ausgaben[0].datum)}) gelöscht.`;
+  return `Das Pflichtenheft von „${name}“ wird mit allen Texten, der Plancodierung, allen ${n} Ausgaben und dem Änderungsindex gelöscht – zuletzt ausgegeben am ${formatDate(ph.ausgaben[n - 1].datum)}.`;
 }
 
 type KartenProps = {
@@ -300,10 +323,28 @@ function DeckblattKarte({ project, ph, aendern, bausteine }: KartenProps) {
 /* Kapitel                                                             */
 /* ------------------------------------------------------------------ */
 
-function KapitelKarte({ project, ph, aendern, bausteine, gotoTab }: KartenProps & { gotoTab: (t: ProjektTab) => void }) {
+function KapitelKarte({
+  project,
+  ph,
+  aendern,
+  bausteine,
+  gotoTab,
+  gb,
+}: KartenProps & { gotoTab: (t: ProjektTab) => void; gb: GeschaeftsbereichId }) {
+  const toast = useToast();
   const [offen, setOffen] = useState<string | null>(null);
   const [loeschen, setLoeschen] = useState<PflichtenheftAbschnitt | null>(null);
+  const vorlageKnopf = useRef<HTMLButtonElement>(null);
+  const [vorlageMenue, setVorlageMenue] = useState(false);
   const nummern = kapitelNummern(ph.abschnitte);
+  const kapitel = kapitelZiele(ph);
+  const fehlend = fehlendeVorlageAbschnitte(ph, gb);
+  const ausVorlage = (schluessel: string, titel: string) => {
+    const id = newId('phab');
+    aendern((p) => ausVorlageEinfuegen(p, gb, schluessel, id));
+    setOffen(id);
+    toast(`„${titel}“ aus der Vorlage eingefügt.`);
+  };
 
   const abschnittAendern = (id: string, patch: Partial<PflichtenheftAbschnitt>) =>
     aendern((p) => ({ ...p, abschnitte: p.abschnitte.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
@@ -322,6 +363,7 @@ function KapitelKarte({ project, ph, aendern, bausteine, gotoTab }: KartenProps 
       id,
       art,
       ebene: art === 'text' ? 1 : 2,
+      schluessel: eigenerSchluessel(id),
       titel: art === 'text' ? 'Neues Kapitel' : 'Ansprechpartner',
       text: '',
       funktionen: [],
@@ -350,6 +392,37 @@ function KapitelKarte({ project, ph, aendern, bausteine, gotoTab }: KartenProps 
             <button type="button" className="btn btn-outline btn-sm" onClick={() => hinzufuegen('ansprechpartner')}>
               <Icon name="plus" size={13} /> Ansprechpartner
             </button>
+            {fehlend.length > 0 ? (
+              <button
+                ref={vorlageKnopf}
+                type="button"
+                className="btn btn-outline btn-sm"
+                aria-haspopup="menu"
+                aria-expanded={vorlageMenue}
+                title="Einen entfernten Abschnitt der Vorlage an seiner Stelle wieder einfügen"
+                onClick={() => setVorlageMenue((o) => !o)}
+              >
+                <Icon name="einfuegen" size={13} /> Aus der Vorlage einfügen …
+              </button>
+            ) : null}
+            {vorlageMenue ? (
+              <AufklappMenue
+                anker={vorlageKnopf}
+                titel="Abschnitte der Vorlage, die fehlen"
+                eintraege={fehlend.map((v) => ({
+                  key: v.schluessel,
+                  inhalt: <span className={v.ebene === 2 ? 'pl-4' : ''}>{v.titel}</span>,
+                  onWaehle: () => {
+                    setVorlageMenue(false);
+                    ausVorlage(v.schluessel, v.titel);
+                  },
+                }))}
+                onSchliessen={(fokusZurueck) => {
+                  setVorlageMenue(false);
+                  if (fokusZurueck) vorlageKnopf.current?.focus();
+                }}
+              />
+            ) : null}
           </div>
         }
       />
@@ -397,6 +470,8 @@ function KapitelKarte({ project, ph, aendern, bausteine, gotoTab }: KartenProps 
                     aendern={(patch) => abschnittAendern(a.id, patch)}
                     aendernPh={aendern}
                     bausteine={bausteine}
+                    kapitel={kapitel}
+                    gb={gb}
                     gotoTab={gotoTab}
                   />
                 ) : null}
@@ -409,7 +484,7 @@ function KapitelKarte({ project, ph, aendern, bausteine, gotoTab }: KartenProps 
       {loeschen ? (
         <ConfirmDialog
           titel="Abschnitt entfernen?"
-          text={`„${loeschen.titel}“ wird aus dem Pflichtenheft entfernt; die Nummern der folgenden Kapitel rücken auf.`}
+          text={entfernenText(ph, loeschen, gb)}
           bestaetigenLabel="Entfernen"
           onConfirm={() => aendern((p) => ({ ...p, abschnitte: p.abschnitte.filter((x) => x.id !== loeschen.id) }))}
           onClose={() => setLoeschen(null)}
@@ -419,6 +494,25 @@ function KapitelKarte({ project, ph, aendern, bausteine, gotoTab }: KartenProps 
   );
 }
 
+/**
+ * Rückfrage beim Entfernen eines Abschnitts: nennt die Stellen, die auf ihn
+ * verweisen – dort stünde danach „Kapitel ?“ –, und wie er zurückkommt.
+ */
+function entfernenText(ph: Pflichtenheft, a: PflichtenheftAbschnitt, gb: GeschaeftsbereichId): string {
+  const titel = a.titel.trim() || 'Ohne Titel';
+  const verweise = verweiseAuf(ph, a.schluessel);
+  const ausVorlage = vorlageText(gb, a) !== null;
+  return [
+    `„${titel}“ wird aus dem Pflichtenheft entfernt; die Nummern der folgenden Kapitel rücken auf.`,
+    verweise.length > 0
+      ? `Darauf verweisen noch: ${verweise.map((v) => v.stelle).join(', ')}. Dort stünde danach „Kapitel ?“ – bitte die Verweise anpassen.`
+      : '',
+    ausVorlage ? '„Aus der Vorlage einfügen …“ holt den Abschnitt bei Bedarf zurück; Verweise gelten dann wieder.' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 function AbschnittEditor({
   project,
   ph,
@@ -426,6 +520,8 @@ function AbschnittEditor({
   aendern,
   aendernPh,
   bausteine,
+  kapitel,
+  gb,
   gotoTab,
 }: {
   project: Project;
@@ -434,9 +530,14 @@ function AbschnittEditor({
   aendern: (patch: Partial<PflichtenheftAbschnitt>) => void;
   aendernPh: (fn: (p: Pflichtenheft) => Pflichtenheft) => void;
   bausteine: BausteinVerzeichnis;
+  kapitel: KapitelZiel[];
+  gb: GeschaeftsbereichId;
   gotoTab: (t: ProjektTab) => void;
 }) {
   const { data } = useStore();
+  const toast = useToast();
+  const [wiederherstellen, setWiederherstellen] = useState(false);
+  const textDerVorlage = vorlageText(gb, a);
   const funktionen = [...new Set(data.roles.filter((r) => r.projectId === project.id).map((r) => r.name))].sort((x, y) =>
     x.localeCompare(y, 'de'),
   );
@@ -461,8 +562,35 @@ function AbschnittEditor({
       </div>
 
       <Field label={a.art === 'text' ? 'Text' : 'Text vor der Aufstellung (optional)'} full>
-        <PlatzhalterText wert={a.text} onChange={(v) => aendern({ text: v })} bausteine={bausteine} label={a.titel || 'Text'} zeilen={a.art === 'text' ? 8 : 3} />
+        <PlatzhalterText
+          wert={a.text}
+          onChange={(v) => aendern({ text: v })}
+          bausteine={bausteine}
+          label={a.titel || 'Text'}
+          zeilen={a.art === 'text' ? 8 : 3}
+          kapitel={kapitel.filter((k) => k.schluessel !== a.schluessel)}
+        />
       </Field>
+      {textDerVorlage !== null && textDerVorlage !== a.text ? (
+        <div>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setWiederherstellen(true)}>
+            <Icon name="rueckgaengig" size={13} /> Text der Vorlage wiederherstellen
+          </button>
+        </div>
+      ) : null}
+      {wiederherstellen && textDerVorlage !== null ? (
+        <ConfirmDialog
+          titel="Text der Vorlage wiederherstellen?"
+          text={`Der Text von „${a.titel.trim() || 'Ohne Titel'}“ wird durch den Text der mitgelieferten Vorlage ersetzt; der bisherige Text geht verloren. Titel, Gliederung und Funktionen bleiben.`}
+          bestaetigenLabel="Wiederherstellen"
+          ton="blau"
+          onConfirm={() => {
+            aendern({ text: textDerVorlage });
+            toast('Text der Vorlage wiederhergestellt.');
+          }}
+          onClose={() => setWiederherstellen(false)}
+        />
+      ) : null}
 
       {a.art === 'ansprechpartner' ? (
         <>

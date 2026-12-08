@@ -5,7 +5,11 @@
  * Das Pflichtenheft besteht aus Abschnitten (Kapitel und Unterkapitel), deren
  * Nummern aus der Reihenfolge entstehen (`kapitelNummern`). Textabschnitte
  * enthalten Platzhalter wie `{{gNummer}}`, die beim Ausgeben aus den Projekt-
- * und Stammdaten gefüllt werden (`platzhalterWerte`). Ansprechpartner
+ * und Stammdaten gefüllt werden (`platzhalterWerte`). Verweise auf Kapitel
+ * sind ebenfalls Platzhalter – `{{kapitel.<schluessel>}}` über den festen
+ * Schlüssel des Abschnitts – und setzen dessen aktuelle Nummer ein; ein
+ * Verweis auf ein entfallenes Kapitel druckt „?“ (`KAPITEL_ENTFALLEN`,
+ * gemeldet von `entfalleneVerweise`). Ansprechpartner
  * entstehen aus den Funktionen des Projekts und den Kontakten, die sie
  * ausfüllen (`ansprechpartnerZeilen`) – sie sind also stets auf dem Stand der
  * Funktionsliste. Was im Projekt nicht gepflegt wird (Texte, Unterschriften,
@@ -19,7 +23,13 @@ import { formatDate } from '../../../shared/dates';
 import { DRUCK_LOGO, DRUCK_SCHRIFT, html, logoImSeitenrand } from '../../../shared/print';
 import { ablaufDiagrammSvg } from './ablaufDiagramm';
 import { plancodierungHtml } from './plancodierung';
-import { standardVorlage } from './pflichtenheftVorlagen';
+import {
+  VORLAGE_BERICHTIGUNGEN,
+  standardVorlage,
+  vorlageAbschnitt,
+  vorlageAbschnitte,
+  vorlageSchluesselFuer,
+} from './pflichtenheftVorlagen';
 import { ROLLE_PL } from './seed';
 import {
   EIGENE_ROLLE,
@@ -27,6 +37,7 @@ import {
   geschaeftsbereichVon,
   leereStammdaten,
   type AppData,
+  type GeschaeftsbereichId,
   type Contact,
   type ID,
   type ISODate,
@@ -187,11 +198,19 @@ export function pflichtenheftAufbereiten(roh: Partial<Pflichtenheft>): Pflichten
       aenderungen: ph.aenderungen!.filter((a) => a.datum === datum).map(({ id, stelle, text }) => ({ id, stelle, text })),
     }));
   }
+  // Ohne (oder mit doppeltem) Schlüssel – etwa in einer von Hand bearbeiteten Sicherung – gilt der aus der Kennung
+  const vergeben = new Set<string>();
+  const schluesselVon = (a: PflichtenheftAbschnitt) => {
+    const k = a.schluessel && !vergeben.has(a.schluessel) ? a.schluessel : eindeutig(eigenerSchluessel(a.id), vergeben);
+    vergeben.add(k);
+    return k;
+  };
   return {
     titel: ph.titel ?? '',
     deckblatt: ph.deckblatt ?? 'Projekt {{gNummer}}\n\n**{{projektname}}**',
     abschnitte: (ph.abschnitte ?? []).map((a) => ({
       ...a,
+      schluessel: schluesselVon(a),
       text: a.text ?? '',
       funktionen: a.funktionen ?? [],
       kontaktIds: a.kontaktIds ?? [],
@@ -208,6 +227,113 @@ export function pflichtenheftAufbereiten(roh: Partial<Pflichtenheft>): Pflichten
     ausgaben,
     stand: ph.stand ?? null,
   };
+}
+
+/** Schlüssel eines selbst angelegten Abschnitts: aus seiner Kennung, nur mit Zeichen, die ein Platzhalter erlaubt. */
+export function eigenerSchluessel(id: ID): string {
+  return id.replace(/\W/g, '_');
+}
+
+/** Hängt „_“ an, bis der Schlüssel noch nicht vergeben ist. */
+function eindeutig(schluessel: string, vergeben: Set<string>): string {
+  let k = schluessel;
+  while (vergeben.has(k)) k += '_';
+  return k;
+}
+
+/**
+ * Umstellung auf Fassung 20 (in `migriere`, store/storage.ts): Abschnitte ohne
+ * Schlüssel erhalten den der Vorlage, wenn Art und Titel passen
+ * (`vorlageSchluesselFuer`), sonst einen aus ihrer Kennung. Mit `berichtigen`
+ * (nur beim Umstieg von einer früheren Fassung) ersetzt sie in den Texten die
+ * Sätze aus `VORLAGE_BERICHTIGUNGEN` – nur, wo sie noch wörtlich stehen, und
+ * Kapitelverweise nur, wenn es das Kapitel gibt: R-8 (Personenbahnhöfe ohne
+ * „Kapitel 8“), R-9 (feste Kapitelverweise der Vorlagen als Platzhalter) und
+ * A-46 (keine „Anzahl der benötigten Fertigungen“). Was sich dadurch im
+ * gedruckten Text ändert, schlägt die nächste Ausgabe für den Änderungsindex
+ * vor; ein umgestellter Verweis mit derselben Nummer ändert nichts. Mehrfach
+ * angewandt, ändert sie nichts mehr.
+ */
+export function pflichtenheftFassung20(ph: Pflichtenheft, berichtigen: boolean): Pflichtenheft {
+  if (!Array.isArray(ph.abschnitte)) return ph;
+  const vergeben = new Set(ph.abschnitte.map((a) => a.schluessel).filter((k): k is string => !!k));
+  let geaendert = false;
+  const mitSchluessel = ph.abschnitte.map((a) => {
+    if (a.schluessel) return a;
+    const ausVorlage = vorlageSchluesselFuer(a.art, a.titel ?? '');
+    const schluessel = ausVorlage && !vergeben.has(ausVorlage) ? ausVorlage : eindeutig(eigenerSchluessel(a.id), vergeben);
+    vergeben.add(schluessel);
+    geaendert = true;
+    return { ...a, schluessel };
+  });
+  const abschnitte = mitSchluessel.map((a) => {
+    if (!berichtigen || !a.text) return a;
+    let text = a.text;
+    for (const b of VORLAGE_BERICHTIGUNGEN) {
+      if ((!b.ziel || vergeben.has(b.ziel)) && text.includes(b.alt)) text = text.split(b.alt).join(b.neu);
+    }
+    if (text === a.text) return a;
+    geaendert = true;
+    return { ...a, text };
+  });
+  return geaendert ? { ...ph, abschnitte } : ph;
+}
+
+/* ------------------------------------------------------------------ */
+/* Aus der Vorlage                                                     */
+/* ------------------------------------------------------------------ */
+
+/** Abschnitte der mitgelieferten Vorlage des Geschäftsbereichs, die im Pflichtenheft fehlen – „Aus der Vorlage einfügen …“. */
+export function fehlendeVorlageAbschnitte(ph: Pflichtenheft, gb: GeschaeftsbereichId) {
+  const vorhanden = new Set(ph.abschnitte.map((a) => a.schluessel));
+  return vorlageAbschnitte(gb).filter((a) => !vorhanden.has(a.schluessel));
+}
+
+/**
+ * Fügt einen Abschnitt der Vorlage mit Kennung `id` wieder ein, an seiner
+ * Stelle: hinter dem nächsten vorhandenen Vorgänger der Vorlage (ein Kapitel
+ * hinter dessen Unterkapiteln), sonst vor dem nächsten vorhandenen Nachfolger,
+ * sonst vor dem Anlagenverzeichnis. Mit dem Schlüssel der Vorlage – Verweise
+ * auf das entfernte Kapitel gelten damit wieder. Steht der Abschnitt schon
+ * im Pflichtenheft, bleibt es unverändert.
+ */
+export function ausVorlageEinfuegen(ph: Pflichtenheft, gb: GeschaeftsbereichId, schluessel: string, id: ID): Pflichtenheft {
+  const vorlage = vorlageAbschnitte(gb);
+  const i = vorlage.findIndex((a) => a.schluessel === schluessel);
+  if (i < 0 || ph.abschnitte.some((a) => a.schluessel === schluessel)) return ph;
+  const v = vorlage[i];
+  const neu: PflichtenheftAbschnitt = {
+    ...v,
+    id,
+    text: v.text ?? '',
+    funktionen: [...(v.funktionen ?? [])],
+    kontaktIds: [],
+  };
+  const liste = [...ph.abschnitte];
+  const stelleVon = (k: string) => liste.findIndex((a) => a.schluessel === k);
+  let pos = -1;
+  for (let j = i - 1; j >= 0 && pos < 0; j--) {
+    const k = stelleVon(vorlage[j].schluessel);
+    if (k < 0) continue;
+    pos = k + 1;
+    if (neu.ebene === 1) while (pos < liste.length && liste[pos].ebene === 2) pos++;
+  }
+  for (let j = i + 1; j < vorlage.length && pos < 0; j++) {
+    const k = stelleVon(vorlage[j].schluessel);
+    if (k >= 0) pos = k;
+  }
+  if (pos < 0) {
+    const anlagen = liste.findIndex((a) => a.art === 'anlagen');
+    pos = anlagen < 0 ? liste.length : anlagen;
+  }
+  liste.splice(pos, 0, neu);
+  return { ...ph, abschnitte: liste };
+}
+
+/** Text des Abschnitts in der mitgelieferten Vorlage; null, wenn er nicht aus ihr stammt – „Text der Vorlage wiederherstellen“. */
+export function vorlageText(gb: GeschaeftsbereichId, abschnitt: PflichtenheftAbschnitt): string | null {
+  const v = vorlageAbschnitt(gb, abschnitt.schluessel);
+  return v && v.art === abschnitt.art ? (v.text ?? '') : null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -263,6 +389,7 @@ export function eigenerKontakt(data: AppData, project: Project): Contact | undef
 export function platzhalterWerte(data: AppData, project: Project, ph: Pflichtenheft): Record<string, string> {
   const s = { ...leereStammdaten(), ...project.stammdaten };
   const anlage = anlagenNummer(ph.abschnitte);
+  const nummern = kapitelNummern(ph.abschnitte);
   const pl = inhaber(data, project, ROLLE_PL)[0];
   return {
     gNummer: project.gNummer,
@@ -298,12 +425,68 @@ export function platzhalterWerte(data: AppData, project: Project, ph: Pflichtenh
     anlagePlanlaeufe: `${anlage}.1`,
     anlagePlancodierung: `${anlage}.2`,
     anlageAenderungsindex: `${anlage}.3`,
+    // Kapitelverweise: die Nummer, die das Kapitel jetzt hat
+    ...Object.fromEntries(ph.abschnitte.map((a) => [`${KAPITEL_PRAEFIX}${a.schluessel}`, nummern.get(a.id)!])),
   };
 }
 
-/** Setzt die Werte ein; unbekannte Platzhalter bleiben stehen. */
+/** Platzhalter im Text: {{schluessel}}, Kapitelverweise mit Punkt ({{kapitel.plancodierung}}). */
+const PLATZHALTER_MUSTER = /\{\{\s*([\w.]+)\s*\}\}/g;
+
+/** Vorsilbe der Kapitelverweise: `{{kapitel.<Schlüssel des Abschnitts>}}`. */
+export const KAPITEL_PRAEFIX = 'kapitel.';
+
+/** Was ein Verweis auf ein Kapitel druckt, das es nicht mehr gibt. */
+export const KAPITEL_ENTFALLEN = '?';
+
+/** Setzt die Werte ein; ein Verweis auf ein entfallenes Kapitel wird „?“, andere unbekannte Platzhalter bleiben stehen. */
 export function textEinsetzen(text: string, werte: Record<string, string>): string {
-  return text.replace(/\{\{\s*(\w+)\s*\}\}/g, (ganz, k: string) => (k in werte ? werte[k] : ganz));
+  return text.replace(PLATZHALTER_MUSTER, (ganz, k: string) =>
+    k in werte ? werte[k] : k.startsWith(KAPITEL_PRAEFIX) ? KAPITEL_ENTFALLEN : ganz,
+  );
+}
+
+/** Schlüssel der Kapitel, auf die ein Text verweist (in der Reihenfolge des Texts, auch mehrfach). */
+export function kapitelVerweise(text: string): string[] {
+  return [...text.matchAll(PLATZHALTER_MUSTER)]
+    .map((m) => m[1])
+    .filter((k) => k.startsWith(KAPITEL_PRAEFIX))
+    .map((k) => k.slice(KAPITEL_PRAEFIX.length));
+}
+
+/** Eine Stelle des Pflichtenhefts mit Text, der Platzhalter enthalten kann. */
+export interface TextStelle {
+  /** Abschnitt; null für Deckblatt und Hinweis unter den Ablaufdiagrammen. */
+  abschnittId: ID | null;
+  /** Für Meldungen: „Kapitel 2 „Abwicklung der Planläufe““, „Deckblatt“ … */
+  stelle: string;
+  text: string;
+}
+
+function textStellen(ph: Pflichtenheft): TextStelle[] {
+  const nummern = kapitelNummern(ph.abschnitte);
+  return [
+    { abschnittId: null, stelle: 'Titel des Deckblatts', text: ph.titel },
+    { abschnittId: null, stelle: 'Deckblatt', text: ph.deckblatt },
+    ...ph.abschnitte.map((a) => ({
+      abschnittId: a.id,
+      stelle: `Kapitel ${nummern.get(a.id)} „${a.titel.trim() || 'ohne Titel'}“`,
+      text: a.text,
+    })),
+    { abschnittId: null, stelle: 'Hinweis unter jedem Ablaufdiagramm', text: ph.workflowHinweis },
+  ];
+}
+
+/** Stellen, die auf das Kapitel mit diesem Schlüssel verweisen (ohne das Kapitel selbst) – die Warnung beim Entfernen. */
+export function verweiseAuf(ph: Pflichtenheft, schluessel: string): TextStelle[] {
+  const selbst = ph.abschnitte.find((a) => a.schluessel === schluessel)?.id;
+  return textStellen(ph).filter((t) => (selbst === undefined || t.abschnittId !== selbst) && kapitelVerweise(t.text).includes(schluessel));
+}
+
+/** Stellen mit einem Verweis auf ein Kapitel, das es nicht mehr gibt – je Stelle einmal; gedruckt steht dort „?“. */
+export function entfalleneVerweise(ph: Pflichtenheft): TextStelle[] {
+  const vorhanden = new Set(ph.abschnitte.map((a) => a.schluessel));
+  return textStellen(ph).filter((t) => kapitelVerweise(t.text).some((k) => !vorhanden.has(k)));
 }
 
 export interface AnsprechpartnerZeile {

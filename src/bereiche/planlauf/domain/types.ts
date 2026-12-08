@@ -31,7 +31,11 @@ export type ISODate = string;
  * E-Mail-Vorlagen mit unverändertem Text enden ohne Grußformel und
  * {{absender}}, „Freigabe erteilt“ nennt {{freigabe.nr}} (`vorlagenOhneGruss`);
  * „Rückmeldung mit Prüfvermerken“ an den E-Mail-Regeln der Schritte
- * „Rückmeldung an Planer“ ohne eigene Vorlage (`rueckmeldungsVorlageInWorkflows`).
+ * „Rückmeldung an Planer“ ohne eigene Vorlage (`rueckmeldungsVorlageInWorkflows`);
+ * im Pflichtenheft feste Schlüssel der Abschnitte
+ * (`PflichtenheftAbschnitt.schluessel`), Kapitelverweise als Platzhalter und
+ * die berichtigten Sätze der Vorlagen, wo sie noch unverändert stehen
+ * (`pflichtenheftFassung20` in domain/pflichtenheft.ts).
  */
 export const DATEN_VERSION = 20;
 
@@ -226,6 +230,13 @@ export type PflichtenheftArt = 'text' | 'ansprechpartner' | 'plm' | 'anlagen';
 
 export interface PflichtenheftAbschnitt {
   id: ID;
+  /**
+   * Fester Schlüssel – Ziel der Kapitelverweise `{{kapitel.<schluessel>}}`
+   * und Bezug zur mitgelieferten Vorlage: Abschnitte der Vorlage tragen deren
+   * Schlüssel (etwa `plancodierung`), selbst angelegte einen aus ihrer
+   * Kennung (`eigenerSchluessel`). Je Pflichtenheft eindeutig; ändert sich nie.
+   */
+  schluessel: string;
   art: PflichtenheftArt;
   /** 1 = Kapitel, 2 = Unterkapitel; die Nummern entstehen aus der Reihenfolge. */
   ebene: 1 | 2;
@@ -233,7 +244,8 @@ export interface PflichtenheftAbschnitt {
   /**
    * Text des Abschnitts (bei allen Arten möglich, steht vor Tabelle bzw.
    * Verzeichnis): Absätze durch Leerzeilen getrennt, `**fett**`, Platzhalter
-   * in doppelten geschweiften Klammern.
+   * in doppelten geschweiften Klammern – auch Verweise auf Kapitel
+   * (`{{kapitel.<schluessel>}}`, gedruckt als dessen Nummer).
    */
   text: string;
   /** Nur `ansprechpartner`: Bezeichnungen der Funktionen – in allen Gewerken. */
