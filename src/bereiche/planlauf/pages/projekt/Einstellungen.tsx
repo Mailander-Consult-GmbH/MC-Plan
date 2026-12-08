@@ -38,7 +38,8 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
 
   return (
     <div className="stack">
-      <Card>
+      {/* id: Ziel des Sprungs aus „Vor der Ausgabe prüfen“ im Reiter „Pflichtenheft“ */}
+      <Card id="projekt-projektdaten">
         <CardHeader
           titel="Projektdaten"
           sub="Grunddaten des Projekts"

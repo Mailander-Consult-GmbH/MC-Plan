@@ -53,6 +53,20 @@
     font: inherit; font-size: 12.5px; color: var(--text); cursor: pointer;
   }
   .phe-chip.an { border-color: var(--accent); color: var(--marke-text); background: var(--marke-soft); }
+  /* Funktionen eines Abschnitts nach Art; besetzte nennen ihre Personen, unbesetzte sind gestrichelt */
+  .phe-chip.unbesetzt { color: var(--text-secondary); border-style: dashed; }
+  .phe-chip.an.unbesetzt { color: var(--marke-text); }
+  .phe-chip-person { color: var(--text-secondary); font-size: 12px; }
+  .phe-chip.an .phe-chip-person { color: var(--marke-text); }
+  .phe-funktionen { display: flex; flex-direction: column; gap: 10px; }
+  .phe-funktionen-zeile { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 8px; align-items: start; }
+  .phe-funktionen-art { font-size: 12px; color: var(--text-secondary); padding-top: 5px; }
+
+  /* Vor der Ausgabe prüfen */
+  .phe-pruef-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+  .phe-pruef { list-style: disc; padding-left: 18px; margin: 6px 0 4px; }
+  .phe-pruef li + li { margin-top: 3px; }
+  .phe-pruef-dialog { margin-bottom: 14px; }
 
   .phe-zeilen { display: flex; flex-direction: column; gap: 8px; }
   .phe-zeile { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 12px; align-items: start; }
@@ -107,6 +121,8 @@
     .phe-unterschrift { grid-template-columns: minmax(0, 1fr); gap: 6px; }
     .phe-unterschrift-felder { grid-template-columns: 1fr 1fr; }
     .phe-zeile { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .phe-funktionen-zeile { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .phe-funktionen-art { padding-top: 0; }
     .phe-aenderung { grid-template-columns: minmax(0, 1fr) auto; }
     .phe-aenderung > .phe-stelle { grid-column: 1 / -1; }
     .phe-aenderung-wahl { grid-template-columns: auto minmax(0, 1fr); }

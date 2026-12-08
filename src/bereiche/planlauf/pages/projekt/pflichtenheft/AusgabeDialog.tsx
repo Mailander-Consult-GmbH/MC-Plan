@@ -9,6 +9,10 @@
  * drucken“ druckt den aktuellen Stand, als Vorabzug gekennzeichnet (Deckblatt
  * und Fuß jeder Seite), ohne eine Ausgabe oder Änderungen festzuhalten – etwa
  * zur Abstimmung.
+ *
+ * Oben steht dieselbe Liste „Vor der Ausgabe prüfen“ wie im Reiter
+ * (`PruefListe`); eine Zeile schließt den Dialog und springt zur Stelle.
+ * Ausgeben bleibt trotzdem möglich.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -17,6 +21,8 @@ import {
   offeneAenderungen,
   pflichtenheftDateiname,
   pflichtenheftHtml,
+  type PruefPunkt,
+  type PruefZiel,
 } from '../../../domain/pflichtenheft';
 import type { AppData, Pflichtenheft, Project } from '../../../domain/types';
 import { useStore } from '../../../store/store';
@@ -24,6 +30,7 @@ import { bildAlsDatenUrl, druckeHtml } from '../../../../../shared/print';
 import { formatDate, today } from '../../../../../shared/dates';
 import { useToast } from '../../../../../shared/toast';
 import { Callout, Modal, TextInput } from '../../../../../shared/ui';
+import { PruefListe } from './Pruefliste';
 
 /** Druckt mit dem Logo (geladen, sobald die Seite des Pflichtenhefts offen ist) und schlägt „Pflichtenheft_<Projektname>“ als Dateinamen vor. */
 async function drucken(data: AppData, project: Project, ph: Pflichtenheft, vorabzug = false): Promise<void> {
@@ -36,7 +43,20 @@ async function drucken(data: AppData, project: Project, ph: Pflichtenheft, vorab
   );
 }
 
-export function AusgabeDialog({ project, ph, onClose }: { project: Project; ph: Pflichtenheft; onClose: () => void }) {
+export function AusgabeDialog({
+  project,
+  ph,
+  punkte,
+  onSpringen,
+  onClose,
+}: {
+  project: Project;
+  ph: Pflichtenheft;
+  /** „Vor der Ausgabe prüfen“ (`pflichtenheftPruefen`). */
+  punkte: PruefPunkt[];
+  onSpringen: (ziel: PruefZiel) => void;
+  onClose: () => void;
+}) {
   const { data, pflichtenheftAusgeben } = useStore();
   const toast = useToast();
   const erst = ph.ausgaben.length === 0;
@@ -87,6 +107,16 @@ export function AusgabeDialog({ project, ph, onClose }: { project: Project; ph: 
     onClose();
   };
   const letzte = ph.ausgaben[ph.ausgaben.length - 1];
+  const pruefliste = (
+    <PruefListe
+      punkte={punkte}
+      klasse="phe-pruef-dialog"
+      onSpringen={(ziel) => {
+        onClose();
+        onSpringen(ziel);
+      }}
+    />
+  );
 
   return (
     <Modal
@@ -117,6 +147,7 @@ export function AusgabeDialog({ project, ph, onClose }: { project: Project; ph: 
         </>
       }
     >
+      {pruefliste}
       {erst ? (
         <p>
           Die erste Ausgabe gilt als Aufstellung: Ihr Datum ({formatDate(today())}) steht auf dem Deckblatt unter „Aufgestellt“, sofern

@@ -9,8 +9,13 @@
  * sie als farbige Platzhalter. „Vorschau“ zeigt das Dokument so, wie es
  * gedruckt wird; „Als PDF ausgeben“ öffnet den Druckdialog (domain/pflichtenheft.ts).
  *
- * Fehlt in der Plancodierung der Code des Projekts (`projektCodeFehlt`), mahnt
- * ihn ein Hinweis oben an – mit einem Sprung zur Kategorie „Projekt“.
+ * Oben steht die Liste „Vor der Ausgabe prüfen“ (`PruefListe`, Punkte aus
+ * `pflichtenheftPruefen`): leere Stammdaten im Text, Abschnitte ohne Person,
+ * Ansprechpartner ohne Telefon und E-Mail, entfallene Workflows, der Code des
+ * Projekts in der Plancodierung, besetzte Funktionen ohne Abschnitt und
+ * Verweise auf entfallene Kapitel – jede Zeile springt zur Stelle (`springen`).
+ * Im Abschnitt „Ansprechpartner“ sind die Funktionen nach Art gegliedert,
+ * besetzte nennen ihre Personen.
  *
  * Kapitel tragen feste Schlüssel; Verweise auf sie stehen als Platzhalter im
  * Text („Kapitel …“ in der Leiste) und folgen ihrer Nummer. Wer ein Kapitel
@@ -40,6 +45,7 @@ import {
   offeneAenderungen,
   pflichtenheftAufbereiten,
   pflichtenheftHtml,
+  pflichtenheftPruefen,
   platzhalterWerte,
   unterschriftVorgabe,
   unterschriftWert,
@@ -48,13 +54,14 @@ import {
   verwendeteWorkflows,
   vorlageText,
   waehlbareWorkflows,
+  type PruefZiel,
 } from '../../../domain/pflichtenheft';
-import { MUSTER_PROJEKTCODE, projektCodeFehlt } from '../../../domain/plancodierung';
+import { projektCodeFehlt } from '../../../domain/plancodierung';
 import {
   GESCHAEFTSBEREICHE,
   funktionsName,
   geschaeftsbereichVon,
-  leereStammdaten,
+  type Contact,
   type GeschaeftsbereichId,
   type Pflichtenheft,
   type PflichtenheftAbschnitt,
@@ -62,6 +69,7 @@ import {
   type Project,
 } from '../../../domain/types';
 import type { ProjektTab } from '../../../lib/router';
+import { artVon, funktionenVergleich, nachArt } from '../../../../../gemeinsam/funktionskatalog';
 import { newId, useStore } from '../../../store/store';
 import { bildAlsDatenUrl, htmlDokument, querformatImDruck } from '../../../../../shared/print';
 import { Icon } from '../../../../../shared/icons';
@@ -74,6 +82,7 @@ import { useToast } from '../../../../../shared/toast';
 import { PlancodierungKarte } from './PlancodierungKarte';
 import { PflichtenheftAssistent } from './Assistent';
 import { AusgabeDialog } from './AusgabeDialog';
+import { PruefListe } from './Pruefliste';
 import { ART_LABEL, BildWahl, EntwurfFeld, PlatzhalterText, UnterschriftFelder, kapitelZiele, usePlatzhalterBausteine, type KapitelZiel } from './bausteine';
 import './pflichtenheft.css';
 
@@ -89,6 +98,8 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
   const [ansicht, setAnsicht] = useState<Ansicht>('bearbeiten');
   const [assistent, setAssistent] = useState(false);
   const [ausgabe, setAusgabe] = useState(false);
+  // Aufgeklappter Abschnitt – hier, damit die Prüfliste ihn öffnen kann
+  const [offen, setOffen] = useState<string | null>(null);
   // Logo der Seiten – für die Vorschau; so liegt es auch beim Druck schon bereit
   const [logo, setLogo] = useState('');
   useEffect(() => {
@@ -110,6 +121,7 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
 
   const werte = useMemo(() => (ph ? platzhalterWerte(data, project, ph) : {}), [data, project, ph]);
   const bausteine = usePlatzhalterBausteine(werte, ph);
+  const punkte = useMemo(() => (ph ? pflichtenheftPruefen(data, project, ph) : []), [data, project, ph]);
   const gb = GESCHAEFTSBEREICHE.find((g) => g.id === geschaeftsbereichVon(project.stammdaten?.geschaeftsbereich ?? ''))!;
 
   if (!ph) {
@@ -132,14 +144,6 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
     );
   }
 
-  const s = { ...leereStammdaten(), ...project.stammdaten };
-  const fehlend = [
-    !project.gNummer.trim() ? 'Projektnummer DB' : '',
-    gb.station && !s.station.trim() ? 'Station' : '',
-    !s.planungsphase.trim() ? 'Planungsphase' : '',
-    !s.auftraggeber.trim() ? 'Auftraggeber' : '',
-    !s.strecken.length ? 'Strecken' : '',
-  ].filter(Boolean);
   const ohneCode = projektCodeFehlt(ph.plancodierung);
   /** Zur Kategorie „Projekt“ der Plancodierung: wählen, hinscrollen, Fokus auf ihr Glied. */
   const zumProjektCode = () => {
@@ -153,6 +157,76 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
       glied.focus({ preventScroll: true });
     });
   };
+  /** Sprung aus der Prüfliste an die Stelle, an der die Angabe nachzutragen ist. */
+  const springen = (ziel: PruefZiel) => {
+    switch (ziel.art) {
+      case 'stammdaten':
+        gotoTab('einstellungen');
+        zuElement('#projekt-stammdaten', FOKUSSIERBAR);
+        return;
+      case 'projektdaten':
+        gotoTab('einstellungen');
+        zuElement('#projekt-projektdaten', 'button');
+        return;
+      case 'funktionen':
+        gotoTab('rollen');
+        return;
+      case 'plancodierung':
+        zumProjektCode();
+        return;
+      case 'abschnitt':
+        setAnsicht('bearbeiten');
+        setOffen(ziel.id);
+        zuElement(`[data-phe-abschnitt="${ziel.id}"]`, '.phe-kapitel-titel');
+        return;
+      case 'deckblatt':
+        setAnsicht('bearbeiten');
+        zuElement('#phe-deckblatt', FOKUSSIERBAR);
+        return;
+      case 'anlagen':
+        setAnsicht('bearbeiten');
+        zuElement('#phe-anlagen', FOKUSSIERBAR);
+        return;
+      case 'luecke':
+        zuElement(`[data-phe-luecke="${CSS.escape(ziel.name)}"]`, '.phe-pruef-knopf');
+        return;
+    }
+  };
+  /** A-21: Eine besetzte Funktion in einen Abschnitt „Ansprechpartner“ aufnehmen – ohne Abschnitt in einen neuen hinter den übrigen. */
+  const aufnehmen = (name: string, abschnittId: string | null) => {
+    if (abschnittId) {
+      const ziel = ph.abschnitte.find((a) => a.id === abschnittId);
+      aendern((p) => ({
+        ...p,
+        abschnitte: p.abschnitte.map((a) => (a.id === abschnittId ? { ...a, funktionen: [...a.funktionen, name] } : a)),
+      }));
+      toast(`„${name}“ in „${ziel?.titel.trim() || 'Ansprechpartner'}“ aufgenommen.`);
+      return;
+    }
+    const id = newId('phab');
+    aendern((p) => {
+      const liste = [...p.abschnitte];
+      const letzter = liste.reduce((l, a, i) => (a.art === 'ansprechpartner' || a.art === 'plm' ? i : l), -1);
+      const anlagen = liste.findIndex((a) => a.art === 'anlagen');
+      const neu: PflichtenheftAbschnitt = {
+        id,
+        schluessel: eigenerSchluessel(id),
+        art: 'ansprechpartner',
+        ebene: letzter < 0 ? 1 : 2,
+        titel: name,
+        text: '',
+        funktionen: [name],
+        kontaktIds: [],
+      };
+      liste.splice(letzter >= 0 ? letzter + 1 : anlagen < 0 ? liste.length : anlagen, 0, neu);
+      return { ...p, abschnitte: liste };
+    });
+    toast(`Abschnitt „${name}“ angelegt.`);
+  };
+  const nummern = kapitelNummern(ph.abschnitte);
+  const ansprechpartner = ph.abschnitte
+    .filter((a) => a.art === 'ansprechpartner')
+    .map((a) => ({ id: a.id, nummer: nummern.get(a.id)!, titel: a.titel.trim() || 'Ohne Titel' }));
 
   return (
     <div className="stack">
@@ -179,26 +253,7 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
         </Callout>
       ) : null}
 
-      {ohneCode ? (
-        <Callout icon="!" ton="warn">
-          {ohneCode.grund === 'muster'
-            ? `In der Plancodierung steht als Code des Projekts noch „${MUSTER_PROJEKTCODE}“ aus dem Muster-Pflichtenheft.`
-            : 'In der Plancodierung fehlt der Code des Projekts – an seiner Stelle steht „…“.'}{' '}
-          Bitte den Code dieses Projekts in der Kategorie „Projekt“ als Beispiel und im Katalog eintragen.{' '}
-          <button type="button" className="link-btn phe-link" onClick={zumProjektCode}>
-            Zur Plancodierung
-          </button>
-        </Callout>
-      ) : null}
-
-      {fehlend.length > 0 ? (
-        <Callout icon="i">
-          In den Stammdaten fehlen noch: {fehlend.join(', ')}.{' '}
-          <button type="button" className="link-btn phe-link" onClick={() => gotoTab('einstellungen')}>
-            Zu den Einstellungen des Projekts
-          </button>
-        </Callout>
-      ) : null}
+      <PruefListe punkte={punkte} onSpringen={springen} zuordnen={{ abschnitte: ansprechpartner, aufnehmen }} />
 
       {ansicht === 'vorschau' ? (
         <Card>
@@ -211,7 +266,16 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
       ) : (
         <>
           <DeckblattKarte project={project} ph={ph} aendern={aendern} bausteine={bausteine} />
-          <KapitelKarte project={project} ph={ph} aendern={aendern} bausteine={bausteine} gotoTab={gotoTab} gb={gb.id} />
+          <KapitelKarte
+            project={project}
+            ph={ph}
+            aendern={aendern}
+            bausteine={bausteine}
+            gotoTab={gotoTab}
+            gb={gb.id}
+            offen={offen}
+            setOffen={setOffen}
+          />
           <AnlagenKarte project={project} ph={ph} aendern={aendern} bausteine={bausteine} />
           <PlancodierungKarte project={project} ph={ph} aendern={aendern} />
           <AusgabenKarte project={project} ph={ph} aendern={aendern} />
@@ -229,7 +293,7 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
         </>
       )}
 
-      {ausgabe ? <AusgabeDialog project={project} ph={ph} onClose={() => setAusgabe(false)} /> : null}
+      {ausgabe ? <AusgabeDialog project={project} ph={ph} punkte={punkte} onSpringen={springen} onClose={() => setAusgabe(false)} /> : null}
       {loeschen ? (
         <ConfirmDialog
           titel="Pflichtenheft löschen?"
@@ -244,6 +308,26 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
       ) : null}
     </div>
   );
+}
+
+/** Was den Fokus nehmen kann – das erste davon erhält ihn nach einem Sprung in eine Karte. */
+const FOKUSSIERBAR = 'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], button:not([disabled])';
+
+/**
+ * Sprungziel suchen, hinrollen und den Fokus setzen – erst im nächsten Bild
+ * (ein Dialog gibt den Fokus beim Schließen noch an seinen Öffner zurück) und
+ * bis zu 20 Bilder lang, solange sich die Ansicht noch aufbaut.
+ */
+function zuElement(selektor: string, fokus?: string, versuche = 20) {
+  requestAnimationFrame(() => {
+    const el = document.querySelector<HTMLElement>(selektor);
+    if (!el) {
+      if (versuche > 0) zuElement(selektor, fokus, versuche - 1);
+      return;
+    }
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    (fokus ? el.querySelector<HTMLElement>(fokus) : el)?.focus({ preventScroll: true });
+  });
 }
 
 /** Was „Pflichtenheft löschen“ mitnimmt – mit der Zahl der vermerkten Ausgaben, die verloren gehen. */
@@ -270,7 +354,7 @@ function DeckblattKarte({ project, ph, aendern, bausteine }: KartenProps) {
   const { data } = useStore();
   const geaendert = unterschriftWert(data, project, ph, 'geaendert');
   return (
-    <Card>
+    <Card id="phe-deckblatt">
       <CardHeader titel="Deckblatt" sub="Titel, Text, Bild und Unterschriften – leere Felder füllt KaPlan aus den Kontakten" />
       <div className="card-pad stack">
         <Field label="Titel" full>
@@ -330,9 +414,15 @@ function KapitelKarte({
   bausteine,
   gotoTab,
   gb,
-}: KartenProps & { gotoTab: (t: ProjektTab) => void; gb: GeschaeftsbereichId }) {
+  offen,
+  setOffen,
+}: KartenProps & {
+  gotoTab: (t: ProjektTab) => void;
+  gb: GeschaeftsbereichId;
+  offen: string | null;
+  setOffen: (id: string | null) => void;
+}) {
   const toast = useToast();
-  const [offen, setOffen] = useState<string | null>(null);
   const [loeschen, setLoeschen] = useState<PflichtenheftAbschnitt | null>(null);
   const vorlageKnopf = useRef<HTMLButtonElement>(null);
   const [vorlageMenue, setVorlageMenue] = useState(false);
@@ -431,7 +521,7 @@ function KapitelKarte({
           {ph.abschnitte.map((a, i) => {
             const ist = offen === a.id;
             return (
-              <motion.div key={a.id} {...listenEintrag} className={`phe-kapitel ${ist ? 'offen' : ''} ebene${a.ebene}`}>
+              <motion.div key={a.id} {...listenEintrag} className={`phe-kapitel ${ist ? 'offen' : ''} ebene${a.ebene}`} data-phe-abschnitt={a.id}>
                 <div className="phe-kapitel-kopf">
                   <button
                     type="button"
@@ -538,10 +628,21 @@ function AbschnittEditor({
   const toast = useToast();
   const [wiederherstellen, setWiederherstellen] = useState(false);
   const textDerVorlage = vorlageText(gb, a);
-  const funktionen = [...new Set(data.roles.filter((r) => r.projectId === project.id).map((r) => r.name))].sort((x, y) =>
-    x.localeCompare(y, 'de'),
-  );
-  const unbekannt = a.funktionen.filter((f) => !funktionen.some((n) => n.toLowerCase() === f.toLowerCase()));
+  // Funktionen des Projekts je Bezeichnung (alle Gewerke) mit den Personen, die sie ausfüllen – nach Art gegliedert
+  const nachName = new Map<string, { name: string; art: string; personen: Contact[]; unbekannt: boolean }>();
+  for (const r of data.roles.filter((x) => x.projectId === project.id).sort(funktionenVergleich(data.gewerke))) {
+    const k = r.name.trim().toLowerCase();
+    const eintrag = nachName.get(k) ?? { name: r.name.trim(), art: r.art, personen: [], unbekannt: false };
+    for (const c of data.contacts) {
+      if (c.projectId === project.id && c.zuordnungen.some((z) => z.roleId === r.id) && !eintrag.personen.includes(c)) eintrag.personen.push(c);
+    }
+    nachName.set(k, eintrag);
+  }
+  for (const f of a.funktionen) {
+    const k = f.trim().toLowerCase();
+    if (k && !nachName.has(k)) nachName.set(k, { name: f.trim(), art: artVon(f, null), personen: [], unbekannt: true });
+  }
+  const gruppen = nachArt([...nachName.values()]);
 
   return (
     <div className="phe-abschnitt stack">
@@ -594,28 +695,49 @@ function AbschnittEditor({
 
       {a.art === 'ansprechpartner' ? (
         <>
-          <Field label="Funktionen (in allen Gewerken)" full>
-            <div className="row wrap" style={{ gap: 6 }}>
-              {[...funktionen, ...unbekannt].map((f) => {
-                const an = a.funktionen.some((x) => x.toLowerCase() === f.toLowerCase());
-                return (
-                  <button
-                    key={f}
-                    type="button"
-                    className={`phe-chip ${an ? 'an' : ''}`}
-                    aria-pressed={an}
-                    onClick={() =>
-                      aendern({
-                        funktionen: an ? a.funktionen.filter((x) => x.toLowerCase() !== f.toLowerCase()) : [...a.funktionen, f],
-                      })
-                    }
-                    title={unbekannt.includes(f) ? 'Im Projekt gibt es keine Funktion dieser Bezeichnung' : undefined}
-                  >
-                    {an ? <Icon name="check" size={12} /> : null}
-                    {f}
-                  </button>
-                );
-              })}
+          <Field label="Funktionen (in allen Gewerken)" full hint="Besetzte Funktionen nennen ihre Personen; gestrichelt: im Projekt nicht besetzt.">
+            <div className="phe-funktionen">
+              {gruppen.map((g) => (
+                <div key={g.art.id} className="phe-funktionen-zeile">
+                  <span className="phe-funktionen-art">{g.art.name}</span>
+                  <div className="row wrap" style={{ gap: 6 }}>
+                    {g.eintraege.map((f) => {
+                      const an = a.funktionen.some((x) => x.trim().toLowerCase() === f.name.toLowerCase());
+                      const namen = f.personen.map((c) => `${c.vorname} ${c.nachname}`.trim() || c.firma);
+                      return (
+                        <button
+                          key={f.name}
+                          type="button"
+                          className={`phe-chip ${an ? 'an' : ''} ${namen.length === 0 ? 'unbesetzt' : ''}`}
+                          aria-pressed={an}
+                          onClick={() =>
+                            aendern({
+                              funktionen: an
+                                ? a.funktionen.filter((x) => x.trim().toLowerCase() !== f.name.toLowerCase())
+                                : [...a.funktionen, f.name],
+                            })
+                          }
+                          title={
+                            f.unbekannt
+                              ? 'Im Projekt gibt es keine Funktion dieser Bezeichnung'
+                              : namen.length > 0
+                                ? `Besetzt: ${namen.join(', ')}`
+                                : 'Im Projekt nicht besetzt'
+                          }
+                        >
+                          {an ? <Icon name="check" size={12} /> : null}
+                          {f.name}
+                          {namen.length > 0 ? (
+                            <span className="phe-chip-person">
+                              {namen.length > 2 ? `${namen.slice(0, 2).join(', ')} +${namen.length - 2}` : namen.join(', ')}
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           </Field>
           <AnsprechpartnerVorschau project={project} ph={ph} abschnitt={a} aendernPh={aendernPh} gotoTab={gotoTab} />
@@ -790,7 +912,7 @@ function AnlagenKarte({ project, ph, aendern, bausteine }: KartenProps) {
   };
 
   return (
-    <Card>
+    <Card id="phe-anlagen">
       <CardHeader
         titel="Planläufe und Ablaufdiagramme"
         sub="Per Klick in das Pflichtenheft aufnehmen – je Workflow eine Anlage mit dem Ablaufdiagramm"

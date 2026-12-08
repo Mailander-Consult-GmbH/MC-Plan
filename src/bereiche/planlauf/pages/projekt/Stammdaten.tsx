@@ -165,7 +165,8 @@ export function StammdatenFelder({
 export function StammdatenKarte({ project }: { project: Project }) {
   const { updateProject } = useStore();
   return (
-    <Card>
+    // Ziel des Sprungs aus „Vor der Ausgabe prüfen“ im Reiter „Pflichtenheft“
+    <Card id="projekt-stammdaten">
       <CardHeader titel="Stammdaten" sub="Geschäftsbereich, Station bzw. Strecke und Auftraggeber – Grundlage des Pflichtenhefts" />
       <div className="card-pad">
         <StammdatenFelder wert={project.stammdaten} onChange={(s) => updateProject(project.id, { stammdaten: s })} />

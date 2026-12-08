@@ -12,17 +12,21 @@
  * gemeldet von `entfalleneVerweise`). Ansprechpartner
  * entstehen aus den Funktionen des Projekts und den Kontakten, die sie
  * ausfüllen (`ansprechpartnerZeilen`) – sie sind also stets auf dem Stand der
- * Funktionsliste. Was im Projekt nicht gepflegt wird (Texte, Unterschriften,
+ * Funktionsliste. Was vor einer Ausgabe noch fehlt (leere Stammdaten im Text,
+ * Abschnitte ohne Person, Ansprechpartner ohne Telefon und E-Mail, entfallene
+ * Workflows, Code des Projekts, besetzte Funktionen ohne Abschnitt), sagt
+ * allein `pflichtenheftPruefen`. Was im Projekt nicht gepflegt wird (Texte, Unterschriften,
  * Änderungsindex, Plancodierung), steht im Pflichtenheft selbst.
  *
  * Die Druckfassung (`pflichtenheftHtml`) ist ein Dokument mit eigener, fester
  * Gestaltung – sie gehört nicht zum Koralle-Design und bleibt hell.
  */
+import { funktionenVergleich } from '../../../gemeinsam/funktionskatalog';
 import { funktionsSchluessel } from '../../../gemeinsam/register';
 import { formatDate } from '../../../shared/dates';
 import { DRUCK_LOGO, DRUCK_SCHRIFT, html, logoImSeitenrand } from '../../../shared/print';
 import { ablaufDiagrammSvg } from './ablaufDiagramm';
-import { plancodierungHtml } from './plancodierung';
+import { MUSTER_PROJEKTCODE, plancodierungHtml, projektCodeFehlt } from './plancodierung';
 import {
   VORLAGE_BERICHTIGUNGEN,
   standardVorlage,
@@ -556,6 +560,215 @@ export function plmKontakte(data: AppData, project: Project, abschnitt: Pflichte
     .map((id) => data.contacts.find((c) => c.id === id && c.projectId === project.id))
     .filter((c): c is Contact => !!c && !c.eigen);
   return [...(eigen ? [eigen] : []), ...weitere];
+}
+
+/* ------------------------------------------------------------------ */
+/* Vor der Ausgabe prüfen                                              */
+/* ------------------------------------------------------------------ */
+
+/** Eine im Projekt besetzte Funktion, die in keinem Abschnitt „Ansprechpartner“ steht. */
+export interface BesetztOhneAbschnitt {
+  /** Bezeichnung (in allen Gewerken, wie sie ein Abschnitt nennt). */
+  name: string;
+  art: string;
+  /** Personen, die sie ausfüllen – ohne die, die schon im Abschnitt „Planlaufmanagement“ stehen. */
+  personen: Contact[];
+}
+
+/**
+ * Besetzte Funktionen, deren Personen im Pflichtenheft fehlen, weil kein
+ * Abschnitt „Ansprechpartner“ sie nennt – je Bezeichnung (über alle Gewerke)
+ * ein Eintrag, in der Reihenfolge der Funktionslisten (Art, Bezeichnung). Die
+ * eigene Funktion Planlaufmanagement ist keine Lücke, ebenso wenig Personen,
+ * die schon im Abschnitt „Planlaufmanagement“ stehen.
+ */
+export function besetztOhneAbschnitt(data: AppData, project: Project, ph: Pflichtenheft): BesetztOhneAbschnitt[] {
+  const genannt = new Set(ph.abschnitte.filter((a) => a.art === 'ansprechpartner').flatMap((a) => a.funktionen.map(norm)));
+  const imPlm = new Set(ph.abschnitte.filter((a) => a.art === 'plm').flatMap((a) => plmKontakte(data, project, a).map((c) => c.id)));
+  const kontakte = data.contacts.filter((c) => c.projectId === project.id && !imPlm.has(c.id));
+  const luecken = new Map<string, BesetztOhneAbschnitt>();
+  for (const r of data.roles.filter((x) => x.projectId === project.id).sort(funktionenVergleich(data.gewerke))) {
+    const n = norm(r.name);
+    if (!n || n === norm(EIGENE_ROLLE) || genannt.has(n)) continue;
+    const personen = kontakte.filter((c) => c.zuordnungen.some((z) => z.roleId === r.id));
+    if (personen.length === 0) continue;
+    const eintrag = luecken.get(n) ?? { name: r.name.trim(), art: r.art, personen: [] };
+    for (const c of personen) if (!eintrag.personen.includes(c)) eintrag.personen.push(c);
+    luecken.set(n, eintrag);
+  }
+  return [...luecken.values()];
+}
+
+/** Wohin eine Zeile der Prüfliste springt. */
+export type PruefZiel =
+  | { art: 'stammdaten' }
+  | { art: 'projektdaten' }
+  | { art: 'funktionen' }
+  | { art: 'deckblatt' }
+  | { art: 'abschnitt'; id: ID }
+  | { art: 'anlagen' }
+  | { art: 'plancodierung' }
+  | { art: 'luecke'; name: string };
+
+export interface PruefPunkt {
+  /** Eindeutig je Liste (Schlüssel der Zeile). */
+  schluessel: string;
+  text: string;
+  ziel: PruefZiel;
+}
+
+/** Wo die Werte der Platzhalter gepflegt werden – für die Zeilen „… ist leer, wird aber verwendet“. */
+const PRUEF_FELD: Record<string, { feld: string; ziel: 'stammdaten' | 'projektdaten' | 'funktionen' }> = {
+  gNummer: { feld: 'G-Nummer', ziel: 'projektdaten' },
+  projektnummer: { feld: 'Projektnummer', ziel: 'projektdaten' },
+  projektname: { feld: 'Projektname', ziel: 'projektdaten' },
+  planungsphase: { feld: 'Planungsphase', ziel: 'stammdaten' },
+  station: { feld: 'Bahnhof bzw. Haltepunkt', ziel: 'stammdaten' },
+  stationKuerzel: { feld: 'Kürzel der Betriebsstelle (Ril 100)', ziel: 'stammdaten' },
+  bahnhofsNummer: { feld: 'Bahnhofsnummer', ziel: 'stammdaten' },
+  stationsKm: { feld: 'Stations-km', ziel: 'stammdaten' },
+  streckenNummern: { feld: 'Betroffene Strecken', ziel: 'stammdaten' },
+  strecken: { feld: 'Betroffene Strecken', ziel: 'stammdaten' },
+  streckenabschnitte: { feld: 'Betroffene Strecken', ziel: 'stammdaten' },
+  auftraggeber: { feld: 'Auftraggeber', ziel: 'stammdaten' },
+  geschaeftsbereich: { feld: 'Geschäftsbereich', ziel: 'stammdaten' },
+  region: { feld: 'Region', ziel: 'stammdaten' },
+  projektleitung: { feld: 'Projektleitung', ziel: 'funktionen' },
+  sharepointZentral: { feld: 'Zentraler SharePoint-Ordner', ziel: 'stammdaten' },
+};
+
+/** Sprungziel einer Textstelle: das Kapitel, sonst Deckblatt bzw. die Karte der Planläufe (Hinweis unter den Diagrammen). */
+function zielDerStelle(t: TextStelle): PruefZiel {
+  if (t.abschnittId) return { art: 'abschnitt', id: t.abschnittId };
+  return t.stelle === 'Hinweis unter jedem Ablaufdiagramm' ? { art: 'anlagen' } : { art: 'deckblatt' };
+}
+
+/** Platzhalter im Text (ohne Kapitelverweise). */
+function platzhalterIn(text: string): string[] {
+  return [...text.matchAll(PLATZHALTER_MUSTER)].map((m) => m[1]).filter((k) => !k.startsWith(KAPITEL_PRAEFIX));
+}
+
+/**
+ * Die Prüfliste „Vor der Ausgabe prüfen“ (oben im Reiter und im Dialog der
+ * Ausgabe) – die einzige Stelle, die sagt, was einer Ausgabe noch fehlt:
+ * leere Projekt- und Stammdaten, die ein Text verwendet; Abschnitte, in denen
+ * niemand benannt ist (gedruckt „Noch nicht benannt.“); Ansprechpartner ohne
+ * Telefon und E-Mail; Workflows der Anlage, die es nicht mehr gibt; ein
+ * fehlender Code des Projekts in der Plancodierung (`projektCodeFehlt`);
+ * besetzte Funktionen ohne Abschnitt (`besetztOhneAbschnitt`) und Verweise auf
+ * entfallene Kapitel (`entfalleneVerweise`). Jede Zeile nennt ihr Sprungziel;
+ * ausgeben lässt sich trotzdem.
+ */
+export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflichtenheft): PruefPunkt[] {
+  const punkte: PruefPunkt[] = [];
+  const werte = platzhalterWerte(data, project, ph);
+  const nummern = kapitelNummern(ph.abschnitte);
+  const stelleVon = (a: PflichtenheftAbschnitt) => `Kapitel ${nummern.get(a.id)} „${a.titel.trim() || 'ohne Titel'}“`;
+
+  // Leere Werte, die ein Text verwendet – je Feld eine Zeile mit allen Stellen
+  const leer = new Map<string, { ziel: PruefZiel; stellen: string[] }>();
+  for (const t of textStellen(ph)) {
+    for (const k of new Set(platzhalterIn(t.text))) {
+      const feld = PRUEF_FELD[k];
+      if (!feld || werte[k]?.trim()) continue;
+      const eintrag = leer.get(feld.feld) ?? { ziel: { art: feld.ziel }, stellen: [] };
+      if (!eintrag.stellen.includes(t.stelle)) eintrag.stellen.push(t.stelle);
+      leer.set(feld.feld, eintrag);
+    }
+  }
+  for (const [feld, e] of leer) {
+    const wo = e.stellen.join(', ');
+    punkte.push({
+      schluessel: `leer:${feld}`,
+      text:
+        e.ziel.art === 'funktionen'
+          ? `Projektleitung: Niemand füllt die Funktion „${ROLLE_PL}“ aus, verwendet wird sie in ${wo}.`
+          : `${e.ziel.art === 'projektdaten' ? 'Projektdaten' : 'Stammdaten'}: „${feld}“ ist leer, wird aber verwendet – ${wo}.`,
+      ziel: e.ziel,
+    });
+  }
+
+  // Abschnitte ohne Person
+  for (const a of ph.abschnitte) {
+    const niemand =
+      a.art === 'ansprechpartner'
+        ? ansprechpartnerZeilen(data, project, a, ph).zeilen.length === 0
+        : a.art === 'plm' && plmKontakte(data, project, a).length === 0;
+    if (niemand) {
+      punkte.push({
+        schluessel: `niemand:${a.id}`,
+        text: `${stelleVon(a)}: Noch niemand benannt${a.art === 'ansprechpartner' ? ' – gedruckt steht „Noch nicht benannt.“' : ''}.`,
+        ziel: { art: 'abschnitt', id: a.id },
+      });
+    }
+  }
+
+  // Ansprechpartner ohne Telefon und E-Mail – je Person einmal, mit allen Kapiteln
+  const ohne = new Map<ID, { c: Contact; stellen: string[] }>();
+  for (const a of ph.abschnitte) {
+    const personen =
+      a.art === 'ansprechpartner'
+        ? ansprechpartnerZeilen(data, project, a, ph).zeilen.flatMap((z) => z.kontakte)
+        : a.art === 'plm'
+          ? plmKontakte(data, project, a)
+          : [];
+    for (const c of personen) {
+      if (c.telefon.trim() || c.mobil.trim() || c.email.trim()) continue;
+      const eintrag = ohne.get(c.id) ?? { c, stellen: [] };
+      if (!eintrag.stellen.includes(stelleVon(a))) eintrag.stellen.push(stelleVon(a));
+      ohne.set(c.id, eintrag);
+    }
+  }
+  for (const { c, stellen } of ohne.values()) {
+    punkte.push({
+      schluessel: `erreichbar:${c.id}`,
+      text: `Ansprechpartner ${personName(c) || 'ohne Namen'}: Telefon und E-Mail fehlen – ${stellen.join(', ')}.`,
+      ziel: { art: 'funktionen' },
+    });
+  }
+
+  // Workflows der Anlage, die es nicht mehr gibt
+  const anlage = anlagenNummer(ph.abschnitte);
+  for (const w of ph.workflows) {
+    if (data.templates.some((t) => t.id === w.workflowId)) continue;
+    punkte.push({
+      schluessel: `workflow:${w.workflowId}`,
+      text: `Anlage ${anlage}.1: Den Workflow „${w.titel.trim() || 'ohne Titel'}“ gibt es nicht mehr – er erscheint nicht im Pflichtenheft.`,
+      ziel: { art: 'anlagen' },
+    });
+  }
+
+  // Code des Projekts in der Plancodierung
+  const code = projektCodeFehlt(ph.plancodierung);
+  if (code) {
+    punkte.push({
+      schluessel: 'projektcode',
+      text:
+        code.grund === 'muster'
+          ? `Plancodierung: Als Code des Projekts steht noch „${MUSTER_PROJEKTCODE}“ aus dem Muster-Pflichtenheft – bitte in der Kategorie „Projekt“ den Code dieses Projekts eintragen; erst dann prüft die Planliste die erste Stelle.`
+          : 'Plancodierung: Der Code des Projekts fehlt (gedruckt steht „…“) – bitte in der Kategorie „Projekt“ als Beispiel und im Katalog eintragen; erst dann prüft die Planliste die erste Stelle.',
+      ziel: { art: 'plancodierung' },
+    });
+  }
+
+  // Besetzt, aber in keinem Abschnitt
+  for (const l of besetztOhneAbschnitt(data, project, ph)) {
+    punkte.push({
+      schluessel: `luecke:${norm(l.name)}`,
+      text: `Besetzt, aber in keinem Abschnitt: ${l.name} (${l.personen.map(personName).join(', ')})`,
+      ziel: { art: 'luecke', name: l.name },
+    });
+  }
+
+  // Verweise auf entfallene Kapitel
+  for (const t of entfalleneVerweise(ph)) {
+    punkte.push({
+      schluessel: `verweis:${t.abschnittId ?? t.stelle}`,
+      text: `${t.stelle}: Verweis auf ein Kapitel, das es nicht mehr gibt – gedruckt steht „${KAPITEL_ENTFALLEN}“ statt der Nummer.`,
+      ziel: zielDerStelle(t),
+    });
+  }
+  return punkte;
 }
 
 export type UnterschriftArt = 'aufgestellt' | 'freigegeben' | 'geaendert';
