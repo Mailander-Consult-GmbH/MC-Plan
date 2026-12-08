@@ -68,7 +68,7 @@ export function App() {
 
   // Ohne Markierung zeigen Übersicht und Fristenliste alle Projekte (sichtbareProjekte)
   const keinesMarkiert = !markierte.some((p) => p.markiert);
-  const kopf = kopfzeile(route, projekt?.name, lauf?.name, keinesMarkiert);
+  const kopf = kopfzeile(route, projekt?.name, lauf?.name, keinesMarkiert, projekt?.nummer);
 
   return (
     <div className={`app ${leiste.eingeklappt ? 'leiste-zu' : ''}`}>
@@ -374,11 +374,13 @@ function NichtGefunden({ onZurueck }: { onZurueck: () => void }) {
   );
 }
 
+/** Titel und Unterzeile der Kopfzeile; im Projekt steht über dem Namen die Projektnummer (leer: keine Unterzeile). */
 function kopfzeile(
   route: Route,
   projektName?: string,
   laufName?: string,
   keinesMarkiert = false,
+  projektNummer?: string,
 ): { titel: string; sub?: string } {
   switch (route.view) {
     case 'dashboard':
@@ -401,7 +403,7 @@ function kopfzeile(
     case 'terminrechner':
       return { titel: 'Terminrechner', sub: 'Späteste Übergabe und Ende des Planlaufs aus den Fristen' };
     case 'projekt':
-      return { titel: projektName ?? 'Projekt', sub: 'Projektarbeitsbereich' };
+      return { titel: projektName ?? 'Projekt', sub: projektNummer?.trim() || undefined };
     case 'planlauf':
       return { titel: laufName ?? 'Planlauf', sub: projektName };
     default:

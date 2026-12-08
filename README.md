@@ -1309,7 +1309,15 @@ stehen ablehnender Bericht und Grund, wenn sie beim Erledigen erfasst wurden), m
 der Verzug einer Ausführung von Hand auf die Seiten verteilen (Grund Pflicht) und mit **Basis neu
 festlegen …** der Basisplan erneuern (Grund Pflicht). **Nachweis als Excel** gibt die Blätter
 *Ausführungen*, *Verzug je Seite*, *Erinnerungen* (E-Mails und Vermerke mit Art, Tag, Text und
-Wiedervorlage) und *Protokoll* aus.
+Wiedervorlage) und *Protokoll* aus. **Nachweis als PDF** fragt
+zuerst im Dialog *Terminnachweis als PDF*, welche Kapitel hinein sollen (leere stehen nicht zur
+Wahl; abgewählte bleiben abgewählt, solange die Seite offen ist), und öffnet mit **PDF erstellen**
+den Druckdialog (A4 quer, Dateiname wie die Excel-Datei, oben rechts auf jeder Seite das Logo von
+Mailänder Consult): oben der Nachweis wie in der Karte – *Übersicht* (Kennzahlen, Hinweise),
+*Verzug je Ausführung* mit denselben Abzeichen (aufgefangene Posten und Zeitgewinne auf Wunsch,
+vorgewählt, wenn sie in der Karte aufgeklappt sind), *Ursache der Nacharbeit* und *Basisplan* –,
+darunter die Tabellen *Ausführungen*, *Erinnerungen* und *Protokoll*; gestaltet wie der PDF-Export
+der Planläufe.
 
 **Verzug im Projekt:** Die Karte unter der Planlaufliste (Reiter *Planläufe*) fasst die
 Terminnachweise der aktuellen Planläufe eines Projekts zusammen – mit den Kennzahlen **Größter
@@ -1624,7 +1632,8 @@ Code im Katalog hat (`projektCodeFehlt` in `domain/plancodierung.ts`).
   in der Regel im Projektnamen, auch in der Einleitung; Fahrweg: Projektnummer, Projektname und
   Streckenabschnitte), ein Bild (wird auf höchstens 1600 px Breite
   verkleinert) und die Zeilen **Aufgestellt** und **Freigegeben** mit Ort, Datum, Funktion (OE) und
-  Name. Leere Felder füllt KaPlan vor (grau im Feld): aufgestellt vom Planlaufmanagement (eigener
+  Name. Leere Felder füllt KaPlan vor (als Vorschlag in Schriftfarbe im leeren Feld – wer etwas
+  einträgt, ersetzt ihn): aufgestellt vom Planlaufmanagement (eigener
   Kontakt, „PLM, Firma“, Datum der ersten Ausgabe), freigegeben von der Projektleitung („OE,
   Firma“); der Ort kommt aus der letzten Zeile der Anschrift. **Zuletzt geändert** wird nicht
   eingetragen: Die Zeile erscheint ab der zweiten Ausgabe mit dem Datum der jüngsten und der
@@ -2287,13 +2296,14 @@ Eine schlichte Liste für sich selbst, unabhängig von den Protokollen – als H
 **To-Do-Liste** in der Seitenleiste über alle Aufgaben und als Reiter **To-Dos** im Projekt mit
 dessen Aufgaben. In der Seitenleisten-Ansicht steht **je Projekt eine Karte** (wie die Phasen der
 Baubetriebsplanung; nach Projektnummer, zuletzt **Ohne Projekt**), im Projekt-Reiter nur die des
-Projekts. Die Karten sind schlank: im Kopf nur das Projekt und der blaue Knopf **Neues To-Do**,
-darunter die Aufgaben in engen Zeilen. Die Liste wird **fortgeschrieben**: **Neues To-Do** öffnet
-unter den Aufgaben der Karte die Zeile für die nächste (**Neue Aufgabe …**, auf Wunsch mit
+Projekts. Die Karten sind schlank: im Kopf nur das Projekt und rechts das blaue **+** (*Neues
+To-Do*) – so groß wie der Erledigt-Haken und genau über der Spalte der Haken –, darunter die
+Aufgaben in engen Zeilen. Die Liste wird **fortgeschrieben**: Das **+** öffnet unter den Aufgaben
+der Karte die Zeile für die nächste (**Neue Aufgabe …**, auf Wunsch mit
 Fälligkeit, **Hinzufügen** oder Eingabetaste) – sie gehört zum Projekt der Karte, bleibt nach dem
 Aufnehmen für die nächste offen und schließt mit Escape oder dem Kreuz. Hat ein Projekt noch keine
 Karte, öffnet **Aufgabe zu weiterem Projekt …** unter den Karten eine, gleich mit offener
-Eingabezeile. Im Filter **Erledigt** gibt es kein *Neues To-Do* und keine leere Karte *Ohne
+Eingabezeile. Im Filter **Erledigt** gibt es kein **+** und keine leere Karte *Ohne
 Projekt*.
 
 Die **Reihenfolge der Karten** bestimmt man selbst: Am **Kopf** einer Karte – überall außer auf
@@ -2302,7 +2312,7 @@ Tastaturfokus, verschieben ihn die Pfeiltasten um einen Platz. Eine Karte mit Au
 da; eine Projektkarte, deren letzte offene Aufgabe erledigt oder gelöscht ist, verschwindet von
 selbst. Die Karte *Ohne Projekt* steht immer da, auch leer – zum Eintragen. **Leer** bleiben kann
 sonst nur eine über *Aufgabe zu weiterem Projekt …* geöffnete Projektkarte – sie zeigt im Kopf das
-Kreuz **Leere Karte entfernen** (nicht, solange ihre Eingabezeile offen ist). Entfernt bleibt sie
+Kreuz **Leere Karte entfernen** links neben dem **+** (nicht, solange ihre Eingabezeile offen ist). Entfernt bleibt sie
 weg, bis sie wieder Aufgaben zeigt oder unter *Aufgabe zu weiterem Projekt …* gewählt wird.
 Reihenfolge und entfernte Karten bleiben gespeichert (auch in der Sicherung). Im Projekt-Reiter gibt
 es beides nicht – dort steht nur die eine Karte.
@@ -2316,13 +2326,14 @@ oder in den nächsten 7 Tagen), **Erledigt**, **Alle**, dazu nach Projekt (auch 
 und eine Suche; was in der Ansicht **Wichtig** neu eingetragen wird, ist wichtig. Ein Klick auf
 eine Zeile öffnet die Aufgabe zum Bearbeiten (Aufgabe, Projekt – ein anderes Projekt verschiebt
 sie in dessen Karte –, Fällig am, Notiz, wichtig, erledigt) und Löschen. Aufgaben aus einem
-Protokoll kommen über **In die To-Do-Liste** im Protokoll (siehe dort). Neben dem Haken einer
-erledigten Aufgabe löscht ein **Papierkorb** sie sofort; im Filter **Erledigt** löscht **Erledigte
+Protokoll kommen über **In die To-Do-Liste** im Protokoll (siehe dort). Vor dem Haken einer
+erledigten Aufgabe löscht ein **Papierkorb** sie sofort – so bleiben alle Haken in einer Spalte; im Filter **Erledigt** löscht **Erledigte
 löschen** nach einer Rückfrage alle erledigten der Ansicht (nach Projektauswahl und Suche, im
 Projekt-Reiter die des Projekts). Der Zähler am Menüpunkt nennt die fälligen und überfälligen
 Aufgaben – rot wie die Zähler der Projekte im Planlaufmanagement. Wird ein Projekt gelöscht,
 bleiben seine Aufgaben ohne Projekt stehen. Schmal stehen Stern und Text oben, Termin, Status,
-Pfeile, Haken und Papierkorb darunter; *Neues To-Do* bleibt rechts neben dem Projektnamen.
+Pfeile, Papierkorb und Haken darunter – bei erledigten Aufgaben statt des Termins nur „Erledigt
+am …“ –; das **+** bleibt rechts neben dem Projektnamen über den Haken.
 
 Die Listen bewegen sich wie die Menüleiste: Erledigt ist der Haken grün gefüllt und springt kurz
 auf, der Text wird durchgestrichen; die Zeile bleibt noch einen Augenblick an ihrem Platz – ein
@@ -2610,7 +2621,8 @@ src/
     BereichWechsel.tsx  Rückweg aus einem Bereich zur Bereichsauswahl
   shared/        Bausteine ohne fachlichen Bezug – von keinem Bereich abhängig
     ui.tsx       Karten, Felder, Dialoge (Modal: Fokus, Tab, Escape, Fokus zurück), Segmented
-                 Controls (die gewählte Option mit aria-pressed), alsKnopf, alsKlickZeile
+                 Controls (die gewählte Option mit aria-pressed), Reiter (.tabs mit gleitender
+                 Fläche), alsKnopf, alsKlickZeile
                  (anklickbare Zeilen als Tab-Halt), beiEnter (Eingabetaste im Dialogfeld) …
     icons.tsx    Symbole (Lucide) unter den fachlichen Namen der Anwendung (Icon); iconSvg mit
                  eigenen Strichzeichnungen für die Druckfassungen
@@ -2847,10 +2859,17 @@ Menüleiste, die selbst eine Karte ist:
   Überschriften in mittlerer Stärke, Beschriftungen klein und gedämpft, keine Versalien.
 * **Formen:** Knöpfe, Kennzeichen, Suchfeld, Reiter und Segmente sind Pillen; Felder haben 12 px
   Rundung.
+* **Eingabefelder:** Grau steht nur ein Platzhalter, der Beispiel oder Hinweis ist und beim Tippen
+  verschwindet. Ein Vorschlag, der ohne Eingabe gilt – im Pflichtenheft die Unterschriften aus den
+  Kontakten und die Bezeichnungen der Ansprechpartner-Zeilen und Gewerke, im Workflow-Editor die
+  Antworten „Ja“/„Nein“, im Terminnachweis die Tage „0“ –, steht in Schriftfarbe wie ein
+  Eintrag (`vorschlag` an `TextInput`). Gesperrte Felder (etwa der Projektname im Assistenten des
+  Pflichtenhefts) zeigen ihren Wert ebenfalls in Schriftfarbe, auf grauer Fläche.
 * **Symbole:** Lucide-Icons (`lucide-react`) über `Icon` in `src/shared/icons.tsx`.
 * **Bewegung** (`framer-motion`, `src/shared/bewegung.tsx`): Anklickbare Karten und Kennzahlen
   heben sich beim Überfahren an, Kennzahlen zählen hoch, Fortschrittsbalken wachsen, die Fläche des
-  aktiven Menüpunkts und des gewählten Segments gleitet zur neuen Wahl, Ansichten blenden ein.
+  aktiven Menüpunkts, des gewählten Segments und des gewählten Reiters (etwa im Projekt von
+  „Planläufe“ zu „Pflichtenheft“) gleitet zur neuen Wahl, Ansichten blenden ein.
   Einträge einer Liste blenden ein und aus und gleiten an ihren neuen Platz, ein Haken oder Stern
   springt beim Umschalten kurz auf, und Karten lassen sich am Kopf per Ziehen umordnen (bisher in
   den To-Do-Listen der Projektsteuerung). Wer

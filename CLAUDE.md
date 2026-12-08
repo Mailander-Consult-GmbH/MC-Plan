@@ -199,6 +199,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   (Symbol aus dem `icon`-Zeichen: „i“, „!“, „✓“), `EmptyState` (Symbol in runder, zart blauer
   Fläche), `Search` (Pille), `Segmented` (blaue Fläche gleitet; die Beschriftung darf ein Element sein, etwa
   mit `max-sm:hidden` für eine kürzere Fassung in der schmalen Ansicht), `Modal`, `ConfirmDialog`.
+* **Eingabefelder:** Ein grauer `placeholder` ist nur Beispiel oder Hinweis. Gilt ein Wert, wenn
+  nichts eingetragen ist (Vorbelegung aus Kontakten, Katalog oder Vorgabe), steht er als
+  `vorschlag` an `TextInput` (bzw. `EntwurfFeld`; an einem eigenen `<input>` die Klasse
+  `input vorschlag`) – in Schriftfarbe, nicht grau. Gesperrte Felder (`:disabled`) zeigen ihren
+  Wert in Schriftfarbe auf `--bg-subtle`, nicht blass (beides in `global.css`).
 * **Knöpfe:** `.btn` weiße Pille mit feiner Linie, `.btn-primary` blaue Pille – **ein** Hauptknopf
   je Ansicht –, `.btn-ghost`, `.btn-outline`, `.btn-icon` (rund). Löschen: der Auslöser ist
   `.btn-danger` (rote Schrift), die Bestätigung `.btn-primary.btn-rot` (rot gefüllt) – nicht per
@@ -213,7 +218,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   am Symbol) – auch die der markierten Projekte, unter einer Trennlinie statt der Überschrift –,
   `KaPlanZeichen` (das Symbol des Logos allein), die Initialen der angemeldeten Person und der
   Bereichswechsel; Sicherungsknöpfe und Texte entfallen.
-* `.tabs` sind Pillen, die gewählte blau; `.badge` mit Ton (`green`, `orange`, `red`, `blue`,
+* `.tabs` sind Pillen, die gewählte blau – gebaut mit `Reiter` (`ui.tsx`, auch für filternde
+  Reiter wie `ArtReiter`: `gedrueckt`, `gruppe`), nicht von Hand; `.badge` mit Ton (`green`, `orange`, `red`, `blue`,
   `purple`, `gelb`); Ampelpunkt `.dot`; Stern der Projektmarkierung `Icon name="stern"` in `.stern`.
 * **Funktionslisten** (Einstellungen → Funktionen und die Listen in den Projekten, in
   Planlaufmanagement und Projektsteuerung gleich): erste Ebene die Art der Funktion über
@@ -255,7 +261,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   `hoverLift` an einem `motion`-Element – das dann die Klasse `bewegt` trägt, damit keine
   CSS-Transition dagegenläuft – oder die Klasse `.card-click`.
 * Zahlen **zählen hoch** (`Zaehler`), Balken **wachsen** (`BalkenFuellung`), die Fläche des aktiven
-  Menüpunkts und des gewählten Segments **gleitet** (`layoutId`), eine Ansicht **blendet ein**
+  Menüpunkts, des gewählten Segments und des gewählten Reiters **gleitet** (`layoutId`, je Gruppe
+  eine eigene Kennung über `useId`), eine Ansicht **blendet ein**
   (`Einblenden` – nur über die Deckkraft: Eine Verschiebung an einem Vorfahren machte ihn zum
   Bezug der fest positionierten Dialoge in der Ansicht).
 * Einträge einer Liste (Tabellenzeilen, Karten) **kommen, gehen und gleiten**: `listenEintrag` an
@@ -625,7 +632,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     „Zuletzt geändert“ und Änderungsindex entstehen allein daraus, nicht von Hand; ein Vorabzug
     druckt nur, gekennzeichnet, und vermerkt nichts), Druckfassung
     (`pflichtenheftHtml`, eigene helle Gestaltung; das Logo oben rechts auf jeder Seite steht als
-    `data:`-Adresse aus `bildAlsDatenUrl` im Seitenrand `@top-right` – nur so lässt sich ein Bild
+    `data:`-Adresse aus `bildAlsDatenUrl` im Seitenrand `@top-right` – `logoImSeitenrand` mit
+    `DRUCK_LOGO` aus `src/shared/print.ts`, ebenso im Terminnachweis als PDF; nur so lässt sich ein Bild
     dort in der Größe festlegen, und es ist beim Druck schon geladen; die Querformatseiten haben
     dafür oben 17 mm Rand; Dateiname `pflichtenheftDateiname`, gesetzt über `druckeHtml` mit
     `titelAlsDateiname` – Chrome und Edge nehmen den Titel des Fensters, nicht den des
@@ -809,8 +817,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   `lib/router.ts` – so öffnen die Kacheln der Übersicht sie); ein gelöschtes
   Projekt lässt seine Aufgaben ohne Projekt stehen. Sie zeigt je Projekt eine schlanke Karte
   (`TodoGruppe`: Kopf ohne Zahlen, die Eingabezeile unter den vorhandenen Aufgaben erst nach
-  „Neues To-Do“ – auf Wunsch ein blauer Knopf je Karte, bewusst abweichend von „ein Hauptknopf je
-  Ansicht“; Karten am Kopf umordnen, eine leere Projektkarte über „Leere Karte entfernen“
+  dem „+“ (Neues To-Do) – auf Wunsch ein blauer Knopf je Karte, bewusst abweichend von „ein
+  Hauptknopf je Ansicht“, nur mit dem Symbol, in Form und Größe wie der Erledigt-Haken und ganz
+  rechts im Kopf genau über der Spalte der Haken (`ps-neu-knopf`; was im Kopf dazukommt, steht
+  links davon); Karten am Kopf umordnen, eine leere Projektkarte über „Leere Karte entfernen“
   entfernen – „Ohne Projekt“ steht immer da und hat das Kreuz auf Wunsch nicht, ein Ausblenden
   von Karten mit Aufgaben gibt es auf Wunsch nicht mehr; gespeichert in
   `todoKarten` – Reihenfolge allein über `kartenOrdnen`/`kartenEinreihen` in `domain/todos.ts`);
@@ -818,8 +828,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   (`todosTauschen`), nicht sortiert. Aus dem Protokoll übernimmt `todosAusProtokoll`
   (`todoAusAufgabe` mit `herkunft`); ob eine Aufgabe schon dort ist, sagt allein `inTodoListe` –
   den Status gleicht nichts ab. Erledigt wird in der To-Do-Liste mit
-  `ErledigtHaken` (`components/erledigen.tsx`, der kleine Haken des Planlaufmanagements; daneben
-  bei erledigten der Papierkorb, im Filter „Erledigt“ „Erledigte löschen“ über `todosLoeschen`); eine
+  `ErledigtHaken` (`components/erledigen.tsx`, der kleine Haken des Planlaufmanagements; davor
+  bei erledigten der Papierkorb – der Haken bleibt der letzte Knopf der Zeile, unter dem „+“ –, im Filter „Erledigt“ „Erledigte löschen“ über `todosLoeschen`); eine
   Zeile, die dadurch die Auswahl verlässt, hält `useNachlauf` kurz an ihrem Platz – gespeichert
   wird sofort, nicht erst danach. Die Klasse `ps-haken` gehört dem Kästchen „erledigt“ im
   Protokolleditor; der Knopf heißt `ps-erledigt-haken`. Der Zähler an „To-Do-Liste“ in der

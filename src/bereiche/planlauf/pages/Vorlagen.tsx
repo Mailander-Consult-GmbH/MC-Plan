@@ -29,6 +29,7 @@ import {
   Modal,
   Select,
   TextInput,
+  Reiter,
 } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import {
@@ -56,14 +57,14 @@ export function Vorlagen() {
 
   return (
     <div className="stack">
-      <div className="tabs">
-        <button type="button" className={seite === 'mail' ? 'active' : ''} onClick={() => setSeite('mail')}>
-          E-Mail-Texte
-        </button>
-        <button type="button" className={seite === 'listen' ? 'active' : ''} onClick={() => setSeite('listen')}>
-          Excel-Vorlagen
-        </button>
-      </div>
+      <Reiter<Seite>
+        wahl={seite}
+        onWahl={setSeite}
+        optionen={[
+          { wert: 'mail', label: 'E-Mail-Texte' },
+          { wert: 'listen', label: 'Excel-Vorlagen' },
+        ]}
+      />
 
       {seite === 'listen' ? (
         <>
@@ -269,14 +270,15 @@ Mit freundlichen Grüßen
       }
     >
       <div className="vl-editor" data-ansicht={ansicht}>
-        <div className="tabs vl-umschalter">
-          <button type="button" className={ansicht === 'bearbeiten' ? 'active' : ''} onClick={() => setAnsicht('bearbeiten')}>
-            Bearbeiten
-          </button>
-          <button type="button" className={ansicht === 'vorschau' ? 'active' : ''} onClick={() => setAnsicht('vorschau')}>
-            Vorschau
-          </button>
-        </div>
+        <Reiter
+          className="vl-umschalter"
+          wahl={ansicht}
+          onWahl={setAnsicht}
+          optionen={[
+            { wert: 'bearbeiten', label: 'Bearbeiten' },
+            { wert: 'vorschau', label: 'Vorschau' },
+          ]}
+        />
 
         <div className="vl-bearbeiten">
           <section className="vl-gruppe">

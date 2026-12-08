@@ -811,7 +811,17 @@
   border-color: var(--fokus);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
-.input:disabled, .select:disabled, .textarea:disabled { opacity: 0.6; }
+/* Grau ist allein der Platzhalter, der nur ein Beispiel oder Hinweis ist. Ein Vorschlag, der ohne
+   Eingabe gilt (`vorschlag` an `TextInput`), steht in Schriftfarbe; ein gesperrtes Feld zeigt
+   seinen Wert ebenso in Schriftfarbe, gesperrt ist es an der grauen Fläche */
+.input.vorschlag::placeholder, .textarea.vorschlag::placeholder { color: var(--text); opacity: 1; }
+.input:disabled, .select:disabled, .textarea:disabled {
+  background: var(--bg-subtle);
+  color: var(--text);
+  -webkit-text-fill-color: var(--text);
+  opacity: 1;
+  cursor: not-allowed;
+}
 .textarea { resize: vertical; min-height: 90px; line-height: 1.5; }
 .textarea.mono { font-family: var(--font-mono); font-size: 12.5px; }
 .select { appearance: none; padding-right: 30px;
@@ -1351,9 +1361,11 @@
 .mail-vorschau { white-space: pre-wrap; font-family: inherit; font-size: 13.5px; margin: 10px 0 0; color: var(--text-secondary); }
 
 /* Seitenauswahl als Pillen: die gewählte blau (in der Vorlage ist der gewählte Tag dunkel).
-   Umbricht bei Platzmangel, statt zu scrollen */
+   Umbricht bei Platzmangel, statt zu scrollen. Die blaue Fläche gleitet zum neuen Reiter
+   (Reiter in ui.tsx, .tabs-aktiv); von Hand gebaute Reiter ohne sie färben den Knopf selbst */
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .tabs button {
+  position: relative;
   border: none; background: none;
   padding: 7px 15px;
   border-radius: 999px;
@@ -1364,7 +1376,10 @@
   transition: color 0.15s ease, background 0.15s ease;
 }
 .tabs button:hover { color: var(--text); background: var(--bg-hover); }
-.tabs button.active, .tabs button.active:hover { color: var(--auf-accent); background: var(--accent-verlauf); }
+.tabs button.active, .tabs button.active:hover { color: var(--auf-accent); background: none; }
+.tabs-aktiv { position: absolute; inset: 0; border-radius: 999px; background: var(--accent-verlauf); }
+.tabs-text { position: relative; }
+.tabs button.active:not(:has(.tabs-aktiv)) { background: var(--accent-verlauf); }
 
 .drop-zone {
   border: 1.5px dashed var(--separator-strong);

@@ -16,7 +16,7 @@
  */
 import { funktionsSchluessel } from '../../../gemeinsam/register';
 import { formatDate } from '../../../shared/dates';
-import { DRUCK_SCHRIFT, html } from '../../../shared/print';
+import { DRUCK_LOGO, DRUCK_SCHRIFT, html, logoImSeitenrand } from '../../../shared/print';
 import { ablaufDiagrammSvg } from './ablaufDiagramm';
 import { plancodierungHtml } from './plancodierung';
 import { standardVorlage } from './pflichtenheftVorlagen';
@@ -653,7 +653,7 @@ function anlagenKopf(nummer: string, titel: string, zeilen: [string, string]): s
 }
 
 /** Logo oben rechts auf jeder Seite (dasselbe wie im Kopf der Protokolle der Projektsteuerung), Datei unter `public/`. */
-export const PFLICHTENHEFT_LOGO = 'logos/Druck_Mailaender_Consult.png';
+export const PFLICHTENHEFT_LOGO = DRUCK_LOGO;
 
 /** Vorgeschlagener Dateiname der PDF: „Pflichtenheft_<Projektname>“, Leerraum als „_“. */
 export function pflichtenheftDateiname(project: Project, vorabzug = false): string {
@@ -882,8 +882,7 @@ function seitenrandHtml(logo: string): string {
   @page pc-quer { margin-top: 17mm; }
   ${
     bild
-      ? `@page { @top-right { content: ""; width: 60mm; background-image: ${bild}; background-repeat: no-repeat;
-    background-position: right center; background-size: auto 8mm; } }
+      ? `${logoImSeitenrand(logo)}
   @media screen {
     body > section { position: relative; }
     body > section::before { content: ""; position: absolute; top: 6mm; right: 18mm; width: 60mm; height: 8mm;

@@ -66,7 +66,7 @@ export function App() {
     setMenuOffen(false);
   };
 
-  const kopf = kopfzeile(route, projekt?.name, protokoll ? bezeichnung(protokoll) : undefined);
+  const kopf = kopfzeile(route, projekt?.name, protokoll ? bezeichnung(protokoll) : undefined, projekt?.nummer);
 
   return (
     <div className={`app ${leiste.eingeklappt ? 'leiste-zu' : ''}`}>
@@ -325,7 +325,13 @@ function NichtGefunden({ onZurueck }: { onZurueck: () => void }) {
   );
 }
 
-function kopfzeile(route: Route, projektName?: string, protokollName?: string): { titel: string; sub?: string } {
+/** Titel und Unterzeile der Kopfzeile; im Projekt steht über dem Namen die Projektnummer (leer: keine Unterzeile). */
+function kopfzeile(
+  route: Route,
+  projektName?: string,
+  protokollName?: string,
+  projektNummer?: string,
+): { titel: string; sub?: string } {
   switch (route.view) {
     case 'uebersicht':
       return { titel: 'Übersicht', sub: 'Eigene To-Dos und Besprechungen aller Projekte' };
@@ -336,7 +342,7 @@ function kopfzeile(route: Route, projektName?: string, protokollName?: string): 
     case 'todos':
       return { titel: 'To-Do-Liste', sub: 'Eigene Aufgaben – auf Wunsch mit Projekt' };
     case 'projekt':
-      return { titel: projektName ?? 'Projekt', sub: 'Projektarbeitsbereich' };
+      return { titel: projektName ?? 'Projekt', sub: projektNummer?.trim() || undefined };
     case 'protokoll':
       return { titel: protokollName ?? 'Protokoll', sub: projektName };
   }

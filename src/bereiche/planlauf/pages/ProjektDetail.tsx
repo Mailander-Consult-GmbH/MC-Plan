@@ -1,5 +1,6 @@
 /** Projektarbeitsbereich mit Reitern für alle projektbezogenen Funktionen. */
 import { ArchivHinweis } from '../../../gemeinsam/ProjektBereiche';
+import { Reiter } from '../../../shared/ui';
 import type { Project } from '../domain/types';
 import type { ProjektTab, Route } from '../lib/router';
 import { RollenFunktionen } from './projekt/RollenFunktionen';
@@ -33,13 +34,7 @@ export function ProjektDetail({
   return (
     <div className="stack">
       <ArchivHinweis bereich="planlauf" lokaleId={project.id} />
-      <div className="tabs">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" className={t.id === tab ? 'active' : ''} onClick={() => gotoTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Reiter wahl={tab} onWahl={gotoTab} optionen={TABS.map((t) => ({ wert: t.id, label: t.label }))} />
 
       {tab === 'uebersicht' ? <Uebersicht project={project} gotoTab={gotoTab} oeffneLauf={oeffneLauf} /> : null}
       {tab === 'plaene' ? <Plaene project={project} oeffneLauf={oeffneLauf} /> : null}

@@ -552,8 +552,8 @@ bestätigen oder anders entscheiden.
 
 ### R-12 · Kleine Wortlaut-Unterschiede im Rahmen
 * **Art:** Wortlaut · **Aufwand:** klein · **Nutzen:** niedrig
-* **Heute:** Projekt in der Seitenleiste mal mit, mal ohne Nummer; Untertitel der Projektseite
-  („Projektarbeitsbereich“ / „Projekt“); drei Fassungen von „Nicht gefunden“; Tooltips der
+* **Heute:** Projekt in der Seitenleiste mal mit, mal ohne Nummer; drei Fassungen von „Nicht gefunden“
+  (der Untertitel der Projektseite ist inzwischen in allen Bereichen die Projektnummer); Tooltips der
   Sicherungsknöpfe nennen im Planlaufmanagement nicht, dass nur dieser Bereich gesichert wird.
 * **Vorschlag:** mit R-1 einmal festlegen und den Bereichsnamen einsetzen.
 * **Entscheidung:** ☐ mit R-1 erledigen · ☐ nicht umsetzen

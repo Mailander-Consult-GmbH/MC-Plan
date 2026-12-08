@@ -105,20 +105,26 @@ export function Field({
   );
 }
 
-export function TextInput({
-  value,
-  onChange,
-  ...rest
-}: {
+/** Eigenschaften von `TextInput` – auch für Felder, die es weiterreichen. */
+export type TextInputProps = {
   value: string;
   onChange: (v: string) => void;
-} & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+  /**
+   * Wert, der ohne Eingabe gilt (etwa aus den Kontakten oder dem Katalog): steht als Platzhalter
+   * in Schriftfarbe statt grau (`.input.vorschlag`) – ein grauer `placeholder` ist nur ein
+   * Beispiel oder Hinweis. Leer: es gilt `placeholder`.
+   */
+  vorschlag?: string;
+} & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>;
+
+export function TextInput({ value, onChange, vorschlag, ...rest }: TextInputProps) {
   return (
     <input
       className="input"
       value={value}
       onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
       {...rest}
+      {...(vorschlag ? { className: `${rest.className ?? 'input'} vorschlag`, placeholder: vorschlag } : null)}
     />
   );
 }
@@ -190,6 +196,53 @@ export function Select({
         ),
       )}
     </select>
+  );
+}
+
+/**
+ * Reiter als Pillen (`.tabs`): Die blaue Fläche des gewählten gleitet zum neuen –
+ * wie der aktive Menüpunkt (`NavAktiv`) und das gewählte Segment. Eigene Kennung
+ * je Gruppe, damit sie nur innerhalb dieser Reiter gleitet. Schmal brechen die
+ * Reiter um bzw. scrollen quer (`global.css`).
+ */
+export function Reiter<T extends string>({
+  wahl,
+  onWahl,
+  optionen,
+  className,
+  gruppe,
+  gedrueckt = false,
+}: {
+  wahl: T;
+  onWahl: (w: T) => void;
+  optionen: { wert: T; label: ReactNode; titel?: string }[];
+  /** Zusätzliche Klasse an `.tabs`. */
+  className?: string;
+  /** Name der Gruppe für Bildschirmleser (`role="group"`). */
+  gruppe?: string;
+  /** Reiter, die filtern: `aria-pressed` zeigt die Wahl. */
+  gedrueckt?: boolean;
+}) {
+  const flaeche = useId();
+  return (
+    <div className={className ? `tabs ${className}` : 'tabs'} {...(gruppe ? { role: 'group', 'aria-label': gruppe } : {})}>
+      {optionen.map((o) => {
+        const aktiv = o.wert === wahl;
+        return (
+          <button
+            key={o.wert}
+            type="button"
+            className={aktiv ? 'active' : ''}
+            title={o.titel}
+            aria-pressed={gedrueckt ? aktiv : undefined}
+            onClick={() => onWahl(o.wert)}
+          >
+            {aktiv ? <motion.span layoutId={flaeche} className="tabs-aktiv" transition={FEDER_STRAFF} /> : null}
+            <span className="tabs-text">{o.label}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
