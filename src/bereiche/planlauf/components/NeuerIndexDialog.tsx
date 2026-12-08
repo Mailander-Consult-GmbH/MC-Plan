@@ -205,7 +205,8 @@ export function useNeuerIndexFormular(
                     <div className="text-[12.5px] text-zweitrangig [overflow-wrap:anywhere]">{x.titel}</div>
                   ) : null}
                 </div>
-                <label className="flex items-center gap-2 text-[12.5px]">
+                {/* text-tinte: der getippte Index in Schriftfarbe – sonst erbte das Feld das Grau von `.field label` */}
+                <label className="flex items-center gap-2 text-[12.5px] text-tinte">
                   <span className="text-gedaempft">Neuer Index</span>
                   <TextInput
                     value={planIndex[x.id] ?? ''}

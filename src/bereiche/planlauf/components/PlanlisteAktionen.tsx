@@ -723,7 +723,8 @@ export function NeuerIndexSammelDialog({
                             {run.status === 'laufend' ? 'Planlauf läuft' : 'Planlauf abgeschlossen'}
                           </div>
                         </div>
-                        <label className="flex items-center gap-2 text-[12.5px]">
+                        {/* text-tinte: der getippte Index in Schriftfarbe – sonst erbte das Feld das Grau von `.field label` */}
+                        <label className="flex items-center gap-2 text-[12.5px] text-tinte">
                           <span className="text-gedaempft">{indexWorte(doc).neu}</span>
                           <TextInput
                             value={indizes[doc.id] ?? ''}
@@ -747,7 +748,7 @@ export function NeuerIndexSammelDialog({
                                 {planName(x)}
                                 <span className="text-zweitrangig"> · Index {x.index.trim() || 'ohne'}</span>
                               </div>
-                              <label className="flex items-center gap-2 text-[12.5px]">
+                              <label className="flex items-center gap-2 text-[12.5px] text-tinte">
                                 <span className="text-gedaempft">Neuer Index</span>
                                 <TextInput
                                   value={planIndizes[x.id] ?? ''}
