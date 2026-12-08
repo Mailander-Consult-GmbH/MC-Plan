@@ -24,6 +24,10 @@
  * die Person ohne Funktion hinterlegen. Sonst blieben die Funktionen, die die
  * Schritte meinen, unbesetzt, obwohl die Liste die Person nennt.
  *
+ * Eine Zeile ohne Gewerk legt bzw. besetzt die übergreifende Funktion – die
+ * Vorschau sagt es, wo die Bezeichnung im Projekt auch je Gewerk vorkommt oder
+ * neu ist (etwa „Planprüfer“ ohne Gewerk): Dann ist es oft ein Versehen.
+ *
  * Spalten wie im Planlisten-Import: Die Überschriften dürfen unter Titelzeilen
  * stehen (`kopfzeileFinden`), nicht erkannte nennt die Vorschau, „Spalten
  * zuordnen …“ ordnet sie von Hand zu (gemerkt je Projekt,
@@ -396,6 +400,18 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           }
         } else if (!eigeneFunktion) {
           hinweise.push('ohne Funktion – die Person wird nur im Projekt hinterlegt');
+        }
+        // Ohne Gewerk gilt die übergreifende Funktion. Gibt es die Bezeichnung im Projekt auch je Gewerk (etwa
+        // „Planprüfer“) oder ist sie neu, ist die leere Zelle oft ein Versehen – die Vorschau sagt es. Eine nur
+        // übergreifend geführte Funktion („Projektleitung“) und „Übergreifend“ in der Zelle sind gemeint.
+        if (
+          funktion &&
+          gewerk === null &&
+          !gewerkRoh &&
+          !gewaehlteRolle &&
+          (!findeRolle(funktion, null) || rollen.some((r) => r.gewerk !== null && gleich(r.name, funktion)))
+        ) {
+          hinweise.push(`ohne Gewerk – „${funktion}“ wird als übergreifende Funktion übernommen (gilt in jedem Gewerk ohne eigene Besetzung)`);
         }
 
         // Art der Funktion: optional, zählt nur für Funktionen, die der Import anlegt
