@@ -16,7 +16,13 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { laufUebernehmen, laufUeberfuehrt, planlaufName, schritteFuerNeuenLauf } from '../domain/engine';
+import {
+  laufUebernehmen,
+  laufUeberfuehrt,
+  planlaufName,
+  schritteFuerNeuenLauf,
+  zustaendigkeitenNachziehen,
+} from '../domain/engine';
 import {
   aenderungenAufLauf,
   schrittErgaenzen,
@@ -50,6 +56,8 @@ import {
   workflowsMitAlterBezeichnung,
 } from '../domain/bestand';
 import { funktionBesetzen, personErsetzen, type Besetzung, type Ersetzung } from '../domain/besetzung';
+import { eingangSollAendern, verzeichnisZuordnen, type EingangSollAenderung } from '../domain/planlisteAktionen';
+import { laufVergleiche, neueZustaendigkeiten, zustaendigkeitsText } from '../domain/zustaendigkeitsMeldung';
 import { basisplanFestlegen } from '../domain/simulation';
 import { laeufeMitAnderenRegeln, mailRegelnUebernehmen } from '../domain/mailRegeln';
 import { seedData } from '../domain/seed';
@@ -189,14 +197,20 @@ interface StoreValue {
   personErsetzen: (e: Omit<Ersetzung, 'neueId'>) => ID;
   /* Dokumente */
   addDocument: (d: Omit<PlanDocument, 'id'>) => ID;
-  updateDocument: (id: ID, patch: Partial<PlanDocument>) => void;
+  /**
+   * Ändert einen Eintrag. Liefert, wer danach offene Schritte seines Laufs hat,
+   * wenn sich das ändert – etwa mit einem anderen Gewerk („2 offene Schritte
+   * jetzt bei …“, zustaendigkeitsText); sonst einen leeren Text.
+   */
+  updateDocument: (id: ID, patch: Partial<PlanDocument>) => string;
   /**
    * Ändert einen Eintrag und berichtigt Name und Index seines aktuellen Planlaufs
    * (istAktuellerLauf) – „Nur berichtigen“ nach einem geänderten Index; der Lauf
    * selbst bleibt, wie er ist. Trat er an die Stelle eines Vorgängers (neuer
    * Index), geht dessen Vermerk „ersetzt durch …“ mit. Ein Schritt im Store.
+   * Liefert wie updateDocument den Wechsel der Zuständigkeit.
    */
-  eintragBerichtigen: (id: ID, patch: Partial<PlanDocument>) => void;
+  eintragBerichtigen: (id: ID, patch: Partial<PlanDocument>) => string;
   deleteDocument: (id: ID) => void;
   /**
    * Ordnet Einträge einem Planpaket zu (null = keinem). Pläne eines
@@ -204,8 +218,19 @@ interface StoreValue {
    * gewählten Einträge (ohne Pläne, deren Verzeichnis nicht gewählt ist).
    */
   dokumentePaketZuweisen: (ids: ID[], paketId: ID | null) => number;
-  /** Ändert Gewerk, Planungsphase u. a. mehrerer Einträge zugleich. */
-  dokumenteAendern: (ids: ID[], patch: EintragsPatch) => void;
+  /** Ändert Gewerk, Planungsphase u. a. mehrerer Einträge zugleich; liefert den Wechsel der Zuständigkeit (wie updateDocument). */
+  dokumenteAendern: (ids: ID[], patch: EintragsPatch) => string;
+  /**
+   * Setzt bzw. verschiebt das Eingang Soll gewählter Einträge, solange der erste
+   * Schritt ihres Laufs offen ist (eingangSollAendern). Liefert die Zahl der geänderten.
+   */
+  dokumenteEingangSoll: (ids: ID[], aenderung: EingangSollAenderung) => number;
+  /**
+   * Ordnet gewählte Pläne einem Planverzeichnis unter (null = Einzelpläne,
+   * verzeichnisZuordnen). Liefert die Zahl der geänderten Pläne und den Wechsel
+   * der Zuständigkeit.
+   */
+  dokumenteVerzeichnis: (ids: ID[], verzeichnisId: ID | null) => { geaendert: number; zustaendigkeit: string };
   /** Löscht mehrere Einträge samt Planläufen (siehe eintraegeLoeschen in domain/bestand.ts). */
   dokumenteLoeschen: (ids: ID[]) => void;
   /** Legt ein Planpaket an und ordnet ihm die gewählten Einträge zu (paketAnlegen). Liefert seine Kennung bzw. null, wenn die Auswahl nichts zuzuordnen enthält. */
@@ -472,6 +497,16 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
     return ergebnis;
   };
 
+  /**
+   * Führt eine Änderung aus und sagt, wer danach welche offenen Schritte hat
+   * (zustaendigkeitsText) – gerechnet auf dem aktuellen Stand wie mitErgebnis.
+   */
+  const mitZustaendigkeit = (aktion: (d: AppData, v: Vorgang) => AppData): string => {
+    const nachher = zustaendigkeitenNachziehen(aktion(data, vorgangJetzt(data)));
+    mutate(aktion);
+    return zustaendigkeitsText(neueZustaendigkeiten(laufVergleiche(data, nachher)), data.contacts);
+  };
+
   /** Ändert einen Schritt des laufenden Durchlaufs bzw. einen früheren Durchlauf (Historie). */
   const durchlaufAendern = (
     runId: ID,
@@ -675,9 +710,9 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
       mutate((d) => ({ ...d, documents: [...d.documents, { ...doc, id }] }));
       return id;
     },
-    updateDocument: (id, patch) => mutate((d) => ({ ...d, documents: upd(d.documents, id, patch) })),
+    updateDocument: (id, patch) => mitZustaendigkeit((d) => ({ ...d, documents: upd(d.documents, id, patch) })),
     eintragBerichtigen: (id, patch) =>
-      mutate((d) => {
+      mitZustaendigkeit((d) => {
         const bisher = d.documents.find((x) => x.id === id);
         if (!bisher) return d;
         const eintrag = { ...bisher, ...patch };
@@ -712,7 +747,18 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
       const { daten, zugeordnet } = paketZuweisen(d, ids, paketId);
       return { daten, ergebnis: zugeordnet };
     }),
-    dokumenteAendern: (ids, patch) => mutate((d) => eintraegeAendern(d, ids, patch)),
+    dokumenteAendern: (ids, patch) => mitZustaendigkeit((d) => eintraegeAendern(d, ids, patch)),
+    dokumenteEingangSoll: (ids, aenderung) =>
+      mitErgebnis((d) => {
+        const projekt = d.projects.find((p) => d.documents.some((x) => x.id === ids[0] && x.projectId === p.id));
+        const { daten, geaendert } = eingangSollAendern(d, ids, aenderung, projekt?.settings.feiertage ?? []);
+        return { daten, ergebnis: geaendert };
+      }),
+    dokumenteVerzeichnis: (ids, verzeichnisId) => {
+      const geaendert = verzeichnisZuordnen(data, ids, verzeichnisId).geaendert;
+      const zustaendigkeit = mitZustaendigkeit((d) => verzeichnisZuordnen(d, ids, verzeichnisId).daten);
+      return { geaendert, zustaendigkeit };
+    },
     paketAusAuswahl: (name, ids) => {
       const id = newId('doc');
       return mitErgebnis((d) => {

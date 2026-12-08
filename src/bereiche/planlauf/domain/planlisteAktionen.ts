@@ -1,0 +1,249 @@
+/**
+ * Sammelaktionen der Planliste für gewählte Pläne und Planverzeichnisse, die
+ * Planläufe berühren – als reine Funktionen für den Store und die Dialoge
+ * (`components/PlanlisteAktionen.tsx`):
+ *
+ * * „Eingang Soll …“: ein Datum setzen oder um n Arbeitstage verschieben
+ *   (`eingangSollAendern`) – nur, solange der erste Schritt des aktuellen
+ *   Planlaufs offen ist; danach bestimmt das Eingang Soll keinen Termin mehr
+ *   (`recalcSollDaten`). Was die Auswahl nicht ändert, sagt `eingangSollStand`.
+ * * „Planverzeichnis zuordnen …“: Pläne einem Planverzeichnis unterordnen
+ *   oder zu Einzelplänen machen (`verzeichnisZuordnen`) – wie im
+ *   Eintragsdialog: Ein Plan mit eigenem aktuellem Planlauf behält ihn, er
+ *   folgt dem Planpaket des Verzeichnisses (`verzeichnisStand`).
+ * * „Neuer Index …“ und „Workflow ändern …“ laufen über die Store-Aktionen
+ *   `neuerIndexStarten` bzw. `planlaufNeuStarten` je Eintrag; welche Einträge
+ *   dafür in Frage kommen, sagen `indexStand` und `neustartStand`,
+ *   den nächsten Index schlägt `naechsterIndex` vor.
+ *
+ * Wer danach offene Schritte übernimmt, sagt `domain/zustaendigkeitsMeldung.ts`.
+ */
+import { addDays } from '../../../shared/dates';
+import { istErledigt, verfolgen } from './ablauf';
+import {
+  hatEigenenPlanlauf,
+  istAktuellerLauf,
+  verzeichnisGebuendelt,
+  type AppData,
+  type ID,
+  type ISODate,
+  type PlanDocument,
+  type PlanRun,
+} from './types';
+import { aktuellerEigenerLauf } from './planlisteImport';
+import { paketVon } from './uebersicht';
+
+/** Gewählte Pläne und Planverzeichnisse in der Reihenfolge der Auswahl (Planpakete und Gelöschtes fallen weg). */
+export function gewaehlteEintraege(daten: AppData, ids: readonly ID[]): PlanDocument[] {
+  const nachId = new Map(daten.documents.map((d) => [d.id, d]));
+  return ids.map((id) => nachId.get(id)).filter((d): d is PlanDocument => Boolean(d && d.kind !== 'paket'));
+}
+
+/** Der aktuelle eigene Planlauf eines Eintrags – mitlaufende Pläne haben keinen (`aktuellerEigenerLauf`). */
+const eigenerLauf = (daten: AppData, doc: PlanDocument): PlanRun | undefined =>
+  aktuellerEigenerLauf(doc, daten.documents, daten.runs);
+
+/**
+ * Der erste Schritt des Laufs ist noch offen: Ein Schritt am Anfang des
+ * Verlaufs im ersten Durchlauf ist weder erledigt noch übersprungen – nur dann
+ * bestimmt das Eingang Soll seinen Termin (siehe `recalcSollDaten`).
+ */
+export function ersterSchrittOffen(run: Pick<PlanRun, 'steps'>): boolean {
+  const verlauf = verfolgen(run.steps);
+  return verlauf.schritte.some(
+    (s) =>
+      (verlauf.vorgaenger.get(s.id) ?? []).length === 0 &&
+      (s.durchlauf ?? 1) <= 1 &&
+      (s.blockDurchgang ?? 1) <= 1 &&
+      !istErledigt(s),
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Eingang Soll                                                        */
+/* ------------------------------------------------------------------ */
+
+/** Neues Eingang Soll: ein Datum oder eine Verschiebung um Arbeitstage (negativ = früher). */
+export type EingangSollAenderung = { art: 'datum'; datum: ISODate } | { art: 'verschieben'; tage: number };
+
+/** Warum ein gewählter Eintrag sein Eingang Soll behält. */
+export type EingangSollGrund = 'mitlaufend' | 'ordnet-nur' | 'erster-erledigt' | 'abgeschlossen' | 'ohne-datum';
+
+export const EINGANG_SOLL_GRUND: Record<EingangSollGrund, string> = {
+  mitlaufend: 'läuft im Planlauf des Verzeichnisses mit – maßgeblich ist dessen Eingang Soll',
+  'ordnet-nur': 'Planverzeichnis ohne eigenen Planlauf (Pläne einzeln)',
+  'erster-erledigt': 'erster Schritt schon erledigt',
+  abgeschlossen: 'Planlauf abgeschlossen',
+  'ohne-datum': 'ohne Eingang Soll – nichts zu verschieben',
+};
+
+/**
+ * Je gewähltem Eintrag das neue Eingang Soll oder warum es bleibt: Pläne, die
+ * im Lauf ihres Verzeichnisses mitlaufen, Planverzeichnisse mit einzeln
+ * laufenden Plänen, Einträge mit abgeschlossenem Lauf
+ * oder schon erledigtem ersten Schritt und – beim Verschieben – Einträge ohne
+ * Eingang Soll. Einträge ohne aktuellen Lauf erhalten das Datum für ihren
+ * nächsten Lauf. Verschoben wird in Arbeitstagen mit den freien Tagen des
+ * Projekts (`feiertage`).
+ */
+export function eingangSollStand(
+  daten: AppData,
+  ids: readonly ID[],
+  aenderung: EingangSollAenderung,
+  feiertage: ISODate[],
+): { doc: PlanDocument; neu: ISODate | null; grund: EingangSollGrund | null }[] {
+  return gewaehlteEintraege(daten, ids).map((doc) => {
+    if (!hatEigenenPlanlauf(doc, daten.documents)) {
+      return { doc, neu: null, grund: doc.kind === 'verzeichnis' ? 'ordnet-nur' : 'mitlaufend' };
+    }
+    const run = eigenerLauf(daten, doc);
+    if (run?.status === 'abgeschlossen') return { doc, neu: null, grund: 'abgeschlossen' };
+    if (run && !ersterSchrittOffen(run)) return { doc, neu: null, grund: 'erster-erledigt' };
+    if (aenderung.art === 'datum') return { doc, neu: aenderung.datum, grund: null };
+    if (!doc.eingangSoll) return { doc, neu: null, grund: 'ohne-datum' };
+    return { doc, neu: addDays(doc.eingangSoll, aenderung.tage, true, feiertage), grund: null };
+  });
+}
+
+/**
+ * Setzt bzw. verschiebt das Eingang Soll der gewählten Einträge (siehe
+ * `eingangSollStand`); die Termine ihrer Läufe rechnet der Store danach neu.
+ * Liefert den neuen Stand und die Zahl der geänderten Einträge.
+ */
+export function eingangSollAendern(
+  daten: AppData,
+  ids: readonly ID[],
+  aenderung: EingangSollAenderung,
+  feiertage: ISODate[],
+): { daten: AppData; geaendert: number } {
+  const neu = new Map<ID, ISODate>();
+  for (const s of eingangSollStand(daten, ids, aenderung, feiertage)) {
+    if (s.neu && s.neu !== s.doc.eingangSoll) neu.set(s.doc.id, s.neu);
+  }
+  if (neu.size === 0) return { daten, geaendert: 0 };
+  return {
+    daten: { ...daten, documents: daten.documents.map((d) => (neu.has(d.id) ? { ...d, eingangSoll: neu.get(d.id)! } : d)) },
+    geaendert: neu.size,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Planverzeichnis zuordnen                                            */
+/* ------------------------------------------------------------------ */
+
+/** Was die Zuordnung für einen gewählten Plan bedeutet. */
+export type VerzeichnisFolge =
+  /** Schon so zugeordnet bzw. schon Einzelplan. */
+  | 'unveraendert'
+  /** Behält seinen eigenen aktuellen Planlauf. */
+  | 'behaelt-lauf'
+  /** Läuft im Planlauf des Verzeichnisses mit. */
+  | 'laeuft-mit'
+  /** Läuft im Planlauf des Verzeichnisses mit, sobald dieser startet (das Verzeichnis hat noch keinen). */
+  | 'wartet'
+  /** Braucht einen eigenen Planlauf, hat aber keinen – zu starten im Eintragsdialog. */
+  | 'ohne-lauf';
+
+/**
+ * Je gewähltem Plan, was die Zuordnung zu `verzeichnisId` (null = Einzelplan)
+ * bedeutet; Planverzeichnisse der Auswahl bleiben außen vor (sie lassen sich
+ * keinem Verzeichnis unterordnen).
+ */
+export function verzeichnisStand(
+  daten: AppData,
+  ids: readonly ID[],
+  verzeichnisId: ID | null,
+): { doc: PlanDocument; folge: VerzeichnisFolge }[] {
+  const ziel = verzeichnisId ? daten.documents.find((d) => d.id === verzeichnisId && d.kind === 'verzeichnis') : undefined;
+  if (verzeichnisId && !ziel) return [];
+  return gewaehlteEintraege(daten, ids)
+    .filter((doc) => doc.kind === 'plan' && (!ziel || doc.projectId === ziel.projectId))
+    .map((doc) => {
+      if (doc.parentId === verzeichnisId) return { doc, folge: 'unveraendert' as const };
+      // Wie im Eintragsdialog: Ein aktueller Lauf des Plans bleibt seiner
+      if (daten.runs.some((r) => r.documentId === doc.id && istAktuellerLauf(r))) return { doc, folge: 'behaelt-lauf' as const };
+      // Ein herausgelöster Plan bleibt herausgelöst – auch ohne Lauf
+      if (!ziel || !verzeichnisGebuendelt(ziel) || doc.eigenerLauf) return { doc, folge: 'ohne-lauf' as const };
+      const zielLauf = daten.runs.some((r) => r.documentId === ziel.id && istAktuellerLauf(r));
+      return { doc, folge: zielLauf ? ('laeuft-mit' as const) : ('wartet' as const) };
+    });
+}
+
+/**
+ * Ordnet die gewählten Pläne dem Planverzeichnis `verzeichnisId` unter bzw.
+ * macht sie zu Einzelplänen (null). Wie im Eintragsdialog: Ein Plan mit
+ * eigenem aktuellem Lauf behält ihn (`eigenerLauf` in einem Verzeichnis), ein
+ * Plan folgt dem Planpaket seines Verzeichnisses, und ein Einzelplan behält
+ * das Paket, in dem er bisher stand. Liefert den neuen Stand und die Zahl der
+ * geänderten Pläne.
+ */
+export function verzeichnisZuordnen(
+  daten: AppData,
+  ids: readonly ID[],
+  verzeichnisId: ID | null,
+): { daten: AppData; geaendert: number } {
+  const ziel = verzeichnisId ? daten.documents.find((d) => d.id === verzeichnisId) : undefined;
+  const aendern = new Map<ID, PlanDocument>();
+  for (const { doc, folge } of verzeichnisStand(daten, ids, verzeichnisId)) {
+    if (folge === 'unveraendert') continue;
+    const behaelt = Boolean(ziel) && (doc.eigenerLauf || folge === 'behaelt-lauf');
+    aendern.set(doc.id, {
+      ...doc,
+      parentId: verzeichnisId,
+      paketId: ziel ? ziel.paketId : paketVon(daten.documents, doc),
+      eigenerLauf: behaelt ? true : undefined,
+    });
+  }
+  if (aendern.size === 0) return { daten, geaendert: 0 };
+  return { daten: { ...daten, documents: daten.documents.map((d) => aendern.get(d.id) ?? d) }, geaendert: aendern.size };
+}
+
+/* ------------------------------------------------------------------ */
+/* Neuer Index, Workflow ändern                                        */
+/* ------------------------------------------------------------------ */
+
+/** Gewählte Einträge mit aktuellem eigenem Planlauf – für sie gibt es einen neuen Index; die übrigen getrennt. */
+export function indexStand(
+  daten: AppData,
+  ids: readonly ID[],
+): { moeglich: { doc: PlanDocument; run: PlanRun }[]; ohneLauf: PlanDocument[] } {
+  const moeglich: { doc: PlanDocument; run: PlanRun }[] = [];
+  const ohneLauf: PlanDocument[] = [];
+  for (const doc of gewaehlteEintraege(daten, ids)) {
+    const run = eigenerLauf(daten, doc);
+    if (run) moeglich.push({ doc, run });
+    else ohneLauf.push(doc);
+  }
+  return { moeglich, ohneLauf };
+}
+
+/** Gewählte Einträge mit laufendem eigenem Planlauf – nur er lässt sich neu starten; die übrigen getrennt. */
+export function neustartStand(
+  daten: AppData,
+  ids: readonly ID[],
+): { moeglich: { doc: PlanDocument; run: PlanRun }[]; abgeschlossen: PlanDocument[]; ohneLauf: PlanDocument[] } {
+  const { moeglich, ohneLauf } = indexStand(daten, ids);
+  return {
+    moeglich: moeglich.filter((m) => m.run.status === 'laufend'),
+    abgeschlossen: moeglich.filter((m) => m.run.status !== 'laufend').map((m) => m.doc),
+    ohneLauf,
+  };
+}
+
+/**
+ * Vorschlag für den nächsten Index bzw. die nächste Ausgabe: der folgende
+ * Buchstabe („C“ → „D“, „Z“ → „AA“, Groß-/Kleinschreibung wie bisher) bzw.
+ * die folgende Zahl mit derselben Stellenzahl („02“ → „03“). Leer bzw. anders
+ * aufgebaut: kein Vorschlag.
+ */
+export function naechsterIndex(bisher: string): string {
+  const index = bisher.trim();
+  if (/^\d+$/.test(index)) return String(Number(index) + 1).padStart(index.length, '0');
+  if (!/^[a-z]+$/i.test(index)) return '';
+  const klein = index === index.toLowerCase();
+  const zeichen = index.toUpperCase().split('');
+  let i = zeichen.length - 1;
+  while (i >= 0 && zeichen[i] === 'Z') zeichen[i--] = 'A';
+  const neu = i < 0 ? `A${zeichen.join('')}` : [...zeichen.slice(0, i), String.fromCharCode(zeichen[i].charCodeAt(0) + 1), ...zeichen.slice(i + 1)].join('');
+  return klein ? neu.toLowerCase() : neu;
+}

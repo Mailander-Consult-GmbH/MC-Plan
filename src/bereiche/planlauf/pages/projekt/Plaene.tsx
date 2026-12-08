@@ -11,7 +11,8 @@
  * Planpakete werden hier angelegt und gepflegt.
  *
  * Mehrfachauswahl: Die Kästchen-Spalte wählt Einträge für die Sammelaktionen
- * (Planpaket zuweisen, neues Planpaket, Gewerk/Planungsphase, Löschen). Das
+ * (Planpaket zuweisen, neues Planpaket, Planverzeichnis zuordnen,
+ * Gewerk/Planungsphase, Eingang Soll, Löschen; PlanlisteAktionen.tsx). Das
  * Kästchen eines Planverzeichnisses steht für das Verzeichnis samt seinen
  * Plänen („teilweise“, wenn die Auswahl davon abweicht); Planpaket, „Ohne
  * Planpaket“ und Kopfzeile wählen ihren Inhalt. Gewählt bleiben nur sichtbare
@@ -76,7 +77,14 @@ import { aktuelleSchritte } from '../../domain/ablauf';
 import { beispielCodeFuer, codierungSchluessel, codierungsGruppen, gleicheCodierung, hatSchema } from '../../domain/plancodierung';
 import { aktuellerEigenerLauf, schritteOhnePerson } from '../../domain/planlisteImport';
 import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
-import { EintraegeAendernDialog, EintraegeLoeschenDialog, PaketZuweisenDialog } from '../../components/PlanlisteAktionen';
+import {
+  EingangSollDialog,
+  EintraegeAendernDialog,
+  EintraegeLoeschenDialog,
+  PaketZuweisenDialog,
+  VerzeichnisZuordnenDialog,
+} from '../../components/PlanlisteAktionen';
+import { mitZustaendigkeitsText } from '../../domain/zustaendigkeitsMeldung';
 import '../../components/planliste.css';
 import {
   Callout,
@@ -106,7 +114,7 @@ type SortFeld = 'lfd' | 'kind' | 'nummer' | 'titel' | 'gewerk' | 'parent' | 'ein
 const OHNE_PAKET = '__ohne-paket__';
 
 type Kaestchenzustand = 'an' | 'aus' | 'teilweise';
-type Sammelaktion = 'paket' | 'neues-paket' | 'aendern' | 'loeschen';
+type Sammelaktion = 'paket' | 'neues-paket' | 'verzeichnis' | 'aendern' | 'eingang' | 'loeschen';
 
 /**
  * Maßgeblicher Planlauf eines Eintrags: der aktuelle (istAktuellerLauf –
@@ -734,9 +742,23 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
             <button
               type="button"
               className="btn btn-sm btn-outline"
+              onClick={() => setSammel({ aktion: 'verzeichnis', ids: gewaehlt })}
+            >
+              <Icon name="verzeichnis" size={13} /> Planverzeichnis zuordnen …
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline"
               onClick={() => setSammel({ aktion: 'aendern', ids: gewaehlt })}
             >
               <Icon name="bearbeiten" size={13} /> Gewerk/Planungsphase …
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline"
+              onClick={() => setSammel({ aktion: 'eingang', ids: gewaehlt })}
+            >
+              <Icon name="kalender" size={13} /> Eingang Soll …
             </button>
             <button
               type="button"
@@ -855,8 +877,24 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
           onClose={() => setSammel(null)}
         />
       ) : null}
+      {sammel?.aktion === 'verzeichnis' ? (
+        <VerzeichnisZuordnenDialog
+          project={project}
+          ids={sammel.ids}
+          onClose={() => setSammel(null)}
+          onFertig={() => setAuswahl([])}
+        />
+      ) : null}
       {sammel?.aktion === 'aendern' ? (
         <EintraegeAendernDialog
+          project={project}
+          ids={sammel.ids}
+          onClose={() => setSammel(null)}
+          onFertig={() => setAuswahl([])}
+        />
+      ) : null}
+      {sammel?.aktion === 'eingang' ? (
+        <EingangSollDialog
           project={project}
           ids={sammel.ids}
           onClose={() => setSammel(null)}
@@ -1266,11 +1304,15 @@ export function PlanDialog({
     // den Stammdaten.
     if (!braucheLauf) {
       if (doc) {
-        eintragAendern(doc.id, werte);
+        // Mit einem anderen Gewerk wechselt oft die Zuständigkeit – die Meldung nennt, wer die offenen Schritte jetzt hat
+        const zustaendigkeit = eintragAendern(doc.id, werte);
         toast(
-          berichtigen
-            ? `Eintrag aktualisiert – ${worte.label} des Planlaufs berichtigt (${texte.index || 'ohne'}).`
-            : 'Eintrag aktualisiert.',
+          mitZustaendigkeitsText(
+            berichtigen
+              ? `Eintrag aktualisiert – ${worte.label} des Planlaufs berichtigt (${texte.index || 'ohne'}).`
+              : 'Eintrag aktualisiert.',
+            zustaendigkeit,
+          ),
         );
       } else {
         addDocument({ ...werte, projectId: project.id });

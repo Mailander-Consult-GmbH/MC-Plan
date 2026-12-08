@@ -1,7 +1,10 @@
 /**
  * Sammelaktionen der Planliste für die gewählten Einträge: Planpaket
- * zuweisen, Gewerk/Planungsphase setzen, Löschen. „Neues Planpaket aus
- * Auswahl …“ steckt im PaketDialog.
+ * zuweisen, Gewerk/Planungsphase setzen, Eingang Soll setzen oder
+ * verschieben, Planverzeichnis zuordnen, Löschen. „Neues Planpaket aus
+ * Auswahl …“ steckt im PaketDialog. Was Eingang Soll und Planverzeichnis
+ * ändern, rechnet `domain/planlisteAktionen.ts`; wer danach offene Schritte
+ * hat, meldet die Kurzmeldung (`zustaendigkeitsText` aus dem Store).
  *
  * Die Rückfragen zum Löschen gelten auch einzeln: `EintraegeLoeschenDialog`
  * mit einer Kennung für „Löschen“ im Eintragsdialog, `LaufLoeschenDialog` für
@@ -28,10 +31,20 @@ import {
   type Project,
 } from '../domain/types';
 import { belegtEintrag, gewerkWieInListe, gewerkeFuerProjekt } from '../domain/engine';
+import {
+  EINGANG_SOLL_GRUND,
+  eingangSollStand,
+  gewaehlteEintraege,
+  verzeichnisStand,
+  type EingangSollAenderung,
+  type VerzeichnisFolge,
+} from '../domain/planlisteAktionen';
+import { mitZustaendigkeitsText } from '../domain/zustaendigkeitsMeldung';
 import { useStore } from '../store/store';
 import { exportiereDaten } from '../store/storage';
 import { useToast } from '../../../shared/toast';
-import { Callout, Field, Modal, Select } from '../../../shared/ui';
+import { formatDate, today } from '../../../shared/dates';
+import { Callout, Field, Modal, Segmented, Select, TextInput, beiEnter } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import './planliste.css';
 
@@ -41,6 +54,12 @@ const KEIN_PAKET = '__kein-paket__';
 const eintraege = (n: number) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`;
 const plaeneText = (n: number) => `${n} ${n === 1 ? 'Plan' : 'Pläne'}`;
 const laeufeText = (n: number) => `${n} ${n === 1 ? 'Planlauf' : 'Planläufe'}`;
+
+/** Name eines Eintrags in den Listen der Dialoge: „Nummer · Titel“. */
+const eintragName = (d: PlanDocument) => (d.nummer ? `${d.nummer} · ${d.titel}` : d.titel);
+
+/** Höchstens so viele Einträge nennen die Listen der Dialoge einzeln. */
+const LISTE_GRENZE = 6;
 
 /** Gewählte Einträge in der Reihenfolge der Auswahl (gelöschte fallen weg). */
 function eintraegeVon(data: AppData, ids: ID[]): PlanDocument[] {
@@ -193,8 +212,8 @@ export function EintraegeAendernDialog({
       onClose();
       return;
     }
-    dokumenteAendern(ids, patch);
-    toast(`${eintraege(geaendert)} geändert.`);
+    const zustaendigkeit = dokumenteAendern(ids, patch);
+    toast(mitZustaendigkeitsText(`${eintraege(geaendert)} geändert.`, zustaendigkeit));
     onFertig();
     onClose();
   };
@@ -244,6 +263,288 @@ export function EintraegeAendernDialog({
             ))}
           </datalist>
         </Field>
+      </div>
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Eingang Soll                                                        */
+/* ------------------------------------------------------------------ */
+
+/** Verschiebung in Worten: „3 Arbeitstage nach hinten“. */
+function verschiebungText(tage: number): string {
+  const n = Math.abs(tage);
+  return `${n} ${n === 1 ? 'Arbeitstag' : 'Arbeitstage'} ${tage > 0 ? 'nach hinten' : 'nach vorn'}`;
+}
+
+/**
+ * „Eingang Soll …“: ein Datum für alle gewählten Einträge oder eine
+ * Verschiebung um Arbeitstage (mit den freien Tagen des Projekts) – nur,
+ * solange der erste Schritt ihres Planlaufs offen ist. Die Vorschau nennt je
+ * Eintrag das neue Datum bzw. warum es bleibt (`eingangSollStand`).
+ */
+export function EingangSollDialog({
+  project,
+  ids,
+  onClose,
+  onFertig,
+}: {
+  project: Project;
+  ids: ID[];
+  onClose: () => void;
+  onFertig: () => void;
+}) {
+  const { data, dokumenteEingangSoll } = useStore();
+  const toast = useToast();
+  const [art, setArt] = useState<'datum' | 'verschieben'>('datum');
+  const [datum, setDatum] = useState('');
+  const [tage, setTage] = useState('');
+  const tageZahl = /^[+-]?\d+$/.test(tage.trim()) ? Number(tage.trim()) : 0;
+  const aenderung: EingangSollAenderung | null =
+    art === 'datum' ? (datum ? { art: 'datum', datum } : null) : tageZahl !== 0 ? { art: 'verschieben', tage: tageZahl } : null;
+  // Ohne Angabe nur die Einträge, die in keinem Fall ein neues Eingang Soll erhalten
+  const stand = eingangSollStand(data, ids, aenderung ?? { art: 'datum', datum: '' }, project.settings.feiertage);
+  const neu = aenderung ? stand.filter((s) => s.neu && s.neu !== s.doc.eingangSoll) : [];
+  const bleiben = stand.filter((s) => s.grund);
+
+  const uebernehmen = () => {
+    if (!aenderung) {
+      toast(art === 'datum' ? 'Bitte ein Datum angeben.' : 'Bitte die Zahl der Arbeitstage angeben.');
+      return;
+    }
+    if (neu.length === 0) {
+      toast('Nichts geändert.');
+      return;
+    }
+    const n = dokumenteEingangSoll(ids, aenderung);
+    toast(
+      `Eingang Soll von ${eintraege(n)} ${
+        aenderung.art === 'datum' ? `auf ${formatDate(aenderung.datum)} gesetzt` : `um ${verschiebungText(aenderung.tage)} verschoben`
+      } – Termine neu berechnet.`,
+    );
+    onFertig();
+    onClose();
+  };
+
+  return (
+    <Modal
+      titel="Eingang Soll"
+      sub={`${eintraege(gewaehlteEintraege(data, ids).length)} ausgewählt`}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button type="button" className="btn btn-primary" onClick={uebernehmen} disabled={neu.length === 0}>
+            Übernehmen
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 14 }}>
+        <Segmented
+          value={art}
+          onChange={setArt}
+          options={[
+            { value: 'datum', label: 'Datum setzen' },
+            { value: 'verschieben', label: 'Verschieben' },
+          ]}
+        />
+        {art === 'datum' ? (
+          <Field
+            label="Neues Eingang Soll"
+            hint={
+              datum && datum < today()
+                ? 'Das Datum liegt in der Vergangenheit – der erste Schritt wäre sofort überfällig.'
+                : 'Soll-Termin des ersten Schritts – gilt für alle gewählten Einträge.'
+            }
+          >
+            <TextInput value={datum} onChange={setDatum} type="date" autoFocus onKeyDown={beiEnter(uebernehmen)} />
+          </Field>
+        ) : (
+          <Field label="Verschieben um Arbeitstage" hint="Positiv: später, negativ: früher – gezählt mit den freien Tagen des Projekts.">
+            <TextInput
+              value={tage}
+              onChange={setTage}
+              type="number"
+              inputMode="numeric"
+              placeholder="z.B. 5 oder -3"
+              autoFocus
+              onKeyDown={beiEnter(uebernehmen)}
+            />
+          </Field>
+        )}
+        <div className="small muted">
+          Das Eingang Soll bestimmt nur den Termin des ersten Schritts – solange er offen ist. Die übrigen Termine
+          rechnet der Planlauf danach neu.
+        </div>
+        {neu.length > 0 ? (
+          <div className="stack" style={{ gap: 6 }}>
+            <div className="small">
+              <strong>{eintraege(neu.length)}</strong> {neu.length === 1 ? 'erhält' : 'erhalten'} ein neues Eingang Soll:
+            </div>
+            <ul className="pli-liste">
+              {neu.slice(0, LISTE_GRENZE).map((s) => (
+                <li key={s.doc.id}>
+                  {eintragName(s.doc)}: {s.doc.eingangSoll ? formatDate(s.doc.eingangSoll) : 'ohne'} → {formatDate(s.neu)}
+                </li>
+              ))}
+              {neu.length > LISTE_GRENZE ? <li>{eintraege(neu.length - LISTE_GRENZE)} mehr</li> : null}
+            </ul>
+          </div>
+        ) : null}
+        {bleiben.length > 0 ? (
+          <div className="stack" style={{ gap: 6 }}>
+            <div className="small">
+              <strong>{eintraege(bleiben.length)}</strong> {bleiben.length === 1 ? 'behält' : 'behalten'} {bleiben.length === 1 ? 'sein' : 'ihr'}{' '}
+              Eingang Soll:
+            </div>
+            <ul className="pli-liste">
+              {bleiben.slice(0, LISTE_GRENZE).map((s) => (
+                <li key={s.doc.id}>
+                  {eintragName(s.doc)} – {s.grund ? EINGANG_SOLL_GRUND[s.grund] : ''}
+                </li>
+              ))}
+              {bleiben.length > LISTE_GRENZE ? <li>{eintraege(bleiben.length - LISTE_GRENZE)} mehr</li> : null}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Planverzeichnis zuordnen                                            */
+/* ------------------------------------------------------------------ */
+
+/** Sonderwert der Verzeichniswahl: Einzelpläne ohne Planverzeichnis. */
+const KEIN_VERZEICHNIS = '__einzelplan__';
+
+/** Was die Zuordnung für die Pläne bedeutet – je Folge ein Satz (n Pläne …). */
+const FOLGE_TEXT: Record<Exclude<VerzeichnisFolge, 'unveraendert'>, (n: number) => string> = {
+  'behaelt-lauf': (n) => `${n === 1 ? 'behält seinen' : 'behalten ihren'} eigenen Planlauf`,
+  'laeuft-mit': (n) => `${n === 1 ? 'läuft' : 'laufen'} im Planlauf des Verzeichnisses mit`,
+  wartet: (n) => `${n === 1 ? 'läuft' : 'laufen'} im Planlauf des Verzeichnisses mit, sobald er startet`,
+  'ohne-lauf': (n) =>
+    `${n === 1 ? 'hat' : 'haben'} danach keinen Planlauf – starten Sie ihn im Eintrag (Bearbeiten in der Planliste)`,
+};
+
+/**
+ * „Planverzeichnis zuordnen …“: gewählte Pläne einem Planverzeichnis
+ * unterordnen oder zu Einzelplänen machen (`verzeichnisZuordnen`) – mit
+ * denselben Folgen wie im Eintragsdialog. Planverzeichnisse der Auswahl
+ * bleiben unverändert.
+ */
+export function VerzeichnisZuordnenDialog({
+  project,
+  ids,
+  onClose,
+  onFertig,
+}: {
+  project: Project;
+  ids: ID[];
+  onClose: () => void;
+  onFertig: () => void;
+}) {
+  const { data, dokumenteVerzeichnis } = useStore();
+  const toast = useToast();
+  const [ziel, setZiel] = useState('');
+  const verzeichnisse = data.documents
+    .filter((d) => d.projectId === project.id && d.kind === 'verzeichnis')
+    .sort((a, b) => (a.nummer || a.titel).localeCompare(b.nummer || b.titel, 'de', { numeric: true }));
+  const gewaehlt = gewaehlteEintraege(data, ids);
+  const plaene = gewaehlt.filter((d) => d.kind === 'plan').length;
+  const andere = gewaehlt.length - plaene;
+  const verzeichnisId = ziel === KEIN_VERZEICHNIS ? null : ziel || undefined;
+  const stand = verzeichnisId === undefined ? [] : verzeichnisStand(data, ids, verzeichnisId);
+  const anzahl = (folge: VerzeichnisFolge) => stand.filter((s) => s.folge === folge).length;
+  const zuzuordnen = stand.length - anzahl('unveraendert');
+  const zielName = verzeichnisse.find((v) => v.id === verzeichnisId);
+
+  const zuordnen = () => {
+    if (verzeichnisId === undefined) {
+      toast('Bitte ein Planverzeichnis wählen.');
+      return;
+    }
+    const ohneLauf = anzahl('ohne-lauf');
+    const { geaendert, zustaendigkeit } = dokumenteVerzeichnis(ids, verzeichnisId);
+    const satz = zielName
+      ? `${plaeneText(geaendert)} „${zielName.titel}“ zugeordnet.`
+      : `${plaeneText(geaendert)} ${geaendert === 1 ? 'ist jetzt Einzelplan' : 'sind jetzt Einzelpläne'}.`;
+    toast(
+      mitZustaendigkeitsText(
+        ohneLauf > 0 ? `${satz} ${plaeneText(ohneLauf)} ohne Planlauf – zu starten im Eintrag.` : satz,
+        zustaendigkeit,
+      ),
+    );
+    onFertig();
+    onClose();
+  };
+
+  return (
+    <Modal
+      titel="Planverzeichnis zuordnen"
+      sub={`${eintraege(gewaehlt.length)} ausgewählt`}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button type="button" className="btn btn-primary" onClick={zuordnen} disabled={zuzuordnen === 0}>
+            Zuordnen
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 14 }}>
+        <Field
+          label="Planverzeichnis"
+          hint={verzeichnisse.length === 0 ? 'Noch kein Planverzeichnis angelegt.' : 'Die Pläne folgen dem Planpaket des Verzeichnisses.'}
+        >
+          <Select
+            value={ziel}
+            onChange={setZiel}
+            placeholder="– Planverzeichnis wählen –"
+            options={[
+              ...verzeichnisse.map((v) => ({
+                value: v.id,
+                label: `${eintragName(v)}${v.planlaufModus === 'einzeln' ? ' (Pläne einzeln)' : ''}`,
+              })),
+              { value: KEIN_VERZEICHNIS, label: '– Einzelpläne (ohne Planverzeichnis) –' },
+            ]}
+          />
+        </Field>
+        <div className="small muted">
+          {plaene === 0
+            ? 'Keine Pläne gewählt – nur Pläne lassen sich einem Planverzeichnis zuordnen.'
+            : verzeichnisId === undefined
+              ? `${plaeneText(plaene)} gewählt.`
+              : zuzuordnen > 0
+                ? `${plaeneText(zuzuordnen)} ${zuzuordnen === 1 ? 'wird' : 'werden'} zugeordnet.`
+                : 'Nichts zuzuordnen.'}
+          {andere > 0 ? ` ${andere === 1 ? 'Ein Planverzeichnis der Auswahl bleibt' : `${andere} Planverzeichnisse der Auswahl bleiben`} unverändert.` : ''}
+        </div>
+        {zuzuordnen > 0 ? (
+          <ul className="pli-liste">
+            {(['behaelt-lauf', 'laeuft-mit', 'wartet', 'ohne-lauf'] as const).map((folge) => {
+              const n = anzahl(folge);
+              return n > 0 ? (
+                <li key={folge}>
+                  {plaeneText(n)} {FOLGE_TEXT[folge](n)}
+                </li>
+              ) : null;
+            })}
+            {anzahl('unveraendert') > 0 ? (
+              <li>
+                {plaeneText(anzahl('unveraendert'))} {anzahl('unveraendert') === 1 ? 'steht' : 'stehen'} schon dort
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
       </div>
     </Modal>
   );
