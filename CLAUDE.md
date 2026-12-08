@@ -528,12 +528,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Zählweise und freie Tage des Projekts, Eingang Soll und Gewerk des Eintrags, der Tag – `Eingaben`
     –, Bezeichnung, Gewerk und Seite der Funktionen und Kennung, Name und Firma der Kontakte –
     `rollenSignatur`, `kontaktSignatur`; liest der Nachweis ein weiteres Feld, gehört es dorthin);
-    daraus liefert `laufTermineImProjekt` Freigabe, Ende und Verzug ggü. Basis der
-    Planlaufliste (unabhängig von Funktionen und Kontakten zwischengespeichert). Welcher Schritt
+    daraus liefert `laufTermineImProjekt` Freigabe, Ende und Verzug ggü. Basis für die Termine
+    der Export-Kurzfassung (unabhängig von Funktionen und Kontakten zwischengespeichert). Welcher Schritt
     die Freigabe ist, sagt allein `freigabeVon` (ob es einen Kandidaten gibt: `hatFreigabeschritt`)
     – die letzte Ausführung eines Schritts mit Nachweis „Freigabe-Nr.“, nicht übersprungen, ohne
-    Nacharbeit-Antwort; ein eigenes Kennzeichen gibt es nicht. Die Spalten dazu (`components/TerminSpalten.tsx`) wählt das Gerät
-    (`kaplan-planlaufliste-spalten.v1`), nicht der Bestand,
+    Nacharbeit-Antwort; ein eigenes Kennzeichen gibt es nicht,
   * `domain/protokoll.ts` Änderungsprotokoll: `protokollNachziehen` vergleicht in jedem `mutate()`
     alten und neuen Stand und schreibt je Lauf, was jemand getan hat (nichts Berechnetes),
   * `domain/bestand.ts` Ablauf von `mutate()` (`bestandAendern`), Löschen mit Löschvermerk
@@ -690,8 +689,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   * `domain/export.ts` Kurz- und Langfassung für Excel und PDF auf der Gliederung der Planlaufliste
     (`berichtBilden`): Was eine Zeile der Kurzfassung zeigt – auch Zuständig, Fortschritt, Status
     und „Maßnahmen“ (die Bemerkung des Eintrags) –, liefert für Excel (`kurzBlatt`) und PDF
-    (`kurzHtml`) allein `zeilenWerte`; eine neue Angabe dort ergänzen, nicht je Ausgabe. A1 der
-    Excel-Kurzfassung nennt Projektnummer und Namen (`projektKopf`),
+    (`kurzHtml`) allein `zeilenWerte`; eine neue Angabe dort ergänzen, nicht je Ausgabe – so auch
+    die Termine aus dem Terminnachweis, die die Kurzfassung auf Wunsch vor „Status“ führt
+    (`KURZ_TERMINE`, Kästchen im Dialog; `laufTermineImProjekt`). A1 der Excel-Kurzfassung nennt
+    Projektnummer und Namen (`projektKopf`),
   * `domain/lieferliste.ts` „Auswahl aus Liste …“ im Reiter „Planläufe“
     (`components/AuswahlAusListe.tsx`) – **die einzige Stelle, die eine eingefügte Liste von
     Plancodierungen mit der Planliste abgleicht** (`lieferlisteAbgleichen` über

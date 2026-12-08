@@ -749,10 +749,7 @@ Der erste Reiter eines Projekts, **Planläufe**, zeigt Kennzahlen und die Planla
 **Fällige Schritte** und **Überfällige Schritte** setzen den Statusfilter der Liste auf „Fällig“
 bzw. „Überfällig“ und rollen zu ihr (die Kacheln zählen Schritte, die Liste Planläufe – stehen in
 einem Lauf mehrere an, ist die Liste kürzer; ein Eingang beim Planlaufmanagement gilt dort, solange
-er nicht überfällig ist, als „Angekündigt“). Die Kachel **Pläne mit Verzug ggü. Basis** zählt die
-aktuellen Planläufe, deren voraussichtliches Ende nach dem geplanten Ende des Basisplans liegt; ein
-Klick blendet die Spalte *Verzug ggü. Basis* ein, filtert sie auf „Mit Verzug“, sortiert den größten
-Verzug nach oben und rollt zur Liste. Je Eintrag
+er nicht überfällig ist, als „Angekündigt“). Je Eintrag
 steht in der Spalte **Aktueller Stand** der zuletzt erledigte Prozessschritt vor dem offenen –
 übersprungene Schritte zählen nicht, und auch nach dem Wiederöffnen eines früheren Schritts liegt er
 nie dahinter; nach einem Rücksprung ist es der zuletzt bis zum Wiedereingang erledigte –, darunter
@@ -834,29 +831,7 @@ ist der Stand beim Öffnen.
 Die Planlaufliste lässt sich über die Spaltenüberschriften **sortieren** – nach Bezeichnung, Gewerk,
 Datum des aktuellen Stands, Soll-Termin des nächsten Schritts, Zuständigkeit, Fortschritt oder Status
 (überfällige zuerst). Ein zweiter Klick kehrt die Richtung um, ein dritter hebt die Sortierung auf. Sortiert wird
-innerhalb der Planpakete, die Paketzeilen folgen derselben Spalte; *Ohne Planpaket* steht am Ende –
-nur nach einer Spalte zum Terminrisiko (siehe unten) ordnet es sich mit dem zusammengefassten Wert
-seiner Einträge zwischen die Pakete ein, damit etwa der größte Verzug oben steht, auch wenn er in
-keinem Planpaket liegt.
-
-**Spalten zum Terminrisiko:** Der Knopf *Spalten* in der Kartenzeile blendet drei weitere Spalten
-ein – **Freigabe voraussichtlich** (Abschluss des Schritts mit Freigabe-Nr. laut Prognose, nach der
-Freigabe ihr Ist mit „erteilt“; hat der Workflow keinen solchen Schritt, erreicht ihn die Prognose
-nicht oder endete der Lauf ohne ihn, steht „–“ und der Tooltip sagt, warum), **Ende
-voraussichtlich** (Ende des Planlaufs laut Prognose, einschließlich Genehmigung und Versand; bei
-abgeschlossenen Läufen das Ist mit „abgeschlossen“) und **Verzug ggü. Basis** (voraussichtliches
-Ende gegenüber dem geplanten Ende des Basisplans in der Zählweise des Projekts, sonst „im Plan“ bzw.
-„… früher“; ohne Basisplan „–“). Sie lassen sich sortieren – Läufe ohne Wert stehen in beiden
-Richtungen hinten – und filtern: Freigabe und Ende nach Monat oder „Ohne Angabe“, der Verzug nach
-„Mit Verzug“, „Im Plan oder früher“ und „Nicht bestimmbar“. Paket- und Verzeichniszeilen nennen die
-späteste Freigabe, das späteste Ende und den größten Verzug ihrer Läufe, abgebrochene Läufe „–“.
-Welche Spalten zu sehen sind, merkt sich das Gerät wie die eingeklappte Seitenleiste (Schlüssel
-`kaplan-planlaufliste-spalten.v1`), nicht der Bestand und keine Sicherung; eine ausgeblendete
-Spalte filtert und sortiert nicht. Gerechnet wird allein mit dem Terminnachweis jedes Laufs, der
-zwischengespeichert bleibt, bis sich der Lauf ändert oder etwas, das der Nachweis liest: Zählweise
-und freie Tage des Projekts, Eingang Soll und Gewerk des Eintrags, Bezeichnung, Gewerk und Seite
-der Funktionen, Name und Firma der Kontakte. Ein geänderter Absender oder eine neue Telefonnummer
-rechnet also nichts neu.
+innerhalb der Planpakete, die Paketzeilen folgen derselben Spalte.
 
 Die **Kopfzeile der Tabellen bleibt beim Scrollen stehen**, sodass die Spaltenbezeichnungen auch in
 langen Listen sichtbar sind – solange die Tabelle in ihre Karte passt; eine breitere scrollt quer.
@@ -1465,7 +1440,10 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Zwei Umfänge:
   letzte Spalte **Maßnahmen** – die Bemerkung des Eintrags –, sobald ein gewählter Eintrag eine
   hat (nur an Planläufen und mitlaufenden Plänen, nicht an Paket- und Verzeichniszeilen, die Excel
   nicht führt – so stehen in beiden Fassungen dieselben Maßnahmen); in Excel nach Planpaket, Plancode, Stand und Frist mit denselben Angaben zu Zuständig,
-  Fortschritt, Status und Maßnahmen (siehe unten).
+  Fortschritt, Status und Maßnahmen (siehe unten). Auf Wunsch – Kästchen unter **Termine** –
+  stehen vor *Status* zusätzlich **Freigabe voraussichtlich**, **Ende voraussichtlich** und
+  **Verzug ggü. Basis**, je Planlauf aus seinem Terminnachweis wie im Kopf des Planlaufs, in Excel
+  und im PDF gleich; vorgewählt ist keines.
 * **Langfassung** – in Excel wie die Kurzfassung mit Projektnummer und Namen in A1; je Planlauf
   zusätzlich alle bereits durchlaufenen und alle ausstehenden Schritte mit Verantwortlichen, Durchlauf, Eingang, Soll, Ist, Verzug und Seite; frühere
   Durchläufe stehen als eigene graue Zeilen, voraussichtliche Termine kursiv. Die *Bemerkung*
@@ -1495,8 +1473,13 @@ grau – jeweils in der Reihenfolge der Liste. Datum und Frist sind echte Excel-
 Frist ist orange, eine überfällige rot hinterlegt. Ein mitlaufender Plan nennt in *Aktueller Stand*
 das Verzeichnis, in dessen Planlauf er mitläuft; ein abgebrochener Lauf trägt sein Abbruchdatum und
 den Zusatz *ersatzlos* bzw. *ersetzt durch Index …*. Die Kopfzeilen bleiben beim Scrollen stehen,
-gedruckt wird quer auf Seitenbreite. Die Langfassung in Excel hat je Prozessschritt eine Zeile mit
-Planpaket, Planverzeichnis, Art, Codierung, Index, Titel und Gewerk in eigenen Spalten.
+gedruckt wird quer auf Seitenbreite. Mit den **Terminen** stehen Freigabe und Ende als Excel-Daten
+vor *Status* – voraussichtliche kursiv, das sagt A2 („· Freigabe und Ende kursiv: voraussichtlich“)
+–, der Verzug als Text in der Zählweise des Projekts, ein Verzug rot, ein Vorsprung grün; im PDF
+steht unter einer erteilten Freigabe „erteilt“, unter dem Ende eines abgeschlossenen Laufs
+„abgeschlossen“. Abgebrochene Läufe haben keine Termine. Die Langfassung in Excel hat je
+Prozessschritt eine Zeile mit Planpaket, Planverzeichnis, Art, Codierung, Index, Titel und Gewerk in
+eigenen Spalten.
 
 Im PDF beider Umfänge und in der Excel-Langfassung sind **nur die Planpakete Überschriften** (dazu
 wie in der Liste *Ohne Planpaket* und *Abgebrochen*); Planverzeichnisse folgen der Logik der
@@ -2728,7 +2711,7 @@ src/
                      „Pflichtenheft“ mit Assistent und Ausgabe-Dialog, projekt/Stammdaten.tsx die Karte „Stammdaten“)
       components/    Fachliche Bausteine (common.tsx, WorkflowEditor, WorkflowDruck (Dialog
                      „Workflow drucken“), AblaufVorschau, EmailDialog,
-                     PlanlaufListe, TerminSpalten (Spalten zum Terminrisiko), PaketDialog,
+                     PlanlaufListe, PaketDialog,
                      BuendelnDialog, SicherungEinspielen, Abgleich,
                      Hinweisleisten, Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
                      SchrittStatus (Erledigt-Haken mit Antwort und Tag, Dialog „Schritt erledigen“),
