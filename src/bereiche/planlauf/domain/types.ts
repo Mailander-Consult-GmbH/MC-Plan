@@ -50,8 +50,12 @@ export const DATEN_VERSION = 20;
  * nicht mehr gelistete unbesetzte Funktionen entfallen, die des Katalogs
  * kommen hinzu, ebenso die Gewerke OB, PT1 und PT2; OSE entfällt, wo es
  * niemand mehr führt. Die Standard-Workflows werden dabei nicht ersetzt.
+ * Fassung 8: Standard-Workflows mit der Vorlage „Rückmeldung mit
+ * Prüfvermerken“ an „Rückmeldung an Planer“ – ersetzt werden sie wieder
+ * automatisch, selbst geänderte bleiben als „<Name> (eigene Fassung)“ (erkannt
+ * am Fingerabdruck der Fassung 7, STANDARD_FASSUNG7_FINGERABDRUCK).
  */
-export const STAMMDATEN_VERSION = 7;
+export const STAMMDATEN_VERSION = 8;
 
 /* ------------------------------------------------------------------ */
 /* Bearbeiter                                                          */

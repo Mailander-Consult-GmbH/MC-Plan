@@ -438,6 +438,25 @@ function pruefsumme(text: string): string {
   return `${(h >>> 0).toString(36)}-${text.length.toString(36)}`;
 }
 
+/**
+ * Prüfsumme der Anlage eines Workflows im Stand (siehe pflichtenheftStand) –
+ * auch beim Umlenken auf die eigene Fassung eines ersetzten Standard-Workflows
+ * (stammdatenAktualisieren in store/storage.ts), damit die Anlage dort nicht
+ * als geändert gilt.
+ */
+export function workflowStandWert(titel: string, t: Pick<ProcessTemplate, 'steps'>): string {
+  const ablauf = t.steps.map((x) => ({
+    n: x.name,
+    t: x.typ,
+    r: x.roleName,
+    f: x.fristTage,
+    z: x.naechster,
+    a: x.antworten.map((y) => [y.text, y.ziel]),
+    p: x.parallel,
+  }));
+  return pruefsumme(`${titel}\n${JSON.stringify(ablauf)}`);
+}
+
 /** Was eine Person im Pflichtenheft zeigt (Ansprechpartner). */
 function kontaktInhalt(c: Contact): string {
   return [personName(c), c.firma, c.oe, c.anschrift, c.telefon, c.mobil, c.email].map((x) => x.trim()).join('|');
@@ -509,16 +528,7 @@ export function pflichtenheftStand(
   ph.workflows.forEach((w, i) => {
     const t = data.templates.find((x) => x.id === w.workflowId);
     if (!t) return;
-    const ablauf = t.steps.map((x) => ({
-      n: x.name,
-      t: x.typ,
-      r: x.roleName,
-      f: x.fristTage,
-      z: x.naechster,
-      a: x.antworten.map((y) => [y.text, y.ziel]),
-      p: x.parallel,
-    }));
-    setzen(`wf:${w.workflowId}`, `Anl. ${anlage}.1.${i + 1}`, w.titel, `${w.titel}\n${JSON.stringify(ablauf)}`);
+    stand[`wf:${w.workflowId}`] = { stelle: `Anl. ${anlage}.1.${i + 1}`, titel: w.titel, wert: workflowStandWert(w.titel, t) };
   });
   setzen('wfhinweis', `Anl. ${anlage}.1`, 'Hinweis zu den Ablaufdiagrammen', textEinsetzen(ph.workflowHinweis, werte));
   for (const k of ph.plancodierung.kategorien) {

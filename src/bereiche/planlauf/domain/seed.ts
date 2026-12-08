@@ -31,6 +31,7 @@ import {
   type Erinnerung,
   type ID,
   type ISODate,
+  type MailRegel,
   type Nachweis,
   type PlanDocument,
   type PlanRun,
@@ -366,10 +367,14 @@ function streuwert(text: string): string {
  * zählt nicht – es kam erst mit Fassung 6. Die E-Mail-Einstellungen sind die
  * früheren Felder „Nach einer E-Mail fragen“ und Vorlage; seit Daten-Fassung 15
  * (E-Mail-Regeln) gibt es sie nicht mehr, sie zählen dann wie „keine“.
+ * Mit `mitRegeln` (ab Stammdaten-Fassung 7, zusammen mit `mitBloecken`)
+ * zählen zusätzlich das Anliegen der Versandmail und die E-Mail-Regeln der
+ * Schritte und Antworten (wann, an wen, Funktion, Vorlage – ohne Kennungen).
  */
 export function workflowFingerabdruck(
   t: Pick<ProcessTemplate, 'name' | 'beschreibung' | 'steps'>,
   mitBloecken = false,
+  mitRegeln = false,
 ): string {
   const steps = t.steps ?? [];
   const blockStart = (block: ID) => steps.findIndex((x) => x.parallel?.block === block);
@@ -401,9 +406,21 @@ export function workflowFingerabdruck(
             (s.antworten ?? []).map((a) => (a.nacharbeit ? 1 : 0)).join(''),
           ]
         : []),
+      ...(mitRegeln
+        ? [
+            s.versandAnliegen ?? '-',
+            regelnText(s.mails),
+            (s.antworten ?? []).map((a) => regelnText(a.mails)).join(','),
+          ]
+        : []),
     ].join('|');
   });
   return streuwert([(t.name ?? '').trim(), (t.beschreibung ?? '').trim(), ...zeilen].join('\n'));
+}
+
+/** E-Mail-Regeln im Fingerabdruck: Reihenfolge und Inhalt, ohne Kennungen. */
+function regelnText(mails: readonly MailRegel[] | undefined): string {
+  return (mails ?? []).map((r) => `${r.wann}:${r.an}:${(r.roleName ?? '').trim()}:${r.vorlageId ?? ''}`).join(';');
 }
 
 /**
@@ -430,6 +447,22 @@ export const STANDARD_FASSUNG5_FINGERABDRUCK: Record<ID, string> = {
   'tpl-vvbau-ohne': '16223f3fc0d271',
   'tpl-vvbau-mit': '026ef092b1835b',
   'tpl-vvbau-ste': '0a0d74703eb137',
+};
+
+/**
+ * Fingerabdrücke der Standard-Workflows in Stammdaten-Fassung 7 (Bezeichnungen
+ * des Funktionskatalogs), berechnet mit `workflowFingerabdruck(t, true, true)`
+ * – also mit Anliegen der Versandmail und E-Mail-Regeln. Je Workflow zwei
+ * Werte: ohne und mit der Vorlage „Rückmeldung mit Prüfvermerken“ an den
+ * Regeln von „Rückmeldung an Planer“ (VORLAGE_NACH_SCHRITT kam innerhalb der
+ * Fassung 7 hinzu). Beide gelten als unverändert; weicht ein gespeicherter
+ * Standard-Workflow von beiden ab, bleibt er beim Wechsel auf Fassung 8 als
+ * eigene Kopie erhalten.
+ */
+export const STANDARD_FASSUNG7_FINGERABDRUCK: Record<ID, readonly string[]> = {
+  'tpl-vvbau-ohne': ['0a2809fe6fdefd', '1ef6a3e0237b1e'],
+  'tpl-vvbau-mit': ['0f120071e9ecc3', '09b682f5b9c97b'],
+  'tpl-vvbau-ste': ['10b90d04c96991', '1a4f4e62ad71fe'],
 };
 
 /* ------------------------------------------------------------------ */

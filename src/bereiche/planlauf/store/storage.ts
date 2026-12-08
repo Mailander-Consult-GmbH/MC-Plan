@@ -30,6 +30,7 @@ import {
 import {
   STANDARD_FASSUNG4_FINGERABDRUCK,
   STANDARD_FASSUNG5_FINGERABDRUCK,
+  STANDARD_FASSUNG7_FINGERABDRUCK,
   STANDARD_ROLLEN,
   STANDARD_TEMPLATES,
   rueckmeldungVorlage,
@@ -44,6 +45,7 @@ import { anstehendeSchritte, istErledigt, statusAbgleichen, verfolgen } from '..
 import { basisplanFestlegen } from '../domain/simulation';
 import { gliedern } from '../domain/workflowGraph';
 import { regelAnNaechste, uebergabeRegeln } from '../domain/mailRegeln';
+import { workflowStandWert } from '../domain/pflichtenheft';
 import { artAus, umbenannt } from '../../../gemeinsam/funktionskatalog';
 import { eintraegeLesen } from '../domain/plancodierung';
 import { GEWERKE_BIS_FASSUNG6, UEBERGREIFEND_BIS_FASSUNG6, funktionenAufKatalogUmstellen } from './katalogUmstellung';
@@ -265,27 +267,39 @@ const eigenerKontakt = (daten: AppData): AppData => eigeneKontakteSichern(daten,
 
 /**
  * Fingerabdrücke der mitgelieferten Standard-Workflows je früherer
- * Stammdaten-Fassung (siehe workflowFingerabdruck); ab Fassung 5 mit Blöcken.
- * Für Fassung 6 gibt es keinen: Mit Fassung 7 änderten sich an den
- * Standard-Workflows nur die Bezeichnungen der Funktionen, sie werden deshalb
- * umbenannt statt ersetzt (siehe stammdatenAktualisieren). Ersetzt eine
- * spätere Fassung die Standard-Workflows wieder, braucht sie einen
- * Fingerabdruck des Stands der Fassung 7 (mit den Bezeichnungen des Katalogs).
+ * Stammdaten-Fassung (siehe workflowFingerabdruck); ab Fassung 5 mit Blöcken,
+ * ab Fassung 7 mit E-Mail-Regeln und Anliegen der Versandmail – je Workflow
+ * ein Wert oder mehrere zulässige. Für Fassung 6 gibt es keinen: Mit Fassung 7
+ * änderten sich an den Standard-Workflows nur die Bezeichnungen der
+ * Funktionen, sie werden deshalb umbenannt statt ersetzt (siehe
+ * stammdatenAktualisieren). Eine Fassung, die die Standard-Workflows wieder
+ * ändert, braucht hier einen Eintrag für die Fassung, die sie ablöst.
  */
-const FINGERABDRUECKE: Record<number, { werte: Record<ID, string>; mitBloecken: boolean }> = {
+const FINGERABDRUECKE: Record<
+  number,
+  { werte: Record<ID, string | readonly string[]>; mitBloecken: boolean; mitRegeln?: boolean }
+> = {
   4: { werte: STANDARD_FASSUNG4_FINGERABDRUCK, mitBloecken: false },
   5: { werte: STANDARD_FASSUNG5_FINGERABDRUCK, mitBloecken: true },
+  7: { werte: STANDARD_FASSUNG7_FINGERABDRUCK, mitBloecken: true, mitRegeln: true },
 };
 
 /**
  * Übernimmt neue mitgelieferte Stammdaten in einen bestehenden Bestand.
  *
- * **Standard-Workflows.** Stammt der Bestand aus einer Fassung vor 6, werden
- * die mitgelieferten Standard-Workflows ersetzt; beim Wechsel von Fassung 4
- * bzw. 5 bleibt ein selbst geänderter als eigene Kopie „<Name> (eigene
- * Fassung)“ erhalten – erkannt am Fingerabdruck der damals mitgelieferten
- * Fassung. Der Vergleich läuft vor jeder Umbenennung: Der Fingerabdruck zählt
- * die früheren Bezeichnungen der Funktionen. Aus Fassung 6 werden die
+ * **Standard-Workflows.** Stammt der Bestand aus einer Fassung vor 6 oder aus
+ * einer mit Fingerabdruck (4, 5, 7), werden die mitgelieferten
+ * Standard-Workflows ersetzt; ein selbst geänderter bleibt als eigene Kopie
+ * „<Name> (eigene Fassung)“ mit neuer Kennung erhalten – erkannt am
+ * Fingerabdruck der damals mitgelieferten Fassung (ab Fassung 7 samt
+ * E-Mail-Regeln). Der Vergleich läuft vor jeder Umbenennung: Der Fingerabdruck
+ * zählt die früheren Bezeichnungen der Funktionen. Ein Pflichtenheft, das auf
+ * einen so ersetzten Workflow verweist, zeigt danach auf die Kopie
+ * (`pflichtenheftAufKopien`) – seine Anlage bleibt gleich. Der ersetzte
+ * Workflow behält seine Kennung: Projektvarianten und laufende Planläufe
+ * bleiben, wie sie sind, neue Planläufe nehmen die neue Fassung. Eine Regel,
+ * deren Vorlage es im Bestand nicht (mehr) gibt, wählt die Vorlage
+ * automatisch (`nurVorhandeneVorlagen`). Aus Fassung 6 werden die
  * Standard-Workflows **nicht** ersetzt – für sie gibt es keinen Fingerabdruck,
  * und geändert hat sich an ihnen nur, wie die Funktionen heißen: Das trägt die
  * Umstellung auf den Funktionskatalog nach, Änderungen der Anwender bleiben.
@@ -308,26 +322,38 @@ function stammdatenAktualisieren(daten: AppData): { daten: AppData; kopien: stri
   // 1. Standard-Workflows – vor der Umbenennung der Funktionen (Fingerabdruck)
   let templates: ProcessTemplate[] = daten.templates ?? [];
   let kopien: ProcessTemplate[] = [];
-  if (bisher < 6) {
+  let projects = daten.projects ?? [];
+  const vergleich = FINGERABDRUECKE[bisher];
+  const mitgeliefert = () => STANDARD_TEMPLATES.map((t) => nurVorhandeneVorlagen(t, daten.emailVorlagen ?? []));
+  if (bisher < 6 || vergleich) {
     const eigeneKetten = templates.filter((t) => t.projectId !== null || t.herkunft !== 'standard');
-    const vergleich = FINGERABDRUECKE[bisher];
+    const namen = new Set(templates.map((t) => t.name));
+    const ersetzt = new Map<ID, ProcessTemplate>();
     kopien = vergleich
       ? templates
           .filter((t) => t.projectId === null && t.herkunft === 'standard')
           .filter((t) => {
             const soll = vergleich.werte[t.id];
-            return soll !== undefined && workflowFingerabdruck(t, vergleich.mitBloecken) !== soll;
+            if (soll === undefined) return false;
+            const ist = workflowFingerabdruck(t, vergleich.mitBloecken, vergleich.mitRegeln);
+            return !(typeof soll === 'string' ? [soll] : soll).includes(ist);
           })
-          .map(eigeneFassung)
+          .map((t) => {
+            const kopie = eigeneFassung(t, namen);
+            namen.add(kopie.name);
+            ersetzt.set(t.id, t);
+            return kopie;
+          })
       : [];
-    templates = [...STANDARD_TEMPLATES.map((t) => ({ ...t })), ...kopien, ...eigeneKetten];
+    projects = pflichtenheftAufKopien(projects, ersetzt, kopien);
+    templates = [...mitgeliefert(), ...kopien, ...eigeneKetten];
   }
 
   // 2. Funktionen, Namensverweise und Gewerke auf den Funktionskatalog
-  const umgestellt = funktionenAufKatalogUmstellen({ ...daten, templates }, neueId, bisher < 7);
+  const umgestellt = funktionenAufKatalogUmstellen({ ...daten, projects, templates }, neueId, bisher < 7);
 
   // 3. Fehlt ein mitgelieferter Standard-Workflow, kommt er hinzu
-  const fehlende = STANDARD_TEMPLATES.filter((t) => !umgestellt.templates.some((x) => x.id === t.id)).map((t) => ({ ...t }));
+  const fehlende = mitgeliefert().filter((t) => !umgestellt.templates.some((x) => x.id === t.id));
 
   return {
     daten: {
@@ -339,14 +365,20 @@ function stammdatenAktualisieren(daten: AppData): { daten: AppData; kopien: stri
   };
 }
 
-/** Kopie eines Standard-Workflows als eigener Workflow – neue Kennungen, Ziele umgebogen. */
-function eigeneFassung(t: ProcessTemplate): ProcessTemplate {
+/**
+ * Kopie eines Standard-Workflows als eigener Workflow – neue Kennungen, Ziele
+ * umgebogen. Heißt schon ein Workflow „<Name> (eigene Fassung)“ (etwa aus
+ * einer früheren Fassung), bekommt die Kopie eine Nummer dazu.
+ */
+function eigeneFassung(t: ProcessTemplate, vergeben: ReadonlySet<string> = new Set()): ProcessTemplate {
   const ids = new Map(t.steps.map((s) => [s.id, neueId('ts')]));
   const umbiegen = (z: ID | 'ende' | null) => (z === null || z === 'ende' ? z : (ids.get(z) ?? null));
+  let name = `${t.name} (eigene Fassung)`;
+  for (let n = 2; vergeben.has(name); n++) name = `${t.name} (eigene Fassung ${n})`;
   return {
     ...t,
     id: neueId('tpl'),
-    name: `${t.name} (eigene Fassung)`,
+    name,
     herkunft: 'manuell',
     steps: t.steps.map((s) => ({
       ...s,
@@ -355,6 +387,61 @@ function eigeneFassung(t: ProcessTemplate): ProcessTemplate {
       antworten: s.antworten.map((a) => ({ ...a, id: neueId('ant'), ziel: umbiegen(a.ziel) })),
     })),
   };
+}
+
+/**
+ * Mitgelieferter Workflow für einen Bestand: Eine Regel, deren Vorlage es dort
+ * nicht gibt (gelöscht, Löschvermerk `emailVorlage`), wählt die Vorlage
+ * automatisch – wie R-41 eine gelöschte Vorlage nicht wieder einträgt.
+ */
+function nurVorhandeneVorlagen(t: ProcessTemplate, vorlagen: readonly EmailTemplate[]): ProcessTemplate {
+  const da = new Set(vorlagen.map((v) => v.id));
+  const pruefen = (mails: MailRegel[]) =>
+    mails.some((r) => r.vorlageId && !da.has(r.vorlageId))
+      ? mails.map((r) => (r.vorlageId && !da.has(r.vorlageId) ? { ...r, vorlageId: null } : r))
+      : mails;
+  return {
+    ...t,
+    steps: t.steps.map((s) => ({
+      ...s,
+      mails: pruefen(s.mails),
+      antworten: s.antworten.map((a) => ({ ...a, mails: pruefen(a.mails) })),
+    })),
+  };
+}
+
+/**
+ * Pflichtenhefte, deren Anlage „Planläufe“ einen ersetzten Standard-Workflow
+ * zeigt, verweisen danach auf seine eigene Fassung (gleiche Reihenfolge wie
+ * `ersetzt`/`kopien`). Galt die Anlage bei der letzten Ausgabe als
+ * unverändert, gilt das auch mit der Kopie (Stand unter der neuen Kennung,
+ * `workflowStandWert`); sonst wandert der Stand nur mit.
+ */
+function pflichtenheftAufKopien(
+  projects: AppData['projects'],
+  ersetzt: ReadonlyMap<ID, ProcessTemplate>,
+  kopien: readonly ProcessTemplate[],
+): AppData['projects'] {
+  if (ersetzt.size === 0) return projects;
+  const kopieVon = new Map([...ersetzt.values()].map((t, i) => [t.id, kopien[i]]));
+  return projects.map((p) => {
+    const ph = p.pflichtenheft;
+    if (!ph || !ph.workflows.some((w) => kopieVon.has(w.workflowId))) return p;
+    let stand = ph.stand;
+    const workflows = ph.workflows.map((w) => {
+      const kopie = kopieVon.get(w.workflowId);
+      const alt = ersetzt.get(w.workflowId);
+      if (!kopie || !alt) return w;
+      const eintrag = stand?.[`wf:${w.workflowId}`];
+      if (stand && eintrag) {
+        const { [`wf:${w.workflowId}`]: _alt, ...rest } = stand;
+        const gleich = eintrag.wert === workflowStandWert(w.titel, alt);
+        stand = { ...rest, [`wf:${kopie.id}`]: gleich ? { ...eintrag, wert: workflowStandWert(w.titel, kopie) } : eintrag };
+      }
+      return { ...w, workflowId: kopie.id };
+    });
+    return { ...p, pflichtenheft: { ...ph, workflows, stand } };
+  });
 }
 
 /**

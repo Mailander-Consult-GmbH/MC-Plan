@@ -101,7 +101,8 @@ export function Hinweisleisten() {
                 {stammdatenKopien.length === 1
                   ? 'Ein selbst geänderter Standard-Workflow wurde als Kopie behalten: '
                   : `${stammdatenKopien.length} selbst geänderte Standard-Workflows wurden als Kopie behalten: `}
-                {stammdatenKopien.map((name) => `„${name}“`).join(', ')}.
+                {stammdatenKopien.map((name) => `„${name}“`).join(', ')}. Neue Planläufe nehmen die mitgelieferte
+                Fassung; Projektvarianten und laufende Planläufe bleiben unverändert.
               </span>
               <span className="ab-leiste-knoepfe">
                 <button type="button" className="btn btn-sm btn-outline" onClick={stammdatenHinweisQuittieren}>
