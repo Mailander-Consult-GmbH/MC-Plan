@@ -536,18 +536,6 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     (`kaplan-planlaufliste-spalten.v1`), nicht der Bestand,
   * `domain/protokoll.ts` Änderungsprotokoll: `protokollNachziehen` vergleicht in jedem `mutate()`
     alten und neuen Stand und schreibt je Lauf, was jemand getan hat (nichts Berechnetes),
-  * **Verzug im Projekt** (`projektNachweis` in `domain/nachweis.ts`, die einzige Stelle dafür):
-    über `massgeblicheLaeufe` und die zwischengespeicherten Nachweise, ohne eigene Regeln;
-    abgebrochene Läufe nur mit `abgebrochene`. Summen je Seite, der größte Verzug eines Laufs (die
-    terminkritische Zahl – die Summe der Verzugstage ist kein Projektverzug, das sagt die Karte
-    ausdrücklich; `groessterLauf` nur bei einem Verzug über 0, sonst nennt nichts einen Lauf) und die Gliederung je Planpaket, Gewerk und Firma; die Firma ist eine Näherung
-    über die Person, die die Funktion des Schritts heute ausfüllt (`kontaktFuerRolleUndGewerk`),
-    und wird so beschriftet (`FIRMA_HINWEIS`). Was die Nachweise keiner Seite zurechnen
-    („Nicht erklärt“, etwa nach geänderten freien Tagen), zählt `nichtErklaert` (Läufe, Summe der
-    Beträge) – es steckt im größten Verzug, nicht in den Summen, und die Karte sagt das. Je Person wird nicht gegliedert (Kennzahlen nur nach
-    Funktion bzw. Firma) – nicht einführen, ohne dass es verlangt wird. Karte und Excel stehen in
-    `components/VerzugImProjekt.tsx` (unter der Planlaufliste im Reiter „Planläufe“), der
-    Einzelnachweis bleibt davon unberührt,
   * `domain/bestand.ts` Ablauf von `mutate()` (`bestandAendern`), Löschen mit Löschvermerk
     (`kontaktLoeschen` nimmt an offenen Schritten Person und „von Hand“ zurück), Sammelaktionen als
     reine Funktionen; `funktionAendern` (hinter `updateRole`): Ein Gewerkwechsel zieht

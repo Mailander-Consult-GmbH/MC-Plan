@@ -867,9 +867,6 @@ Filter auf); der gewählte Wert steht anschließend in der Überschrift.
 Die **Suche** über Nummer, Titel und Schritt steht oben in der Kartenzeile neben der Gliederung,
 daneben erscheint bei gesetzten Filtern *Filter zurücksetzen*.
 
-Unter der Liste fasst die Karte **Verzug im Projekt** die Terminnachweise der aktuellen Planläufe
-zusammen (siehe [Terminnachweis](#terminnachweis)).
-
 ### Zuständigkeiten
 Ein Schritt nennt eine **Funktion**; wer sie ausfüllt, steht unter **Funktion** des Projekts (das Planlaufmanagement übernimmt stets die angemeldete Person).
 Gemeint ist stets die Funktion des Gewerks des Plans – ersatzweise die übergreifende gleichen
@@ -1318,34 +1315,6 @@ Mailänder Consult): oben der Nachweis wie in der Karte – *Übersicht* (Kennza
 vorgewählt, wenn sie in der Karte aufgeklappt sind), *Ursache der Nacharbeit* und *Basisplan* –,
 darunter die Tabellen *Ausführungen*, *Erinnerungen* und *Protokoll*; gestaltet wie der PDF-Export
 der Planläufe.
-
-**Verzug im Projekt:** Die Karte unter der Planlaufliste (Reiter *Planläufe*) fasst die
-Terminnachweise der aktuellen Planläufe eines Projekts zusammen – mit den Kennzahlen **Größter
-Verzug eines Planlaufs** (der terminkritische Lauf – genannt nur, wenn er im Verzug ist; sonst
-steht dort „im Plan“ bzw. „… früher“ und „kein Planlauf im Verzug“) und **Summe der
-Verzugstage**. Ein Hinweis sagt,
-warum die Summe kein Projektverzug ist: Haben 10 parallel laufende Pläne je 5 Arbeitstage Verzug,
-ergibt das 50 Arbeitstage in der Summe, das Projekt verzögert sich aber nur um 5 – terminkritisch
-ist der größte Verzug je Planpaket. Gegliedert wird **Je Seite** (Planer, Prüfer, Auftraggeber, PLM,
-Seite fehlt, Zeitgewinn), **Je Planpaket** (Vorgabe; größter Verzug, der Lauf dazu – nur bei Verzug – und die Summe),
-**Je Gewerk** und **Je Firma** – die Firma nur näherungsweise: Die Tage einer Ausführung gehen an
-die Firma der Person, die die Funktion des Schritts heute ausfüllt, nicht an die Person, die den
-Schritt bearbeitet hat; je Person wird nicht gegliedert. Die Firma ist nicht die Verursacherin:
-Wem die Tage zuzurechnen sind, zeigt daneben die Spalte *Je Seite* – Planerverzug bei einer
-Prüfstelle stammt etwa aus einer Prüfung, die auf eine Nachreichung wartet; das sagt die Karte
-unter *Je Firma* ausdrücklich. Bis 640 px Breite heißen die Segmente kurz *Seite*, *Planpaket*,
-*Gewerk* und *Firma*. Abgebrochene Planläufe, die nicht in einen
-anderen überführt sind, zählen nur mit **Abgebrochene Läufe einbeziehen** (Vorgabe aus; ohne solche
-Läufe gesperrt mit dem Zusatz „(keine im Projekt)“). Sie haben kein Ende und deshalb keinen größten Verzug, wohl aber Verzugstage bis zum
-Abbruch. Weicht in Läufen der Gesamtverzug von den zugerechneten Tagen ab (*Nicht erklärt* im
-Terminnachweis – etwa nachdem sich die Feiertage oder freien Tage des Projekts geändert haben), sagt
-ein weiterer Hinweis, in wie vielen Läufen und um wie viele Tage: Der größte Verzug enthält diesen
-Unterschied, die Summen nicht, bis im Planlauf **Basis neu festlegen …** gewählt wird. **Verzug im
-Projekt als Excel** gibt die Blätter *Je Seite* (mit der Gliederung je Firma),
-*Je Planpaket*, *Je Gewerk*, *Je Planlauf*, *Posten* und *Erinnerungen* (E-Mails und Vermerke wie im
-Terminnachweis) aus. Gerechnet wird allein
-mit den Terminnachweisen der Läufe (`projektNachweis` in `domain/nachweis.ts`); der Nachweis im
-Planlauf bleibt, wie er ist.
 
 ### Terminrechner
 Der **Terminrechner** (Seitenleiste, unter *Projekte*) rechnet mit den Regeln des Planlaufs –
@@ -2763,8 +2732,6 @@ src/
                      BuendelnDialog, SicherungEinspielen, Abgleich,
                      Hinweisleisten, Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
                      SchrittStatus (Erledigt-Haken mit Antwort und Tag, Dialog „Schritt erledigen“),
-                     VerzugImProjekt (Karte und Excel „Verzug im Projekt“, gerechnet mit
-                     projektNachweis in domain/nachweis.ts),
                      SammelErinnern, AuswahlAusListe („Auswahl aus Liste …“),
                      PlanlisteAktionen (Sammelaktionen und die Rückfragen zum Löschen,
                      auch einzeln), AbbruchDialog („Planlauf abbrechen“), NeuerIndexDialog
@@ -2895,5 +2862,5 @@ weitere Arbeit stehen in [`CLAUDE.md`](CLAUDE.md), Abschnitt „Designregeln“.
   gemeinsame Tabelle.
 * Automatischer Mailversand über SMTP statt `mailto:` inkl. Erinnerungslauf im Hintergrund.
 * Dateiablage für die eigentlichen Plandateien (PDF/DWG) je Index.
-* Auswertungen: Terminlisten und Planlieferlisten als Export (den Verzug gibt es je Planlauf im
-  Terminnachweis und je Projekt in „Verzug im Projekt“).
+* Auswertungen: Terminlisten, Planlieferlisten und projektweite Verzugsberichte als Export (heute
+  gibt es den Terminnachweis je Planlauf).

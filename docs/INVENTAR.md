@@ -355,42 +355,7 @@ erste Schritt gemessen wird („Eingang nach dem Eingang Soll“). Endet der
 Basisplan schon mit dem ersten Schritt – sein Plan-Ende liegt dann vor dem
 Start (`planEndetVorStart`) –, wird am Eingang Soll selbst gemessen.
 
-Karte **Verzug im Projekt** im Reiter „Planläufe“ (`uebersicht`) unter der Planlaufliste – nur,
-wenn das Projekt maßgebliche Planläufe hat
-(`src/bereiche/planlauf/components/VerzugImProjekt.tsx`, Rechnung `projektNachweis` in
-`nachweis.ts` – die Terminnachweise der maßgeblichen Läufe aus `massgeblicheLaeufe`, je Lauf
-zwischengespeichert): „Gegenüber dem Basisplan der aktuellen Planläufe – und welcher Seite er
-zuzurechnen ist“, Kennzahlen „Größter Verzug eines Planlaufs“ (Wert über `basisVerzugText`; mit
-dem Lauf und „terminkritisch“ nur bei einem Verzug über 0, sonst „im Plan“ bzw. „… früher“ und
-„kein Planlauf im Verzug“),
-„Summe der Verzugstage“ („über … Planläufe – kein Projektverzug“) und „Zeitgewinn“ (nur, wenn es
-einen gibt); darunter der Hinweis „Die Summe der Verzugstage ist kein Projektverzug: Haben 10
-parallel laufende Pläne je … Verzug, ergibt das in der Summe … – das Projekt verzögert sich aber nur
-um …. Terminkritisch ist der größte Verzug je Planpaket.“ (Tage über `tageText` in
-`src/bereiche/planlauf/domain/zaehlweise.ts`). Weicht in Läufen der Gesamtverzug von den
-zugerechneten Tagen ab (`nichtErklaert` aus `projektNachweis`: Zahl der Läufe und Summe der Beträge),
-folgt der Hinweis „In … weicht der Gesamtverzug von den zugerechneten Tagen ab – … („Nicht
-erklärt“ im Terminnachweis), etwa weil sich die Feiertage oder freien Tage des Projekts
-geändert haben. Der größte Verzug enthält diesen Unterschied, die Summen nicht – bis im Planlauf
-„Basis neu festlegen …“ gewählt wird.“ Gliederung als `Segmented` „Je Seite“ (Planer,
-Prüfer, Auftraggeber, PLM, „Seite fehlt“, „Summe der Verzugstage“, „Zeitgewinn“), „Je Planpaket“
-(Vorgabe; Spalten „Planläufe“, „Größter Verzug“, „Summe“ und „Je Seite“ – alle mit der Einheit im Kopf –, unter
-dem Namen der Lauf mit dem größten Verzug, wenn er im Verzug ist; „Ohne Planpaket“), „Je Gewerk“ („Ohne Gewerk“) und „Je
-Firma“ (ohne größten Verzug; Hinweis „Je Firma … – nicht je Person.“ mit `FIRMA_HINWEIS`
-„näherungsweise: Firma der Person, die die Funktion des Schritts heute ausfüllt“, dahinter
-`FIRMA_ERKLAERUNG` „Die Tage stehen bei der Firma, die den Schritt heute bearbeitet – wem sie zuzurechnen sind, sagt „Je Seite“. Planerverzug bei einer Prüfstelle etwa stammt aus einer Prüfung, die auf eine Nachreichung des Planers wartet.“; die Tage einer Ausführung gehen an die
-Firma der Person aus `kontaktFuerRolleUndGewerk`, sonst „Ohne Firma“ bzw. „Ohne zuständige
-Person“); der größte Verzug steht zuerst. Bis 640 px Breite fehlt den Segmenten das „Je“
-(„Seite“, „Planpaket“, „Gewerk“, „Firma“), damit alle vier in die Karte passen. Kästchen „Abgebrochene Läufe einbeziehen“ (Vorgabe aus,
-Zustand der Ansicht; mit der Zahl solcher Läufe, ohne sie gesperrt mit „(keine im Projekt)“ – gemeint sind abgebrochene Läufe,
-die nicht in einen anderen überführt sind). Bei 400 px kommen die Tabellen ohne Querrollen aus
-(`.pl-verzugstabelle` in `src/bereiche/planlauf/components/planlauf.css`). „Verzug im Projekt als
-Excel“ (`verzugImProjektBlaetter`; Meldung „Verzug im Projekt als Excel-Datei erstellt.“, Dateiname
-„Verzug im Projekt“ mit Projektnummer und Datum) mit den Blättern „Je Seite“ (Kopfangaben, der Satz
-zur Summe und gegebenenfalls der zum nicht zugerechneten Verzug, die Seiten und „Je Firma (…)“ mit `FIRMA_ERKLAERUNG`), „Je
-Planpaket“, „Je Gewerk“, „Je Planlauf“, „Posten“ und „Erinnerungen“ (E-Mails und Vermerke mit
-denselben Spalten wie im Terminnachweis: „Art“, „Tag“, „Text“, „Wiedervorlage“, der „Weg“ nur bei
-E-Mails). Karte **Protokoll** (`src/bereiche/planlauf/components/Protokoll.tsx`):
+Karte **Protokoll** (`src/bereiche/planlauf/components/Protokoll.tsx`):
 Änderungen am Lauf, neueste zuerst, 20 Einträge, dann „Alle (…)“; geschrieben
 von `protokollNachziehen` (`src/bereiche/planlauf/domain/protokoll.ts`). Ein Vermerk steht als eine
 Zeile („Telefonat zu „…“ vermerkt (…, mit …): … – Wiedervorlage …“), der Abschluss mit einer
