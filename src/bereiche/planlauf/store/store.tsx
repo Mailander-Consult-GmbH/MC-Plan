@@ -55,7 +55,7 @@ import {
   type Vorgang,
   workflowsMitAlterBezeichnung,
 } from '../domain/bestand';
-import { funktionBesetzen, personErsetzen, type Besetzung, type Ersetzung } from '../domain/besetzung';
+import { besetzungAufheben, funktionBesetzen, personErsetzen, type Aufhebung, type Besetzung, type Ersetzung } from '../domain/besetzung';
 import { eingangSollAendern, verzeichnisZuordnen, type EingangSollAenderung } from '../domain/planlisteAktionen';
 import { laufVergleiche, neueZustaendigkeiten, zustaendigkeitsText } from '../domain/zustaendigkeitsMeldung';
 import { basisplanFestlegen } from '../domain/simulation';
@@ -190,6 +190,11 @@ interface StoreValue {
    * der Person (bei einer neuen die vergebene).
    */
   funktionBesetzen: (b: Omit<Besetzung, 'neueId'>) => ID;
+  /**
+   * „Besetzung aufheben“: Die Person verliert die Funktion und bleibt im Projekt; mit
+   * `anstehendeBehalten` bleiben die anstehenden Schritte, die sie dadurch verlöre, bei ihr.
+   */
+  besetzungAufheben: (a: Aufhebung) => void;
   /**
    * „Person ersetzen“: Alle Funktionen einer ausscheidenden Person gehen an eine vorhandene oder
    * neue; die ausscheidende bleibt ohne Funktion im Projekt. Liefert die Kennung der übernehmenden.
@@ -701,6 +706,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
       mutate((d) => funktionBesetzen(d, { ...b, neueId }));
       return b.kontaktId ?? neueId;
     },
+    besetzungAufheben: (a) => mutate((d) => besetzungAufheben(d, a)),
     personErsetzen: (e) => {
       const neueId = newId('con');
       mutate((d) => personErsetzen(d, { ...e, neueId }));

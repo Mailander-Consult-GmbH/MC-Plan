@@ -16,7 +16,8 @@
  *   zuständig ist, steht allein in `domain/engine.ts`.
  * * `anstehendeBehalten`: Die anstehenden dieser Schritte bleiben bei der
  *   bisherigen Person (von Hand, `contactManuell`), die übrigen offenen folgen
- *   der neuen Besetzung.
+ *   der neuen Besetzung – auch beim Aufheben einer Besetzung
+ *   (`besetzungAufheben`).
  * * `schritteOhneZustaendige` und `zustaendigkeitsLuecken`: offene Schritte
  *   laufender Planläufe, für die nach der Besetzung niemand zuständig ist – je
  *   Lauf und nach Funktion · Gewerk gruppiert (Karte „Lücken
@@ -103,8 +104,11 @@ export function identitaetGeaendert(
  * * `persoenlich`: zur Person selbst – Anrede (geht in die Anrede der E-Mails),
  *   Durchwahl, Mobilnummer und die Notiz über sie.
  * * `organisation`: zur Firma, für die sie arbeitet – Firma, OE, Anschrift und
- *   die SharePoint-Ordner für den Austausch mit ihr. Wer bei derselben Firma
- *   nachfolgt, arbeitet mit ihnen weiter.
+ *   die SharePoint-Ordner für den Austausch mit ihr.
+ *
+ * Eine neue Person bekommt von der bisherigen nur die Angaben zur Identität,
+ * die im Formular stehen; alles andere nur, wenn es geändert wurde
+ * (`angabenFuerNeuePerson`) – auch bei gleicher Firma.
  */
 const ANGABE_GEHOERT: Record<keyof KontaktAngaben, 'identitaet' | 'persoenlich' | 'organisation'> = {
   vorname: 'identitaet',
@@ -127,21 +131,20 @@ const ANGABE_GEHOERT: Record<keyof KontaktAngaben, 'identitaet' | 'persoenlich' 
  * alles Übrige der bisherigen Person. Übernommen werden Vorname, Nachname und
  * E-Mail sowie jedes Feld, das gegenüber der bisherigen Person geändert wurde
  * (verglichen wie `norm`: ohne Leerzeichen am Rand und Groß-/Kleinschreibung).
- * Unverändert Persönliches bleibt leer; unveränderte Angaben der Organisation
- * gehen nur mit, solange die Firma dieselbe bleibt (`ANGABE_GEHOERT`).
+ * Alles Unveränderte bleibt leer – Persönliches wie Angaben der Organisation
+ * (Firma, OE, Anschrift, SharePoint), auch bei gleicher Firma.
  * `nichtUebernommen`: die Felder, die bei der bisherigen Person gefüllt sind
  * und deshalb leer bleiben – für den Hinweis in der Rückfrage.
- * `eingegeben`: nur Name, E-Mail und die geänderten Felder – damit allein
- * ergänzt `leereErgaenzen` eine Person, die das Projekt schon führt (Rückfrage
- * „Person schon im Projekt“): Die von der bisherigen Person stehen gebliebenen
- * Angaben der Organisation gehören nicht zu ihr.
+ * `eingegeben`: Name, E-Mail und die geänderten Felder – damit ergänzt
+ * `leereErgaenzen` eine Person, die das Projekt schon führt (Rückfrage
+ * „Person schon im Projekt“). Seit alles Unveränderte leer bleibt, sind das
+ * genau die Angaben der neuen Person.
  */
 export function angabenFuerNeuePerson(
   kontakt: Partial<KontaktAngaben>,
   angaben: KontaktAngaben,
 ): { angaben: KontaktAngaben; eingegeben: Partial<KontaktAngaben>; nichtUebernommen: (keyof KontaktAngaben)[] } {
   const geaendert = (f: keyof KontaktAngaben) => norm(kontakt[f]) !== norm(angaben[f]);
-  const firmaBleibt = !geaendert('firma');
   const neu: KontaktAngaben = { ...KEINE_ANGABEN };
   const eingegeben: Partial<KontaktAngaben> = {};
   const nichtUebernommen: (keyof KontaktAngaben)[] = [];
@@ -150,8 +153,7 @@ export function angabenFuerNeuePerson(
     if (art === 'identitaet' || geaendert(f)) {
       neu[f] = angaben[f];
       eingegeben[f] = angaben[f];
-    } else if (art === 'organisation' && firmaBleibt) neu[f] = angaben[f];
-    else if (norm(kontakt[f])) nichtUebernommen.push(f);
+    } else if (norm(kontakt[f])) nichtUebernommen.push(f);
   }
   return { angaben: neu, eingegeben, nichtUebernommen };
 }
@@ -259,6 +261,31 @@ export function funktionBesetzen(daten: AppData, b: Besetzung): AppData {
   }
   const neu = { ...daten, contacts };
   return b.anstehendeBehalten ? anstehendeBehalten(daten, neu, b.projectId) : neu;
+}
+
+/** „Besetzung aufheben“: Die Person verliert eine Funktion und bleibt im Projekt. */
+export interface Aufhebung {
+  projectId: ID;
+  rolleId: ID;
+  kontaktId: ID;
+  /** Anstehende Schritte bleiben bei der Person (siehe `anstehendeBehalten`). */
+  anstehendeBehalten: boolean;
+}
+
+/**
+ * Hebt die Besetzung einer Funktion auf. Welche offenen Schritte die Person
+ * dadurch verliert, sagt vorher `besetzungsWechsel` (Rückfrage „Zuständigkeit
+ * wechselt“) – sie gehen an die übergreifende Funktion gleichen Namens oder an
+ * niemanden; mit `anstehendeBehalten` bleiben die anstehenden bei ihr.
+ */
+export function besetzungAufheben(daten: AppData, a: Aufhebung): AppData {
+  const contacts = daten.contacts.map((c) =>
+    c.id === a.kontaktId && c.projectId === a.projectId
+      ? { ...c, zuordnungen: c.zuordnungen.filter((z) => z.roleId !== a.rolleId) }
+      : c,
+  );
+  const neu = { ...daten, contacts };
+  return a.anstehendeBehalten ? anstehendeBehalten(daten, neu, a.projectId) : neu;
 }
 
 /** „Person ersetzen“: Eine Person scheidet aus, eine andere übernimmt alle ihre Funktionen. */
