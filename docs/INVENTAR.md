@@ -722,7 +722,7 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
    denen anderer Bereiche und des Projektregisters –, dann die
    `…vor-einspielen-…`, die älteste zuerst. Passt der Bestand auch ohne alle
    nicht, stellt es die Kopien zurück.
-4. **Migrationen**: laufen automatisch beim Laden. `DATEN_VERSION = 19` und
+4. **Migrationen**: laufen automatisch beim Laden. `DATEN_VERSION = 20` und
    `STAMMDATEN_VERSION = 7` (`src/bereiche/planlauf/domain/types.ts`) steuern, ob `migriere()`
    einen älteren Bestand auf die aktuelle Struktur hebt und ob neue Stammdaten
    (Funktionen, Standard-Workflows) übernommen werden. Seit Fassung 12 werden
@@ -762,7 +762,12 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
    nach (`mitArt` in `migriere`). Fassung 19 ergänzt die Vorlage „Rückmeldung mit
    Prüfvermerken“ (`vorlagenFassung13`) – wie dort Sammelerinnerung und Versand nur, wenn
    sie fehlt und kein Löschvermerk der Art `emailVorlage` sie nennt; die E-Mail-Regeln der
-   Workflows und Planläufe bleiben unverändert. Stammdatenfassung 7 stellt den Bestand auf den
+   Workflows und Planläufe bleiben unverändert. Fassung 20 entfernt die Vermerke am Schritt –
+   Einträge in `erinnerungen`, die keine E-Mail sind (Telefonat, Besprechung, Notiz), samt `text`,
+   `datum` und `wiedervorlage` – und Grund und Nr. des ablehnenden Berichts einer
+   Nacharbeit-Antwort (`nacharbeitGrund`, `nacharbeitBericht`) am Schritt und in seinen früheren
+   Durchläufen (`ohneVermerkeUndGruende` in `store/storage.ts`); ein Bestand ohne diese Angaben
+   bleibt unverändert, die Zeilen des Änderungsprotokolls bleiben. Stammdatenfassung 7 stellt den Bestand auf den
    Funktionskatalog um (`funktionenAufKatalogUmstellen` in
    `src/bereiche/planlauf/store/katalogUmstellung.ts`, aufgerufen aus
    `stammdatenAktualisieren`): Frühere Bezeichnungen bekommen die des Katalogs
