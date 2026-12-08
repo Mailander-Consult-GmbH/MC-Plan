@@ -767,11 +767,7 @@ zu …“ mit „· Nacharbeit“, die schon vorgemerkte ist hervorgehoben), dan
 vor dem Eingang liegt – oder **Anderes Datum …** (Dialog *Schritt erledigen* mit Antwort und Ist,
 höchstens heute; ein Ist vor dem Eingang zeigt einen Hinweis). Verlangt der Schritt eine Freigabe-
 bzw. Prüfbericht-Nr., fragt derselbe Dialog sie mit ab – nur bei der ersten (zustimmenden)
-Antwort. Führt die Antwort in Nacharbeit (etwa „Nein“), bietet das Menü zusätzlich **Mit Grund /
-Prüfvermerken …**: Der Dialog nimmt dann freiwillig **Grund / Prüfvermerke** und die **Nr. des
-ablehnenden Berichts** auf. Beides bleibt am Durchlauf – nach einem Rücksprung unter *Frühere
-Durchläufe* – und steht im Änderungsprotokoll, in der Spalte *Bemerkung* der Export-Langfassung
-(„ablehnender Bericht PB-2026-0033 · Grund / Prüfvermerke: …“) und im Terminnachweis bei der Antwort. Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
+Antwort. Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
 Erledigt mit „Nein“ am 02.12.2026“) – auch, wenn der Schritt den Planlauf abschließt (dann mit
 „– alle Schritte erledigt, Planlauf abgeschlossen.“). Verschwindet die Zeile danach aus der Liste
 – in der Fristenliste, unter *Meine To-Dos* oder in den Planläufen eines Projekts, wenn der Lauf
@@ -1157,17 +1153,8 @@ Seite, Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
   zurück auf heute geht es erst, wenn der Schritt erledigt ist. Bei einer Entscheidung heißt der
   Knopf nach der gewählten Antwort („Erledigt mit „Ja““); die Antworten zeigen ihren Weg als
   Tooltip. An eigenen Schritten fehlt *Erinnern*, an einem eigenen Versandschritt steht
-  **Versandmail …**. Führt die gewählte Antwort in Nacharbeit, öffnet *Erledigt mit „Nein“* den
-  Dialog *Schritt erledigen* mit Antwort und Ist – für Grund / Prüfvermerke und die Nr. des
-  ablehnenden Berichts (freiwillig). Nach dem Erledigen steht der Tastaturfokus auf dem Knopf des
-  nun anstehenden Schritts, auch nach einem Rücksprung.
-* **Vermerk …** an jedem anstehenden Schritt hält ein Telefonat, eine Besprechung oder eine Notiz
-  fest (siehe *Vermerke und Wiedervorlage* unter
-  [Fristen & Erinnerungen](#fristen--erinnerungen)). Vermerke stehen mit den vorbereiteten E-Mails
-  des Durchlaufs unter dem Schritt („Telefonat am 07.12.2026 mit …: … – Wiedervorlage am …“), eine
-  offene Wiedervorlage zusätzlich als Kennzeichen im Schrittkopf („Wiedervorlage heute“, fällig
-  blau) – so nennt sie auch die Kurzmeldung nach dem Speichern; die Zeile des Vermerks behält das
-  Datum.
+  **Versandmail …**. Nach dem Erledigen steht der Tastaturfokus auf dem Knopf des nun anstehenden
+  Schritts, auch nach einem Rücksprung.
 * Abgeschlossene Schritte bieten **Wieder öffnen …**. Der Dialog fragt nach der Art: **Korrektur**
   (Fehlbedienung – das Ist entfällt, Nachfolger, die dadurch nicht mehr anstehen, warten wieder;
   nur solange kein Nachfolger ein Ist hat) oder **Erneute Bearbeitung** (ab diesem Schritt beginnt
@@ -1273,12 +1260,10 @@ Läufen. Bei laufenden Läufen geht die Prognose bis zum Ende
 ein. Es gilt Gesamtverzug = Summe der Seiten + Seite fehlt − Zeitgewinn; ein Rest erscheint als
 *Nicht erklärt*.
 
-Die **Ursache der Nacharbeit** lässt sich je Entscheidung einer Seite zuordnen (unter der Antwort
-stehen ablehnender Bericht und Grund, wenn sie beim Erledigen erfasst wurden), mit **Zuordnen …**
+Die **Ursache der Nacharbeit** lässt sich je Entscheidung einer Seite zuordnen, mit **Zuordnen …**
 der Verzug einer Ausführung von Hand auf die Seiten verteilen (Grund Pflicht) und mit **Basis neu
 festlegen …** der Basisplan erneuern (Grund Pflicht). **Nachweis als Excel** gibt die Blätter
-*Ausführungen*, *Verzug je Seite*, *Erinnerungen* (E-Mails und Vermerke mit Art, Tag, Text und
-Wiedervorlage) und *Protokoll* aus. **Nachweis als PDF** fragt
+*Ausführungen*, *Verzug je Seite*, *Erinnerungen* und *Protokoll* aus. **Nachweis als PDF** fragt
 zuerst im Dialog *Terminnachweis als PDF*, welche Kapitel hinein sollen (leere stehen nicht zur
 Wahl; abgewählte bleiben abgewählt, solange die Seite offen ist), und öffnet mit **PDF erstellen**
 den Druckdialog (A4 quer, Dateiname wie die Excel-Datei, oben rechts auf jeder Seite das Logo von
@@ -1329,8 +1314,7 @@ Ein Schritt gilt als *fällig*, sobald bis zu seinem Soll höchstens die Vorlauf
 Projekteinstellungen bleibt – gezählt wie die Fristen in Arbeits- bzw. Kalendertagen. Der
 Statusfilter lässt sich über die Adresse vorwählen (`#/planlauf/fristen/ueberfaellig`,
 `…/faellig`, `…/geplant`; `#/planlauf/fristen` zeigt alle) – so öffnen die Kacheln der Übersicht
-die Liste mit genau den Schritten, die sie zählen. `#/planlauf/fristen/wiedervorlage` wählt statt
-eines Status den Filter „Wiedervorlage heute fällig“ (Kachel *Heute wiedervorlegen*).
+die Liste mit genau den Schritten, die sie zählen.
 
 * **Gliedern nach** *Dringlichkeit* (Überfällig, Fällig, Im Plan, Ohne Termin), *Projekt* oder
   *Person/Firma* (dieselbe E-Mail-Adresse – sonst Name und Firma – gilt über Projekte hinweg als
@@ -1338,19 +1322,15 @@ eines Status den Filter „Wiedervorlage heute fällig“ (Kachel *Heute wiederv
 * **Filter** in der Zeile unter dem Kartenkopf: *Projekt* (bei mehreren Projekten), *Funktion*,
   *Person/Firma* (je Person, „… – alle Personen“ für eine Firma mit mehreren Personen, „Ohne
   zuständige Person“), *Gewerk* (in der Schreibweise der Gewerkeliste – ein älterer Eintrag mit
-  „lst“ steht unter „LST“), *Seite*, *zuletzt erinnert* („Noch nie erinnert“, „Seit über
+  „lst“ steht unter „LST“), *Seite* und *zuletzt erinnert* („Noch nie erinnert“, „Seit über
   einer Woche nicht erinnert“, „Seit über zwei Wochen nicht erinnert“, „In der letzten Woche
-  erinnert“ – es zählen nur E-Mails, keine Vermerke) und – sobald ein Schritt eine offene
-  Wiedervorlage hat – *Wiedervorlage* („Wiedervorlage heute fällig“, „Mit offener
-  Wiedervorlage“); daneben **Filter zurücksetzen**. Ist allein der Filter *Wiedervorlage* gesetzt
-  und nichts fällig, heißt es „Nichts wiedervorzulegen“ mit **Alle Schritte zeigen**. Die Suche findet alles, was die Zeile zeigt –
+  erinnert“); daneben **Filter zurücksetzen**. Die Suche findet alles, was die Zeile zeigt –
   Schritt, Planlauf, Plannummer und -titel, Projektnummer und -name, Funktion, Gewerk, Person und
   Firma. Ohne Treffer heißt es „Kein Schritt gefunden“.
 * Jede Zeile nennt Schritt und Planlauf (mit Projektnummer, wenn nicht nach Projekt gegliedert),
   Funktion mit Seite und Person, Gewerk, Soll-Termin mit Abstand in der Zählweise des Projekts
-  („5 Arbeitstage überfällig“, „in 3 Kalendertagen“), Status, die letzte vorbereitete E-Mail, den
-  letzten Vermerk („Telefonat am 07.12.2026“, der Text im Tooltip) und eine offene Wiedervorlage;
-  daneben **Vermerk …**, und der **Erledigt-Haken** ist derselbe wie in der Planlaufliste.
+  („5 Arbeitstage überfällig“, „in 3 Kalendertagen“), Status und die letzte vorbereitete E-Mail;
+  der **Erledigt-Haken** ist derselbe wie in der Planlaufliste.
 * **Mehrfachauswahl:** Über die Kästchen lassen sich Schritte wählen – auch aus mehreren
   Projekten. **Erinnern …** schreibt je Person **eine** Sammel-E-Mail mit ihren gewählten
   Schritten; wer in mehreren Projekten dieselbe E-Mail-Adresse hat, bekommt eine. Vermerkt wird
@@ -1375,18 +1355,6 @@ Projekten „…“ (…) und „…“ (…)“ – steht in einer älteren Vor
 und `{{liste}}` nennt je Zeile vorn die Projektnummer. Absender und übrige Einzelwerte kommen vom
 dringlichsten Schritt. Ist sie für die Übergabe an das Mailprogramm zu lang, bietet der Dialog
 stattdessen **Text kopieren** an.
-
-**Vermerke und Wiedervorlage:** **Vermerk …** (Fristenliste und Planlauf, an jedem anstehenden
-Schritt – auch an eigenen) hält fest, was nicht per E-Mail lief: Art (*Telefonat*, *Besprechung*,
-*Notiz*), Text (bei einer Notiz Pflicht), Tag (Vorgabe heute, höchstens heute) und freiwillig eine
-**Wiedervorlage** (frühestens heute). Der Vermerk nennt die zuständige Person des Schritts und den
-laufenden Durchlauf; er steht im Änderungsprotokoll (eine Zeile: „Telefonat zu „…“ vermerkt (…, mit
-…): … – Wiedervorlage …“) und im Blatt *Erinnerungen* des Terminnachweises (Spalten *Art*, *Tag*,
-*Text*, *Wiedervorlage*). Anders als eine E-Mail zählt er nicht als Erinnerung (*zuletzt erinnert*
-bleibt). Offen ist eine Wiedervorlage, solange der Schritt offen ist, sein Lauf läuft und im
-selben Durchlauf kein späterer Eintrag – E-Mail oder Vermerk – folgt; fällig ab ihrem Tag. Fällige
-Wiedervorlagen zählt die Kachel **Heute wiedervorlegen** der Übersicht; die Zähler der Seitenleiste
-bleiben unverändert.
 
 ### Versandmail
 Die Vorlage **Versand** schreibt der Person, die **nach einem Versandschritt** zuständig ist:
@@ -1444,8 +1412,7 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Zwei Umfänge:
 * **Langfassung** – in Excel wie die Kurzfassung mit Projektnummer und Namen in A1; je Planlauf
   zusätzlich alle bereits durchlaufenen und alle ausstehenden Schritte mit Verantwortlichen, Durchlauf, Eingang, Soll, Ist, Verzug und Seite; frühere
   Durchläufe stehen als eigene graue Zeilen, voraussichtliche Termine kursiv. Die *Bemerkung*
-  nennt die Antwort einer Entscheidung und – bei Nacharbeit – den ablehnenden Bericht und den
-  Grund. Bei einem
+  nennt die Antwort einer Entscheidung. Bei einem
   abgebrochenen Lauf stehen die nicht erledigten Schritte als **„Entfällt (Planlauf abgebrochen)“**
   – ebenfalls grau, ohne Ampel und ohne voraussichtliche Termine (ein schon fester Eingang und sein
   Soll bzw. ein Soll von Hand bleiben) –, darunter die Zeile *Planlauf abgebrochen* mit Datum und
@@ -1494,9 +1461,7 @@ keines davon markiert ist; das gilt ebenso in den Übersichten der anderen Berei
 Übersicht zeigt Kennzahlen, die eigenen **To-Dos** (laufende Schritte des Planlaufmanagements) und
 die laufenden Planläufe nach Projekt gegliedert. Die Kacheln **Überfällige Schritte** und
 **Demnächst fällig** öffnen *Fristen & Erinnerungen* mit dem Filter „Überfällig“ bzw. „Fällig“ –
-über dieselben Projekte, also genau die gezählten Schritte. **Heute wiedervorlegen** zählt die
-anstehenden Schritte dieser Projekte, deren Wiedervorlage aus einem Vermerk heute oder früher fällig
-ist, und öffnet die Fristenliste mit dem Filter „Wiedervorlage heute fällig“. In einem markierten Projekt ist die angemeldete
+über dieselben Projekte, also genau die gezählten Schritte. In einem markierten Projekt ist die angemeldete
 Person automatisch das **Planlaufmanagement** und ist damit für dessen Schritte zuständig; unter
 **Funktion** wird es deshalb nicht eigens geführt.
 
@@ -2666,10 +2631,7 @@ src/
                      Reihenfolge des Ablaufbilds (bildFolge)
                      (blockbewusst; pruefen meldet auch unbekannte bzw. im Projekt unbesetzte
                      Funktionen, aehnlicheBezeichnung schlägt die gemeinte vor)
-        abschluss.ts Statuswechsel, Wieder öffnen, Einfügen eines Schritts samt Nachweis; Grund
-                     und Bericht-Nr. einer Nacharbeit-Antwort (nacharbeitAngaben)
-        vermerke.ts  Vermerke am Schritt (Telefonat, Besprechung, Notiz) und ihre Wiedervorlage:
-                     offen bzw. fällig, Anfügen, Text einer Zeile
+        abschluss.ts Statuswechsel, Wieder öffnen, Einfügen eines Schritts samt Nachweis
         email.ts     Platzhalter und Aufbereitung der Vorlagen, Sammel-E-Mail, Versandmail,
                      auslösende Entscheidung eines Schritts (ausloeserVon, {{ausloeser.…}});
                      Übergabe an Outlook nur über mailto (mailLinks)
@@ -2701,8 +2663,7 @@ src/
                      Umbenennen samt Verweisen, Art, Vorlagen, Funktionen der Projekte, Gewerke
         store.tsx    Zentraler Zustand, alle Schreibzugriffe, Lade- und Speicherzustand
       lib/router.ts  Hash-Adressen unterhalb von #/planlauf (Übersicht unter #/planlauf selbst,
-                     Statusfilter der Fristenliste unter #/planlauf/fristen/<filter>, auch
-                     „wiedervorlage“)
+                     Statusfilter der Fristenliste unter #/planlauf/fristen/<filter>)
       pages/         Ansichten (Übersicht, Fristen, Projekte, Workflows, Funktionen, Vorlagen,
                      Terminrechner, Projektreiter; projekt/pflichtenheft/ der Reiter
                      „Pflichtenheft“ mit Assistent und Ausgabe-Dialog, projekt/Stammdaten.tsx die Karte „Stammdaten“)
@@ -2719,7 +2680,6 @@ src/
                      (Planläufe eines Eintrags je Index), FreieTage (Feiertage und freie Tage
                      in den Projekteinstellungen, Dialoge, Hinweis), SeiteAuswahl, FunktionsFelder
                      (Dialog einer Funktion), FunktionsListe (Zelle einer Funktion in den Listen),
-                     VermerkDialog („Vermerk …“),
                      workflowAuswahl.ts (Workflow-Auswahl: Projektvarianten zuerst, zuletzt
                      verwendeter vorgewählt) …)
     baubetrieb/  Bereich „Baubetriebsplanung“ (erster Entwurf)
