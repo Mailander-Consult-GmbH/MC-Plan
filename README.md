@@ -594,8 +594,7 @@ Abschnitt *Ablauf dieses Planlaufs* zeigt seinen Standardverlauf als Punktkette.
 Workflow** öffnet sich derselbe Workflow-Editor wie unter *Workflows*, um die Schritte nur für
 diesen Lauf anzupassen (Kennzeichen *Individuell angepasst*, zurück über *Auf Workflow
 zurücksetzen*); der Workflow selbst bleibt unverändert. Fände der neue Lauf für Schritte keine
-Person, nennt die Kurzmeldung ihre Zahl und Funktionen („… – 5 Schritte noch ohne Person (Fachplaner,
-Bauvorlageberechtigter); bitte die Besetzung im Reiter „Funktion“ prüfen.“; Schritte des
+Person, nennt die Kurzmeldung ihre Zahl („… – 5 Schritt(e) noch ohne Person.“; Schritte des
 Planlaufmanagements zählen nicht, sie übernimmt die angemeldete Person). Ein Planverzeichnis, das beim Anlegen eines Plans über
 *+ Neues Planverzeichnis anlegen …* entsteht, fragt Codierung und Titel ab – mit denselben Hinweisen
 unter der Codierung wie der Eintragsdialog („Codierung bereits vorhanden – …“ und die Abweichungen vom
@@ -740,9 +739,9 @@ der Schritte und ihren Funktionen; beim neuen Index ohne anderen Workflow zähle
 deren Person im bisherigen Lauf von Hand gesetzt ist – sie geht in den neuen Lauf mit).
 Oberhalb der Tabelle zählt die Vorschau die Zeilen je Stand und die Zeilen mit Hinweisen; **Nur
 Zeilen mit Hinweis** blendet die übrigen aus. Die Abschlussmeldung nennt, was angelegt, geändert
-und mit neuem Index gestartet wurde, und die gestarteten Planläufe mit Schritten ohne Person samt
-deren Zahl („… davon mit zusammen 10 Schritten ohne Person: … – bitte die Besetzung im Reiter
-„Funktion“ prüfen.“). Schritte des Planlaufmanagements zählen in Hinweis und Meldung nicht mit.
+und mit neuem Index gestartet wurde, und die gestarteten Planläufe mit Schritten ohne Person
+(„… davon mit Schritten ohne Person: …“). Schritte des Planlaufmanagements zählen in Hinweis und
+Meldung nicht mit.
 
 ### Planläufe im Projekt
 Der erste Reiter eines Projekts, **Planläufe**, zeigt Kennzahlen und die Planlaufliste; die Kacheln
@@ -757,9 +756,7 @@ in Grau sein Erledigungsdatum, und in der Spalte **Nächster Schritt** der offen
 Frist. Stehen in parallelen Zweigen mehrere Schritte an, nennt die Zeile den dringlichsten mit
 „+n parallel“; Erinnern und Erledigt-Haken fragen dann in einem Menü nach dem Schritt („Welcher
 Schritt ist erledigt?“ bzw. „Erinnerung zu welchem Schritt?“). Status, Filter und Suche
-berücksichtigen alle anstehenden Schritte. Haben offene Schritte eines laufenden Planlaufs keine
-zuständige Person, steht unter seiner Bezeichnung **n Schritte ohne Person** – ein Verweis auf den
-Reiter *Funktion* mit der Karte *Lücken der Zuständigkeit*; die Funktionen nennt der Tooltip.
+berücksichtigen alle anstehenden Schritte.
 
 Der **Erledigt-Haken** ist in der Planlaufliste, in *Meine To-Dos* der Übersicht und in der
 Fristenliste derselbe Baustein (`ErledigtButton` in `components/SchrittStatus.tsx`) und erledigt

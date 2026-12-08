@@ -562,11 +562,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Welche offenen Schritte laufender, aktueller Planläufe niemanden haben, sagt allein
     `schritteOhneZustaendige` (über `kontaktFuerRolleUndGewerk`; von Hand übernommene und eigene
     Schritte nach `anEigenePerson` sind keine Lücke) – die Karte „Lücken der Zuständigkeit“ im
-    Reiter „Funktion“ (`zustaendigkeitsLuecken`, nach Funktion · Gewerk) und der Hinweis
-    „… Schritte ohne Person“ in der Planlaufliste fragen sie; für einen neuen Lauf zählen
-    Einzelanlegen und Planlisten-Import mit `schritteOhnePerson` (`domain/planlisteImport.ts`,
-    ebenfalls ohne die eigenen). Eine Ansicht aller unbesetzten Funktionen ist das nicht und soll
-    es nicht werden,
+    Reiter „Funktion“ (`zustaendigkeitsLuecken`, nach Funktion · Gewerk) fragt sie; für einen
+    neuen Lauf zählen Einzelanlegen und Planlisten-Import mit `schritteOhnePerson`
+    (`domain/planlisteImport.ts`, ebenfalls ohne die eigenen). Eine Ansicht aller unbesetzten
+    Funktionen ist das nicht und soll es nicht werden,
   * `domain/funktionErkennen.ts` Funktion aus dem Text einer Liste erkennen (`funktionErkennen`:
     genau, frühere, gleichbedeutende, volle Bezeichnung mit Gewerk, eindeutiges Kürzel – geraten
     wird nicht) und Vorschläge für eine neue Funktion, die kein Workflow nennt
