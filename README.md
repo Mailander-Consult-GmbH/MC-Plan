@@ -597,9 +597,8 @@ zurücksetzen*); der Workflow selbst bleibt unverändert. Fände der neue Lauf f
 Person, nennt die Kurzmeldung ihre Zahl („… – 5 Schritt(e) noch ohne Person.“; Schritte des
 Planlaufmanagements zählen nicht, sie übernimmt die angemeldete Person). Ein Planverzeichnis, das beim Anlegen eines Plans über
 *+ Neues Planverzeichnis anlegen …* entsteht, fragt Codierung und Titel ab – mit denselben Hinweisen
-unter der Codierung wie der Eintragsdialog („Codierung bereits vorhanden – …“ und die Abweichungen vom
-Schema der Plancodierung; sie sperren das Anlegen nicht, *Neuer Index …* bietet nur der
-Eintragsdialog an); sein Planlauf startet
+unter der Codierung wie der Eintragsdialog („Codierung bereits vorhanden – …“; er sperrt das Anlegen
+nicht, *Neuer Index …* bietet nur der Eintragsdialog an); sein Planlauf startet
 mit dem Speichern des Plans (**Anlegen und Planlauf starten**) nach dem Workflow im Dialog, und der
 Plan läuft darin mit. Wird der Plan nicht gespeichert oder ein anderes Verzeichnis gewählt, entfällt
 das angelegte Verzeichnis wieder. Ebenso startet ein vorhandenes gebündeltes Verzeichnis, das noch
@@ -639,17 +638,15 @@ Soll und Bemerkung werden geleert, und der Cursor steht wieder in der Plancodier
 Auswahl angelegtes Planverzeichnis, das noch kein Eintrag nutzt (etwa nach *Neuer Index …*), bleibt
 dabei gewählt und entfällt erst beim Schließen.
 
-**Plancodierung prüfen:** Legt das Pflichtenheft ein Schema fest, prüft die Planliste die Codierung
-jedes Plans und Planverzeichnisses (siehe *Pflichtenheft*, Anlage *Plancodierung*) und meldet eine
-Codierung, die mehrere Einträge tragen („Codierung mehrfach vergeben – auch „…“.“; verglichen wird
-ohne Groß- und Kleinschreibung und „.pdf“ – auch mit Leerzeichen davor –; gesucht wird
-einmal gruppiert, neu gerechnet nur, wenn sich die Einträge ändern – die Suche bleibt auch bei
-langen Listen flüssig). Abweichende
-Einträge tragen ein oranges Warnzeichen mit den Gründen im Tooltip; die Unterzeile der Karte zählt
-sie („… von der Plancodierung ab“), das Kästchen **Weicht von der Plancodierung ab (n)**
-neben der Suche zeigt nur sie, und **Abweichungen als Excel** im Kopf der Karte gibt sie mit den
-Gründen als Liste aus (Nr., Art, Plancodierung / Name, Index/Ausgabe, Titel, Gewerk,
-Planverzeichnis, Hinweise zur Codierung).
+**Doppelte Codierungen:** Die Planliste meldet eine Codierung, die mehrere Pläne bzw.
+Planverzeichnisse tragen („Codierung mehrfach vergeben – auch „…“.“; verglichen wird ohne Groß- und
+Kleinschreibung und „.pdf“ – auch mit Leerzeichen davor –; gesucht wird einmal gruppiert, neu
+gerechnet nur, wenn sich die Einträge ändern – die Suche bleibt auch bei langen Listen flüssig).
+Solche Einträge tragen ein oranges Warnzeichen mit dem Hinweis im Tooltip; die Unterzeile der Karte
+zählt die mehrfach vergebenen Codierungen („… Codierungen mehrfach vergeben“), und das Kästchen
+**Codierung mehrfach vergeben (n)** neben der Suche zeigt nur diese Einträge. Gegen das Schema der
+Plancodierung im Pflichtenheft prüft KaPlan die Codierungen nicht; sein Beispiel steht nur als
+Platzhalter im Feld der Codierung.
 
 **Farbige Bezeichnungen:** Steht in einem Planlauf noch der Schritt **Eingang PLM** aus, ist der
 Plan angekündigt, aber noch nicht eingegangen – seine Bezeichnung steht in Planliste und
@@ -732,8 +729,8 @@ erste Zeile – nichts wird doppelt angelegt.
 
 **Hinweise je Zeile** stehen unter der Bezeichnung: unbekannte Art („Art „…“ unbekannt – als Plan
 gelesen“), ein Gewerk, das das Projekt nicht führt, ein Datum, das sich nicht lesen lässt oder
-nicht gibt („31.02.2027“ – es wird nicht übernommen), eine Abweichung von der Plancodierung des
-Pflichtenhefts, eine Codierung, die in der Datei oder in KaPlan mehrfach vorkommt, und Schritte,
+nicht gibt („31.02.2027“ – es wird nicht übernommen), eine Codierung, die in der Datei oder in
+KaPlan mehrfach vorkommt, und Schritte,
 für die der neue Planlauf nach der Besetzung keine Person fände („… ohne Person (…)“ mit der Zahl
 der Schritte und ihren Funktionen; beim neuen Index ohne anderen Workflow zählen Schritte nicht mit,
 deren Person im bisherigen Lauf von Hand gesetzt ist – sie geht in den neuen Lauf mit).
@@ -1560,7 +1557,7 @@ Code im Katalog hat (`projektCodeFehlt` in `domain/plancodierung.ts`).
 * **Plancodierung** – das Schema der Plancodierung (Anlage „Plancodierung“): oben der **Aufbau
   des Codes** als Kette – je Kategorie ein farbiges Glied mit ihrem Beispiel, Nummer und Name,
   „_“ dazwischen, „.pdf“ am Ende, zuletzt **+ Kategorie**. Ein Klick wählt die Kategorie; darunter
-  steht sie in einer grauen Kachel: Name, Beispiel, wie die Stelle geprüft wird, nach links/rechts,
+  steht sie in einer grauen Kachel: Name, Beispiel, die Regel der Stelle, nach links/rechts,
   Entfernen (mit Rückfrage, wenn sie Einträge hat), daneben der **Katalog** als Liste – Code und
   Bezeichnung je Zeile, Gruppenüberschriften als abgesetzte Zeilen, **+ Eintrag** und **+ Gruppe**;
   Enter legt darunter einen Eintrag an, ↑/↓ wechseln die Zeile, aus Excel kopierte Zeilen lassen
@@ -1572,18 +1569,12 @@ Code im Katalog hat (`projektCodeFehlt` in `domain/plancodierung.ts`).
   Planungsobjekt, Planart, laufende Nummer, Index) mit ihren Katalogen; die Kategorie „Projekt“
   füllt ein neues Pflichtenheft mit dem Code des Projekts aus dem Assistenten (bei
   *Personenbahnhöfe* vorbelegt mit dem Kürzel der Betriebsstelle) samt Station bzw. bei Fahrweg
-  Projektname. Ohne Code bleibt sie leer – in der Kette und in der Druckfassung steht dort „…“, und
-  die Planliste prüft die erste Stelle nicht; auch das leere Feld „Beispiel“ zeigt dort keinen
-  fremden Code, sondern nur „Code“ (`istProjektKategorie`). Legt das
-  Pflichtenheft ein Schema fest, prüft die **Planliste** die Plancodierung jedes Plans und
-  Planverzeichnisses (`plancodePruefen`, `schemaHinweise`) – ebenso der Eintragsdialog beim
-  Eintippen und die Vorschau des Excel-Imports: Weicht sie ab, steht neben der Nummer ein oranges
-  Warnzeichen, sein Tooltip nennt die Gründe – unzulässige Zeichen (erlaubt sind a–z, A–Z, Ziffern, „-“ und „_“, die Endung
-  .pdf zählt nicht), falsche Zahl der Kategorien (ohne den Index, den die Planliste in einem
-  eigenen Feld führt, ist eine weniger erlaubt), Codes, die der Katalog nicht kennt (nur bei
-  Katalogen mit Codes; nach „-“ ist die Gliederung frei), eine laufende Nummer mit falscher
-  Stellenzahl. In der Druckfassung steht der Katalog als Tabelle mit einer Spalte je Kategorie;
-  lange Kataloge laufen zweispaltig, die Schrift wird nur so weit kleiner wie nötig.
+  Projektname. Ohne Code bleibt sie leer – in der Kette und in der Druckfassung steht dort „…“;
+  auch das leere Feld „Beispiel“ zeigt dort keinen fremden Code, sondern nur „Code“
+  (`istProjektKategorie`). Die Planliste prüft die Plancodierungen ihrer Einträge nicht gegen das
+  Schema – sie zeigt sein Beispiel nur als Platzhalter im Feld der Codierung. In der Druckfassung
+  steht der Katalog als Tabelle mit einer Spalte je Kategorie; lange Kataloge laufen zweispaltig,
+  die Schrift wird nur so weit kleiner wie nötig.
 * **Ausgaben und Änderungsindex** – **Als PDF ausgeben** vermerkt jede Ausgabe. Die erste gilt als
   Aufstellung (Dialog „Pflichtenheft ausgeben“). Danach vergleicht KaPlan den Inhalt mit dem Stand
   der letzten Ausgabe – Deckblatt, Titel und Text jedes Kapitels mit eingesetzten Platzhaltern, jede
@@ -2629,8 +2620,8 @@ src/
         workflowDruck.ts   Druckfassung eines Workflows: Papierformat, Kopf, Ablaufdiagramm,
                      Tabelle der Schritte
         plancodierung.ts   Plancodierung: Kataloge lesen und schreiben, mitgelieferte Kataloge,
-                     Prüfung (auch der Codierungen der Planliste, doppelte – für alle Einträge
-                     einmal gruppiert), Druckfassung
+                     Regel je Stelle (Text im Editor), doppelte Codierungen der Planliste (für
+                     alle Einträge einmal gruppiert), Druckfassung
         planlisteImport.ts  Excel-Import der Planliste: Art lesen, Abgleich einer Zeile mit dem
                      Bestand (neu, ändert, neuer Index, unverändert), Schritte ohne Person
       store/
