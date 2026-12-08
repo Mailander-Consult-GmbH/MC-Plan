@@ -826,6 +826,9 @@ export function neueLaufFelder(): Pick<
  * Index bzw. neue Ausgabe): gleiche Kette mit neuen Kennungen, alle Termine,
  * Ergebnisse, Historie und Erinnerungen zurückgesetzt. Die ersten
  * anstehenden Schritte sind „laufend“. Abweichungen bleiben gekennzeichnet.
+ * Von Hand gesetzte Personen gehen nicht mit – auch nicht die aus
+ * „Anstehenden Schritt … bei … lassen“: Jeder Schritt des neuen Laufs folgt
+ * der aktuellen Besetzung (`zustaendigkeitenNachziehen` nach dem `mutate`).
  */
 export function schritteFuerNeuenLauf(steps: RunStep[], neueId: (prefix: string) => ID): RunStep[] {
   const idMap = new Map(steps.map((s) => [s.id, neueId('rs')]));
@@ -834,6 +837,8 @@ export function schritteFuerNeuenLauf(steps: RunStep[], neueId: (prefix: string)
     steps.map((s) => ({
       ...s,
       ...neueLaufFelder(),
+      contactId: null,
+      contactManuell: false,
       id: idMap.get(s.id)!,
       naechster: umbiegen(s.naechster),
       antworten: s.antworten.map((a) => ({ ...a, id: neueId('ant'), ziel: umbiegen(a.ziel) })),

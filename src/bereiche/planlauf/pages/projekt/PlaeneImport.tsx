@@ -166,8 +166,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
    * Eintrag mit eigenem Lauf, ein vorhandener ohne Lauf, ein neuer Index.
    * Maßgeblich sind der Workflow (beim neuen Index ohne anderen Workflow die
    * Schritte des bisherigen Laufs) und das Gewerk, das danach gilt. Dort von
-   * Hand gesetzte Personen gehen in den neuen Lauf mit (schritteFuerNeuenLauf) –
-   * ihre Schritte fehlen nicht.
+   * Hand gesetzte Personen gehen nicht in den neuen Lauf mit
+   * (schritteFuerNeuenLauf) – auch ihre Schritte folgen der Besetzung.
    */
   const ohnePerson = (z: Zeile) => {
     const { stand, vorhanden, indexLauf, laufStarten } = z.abgleich;
@@ -177,7 +177,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     const workflow = stand === 'index' ? indexWorkflow(z) : workflowVon(z);
     const funktionen =
       stand === 'index' && !workflow
-        ? (indexLauf?.steps ?? []).filter((s) => !(s.contactManuell && s.contactId)).map((s) => s.roleName)
+        ? (indexLauf?.steps ?? []).map((s) => s.roleName)
         : (workflow?.steps ?? []).map((s) => s.roleName);
     const gewerk = vorhanden && !z.abgleich.aenderungen.some((a) => a.feld === 'gewerk') ? vorhanden.gewerk : z.doc.gewerk;
     const ergebnis = schritteOhnePerson(funktionen, gewerk, kontakte, rollen);
