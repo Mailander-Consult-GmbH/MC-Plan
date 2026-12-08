@@ -996,6 +996,7 @@ function BesetzungsDialog({
               type="url"
               inputMode="url"
               placeholder="https://…sharepoint.com/sites/…"
+              onKeyDown={enter}
             />
           </Field>
           <Field label="SharePoint-Link Ausgang" full hint="Ordner, in den die Person ihre Unterlagen hochlädt">
@@ -1005,6 +1006,7 @@ function BesetzungsDialog({
               type="url"
               inputMode="url"
               placeholder="https://…sharepoint.com/sites/…"
+              onKeyDown={enter}
             />
           </Field>
           <Field label="Notiz" full>
@@ -1086,6 +1088,7 @@ function BesetzungsDialog({
           vorher={data}
           titel={zielRolle ? funktionsName(zielRolle) : undefined}
           bestaetigen="Besetzung aufheben"
+          rot
           onBestaetigen={(behalten) => {
             setFrage(null);
             freigeben(behalten);
@@ -1305,6 +1308,7 @@ function WechselFrage({
   nachher,
   titel,
   bestaetigen,
+  rot,
   onBestaetigen,
   onClose,
 }: {
@@ -1313,6 +1317,8 @@ function WechselFrage({
   nachher: AppData;
   titel?: string;
   bestaetigen: string;
+  /** Bestätigung rot gefüllt – die Aktion hebt etwas auf (Besetzung aufheben). */
+  rot?: boolean;
   onBestaetigen: (behalten: boolean) => void;
   onClose: () => void;
 }) {
@@ -1333,7 +1339,11 @@ function WechselFrage({
             Zurück
           </button>
           <span className="spacer" />
-          <button type="button" className="btn btn-primary" onClick={() => onBestaetigen(behalten && zahlen.anstehend > 0)}>
+          <button
+            type="button"
+            className={rot ? 'btn btn-primary btn-rot' : 'btn btn-primary'}
+            onClick={() => onBestaetigen(behalten && zahlen.anstehend > 0)}
+          >
             {bestaetigen}
           </button>
         </>
