@@ -797,7 +797,7 @@ function NachweisPdfDialog({
     >
       <div className="stack" style={{ gap: 12 }}>
         <p className="small muted" style={{ margin: 0 }}>
-          Welche Kapitel soll die PDF enthalten? Kopf mit Projekt und Stand steht immer darin.
+          Welche Kapitel soll die PDF enthalten? Der Kopf mit Projekt, Stand, Basisplan, Ende und Gesamtverzug steht immer darin.
         </p>
         <div className="card">
           {KAPITEL.filter((k) => verfuegbar.includes(k.id)).map((k) => (
