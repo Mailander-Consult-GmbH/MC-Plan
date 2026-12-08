@@ -1333,7 +1333,8 @@ function planverzeichnisPlvFassung20(daten: AppData): AppData {
  * `pflichtenheftFassung20` (domain/pflichtenheft.ts) – feste Schlüssel der
  * Abschnitte, mit `berichtigen` (Umstieg von einer früheren Fassung) die
  * Kapitelverweise als Platzhalter und die berichtigten Sätze, wo sie noch
- * wörtlich stehen. Idempotent: Ohne Änderung kommt derselbe Bestand zurück.
+ * wörtlich stehen; stellt die gespeicherten Stände auf die Schlüssel der
+ * Abschnitte um. Idempotent: Ohne Änderung kommt derselbe Bestand zurück.
  */
 function pflichtenheftFassung20Bestand(daten: AppData, berichtigen: boolean): AppData {
   let geaendert = false;

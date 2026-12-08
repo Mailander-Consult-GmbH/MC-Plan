@@ -256,8 +256,14 @@ function eindeutig(schluessel: string, vergeben: Set<string>): string {
  * „Kapitel 8“), R-9 (feste Kapitelverweise der Vorlagen als Platzhalter) und
  * A-46 (keine „Anzahl der benötigten Fertigungen“). Was sich dadurch im
  * gedruckten Text ändert, schlägt die nächste Ausgabe für den Änderungsindex
- * vor; ein umgestellter Verweis mit derselben Nummer ändert nichts. Mehrfach
- * angewandt, ändert sie nichts mehr.
+ * vor; ein umgestellter Verweis mit derselben Nummer ändert nichts. Zuletzt
+ * stellt sie die gespeicherten Stände (`stand` und `standVorher` der letzten
+ * Ausgabe) auf die Schlüssel der Abschnitte um (`pflichtenheftStand`):
+ * `ab:<Kennung>` → `ab:<Schlüssel>`, `ap:<Kennung>|…` → `ap:<Schlüssel>|…`;
+ * Einträge ohne vorhandenen Abschnitt bleiben (sie melden weiter „entfallen“).
+ * Mehrfach angewandt, ändert sie nichts mehr – Kennungen tragen einen
+ * Bindestrich, Schlüssel nur Wortzeichen, und ein Eintrag, der schon einen
+ * Schlüssel nennt, bleibt.
  */
 export function pflichtenheftFassung20(ph: Pflichtenheft, berichtigen: boolean): Pflichtenheft {
   if (!Array.isArray(ph.abschnitte)) return ph;
@@ -281,7 +287,29 @@ export function pflichtenheftFassung20(ph: Pflichtenheft, berichtigen: boolean):
     geaendert = true;
     return { ...a, text };
   });
-  return geaendert ? { ...ph, abschnitte } : ph;
+  // Stände über den festen Schlüssel der Abschnitte statt über die Kennung
+  const schluessel = new Set(abschnitte.map((a) => a.schluessel));
+  const schluesselZurKennung = new Map(abschnitte.filter((a) => a.id !== a.schluessel).map((a) => [a.id, a.schluessel]));
+  const umschluesseln = <S extends Record<string, PflichtenheftStandEintrag> | null | undefined>(stand: S): S => {
+    if (!stand) return stand;
+    let anders = false;
+    const neu: Record<string, PflichtenheftStandEintrag> = {};
+    for (const [k, eintrag] of Object.entries(stand)) {
+      const m = /^(ab|ap):([^|]*)(.*)$/.exec(k);
+      const ziel = m && !schluessel.has(m[2]) ? schluesselZurKennung.get(m[2]) : undefined;
+      const nk = m && ziel !== undefined ? `${m[1]}:${ziel}${m[3]}` : k;
+      if (nk !== k) anders = true;
+      if (nk === k || !(nk in neu)) neu[nk] = eintrag;
+    }
+    return anders ? (neu as S) : stand;
+  };
+  const stand = umschluesseln(ph.stand);
+  const ausgaben = Array.isArray(ph.ausgaben) ? ph.ausgaben : [];
+  const letzte = ausgaben.at(-1);
+  const standVorher = letzte ? umschluesseln(letzte.standVorher) : undefined;
+  const ausgabenNeu = letzte && standVorher !== letzte.standVorher ? [...ausgaben.slice(0, -1), { ...letzte, standVorher }] : ph.ausgaben;
+  if (stand !== ph.stand || ausgabenNeu !== ph.ausgaben) geaendert = true;
+  return geaendert ? { ...ph, abschnitte, stand, ausgaben: ausgabenNeu } : ph;
 }
 
 /* ------------------------------------------------------------------ */
@@ -890,8 +918,10 @@ const ANLAGEN_OHNE_NUMMER: Record<string, string> = {
 /**
  * Inhalt des Pflichtenhefts je Stelle, so wie er gedruckt wird – zum
  * Erkennen von Änderungen zwischen zwei Ausgaben. Schlüssel: `deckblatt`,
- * `ab:<Abschnitt>` (Titel und Text), `ap:<Abschnitt>|<Zeile>` (je Zeile der
- * Ansprechpartner bzw. je Person des Planlaufmanagements), `wf:<Workflow>`,
+ * `ab:<Schlüssel des Abschnitts>` (Titel und Text), `ap:<Schlüssel des
+ * Abschnitts>|<Zeile>` (je Zeile der Ansprechpartner bzw. je Person des
+ * Planlaufmanagements) – über den festen Schlüssel, damit ein aus der Vorlage
+ * wieder eingefügter Abschnitt als derselbe gilt –, `wf:<Workflow>`,
  * `wfhinweis`, `pc:<Kategorie>` und `pchinweis`. Die Unterschriften zählen
  * nicht dazu, ebenso wenig Nummern – die der Kapitel nicht und die der Anlagen
  * im Text nicht (`ANLAGEN_OHNE_NUMMER`): Umgestellte Kapitel gelten nicht als
@@ -929,13 +959,19 @@ export function pflichtenheftStand(
   );
   for (const a of ph.abschnitte) {
     const stelle = `Kap. ${nummern.get(a.id)}`;
-    setzen(`ab:${a.id}`, stelle, a.titel, `${a.titel}\n${textEinsetzen(a.text, werte)}`);
+    setzen(`ab:${a.schluessel}`, stelle, a.titel, `${a.titel}\n${textEinsetzen(a.text, werte)}`);
     if (a.art === 'ansprechpartner') {
+      // Die Zeile heißt im Pflichtenheft `<Kennung>|<Funktion>` (ph.zeilenNamen) – im Stand zählt der Schlüssel
       for (const z of ansprechpartnerZeilen(data, project, a, ph).zeilen) {
-        setzen(`ap:${z.schluessel}`, stelle, z.label, `${z.label}\n${z.kontakte.map(kontaktInhalt).join('\n')}`);
+        setzen(
+          `ap:${a.schluessel}|${z.schluessel.slice(a.id.length + 1)}`,
+          stelle,
+          z.label,
+          `${z.label}\n${z.kontakte.map(kontaktInhalt).join('\n')}`,
+        );
       }
     } else if (a.art === 'plm') {
-      for (const c of plmKontakte(data, project, a)) setzen(`ap:${a.id}|${c.id}`, stelle, personName(c), kontaktInhalt(c));
+      for (const c of plmKontakte(data, project, a)) setzen(`ap:${a.schluessel}|${c.id}`, stelle, personName(c), kontaktInhalt(c));
     }
   }
   ph.workflows.forEach((w, i) => {
