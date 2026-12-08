@@ -19,7 +19,6 @@ import {
   ChevronRight,
   CirclePlay,
   ClipboardList,
-  ClipboardPaste,
   Clock,
   Copy,
   Diamond,
@@ -113,8 +112,6 @@ const symbole = {
   vorschau: Eye,
   // Person ersetzen – alle Funktionen gehen an eine andere Person
   ersetzen: ArrowLeftRight,
-  // Auswahl aus einer eingefügten Liste (Lieferliste im Planlaufmanagement)
-  einfuegen: ClipboardPaste,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof symbole;

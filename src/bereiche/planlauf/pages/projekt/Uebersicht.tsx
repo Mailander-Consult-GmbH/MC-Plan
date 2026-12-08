@@ -9,12 +9,6 @@
  * gewählte mitlaufende Pläne wirken auf den Lauf ihres Verzeichnisses).
  * Die Kacheln „Fällige Schritte“ und „Überfällige Schritte“ setzen den
  * Statusfilter der Liste.
- *
- * „Auswahl aus Liste …“ (AuswahlAusListe, domain/lieferliste.ts) setzt die
- * Auswahl auf die aktuellen Läufe der Einträge einer eingefügten Liste von
- * Plancodierungen und die Filter zurück. Bleibt diese Auswahl unverändert, ist
- * „Schritte erledigen …“ mit dem Schritt vorbelegt, der in allen ihren Läufen
- * ansteht.
  */
 import { useRef, useState } from 'react';
 import { eigenstaendigeLaeufe, offeneFristen } from '../../domain/engine';
@@ -38,9 +32,6 @@ import { PlanlaufListe } from '../../components/PlanlaufListe';
 import { SammelErledigen } from '../../components/SammelErledigen';
 import { SammelErinnern } from '../../components/SammelErinnern';
 import { FeiertageHinweis } from '../../components/FreieTage';
-import { AuswahlAusListe } from '../../components/AuswahlAusListe';
-import { gemeinsamerAnstehenderSchritt } from '../../domain/lieferliste';
-import { useToast } from '../../../../shared/toast';
 import '../../components/auswahl.css';
 
 /** Auswahl der Statusspalte – laufende Läufe nach ihrer Ampel. */
@@ -63,7 +54,6 @@ export function Uebersicht({
   oeffneLauf: (runId: string) => void;
 }) {
   const { data } = useStore();
-  const toast = useToast();
   // Gliederung der Planlaufliste: Pakete allein oder mit ihren Einträgen.
   // Pläne eines Planverzeichnisses hängen am Dreieck der Verzeichniszeile.
   const [ebene, setEbene] = useState<'1' | '2'>('2');
@@ -77,20 +67,10 @@ export function Uebersicht({
   const [auswahl, setAuswahl] = useState<Set<ID>>(() => new Set());
   /** Offene Sammelaktion – die Läufe werden beim Öffnen festgehalten. */
   const [aktion, setAktion] = useState<
-    | { art: 'erledigen' | 'erinnern' | 'versand'; runIds: ID[]; hinweise: string[]; vorbelegt?: string | null }
+    | { art: 'erledigen' | 'erinnern' | 'versand'; runIds: ID[]; hinweise: string[] }
     | { art: 'export' }
     | null
   >(null);
-  /** Dialog „Auswahl aus Liste“ offen. */
-  const [listeOffen, setListeOffen] = useState(false);
-  /**
-   * Auswahl aus der Liste: ihre Schlüssel (sortiert, verbunden) – solange die
-   * Auswahl so bleibt, belegt der Schritt, der in allen ihren Läufen ansteht,
-   * „Schritte erledigen …“ vor (beim Öffnen neu bestimmt: ist inzwischen etwas
-   * erledigt, gilt der Stand von dann).
-   */
-  const [listenSignatur, setListenSignatur] = useState<string | null>(null);
-  const signatur = (ids: Iterable<string>) => [...ids].sort().join('|');
   const dokumente = data.documents.filter((d) => d.projectId === project.id);
   // Ohne die Läufe von Plänen, die in einem Planverzeichnis mitlaufen
   const laeufe = eigenstaendigeLaeufe(data.documents, data.runs).filter(
@@ -172,25 +152,12 @@ export function Uebersicht({
       art,
       runIds: laufendGewaehlt.map((r) => r.id),
       hinweise: aufgeloest.mitlaufend.filter((m) => m.lauf.status === 'laufend').map(mitlaufendHinweis),
-      vorbelegt:
-        art === 'erledigen' && listenSignatur === signatur(gewaehlt) ? gemeinsamerAnstehenderSchritt(laufendGewaehlt) : null,
     });
   const filterLoeschen = () => {
     setSuche('');
     setGewerkFilter('');
     setStatusFilter('');
     setPersonFilter('');
-  };
-  /** „Auswahl aus Liste“: Filter zurück, Auswahl ersetzen, Vorbelegung merken. */
-  const ausListeWaehlen = (ids: ID[], schritt: string | null, anzahl: number) => {
-    filterLoeschen();
-    setAuswahl(new Set(ids));
-    setListenSignatur(signatur(ids));
-    toast(
-      `${anzahl} ${anzahl === 1 ? 'Eintrag' : 'Einträge'} ausgewählt${
-        schritt ? ` – „Schritte erledigen …“ ist mit „${schritt}“ vorbelegt` : ''
-      }.`,
-    );
   };
 
   /** Kacheln „Fällige/Überfällige Schritte“: setzen den Statusfilter der Liste und rollen zu ihr. */
@@ -260,16 +227,6 @@ export function Uebersicht({
               {filterAktiv ? (
                 <button type="button" className="btn btn-sm btn-ghost" onClick={filterLoeschen}>
                   Filter zurücksetzen
-                </button>
-              ) : null}
-              {massgeblich.length > 0 ? (
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline"
-                  title="Plancodierungen einfügen – etwa aus dem Lieferschreiben – und ihre Planläufe auswählen"
-                  onClick={() => setListeOffen(true)}
-                >
-                  <Icon name="einfuegen" size={13} /> Auswahl aus Liste …
                 </button>
               ) : null}
               <button type="button" className="btn btn-sm btn-outline" onClick={() => setExportOffen(true)}>
@@ -387,20 +344,7 @@ export function Uebersicht({
         />
       ) : null}
       {aktion?.art === 'erledigen' ? (
-        <SammelErledigen
-          runIds={aktion.runIds}
-          hinweise={aktion.hinweise}
-          vorbelegt={aktion.vorbelegt}
-          onClose={() => setAktion(null)}
-        />
-      ) : null}
-      {listeOffen ? (
-        <AuswahlAusListe
-          project={project}
-          filterAktiv={filterAktiv}
-          onAuswaehlen={ausListeWaehlen}
-          onClose={() => setListeOffen(false)}
-        />
+        <SammelErledigen runIds={aktion.runIds} hinweise={aktion.hinweise} onClose={() => setAktion(null)} />
       ) : null}
       {aktion?.art === 'erinnern' || aktion?.art === 'versand' ? (
         <SammelErinnern
