@@ -1,10 +1,13 @@
 /**
  * Sammelaktionen der Planliste für die gewählten Einträge: Planpaket
  * zuweisen, Gewerk/Planungsphase setzen, Eingang Soll setzen oder
- * verschieben, Planverzeichnis zuordnen, Löschen. „Neues Planpaket aus
- * Auswahl …“ steckt im PaketDialog. Was Eingang Soll und Planverzeichnis
- * ändern, rechnet `domain/planlisteAktionen.ts`; wer danach offene Schritte
- * hat, meldet die Kurzmeldung (`zustaendigkeitsText` aus dem Store).
+ * verschieben, Planverzeichnis zuordnen, neuer Index, Workflow ändern,
+ * Löschen. „Neues Planpaket aus Auswahl …“ steckt im PaketDialog. Was die
+ * Aktionen ändern und für wen sie gelten, rechnet `domain/planlisteAktionen.ts`;
+ * wer danach offene Schritte hat, meldet die Kurzmeldung
+ * (`domain/zustaendigkeitsMeldung.ts`). Neuer Index und Workflow ändern laufen
+ * je Eintrag über dieselben Store-Aktionen wie am Eintrag bzw. im Planlauf
+ * (`neuerIndexStarten`, `planlaufNeuStarten`).
  *
  * Die Rückfragen zum Löschen gelten auch einzeln: `EintraegeLoeschenDialog`
  * mit einer Kennung für „Löschen“ im Eintragsdialog, `LaufLoeschenDialog` für
@@ -30,21 +33,36 @@ import {
   type PlanRun,
   type Project,
 } from '../domain/types';
-import { belegtEintrag, gewerkWieInListe, gewerkeFuerProjekt } from '../domain/engine';
+import {
+  belegtEintrag,
+  erledigteUebernehmen,
+  gewerkWieInListe,
+  gewerkeFuerProjekt,
+  kontaktFuerRolleUndGewerk,
+  laufSchritteAusVorlage,
+  schritteFuerNeuenLauf,
+  vorlagenSchritte,
+} from '../domain/engine';
+import { istErledigt } from '../domain/ablauf';
 import {
   EINGANG_SOLL_GRUND,
   eingangSollStand,
   gewaehlteEintraege,
+  indexStand,
+  naechsterIndex,
+  neustartStand,
   verzeichnisStand,
   type EingangSollAenderung,
   type VerzeichnisFolge,
 } from '../domain/planlisteAktionen';
-import { mitZustaendigkeitsText } from '../domain/zustaendigkeitsMeldung';
-import { useStore } from '../store/store';
+import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../domain/zustaendigkeitsMeldung';
+import { newId, useStore } from '../store/store';
 import { exportiereDaten } from '../store/storage';
+import { indexWorte } from './NeuerIndexDialog';
+import { workflowOptionen } from './workflowAuswahl';
 import { useToast } from '../../../shared/toast';
 import { formatDate, today } from '../../../shared/dates';
-import { Callout, Field, Modal, Segmented, Select, TextInput, beiEnter } from '../../../shared/ui';
+import { Callout, Field, Modal, Segmented, Select, TextArea, TextInput, beiEnter } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import './planliste.css';
 
@@ -544,6 +562,355 @@ export function VerzeichnisZuordnenDialog({
               </li>
             ) : null}
           </ul>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Neuer Index                                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * „Neuer Index …“ für die Auswahl: je Eintrag mit aktuellem eigenem Planlauf
+ * ein neuer Index bzw. eine neue Ausgabe – vorgeschlagen ist der nächste
+ * (`naechsterIndex`), leer lässt den Eintrag aus – und ein neuer Planlauf mit
+ * denselben Schritten wie bisher, über `neuerIndexStarten` wie „Neuer Index …“
+ * am Eintrag. Ein gemeinsames Eingang Soll gilt für alle; ohne Angabe behält
+ * jeder Eintrag seins, solange es nicht zurückliegt. Mitlaufende Pläne eines
+ * gebündelten Verzeichnisses behalten ihren Index – den ändert die neue
+ * Ausgabe am Verzeichnis.
+ */
+export function NeuerIndexSammelDialog({
+  ids,
+  onClose,
+  onFertig,
+}: {
+  ids: ID[];
+  onClose: () => void;
+  onFertig: () => void;
+}) {
+  const { data, neuerIndexStarten } = useStore();
+  const toast = useToast();
+  const { moeglich, ohneLauf } = indexStand(data, ids);
+  const [indizes, setIndizes] = useState<Record<ID, string>>(() =>
+    Object.fromEntries(moeglich.map(({ doc }) => [doc.id, naechsterIndex(doc.index)])),
+  );
+  const [eingangSoll, setEingangSoll] = useState('');
+  const [grund, setGrund] = useState('');
+  const neuerIndex = (doc: PlanDocument) => (indizes[doc.id] ?? '').trim();
+  const zuStarten = moeglich.filter(({ doc }) => neuerIndex(doc));
+  const laufend = zuStarten.some(({ run }) => run.status === 'laufend');
+  const mitlaufend = ohneLauf.filter((d) => d.kind === 'plan' && !hatEigenenPlanlauf(d, data.documents)).length;
+  const ohne = ohneLauf.length - mitlaufend;
+  const mitAusgabe = moeglich.some(({ doc }) => doc.kind === 'verzeichnis');
+
+  const starten = () => {
+    if (zuStarten.length === 0) {
+      toast('Bitte mindestens einen neuen Index angeben.');
+      return;
+    }
+    const gleich = zuStarten.find(({ doc }) => neuerIndex(doc) === doc.index.trim());
+    if (gleich) {
+      toast(
+        `${indexWorte(gleich.doc).label} „${neuerIndex(gleich.doc)}“ gilt für „${eintragName(gleich.doc)}“ schon – bitte den neuen angeben.`,
+      );
+      return;
+    }
+    if (laufend && !grund.trim()) {
+      toast('Bitte einen Grund angeben – laufende Planläufe werden abgebrochen.');
+      return;
+    }
+    // Schritte vor dem Store erzeugen – dieselben für die Meldung und den Start
+    const neu = zuStarten.map(({ doc, run }) => ({ doc, run, steps: schritteFuerNeuenLauf(run.steps, newId) }));
+    const zustaendigkeit = zustaendigkeitNeuerLaeufe(
+      data,
+      neu.map(({ run, steps }) => ({ bisher: run, steps })),
+    );
+    const heute = today();
+    let n = 0;
+    for (const { doc, run, steps } of neu) {
+      const id = neuerIndexStarten(run.id, {
+        index: neuerIndex(doc),
+        grund,
+        // Ein vergangenes Eingang Soll machte den neuen Lauf sofort überfällig – wie im Dialog am Eintrag
+        eingangSoll: eingangSoll || (doc.eingangSoll && doc.eingangSoll >= heute ? doc.eingangSoll : null),
+        ablauf: { templateId: run.templateId, templateName: run.templateName, steps },
+      });
+      if (id) n++;
+    }
+    toast(
+      mitZustaendigkeitsText(
+        `${eintraege(n)} mit ${mitAusgabe ? 'neuem Index bzw. neuer Ausgabe' : 'neuem Index'} – ${
+          n === 1 ? 'neuer Planlauf' : 'je ein neuer Planlauf'
+        } gestartet.`,
+        zustaendigkeit,
+      ),
+    );
+    onFertig();
+    onClose();
+  };
+
+  return (
+    <Modal
+      titel="Neuer Index"
+      sub={`${eintraege(gewaehlteEintraege(data, ids).length)} ausgewählt`}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button type="button" className="btn btn-primary" onClick={starten} disabled={zuStarten.length === 0}>
+            {zuStarten.length > 1 ? `${laeufeText(zuStarten.length)} starten` : 'Neuen Planlauf starten'}
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 14 }}>
+        {moeglich.length > 0 ? (
+          <>
+            <Callout icon="i">
+              Laufende Planläufe werden abgebrochen (neuer Index) und bleiben zum Nachschlagen erhalten; abgeschlossene
+              bleiben mit ihrem Ist und erhalten den Vermerk „ersetzt durch …“. Jeder neue Planlauf beginnt mit denselben
+              Schritten wie bisher von vorn – einen anderen Workflow wählen Sie über „Neuer Index …“ am Eintrag.
+            </Callout>
+            <Field label={`Neuer Index je Eintrag (${moeglich.length})`} hint="Leer: kein neuer Index für diesen Eintrag.">
+              <div className="divide-y divide-linie rounded-2xl bg-flaeche px-4">
+                {moeglich.map(({ doc, run }) => (
+                  <div key={doc.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium [overflow-wrap:anywhere]">{eintragName(doc)}</div>
+                      <div className="text-[12.5px] text-zweitrangig">
+                        {indexWorte(doc).label} {doc.index.trim() || 'ohne'} ·{' '}
+                        {run.status === 'laufend' ? 'Planlauf läuft' : 'Planlauf abgeschlossen'}
+                      </div>
+                    </div>
+                    <label className="flex items-center gap-2 text-[12.5px] text-gedaempft">
+                      {indexWorte(doc).neu}
+                      <TextInput
+                        value={indizes[doc.id] ?? ''}
+                        onChange={(v) => setIndizes((alt) => ({ ...alt, [doc.id]: v }))}
+                        placeholder={doc.kind === 'verzeichnis' ? 'z.B. 03' : 'z.B. D'}
+                        aria-label={`${indexWorte(doc).neu} für ${eintragName(doc)}`}
+                        onKeyDown={beiEnter(starten)}
+                        style={{ width: 96 }}
+                      />
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </Field>
+            <Field
+              label="Eingang Soll der neuen Planläufe"
+              hint={
+                eingangSoll && eingangSoll < today()
+                  ? 'Das Datum liegt in der Vergangenheit – der erste Schritt wäre sofort überfällig.'
+                  : 'Gilt für alle – leer: Jeder Eintrag behält sein Eingang Soll, solange es nicht zurückliegt (sonst Termine ab heute).'
+              }
+            >
+              <TextInput value={eingangSoll} onChange={setEingangSoll} type="date" />
+            </Field>
+            <Field
+              label={laufend ? 'Grund des Abbruchs' : 'Anlass der Änderung'}
+              hint={
+                laufend
+                  ? 'Pflicht – steht an den bisherigen und den neuen Planläufen'
+                  : 'optional – steht an den bisherigen und den neuen Planläufen'
+              }
+            >
+              <TextArea
+                value={grund}
+                onChange={setGrund}
+                rows={2}
+                placeholder={laufend ? 'z.B. Planinhalt geändert, Neuvorlage erforderlich' : 'z.B. Planänderung nach Genehmigung'}
+              />
+            </Field>
+          </>
+        ) : null}
+        {mitlaufend > 0 || ohne > 0 || moeglich.length === 0 ? (
+          <div className="small muted">
+            {moeglich.length === 0 ? 'Keiner der gewählten Einträge hat einen eigenen aktuellen Planlauf. ' : ''}
+            {mitlaufend > 0
+              ? `${plaeneText(mitlaufend)} ${mitlaufend === 1 ? 'läuft' : 'laufen'} im Planlauf ${
+                  mitlaufend === 1 ? 'seines' : 'ihres'
+                } Verzeichnisses mit – den Index ändert die neue Ausgabe des Verzeichnisses. `
+              : ''}
+            {ohne > 0
+              ? `${eintraege(ohne)} ohne eigenen aktuellen Planlauf – den Index ändern Sie dort im Eintrag.`
+              : ''}
+          </div>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Workflow ändern                                                     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * „Workflow ändern …“ für die Auswahl: Die laufenden Planläufe der gewählten
+ * Einträge beginnen mit einem anderen Workflow von vorn – auf Wunsch mit den
+ * erledigten Schritten gleicher Bezeichnung und Funktion
+ * (`erledigteUebernehmen`) – über `planlaufNeuStarten` wie „Workflow ändern
+ * und neu starten“ im Planlauf; die bisherigen enden als „neu gestartet“.
+ * Ein zurückliegendes Eingang Soll entfällt dabei (sonst wäre der neue Lauf
+ * sofort überfällig), außer die erledigten Schritte gehen mit. Schritte für
+ * einen einzelnen Lauf anpassen lässt sich nur im Planlauf selbst.
+ */
+export function WorkflowAendernDialog({
+  project,
+  ids,
+  onClose,
+  onFertig,
+}: {
+  project: Project;
+  ids: ID[];
+  onClose: () => void;
+  onFertig: () => void;
+}) {
+  const { data, planlaufNeuStarten } = useStore();
+  const toast = useToast();
+  const { moeglich, abgeschlossen, ohneLauf } = neustartStand(data, ids);
+  const vorlagen = data.templates.filter((t) => t.projectId === null || t.projectId === project.id);
+  const kontakte = data.contacts.filter((c) => c.projectId === project.id);
+  const rollen = data.roles.filter((r) => r.projectId === project.id);
+  const [templateId, setTemplateId] = useState('');
+  const [uebernehmen, setUebernehmen] = useState(false);
+  const [grund, setGrund] = useState('');
+  const vorlage = vorlagen.find((t) => t.id === templateId);
+  const mitlaufend = ohneLauf.filter((d) => d.kind === 'plan' && !hatEigenenPlanlauf(d, data.documents)).length;
+  const ohne = ohneLauf.length - mitlaufend;
+
+  /** Schritte der neuen Läufe – Kennungen vor dem Store erzeugt, dieselben für Meldung und Start. */
+  const neueLaeufe = () =>
+    vorlage
+      ? moeglich.map(({ doc, run }) => {
+          const schritte = laufSchritteAusVorlage(
+            vorlage,
+            vorlagenSchritte(vorlage, newId),
+            (rolle) => kontaktFuerRolleUndGewerk(kontakte, rollen, rolle, doc.gewerk),
+            () => newId('rs'),
+          );
+          return { doc, run, steps: uebernehmen ? erledigteUebernehmen(run.steps, schritte) : schritte };
+        })
+      : [];
+
+  const starten = () => {
+    if (!vorlage) {
+      toast('Bitte einen Workflow wählen.');
+      return;
+    }
+    if (vorlage.steps.length === 0) {
+      toast(`Der Workflow „${vorlage.name}“ hat keine Schritte.`);
+      return;
+    }
+    const neu = neueLaeufe();
+    const zustaendigkeit = zustaendigkeitNeuerLaeufe(
+      data,
+      neu.map(({ run, steps }) => ({ bisher: run, steps })),
+    );
+    const heute = today();
+    let n = 0;
+    let uebernommen = 0;
+    for (const { doc, run, steps } of neu) {
+      const id = planlaufNeuStarten(run.id, {
+        templateId: vorlage.id,
+        templateName: vorlage.name,
+        steps,
+        start: uebernehmen ? run.start : heute,
+        grund,
+        eingangSoll: !uebernehmen && doc.eingangSoll && doc.eingangSoll < heute ? null : undefined,
+      });
+      if (!id) continue;
+      n++;
+      uebernommen += steps.filter(istErledigt).length;
+    }
+    toast(
+      mitZustaendigkeitsText(
+        `${laeufeText(n)} mit Workflow „${vorlage.name}“ neu gestartet${
+          uebernehmen ? ` – ${uebernommen} erledigte ${uebernommen === 1 ? 'Schritt' : 'Schritte'} übernommen` : ''
+        }.`,
+        zustaendigkeit,
+      ),
+    );
+    onFertig();
+    onClose();
+  };
+
+  return (
+    <Modal
+      titel="Workflow ändern"
+      sub={`${eintraege(gewaehlteEintraege(data, ids).length)} ausgewählt`}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button type="button" className="btn btn-primary" onClick={starten} disabled={moeglich.length === 0 || !vorlage}>
+            {moeglich.length > 1 ? `${laeufeText(moeglich.length)} neu starten` : 'Neu starten'}
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 14 }}>
+        {moeglich.length > 0 ? (
+          <>
+            <Callout ton="warn" icon="!">
+              {uebernehmen
+                ? 'Die Planläufe beginnen mit dem gewählten Workflow neu; erledigte Schritte gleicher Bezeichnung und Funktion werden übernommen – ab dem ersten Schritt ohne Gegenstück geht es weiter.'
+                : 'Die Planläufe beginnen mit dem gewählten Workflow von vorn – alle Schritte starten neu.'}{' '}
+              Die bisherigen Läufe bleiben zum Nachschlagen erhalten. Schritte für einen einzelnen Planlauf passen Sie im
+              Planlauf an („Workflow ändern und neu starten“).
+            </Callout>
+            <ul className="pli-liste">
+              {moeglich.slice(0, LISTE_GRENZE).map(({ doc, run }) => (
+                <li key={run.id}>
+                  {eintragName(doc)} – bisher „{run.templateName}“ ({run.steps.filter(istErledigt).length} von{' '}
+                  {run.steps.length} Schritten erledigt)
+                </li>
+              ))}
+              {moeglich.length > LISTE_GRENZE ? <li>{laeufeText(moeglich.length - LISTE_GRENZE)} mehr</li> : null}
+            </ul>
+            <Field label="Workflow" hint={vorlage?.beschreibung || undefined}>
+              <Select
+                value={templateId}
+                onChange={setTemplateId}
+                placeholder="– Workflow wählen –"
+                options={workflowOptionen(vorlagen)}
+              />
+            </Field>
+            <Field
+              label="Erledigte Schritte übernehmen"
+              hint="Entlang des neuen Ablaufs ab Beginn, solange der bisherige Lauf einen erledigten Schritt gleicher Bezeichnung und Funktion hat – mit Ist, Eingang, Antwort und Nachweis."
+            >
+              <label className="checkbox">
+                <input type="checkbox" checked={uebernehmen} onChange={(e) => setUebernehmen(e.target.checked)} />
+                Erledigte Schritte übernehmen
+              </label>
+            </Field>
+            <Field label="Grund" hint="optional – steht an den bisherigen und den neuen Planläufen">
+              <TextInput value={grund} onChange={setGrund} placeholder="z.B. Prüfstatik erforderlich" onKeyDown={beiEnter(starten)} />
+            </Field>
+          </>
+        ) : null}
+        {abgeschlossen.length > 0 || mitlaufend > 0 || ohne > 0 || moeglich.length === 0 ? (
+          <div className="small muted">
+            {moeglich.length === 0 ? 'Keiner der gewählten Einträge hat einen laufenden eigenen Planlauf. ' : ''}
+            {abgeschlossen.length > 0
+              ? `${eintraege(abgeschlossen.length)} mit abgeschlossenem Planlauf – für einen neuen Durchlauf „Neuer Index …“. `
+              : ''}
+            {mitlaufend > 0
+              ? `${plaeneText(mitlaufend)} ${mitlaufend === 1 ? 'läuft' : 'laufen'} im Planlauf ${
+                  mitlaufend === 1 ? 'seines' : 'ihres'
+                } Verzeichnisses mit – maßgeblich ist dessen Workflow. `
+              : ''}
+            {ohne > 0 ? `${eintraege(ohne)} ohne eigenen aktuellen Planlauf.` : ''}
+          </div>
         ) : null}
       </div>
     </Modal>

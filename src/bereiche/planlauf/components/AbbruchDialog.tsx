@@ -54,7 +54,7 @@ export function AbbruchDialog({
       const id = formular.starten(grund);
       onClose();
       if (id) {
-        toast(formular.meldung);
+        toast(formular.meldung());
         onNeuerLauf?.(id);
       }
       return;

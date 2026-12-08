@@ -122,6 +122,7 @@ import { AbbruchDialog } from '../../components/AbbruchDialog';
 import { NeuerIndexDialog, indexWorte } from '../../components/NeuerIndexDialog';
 import { IndexStaende } from '../../components/IndexStaende';
 import { LaufLoeschenDialog } from '../../components/PlanlisteAktionen';
+import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../../domain/zustaendigkeitsMeldung';
 import { PlanDialog } from './Plaene';
 import { EmailDialog } from '../../components/EmailDialog';
 import { SammelErinnern } from '../../components/SammelErinnern';
@@ -1453,7 +1454,8 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
  * für diesen Lauf anpassen und von vorn beginnen – auf Wunsch mit den bereits
  * erledigten Schritten (gleiche Bezeichnung und Funktion, siehe
  * erledigteUebernehmen). Der bisherige Lauf endet als „neu gestartet“ und
- * bleibt zum Nachschlagen erhalten.
+ * bleibt zum Nachschlagen erhalten. Die Kurzmeldung nennt, wer im neuen Lauf
+ * offene Schritte hat, wo sich das ändert (`zustaendigkeitNeuerLaeufe`).
  */
 function NeustartDialog({
   project,
@@ -1518,17 +1520,19 @@ function NeustartDialog({
       return;
     }
     const name = vorlage?.name ?? 'Individuelle Kette';
+    const schritte = laufSchritte();
+    const zustaendigkeit = zustaendigkeitNeuerLaeufe(data, [{ bisher: run, steps: schritte }]);
     const id = planlaufNeuStarten(run.id, {
       templateId: vorlage?.id ?? null,
       templateName: name,
-      steps: laufSchritte(),
+      steps: schritte,
       start,
       grund,
       // Nur ein geändertes Eingang Soll wird am Eintrag nachgetragen
       eingangSoll: doc && eingangSoll !== (doc.eingangSoll ?? '') ? eingangSoll || null : undefined,
     });
     if (!id) return;
-    toast(`Planlauf mit Workflow „${name}“ neu gestartet.`);
+    toast(mitZustaendigkeitsText(`Planlauf mit Workflow „${name}“ neu gestartet.`, zustaendigkeit));
     onClose();
     onNeuGestartet(id);
   };

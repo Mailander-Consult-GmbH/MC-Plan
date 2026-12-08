@@ -12,7 +12,8 @@
  *
  * Mehrfachauswahl: Die Kästchen-Spalte wählt Einträge für die Sammelaktionen
  * (Planpaket zuweisen, neues Planpaket, Planverzeichnis zuordnen,
- * Gewerk/Planungsphase, Eingang Soll, Löschen; PlanlisteAktionen.tsx). Das
+ * Gewerk/Planungsphase, Eingang Soll, neuer Index, Workflow ändern, Löschen;
+ * PlanlisteAktionen.tsx). Das
  * Kästchen eines Planverzeichnisses steht für das Verzeichnis samt seinen
  * Plänen („teilweise“, wenn die Auswahl davon abweicht); Planpaket, „Ohne
  * Planpaket“ und Kopfzeile wählen ihren Inhalt. Gewählt bleiben nur sichtbare
@@ -81,8 +82,10 @@ import {
   EingangSollDialog,
   EintraegeAendernDialog,
   EintraegeLoeschenDialog,
+  NeuerIndexSammelDialog,
   PaketZuweisenDialog,
   VerzeichnisZuordnenDialog,
+  WorkflowAendernDialog,
 } from '../../components/PlanlisteAktionen';
 import { mitZustaendigkeitsText } from '../../domain/zustaendigkeitsMeldung';
 import '../../components/planliste.css';
@@ -114,7 +117,7 @@ type SortFeld = 'lfd' | 'kind' | 'nummer' | 'titel' | 'gewerk' | 'parent' | 'ein
 const OHNE_PAKET = '__ohne-paket__';
 
 type Kaestchenzustand = 'an' | 'aus' | 'teilweise';
-type Sammelaktion = 'paket' | 'neues-paket' | 'verzeichnis' | 'aendern' | 'eingang' | 'loeschen';
+type Sammelaktion = 'paket' | 'neues-paket' | 'verzeichnis' | 'aendern' | 'eingang' | 'index' | 'workflow' | 'loeschen';
 
 /**
  * Maßgeblicher Planlauf eines Eintrags: der aktuelle (istAktuellerLauf –
@@ -762,6 +765,20 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
             </button>
             <button
               type="button"
+              className="btn btn-sm btn-outline"
+              onClick={() => setSammel({ aktion: 'index', ids: gewaehlt })}
+            >
+              <Icon name="plus" size={13} /> Neuer Index …
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline"
+              onClick={() => setSammel({ aktion: 'workflow', ids: gewaehlt })}
+            >
+              <Icon name="kette" size={13} /> Workflow ändern …
+            </button>
+            <button
+              type="button"
               className="btn btn-sm btn-danger"
               onClick={() => setSammel({ aktion: 'loeschen', ids: gewaehlt })}
             >
@@ -895,6 +912,17 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
       ) : null}
       {sammel?.aktion === 'eingang' ? (
         <EingangSollDialog
+          project={project}
+          ids={sammel.ids}
+          onClose={() => setSammel(null)}
+          onFertig={() => setAuswahl([])}
+        />
+      ) : null}
+      {sammel?.aktion === 'index' ? (
+        <NeuerIndexSammelDialog ids={sammel.ids} onClose={() => setSammel(null)} onFertig={() => setAuswahl([])} />
+      ) : null}
+      {sammel?.aktion === 'workflow' ? (
+        <WorkflowAendernDialog
           project={project}
           ids={sammel.ids}
           onClose={() => setSammel(null)}

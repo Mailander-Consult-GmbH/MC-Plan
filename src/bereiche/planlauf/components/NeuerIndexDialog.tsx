@@ -17,7 +17,9 @@
  * sie übernehmen das neue Eingang Soll des Verzeichnisses. Herausgelöste Pläne
  * mit eigenem Planlauf nennt es nur – ihren neuen Index erfasst man einzeln.
  * Welche Pläne mit welchem Index zur bisherigen Ausgabe gehörten, vermerkt
- * `neuerIndexStarten` im Protokoll des bisherigen Laufs.
+ * `neuerIndexStarten` im Protokoll des bisherigen Laufs. Die Kurzmeldung nach
+ * dem Start nennt, wer im neuen Lauf offene Schritte hat, wo sich das ändert
+ * (`zustaendigkeitNeuerLaeufe`).
  * `NeuerIndexDialog` steht im Kopf des Planlaufs („Neuer Index …“) und im
  * Eintragsdialog der Planliste (Knopf und Rückfrage zum geänderten Index).
  *
@@ -26,7 +28,7 @@
  * Speichern zwischen „Nur berichtigen“ (Name und Index des Laufs gehen mit,
  * `eintragBerichtigen`) und „Neuer Index – neuer Planlauf …“ (dieser Dialog).
  */
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   INDEX_LABEL,
   hatEigenenPlanlauf,
@@ -34,8 +36,15 @@ import {
   type PlanDocument,
   type PlanRun,
 } from '../domain/types';
-import { kontaktFuerRolleUndGewerk, laufSchritteAusVorlage, planlaufName, vorlagenSchritte } from '../domain/engine';
-import { newId, useStore, type NeuerIndex } from '../store/store';
+import {
+  kontaktFuerRolleUndGewerk,
+  laufSchritteAusVorlage,
+  planlaufName,
+  schritteFuerNeuenLauf,
+  vorlagenSchritte,
+} from '../domain/engine';
+import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../domain/zustaendigkeitsMeldung';
+import { newId, useStore } from '../store/store';
 import { workflowOptionen } from './workflowAuswahl';
 import { useToast } from '../../../shared/toast';
 import { formatDate, today } from '../../../shared/dates';
@@ -71,8 +80,11 @@ export function useNeuerIndexFormular(
   /** Beginnt den neuen Lauf; liefert seine Kennung (null, wenn der Store ablehnt). */
   starten: (grund: string, eintrag?: Partial<PlanDocument>) => ID | null;
   index: string;
-  /** Kurzmeldung nach dem Start – mit der Zahl der Pläne, die einen neuen Index erhalten. */
-  meldung: string;
+  /**
+   * Kurzmeldung nach dem Start – mit der Zahl der Pläne, die einen neuen Index
+   * erhalten, und wer im neuen Lauf offene Schritte hat, wo sich das ändert.
+   */
+  meldung: () => string;
 } {
   const { data, neuerIndexStarten } = useStore();
   const worte = indexWorte(doc);
@@ -112,20 +124,29 @@ export function useNeuerIndexFormular(
     return null;
   };
 
+  /** Wechsel der Zuständigkeit im zuletzt gestarteten Lauf – für die Kurzmeldung. */
+  const zustaendigkeit = useRef('');
+
   const starten = (grund: string, eintrag?: Partial<PlanDocument>) => {
-    // Gewählter Workflow: Schritte mit den Zuständigen nach der Besetzung für das Gewerk des Eintrags
-    const ablauf: NeuerIndex['ablauf'] = vorlage
-      ? {
-          templateId: vorlage.id,
-          templateName: vorlage.name,
-          steps: laufSchritteAusVorlage(
-            vorlage,
-            vorlagenSchritte(vorlage, newId),
-            (rolle) => kontaktFuerRolleUndGewerk(kontakte, rollen, rolle, eintrag?.gewerk ?? doc?.gewerk ?? ''),
-            () => newId('rs'),
-          ),
-        }
-      : undefined;
+    // Gewählter Workflow: Schritte mit den Zuständigen nach der Besetzung für das Gewerk des Eintrags;
+    // sonst dieselben Schritte wie bisher. Kennungen vor dem Store – dieselben für Meldung und Start.
+    const steps = vorlage
+      ? laufSchritteAusVorlage(
+          vorlage,
+          vorlagenSchritte(vorlage, newId),
+          (rolle) => kontaktFuerRolleUndGewerk(kontakte, rollen, rolle, eintrag?.gewerk ?? doc?.gewerk ?? ''),
+          () => newId('rs'),
+        )
+      : schritteFuerNeuenLauf(run.steps, newId);
+    const ablauf = {
+      templateId: vorlage ? vorlage.id : run.templateId,
+      templateName: vorlage ? vorlage.name : run.templateName,
+      steps,
+    };
+    // Mit den Stammdaten, die mit dem neuen Index gelten (etwa ein anderes Gewerk)
+    const daten =
+      eintrag && doc ? { ...data, documents: data.documents.map((x) => (x.id === doc.id ? { ...x, ...eintrag } : x)) } : data;
+    zustaendigkeit.current = zustaendigkeitNeuerLaeufe(daten, [{ bisher: run, steps }]);
     return neuerIndexStarten(run.id, {
       index,
       grund,
@@ -228,9 +249,13 @@ export function useNeuerIndexFormular(
     </>
   );
 
-  const meldung = `Neuer Planlauf mit ${worte.label} ${index.trim()} gestartet${
-    neuePlanIndizes > 0 ? ` – ${neuePlanIndizes} ${neuePlanIndizes === 1 ? 'Plan' : 'Pläne'} mit neuem Index` : ''
-  }.`;
+  const meldung = () =>
+    mitZustaendigkeitsText(
+      `Neuer Planlauf mit ${worte.label} ${index.trim()} gestartet${
+        neuePlanIndizes > 0 ? ` – ${neuePlanIndizes} ${neuePlanIndizes === 1 ? 'Plan' : 'Pläne'} mit neuem Index` : ''
+      }.`,
+      zustaendigkeit.current,
+    );
 
   return { felder, pruefen, starten, index: index.trim(), meldung };
 }
@@ -272,7 +297,7 @@ export function NeuerIndexDialog({
     }
     const id = formular.starten(grund, eintrag);
     if (!id) return;
-    toast(formular.meldung);
+    toast(formular.meldung());
     onClose();
     onNeuerLauf(id);
   };

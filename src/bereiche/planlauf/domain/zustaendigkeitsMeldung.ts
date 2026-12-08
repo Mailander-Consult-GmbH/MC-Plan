@@ -71,6 +71,24 @@ export function besetzteSchritte(daten: AppData, entwurf: PlanRun): RunStep[] {
 }
 
 /**
+ * Die Meldung für neue Läufe, bevor sie im Bestand stehen (neuer Index,
+ * Workflow ändern): je bisherigem Lauf die Schritte seines Nachfolgers, wie
+ * `zustaendigkeitenNachziehen` sie nach dem Start besetzt – verglichen über
+ * den Namen des Schritts.
+ */
+export function zustaendigkeitNeuerLaeufe(
+  daten: AppData,
+  neu: readonly { bisher: PlanRun; steps: RunStep[] }[],
+): string {
+  const vergleiche = neu.map(({ bisher, steps }) => ({
+    vorher: bisher.steps,
+    nachher: besetzteSchritte(daten, { ...bisher, status: 'laufend', ersetztDurch: undefined, steps }),
+    neuerLauf: true,
+  }));
+  return zustaendigkeitsText(neueZustaendigkeiten(vergleiche), daten.contacts);
+}
+
+/**
  * Die Meldung: „2 offene Schritte jetzt bei Ali Sarikaya, 1 bei Dietmar
  * Krause, 1 ohne Person“ (die meisten zuerst); leer, wenn niemand wechselt.
  */
