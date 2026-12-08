@@ -28,7 +28,11 @@
  * Tagen nachgerechnet, und das Soll erledigter Ausführungen, das mit den
  * damaligen freien Tagen festgehalten ist (RunStep.sollFest, frühere
  * Durchläufe). Beides hebt sich auf, soweit eine Änderung nur Erledigtes
- * betrifft – übrig bleibt, was sie an offenen Schritten verschiebt.
+ * betrifft – übrig bleibt, was sie an offenen Schritten verschiebt. Bei einem
+ * Lauf aus der Zeit vor Fassung 20 in Kalendertagen (Basisplan in
+ * Kalendertagen bzw. von der Umstellung vermerkt, `kalenderZaehlweise`)
+ * steckt darin auch der Unterschied der Zählweise – der Text sagt es dann
+ * (`kalenderLaufText`).
  */
 import { addDays, naechsterArbeitstag, today } from '../../../shared/dates';
 import { tage, zeitrahmen, type Zeitrahmen } from './zaehlweise';
@@ -51,6 +55,7 @@ import {
   type SchrittDurchlauf,
   type Seite,
   type VerzugAnteil,
+  UMSTELLUNG_20,
 } from './types';
 
 /**
@@ -158,8 +163,20 @@ export const POSTEN_ART_LABEL: Record<PostenArt, string> = {
   kalender: 'Kalender geändert',
 };
 
-/** Text des Postens „Kalender geändert“ für den Lauf als Ganzes (`Terminnachweis.kalenderLauf`). */
-export const KALENDER_LAUF_TEXT = 'Freie Tage des Projekts seit dem Basisplan geändert – keiner Seite zugerechnet';
+/**
+ * Text des Postens „Kalender geändert“ für den Lauf als Ganzes
+ * (`Terminnachweis.kalenderLauf`) – bei einem Lauf aus der Zeit der
+ * Kalendertage nennt er den Unterschied der Zählweise (`kalenderZaehlweise`).
+ */
+export function kalenderLaufText(nw: Pick<Terminnachweis, 'kalenderZaehlweise'>): string {
+  if (nw.kalenderZaehlweise === 'basis') {
+    return 'Basisplan in Kalendertagen, Fristen seit Fassung 20 in Arbeitstagen (dazu geänderte freie Tage, falls es welche gibt) – keiner Seite zugerechnet';
+  }
+  if (nw.kalenderZaehlweise === 'soll') {
+    return 'Soll erledigter Schritte in Kalendertagen festgehalten, Fristen seit Fassung 20 in Arbeitstagen (dazu geänderte freie Tage, falls es welche gibt) – keiner Seite zugerechnet';
+  }
+  return 'Freie Tage des Projekts seit dem Basisplan geändert – keiner Seite zugerechnet';
+}
 
 export interface NachweisPosten {
   art: PostenArt;
@@ -235,6 +252,14 @@ export interface Terminnachweis {
    * festgehaltenen Soll erledigter Ausführungen außerhalb paralleler Blöcke.
    */
   kalenderLauf: number;
+  /**
+   * „Kalender geändert“ enthält auch den Unterschied der Zählweise: `basis` –
+   * der Basisplan ist in Kalendertagen festgelegt (vor Fassung 20); `soll` –
+   * der Basisplan ist neu, aber der Lauf wurde von Kalender- auf Arbeitstage
+   * umgestellt (Protokollzeile von `UMSTELLUNG_20`), das Soll erledigter
+   * Schritte steht noch in Kalendertagen; sonst null.
+   */
+  kalenderZaehlweise: 'basis' | 'soll' | null;
   /** Gesamtverzug − (Σ Seiten + Seite fehlt − Zeitgewinn + Kalender geändert); soll 0 sein. */
   nichtErklaert: number | null;
   warnungen: string[];
@@ -394,6 +419,8 @@ export function terminnachweis(
   if (!basis) warnungen.push('Für diesen Planlauf ist kein Basisplan festgelegt – der Gesamtverzug lässt sich nicht bestimmen.');
   else if (!basis.planEnde) warnungen.push('Das geplante Ende des Basisplans ließ sich nicht berechnen (der Regelweg endet nicht).');
   const basisFrist = (id: ID): number | null => (basis ? (basis.fristen[id] ?? null) : null);
+  const kalenderZaehlweise: Terminnachweis['kalenderZaehlweise'] =
+    basis?.arbeitstage === false ? 'basis' : run.protokoll.some((p) => p.bearbeiter === UMSTELLUNG_20) ? 'soll' : null;
   const steps = run.steps;
   const st = strukturVon(steps);
   const regel = regelErreichbar(steps, st);
@@ -720,7 +747,9 @@ export function terminnachweis(
       liste.push({
         art: 'kalender',
         schluessel: a.schluessel,
-        text: 'Soll mit den damaligen freien Tagen festgehalten',
+        text: kalenderZaehlweise
+          ? 'Soll in Kalendertagen bzw. mit den damaligen freien Tagen festgehalten'
+          : 'Soll mit den damaligen freien Tagen festgehalten',
         tage: wert,
         gezaehlt: 0,
         seite: null,
@@ -1158,6 +1187,7 @@ export function terminnachweis(
     zeitgewinn,
     kalender,
     kalenderLauf,
+    kalenderZaehlweise,
     basisEnde,
     ende: abgebrochen ? null : ende,
     endeIstPrognose: laufend,

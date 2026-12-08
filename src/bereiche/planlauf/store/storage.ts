@@ -11,6 +11,7 @@ import {
   STAMMDATEN_VERSION,
   STANDARD_BEARBEITER,
   seiteAusFunktion,
+  UMSTELLUNG_20,
   versandAnliegenNachName,
   type AppData,
   type EmailTemplate,
@@ -1091,8 +1092,6 @@ const projektBezeichnung = (p: Pick<Project, 'name' | 'nummer'>) => (p.nummer ? 
 function kalendertagProjekte(daten: AppData): string[] {
   return (daten.projects ?? []).filter((p) => p?.settings?.fristenInArbeitstagen === false).map(projektBezeichnung);
 }
-
-const UMSTELLUNG_20 = 'KaPlan (Umstellung auf Fassung 20)';
 
 /**
  * Fassung 20 – G-4c: Fristen zählen fest in Arbeitstagen; die Wahl in den

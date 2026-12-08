@@ -10,7 +10,8 @@
  * Gestaltung wie der Export der Planläufe, `EXPORT_STIL`, mit dem Logo von
  * Mailänder Consult oben rechts). Welche Kapitel die PDF enthält, kreuzt man
  * vorher im Dialog an (`NachweisPdfDialog`). Der Posten „Kalender geändert“
- * (geänderte freie Tage, keiner Seite zugerechnet) steht in Karte, Excel und
+ * (geänderte freie Tage bzw. Zählweise vor Fassung 20, `kalenderLaufText`;
+ * keiner Seite zugerechnet) steht in Karte, Excel und
  * PDF gesondert: als Kennzahl, als eigene Zeile über den Ausführungen
  * (`kalenderLauf`) und gegebenenfalls als Posten einer Ausführung im Block.
  *
@@ -20,7 +21,7 @@
 import { useEffect, useState } from 'react';
 import {
   AUSFUEHRUNGS_ART_LABEL,
-  KALENDER_LAUF_TEXT,
+  kalenderLaufText,
   POSTEN_ART_LABEL,
   type AusfuehrungsZustand,
   type NachweisAusfuehrung,
@@ -186,7 +187,7 @@ export function TerminnachweisKarte({
                 <div className="pl-posten-text">
                   <strong>{POSTEN_ART_LABEL.kalender}</strong>
                   <span>
-                    {KALENDER_LAUF_TEXT} – <b>{nw.kalenderLauf < 0 ? `${tageText(-nw.kalenderLauf)} früher` : tageText(nw.kalenderLauf)}</b>
+                    {kalenderLaufText(nw)} – <b>{nw.kalenderLauf < 0 ? `${tageText(-nw.kalenderLauf)} früher` : tageText(nw.kalenderLauf)}</b>
                   </span>
                 </div>
                 <span className="pl-seiten">
@@ -625,7 +626,7 @@ export function nachweisBlaetter(
       [fett('Posten')],
       [fett('Schritt'), fett('Durchlauf'), fett('Art'), fett('Beschreibung'), fett(`Tage (${e})`), fett('davon gezählt'), fett('Seite (Vorgabe)'), fett('voraussichtlich')],
       ...(nw.kalenderLauf
-        ? [['', '', POSTEN_ART_LABEL.kalender, KALENDER_LAUF_TEXT, nw.kalenderLauf, nw.kalenderLauf, 'keiner Seite', ''] as Zelle[]]
+        ? [['', '', POSTEN_ART_LABEL.kalender, kalenderLaufText(nw), nw.kalenderLauf, nw.kalenderLauf, 'keiner Seite', ''] as Zelle[]]
         : []),
       ...nw.posten.map((p): Zelle[] => [
         ...nameVon(p.schluessel),
@@ -943,7 +944,7 @@ export function nachweisHtml(
   // „Kalender geändert“ für den Lauf als Ganzes – keiner Ausführung zugeordnet, keiner Seite zugerechnet
   const kalenderZeile = nw.kalenderLauf
     ? `<div class="posten"><div class="posten-text"><strong>${html(POSTEN_ART_LABEL.kalender)}</strong><span>${html(
-        KALENDER_LAUF_TEXT,
+        kalenderLaufText(nw),
       )} – <b>${html(nw.kalenderLauf < 0 ? `${tageText(-nw.kalenderLauf)} früher` : tageText(nw.kalenderLauf))}</b></span></div><div class="seiten">${badgeHtml(
         `keiner Seite ${kalenderWert(nw.kalenderLauf)}`,
       )}</div></div>`
