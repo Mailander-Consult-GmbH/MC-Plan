@@ -1158,14 +1158,19 @@ function arbeitstageFassung20(daten: AppData): AppData {
  * Fassung 20 – R-5: Gewerke, die sich von der Gewerkeliste nur in der Groß- und
  * Kleinschreibung unterscheiden („lst“ neben „LST“), erhalten einmalig die
  * Schreibweise der Liste – an den Einträgen der Planliste, den Funktionen
- * (projektübergreifend und in den Projekten) und den Zuordnungen der Kontakte.
+ * (projektübergreifend und in den Projekten), den Zuordnungen der Kontakte und
+ * den Bezeichnungen der Gewerke in den Pflichtenheften (Schlüssel von
+ * `gewerkNamen`; ein Klartext unter der Schreibweise der Liste geht vor).
  * Entstünde dabei eine zweite Funktion gleicher Bezeichnung und gleichen
  * Gewerks, bleibt die Funktion unverändert – zusammengeführt wird nichts; die
- * Zuordnungen auf sie behalten ihre Schreibweise. Maßgeblich ist die gepflegte
- * Liste vor der Umstellung (`liste`, ohne eine die mitgelieferten Gewerke);
- * führt sie eine Schreibweise mehrfach, gilt die mitgelieferte, sonst die mit
- * den meisten Großbuchstaben. Gewerke, die die Liste nicht kennt, bleiben. Ein
- * zweiter Durchlauf ändert nichts mehr.
+ * Zuordnungen auf sie und ihr Klartext im Pflichtenheft behalten ihre
+ * Schreibweise. Maßgeblich ist die gepflegte Liste vor der Umstellung
+ * (`liste`, ohne eine die mitgelieferten Gewerke); führt sie eine Schreibweise
+ * mehrfach, gilt die mitgelieferte, sonst die mit den meisten Großbuchstaben.
+ * Gewerke, die die Liste nicht kennt, bleiben. Die Liste führt danach nur die
+ * Schreibweise der Liste – auch für eine Funktion, die ihre Schreibweise
+ * behält (sonst übernähme die Umstellung auf den Funktionskatalog sie für
+ * Vorlagen und ergänzte Funktionen). Ein zweiter Durchlauf ändert nichts mehr.
  */
 function gewerkeWieInListeFassung20(daten: AppData, liste: readonly string[]): AppData {
   const quelle = liste.some((g) => typeof g === 'string' && g.trim()) ? liste : GEWERKE;
@@ -1220,14 +1225,37 @@ function gewerkeWieInListeFassung20(daten: AppData, liste: readonly string[]): A
     });
     return anders ? { ...c, zuordnungen } : c;
   });
+  // Klartext der Gewerke im Pflichtenheft: Schlüssel in der Schreibweise der Liste; den alten Schlüssel
+  // behält nur, wessen Funktion im Projekt die alte Schreibweise behalten hat
+  const projects = daten.projects.map((p) => {
+    const namen = p.pflichtenheft?.gewerkNamen;
+    if (!p.pflichtenheft || !namen) return p;
+    const behalten = new Set(roles.filter((r) => r.projectId === p.id && r.gewerk).map((r) => r.gewerk as string));
+    const neu: Record<string, string> = { ...namen };
+    let geaendert = false;
+    for (const [k, wert] of Object.entries(namen)) {
+      const ziel = wieListe(k);
+      if (ziel === k) continue;
+      if (typeof wert === 'string' && wert.trim() && !neu[ziel]?.trim()) {
+        neu[ziel] = wert;
+        geaendert = true;
+      }
+      if (!behalten.has(k)) {
+        delete neu[k];
+        geaendert = true;
+      }
+    }
+    return geaendert ? { ...p, pflichtenheft: { ...p.pflichtenheft, gewerkNamen: neu } } : p;
+  });
+  // Die Liste nur in ihrer Schreibweise – auch die Gewerke der Funktionen laufen über `wieListe`
   const gewerke = [
     ...new Set(
-      [...daten.gewerke.map(wieListe), ...[...standardRollen, ...roles].map((r) => r.gewerk)].filter(
-        (g): g is string => Boolean(g && g.trim()),
-      ),
+      [...daten.gewerke, ...[...standardRollen, ...roles].map((r) => r.gewerk)]
+        .filter((g): g is string => Boolean(g && g.trim()))
+        .map(wieListe),
     ),
   ].sort((a, b) => a.localeCompare(b, 'de'));
-  return { ...daten, gewerke, standardRollen, roles, documents, contacts };
+  return { ...daten, gewerke, standardRollen, roles, documents, contacts, projects };
 }
 
 /**
