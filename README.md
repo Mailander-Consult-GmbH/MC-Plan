@@ -357,8 +357,9 @@ Namen). Vorhandene Bestände stellt die Anwendung beim Laden um – Vorlagen, Fu
 Workflows, laufende Planläufe und Pflichtenhefte; Kennungen und Besetzung bleiben. Bisher
 mitgelieferte Funktionen, die der Katalog nicht mehr führt, entfallen in den Projekten, **wenn sie
 unbesetzt sind**; besetzte und selbst angelegte Funktionen bleiben, fehlende Funktionen des
-Katalogs kommen hinzu. Die Standard-Workflows werden dabei nicht ersetzt, nur umbenannt – Änderungen
-der Anwender bleiben erhalten.
+Katalogs kommen hinzu. Die Standard-Workflows wurden mit dem Katalog (Stammdatenfassung 7) nicht
+ersetzt, nur umbenannt – Änderungen der Anwender blieben erhalten; seit Stammdatenfassung 8 ersetzt
+eine neue Fassung unveränderte Standard-Workflows wieder (siehe [Prozessketten](#prozessketten)).
 
 Das **Planlaufmanagement** füllt stets die angemeldete Person mit ihrem Profil (*Angemeldet als*)
 aus. Es steht deshalb weder hier noch im Projekt unter **Funktion** zur Bearbeitung, bleibt aber in
@@ -419,8 +420,16 @@ projektübergreifenden Reiter *Funktionen* – nach der **Art der Funktion** (Re
 Art, in der eine Funktion besetzt ist; unter *Alle* mit Gruppenzeilen), das Gewerk steht als
 Abzeichen an der Funktion und als Filter neben der Suche (mit den Gewerken, in denen eine Funktion
 besetzt ist). **Person hinzufügen** öffnet die Besetzung: die Funktion aus allen Funktionen des
-Projekts wählen (nach Art gruppiert, am Ende **+ Neue Funktion anlegen …**) und die Person dazu –
-neu erfasst oder eine, die das Projekt schon führt; sie bekommt die Funktion zusätzlich. Wer eine
+Projekts wählen und die Person dazu – neu erfasst oder eine, die das Projekt schon führt; sie bekommt
+die Funktion zusätzlich. Die Funktion steht in einem **Feld mit Suche** statt in einer Auswahlliste
+mit rund 140 Einträgen: Getippt wird nach Bezeichnung, Gewerk, Kürzel oder Person, die Liste darunter
+ist nach Art gegliedert, zeigt das Gewerk als Abzeichen, wer die Funktion ausfüllt, und das
+Kennzeichen **in Workflows genannt** an jeder Bezeichnung, die ein Workflow oder Planlauf des Projekts
+nennt; am Ende steht **+ Neue Funktion anlegen …**. Pfeiltasten und Eingabetaste wählen, Escape
+schließt nur die Liste. Ein Klick neben den Dialog verwirft nichts, die Eingabetaste in einem
+einzeiligen Feld speichert, und **Speichern und weitere Person** hält den Dialog mit leerem Formular
+für die nächste Person offen (Baustein `FunktionsAuswahl` in
+`src/bereiche/planlauf/components/FunktionsAuswahl.tsx`). Wer eine
 Person **neu erfasst, die das Projekt schon führt** (gleiche E-Mail, ohne E-Mail gleicher Vor- und
 Nachname), legt sie nicht stillschweigend doppelt an: Der Dialog „Person schon im Projekt“ fragt, ob
 die Funktion dieser Person zusätzlich zugewiesen werden soll – **Funktion zuweisen** nimmt die
@@ -442,12 +451,13 @@ einer Funktion Vorname, Nachname oder E-Mail der Person (ein bisher leeres Feld 
 die Groß- und Kleinschreibung zu ändern, zählt nicht), fragt der Dialog „Name oder E-Mail geändert“
 nach: **Angaben berichtigen** – dieselbe Person, die Kurzmeldung sagt „Angaben von … berichtigt.“ –
 oder **Neue Person anlegen**: Sie übernimmt die Funktion, die bisherige bleibt mit ihren Angaben im
-Projekt. Die neue Person bekommt Vorname, Nachname, E-Mail und jedes Feld, das im Formular geändert
-wurde; was unverändert zur bisherigen Person selbst gehört (Anrede, Telefon, Mobil, Notiz), bleibt
-leer, und unveränderte Angaben ihrer Organisation (Firma, OE, Anschrift, SharePoint-Links) gehen nur
-mit, solange die Firma dieselbe bleibt (`angabenFuerNeuePerson` in `domain/besetzung.ts`). Was
-nicht übernommen wird, nennt die Rückfrage („Nicht übernommen werden Anrede, Telefon und Notiz
-von …“). Führt das Projekt die neue Person schon, fragt danach „Person schon im Projekt“ – die
+Projekt. Die neue Person bekommt nur Vorname, Nachname, E-Mail und jedes Feld, das im Formular
+geändert wurde; alles Unveränderte bleibt leer – auch Firma, OE, Anschrift und SharePoint-Links,
+selbst bei gleicher Firma (`angabenFuerNeuePerson` in `domain/besetzung.ts`). Was nicht übernommen
+wird, nennt die Rückfrage („Die neue Person bekommt nur Name, E-Mail und was Sie im Formular
+geändert haben – nicht übernommen werden Anrede, Telefon und Notiz von …“). Ist die E-Mail-Adresse
+unverändert, weist sie darauf hin: „Beide Personen hätten dieselbe E-Mail-Adresse (…). Anlegen geht
+trotzdem – etwa für ein gemeinsames Postfach.“ Führt das Projekt die neue Person schon, fragt danach „Person schon im Projekt“ – die
 abgelöste Person zählt dabei nicht mit, und die vorhandene wird nur mit dem Eingegebenen ergänzt,
 nicht mit Angaben der bisherigen. Von den Personen ohne Funktion aus pflegt der Dialog
 ausdrücklich die Angaben der Person und fragt nicht.
@@ -458,7 +468,14 @@ Gibt eine Besetzung **offene Schritte laufender Planläufe an eine andere Person
 *Anstehende Schritte bei … lassen* bleibt die bisherige Person an den anstehenden Schritten von Hand
 eingetragen (das Änderungsprotokoll vermerkt „Zuständig für „…“ bleibt von Hand: …“), die übrigen
 offenen gehen an die neue; **Besetzung wechseln** speichert, und die Kurzmeldung nennt, wie viele
-Schritte übergeben wurden und wie viele bei der bisherigen Person bleiben.
+Schritte übergeben wurden und wie viele bei der bisherigen Person bleiben. Die Rückfrage nennt die
+betroffenen Schritte mit Planlauf (die ersten acht, dann „und … weitere“).
+
+**Besetzung aufheben** (in der Besetzung einer Funktion) fragt ebenso vorher: Verliert die Person
+dadurch offene Schritte laufender Planläufe, nennt „Zuständigkeit wechselt“ sie, mit demselben Haken
+für die anstehenden; **Besetzung aufheben** in der Rückfrage hebt auf. Die Kurzmeldung „Besetzung
+aufgehoben – die Person bleibt im Projekt.“ nennt dann, wie viele offene Schritte abgegeben wurden
+und wie viele bei der Person bleiben.
 
 **Person ersetzen** (in der Besetzung einer Funktion, nicht beim Planlaufmanagement): Scheidet eine
 Person aus – etwa bei einem Prüferwechsel –, übernimmt eine andere **alle ihre Funktionen auf
@@ -919,13 +936,14 @@ schachteln.
 unter *Workflows*, als Projektvariante im Reiter *Workflows* des Projekts und für einen einzelnen
 Planlauf über *Individueller Workflow*. Über einem projektübergreifenden Workflow steht, dass Änderungen für alle
 künftigen Planläufe aller Projekte gelten und laufende unverändert bleiben; bei einem mitgelieferten
-dazu „Ihre Änderungen an mitgelieferten Workflows bleiben auch mit neuen Fassungen von KaPlan
-erhalten.“ – seit Stammdatenfassung 7 ersetzt eine neue Fassung die Standard-Workflows nicht mehr. Links steht der Ablauf als Bild: in der Spalte
+dazu „Bringt eine neue Fassung von KaPlan diesen Workflow verbessert mit, ersetzt sie ihn; haben Sie
+ihn geändert, bleibt Ihre Fassung als Kopie „… (eigene Fassung)“ erhalten.“ (siehe den Absatz
+zu Stammdatenfassung 8 weiter unten). Links steht der Ablauf als Bild: in der Spalte
 *Standardverlauf* die Karten des Regelwegs von *Planlauf starten* bis *Planlauf beenden*, rechts
 daneben unter *Abweichungen* die Schritte, die nur über eine andere Antwort erreicht werden, mit
 farbigen Linien und Antwortbeschriftungen; Rücksprünge sind eigens gekennzeichnet. Jede Karte zeigt
 Art, Nummer, Bezeichnung, Funktion und Frist. Ein Klick öffnet rechts die *Schrittdetails*
-(Bezeichnung, Art, verantwortliche Funktion, Frist, Nachweis, *Hinweis zum Schritt*, „Weiter mit“ bzw. die Antworten mit
+(Bezeichnung, Art, verantwortliche Funktion – gewählt aus einer Liste mit Suche, siehe unten –, Frist, Nachweis, *Hinweis zum Schritt*, „Weiter mit“ bzw. die Antworten mit
 *Als Standardverlauf*, *E-Mails* (siehe *E-Mail-Regeln*), *Anliegen in der Versandmail*, Verschieben im Standardverlauf, Duplizieren,
 Entfernen). Karten mit E-Mail-Regeln tragen das Kennzeichen „E-Mail“ bzw. „… E-Mails“, Karten mit
 einem *Hinweis zum Schritt* das Kennzeichen „Hinweis“ (der Text steht im Tooltip). Der Hinweis ist
@@ -950,13 +968,24 @@ Planläufe übernehmen sie mit dem Workflow. Änderungen lassen sich rückgängi
 Unvollständiges (fehlende Bezeichnung, Entscheidung ohne Antwort, nie erreichte Schritte), und
 erst *Speichern* bzw. *Übernehmen* schreibt den Stand.
 
+Die **verantwortliche Funktion** eines Schritts wird in den Schrittdetails und in der Tabelle
+*Schritte und Fristen* aus einer **Liste mit Suche** gewählt, in allen drei Editoren gleich
+(Baustein `FunktionsAuswahl`, derselbe wie in *Person hinzufügen*): Getippt wird nach Bezeichnung,
+Gewerk, Art oder Kürzel; die Liste ist nach Art gegliedert und nennt je Bezeichnung die Gewerke, in
+denen es sie gibt (eines als Abzeichen, mehrere als Zeile). Pfeiltasten und Eingabetaste wählen,
+Escape schließt nur die Liste, nicht den Editor. Eintippen lässt sich keine Funktion mehr – eine
+unbekannte Bezeichnung aus einem älteren Bestand steht weiter im Feld.
+
 Die Fußzeile prüft auch die **verantwortlichen Funktionen** – als Hinweis, der das Speichern nicht
 sperrt: Eine Bezeichnung, die es weder projektübergreifend noch in einem Projekt gibt, meldet sie
 mit „Funktion „…“ gibt es nicht – meinten Sie „…“?“ (die ähnlichste bekannte Bezeichnung, etwa
 „Planlaufmanagement“ für „Planlaufmanagment“) bzw. „… – im Planlauf hätte der Schritt keine
 zuständige Person.“, wenn keine ähnlich ist. Ob jemand die Funktion im Projekt ausfüllt, prüft sie
 nicht – dafür steht im Reiter *Funktion* die Karte *Lücken der Zuständigkeit*. Derselbe Hinweis
-steht in den Schrittdetails unter der Funktion, mit dem Knopf „„…“ übernehmen“ für den Vorschlag.
+steht in den Schrittdetails unter der Funktion, mit dem Knopf „„…“ übernehmen“ für den Vorschlag. Ebenso meldet sie eine
+E-Mail-Regel, deren Vorlage gelöscht wurde: „Schritt …: Die E-Mail-Regel „…“ nennt eine Vorlage,
+die es nicht mehr gibt – bitte eine Vorlage wählen.“ – im Feld *Vorlage* der Regel steht dann
+„Vorlage fehlt – bitte wählen“, und der Satz der Regel sagt „E-Mail (Vorlage fehlt)“.
 
 Oben schaltet **Ablaufbild / Schritte und Fristen** auf eine **Tabelle** aller Schritte in der
 Reihenfolge des Ablaufbilds – gegliedert in *Standardverlauf*, *Abweichungen* und *Nicht
@@ -1041,14 +1070,14 @@ Die Regel an **Rückmeldung an Planer** nutzt in den mitgelieferten Workflows di
 **Rückmeldung mit Prüfvermerken**: Sie nennt dem Planer, welcher Prüfschritt mit welchem Ergebnis
 zurückgewiesen hat, wer geprüft hat und wann, und bis wann der überarbeitete Plan erneut vorzulegen
 ist (Platzhalter `{{ausloeser.schritt}}`, `{{ausloeser.antwort}}`, `{{ausloeser.person}}` und
-`{{ausloeser.datum}}`, siehe [Projekteinstellungen](#projekteinstellungen)). **Vorhandene Bestände**
-erhalten mit dieser Fassung nur die Vorlage – ihre Workflows bleiben, wie sie sind. Wer sie dort
-nutzen will, öffnet unter *Workflows* (bzw. im Reiter *Workflows* des Projekts) den Workflow, wählt
-die Karte „Rückmeldung an Planer“ und stellt in den Schrittdetails unter *E-Mails* bei *Vorlage*
-„Rückmeldung mit Prüfvermerken“ ein (gibt es noch keine Regel: mit *E-Mail* eine anlegen, *Nach dem
-Erledigen* an *Nächste Zuständige*); nach dem Speichern fragt KaPlan, ob laufende Planläufe die
-geänderte Regel übernehmen sollen. Eine gelöschte mitgelieferte Vorlage kommt mit einer neuen
-Fassung nicht wieder.
+`{{ausloeser.datum}}`, siehe [Projekteinstellungen](#projekteinstellungen)). In **vorhandenen
+Beständen** trägt KaPlan sie einmalig beim Laden (Datenfassung 20) in die Workflows ein –
+projektübergreifende und Projektvarianten –, an jeder E-Mail-Regel eines Schritts „Rückmeldung an
+Planer“, die noch keine Vorlage fest gewählt hat; nicht, wenn die Vorlage gelöscht wurde. Ein Schritt
+ohne E-Mail-Regel bekommt keine, laufende Planläufe bleiben unverändert (wer die Regel dort will,
+speichert den Workflow und übernimmt sie auf die Frage nach laufenden Planläufen). Eine gelöschte
+mitgelieferte Vorlage kommt mit einer neuen Fassung nicht wieder – unter *Vorlagen* holt sie
+**Mitgelieferte Vorlage wiederherstellen** zurück (siehe [Projekteinstellungen](#projekteinstellungen)).
 
 Planläufe übernehmen die Regeln beim Start mit ihren Schritten. Ändert das Speichern eines
 Workflows seine E-Mail-Regeln, fragt KaPlan, ob laufende Planläufe aus diesem Workflow sie
@@ -1078,6 +1107,19 @@ geöffnet wird. Funktionen, die der Katalog in die Projekte bringt, tragen eine 
 Projekt und Katalogeintrag – so erkennt der Abgleich mit einer Sicherung desselben Stands (auch
 der eines zweiten Geräts) sie wieder, samt Gelöschtem und Umbenanntem.
 
+Seit **Stammdatenfassung 8** ersetzt eine neue Fassung von KaPlan verbesserte Standard-Workflows
+wieder **automatisch**: Unveränderte Standard-Workflows erkennt sie am Fingerabdruck der
+abgelösten Fassung (Schritte, Fristen, Nachweise, Antworten, Blöcke, Anliegen und E-Mail-Regeln;
+aus Fassung 7 gelten beide Stände als unverändert, mit und ohne die Vorlage „Rückmeldung mit
+Prüfvermerken“ an „Rückmeldung an Planer“). Einen selbst geänderten Standard-Workflow behält sie als
+Kopie „… (eigene Fassung)“ mit neuer Kennung, und die Hinweisleiste „Standard-Workflows
+aktualisiert.“ nennt die Kopien einmal („… Neue Planläufe nehmen die mitgelieferte Fassung;
+Projektvarianten und laufende Planläufe bleiben unverändert.“). Neue Planläufe nehmen danach die
+neue Standardfassung – auch die Vorbelegung „zuletzt verwendet“ trifft sie, weil die Kennung bleibt.
+Verweist ein Pflichtenheft auf einen geänderten Standard-Workflow, zeigt es danach auf die Kopie,
+damit seine Anlage gleich bleibt. Nennt ein Standard-Workflow eine Vorlage, die gelöscht wurde, setzt
+die neue Fassung an dieser Regel „Vorlage automatisch wählen“.
+
 Ketten lassen sich duplizieren und als **Projektvariante** abweichend pflegen; Projektvarianten erscheinen nur im Reiter *Workflows* ihres Projekts. Die eigene Rolle im
 Projekt ist **Planlaufmanagement (PLM)**.
 
@@ -1091,7 +1133,9 @@ Je Schritt lässt sich hinterlegen, welcher Nachweis bei erfolgreichem Abschluss
 
 Beim Erledigen fragt die Anwendung die Nummer ab – bei Entscheidungen nur, wenn die erste
 (zustimmende) Antwort gewählt ist. Die Nummer steht anschließend am Schritt und in beiden
-Exportfassungen.
+Exportfassungen. In E-Mail-Vorlagen setzt `{{freigabe.nr}}` die Freigabe-Nr. des Planlaufs ein (die
+zuletzt erfasste); fehlt sie, steht dort „[Freigabe-Nr. fehlt]“. Die mitgelieferte Vorlage
+„Freigabe erteilt“ nennt sie; für eine Ablehnung gibt es keinen Platzhalter.
 
 ### Prüfer individuell ergänzen
 Über **Schritt einfügen** wird ein zusätzlicher Prüfschritt in den laufenden Verlauf eingehängt –
@@ -1099,8 +1143,10 @@ mit Funktion (z.B. Erdungsprüfer), Frist und Nachweis. Eine eingefügte **Entsc
 ihre **Antworten** gleich mit – vorbelegt wie im Workflow-Editor mit „Ja“ (weiter, wohin es an der
 Stelle bisher ging) und „Nein“ (zurück zum Schritt, hinter dem eingefügt wird, mit Nacharbeit – die
 Vorbelegung zieht mit, wenn eine andere Stelle gewählt wird); je
-Antwort Text, Weg (weiter, zurück zu einem Schritt bis zur Einfügestelle, Planlauf bzw. Zweig
-beenden) und *Nacharbeit*, weitere über **Antwort**. Steht der neue Schritt hinter einem
+Antwort Text, Weg (weiter, zurück zu einem Schritt bis zur Einfügestelle, weiter zu einem späteren
+Schritt oder zu einem Schritt außerhalb des bisherigen Wegs – etwa „Rückmeldung an Planer“, in der
+Auswahl „Zu „…“ (nicht im bisherigen Verlauf)“ –, Planlauf bzw. Zweig beenden; ausgeschlossen ist nur
+ein anderer Zweig desselben parallelen Blocks) und *Nacharbeit*, weitere über **Antwort**. Steht der neue Schritt hinter einem
 **Versandschritt**, warnt der Dialog: Dessen Versandmail ginge dann an die Zuständigen des neuen
 Schritts. Der neue Schritt bekommt die **E-Mail-Regel** an die danach Zuständigen wie die
 mitgelieferten Workflows (bei Entscheidungen je Antwort, nur wenn danach eine andere Funktion als
@@ -1414,11 +1460,11 @@ die Liste mit genau den Schritten, die sie zählen.
   Funktion mit Seite und Person, Gewerk, Soll-Termin mit Abstand in Arbeitstagen
   („5 Arbeitstage überfällig“, „in 3 Arbeitstagen“), Status und die letzte vorbereitete E-Mail;
   der **Erledigt-Haken** ist derselbe wie in der Planlaufliste.
-* **Mehrfachauswahl:** Über die Kästchen lassen sich Schritte wählen – auch aus mehreren
-  Projekten. **Erinnern …** schreibt je Person **eine** Sammel-E-Mail mit ihren gewählten
-  Schritten; wer in mehreren Projekten dieselbe E-Mail-Adresse hat, bekommt eine. Vermerkt wird
-  jeder Schritt an seinem eigenen Kontakt (Kontakte gehören je einem Projekt). Schritte bei Ihnen
-  selbst bleiben außen vor.
+* **Mehrfachauswahl:** Über die Kästchen lassen sich Schritte wählen. **Erinnern …** schreibt je
+  Person **eine** Sammel-E-Mail mit ihren gewählten Schritten – eine E-Mail umfasst stets genau ein
+  Projekt mit dessen Absender und Angaben. Gehören die gewählten Schritte zu mehreren Projekten, ist
+  der Knopf gesperrt, und darunter steht „Erinnern geht nur für Schritte eines Projekts – bitte nach
+  Projekt filtern.“ Schritte bei Ihnen selbst bleiben außen vor.
 
 Je Schritt öffnet der Button **Erinnern** ein Fenster mit der vorbereiteten E-Mail – nicht an
 Schritten bei Ihnen selbst; an einem eigenen Versandschritt steht **Versandmail …**. Die zur Lage
@@ -1430,12 +1476,10 @@ Betreff und Nachricht neu, ein von Hand eingetragener Empfänger bleibt stehen; 
 verweist der Dialog auf **Vorlagen › E-Mail-Vorlagen**. `{{frist}}` nennt den Abstand zum Soll
 mit Einheit in Arbeitstagen („in 3 Arbeitstagen“, „5 Arbeitstage überfällig“).
 Stehen bei einer Person mehrere Schritte an, entsteht eine **Sammel-E-Mail** (Vorlage
-*Sammelerinnerung*, Platzhalter `{{liste}}` und `{{anzahl}}`). Sie passt für ein und für mehrere
-Projekte: `{{projekte}}` lautet „im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)“ bzw. „in den
-Projekten „…“ (…) und „…“ (…)“ – steht in einer älteren Vorlage noch der frühere Satz „im Projekt
-„{{projekt}}“ ({{projekt.nummer}})“, setzt die Sammel-E-Mail dafür `{{projekte}}` ein –,
-`{{projekt.nummer}}` nennt dann alle Nummern („[2026-014, 2026-021] Offene Prozessschritte (2)“),
-und `{{liste}}` nennt je Zeile vorn die Projektnummer. Absender und übrige Einzelwerte kommen vom
+*Sammelerinnerung*, Platzhalter `{{liste}}` und `{{anzahl}}`). Sie umfasst stets ein Projekt:
+Projektname und -nummer stehen im Satz und im Betreff („[2026-014] Offene Prozessschritte (2)“),
+nicht vor jeder Zeile von `{{liste}}`; `{{projekte}}` bleibt für eigene Vorlagen gültig und lautet
+„im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)“. Plan, Schritt und übrige Einzelwerte kommen vom
 dringlichsten Schritt. Ist sie für die Übergabe an das Mailprogramm zu lang, bietet der Dialog
 stattdessen **Text kopieren** an.
 
@@ -1752,7 +1796,9 @@ schmalen Fenster verkleinert sie die Blätter.
 [Projekte](#projekte)), die Karte **Fristenrechnung** (Grundlage der Soll-Termine und der Ampel:
 Fristen zählen stets in Arbeitstagen – Mo–Fr ohne Feiertage und freie Tage –, *Vorlaufzeit
 „fällig“* in Arbeitstagen und *Feiertage und freie Tage*, siehe unten), die Karte **E-Mails** mit den Absenderangaben und
-dem Verweis auf die Vorlagen sowie – wie im Reiter *Planläufe* – der **Export**. Unten stehen die Karten **Projekt archivieren** (mit **Archivieren**;
+dem Verweis auf die Vorlagen (Absendername und Absender-E-Mail gelten für `{{absender}}` und
+`{{absender.email}}` in selbst angelegten Vorlagen – die mitgelieferten verwenden den Absender nicht
+mehr, Ihre Signatur hängt Outlook an) sowie – wie im Reiter *Planläufe* – der **Export**. Unten stehen die Karten **Projekt archivieren** (mit **Archivieren**;
 sie steht nur, wenn es etwas zu archivieren gibt – das Projekt also nicht schon archiviert und dem
 Projektregister bekannt ist, siehe [Gemeinsame Projekte](#gemeinsame-projekte)) und
 **Projekt löschen** (danach erscheint die Projektliste). Eine Wahl zwischen Arbeits- und
@@ -1821,6 +1867,21 @@ zeigt eine Vorschau Betreff und Text mit Beispielwerten (Links anklickbar, „OR
 rot und fett); auf schmalen Bildschirmen wechselt man zwischen „Bearbeiten“ und „Vorschau“. Die
 Vorlagenliste zeigt je Vorlage nur den Namen und den Anlass als farbiges Abzeichen – ohne Anriss
 von Betreff und Text.
+
+Die mitgelieferten Vorlagen („Freundliche Erinnerung“, „Mahnung bei Fristüberschreitung“, „Freigabe
+erteilt“, „Versand / Übergabe“, „Rückmeldung mit Prüfvermerken“, „Sammelerinnerung“) und eine neue
+Vorlage enden **ohne Grußformel und ohne Absender** – Outlook hängt die Signatur selbst an. Ein
+vorhandener Bestand wird beim Laden (Datenfassung 20) nur umgestellt, soweit der Text einer Vorlage
+noch genau dem bisher mitgelieferten entspricht; selbst angelegte oder geänderte Vorlagen bleiben,
+wie sie sind.
+
+**Löschen** fragt „Vorlage löschen?“ und nennt dabei die Workflows, Projektvarianten (mit Projekt)
+und laufenden Planläufe (je Projekt, die ersten fünf mit Namen), deren E-Mail-Regeln die Vorlage
+fest gewählt haben („Fest gewählt ist sie in den E-Mail-Regeln von: …“) – diese Regeln wählen danach
+die zur Lage passende Vorlage, und die Ablaufprüfung im Workflow-Editor meldet sie (siehe
+*Workflow-Editor*). Eine gelöschte **mitgelieferte** Vorlage holt **Mitgelieferte Vorlage
+wiederherstellen** über der Liste zurück (Menü „Gelöschte mitgelieferte Vorlagen“; Kurzmeldung
+„Vorlage „…“ wiederhergestellt.“) – der Knopf steht nur, solange eine fehlt.
 
 ## Baubetriebsplanung
 
@@ -2735,8 +2796,9 @@ src/
                      ändern (funktionAendern, standardFunktionAendern – Umbenennen zieht
                      Schritte und E-Mail-Regeln mit)
         besetzung.ts Besetzung der Funktionen eines Projekts: Funktion besetzen, Person ersetzen,
-                     Person schon im Projekt, geänderte Angaben (was eine neue Person von der
-                     bisherigen übernimmt), Wechsel offener Schritte, Lücken der Zuständigkeit
+                     Besetzung aufheben (besetzungAufheben), Person schon im Projekt, geänderte
+                     Angaben (was eine neue Person von der bisherigen übernimmt), Wechsel offener
+                     Schritte, Lücken der Zuständigkeit
                      (schritteOhneZustaendige, zustaendigkeitsLuecken)
         funktionErkennen.ts  Funktion aus dem Text einer Liste erkennen (volle Bezeichnung, Kürzel,
                      gleichbedeutende Bezeichnung) und ähnliche vorschlagen – Funktionen-Import
@@ -2748,11 +2810,13 @@ src/
                      aehnlicheBezeichnung schlägt die gemeinte vor)
         abschluss.ts Statuswechsel, Wieder öffnen, Einfügen eines Schritts samt Nachweis
         email.ts     Platzhalter und Aufbereitung der Vorlagen, Sammel-E-Mail, Versandmail,
-                     auslösende Entscheidung eines Schritts (ausloeserVon, {{ausloeser.…}});
+                     auslösende Entscheidung eines Schritts (ausloeserVon, {{ausloeser.…}}),
+                     Freigabe-Nr. eines Planlaufs (freigabeNummer, {{freigabe.nr}});
                      Übergabe an Outlook nur über mailto (mailLinks)
         mailRegeln.ts  E-Mail-Regeln der Workflows: Vorbelegung, Auswertung nach einem Abschluss,
                      Bearbeiten im Editor, Übernahme in laufende Planläufe; eigene Schritte
-                     (anEigenePerson, eigenerVersandschritt)
+                     (anEigenePerson, eigenerVersandschritt); fest gewählte Vorlagen
+                     (vorlageVerwendetIn für „Vorlage löschen?“, vorlageFehlt)
         uebersicht.ts  Gliederung und Zeilenwerte der Planlaufliste – auch für den Export
         export.ts    Kurz- und Langfassung für Excel und PDF
         chronik.ts   Umfang „Chronik“ des Exports: Ereignisse eines Zeitraums aus Ausführungen,
@@ -2804,6 +2868,8 @@ src/
                      (Planläufe eines Eintrags je Index), FreieTage (Feiertage und freie Tage
                      in den Projekteinstellungen, Dialoge, Hinweis), SeiteAuswahl, FunktionsFelder
                      (Dialog einer Funktion), FunktionsListe (Zelle einer Funktion in den Listen),
+                     FunktionsAuswahl (Feld mit Suche für eine Funktion – „Person hinzufügen“
+                     und Workflow-Editor),
                      workflowAuswahl.ts (Workflow-Auswahl: Projektvarianten zuerst, zuletzt
                      verwendeter vorgewählt) …)
     baubetrieb/  Bereich „Baubetriebsplanung“ (erster Entwurf)
