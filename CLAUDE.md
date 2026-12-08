@@ -668,8 +668,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Reihenfolge `bildFolge` aus `domain/workflowGraph.ts` – dieselbe im Druck) ändern denselben
     Stand mit denselben Rückgängig-Schritten (`aendern` mit `feld`); Fristfelder nur über `FristEingabe` (darf beim Tippen leer sein, 0 bis 999). Die
     Ablaufprüfung `pruefen` (`domain/workflowGraph.ts`) meldet mit `FunktionsBestand` unbekannte
-    Funktionen (Vorschlag aus `aehnlicheBezeichnung`) und in Projektvarianten im Projekt unbesetzte
-    (`besetzteFunktionen` in `domain/engine.ts`) – als Hinweis, der das Speichern nicht sperrt;
+    Funktionen (Vorschlag aus `aehnlicheBezeichnung`; die Besetzung im Projekt prüft sie nicht) –
+    als Hinweis, der das Speichern nicht sperrt;
     der „Hinweis zum Schritt“ ist `beschreibung` am Workflow-Schritt,
   * `domain/planlisteImport.ts` Excel-Import der Planliste (`pages/projekt/PlaeneImport.tsx`):
     `artLesen`, `zeileAbgleichen` (Stand je Zeile über die Codierung – `neu`, `aendern`, `index`,

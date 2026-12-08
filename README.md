@@ -897,11 +897,9 @@ Die Fußzeile prüft auch die **verantwortlichen Funktionen** – als Hinweis, d
 sperrt: Eine Bezeichnung, die es weder projektübergreifend noch in einem Projekt gibt, meldet sie
 mit „Funktion „…“ gibt es nicht – meinten Sie „…“?“ (die ähnlichste bekannte Bezeichnung, etwa
 „Planlaufmanagement“ für „Planlaufmanagment“) bzw. „… – im Planlauf hätte der Schritt keine
-zuständige Person.“, wenn keine ähnlich ist. In einer **Projektvariante** meldet sie zusätzlich
-eine Funktion, die im Projekt niemand ausfüllt: „Funktion „…“ ist im Projekt nicht besetzt.“
-Derselbe Hinweis steht in den Schrittdetails unter der Funktion, mit dem Knopf „„…“ übernehmen“
-für den Vorschlag. Im Editor eines einzelnen Planlaufs (*Individueller Workflow*) prüft sie nur, ob
-es die Funktion gibt.
+zuständige Person.“, wenn keine ähnlich ist. Ob jemand die Funktion im Projekt ausfüllt, prüft sie
+nicht – dafür steht im Reiter *Funktion* die Karte *Lücken der Zuständigkeit*. Derselbe Hinweis
+steht in den Schrittdetails unter der Funktion, mit dem Knopf „„…“ übernehmen“ für den Vorschlag.
 
 Oben schaltet **Ablaufbild / Schritte und Fristen** auf eine **Tabelle** aller Schritte in der
 Reihenfolge des Ablaufbilds – gegliedert in *Standardverlauf*, *Abweichungen* und *Nicht
@@ -2610,8 +2608,8 @@ src/
         terminrechner.ts  Späteste Übergabe bzw. Ende des Planlaufs aus einem Workflow
         workflowGraph.ts  Gliederung, Bearbeitung und Prüfung eines Workflows für den Editor,
                      Reihenfolge des Ablaufbilds (bildFolge)
-                     (blockbewusst; pruefen meldet auch unbekannte bzw. im Projekt unbesetzte
-                     Funktionen, aehnlicheBezeichnung schlägt die gemeinte vor)
+                     (blockbewusst; pruefen meldet auch unbekannte Funktionen,
+                     aehnlicheBezeichnung schlägt die gemeinte vor)
         abschluss.ts Statuswechsel, Wieder öffnen, Einfügen eines Schritts samt Nachweis
         email.ts     Platzhalter und Aufbereitung der Vorlagen, Sammel-E-Mail, Versandmail,
                      auslösende Entscheidung eines Schritts (ausloeserVon, {{ausloeser.…}});
