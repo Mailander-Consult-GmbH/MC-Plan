@@ -164,6 +164,51 @@ Stand: 12.11.2026, nach dem Entfernen der Bereiche Leistungsnachweise und Contro
 > * **U-8** – im Planlauf selbst bleibt der Fokus jetzt ebenfalls in der Liste der Prozessschritte
 >   („Erledigt“, „Überspringen“). Die To-Do-Liste der Projektsteuerung ist unverändert.
 
+> **Nachtrag 08.12.2026 – Planlaufmanagement, Fassung 4 der Stellungnahme.** Umgesetzt sind die
+> Entscheidungen der Fassung 4 samt Klärung, wieder nur im Planlaufmanagement:
+>
+> * **Zurückgebaut** auf Wunsch: die Terminspalten der Planlaufliste und die Kachel „Pläne mit
+>   Verzug ggü. Basis“ (N-2, R-48 – die Termine stehen auf Wunsch in der Export-Kurzfassung, R-66),
+>   „Verzug im Projekt“ (N-3, damit G-7c), der Hinweis „… ohne Person“ in der Planlaufliste und die
+>   Zusätze der Meldungen (N-4 – die Karte „Lücken der Zuständigkeit“ bleibt), Vermerke,
+>   Wiedervorlage sowie Grund und Bericht-Nr. der Nacharbeit (N-5), „Auswahl aus Liste …“ (N-9),
+>   der Hinweis auf unbesetzte Funktionen im Editor (R-18), die Schemaprüfung der Plancodierung
+>   (R-38, R-39 – gemeldet werden nur mehrfach vergebene Codierungen) und „Auf Wunsch von“ (R-25).
+> * **Termine:** Fristen zählen fest in Arbeitstagen (G-4c, Umstellung mit Hinweisleiste bis
+>   „Verstanden“), erledigte Schritte behalten ihr Soll (R-43), geänderte freie Tage sind im
+>   Terminnachweis der neutrale Posten „Kalender geändert“ (R-42), Zeiträume mit Bezeichnung und
+>   Rückfrage bei sehr langen (R-46, R-47), Terminnachweis als PDF mit Kapitelwahl (A-42),
+>   Kacheln im Projekt und „Demnächst fällig“ (R-30, R-31), Chronik als dritter Umfang des Exports (N-16; „Letzte Woche“
+>   und „Letzter Monat“ sind Kalenderzeiträume), Papiervorwahl beim Workflow-Druck (R-74) und
+>   „Früher durchlaufen (vor dem Rücksprung)“ (A-51).
+> * **Planliste und Importe:** neue Ausgabe eines gebündelten Verzeichnisses mit den Plänen (R-4),
+>   Gewerke in der Schreibweise der Liste (R-5), „PLV“ (R-13), Abgleich und Wiederaufnahme im
+>   Import (R-15 bis R-17), Kurzdialog „Neues Planverzeichnis“ mit „Vorhandenes wählen“ (R-23),
+>   neuer Index ohne Personen von Hand (R-33), Sammelaktionen „Planverzeichnis zuordnen …“,
+>   „Eingang Soll …“, „Neuer Index …“ und „Workflow ändern …“ mit Meldung der Zuständigkeit
+>   (A-35), Kopfzeile suchen und Spalten zuordnen (A-37, R-36), Navigation (R-20, A-39, A-49).
+> * **E-Mails, Workflows, Personen:** Vorlagen ohne Grußformel, `{{freigabe.nr}}`, Erinnern nur je
+>   Projekt (G-2e, A-53, R-26, R-27), Standard-Workflows ersetzt mit „(eigene Fassung)“ für selbst
+>   geänderte (G-5, R-41), Ziele beim Einfügen einer Entscheidung (R-10), Funktionswahl mit Suche
+>   (R-19, A-38), Vorlage löschen mit Verwendung und Wiederherstellen (A-52), Rückfragen bei
+>   Personen (R-32, R-34, R-35).
+> * **Pflichtenheft:** Kapitel mit festem Schlüssel und Verweisen (R-8, R-9, A-54), Prüfliste vor
+>   der Ausgabe (A-21, A-30), Ausgabe zurücknehmen und Vorabzug (A-44), Ausgabe auf Deckblatt und
+>   Seitenfuß (A-45), Ablaufdiagramme auf A3 quer mit Tabelle der Schritte (A-46, G-6a), Projektcode
+>   im Assistenten leer (R-7).
+>
+> Fassungen: `DATEN_VERSION` 20, `STAMMDATEN_VERSION` 8 (`REGISTER_VERSION` unverändert 5). Die
+> Liste unten ist nicht neu durchgesehen; die offenen Punkte des Nachtrags vom 07.12.2026 zu G-7c
+> und A-42 sind mit dem Rückbau von N-3 gegenstandslos. Offen bleibt:
+>
+> * **Sammelaktionen** „Neuer Index …“ und „Workflow ändern …“ starten je Eintrag ein eigenes
+>   `mutate` – bei vielen Einträgen wird entsprechend oft gespeichert und abgeglichen.
+> * **Stammdaten 8** ruft die Umstellung auf den Funktionskatalog erneut auf: Im Projekt gelöschte
+>   mitgelieferte Funktionen kommen zurück, angepasste projektübergreifende werden auf den Katalog
+>   zurückgesetzt (siehe `CLAUDE.md`, „Mitgelieferte Stammdaten geändert“).
+> * **Pflichtenheft:** Ausgaben vor Fassung 20 lassen sich nicht zurücknehmen; die erste neue
+>   Ausgabe meldet die Anlagen der Workflows einmal als geändert (neu: Tabelle der Schritte).
+
 Diese Liste beantwortet die Frage: **Wo lösen Planlaufmanagement, Baubetriebsplanung und
 Projektsteuerung dasselbe unterschiedlich – in der Funktion, im Wortlaut, in der Optik oder im
 Code?** Sie ist zum Durchgehen gedacht: Jeder Punkt hat eine Kennung, eine Einschätzung und eine
