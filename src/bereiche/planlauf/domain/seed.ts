@@ -436,6 +436,13 @@ export const STANDARD_FASSUNG5_FINGERABDRUCK: Record<ID, string> = {
 /* E-Mail-Vorlagen                                                     */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Die mitgelieferten E-Mail-Vorlagen. Sie enden ohne Grußformel und ohne
+ * {{absender}} – Outlook hängt die Signatur selbst an. „Freigabe erteilt“
+ * nennt die Freigabe-Nr. ({{freigabe.nr}}, siehe domain/email.ts). Ändert sich
+ * ein Text hier, stellt `migriere()` (store/storage.ts) vorhandene Vorlagen nur
+ * um, solange ihr Text noch genau einem früher mitgelieferten entspricht.
+ */
 export function standardVorlagen(): EmailTemplate[] {
   return [
     {
@@ -452,10 +459,7 @@ im Projekt „{{projekt}}“ ({{projekt.nummer}}) steht der Prozessschritt „{{
   Ihre Rolle:  {{rolle}}
   Soll-Termin: {{soll}} ({{frist}})
 
-Bitte geben Sie uns bis zum genannten Termin eine kurze Rückmeldung, damit der weitere Planlauf eingehalten werden kann.
-
-Vielen Dank und freundliche Grüße
-{{absender}}`,
+Bitte geben Sie uns bis zum genannten Termin eine kurze Rückmeldung, damit der weitere Planlauf eingehalten werden kann.`,
     },
     {
       id: 'mail-ueberfaellig',
@@ -471,10 +475,7 @@ der Prozessschritt „{{schritt}}“ im Projekt „{{projekt}}“ ({{projekt.num
   Ihre Rolle:  {{rolle}}
   Soll-Termin: {{soll}}
 
-Da der weitere Planlauf hiervon abhängt, bitten wir um Erledigung bis spätestens Ende dieser Woche oder um eine kurze Information, bis wann mit der Rückmeldung zu rechnen ist.
-
-Mit freundlichen Grüßen
-{{absender}}`,
+Da der weitere Planlauf hiervon abhängt, bitten wir um Erledigung bis spätestens Ende dieser Woche oder um eine kurze Information, bis wann mit der Rückmeldung zu rechnen ist.`,
     },
     {
       id: 'mail-freigabe',
@@ -483,10 +484,7 @@ Mit freundlichen Grüßen
       betreff: '[{{projekt.nummer}}] Freigabe: {{plan.nummer}} – {{plan}}',
       text: `{{anrede}}
 
-der Plan {{plan.nummer}} – {{plan}} wurde am {{heute}} freigegeben und kann der Bauausführung zugrunde gelegt werden.
-
-Mit freundlichen Grüßen
-{{absender}}`,
+der Plan {{plan.nummer}} – {{plan}} wurde am {{heute}} mit der Freigabe-Nr. {{freigabe.nr}} freigegeben und kann der Bauausführung zugrunde gelegt werden.`,
     },
     {
       id: 'mail-uebergabe',
@@ -497,10 +495,7 @@ Mit freundlichen Grüßen
 
 anbei erhalten Sie den Plan {{plan.nummer}} – {{plan}} aus dem Planlauf „{{planlauf}}“ zur weiteren Bearbeitung.
 
-Wir bitten um Rückmeldung bis zum {{soll}}.
-
-Mit freundlichen Grüßen
-{{absender}}`,
+Wir bitten um Rückmeldung bis zum {{soll}}.`,
     },
     sammelVorlage(),
     versandVorlage(),
@@ -515,7 +510,9 @@ Mit freundlichen Grüßen
  * domain/email.ts) und den Termin der erneuten Vorlage ({{soll}} des Schritts
  * „Erneute Vorlage von Planer“). In den mitgelieferten Workflows an „Rückmeldung
  * an Planer“ hinterlegt (VORLAGE_NACH_SCHRITT); vorhandene Bestände erhalten
- * mit Daten-Fassung 19 nur die Vorlage, ihre Workflows bleiben, wie sie sind.
+ * mit Daten-Fassung 19 die Vorlage, mit Fassung 20 auch an den E-Mail-Regeln
+ * der Schritte „Rückmeldung an Planer“ ihrer Workflows, die noch keine eigene
+ * Vorlage haben (siehe store/storage.ts).
  */
 export function rueckmeldungVorlage(): EmailTemplate {
   return {
@@ -527,10 +524,7 @@ export function rueckmeldungVorlage(): EmailTemplate {
 
 im Projekt „{{projekt}}“ ({{projekt.nummer}}) hat der Prozessschritt „{{ausloeser.schritt}}“ für den Plan {{plan.nummer}} – {{plan}} das Ergebnis „{{ausloeser.antwort}}“ ergeben ({{ausloeser.person}}, {{ausloeser.datum}}).
 
-Die Prüfvermerke stellen wir Ihnen mit den geprüften Unterlagen bereit. Bitte arbeiten Sie die Vermerke ein und legen Sie den überarbeiteten Plan bis zum {{soll}} erneut vor.
-
-Mit freundlichen Grüßen
-{{absender}}`,
+Die Prüfvermerke stellen wir Ihnen mit den geprüften Unterlagen bereit. Bitte arbeiten Sie die Vermerke ein und legen Sie den überarbeiteten Plan bis zum {{soll}} erneut vor.`,
   };
 }
 
@@ -561,9 +555,8 @@ Ordnername: ORDNERNAME EINFÜGEN
 
 /**
  * Vorlage der Sammelerinnerung: eine E-Mail je Person mit allen Plänen, deren
- * Schritt bei ihr ansteht ({{liste}}, siehe domain/email.ts). {{projekte}}
- * passt für ein Projekt („im Projekt …“) wie für mehrere aus der Fristenliste
- * („in den Projekten …“).
+ * Schritt bei ihr ansteht ({{liste}}, siehe domain/email.ts) – stets aus einem
+ * Projekt, das der Satz und der Betreff nennen.
  */
 export function sammelVorlage(): EmailTemplate {
   return {
@@ -573,14 +566,11 @@ export function sammelVorlage(): EmailTemplate {
     betreff: '[{{projekt.nummer}}] Offene Prozessschritte ({{anzahl}})',
     text: `{{anrede}}
 
-{{projekte}} stehen bei Ihnen folgende Prozessschritte aus:
+im Projekt „{{projekt}}“ ({{projekt.nummer}}) stehen bei Ihnen folgende Prozessschritte aus:
 
 {{liste}}
 
-Bitte geben Sie uns bis zu den genannten Terminen eine kurze Rückmeldung, damit der weitere Planlauf eingehalten werden kann.
-
-Vielen Dank und freundliche Grüße
-{{absender}}`,
+Bitte geben Sie uns bis zu den genannten Terminen eine kurze Rückmeldung, damit der weitere Planlauf eingehalten werden kann.`,
   };
 }
 

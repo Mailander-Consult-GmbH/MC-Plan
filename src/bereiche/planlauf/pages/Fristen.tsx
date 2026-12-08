@@ -10,8 +10,9 @@
  * Person/Firma, Filter nach Projekt, Funktion, Person/Firma, Gewerk (in der
  * Schreibweise der Gewerkeliste, gewerkWieInListe – „lst“ eines älteren Eintrags
  * steht unter „LST“), Seite und letzter Erinnerung, dazu die Suche. Mehrfachauswahl: „Erinnern …“ öffnet
- * SammelErinnern mit den gewählten Schritten – auch aus mehreren Projekten, je
- * E-Mail-Adresse eine E-Mail. Einzeln: „Erinnern“ – nicht an die eigene Person;
+ * SammelErinnern mit den gewählten Schritten, je E-Mail-Adresse eine E-Mail –
+ * nur, wenn alle zu einem Projekt gehören (sonst gesperrt, mit Hinweis; eine
+ * E-Mail umfasst nie mehrere Projekte). Einzeln: „Erinnern“ – nicht an die eigene Person;
  * an einem eigenen Versandschritt „Versandmail …“
  * (mailRegeln.eigenerVersandschritt). Der Haken erledigt den Schritt.
  * Gliederung, Filter und Auswahl sind Zustand der Ansicht, nicht der Adresse.
@@ -204,6 +205,8 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
   const sichtbar = new Set(eintraege.map((z) => z.schluessel));
   const gewaehlt = eintraege.filter((z) => auswahl.has(z.schluessel));
   const alleGewaehlt = eintraege.length > 0 && gewaehlt.length === eintraege.length;
+  // „Erinnern …“ nur für Schritte eines Projekts – eine E-Mail nennt ein Projekt mit dessen Absender und Angaben
+  const mehrereProjekte = new Set(gewaehlt.map((z) => z.project.id)).size > 1;
   const auswahlAendern = (schluessel: string[], an: boolean) =>
     setAuswahl((alt) => {
       const neu = new Set([...alt].filter((s) => sichtbar.has(s)));
@@ -384,7 +387,9 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
             <button
               type="button"
               className="btn btn-sm btn-primary"
-              title="Je Person eine E-Mail mit ihren gewählten Schritten – auch über mehrere Projekte"
+              title={mehrereProjekte ? undefined : 'Je Person eine E-Mail mit ihren gewählten Schritten'}
+              disabled={mehrereProjekte}
+              aria-describedby={mehrereProjekte ? 'fristen-erinnern-hinweis' : undefined}
               onClick={() => setSammel(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })))}
             >
               <Icon name="mail" size={13} /> Erinnern …
@@ -393,6 +398,11 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
             <button type="button" className="btn btn-sm btn-ghost" onClick={() => setAuswahl(new Set())}>
               Auswahl aufheben
             </button>
+            {mehrereProjekte ? (
+              <span id="fristen-erinnern-hinweis" className="pll-warnung" style={{ flexBasis: '100%' }}>
+                Erinnern geht nur für Schritte eines Projekts – bitte nach Projekt filtern.
+              </span>
+            ) : null}
           </div>
         ) : null}
         {zeilen.length === 0 ? (

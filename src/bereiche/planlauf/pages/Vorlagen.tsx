@@ -223,13 +223,11 @@ function MailVorlagenDialog({
       name: '',
       anlass: 'erinnerung',
       betreff: '[{{projekt.nummer}}] {{schritt}} – {{plan.nummer}}',
+      // Ohne Gruß und Absender wie die mitgelieferten Vorlagen – Outlook hängt die Signatur an
       text: `{{anrede}}
 
 zum Planlauf {{plan.nummer}} „{{plan}}“ steht der Schritt „{{schritt}}“ an.
-Der Soll-Termin ist der {{soll}} ({{frist}}).
-
-Mit freundlichen Grüßen
-{{absender}}`,
+Der Soll-Termin ist der {{soll}} ({{frist}}).`,
     },
   );
 

@@ -27,7 +27,11 @@ export type ISODate = string;
  * (`RunStep.sollFest`, nachgetragen von `sollFesthaltenFassung20`); Gewerke in
  * der Schreibweise der Gewerkeliste (`gewerkeWieInListeFassung20`) und „PLV“
  * statt „PV“ für Planverzeichnisse im Katalog „Planart“ vorhandener
- * Pflichtenhefte (`planverzeichnisPlvFassung20`).
+ * Pflichtenhefte (`planverzeichnisPlvFassung20`); mitgelieferte
+ * E-Mail-Vorlagen mit unverändertem Text enden ohne Grußformel und
+ * {{absender}}, „Freigabe erteilt“ nennt {{freigabe.nr}} (`vorlagenOhneGruss`);
+ * „Rückmeldung mit Prüfvermerken“ an den E-Mail-Regeln der Schritte
+ * „Rückmeldung an Planer“ ohne eigene Vorlage (`rueckmeldungsVorlageInWorkflows`).
  */
 export const DATEN_VERSION = 20;
 

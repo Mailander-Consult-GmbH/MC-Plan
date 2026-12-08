@@ -56,12 +56,12 @@ export const PLATZHALTER: Platzhalter[] = [
   P('empfaenger.anschrift', 'Anschrift', 'empfaenger', 'Anschrift des Empfängers (einzeilig)', 'Billstraße 88, 20539 Hamburg'),
   P('rolle', 'Funktion', 'empfaenger', 'Funktion im Prozessschritt', 'Fachplaner'),
   P('projekt', 'Projekt', 'plan', 'Projektname', 'Ausbaustrecke Nordkreuz'),
-  P('projekt.nummer', 'Projektnummer', 'plan', 'Projektnummer (Sammel-E-Mail über mehrere Projekte: alle, mit Komma)', '2026-014'),
+  P('projekt.nummer', 'Projektnummer', 'plan', 'Projektnummer', '2026-014'),
   P(
     'projekte',
     'Projekt mit Nummer',
     'plan',
-    '„im Projekt „Name“ (Nummer)“ – in einer Sammel-E-Mail über mehrere Projekte „in den Projekten … und …“',
+    '„im Projekt „Name“ (Nummer)“ – ohne Nummer nur mit dem Namen',
     'im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)',
   ),
   P('plan', 'Plantitel', 'plan', 'Titel von Plan / Paket / Verzeichnis', 'Planverzeichnis Überbau'),
@@ -72,6 +72,13 @@ export const PLATZHALTER: Platzhalter[] = [
   P('planlauf', 'Planlauf', 'plan', 'Bezeichnung des Planlaufs', 'Planlauf NK-KIB-PLV-001'),
   P('schritt', 'Schritt', 'plan', 'Name des Prozessschritts', 'Fachprüfung'),
   P('antwort', 'Antwort', 'plan', 'Entscheidung: die gewählte Antwort, z.B. „Nein“ (sonst leer)', 'Ja'),
+  P(
+    'freigabe.nr',
+    'Freigabe-Nr.',
+    'plan',
+    'Die beim Erledigen der Freigabe erfasste Nummer (Schritt mit Nachweis „Freigabe-Nr.“, zustimmende Antwort; ohne Nummer „[Freigabe-Nr. fehlt]“)',
+    'FG-2026-117',
+  ),
   P(
     'ausloeser.schritt',
     'Auslöser: Schritt',
@@ -107,11 +114,18 @@ export const PLATZHALTER: Platzhalter[] = [
     'liste',
     'Planliste',
     'sonstiges',
-    'Sammel-E-Mail: Liste der Pläne mit Schritt und Soll – über mehrere Projekte je Zeile mit der Projektnummer vorn',
+    'Sammel-E-Mail: Liste der Pläne mit Schritt und Soll',
     '• NK-KIB-PLV-001 – Planverzeichnis Überbau (Index C): Fachprüfung, Soll 30.09.2026',
   ),
   P('anzahl', 'Anzahl Pläne', 'sonstiges', 'Sammel-E-Mail: Anzahl der Pläne in der Liste', '1'),
-  P('absender', 'Absender', 'sonstiges', 'Absendername aus den Projekteinstellungen', 'Planlaufmanagement Nordkreuz'),
+  P(
+    'absender',
+    'Absender',
+    'sonstiges',
+    'Absendername aus den Projekteinstellungen – für eigene Vorlagen; die mitgelieferten verwenden ihn nicht, Outlook hängt die Signatur an',
+    'Planlaufmanagement Nordkreuz',
+  ),
+  P('absender.email', 'Absender-E-Mail', 'sonstiges', 'Absender-E-Mail aus den Projekteinstellungen', 'planlauf@example.de'),
 ];
 
 /** Beispielwerte aller Platzhalter – für die Vorschau im Vorlagen-Editor. */
@@ -139,7 +153,7 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
     rolle: step.roleName,
     projekt: project.name,
     'projekt.nummer': project.nummer,
-    projekte: projekteText([project]),
+    projekte: projekteText(project),
     plan: doc?.titel ?? '',
     'plan.nummer': doc?.nummer ?? '',
     'plan.index': doc?.index ?? '',
@@ -148,6 +162,7 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
     planlauf: run.name,
     schritt: step.name,
     antwort: antwortText(step),
+    'freigabe.nr': freigabeNummer(run) ?? FEHLT_FREIGABE,
     ...ausloeserWerte(run, step.id, data.contacts),
     soll: formatDate(step.sollDatum),
     frist: relativText(step.sollDatum, rahmen),
@@ -161,7 +176,30 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
     versandliste: versandListe([run.documentId], data.documents),
     heute: formatDate(today()),
     absender: project.settings.absenderName,
+    'absender.email': project.settings.absenderEmail,
   };
+}
+
+/**
+ * Die Freigabe-Nr. eines Planlaufs ({{freigabe.nr}}): die Nummer, die beim
+ * Erledigen eines Schritts mit Nachweis „Freigabe-Nr.“ erfasst wurde – bei
+ * einer Entscheidung mit der ersten, zustimmenden Antwort; nur dann fragt
+ * „Schritt erledigen“ nach ihr (`braucheNachweis` in abschluss.ts), eine
+ * Ablehnung hat keine. Von mehreren die zuletzt erledigte. Eigene Suche im
+ * Lauf, unabhängig von anderen Auswertungen der Freigabe. Ohne Nummer
+ * undefined.
+ */
+export function freigabeNummer(run: Pick<PlanRun, 'steps'>): string | undefined {
+  const mitNummer = run.steps.filter(
+    (s) =>
+      s.nachweis === 'freigabe' &&
+      s.status === 'erledigt' &&
+      Boolean(s.nachweisNummer?.trim()) &&
+      (s.typ !== 'entscheidung' || massgeblicheAntwort(s)?.id === s.antworten[0]?.id),
+  );
+  const wann = (s: RunStep) => `${s.istDatum ?? ''}|${s.abschlussInfo?.zeitpunkt ?? ''}`;
+  const zuletzt = [...mitNummer].sort((a, b) => wann(b).localeCompare(wann(a)))[0];
+  return zuletzt?.nachweisNummer?.trim() || undefined;
 }
 
 /**
@@ -297,69 +335,46 @@ export interface SammelPosten {
   step: RunStep;
 }
 
-/**
- * Eine Zeile der Liste: „• Plancodierung – Titel: Schritt, Soll 14.03.2026 (3 Arbeitstage überfällig)“;
- * mit `projektNummer` (Liste über mehrere Projekte) steht sie vorn: „• 2026-014 · Plancodierung – …“.
- */
+/** Eine Zeile der Liste: „• Plancodierung – Titel: Schritt, Soll 14.03.2026 (3 Arbeitstage überfällig)“. */
 function listenZeile(
   posten: { step: RunStep; doc: Pick<PlanDocument, 'nummer' | 'titel' | 'index'> | undefined },
   verzug?: number,
-  projektNummer?: string,
 ): string {
   const { step, doc } = posten;
   const plan = doc ? [doc.nummer, doc.titel].filter(Boolean).join(' – ') + (doc.index ? ` (Index ${doc.index})` : '') : '';
   const ueber = verzug && verzug > 0 ? ` (${tageText(verzug)} überfällig)` : '';
-  const vorn = projektNummer ? `${projektNummer} · ` : '';
-  return `• ${vorn}${plan ? `${plan}: ` : ''}${step.name}, Soll ${formatDate(step.sollDatum)}${ueber}`;
+  return `• ${plan ? `${plan}: ` : ''}${step.name}, Soll ${formatDate(step.sollDatum)}${ueber}`;
 }
 
 /**
  * Liste der Pläne mit Schritt und Soll – frühestes Soll zuerst (Platzhalter
- * {{liste}}). Stammen die Schritte aus mehreren Projekten, nennt jede Zeile
- * vorn die Projektnummer (ohne Nummer den Projektnamen).
+ * {{liste}}). Die Schritte stammen aus einem Projekt; die Projektnummer steht
+ * im Satz und im Betreff, nicht vor jeder Zeile.
  */
 export function sammelListe(posten: SammelPosten[], data: Pick<AppData, 'documents' | 'projects'>): string {
-  const mehrere = new Set(posten.map((p) => p.run.projectId)).size > 1;
   return [...posten]
     .sort((a, b) => (a.step.sollDatum ?? '9999').localeCompare(b.step.sollDatum ?? '9999'))
     .map(({ run, step }) => {
-      const project = data.projects.find((p) => p.id === run.projectId);
-      const rahmen = zeitrahmen(project);
+      const rahmen = zeitrahmen(data.projects.find((p) => p.id === run.projectId));
       const doc = data.documents.find((d) => d.id === run.documentId);
-      const nummer = mehrere ? project?.nummer || project?.name : undefined;
-      return listenZeile({ step, doc }, verzugBisHeute(step, rahmen), nummer);
+      return listenZeile({ step, doc }, verzugBisHeute(step, rahmen));
     })
     .join('\n');
 }
 
-/**
- * {{projekte}}: „im Projekt „Name“ (Nummer)“, über mehrere Projekte „in den
- * Projekten „A“ (Nummer) und „B“ (Nummer)“ – so passt derselbe Satz der
- * Sammelerinnerung für ein und für mehrere Projekte.
- */
-export function projekteText(projekte: Pick<Project, 'name' | 'nummer'>[]): string {
-  const einzeln = (p: Pick<Project, 'name' | 'nummer'>) => `„${p.name}“${p.nummer ? ` (${p.nummer})` : ''}`;
-  if (projekte.length === 0) return '';
-  if (projekte.length === 1) return `im Projekt ${einzeln(projekte[0])}`;
-  const teile = projekte.map(einzeln);
-  return `in den Projekten ${teile.slice(0, -1).join(', ')} und ${teile[teile.length - 1]}`;
+/** {{projekte}}: „im Projekt „Name“ (Nummer)“ – ohne Nummer nur mit dem Namen. */
+export function projekteText(project: Pick<Project, 'name' | 'nummer'>): string {
+  return `im Projekt „${project.name}“${project.nummer ? ` (${project.nummer})` : ''}`;
 }
 
 /**
- * Frühere Fassung des Satzes in der Sammelerinnerung (und in den Erinnerungen):
- * „im Projekt „{{projekt}}“ ({{projekt.nummer}})“. In einer Sammel-E-Mail steht
- * dafür {{projekte}} – vorhandene Vorlagen passen so auch über mehrere Projekte.
- */
-const PROJEKT_SATZ_FRUEHER = /im Projekt „\{\{\s*projekt\s*\}\}“ \(\{\{\s*projekt\.nummer\s*\}\}\)/g;
-
-/**
- * Sammel-E-Mail an eine Person über alle ihre anstehenden Schritte. Einzelwerte
- * (Projekt, Plan, Schritt, Soll, Absender …) stammen vom dringlichsten Posten; {{liste}}
+ * Sammel-E-Mail an eine Person über ihre anstehenden Schritte eines Projekts –
+ * eine E-Mail umfasst stets genau ein Projekt mit dessen Absender und Angaben
+ * (SammelErinnern bildet je Projekt und E-Mail-Adresse eine; „Erinnern …“ in
+ * der Fristenliste geht nur für Schritte eines Projekts). Einzelwerte (Projekt,
+ * Plan, Schritt, Soll, Absender …) stammen vom dringlichsten Posten; {{liste}}
  * nennt alle, {{versandliste}} ebenso nach Planpaketen. Enthält die Vorlage
- * keinen der beiden Platzhalter, wird {{liste}} angehängt. Über mehrere
- * Projekte (Fristenliste) nennen {{projekt}} und {{projekt.nummer}} alle,
- * {{projekte}} sagt „in den Projekten …“ (auch statt des früheren Satzes,
- * PROJEKT_SATZ_FRUEHER), und {{liste}} nennt je Zeile die Projektnummer.
+ * keinen der beiden Platzhalter, wird {{liste}} angehängt.
  * `zuLang`: die mailto-Verknüpfung überschreitet MAILTO_GRENZE.
  */
 export function sammelMailVorbereiten(
@@ -373,20 +388,8 @@ export function sammelMailVorbereiten(
     erster && project
       ? werteFuerKontext({ project, run: erster.run, step: erster.step, contact: ctx.contact, data: ctx.data })
       : {};
-  const projektIds = new Set(ctx.posten.map((p) => p.run.projectId));
-  const projekte = ctx.data.projects
-    .filter((p) => projektIds.has(p.id))
-    .sort((a, b) => `${a.nummer} ${a.name}`.localeCompare(`${b.nummer} ${b.name}`, 'de', { numeric: true }));
   const alle = {
     ...werte,
-    // Über mehrere Projekte: alle nennen, nicht nur das des dringlichsten Schritts
-    ...(projekte.length > 1
-      ? {
-          projekt: projekte.map((p) => p.name).join(', '),
-          'projekt.nummer': projekte.map((p) => p.nummer).filter(Boolean).join(', '),
-          projekte: projekteText(projekte),
-        }
-      : {}),
     liste: sammelListe(ctx.posten, ctx.data),
     anzahl: String(ctx.posten.length),
     versandliste: versandListe(
@@ -399,8 +402,7 @@ export function sammelMailVorbereiten(
   const mitListe = /\{\{\s*(?:liste|versandliste)\s*\}\}/.test(template.text)
     ? template.text
     : `${template.text}\n\n{{liste}}`;
-  const vorlageText = mitListe.replace(PROJEKT_SATZ_FRUEHER, '{{projekte}}');
-  const text = fuelleVorlage(vorlageText, alle);
+  const text = fuelleVorlage(mitListe, alle);
   const an = ctx.contact?.email ?? '';
   return { an, betreff, text, ...mailLinks(an, betreff, text) };
 }
@@ -425,6 +427,8 @@ export const FEHLT_AUSGANG = '[SharePoint-Link Ausgang fehlt]';
 export const FEHLT_ANLIEGEN = '[Anliegen fehlt]';
 /** {{ausloeser.schritt}}, wenn keine Entscheidung zu dem Schritt geführt hat (siehe ausloeserVon). */
 export const FEHLT_AUSLOESER = '[Auslöser fehlt]';
+/** {{freigabe.nr}}, wenn im Planlauf keine Freigabe-Nr. erfasst ist (siehe freigabeNummer). */
+export const FEHLT_FREIGABE = '[Freigabe-Nr. fehlt]';
 
 /** Lücken im Text („[… fehlt]“) – der Dialog weist darauf hin. */
 export function fehlendeAngaben(text: string): string[] {

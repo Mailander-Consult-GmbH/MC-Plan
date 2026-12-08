@@ -2,16 +2,18 @@
  * Sammel-Erinnern („Erinnern …“ im Reiter „Planläufe“ und in der Fristenliste):
  * eine Sammel-E-Mail je Person über alle ihre anstehenden Schritte in den
  * gewählten Planläufen bzw. – mit `schritte` (Fristenliste) – über die gewählten
- * Schritte, auch aus mehreren Projekten (email.sammelMailVorbereiten,
- * Platzhalter {{liste}} und {{projekte}}).
+ * Schritte (email.sammelMailVorbereiten, Platzhalter {{liste}}).
  *
- * „Person“ ist eine E-Mail-Adresse: Kontakte gehören je einem Projekt, wer in
- * mehreren Projekten mitarbeitet, hat mehrere – mit derselben Adresse erhält er
- * eine E-Mail. Ohne Adresse zählt der Kontakt allein.
+ * Eine E-Mail umfasst stets genau ein Projekt – mit dessen Absender und
+ * Angaben: „Erinnern …“ in der Fristenliste geht nur für Schritte eines
+ * Projekts, und auch sonst entsteht je Projekt und Person eine eigene E-Mail.
+ * „Person“ ist eine E-Mail-Adresse: Zwei Kontakte des Projekts mit derselben
+ * Adresse (etwa ein gemeinsames Postfach) erhalten eine E-Mail. Ohne Adresse
+ * zählt der Kontakt allein.
  *
  * Je Person eine Zeile mit der Schaltfläche „In Outlook öffnen“, denn ein Browser öffnet je Klick nur eine E-Mail. Vermerkt
  * werden nur die Schritte der angeklickten Person (Erinnerungen, Protokoll) –
- * jeder an seinem eigenen Kontakt, also im Kontakt seines Projekts.
+ * jeder an seinem eigenen Kontakt.
  * Wird die E-Mail-Verknüpfung zu lang (MAILTO_GRENZE), bleibt nur „Text kopieren“.
  *
  * Als Versandmail (`art="versand"`, „Versandmail …“): je Empfänger und
@@ -50,7 +52,7 @@ type Weg = 'outlook' | 'kopie';
 /** Ein Schritt, an dem vermerkt wird, mit dem Kontakt, an den die E-Mail dort ging. */
 type Vermerk = SammelPosten & { kontakt: Contact };
 
-/** Eine E-Mail: Person (Adresse), ihre Pläne und die Schritte, an denen vermerkt wird. */
+/** Eine E-Mail: Person (Adresse) eines Projekts, ihre Pläne und die Schritte, an denen vermerkt wird. */
 interface Gruppe {
   schluessel: string;
   /** Kontakt für Anrede und Anzeige – der des ersten Schritts. */
@@ -60,10 +62,13 @@ interface Gruppe {
   anliegen: VersandAnliegen | null;
 }
 
-/** Wer eine E-Mail bekommt: die Adresse (ohne Groß-/Kleinschreibung), ohne Adresse der Kontakt. */
-function empfaengerSchluessel(kontakt: Contact): string {
+/**
+ * Wer eine E-Mail bekommt: je Projekt die Adresse (ohne Groß-/Kleinschreibung),
+ * ohne Adresse der Kontakt – eine E-Mail umfasst nie mehrere Projekte.
+ */
+function empfaengerSchluessel(projectId: ID, kontakt: Contact): string {
   const adresse = kontakt.email.trim().toLowerCase();
-  return adresse ? `mail:${adresse}` : `kontakt:${kontakt.id}`;
+  return `${projectId}|${adresse ? `mail:${adresse}` : `kontakt:${kontakt.id}`}`;
 }
 
 const WEG_TEXT: Record<Weg, string> = {
@@ -83,8 +88,8 @@ export function SammelErinnern({
   /** Die gewählten Planläufe (aus der Auswahl aufgelöst, ohne Dubletten). */
   runIds?: ID[];
   /**
-   * Nur diese Schritte (Fristenliste, nur „erinnern“) – sie dürfen aus
-   * verschiedenen Projekten stammen; was nicht mehr ansteht, entfällt.
+   * Nur diese Schritte (Fristenliste, nur „erinnern“) – die Fristenliste gibt
+   * nur Schritte eines Projekts; was nicht mehr ansteht, entfällt.
    */
   schritte?: { runId: ID; stepId: ID }[];
   /** Hinweise zur Auflösung – etwa „wirkt auf den Planlauf von …“. */
@@ -122,7 +127,7 @@ export function SammelErinnern({
   const vorlauf = (p: SammelPosten) => vorlaufVon(data.projects.find((pr) => pr.id === p.run.projectId));
   const ueberfaellig = (p: SammelPosten) => ampelFuerSchritt(p.step, vorlauf(p), true) === 'ueberfaellig';
 
-  // Je Person – E-Mail-Adresse – (bei der Versandmail je Person und Anliegen) ihre Schritte; Schritte ohne (bekannte) Person gesondert
+  // Je Projekt und Person – E-Mail-Adresse – (bei der Versandmail je Person und Anliegen) ihre Schritte; Schritte ohne (bekannte) Person gesondert
   const personen: Gruppe[] = [];
   const ohnePerson: SammelPosten[] = [];
   for (const p of posten) {
@@ -131,7 +136,7 @@ export function SammelErinnern({
       ohnePerson.push(p);
       continue;
     }
-    const schluessel = `${empfaengerSchluessel(kontakt)}|${p.anliegen ?? ''}`;
+    const schluessel = `${empfaengerSchluessel(p.run.projectId, kontakt)}|${p.anliegen ?? ''}`;
     const vermerk: Vermerk = { ...p.vermerk, kontakt };
     const gruppe = personen.find((g) => g.schluessel === schluessel);
     if (gruppe) {
@@ -142,10 +147,6 @@ export function SammelErinnern({
     }
   }
   personen.sort((a, b) => `${a.kontakt.nachname} ${a.kontakt.vorname}`.localeCompare(`${b.kontakt.nachname} ${b.kontakt.vorname}`, 'de'));
-
-  /** Anzahl der Projekte, aus denen Schritte stammen (Fristenliste: auch mehrere). */
-  const projektAnzahl = (liste: SammelPosten[]) => new Set(liste.map((p) => p.run.projectId)).size;
-  const projekteGesamt = projektAnzahl(posten);
 
   const vorlagen = data.emailVorlagen;
   const [vorlageId, setVorlageId] = useState(
@@ -198,7 +199,7 @@ export function SammelErinnern({
             } am Versandschritt`
           : `${personen.length} ${personen.length === 1 ? 'Person' : 'Personen'} · ${posten.length} anstehende ${
               posten.length === 1 ? 'Schritt' : 'Schritte'
-            }${projekteGesamt > 1 ? ` aus ${projekteGesamt} Projekten` : ''}`
+            }`
       }
       wide
       onClose={onClose}
@@ -222,7 +223,7 @@ export function SammelErinnern({
           hint={
             versand
               ? 'Je Empfänger und Anliegen eine E-Mail mit allen gewählten Plänen am Versandschritt – Empfänger ist, wer nach dem Versandschritt zuständig ist. Vermerkt wird nur bei der E-Mail, die Sie öffnen bzw. kopieren.'
-              : 'Je Person eine E-Mail mit der Liste ihrer anstehenden Schritte – wer in mehreren Projekten dieselbe E-Mail-Adresse hat, erhält eine. Vermerkt wird nur bei der Person, deren E-Mail Sie öffnen bzw. kopieren.'
+              : 'Je Person eine E-Mail mit der Liste ihrer anstehenden Schritte im Projekt. Vermerkt wird nur bei der Person, deren E-Mail Sie öffnen bzw. kopieren.'
           }
         >
           <Select
@@ -278,7 +279,6 @@ export function SammelErinnern({
                     <div className="small muted">
                       {versand && gruppe.anliegen ? `${VERSAND_ANLIEGEN_LABEL[gruppe.anliegen]} · ` : ''}
                       {liste.length} {versand ? (liste.length === 1 ? 'Plan' : 'Pläne') : liste.length === 1 ? 'Schritt' : 'Schritte'}
-                      {projektAnzahl(liste) > 1 ? ` aus ${projektAnzahl(liste)} Projekten` : ''}
                       {zuSpaet > 0 ? <span className="pll-fehlt"> · {zuSpaet} überfällig</span> : null}
                       {weg ? <span className="pll-vorschau"> · E-Mail {WEG_TEXT[weg]}, vermerkt</span> : null}
                     </div>
@@ -341,8 +341,7 @@ export function SammelErinnern({
             {ohnePerson
               .map((p) => {
                 const doc = data.documents.find((d) => d.id === p.run.documentId);
-                const nummer = data.projects.find((pr) => pr.id === p.run.projectId)?.nummer;
-                return `${projekteGesamt > 1 && nummer ? `${nummer} · ` : ''}${doc?.nummer ?? p.run.name} – ${p.step.name} (Soll ${formatDate(p.step.sollDatum)})`;
+                return `${doc?.nummer ?? p.run.name} – ${p.step.name} (Soll ${formatDate(p.step.sollDatum)})`;
               })
               .join('; ')}
             .

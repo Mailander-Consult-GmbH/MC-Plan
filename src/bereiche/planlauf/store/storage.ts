@@ -547,6 +547,139 @@ function vorlagenFassung13(vorlagen: EmailTemplate[], geloescht: Loeschvermerk[]
   );
 }
 
+/** Grußformeln der mitgelieferten Vorlagen bis Fassung 19. */
+const GRUSS_DANK = '\n\nVielen Dank und freundliche Grüße\n{{absender}}';
+const GRUSS = '\n\nMit freundlichen Grüßen\n{{absender}}';
+const SAMMEL_LISTE_BIS_FASSUNG19 =
+  ' stehen bei Ihnen folgende Prozessschritte aus:\n\n{{liste}}\n\nBitte geben Sie uns bis zu den genannten Terminen eine kurze Rückmeldung, damit der weitere Planlauf eingehalten werden kann.';
+
+/**
+ * Texte der mitgelieferten E-Mail-Vorlagen bis Daten-Fassung 19 – mit
+ * Grußformel und {{absender}}; die Sammelerinnerung in beiden Fassungen ihres
+ * ersten Satzes („im Projekt …“ und seit der Fristenliste „{{projekte}}“).
+ * Nicht aus `standardVorlagen` ableiten: Die Tabelle hält fest, was früher
+ * mitgeliefert war, auch wenn sich die Texte dort wieder ändern.
+ */
+const VORLAGENTEXTE_BIS_FASSUNG19: Record<ID, string[]> = {
+  'mail-erinnerung': [
+    `{{anrede}}
+
+im Projekt „{{projekt}}“ ({{projekt.nummer}}) steht der Prozessschritt „{{schritt}}“ für den Planlauf „{{planlauf}}“ aus.
+
+  Plan:        {{plan.nummer}} – {{plan}}
+  Gewerk:      {{plan.gewerk}}
+  Ihre Rolle:  {{rolle}}
+  Soll-Termin: {{soll}} ({{frist}})
+
+Bitte geben Sie uns bis zum genannten Termin eine kurze Rückmeldung, damit der weitere Planlauf eingehalten werden kann.${GRUSS_DANK}`,
+  ],
+  'mail-ueberfaellig': [
+    `{{anrede}}
+
+der Prozessschritt „{{schritt}}“ im Projekt „{{projekt}}“ ({{projekt.nummer}}) ist überfällig – Verzug: {{verzug}}.
+
+  Plan:        {{plan.nummer}} – {{plan}}
+  Gewerk:      {{plan.gewerk}}
+  Ihre Rolle:  {{rolle}}
+  Soll-Termin: {{soll}}
+
+Da der weitere Planlauf hiervon abhängt, bitten wir um Erledigung bis spätestens Ende dieser Woche oder um eine kurze Information, bis wann mit der Rückmeldung zu rechnen ist.${GRUSS}`,
+  ],
+  'mail-freigabe': [
+    `{{anrede}}
+
+der Plan {{plan.nummer}} – {{plan}} wurde am {{heute}} freigegeben und kann der Bauausführung zugrunde gelegt werden.${GRUSS}`,
+  ],
+  'mail-uebergabe': [
+    `{{anrede}}
+
+anbei erhalten Sie den Plan {{plan.nummer}} – {{plan}} aus dem Planlauf „{{planlauf}}“ zur weiteren Bearbeitung.
+
+Wir bitten um Rückmeldung bis zum {{soll}}.${GRUSS}`,
+  ],
+  'mail-sammel': [
+    `{{anrede}}
+
+im Projekt „{{projekt}}“ ({{projekt.nummer}})${SAMMEL_LISTE_BIS_FASSUNG19}${GRUSS_DANK}`,
+    `{{anrede}}
+
+{{projekte}}${SAMMEL_LISTE_BIS_FASSUNG19}${GRUSS_DANK}`,
+  ],
+  'mail-rueckmeldung': [
+    `{{anrede}}
+
+im Projekt „{{projekt}}“ ({{projekt.nummer}}) hat der Prozessschritt „{{ausloeser.schritt}}“ für den Plan {{plan.nummer}} – {{plan}} das Ergebnis „{{ausloeser.antwort}}“ ergeben ({{ausloeser.person}}, {{ausloeser.datum}}).
+
+Die Prüfvermerke stellen wir Ihnen mit den geprüften Unterlagen bereit. Bitte arbeiten Sie die Vermerke ein und legen Sie den überarbeiteten Plan bis zum {{soll}} erneut vor.${GRUSS}`,
+  ],
+};
+
+/**
+ * Fassung 20 (G-2e, A-53, R-26): Die mitgelieferten Vorlagen enden ohne
+ * Grußformel und ohne {{absender}} – Outlook hängt die Signatur selbst an;
+ * „Freigabe erteilt“ nennt die Freigabe-Nr. ({{freigabe.nr}}), die
+ * Sammelerinnerung wieder ein Projekt. Umgestellt wird eine Vorlage nur, wenn
+ * ihr Text noch genau einem früher mitgelieferten entspricht
+ * (VORLAGENTEXTE_BIS_FASSUNG19; Zeilenenden und Leerraum am Ende zählen nicht);
+ * Name, Anlass und Betreff bleiben. Selbst angelegte und geänderte Vorlagen
+ * bleiben, wie sie sind. Idempotent: Ein umgestellter Text steht nicht in der
+ * Tabelle, ohne Treffer kommt derselbe Bestand zurück.
+ */
+function vorlagenOhneGruss(daten: AppData): AppData {
+  const aktuell = new Map(standardVorlagen().map((v) => [v.id, v.text]));
+  const normal = (text: string) => text.replace(/\r\n/g, '\n').trimEnd();
+  let geaendert = false;
+  const emailVorlagen = daten.emailVorlagen.map((v) => {
+    const neu = aktuell.get(v.id);
+    const frueher = VORLAGENTEXTE_BIS_FASSUNG19[v.id] ?? [];
+    if (neu === undefined || v.text === neu || !frueher.includes(normal(v.text))) return v;
+    geaendert = true;
+    return { ...v, text: neu };
+  });
+  return geaendert ? { ...daten, emailVorlagen } : daten;
+}
+
+/** Schrittname, an dessen E-Mail-Regeln R-41 die Vorlage „Rückmeldung mit Prüfvermerken“ hinterlegt. */
+const RUECKMELDUNG_SCHRITT = 'Rückmeldung an Planer';
+
+/**
+ * Fassung 20 (R-41): An allen E-Mail-Regeln der Schritte „Rückmeldung an
+ * Planer“ in den Workflows – projektübergreifend und Projektvarianten –, die
+ * noch keine eigene Vorlage haben („Vorlage automatisch wählen“), steht danach
+ * die Vorlage „Rückmeldung mit Prüfvermerken“ – so wie in den mitgelieferten
+ * Workflows (VORLAGE_NACH_SCHRITT in domain/seed.ts). Nicht, wenn es die
+ * Vorlage nicht gibt (gelöscht, Löschvermerk `emailVorlage`). Schritte ohne
+ * E-Mail-Regel bekommen keine, laufende Planläufe bleiben unverändert.
+ * Idempotent: Regeln mit Vorlage bleiben, ohne Änderung kommt derselbe Bestand
+ * zurück.
+ */
+function rueckmeldungsVorlageInWorkflows(daten: AppData): AppData {
+  const vorlageId = rueckmeldungVorlage().id;
+  const entfernt = (daten.geloescht ?? []).some((g) => g.art === 'emailVorlage' && g.id === vorlageId);
+  if (entfernt || !daten.emailVorlagen.some((v) => v.id === vorlageId)) return daten;
+  const mitVorlage = (mails: MailRegel[] | undefined): MailRegel[] | undefined =>
+    mails && mails.some((r) => !r.vorlageId) ? mails.map((r) => (r.vorlageId ? r : { ...r, vorlageId })) : mails;
+  let geaendert = false;
+  const templates = daten.templates.map((t) => {
+    let workflowGeaendert = false;
+    const steps = t.steps.map((s) => {
+      if (s.name.trim() !== RUECKMELDUNG_SCHRITT) return s;
+      const mails = mitVorlage(s.mails);
+      const antworten = s.antworten.map((a) => {
+        const am = mitVorlage(a.mails);
+        return am === a.mails ? a : { ...a, mails: am ?? [] };
+      });
+      if (mails === s.mails && antworten.every((a, k) => a === s.antworten[k])) return s;
+      workflowGeaendert = true;
+      return { ...s, mails: mails ?? [], antworten };
+    });
+    if (!workflowGeaendert) return t;
+    geaendert = true;
+    return { ...t, steps };
+  });
+  return geaendert ? { ...daten, templates } : daten;
+}
+
 /**
  * Hebt einen älteren Bestand auf die aktuelle Fassung. Fehlende Felder werden
  * nur ergänzt (vorhandene bleiben), damit Eingaben erhalten bleiben. Ab
@@ -570,7 +703,11 @@ function vorlagenFassung13(vorlagen: EmailTemplate[], geloescht: Loeschvermerk[]
  * ihr bisheriges Soll fest (sollFesthaltenFassung20); Fristen in Arbeitstagen
  * für alle Projekte (arbeitstageFassung20); Gewerke in der Schreibweise der
  * Gewerkeliste (gewerkeWieInListeFassung20) und „PLV“ für Planverzeichnisse im
- * Katalog „Planart“ der Pflichtenhefte (planverzeichnisPlvFassung20).
+ * Katalog „Planart“ der Pflichtenhefte (planverzeichnisPlvFassung20);
+ * mitgelieferte Vorlagen mit unverändertem Text ohne Grußformel und
+ * {{absender}} (`vorlagenOhneGruss`) und „Rückmeldung mit Prüfvermerken“ an
+ * den Regeln der Schritte „Rückmeldung an Planer“ ohne eigene Vorlage
+ * (`rueckmeldungsVorlageInWorkflows`).
  */
 function migriere(daten: AppData): AppData {
   if (daten.version === DATEN_VERSION) return ohneFarbmodus(daten);
@@ -775,6 +912,10 @@ function migriere(daten: AppData): AppData {
   gehoben = gewerkeWieInListeFassung20(gehoben, daten.gewerke ?? []);
   // Fassung 20 – R-13: „PLV – Planverzeichnis“ statt „PV“ im Katalog „Planart“ der Pflichtenhefte
   gehoben = planverzeichnisPlvFassung20(gehoben);
+  // Fassung 20 – G-2e, A-53, R-26: mitgelieferte Vorlagen ohne Grußformel, mit Freigabe-Nr., ein Projekt je Sammel-E-Mail
+  gehoben = vorlagenOhneGruss(gehoben);
+  // Fassung 20 – R-41: „Rückmeldung mit Prüfvermerken“ an den E-Mail-Regeln der Schritte „Rückmeldung an Planer“
+  gehoben = rueckmeldungsVorlageInWorkflows(gehoben);
   return gehoben;
 }
 

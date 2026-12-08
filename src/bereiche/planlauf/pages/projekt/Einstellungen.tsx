@@ -94,16 +94,24 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
         <CardHeader titel="E-Mails" sub="Absender in diesem Projekt; die Texte stehen projektübergreifend unter „Vorlagen“" />
         <div className="card-pad stack">
           <div className="form-grid">
-            <Field label="Absendername" hint="wird als {{absender}} in E-Mails eingesetzt">
+            {/* Die mitgelieferten Vorlagen enden ohne Gruß und Absender – Outlook hängt die Signatur an (domain/seed.ts) */}
+            <Field
+              label="Absendername"
+              hint="für {{absender}} in selbst angelegten Vorlagen – die mitgelieferten Vorlagen verwenden den Absender nicht mehr"
+            >
               <TextInput value={s.absenderName} onChange={(v) => setSettings({ absenderName: v })} />
             </Field>
-            <Field label="Absender-E-Mail">
+            <Field
+              label="Absender-E-Mail"
+              hint="für {{absender.email}} in selbst angelegten Vorlagen – die mitgelieferten Vorlagen verwenden den Absender nicht mehr"
+            >
               <TextInput value={s.absenderEmail} onChange={(v) => setSettings({ absenderEmail: v })} type="email" />
             </Field>
           </div>
           <Callout icon="i">
             Die Standardtexte der E-Mails stehen unter <strong>Vorlagen</strong> in der Seitenleiste. Sie gelten
-            für alle Projekte; Absender und Fristenrechnung bleiben projektbezogen.
+            für alle Projekte; Absender und Fristenrechnung bleiben projektbezogen. Ihre Signatur hängt Outlook beim
+            Öffnen der E-Mail selbst an.
           </Callout>
         </div>
       </Card>
