@@ -45,7 +45,11 @@ import {
   type VerzugAnteil,
 } from './types';
 
-/** Grund und Seite eines Solls von Hand, wie das Protokoll sie nennt – leer ohne Angaben. */
+/**
+ * Grund und Seite eines Solls von Hand, wie das Protokoll sie nennt – leer ohne
+ * Angaben. Eine Seite („auf Wunsch von …“) tragen nur Schritte aus früheren
+ * Fassungen.
+ */
 function sollAngaben(s: Pick<RunStep, 'sollGrund' | 'sollSeite'>): string {
   return [
     s.sollGrund?.trim() ? `Grund: ${s.sollGrund.trim()}` : '',

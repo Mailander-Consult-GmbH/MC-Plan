@@ -83,7 +83,6 @@ import {
   type ProcessTemplateStep,
   type Project,
   type RunStep,
-  type Seite,
   type StepType,
   type VersandAnliegen,
 } from '../../domain/types';
@@ -1609,9 +1608,8 @@ type SchrittForm = {
   fristTage: number;
   sollManuell: boolean;
   sollDatum: string;
-  /** Freiwillig: Grund und Seite eines Solls von Hand (siehe RunStep.sollGrund/sollSeite). */
+  /** Freiwillig: Grund eines Solls von Hand (siehe RunStep.sollGrund). */
   sollGrund: string;
-  sollSeite: Seite | null;
   istDatum: string;
   eingangIst: string;
   nachweisNummer: string;
@@ -1624,7 +1622,7 @@ type SchrittForm = {
  * Schritt anpassen (mit `stepId`) bzw. einfügen. Kein Statusfeld – der Status
  * ändert sich nur über Erledigt, Überspringen und Wieder öffnen. Das Ist ist
  * nur bei erledigten Schritten änderbar, der Eingang bei anstehenden und
- * erledigten. Ein Soll von Hand (freiwillig mit Grund und Seite) ist keine
+ * erledigten. Ein Soll von Hand (freiwillig mit Grund) ist keine
  * Abweichung. Beim Einfügen: Antworten einer Entscheidung („Ja“ weiter, „Nein“
  * zurück mit Nacharbeit), Hinweis hinter einem Versandschritt und E-Mail-Regeln
  * wie `uebergabeRegeln`. Alles in einem Schritt über `aenderungenAnwenden` bzw.
@@ -1662,7 +1660,6 @@ function SchrittDialog({
     sollManuell: step?.sollManuell ?? false,
     sollDatum: step?.sollDatum ?? today(),
     sollGrund: step?.sollGrund ?? '',
-    sollSeite: step?.sollSeite ?? null,
     istDatum: step?.istDatum ?? '',
     eingangIst: step?.eingangIst ?? '',
     nachweisNummer: step?.nachweisNummer ?? '',
@@ -1764,7 +1761,7 @@ function SchrittDialog({
 
   /**
    * Ob die Änderung vom Workflow abweicht: Bezeichnung, Frist, Funktion oder Art –
-   * ein eingefügter Schritt stets. Ein Soll von Hand (samt Grund und Seite) ist keine
+   * ein eingefügter Schritt stets. Ein Soll von Hand (samt Grund) ist keine
    * Abweichung, ebenso wenig Person, Nachweis, Bemerkung oder Ist. Danach richten sich
    * das Kennzeichen `abweichung` und die Unterzeile „(individuelle Abweichung)“.
    * Die Bezeichnung zählt wie gespeichert (ohne Leerzeichen am Rand).
@@ -1788,7 +1785,8 @@ function SchrittDialog({
       sollManuell: form.sollManuell,
       sollDatum: form.sollManuell ? form.sollDatum : step.sollDatum,
       sollGrund: form.sollManuell && form.sollGrund.trim() ? form.sollGrund.trim() : undefined,
-      sollSeite: form.sollManuell && form.sollSeite ? form.sollSeite : undefined,
+      // „Auf Wunsch von“ gibt es nicht mehr; eine früher gespeicherte Seite bleibt, solange das Soll von Hand gilt
+      sollSeite: form.sollManuell ? step.sollSeite : undefined,
       bemerkung: form.bemerkung,
       nachweis: form.nachweis,
       versandAnliegen: form.versandAnliegen,
@@ -2209,24 +2207,14 @@ function SchrittDialog({
           </Field>
         ) : null}
         {step && form.sollManuell ? (
-          <>
-            <Field label="Grund (freiwillig)" hint="steht im Änderungsprotokoll und im Terminnachweis">
-              <TextInput
-                value={form.sollGrund}
-                onChange={(v) => set('sollGrund', v)}
-                placeholder="z. B. Fristverlängerung vereinbart"
-                aria-label="Grund des Solls von Hand"
-              />
-            </Field>
-            <Field label="Auf Wunsch von (freiwillig)" hint="belegt im Terminnachweis die Seite vor">
-              <Select
-                value={form.sollSeite ?? ''}
-                onChange={(v) => set('sollSeite', (v || null) as Seite | null)}
-                placeholder="– Seite der Funktion –"
-                options={(Object.keys(SEITE_LABEL) as Seite[]).map((s) => ({ value: s, label: SEITE_LABEL[s] }))}
-              />
-            </Field>
-          </>
+          <Field label="Grund (freiwillig)" hint="steht im Änderungsprotokoll und im Terminnachweis">
+            <TextInput
+              value={form.sollGrund}
+              onChange={(v) => set('sollGrund', v)}
+              placeholder="z. B. Fristverlängerung vereinbart"
+              aria-label="Grund des Solls von Hand"
+            />
+          </Field>
         ) : null}
         <Field label="Bemerkung" full>
           <TextArea value={form.bemerkung} onChange={(v) => set('bemerkung', v)} rows={2} />
