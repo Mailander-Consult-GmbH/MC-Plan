@@ -1372,7 +1372,7 @@ export function PlanDialog({
       basis: null,
     });
 
-    // Schritte ohne Person – mit ihren Funktionen; von Hand gewählte Personen und die eigene zählen nicht
+    // Schritte ohne Person – von Hand gewählte Personen und die eigene zählen nicht
     const ohne = schritteOhnePerson(
       markiert.filter((s) => !(s.contactManuell && s.contactId)).map((s) => s.roleName),
       laufZiel.gewerk,
@@ -1384,13 +1384,7 @@ export function PlanDialog({
           werte.eigenerLauf ? 'der Plan behält seinen eigenen Planlauf' : 'der Plan läuft darin mit'
         }`
       : 'Eintrag angelegt und Planlauf gestartet';
-    toast(
-      ohne.anzahl > 0
-        ? `${gestartet} – ${ohne.anzahl} ${ohne.anzahl === 1 ? 'Schritt' : 'Schritte'} noch ohne Person (${ohne.funktionen.join(
-            ', ',
-          )}); bitte die Besetzung im Reiter „Funktion“ prüfen.`
-        : `${gestartet}.`,
-    );
+    toast(ohne.anzahl > 0 ? `${gestartet} – ${ohne.anzahl} Schritt(e) noch ohne Person.` : `${gestartet}.`);
     fertig(werte.parentId, runId);
   };
 

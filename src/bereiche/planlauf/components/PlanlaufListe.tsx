@@ -12,11 +12,6 @@
  * Verzeichnis wählen ihren Inhalt (dreistufig), die Überschrift alle
  * angezeigten Einträge. Abgebrochene Läufe sind nicht wählbar.
  *
- * Unter der Bezeichnung eines laufenden Planlaufs steht „n Schritte ohne
- * Person“, solange offene Schritte niemanden haben (domain/besetzung.ts,
- * `schritteOhneZustaendige`) – ein Verweis auf den Reiter „Funktion“, wo die
- * Karte „Lücken der Zuständigkeit“ zur Besetzung führt.
- *
  * Stehen in parallelen Zweigen mehrere Schritte eines Laufs an, zeigt „Nächster
  * Schritt“ den führenden (frühestes Soll) mit „+n parallel“; Erinnern und der
  * Erledigt-Haken fragen dann nach dem Schritt. Der Haken (ErledigtButton) fragt
@@ -24,10 +19,8 @@
  * wird nie die eigene Person (mailRegeln.anEigenePerson); an einem eigenen
  * Versandschritt bietet die E-Mail-Schaltfläche die Versandmail an.
  */
-import { Fragment, useMemo, useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { abbruchHinweis } from '../domain/engine';
-import { lueckeName, schritteOhneZustaendige } from '../domain/besetzung';
-import { routeToHash } from '../lib/router';
 import { formatDate } from '../../../shared/dates';
 import { relativText, vorlaufVon } from '../domain/zaehlweise';
 import {
@@ -182,33 +175,6 @@ export function PlanlaufListe({
   const istOffen = (id: string) => (ebene >= 2) !== abweichend.includes(id);
 
   const eintraege: Eintrag[] = eintraegeVon(data.documents, runs);
-
-  // Offene Schritte ohne zuständige Person je laufendem Planlauf – neu gerechnet nur, wenn sich der Bestand ändert
-  const ohnePerson = useMemo(
-    () => schritteOhneZustaendige({ runs: data.runs, documents: data.documents, contacts: data.contacts, roles: data.roles }, project.id),
-    [data.runs, data.documents, data.contacts, data.roles, project.id],
-  );
-
-  /** „n Schritte ohne Person“ unter der Bezeichnung – Verweis auf die Besetzung im Reiter „Funktion“. */
-  const lueckenHinweis = (run: PlanRun, gewerk: string) => {
-    const ohne = ohnePerson.get(run.id);
-    if (!ohne) return null;
-    const funktionen = [...new Set(ohne.map((o) => lueckeName({ roleName: o.step.roleName.trim(), gewerk: gewerk.trim() })))];
-    return (
-      <a
-        className="small text-orange-text"
-        href={routeToHash({ view: 'projekt', projectId: project.id, tab: 'rollen' })}
-        title={`Ohne zuständige Person: ${funktionen.join(', ')} – zur Besetzung im Reiter „Funktion“`}
-        onClick={(e) => {
-          e.stopPropagation();
-          // Ein Reiterwechsel behält die Scrollstelle – die Karte „Lücken der Zuständigkeit“ steht aber oben
-          e.currentTarget.closest('.content')?.scrollTo(0, 0);
-        }}
-      >
-        {ohne.length === 1 ? '1 Schritt ohne Person' : `${ohne.length} Schritte ohne Person`}
-      </a>
-    );
-  };
 
   /** Maßgebliches Paket – bei Plänen eines Verzeichnisses dessen Paket. */
   const paketVon = (doc: PlanDocument | undefined) => paketVonIn(data.documents, doc);
@@ -579,7 +545,6 @@ export function PlanlaufListe({
                   </span>
                 ) : null}
               </div>
-              {lueckenHinweis(run, doc?.gewerk ?? '')}
             </span>
           </span>
         </td>

@@ -19,7 +19,7 @@
  *   der neuen Besetzung.
  * * `schritteOhneZustaendige` und `zustaendigkeitsLuecken`: offene Schritte
  *   laufender Planläufe, für die nach der Besetzung niemand zuständig ist – je
- *   Lauf (Planlaufliste) und nach Funktion · Gewerk gruppiert (Karte „Lücken
+ *   Lauf und nach Funktion · Gewerk gruppiert (Karte „Lücken
  *   der Zuständigkeit“ im Reiter „Funktion“).
  */
 import { aktuelleSchritte, istErledigt } from './ablauf';
