@@ -11,8 +11,7 @@
  * nennt, wird nur einmal übernommen – nichts wird doppelt angelegt.
  *
  * Prüfungen je Zeile: unbekannte Art, unbekanntes Gewerk, unlesbares oder
- * ungültiges Datum, Abweichung von der Plancodierung des Pflichtenhefts und
- * Schritte, für die der neue Planlauf keine Person fände
+ * ungültiges Datum und Schritte, für die der neue Planlauf keine Person fände
  * (`schritteOhnePerson`). Die Hinweise stehen unter der Bezeichnung der
  * Zeile; „Nur Zeilen mit Hinweis“ blendet die übrigen aus.
  * Die Abschlussmeldung nennt die gestarteten Läufe mit Schritten ohne Person
@@ -60,7 +59,7 @@ import {
   type ZeilenAbgleich,
   type ZeilenEintrag,
 } from '../../domain/planlisteImport';
-import { codierungSchluessel, codierungsGruppen, schemaHinweise } from '../../domain/plancodierung';
+import { codierungSchluessel, codierungsGruppen } from '../../domain/plancodierung';
 import { formatDate, today } from '../../../../shared/dates';
 import { newId, useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
@@ -108,7 +107,6 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const rollen = data.roles.filter((r) => r.projectId === project.id);
   const kontakte = data.contacts.filter((c) => c.projectId === project.id);
   const gewerke = gewerkeFuerProjekt(data, project.id);
-  const plancodierung = project.pflichtenheft?.plancodierung;
 
   const vorlage = planVorlageLaden;
 
@@ -261,8 +259,6 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         };
         const eingangSoll = datum('eingangSoll', 'Eingang Soll');
         const ausgabe = art === 'verzeichnis' ? datum('datum', 'Datum Ausgabe') : null;
-        const codeGruende = schemaHinweise({ kind: art, nummer }, plancodierung);
-        if (codeGruende.length > 0) hinweise.push(`Weicht von der Plancodierung ab: ${codeGruende.join(' ')}`);
 
         const eintrag: ZeilenEintrag = {
           kind: art,

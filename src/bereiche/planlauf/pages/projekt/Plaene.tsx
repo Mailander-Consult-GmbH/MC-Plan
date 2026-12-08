@@ -17,13 +17,13 @@
  * Planpaket“ und Kopfzeile wählen ihren Inhalt. Gewählt bleiben nur sichtbare
  * Einträge – Suche und Filter beschneiden die Auswahl.
  *
- * Plancodierung: Gibt das Pflichtenheft ein Schema vor, prüft die Liste die
- * Codierung jedes Plans und Planverzeichnisses (schemaHinweise) und meldet
- * doppelt vergebene (codierungsGruppen – einmal gruppiert, neu gerechnet nur
- * mit den Einträgen) – Warnsymbol mit den Gründen, Zahl in der Unterzeile,
- * Filter „Weicht von der Plancodierung ab“ und „Abweichungen als Excel“. Der
- * Eintragsdialog und der Kurzdialog „Neues Planverzeichnis“ zeigen dieselben
- * Gründe beim Eintippen (CodierungsHinweise), ohne das Anlegen zu sperren.
+ * Plancodierung: Die Liste meldet doppelt vergebene Codierungen von Plänen und
+ * Planverzeichnissen (codierungsGruppen – einmal gruppiert, neu gerechnet nur
+ * mit den Einträgen) – Warnsymbol mit dem Hinweis, Zahl in der Unterzeile,
+ * Filter „Codierung mehrfach vergeben“. Der Eintragsdialog und der Kurzdialog
+ * „Neues Planverzeichnis“ warnen beim Eintippen (CodierungsHinweise), ohne das
+ * Anlegen zu sperren. Gegen das Schema des Pflichtenhefts prüft KaPlan die
+ * Codierung nicht; sein Beispiel steht nur als Platzhalter im Feld.
  */
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
@@ -73,10 +73,9 @@ import { IndexFrage, NeuerIndexDialog, indexWorte } from '../../components/Neuer
 import { IndexStaende } from '../../components/IndexStaende';
 import { paketVon } from '../../domain/uebersicht';
 import { aktuelleSchritte } from '../../domain/ablauf';
-import { beispielCodeFuer, codierungsGruppen, gleicheCodierung, hatSchema, schemaHinweise } from '../../domain/plancodierung';
+import { beispielCodeFuer, codierungSchluessel, codierungsGruppen, gleicheCodierung, hatSchema } from '../../domain/plancodierung';
 import { aktuellerEigenerLauf, schritteOhnePerson } from '../../domain/planlisteImport';
 import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
-import { dateiLaden, xlsxErzeugen } from '../../../../shared/xlsx';
 import { EintraegeAendernDialog, EintraegeLoeschenDialog, PaketZuweisenDialog } from '../../components/PlanlisteAktionen';
 import '../../components/planliste.css';
 import {
@@ -166,7 +165,6 @@ function Kaestchen({
 
 export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: (runId: ID) => void }) {
   const { data } = useStore();
-  const toast = useToast();
   const [suche, setSuche] = useState('');
   const [filter, setFilter] = useState<Filter>('alle');
   const [sortFeld, setSortFeld] = useState<SortFeld>('lfd');
@@ -186,15 +184,12 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
 
   /*
    * Hinweise zur Codierung je Plan und Planverzeichnis (leer = in Ordnung):
-   * Abweichungen vom Schema, wenn das Pflichtenheft eines festlegt
-   * (schemaHinweise), und – auch ohne Schema – eine Codierung, die ein anderer
-   * Eintrag des Projekts schon trägt (codierungsGruppen, dieselbe Frage wie
-   * gleicheCodierung, aber einmal gruppiert statt je Eintrag über alle). Neu
-   * gerechnet nur, wenn sich die Einträge oder das Schema ändern – nicht bei
-   * jedem Tastendruck in der Suche (`alle` ist je Zeichnen ein neues Array);
-   * danach richten sich Zeichen, Zahl, Filter und die Ausgabe der Abweichungen.
+   * eine Codierung, die ein anderer Eintrag des Projekts schon trägt
+   * (codierungsGruppen, dieselbe Frage wie gleicheCodierung, aber einmal
+   * gruppiert statt je Eintrag über alle). Neu gerechnet nur, wenn sich die
+   * Einträge ändern – nicht bei jedem Tastendruck in der Suche (`alle` ist je
+   * Zeichnen ein neues Array); danach richten sich Zeichen, Zahl und Filter.
    */
-  const plancodierung = project.pflichtenheft?.plancodierung;
   const codeHinweisListe = useMemo(() => {
     const eintraege = data.documents.filter((d) => d.projectId === project.id && d.kind !== 'paket');
     const gleicheCodierungVon = codierungsGruppen(eintraege);
@@ -203,20 +198,19 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
         const doppelt = gleicheCodierungVon(d);
         return [
           d.id,
-          [
-            ...schemaHinweise(d, plancodierung),
-            ...(doppelt.length > 0
-              ? [`Codierung mehrfach vergeben – auch ${doppelt.map((x) => `„${x.titel || x.nummer}“`).join(', ')}.`]
-              : []),
-          ],
+          doppelt.length > 0
+            ? [`Codierung mehrfach vergeben – auch ${doppelt.map((x) => `„${x.titel || x.nummer}“`).join(', ')}.`]
+            : [],
         ];
       }),
     );
-  }, [data.documents, project.id, plancodierung]);
+  }, [data.documents, project.id]);
   const codeHinweise = (d: PlanDocument): string[] => codeHinweisListe.get(d.id) ?? [];
-  const abweichend = alle.filter((d) => codeHinweise(d).length > 0);
-  /** Filter „Weicht von der Plancodierung ab“: nur Einträge mit Hinweisen zur Codierung. */
-  const [nurAbweichend, setNurAbweichend] = useState(false);
+  const mehrfach = alle.filter((d) => codeHinweise(d).length > 0);
+  /** Wie viele verschiedene Codierungen mehrfach vergeben sind – für die Unterzeile. */
+  const mehrfachCodierungen = new Set(mehrfach.map((d) => codierungSchluessel(d.nummer))).size;
+  /** Filter „Codierung mehrfach vergeben“: nur Einträge, deren Codierung ein anderer trägt. */
+  const [nurMehrfach, setNurMehrfach] = useState(false);
 
   /** Planpaket eines Eintrags – Pläne eines Verzeichnisses tragen dessen Paket. */
   const paketIdVon = (d: PlanDocument): ID | null => {
@@ -229,7 +223,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
     const paket = pakete.find((p) => p.id === paketIdVon(d));
     return (
       (filter === 'alle' || d.kind === filter) &&
-      (!nurAbweichend || codeHinweise(d).length > 0) &&
+      (!nurMehrfach || codeHinweise(d).length > 0) &&
       [d.nummer, d.titel, d.gewerk, d.index, d.planungsphase, paket?.titel, paket?.nummer]
         .join(' ')
         .toLowerCase()
@@ -323,7 +317,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
    * Paket. Leere Pakete erscheinen, solange weder Suche noch Filter gesetzt
    * sind oder ihr Name zur Suche passt.
    */
-  const ohneEinschraenkung = !suche.trim() && filter === 'alle' && !nurAbweichend;
+  const ohneEinschraenkung = !suche.trim() && filter === 'alle' && !nurMehrfach;
   const paketTrifft = (p: PlanDocument) =>
     Boolean(suche.trim()) && [p.nummer, p.titel, p.gewerk].join(' ').toLowerCase().includes(suche.toLowerCase());
   const paketGruppen = pakete
@@ -675,33 +669,6 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
 
   const keineZeilen = paketGruppen.length === 0 && ohnePaket.length === 0;
 
-  /**
-   * Abweichungen der Codierung als Excel-Datei zum Weiterleiten an den Planer:
-   * je Plan bzw. Planverzeichnis mit Hinweis eine Zeile mit Codierung, Titel
-   * und den Gründen – in der Reihenfolge der laufenden Nummern.
-   */
-  const abweichungenAusgeben = () => {
-    const sortiert = [...abweichend].sort((a, b) =>
-      (nummern.get(a.id) ?? '').localeCompare(nummern.get(b.id) ?? '', 'de', { numeric: true }),
-    );
-    const zeilen = [
-      ['Nr.', 'Art', 'Plancodierung / Name', 'Index/Ausgabe', 'Titel', 'Gewerk', 'Planverzeichnis', 'Hinweise zur Codierung'],
-      ...sortiert.map((d) => [
-        nummern.get(d.id) ?? '',
-        DOCUMENT_KIND_LABEL[d.kind],
-        d.nummer,
-        d.index,
-        d.titel,
-        d.gewerk,
-        verzeichnisName(d),
-        codeHinweise(d).join(' '),
-      ]),
-    ];
-    const name = `Abweichungen Plancodierung ${project.nummer || project.name} ${today()}.xlsx`.replace(/[\\/:*?"<>|]/g, '-');
-    dateiLaden(xlsxErzeugen([{ name: 'Abweichungen', zeilen, fixierteZeilen: 1 }]), name);
-    toast(`${eintraegeText(sortiert.length)} mit Abweichungen als Excel-Datei erstellt.`);
-  };
-
   return (
     <div className="stack">
       <div className="row-between wrap">
@@ -716,10 +683,10 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
             ]}
           />
           <Search value={suche} onChange={setSuche} placeholder="Nummer, Titel, Gewerk, Paket …" />
-          {abweichend.length > 0 || nurAbweichend ? (
+          {mehrfach.length > 0 || nurMehrfach ? (
             <label className="checkbox">
-              <input type="checkbox" checked={nurAbweichend} onChange={(e) => setNurAbweichend(e.target.checked)} />
-              Weicht von der Plancodierung ab ({abweichend.length})
+              <input type="checkbox" checked={nurMehrfach} onChange={(e) => setNurMehrfach(e.target.checked)} />
+              Codierung mehrfach vergeben ({mehrfach.length})
             </label>
           ) : null}
         </div>
@@ -742,22 +709,10 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
           sub={`${anzahl('paket')} Planpakete · ${anzahl('plan')} Pläne · ${anzahl('verzeichnis')} Planverzeichnisse${
             anzahlEingang > 0 ? ` · ${anzahlEingang} vor dem Eingang beim PLM` : ''
           }${
-            abweichend.length > 0
-              ? ` · ${abweichend.length} ${abweichend.length === 1 ? 'weicht' : 'weichen'} von der Plancodierung ab`
+            mehrfachCodierungen > 0
+              ? ` · ${mehrfachCodierungen} ${mehrfachCodierungen === 1 ? 'Codierung' : 'Codierungen'} mehrfach vergeben`
               : ''
           } · Spaltenüberschrift klicken zum Sortieren`}
-          actions={
-            abweichend.length > 0 ? (
-              <button
-                type="button"
-                className="btn btn-sm btn-outline"
-                onClick={abweichungenAusgeben}
-                title="Pläne und Planverzeichnisse mit Hinweisen zur Codierung als Excel-Datei – zum Weiterleiten an den Planer"
-              >
-                <Icon name="export" size={13} /> Abweichungen als Excel
-              </button>
-            ) : undefined
-          }
         />
         {gewaehlt.length > 0 ? (
           <div className="pli-leiste" role="toolbar" aria-label="Aktionen für die Auswahl">
@@ -965,9 +920,9 @@ function mitlaufHinweis(run: PlanRun | undefined): string {
  * Eintrags (IndexStaende).
  *
  * Neuer Eintrag: Vorgewählt ist der zuletzt im Projekt verwendete Workflow,
- * Projektvarianten stehen zuerst (workflowAuswahl.ts). Unter der Plancodierung
- * stehen live die Abweichungen vom Schema des Pflichtenhefts (schemaHinweise;
- * Platzhalter beispielCodeFuer). Trägt ein Eintrag die Codierung schon
+ * Projektvarianten stehen zuerst (workflowAuswahl.ts). Platzhalter der
+ * Plancodierung ist das Beispiel des Pflichtenhefts (beispielCodeFuer); gegen
+ * sein Schema geprüft wird sie nicht. Trägt ein Eintrag die Codierung schon
  * (gleicheCodierung), warnt der Dialog „Codierung bereits vorhanden – …“ und
  * bietet bei einem aktuellen eigenen Planlauf „Neuer Index …“ an – derselbe
  * NeuerIndexDialog wie im Planlauf; er legt nichts doppelt an. Mit „Weiteren
@@ -1089,15 +1044,8 @@ export function PlanDialog({
   /** Eintrag, für den der Planlauf startet: der Eintrag selbst oder das Verzeichnis des Plans. */
   const laufZiel = verzeichnisOhneLauf ?? { ...form, ...texte };
 
-  /*
-   * Plancodierung: Die Gründe einer Abweichung vom Schema stehen beim Eintippen
-   * unter dem Feld (schemaHinweise) – so auch für einen Eintrag, dessen Zeichen
-   * in der Planliste man auf dem Tablet nicht überfahren kann. Platzhalter ist
-   * das Beispiel des Schemas, sonst ein Code ohne Umlaut (die Prüfung ließe
-   * keinen zu).
-   */
+  /* Plancodierung: Platzhalter ist das Beispiel des Schemas, sonst ein Code ohne Umlaut. */
   const plancodierung = project.pflichtenheft?.plancodierung;
-  const codeGruende = schemaHinweise({ kind: form.kind, nummer: form.nummer }, plancodierung);
   const codePlatzhalter = codierungPlatzhalter(plancodierung, form.kind);
   /**
    * Codierung schon vergeben: Ein anderer Plan bzw. ein anderes
@@ -1535,7 +1483,6 @@ export function PlanDialog({
               />
               <CodierungsHinweise
                 gleicherCode={gleicherCode}
-                codeGruende={codeGruende}
                 onNeuerIndex={gleicherCodeLauf ? () => setIndexFuerVorhandenen(true) : undefined}
               />
             </Field>
@@ -1808,28 +1755,25 @@ export function PlanDialog({
   );
 }
 
-/** Platzhalter im Feld der Codierung: das Beispiel des Schemas, sonst ein Code ohne Umlaut (die Prüfung ließe keinen zu). */
+/** Platzhalter im Feld der Codierung: das Beispiel des Schemas, sonst ein Code ohne Umlaut. */
 function codierungPlatzhalter(plancodierung: Plancodierung | undefined, kind: DocumentKind): string {
   if (hatSchema(plancodierung)) return beispielCodeFuer(plancodierung, kind);
   return kind === 'verzeichnis' ? 'NK-KIB-PV-001' : 'NK-KIB-EU-001';
 }
 
 /**
- * Hinweise unter dem Feld der Codierung, live beim Eintippen – im
+ * Hinweis unter dem Feld der Codierung, live beim Eintippen – im
  * Eintragsdialog und im Kurzdialog „Neues Planverzeichnis“: „Codierung bereits
- * vorhanden – …“ (gleicheCodierung) und die Abweichungen vom Schema des
- * Pflichtenhefts (schemaHinweise). Sie sperren das Anlegen nicht.
+ * vorhanden – …“ (gleicheCodierung). Er sperrt das Anlegen nicht.
  * `onNeuerIndex`: Angebot „Neuer Index …“ für den Eintrag mit derselben
  * Codierung, wenn er einen aktuellen eigenen Planlauf hat (nur im
  * Eintragsdialog beim Anlegen).
  */
 function CodierungsHinweise({
   gleicherCode,
-  codeGruende,
   onNeuerIndex,
 }: {
   gleicherCode: PlanDocument | undefined;
-  codeGruende: readonly string[];
   onNeuerIndex?: () => void;
 }) {
   return (
@@ -1853,18 +1797,6 @@ function CodierungsHinweise({
           ) : null}
         </div>
       ) : null}
-      {codeGruende.length > 0 ? (
-        <div className="flex items-start gap-1.5 text-[11.5px] text-orange-text">
-          <span className="mt-px">
-            <Icon name="warnung" size={13} />
-          </span>
-          <div className="min-w-0 break-words">
-            {codeGruende.map((g) => (
-              <div key={g}>{g}</div>
-            ))}
-          </div>
-        </div>
-      ) : null}
     </>
   );
 }
@@ -1873,7 +1805,7 @@ function CodierungsHinweise({
  * Kleiner Dialog, um aus der Auswahl heraus ein Planverzeichnis oder ein
  * Planpaket anzulegen, ohne den Eintrag zu verlassen. Den Planlauf eines
  * Planverzeichnisses startet der Plandialog beim Speichern. Unter der
- * Codierung eines Planverzeichnisses stehen dieselben Hinweise wie im
+ * Codierung eines Planverzeichnisses steht derselbe Hinweis wie im
  * Eintragsdialog (CodierungsHinweise) – ohne das Anlegen zu sperren.
  */
 function SchnellDialog({
@@ -1884,7 +1816,7 @@ function SchnellDialog({
   onAnlegen,
 }: {
   art: 'verzeichnis' | 'paket';
-  /** Schema des Pflichtenhefts, gegen das die Codierung geprüft wird. */
+  /** Schema des Pflichtenhefts – sein Beispiel ist der Platzhalter der Codierung. */
   plancodierung: Plancodierung | undefined;
   /** Einträge des Projekts – trägt einer die Codierung schon, sagt es der Hinweis. */
   eintraege: readonly PlanDocument[];
@@ -1896,7 +1828,6 @@ function SchnellDialog({
   const [nummer, setNummer] = useState('');
   const verzeichnis = art === 'verzeichnis';
   // Ein Planpaket trägt ein freies Kurzzeichen – geprüft wird nur die Codierung eines Planverzeichnisses
-  const codeGruende = verzeichnis ? schemaHinweise({ kind: 'verzeichnis', nummer }, plancodierung) : [];
   const gleicherCode = verzeichnis ? gleicheCodierung({ kind: 'verzeichnis', nummer }, eintraege)[0] : undefined;
 
   const speichern = () => {
@@ -1940,7 +1871,7 @@ function SchnellDialog({
                 placeholder={codierungPlatzhalter(plancodierung, 'verzeichnis')}
                 onKeyDown={beiEnter(speichern)}
               />
-              <CodierungsHinweise gleicherCode={gleicherCode} codeGruende={codeGruende} />
+              <CodierungsHinweise gleicherCode={gleicherCode} />
             </Field>
             <Field label="Titel" full>
               <TextInput

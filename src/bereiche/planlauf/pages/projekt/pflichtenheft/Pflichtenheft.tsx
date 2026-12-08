@@ -170,8 +170,7 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
           {ohneCode.grund === 'muster'
             ? `In der Plancodierung steht als Code des Projekts noch „${MUSTER_PROJEKTCODE}“ aus dem Muster-Pflichtenheft.`
             : 'In der Plancodierung fehlt der Code des Projekts – an seiner Stelle steht „…“.'}{' '}
-          Bitte den Code dieses Projekts in der Kategorie „Projekt“ als Beispiel und im Katalog eintragen; erst dann prüft die
-          Planliste die erste Stelle.{' '}
+          Bitte den Code dieses Projekts in der Kategorie „Projekt“ als Beispiel und im Katalog eintragen.{' '}
           <button type="button" className="link-btn phe-link" onClick={zumProjektCode}>
             Zur Plancodierung
           </button>

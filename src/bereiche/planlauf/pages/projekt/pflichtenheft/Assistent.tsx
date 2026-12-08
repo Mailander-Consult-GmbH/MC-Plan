@@ -242,9 +242,8 @@ export function PflichtenheftAssistent({
           {ohneCode ? (
             <>
               <Callout icon="!" ton="warn">
-                Der Code des Projekts fehlt noch. Ohne ihn steht in der Plancodierung „…“ an erster Stelle, und die Planliste prüft diese
-                Stelle nicht. Bitte den Code nennen – er lässt sich auch später unter „Plancodierung“ in der Kategorie „Projekt“
-                eintragen.
+                Der Code des Projekts fehlt noch. Ohne ihn steht in der Plancodierung „…“ an erster Stelle. Bitte den Code nennen – er
+                lässt sich auch später unter „Plancodierung“ in der Kategorie „Projekt“ eintragen.
               </Callout>
               <p className="small muted">
                 Vorlage „{gb.label}“, {workflowIds.length} {workflowIds.length === 1 ? 'Planlauf' : 'Planläufe'}
