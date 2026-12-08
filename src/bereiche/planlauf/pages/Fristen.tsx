@@ -284,7 +284,8 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
             { value: 'ueberfaellig', label: `Überfällig (${zaehler('ueberfaellig')})` },
             {
               value: 'faellig',
-              // Schmal kürzer – sonst passen die vier Segmente bei 400 px nicht nebeneinander
+              // Schmal kürzer – zusammen mit dem schmaleren Innenabstand der Segmente unter 640 px (global.css)
+              // passen die vier Segmente so bei 400 px nebeneinander
               label: (
                 <>
                   <span className="max-sm:hidden">Demnächst fällig</span>

@@ -1466,6 +1466,8 @@
   .form-grid { grid-template-columns: minmax(0, 1fr); }
 
   .segmented { width: 100%; overflow-x: auto; }
+  /* Schmaler Innenabstand – vier Segmente mit Zählern (etwa der Statusfilter der Fristen) passen bei 400 px nebeneinander */
+  .segmented button { padding: 5px 8px; }
   .search { width: 100%; }
   .topbar-title h1 { font-size: 18px; }
   .content { padding-bottom: calc(48px + var(--neue-fassung-hoehe, 0px)); }
