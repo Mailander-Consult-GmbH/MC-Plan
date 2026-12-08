@@ -1,7 +1,8 @@
 /**
  * Minimaler Hash-Router des Bereichs – erlaubt Lesezeichen und Vor/Zurück im
  * Browser. Alle Adressen liegen unter dem Bereichspräfix #/planlauf; die Wahl
- * des Bereichs selbst trifft die Shell.
+ * des Bereichs selbst trifft die Shell. Die Adresse eines Planlaufs merkt
+ * sich, woher er geöffnet wurde (`LaufHerkunft`).
  */
 import { useEffect, useState } from 'react';
 import type { ID } from '../domain/types';
@@ -17,6 +18,15 @@ export type ProjektTab = 'uebersicht' | 'plaene' | 'rollen' | 'ketten' | 'pflich
 export type FristFilter = 'alle' | 'ueberfaellig' | 'faellig' | 'geplant';
 const FRIST_FILTER: FristFilter[] = ['alle', 'ueberfaellig', 'faellig', 'geplant'];
 
+/**
+ * Woher ein Planlauf geöffnet wurde – dorthin führt „Zurück“ im Planlauf:
+ * Planliste, Fristenliste oder Übersicht; ohne Angabe der Reiter „Planläufe“
+ * des Projekts (so auch frühere Adressen). Filter der Liste stellt „Zurück“
+ * nicht wieder her. In der Adresse als `/von/<Herkunft>` hinter dem Planlauf.
+ */
+export type LaufHerkunft = 'plaene' | 'fristen' | 'dashboard';
+const HERKUNFT: LaufHerkunft[] = ['plaene', 'fristen', 'dashboard'];
+
 export type Route =
   | { view: 'dashboard' }
   | { view: 'fristen'; filter?: FristFilter }
@@ -26,7 +36,7 @@ export type Route =
   | { view: 'vorlagen' }
   | { view: 'terminrechner' }
   | { view: 'projekt'; projectId: ID; tab: ProjektTab }
-  | { view: 'planlauf'; projectId: ID; runId: ID };
+  | { view: 'planlauf'; projectId: ID; runId: ID; von?: LaufHerkunft };
 
 const TABS: ProjektTab[] = ['uebersicht', 'plaene', 'rollen', 'ketten', 'pflichtenheft', 'einstellungen'];
 
@@ -49,7 +59,7 @@ export function routeToHash(r: Route): string {
     case 'projekt':
       return `#/${PREFIX}/projekt/${r.projectId}/${r.tab}`;
     case 'planlauf':
-      return `#/${PREFIX}/projekt/${r.projectId}/planlauf/${r.runId}`;
+      return `#/${PREFIX}/projekt/${r.projectId}/planlauf/${r.runId}${r.von ? `/von/${r.von}` : ''}`;
     // Ohne Filter (bzw. „alle“) bleibt es bei der bisherigen Adresse `#/planlauf/fristen`
     case 'fristen':
       return r.filter && r.filter !== 'alle' ? `#/${PREFIX}/fristen/${r.filter}` : `#/${PREFIX}/fristen`;
@@ -64,7 +74,9 @@ export function hashToRoute(hash: string): Route {
   if (teile[0] === PREFIX) teile.shift();
   if (teile[0] === 'projekt' && teile[1]) {
     if (teile[2] === 'planlauf' && teile[3]) {
-      return { view: 'planlauf', projectId: teile[1], runId: teile[3] };
+      // Eine unbekannte Herkunft führt zurück in den Reiter „Planläufe“
+      const von = teile[4] === 'von' ? HERKUNFT.find((h) => h === teile[5]) : undefined;
+      return von ? { view: 'planlauf', projectId: teile[1], runId: teile[3], von } : { view: 'planlauf', projectId: teile[1], runId: teile[3] };
     }
     // Frühere Adressen mit eigenem Planlauf-Reiter führen auf die Planliste
     const gewaehlt = teile[2] === 'planlaeufe' ? 'plaene' : teile[2];

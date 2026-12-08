@@ -473,7 +473,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
                           <button
                             type="button"
                             className="link-btn"
-                            onClick={() => navigate({ view: 'planlauf', projectId: z.project.id, runId: z.run.id })}
+                            onClick={() => navigate({ view: 'planlauf', projectId: z.project.id, runId: z.run.id, von: 'fristen' })}
                           >
                             <strong>{z.step.name}</strong>
                           </button>

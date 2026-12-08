@@ -178,11 +178,15 @@ export function PlanlaufDetail({
   project,
   run,
   onZurueck,
+  zurueckTitel,
   oeffneLauf,
 }: {
   project: Project;
   run: PlanRun;
+  /** „Zurück“ – dorthin, woher der Lauf geöffnet wurde (Planliste, Fristenliste, Übersicht, sonst „Planläufe“). */
   onZurueck: () => void;
+  /** Wohin „Zurück“ führt – als Tooltip, etwa „Zurück zur Planliste“. */
+  zurueckTitel?: string;
   /** Öffnet einen anderen Planlauf – etwa den Nachfolger nach einem Abbruch. */
   oeffneLauf?: (runId: string) => void;
 }) {
@@ -701,8 +705,8 @@ export function PlanlaufDetail({
   return (
     <div className="stack">
       <div className="row-between wrap">
-        <button type="button" className="btn btn-ghost" onClick={onZurueck}>
-          <Icon name="zurueck" size={14} /> Planläufe
+        <button type="button" className="btn btn-ghost" onClick={onZurueck} title={zurueckTitel}>
+          <Icon name="zurueck" size={14} /> Zurück
         </button>
         <div className="row wrap">
           {doc ? (

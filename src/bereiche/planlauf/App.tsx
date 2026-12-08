@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { eigeneTodos, offeneFristen } from './domain/engine';
 import { exportiereDaten, rohdatenHerunterladen } from './store/storage';
 import { useStore } from './store/store';
-import { useRoute, type Route } from './lib/router';
+import { useRoute, type LaufHerkunft, type Route } from './lib/router';
 import { useToast } from '../../shared/toast';
 import { Dashboard, sichtbareProjekte } from './pages/Dashboard';
 import { Fristen } from './pages/Fristen';
@@ -29,6 +29,14 @@ import { RegisterHinweis } from '../../gemeinsam/RegisterHinweis';
 import type { IconName } from '../../shared/icons';
 import { useNachObenBeiSeitenwechsel } from '../../shared/scrollen';
 import { SeitenleisteGriff, SeitenleisteKnopf, useSeitenleiste } from '../../shared/seitenleiste';
+
+/** Wohin „Zurück“ im Planlauf führt – als Tooltip (siehe LaufHerkunft). */
+const ZURUECK_TITEL: Record<LaufHerkunft | 'uebersicht', string> = {
+  uebersicht: 'Zurück zu den Planläufen des Projekts',
+  plaene: 'Zurück zur Planliste',
+  fristen: 'Zurück zu „Fristen & Erinnerungen“',
+  dashboard: 'Zurück zur Übersicht',
+};
 
 export function App() {
   const { data, zuruecksetzen, ladeZustand, setBearbeiter } = useStore();
@@ -238,8 +246,19 @@ export function App() {
                   <PlanlaufDetail
                     project={projekt}
                     run={lauf}
-                    onZurueck={() => gehe({ view: 'projekt', projectId: projekt.id, tab: 'uebersicht' })}
-                    oeffneLauf={(runId) => gehe({ view: 'planlauf', projectId: projekt.id, runId })}
+                    // Zurück dorthin, woher der Lauf geöffnet wurde – ohne Herkunft in den Reiter „Planläufe“
+                    onZurueck={() =>
+                      gehe(
+                        route.von === 'fristen'
+                          ? { view: 'fristen' }
+                          : route.von === 'dashboard'
+                            ? { view: 'dashboard' }
+                            : { view: 'projekt', projectId: projekt.id, tab: route.von === 'plaene' ? 'plaene' : 'uebersicht' },
+                      )
+                    }
+                    zurueckTitel={ZURUECK_TITEL[route.von ?? 'uebersicht']}
+                    // Ein weiterer Lauf (Vorgänger, Nachfolger) führt an dieselbe Stelle zurück
+                    oeffneLauf={(runId) => gehe({ view: 'planlauf', projectId: projekt.id, runId, von: route.von })}
                   />
                 ) : (
                   <NichtGefunden onZurueck={() => gehe({ view: 'projekte' })} />

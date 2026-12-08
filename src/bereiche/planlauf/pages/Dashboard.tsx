@@ -112,7 +112,7 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                     key={`${f.run.id}-${f.step.id}`}
                     className="clickable"
                     // Tab-Halt: Der Planlauf des To-Dos öffnet sich sonst nur per Mausklick
-                    {...alsKlickZeile(() => navigate({ view: 'planlauf', projectId: f.project.id, runId: f.run.id }))}
+                    {...alsKlickZeile(() => navigate({ view: 'planlauf', projectId: f.project.id, runId: f.run.id, von: 'dashboard' }))}
                   >
                     <td className="col-optional">
                       <AmpelPunkt ampel={f.ampel} />
