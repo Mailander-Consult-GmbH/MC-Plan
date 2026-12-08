@@ -1911,8 +1911,10 @@ function SchnellDialog({
   const [titel, setTitel] = useState('');
   const [nummer, setNummer] = useState('');
   const verzeichnis = art === 'verzeichnis';
-  // Ein Planpaket trägt ein freies Kurzzeichen – geprüft wird nur die Codierung eines Planverzeichnisses
-  const gleicherCode = verzeichnis ? gleicheCodierung({ kind: 'verzeichnis', nummer }, eintraege)[0] : undefined;
+  // Ein Planpaket trägt ein freies Kurzzeichen – geprüft wird nur die Codierung eines Planverzeichnisses;
+  // ein vorhandenes Verzeichnis gleicher Codierung geht vor (dann „Vorhandenes wählen“), auch wenn ein Plan vorn steht
+  const treffer = verzeichnis ? gleicheCodierung({ kind: 'verzeichnis', nummer }, eintraege) : [];
+  const gleicherCode = treffer.find((d) => d.kind === 'verzeichnis') ?? treffer[0];
 
   const speichern = () => {
     if (verzeichnis ? !titel.trim() && !nummer.trim() : !titel.trim()) {
