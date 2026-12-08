@@ -116,6 +116,13 @@ export interface Project {
   settings: ProjectSettings;
   /** Pflichtenheft des Projekts; fehlt, solange keines angelegt ist. */
   pflichtenheft?: Pflichtenheft;
+  /**
+   * Von Hand zugeordnete Spalten der Excel-Importe („Spalten zuordnen …“):
+   * Schlüssel der Überschrift → Feld, leer = nicht übernehmen (siehe
+   * `spaltenZuordnen` in src/shared/xlsxLesen.ts). Fehlt = nur die erkannten
+   * Schreibweisen.
+   */
+  importSpalten?: { plaene?: Record<string, string>; funktionen?: Record<string, string> };
   /** Zeitpunkt der letzten Änderung (ISO-Zeitstempel), vom Store gesetzt. */
   geaendertAm?: string;
 }

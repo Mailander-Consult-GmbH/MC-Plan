@@ -23,6 +23,12 @@
  * („meinten Sie …?“) und lässt je Zeile eine vorhandene Funktion wählen – oder
  * die Person ohne Funktion hinterlegen. Sonst blieben die Funktionen, die die
  * Schritte meinen, unbesetzt, obwohl die Liste die Person nennt.
+ *
+ * Spalten wie im Planlisten-Import: Die Überschriften dürfen unter Titelzeilen
+ * stehen (`kopfzeileFinden`), nicht erkannte nennt die Vorschau, „Spalten
+ * zuordnen …“ ordnet sie von Hand zu (gemerkt je Projekt,
+ * `Project.importSpalten.funktionen`). Die Anschrift darf statt in Straße,
+ * Nr., PLZ und Ort auch ganz in einer Spalte „Anschrift“ stehen.
  */
 import { useRef, useState } from 'react';
 import {
@@ -42,7 +48,13 @@ import {
 } from '../../domain/types';
 import { aehnlicheFunktionen, funktionErkennen } from '../../domain/funktionErkennen';
 import { inSchrittenGenannt } from '../../components/FunktionsListe';
-import { spaltenZuordnen, tabelleLesen } from '../../../../shared/xlsxLesen';
+import {
+  kopfzeileFinden,
+  nichtZugeordnet,
+  spaltenZuordnen,
+  tabelleLesen,
+  type GemerkteSpalten,
+} from '../../../../shared/xlsxLesen';
 import {
   ROLLEN_KOPFZEILE as KOPFZEILE,
   ROLLEN_SPALTEN,
@@ -55,6 +67,7 @@ import { useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
 import { Callout, Modal, alsKnopf } from '../../../../shared/ui';
 import { Icon } from '../../../../shared/icons';
+import { SpaltenZuordnen } from '../../components/SpaltenZuordnen';
 
 /**
  * Spalten des Imports (darunter optional die Art der Funktion) – dazu optional
@@ -67,6 +80,21 @@ const SPALTEN: Record<string, string[]> = {
 };
 
 const seiteText = (seite: Seite | null) => (seite ? SEITE_LABEL[seite] : 'nicht festgelegt');
+
+/** Namen einzelner Felder in „Spalten zuordnen“, wo die erste Schreibweise mehrdeutig ist. */
+const FELD_NAMEN: Record<string, string> = {
+  nachname: 'Name (Nachname)',
+  hausnummer: 'Hausnummer',
+  email: 'E-Mail',
+  anschrift: 'Anschrift (ganz)',
+};
+
+/** Die gelesene Tabelle: alle Zeilen, ihre Nummern in der Datei und die Stelle der Kopfzeile. */
+interface Tabelle {
+  zeilen: string[][];
+  nummern?: number[];
+  kopfIndex: number;
+}
 
 /** Setzt die Anschrift aus Straße, Hausnummer, PLZ und Ort zusammen. */
 function anschriftBauen(strasse: string, nr: string, plz: string, ort: string): string {
@@ -173,10 +201,11 @@ interface Zeile {
   seite: Seite | null | undefined;
   person: Person;
   /**
-   * Die Zeile nennt Straße und Ort. Die vier Spalten zur Anschrift ergeben ein
-   * einziges Feld; nur eine solche vollständige Angabe ersetzt eine Anschrift,
-   * die schon da ist. Eine Teilangabe (etwa nur der Ort) heißt für die übrigen
-   * Zellen „keine Angabe“ – sie ersetzte sonst Straße, Hausnummer und PLZ mit.
+   * Die Zeile nennt Straße und Ort – oder die ganze Anschrift in der Spalte
+   * „Anschrift“. Die vier Spalten zur Anschrift ergeben ein einziges Feld; nur
+   * eine solche vollständige Angabe ersetzt eine Anschrift, die schon da ist.
+   * Eine Teilangabe (etwa nur der Ort) heißt für die übrigen Zellen „keine
+   * Angabe“ – sie ersetzte sonst Straße, Hausnummer und PLZ mit.
    */
   anschriftVoll: boolean;
   /** Kennung der Person, zu der die Zeile gehört – die einer vorhandenen Person oder einer früheren Zeile (personenZuordnen). */
@@ -200,7 +229,7 @@ interface Zeile {
 }
 
 export function RollenImport({ project, onClose }: { project: Project; onClose: () => void }) {
-  const { data, addGewerk, addRole, updateRole, addContact, updateContact } = useStore();
+  const { data, addGewerk, addRole, updateRole, addContact, updateContact, updateProject } = useStore();
   const toast = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -210,6 +239,10 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   const [roh, setRoh] = useState<{ zeilen: string[][]; spalten: Record<string, number> } | null>(null);
   /** Je Zeile der Vorschau (Index): Kennung der gewählten Funktion bzw. OHNE_FUNKTION; fehlt = wie erkannt. */
   const [wahl, setWahl] = useState<Record<number, string>>({});
+  const [tabelle, setTabelle] = useState<Tabelle | null>(null);
+  /** Von Hand zugeordnete Spalten des Projekts – hier geführt, damit eine neue Zuordnung sofort gilt. */
+  const [gemerkt, setGemerkt] = useState<GemerkteSpalten>(() => project.importSpalten?.funktionen ?? {});
+  const [zuordnen, setZuordnen] = useState(false);
 
   const rollen = data.roles.filter((r) => r.projectId === project.id);
   const kontakte = data.contacts.filter((c) => c.projectId === project.id);
@@ -228,27 +261,52 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   const lies = async (f: File) => {
     setFehler('');
     setRoh(null);
+    setTabelle(null);
     setWahl({});
     setDatei(f.name);
     try {
       const tabellen = await tabelleLesen(f);
-      const tabelle = tabellen.find((t) => t.zeilen.length > 1) ?? tabellen[0];
-      if (!tabelle || tabelle.zeilen.length < 2) {
+      const gelesen = tabellen.find((t) => t.zeilen.length > 1) ?? tabellen[0];
+      if (!gelesen || gelesen.zeilen.length < 2) {
         setFehler('Die Datei enthält keine Datenzeilen.');
         return;
       }
-      const [kopf, ...zeilen] = tabelle.zeilen;
-      const spalten = spaltenZuordnen(kopf, SPALTEN);
-      if (spalten.nachname === undefined) {
-        setFehler(
-          `Die Spalte „Name“ wurde nicht gefunden. Gelesene Überschriften: ${kopf.join(', ') || '(keine)'}`,
-        );
-        return;
-      }
-      setRoh({ zeilen, spalten });
+      const t: Tabelle = {
+        zeilen: gelesen.zeilen,
+        nummern: gelesen.zeilenNummern,
+        kopfIndex: kopfzeileFinden(gelesen.zeilen, SPALTEN, gemerkt),
+      };
+      setTabelle(t);
+      auswerten(t, gemerkt);
     } catch (e) {
       setFehler(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
     }
+  };
+
+  /** Nummer einer Zeile der Tabelle in der Datei. */
+  const zeilenNummer = (t: Tabelle, i: number) => t.nummern?.[i] ?? i + 1;
+
+  /** Datenzeilen und Spalten aus der gelesenen Tabelle – nach dem Lesen und nach „Spalten zuordnen“. */
+  const auswerten = (t: Tabelle, zuordnung: GemerkteSpalten) => {
+    setFehler('');
+    setRoh(null);
+    setWahl({});
+    const kopf = t.zeilen[t.kopfIndex] ?? [];
+    const zeilen = t.zeilen.slice(t.kopfIndex + 1);
+    const spalten = spaltenZuordnen(kopf, SPALTEN, zuordnung);
+    if (spalten.nachname === undefined) {
+      setFehler(
+        `Die Spalte „Name“ wurde nicht gefunden. Gelesene Überschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}): ${
+          kopf.filter((k) => k.trim()).join(', ') || '(keine)'
+        } – ordnen Sie die Spalten über „Spalten zuordnen …“ zu.`,
+      );
+      return;
+    }
+    if (zeilen.length === 0) {
+      setFehler(`Unter den Spaltenüberschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}) stehen keine Datenzeilen.`);
+      return;
+    }
+    setRoh({ zeilen, spalten });
   };
 
   /** Die Vorschau aus den Zeilen der Datei und der Wahl je Zeile. */
@@ -377,6 +435,9 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           }
         }
 
+        // Die Anschrift aus Straße, Nr., PLZ und Ort – nennt die Zeile Straße und Ort nicht, aus der Spalte „Anschrift“
+        const strasseUndOrt = Boolean(wert(zeile, 'strasse') && wert(zeile, 'ort'));
+        const anschriftZelle = strasseUndOrt ? '' : wert(zeile, 'anschrift');
         const person: Person = {
           anrede: wert(zeile, 'anrede'),
           vorname: wert(zeile, 'vorname'),
@@ -386,12 +447,9 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           telefon: wert(zeile, 'telefon'),
           mobil: wert(zeile, 'mobil'),
           oe: wert(zeile, 'oe'),
-          anschrift: anschriftBauen(
-            wert(zeile, 'strasse'),
-            wert(zeile, 'hausnummer'),
-            wert(zeile, 'plz'),
-            wert(zeile, 'ort'),
-          ),
+          anschrift:
+            anschriftZelle ||
+            anschriftBauen(wert(zeile, 'strasse'), wert(zeile, 'hausnummer'), wert(zeile, 'plz'), wert(zeile, 'ort')),
           notiz: wert(zeile, 'notiz'),
           ...(wert(zeile, 'sharepointEingang') ? { sharepointEingang: wert(zeile, 'sharepointEingang') } : {}),
           ...(wert(zeile, 'sharepointAusgang') ? { sharepointAusgang: wert(zeile, 'sharepointAusgang') } : {}),
@@ -403,7 +461,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
         }
 
         // Teilangabe zur Anschrift: Sie füllt nur eine leere Anschrift (siehe Zeile.anschriftVoll)
-        const anschriftVoll = Boolean(wert(zeile, 'strasse') && wert(zeile, 'ort'));
+        const anschriftVoll = strasseUndOrt || Boolean(anschriftZelle);
         if (person.anschrift && !anschriftVoll) {
           const bekannt = kontakte.find((c) => personSchluessel(c) === zuordnung.kennung);
           if (bekannt?.anschrift.trim() || anschriftGenannt.has(zuordnung.kennung)) {
@@ -599,6 +657,28 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     onClose();
   };
 
+  // Spalten der gelesenen Kopfzeile, die kein Feld treffen – die Vorschau nennt sie
+  const kopfDerTabelle = tabelle ? (tabelle.zeilen[tabelle.kopfIndex] ?? []) : [];
+  const nichtErkannt = tabelle ? nichtZugeordnet(kopfDerTabelle, spaltenZuordnen(kopfDerTabelle, SPALTEN, gemerkt)) : [];
+  /** „Spalten zuordnen“ übernommen: merken (je Projekt) und die Vorschau neu bilden. */
+  const zuordnungUebernehmen = (ergebnis: { kopfIndex: number; gemerkt: GemerkteSpalten }) => {
+    setZuordnen(false);
+    if (JSON.stringify(ergebnis.gemerkt) !== JSON.stringify(gemerkt)) {
+      setGemerkt(ergebnis.gemerkt);
+      updateProject(project.id, {
+        importSpalten: {
+          ...project.importSpalten,
+          funktionen: Object.keys(ergebnis.gemerkt).length > 0 ? ergebnis.gemerkt : undefined,
+        },
+      });
+    }
+    if (tabelle) {
+      const t = { ...tabelle, kopfIndex: ergebnis.kopfIndex };
+      setTabelle(t);
+      auswerten(t, ergebnis.gemerkt);
+    }
+  };
+
   const mitHinweis = vorschau.filter((v) => v.hinweis).length;
   const ohneWorkflowZeilen = vorschau.filter((v) => v.ohneWorkflow).length;
   const auswahlGruppen = nachArt(waehlbar);
@@ -680,6 +760,38 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           </Callout>
         ) : null}
 
+        {tabelle ? (
+          <div className="row-between wrap" style={{ gap: 10 }}>
+            <span className="small muted min-w-0">
+              Überschriften aus Zeile {zeilenNummer(tabelle, tabelle.kopfIndex)}
+              {nichtErkannt.length > 0 ? (
+                <>
+                  {' '}
+                  · Nicht erkannte Spalten (nicht übernommen): <strong>{nichtErkannt.join(', ')}</strong>
+                </>
+              ) : (
+                ' · alle Spalten erkannt'
+              )}
+            </span>
+            <button type="button" className="btn btn-sm" onClick={() => setZuordnen(true)}>
+              Spalten zuordnen …
+            </button>
+          </div>
+        ) : null}
+        {zuordnen && tabelle ? (
+          <SpaltenZuordnen
+            zeilen={tabelle.zeilen}
+            zeilenNummern={tabelle.nummern}
+            kopfIndex={tabelle.kopfIndex}
+            felder={SPALTEN}
+            feldNamen={FELD_NAMEN}
+            gemerkt={gemerkt}
+            pflicht={{ felder: ['nachname'], text: 'Ordnen Sie „Name (Nachname)“ einer Spalte zu.' }}
+            onUebernehmen={zuordnungUebernehmen}
+            onClose={() => setZuordnen(false)}
+          />
+        ) : null}
+
         {vorschau.length === 0 && !fehler ? (
           <Callout icon="i">
             Erwartete Spalten: <strong>{KOPFZEILE.join(' · ')}</strong>. Zwingend ist nur <strong>Name</strong>.{' '}
@@ -692,8 +804,10 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
             Gewerke und Funktionen, die es noch nicht gibt, werden beim Import angelegt; „Übergreifend“ steht für
             Funktionen ohne Gewerkbezug. Personen, die es im Projekt schon gibt, werden aktualisiert; leere Zellen
             lassen ihre vorhandenen Angaben stehen, und eine vorhandene Anschrift wird nur ersetzt, wenn die Zeile
-            Straße und Ort nennt. Über <em>Vorlage</em> erhalten Sie eine Datei mit genau diesen
-            Spalten.
+            Straße und Ort nennt (oder die ganze Anschrift in einer Spalte <strong>Anschrift</strong>). Die
+            Überschriften dürfen unter Titelzeilen stehen; Spalten mit anderen Überschriften ordnen Sie nach dem
+            Lesen über <em>Spalten zuordnen …</em> zu – KaPlan merkt sich das für dieses Projekt. Über{' '}
+            <em>Vorlage</em> erhalten Sie eine Datei mit genau diesen Spalten.
           </Callout>
         ) : null}
 

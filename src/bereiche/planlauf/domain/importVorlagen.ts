@@ -29,7 +29,12 @@ export const PLAN_KOPFZEILE = [
   'Bemerkung',
 ];
 
-/** Erkannte Schreibweisen je Feld; die erste ist die der Vorlage. */
+/**
+ * Erkannte Schreibweisen je Feld; die erste ist die der Vorlage. Dazu die
+ * Überschriften der Kurz- und Langfassung („Plancode“, „Plancodierung /
+ * Codierung“) und üblicher Planlisten („Plan-Nr.“, „Planinhalt“, „Rev.“).
+ * Was keine davon trifft, ordnet „Spalten zuordnen …“ im Import von Hand zu.
+ */
 export const PLAN_SPALTEN: Record<string, string[]> = {
   art: ['Art', 'Typ'],
   nummer: [
@@ -41,12 +46,16 @@ export const PLAN_SPALTEN: Record<string, string[]> = {
     'Name PLV',
     'Name PlanVZ',
     'Name Plan VZ',
+    'Plancodierung / Codierung',
     'Codierung',
+    'Plan-Nr.',
+    'Plannummer',
+    'Plancode',
     'Nummer',
     'Name',
   ],
-  titel: ['Titel', 'Bezeichnung'],
-  index: ['Index/Ausgabe', 'Index', 'Ausgabe', 'Revision'],
+  titel: ['Titel', 'Bezeichnung', 'Planinhalt'],
+  index: ['Index/Ausgabe', 'Index', 'Ausgabe', 'Revision', 'Rev.'],
   gewerk: ['Gewerk'],
   planungsphase: ['Planungsphase', 'Phase'],
   paket: ['Planpaket', 'Paket'],
@@ -111,7 +120,7 @@ export const ROLLEN_SPALTEN: Record<string, string[]> = {
   anrede: ['Anrede'],
   vorname: ['Vorname'],
   nachname: ['Name', 'Nachname'],
-  firma: ['Firma', 'Büro', 'Unternehmen'],
+  firma: ['Firma', 'Büro', 'Firma / Büro', 'Unternehmen'],
   oe: ['OE', 'Organisationseinheit'],
   telefon: ['Telefon', 'Tel', 'Telefonnummer'],
   mobil: ['Mobil', 'Mobilfunk', 'Handy', 'Mobiltelefon'],
@@ -120,6 +129,8 @@ export const ROLLEN_SPALTEN: Record<string, string[]> = {
   hausnummer: ['Nr.', 'Nr', 'Hausnummer'],
   plz: ['PLZ', 'Postleitzahl'],
   ort: ['Ort'],
+  /** Die ganze Anschrift in einer Zelle – gilt, wenn die Zeile nicht Straße und Ort nennt. */
+  anschrift: ['Anschrift', 'Adresse'],
   notiz: ['Notiz', 'Bemerkung'],
   sharepointEingang: ['SharePoint Eingang', 'SharePoint-Link Eingang', 'Link Eingang'],
   sharepointAusgang: ['SharePoint Ausgang', 'SharePoint-Link Ausgang', 'Link Ausgang'],

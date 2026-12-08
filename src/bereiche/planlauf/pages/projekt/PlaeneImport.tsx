@@ -28,6 +28,12 @@
  * im Dialog gewählten. Pläne eines gebündelten Verzeichnisses laufen in dessen
  * Lauf mit; ein beim Import neu angelegtes Verzeichnis startet seinen Lauf ebenso.
  * Das Gewerk steht in der Schreibweise der Gewerkeliste („lst“ wird „LST“).
+ *
+ * Spalten: Die Überschriften dürfen unter Titelzeilen stehen – es gilt die
+ * erste der ersten 15 Zeilen mit mindestens zwei erkannten Überschriften
+ * (`kopfzeileFinden`). Nicht erkannte Spalten nennt die Vorschau; über
+ * „Spalten zuordnen …“ (`components/SpaltenZuordnen.tsx`) lassen sie sich von
+ * Hand zuordnen, gemerkt je Projekt (`Project.importSpalten.plaene`).
  */
 import { useRef, useState } from 'react';
 import {
@@ -40,7 +46,14 @@ import {
   type ProcessTemplate,
   type Project,
 } from '../../domain/types';
-import { datumPruefen, spaltenZuordnen, tabelleLesen } from '../../../../shared/xlsxLesen';
+import {
+  datumPruefen,
+  kopfzeileFinden,
+  nichtZugeordnet,
+  spaltenZuordnen,
+  tabelleLesen,
+  type GemerkteSpalten,
+} from '../../../../shared/xlsxLesen';
 import {
   PLAN_KOPFZEILE as KOPFZEILE,
   PLAN_SPALTEN as SPALTEN,
@@ -73,6 +86,7 @@ import { Badge, Callout, Field, Modal, Select, alsKnopf } from '../../../../shar
 import { Icon } from '../../../../shared/icons';
 import { indexWorte } from '../../components/NeuerIndexDialog';
 import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
+import { SpaltenZuordnen } from '../../components/SpaltenZuordnen';
 
 interface Zeile {
   doc: Omit<PlanDocument, 'id' | 'parentId' | 'paketId'>;
@@ -98,8 +112,15 @@ interface Zeile {
 
 const eintraege = (n: number) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`;
 
+/** Die gelesene Tabelle: alle Zeilen, ihre Nummern in der Datei und die Stelle der Kopfzeile. */
+interface Tabelle {
+  zeilen: string[][];
+  nummern?: number[];
+  kopfIndex: number;
+}
+
 export function PlaeneImport({ project, onClose }: { project: Project; onClose: () => void }) {
-  const { data, addDocument, updateDocument, addRun, updateRun, neuerIndexStarten } = useStore();
+  const { data, addDocument, updateDocument, addRun, updateRun, neuerIndexStarten, updateProject } = useStore();
   const toast = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -111,6 +132,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const [nurHinweise, setNurHinweise] = useState(false);
   /** Zeilen mit ersatzlos abgebrochenem Planlauf, die keinen neuen starten – nur der Index wird übernommen. */
   const [ohneNeustart, setOhneNeustart] = useState<Set<Zeile>>(new Set());
+  const [tabelle, setTabelle] = useState<Tabelle | null>(null);
+  /** Von Hand zugeordnete Spalten des Projekts – hier geführt, damit eine neue Zuordnung sofort gilt. */
+  const [gemerkt, setGemerkt] = useState<GemerkteSpalten>(() => project.importSpalten?.plaene ?? {});
+  const [zuordnen, setZuordnen] = useState(false);
 
   const vorhandene = data.documents.filter((d) => d.projectId === project.id);
   const vorlagen = data.templates.filter((t) => t.projectId === null || t.projectId === project.id);
@@ -219,20 +244,51 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     setGewaehlt(new Set());
     setOhneNeustart(new Set());
     setNurHinweise(false);
+    setTabelle(null);
     setDatei(f.name);
     try {
       const tabellen = await tabelleLesen(f);
-      const tabelle = tabellen.find((t) => t.zeilen.length > 1) ?? tabellen[0];
-      if (!tabelle || tabelle.zeilen.length < 2) {
+      const gelesen = tabellen.find((t) => t.zeilen.length > 1) ?? tabellen[0];
+      if (!gelesen || gelesen.zeilen.length < 2) {
         setFehler('Die Datei enthält keine Datenzeilen.');
         return;
       }
-      const [kopf, ...zeilen] = tabelle.zeilen;
-      const spalten = spaltenZuordnen(kopf, SPALTEN);
+      const t: Tabelle = {
+        zeilen: gelesen.zeilen,
+        nummern: gelesen.zeilenNummern,
+        kopfIndex: kopfzeileFinden(gelesen.zeilen, SPALTEN, gemerkt),
+      };
+      setTabelle(t);
+      auswerten(t, gemerkt);
+    } catch (e) {
+      setFehler(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
+    }
+  };
+
+  /** Nummer einer Zeile der Tabelle in der Datei. */
+  const zeilenNummer = (t: Tabelle, i: number) => t.nummern?.[i] ?? i + 1;
+
+  /** Die Vorschau aus der gelesenen Tabelle – nach dem Lesen und nach „Spalten zuordnen“. */
+  const auswerten = (t: Tabelle, zuordnung: GemerkteSpalten) => {
+    setFehler('');
+    setVorschau([]);
+    setGewaehlt(new Set());
+    setOhneNeustart(new Set());
+    setNurHinweise(false);
+    try {
+      const kopf = t.zeilen[t.kopfIndex] ?? [];
+      const zeilen = t.zeilen.slice(t.kopfIndex + 1);
+      const spalten = spaltenZuordnen(kopf, SPALTEN, zuordnung);
       if (spalten.nummer === undefined && spalten.titel === undefined) {
         setFehler(
-          `Weder „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften: ${kopf.join(', ') || '(keine)'}`,
+          `Weder „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}): ${
+            kopf.filter((k) => k.trim()).join(', ') || '(keine)'
+          } – ordnen Sie die Spalten über „Spalten zuordnen …“ zu.`,
         );
+        return;
+      }
+      if (zeilen.length === 0) {
+        setFehler(`Unter den Spaltenüberschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}) stehen keine Datenzeilen.`);
         return;
       }
 
@@ -654,6 +710,28 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     { n: vorschau.filter(wiederholt).length, text: 'doppelt in der Datei' },
   ].filter((s) => s.n > 0);
 
+  // Spalten der gelesenen Kopfzeile, die kein Feld treffen – die Vorschau nennt sie
+  const kopfDerTabelle = tabelle ? (tabelle.zeilen[tabelle.kopfIndex] ?? []) : [];
+  const nichtErkannt = tabelle ? nichtZugeordnet(kopfDerTabelle, spaltenZuordnen(kopfDerTabelle, SPALTEN, gemerkt)) : [];
+  /** „Spalten zuordnen“ übernommen: merken (je Projekt) und die Vorschau neu bilden. */
+  const zuordnungUebernehmen = (ergebnis: { kopfIndex: number; gemerkt: GemerkteSpalten }) => {
+    setZuordnen(false);
+    if (JSON.stringify(ergebnis.gemerkt) !== JSON.stringify(gemerkt)) {
+      setGemerkt(ergebnis.gemerkt);
+      updateProject(project.id, {
+        importSpalten: {
+          ...project.importSpalten,
+          plaene: Object.keys(ergebnis.gemerkt).length > 0 ? ergebnis.gemerkt : undefined,
+        },
+      });
+    }
+    if (tabelle) {
+      const t = { ...tabelle, kopfIndex: ergebnis.kopfIndex };
+      setTabelle(t);
+      auswerten(t, ergebnis.gemerkt);
+    }
+  };
+
   /** Zelle „Abgleich“: Stand der Zeile und was sich ändert. */
   const abgleichZelle = (z: Zeile) => {
     const { stand, vorhanden, aenderungen, indexLauf, laufStarten } = z.abgleich;
@@ -748,7 +826,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   return (
     <Modal
       titel="Pläne aus Excel einlesen"
-      sub="Erste Zeile als Spaltenüberschriften; .xlsx oder .csv"
+      sub="Spaltenüberschriften in einer der ersten 15 Zeilen; .xlsx oder .csv"
       wide
       onClose={onClose}
       footer={
@@ -822,6 +900,37 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           </Callout>
         ) : null}
 
+        {tabelle ? (
+          <div className="row-between wrap" style={{ gap: 10 }}>
+            <span className="small muted min-w-0">
+              Überschriften aus Zeile {zeilenNummer(tabelle, tabelle.kopfIndex)}
+              {nichtErkannt.length > 0 ? (
+                <>
+                  {' '}
+                  · Nicht erkannte Spalten (nicht übernommen): <strong>{nichtErkannt.join(', ')}</strong>
+                </>
+              ) : (
+                ' · alle Spalten erkannt'
+              )}
+            </span>
+            <button type="button" className="btn btn-sm" onClick={() => setZuordnen(true)}>
+              Spalten zuordnen …
+            </button>
+          </div>
+        ) : null}
+        {zuordnen && tabelle ? (
+          <SpaltenZuordnen
+            zeilen={tabelle.zeilen}
+            zeilenNummern={tabelle.nummern}
+            kopfIndex={tabelle.kopfIndex}
+            felder={SPALTEN}
+            gemerkt={gemerkt}
+            pflicht={{ felder: ['nummer', 'titel'], text: 'Ordnen Sie „Plancodierung / Name“ oder „Titel“ einer Spalte zu.' }}
+            onUebernehmen={zuordnungUebernehmen}
+            onClose={() => setZuordnen(false)}
+          />
+        ) : null}
+
         <Field
           label="Workflow für Einträge ohne Angabe"
           hint="Jeder neue Plan und jedes neue Planverzeichnis mit eigenem Planlauf startet ihn beim Import – nach dem Workflow aus der Spalte „Workflow“, sonst nach diesem. Vorgewählt ist der zuletzt im Projekt verwendete."
@@ -838,7 +947,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             laufen im Planlauf des Verzeichnisses mit und erhalten keinen eigenen. Noch nicht angelegte Pakete
             und Verzeichnisse entstehen beim Import automatisch. Eine fortgeschriebene Planliste lässt sich erneut
             einlesen: Einträge, die es schon gibt (gleiche Codierung), werden abgeglichen – geänderte Angaben
-            übernommen, ein neuer <em>Index</em> startet einen neuen Planlauf, nichts wird doppelt angelegt. Über{' '}
+            übernommen, ein neuer <em>Index</em> startet einen neuen Planlauf, nichts wird doppelt angelegt. Die
+            Überschriften dürfen unter Titelzeilen stehen; Spalten mit anderen Überschriften ordnen Sie nach dem
+            Lesen über <em>Spalten zuordnen …</em> zu – KaPlan merkt sich das für dieses Projekt. Über{' '}
             <em>Vorlage</em> erhalten Sie eine Datei mit genau diesen Spalten.
           </Callout>
         ) : null}

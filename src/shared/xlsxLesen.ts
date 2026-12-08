@@ -8,7 +8,10 @@
 
 export interface GeleseneTabelle {
   name: string;
-  /** Erste Zeile sind die Spaltenüberschriften. Ganz leere Zeilen fehlen. */
+  /**
+   * Zeilen der Tabelle, in der Regel zuerst die Spaltenüberschriften (stehen
+   * Titelzeilen darüber: `kopfzeileFinden`). Ganz leere Zeilen fehlen.
+   */
   zeilen: string[][];
   /**
    * Nummer jeder Zeile in `zeilen` so, wie sie in Excel bzw. in der Textdatei
@@ -301,29 +304,78 @@ export async function tabelleLesen(datei: File): Promise<GeleseneTabelle[]> {
 }
 
 /**
+ * Schlüssel einer Spaltenüberschrift: ohne Groß-/Kleinschreibung, Umlaute,
+ * Leer- und Satzzeichen („Plan-Nr.“ wie „Plan Nr“). Unter ihm merkt sich ein
+ * Import eine Zuordnung von Hand (siehe `spaltenZuordnen`).
+ */
+export function ueberschriftSchluessel(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/ä/g, 'a')
+    .replace(/ö/g, 'o')
+    .replace(/ü/g, 'u')
+    .replace(/ß/g, 'ss')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+/**
+ * Zuordnung von Hand: Schlüssel der Überschrift (`ueberschriftSchluessel`) →
+ * Feld; ein leeres Feld heißt „nicht übernehmen“.
+ */
+export type GemerkteSpalten = Record<string, string>;
+
+/**
  * Ordnet die Spalten einer Tabelle den erwarteten Feldern zu. Groß-/Klein-
- * schreibung, Umlaute und Leerzeichen werden dabei ignoriert.
+ * schreibung, Umlaute und Leerzeichen werden dabei ignoriert. Eine gemerkte
+ * Zuordnung (`gemerkt`) gilt vor den erkannten Schreibweisen: Ihre Spalten
+ * und Felder sind damit vergeben.
  */
 export function spaltenZuordnen(
   kopf: string[],
   felder: Record<string, string[]>,
+  gemerkt: GemerkteSpalten = {},
 ): Record<string, number> {
-  const norm = (s: string) =>
-    s
-      .toLowerCase()
-      .replace(/ä/g, 'a')
-      .replace(/ö/g, 'o')
-      .replace(/ü/g, 'u')
-      .replace(/ß/g, 'ss')
-      .replace(/[^a-z0-9]/g, '');
-
-  const kopfNorm = kopf.map(norm);
+  const kopfNorm = kopf.map(ueberschriftSchluessel);
   const zuordnung: Record<string, number> = {};
+  // Erst die Zuordnung von Hand – je Feld die erste Spalte mit dieser Überschrift
+  kopfNorm.forEach((k, index) => {
+    const feld = k && Object.hasOwn(gemerkt, k) ? gemerkt[k] : '';
+    if (feld && Object.hasOwn(felder, feld) && zuordnung[feld] === undefined) zuordnung[feld] = index;
+  });
   for (const [feld, bezeichnungen] of Object.entries(felder)) {
-    const index = kopfNorm.findIndex((k) => bezeichnungen.some((b) => norm(b) === k));
+    if (zuordnung[feld] !== undefined) continue;
+    const index = kopfNorm.findIndex(
+      (k) => !Object.hasOwn(gemerkt, k) && bezeichnungen.some((b) => ueberschriftSchluessel(b) === k),
+    );
     if (index >= 0) zuordnung[feld] = index;
   }
   return zuordnung;
+}
+
+/** In so vielen Zeilen vom Anfang einer Tabelle sucht `kopfzeileFinden` die Überschriften. */
+export const KOPFZEILE_SUCHTIEFE = 15;
+
+/**
+ * Stelle der Kopfzeile: die erste der ersten 15 Zeilen, in der mindestens
+ * zwei Spalten einem Feld zugeordnet sind (samt der gemerkten Zuordnung) –
+ * über der Tabelle dürfen Titel, Projekt oder Stand stehen. Findet sich keine,
+ * die erste Zeile.
+ */
+export function kopfzeileFinden(
+  zeilen: string[][],
+  felder: Record<string, string[]>,
+  gemerkt: GemerkteSpalten = {},
+): number {
+  const index = zeilen
+    .slice(0, KOPFZEILE_SUCHTIEFE)
+    .findIndex((z) => Object.keys(spaltenZuordnen(z, felder, gemerkt)).length >= 2);
+  return Math.max(index, 0);
+}
+
+/** Überschriften der Kopfzeile, die keinem Feld zugeordnet sind (leere Zellen zählen nicht). */
+export function nichtZugeordnet(kopf: string[], spalten: Record<string, number>): string[] {
+  const vergeben = new Set(Object.values(spalten));
+  return kopf.flatMap((k, i) => (k.trim() && !vergeben.has(i) ? [k.trim()] : []));
 }
 
 /** Ergebnis von `datumPruefen`: das ISO-Datum, sonst warum keines gelesen wurde (leere Angabe: beides leer). */
