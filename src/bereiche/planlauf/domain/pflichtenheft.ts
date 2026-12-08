@@ -35,7 +35,7 @@ import {
   vorlageSchluesselFuer,
 } from './pflichtenheftVorlagen';
 import { ROLLE_PL } from './seed';
-import { SCHRITT_TABELLE_STIL, SEITE, schrittTabelle } from './workflowDruck';
+import { SCHRITT_TABELLE_STIL, SEITE, schrittTabelle, type WorkflowDruckOptionen } from './workflowDruck';
 import {
   EIGENE_ROLLE,
   GESCHAEFTSBEREICHE,
@@ -848,9 +848,15 @@ function pruefsumme(text: string): string {
  * Prüfsumme der Anlage eines Workflows im Stand (siehe pflichtenheftStand) –
  * auch beim Umlenken auf die eigene Fassung eines ersetzten Standard-Workflows
  * (stammdatenAktualisieren in store/storage.ts), damit die Anlage dort nicht
- * als geändert gilt.
+ * als geändert gilt. Die Tabelle der Schritte steht mit in der Anlage – was
+ * sie zeigt (Nachweis, E-Mail-Regeln mit den Namen der Vorlagen, Hinweis …),
+ * zählt mit.
  */
-export function workflowStandWert(titel: string, t: Pick<ProcessTemplate, 'steps'>): string {
+export function workflowStandWert(
+  titel: string,
+  t: Pick<ProcessTemplate, 'steps'>,
+  vorlagen: WorkflowDruckOptionen['vorlagen'],
+): string {
   const ablauf = t.steps.map((x) => ({
     n: x.name,
     t: x.typ,
@@ -860,7 +866,8 @@ export function workflowStandWert(titel: string, t: Pick<ProcessTemplate, 'steps
     a: x.antworten.map((y) => [y.text, y.ziel]),
     p: x.parallel,
   }));
-  return pruefsumme(`${titel}\n${JSON.stringify(ablauf)}`);
+  const tabelle = schrittTabelle(t, { vorlagen }, null);
+  return pruefsumme(`${titel}\n${JSON.stringify(ablauf)}\n${tabelle}`);
 }
 
 /** Was eine Person im Pflichtenheft zeigt (Ansprechpartner). */
@@ -934,7 +941,7 @@ export function pflichtenheftStand(
   ph.workflows.forEach((w, i) => {
     const t = data.templates.find((x) => x.id === w.workflowId);
     if (!t) return;
-    stand[`wf:${w.workflowId}`] = { stelle: `Anl. ${anlage}.1.${i + 1}`, titel: w.titel, wert: workflowStandWert(w.titel, t) };
+    stand[`wf:${w.workflowId}`] = { stelle: `Anl. ${anlage}.1.${i + 1}`, titel: w.titel, wert: workflowStandWert(w.titel, t, data.emailVorlagen) };
   });
   setzen('wfhinweis', `Anl. ${anlage}.1`, 'Hinweis zu den Ablaufdiagrammen', textEinsetzen(ph.workflowHinweis, werte));
   for (const k of ph.plancodierung.kategorien) {
@@ -1294,7 +1301,7 @@ export function pflichtenheftHtml(
 </section>`);
     teile.push(`<section class="ph-umbruch ph-quer ph-schritte">
   ${anlagenKopf(`${anlage}.1.${i + 1}`, `${w.titel} – Schritte und Fristen`, kopf)}
-  ${schrittTabelle(t, { arbeitstage: project.settings.fristenInArbeitstagen, vorlagen: data.emailVorlagen }, null)}
+  ${schrittTabelle(t, { vorlagen: data.emailVorlagen }, null)}
 </section>`);
   });
 

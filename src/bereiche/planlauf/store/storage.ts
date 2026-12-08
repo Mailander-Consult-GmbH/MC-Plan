@@ -346,7 +346,7 @@ function stammdatenAktualisieren(daten: AppData): { daten: AppData; kopien: stri
             return kopie;
           })
       : [];
-    projects = pflichtenheftAufKopien(projects, ersetzt, kopien);
+    projects = pflichtenheftAufKopien(projects, ersetzt, kopien, daten.emailVorlagen ?? []);
     templates = [...mitgeliefert(), ...kopien, ...eigeneKetten];
   }
 
@@ -422,6 +422,7 @@ function pflichtenheftAufKopien(
   projects: AppData['projects'],
   ersetzt: ReadonlyMap<ID, ProcessTemplate>,
   kopien: readonly ProcessTemplate[],
+  vorlagen: AppData['emailVorlagen'],
 ): AppData['projects'] {
   if (ersetzt.size === 0) return projects;
   const kopieVon = new Map([...ersetzt.values()].map((t, i) => [t.id, kopien[i]]));
@@ -436,8 +437,8 @@ function pflichtenheftAufKopien(
       const eintrag = stand?.[`wf:${w.workflowId}`];
       if (stand && eintrag) {
         const { [`wf:${w.workflowId}`]: _alt, ...rest } = stand;
-        const gleich = eintrag.wert === workflowStandWert(w.titel, alt);
-        stand = { ...rest, [`wf:${kopie.id}`]: gleich ? { ...eintrag, wert: workflowStandWert(w.titel, kopie) } : eintrag };
+        const gleich = eintrag.wert === workflowStandWert(w.titel, alt, vorlagen);
+        stand = { ...rest, [`wf:${kopie.id}`]: gleich ? { ...eintrag, wert: workflowStandWert(w.titel, kopie, vorlagen) } : eintrag };
       }
       return { ...w, workflowId: kopie.id };
     });

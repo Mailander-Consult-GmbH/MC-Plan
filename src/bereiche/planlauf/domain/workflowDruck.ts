@@ -217,7 +217,7 @@ export const SCHRITT_TABELLE_STIL = `
  */
 export function schrittTabelle(
   w: Pick<WorkflowDruck, 'steps'>,
-  o: Pick<WorkflowDruckOptionen, 'arbeitstage' | 'vorlagen'>,
+  o: Pick<WorkflowDruckOptionen, 'vorlagen'>,
   ueberschrift: string | null = 'Schritte und Fristen',
 ): string {
   const steps = w.steps;
