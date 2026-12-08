@@ -279,7 +279,16 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
           options={[
             { value: 'alle', label: `Alle (${vorStatus.length})` },
             { value: 'ueberfaellig', label: `Überfällig (${zaehler('ueberfaellig')})` },
-            { value: 'faellig', label: `Demnächst fällig (${zaehler('faellig')})` },
+            {
+              value: 'faellig',
+              // Schmal kürzer – sonst passen die vier Segmente bei 400 px nicht nebeneinander
+              label: (
+                <>
+                  <span className="max-sm:hidden">Demnächst fällig</span>
+                  <span className="sm:hidden">Demnächst</span> ({zaehler('faellig')})
+                </>
+              ),
+            },
             { value: 'geplant', label: `Im Plan (${zaehler('geplant')})` },
           ]}
         />
