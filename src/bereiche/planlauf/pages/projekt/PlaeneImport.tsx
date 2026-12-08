@@ -273,6 +273,18 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         };
         const abgleich = zeileAbgleichen(eintrag, vorhandene, data.runs);
         hinweise.push(...abgleich.hinweise);
+        // Neue Ausgabe eines gebündelten Verzeichnisses: Seine mitlaufenden Pläne gehen mit (wie im Dialog „Neue Ausgabe“)
+        if (abgleich.stand === 'index' && abgleich.vorhanden?.kind === 'verzeichnis') {
+          const verzeichnisId = abgleich.vorhanden.id;
+          const n = vorhandene.filter(
+            (d) => d.kind === 'plan' && d.parentId === verzeichnisId && !hatEigenenPlanlauf(d, vorhandene),
+          ).length;
+          if (n > 0) {
+            hinweise.push(
+              `${n === 1 ? '1 mitlaufender Plan übernimmt' : `${n} mitlaufende Pläne übernehmen`} das Eingang Soll der neuen Ausgabe`,
+            );
+          }
+        }
         if (abgleich.vorhanden && gleicheCodierungVon(abgleich.vorhanden).length > 0) {
           hinweise.push(`Codierung in KaPlan mehrfach vergeben – abgeglichen mit „${abgleich.vorhanden.titel}“`);
         }
@@ -461,17 +473,35 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       laufStarten(eigeneId, z.doc, workflowVon(z));
     }
 
+    // Neuer Index bzw. neue Ausgabe (unten): Ein neuer Index mitlaufender Pläne eines
+    // Verzeichnisses mit neuer Ausgabe geht mit der Ausgabe – wie im Dialog „Neue Ausgabe“
+    // (neuerIndexStarten vermerkt die Pläne im Protokoll des bisherigen Laufs)
+    const mitIndex = auswahl.filter((z) => z.abgleich.stand === 'index');
+    const neueAusgabe = new Set(mitIndex.map((z) => z.abgleich.vorhanden!.id));
+    const planIndexMitAusgabe = new Map<string, Record<string, string>>();
+
     // Vorhandene Einträge: geänderte Stammdaten übernehmen, einen fehlenden Planlauf starten
     const geaendert = auswahl.filter((z) => z.abgleich.stand === 'aendern');
     for (const z of geaendert) {
       const doc = z.abgleich.vorhanden!;
-      const patch = aenderungenAlsEintrag(z.abgleich.aenderungen, z.eintrag);
+      let aenderungen = z.abgleich.aenderungen;
+      const indexAenderung = aenderungen.find((a) => a.feld === 'index');
+      if (
+        indexAenderung &&
+        doc.kind === 'plan' &&
+        doc.parentId &&
+        neueAusgabe.has(doc.parentId) &&
+        !hatEigenenPlanlauf(doc, data.documents)
+      ) {
+        planIndexMitAusgabe.set(doc.parentId, { ...planIndexMitAusgabe.get(doc.parentId), [doc.id]: z.eintrag.index.trim() });
+        aenderungen = aenderungen.filter((a) => a !== indexAenderung);
+      }
+      const patch = aenderungenAlsEintrag(aenderungen, z.eintrag);
       if (Object.keys(patch).length > 0) updateDocument(doc.id, patch);
       if (z.abgleich.laufStarten) laufStarten(doc.id, { ...doc, ...patch }, workflowVon(z));
     }
 
     // Neuer Index bzw. neue Ausgabe: neuer Planlauf wie über „Neuer Index …“
-    const mitIndex = auswahl.filter((z) => z.abgleich.stand === 'index');
     let indexGestartet = 0;
     for (const z of mitIndex) {
       const doc = z.abgleich.vorhanden!;
@@ -500,6 +530,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         eingangSoll: neuerIndexEingang(z),
         ablauf,
         eintrag: patch,
+        plaene: planIndexMitAusgabe.get(doc.id),
       });
       if (!id) continue;
       indexGestartet += 1;

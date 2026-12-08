@@ -349,6 +349,40 @@ export function eintragAenderungen(alt: PlanDocument, neu: PlanDocument): string
     : [];
 }
 
+/** Ein Plan eines Planverzeichnisses beim Wechsel der Ausgabe (siehe ausgabeVermerk). */
+export interface AusgabePlan {
+  /** Codierung, sonst Titel. */
+  name: string;
+  /** Index des Plans in der bisherigen Ausgabe – leer = ohne Index. */
+  bisher: string;
+  /** Index mit der neuen Ausgabe (gleich `bisher`, wenn er bleibt). */
+  neu: string;
+  /** Herausgelöst mit eigenem Planlauf – läuft nicht im Verzeichnis mit. */
+  eigenerLauf: boolean;
+}
+
+/**
+ * Vermerk im bisherigen Planlauf eines gebündelten Planverzeichnisses, wenn
+ * es eine neue Ausgabe erhält (`neuerIndexStarten`): welche Pläne mit welchem
+ * Index zur bisherigen Ausgabe gehörten und welche mit der neuen einen anderen
+ * Index tragen. Null, wenn das Verzeichnis keine Pläne hat.
+ */
+export function ausgabeVermerk(bisherAusgabe: string, neueAusgabe: string, plaene: readonly AusgabePlan[]): string | null {
+  if (plaene.length === 0) return null;
+  const index = (i: string) => (i.trim() ? `Index ${i.trim()}` : 'ohne Index');
+  const liste = plaene
+    .map((p) => `${p.name} (${index(p.bisher)}${p.eigenerLauf ? ', eigener Planlauf' : ''})`)
+    .join(', ');
+  const geaendert = plaene.filter((p) => p.neu.trim() !== p.bisher.trim());
+  const danach =
+    geaendert.length > 0
+      ? `mit Ausgabe ${neueAusgabe || '–'} neuer Index: ${geaendert
+          .map((p) => `${p.name} ${p.bisher.trim() || 'ohne'} → ${p.neu.trim() || 'ohne'}`)
+          .join(', ')}`
+      : `mit Ausgabe ${neueAusgabe || '–'} behalten die Pläne ihren Index`;
+  return `Zur Ausgabe ${bisherAusgabe.trim() || '–'} gehörten: ${liste} – ${danach}`;
+}
+
 /**
  * Schreibt das Protokoll aller Läufe nach einer Änderung des Bestands
  * (`alt` → `neu`, siehe Regeln oben). Liefert `neu` unverändert, wenn es

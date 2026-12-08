@@ -65,7 +65,8 @@ import { useFremdeAenderung } from '../../../gemeinsam/useFremdeAenderung';
 import { useBenutzerAbgleich } from '../../../gemeinsam/useBenutzerAbgleich';
 import { SPEICHER_SCHLUESSEL, ladeDaten, speichereDaten, type LadeZustand, type SpeicherZustand } from './storage';
 import { formatDate, today } from '../../../shared/dates';
-import { funktionsName, istAktuellerLauf, laufAbgeloest, neuerIndexVon } from '../domain/types';
+import { funktionsName, hatEigenenPlanlauf, istAktuellerLauf, laufAbgeloest, neuerIndexVon } from '../domain/types';
+import { ausgabeVermerk, laufAenderungenProtokollieren } from '../domain/protokoll';
 import type {
   AbbruchArt,
   AppData,
@@ -261,7 +262,10 @@ interface StoreValue {
    * `eintrag` – weitere Stammdaten aus dem Eintragsdialog. Der neue Lauf beginnt
    * mit `ablauf` (einem gewählten Workflow), ohne Angabe mit derselben Kette
    * (alle Lauffelder zurückgesetzt); sein Basisplan rechnet schon mit dem neuen
-   * Eingang Soll. Liefert die Kennung des neuen Laufs.
+   * Eingang Soll. Bei der neuen Ausgabe eines gebündelten Planverzeichnisses
+   * übernehmen seine mitlaufenden Pläne das neue Eingang Soll und mit `plaene`
+   * einen neuen Index; das Protokoll des bisherigen Laufs nennt die Pläne der
+   * Ausgabe mit ihrem Index (`ausgabeVermerk`). Liefert die Kennung des neuen Laufs.
    */
   neuerIndexStarten: (runId: ID, neu: NeuerIndex) => ID | null;
   /**
@@ -320,6 +324,11 @@ export interface NeuerIndex {
   ablauf?: { templateId: ID | null; templateName: string; steps: RunStep[] };
   /** Weitere Stammdaten des Eintrags, die mit dem neuen Index gelten (Eintragsdialog). */
   eintrag?: Partial<PlanDocument>;
+  /**
+   * Neue Ausgabe eines gebündelten Planverzeichnisses: neuer Index je
+   * mitlaufendem Plan (Kennung → Index; fehlt oder leer = Index bleibt).
+   */
+  plaene?: Record<ID, string>;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -880,7 +889,17 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         if (!bisher) return d;
         // Das Eingang Soll gehört zum Index: Es gilt ab jetzt für den neuen Lauf und seinen Basisplan (mitBasis)
         const eintrag: PlanDocument = { ...bisher, ...neu.eintrag, index, eingangSoll: neu.eingangSoll || null };
-        const documents = d.documents.map((x) => (x.id === eintrag.id ? eintrag : x));
+        // Neue Ausgabe eines Verzeichnisses: Die mitlaufenden Pläne übernehmen sein neues Eingang Soll
+        // und auf Wunsch einen neuen Index; herausgelöste Pläne mit eigenem Planlauf bleiben unberührt
+        const plaene = bisher.kind === 'verzeichnis' ? d.documents.filter((x) => x.kind === 'plan' && x.parentId === bisher.id) : [];
+        const mitlaufend = new Set(plaene.filter((x) => !hatEigenenPlanlauf(x, d.documents)).map((x) => x.id));
+        const planIndex = (x: PlanDocument) => (mitlaufend.has(x.id) && neu.plaene?.[x.id]?.trim()) || x.index;
+        const documents = d.documents.map((x) => {
+          if (x.id === eintrag.id) return eintrag;
+          if (!mitlaufend.has(x.id)) return x;
+          const planNeu = { eingangSoll: eintrag.eingangSoll, index: planIndex(x) };
+          return planNeu.eingangSoll === x.eingangSoll && planNeu.index === x.index ? x : { ...x, ...planNeu };
+        });
         const lauf: PlanRun = {
           id,
           projectId: alt.projectId,
@@ -902,10 +921,38 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         };
         // Der bisherige Lauf behält das Eingang Soll seines Index (Terminnachweis)
         const fest = { eingangSollFest: bisher.eingangSoll ?? null };
-        const beendet: PlanRun =
+        const ersetzt: PlanRun =
           alt.status === 'laufend'
             ? { ...alt, ...abbruch('neuer_index', grund, heute), abbruchNeuerIndex: index, ...fest }
             : { ...alt, ersetztDurch: { index, datum: heute, grund }, ...fest };
+        // Das Protokoll des bisherigen Laufs nennt die Pläne der Ausgabe. Weil die Aktion es damit
+        // selbst schreibt, ergänzt sie auch den Eintrag zum Ende des Laufs (sonst Sache von protokollNachziehen).
+        const vermerk = ausgabeVermerk(
+          bisher.index,
+          index,
+          plaene.map((x) => ({
+            name: x.nummer || x.titel,
+            bisher: x.index,
+            neu: planIndex(x),
+            eigenerLauf: !mitlaufend.has(x.id),
+          })),
+        );
+        const beendet: PlanRun = vermerk
+          ? {
+              ...ersetzt,
+              protokoll: [
+                ...(alt.protokoll ?? []),
+                ...laufAenderungenProtokollieren(alt, ersetzt, {
+                  bearbeiter: v.bearbeiter,
+                  zeitpunkt: v.zeitpunkt,
+                  kontakte: d.contacts,
+                  projekte: d.projects,
+                  dokumente: documents,
+                }),
+                { zeitpunkt: v.zeitpunkt, bearbeiter: v.bearbeiter, stepId: null, text: vermerk },
+              ],
+            }
+          : ersetzt;
         const mitDoc = { ...d, documents };
         return {
           ...mitDoc,

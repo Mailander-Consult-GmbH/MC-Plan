@@ -54,7 +54,7 @@ export function AbbruchDialog({
       const id = formular.starten(grund);
       onClose();
       if (id) {
-        toast(`Neuer Planlauf mit ${worte.label} ${formular.index} gestartet.`);
+        toast(formular.meldung);
         onNeuerLauf?.(id);
       }
       return;

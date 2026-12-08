@@ -11,7 +11,13 @@
  * Lauf vom ersten Tag an überfällig und sein Basisplan falsch.
  *
  * `useNeuerIndexFormular` hält die Felder (Index, Eingang Soll, Workflow) – auch
- * für „Neuer Index“ im Dialog „Planlauf abbrechen“ (AbbruchDialog.tsx).
+ * für „Neuer Index“ im Dialog „Planlauf abbrechen“ (AbbruchDialog.tsx). Bei der
+ * neuen Ausgabe eines gebündelten Planverzeichnisses listet es dessen
+ * mitlaufende Pläne mit je einem Feld „Neuer Index“ (leer: der Index bleibt);
+ * sie übernehmen das neue Eingang Soll des Verzeichnisses. Herausgelöste Pläne
+ * mit eigenem Planlauf nennt es nur – ihren neuen Index erfasst man einzeln.
+ * Welche Pläne mit welchem Index zur bisherigen Ausgabe gehörten, vermerkt
+ * `neuerIndexStarten` im Protokoll des bisherigen Laufs.
  * `NeuerIndexDialog` steht im Kopf des Planlaufs („Neuer Index …“) und im
  * Eintragsdialog der Planliste (Knopf und Rückfrage zum geänderten Index).
  *
@@ -23,6 +29,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   INDEX_LABEL,
+  hatEigenenPlanlauf,
   type ID,
   type PlanDocument,
   type PlanRun,
@@ -64,6 +71,8 @@ export function useNeuerIndexFormular(
   /** Beginnt den neuen Lauf; liefert seine Kennung (null, wenn der Store ablehnt). */
   starten: (grund: string, eintrag?: Partial<PlanDocument>) => ID | null;
   index: string;
+  /** Kurzmeldung nach dem Start – mit der Zahl der Pläne, die einen neuen Index erhalten. */
+  meldung: string;
 } {
   const { data, neuerIndexStarten } = useStore();
   const worte = indexWorte(doc);
@@ -73,12 +82,28 @@ export function useNeuerIndexFormular(
     vorschlag.eingangSoll ?? (doc?.eingangSoll && doc.eingangSoll >= today() ? doc.eingangSoll : ''),
   );
   const [workflow, setWorkflow] = useState(WIE_BISHER);
+  /** Neue Ausgabe: neuer Index je mitlaufendem Plan (leer = bleibt). */
+  const [planIndex, setPlanIndex] = useState<Record<ID, string>>({});
 
   const vorlagen = data.templates.filter((t) => t.projectId === null || t.projectId === run.projectId);
   const vorlage = vorlagen.find((t) => t.id === workflow);
   const kontakte = data.contacts.filter((c) => c.projectId === run.projectId);
   const rollen = data.roles.filter((r) => r.projectId === run.projectId);
   const bisherIndex = (doc?.index ?? run.index).trim();
+  // Pläne eines gebündelten Verzeichnisses: mitlaufende (neuer Index wählbar) und herausgelöste
+  const plaene =
+    doc?.kind === 'verzeichnis'
+      ? data.documents
+          .filter((x) => x.kind === 'plan' && x.parentId === doc.id)
+          .sort((a, b) => (a.nummer || a.titel).localeCompare(b.nummer || b.titel, 'de', { numeric: true }))
+      : [];
+  const mitlaufend = plaene.filter((x) => !hatEigenenPlanlauf(x, data.documents));
+  const herausgeloest = plaene.filter((x) => hatEigenenPlanlauf(x, data.documents));
+  const neuePlanIndizes = mitlaufend.filter((x) => {
+    const neu = (planIndex[x.id] ?? '').trim();
+    return neu && neu !== x.index.trim();
+  }).length;
+  const planName = (x: PlanDocument) => x.nummer || x.titel;
 
   const pruefen = () => {
     const neu = index.trim();
@@ -101,12 +126,20 @@ export function useNeuerIndexFormular(
           ),
         }
       : undefined;
-    return neuerIndexStarten(run.id, { index, grund, eingangSoll: eingangSoll || null, ablauf, eintrag });
+    return neuerIndexStarten(run.id, {
+      index,
+      grund,
+      eingangSoll: eingangSoll || null,
+      ablauf,
+      eintrag,
+      plaene: mitlaufend.length > 0 ? planIndex : undefined,
+    });
   };
 
   const eingangHinweis = [
     doc?.eingangSoll ? `Bisher ${formatDate(doc.eingangSoll)}.` : '',
     'Soll-Termin des ersten Schritts im neuen Planlauf; gilt fortan für den Eintrag – leer: Termine ab heute.',
+    mitlaufend.length > 0 ? 'Die mitlaufenden Pläne übernehmen es.' : '',
     eingangSoll && eingangSoll < today()
       ? 'Das Datum liegt in der Vergangenheit – der erste Schritt wäre sofort überfällig.'
       : '',
@@ -137,6 +170,43 @@ export function useNeuerIndexFormular(
           <TextInput value={eingangSoll} onChange={setEingangSoll} type="date" />
         </Field>
       ) : null}
+      {mitlaufend.length > 0 ? (
+        <Field
+          label={`Pläne der Ausgabe (${mitlaufend.length})`}
+          hint="Sie laufen im Planlauf des Verzeichnisses mit. Neuer Index leer: Der Index des Plans bleibt."
+        >
+          <div className="divide-y divide-linie rounded-2xl bg-flaeche px-4">
+            {mitlaufend.map((x) => (
+              <div key={x.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium [overflow-wrap:anywhere]">{planName(x)}</div>
+                  {x.nummer && x.titel ? (
+                    <div className="text-[12.5px] text-zweitrangig [overflow-wrap:anywhere]">{x.titel}</div>
+                  ) : null}
+                </div>
+                <label className="flex items-center gap-2 text-[12.5px] text-gedaempft">
+                  Neuer Index
+                  <TextInput
+                    value={planIndex[x.id] ?? ''}
+                    onChange={(v) => setPlanIndex((alt) => ({ ...alt, [x.id]: v }))}
+                    vorschlag={x.index.trim() || undefined}
+                    placeholder={x.index.trim() ? undefined : 'ohne'}
+                    aria-label={`Neuer Index für ${planName(x)}`}
+                    style={{ width: 96 }}
+                  />
+                </label>
+              </div>
+            ))}
+          </div>
+        </Field>
+      ) : null}
+      {herausgeloest.length > 0 ? (
+        <Callout icon="i">
+          Mit eigenem Planlauf herausgelöst:{' '}
+          {herausgeloest.map((x) => `${planName(x)} (${x.index.trim() ? `Index ${x.index.trim()}` : 'ohne Index'})`).join(', ')}.
+          Ihren neuen Index erfassen Sie einzeln über „Neuer Index …“.
+        </Callout>
+      ) : null}
       <Field
         label="Workflow des neuen Planlaufs"
         hint={
@@ -158,7 +228,11 @@ export function useNeuerIndexFormular(
     </>
   );
 
-  return { felder, pruefen, starten, index: index.trim() };
+  const meldung = `Neuer Planlauf mit ${worte.label} ${index.trim()} gestartet${
+    neuePlanIndizes > 0 ? ` – ${neuePlanIndizes} ${neuePlanIndizes === 1 ? 'Plan' : 'Pläne'} mit neuem Index` : ''
+  }.`;
+
+  return { felder, pruefen, starten, index: index.trim(), meldung };
 }
 
 export function NeuerIndexDialog({
@@ -198,7 +272,7 @@ export function NeuerIndexDialog({
     }
     const id = formular.starten(grund, eintrag);
     if (!id) return;
-    toast(`Neuer Planlauf mit ${worte.label} ${formular.index} gestartet.`);
+    toast(formular.meldung);
     onClose();
     onNeuerLauf(id);
   };
