@@ -205,8 +205,8 @@ export function useNeuerIndexFormular(
                     <div className="text-[12.5px] text-zweitrangig [overflow-wrap:anywhere]">{x.titel}</div>
                   ) : null}
                 </div>
-                <label className="flex items-center gap-2 text-[12.5px] text-gedaempft">
-                  Neuer Index
+                <label className="flex items-center gap-2 text-[12.5px]">
+                  <span className="text-gedaempft">Neuer Index</span>
                   <TextInput
                     value={planIndex[x.id] ?? ''}
                     onChange={(v) => setPlanIndex((alt) => ({ ...alt, [x.id]: v }))}
