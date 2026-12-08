@@ -4,7 +4,9 @@
  *
  * Kurzfassung: als PDF genau die Angaben der Übersicht im Reiter „Planläufe“,
  * in Excel ein formatiertes Blatt nach Planpaket, Plancode, Stand und Frist mit
- * Zuständig, Fortschritt, Status und Maßnahmen (Bemerkung des Eintrags).
+ * Zuständig, Fortschritt, Status und Maßnahmen (Bemerkung des Eintrags); auf
+ * Wunsch (drei Kästchen) mit „Freigabe voraussichtlich“, „Ende
+ * voraussichtlich“ und „Verzug ggü. Basis“ (domain/export.ts, KURZ_TERMINE).
  * Langfassung: zusätzlich alle durchlaufenen und ausstehenden Schritte.
  * Die Auswahl der Einträge ist wie die Übersicht nach Planpaketen gegliedert;
  * gewählt wird je Planlauf bzw. mitlaufendem Plan. Ein Verzeichnis wählt die
@@ -13,6 +15,7 @@
 import { useState } from 'react';
 import {
   EXPORT_STIL,
+  KURZ_TERMINE,
   berichtBilden,
   exportDateiname,
   exportHtml,
@@ -22,6 +25,7 @@ import {
   type BerichtGruppe,
   type BerichtZeile,
   type ExportUmfang,
+  type KurzTermin,
 } from '../../domain/export';
 import { INDEX_LABEL, type ID, type PlanDocument, type Project } from '../../domain/types';
 import { druckeHtml } from '../../../../shared/print';
@@ -72,6 +76,10 @@ export function ExportDialog({
   const alleIds = schluesselVon(alleZeilen);
 
   const [umfang, setUmfang] = useState<ExportUmfang>('kurz');
+  /** Termine, die die Kurzfassung zusätzlich führt – zunächst keine. */
+  const [termine, setTermine] = useState<KurzTermin[]>([]);
+  const terminUmschalten = (t: KurzTermin) =>
+    setTermine((alt) => (alt.includes(t) ? alt.filter((x) => x !== t) : [...alt, t]));
   const [auswahl, setAuswahl] = useState<Set<ID>>(() =>
     vorauswahl ? new Set(alleIds.filter((id) => vorauswahl.has(id))) : new Set(alleIds),
   );
@@ -99,7 +107,7 @@ export function ExportDialog({
     }
     const blatt =
       umfang === 'kurz'
-        ? kurzBlatt(data, project, auswahl)
+        ? kurzBlatt(data, project, auswahl, termine)
         : langBlatt(data, project, auswahl);
     const blob = xlsxErzeugen([blatt]);
     dateiLaden(blob, `${exportDateiname(project, umfang)}.xlsx`);
@@ -112,7 +120,7 @@ export function ExportDialog({
       toast('Bitte mindestens einen Eintrag auswählen.');
       return;
     }
-    druckeHtml(exportDateiname(project, umfang), exportHtml(data, project, auswahl, umfang), EXPORT_STIL);
+    druckeHtml(exportDateiname(project, umfang), exportHtml(data, project, auswahl, umfang, termine), EXPORT_STIL);
     toast('Druckdialog geöffnet – dort „Als PDF sichern“ wählen.');
   };
 
@@ -183,6 +191,23 @@ export function ExportDialog({
               : 'Je Planlauf alle bereits durchlaufenen und alle ausstehenden Schritte mit Durchlauf, Verantwortlichen, Seite, Eingang, Soll, Ist und Verzug – frühere Durchläufe als eigene Zeilen, gegliedert nach Planpaketen.'}
           </span>
         </Field>
+
+        {umfang === 'kurz' ? (
+          <div className="field">
+            <label>Termine</label>
+            <div className="row wrap" style={{ gap: 14 }} role="group" aria-label="Termine in der Kurzfassung">
+              {KURZ_TERMINE.map((t) => (
+                <label key={t.id} className="checkbox">
+                  <input type="checkbox" checked={termine.includes(t.id)} onChange={() => terminUmschalten(t.id)} />
+                  {t.label}
+                </label>
+              ))}
+            </div>
+            <span className="hint">
+              Je Planlauf aus seinem Terminnachweis, wie im Kopf des Planlaufs – vor „Status“, in Excel und im PDF.
+            </span>
+          </div>
+        ) : null}
 
         <div>
           <div className="row-between" style={{ marginBottom: 6 }}>

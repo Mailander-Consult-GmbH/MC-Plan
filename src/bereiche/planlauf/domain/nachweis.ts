@@ -1171,8 +1171,8 @@ const nachweisSpeicher = new WeakMap<PlanRun, Gemerkt>();
 
 /**
  * Terminnachweis eines Laufs, je Lauf-Objekt zwischengespeichert – für
- * Listen, die ihn für viele Läufe zugleich brauchen (Planlaufliste,
- * Projektübersicht). Er gilt, solange der Lauf dasselbe
+ * Listen, die ihn für viele Läufe zugleich brauchen (Kurzfassung des Exports
+ * mit Terminen). Er gilt, solange der Lauf dasselbe
  * Objekt ist (jede Änderung im Store erzeugt ein neues) und sich nichts
  * geändert hat, was der Nachweis liest (`Eingaben`, `rollenSignatur`,
  * `kontaktSignatur`). Gerechnet wird allein mit `terminnachweis` – es gibt
@@ -1256,7 +1256,7 @@ export function freigabeVon(run: Pick<PlanRun, 'steps'>, nw: Terminnachweis): Fr
   return null;
 }
 
-/** Termine eines Laufs, wie sie Planlaufliste und Kopf des Laufs zeigen. */
+/** Termine eines Laufs, wie sie Kopf des Laufs und Kurzfassung des Exports zeigen. */
 export interface LaufTermine {
   freigabe: Freigabe | null;
   /** Der Lauf hat einen Schritt mit Freigabe-Nr. (hatFreigabeschritt) – ohne Freigabe hat er ihn dann nicht erreicht. */
