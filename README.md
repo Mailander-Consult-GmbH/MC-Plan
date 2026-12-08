@@ -1586,7 +1586,7 @@ das Verzeichnis, in dessen Planlauf er mitläuft; ein abgebrochener Lauf trägt 
 den Zusatz *ersatzlos* bzw. *ersetzt durch Index …*. Die Kopfzeilen bleiben beim Scrollen stehen,
 gedruckt wird quer auf Seitenbreite. Mit den **Terminen** stehen Freigabe und Ende als Excel-Daten
 vor *Status* – voraussichtliche kursiv, das sagt A2 („· Freigabe und Ende kursiv: voraussichtlich“)
-–, der Verzug als Text in der Zählweise des Projekts, ein Verzug rot, ein Vorsprung grün; im PDF
+–, der Verzug als Text in Arbeitstagen, ein Verzug rot, ein Vorsprung grün; im PDF
 steht unter einer erteilten Freigabe „erteilt“, unter dem Ende eines abgeschlossenen Laufs
 „abgeschlossen“. Abgebrochene Läufe haben keine Termine. Die Langfassung in Excel hat je
 Prozessschritt eine Zeile mit Planpaket, Planverzeichnis, Art, Codierung, Index, Titel und Gewerk in
@@ -1766,7 +1766,7 @@ Liste auf sechs („Alle … Punkte zeigen“).
   Hinweis auf einer Seite **A3 quer** (immer, das übrige Pflichtenheft bleibt A4); lange Workflows
   werden kleiner, nicht höher. Auf der folgenden Seite (A4 quer, „… – Schritte und Fristen“) steht
   die **Tabelle der Schritte** wie im Druck eines Workflows (*Nr.*, *Bezeichnung*, *Funktion*,
-  *Frist* in der Zählweise des Projekts, *Nachweis*, *E-Mail-Regeln*, *Hinweis zum Schritt*,
+  *Frist* in Arbeitstagen, *Nachweis*, *E-Mail-Regeln*, *Hinweis zum Schritt*,
   `schrittTabelle` in `domain/workflowDruck.ts`).
 * **Plancodierung** – das Schema der Plancodierung (Anlage „Plancodierung“): oben der **Aufbau
   des Codes** als Kette – je Kategorie ein farbiges Glied mit ihrem Beispiel, Nummer und Name,
