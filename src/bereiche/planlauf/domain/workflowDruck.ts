@@ -20,7 +20,7 @@ import { formatDate, type ISODate } from '../../../shared/dates';
 import { html } from '../../../shared/print';
 import { zweigTitel } from './ablauf';
 import { MASSSTAB_MAX, ablaufDiagrammSvg } from './ablaufDiagramm';
-import { regelnVon, type RegelOrt } from './mailRegeln';
+import { regelnVon, vorlageFehlt, type RegelOrt } from './mailRegeln';
 import { NACHWEIS_LABEL, type EmailTemplate, type ID, type ProcessTemplateStep } from './types';
 import { anzahlBloecke, bildFolge, dauerImStandardverlauf, gliedern } from './workflowGraph';
 import { tageText } from './zaehlweise';
@@ -90,7 +90,11 @@ export function standText(w: Pick<WorkflowDruck, 'geaendertAm' | 'mitgeliefert' 
   return null;
 }
 
-/** Eine E-Mail-Regel kurz: „Anstehen: „Vorlage“ an Prüfer“, „Bei „Nein“: E-Mail an die Zuständigen“. */
+/**
+ * Eine E-Mail-Regel kurz: „Anstehen: „Vorlage“ an Prüfer“, „Bei „Nein“: E-Mail
+ * an die Zuständigen“; nennt sie eine gelöschte Vorlage, „E-Mail (Vorlage
+ * fehlt)“ wie im Editor (`vorlageFehlt`).
+ */
 function regelKurz(ort: RegelOrt, step: ProcessTemplateStep, vorlagen: Pick<EmailTemplate, 'id' | 'name'>[]): string {
   const wann = ort.antwortId
     ? `Bei „${step.antworten.find((a) => a.id === ort.antwortId)?.text || 'Antwort'}“`
@@ -104,7 +108,8 @@ function regelKurz(ort: RegelOrt, step: ProcessTemplateStep, vorlagen: Pick<Emai
       : ort.regel.an === 'zustaendig'
         ? 'die Zuständigen des Schritts'
         : 'die Zuständigen danach';
-  return `${wann}: ${vorlage ? `„${vorlage.name}“` : 'E-Mail'} an ${an}`;
+  const ohne = vorlageFehlt(ort.regel, vorlagen) ? 'E-Mail (Vorlage fehlt)' : 'E-Mail';
+  return `${wann}: ${vorlage ? `„${vorlage.name}“` : ohne} an ${an}`;
 }
 
 const mehrzeilig = (text: string) => html(text.trim()).replace(/\n/g, '<br>');
