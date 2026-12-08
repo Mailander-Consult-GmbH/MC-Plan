@@ -299,9 +299,10 @@ function schluesselUmstellen<W>(
  *   Funktionen ihre Bezeichnung (die übergreifende „Bauüberwachung“ neben
  *   „Bauüberwacher KIB“; eine besetzte Funktion, deren neue Bezeichnung schon
  *   vergeben ist), steht sie zusätzlich dahinter.
- * * `zeilenNamen`, `stand`: Der Schlüssel folgt der Funktion, die umbenannt
- *   wurde – so bleibt die abweichende Bezeichnung an ihrer Zeile, und die
- *   nächste Ausgabe meldet die Zeile nicht als entfallen und neu.
+ * * `zeilenNamen`, `stand` (auch `standVorher` der letzten Ausgabe): Der
+ *   Schlüssel folgt der Funktion, die umbenannt wurde – so bleibt die
+ *   abweichende Bezeichnung an ihrer Zeile, und die nächste Ausgabe (bzw.
+ *   „Letzte Ausgabe zurücknehmen“) meldet die Zeile nicht als entfallen und neu.
  *
  * `vorher`/`nachher`: die Funktionen des Projekts vor und nach dem Umbenennen.
  */
@@ -356,12 +357,17 @@ function pflichtenheftUmstellen(ph: Pflichtenheft, vorher: readonly Role[], nach
   });
   const zeilenNamen = ph.zeilenNamen ? schluesselUmstellen(ph.zeilenNamen, '', umstellen) : ph.zeilenNamen;
   const stand = ph.stand ? schluesselUmstellen(ph.stand, 'ap:', umstellen) : ph.stand;
-  if (!geaendert && zeilenNamen === ph.zeilenNamen && stand === ph.stand) return ph;
+  const letzte = Array.isArray(ph.ausgaben) ? ph.ausgaben.at(-1) : undefined;
+  const standVorher = letzte?.standVorher ? schluesselUmstellen(letzte.standVorher, 'ap:', umstellen) : letzte?.standVorher;
+  const ausgaben =
+    letzte && standVorher !== letzte.standVorher ? [...ph.ausgaben.slice(0, -1), { ...letzte, standVorher }] : ph.ausgaben;
+  if (!geaendert && zeilenNamen === ph.zeilenNamen && stand === ph.stand && ausgaben === ph.ausgaben) return ph;
   return {
     ...ph,
     ...(geaendert ? { abschnitte } : {}),
     ...(zeilenNamen !== ph.zeilenNamen ? { zeilenNamen } : {}),
     ...(stand !== ph.stand ? { stand } : {}),
+    ...(ausgaben !== ph.ausgaben ? { ausgaben } : {}),
   };
 }
 

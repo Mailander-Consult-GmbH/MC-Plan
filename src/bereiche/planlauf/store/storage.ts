@@ -16,6 +16,7 @@ import {
   type AppData,
   type EmailTemplate,
   type HinweiseNachUmstellung,
+  type PflichtenheftStandEintrag,
   type Loeschvermerk,
   type Erinnerung,
   type ID,
@@ -459,7 +460,9 @@ function nurVorhandeneVorlagen(t: ProcessTemplate, vorlagen: readonly EmailTempl
  * zeigt, verweisen danach auf seine eigene Fassung (gleiche Reihenfolge wie
  * `ersetzt`/`kopien`). Galt die Anlage bei der letzten Ausgabe als
  * unverändert, gilt das auch mit der Kopie (Stand unter der neuen Kennung,
- * `workflowStandWert`); sonst wandert der Stand nur mit.
+ * `workflowStandWert`); sonst wandert der Stand nur mit – ebenso im Stand vor
+ * der letzten Ausgabe (`standVorher`), damit „Letzte Ausgabe zurücknehmen“
+ * danach keine Scheinänderungen vorschlägt.
  */
 function pflichtenheftAufKopien(
   projects: AppData['projects'],
@@ -472,20 +475,33 @@ function pflichtenheftAufKopien(
   return projects.map((p) => {
     const ph = p.pflichtenheft;
     if (!ph || !ph.workflows.some((w) => kopieVon.has(w.workflowId))) return p;
+    // Einen Stand umschlüsseln: `wf:<alt>` → `wf:<Kopie>`, der Wert folgt, wenn er dem ersetzten Workflow entsprach
+    const umschluesseln = <S extends Record<string, PflichtenheftStandEintrag> | null | undefined>(
+      stand: S,
+      titel: string,
+      alt: ProcessTemplate,
+      kopie: ProcessTemplate,
+    ): S => {
+      const eintrag = stand?.[`wf:${alt.id}`];
+      if (!stand || !eintrag) return stand;
+      const { [`wf:${alt.id}`]: _alt, ...rest } = stand;
+      const gleich = eintrag.wert === workflowStandWert(titel, alt, vorlagen);
+      return { ...rest, [`wf:${kopie.id}`]: gleich ? { ...eintrag, wert: workflowStandWert(titel, kopie, vorlagen) } : eintrag } as S;
+    };
     let stand = ph.stand;
+    const letzte = ph.ausgaben.at(-1);
+    let standVorher = letzte?.standVorher;
     const workflows = ph.workflows.map((w) => {
       const kopie = kopieVon.get(w.workflowId);
       const alt = ersetzt.get(w.workflowId);
       if (!kopie || !alt) return w;
-      const eintrag = stand?.[`wf:${w.workflowId}`];
-      if (stand && eintrag) {
-        const { [`wf:${w.workflowId}`]: _alt, ...rest } = stand;
-        const gleich = eintrag.wert === workflowStandWert(w.titel, alt, vorlagen);
-        stand = { ...rest, [`wf:${kopie.id}`]: gleich ? { ...eintrag, wert: workflowStandWert(w.titel, kopie, vorlagen) } : eintrag };
-      }
+      stand = umschluesseln(stand, w.titel, alt, kopie);
+      standVorher = umschluesseln(standVorher, w.titel, alt, kopie);
       return { ...w, workflowId: kopie.id };
     });
-    return { ...p, pflichtenheft: { ...ph, workflows, stand } };
+    const ausgaben =
+      letzte && standVorher !== letzte.standVorher ? [...ph.ausgaben.slice(0, -1), { ...letzte, standVorher }] : ph.ausgaben;
+    return { ...p, pflichtenheft: { ...ph, workflows, stand, ausgaben } };
   });
 }
 
