@@ -53,7 +53,6 @@ import {
 import { SammelErledigen } from '../../components/SammelErledigen';
 import { SammelErinnern } from '../../components/SammelErinnern';
 import { FeiertageHinweis } from '../../components/FreieTage';
-import { VerzugImProjekt } from '../../components/VerzugImProjekt';
 import { AuswahlAusListe } from '../../components/AuswahlAusListe';
 import { gemeinsamerAnstehenderSchritt } from '../../domain/lieferliste';
 import { useToast } from '../../../../shared/toast';
@@ -438,9 +437,6 @@ export function Uebersicht({
         )}
       </Card>
       </div>
-
-      {/* Unter der Liste: die Terminnachweise der aktuellen Läufe zusammengefasst (VerzugImProjekt.tsx) */}
-      <VerzugImProjekt project={project} />
 
       {exportOffen ? (
         <ExportDialog

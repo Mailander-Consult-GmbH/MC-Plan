@@ -20,17 +20,12 @@
  * ohne Nacharbeit, Ausstieg nach vorn), wird nie ausgeführt: Seine Frist aus
  * dem Basisplan ist ein Zeitgewinn. So gilt Gesamtverzug = Σ Seiten + Seite
  * fehlt − Zeitgewinn; der Rest `nichtErklaert` ist im Regelfall 0.
- *
- * Für ein ganzes Projekt fasst `projektNachweis` (am Ende der Datei) die
- * Nachweise der maßgeblichen Läufe zusammen – Summen je Seite, größter
- * Verzug je Planpaket, Gliederung je Gewerk und näherungsweise je Firma.
  */
 import { addDays, naechsterArbeitstag, today } from '../../../shared/dates';
 import { tage, zeitrahmen, type Zeitrahmen } from './zaehlweise';
 import { aktuelleSchritte, istErledigt, nachfolger, strukturVon, verfolgen, type Struktur } from './ablauf';
-import { kontaktFuerRolleUndGewerk, kontaktName, seiteFuerSchritt } from './engine';
+import { kontaktName, seiteFuerSchritt } from './engine';
 import { planEndeImRegelweg, prognose } from './simulation';
-import { massgeblicheLaeufe, paketVon } from './uebersicht';
 import {
   eingangSollDesLaufs,
   SEITE_LABEL,
@@ -1093,250 +1088,6 @@ export function terminnachweis(
 }
 
 /* ------------------------------------------------------------------ */
-/* Verzug im Projekt                                                   */
-/* ------------------------------------------------------------------ */
-
-/** Gezählte Verzugstage je Seite, ohne Seite und der Zeitgewinn – summiert über Läufe. */
-export interface VerzugSummen {
-  seiten: Record<Seite, number>;
-  seiteFehlt: number;
-  zeitgewinn: number;
-}
-
-/** Ein Lauf im Verzug des Projekts mit seinem Terminnachweis. */
-export interface ProjektLauf {
-  run: PlanRun;
-  doc: PlanDocument | undefined;
-  /** Maßgebliches Planpaket (`paketVon`), null ohne Paket. */
-  paketId: ID | null;
-  gewerk: string;
-  nw: Terminnachweis;
-}
-
-/** Eine Gruppe der Gliederung: Planpaket, Gewerk oder Firma. */
-export interface VerzugGruppe {
-  schluessel: string;
-  name: string;
-  /** Läufe der Gruppe (bei der Firma: mit Verzug oder Zeitgewinn dort). */
-  laeufe: number;
-  summen: VerzugSummen;
-  /** Σ Seiten + Seite fehlt – eine Summe über Läufe, kein Projektverzug. */
-  verzugstage: number;
-  /** Größter Gesamtverzug eines Laufs der Gruppe (abgebrochene Läufe haben keinen); bei der Firma null. */
-  groessterVerzug: number | null;
-  /** Der Lauf dazu – nur, wenn er im Verzug ist (`groessterVerzug` > 0); sonst null. */
-  groessterLauf: PlanRun | null;
-}
-
-export interface ProjektNachweis {
-  arbeitstage: boolean;
-  laeufe: ProjektLauf[];
-  /** Maßgebliche abgebrochene Läufe (nicht in einen anderen überführt) – einbezogen nur mit `abgebrochene`. */
-  abgebrochene: number;
-  /** Je Seite über alle Läufe. */
-  summen: VerzugSummen;
-  verzugstage: number;
-  /** Der größte Verzug eines Laufs im Projekt – die terminkritische Zahl (0 oder weniger: kein Lauf im Verzug). */
-  groessterVerzug: number | null;
-  /** Der terminkritische Lauf – nur, wenn er im Verzug ist (`groessterVerzug` > 0); sonst null. */
-  groessterLauf: PlanRun | null;
-  /**
-   * Läufe, deren Gesamtverzug von den zugerechneten Tagen abweicht
-   * (`Terminnachweis.nichtErklaert` ≠ 0 – etwa nachdem sich die freien Tage
-   * des Projekts geändert haben), und die Summe der Beträge (ein Unterschied
-   * nach oben und einer nach unten heben sich nicht auf). Er steckt im größten
-   * Verzug, nicht in den Summen je Seite.
-   */
-  nichtErklaert: { laeufe: number; tage: number };
-  /** Je Planpaket, mit dem größten Verzug darin – der größte zuerst. */
-  jePaket: VerzugGruppe[];
-  jeGewerk: VerzugGruppe[];
-  /**
-   * Je Firma – näherungsweise: Die gezählten Tage einer Ausführung gehen an
-   * die Firma der Person, die die Funktion des Schritts im Gewerk des Eintrags
-   * heute ausfüllt (`kontaktFuerRolleUndGewerk`), nicht an die Person, die
-   * den Schritt bearbeitet hat. Je Person wird nicht gegliedert.
-   */
-  jeFirma: VerzugGruppe[];
-}
-
-const leereSummen = (): VerzugSummen => ({
-  seiten: { planer: 0, pruefer: 0, auftraggeber: 0, plm: 0 },
-  seiteFehlt: 0,
-  zeitgewinn: 0,
-});
-
-function summenAddieren(ziel: VerzugSummen, nw: Pick<Terminnachweis, 'summen' | 'seiteFehlt' | 'zeitgewinn'>): void {
-  for (const s of Object.keys(ziel.seiten) as Seite[]) ziel.seiten[s] += nw.summen[s];
-  ziel.seiteFehlt += nw.seiteFehlt;
-  ziel.zeitgewinn += nw.zeitgewinn;
-}
-
-/** Σ Seiten + Seite fehlt. */
-export function verzugstageVon(summen: VerzugSummen): number {
-  return (Object.values(summen.seiten) as number[]).reduce((a, b) => a + b, 0) + summen.seiteFehlt;
-}
-
-/** Größter zuerst; ohne Verzug (null) zuletzt, dann nach Verzugstagen und Name. */
-function gruppenVergleich(a: VerzugGruppe, b: VerzugGruppe): number {
-  return (
-    (b.groessterVerzug ?? -Infinity) - (a.groessterVerzug ?? -Infinity) ||
-    b.verzugstage - a.verzugstage ||
-    a.name.localeCompare(b.name, 'de', { numeric: true })
-  );
-}
-
-/**
- * Verzug im Projekt: die Terminnachweise der maßgeblichen Läufe
- * (`massgeblicheLaeufe` – je Eintrag der aktuelle; mit `abgebrochene` auch
- * abgebrochene, die nicht in einen anderen Lauf überführt sind), summiert je
- * Seite und gegliedert je Planpaket, Gewerk und Firma. Gerechnet wird allein
- * mit `terminnachweis` (zwischengespeichert, `terminnachweisGemerkt`) – der
- * Einzelnachweis bleibt, wie er ist.
- *
- * Die Summe der Verzugstage ist kein Projektverzug: Zehn parallele Pläne mit
- * je 5 Tagen Verzug ergeben 50 Tage in der Summe, das Projekt verzögert sich
- * um 5. Terminkritisch ist der größte Verzug je Planpaket (`jePaket`,
- * `groessterVerzug`).
- */
-export function projektNachweis(
-  data: Pick<AppData, 'projects' | 'roles' | 'contacts' | 'documents' | 'runs'>,
-  projectId: ID,
-  optionen: { abgebrochene?: boolean } = {},
-  heute: ISODate = today(),
-): ProjektNachweis {
-  const project = data.projects.find((p) => p.id === projectId);
-  const rollen = data.roles.filter((r) => r.projectId === projectId);
-  const kontakte = data.contacts.filter((c) => c.projectId === projectId);
-  const docs = new Map(data.documents.filter((d) => d.projectId === projectId).map((d) => [d.id, d]));
-
-  const massgeblich = massgeblicheLaeufe(data, projectId);
-  const abgebrochene = massgeblich.filter((r) => r.status === 'abgebrochen').length;
-  const laeufe: ProjektLauf[] = massgeblich
-    .filter((run) => optionen.abgebrochene || run.status !== 'abgebrochen')
-    .map((run) => {
-      const doc = docs.get(run.documentId);
-      return {
-        run,
-        doc,
-        paketId: paketVon(data.documents, doc),
-        gewerk: doc?.gewerk?.trim() ?? '',
-        nw: terminnachweisGemerkt(run, project, rollen, kontakte, doc, heute),
-      };
-    });
-
-  const summen = leereSummen();
-  let groesster: { tage: number; run: PlanRun } | null = null;
-  const nichtErklaert = { laeufe: 0, tage: 0 };
-  for (const l of laeufe) {
-    summenAddieren(summen, l.nw);
-    if (l.nw.nichtErklaert) {
-      nichtErklaert.laeufe += 1;
-      nichtErklaert.tage += Math.abs(l.nw.nichtErklaert);
-    }
-    const gv = l.nw.gesamtverzug;
-    if (gv !== null && (!groesster || gv > groesster.tage)) groesster = { tage: gv, run: l.run };
-  }
-
-  /** Gruppiert die Läufe nach einem Schlüssel. */
-  const gruppieren = (schluesselVon: (l: ProjektLauf) => { schluessel: string; name: string }): VerzugGruppe[] => {
-    const gruppen = new Map<string, VerzugGruppe>();
-    for (const l of laeufe) {
-      const { schluessel, name } = schluesselVon(l);
-      let g = gruppen.get(schluessel);
-      if (!g) {
-        g = { schluessel, name, laeufe: 0, summen: leereSummen(), verzugstage: 0, groessterVerzug: null, groessterLauf: null };
-        gruppen.set(schluessel, g);
-      }
-      g.laeufe += 1;
-      summenAddieren(g.summen, l.nw);
-      const gv = l.nw.gesamtverzug;
-      if (gv !== null && (g.groessterVerzug === null || gv > g.groessterVerzug)) {
-        g.groessterVerzug = gv;
-        g.groessterLauf = l.run;
-      }
-    }
-    return [...gruppen.values()]
-      .map((g) => ({
-        ...g,
-        verzugstage: verzugstageVon(g.summen),
-        // Ein Lauf ohne Verzug ist nicht „der mit dem größten Verzug“.
-        groessterLauf: g.groessterVerzug !== null && g.groessterVerzug > 0 ? g.groessterLauf : null,
-      }))
-      .sort(gruppenVergleich);
-  };
-
-  const jePaket = gruppieren((l) => {
-    const paket = l.paketId ? data.documents.find((d) => d.id === l.paketId) : undefined;
-    return paket
-      ? { schluessel: paket.id, name: [paket.nummer, paket.titel].filter(Boolean).join(' · ') || 'Planpaket' }
-      : { schluessel: '', name: 'Ohne Planpaket' };
-  });
-  const jeGewerk = gruppieren((l) =>
-    l.gewerk ? { schluessel: l.gewerk.toLowerCase(), name: l.gewerk } : { schluessel: '', name: 'Ohne Gewerk' },
-  );
-
-  // Je Firma: je Ausführung über die Person, die die Funktion heute ausfüllt – je Funktion und Gewerk einmal gefragt
-  const firmaCache = new Map<string, { schluessel: string; name: string }>();
-  const firmaVon = (roleName: string, gewerk: string) => {
-    const k = `${roleName.trim().toLowerCase()}\u0000${gewerk.toLowerCase()}`;
-    let f = firmaCache.get(k);
-    if (!f) {
-      const id = kontaktFuerRolleUndGewerk(kontakte, rollen, roleName, gewerk);
-      const firma = (id ? kontakte.find((c) => c.id === id)?.firma : undefined)?.trim() ?? '';
-      f = firma
-        ? { schluessel: firma.toLowerCase(), name: firma }
-        : id
-          ? { schluessel: '\u0000ohne-firma', name: 'Ohne Firma' }
-          : { schluessel: '\u0000ohne-person', name: 'Ohne zuständige Person' };
-      firmaCache.set(k, f);
-    }
-    return f;
-  };
-  const firmen = new Map<string, VerzugGruppe & { laufIds: Set<ID> }>();
-  for (const l of laeufe) {
-    const ausfuehrung = new Map(l.nw.ausfuehrungen.map((a) => [a.schluessel, a]));
-    const gruppeFuer = (schluessel: string) => {
-      const a = ausfuehrung.get(schluessel);
-      const f = firmaVon(a?.roleName ?? '', l.gewerk);
-      let g = firmen.get(f.schluessel);
-      if (!g) {
-        g = { ...f, laeufe: 0, summen: leereSummen(), verzugstage: 0, groessterVerzug: null, groessterLauf: null, laufIds: new Set() };
-        firmen.set(f.schluessel, g);
-      }
-      g.laufIds.add(l.run.id);
-      return g;
-    };
-    for (const v of l.nw.verteilung) {
-      if (v.tage === 0) continue;
-      const g = gruppeFuer(v.schluessel);
-      if (v.seite) g.summen.seiten[v.seite] += v.tage;
-      else g.summen.seiteFehlt += v.tage;
-    }
-    for (const p of l.nw.posten) {
-      if (p.art === 'zeitgewinn' && p.gezaehlt > 0) gruppeFuer(p.schluessel).summen.zeitgewinn += p.gezaehlt;
-    }
-  }
-  const jeFirma = [...firmen.values()]
-    .map(({ laufIds, ...g }) => ({ ...g, laeufe: laufIds.size, verzugstage: verzugstageVon(g.summen) }))
-    .sort(gruppenVergleich);
-
-  return {
-    arbeitstage: zeitrahmen(project).arbeitstage,
-    laeufe,
-    abgebrochene,
-    summen,
-    verzugstage: verzugstageVon(summen),
-    groessterVerzug: groesster?.tage ?? null,
-    groessterLauf: groesster && groesster.tage > 0 ? groesster.run : null,
-    nichtErklaert,
-    jePaket,
-    jeGewerk,
-    jeFirma,
-  };
-}
-
-/* ------------------------------------------------------------------ */
 /* Zwischenspeicher je Lauf                                            */
 /* ------------------------------------------------------------------ */
 
@@ -1421,7 +1172,7 @@ const nachweisSpeicher = new WeakMap<PlanRun, Gemerkt>();
 /**
  * Terminnachweis eines Laufs, je Lauf-Objekt zwischengespeichert – für
  * Listen, die ihn für viele Läufe zugleich brauchen (Planlaufliste,
- * Projektübersicht, Verzug im Projekt). Er gilt, solange der Lauf dasselbe
+ * Projektübersicht). Er gilt, solange der Lauf dasselbe
  * Objekt ist (jede Änderung im Store erzeugt ein neues) und sich nichts
  * geändert hat, was der Nachweis liest (`Eingaben`, `rollenSignatur`,
  * `kontaktSignatur`). Gerechnet wird allein mit `terminnachweis` – es gibt
