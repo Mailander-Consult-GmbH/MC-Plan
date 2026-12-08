@@ -901,7 +901,7 @@ steht in den Schrittdetails unter der Funktion, mit dem Knopf „„…“ über
 Oben schaltet **Ablaufbild / Schritte und Fristen** auf eine **Tabelle** aller Schritte in der
 Reihenfolge des Ablaufbilds – gegliedert in *Standardverlauf*, *Abweichungen* und *Nicht
 erreichbar* – mit den Spalten *Nr.*, *Bezeichnung*, *Funktion*, *Frist* (die Überschrift nennt die
-Einheit wie im Kopf: Arbeitstage bzw. Kalendertage, projektübergreifend „Tage“) und *Nachweis*.
+Einheit: Arbeitstage) und *Nachweis*.
 Bezeichnung, Funktion, Frist und Nachweis lassen sich dort direkt ändern – Fristen etwa in einem
 Zug –, mit denselben Rückgängig-Schritten wie in den Schrittdetails; ein Klick auf *Nr.* öffnet den
 Schritt in den Schrittdetails, Schritte in parallelen Blöcken nennen Block und Zweig. Unter dem
@@ -919,7 +919,7 @@ mit noch nicht gespeicherten Änderungen (der Kopf sagt das), ebenso im *Individ
 eines Planlaufs. Der Dialog **Workflow drucken** fragt nach dem **Papierformat** – *A4 quer*,
 *A3 quer* (Vorgabe) oder *A2 quer* – und ob die **Tabelle der Schritte** mitkommt. Gedruckt werden
 im Kopf Name, Art des Workflows (etwa „Projektübergreifender Standard-Workflow“ oder
-„Projektvariante · …“), die Zählweise der Fristen, der Stand („Stand: mitgelieferte Fassung“, das
+„Projektvariante · …“), „Fristen in Arbeitstagen (AT)“, der Stand („Stand: mitgelieferte Fassung“, das
 Datum der letzten gespeicherten Änderung oder „Stand: im Editor geändert, noch nicht gespeichert“)
 und das Druckdatum, darunter die Beschreibung und das **Ablaufdiagramm** – dasselbe Bild wie in der
 Anlage des Pflichtenhefts, eingepasst in das gewählte Format; je größer das Papier, desto größer
@@ -929,8 +929,7 @@ Format, auf dem sie gut lesbar ist („… Gut lesbar ist sie ab A3 quer.“). D
 *Schritte und Fristen* – mit *Nr.*, *Bezeichnung* (dazu Block und Zweig, bei Entscheidungen die
 Antworten), *Funktion*, *Frist* mit ausgeschriebener Einheit, *Nachweis*, *E-Mail-Regeln* (kurz,
 etwa „Erledigt: E-Mail an die Zuständigen danach“) und *Hinweis zum Schritt*, ohne Termine. Die
-Einheit folgt der Ansicht: im Projekt dessen Zählweise (Arbeits- bzw. Kalendertage, im Bild „AT“
-bzw. „KT“), projektübergreifend „Tage“ mit dem Zusatz „Arbeits- oder Kalendertage nach Projekt“.
+Einheit ist überall Arbeitstage (im Bild „AT“) – im Projekt wie projektübergreifend.
 Das Papierformat gibt KaPlan dem Druckdialog vor; „Als PDF sichern“ übernimmt es.
 
 Mitgeliefert sind die drei vorgegebenen Ketten **VVBau ohne Prüfstatik**, **VVBau mit Prüfstatik**
@@ -1062,20 +1061,25 @@ Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
 
 * **Die Frist zählt ab dem tatsächlichen Eingang.** Sobald ein Schritt ansteht, erhält er einen
   **festen Eingang**: den Abschluss seines Vorgängers – nach einem parallelen Block den spätesten
-  Abschluss der Zweige –, beim ersten Schritt den Start. **Soll = Eingang + Frist**, wahlweise in
+  Abschluss der Zweige –, beim ersten Schritt den Start. **Soll = Eingang + Frist** in
   Arbeitstagen (Mo–Fr, ohne die hinterlegten Feiertage und freien Tage des Projekts – siehe
   [Projekteinstellungen](#projekteinstellungen); das Soll fällt mindestens auf den nächsten
-  Arbeitstag) oder Kalendertagen (Projekteinstellung *Zählweise*). Der erste Schritt erhält das *Eingang Soll* des Eintrags, falls
+  Arbeitstag). Der erste Schritt erhält das *Eingang Soll* des Eintrags, falls
   hinterlegt. Der feste Eingang ändert sich danach nicht mehr von selbst; unter *Anpassen* lässt er
   sich ändern, auf Wunsch samt dem Eingang der Nachfolger.
-* **Zählweise:** Was der Bereich an Fristen, Verzug und Abstand zum Soll zeigt, zählt in der
-  Zählweise des Projekts und schreibt die Einheit aus – „Frist: 15 Arbeitstage“, „5 Arbeitstage
-  überfällig“, „in 3 Kalendertagen“, „heute fällig“, „morgen fällig“: in Übersicht, Fristenliste,
+* **Ein erledigter Schritt behält sein Soll.** Beim Erledigen (auch Überspringen) wird sein Soll
+  festgehalten: Später eingetragene oder entfernte Feiertage und freie Tage verschieben nur noch
+  offene Schritte. Wird der Schritt wieder geöffnet oder durch einen Rücksprung zurückgesetzt, oder
+  ändern sich unter *Anpassen* sein Eingang oder seine Frist, rechnet er wieder nach der Regel.
+* **Zählweise:** Fristen zählen stets in **Arbeitstagen**; eine Wahl gibt es nicht mehr (Projekte,
+  die bis Fassung 19 in Kalendertagen rechneten, sind umgestellt, siehe
+  [Projekteinstellungen](#projekteinstellungen)). Was der Bereich an Fristen, Verzug und Abstand
+  zum Soll zeigt, schreibt die Einheit aus – „Frist: 15 Arbeitstage“, „5 Arbeitstage
+  überfällig“, „in 3 Arbeitstagen“, „heute fällig“, „morgen fällig“: in Übersicht, Fristenliste,
   Planlaufliste, Planlauf (auch frühere Durchläufe, Protokoll und das Feld *Frist* unter
-  *Anpassen*, beschriftet mit Arbeitstage bzw. Kalendertage), Terminnachweis, Export (Kurzfassung),
+  *Anpassen*), Terminnachweis, Export (Kurzfassung),
   `{{frist}}` und `{{verzug}}`, Workflow-Editor (Einheit im Feld *Frist*) und Workflow-Liste
-  („35 Arbeitstage im Standardverlauf“). Wo kein Projekt die Zählweise festlegt – bei den
-  projektübergreifenden Workflows –, steht „Tage (Arbeits- oder Kalendertage nach Projekt)“. Liegt
+  („35 Arbeitstage im Standardverlauf“) – auch bei den projektübergreifenden Workflows. Liegt
   zwischen heute und einem Soll kein Arbeitstag (ein Soll von Hand am Wochenende), nennt der Text
   das Datum („fällig am …“, „überfällig seit …“). Auch die Vorlaufzeit „fällig“ zählt so.
 * Künftige Schritte rechnen mit dem **voraussichtlichen Eingang** – erledigte Vorgänger mit ihrem
@@ -1086,7 +1090,7 @@ Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
   Freigabe-Nr. (die letzte Ausführung, die nicht übersprungen oder in Nacharbeit geschickt wurde;
   ohne Freigabe „kein Schritt mit Freigabe-Nr.“, „laut Prognose nicht erreicht“ oder bei einem
   beendeten Lauf „nicht erteilt“) – und das Ende einschließlich
-  Genehmigung und Versand; *Verzug gegenüber Basis* steht in der Zählweise des Projekts, „im Plan“
+  Genehmigung und Versand; *Verzug gegenüber Basis* steht in Arbeitstagen, „im Plan“
   bzw. „… früher“.
 * Ein Soll-Termin kann **manuell festgesetzt** werden und bildet dann die Basis für alle folgenden
   Schritte. Er bleibt auch stehen, solange der Schritt nicht im aktuellen Verlauf liegt (andere
@@ -1142,11 +1146,13 @@ Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
 * Jede vorbereitete E-Mail wird am Schritt als **Erinnerung** vermerkt („E-Mail vorbereitet am … an
   …“, das Datum zweistellig als TT.MM.JJJJ). Die Karte **Protokoll** führt alle Änderungen am Lauf – wer wann einen Schritt erledigt,
   wieder geöffnet, angepasst, eine Person gewählt oder eine E-Mail vorbereitet hat, Rücksprünge,
-  geänderte Arbeitstage, Feiertage oder Eingang Soll (an den Läufen, deren Termine sich dadurch
+  geänderte Feiertage, freie Tage oder Eingang Soll (an den Läufen, deren Termine sich dadurch
   verschieben – nicht an einem Lauf, der mit derselben Änderung erst beginnt, etwa mit einem neuen
   Index; geänderte freie Tage in einer Zeile je Speichern, bis zu drei Tage mit Datum, mehr
   gegliedert wie die Liste der Einstellungen – etwa „Projekt: 17 freie Tage ergänzt: Feiertage 2026
-  und 2027“ oder „… ergänzt: Zeitraum 23.12.2026 bis 08.01.2027, 03.03.2027“), einen berichtigten Index („Index des Planlaufs berichtigt: A → B“) und die Ablösung
+  und 2027“ oder „… ergänzt: Zeitraum 23.12.2026 bis 08.01.2027, 03.03.2027“, mit Bezeichnung
+  „Zeitraum „Sperrpause“ …“), einen berichtigten Index („Index des Planlaufs berichtigt: A → B“) und die Ablösung
+
   durch einen neuen Index („Planlauf ersetzt durch Index … (Planänderung)“) –, neueste zuerst;
   berechnete Termine erscheinen dort nicht.
 * Ein Lauf kann mit Begründung **abgebrochen** werden – wahlweise **ersatzlos** oder mit **neuem
@@ -1219,7 +1225,7 @@ Start festgehaltenen Plan mit Fristen und geplantem Ende – und rechnet ihn ein
 Planer, Prüfer, Auftraggeber oder PLM, vorbelegt aus der Funktion des Schritts. Der Gesamtverzug
 zerfällt in Posten je Ausführung: Fristüberschreitung, Nacharbeit (der Weg nach einer Antwort, die
 zu Nacharbeit führt, oder eine erneute Bearbeitung), Planänderung, Soll von Hand, Übergabelücke,
-erster Termin verschoben und Zeitgewinn. Ein paralleler Block zählt als Ganzes: nur sein Verzug
+erster Termin verschoben und Zeitgewinn, dazu **Kalender geändert**. Ein paralleler Block zählt als Ganzes: nur sein Verzug
 gegenüber dem längsten Zweig des Basisplans, verteilt auf genau einen maßgeblichen Zweig; was
 darüber hinausgeht, hat der Puffer aufgefangen. Beginnt der Workflow mit einem parallelen Block und
 hat der Eintrag ein Eingang Soll, werden die Zweiganfänge – wie sonst der erste Schritt – an ihrem
@@ -1233,8 +1239,16 @@ Schritt des Regelwegs vorbei (Antwort ohne Nacharbeit, die ihn überspringt, ode
 Block nach vorn), zählt dessen Frist aus dem Basisplan als Zeitgewinn („Schritt „…“ des Basisplans
 entfällt“), ein ganz ausgelassener Block mit seiner geplanten Dauer – nicht bei abgebrochenen
 Läufen. Bei laufenden Läufen geht die Prognose bis zum Ende
-ein. Es gilt Gesamtverzug = Summe der Seiten + Seite fehlt − Zeitgewinn; ein Rest erscheint als
-*Nicht erklärt*.
+ein. **Kalender geändert** ist die Verschiebung, weil sich die Feiertage oder freien Tage des
+Projekts seit dem Basisplan geändert haben: Das Ende des Basisplans wird dafür mit den heutigen
+freien Tagen nachgerechnet und mit dem beim Erledigen festgehaltenen Soll erledigter Schritte
+verrechnet – übrig bleibt, was die Änderung an offenen Schritten verschiebt (negativ: früher). Der
+Posten wird keiner Seite zugerechnet, gilt aber als erklärt; er steht als eigene Kennzahl in der
+Übersicht der Karte („Kalender geändert“, nur wenn es ihn gibt), als Posten „Freie Tage des
+Projekts seit dem Basisplan geändert – keiner Seite zugerechnet“ und in Excel und PDF. „Basis neu
+festlegen …“ braucht es dafür nicht. Es gilt Gesamtverzug = Summe der Seiten + Seite fehlt −
+Zeitgewinn + Kalender geändert; ein Rest erscheint als *Nicht erklärt* (etwa wenn seit dem
+Basisplan ein Schritt des Basisplans entfiel).
 
 Die **Ursache der Nacharbeit** lässt sich je Entscheidung einer Seite zuordnen, mit **Zuordnen …**
 der Verzug einer Ausführung von Hand auf die Seiten verteilen (Grund Pflicht) und mit **Basis neu
@@ -1243,7 +1257,10 @@ festlegen …** der Basisplan erneuern (Grund Pflicht). **Nachweis als Excel** g
 zuerst im Dialog *Terminnachweis als PDF*, welche Kapitel hinein sollen (leere stehen nicht zur
 Wahl; abgewählte bleiben abgewählt, solange die Seite offen ist), und öffnet mit **PDF erstellen**
 den Druckdialog (A4 quer, Dateiname wie die Excel-Datei, oben rechts auf jeder Seite das Logo von
-Mailänder Consult): oben der Nachweis wie in der Karte – *Übersicht* (Kennzahlen, Hinweise),
+Mailänder Consult). Im Kopf stehen immer – auch ohne das Kapitel *Übersicht* – Projekt, Eintrag
+und Stand sowie Basisplan (Tag der Festlegung, geplantes Ende), Ende bzw. voraussichtliches Ende
+und Gesamtverzug („Basisplan vom … · geplantes Ende … · Ende voraussichtlich … · Gesamtverzug …“;
+ohne Basisplan „Ohne Basisplan“). Darunter der Nachweis wie in der Karte – *Übersicht* (Kennzahlen, Hinweise),
 *Verzug je Ausführung* mit denselben Abzeichen (aufgefangene Posten und Zeitgewinne auf Wunsch,
 vorgewählt, wenn sie in der Karte aufgeklappt sind), *Ursache der Nacharbeit* und *Basisplan* –,
 darunter die Tabellen *Ausführungen*, *Erinnerungen* und *Protokoll*; gestaltet wie der PDF-Export
@@ -1254,10 +1271,10 @@ Der **Terminrechner** (Seitenleiste, unter *Projekte*) rechnet mit den Regeln de
 Fristen ab Eingang, parallele Zweige, Rücksprünge und Nachreichungen –, ohne einen Lauf anzulegen:
 **Rückwärts** vom Termin auf der Baustelle bis zur spätesten Übergabe des Planers (bzw. zum
 spätesten Start des Planlaufs, wenn der Workflow nicht mit *Eingang PLM* beginnt), **Vorwärts** vom
-Eingang der Planung bzw. Start bis zum Ende des Planlaufs. Eingaben: Projekt (Arbeitstage,
-Feiertage und freie Tage des Projekts; ohne Projekt Mo–Fr, in Arbeitstagen ohne die gesetzlichen
-Feiertage Baden-Württembergs – abschaltbar mit „Gesetzliche Feiertage Baden-Württemberg
-überspringen“, auch im Druck benannt), Workflow (übergreifend und Projektvarianten),
+Eingang der Planung bzw. Start bis zum Ende des Planlaufs. Fristen zählen in Arbeitstagen. Eingaben: Projekt (Feiertage
+und freie Tage des Projekts; ohne Projekt Mo–Fr ohne die gesetzlichen Feiertage
+Baden-Württembergs – „Ohne Projekt: Fristen in Arbeitstagen (Mo–Fr), Feiertage Baden-Württemberg
+arbeitsfrei“, auch im Druck benannt), Workflow (übergreifend und Projektvarianten),
 Richtung, Datum, Fristen, ein **Szenario** (Antwort je Entscheidung im ersten Durchlauf, Vorgabe
 der Standardverlauf) und wahlweise ein **Zielschritt** statt des Endes. Die Zwischenergebnisse
 nennen je Schritt Eingang und Fristende, auf dem kritischen Weg „spätestens“, für die übrigen den
@@ -1272,8 +1289,8 @@ vorwärts ohne „späteste“; liegen bis zur eingegebenen Übergabe nur noch W
 „Bis zur Übergabe liegt kein Arbeitstag mehr – …“; bei einer Frist von einem Tag „… bleibt nicht
 einmal 1 Arbeitstag.“) – und nennt Übergabe und frühestes Ende, wenn der Planer ab
 heute die volle Frist bekommt („Bei voller Frist ab heute: Übergabe am …, Ende des Planlaufs
-frühestens am …“; `planerstellungKnapp` in `domain/terminrechner.ts`). Bei Arbeitstagen zählt die
-verbleibende Zeit in Arbeitstagen ab heute. Das Ergebnis lässt sich drucken – mit diesen Hinweisen.
+frühestens am …“; `planerstellungKnapp` in `domain/terminrechner.ts`). Die verbleibende Zeit zählt
+in Arbeitstagen ab heute. Das Ergebnis lässt sich drucken – mit diesen Hinweisen.
 
 ### Fristen & Erinnerungen
 Ein eigener Menüpunkt direkt unter **Übersicht** (Symbol Uhr, auch in der eingeklappten
@@ -1287,7 +1304,7 @@ Projekte“ bzw. „Anstehende Prozessschritte aller Projekte – keines ist mar
 **alle anstehenden Schritte** – bei parallelen Zweigen mehrere je Planlauf –, gefiltert nach
 *Alle / Überfällig / Fällig / Im Plan* (die Zahlen zählen, was die übrigen Filter übrig lassen).
 Ein Schritt gilt als *fällig*, sobald bis zu seinem Soll höchstens die Vorlaufzeit „fällig“ der
-Projekteinstellungen bleibt – gezählt wie die Fristen in Arbeits- bzw. Kalendertagen. Der
+Projekteinstellungen bleibt – gezählt wie die Fristen in Arbeitstagen. Der
 Statusfilter lässt sich über die Adresse vorwählen (`#/planlauf/fristen/ueberfaellig`,
 `…/faellig`, `…/geplant`; `#/planlauf/fristen` zeigt alle) – so öffnen die Kacheln der Übersicht
 die Liste mit genau den Schritten, die sie zählen.
@@ -1304,8 +1321,8 @@ die Liste mit genau den Schritten, die sie zählen.
   Schritt, Planlauf, Plannummer und -titel, Projektnummer und -name, Funktion, Gewerk, Person und
   Firma. Ohne Treffer heißt es „Kein Schritt gefunden“.
 * Jede Zeile nennt Schritt und Planlauf (mit Projektnummer, wenn nicht nach Projekt gegliedert),
-  Funktion mit Seite und Person, Gewerk, Soll-Termin mit Abstand in der Zählweise des Projekts
-  („5 Arbeitstage überfällig“, „in 3 Kalendertagen“), Status und die letzte vorbereitete E-Mail;
+  Funktion mit Seite und Person, Gewerk, Soll-Termin mit Abstand in Arbeitstagen
+  („5 Arbeitstage überfällig“, „in 3 Arbeitstagen“), Status und die letzte vorbereitete E-Mail;
   der **Erledigt-Haken** ist derselbe wie in der Planlaufliste.
 * **Mehrfachauswahl:** Über die Kästchen lassen sich Schritte wählen – auch aus mehreren
   Projekten. **Erinnern …** schreibt je Person **eine** Sammel-E-Mail mit ihren gewählten
@@ -1321,7 +1338,7 @@ Schritt, Frist und Empfänger ersetzt (`{{verzug}}` nennt die Einheit, etwa „5
 (`mailto:`, also das eingerichtete Standardprogramm); jede vorbereitete E-Mail wird am Schritt vermerkt. Ein Wechsel der Vorlage füllt
 Betreff und Nachricht neu, ein von Hand eingetragener Empfänger bleibt stehen; fehlt jede Vorlage,
 verweist der Dialog auf **Vorlagen › E-Mail-Vorlagen**. `{{frist}}` nennt den Abstand zum Soll
-mit Einheit in der Zählweise des Projekts („in 3 Arbeitstagen“, „5 Arbeitstage überfällig“).
+mit Einheit in Arbeitstagen („in 3 Arbeitstagen“, „5 Arbeitstage überfällig“).
 Stehen bei einer Person mehrere Schritte an, entsteht eine **Sammel-E-Mail** (Vorlage
 *Sammelerinnerung*, Platzhalter `{{liste}}` und `{{anzahl}}`). Sie passt für ein und für mehrere
 Projekte: `{{projekte}}` lautet „im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)“ bzw. „in den
@@ -1617,46 +1634,57 @@ schmalen Fenster verkleinert sie die Blätter.
 ### Projekteinstellungen
 **Projektdaten** (Projektnummer, G-Nummer, Beschreibung) und **Stammdaten** (siehe
 [Projekte](#projekte)), die Karte **Fristenrechnung** (Grundlage der Soll-Termine und der Ampel:
-*Zählweise* „In Arbeitstagen rechnen (Mo–Fr, ohne Feiertage)“, *Vorlaufzeit „fällig“* – die
-Beschriftung nennt die Einheit, Arbeitstage bzw. Kalendertage, denn sie zählt wie die Fristen –
-und *Feiertage und freie Tage*, siehe unten), die Karte **E-Mails** mit den Absenderangaben und
+Fristen zählen stets in Arbeitstagen – Mo–Fr ohne Feiertage und freie Tage –, *Vorlaufzeit
+„fällig“* in Arbeitstagen und *Feiertage und freie Tage*, siehe unten), die Karte **E-Mails** mit den Absenderangaben und
 dem Verweis auf die Vorlagen sowie – wie im Reiter *Planläufe* – der **Export**. Unten stehen die Karten **Projekt archivieren** (mit **Archivieren**;
 sie steht nur, wenn es etwas zu archivieren gibt – das Projekt also nicht schon archiviert und dem
 Projektregister bekannt ist, siehe [Gemeinsame Projekte](#gemeinsame-projekte)) und
-**Projekt löschen** (danach erscheint die Projektliste). Die
+**Projekt löschen** (danach erscheint die Projektliste). Eine Wahl zwischen Arbeits- und
+Kalendertagen gibt es seit Fassung 20 nicht mehr: Projekte, die bis dahin in Kalendertagen
+rechneten, stellt KaPlan beim ersten Laden auf Arbeitstage um – die Soll-Termine offener Schritte
+laufender Planläufe werden neu gerechnet, erledigte behalten ihr Soll, der Basisplan bleibt (den
+Unterschied zeigt der Terminnachweis), und im Protokoll jedes laufenden Planlaufs steht „Projekt:
+Fristen jetzt in Arbeitstagen statt Kalendertagen – …“. Einmalig erscheint oben die Leiste
+**Fristen jetzt in Arbeitstagen.** mit den umgestellten Projekten und **Verstanden**. Die
 **E-Mail-Texte** (Betreff und Text) werden projektübergreifend unter
 **Einstellungen › Vorlagen** in der Seitenleiste gepflegt; dort liegen auch die Excel-Vorlagen für die Importe.
 
-**Feiertage und freie Tage.** Wer in Arbeitstagen rechnet, braucht die Feiertage – sonst zählen sie
+**Feiertage und freie Tage.** Fristen zählen in Arbeitstagen, dafür braucht es die Feiertage – sonst zählen sie
 als Arbeitstage, und die Soll-Termine fallen zu früh. Es gelten immer die **gesetzlichen Feiertage
 Baden-Württembergs** (Neujahr, Heilige Drei Könige, Karfreitag, Ostermontag, Tag der Arbeit,
 Christi Himmelfahrt, Pfingstmontag, Fronleichnam, Tag der Deutschen Einheit, Allerheiligen, 1. und
 2. Weihnachtsfeiertag; die beweglichen nach der Osterformel). Die Liste steht je Jahr, Feiertage mit
 Namen („06.01. Heilige Drei Könige“), eingetragene Zeiträume zusammengefasst und blau („23.12.2026 –
-08.01.2027 frei (10 Tage)“); jeder Eintrag lässt sich mit dem Kreuz entfernen, ein Zeitraum als
+08.01.2027 frei (10 Tage)“, mit Bezeichnung „14.12.2026 – 18.12.2026 frei: Sperrpause (5 Tage)“);
+jeder Eintrag lässt sich mit dem Kreuz entfernen, ein Zeitraum als
 Ganzes (die Feiertage darin bleiben); per Tastatur geht der Fokus danach an das nächste Kreuz.
 * **Feiertage übernehmen …** – Dialog mit den Jahren (laufendes bis drittes folgendes, vorgewählt
   das laufende und das nächste); er zeigt jeden Feiertag mit Wochentag und Stand („wird ergänzt“,
   „schon eingetragen“, „Samstag – zählt ohnehin nicht“) und darunter **Was sich verschiebt**: die
   offenen Schritte laufender Planläufe des Projekts, die damit ein anderes Soll bekommen (bisher →
-  neu), dazu die Zahl erledigter Schritte mit neuem Soll. Im Terminnachweis wird eine solche
-  Verschiebung keiner Seite zugerechnet: Das Ende des Basisplans bleibt stehen, der Unterschied
-  erscheint als „Nicht erklärt“, bis jemand dort „Basis neu festlegen …“ wählt; frühere Durchläufe
-  eines Schritts zeigen ihn als „Kalender geändert“. Übernehmen ist eine Änderung mit einer Zeile im
-  Protokoll jedes laufenden Planlaufs.
+  neu); erledigte Schritte behalten ihr Soll. Im Terminnachweis wird eine solche
+  Verschiebung keiner Seite zugerechnet, aber erklärt – als eigener Posten „Kalender geändert“
+  (siehe [Terminnachweis](#terminnachweis)); „Basis neu festlegen …“ braucht es dafür nicht.
+  Übernehmen ist eine Änderung mit einer Zeile im Protokoll jedes laufenden Planlaufs.
 * **Zeitraum hinzufügen …** – „Von“ und „Bis“ (für einen Tag „Bis“ leer lassen), etwa für eine
-  Betriebsruhe; eingetragen werden die Tage von Montag bis Freitag, mit derselben Vorschau. Ob ein
-  solcher Zeitraum die Fristen tatsächlich verlängert, entscheidet, wer ihn einträgt – KaPlan trägt
-  nichts von selbst ein.
+  Sperrpause, und eine freiwillige **Bezeichnung** (höchstens 80 Zeichen); eingetragen werden die
+  Tage von Montag bis Freitag, mit derselben Vorschau. Die Bezeichnung steht in der Liste hinter
+  „frei:“ (Zeiträume, die aneinanderstoßen, nennen beide, mit „ · “ verbunden) und entfällt mit
+  dem letzten ihrer Tage. Sind es mehr als 30 Arbeitstage, fragt **Langen Zeitraum eintragen?**
+  nach („Stimmen „Von“ und „Bis“, auch das Jahr?“ – **Eintragen** oder **Zurück**), gegen einen
+  Tippfehler im Jahr. Ob ein solcher Zeitraum die Fristen tatsächlich verlängert, entscheidet, wer
+  ihn einträgt – KaPlan trägt nichts von selbst ein.
 * Ein **neues Projekt** (*Neues Projekt*, *Übernehmen in Planlaufmanagement*) und die Demodaten
   beginnen mit den Feiertagen des laufenden und der zwei folgenden Jahre. Vorhandene Projekte
-  ändert KaPlan nicht still – das verschöbe laufende Planläufe. Fehlt einem Projekt, das in
-  Arbeitstagen rechnet, für das laufende oder nächste Jahr jeder Feiertag, weist ein Hinweis in den
+  ändert KaPlan nicht still – das verschöbe laufende Planläufe. Fehlt einem Projekt für das
+  laufende oder nächste Jahr jeder Feiertag, weist ein Hinweis in den
   Projekteinstellungen und oben im Reiter *Planläufe* darauf hin („Für 2026 und 2027 sind keine
   Feiertage eingetragen – …“, mit *Feiertage übernehmen …*).
 * Gespeichert werden die Tage im vorhandenen Feld der Projekteinstellungen (`settings.feiertage`),
-  nur Montag bis Freitag; einen Zeitraum gibt es nur in der Anzeige. Sicherung und Abgleich führen
-  das Feld wie bisher als Teil der Einstellungen.
+  nur Montag bis Freitag; einen Zeitraum als Datensatz gibt es nicht – er entsteht in der Anzeige
+  aus aufeinanderfolgenden Tagen. Seine Bezeichnung steht am ersten Tag in
+  `settings.freieTageNamen` (Tag → Bezeichnung). Sicherung und Abgleich führen beide Felder als
+  Teil der Einstellungen.
 Im Editor erscheinen Platzhalter als farbige **Bausteine** mit verständlicher Beschriftung
 („Anrede“, „Plannummer“, „Soll-Termin“, „SharePoint Eingang“ …) statt als `{{schluessel}}`;
 gespeichert wird weiterhin der Text mit `{{schluessel}}`. Farbige Knöpfe unter
@@ -2573,7 +2601,8 @@ src/
         ablauf.ts    Ablaufverfolgung – die einzige Auflösung der Ziele, parallele Blöcke
                      (samt Namen), Zweige, Ausstiege, Rücksprünge, anstehende Schritte,
                      Einfügestellen
-        zaehlweise.ts  Zählweise der Fristen (Arbeits- oder Kalendertage nach Projekt): Zählen,
+        zaehlweise.ts  Zählweise der Fristen (stets Arbeitstage): Zählen,
+
                      Texte mit Einheit („5 Arbeitstage überfällig“), Vorlaufzeit „fällig“,
                      Verzug gegenüber der Basis (basisVerzugText)
         feiertage.ts Freie Tage eines Projekts: Vorgabe für neue Projekte, Zeiträume, Anzeige,

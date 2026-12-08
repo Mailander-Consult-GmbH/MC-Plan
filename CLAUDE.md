@@ -476,7 +476,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Zweig weiter, außerhalb des Blocks ist es ein Ausstieg, in einem anderen Zweig unzulässig; ein
     Ziel auf einen Blockschritt betritt den ganzen Block,
   * `domain/engine.ts` Soll-Termine ab dem tatsächlichen Eingang (`recalcSollDaten`; ein von Hand
-    gesetztes Soll bleibt auch außerhalb des Verlaufs stehen, `sollManuell` gibt es nur mit Datum),
+    gesetztes Soll bleibt auch außerhalb des Verlaufs stehen, `sollManuell` gibt es nur mit Datum;
+    ein erledigter bzw. übersprungener Schritt hält sein Soll fest, `RunStep.sollFest` – geänderte
+    freie Tage verschieben nur offene Schritte; Wieder öffnen, Rücksprung und ein geänderter
+    Eingang oder eine geänderte Frist in `aenderungenAufLauf` nehmen es zurück),
     Rücksprung mit Historie, Ampel, Verzug, gewichteter Fortschritt, To-Dos, Zuständigkeiten
     (`rolleFuerSchritt`: welche Funktion ein Schritt meint – die des Gewerks, ersatzweise die
     übergreifende, ohne Blick auf die Besetzung; danach richtet sich die Seite im Terminnachweis.
@@ -488,11 +491,16 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `rolleDesGewerks` – auch in `funktionenFuerGewerk` und `seiteFuerSchritt`); gespeichert wird es
     in der Schreibweise der Gewerkeliste (`gewerkWieInListe` – Eintragsdialog, Paket,
     Sammelaktion, Import),
-  * `domain/zaehlweise.ts` Zählweise der Fristen (Projekteinstellung `fristenInArbeitstagen`):
+  * `domain/zaehlweise.ts` Zählweise der Fristen – seit Fassung 20 **stets Arbeitstage** (Mo–Fr
+    ohne die freien Tage des Projekts, ohne Projekt ohne freie Tage); eine Wahl gibt es nicht mehr,
+    `fristenInArbeitstagen` bleibt im Datenmodell und ist stets wahr (`arbeitstageFassung20` in
+    `store/storage.ts` stellte Projekte in Kalendertagen um, mit der einmaligen Hinweisleiste
+    „Fristen jetzt in Arbeitstagen.“ – `zaehlweiseUmgestellt` im Store); Kalendertage nicht wieder
+    einführen, ohne dass es verlangt wird:
     **die einzige Stelle, die Fristen, Verzug und Abstand zum Soll für die Anzeige zählt und
-    beschriftet** – `tage`, `tageText` („5 Arbeitstage“), `relativText` („in 3 Kalendertagen“,
-    „heute fällig“), `verzugBisHeute`, `tageEinheit` (ohne Projekt „Tage“ mit `NACH_PROJEKT`) und
-    die Vorlaufzeit „fällig“ (`vorlaufVon`, gezählt in derselben Zählweise; `ampelFuerSchritt`
+    beschriftet** – `tage`, `tageText` („5 Arbeitstage“), `relativText` („in 3 Arbeitstagen“,
+    „heute fällig“), `verzugBisHeute`, `tageEinheit` und
+    die Vorlaufzeit „fällig“ (`vorlaufVon`, gezählt in Arbeitstagen; `ampelFuerSchritt`
     nimmt sie), dazu der Verzug gegenüber der Basis (`basisVerzugText`: „im Plan“, „… früher“). Jede Anzeige schreibt die Einheit aus; `relativeLabel` in `src/shared/dates.ts`
     bleibt fachfrei (Kalendertage ohne Einheit) und wird im Planlaufmanagement nicht verwendet,
   * `domain/feiertage.ts` freie Tage eines Projekts (`settings.feiertage`, gespeichert nur Tage
@@ -502,20 +510,28 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     „Übernehmen in …“, Demodaten); vorhandene Projekte werden nie still ergänzt, das verschöbe
     laufende Planläufe – dafür der Hinweis `fehlendeFeiertagsjahre` (`FeiertageHinweis`) und der
     Dialog „Feiertage übernehmen …“. Was eine Änderung verschiebt, rechnet allein
-    `verschiebungenDurchFreieTage` (mit `recalcRun`, wie der Store danach). Einen Zeitraum gibt es
-    nur in der Anzeige (`freieTageGliedern`) – kein eigenes Datenfeld. Die Bausteine stehen in
+    `verschiebungenDurchFreieTage` (mit `recalcRun`, wie der Store danach; erledigte Schritte
+    behalten ihr Soll). Einen Zeitraum als Datensatz gibt es nicht – die Anzeige fasst die Tage
+    zusammen (`freieTageGliedern`); nur seine freiwillige Bezeichnung steht am ersten Tag in
+    `settings.freieTageNamen` (Tag → Bezeichnung, `namenBereinigen` lässt die fehlender Tage
+    fallen). Die Bausteine stehen in
     `components/FreieTage.tsx` (`FreieTageFeld`, `FeiertageHinweis`, Dialoge mit **einem**
-    `updateProject`); das Änderungsprotokoll schreibt je Speichern eine Zeile „Projekt: …“
-    (`freieTageText` in `domain/protokoll.ts`),
+    `updateProject`; „Zeitraum hinzufügen“ fragt ab mehr als 30 Arbeitstagen nach,
+    `LANGER_ZEITRAUM`); das Änderungsprotokoll schreibt je Speichern eine Zeile „Projekt: …“
+    (`freieTageText` in `domain/protokoll.ts`, mit der Bezeichnung),
   * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen,
   * `domain/simulation.ts` Prognose, Basisplan und Rückwärtsrechnung – erledigt die Schritte mit
     `schrittStatusSetzen` und rechnet mit `recalcSollDaten`, also ohne eigene Regeln,
   * `domain/nachweis.ts` Terminnachweis (Verzug gegenüber dem Basisplan je Seite; ein Eingang
     Soll vor dem Start des Laufs zählt dort ab dem Start, `abStart` – so rechnet der Basisplan;
-    endet er schon mit dem ersten Schritt, wird am Eingang Soll selbst gemessen). Der Nachweis
+    endet er schon mit dem ersten Schritt, wird am Eingang Soll selbst gemessen). Geänderte
+    freie Tage sind der Posten **„Kalender geändert“** (`kalender`, `kalenderLauf`) – keiner Seite
+    zugerechnet, aber erklärt: das Ende des Basisplans mit den heutigen freien Tagen nachgerechnet,
+    verrechnet mit dem festgehaltenen Soll erledigter Ausführungen (`sollFest`); Gesamtverzug =
+    Seiten + Seite fehlt − Zeitgewinn + Kalender geändert, ein Rest ist `nichtErklaert`. Der Nachweis
     eines Laufs ist je Lauf zwischengespeichert (`terminnachweisGemerkt`, `terminnachweisImBestand`;
     gilt, solange der Lauf dasselbe Objekt ist und sich nichts geändert hat, was der Nachweis liest:
-    Zählweise und freie Tage des Projekts, Eingang Soll und Gewerk des Eintrags, der Tag – `Eingaben`
+    freie Tage des Projekts, Eingang Soll und Gewerk des Eintrags, der Tag – `Eingaben`
     –, Bezeichnung, Gewerk und Seite der Funktionen und Kennung, Name und Firma der Kontakte –
     `rollenSignatur`, `kontaktSignatur`; liest der Nachweis ein weiteres Feld, gehört es dorthin);
     daraus liefert `laufTermineImProjekt` Freigabe, Ende und Verzug ggü. Basis für die Termine
@@ -567,8 +583,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Löschvermerke), zuletzt über Projekt, Name und Gewerk; fehlende Gewerke ergänzt er nur, wenn
     sie mit dem Übernommenen hereinkommen (`verweiseBereinigen` – dann auch ein vorher gelöschtes,
     etwa mit einem als Kopie übernommenen Projekt),
-  * `domain/terminrechner.ts` Terminrechner über `simulieren`/`rueckwaerts` (ohne Projekt in
-    Arbeitstagen mit den Feiertagen Baden-Württembergs, abschaltbar; mit Projekt dessen freie Tage),
+  * `domain/terminrechner.ts` Terminrechner über `simulieren`/`rueckwaerts` (in Arbeitstagen:
+    ohne Projekt mit den Feiertagen Baden-Württembergs, mit Projekt dessen freie Tage),
   * `domain/mailRegeln.ts` E-Mail-Regeln der Workflows (`MailRegel` in `types.ts`): Regeln stehen
     am Schritt (`mails`, „anstehen“ bzw. „abschluss“) und – für verschiedene E-Mails je Ausgang
     einer Entscheidung – an der Antwort (`Antwort.mails`), nicht als Verweis auf eine Antwort-ID
@@ -621,7 +637,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Druckfassung eines Workflows, „Drucken / PDF …“ an der Karte und im Editor, Dialog
     `components/WorkflowDruck.tsx`: Papierformat A4/A3/A2 quer – in `@page` als Maße in mm, „A2“
     kennen die Browser dort nicht –, Tabelle der Schritte in der Reihenfolge `bildFolge`; die
-    Einheit folgt der Zählweise der Ansicht, projektübergreifend „Tage“ mit `NACH_PROJEKT`; wie groß
+    Fristen stehen in Arbeitstagen („Fristen in Arbeitstagen (AT)“, `ZAEHLWEISE_TEXT`); wie groß
     die Schrift im eingepassten Bild wird, sagt `diagrammSchriftPt` – der Dialog warnt unter
     `SCHRIFT_LESBAR_PT`) und `domain/plancodierung.ts` (Kataloge, Regel je Stelle nur als Text
     im Editor – `pruefRegelText` –, Druckfassung; gegen das Schema geprüft wird eine Codierung der
