@@ -870,8 +870,6 @@ function migriere(daten: AppData): AppData {
         gNummer: p.gNummer ?? '',
         stammdaten: { ...leereStammdaten(), ...(p.stammdaten ?? {}) },
         settings,
-        // Fassung 20 – R-8/R-9/A-46/A-54: Kapitelschlüssel, Kapitelverweise, berichtigte Sätze der Vorlagen
-        ...(p.pflichtenheft ? { pflichtenheft: pflichtenheftFassung20(p.pflichtenheft, (daten.version ?? 0) < 20) } : {}),
       };
     }),
     // Fassung 18: Art der Funktion
@@ -1006,6 +1004,8 @@ function migriere(daten: AppData): AppData {
   gehoben = gewerkeWieInListeFassung20(gehoben, daten.gewerke ?? []);
   // Fassung 20 – R-13: „PLV – Planverzeichnis“ statt „PV“ im Katalog „Planart“ der Pflichtenhefte
   gehoben = planverzeichnisPlvFassung20(gehoben);
+  // Fassung 20 – R-8, R-9, A-46, A-54: Kapitelschlüssel, Kapitelverweise und berichtigte Sätze im Pflichtenheft
+  gehoben = pflichtenheftFassung20Bestand(gehoben, (daten.version ?? 0) < 20);
   // Fassung 20 – G-2e, A-53, R-26: mitgelieferte Vorlagen ohne Grußformel, mit Freigabe-Nr., ein Projekt je Sammel-E-Mail
   gehoben = vorlagenOhneGruss(gehoben);
   // Fassung 20 – R-41: „Rückmeldung mit Prüfvermerken“ an den E-Mail-Regeln der Schritte „Rückmeldung an Planer“
@@ -1239,6 +1239,25 @@ function planverzeichnisPlvFassung20(daten: AppData): AppData {
     if (!anders || !p.pflichtenheft) return p;
     geaendert = true;
     return { ...p, pflichtenheft: { ...p.pflichtenheft, plancodierung: { ...pc, kategorien } } };
+  });
+  return geaendert ? { ...daten, projects } : daten;
+}
+
+/**
+ * Fassung 20 – R-8, R-9, A-46, A-54: jedes Pflichtenheft über
+ * `pflichtenheftFassung20` (domain/pflichtenheft.ts) – feste Schlüssel der
+ * Abschnitte, mit `berichtigen` (Umstieg von einer früheren Fassung) die
+ * Kapitelverweise als Platzhalter und die berichtigten Sätze, wo sie noch
+ * wörtlich stehen. Idempotent: Ohne Änderung kommt derselbe Bestand zurück.
+ */
+function pflichtenheftFassung20Bestand(daten: AppData, berichtigen: boolean): AppData {
+  let geaendert = false;
+  const projects = daten.projects.map((p) => {
+    if (!p.pflichtenheft) return p;
+    const pflichtenheft = pflichtenheftFassung20(p.pflichtenheft, berichtigen);
+    if (pflichtenheft === p.pflichtenheft) return p;
+    geaendert = true;
+    return { ...p, pflichtenheft };
   });
   return geaendert ? { ...daten, projects } : daten;
 }
