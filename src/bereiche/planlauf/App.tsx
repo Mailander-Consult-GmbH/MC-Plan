@@ -19,7 +19,7 @@ import { Card, ConfirmDialog, EmptyState } from '../../shared/ui';
 import { EIGENE_ROLLE } from './domain/types';
 import { Icon } from '../../shared/icons';
 import { KaPlanLogo, KaPlanZeichen, MailaenderLogo } from '../../shared/logos';
-import { Einblenden, NavAktiv } from '../../shared/bewegung';
+import { Aufspringen, Einblenden, NavAktiv } from '../../shared/bewegung';
 import { BereichWechsel } from '../../shell/BereichWechsel';
 import { SicherungEinspielenDialog, SicherungWaehlen, type Sicherung } from './components/SicherungEinspielen';
 import { Hinweisleisten } from './components/Hinweisleisten';
@@ -39,7 +39,7 @@ const ZURUECK_TITEL: Record<LaufHerkunft | 'uebersicht', string> = {
 };
 
 export function App() {
-  const { data, zuruecksetzen, ladeZustand, setBearbeiter } = useStore();
+  const { data, zuruecksetzen, ladeZustand, setBearbeiter, toggleMarkiert } = useStore();
   const toast = useToast();
   const [route, navigate] = useRoute();
   // Eine neue Seite beginnt oben – ein Reiterwechsel nicht (src/shared/scrollen.ts)
@@ -147,7 +147,8 @@ export function App() {
                 badge={offen > 0 ? String(offen) : undefined}
                 badgeTitel={anzahlText(offen, 'überfälliger Schritt', 'überfällige Schritte')}
                 badgeAlarm
-                onClick={() => gehe({ view: 'projekt', projectId: p.id, tab: 'uebersicht' })}
+                // Beim Wechsel von Projekt zu Projekt bleibt der gewählte Reiter
+                onClick={() => gehe({ view: 'projekt', projectId: p.id, tab: route.view === 'projekt' ? route.tab : 'uebersicht' })}
               />
             );
           })}
@@ -209,8 +210,29 @@ export function App() {
           <div className="topbar-inner">
             <SeitenleisteKnopf leiste={leiste} offen={menuOffen} />
             <div className="topbar-title">
-              <h1>{kopf.titel}</h1>
-              {kopf.sub ? <div className="sub">{kopf.sub}</div> : null}
+              {/* Lange Namen kürzt die Kopfzeile ab – ganz stehen sie im Tooltip. Im Projekt steht dahinter der Stern der Markierung. */}
+              <div className="flex min-w-0 items-center gap-1">
+                <h1 title={kopf.titel}>{kopf.titel}</h1>
+                {route.view === 'projekt' && projekt ? (
+                  <button
+                    type="button"
+                    className={`stern flex-none ${projekt.markiert ? 'aktiv' : ''}`}
+                    aria-pressed={projekt.markiert}
+                    aria-label="Projekt markieren"
+                    title={projekt.markiert ? 'Markierung aufheben' : 'Projekt markieren – erscheint in Übersicht und Seitenleiste'}
+                    onClick={() => toggleMarkiert(projekt.id)}
+                  >
+                    <Aufspringen wert={projekt.markiert}>
+                      <Icon name="stern" size={18} />
+                    </Aufspringen>
+                  </button>
+                ) : null}
+              </div>
+              {kopf.sub ? (
+                <div className="sub" title={kopf.sub}>
+                  {kopf.sub}
+                </div>
+              ) : null}
             </div>
             <div className="topbar-logo">
               <MailaenderLogo height={34} />

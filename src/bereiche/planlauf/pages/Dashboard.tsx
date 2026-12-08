@@ -24,13 +24,29 @@ import { ErledigtButton, useSchrittStatus } from '../components/SchrittStatus';
 import { useArchivierte } from '../../../gemeinsam/ProjektBereiche';
 
 /**
- * Markierte Projekte; ohne Markierung werden alle angezeigt. Archivierte
- * Projekte (Projektregister, im Bereich archiviert) bleiben außen vor.
+ * Reihenfolge der Projekte in Seitenleiste, Übersicht und Projektliste: nach
+ * der Projektnummer (Ziffern als Zahl, „P-9“ vor „P-10“), Projekte ohne Nummer
+ * danach; bei gleicher Nummer nach dem Namen.
+ */
+export function nachProjektnummer(a: Project, b: Project): number {
+  const na = a.nummer.trim();
+  const nb = b.nummer.trim();
+  if (Boolean(na) !== Boolean(nb)) return na ? -1 : 1;
+  return (
+    na.localeCompare(nb, 'de', { numeric: true, sensitivity: 'base' }) ||
+    a.name.localeCompare(b.name, 'de', { numeric: true, sensitivity: 'base' })
+  );
+}
+
+/**
+ * Markierte Projekte; ohne Markierung werden alle angezeigt – nach der
+ * Projektnummer geordnet (nachProjektnummer). Archivierte Projekte
+ * (Projektregister, im Bereich archiviert) bleiben außen vor.
  */
 export function sichtbareProjekte(projects: Project[], archiviert: Set<string>): Project[] {
   const aktiv = projects.filter((p) => !archiviert.has(p.id));
   const markiert = aktiv.filter((p) => p.markiert);
-  return markiert.length > 0 ? markiert : aktiv;
+  return [...(markiert.length > 0 ? markiert : aktiv)].sort(nachProjektnummer);
 }
 
 export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
