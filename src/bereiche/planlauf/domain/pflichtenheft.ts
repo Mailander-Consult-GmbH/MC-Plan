@@ -114,9 +114,9 @@ export interface PflichtenheftAngaben {
   aufgestellt?: Partial<Unterschrift>;
   freigegeben?: Partial<Unterschrift>;
   /**
-   * Code des Projekts in der Plancodierung; ohne Angabe das Kürzel der
-   * Betriebsstelle (nur bei Geschäftsbereichen mit Station – bei Fahrweg ist
-   * das Feld verborgen). Leer bleibt die Kategorie „Projekt“ leer.
+   * Code des Projekts in der Plancodierung – nur, wie ihn der Anwender nennt
+   * (keine Vorbelegung, auch nicht mit dem Kürzel der Betriebsstelle). Ohne
+   * Angabe bleibt die Kategorie „Projekt“ leer.
    */
   projektKuerzel?: string;
 }
@@ -131,7 +131,7 @@ export function neuesPflichtenheft(data: AppData, project: Project, neueId: Neue
   const s = { ...leereStammdaten(), ...project.stammdaten };
   const gb = geschaeftsbereichVon(s.geschaeftsbereich);
   const mitStation = GESCHAEFTSBEREICHE.find((g) => g.id === gb)?.station ?? true;
-  const kuerzel = (angaben.projektKuerzel ?? (mitStation ? s.stationKuerzel : '')).trim();
+  const kuerzel = (angaben.projektKuerzel ?? '').trim();
   const bezeichnung = (mitStation && s.station.trim()) || project.name;
   const vorlage = standardVorlage(gb, neueId, kuerzel);
   const verwendet = verwendeteWorkflows(data, project);
