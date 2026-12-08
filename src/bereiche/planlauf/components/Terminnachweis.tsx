@@ -902,11 +902,20 @@ export function nachweisHtml(
   const kennzahl = (label: string, wert: string, ton = '') =>
     `<div class="kennzahl ${ton}"><span class="kennzahl-label">${html(label)}</span><span class="kennzahl-wert">${html(wert)}</span></div>`;
 
+  // Der Kopf steht immer darin: Plan, Basis und Ende – auch ohne das Kapitel „Übersicht“
+  const basisZeile = run.basis
+    ? `Basisplan vom ${formatDate(run.basis.festgelegtAm.slice(0, 10))} · geplantes Ende ${datumHtml(nw.basisEnde)}`
+    : 'Ohne Basisplan';
   const kopf = `<div class="kopf">
     <h1>Terminnachweis · ${html(run.name)}</h1>
     <div class="meta">${html([project.nummer, project.name].filter(Boolean).join(' · '))}${
       doc ? ` · ${html([doc.nummer, doc.titel].filter(Boolean).join(' · '))}` : ''
     } · Stand: ${formatDate(today())}</div>
+    <div class="meta">${html(
+      `${basisZeile} · ${nw.endeIstPrognose ? 'Ende voraussichtlich' : 'Ende'} ${datumHtml(nw.ende)}${
+        nw.gesamtverzug === null ? '' : ` · Gesamtverzug ${nw.gesamtverzug} ${e}`
+      }`,
+    )}</div>
   </div>`;
 
   const summen = `<div class="kennzahlen">${[
