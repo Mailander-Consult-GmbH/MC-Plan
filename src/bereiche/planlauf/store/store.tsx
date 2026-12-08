@@ -992,7 +992,6 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
                   bearbeiter: v.bearbeiter,
                   zeitpunkt: v.zeitpunkt,
                   kontakte: d.contacts,
-                  projekte: d.projects,
                   dokumente: documents,
                 }),
                 { zeitpunkt: v.zeitpunkt, bearbeiter: v.bearbeiter, stepId: null, text: vermerk },
