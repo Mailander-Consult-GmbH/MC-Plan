@@ -279,7 +279,10 @@ export function projektAenderungen(alt: Project, neu: Project): string[] {
   const dazu = [...nachher].filter((d) => !vorher.has(d)).sort();
   const weg = [...vorher].filter((d) => !nachher.has(d)).sort();
   // Eine Zeile je Speichern, auch wenn ein Dialog viele Tage auf einmal einträgt
-  const teile = [freieTageText(dazu, 'ergänzt', [...nachher]), freieTageText(weg, 'entfernt', [...vorher])].filter(Boolean);
+  const teile = [
+    freieTageText(dazu, 'ergänzt', [...nachher], neu.settings.freieTageNamen),
+    freieTageText(weg, 'entfernt', [...vorher], alt.settings.freieTageNamen),
+  ].filter(Boolean);
   if (teile.length > 0) texte.push(`Projekt: ${teile.join('; ')}`);
   return texte;
 }
@@ -296,20 +299,27 @@ function aufzaehlen(teile: string[]): string {
  * und 2027“, „12 freie Tage ergänzt: 2 Feiertage 2026, Zeitraum 23.12.2026 bis
  * 08.01.2027“. Gegliedert wird in der Liste, in der die Tage stehen bzw.
  * standen (`kontext`) – ein Zeitraum über eingetragene Feiertage hinweg bleibt
- * so einer; genannt werden nur die geänderten Tage. Leer ohne Tage.
+ * so einer; genannt werden nur die geänderten Tage. Die Bezeichnung eines
+ * Zeitraums (`namen`, aus „Zeitraum hinzufügen“) steht dabei: „Zeitraum
+ * „Sperrpause“ 23.12.2026 bis 08.01.2027“, bei bis zu drei Tagen „3 freie
+ * Tage ergänzt („Sperrpause“: …)“. Leer ohne Tage.
  */
-function freieTageText(tage: string[], was: 'ergänzt' | 'entfernt', kontext: string[]): string {
+function freieTageText(tage: string[], was: 'ergänzt' | 'entfernt', kontext: string[], namen?: Record<string, string>): string {
   if (tage.length === 0) return '';
   const zahl = tage.length === 1 ? '1 freier Tag' : `${tage.length} freie Tage`;
-  if (tage.length <= 3) return `${zahl} ${was} (${tage.map(datum).join(', ')})`;
+  if (tage.length <= 3) {
+    const bezeichnungen = [...new Set(tage.map((d) => namen?.[d]?.trim()).filter((n): n is string => Boolean(n)))];
+    const vorn = bezeichnungen.length > 0 ? `${bezeichnungen.map((n) => `„${n}“`).join(', ')}: ` : '';
+    return `${zahl} ${was} (${vorn}${tage.map(datum).join(', ')})`;
+  }
   const geaendert = new Set(tage);
-  const eintraege = freieTageGliedern(kontext)
+  const eintraege = freieTageGliedern(kontext, namen)
     .map((e) => ({ ...e, tage: e.tage.filter((d) => geaendert.has(d)) }))
     .filter((e) => e.tage.length > 0);
   const feiertage = eintraege.filter((e) => e.art === 'feiertag');
   // Von einem Zeitraum nur die geänderten Tage – etwa wenn er nur verlängert wurde
   const zeitraeume = eintraege.flatMap((e) =>
-    e.art !== 'zeitraum' ? [] : e.tage.length === 1 ? [] : [{ von: e.tage[0], bis: e.tage[e.tage.length - 1] }],
+    e.art !== 'zeitraum' || e.tage.length === 1 ? [] : [{ von: e.tage[0], bis: e.tage[e.tage.length - 1], bezeichnung: e.bezeichnung }],
   );
   const einzeln = eintraege.flatMap((e) => (e.art === 'tag' || (e.art === 'zeitraum' && e.tage.length === 1) ? e.tage : []));
   const teile: string[] = [];
@@ -320,7 +330,7 @@ function freieTageText(tage: string[], was: 'ergänzt' | 'entfernt', kontext: st
     teile.push(`${anzahl}${feiertage.length === 1 ? 'Feiertag' : 'Feiertage'} ${jahre}`);
   }
   if (zeitraeume.length > 3) teile.push(`${zeitraeume.length} Zeiträume`);
-  else teile.push(...zeitraeume.map((z) => `Zeitraum ${datum(z.von)} bis ${datum(z.bis)}`));
+  else teile.push(...zeitraeume.map((z) => `Zeitraum ${z.bezeichnung ? `„${z.bezeichnung}“ ` : ''}${datum(z.von)} bis ${datum(z.bis)}`));
   if (einzeln.length > 3) teile.push(`${einzeln.length} einzelne Tage`);
   else if (einzeln.length > 0) teile.push(einzeln.map(datum).join(', '));
   return `${zahl} ${was}: ${teile.join(', ')}`;

@@ -2,11 +2,13 @@
  * Freie Tage eines Projekts (`ProjectSettings.feiertage`): gesetzliche
  * Feiertage – immer die Baden-Württembergs (`feiertageBadenWuerttemberg` in
  * src/shared/dates.ts) – und von Hand eingetragene freie Zeiträume, etwa eine
- * Betriebsruhe. Gespeichert wird beides als Liste einzelner Tage im
+ * Sperrpause. Gespeichert wird beides als Liste einzelner Tage im
  * vorhandenen Feld, und nur Tage von Montag bis Freitag – nur sie ändern die
- * Zählung in Arbeitstagen. Einen Zeitraum gibt es nur in der Anzeige: Tage,
+ * Zählung in Arbeitstagen. Einen Zeitraum als Datensatz gibt es nicht: Tage,
  * zwischen denen allein Wochenenden und eingetragene Feiertage liegen, stehen
- * dort zusammengefasst (`freieTageGliedern`).
+ * in der Anzeige zusammengefasst (`freieTageGliedern`). Seine freiwillige
+ * Bezeichnung steht am ersten Tag (`ProjectSettings.freieTageNamen`,
+ * `namenBereinigen`).
  *
  * Neue Projekte beginnen mit den Feiertagen des laufenden und der zwei
  * folgenden Jahre (`vorgabeFeiertage` – Anlegen, „Übernehmen in …“,
@@ -63,11 +65,30 @@ export function zeitraumTage(von: ISODate, bis: ISODate): ISODate[] {
   return tage;
 }
 
-/** Ein Eintrag der Anzeige: ein Feiertag mit Namen, ein einzelner freier Tag oder ein Zeitraum. */
+/**
+ * Ein Eintrag der Anzeige: ein Feiertag mit Namen, ein einzelner freier Tag
+ * oder ein Zeitraum – diese beiden mit ihrer freiwilligen Bezeichnung (mehrere
+ * zusammengefasste mit „ · “ verbunden).
+ */
 export type FreierEintrag =
   | { art: 'feiertag'; datum: ISODate; name: string; tage: ISODate[] }
-  | { art: 'tag'; datum: ISODate; tage: ISODate[] }
-  | { art: 'zeitraum'; von: ISODate; bis: ISODate; tage: ISODate[] };
+  | { art: 'tag'; datum: ISODate; tage: ISODate[]; bezeichnung?: string }
+  | { art: 'zeitraum'; von: ISODate; bis: ISODate; tage: ISODate[]; bezeichnung?: string };
+
+/**
+ * Die Bezeichnungen, die zu den freien Tagen `feiertage` gehören – ohne leere
+ * und ohne die zu Tagen, die nicht mehr eingetragen sind; `undefined`, wenn
+ * keine bleibt (dann fehlt das Feld in den Einstellungen).
+ */
+export function namenBereinigen(
+  namen: Record<ISODate, string> | undefined,
+  feiertage: ISODate[],
+): Record<ISODate, string> | undefined {
+  if (!namen) return undefined;
+  const eingetragen = new Set(feiertage);
+  const bleibt = Object.entries(namen).filter(([d, n]) => eingetragen.has(d) && n.trim());
+  return bleibt.length > 0 ? Object.fromEntries(bleibt.map(([d, n]) => [d, n.trim()])) : undefined;
+}
 
 /** Erstes Datum eines Eintrags (zum Ordnen und für das Jahr). */
 export function eintragBeginn(e: FreierEintrag): ISODate {
@@ -80,8 +101,9 @@ export function eintragBeginn(e: FreierEintrag): ISODate {
  * Zeiträumen zusammengefasst, wenn zwischen ihnen nur Wochenenden und
  * eingetragene Feiertage liegen. `tage` nennt je Eintrag, was „Entfernen“
  * aus der Liste nimmt – bei einem Zeitraum nicht die Feiertage darin.
+ * `bezeichnungVon` sind die Bezeichnungen der Zeiträume (`ProjectSettings.freieTageNamen`).
  */
-export function freieTageGliedern(feiertage: ISODate[]): FreierEintrag[] {
+export function freieTageGliedern(feiertage: ISODate[], bezeichnungVon?: Record<ISODate, string>): FreierEintrag[] {
   const alle = [...new Set(feiertage)].filter((d) => parseISO(d)).sort();
   if (alle.length === 0) return [];
   const eingetragen = new Set(alle);
@@ -89,8 +111,12 @@ export function freieTageGliedern(feiertage: ISODate[]): FreierEintrag[] {
   const eintraege: FreierEintrag[] = [];
   let gruppe: ISODate[] = [];
   const abschliessen = () => {
-    if (gruppe.length === 1) eintraege.push({ art: 'tag', datum: gruppe[0], tage: gruppe });
-    else if (gruppe.length > 1) eintraege.push({ art: 'zeitraum', von: gruppe[0], bis: gruppe[gruppe.length - 1], tage: gruppe });
+    const bezeichnungen = [...new Set(gruppe.map((d) => bezeichnungVon?.[d]?.trim()).filter((n): n is string => Boolean(n)))];
+    const bezeichnung = bezeichnungen.length > 0 ? { bezeichnung: bezeichnungen.join(' · ') } : {};
+    if (gruppe.length === 1) eintraege.push({ art: 'tag', datum: gruppe[0], tage: gruppe, ...bezeichnung });
+    else if (gruppe.length > 1) {
+      eintraege.push({ art: 'zeitraum', von: gruppe[0], bis: gruppe[gruppe.length - 1], tage: gruppe, ...bezeichnung });
+    }
     gruppe = [];
   };
   /** Liegen zwischen zwei Tagen nur Wochenenden und eingetragene Feiertage? */

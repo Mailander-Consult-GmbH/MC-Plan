@@ -2,7 +2,8 @@
  * Freie Tage eines Projekts in der Oberfläche: die Liste in den
  * Projekteinstellungen (Feiertage mit Namen, Zeiträume zusammengefasst), die
  * Dialoge „Feiertage übernehmen“ (gesetzliche Feiertage Baden-Württembergs
- * je Jahr) und „Zeitraum hinzufügen“ (etwa eine Betriebsruhe) und der
+ * je Jahr) und „Zeitraum hinzufügen“ (etwa eine Sperrpause, mit freiwilliger
+ * Bezeichnung und einer Rückfrage ab mehr als 30 Arbeitstagen) und der
  * Hinweis, wenn ein Projekt für das laufende oder nächste Jahr keinen
  * Feiertag kennt. Beide Dialoge zeigen vor dem
  * Speichern, welche offenen Schritte laufender Planläufe sich verschieben,
@@ -14,13 +15,14 @@ import { formatDate, istWochenende, today, wochentag } from '../../../shared/dat
 import { fokusInListeHalten } from '../../../shared/fokus';
 import { Icon } from '../../../shared/icons';
 import { useToast } from '../../../shared/toast';
-import { Badge, Callout, Field, Modal, TextInput } from '../../../shared/ui';
+import { Badge, Callout, ConfirmDialog, Field, Modal, TextInput } from '../../../shared/ui';
 import {
   eintragBeginn,
   fehlendeFeiertagsjahre,
   feiertageDerJahre,
   freieTageGliedern,
   jahrVon,
+  namenBereinigen,
   verschiebungenDurchFreieTage,
   zeitraumTage,
   type FreierEintrag,
@@ -34,11 +36,19 @@ const tagMonat = (iso: ISODate) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
 /** „1 Tag“, „3 Tage“. */
 const tageZahl = (n: number) => (n === 1 ? '1 Tag' : `${n} Tage`);
 
-/** Speichert die neue Liste der freien Tage – ein `mutate`. */
+/**
+ * Speichert die neue Liste der freien Tage – ein `mutate`. `namen`: die
+ * Bezeichnungen der Zeiträume (ohne Angabe die bisherigen); die zu Tagen,
+ * die nicht mehr eingetragen sind, entfallen.
+ */
 function useFreieTageSpeichern(project: Project) {
   const { updateProject } = useStore();
-  return (feiertage: ISODate[]) =>
-    updateProject(project.id, { settings: { ...project.settings, feiertage: [...new Set(feiertage)].sort() } });
+  return (feiertage: ISODate[], namen: Record<ISODate, string> | undefined = project.settings.freieTageNamen) => {
+    const liste = [...new Set(feiertage)].sort();
+    const { freieTageNamen: _bisher, ...rest } = project.settings;
+    const bleibt = namenBereinigen(namen, liste);
+    updateProject(project.id, { settings: { ...rest, feiertage: liste, ...(bleibt ? { freieTageNamen: bleibt } : {}) } });
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -50,7 +60,7 @@ export function FreieTageFeld({ project }: { project: Project }) {
   const speichern = useFreieTageSpeichern(project);
   const toast = useToast();
   const [dialog, setDialog] = useState<'feiertage' | 'zeitraum' | null>(null);
-  const eintraege = freieTageGliedern(project.settings.feiertage);
+  const eintraege = freieTageGliedern(project.settings.feiertage, project.settings.freieTageNamen);
   const jahre = [...new Set(eintraege.map((e) => jahrVon(eintragBeginn(e))))];
 
   const entfernen = (e: FreierEintrag, ausloeser: HTMLElement) => {
@@ -114,7 +124,7 @@ function EintragText({ eintrag: e }: { eintrag: FreierEintrag }) {
   if (e.art === 'tag') {
     return (
       <span>
-        <span className="tabular-nums">{tagMonat(e.datum)}</span> freier Tag
+        <span className="tabular-nums">{tagMonat(e.datum)}</span> {e.bezeichnung ? `frei: ${e.bezeichnung}` : 'freier Tag'}
       </span>
     );
   }
@@ -123,15 +133,16 @@ function EintragText({ eintrag: e }: { eintrag: FreierEintrag }) {
       <span className="tabular-nums">
         {formatDate(e.von)} – {formatDate(e.bis)}
       </span>{' '}
-      frei ({tageZahl(e.tage.length)})
+      {e.bezeichnung ? `frei: ${e.bezeichnung}` : 'frei'} ({tageZahl(e.tage.length)})
     </span>
   );
 }
 
 function entfernenLabel(e: FreierEintrag): string {
   if (e.art === 'feiertag') return `${e.name} (${formatDate(e.datum)}) entfernen`;
-  if (e.art === 'tag') return `Freien Tag ${formatDate(e.datum)} entfernen`;
-  return `Zeitraum ${formatDate(e.von)} – ${formatDate(e.bis)} entfernen`;
+  const name = e.bezeichnung ? ` „${e.bezeichnung}“` : '';
+  if (e.art === 'tag') return `Freien Tag${name} ${formatDate(e.datum)} entfernen`;
+  return `Zeitraum${name} ${formatDate(e.von)} – ${formatDate(e.bis)} entfernen`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -294,12 +305,22 @@ export function FeiertageDialog({ project, onClose }: { project: Project; onClos
 /* Dialog „Zeitraum hinzufügen“                                         */
 /* ------------------------------------------------------------------ */
 
-/** Trägt die Tage eines Zeitraums (Mo–Fr) als freie Tage ein – etwa eine Betriebsruhe. */
+/** Länger als so viele Arbeitstage: „Zeitraum hinzufügen“ fragt vor dem Eintragen nach (Tippfehler im Jahr). */
+const LANGER_ZEITRAUM = 30;
+
+/**
+ * Trägt die Tage eines Zeitraums (Mo–Fr) als freie Tage ein – etwa eine
+ * Sperrpause, mit freiwilliger Bezeichnung (am ersten eingetragenen Tag, der
+ * kein Feiertag ist). Umfasst er mehr als 30 Arbeitstage, fragt der Dialog vor
+ * dem Eintragen nach.
+ */
 export function ZeitraumDialog({ project, onClose }: { project: Project; onClose: () => void }) {
   const speichern = useFreieTageSpeichern(project);
   const toast = useToast();
   const [von, setVon] = useState('');
   const [bis, setBis] = useState('');
+  const [bezeichnung, setBezeichnung] = useState('');
+  const [rueckfrage, setRueckfrage] = useState(false);
   const ende = bis || von;
   const verkehrt = Boolean(von && bis && bis < von);
   const eingetragen = new Set(project.settings.feiertage);
@@ -310,7 +331,13 @@ export function ZeitraumDialog({ project, onClose }: { project: Project; onClose
   const folgen = useFolgen(project, neu);
 
   const hinzufuegen = () => {
-    speichern([...project.settings.feiertage, ...neu]);
+    // Die Bezeichnung steht am ersten neuen Tag, der kein Feiertag ist – Feiertage stehen in der Liste einzeln
+    const namensTag = neu.find((d) => !feiertageDarin.some((f) => f.datum === d));
+    const name = bezeichnung.trim();
+    speichern(
+      [...project.settings.feiertage, ...neu],
+      name && namensTag ? { ...project.settings.freieTageNamen, [namensTag]: name } : project.settings.freieTageNamen,
+    );
     toast(neu.length === 1 ? '1 freier Tag eingetragen.' : `${neu.length} freie Tage eingetragen.`);
     onClose();
   };
@@ -318,7 +345,7 @@ export function ZeitraumDialog({ project, onClose }: { project: Project; onClose
   return (
     <Modal
       titel="Zeitraum hinzufügen"
-      sub="Freie Tage, etwa eine Betriebsruhe – sie zählen in Arbeitstagen nicht mit"
+      sub="Freie Tage, etwa eine Sperrpause – sie zählen in Arbeitstagen nicht mit"
       onClose={onClose}
       wide
       footer={
@@ -326,7 +353,12 @@ export function ZeitraumDialog({ project, onClose }: { project: Project; onClose
           <button type="button" className="btn" onClick={onClose}>
             Abbrechen
           </button>
-          <button type="button" className="btn btn-primary" disabled={neu.length === 0} onClick={hinzufuegen}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={neu.length === 0}
+            onClick={() => (neu.length > LANGER_ZEITRAUM ? setRueckfrage(true) : hinzufuegen())}
+          >
             Hinzufügen
           </button>
         </>
@@ -340,6 +372,15 @@ export function ZeitraumDialog({ project, onClose }: { project: Project; onClose
           </Field>
           <Field label="Bis" hint="Für einen einzelnen Tag leer lassen.">
             <TextInput type="date" value={bis} onChange={setBis} min={von || undefined} aria-label="Bis" />
+          </Field>
+          <Field label="Bezeichnung (freiwillig)" full>
+            <TextInput
+              value={bezeichnung}
+              onChange={setBezeichnung}
+              placeholder="z. B. Sperrpause"
+              aria-label="Bezeichnung (freiwillig)"
+              maxLength={80}
+            />
           </Field>
         </div>
         {verkehrt ? (
@@ -363,6 +404,17 @@ export function ZeitraumDialog({ project, onClose }: { project: Project; onClose
         </Callout>
         <Verschiebungen folgen={folgen} />
       </div>
+      {rueckfrage ? (
+        <ConfirmDialog
+          titel="Langen Zeitraum eintragen?"
+          text={`Vom ${formatDate(von)} bis ${formatDate(ende)} werden ${neu.length} Arbeitstage als frei eingetragen – mehr als ${LANGER_ZEITRAUM}. Stimmen „Von“ und „Bis“, auch das Jahr?`}
+          bestaetigenLabel="Eintragen"
+          abbrechenLabel="Zurück"
+          ton="blau"
+          onConfirm={hinzufuegen}
+          onClose={() => setRueckfrage(false)}
+        />
+      ) : null}
     </Modal>
   );
 }

@@ -331,6 +331,15 @@ export interface ProjectSettings {
   fristenInArbeitstagen: boolean;
   /** Projektbezogene Feiertage und freie Tage, die bei der Fristenrechnung übersprungen werden. */
   feiertage: ISODate[];
+  /**
+   * Freiwillige Bezeichnungen freier Zeiträume („Zeitraum hinzufügen“, etwa
+   * „Sperrpause“): je Zeitraum am ersten eingetragenen Tag, der kein Feiertag
+   * ist. Angezeigt am Zeitraum der Liste „Feiertage und freie Tage“ und in der
+   * Protokollzeile „Projekt: …“ (`freieTageGliedern`); Einträge zu Tagen, die
+   * nicht mehr in `feiertage` stehen, entfallen beim Speichern. Fehlt ohne
+   * Bezeichnung; der Abgleich mit einer Sicherung führt es mit den Einstellungen.
+   */
+  freieTageNamen?: Record<ISODate, string>;
   /** Absender, der in der Vorlage als {{absender}} eingesetzt wird. */
   absenderName: string;
   absenderEmail: string;
