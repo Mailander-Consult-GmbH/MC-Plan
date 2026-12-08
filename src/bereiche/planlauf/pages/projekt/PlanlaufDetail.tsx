@@ -3,7 +3,11 @@
  * Freigabe (nachweis.freigabeVon), voraussichtlichem Ende und Verzug; der Verlauf (domain/ablauf.ts) mit parallelen Blöcken als Gruppe,
  * je Schritt Eingang, Frist, Soll, Ist, Verzug, Seite, Erinnerungen und frühere
  * Durchläufe; Aktionen an jedem anstehenden Schritt; Wieder öffnen,
- * Schritt anpassen bzw. einfügen; Terminnachweis und Protokoll. Im Kopf
+ * Schritt anpassen bzw. einfügen; Terminnachweis und Protokoll. Die Karte
+ * „Prozessschritte“ schaltet zwischen „Ablauf“ (der Verlauf; darunter die
+ * Schritte außerhalb des Verlaufs – „Früher durchlaufen (vor dem Rücksprung)“
+ * und die nie durchlaufenen) und „Chronologie“ (alle Ausführungen in
+ * zeitlicher Folge, domain/ausfuehrungen.ts) – Zustand der Ansicht. Im Kopf
  * „Eintrag bearbeiten …“ (der Eintragsdialog der Planliste, PlanDialog),
  * „Neuer Index …“ bzw. „Neue Ausgabe …“ für den aktuellen Lauf – laufend wie
  * abgeschlossen (NeuerIndexDialog) –, „Planlauf abbrechen“ (AbbruchDialog) und
@@ -107,10 +111,12 @@ import {
   Field,
   Modal,
   Progress,
+  Segmented,
   Select,
   TextArea,
   TextInput,
 } from '../../../../shared/ui';
+import { ausfuehrungenDesLaufs, type Ausfuehrung } from '../../domain/ausfuehrungen';
 import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
 import { AbbruchDialog } from '../../components/AbbruchDialog';
 import { NeuerIndexDialog, indexWorte } from '../../components/NeuerIndexDialog';
@@ -216,6 +222,8 @@ export function PlanlaufDetail({
   });
   const [aufgeklappt, setAufgeklappt] = useState<string[]>([]);
   const [durchlaeufeOffen, setDurchlaeufeOffen] = useState<string[]>([]);
+  /** Karte „Prozessschritte“: der Ablauf oder alle Ausführungen in zeitlicher Folge. */
+  const [ansicht, setAnsicht] = useState<'ablauf' | 'chronologie'>('ablauf');
   /** Die Pläne eines Verzeichnisses sind zunächst zugeklappt. */
   const [plaeneOffen, setPlaeneOffen] = useState(false);
   const [nachtrag, setNachtrag] = useState<
@@ -685,6 +693,7 @@ export function PlanlaufDetail({
             ? 'laut Prognose nicht erreicht'
             : 'nicht erteilt',
       };
+  // Außerhalb des Verlaufs: schon durchlaufene (vor einem Rücksprung) und nie durchlaufene getrennt
   const abseitsMitVergangenheit = abseits.filter((s) => (s.historie ?? []).length > 0 || istBegonnen(s));
   const abseitsUebrige = abseits.filter((s) => !abseitsMitVergangenheit.includes(s));
 
@@ -991,50 +1000,70 @@ export function PlanlaufDetail({
       <Card data-fokus-liste="">
         <CardHeader
           titel="Prozessschritte"
-          sub="Die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts."
+          sub={
+            ansicht === 'chronologie'
+              ? 'Alle Ausführungen in zeitlicher Folge – auch frühere Durchläufe; anstehende und offene Schritte am Ende.'
+              : 'Die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts.'
+          }
           actions={
-            !beendet ? (
-              <button type="button" className="btn btn-outline btn-sm" onClick={() => setNeuerSchritt(true)}>
-                <Icon name="plus" size={13} /> Schritt einfügen
-              </button>
-            ) : null
+            <div className="row wrap">
+              <Segmented
+                value={ansicht}
+                onChange={setAnsicht}
+                options={[
+                  { value: 'ablauf', label: 'Ablauf' },
+                  { value: 'chronologie', label: 'Chronologie' },
+                ]}
+              />
+              {!beendet ? (
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => setNeuerSchritt(true)}>
+                  <Icon name="plus" size={13} /> Schritt einfügen
+                </button>
+              ) : null}
+            </div>
           }
         />
-        {verlauf.abschnitte.map((a, k) =>
-          a.art === 'schritt'
-            ? zeile(a.step, k < verlauf.abschnitte.length - 1 || Boolean(verlauf.rueckSprungZu))
-            : blockAnsicht(a),
-        )}
-
-        {verlauf.rueckSprungZu ? (
-          <div className="step-row">
-            <div className="step-marker">
-              <div className="step-num" title="Rücksprung">
-                <Icon name="schleife" size={12} />
+        {ansicht === 'chronologie' ? (
+          <Chronologie eintraege={ausfuehrungenDesLaufs(run, data.contacts)} laufend={!beendet} />
+        ) : (
+          <>
+          {verlauf.abschnitte.map((a, k) =>
+            a.art === 'schritt'
+              ? zeile(a.step, k < verlauf.abschnitte.length - 1 || Boolean(verlauf.rueckSprungZu))
+              : blockAnsicht(a),
+          )}
+  
+          {verlauf.rueckSprungZu ? (
+            <div className="step-row">
+              <div className="step-marker">
+                <div className="step-num" title="Rücksprung">
+                  <Icon name="schleife" size={12} />
+                </div>
+              </div>
+              <div className="step-body">
+                <div className="step-title">
+                  <strong>Rücksprung zu „{verlauf.rueckSprungZu.name}“</strong>
+                  <Badge ton="purple">Schleife</Badge>
+                </div>
+                <p className="small muted">
+                  Der Ablauf führt hier zurück. Sobald der Schritt davor erledigt wird, beginnt ab diesem Schritt
+                  ein weiterer Durchlauf.
+                </p>
               </div>
             </div>
-            <div className="step-body">
-              <div className="step-title">
-                <strong>Rücksprung zu „{verlauf.rueckSprungZu.name}“</strong>
-                <Badge ton="purple">Schleife</Badge>
-              </div>
-              <p className="small muted">
-                Der Ablauf führt hier zurück. Sobald der Schritt davor erledigt wird, beginnt ab diesem Schritt
-                ein weiterer Durchlauf.
-              </p>
-            </div>
-          </div>
-        ) : null}
-
-        {abseits.length > 0 ? (
-          <div className="pl-abseits">
-            <div className="small muted">
-              Nicht im aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:
-            </div>
-            {abseitsMitVergangenheit.length > 0 ? (
+          ) : null}
+  
+          {abseitsMitVergangenheit.length > 0 ? (
+            <div className="pl-abseits">
+              <div className="small muted">Früher durchlaufen (vor dem Rücksprung):</div>
               <div>{abseitsMitVergangenheit.map((s) => zeile(s, false, false))}</div>
-            ) : null}
-            {abseitsUebrige.length > 0 ? (
+            </div>
+          ) : null}
+          {abseitsUebrige.length > 0 ? (
+            <div className="pl-abseits">
+              <div className="small muted">
+                Nicht im aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:
+              </div>
               <div className="row wrap" style={{ gap: 6 }}>
                 {abseitsUebrige.map((s) => (
                   <span key={s.id} className="badge">
@@ -1043,9 +1072,10 @@ export function PlanlaufDetail({
                   </span>
                 ))}
               </div>
-            ) : null}
-          </div>
-        ) : null}
+            </div>
+          ) : null}
+          </>
+        )}
       </Card>
 
       <TerminnachweisKarte project={project} run={run} doc={doc} nw={nw} />
@@ -1173,6 +1203,82 @@ export function PlanlaufDetail({
 }
 
 /* ------------------------------------------------------------------ */
+
+/**
+ * Karte „Prozessschritte“ in der Ansicht „Chronologie“: je Ausführung eine
+ * Zeile mit Status, Ist, Eingang, Antwort und Person (ausfuehrungenDesLaufs).
+ * Die noch nicht begonnenen Schritte des Verlaufs stehen unter eigener
+ * Überschrift am Ende.
+ */
+function Chronologie({ eintraege, laufend }: { eintraege: Ausfuehrung[]; laufend: boolean }) {
+  if (eintraege.length === 0) return <p className="small muted pl-abseits">Noch kein Schritt durchlaufen.</p>;
+  const begonnen = eintraege.filter((e) => e.stand !== 'offen');
+  const offen = eintraege.filter((e) => e.stand === 'offen');
+  const zeileVon = (e: Ausfuehrung, nr: number) => (
+    <li key={e.schluessel} className="step-row kompakt">
+      <div className="step-marker">
+        <div
+          className={`step-num${
+            e.stand === 'abgeschlossen' && e.status === 'erledigt' ? ' done' : e.stand === 'anstehend' && laufend ? ' current' : ''
+          }`}
+        >
+          {nr}
+        </div>
+      </div>
+      <div className="step-body">
+        <div className="step-title">
+          <strong>{e.name}</strong>
+          {e.durchlauf > 1 ? <span className="small muted">{e.durchlauf}. Durchlauf</span> : null}
+          {e.stand === 'anstehend' && laufend ? (
+            <Badge ton="blue">steht an</Badge>
+          ) : (
+            <Badge ton={e.status === 'erledigt' ? 'green' : ''}>{STEP_STATUS_LABEL[e.status]}</Badge>
+          )}
+          {e.beendet ? (
+            <span className="small muted">
+              {e.beendet.grund === 'ruecksprung' ? 'beendet durch Rücksprung' : 'beendet durch Wieder öffnen'} am{' '}
+              {zeitpunktText(e.beendet.am)}
+            </span>
+          ) : null}
+        </div>
+        <div className="pl-angaben">
+          {e.ist ? (
+            <span>
+              Ist: <b>{formatDate(e.ist)}</b>
+            </span>
+          ) : null}
+          {e.eingang ? (
+            <span className={e.eingangVoraussichtlich ? 'pl-voraussichtlich' : ''}>
+              Eingang: {e.eingangVoraussichtlich ? 'voraussichtlich ' : ''}
+              <b>{formatDate(e.eingang)}</b>
+            </span>
+          ) : null}
+          {e.antwort ? (
+            <span>
+              Antwort: <b>{e.antwort}</b>
+              {e.antwortNacharbeit ? ' (führt zu Nacharbeit)' : ''}
+            </span>
+          ) : null}
+          <span>
+            Person: <b>{e.person || '–'}</b>
+            {e.roleName ? ` (${e.roleName})` : ''}
+          </span>
+        </div>
+      </div>
+    </li>
+  );
+  return (
+    <>
+      {begonnen.length > 0 ? <ol aria-label="Chronologie">{begonnen.map((e, i) => zeileVon(e, i + 1))}</ol> : null}
+      {offen.length > 0 ? (
+        <div className="pl-abseits">
+          <div className="small muted">Noch nicht begonnen – voraussichtlich in dieser Folge:</div>
+          <ol aria-label="Noch nicht begonnen">{offen.map((e, i) => zeileVon(e, begonnen.length + i + 1))}</ol>
+        </div>
+      ) : null}
+    </>
+  );
+}
 
 /** Frühere Durchläufe eines Schritts (Historie), neueste zuerst. */
 function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahmen }) {
