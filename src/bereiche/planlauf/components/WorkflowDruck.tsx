@@ -17,19 +17,16 @@ import {
   SCHRIFT_LESBAR_PT,
   diagrammSchriftPt,
   workflowDruckHtml,
-  zaehlweiseText,
+  ZAEHLWEISE_TEXT,
   type Papierformat,
   type WorkflowDruck,
 } from '../domain/workflowDruck';
 
 export function WorkflowDruckDialog({
   workflow,
-  arbeitstage,
   onClose,
 }: {
   workflow: WorkflowDruck;
-  /** Zählweise der Fristen, wie die Ansicht sie zeigt: Arbeitstage, Kalendertage oder (`null`) nach Projekt. */
-  arbeitstage: boolean | null;
   onClose: () => void;
 }) {
   const { data } = useStore();
@@ -37,8 +34,8 @@ export function WorkflowDruckDialog({
   const [mitTabelle, setMitTabelle] = useState(false);
   // Schriftgröße der Schritte im Ablaufbild je Format – zu klein, warnt der Dialog und nennt ein lesbares Format
   const schrift = useMemo(
-    () => Object.fromEntries(PAPIERFORMATE.map((f) => [f.value, diagrammSchriftPt(workflow, f.value, arbeitstage)])) as Record<Papierformat, number | null>,
-    [workflow, arbeitstage],
+    () => Object.fromEntries(PAPIERFORMATE.map((f) => [f.value, diagrammSchriftPt(workflow, f.value)])) as Record<Papierformat, number | null>,
+    [workflow],
   );
   const pt = schrift[papier];
   const zuKlein = pt !== null && pt < SCHRIFT_LESBAR_PT;
@@ -48,7 +45,6 @@ export function WorkflowDruckDialog({
     const { titel, inhalt, stil } = workflowDruckHtml(workflow, {
       papier,
       mitTabelle,
-      arbeitstage,
       heute: today(),
       vorlagen: data.emailVorlagen,
     });
@@ -94,7 +90,7 @@ export function WorkflowDruckDialog({
               .replace('.', ',')} pt groß – kaum lesbar.${lesbar && lesbar.value !== papier ? ` Gut lesbar ist sie ab ${lesbar.label}.` : ''}`}
           </Callout>
         ) : null}
-        <p className="small muted">{`${zaehlweiseText(arbeitstage)}.`}</p>
+        <p className="small muted">{`${ZAEHLWEISE_TEXT}.`}</p>
         {workflow.ungespeichert ? (
           <Callout icon="!" ton="warn">
             Gedruckt wird der Stand im Editor – mit den noch nicht gespeicherten Änderungen.

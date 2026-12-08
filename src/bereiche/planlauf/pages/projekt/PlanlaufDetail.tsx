@@ -382,7 +382,7 @@ export function PlanlaufDetail({
             </span>
           ) : null}
           <span>
-            Frist: <b>{ersterMitEingangSoll ? 'Eingang laut Eintrag' : tageText(step.fristTage, rahmen.arbeitstage)}</b>
+            Frist: <b>{ersterMitEingangSoll ? 'Eingang laut Eintrag' : tageText(step.fristTage)}</b>
           </span>
           <span className={kuenftig ? 'pl-voraussichtlich' : ''}>
             Soll: {kuenftig ? 'voraussichtlich ' : ''}
@@ -395,12 +395,12 @@ export function PlanlaufDetail({
             </span>
           ) : null}
           {verzugJetzt > 0 ? (
-            <span className="pl-verzug">Verzug: {tageText(verzugJetzt, rahmen.arbeitstage)}</span>
+            <span className="pl-verzug">Verzug: {tageText(verzugJetzt)}</span>
           ) : null}
           {abweichung > 0 ? (
-            <span className="pl-verzug">{tageText(abweichung, rahmen.arbeitstage)} nach dem Soll</span>
+            <span className="pl-verzug">{tageText(abweichung)} nach dem Soll</span>
           ) : abweichung < 0 ? (
-            <span className="pl-frueher">{tageText(-abweichung, rahmen.arbeitstage)} vor dem Soll</span>
+            <span className="pl-frueher">{tageText(-abweichung)} vor dem Soll</span>
           ) : null}
           {step.nachweisNummer ? (
             <span>
@@ -846,11 +846,11 @@ export function PlanlaufDetail({
           />
           <Kennzahl
             label="Verzug gegenüber Basis"
-            wert={basisVerzugText(gv, rahmen.arbeitstage)}
+            wert={basisVerzugText(gv)}
             ton={gv === null ? '' : gv > 0 ? 'rot' : 'gruen'}
             sub={
               ueberfaellig
-                ? `„${ueberfaellig.step.name}“ ${tageText(ueberfaellig.tage, rahmen.arbeitstage)} überfällig`
+                ? `„${ueberfaellig.step.name}“ ${tageText(ueberfaellig.tage)} überfällig`
                 : run.status === 'laufend' && nw.endeIstPrognose
                   ? 'nach Prognose'
                   : undefined
@@ -1209,7 +1209,7 @@ function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahm
                 {h.eingangGeschaetzt ? ' (geschätzt)' : ''}
               </span>
               <span>
-                Frist: <b>{tageText(h.fristTage, rahmen.arbeitstage)}</b>
+                Frist: <b>{tageText(h.fristTage)}</b>
               </span>
               <span>
                 Soll: <b>{formatDate(h.soll)}</b>
@@ -1219,7 +1219,7 @@ function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahm
                 Ist: <b>{formatDate(h.ist)}</b>
               </span>
               {abw > 0 ? (
-                <span className="pl-verzug">{tageText(abw, rahmen.arbeitstage)} nach dem Soll</span>
+                <span className="pl-verzug">{tageText(abw)} nach dem Soll</span>
               ) : null}
               {h.antwort ? (
                 <span>
@@ -1495,7 +1495,6 @@ function NeustartDialog({
           steps={steps}
           angepasst={angepasst}
           rollen={funktionenFuerGewerk(rollen, gewerk)}
-          arbeitstage={project.settings.fristenInArbeitstagen}
           onUebernehmen={(neu) => {
             setSteps(neu);
             setAngepasst(true);
@@ -2134,8 +2133,8 @@ function SchrittDialog({
             options={kontakte.map((c) => ({ value: c.id, label: `${c.vorname} ${c.nachname} (${c.firma})` }))}
           />
         </Field>
-        {/* Einheit in der Zählweise des Projekts (Arbeits- bzw. Kalendertage) */}
-        <Field label={`Frist (${tageEinheit(project.settings.fristenInArbeitstagen)})`} hint="ab dem tatsächlichen Eingang">
+        {/* Fristen zählen in Arbeitstagen (zaehlweise.ts) */}
+        <Field label={`Frist (${tageEinheit()})`} hint="ab dem tatsächlichen Eingang">
           <TextInput
             value={String(form.fristTage)}
             onChange={(v) => set('fristTage', Number(v.replace(/\D/g, '')) || 0)}

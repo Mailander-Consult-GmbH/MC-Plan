@@ -1606,7 +1606,6 @@ export function PlanDialog({
                 steps={steps}
                 angepasst={angepasst}
                 rollen={funktionenFuerGewerk(rollen, laufZiel.gewerk)}
-                arbeitstage={project.settings.fristenInArbeitstagen}
                 onUebernehmen={(neu) => {
                   setSteps(neu);
                   setAngepasst(true);

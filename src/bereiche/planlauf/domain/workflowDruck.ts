@@ -7,9 +7,7 @@
  * der Reihenfolge des Ablaufbilds (`bildFolge`) – Nr., Bezeichnung, Funktion,
  * Frist, Nachweis, E-Mail-Regeln und „Hinweis zum Schritt“, ohne Termine.
  *
- * Die Einheit der Fristen folgt der Zählweise, in der die Ansicht die Fristen
- * zeigt: im Projekt dessen Einstellung (Arbeits- bzw. Kalendertage), in den
- * projektübergreifenden Workflows „Tage“ mit dem Zusatz NACH_PROJEKT.
+ * Die Fristen stehen in Arbeitstagen (domain/zaehlweise.ts).
  *
  * Reine Funktion ohne Oberfläche; gedruckt wird über `druckeHtml`
  * (shared/print.ts). Eigene, helle Gestaltung eines Druckdokuments. Die Anlage
@@ -23,7 +21,7 @@ import { MASSSTAB_MAX, ablaufDiagrammSvg } from './ablaufDiagramm';
 import { regelnVon, type RegelOrt } from './mailRegeln';
 import { NACHWEIS_LABEL, type EmailTemplate, type ID, type ProcessTemplateStep } from './types';
 import { anzahlBloecke, bildFolge, dauerImStandardverlauf, gliedern } from './workflowGraph';
-import { NACH_PROJEKT, tageEinheit, tageText } from './zaehlweise';
+import { tageText } from './zaehlweise';
 
 export type Papierformat = 'A4' | 'A3' | 'A2';
 
@@ -66,8 +64,6 @@ export interface WorkflowDruck {
 export interface WorkflowDruckOptionen {
   papier: Papierformat;
   mitTabelle: boolean;
-  /** Zählweise der Fristen: Arbeitstage, Kalendertage oder (`null`) nach Projekt. */
-  arbeitstage: boolean | null;
   heute: ISODate;
   /** E-Mail-Vorlagen – für die Namen in der Spalte „E-Mail-Regeln“. */
   vorlagen: Pick<EmailTemplate, 'id' | 'name'>[];
@@ -76,16 +72,13 @@ export interface WorkflowDruckOptionen {
 /** Nummer eines Schritts wie im Editor: seine Stelle in der Liste, zweistellig. */
 const nr = (i: number) => String(i + 1).padStart(2, '0');
 
-/** Frist mit ausgeschriebener Einheit: „5 Arbeitstage“, „5 Kalendertage“; nach Projekt „5 Tage“. */
-export function fristMitEinheit(tage: number, arbeitstage: boolean | null): string {
-  return arbeitstage === null ? `${tage} ${tageEinheit(null, tage)}` : tageText(tage, arbeitstage);
+/** Frist mit ausgeschriebener Einheit: „5 Arbeitstage“. */
+export function fristMitEinheit(tage: number): string {
+  return tageText(tage);
 }
 
 /** Die Zählweise der Fristen für den Kopf. */
-export function zaehlweiseText(arbeitstage: boolean | null): string {
-  if (arbeitstage === null) return `Fristen in Tagen (${NACH_PROJEKT})`;
-  return arbeitstage ? 'Fristen in Arbeitstagen (AT)' : 'Fristen in Kalendertagen (KT)';
-}
+export const ZAEHLWEISE_TEXT = 'Fristen in Arbeitstagen (AT)';
 
 /** Der Stand für den Kopf; `null`, wenn nur das Druckdatum ihn nennen kann. */
 export function standText(w: Pick<WorkflowDruck, 'geaendertAm' | 'mitgeliefert' | 'ungespeichert'>): string | null {
@@ -120,7 +113,7 @@ export function workflowDruckTitel(name: string): string {
 }
 
 /** Das Ablaufbild für ein Papierformat, eingepasst wie in der Druckfassung. */
-function diagrammFuer(w: Pick<WorkflowDruck, 'beschreibung' | 'steps'>, papier: Papierformat, arbeitstage: boolean | null): string {
+function diagrammFuer(w: Pick<WorkflowDruck, 'beschreibung' | 'steps'>, papier: Papierformat): string {
   const seite = SEITE[papier];
   // Bedruckbare Fläche: Seite abzüglich des Rands
   const flaeche = { breite: seite.breite - 2 * RAND.seite, hoehe: seite.hoehe - 2 * RAND.oben };
@@ -135,7 +128,6 @@ function diagrammFuer(w: Pick<WorkflowDruck, 'beschreibung' | 'steps'>, papier: 
     : 0;
   const hoeheMm = Math.max(60, flaeche.hoehe - 30 - zeilen * 4.5);
   return ablaufDiagrammSvg(w.steps, {
-    einheit: arbeitstage === null ? null : arbeitstage ? 'AT' : 'KT',
     breiteMm: flaeche.breite,
     hoeheMm,
     // Größeres Papier, größere Schrift: Der größte Maßstab wächst mit der Seite (A4 wie im Pflichtenheft)
@@ -155,10 +147,9 @@ export const SCHRIFT_LESBAR_PT = 6;
 export function diagrammSchriftPt(
   w: Pick<WorkflowDruck, 'beschreibung' | 'steps'>,
   papier: Papierformat,
-  arbeitstage: boolean | null,
 ): number | null {
   if (w.steps.length === 0) return null;
-  const m = /viewBox="0 0 ([\d.]+) [\d.]+" width="([\d.]+)mm"/.exec(diagrammFuer(w, papier, arbeitstage));
+  const m = /viewBox="0 0 ([\d.]+) [\d.]+" width="([\d.]+)mm"/.exec(diagrammFuer(w, papier));
   if (!m) return null;
   const mmJeEinheit = Number(m[2]) / Number(m[1]);
   return (10 * mmJeEinheit * 72) / 25.4;
@@ -171,11 +162,11 @@ export function diagrammSchriftPt(
 export function workflowDruckHtml(w: WorkflowDruck, o: WorkflowDruckOptionen): { titel: string; inhalt: string; stil: string } {
   const seite = SEITE[o.papier];
   const beschreibung = w.beschreibung.trim();
-  const svg = diagrammFuer(w, o.papier, o.arbeitstage);
+  const svg = diagrammFuer(w, o.papier);
 
   const name = w.name.trim() || 'Workflow ohne Namen';
   const stand = standText(w);
-  const meta = [w.art, zaehlweiseText(o.arbeitstage), ...(stand ? [stand] : []), `gedruckt am ${formatDate(o.heute)}`];
+  const meta = [w.art, ZAEHLWEISE_TEXT, ...(stand ? [stand] : []), `gedruckt am ${formatDate(o.heute)}`];
   const kopf = `<div class="kopf">
   <h1>${html(name)}</h1>
   <div class="meta">${meta.map(html).join(' · ')}</div>
@@ -235,7 +226,7 @@ function schrittTabelle(w: WorkflowDruck, o: WorkflowDruckOptionen): string {
   <td class="nr num">${nr(i)}</td>
   <td><strong>${html(s.name.trim() || 'ohne Bezeichnung')}</strong>${zusatz.map((z) => `<div class="klein">${html(z)}</div>`).join('')}</td>
   <td>${html(s.roleName.trim() || '–')}</td>
-  <td class="num">${html(fristMitEinheit(s.fristTage, o.arbeitstage))}</td>
+  <td class="num">${html(fristMitEinheit(s.fristTage))}</td>
   <td>${s.nachweis === 'keine' ? '–' : html(NACHWEIS_LABEL[s.nachweis])}</td>
   <td>${regeln.length > 0 ? regeln.join('') : '–'}</td>
   <td class="hinweis">${s.beschreibung.trim() ? mehrzeilig(s.beschreibung) : '–'}</td>
@@ -249,7 +240,7 @@ function schrittTabelle(w: WorkflowDruck, o: WorkflowDruckOptionen): string {
         `<tr class="gruppe"><td colspan="7">${html(x.titel)}</td></tr>${x.ids.map(zeile).join('')}${
           x.summe
             ? `<tr class="summe"><td colspan="3">Summe im Standardverlauf${bloecke > 0 ? ' – je Block der längste Zweig' : ''}</td><td class="num" colspan="4">${html(
-                fristMitEinheit(dauer, o.arbeitstage),
+                fristMitEinheit(dauer),
               )}</td></tr>`
             : ''
         }`,

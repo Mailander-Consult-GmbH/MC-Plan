@@ -52,8 +52,8 @@ const ZUSTAND_LABEL: Record<AusfuehrungsZustand, string> = {
   prognose: 'Prognose',
 };
 
-/** Kurzform der Einheit: AT bzw. KT. */
-const einheit = (arbeitstage: boolean) => (arbeitstage ? 'AT' : 'KT');
+/** Kurzform der Einheit: Arbeitstage. */
+const AT = 'AT';
 
 /** Gezählte Tage einer Ausführung, die sich von Hand Seiten zuordnen lassen. */
 function kapazitaet(nw: Terminnachweis, schluessel: string): number {
@@ -83,7 +83,7 @@ export function TerminnachweisKarte({
   const [basis, setBasis] = useState(false);
   const [alle, setAlle] = useState(false);
   const [pdfDialog, setPdfDialog] = useState(false);
-  const e = einheit(nw.arbeitstage);
+  const e = AT;
 
   // Posten je Ausführung, in der Reihenfolge der Ausführungen
   const gruppen = nw.ausfuehrungen
@@ -179,7 +179,7 @@ export function TerminnachweisKarte({
                       {a.zustand === 'prognose' || a.zustand === 'laufend' ? <Badge>voraussichtlich</Badge> : null}
                     </span>
                     {posten.map((p, i) => (
-                      <PostenZeile key={i} p={p} arbeitstage={nw.arbeitstage} />
+                      <PostenZeile key={i} p={p} />
                     ))}
                     {a.ausloeser ? (
                       <span>
@@ -260,7 +260,6 @@ export function TerminnachweisKarte({
           run={run}
           a={offenZuordnen}
           kapazitaet={kapazitaet(nw, offenZuordnen.schluessel)}
-          arbeitstage={nw.arbeitstage}
           vorbelegung={nw.verteilung.filter((v) => v.schluessel === offenZuordnen.schluessel && !v.hand)}
           onClose={() => setZuordnen(null)}
         />
@@ -281,7 +280,7 @@ export function TerminnachweisKarte({
   );
 }
 
-function PostenZeile({ p, arbeitstage }: { p: NachweisPosten; arbeitstage: boolean }) {
+function PostenZeile({ p }: { p: NachweisPosten }) {
   const aufgefangen = p.art !== 'zeitgewinn' && p.gezaehlt < p.tage;
   // Nennt der Text die Art schon („Nacharbeit nach …“), entfällt die Vorsilbe
   const label = POSTEN_ART_LABEL[p.art];
@@ -289,13 +288,13 @@ function PostenZeile({ p, arbeitstage }: { p: NachweisPosten; arbeitstage: boole
     <span>
       {p.text.startsWith(label) ? p.text : `${label}: ${p.text}`} –{' '}
       {p.art === 'zeitgewinn' ? (
-        <span className="pl-frueher">{tageText(p.tage, arbeitstage)} gewonnen</span>
+        <span className="pl-frueher">{tageText(p.tage)} gewonnen</span>
       ) : aufgefangen && p.gezaehlt === 0 ? (
         <span className="pl-aufgefangen" title="durch Puffer aufgefangen bzw. nicht terminwirksam">
-          {tageText(p.tage, arbeitstage)}
+          {tageText(p.tage)}
         </span>
       ) : (
-        <b>{tageText(p.gezaehlt, arbeitstage)}</b>
+        <b>{tageText(p.gezaehlt)}</b>
       )}
       {aufgefangen && p.gezaehlt > 0 ? ` (von ${p.tage}, Rest durch Puffer aufgefangen)` : ''}
       {aufgefangen && p.gezaehlt === 0 ? ' (durch Puffer aufgefangen)' : ''}
@@ -311,14 +310,12 @@ function ZuordnenDialog({
   run,
   a,
   kapazitaet: max,
-  arbeitstage,
   vorbelegung,
   onClose,
 }: {
   run: PlanRun;
   a: NachweisAusfuehrung;
   kapazitaet: number;
-  arbeitstage: boolean;
   vorbelegung: { seite: Seite | null; tage: number }[];
   onClose: () => void;
 }) {
@@ -339,7 +336,7 @@ function ZuordnenDialog({
   });
   const zahl = (s: Seite) => Number(werte[s].tage.replace(/\D/g, '')) || 0;
   const summe = SEITEN.reduce((n, s) => n + zahl(s), 0);
-  const e = einheit(arbeitstage);
+  const e = AT;
 
   const setze = (s: Seite, feld: 'tage' | 'grund', v: string) =>
     setWerte((alt) => ({ ...alt, [s]: { ...alt[s], [feld]: feld === 'tage' ? v.replace(/\D/g, '') : v } }));
@@ -523,7 +520,7 @@ export function nachweisBlaetter(
   doc: PlanDocument | undefined,
   nw: Terminnachweis,
 ): Blatt[] {
-  const e = einheit(nw.arbeitstage);
+  const e = AT;
   const nameVon = (schluessel: string) => {
     const a = nw.ausfuehrungen.find((x) => x.schluessel === schluessel);
     return a ? [a.name, a.durchlauf] : ['', ''];
@@ -840,15 +837,15 @@ const badgeHtml = (text: string, ton = '') => `<span class="badge ${ton}">${html
 const datumHtml = (iso: string | null | undefined) => (iso ? formatDate(iso) : '–');
 
 /** Eine Posten-Zeile wie `PostenZeile` in der Karte. */
-function postenHtml(p: NachweisPosten, arbeitstage: boolean): string {
+function postenHtml(p: NachweisPosten): string {
   const aufgefangen = p.art !== 'zeitgewinn' && p.gezaehlt < p.tage;
   const label = POSTEN_ART_LABEL[p.art];
   const tage =
     p.art === 'zeitgewinn'
-      ? `<span class="frueher">${html(tageText(p.tage, arbeitstage))} gewonnen</span>`
+      ? `<span class="frueher">${html(tageText(p.tage))} gewonnen</span>`
       : aufgefangen && p.gezaehlt === 0
-        ? `<span class="aufgefangen">${html(tageText(p.tage, arbeitstage))}</span>`
-        : `<b>${html(tageText(p.gezaehlt, arbeitstage))}</b>`;
+        ? `<span class="aufgefangen">${html(tageText(p.tage))}</span>`
+        : `<b>${html(tageText(p.gezaehlt))}</b>`;
   return `<span>${html(p.text.startsWith(label) ? p.text : `${label}: ${p.text}`)} – ${tage}${
     aufgefangen && p.gezaehlt > 0 ? html(` (von ${p.tage}, Rest durch Puffer aufgefangen)`) : ''
   }${aufgefangen && p.gezaehlt === 0 ? ' (durch Puffer aufgefangen)' : ''}${
@@ -872,7 +869,7 @@ export function nachweisHtml(
   { kapitel, alle = false, logo = '' }: { kapitel?: Set<NachweisKapitel>; alle?: boolean; logo?: string } = {},
 ): string {
   const mit = (k: NachweisKapitel) => !kapitel || kapitel.has(k);
-  const e = einheit(nw.arbeitstage);
+  const e = AT;
   const kennzahl = (label: string, wert: string, ton = '') =>
     `<div class="kennzahl ${ton}"><span class="kennzahl-label">${html(label)}</span><span class="kennzahl-wert">${html(wert)}</span></div>`;
 
@@ -921,7 +918,7 @@ export function nachweisHtml(
               <span class="name"><strong>${html(ausfuehrungsName(a))}</strong>${
                 a.art !== 'regel' ? badgeHtml(AUSFUEHRUNGS_ART_LABEL[a.art], a.art === 'nacharbeit' ? 'purple' : 'orange') : ''
               }${a.zustand === 'prognose' || a.zustand === 'laufend' ? badgeHtml('voraussichtlich') : ''}</span>
-              ${posten.map((p) => postenHtml(p, nw.arbeitstage)).join('')}
+              ${posten.map((p) => postenHtml(p)).join('')}
               ${
                 a.ausloeser
                   ? `<span>ausgelöst durch „${html(a.ausloeser.name)}“${a.ausloeser.antwort ? ` (Antwort „${html(a.ausloeser.antwort)}“)` : ''}</span>`
@@ -1001,9 +998,7 @@ export function nachweisHtml(
           )
           .join('')}</tbody></table>`;
 
-  const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Verzug gegenüber dem Basisplan in ${
-    nw.arbeitstage ? 'Arbeitstagen' : 'Kalendertagen'
-  }; Termine künftiger Schritte sind voraussichtlich (grau).${
+  const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Verzug gegenüber dem Basisplan in Arbeitstagen; Termine künftiger Schritte sind voraussichtlich (grau).${
     alle || !mit('verzug') ? '' : ' Verzug je Ausführung ohne durch Puffer aufgefangene Posten und Zeitgewinne.'
   }</p>`;
 

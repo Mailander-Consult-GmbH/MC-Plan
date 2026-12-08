@@ -28,7 +28,7 @@ import { formatDate } from '../../../shared/dates';
 import { aktuelleSchritte, istErledigt } from './ablauf';
 import { kontaktName } from './engine';
 import { eintragBeginn, freieTageGliedern, jahrVon } from './feiertage';
-import { tageText, zeitrahmen } from './zaehlweise';
+import { tageText } from './zaehlweise';
 import {
   ABBRUCH_ART_LABEL,
   INDEX_LABEL,
@@ -66,8 +66,6 @@ export interface ProtokollRahmen {
   zeitpunkt: string;
   /** Kontakte (für Namen in Zuständigkeitswechseln). */
   kontakte: Contact[];
-  /** Projekte – für die Zählweise der Fristen (ohne Angabe: Arbeitstage). */
-  projekte?: Pick<Project, 'id' | 'settings'>[];
   /** Einträge (für „Index“ bzw. „Ausgabe“); ohne Angabe heißt es „Index“. */
   dokumente?: Pick<PlanDocument, 'id' | 'kind'>[];
 }
@@ -106,9 +104,8 @@ export function laufAenderungenProtokollieren(
   const schreibe = (text: string, stepId: ID | null = null) =>
     eintraege.push({ zeitpunkt: rahmen.zeitpunkt, bearbeiter: rahmen.bearbeiter, stepId, text });
   const person = (id: ID | null) => (id ? kontaktName(rahmen.kontakte.find((c) => c.id === id)) || 'unbekannt' : '–');
-  // Fristen in der Zählweise des Projekts: „Frist 5 Arbeitstage“ bzw. Kalendertage
-  const arbeitstage = zeitrahmen(rahmen.projekte?.find((p) => p.id === neu.projectId)).arbeitstage;
-  const frist = (n: number) => tageText(n, arbeitstage);
+  // Fristen in Arbeitstagen: „Frist 5 Arbeitstage“
+  const frist = (n: number) => tageText(n);
 
   if (!alt) {
     if ((neu.protokoll ?? []).length > 0) return [];
@@ -277,9 +274,6 @@ export function laufAenderungenProtokollieren(
 /** Texte zu Projektänderungen, die die Termine laufender Läufe verschieben. */
 export function projektAenderungen(alt: Project, neu: Project): string[] {
   const texte: string[] = [];
-  if (alt.settings.fristenInArbeitstagen !== neu.settings.fristenInArbeitstagen) {
-    texte.push(`Projekt: Fristen jetzt in ${neu.settings.fristenInArbeitstagen ? 'Arbeitstagen' : 'Kalendertagen'}`);
-  }
   const vorher = new Set(alt.settings.feiertage ?? []);
   const nachher = new Set(neu.settings.feiertage ?? []);
   const dazu = [...nachher].filter((d) => !vorher.has(d)).sort();
@@ -350,7 +344,6 @@ export function protokollNachziehen(alt: AppData, neu: AppData, bearbeiter: stri
     bearbeiter,
     zeitpunkt,
     kontakte: [...neu.contacts, ...alt.contacts],
-    projekte: neu.projects,
     dokumente: neu.documents,
   };
   const altLaeufe = new Map(alt.runs.map((r) => [r.id, r]));

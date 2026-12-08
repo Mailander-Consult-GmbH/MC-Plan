@@ -8,6 +8,9 @@
  *  - Speicherfehler: der letzte Stand ließ sich nicht speichern (Speicher voll).
  *  - Stammdaten-Kopien: beim Laden als „… (eigene Fassung)“ behaltene, selbst
  *    geänderte Standard-Workflows – einmalig, bis zum Quittieren.
+ *  - Zählweise umgestellt: Projekte, die bis Fassung 19 in Kalendertagen
+ *    rechneten und jetzt in Arbeitstagen zählen – einmalig nach der Umstellung,
+ *    bis zum Quittieren (der umgestellte Stand ist da schon gespeichert).
  */
 import { useState } from 'react';
 import { exportiereDaten, rohdatenHerunterladen } from '../store/storage';
@@ -17,7 +20,16 @@ import { ConfirmDialog } from '../../../shared/ui';
 import './abgleich.css';
 
 export function Hinweisleisten() {
-  const { data, ladeZustand, speicherZustand, stammdatenKopien, stammdatenHinweisQuittieren, zuruecksetzen } = useStore();
+  const {
+    data,
+    ladeZustand,
+    speicherZustand,
+    stammdatenKopien,
+    stammdatenHinweisQuittieren,
+    zaehlweiseUmgestellt,
+    zaehlweiseHinweisQuittieren,
+    zuruecksetzen,
+  } = useStore();
   const toast = useToast();
   const [neuBeginnen, setNeuBeginnen] = useState(false);
 
@@ -25,7 +37,8 @@ export function Hinweisleisten() {
   const neuereFassung = ladeZustand === 'neuere_fassung';
   const speicherfehler = ladeZustand === 'ok' && speicherZustand !== 'ok';
   const kopien = stammdatenKopien.length > 0;
-  const leisten = ladefehler || neuereFassung || speicherfehler || kopien;
+  const umgestellt = zaehlweiseUmgestellt.length > 0;
+  const leisten = ladefehler || neuereFassung || speicherfehler || kopien || umgestellt;
   if (!leisten && !neuBeginnen) return null;
 
   const gespeichertHerunterladen = () => {
@@ -92,6 +105,22 @@ export function Hinweisleisten() {
               </span>
               <span className="ab-leiste-knoepfe">
                 <button type="button" className="btn btn-sm btn-outline" onClick={stammdatenHinweisQuittieren}>
+                  Verstanden
+                </button>
+              </span>
+            </div>
+          ) : null}
+          {umgestellt ? (
+            <div className="ab-leiste info" role="status">
+              <span className="ab-leiste-text">
+                <strong>Fristen jetzt in Arbeitstagen.</strong>{' '}
+                {zaehlweiseUmgestellt.length === 1 ? 'Dieses Projekt rechnete bisher' : 'Diese Projekte rechneten bisher'} in
+                Kalendertagen: {zaehlweiseUmgestellt.map((name) => `„${name}“`).join(', ')}. Die Soll-Termine offener Schritte
+                laufender Planläufe sind in Arbeitstagen neu gerechnet; der Basisplan bleibt, den Unterschied zeigt der
+                Terminnachweis.
+              </span>
+              <span className="ab-leiste-knoepfe">
+                <button type="button" className="btn btn-sm btn-outline" onClick={zaehlweiseHinweisQuittieren}>
                   Verstanden
                 </button>
               </span>

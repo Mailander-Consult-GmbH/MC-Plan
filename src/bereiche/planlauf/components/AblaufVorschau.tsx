@@ -96,7 +96,6 @@ export function LaufSchritte({
   steps,
   angepasst,
   rollen,
-  arbeitstage,
   onUebernehmen,
   onZuruecksetzen,
   neuerLauf = false,
@@ -105,7 +104,6 @@ export function LaufSchritte({
   steps: ProcessTemplateStep[];
   angepasst: boolean;
   rollen: string[];
-  arbeitstage: boolean;
   onUebernehmen: (steps: ProcessTemplateStep[]) => void;
   onZuruecksetzen: () => void;
   /** Beim Neustart: Die Schritte gehören zum neuen Planlauf, nicht zum laufenden. */
@@ -125,7 +123,7 @@ export function LaufSchritte({
           <div className="small tertiary">
             {z.schritte} {z.schritte === 1 ? 'Schritt' : 'Schritte'} · {z.entscheidungen} {z.entscheidungen === 1 ? 'Entscheidung' : 'Entscheidungen'} ·{' '}
             {z.bloecke > 0 ? `${z.bloecke} ${z.bloecke === 1 ? 'paralleler Block' : 'parallele Blöcke'} · ` : ''}
-            {z.tage} {tageEinheit(arbeitstage, z.tage)} im Standardverlauf
+            {z.tage} {tageEinheit(z.tage)} im Standardverlauf
           </div>
         </div>
         <div className="row wrap" style={{ gap: 6 }}>
@@ -152,7 +150,6 @@ export function LaufSchritte({
           untertitel={`Nur für ${bezug} – Grundlage: „${vorlage?.name ?? 'ohne Workflow'}“, der Workflow selbst bleibt unverändert`}
           steps={steps}
           rollen={rollen}
-          arbeitstage={arbeitstage}
           druck={{ art: `Individueller Workflow – nur für ${bezug}`, name: vorlage?.name ?? '' }}
           speichernLabel="Übernehmen"
           onSpeichern={(e) => {

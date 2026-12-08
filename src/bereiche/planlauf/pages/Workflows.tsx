@@ -7,9 +7,8 @@
  * Druckdialog (components/WorkflowDruck.tsx). Ändert das Speichern die
  * E-Mail-Regeln eines Workflows, aus dem Planläufe laufen, fragt die Seite, ob
  * diese die neuen Regeln übernehmen (`mailRegelnInLaeufeUebernehmen`).
- * Fristen und „Tage im Standardverlauf“ stehen im Projekt in dessen Zählweise
- * (Arbeits- bzw. Kalendertage), projektübergreifend als „Tage“ mit dem Zusatz
- * „Arbeits- oder Kalendertage nach Projekt“ (zaehlweise.ts).
+ * Fristen und „Arbeitstage im Standardverlauf“ stehen überall in Arbeitstagen
+ * (zaehlweise.ts).
  */
 import { useState } from 'react';
 import { vorlagenSchritte } from '../domain/engine';
@@ -21,7 +20,7 @@ import { useToast } from '../../../shared/toast';
 import { Badge, Card, CardHeader, ConfirmDialog, EmptyState } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import { AblaufVorschau, ablaufZahlen } from '../components/AblaufVorschau';
-import { NACH_PROJEKT, tageEinheit } from '../domain/zaehlweise';
+import { tageEinheit } from '../domain/zaehlweise';
 import { WorkflowEditor } from '../components/WorkflowEditor';
 import { WorkflowDruckDialog } from '../components/WorkflowDruck';
 import type { WorkflowDruck } from '../domain/workflowDruck';
@@ -39,10 +38,6 @@ export function Workflows({ projectId }: { projectId?: string }) {
   const vorlagen = data.templates.filter((t) => t.projectId === null || (projectId !== undefined && t.projectId === projectId));
   const uebergreifend = vorlagen.filter((t) => t.projectId === null);
   const varianten = vorlagen.filter((t) => t.projectId !== null);
-  /** Zählweise der Fristen: im Projekt dessen Einstellung, projektübergreifend nach Projekt (`null`). */
-  const arbeitstage = projectId
-    ? (data.projects.find((p) => p.id === projectId)?.settings.fristenInArbeitstagen ?? true)
-    : null;
 
   /** Vorschläge für die verantwortliche Funktion – im Projekt dessen Funktionen. */
   const rollen = [
@@ -118,9 +113,8 @@ export function Workflows({ projectId }: { projectId?: string }) {
               <b>{z.bloecke}</b> {z.bloecke === 1 ? 'paralleler Block' : 'parallele Blöcke'}
             </span>
           ) : null}
-          <span title={arbeitstage === null ? NACH_PROJEKT : undefined}>
-            <b>{z.tage}</b> {tageEinheit(arbeitstage, z.tage)} im Standardverlauf
-            {arbeitstage === null ? ` (${NACH_PROJEKT})` : ''}
+          <span>
+            <b>{z.tage}</b> {tageEinheit(z.tage)} im Standardverlauf
           </span>
         </div>
         <div className="wf-liste-fuss" onClick={(e) => e.stopPropagation()}>
@@ -222,7 +216,6 @@ export function Workflows({ projectId }: { projectId?: string }) {
           name={offen?.name ?? ''}
           beschreibung={offen?.beschreibung ?? ''}
           rollen={rollen}
-          arbeitstage={arbeitstage}
           speichernLabel="Speichern"
           onSpeichern={({ steps, name, beschreibung }) => {
             if (offen) {
@@ -243,7 +236,6 @@ export function Workflows({ projectId }: { projectId?: string }) {
       {druck ? (
         <WorkflowDruckDialog
           workflow={{ name: druck.name, beschreibung: druck.beschreibung, steps: druck.steps, ...druckKopf(druck) }}
-          arbeitstage={arbeitstage}
           onClose={() => setDruck(null)}
         />
       ) : null}

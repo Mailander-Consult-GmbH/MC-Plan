@@ -108,6 +108,9 @@ interface StoreValue {
   /** Beim Laden angelegte Kopien selbst geänderter Standard-Workflows – für einen einmaligen Hinweis. */
   stammdatenKopien: string[];
   stammdatenHinweisQuittieren: () => void;
+  /** Beim Laden von Kalender- auf Arbeitstage umgestellte Projekte (Fassung 20) – für einen einmaligen Hinweis. */
+  zaehlweiseUmgestellt: string[];
+  zaehlweiseHinweisQuittieren: () => void;
   /* Bearbeiter */
   setBearbeiter: (b: Partial<Bearbeiter>) => void;
   /* Gewerke */
@@ -328,7 +331,15 @@ export type Mutate = (fn: Aenderer, optionen?: MutateOptionen) => void;
 /** Die Methoden des Stores ohne Zustände (für Prüfungen auch außerhalb von React nutzbar). */
 export type StoreAktionen = Omit<
   StoreValue,
-  'data' | 'speicherZustand' | 'ladeZustand' | 'stammdatenKopien' | 'stammdatenHinweisQuittieren' | 'ersetzeDaten' | 'zuruecksetzen'
+  | 'data'
+  | 'speicherZustand'
+  | 'ladeZustand'
+  | 'stammdatenKopien'
+  | 'stammdatenHinweisQuittieren'
+  | 'zaehlweiseUmgestellt'
+  | 'zaehlweiseHinweisQuittieren'
+  | 'ersetzeDaten'
+  | 'zuruecksetzen'
 >;
 
 /** Vorgang für Vorschauen auf dem angezeigten Stand. */
@@ -348,6 +359,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [ladeZustand, setLadeZustand] = useState<LadeZustand>(geladen.zustand);
   const [speicherZustand, setSpeicherZustand] = useState<SpeicherZustand>('ok');
   const [stammdatenKopien, setStammdatenKopien] = useState<string[]>(geladen.stammdatenKopien);
+  const [zaehlweiseUmgestellt, setZaehlweiseUmgestellt] = useState<string[]>(geladen.zaehlweiseUmgestellt);
 
   // Nach einem Ladefehler bzw. bei einer neueren Fassung bleibt der gespeicherte Stand unberührt
   // Ein aus einem anderen Fenster nachgeladener Stand steht schon im Speicher – nicht zurückschreiben
@@ -411,6 +423,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ladeZustand,
       stammdatenKopien,
       stammdatenHinweisQuittieren: () => setStammdatenKopien([]),
+      zaehlweiseUmgestellt,
+      zaehlweiseHinweisQuittieren: () => setZaehlweiseUmgestellt([]),
       ...storeAktionen(data, mutate),
       ersetzeDaten: (d) => {
         // Ein Stand aus einer neueren Fassung darf nicht überschrieben werden
@@ -427,7 +441,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setLadeZustand('ok');
       },
     }),
-    [data, mutate, speicherZustand, ladeZustand, stammdatenKopien, ersetzt],
+    [data, mutate, speicherZustand, ladeZustand, stammdatenKopien, zaehlweiseUmgestellt, ersetzt],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

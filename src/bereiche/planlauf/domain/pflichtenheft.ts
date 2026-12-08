@@ -754,7 +754,6 @@ export function pflichtenheftHtml(
   const nummern = kapitelNummern(ph.abschnitte);
   const anlage = anlagenNummer(ph.abschnitte);
   const titel = textEinsetzen(ph.titel, werte);
-  const einheit = project.settings.fristenInArbeitstagen ? 'AT' : 'KT';
   // Kopf der Anlagen: das Projekt, bei Fahrweg darunter die Strecke – die Station steht
   // bei Personenbahnhöfen in der Regel schon im Projektnamen
   const mitStation = GESCHAEFTSBEREICHE.find((g) => g.id === geschaeftsbereichVon(werte.geschaeftsbereich))?.station ?? true;
@@ -832,7 +831,7 @@ export function pflichtenheftHtml(
   workflows.forEach(({ w, t }, i) => {
     // Kopf (≈ 25 mm) und Hinweis lassen dem Bild auf A4 quer (179 mm) den Rest; die Gesamtdauer steht im Bild
     const hoeheMm = Math.max(90, 145 - Math.ceil(ph.workflowHinweis.trim().length / 160) * 4.5);
-    const { svg } = ablaufDiagrammSvg(t.steps, { einheit, hoeheMm });
+    const { svg } = ablaufDiagrammSvg(t.steps, { hoeheMm });
     teile.push(`<section class="ph-umbruch ph-quer">
   ${anlagenKopf(`${anlage}.1.${i + 1}`, w.titel, kopf)}
   <div class="ph-diagramm">${svg}</div>

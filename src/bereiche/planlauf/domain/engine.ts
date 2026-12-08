@@ -111,7 +111,7 @@ function spaetestes(daten: (ISODate | null | undefined)[]): ISODate | null {
  *    seiner Vorgänger (Ist, mindestens deren Eingang), ohne Vorgänger den
  *    Start. Danach ändert er sich nicht mehr von selbst. Offene, nicht
  *    anstehende Schritte haben keinen festen Eingang.
- * 2. Soll = Eingang + Frist (bei Arbeitstagen mindestens der nächste
+ * 2. Soll = Eingang + Frist in Arbeitstagen (mindestens der nächste
  *    Arbeitstag). Ein von Hand gesetztes Soll bleibt; der erste Schritt im
  *    ersten Durchlauf erhält das Eingang Soll des Eintrags, falls hinterlegt –
  *    nicht aber ein Zweiganfang, dessen Eingang aus einem Rücksprung stammt.
@@ -127,7 +127,6 @@ function spaetestes(daten: (ISODate | null | undefined)[]): ISODate | null {
 export function recalcSollDaten(
   steps: RunStep[],
   start: ISODate,
-  arbeitstage: boolean,
   feiertage: ISODate[],
   /**
    * Soll-Termin für den Eingang der Unterlage. Ist er hinterlegt, hat der
@@ -180,8 +179,7 @@ export function recalcSollDaten(
     // der erst beim erneuten Betreten seines Blocks beginnt (Eingang aus dem Rücksprung)
     else if (ohneVorgaenger && (step.durchlauf ?? 1) <= 1 && (step.blockDurchgang ?? 1) <= 1 && eingangSoll) soll = eingangSoll;
     else {
-      soll = addDays(eingang, step.fristTage, arbeitstage, feiertage);
-      if (arbeitstage) soll = naechsterArbeitstag(soll, feiertage);
+      soll = naechsterArbeitstag(addDays(eingang, step.fristTage, true, feiertage), feiertage);
     }
 
     const gleich =
@@ -232,9 +230,8 @@ export function recalcRun(
   ) {
     return run;
   }
-  const arbeitstage = project?.settings.fristenInArbeitstagen ?? true;
   const feiertage = project?.settings.feiertage ?? [];
-  const steps = recalcSollDaten(run.steps, run.start, arbeitstage, feiertage, doc?.eingangSoll ?? null, heute);
+  const steps = recalcSollDaten(run.steps, run.start, feiertage, doc?.eingangSoll ?? null, heute);
   return steps === run.steps ? run : { ...run, steps };
 }
 
@@ -248,8 +245,8 @@ export function recalcRun(
  * ihr Soll ist eine Prognose. Ob ein Schritt ansteht, weiß nur der Aufrufer
  * (siehe aktuelleSchritte); deshalb gibt es dafür keine Vorgabe. Überfällig
  * ist ein Schritt ab dem Tag nach dem Soll; fällig, sobald bis zum Soll
- * höchstens die Vorlaufzeit bleibt – gezählt in der Zählweise des Projekts
- * (`vorlaufVon`, Arbeits- oder Kalendertage).
+ * höchstens die Vorlaufzeit bleibt – gezählt in Arbeitstagen des Projekts
+ * (`vorlaufVon`).
  */
 export function ampelFuerSchritt(step: RunStep, vorlauf: Vorlauf, anstehend: boolean, heute: ISODate = today()): Ampel {
   if (step.status === 'erledigt' || step.status === 'uebersprungen') return 'erledigt';

@@ -21,7 +21,9 @@ export type ISODate = string;
  * (ohne Löschvermerk ergänzt; die Workflows bleiben unverändert).
  * Fassung 20: Vermerke (Telefonat, Besprechung, Notiz) samt Wiedervorlage und
  * Grund bzw. Bericht-Nr. einer Nacharbeit-Antwort entfallen
- * (`ohneVermerkeUndGruende` in store/storage.ts).
+ * (`ohneVermerkeUndGruende` in store/storage.ts); Fristen zählen fest in
+ * Arbeitstagen – Projekte in Kalendertagen werden umgestellt
+ * (`arbeitstageFassung20`).
  */
 export const DATEN_VERSION = 20;
 
@@ -320,9 +322,13 @@ export interface Pflichtenheft {
 export interface ProjectSettings {
   /** Vorlaufzeit in Tagen, ab der eine Frist als "fällig" gemeldet wird. */
   erinnerungVorlaufTage: number;
-  /** Fristen in Arbeitstagen (Mo–Fr) statt Kalendertagen rechnen. */
+  /**
+   * Fristen in Arbeitstagen (Mo–Fr) rechnen – seit Fassung 20 stets wahr: Die
+   * Wahl entfällt, `migriere()` stellt Projekte in Kalendertagen um. Das Feld
+   * bleibt für ältere Sicherungen und den Abgleich.
+   */
   fristenInArbeitstagen: boolean;
-  /** Projektbezogene Feiertage, die bei Arbeitstagen übersprungen werden. */
+  /** Projektbezogene Feiertage und freie Tage, die bei der Fristenrechnung übersprungen werden. */
   feiertage: ISODate[];
   /** Absender, der in der Vorlage als {{absender}} eingesetzt wird. */
   absenderName: string;
@@ -1159,6 +1165,7 @@ export interface Basisplan {
   eingangSoll?: ISODate | null;
   /** Ende im Regelweg; null, wenn es sich nicht berechnen ließ (Schleife). */
   planEnde: ISODate | null;
+  /** In Arbeitstagen festgelegt – seit Fassung 20 stets; ältere Basispläne können Kalendertage führen. */
   arbeitstage: boolean;
   /** Fristen aller Schritte zum Zeitpunkt der Festlegung. */
   fristen: Record<ID, number>;

@@ -59,11 +59,9 @@ function sollHandText(a: Pick<NachweisAusfuehrung, 'sollGrund'>): string {
     : 'Soll von Hand gesetzt (vereinbarte Fristverlängerung)';
 }
 
-/** Soll nach der Fristregel: Eingang + Frist, bei Arbeitstagen mindestens der nächste Arbeitstag. */
+/** Soll nach der Fristregel: Eingang + Frist in Arbeitstagen, mindestens der nächste Arbeitstag. */
 function fristSoll(eingang: ISODate, frist: number, rahmen: Zeitrahmen): ISODate {
-  return rahmen.arbeitstage
-    ? naechsterArbeitstag(addDays(eingang, frist, true, rahmen.feiertage), rahmen.feiertage)
-    : addDays(eingang, frist);
+  return naechsterArbeitstag(addDays(eingang, frist, true, rahmen.feiertage), rahmen.feiertage);
 }
 
 /* ------------------------------------------------------------------ */
@@ -194,7 +192,6 @@ export interface Verteilung {
 }
 
 export interface Terminnachweis {
-  arbeitstage: boolean;
   ausfuehrungen: NachweisAusfuehrung[];
   posten: NachweisPosten[];
   bloecke: BlockBilanz[];
@@ -746,7 +743,7 @@ export function terminnachweis(
    */
   const planRundung = (stepId: ID, geplant: ISODate): number => {
     let i = st.index.get(stepId);
-    if (!rahmen.arbeitstage || i === undefined || st.lage[i]) return 0;
+    if (i === undefined || st.lage[i]) return 0;
     // Nachfolger im Regelweg – eingefügte Schritte (nicht im Basisplan) gab es damals nicht
     let f: ReturnType<typeof nachfolger> | null = null;
     for (let n = 0; n < steps.length; n++) {
@@ -909,7 +906,7 @@ export function terminnachweis(
     for (const z of zweige) {
       if (z.ende > massgeblich.ende || (z.ende === massgeblich.ende && z.eigene > massgeblich.eigene)) massgeblich = z;
     }
-    const plusTage = (d: ISODate, n: number) => (rahmen.arbeitstage ? addDays(d, n, true, rahmen.feiertage) : addDays(d, n));
+    const plusTage = (d: ISODate, n: number) => addDays(d, n, true, rahmen.feiertage);
     // Mit Eingang Soll: je Zweig das geplante Soll des Zweiganfangs + die Fristen der übrigen Schritte, davon das späteste
     const geplantesEnde = anfangMitEingangSoll
       ? plan.zweige.reduce<ISODate>((spaetestes, z) => {
@@ -976,7 +973,6 @@ export function terminnachweis(
     const weg = planEndeImRegelweg(steps, {
       start: run.start,
       eingangSoll,
-      arbeitstage: rahmen.arbeitstage,
       feiertage: rahmen.feiertage,
     });
     const letzteVon = new Map<ID, Roh>();
@@ -1023,7 +1019,7 @@ export function terminnachweis(
       const n = Math.min(anteil.tage, rest);
       if (anteil.tage > rest) {
         warnungen.push(
-          `Zuordnung von Hand bei „${a.name}“ (Durchlauf ${a.durchlauf}) übersteigt den Verzug um ${anteil.tage - rest} ${rahmen.arbeitstage ? 'AT' : 'KT'} (${SEITE_LABEL[anteil.seite]}).`,
+          `Zuordnung von Hand bei „${a.name}“ (Durchlauf ${a.durchlauf}) übersteigt den Verzug um ${anteil.tage - rest} AT (${SEITE_LABEL[anteil.seite]}).`,
         );
       }
       if (n > 0) verteilung.push({ schluessel: a.schluessel, seite: anteil.seite, tage: n, hand: true, grund: anteil.grund, prognose: prognoseVon(a) });
@@ -1070,7 +1066,6 @@ export function terminnachweis(
   });
 
   return {
-    arbeitstage: rahmen.arbeitstage,
     ausfuehrungen,
     posten,
     bloecke,
@@ -1093,13 +1088,12 @@ export function terminnachweis(
 
 /**
  * Was der Terminnachweis aus Projekt und Eintrag liest – nur das entscheidet,
- * ob ein gemerkter Nachweis noch gilt: die Zählweise und die freien Tage des
- * Projekts (`zeitrahmen`, auch in der Prognose), Eingang Soll und Gewerk des
+ * ob ein gemerkter Nachweis noch gilt: die freien Tage des Projekts
+ * (`zeitrahmen`, auch in der Prognose), Eingang Soll und Gewerk des
  * Eintrags und der Tag. Andere Einstellungen (Absender, Vorlaufzeit) und
  * andere Felder des Eintrags (Bemerkung, Titel) rechnen ihn nicht neu.
  */
 interface Eingaben {
-  arbeitstage: boolean;
   /** Das Feld selbst (nicht zeitrahmen, das ohne Feld eine neue leere Liste liefert). */
   feiertage: ISODate[] | undefined;
   eingangSoll: ISODate | null | undefined;
@@ -1113,7 +1107,6 @@ function eingabenVon(
   heute: ISODate,
 ): Eingaben {
   return {
-    arbeitstage: zeitrahmen(project).arbeitstage,
     feiertage: project?.settings.feiertage,
     eingangSoll: doc?.eingangSoll,
     gewerk: doc?.gewerk,
@@ -1123,7 +1116,6 @@ function eingabenVon(
 
 function gleicheEingaben(a: Eingaben, b: Eingaben): boolean {
   return (
-    a.arbeitstage === b.arbeitstage &&
     a.feiertage === b.feiertage &&
     a.eingangSoll === b.eingangSoll &&
     a.gewerk === b.gewerk &&
@@ -1267,7 +1259,6 @@ export interface LaufTermine {
   basisEnde: ISODate | null;
   /** Gesamtverzug gegenüber dem Basisplan; null ohne Basisplan bzw. Ende. */
   verzug: number | null;
-  arbeitstage: boolean;
 }
 
 /** Termine eines Laufs aus seinem Terminnachweis. */
@@ -1279,7 +1270,6 @@ export function laufTermineAus(run: Pick<PlanRun, 'steps'>, nw: Terminnachweis):
     endeIstPrognose: nw.endeIstPrognose,
     basisEnde: nw.basisEnde,
     verzug: nw.gesamtverzug,
-    arbeitstage: nw.arbeitstage,
   };
 }
 

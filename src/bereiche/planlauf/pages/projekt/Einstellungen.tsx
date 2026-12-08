@@ -64,23 +64,17 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
 
       {/* Grundlage der Soll-Termine und der Ampel; „Fristen & Erinnerungen“ heißt die Fristenliste der Seitenleiste */}
       <Card>
-        <CardHeader titel="Fristenrechnung" sub="Grundlage der Soll-Termine und der Ampel" />
+        {/* Fristen zählen stets in Arbeitstagen (domain/zaehlweise.ts) – eine Wahl gibt es seit Fassung 20 nicht mehr */}
+        <CardHeader
+          titel="Fristenrechnung"
+          sub="Grundlage der Soll-Termine und der Ampel – Fristen zählen in Arbeitstagen (Mo–Fr ohne Feiertage und freie Tage)"
+        />
         <div className="card-pad">
           <div className="form-grid">
-            <Field label="Zählweise">
-              <label className="checkbox" style={{ paddingTop: 7 }}>
-                <input
-                  type="checkbox"
-                  checked={s.fristenInArbeitstagen}
-                  onChange={(e) => setSettings({ fristenInArbeitstagen: e.target.checked })}
-                />
-                In Arbeitstagen rechnen (Mo–Fr, ohne Feiertage)
-              </label>
-            </Field>
-            {/* Die Vorlaufzeit zählt wie die Fristen in Arbeits- bzw. Kalendertagen (zaehlweise.vorlaufVon) */}
+            {/* Die Vorlaufzeit zählt wie die Fristen in Arbeitstagen (zaehlweise.vorlaufVon) */}
             <Field
-              label={`Vorlaufzeit „fällig“ (${tageEinheit(s.fristenInArbeitstagen)})`}
-              hint="Ein anstehender Schritt gilt als „fällig“, sobald bis zu seinem Soll höchstens so viele Tage bleiben – gezählt wie die Fristen."
+              label={`Vorlaufzeit „fällig“ (${tageEinheit()})`}
+              hint="Ein anstehender Schritt gilt als „fällig“, sobald bis zu seinem Soll höchstens so viele Arbeitstage bleiben."
             >
               <TextInput
                 value={String(s.erinnerungVorlaufTage)}
@@ -89,7 +83,7 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
               />
             </Field>
             {/* Feiertage Baden-Württembergs mit Namen, freie Zeiträume zusammengefasst (components/FreieTage.tsx) */}
-            <Field label="Feiertage und freie Tage" full hint="Werden bei der Fristenrechnung in Arbeitstagen übersprungen.">
+            <Field label="Feiertage und freie Tage" full hint="Werden bei der Fristenrechnung übersprungen.">
               <FreieTageFeld project={project} />
             </Field>
           </div>

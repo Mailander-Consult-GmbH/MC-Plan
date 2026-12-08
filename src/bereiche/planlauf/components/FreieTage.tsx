@@ -3,8 +3,8 @@
  * Projekteinstellungen (Feiertage mit Namen, Zeiträume zusammengefasst), die
  * Dialoge „Feiertage übernehmen“ (gesetzliche Feiertage Baden-Württembergs
  * je Jahr) und „Zeitraum hinzufügen“ (etwa eine Betriebsruhe) und der
- * Hinweis, wenn ein Projekt in Arbeitstagen rechnet, aber für das laufende
- * oder nächste Jahr keinen Feiertag kennt. Beide Dialoge zeigen vor dem
+ * Hinweis, wenn ein Projekt für das laufende oder nächste Jahr keinen
+ * Feiertag kennt. Beide Dialoge zeigen vor dem
  * Speichern, welche offenen Schritte laufender Planläufe sich verschieben,
  * und speichern mit einem einzigen `updateProject` (ein `mutate`, eine Zeile
  * im Änderungsprotokoll je Lauf). Die Regeln stehen in domain/feiertage.ts.
@@ -139,8 +139,8 @@ function entfernenLabel(e: FreierEintrag): string {
 /* ------------------------------------------------------------------ */
 
 /**
- * Hinweis, wenn das Projekt in Arbeitstagen rechnet und für das laufende oder
- * nächste Jahr keinen Feiertag Baden-Württembergs eingetragen hat – mit dem
+ * Hinweis, wenn das Projekt für das laufende oder nächste Jahr keinen
+ * Feiertag Baden-Württembergs eingetragen hat – mit dem
  * Weg zu „Feiertage übernehmen …“: in der Projektübersicht ein Knopf, der den
  * Dialog öffnet; in den Projekteinstellungen (`ohneKnopf`) steht der Knopf
  * gleich darunter. Sonst zeigt er nichts.
@@ -170,7 +170,7 @@ export function FeiertageHinweis({ project, ohneKnopf = false }: { project: Proj
       {jahre.length === 0 ? null : (
         <Callout ton="warn" icon="!">
           {`Für ${jahre.join(' und ')} sind keine Feiertage eingetragen – `}
-          {'in Arbeitstagen zählen sie sonst als Arbeitstage, die Soll-Termine fallen zu früh.'}
+          {'sonst zählen sie als Arbeitstage, die Soll-Termine fallen zu früh.'}
           {ohneKnopf ? (
             ' Ergänzen Sie sie mit „Feiertage übernehmen …“.'
           ) : (
@@ -349,7 +349,7 @@ export function ZeitraumDialog({ project, onClose }: { project: Project; onClose
         ) : von ? (
           <p className="small muted">
             {tage.length === 0
-              ? 'Im Zeitraum liegt kein Tag von Montag bis Freitag – an Wochenenden zählen Fristen in Arbeitstagen ohnehin nicht.'
+              ? 'Im Zeitraum liegt kein Tag von Montag bis Freitag – an Wochenenden zählen Fristen ohnehin nicht.'
               : neu.length === 0
                 ? `Alle ${tageZahl(tage.length)} von Montag bis Freitag sind schon eingetragen.`
                 : `${tageZahl(neu.length)} von Montag bis Freitag ${neu.length === 1 ? 'wird' : 'werden'} eingetragen${
@@ -377,20 +377,19 @@ function feiertageImZeitraum(von: ISODate, bis: ISODate) {
 /* Was sich verschiebt                                                  */
 /* ------------------------------------------------------------------ */
 
-/** Folgen neuer freier Tage: `null` ohne neue Tage, `kalender` bei einem Projekt in Kalendertagen. */
-type Folgen = null | 'kalender' | ReturnType<typeof verschiebungenDurchFreieTage>;
+/** Folgen neuer freier Tage: `null` ohne neue Tage. */
+type Folgen = null | ReturnType<typeof verschiebungenDurchFreieTage>;
 
 /** Rechnet die Folgen neuer freier Tage (`neu`) einmal je Zeichnen – für Kurzfassung und Tabelle. */
 function useFolgen(project: Project, neu: ISODate[]): Folgen {
   const { data } = useStore();
   if (neu.length === 0) return null;
-  if (!project.settings.fristenInArbeitstagen) return 'kalender';
   return verschiebungenDurchFreieTage(data, project.id, [...project.settings.feiertage, ...neu], today());
 }
 
 /** Eine Zeile oben im Dialog: was ergänzt wird und wie viel sich verschiebt (Einzelheiten unten). */
 function FolgenKurz({ folgen, anzahl }: { folgen: Folgen; anzahl: number }) {
-  if (!folgen || folgen === 'kalender') return null;
+  if (!folgen) return null;
   return (
     <p className="small muted">
       {anzahl === 1 ? '1 Feiertag wird ergänzt' : `${anzahl} Feiertage werden ergänzt`} ·{' '}
@@ -413,14 +412,6 @@ function FolgenKurz({ folgen, anzahl }: { folgen: Folgen; anzahl: number }) {
  */
 function Verschiebungen({ folgen }: { folgen: Folgen }) {
   if (!folgen) return null;
-  if (folgen === 'kalender') {
-    return (
-      <Callout icon="i">
-        {'Das Projekt rechnet in Kalendertagen – freie Tage verschieben derzeit keinen Termin.'}{' '}
-        {'Sie wirken, sobald es in Arbeitstagen rechnet.'}
-      </Callout>
-    );
-  }
   const { offen, laeufe, erledigt } = folgen;
   const laufNamen = [...new Set(offen.map((v) => v.runId))];
   return (

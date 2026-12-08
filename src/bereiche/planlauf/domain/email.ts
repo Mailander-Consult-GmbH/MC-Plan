@@ -88,9 +88,9 @@ export const PLATZHALTER: Platzhalter[] = [
     'Yuki Tanaka',
   ),
   P('soll', 'Soll-Termin', 'termine', 'Soll-Termin, z.B. 14.03.2026', '30.09.2026'),
-  P('frist', 'Frist', 'termine', 'Abstand zum Soll mit Einheit (Arbeits- bzw. Kalendertage nach Projekt), z.B. „in 3 Arbeitstagen“ oder „5 Arbeitstage überfällig“', 'in 5 Arbeitstagen'),
+  P('frist', 'Frist', 'termine', 'Abstand zum Soll in Arbeitstagen, z.B. „in 3 Arbeitstagen“ oder „5 Arbeitstage überfällig“', 'in 5 Arbeitstagen'),
   P('verzug', 'Verzug', 'termine', 'Verzug mit Einheit, z.B. „5 Arbeitstage“ (0 falls im Plan)', '0'),
-  P('verzug.zahl', 'Verzug (Zahl)', 'termine', 'Verzug als Zahl (Arbeits- bzw. Kalendertage nach Projekt)', '0'),
+  P('verzug.zahl', 'Verzug (Zahl)', 'termine', 'Verzug als Zahl (Arbeitstage)', '0'),
   P('heute', 'Heute', 'termine', 'Heutiges Datum', '15.09.2026'),
   P('ausloeser.datum', 'Auslöser: Datum', 'termine', 'Ist-Datum der Entscheidung, z.B. 14.03.2026', '28.09.2026'),
   P('anliegen', 'Anliegen', 'versand', 'Versandmail: Anliegen des vorangehenden Versandschritts, z.B. „Freigabe“', 'Freigabe'),
@@ -128,7 +128,7 @@ export interface MailKontext {
 export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
   const { project, run, step, contact, data } = ctx;
   const doc = data.documents.find((d) => d.id === run.documentId);
-  // Frist und Verzug wie im Terminnachweis: Arbeits- bzw. Kalendertage nach Projekteinstellung
+  // Frist und Verzug wie im Terminnachweis: Arbeitstage ohne die freien Tage des Projekts
   const rahmen = zeitrahmen(project);
   const verzug = verzugBisHeute(step, rahmen);
   return {
@@ -151,9 +151,9 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
     ...ausloeserWerte(run, step.id, data.contacts),
     soll: formatDate(step.sollDatum),
     frist: relativText(step.sollDatum, rahmen),
-    verzug: tageText(verzug, rahmen.arbeitstage),
+    verzug: tageText(verzug),
     'verzug.zahl': String(verzug),
-    liste: listenZeile({ step, doc }, rahmen.arbeitstage, verzug),
+    liste: listenZeile({ step, doc }, verzug),
     anzahl: '1',
     anliegen: anliegenText(versandSchrittVor(run, step.id)?.versandAnliegen ?? null),
     'sharepoint.eingang': contact?.sharepointEingang?.trim() || FEHLT_EINGANG,
@@ -303,13 +303,12 @@ export interface SammelPosten {
  */
 function listenZeile(
   posten: { step: RunStep; doc: Pick<PlanDocument, 'nummer' | 'titel' | 'index'> | undefined },
-  arbeitstage: boolean,
   verzug?: number,
   projektNummer?: string,
 ): string {
   const { step, doc } = posten;
   const plan = doc ? [doc.nummer, doc.titel].filter(Boolean).join(' – ') + (doc.index ? ` (Index ${doc.index})` : '') : '';
-  const ueber = verzug && verzug > 0 ? ` (${tageText(verzug, arbeitstage)} überfällig)` : '';
+  const ueber = verzug && verzug > 0 ? ` (${tageText(verzug)} überfällig)` : '';
   const vorn = projektNummer ? `${projektNummer} · ` : '';
   return `• ${vorn}${plan ? `${plan}: ` : ''}${step.name}, Soll ${formatDate(step.sollDatum)}${ueber}`;
 }
@@ -328,7 +327,7 @@ export function sammelListe(posten: SammelPosten[], data: Pick<AppData, 'documen
       const rahmen = zeitrahmen(project);
       const doc = data.documents.find((d) => d.id === run.documentId);
       const nummer = mehrere ? project?.nummer || project?.name : undefined;
-      return listenZeile({ step, doc }, rahmen.arbeitstage, verzugBisHeute(step, rahmen), nummer);
+      return listenZeile({ step, doc }, verzugBisHeute(step, rahmen), nummer);
     })
     .join('\n');
 }

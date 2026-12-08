@@ -12,6 +12,9 @@
  * Eintrags). Sonst ist der Anker der Start des Planlaufs; das Soll des ersten
  * Schritts ist dann Anker + Frist.
  *
+ * Fristen zählen in Arbeitstagen (domain/zaehlweise.ts): ohne Projekt Mo–Fr
+ * ohne die Feiertage Baden-Württembergs, mit Projekt ohne dessen freie Tage.
+ *
  * Szenario: je Entscheidung die Antwort im ersten Durchlauf (Index der
  * Antwort, Vorgabe die erste = Standardverlauf). Ab dem zweiten Durchlauf
  * gelten die Regeln der Simulation (erste Antwort ohne Nacharbeit).
@@ -27,6 +30,7 @@ import {
   type Simulation,
 } from './simulation';
 import { istEingangPLM, type ID, type ISODate, type ProcessTemplateStep } from './types';
+import { tageText, tageTextDativ } from './zaehlweise';
 
 export type Richtung = 'rueckwaerts' | 'vorwaerts';
 
@@ -55,7 +59,7 @@ export interface TerminrechnerEingabe {
   richtung: Richtung;
   /** Rückwärts: Termin am Ziel; vorwärts: Anker. Leer = kein Datum. */
   datum: ISODate;
-  arbeitstage: boolean;
+  /** Freie Tage: mit Projekt dessen, ohne Projekt die Feiertage Baden-Württembergs. */
   feiertage: ISODate[];
   /** Vorlagen-Schritt-ID einer Entscheidung → Index der Antwort im ersten Durchlauf. */
   szenario: Record<ID, number>;
@@ -116,8 +120,8 @@ export interface TerminrechnerErgebnis {
   vergangenheit: { anker: ISODate; fruehestesEnde: ISODate | null } | null;
   /**
    * Der Beginn der Planerstellung läge vor heute (nur bei Übergabe als Anker):
-   * Dem Planer bleiben bis zur Übergabe nur `verbleibend` der `frist` Tage (in
-   * der Einheit der Fristen). Dazu die Übergabe bei voller Frist ab heute und
+   * Dem Planer bleiben bis zur Übergabe nur `verbleibend` der `frist`
+   * Arbeitstage. Dazu die Übergabe bei voller Frist ab heute und
    * das früheste Ende am Ziel von dort aus. Vorwärts nur, wenn die Übergabe
    * nicht vor heute liegt; rückwärts auch dann (`vergangenheit`, ergänzt um
    * das Ende bei voller Frist). `uebergabeHeute`: Die Übergabe (der Anker)
@@ -135,10 +139,8 @@ export interface TerminrechnerErgebnis {
   datumVorHeute: boolean;
 }
 
-/** Einheit der Fristen: „AT“ bzw. „KT“. */
-export function einheit(arbeitstage: boolean): string {
-  return arbeitstage ? 'AT' : 'KT';
-}
+/** Einheit der Fristen in Tabellen: Arbeitstage. */
+export const EINHEIT = 'AT';
 
 /** „Mo 18.01.2027“ – Datum mit Wochentag; „–“ ohne Datum. */
 export function mitWochentag(iso: ISODate | null | undefined): string {
@@ -147,16 +149,9 @@ export function mitWochentag(iso: ISODate | null | undefined): string {
   return tag ? `${tag} ${formatDate(iso)}` : formatDate(iso);
 }
 
-/** „1 Arbeitstag“ / „25 Arbeitstage“ bzw. Kalendertage. */
-export function tageText(anzahl: number, arbeitstage: boolean): string {
-  const eins = Math.abs(anzahl) === 1;
-  return `${anzahl} ${arbeitstage ? (eins ? 'Arbeitstag' : 'Arbeitstage') : eins ? 'Kalendertag' : 'Kalendertage'}`;
-}
-
-/** Für „bei … Frist“: „bei 1 Arbeitstag“ / „bei 10 Arbeitstagen“ bzw. Kalendertage. */
-export function fristText(anzahl: number, arbeitstage: boolean): string {
-  const eins = Math.abs(anzahl) === 1;
-  return `${anzahl} ${arbeitstage ? (eins ? 'Arbeitstag' : 'Arbeitstagen') : eins ? 'Kalendertag' : 'Kalendertagen'}`;
+/** Dauer als Spanne im Kalender: „1 Kalendertag“, „35 Kalendertage“ – nur zur Auskunft neben den Arbeitstagen. */
+export function kalenderSpanne(anzahl: number): string {
+  return `${anzahl} ${Math.abs(anzahl) === 1 ? 'Kalendertag' : 'Kalendertage'}`;
 }
 
 /** Entscheidungen des Workflows (in Listenreihenfolge) – Grundlage der Szenario-Auswahl. */
@@ -176,13 +171,12 @@ function antwortFuerSzenario(szenario: Record<ID, number>): AntwortFuer {
 export function erreichteSchritte(
   steps: ProcessTemplateStep[],
   szenario: Record<ID, number>,
-  arbeitstage: boolean,
   feiertage: ISODate[],
 ): Set<ID> {
   if (steps.length === 0) return new Set();
   const sim = simulieren(
     laufSchritteFuerSimulation(steps),
-    { start: today(), eingangSoll: null, arbeitstage, feiertage, heute: null },
+    { start: today(), eingangSoll: null, feiertage, heute: null },
     antwortFuerSzenario(szenario),
   );
   return new Set(sim.ausfuehrungen.map((a) => a.stepId));
@@ -204,10 +198,9 @@ function spaetesteAbschluesse(
   ausf: Ausfuehrung[],
   ende: ISODate,
   zielStepId: ID | null,
-  arbeitstage: boolean,
   feiertage: ISODate[],
 ): { spaetestens: (ISODate | null)[]; puffer: (number | null)[]; kritisch: boolean[] } {
-  const tage = (a: ISODate, b: ISODate) => (arbeitstage ? diffArbeitstage(a, b, feiertage) : diffDays(a, b));
+  const tage = (a: ISODate, b: ISODate) => diffArbeitstage(a, b, feiertage);
   const nachfolgende: number[][] = ausf.map(() => []);
   ausf.forEach((a, i) => a.vorgaengerAusfuehrungen.forEach((v) => nachfolgende[v].push(i)));
   let zielIndex = -1;
@@ -235,7 +228,7 @@ function spaetesteAbschluesse(
     }
     let frueheste: ISODate | null = null;
     for (const j of folgende) {
-      const eingang = addDays(spaetestens[j]!, -ausf[j].frist, arbeitstage, feiertage);
+      const eingang = addDays(spaetestens[j]!, -ausf[j].frist, true, feiertage);
       if (!frueheste || eingang < frueheste) frueheste = eingang;
     }
     spaetestens[i] = frueheste;
@@ -267,14 +260,14 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
   if (!e.datum) return { ...basis, zustand: 'kein_datum' };
   if (!parseISO(e.datum)) return { ...basis, zustand: 'ungueltig' };
 
-  const { arbeitstage, feiertage } = e;
+  const { feiertage } = e;
   const laufSteps = laufSchritteFuerSimulation(e.steps);
   const antwortFuer = antwortFuerSzenario(e.szenario);
   const ziel = e.zielStepId && e.steps.some((s) => s.id === e.zielStepId) ? e.zielStepId : null;
   const vorwaertsRechnen = (anker: ISODate) =>
     simulieren(
       laufSteps,
-      { start: anker, eingangSoll: ankerArt === 'uebergabe' ? anker : null, arbeitstage, feiertage, heute: null },
+      { start: anker, eingangSoll: ankerArt === 'uebergabe' ? anker : null, feiertage, heute: null },
       antwortFuer,
     );
 
@@ -286,7 +279,6 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
 
   if (e.richtung === 'rueckwaerts') {
     const r = rueckwaerts(laufSteps, e.datum, {
-      arbeitstage,
       feiertage,
       ankerArt: ankerArt === 'uebergabe' ? 'eingangSoll' : 'start',
       antwortFuer,
@@ -298,7 +290,7 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
     ende = r.ende;
     cpm = { spaetestens: r.spaetestens, puffer: r.puffer, kritisch: r.kritisch };
     if (anker < heute) {
-      const ankerHeute = arbeitstage ? naechsterArbeitstag(heute, feiertage) : heute;
+      const ankerHeute = naechsterArbeitstag(heute, feiertage);
       const frueh = vorwaertsRechnen(ankerHeute);
       vergangenheit = { anker: ankerHeute, fruehestesEnde: frueh.fehler ? null : endeAmZiel(frueh, ziel) };
     }
@@ -309,7 +301,7 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
     const amZiel = endeAmZiel(sim, ziel);
     if (!amZiel) return { ...basis, zustand: 'ziel' };
     ende = amZiel;
-    cpm = spaetesteAbschluesse(sim.ausfuehrungen, ende, ziel, arbeitstage, feiertage);
+    cpm = spaetesteAbschluesse(sim.ausfuehrungen, ende, ziel, feiertage);
   }
 
   // Zahl der Zweige je Block
@@ -337,14 +329,14 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
   }
   const erster = e.steps[0];
   const planerstellung =
-    ankerArt === 'uebergabe' ? { beginn: addDays(anker, -erster.fristTage, arbeitstage, feiertage), frist: erster.fristTage } : null;
+    ankerArt === 'uebergabe' ? { beginn: addDays(anker, -erster.fristTage, true, feiertage), frist: erster.fristTage } : null;
   // Beginn der Planerstellung vor heute: verglichen wird die Zeit, die dem Planer ab heute bleibt –
-  // bei Arbeitstagen zählt ein Wochenende nicht als verlorene Zeit (wie `addDays`)
+  // ein Wochenende zählt nicht als verlorene Zeit (Arbeitstage wie `addDays`)
   let planerstellungKnapp: TerminrechnerErgebnis['planerstellungKnapp'] = null;
   if (planerstellung && (anker >= heute || e.richtung === 'rueckwaerts')) {
-    const verbleibend = Math.max(0, arbeitstage ? diffArbeitstage(heute, anker, feiertage) : diffDays(heute, anker));
+    const verbleibend = Math.max(0, diffArbeitstage(heute, anker, feiertage));
     if (verbleibend < planerstellung.frist) {
-      const uebergabe = addDays(heute, planerstellung.frist, arbeitstage, feiertage);
+      const uebergabe = addDays(heute, planerstellung.frist, true, feiertage);
       const voll = vorwaertsRechnen(uebergabe);
       planerstellungKnapp = {
         verbleibend,
@@ -403,7 +395,6 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
  */
 export function planerstellungKnappText(
   erg: Pick<TerminrechnerErgebnis, 'richtung' | 'planerstellungKnapp'>,
-  arbeitstage: boolean,
   zielName: string | null,
 ): { satz: string; voll: string; ende: string } | null {
   const k = erg.planerstellungKnapp;
@@ -413,12 +404,12 @@ export function planerstellungKnappText(
   if (k.verbleibend > 0) {
     satz = `Der Beginn der Planerstellung läge vor heute – dem Planer ${k.verbleibend === 1 ? 'bleibt' : 'bleiben'} bis zur ${
       spaeteste ? 'spätesten ' : ''
-    }Übergabe nur ${k.verbleibend} von ${fristText(k.frist, arbeitstage)}.`;
+    }Übergabe nur ${k.verbleibend} von ${tageTextDativ(k.frist)}.`;
   } else {
     const wann = k.uebergabeHeute
       ? `Die ${spaeteste ? 'späteste ' : ''}Übergabe wäre schon heute`
       : `Bis zur ${spaeteste ? 'spätesten ' : ''}Übergabe liegt kein Arbeitstag mehr`;
-    const keiner = k.frist === 1 ? `nicht einmal ${tageText(1, arbeitstage)}` : `keiner der ${tageText(k.frist, arbeitstage)}`;
+    const keiner = k.frist === 1 ? `nicht einmal ${tageText(1)}` : `keiner der ${tageText(k.frist)}`;
     satz = `${wann} – für die Planerstellung bleibt ${keiner}.`;
   }
   return {
@@ -435,8 +426,6 @@ export function planerstellungKnappText(
 export interface TerminDruckKopf {
   workflowName: string;
   projektName: string | null;
-  /** Ohne Projekt: Wurden die gesetzlichen Feiertage Baden-Württembergs übersprungen? */
-  feiertageBW?: boolean;
   zielName: string | null;
   /** Abweichende Antworten des Szenarios: „Formale Prüfung: Nein“. */
   szenario: string[];
@@ -470,17 +459,11 @@ export const DRUCK_STIL = `
 
 /** HTML der Druckfassung (für `druckeHtml`). */
 export function terminDruckHtml(e: TerminrechnerEingabe, erg: TerminrechnerErgebnis, kopf: TerminDruckKopf): string {
-  const ein = einheit(e.arbeitstage);
+  const ein = EINHEIT;
   const meta = [
-    kopf.projektName
-      ? `Projekt ${kopf.projektName}`
-      : !e.arbeitstage
-        ? 'Ohne Projekt'
-        : kopf.feiertageBW
-          ? 'Ohne Projekt (Mo–Fr, Feiertage Baden-Württemberg arbeitsfrei)'
-          : 'Ohne Projekt (Mo–Fr, ohne Feiertage)',
+    kopf.projektName ? `Projekt ${kopf.projektName}` : 'Ohne Projekt (Mo–Fr, Feiertage Baden-Württemberg arbeitsfrei)',
     e.richtung === 'rueckwaerts' ? 'Rückwärts gerechnet' : 'Vorwärts gerechnet',
-    e.arbeitstage ? 'Fristen in Arbeitstagen' : 'Fristen in Kalendertagen',
+    'Fristen in Arbeitstagen',
     `Stand ${formatDate(e.heute ?? today())}`,
   ].join(' · ');
   const kennzahl = (label: string, wert: string, haupt = false) =>
@@ -497,7 +480,7 @@ export function terminDruckHtml(e: TerminrechnerEingabe, erg: TerminrechnerErgeb
   if (erg.planerstellung) {
     kennzahlen.push(
       kennzahl(
-        `Beginn der Planerstellung bei ${fristText(erg.planerstellung.frist, e.arbeitstage)} Frist`,
+        `Beginn der Planerstellung bei ${tageTextDativ(erg.planerstellung.frist)} Frist`,
         mitWochentag(erg.planerstellung.beginn),
       ),
     );
@@ -509,14 +492,14 @@ export function terminDruckHtml(e: TerminrechnerEingabe, erg: TerminrechnerErgeb
     kennzahlen.push(
       kennzahl(
         'Dauer',
-        `${tageText(erg.dauer.arbeitstage, true)} · ${tageText(erg.dauer.kalendertage, false)}`,
+        `${tageText(erg.dauer.arbeitstage)} · ${kalenderSpanne(erg.dauer.kalendertage)}`,
       ),
     );
   }
   if (kopf.szenario.length > 0) kennzahlen.push(kennzahl('Szenario', kopf.szenario.join('; ')));
   else kennzahlen.push(kennzahl('Szenario', 'Standardverlauf'));
 
-  const knapp = planerstellungKnappText(erg, e.arbeitstage, kopf.zielName);
+  const knapp = planerstellungKnappText(erg, kopf.zielName);
   const voll = knapp ? `${html(knapp.voll)} <strong>${html(knapp.ende)}</strong>.` : '';
   const hinweis = erg.vergangenheit
     ? `<div class="hinweis">${html(ANKER_MIT_ARTIKEL[erg.ankerArt])} läge vor heute. Frühestes Ende bei ${

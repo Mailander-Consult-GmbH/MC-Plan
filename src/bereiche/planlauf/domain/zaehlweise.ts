@@ -1,13 +1,15 @@
 /**
- * Zählweise der Fristen eines Projekts: Arbeitstage (Mo–Fr ohne die
- * Feiertage des Projekts) oder Kalendertage – nach der Projekteinstellung
- * „In Arbeitstagen rechnen“ (`fristenInArbeitstagen`).
+ * Zählweise der Fristen: seit Fassung 20 stets Arbeitstage – Montag bis
+ * Freitag ohne die freien Tage des Projekts (`settings.feiertage`), ohne
+ * Projekt ohne freie Tage. Kalendertage gibt es nicht mehr; Projekte, die in
+ * Kalendertagen rechneten, stellt `migriere()` um (`fristenInArbeitstagen`
+ * bleibt im Datenmodell und ist stets wahr).
  *
  * Alles, was der Bereich an Fristen, Verzug und Abstand zum Soll anzeigt –
  * Übersicht, Fristenliste, Planlaufliste, Planlauf, Terminnachweis, Exporte,
  * die E-Mail-Platzhalter {{frist}} und {{verzug}}, Workflow-Editor und
  * Workflow-Liste –, zählt hiermit und schreibt die Einheit aus („5 Arbeitstage
- * überfällig“, „in 3 Kalendertagen“). In derselben Zählweise gilt die
+ * überfällig“, „in 3 Arbeitstagen“). In derselben Zählweise gilt die
  * Vorlaufzeit „fällig“ (`vorlaufVon`, Ampel in engine.ampelFuerSchritt).
  * `relativeLabel` aus src/shared/dates.ts zählt Kalendertage ohne Einheit und
  * bleibt den anderen Bereichen.
@@ -15,64 +17,49 @@
 import { diffArbeitstage, diffDays, formatDate, today } from '../../../shared/dates';
 import type { ISODate, Project, RunStep } from './types';
 
-/** Wie Tage gezählt werden: Arbeitstage (mit Feiertagen) oder Kalendertage. */
+/** Wie Tage gezählt werden: Arbeitstage ohne die freien Tage des Projekts. */
 export interface Zeitrahmen {
-  arbeitstage: boolean;
   feiertage: ISODate[];
 }
 
-/** Zählweise eines Projekts (ohne Projekt: Arbeitstage ohne Feiertage). */
+/** Zählweise eines Projekts (ohne Projekt: Arbeitstage ohne freie Tage). */
 export function zeitrahmen(project?: Pick<Project, 'settings'> | null): Zeitrahmen {
-  return {
-    arbeitstage: project?.settings.fristenInArbeitstagen ?? true,
-    feiertage: project?.settings.feiertage ?? [],
-  };
+  return { feiertage: project?.settings.feiertage ?? [] };
 }
 
 /**
- * Tage von `a` bis `b`: Arbeitstage im Zeitraum (a, b] bzw. Kalendertage;
- * negativ, wenn `b` vor `a` liegt. Dieselbe Zählung gilt im Nachweis, in der
- * Mahnung ({{verzug}}), bei {{frist}}, für die Vorlaufzeit „fällig“ und in der
- * Oberfläche.
+ * Tage von `a` bis `b`: Arbeitstage im Zeitraum (a, b]; negativ, wenn `b` vor
+ * `a` liegt. Dieselbe Zählung gilt im Nachweis, in der Mahnung ({{verzug}}),
+ * bei {{frist}}, für die Vorlaufzeit „fällig“ und in der Oberfläche.
  */
 export function tage(a: ISODate, b: ISODate, rahmen: Zeitrahmen): number {
-  return rahmen.arbeitstage ? diffArbeitstage(a, b, rahmen.feiertage) : diffDays(a, b);
+  return diffArbeitstage(a, b, rahmen.feiertage);
 }
 
-/** „1 Arbeitstag“, „5 Arbeitstage“, „3 Kalendertage“. */
-export function tageText(anzahl: number, arbeitstage: boolean): string {
-  const wort = arbeitstage ? 'Arbeitstag' : 'Kalendertag';
-  return `${anzahl} ${Math.abs(anzahl) === 1 ? wort : `${wort}e`}`;
+/** „1 Arbeitstag“, „5 Arbeitstage“. */
+export function tageText(anzahl: number): string {
+  return `${anzahl} ${tageEinheit(anzahl)}`;
 }
 
-/** Nach „in“: „1 Arbeitstag“, „3 Arbeitstagen“ bzw. Kalendertagen. */
-function tageTextDativ(anzahl: number, arbeitstage: boolean): string {
-  const wort = arbeitstage ? 'Arbeitstag' : 'Kalendertag';
-  return `${anzahl} ${Math.abs(anzahl) === 1 ? wort : `${wort}en`}`;
+/** Nach „in“: „1 Arbeitstag“, „3 Arbeitstagen“. */
+export function tageTextDativ(anzahl: number): string {
+  return `${anzahl} ${Math.abs(anzahl) === 1 ? 'Arbeitstag' : 'Arbeitstagen'}`;
 }
 
-/**
- * Einheit der Fristen: „Arbeitstage“ bzw. „Kalendertage“ (bei `anzahl` 1 in
- * der Einzahl) – ohne Projekt (`null`, etwa bei projektübergreifenden
- * Workflows) „Tage“, dazu gehört der Zusatz NACH_PROJEKT.
- */
-export function tageEinheit(arbeitstage: boolean | null, anzahl = 2): string {
-  const wort = arbeitstage === null ? 'Tag' : arbeitstage ? 'Arbeitstag' : 'Kalendertag';
-  return Math.abs(anzahl) === 1 ? wort : `${wort}e`;
+/** Einheit der Fristen: „Arbeitstage“ (bei `anzahl` 1 „Arbeitstag“). */
+export function tageEinheit(anzahl = 2): string {
+  return Math.abs(anzahl) === 1 ? 'Arbeitstag' : 'Arbeitstage';
 }
-
-/** Zusatz zu „Tage“, wo kein Projekt die Zählweise festlegt. */
-export const NACH_PROJEKT = 'Arbeits- oder Kalendertage nach Projekt';
 
 /**
  * Verzug gegenüber dem Basisplan zum Anzeigen: „5 Arbeitstage“, „3
- * Kalendertage früher“, „im Plan“, ohne Wert „–“ (Kopf des Laufs,
+ * Arbeitstage früher“, „im Plan“, ohne Wert „–“ (Kopf des Laufs,
  * Planlaufliste).
  */
-export function basisVerzugText(verzug: number | null, arbeitstage: boolean): string {
+export function basisVerzugText(verzug: number | null): string {
   if (verzug === null) return '–';
-  if (verzug > 0) return tageText(verzug, arbeitstage);
-  if (verzug < 0) return `${tageText(-verzug, arbeitstage)} früher`;
+  if (verzug > 0) return tageText(verzug);
+  if (verzug < 0) return `${tageText(-verzug)} früher`;
   return 'im Plan';
 }
 
@@ -82,7 +69,7 @@ export function verzugBisHeute(step: Pick<RunStep, 'sollDatum'>, rahmen: Zeitrah
 }
 
 /**
- * Abstand von heute zum Soll in der Zählweise des Projekts: „heute fällig“,
+ * Abstand von heute zum Soll in Arbeitstagen des Projekts: „heute fällig“,
  * „morgen fällig“, „in 3 Arbeitstagen“, „5 Arbeitstage überfällig“. Liegt
  * zwischen heute und dem Soll kein Arbeitstag (ein Soll von Hand am Wochenende),
  * nennt der Text das Datum. Ohne Soll „kein Termin“.
@@ -94,22 +81,22 @@ export function relativText(soll: ISODate | null | undefined, rahmen: Zeitrahmen
   if (kalender === 1) return 'morgen fällig';
   if (kalender < 0) {
     const n = tage(soll, heute, rahmen);
-    return n > 0 ? `${tageText(n, rahmen.arbeitstage)} überfällig` : `überfällig seit ${formatDate(soll)}`;
+    return n > 0 ? `${tageText(n)} überfällig` : `überfällig seit ${formatDate(soll)}`;
   }
   const n = tage(heute, soll, rahmen);
-  return n > 0 ? `in ${tageTextDativ(n, rahmen.arbeitstage)}` : `fällig am ${formatDate(soll)}`;
+  return n > 0 ? `in ${tageTextDativ(n)}` : `fällig am ${formatDate(soll)}`;
 }
 
 /**
  * Vorlaufzeit „fällig“ eines Projekts: Ein anstehender Schritt ist fällig,
- * sobald bis zu seinem Soll höchstens `tage` Tage in der Zählweise des
- * Projekts bleiben (Projekteinstellung `erinnerungVorlaufTage`).
+ * sobald bis zu seinem Soll höchstens `tage` Arbeitstage des Projekts
+ * bleiben (Projekteinstellung `erinnerungVorlaufTage`).
  */
 export interface Vorlauf extends Zeitrahmen {
   tage: number;
 }
 
-/** Vorlaufzeit „fällig“ eines Projekts in dessen Zählweise (ohne Projekt: keine Vorlaufzeit). */
+/** Vorlaufzeit „fällig“ eines Projekts in dessen Arbeitstagen (ohne Projekt: keine Vorlaufzeit). */
 export function vorlaufVon(project?: Pick<Project, 'settings'> | null): Vorlauf {
   return { ...zeitrahmen(project), tage: project?.settings.erinnerungVorlaufTage ?? 0 };
 }

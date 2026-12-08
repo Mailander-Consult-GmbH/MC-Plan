@@ -22,6 +22,7 @@ import {
   type ProcessTemplate,
   type ProcessTemplateStep,
   type ProtokollEintrag,
+  type Project,
   type RunStep,
   type StandardRolle,
   type StepType,
@@ -125,10 +126,22 @@ export interface Geladen {
   zustand: LadeZustand;
   /** Namen der Kopien selbst geänderter Standard-Workflows („… (eigene Fassung)“) – für einen einmaligen Hinweis. */
   stammdatenKopien: string[];
+  /**
+   * Projekte, die bis Fassung 19 in Kalendertagen rechneten und jetzt in
+   * Arbeitstagen zählen (`arbeitstageFassung20`) – für einen einmaligen Hinweis.
+   * Gespeichert wird der umgestellte Stand gleich nach dem Laden; beim nächsten
+   * Start ist die Liste leer.
+   */
+  zaehlweiseUmgestellt: string[];
 }
 
 export function ladeDaten(): Geladen {
-  const demo = (zustand: LadeZustand): Geladen => ({ daten: durchrechnen(seedData()), zustand, stammdatenKopien: [] });
+  const demo = (zustand: LadeZustand): Geladen => ({
+    daten: durchrechnen(seedData()),
+    zustand,
+    stammdatenKopien: [],
+    zaehlweiseUmgestellt: [],
+  });
   let roh: string | null;
   try {
     roh = localStorage.getItem(KEY);
@@ -154,8 +167,9 @@ export function ladeDaten(): Geladen {
     }
   }
   try {
+    const umgestellt = (daten.version ?? 0) < 20 ? kalendertagProjekte(daten) : [];
     const { daten: aufbereitet, kopien } = aufbereitenMitKopien(daten);
-    return { daten: aufbereitet, zustand: 'ok', stammdatenKopien: kopien };
+    return { daten: aufbereitet, zustand: 'ok', stammdatenKopien: kopien, zaehlweiseUmgestellt: umgestellt };
   } catch {
     return demo('ladefehler');
   }
@@ -551,7 +565,8 @@ function vorlagenFassung13(vorlagen: EmailTemplate[], geloescht: Loeschvermerk[]
  * Ab Fassung 19: die mitgelieferte Vorlage „Rückmeldung mit Prüfvermerken“
  * (siehe vorlagenFassung13) – die E-Mail-Regeln der Workflows bleiben, wie sie sind.
  * Ab Fassung 20: ohne Vermerke, Wiedervorlagen und Gründe einer
- * Nacharbeit-Antwort (siehe ohneVermerkeUndGruende).
+ * Nacharbeit-Antwort (siehe ohneVermerkeUndGruende); Fristen in Arbeitstagen
+ * für alle Projekte (arbeitstageFassung20).
  */
 function migriere(daten: AppData): AppData {
   if (daten.version === DATEN_VERSION) return ohneFarbmodus(daten);
@@ -578,8 +593,7 @@ function migriere(daten: AppData): AppData {
     ...new Set(quellen.filter((g): g is string => Boolean(g && g.trim()))),
   ].sort((a, b) => a.localeCompare(b, 'de'));
 
-  // Fassung 20 – N-5: Vermerke, Wiedervorlagen und Gründe einer Nacharbeit-Antwort entfallen
-  return ohneVermerkeUndGruende(laeufeFassung13({
+  const gehoben = laeufeFassung13({
     version: DATEN_VERSION,
     stammdatenVersion: daten.stammdatenVersion ?? 0,
     gewerke: gewerkeBestand,
@@ -746,7 +760,11 @@ function migriere(daten: AppData): AppData {
       })))),
     })),
     geloescht: daten.geloescht ?? [],
-  }));
+  });
+  // Fassung 20 – N-5: Vermerke, Wiedervorlagen und Gründe einer Nacharbeit-Antwort entfallen
+  const ohneVermerke = ohneVermerkeUndGruende(gehoben);
+  // Fassung 20 – G-4c: Fristen zählen fest in Arbeitstagen, Projekte in Kalendertagen werden umgestellt
+  return arbeitstageFassung20(ohneVermerke);
 }
 
 /** Wege einer vorbereiteten E-Mail – andere Einträge in `erinnerungen` waren Vermerke (Fassung 19). */
@@ -796,6 +814,52 @@ function ohneVermerkeUndGruende(daten: AppData): AppData {
     return { ...r, steps };
   });
   return geaendert ? { ...daten, runs } : daten;
+}
+
+/** Text für Hinweis und Protokoll: „2026-014 Nordkreuz“ bzw. der Name. */
+const projektBezeichnung = (p: Pick<Project, 'name' | 'nummer'>) => (p.nummer ? `${p.nummer} ${p.name}` : p.name);
+
+/** Projekte eines gelesenen Stands, die in Kalendertagen rechnen (`fristenInArbeitstagen` ausdrücklich `false`). */
+function kalendertagProjekte(daten: AppData): string[] {
+  return (daten.projects ?? []).filter((p) => p?.settings?.fristenInArbeitstagen === false).map(projektBezeichnung);
+}
+
+const UMSTELLUNG_20 = 'KaPlan (Umstellung auf Fassung 20)';
+
+/**
+ * Fassung 20 – G-4c: Fristen zählen fest in Arbeitstagen; die Wahl in den
+ * Projekteinstellungen entfällt. Projekte, die in Kalendertagen rechneten,
+ * stehen danach auf Arbeitstagen, und jeder ihrer laufenden Planläufe vermerkt
+ * das im Änderungsprotokoll. Die Soll-Termine offener Schritte rechnet danach
+ * `durchrechnen` neu (das Soll erledigter Schritte hält `sollFest`), der
+ * Basisplan bleibt – den Unterschied zeigt der Terminnachweis. Läuft über
+ * schon Umgestelltes ohne Änderung.
+ */
+function arbeitstageFassung20(daten: AppData): AppData {
+  const umgestellt = new Set(daten.projects.filter((p) => p.settings.fristenInArbeitstagen === false).map((p) => p.id));
+  const zeitpunkt = new Date().toISOString();
+  return {
+    ...daten,
+    projects: daten.projects.map((p) =>
+      p.settings.fristenInArbeitstagen === true ? p : { ...p, settings: { ...p.settings, fristenInArbeitstagen: true } },
+    ),
+    runs: daten.runs.map((r) =>
+      umgestellt.has(r.projectId) && r.status === 'laufend'
+        ? {
+            ...r,
+            protokoll: [
+              ...r.protokoll,
+              {
+                zeitpunkt,
+                bearbeiter: UMSTELLUNG_20,
+                stepId: null,
+                text: 'Projekt: Fristen jetzt in Arbeitstagen statt Kalendertagen – Soll-Termine offener Schritte neu gerechnet, der Basisplan bleibt',
+              },
+            ],
+          }
+        : r,
+    ),
+  };
 }
 
 /**

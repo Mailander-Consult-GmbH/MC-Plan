@@ -45,7 +45,7 @@ import {
   seiteFuerSchritt,
 } from './engine';
 import { laufTermineImProjekt, type LaufTermine } from './nachweis';
-import { basisVerzugText, relativText, tage, verzugBisHeute, vorlaufVon, zeitrahmen, type Vorlauf } from './zaehlweise';
+import { basisVerzugText, relativText, tage, tageEinheit, verzugBisHeute, vorlaufVon, zeitrahmen, type Vorlauf } from './zaehlweise';
 import {
   DOCUMENT_KIND_LABEL,
   INDEX_LABEL,
@@ -287,7 +287,7 @@ interface TerminWerte {
   ende: TerminDatum;
   /** Verzug gegenüber dem Basisplan; null ohne Basisplan bzw. Ende. */
   verzug: number | null;
-  /** „5 Arbeitstage“, „3 Kalendertage früher“, „im Plan“ bzw. „–“ (basisVerzugText). */
+  /** „5 Arbeitstage“, „3 Arbeitstage früher“, „im Plan“ bzw. „–“ (basisVerzugText). */
   verzugText: string;
 }
 
@@ -297,7 +297,7 @@ function terminWerte(t: LaufTermine): TerminWerte {
     freigabe: { datum: t.freigabe?.datum ?? null, zusatz: t.freigabe?.erteilt ? 'erteilt' : '' },
     ende: { datum: t.ende, zusatz: t.ende && !t.endeIstPrognose ? 'abgeschlossen' : '' },
     verzug: t.verzug,
-    verzugText: basisVerzugText(t.verzug, t.arbeitstage),
+    verzugText: basisVerzugText(t.verzug),
   };
 }
 
@@ -635,7 +635,7 @@ interface LangSchritt {
   sollPrognose: boolean;
   ist: ISODate | null;
   /**
-   * Abweichung vom Soll in Arbeits- bzw. Kalendertagen: bei abgeschlossenen
+   * Abweichung vom Soll in Arbeitstagen: bei abgeschlossenen
    * Ausführungen tage(Soll, Ist) – negativ, wenn früher erledigt –, bei
    * anstehenden die Überschreitung bis heute, bei künftigen keine.
    */
@@ -741,10 +741,8 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
   return zeilen;
 }
 
-/** Einheit der Fristen und Abweichungen nach Projekteinstellung. */
-const tageEinheit = (project: Project) => (project.settings.fristenInArbeitstagen ? 'Arbeitstage' : 'Kalendertage');
-
-const LANG_KOPF = (project: Project) => [
+/** Spaltenköpfe der Langfassung – Fristen und Abweichungen in Arbeitstagen. */
+const LANG_KOPF = [
   'Planpaket',
   'Planverzeichnis',
   'Art',
@@ -761,11 +759,11 @@ const LANG_KOPF = (project: Project) => [
   'Verantwortlich',
   'Seite',
   'Person',
-  `Frist (${tageEinheit(project)})`,
+  `Frist (${tageEinheit()})`,
   'Eingang',
   'Soll',
   'Ist',
-  `Verzug (${tageEinheit(project)})`,
+  `Verzug (${tageEinheit()})`,
   'Nachweis',
   'Bemerkung',
 ];
@@ -786,7 +784,7 @@ const LANG_EXCEL = {
  * „Planlauf abgebrochen“.
  */
 export function langBlatt(data: AppData, project: Project, auswahl?: Set<ID>): Blatt {
-  const kopf = LANG_KOPF(project);
+  const kopf = LANG_KOPF;
   const letzte = spalte(kopf.length - 1);
   const zeilen: Zelle[][] = [
     [{ wert: projektKopf(project), stil: EXCEL.titel }],
@@ -1151,8 +1149,8 @@ export function exportHtml(
     }</div>
   </div>`;
   // Fristregel: die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts
-  // „in Arbeitstagen“ bzw. „in Kalendertagen“ (Dativ; die Spaltenköpfe nennen die Einheit im Nominativ)
-  const inEinheit = `in ${tageEinheit(project)}n`;
+  // „in Arbeitstagen“ (Dativ; die Spaltenköpfe nennen die Einheit im Nominativ)
+  const inEinheit = 'in Arbeitstagen';
   const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Soll = Eingang + Frist ${inEinheit}; die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts. Termine künftiger Schritte sind voraussichtlich${
     umfang === 'lang' ? ` (kursiv); Verzug ${inEinheit}, frühere Durchläufe und entfallene Schritte grau` : ''
   }.</p>`;

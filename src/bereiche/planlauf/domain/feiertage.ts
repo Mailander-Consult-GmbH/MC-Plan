@@ -115,13 +115,11 @@ export function freieTageGliedern(feiertage: ISODate[]): FreierEintrag[] {
 }
 
 /**
- * Jahre (laufendes und nächstes), für die ein Projekt, das in Arbeitstagen
- * rechnet, keinen einzigen Feiertag Baden-Württembergs eingetragen hat –
- * Grundlage des Hinweises in den Projekteinstellungen und in der Übersicht.
- * Bei Kalendertagen leer: Dort zählen Feiertage nicht.
+ * Jahre (laufendes und nächstes), für die ein Projekt keinen einzigen
+ * Feiertag Baden-Württembergs eingetragen hat – Grundlage des Hinweises in
+ * den Projekteinstellungen und in der Übersicht.
  */
 export function fehlendeFeiertagsjahre(project: Pick<Project, 'settings'>, heute: ISODate): number[] {
-  if (!project.settings.fristenInArbeitstagen) return [];
   const eingetragen = new Set(project.settings.feiertage);
   const jahr = jahrVon(heute);
   return [jahr, jahr + 1].filter((j) => !feiertageMoBisFr(j, j).some((d) => eingetragen.has(d)));

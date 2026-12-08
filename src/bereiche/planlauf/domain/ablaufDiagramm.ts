@@ -47,7 +47,6 @@
  */
 import { html } from '../../../shared/print';
 import { blockTitel } from './ablauf';
-import { tageEinheit } from './zaehlweise';
 import { EIGENE_ROLLE, type ID, type ProcessTemplateStep } from './types';
 import {
   dauerImStandardverlauf,
@@ -663,9 +662,8 @@ interface BlockBild {
 
 /**
  * Ablaufdiagramm der Schritte eines Workflows (oder Planlaufs) als SVG für die
- * Druckfassung. `einheit` ist die Einheit der Fristen (Arbeits- bzw.
- * Kalendertage; `null` = „Tage“ nach Projekt – projektübergreifende Workflows
- * in deren Druckfassung, domain/workflowDruck.ts), `funktionsName` die Bezeichnung einer Funktion im Kasten
+ * Druckfassung; die Fristen stehen in Arbeitstagen („5 AT“). `funktionsName`
+ * ist die Bezeichnung einer Funktion im Kasten
  * (etwa ein Kürzel; ohne Angabe `roleName` selbst). `dauer` ist die Dauer im
  * Standardverlauf (`dauerImStandardverlauf`), wie sie unten im Bild steht.
  * `hoeheMm` begrenzt die Höhe des Bilds (ohne Angabe `DIAGRAMM_HOEHE_MM`) –
@@ -676,7 +674,6 @@ interface BlockBild {
 export function ablaufDiagrammSvg(
   steps: ProcessTemplateStep[],
   optionen: {
-    einheit: 'AT' | 'KT' | null;
     funktionsName?: (roleName: string) => string;
     hoeheMm?: number;
     breiteMm?: number;
@@ -691,7 +688,7 @@ export function ablaufDiagrammSvg(
     hoehe: optionen.hoeheMm ?? DIAGRAMM_HOEHE_MM,
     massstabMax: optionen.massstabMax ?? MASSSTAB_MAX,
   };
-  return { svg: diagramm(steps, g, dauer, optionen.einheit, optionen.funktionsName ?? ((r) => r), flaeche), dauer };
+  return { svg: diagramm(steps, g, dauer, optionen.funktionsName ?? ((r) => r), flaeche), dauer };
 }
 
 function leeresBild(): string {
@@ -706,14 +703,13 @@ function diagramm(
   steps: ProcessTemplateStep[],
   g: Gliederung,
   dauer: number,
-  einheit: 'AT' | 'KT' | null,
   funktionsName: (roleName: string) => string,
   flaeche: { breite: number; hoehe: number; massstabMax: number },
 ): string {
   const schritt = new Map(steps.map((s) => [s.id, s]));
   const name = (id: ID) => schritt.get(id)?.name.trim() || 'ohne Bezeichnung';
-  /** „5 AT“, „5 KT“; nach Projekt „5 Tage“. */
-  const mitEinheit = (tage: number) => `${tage} ${einheit ?? tageEinheit(null, tage)}`;
+  /** „5 AT“. */
+  const mitEinheit = (tage: number) => `${tage} AT`;
   const fristText = (tage: number) => (tage > 0 ? mitEinheit(tage) : null);
   const schluessel = (e: Anzeige) => (istBlockAnzeige(e) ? e.block : e);
   const plmSchritt = (e: Anzeige) => !istBlockAnzeige(e) && istPlm(schritt.get(e)!.roleName);
