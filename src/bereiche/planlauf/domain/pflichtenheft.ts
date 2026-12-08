@@ -749,8 +749,8 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
       schluessel: 'projektcode',
       text:
         code.grund === 'muster'
-          ? `Plancodierung: Als Code des Projekts steht noch „${MUSTER_PROJEKTCODE}“ aus dem Muster-Pflichtenheft – bitte in der Kategorie „Projekt“ den Code dieses Projekts eintragen; erst dann prüft die Planliste die erste Stelle.`
-          : 'Plancodierung: Der Code des Projekts fehlt (gedruckt steht „…“) – bitte in der Kategorie „Projekt“ als Beispiel und im Katalog eintragen; erst dann prüft die Planliste die erste Stelle.',
+          ? `Plancodierung: Als Code des Projekts steht noch „${MUSTER_PROJEKTCODE}“ aus dem Muster-Pflichtenheft – bitte in der Kategorie „Projekt“ den Code dieses Projekts eintragen.`
+          : 'Plancodierung: Der Code des Projekts fehlt (gedruckt steht „…“) – bitte in der Kategorie „Projekt“ als Beispiel und im Katalog eintragen.',
       ziel: { art: 'plancodierung' },
     });
   }
