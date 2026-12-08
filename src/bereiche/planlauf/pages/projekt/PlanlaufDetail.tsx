@@ -1678,17 +1678,21 @@ function einfuegeOrte(run: PlanRun, verlauf: Verlauf<RunStep>, nummer: Map<ID, n
 type AntwortEntwurf = Pick<Antwort, 'id' | 'text' | 'ziel' | 'nacharbeit'>;
 
 /**
- * Wohin die Antworten einer an `ort` eingefügten Entscheidung zurückführen
- * können: die Schritte des Verlaufs bis zur Einfügestelle, ohne die anderer
- * Zweige (unzulässig, siehe nachfolger). `vorgabe` ist das Ziel von „Nein“ –
- * der Schritt, hinter dem eingefügt wird, sonst der letzte mögliche.
+ * Wohin die Antworten einer an `ort` eingefügten Entscheidung führen können:
+ * jeder Schritt des Laufs, den die Ablaufregeln zulassen – nicht die Schritte
+ * anderer Zweige desselben Blocks (unzulässig, siehe nachfolger). Zuerst die
+ * Schritte des Verlaufs, dann die außerhalb des bisherigen Wegs (etwa
+ * „Rückmeldung an Planer“ nach einem „Nein“, das bisher niemand gewählt hat).
+ * `zurueckBis`: Position im Verlauf, bis zu der ein Ziel ein Rücksprung ist
+ * (die Einfügestelle). `vorgabe` ist das Ziel von „Nein“ – der Schritt,
+ * hinter dem eingefügt wird, sonst der letzte mögliche davor.
  */
 function rueckZiele(
   run: PlanRun,
   verlauf: Verlauf<RunStep>,
   ort: EinfuegeOrt | undefined,
-): { ziele: RunStep[]; vorgabe: ID | null } {
-  if (!ort || ort.nachId === null) return { ziele: [], vorgabe: null };
+): { ziele: RunStep[]; vorgabe: ID | null; zurueckBis: number } {
+  if (!ort || ort.nachId === null) return { ziele: [], vorgabe: null, zurueckBis: -1 };
   // Probe mit einer Entscheidung an der Stelle – welche Ziele zulässig sind, hängt nur von der Lage ab
   const neu: RunStep = {
     ...run.steps[0],
@@ -1701,16 +1705,19 @@ function rueckZiele(
   };
   const probe = mitEingefuegtem(run.steps, ort.nachId, neu, ort.position);
   const i = probe.findIndex((s) => s.id === neu.id);
-  if (i < 0) return { ziele: [], vorgabe: null };
+  if (i < 0) return { ziele: [], vorgabe: null, zurueckBis: -1 };
   const reihe = verlauf.schritte;
   const anker = reihe.findIndex((s) => s.id === ort.nachId);
   const block = ort.position === 'nach_block' ? reihe[anker]?.parallel?.block : undefined;
   // Nach dem Block: bis zu seinem letzten Schritt (Zweige stehen flach hintereinander)
   const bis = block ? reihe.reduce((m, s, k) => (s.parallel?.block === block ? k : m), anker) : anker;
   const st = strukturVon(probe);
-  const ziele = reihe.slice(0, bis + 1).filter((s) => nachfolger(probe, i, s.id, st).art !== 'zweigende');
-  const vorgabe = ziele.some((s) => s.id === ort.nachId) ? ort.nachId : (ziele[ziele.length - 1]?.id ?? null);
-  return { ziele, vorgabe };
+  const zulaessig = (s: RunStep) => nachfolger(probe, i, s.id, st).art !== 'zweigende';
+  const imVerlauf = new Set(reihe.map((s) => s.id));
+  const ziele = [...reihe, ...run.steps.filter((s) => !imVerlauf.has(s.id))].filter(zulaessig);
+  const zurueck = reihe.slice(0, bis + 1).filter(zulaessig);
+  const vorgabe = zurueck.some((s) => s.id === ort.nachId) ? ort.nachId : (zurueck[zurueck.length - 1]?.id ?? null);
+  return { ziele, vorgabe, zurueckBis: bis };
 }
 
 type SchrittForm = {
@@ -1809,7 +1816,13 @@ function SchrittDialog({
     const { vorgabe } = rueckZiele(run, verlauf, orte.find((o) => o.wert === ortWert));
     return standardAntworten(newId).map((a, n) => ({ id: a.id, text: a.text, nacharbeit: a.nacharbeit, ziel: n > 0 ? vorgabe : null }));
   });
-  const { ziele: rueckwege } = rueckZiele(run, verlauf, ort);
+  const { ziele: rueckwege, zurueckBis } = rueckZiele(run, verlauf, ort);
+  /** Ziel einer Antwort in Worten: zurück bzw. weiter im Verlauf, sonst außerhalb des bisherigen Wegs. */
+  const zielLabel = (z: RunStep) => {
+    const n = nummer.get(z.id);
+    if (n === undefined) return `Zu „${z.name}“ (nicht im bisherigen Verlauf)`;
+    return `${n - 1 <= zurueckBis ? 'Zurück zu' : 'Weiter zu'} ${n}. ${z.name}`;
+  };
   /**
    * Andere Stelle: Die Vorbelegung „zurück zum Schritt, hinter dem eingefügt
    * wird“ zieht mit; andere Ziele, die dort nicht mehr gehen, weichen der
@@ -2172,7 +2185,7 @@ function SchrittDialog({
                     aria-label={`Weiter nach Antwort ${n + 1}`}
                     options={[
                       { value: '', label: weiterText },
-                      ...rueckwege.map((z) => ({ value: z.id, label: `Zurück zu ${nummer.get(z.id) ?? '?'}. ${z.name}` })),
+                      ...rueckwege.map((z) => ({ value: z.id, label: zielLabel(z) })),
                       { value: 'ende', label: imZweig ? 'Zweig beenden' : 'Planlauf beenden' },
                     ]}
                   />
