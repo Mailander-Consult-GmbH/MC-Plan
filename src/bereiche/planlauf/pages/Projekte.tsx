@@ -218,7 +218,7 @@ export function ProjektDialog({
   return (
     <Modal
       titel={project ? 'Projekt bearbeiten' : 'Neues Projekt'}
-      sub={project ? project.nummer : 'Grunddaten erfassen – Rollen und Vorlagen werden vorbelegt'}
+      sub={project ? project.nummer : 'Grunddaten erfassen'}
       onClose={onClose}
       footer={
         <>
