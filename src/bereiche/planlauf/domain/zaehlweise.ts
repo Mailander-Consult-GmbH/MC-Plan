@@ -53,8 +53,8 @@ export function tageEinheit(anzahl = 2): string {
 
 /**
  * Verzug gegenüber dem Basisplan zum Anzeigen: „5 Arbeitstage“, „3
- * Arbeitstage früher“, „im Plan“, ohne Wert „–“ (Kopf des Laufs,
- * Planlaufliste).
+ * Arbeitstage früher“, „im Plan“, ohne Wert „–“ (Kopf des Laufs, Termine der
+ * Kurzfassung des Exports).
  */
 export function basisVerzugText(verzug: number | null): string {
   if (verzug === null) return '–';

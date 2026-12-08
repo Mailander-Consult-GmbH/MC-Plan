@@ -436,7 +436,7 @@
 .wf-felder { display: flex; flex-direction: column; gap: 12px; }
 .wf-feld { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .wf-feld > span:first-child { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
-/* Frist mit Einheit im Feld: Platz für die längste, „Kalendertage“ (zaehlweise.tageEinheit) */
+/* Frist mit Einheit im Feld: Platz für „Arbeitstage“ (zaehlweise.tageEinheit) */
 .wf-feld-reihe { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 10px; }
 .wf-mit-einheit { position: relative; display: block; }
 .wf-mit-einheit .input { padding-right: 90px; }

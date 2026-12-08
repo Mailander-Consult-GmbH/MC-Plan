@@ -13,9 +13,8 @@
  *   „Nachreichungen und Rücksprünge“, sonst als Erledigung. Person ist die
  *   beim Abschluss zuständige (Momentaufnahme).
  * * E-Mails und Mahnungen: die vorbereiteten E-Mails am Schritt
- *   (`RunStep.erinnerungen` mit einem E-Mail-Weg – Vermerke zählen nicht) am
- *   Tag der Erfassung; eine Mahnung ist eine E-Mail mit dem Anlass
- *   „überfällig“. Person ist der Empfänger.
+ *   (`RunStep.erinnerungen`) am Tag der Erfassung; eine Mahnung ist eine
+ *   E-Mail mit dem Anlass „überfällig“. Person ist der Empfänger.
  * * Terminänderungen und Start/Ende von Planläufen: das Änderungsprotokoll
  *   (`run.protokoll`, Feld `art`; Einträge früherer Fassungen ohne `art` am
  *   Anfang ihres Textes erkannt, `TERMIN_TEXTE`/`PLANLAUF_TEXTE`) am Tag der
@@ -23,7 +22,8 @@
  *
  * Alle Planläufe des Projekts zählen, auch abgeschlossene, abgebrochene und
  * ersetzte. Was ein neu gestarteter Lauf von seinem Vorgänger übernahm (gleicher
- * Eintrag, gleiche Art, gleicher Tag, gleicher Text), steht nur einmal da.
+ * Eintrag, gleiche Art, gleicher Tag, gleicher Text, aus einem anderen Lauf),
+ * steht nur einmal da; im selben Lauf zählt jedes Ereignis.
  * Filter: Zeitraum (von–bis, einschließlich), Planpaket, Gewerk und Art.
  */
 import { formatDate, parseISO, toISO, today, wochentag, type ISODate } from '../../../shared/dates';
@@ -148,8 +148,6 @@ const PLANLAUF_TEXTE = [
   'Planlauf ersetzt durch',
 ];
 
-const EMAIL_WEGE = ['outlook', 'web', 'kopie', 'sammel'];
-
 /** E-Mail in der Chronik nach ihrem Anlass. */
 const EMAIL_ART: Record<EmailAnlass, string> = {
   erinnerung: 'Erinnerung',
@@ -233,9 +231,8 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): Omit<ChronikEreignis, 
         person: s.abschlussInfo?.kontaktName ?? kontaktName(data.contacts.find((c) => c.id === s.contactId)),
       });
     }
-    // E-Mails – Vermerke (Telefonat, Besprechung, Notiz) zählen nicht
+    // Vorbereitete E-Mails
     for (const e of s.erinnerungen ?? []) {
-      if (!EMAIL_WEGE.includes(e.weg)) continue;
       const art = EMAIL_ART[e.anlass ?? 'allgemein'];
       liste.push({
         datum: tagVon(e.zeitpunkt),
@@ -275,7 +272,7 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): Omit<ChronikEreignis, 
 export function chronikBilden(data: AppData, project: Project, zeitraum: ChronikZeitraum, filter: ChronikFilter): Chronik {
   const anzahl: Record<ChronikArt, number> = { erledigung: 0, nacharbeit: 0, email: 0, termin: 0, planlauf: 0 };
   const ereignisse: ChronikEreignis[] = [];
-  const gesehen = new Set<string>();
+  const gesehen = new Map<string, ID>();
   const gewerk = filter.gewerk.trim().toLowerCase();
   for (const run of data.runs) {
     if (run.projectId !== project.id) continue;
@@ -285,10 +282,11 @@ export function chronikBilden(data: AppData, project: Project, zeitraum: Chronik
     if (gewerk && (doc?.gewerk ?? '').trim().toLowerCase() !== gewerk) continue;
     for (const e of ereignisseDesLaufs(data, run)) {
       if (e.datum < zeitraum.von || e.datum > zeitraum.bis || !filter.arten.includes(e.art)) continue;
-      // Von einem neu gestarteten Lauf übernommene Erledigungen nur einmal
+      // Gleiches aus einem anderen Lauf desselben Eintrags (vom Vorgänger übernommen) nur einmal – im selben Lauf zählt jedes Ereignis
       const schluessel = [run.documentId, e.art, e.datum, e.schritt, e.text, e.person].join('\u0000');
-      if (gesehen.has(schluessel)) continue;
-      gesehen.add(schluessel);
+      const erster = gesehen.get(schluessel);
+      if (erster !== undefined && erster !== run.id) continue;
+      if (erster === undefined) gesehen.set(schluessel, run.id);
       ereignisse.push({ ...e, run, doc, paket, index: run.index || doc?.index || '' });
       anzahl[e.art]++;
     }
