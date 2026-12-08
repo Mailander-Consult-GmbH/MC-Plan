@@ -82,6 +82,7 @@ import type {
   Contact,
   EmailTemplate,
   Erinnerung,
+  HinweiseNachUmstellung,
   ID,
   ISODate,
   PlanDocument,
@@ -114,10 +115,13 @@ interface StoreValue {
   speicherZustand: SpeicherZustand;
   /** Ergebnis des Ladens; außer bei `ok` wird nicht gespeichert (siehe store/storage.ts). */
   ladeZustand: LadeZustand;
-  /** Beim Laden angelegte Kopien selbst geänderter Standard-Workflows – für einen einmaligen Hinweis. */
+  /**
+   * Beim Laden angelegte Kopien selbst geänderter Standard-Workflows – Hinweis,
+   * bis ihn jemand quittiert (`AppData.hinweiseNachUmstellung`).
+   */
   stammdatenKopien: string[];
   stammdatenHinweisQuittieren: () => void;
-  /** Beim Laden von Kalender- auf Arbeitstage umgestellte Projekte (Fassung 20) – für einen einmaligen Hinweis. */
+  /** Beim Laden von Kalender- auf Arbeitstage umgestellte Projekte (Fassung 20) – Hinweis, bis ihn jemand quittiert. */
   zaehlweiseUmgestellt: string[];
   zaehlweiseHinweisQuittieren: () => void;
   /* Bearbeiter */
@@ -390,6 +394,15 @@ export type StoreAktionen = Omit<
   | 'zuruecksetzen'
 >;
 
+/** Entfernt einen quittierten Hinweis nach einer Umstellung aus dem Bestand; ohne weitere Hinweise entfällt das Feld. */
+function hinweisQuittieren(d: AppData, art: keyof HinweiseNachUmstellung): AppData {
+  const hinweise = d.hinweiseNachUmstellung;
+  if (!hinweise?.[art]) return d;
+  const { [art]: _quittiert, ...rest } = hinweise;
+  const { hinweiseNachUmstellung: _bisher, ...ohne } = d;
+  return Object.keys(rest).length > 0 ? { ...d, hinweiseNachUmstellung: rest } : ohne;
+}
+
 /** Vorgang für Vorschauen auf dem angezeigten Stand. */
 const vorgangJetzt = (d: AppData): Vorgang => ({ zeitpunkt: new Date().toISOString(), bearbeiter: d.bearbeiter?.name ?? '', heute: today() });
 
@@ -406,8 +419,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(geladen.daten);
   const [ladeZustand, setLadeZustand] = useState<LadeZustand>(geladen.zustand);
   const [speicherZustand, setSpeicherZustand] = useState<SpeicherZustand>('ok');
-  const [stammdatenKopien, setStammdatenKopien] = useState<string[]>(geladen.stammdatenKopien);
-  const [zaehlweiseUmgestellt, setZaehlweiseUmgestellt] = useState<string[]>(geladen.zaehlweiseUmgestellt);
 
   // Nach einem Ladefehler bzw. bei einer neueren Fassung bleibt der gespeicherte Stand unberührt
   // Ein aus einem anderen Fenster nachgeladener Stand steht schon im Speicher – nicht zurückschreiben
@@ -469,10 +480,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       data,
       speicherZustand,
       ladeZustand,
-      stammdatenKopien,
-      stammdatenHinweisQuittieren: () => setStammdatenKopien([]),
-      zaehlweiseUmgestellt,
-      zaehlweiseHinweisQuittieren: () => setZaehlweiseUmgestellt([]),
+      stammdatenKopien: data.hinweiseNachUmstellung?.stammdatenKopien ?? [],
+      stammdatenHinweisQuittieren: () => mutate((d) => hinweisQuittieren(d, 'stammdatenKopien'), { protokoll: false }),
+      zaehlweiseUmgestellt: data.hinweiseNachUmstellung?.zaehlweiseUmgestellt ?? [],
+      zaehlweiseHinweisQuittieren: () => mutate((d) => hinweisQuittieren(d, 'zaehlweiseUmgestellt'), { protokoll: false }),
       ...storeAktionen(data, mutate),
       ersetzeDaten: (d) => {
         // Ein Stand aus einer neueren Fassung darf nicht überschrieben werden
@@ -489,7 +500,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setLadeZustand('ok');
       },
     }),
-    [data, mutate, speicherZustand, ladeZustand, stammdatenKopien, zaehlweiseUmgestellt, ersetzt],
+    [data, mutate, speicherZustand, ladeZustand, ersetzt],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

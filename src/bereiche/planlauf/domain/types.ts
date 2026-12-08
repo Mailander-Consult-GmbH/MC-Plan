@@ -1287,4 +1287,19 @@ export interface AppData {
   runs: PlanRun[];
   /** Vermerke über gelöschte Elemente. */
   geloescht: Loeschvermerk[];
+  /**
+   * Hinweise nach einer Umstellung beim Laden, die noch niemand mit
+   * „Verstanden“ quittiert hat (Hinweisleisten) – sie bleiben auch über ein
+   * Neuladen hinweg. Gehört zu diesem Bestand, nicht in eine Sicherung
+   * (`exportiereDaten` lässt es weg); keine Verweise.
+   */
+  hinweiseNachUmstellung?: HinweiseNachUmstellung;
+}
+
+/** Noch nicht quittierte Hinweise nach einer Umstellung (`AppData.hinweiseNachUmstellung`). */
+export interface HinweiseNachUmstellung {
+  /** Namen der Kopien selbst geänderter Standard-Workflows („… (eigene Fassung)“, `stammdatenAktualisieren`). */
+  stammdatenKopien?: string[];
+  /** Projekte, die bis Fassung 19 in Kalendertagen rechneten und jetzt in Arbeitstagen zählen (`arbeitstageFassung20`). */
+  zaehlweiseUmgestellt?: string[];
 }

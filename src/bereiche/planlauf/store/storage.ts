@@ -15,6 +15,7 @@ import {
   versandAnliegenNachName,
   type AppData,
   type EmailTemplate,
+  type HinweiseNachUmstellung,
   type Loeschvermerk,
   type Erinnerung,
   type ID,
@@ -126,26 +127,21 @@ const VOR_FASSUNG = `${KEY}.vor-fassung-`;
  */
 export type LadeZustand = 'ok' | 'ladefehler' | 'neuere_fassung';
 
+/**
+ * Ergebnis des Ladens. Die Hinweise einer Umstellung (Kopien selbst geänderter
+ * Standard-Workflows, auf Arbeitstage umgestellte Projekte) stehen im Bestand
+ * (`AppData.hinweiseNachUmstellung`) – gespeichert wird der umgestellte Stand
+ * gleich nach dem Laden, die Hinweise bleiben bis „Verstanden“.
+ */
 export interface Geladen {
   daten: AppData;
   zustand: LadeZustand;
-  /** Namen der Kopien selbst geänderter Standard-Workflows („… (eigene Fassung)“) – für einen einmaligen Hinweis. */
-  stammdatenKopien: string[];
-  /**
-   * Projekte, die bis Fassung 19 in Kalendertagen rechneten und jetzt in
-   * Arbeitstagen zählen (`arbeitstageFassung20`) – für einen einmaligen Hinweis.
-   * Gespeichert wird der umgestellte Stand gleich nach dem Laden; beim nächsten
-   * Start ist die Liste leer.
-   */
-  zaehlweiseUmgestellt: string[];
 }
 
 export function ladeDaten(): Geladen {
   const demo = (zustand: LadeZustand): Geladen => ({
     daten: durchrechnen(seedData()),
     zustand,
-    stammdatenKopien: [],
-    zaehlweiseUmgestellt: [],
   });
   let roh: string | null;
   try {
@@ -174,10 +170,38 @@ export function ladeDaten(): Geladen {
   try {
     const umgestellt = (daten.version ?? 0) < 20 ? kalendertagProjekte(daten) : [];
     const { daten: aufbereitet, kopien } = aufbereitenMitKopien(daten);
-    return { daten: aufbereitet, zustand: 'ok', stammdatenKopien: kopien, zaehlweiseUmgestellt: umgestellt };
+    return { daten: hinweiseVermerken(aufbereitet, daten.hinweiseNachUmstellung, kopien, umgestellt), zustand: 'ok' };
   } catch {
     return demo('ladefehler');
   }
+}
+
+/**
+ * Vermerkt die Hinweise einer Umstellung im Bestand, zusammen mit denen, die
+ * noch niemand quittiert hat (aus dem gelesenen Stand – `migriere` übernimmt
+ * das Feld nicht) – so bleiben sie bis „Verstanden“, auch über ein Neuladen
+ * und eine spätere Fassung hinweg. Ohne Hinweise entfällt das Feld.
+ */
+function hinweiseVermerken(
+  daten: AppData,
+  vorher: HinweiseNachUmstellung | undefined,
+  kopien: string[],
+  umgestellt: string[],
+): AppData {
+  const namen = (liste: unknown, neu: string[]) => [
+    ...new Set([...(Array.isArray(liste) ? liste.filter((n): n is string => typeof n === 'string') : []), ...neu]),
+  ];
+  const stammdatenKopien = namen(vorher?.stammdatenKopien, kopien);
+  const zaehlweiseUmgestellt = namen(vorher?.zaehlweiseUmgestellt, umgestellt);
+  const { hinweiseNachUmstellung: bisher, ...ohne } = daten;
+  if (stammdatenKopien.length === 0 && zaehlweiseUmgestellt.length === 0) return bisher === undefined ? daten : ohne;
+  return {
+    ...ohne,
+    hinweiseNachUmstellung: {
+      ...(stammdatenKopien.length > 0 ? { stammdatenKopien } : {}),
+      ...(zaehlweiseUmgestellt.length > 0 ? { zaehlweiseUmgestellt } : {}),
+    },
+  };
 }
 
 /** Hebt einen gelesenen Bestand auf die aktuelle Fassung – beim Laden wie beim Einspielen einer Sicherung. */
@@ -1341,7 +1365,9 @@ function herunterladen(text: string, dateiname: string): void {
 }
 
 export function exportiereDaten(daten: AppData): void {
-  herunterladen(JSON.stringify(daten, null, 2), `planlauf-export-${today()}.json`);
+  // Noch nicht quittierte Hinweise einer Umstellung gehören zu diesem Bestand, nicht in die Sicherung
+  const { hinweiseNachUmstellung: _hinweise, ...sicherung } = daten;
+  herunterladen(JSON.stringify(sicherung, null, 2), `planlauf-export-${today()}.json`);
 }
 
 /**

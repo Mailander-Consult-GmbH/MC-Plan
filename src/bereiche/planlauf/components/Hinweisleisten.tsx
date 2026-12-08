@@ -7,10 +7,12 @@
  *    nur „Seite neu laden“ – alles andere könnte den neueren Stand überschreiben.
  *  - Speicherfehler: der letzte Stand ließ sich nicht speichern (Speicher voll).
  *  - Stammdaten-Kopien: beim Laden als „… (eigene Fassung)“ behaltene, selbst
- *    geänderte Standard-Workflows – einmalig, bis zum Quittieren.
+ *    geänderte Standard-Workflows – bis zum Quittieren.
  *  - Zählweise umgestellt: Projekte, die bis Fassung 19 in Kalendertagen
- *    rechneten und jetzt in Arbeitstagen zählen – einmalig nach der Umstellung,
- *    bis zum Quittieren (der umgestellte Stand ist da schon gespeichert).
+ *    rechneten und jetzt in Arbeitstagen zählen – nach der Umstellung, bis zum
+ *    Quittieren (der umgestellte Stand ist da schon gespeichert).
+ *  Beide Hinweise stehen im Bestand (`AppData.hinweiseNachUmstellung`) und
+ *  bleiben so auch über ein Neuladen hinweg, bis jemand „Verstanden“ wählt.
  */
 import { useState } from 'react';
 import { exportiereDaten, rohdatenHerunterladen } from '../store/storage';
