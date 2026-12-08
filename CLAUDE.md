@@ -648,12 +648,34 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `Assistent.tsx`, einmal je Projekt; gelöscht über `pflichtenheftLoeschen`, Karte ganz unten –
     G-Nummer und Stammdaten bleiben am Projekt): mitgelieferte Vorlage je Geschäftsbereich
     (`domain/pflichtenheftVorlagen.ts`, `standardVorlage` – eigene Vorlagen gibt es nicht), Platzhalter aus Projekt- und
-    Stammdaten (`platzhalterWerte`), Ansprechpartner allein aus den Funktionen des Projekts
+    Stammdaten (`platzhalterWerte`). **Kapitel** tragen einen festen Schlüssel
+    (`PflichtenheftAbschnitt.schluessel`: der der Vorlage, sonst `eigenerSchluessel`); Verweise im
+    Text sind Platzhalter `{{kapitel.<schluessel>}}` (`KAPITEL_PRAEFIX`, `kapitelVerweise`) –
+    `platzhalterWerte` setzt die aktuelle Nummer ein, ein Verweis auf ein entferntes Kapitel druckt
+    „?“ (`KAPITEL_ENTFALLEN`); vor dem Entfernen fragt die Ansicht `verweiseAuf`. Alle Texte mit
+    Platzhaltern liefert allein `textStellen` (Verweise, Prüfliste) – ein neues Textfeld mit
+    Platzhaltern gehört dorthin. „Aus der Vorlage einfügen …“ (`fehlendeVorlageAbschnitte`,
+    `ausVorlageEinfuegen`) und „Text der Vorlage wiederherstellen“ (`vorlageText`) gehen allein über
+    den Schlüssel. Frühere Pflichtenhefte stellt `pflichtenheftFassung20` um (aus `migriere`,
+    Fassung 20): Schlüssel über `vorlageSchluesselFuer` (Art und Titel), beim Umstieg dazu die
+    Sätze aus `VORLAGE_BERICHTIGUNGEN` – nur, wo sie wörtlich stehen, Verweise nur, wenn es das
+    Kapitel gibt; ein Vorlagentext, den vorhandene Pflichtenhefte bekommen sollen, kommt dort hinein
+    (mit neuer `DATEN_VERSION`). Was einer Ausgabe fehlt, sagt allein `pflichtenheftPruefen`
+    (Prüfliste „Vor der Ausgabe prüfen“ oben im Reiter und im `AusgabeDialog`, Baustein
+    `Pruefliste.tsx`, Sprungziele `PruefZiel`; besetzte Funktionen ohne Abschnitt
+    `besetztOhneAbschnitt` – ohne die Funktion Planlaufmanagement und ohne Personen im Abschnitt
+    Planlaufmanagement). Ansprechpartner allein aus den Funktionen des Projekts
     (`ansprechpartnerZeilen` – keine Personen im Pflichtenheft speichern), Ausgaben
-    (`pflichtenheftStand` je Stelle, `aenderungenErmitteln`, Store `pflichtenheftAusgeben` –
+    (`pflichtenheftStand` je Stelle – Kapitelverweise mit aufgelöster Nummer, die Nummern der Anlagen
+    nicht –, `aenderungenErmitteln`, Store `pflichtenheftAusgeben` –
     „Zuletzt geändert“ und Änderungsindex entstehen allein daraus, nicht von Hand; ein Vorabzug
-    druckt nur, gekennzeichnet, und vermerkt nichts), Druckfassung
-    (`pflichtenheftHtml`, eigene helle Gestaltung; das Logo oben rechts auf jeder Seite steht als
+    druckt nur, gekennzeichnet, und vermerkt nichts; die jüngste Ausgabe trägt den Stand davor,
+    `standVorher`, mit dem `pflichtenheftAusgabeZuruecknehmen` sie zurücknimmt – nur die letzte,
+    nur eine ab Fassung 20; „Ausgabe … vom …“ auf Deckblatt und Seitenfuß liefert `ausgabeText`), Druckfassung
+    (`pflichtenheftHtml`, eigene helle Gestaltung; Anlage „Planläufe“ je Workflow das Ablaufdiagramm
+    auf A3 quer – `@page a3-quer` mit den Maßen aus `SEITE`, immer A3, das übrige Pflichtenheft A4 –,
+    danach auf A4 quer die Tabelle der Schritte aus `schrittTabelle` mit `SCHRITT_TABELLE_STIL`
+    (`domain/workflowDruck.ts`, dieselbe wie im Workflow-Druck); das Logo oben rechts auf jeder Seite steht als
     `data:`-Adresse aus `bildAlsDatenUrl` im Seitenrand `@top-right` – `logoImSeitenrand` mit
     `DRUCK_LOGO` aus `src/shared/print.ts`, ebenso im Terminnachweis als PDF; nur so lässt sich ein Bild
     dort in der Größe festlegen, und es ist beim Druck schon geladen; die Querformatseiten haben
@@ -662,8 +684,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Druckrahmens; Text im Seitenrand braucht eine eigene Schrift, `DRUCK_SCHRIFT`). Welche Stammdaten gelten, sagt
     `GESCHAEFTSBEREICHE` (`domain/types.ts`) – ein neuer Geschäftsbereich braucht dort einen
     Eintrag und eine Vorlage. Dazu `domain/ablaufDiagramm.ts` (Ablaufdiagramm
-    eines Workflows als SVG, allein über `gliedern`; ohne die Optionen `breiteMm`/`massstabMax`
-    bleibt es das Bild der Pflichtenheft-Anlage, A4 quer), `domain/workflowDruck.ts` (die
+    eines Workflows als SVG, allein über `gliedern`; ohne die Optionen `breiteMm`/`hoeheMm`/`massstabMax`
+    ist es auf A4 quer bemessen, die Pflichtenheft-Anlage gibt sie für A3 quer an), `domain/workflowDruck.ts` (die
     Druckfassung eines Workflows, „Drucken / PDF …“ an der Karte und im Editor, Dialog
     `components/WorkflowDruck.tsx`: Papierformat A4/A3/A2 quer – in `@page` als Maße in mm, „A2“
     kennen die Browser dort nicht –, Tabelle der Schritte in der Reihenfolge `bildFolge`; die

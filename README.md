@@ -1014,7 +1014,7 @@ im Kopf Name, Art des Workflows (etwa „Projektübergreifender Standard-Workflo
 „Projektvariante · …“), „Fristen in Arbeitstagen (AT)“, der Stand („Stand: mitgelieferte Fassung“, das
 Datum der letzten gespeicherten Änderung oder „Stand: im Editor geändert, noch nicht gespeichert“)
 und das Druckdatum, darunter die Beschreibung und das **Ablaufdiagramm** – dasselbe Bild wie in der
-Anlage des Pflichtenhefts, eingepasst in das gewählte Format; je größer das Papier, desto größer
+Anlage des Pflichtenhefts (dort immer A3 quer), eingepasst in das gewählte Format; je größer das Papier, desto größer
 darf die Schrift werden (bei *VVBau mit Prüfstatik* etwa 5 pt auf A4, 7,5 pt auf A3, 11,5 pt auf
 A2). Wird sie auf dem gewählten Format kleiner als 6 pt, warnt der Dialog und nennt das kleinste
 Format, auf dem sie gut lesbar ist („… Gut lesbar ist sie ab A3 quer.“). Die Tabelle steht auf einer eigenen Seite in der Reihenfolge des Ablaufbilds – gegliedert wie
@@ -1671,26 +1671,50 @@ Stammdaten, Geschäftsbereich zuerst; Auftraggeber vorbelegt mit „DB InfraGO A
 den Funktionen im Pflichtenheft steht, weitere Personen des Planlaufmanagements, Hinweis auf
 Funktionen, die in keinem Gewerk besetzt sind), **Planläufe** (Workflows per Haken, vorgewählt die
 im Projekt verwendeten – Varianten des Projekts und Workflows seiner Planläufe) und
-**Plancodierung** (Code des Projekts – ihn nennt der Anwender; nur bei *Personenbahnhöfe* ist er
-mit dem Kürzel der Betriebsstelle aus dem ersten Schritt vorbelegt. Ohne Code mahnt der Schritt
-ihn an – „Der Code des Projekts fehlt noch. …“ –, erstellen lässt sich das Pflichtenheft trotzdem,
-mit der Meldung „Pflichtenheft erstellt – der Code des Projekts fehlt noch.“; einen Code aus dem
-Muster setzt KaPlan nicht ein). Die Schritte
+**Plancodierung** (Code des Projekts – ihn trägt der Anwender immer selbst ein; das Feld ist leer,
+auch bei *Personenbahnhöfe*, ein Kürzel der Betriebsstelle setzt KaPlan nicht ein. Ohne Code mahnt
+der Schritt ihn an – „Der Code des Projekts fehlt noch. …“ –, erstellen lässt sich das Pflichtenheft
+trotzdem, mit der Meldung „Pflichtenheft erstellt – der Code des Projekts fehlt noch.“; einen Code
+aus dem Muster setzt KaPlan ebenso wenig ein). Die Schritte
 lassen sich oben direkt anwählen. **Pflichtenheft erstellen** schreibt Projektnummer und
 Stammdaten ins Projekt und legt das Pflichtenheft aus der **Vorlage des Geschäftsbereichs** an:
 *Personenbahnhöfe* nach dem Muster Hp Herbolzheim (SharePoint), *Fahrweg* nach dem Muster
 Hochrheinbahn (Planläufe mit Eplass, EG-Prüfung, eigenes Kapitel „Planläufe“); eigene Vorlagen gibt
-es nicht, angelegt wird einmal je Projekt. Verweise auf Kapitel („siehe Kapitel 3“) stehen in den
-Vorlagen als fester Text, nur die Nummern der Anlagen sind Platzhalter: *Personenbahnhöfe* hat kein
-Kapitel „Planläufe“ und verweist dafür auf die Anlage „Planläufe“ (Pflichtenhefte, die vorher
-angelegt wurden, behalten ihren Text). Oben wechselt **Bearbeiten** / **Vorschau**; daneben
-steht **Als PDF ausgeben**. Fehlen Stammdaten,
-nennt ein Hinweis sie mit einem Verweis auf die Einstellungen des Projekts. Fehlt in der
-Plancodierung der Code des Projekts, steht oben „In der Plancodierung fehlt der Code des Projekts –
-an seiner Stelle steht „…“.“ (bei Pflichtenheften aus früheren Fassungen mit dem Beispiel des
-Musters: „… noch „THZ“ aus dem Muster-Pflichtenheft.“) mit **Zur Plancodierung**, das die
-Kategorie „Projekt“ öffnet; der Hinweis verschwindet, sobald sie ein eigenes Beispiel oder einen
-Code im Katalog hat (`projektCodeFehlt` in `domain/plancodierung.ts`).
+es nicht, angelegt wird einmal je Projekt. Jedes Kapitel trägt einen festen **Schlüssel** (etwa
+`plancodierung`, `planlaeufe`); **Verweise auf Kapitel** sind Platzhalter auf diesen Schlüssel
+(`{{kapitel.plancodierung}}`) und zeigen gedruckt die Nummer, die das Kapitel gerade hat – sie
+passen sich an, wenn Kapitel verschoben, eingefügt oder entfernt werden. Die Vorlagen verweisen so
+(„Siehe dazu Kapitel 3“, beim Fahrweg „siehe Kapitel 8 und Anlage …“); *Personenbahnhöfe* hat kein
+Kapitel „Planläufe“ und verweist dafür nur auf die Anlage „Planläufe“. Die Nummern der Anlagen sind
+Platzhalter wie bisher. **Pflichtenhefte aus früheren Fassungen** stellt KaPlan einmal um
+(Fassung 20, `pflichtenheftFassung20`): Ihre Abschnitte erhalten die Schlüssel der Vorlage (über
+Art und Titel, sonst einen eigenen), und wo ein Satz der Vorlage noch wörtlich steht, wird er
+berichtigt – „(siehe Kapitel 8 und Anlage …)“ bei *Personenbahnhöfe* wird „(siehe Anlage …)“, die
+festen Verweise der Vorlagen werden Platzhalter (nur, wenn es das Kapitel gibt), und der Satz zu
+den Ablaufschemen verspricht nicht mehr die „Anzahl der benötigten Fertigungen“. Was sich dadurch
+im gedruckten Text ändert, schlägt die nächste Ausgabe für den Änderungsindex vor; ein
+umgestellter Verweis mit derselben Nummer ändert nichts. Oben wechselt **Bearbeiten** /
+**Vorschau**; daneben steht **Als PDF ausgeben**.
+
+**Vor der Ausgabe prüfen** – oben im Reiter und im Dialog der Ausgabe steht eine Liste dessen, was
+der Ausgabe noch fehlt (`pflichtenheftPruefen`); ausgeben lässt sie sich trotzdem („Ausgeben lässt
+sich trotzdem.“). Sie nennt Projekt- und Stammdaten, die ein Text verwendet, die aber leer sind
+(„Stammdaten: „Auftraggeber“ ist leer, wird aber verwendet – Kapitel 1 „Einleitung“, …“; für die
+Projektleitung, wenn niemand die Funktion ausfüllt), Abschnitte, in denen noch niemand benannt ist
+(„… Noch niemand benannt – gedruckt steht „Noch nicht benannt.““), Ansprechpartner ohne Telefon,
+Mobil und E-Mail, Workflows der Anlage, die es nicht mehr gibt, einen fehlenden Code des Projekts
+in der Plancodierung (`projektCodeFehlt` in `domain/plancodierung.ts`; bei Pflichtenheften aus
+früheren Fassungen auch „THZ“ aus dem Muster), besetzte Funktionen ohne Abschnitt („Besetzt, aber
+in keinem Abschnitt: Erdungsprüfer (Tobias Reinhold)“, `besetztOhneAbschnitt` – die Funktion
+Planlaufmanagement und Personen, die im Abschnitt *Planlaufmanagement* stehen, zählen nicht) und
+Verweise auf Kapitel, die es nicht mehr gibt. Jede Zeile springt an die Stelle, an der man die
+Angabe nachträgt: **Zu den Stammdaten** bzw. **Zu den Projektdaten** (Einstellungen des Projekts,
+Fokus in der Karte), **Zu den Funktionen** (Reiter *Funktion*), **Zum Kapitel** (öffnet den
+Abschnitt), **Zum Deckblatt**, **Zu den Planläufen**, **Zur Plancodierung** (wählt die Kategorie
+„Projekt“). Bei einer besetzten Funktion ohne Abschnitt nimmt **Einem Abschnitt hinzufügen …** sie
+gleich in einen Abschnitt *Ansprechpartner* auf oder legt einen neuen an („Neuer Abschnitt „…““);
+im Dialog der Ausgabe springt die Zeile dorthin (**Zur Stelle**). Mehr als sieben Zeilen kürzt die
+Liste auf sechs („Alle … Punkte zeigen“).
 
 * **Deckblatt** – Titel (mit Platzhaltern, Vorgabe „Pflichtenheft Planlauf“ + Planungsphase), der
   **Text unter dem Titel** (Personenbahnhöfe: Projektnummer und Projektname – die Station steht
@@ -1710,9 +1734,20 @@ Code im Katalog hat (`projektCodeFehlt` in `domain/plancodierung.ts`).
   und Strecke grün (Station, Kürzel, Bahnhofsnummer, Stations-km, Streckennummern, Streckenliste,
   Streckenabschnitte), Auftraggeber lila (Auftraggeber, Geschäftsbereich, Region, Projektleitung,
   SharePoint zentral), Anlagen
-  orange (Nummern der drei Anlagen, sie folgen dem Anlagenverzeichnis). Absätze trennt eine
+  orange (Nummern der drei Anlagen, sie folgen dem Anlagenverzeichnis), Verweise auf Kapitel grau
+  mit der aktuellen Nummer und dem Titel (etwa „8 Planläufe“, ein Verweis auf ein entferntes
+  Kapitel als „entfallenes Kapitel“, gedruckt „?“). Eingefügt wird ein Verweis über **Kapitel …**
+  in der Zeile *Verweis* (Menü „Verweis auf Kapitel“). Entfernt man ein Kapitel, auf das noch
+  verwiesen wird, nennt die Rückfrage die Stellen („Darauf verweisen noch: … Dort stünde danach
+  „Kapitel ?“ – bitte die Verweise anpassen.“). **Aus der Vorlage einfügen …** (im Kopf der Karte,
+  solange ein Abschnitt der Vorlage fehlt) holt einen entfernten Abschnitt der mitgelieferten
+  Vorlage an seiner Stelle zurück – mit ihrem Schlüssel, Verweise auf ihn gelten damit wieder;
+  **Text der Vorlage wiederherstellen** (im geöffneten Abschnitt, solange sein Text von dem der
+  Vorlage abweicht) setzt den Text nach Rückfrage auf den der Vorlage zurück, Titel, Gliederung und
+  Funktionen bleiben. Absätze trennt eine
   Leerzeile, `**fett**` setzt Fettschrift. Ein Abschnitt **Ansprechpartner** nennt Funktionen (in
-  allen Gewerken, Auswahl aus den Funktionen des Projekts); die Tabelle „Gewerk | Zuständig“ zeigt
+  allen Gewerken, Auswahl aus den Funktionen des Projekts, gegliedert nach ihrer Art; besetzte
+  Funktionen nennen ihre Personen, im Projekt nicht besetzte sind gestrichelt); die Tabelle „Gewerk | Zuständig“ zeigt
   je Funktion die Personen, die sie ausfüllen – mit Name, Firma, OE, Anschrift, Telefon, Mobil und
   E-Mail. Füllen dieselben Personen mehrere Funktionen aus, stehen sie in einer Zeile
   („Konstruktiver Ingenieurbau / Verkehrsanlagen“); jede Zeile lässt sich abweichend benennen.
@@ -1727,8 +1762,12 @@ Code im Katalog hat (`projektCodeFehlt` in `domain/plancodierung.ts`).
   Projektbeteiligten („Funktion: Schritt“), rechts im blauen Band die des Planlaufmanagements,
   parallele Blöcke mit ihren Zweigen nebeneinander, Entscheidungen mit den Antworten an den
   Pfeilen, Abweichungen (etwa „Rückmeldung an Planer“) und Rücksprünge gestrichelt daneben, unten
-  „Gesamtdauer … AT“ im Standardverlauf und eine Legende. Lange Workflows werden kleiner, nicht
-  höher – jedes Diagramm steht samt Kopf und Hinweis auf einer Seite im Querformat.
+  „Gesamtdauer … AT“ im Standardverlauf und eine Legende. Jedes Diagramm steht samt Kopf und
+  Hinweis auf einer Seite **A3 quer** (immer, das übrige Pflichtenheft bleibt A4); lange Workflows
+  werden kleiner, nicht höher. Auf der folgenden Seite (A4 quer, „… – Schritte und Fristen“) steht
+  die **Tabelle der Schritte** wie im Druck eines Workflows (*Nr.*, *Bezeichnung*, *Funktion*,
+  *Frist* in der Zählweise des Projekts, *Nachweis*, *E-Mail-Regeln*, *Hinweis zum Schritt*,
+  `schrittTabelle` in `domain/workflowDruck.ts`).
 * **Plancodierung** – das Schema der Plancodierung (Anlage „Plancodierung“): oben der **Aufbau
   des Codes** als Kette – je Kategorie ein farbiges Glied mit ihrem Beispiel, Nummer und Name,
   „_“ dazwischen, „.pdf“ am Ende, zuletzt **+ Kategorie**. Ein Klick wählt die Kategorie; darunter
@@ -1742,9 +1781,8 @@ Code im Katalog hat (`projektCodeFehlt` in `domain/plancodierung.ts`).
   Mitgeliefert sind die acht Kategorien des
   Muster-Pflichtenhefts (Projekt, Planungsphase, Planersteller, Planungsfachbereich,
   Planungsobjekt, Planart, laufende Nummer, Index) mit ihren Katalogen; die Kategorie „Projekt“
-  füllt ein neues Pflichtenheft mit dem Code des Projekts aus dem Assistenten (bei
-  *Personenbahnhöfe* vorbelegt mit dem Kürzel der Betriebsstelle) samt Station bzw. bei Fahrweg
-  Projektname. Ohne Code bleibt sie leer – in der Kette und in der Druckfassung steht dort „…“;
+  füllt ein neues Pflichtenheft mit dem Code des Projekts aus dem Assistenten (wie ihn der
+  Anwender eingetragen hat) samt Station bzw. bei Fahrweg Projektname. Ohne Code bleibt sie leer – in der Kette und in der Druckfassung steht dort „…“;
   auch das leere Feld „Beispiel“ zeigt dort keinen fremden Code, sondern nur „Code“
   (`istProjektKategorie`). Planverzeichnisse führt der Katalog „Planart“ als „PLV“; vorhandene
   Pflichtenhefte stellt Fassung 20 einmal von „PV“ um (nur diesen Eintrag – Codierungen
@@ -1758,7 +1796,12 @@ Code im Katalog hat (`projektCodeFehlt` in `domain/plancodierung.ts`).
   Zeile der Ansprechpartner, jeder Workflow, jede Kategorie der Plancodierung; Unterschriften,
   Kapitelnummern und die Nummern der Anlagen im Text zählen nicht (kommt ein Kapitel hinzu, rücken
   die Anlagen nach, ohne dass die Kapitel, die sie nennen, als geändert gelten; ein Stand aus einer
-  früheren Fassung wird mit den damaligen Nummern verglichen, `offeneAenderungen`) – und schlägt im
+  früheren Fassung wird mit den damaligen Nummern verglichen, `offeneAenderungen`). Verweise auf
+  Kapitel zählen mit der Nummer, die sie gedruckt zeigen: Ändert sie sich, gilt das Kapitel mit dem
+  Verweis als geändert. Seit Fassung 20 gehört zu jedem Workflow auch die Tabelle der Schritte –
+  nach dem Umstieg schlägt die nächste Ausgabe deshalb jeden Workflow einmal als geändert vor. Der
+  Dialog der Ausgabe zeigt oben die Liste *Vor der Ausgabe prüfen*; eine Zeile schließt ihn und
+  springt an die Stelle. KaPlan schlägt im
   Dialog „Änderungen vermerken“ die Einträge vor, etwa
   „Kap. 5.4 · Prüfstatiker OLA eingetragen“, „Anl. 11.1.2 · Planlauf „…“ geändert“ (änderbar,
   abwählbar). **Vermerken und ausgeben** hält die Ausgabe fest und druckt – jede so bestätigte
@@ -1771,16 +1814,29 @@ Code im Katalog hat (`projektCodeFehlt` in `domain/plancodierung.ts`).
   „Vorabzug vom … – nicht ausgegeben“. Ohne Änderung seit der letzten Ausgabe druckt KaPlan sofort
   – ein Nachdruck des ausgegebenen Stands, keine neue Ausgabe. Die Karte zeigt, was sich seit der letzten
   Ausgabe geändert hat, und je Ausgabe Datum, Person und Einträge (Text änderbar, Eintrag
-  entfernbar).
-* **Pflichtenheft löschen** – ganz unten, mit Rückfrage („Pflichtenheft löschen?“): Entfernt das
+  entfernbar). **Letzte Ausgabe zurücknehmen** (Rückfrage „Letzte Ausgabe zurücknehmen?“, Meldung
+  „Ausgabe zurückgenommen.“) behebt einen abgebrochenen Druck oder einen Fehlklick: Die jüngste
+  Ausgabe entfällt samt ihren Einträgen, Zählung der Ausgaben, „Zuletzt geändert“ und
+  Änderungsindex sind wie vorher, und ihre Änderungen schlägt die nächste Ausgabe wieder vor. Dafür
+  merkt sich die jüngste Ausgabe den Stand davor (`standVorher`); zurücknehmen lässt sich deshalb
+  nur die letzte und nur eine, die mit Fassung 20 oder später vermerkt wurde – sonst fehlt der
+  Knopf. Ein Vorabzug vermerkt nichts und braucht kein Zurücknehmen. Die Reihenfolge „erst
+  drucken, dann vermerken“ gibt es nicht – der Browser meldet nicht, ob gedruckt wurde.
+* **Pflichtenheft löschen** – ganz unten, mit Rückfrage („Pflichtenheft löschen?“), die nennt, was
+  verloren geht („… und seiner einen Ausgabe (Aufstellung vom …) gelöscht.“ bzw. „… allen …
+  Ausgaben und dem Änderungsindex gelöscht – zuletzt ausgegeben am ….“): Entfernt das
   Pflichtenheft mit Texten, Plancodierung, Ausgaben und Änderungsindex; G-Nummer und Stammdaten
   bleiben am Projekt. Danach steht wieder „Noch kein Pflichtenheft“ mit **Pflichtenheft
   erstellen**.
 
 Die **Druckfassung** hat eine eigene, helle Gestaltung: Deckblatt, Inhaltsverzeichnis und die
 Kapitel im Hochformat mit „Seite x von y“ (in der Schrift des Dokuments), die Ablaufdiagramme
-und die Plancodierung im Querformat, zuletzt der Änderungsindex (die Einträge aller Ausgaben nach
-der ersten, jüngster zuerst). Oben rechts steht auf jeder Seite, auch auf dem Deckblatt, das
+auf A3 quer, die Tabellen der Schritte und die Plancodierung auf A4 quer, zuletzt der
+Änderungsindex mit den Spalten *Ausgabe*, *Kapitel / Anlage*, *Änderung* und *Datum* (die Einträge
+aller Ausgaben nach der ersten, jüngste Ausgabe zuerst, innerhalb einer Ausgabe in der Reihenfolge
+des Dokuments). Ab der ersten Ausgabe nennen das Deckblatt und der Fuß jeder Seite (links, außer
+auf dem Deckblatt) die Ausgabe – „Ausgabe 2 vom 30.11.2026“ (`ausgabeText`); ein Vorabzug trägt
+stattdessen seinen Vermerk. Oben rechts steht auf jeder Seite, auch auf dem Deckblatt, das
 Logo von Mailänder Consult (dasselbe wie im Kopf der Protokolle der Projektsteuerung). Als
 Dateinamen schlägt der Druckdialog „Pflichtenheft_<Projektname>“ vor (Leerzeichen als „_“, ein
 Vorabzug mit „_Vorabzug“ am Ende). Der Kopf der Anlagen nennt das Projekt, bei Fahrweg darunter den Streckenabschnitt; die
@@ -1788,7 +1844,8 @@ Station steht bei Personenbahnhöfen in der Regel schon im Projektnamen (auch im
 Plancodierung: „Plancodierungsschema für das Projekt …“). Den Wechsel zwischen Hoch- und Querformat setzen benannte Druckseiten
 (CSS `page`) – Microsoft Edge und Google Chrome drucken so; kann ein Browser es nicht
 (`querformatImDruck` in `src/shared/print.ts`), weist der Reiter darauf hin. Die Vorschau zeigt
-dasselbe Dokument mit einem Blatt je Abschnitt, die Anlagen im Querformat als Querblatt; in einem
+dasselbe Dokument mit einem Blatt je Abschnitt, die Anlagen im Querformat als Querblatt (die
+A3-Seiten der Ablaufdiagramme verkleinert auf die Breite eines A4-Querblatts); in einem
 schmalen Fenster verkleinert sie die Blätter.
 
 ### Projekteinstellungen
@@ -2825,9 +2882,11 @@ src/
         importVorlagen.ts  Spalten und Schreibweisen der Excel-Vorlagen
         seed.ts      Funktionen aus dem Funktionskatalog, Standard-Prozessketten und Demodaten
         register.ts  Sicht für das Projektregister und Übernahme von dort
-        pflichtenheft.ts  Pflichtenheft: Platzhalter, Ansprechpartner, Unterschriften, Ausgaben
-                     (Stand und Änderungen), Druckfassung
-        pflichtenheftVorlagen.ts  Mitgelieferte Vorlagen je Geschäftsbereich
+        pflichtenheft.ts  Pflichtenheft: Platzhalter, Kapitelschlüssel und -verweise, Ansprechpartner,
+                     Unterschriften, Prüfliste „Vor der Ausgabe prüfen“, Ausgaben (Stand und
+                     Änderungen), Druckfassung, Umstellung auf Fassung 20
+        pflichtenheftVorlagen.ts  Mitgelieferte Vorlagen je Geschäftsbereich (mit Schlüsseln der
+                     Abschnitte) und die Berichtigungen früherer Vorlagentexte
         ablaufDiagramm.ts  Ablaufdiagramm eines Workflows als SVG (Anlage „Planläufe“, Workflow drucken)
         workflowDruck.ts   Druckfassung eines Workflows: Papierformat (Vorwahl des kleinsten gut
                      lesbaren, papierVorwahl), Kopf, Ablaufdiagramm, Tabelle der Schritte
@@ -2851,7 +2910,8 @@ src/
                      Herkunft eines Planlaufs als …/von/<Herkunft>)
       pages/         Ansichten (Übersicht, Fristen, Projekte, Workflows, Funktionen, Vorlagen,
                      Terminrechner, Projektreiter; projekt/pflichtenheft/ der Reiter
-                     „Pflichtenheft“ mit Assistent und Ausgabe-Dialog, projekt/Stammdaten.tsx die Karte „Stammdaten“,
+                     „Pflichtenheft“ mit Assistent, Ausgabe-Dialog und Prüfliste (Pruefliste.tsx),
+                     projekt/Stammdaten.tsx die Karte „Stammdaten“,
                      projekt/ExportDialog.tsx der Dialog „Planläufe exportieren“ mit
                      projekt/ChronikFelder.tsx für den Umfang „Chronik“)
       components/    Fachliche Bausteine (common.tsx, WorkflowEditor, WorkflowDruck (Dialog
