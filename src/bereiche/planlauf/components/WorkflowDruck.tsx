@@ -1,7 +1,8 @@
 /**
  * „Drucken / PDF …“ eines Workflows – an der Workflow-Karte (projektübergreifende
  * Workflows und Projektvarianten) und im Workflow-Editor: Dialog mit
- * Papierformat (A4, A3 oder A2 quer, Vorgabe A3) und der Wahl, ob die Tabelle
+ * Papierformat (A4, A3 oder A2 quer; vorgewählt das kleinste gut lesbare aus
+ * A3 und A2, `papierVorwahl` – A4 bleibt mit Warnung wählbar) und der Wahl, ob die Tabelle
  * der Schritte mitgedruckt wird. Die Druckfassung baut allein
  * `workflowDruckHtml` (domain/workflowDruck.ts); gedruckt wird über
  * `druckeHtml` mit dem Titel als Dateinamen.
@@ -16,6 +17,7 @@ import {
   PAPIERFORMATE,
   SCHRIFT_LESBAR_PT,
   diagrammSchriftPt,
+  papierVorwahl,
   workflowDruckHtml,
   ZAEHLWEISE_TEXT,
   type Papierformat,
@@ -30,13 +32,13 @@ export function WorkflowDruckDialog({
   onClose: () => void;
 }) {
   const { data } = useStore();
-  const [papier, setPapier] = useState<Papierformat>('A3');
-  const [mitTabelle, setMitTabelle] = useState(false);
   // Schriftgröße der Schritte im Ablaufbild je Format – zu klein, warnt der Dialog und nennt ein lesbares Format
   const schrift = useMemo(
     () => Object.fromEntries(PAPIERFORMATE.map((f) => [f.value, diagrammSchriftPt(workflow, f.value)])) as Record<Papierformat, number | null>,
     [workflow],
   );
+  const [papier, setPapier] = useState<Papierformat>(() => papierVorwahl(schrift));
+  const [mitTabelle, setMitTabelle] = useState(false);
   const pt = schrift[papier];
   const zuKlein = pt !== null && pt < SCHRIFT_LESBAR_PT;
   const lesbar = PAPIERFORMATE.find((f) => (schrift[f.value] ?? 0) >= SCHRIFT_LESBAR_PT);
@@ -69,7 +71,10 @@ export function WorkflowDruckDialog({
       }
     >
       <div className="stack">
-        <Field label="Papierformat" hint="Das Ablaufbild wird auf die Seite eingepasst – große Workflows bleiben auf A3 oder A2 besser lesbar.">
+        <Field
+          label="Papierformat"
+          hint="Das Ablaufbild wird auf eine Seite eingepasst. Vorgewählt ist das kleinste Format, auf dem es gut lesbar ist – A3, für große Workflows A2."
+        >
           <div>
             <Segmented value={papier} onChange={setPapier} options={PAPIERFORMATE} />
           </div>

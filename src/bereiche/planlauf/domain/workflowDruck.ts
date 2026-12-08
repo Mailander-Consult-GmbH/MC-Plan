@@ -156,6 +156,19 @@ export function diagrammSchriftPt(
 }
 
 /**
+ * Vorwahl des Dialogs „Workflow drucken“: das kleinste gut lesbare Format aus
+ * A3 und A2 – A3, wenn die Schrift im Ablaufbild dort mindestens
+ * `SCHRIFT_LESBAR_PT` erreicht (auch ohne Schritte), sonst A2 (bleibt sie auch
+ * dort darunter, warnt der Dialog). „A4 quer“ wird nie vorgewählt, bleibt aber
+ * wählbar; auf mehrere Seiten verteilt wird das Bild nicht. `schrift`: je
+ * Format `diagrammSchriftPt`.
+ */
+export function papierVorwahl(schrift: Record<Papierformat, number | null>): Papierformat {
+  const a3 = schrift.A3;
+  return a3 === null || a3 >= SCHRIFT_LESBAR_PT ? 'A3' : 'A2';
+}
+
+/**
  * Das HTML der Druckfassung für `druckeHtml`: Inhalt und eigene Stilangaben
  * (Papierformat in `@page`, Tabelle).
  */
