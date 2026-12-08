@@ -1260,13 +1260,25 @@ export function pflichtenheftHtml(
 
   // Anlage Planläufe: je Workflow das Ablaufdiagramm auf einer Seite A3 quer, danach auf A4 quer die
   // Tabelle der Schritte wie im Workflow-Druck (domain/workflowDruck.ts)
-  const hinweis = ph.workflowHinweis.trim() ? `<div class="ph-hinweis">${textHtml(textEinsetzen(ph.workflowHinweis, werte))}</div>` : '';
+  const hinweisText = textEinsetzen(ph.workflowHinweis, werte);
+  const hinweis = hinweisText.trim() ? `<div class="ph-hinweis">${textHtml(hinweisText)}</div>` : '';
   const a3 = SEITE.A3;
+  // Bedruckbar 396 × 266 mm: Kopf (≈ 28,5 mm mit Abstand, gerechnet 30 mm) und Hinweis lassen dem Bild
+  // den Rest, 3 mm bleiben Luft; die Gesamtdauer steht im Bild. Der Hinweis (8,5 pt, gut 4 mm je Zeile,
+  // höchstens 220 Zeichen je Zeile) zählt je Absatz und Zeile, dazu sein Abstand oben und die Abstände
+  // zwischen den Absätzen – über die Gesamtlänge geschätzt rutschte er bei mehreren kurzen Absätzen
+  // auf eine zweite Seite
+  const hinweisMm = hinweisText.trim()
+    ? 3 +
+      hinweisText
+        .trim()
+        .split(/\n\s*\n/)
+        .filter((absatz) => absatz.trim())
+        .reduce((mm, absatz) => mm + 1.5 + absatz.trim().split('\n').reduce((z, zeile) => z + Math.max(1, Math.ceil(zeile.length / 220)), 0) * 4.5, 0)
+    : 0;
+  const hoeheMm = Math.max(140, a3.hoehe - 17 - 14 - 30 - hinweisMm - 3);
   workflows.forEach(({ w, t }, i) => {
-    // Bedruckbar 396 × 266 mm: Kopf (≈ 25 mm, mit Luft 34 mm) und Hinweis (8,5 pt, gut 230 Zeichen je
-    // Zeile) lassen dem Bild den Rest; die Gesamtdauer steht im Bild. Der größte Maßstab wächst mit der
-    // Seite wie im Workflow-Druck
-    const hoeheMm = Math.max(140, a3.hoehe - 31 - 34 - Math.ceil(ph.workflowHinweis.trim().length / 230) * 4.5);
+    // Der größte Maßstab wächst mit der Seite wie im Workflow-Druck
     const { svg } = ablaufDiagrammSvg(t.steps, {
       breiteMm: a3.breite - 24,
       hoeheMm,
