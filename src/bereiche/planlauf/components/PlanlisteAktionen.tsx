@@ -578,9 +578,11 @@ export function VerzeichnisZuordnenDialog({
  * (`naechsterIndex`), leer lässt den Eintrag aus – und ein neuer Planlauf mit
  * denselben Schritten wie bisher, über `neuerIndexStarten` wie „Neuer Index …“
  * am Eintrag. Ein gemeinsames Eingang Soll gilt für alle; ohne Angabe behält
- * jeder Eintrag seins, solange es nicht zurückliegt. Mitlaufende Pläne eines
- * gebündelten Verzeichnisses behalten ihren Index – den ändert die neue
- * Ausgabe am Verzeichnis.
+ * jeder Eintrag seins, solange es nicht zurückliegt. Unter einem gebündelten
+ * Verzeichnis steht wie im Dialog am Eintrag je mitlaufendem Plan ein Feld
+ * „Neuer Index“ (`plaene` an `neuerIndexStarten`; leer: der Index bleibt, ein
+ * mit ausgewählter Plan hat den nächsten vorgeschlagen); herausgelöste Pläne
+ * außerhalb der Auswahl nennt er nur.
  */
 export function NeuerIndexSammelDialog({
   ids,
@@ -597,14 +599,39 @@ export function NeuerIndexSammelDialog({
   const [indizes, setIndizes] = useState<Record<ID, string>>(() =>
     Object.fromEntries(moeglich.map(({ doc }) => [doc.id, naechsterIndex(doc.index)])),
   );
+  // Pläne eines gewählten gebündelten Verzeichnisses: mitlaufende (neuer Index wählbar) und herausgelöste
+  const plaeneVon = (doc: PlanDocument) =>
+    doc.kind === 'verzeichnis'
+      ? data.documents
+          .filter((x) => x.kind === 'plan' && x.parentId === doc.id)
+          .sort((a, b) => (a.nummer || a.titel).localeCompare(b.nummer || b.titel, 'de', { numeric: true }))
+      : [];
+  const mitlaufendeVon = (doc: PlanDocument) => plaeneVon(doc).filter((x) => !hatEigenenPlanlauf(x, data.documents));
+  const gewaehlt = new Set(ids);
+  const [planIndizes, setPlanIndizes] = useState<Record<ID, string>>(() =>
+    // Ein mit ausgewählter mitlaufender Plan bekommt wie die Einträge den nächsten Index vorgeschlagen
+    Object.fromEntries(
+      moeglich.flatMap(({ doc }) => mitlaufendeVon(doc).filter((x) => gewaehlt.has(x.id)).map((x) => [x.id, naechsterIndex(x.index)])),
+    ),
+  );
   const [eingangSoll, setEingangSoll] = useState('');
   const [grund, setGrund] = useState('');
   const neuerIndex = (doc: PlanDocument) => (indizes[doc.id] ?? '').trim();
   const zuStarten = moeglich.filter(({ doc }) => neuerIndex(doc));
   const laufend = zuStarten.some(({ run }) => run.status === 'laufend');
-  const mitlaufend = ohneLauf.filter((d) => d.kind === 'plan' && !hatEigenenPlanlauf(d, data.documents)).length;
-  const ohne = ohneLauf.length - mitlaufend;
   const mitAusgabe = moeglich.some(({ doc }) => doc.kind === 'verzeichnis');
+  // Gewählte mitlaufende Pläne, deren Verzeichnis keine neue Ausgabe erhält – nur sie nennt der Hinweis unten
+  const neueAusgabe = new Set(zuStarten.filter(({ doc }) => doc.kind === 'verzeichnis').map(({ doc }) => doc.id));
+  const mitlaufendAlle = ohneLauf.filter((d) => d.kind === 'plan' && !hatEigenenPlanlauf(d, data.documents));
+  const mitlaufend = mitlaufendAlle.filter((d) => !d.parentId || !neueAusgabe.has(d.parentId)).length;
+  const ohne = ohneLauf.length - mitlaufendAlle.length;
+  const planName = (x: PlanDocument) => x.nummer || x.titel;
+  const neuePlanIndizes = zuStarten
+    .flatMap(({ doc }) => mitlaufendeVon(doc))
+    .filter((x) => {
+      const neu = (planIndizes[x.id] ?? '').trim();
+      return neu && neu !== x.index.trim();
+    }).length;
 
   const starten = () => {
     if (zuStarten.length === 0) {
@@ -637,6 +664,8 @@ export function NeuerIndexSammelDialog({
         // Ein vergangenes Eingang Soll machte den neuen Lauf sofort überfällig – wie im Dialog am Eintrag
         eingangSoll: eingangSoll || (doc.eingangSoll && doc.eingangSoll >= heute ? doc.eingangSoll : null),
         ablauf: { templateId: run.templateId, templateName: run.templateName, steps },
+        // Neue Ausgabe: der Store nimmt nur die mitlaufenden Pläne dieses Verzeichnisses
+        plaene: mitlaufendeVon(doc).length > 0 ? planIndizes : undefined,
       });
       if (id) n++;
     }
@@ -644,7 +673,7 @@ export function NeuerIndexSammelDialog({
       mitZustaendigkeitsText(
         `${eintraege(n)} mit ${mitAusgabe ? 'neuem Index bzw. neuer Ausgabe' : 'neuem Index'} – ${
           n === 1 ? 'neuer Planlauf' : 'je ein neuer Planlauf'
-        } gestartet.`,
+        } gestartet${neuePlanIndizes > 0 ? ` – ${plaeneText(neuePlanIndizes)} mit neuem Index` : ''}.`,
         zustaendigkeit,
       ),
     );
@@ -674,32 +703,78 @@ export function NeuerIndexSammelDialog({
             <Callout icon="i">
               Laufende Planläufe werden abgebrochen (neuer Index) und bleiben zum Nachschlagen erhalten; abgeschlossene
               bleiben mit ihrem Ist und erhalten den Vermerk „ersetzt durch …“. Jeder neue Planlauf beginnt mit denselben
-              Schritten wie bisher von vorn – einen anderen Workflow wählen Sie über „Neuer Index …“ am Eintrag.
+              Schritten wie bisher von vorn – einen anderen Workflow wählen Sie über{' '}
+              {mitAusgabe ? '„Neuer Index …“ bzw. „Neue Ausgabe …“' : '„Neuer Index …“'} am Eintrag.
             </Callout>
             <Field label={`Neuer Index je Eintrag (${moeglich.length})`} hint="Leer: kein neuer Index für diesen Eintrag.">
               <div className="divide-y divide-linie rounded-2xl bg-flaeche px-4">
-                {moeglich.map(({ doc, run }) => (
-                  <div key={doc.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="font-medium [overflow-wrap:anywhere]">{eintragName(doc)}</div>
-                      <div className="text-[12.5px] text-zweitrangig">
-                        {indexWorte(doc).label} {doc.index.trim() || 'ohne'} ·{' '}
-                        {run.status === 'laufend' ? 'Planlauf läuft' : 'Planlauf abgeschlossen'}
+                {moeglich.map(({ doc, run }) => {
+                  const mitlaufende = mitlaufendeVon(doc);
+                  const herausgeloest = plaeneVon(doc).filter(
+                    (x) => hatEigenenPlanlauf(x, data.documents) && !moeglich.some((m) => m.doc.id === x.id),
+                  );
+                  return (
+                    <div key={doc.id} className="py-2">
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                        <div className="min-w-0 flex-1">
+                          <div className="font-medium [overflow-wrap:anywhere]">{eintragName(doc)}</div>
+                          <div className="text-[12.5px] text-zweitrangig">
+                            {indexWorte(doc).label} {doc.index.trim() || 'ohne'} ·{' '}
+                            {run.status === 'laufend' ? 'Planlauf läuft' : 'Planlauf abgeschlossen'}
+                          </div>
+                        </div>
+                        <label className="flex items-center gap-2 text-[12.5px]">
+                          <span className="text-gedaempft">{indexWorte(doc).neu}</span>
+                          <TextInput
+                            value={indizes[doc.id] ?? ''}
+                            onChange={(v) => setIndizes((alt) => ({ ...alt, [doc.id]: v }))}
+                            placeholder={doc.kind === 'verzeichnis' ? 'z.B. 03' : 'z.B. D'}
+                            aria-label={`${indexWorte(doc).neu} für ${eintragName(doc)}`}
+                            onKeyDown={beiEnter(starten)}
+                            style={{ width: 96 }}
+                          />
+                        </label>
                       </div>
+                      {mitlaufende.length > 0 && neuerIndex(doc) ? (
+                        <div className="mt-2 border-l-2 border-linie-stark pl-3">
+                          <div className="text-[12.5px] text-gedaempft">
+                            Pläne der Ausgabe – laufen im Planlauf des Verzeichnisses mit; Neuer Index leer: Der Index des
+                            Plans bleibt.
+                          </div>
+                          {mitlaufende.map((x) => (
+                            <div key={x.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1">
+                              <div className="min-w-0 flex-1 text-[13px] [overflow-wrap:anywhere]">
+                                {planName(x)}
+                                <span className="text-zweitrangig"> · Index {x.index.trim() || 'ohne'}</span>
+                              </div>
+                              <label className="flex items-center gap-2 text-[12.5px]">
+                                <span className="text-gedaempft">Neuer Index</span>
+                                <TextInput
+                                  value={planIndizes[x.id] ?? ''}
+                                  onChange={(v) => setPlanIndizes((alt) => ({ ...alt, [x.id]: v }))}
+                                  vorschlag={x.index.trim() || undefined}
+                                  placeholder={x.index.trim() ? undefined : 'ohne'}
+                                  aria-label={`Neuer Index für ${planName(x)}`}
+                                  onKeyDown={beiEnter(starten)}
+                                  style={{ width: 96 }}
+                                />
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                      {herausgeloest.length > 0 && neuerIndex(doc) ? (
+                        <div className="mt-1 text-[12.5px] text-zweitrangig [overflow-wrap:anywhere]">
+                          Mit eigenem Planlauf herausgelöst:{' '}
+                          {herausgeloest
+                            .map((x) => `${planName(x)} (${x.index.trim() ? `Index ${x.index.trim()}` : 'ohne Index'})`)
+                            .join(', ')}{' '}
+                          – ihren neuen Index erfassen Sie einzeln.
+                        </div>
+                      ) : null}
                     </div>
-                    <label className="flex items-center gap-2 text-[12.5px] text-gedaempft">
-                      {indexWorte(doc).neu}
-                      <TextInput
-                        value={indizes[doc.id] ?? ''}
-                        onChange={(v) => setIndizes((alt) => ({ ...alt, [doc.id]: v }))}
-                        placeholder={doc.kind === 'verzeichnis' ? 'z.B. 03' : 'z.B. D'}
-                        aria-label={`${indexWorte(doc).neu} für ${eintragName(doc)}`}
-                        onKeyDown={beiEnter(starten)}
-                        style={{ width: 96 }}
-                      />
-                    </label>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </Field>
             <Field
@@ -735,7 +810,7 @@ export function NeuerIndexSammelDialog({
             {mitlaufend > 0
               ? `${plaeneText(mitlaufend)} ${mitlaufend === 1 ? 'läuft' : 'laufen'} im Planlauf ${
                   mitlaufend === 1 ? 'seines' : 'ihres'
-                } Verzeichnisses mit – den Index ändert die neue Ausgabe des Verzeichnisses. `
+                } Verzeichnisses mit – ${mitlaufend === 1 ? 'seinen' : 'ihren'} Index setzen Sie mit der neuen Ausgabe des Verzeichnisses. `
               : ''}
             {ohne > 0
               ? `${eintraege(ohne)} ohne eigenen aktuellen Planlauf – den Index ändern Sie dort im Eintrag.`
