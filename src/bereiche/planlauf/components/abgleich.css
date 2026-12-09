@@ -181,13 +181,6 @@
   overflow: hidden;
   scrollbar-gutter: stable;
 }
-/* Ziel des Tastaturfokus, wenn der letzte Hinweis quittiert ist (Hinweisleisten.tsx) */
-.ab-anker {
-  flex: none;
-}
-.ab-anker:focus {
-  outline: none;
-}
 .ab-leiste {
   width: 100%;
   max-width: var(--arbeitsbreite);

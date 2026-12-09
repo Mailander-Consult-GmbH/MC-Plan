@@ -15,7 +15,6 @@ import {
   versandAnliegenNachName,
   type AppData,
   type EmailTemplate,
-  type HinweiseNachUmstellung,
   type PflichtenheftStandEintrag,
   type Loeschvermerk,
   type Erinnerung,
@@ -25,7 +24,6 @@ import {
   type ProcessTemplate,
   type ProcessTemplateStep,
   type ProtokollEintrag,
-  type Project,
   type RunStep,
   type StandardRolle,
   type StepType,
@@ -129,10 +127,9 @@ const VOR_FASSUNG = `${KEY}.vor-fassung-`;
 export type LadeZustand = 'ok' | 'ladefehler' | 'neuere_fassung';
 
 /**
- * Ergebnis des Ladens. Die Hinweise einer Umstellung (Kopien selbst geänderter
- * Standard-Workflows, auf Arbeitstage umgestellte Projekte) stehen im Bestand
- * (`AppData.hinweiseNachUmstellung`) – gespeichert wird der umgestellte Stand
- * gleich nach dem Laden, die Hinweise bleiben bis „Verstanden“.
+ * Ergebnis des Ladens. Eine Umstellung meldet sich nicht mit einem Hinweis –
+ * KaPlan ist nicht offiziell im Einsatz; gespeichert wird der umgestellte
+ * Stand gleich nach dem Laden.
  */
 export interface Geladen {
   daten: AppData;
@@ -169,51 +166,23 @@ export function ladeDaten(): Geladen {
     }
   }
   try {
-    const umgestellt = (daten.version ?? 0) < 20 ? kalendertagProjekte(daten) : [];
-    const { daten: aufbereitet, kopien } = aufbereitenMitKopien(daten);
-    return { daten: hinweiseVermerken(aufbereitet, daten.hinweiseNachUmstellung, kopien, umgestellt), zustand: 'ok' };
+    return { daten: aufbereiten(daten), zustand: 'ok' };
   } catch {
     return demo('ladefehler');
   }
 }
 
 /**
- * Vermerkt die Hinweise einer Umstellung im Bestand, zusammen mit denen, die
- * noch niemand quittiert hat (aus dem gelesenen Stand – `migriere` übernimmt
- * das Feld nicht) – so bleiben sie bis „Verstanden“, auch über ein Neuladen
- * und eine spätere Fassung hinweg. Ohne Hinweise entfällt das Feld.
+ * Hebt einen gelesenen Bestand auf die aktuelle Fassung – beim Laden wie beim
+ * Einspielen einer Sicherung. Das Feld `hinweiseNachUmstellung` (Hinweisleisten
+ * nach einer Umstellung, entfallen auf Wunsch) eines zwischenzeitlichen Stands
+ * fällt dabei weg.
  */
-function hinweiseVermerken(
-  daten: AppData,
-  vorher: HinweiseNachUmstellung | undefined,
-  kopien: string[],
-  umgestellt: string[],
-): AppData {
-  const namen = (liste: unknown, neu: string[]) => [
-    ...new Set([...(Array.isArray(liste) ? liste.filter((n): n is string => typeof n === 'string') : []), ...neu]),
-  ];
-  const stammdatenKopien = namen(vorher?.stammdatenKopien, kopien);
-  const zaehlweiseUmgestellt = namen(vorher?.zaehlweiseUmgestellt, umgestellt);
-  const { hinweiseNachUmstellung: bisher, ...ohne } = daten;
-  if (stammdatenKopien.length === 0 && zaehlweiseUmgestellt.length === 0) return bisher === undefined ? daten : ohne;
-  return {
-    ...ohne,
-    hinweiseNachUmstellung: {
-      ...(stammdatenKopien.length > 0 ? { stammdatenKopien } : {}),
-      ...(zaehlweiseUmgestellt.length > 0 ? { zaehlweiseUmgestellt } : {}),
-    },
-  };
-}
-
-/** Hebt einen gelesenen Bestand auf die aktuelle Fassung – beim Laden wie beim Einspielen einer Sicherung. */
-function aufbereitenMitKopien(daten: AppData): { daten: AppData; kopien: string[] } {
+function aufbereiten(roh: AppData): AppData {
+  const { hinweiseNachUmstellung: _entfallen, ...daten } = roh as AppData & { hinweiseNachUmstellung?: unknown };
   const gehoben = migriere(daten);
-  const { daten: stamm, kopien } = stammdatenAktualisieren({ ...gehoben, geloescht: gehoben.geloescht ?? [] });
-  return { daten: durchrechnen(zustaendigkeitenNachziehen(eigenerKontakt(stamm))), kopien };
-}
-
-function aufbereiten(daten: AppData): AppData {
-  return aufbereitenMitKopien(daten).daten;
+  const stamm = stammdatenAktualisieren({ ...gehoben, geloescht: gehoben.geloescht ?? [] });
+  return durchrechnen(zustaendigkeitenNachziehen(eigenerKontakt(stamm)));
 }
 
 /** Listen, die ein Bestand der aktuellen Fassung immer führt. */
@@ -343,9 +312,9 @@ const FINGERABDRUECKE: Record<
  * Zuletzt ist jeder mitgelieferte Standard-Workflow vorhanden – ein gelöschter
  * kommt zurück, wie bisher bei jeder neuen Fassung.
  */
-function stammdatenAktualisieren(daten: AppData): { daten: AppData; kopien: string[] } {
+function stammdatenAktualisieren(daten: AppData): AppData {
   const bisher = daten.stammdatenVersion ?? 0;
-  if (bisher >= STAMMDATEN_VERSION) return { daten, kopien: [] };
+  if (bisher >= STAMMDATEN_VERSION) return daten;
 
   // 1. Standard-Workflows – vor der Umbenennung der Funktionen (Fingerabdruck)
   let templates: ProcessTemplate[] = daten.templates ?? [];
@@ -385,12 +354,9 @@ function stammdatenAktualisieren(daten: AppData): { daten: AppData; kopien: stri
   const fehlende = mitgeliefert().filter((t) => !umgestellt.templates.some((x) => x.id === t.id));
 
   return {
-    daten: {
-      ...umgestellt,
-      stammdatenVersion: STAMMDATEN_VERSION,
-      templates: fehlende.length > 0 ? [...fehlende, ...umgestellt.templates] : umgestellt.templates,
-    },
-    kopien: kopien.map((t) => t.name),
+    ...umgestellt,
+    stammdatenVersion: STAMMDATEN_VERSION,
+    templates: fehlende.length > 0 ? [...fehlende, ...umgestellt.templates] : umgestellt.templates,
   };
 }
 
@@ -1144,14 +1110,6 @@ function sollFesthaltenFassung20(daten: AppData): AppData {
   };
 }
 
-/** Text für Hinweis und Protokoll: „2026-014 Nordkreuz“ bzw. der Name. */
-const projektBezeichnung = (p: Pick<Project, 'name' | 'nummer'>) => (p.nummer ? `${p.nummer} ${p.name}` : p.name);
-
-/** Projekte eines gelesenen Stands, die in Kalendertagen rechnen (`fristenInArbeitstagen` ausdrücklich `false`). */
-function kalendertagProjekte(daten: AppData): string[] {
-  return (daten.projects ?? []).filter((p) => p?.settings?.fristenInArbeitstagen === false).map(projektBezeichnung);
-}
-
 /**
  * Fassung 20 – G-4c: Fristen zählen fest in Arbeitstagen; die Wahl in den
  * Projekteinstellungen entfällt. Projekte, die in Kalendertagen rechneten,
@@ -1429,9 +1387,7 @@ function herunterladen(text: string, dateiname: string): void {
 }
 
 export function exportiereDaten(daten: AppData): void {
-  // Noch nicht quittierte Hinweise einer Umstellung gehören zu diesem Bestand, nicht in die Sicherung
-  const { hinweiseNachUmstellung: _hinweise, ...sicherung } = daten;
-  herunterladen(JSON.stringify(sicherung, null, 2), `planlauf-export-${today()}.json`);
+  herunterladen(JSON.stringify(daten, null, 2), `planlauf-export-${today()}.json`);
 }
 
 /**

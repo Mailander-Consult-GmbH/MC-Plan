@@ -82,7 +82,6 @@ import type {
   Contact,
   EmailTemplate,
   Erinnerung,
-  HinweiseNachUmstellung,
   ID,
   ISODate,
   PlanDocument,
@@ -115,15 +114,6 @@ interface StoreValue {
   speicherZustand: SpeicherZustand;
   /** Ergebnis des Ladens; außer bei `ok` wird nicht gespeichert (siehe store/storage.ts). */
   ladeZustand: LadeZustand;
-  /**
-   * Beim Laden angelegte Kopien selbst geänderter Standard-Workflows – Hinweis,
-   * bis ihn jemand quittiert (`AppData.hinweiseNachUmstellung`).
-   */
-  stammdatenKopien: string[];
-  stammdatenHinweisQuittieren: () => void;
-  /** Beim Laden von Kalender- auf Arbeitstage umgestellte Projekte (Fassung 20) – Hinweis, bis ihn jemand quittiert. */
-  zaehlweiseUmgestellt: string[];
-  zaehlweiseHinweisQuittieren: () => void;
   /* Bearbeiter */
   setBearbeiter: (b: Partial<Bearbeiter>) => void;
   /* Gewerke */
@@ -386,22 +376,9 @@ export type StoreAktionen = Omit<
   | 'data'
   | 'speicherZustand'
   | 'ladeZustand'
-  | 'stammdatenKopien'
-  | 'stammdatenHinweisQuittieren'
-  | 'zaehlweiseUmgestellt'
-  | 'zaehlweiseHinweisQuittieren'
   | 'ersetzeDaten'
   | 'zuruecksetzen'
 >;
-
-/** Entfernt einen quittierten Hinweis nach einer Umstellung aus dem Bestand; ohne weitere Hinweise entfällt das Feld. */
-function hinweisQuittieren(d: AppData, art: keyof HinweiseNachUmstellung): AppData {
-  const hinweise = d.hinweiseNachUmstellung;
-  if (!hinweise?.[art]) return d;
-  const { [art]: _quittiert, ...rest } = hinweise;
-  const { hinweiseNachUmstellung: _bisher, ...ohne } = d;
-  return Object.keys(rest).length > 0 ? { ...d, hinweiseNachUmstellung: rest } : ohne;
-}
 
 /** Vorgang für Vorschauen auf dem angezeigten Stand. */
 const vorgangJetzt = (d: AppData): Vorgang => ({ zeitpunkt: new Date().toISOString(), bearbeiter: d.bearbeiter?.name ?? '', heute: today() });
@@ -480,10 +457,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       data,
       speicherZustand,
       ladeZustand,
-      stammdatenKopien: data.hinweiseNachUmstellung?.stammdatenKopien ?? [],
-      stammdatenHinweisQuittieren: () => mutate((d) => hinweisQuittieren(d, 'stammdatenKopien'), { protokoll: false }),
-      zaehlweiseUmgestellt: data.hinweiseNachUmstellung?.zaehlweiseUmgestellt ?? [],
-      zaehlweiseHinweisQuittieren: () => mutate((d) => hinweisQuittieren(d, 'zaehlweiseUmgestellt'), { protokoll: false }),
       ...storeAktionen(data, mutate),
       ersetzeDaten: (d) => {
         // Ein Stand aus einer neueren Fassung darf nicht überschrieben werden
