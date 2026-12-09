@@ -315,7 +315,6 @@ const FELDNAMEN: Record<string, string> = {
   abbruchNeuerIndex: 'Abbruch',
   ersetztDurch: 'Ersetzt durch',
   eingangSollFest: 'Eingang Soll',
-  kalendertageVorFassung20: 'Zählweise vor Fassung 20',
   basis: 'Basisplan',
   projectId: 'Projekt',
   documentId: 'Eintrag',
@@ -527,13 +526,15 @@ const formEintrag = (d: PlanDocument) => ({
   eigenerLauf: d.eigenerLauf ? true : undefined,
 });
 /**
- * Eingabefelder eines Laufs: ohne Protokoll, berechnete (auch festgehaltene) Termine, automatische
+ * Eingabefelder eines Laufs: ohne Protokoll, berechnete (auch festgehaltene) Termine samt dem
+ * Kennzeichen ihrer Zählweise (`kalendertageVorFassung20` – bei einer Übernahme kommen beide aus
+ * der Sicherung, `laufVereinigen`), automatische
  * Zuständigkeit und geschätzten Wiedereingang. Beim Basisplan zählt der Inhalt,
  * nicht der Zeitpunkt – die Umstellung auf Fassung 13 legt ihn mit dem Zeitpunkt
  * der Umstellung fest, Bestand und ältere Sicherung unterscheiden sich sonst stets.
  */
 const formLauf = (r: PlanRun) => ({
-  ...ohne(r, 'protokoll', 'basis'),
+  ...ohne(r, 'protokoll', 'basis', 'kalendertageVorFassung20'),
   basis: r.basis ? ohne(r.basis, 'festgelegtAm') : r.basis,
   steps: r.steps.map((s) => ({
     ...ohne(s, 'eingangDatum', 'historie', 'erinnerungen', 'letzteErinnerung', 'sollDatum', 'sollFest', 'contactId', 'eingangIst', 'eingangGeschaetzt'),
