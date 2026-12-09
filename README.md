@@ -1087,8 +1087,7 @@ Termine der Planläufe bleiben dabei unverändert.
 
 Diese Ketten kamen mit Stammdatenfassung 5, das Anliegen mit Fassung 6. Ein vorhandener Bestand
 übernimmt sie beim Laden; wer einen mitgelieferten Workflow der Fassung 4 bzw. 5 selbst geändert
-hatte, behält diesen als eigene Kopie „… (eigene Fassung)“ – ein Hinweis nennt sie, bis jemand
-„Verstanden“ wählt.
+hatte, behält diesen als eigene Kopie „… (eigene Fassung)“.
 Vorhandene Workflow-Kopien, Projektvarianten und Planläufe erhalten das Anliegen über den
 Schrittnamen. Laufende Planläufe behalten ihre Schritte;
 der Planlauf bietet dann **Auf aktuelle Fassung umstellen …**.
@@ -1115,9 +1114,8 @@ abgelösten Fassung (Schritte, Fristen, Nachweise, Antworten, Blöcke, Anliegen 
 aus Fassung 7 gelten beide Stände als unverändert, mit und ohne die Vorlage „Rückmeldung mit
 Prüfvermerken“ an „Rückmeldung an Planer“). Einen selbst geänderten Standard-Workflow behält sie als
 Kopie „… (eigene Fassung)“ mit einer festen neuen Kennung – so erkennt der Abgleich mit einer
-Sicherung desselben Stands sie wieder –, und die Hinweisleiste „Standard-Workflows aktualisiert.“
-nennt die Kopien, bis jemand „Verstanden“ wählt („… Neue Planläufe nehmen die mitgelieferte
-Fassung; Projektvarianten und laufende Planläufe bleiben unverändert.“). Neue Planläufe nehmen danach die
+Sicherung desselben Stands sie wieder; ein Hinweis erscheint dazu nicht. Projektvarianten und
+laufende Planläufe bleiben unverändert. Neue Planläufe nehmen danach die
 neue Standardfassung – auch die Vorbelegung „zuletzt verwendet“ trifft sie, weil die Kennung bleibt.
 Verweist ein Pflichtenheft auf einen geänderten Standard-Workflow, zeigt es danach auf die Kopie,
 damit seine Anlage gleich bleibt. Nennt ein Standard-Workflow eine Vorlage, die gelöscht wurde, setzt
@@ -1654,8 +1652,8 @@ wird nichts übernommen. Dazu merkt sich der Bestand Löschungen (Löschvermerke
 (*Gespeicherten Stand herunterladen* oder mit Demodaten neu beginnen), wenn er aus einer neueren
 Fassung von KaPlan stammt (nur *Seite neu laden*; Einspielen und *Zurücksetzen* sind dann
 gesperrt), wenn nicht gespeichert werden kann – Speicher voll oder vom Browser gesperrt (*Sicherung
-herunterladen*) – und, wenn ein selbst geänderter Standard-Workflow als Kopie behalten wurde, bis
-zum *Verstanden* (der Hinweis steht im Bestand und übersteht ein Neuladen). Bei einem Lade- oder Fassungsfehler zeigt die Anwendung Demodaten und speichert nicht, damit
+herunterladen*). Eine Umstellung auf eine neue Fassung meldet sich nicht mit einer Leiste – KaPlan
+ist nicht offiziell im Einsatz. Bei einem Lade- oder Fassungsfehler zeigt die Anwendung Demodaten und speichert nicht, damit
 der gespeicherte Stand erhalten bleibt. Vor jeder Umstellung auf eine neue Fassung legt sie den
 gespeicherten Text als **Sicherungskopie** im Browser ab (Schlüssel
 `planlauf-management.data.v1.vor-fassung-<n>`). Nach einem Lade- oder Fassungsfehler bietet der
@@ -1872,9 +1870,7 @@ Kalendertagen gibt es seit Fassung 20 nicht mehr: Projekte, die bis dahin in Kal
 rechneten, stellt KaPlan beim ersten Laden auf Arbeitstage um – die Soll-Termine offener Schritte
 laufender Planläufe werden neu gerechnet, erledigte behalten ihr Soll, der Basisplan bleibt (den
 Unterschied zeigt der Terminnachweis), und im Protokoll jedes laufenden Planlaufs steht „Projekt:
-Fristen jetzt in Arbeitstagen statt Kalendertagen – …“. Oben erscheint die Leiste
-**Fristen jetzt in Arbeitstagen.** mit den umgestellten Projekten – sie bleibt, auch über ein
-Neuladen hinweg, bis jemand **Verstanden** wählt. Die
+Fristen jetzt in Arbeitstagen statt Kalendertagen – …“; eine Hinweisleiste erscheint dazu nicht. Die
 **E-Mail-Texte** (Betreff und Text) werden projektübergreifend unter
 **Einstellungen › Vorlagen** in der Seitenleiste gepflegt; dort liegen auch die Excel-Vorlagen für die Importe.
 

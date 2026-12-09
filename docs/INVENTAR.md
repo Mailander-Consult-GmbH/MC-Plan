@@ -490,22 +490,15 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   Stand aus einer neueren Fassung stammt („Gesperrt, damit der Stand aus der
   neueren Fassung erhalten bleibt“).
 * **Hinweisleisten** (`src/bereiche/planlauf/components/Hinweisleisten.tsx`,
-  zwischen Kopfzeile und Inhalt) nach `ladeZustand`, `speicherZustand` und
-  `stammdatenKopien`, `zaehlweiseUmgestellt` des Stores (beide aus `AppData.hinweiseNachUmstellung`,
-  beim Laden vermerkt – `hinweiseVermerken` in `store/storage.ts` – und erst mit „Verstanden“ in einem
-  `mutate` ohne Protokoll entfernt; nicht in der Sicherung): „Der gespeicherte Stand ließ sich nicht laden.“
-  mit „Gespeicherten Stand herunterladen“ und „Mit Demodaten neu beginnen?“; „Die
-  gespeicherten Daten stammen aus einer neueren Fassung von KaPlan.“ mit „Seite
+  zwischen Kopfzeile und Inhalt) nach `ladeZustand` und `speicherZustand` des Stores: „Der gespeicherte
+  Stand ließ sich nicht laden.“ mit „Gespeicherten Stand herunterladen“ und „Mit Demodaten neu
+  beginnen?“; „Die gespeicherten Daten stammen aus einer neueren Fassung von KaPlan.“ mit „Seite
   neu laden“; „Nicht gespeichert – bitte Sicherung herunterladen.“ samt Grund
   („Der Speicher des Browsers ist voll“ bzw. „Der Browser lässt das Speichern
-  nicht zu (etwa durch Datenschutzeinstellungen)“); „Standard-Workflows
-  aktualisiert.“ mit den Kopien „… (eigene Fassung)“, quittiert mit „Verstanden“ (`stammdatenHinweisQuittieren`); nach
-  der Umstellung auf Fassung 20 „Fristen jetzt in Arbeitstagen.“ mit den Projekten, die bisher in
-  Kalendertagen rechneten („Dieses Projekt rechnete bisher in Kalendertagen: …“ bzw. „Diese
-  Projekte rechneten bisher …“, `kalendertagProjekte` in `store/storage.ts`), quittiert mit
-  „Verstanden“ (`zaehlweiseHinweisQuittieren`). Nach „Verstanden“ geht der Tastaturfokus an das
-  „Verstanden“ des anderen Hinweises, sonst an die Stelle der Leisten (`.ab-anker` in
-  `src/bereiche/planlauf/components/abgleich.css`).
+  nicht zu (etwa durch Datenschutzeinstellungen)“). Eine Umstellung beim Laden (neue Fassung, neue
+  Stammdaten) meldet sich dort nicht – auf Wunsch, KaPlan ist nicht offiziell im Einsatz; das Feld
+  `hinweiseNachUmstellung` eines zwischenzeitlichen Stands verwirft `aufbereiten` in
+  `src/bereiche/planlauf/store/storage.ts`.
 * **Aufklappmenüs** (`AufklappMenue` in `src/shared/menue.tsx`, Gestaltung `.aufklapp-menue` in
   `src/shared/global.css`): die Schrittwahl und die Spaltenfilter der Planlaufliste (Eintrag
   „Alle“, der gewählte Wert hervorgehoben), der Haken „Erledigt“ (`ErledigtButton` in
@@ -838,7 +831,7 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
    offene Schritte) und stellt Projekte mit `fristenInArbeitstagen: false` auf Arbeitstage um
    (`arbeitstageFassung20`; je laufendem Planlauf die Protokollzeile „Projekt: Fristen jetzt in
    Arbeitstagen statt Kalendertagen – Soll-Termine offener Schritte neu gerechnet, der Basisplan
-   bleibt“ von „KaPlan (Umstellung auf Fassung 20)“, Hinweisleiste siehe oben). Es folgen Gewerke
+   bleibt“ von „KaPlan (Umstellung auf Fassung 20)“, ohne Hinweisleiste). Es folgen Gewerke
    in der Schreibweise der Gewerkeliste (`gewerkeWieInListeFassung20`), „PLV“ statt „PV“ im Katalog
    „Planart“ der Pflichtenhefte (`planverzeichnisPlvFassung20`) und Kapitelschlüssel,
    Kapitelverweise und berichtigte Sätze der Pflichtenhefte (`pflichtenheftFassung20Bestand` mit
@@ -991,7 +984,6 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
 | Hinweisleiste „Nicht gespeichert – bitte Sicherung herunterladen.“ | Derselbe Fall in der Oberfläche (`speicherZustand`), mit „Der Speicher des Browsers ist voll“ bzw. „Der Browser lässt das Speichern nicht zu (etwa durch Datenschutzeinstellungen)“ (`src/bereiche/planlauf/components/Hinweisleisten.tsx`). |
 | Hinweisleiste „Der gespeicherte Stand ließ sich nicht laden.“ | `ladeDaten` konnte den gespeicherten Text nicht lesen oder aufbereiten (`ladefehler`). Angezeigt werden Demodaten, gespeichert wird nicht; „Mit Demodaten neu beginnen?“ ersetzt den Stand erst nach Rückfrage. |
 | Hinweisleiste „Die gespeicherten Daten stammen aus einer neueren Fassung von KaPlan.“ | `version` des gespeicherten Stands ist größer als `DATEN_VERSION` (`neuere_fassung`): Demodaten, kein Speichern, Einspielen und Zurücksetzen gesperrt; Abhilfe „Seite neu laden“. |
-| Hinweisleiste „Standard-Workflows aktualisiert.“ | Kein Fehler: Beim Wechsel von Stammdatenfassung 4, 5 bzw. 7 wurde ein selbst geänderter Standard-Workflow als Kopie „… (eigene Fassung)“ behalten (`stammdatenKopien`); „Neue Planläufe nehmen die mitgelieferte Fassung; Projektvarianten und laufende Planläufe bleiben unverändert.“ |
 | Terminnachweis: „Für diesen Planlauf ist kein Basisplan festgelegt – der Gesamtverzug lässt sich nicht bestimmen.“, „Die Prognose endet nicht (Schleife bzw. zu viele Schritte) – das Ende ist unsicher.“, „Der Planlauf wurde abgebrochen …“, „Frühere Durchläufe einzelner Schritte stammen aus der Zeit vor der Umstellung und sind nicht gespeichert – ihre Zeit erscheint als Übergabelücke, ein Rest ist möglich.“, „Zuordnung von Hand bei „…“ (Durchlauf …) übersteigt den Verzug um …“ | Hinweise der Karte „Terminnachweis“ (`warnungen` aus `terminnachweis` in `src/bereiche/planlauf/domain/nachweis.ts`). |
 | Konsole: „Service Worker konnte nicht registriert werden: …“ | Registrierung abgelehnt, etwa ohne HTTPS (`src/shared/pwa.ts`). Die Anwendung läuft weiter, nur der Offline-Betrieb entfällt. |
 | Seite „KaPlan konnte nicht starten“ mit „Ohne Netzverbindung startet KaPlan erst, nachdem es auf diesem Gerät einmal mit Netz geöffnet wurde. …“ bzw. „Die Programmdateien ließen sich nicht laden. …“ | Der Build (`index.html`, Skript nach `#root`) konnte eine Programmdatei unter `assets/` nicht laden, oder das Gerät ist acht Sekunden nach dem Aufruf noch offline – etwa ohne Netz, bevor KaPlan auf dem Gerät einmal mit Netz geöffnet wurde. Danach startet es offline: Der Service Worker legt Hülle und Programmdateien nach `dateien.json` selbst ab (`vorhalten` in `public/sw.js`, angestoßen beim Installieren und mit der Nachricht „vorhalten“ aus `src/shared/pwa.ts`; die Liste schreibt das Plugin „kaplan-dateien“ in `vite.config.ts`). Wird statt des Builds der Quellcode ausgeliefert, bleibt der Hinweis für Entwickler („Falls diese Meldung stehen bleibt, fehlt die gebaute Anwendung im Ordner …“). |

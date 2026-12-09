@@ -502,9 +502,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   * `domain/zaehlweise.ts` Zählweise der Fristen – seit Fassung 20 **stets Arbeitstage** (Mo–Fr
     ohne die freien Tage des Projekts, ohne Projekt ohne freie Tage); eine Wahl gibt es nicht mehr,
     `fristenInArbeitstagen` bleibt im Datenmodell und ist stets wahr (`arbeitstageFassung20` in
-    `store/storage.ts` stellte Projekte in Kalendertagen um, mit der Hinweisleiste
-    „Fristen jetzt in Arbeitstagen.“ – `zaehlweiseUmgestellt` im Store, aus
-    `AppData.hinweiseNachUmstellung`, bis „Verstanden“); Kalendertage nicht wieder
+    `store/storage.ts` stellte Projekte in Kalendertagen um – ohne Hinweisleiste, nur mit der
+    Zeile im Protokoll ihrer laufenden Planläufe); Kalendertage nicht wieder
     einführen, ohne dass es verlangt wird:
     **die einzige Stelle, die Fristen, Verzug und Abstand zum Soll für die Anzeige zählt und
     beschriftet** – `tage`, `tageText` („5 Arbeitstage“), `relativText` („in 3 Arbeitstagen“,
@@ -979,6 +978,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   der Store mit dem Register ab: Nach einem Ladefehler oder bei einem Stand aus einer neueren
   Fassung zeigt der Bereich Demodaten (mit Hinweisleiste) und lässt den gespeicherten Stand
   unberührt. Vor jeder Umstellung legt `ladeDaten` eine Rohkopie `<Schlüssel>.vor-fassung-<n>` an.
+  Eine Umstellung beim Laden (neue Fassung, neue Stammdaten) meldet sich **nicht mit einer
+  Hinweisleiste** – auf Wunsch, KaPlan ist nicht offiziell im Einsatz; nicht wieder einführen,
+  ohne dass es verlangt wird (das frühere Feld `hinweiseNachUmstellung` verwirft `aufbereiten`).
   Vor dem Einspielen einer Sicherung über einen unlesbaren Stand entsteht mit
   `rohkopieVorEinspielen` eine `<Schlüssel>.vor-einspielen-<Zeitpunkt>`, und „Gespeicherten Stand
   herunterladen“ im Dialog liefert dann den Rohtext statt der Demodaten. `ersetzeDaten` und
@@ -1005,8 +1007,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   `FINGERABDRUECKE` (4, 5, 7; aus Fassung 6 werden sie nur umbenannt): Ein selbst geänderter
   Standard-Workflow bleibt als Kopie „<Name> (eigene Fassung)“ mit fester neuer Kennung
   (`<Kennung>-eigen-f<abgelöste Fassung>`, wie die ergänzten Funktionen: Bestand, Sicherung und
-  zweites Gerät vergeben dieselbe; Hinweisleiste „Standard-Workflows aktualisiert.“ bis
-  „Verstanden“ – vermerkt in `AppData.hinweiseNachUmstellung`, nicht in der Sicherung), ein Pflichtenheft zeigt danach auf die Kopie
+  zweites Gerät vergeben dieselbe; eine Hinweisleiste dazu gibt es nicht), ein Pflichtenheft zeigt danach auf die Kopie
   (`pflichtenheftAufKopien`), der ersetzte behält seine Kennung (Projektvarianten und laufende
   Planläufe bleiben, neue Planläufe nehmen die neue Fassung), Regeln mit gelöschter Vorlage
   wählen sie automatisch (`nurVorhandeneVorlagen`). **Ändert eine Fassung die
