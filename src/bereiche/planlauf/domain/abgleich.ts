@@ -315,6 +315,7 @@ const FELDNAMEN: Record<string, string> = {
   abbruchNeuerIndex: 'Abbruch',
   ersetztDurch: 'Ersetzt durch',
   eingangSollFest: 'Eingang Soll',
+  kalendertageVorFassung20: 'Zählweise vor Fassung 20',
   basis: 'Basisplan',
   projectId: 'Projekt',
   documentId: 'Eintrag',

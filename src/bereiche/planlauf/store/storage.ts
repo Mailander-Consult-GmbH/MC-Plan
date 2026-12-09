@@ -1116,14 +1116,19 @@ function sollFesthaltenFassung20(daten: AppData): AppData {
  * Änderungsprotokoll (auf Wunsch, KaPlan ist nicht offiziell im Einsatz). Die
  * Soll-Termine offener Schritte rechnet danach `durchrechnen` neu (das Soll
  * erledigter Schritte hält `sollFest`), der Basisplan bleibt – den Unterschied
- * zeigt der Terminnachweis. Läuft über schon Umgestelltes ohne Änderung.
+ * zeigt der Terminnachweis; damit er die Zählweise als Ursache nennt, tragen
+ * alle Läufe dieser Projekte das unsichtbare Kennzeichen
+ * `kalendertageVorFassung20`. Läuft über schon Umgestelltes ohne Änderung.
  */
 function arbeitstageFassung20(daten: AppData): AppData {
+  // Nur `false` hieß Kalendertage – ein fehlender Wert galt schon vorher als Arbeitstage
+  const umgestellt = new Set(daten.projects.filter((p) => p.settings.fristenInArbeitstagen === false).map((p) => p.id));
   return {
     ...daten,
     projects: daten.projects.map((p) =>
       p.settings.fristenInArbeitstagen === true ? p : { ...p, settings: { ...p.settings, fristenInArbeitstagen: true } },
     ),
+    runs: umgestellt.size === 0 ? daten.runs : daten.runs.map((r) => (umgestellt.has(r.projectId) ? { ...r, kalendertageVorFassung20: true } : r)),
   };
 }
 

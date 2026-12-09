@@ -29,9 +29,10 @@
  * damaligen freien Tagen festgehalten ist (RunStep.sollFest, frühere
  * Durchläufe). Beides hebt sich auf, soweit eine Änderung nur Erledigtes
  * betrifft – übrig bleibt, was sie an offenen Schritten verschiebt. Bei einem
- * Lauf, dessen Basisplan vor Fassung 20 in Kalendertagen festgelegt wurde
- * (`kalenderZaehlweise`), steckt darin auch der Unterschied der Zählweise –
- * der Text sagt es dann (`kalenderLaufText`).
+ * Lauf aus der Zeit vor Fassung 20 in Kalendertagen (Basisplan in
+ * Kalendertagen bzw. Kennzeichen `kalendertageVorFassung20` der Umstellung,
+ * `kalenderZaehlweise`) steckt darin auch der Unterschied der Zählweise – der
+ * Text sagt es dann (`kalenderLaufText`).
  */
 import { addDays, naechsterArbeitstag, today } from '../../../shared/dates';
 import { tage, zeitrahmen, type Zeitrahmen } from './zaehlweise';
@@ -163,12 +164,15 @@ export const POSTEN_ART_LABEL: Record<PostenArt, string> = {
 
 /**
  * Text des Postens „Kalender geändert“ für den Lauf als Ganzes
- * (`Terminnachweis.kalenderLauf`) – bei einem Basisplan in Kalendertagen
- * nennt er den Unterschied der Zählweise (`kalenderZaehlweise`).
+ * (`Terminnachweis.kalenderLauf`) – bei einem Lauf aus der Zeit der
+ * Kalendertage nennt er den Unterschied der Zählweise (`kalenderZaehlweise`).
  */
 export function kalenderLaufText(nw: Pick<Terminnachweis, 'kalenderZaehlweise'>): string {
-  if (nw.kalenderZaehlweise) {
+  if (nw.kalenderZaehlweise === 'basis') {
     return 'Basisplan in Kalendertagen, Fristen seit Fassung 20 in Arbeitstagen (dazu geänderte freie Tage, falls es welche gibt) – keiner Seite zugerechnet';
+  }
+  if (nw.kalenderZaehlweise === 'soll') {
+    return 'Soll erledigter Schritte in Kalendertagen festgehalten, Fristen seit Fassung 20 in Arbeitstagen (dazu geänderte freie Tage, falls es welche gibt) – keiner Seite zugerechnet';
   }
   return 'Freie Tage des Projekts seit dem Basisplan geändert – keiner Seite zugerechnet';
 }
@@ -248,10 +252,13 @@ export interface Terminnachweis {
    */
   kalenderLauf: number;
   /**
-   * „Kalender geändert“ enthält auch den Unterschied der Zählweise: Der
-   * Basisplan ist in Kalendertagen festgelegt (vor Fassung 20).
+   * „Kalender geändert“ enthält auch den Unterschied der Zählweise: `basis` –
+   * der Basisplan ist in Kalendertagen festgelegt (vor Fassung 20); `soll` –
+   * der Basisplan steht in Arbeitstagen, aber der Lauf rechnete bis zur
+   * Umstellung auf Fassung 20 in Kalendertagen (`kalendertageVorFassung20`),
+   * das Soll erledigter Schritte steht noch in Kalendertagen; sonst null.
    */
-  kalenderZaehlweise: boolean;
+  kalenderZaehlweise: 'basis' | 'soll' | null;
   /** Gesamtverzug − (Σ Seiten + Seite fehlt − Zeitgewinn + Kalender geändert); soll 0 sein. */
   nichtErklaert: number | null;
   warnungen: string[];
@@ -411,7 +418,8 @@ export function terminnachweis(
   if (!basis) warnungen.push('Für diesen Planlauf ist kein Basisplan festgelegt – der Gesamtverzug lässt sich nicht bestimmen.');
   else if (!basis.planEnde) warnungen.push('Das geplante Ende des Basisplans ließ sich nicht berechnen (der Regelweg endet nicht).');
   const basisFrist = (id: ID): number | null => (basis ? (basis.fristen[id] ?? null) : null);
-  const kalenderZaehlweise = basis?.arbeitstage === false;
+  const kalenderZaehlweise: Terminnachweis['kalenderZaehlweise'] =
+    basis?.arbeitstage === false ? 'basis' : run.kalendertageVorFassung20 ? 'soll' : null;
   const steps = run.steps;
   const st = strukturVon(steps);
   const regel = regelErreichbar(steps, st);

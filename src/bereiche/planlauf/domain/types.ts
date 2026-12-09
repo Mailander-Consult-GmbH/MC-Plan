@@ -953,6 +953,16 @@ export interface PlanRun {
    * es gilt das des Eintrags (eingangSollDesLaufs).
    */
   eingangSollFest?: ISODate | null;
+  /**
+   * Der Lauf gehört zu einem Projekt, das bis Fassung 20 in Kalendertagen
+   * rechnete (gesetzt von `arbeitstageFassung20` in store/storage.ts; in der
+   * Oberfläche nicht zu sehen): Das festgehaltene Soll erledigter Schritte und
+   * früherer Durchläufe kann in Kalendertagen stehen – der Terminnachweis nennt
+   * dann im Posten „Kalender geändert“ die Zählweise (`kalenderZaehlweise`).
+   * Geht mit, wenn ein Lauf seinen Stand weitergibt (`laufUebernehmen`), nicht
+   * auf einen neuen Index. Fehlt = nein.
+   */
+  kalendertageVorFassung20?: boolean;
   /** Kopie der Schritte – individuelle Abweichungen ändern nur diese Instanz. */
   steps: RunStep[];
   bemerkung: string;

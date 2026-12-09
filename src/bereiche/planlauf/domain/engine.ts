@@ -682,6 +682,8 @@ export function laufUebernehmen(
     bemerkung: ziel.bemerkung,
     protokoll,
     basis,
+    // Das übernommene Soll erledigter Schritte kann noch in Kalendertagen stehen (Terminnachweis)
+    ...(quelle.kalendertageVorFassung20 ? { kalendertageVorFassung20: true } : {}),
     steps: quelle.steps.map((s) => {
       const antwortIds = new Map(s.antworten.map((a) => [a.id, neueId('ant')]));
       return {
