@@ -1378,14 +1378,16 @@ entfällt“), ein ganz ausgelassener Block mit seiner geplanten Dauer – nicht
 Läufen. Bei laufenden Läufen geht die Prognose bis zum Ende
 ein. **Kalender geändert** ist die Verschiebung, weil sich die Feiertage oder freien Tage des
 Projekts seit dem Basisplan geändert haben – bei einem Basisplan in Kalendertagen aus der Zeit vor
-Fassung 20 auch, weil Fristen seither in Arbeitstagen zählen: Das Ende des Basisplans wird dafür mit den heutigen
+Fassung 20 auch, weil Fristen seither in Arbeitstagen zählen (ebenso, wenn das Soll erledigter
+Schritte noch in Kalendertagen festgehalten ist, weil das Projekt bis zur Umstellung in
+Kalendertagen rechnete): Das Ende des Basisplans wird dafür mit den heutigen
 freien Tagen nachgerechnet und mit dem beim Erledigen festgehaltenen Soll erledigter Schritte
 verrechnet – übrig bleibt, was die Änderung an offenen Schritten verschiebt (negativ: früher). Der
 Posten wird keiner Seite zugerechnet, gilt aber als erklärt; er steht als eigene Kennzahl in der
 Übersicht der Karte („Kalender geändert“, nur wenn es ihn gibt), als Posten „Freie Tage des
 Projekts seit dem Basisplan geändert – keiner Seite zugerechnet“ (nach der Umstellung auf
 Arbeitstage „Basisplan in Kalendertagen, Fristen seit Fassung 20 in Arbeitstagen (…) – keiner
-Seite zugerechnet“) und in Excel
+Seite zugerechnet“ bzw. „Soll erledigter Schritte in Kalendertagen festgehalten, …“) und in Excel
 und PDF. „Basis neu
 festlegen …“ braucht es dafür nicht. Es gilt Gesamtverzug = Summe der Seiten + Seite fehlt −
 Zeitgewinn + Kalender geändert; ein Rest erscheint als *Nicht erklärt* (etwa wenn seit dem

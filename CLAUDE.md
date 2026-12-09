@@ -503,7 +503,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     ohne die freien Tage des Projekts, ohne Projekt ohne freie Tage); eine Wahl gibt es nicht mehr,
     `fristenInArbeitstagen` bleibt im Datenmodell und ist stets wahr (`arbeitstageFassung20` in
     `store/storage.ts` stellte Projekte in Kalendertagen um – ohne Hinweisleiste und ohne Zeile im
-    Änderungsprotokoll); Kalendertage nicht wieder
+    Änderungsprotokoll; ihre Läufe tragen nur das unsichtbare Kennzeichen
+    `kalendertageVorFassung20` für den Terminnachweis); Kalendertage nicht wieder
     einführen, ohne dass es verlangt wird:
     **die einzige Stelle, die Fristen, Verzug und Abstand zum Soll für die Anzeige zählt und
     beschriftet** – `tage`, `tageText` („5 Arbeitstage“), `relativText` („in 3 Arbeitstagen“,
@@ -536,8 +537,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     freie Tage sind der Posten **„Kalender geändert“** (`kalender`, `kalenderLauf`) – keiner Seite
     zugerechnet, aber erklärt: das Ende des Basisplans mit den heutigen freien Tagen nachgerechnet,
     verrechnet mit dem festgehaltenen Soll erledigter Ausführungen (`sollFest`); nach der Umstellung
-    auf Arbeitstage enthält er auch den Unterschied der Zählweise (Basisplan in Kalendertagen,
-    `kalenderZaehlweise`, Text `kalenderLaufText`); Gesamtverzug =
+    auf Arbeitstage enthält er auch den Unterschied der Zählweise (Basisplan in Kalendertagen bzw.
+    Lauf mit `kalendertageVorFassung20` – das festgehaltene Soll steht noch in Kalendertagen; das
+    Kennzeichen gibt `laufUebernehmen` weiter, ein neuer Index nicht –, `kalenderZaehlweise`, Text
+    `kalenderLaufText`); Gesamtverzug =
     Seiten + Seite fehlt − Zeitgewinn + Kalender geändert, ein Rest ist `nichtErklaert`. Der Nachweis
     eines Laufs ist je Lauf zwischengespeichert (`terminnachweisGemerkt`;
     gilt, solange der Lauf dasselbe Objekt ist und sich nichts geändert hat, was der Nachweis liest:

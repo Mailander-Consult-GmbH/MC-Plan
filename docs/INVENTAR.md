@@ -347,8 +347,12 @@ verrechnet mit dem festgehaltenen Soll erledigter Ausführungen (`kalender`, `ka
 `Terminnachweis`, `nachweis.ts`); für den Lauf als Ganzes vor den Ausführungen als
 „Freie Tage des Projekts seit dem Basisplan geändert – keiner Seite zugerechnet“, bei einem
 Basisplan in Kalendertagen (vor Fassung 20) „Basisplan in Kalendertagen, Fristen seit Fassung 20 in
-Arbeitstagen (dazu geänderte freie Tage, falls es welche gibt) – keiner Seite zugerechnet“
-(`kalenderLaufText` mit `kalenderZaehlweise`; in Karte, Excel und
+Arbeitstagen (dazu geänderte freie Tage, falls es welche gibt) – keiner Seite zugerechnet“, bei
+einem Basisplan in Arbeitstagen, dessen Projekt bis zur Umstellung auf Fassung 20 in Kalendertagen
+rechnete (Kennzeichen `kalendertageVorFassung20` am Lauf), „Soll erledigter Schritte in
+Kalendertagen festgehalten, Fristen seit Fassung 20 in Arbeitstagen (dazu geänderte freie Tage,
+falls es welche gibt) – keiner Seite zugerechnet“ (`kalenderLaufText` mit `kalenderZaehlweise`;
+in Karte, Excel und
 PDF) mit dem Abzeichen „keiner Seite …“, in einem parallelen Block als Posten
 „Soll mit den damaligen freien Tagen festgehalten“ bzw. „Soll in Kalendertagen bzw. mit den
 damaligen freien Tagen festgehalten“; „Soll von Hand“ mit dem
@@ -826,7 +830,9 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
    erledigten und übersprungenen Schritten ohne Soll von Hand das gespeicherte Soll fest
    (`sollFesthaltenFassung20`, `RunStep.sollFest` – danach verschieben geänderte freie Tage nur
    offene Schritte) und stellt Projekte mit `fristenInArbeitstagen: false` auf Arbeitstage um
-   (`arbeitstageFassung20`; ohne Hinweisleiste und ohne Zeile im Änderungsprotokoll). Es folgen Gewerke
+   (`arbeitstageFassung20`; ohne Hinweisleiste und ohne Zeile im Änderungsprotokoll – alle Läufe
+   dieser Projekte erhalten nur das unsichtbare Kennzeichen `kalendertageVorFassung20` für den
+   Terminnachweis). Es folgen Gewerke
    in der Schreibweise der Gewerkeliste (`gewerkeWieInListeFassung20`), „PLV“ statt „PV“ im Katalog
    „Planart“ der Pflichtenhefte (`planverzeichnisPlvFassung20`) und Kapitelschlüssel,
    Kapitelverweise und berichtigte Sätze der Pflichtenhefte (`pflichtenheftFassung20Bestand` mit
