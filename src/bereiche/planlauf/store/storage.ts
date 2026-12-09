@@ -11,7 +11,6 @@ import {
   STAMMDATEN_VERSION,
   STANDARD_BEARBEITER,
   seiteAusFunktion,
-  UMSTELLUNG_20,
   versandAnliegenNachName,
   type AppData,
   type EmailTemplate,
@@ -1113,36 +1112,17 @@ function sollFesthaltenFassung20(daten: AppData): AppData {
 /**
  * Fassung 20 – G-4c: Fristen zählen fest in Arbeitstagen; die Wahl in den
  * Projekteinstellungen entfällt. Projekte, die in Kalendertagen rechneten,
- * stehen danach auf Arbeitstagen, und jeder ihrer laufenden Planläufe vermerkt
- * das im Änderungsprotokoll. Die Soll-Termine offener Schritte rechnet danach
- * `durchrechnen` neu (das Soll erledigter Schritte hält `sollFest`), der
- * Basisplan bleibt – den Unterschied zeigt der Terminnachweis. Läuft über
- * schon Umgestelltes ohne Änderung.
+ * stehen danach auf Arbeitstagen – ohne Hinweis und ohne Zeile im
+ * Änderungsprotokoll (auf Wunsch, KaPlan ist nicht offiziell im Einsatz). Die
+ * Soll-Termine offener Schritte rechnet danach `durchrechnen` neu (das Soll
+ * erledigter Schritte hält `sollFest`), der Basisplan bleibt – den Unterschied
+ * zeigt der Terminnachweis. Läuft über schon Umgestelltes ohne Änderung.
  */
 function arbeitstageFassung20(daten: AppData): AppData {
-  const umgestellt = new Set(daten.projects.filter((p) => p.settings.fristenInArbeitstagen === false).map((p) => p.id));
-  const zeitpunkt = new Date().toISOString();
   return {
     ...daten,
     projects: daten.projects.map((p) =>
       p.settings.fristenInArbeitstagen === true ? p : { ...p, settings: { ...p.settings, fristenInArbeitstagen: true } },
-    ),
-    runs: daten.runs.map((r) =>
-      umgestellt.has(r.projectId) && r.status === 'laufend'
-        ? {
-            ...r,
-            protokoll: [
-              ...r.protokoll,
-              {
-                zeitpunkt,
-                bearbeiter: UMSTELLUNG_20,
-                stepId: null,
-                text: 'Projekt: Fristen jetzt in Arbeitstagen statt Kalendertagen – Soll-Termine offener Schritte neu gerechnet, der Basisplan bleibt',
-                art: 'termin' as const,
-              },
-            ],
-          }
-        : r,
     ),
   };
 }

@@ -40,14 +40,6 @@ export type ISODate = string;
 export const DATEN_VERSION = 20;
 
 /**
- * Bearbeiter der Protokollzeile, mit der die Umstellung auf Fassung 20 einen
- * laufenden Planlauf von Kalender- auf Arbeitstage vermerkt
- * (`arbeitstageFassung20` in store/storage.ts) – der Terminnachweis erkennt
- * daran einen umgestellten Lauf (`kalenderZaehlweise`).
- */
-export const UMSTELLUNG_20 = 'KaPlan (Umstellung auf Fassung 20)';
-
-/**
  * Fassung der mitgelieferten Stammdaten (Funktionen und Standard-Prozess-
  * ketten). Wird sie erhöht, übernimmt ein vorhandener Bestand beim nächsten
  * Laden die neuen Stammdaten – eigene Rollen, Varianten und laufende Planläufe
