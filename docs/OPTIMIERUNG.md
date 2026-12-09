@@ -174,8 +174,9 @@ Stand: 12.11.2026, nach dem Entfernen der Bereiche Leistungsnachweise und Contro
 >   Wiedervorlage sowie Grund und Bericht-Nr. der Nacharbeit (N-5), „Auswahl aus Liste …“ (N-9),
 >   der Hinweis auf unbesetzte Funktionen im Editor (R-18), die Schemaprüfung der Plancodierung
 >   (R-38, R-39 – gemeldet werden nur mehrfach vergebene Codierungen) und „Auf Wunsch von“ (R-25).
-> * **Termine:** Fristen zählen fest in Arbeitstagen (G-4c; die Umstellung meldet sich ohne
->   Hinweisleiste – auf Wunsch vom 09.12.2026, KaPlan ist nicht offiziell im Einsatz), erledigte Schritte behalten ihr Soll (R-43), geänderte freie Tage sind im
+> * **Termine:** Fristen zählen fest in Arbeitstagen (G-4c; die Umstellung meldet sich weder mit
+>   einer Hinweisleiste noch mit einer Zeile im Änderungsprotokoll – auf Wunsch vom 09.12.2026,
+>   KaPlan ist nicht offiziell im Einsatz), erledigte Schritte behalten ihr Soll (R-43), geänderte freie Tage sind im
 >   Terminnachweis der neutrale Posten „Kalender geändert“ (R-42), Zeiträume mit Bezeichnung und
 >   Rückfrage bei sehr langen (R-46, R-47), Terminnachweis als PDF mit Kapitelwahl (A-42),
 >   Kacheln im Projekt und „Demnächst fällig“ (R-30, R-31), Chronik als dritter Umfang des Exports (N-16; „Letzte Woche“
