@@ -348,8 +348,9 @@ verrechnet mit dem festgehaltenen Soll erledigter Ausführungen (`kalender`, `ka
 „Freie Tage des Projekts seit dem Basisplan geändert – keiner Seite zugerechnet“, bei einem
 Basisplan in Kalendertagen (vor Fassung 20) „Basisplan in Kalendertagen, Fristen seit Fassung 20 in
 Arbeitstagen (dazu geänderte freie Tage, falls es welche gibt) – keiner Seite zugerechnet“, bei
-einem Basisplan in Arbeitstagen, dessen Projekt bis zur Umstellung auf Fassung 20 in Kalendertagen
-rechnete (Kennzeichen `kalendertageVorFassung20` am Lauf), „Soll erledigter Schritte in
+einem Basisplan in Arbeitstagen eines Laufs, den es schon gab, als die Umstellung auf Fassung 20
+sein Projekt von Kalender- auf Arbeitstage umstellte (Kennzeichen `kalendertageVorFassung20` am
+Lauf, weitergegeben nur über `laufUebernehmen`), „Soll erledigter Schritte in
 Kalendertagen festgehalten, Fristen seit Fassung 20 in Arbeitstagen (dazu geänderte freie Tage,
 falls es welche gibt) – keiner Seite zugerechnet“ (`kalenderLaufText` mit `kalenderZaehlweise`;
 in Karte, Excel und
