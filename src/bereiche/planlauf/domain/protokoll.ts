@@ -16,13 +16,22 @@
  *   verglichen.
  * * Änderungen an Arbeitstagen und Feiertagen eines Projekts bzw. am Eingang
  *   Soll eines Eintrags erscheinen an allen laufenden Läufen des Projekts bzw.
- *   des Eintrags – sie verschieben deren Termine.
+ *   des Eintrags – sie verschieben deren Termine. Ergänzte bzw. entfernte freie
+ *   Tage stehen in einer Zeile je Speichern (Zahl und Tage), nie die daraus
+ *   verschobenen Soll-Termine. Ein Lauf, der mit derselben
+ *   Änderung erst entsteht (neuer Index mit neuem Eingang Soll, „Workflow
+ *   ändern …“), bekommt den Vermerk nicht: Seine Termine rechnen von Anfang an
+ *   mit dem neuen Stand, und sein Protokoll enthielte sonst schon beim Start
+ *   mehr als den Start (siehe hatNachweisdaten in components/PlanlisteAktionen.tsx).
  */
 import { formatDate } from '../../../shared/dates';
 import { aktuelleSchritte, istErledigt } from './ablauf';
 import { kontaktName } from './engine';
+import { eintragBeginn, freieTageGliedern, jahrVon } from './feiertage';
+import { tageText } from './zaehlweise';
 import {
   ABBRUCH_ART_LABEL,
+  INDEX_LABEL,
   NACHWEIS_LABEL,
   SEITE_LABEL,
   type AppData,
@@ -31,10 +40,25 @@ import {
   type PlanDocument,
   type PlanRun,
   type Project,
+  type ProtokollArt,
   type ProtokollEintrag,
   type RunStep,
   type VerzugAnteil,
 } from './types';
+
+/**
+ * Grund und Seite eines Solls von Hand, wie das Protokoll sie nennt – leer ohne
+ * Angaben. Eine Seite („auf Wunsch von …“) tragen nur Schritte aus früheren
+ * Fassungen.
+ */
+function sollAngaben(s: Pick<RunStep, 'sollGrund' | 'sollSeite'>): string {
+  return [
+    s.sollGrund?.trim() ? `Grund: ${s.sollGrund.trim()}` : '',
+    s.sollSeite ? `auf Wunsch von ${SEITE_LABEL[s.sollSeite]}` : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
 
 /** Rahmen eines Protokolleintrags. */
 export interface ProtokollRahmen {
@@ -43,6 +67,8 @@ export interface ProtokollRahmen {
   zeitpunkt: string;
   /** Kontakte (für Namen in Zuständigkeitswechseln). */
   kontakte: Contact[];
+  /** Einträge (für „Index“ bzw. „Ausgabe“); ohne Angabe heißt es „Index“. */
+  dokumente?: Pick<PlanDocument, 'id' | 'kind'>[];
 }
 
 const datum = (d: string | null | undefined) => (d ? formatDate(d) : '–');
@@ -76,13 +102,16 @@ export function laufAenderungenProtokollieren(
   rahmen: ProtokollRahmen,
 ): ProtokollEintrag[] {
   const eintraege: ProtokollEintrag[] = [];
-  const schreibe = (text: string, stepId: ID | null = null) =>
-    eintraege.push({ zeitpunkt: rahmen.zeitpunkt, bearbeiter: rahmen.bearbeiter, stepId, text });
+  // `art`: nur Terminänderungen und Start/Ende des Laufs (für die Chronik, domain/chronik.ts)
+  const schreibe = (text: string, stepId: ID | null = null, art?: ProtokollArt) =>
+    eintraege.push({ zeitpunkt: rahmen.zeitpunkt, bearbeiter: rahmen.bearbeiter, stepId, text, ...(art ? { art } : {}) });
   const person = (id: ID | null) => (id ? kontaktName(rahmen.kontakte.find((c) => c.id === id)) || 'unbekannt' : '–');
+  // Fristen in Arbeitstagen: „Frist 5 Arbeitstage“
+  const frist = (n: number) => tageText(n);
 
   if (!alt) {
     if ((neu.protokoll ?? []).length > 0) return [];
-    schreibe(`Planlauf gestartet – Workflow „${neu.templateName}“, Start ${datum(neu.start)}`);
+    schreibe(`Planlauf gestartet – Workflow „${neu.templateName}“, Start ${datum(neu.start)}`, null, 'planlauf');
     return eintraege;
   }
   if (alt === neu || alt.protokoll !== neu.protokoll) return [];
@@ -134,7 +163,7 @@ export function laufAenderungenProtokollieren(
   for (const s of neu.steps) {
     const a = altSchritte.get(s.id);
     if (!a) {
-      schreibe(`Schritt „${s.name}“ ergänzt (${s.roleName}, Frist ${s.fristTage} Tage)`, s.id);
+      schreibe(`Schritt „${s.name}“ ergänzt (${s.roleName}, Frist ${frist(s.fristTage)})`, s.id);
       continue;
     }
     if (unterdrueckt.has(s.id) || a === s) continue;
@@ -155,14 +184,17 @@ export function laufAenderungenProtokollieren(
     }
     // Ein fester Eingang entsteht bzw. entfällt beim Anstehen von selbst – nur eine Änderung zählt
     if (a.eingangIst && s.eingangIst && a.eingangIst !== s.eingangIst) {
-      schreibe(`Eingang von „${s.name}“ geändert: ${datum(a.eingangIst)} → ${datum(s.eingangIst)}`, s.id);
+      schreibe(`Eingang von „${s.name}“ geändert: ${datum(a.eingangIst)} → ${datum(s.eingangIst)}`, s.id, 'termin');
     }
     if (s.sollManuell && (!a.sollManuell || a.sollDatum !== s.sollDatum)) {
-      schreibe(`Soll von „${s.name}“ von Hand gesetzt: ${datum(s.sollDatum)}`, s.id);
+      const zusatz = sollAngaben(s);
+      schreibe(`Soll von „${s.name}“ von Hand gesetzt: ${datum(s.sollDatum)}${zusatz ? ` (${zusatz})` : ''}`, s.id, 'termin');
+    } else if (s.sollManuell && a.sollManuell && sollAngaben(a) !== sollAngaben(s)) {
+      schreibe(`Angaben zum Soll von „${s.name}“ geändert: ${sollAngaben(s) || 'ohne Grund'}`, s.id, 'termin');
     } else if (!s.sollManuell && a.sollManuell) {
-      schreibe(`Soll von „${s.name}“ wird wieder berechnet`, s.id);
+      schreibe(`Soll von „${s.name}“ wird wieder berechnet`, s.id, 'termin');
     }
-    if (a.fristTage !== s.fristTage) schreibe(`Frist von „${s.name}“ geändert: ${a.fristTage} → ${s.fristTage} Tage`, s.id);
+    if (a.fristTage !== s.fristTage) schreibe(`Frist von „${s.name}“ geändert: ${a.fristTage} → ${frist(s.fristTage)}`, s.id, 'termin');
     if (a.name !== s.name) schreibe(`Bezeichnung geändert: „${a.name}“ → „${s.name}“`, s.id);
     if (a.roleName !== s.roleName) {
       const wechsel = funktionswechsel(a, s);
@@ -174,7 +206,9 @@ export function laufAenderungenProtokollieren(
     }
     if (a.bemerkung !== s.bemerkung) schreibe(`Bemerkung zu „${s.name}“ geändert`, s.id);
     if (a.contactId !== s.contactId || a.contactManuell !== s.contactManuell) {
-      if (s.contactManuell) schreibe(`Zuständig für „${s.name}“ von Hand: ${person(a.contactId)} → ${person(s.contactId)}`, s.id);
+      // Bleibt die Person und wird nur „von Hand“ (beim Wechsel der Besetzung: anstehende Schritte bleiben bei der bisherigen)
+      if (s.contactManuell && a.contactId === s.contactId) schreibe(`Zuständig für „${s.name}“ bleibt von Hand: ${person(s.contactId)}`, s.id);
+      else if (s.contactManuell) schreibe(`Zuständig für „${s.name}“ von Hand: ${person(a.contactId)} → ${person(s.contactId)}`, s.id);
       else if (a.contactManuell) schreibe(`Zuständigkeit für „${s.name}“ folgt wieder der Besetzung: ${person(s.contactId)}`, s.id);
       else if (anstehend.has(s.id)) besetzung.push(`„${s.name}“ ${person(a.contactId)} → ${person(s.contactId)}`);
     }
@@ -211,12 +245,22 @@ export function laufAenderungenProtokollieren(
   if (alt.basis !== neu.basis && alt.basis && neu.basis && alt.basis.festgelegtAm !== neu.basis.festgelegtAm) {
     schreibe(
       `Basis neu festgelegt${neu.basis.grund ? ` (${neu.basis.grund})` : ''} – geplantes Ende ${datum(alt.basis.planEnde)} → ${datum(neu.basis.planEnde)}`,
+      null,
+      'termin',
     );
   }
-  if (alt.start !== neu.start) schreibe(`Start des Planlaufs geändert: ${datum(alt.start)} → ${datum(neu.start)}`);
+  if (alt.start !== neu.start) schreibe(`Start des Planlaufs geändert: ${datum(alt.start)} → ${datum(neu.start)}`, null, 'termin');
+  const indexLabel = INDEX_LABEL[rahmen.dokumente?.find((x) => x.id === neu.documentId)?.kind ?? 'plan'];
+  if ((alt.index ?? '') !== (neu.index ?? '')) {
+    schreibe(`${indexLabel} des Planlaufs berichtigt: ${alt.index || '–'} → ${neu.index || '–'}`);
+  }
+  if (!alt.ersetztDurch && neu.ersetztDurch) {
+    const grund = neu.ersetztDurch.grund ? ` – ${neu.ersetztDurch.grund}` : '';
+    schreibe(`Planlauf ersetzt durch ${indexLabel} ${neu.ersetztDurch.index || '–'} (Planänderung)${grund}`, null, 'planlauf');
+  }
   if (alt.status !== neu.status) {
-    if (neu.status === 'abgeschlossen') schreibe('Planlauf abgeschlossen');
-    else if (neu.status === 'laufend') schreibe('Planlauf läuft wieder');
+    if (neu.status === 'abgeschlossen') schreibe('Planlauf abgeschlossen', null, 'planlauf');
+    else if (neu.status === 'laufend') schreibe('Planlauf läuft wieder', null, 'planlauf');
     else {
       const art = neu.abbruchArt ? ABBRUCH_ART_LABEL[neu.abbruchArt] : 'abgebrochen';
       const grund =
@@ -225,6 +269,8 @@ export function laufAenderungenProtokollieren(
         neu.abbruchArt === 'ersatzlos' || !neu.abbruchArt
           ? `Planlauf abgebrochen${grund}`
           : `Planlauf beendet: ${art}${neu.abbruchNeuerIndex ? ` ${neu.abbruchNeuerIndex}` : ''}${grund}`,
+        null,
+        'planlauf',
       );
     }
   }
@@ -234,21 +280,66 @@ export function laufAenderungenProtokollieren(
 /** Texte zu Projektänderungen, die die Termine laufender Läufe verschieben. */
 export function projektAenderungen(alt: Project, neu: Project): string[] {
   const texte: string[] = [];
-  if (alt.settings.fristenInArbeitstagen !== neu.settings.fristenInArbeitstagen) {
-    texte.push(`Projekt: Fristen jetzt in ${neu.settings.fristenInArbeitstagen ? 'Arbeitstagen' : 'Kalendertagen'}`);
-  }
   const vorher = new Set(alt.settings.feiertage ?? []);
   const nachher = new Set(neu.settings.feiertage ?? []);
   const dazu = [...nachher].filter((d) => !vorher.has(d)).sort();
   const weg = [...vorher].filter((d) => !nachher.has(d)).sort();
-  if (dazu.length > 0 || weg.length > 0) {
-    const teile = [
-      ...(dazu.length > 0 ? [`ergänzt ${dazu.map(datum).join(', ')}`] : []),
-      ...(weg.length > 0 ? [`entfernt ${weg.map(datum).join(', ')}`] : []),
-    ];
-    texte.push(`Projekt: Feiertage ${teile.join('; ')}`);
-  }
+  // Eine Zeile je Speichern, auch wenn ein Dialog viele Tage auf einmal einträgt
+  const teile = [
+    freieTageText(dazu, 'ergänzt', [...nachher], neu.settings.freieTageNamen),
+    freieTageText(weg, 'entfernt', [...vorher], alt.settings.freieTageNamen),
+  ].filter(Boolean);
+  if (teile.length > 0) texte.push(`Projekt: ${teile.join('; ')}`);
   return texte;
+}
+
+/** „2026“, „2026 und 2027“, „2026, 2027 und 2028“. */
+function aufzaehlen(teile: string[]): string {
+  return teile.length <= 1 ? (teile[0] ?? '') : `${teile.slice(0, -1).join(', ')} und ${teile[teile.length - 1]}`;
+}
+
+/**
+ * „2 freie Tage ergänzt (01.01.2027, 06.01.2027)“ – ab vier Tagen gegliedert
+ * wie die Liste der Einstellungen (`freieTageGliedern`), damit es sich nicht
+ * wie ein durchgehender Zeitraum liest: „17 freie Tage ergänzt: Feiertage 2026
+ * und 2027“, „12 freie Tage ergänzt: 2 Feiertage 2026, Zeitraum 23.12.2026 bis
+ * 08.01.2027“. Gegliedert wird in der Liste, in der die Tage stehen bzw.
+ * standen (`kontext`) – ein Zeitraum über eingetragene Feiertage hinweg bleibt
+ * so einer; genannt werden nur die geänderten Tage. Die Bezeichnung eines
+ * Zeitraums (`namen`, aus „Zeitraum hinzufügen“) steht dabei: „Zeitraum
+ * „Sperrpause“ 23.12.2026 bis 08.01.2027“, bei bis zu drei Tagen „3 freie
+ * Tage ergänzt („Sperrpause“: …)“. Leer ohne Tage.
+ */
+function freieTageText(tage: string[], was: 'ergänzt' | 'entfernt', kontext: string[], namen?: Record<string, string>): string {
+  if (tage.length === 0) return '';
+  const zahl = tage.length === 1 ? '1 freier Tag' : `${tage.length} freie Tage`;
+  if (tage.length <= 3) {
+    const bezeichnungen = [...new Set(tage.map((d) => namen?.[d]?.trim()).filter((n): n is string => Boolean(n)))];
+    const vorn = bezeichnungen.length > 0 ? `${bezeichnungen.map((n) => `„${n}“`).join(', ')}: ` : '';
+    return `${zahl} ${was} (${vorn}${tage.map(datum).join(', ')})`;
+  }
+  const geaendert = new Set(tage);
+  const eintraege = freieTageGliedern(kontext, namen)
+    .map((e) => ({ ...e, tage: e.tage.filter((d) => geaendert.has(d)) }))
+    .filter((e) => e.tage.length > 0);
+  const feiertage = eintraege.filter((e) => e.art === 'feiertag');
+  // Von einem Zeitraum nur die geänderten Tage – etwa wenn er nur verlängert wurde
+  const zeitraeume = eintraege.flatMap((e) =>
+    e.art !== 'zeitraum' || e.tage.length === 1 ? [] : [{ von: e.tage[0], bis: e.tage[e.tage.length - 1], bezeichnung: e.bezeichnung }],
+  );
+  const einzeln = eintraege.flatMap((e) => (e.art === 'tag' || (e.art === 'zeitraum' && e.tage.length === 1) ? e.tage : []));
+  const teile: string[] = [];
+  if (feiertage.length > 0) {
+    const jahre = aufzaehlen([...new Set(feiertage.map((e) => String(jahrVon(eintragBeginn(e)))))]);
+    // Die Zahl nur, wenn noch anderes folgt – sonst stünde sie zweimal da
+    const anzahl = feiertage.length === tage.length ? '' : feiertage.length === 1 ? '1 ' : `${feiertage.length} `;
+    teile.push(`${anzahl}${feiertage.length === 1 ? 'Feiertag' : 'Feiertage'} ${jahre}`);
+  }
+  if (zeitraeume.length > 3) teile.push(`${zeitraeume.length} Zeiträume`);
+  else teile.push(...zeitraeume.map((z) => `Zeitraum ${z.bezeichnung ? `„${z.bezeichnung}“ ` : ''}${datum(z.von)} bis ${datum(z.bis)}`));
+  if (einzeln.length > 3) teile.push(`${einzeln.length} einzelne Tage`);
+  else if (einzeln.length > 0) teile.push(einzeln.map(datum).join(', '));
+  return `${zahl} ${was}: ${teile.join(', ')}`;
 }
 
 /** Texte zu Änderungen an einem Eintrag, die die Termine seines Laufs verschieben. */
@@ -258,6 +349,40 @@ export function eintragAenderungen(alt: PlanDocument, neu: PlanDocument): string
     : [];
 }
 
+/** Ein Plan eines Planverzeichnisses beim Wechsel der Ausgabe (siehe ausgabeVermerk). */
+export interface AusgabePlan {
+  /** Codierung, sonst Titel. */
+  name: string;
+  /** Index des Plans in der bisherigen Ausgabe – leer = ohne Index. */
+  bisher: string;
+  /** Index mit der neuen Ausgabe (gleich `bisher`, wenn er bleibt). */
+  neu: string;
+  /** Herausgelöst mit eigenem Planlauf – läuft nicht im Verzeichnis mit. */
+  eigenerLauf: boolean;
+}
+
+/**
+ * Vermerk im bisherigen Planlauf eines gebündelten Planverzeichnisses, wenn
+ * es eine neue Ausgabe erhält (`neuerIndexStarten`): welche Pläne mit welchem
+ * Index zur bisherigen Ausgabe gehörten und welche mit der neuen einen anderen
+ * Index tragen. Null, wenn das Verzeichnis keine Pläne hat.
+ */
+export function ausgabeVermerk(bisherAusgabe: string, neueAusgabe: string, plaene: readonly AusgabePlan[]): string | null {
+  if (plaene.length === 0) return null;
+  const index = (i: string) => (i.trim() ? `Index ${i.trim()}` : 'ohne Index');
+  const liste = plaene
+    .map((p) => `${p.name} (${index(p.bisher)}${p.eigenerLauf ? ', eigener Planlauf' : ''})`)
+    .join(', ');
+  const geaendert = plaene.filter((p) => p.neu.trim() !== p.bisher.trim());
+  const danach =
+    geaendert.length > 0
+      ? `mit Ausgabe ${neueAusgabe || '–'} neuer Index: ${geaendert
+          .map((p) => `${p.name} ${p.bisher.trim() || 'ohne'} → ${p.neu.trim() || 'ohne'}`)
+          .join(', ')}`
+      : `mit Ausgabe ${neueAusgabe || '–'} behalten die Pläne ihren Index`;
+  return `Zur Ausgabe ${bisherAusgabe.trim() || '–'} gehörten: ${liste} – ${danach}`;
+}
+
 /**
  * Schreibt das Protokoll aller Läufe nach einer Änderung des Bestands
  * (`alt` → `neu`, siehe Regeln oben). Liefert `neu` unverändert, wenn es
@@ -265,12 +390,20 @@ export function eintragAenderungen(alt: PlanDocument, neu: PlanDocument): string
  */
 export function protokollNachziehen(alt: AppData, neu: AppData, bearbeiter: string, zeitpunkt: string): AppData {
   if (alt === neu) return neu;
-  const rahmen: ProtokollRahmen = { bearbeiter, zeitpunkt, kontakte: [...neu.contacts, ...alt.contacts] };
+  const rahmen: ProtokollRahmen = {
+    bearbeiter,
+    zeitpunkt,
+    kontakte: [...neu.contacts, ...alt.contacts],
+    dokumente: neu.documents,
+  };
   const altLaeufe = new Map(alt.runs.map((r) => [r.id, r]));
   const extra = new Map<ID, string[]>();
   const vermerke = (runs: PlanRun[], texte: string[]) => {
     if (texte.length === 0) return;
-    for (const r of runs) if (r.status === 'laufend') extra.set(r.id, [...(extra.get(r.id) ?? []), ...texte]);
+    // Nur Läufe, die es vorher schon gab – ein eben gestarteter hat nichts verschoben
+    for (const r of runs) {
+      if (r.status === 'laufend' && altLaeufe.has(r.id)) extra.set(r.id, [...(extra.get(r.id) ?? []), ...texte]);
+    }
   };
 
   if (alt.projects !== neu.projects) {
@@ -292,7 +425,8 @@ export function protokollNachziehen(alt: AppData, neu: AppData, bearbeiter: stri
   const runs = neu.runs.map((r) => {
     const a = altLaeufe.get(r.id);
     const eintraege = a === r ? [] : laufAenderungenProtokollieren(a, r, rahmen);
-    for (const text of extra.get(r.id) ?? []) eintraege.push({ zeitpunkt, bearbeiter, stepId: null, text });
+    // Freie Tage des Projekts und Eingang Soll des Eintrags verschieben Termine
+    for (const text of extra.get(r.id) ?? []) eintraege.push({ zeitpunkt, bearbeiter, stepId: null, text, art: 'termin' });
     if (eintraege.length === 0) return r;
     geaendert = true;
     return { ...r, protokoll: [...(r.protokoll ?? []), ...eintraege] };

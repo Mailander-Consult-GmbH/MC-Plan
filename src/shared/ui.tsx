@@ -3,13 +3,18 @@
  * KoralleDashboard.jsx): Gestaltung in global.css, Bewegung in bewegung.tsx.
  */
 import { useEffect, useId, useRef, useState } from 'react';
-import type { ChangeEvent, CSSProperties, ReactNode } from 'react';
+import type { ChangeEvent, CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { BalkenFuellung, FEDER_STRAFF, Zaehler, hoverLift } from './bewegung';
 import { Icon, type IconName } from './icons';
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`card ${className}`}>{children}</div>;
+/** Karte; weitere Attribute gehen an das Element (etwa `data-fokus-liste`, src/shared/fokus.ts). */
+export function Card({ children, className = '', ...rest }: HTMLAttributes<HTMLDivElement> & { children: ReactNode }) {
+  return (
+    <div {...rest} className={`card ${className}`}>
+      {children}
+    </div>
+  );
 }
 
 export function CardHeader({
@@ -148,25 +153,48 @@ export function TextArea({
   );
 }
 
+/**
+ * Auswahlfeld. Optionen mit `gruppe` stehen unter deren Überschrift
+ * (`optgroup`) – aufeinanderfolgende Optionen derselben Gruppe bilden eine.
+ */
 export function Select({
   value,
   onChange,
   options,
   placeholder,
+  'aria-label': ariaLabel,
 }: {
   value: string;
   onChange: (v: string) => void;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; gruppe?: string }[];
   placeholder?: string;
+  /** Name für Hilfstechnik, wo kein sichtbares Label zur Auswahl gehört (etwa in einer Zeile mehrerer Felder). */
+  'aria-label'?: string;
 }) {
+  const option = (o: { value: string; label: string }) => (
+    <option key={o.value} value={o.value}>
+      {o.label}
+    </option>
+  );
+  // Aufeinanderfolgende Optionen derselben Gruppe zusammenfassen
+  const bloecke: { gruppe?: string; optionen: typeof options }[] = [];
+  for (const o of options) {
+    const letzter = bloecke[bloecke.length - 1];
+    if (letzter && letzter.gruppe === o.gruppe) letzter.optionen.push(o);
+    else bloecke.push({ gruppe: o.gruppe, optionen: [o] });
+  }
   return (
-    <select className="select" value={value} onChange={(e) => onChange(e.target.value)}>
+    <select className="select" value={value} onChange={(e) => onChange(e.target.value)} aria-label={ariaLabel}>
       {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
+      {bloecke.map((b, i) =>
+        b.gruppe ? (
+          <optgroup key={`${i}-${b.gruppe}`} label={b.gruppe}>
+            {b.optionen.map(option)}
+          </optgroup>
+        ) : (
+          b.optionen.map(option)
+        ),
+      )}
     </select>
   );
 }
@@ -225,7 +253,8 @@ export function Segmented<T extends string>({
 }: {
   value: T;
   onChange: (v: T) => void;
-  options: { value: T; label: string }[];
+  /** Beschriftung – Text oder, etwa für eine kürzere Fassung in der schmalen Ansicht, ein Element. */
+  options: { value: T; label: ReactNode }[];
 }) {
   // Eigene Kennung je Gruppe: Die blaue Fläche gleitet nur innerhalb dieser Segmente
   const flaeche = useId();

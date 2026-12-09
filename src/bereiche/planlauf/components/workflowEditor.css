@@ -27,15 +27,19 @@
 }
 
 /* Kopf ---------------------------------------------------------------- */
+/* Reicht die Breite nicht für Titel und Werkzeuge, rücken die Werkzeuge in eine zweite Zeile –
+   der Titel behält mindestens 260 px (sonst schöbe ihn der Umschalter „Ablaufbild | Schritte und
+   Fristen“ bei mittlerer Breite auf null) */
 .wf-kopf {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 8px 16px;
   padding: 12px 16px 12px 22px;
   background: var(--bg-elev);
   border-bottom: 1px solid var(--separator);
 }
-.wf-kopf-titel { flex: 1; min-width: 0; }
+.wf-kopf-titel { flex: 1 1 260px; min-width: 0; }
 .wf-kopf-oben {
   font-size: 12px;
   color: var(--text-tertiary);
@@ -64,7 +68,7 @@
 .wf-name:focus { border-color: var(--fokus); background: var(--bg-elev); box-shadow: 0 0 0 3px var(--accent-soft); }
 .wf-pflicht { border-color: var(--red) !important; }
 
-.wf-werkzeuge { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.wf-werkzeuge { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 .wf-kennzahl { font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
 .wf-knopfgruppe {
   display: flex;
@@ -432,9 +436,10 @@
 .wf-felder { display: flex; flex-direction: column; gap: 12px; }
 .wf-feld { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .wf-feld > span:first-child { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
-.wf-feld-reihe { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; }
+/* Frist mit Einheit im Feld: Platz für „Arbeitstage“ (zaehlweise.tageEinheit) */
+.wf-feld-reihe { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 10px; }
 .wf-mit-einheit { position: relative; display: block; }
-.wf-mit-einheit .input { padding-right: 44px; }
+.wf-mit-einheit .input { padding-right: 90px; }
 .wf-mit-einheit span {
   position: absolute;
   right: 10px;
@@ -447,6 +452,21 @@
 .wf-art { width: 100%; }
 .wf-art button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .wf-hilfe { font-size: 11.5px; color: var(--text-tertiary); line-height: 1.45; }
+/* Hinweis der Ablaufprüfung zur Funktion des Schritts (unbekannte Bezeichnung) – unter dem Feld */
+.wf-funktion-hinweis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 7px 9px;
+  border-radius: var(--rund-s);
+  background: var(--orange-soft);
+  color: var(--text);
+}
+.wf-funktion-hinweis > svg { flex: none; color: var(--orange-text); }
+.wf-funktion-hinweis > span { flex: 1 1 160px; min-width: 0; }
 
 .wf-abschnitt {
   display: flex;
@@ -581,6 +601,46 @@
 }
 .wf-hinweis-knopf.sperrt { background: var(--red-soft); }
 .wf-ok { display: inline-flex; align-items: center; gap: 5px; color: var(--gruen-text); font-weight: 600; }
+
+/* Tabelle „Schritte und Fristen“ (SchrittTabelle) ---------------------- */
+.wf-tabelle-karte { max-width: 1100px; }
+.wf-tabelle td { padding-top: 8px; padding-bottom: 8px; vertical-align: top; }
+/* Die Bezeichnung bekommt den meisten Platz; Frist und Nachweis so breit wie nötig */
+.wf-tabelle td:nth-child(2) { width: 46%; min-width: 220px; }
+.wf-tabelle td:nth-child(3) { width: 30%; min-width: 180px; }
+.wf-tabelle td:nth-child(5) { width: 180px; min-width: 180px; }
+.wf-tabelle-frist { width: 96px; }
+.wf-tabelle-frist .input { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
+.wf-tabelle-nr {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+  padding: 2px 6px;
+  border: none;
+  border-radius: var(--rund-s);
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--marke-text);
+  cursor: pointer;
+}
+.wf-tabelle-nr:hover { background: var(--accent-soft); }
+.wf-tabelle-aktiv td { background: var(--accent-soft); }
+.wf-tabelle-lage { margin-top: 4px; font-size: 11.5px; color: var(--text-tertiary); }
+.wf-tabelle-warnung { display: flex; gap: 5px; margin-top: 4px; font-size: 11.5px; line-height: 1.35; color: var(--orange-text); }
+.wf-tabelle-warnung > svg { flex: none; margin-top: 1px; }
+.wf-tabelle .wf-tabelle-gruppe td {
+  padding-top: 10px;
+  padding-bottom: 6px;
+  background: var(--fill-gruppe);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.wf-tabelle .wf-tabelle-summe td { font-size: 12.5px; color: var(--text-secondary); vertical-align: middle; }
+.wf-tabelle .wf-tabelle-summe td:last-child { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 
 /* Ablauf-Vorschau (AblaufVorschau.tsx) -------------------------------- */
 .wf-vorschau { display: flex; align-items: center; flex-wrap: wrap; row-gap: 6px; min-width: 0; }
@@ -753,6 +813,12 @@ button.wf-parallel-kopf:hover .wf-parallel-titel { text-decoration: underline; t
 .wf-parallel-fuss { padding-top: 6px; text-align: center; font-size: 11.5px; color: var(--text-secondary); }
 .wf-zweig.wf-parallel-unzulaessig { color: var(--rot-text); }
 .wf-parallel-nacharbeit { font-size: 12px; color: var(--text-secondary); }
+
+/* Mittlere Breite: Die Kennzahlen im Kopf (Schritte, Blöcke, Dauer – auch in der Übersicht) entfallen,
+   damit Titel, Umschalter und Werkzeuge in einer Zeile Platz haben */
+@media (max-width: 1279px) {
+  .wf-kennzahl { display: none; }
+}
 
 /* Schmale Bildschirme ------------------------------------------------- */
 @media (max-width: 820px) {

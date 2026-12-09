@@ -191,11 +191,38 @@
 .pl-zustaendig-haken { color: var(--gruen-text); display: flex; }
 .pl-zustaendig-haken.offen { color: var(--text-tertiary); }
 
-/* Erledigt-Haken mit Auswahl bei mehreren anstehenden Schritten; das Menü ist
+/* Erledigt-Haken (ErledigtButton) mit Menü für Schritt, Antwort und Tag; das Menü ist
    das gemeinsame AufklappMenue (.aufklapp-menue, src/shared/menue.tsx). */
 .pl-haken { display: inline-flex; }
 
+/* Ist neben „Erledigt“ am anstehenden Schritt (Vorgabe und Höchstwert heute) */
+.pl-ist-feld { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+.pl-ist-feld .input { width: auto; padding: 3px 8px; font-size: 12px; }
+.pl-ist-warnung { font-size: 12px; color: var(--orange-text); }
+
+/* Schritt einfügen: Antworten einer eingefügten Entscheidung (Text, Weg, Nacharbeit, Entfernen) */
+.pl-antworten { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.pl-antwort {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto auto;
+  grid-template-areas: 'text weg nacharbeit entfernen';
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.pl-antwort > .input { grid-area: text; }
+.pl-antwort > .select { grid-area: weg; }
+.pl-antwort > .checkbox { grid-area: nacharbeit; white-space: nowrap; }
+.pl-antwort > .btn-icon { grid-area: entfernen; }
+.pl-einfuegen-mail { display: flex; align-items: center; gap: 6px; margin: 0; }
+
 @media (max-width: 640px) {
+  .pl-antwort {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'text entfernen' 'weg weg' 'nacharbeit nacharbeit';
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--separator);
+  }
   .pl-zustaendig { grid-template-columns: 22px minmax(0, 1fr); }
   .pl-zustaendig > :nth-child(n + 3) { grid-column: 2; }
   .pl-protokoll-zeile { grid-template-columns: minmax(0, 1fr); padding: 10px 16px; }

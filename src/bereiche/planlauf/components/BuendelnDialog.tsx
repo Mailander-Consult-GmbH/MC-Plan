@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { aktuelleSchritte, aktuellerSchritt } from '../domain/engine';
 import { laufFortschritt } from '../domain/uebersicht';
-import { INDEX_LABEL, type PlanDocument, type PlanRun } from '../domain/types';
+import { INDEX_LABEL, istAktuellerLauf, type PlanDocument, type PlanRun } from '../domain/types';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { Callout, Field, Modal, Select } from '../../../shared/ui';
@@ -19,7 +19,7 @@ export function planeMitEigenemLauf(
 ): { plan: PlanDocument; lauf: PlanRun }[] {
   return documents
     .filter((d) => d.kind === 'plan' && d.parentId === verzeichnisId)
-    .map((plan) => ({ plan, lauf: runs.find((r) => r.documentId === plan.id && r.status !== 'abgebrochen') }))
+    .map((plan) => ({ plan, lauf: runs.find((r) => r.documentId === plan.id && istAktuellerLauf(r)) }))
     .filter((x): x is { plan: PlanDocument; lauf: PlanRun } => Boolean(x.lauf));
 }
 

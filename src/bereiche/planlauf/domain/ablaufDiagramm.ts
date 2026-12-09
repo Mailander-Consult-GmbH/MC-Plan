@@ -38,10 +38,12 @@
  *
  * **Größe:** Gerechnet wird in Einheiten (Schrift 10). `width`/`height` in mm
  * passen das Bild ganz in DIAGRAMM_BREITE_MM × DIAGRAMM_HOEHE_MM ein (A4 quer
- * abzüglich Rand und Überschrift), höchstens im Maßstab MASSSTAB_MAX – lange
- * Workflows werden also kleiner statt höher. Eine Seite ist bewusst die
- * Grenze: Chrome rückt ein zu hohes SVG beim Drucken als Ganzes auf die
- * nächste Seite und schneidet es dort ab. Wer es anders will, setzt Breite und
+ * abzüglich Rand und Überschrift; größere Formate – die Anlage des
+ * Pflichtenhefts immer A3 quer, der Workflow-Druck nach Wahl – über
+ * `breiteMm`/`hoeheMm`/`massstabMax`),
+ * höchstens im Maßstab MASSSTAB_MAX – lange Workflows werden also kleiner
+ * statt höher. Eine Seite ist bewusst die Grenze: Chrome rückt ein zu hohes
+ * SVG beim Drucken als Ganzes auf die nächste Seite und schneidet es dort ab. Wer es anders will, setzt Breite und
  * Höhe per CSS (`style="max-width:100%;height:auto"` steht schon am Element,
  * das Seitenverhältnis folgt der viewBox).
  */
@@ -62,7 +64,7 @@ import {
 export const DIAGRAMM_BREITE_MM = 273;
 export const DIAGRAMM_HOEHE_MM = 165;
 /** Größter Maßstab in mm je Einheit: Schrift 10 → 3 mm (gut 8 pt). */
-const MASSSTAB_MAX = 0.3;
+export const MASSSTAB_MAX = 0.3;
 
 /* ------------------------------------------------------------------ */
 /* Maße und Farben                                                     */
@@ -662,22 +664,33 @@ interface BlockBild {
 
 /**
  * Ablaufdiagramm der Schritte eines Workflows (oder Planlaufs) als SVG für die
- * Druckfassung. `einheit` ist die Einheit der Fristen (Arbeits- bzw.
- * Kalendertage), `funktionsName` die Bezeichnung einer Funktion im Kasten
+ * Druckfassung; die Fristen stehen in Arbeitstagen („5 AT“). `funktionsName`
+ * ist die Bezeichnung einer Funktion im Kasten
  * (etwa ein Kürzel; ohne Angabe `roleName` selbst). `dauer` ist die Dauer im
  * Standardverlauf (`dauerImStandardverlauf`), wie sie unten im Bild steht.
  * `hoeheMm` begrenzt die Höhe des Bilds (ohne Angabe `DIAGRAMM_HOEHE_MM`) –
- * für Seiten mit mehr Text über oder unter dem Bild.
+ * für Seiten mit mehr Text über oder unter dem Bild –, `breiteMm` seine Breite
+ * (ohne Angabe `DIAGRAMM_BREITE_MM`) und `massstabMax` den größten Maßstab
+ * (ohne Angabe `MASSSTAB_MAX`) – für größere Papierformate.
  */
 export function ablaufDiagrammSvg(
   steps: ProcessTemplateStep[],
-  optionen: { einheit: 'AT' | 'KT'; funktionsName?: (roleName: string) => string; hoeheMm?: number },
+  optionen: {
+    funktionsName?: (roleName: string) => string;
+    hoeheMm?: number;
+    breiteMm?: number;
+    massstabMax?: number;
+  },
 ): { svg: string; dauer: number } {
   const dauer = dauerImStandardverlauf(steps);
   const g = gliedern(steps);
   if (g.hauptAnzeige.length === 0) return { svg: leeresBild(), dauer };
-  const hoeheMm = optionen.hoeheMm ?? DIAGRAMM_HOEHE_MM;
-  return { svg: diagramm(steps, g, dauer, optionen.einheit, optionen.funktionsName ?? ((r) => r), hoeheMm), dauer };
+  const flaeche = {
+    breite: optionen.breiteMm ?? DIAGRAMM_BREITE_MM,
+    hoehe: optionen.hoeheMm ?? DIAGRAMM_HOEHE_MM,
+    massstabMax: optionen.massstabMax ?? MASSSTAB_MAX,
+  };
+  return { svg: diagramm(steps, g, dauer, optionen.funktionsName ?? ((r) => r), flaeche), dauer };
 }
 
 function leeresBild(): string {
@@ -692,13 +705,14 @@ function diagramm(
   steps: ProcessTemplateStep[],
   g: Gliederung,
   dauer: number,
-  einheit: 'AT' | 'KT',
   funktionsName: (roleName: string) => string,
-  hoeheMm: number,
+  flaeche: { breite: number; hoehe: number; massstabMax: number },
 ): string {
   const schritt = new Map(steps.map((s) => [s.id, s]));
   const name = (id: ID) => schritt.get(id)?.name.trim() || 'ohne Bezeichnung';
-  const fristText = (tage: number) => (tage > 0 ? `${tage} ${einheit}` : null);
+  /** „5 AT“. */
+  const mitEinheit = (tage: number) => `${tage} AT`;
+  const fristText = (tage: number) => (tage > 0 ? mitEinheit(tage) : null);
   const schluessel = (e: Anzeige) => (istBlockAnzeige(e) ? e.block : e);
   const plmSchritt = (e: Anzeige) => !istBlockAnzeige(e) && istPlm(schritt.get(e)!.roleName);
 
@@ -1307,7 +1321,7 @@ function diagramm(
 
   // Fuß: Gesamtdauer und Legende
   const fussY = inhaltUnten + 14;
-  const gesamt = `Gesamtdauer ${dauer} ${einheit}`;
+  const gesamt = `Gesamtdauer ${mitEinheit(dauer)}`;
   texte += textSvg(M.rand, fussY, html(gesamt), { groesse: S.text, fett: true });
   const zusatz = 'im Standardverlauf, je paralleler Block der längste Zweig';
   const zusatzX = M.rand + textBreite(gesamt, S.text, true) + 8;
@@ -1315,7 +1329,7 @@ function diagramm(
   const legende = legendeSvg(zusatzX + textBreite(zusatz, S.klein) + 30, fussY, breite - M.rand);
   const hoehe = legende.unten + M.rand - 4;
 
-  const massstab = Math.min(DIAGRAMM_BREITE_MM / breite, hoeheMm / hoehe, MASSSTAB_MAX);
+  const massstab = Math.min(flaeche.breite / breite, flaeche.hoehe / hoehe, flaeche.massstabMax);
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${z(breite)} ${z(hoehe)}" width="${z(breite * massstab)}mm" height="${z(hoehe * massstab)}mm"` +
     ` style="max-width:100%;height:auto" font-family="Helvetica, Arial, sans-serif">` +

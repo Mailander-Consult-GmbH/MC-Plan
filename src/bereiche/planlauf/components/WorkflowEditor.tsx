@@ -11,22 +11,35 @@
  * einem Zweig heraus stehen als Text auf der Karte, nie als Linie. Block und
  * Zweige tragen ihren Namen im Kopf (bearbeitet im Abschnitt „Parallel“ der
  * Schrittdetails; ein Klick auf den Kopf der Containerkarte führt dorthin).
+ * Statt des Bilds zeigt „Schritte und Fristen“ alle Schritte als Tabelle
+ * (Nr., Bezeichnung, Funktion, Frist, Nachweis – direkt änderbar, mit der
+ * Summe im Standardverlauf; `SchrittTabelle`).
  * Rechts stehen die Schrittdetails des gewählten Schritts,
  * ohne Auswahl die Übersicht über den Workflow. Im Abschnitt „E-Mails“ der
  * Schrittdetails stehen die E-Mail-Regeln des Schritts – wann, an wen, mit
  * welcher Vorlage, bei Entscheidungen je Antwort (domain/mailRegeln.ts); die
- * Übersicht listet die E-Mails des ganzen Workflows. Auf schmalen Bildschirmen
- * stehen die Abweichungen unter dem Standardverlauf und die Details öffnen
- * sich als Blatt von unten.
+ * Übersicht listet die E-Mails des ganzen Workflows. Die Funktion eines
+ * Schritts wird in Schrittdetails und Tabelle aus einer Liste mit Suche
+ * gewählt (`FunktionsAuswahl`, nach Art gegliedert, mit Gewerk). Die
+ * Ablaufprüfung (`pruefen` in domain/workflowGraph.ts) meldet auch Funktionen,
+ * die es nicht gibt (mit Vorschlag – etwa aus älteren Beständen), und
+ * E-Mail-Regeln mit gelöschter Vorlage – ohne das Speichern zu sperren; ob
+ * jemand eine Funktion im Projekt ausfüllt, prüft sie nicht. Auf schmalen
+ * Bildschirmen stehen die Abweichungen unter dem Standardverlauf und die
+ * Details öffnen sich als Blatt von unten.
  *
  * Der Editor arbeitet auf einer eigenen Kopie der Schritte (mit Rückgängig
  * und Wiederholen) und gibt sie erst mit „Speichern“ bzw. „Übernehmen“ zurück.
+ * „Drucken / PDF …“ im Kopf druckt diesen Stand – auch ungespeichert
+ * (components/WorkflowDruck.tsx).
  * Er wird über ein Portal an `document.body` gehängt, weil er auch aus einem
  * Dialog heraus geöffnet wird, dessen Hintergrundfilter fest positionierte
  * Elemente sonst einschließt.
  */
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { WorkflowDruckDialog } from './WorkflowDruck';
+import type { WorkflowDruck } from '../domain/workflowDruck';
 import {
   EIGENE_ROLLE,
   NACHWEIS_LABEL,
@@ -47,6 +60,7 @@ import {
   artSetzen,
   ausBlockLoesen,
   bereinigen,
+  bildFolge as bildFolgeVon,
   blockAufloesen,
   blockBenennen,
   dauerImStandardverlauf,
@@ -62,6 +76,7 @@ import {
   parallelDazu,
   pruefen,
   standardKante,
+  unerreichbarOben,
   verschiebbar,
   zielSetzen,
   zweigBenennen,
@@ -70,6 +85,7 @@ import {
   type Bearbeitung,
   type Einfuegestelle,
   type Gliederung,
+  type Hinweis,
   type Kante,
   type Ziel,
   type ZweigGliederung,
@@ -83,13 +99,16 @@ import {
   regelSatz,
   regelZeitpunktSetzen,
   regelnVon,
+  vorlageFehlt,
   zeitpunktAusWert,
   zeitpunktWert,
 } from '../domain/mailRegeln';
+import { tageEinheit, tageText } from '../domain/zaehlweise';
 import { newId, useStore } from '../store/store';
-import { kuerzelDerBezeichnung } from '../../../gemeinsam/funktionskatalog';
+import { KATALOG_GEWERKE, artVon, gewerkRang, kuerzelDerBezeichnung } from '../../../gemeinsam/funktionskatalog';
+import { FunktionsAuswahl, type FunktionsWahl } from './FunktionsAuswahl';
 import { useToast } from '../../../shared/toast';
-import { ConfirmDialog } from '../../../shared/ui';
+import { ConfirmDialog, Segmented } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import './workflowEditor.css';
 
@@ -116,31 +135,8 @@ interface Verlauf {
 }
 
 const nr = (i: number) => String(i + 1).padStart(2, '0');
-const tage = (n: number) => `${n} ${n === 1 ? 'Tag' : 'Tage'}`;
 const schritteText = (n: number) => `${n} ${n === 1 ? 'Schritt' : 'Schritte'}`;
 const bloeckeText = (n: number) => `${n} ${n === 1 ? 'paralleler Block' : 'parallele Blöcke'}`;
-
-/**
- * Was im Bild unter „Nicht erreichbar“ steht: einzelne Schritte und ganze
- * Blöcke, die nie erreicht werden. Unerreichbare Schritte in einem erreichten
- * Block stehen bei ihrem Zweig.
- */
-function unerreichbarOben(g: Gliederung, steps: ProcessTemplateStep[]): Anzeige[] {
-  const blockVon = new Map(steps.map((s) => [s.id, s.parallel?.block ?? null]));
-  const ergebnis: Anzeige[] = [];
-  const gesehen = new Set<ID>();
-  for (const id of g.unerreichbar) {
-    const b = blockVon.get(id) ?? null;
-    if (!b || !g.bloecke[b]) {
-      ergebnis.push(id);
-      continue;
-    }
-    if (g.bloecke[b].erreichbar || gesehen.has(b)) continue;
-    gesehen.add(b);
-    ergebnis.push({ block: b });
-  }
-  return ergebnis;
-}
 
 /** Bildschirm schmaler als die Arbeitsfläche mit zwei Spalten. */
 function useSchmal(grenze = 820): boolean {
@@ -163,7 +159,7 @@ export function WorkflowEditor({
   name: anfangsName,
   beschreibung: anfangsBeschreibung = '',
   rollen,
-  arbeitstage = false,
+  druck,
   speichernLabel,
   onSpeichern,
   onClose,
@@ -176,10 +172,13 @@ export function WorkflowEditor({
   /** Mit Namen bearbeitet der Editor einen Workflow samt Name und Beschreibung. */
   name?: string;
   beschreibung?: string;
-  /** Vorschläge für die verantwortliche Funktion. */
+  /** Bezeichnungen, aus denen die verantwortliche Funktion eines Schritts gewählt wird. */
   rollen: string[];
-  /** Fristen werden in Arbeitstagen gerechnet (nur Anzeige). */
-  arbeitstage?: boolean;
+  /**
+   * Kopf der Druckfassung („Drucken / PDF …“): Art des Workflows, Stand und –
+   * ohne eigenen Namen im Editor (individueller Workflow eines Planlaufs) – der Name.
+   */
+  druck: Pick<WorkflowDruck, 'art' | 'geaendertAm' | 'mitgeliefert'> & { name?: string };
   speichernLabel: string;
   onSpeichern: (ergebnis: WorkflowErgebnis) => void;
   onClose: () => void;
@@ -205,7 +204,10 @@ export function WorkflowEditor({
     anfangsSchritte.length === 1 && !anfangsSchritte[0].name ? anfangsSchritte[0].id : null,
   );
   const [menuOffen, setMenuOffen] = useState(false);
+  /** Ansicht der Arbeitsfläche: Ablaufbild oder Tabelle „Schritte und Fristen“. */
+  const [ansicht, setAnsicht] = useState<'bild' | 'tabelle'>('bild');
   const [verwerfenFrage, setVerwerfenFrage] = useState(false);
+  const [druckOffen, setDruckOffen] = useState(false);
   const [hover, setHover] = useState<ID | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -259,7 +261,18 @@ export function WorkflowEditor({
   );
 
   const gliederung = useMemo(() => gliedern(steps), [steps]);
-  const hinweise = useMemo(() => pruefen(steps), [steps]);
+  // Die Liste der Funktionen kommt je Zeichnen neu – verglichen wird ihr Inhalt, damit
+  // die Prüfung nicht bei jedem Überfahren einer Karte neu läuft
+  const rollenText = rollen.join('\n');
+  /** Alle Bezeichnungen, die es gibt – eine andere meldet die Ablaufprüfung (ohne zu sperren). */
+  const bekannteFunktionen = useMemo(
+    () => [EIGENE_ROLLE, ...data.standardRollen.map((r) => r.name), ...data.roles.map((r) => r.name), ...rollenText.split('\n')],
+    [data.standardRollen, data.roles, rollenText],
+  );
+  const hinweise = useMemo(
+    () => pruefen(steps, { bekannt: bekannteFunktionen }, data.emailVorlagen),
+    [steps, bekannteFunktionen, data.emailVorlagen],
+  );
   const fehlend = useMemo(() => new Set(hinweise.filter((h) => h.sperrt && h.stepId).map((h) => h.stepId!)), [hinweise]);
   const dauer = dauerImStandardverlauf(steps);
   // Zählungen über alle Schritte – auch die in parallelen Blöcken
@@ -272,28 +285,8 @@ export function WorkflowEditor({
     if (auswahl && auswahl !== 'uebersicht' && !steps.some((s) => s.id === auswahl)) setAuswahl(null);
   }, [auswahl, steps]);
 
-  /**
-   * Reihenfolge der Karten im Bild: Standardverlauf (ein Block mit seinen
-   * Zweigen samt deren Abweichungen), Abweichungen, nicht erreichbar.
-   */
-  const bildFolge = useMemo(() => {
-    const folge: ID[] = [];
-    const gesehen = new Set<ID>();
-    const dazu = (id: ID) => {
-      if (gesehen.has(id)) return;
-      gesehen.add(id);
-      folge.push(id);
-    };
-    const anzeige = (e: Anzeige) => {
-      if (!istBlockAnzeige(e)) return dazu(e);
-      for (const z of gliederung.bloecke[e.block]?.zweige ?? []) [...z.standard, ...z.abweichungen, ...z.unerreichbar].forEach(dazu);
-    };
-    gliederung.hauptAnzeige.forEach(anzeige);
-    gliederung.abweichungen.forEach((a) => anzeige(gliederung.bloecke[a.id] ? { block: a.id } : a.id));
-    unerreichbarOben(gliederung, steps).forEach(anzeige);
-    steps.forEach((s) => dazu(s.id));
-    return folge;
-  }, [gliederung, steps]);
+  /** Reihenfolge der Karten im Bild (`bildFolge` in domain/workflowGraph.ts). */
+  const bildFolge = useMemo(() => bildFolgeVon(gliederung, steps), [gliederung, steps]);
 
   /* ---------------------------------------------------------------- */
   /* Bearbeitungen                                                     */
@@ -380,9 +373,12 @@ export function WorkflowEditor({
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // Eine offene Funktionsauswahl schließt Escape selbst (FunktionsAuswahl) – nicht den Editor
+        if (e.target instanceof Element && e.target.closest('[role="combobox"][aria-expanded="true"]')) return;
         // Der Editor liegt über anderen Dialogen – Escape gilt nur ihm
         e.stopPropagation();
         if (verwerfenFrage) setVerwerfenFrage(false);
+        else if (druckOffen) setDruckOffen(false);
         else if (menuOffen) setMenuOffen(false);
         // Liegen die Schrittdetails als Blatt (schmal) oder Schublade (mittel) über der Fläche,
         // schließt Escape zuerst sie – wie in der Baubetriebsplanung
@@ -392,7 +388,7 @@ export function WorkflowEditor({
       }
       const mod = e.ctrlKey || e.metaKey;
       // Tippen ist je Feld zu einem Schritt zusammengefasst – Rückgängig gilt daher auch in Feldern
-      if (!mod || verwerfenFrage) return;
+      if (!mod || verwerfenFrage || druckOffen) return;
       const k = e.key.toLowerCase();
       if (k === 'z' && !e.shiftKey) {
         e.preventDefault();
@@ -404,7 +400,7 @@ export function WorkflowEditor({
     };
     window.addEventListener('keydown', taste, true);
     return () => window.removeEventListener('keydown', taste, true);
-  }, [auswahl, menuOffen, mittel, rueckgaengig, schliessen, schmal, verwerfenFrage, wiederholen]);
+  }, [auswahl, druckOffen, menuOffen, mittel, rueckgaengig, schliessen, schmal, verwerfenFrage, wiederholen]);
 
   /* ---------------------------------------------------------------- */
   /* Darstellung                                                       */
@@ -432,6 +428,19 @@ export function WorkflowEditor({
     () => [...new Set([EIGENE_ROLLE, ...rollen].map((r) => r.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de')),
     [rollen],
   );
+  // Auswahl der Funktion eines Schritts (FunktionsAuswahl, in Schrittdetails und Tabelle): je Bezeichnung
+  // ein Eintrag, nach Art gegliedert, mit den Gewerken, in denen es sie gibt – wie die Kürzel über die
+  // projektübergreifenden und alle Projektfunktionen; gesucht wird auch nach dem Kürzel
+  const funktionsWahl = useMemo<FunktionsWahl[]>(() => {
+    const funktionen = [...data.standardRollen, ...data.roles];
+    return rollenListe.map((name) => {
+      const gleiche = funktionen.filter((f) => f.name.trim().toLowerCase() === name.toLowerCase());
+      const gewerke = [...new Set(gleiche.map((f) => f.gewerk))].sort(
+        (a, b) => gewerkRang(a, KATALOG_GEWERKE) - gewerkRang(b, KATALOG_GEWERKE) || (a ?? '').localeCompare(b ?? '', 'de'),
+      );
+      return { wert: name, name, art: gleiche[0]?.art ?? artVon(name, null), gewerke, suche: kuerzel(name) };
+    });
+  }, [rollenListe, data.standardRollen, data.roles, kuerzel]);
 
   /** Nach einem Klick auf den Kopf einer Containerkarte: das Feld „Name des Blocks“ fokussieren. */
   const [blockNameFokus, setBlockNameFokus] = useState(false);
@@ -452,6 +461,8 @@ export function WorkflowEditor({
         gliederung={gliederung}
         bildFolge={bildFolge}
         rollenListe={rollenListe}
+        funktionsWahl={funktionsWahl}
+        funktionsHinweise={hinweise.filter((h) => h.stepId === gewaehlt.id && h.funktion)}
         onAuswahl={setAuswahl}
         onSchrittAendern={schrittAendern}
         onSchritteAendern={aendernSchritte}
@@ -472,7 +483,6 @@ export function WorkflowEditor({
         hinweise={hinweise}
         dauer={dauer}
         bloecke={bloecke}
-        arbeitstage={arbeitstage}
         vorlagen={data.emailVorlagen}
         onAuswahl={setAuswahl}
         onSchliessen={schmal || mittel ? () => setAuswahl(null) : undefined}
@@ -498,9 +508,17 @@ export function WorkflowEditor({
             {untertitel ? <div className="wf-kopf-sub">{untertitel}</div> : null}
           </div>
           <div className="wf-werkzeuge">
+            <Segmented
+              value={ansicht}
+              onChange={setAnsicht}
+              options={[
+                { value: 'bild', label: 'Ablaufbild' },
+                { value: 'tabelle', label: 'Schritte und Fristen' },
+              ]}
+            />
             <span className="wf-kennzahl">
               {schritteText(steps.length)}
-              {bloecke > 0 ? ` · ${bloeckeText(bloecke)}` : ''} · {tage(dauer)} im Standardverlauf
+              {bloecke > 0 ? ` · ${bloeckeText(bloecke)}` : ''} · {tageText(dauer)} im Standardverlauf
             </span>
             <div className="wf-knopfgruppe">
               <button
@@ -524,6 +542,9 @@ export function WorkflowEditor({
                 <Icon name="wiederholen" size={17} />
               </button>
             </div>
+            <button type="button" className="btn btn-sm btn-outline" onClick={() => setDruckOffen(true)}>
+              <Icon name="drucken" size={13} /> Drucken / PDF …
+            </button>
             {schmal || mittel ? (
               <button type="button" className="btn btn-sm btn-outline" onClick={() => setAuswahl('uebersicht')}>
                 <Icon name="info" size={13} /> Übersicht
@@ -612,6 +633,19 @@ export function WorkflowEditor({
                   </button>
                 </div>
               </div>
+            ) : ansicht === 'tabelle' ? (
+              <SchrittTabelle
+                steps={steps}
+                gliederung={gliederung}
+                bildFolge={bildFolge}
+                auswahl={gewaehlt?.id ?? null}
+                dauer={dauer}
+                bloecke={bloecke}
+                hinweise={hinweise}
+                funktionsWahl={funktionsWahl}
+                onAuswahl={setAuswahl}
+                onSchrittAendern={schrittAendern}
+              />
             ) : (
               <Ablaufbild
                 steps={steps}
@@ -665,7 +699,9 @@ export function WorkflowEditor({
               </span>
             ) : null}
             {bloecke > 0 ? <span className="tertiary">{bloeckeText(bloecke)}</span> : null}
-            {arbeitstage ? <span className="tertiary">Fristen in Arbeitstagen</span> : null}
+            <span className="tertiary">
+              Fristen in Arbeitstagen
+            </span>
           </span>
           <span className="spacer" />
           <button type="button" className="btn" onClick={schliessen}>
@@ -677,6 +713,20 @@ export function WorkflowEditor({
         </footer>
       </div>
 
+      {druckOffen ? (
+        <WorkflowDruckDialog
+          workflow={{
+            name: mitStammdaten ? name : (druck.name ?? ''),
+            beschreibung: mitStammdaten ? beschreibung : '',
+            steps,
+            art: druck.art,
+            geaendertAm: druck.geaendertAm,
+            mitgeliefert: druck.mitgeliefert,
+            ungespeichert: geaendert,
+          }}
+          onClose={() => setDruckOffen(false)}
+        />
+      ) : null}
       {verwerfenFrage ? (
         <ConfirmDialog
           titel="Änderungen verwerfen?"
@@ -1184,6 +1234,8 @@ function KarteAnzeige({
   const entscheidung = step.typ === 'entscheidung';
   /** Zahl der E-Mails, die der Schritt vorsieht (am Schritt und an seinen Antworten). */
   const mails = regelnVon(step).length;
+  /** Hinweis zum Schritt (Arbeitsanweisung) – auf der Karte nur als Kennzeichen, der Text im Tooltip. */
+  const hinweis = (step.beschreibung ?? '').trim();
   // Karten im Zweig: wie im Standardverlauf bzw. wie Abweichungen, im Zweig gestrichelt
   const ortKlasse = ort === 'zweig' ? 'haupt wf-parallel-karte' : ort === 'zweigabw' ? 'abweichung wf-parallel-gestrichelt' : ort;
   return (
@@ -1217,15 +1269,20 @@ function KarteAnzeige({
         </span>
         <span className="wf-frist">
           <Icon name="frist" size={12} />
-          {tage(step.fristTage)}
+          {tageText(step.fristTage)}
         </span>
       </span>
-      {step.nachweis !== 'keine' || mails > 0 ? (
+      {step.nachweis !== 'keine' || mails > 0 || hinweis ? (
         <span className="wf-merkmale">
           {step.nachweis !== 'keine' ? <span className="wf-merkmal">{NACHWEIS_LABEL[step.nachweis]}</span> : null}
           {mails > 0 ? (
             <span className="wf-merkmal">
               <Icon name="mail" size={11} /> {mails === 1 ? 'E-Mail' : `${mails} E-Mails`}
+            </span>
+          ) : null}
+          {hinweis ? (
+            <span className="wf-merkmal" title={`Hinweis zum Schritt: ${hinweis}`}>
+              <Icon name="info" size={11} /> Hinweis
             </span>
           ) : null}
         </span>
@@ -1420,6 +1477,8 @@ function SchrittDetails({
   gliederung,
   bildFolge,
   rollenListe,
+  funktionsWahl,
+  funktionsHinweise,
   onAuswahl,
   onSchrittAendern,
   onSchritteAendern,
@@ -1435,6 +1494,10 @@ function SchrittDetails({
   gliederung: Gliederung;
   bildFolge: ID[];
   rollenListe: string[];
+  /** Funktionen zur Auswahl der verantwortlichen Funktion. */
+  funktionsWahl: FunktionsWahl[];
+  /** Hinweise der Ablaufprüfung zur Funktion dieses Schritts (unbekannte Bezeichnung). */
+  funktionsHinweise: Hinweis[];
   onAuswahl: (id: ID | 'uebersicht' | null) => void;
   onSchrittAendern: (id: ID, f: (s: ProcessTemplateStep) => ProcessTemplateStep, feld?: string | null) => void;
   onSchritteAendern: (f: (s: ProcessTemplateStep[]) => ProcessTemplateStep[], feld?: string | null) => void;
@@ -1667,33 +1730,38 @@ function SchrittDetails({
 
         <label className="wf-feld">
           <span>Verantwortliche Funktion</span>
-          <input
-            className="input"
-            value={step.roleName}
-            list="wf-rollen"
-            placeholder="z. B. Fachplaner"
-            onChange={(e) => onSchrittAendern(step.id, (s) => funktionSetzen(s, e.target.value), `${step.id}:rolle`)}
+          {/* Aus der Liste mit Suche – eine unbekannte Funktion eines älteren Bestands steht nur im Feld */}
+          <FunktionsAuswahl
+            eintraege={funktionsWahl}
+            wert={step.roleName}
+            onWahl={(name) => onSchrittAendern(step.id, (s) => funktionSetzen(s, name))}
           />
-          <datalist id="wf-rollen">
-            {rollenListe.map((r) => (
-              <option key={r} value={r} />
-            ))}
-          </datalist>
         </label>
+        {funktionsHinweise.map((h) => (
+          <div key={h.text} className="wf-funktion-hinweis" role="status">
+            <Icon name="warnung" size={13} />
+            <span>{h.funktion!.text}</span>
+            {h.funktion!.vorschlag ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost"
+                onClick={() => onSchrittAendern(step.id, (s) => funktionSetzen(s, h.funktion!.vorschlag!))}
+              >
+                „{h.funktion!.vorschlag}“ übernehmen
+              </button>
+            ) : null}
+          </div>
+        ))}
 
         <div className="wf-feld-reihe">
           <label className="wf-feld">
             <span>Frist</span>
             <span className="wf-mit-einheit">
-              <input
-                className="input"
-                inputMode="numeric"
-                value={step.fristTage}
-                onChange={(e) =>
-                  aendern({ fristTage: Number(e.target.value.replace(/\D/g, '')) || 0 }, `${step.id}:frist`)
-                }
+              <FristEingabe
+                wert={step.fristTage}
+                onWert={(fristTage) => aendern({ fristTage }, `${step.id}:frist`)}
               />
-              <span>Tage</span>
+              <span>{tageEinheit()}</span>
             </span>
           </label>
           <label className="wf-feld">
@@ -1713,6 +1781,19 @@ function SchrittDetails({
         </div>
         <p className="wf-hilfe">
           Die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts. Ein Nachweis wird beim Erledigen abgefragt.
+        </p>
+        <label className="wf-feld">
+          <span>Hinweis zum Schritt</span>
+          <textarea
+            className="textarea"
+            rows={3}
+            value={step.beschreibung ?? ''}
+            placeholder="z. B. Prüfbericht mit Prüfvermerken anfordern und ablegen"
+            onChange={(e) => aendern({ beschreibung: e.target.value }, `${step.id}:beschreibung`)}
+          />
+        </label>
+        <p className="wf-hilfe">
+          Arbeitsanweisung für diesen Schritt: Jeder neue Planlauf übernimmt sie als Bemerkung am Schritt.
         </p>
       </div>
 
@@ -1963,15 +2044,21 @@ function SchrittDetails({
                   </label>
                   <label className="wf-feld">
                     <span>Vorlage</span>
+                    {/* Eine gelöschte Vorlage steht als eigener Eintrag da, statt still „automatisch“ zu zeigen (vorlageFehlt) */}
                     <select
                       className="select"
-                      value={data.emailVorlagen.some((v) => v.id === regel.vorlageId) ? (regel.vorlageId ?? '') : ''}
+                      value={regel.vorlageId ?? ''}
                       onChange={(e) => {
                         const vorlageId = e.target.value || null;
                         onSchrittAendern(step.id, (s) => regelAendern(s, regel.id, { vorlageId }));
                       }}
                     >
                       <option value="">Vorlage automatisch wählen</option>
+                      {vorlageFehlt(regel, data.emailVorlagen) ? (
+                        <option value={regel.vorlageId ?? ''} disabled>
+                          Vorlage fehlt – bitte wählen
+                        </option>
+                      ) : null}
                       {data.emailVorlagen.map((v) => (
                         <option key={v.id} value={v.id}>
                           {v.name}
@@ -2064,6 +2151,211 @@ function SchrittDetails({
 }
 
 /* ------------------------------------------------------------------ */
+/* Frist-Feld                                                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Feld für eine Frist in Tagen (0–999): Es darf beim Tippen leer sein, ohne
+ * auf „0“ zu springen – der Workflow rechnet dann mit 0, beim Verlassen steht
+ * „0“ im Feld. Ändert sich der Wert von außen (Rückgängig, das andere Feld
+ * derselben Frist), zeigt das Feld ihn.
+ */
+function FristEingabe({ wert, onWert, label }: { wert: number; onWert: (tage: number) => void; label?: string }) {
+  const [text, setText] = useState(String(wert));
+  if (text !== String(wert) && !(text === '' && wert === 0)) setText(String(wert));
+  return (
+    <input
+      className="input"
+      inputMode="numeric"
+      aria-label={label}
+      value={text}
+      onChange={(e) => {
+        const ziffern = e.target.value.replace(/\D/g, '').slice(0, 3);
+        const tage = ziffern === '' ? 0 : Number(ziffern);
+        // Führende Nullen entfallen („07“ → „7“), leer bleibt leer
+        setText(ziffern === '' ? '' : String(tage));
+        if (tage !== wert) onWert(tage);
+      }}
+      onBlur={() => {
+        if (text === '') setText('0');
+      }}
+    />
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Tabelle „Schritte und Fristen“                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Alle Schritte als Tabelle in der Reihenfolge des Ablaufbilds –
+ * Standardverlauf, Abweichungen, nicht erreichbare Schritte – mit Nr.,
+ * Bezeichnung, Funktion, Frist und Nachweis, direkt änderbar (dieselben
+ * Rückgängig-Schritte wie in den Schrittdetails). Unter dem Standardverlauf
+ * steht seine Summe (je Block der längste Zweig, `dauerImStandardverlauf`).
+ * „Nr.“ öffnet den Schritt in den Schrittdetails.
+ */
+function SchrittTabelle({
+  steps,
+  gliederung,
+  bildFolge,
+  auswahl,
+  dauer,
+  bloecke,
+  hinweise,
+  funktionsWahl,
+  onAuswahl,
+  onSchrittAendern,
+}: {
+  steps: ProcessTemplateStep[];
+  gliederung: Gliederung;
+  bildFolge: ID[];
+  auswahl: ID | null;
+  dauer: number;
+  bloecke: number;
+  hinweise: Hinweis[];
+  /** Funktionen zur Auswahl der verantwortlichen Funktion. */
+  funktionsWahl: FunktionsWahl[];
+  onAuswahl: (id: ID) => void;
+  onSchrittAendern: (id: ID, f: (s: ProcessTemplateStep) => ProcessTemplateStep, feld?: string | null) => void;
+}) {
+  const index = new Map(steps.map((s, i) => [s.id, i]));
+  const imStandard = new Set(gliederung.haupt);
+  const unerreichbar = new Set(gliederung.unerreichbar);
+  const gruppen = [
+    { titel: 'Standardverlauf', ids: bildFolge.filter((id) => imStandard.has(id)), summe: true },
+    { titel: 'Abweichungen', ids: bildFolge.filter((id) => !imStandard.has(id) && !unerreichbar.has(id)), summe: false },
+    { titel: 'Nicht erreichbar', ids: bildFolge.filter((id) => unerreichbar.has(id)), summe: false },
+  ].filter((g) => g.ids.length > 0);
+  /** Lage im parallelen Block: „Prüfung · Fachprüfung“ bzw. „Parallel · Zweig 2“. */
+  const lageText = (s: ProcessTemplateStep) => {
+    if (!s.parallel) return '';
+    const b = gliederung.bloecke[s.parallel.block];
+    const z = b?.zweige[s.parallel.zweig];
+    return `${b?.name || 'Parallel'} · ${zweigTitel(z?.name ?? '', s.parallel.zweig)}`;
+  };
+  const einheit = tageEinheit();
+
+  const zeile = (id: ID) => {
+    const i = index.get(id);
+    if (i === undefined) return null;
+    const s = steps[i];
+    const entscheidung = s.typ === 'entscheidung';
+    const funktion = hinweise.find((h) => h.stepId === s.id && h.funktion)?.funktion;
+    const lage = lageText(s);
+    return (
+      <tr key={s.id} className={auswahl === s.id ? 'wf-tabelle-aktiv' : ''}>
+        <td>
+          <button
+            type="button"
+            className="wf-tabelle-nr"
+            onClick={() => onAuswahl(s.id)}
+            title="In den Schrittdetails öffnen"
+            aria-label={`Schritt ${nr(i)} in den Schrittdetails öffnen`}
+          >
+            <span className={`wf-typ ${s.typ}`}>
+              <Icon name={entscheidung ? 'raute' : 'aufgabe'} size={12} />
+            </span>
+            {nr(i)}
+          </button>
+        </td>
+        <td>
+          <input
+            className={`input ${s.name.trim() ? '' : 'wf-pflicht'}`}
+            value={s.name}
+            placeholder="Bezeichnung fehlt"
+            aria-label={`Bezeichnung von Schritt ${nr(i)}`}
+            onChange={(e) => onSchrittAendern(s.id, (x) => ({ ...x, name: e.target.value }), `${s.id}:name`)}
+          />
+          {lage ? <div className="wf-tabelle-lage">{lage}</div> : null}
+        </td>
+        <td>
+          <FunktionsAuswahl
+            aria-label={`Funktion von Schritt ${nr(i)}`}
+            eintraege={funktionsWahl}
+            wert={s.roleName}
+            onWahl={(name) => onSchrittAendern(s.id, (x) => funktionSetzen(x, name))}
+          />
+          {funktion ? (
+            <div className="wf-tabelle-warnung">
+              <Icon name="warnung" size={12} />
+              <span>{funktion.text}</span>
+            </div>
+          ) : null}
+        </td>
+        <td className="wf-tabelle-frist">
+          <FristEingabe
+            wert={s.fristTage}
+            label={`Frist von Schritt ${nr(i)} in Arbeitstagen`}
+            onWert={(fristTage) => onSchrittAendern(s.id, (x) => ({ ...x, fristTage }), `${s.id}:frist`)}
+          />
+        </td>
+        <td>
+          <select
+            className="select"
+            value={s.nachweis}
+            aria-label={`Nachweis von Schritt ${nr(i)}`}
+            onChange={(e) => onSchrittAendern(s.id, (x) => ({ ...x, nachweis: e.target.value as Nachweis }))}
+          >
+            {Object.entries(NACHWEIS_LABEL).map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </td>
+      </tr>
+    );
+  };
+
+  return (
+    <div className="card wf-tabelle-karte">
+      <div className="card-header">
+        <div style={{ minWidth: 0 }}>
+          <h2>Schritte und Fristen</h2>
+          <div className="sub">
+            In der Reihenfolge des Ablaufbilds. Bezeichnung, Funktion, Frist und Nachweis lassen sich hier ändern; „Nr.“
+            öffnet die Schrittdetails.
+          </div>
+        </div>
+      </div>
+      <div className="table-scroll">
+        <table className="table wf-tabelle">
+          <thead>
+            <tr>
+              <th>Nr.</th>
+              <th>Bezeichnung</th>
+              <th>Funktion</th>
+              <th>Frist ({einheit})</th>
+              <th>Nachweis</th>
+            </tr>
+          </thead>
+          <tbody>
+            {gruppen.flatMap((g) => [
+              <tr key={`gruppe:${g.titel}`} className="wf-tabelle-gruppe">
+                <td colSpan={5}>{g.titel}</td>
+              </tr>,
+              ...g.ids.map(zeile),
+              ...(g.summe
+                ? [
+                    <tr key="summe" className="wf-tabelle-summe">
+                      <td colSpan={3}>
+                        Summe im Standardverlauf
+                        {bloecke > 0 ? ' – je Block der längste Zweig' : ''}
+                      </td>
+                      <td colSpan={2}>{tageText(dauer)}</td>
+                    </tr>,
+                  ]
+                : []),
+            ])}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Übersicht ohne gewählten Schritt                                    */
 /* ------------------------------------------------------------------ */
 
@@ -2076,7 +2368,6 @@ function Uebersicht({
   hinweise,
   dauer,
   bloecke,
-  arbeitstage,
   vorlagen,
   onAuswahl,
   onSchliessen,
@@ -2090,7 +2381,6 @@ function Uebersicht({
   dauer: number;
   /** Zahl der parallelen Blöcke. */
   bloecke: number;
-  arbeitstage: boolean;
   /** E-Mail-Vorlagen – für die Liste der E-Mails des Workflows. */
   vorlagen: EmailTemplate[];
   onAuswahl: (id: ID | 'uebersicht' | null) => void;
@@ -2139,7 +2429,7 @@ function Uebersicht({
         <div>
           <b>{dauer}</b>
           <span>
-            Tage im Standardverlauf{arbeitstage ? ' (Arbeitstage)' : ''}
+            {tageEinheit(dauer)} im Standardverlauf
             {bloecke > 0 ? ' – je Block der längste Zweig' : ''}
           </span>
         </div>
@@ -2231,6 +2521,7 @@ function Uebersicht({
         <h4>Bedienung</h4>
         <ul className="wf-tipps">
           <li>Karte anklicken, um den Schritt zu bearbeiten.</li>
+          <li>„Schritte und Fristen“ oben zeigt alle Schritte als Tabelle – Fristen lassen sich dort in einem Zug ändern.</li>
           <li>„+“ zwischen zwei Karten fügt dort eine Aufgabe ein – auch im Zweig eines parallelen Blocks.</li>
           <li>Parallele Zweige: „Schritt hinzufügen“ → „Parallele Zweige“ oder in den Schrittdetails „Parallel dazu ausführen“.</li>
           <li>Ein Klick auf den Kopf eines Blocks führt zu „Name des Blocks“; Zweige erhalten in den Schrittdetails einen Namen.</li>

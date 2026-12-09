@@ -7,9 +7,12 @@
  * ist, bietet eine Aktionsleiste Sammelaktionen an; vor „Schritte erledigen …“,
  * „Erinnern …“ und „Versandmail …“ wird die Auswahl in Planläufe aufgelöst (ohne Dubletten,
  * gewählte mitlaufende Pläne wirken auf den Lauf ihres Verzeichnisses).
+ * Die Kacheln „Fällige Planläufe“ und „Überfällige Planläufe“ zählen
+ * Planläufe wie die Liste (Status je Lauf, `statusVon`) und zeigen beim Klick
+ * genau diese Menge (Statusfilter, übrige Filter zurückgesetzt).
  */
-import { useState } from 'react';
-import { eigenstaendigeLaeufe, offeneFristen } from '../../domain/engine';
+import { useRef, useState } from 'react';
+import { eigenstaendigeLaeufe } from '../../domain/engine';
 import {
   anstehendeSchritte,
   auswahlAufloesen,
@@ -19,15 +22,17 @@ import {
   statusWerte,
   waehlbareSchluessel,
 } from '../../domain/uebersicht';
+import { vorlaufVon } from '../../domain/zaehlweise';
 import { ExportDialog } from './ExportDialog';
 import { Icon } from '../../../../shared/icons';
-import { type Contact, type DocumentKind, type ID, type Project } from '../../domain/types';
+import { istAktuellerLauf, type Contact, type DocumentKind, type ID, type Project } from '../../domain/types';
 import type { ProjektTab } from '../../lib/router';
 import { useStore } from '../../store/store';
 import { Card, CardHeader, EmptyState, Progress, Search, Segmented, Stat } from '../../../../shared/ui';
 import { PlanlaufListe } from '../../components/PlanlaufListe';
 import { SammelErledigen } from '../../components/SammelErledigen';
 import { SammelErinnern } from '../../components/SammelErinnern';
+import { FeiertageHinweis } from '../../components/FreieTage';
 import '../../components/auswahl.css';
 
 /** Auswahl der Statusspalte – laufende Läufe nach ihrer Ampel. */
@@ -73,7 +78,8 @@ export function Uebersicht({
     (r) => r.projectId === project.id,
   );
   const aktiv = laeufe.filter((r) => r.status === 'laufend');
-  const abgeschlossen = laeufe.filter((r) => r.status === 'abgeschlossen');
+  // Ersetzte Indexstände zählen nicht – je Eintrag nur der aktuelle Lauf
+  const abgeschlossen = laeufe.filter((r) => r.status === 'abgeschlossen' && istAktuellerLauf(r));
 
   // Je Eintrag der maßgebliche Lauf – der laufende, sonst der abgeschlossene;
   // abgebrochene Läufe stehen gesammelt am Ende (dieselbe Auswahl wie im Export).
@@ -85,7 +91,7 @@ export function Uebersicht({
    * sobald einer seiner Schritte passt.
    */
   const statusVon = (r: (typeof laeufe)[number]) =>
-    statusWerte(r, anstehendeSchritte(r), project.settings.erinnerungVorlaufTage);
+    statusWerte(r, anstehendeSchritte(r), vorlaufVon(project));
 
   // Suche, Status und Personenauswahl über alle anstehenden Schritte (parallele Zweige)
   const gefiltert = massgeblich.filter((r) => {
@@ -155,9 +161,20 @@ export function Uebersicht({
     setPersonFilter('');
   };
 
-  const fristen = offeneFristen(data, [project.id]);
-  const faellig = fristen.filter((f) => f.ampel === 'faellig').length;
-  const ueberfaellig = fristen.filter((f) => f.ampel === 'ueberfaellig').length;
+  /**
+   * Kacheln „Fällige/Überfällige Planläufe“: zeigen genau die gezählten Läufe –
+   * übrige Filter zurück, Statusfilter gesetzt – und rollen zur Liste.
+   */
+  const listeRef = useRef<HTMLDivElement>(null);
+  const nachStatus = (wert: 'faellig' | 'ueberfaellig') => {
+    filterLoeschen();
+    setStatusFilter(wert);
+    listeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  // Planläufe wie die Liste: ein Lauf zählt, sobald einer seiner anstehenden Schritte passt
+  const faellig = massgeblich.filter((r) => (statusVon(r) as string[]).includes('faellig')).length;
+  const ueberfaellig = massgeblich.filter((r) => (statusVon(r) as string[]).includes('ueberfaellig')).length;
   const anzahl = (art: DocumentKind) => dokumente.filter((d) => d.kind === art).length;
 
   // Gesamtfortschritt: Mittel der (nach Fristen gewichteten) Lauf-Werte ohne abgebrochene
@@ -165,13 +182,20 @@ export function Uebersicht({
 
   return (
     <div className="stack">
+      {/* Rechnet das Projekt in Arbeitstagen ohne Feiertage für dieses oder nächstes Jahr: Hinweis mit „Feiertage übernehmen …“ */}
+      <FeiertageHinweis project={project} />
       <Card>
         <div className="kennzahlen">
           <Stat wert={anzahl('paket')} label="Planpakete" onClick={() => gotoTab('plaene')} />
           <Stat wert={anzahl('verzeichnis')} label="Planverzeichnisse" onClick={() => gotoTab('plaene')} />
           <Stat wert={anzahl('plan')} label="Pläne" onClick={() => gotoTab('plaene')} />
-          <Stat wert={faellig} label="Fällige Schritte" ton={faellig ? 'orange' : ''} />
-          <Stat wert={ueberfaellig} label="Überfällige Schritte" ton={ueberfaellig ? 'red' : 'green'} />
+          <Stat wert={faellig} label="Fällige Planläufe" ton={faellig ? 'orange' : ''} onClick={() => nachStatus('faellig')} />
+          <Stat
+            wert={ueberfaellig}
+            label="Überfällige Planläufe"
+            ton={ueberfaellig ? 'red' : 'green'}
+            onClick={() => nachStatus('ueberfaellig')}
+          />
         </div>
         <div className="card-pad row" style={{ gap: 14 }}>
           <span className="small muted" style={{ flex: 'none' }}>
@@ -184,7 +208,9 @@ export function Uebersicht({
         </div>
       </Card>
 
-      <Card>
+      <div ref={listeRef} className="pll-anker">
+      {/* data-fokus-liste: Verschwindet ein Haken (Lauf abgeschlossen, Zeile aus dem Filter), bleibt der Fokus in der Karte */}
+      <Card data-fokus-liste="">
         <CardHeader
           titel="Planläufe"
           sub={
@@ -299,6 +325,7 @@ export function Uebersicht({
           />
         )}
       </Card>
+      </div>
 
       {exportOffen ? (
         <ExportDialog

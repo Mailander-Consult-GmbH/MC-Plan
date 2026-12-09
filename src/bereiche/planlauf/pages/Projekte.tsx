@@ -14,9 +14,12 @@ import {
   useArchivierte,
   useSucheOhneTreffer,
 } from '../../../gemeinsam/ProjektBereiche';
+import { vorgabeFeiertage } from '../domain/feiertage';
 import { leereStammdaten, type Project, type ProjectStatus } from '../domain/types';
 import type { Route } from '../lib/router';
 import { useStore } from '../store/store';
+import { nachProjektnummer } from './Dashboard';
+import { today } from '../../../shared/dates';
 import { useToast } from '../../../shared/toast';
 import { Badge, Card, EmptyState, Field, Modal, Search, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
@@ -38,9 +41,10 @@ export function Projekte({ navigate }: { navigate: (r: Route) => void }) {
   const [suche, setSuche] = useState('');
   const [dialog, setDialog] = useState<{ project?: Project } | null>(null);
 
-  const projekte = data.projects.filter((p) =>
-    [p.name, p.nummer, p.beschreibung].join(' ').toLowerCase().includes(suche.toLowerCase()),
-  );
+  // Nach der Projektnummer – wie in Seitenleiste und Übersicht
+  const projekte = data.projects
+    .filter((p) => [p.name, p.nummer, p.beschreibung].join(' ').toLowerCase().includes(suche.toLowerCase()))
+    .sort(nachProjektnummer);
   const archiviert = useArchivierte('planlauf');
   const aktive = projekte.filter((p) => !archiviert.has(p.id));
   const archivierte = projekte.filter((p) => archiviert.has(p.id));
@@ -61,7 +65,7 @@ export function Projekte({ navigate }: { navigate: (r: Route) => void }) {
               <div className="mono tertiary">{p.nummer}</div>
               <h2 style={{ marginTop: 2 }}>{p.name}</h2>
               {p.beschreibung ? (
-                <div className="small muted truncate" style={{ marginTop: 3 }}>
+                <div className="small muted truncate" style={{ marginTop: 3 }} title={p.beschreibung}>
                   {p.beschreibung}
                 </div>
               ) : null}
@@ -189,7 +193,8 @@ export function ProjektDialog({
       settings: {
         erinnerungVorlaufTage: 5,
         fristenInArbeitstagen: true,
-        feiertage: [],
+        // Gesetzliche Feiertage Baden-Württembergs des laufenden und der zwei folgenden Jahre
+        feiertage: vorgabeFeiertage(today()),
         absenderName: '',
         absenderEmail: '',
       },
@@ -215,7 +220,7 @@ export function ProjektDialog({
   return (
     <Modal
       titel={project ? 'Projekt bearbeiten' : 'Neues Projekt'}
-      sub={project ? project.nummer : 'Grunddaten erfassen – Rollen und Vorlagen werden vorbelegt'}
+      sub={project ? project.nummer : 'Grunddaten erfassen'}
       onClose={onClose}
       footer={
         <>

@@ -5,6 +5,11 @@
  * erstellen“ schreibt Projektnummer der DB und Stammdaten ins Projekt und legt
  * das Pflichtenheft aus der Vorlage des Geschäftsbereichs an – in einem
  * Schritt (`pflichtenheftAnlegen`).
+ *
+ * Den Code des Projekts (erste Stelle der Plancodierung) trägt der Anwender
+ * immer selbst ein – das Feld ist leer, auch bei Personenbahnhöfen (kein
+ * Kürzel der Betriebsstelle aus Schritt 1). Ohne Code mahnt der letzte Schritt
+ * ihn an – ein Beispiel aus dem Muster setzt KaPlan nicht ein.
  */
 import { useMemo, useState } from 'react';
 import {
@@ -67,11 +72,12 @@ export function PflichtenheftAssistent({
   const verwendet = verwendeteWorkflows(data, project);
   const waehlbar = waehlbareWorkflows(data, project);
   const [workflowIds, setWorkflowIds] = useState<ID[]>(() => (verwendet.length > 0 ? verwendet : waehlbar).map((t) => t.id));
-  const [projektKuerzel, setProjektKuerzel] = useState<string | null>(null);
+  // Ohne Vorbelegung – den Code trägt der Anwender selbst ein
+  const [kuerzel, setKuerzel] = useState('');
 
   const gb = GESCHAEFTSBEREICHE.find((g) => g.id === geschaeftsbereichVon(stammdaten.geschaeftsbereich))!;
   const projektNeu: Project = { ...project, gNummer, stammdaten };
-  const kuerzel = projektKuerzel ?? stammdaten.stationKuerzel;
+  const ohneCode = !kuerzel.trim();
   // Probeweise erstellt – für die Ansprechpartner und die Vorbelegung der Unterschriften
   const probe = useMemo(
     () => neuesPflichtenheft(data, projektNeu, (p) => `${p}-probe-${Math.random().toString(36).slice(2, 8)}`, { kontaktIds }),
@@ -84,7 +90,7 @@ export function PflichtenheftAssistent({
       { workflowIds, kontaktIds, titelbild, aufgestellt, freigegeben, projektKuerzel: kuerzel },
       { gNummer: gNummer.trim(), stammdaten },
     );
-    toast('Pflichtenheft erstellt.');
+    toast(ohneCode ? 'Pflichtenheft erstellt – der Code des Projekts fehlt noch.' : 'Pflichtenheft erstellt.');
     onClose();
   };
   const letzter = schritt === SCHRITTE.length - 1;
@@ -183,7 +189,7 @@ export function PflichtenheftAssistent({
 
       {schritt === 3 ? (
         <div className="stack" style={{ gap: 10 }}>
-          <p className="small muted">Je gewähltem Workflow entsteht eine Anlage mit dem Ablaufdiagramm. Vorgewählt sind die im Projekt verwendeten.</p>
+          <p className="small muted">Je gewähltem Workflow entsteht eine Anlage mit dem Ablaufdiagramm (A3 quer) und der Tabelle der Schritte. Vorgewählt sind die im Projekt verwendeten.</p>
           <div className="phe-workflows">
             {waehlbar.map((t) => {
               const an = workflowIds.includes(t.id);
@@ -217,14 +223,30 @@ export function PflichtenheftAssistent({
             des Projekts – die erste Stelle jeder Plancodierung.
           </p>
           <div className="form-grid">
-            <Field label="Code des Projekts" hint={gb.station ? 'Vorgabe: das Kürzel der Betriebsstelle' : 'z. B. ein Kürzel der Strecke oder des Projekts'}>
-              <TextInput value={kuerzel} onChange={(v) => setProjektKuerzel(v)} placeholder={gb.station ? 'THZ' : 'HRB'} />
+            <Field
+              label="Code des Projekts"
+              hint={gb.station ? 'Etwa das Kürzel der Betriebsstelle' : 'Etwa ein Kürzel der Strecke oder des Projekts'}
+            >
+              <TextInput value={kuerzel} onChange={setKuerzel} spellCheck={false} aria-label="Code des Projekts" />
             </Field>
           </div>
-          <Callout icon="✓">
-            Bereit: Vorlage „{gb.label}“, {workflowIds.length} {workflowIds.length === 1 ? 'Planlauf' : 'Planläufe'}
-            {kontaktIds.length > 0 ? `, ${kontaktIds.length} weitere Person(en) im Planlaufmanagement` : ''}.
-          </Callout>
+          {ohneCode ? (
+            <>
+              <Callout icon="!" ton="warn">
+                Der Code des Projekts fehlt noch. Ohne ihn steht in der Plancodierung „…“ an erster Stelle. Bitte den Code nennen – er
+                lässt sich auch später unter „Plancodierung“ in der Kategorie „Projekt“ eintragen.
+              </Callout>
+              <p className="small muted">
+                Vorlage „{gb.label}“, {workflowIds.length} {workflowIds.length === 1 ? 'Planlauf' : 'Planläufe'}
+                {kontaktIds.length > 0 ? `, ${kontaktIds.length} weitere Person(en) im Planlaufmanagement` : ''}.
+              </p>
+            </>
+          ) : (
+            <Callout icon="✓">
+              Bereit: Vorlage „{gb.label}“, {workflowIds.length} {workflowIds.length === 1 ? 'Planlauf' : 'Planläufe'}
+              {kontaktIds.length > 0 ? `, ${kontaktIds.length} weitere Person(en) im Planlaufmanagement` : ''}.
+            </Callout>
+          )}
         </div>
       ) : null}
     </Modal>

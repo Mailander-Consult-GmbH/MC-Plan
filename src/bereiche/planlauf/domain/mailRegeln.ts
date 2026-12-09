@@ -22,11 +22,12 @@
  */
 import { istErledigt, nachfolger, strukturVon, verfolgen, type AblaufSchritt, type Struktur } from './ablauf';
 import { kontaktFuerRolleUndGewerk } from './engine';
-import { versandSchrittVor, vorlageVorschlagen } from './email';
+import { versandPosten, versandSchrittVor, vorlageVorschlagen } from './email';
 import {
   EIGENE_ROLLE,
   type Antwort,
   type AppData,
+  type Contact,
   type EmailTemplate,
   type ID,
   type MailRegel,
@@ -47,6 +48,36 @@ const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toL
 
 /** Die eigene Funktion (Planlaufmanagement) – an sie geht keine E-Mail. */
 const istEigeneRolle = (roleName: string) => gleich(roleName, EIGENE_ROLLE);
+
+/**
+ * Ginge eine E-Mail an die eigene Person? So beim eigenen Kontakt (`eigen`)
+ * und – ohne bekannten Kontakt – bei der Funktion Planlaufmanagement. An sie
+ * bereitet KaPlan nichts vor: keine Vorschläge nach einem Abschluss
+ * (mailVorschlaege) und kein Erinnern (Übersicht, Fristen, Planlaufliste,
+ * Planlauf, „Erinnern …“). Füllt jemand anderes das Planlaufmanagement aus,
+ * geht die E-Mail an ihn.
+ */
+export function anEigenePerson(contacts: Pick<Contact, 'id' | 'eigen'>[], contactId: ID | null, roleName: string): boolean {
+  const kontakt = contactId ? contacts.find((c) => c.id === contactId) : undefined;
+  return kontakt ? kontakt.eigen : istEigeneRolle(roleName);
+}
+
+/**
+ * Ein eigener Versandschritt, der gerade ansteht (etwa „PLM an BVB zur
+ * Freigabe“): Statt einer Erinnerung an sich selbst gehört dorthin die
+ * Versandmail an die danach Zuständigen (SammelErinnern mit `art="versand"`).
+ */
+export function eigenerVersandschritt(
+  contacts: Pick<Contact, 'id' | 'eigen'>[],
+  run: PlanRun,
+  step: Pick<RunStep, 'id' | 'contactId' | 'roleName' | 'versandAnliegen'>,
+): boolean {
+  return (
+    Boolean(step.versandAnliegen) &&
+    anEigenePerson(contacts, step.contactId, step.roleName) &&
+    versandPosten(run).some((p) => p.vermerk.id === step.id)
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /* Vorbelegung                                                         */
@@ -211,10 +242,48 @@ export function regelAnText(regel: MailRegel): string {
   return regel.wann === 'anstehen' ? 'an die Zuständigen der Schritte danach' : 'an die Zuständigen der nächsten Schritte';
 }
 
-/** Eine Regel als Satz: „Bei „Nein“: „Rückmeldung“ an Fachplaner“. */
+/**
+ * Eine Regel als Satz: „Bei „Nein“: „Rückmeldung“ an Fachplaner“. Nennt die
+ * Regel eine Vorlage, die es nicht mehr gibt, steht dort „E-Mail (Vorlage
+ * fehlt)“ (siehe `vorlageFehlt`).
+ */
 export function regelSatz(ort: RegelOrt, step: Pick<MitRegeln, 'antworten'>, vorlagen: Pick<EmailTemplate, 'id' | 'name'>[]): string {
   const vorlage = vorlagen.find((v) => v.id === ort.regel.vorlageId);
-  return `${regelWannText(ort, step)}: ${vorlage ? `„${vorlage.name}“` : 'E-Mail'} ${regelAnText(ort.regel)}`;
+  const ohne = vorlageFehlt(ort.regel, vorlagen) ? 'E-Mail (Vorlage fehlt)' : 'E-Mail';
+  return `${regelWannText(ort, step)}: ${vorlage ? `„${vorlage.name}“` : ohne} ${regelAnText(ort.regel)}`;
+}
+
+/**
+ * Nennt die Regel eine Vorlage, die es nicht (mehr) gibt? Beim Vorschlagen
+ * wählt KaPlan dann die zur Lage passende (`vorlageFuerVorschlag`); die
+ * Ablaufprüfung im Workflow-Editor meldet die Regel (`pruefen`).
+ */
+export function vorlageFehlt(regel: Pick<MailRegel, 'vorlageId'>, vorlagen: readonly Pick<EmailTemplate, 'id'>[]): boolean {
+  return Boolean(regel.vorlageId) && !vorlagen.some((v) => v.id === regel.vorlageId);
+}
+
+/** Wo eine E-Mail-Vorlage in Regeln fest gewählt ist. */
+export interface VorlagenVerwendung {
+  /** Projektübergreifende Workflows. */
+  workflows: ProcessTemplate[];
+  /** Projektvarianten. */
+  varianten: ProcessTemplate[];
+  /** Laufende Planläufe (Regeln an ihren Schritten). */
+  laeufe: PlanRun[];
+}
+
+/**
+ * Workflows, Projektvarianten und laufende Planläufe, deren E-Mail-Regeln die
+ * Vorlage fest gewählt haben – für die Rückfrage „Vorlage löschen?“.
+ */
+export function vorlageVerwendetIn(data: Pick<AppData, 'templates' | 'runs'>, vorlageId: ID): VorlagenVerwendung {
+  const nutzt = (steps: readonly MitRegeln[]) => steps.some((s) => regelnVon(s).some((o) => o.regel.vorlageId === vorlageId));
+  const mitVorlage = data.templates.filter((t) => nutzt(t.steps));
+  return {
+    workflows: mitVorlage.filter((t) => t.projectId === null),
+    varianten: mitVorlage.filter((t) => t.projectId !== null),
+    laeufe: data.runs.filter((r) => r.status === 'laufend' && nutzt(r.steps)),
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -289,8 +358,8 @@ export function mailVorschlaege(
 ): MailVorschlag[] {
   const liste: MailVorschlag[] = [];
   const dazu = (v: Omit<MailVorschlag, 'schluessel'>) => {
+    if (anEigenePerson(data.contacts, v.contactId, v.roleName)) return;
     const kontakt = v.contactId ? data.contacts.find((c) => c.id === v.contactId) : undefined;
-    if (kontakt?.eigen || (!kontakt && istEigeneRolle(v.roleName))) return;
     const contactId = kontakt ? kontakt.id : null;
     const schluessel = `${v.art}|${contactId ?? `ohne:${v.roleName.trim().toLowerCase()}`}|${v.vorlageId ?? ''}`;
     const vorhanden = liste.find((x) => x.schluessel === schluessel);

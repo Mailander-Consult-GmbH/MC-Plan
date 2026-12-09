@@ -13,6 +13,7 @@ import { FUNKTIONS_KATALOG, artInfo } from '../../../gemeinsam/funktionskatalog'
 import { aktuelleSchritte, kontaktFuerRolleUndGewerk, kontaktName, planlaufName, recalcRun, stepsAusTemplate } from './engine';
 import { aenderungenAufLauf, braucheNachweis, schrittStatusSetzen } from './abschluss';
 import { basisplanFestlegen } from './simulation';
+import { vorgabeFeiertage } from './feiertage';
 import { laufAenderungenProtokollieren } from './protokoll';
 import { uebergabeRegeln } from './mailRegeln';
 import {
@@ -30,6 +31,7 @@ import {
   type Erinnerung,
   type ID,
   type ISODate,
+  type MailRegel,
   type Nachweis,
   type PlanDocument,
   type PlanRun,
@@ -148,6 +150,16 @@ const BLOCK_NAMEN: Record<string, { name: string; zweige: string[] }> = {
   post: { name: 'Postversand', zweige: ['Bau AN', 'BÜW'] },
 };
 
+/**
+ * Vorlage der vorbelegten E-Mail-Regel je Schrittname (sonst „Vorlage
+ * automatisch wählen“): Die Rückmeldung an den Planer nach einer Ablehnung
+ * nennt Prüfschritt, Antwort und Prüfer (Vorlage „Rückmeldung mit
+ * Prüfvermerken“, siehe rueckmeldungVorlage).
+ */
+const VORLAGE_NACH_SCHRITT: Record<string, ID> = {
+  'Rückmeldung an Planer': 'mail-rueckmeldung',
+};
+
 /** Baut aus der Aufstellung einen Workflow mit eindeutigen IDs. */
 function kette(id: string, name: string, beschreibung: string, roh: RohSchritt[]): ProcessTemplate {
   const sid = (code: string | undefined): ID | 'ende' | null => {
@@ -194,8 +206,13 @@ function kette(id: string, name: string, beschreibung: string, roh: RohSchritt[]
   });
 
   // E-Mail an die danach Zuständigen überall, wo die Arbeit an eine andere
-  // Funktion übergeht – bei Entscheidungen je Antwort (siehe uebergabeRegeln)
-  return { id, projectId: null, name, beschreibung, herkunft: 'standard', steps: uebergabeRegeln(steps) };
+  // Funktion übergeht – bei Entscheidungen je Antwort (siehe uebergabeRegeln);
+  // einzelne Schritte mit fester Vorlage (VORLAGE_NACH_SCHRITT)
+  const mitRegeln = uebergabeRegeln(steps).map((s) => {
+    const vorlageId = VORLAGE_NACH_SCHRITT[s.name];
+    return vorlageId ? { ...s, mails: s.mails.map((r) => ({ ...r, vorlageId })) } : s;
+  });
+  return { id, projectId: null, name, beschreibung, herkunft: 'standard', steps: mitRegeln };
 }
 
 /** Fristen als Erfahrungswerte – in der Aufstellung nicht vorgegeben. */
@@ -350,10 +367,14 @@ function streuwert(text: string): string {
  * zählt nicht – es kam erst mit Fassung 6. Die E-Mail-Einstellungen sind die
  * früheren Felder „Nach einer E-Mail fragen“ und Vorlage; seit Daten-Fassung 15
  * (E-Mail-Regeln) gibt es sie nicht mehr, sie zählen dann wie „keine“.
+ * Mit `mitRegeln` (ab Stammdaten-Fassung 7, zusammen mit `mitBloecken`)
+ * zählen zusätzlich das Anliegen der Versandmail und die E-Mail-Regeln der
+ * Schritte und Antworten (wann, an wen, Funktion, Vorlage – ohne Kennungen).
  */
 export function workflowFingerabdruck(
   t: Pick<ProcessTemplate, 'name' | 'beschreibung' | 'steps'>,
   mitBloecken = false,
+  mitRegeln = false,
 ): string {
   const steps = t.steps ?? [];
   const blockStart = (block: ID) => steps.findIndex((x) => x.parallel?.block === block);
@@ -385,9 +406,21 @@ export function workflowFingerabdruck(
             (s.antworten ?? []).map((a) => (a.nacharbeit ? 1 : 0)).join(''),
           ]
         : []),
+      ...(mitRegeln
+        ? [
+            s.versandAnliegen ?? '-',
+            regelnText(s.mails),
+            (s.antworten ?? []).map((a) => regelnText(a.mails)).join(','),
+          ]
+        : []),
     ].join('|');
   });
   return streuwert([(t.name ?? '').trim(), (t.beschreibung ?? '').trim(), ...zeilen].join('\n'));
+}
+
+/** E-Mail-Regeln im Fingerabdruck: Reihenfolge und Inhalt, ohne Kennungen. */
+function regelnText(mails: readonly MailRegel[] | undefined): string {
+  return (mails ?? []).map((r) => `${r.wann}:${r.an}:${(r.roleName ?? '').trim()}:${r.vorlageId ?? ''}`).join(';');
 }
 
 /**
@@ -416,10 +449,33 @@ export const STANDARD_FASSUNG5_FINGERABDRUCK: Record<ID, string> = {
   'tpl-vvbau-ste': '0a0d74703eb137',
 };
 
+/**
+ * Fingerabdrücke der Standard-Workflows in Stammdaten-Fassung 7 (Bezeichnungen
+ * des Funktionskatalogs), berechnet mit `workflowFingerabdruck(t, true, true)`
+ * – also mit Anliegen der Versandmail und E-Mail-Regeln. Je Workflow zwei
+ * Werte: ohne und mit der Vorlage „Rückmeldung mit Prüfvermerken“ an den
+ * Regeln von „Rückmeldung an Planer“ (VORLAGE_NACH_SCHRITT kam innerhalb der
+ * Fassung 7 hinzu). Beide gelten als unverändert; weicht ein gespeicherter
+ * Standard-Workflow von beiden ab, bleibt er beim Wechsel auf Fassung 8 als
+ * eigene Kopie erhalten.
+ */
+export const STANDARD_FASSUNG7_FINGERABDRUCK: Record<ID, readonly string[]> = {
+  'tpl-vvbau-ohne': ['0a2809fe6fdefd', '1ef6a3e0237b1e'],
+  'tpl-vvbau-mit': ['0f120071e9ecc3', '09b682f5b9c97b'],
+  'tpl-vvbau-ste': ['10b90d04c96991', '1a4f4e62ad71fe'],
+};
+
 /* ------------------------------------------------------------------ */
 /* E-Mail-Vorlagen                                                     */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Die mitgelieferten E-Mail-Vorlagen. Sie enden ohne Grußformel und ohne
+ * {{absender}} – Outlook hängt die Signatur selbst an. „Freigabe erteilt“
+ * nennt die Freigabe-Nr. ({{freigabe.nr}}, siehe domain/email.ts). Ändert sich
+ * ein Text hier, stellt `migriere()` (store/storage.ts) vorhandene Vorlagen nur
+ * um, solange ihr Text noch genau einem früher mitgelieferten entspricht.
+ */
 export function standardVorlagen(): EmailTemplate[] {
   return [
     {
@@ -436,10 +492,7 @@ im Projekt „{{projekt}}“ ({{projekt.nummer}}) steht der Prozessschritt „{{
   Ihre Rolle:  {{rolle}}
   Soll-Termin: {{soll}} ({{frist}})
 
-Bitte geben Sie uns bis zum genannten Termin eine kurze Rückmeldung, damit der weitere Planlauf eingehalten werden kann.
-
-Vielen Dank und freundliche Grüße
-{{absender}}`,
+Bitte geben Sie uns bis zum genannten Termin eine kurze Rückmeldung, damit der weitere Planlauf eingehalten werden kann.`,
     },
     {
       id: 'mail-ueberfaellig',
@@ -455,10 +508,7 @@ der Prozessschritt „{{schritt}}“ im Projekt „{{projekt}}“ ({{projekt.num
   Ihre Rolle:  {{rolle}}
   Soll-Termin: {{soll}}
 
-Da der weitere Planlauf hiervon abhängt, bitten wir um Erledigung bis spätestens Ende dieser Woche oder um eine kurze Information, bis wann mit der Rückmeldung zu rechnen ist.
-
-Mit freundlichen Grüßen
-{{absender}}`,
+Da der weitere Planlauf hiervon abhängt, bitten wir um Erledigung bis spätestens Ende dieser Woche oder um eine kurze Information, bis wann mit der Rückmeldung zu rechnen ist.`,
     },
     {
       id: 'mail-freigabe',
@@ -467,10 +517,7 @@ Mit freundlichen Grüßen
       betreff: '[{{projekt.nummer}}] Freigabe: {{plan.nummer}} – {{plan}}',
       text: `{{anrede}}
 
-der Plan {{plan.nummer}} – {{plan}} wurde am {{heute}} freigegeben und kann der Bauausführung zugrunde gelegt werden.
-
-Mit freundlichen Grüßen
-{{absender}}`,
+der Plan {{plan.nummer}} – {{plan}} wurde am {{heute}} mit der Freigabe-Nr. {{freigabe.nr}} freigegeben und kann der Bauausführung zugrunde gelegt werden.`,
     },
     {
       id: 'mail-uebergabe',
@@ -481,14 +528,37 @@ Mit freundlichen Grüßen
 
 anbei erhalten Sie den Plan {{plan.nummer}} – {{plan}} aus dem Planlauf „{{planlauf}}“ zur weiteren Bearbeitung.
 
-Wir bitten um Rückmeldung bis zum {{soll}}.
-
-Mit freundlichen Grüßen
-{{absender}}`,
+Wir bitten um Rückmeldung bis zum {{soll}}.`,
     },
     sammelVorlage(),
     versandVorlage(),
+    rueckmeldungVorlage(),
   ];
+}
+
+/**
+ * Vorlage „Rückmeldung mit Prüfvermerken“: Nach einer Ablehnung (etwa
+ * „Fachprüfung: Nein“) erhält der Planer mit „Rückmeldung an Planer“ Prüfschritt,
+ * Antwort, Prüfer und Datum ({{ausloeser.…}}, siehe ausloeserVon in
+ * domain/email.ts) und den Termin der erneuten Vorlage ({{soll}} des Schritts
+ * „Erneute Vorlage von Planer“). In den mitgelieferten Workflows an „Rückmeldung
+ * an Planer“ hinterlegt (VORLAGE_NACH_SCHRITT); vorhandene Bestände erhalten
+ * mit Daten-Fassung 19 die Vorlage, mit Fassung 20 auch an den E-Mail-Regeln
+ * der Schritte „Rückmeldung an Planer“ ihrer Workflows, die noch keine eigene
+ * Vorlage haben (siehe store/storage.ts).
+ */
+export function rueckmeldungVorlage(): EmailTemplate {
+  return {
+    id: 'mail-rueckmeldung',
+    name: 'Rückmeldung mit Prüfvermerken',
+    anlass: 'uebergabe',
+    betreff: '[{{projekt.nummer}}] Überarbeitung erforderlich: {{plan.nummer}} – {{plan}}',
+    text: `{{anrede}}
+
+im Projekt „{{projekt}}“ ({{projekt.nummer}}) hat der Prozessschritt „{{ausloeser.schritt}}“ für den Plan {{plan.nummer}} – {{plan}} das Ergebnis „{{ausloeser.antwort}}“ ergeben ({{ausloeser.person}}, {{ausloeser.datum}}).
+
+Die Prüfvermerke stellen wir Ihnen mit den geprüften Unterlagen bereit. Bitte arbeiten Sie die Vermerke ein und legen Sie den überarbeiteten Plan bis zum {{soll}} erneut vor.`,
+  };
 }
 
 /**
@@ -518,7 +588,8 @@ Ordnername: ORDNERNAME EINFÜGEN
 
 /**
  * Vorlage der Sammelerinnerung: eine E-Mail je Person mit allen Plänen, deren
- * Schritt bei ihr ansteht ({{liste}}, siehe domain/email.ts).
+ * Schritt bei ihr ansteht ({{liste}}, siehe domain/email.ts) – stets aus einem
+ * Projekt, das der Satz und der Betreff nennen.
  */
 export function sammelVorlage(): EmailTemplate {
   return {
@@ -532,10 +603,7 @@ im Projekt „{{projekt}}“ ({{projekt.nummer}}) stehen bei Ihnen folgende Proz
 
 {{liste}}
 
-Bitte geben Sie uns bis zu den genannten Terminen eine kurze Rückmeldung, damit der weitere Planlauf eingehalten werden kann.
-
-Vielen Dank und freundliche Grüße
-{{absender}}`,
+Bitte geben Sie uns bis zu den genannten Terminen eine kurze Rückmeldung, damit der weitere Planlauf eingehalten werden kann.`,
   };
 }
 
@@ -583,8 +651,10 @@ interface DemoErinnerung {
 
 export function seedData(): AppData {
   const heute = today();
-  /** Arbeitstage relativ zu einem Datum. */
-  const at = (d: ISODate, n: number) => addDays(d, n, true);
+  // Wie jedes neue Projekt mit den Feiertagen des laufenden und der zwei folgenden Jahre
+  const feiertage = vorgabeFeiertage(heute);
+  /** Arbeitstage relativ zu einem Datum – mit den Feiertagen des Projekts. */
+  const at = (d: ISODate, n: number) => addDays(d, n, true, feiertage);
   const projectId = zufallsId('prj');
   const rollen = projektRollen(projectId);
   /**
@@ -596,7 +666,7 @@ export function seedData(): AppData {
 
   // Starttermine der Planläufe – so gewählt, dass die Läufe heute an der gewünschten Stelle stehen
   // (gezählt ab dem letzten Arbeitstag, damit die Überfälligkeit auch am Wochenende stimmt)
-  const bezug = istArbeitstag(heute) ? heute : at(heute, -1);
+  const bezug = istArbeitstag(heute, feiertage) ? heute : at(heute, -1);
   const start = {
     pruefblock: at(bezug, -47),
     nachreichung: at(bezug, -33),
@@ -628,7 +698,7 @@ export function seedData(): AppData {
     settings: {
       erinnerungVorlaufTage: 5,
       fristenInArbeitstagen: true,
-      feiertage: [],
+      feiertage,
       absenderName: 'Planlaufmanagement Nordkreuz',
       absenderEmail: 'planlauf@example.de',
     },
@@ -671,7 +741,7 @@ export function seedData(): AppData {
   // Planpaket – reines Ordnungsmerkmal, ohne eigenen Planlauf
   const paket = eintrag({ kind: 'paket', parentId: null, paketId: null, nummer: 'PP-Nordkanal', titel: 'Eisenbahnüberführung Nordkanal', index: '', gewerk: 'KIB', planungsphase: 'Ausführungsplanung', eingangSoll: null, datum: null, bemerkung: 'Bündelt die Unterlagen zum Bauwerk' });
   // Planverzeichnis mit eigenem Planlauf; die Pläne laufen darin mit
-  const verzeichnis = eintrag({ kind: 'verzeichnis', parentId: null, paketId: paket.id, nummer: 'NK-KIB-PV-001', titel: 'Planverzeichnis Überbau', index: 'C', gewerk: 'KIB', planungsphase: 'Ausführungsplanung', eingangSoll: at(start.pruefblock, 10), datum: start.pruefblock, bemerkung: '' });
+  const verzeichnis = eintrag({ kind: 'verzeichnis', parentId: null, paketId: paket.id, nummer: 'NK-KIB-PLV-001', titel: 'Planverzeichnis Überbau', index: 'C', gewerk: 'KIB', planungsphase: 'Ausführungsplanung', eingangSoll: at(start.pruefblock, 10), datum: start.pruefblock, bemerkung: '' });
   const plan = (nummer: string, titel: string, d: Partial<PlanDocument>) =>
     eintrag({ kind: 'plan', parentId: null, paketId: null, nummer, titel, index: '', gewerk: 'KIB', planungsphase: 'Ausführungsplanung', eingangSoll: null, datum: null, bemerkung: '', ...d });
   const grundriss = plan('NK-KIB-EÜ-001-GR', 'Grundriss Überbau', { parentId: verzeichnis.id, paketId: paket.id, index: 'C', eingangSoll: verzeichnis.eingangSoll });
@@ -683,7 +753,7 @@ export function seedData(): AppData {
   // Zwei Pläne warten auf den Versand an die BVB (Versandmail „Versand“)
   const lager = plan('NK-KIB-EÜ-003', 'Lager und Fahrbahnübergänge', { paketId: paket.id, index: 'A', eingangSoll: at(start.versand, 10) });
   const entwaesserung = plan('NK-KIB-EÜ-004', 'Entwässerung Überbau', { paketId: paket.id, index: 'A', eingangSoll: at(start.versand, 10) });
-  const verkehrsanlagen = eintrag({ kind: 'verzeichnis', parentId: null, paketId: null, nummer: 'NK-VA-PV-001', titel: 'Planverzeichnis Verkehrsanlagen', index: '02', gewerk: 'VA', planungsphase: 'Entwurfsplanung', eingangSoll: at(heute, 22), datum: null, bemerkung: 'Eingang angekündigt' });
+  const verkehrsanlagen = eintrag({ kind: 'verzeichnis', parentId: null, paketId: null, nummer: 'NK-VA-PLV-001', titel: 'Planverzeichnis Verkehrsanlagen', index: '02', gewerk: 'VA', planungsphase: 'Entwurfsplanung', eingangSoll: at(heute, 22), datum: null, bemerkung: 'Eingang angekündigt' });
 
   const data: AppData = {
     version: DATEN_VERSION,
@@ -821,7 +891,7 @@ export function seedData(): AppData {
       ],
       [
         { schritt: 'Fachprüfung', tage: -8, anlass: 'erinnerung', weg: 'outlook' },
-        { schritt: 'Fachprüfung', tage: -1, anlass: 'ueberfaellig', weg: 'web' },
+        { schritt: 'Fachprüfung', tage: -1, anlass: 'ueberfaellig', weg: 'outlook' },
       ],
     ),
     // Nachreichung: die Fachprüfung verlangt Unterlagen nach

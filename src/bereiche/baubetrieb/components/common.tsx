@@ -124,8 +124,9 @@ export function SachstandKompakt({ anmeldung }: { anmeldung: Pick<Anmeldung, 've
 }
 
 /**
- * „Status ändern“ – wie der Erledigt-Haken im Planlaufmanagement: ein Haken;
- * hat der Status nur einen möglichen Nachfolger, wählt ihn der Haken direkt,
+ * „Status ändern“ – ein Haken mit demselben Zeichen wie der Erledigt-Haken im
+ * Planlaufmanagement (der dort aber stets nach Antwort und Tag fragt): hat der
+ * Status nur einen möglichen Nachfolger, wählt ihn der Haken direkt,
  * sonst öffnet er ein kleines Menü mit den möglichen Nachfolgern (wie bei
  * parallelen Schritten im Planlauf). Den Wechsel selbst bestätigt danach der
  * Dialog des Statuswechsels.

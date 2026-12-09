@@ -1,8 +1,7 @@
 /**
  * Plancodierung des Pflichtenhefts (Anlage „Plancodierungsschema“): Kategorien
- * mit ihren Katalogen, die mitgelieferte Vorlage, die Prüfung einer
- * Plancodierung gegen das Schema und die Druckfassung. Reine Funktionen, ohne
- * React.
+ * mit ihren Katalogen, die mitgelieferte Vorlage, die Druckfassung und der
+ * Vergleich der Codierungen in der Planliste. Reine Funktionen, ohne React.
  *
  * Kataloge: Die Einträge einer Kategorie stehen als Zeilen
  * „Code<Tab>Bezeichnung“ – so kommen sie beim Einfügen aus Excel an –, ebenso
@@ -13,21 +12,24 @@
  * „weitere Firmen nach Abstimmung mit PLM“); ebenso eine Zeile, die mit einem
  * Tabulator beginnt.
  *
- * Prüfung (`plancodePruefen`): Zulässig sind nur Buchstaben ohne Umlaute,
- * Ziffern, „-“ und „_“; die Endung „.pdf“ zählt nicht mit. „_“ trennt die
- * Kategorien – ihre Zahl muss stimmen; fehlt nur die letzte und ist sie der
- * Index, gilt der Code ebenfalls (die Planliste führt den Index in einem
- * eigenen Feld). Jede Stelle wird nach der Art ihrer Kategorie geprüft
- * (`kategorieArt`, erkannt am Namen): die laufende Nummer auf ihre Ziffern, der
- * Index auf „-“ bzw. Kleinbuchstaben und Ziffern, jede andere gegen ihren
- * Katalog – nur wenn er Codes enthält. Gliederung mit „-“: Steht der ganze Wert
- * nicht im Katalog, genügt der Teil vor dem ersten „-“ (etwa „BSTG-1“ für
- * Bahnsteig 1); was dahinter steht, ist frei. Ein Code mit „n“ als Platzhalter
- * („RHnn“ – „Rahmenblock Nr. nn“, an „Nr.“ in der Bezeichnung erkannt) gilt für
- * jede Ziffernfolge an dieser Stelle.
+ * Regeln je Stelle (`pruefRegelText`, nur als Text im Editor): Die Art einer
+ * Kategorie (`kategorieArt`, erkannt am Namen) sagt, was an der Stelle steht –
+ * die laufende Nummer (Ziffern), der Index („-“ bzw. Kleinbuchstaben und
+ * Ziffern) oder ein Code aus ihrem Katalog, dahinter eine Gliederung mit „-“.
+ * Gegen das Schema geprüft wird eine Codierung der Planliste nicht.
+ *
+ * Codierungen der Planliste: Verglichen werden Pläne und Planverzeichnisse
+ * (`codierungGeprueft`) – in der Planliste (Zahl, Filter „Codierung mehrfach
+ * vergeben“), live im Eintragsdialog und in der Vorschau des Excel-Imports.
+ * Dieselbe Codierung erkennt `codierungSchluessel` (ohne
+ * Groß-/Kleinschreibung und „.pdf“); `gleicheCodierung` nennt die Einträge,
+ * die sie schon tragen – für einen Eintrag (Eintragsdialog, Kurzdialog „Neues
+ * Planverzeichnis“); `codierungsGruppen` beantwortet dieselbe Frage für alle
+ * Einträge der Planliste bzw. alle Zeilen des Imports mit einmal gruppierten
+ * Einträgen.
  */
 import { html } from '../../../shared/print';
-import type { CodierungsKategorie, Plancodierung } from './types';
+import type { CodierungsKategorie, DocumentKind, PlanDocument, Plancodierung } from './types';
 
 /* ------------------------------------------------------------------ */
 /* Kataloge lesen                                                      */
@@ -120,7 +122,7 @@ export function eintraegeSchreiben(zeilen: readonly CodierungsZeile[]): string {
 /* ------------------------------------------------------------------ */
 
 /**
- * Wie eine Stelle des Codes geprüft wird – erkannt am Namen der Kategorie:
+ * Was an einer Stelle des Codes steht – erkannt am Namen der Kategorie:
  * „Index“ bzw. „Revision“ ist der Index, „Nummer“, „Nr.“ oder „lfd.“ (als
  * eigenes Wort, also nicht „Bahnhofsnummer“) die laufende Nummer, alles andere
  * ein Katalog.
@@ -140,13 +142,9 @@ function nummernStellen(k: CodierungsKategorie): number {
   return /^\d+$/.test(b) ? b.length : 4;
 }
 
-/** Codes eines Katalogs, für die Prüfung aufbereitet. */
+/** Codes eines Katalogs, aufbereitet für Editor und Platzhalter. */
 interface Katalog {
   codes: Set<string>;
-  /** Kleingeschriebener Code → Schreibweise im Katalog (für den Hinweis). */
-  klein: Map<string, string>;
-  /** Codes mit Platzhalter für eine Nummer („RHnn“). */
-  muster: RegExp[];
   gruppen: number;
 }
 
@@ -156,40 +154,33 @@ const katalogSpeicher = new WeakMap<CodierungsKategorie, Katalog>();
 function katalogVon(k: CodierungsKategorie): Katalog {
   const vorhanden = katalogSpeicher.get(k);
   if (vorhanden) return vorhanden;
-  const katalog: Katalog = { codes: new Set(), klein: new Map(), muster: [], gruppen: 0 };
+  const katalog: Katalog = { codes: new Set(), gruppen: 0 };
   for (const z of eintraegeLesen(k.eintraege)) {
     if (z.art === 'gruppe') {
       katalog.gruppen++;
       continue;
     }
-    if (!z.code) continue;
-    katalog.codes.add(z.code);
-    if (!katalog.klein.has(z.code.toLowerCase())) katalog.klein.set(z.code.toLowerCase(), z.code);
-    // „RHnn – Rahmenblock Nr. nn“: Die „n“ am Ende stehen für eine Nummer.
-    const platzhalter = /^([A-Za-z0-9_-]+?)n+$/.exec(z.code);
-    if (platzhalter && /\bNr\.?\s*n+\b/i.test(z.bezeichnung)) {
-      katalog.muster.push(new RegExp(`^${platzhalter[1]}\\d+$`));
-    }
+    if (z.code) katalog.codes.add(z.code);
   }
   katalogSpeicher.set(k, katalog);
   return katalog;
 }
 
-/** Kurzbeschreibung des Katalogs und seiner Prüfung – für den Editor. */
+/** Kurzbeschreibung des Katalogs und seiner Regel – für den Editor (geprüft wird sie nicht). */
 export function pruefRegelText(k: CodierungsKategorie): string {
   const art = kategorieArt(k);
-  if (art === 'nummer') return `Prüfung: ${nummernStellen(k)} Ziffern (laufende Nummer, Stellenzahl aus dem Beispiel)`;
-  if (art === 'index') return 'Prüfung: „-“ oder Kleinbuchstaben und Ziffern (Index)';
+  if (art === 'nummer') return `Regel: ${nummernStellen(k)} Ziffern (laufende Nummer, Stellenzahl aus dem Beispiel)`;
+  if (art === 'index') return 'Regel: „-“ oder Kleinbuchstaben und Ziffern (Index)';
   const { codes, gruppen } = katalogVon(k);
-  if (codes.size === 0) return 'Ohne Codes – diese Stelle wird nicht geprüft';
+  if (codes.size === 0) return 'Ohne Codes – diese Stelle ist frei';
   const umfang = `${codes.size} ${codes.size === 1 ? 'Code' : 'Codes'}${
     gruppen > 0 ? ` in ${gruppen} ${gruppen === 1 ? 'Gruppe' : 'Gruppen'}` : ''
   }`;
-  return `${umfang} · Prüfung: Code aus der Liste, Gliederung mit „-“ dahinter zulässig`;
+  return `${umfang} · Regel: Code aus der Liste, Gliederung mit „-“ dahinter zulässig`;
 }
 
 /* ------------------------------------------------------------------ */
-/* Beispiel und Prüfung                                                */
+/* Beispiel                                                            */
 /* ------------------------------------------------------------------ */
 
 /** Beispielcode aus den Beispielen der Kategorien, etwa „THZ_AP_EuC_KIB_BD_BWP_0001_-.pdf“. */
@@ -198,78 +189,89 @@ export function beispielCode(pc: Plancodierung, mitEndung = true): string {
   return mitEndung && code ? `${code}.pdf` : code;
 }
 
-function zeichenName(z: string): string {
-  if (z === ' ') return 'Leerzeichen';
-  if (z === '\t') return 'Tabulator';
-  return `„${z}“`;
+/**
+ * Beispielcode als Platzhalter im Eintragsdialog, ohne Endung. Für ein
+ * Planverzeichnis steht in der Kategorie „Planart“ „PLV“, wenn ihr Katalog den
+ * Code führt – das Beispiel des Schemas ist ein Plan („BWP“).
+ */
+export function beispielCodeFuer(pc: Plancodierung, kind: DocumentKind): string {
+  return pc.kategorien
+    .map((k) => {
+      if (kind === 'verzeichnis' && /\bplanart\b/i.test(k.name) && katalogVon(k).codes.has('PLV')) return 'PLV';
+      return k.beispiel.trim() || '…';
+    })
+    .join('_');
 }
 
-function kategorieText(k: CodierungsKategorie, i: number): string {
-  return `Kategorie ${i + 1}${k.name.trim() ? ` (${k.name.trim()})` : ''}`;
+/* ------------------------------------------------------------------ */
+/* Codierungen der Planliste                                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Wird die Codierung eines Eintrags auf Doppelung geprüft? Pläne und
+ * Planverzeichnisse; ein Planpaket trägt ein freies Kurzzeichen.
+ */
+export function codierungGeprueft(kind: DocumentKind): boolean {
+  return kind !== 'paket';
 }
 
-/** Prüft eine Stelle des Codes; liefert den Hinweis oder `null`. */
-function stellePruefen(wert: string, k: CodierungsKategorie, i: number): string | null {
-  const wo = kategorieText(k, i);
-  if (!wert) return `${wo} ist leer.`;
-  const art = kategorieArt(k);
-  if (art === 'nummer') {
-    const stellen = nummernStellen(k);
-    return new RegExp(`^\\d{${stellen}}$`).test(wert)
-      ? null
-      : `${wo}: „${wert}“ – erwartet werden ${stellen} Ziffern, etwa „${'1'.padStart(stellen, '0')}“.`;
-  }
-  if (art === 'index') {
-    return /^(-|[a-z0-9]+)$/.test(wert)
-      ? null
-      : `${wo}: „${wert}“ – erwartet wird „-“ oder Kleinbuchstaben und Ziffern (a, b, c …).`;
-  }
-  const katalog = katalogVon(k);
-  if (katalog.codes.size === 0) return null;
-  const bekannt = (c: string) => katalog.codes.has(c) || katalog.muster.some((m) => m.test(c));
-  if (bekannt(wert)) return null;
-  // Gliederung innerhalb der Kategorie: Es genügt der Code vor dem ersten „-“.
-  const strich = wert.indexOf('-');
-  const stamm = strich > 0 ? wert.slice(0, strich) : '';
-  if (stamm && bekannt(stamm)) return null;
-  const schreibweise = katalog.klein.get(wert.toLowerCase()) ?? (stamm ? katalog.klein.get(stamm.toLowerCase()) : undefined);
-  if (schreibweise) return `${wo}: „${wert}“ – im Katalog „${schreibweise}“.`;
-  return stamm
-    ? `${wo}: „${wert}“ – weder „${wert}“ noch „${stamm}“ steht im Katalog.`
-    : `${wo}: „${wert}“ steht nicht im Katalog.`;
+/** Gibt die Plancodierung ein Schema vor (mindestens eine Kategorie)? */
+export function hatSchema(pc: Plancodierung | undefined): pc is Plancodierung {
+  return Boolean(pc && pc.kategorien.length > 0);
 }
 
 /**
- * Prüft eine Plancodierung gegen das Schema; liefert die Hinweise, leer =
- * in Ordnung. Regeln siehe Kopf der Datei.
+ * Schlüssel einer Codierung für den Vergleich: ohne Leerzeichen am Rand, ohne
+ * „.pdf“ (samt Leerzeichen davor – „NK-KIB-PLV-001 .PDF“ ist „nk-kib-plv-001“),
+ * ohne Groß-/Kleinschreibung.
  */
-export function plancodePruefen(nummer: string, pc: Plancodierung): string[] {
-  const hinweise: string[] = [];
-  const code = nummer.trim().replace(/\.pdf$/i, '');
-  if (!code) return hinweise;
+export function codierungSchluessel(nummer: string): string {
+  return nummer.trim().replace(/\s*\.pdf$/i, '').toLowerCase();
+}
 
-  const unzulaessig = [...new Set(code.replace(/[A-Za-z0-9_-]/g, ''))];
-  if (unzulaessig.length > 0) {
-    hinweise.push(
-      `Unzulässige Zeichen: ${unzulaessig.map(zeichenName).join(', ')} – erlaubt sind Buchstaben ohne Umlaute, Ziffern, „-“ und „_“.`,
-    );
-  }
+/**
+ * Andere Pläne und Planverzeichnisse, die dieselbe Codierung tragen
+ * (`codierungSchluessel`) – leer bei einem Planpaket und ohne Codierung. Für
+ * den Hinweis „mehrfach vergeben“ in der Planliste und die Warnung im
+ * Eintragsdialog; ein neuer Index ist kein neuer Eintrag.
+ */
+export function gleicheCodierung<T extends Pick<PlanDocument, 'id' | 'kind' | 'nummer'>>(
+  eintrag: { id?: string; kind: DocumentKind; nummer: string },
+  eintraege: readonly T[],
+): T[] {
+  const schluessel = codierungSchluessel(eintrag.nummer);
+  if (!schluessel || !codierungGeprueft(eintrag.kind)) return [];
+  return eintraege.filter(
+    (d) => d.id !== eintrag.id && codierungGeprueft(d.kind) && codierungSchluessel(d.nummer) === schluessel,
+  );
+}
 
-  const kategorien = pc.kategorien;
-  if (kategorien.length === 0) return hinweise;
-  const teile = code.split('_');
-  const indexZuletzt = kategorien.length > 1 && kategorieArt(kategorien[kategorien.length - 1]) === 'index';
-  const ohneIndex = indexZuletzt && teile.length === kategorien.length - 1;
-  if (teile.length !== kategorien.length && !ohneIndex) {
-    const zahl = indexZuletzt ? `${kategorien.length} (ohne Index ${kategorien.length - 1})` : `${kategorien.length}`;
-    hinweise.push(`${teile.length} statt ${zahl} Kategorien – getrennt durch „_“, etwa „${beispielCode(pc, false)}“.`);
-    return hinweise;
+/**
+ * `gleicheCodierung` für viele Einträge auf einmal: gruppiert `eintraege`
+ * einmal nach `codierungSchluessel` (nur Pläne und Planverzeichnisse, ohne
+ * leere Codierung) und liefert eine Suche, die für jeden Eintrag dasselbe
+ * ergibt wie `gleicheCodierung(eintrag, eintraege)` – in derselben
+ * Reihenfolge, ohne den Eintrag selbst. Je Eintrag alle zu durchsuchen wäre
+ * quadratisch; die Planliste fragt bei jedem Zeichnen jeden Eintrag, der
+ * Import jede Zeile.
+ */
+export function codierungsGruppen<T extends Pick<PlanDocument, 'id' | 'kind' | 'nummer'>>(
+  eintraege: readonly T[],
+): (eintrag: { id?: string; kind: DocumentKind; nummer: string }) => T[] {
+  const gruppen = new Map<string, T[]>();
+  for (const d of eintraege) {
+    if (!codierungGeprueft(d.kind)) continue;
+    const schluessel = codierungSchluessel(d.nummer);
+    if (!schluessel) continue;
+    const gruppe = gruppen.get(schluessel);
+    if (gruppe) gruppe.push(d);
+    else gruppen.set(schluessel, [d]);
   }
-  teile.forEach((teil, i) => {
-    const hinweis = stellePruefen(teil, kategorien[i], i);
-    if (hinweis) hinweise.push(hinweis);
-  });
-  return hinweise;
+  return (eintrag) => {
+    if (!codierungGeprueft(eintrag.kind)) return [];
+    const gruppe = gruppen.get(codierungSchluessel(eintrag.nummer));
+    return gruppe ? gruppe.filter((d) => d.id !== eintrag.id) : [];
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -387,7 +389,7 @@ const PLANART: Vorlage = [
   ['EB', 'Erläuterungsbericht'],
   ['Li', 'Liste'],
   ['MO', 'Montageplan'],
-  ['PV', 'Planverzeichnis'],
+  ['PLV', 'Planverzeichnis'],
   ['SM', 'Schema'],
   ['TB', 'technischer Bericht'],
   ['TDB', 'Technisches Datenblatt'],
@@ -417,7 +419,7 @@ const PLANART: Vorlage = [
   ['LRB', 'Leerrohrplan'],
   ['LS', 'Längsschnitt'],
   ['PB', 'Pfahlbewehrung'],
-  ['PV', 'Planverzeichnis'],
+  ['PLV', 'Planverzeichnis'],
   ['QP', 'Querprofil'],
   ['QS', 'Querschnitt'],
   ['RB', 'Rückbau'],
@@ -437,7 +439,7 @@ const PLANART: Vorlage = [
   ['WVP', 'Weichenverlegeplan'],
   ['WZ', 'Werkstattzeichnung'],
   'EEA 50Hz',
-  ['PV', 'Planverzeichnis'],
+  ['PLV', 'Planverzeichnis'],
   ['EeaE', 'Erdungsplan'],
   ['EeaH', 'Hauptverteilung Niederspannungsanlagen'],
   ['EeaI', 'Installationsplan'],
@@ -461,7 +463,7 @@ const PLANART: Vorlage = [
   ['SVP', 'Stromversorgungsplan'],
   ['ULS', 'Berechnung Überlastschutz'],
   'LST',
-  ['PV', 'Planverzeichnis'],
+  ['PLV', 'Planverzeichnis'],
   ['BSB', 'Blockschaltbild'],
   ['DWT', 'Durchrutschwegtabelle'],
   ['ET', 'Erdungstabelle'],
@@ -488,7 +490,7 @@ const PLANART: Vorlage = [
   ['WZT', 'Weichenzusatztabelle'],
   ['ZST', 'Zugfahrstraßentabelle'],
   'OLA',
-  ['PV', 'Planverzeichnis'],
+  ['PLV', 'Planverzeichnis'],
   ['EbsA', 'Absenkung'],
   ['EbsE', 'Bahnstromrückführung/Schutzerdung'],
   ['EbsH', 'Höhenplan'],
@@ -500,7 +502,7 @@ const PLANART: Vorlage = [
   ['EbsU', 'Übersichtsplan mit Schaltanweisung'],
   ['EbsX', 'Sonderzeichnung'],
   'TK',
-  ['PV', 'Planverzeichnis'],
+  ['PLV', 'Planverzeichnis'],
   ['Tkag', 'Gestell-/Verteiler-/Schrankbelegungsplan Tk'],
   ['Tkap', 'Aufstellungsplan Tk'],
   ['Tkee', 'Erdungsplan Tk'],
@@ -520,8 +522,10 @@ export const PLANCODIERUNG_HINWEIS =
 /**
  * Mitgelieferte Plancodierung nach dem Muster eines Pflichtenhefts (Anlage
  * 11.2, Beispiel „THZ_AP_EuC_KIB_BD_BWP_0001_-.pdf“): acht Kategorien. Der
- * Katalog „Projekt“ ist projektbezogen und bleibt leer; sein Beispiel ist das
- * übergebene Kürzel der Betriebsstelle, sonst „THZ“ aus dem Muster.
+ * Katalog „Projekt“ ist projektbezogen und bleibt leer; sein Beispiel ist der
+ * übergebene Code des Projekts. Ohne ihn bleibt es leer – Kette und
+ * Druckfassung zeigen dort „…“, kein fremder Code aus dem Muster; den Code
+ * nennt der Anwender (`projektCodeFehlt`).
  */
 export function standardPlancodierung(neueId: (p: string) => string, projektKuerzel = ''): Plancodierung {
   const kategorie = (name: string, beispiel: string, eintraege: Vorlage): CodierungsKategorie => ({
@@ -532,7 +536,7 @@ export function standardPlancodierung(neueId: (p: string) => string, projektKuer
   });
   return {
     kategorien: [
-      kategorie('Projekt', projektKuerzel.trim() || 'THZ', []),
+      kategorie('Projekt', projektKuerzel.trim(), []),
       kategorie('Planungsphase', 'AP', PLANUNGSPHASE),
       kategorie('Planersteller', 'EuC', PLANERSTELLER),
       kategorie('Planungsfachbereich', 'KIB', PLANUNGSFACHBEREICH),
@@ -548,6 +552,34 @@ export function standardPlancodierung(neueId: (p: string) => string, projektKuer
   };
 }
 
+/**
+ * Code des Projekts im Muster-Pflichtenheft. Frühere Fassungen setzten ihn als
+ * Beispiel der Kategorie „Projekt“ ein, wenn der Assistent keinen Code bekam.
+ */
+export const MUSTER_PROJEKTCODE = 'THZ';
+
+/**
+ * Die Kategorie „Projekt“ – die Stelle für den Code des Projekts, den der
+ * Anwender nennt. Der Editor zeigt in ihrem Feld „Beispiel“ deshalb keinen
+ * Beispielcode als Platzhalter.
+ */
+export function istProjektKategorie(k: Pick<CodierungsKategorie, 'name'>): boolean {
+  return k.name.trim().toLowerCase() === 'projekt';
+}
+
+/**
+ * Fehlt der Code des Projekts? Die Kategorie „Projekt“ hat keinen Code im
+ * Katalog und kein Beispiel (`fehlt`) oder als Beispiel nur „THZ“ aus dem
+ * Muster (`muster` – Pflichtenhefte aus früheren Fassungen; ein Projekt mit
+ * diesem Kürzel trüge es auch im Katalog). Ohne Kategorie „Projekt“ `null`.
+ */
+export function projektCodeFehlt(pc: Plancodierung): { kategorie: CodierungsKategorie; grund: 'fehlt' | 'muster' } | null {
+  const kategorie = pc.kategorien.find(istProjektKategorie);
+  if (!kategorie || katalogVon(kategorie).codes.size > 0) return null;
+  const beispiel = kategorie.beispiel.trim();
+  if (!beispiel) return { kategorie, grund: 'fehlt' };
+  return beispiel === MUSTER_PROJEKTCODE ? { kategorie, grund: 'muster' } : null;
+}
 
 /* ------------------------------------------------------------------ */
 /* Druckfassung                                                        */

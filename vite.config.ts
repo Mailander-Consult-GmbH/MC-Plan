@@ -28,6 +28,23 @@ export default defineConfig(({ mode }) => {
           this.emitFile({ type: 'asset', fileName: 'fassung.json', source: JSON.stringify(fassung) });
         },
       },
+      {
+        // Programmdateien dieses Builds (assets/…) als `dateien.json`: Der Service Worker
+        // (public/sw.js) legt sie gleich beim ersten Aufruf ab – ohne die Liste kämen sie erst
+        // beim zweiten Aufruf in seinen Cache, und KaPlan startete erst danach ohne Netz.
+        // Nach allen anderen Plugins, damit die Liste vollständig ist.
+        name: 'kaplan-dateien',
+        apply: 'build',
+        generateBundle: {
+          order: 'post',
+          handler(_optionen, bundle) {
+            const dateien = Object.keys(bundle)
+              .filter((name) => name.startsWith('assets/'))
+              .sort();
+            this.emitFile({ type: 'asset', fileName: 'dateien.json', source: JSON.stringify({ fassung: fassung.id, dateien }) });
+          },
+        },
+      },
     ],
     server: { port: 5173, host: true },
   };

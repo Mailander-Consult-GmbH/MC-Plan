@@ -29,7 +29,9 @@ export function ProjektDetail({
   navigate: (r: Route) => void;
 }) {
   const gotoTab = (t: ProjektTab) => navigate({ view: 'projekt', projectId: project.id, tab: t });
-  const oeffneLauf = (runId: string) => navigate({ view: 'planlauf', projectId: project.id, runId });
+  // Aus der Planliste geöffnet, führt „Zurück“ im Planlauf wieder dorthin – sonst in den Reiter „Planläufe“
+  const oeffneLauf = (runId: string) =>
+    navigate({ view: 'planlauf', projectId: project.id, runId, von: tab === 'plaene' ? 'plaene' : undefined });
 
   return (
     <div className="stack">

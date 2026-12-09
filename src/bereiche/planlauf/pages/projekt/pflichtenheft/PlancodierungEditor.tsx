@@ -3,19 +3,19 @@
  *
  * Oben steht der Aufbau des Codes als Kette: je Kategorie ein farbiges Glied
  * mit ihrem Beispiel, dazwischen „_“, am Ende „.pdf“. Ein Klick wählt die
- * Kategorie; darunter steht sie in einer grauen Kachel – Name, Beispiel, wie
- * die Stelle geprüft wird (`pruefRegelText`), Verschieben und Entfernen – mit
+ * Kategorie; darunter steht sie in einer grauen Kachel – Name, Beispiel, die
+ * Regel der Stelle (`pruefRegelText`), Verschieben und Entfernen – mit
  * ihrem Katalog als Liste (`CodierungsKatalog`) oder, zum Einfügen aus Excel,
  * als Text. Zuletzt der Hinweis unter dem Schema.
  *
- * Gespeichert bleibt das Format der Prüfung und der Druckfassung
+ * Gespeichert bleibt das Format der Druckfassung
  * (domain/plancodierung.ts): die Einträge einer Kategorie als Text. Eingaben
  * gehen verzögert an `onChange` (`useEntwurf`), weil jede Änderung den ganzen
  * Bestand schreibt; Anlegen, Verschieben und Entfernen sofort.
  */
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { beispielCode, eintraegeLesen, pruefRegelText, standardPlancodierung } from '../../../domain/plancodierung';
+import { beispielCode, eintraegeLesen, istProjektKategorie, pruefRegelText, standardPlancodierung } from '../../../domain/plancodierung';
 import type { CodierungsKategorie, Plancodierung } from '../../../domain/types';
 import { ConfirmDialog, Field, Segmented, TextArea, TextInput } from '../../../../../shared/ui';
 import { Icon } from '../../../../../shared/icons';
@@ -307,7 +307,7 @@ const CodeKette = memo(function CodeKette({
   );
 });
 
-/** Die gewählte Kategorie: Kopf, Name und Beispiel, Prüfregel und Katalog. */
+/** Die gewählte Kategorie: Kopf, Name und Beispiel, Regel und Katalog. */
 function KategorieKachel({
   k,
   index,
@@ -408,7 +408,8 @@ function KategorieKachel({
             <TextInput
               value={k.beispiel}
               onChange={(v) => onAendern({ beispiel: v })}
-              placeholder="BWP"
+              // Den Code des Projekts nennt der Anwender – dort kein fremder Code als Muster
+              placeholder={istProjektKategorie(k) ? 'Code' : 'BWP'}
               aria-label={`Beispiel der ${index + 1}. Kategorie`}
               spellCheck={false}
             />

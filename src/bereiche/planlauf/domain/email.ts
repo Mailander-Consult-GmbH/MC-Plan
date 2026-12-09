@@ -2,9 +2,10 @@
  * Aufbereitung vorgefertigter E-Mails aus den Projektvorlagen.
  * Platzhalter werden im Format {{schluessel}} ersetzt.
  */
-import { formatDate, relativeLabel, today } from '../../../shared/dates';
-import { tageText, verzugBisHeute, zeitrahmen } from './nachweis';
-import { aktuelleSchritte, istErledigt, massgeblicheAntwort, verfolgen } from './ablauf';
+import { formatDate, today } from '../../../shared/dates';
+import { relativText, tageText, verzugBisHeute, zeitrahmen } from './zaehlweise';
+import { aktuelleSchritte, istErledigt, massgeblicheAntwort, nachfolger, strukturVon, verfolgen, zielVon } from './ablauf';
+import { kontaktName } from './engine';
 import { mitlaufendePlaene, paketVon } from './uebersicht';
 import {
   VERSAND_ANLIEGEN_LABEL,
@@ -56,19 +57,49 @@ export const PLATZHALTER: Platzhalter[] = [
   P('rolle', 'Funktion', 'empfaenger', 'Funktion im Prozessschritt', 'Fachplaner'),
   P('projekt', 'Projekt', 'plan', 'Projektname', 'Ausbaustrecke Nordkreuz'),
   P('projekt.nummer', 'Projektnummer', 'plan', 'Projektnummer', '2026-014'),
+  P(
+    'projekte',
+    'Projekt mit Nummer',
+    'plan',
+    '„im Projekt „Name“ (Nummer)“ – ohne Nummer nur mit dem Namen',
+    'im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)',
+  ),
   P('plan', 'Plantitel', 'plan', 'Titel von Plan / Paket / Verzeichnis', 'Planverzeichnis Überbau'),
-  P('plan.nummer', 'Plannummer', 'plan', 'Plannummer', 'NK-KIB-PV-001'),
+  P('plan.nummer', 'Plannummer', 'plan', 'Plannummer', 'NK-KIB-PLV-001'),
   P('plan.index', 'Planindex', 'plan', 'Planindex', 'C'),
   P('plan.gewerk', 'Gewerk', 'plan', 'Gewerk des Plans', 'KIB'),
   P('plan.phase', 'Planungsphase', 'plan', 'Planungsphase', 'Ausführungsplanung'),
-  P('planlauf', 'Planlauf', 'plan', 'Bezeichnung des Planlaufs', 'Planlauf NK-KIB-PV-001'),
+  P('planlauf', 'Planlauf', 'plan', 'Bezeichnung des Planlaufs', 'Planlauf NK-KIB-PLV-001'),
   P('schritt', 'Schritt', 'plan', 'Name des Prozessschritts', 'Fachprüfung'),
   P('antwort', 'Antwort', 'plan', 'Entscheidung: die gewählte Antwort, z.B. „Nein“ (sonst leer)', 'Ja'),
+  P(
+    'freigabe.nr',
+    'Freigabe-Nr.',
+    'plan',
+    'Die beim Erledigen der Freigabe erfasste Nummer (Schritt mit Nachweis „Freigabe-Nr.“, zustimmende Antwort; ohne Nummer „[Freigabe-Nr. fehlt]“)',
+    'FG-2026-117',
+  ),
+  P(
+    'ausloeser.schritt',
+    'Auslöser: Schritt',
+    'plan',
+    'Die Entscheidung, über die der Planlauf an diesen Schritt kam – etwa die Fachprüfung vor „Rückmeldung an Planer“ (ohne eine solche „[Auslöser fehlt]“)',
+    'Fachprüfung',
+  ),
+  P('ausloeser.antwort', 'Auslöser: Antwort', 'plan', 'Die dort gewählte Antwort, z.B. „Nein“', 'Nein'),
+  P(
+    'ausloeser.person',
+    'Auslöser: Person',
+    'plan',
+    'Wer die Entscheidung bearbeitet hat (ohne Person die Funktion), z.B. die Prüferin',
+    'Yuki Tanaka',
+  ),
   P('soll', 'Soll-Termin', 'termine', 'Soll-Termin, z.B. 14.03.2026', '30.09.2026'),
-  P('frist', 'Frist', 'termine', 'Relative Frist, z.B. „in 3 Tagen“', 'in 5 Tagen'),
+  P('frist', 'Frist', 'termine', 'Abstand zum Soll in Arbeitstagen, z.B. „in 3 Arbeitstagen“ oder „5 Arbeitstage überfällig“', 'in 5 Arbeitstagen'),
   P('verzug', 'Verzug', 'termine', 'Verzug mit Einheit, z.B. „5 Arbeitstage“ (0 falls im Plan)', '0'),
-  P('verzug.zahl', 'Verzug (Zahl)', 'termine', 'Verzug als Zahl (Arbeits- bzw. Kalendertage nach Projekt)', '0'),
+  P('verzug.zahl', 'Verzug (Zahl)', 'termine', 'Verzug als Zahl (Arbeitstage)', '0'),
   P('heute', 'Heute', 'termine', 'Heutiges Datum', '15.09.2026'),
+  P('ausloeser.datum', 'Auslöser: Datum', 'termine', 'Ist-Datum der Entscheidung, z.B. 14.03.2026', '28.09.2026'),
   P('anliegen', 'Anliegen', 'versand', 'Versandmail: Anliegen des vorangehenden Versandschritts, z.B. „Freigabe“', 'Freigabe'),
   P('sharepoint.eingang', 'SharePoint Eingang', 'versand', 'Versandmail: SharePoint-Link Eingang des Empfängers', 'https://example.sharepoint.com/sites/nordkreuz/eingang'),
   P('sharepoint.ausgang', 'SharePoint Ausgang', 'versand', 'Versandmail: SharePoint-Link Ausgang des Empfängers', 'https://example.sharepoint.com/sites/nordkreuz/ausgang'),
@@ -77,11 +108,24 @@ export const PLATZHALTER: Platzhalter[] = [
     'Versandliste',
     'versand',
     'Versandmail: Unterlagen nach Planpaketen („Paket:“ und darunter „* Codierung Titel“)',
-    'NK-KIB-PP-01 Überbau:\n* NK-KIB-PV-001 Planverzeichnis Überbau\n  – NK-KIB-001 Übersicht\n  – NK-KIB-002 Bewehrung',
+    'NK-KIB-PP-01 Überbau:\n* NK-KIB-PLV-001 Planverzeichnis Überbau\n  – NK-KIB-001 Übersicht\n  – NK-KIB-002 Bewehrung',
   ),
-  P('liste', 'Planliste', 'sonstiges', 'Sammel-E-Mail: Liste der Pläne mit Schritt und Soll', '• NK-KIB-PV-001 – Planverzeichnis Überbau (Index C): Fachprüfung, Soll 30.09.2026'),
+  P(
+    'liste',
+    'Planliste',
+    'sonstiges',
+    'Sammel-E-Mail: Liste der Pläne mit Schritt und Soll',
+    '• NK-KIB-PLV-001 – Planverzeichnis Überbau (Index C): Fachprüfung, Soll 30.09.2026',
+  ),
   P('anzahl', 'Anzahl Pläne', 'sonstiges', 'Sammel-E-Mail: Anzahl der Pläne in der Liste', '1'),
-  P('absender', 'Absender', 'sonstiges', 'Absendername aus den Projekteinstellungen', 'Planlaufmanagement Nordkreuz'),
+  P(
+    'absender',
+    'Absender',
+    'sonstiges',
+    'Absendername aus den Projekteinstellungen – für eigene Vorlagen; die mitgelieferten verwenden ihn nicht, Outlook hängt die Signatur an',
+    'Planlaufmanagement Nordkreuz',
+  ),
+  P('absender.email', 'Absender-E-Mail', 'sonstiges', 'Absender-E-Mail aus den Projekteinstellungen', 'planlauf@example.de'),
 ];
 
 /** Beispielwerte aller Platzhalter – für die Vorschau im Vorlagen-Editor. */
@@ -98,7 +142,7 @@ export interface MailKontext {
 export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
   const { project, run, step, contact, data } = ctx;
   const doc = data.documents.find((d) => d.id === run.documentId);
-  // Verzug wie im Terminnachweis: Arbeits- bzw. Kalendertage nach Projekteinstellung
+  // Frist und Verzug wie im Terminnachweis: Arbeitstage ohne die freien Tage des Projekts
   const rahmen = zeitrahmen(project);
   const verzug = verzugBisHeute(step, rahmen);
   return {
@@ -109,6 +153,7 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
     rolle: step.roleName,
     projekt: project.name,
     'projekt.nummer': project.nummer,
+    projekte: projekteText(project),
     plan: doc?.titel ?? '',
     'plan.nummer': doc?.nummer ?? '',
     'plan.index': doc?.index ?? '',
@@ -117,11 +162,13 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
     planlauf: run.name,
     schritt: step.name,
     antwort: antwortText(step),
+    'freigabe.nr': freigabeNummer(run) ?? FEHLT_FREIGABE,
+    ...ausloeserWerte(run, step.id, data.contacts),
     soll: formatDate(step.sollDatum),
-    frist: relativeLabel(step.sollDatum),
-    verzug: tageText(verzug, rahmen.arbeitstage),
+    frist: relativText(step.sollDatum, rahmen),
+    verzug: tageText(verzug),
     'verzug.zahl': String(verzug),
-    liste: listenZeile({ step, doc }, rahmen.arbeitstage, verzug),
+    liste: listenZeile({ step, doc }, verzug),
     anzahl: '1',
     anliegen: anliegenText(versandSchrittVor(run, step.id)?.versandAnliegen ?? null),
     'sharepoint.eingang': contact?.sharepointEingang?.trim() || FEHLT_EINGANG,
@@ -129,6 +176,97 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
     versandliste: versandListe([run.documentId], data.documents),
     heute: formatDate(today()),
     absender: project.settings.absenderName,
+    'absender.email': project.settings.absenderEmail,
+  };
+}
+
+/**
+ * Die Freigabe-Nr. eines Planlaufs ({{freigabe.nr}}): die Nummer, die beim
+ * Erledigen eines Schritts mit Nachweis „Freigabe-Nr.“ erfasst wurde – bei
+ * einer Entscheidung mit der ersten, zustimmenden Antwort; nur dann fragt
+ * „Schritt erledigen“ nach ihr (`braucheNachweis` in abschluss.ts), eine
+ * Ablehnung hat keine. Von mehreren die zuletzt erledigte. Eigene Suche im
+ * Lauf, unabhängig von anderen Auswertungen der Freigabe. Ohne Nummer
+ * undefined.
+ */
+export function freigabeNummer(run: Pick<PlanRun, 'steps'>): string | undefined {
+  const mitNummer = run.steps.filter(
+    (s) =>
+      s.nachweis === 'freigabe' &&
+      s.status === 'erledigt' &&
+      Boolean(s.nachweisNummer?.trim()) &&
+      (s.typ !== 'entscheidung' || massgeblicheAntwort(s)?.id === s.antworten[0]?.id),
+  );
+  const wann = (s: RunStep) => `${s.istDatum ?? ''}|${s.abschlussInfo?.zeitpunkt ?? ''}`;
+  const zuletzt = [...mitNummer].sort((a, b) => wann(b).localeCompare(wann(a)))[0];
+  return zuletzt?.nachweisNummer?.trim() || undefined;
+}
+
+/**
+ * Die Entscheidung, über die der Planlauf an einen Schritt kam (Platzhalter
+ * {{ausloeser.…}}): der Schritt selbst, wenn er eine mit einer Antwort
+ * erledigte Entscheidung ist, sonst die nächste solche Entscheidung rückwärts
+ * im Verlauf (`Verlauf.vorgaenger`) – für „Erneute Vorlage von Planer“ nach
+ * „Fachprüfung: Nein“ und „Rückmeldung an Planer“ also die Fachprüfung. Von
+ * mehreren gleich weit zurück zählt die, deren gewählte Antwort zu dem Schritt
+ * führt (`nachfolger`) – nach dem Ausstieg aus einem Block also die ablehnende
+ * Prüfung, nicht die im anderen Zweig danach mit „Ja“ erledigte –, darunter
+ * bzw. ohne eine solche die zuletzt erledigte. Ohne solche Entscheidung
+ * undefined.
+ */
+export function ausloeserVon(run: Pick<PlanRun, 'steps'>, stepId: ID): RunStep | undefined {
+  const verlauf = verfolgen(run.steps);
+  const struktur = strukturVon(run.steps);
+  const nachId = new Map(run.steps.map((s) => [s.id, s]));
+  const entschieden = (s: RunStep | undefined): s is RunStep => Boolean(s && s.typ === 'entscheidung' && s.status === 'erledigt');
+  /** Führt die gewählte Antwort der Entscheidung zu einem dieser Schritte (auch als Ausstieg aus dem Block)? */
+  const fuehrtZu = (d: RunStep, ziele: Set<ID>) => {
+    const i = struktur.index.get(d.id);
+    if (i === undefined) return false;
+    const f = nachfolger(run.steps, i, zielVon(d), struktur);
+    return (f.art === 'schritt' || f.art === 'ausstieg') && ziele.has(run.steps[f.index].id);
+  };
+  const zuletzt = (liste: RunStep[]) =>
+    [...liste].sort((a, b) => (b.abschlussInfo?.zeitpunkt ?? '').localeCompare(a.abschlussInfo?.zeitpunkt ?? ''))[0];
+  const gesehen = new Set<ID>([stepId]);
+  let ebene: ID[] = [stepId];
+  let danach = new Set<ID>();
+  while (ebene.length > 0) {
+    const treffer = ebene.map((id) => nachId.get(id)).filter(entschieden);
+    if (treffer.length > 0) {
+      const hierher = treffer.filter((d) => fuehrtZu(d, danach));
+      return zuletzt(hierher.length > 0 ? hierher : treffer);
+    }
+    const davor: ID[] = [];
+    for (const id of ebene) {
+      for (const v of verlauf.vorgaenger.get(id) ?? []) {
+        if (gesehen.has(v)) continue;
+        gesehen.add(v);
+        davor.push(v);
+      }
+    }
+    danach = new Set(ebene);
+    ebene = davor;
+  }
+  return undefined;
+}
+
+/**
+ * Werte der Platzhalter {{ausloeser.schritt}}, {{ausloeser.antwort}},
+ * {{ausloeser.person}} und {{ausloeser.datum}}; ohne Entscheidung steht
+ * „[Auslöser fehlt]“ für den Schritt (der Dialog weist auf Lücken hin), die
+ * übrigen bleiben leer.
+ */
+function ausloeserWerte(run: Pick<PlanRun, 'steps'>, stepId: ID, contacts: Contact[]): Record<string, string> {
+  const a = ausloeserVon(run, stepId);
+  const person = a
+    ? a.abschlussInfo?.kontaktName || kontaktName(contacts.find((c) => c.id === a.contactId)) || a.abschlussInfo?.roleName || a.roleName
+    : '';
+  return {
+    'ausloeser.schritt': a ? a.name : FEHLT_AUSLOESER,
+    'ausloeser.antwort': a ? (massgeblicheAntwort(a)?.text ?? '') : '',
+    'ausloeser.person': person,
+    'ausloeser.datum': a ? formatDate(a.istDatum) : '',
   };
 }
 
@@ -165,8 +303,6 @@ export interface VorbereiteteMail {
   text: string;
   /** Öffnet das lokal eingerichtete Outlook (bzw. das Standard-Mailprogramm). */
   mailto: string;
-  /** Öffnet ein neues Fenster in Outlook im Web. */
-  outlookWeb: string;
 }
 
 export function mailVorbereiten(template: EmailTemplate, ctx: MailKontext): VorbereiteteMail {
@@ -183,16 +319,10 @@ export function mailVorbereiten(template: EmailTemplate, ctx: MailKontext): Vorb
  */
 export const MAILTO_GRENZE = 1800;
 
-/** Baut die Verknüpfungen für Outlook (lokal) und Outlook im Web; `zuLang`: über MAILTO_GRENZE. */
+/** Baut die mailto-Verknüpfung für Outlook („In Outlook öffnen“); `zuLang`: über MAILTO_GRENZE. */
 export function mailLinks(an: string, betreff: string, text: string) {
   const mailto = `mailto:${encodeURIComponent(an)}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`;
-  return {
-    mailto,
-    outlookWeb:
-      'https://outlook.office.com/mail/deeplink/compose?' +
-      `to=${encodeURIComponent(an)}&subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`,
-    zuLang: mailto.length > MAILTO_GRENZE,
-  };
+  return { mailto, zuLang: mailto.length > MAILTO_GRENZE };
 }
 
 /* ------------------------------------------------------------------ */
@@ -208,33 +338,44 @@ export interface SammelPosten {
 /** Eine Zeile der Liste: „• Plancodierung – Titel: Schritt, Soll 14.03.2026 (3 Arbeitstage überfällig)“. */
 function listenZeile(
   posten: { step: RunStep; doc: Pick<PlanDocument, 'nummer' | 'titel' | 'index'> | undefined },
-  arbeitstage: boolean,
   verzug?: number,
 ): string {
   const { step, doc } = posten;
   const plan = doc ? [doc.nummer, doc.titel].filter(Boolean).join(' – ') + (doc.index ? ` (Index ${doc.index})` : '') : '';
-  const ueber = verzug && verzug > 0 ? ` (${tageText(verzug, arbeitstage)} überfällig)` : '';
+  const ueber = verzug && verzug > 0 ? ` (${tageText(verzug)} überfällig)` : '';
   return `• ${plan ? `${plan}: ` : ''}${step.name}, Soll ${formatDate(step.sollDatum)}${ueber}`;
 }
 
-/** Liste der Pläne mit Schritt und Soll – frühestes Soll zuerst (Platzhalter {{liste}}). */
+/**
+ * Liste der Pläne mit Schritt und Soll – frühestes Soll zuerst (Platzhalter
+ * {{liste}}). Die Schritte stammen aus einem Projekt; die Projektnummer steht
+ * im Satz und im Betreff, nicht vor jeder Zeile.
+ */
 export function sammelListe(posten: SammelPosten[], data: Pick<AppData, 'documents' | 'projects'>): string {
   return [...posten]
     .sort((a, b) => (a.step.sollDatum ?? '9999').localeCompare(b.step.sollDatum ?? '9999'))
     .map(({ run, step }) => {
-      const project = data.projects.find((p) => p.id === run.projectId);
-      const rahmen = zeitrahmen(project);
+      const rahmen = zeitrahmen(data.projects.find((p) => p.id === run.projectId));
       const doc = data.documents.find((d) => d.id === run.documentId);
-      return listenZeile({ step, doc }, rahmen.arbeitstage, verzugBisHeute(step, rahmen));
+      return listenZeile({ step, doc }, verzugBisHeute(step, rahmen));
     })
     .join('\n');
 }
 
+/** {{projekte}}: „im Projekt „Name“ (Nummer)“ – ohne Nummer nur mit dem Namen. */
+export function projekteText(project: Pick<Project, 'name' | 'nummer'>): string {
+  return `im Projekt „${project.name}“${project.nummer ? ` (${project.nummer})` : ''}`;
+}
+
 /**
- * Sammel-E-Mail an eine Person über alle ihre anstehenden Schritte. Einzelwerte
- * (Projekt, Plan, Schritt, Soll …) stammen vom dringlichsten Posten; {{liste}}
+ * Sammel-E-Mail an eine Person über ihre anstehenden Schritte eines Projekts –
+ * eine E-Mail umfasst stets genau ein Projekt mit dessen Absender und Angaben
+ * (SammelErinnern bildet je Projekt und E-Mail-Adresse eine; „Erinnern …“ in
+ * der Fristenliste geht nur für Schritte eines Projekts). Einzelwerte (Projekt,
+ * Plan, Schritt, Soll, Absender …) stammen vom dringlichsten Posten; {{liste}}
  * nennt alle, {{versandliste}} ebenso nach Planpaketen. Enthält die Vorlage
- * keinen der beiden Platzhalter, wird {{liste}} angehängt. `zuLang`: die mailto-Verknüpfung überschreitet MAILTO_GRENZE.
+ * keinen der beiden Platzhalter, wird {{liste}} angehängt.
+ * `zuLang`: die mailto-Verknüpfung überschreitet MAILTO_GRENZE.
  */
 export function sammelMailVorbereiten(
   template: EmailTemplate,
@@ -247,11 +388,8 @@ export function sammelMailVorbereiten(
     erster && project
       ? werteFuerKontext({ project, run: erster.run, step: erster.step, contact: ctx.contact, data: ctx.data })
       : {};
-  const projekte = new Set(ctx.posten.map((p) => p.run.projectId));
   const alle = {
     ...werte,
-    // Über mehrere Projekte: kein einzelnes Projekt nennen
-    ...(projekte.size > 1 ? { projekt: 'mehrere Projekte', 'projekt.nummer': '' } : {}),
     liste: sammelListe(ctx.posten, ctx.data),
     anzahl: String(ctx.posten.length),
     versandliste: versandListe(
@@ -261,10 +399,10 @@ export function sammelMailVorbereiten(
   };
   const betreff = fuelleVorlage(template.betreff, alle);
   // Die Versandmail bringt mit {{versandliste}} ihre eigene Liste mit
-  const vorlageText = /\{\{\s*(?:liste|versandliste)\s*\}\}/.test(template.text)
+  const mitListe = /\{\{\s*(?:liste|versandliste)\s*\}\}/.test(template.text)
     ? template.text
     : `${template.text}\n\n{{liste}}`;
-  const text = fuelleVorlage(vorlageText, alle);
+  const text = fuelleVorlage(mitListe, alle);
   const an = ctx.contact?.email ?? '';
   return { an, betreff, text, ...mailLinks(an, betreff, text) };
 }
@@ -287,6 +425,10 @@ export const ORDNERNAME_PLATZHALTER = 'ORDNERNAME EINFÜGEN';
 export const FEHLT_EINGANG = '[SharePoint-Link Eingang fehlt]';
 export const FEHLT_AUSGANG = '[SharePoint-Link Ausgang fehlt]';
 export const FEHLT_ANLIEGEN = '[Anliegen fehlt]';
+/** {{ausloeser.schritt}}, wenn keine Entscheidung zu dem Schritt geführt hat (siehe ausloeserVon). */
+export const FEHLT_AUSLOESER = '[Auslöser fehlt]';
+/** {{freigabe.nr}}, wenn im Planlauf keine Freigabe-Nr. erfasst ist (siehe freigabeNummer). */
+export const FEHLT_FREIGABE = '[Freigabe-Nr. fehlt]';
 
 /** Lücken im Text („[… fehlt]“) – der Dialog weist darauf hin. */
 export function fehlendeAngaben(text: string): string[] {

@@ -6,7 +6,7 @@
  * So verhalten sich der Planlauf, die Übersichtslisten – Fristen, Dashboard,
  * Pläne – und die Simulation (domain/simulation.ts) identisch.
  */
-import { today } from '../../../shared/dates';
+import { formatDate, today } from '../../../shared/dates';
 import {
   aktuelleSchritte,
   anstehendeSchritte,
@@ -99,13 +99,21 @@ export function braucheNachweis(step: RunStep, status: StepStatus): boolean {
   return massgeblicheAntwort(step)?.id === step.antworten[0]?.id;
 }
 
-/** Wendet Änderungen auf einen Lauf an (ohne Neuberechnung der Termine). */
+/**
+ * Wendet Änderungen auf einen Lauf an (ohne Neuberechnung der Termine).
+ * Ändert sich Eingang oder Frist eines Schritts, entfällt sein festgehaltenes
+ * Soll (`sollFest`) – die nächste Rechnung hält das neue fest.
+ */
 export function aenderungenAufLauf(run: PlanRun, aenderungen: Aenderung[]): PlanRun {
+  const schritt = (s: RunStep, patch: Partial<RunStep>): RunStep => {
+    const neu = { ...s, ...patch };
+    return neu.sollFest && (neu.eingangIst !== s.eingangIst || neu.fristTage !== s.fristTage) ? { ...neu, sollFest: undefined } : neu;
+  };
   return aenderungen.reduce<PlanRun>(
     (lauf, a) =>
       a.art === 'run'
         ? { ...lauf, ...a.patch }
-        : { ...lauf, steps: lauf.steps.map((s) => (s.id === a.stepId ? { ...s, ...a.patch } : s)) },
+        : { ...lauf, steps: lauf.steps.map((s) => (s.id === a.stepId ? schritt(s, a.patch) : s)) },
     run,
   );
 }
@@ -250,6 +258,9 @@ function ergebnis(
  * Danach werden Rücksprünge anderer Zweige nachgeholt, die fällig geworden sind
  * (siehe ausstehendeRuecksprunge).
  * „Offen“ bzw. „laufend“ an einem erledigten Schritt heißt Wieder öffnen.
+ * Die Meldung (Kurzmeldung der Oberfläche) nennt beim Erledigen einer
+ * Entscheidung die Antwort und ein Ist, das nicht heute ist – auch dann, wenn
+ * der Planlauf damit abgeschlossen ist.
  */
 export function schrittStatusSetzen(
   run: PlanRun,
@@ -274,10 +285,15 @@ export function schrittStatusSetzen(
   }
 
   const antwort = aktuell.typ === 'entscheidung' ? massgeblicheAntwort(aktuell) : undefined;
+  const ist = optionen.istDatum ?? aktuell.istDatum ?? heute;
+  // Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist
+  const meldung = `„${aktuell.name}“: ${STEP_STATUS_LABEL[status]}${
+    antwort && status === 'erledigt' ? ` mit „${antwort.text}“` : ''
+  }${ist !== heute ? ` am ${formatDate(ist)}` : ''}`;
   const abgeschlossenerSchritt: RunStep = {
     ...aktuell,
     status,
-    istDatum: optionen.istDatum ?? aktuell.istDatum ?? heute,
+    istDatum: ist,
     nachweisNummer: nachweisNummer !== undefined ? nachweisNummer : aktuell.nachweisNummer,
     gewaehlteAntwortId: antwort ? antwort.id : aktuell.gewaehlteAntwortId,
     abschlussInfo: abschlussInfoVon(aktuell, optionen.kontext, zeitpunkt),
@@ -297,7 +313,7 @@ export function schrittStatusSetzen(
       run,
       vorher,
       steps,
-      `Rücksprung zu „${ziel.name}“ – weiterer Durchlauf gestartet.`,
+      `${meldung} – Rücksprung zu „${ziel.name}“, weiterer Durchlauf gestartet.`,
       { art: 'zweig', zielId: ziel.id, ausloeserId: ausloeser.id, vorgaengerIds: [ausloeser.id], eintritte: eintritteVon(steps, run.steps) },
       rk,
     );
@@ -316,7 +332,7 @@ export function schrittStatusSetzen(
       run,
       vorher,
       steps,
-      `Rücksprung zu „${ziel.name}“ – weiterer Durchlauf gestartet.`,
+      `${meldung} – Rücksprung zu „${ziel.name}“, weiterer Durchlauf gestartet.`,
       {
         art: 'oben',
         zielId: ziel.id,
@@ -328,7 +344,11 @@ export function schrittStatusSetzen(
     );
   }
 
-  return ergebnis(run, vorher, statusAbgleichen(steps), `„${aktuell.name}“: ${STEP_STATUS_LABEL[status]}`, null, rk);
+  const fertig = ergebnis(run, vorher, statusAbgleichen(steps), meldung, null, rk);
+  // Schließt der Schritt den Lauf ab, nennt die Kurzmeldung trotzdem Antwort und Ist
+  return fertig.art === 'aenderung' && fertig.abgeschlossen
+    ? { ...fertig, meldung: `${meldung} – alle Schritte erledigt, Planlauf abgeschlossen.` }
+    : fertig;
 }
 
 /**
@@ -393,7 +413,17 @@ export function wiederOeffnen(
   if (art === 'korrektur') {
     const steps = statusAbgleichen(
       run.steps.map((s) =>
-        s.id === aktuell.id ? { ...s, status: 'laufend' as const, istDatum: null, abschlussInfo: null, nacharbeitSeite: null } : s,
+        s.id === aktuell.id
+          ? {
+              ...s,
+              status: 'laufend' as const,
+              istDatum: null,
+              // Das beim Erledigen festgehaltene Soll entfällt
+              sollFest: undefined,
+              abschlussInfo: null,
+              nacharbeitSeite: null,
+            }
+          : s,
       ),
     );
     return ergebnis(laufend, vorher, steps, `„${aktuell.name}“ wieder geöffnet.`, null, rk, wieder);

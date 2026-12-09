@@ -1,20 +1,36 @@
 /**
- * Sammel-Erinnern („Erinnern …“ im Reiter „Planläufe“): eine Sammel-E-Mail je
- * Person über alle ihre anstehenden Schritte in den gewählten Planläufen
- * (email.sammelMailVorbereiten, Platzhalter {{liste}}).
+ * Sammel-Erinnern („Erinnern …“ im Reiter „Planläufe“ und in der Fristenliste):
+ * eine Sammel-E-Mail je Person über alle ihre anstehenden Schritte in den
+ * gewählten Planläufen bzw. – mit `schritte` (Fristenliste) – über die gewählten
+ * Schritte (email.sammelMailVorbereiten, Platzhalter {{liste}}).
+ *
+ * Eine E-Mail umfasst stets genau ein Projekt – mit dessen Absender und
+ * Angaben: „Erinnern …“ in der Fristenliste geht nur für Schritte eines
+ * Projekts, und auch sonst entsteht je Projekt und Person eine eigene E-Mail.
+ * „Person“ ist eine E-Mail-Adresse: Zwei Kontakte des Projekts mit derselben
+ * Adresse (etwa ein gemeinsames Postfach) erhalten eine E-Mail. Ohne Adresse
+ * zählt der Kontakt allein.
  *
  * Je Person eine Zeile mit der Schaltfläche „In Outlook öffnen“, denn ein Browser öffnet je Klick nur eine E-Mail. Vermerkt
- * werden nur die Schritte der angeklickten Person (Erinnerungen, Protokoll).
+ * werden nur die Schritte der angeklickten Person (Erinnerungen, Protokoll) –
+ * jeder an seinem eigenen Kontakt.
  * Wird die E-Mail-Verknüpfung zu lang (MAILTO_GRENZE), bleibt nur „Text kopieren“.
  *
  * Als Versandmail (`art="versand"`, „Versandmail …“): je Empfänger und
  * Anliegen eine E-Mail mit der Vorlage „Versand“ über alle gewählten Pläne, die
  * an einem Versandschritt stehen (email.versandPosten) – Empfänger ist, wer
  * nach dem Versandschritt zuständig ist. Vermerkt wird am anstehenden Schritt.
+ * So öffnet ihn auch „Versandmail …“ an einem eigenen Versandschritt (Übersicht,
+ * Fristen, Planlaufliste, Planlauf) für diesen einen Lauf.
+ *
+ * An die eigene Person geht nichts (mailRegeln.anEigenePerson): Eigene Schritte
+ * – Funktion Planlaufmanagement bzw. der eigene Kontakt – bleiben außen vor und
+ * werden gezählt genannt.
  */
 import { useState } from 'react';
 import { formatDate } from '../../../shared/dates';
 import { ampelFuerSchritt, kontaktName } from '../domain/engine';
+import { vorlaufVon } from '../domain/zaehlweise';
 import {
   fehlendeAngaben,
   sammelMailVorbereiten,
@@ -23,6 +39,7 @@ import {
   type SammelPosten,
 } from '../domain/email';
 import { anstehendeSchritte } from '../domain/uebersicht';
+import { anEigenePerson } from '../domain/mailRegeln';
 import { EMAIL_ANLASS_LABEL, VERSAND_ANLIEGEN_LABEL, type Contact, type ID, type VersandAnliegen } from '../domain/types';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
@@ -30,25 +47,38 @@ import { Callout, Field, Modal, Select } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import './auswahl.css';
 
-type Weg = 'outlook' | 'web' | 'kopie';
+type Weg = 'outlook' | 'kopie';
 
-/** Eine E-Mail: Person, ihre Pläne und die Schritte, an denen vermerkt wird. */
+/** Ein Schritt, an dem vermerkt wird, mit dem Kontakt, an den die E-Mail dort ging. */
+type Vermerk = SammelPosten & { kontakt: Contact };
+
+/** Eine E-Mail: Person (Adresse) eines Projekts, ihre Pläne und die Schritte, an denen vermerkt wird. */
 interface Gruppe {
   schluessel: string;
+  /** Kontakt für Anrede und Anzeige – der des ersten Schritts. */
   kontakt: Contact;
   posten: SammelPosten[];
-  vermerk: SammelPosten[];
+  vermerk: Vermerk[];
   anliegen: VersandAnliegen | null;
+}
+
+/**
+ * Wer eine E-Mail bekommt: je Projekt die Adresse (ohne Groß-/Kleinschreibung),
+ * ohne Adresse der Kontakt – eine E-Mail umfasst nie mehrere Projekte.
+ */
+function empfaengerSchluessel(projectId: ID, kontakt: Contact): string {
+  const adresse = kontakt.email.trim().toLowerCase();
+  return `${projectId}|${adresse ? `mail:${adresse}` : `kontakt:${kontakt.id}`}`;
 }
 
 const WEG_TEXT: Record<Weg, string> = {
   outlook: 'in Outlook geöffnet',
-  web: 'in Outlook im Web geöffnet',
   kopie: 'in die Zwischenablage kopiert',
 };
 
 export function SammelErinnern({
-  runIds,
+  runIds: gewaehlteLaeufe = [],
+  schritte,
   hinweise = [],
   art = 'erinnern',
   onClose,
@@ -56,7 +86,12 @@ export function SammelErinnern({
   /** „erinnern“: anstehende Schritte je Person; „versand“: Versandmail je Empfänger. */
   art?: 'erinnern' | 'versand';
   /** Die gewählten Planläufe (aus der Auswahl aufgelöst, ohne Dubletten). */
-  runIds: ID[];
+  runIds?: ID[];
+  /**
+   * Nur diese Schritte (Fristenliste, nur „erinnern“) – die Fristenliste gibt
+   * nur Schritte eines Projekts; was nicht mehr ansteht, entfällt.
+   */
+  schritte?: { runId: ID; stepId: ID }[];
   /** Hinweise zur Auflösung – etwa „wirkt auf den Planlauf von …“. */
   hinweise?: string[];
   onClose: () => void;
@@ -67,23 +102,32 @@ export function SammelErinnern({
   const [vermerkt, setVermerkt] = useState<Record<string, Weg>>({});
   const versand = art === 'versand';
 
+  const nurSchritte = !versand && schritte !== undefined;
+  const runIds = nurSchritte ? [...new Set((schritte ?? []).map((s) => s.runId))] : gewaehlteLaeufe;
+  const gewaehlt = (runId: ID, stepId: ID) =>
+    !nurSchritte || (schritte ?? []).some((s) => s.runId === runId && s.stepId === stepId);
   // Anstehende Schritte der gewählten Läufe, frisch aus dem Bestand
   const laeufe = runIds.flatMap((id) => {
     const run = data.runs.find((r) => r.id === id);
     return run && run.status === 'laufend' ? [run] : [];
   });
   type Posten = SammelPosten & { vermerk: SammelPosten; anliegen: VersandAnliegen | null };
-  const posten: Posten[] = laeufe.flatMap((run): Posten[] =>
+  const allePosten: Posten[] = laeufe.flatMap((run): Posten[] =>
     versand
       ? versandPosten(run).map((p) => ({ run, step: p.step, vermerk: { run, step: p.vermerk }, anliegen: p.anliegen }))
-      : anstehendeSchritte(run).map((step) => ({ run, step, vermerk: { run, step }, anliegen: null })),
+      : anstehendeSchritte(run)
+          .filter((step) => gewaehlt(run.id, step.id))
+          .map((step) => ({ run, step, vermerk: { run, step }, anliegen: null })),
   );
-  const ohneVersand = versand ? laeufe.filter((r) => !posten.some((p) => p.run.id === r.id)) : [];
-  const vorlauf = (p: SammelPosten) =>
-    data.projects.find((pr) => pr.id === p.run.projectId)?.settings.erinnerungVorlaufTage ?? 0;
+  // Schritte der eigenen Person (Planlaufmanagement) – an sie geht keine E-Mail
+  const eigen = (p: Posten) => anEigenePerson(data.contacts, p.step.contactId, p.step.roleName);
+  const posten = allePosten.filter((p) => !eigen(p));
+  const eigene = allePosten.length - posten.length;
+  const ohneVersand = versand ? laeufe.filter((r) => !allePosten.some((p) => p.run.id === r.id)) : [];
+  const vorlauf = (p: SammelPosten) => vorlaufVon(data.projects.find((pr) => pr.id === p.run.projectId));
   const ueberfaellig = (p: SammelPosten) => ampelFuerSchritt(p.step, vorlauf(p), true) === 'ueberfaellig';
 
-  // Je Person (bei der Versandmail je Person und Anliegen) ihre Schritte; Schritte ohne (bekannte) Person gesondert
+  // Je Projekt und Person – E-Mail-Adresse – (bei der Versandmail je Person und Anliegen) ihre Schritte; Schritte ohne (bekannte) Person gesondert
   const personen: Gruppe[] = [];
   const ohnePerson: SammelPosten[] = [];
   for (const p of posten) {
@@ -92,13 +136,14 @@ export function SammelErinnern({
       ohnePerson.push(p);
       continue;
     }
-    const schluessel = `${kontakt.id}|${p.anliegen ?? ''}`;
+    const schluessel = `${empfaengerSchluessel(p.run.projectId, kontakt)}|${p.anliegen ?? ''}`;
+    const vermerk: Vermerk = { ...p.vermerk, kontakt };
     const gruppe = personen.find((g) => g.schluessel === schluessel);
     if (gruppe) {
       gruppe.posten.push({ run: p.run, step: p.step });
-      if (!gruppe.vermerk.some((v) => v.run.id === p.run.id && v.step.id === p.vermerk.step.id)) gruppe.vermerk.push(p.vermerk);
+      if (!gruppe.vermerk.some((v) => v.run.id === p.run.id && v.step.id === p.vermerk.step.id)) gruppe.vermerk.push(vermerk);
     } else {
-      personen.push({ schluessel, kontakt, posten: [{ run: p.run, step: p.step }], vermerk: [p.vermerk], anliegen: p.anliegen });
+      personen.push({ schluessel, kontakt, posten: [{ run: p.run, step: p.step }], vermerk: [vermerk], anliegen: p.anliegen });
     }
   }
   personen.sort((a, b) => `${a.kontakt.nachname} ${a.kontakt.vorname}`.localeCompare(`${b.kontakt.nachname} ${b.kontakt.vorname}`, 'de'));
@@ -115,16 +160,15 @@ export function SammelErinnern({
   );
   const vorlage = vorlagen.find((v) => v.id === vorlageId) ?? vorlagen[0];
 
-  /** Vermerkt die vorbereitete Sammel-E-Mail an allen Schritten dieser Person. */
+  /** Vermerkt die vorbereitete Sammel-E-Mail an allen Schritten dieser Person – je Schritt mit seinem Kontakt. */
   const vermerken = (gruppe: Gruppe, an: string, betreff: string, weg: Weg) => {
-    const { kontakt } = gruppe;
     erinnerungenVermerken(
       gruppe.vermerk.map((p) => ({
         runId: p.run.id,
         stepId: p.step.id,
         erinnerung: {
-          contactId: kontakt.id,
-          kontaktName: kontaktName(kontakt),
+          contactId: p.kontakt.id,
+          kontaktName: kontaktName(p.kontakt),
           an,
           betreff,
           anlass: vorlage?.anlass ?? null,
@@ -179,7 +223,7 @@ export function SammelErinnern({
           hint={
             versand
               ? 'Je Empfänger und Anliegen eine E-Mail mit allen gewählten Plänen am Versandschritt – Empfänger ist, wer nach dem Versandschritt zuständig ist. Vermerkt wird nur bei der E-Mail, die Sie öffnen bzw. kopieren.'
-              : 'Je Person eine E-Mail mit der Liste ihrer anstehenden Schritte. Vermerkt wird nur bei der Person, deren E-Mail Sie öffnen bzw. kopieren.'
+              : 'Je Person eine E-Mail mit der Liste ihrer anstehenden Schritte im Projekt. Vermerkt wird nur bei der Person, deren E-Mail Sie öffnen bzw. kopieren.'
           }
         >
           <Select
@@ -193,7 +237,13 @@ export function SammelErinnern({
           <Callout ton="warn" icon="!">
             {versand
               ? 'Keiner der gewählten Planläufe steht an einem Versandschritt (Schritt mit „Anliegen in der Versandmail“) oder direkt danach.'
-              : 'In den gewählten Planläufen steht kein Schritt mit zuständiger Person an.'}
+              : nurSchritte
+                ? eigene > 0 && posten.length === 0
+                  ? 'Keiner der gewählten Schritte steht bei einer anderen Person an.'
+                  : 'Keiner der gewählten Schritte steht noch mit zuständiger Person an.'
+                : eigene > 0 && posten.length === 0
+                  ? 'In den gewählten Planläufen steht kein Schritt bei einer anderen Person an.'
+                  : 'In den gewählten Planläufen steht kein Schritt mit zuständiger Person an.'}
           </Callout>
         ) : (
           <div className="pll-gruppen">
@@ -269,6 +319,13 @@ export function SammelErinnern({
             })}
           </div>
         )}
+
+        {eigene > 0 ? (
+          <p className="small muted" style={{ margin: 0 }}>
+            {eigene === 1 ? 'Ein Schritt liegt' : `${eigene} Schritte liegen`} bei Ihnen selbst (Planlaufmanagement) und{' '}
+            {eigene === 1 ? 'bleibt' : 'bleiben'} hier außen vor.
+          </p>
+        ) : null}
 
         {ohneVersand.length > 0 ? (
           <Callout ton="warn" icon="!">

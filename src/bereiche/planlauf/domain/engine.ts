@@ -4,7 +4,7 @@
  * Rücksprünge ausführen und offene Aufgaben einsammeln. Die Ablaufregeln selbst
  * (Blöcke, Nachfolger, anstehende Schritte) stehen in ablauf.ts.
  */
-import { addDays, diffDays, naechsterArbeitstag, today } from '../../../shared/dates';
+import { addDays, diffDays, formatDate, naechsterArbeitstag, today } from '../../../shared/dates';
 import {
   aktuelleSchritte,
   anstehendeSchritte,
@@ -21,11 +21,13 @@ import {
   type Zweigverlauf,
 } from './ablauf';
 import { prognose } from './simulation';
+import { tage, vorlaufVon, type Vorlauf } from './zaehlweise';
 import {
   EIGENE_ROLLE,
   INDEX_LABEL,
   STANDARD_BEARBEITER,
   hatEigenenPlanlauf,
+  laufAbgeloest,
   seiteAusFunktion,
   type DocumentKind,
   type AppData,
@@ -109,10 +111,15 @@ function spaetestes(daten: (ISODate | null | undefined)[]): ISODate | null {
  *    seiner Vorgänger (Ist, mindestens deren Eingang), ohne Vorgänger den
  *    Start. Danach ändert er sich nicht mehr von selbst. Offene, nicht
  *    anstehende Schritte haben keinen festen Eingang.
- * 2. Soll = Eingang + Frist (bei Arbeitstagen mindestens der nächste
+ * 2. Soll = Eingang + Frist in Arbeitstagen (mindestens der nächste
  *    Arbeitstag). Ein von Hand gesetztes Soll bleibt; der erste Schritt im
  *    ersten Durchlauf erhält das Eingang Soll des Eintrags, falls hinterlegt –
  *    nicht aber ein Zweiganfang, dessen Eingang aus einem Rücksprung stammt.
+ *    Ein erledigter bzw. übersprungener Schritt hält sein Soll aus Eingang +
+ *    Frist fest (`sollFest`, gesetzt in der ersten Rechnung nach dem
+ *    Erledigen): Später geänderte freie Tage verschieben nur offene Schritte.
+ *    Ist der Schritt nicht mehr erledigt (Wieder öffnen, Rücksprung), entfällt
+ *    das festgehaltene Soll.
  * 3. Künftige Schritte rechnen mit dem voraussichtlichen Eingang: erledigte
  *    Vorgänger mit ihrem Abschluss, offene mit ihrem Soll, frühestens heute.
  *    Diese Prognose liegt nie in der Vergangenheit.
@@ -125,7 +132,6 @@ function spaetestes(daten: (ISODate | null | undefined)[]): ISODate | null {
 export function recalcSollDaten(
   steps: RunStep[],
   start: ISODate,
-  arbeitstage: boolean,
   feiertage: ISODate[],
   /**
    * Soll-Termin für den Eingang der Unterlage. Ist er hinterlegt, hat der
@@ -171,6 +177,7 @@ export function recalcSollDaten(
 
     // 3. Soll
     let soll: ISODate;
+    let sollFest: ISODate | undefined;
     // Von Hand gilt nur mit Datum (ältere Stände führen das Kennzeichen auch ohne)
     const vonHand = step.sollManuell && Boolean(step.sollDatum);
     if (vonHand && step.sollDatum) soll = step.sollDatum;
@@ -178,13 +185,24 @@ export function recalcSollDaten(
     // der erst beim erneuten Betreten seines Blocks beginnt (Eingang aus dem Rücksprung)
     else if (ohneVorgaenger && (step.durchlauf ?? 1) <= 1 && (step.blockDurchgang ?? 1) <= 1 && eingangSoll) soll = eingangSoll;
     else {
-      soll = addDays(eingang, step.fristTage, arbeitstage, feiertage);
-      if (arbeitstage) soll = naechsterArbeitstag(soll, feiertage);
+      // Erledigt: das beim Erledigen festgehaltene Soll – neue freie Tage verschieben es nicht mehr
+      soll =
+        erledigt && step.sollFest
+          ? step.sollFest
+          : naechsterArbeitstag(addDays(eingang, step.fristTage, true, feiertage), feiertage);
+      if (erledigt) sollFest = soll;
     }
 
     const gleich =
-      step.eingangIst === eingangIst && step.eingangDatum === eingang && step.sollDatum === soll && step.sollManuell === vonHand;
-    berechnet.set(step.id, gleich ? step : { ...step, eingangIst, eingangDatum: eingang, sollDatum: soll, sollManuell: vonHand });
+      step.eingangIst === eingangIst &&
+      step.eingangDatum === eingang &&
+      step.sollDatum === soll &&
+      step.sollManuell === vonHand &&
+      step.sollFest === sollFest;
+    berechnet.set(
+      step.id,
+      gleich ? step : { ...step, eingangIst, eingangDatum: eingang, sollDatum: soll, sollManuell: vonHand, sollFest },
+    );
   }
 
   let geaendert = false;
@@ -199,11 +217,19 @@ export function recalcSollDaten(
     const vonHand = step.sollManuell && Boolean(step.sollDatum);
     const soll = vonHand ? step.sollDatum : null;
     const eingangIst = istErledigt(step) ? step.eingangIst : null;
-    if (step.sollDatum === soll && step.sollManuell === vonHand && step.eingangDatum === null && step.eingangIst === eingangIst) {
+    // Ein festgehaltenes Soll bleibt, solange der Schritt erledigt ist
+    const sollFest = istErledigt(step) ? step.sollFest : undefined;
+    if (
+      step.sollDatum === soll &&
+      step.sollManuell === vonHand &&
+      step.eingangDatum === null &&
+      step.eingangIst === eingangIst &&
+      step.sollFest === sollFest
+    ) {
       return step;
     }
     geaendert = true;
-    return { ...step, sollDatum: soll, sollManuell: vonHand, eingangDatum: null, eingangIst };
+    return { ...step, sollDatum: soll, sollManuell: vonHand, eingangDatum: null, eingangIst, sollFest };
   });
   return geaendert ? ergebnis : steps;
 }
@@ -218,15 +244,20 @@ export function recalcRun(
   doc?: { eingangSoll: ISODate | null },
   heute: ISODate | null = today(),
 ): PlanRun {
-  // Ein neu gestarteter bzw. durch eine Sicherung ersetzter Lauf bleibt zum
-  // Nachschlagen so stehen, wie er endete – ein neues Eingang Soll des Eintrags
-  // gilt nur noch für den neuen Lauf.
-  if (run.status === 'abgebrochen' && (run.abbruchArt === 'neu_gestartet' || run.abbruchArt === 'aus_sicherung')) {
+  // Ein neu gestarteter, durch einen neuen Index bzw. eine neue Ausgabe oder
+  // durch eine Sicherung ersetzter Lauf bleibt zum Nachschlagen so stehen, wie
+  // er endete – ein neues Eingang Soll des Eintrags gilt nur noch für den neuen
+  // Lauf (sonst bekäme der erste Schritt des alten Index nachträglich dessen Soll).
+  // Ebenso ein abgeschlossener Lauf, an dessen Stelle ein neuer Index trat.
+  if (
+    run.ersetztDurch ||
+    (run.status === 'abgebrochen' &&
+      (run.abbruchArt === 'neu_gestartet' || run.abbruchArt === 'neuer_index' || run.abbruchArt === 'aus_sicherung'))
+  ) {
     return run;
   }
-  const arbeitstage = project?.settings.fristenInArbeitstagen ?? true;
   const feiertage = project?.settings.feiertage ?? [];
-  const steps = recalcSollDaten(run.steps, run.start, arbeitstage, feiertage, doc?.eingangSoll ?? null, heute);
+  const steps = recalcSollDaten(run.steps, run.start, feiertage, doc?.eingangSoll ?? null, heute);
   return steps === run.steps ? run : { ...run, steps };
 }
 
@@ -238,15 +269,17 @@ export function recalcRun(
  * Ampel eines Schritts. Nur anstehende Schritte können fällig oder überfällig
  * sein; künftige Schritte (`anstehend = false`) stehen höchstens „Im Plan“ –
  * ihr Soll ist eine Prognose. Ob ein Schritt ansteht, weiß nur der Aufrufer
- * (siehe aktuelleSchritte); deshalb gibt es dafür keine Vorgabe.
+ * (siehe aktuelleSchritte); deshalb gibt es dafür keine Vorgabe. Überfällig
+ * ist ein Schritt ab dem Tag nach dem Soll; fällig, sobald bis zum Soll
+ * höchstens die Vorlaufzeit bleibt – gezählt in Arbeitstagen des Projekts
+ * (`vorlaufVon`).
  */
-export function ampelFuerSchritt(step: RunStep, vorlaufTage: number, anstehend: boolean, heute: ISODate = today()): Ampel {
+export function ampelFuerSchritt(step: RunStep, vorlauf: Vorlauf, anstehend: boolean, heute: ISODate = today()): Ampel {
   if (step.status === 'erledigt' || step.status === 'uebersprungen') return 'erledigt';
   if (!step.sollDatum) return 'neutral';
   if (!anstehend) return 'geplant';
-  const delta = diffDays(heute, step.sollDatum);
-  if (delta < 0) return 'ueberfaellig';
-  if (delta <= vorlaufTage) return 'faellig';
+  if (diffDays(heute, step.sollDatum) < 0) return 'ueberfaellig';
+  if (tage(heute, step.sollDatum, vorlauf) <= vorlauf.tage) return 'faellig';
   return 'geplant';
 }
 
@@ -262,17 +295,6 @@ export function aktuellerSchritt(run: Pick<PlanRun, 'steps'>): RunStep | undefin
     else if (s.sollDatum && (!fuehrend.sollDatum || s.sollDatum < fuehrend.sollDatum)) fuehrend = s;
   }
   return fuehrend;
-}
-
-/** Verzug des Laufs in Kalendertagen (>0 = überfällig): der größte unter den anstehenden Schritten. */
-export function verzugTage(run: Pick<PlanRun, 'steps'>, heute: ISODate = today()): number {
-  let verzug = 0;
-  for (const step of aktuelleSchritte(run)) {
-    if (!step.sollDatum) continue;
-    const delta = diffDays(heute, step.sollDatum);
-    if (delta < 0) verzug = Math.max(verzug, -delta);
-  }
-  return verzug;
 }
 
 const fortschrittSpeicher = new WeakMap<PlanRun, number>();
@@ -327,6 +349,15 @@ export function abbruchHinweis(run: PlanRun, kind: DocumentKind = 'plan'): strin
   return run.abbruchNeuerIndex ? `ersetzt durch ${label} ${run.abbruchNeuerIndex}` : `ersetzt durch neuen ${label}`;
 }
 
+/**
+ * Hinweis zu einem abgeschlossenen Lauf, an dessen Stelle ein neuer Index bzw.
+ * eine neue Ausgabe trat (Planänderung) – sonst leer.
+ */
+export function ersetztHinweis(run: PlanRun, kind: DocumentKind = 'plan'): string {
+  if (!run.ersetztDurch) return '';
+  return `ersetzt durch ${INDEX_LABEL[kind]} ${run.ersetztDurch.index || '–'} am ${formatDate(run.ersetztDurch.datum)}`;
+}
+
 /** Läuft noch und ist nicht abgebrochen. */
 export function istAktiv(run: PlanRun): boolean {
   return run.status === 'laufend';
@@ -341,6 +372,10 @@ export interface FristEintrag {
   step: RunStep;
   project: Project;
   ampel: Ampel;
+  /**
+   * Kalendertage bis zum Soll (9999 ohne Soll) – nur zum Sortieren, auch über
+   * Projekte verschiedener Zählweise; angezeigt wird zaehlweise.relativText.
+   */
   tageBisSoll: number;
 }
 
@@ -359,7 +394,7 @@ export function offeneFristen(data: AppData, projectIds?: ID[]): FristEintrag[] 
     const project = data.projects.find((p) => p.id === run.projectId);
     if (!project) continue;
     for (const step of aktuelleSchritte(run)) {
-      const ampel = ampelFuerSchritt(step, project.settings.erinnerungVorlaufTage, true);
+      const ampel = ampelFuerSchritt(step, vorlaufVon(project), true);
       if (ampel === 'erledigt') continue;
       eintraege.push({
         run,
@@ -384,6 +419,20 @@ export function eigeneTodos(data: AppData, projectIds?: ID[]): FristEintrag[] {
 }
 
 /**
+ * Ist die Funktion eine des Gewerks? Gewerke gelten ohne Groß-/Kleinschreibung
+ * und Leerzeichen am Rand als dieselben – ein Eintrag mit „lst“ findet die
+ * Funktionen „LST“. Übergreifende Funktionen (`gewerk: null`) gehören zu keinem.
+ */
+export function rolleDesGewerks(rolle: Pick<Role, 'gewerk'>, gewerk: string): boolean {
+  return rolle.gewerk !== null && gleichesGewerk(rolle.gewerk, gewerk);
+}
+
+/** Zwei Angaben eines Gewerks – ohne Groß-/Kleinschreibung und Leerzeichen am Rand. */
+export function gleichesGewerk(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/**
  * Funktionen, die für einen Eintrag eines Gewerks in Frage kommen: die des
  * Gewerks und die übergreifenden – je Bezeichnung einmal. Ein Schritt merkt sich
  * nur die Bezeichnung; welche Funktion und damit welche Person gemeint ist,
@@ -391,7 +440,7 @@ export function eigeneTodos(data: AppData, projectIds?: ID[]): FristEintrag[] {
  * Ohne Gewerk kommen alle Funktionen in Frage.
  */
 export function funktionenFuerGewerk(rollen: Role[], gewerk: string): string[] {
-  const passend = rollen.filter((r) => !gewerk || r.gewerk === null || r.gewerk === gewerk);
+  const passend = rollen.filter((r) => !gewerk.trim() || r.gewerk === null || rolleDesGewerks(r, gewerk));
   return [...new Set(passend.map((r) => r.name))];
 }
 
@@ -406,7 +455,7 @@ export function funktionenFuerGewerk(rollen: Role[], gewerk: string): string[] {
 export function rolleFuerSchritt(rollen: Role[], roleName: string, gewerk: string): Role | undefined {
   const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const passende = rollen.filter((r) => gleich(r.name, roleName));
-  return passende.find((r) => r.gewerk === gewerk) ?? passende.find((r) => r.gewerk === null);
+  return passende.find((r) => rolleDesGewerks(r, gewerk)) ?? passende.find((r) => r.gewerk === null);
 }
 
 /**
@@ -417,6 +466,9 @@ export function rolleFuerSchritt(rollen: Role[], roleName: string, gewerk: strin
  * Katalog liefert viele Bezeichnungen je Gewerk mit, besetzt ist oft nur die
  * übergreifende. Füllt keine von beiden jemand aus, ist es die Funktion, die
  * der Schritt meint (`rolleFuerSchritt`).
+ *
+ * Das Gewerk zählt ohne Groß-/Kleinschreibung (`rolleDesGewerks`) – ebenso in
+ * `rolleFuerSchritt`, `seiteFuerSchritt` und `funktionenFuerGewerk`.
  *
  * Die einzige Stelle, die diese Regel kennt: Zuständigkeit, neue Planläufe,
  * E-Mail-Regeln „an Funktion“ und die Vorbelegung im Schrittdialog fragen
@@ -429,12 +481,13 @@ export function zustaendigeRolle(kontakte: Contact[], rollen: Role[], roleName: 
   const passende = rollen.filter((r) => gleich(r.name, roleName));
   const besetzt = (rolle: Role | undefined): rolle is Role =>
     !!rolle && kontakte.some((c) => c.zuordnungen.some((z) => z.roleId === rolle.id));
-  const desGewerks = passende.find((r) => r.gewerk === gewerk);
+  const desGewerks = passende.find((r) => rolleDesGewerks(r, gewerk));
   const uebergreifend = passende.find((r) => r.gewerk === null);
   if (besetzt(desGewerks)) return desGewerks;
   if (besetzt(uebergreifend)) return uebergreifend;
   return desGewerks ?? uebergreifend;
 }
+
 
 /** Die Person, die einen Schritt mit dieser Funktion bei einem Eintrag des Gewerks bearbeitet (siehe `zustaendigeRolle`). */
 export function kontaktFuerRolleUndGewerk(
@@ -463,7 +516,7 @@ export function kontaktName(kontakt: Pick<Contact, 'vorname' | 'nachname' | 'fir
 export function seiteFuerSchritt(roleName: string, rollen: Role[], gewerk: string): Seite | null {
   const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const passende = rollen.filter((r) => gleich(r.name, roleName));
-  const rolle = passende.find((r) => r.gewerk === gewerk) ?? passende.find((r) => r.gewerk === null);
+  const rolle = passende.find((r) => rolleDesGewerks(r, gewerk)) ?? passende.find((r) => r.gewerk === null);
   if (!rolle) return seiteAusFunktion(roleName);
   return rolle.seite !== undefined ? rolle.seite : seiteAusFunktion(rolle.name);
 }
@@ -557,6 +610,17 @@ export function laufUeberfuehrt(run: Pick<PlanRun, 'status' | 'abbruchArt'>): bo
   );
 }
 
+/**
+ * Der Lauf belegt seinen Eintrag – solange es ihn gibt, startet der
+ * Eintragsdialog keinen neuen: der aktuelle Lauf (istAktuellerLauf) und ein
+ * ersatzlos abgebrochener (der Eintrag wird nicht weiterverfolgt). Überführte
+ * und durch einen neuen Index abgelöste Läufe belegen ihn nicht – an ihre
+ * Stelle trat ein anderer; wurde der gelöscht, lässt sich neu starten.
+ */
+export function belegtEintrag(run: Pick<PlanRun, 'status' | 'abbruchArt' | 'ersetztDurch'>): boolean {
+  return !laufUeberfuehrt(run) && !laufAbgeloest(run);
+}
+
 export function eigenstaendigeLaeufe(documents: PlanDocument[], runs: PlanRun[]): PlanRun[] {
   return runs.filter((r) => {
     const doc = documents.find((d) => d.id === r.documentId);
@@ -618,6 +682,8 @@ export function laufUebernehmen(
     bemerkung: ziel.bemerkung,
     protokoll,
     basis,
+    // Das übernommene Soll erledigter Schritte kann noch in Kalendertagen stehen (Terminnachweis)
+    ...(quelle.kalendertageVorFassung20 ? { kalendertageVorFassung20: true } : {}),
     steps: quelle.steps.map((s) => {
       const antwortIds = new Map(s.antworten.map((a) => [a.id, neueId('ant')]));
       return {
@@ -707,12 +773,16 @@ export function stepsAusTemplate(
 
 /**
  * Die Felder eines Laufschritts, die zu Beginn eines Laufs leer sind –
- * Termine, Ist, Antwort, Durchlauf, Historie, Erinnerungen, Nachweis.
+ * Termine (samt Grund und Seite eines Solls von Hand), Ist, Antwort,
+ * Durchlauf, Historie, Erinnerungen, Nachweis.
  */
 export function neueLaufFelder(): Pick<
   RunStep,
   | 'sollDatum'
   | 'sollManuell'
+  | 'sollGrund'
+  | 'sollSeite'
+  | 'sollFest'
   | 'istDatum'
   | 'status'
   | 'letzteErinnerung'
@@ -732,6 +802,9 @@ export function neueLaufFelder(): Pick<
   return {
     sollDatum: null,
     sollManuell: false,
+    sollGrund: undefined,
+    sollSeite: undefined,
+    sollFest: undefined,
     istDatum: null,
     status: 'offen',
     letzteErinnerung: null,
@@ -755,6 +828,9 @@ export function neueLaufFelder(): Pick<
  * Index bzw. neue Ausgabe): gleiche Kette mit neuen Kennungen, alle Termine,
  * Ergebnisse, Historie und Erinnerungen zurückgesetzt. Die ersten
  * anstehenden Schritte sind „laufend“. Abweichungen bleiben gekennzeichnet.
+ * Von Hand gesetzte Personen gehen nicht mit – auch nicht die aus
+ * „Anstehenden Schritt … bei … lassen“: Jeder Schritt des neuen Laufs folgt
+ * der aktuellen Besetzung (`zustaendigkeitenNachziehen` nach dem `mutate`).
  */
 export function schritteFuerNeuenLauf(steps: RunStep[], neueId: (prefix: string) => ID): RunStep[] {
   const idMap = new Map(steps.map((s) => [s.id, neueId('rs')]));
@@ -763,6 +839,8 @@ export function schritteFuerNeuenLauf(steps: RunStep[], neueId: (prefix: string)
     steps.map((s) => ({
       ...s,
       ...neueLaufFelder(),
+      contactId: null,
+      contactManuell: false,
       id: idMap.get(s.id)!,
       naechster: umbiegen(s.naechster),
       antworten: s.antworten.map((a) => ({ ...a, id: neueId('ant'), ziel: umbiegen(a.ziel) })),
@@ -921,6 +999,8 @@ export function durchlaufFesthalten(
     eingangGeschaetzt: s.eingangGeschaetzt ?? false,
     soll: s.sollDatum,
     sollManuell: s.sollManuell,
+    ...(s.sollManuell && s.sollGrund ? { sollGrund: s.sollGrund } : {}),
+    ...(s.sollManuell && s.sollSeite ? { sollSeite: s.sollSeite } : {}),
     ist: s.istDatum,
     status: s.status,
     fristTage: s.fristTage,
@@ -1060,6 +1140,9 @@ export function rueckSprungAnwenden(
       gewaehlteAntwortId: s.typ === 'entscheidung' ? null : s.gewaehlteAntwortId,
       nachweisNummer: null,
       sollManuell: false,
+      sollGrund: undefined,
+      sollSeite: undefined,
+      sollFest: undefined,
       verzugZuordnung: [],
       abschlussInfo: null,
       nacharbeitSeite: null,
@@ -1108,6 +1191,18 @@ export function gewerkeFuerProjekt(
     .map((r) => r.gewerk)
     .filter((g): g is string => Boolean(g));
   return [...new Set([...data.gewerke, ...ausRollen])].sort((a, b) => a.localeCompare(b, 'de'));
+}
+
+/**
+ * Ein eingegebenes oder eingelesenes Gewerk in der Schreibweise der
+ * Gewerkeliste des Projekts (`gewerkeFuerProjekt`): „lst“ wird „LST“. Ein
+ * Gewerk, das die Liste nicht kennt, bleibt, wie es ist (ohne Leerzeichen am
+ * Rand). Beim Speichern im Eintragsdialog, in den Sammelaktionen und beim
+ * Import der Planliste.
+ */
+export function gewerkWieInListe(gewerke: readonly string[], gewerk: string): string {
+  const text = gewerk.trim();
+  return (text && gewerke.find((g) => gleichesGewerk(g, text))) || text;
 }
 
 /* ------------------------------------------------------------------ */

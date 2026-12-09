@@ -165,4 +165,39 @@
   border-radius: var(--rund-s);
 }
 .pll-person.pll-vermerkt .pll-person-name strong { color: var(--gruen-text); }
+
+/* Fristenliste („Fristen & Erinnerungen“, pages/Fristen.tsx): Filterzeile unter dem
+   Kartenkopf und die Auswahlkästchen der Mehrfachauswahl */
+.pl-fristen-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 24px 14px;
+  color: var(--text-tertiary);
+}
+.pl-fristen-filter .select {
+  width: auto;
+  max-width: 240px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  font-size: 13px;
+  color: var(--text);
+}
+.table.pl-fristen th.pll-wahl,
+.table.pl-fristen td.pll-wahl {
+  width: 42px;
+  padding-left: var(--tabellen-rand, 14px);
+  padding-right: 0;
+}
+
+/* Planlaufliste im Reiter „Planläufe“: Ziel der Kacheln „Fällige/Überfällige Planläufe“ */
+.pll-anker { scroll-margin-top: 16px; }
+
+@media (max-width: 640px) {
+  .pl-fristen-filter { padding: 0 16px 12px; }
+  .pl-fristen-filter .select { flex: 1 1 calc(50% - 8px); max-width: none; min-width: 0; }
+  /* Gestapelt steht das Kästchen oben rechts in der Karte des Schritts */
+  .table-stack.pl-fristen td.pll-wahl { float: right; width: auto; padding: 0 0 0 8px; }
+}
 }

@@ -1,10 +1,15 @@
 /**
  * Startseite: Kennzahlen, eigene To-Dos und die laufenden Planläufe,
- * nach Projekten gegliedert. Angezeigt werden die markierten Projekte.
+ * nach Projekten gegliedert. Angezeigt werden die markierten Projekte; die
+ * Kacheln „Überfällige Schritte“ und „Demnächst fällig“ öffnen die Fristenliste
+ * mit dem passenden Filter über dieselben Projekte. An den
+ * eigenen To-Dos gibt es keine Erinnerung an sich selbst; an einem eigenen
+ * Versandschritt steht stattdessen „Versandmail …“.
  */
 import { eigeneTodos, eigenstaendigeLaeufe, istAktiv, offeneFristen } from '../domain/engine';
 import { mittlererFortschritt } from '../domain/uebersicht';
-import { formatDate, relativeLabel } from '../../../shared/dates';
+import { formatDate } from '../../../shared/dates';
+import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { useState } from 'react';
 import { EIGENE_ROLLE, type PlanRun, type Project, type RunStep } from '../domain/types';
 import type { Route } from '../lib/router';
@@ -12,24 +17,44 @@ import { useStore } from '../store/store';
 import { AmpelBadge, AmpelPunkt } from '../components/common';
 import { Card, CardHeader, EmptyState, Progress, Stat, alsKlickZeile } from '../../../shared/ui';
 import { EmailDialog } from '../components/EmailDialog';
+import { SammelErinnern } from '../components/SammelErinnern';
+import { anEigenePerson, eigenerVersandschritt } from '../domain/mailRegeln';
 import { Icon } from '../../../shared/icons';
 import { ErledigtButton, useSchrittStatus } from '../components/SchrittStatus';
 import { useArchivierte } from '../../../gemeinsam/ProjektBereiche';
 
 /**
- * Markierte Projekte; ohne Markierung werden alle angezeigt. Archivierte
- * Projekte (Projektregister, im Bereich archiviert) bleiben außen vor.
+ * Reihenfolge der Projekte in Seitenleiste, Übersicht und Projektliste: nach
+ * der Projektnummer (Ziffern als Zahl, „P-9“ vor „P-10“), Projekte ohne Nummer
+ * danach; bei gleicher Nummer nach dem Namen.
+ */
+export function nachProjektnummer(a: Project, b: Project): number {
+  const na = a.nummer.trim();
+  const nb = b.nummer.trim();
+  if (Boolean(na) !== Boolean(nb)) return na ? -1 : 1;
+  return (
+    na.localeCompare(nb, 'de', { numeric: true, sensitivity: 'base' }) ||
+    a.name.localeCompare(b.name, 'de', { numeric: true, sensitivity: 'base' })
+  );
+}
+
+/**
+ * Markierte Projekte; ohne Markierung werden alle angezeigt – nach der
+ * Projektnummer geordnet (nachProjektnummer). Archivierte Projekte
+ * (Projektregister, im Bereich archiviert) bleiben außen vor.
  */
 export function sichtbareProjekte(projects: Project[], archiviert: Set<string>): Project[] {
   const aktiv = projects.filter((p) => !archiviert.has(p.id));
   const markiert = aktiv.filter((p) => p.markiert);
-  return markiert.length > 0 ? markiert : aktiv;
+  return [...(markiert.length > 0 ? markiert : aktiv)].sort(nachProjektnummer);
 }
 
 export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
   const { data } = useStore();
-  const { setzeStatus, nachweisDialog } = useSchrittStatus();
+  const schrittStatus = useSchrittStatus();
   const [mail, setMail] = useState<{ project: Project; run: PlanRun; step: RunStep } | null>(null);
+  /** Lauf, für dessen eigenen Versandschritt die Versandmail vorbereitet wird. */
+  const [versand, setVersand] = useState<string | null>(null);
   const archiviert = useArchivierte('planlauf');
   const projekte = sichtbareProjekte(data.projects, archiviert);
   const ids = projekte.map((p) => p.id);
@@ -57,13 +82,14 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
           wert={ueberfaellig.length}
           label="Überfällige Schritte"
           ton={ueberfaellig.length ? 'red' : 'green'}
-          onClick={() => navigate({ view: 'fristen' })}
+          // Die Fristenliste zeigt dieselben (markierten) Projekte – mit dem Filter genau die gezählten Schritte
+          onClick={() => navigate({ view: 'fristen', filter: 'ueberfaellig' })}
         />
         <Stat
           wert={faellig.length}
           label="Demnächst fällig"
           ton={faellig.length ? 'orange' : ''}
-          onClick={() => navigate({ view: 'fristen' })}
+          onClick={() => navigate({ view: 'fristen', filter: 'faellig' })}
         />
       </div>
 
@@ -74,7 +100,8 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
         </p>
       ) : null}
 
-      <Card>
+      {/* data-fokus-liste: Verschwindet ein erledigtes To-Do, bleibt der Fokus in der Karte (ErledigtButton) */}
+      <Card data-fokus-liste="">
         <CardHeader
           titel={`Meine To-Dos als ${EIGENE_ROLLE}`}
           sub="Laufende Schritte im eigenen Verantwortungsbereich"
@@ -101,7 +128,7 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                     key={`${f.run.id}-${f.step.id}`}
                     className="clickable"
                     // Tab-Halt: Der Planlauf des To-Dos öffnet sich sonst nur per Mausklick
-                    {...alsKlickZeile(() => navigate({ view: 'planlauf', projectId: f.project.id, runId: f.run.id }))}
+                    {...alsKlickZeile(() => navigate({ view: 'planlauf', projectId: f.project.id, runId: f.run.id, von: 'dashboard' }))}
                   >
                     <td className="col-optional">
                       <AmpelPunkt ampel={f.ampel} />
@@ -123,29 +150,44 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                     </td>
                     <td className="small">
                       {formatDate(f.step.sollDatum)}
-                      <div className="tertiary small">{relativeLabel(f.step.sollDatum)}</div>
+                      <div className="tertiary small">{relativText(f.step.sollDatum, zeitrahmen(f.project))}</div>
                     </td>
                     <td>
                       <AmpelBadge ampel={f.ampel} />
                     </td>
                     <td className="actions">
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline"
-                        title="Vorbereitete E-Mail an die zuständige Person"
-                        aria-label="Erinnerung vorbereiten"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setMail({ project: f.project, run: f.run, step: f.step });
-                        }}
-                      >
-                        <Icon name="mail" size={13} />
-                      </button>{' '}
-                      <ErledigtButton
-                        run={f.run}
-                        step={f.step}
-                        onErledigen={(run, step) => setzeStatus(run, step, 'erledigt')}
-                      />
+                      {/* Keine Erinnerung an sich selbst; am eigenen Versandschritt die Versandmail */}
+                      {eigenerVersandschritt(data.contacts, f.run, f.step) ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            title="Versandmail an die danach Zuständigen"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setVersand(f.run.id);
+                            }}
+                          >
+                            <Icon name="mail" size={13} /> Versandmail …
+                          </button>{' '}
+                        </>
+                      ) : !anEigenePerson(data.contacts, f.step.contactId, f.step.roleName) ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            title="Vorbereitete E-Mail an die zuständige Person"
+                            aria-label="Erinnerung vorbereiten"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setMail({ project: f.project, run: f.run, step: f.step });
+                            }}
+                          >
+                            <Icon name="mail" size={13} />
+                          </button>{' '}
+                        </>
+                      ) : null}
+                      <ErledigtButton runId={f.run.id} stepIds={[f.step.id]} aktionen={schrittStatus} />
                     </td>
                   </tr>
                 ))}
@@ -182,7 +224,7 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                     (r) => r.projectId === project.id,
                   );
                   const laufendeLaeufe = eigene.filter(istAktiv);
-                  // Mittel der nach Fristen gewichteten Lauf-Werte (ohne abgebrochene)
+                  // Mittel der nach Fristen gewichteten Lauf-Werte (nur aktuelle Läufe – ohne abgebrochene und ersetzte)
                   const pct = mittlererFortschritt(data, eigene);
                   const projektFristen = fristen.filter((f) => f.project.id === project.id);
                   const bald = projektFristen.filter((f) => f.ampel === 'faellig').length;
@@ -237,7 +279,8 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
       {mail ? (
         <EmailDialog project={mail.project} run={mail.run} step={mail.step} onClose={() => setMail(null)} />
       ) : null}
-      {nachweisDialog}
+      {versand ? <SammelErinnern art="versand" runIds={[versand]} onClose={() => setVersand(null)} /> : null}
+      {schrittStatus.nachweisDialog}
     </div>
   );
 }

@@ -7,7 +7,7 @@
  * Schritt mit `recalcSollDaten` – genau wie der Planlauf selbst. Sie arbeitet
  * auf einer Kopie der Schritte; deren IDs bleiben erhalten.
  */
-import { addDays, diffArbeitstage, diffDays, istArbeitstag, today } from '../../../shared/dates';
+import { addDays, diffArbeitstage, istArbeitstag, today } from '../../../shared/dates';
 import { anstehendeSchritte, istErledigt, massgeblicheAntwort, statusAbgleichen, verfolgen } from './ablauf';
 import { aenderungenAufLauf, schrittStatusSetzen } from './abschluss';
 import { neueLaufFelder, recalcSollDaten } from './engine';
@@ -30,7 +30,7 @@ export interface SimulationsLauf {
   start: ISODate;
   /** Eingang Soll des Eintrags: Soll des ersten Schritts im ersten Durchlauf. */
   eingangSoll: ISODate | null;
-  arbeitstage: boolean;
+  /** Freie Tage des Projekts – Fristen zählen in Arbeitstagen ohne sie. */
   feiertage: ISODate[];
   /**
    * Stichtag: Offene Schritte enden frühestens an diesem Tag (Prognose ab dem
@@ -100,7 +100,7 @@ export function simulieren(steps: RunStep[], lauf: SimulationsLauf, antwortFuer?
   const heute = lauf.heute ?? null;
   const zeitpunkt = `${heute ?? lauf.start}T00:00:00.000Z`;
   const rechnen = (st: RunStep[]) =>
-    recalcSollDaten(st, lauf.start, lauf.arbeitstage, lauf.feiertage, lauf.eingangSoll, heute);
+    recalcSollDaten(st, lauf.start, lauf.feiertage, lauf.eingangSoll, heute);
   let run: PlanRun = {
     id: 'simulation',
     projectId: '',
@@ -276,7 +276,6 @@ export function prognose(
   const sim = simulieren(run.steps, {
     start: run.start,
     eingangSoll: doc?.eingangSoll ?? null,
-    arbeitstage: project?.settings.fristenInArbeitstagen ?? true,
     feiertage: project?.settings.feiertage ?? [],
     heute,
   });
@@ -338,11 +337,9 @@ export function basisplanFestlegen(
   grund: string,
   festgelegtAm: string = new Date().toISOString(),
 ): Basisplan {
-  const arbeitstage = project?.settings.fristenInArbeitstagen ?? true;
   const sim = planEndeImRegelweg(run.steps, {
     start: run.start,
     eingangSoll: doc?.eingangSoll ?? null,
-    arbeitstage,
     feiertage: project?.settings.feiertage ?? [],
   });
   return {
@@ -350,7 +347,8 @@ export function basisplanFestlegen(
     anker: doc?.eingangSoll ?? run.start,
     eingangSoll: doc?.eingangSoll ?? null,
     planEnde: sim.fehler ? null : sim.ende,
-    arbeitstage,
+    // Seit Fassung 20 stets Arbeitstage; ältere Basispläne können Kalendertage führen
+    arbeitstage: true,
     fristen: Object.fromEntries(run.steps.map((s) => [s.id, s.fristTage])),
     grund,
   };
@@ -361,7 +359,6 @@ export function basisplanFestlegen(
 /* ------------------------------------------------------------------ */
 
 export interface RueckwaertsOptionen {
-  arbeitstage: boolean;
   feiertage: ISODate[];
   /**
    * Was der Anker ist: `start` – Start des Laufs (Soll des ersten Schritts =
@@ -392,21 +389,20 @@ export interface Rueckwaerts {
 }
 
 /**
- * Rückwärtsrechnung: der späteste Anker (bei Arbeitstagen ein Arbeitstag),
+ * Rückwärtsrechnung: der späteste Anker (ein Arbeitstag),
  * dessen Simulation bis `zielEnde` fertig ist – geschätzt über die Dauer,
  * dann tageweise nachgeführt. Dazu je Ausführung der späteste Abschluss
  * (CPM-Rückwärtslauf über die Abhängigkeiten der Ausführungen) und der Puffer.
- * Bei Arbeitstagen zählt als spätestes Ende der letzte Arbeitstag bis
+ * Als spätestes Ende zählt der letzte Arbeitstag bis
  * `zielEnde` – an einem Wochenende bzw. Feiertag endet kein Schritt.
  */
 export function rueckwaerts(steps: RunStep[], zielEnde: ISODate, optionen: RueckwaertsOptionen): Rueckwaerts {
   const leer: Rueckwaerts = { anker: null, simulation: null, ende: null, spaetestens: [], puffer: [], kritisch: [] };
   if (steps.length === 0) return { ...leer, fehler: 'leer' };
-  const { arbeitstage, feiertage } = optionen;
-  const tage = (a: ISODate, b: ISODate) => (arbeitstage ? diffArbeitstage(a, b, feiertage) : diffDays(a, b));
-  const schieben = (d: ISODate, n: number) => (arbeitstage ? addDays(d, n, true, feiertage) : addDays(d, n));
+  const { feiertage } = optionen;
+  const tage = (a: ISODate, b: ISODate) => diffArbeitstage(a, b, feiertage);
+  const schieben = (d: ISODate, n: number) => addDays(d, n, true, feiertage);
   const aufArbeitstag = (d: ISODate) => {
-    if (!arbeitstage) return d;
     let x = d;
     for (let i = 0; i < 400 && !istArbeitstag(x, feiertage); i++) x = addDays(x, -1);
     return x;
@@ -417,7 +413,6 @@ export function rueckwaerts(steps: RunStep[], zielEnde: ISODate, optionen: Rueck
       {
         start: anker,
         eingangSoll: optionen.ankerArt === 'eingangSoll' ? anker : null,
-        arbeitstage,
         feiertage,
         heute: null,
       },

@@ -29,22 +29,33 @@ export const PLAN_KOPFZEILE = [
   'Bemerkung',
 ];
 
-/** Erkannte Schreibweisen je Feld; die erste ist die der Vorlage. */
+/**
+ * Erkannte Schreibweisen je Feld; die erste ist die der Vorlage. Dazu die
+ * Überschriften der Kurz- und Langfassung („Plancode“, „Plancodierung /
+ * Codierung“) und üblicher Planlisten („Plan-Nr.“, „Planinhalt“, „Rev.“).
+ * Was keine davon trifft, ordnet „Spalten zuordnen …“ im Import von Hand zu.
+ */
 export const PLAN_SPALTEN: Record<string, string[]> = {
   art: ['Art', 'Typ'],
   nummer: [
     'Plancodierung / Name',
+    'Plancodierung/Name Planpaket / Name PLV',
     'Plancodierung/Name Planpaket / Name Plan VZ',
     'Plancodierung',
     'Name Planpaket',
+    'Name PLV',
     'Name PlanVZ',
     'Name Plan VZ',
+    'Plancodierung / Codierung',
     'Codierung',
+    'Plan-Nr.',
+    'Plannummer',
+    'Plancode',
     'Nummer',
     'Name',
   ],
-  titel: ['Titel', 'Bezeichnung'],
-  index: ['Index/Ausgabe', 'Index', 'Ausgabe', 'Revision'],
+  titel: ['Titel', 'Bezeichnung', 'Planinhalt'],
+  index: ['Index/Ausgabe', 'Index', 'Ausgabe', 'Revision', 'Rev.'],
   gewerk: ['Gewerk'],
   planungsphase: ['Planungsphase', 'Phase'],
   paket: ['Planpaket', 'Paket'],
@@ -57,8 +68,8 @@ export const PLAN_SPALTEN: Record<string, string[]> = {
 
 export const PLAN_BEISPIELE: string[][] = [
   ['Planpaket', 'PP-Nordkanal', 'Eisenbahnüberführung Nordkanal', '', 'KIB', '', '', '', '', '', '', 'Bündelt die Unterlagen zum Bauwerk'],
-  ['Planverzeichnis', 'NK-KIB-PV-001', 'Planverzeichnis Überbau', 'C', 'KIB', 'Ausführungsplanung', 'Eisenbahnüberführung Nordkanal', '', '14.10.2026', '01.10.2026', 'VVBau mit Prüfstatik', ''],
-  ['Plan', 'NK-KIB-EÜ-001-GR', 'Grundriss Überbau', 'C', 'KIB', 'Ausführungsplanung', '', 'NK-KIB-PV-001', '14.10.2026', '', '', 'läuft im Verzeichnis mit'],
+  ['Planverzeichnis', 'NK-KIB-PLV-001', 'Planverzeichnis Überbau', 'C', 'KIB', 'Ausführungsplanung', 'Eisenbahnüberführung Nordkanal', '', '14.10.2026', '01.10.2026', 'VVBau mit Prüfstatik', ''],
+  ['Plan', 'NK-KIB-EÜ-001-GR', 'Grundriss Überbau', 'C', 'KIB', 'Ausführungsplanung', '', 'NK-KIB-PLV-001', '14.10.2026', '', '', 'läuft im Verzeichnis mit'],
   ['Plan', 'NK-LST-SP-102', 'Signallageplan Bereich Nord', 'B', 'LST', 'Ausführungsplanung', 'Bahnübergang Süd', '', '30.10.2026', '', 'VVBau STE', 'Einzelplan mit eigenem Planlauf'],
 ];
 
@@ -109,7 +120,7 @@ export const ROLLEN_SPALTEN: Record<string, string[]> = {
   anrede: ['Anrede'],
   vorname: ['Vorname'],
   nachname: ['Name', 'Nachname'],
-  firma: ['Firma', 'Büro', 'Unternehmen'],
+  firma: ['Firma', 'Büro', 'Firma / Büro', 'Unternehmen'],
   oe: ['OE', 'Organisationseinheit'],
   telefon: ['Telefon', 'Tel', 'Telefonnummer'],
   mobil: ['Mobil', 'Mobilfunk', 'Handy', 'Mobiltelefon'],
@@ -118,6 +129,8 @@ export const ROLLEN_SPALTEN: Record<string, string[]> = {
   hausnummer: ['Nr.', 'Nr', 'Hausnummer'],
   plz: ['PLZ', 'Postleitzahl'],
   ort: ['Ort'],
+  /** Die ganze Anschrift in einer Zelle – gilt, wenn die Zeile nicht Straße und Ort nennt. */
+  anschrift: ['Anschrift', 'Adresse'],
   notiz: ['Notiz', 'Bemerkung'],
   sharepointEingang: ['SharePoint Eingang', 'SharePoint-Link Eingang', 'Link Eingang'],
   sharepointAusgang: ['SharePoint Ausgang', 'SharePoint-Link Ausgang', 'Link Ausgang'],

@@ -1,7 +1,8 @@
 /**
  * Karte „Plancodierung“ im Reiter „Pflichtenheft“: das Schema der
- * Plancodierung (Anlage „Plancodierung“). Die Planliste prüft die
- * Plancodierungen der Pläne gegen dieses Schema (domain/plancodierung.ts).
+ * Plancodierung (Anlage „Plancodierung“, domain/plancodierung.ts). Die
+ * Planliste prüft die Plancodierungen nicht dagegen; sein Beispiel ist dort
+ * nur der Platzhalter.
  */
 import type { Pflichtenheft, Project } from '../../../domain/types';
 import { Card, CardHeader } from '../../../../../shared/ui';
@@ -17,7 +18,7 @@ export function PlancodierungKarte({
 }) {
   return (
     <Card>
-      <CardHeader titel="Plancodierung" sub="Schema der Plancodierung – die Planliste prüft die Plancodierungen danach" />
+      <CardHeader titel="Plancodierung" sub="Schema der Plancodierung – Anlage des Pflichtenhefts" />
       <div className="card-pad">
         <PlancodierungEditor wert={ph.plancodierung} onChange={(pc) => aendern((p) => ({ ...p, plancodierung: pc }))} />
       </div>

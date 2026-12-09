@@ -17,8 +17,27 @@ export type ISODate = string;
  * (`migriere` in store/storage.ts; dort stehen die früheren Fassungen).
  * Fassung 18: Art der Funktion (`StandardRolle.art`, `Role.art`) – ältere
  * Stände erhalten sie laut Funktionskatalog (src/gemeinsam/funktionskatalog.ts).
+ * Fassung 19: mitgelieferte E-Mail-Vorlage „Rückmeldung mit Prüfvermerken“
+ * (ohne Löschvermerk ergänzt; die Workflows bleiben unverändert).
+ * Fassung 20: Vermerke (Telefonat, Besprechung, Notiz) samt Wiedervorlage und
+ * Grund bzw. Bericht-Nr. einer Nacharbeit-Antwort entfallen
+ * (`ohneVermerkeUndGruende` in store/storage.ts); Fristen zählen fest in
+ * Arbeitstagen – Projekte in Kalendertagen werden umgestellt
+ * (`arbeitstageFassung20`); erledigte Schritte halten ihr Soll fest
+ * (`RunStep.sollFest`, nachgetragen von `sollFesthaltenFassung20`); Gewerke in
+ * der Schreibweise der Gewerkeliste (`gewerkeWieInListeFassung20`) und „PLV“
+ * statt „PV“ für Planverzeichnisse im Katalog „Planart“ vorhandener
+ * Pflichtenhefte (`planverzeichnisPlvFassung20`); mitgelieferte
+ * E-Mail-Vorlagen mit unverändertem Text enden ohne Grußformel und
+ * {{absender}}, „Freigabe erteilt“ nennt {{freigabe.nr}} (`vorlagenOhneGruss`);
+ * „Rückmeldung mit Prüfvermerken“ an den E-Mail-Regeln der Schritte
+ * „Rückmeldung an Planer“ ohne eigene Vorlage (`rueckmeldungsVorlageInWorkflows`);
+ * im Pflichtenheft feste Schlüssel der Abschnitte
+ * (`PflichtenheftAbschnitt.schluessel`), Kapitelverweise als Platzhalter und
+ * die berichtigten Sätze der Vorlagen, wo sie noch unverändert stehen
+ * (`pflichtenheftFassung20` in domain/pflichtenheft.ts).
  */
-export const DATEN_VERSION = 18;
+export const DATEN_VERSION = 20;
 
 /**
  * Fassung der mitgelieferten Stammdaten (Funktionen und Standard-Prozess-
@@ -35,8 +54,12 @@ export const DATEN_VERSION = 18;
  * nicht mehr gelistete unbesetzte Funktionen entfallen, die des Katalogs
  * kommen hinzu, ebenso die Gewerke OB, PT1 und PT2; OSE entfällt, wo es
  * niemand mehr führt. Die Standard-Workflows werden dabei nicht ersetzt.
+ * Fassung 8: Standard-Workflows mit der Vorlage „Rückmeldung mit
+ * Prüfvermerken“ an „Rückmeldung an Planer“ – ersetzt werden sie wieder
+ * automatisch, selbst geänderte bleiben als „<Name> (eigene Fassung)“ (erkannt
+ * am Fingerabdruck der Fassung 7, STANDARD_FASSUNG7_FINGERABDRUCK).
  */
-export const STAMMDATEN_VERSION = 7;
+export const STAMMDATEN_VERSION = 8;
 
 /* ------------------------------------------------------------------ */
 /* Bearbeiter                                                          */
@@ -105,6 +128,13 @@ export interface Project {
   settings: ProjectSettings;
   /** Pflichtenheft des Projekts; fehlt, solange keines angelegt ist. */
   pflichtenheft?: Pflichtenheft;
+  /**
+   * Von Hand zugeordnete Spalten der Excel-Importe („Spalten zuordnen …“):
+   * Schlüssel der Überschrift → Feld, leer = nicht übernehmen (siehe
+   * `spaltenZuordnen` in src/shared/xlsxLesen.ts). Fehlt = nur die erkannten
+   * Schreibweisen.
+   */
+  importSpalten?: { plaene?: Record<string, string>; funktionen?: Record<string, string> };
   /** Zeitpunkt der letzten Änderung (ISO-Zeitstempel), vom Store gesetzt. */
   geaendertAm?: string;
 }
@@ -200,6 +230,13 @@ export type PflichtenheftArt = 'text' | 'ansprechpartner' | 'plm' | 'anlagen';
 
 export interface PflichtenheftAbschnitt {
   id: ID;
+  /**
+   * Fester Schlüssel – Ziel der Kapitelverweise `{{kapitel.<schluessel>}}`
+   * und Bezug zur mitgelieferten Vorlage: Abschnitte der Vorlage tragen deren
+   * Schlüssel (etwa `plancodierung`), selbst angelegte einen aus ihrer
+   * Kennung (`eigenerSchluessel`). Je Pflichtenheft eindeutig; ändert sich nie.
+   */
+  schluessel: string;
   art: PflichtenheftArt;
   /** 1 = Kapitel, 2 = Unterkapitel; die Nummern entstehen aus der Reihenfolge. */
   ebene: 1 | 2;
@@ -207,7 +244,8 @@ export interface PflichtenheftAbschnitt {
   /**
    * Text des Abschnitts (bei allen Arten möglich, steht vor Tabelle bzw.
    * Verzeichnis): Absätze durch Leerzeilen getrennt, `**fett**`, Platzhalter
-   * in doppelten geschweiften Klammern.
+   * in doppelten geschweiften Klammern – auch Verweise auf Kapitel
+   * (`{{kapitel.<schluessel>}}`, gedruckt als dessen Nummer).
    */
   text: string;
   /** Nur `ansprechpartner`: Bezeichnungen der Funktionen – in allen Gewerken. */
@@ -236,8 +274,8 @@ export interface PflichtenheftAenderung {
 
 /**
  * Ausgabe des Pflichtenhefts („Als PDF ausgeben“): Die erste ist die
- * Aufstellung, jede weitere mit Änderungen erscheint als „Zuletzt geändert“
- * auf dem Deckblatt und mit ihren Änderungen im Änderungsindex.
+ * Aufstellung, jede weitere erscheint als „Zuletzt geändert“ auf dem
+ * Deckblatt und mit ihren Änderungen (auch keinen) im Änderungsindex.
  */
 export interface PflichtenheftAusgabe {
   id: ID;
@@ -245,6 +283,13 @@ export interface PflichtenheftAusgabe {
   /** Wer ausgegeben hat (Name unter „Angemeldet als“). */
   von: string;
   aenderungen: PflichtenheftAenderung[];
+  /**
+   * Stand des Pflichtenhefts vor dieser Ausgabe (null vor der ersten) – damit
+   * „Letzte Ausgabe zurücknehmen“ ihn wiederherstellt. Steht nur an der
+   * jüngsten Ausgabe (die nächste nimmt ihn der vorigen ab); fehlt er,
+   * lässt sich die Ausgabe nicht zurücknehmen (etwa Ausgaben vor Fassung 20).
+   */
+  standVorher?: Record<string, PflichtenheftStandEintrag> | null;
 }
 
 /** Inhalt einer Stelle des Pflichtenhefts bei der letzten Ausgabe – zum Erkennen von Änderungen. */
@@ -315,10 +360,23 @@ export interface Pflichtenheft {
 export interface ProjectSettings {
   /** Vorlaufzeit in Tagen, ab der eine Frist als "fällig" gemeldet wird. */
   erinnerungVorlaufTage: number;
-  /** Fristen in Arbeitstagen (Mo–Fr) statt Kalendertagen rechnen. */
+  /**
+   * Fristen in Arbeitstagen (Mo–Fr) rechnen – seit Fassung 20 stets wahr: Die
+   * Wahl entfällt, `migriere()` stellt Projekte in Kalendertagen um. Das Feld
+   * bleibt für ältere Sicherungen und den Abgleich.
+   */
   fristenInArbeitstagen: boolean;
-  /** Projektbezogene Feiertage, die bei Arbeitstagen übersprungen werden. */
+  /** Projektbezogene Feiertage und freie Tage, die bei der Fristenrechnung übersprungen werden. */
   feiertage: ISODate[];
+  /**
+   * Freiwillige Bezeichnungen freier Zeiträume („Zeitraum hinzufügen“, etwa
+   * „Sperrpause“): je Zeitraum am ersten eingetragenen Tag, der kein Feiertag
+   * ist. Angezeigt am Zeitraum der Liste „Feiertage und freie Tage“ und in der
+   * Protokollzeile „Projekt: …“ (`freieTageGliedern`); Einträge zu Tagen, die
+   * nicht mehr in `feiertage` stehen, entfallen beim Speichern. Fehlt ohne
+   * Bezeichnung; der Abgleich mit einer Sicherung führt es mit den Einstellungen.
+   */
+  freieTageNamen?: Record<ISODate, string>;
   /** Absender, der in der Vorlage als {{absender}} eingesetzt wird. */
   absenderName: string;
   absenderEmail: string;
@@ -881,6 +939,30 @@ export interface PlanRun {
   abbruchArt: AbbruchArt | null;
   /** Bei „neuer Index“: der Index bzw. die Ausgabe des Nachfolgelaufs. */
   abbruchNeuerIndex: string | null;
+  /**
+   * Planänderung nach dem Abschluss: An die Stelle dieses abgeschlossenen Laufs
+   * trat ein neuer Index bzw. eine neue Ausgabe. Der Lauf bleibt „abgeschlossen“
+   * mit seinem Ist, ist aber nicht mehr der aktuelle Lauf des Eintrags
+   * (istAktuellerLauf). Fehlt bzw. null = nicht ersetzt.
+   */
+  ersetztDurch?: ErsetztDurch | null;
+  /**
+   * Eingang Soll des Eintrags in dem Augenblick, in dem ein neuer Index bzw. eine
+   * neue Ausgabe (oder ein Neustart) an die Stelle dieses Laufs trat – das
+   * Eingang Soll des Eintrags gilt danach nur noch für den neuen Lauf. Fehlt =
+   * es gilt das des Eintrags (eingangSollDesLaufs).
+   */
+  eingangSollFest?: ISODate | null;
+  /**
+   * Der Lauf gehört zu einem Projekt, das bis Fassung 20 in Kalendertagen
+   * rechnete (gesetzt von `arbeitstageFassung20` in store/storage.ts; in der
+   * Oberfläche nicht zu sehen): Das festgehaltene Soll erledigter Schritte und
+   * früherer Durchläufe kann in Kalendertagen stehen – der Terminnachweis nennt
+   * dann im Posten „Kalender geändert“ die Zählweise (`kalenderZaehlweise`).
+   * Geht mit, wenn ein Lauf seinen Stand weitergibt (`laufUebernehmen`), nicht
+   * auf einen neuen Index. Fehlt = nein.
+   */
+  kalendertageVorFassung20?: boolean;
   /** Kopie der Schritte – individuelle Abweichungen ändern nur diese Instanz. */
   steps: RunStep[];
   bemerkung: string;
@@ -888,6 +970,50 @@ export interface PlanRun {
   protokoll: ProtokollEintrag[];
   /** Beim Start festgehaltener Plan (Grundlage des Terminnachweises). */
   basis: Basisplan | null;
+}
+
+/** Vermerk an einem abgeschlossenen Lauf, an dessen Stelle ein neuer Index trat. */
+export interface ErsetztDurch {
+  /** Index bzw. Ausgabe des neuen Laufs. */
+  index: string;
+  /** Tag der Planänderung. */
+  datum: ISODate;
+  /** Anlass der Änderung; leer = ohne Angabe. */
+  grund: string;
+}
+
+/**
+ * Je Eintrag gilt höchstens ein Lauf als aktueller: weder abgebrochen noch
+ * durch einen neuen Index bzw. eine neue Ausgabe ersetzt. Listen, Zähler,
+ * Fristen, Export und Abgleich fragen allein hier – nicht „nicht abgebrochen“.
+ */
+export function istAktuellerLauf(run: Pick<PlanRun, 'status' | 'ersetztDurch'>): boolean {
+  return run.status !== 'abgebrochen' && !run.ersetztDurch;
+}
+
+/**
+ * Ein neuer Index bzw. eine neue Ausgabe trat an die Stelle des Laufs: nach
+ * dem Abschluss (ersetztDurch) oder mit dem Abbruch eines laufenden Laufs
+ * (Abbruchart „neuer Index“).
+ */
+export function laufAbgeloest(run: Pick<PlanRun, 'status' | 'abbruchArt' | 'ersetztDurch'>): boolean {
+  return Boolean(run.ersetztDurch) || (run.status === 'abgebrochen' && run.abbruchArt === 'neuer_index');
+}
+
+/** Index bzw. Ausgabe des Nachfolgers eines abgelösten Laufs (siehe laufAbgeloest); sonst null. */
+export function neuerIndexVon(run: Pick<PlanRun, 'abbruchNeuerIndex' | 'ersetztDurch'>): string | null {
+  return run.ersetztDurch ? run.ersetztDurch.index : run.abbruchNeuerIndex;
+}
+
+/**
+ * Eingang Soll, das für einen Lauf gilt: das des Eintrags – außer bei einem
+ * Lauf, an dessen Stelle ein anderer trat (eingangSollFest).
+ */
+export function eingangSollDesLaufs(
+  run: Pick<PlanRun, 'eingangSollFest'>,
+  doc: Pick<PlanDocument, 'eingangSoll'> | undefined,
+): ISODate | null {
+  return run.eingangSollFest !== undefined ? run.eingangSollFest : (doc?.eingangSoll ?? null);
 }
 
 export type StepStatus = 'offen' | 'laufend' | 'erledigt' | 'uebersprungen';
@@ -924,8 +1050,37 @@ export interface RunStep {
    * Außerhalb des Verlaufs leer – außer einem von Hand gesetzten Soll.
    */
   sollDatum: ISODate | null;
-  /** true, sobald der Nutzer das Soll-Datum manuell gesetzt hat – nur zusammen mit einem Datum. */
+  /**
+   * true, sobald der Nutzer das Soll-Datum manuell gesetzt hat – nur zusammen
+   * mit einem Datum. Ein Soll von Hand ist keine Abweichung vom Workflow
+   * (`abweichung` bleibt unberührt).
+   */
   sollManuell: boolean;
+  /**
+   * Nur mit sollManuell, freiwillig: Grund des Solls von Hand. Steht im
+   * Änderungsprotokoll, im Posten „Soll von Hand“ des Terminnachweises und
+   * als Vorschlag in dessen Zuordnung von Hand.
+   */
+  sollGrund?: string;
+  /**
+   * Nur mit sollManuell: auf Wunsch welcher Seite das Soll von Hand gesetzt
+   * wurde – nur noch aus früheren Fassungen (das Feld „Auf Wunsch von“ gibt es
+   * nicht mehr); sie bleibt, solange das Soll von Hand sein Datum behält
+   * (Schritt anpassen). Belegt den Posten „Soll von Hand“ im Terminnachweis
+   * vor – ohne Angabe die Seite der Funktion des Schritts.
+   */
+  sollSeite?: Seite | null;
+  /**
+   * Beim Erledigen bzw. Überspringen festgehaltenes Soll (aus Eingang + Frist):
+   * Später hinzugekommene oder entfallene freie Tage verschieben es nicht mehr,
+   * verschoben werden nur offene Schritte. Gesetzt und gelöscht allein von
+   * `recalcSollDaten` (engine.ts) – in der Neuberechnung desselben Speicherns,
+   * mit dem der Schritt erledigt wird; „Wieder öffnen“ und ein Rücksprung
+   * löschen es. Ein Soll von Hand oder das Eingang Soll des ersten Schritts
+   * brauchen es nicht. Eine Korrektur von Eingang oder Frist am erledigten
+   * Schritt (`aenderungenAufLauf`) rechnet es neu.
+   */
+  sollFest?: ISODate;
   istDatum: ISODate | null;
   /**
    * Fester, tatsächlicher Eingang: gesetzt, sobald der Schritt ansteht – aus dem
@@ -1005,6 +1160,10 @@ export interface SchrittDurchlauf {
   eingangGeschaetzt: boolean;
   soll: ISODate | null;
   sollManuell: boolean;
+  /** Siehe RunStep.sollGrund. */
+  sollGrund?: string;
+  /** Siehe RunStep.sollSeite. */
+  sollSeite?: Seite | null;
   ist: ISODate | null;
   status: StepStatus;
   fristTage: number;
@@ -1030,6 +1189,12 @@ export interface Erinnerung {
   an: string;
   betreff: string;
   anlass: EmailAnlass | null;
+  /**
+   * Weg der Übergabe: „In Outlook öffnen“ (mailto), „Text kopieren“ bzw. als
+   * Sammel-E-Mail. `web` erzeugt KaPlan nicht mehr (einen Knopf „Outlook im
+   * Web“ gibt es nicht); es bleibt nur, damit Einträge früherer Fassungen
+   * lesbar bleiben.
+   */
   weg: 'outlook' | 'web' | 'kopie' | 'sammel';
   /** Durchlauf des Schritts; null = unbekannt (vor Fassung 13). */
   durchlauf: number | null;
@@ -1045,6 +1210,14 @@ export interface VerzugAnteil {
   bearbeiter: string;
 }
 
+/**
+ * Art eines Protokolleintrags, soweit die Chronik des Exports sie braucht
+ * (domain/chronik.ts): eine Terminänderung (Eingang, Soll von Hand, Frist,
+ * Start, Basis, freie Tage des Projekts, Eingang Soll des Eintrags) bzw.
+ * Start und Ende des Planlaufs.
+ */
+export type ProtokollArt = 'termin' | 'planlauf';
+
 /** Eintrag im Änderungsprotokoll eines Planlaufs. */
 export interface ProtokollEintrag {
   /** ISO-Zeitstempel. */
@@ -1054,6 +1227,12 @@ export interface ProtokollEintrag {
   text: string;
   /** Eintrag stammt aus dem Abgleich mit einer Sicherung. */
   quelle?: 'import';
+  /**
+   * Art für die Chronik (siehe ProtokollArt), gesetzt von domain/protokoll.ts;
+   * fehlt bei allen übrigen Einträgen und bei Einträgen früherer Fassungen –
+   * die erkennt die Chronik am Text.
+   */
+  art?: ProtokollArt;
 }
 
 /** Beim Start eines Laufs festgehaltener Plan. */
@@ -1069,6 +1248,7 @@ export interface Basisplan {
   eingangSoll?: ISODate | null;
   /** Ende im Regelweg; null, wenn es sich nicht berechnen ließ (Schleife). */
   planEnde: ISODate | null;
+  /** In Arbeitstagen festgelegt – seit Fassung 20 stets; ältere Basispläne können Kalendertage führen. */
   arbeitstage: boolean;
   /** Fristen aller Schritte zum Zeitpunkt der Festlegung. */
   fristen: Record<ID, number>;

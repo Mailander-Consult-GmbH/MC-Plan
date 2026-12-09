@@ -14,15 +14,20 @@
  *
  * Stehen in parallelen Zweigen mehrere Schritte eines Laufs an, zeigt „Nächster
  * Schritt“ den führenden (frühestes Soll) mit „+n parallel“; Erinnern und der
- * Erledigt-Haken fragen dann nach dem Schritt.
+ * Erledigt-Haken fragen dann nach dem Schritt. Der Haken (ErledigtButton) fragt
+ * bei Entscheidungen außerdem die Antwort und in jedem Fall den Tag. Erinnert
+ * wird nie die eigene Person (mailRegeln.anEigenePerson); an einem eigenen
+ * Versandschritt bietet die E-Mail-Schaltfläche die Versandmail an.
  */
 import { Fragment, useRef, useState } from 'react';
 import { abbruchHinweis } from '../domain/engine';
-import { formatDate, relativeLabel } from '../../../shared/dates';
+import { formatDate } from '../../../shared/dates';
+import { relativText, vorlaufVon } from '../domain/zaehlweise';
 import {
   INDEX_LABEL,
   SCHRITT_EINGANG,
   hatEigenenPlanlauf,
+  istAktuellerLauf,
   type PlanDocument,
   type PlanRun,
   type Project,
@@ -49,7 +54,9 @@ import { useStore } from '../store/store';
 import { AmpelBadge, AngekuendigtBadge, DocKindIcon, RunStatusBadge } from './common';
 import { BuendelnDialog } from './BuendelnDialog';
 import { EmailDialog } from './EmailDialog';
-import { useSchrittStatus } from './SchrittStatus';
+import { SammelErinnern } from './SammelErinnern';
+import { anEigenePerson, eigenerVersandschritt } from '../domain/mailRegeln';
+import { ErledigtButton, useSchrittStatus } from './SchrittStatus';
 import { ConfirmDialog, EmptyState, Progress, alsKlickZeile } from '../../../shared/ui';
 import { useToast } from '../../../shared/toast';
 import { Icon } from '../../../shared/icons';
@@ -57,6 +64,13 @@ import { AufklappMenue } from '../../../shared/menue';
 
 /** Spalten, nach denen sich die Liste sortieren lässt. */
 type SortFeld = 'titel' | 'gewerk' | 'stand' | 'schritt' | 'zustaendig' | 'fortschritt' | 'status';
+
+/**
+ * Was die E-Mail-Schaltfläche einer Zeile anbietet: eine Erinnerung an die
+ * Person eines anstehenden Schritts – nicht an die eigene – bzw. an einem
+ * eigenen Versandschritt die Versandmail für diesen Lauf.
+ */
+type MailZiel = { art: 'erinnern'; step: RunStep } | { art: 'versand'; step: RunStep };
 
 /** Spalten mit Filter in der Überschrift. */
 export type FilterFeld = 'gewerk' | 'zustaendig' | 'status';
@@ -115,21 +129,22 @@ export function PlanlaufListe({
 }) {
   const { data, planHerausloesen } = useStore();
   const toast = useToast();
-  const { setzeStatus, nachweisDialog } = useSchrittStatus();
+  const schrittStatus = useSchrittStatus();
   /** Plan, der aus dem laufenden Lauf seines Verzeichnisses herausgelöst werden soll. */
   const [herausloesen, setHerausloesen] = useState<{ plan: PlanDocument; lauf: PlanRun } | null>(null);
   /** Verzeichnis, dessen einzeln laufende Pläne wieder gebündelt werden sollen. */
   const [buendeln, setBuendeln] = useState<PlanDocument | null>(null);
   const [mail, setMail] = useState<{ run: PlanRun; step: RunStep } | null>(null);
+  /** Lauf, für dessen eigenen Versandschritt die Versandmail vorbereitet wird. */
+  const [versand, setVersand] = useState<string | null>(null);
   /**
-   * Stehen mehrere Schritte an, fragt ein kleines Menü am Erledigt-Haken bzw.
-   * an der Erinnern-Schaltfläche nach dem Schritt (AufklappMenue am Knopf in
-   * `wahlKnopf`).
+   * Bietet die E-Mail-Schaltfläche mehreres an (parallele Schritte, Versandmail),
+   * fragt ein kleines Menü danach (AufklappMenue am Knopf in `wahlKnopf`); der
+   * Erledigt-Haken fragt selbst (ErledigtButton).
    */
   const [schrittWahl, setSchrittWahl] = useState<{
-    art: 'erledigt' | 'mail';
     run: PlanRun;
-    schritte: RunStep[];
+    ziele: MailZiel[];
   } | null>(null);
   const wahlKnopf = useRef<HTMLElement | null>(null);
   /** Paketzeilen, die von Hand abweichend auf- bzw. zugeklappt sind. */
@@ -169,7 +184,7 @@ export function PlanlaufListe({
   // Einträge eines Planpakets stehen unter ihrer Paketzeile.
   const gliederung = gliederungBilden(data.documents, eintraege);
   const verworfene = gliederung.verworfene;
-  const laufende = eintraege.filter((e) => e.run.status !== 'abgebrochen');
+  const laufende = eintraege.filter((e) => istAktuellerLauf(e.run));
   const pakete = gliederung.pakete.map((g) => g.paket);
   const ohnePaket = gliederung.ohnePaket;
 
@@ -184,7 +199,8 @@ export function PlanlaufListe({
    * einzeln laufenden Plänen: Sie laufen selbst nicht, Fortschritt und Status
    * ergeben sich aus den enthaltenen Einträgen mit eigenem Lauf.
    */
-  const vorlauf = project.settings.erinnerungVorlaufTage;
+  // Vorlaufzeit „fällig“ in Arbeitstagen des Projekts
+  const vorlauf = vorlaufVon(project);
   const paketStand = (paketId: string) => paketStandVon(data.documents, paketId, alleRuns ?? runs, project);
   const verzeichnisStand = (verzeichnisId: string) =>
     verzeichnisStandVon(data.documents, verzeichnisId, alleRuns ?? runs, project);
@@ -281,17 +297,21 @@ export function PlanlaufListe({
    * Öffnet das Menü zur Schrittwahl an der angeklickten Schaltfläche; ein
    * zweiter Klick auf dieselbe schließt es wieder.
    */
-  const schrittWaehlen = (art: 'erledigt' | 'mail', run: PlanRun, schritte: RunStep[], ziel: HTMLElement) => {
+  const schrittWaehlen = (run: PlanRun, ziele: MailZiel[], ziel: HTMLElement) => {
     if (schrittWahl && wahlKnopf.current === ziel) {
       setSchrittWahl(null);
       return;
     }
     wahlKnopf.current = ziel;
-    setSchrittWahl({ art, run, schritte });
+    setSchrittWahl({ run, ziele });
+  };
+  /** Führt die Wahl der E-Mail-Schaltfläche aus. */
+  const mailOeffnen = (run: PlanRun, z: MailZiel) => {
+    if (z.art === 'versand') setVersand(run.id);
+    else setMail({ run, step: z.step });
   };
   /** Ist das Menü zur Schrittwahl an diesem Knopf offen? */
-  const wahlOffen = (art: 'erledigt' | 'mail', run: PlanRun) =>
-    schrittWahl?.art === art && schrittWahl.run.id === run.id;
+  const wahlOffen = (run: PlanRun) => schrittWahl?.run.id === run.id;
 
   /** Person eines Schritts für Anzeige und Tooltip. */
   const personVon = (step: RunStep) => {
@@ -446,6 +466,13 @@ export function PlanlaufListe({
     const schritte = abgebrochen ? [] : eintrag.schritte;
     const step = schritte[0];
     const weitere = schritte.slice(1);
+    // E-Mail: Erinnerung an andere, am eigenen Versandschritt die Versandmail – nie an sich selbst
+    const mailZiele: MailZiel[] = [
+      ...schritte
+        .filter((s) => !anEigenePerson(data.contacts, s.contactId, s.roleName))
+        .map((s): MailZiel => ({ art: 'erinnern', step: s })),
+      ...schritte.filter((s) => eigenerVersandschritt(data.contacts, run, s)).slice(0, 1).map((s): MailZiel => ({ art: 'versand', step: s })),
+    ];
     // Farbe der Zeile: angekündigt (gelb) bzw. abgeschlossen (grün)
     const wartetAufEingang = wartetAufEingangVon(run, schritte);
     const fertig = run.status === 'abgeschlossen';
@@ -550,7 +577,7 @@ export function PlanlaufListe({
                       </span>
                     ) : null}
                   </div>
-                  <span className="tertiary small">{relativeLabel(step.sollDatum)}</span>
+                  <span className="tertiary small">{relativText(step.sollDatum, vorlauf)}</span>
                 </>
               ) : (
                 <span className="tertiary">–</span>
@@ -591,47 +618,33 @@ export function PlanlaufListe({
         <td className="actions">
           {step ? (
             <>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline"
-                title={
-                  weitere.length > 0
-                    ? 'Vorbereitete E-Mail – Schritt wählen'
-                    : 'Vorbereitete E-Mail an die zuständige Person'
-                }
-                aria-label="Erinnerung vorbereiten"
-                aria-haspopup={weitere.length > 0 ? 'menu' : undefined}
-                aria-expanded={weitere.length > 0 ? wahlOffen('mail', run) : undefined}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (weitere.length > 0) schrittWaehlen('mail', run, schritte, e.currentTarget);
-                  else setMail({ run, step });
-                }}
-              >
-                <Icon name="mail" size={13} />
-              </button>{' '}
-              {/* Ein Knopf für einen wie für mehrere anstehende Schritte: Steht nach der Wahl im
-                  Menü nur noch einer an, bleibt er dasselbe Element, und der Fokus kehrt zu ihm
-                  zurück (AufklappMenue) */}
-              <button
-                type="button"
-                className="btn btn-sm btn-haken"
-                title={
-                  weitere.length > 0
-                    ? `${schritte.length} Schritte stehen an – welcher ist erledigt?`
-                    : `„${step.name}“ als erledigt vermerken`
-                }
-                aria-label="Schritt als erledigt vermerken"
-                aria-haspopup={weitere.length > 0 ? 'menu' : undefined}
-                aria-expanded={weitere.length > 0 ? wahlOffen('erledigt', run) : undefined}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (weitere.length > 0) schrittWaehlen('erledigt', run, schritte, e.currentTarget);
-                  else setzeStatus(run, step, 'erledigt');
-                }}
-              >
-                <Icon name="check" size={13} />
-              </button>
+              {mailZiele.length > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    title={
+                      mailZiele.length > 1
+                        ? 'Vorbereitete E-Mail – Schritt wählen'
+                        : mailZiele[0].art === 'versand'
+                          ? 'Versandmail an die danach Zuständigen'
+                          : 'Vorbereitete E-Mail an die zuständige Person'
+                    }
+                    aria-label={mailZiele.length === 1 && mailZiele[0].art === 'versand' ? 'Versandmail vorbereiten' : 'Erinnerung vorbereiten'}
+                    aria-haspopup={mailZiele.length > 1 ? 'menu' : undefined}
+                    aria-expanded={mailZiele.length > 1 ? wahlOffen(run) : undefined}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (mailZiele.length > 1) schrittWaehlen(run, mailZiele, e.currentTarget);
+                      else mailOeffnen(run, mailZiele[0]);
+                    }}
+                  >
+                    <Icon name="mail" size={13} />
+                  </button>{' '}
+                </>
+              ) : null}
+              {/* Der Haken fragt nach Schritt, Antwort und Tag (ErledigtButton) */}
+              <ErledigtButton runId={run.id} stepIds={schritte.map((s) => s.id)} aktionen={schrittStatus} />
             </>
           ) : null}
         </td>
@@ -908,22 +921,27 @@ export function PlanlaufListe({
       {schrittWahl ? (
         <AufklappMenue
           anker={wahlKnopf}
-          titel={schrittWahl.art === 'erledigt' ? 'Welcher Schritt ist erledigt?' : 'Erinnerung zu welchem Schritt?'}
-          eintraege={schrittWahl.schritte.map((s) => ({
-            key: s.id,
-            inhalt: (
-              <>
-                {s.name}
-                <span className="pll-menu-sub">
-                  {personVon(s)} · {relativeLabel(s.sollDatum)}
-                </span>
-              </>
-            ),
+          titel="Erinnerung zu welchem Schritt?"
+          eintraege={schrittWahl.ziele.map((z) => ({
+            key: `${z.art}-${z.step.id}`,
+            inhalt:
+              z.art === 'versand' ? (
+                <>
+                  Versandmail …
+                  <span className="pll-menu-sub">nach „{z.step.name}“ an die danach Zuständigen</span>
+                </>
+              ) : (
+                <>
+                  {z.step.name}
+                  <span className="pll-menu-sub">
+                    {personVon(z.step)} · {relativText(z.step.sollDatum, vorlauf)}
+                  </span>
+                </>
+              ),
             onWaehle: () => {
-              const { art, run } = schrittWahl;
+              const { run } = schrittWahl;
               setSchrittWahl(null);
-              if (art === 'erledigt') setzeStatus(run, s, 'erledigt');
-              else setMail({ run, step: s });
+              mailOeffnen(run, z);
             },
           }))}
           onSchliessen={(fokusZurueck) => {
@@ -935,7 +953,8 @@ export function PlanlaufListe({
       {mail ? (
         <EmailDialog project={project} run={mail.run} step={mail.step} onClose={() => setMail(null)} />
       ) : null}
-      {nachweisDialog}
+      {versand ? <SammelErinnern art="versand" runIds={[versand]} onClose={() => setVersand(null)} /> : null}
+      {schrittStatus.nachweisDialog}
       {buendeln ? <BuendelnDialog verzeichnis={buendeln} onClose={() => setBuendeln(null)} /> : null}
       {herausloesen ? (
         <ConfirmDialog

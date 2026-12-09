@@ -637,6 +637,9 @@
   padding: 20px 24px 14px;
 }
 .card-header h2 { font-size: 16px; font-weight: 500; }
+/* Überschrift als letzter Halt des Tastaturfokus einer Liste (fokusInListeHalten in src/shared/fokus.ts,
+   tabindex nur, solange sie den Fokus hat): Ring nur um den Titel, mit kleiner Rundung */
+:is(h1, h2, h3)[tabindex='-1'] { width: fit-content; border-radius: var(--rund-s); }
 .card-header .sub { font-size: 12.5px; color: var(--text-tertiary); margin-top: 1px; }
 .card-header + .card-pad { padding-top: 6px; }
 
@@ -1036,6 +1039,9 @@
 
 /* Antwortmöglichkeiten einer Entscheidung */
 .antwort-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 4px 12px;
   border-radius: 999px;
   border: 1px solid var(--separator-strong);
@@ -1460,6 +1466,8 @@
   .form-grid { grid-template-columns: minmax(0, 1fr); }
 
   .segmented { width: 100%; overflow-x: auto; }
+  /* Schmaler Innenabstand – vier Segmente mit Zählern (etwa der Statusfilter der Fristen) passen bei 400 px nebeneinander */
+  .segmented button { padding: 5px 8px; }
   .search { width: 100%; }
   .topbar-title h1 { font-size: 18px; }
   .content { padding-bottom: calc(48px + var(--neue-fassung-hoehe, 0px)); }

@@ -4,7 +4,9 @@
  * vom Eingang der Planung das Ende des Planlaufs, jeweils mit allen
  * Zwischenergebnissen. Die Rechnung selbst steht in domain/terminrechner.ts
  * und läuft über die Simulation des Planlaufs; diese Seite schreibt nichts in
- * den Bestand.
+ * den Bestand. Fristen zählen in Arbeitstagen: mit Projekt ohne dessen freie
+ * Tage, ohne Projekt ohne die gesetzlichen Feiertage Baden-Württembergs
+ * (domain/feiertage.ts).
  */
 import { useMemo, useState } from 'react';
 import { istArbeitstag, today } from '../../../shared/dates';
@@ -13,15 +15,16 @@ import { Icon } from '../../../shared/icons';
 import { Badge, Callout, Card, CardHeader, EmptyState, Field, Segmented, Select, TextInput } from '../../../shared/ui';
 import {
   ANKER_LABEL,
+  ANKER_MIT_ARTIKEL,
   DRUCK_STIL,
-  einheit,
+  EINHEIT,
   endeLabel,
   entscheidungenVon,
   erreichteSchritte,
-  fristText,
   hauptLabel,
+  kalenderSpanne,
   mitWochentag,
-  tageText,
+  planerstellungKnappText,
   terminBerechnen,
   terminDruckHtml,
   zweigKennung,
@@ -30,12 +33,13 @@ import {
   type TerminrechnerEingabe,
   type TerminrechnerErgebnis,
 } from '../domain/terminrechner';
+import { feiertageMoBisFr, jahrVon } from '../domain/feiertage';
 import type { ID, ProcessTemplate, ProcessTemplateStep } from '../domain/types';
+import { tageText, tageTextDativ } from '../domain/zaehlweise';
 import { useStore } from '../store/store';
 import '../components/terminrechner.css';
 
-/** Feste leere Listen, damit die Berechnungen nicht bei jedem Zeichnen neu laufen. */
-const KEINE_FEIERTAGE: string[] = [];
+/** Feste leere Liste, damit die Berechnungen nicht bei jedem Zeichnen neu laufen. */
 const KEINE_SCHRITTE: ProcessTemplateStep[] = [];
 
 export function Terminrechner() {
@@ -44,36 +48,36 @@ export function Terminrechner() {
   const [templateId, setTemplateId] = useState('');
   const [richtung, setRichtung] = useState<Richtung>('rueckwaerts');
   const [datum, setDatum] = useState('');
-  const [arbeitstage, setArbeitstage] = useState(true);
   const [szenario, setSzenario] = useState<Record<ID, number>>({});
   const [zielStepId, setZielStepId] = useState('');
 
   const projekt = data.projects.find((p) => p.id === projektId);
-  const feiertage = projekt?.settings.feiertage ?? KEINE_FEIERTAGE;
+  const heute = today();
+  // Ohne Projekt: Feiertage der Jahre um heute und um das eingegebene Datum – weit genug für jeden Workflow
+  const jahrHeute = jahrVon(heute);
+  const jahrDatum = /^\d{4}-/.test(datum) ? jahrVon(datum) : jahrHeute;
+  const vonJahr = Math.max(Math.min(jahrHeute, jahrDatum) - 2, jahrDatum - 10);
+  const bisJahr = Math.min(Math.max(jahrHeute, jahrDatum) + 2, jahrDatum + 10);
+  const feiertageOhneProjekt = useMemo(() => feiertageMoBisFr(vonJahr, bisJahr), [vonJahr, bisJahr]);
+  const feiertage = projekt ? projekt.settings.feiertage : feiertageOhneProjekt;
   const workflows = data.templates.filter((t) => t.projectId === null || (projekt && t.projectId === projekt.id));
   const template: ProcessTemplate | undefined = workflows.find((t) => t.id === templateId) ?? workflows[0];
   const steps = template?.steps ?? KEINE_SCHRITTE;
   const ziel = steps.find((s) => s.id === zielStepId) ?? null;
-  const heute = today();
 
   const eingabe: TerminrechnerEingabe = useMemo(
-    () => ({ steps, richtung, datum, arbeitstage, feiertage, szenario, zielStepId: ziel?.id ?? null, heute }),
-    [steps, richtung, datum, arbeitstage, feiertage, szenario, ziel, heute],
+    () => ({ steps, richtung, datum, feiertage, szenario, zielStepId: ziel?.id ?? null, heute }),
+    [steps, richtung, datum, feiertage, szenario, ziel, heute],
   );
   const ergebnis = useMemo(() => terminBerechnen(eingabe), [eingabe]);
   const erreicht = useMemo(
-    () => erreichteSchritte(steps, szenario, arbeitstage, feiertage),
-    [steps, szenario, arbeitstage, feiertage],
+    () => erreichteSchritte(steps, szenario, feiertage),
+    [steps, szenario, feiertage],
   );
   const entscheidungen = entscheidungenVon(steps);
   const ankerArt = ergebnis.ankerArt;
   const abweichend = entscheidungen.filter((s) => (szenario[s.id] ?? 0) > 0);
 
-  const projektWaehlen = (id: string) => {
-    setProjektId(id);
-    const p = data.projects.find((x) => x.id === id);
-    setArbeitstage(p?.settings.fristenInArbeitstagen ?? true);
-  };
   const workflowWaehlen = (id: string) => {
     setTemplateId(id);
     setSzenario({});
@@ -97,7 +101,7 @@ export function Terminrechner() {
       : ankerArt === 'uebergabe'
         ? 'Eingang der Planung → Ende des Planlaufs'
         : 'Start des Planlaufs → Ende des Planlaufs';
-  const keinArbeitstag = Boolean(datum) && arbeitstage && !istArbeitstag(datum, feiertage);
+  const keinArbeitstag = Boolean(datum) && !istArbeitstag(datum, feiertage);
 
   const drucken = () => {
     if (!template) return;
@@ -127,10 +131,19 @@ export function Terminrechner() {
             <CardHeader titel="Eingaben" />
             <div className="card-pad stack">
               <div className="form-grid">
-                <Field label="Projekt" hint={projekt ? undefined : 'Ohne Projekt: Mo–Fr, ohne Feiertage'}>
+                <Field
+                  label="Projekt"
+                  hint={
+                    !projekt
+                      ? 'Ohne Projekt: Fristen in Arbeitstagen (Mo–Fr), Feiertage Baden-Württemberg arbeitsfrei'
+                      : feiertage.length > 0
+                        ? `Fristen in Arbeitstagen (Mo–Fr); ${feiertage.length} ${feiertage.length === 1 ? 'Feiertag bzw. freier Tag' : 'Feiertage und freie Tage'} des Projekts werden übersprungen.`
+                        : 'Fristen in Arbeitstagen (Mo–Fr); das Projekt hat keine Feiertage eingetragen.'
+                  }
+                >
                   <Select
                     value={projekt?.id ?? ''}
-                    onChange={projektWaehlen}
+                    onChange={setProjektId}
                     placeholder="Ohne Projekt"
                     options={data.projects.map((p) => ({ value: p.id, label: p.nummer ? `${p.nummer} ${p.name}` : p.name }))}
                   />
@@ -183,19 +196,6 @@ export function Terminrechner() {
                 </Field>
               </div>
 
-              <div className="field">
-                <label className="checkbox">
-                  <input type="checkbox" checked={arbeitstage} onChange={(e) => setArbeitstage(e.target.checked)} />
-                  Fristen in Arbeitstagen
-                </label>
-                <span className="hint">
-                  {arbeitstage
-                    ? feiertage.length > 0
-                      ? `Mo–Fr; ${feiertage.length} Feiertag${feiertage.length === 1 ? '' : 'e'} des Projekts werden übersprungen.`
-                      : 'Mo–Fr, ohne Feiertage.'
-                    : 'Fristen in Kalendertagen.'}
-                </span>
-              </div>
             </div>
           </Card>
 
@@ -256,7 +256,6 @@ export function Terminrechner() {
             <ErgebnisInhalt
               ergebnis={ergebnis}
               template={template}
-              arbeitstage={arbeitstage}
               datum={datum}
               zielName={zielName}
             />
@@ -274,7 +273,7 @@ export function Terminrechner() {
                 : 'In Abschlussreihenfolge; Puffer bis zum Ende ohne Verschiebung.'
             }
           />
-          <ZwischenTabelle zeilen={ergebnis.zeilen} richtung={richtung} arbeitstage={arbeitstage} />
+          <ZwischenTabelle zeilen={ergebnis.zeilen} richtung={richtung} />
         </Card>
       ) : null}
     </div>
@@ -290,13 +289,11 @@ function schrittBezeichnung(s: ProcessTemplateStep, steps: ProcessTemplateStep[]
 function ErgebnisInhalt({
   ergebnis,
   template,
-  arbeitstage,
   datum,
   zielName,
 }: {
   ergebnis: TerminrechnerErgebnis;
   template: ProcessTemplate | undefined;
-  arbeitstage: boolean;
   datum: string;
   zielName: string | null;
 }) {
@@ -348,13 +345,14 @@ function ErgebnisInhalt({
 
   const r = ergebnis;
   const rueck = r.richtung === 'rueckwaerts';
+  const knapp = planerstellungKnappText(r, zielName);
   const haupt = rueck ? r.anker : r.ende;
   const zeilen: [string, string][] = [];
   if (rueck) {
     zeilen.push([zielName ? `Termin für „${zielName}“` : 'Termin auf der Baustelle', mitWochentag(datum)]);
     if (r.planerstellung) {
       zeilen.push([
-        `Beginn der Planerstellung bei ${fristText(r.planerstellung.frist, arbeitstage)} Frist`,
+        `Beginn der Planerstellung bei ${tageTextDativ(r.planerstellung.frist)} Frist`,
         mitWochentag(r.planerstellung.beginn),
       ]);
     }
@@ -364,17 +362,15 @@ function ErgebnisInhalt({
     zeilen.push([ANKER_LABEL[r.ankerArt], mitWochentag(r.anker)]);
     if (r.planerstellung) {
       zeilen.push([
-        `Beginn der Planerstellung bei ${fristText(r.planerstellung.frist, arbeitstage)} Frist`,
+        `Beginn der Planerstellung bei ${tageTextDativ(r.planerstellung.frist)} Frist`,
         mitWochentag(r.planerstellung.beginn),
       ]);
     }
   }
   if (r.dauer) {
-    const at = tageText(r.dauer.arbeitstage, true);
-    const kt = tageText(r.dauer.kalendertage, false);
     zeilen.push([
       r.ankerArt === 'uebergabe' ? 'Dauer ab der Übergabe' : 'Dauer ab dem Start',
-      arbeitstage ? `${at} · ${kt}` : `${kt} · ${at}`,
+      `${tageText(r.dauer.arbeitstage)} · ${kalenderSpanne(r.dauer.kalendertage)}`,
     ]);
   }
 
@@ -386,10 +382,19 @@ function ErgebnisInhalt({
       </div>
       {r.vergangenheit ? (
         <Callout ton="warn" icon="!">
-          Die {ANKER_LABEL[r.ankerArt]} läge vor heute – der Termin ist mit diesen Fristen nicht mehr zu halten.{' '}
+          {ANKER_MIT_ARTIKEL[r.ankerArt]} läge vor heute – der Termin ist mit diesen Fristen nicht mehr zu halten.{' '}
           Frühestes Ende bei {r.ankerArt === 'uebergabe' ? 'Übergabe' : 'Start'} heute
           {r.vergangenheit.anker !== today() ? ` (${mitWochentag(r.vergangenheit.anker)})` : ''}:{' '}
           <strong>{mitWochentag(r.vergangenheit.fruehestesEnde)}</strong>
+          {knapp ? (
+            <>
+              . {knapp.voll} <strong>{knapp.ende}</strong>.
+            </>
+          ) : null}
+        </Callout>
+      ) : knapp ? (
+        <Callout ton="warn" icon="!">
+          {knapp.satz} {knapp.voll} <strong>{knapp.ende}</strong>.
         </Callout>
       ) : null}
       {r.datumVorHeute ? (
@@ -410,13 +415,11 @@ function ErgebnisInhalt({
 function ZwischenTabelle({
   zeilen,
   richtung,
-  arbeitstage,
 }: {
   zeilen: TerminZeile[];
   richtung: Richtung;
-  arbeitstage: boolean;
 }) {
-  const ein = einheit(arbeitstage);
+  const ein = EINHEIT;
   return (
     <div className="table-scroll">
       <table className="table table-stack tr-tabelle">

@@ -90,6 +90,125 @@ Stand: 12.11.2026, nach dem Entfernen der Bereiche Leistungsnachweise und Contro
 >   Gewerks die besetzte übergreifende – seit der Katalog viele Bezeichnungen je Gewerk
 >   mitliefert, blieben Schritte so ohne Person. Ergänzt ist außerdem „Planprüfer EEA“, der in der
 >   Liste fehlte.
+>
+> **Nachtrag 03.12.2026 – Stellungnahme zum Planlaufmanagement.** Umgesetzt sind die Punkte der
+> Stellungnahme der Anwender (Haken mit Antwort und Tag, Fristenliste, Zählweise, neuer Index,
+> Workflow-Editor, Importe, Personen) – alle im Planlaufmanagement; Baubetriebsplanung und
+> Projektsteuerung sind unverändert. Die Liste unten ist nicht neu durchgesehen. Berührt sind:
+>
+> * **R-11** – im Planlaufmanagement erledigt: Menüpunkt „Fristen & Erinnerungen“ mit rotem
+>   Zähler der überfälligen Schritte (`src/bereiche/planlauf/App.tsx`). Offen: Die
+>   Einstellungsseite der Baubetriebsplanung heißt weiter „Fristen“.
+> * **U-2** – im Planlaufmanagement erledigt: Kacheln, Zähler und „Fristen & Erinnerungen“ zählen
+>   dieselben Projekte – die markierten, ohne Markierung alle, archivierte nie (`sichtbareProjekte`
+>   in `src/bereiche/planlauf/pages/Dashboard.tsx`). Einen Umschalter „Markierte | Alle“ gibt es
+>   nach Entscheidung nicht. „Termine & Nachhaken“ der Baubetriebsplanung zeigt weiter alle.
+> * **R-10** – offen: Die Zähler der Seitenleiste bleiben nach Entscheidung, wie sie sind; der neue
+>   an „Fristen & Erinnerungen“ zählt wie die übrigen des Planlaufmanagements die markierten
+>   Projekte, die Baubetriebsplanung weiter alle.
+> * **U-6** – teilweise: „Überfällige Schritte“ und „Demnächst fällig“ öffnen die Fristenliste mit
+>   vorgewähltem Filter, im Projekt setzen „Fällige Schritte“ und „Überfällige Schritte“ den
+>   Statusfilter der Liste, „Pläne mit Verzug ggü. Basis“ filtert und sortiert sie nach dem Verzug.
+>   „Laufende Planläufe“ und „To-Dos“ in der Übersicht reagieren weiter nicht.
+> * **P-4** – erledigt: Die Vorschau des Planlisten-Imports nennt ein unlesbares oder ungültiges
+>   Datum je Zeile („… nicht lesbar – nicht übernommen“,
+>   `src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx`).
+> * **P-16** – teilweise: Die Ablaufprüfung im Workflow-Editor meldet eine Funktion, die es nicht
+>   (mehr) gibt („… gibt es nicht – meinten Sie …?“), in Projektvarianten auch eine, die im
+>   Projekt niemand ausfüllt (`pruefen` in `src/bereiche/planlauf/domain/workflowGraph.ts`). Das
+>   sieht nur, wer den Workflow öffnet; die Folge für den nächsten Planlauf bleibt.
+> * **O-2** – teilweise: Der Haken des Planlaufmanagements erledigt nicht mehr sofort, sondern
+>   fragt wie der der Baubetriebsplanung in einem Menü (Schritt, Antwort, Tag). Die drei
+>   Aussehen bleiben.
+> * **W-2** – teilweise: Die Vorlaufzeit heißt im Planlaufmanagement „Vorlaufzeit „fällig““ und
+>   zählt in der Zählweise des Projekts; Vorgaben und Ort der Einstellung in den drei Bereichen
+>   sind unverändert.
+> * **W-3** und **W-4** – siehe jeweils „Stand 03.12.2026“.
+> * **U-8** – neu ist ein Unterschied beim Erledigen mit der Tastatur: Verlässt eine Zeile nach
+>   dem Haken ihre Liste, bleibt der Fokus im Planlaufmanagement in der Liste (am nächsten Haken,
+>   sonst am vorigen, sonst an der Überschrift der Karte – `fokusInListeHalten`, fachfrei in
+>   `src/shared/fokus.ts`). In der To-Do-Liste der Projektsteuerung fällt er auf die Seite zurück,
+>   sobald die erledigte Zeile nach ihrem kurzen Nachlauf geht (`useNachlauf`); der Helfer ließe
+>   sich dort ebenso einsetzen.
+> * **Abschnitt 10** – `tageLabel` in `src/shared/dates.ts` war unbenutzt und ist entfernt (in der
+>   Tabelle nicht genannt).
+> * **Abschnitt 9** – neu sind P-19 (Codierung mit Leerzeichen vor „.pdf“) und P-20 (neue Person
+>   mit unveränderter E-Mail).
+>
+> **Nachtrag 07.12.2026 – Planlaufmanagement, Stufe 1 und Teile von Stufe 2.** Umgesetzt sind
+> N-1 (gesetzliche Feiertage Baden-Württemberg, „Zeitraum hinzufügen …“ für freie Tage, Vorgabe
+> für neue Projekte), N-2 (Spalten zum Terminrisiko in der Planlaufliste: Freigabe, Ende und
+> „Verzug ggü. Basis“; nach einer dieser Spalten ordnet sich auch „Ohne Planpaket“ ein), N-3
+> (Karte „Verzug im Projekt“ mit „Je Seite“, „Je Planpaket“, „Je Gewerk“ und „Je Firma“ und
+> „Verzug im Projekt als Excel“), N-4 (Karte „Lücken der Zuständigkeit“ im Reiter „Funktion“,
+> „… ohne Person“ in der Planlaufliste), N-5 (Vermerke und Wiedervorlage am Schritt, „Grund /
+> Prüfvermerke“ und Bericht-Nr. beim Erledigen mit einer Nacharbeit-Antwort), N-6 nur Stufe 1
+> (Excel-Kurzfassung mit denselben Angaben wie die PDF-Kurzfassung, Spalte „Maßnahmen“,
+> Projektnummer im Kopf der Excel-Kurz- und -Langfassung), N-9 („Auswahl aus Liste …“: Lieferliste einfügen und
+> Planläufe auswählen) und N-10 (Workflow drucken auf A4, A3 oder A2 quer, mit Warnung, wenn die
+> Schrift im Ablaufbild zu klein wird). Alles im Planlaufmanagement; Baubetriebsplanung und
+> Projektsteuerung sind unverändert. Die Liste unten ist nicht neu durchgesehen. Offen bleibt:
+>
+> * **G-7c** – noch unbeantwortet, welche Zahl, welche Gliederung und ob abgebrochene Läufe
+>   zählen. „Verzug im Projekt“ zeigt deshalb alles; jede Antwort heißt nur ausblenden.
+> * **G-7g** – eine Betriebsruhe trägt niemand automatisch ein; „Zeitraum hinzufügen …“ ist nur
+>   ein Werkzeug.
+> * **A-42** – „Verzug im Projekt“ gibt es nur als Excel, nicht als PDF.
+> * **N-6 Stufe 2** (Statusbericht) ist nicht gebaut.
+> * **Rechenzeit** – den Terminnachweis merkt sich die Anwendung je Planlauf; die erste Rechnung
+>   über einen großen Bestand (gut 300 Planläufe) dauert aber knapp eine Sekunde.
+> * **Kennzahlen** – lange Beschriftungen einer Kennzahl (`Stat`) brechen in schmalen Spalten um,
+>   die Werte stehen dann nicht mehr auf einer Höhe. Das gilt in allen drei Bereichen gleich.
+> * **Auswahlfelder** – lange Einträge schneidet das Auswahlfeld des Browsers in der geschlossenen
+>   Ansicht ab, wie in allen Filtern; aufgeklappt stehen sie ganz da.
+> * **U-8** – im Planlauf selbst bleibt der Fokus jetzt ebenfalls in der Liste der Prozessschritte
+>   („Erledigt“, „Überspringen“). Die To-Do-Liste der Projektsteuerung ist unverändert.
+
+> **Nachtrag 08.12.2026 – Planlaufmanagement, Fassung 4 der Stellungnahme.** Umgesetzt sind die
+> Entscheidungen der Fassung 4 samt Klärung, wieder nur im Planlaufmanagement:
+>
+> * **Zurückgebaut** auf Wunsch: die Terminspalten der Planlaufliste und die Kachel „Pläne mit
+>   Verzug ggü. Basis“ (N-2, R-48 – die Termine stehen auf Wunsch in der Export-Kurzfassung, R-66),
+>   „Verzug im Projekt“ (N-3, damit G-7c), der Hinweis „… ohne Person“ in der Planlaufliste und die
+>   Zusätze der Meldungen (N-4 – die Karte „Lücken der Zuständigkeit“ bleibt), Vermerke,
+>   Wiedervorlage sowie Grund und Bericht-Nr. der Nacharbeit (N-5), „Auswahl aus Liste …“ (N-9),
+>   der Hinweis auf unbesetzte Funktionen im Editor (R-18), die Schemaprüfung der Plancodierung
+>   (R-38, R-39 – gemeldet werden nur mehrfach vergebene Codierungen) und „Auf Wunsch von“ (R-25).
+> * **Termine:** Fristen zählen fest in Arbeitstagen (G-4c; die Umstellung meldet sich weder mit
+>   einer Hinweisleiste noch mit einer Zeile im Änderungsprotokoll – auf Wunsch vom 09.12.2026,
+>   KaPlan ist nicht offiziell im Einsatz), erledigte Schritte behalten ihr Soll (R-43), geänderte freie Tage sind im
+>   Terminnachweis der neutrale Posten „Kalender geändert“ (R-42), Zeiträume mit Bezeichnung und
+>   Rückfrage bei sehr langen (R-46, R-47), Terminnachweis als PDF mit Kapitelwahl (A-42),
+>   Kacheln im Projekt und „Demnächst fällig“ (R-30, R-31), Chronik als dritter Umfang des Exports (N-16; „Letzte Woche“
+>   und „Letzter Monat“ sind Kalenderzeiträume), Papiervorwahl beim Workflow-Druck (R-74) und
+>   „Früher durchlaufen (vor dem Rücksprung)“ (A-51).
+> * **Planliste und Importe:** neue Ausgabe eines gebündelten Verzeichnisses mit den Plänen (R-4),
+>   Gewerke in der Schreibweise der Liste (R-5), „PLV“ (R-13), Abgleich und Wiederaufnahme im
+>   Import (R-15 bis R-17), Kurzdialog „Neues Planverzeichnis“ mit „Vorhandenes wählen“ (R-23),
+>   neuer Index ohne Personen von Hand (R-33), Sammelaktionen „Planverzeichnis zuordnen …“,
+>   „Eingang Soll …“, „Neuer Index …“ und „Workflow ändern …“ mit Meldung der Zuständigkeit
+>   (A-35), Kopfzeile suchen und Spalten zuordnen (A-37, R-36), Navigation (R-20, A-39, A-49).
+> * **E-Mails, Workflows, Personen:** Vorlagen ohne Grußformel, `{{freigabe.nr}}`, Erinnern nur je
+>   Projekt (G-2e, A-53, R-26, R-27), Standard-Workflows ersetzt mit „(eigene Fassung)“ für selbst
+>   geänderte (G-5, R-41), Ziele beim Einfügen einer Entscheidung (R-10), Funktionswahl mit Suche
+>   (R-19, A-38), Vorlage löschen mit Verwendung und Wiederherstellen (A-52), Rückfragen bei
+>   Personen (R-32, R-34, R-35).
+> * **Pflichtenheft:** Kapitel mit festem Schlüssel und Verweisen (R-8, R-9, A-54), Prüfliste vor
+>   der Ausgabe (A-21, A-30), Ausgabe zurücknehmen und Vorabzug (A-44), Ausgabe auf Deckblatt und
+>   Seitenfuß (A-45), Ablaufdiagramme auf A3 quer mit Tabelle der Schritte (A-46, G-6a), Projektcode
+>   im Assistenten leer (R-7).
+>
+> Fassungen: `DATEN_VERSION` 20, `STAMMDATEN_VERSION` 8 (`REGISTER_VERSION` unverändert 5). Die
+> Liste unten ist nicht neu durchgesehen; die offenen Punkte des Nachtrags vom 07.12.2026 zu G-7c
+> und A-42 sind mit dem Rückbau von N-3 gegenstandslos. Offen bleibt:
+>
+> * **Sammelaktionen** „Neuer Index …“ und „Workflow ändern …“ starten je Eintrag ein eigenes
+>   `mutate` – bei vielen Einträgen wird entsprechend oft gespeichert und abgeglichen.
+> * **Stammdaten 8** ruft die Umstellung auf den Funktionskatalog erneut auf: Im Projekt gelöschte
+>   mitgelieferte Funktionen kommen zurück, angepasste projektübergreifende werden auf den Katalog
+>   zurückgesetzt (siehe `CLAUDE.md`, „Mitgelieferte Stammdaten geändert“).
+> * **Pflichtenheft:** Ausgaben vor Fassung 20 lassen sich nicht zurücknehmen; die erste neue
+>   Ausgabe meldet die Anlagen der Workflows einmal als geändert (neu: Tabelle der Schritte).
 
 Diese Liste beantwortet die Frage: **Wo lösen Planlaufmanagement, Baubetriebsplanung und
 Projektsteuerung dasselbe unterschiedlich – in der Funktion, im Wortlaut, in der Optik oder im
@@ -911,6 +1030,10 @@ Ampelpunkt und -marke unter U-1 und U-10, der Haken-Knopf unter O-2.
   leer sein darf, Grenzen kennt und nur gültige Werte übernimmt (allerdings in zwei fast gleichen
   Fassungen).
 * **Vorschlag:** ein Zahlenfeld in `src/shared/ui.tsx` für alle sechs Stellen.
+* **Stand 03.12.2026:** Im Workflow-Editor des Planlaufmanagements dürfen die Fristfelder
+  (Schrittdetails und Tabelle „Schritte und Fristen“) beim Tippen leer sein und nehmen höchstens
+  drei Ziffern (`FristEingabe` in `src/bereiche/planlauf/components/WorkflowEditor.tsx`). Die
+  übrigen Stellen und das gemeinsame Feld sind offen.
 * **Entscheidung:** ☐ umsetzen · ☐ später · ☐ nicht umsetzen
 
 ### W-4 · Geänderte Standard-Workflows: in der Baubetriebsplanung bleiben sie, im Planlaufmanagement nicht
@@ -921,6 +1044,14 @@ Ampelpunkt und -marke unter U-1 und U-10, der Haken-Knopf unter O-2.
   Wortlaut und aus verschiedenen Gründen.
 * **Vorschlag:** eine Regel und ein Hinweistext; technisch das Verfahren der Baubetriebsplanung
   als Vorbild (Geändertes bleibt, nur Unverändertes wird fortgeschrieben).
+* **Stand 03.12.2026:** Seit Stammdatenfassung 7 ersetzt auch das Planlaufmanagement die
+  Standard-Workflows nicht mehr (`stammdatenAktualisieren` benennt nur Funktionen um); der Hinweis
+  im Editor sagt jetzt „Ihre Änderungen an mitgelieferten Workflows bleiben auch mit neuen
+  Fassungen von KaPlan erhalten.“ statt zum Duplizieren zu raten. Neue mitgelieferte Inhalte
+  erreichen vorhandene Workflows damit nicht von selbst (etwa die Vorlage „Rückmeldung mit
+  Prüfvermerken“ an „Rückmeldung an Planer“). Später gewünscht (Stellungnahme G-5): mitgelieferte
+  Workflows je Projekt vorschlagen, angepasste kennzeichnen und nur im Projekt gelten lassen, das
+  Original unberührt.
 * **Entscheidung:** ☐ umsetzen · ☐ später · ☐ nicht umsetzen
 
 ### W-5 · Workflow-Liste und Fristenlisten: gleiche Gerüste, kleine Abweichungen
@@ -928,7 +1059,10 @@ Ampelpunkt und -marke unter U-1 und U-10, der Haken-Knopf unter O-2.
 * **Heute:** Die Karte der Workflow-Liste und die Punktkette des Standardverlaufs sind in beiden
   Bereichen je eigens gebaut (rund 150 Zeilen je), die Leerzustände weichen im Wortlaut ab. Die
   Fristenlisten („Fristen & Erinnerungen“, „Termine & Nachhaken“) haben dasselbe Gerüst (rund 200
-  Zeilen je), ordnen die Projekte aber einmal nach Nummer, einmal nach Name. In den beiden
+  Zeilen je), ordnen die Projekte aber einmal nach Nummer, einmal nach Name. Einen Tag zum
+  Wiedervorlegen kennt nur die Baubetriebsplanung („Nächster Nachhak-Termin“) – die Wiedervorlage
+  eines Vermerks im Planlaufmanagement (vom 07.12.2026) ist mit Fassung 20 auf Wunsch wieder
+  entfallen (N-5). In den beiden
   Editoren heißen gleiche Dinge schon verschieden („Art“ / „Typ“, „Früher im Ablauf“ / „Früher in
   der Reihenfolge“).
 * **Vorschlag:** Karte und Punktkette als fachfreie Bausteine zusammen mit der gemeinsamen
@@ -1069,6 +1203,8 @@ denen eine fachliche Festlegung fehlt oder der Code robuster sein könnte. Jeder
 | P-16 | Wird im Projekt eine Funktion umbenannt, nennen die projektübergreifenden Workflows weiter den alten Namen – der nächste neue Planlauf daraus hat für diese Schritte keine zuständige Person. Seit dieser Durchsicht sagt das die Kurzmeldung beim Speichern; die Folge selbst bleibt. (Die Gegenrichtung ist behoben: Eine umbenannte übergreifende Funktion zieht Workflows und Projekte mit.) Dieselbe Folge hat ein reiner Gewerkwechsel der Funktion – dort ohne Hinweis. | Festlegen: Projektfassung des Workflows anlegen oder die Funktion anders finden; dazu ein bleibender Hinweis statt der kurzen Meldung. | ☐ festlegen · ☐ später |
 | P-17 | Terminnachweis: Wird das Eingang Soll nach dem Start aus dem Eintrag entfernt und beginnt der Workflow mit einem parallelen Block, geht die Rechnung nicht auf (in Zufallsläufen 708 von 39 810 Zuständen). Ebenso bei Workflows, die nur aus einem parallelen Block bestehen (im zweiten Gegenlesen zusammen 2 729 von 105 094 Zuständen – vor und nach den Korrekturen gleich). Am Rand: Die Zeile der Ausführung im Excel-Export misst den ersten Schritt am Eingang Soll selbst, auch wo der Nachweis ab dem Start rechnet. | Den Nachweis in diesen Fällen am Basisplan ausrichten. | ☐ umsetzen · ☐ später |
 | P-18 | Abgleich mit einer Sicherung: Ein absichtlich gelöschtes Gewerk kommt zurück, sobald ein einzelner übernommener Eintrag es als Angabe führt – auch aus einer Sicherung, die das Gewerk selbst nicht mehr führt, und ohne dass eine Funktion hereinkommt. So ist es festgelegt („was hereinkommt, bringt sein Gewerk mit“), es hebt aber eine Löschung auf. | Festlegen: Einträge holen ein gelöschtes Gewerk nicht zurück (am Löschvermerk festmachen, für Kopie und Einzeleintrag gleich) – oder so lassen. | ☐ so lassen · ☐ ändern |
+| P-19 | Dieselbe Codierung erkennt `codierungSchluessel` ohne Groß-/Kleinschreibung und ohne „.pdf“. Steht vor der Endung ein Leerzeichen („NK-KIB-PV-001 .PDF“), bleibt es im Schlüssel: Der Eintrag gilt weder in der Planliste noch im Planlisten-Import als dieselbe Codierung wie „NK-KIB-PV-001“ (mit Schema meldet die Prüfung das Leerzeichen als unzulässiges Zeichen). | Das Leerzeichen vor der Endung mit entfernen (`/\s*\.pdf$/i`) – das ändert auch, welchem Eintrag eine Importzeile zugeordnet wird. | **Erledigt (07.12.2026):** `codierungSchluessel` entfernt „.pdf“ samt Leerzeichen davor – Planliste, Dialoge, Planlisten-Import und „Auswahl aus Liste …“ erkennen „NK-KIB-PV-001 .PDF“ als „NK-KIB-PV-001“. |
+| P-20 | „Neue Person anlegen“ nach einem überschriebenen Namen (Rückfrage „Name oder E-Mail geändert“) übernimmt die E-Mail aus dem Formular. Bleibt sie unverändert, tragen danach zwei Personen des Projekts dieselbe Adresse – die abgelöste zählt in „Person schon im Projekt“ nicht mit, nachgefragt wird nicht; in einem geteilten Projekt stehen beide über das Projektregister auch in der Projektsteuerung. | Festlegen: eine unveränderte E-Mail bei der neuen Person leer lassen oder eigens darauf hinweisen. | ☐ festlegen · ☐ später |
 
 ### Baubetriebsplanung
 

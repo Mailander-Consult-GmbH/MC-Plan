@@ -1,9 +1,19 @@
 /**
- * Detailansicht eines Planlaufs: Kopf mit Fortschritt, voraussichtlichem Ende
- * und Verzug; der Verlauf (domain/ablauf.ts) mit parallelen Blöcken als Gruppe,
+ * Detailansicht eines Planlaufs: Kopf mit Fortschritt, voraussichtlicher
+ * Freigabe (nachweis.freigabeVon), voraussichtlichem Ende und Verzug; der Verlauf (domain/ablauf.ts) mit parallelen Blöcken als Gruppe,
  * je Schritt Eingang, Frist, Soll, Ist, Verzug, Seite, Erinnerungen und frühere
  * Durchläufe; Aktionen an jedem anstehenden Schritt; Wieder öffnen,
- * Schritt anpassen bzw. einfügen; Terminnachweis und Protokoll.
+ * Schritt anpassen bzw. einfügen; Terminnachweis und Protokoll. Die Karte
+ * „Prozessschritte“ schaltet zwischen „Ablauf“ (der Verlauf; darunter die
+ * Schritte außerhalb des Verlaufs – „Früher durchlaufen (vor dem Rücksprung)“
+ * und die nie durchlaufenen) und „Chronologie“ (alle Ausführungen in
+ * zeitlicher Folge, domain/ausfuehrungen.ts) – Zustand der Ansicht. Im Kopf
+ * „Eintrag bearbeiten …“ (der Eintragsdialog der Planliste, PlanDialog),
+ * „Neuer Index …“ bzw. „Neue Ausgabe …“ für den aktuellen Lauf – laufend wie
+ * abgeschlossen (NeuerIndexDialog) –, „Planlauf abbrechen“ (AbbruchDialog) und
+ * „Lauf löschen“ (LaufLoeschenDialog). Hat der Eintrag mehr als einen
+ * Indexstand, folgt dem Kopf die Karte „Indexstände“ (IndexStaende). Ein
+ * ersetzter Indexstand bleibt abgeschlossen und lässt sich nicht wieder öffnen.
  *
  * Dialoge merken sich nur IDs und lesen Lauf und Schritt nach jedem
  * Store-Update frisch – der Lauf kommt bei jeder Änderung neu aus `data`.
@@ -32,24 +42,43 @@ import {
   folgeImVerlauf,
   istBegonnen,
   istErledigt,
+  nachfolger,
+  schrittImLaufEinfuegen as mitEingefuegtem,
+  strukturVon,
   zweigTitel,
   type Abschnitt,
   type EinfuegePosition,
 } from '../../domain/ablauf';
+import { standardAntworten } from '../../domain/workflowGraph';
+import { versandSchrittVor } from '../../domain/email';
 import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
-import { tage, tageText, terminnachweis, verzugBisHeute, zeitrahmen, type Zeitrahmen } from '../../domain/nachweis';
-import { formatDate, tageLabel, today } from '../../../../shared/dates';
+import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
+import {
+  basisVerzugText,
+  tage,
+  tageEinheit,
+  tageText,
+  verzugBisHeute,
+  vorlaufVon,
+  zeitrahmen,
+  type Zeitrahmen,
+} from '../../domain/zaehlweise';
+import { formatDate, today } from '../../../../shared/dates';
 import {
   INDEX_LABEL,
   NACHWEIS_LABEL,
   SEITE_LABEL,
+  STANDARD_ANTWORTEN,
   STEP_STATUS_LABEL,
   STEP_TYPE_LABEL,
   ANLIEGEN_OPTIONEN,
+  eingangSollDesLaufs,
   hatEigenenPlanlauf,
+  istAktuellerLauf,
   istPrueferRolle,
+  laufAbgeloest,
   verzeichnisGebuendelt,
-  type AbbruchArt,
+  type Antwort,
   type ID,
   type Nachweis,
   type PlanDocument,
@@ -82,17 +111,28 @@ import {
   Field,
   Modal,
   Progress,
+  Segmented,
   Select,
   TextArea,
   TextInput,
 } from '../../../../shared/ui';
+import { ausfuehrungenDesLaufs, type Ausfuehrung } from '../../domain/ausfuehrungen';
 import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
+import { AbbruchDialog } from '../../components/AbbruchDialog';
+import { NeuerIndexDialog, indexWorte } from '../../components/NeuerIndexDialog';
+import { IndexStaende } from '../../components/IndexStaende';
+import { LaufLoeschenDialog } from '../../components/PlanlisteAktionen';
+import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../../domain/zustaendigkeitsMeldung';
+import { PlanDialog } from './Plaene';
 import { EmailDialog } from '../../components/EmailDialog';
-import { useSchrittStatus } from '../../components/SchrittStatus';
+import { SammelErinnern } from '../../components/SammelErinnern';
+import { anEigenePerson, eigenerVersandschritt, uebergabeRegeln } from '../../domain/mailRegeln';
+import { antwortWeg, useSchrittStatus } from '../../components/SchrittStatus';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { TerminnachweisKarte } from '../../components/Terminnachweis';
 import { ProtokollKarte } from '../../components/Protokoll';
 import { Icon } from '../../../../shared/icons';
+import { fokusInListeHalten } from '../../../../shared/fokus';
 import '../../components/planlauf.css';
 
 /**
@@ -138,35 +178,57 @@ export function PlanlaufDetail({
   project,
   run,
   onZurueck,
+  zurueckTitel,
   oeffneLauf,
 }: {
   project: Project;
   run: PlanRun;
+  /** „Zurück“ – dorthin, woher der Lauf geöffnet wurde (Planliste, Fristenliste, Übersicht, sonst „Planläufe“). */
   onZurueck: () => void;
+  /** Wohin „Zurück“ führt – als Tooltip, etwa „Zurück zur Planliste“. */
+  zurueckTitel?: string;
   /** Öffnet einen anderen Planlauf – etwa den Nachfolger nach einem Abbruch. */
   oeffneLauf?: (runId: string) => void;
 }) {
   const {
     data,
     aenderungenAnwenden,
-    deleteRun,
-    abbrechenRun,
-    neuerIndexStarten,
     planHerausloesen,
     verzeichnisAufteilen,
   } = useStore();
   const toast = useToast();
   const [mailStepId, setMailStepId] = useState<ID | null>(null);
+  /** Versandmail für den eigenen Versandschritt dieses Laufs. */
+  const [versandOffen, setVersandOffen] = useState(false);
   const [bearbeitenId, setBearbeitenId] = useState<ID | null>(null);
   const [wiederOeffnenId, setWiederOeffnenId] = useState<ID | null>(null);
   const [neuerSchritt, setNeuerSchritt] = useState(false);
   const [laufLoeschen, setLaufLoeschen] = useState(false);
+  /** „Eintrag bearbeiten …“: der Eintragsdialog der Planliste für den Eintrag dieses Laufs. */
+  const [eintragOffen, setEintragOffen] = useState(false);
   const [abbrechen, setAbbrechen] = useState(false);
+  /** „Neuer Index …“ bzw. „Neue Ausgabe …“ (NeuerIndexDialog) – für den laufenden wie den abgeschlossenen Lauf. */
+  const [neuerIndex, setNeuerIndex] = useState(false);
   /** Neustart: „neu“ – Workflow ändern; „umstellen“ – auf die aktuelle Fassung, erledigte Schritte übernehmen. */
   const [neustart, setNeustart] = useState<'neu' | 'umstellen' | null>(null);
-  const { setzeStatus, nachweisDialog } = useSchrittStatus();
+  /**
+   * Ist je anstehendem Schritt für „Erledigt“ und „Überspringen“ – ohne Eintrag heute.
+   * Es gilt, bis der Schritt abgeschlossen ist: Wird der Dialog „… erfassen“
+   * (Nachweis-Nr.) abgebrochen, bleibt das gewählte Ist stehen.
+   */
+  const [istWahl, setIstWahl] = useState<Record<ID, string>>({});
+  const { setzeStatus, nachweisDialog } = useSchrittStatus({
+    nachAbschluss: (_runId, stepId) =>
+      setIstWahl((alt) => {
+        if (!(stepId in alt)) return alt;
+        const { [stepId]: _weg, ...rest } = alt;
+        return rest;
+      }),
+  });
   const [aufgeklappt, setAufgeklappt] = useState<string[]>([]);
   const [durchlaeufeOffen, setDurchlaeufeOffen] = useState<string[]>([]);
+  /** Karte „Prozessschritte“: der Ablauf oder alle Ausführungen in zeitlicher Folge. */
+  const [ansicht, setAnsicht] = useState<'ablauf' | 'chronologie'>('ablauf');
   /** Die Pläne eines Verzeichnisses sind zunächst zugeklappt. */
   const [plaeneOffen, setPlaeneOffen] = useState(false);
   const [nachtrag, setNachtrag] = useState<
@@ -177,8 +239,7 @@ export function PlanlaufDetail({
   // Pläne eines Verzeichnisses: laufen mit oder haben einen eigenen Lauf
   const plaene =
     doc?.kind === 'verzeichnis' ? data.documents.filter((d) => d.kind === 'plan' && d.parentId === doc.id) : [];
-  const eigenerLaufVon = (planId: string) =>
-    data.runs.find((r) => r.documentId === planId && r.status !== 'abgebrochen');
+  const eigenerLaufVon = (planId: string) => data.runs.find((r) => r.documentId === planId && istAktuellerLauf(r));
   const mitlaufend = plaene.filter((p) => !hatEigenenPlanlauf(p, data.documents));
   const ohneEigenenLauf = plaene.filter((p) => !eigenerLaufVon(p.id));
   /** Nur ein laufender, gebündelter Verzeichnislauf lässt sich herauslösen bzw. aufteilen. */
@@ -201,7 +262,7 @@ export function PlanlaufDetail({
   // Ein abgebrochener Lauf hat keine anstehenden Schritte mehr (keine Ampel, kein Verzug).
   const anstehendeListe = run.status === 'laufend' ? aktuelleSchritte(run) : [];
   const anstehend = new Set(anstehendeListe.map((s) => s.id));
-  const vorlauf = project.settings.erinnerungVorlaufTage;
+  const vorlauf = vorlaufVon(project);
   const abweichungen = run.steps.filter((s) => s.abweichung).length;
   const beendet = run.status !== 'laufend';
   const nw = useMemo(() => terminnachweis(run, project, rollen, kontakte, doc), [run, project, rollen, kontakte, doc]);
@@ -228,12 +289,20 @@ export function PlanlaufDetail({
     if (r.status !== 'abgebrochen' || r.abbruchArt !== 'neu_gestartet') break;
     vorherige.unshift(r);
   }
-  /** Der Lauf, der nach einem Neustart an die Stelle dieses Laufs getreten ist. */
+  /**
+   * Der aktuelle Lauf des Eintrags, der nach einem Neustart bzw. einem neuen
+   * Index an die Stelle dieses Laufs getreten ist.
+   */
+  const aktuelleDesEintrags = data.runs.filter(
+    (r) => r.documentId === run.documentId && r.id !== run.id && istAktuellerLauf(r),
+  );
   const nachfolger =
-    run.abbruchArt === 'neu_gestartet'
-      ? (data.runs.find((r) => r.documentId === run.documentId && r.status === 'laufend') ??
-        data.runs.find((r) => r.documentId === run.documentId && r.status === 'abgeschlossen'))
+    run.abbruchArt === 'neu_gestartet' || laufAbgeloest(run)
+      ? (aktuelleDesEintrags.find((r) => r.status === 'laufend') ?? aktuelleDesEintrags[0])
       : undefined;
+  /** Neuer Index bzw. neue Ausgabe – nur für den aktuellen Lauf eines Eintrags mit eigenem Planlauf. */
+  const indexAenderbar = Boolean(doc && hatEigenenPlanlauf(doc, data.documents) && istAktuellerLauf(run));
+  const worte = indexWorte(doc);
 
   /** Klappt einen erledigten oder künftigen Schritt auf bzw. wieder zu. */
   const klappen = (stepId: string) =>
@@ -243,6 +312,27 @@ export function PlanlaufDetail({
 
   const waehleAntwort = (step: RunStep, antwortId: string) =>
     aenderungenAnwenden(run.id, [{ art: 'step', stepId: step.id, patch: { gewaehlteAntwortId: antwortId } }]);
+
+  /**
+   * Erledigt bzw. überspringt einen anstehenden Schritt mit dem Ist aus dem Feld daneben (Vorgabe heute).
+   * Der Knopf verschwindet danach – der Tastaturfokus geht an den Knopf des nun anstehenden Schritts
+   * (auch nach einem Rücksprung und erst nach einem Dialog), nicht verloren (fokusInListeHalten).
+   */
+  const abschliessen = (step: RunStep, status: 'erledigt' | 'uebersprungen', ausloeser: HTMLElement) => {
+    const heute = today();
+    const ist = istWahl[step.id] ?? heute;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ist)) {
+      toast('Bitte das Ist-Datum angeben.');
+      return;
+    }
+    if (ist > heute) {
+      toast('Das Ist-Datum darf nicht in der Zukunft liegen.');
+      return;
+    }
+    fokusInListeHalten(ausloeser, '[data-schritt-aktion]');
+    // Das Feld setzt nachAbschluss zurück – fehlt noch die Nachweis-Nr., bleibt es bis dahin stehen
+    setzeStatus(run, step, status, { istDatum: ist });
+  };
 
   /* ---------------- Ein Schritt ---------------- */
 
@@ -256,7 +346,7 @@ export function PlanlaufDetail({
     const seite = info ? info.seite : seiteFuerSchritt(step.roleName, rollen, gewerk);
     const wieder = imVerlauf ? wiedereingang(step, verlauf, run.steps) : null;
     const ersterMitEingangSoll =
-      Boolean(doc?.eingangSoll) &&
+      Boolean(eingangSollDesLaufs(run, doc)) &&
       imVerlauf &&
       (verlauf.vorgaenger.get(step.id) ?? []).length === 0 &&
       (step.durchlauf ?? 1) === 1;
@@ -305,12 +395,12 @@ export function PlanlaufDetail({
             </span>
           ) : null}
           <span>
-            Frist: <b>{ersterMitEingangSoll ? 'Eingang laut Eintrag' : tageLabel(step.fristTage)}</b>
+            Frist: <b>{ersterMitEingangSoll ? 'Eingang laut Eintrag' : tageText(step.fristTage)}</b>
           </span>
           <span className={kuenftig ? 'pl-voraussichtlich' : ''}>
             Soll: {kuenftig ? 'voraussichtlich ' : ''}
             <b>{formatDate(step.sollDatum)}</b>
-            {step.sollManuell ? ' (von Hand)' : ''}
+            {step.sollManuell ? (step.sollGrund ? ` (von Hand: ${step.sollGrund})` : ' (von Hand)') : ''}
           </span>
           {erledigt || step.istDatum ? (
             <span>
@@ -318,12 +408,12 @@ export function PlanlaufDetail({
             </span>
           ) : null}
           {verzugJetzt > 0 ? (
-            <span className="pl-verzug">Verzug: {tageText(verzugJetzt, rahmen.arbeitstage)}</span>
+            <span className="pl-verzug">Verzug: {tageText(verzugJetzt)}</span>
           ) : null}
           {abweichung > 0 ? (
-            <span className="pl-verzug">{tageText(abweichung, rahmen.arbeitstage)} nach dem Soll</span>
+            <span className="pl-verzug">{tageText(abweichung)} nach dem Soll</span>
           ) : abweichung < 0 ? (
-            <span className="pl-frueher">{tageText(-abweichung, rahmen.arbeitstage)} vor dem Soll</span>
+            <span className="pl-frueher">{tageText(-abweichung)} vor dem Soll</span>
           ) : null}
           {step.nachweisNummer ? (
             <span>
@@ -340,12 +430,6 @@ export function PlanlaufDetail({
             {step.antworten.map((a) => {
               const gewaehlt = massgeblicheAntwort(step)?.id === a.id;
               const gesetzt = step.gewaehlteAntwortId === a.id;
-              const ziel =
-                a.ziel === 'ende'
-                  ? 'beendet den Planlauf'
-                  : a.ziel
-                    ? `weiter mit „${run.steps.find((s) => s.id === a.ziel)?.name ?? '?'}“`
-                    : 'weiter mit dem nächsten Schritt';
               return (
                 <button
                   key={a.id}
@@ -353,10 +437,11 @@ export function PlanlaufDetail({
                   className={`antwort-chip ${gewaehlt ? 'gewaehlt' : ''}`}
                   onClick={() => waehleAntwort(step, a.id)}
                   disabled={!dauerhaftOffen}
-                  title={a.nacharbeit ? `${ziel} – führt zu Nacharbeit` : ziel}
+                  aria-pressed={gewaehlt}
+                  title={antwortWeg(run.steps, step.id, a)}
                 >
                   {a.text}
-                  {gesetzt ? ' ✓' : ''}
+                  {gesetzt ? <Icon name="check" size={12} /> : null}
                 </button>
               );
             })}
@@ -388,22 +473,60 @@ export function PlanlaufDetail({
 
         {dauerhaftOffen ? (
           <div className="step-actions">
-            <button type="button" className="btn btn-sm btn-primary" onClick={() => setzeStatus(run, step, 'erledigt')}>
-              <Icon name="check" size={13} /> Erledigt
-            </button>
-            <button type="button" className="btn btn-sm" onClick={() => setzeStatus(run, step, 'uebersprungen')}>
-              Überspringen
-            </button>
             <button
               type="button"
-              className="btn btn-sm btn-outline"
-              onClick={() => setMailStepId(step.id)}
-              title="Vorbereitete E-Mail an die zuständige Person"
+              className="btn btn-sm btn-primary"
+              data-schritt-aktion=""
+              onClick={(e) => abschliessen(step, 'erledigt', e.currentTarget)}
             >
-              <Icon name="mail" size={13} /> Erinnern
+              <Icon name="check" size={13} />{' '}
+              {step.typ === 'entscheidung' && massgeblicheAntwort(step)
+                ? `Erledigt mit „${massgeblicheAntwort(step)!.text}“`
+                : 'Erledigt'}
             </button>
+            <label className="pl-ist-feld" title="Tag der Erledigung – höchstens heute">
+              <span>Ist</span>
+              <input
+                type="date"
+                className="input"
+                value={istWahl[step.id] ?? today()}
+                max={today()}
+                onChange={(e) => setIstWahl((alt) => ({ ...alt, [step.id]: e.target.value }))}
+              />
+            </label>
+            {step.eingangIst && (istWahl[step.id] ?? today()) < step.eingangIst ? (
+              <span className="pl-ist-warnung">vor dem Eingang ({formatDate(step.eingangIst)})</span>
+            ) : null}
+            <button
+              type="button"
+              className="btn btn-sm"
+              data-schritt-aktion=""
+              onClick={(e) => abschliessen(step, 'uebersprungen', e.currentTarget)}
+            >
+              Überspringen
+            </button>
+            {/* Keine Erinnerung an sich selbst; am eigenen Versandschritt die Versandmail */}
+            {eigenerVersandschritt(data.contacts, run, step) ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={() => setVersandOffen(true)}
+                title="Versandmail an die danach Zuständigen"
+              >
+                <Icon name="mail" size={13} /> Versandmail …
+              </button>
+            ) : !anEigenePerson(data.contacts, step.contactId, step.roleName) ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={() => setMailStepId(step.id)}
+                title="Vorbereitete E-Mail an die zuständige Person"
+              >
+                <Icon name="mail" size={13} /> Erinnern
+              </button>
+            ) : null}
           </div>
-        ) : imVerlauf && erledigt && run.status !== 'abgebrochen' ? (
+        ) : imVerlauf && erledigt && istAktuellerLauf(run) ? (
           <div className="step-actions">
             <button type="button" className="btn btn-sm" onClick={() => setWiederOeffnenId(step.id)}>
               Wieder öffnen …
@@ -549,22 +672,67 @@ export function PlanlaufDetail({
   /* ---------------- Kopf ---------------- */
 
   const gv = nw.gesamtverzug;
+  const anzeigeIndex = istAktuellerLauf(run) ? doc?.index : run.index;
   const ende =
     run.status === 'abgebrochen'
       ? { label: 'Abgebrochen am', wert: formatDate(run.abbruchDatum) }
       : run.status === 'abgeschlossen'
         ? { label: 'Abgeschlossen am', wert: formatDate(nw.ende) }
-        : { label: 'Voraussichtliches Ende', wert: nw.ende ? formatDate(nw.ende) : '–' };
+        : { label: 'Ende voraussichtlich', wert: nw.ende ? formatDate(nw.ende) : '–' };
+  // Freigabe getrennt vom Ende – das Ende schließt Genehmigung und Versand ein. Ohne
+  // Freigabe sagt die Unterzeile, ob der Workflow keinen Schritt mit Freigabe-Nr. hat
+  // oder der Lauf ihn nicht erreicht (Prognose) bzw. nicht erledigt hat (beendet).
+  const freigabe = freigabeVon(run, nw);
+  const freigabeKennzahl = freigabe
+    ? {
+        label: freigabe.erteilt ? 'Freigabe erteilt am' : 'Freigabe voraussichtlich',
+        wert: formatDate(freigabe.datum),
+        sub: `„${freigabe.name}“`,
+      }
+    : {
+        label: run.status === 'laufend' ? 'Freigabe voraussichtlich' : 'Freigabe',
+        wert: '–',
+        sub: !hatFreigabeschritt(run)
+          ? 'kein Schritt mit Freigabe-Nr.'
+          : run.status === 'laufend'
+            ? 'laut Prognose nicht erreicht'
+            : 'nicht erteilt',
+      };
+  // Außerhalb des Verlaufs: schon durchlaufene (vor einem Rücksprung) und nie durchlaufene getrennt
   const abseitsMitVergangenheit = abseits.filter((s) => (s.historie ?? []).length > 0 || istBegonnen(s));
   const abseitsUebrige = abseits.filter((s) => !abseitsMitVergangenheit.includes(s));
 
   return (
     <div className="stack">
       <div className="row-between wrap">
-        <button type="button" className="btn btn-ghost" onClick={onZurueck}>
-          <Icon name="zurueck" size={14} /> Planläufe
+        <button type="button" className="btn btn-ghost" onClick={onZurueck} title={zurueckTitel}>
+          <Icon name="zurueck" size={14} /> Zurück
         </button>
         <div className="row wrap">
+          {doc ? (
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => setEintragOffen(true)}
+              title="Stammdaten des Eintrags bearbeiten – derselbe Dialog wie in der Planliste"
+            >
+              <Icon name="bearbeiten" size={14} /> Eintrag bearbeiten …
+            </button>
+          ) : null}
+          {indexAenderbar ? (
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => setNeuerIndex(true)}
+              title={
+                run.status === 'laufend'
+                  ? 'Für den geänderten Stand beginnt ein neuer Planlauf – dieser wird abgebrochen'
+                  : 'Planänderung: Für den geänderten Stand beginnt ein neuer Planlauf – dieser bleibt abgeschlossen'
+              }
+            >
+              {worte.neu} …
+            </button>
+          ) : null}
           {run.status === 'laufend' ? (
             <>
               <button
@@ -619,8 +787,43 @@ export function PlanlaufDetail({
         </Callout>
       ) : run.status === 'abgebrochen' ? (
         <Callout ton="error" icon="!">
-          <strong>Planlauf abgebrochen{run.abbruchDatum ? ` am ${formatDate(run.abbruchDatum)}` : ''}.</strong>
-          <div>{run.abbruchGrund || 'Ohne Begründung.'}</div>
+          <div className="row-between wrap" style={{ gap: 10 }}>
+            <span>
+              <strong>
+                Planlauf abgebrochen{run.abbruchDatum ? ` am ${formatDate(run.abbruchDatum)}` : ''}
+                {run.abbruchArt === 'neuer_index' && run.abbruchNeuerIndex
+                  ? ` – ersetzt durch ${worte.label} ${run.abbruchNeuerIndex}`
+                  : ''}
+                .
+              </strong>
+              <div>{run.abbruchGrund || 'Ohne Begründung.'}</div>
+            </span>
+            {nachfolger ? (
+              <button type="button" className="btn btn-sm btn-outline" onClick={() => oeffneLauf?.(nachfolger.id)}>
+                Aktuellen Planlauf öffnen
+              </button>
+            ) : null}
+          </div>
+        </Callout>
+      ) : run.ersetztDurch ? (
+        <Callout icon="i">
+          <div className="row-between wrap" style={{ gap: 10 }}>
+            <span>
+              <strong>
+                Ersetzt durch {worte.label} {run.ersetztDurch.index || '–'} am {formatDate(run.ersetztDurch.datum)}{' '}
+                (Planänderung).
+              </strong>
+              <div>
+                Der Planlauf bleibt mit seinem Ist abgeschlossen und zum Nachschlagen erhalten.
+                {run.ersetztDurch.grund ? ` Anlass: ${run.ersetztDurch.grund}` : ''}
+              </div>
+            </span>
+            {nachfolger ? (
+              <button type="button" className="btn btn-sm btn-outline" onClick={() => oeffneLauf?.(nachfolger.id)}>
+                Aktuellen Planlauf öffnen
+              </button>
+            ) : null}
+          </div>
         </Callout>
       ) : null}
 
@@ -629,9 +832,10 @@ export function PlanlaufDetail({
           titel={doc ? `${doc.nummer} · ${doc.titel}` : run.name}
           sub={
             <>
+              {/* Ein abgelöster bzw. abgebrochener Lauf nennt seinen eigenen Index – der Eintrag führt schon den neuen */}
               {doc
                 ? `${doc.nummer} · ${doc.titel}${
-                    doc.index ? ` (${INDEX_LABEL[doc.kind]} ${doc.index})` : ''
+                    anzeigeIndex ? ` (${INDEX_LABEL[doc.kind]} ${anzeigeIndex})` : ''
                   }`
                 : 'ohne Plan'}{' '}
               · Start{' '}
@@ -648,6 +852,7 @@ export function PlanlaufDetail({
           >
             <Progress wert={fortschrittWert} />
           </Kennzahl>
+          <Kennzahl label={freigabeKennzahl.label} wert={freigabeKennzahl.wert} sub={freigabeKennzahl.sub} />
           <Kennzahl
             label={ende.label}
             wert={ende.wert}
@@ -655,19 +860,11 @@ export function PlanlaufDetail({
           />
           <Kennzahl
             label="Verzug gegenüber Basis"
-            wert={
-              gv === null
-                ? '–'
-                : gv > 0
-                  ? tageText(gv, rahmen.arbeitstage)
-                  : gv < 0
-                    ? `${tageText(-gv, rahmen.arbeitstage)} früher`
-                    : 'im Plan'
-            }
+            wert={basisVerzugText(gv)}
             ton={gv === null ? '' : gv > 0 ? 'rot' : 'gruen'}
             sub={
               ueberfaellig
-                ? `„${ueberfaellig.step.name}“ ${tageText(ueberfaellig.tage, rahmen.arbeitstage)} überfällig`
+                ? `„${ueberfaellig.step.name}“ ${tageText(ueberfaellig.tage)} überfällig`
                 : run.status === 'laufend' && nw.endeIstPrognose
                   ? 'nach Prognose'
                   : undefined
@@ -715,6 +912,10 @@ export function PlanlaufDetail({
           </div>
         ) : null}
       </Card>
+
+      {doc ? (
+        <IndexStaende runs={data.runs} doc={doc} offenerLauf={run.id} oeffneLauf={(id) => oeffneLauf?.(id)} alsKarte />
+      ) : null}
 
       {plaene.length > 0 && doc ? (
         <Card>
@@ -800,53 +1001,74 @@ export function PlanlaufDetail({
         </Card>
       ) : null}
 
-      <Card>
+      {/* data-fokus-liste: Nach dem Erledigen geht der Fokus an den Knopf des nun anstehenden Schritts */}
+      <Card data-fokus-liste="">
         <CardHeader
           titel="Prozessschritte"
-          sub="Die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts."
+          sub={
+            ansicht === 'chronologie'
+              ? 'Alle Ausführungen in zeitlicher Folge – auch frühere Durchläufe; anstehende und offene Schritte am Ende.'
+              : 'Die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts.'
+          }
           actions={
-            !beendet ? (
-              <button type="button" className="btn btn-outline btn-sm" onClick={() => setNeuerSchritt(true)}>
-                <Icon name="plus" size={13} /> Schritt einfügen
-              </button>
-            ) : null
+            <div className="row wrap">
+              <Segmented
+                value={ansicht}
+                onChange={setAnsicht}
+                options={[
+                  { value: 'ablauf', label: 'Ablauf' },
+                  { value: 'chronologie', label: 'Chronologie' },
+                ]}
+              />
+              {!beendet ? (
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => setNeuerSchritt(true)}>
+                  <Icon name="plus" size={13} /> Schritt einfügen
+                </button>
+              ) : null}
+            </div>
           }
         />
-        {verlauf.abschnitte.map((a, k) =>
-          a.art === 'schritt'
-            ? zeile(a.step, k < verlauf.abschnitte.length - 1 || Boolean(verlauf.rueckSprungZu))
-            : blockAnsicht(a),
-        )}
-
-        {verlauf.rueckSprungZu ? (
-          <div className="step-row">
-            <div className="step-marker">
-              <div className="step-num" title="Rücksprung">
-                <Icon name="schleife" size={12} />
+        {ansicht === 'chronologie' ? (
+          <Chronologie eintraege={ausfuehrungenDesLaufs(run, data.contacts)} laufend={!beendet} />
+        ) : (
+          <>
+          {verlauf.abschnitte.map((a, k) =>
+            a.art === 'schritt'
+              ? zeile(a.step, k < verlauf.abschnitte.length - 1 || Boolean(verlauf.rueckSprungZu))
+              : blockAnsicht(a),
+          )}
+  
+          {verlauf.rueckSprungZu ? (
+            <div className="step-row">
+              <div className="step-marker">
+                <div className="step-num" title="Rücksprung">
+                  <Icon name="schleife" size={12} />
+                </div>
+              </div>
+              <div className="step-body">
+                <div className="step-title">
+                  <strong>Rücksprung zu „{verlauf.rueckSprungZu.name}“</strong>
+                  <Badge ton="purple">Schleife</Badge>
+                </div>
+                <p className="small muted">
+                  Der Ablauf führt hier zurück. Sobald der Schritt davor erledigt wird, beginnt ab diesem Schritt
+                  ein weiterer Durchlauf.
+                </p>
               </div>
             </div>
-            <div className="step-body">
-              <div className="step-title">
-                <strong>Rücksprung zu „{verlauf.rueckSprungZu.name}“</strong>
-                <Badge ton="purple">Schleife</Badge>
-              </div>
-              <p className="small muted">
-                Der Ablauf führt hier zurück. Sobald der Schritt davor erledigt wird, beginnt ab diesem Schritt
-                ein weiterer Durchlauf.
-              </p>
-            </div>
-          </div>
-        ) : null}
-
-        {abseits.length > 0 ? (
-          <div className="pl-abseits">
-            <div className="small muted">
-              Nicht im aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:
-            </div>
-            {abseitsMitVergangenheit.length > 0 ? (
+          ) : null}
+  
+          {abseitsMitVergangenheit.length > 0 ? (
+            <div className="pl-abseits">
+              <div className="small muted">Früher durchlaufen (vor dem Rücksprung):</div>
               <div>{abseitsMitVergangenheit.map((s) => zeile(s, false, false))}</div>
-            ) : null}
-            {abseitsUebrige.length > 0 ? (
+            </div>
+          ) : null}
+          {abseitsUebrige.length > 0 ? (
+            <div className="pl-abseits">
+              <div className="small muted">
+                Nicht im aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:
+              </div>
               <div className="row wrap" style={{ gap: 6 }}>
                 {abseitsUebrige.map((s) => (
                   <span key={s.id} className="badge">
@@ -855,9 +1077,10 @@ export function PlanlaufDetail({
                   </span>
                 ))}
               </div>
-            ) : null}
-          </div>
-        ) : null}
+            </div>
+          ) : null}
+          </>
+        )}
       </Card>
 
       <TerminnachweisKarte project={project} run={run} doc={doc} nw={nw} />
@@ -867,6 +1090,7 @@ export function PlanlaufDetail({
       {mailStepId && run.steps.some((s) => s.id === mailStepId) ? (
         <EmailDialog project={project} runId={run.id} stepId={mailStepId} onClose={() => setMailStepId(null)} />
       ) : null}
+      {versandOffen ? <SammelErinnern art="versand" runIds={[run.id]} onClose={() => setVersandOffen(false)} /> : null}
 
       {bearbeitenId && run.steps.some((s) => s.id === bearbeitenId) ? (
         <SchrittDialog
@@ -948,36 +1172,35 @@ export function PlanlaufDetail({
       ) : null}
 
       {abbrechen ? (
-        <AbbruchDialog
+        <AbbruchDialog run={run} doc={doc} onClose={() => setAbbrechen(false)} onNeuerLauf={(id) => oeffneLauf?.(id)} />
+      ) : null}
+
+      {neuerIndex && doc && indexAenderbar ? (
+        <NeuerIndexDialog
           run={run}
           doc={doc}
-          onClose={() => setAbbrechen(false)}
-          onAbbrechen={(grund, art, neuerIndex) => {
-            if (art === 'neuer_index' && doc) {
-              // Abbrechen, Eintrag auf den neuen Index heben und neu beginnen – ein Schritt im Store
-              const id = neuerIndexStarten(run.id, grund, neuerIndex);
-              if (id) {
-                toast(`Neuer Planlauf mit ${INDEX_LABEL[doc.kind]} ${neuerIndex} gestartet.`);
-                oeffneLauf?.(id);
-              }
-              return;
-            }
-            abbrechenRun(run.id, grund, art, null);
-            toast('Planlauf abgebrochen – er bleibt in der Projektansicht sichtbar.');
-          }}
+          onClose={() => setNeuerIndex(false)}
+          onNeuerLauf={(id) => oeffneLauf?.(id)}
+        />
+      ) : null}
+
+      {eintragOffen && doc ? (
+        <PlanDialog
+          project={project}
+          doc={doc}
+          onClose={() => setEintragOffen(false)}
+          oeffneLauf={(id) => oeffneLauf?.(id)}
+          offenerLauf={run.id}
+          onGeloescht={onZurueck}
         />
       ) : null}
 
       {laufLoeschen ? (
-        <ConfirmDialog
-          titel="Planlauf löschen?"
-          text={`„${run.name}“ wird mit allen Terminen dauerhaft gelöscht.`}
-          onConfirm={() => {
-            deleteRun(run.id);
-            toast('Planlauf gelöscht.');
-            onZurueck();
-          }}
+        <LaufLoeschenDialog
+          run={run}
           onClose={() => setLaufLoeschen(false)}
+          onGeloescht={onZurueck}
+          onAbbrechenStatt={() => setAbbrechen(true)}
         />
       ) : null}
     </div>
@@ -985,6 +1208,84 @@ export function PlanlaufDetail({
 }
 
 /* ------------------------------------------------------------------ */
+
+/**
+ * Karte „Prozessschritte“ in der Ansicht „Chronologie“: je Ausführung eine
+ * Zeile mit Status, Ist, Eingang, Antwort und Person (ausfuehrungenDesLaufs).
+ * Die noch nicht begonnenen Schritte des Verlaufs stehen unter eigener
+ * Überschrift am Ende.
+ */
+function Chronologie({ eintraege, laufend }: { eintraege: Ausfuehrung[]; laufend: boolean }) {
+  if (eintraege.length === 0) return <p className="small muted pl-abseits">Noch kein Schritt durchlaufen.</p>;
+  const begonnen = eintraege.filter((e) => e.stand !== 'offen');
+  const offen = eintraege.filter((e) => e.stand === 'offen');
+  const zeileVon = (e: Ausfuehrung, nr: number) => (
+    <li key={e.schluessel} className="step-row kompakt">
+      <div className="step-marker">
+        <div
+          className={`step-num${
+            e.stand === 'abgeschlossen' && e.status === 'erledigt' ? ' done' : e.stand === 'anstehend' && laufend ? ' current' : ''
+          }`}
+        >
+          {nr}
+        </div>
+      </div>
+      <div className="step-body">
+        <div className="step-title">
+          <strong>{e.name}</strong>
+          {e.durchlauf > 1 ? <span className="small muted">{e.durchlauf}. Durchlauf</span> : null}
+          {e.stand === 'anstehend' && laufend ? (
+            <Badge ton="blue">steht an</Badge>
+          ) : (
+            <Badge ton={e.status === 'erledigt' ? 'green' : ''}>{STEP_STATUS_LABEL[e.status]}</Badge>
+          )}
+          {e.beendet ? (
+            <span className="small muted">
+              {e.beendet.grund === 'ruecksprung' ? 'beendet durch Rücksprung' : 'beendet durch Wieder öffnen'} am{' '}
+              {zeitpunktText(e.beendet.am)}
+            </span>
+          ) : null}
+        </div>
+        <div className="pl-angaben">
+          {e.ist ? (
+            <span>
+              Ist: <b>{formatDate(e.ist)}</b>
+            </span>
+          ) : null}
+          {e.eingang ? (
+            <span className={e.eingangVoraussichtlich ? 'pl-voraussichtlich' : ''}>
+              Eingang: {e.eingangVoraussichtlich ? 'voraussichtlich ' : ''}
+              <b>{formatDate(e.eingang)}</b>
+            </span>
+          ) : null}
+          {e.antwort ? (
+            <span>
+              Antwort: <b>{e.antwort}</b>
+              {e.antwortNacharbeit ? ' (führt zu Nacharbeit)' : ''}
+            </span>
+          ) : null}
+          <span>
+            Person: <b>{e.person || '–'}</b>
+            {e.roleName ? ` (${e.roleName})` : ''}
+          </span>
+        </div>
+      </div>
+    </li>
+  );
+  return (
+    <>
+      {begonnen.length > 0 ? <ol aria-label="Chronologie">{begonnen.map((e, i) => zeileVon(e, i + 1))}</ol> : null}
+      {offen.length > 0 ? (
+        <>
+          <div className="pl-abseits">
+            <div className="small muted">Noch nicht begonnen – voraussichtlich in dieser Folge:</div>
+          </div>
+          <ol aria-label="Noch nicht begonnen">{offen.map((e, i) => zeileVon(e, begonnen.length + i + 1))}</ol>
+        </>
+      ) : null}
+    </>
+  );
+}
 
 /** Frühere Durchläufe eines Schritts (Historie), neueste zuerst. */
 function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahmen }) {
@@ -1021,17 +1322,17 @@ function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahm
                 {h.eingangGeschaetzt ? ' (geschätzt)' : ''}
               </span>
               <span>
-                Frist: <b>{tageLabel(h.fristTage)}</b>
+                Frist: <b>{tageText(h.fristTage)}</b>
               </span>
               <span>
                 Soll: <b>{formatDate(h.soll)}</b>
-                {h.sollManuell ? ' (von Hand)' : ''}
+                {h.sollManuell ? (h.sollGrund ? ` (von Hand: ${h.sollGrund})` : ' (von Hand)') : ''}
               </span>
               <span>
                 Ist: <b>{formatDate(h.ist)}</b>
               </span>
               {abw > 0 ? (
-                <span className="pl-verzug">{tageText(abw, rahmen.arbeitstage)} nach dem Soll</span>
+                <span className="pl-verzug">{tageText(abw)} nach dem Soll</span>
               ) : null}
               {h.antwort ? (
                 <span>
@@ -1157,7 +1458,8 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
  * für diesen Lauf anpassen und von vorn beginnen – auf Wunsch mit den bereits
  * erledigten Schritten (gleiche Bezeichnung und Funktion, siehe
  * erledigteUebernehmen). Der bisherige Lauf endet als „neu gestartet“ und
- * bleibt zum Nachschlagen erhalten.
+ * bleibt zum Nachschlagen erhalten. Die Kurzmeldung nennt, wer im neuen Lauf
+ * offene Schritte hat, wo sich das ändert (`zustaendigkeitNeuerLaeufe`).
  */
 function NeustartDialog({
   project,
@@ -1222,17 +1524,19 @@ function NeustartDialog({
       return;
     }
     const name = vorlage?.name ?? 'Individuelle Kette';
+    const schritte = laufSchritte();
+    const zustaendigkeit = zustaendigkeitNeuerLaeufe(data, [{ bisher: run, steps: schritte }]);
     const id = planlaufNeuStarten(run.id, {
       templateId: vorlage?.id ?? null,
       templateName: name,
-      steps: laufSchritte(),
+      steps: schritte,
       start,
       grund,
       // Nur ein geändertes Eingang Soll wird am Eintrag nachgetragen
       eingangSoll: doc && eingangSoll !== (doc.eingangSoll ?? '') ? eingangSoll || null : undefined,
     });
     if (!id) return;
-    toast(`Planlauf mit Workflow „${name}“ neu gestartet.`);
+    toast(mitZustaendigkeitsText(`Planlauf mit Workflow „${name}“ neu gestartet.`, zustaendigkeit));
     onClose();
     onNeuGestartet(id);
   };
@@ -1307,7 +1611,6 @@ function NeustartDialog({
           steps={steps}
           angepasst={angepasst}
           rollen={funktionenFuerGewerk(rollen, gewerk)}
-          arbeitstage={project.settings.fristenInArbeitstagen}
           onUebernehmen={(neu) => {
             setSteps(neu);
             setAngepasst(true);
@@ -1315,117 +1618,6 @@ function NeustartDialog({
           onZuruecksetzen={() => wechseln(templateId)}
           neuerLauf
         />
-      </div>
-    </Modal>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-
-function AbbruchDialog({
-  run,
-  doc,
-  onClose,
-  onAbbrechen,
-}: {
-  run: PlanRun;
-  doc: PlanDocument | undefined;
-  onClose: () => void;
-  onAbbrechen: (grund: string, art: AbbruchArt, neuerIndex: string) => void;
-}) {
-  const toast = useToast();
-  const [grund, setGrund] = useState('');
-  const [art, setArt] = useState<AbbruchArt>('ersatzlos');
-  const [neuerIndex, setNeuerIndex] = useState('');
-
-  const indexBezeichnung = doc ? INDEX_LABEL[doc.kind] : 'Index';
-
-  return (
-    <Modal
-      titel="Planlauf abbrechen"
-      sub={run.name}
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" className="btn" onClick={onClose}>
-            Zurück
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary btn-rot"
-            onClick={() => {
-              if (!grund.trim()) {
-                toast('Bitte einen Grund angeben.');
-                return;
-              }
-              if (art === 'neuer_index' && !neuerIndex.trim()) {
-                toast(`Bitte ${indexBezeichnung} angeben.`);
-                return;
-              }
-              onAbbrechen(grund.trim(), art, neuerIndex.trim());
-              onClose();
-            }}
-          >
-            {art === 'neuer_index' ? 'Abbrechen und neu starten' : 'Planlauf abbrechen'}
-          </button>
-        </>
-      }
-    >
-      <div className="stack" style={{ gap: 14 }}>
-        <Field label="Art des Abbruchs">
-          <div className="stack" style={{ gap: 8 }}>
-            <label className="checkbox">
-              <input
-                type="radio"
-                name="abbruchart"
-                checked={art === 'ersatzlos'}
-                onChange={() => setArt('ersatzlos')}
-              />
-              Ersatzlos – der Eintrag wird nicht weiterverfolgt
-            </label>
-            <label className="checkbox">
-              <input
-                type="radio"
-                name="abbruchart"
-                checked={art === 'neuer_index'}
-                onChange={() => setArt('neuer_index')}
-              />
-              {doc?.kind === 'verzeichnis' ? 'Neue Ausgabe' : 'Neuer Index'} – der Planlauf beginnt damit von vorn
-            </label>
-          </div>
-        </Field>
-
-        {art === 'neuer_index' ? (
-          <Field
-            label={`${indexBezeichnung} des neuen Planlaufs`}
-            hint={`Der Eintrag erhält ${indexBezeichnung} „${neuerIndex || '…'}“; der Planlauf wird mit denselben Schritten neu begonnen.`}
-          >
-            <TextInput
-              value={neuerIndex}
-              onChange={setNeuerIndex}
-              autoFocus
-              placeholder={doc?.kind === 'verzeichnis' ? 'z.B. 03' : 'z.B. D'}
-            />
-          </Field>
-        ) : (
-          <Callout icon="i">
-            Der Lauf bleibt im Reiter „Planläufe“ ausgegraut sichtbar, sein Grund steht hier am Planlauf. In den
-            übergeordneten Ansichten (Übersicht, Fristen) erscheint er nicht mehr.
-          </Callout>
-        )}
-
-        <Field label="Grund des Abbruchs" hint="steht am Planlauf und in der Langfassung des Exports">
-          <TextArea
-            value={grund}
-            onChange={setGrund}
-            rows={3}
-            placeholder={
-              art === 'neuer_index'
-                ? 'z.B. Planinhalt geändert, Neuvorlage erforderlich'
-                : 'z.B. Planinhalt entfällt, Leistung neu beauftragt'
-            }
-          />
-        </Field>
       </div>
     </Modal>
   );
@@ -1482,6 +1674,52 @@ function einfuegeOrte(run: PlanRun, verlauf: Verlauf<RunStep>, nummer: Map<ID, n
   return orte;
 }
 
+/** Antwort einer eingefügten Entscheidung im Dialog – E-Mail-Regeln entstehen erst beim Einfügen. */
+type AntwortEntwurf = Pick<Antwort, 'id' | 'text' | 'ziel' | 'nacharbeit'>;
+
+/**
+ * Wohin die Antworten einer an `ort` eingefügten Entscheidung führen können:
+ * jeder Schritt des Laufs, den die Ablaufregeln zulassen – nicht die Schritte
+ * anderer Zweige desselben Blocks (unzulässig, siehe nachfolger). Zuerst die
+ * Schritte des Verlaufs, dann die außerhalb des bisherigen Wegs (etwa
+ * „Rückmeldung an Planer“ nach einem „Nein“, das bisher niemand gewählt hat).
+ * `zurueckBis`: Position im Verlauf, bis zu der ein Ziel ein Rücksprung ist
+ * (die Einfügestelle). `vorgabe` ist das Ziel von „Nein“ – der Schritt,
+ * hinter dem eingefügt wird, sonst der letzte mögliche davor.
+ */
+function rueckZiele(
+  run: PlanRun,
+  verlauf: Verlauf<RunStep>,
+  ort: EinfuegeOrt | undefined,
+): { ziele: RunStep[]; vorgabe: ID | null; zurueckBis: number } {
+  if (!ort || ort.nachId === null) return { ziele: [], vorgabe: null, zurueckBis: -1 };
+  // Probe mit einer Entscheidung an der Stelle – welche Ziele zulässig sind, hängt nur von der Lage ab
+  const neu: RunStep = {
+    ...run.steps[0],
+    ...neueLaufFelder(),
+    id: '\u0000probe',
+    typ: 'entscheidung',
+    antworten: [{ id: '\u0000probe-a', text: '', ziel: null, nacharbeit: false, mails: [] }],
+    naechster: null,
+    parallel: null,
+  };
+  const probe = mitEingefuegtem(run.steps, ort.nachId, neu, ort.position);
+  const i = probe.findIndex((s) => s.id === neu.id);
+  if (i < 0) return { ziele: [], vorgabe: null, zurueckBis: -1 };
+  const reihe = verlauf.schritte;
+  const anker = reihe.findIndex((s) => s.id === ort.nachId);
+  const block = ort.position === 'nach_block' ? reihe[anker]?.parallel?.block : undefined;
+  // Nach dem Block: bis zu seinem letzten Schritt (Zweige stehen flach hintereinander)
+  const bis = block ? reihe.reduce((m, s, k) => (s.parallel?.block === block ? k : m), anker) : anker;
+  const st = strukturVon(probe);
+  const zulaessig = (s: RunStep) => nachfolger(probe, i, s.id, st).art !== 'zweigende';
+  const imVerlauf = new Set(reihe.map((s) => s.id));
+  const ziele = [...reihe, ...run.steps.filter((s) => !imVerlauf.has(s.id))].filter(zulaessig);
+  const zurueck = reihe.slice(0, bis + 1).filter(zulaessig);
+  const vorgabe = zurueck.some((s) => s.id === ort.nachId) ? ort.nachId : (zurueck[zurueck.length - 1]?.id ?? null);
+  return { ziele, vorgabe, zurueckBis: bis };
+}
+
 type SchrittForm = {
   name: string;
   typ: StepType;
@@ -1492,6 +1730,8 @@ type SchrittForm = {
   fristTage: number;
   sollManuell: boolean;
   sollDatum: string;
+  /** Freiwillig: Grund eines Solls von Hand (siehe RunStep.sollGrund). */
+  sollGrund: string;
   istDatum: string;
   eingangIst: string;
   nachweisNummer: string;
@@ -1504,7 +1744,10 @@ type SchrittForm = {
  * Schritt anpassen (mit `stepId`) bzw. einfügen. Kein Statusfeld – der Status
  * ändert sich nur über Erledigt, Überspringen und Wieder öffnen. Das Ist ist
  * nur bei erledigten Schritten änderbar, der Eingang bei anstehenden und
- * erledigten. Alles in einem Schritt über `aenderungenAnwenden` bzw.
+ * erledigten. Ein Soll von Hand (freiwillig mit Grund) ist keine
+ * Abweichung. Beim Einfügen: Antworten einer Entscheidung („Ja“ weiter, „Nein“
+ * zurück mit Nacharbeit), Hinweis hinter einem Versandschritt und E-Mail-Regeln
+ * wie `uebergabeRegeln`. Alles in einem Schritt über `aenderungenAnwenden` bzw.
  * `schrittImLaufEinfuegen`.
  */
 function SchrittDialog({
@@ -1538,6 +1781,7 @@ function SchrittDialog({
     fristTage: step?.fristTage ?? 5,
     sollManuell: step?.sollManuell ?? false,
     sollDatum: step?.sollDatum ?? today(),
+    sollGrund: step?.sollGrund ?? '',
     istDatum: step?.istDatum ?? '',
     eingangIst: step?.eingangIst ?? '',
     nachweisNummer: step?.nachweisNummer ?? '',
@@ -1564,6 +1808,42 @@ function SchrittDialog({
       ''
     );
   });
+  const ort = orte.find((o) => o.wert === ortWert);
+  // Die Kennung des neuen Schritts entsteht einmal, vor dem Store-Aufruf (StrictMode)
+  const [neuId] = useState(() => newId('rs'));
+  /** Antworten einer eingefügten Entscheidung – wie im Workflow-Editor „Ja“ weiter, „Nein“ zurück mit Nacharbeit. */
+  const [antworten, setAntworten] = useState<AntwortEntwurf[]>(() => {
+    const { vorgabe } = rueckZiele(run, verlauf, orte.find((o) => o.wert === ortWert));
+    return standardAntworten(newId).map((a, n) => ({ id: a.id, text: a.text, nacharbeit: a.nacharbeit, ziel: n > 0 ? vorgabe : null }));
+  });
+  const { ziele: rueckwege, zurueckBis } = rueckZiele(run, verlauf, ort);
+  /** Ziel einer Antwort in Worten: zurück bzw. weiter im Verlauf, sonst außerhalb des bisherigen Wegs. */
+  const zielLabel = (z: RunStep) => {
+    const n = nummer.get(z.id);
+    if (n === undefined) return `Zu „${z.name}“ (nicht im bisherigen Verlauf)`;
+    return `${n - 1 <= zurueckBis ? 'Zurück zu' : 'Weiter zu'} ${n}. ${z.name}`;
+  };
+  /**
+   * Andere Stelle: Die Vorbelegung „zurück zum Schritt, hinter dem eingefügt
+   * wird“ zieht mit; andere Ziele, die dort nicht mehr gehen, weichen der
+   * Vorgabe (zurück) bzw. „weiter“.
+   */
+  const ortWechseln = (wert: string) => {
+    const bisher = rueckZiele(run, verlauf, ort).vorgabe;
+    setOrtWert(wert);
+    const { ziele, vorgabe } = rueckZiele(run, verlauf, orte.find((o) => o.wert === wert));
+    setAntworten((alt) =>
+      alt.map((a) =>
+        bisher !== null && a.ziel === bisher
+          ? { ...a, ziel: vorgabe }
+          : a.ziel === null || a.ziel === 'ende' || ziele.some((z) => z.id === a.ziel)
+            ? a
+            : { ...a, ziel: a.nacharbeit ? vorgabe : null },
+      ),
+    );
+  };
+  const antwortAendern = (id: ID, patch: Partial<AntwortEntwurf>) =>
+    setAntworten((alt) => alt.map((a) => (a.id === id ? { ...a, ...patch } : a)));
 
   // Wer die Funktion im Projekt ausfüllt – Grundlage der automatischen Zuordnung
   const gewerk = data.documents.find((d) => d.id === run.documentId)?.gewerk ?? '';
@@ -1607,14 +1887,22 @@ function SchrittDialog({
       .sort()
       .pop() ?? null;
 
+  /**
+   * Ob die Änderung vom Workflow abweicht: Bezeichnung, Frist, Funktion oder Art –
+   * ein eingefügter Schritt stets. Ein Soll von Hand (samt Grund) ist keine
+   * Abweichung, ebenso wenig Person, Nachweis, Bemerkung oder Ist. Danach richten sich
+   * das Kennzeichen `abweichung` und die Unterzeile „(individuelle Abweichung)“.
+   * Die Bezeichnung zählt wie gespeichert (ohne Leerzeichen am Rand).
+   */
+  const weichtAb =
+    !step ||
+    form.name.trim() !== step.name ||
+    form.fristTage !== step.fristTage ||
+    form.roleName !== step.roleName ||
+    form.typ !== step.typ;
+
   const anwenden = (mitNachfolgern: boolean) => {
     if (!step) return;
-    const veraendert =
-      form.name !== step.name ||
-      form.fristTage !== step.fristTage ||
-      form.roleName !== step.roleName ||
-      form.typ !== step.typ ||
-      form.sollManuell !== step.sollManuell;
     const patch: Partial<RunStep> = {
       name: form.name.trim(),
       typ: form.typ,
@@ -1624,10 +1912,14 @@ function SchrittDialog({
       fristTage: Number(form.fristTage) || 0,
       sollManuell: form.sollManuell,
       sollDatum: form.sollManuell ? form.sollDatum : step.sollDatum,
+      sollGrund: form.sollManuell && form.sollGrund.trim() ? form.sollGrund.trim() : undefined,
+      // „Auf Wunsch von“ gibt es nicht mehr; eine früher gespeicherte Seite bleibt nur, solange dieses Soll von Hand
+      // sein Datum behält – ein neues Datum zählt auf der Seite der Funktion
+      sollSeite: form.sollManuell && step.sollManuell && form.sollDatum === step.sollDatum ? step.sollSeite : undefined,
       bemerkung: form.bemerkung,
       nachweis: form.nachweis,
       versandAnliegen: form.versandAnliegen,
-      abweichung: step.abweichung || veraendert,
+      abweichung: step.abweichung || weichtAb,
     };
     if (erledigt && form.istDatum !== (step.istDatum ?? '')) patch.istDatum = form.istDatum;
     if (erledigt && form.nachweisNummer.trim() !== (step.nachweisNummer ?? '')) {
@@ -1656,36 +1948,90 @@ function SchrittDialog({
     onClose();
   };
 
+  /** Der einzufügende Schritt, wie ihn das Formular beschreibt (ohne E-Mail-Regeln). */
+  const entwurf: RunStep = {
+    ...neueLaufFelder(),
+    id: neuId,
+    name: form.name.trim(),
+    typ: form.typ,
+    roleName: form.roleName,
+    contactId: form.contactId,
+    contactManuell: form.contactManuell,
+    fristTage: Number(form.fristTage) || 0,
+    bemerkung: form.bemerkung,
+    abweichung: true,
+    antworten: form.typ === 'entscheidung' ? antworten.map((a) => ({ ...a, text: a.text.trim(), mails: [] })) : [],
+    naechster: null,
+    nachweis: form.nachweis,
+    mails: [],
+    versandAnliegen: form.versandAnliegen,
+    parallel: null,
+  };
+  /** Die Schritte mit dem eingefügten – Grundlage für Wege, E-Mail-Regeln und den Hinweis zum Versand. */
+  const probe = !step && ort ? mitEingefuegtem(run.steps, ort.nachId, entwurf, ort.position) : run.steps;
+  const imProbe = probe.find((s) => s.id === neuId);
+  /**
+   * E-Mail-Regel wie bei den mitgelieferten Workflows (uebergabeRegeln): an die
+   * danach Zuständigen, wenn die Arbeit an eine andere Funktion als das
+   * Planlaufmanagement übergeht – bei Entscheidungen je Antwort.
+   */
+  const neuMitRegeln: RunStep | null = (() => {
+    const geregelt = imProbe ? uebergabeRegeln(probe).find((s) => s.id === neuId) : undefined;
+    if (!geregelt) return null;
+    return {
+      ...entwurf,
+      mails: geregelt.mails,
+      antworten: entwurf.antworten.map((a) => ({ ...a, mails: geregelt.antworten.find((x) => x.id === a.id)?.mails ?? [] })),
+    };
+  })();
+  const mitRegel = Boolean(neuMitRegeln && (neuMitRegeln.mails.length > 0 || neuMitRegeln.antworten.some((a) => a.mails.length > 0)));
+  /** Steht der neue Schritt hinter einem Versandschritt, gilt dessen Versandmail künftig ihm. */
+  const versandVor = imProbe ? versandSchrittVor({ steps: probe }, neuId) : undefined;
+  const bisherNachVersand = versandVor
+    ? [
+        ...new Set(
+          run.steps
+            .filter((s) => (verlauf.vorgaenger.get(s.id) ?? []).includes(versandVor.id))
+            .map((s) => s.roleName)
+            .filter(Boolean),
+        ),
+      ]
+    : [];
+  /** Wohin „weiter“ führt – dorthin, wohin der Übergang an der Stelle bisher führte (Auswahl der Antworten). */
+  const weiterText = (() => {
+    const p = !step && ort ? mitEingefuegtem(run.steps, ort.nachId, { ...entwurf, typ: 'aufgabe', antworten: [] }, ort.position) : [];
+    const n = p.find((s) => s.id === neuId);
+    const text = n ? antwortWeg(p, neuId, { id: '', text: '', ziel: n.naechster, nacharbeit: false, mails: [] }) : 'weiter mit dem nächsten Schritt';
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  })();
+  const imZweig = Boolean(imProbe?.parallel);
+
   const einfuegen = () => {
-    const ort = orte.find((o) => o.wert === ortWert);
     if (!ort) {
       toast('Bitte eine Stelle zum Einfügen wählen.');
       return;
     }
-    // Die ID entsteht vor dem Store-Aufruf (StrictMode)
-    const neu: RunStep = {
-      ...neueLaufFelder(),
-      id: newId('rs'),
-      name: form.name.trim(),
-      typ: form.typ,
-      roleName: form.roleName,
-      contactId: form.contactId,
-      contactManuell: form.contactManuell,
-      fristTage: Number(form.fristTage) || 0,
-      bemerkung: form.bemerkung,
-      abweichung: true,
-      antworten: [],
-      naechster: null,
-      nachweis: form.nachweis,
-      // E-Mail-Regeln legt der Workflow fest – ein eingefügter Schritt hat keine
-      mails: [],
-      versandAnliegen: form.versandAnliegen,
-      parallel: null,
-    };
+    if (form.typ === 'entscheidung') {
+      if (antworten.length < 2) {
+        toast('Eine Entscheidung braucht mindestens zwei Antworten.');
+        return;
+      }
+      if (antworten.some((a) => !a.text.trim())) {
+        toast('Bitte jeder Antwort einen Text geben.');
+        return;
+      }
+      if (new Set(antworten.map((a) => a.text.trim().toLowerCase())).size < antworten.length) {
+        toast('Zwei Antworten haben denselben Text.');
+        return;
+      }
+    }
+    const neu = neuMitRegeln ?? entwurf;
     const ergebnis = schrittImLaufEinfuegen(run.id, ort.nachId, neu, ort.position);
     toast(
       ergebnis?.art === 'aenderung' && ergebnis.aenderungen.length > 0
-        ? 'Schritt eingefügt – als Abweichung markiert.'
+        ? mitRegel
+          ? 'Schritt eingefügt – als Abweichung markiert, mit E-Mail an die danach Zuständigen.'
+          : 'Schritt eingefügt – als Abweichung markiert.'
         : ergebnis?.art === 'aenderung'
           ? ergebnis.meldung
           : 'Der Schritt ließ sich nicht einfügen.',
@@ -1754,7 +2100,7 @@ function SchrittDialog({
   return (
     <Modal
       titel={step ? 'Schritt anpassen' : 'Schritt einfügen'}
-      sub="Änderungen gelten nur für diesen Planlauf (individuelle Abweichung)"
+      sub={`Änderungen gelten nur für diesen Planlauf${weichtAb ? ' (individuelle Abweichung)' : ''}`}
       onClose={onClose}
       footer={
         <>
@@ -1811,13 +2157,94 @@ function SchrittDialog({
             {orte.length > 0 ? (
               <Select
                 value={ortWert}
-                onChange={setOrtWert}
+                onChange={ortWechseln}
                 options={orte.map((o) => ({ value: o.wert, label: o.label }))}
               />
             ) : (
               <span className="small muted">Im Verlauf gibt es keine Stelle, an der sich noch ein Schritt einfügen lässt.</span>
             )}
           </Field>
+        ) : null}
+        {!step && form.typ === 'entscheidung' ? (
+          <Field
+            label="Antworten"
+            full
+            hint="Die erste Antwort bildet den Standardverlauf. „Nacharbeit“: Der Weg danach zählt im Terminnachweis als Nacharbeit."
+          >
+            <div className="pl-antworten">
+              {antworten.map((a, n) => (
+                <div key={a.id} className="pl-antwort">
+                  <TextInput
+                    value={a.text}
+                    onChange={(v) => antwortAendern(a.id, { text: v })}
+                    placeholder={STANDARD_ANTWORTEN[n] ?? `Antwort ${n + 1}`}
+                    aria-label={`Antwort ${n + 1}`}
+                  />
+                  <Select
+                    value={a.ziel ?? ''}
+                    onChange={(v) => antwortAendern(a.id, { ziel: v === '' ? null : v })}
+                    aria-label={`Weiter nach Antwort ${n + 1}`}
+                    options={[
+                      { value: '', label: weiterText },
+                      ...rueckwege.map((z) => ({ value: z.id, label: zielLabel(z) })),
+                      { value: 'ende', label: imZweig ? 'Zweig beenden' : 'Planlauf beenden' },
+                    ]}
+                  />
+                  <label className="checkbox">
+                    <input
+                      type="checkbox"
+                      checked={a.nacharbeit}
+                      onChange={(e) => antwortAendern(a.id, { nacharbeit: e.target.checked })}
+                    />
+                    Nacharbeit
+                  </label>
+                  <button
+                    type="button"
+                    className="btn-icon"
+                    aria-label={`Antwort ${n + 1} entfernen`}
+                    title="Antwort entfernen"
+                    disabled={antworten.length <= 2}
+                    onClick={() => setAntworten((alt) => alt.filter((x) => x.id !== a.id))}
+                  >
+                    <Icon name="schliessen" size={15} />
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={() =>
+                  // Jede weitere Antwort führt zunächst in Nacharbeit, wie im Workflow-Editor
+                  setAntworten((alt) => [...alt, { id: newId('ant'), text: '', ziel: null, nacharbeit: true }])
+                }
+              >
+                <Icon name="plus" size={13} /> Antwort
+              </button>
+            </div>
+          </Field>
+        ) : null}
+        {!step && versandVor ? (
+          <div className="full">
+            <Callout ton="warn" icon="!">
+              „{versandVor.name}“ ist ein Versandschritt: Seine Versandmail geht dann an die Zuständigen des neuen
+              Schritts{form.roleName ? ` (${form.roleName})` : ''}
+              {bisherNachVersand.length > 0 ? ` statt an die bisher danach Zuständigen (${bisherNachVersand.join(', ')})` : ''}.
+              {istErledigt(versandVor) ? '' : ` Soll erst danach versandt werden, den Schritt vor „${versandVor.name}“ einfügen.`}
+            </Callout>
+          </div>
+        ) : null}
+        {!step && imProbe ? (
+          <p className="small muted full pl-einfuegen-mail">
+            <Icon name="mail" size={13} />{' '}
+            {mitRegel
+              ? form.typ === 'entscheidung'
+                ? `Nach ${(neuMitRegeln?.antworten ?? [])
+                    .filter((x) => x.mails.length > 0)
+                    .map((x) => `„${x.text || '…'}“`)
+                    .join(' und ')} wird eine E-Mail an die danach Zuständigen vorgeschlagen.`
+                : 'Nach dem Erledigen wird eine E-Mail an die danach Zuständigen vorgeschlagen.'
+              : 'Eine E-Mail wird nicht vorgeschlagen – danach übernimmt keine andere Funktion als das Planlaufmanagement.'}
+          </p>
         ) : null}
         <Field
           label="Zuständige Person"
@@ -1836,7 +2263,8 @@ function SchrittDialog({
             options={kontakte.map((c) => ({ value: c.id, label: `${c.vorname} ${c.nachname} (${c.firma})` }))}
           />
         </Field>
-        <Field label="Frist in Tagen" hint="ab dem tatsächlichen Eingang">
+        {/* Fristen zählen in Arbeitstagen (zaehlweise.ts) */}
+        <Field label={`Frist (${tageEinheit()})`} hint="ab dem tatsächlichen Eingang">
           <TextInput
             value={String(form.fristTage)}
             onChange={(v) => set('fristTage', Number(v.replace(/\D/g, '')) || 0)}
@@ -1882,7 +2310,11 @@ function SchrittDialog({
           </div>
         ) : null}
         {step ? (
-          <Field label="Soll-Termin festsetzen" full hint="Überschreibt die Fristenrechnung ab diesem Schritt.">
+          <Field
+            label="Soll-Termin festsetzen"
+            full
+            hint="Überschreibt die Fristenrechnung ab diesem Schritt – keine Abweichung vom Workflow."
+          >
             <label className="checkbox">
               <input
                 type="checkbox"
@@ -1893,9 +2325,24 @@ function SchrittDialog({
             </label>
             {form.sollManuell ? (
               <div style={{ marginTop: 8 }}>
-                <TextInput value={form.sollDatum ?? ''} onChange={(v) => set('sollDatum', v)} type="date" />
+                <TextInput
+                  value={form.sollDatum ?? ''}
+                  onChange={(v) => set('sollDatum', v)}
+                  type="date"
+                  aria-label="Soll-Termin"
+                />
               </div>
             ) : null}
+          </Field>
+        ) : null}
+        {step && form.sollManuell ? (
+          <Field label="Grund (freiwillig)" hint="steht im Änderungsprotokoll und im Terminnachweis">
+            <TextInput
+              value={form.sollGrund}
+              onChange={(v) => set('sollGrund', v)}
+              placeholder="z. B. Fristverlängerung vereinbart"
+              aria-label="Grund des Solls von Hand"
+            />
           </Field>
         ) : null}
         <Field label="Bemerkung" full>

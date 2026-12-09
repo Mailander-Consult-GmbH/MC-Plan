@@ -8,7 +8,10 @@
 
 export interface GeleseneTabelle {
   name: string;
-  /** Erste Zeile sind die Spaltenüberschriften. Ganz leere Zeilen fehlen. */
+  /**
+   * Zeilen der Tabelle, in der Regel zuerst die Spaltenüberschriften (stehen
+   * Titelzeilen darüber: `kopfzeileFinden`). Ganz leere Zeilen fehlen.
+   */
   zeilen: string[][];
   /**
    * Nummer jeder Zeile in `zeilen` so, wie sie in Excel bzw. in der Textdatei
@@ -301,51 +304,123 @@ export async function tabelleLesen(datei: File): Promise<GeleseneTabelle[]> {
 }
 
 /**
+ * Schlüssel einer Spaltenüberschrift: ohne Groß-/Kleinschreibung, Umlaute,
+ * Leer- und Satzzeichen („Plan-Nr.“ wie „Plan Nr“). Unter ihm merkt sich ein
+ * Import eine Zuordnung von Hand (siehe `spaltenZuordnen`).
+ */
+export function ueberschriftSchluessel(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/ä/g, 'a')
+    .replace(/ö/g, 'o')
+    .replace(/ü/g, 'u')
+    .replace(/ß/g, 'ss')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+/**
+ * Zuordnung von Hand: Schlüssel der Überschrift (`ueberschriftSchluessel`) →
+ * Feld; ein leeres Feld heißt „nicht übernehmen“.
+ */
+export type GemerkteSpalten = Record<string, string>;
+
+/**
  * Ordnet die Spalten einer Tabelle den erwarteten Feldern zu. Groß-/Klein-
- * schreibung, Umlaute und Leerzeichen werden dabei ignoriert.
+ * schreibung, Umlaute und Leerzeichen werden dabei ignoriert. Eine gemerkte
+ * Zuordnung (`gemerkt`) gilt vor den erkannten Schreibweisen: Ihre Spalten
+ * und Felder sind damit vergeben.
  */
 export function spaltenZuordnen(
   kopf: string[],
   felder: Record<string, string[]>,
+  gemerkt: GemerkteSpalten = {},
 ): Record<string, number> {
-  const norm = (s: string) =>
-    s
-      .toLowerCase()
-      .replace(/ä/g, 'a')
-      .replace(/ö/g, 'o')
-      .replace(/ü/g, 'u')
-      .replace(/ß/g, 'ss')
-      .replace(/[^a-z0-9]/g, '');
-
-  const kopfNorm = kopf.map(norm);
+  const kopfNorm = kopf.map(ueberschriftSchluessel);
   const zuordnung: Record<string, number> = {};
+  // Erst die Zuordnung von Hand – je Feld die erste Spalte mit dieser Überschrift
+  kopfNorm.forEach((k, index) => {
+    const feld = k && Object.hasOwn(gemerkt, k) ? gemerkt[k] : '';
+    if (feld && Object.hasOwn(felder, feld) && zuordnung[feld] === undefined) zuordnung[feld] = index;
+  });
   for (const [feld, bezeichnungen] of Object.entries(felder)) {
-    const index = kopfNorm.findIndex((k) => bezeichnungen.some((b) => norm(b) === k));
+    if (zuordnung[feld] !== undefined) continue;
+    const index = kopfNorm.findIndex(
+      (k) => !Object.hasOwn(gemerkt, k) && bezeichnungen.some((b) => ueberschriftSchluessel(b) === k),
+    );
     if (index >= 0) zuordnung[feld] = index;
   }
   return zuordnung;
+}
+
+/** In so vielen Zeilen vom Anfang einer Tabelle sucht `kopfzeileFinden` die Überschriften. */
+export const KOPFZEILE_SUCHTIEFE = 15;
+
+/**
+ * Stelle der Kopfzeile: die erste der ersten 15 Zeilen, in der mindestens
+ * zwei Spalten einem Feld zugeordnet sind (samt der gemerkten Zuordnung) –
+ * über der Tabelle dürfen Titel, Projekt oder Stand stehen. Findet sich keine,
+ * die erste Zeile.
+ */
+export function kopfzeileFinden(
+  zeilen: string[][],
+  felder: Record<string, string[]>,
+  gemerkt: GemerkteSpalten = {},
+): number {
+  const index = zeilen
+    .slice(0, KOPFZEILE_SUCHTIEFE)
+    .findIndex((z) => Object.keys(spaltenZuordnen(z, felder, gemerkt)).length >= 2);
+  return Math.max(index, 0);
+}
+
+/** Überschriften der Kopfzeile, die keinem Feld zugeordnet sind (leere Zellen zählen nicht). */
+export function nichtZugeordnet(kopf: string[], spalten: Record<string, number>): string[] {
+  const vergeben = new Set(Object.values(spalten));
+  return kopf.flatMap((k, i) => (k.trim() && !vergeben.has(i) ? [k.trim()] : []));
+}
+
+/** Ergebnis von `datumPruefen`: das ISO-Datum, sonst warum keines gelesen wurde (leere Angabe: beides leer). */
+export interface DatumGelesen {
+  datum: string | null;
+  /** `unlesbar`: keine bekannte Schreibweise („KW 05/2027“); `ungueltig`: Tag oder Monat gibt es nicht („31.02.2027“). */
+  fehler: 'unlesbar' | 'ungueltig' | null;
+}
+
+/** Gibt es den Tag? Monat 1–12, Tag bis zum Monatsende (Schaltjahre mitgerechnet). */
+function tagGibtEs(jahr: number, monat: number, tag: number): boolean {
+  if (monat < 1 || monat > 12 || tag < 1) return false;
+  return tag <= new Date(Date.UTC(jahr, monat, 0)).getUTCDate();
 }
 
 /**
  * Wandelt gebräuchliche Datumsangaben in ein ISO-Datum – Excel-Tageszahl
  * (auch mit Uhrzeit), „30.10.2026“, „30.10.26“, auch mit Uhrzeit
  * („30.10.2026 01:00“, „30.10.26 8:15:00“), und ISO („2026-10-30“,
- * „2026-10-30T01:00“). Die Uhrzeit fällt weg.
+ * „2026-10-30T01:00“). Die Uhrzeit fällt weg. Tag und Monat werden geprüft:
+ * „31.02.2027“ ist ungültig, nicht der „2027-02-31“; ein dreistelliges Jahr
+ * („30.10.202“) ist unlesbar.
  */
-export function datumLesen(wert: string): string | null {
+export function datumPruefen(wert: string): DatumGelesen {
   const text = wert.trim();
-  if (!text) return null;
+  if (!text) return { datum: null, fehler: null };
   // Excel speichert Datumsangaben als Tageszahl seit dem 30.12.1899
   if (/^\d{5}(\.\d+)?$/.test(text)) {
     const tage = Number(text);
     const d = new Date(Date.UTC(1899, 11, 30) + tage * 86_400_000);
-    return d.toISOString().slice(0, 10);
+    return { datum: d.toISOString().slice(0, 10), fehler: null };
   }
-  const de = /^(\d{1,2})[.](\d{1,2})[.](\d{2,4})(?:,?[ T]+\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:\s*Uhr)?)?$/i.exec(text);
-  if (de) {
-    const jahr = de[3].length === 2 ? `20${de[3]}` : de[3];
-    return `${jahr}-${de[2].padStart(2, '0')}-${de[1].padStart(2, '0')}`;
-  }
-  if (/^\d{4}-\d{2}-\d{2}/.test(text)) return text.slice(0, 10);
-  return null;
+  const iso = (jahr: string, monat: string, tag: string): DatumGelesen =>
+    tagGibtEs(Number(jahr), Number(monat), Number(tag))
+      ? { datum: `${jahr}-${monat.padStart(2, '0')}-${tag.padStart(2, '0')}`, fehler: null }
+      : { datum: null, fehler: 'ungueltig' };
+  // Das Jahr zwei- oder vierstellig – „30.10.202“ ist kein Datum (nicht das Jahr 202)
+  const de = /^(\d{1,2})[.](\d{1,2})[.](\d{4}|\d{2})(?:,?[ T]+\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:\s*Uhr)?)?$/i.exec(text);
+  if (de) return iso(de[3].length === 2 ? `20${de[3]}` : de[3], de[2], de[1]);
+  const isoText = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+  if (isoText) return iso(isoText[1], isoText[2], isoText[3]);
+  return { datum: null, fehler: 'unlesbar' };
+}
+
+/** Wie `datumPruefen`, nur das Datum – null bei leerer, unlesbarer oder ungültiger Angabe. */
+export function datumLesen(wert: string): string | null {
+  return datumPruefen(wert).datum;
 }

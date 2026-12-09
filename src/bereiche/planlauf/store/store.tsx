@@ -16,7 +16,13 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { laufUebernehmen, planlaufName, schritteFuerNeuenLauf } from '../domain/engine';
+import {
+  laufUebernehmen,
+  laufUeberfuehrt,
+  planlaufName,
+  schritteFuerNeuenLauf,
+  zustaendigkeitenNachziehen,
+} from '../domain/engine';
 import {
   aenderungenAufLauf,
   schrittErgaenzen,
@@ -49,9 +55,12 @@ import {
   type Vorgang,
   workflowsMitAlterBezeichnung,
 } from '../domain/bestand';
+import { besetzungAufheben, funktionBesetzen, personErsetzen, type Aufhebung, type Besetzung, type Ersetzung } from '../domain/besetzung';
+import { eingangSollAendern, verzeichnisZuordnen, type EingangSollAenderung } from '../domain/planlisteAktionen';
+import { laufVergleiche, neueZustaendigkeiten, zustaendigkeitsText } from '../domain/zustaendigkeitsMeldung';
 import { basisplanFestlegen } from '../domain/simulation';
 import { laeufeMitAnderenRegeln, mailRegelnUebernehmen } from '../domain/mailRegeln';
-import { seedData } from '../domain/seed';
+import { seedData, standardVorlagen } from '../domain/seed';
 import {
   neuesPflichtenheft,
   pflichtenheftAufbereiten,
@@ -64,7 +73,8 @@ import { useFremdeAenderung } from '../../../gemeinsam/useFremdeAenderung';
 import { useBenutzerAbgleich } from '../../../gemeinsam/useBenutzerAbgleich';
 import { SPEICHER_SCHLUESSEL, ladeDaten, speichereDaten, type LadeZustand, type SpeicherZustand } from './storage';
 import { formatDate, today } from '../../../shared/dates';
-import { funktionsName } from '../domain/types';
+import { funktionsName, hatEigenenPlanlauf, istAktuellerLauf, laufAbgeloest, neuerIndexVon } from '../domain/types';
+import { ausgabeVermerk, laufAenderungenProtokollieren } from '../domain/protokoll';
 import type {
   AbbruchArt,
   AppData,
@@ -104,9 +114,6 @@ interface StoreValue {
   speicherZustand: SpeicherZustand;
   /** Ergebnis des Ladens; außer bei `ok` wird nicht gespeichert (siehe store/storage.ts). */
   ladeZustand: LadeZustand;
-  /** Beim Laden angelegte Kopien selbst geänderter Standard-Workflows – für einen einmaligen Hinweis. */
-  stammdatenKopien: string[];
-  stammdatenHinweisQuittieren: () => void;
   /* Bearbeiter */
   setBearbeiter: (b: Partial<Bearbeiter>) => void;
   /* Gewerke */
@@ -131,10 +138,17 @@ interface StoreValue {
   ) => void;
   /**
    * Vermerkt eine Ausgabe („Als PDF ausgeben“): heute, von der angemeldeten
-   * Person, mit den Einträgen für den Änderungsindex; der Stand des
-   * Pflichtenhefts gilt danach als ausgegeben.
+   * Person, mit den Einträgen für den Änderungsindex – auch ohne einen; der
+   * Stand des Pflichtenhefts gilt danach als ausgegeben.
    */
   pflichtenheftAusgeben: (projectId: ID, aenderungen: { stelle: string; text: string }[]) => void;
+  /**
+   * Nimmt die jüngste Ausgabe zurück (abgebrochener Druck, Fehlklick): Sie
+   * entfällt samt ihren Einträgen im Änderungsindex, und der Stand davor gilt
+   * wieder – Zählung, „Zuletzt geändert“ und Änderungsindex sind wie vorher.
+   * Nur, wenn die Ausgabe ihren vorigen Stand trägt (`standVorher`).
+   */
+  pflichtenheftAusgabeZuruecknehmen: (projectId: ID) => void;
   /** Ändert das Pflichtenheft auf dem jeweils aktuellen Stand (auch bei verzögertem Speichern). */
   pflichtenheftAendern: (projectId: ID, fn: (ph: Pflichtenheft) => Pflichtenheft) => void;
   /**
@@ -170,9 +184,39 @@ interface StoreValue {
   updateContact: (id: ID, patch: Partial<Contact>) => void;
   /** Löscht einen Kontakt; nur offene Schritte verlieren die Person. */
   deleteContact: (id: ID) => void;
+  /**
+   * Speichert eine Person und gibt ihr wahlweise eine Funktion – in einem Schritt: Wer die Funktion
+   * bisher ausfüllte, verliert sie; mit `anstehendeBehalten` bleiben die anstehenden Schritte, die
+   * dadurch wechselten, bei der bisherigen Person (siehe domain/besetzung.ts). Liefert die Kennung
+   * der Person (bei einer neuen die vergebene).
+   */
+  funktionBesetzen: (b: Omit<Besetzung, 'neueId'>) => ID;
+  /**
+   * „Besetzung aufheben“: Die Person verliert die Funktion und bleibt im Projekt; mit
+   * `anstehendeBehalten` bleiben die anstehenden Schritte, die sie dadurch verlöre, bei ihr.
+   */
+  besetzungAufheben: (a: Aufhebung) => void;
+  /**
+   * „Person ersetzen“: Alle Funktionen einer ausscheidenden Person gehen an eine vorhandene oder
+   * neue; die ausscheidende bleibt ohne Funktion im Projekt. Liefert die Kennung der übernehmenden.
+   */
+  personErsetzen: (e: Omit<Ersetzung, 'neueId'>) => ID;
   /* Dokumente */
   addDocument: (d: Omit<PlanDocument, 'id'>) => ID;
-  updateDocument: (id: ID, patch: Partial<PlanDocument>) => void;
+  /**
+   * Ändert einen Eintrag. Liefert, wer danach offene Schritte seines Laufs hat,
+   * wenn sich das ändert – etwa mit einem anderen Gewerk („2 offene Schritte
+   * jetzt bei …“, zustaendigkeitsText); sonst einen leeren Text.
+   */
+  updateDocument: (id: ID, patch: Partial<PlanDocument>) => string;
+  /**
+   * Ändert einen Eintrag und berichtigt Name und Index seines aktuellen Planlaufs
+   * (istAktuellerLauf) – „Nur berichtigen“ nach einem geänderten Index; der Lauf
+   * selbst bleibt, wie er ist. Trat er an die Stelle eines Vorgängers (neuer
+   * Index), geht dessen Vermerk „ersetzt durch …“ mit. Ein Schritt im Store.
+   * Liefert wie updateDocument den Wechsel der Zuständigkeit.
+   */
+  eintragBerichtigen: (id: ID, patch: Partial<PlanDocument>) => string;
   deleteDocument: (id: ID) => void;
   /**
    * Ordnet Einträge einem Planpaket zu (null = keinem). Pläne eines
@@ -180,8 +224,19 @@ interface StoreValue {
    * gewählten Einträge (ohne Pläne, deren Verzeichnis nicht gewählt ist).
    */
   dokumentePaketZuweisen: (ids: ID[], paketId: ID | null) => number;
-  /** Ändert Gewerk, Planungsphase u. a. mehrerer Einträge zugleich. */
-  dokumenteAendern: (ids: ID[], patch: EintragsPatch) => void;
+  /** Ändert Gewerk, Planungsphase u. a. mehrerer Einträge zugleich; liefert den Wechsel der Zuständigkeit (wie updateDocument). */
+  dokumenteAendern: (ids: ID[], patch: EintragsPatch) => string;
+  /**
+   * Setzt bzw. verschiebt das Eingang Soll gewählter Einträge, solange der erste
+   * Schritt ihres Laufs offen ist (eingangSollAendern). Liefert die Zahl der geänderten.
+   */
+  dokumenteEingangSoll: (ids: ID[], aenderung: EingangSollAenderung) => number;
+  /**
+   * Ordnet gewählte Pläne einem Planverzeichnis unter (null = Einzelpläne,
+   * verzeichnisZuordnen). Liefert die Zahl der geänderten Pläne und den Wechsel
+   * der Zuständigkeit.
+   */
+  dokumenteVerzeichnis: (ids: ID[], verzeichnisId: ID | null) => { geaendert: number; zustaendigkeit: string };
   /** Löscht mehrere Einträge samt Planläufen (siehe eintraegeLoeschen in domain/bestand.ts). */
   dokumenteLoeschen: (ids: ID[]) => void;
   /** Legt ein Planpaket an und ordnet ihm die gewählten Einträge zu (paketAnlegen). Liefert seine Kennung bzw. null, wenn die Auswahl nichts zuzuordnen enthält. */
@@ -189,6 +244,8 @@ interface StoreValue {
   /* E-Mail-Vorlagen (projektübergreifend) */
   setEmailVorlage: (t: EmailTemplate) => void;
   deleteEmailVorlage: (id: ID) => void;
+  /** Holt eine gelöschte mitgelieferte Vorlage zurück (Text wie mitgeliefert) und nimmt ihren Löschvermerk weg. */
+  mitgelieferteVorlageWiederherstellen: (id: ID) => void;
   /* Vorlagen */
   addTemplate: (t: Omit<ProcessTemplate, 'id'> & { id?: ID }) => ID;
   updateTemplate: (id: ID, patch: Partial<ProcessTemplate>) => void;
@@ -229,12 +286,21 @@ interface StoreValue {
   /** Bricht einen Lauf mit Begründung ab; er bleibt im Projekt sichtbar. */
   abbrechenRun: (runId: ID, grund: string, art: AbbruchArt, neuerIndex: string | null) => void;
   /**
-   * Bricht einen Lauf wegen eines neuen Index (bzw. einer neuen Ausgabe) ab,
-   * hebt den Eintrag auf den neuen Index und beginnt einen neuen Lauf mit
-   * derselben Kette (alle Lauffelder zurückgesetzt) – in einem Schritt.
-   * Liefert die Kennung des neuen Laufs.
+   * Neuer Index bzw. neue Ausgabe für den aktuellen Lauf eines Eintrags – in
+   * einem Schritt: Ein laufender Lauf endet als „abgebrochen“ (neuer Index), ein
+   * abgeschlossener bleibt abgeschlossen mit seinem Ist und erhält den Vermerk
+   * „ersetzt durch …“ (Planänderung, `ersetztDurch`). Beide behalten das
+   * bisherige Eingang Soll (`eingangSollFest`). Der Eintrag erhält den neuen
+   * Index samt dessen Eingang Soll (null: Termine ab dem Start) und – mit
+   * `eintrag` – weitere Stammdaten aus dem Eintragsdialog. Der neue Lauf beginnt
+   * mit `ablauf` (einem gewählten Workflow), ohne Angabe mit derselben Kette
+   * (alle Lauffelder zurückgesetzt); sein Basisplan rechnet schon mit dem neuen
+   * Eingang Soll. Bei der neuen Ausgabe eines gebündelten Planverzeichnisses
+   * übernehmen seine mitlaufenden Pläne das neue Eingang Soll und mit `plaene`
+   * einen neuen Index; das Protokoll des bisherigen Laufs nennt die Pläne der
+   * Ausgabe mit ihrem Index (`ausgabeVermerk`). Liefert die Kennung des neuen Laufs.
    */
-  neuerIndexStarten: (runId: ID, grund: string, neuerIndex: string) => ID | null;
+  neuerIndexStarten: (runId: ID, neu: NeuerIndex) => ID | null;
   /**
    * Beginnt einen laufenden Planlauf mit einem (anderen) Workflow von vorn:
    * Der bisherige Lauf endet als „neu gestartet“ und bleibt zum Nachschlagen
@@ -281,6 +347,23 @@ interface StoreValue {
   zuruecksetzen: () => void;
 }
 
+/** Angaben für einen neuen Index bzw. eine neue Ausgabe (siehe neuerIndexStarten). */
+export interface NeuerIndex {
+  index: string;
+  /** Pflicht bei einem laufenden Lauf (Abbruch), sonst Anlass der Änderung – leer = ohne Angabe. */
+  grund: string;
+  eingangSoll: ISODate | null;
+  /** Workflow des neuen Laufs; ohne Angabe dieselben Schritte wie im bisherigen Lauf. */
+  ablauf?: { templateId: ID | null; templateName: string; steps: RunStep[] };
+  /** Weitere Stammdaten des Eintrags, die mit dem neuen Index gelten (Eintragsdialog). */
+  eintrag?: Partial<PlanDocument>;
+  /**
+   * Neue Ausgabe eines gebündelten Planverzeichnisses: neuer Index je
+   * mitlaufendem Plan (Kennung → Index; fehlt oder leer = Index bleibt).
+   */
+  plaene?: Record<ID, string>;
+}
+
 const StoreContext = createContext<StoreValue | null>(null);
 
 /** Eine Aktion auf dem aktuellen Stand; `vorgang` nennt Zeitpunkt, Bearbeiter und heute. */
@@ -290,7 +373,11 @@ export type Mutate = (fn: Aenderer, optionen?: MutateOptionen) => void;
 /** Die Methoden des Stores ohne Zustände (für Prüfungen auch außerhalb von React nutzbar). */
 export type StoreAktionen = Omit<
   StoreValue,
-  'data' | 'speicherZustand' | 'ladeZustand' | 'stammdatenKopien' | 'stammdatenHinweisQuittieren' | 'ersetzeDaten' | 'zuruecksetzen'
+  | 'data'
+  | 'speicherZustand'
+  | 'ladeZustand'
+  | 'ersetzeDaten'
+  | 'zuruecksetzen'
 >;
 
 /** Vorgang für Vorschauen auf dem angezeigten Stand. */
@@ -309,7 +396,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(geladen.daten);
   const [ladeZustand, setLadeZustand] = useState<LadeZustand>(geladen.zustand);
   const [speicherZustand, setSpeicherZustand] = useState<SpeicherZustand>('ok');
-  const [stammdatenKopien, setStammdatenKopien] = useState<string[]>(geladen.stammdatenKopien);
 
   // Nach einem Ladefehler bzw. bei einer neueren Fassung bleibt der gespeicherte Stand unberührt
   // Ein aus einem anderen Fenster nachgeladener Stand steht schon im Speicher – nicht zurückschreiben
@@ -371,8 +457,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       data,
       speicherZustand,
       ladeZustand,
-      stammdatenKopien,
-      stammdatenHinweisQuittieren: () => setStammdatenKopien([]),
       ...storeAktionen(data, mutate),
       ersetzeDaten: (d) => {
         // Ein Stand aus einer neueren Fassung darf nicht überschrieben werden
@@ -389,7 +473,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setLadeZustand('ok');
       },
     }),
-    [data, mutate, speicherZustand, ladeZustand, stammdatenKopien, ersetzt],
+    [data, mutate, speicherZustand, ladeZustand, ersetzt],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
@@ -409,6 +493,16 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
     const { ergebnis } = aktion(data, vorgangJetzt(data));
     mutate((d, v) => aktion(d, v).daten);
     return ergebnis;
+  };
+
+  /**
+   * Führt eine Änderung aus und sagt, wer danach welche offenen Schritte hat
+   * (zustaendigkeitsText) – gerechnet auf dem aktuellen Stand wie mitErgebnis.
+   */
+  const mitZustaendigkeit = (aktion: (d: AppData, v: Vorgang) => AppData): string => {
+    const nachher = zustaendigkeitenNachziehen(aktion(data, vorgangJetzt(data)));
+    mutate(aktion);
+    return zustaendigkeitsText(neueZustaendigkeiten(laufVergleiche(data, nachher)), data.contacts);
   };
 
   /** Ändert einen Schritt des laufenden Durchlaufs bzw. einen früheren Durchlauf (Historie). */
@@ -503,20 +597,38 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         if (!p?.pflichtenheft) return d;
         const ph = pflichtenheftAufbereiten(p.pflichtenheft);
         const stand = pflichtenheftStand(d, p, ph);
-        // Ohne früheren Stand (ältere Pflichtenhefte) wird nur der Stand festgehalten
-        const neueAusgabe = ph.ausgaben.length === 0 || (ph.stand !== null && aenderungen.length > 0);
+        // Jede bestätigte Ausgabe wird vermerkt, auch ohne Einträge im Änderungsindex – sonst
+        // gälten abgewählte Änderungen als ausgegeben, ohne dass es eine Ausgabe gäbe; ohne
+        // früheren Stand (ältere Pflichtenhefte) wird nur der Stand festgehalten
+        const neueAusgabe = ph.ausgaben.length === 0 || ph.stand !== null;
         const ausgaben = neueAusgabe
           ? [
-              ...ph.ausgaben,
+              // Den vorigen Stand trägt nur die jüngste Ausgabe – zurücknehmen lässt sich allein sie
+              ...ph.ausgaben.map(({ standVorher: _frueher, ...a }) => a),
               {
                 id: newId('phaus'),
                 datum: v.heute ?? today(),
                 von: v.bearbeiter,
                 aenderungen: ph.ausgaben.length === 0 ? [] : aenderungen.map((a) => ({ id: newId('phaen'), ...a })),
+                standVorher: ph.stand,
               },
             ]
           : ph.ausgaben;
         return { ...d, projects: upd(d.projects, projectId, { pflichtenheft: { ...ph, ausgaben, stand } }) };
+      }),
+    pflichtenheftAusgabeZuruecknehmen: (projectId) =>
+      mutate((d) => {
+        const p = d.projects.find((x) => x.id === projectId);
+        if (!p?.pflichtenheft) return d;
+        const ph = pflichtenheftAufbereiten(p.pflichtenheft);
+        const letzte = ph.ausgaben[ph.ausgaben.length - 1];
+        if (!letzte || letzte.standVorher === undefined) return d;
+        return {
+          ...d,
+          projects: upd(d.projects, projectId, {
+            pflichtenheft: { ...ph, ausgaben: ph.ausgaben.slice(0, -1), stand: letzte.standVorher },
+          }),
+        };
       }),
     pflichtenheftAendern: (projectId, fn) =>
       mutate((d) => {
@@ -595,20 +707,73 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
     },
     updateContact: (id, patch) => mutate((d) => ({ ...d, contacts: upd(d.contacts, id, patch) })),
     deleteContact: (id) => mutate((d, v) => kontaktLoeschen(d, id, v)),
+    funktionBesetzen: (b) => {
+      // Kennung vor `mutate` – im StrictMode läuft die Änderungsfunktion doppelt
+      const neueId = newId('con');
+      mutate((d) => funktionBesetzen(d, { ...b, neueId }));
+      return b.kontaktId ?? neueId;
+    },
+    besetzungAufheben: (a) => mutate((d) => besetzungAufheben(d, a)),
+    personErsetzen: (e) => {
+      const neueId = newId('con');
+      mutate((d) => personErsetzen(d, { ...e, neueId }));
+      return e.kontaktId ?? neueId;
+    },
 
     addDocument: (doc) => {
       const id = newId('doc');
       mutate((d) => ({ ...d, documents: [...d.documents, { ...doc, id }] }));
       return id;
     },
-    updateDocument: (id, patch) => mutate((d) => ({ ...d, documents: upd(d.documents, id, patch) })),
+    updateDocument: (id, patch) => mitZustaendigkeit((d) => ({ ...d, documents: upd(d.documents, id, patch) })),
+    eintragBerichtigen: (id, patch) =>
+      mitZustaendigkeit((d) => {
+        const bisher = d.documents.find((x) => x.id === id);
+        if (!bisher) return d;
+        const eintrag = { ...bisher, ...patch };
+        // Der direkte Vorgänger des aktuellen Laufs (überführte zählen nicht) nennt dessen Index
+        // als „ersetzt durch …“ – berichtigt wird er nur, wenn er genau diesen Index nennt.
+        const aktuell = d.runs.find((r) => r.documentId === id && istAktuellerLauf(r));
+        const position = aktuell ? d.runs.indexOf(aktuell) : -1;
+        const vorgaenger = d.runs
+          .slice(0, Math.max(position, 0))
+          .reverse()
+          .find((r) => r.documentId === id && !laufUeberfuehrt(r));
+        const vorgaengerId =
+          aktuell && vorgaenger && laufAbgeloest(vorgaenger) && (neuerIndexVon(vorgaenger) ?? '') === (aktuell.index ?? '')
+            ? vorgaenger.id
+            : null;
+        return {
+          ...d,
+          documents: d.documents.map((x) => (x.id === id ? eintrag : x)),
+          runs: d.runs.map((r) => {
+            if (r.documentId !== id) return r;
+            if (istAktuellerLauf(r)) return { ...r, index: eintrag.index, name: planlaufName(eintrag) };
+            if (r.id !== vorgaengerId) return r;
+            return r.ersetztDurch
+              ? { ...r, ersetztDurch: { ...r.ersetztDurch, index: eintrag.index } }
+              : { ...r, abbruchNeuerIndex: eintrag.index };
+          }),
+        };
+      }),
     deleteDocument: (id) => mutate((d, v) => eintraegeLoeschen(d, [id], newId, v)),
     dokumenteLoeschen: (ids) => mutate((d, v) => eintraegeLoeschen(d, ids, newId, v)),
     dokumentePaketZuweisen: (ids, paketId) => mitErgebnis((d) => {
       const { daten, zugeordnet } = paketZuweisen(d, ids, paketId);
       return { daten, ergebnis: zugeordnet };
     }),
-    dokumenteAendern: (ids, patch) => mutate((d) => eintraegeAendern(d, ids, patch)),
+    dokumenteAendern: (ids, patch) => mitZustaendigkeit((d) => eintraegeAendern(d, ids, patch)),
+    dokumenteEingangSoll: (ids, aenderung) =>
+      mitErgebnis((d) => {
+        const projekt = d.projects.find((p) => d.documents.some((x) => x.id === ids[0] && x.projectId === p.id));
+        const { daten, geaendert } = eingangSollAendern(d, ids, aenderung, projekt?.settings.feiertage ?? []);
+        return { daten, ergebnis: geaendert };
+      }),
+    dokumenteVerzeichnis: (ids, verzeichnisId) => {
+      const geaendert = verzeichnisZuordnen(data, ids, verzeichnisId).geaendert;
+      const zustaendigkeit = mitZustaendigkeit((d) => verzeichnisZuordnen(d, ids, verzeichnisId).daten);
+      return { geaendert, zustaendigkeit };
+    },
     paketAusAuswahl: (name, ids) => {
       const id = newId('doc');
       return mitErgebnis((d) => {
@@ -633,6 +798,19 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
           ...d,
           emailVorlagen: d.emailVorlagen.filter((x) => x.id !== id),
           geloescht: [...(d.geloescht ?? []), loeschvermerk('emailVorlage', id, null, vorlage.name, v)],
+        };
+      }),
+
+    // Der Löschvermerk entfällt – sonst gälte die Vorlage beim Abgleich mit einer
+    // Sicherung weiter als gelöscht
+    mitgelieferteVorlageWiederherstellen: (id) =>
+      mutate((d) => {
+        const vorlage = standardVorlagen().find((x) => x.id === id);
+        if (!vorlage || d.emailVorlagen.some((x) => x.id === id)) return d;
+        return {
+          ...d,
+          emailVorlagen: [...d.emailVorlagen, vorlage],
+          geloescht: (d.geloescht ?? []).filter((g) => !(g.art === 'emailVorlage' && g.id === id)),
         };
       }),
 
@@ -690,7 +868,8 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
       mitErgebnis((d, v) => {
         const run = d.runs.find((r) => r.id === runId);
         const step = run?.steps.find((s) => s.id === stepId);
-        if (!run || !step) return { daten: d, ergebnis: null };
+        // Ein ersetzter Indexstand bleibt abgeschlossen – sonst hätte der Eintrag zwei aktuelle Läufe
+        if (!run || !step || !istAktuellerLauf(run)) return { daten: d, ergebnis: null };
         const ergebnis = laufWiederOeffnen(run, step, modus, {
           eingang,
           kontext: kontextFuer(d, run),
@@ -765,46 +944,92 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         laufAendern(d, runId, (r) => ({ ...r, ...abbruch(art, grund, v.heute ?? today()), abbruchNeuerIndex: neuerIndex })),
       ),
 
-    neuerIndexStarten: (runId, grund, neuerIndex) => {
+    neuerIndexStarten: (runId, neu) => {
+      const index = neu.index.trim();
+      const grund = neu.grund.trim();
+      /** Nur der aktuelle Lauf: laufend (wird abgebrochen) oder abgeschlossen und noch nicht ersetzt. */
+      const ersetzbar = (r: PlanRun | undefined): r is PlanRun => Boolean(r && istAktuellerLauf(r));
       const vorher = data.runs.find((r) => r.id === runId);
-      if (!vorher || vorher.status !== 'laufend' || !neuerIndex.trim()) return null;
+      if (!ersetzbar(vorher) || !index || (vorher.status === 'laufend' && !grund)) return null;
       if (!data.documents.some((x) => x.id === vorher.documentId)) return null;
       const id = newId('run');
+      // Kennungen der Schritte vor mutate – im StrictMode läuft die Änderung doppelt
+      const schritte = neu.ablauf?.steps ?? schritteFuerNeuenLauf(vorher.steps, newId);
       mutate((d, v) => {
         const alt = d.runs.find((r) => r.id === runId);
-        if (!alt || alt.status !== 'laufend') return d;
+        if (!ersetzbar(alt)) return d;
         const heute = v.heute ?? today();
-        const documents = d.documents.map((x) => (x.id === alt.documentId ? { ...x, index: neuerIndex } : x));
-        const eintrag = documents.find((x) => x.id === alt.documentId);
-        if (!eintrag) return d;
+        const bisher = d.documents.find((x) => x.id === alt.documentId);
+        if (!bisher) return d;
+        // Das Eingang Soll gehört zum Index: Es gilt ab jetzt für den neuen Lauf und seinen Basisplan (mitBasis)
+        const eintrag: PlanDocument = { ...bisher, ...neu.eintrag, index, eingangSoll: neu.eingangSoll || null };
+        // Neue Ausgabe eines Verzeichnisses: Die mitlaufenden Pläne übernehmen sein neues Eingang Soll
+        // und auf Wunsch einen neuen Index; herausgelöste Pläne mit eigenem Planlauf bleiben unberührt
+        const plaene = bisher.kind === 'verzeichnis' ? d.documents.filter((x) => x.kind === 'plan' && x.parentId === bisher.id) : [];
+        const mitlaufend = new Set(plaene.filter((x) => !hatEigenenPlanlauf(x, d.documents)).map((x) => x.id));
+        const planIndex = (x: PlanDocument) => (mitlaufend.has(x.id) && neu.plaene?.[x.id]?.trim()) || x.index;
+        const documents = d.documents.map((x) => {
+          if (x.id === eintrag.id) return eintrag;
+          if (!mitlaufend.has(x.id)) return x;
+          const planNeu = { eingangSoll: eintrag.eingangSoll, index: planIndex(x) };
+          return planNeu.eingangSoll === x.eingangSoll && planNeu.index === x.index ? x : { ...x, ...planNeu };
+        });
         const lauf: PlanRun = {
           id,
           projectId: alt.projectId,
           documentId: alt.documentId,
-          templateId: alt.templateId,
-          templateName: alt.templateName,
+          templateId: neu.ablauf ? neu.ablauf.templateId : alt.templateId,
+          templateName: neu.ablauf ? neu.ablauf.templateName : alt.templateName,
           name: planlaufName(eintrag),
-          index: neuerIndex,
+          index,
           start: heute,
           status: 'laufend',
           abbruchGrund: null,
           abbruchDatum: null,
           abbruchArt: null,
           abbruchNeuerIndex: null,
-          steps: schritteFuerNeuenLauf(alt.steps, newId),
-          bemerkung: `Nachfolger von „${alt.name}“ (${grund})`,
+          steps: schritte,
+          bemerkung: `Nachfolger von „${alt.name}“${grund ? ` (${grund})` : ''}`,
           protokoll: [],
           basis: null,
         };
+        // Der bisherige Lauf behält das Eingang Soll seines Index (Terminnachweis)
+        const fest = { eingangSollFest: bisher.eingangSoll ?? null };
+        const ersetzt: PlanRun =
+          alt.status === 'laufend'
+            ? { ...alt, ...abbruch('neuer_index', grund, heute), abbruchNeuerIndex: index, ...fest }
+            : { ...alt, ersetztDurch: { index, datum: heute, grund }, ...fest };
+        // Das Protokoll des bisherigen Laufs nennt die Pläne der Ausgabe. Weil die Aktion es damit
+        // selbst schreibt, ergänzt sie auch den Eintrag zum Ende des Laufs (sonst Sache von protokollNachziehen).
+        const vermerk = ausgabeVermerk(
+          bisher.index,
+          index,
+          plaene.map((x) => ({
+            name: x.nummer || x.titel,
+            bisher: x.index,
+            neu: planIndex(x),
+            eigenerLauf: !mitlaufend.has(x.id),
+          })),
+        );
+        const beendet: PlanRun = vermerk
+          ? {
+              ...ersetzt,
+              protokoll: [
+                ...(alt.protokoll ?? []),
+                ...laufAenderungenProtokollieren(alt, ersetzt, {
+                  bearbeiter: v.bearbeiter,
+                  zeitpunkt: v.zeitpunkt,
+                  kontakte: d.contacts,
+                  dokumente: documents,
+                }),
+                { zeitpunkt: v.zeitpunkt, bearbeiter: v.bearbeiter, stepId: null, text: vermerk },
+              ],
+            }
+          : ersetzt;
         const mitDoc = { ...d, documents };
         return {
           ...mitDoc,
-          runs: [
-            ...d.runs.map((r) =>
-              r.id === runId ? { ...r, ...abbruch('neuer_index', grund, heute), abbruchNeuerIndex: neuerIndex } : r,
-            ),
-            mitBasis(mitDoc, lauf, v),
-          ],
+          runs: [...d.runs.map((r) => (r.id === runId ? beendet : r)), mitBasis(mitDoc, lauf, v)],
         };
       });
       return id;
@@ -819,6 +1044,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const alt = d.runs.find((r) => r.id === runId);
         if (!alt || alt.status !== 'laufend') return d;
         const heute = v.heute ?? today();
+        const bisher = d.documents.find((x) => x.id === alt.documentId);
         const documents =
           neu.eingangSoll === undefined
             ? d.documents
@@ -848,7 +1074,14 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
           ...mitDoc,
           runs: [
             ...d.runs.map((r) =>
-              r.id === runId ? { ...r, ...abbruch('neu_gestartet', grund || `Mit Workflow „${neu.templateName}“ neu gestartet`, heute) } : r,
+              r.id === runId
+                ? {
+                    ...r,
+                    ...abbruch('neu_gestartet', grund || `Mit Workflow „${neu.templateName}“ neu gestartet`, heute),
+                    // Ein neues Eingang Soll gilt nur für den neuen Lauf – der bisherige behält seins
+                    ...(bisher ? { eingangSollFest: bisher.eingangSoll ?? null } : {}),
+                  }
+                : r,
             ),
             mitBasis(mitDoc, lauf, v),
           ],
@@ -886,12 +1119,12 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const verzeichnis = d.documents.find((x) => x.id === verzeichnisId);
         if (!verzeichnis || verzeichnis.kind !== 'verzeichnis') return { daten: d, ergebnis: 0 };
         const quelle = d.runs.find((r) => r.documentId === verzeichnisId && r.status === 'laufend');
-        // Pläne, die noch keinen eigenen (nicht abgebrochenen) Lauf haben
+        // Pläne, die noch keinen eigenen aktuellen Lauf haben
         const ohneLauf = d.documents.filter(
           (x) =>
             x.kind === 'plan' &&
             x.parentId === verzeichnisId &&
-            !d.runs.some((r) => r.documentId === x.id && r.status !== 'abgebrochen'),
+            !d.runs.some((r) => r.documentId === x.id && istAktuellerLauf(r)),
         );
         const neue = quelle
           ? ohneLauf.map((plan) => ({
@@ -924,7 +1157,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
       return mitErgebnis((d, v) => {
         const verzeichnis = d.documents.find((x) => x.id === verzeichnisId);
         if (!verzeichnis || verzeichnis.kind !== 'verzeichnis' || planIds.length === 0) return { daten: d, ergebnis: null };
-        const aktiv = (docId: ID) => d.runs.find((r) => r.documentId === docId && r.status !== 'abgebrochen');
+        const aktiv = (docId: ID) => d.runs.find((r) => r.documentId === docId && istAktuellerLauf(r));
         const laufend = d.runs.find((r) => r.documentId === verzeichnisId && r.status === 'laufend');
         let neuerLauf: PlanRun | null = null;
         if (!laufend) {

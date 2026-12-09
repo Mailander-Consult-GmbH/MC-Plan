@@ -31,9 +31,9 @@ import {
   type Block,
   type Struktur,
 } from './ablauf';
-import { regelnBereinigen } from './mailRegeln';
+import { regelWannText, regelnBereinigen, regelnVon, vorlageFehlt } from './mailRegeln';
 import { verlaufDerKette } from './engine';
-import { STANDARD_ANTWORTEN, istPrueferRolle, type Antwort, type ID, type ProcessTemplateStep, type StepType } from './types';
+import { STANDARD_ANTWORTEN, istPrueferRolle, type Antwort, type EmailTemplate, type ID, type ProcessTemplateStep, type StepType } from './types';
 
 export type NeueId = (prefix: string) => string;
 
@@ -399,6 +399,53 @@ export function gliedern(steps: ProcessTemplateStep[]): Gliederung {
     kanten,
     abweichungenGesamt,
   };
+}
+
+/**
+ * Was im Bild unter „Nicht erreichbar“ steht: einzelne Schritte und ganze
+ * Blöcke, die nie erreicht werden. Unerreichbare Schritte in einem erreichten
+ * Block stehen bei ihrem Zweig.
+ */
+export function unerreichbarOben(g: Gliederung, steps: ProcessTemplateStep[]): Anzeige[] {
+  const blockVon = new Map(steps.map((s) => [s.id, s.parallel?.block ?? null]));
+  const ergebnis: Anzeige[] = [];
+  const gesehen = new Set<ID>();
+  for (const id of g.unerreichbar) {
+    const b = blockVon.get(id) ?? null;
+    if (!b || !g.bloecke[b]) {
+      ergebnis.push(id);
+      continue;
+    }
+    if (g.bloecke[b].erreichbar || gesehen.has(b)) continue;
+    gesehen.add(b);
+    ergebnis.push({ block: b });
+  }
+  return ergebnis;
+}
+
+/**
+ * Reihenfolge der Schritte im Ablaufbild: Standardverlauf (ein Block mit
+ * seinen Zweigen samt deren Abweichungen), Abweichungen, nicht erreichbar –
+ * für die Karten und die Tabelle „Schritte und Fristen“ des Editors und die
+ * Tabelle der Druckfassung (domain/workflowDruck.ts).
+ */
+export function bildFolge(g: Gliederung, steps: ProcessTemplateStep[]): ID[] {
+  const folge: ID[] = [];
+  const gesehen = new Set<ID>();
+  const dazu = (id: ID) => {
+    if (gesehen.has(id)) return;
+    gesehen.add(id);
+    folge.push(id);
+  };
+  const anzeige = (e: Anzeige) => {
+    if (!istBlockAnzeige(e)) return dazu(e);
+    for (const z of g.bloecke[e.block]?.zweige ?? []) [...z.standard, ...z.abweichungen, ...z.unerreichbar].forEach(dazu);
+  };
+  g.hauptAnzeige.forEach(anzeige);
+  g.abweichungen.forEach((a) => anzeige(g.bloecke[a.id] ? { block: a.id } : a.id));
+  unerreichbarOben(g, steps).forEach(anzeige);
+  steps.forEach((s) => dazu(s.id));
+  return folge;
 }
 
 /** Summe der Fristen im Standardverlauf; je paralleler Block zählt der längste Zweig. */
@@ -1039,21 +1086,115 @@ export interface Hinweis {
   text: string;
   /** Verhindert das Speichern. */
   sperrt: boolean;
+  /**
+   * Hinweis zur verantwortlichen Funktion des Schritts (siehe `pruefen`): der
+   * Text ohne Schrittnummer für die Schrittdetails und – bei einer
+   * unbekannten Bezeichnung – die ähnlichste bekannte als Vorschlag.
+   */
+  funktion?: { text: string; vorschlag: string | null };
 }
 
-export function pruefen(steps: ProcessTemplateStep[]): Hinweis[] {
+/** Was `pruefen` über die Funktionen weiß (Workflow-Editor). */
+export interface FunktionsBestand {
+  /** Alle Bezeichnungen, die es gibt: Planlaufmanagement, projektübergreifende und Projektfunktionen. */
+  bekannt: string[];
+}
+
+/** Editierabstand (Levenshtein) zweier Texte. */
+function editierabstand(a: string, b: string): number {
+  let vorher = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const jetzt = [i];
+    for (let j = 1; j <= b.length; j++) {
+      jetzt[j] = Math.min(vorher[j] + 1, jetzt[j - 1] + 1, vorher[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    vorher = jetzt;
+  }
+  return vorher[b.length];
+}
+
+/**
+ * Die bekannte Bezeichnung, die eine unbekannte vermutlich meint (ohne
+ * Groß-/Kleinschreibung): die mit dem kleinsten Editierabstand, wenn
+ * höchstens ein Viertel der Zeichen (mindestens zwei) abweicht – etwa
+ * „Planlaufmanagment“ → „Planlaufmanagement“; sonst eine, die die Eingabe
+ * enthält oder in ihr steckt (ab fünf Zeichen, die mit dem kleinsten
+ * Längenunterschied). Ohne Treffer null.
+ */
+export function aehnlicheBezeichnung(name: string, bekannt: string[]): string | null {
+  const gesucht = name.trim().toLowerCase();
+  if (!gesucht) return null;
+  const kandidaten = [...new Set(bekannt.map((b) => b.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+  const grenze = Math.max(2, Math.floor(gesucht.length / 4));
+  let beste: { name: string; wert: number } | null = null;
+  for (const k of kandidaten) {
+    const d = editierabstand(gesucht, k.toLowerCase());
+    if (d <= grenze && (!beste || d < beste.wert)) beste = { name: k, wert: d };
+  }
+  if (beste) return beste.name;
+  for (const k of kandidaten) {
+    const klein = k.toLowerCase();
+    const kurz = Math.min(klein.length, gesucht.length);
+    if (kurz < 5 || !(klein.includes(gesucht) || gesucht.includes(klein))) continue;
+    const d = Math.abs(klein.length - gesucht.length);
+    if (!beste || d < beste.wert) beste = { name: k, wert: d };
+  }
+  return beste?.name ?? null;
+}
+
+/**
+ * Hinweise zum Workflow; das Speichern sperren nur die mit `sperrt`.
+ * Mit `funktionen` prüft sie auch die verantwortlichen Funktionen – ohne zu
+ * sperren: eine Bezeichnung, die es nicht gibt („… gibt es nicht – meinten
+ * Sie …?“; der Schritt fände im Planlauf keine Person, und eine falsch
+ * geschriebene Funktion Planlaufmanagement gälte nicht als die eigene). Ob
+ * jemand die Funktion im Projekt ausfüllt, prüft sie nicht – in keinem Editor.
+ * Verglichen wird wie bei der Zuständigkeit ohne Groß-/Kleinschreibung.
+ * Mit `vorlagen` meldet sie E-Mail-Regeln, deren Vorlage es nicht mehr gibt
+ * (ebenfalls ohne zu sperren).
+ */
+export function pruefen(
+  steps: ProcessTemplateStep[],
+  funktionen?: FunktionsBestand,
+  vorlagen?: readonly Pick<EmailTemplate, 'id'>[],
+): Hinweis[] {
   if (steps.length === 0) return [{ stepId: null, text: 'Der Workflow hat noch keinen Schritt.', sperrt: true }];
   const g = gliedern(steps);
   const st = strukturVon(steps);
   const nr = (id: ID) => String((st.index.get(id) ?? 0) + 1).padStart(2, '0');
   const hinweise: Hinweis[] = [];
+  const schluessel = (name: string) => name.trim().toLowerCase();
+  const bekannt = funktionen ? new Set(funktionen.bekannt.map(schluessel)) : null;
   steps.forEach((s) => {
     if (!s.name.trim()) hinweise.push({ stepId: s.id, text: `Schritt ${nr(s.id)} hat keine Bezeichnung.`, sperrt: true });
     if (s.typ === 'entscheidung' && s.antworten.length === 0)
       hinweise.push({ stepId: s.id, text: `Entscheidung ${nr(s.id)} hat keine Antwort.`, sperrt: true });
-    if (!s.roleName.trim())
+    const rolle = s.roleName.trim();
+    if (!rolle) {
       hinweise.push({ stepId: s.id, text: `Schritt ${nr(s.id)} hat keine verantwortliche Funktion.`, sperrt: false });
+    } else if (bekannt && !bekannt.has(schluessel(rolle))) {
+      const vorschlag = aehnlicheBezeichnung(rolle, funktionen!.bekannt);
+      const text = vorschlag
+        ? `Funktion „${rolle}“ gibt es nicht – meinten Sie „${vorschlag}“?`
+        : `Funktion „${rolle}“ gibt es nicht – im Planlauf hätte der Schritt keine zuständige Person.`;
+      hinweise.push({ stepId: s.id, text: `Schritt ${nr(s.id)}: ${text}`, sperrt: false, funktion: { text, vorschlag } });
+    }
   });
+
+  // E-Mail-Regeln, deren Vorlage es nicht mehr gibt (gelöscht) – beim Vorschlagen
+  // nähme KaPlan sonst still eine andere (vorlageFuerVorschlag)
+  if (vorlagen) {
+    for (const s of steps) {
+      for (const ort of regelnVon(s)) {
+        if (!vorlageFehlt(ort.regel, vorlagen)) continue;
+        hinweise.push({
+          stepId: s.id,
+          text: `Schritt ${nr(s.id)}: Die E-Mail-Regel „${regelWannText(ort, s)}“ nennt eine Vorlage, die es nicht mehr gibt – bitte eine Vorlage wählen.`,
+          sperrt: false,
+        });
+      }
+    }
+  }
 
   const blockVon = (id: ID) => {
     const k = st.index.get(id);
@@ -1115,7 +1256,8 @@ export function pruefen(steps: ProcessTemplateStep[]): Hinweis[] {
 
 /**
  * Antworten ohne Text erhalten beim Speichern „Ja“, „Nein“ bzw. „Antwort n“;
- * Namen von Blöcken und Zweigen werden gekürzt; parallele Blöcke werden
+ * Bezeichnung, Funktion und Hinweis zum Schritt (`beschreibung`) sowie Namen
+ * von Blöcken und Zweigen werden gekürzt; parallele Blöcke werden
  * geordnet (siehe `bloeckeOrdnen` in ablauf.ts); E-Mail-Regeln stehen in fester
  * Form (`regelnBereinigen` in mailRegeln.ts) – die der Antworten einer
  * Entscheidung, die zur Aufgabe wurde, entfallen mit den Antworten.
@@ -1126,6 +1268,7 @@ export function bereinigen(steps: ProcessTemplateStep[]): ProcessTemplateStep[] 
       ...s,
       name: s.name.trim(),
       roleName: s.roleName.trim(),
+      beschreibung: (s.beschreibung ?? '').trim(),
       // Bei Entscheidungen bestimmen die Antworten den Verlauf
       naechster: s.typ === 'entscheidung' && s.antworten.length > 0 ? null : s.naechster,
       antworten:

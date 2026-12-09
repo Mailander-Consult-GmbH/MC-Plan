@@ -6,7 +6,7 @@
  * Platzhaltern, die beim Vorbereiten einer E-Mail aus Projekt, Plan, Schritt
  * und Empfänger befüllt werden.
  */
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { EMAIL_ANLASS_LABEL, type EmailAnlass, type EmailTemplate } from '../domain/types';
 import {
   BEISPIEL_WERTE,
@@ -17,14 +17,16 @@ import {
   type PlatzhalterKategorie,
 } from '../domain/email';
 import { rollenVorlageLaden, planVorlageLaden } from '../domain/importVorlagen';
+import { vorlageVerwendetIn } from '../domain/mailRegeln';
+import { standardVorlagen } from '../domain/seed';
 import { newId, useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
+import { AufklappMenue } from '../../../shared/menue';
 import {
   Badge,
   Callout,
   Card,
   CardHeader,
-  ConfirmDialog,
   Field,
   Modal,
   Select,
@@ -49,11 +51,19 @@ const EXCEL_VORLAGEN: { name: string; laden: () => void }[] = [
 type Seite = 'mail' | 'listen';
 
 export function Vorlagen() {
-  const { data, setEmailVorlage, deleteEmailVorlage } = useStore();
+  const { data, setEmailVorlage, deleteEmailVorlage, mitgelieferteVorlageWiederherstellen } = useStore();
   const toast = useToast();
   const [seite, setSeite] = useState<Seite>('mail');
   const [dialog, setDialog] = useState<{ template?: EmailTemplate } | null>(null);
   const [loeschen, setLoeschen] = useState<EmailTemplate | null>(null);
+  const [wiederherstellen, setWiederherstellen] = useState(false);
+  const wiederherstellenKnopf = useRef<HTMLButtonElement>(null);
+  const neuKnopf = useRef<HTMLButtonElement>(null);
+  // Gelöschte mitgelieferte Vorlagen – „Mitgelieferte Vorlage wiederherstellen“ holt sie zurück
+  const fehlendeMitgelieferte = useMemo(
+    () => standardVorlagen().filter((v) => !data.emailVorlagen.some((x) => x.id === v.id)),
+    [data.emailVorlagen],
+  );
 
   return (
     <div className="stack">
@@ -96,10 +106,47 @@ export function Vorlagen() {
               Diese Texte stehen in allen Projekten zur Verfügung. Die farbigen Bausteine sind Platzhalter – sie
               werden beim Vorbereiten einer E-Mail aus Projekt, Plan, Schritt und Empfänger befüllt.
             </p>
-            <button type="button" className="btn btn-primary" onClick={() => setDialog({})}>
-              <Icon name="plus" size={14} /> Neue Vorlage
-            </button>
+            <div className="row wrap">
+              {fehlendeMitgelieferte.length > 0 ? (
+                <button
+                  ref={wiederherstellenKnopf}
+                  type="button"
+                  className="btn btn-outline"
+                  aria-haspopup="menu"
+                  aria-expanded={wiederherstellen}
+                  onClick={() => setWiederherstellen((o) => !o)}
+                >
+                  <Icon name="rueckgaengig" size={14} /> Mitgelieferte Vorlage wiederherstellen
+                </button>
+              ) : null}
+              <button ref={neuKnopf} type="button" className="btn btn-primary" onClick={() => setDialog({})}>
+                <Icon name="plus" size={14} /> Neue Vorlage
+              </button>
+            </div>
           </div>
+          {wiederherstellen && fehlendeMitgelieferte.length > 0 ? (
+            <AufklappMenue
+              anker={wiederherstellenKnopf}
+              titel="Gelöschte mitgelieferte Vorlagen"
+              eintraege={fehlendeMitgelieferte.map((v) => ({
+                key: v.id,
+                inhalt: v.name,
+                onWaehle: () => {
+                  const letzte = fehlendeMitgelieferte.length === 1;
+                  mitgelieferteVorlageWiederherstellen(v.id);
+                  setWiederherstellen(false);
+                  toast(`Vorlage „${v.name}“ wiederhergestellt.`);
+                  // Mit der letzten fehlenden Vorlage entfällt der Knopf – der Fokus geht an den Nachbarn
+                  // „Neue Vorlage“, sonst fiele er auf body (das Menü gibt ihn nur an einen vorhandenen Knopf zurück)
+                  if (letzte) requestAnimationFrame(() => neuKnopf.current?.focus({ preventScroll: true }));
+                },
+              }))}
+              onSchliessen={(fokusZurueck) => {
+                setWiederherstellen(false);
+                if (fokusZurueck) wiederherstellenKnopf.current?.focus();
+              }}
+            />
+          ) : null}
 
           <Card>
             <CardHeader titel="E-Mail-Vorlagen" sub={`${data.emailVorlagen.length} Vorlagen`} />
@@ -155,9 +202,8 @@ export function Vorlagen() {
       ) : null}
 
       {loeschen ? (
-        <ConfirmDialog
-          titel="Vorlage löschen?"
-          text={`„${loeschen.name}“ steht dann in keinem Projekt mehr zur Verfügung.`}
+        <VorlageLoeschen
+          vorlage={loeschen}
           onConfirm={() => {
             deleteEmailVorlage(loeschen.id);
             toast('Vorlage gelöscht.');
@@ -166,6 +212,88 @@ export function Vorlagen() {
         />
       ) : null}
     </div>
+  );
+}
+
+/** Höchstens so viele Planläufe je Projekt nennt die Rückfrage beim Namen. */
+const LAEUFE_JE_PROJEKT = 5;
+
+/**
+ * Rückfrage „Vorlage löschen?“: nennt die Workflows, Projektvarianten und
+ * laufenden Planläufe, deren E-Mail-Regeln die Vorlage fest gewählt haben
+ * (`vorlageVerwendetIn`). Deren Regeln wählen danach die zur Lage passende
+ * Vorlage; die Ablaufprüfung im Workflow-Editor meldet sie.
+ */
+function VorlageLoeschen({ vorlage, onConfirm, onClose }: { vorlage: EmailTemplate; onConfirm: () => void; onClose: () => void }) {
+  const { data } = useStore();
+  const { workflows, varianten, laeufe } = useMemo(() => vorlageVerwendetIn(data, vorlage.id), [data, vorlage.id]);
+  const projektName = (id: string) => data.projects.find((p) => p.id === id)?.name ?? 'unbekanntes Projekt';
+  const namen = (liste: { name: string }[]) => liste.map((x) => `„${x.name}“`).join(', ');
+  const laufProjekte = [...new Set(laeufe.map((r) => r.projectId))];
+  const mitgeliefert = standardVorlagen().some((v) => v.id === vorlage.id);
+  return (
+    <Modal
+      titel="Vorlage löschen?"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-rot"
+            onClick={() => {
+              onConfirm();
+              onClose();
+            }}
+          >
+            Löschen
+          </button>
+        </>
+      }
+    >
+      <div className="stack">
+        <p className="muted">„{vorlage.name}“ steht dann in keinem Projekt mehr zur Verfügung.</p>
+        {workflows.length + varianten.length + laeufe.length > 0 ? (
+          <>
+            <p className="muted">Fest gewählt ist sie in den E-Mail-Regeln von:</p>
+            <ul className="list-disc pl-5 text-zweitrangig flex flex-col gap-1">
+              {workflows.length > 0 ? (
+                <li>
+                  {workflows.length === 1 ? 'Workflow' : 'Workflows'} {namen(workflows)}
+                </li>
+              ) : null}
+              {varianten.length > 0 ? (
+                <li>
+                  {varianten.length === 1 ? 'Projektvariante' : 'Projektvarianten'}{' '}
+                  {varianten.map((t) => `„${t.name}“ (${projektName(t.projectId ?? '')})`).join(', ')}
+                </li>
+              ) : null}
+              {laufProjekte.map((projectId) => {
+                const imProjekt = laeufe.filter((r) => r.projectId === projectId);
+                const weitere = imProjekt.length - LAEUFE_JE_PROJEKT;
+                return (
+                  <li key={projectId}>
+                    {imProjekt.length === 1 ? 'laufendem Planlauf' : `${imProjekt.length} laufenden Planläufen`} in „
+                    {projektName(projectId)}“: {namen(imProjekt.slice(0, LAEUFE_JE_PROJEKT))}
+                    {weitere > 0 ? ` und ${weitere} weiteren` : ''}
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="muted">
+              Diese Regeln wählen danach die zur Lage passende Vorlage; die Ablaufprüfung im Workflow-Editor meldet sie.
+            </p>
+          </>
+        ) : null}
+        {mitgeliefert ? (
+          <p className="muted small">
+            Eine mitgelieferte Vorlage holen Sie über „Mitgelieferte Vorlage wiederherstellen“ zurück.
+          </p>
+        ) : null}
+      </div>
+    </Modal>
   );
 }
 
@@ -223,13 +351,11 @@ function MailVorlagenDialog({
       name: '',
       anlass: 'erinnerung',
       betreff: '[{{projekt.nummer}}] {{schritt}} – {{plan.nummer}}',
+      // Ohne Gruß und Absender wie die mitgelieferten Vorlagen – Outlook hängt die Signatur an
       text: `{{anrede}}
 
 zum Planlauf {{plan.nummer}} „{{plan}}“ steht der Schritt „{{schritt}}“ an.
-Der Soll-Termin ist der {{soll}} ({{frist}}).
-
-Mit freundlichen Grüßen
-{{absender}}`,
+Der Soll-Termin ist der {{soll}} ({{frist}}).`,
     },
   );
 

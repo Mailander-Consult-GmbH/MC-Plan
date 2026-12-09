@@ -5,28 +5,44 @@
  * Das Pflichtenheft besteht aus Abschnitten (Kapitel und Unterkapitel), deren
  * Nummern aus der Reihenfolge entstehen (`kapitelNummern`). Textabschnitte
  * enthalten Platzhalter wie `{{gNummer}}`, die beim Ausgeben aus den Projekt-
- * und Stammdaten gefüllt werden (`platzhalterWerte`). Ansprechpartner
+ * und Stammdaten gefüllt werden (`platzhalterWerte`). Verweise auf Kapitel
+ * sind ebenfalls Platzhalter – `{{kapitel.<schluessel>}}` über den festen
+ * Schlüssel des Abschnitts – und setzen dessen aktuelle Nummer ein; ein
+ * Verweis auf ein entfallenes Kapitel druckt „?“ (`KAPITEL_ENTFALLEN`,
+ * gemeldet von `entfalleneVerweise`). Ansprechpartner
  * entstehen aus den Funktionen des Projekts und den Kontakten, die sie
  * ausfüllen (`ansprechpartnerZeilen`) – sie sind also stets auf dem Stand der
- * Funktionsliste. Was im Projekt nicht gepflegt wird (Texte, Unterschriften,
+ * Funktionsliste. Was vor einer Ausgabe noch fehlt (leere Stammdaten im Text,
+ * Abschnitte ohne Person, Ansprechpartner ohne Telefon und E-Mail, entfallene
+ * Workflows, Code des Projekts, besetzte Funktionen ohne Abschnitt), sagt
+ * allein `pflichtenheftPruefen`. Was im Projekt nicht gepflegt wird (Texte, Unterschriften,
  * Änderungsindex, Plancodierung), steht im Pflichtenheft selbst.
  *
  * Die Druckfassung (`pflichtenheftHtml`) ist ein Dokument mit eigener, fester
  * Gestaltung – sie gehört nicht zum Koralle-Design und bleibt hell.
  */
+import { funktionenVergleich } from '../../../gemeinsam/funktionskatalog';
 import { funktionsSchluessel } from '../../../gemeinsam/register';
 import { formatDate } from '../../../shared/dates';
 import { DRUCK_LOGO, DRUCK_SCHRIFT, html, logoImSeitenrand } from '../../../shared/print';
-import { ablaufDiagrammSvg } from './ablaufDiagramm';
-import { plancodierungHtml } from './plancodierung';
-import { standardVorlage } from './pflichtenheftVorlagen';
+import { MASSSTAB_MAX, ablaufDiagrammSvg } from './ablaufDiagramm';
+import { MUSTER_PROJEKTCODE, plancodierungHtml, projektCodeFehlt } from './plancodierung';
+import {
+  VORLAGE_BERICHTIGUNGEN,
+  standardVorlage,
+  vorlageAbschnitt,
+  vorlageAbschnitte,
+  vorlageSchluesselFuer,
+} from './pflichtenheftVorlagen';
 import { ROLLE_PL } from './seed';
+import { SCHRITT_TABELLE_STIL, SEITE, schrittTabelle, type WorkflowDruckOptionen } from './workflowDruck';
 import {
   EIGENE_ROLLE,
   GESCHAEFTSBEREICHE,
   geschaeftsbereichVon,
   leereStammdaten,
   type AppData,
+  type GeschaeftsbereichId,
   type Contact,
   type ID,
   type ISODate,
@@ -113,7 +129,11 @@ export interface PflichtenheftAngaben {
   titelbild?: string;
   aufgestellt?: Partial<Unterschrift>;
   freigegeben?: Partial<Unterschrift>;
-  /** Code des Projekts in der Plancodierung; ohne Angabe das Kürzel der Betriebsstelle. */
+  /**
+   * Code des Projekts in der Plancodierung – nur, wie ihn der Anwender nennt
+   * (keine Vorbelegung, auch nicht mit dem Kürzel der Betriebsstelle). Ohne
+   * Angabe bleibt die Kategorie „Projekt“ leer.
+   */
   projektKuerzel?: string;
 }
 
@@ -125,9 +145,9 @@ export interface PflichtenheftAngaben {
  */
 export function neuesPflichtenheft(data: AppData, project: Project, neueId: NeueId, angaben: PflichtenheftAngaben = {}): Pflichtenheft {
   const s = { ...leereStammdaten(), ...project.stammdaten };
-  const kuerzel = (angaben.projektKuerzel ?? s.stationKuerzel).trim();
   const gb = geschaeftsbereichVon(s.geschaeftsbereich);
   const mitStation = GESCHAEFTSBEREICHE.find((g) => g.id === gb)?.station ?? true;
+  const kuerzel = (angaben.projektKuerzel ?? '').trim();
   const bezeichnung = (mitStation && s.station.trim()) || project.name;
   const vorlage = standardVorlage(gb, neueId, kuerzel);
   const verwendet = verwendeteWorkflows(data, project);
@@ -183,11 +203,19 @@ export function pflichtenheftAufbereiten(roh: Partial<Pflichtenheft>): Pflichten
       aenderungen: ph.aenderungen!.filter((a) => a.datum === datum).map(({ id, stelle, text }) => ({ id, stelle, text })),
     }));
   }
+  // Ohne (oder mit doppeltem) Schlüssel – etwa in einer von Hand bearbeiteten Sicherung – gilt der aus der Kennung
+  const vergeben = new Set<string>();
+  const schluesselVon = (a: PflichtenheftAbschnitt) => {
+    const k = a.schluessel && !vergeben.has(a.schluessel) ? a.schluessel : eindeutig(eigenerSchluessel(a.id), vergeben);
+    vergeben.add(k);
+    return k;
+  };
   return {
     titel: ph.titel ?? '',
     deckblatt: ph.deckblatt ?? 'Projekt {{gNummer}}\n\n**{{projektname}}**',
     abschnitte: (ph.abschnitte ?? []).map((a) => ({
       ...a,
+      schluessel: schluesselVon(a),
       text: a.text ?? '',
       funktionen: a.funktionen ?? [],
       kontaktIds: a.kontaktIds ?? [],
@@ -204,6 +232,141 @@ export function pflichtenheftAufbereiten(roh: Partial<Pflichtenheft>): Pflichten
     ausgaben,
     stand: ph.stand ?? null,
   };
+}
+
+/** Schlüssel eines selbst angelegten Abschnitts: aus seiner Kennung, nur mit Zeichen, die ein Platzhalter erlaubt. */
+export function eigenerSchluessel(id: ID): string {
+  return id.replace(/\W/g, '_');
+}
+
+/** Hängt „_“ an, bis der Schlüssel noch nicht vergeben ist. */
+function eindeutig(schluessel: string, vergeben: Set<string>): string {
+  let k = schluessel;
+  while (vergeben.has(k)) k += '_';
+  return k;
+}
+
+/**
+ * Umstellung auf Fassung 20 (in `migriere`, store/storage.ts): Abschnitte ohne
+ * Schlüssel erhalten den der Vorlage, wenn Art und Titel passen
+ * (`vorlageSchluesselFuer`), sonst einen aus ihrer Kennung. Mit `berichtigen`
+ * (nur beim Umstieg von einer früheren Fassung) ersetzt sie in den Texten die
+ * Sätze aus `VORLAGE_BERICHTIGUNGEN` – nur, wo sie noch wörtlich stehen, und
+ * Kapitelverweise nur, wenn es das Kapitel gibt: R-8 (Personenbahnhöfe ohne
+ * „Kapitel 8“), R-9 (feste Kapitelverweise der Vorlagen als Platzhalter) und
+ * A-46 (keine „Anzahl der benötigten Fertigungen“). Was sich dadurch im
+ * gedruckten Text ändert, schlägt die nächste Ausgabe für den Änderungsindex
+ * vor; ein umgestellter Verweis mit derselben Nummer ändert nichts. Zuletzt
+ * stellt sie die gespeicherten Stände (`stand` und `standVorher` der letzten
+ * Ausgabe) auf die Schlüssel der Abschnitte um (`pflichtenheftStand`):
+ * `ab:<Kennung>` → `ab:<Schlüssel>`, `ap:<Kennung>|…` → `ap:<Schlüssel>|…`;
+ * Einträge ohne vorhandenen Abschnitt bleiben (sie melden weiter „entfallen“).
+ * Mehrfach angewandt, ändert sie nichts mehr – Kennungen tragen einen
+ * Bindestrich, Schlüssel nur Wortzeichen, und ein Eintrag, der schon einen
+ * Schlüssel nennt, bleibt.
+ */
+export function pflichtenheftFassung20(ph: Pflichtenheft, berichtigen: boolean): Pflichtenheft {
+  if (!Array.isArray(ph.abschnitte)) return ph;
+  const vergeben = new Set(ph.abschnitte.map((a) => a.schluessel).filter((k): k is string => !!k));
+  let geaendert = false;
+  const mitSchluessel = ph.abschnitte.map((a) => {
+    if (a.schluessel) return a;
+    const ausVorlage = vorlageSchluesselFuer(a.art, a.titel ?? '');
+    const schluessel = ausVorlage && !vergeben.has(ausVorlage) ? ausVorlage : eindeutig(eigenerSchluessel(a.id), vergeben);
+    vergeben.add(schluessel);
+    geaendert = true;
+    return { ...a, schluessel };
+  });
+  const abschnitte = mitSchluessel.map((a) => {
+    if (!berichtigen || !a.text) return a;
+    let text = a.text;
+    for (const b of VORLAGE_BERICHTIGUNGEN) {
+      if ((!b.ziel || vergeben.has(b.ziel)) && text.includes(b.alt)) text = text.split(b.alt).join(b.neu);
+    }
+    if (text === a.text) return a;
+    geaendert = true;
+    return { ...a, text };
+  });
+  // Stände über den festen Schlüssel der Abschnitte statt über die Kennung
+  const schluessel = new Set(abschnitte.map((a) => a.schluessel));
+  const schluesselZurKennung = new Map(abschnitte.filter((a) => a.id !== a.schluessel).map((a) => [a.id, a.schluessel]));
+  const umschluesseln = <S extends Record<string, PflichtenheftStandEintrag> | null | undefined>(stand: S): S => {
+    if (!stand) return stand;
+    let anders = false;
+    const neu: Record<string, PflichtenheftStandEintrag> = {};
+    for (const [k, eintrag] of Object.entries(stand)) {
+      const m = /^(ab|ap):([^|]*)(.*)$/.exec(k);
+      const ziel = m && !schluessel.has(m[2]) ? schluesselZurKennung.get(m[2]) : undefined;
+      const nk = m && ziel !== undefined ? `${m[1]}:${ziel}${m[3]}` : k;
+      if (nk !== k) anders = true;
+      if (nk === k || !(nk in neu)) neu[nk] = eintrag;
+    }
+    return anders ? (neu as S) : stand;
+  };
+  const stand = umschluesseln(ph.stand);
+  const ausgaben = Array.isArray(ph.ausgaben) ? ph.ausgaben : [];
+  const letzte = ausgaben.at(-1);
+  const standVorher = letzte ? umschluesseln(letzte.standVorher) : undefined;
+  const ausgabenNeu = letzte && standVorher !== letzte.standVorher ? [...ausgaben.slice(0, -1), { ...letzte, standVorher }] : ph.ausgaben;
+  if (stand !== ph.stand || ausgabenNeu !== ph.ausgaben) geaendert = true;
+  return geaendert ? { ...ph, abschnitte, stand, ausgaben: ausgabenNeu } : ph;
+}
+
+/* ------------------------------------------------------------------ */
+/* Aus der Vorlage                                                     */
+/* ------------------------------------------------------------------ */
+
+/** Abschnitte der mitgelieferten Vorlage des Geschäftsbereichs, die im Pflichtenheft fehlen – „Aus der Vorlage einfügen …“. */
+export function fehlendeVorlageAbschnitte(ph: Pflichtenheft, gb: GeschaeftsbereichId) {
+  const vorhanden = new Set(ph.abschnitte.map((a) => a.schluessel));
+  return vorlageAbschnitte(gb).filter((a) => !vorhanden.has(a.schluessel));
+}
+
+/**
+ * Fügt einen Abschnitt der Vorlage mit Kennung `id` wieder ein, an seiner
+ * Stelle: hinter dem nächsten vorhandenen Vorgänger der Vorlage (ein Kapitel
+ * hinter dessen Unterkapiteln), sonst vor dem nächsten vorhandenen Nachfolger,
+ * sonst vor dem Anlagenverzeichnis. Mit dem Schlüssel der Vorlage – Verweise
+ * auf das entfernte Kapitel gelten damit wieder. Steht der Abschnitt schon
+ * im Pflichtenheft, bleibt es unverändert.
+ */
+export function ausVorlageEinfuegen(ph: Pflichtenheft, gb: GeschaeftsbereichId, schluessel: string, id: ID): Pflichtenheft {
+  const vorlage = vorlageAbschnitte(gb);
+  const i = vorlage.findIndex((a) => a.schluessel === schluessel);
+  if (i < 0 || ph.abschnitte.some((a) => a.schluessel === schluessel)) return ph;
+  const v = vorlage[i];
+  const neu: PflichtenheftAbschnitt = {
+    ...v,
+    id,
+    text: v.text ?? '',
+    funktionen: [...(v.funktionen ?? [])],
+    kontaktIds: [],
+  };
+  const liste = [...ph.abschnitte];
+  const stelleVon = (k: string) => liste.findIndex((a) => a.schluessel === k);
+  let pos = -1;
+  for (let j = i - 1; j >= 0 && pos < 0; j--) {
+    const k = stelleVon(vorlage[j].schluessel);
+    if (k < 0) continue;
+    pos = k + 1;
+    if (neu.ebene === 1) while (pos < liste.length && liste[pos].ebene === 2) pos++;
+  }
+  for (let j = i + 1; j < vorlage.length && pos < 0; j++) {
+    const k = stelleVon(vorlage[j].schluessel);
+    if (k >= 0) pos = k;
+  }
+  if (pos < 0) {
+    const anlagen = liste.findIndex((a) => a.art === 'anlagen');
+    pos = anlagen < 0 ? liste.length : anlagen;
+  }
+  liste.splice(pos, 0, neu);
+  return { ...ph, abschnitte: liste };
+}
+
+/** Text des Abschnitts in der mitgelieferten Vorlage; null, wenn er nicht aus ihr stammt – „Text der Vorlage wiederherstellen“. */
+export function vorlageText(gb: GeschaeftsbereichId, abschnitt: PflichtenheftAbschnitt): string | null {
+  const v = vorlageAbschnitt(gb, abschnitt.schluessel);
+  return v && v.art === abschnitt.art ? (v.text ?? '') : null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -259,6 +422,7 @@ export function eigenerKontakt(data: AppData, project: Project): Contact | undef
 export function platzhalterWerte(data: AppData, project: Project, ph: Pflichtenheft): Record<string, string> {
   const s = { ...leereStammdaten(), ...project.stammdaten };
   const anlage = anlagenNummer(ph.abschnitte);
+  const nummern = kapitelNummern(ph.abschnitte);
   const pl = inhaber(data, project, ROLLE_PL)[0];
   return {
     gNummer: project.gNummer,
@@ -294,12 +458,68 @@ export function platzhalterWerte(data: AppData, project: Project, ph: Pflichtenh
     anlagePlanlaeufe: `${anlage}.1`,
     anlagePlancodierung: `${anlage}.2`,
     anlageAenderungsindex: `${anlage}.3`,
+    // Kapitelverweise: die Nummer, die das Kapitel jetzt hat
+    ...Object.fromEntries(ph.abschnitte.map((a) => [`${KAPITEL_PRAEFIX}${a.schluessel}`, nummern.get(a.id)!])),
   };
 }
 
-/** Setzt die Werte ein; unbekannte Platzhalter bleiben stehen. */
+/** Platzhalter im Text: {{schluessel}}, Kapitelverweise mit Punkt ({{kapitel.plancodierung}}). */
+const PLATZHALTER_MUSTER = /\{\{\s*([\w.]+)\s*\}\}/g;
+
+/** Vorsilbe der Kapitelverweise: `{{kapitel.<Schlüssel des Abschnitts>}}`. */
+export const KAPITEL_PRAEFIX = 'kapitel.';
+
+/** Was ein Verweis auf ein Kapitel druckt, das es nicht mehr gibt. */
+export const KAPITEL_ENTFALLEN = '?';
+
+/** Setzt die Werte ein; ein Verweis auf ein entfallenes Kapitel wird „?“, andere unbekannte Platzhalter bleiben stehen. */
 export function textEinsetzen(text: string, werte: Record<string, string>): string {
-  return text.replace(/\{\{\s*(\w+)\s*\}\}/g, (ganz, k: string) => (k in werte ? werte[k] : ganz));
+  return text.replace(PLATZHALTER_MUSTER, (ganz, k: string) =>
+    k in werte ? werte[k] : k.startsWith(KAPITEL_PRAEFIX) ? KAPITEL_ENTFALLEN : ganz,
+  );
+}
+
+/** Schlüssel der Kapitel, auf die ein Text verweist (in der Reihenfolge des Texts, auch mehrfach). */
+export function kapitelVerweise(text: string): string[] {
+  return [...text.matchAll(PLATZHALTER_MUSTER)]
+    .map((m) => m[1])
+    .filter((k) => k.startsWith(KAPITEL_PRAEFIX))
+    .map((k) => k.slice(KAPITEL_PRAEFIX.length));
+}
+
+/** Eine Stelle des Pflichtenhefts mit Text, der Platzhalter enthalten kann. */
+export interface TextStelle {
+  /** Abschnitt; null für Deckblatt und Hinweis unter den Ablaufdiagrammen. */
+  abschnittId: ID | null;
+  /** Für Meldungen: „Kapitel 2 „Abwicklung der Planläufe““, „Deckblatt“ … */
+  stelle: string;
+  text: string;
+}
+
+function textStellen(ph: Pflichtenheft): TextStelle[] {
+  const nummern = kapitelNummern(ph.abschnitte);
+  return [
+    { abschnittId: null, stelle: 'Titel des Deckblatts', text: ph.titel },
+    { abschnittId: null, stelle: 'Deckblatt', text: ph.deckblatt },
+    ...ph.abschnitte.map((a) => ({
+      abschnittId: a.id,
+      stelle: `Kapitel ${nummern.get(a.id)} „${a.titel.trim() || 'ohne Titel'}“`,
+      text: a.text,
+    })),
+    { abschnittId: null, stelle: 'Hinweis unter jedem Ablaufdiagramm', text: ph.workflowHinweis },
+  ];
+}
+
+/** Stellen, die auf das Kapitel mit diesem Schlüssel verweisen (ohne das Kapitel selbst) – die Warnung beim Entfernen. */
+export function verweiseAuf(ph: Pflichtenheft, schluessel: string): TextStelle[] {
+  const selbst = ph.abschnitte.find((a) => a.schluessel === schluessel)?.id;
+  return textStellen(ph).filter((t) => (selbst === undefined || t.abschnittId !== selbst) && kapitelVerweise(t.text).includes(schluessel));
+}
+
+/** Stellen mit einem Verweis auf ein Kapitel, das es nicht mehr gibt – je Stelle einmal; gedruckt steht dort „?“. */
+export function entfalleneVerweise(ph: Pflichtenheft): TextStelle[] {
+  const vorhanden = new Set(ph.abschnitte.map((a) => a.schluessel));
+  return textStellen(ph).filter((t) => kapitelVerweise(t.text).some((k) => !vorhanden.has(k)));
 }
 
 export interface AnsprechpartnerZeile {
@@ -371,6 +591,218 @@ export function plmKontakte(data: AppData, project: Project, abschnitt: Pflichte
   return [...(eigen ? [eigen] : []), ...weitere];
 }
 
+/* ------------------------------------------------------------------ */
+/* Vor der Ausgabe prüfen                                              */
+/* ------------------------------------------------------------------ */
+
+/** Eine im Projekt besetzte Funktion, die in keinem Abschnitt „Ansprechpartner“ steht. */
+export interface BesetztOhneAbschnitt {
+  /** Bezeichnung (in allen Gewerken, wie sie ein Abschnitt nennt). */
+  name: string;
+  art: string;
+  /** Personen, die sie ausfüllen – ohne die, die schon im Abschnitt „Planlaufmanagement“ stehen. */
+  personen: Contact[];
+}
+
+/**
+ * Besetzte Funktionen, deren Personen im Pflichtenheft fehlen, weil kein
+ * Abschnitt „Ansprechpartner“ sie nennt – je Bezeichnung (über alle Gewerke)
+ * ein Eintrag, in der Reihenfolge der Funktionslisten (Art, Bezeichnung). Die
+ * eigene Funktion Planlaufmanagement ist keine Lücke, ebenso wenig Personen,
+ * die schon im Abschnitt „Planlaufmanagement“ stehen.
+ */
+export function besetztOhneAbschnitt(data: AppData, project: Project, ph: Pflichtenheft): BesetztOhneAbschnitt[] {
+  const genannt = new Set(ph.abschnitte.filter((a) => a.art === 'ansprechpartner').flatMap((a) => a.funktionen.map(norm)));
+  const imPlm = new Set(ph.abschnitte.filter((a) => a.art === 'plm').flatMap((a) => plmKontakte(data, project, a).map((c) => c.id)));
+  const kontakte = data.contacts.filter((c) => c.projectId === project.id && !imPlm.has(c.id));
+  const luecken = new Map<string, BesetztOhneAbschnitt>();
+  for (const r of data.roles.filter((x) => x.projectId === project.id).sort(funktionenVergleich(data.gewerke))) {
+    const n = norm(r.name);
+    if (!n || n === norm(EIGENE_ROLLE) || genannt.has(n)) continue;
+    const personen = kontakte.filter((c) => c.zuordnungen.some((z) => z.roleId === r.id));
+    if (personen.length === 0) continue;
+    const eintrag = luecken.get(n) ?? { name: r.name.trim(), art: r.art, personen: [] };
+    for (const c of personen) if (!eintrag.personen.includes(c)) eintrag.personen.push(c);
+    luecken.set(n, eintrag);
+  }
+  return [...luecken.values()];
+}
+
+/** Wohin eine Zeile der Prüfliste springt. */
+export type PruefZiel =
+  | { art: 'stammdaten' }
+  | { art: 'projektdaten' }
+  | { art: 'funktionen' }
+  | { art: 'deckblatt' }
+  | { art: 'abschnitt'; id: ID }
+  | { art: 'anlagen' }
+  | { art: 'plancodierung' }
+  | { art: 'luecke'; name: string };
+
+export interface PruefPunkt {
+  /** Eindeutig je Liste (Schlüssel der Zeile). */
+  schluessel: string;
+  text: string;
+  ziel: PruefZiel;
+}
+
+/** Wo die Werte der Platzhalter gepflegt werden – für die Zeilen „… ist leer, wird aber verwendet“. */
+const PRUEF_FELD: Record<string, { feld: string; ziel: 'stammdaten' | 'projektdaten' | 'funktionen' }> = {
+  gNummer: { feld: 'G-Nummer', ziel: 'projektdaten' },
+  projektnummer: { feld: 'Projektnummer', ziel: 'projektdaten' },
+  projektname: { feld: 'Projektname', ziel: 'projektdaten' },
+  planungsphase: { feld: 'Planungsphase', ziel: 'stammdaten' },
+  station: { feld: 'Bahnhof bzw. Haltepunkt', ziel: 'stammdaten' },
+  stationKuerzel: { feld: 'Kürzel der Betriebsstelle (Ril 100)', ziel: 'stammdaten' },
+  bahnhofsNummer: { feld: 'Bahnhofsnummer', ziel: 'stammdaten' },
+  stationsKm: { feld: 'Stations-km', ziel: 'stammdaten' },
+  streckenNummern: { feld: 'Betroffene Strecken', ziel: 'stammdaten' },
+  strecken: { feld: 'Betroffene Strecken', ziel: 'stammdaten' },
+  streckenabschnitte: { feld: 'Betroffene Strecken', ziel: 'stammdaten' },
+  auftraggeber: { feld: 'Auftraggeber', ziel: 'stammdaten' },
+  geschaeftsbereich: { feld: 'Geschäftsbereich', ziel: 'stammdaten' },
+  region: { feld: 'Region', ziel: 'stammdaten' },
+  projektleitung: { feld: 'Projektleitung', ziel: 'funktionen' },
+  sharepointZentral: { feld: 'Zentraler SharePoint-Ordner', ziel: 'stammdaten' },
+};
+
+/** Sprungziel einer Textstelle: das Kapitel, sonst Deckblatt bzw. die Karte der Planläufe (Hinweis unter den Diagrammen). */
+function zielDerStelle(t: TextStelle): PruefZiel {
+  if (t.abschnittId) return { art: 'abschnitt', id: t.abschnittId };
+  return t.stelle === 'Hinweis unter jedem Ablaufdiagramm' ? { art: 'anlagen' } : { art: 'deckblatt' };
+}
+
+/** Platzhalter im Text (ohne Kapitelverweise). */
+function platzhalterIn(text: string): string[] {
+  return [...text.matchAll(PLATZHALTER_MUSTER)].map((m) => m[1]).filter((k) => !k.startsWith(KAPITEL_PRAEFIX));
+}
+
+/**
+ * Die Prüfliste „Vor der Ausgabe prüfen“ (oben im Reiter und im Dialog der
+ * Ausgabe) – die einzige Stelle, die sagt, was einer Ausgabe noch fehlt:
+ * leere Projekt- und Stammdaten, die ein Text verwendet; Abschnitte, in denen
+ * niemand benannt ist (gedruckt „Noch nicht benannt.“); Ansprechpartner ohne
+ * Telefon und E-Mail; Workflows der Anlage, die es nicht mehr gibt; ein
+ * fehlender Code des Projekts in der Plancodierung (`projektCodeFehlt`);
+ * besetzte Funktionen ohne Abschnitt (`besetztOhneAbschnitt`) und Verweise auf
+ * entfallene Kapitel (`entfalleneVerweise`). Jede Zeile nennt ihr Sprungziel;
+ * ausgeben lässt sich trotzdem.
+ */
+export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflichtenheft): PruefPunkt[] {
+  const punkte: PruefPunkt[] = [];
+  const werte = platzhalterWerte(data, project, ph);
+  const nummern = kapitelNummern(ph.abschnitte);
+  const stelleVon = (a: PflichtenheftAbschnitt) => `Kapitel ${nummern.get(a.id)} „${a.titel.trim() || 'ohne Titel'}“`;
+
+  // Leere Werte, die ein Text verwendet – je Feld eine Zeile mit allen Stellen
+  const leer = new Map<string, { ziel: PruefZiel; stellen: string[] }>();
+  for (const t of textStellen(ph)) {
+    for (const k of new Set(platzhalterIn(t.text))) {
+      const feld = PRUEF_FELD[k];
+      if (!feld || werte[k]?.trim()) continue;
+      const eintrag = leer.get(feld.feld) ?? { ziel: { art: feld.ziel }, stellen: [] };
+      if (!eintrag.stellen.includes(t.stelle)) eintrag.stellen.push(t.stelle);
+      leer.set(feld.feld, eintrag);
+    }
+  }
+  for (const [feld, e] of leer) {
+    const wo = e.stellen.join(', ');
+    punkte.push({
+      schluessel: `leer:${feld}`,
+      text:
+        e.ziel.art === 'funktionen'
+          ? `Projektleitung: Niemand füllt die Funktion „${ROLLE_PL}“ aus, verwendet wird sie in ${wo}.`
+          : `${e.ziel.art === 'projektdaten' ? 'Projektdaten' : 'Stammdaten'}: „${feld}“ ist leer, wird aber verwendet – ${wo}.`,
+      ziel: e.ziel,
+    });
+  }
+
+  // Abschnitte ohne Person
+  for (const a of ph.abschnitte) {
+    const niemand =
+      a.art === 'ansprechpartner'
+        ? ansprechpartnerZeilen(data, project, a, ph).zeilen.length === 0
+        : a.art === 'plm' && plmKontakte(data, project, a).length === 0;
+    if (niemand) {
+      punkte.push({
+        schluessel: `niemand:${a.id}`,
+        text:
+          a.art === 'ansprechpartner'
+            ? `${stelleVon(a)}: Noch niemand benannt – gedruckt steht „Noch nicht benannt.“.`
+            : `${stelleVon(a)}: Noch niemand benannt.`,
+        ziel: { art: 'abschnitt', id: a.id },
+      });
+    }
+  }
+
+  // Ansprechpartner ohne Telefon und E-Mail – je Person einmal, mit allen Kapiteln
+  const ohne = new Map<ID, { c: Contact; stellen: string[] }>();
+  for (const a of ph.abschnitte) {
+    const personen =
+      a.art === 'ansprechpartner'
+        ? ansprechpartnerZeilen(data, project, a, ph).zeilen.flatMap((z) => z.kontakte)
+        : a.art === 'plm'
+          ? plmKontakte(data, project, a)
+          : [];
+    for (const c of personen) {
+      if (c.telefon.trim() || c.mobil.trim() || c.email.trim()) continue;
+      const eintrag = ohne.get(c.id) ?? { c, stellen: [] };
+      if (!eintrag.stellen.includes(stelleVon(a))) eintrag.stellen.push(stelleVon(a));
+      ohne.set(c.id, eintrag);
+    }
+  }
+  for (const { c, stellen } of ohne.values()) {
+    punkte.push({
+      schluessel: `erreichbar:${c.id}`,
+      text: `Ansprechpartner ${personName(c) || 'ohne Namen'}: Telefon und E-Mail fehlen – ${stellen.join(', ')}.`,
+      ziel: { art: 'funktionen' },
+    });
+  }
+
+  // Workflows der Anlage, die es nicht mehr gibt
+  const anlage = anlagenNummer(ph.abschnitte);
+  for (const w of ph.workflows) {
+    if (data.templates.some((t) => t.id === w.workflowId)) continue;
+    punkte.push({
+      schluessel: `workflow:${w.workflowId}`,
+      text: `Anlage ${anlage}.1: Den Workflow „${w.titel.trim() || 'ohne Titel'}“ gibt es nicht mehr – er erscheint nicht im Pflichtenheft.`,
+      ziel: { art: 'anlagen' },
+    });
+  }
+
+  // Code des Projekts in der Plancodierung
+  const code = projektCodeFehlt(ph.plancodierung);
+  if (code) {
+    punkte.push({
+      schluessel: 'projektcode',
+      text:
+        code.grund === 'muster'
+          ? `Plancodierung: Als Code des Projekts steht noch „${MUSTER_PROJEKTCODE}“ aus dem Muster-Pflichtenheft – bitte in der Kategorie „Projekt“ den Code dieses Projekts eintragen.`
+          : 'Plancodierung: Der Code des Projekts fehlt (gedruckt steht „…“) – bitte in der Kategorie „Projekt“ als Beispiel und im Katalog eintragen.',
+      ziel: { art: 'plancodierung' },
+    });
+  }
+
+  // Besetzt, aber in keinem Abschnitt
+  for (const l of besetztOhneAbschnitt(data, project, ph)) {
+    punkte.push({
+      schluessel: `luecke:${norm(l.name)}`,
+      text: `Besetzt, aber in keinem Abschnitt: ${l.name} (${l.personen.map(personName).join(', ')})`,
+      ziel: { art: 'luecke', name: l.name },
+    });
+  }
+
+  // Verweise auf entfallene Kapitel
+  for (const t of entfalleneVerweise(ph)) {
+    punkte.push({
+      schluessel: `verweis:${t.abschnittId ?? t.stelle}`,
+      text: `${t.stelle}: Verweis auf ein Kapitel, das es nicht mehr gibt – gedruckt steht „${KAPITEL_ENTFALLEN}“ statt der Nummer.`,
+      ziel: zielDerStelle(t),
+    });
+  }
+  return punkte;
+}
+
 export type UnterschriftArt = 'aufgestellt' | 'freigegeben' | 'geaendert';
 
 export const UNTERSCHRIFT_LABEL: Record<UnterschriftArt, string> = {
@@ -401,7 +833,13 @@ export function unterschriftVorgabe(data: AppData, project: Project, ph: Pflicht
   };
 }
 
-/** Die jüngste Ausgabe mit Änderungen – „Zuletzt geändert“; vor der zweiten Ausgabe keine. */
+/** „Ausgabe 2 vom 30.11.2026“ – die jüngste Ausgabe, wie sie Deckblatt und Seitenfuß nennen; leer vor der ersten. */
+export function ausgabeText(ph: Pflichtenheft): string {
+  const letzte = ph.ausgaben[ph.ausgaben.length - 1];
+  return letzte ? `Ausgabe ${ph.ausgaben.length} vom ${formatDate(letzte.datum)}` : '';
+}
+
+/** Die jüngste Ausgabe nach der ersten – „Zuletzt geändert“, auch ohne Einträge im Änderungsindex; vor der zweiten Ausgabe keine. */
 export function letzteAenderung(ph: Pflichtenheft): PflichtenheftAusgabe | null {
   return ph.ausgaben.length >= 2 ? ph.ausgaben[ph.ausgaben.length - 1] : null;
 }
@@ -434,21 +872,79 @@ function pruefsumme(text: string): string {
   return `${(h >>> 0).toString(36)}-${text.length.toString(36)}`;
 }
 
+/**
+ * Prüfsumme der Anlage eines Workflows im Stand (siehe pflichtenheftStand) –
+ * auch beim Umlenken auf die eigene Fassung eines ersetzten Standard-Workflows
+ * (stammdatenAktualisieren in store/storage.ts), damit die Anlage dort nicht
+ * als geändert gilt. Die Tabelle der Schritte steht mit in der Anlage – was
+ * sie zeigt (Nachweis, E-Mail-Regeln mit den Namen der Vorlagen, Hinweis …),
+ * zählt mit.
+ */
+export function workflowStandWert(
+  titel: string,
+  t: Pick<ProcessTemplate, 'steps'>,
+  vorlagen: WorkflowDruckOptionen['vorlagen'],
+): string {
+  const ablauf = t.steps.map((x) => ({
+    n: x.name,
+    t: x.typ,
+    r: x.roleName,
+    f: x.fristTage,
+    z: x.naechster,
+    a: x.antworten.map((y) => [y.text, y.ziel]),
+    p: x.parallel,
+  }));
+  const tabelle = schrittTabelle(t, { vorlagen }, null);
+  return pruefsumme(`${titel}\n${JSON.stringify(ablauf)}\n${tabelle}`);
+}
+
 /** Was eine Person im Pflichtenheft zeigt (Ansprechpartner). */
 function kontaktInhalt(c: Contact): string {
   return [personName(c), c.firma, c.oe, c.anschrift, c.telefon, c.mobil, c.email].map((x) => x.trim()).join('|');
 }
 
 /**
+ * Für die Prüfsumme stehen statt der Nummern der Anlagen feste Zeichen: Ein
+ * Kapitel, das hinzukommt, entfällt oder umgestellt wird, lässt die Anlagen
+ * nachrücken – die Kapitel, die eine Anlage nennen, gelten deshalb nicht als
+ * geändert.
+ */
+const ANLAGEN_OHNE_NUMMER: Record<string, string> = {
+  anlagePlanlaeufe: '[Anlage].1',
+  anlagePlancodierung: '[Anlage].2',
+  anlageAenderungsindex: '[Anlage].3',
+};
+
+/**
  * Inhalt des Pflichtenhefts je Stelle, so wie er gedruckt wird – zum
  * Erkennen von Änderungen zwischen zwei Ausgaben. Schlüssel: `deckblatt`,
- * `ab:<Abschnitt>` (Titel und Text), `ap:<Abschnitt>|<Zeile>` (je Zeile der
- * Ansprechpartner bzw. je Person des Planlaufmanagements), `wf:<Workflow>`,
+ * `ab:<Schlüssel des Abschnitts>` (Titel und Text), `ap:<Schlüssel des
+ * Abschnitts>|<Zeile>` (je Zeile der Ansprechpartner bzw. je Person des
+ * Planlaufmanagements) – über den festen Schlüssel, damit ein aus der Vorlage
+ * wieder eingefügter Abschnitt als derselbe gilt –, `wf:<Workflow>`,
  * `wfhinweis`, `pc:<Kategorie>` und `pchinweis`. Die Unterschriften zählen
- * nicht dazu, ebenso wenig Nummern: Umgestellte Kapitel gelten nicht als geändert.
+ * nicht dazu, ebenso wenig Nummern – die der Kapitel nicht und die der Anlagen
+ * im Text nicht (`ANLAGEN_OHNE_NUMMER`): Umgestellte Kapitel gelten nicht als
+ * geändert. Mit `bisherigeAnlage` (Nummer des Anlagenverzeichnisses) rechnet
+ * sie wie die Fassungen davor, die die Nummern der Anlagen einsetzten – nur
+ * für `offeneAenderungen`.
  */
-export function pflichtenheftStand(data: AppData, project: Project, ph: Pflichtenheft): Record<string, PflichtenheftStandEintrag> {
-  const werte = platzhalterWerte(data, project, ph);
+export function pflichtenheftStand(
+  data: AppData,
+  project: Project,
+  ph: Pflichtenheft,
+  bisherigeAnlage?: string,
+): Record<string, PflichtenheftStandEintrag> {
+  const werte = {
+    ...platzhalterWerte(data, project, ph),
+    ...(bisherigeAnlage === undefined
+      ? ANLAGEN_OHNE_NUMMER
+      : {
+          anlagePlanlaeufe: `${bisherigeAnlage}.1`,
+          anlagePlancodierung: `${bisherigeAnlage}.2`,
+          anlageAenderungsindex: `${bisherigeAnlage}.3`,
+        }),
+  };
   const nummern = kapitelNummern(ph.abschnitte);
   const anlage = anlagenNummer(ph.abschnitte);
   const stand: Record<string, PflichtenheftStandEintrag> = {};
@@ -463,28 +959,25 @@ export function pflichtenheftStand(data: AppData, project: Project, ph: Pflichte
   );
   for (const a of ph.abschnitte) {
     const stelle = `Kap. ${nummern.get(a.id)}`;
-    setzen(`ab:${a.id}`, stelle, a.titel, `${a.titel}\n${textEinsetzen(a.text, werte)}`);
+    setzen(`ab:${a.schluessel}`, stelle, a.titel, `${a.titel}\n${textEinsetzen(a.text, werte)}`);
     if (a.art === 'ansprechpartner') {
+      // Die Zeile heißt im Pflichtenheft `<Kennung>|<Funktion>` (ph.zeilenNamen) – im Stand zählt der Schlüssel
       for (const z of ansprechpartnerZeilen(data, project, a, ph).zeilen) {
-        setzen(`ap:${z.schluessel}`, stelle, z.label, `${z.label}\n${z.kontakte.map(kontaktInhalt).join('\n')}`);
+        setzen(
+          `ap:${a.schluessel}|${z.schluessel.slice(a.id.length + 1)}`,
+          stelle,
+          z.label,
+          `${z.label}\n${z.kontakte.map(kontaktInhalt).join('\n')}`,
+        );
       }
     } else if (a.art === 'plm') {
-      for (const c of plmKontakte(data, project, a)) setzen(`ap:${a.id}|${c.id}`, stelle, personName(c), kontaktInhalt(c));
+      for (const c of plmKontakte(data, project, a)) setzen(`ap:${a.schluessel}|${c.id}`, stelle, personName(c), kontaktInhalt(c));
     }
   }
   ph.workflows.forEach((w, i) => {
     const t = data.templates.find((x) => x.id === w.workflowId);
     if (!t) return;
-    const ablauf = t.steps.map((x) => ({
-      n: x.name,
-      t: x.typ,
-      r: x.roleName,
-      f: x.fristTage,
-      z: x.naechster,
-      a: x.antworten.map((y) => [y.text, y.ziel]),
-      p: x.parallel,
-    }));
-    setzen(`wf:${w.workflowId}`, `Anl. ${anlage}.1.${i + 1}`, w.titel, `${w.titel}\n${JSON.stringify(ablauf)}`);
+    stand[`wf:${w.workflowId}`] = { stelle: `Anl. ${anlage}.1.${i + 1}`, titel: w.titel, wert: workflowStandWert(w.titel, t, data.emailVorlagen) };
   });
   setzen('wfhinweis', `Anl. ${anlage}.1`, 'Hinweis zu den Ablaufdiagrammen', textEinsetzen(ph.workflowHinweis, werte));
   for (const k of ph.plancodierung.kategorien) {
@@ -492,6 +985,30 @@ export function pflichtenheftStand(data: AppData, project: Project, ph: Pflichte
   }
   setzen('pchinweis', `Anl. ${anlage}.2`, 'Hinweis zur Plancodierung', ph.plancodierung.hinweis);
   return stand;
+}
+
+/**
+ * Was sich seit der letzten Ausgabe geändert hat – die Einträge, die die
+ * nächste Ausgabe vorschlägt; leer ohne früheren Stand. Stände aus Fassungen
+ * vor `ANLAGEN_OHNE_NUMMER` rechneten die Nummern der Anlagen in die
+ * Prüfsumme ein – mit der Nummer des Anlagenverzeichnisses, die ihre Stelle
+ * „Anl. <Nummer>.1“ des Hinweises zu den Ablaufdiagrammen festhält: Gleicht
+ * der gespeicherte Wert dem so gerechneten, ist die Stelle unverändert (die
+ * nächste Ausgabe speichert den Stand neu).
+ */
+export function offeneAenderungen(data: AppData, project: Project, ph: Pflichtenheft): { stelle: string; text: string }[] {
+  const alt = ph.stand;
+  if (!alt) return [];
+  const neu = pflichtenheftStand(data, project, ph);
+  const bisherigeAnlage = /^Anl\. (\d+)\.1$/.exec(alt.wfhinweis?.stelle ?? '')?.[1];
+  let bisher: Record<string, PflichtenheftStandEintrag> | null = null;
+  for (const [k, e] of Object.entries(neu)) {
+    const a = alt[k];
+    if (!a || a.wert === e.wert || bisherigeAnlage === undefined) continue;
+    bisher ??= pflichtenheftStand(data, project, ph, bisherigeAnlage);
+    if (bisher[k]?.wert === a.wert) neu[k] = { ...e, wert: a.wert };
+  }
+  return aenderungenErmitteln(alt, neu);
 }
 
 /**
@@ -609,13 +1126,17 @@ export function pflichtenheftDateiname(project: Project, vorabzug = false): stri
 /*
  * Seiten: Hochformat mit 20 mm Rand oben, die Anlagen im Querformat (`quer`,
  * `pc-quer` der Plancodierung) mit 17 mm – dort steht das Logo
- * (`seitenrandHtml`). Die Höhe der Ablaufdiagramme rechnet damit.
+ * (`seitenrandHtml`). Die Ablaufdiagramme stehen immer auf A3 quer
+ * (`a3-quer`, Maße aus `SEITE` in domain/workflowDruck.ts – in `@page` als
+ * Maße, nicht als Name), die Tabellen der Schritte auf A4 quer; das übrige
+ * Pflichtenheft bleibt A4. Die Höhe der Ablaufdiagramme rechnet damit.
  */
 export const PFLICHTENHEFT_STIL = `
   @page { size: A4 portrait; margin: 20mm 18mm 18mm 22mm;
     @bottom-right { content: "Seite " counter(page) " von " counter(pages);
       font-family: ${DRUCK_SCHRIFT}; font-size: 8pt; color: #6e6e73; } }
   @page quer { size: A4 landscape; margin: 17mm 12mm 14mm; }
+  @page a3-quer { size: ${SEITE.A3.breite}mm ${SEITE.A3.hoehe}mm; margin: 17mm 12mm 14mm; }
   @page deckblatt { @bottom-right { content: none; } }
   body { font-size: 10.5pt; line-height: 1.45; }
   p { margin: 0 0 3mm; }
@@ -623,6 +1144,7 @@ export const PFLICHTENHEFT_STIL = `
   .ph-deckblatt { page: deckblatt; }
   .ph-umbruch { break-before: page; }
   .ph-quer { page: quer; }
+  .ph-a3 { page: a3-quer; }
   .ph-pc { page: pc-quer; }
   .ph-titel { font-size: 20pt; font-weight: 700; margin: 0 0 4mm; }
   .ph-projekt { font-size: 13pt; margin: 0 0 6mm; }
@@ -661,8 +1183,12 @@ export const PFLICHTENHEFT_STIL = `
   .ph-diagramm svg { display: block; margin: 0 auto; }
   .ph-hinweis { font-size: 8.5pt; color: #3a3a3c; margin-top: 3mm; }
   .ph-hinweis p { margin: 0 0 1.5mm; }
-  table.ph-index td.datum { width: 26mm; white-space: nowrap; }
+  .ph-schritte .wf-tab { font-size: 9pt; }
+  .ph-schritte .wf-tab th, .ph-schritte .wf-tab td { padding: 1.5mm 2mm; vertical-align: top; }
+${SCHRITT_TABELLE_STIL}  table.ph-index td.datum { width: 26mm; white-space: nowrap; }
   table.ph-index td.stelle { width: 42mm; }
+  table.ph-index td.ausgabe { width: 18mm; text-align: center; }
+  .ph-ausgabe-nr { font-size: 11pt; font-weight: 700; margin: 0 0 10mm; }
   /* Vorschau am Bildschirm: je Abschnitt ein Blatt – die Anlagen im Querformat so breit wie gedruckt */
   @media screen {
     html, body { background: #e9e9ec; }
@@ -672,6 +1198,8 @@ export const PFLICHTENHEFT_STIL = `
       padding: 18mm 18mm 18mm 22mm; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
     }
     body > section.ph-quer, body > section.ph-pc { width: 297mm; padding: 17mm 12mm 12mm; }
+    /* A3 quer so breit wie gedruckt, verkleinert auf die Breite der Querblätter */
+    body > section.ph-a3 { width: ${SEITE.A3.breite}mm; padding: 17mm 12mm 12mm; zoom: ${(SEITE.A4.breite / SEITE.A3.breite).toFixed(3)}; }
   }
   /* Schmaler Rahmen: Blätter verkleinern, damit ein Querblatt ganz zu sehen ist */
   @media screen and (max-width: 1180px) { body { zoom: 0.85; } }
@@ -696,7 +1224,6 @@ export function pflichtenheftHtml(
   const nummern = kapitelNummern(ph.abschnitte);
   const anlage = anlagenNummer(ph.abschnitte);
   const titel = textEinsetzen(ph.titel, werte);
-  const einheit = project.settings.fristenInArbeitstagen ? 'AT' : 'KT';
   // Kopf der Anlagen: das Projekt, bei Fahrweg darunter die Strecke – die Station steht
   // bei Personenbahnhöfen in der Regel schon im Projektnamen
   const mitStation = GESCHAEFTSBEREICHE.find((g) => g.id === geschaeftsbereichVon(werte.geschaeftsbereich))?.station ?? true;
@@ -709,9 +1236,16 @@ export function pflichtenheftHtml(
 
   // Vorabzug: Kennzeichen am Fuß jeder Seite (auch der Querformatseiten) und auf dem Deckblatt
   const vorabzug = optionen.vorabzug ? `Vorabzug vom ${formatDate(optionen.vorabzug)}` : '';
+  // Sonst die Ausgabe („Ausgabe 2 vom 30.11.2026“) auf dem Deckblatt und am Fuß der übrigen Seiten
+  const ausgabe = vorabzug ? '' : ausgabeText(ph);
   if (vorabzug) {
     teile.push(
       `<style>@page { @bottom-left { content: "${vorabzug} – nicht ausgegeben"; font-family: ${DRUCK_SCHRIFT}; font-size: 8pt; color: #c9261c; } }</style>`,
+    );
+  } else if (ausgabe) {
+    teile.push(
+      `<style>@page { @bottom-left { content: "${ausgabe}"; font-family: ${DRUCK_SCHRIFT}; font-size: 8pt; color: #6e6e73; } }
+  @page deckblatt { @bottom-left { content: none; } }</style>`,
     );
   }
 
@@ -721,6 +1255,7 @@ export function pflichtenheftHtml(
   <h1 class="ph-titel">${html(titel)}</h1>
   ${ph.titelbild ? `<img class="ph-bild" src="${ph.titelbild.replace(/"/g, '%22')}" alt="">` : ''}
   <div class="ph-deckblatt-text">${textHtml(textEinsetzen(ph.deckblatt, werte))}</div>
+  ${ausgabe ? `<div class="ph-ausgabe-nr">${html(ausgabe)}</div>` : ''}
   ${(letzteAenderung(ph) ? (['aufgestellt', 'freigegeben', 'geaendert'] as const) : (['aufgestellt', 'freigegeben'] as const))
     .map((a) => unterschriftHtml(unterschriftWert(data, project, ph, a), a))
     .join('')}
@@ -769,16 +1304,40 @@ export function pflichtenheftHtml(
   });
   teile.push(`<section class="ph-umbruch ph-inhalt">${kapitel.join('')}</section>`);
 
-  // Anlage Planläufe: je Workflow eine Seite im Querformat
-  const hinweis = ph.workflowHinweis.trim() ? `<div class="ph-hinweis">${textHtml(textEinsetzen(ph.workflowHinweis, werte))}</div>` : '';
+  // Anlage Planläufe: je Workflow das Ablaufdiagramm auf einer Seite A3 quer, danach auf A4 quer die
+  // Tabelle der Schritte wie im Workflow-Druck (domain/workflowDruck.ts)
+  const hinweisText = textEinsetzen(ph.workflowHinweis, werte);
+  const hinweis = hinweisText.trim() ? `<div class="ph-hinweis">${textHtml(hinweisText)}</div>` : '';
+  const a3 = SEITE.A3;
+  // Bedruckbar 396 × 266 mm: Kopf (≈ 28,5 mm mit Abstand, gerechnet 30 mm) und Hinweis lassen dem Bild
+  // den Rest, 3 mm bleiben Luft; die Gesamtdauer steht im Bild. Der Hinweis (8,5 pt, gut 4 mm je Zeile,
+  // höchstens 220 Zeichen je Zeile) zählt je Absatz und Zeile, dazu sein Abstand oben und die Abstände
+  // zwischen den Absätzen – über die Gesamtlänge geschätzt rutschte er bei mehreren kurzen Absätzen
+  // auf eine zweite Seite
+  const hinweisMm = hinweisText.trim()
+    ? 3 +
+      hinweisText
+        .trim()
+        .split(/\n\s*\n/)
+        .filter((absatz) => absatz.trim())
+        .reduce((mm, absatz) => mm + 1.5 + absatz.trim().split('\n').reduce((z, zeile) => z + Math.max(1, Math.ceil(zeile.length / 220)), 0) * 4.5, 0)
+    : 0;
+  const hoeheMm = Math.max(140, a3.hoehe - 17 - 14 - 30 - hinweisMm - 3);
   workflows.forEach(({ w, t }, i) => {
-    // Kopf (≈ 25 mm) und Hinweis lassen dem Bild auf A4 quer (179 mm) den Rest; die Gesamtdauer steht im Bild
-    const hoeheMm = Math.max(90, 145 - Math.ceil(ph.workflowHinweis.trim().length / 160) * 4.5);
-    const { svg } = ablaufDiagrammSvg(t.steps, { einheit, hoeheMm });
-    teile.push(`<section class="ph-umbruch ph-quer">
+    // Der größte Maßstab wächst mit der Seite wie im Workflow-Druck
+    const { svg } = ablaufDiagrammSvg(t.steps, {
+      breiteMm: a3.breite - 24,
+      hoeheMm,
+      massstabMax: MASSSTAB_MAX * (a3.breite / SEITE.A4.breite),
+    });
+    teile.push(`<section class="ph-umbruch ph-a3">
   ${anlagenKopf(`${anlage}.1.${i + 1}`, w.titel, kopf)}
   <div class="ph-diagramm">${svg}</div>
   ${hinweis}
+</section>`);
+    teile.push(`<section class="ph-umbruch ph-quer ph-schritte">
+  ${anlagenKopf(`${anlage}.1.${i + 1}`, `${w.titel} – Schritte und Fristen`, kopf)}
+  ${schrittTabelle(t, { vorlagen: data.emailVorlagen }, null)}
 </section>`);
   });
 
@@ -788,20 +1347,22 @@ export function pflichtenheftHtml(
   ${plancodierungHtml(ph.plancodierung, '')}
 </section>`);
 
-  // Anlage Änderungsindex: die Änderungen aller Ausgaben nach der ersten, jüngste zuerst
+  // Anlage Änderungsindex: die Änderungen aller Ausgaben nach der ersten – jüngste Ausgabe zuerst,
+  // ihre Einträge in der Reihenfolge des Dokuments (wie vorgeschlagen)
   const aenderungen = ph.ausgaben
+    .map((a, i) => ({ a, nr: i + 1 }))
     .slice(1)
-    .flatMap((a) => a.aenderungen.map((x) => ({ ...x, datum: a.datum })))
-    .reverse();
+    .reverse()
+    .flatMap(({ a, nr }) => a.aenderungen.map((x) => ({ ...x, datum: a.datum, nr })));
   teile.push(`<section class="ph-umbruch">
   ${anlagenKopf(`${anlage}.3`, 'Änderungsindex', kopf)}
   ${
     aenderungen.length === 0
       ? '<p class="grau">Noch keine Änderungen.</p>'
-      : `<table class="ph-tab ph-index"><tr><th>Kapitel / Anlage</th><th>Änderung</th><th>Datum</th></tr>${aenderungen
+      : `<table class="ph-tab ph-index"><tr><th>Ausgabe</th><th>Kapitel / Anlage</th><th>Änderung</th><th>Datum</th></tr>${aenderungen
           .map(
             (x) =>
-              `<tr><td class="stelle">${html(x.stelle)}</td><td>${html(x.text)}</td><td class="datum num">${html(formatDate(x.datum))}</td></tr>`,
+              `<tr><td class="ausgabe num">${x.nr}</td><td class="stelle">${html(x.stelle)}</td><td>${html(x.text)}</td><td class="datum num">${html(formatDate(x.datum))}</td></tr>`,
           )
           .join('')}</table>`
   }
@@ -829,7 +1390,7 @@ function seitenrandHtml(logo: string): string {
     body > section { position: relative; }
     body > section::before { content: ""; position: absolute; top: 6mm; right: 18mm; width: 60mm; height: 8mm;
       background: ${bild} right center / auto 8mm no-repeat; }
-    body > section.ph-quer::before, body > section.ph-pc::before { top: 4.5mm; right: 12mm; }
+    body > section.ph-quer::before, body > section.ph-pc::before, body > section.ph-a3::before { top: 4.5mm; right: 12mm; }
   }`
       : ''
   }

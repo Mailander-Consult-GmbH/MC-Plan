@@ -1,16 +1,44 @@
 /**
  * Einlesen von Plänen, Planpaketen und Planverzeichnissen aus einer Excel-Datei
- * (.xlsx) oder Textliste (.csv).
+ * (.xlsx) oder Textliste (.csv) – auch einer fortgeschriebenen Planliste.
+ *
+ * Abgleich: Jede Zeile wird über die Codierung mit dem Bestand verglichen
+ * (`zeileAbgleichen` in domain/planlisteImport.ts) – „neu“, „ändert“ (Titel,
+ * Gewerk, Planungsphase, Eingang Soll …), „neuer Index“ bzw. „neue Ausgabe“
+ * (neuer Planlauf über `neuerIndexStarten`, mit dem Eingang Soll der Zeile)
+ * oder „unverändert“. Ein Kästchen je Zeile entscheidet, was übernommen wird;
+ * vorgewählt sind Neues und Änderungen, nicht ein älterer Stand (ein Index
+ * früherer Planläufe oder ein niedrigerer als in KaPlan). Wurde der Planlauf
+ * eines Eintrags ersatzlos abgebrochen und nennt die Zeile einen neuen Index,
+ * startet ein neuer Planlauf – abwählbar, dann gilt nur der Index. Eine
+ * Codierung, die die Datei mehrfach nennt, wird nur einmal übernommen – aus der
+ * Zeile mit dem höchsten Index (`hoechsterIndex`; lassen sich die Indizes nicht
+ * vergleichen, aus der ersten); nichts wird doppelt angelegt.
+ *
+ * Prüfungen je Zeile: unbekannte Art, unbekanntes Gewerk, unlesbares oder
+ * ungültiges Datum und Schritte, für die der neue Planlauf keine Person fände
+ * (`schritteOhnePerson`). Die Hinweise stehen unter der Bezeichnung der
+ * Zeile; „Nur Zeilen mit Hinweis“ blendet die übrigen aus.
+ * Die Abschlussmeldung nennt die gestarteten Läufe mit Schritten ohne Person
+ * (eigene – Planlaufmanagement – zählen nicht).
  *
  * Übergeordnete Einträge werden über die Spalten „Planpaket“ und
- * „Planverzeichnis“ zugeordnet. Jeder Eintrag mit eigenem Planlauf startet
+ * „Planverzeichnis“ zugeordnet. Jeder neue Eintrag mit eigenem Planlauf startet
  * ihn beim Import – nach dem in der Datei genannten Workflow, sonst nach dem
  * im Dialog gewählten. Pläne eines gebündelten Verzeichnisses laufen in dessen
  * Lauf mit; ein beim Import neu angelegtes Verzeichnis startet seinen Lauf ebenso.
+ * Das Gewerk steht in der Schreibweise der Gewerkeliste („lst“ wird „LST“).
+ *
+ * Spalten: Die Überschriften dürfen unter Titelzeilen stehen – es gilt die
+ * erste der ersten 15 Zeilen mit mindestens zwei erkannten Überschriften
+ * (`kopfzeileFinden`). Nicht erkannte Spalten nennt die Vorschau; über
+ * „Spalten zuordnen …“ (`components/SpaltenZuordnen.tsx`) lassen sie sich von
+ * Hand zuordnen, gemerkt je Projekt (`Project.importSpalten.plaene`).
  */
 import { useRef, useState } from 'react';
 import {
   DOCUMENT_KIND_LABEL,
+  INDEX_LABEL,
   hatEigenenPlanlauf,
   verzeichnisGebuendelt,
   type DocumentKind,
@@ -18,29 +46,52 @@ import {
   type ProcessTemplate,
   type Project,
 } from '../../domain/types';
-import { datumLesen, spaltenZuordnen, tabelleLesen } from '../../../../shared/xlsxLesen';
+import {
+  datumPruefen,
+  kopfzeileFinden,
+  nichtZugeordnet,
+  spaltenZuordnen,
+  tabelleLesen,
+  type GemerkteSpalten,
+} from '../../../../shared/xlsxLesen';
 import {
   PLAN_KOPFZEILE as KOPFZEILE,
   PLAN_SPALTEN as SPALTEN,
   planVorlageLaden,
 } from '../../domain/importVorlagen';
-import { laufUeberfuehrt, planlaufAusWorkflow } from '../../domain/engine';
+import {
+  belegtEintrag,
+  gewerkWieInListe,
+  gewerkeFuerProjekt,
+  gleichesGewerk,
+  kontaktFuerRolleUndGewerk,
+  laufSchritteAusVorlage,
+  planlaufAusWorkflow,
+  vorlagenSchritte,
+} from '../../domain/engine';
+import {
+  aenderungenAlsEintrag,
+  artLesen,
+  hoechsterIndex,
+  schritteOhnePerson,
+  zeileAbgleichen,
+  type ZeilenAbgleich,
+  type ZeilenEintrag,
+} from '../../domain/planlisteImport';
+import { codierungSchluessel, codierungsGruppen } from '../../domain/plancodierung';
 import { formatDate, today } from '../../../../shared/dates';
 import { newId, useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
-import { Callout, Field, Modal, Select, alsKnopf } from '../../../../shared/ui';
+import { Badge, Callout, Field, Modal, Select, alsKnopf } from '../../../../shared/ui';
 import { Icon } from '../../../../shared/icons';
-
-/** Erkennt die Art aus der Spaltenangabe. */
-function artLesen(wert: string): DocumentKind {
-  const t = wert.trim().toLowerCase();
-  if (t.startsWith('planpaket') || t === 'paket' || t === 'pp') return 'paket';
-  if (t.startsWith('planverzeichnis') || t === 'verzeichnis' || t === 'pv') return 'verzeichnis';
-  return 'plan';
-}
+import { indexWorte } from '../../components/NeuerIndexDialog';
+import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
+import { SpaltenZuordnen } from '../../components/SpaltenZuordnen';
 
 interface Zeile {
   doc: Omit<PlanDocument, 'id' | 'parentId' | 'paketId'>;
+  /** Die Angaben der Zeile, wie sie gelesen wurden – Grundlage des Abgleichs. */
+  eintrag: ZeilenEintrag;
   parentNummer: string;
   /** Name des Planpakets; leer = keinem Paket zugeordnet. */
   paketName: string;
@@ -48,36 +99,85 @@ interface Zeile {
   workflow: string;
   /** In der Liste genannter, hinterlegter Workflow; null = der im Dialog gewählte. */
   workflowId: string | null;
-  hinweis: string;
+  /** Hinweise beim Lesen; „Schritte ohne Person“ hängt am gewählten Workflow und kommt beim Zeichnen hinzu. */
+  hinweise: string[];
+  abgleich: ZeilenAbgleich;
+  /** Lässt sich übernehmen – nicht „unverändert“ und nicht die Wiederholung einer Codierung der Datei. */
+  waehlbar: boolean;
+  /** Wiederholung einer Codierung der Datei, die nicht gilt: warum (Titel des gesperrten Kästchens). */
+  wiederholung: string | null;
+  /** Vorauswahl: Neues und Änderungen, nicht ein älterer Stand der Liste. */
+  vorgewaehlt: boolean;
+}
+
+const eintraege = (n: number) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`;
+
+/** Die gelesene Tabelle: alle Zeilen, ihre Nummern in der Datei und die Stelle der Kopfzeile. */
+interface Tabelle {
+  zeilen: string[][];
+  nummern?: number[];
+  kopfIndex: number;
 }
 
 export function PlaeneImport({ project, onClose }: { project: Project; onClose: () => void }) {
-  const { data, addDocument, updateDocument, addRun } = useStore();
+  const { data, addDocument, updateDocument, addRun, updateRun, neuerIndexStarten, updateProject } = useStore();
   const toast = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [fehler, setFehler] = useState('');
   const [datei, setDatei] = useState('');
   const [vorschau, setVorschau] = useState<Zeile[]>([]);
+  /** Gewählte Zeilen (Stelle in der Vorschau). */
+  const [gewaehlt, setGewaehlt] = useState<Set<number>>(new Set());
+  const [nurHinweise, setNurHinweise] = useState(false);
+  /** Zeilen mit ersatzlos abgebrochenem Planlauf, die keinen neuen starten – nur der Index wird übernommen. */
+  const [ohneNeustart, setOhneNeustart] = useState<Set<Zeile>>(new Set());
+  const [tabelle, setTabelle] = useState<Tabelle | null>(null);
+  /** Von Hand zugeordnete Spalten des Projekts – hier geführt, damit eine neue Zuordnung sofort gilt. */
+  const [gemerkt, setGemerkt] = useState<GemerkteSpalten>(() => project.importSpalten?.plaene ?? {});
+  const [zuordnen, setZuordnen] = useState(false);
 
   const vorhandene = data.documents.filter((d) => d.projectId === project.id);
   const vorlagen = data.templates.filter((t) => t.projectId === null || t.projectId === project.id);
   const rollen = data.roles.filter((r) => r.projectId === project.id);
   const kontakte = data.contacts.filter((c) => c.projectId === project.id);
+  const gewerke = gewerkeFuerProjekt(data, project.id);
 
   const vorlage = planVorlageLaden;
 
-  /** Workflow für Einträge, deren Zeile keinen (hinterlegten) Workflow nennt. */
-  const [standardId, setStandardId] = useState(vorlagen[0]?.id ?? '');
+  /** Workflow für Einträge, deren Zeile keinen (hinterlegten) Workflow nennt – vorgewählt der zuletzt verwendete. */
+  const [standardId, setStandardId] = useState(() => zuletztVerwendeterWorkflow(data, project.id, vorlagen)?.id ?? '');
   const standard = vorlagen.find((t) => t.id === standardId);
   /** Der Workflow, nach dem der Planlauf einer Zeile startet. */
   const workflowVon = (z: Pick<Zeile, 'workflowId'>): ProcessTemplate | undefined =>
     vorlagen.find((t) => t.id === z.workflowId) ?? standard;
+  /**
+   * Workflow des neuen Index: der in der Zeile genannte, wenn er ein anderer
+   * ist als der des bisherigen Laufs – sonst dieselben Schritte wie bisher
+   * (samt den Anpassungen des Laufs), wie im Dialog „Neuer Index“.
+   */
+  const indexWorkflow = (z: Zeile): ProcessTemplate | undefined => {
+    const wf = vorlagen.find((t) => t.id === z.workflowId);
+    return wf && wf.id !== z.abgleich.indexLauf?.templateId ? wf : undefined;
+  };
+
+  /** Startet die Zeile nach einem ersatzlosen Abbruch einen neuen Planlauf (nicht abgewählt)? */
+  const neustart = (z: Zeile) => Boolean(z.abgleich.abgebrochenerLauf) && !ohneNeustart.has(z);
+  /**
+   * Workflow des neuen Planlaufs nach einem ersatzlosen Abbruch: der in der
+   * Zeile genannte, sonst der des abgebrochenen Laufs (wie beim neuen Index),
+   * sonst der im Dialog gewählte.
+   */
+  const neustartWorkflow = (z: Zeile): ProcessTemplate | undefined =>
+    vorlagen.find((t) => t.id === z.workflowId) ??
+    vorlagen.find((t) => t.id === z.abgleich.abgebrochenerLauf?.templateId) ??
+    standard;
 
   /**
-   * Läuft der Eintrag einer Zeile selbst? Pakete nie; Pläne eines Verzeichnisses
-   * nur, wenn ein vorhandenes Verzeichnis seine Pläne einzeln führt – ein neu
-   * angelegtes Verzeichnis läuft gebündelt, seine Pläne laufen darin mit.
+   * Läuft der Eintrag einer neuen Zeile selbst? Pakete nie; Pläne eines
+   * Verzeichnisses nur, wenn ein vorhandenes Verzeichnis seine Pläne einzeln
+   * führt – ein neu angelegtes Verzeichnis läuft gebündelt, seine Pläne laufen
+   * darin mit.
    */
   const laufArt = (z: Pick<Zeile, 'doc' | 'parentNummer'>): 'kein' | 'mit' | 'eigen' => {
     if (z.doc.kind === 'paket') return 'kein';
@@ -86,113 +186,288 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     return eltern && !verzeichnisGebuendelt(eltern) ? 'eigen' : 'mit';
   };
 
-  /** Trägt ein Eintrag den Namen – als Codierung bzw. Kurzzeichen oder als Titel? */
-  const heisst = (e: { nummer: string; titel: string }, name: string) => e.nummer === name || e.titel === name;
+  /**
+   * Trägt ein Eintrag den Namen – als Codierung bzw. Kurzzeichen oder als Titel? Wie beim Abgleich
+   * der Zeilen ohne Groß-/Kleinschreibung und „.pdf“ (codierungSchluessel) – sonst legte
+   * „nk-kib-plv-001“ in der Spalte „Planverzeichnis“ ein zweites Verzeichnis neben „NK-KIB-PLV-001“ an.
+   */
+  const heisst = (e: { nummer: string; titel: string }, name: string) => {
+    const schluessel = codierungSchluessel(name);
+    return (
+      Boolean(schluessel) &&
+      (codierungSchluessel(e.nummer) === schluessel || e.titel.trim().toLowerCase() === name.trim().toLowerCase())
+    );
+  };
   /** Vorhandenes Planverzeichnis des Projekts, das eine Zeile nennt. */
   const vorhandenesVerzeichnis = (name: string) =>
     vorhandene.find((d) => d.kind === 'verzeichnis' && heisst(d, name));
   /**
-   * Hatte der Eintrag schon einen Planlauf? Ein abgebrochener startet nicht von
-   * selbst neu; überführte Läufe (aufgeteilt, gebündelt, neu gestartet) zählen nicht.
+   * Hatte der Eintrag schon einen Planlauf? Ein ersatzlos abgebrochener startet
+   * nicht von selbst neu; überführte und durch einen neuen Index abgelöste Läufe
+   * zählen nicht (belegtEintrag).
    */
-  const hatLauf = (docId: string) => data.runs.some((r) => r.documentId === docId && !laufUeberfuehrt(r));
+  const hatLauf = (docId: string) => data.runs.some((r) => r.documentId === docId && belegtEintrag(r));
+
+  /**
+   * Schritte ohne Person, wenn die Zeile einen Planlauf startet: ein neuer
+   * Eintrag mit eigenem Lauf, ein vorhandener ohne Lauf, ein neuer Index.
+   * Maßgeblich sind der Workflow (beim neuen Index ohne anderen Workflow die
+   * Schritte des bisherigen Laufs) und das Gewerk, das danach gilt. Dort von
+   * Hand gesetzte Personen gehen nicht in den neuen Lauf mit
+   * (schritteFuerNeuenLauf) – auch ihre Schritte folgen der Besetzung.
+   */
+  const ohnePerson = (z: Zeile) => {
+    const { stand, vorhanden, indexLauf, laufStarten } = z.abgleich;
+    const startet = (stand === 'neu' && laufArt(z) === 'eigen') || laufStarten || stand === 'index' || neustart(z);
+    if (!startet) return null;
+    /** Workflow des neuen Laufs; beim neuen Index ohne anderen Workflow keiner – dann die Schritte des bisherigen. */
+    const workflow = stand === 'index' ? indexWorkflow(z) : neustart(z) ? neustartWorkflow(z) : workflowVon(z);
+    const funktionen =
+      stand === 'index' && !workflow
+        ? (indexLauf?.steps ?? []).map((s) => s.roleName)
+        : (workflow?.steps ?? []).map((s) => s.roleName);
+    const gewerk = vorhanden && !z.abgleich.aenderungen.some((a) => a.feld === 'gewerk') ? vorhanden.gewerk : z.doc.gewerk;
+    const ergebnis = schritteOhnePerson(funktionen, gewerk, kontakte, rollen);
+    return ergebnis.anzahl > 0 ? ergebnis : null;
+  };
+  const ohnePersonText = (o: { anzahl: number; funktionen: string[] }) =>
+    `${o.anzahl} ${o.anzahl === 1 ? 'Schritt' : 'Schritte'} ohne Person (${o.funktionen.join(', ')})`;
+  /** Alle Hinweise einer Zeile – samt „Schritte ohne Person“ für den gewählten Workflow. */
+  const hinweiseVon = (z: Zeile): string[] => {
+    const o = ohnePerson(z);
+    return o ? [...z.hinweise, ohnePersonText(o)] : z.hinweise;
+  };
 
   const lies = async (f: File) => {
     setFehler('');
     setVorschau([]);
+    setGewaehlt(new Set());
+    setOhneNeustart(new Set());
+    setNurHinweise(false);
+    setTabelle(null);
     setDatei(f.name);
     try {
       const tabellen = await tabelleLesen(f);
-      const tabelle = tabellen.find((t) => t.zeilen.length > 1) ?? tabellen[0];
-      if (!tabelle || tabelle.zeilen.length < 2) {
+      const gelesen = tabellen.find((t) => t.zeilen.length > 1) ?? tabellen[0];
+      if (!gelesen || gelesen.zeilen.length < 2) {
         setFehler('Die Datei enthält keine Datenzeilen.');
         return;
       }
-      const [kopf, ...zeilen] = tabelle.zeilen;
-      const spalten = spaltenZuordnen(kopf, SPALTEN);
+      const t: Tabelle = {
+        zeilen: gelesen.zeilen,
+        nummern: gelesen.zeilenNummern,
+        kopfIndex: kopfzeileFinden(gelesen.zeilen, SPALTEN, gemerkt),
+      };
+      setTabelle(t);
+      auswerten(t, gemerkt);
+    } catch (e) {
+      setFehler(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
+    }
+  };
+
+  /** Nummer einer Zeile der Tabelle in der Datei. */
+  const zeilenNummer = (t: Tabelle, i: number) => t.nummern?.[i] ?? i + 1;
+
+  /** Die Vorschau aus der gelesenen Tabelle – nach dem Lesen und nach „Spalten zuordnen“. */
+  const auswerten = (t: Tabelle, zuordnung: GemerkteSpalten) => {
+    setFehler('');
+    setVorschau([]);
+    setGewaehlt(new Set());
+    setOhneNeustart(new Set());
+    setNurHinweise(false);
+    try {
+      const kopf = t.zeilen[t.kopfIndex] ?? [];
+      const zeilen = t.zeilen.slice(t.kopfIndex + 1);
+      const spalten = spaltenZuordnen(kopf, SPALTEN, zuordnung);
       if (spalten.nummer === undefined && spalten.titel === undefined) {
         setFehler(
-          `Weder „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften: ${kopf.join(', ') || '(keine)'}`,
+          `Weder „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}): ${
+            kopf.filter((k) => k.trim()).join(', ') || '(keine)'
+          } – ordnen Sie die Spalten über „Spalten zuordnen …“ zu.`,
         );
+        return;
+      }
+      if (zeilen.length === 0) {
+        setFehler(`Unter den Spaltenüberschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}) stehen keine Datenzeilen.`);
         return;
       }
 
       const wert = (zeile: string[], feld: string) =>
         spalten[feld] !== undefined ? (zeile[spalten[feld]] ?? '').trim() : '';
+      // Zeilen ohne Codierung und Titel entfallen
+      const mitInhalt = zeilen.filter((zeile) => wert(zeile, 'nummer') || wert(zeile, 'titel'));
 
       // Pakete und Verzeichnisse dürfen in derselben Datei stehen, die sie nennt
-      const inDatei = zeilen.map((zeile) => ({
-        kind: artLesen(wert(zeile, 'art')),
+      const inDatei = mitInhalt.map((zeile) => ({
+        kind: artLesen(wert(zeile, 'art')).kind,
         nummer: wert(zeile, 'nummer'),
         titel: wert(zeile, 'titel'),
       }));
       const bekannt = (kind: DocumentKind, name: string) =>
         vorhandene.some((d) => d.kind === kind && heisst(d, name)) ||
         inDatei.some((e) => e.kind === kind && heisst(e, name));
+      /** Schlüssel einer Zeile, um Wiederholungen in der Datei zu erkennen – Codierung, sonst Titel. */
+      const dateiSchluessel = (e: { kind: DocumentKind; nummer: string; titel: string }) =>
+        `${e.kind === 'paket' ? 'paket' : 'eintrag'}:${codierungSchluessel(e.nummer) || `titel:${e.titel.trim().toLowerCase()}`}`;
+      /**
+       * Nennt die Datei eine Codierung mehrfach, gilt die Zeile mit dem höchsten Index
+       * (hoechsterIndex); lassen sich die Indizes nicht vergleichen, die erste.
+       */
+      const zeilenJeSchluessel = new Map<string, number[]>();
+      inDatei.forEach((e, i) => {
+        const k = dateiSchluessel(e);
+        zeilenJeSchluessel.set(k, [...(zeilenJeSchluessel.get(k) ?? []), i]);
+      });
+      const geltend = new Map<string, { stelle: number; nachIndex: boolean }>();
+      for (const [k, stellen] of zeilenJeSchluessel) {
+        if (stellen.length < 2) continue;
+        const hoechster = hoechsterIndex(stellen.map((i) => wert(mitInhalt[i], 'index')));
+        geltend.set(k, hoechster === null ? { stelle: stellen[0], nachIndex: false } : { stelle: stellen[hoechster], nachIndex: true });
+      }
+      // Mehrfach vergebene Codierungen im Bestand: einmal gruppiert statt je Zeile über alle Einträge
+      const gleicheCodierungVon = codierungsGruppen(vorhandene);
 
-      const ergebnis: Zeile[] = zeilen.map((zeile) => {
-        const art = artLesen(wert(zeile, 'art'));
+      const ergebnis: Zeile[] = mitInhalt.map((zeile, i) => {
+        const artRoh = wert(zeile, 'art');
+        const { kind: art, bekannt: artBekannt } = artLesen(artRoh);
         const nummer = wert(zeile, 'nummer');
         const parentNummer = wert(zeile, 'parent');
         const paketName = wert(zeile, 'paket');
         const workflow = wert(zeile, 'workflow');
+        const gewerkRoh = wert(zeile, 'gewerk');
         const hinweise: string[] = [];
 
-        if (vorhandene.some((d) => d.nummer && d.nummer === nummer)) {
-          hinweise.push('Eintrag mit dieser Bezeichnung ist bereits vorhanden');
+        if (!artBekannt) hinweise.push(`Art „${artRoh}“ unbekannt – als Plan gelesen`);
+        if (gewerkRoh && !gewerke.some((g) => gleichesGewerk(g, gewerkRoh))) {
+          hinweise.push(`Gewerk „${gewerkRoh}“ im Projekt unbekannt`);
         }
-        if (nummer && inDatei.filter((e) => e.nummer === nummer).length > 1) {
-          hinweise.push('Bezeichnung kommt in der Datei mehrfach vor');
+        /** Datum der Spalte – ein unlesbares oder ungültiges wird nicht übernommen. */
+        const datum = (feld: string, label: string): string | null => {
+          const roh = wert(zeile, feld);
+          const gelesen = datumPruefen(roh);
+          if (gelesen.fehler) {
+            hinweise.push(`${label} „${roh}“ ${gelesen.fehler === 'ungueltig' ? 'ungültig' : 'nicht lesbar'} – nicht übernommen`);
+          }
+          return gelesen.datum;
+        };
+        const eingangSoll = datum('eingangSoll', 'Eingang Soll');
+        const ausgabe = art === 'verzeichnis' ? datum('datum', 'Datum Ausgabe') : null;
+
+        const eintrag: ZeilenEintrag = {
+          kind: art,
+          nummer,
+          titel: wert(zeile, 'titel'),
+          index: wert(zeile, 'index'),
+          // In der Schreibweise der Gewerkeliste: „lst“ wird „LST“
+          gewerk: gewerkWieInListe(gewerke, gewerkRoh),
+          planungsphase: wert(zeile, 'planungsphase'),
+          eingangSoll,
+          datum: ausgabe,
+        };
+        const abgleich = zeileAbgleichen(eintrag, vorhandene, data.runs);
+        hinweise.push(...abgleich.hinweise);
+        // Neue Ausgabe eines gebündelten Verzeichnisses: Seine mitlaufenden Pläne gehen mit (wie im Dialog „Neue Ausgabe“)
+        if (abgleich.stand === 'index' && abgleich.vorhanden?.kind === 'verzeichnis') {
+          const verzeichnisId = abgleich.vorhanden.id;
+          const n = vorhandene.filter(
+            (d) => d.kind === 'plan' && d.parentId === verzeichnisId && !hatEigenenPlanlauf(d, vorhandene),
+          ).length;
+          if (n > 0) {
+            hinweise.push(
+              `${n === 1 ? '1 mitlaufender Plan übernimmt' : `${n} mitlaufende Pläne übernehmen`} das Eingang Soll der neuen Ausgabe`,
+            );
+          }
         }
-        if (parentNummer && art !== 'plan') hinweise.push('nur Pläne können einem Planverzeichnis zugeordnet werden');
-        if (paketName && !bekannt('paket', paketName)) hinweise.push(`Planpaket „${paketName}“ wird angelegt`);
-        if (art === 'plan' && parentNummer) {
-          const eltern = vorhandenesVerzeichnis(parentNummer);
-          if (!bekannt('verzeichnis', parentNummer)) {
-            hinweise.push(`Planverzeichnis „${parentNummer}“ wird angelegt`);
-          } else if (eltern && verzeichnisGebuendelt(eltern) && !hatLauf(eltern.id)) {
-            hinweise.push(`Planverzeichnis „${parentNummer}“ startet seinen Planlauf`);
+        if (abgleich.vorhanden && gleicheCodierungVon(abgleich.vorhanden).length > 0) {
+          hinweise.push(`Codierung in KaPlan mehrfach vergeben – abgeglichen mit „${abgleich.vorhanden.titel}“`);
+        }
+
+        // Eine Codierung, die die Datei mehrfach nennt, wird nur aus der geltenden Zeile übernommen
+        const mehrfach = geltend.get(dateiSchluessel(inDatei[i]));
+        const wiederholt = Boolean(mehrfach && mehrfach.stelle !== i);
+        const geltendeZeile = mehrfach
+          ? mehrfach.nachIndex
+            ? `die Zeile mit dem höchsten ${INDEX_LABEL[art]} (${wert(mitInhalt[mehrfach.stelle], 'index') || 'ohne'})`
+            : 'die erste Zeile – die Angaben zu Index bzw. Ausgabe lassen sich nicht vergleichen'
+          : '';
+        if (mehrfach) {
+          hinweise.push(
+            wiederholt
+              ? `Codierung kommt in der Datei mehrfach vor – übernommen wird ${geltendeZeile}`
+              : `Codierung kommt in der Datei mehrfach vor – diese Zeile gilt (${mehrfach.nachIndex ? `höchster ${INDEX_LABEL[art]}` : 'die erste'})`,
+          );
+        }
+
+        if (abgleich.stand === 'neu') {
+          if (parentNummer && art !== 'plan') hinweise.push('nur Pläne können einem Planverzeichnis zugeordnet werden');
+          if (paketName && !bekannt('paket', paketName)) hinweise.push(`Planpaket „${paketName}“ wird angelegt`);
+          if (art === 'plan' && parentNummer) {
+            const eltern = vorhandenesVerzeichnis(parentNummer);
+            if (!bekannt('verzeichnis', parentNummer)) {
+              hinweise.push(`Planverzeichnis „${parentNummer}“ wird angelegt`);
+            } else if (eltern && verzeichnisGebuendelt(eltern) && !hatLauf(eltern.id)) {
+              hinweise.push(`Planverzeichnis „${parentNummer}“ startet seinen Planlauf`);
+            }
           }
         }
 
         const vorlage = workflow
           ? vorlagen.find((t) => t.name.trim().toLowerCase() === workflow.toLowerCase())
           : undefined;
-        if (workflow && !vorlage) {
+        if (workflow && !vorlage && abgleich.stand !== 'gleich') {
           hinweise.push(`Workflow „${workflow}“ ist nicht hinterlegt – es gilt der im Dialog gewählte`);
         }
 
+        const waehlbar = abgleich.stand !== 'gleich' && !wiederholt;
         return {
+          wiederholung: wiederholt ? `Wiederholung in der Datei – übernommen wird ${geltendeZeile}` : null,
           doc: {
             projectId: project.id,
             kind: art,
             nummer,
-            titel: wert(zeile, 'titel') || nummer,
-            index: wert(zeile, 'index'),
-            gewerk: wert(zeile, 'gewerk'),
-            planungsphase: wert(zeile, 'planungsphase'),
-            eingangSoll: datumLesen(wert(zeile, 'eingangSoll')),
-            datum: art === 'verzeichnis' ? datumLesen(wert(zeile, 'datum')) : null,
+            titel: eintrag.titel || nummer,
+            index: eintrag.index,
+            gewerk: eintrag.gewerk,
+            planungsphase: eintrag.planungsphase,
+            eingangSoll,
+            datum: ausgabe,
             bemerkung: wert(zeile, 'bemerkung'),
           },
+          eintrag,
           parentNummer: art === 'plan' ? parentNummer : '',
           paketName: art === 'paket' ? '' : paketName,
           workflow,
           workflowId: vorlage?.id ?? null,
-          hinweis: hinweise.join('; '),
+          hinweise,
+          abgleich,
+          waehlbar,
+          vorgewaehlt: waehlbar && !abgleich.aelterStand,
         };
       });
 
-      setVorschau(ergebnis.filter((e) => e.doc.nummer || e.doc.titel));
+      setVorschau(ergebnis);
+      setGewaehlt(new Set(ergebnis.flatMap((z, i) => (z.vorgewaehlt ? [i] : []))));
     } catch (e) {
       setFehler(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
     }
   };
 
+  /**
+   * Eingang Soll des neuen Index: das der Zeile; ohne Angabe das bisherige,
+   * solange es nicht zurückliegt – sonst wäre der neue Lauf sofort überfällig
+   * (wie im Dialog „Neuer Index“), dann Termine ab heute.
+   */
+  const neuerIndexEingang = (z: Zeile): string | null => {
+    const bisher = z.abgleich.vorhanden?.eingangSoll ?? null;
+    return z.eintrag.eingangSoll ?? (bisher && bisher >= today() ? bisher : null);
+  };
+
   const uebernehmen = () => {
+    const auswahl = vorschau.filter((z, i) => z.waehlbar && gewaehlt.has(i));
+    const neueZeilen = auswahl.filter((z) => z.abgleich.stand === 'neu');
     // Erst die übergeordneten Einträge, damit die Zuordnung greifen kann
-    const reihenfolge = [...vorschau].sort((a, b) => (a.parentNummer ? 1 : 0) - (b.parentNummer ? 1 : 0));
-    /** Neu angelegter Eintrag je Zeile – die Codierung kann fehlen oder doppelt sein. */
+    const reihenfolge = [...neueZeilen].sort((a, b) => (a.parentNummer ? 1 : 0) - (b.parentNummer ? 1 : 0));
+    /** Neu angelegter Eintrag je Zeile – die Codierung kann fehlen. */
     const ids = new Map<Zeile, string>();
     /** In diesem Import angelegte Einträge – auffindbar über Codierung und Titel. */
     const neue: { id: string; kind: DocumentKind; nummer: string; titel: string }[] = [];
@@ -205,33 +480,45 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
     // Ein fehlendes Verzeichnis übernimmt das früheste Eingang Soll der Pläne,
     // die es nennen – sein Planlauf trägt deren Eingang.
+    // Schlüssel wie bei heisst – „NK-X-PLV-1“ und „nk-x-plv-1“ meinen dasselbe Verzeichnis.
     const eingangVon = new Map<string, string>();
-    for (const z of vorschau) {
+    for (const z of neueZeilen) {
       if (!z.parentNummer || !z.doc.eingangSoll) continue;
-      const bisher = eingangVon.get(z.parentNummer);
-      if (!bisher || z.doc.eingangSoll < bisher) eingangVon.set(z.parentNummer, z.doc.eingangSoll);
+      const schluessel = codierungSchluessel(z.parentNummer);
+      const bisher = eingangVon.get(schluessel);
+      if (!bisher || z.doc.eingangSoll < bisher) eingangVon.set(schluessel, z.doc.eingangSoll);
     }
 
     let ergaenzt = 0;
     const gestartet = new Set<string>();
+    /** Gestartete Läufe mit Schritten ohne Person – für die Abschlussmeldung. */
+    const luecken: string[] = [];
     /** Startet den Planlauf eines Eintrags nach dem Workflow seiner Zeile – je Eintrag einmal. */
     const laufStarten = (
       documentId: string,
       eintrag: { kind: DocumentKind; nummer: string; titel: string; index: string; gewerk: string },
       workflow: ProcessTemplate | undefined,
+      bemerkung?: string,
     ) => {
       if (!workflow || gestartet.has(documentId)) return;
       gestartet.add(documentId);
-      addRun(
-        planlaufAusWorkflow(
-          workflow,
-          { ...eintrag, projectId: project.id, documentId },
-          kontakte,
-          rollen,
-          today(),
-          () => newId('rs'),
-        ),
+      const roh = planlaufAusWorkflow(
+        workflow,
+        { ...eintrag, projectId: project.id, documentId },
+        kontakte,
+        rollen,
+        today(),
+        () => newId('rs'),
       );
+      const lauf = bemerkung ? { ...roh, bemerkung } : roh;
+      const ohne = schritteOhnePerson(
+        lauf.steps.filter((s) => !(s.contactManuell && s.contactId)).map((s) => s.roleName),
+        eintrag.gewerk,
+        kontakte,
+        rollen,
+      );
+      if (ohne.anzahl > 0) luecken.push(eintrag.nummer || eintrag.titel);
+      addRun(lauf);
     };
     /** Legt ein in der Liste genanntes, aber noch unbekanntes Paket bzw.
      *  Verzeichnis an, damit die Zuordnung nicht verloren geht. Ein neues
@@ -257,7 +544,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         index: '',
         gewerk,
         planungsphase: '',
-        eingangSoll: kind === 'verzeichnis' ? (eingangVon.get(name) ?? null) : null,
+        eingangSoll: kind === 'verzeichnis' ? (eingangVon.get(codierungSchluessel(name)) ?? null) : null,
         datum: null,
         bemerkung: 'beim Import angelegt',
       };
@@ -292,19 +579,254 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       laufStarten(eigeneId, z.doc, workflowVon(z));
     }
 
-    const teile = [`${vorschau.length} Einträge übernommen`];
+    // Neuer Index bzw. neue Ausgabe (unten): Ein neuer Index mitlaufender Pläne eines
+    // Verzeichnisses mit neuer Ausgabe geht mit der Ausgabe – wie im Dialog „Neue Ausgabe“
+    // (neuerIndexStarten vermerkt die Pläne im Protokoll des bisherigen Laufs)
+    const mitIndex = auswahl.filter((z) => z.abgleich.stand === 'index');
+    const neueAusgabe = new Set(mitIndex.map((z) => z.abgleich.vorhanden!.id));
+    const planIndexMitAusgabe = new Map<string, Record<string, string>>();
+
+    // Vorhandene Einträge: geänderte Stammdaten übernehmen, einen fehlenden Planlauf starten
+    const geaendert = auswahl.filter((z) => z.abgleich.stand === 'aendern');
+    for (const z of geaendert) {
+      const doc = z.abgleich.vorhanden!;
+      let aenderungen = z.abgleich.aenderungen;
+      const indexAenderung = aenderungen.find((a) => a.feld === 'index');
+      if (
+        indexAenderung &&
+        doc.kind === 'plan' &&
+        doc.parentId &&
+        neueAusgabe.has(doc.parentId) &&
+        !hatEigenenPlanlauf(doc, data.documents)
+      ) {
+        planIndexMitAusgabe.set(doc.parentId, { ...planIndexMitAusgabe.get(doc.parentId), [doc.id]: z.eintrag.index.trim() });
+        aenderungen = aenderungen.filter((a) => a !== indexAenderung);
+      }
+      const patch = aenderungenAlsEintrag(aenderungen, z.eintrag);
+      // Ersatzlos abgebrochen, neuer Index: Der abgebrochene Lauf behält das Eingang Soll seines Index
+      // (Terminnachweis, wie beim neuen Index), dann startet der neue Planlauf
+      const abgebrochen = neustart(z) ? z.abgleich.abgebrochenerLauf : undefined;
+      if (abgebrochen && abgebrochen.eingangSollFest === undefined && 'eingangSoll' in patch) {
+        updateRun(abgebrochen.id, { eingangSollFest: doc.eingangSoll ?? null });
+      }
+      if (Object.keys(patch).length > 0) updateDocument(doc.id, patch);
+      if (z.abgleich.laufStarten) laufStarten(doc.id, { ...doc, ...patch }, workflowVon(z));
+      if (abgebrochen) {
+        const vorher = (doc.index ?? '').trim();
+        laufStarten(
+          doc.id,
+          { ...doc, ...patch },
+          neustartWorkflow(z),
+          `Neuer Planlauf mit ${INDEX_LABEL[doc.kind]} ${z.eintrag.index.trim()} laut Planliste „${datei}“ – „${abgebrochen.name}“${
+            vorher ? ` (${INDEX_LABEL[doc.kind]} ${vorher})` : ''
+          } war ersatzlos abgebrochen`,
+        );
+      }
+    }
+
+    // Neuer Index bzw. neue Ausgabe: neuer Planlauf wie über „Neuer Index …“
+    let indexGestartet = 0;
+    for (const z of mitIndex) {
+      const doc = z.abgleich.vorhanden!;
+      const run = z.abgleich.indexLauf!;
+      const patch = aenderungenAlsEintrag(
+        z.abgleich.aenderungen.filter((a) => a.feld !== 'eingangSoll'),
+        z.eintrag,
+      );
+      const gewerk = patch.gewerk ?? doc.gewerk;
+      const wf = indexWorkflow(z);
+      const ablauf = wf
+        ? {
+            templateId: wf.id,
+            templateName: wf.name,
+            steps: laufSchritteAusVorlage(
+              wf,
+              vorlagenSchritte(wf, newId),
+              (rolle) => kontaktFuerRolleUndGewerk(kontakte, rollen, rolle, gewerk),
+              () => newId('rs'),
+            ),
+          }
+        : undefined;
+      const id = neuerIndexStarten(run.id, {
+        index: z.eintrag.index,
+        grund: `${indexWorte(doc).neu} laut Planliste „${datei}“`,
+        eingangSoll: neuerIndexEingang(z),
+        ablauf,
+        eintrag: patch,
+        plaene: planIndexMitAusgabe.get(doc.id),
+      });
+      if (!id) continue;
+      indexGestartet += 1;
+      if (ohnePerson(z)) luecken.push(doc.nummer || doc.titel);
+    }
+
+    const teile: string[] = [];
+    if (neueZeilen.length > 0) teile.push(`${eintraege(neueZeilen.length)} angelegt`);
+    if (geaendert.length > 0) teile.push(`${geaendert.length} geändert`);
+    if (indexGestartet > 0) {
+      const art = new Set(mitIndex.map((z) => z.abgleich.vorhanden!.kind));
+      teile.push(
+        `${indexGestartet} mit ${
+          art.size > 1 ? 'neuem Index bzw. neuer Ausgabe' : art.has('verzeichnis') ? 'neuer Ausgabe' : 'neuem Index'
+        }`,
+      );
+    }
     if (ergaenzt > 0) teile.push(`${ergaenzt} Paket(e)/Verzeichnis(se) ergänzt`);
-    if (gestartet.size > 0) teile.push(`${gestartet.size} Planläufe gestartet`);
-    toast(`${teile.join(', ')}.`);
+    const laeufe = gestartet.size + indexGestartet;
+    if (laeufe > 0) teile.push(`${laeufe} ${laeufe === 1 ? 'Planlauf' : 'Planläufe'} gestartet`);
+    const lueckenText =
+      luecken.length > 0
+        ? ` ${luecken.length === 1 ? 'Einer' : luecken.length} davon mit Schritten ohne Person: ${luecken
+            .slice(0, 3)
+            .join(', ')}${luecken.length > 3 ? ' …' : ''}.`
+        : '';
+    toast(`${teile.join(', ') || 'Nichts übernommen'}.${lueckenText}`);
     onClose();
   };
 
-  const mitHinweis = vorschau.filter((v) => v.hinweis).length;
+  const sichtbar = vorschau.flatMap((z, i) => (!nurHinweise || hinweiseVon(z).length > 0 ? [{ z, i }] : []));
+  const mitHinweis = vorschau.filter((z) => hinweiseVon(z).length > 0).length;
+  const anzahlGewaehlt = vorschau.filter((z, i) => z.waehlbar && gewaehlt.has(i)).length;
+  const waehlbarSichtbar = sichtbar.filter(({ z }) => z.waehlbar).map(({ i }) => i);
+  const alleSichtbarenGewaehlt = waehlbarSichtbar.length > 0 && waehlbarSichtbar.every((i) => gewaehlt.has(i));
+  const umschalten = (stellen: number[], an: boolean) =>
+    setGewaehlt((alt) => {
+      const neu = new Set(alt);
+      for (const i of stellen) {
+        if (an) neu.add(i);
+        else neu.delete(i);
+      }
+      return neu;
+    });
+  /** Zeilen je Stand – Wiederholungen einer Codierung der Datei zählen für sich. */
+  const wiederholt = (z: Zeile) => !z.waehlbar && z.abgleich.stand !== 'gleich';
+  const zaehle = (stand: ZeilenAbgleich['stand']) =>
+    vorschau.filter((z) => z.abgleich.stand === stand && !wiederholt(z)).length;
+  const stands = [
+    { n: zaehle('neu'), text: 'neu' },
+    { n: zaehle('aendern'), text: 'ändern' },
+    { n: zaehle('index'), text: 'mit neuem Index bzw. neuer Ausgabe' },
+    { n: zaehle('gleich'), text: 'unverändert' },
+    { n: vorschau.filter(wiederholt).length, text: 'doppelt in der Datei' },
+  ].filter((s) => s.n > 0);
+
+  // Spalten der gelesenen Kopfzeile, die kein Feld treffen – die Vorschau nennt sie
+  const kopfDerTabelle = tabelle ? (tabelle.zeilen[tabelle.kopfIndex] ?? []) : [];
+  const nichtErkannt = tabelle ? nichtZugeordnet(kopfDerTabelle, spaltenZuordnen(kopfDerTabelle, SPALTEN, gemerkt)) : [];
+  /** „Spalten zuordnen“ übernommen: merken (je Projekt) und die Vorschau neu bilden. */
+  const zuordnungUebernehmen = (ergebnis: { kopfIndex: number; gemerkt: GemerkteSpalten }) => {
+    setZuordnen(false);
+    if (JSON.stringify(ergebnis.gemerkt) !== JSON.stringify(gemerkt)) {
+      setGemerkt(ergebnis.gemerkt);
+      updateProject(project.id, {
+        importSpalten: {
+          ...project.importSpalten,
+          plaene: Object.keys(ergebnis.gemerkt).length > 0 ? ergebnis.gemerkt : undefined,
+        },
+      });
+    }
+    if (tabelle) {
+      const t = { ...tabelle, kopfIndex: ergebnis.kopfIndex };
+      setTabelle(t);
+      auswerten(t, ergebnis.gemerkt);
+    }
+  };
+
+  /** Zelle „Abgleich“: Stand der Zeile und was sich ändert. */
+  const abgleichZelle = (z: Zeile) => {
+    const { stand, vorhanden, aenderungen, indexLauf, laufStarten } = z.abgleich;
+    if (stand === 'neu') return <Badge ton="blue">neu</Badge>;
+    if (stand === 'gleich') {
+      return (
+        <>
+          <Badge>unverändert</Badge>
+          {vorhanden ? <div className="tertiary small">schon in der Planliste</div> : null}
+        </>
+      );
+    }
+    const label = vorhanden ? INDEX_LABEL[vorhanden.kind] : 'Index';
+    const eingang = neuerIndexEingang(z);
+    const abgebrochen = z.abgleich.abgebrochenerLauf;
+    return (
+      <>
+        <Badge ton={stand === 'index' ? 'purple' : 'orange'}>
+          {stand === 'index' ? indexWorte(vorhanden).neuKlein : 'ändert'}
+        </Badge>
+        {z.abgleich.aelterStand ? <div className="tertiary small">älterer Stand – nicht vorgewählt</div> : null}
+        <div className="small" style={{ marginTop: 4 }}>
+          {stand === 'index' ? (
+            <div>
+              {label} {(vorhanden?.index ?? '').trim() || 'ohne'} → {z.eintrag.index.trim()} – neuer Planlauf
+              {indexLauf?.status === 'laufend' ? ', der laufende wird abgebrochen' : ', der bisherige bleibt abgeschlossen'}
+            </div>
+          ) : null}
+          {aenderungen
+            .filter((a) => stand !== 'index' || a.feld !== 'eingangSoll')
+            .map((a) => (
+              <div key={a.feld}>
+                {a.label}: {a.alt} → {a.neu}
+              </div>
+            ))}
+          {stand === 'index' ? (
+            <div>Eingang Soll des neuen Planlaufs: {eingang ? formatDate(eingang) : 'ohne – Termine ab heute'}</div>
+          ) : null}
+          {laufStarten ? <div>Planlauf startet</div> : null}
+        </div>
+        {abgebrochen ? (
+          <label className="checkbox small" style={{ marginTop: 4 }}>
+            <input
+              type="checkbox"
+              checked={neustart(z)}
+              onChange={(e) =>
+                setOhneNeustart((alt) => {
+                  const neu = new Set(alt);
+                  if (e.target.checked) neu.delete(z);
+                  else neu.add(z);
+                  return neu;
+                })
+              }
+            />
+            <span>
+              Neuen Planlauf starten
+              <span className="tertiary"> – der bisherige wurde ersatzlos abgebrochen; ohne Haken gilt nur der {label}</span>
+            </span>
+          </label>
+        ) : null}
+      </>
+    );
+  };
+
+  /** Zelle „Workflow“: nach dem Stand der Zeile. */
+  const workflowZelle = (z: Zeile) => {
+    const { stand, indexLauf, laufStarten } = z.abgleich;
+    if (stand === 'index') {
+      const wf = indexWorkflow(z);
+      return wf ? wf.name : `wie bisher: ${indexLauf?.templateName ?? '–'}`;
+    }
+    if (neustart(z)) return neustartWorkflow(z)?.name ?? '–';
+    const startet = stand === 'neu' ? laufArt(z) : laufStarten ? 'eigen' : 'kein';
+    if (stand === 'neu' && startet === 'mit') {
+      return (
+        <>
+          läuft im Verzeichnis mit
+          {z.parentNummer ? <div className="tertiary small">untergeordnet: {z.parentNummer}</div> : null}
+        </>
+      );
+    }
+    if (startet !== 'eigen') return '–';
+    return (
+      <>
+        {workflowVon(z)?.name ?? '–'}
+        {!vorlagen.some((t) => t.id === z.workflowId) ? <span className="tertiary small"> (gewählter Workflow)</span> : null}
+        {z.parentNummer ? <div className="tertiary small">untergeordnet: {z.parentNummer}</div> : null}
+      </>
+    );
+  };
 
   return (
     <Modal
       titel="Pläne aus Excel einlesen"
-      sub="Erste Zeile als Spaltenüberschriften; .xlsx oder .csv"
+      sub="Spaltenüberschriften in einer der ersten 15 Zeilen; .xlsx oder .csv"
       wide
       onClose={onClose}
       footer={
@@ -320,9 +842,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             type="button"
             className="btn btn-primary"
             onClick={uebernehmen}
-            disabled={vorschau.length === 0 || !standard}
+            disabled={anzahlGewaehlt === 0 || !standard}
           >
-            {vorschau.length > 0 ? `${vorschau.length} Einträge übernehmen` : 'Übernehmen'}
+            {anzahlGewaehlt > 0 ? `${eintraege(anzahlGewaehlt)} übernehmen` : 'Übernehmen'}
           </button>
         </>
       }
@@ -378,26 +900,57 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           </Callout>
         ) : null}
 
+        {tabelle ? (
+          <div className="row-between wrap" style={{ gap: 10 }}>
+            <span className="small muted min-w-0">
+              Überschriften aus Zeile {zeilenNummer(tabelle, tabelle.kopfIndex)}
+              {nichtErkannt.length > 0 ? (
+                <>
+                  {' '}
+                  · Nicht erkannte Spalten (nicht übernommen): <strong>{nichtErkannt.join(', ')}</strong>
+                </>
+              ) : (
+                ' · alle Spalten erkannt'
+              )}
+            </span>
+            <button type="button" className="btn btn-sm" onClick={() => setZuordnen(true)}>
+              Spalten zuordnen …
+            </button>
+          </div>
+        ) : null}
+        {zuordnen && tabelle ? (
+          <SpaltenZuordnen
+            zeilen={tabelle.zeilen}
+            zeilenNummern={tabelle.nummern}
+            kopfIndex={tabelle.kopfIndex}
+            felder={SPALTEN}
+            gemerkt={gemerkt}
+            pflicht={{ felder: ['nummer', 'titel'], text: 'Ordnen Sie „Plancodierung / Name“ oder „Titel“ einer Spalte zu.' }}
+            onUebernehmen={zuordnungUebernehmen}
+            onClose={() => setZuordnen(false)}
+          />
+        ) : null}
+
         <Field
           label="Workflow für Einträge ohne Angabe"
-          hint="Jeder Plan und jedes Planverzeichnis mit eigenem Planlauf startet ihn beim Import – nach dem Workflow aus der Spalte „Workflow“, sonst nach diesem."
+          hint="Jeder neue Plan und jedes neue Planverzeichnis mit eigenem Planlauf startet ihn beim Import – nach dem Workflow aus der Spalte „Workflow“, sonst nach diesem. Vorgewählt ist der zuletzt im Projekt verwendete."
         >
-          <Select
-            value={standardId}
-            onChange={setStandardId}
-            options={vorlagen.map((t) => ({ value: t.id, label: `${t.name} (${t.steps.length} Schritte)` }))}
-          />
+          <Select value={standardId} onChange={setStandardId} options={workflowOptionen(vorlagen)} />
         </Field>
 
         {vorschau.length === 0 && !fehler ? (
           <Callout icon="i">
             Erwartete Spalten: <strong>{KOPFZEILE.join(' · ')}</strong>. In <em>Art</em> steht Plan, Planpaket
-            oder Planverzeichnis. Der Planlauf startet beim Import immer – nach dem in <em>Workflow</em>
+            oder Planverzeichnis (auch „PLV“). Der Planlauf startet beim Import immer – nach dem in <em>Workflow</em>
             genannten Workflow, sonst nach dem oben gewählten. <em>Planpaket</em> ordnet den Eintrag einem Paket zu (reines
             Ordnungsmerkmal), <em>Planverzeichnis</em> ordnet einen Plan einem Verzeichnis unter – solche Pläne
             laufen im Planlauf des Verzeichnisses mit und erhalten keinen eigenen. Noch nicht angelegte Pakete
-            und Verzeichnisse entstehen beim Import automatisch. Über <em>Vorlage</em> erhalten Sie eine Datei
-            mit genau diesen Spalten.
+            und Verzeichnisse entstehen beim Import automatisch. Eine fortgeschriebene Planliste lässt sich erneut
+            einlesen: Einträge, die es schon gibt (gleiche Codierung), werden abgeglichen – geänderte Angaben
+            übernommen, ein neuer <em>Index</em> startet einen neuen Planlauf, nichts wird doppelt angelegt. Die
+            Überschriften dürfen unter Titelzeilen stehen; Spalten mit anderen Überschriften ordnen Sie nach dem
+            Lesen über <em>Spalten zuordnen …</em> zu – KaPlan merkt sich das für dieses Projekt. Über{' '}
+            <em>Vorlage</em> erhalten Sie eine Datei mit genau diesen Spalten.
           </Callout>
         ) : null}
 
@@ -405,53 +958,102 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           <>
             {mitHinweis > 0 ? (
               <Callout ton="warn" icon="!">
-                {mitHinweis} Zeile(n) mit Hinweisen – bitte vor dem Übernehmen prüfen.
+                {mitHinweis === 1 ? 'Eine Zeile' : `${mitHinweis} Zeilen`} mit Hinweisen – bitte vor dem Übernehmen prüfen.
               </Callout>
             ) : null}
-            {/* overflow in beide Richtungen – nur „overflowY“ schnitte die Spalte „Hinweis“ bei 400 px ab */}
-            <div className="card" style={{ maxHeight: 320, overflow: 'auto' }}>
+            <div className="row-between wrap" style={{ gap: 10 }}>
+              <span className="small muted">
+                {vorschau.length} Zeilen: {stands.map((s) => `${s.n} ${s.text}`).join(' · ')}
+              </span>
+              {mitHinweis > 0 ? (
+                <label className="checkbox">
+                  <input type="checkbox" checked={nurHinweise} onChange={(e) => setNurHinweise(e.target.checked)} />
+                  Nur Zeilen mit Hinweis ({mitHinweis})
+                </label>
+              ) : null}
+            </div>
+            {/* overflow in beide Richtungen – nur „overflowY“ schnitte die Tabelle bei 400 px ab */}
+            <div className="card" style={{ maxHeight: 360, overflow: 'auto' }}>
               <table className="table">
                 <thead>
                   <tr>
+                    <th className="pli-wahl">
+                      <label className="pli-flaeche" title="Alle übernehmbaren Zeilen wählen">
+                        <input
+                          type="checkbox"
+                          className="pli-kaestchen"
+                          checked={alleSichtbarenGewaehlt}
+                          disabled={waehlbarSichtbar.length === 0}
+                          onChange={() => umschalten(waehlbarSichtbar, !alleSichtbarenGewaehlt)}
+                          aria-label="Alle übernehmbaren Zeilen wählen"
+                        />
+                      </label>
+                    </th>
                     <th>Art</th>
-                    <th>Bezeichnung / Titel</th>
+                    {/* Mindestbreiten: Sonst bräche der Abgleich („Titel: … → …“) Wort für Wort um. Die
+                        Hinweise stehen unter der Bezeichnung – als eigene Spalte lägen sie im breiten
+                        Dialog jenseits des rechten Rands. */}
+                    <th className="min-w-[220px]">Bezeichnung / Titel</th>
                     <th>Gewerk</th>
                     <th>Eingang Soll</th>
-                    <th>Workflow</th>
-                    <th>Hinweis</th>
+                    <th className="min-w-[230px]">Abgleich</th>
+                    <th className="min-w-[130px]">Workflow</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {vorschau.map((z, i) => (
-                    <tr key={i}>
-                      <td className="small muted">{DOCUMENT_KIND_LABEL[z.doc.kind]}</td>
-                      <td>
-                        <span className="num">{z.doc.nummer}</span>
-                        <div>
-                          <strong>{z.doc.titel}</strong>
-                          {z.doc.index ? <span className="tertiary small"> · {z.doc.index}</span> : null}
-                        </div>
-                      </td>
-                      <td className="small muted">{z.doc.gewerk || '–'}</td>
-                      <td className="small">{z.doc.eingangSoll ? formatDate(z.doc.eingangSoll) : '–'}</td>
-                      <td className="small muted">
-                        {laufArt(z) === 'kein'
-                          ? '–'
-                          : laufArt(z) === 'mit'
-                            ? 'läuft im Verzeichnis mit'
-                            : (workflowVon(z)?.name ?? '–')}
-                        {laufArt(z) === 'eigen' && !vorlagen.some((t) => t.id === z.workflowId) ? (
-                          <span className="tertiary small"> (gewählter Workflow)</span>
-                        ) : null}
-                        {z.parentNummer ? (
-                          <div className="tertiary small">untergeordnet: {z.parentNummer}</div>
-                        ) : null}
-                      </td>
-                      <td className="small" style={{ color: z.hinweis ? 'var(--orange-text)' : undefined }}>
-                        {z.hinweis || '–'}
-                      </td>
-                    </tr>
-                  ))}
+                  {sichtbar.map(({ z, i }) => {
+                    const hinweise = hinweiseVon(z);
+                    const titel = z.waehlbar
+                      ? `${z.doc.nummer || z.doc.titel} übernehmen`
+                      : z.abgleich.stand === 'gleich'
+                        ? 'Unverändert – nichts zu übernehmen'
+                        : (z.wiederholung ?? 'Wiederholung in der Datei');
+                    return (
+                      <tr key={i} className={z.waehlbar && gewaehlt.has(i) ? 'pli-gewaehlt' : undefined}>
+                        <td className="pli-wahl">
+                          <label className="pli-flaeche" title={titel}>
+                            <input
+                              type="checkbox"
+                              className="pli-kaestchen"
+                              checked={z.waehlbar && gewaehlt.has(i)}
+                              disabled={!z.waehlbar}
+                              onChange={(e) => umschalten([i], e.target.checked)}
+                              aria-label={titel}
+                            />
+                          </label>
+                        </td>
+                        <td className="small muted">{DOCUMENT_KIND_LABEL[z.doc.kind]}</td>
+                        <td>
+                          <span className="num">{z.doc.nummer}</span>
+                          <div>
+                            <strong>{z.doc.titel}</strong>
+                            {z.doc.index ? (
+                              <span className="tertiary small">
+                                {' '}
+                                · {INDEX_LABEL[z.doc.kind]} {z.doc.index}
+                              </span>
+                            ) : null}
+                          </div>
+                          {hinweise.length > 0 ? (
+                            <ul className="mt-1 grid gap-0.5 text-[12px] text-orange-text" aria-label="Hinweise">
+                              {hinweise.map((h) => (
+                                <li key={h} className="flex items-start gap-1.5">
+                                  <span className="mt-px shrink-0">
+                                    <Icon name="warnung" size={12} />
+                                  </span>
+                                  <span className="min-w-0">{h}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
+                        </td>
+                        <td className="small muted">{z.doc.gewerk || '–'}</td>
+                        <td className="small">{z.doc.eingangSoll ? formatDate(z.doc.eingangSoll) : '–'}</td>
+                        <td>{abgleichZelle(z)}</td>
+                        <td className="small muted">{workflowZelle(z)}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

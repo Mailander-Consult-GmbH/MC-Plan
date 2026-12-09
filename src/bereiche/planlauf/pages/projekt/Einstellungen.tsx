@@ -1,5 +1,5 @@
 /**
- * Projekteinstellungen: Projektdaten, Stammdaten, Fristen und Erinnerungen, Export, Archivieren und Löschen.
+ * Projekteinstellungen: Projektdaten, Stammdaten, Fristenrechnung, E-Mails (Absender), Export, Archivieren und Löschen.
  * Die E-Mail-Vorlagen gelten für alle Projekte und stehen auf der Seite „Vorlagen“ – hier nur der Verweis.
  */
 import { useState } from 'react';
@@ -7,9 +7,10 @@ import { ArchivKnopf, useArchivierbar, useLoeschHinweis } from '../../../../geme
 import { type Project } from '../../domain/types';
 import type { Route } from '../../lib/router';
 import { useStore } from '../../store/store';
-import { formatDate } from '../../../../shared/dates';
+import { tageEinheit } from '../../domain/zaehlweise';
 import { useToast } from '../../../../shared/toast';
 import { ProjektDialog } from '../Projekte';
+import { FreieTageFeld } from '../../components/FreieTage';
 import { ExportDialog } from './ExportDialog';
 import { StammdatenKarte } from './Stammdaten';
 import {
@@ -27,7 +28,6 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
   const toast = useToast();
   const [projektDialog, setProjektDialog] = useState(false);
   const [loeschen, setLoeschen] = useState(false);
-  const [neuerFeiertag, setNeuerFeiertag] = useState('');
   const [exportOffen, setExportOffen] = useState(false);
   const loeschHinweis = useLoeschHinweis('planlauf', project.id);
   // Die Karte steht nur, wenn es etwas zu archivieren gibt (nicht archiviert, dem Register bekannt)
@@ -38,7 +38,8 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
 
   return (
     <div className="stack">
-      <Card>
+      {/* id: Ziel des Sprungs aus „Vor der Ausgabe prüfen“ im Reiter „Pflichtenheft“ */}
+      <Card id="projekt-projektdaten">
         <CardHeader
           titel="Projektdaten"
           sub="Grunddaten des Projekts"
@@ -62,67 +63,57 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
 
       <StammdatenKarte project={project} />
 
+      {/* Grundlage der Soll-Termine und der Ampel; „Fristen & Erinnerungen“ heißt die Fristenliste der Seitenleiste */}
       <Card>
-        <CardHeader titel="Fristen & Erinnerungen" sub="Grundlage der Soll-Termin-Berechnung" />
+        {/* Fristen zählen stets in Arbeitstagen (domain/zaehlweise.ts) – eine Wahl gibt es seit Fassung 20 nicht mehr */}
+        <CardHeader
+          titel="Fristenrechnung"
+          sub="Grundlage der Soll-Termine und der Ampel – Fristen zählen in Arbeitstagen (Mo–Fr ohne Feiertage und freie Tage)"
+        />
         <div className="card-pad">
           <div className="form-grid">
-            <Field label="Vorlaufzeit für Erinnerungen (Tage)" hint="Ab wann ein Schritt als „fällig“ gemeldet wird.">
+            {/* Die Vorlaufzeit zählt wie die Fristen in Arbeitstagen (zaehlweise.vorlaufVon) */}
+            <Field
+              label={`Vorlaufzeit „fällig“ (${tageEinheit()})`}
+              hint="Ein anstehender Schritt gilt als „fällig“, sobald bis zu seinem Soll höchstens so viele Arbeitstage bleiben."
+            >
               <TextInput
                 value={String(s.erinnerungVorlaufTage)}
                 onChange={(v) => setSettings({ erinnerungVorlaufTage: Number(v.replace(/\D/g, '')) || 0 })}
                 inputMode="numeric"
               />
             </Field>
-            <Field label="Fristenrechnung">
-              <label className="checkbox" style={{ paddingTop: 7 }}>
-                <input
-                  type="checkbox"
-                  checked={s.fristenInArbeitstagen}
-                  onChange={(e) => setSettings({ fristenInArbeitstagen: e.target.checked })}
-                />
-                In Arbeitstagen rechnen (Mo–Fr, ohne Feiertage)
-              </label>
-            </Field>
-            <Field label="Absendername" hint="wird als {{absender}} in E-Mails eingesetzt">
-              <TextInput value={s.absenderName} onChange={(v) => setSettings({ absenderName: v })} />
-            </Field>
-            <Field label="Absender-E-Mail">
-              <TextInput value={s.absenderEmail} onChange={(v) => setSettings({ absenderEmail: v })} type="email" />
-            </Field>
-            <Field label="Feiertage" full hint="Werden bei der Fristenrechnung in Arbeitstagen übersprungen.">
-              <div className="row wrap" style={{ gap: 6, marginBottom: 8 }}>
-                {s.feiertage.length === 0 ? <span className="tertiary small">keine hinterlegt</span> : null}
-                {s.feiertage.map((f) => (
-                  <span key={f} className="badge">
-                    {formatDate(f)}
-                    <button
-                      type="button"
-                      className="btn-icon"
-                      style={{ padding: 0, marginLeft: 2 }}
-                      onClick={() => setSettings({ feiertage: s.feiertage.filter((x) => x !== f) })}
-                      aria-label="Feiertag entfernen"
-                    >
-                      <Icon name="schliessen" size={12} />
-                    </button>
-                  </span>
-                ))}
-              </div>
-              <div className="row">
-                <TextInput value={neuerFeiertag} onChange={setNeuerFeiertag} type="date" />
-                <button
-                  type="button"
-                  className="btn btn-outline"
-                  onClick={() => {
-                    if (!neuerFeiertag || s.feiertage.includes(neuerFeiertag)) return;
-                    setSettings({ feiertage: [...s.feiertage, neuerFeiertag].sort() });
-                    setNeuerFeiertag('');
-                  }}
-                >
-                  <Icon name="plus" size={14} />
-                </button>
-              </div>
+            {/* Feiertage Baden-Württembergs mit Namen, freie Zeiträume zusammengefasst (components/FreieTage.tsx) */}
+            <Field label="Feiertage und freie Tage" full hint="Werden bei der Fristenrechnung übersprungen.">
+              <FreieTageFeld project={project} />
             </Field>
           </div>
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader titel="E-Mails" sub="Absender in diesem Projekt; die Texte stehen projektübergreifend unter „Vorlagen“" />
+        <div className="card-pad stack">
+          <div className="form-grid">
+            {/* Die mitgelieferten Vorlagen enden ohne Gruß und Absender – Outlook hängt die Signatur an (domain/seed.ts) */}
+            <Field
+              label="Absendername"
+              hint="für {{absender}} in selbst angelegten Vorlagen – die mitgelieferten Vorlagen verwenden den Absender nicht mehr"
+            >
+              <TextInput value={s.absenderName} onChange={(v) => setSettings({ absenderName: v })} />
+            </Field>
+            <Field
+              label="Absender-E-Mail"
+              hint="für {{absender.email}} in selbst angelegten Vorlagen – die mitgelieferten Vorlagen verwenden den Absender nicht mehr"
+            >
+              <TextInput value={s.absenderEmail} onChange={(v) => setSettings({ absenderEmail: v })} type="email" />
+            </Field>
+          </div>
+          <Callout icon="i">
+            Die Standardtexte der E-Mails stehen unter <strong>Vorlagen</strong> in der Seitenleiste. Sie gelten
+            für alle Projekte; Absender und Fristenrechnung bleiben projektbezogen. Ihre Signatur hängt Outlook beim
+            Öffnen der E-Mail selbst an.
+          </Callout>
         </div>
       </Card>
 
@@ -140,16 +131,6 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
           <p className="small muted">
             Auswahl der Einträge nach Planpaketen gegliedert, wahlweise als Kurz- oder Langfassung – auch über „Export“ im Reiter „Planläufe“.
           </p>
-        </div>
-      </Card>
-
-      <Card>
-        <CardHeader titel="E-Mail-Texte" sub="Projektübergreifend im Reiter „Vorlagen“ gepflegt" />
-        <div className="card-pad">
-          <Callout icon="i">
-            Die Standardtexte der E-Mails stehen unter <strong>Vorlagen</strong> in der Seitenleiste. Sie gelten
-            für alle Projekte; Absender und Vorlaufzeit bleiben projektbezogen.
-          </Callout>
         </div>
       </Card>
 

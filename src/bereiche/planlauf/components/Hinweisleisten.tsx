@@ -6,8 +6,8 @@
  *  - Neuere Fassung: die gespeicherten Daten stammen aus einer neueren Fassung;
  *    nur „Seite neu laden“ – alles andere könnte den neueren Stand überschreiben.
  *  - Speicherfehler: der letzte Stand ließ sich nicht speichern (Speicher voll).
- *  - Stammdaten-Kopien: beim Laden als „… (eigene Fassung)“ behaltene, selbst
- *    geänderte Standard-Workflows – einmalig, bis zum Quittieren.
+ *  Eine Umstellung beim Laden (neue Fassung, neue Stammdaten) meldet sich hier
+ *  nicht – auf Wunsch, KaPlan ist nicht offiziell im Einsatz.
  */
 import { useState } from 'react';
 import { exportiereDaten, rohdatenHerunterladen } from '../store/storage';
@@ -17,15 +17,14 @@ import { ConfirmDialog } from '../../../shared/ui';
 import './abgleich.css';
 
 export function Hinweisleisten() {
-  const { data, ladeZustand, speicherZustand, stammdatenKopien, stammdatenHinweisQuittieren, zuruecksetzen } = useStore();
+  const { data, ladeZustand, speicherZustand, zuruecksetzen } = useStore();
   const toast = useToast();
   const [neuBeginnen, setNeuBeginnen] = useState(false);
 
   const ladefehler = ladeZustand === 'ladefehler';
   const neuereFassung = ladeZustand === 'neuere_fassung';
   const speicherfehler = ladeZustand === 'ok' && speicherZustand !== 'ok';
-  const kopien = stammdatenKopien.length > 0;
-  const leisten = ladefehler || neuereFassung || speicherfehler || kopien;
+  const leisten = ladefehler || neuereFassung || speicherfehler;
   if (!leisten && !neuBeginnen) return null;
 
   const gespeichertHerunterladen = () => {
@@ -77,22 +76,6 @@ export function Hinweisleisten() {
               <span className="ab-leiste-knoepfe">
                 <button type="button" className="btn btn-sm btn-outline" onClick={() => exportiereDaten(data)}>
                   Sicherung herunterladen
-                </button>
-              </span>
-            </div>
-          ) : null}
-          {kopien ? (
-            <div className="ab-leiste info" role="status">
-              <span className="ab-leiste-text">
-                <strong>Standard-Workflows aktualisiert.</strong>{' '}
-                {stammdatenKopien.length === 1
-                  ? 'Ein selbst geänderter Standard-Workflow wurde als Kopie behalten: '
-                  : `${stammdatenKopien.length} selbst geänderte Standard-Workflows wurden als Kopie behalten: `}
-                {stammdatenKopien.map((name) => `„${name}“`).join(', ')}.
-              </span>
-              <span className="ab-leiste-knoepfe">
-                <button type="button" className="btn btn-sm btn-outline" onClick={stammdatenHinweisQuittieren}>
-                  Verstanden
                 </button>
               </span>
             </div>

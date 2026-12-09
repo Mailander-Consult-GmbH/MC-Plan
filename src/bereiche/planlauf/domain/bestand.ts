@@ -22,6 +22,7 @@ import { protokollNachziehen } from './protokoll';
 import {
   funktionsName,
   hatEigenenPlanlauf,
+  istAktuellerLauf,
   type Antwort,
   type AppData,
   type ID,
@@ -475,13 +476,13 @@ export function eintraegeLoeschen(
     const verzeichnis = nachId.get(id)!;
     if (verzeichnis.kind !== 'verzeichnis') continue;
     const quelle = daten.runs
-      .filter((r) => r.documentId === id && r.status !== 'abgebrochen')
+      .filter((r) => r.documentId === id && istAktuellerLauf(r))
       .sort((a, b) => (a.status === 'laufend' ? 0 : 1) - (b.status === 'laufend' ? 0 : 1))[0];
     if (!quelle) continue;
     for (const plan of daten.documents) {
       if (plan.kind !== 'plan' || plan.parentId !== id || weg.has(plan.id)) continue;
       if (hatEigenenPlanlauf(plan, daten.documents)) continue;
-      if (daten.runs.some((r) => r.documentId === plan.id && r.status !== 'abgebrochen')) continue;
+      if (daten.runs.some((r) => r.documentId === plan.id && istAktuellerLauf(r))) continue;
       uebernommen.push({
         ...laufUebernehmen(
           quelle,

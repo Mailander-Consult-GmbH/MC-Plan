@@ -14,6 +14,8 @@ import {
   versandAnliegenNachName,
   type AppData,
   type EmailTemplate,
+  type PflichtenheftStandEintrag,
+  type Loeschvermerk,
   type Erinnerung,
   type ID,
   type MailRegel,
@@ -28,8 +30,10 @@ import {
 import {
   STANDARD_FASSUNG4_FINGERABDRUCK,
   STANDARD_FASSUNG5_FINGERABDRUCK,
+  STANDARD_FASSUNG7_FINGERABDRUCK,
   STANDARD_ROLLEN,
   STANDARD_TEMPLATES,
+  rueckmeldungVorlage,
   sammelVorlage,
   seedData,
   standardVorlagen,
@@ -39,9 +43,12 @@ import {
 import { eigeneKontakteSichern, recalcRun, zustaendigkeitenNachziehen } from '../domain/engine';
 import { anstehendeSchritte, istErledigt, statusAbgleichen, verfolgen } from '../domain/ablauf';
 import { basisplanFestlegen } from '../domain/simulation';
+import { pflichtenheftFassung20 } from '../domain/pflichtenheft';
 import { gliedern } from '../domain/workflowGraph';
 import { regelAnNaechste, uebergabeRegeln } from '../domain/mailRegeln';
+import { workflowStandWert } from '../domain/pflichtenheft';
 import { artAus, umbenannt } from '../../../gemeinsam/funktionskatalog';
+import { eintraegeLesen } from '../domain/plancodierung';
 import { GEWERKE_BIS_FASSUNG6, UEBERGREIFEND_BIS_FASSUNG6, funktionenAufKatalogUmstellen } from './katalogUmstellung';
 import { formatDate, today } from '../../../shared/dates';
 import { nachRaeumenSpeichern, rohkopieVorEinspielen as rohkopieAnlegen, speicherVoll, type RohkopieErgebnis } from '../../../shared/speicher';
@@ -118,15 +125,21 @@ const VOR_FASSUNG = `${KEY}.vor-fassung-`;
  */
 export type LadeZustand = 'ok' | 'ladefehler' | 'neuere_fassung';
 
+/**
+ * Ergebnis des Ladens. Eine Umstellung meldet sich nicht mit einem Hinweis –
+ * KaPlan ist nicht offiziell im Einsatz; gespeichert wird der umgestellte
+ * Stand gleich nach dem Laden.
+ */
 export interface Geladen {
   daten: AppData;
   zustand: LadeZustand;
-  /** Namen der Kopien selbst geänderter Standard-Workflows („… (eigene Fassung)“) – für einen einmaligen Hinweis. */
-  stammdatenKopien: string[];
 }
 
 export function ladeDaten(): Geladen {
-  const demo = (zustand: LadeZustand): Geladen => ({ daten: durchrechnen(seedData()), zustand, stammdatenKopien: [] });
+  const demo = (zustand: LadeZustand): Geladen => ({
+    daten: durchrechnen(seedData()),
+    zustand,
+  });
   let roh: string | null;
   try {
     roh = localStorage.getItem(KEY);
@@ -152,22 +165,23 @@ export function ladeDaten(): Geladen {
     }
   }
   try {
-    const { daten: aufbereitet, kopien } = aufbereitenMitKopien(daten);
-    return { daten: aufbereitet, zustand: 'ok', stammdatenKopien: kopien };
+    return { daten: aufbereiten(daten), zustand: 'ok' };
   } catch {
     return demo('ladefehler');
   }
 }
 
-/** Hebt einen gelesenen Bestand auf die aktuelle Fassung – beim Laden wie beim Einspielen einer Sicherung. */
-function aufbereitenMitKopien(daten: AppData): { daten: AppData; kopien: string[] } {
+/**
+ * Hebt einen gelesenen Bestand auf die aktuelle Fassung – beim Laden wie beim
+ * Einspielen einer Sicherung. Das Feld `hinweiseNachUmstellung` (Hinweisleisten
+ * nach einer Umstellung, entfallen auf Wunsch) eines zwischenzeitlichen Stands
+ * fällt dabei weg.
+ */
+function aufbereiten(roh: AppData): AppData {
+  const { hinweiseNachUmstellung: _entfallen, ...daten } = roh as AppData & { hinweiseNachUmstellung?: unknown };
   const gehoben = migriere(daten);
-  const { daten: stamm, kopien } = stammdatenAktualisieren({ ...gehoben, geloescht: gehoben.geloescht ?? [] });
-  return { daten: durchrechnen(zustaendigkeitenNachziehen(eigenerKontakt(stamm))), kopien };
-}
-
-function aufbereiten(daten: AppData): AppData {
-  return aufbereitenMitKopien(daten).daten;
+  const stamm = stammdatenAktualisieren({ ...gehoben, geloescht: gehoben.geloescht ?? [] });
+  return durchrechnen(zustaendigkeitenNachziehen(eigenerKontakt(stamm)));
 }
 
 /** Listen, die ein Bestand der aktuellen Fassung immer führt. */
@@ -248,27 +262,40 @@ const eigenerKontakt = (daten: AppData): AppData => eigeneKontakteSichern(daten,
 
 /**
  * Fingerabdrücke der mitgelieferten Standard-Workflows je früherer
- * Stammdaten-Fassung (siehe workflowFingerabdruck); ab Fassung 5 mit Blöcken.
- * Für Fassung 6 gibt es keinen: Mit Fassung 7 änderten sich an den
- * Standard-Workflows nur die Bezeichnungen der Funktionen, sie werden deshalb
- * umbenannt statt ersetzt (siehe stammdatenAktualisieren). Ersetzt eine
- * spätere Fassung die Standard-Workflows wieder, braucht sie einen
- * Fingerabdruck des Stands der Fassung 7 (mit den Bezeichnungen des Katalogs).
+ * Stammdaten-Fassung (siehe workflowFingerabdruck); ab Fassung 5 mit Blöcken,
+ * ab Fassung 7 mit E-Mail-Regeln und Anliegen der Versandmail – je Workflow
+ * ein Wert oder mehrere zulässige. Für Fassung 6 gibt es keinen: Mit Fassung 7
+ * änderten sich an den Standard-Workflows nur die Bezeichnungen der
+ * Funktionen, sie werden deshalb umbenannt statt ersetzt (siehe
+ * stammdatenAktualisieren). Eine Fassung, die die Standard-Workflows wieder
+ * ändert, braucht hier einen Eintrag für die Fassung, die sie ablöst.
  */
-const FINGERABDRUECKE: Record<number, { werte: Record<ID, string>; mitBloecken: boolean }> = {
+const FINGERABDRUECKE: Record<
+  number,
+  { werte: Record<ID, string | readonly string[]>; mitBloecken: boolean; mitRegeln?: boolean }
+> = {
   4: { werte: STANDARD_FASSUNG4_FINGERABDRUCK, mitBloecken: false },
   5: { werte: STANDARD_FASSUNG5_FINGERABDRUCK, mitBloecken: true },
+  7: { werte: STANDARD_FASSUNG7_FINGERABDRUCK, mitBloecken: true, mitRegeln: true },
 };
 
 /**
  * Übernimmt neue mitgelieferte Stammdaten in einen bestehenden Bestand.
  *
- * **Standard-Workflows.** Stammt der Bestand aus einer Fassung vor 6, werden
- * die mitgelieferten Standard-Workflows ersetzt; beim Wechsel von Fassung 4
- * bzw. 5 bleibt ein selbst geänderter als eigene Kopie „<Name> (eigene
- * Fassung)“ erhalten – erkannt am Fingerabdruck der damals mitgelieferten
- * Fassung. Der Vergleich läuft vor jeder Umbenennung: Der Fingerabdruck zählt
- * die früheren Bezeichnungen der Funktionen. Aus Fassung 6 werden die
+ * **Standard-Workflows.** Stammt der Bestand aus einer Fassung vor 6 oder aus
+ * einer mit Fingerabdruck (4, 5, 7), werden die mitgelieferten
+ * Standard-Workflows ersetzt; ein selbst geänderter bleibt als eigene Kopie
+ * „<Name> (eigene Fassung)“ mit fester neuer Kennung erhalten
+ * (`<Kennung>-eigen-f<abgelöste Fassung>`, siehe `eigeneFassung`) – erkannt am
+ * Fingerabdruck der damals mitgelieferten Fassung (ab Fassung 7 samt
+ * E-Mail-Regeln). Der Vergleich läuft vor jeder Umbenennung: Der Fingerabdruck
+ * zählt die früheren Bezeichnungen der Funktionen. Ein Pflichtenheft, das auf
+ * einen so ersetzten Workflow verweist, zeigt danach auf die Kopie
+ * (`pflichtenheftAufKopien`) – seine Anlage bleibt gleich. Der ersetzte
+ * Workflow behält seine Kennung: Projektvarianten und laufende Planläufe
+ * bleiben, wie sie sind, neue Planläufe nehmen die neue Fassung. Eine Regel,
+ * deren Vorlage es im Bestand nicht (mehr) gibt, wählt die Vorlage
+ * automatisch (`nurVorhandeneVorlagen`). Aus Fassung 6 werden die
  * Standard-Workflows **nicht** ersetzt – für sie gibt es keinen Fingerabdruck,
  * und geändert hat sich an ihnen nur, wie die Funktionen heißen: Das trägt die
  * Umstellung auf den Funktionskatalog nach, Änderungen der Anwender bleiben.
@@ -284,60 +311,164 @@ const FINGERABDRUECKE: Record<number, { werte: Record<ID, string>; mitBloecken: 
  * Zuletzt ist jeder mitgelieferte Standard-Workflow vorhanden – ein gelöschter
  * kommt zurück, wie bisher bei jeder neuen Fassung.
  */
-function stammdatenAktualisieren(daten: AppData): { daten: AppData; kopien: string[] } {
+function stammdatenAktualisieren(daten: AppData): AppData {
   const bisher = daten.stammdatenVersion ?? 0;
-  if (bisher >= STAMMDATEN_VERSION) return { daten, kopien: [] };
+  if (bisher >= STAMMDATEN_VERSION) return daten;
 
   // 1. Standard-Workflows – vor der Umbenennung der Funktionen (Fingerabdruck)
   let templates: ProcessTemplate[] = daten.templates ?? [];
   let kopien: ProcessTemplate[] = [];
-  if (bisher < 6) {
+  let projects = daten.projects ?? [];
+  const vergleich = FINGERABDRUECKE[bisher];
+  const mitgeliefert = () => STANDARD_TEMPLATES.map((t) => nurVorhandeneVorlagen(t, daten.emailVorlagen ?? []));
+  if (bisher < 6 || vergleich) {
     const eigeneKetten = templates.filter((t) => t.projectId !== null || t.herkunft !== 'standard');
-    const vergleich = FINGERABDRUECKE[bisher];
+    const namen = new Set(templates.map((t) => t.name));
+    const belegt = new Set(templates.flatMap((t) => [t.id, ...t.steps.flatMap((x) => [x.id, ...x.antworten.map((a) => a.id)])]));
+    const ersetzt = new Map<ID, ProcessTemplate>();
     kopien = vergleich
       ? templates
           .filter((t) => t.projectId === null && t.herkunft === 'standard')
           .filter((t) => {
             const soll = vergleich.werte[t.id];
-            return soll !== undefined && workflowFingerabdruck(t, vergleich.mitBloecken) !== soll;
+            if (soll === undefined) return false;
+            const ist = workflowFingerabdruck(t, vergleich.mitBloecken, vergleich.mitRegeln);
+            return !(typeof soll === 'string' ? [soll] : soll).includes(ist);
           })
-          .map(eigeneFassung)
+          .map((t) => {
+            const kopie = eigeneFassung(t, namen, bisher, belegt);
+            namen.add(kopie.name);
+            ersetzt.set(t.id, t);
+            return kopie;
+          })
       : [];
-    templates = [...STANDARD_TEMPLATES.map((t) => ({ ...t })), ...kopien, ...eigeneKetten];
+    projects = pflichtenheftAufKopien(projects, ersetzt, kopien, daten.emailVorlagen ?? []);
+    templates = [...mitgeliefert(), ...kopien, ...eigeneKetten];
   }
 
   // 2. Funktionen, Namensverweise und Gewerke auf den Funktionskatalog
-  const umgestellt = funktionenAufKatalogUmstellen({ ...daten, templates }, neueId, bisher < 7);
+  const umgestellt = funktionenAufKatalogUmstellen({ ...daten, projects, templates }, neueId, bisher < 7);
 
   // 3. Fehlt ein mitgelieferter Standard-Workflow, kommt er hinzu
-  const fehlende = STANDARD_TEMPLATES.filter((t) => !umgestellt.templates.some((x) => x.id === t.id)).map((t) => ({ ...t }));
+  const fehlende = mitgeliefert().filter((t) => !umgestellt.templates.some((x) => x.id === t.id));
 
   return {
-    daten: {
-      ...umgestellt,
-      stammdatenVersion: STAMMDATEN_VERSION,
-      templates: fehlende.length > 0 ? [...fehlende, ...umgestellt.templates] : umgestellt.templates,
-    },
-    kopien: kopien.map((t) => t.name),
+    ...umgestellt,
+    stammdatenVersion: STAMMDATEN_VERSION,
+    templates: fehlende.length > 0 ? [...fehlende, ...umgestellt.templates] : umgestellt.templates,
   };
 }
 
-/** Kopie eines Standard-Workflows als eigener Workflow – neue Kennungen, Ziele umgebogen. */
-function eigeneFassung(t: ProcessTemplate): ProcessTemplate {
-  const ids = new Map(t.steps.map((s) => [s.id, neueId('ts')]));
+/**
+ * Kopie eines Standard-Workflows als eigener Workflow – feste neue Kennungen
+ * aus Kennung und abgelöster Stammdatenfassung (`bisher`): Workflow
+ * `<Kennung>-eigen-f<bisher>`, Schritte und Antworten `<Kennung>-e<bisher>`.
+ * So vergeben Bestand, Sicherung desselben Stands und ein zweites Gerät
+ * dieselben, und der Abgleich erkennt die Kopie wieder (wie die ergänzten
+ * Funktionen der Katalogumstellung); nur eine schon vergebene Kennung
+ * (`belegt`) weicht auf eine zufällige aus. Ziele umgebogen. Heißt schon ein
+ * Workflow „<Name> (eigene Fassung)“ (etwa aus einer früheren Fassung),
+ * bekommt die Kopie eine Nummer dazu.
+ */
+function eigeneFassung(
+  t: ProcessTemplate,
+  vergeben: ReadonlySet<string>,
+  bisher: number,
+  belegt: Set<string>,
+): ProcessTemplate {
+  const fest = (kennung: string, prefix: string) => {
+    const id = belegt.has(kennung) ? neueId(prefix) : kennung;
+    belegt.add(id);
+    return id;
+  };
+  const ids = new Map(t.steps.map((s) => [s.id, fest(`${s.id}-e${bisher}`, 'ts')]));
   const umbiegen = (z: ID | 'ende' | null) => (z === null || z === 'ende' ? z : (ids.get(z) ?? null));
+  let name = `${t.name} (eigene Fassung)`;
+  for (let n = 2; vergeben.has(name); n++) name = `${t.name} (eigene Fassung ${n})`;
   return {
     ...t,
-    id: neueId('tpl'),
-    name: `${t.name} (eigene Fassung)`,
+    id: fest(`${t.id}-eigen-f${bisher}`, 'tpl'),
+    name,
     herkunft: 'manuell',
     steps: t.steps.map((s) => ({
       ...s,
       id: ids.get(s.id)!,
       naechster: umbiegen(s.naechster),
-      antworten: s.antworten.map((a) => ({ ...a, id: neueId('ant'), ziel: umbiegen(a.ziel) })),
+      antworten: s.antworten.map((a) => ({ ...a, id: fest(`${a.id}-e${bisher}`, 'ant'), ziel: umbiegen(a.ziel) })),
     })),
   };
+}
+
+/**
+ * Mitgelieferter Workflow für einen Bestand: Eine Regel, deren Vorlage es dort
+ * nicht gibt (gelöscht, Löschvermerk `emailVorlage`), wählt die Vorlage
+ * automatisch – wie R-41 eine gelöschte Vorlage nicht wieder einträgt.
+ */
+function nurVorhandeneVorlagen(t: ProcessTemplate, vorlagen: readonly EmailTemplate[]): ProcessTemplate {
+  const da = new Set(vorlagen.map((v) => v.id));
+  const pruefen = (mails: MailRegel[]) =>
+    mails.some((r) => r.vorlageId && !da.has(r.vorlageId))
+      ? mails.map((r) => (r.vorlageId && !da.has(r.vorlageId) ? { ...r, vorlageId: null } : r))
+      : mails;
+  return {
+    ...t,
+    steps: t.steps.map((s) => ({
+      ...s,
+      mails: pruefen(s.mails),
+      antworten: s.antworten.map((a) => ({ ...a, mails: pruefen(a.mails) })),
+    })),
+  };
+}
+
+/**
+ * Pflichtenhefte, deren Anlage „Planläufe“ einen ersetzten Standard-Workflow
+ * zeigt, verweisen danach auf seine eigene Fassung (gleiche Reihenfolge wie
+ * `ersetzt`/`kopien`). Galt die Anlage bei der letzten Ausgabe als
+ * unverändert, gilt das auch mit der Kopie (Stand unter der neuen Kennung,
+ * `workflowStandWert`); sonst wandert der Stand nur mit – ebenso im Stand vor
+ * der letzten Ausgabe (`standVorher`), damit „Letzte Ausgabe zurücknehmen“
+ * danach keine Scheinänderungen vorschlägt.
+ */
+function pflichtenheftAufKopien(
+  projects: AppData['projects'],
+  ersetzt: ReadonlyMap<ID, ProcessTemplate>,
+  kopien: readonly ProcessTemplate[],
+  vorlagen: AppData['emailVorlagen'],
+): AppData['projects'] {
+  if (ersetzt.size === 0) return projects;
+  const kopieVon = new Map([...ersetzt.values()].map((t, i) => [t.id, kopien[i]]));
+  return projects.map((p) => {
+    const ph = p.pflichtenheft;
+    if (!ph || !ph.workflows.some((w) => kopieVon.has(w.workflowId))) return p;
+    // Einen Stand umschlüsseln: `wf:<alt>` → `wf:<Kopie>`, der Wert folgt, wenn er dem ersetzten Workflow entsprach
+    const umschluesseln = <S extends Record<string, PflichtenheftStandEintrag> | null | undefined>(
+      stand: S,
+      titel: string,
+      alt: ProcessTemplate,
+      kopie: ProcessTemplate,
+    ): S => {
+      const eintrag = stand?.[`wf:${alt.id}`];
+      if (!stand || !eintrag) return stand;
+      const { [`wf:${alt.id}`]: _alt, ...rest } = stand;
+      const gleich = eintrag.wert === workflowStandWert(titel, alt, vorlagen);
+      return { ...rest, [`wf:${kopie.id}`]: gleich ? { ...eintrag, wert: workflowStandWert(titel, kopie, vorlagen) } : eintrag } as S;
+    };
+    let stand = ph.stand;
+    // Ein beschädigter Stand ohne Liste der Ausgaben soll die Umstellung nicht abbrechen
+    const letzte = Array.isArray(ph.ausgaben) ? ph.ausgaben.at(-1) : undefined;
+    let standVorher = letzte?.standVorher;
+    const workflows = ph.workflows.map((w) => {
+      const kopie = kopieVon.get(w.workflowId);
+      const alt = ersetzt.get(w.workflowId);
+      if (!kopie || !alt) return w;
+      stand = umschluesseln(stand, w.titel, alt, kopie);
+      standVorher = umschluesseln(standVorher, w.titel, alt, kopie);
+      return { ...w, workflowId: kopie.id };
+    });
+    const ausgaben =
+      letzte && standVorher !== letzte.standVorher ? [...ph.ausgaben.slice(0, -1), { ...letzte, standVorher }] : ph.ausgaben;
+    return { ...p, pflichtenheft: { ...ph, workflows, stand, ausgaben } };
+  });
 }
 
 /**
@@ -509,20 +640,158 @@ function wiedereingangSchaetzen(run: PlanRun, heute: string, zeitpunkt: string):
  * E-Mail-Vorlagen ab Fassung 13: {{verzug}} nennt die Einheit („5 Arbeitstage“).
  * Wo eine Vorlage die Einheit selbst schreibt („seit {{verzug}} Tagen“), steht
  * fortan die reine Zahl {{verzug.zahl}}; die Sammelerinnerung kommt hinzu,
- * ab Fassung 14 die Vorlage „Versand“.
+ * ab Fassung 14 die Vorlage „Versand“, ab Fassung 19 „Rückmeldung mit
+ * Prüfvermerken“. Ergänzt wird eine mitgelieferte Vorlage nur, wenn sie fehlt
+ * und kein Löschvermerk sagt, dass sie gelöscht wurde. Die Workflows bleiben
+ * unberührt – wer die neue Vorlage an einer Regel nutzen will, wählt sie im
+ * Workflow-Editor.
  */
-function vorlagenFassung13(vorlagen: EmailTemplate[]): EmailTemplate[] {
+function vorlagenFassung13(vorlagen: EmailTemplate[], geloescht: Loeschvermerk[]): EmailTemplate[] {
   const zahl = (text: string) => text.replace(/\{\{\s*verzug\s*\}\}(\s+(?:Kalender|Arbeits)?[Tt]ag)/g, '{{verzug.zahl}}$1');
   const liste = vorlagen.map((v) => {
     const betreff = zahl(v.betreff);
     const text = zahl(v.text);
     return betreff === v.betreff && text === v.text ? v : { ...v, betreff, text };
   });
+  const entfernt = new Set(geloescht.filter((g) => g.art === 'emailVorlage').map((g) => g.id));
   // Mitgelieferte Vorlagen, die später hinzukamen, werden ergänzt
-  return [sammelVorlage(), versandVorlage()].reduce(
-    (alle, neu) => (alle.some((v) => v.id === neu.id) ? alle : [...alle, neu]),
+  return [sammelVorlage(), versandVorlage(), rueckmeldungVorlage()].reduce(
+    (alle, neu) => (alle.some((v) => v.id === neu.id) || entfernt.has(neu.id) ? alle : [...alle, neu]),
     liste,
   );
+}
+
+/** Grußformeln der mitgelieferten Vorlagen bis Fassung 19. */
+const GRUSS_DANK = '\n\nVielen Dank und freundliche Grüße\n{{absender}}';
+const GRUSS = '\n\nMit freundlichen Grüßen\n{{absender}}';
+const SAMMEL_LISTE_BIS_FASSUNG19 =
+  ' stehen bei Ihnen folgende Prozessschritte aus:\n\n{{liste}}\n\nBitte geben Sie uns bis zu den genannten Terminen eine kurze Rückmeldung, damit der weitere Planlauf eingehalten werden kann.';
+
+/**
+ * Texte der mitgelieferten E-Mail-Vorlagen bis Daten-Fassung 19 – mit
+ * Grußformel und {{absender}}; die Sammelerinnerung in beiden Fassungen ihres
+ * ersten Satzes („im Projekt …“ und seit der Fristenliste „{{projekte}}“).
+ * Nicht aus `standardVorlagen` ableiten: Die Tabelle hält fest, was früher
+ * mitgeliefert war, auch wenn sich die Texte dort wieder ändern.
+ */
+const VORLAGENTEXTE_BIS_FASSUNG19: Record<ID, string[]> = {
+  'mail-erinnerung': [
+    `{{anrede}}
+
+im Projekt „{{projekt}}“ ({{projekt.nummer}}) steht der Prozessschritt „{{schritt}}“ für den Planlauf „{{planlauf}}“ aus.
+
+  Plan:        {{plan.nummer}} – {{plan}}
+  Gewerk:      {{plan.gewerk}}
+  Ihre Rolle:  {{rolle}}
+  Soll-Termin: {{soll}} ({{frist}})
+
+Bitte geben Sie uns bis zum genannten Termin eine kurze Rückmeldung, damit der weitere Planlauf eingehalten werden kann.${GRUSS_DANK}`,
+  ],
+  'mail-ueberfaellig': [
+    `{{anrede}}
+
+der Prozessschritt „{{schritt}}“ im Projekt „{{projekt}}“ ({{projekt.nummer}}) ist überfällig – Verzug: {{verzug}}.
+
+  Plan:        {{plan.nummer}} – {{plan}}
+  Gewerk:      {{plan.gewerk}}
+  Ihre Rolle:  {{rolle}}
+  Soll-Termin: {{soll}}
+
+Da der weitere Planlauf hiervon abhängt, bitten wir um Erledigung bis spätestens Ende dieser Woche oder um eine kurze Information, bis wann mit der Rückmeldung zu rechnen ist.${GRUSS}`,
+  ],
+  'mail-freigabe': [
+    `{{anrede}}
+
+der Plan {{plan.nummer}} – {{plan}} wurde am {{heute}} freigegeben und kann der Bauausführung zugrunde gelegt werden.${GRUSS}`,
+  ],
+  'mail-uebergabe': [
+    `{{anrede}}
+
+anbei erhalten Sie den Plan {{plan.nummer}} – {{plan}} aus dem Planlauf „{{planlauf}}“ zur weiteren Bearbeitung.
+
+Wir bitten um Rückmeldung bis zum {{soll}}.${GRUSS}`,
+  ],
+  'mail-sammel': [
+    `{{anrede}}
+
+im Projekt „{{projekt}}“ ({{projekt.nummer}})${SAMMEL_LISTE_BIS_FASSUNG19}${GRUSS_DANK}`,
+    `{{anrede}}
+
+{{projekte}}${SAMMEL_LISTE_BIS_FASSUNG19}${GRUSS_DANK}`,
+  ],
+  'mail-rueckmeldung': [
+    `{{anrede}}
+
+im Projekt „{{projekt}}“ ({{projekt.nummer}}) hat der Prozessschritt „{{ausloeser.schritt}}“ für den Plan {{plan.nummer}} – {{plan}} das Ergebnis „{{ausloeser.antwort}}“ ergeben ({{ausloeser.person}}, {{ausloeser.datum}}).
+
+Die Prüfvermerke stellen wir Ihnen mit den geprüften Unterlagen bereit. Bitte arbeiten Sie die Vermerke ein und legen Sie den überarbeiteten Plan bis zum {{soll}} erneut vor.${GRUSS}`,
+  ],
+};
+
+/**
+ * Fassung 20 (G-2e, A-53, R-26): Die mitgelieferten Vorlagen enden ohne
+ * Grußformel und ohne {{absender}} – Outlook hängt die Signatur selbst an;
+ * „Freigabe erteilt“ nennt die Freigabe-Nr. ({{freigabe.nr}}), die
+ * Sammelerinnerung wieder ein Projekt. Umgestellt wird eine Vorlage nur, wenn
+ * ihr Text noch genau einem früher mitgelieferten entspricht
+ * (VORLAGENTEXTE_BIS_FASSUNG19; Zeilenenden und Leerraum am Ende zählen nicht);
+ * Name, Anlass und Betreff bleiben. Selbst angelegte und geänderte Vorlagen
+ * bleiben, wie sie sind. Idempotent: Ein umgestellter Text steht nicht in der
+ * Tabelle, ohne Treffer kommt derselbe Bestand zurück.
+ */
+function vorlagenOhneGruss(daten: AppData): AppData {
+  const aktuell = new Map(standardVorlagen().map((v) => [v.id, v.text]));
+  const normal = (text: string) => text.replace(/\r\n/g, '\n').trimEnd();
+  let geaendert = false;
+  const emailVorlagen = daten.emailVorlagen.map((v) => {
+    const neu = aktuell.get(v.id);
+    const frueher = VORLAGENTEXTE_BIS_FASSUNG19[v.id] ?? [];
+    if (neu === undefined || v.text === neu || !frueher.includes(normal(v.text))) return v;
+    geaendert = true;
+    return { ...v, text: neu };
+  });
+  return geaendert ? { ...daten, emailVorlagen } : daten;
+}
+
+/** Schrittname, an dessen E-Mail-Regeln R-41 die Vorlage „Rückmeldung mit Prüfvermerken“ hinterlegt. */
+const RUECKMELDUNG_SCHRITT = 'Rückmeldung an Planer';
+
+/**
+ * Fassung 20 (R-41): An allen E-Mail-Regeln der Schritte „Rückmeldung an
+ * Planer“ in den Workflows – projektübergreifend und Projektvarianten –, die
+ * noch keine eigene Vorlage haben („Vorlage automatisch wählen“), steht danach
+ * die Vorlage „Rückmeldung mit Prüfvermerken“ – so wie in den mitgelieferten
+ * Workflows (VORLAGE_NACH_SCHRITT in domain/seed.ts). Nicht, wenn es die
+ * Vorlage nicht gibt (gelöscht, Löschvermerk `emailVorlage`). Schritte ohne
+ * E-Mail-Regel bekommen keine, laufende Planläufe bleiben unverändert.
+ * Idempotent: Regeln mit Vorlage bleiben, ohne Änderung kommt derselbe Bestand
+ * zurück.
+ */
+function rueckmeldungsVorlageInWorkflows(daten: AppData): AppData {
+  const vorlageId = rueckmeldungVorlage().id;
+  const entfernt = (daten.geloescht ?? []).some((g) => g.art === 'emailVorlage' && g.id === vorlageId);
+  if (entfernt || !daten.emailVorlagen.some((v) => v.id === vorlageId)) return daten;
+  const mitVorlage = (mails: MailRegel[] | undefined): MailRegel[] | undefined =>
+    mails && mails.some((r) => !r.vorlageId) ? mails.map((r) => (r.vorlageId ? r : { ...r, vorlageId })) : mails;
+  let geaendert = false;
+  const templates = daten.templates.map((t) => {
+    let workflowGeaendert = false;
+    const steps = t.steps.map((s) => {
+      if (s.name.trim() !== RUECKMELDUNG_SCHRITT) return s;
+      const mails = mitVorlage(s.mails);
+      const antworten = s.antworten.map((a) => {
+        const am = mitVorlage(a.mails);
+        return am === a.mails ? a : { ...a, mails: am ?? [] };
+      });
+      if (mails === s.mails && antworten.every((a, k) => a === s.antworten[k])) return s;
+      workflowGeaendert = true;
+      return { ...s, mails: mails ?? [], antworten };
+    });
+    if (!workflowGeaendert) return t;
+    geaendert = true;
+    return { ...t, steps };
+  });
+  return geaendert ? { ...daten, templates } : daten;
 }
 
 /**
@@ -541,6 +810,21 @@ function vorlagenFassung13(vorlagen: EmailTemplate[]): EmailTemplate[] {
  * Ab Fassung 18: Art der Funktion an den projektübergreifenden Funktionen und
  * denen der Projekte (`mitArt`) – sonst nichts Fachliches; Bezeichnungen und
  * Bestand der Funktionen stellt `stammdatenAktualisieren` um (Stammdaten-Fassung 7).
+ * Ab Fassung 19: die mitgelieferte Vorlage „Rückmeldung mit Prüfvermerken“
+ * (siehe vorlagenFassung13) – die E-Mail-Regeln der Workflows bleiben, wie sie sind.
+ * Ab Fassung 20: ohne Vermerke, Wiedervorlagen und Gründe einer
+ * Nacharbeit-Antwort (siehe ohneVermerkeUndGruende); erledigte Schritte halten
+ * ihr bisheriges Soll fest (sollFesthaltenFassung20); Fristen in Arbeitstagen
+ * für alle Projekte (arbeitstageFassung20); Gewerke in der Schreibweise der
+ * Gewerkeliste (gewerkeWieInListeFassung20) und „PLV“ für Planverzeichnisse im
+ * Katalog „Planart“ der Pflichtenhefte (planverzeichnisPlvFassung20);
+ * mitgelieferte Vorlagen mit unverändertem Text ohne Grußformel und
+ * {{absender}} (`vorlagenOhneGruss`) und „Rückmeldung mit Prüfvermerken“ an
+ * den Regeln der Schritte „Rückmeldung an Planer“ ohne eigene Vorlage
+ * (`rueckmeldungsVorlageInWorkflows`); im Pflichtenheft feste Schlüssel der
+ * Abschnitte, die Kapitelverweise der Vorlagen als Platzhalter und die
+ * berichtigten Sätze – nur, wo sie noch unverändert stehen
+ * (`pflichtenheftFassung20`).
  */
 function migriere(daten: AppData): AppData {
   if (daten.version === DATEN_VERSION) return ohneFarbmodus(daten);
@@ -567,7 +851,7 @@ function migriere(daten: AppData): AppData {
     ...new Set(quellen.filter((g): g is string => Boolean(g && g.trim()))),
   ].sort((a, b) => a.localeCompare(b, 'de'));
 
-  return laeufeFassung13({
+  let gehoben = laeufeFassung13({
     version: DATEN_VERSION,
     stammdatenVersion: daten.stammdatenVersion ?? 0,
     gewerke: gewerkeBestand,
@@ -585,17 +869,20 @@ function migriere(daten: AppData): AppData {
     // Projektvorlagen wandern beim ersten Laden in die gemeinsame Liste.
     emailVorlagen:
       daten.emailVorlagen && daten.emailVorlagen.length > 0
-        ? vorlagenFassung13(daten.emailVorlagen)
+        ? vorlagenFassung13(daten.emailVorlagen, daten.geloescht ?? [])
         : ((daten.projects ?? []).flatMap(
             (p) => (p.settings as { emailTemplates?: EmailTemplate[] }).emailTemplates ?? [],
           ).length > 0
-            ? vorlagenFassung13([
-                ...new Map(
-                  (daten.projects ?? [])
-                    .flatMap((p) => (p.settings as { emailTemplates?: EmailTemplate[] }).emailTemplates ?? [])
-                    .map((t) => [t.name, t]),
-                ).values(),
-              ])
+            ? vorlagenFassung13(
+                [
+                  ...new Map(
+                    (daten.projects ?? [])
+                      .flatMap((p) => (p.settings as { emailTemplates?: EmailTemplate[] }).emailTemplates ?? [])
+                      .map((t) => [t.name, t]),
+                  ).values(),
+                ],
+                daten.geloescht ?? [],
+              )
             : standardVorlagen()),
     projects: (daten.projects ?? []).map((p) => {
       const { emailTemplates: _alt, ...settings } = p.settings as typeof p.settings & {
@@ -732,6 +1019,277 @@ function migriere(daten: AppData): AppData {
     })),
     geloescht: daten.geloescht ?? [],
   });
+  // Fassung 20 – N-5: Vermerke, Wiedervorlagen und Gründe einer Nacharbeit-Antwort entfallen
+  gehoben = ohneVermerkeUndGruende(gehoben);
+  // Fassung 20 – R-43: erledigte Schritte halten ihr bisheriges Soll fest
+  gehoben = sollFesthaltenFassung20(gehoben);
+  // Fassung 20 – G-4c: Fristen zählen fest in Arbeitstagen, Projekte in Kalendertagen werden umgestellt
+  gehoben = arbeitstageFassung20(gehoben);
+  // Fassung 20 – R-5: Gewerke, die sich von der Gewerkeliste nur in der Schreibweise unterscheiden, folgen ihr
+  gehoben = gewerkeWieInListeFassung20(gehoben, daten.gewerke ?? []);
+  // Fassung 20 – R-13: „PLV – Planverzeichnis“ statt „PV“ im Katalog „Planart“ der Pflichtenhefte
+  gehoben = planverzeichnisPlvFassung20(gehoben);
+  // Fassung 20 – R-8, R-9, A-46, A-54: Kapitelschlüssel, Kapitelverweise und berichtigte Sätze im Pflichtenheft
+  gehoben = pflichtenheftFassung20Bestand(gehoben, (daten.version ?? 0) < 20);
+  // Fassung 20 – G-2e, A-53, R-26: mitgelieferte Vorlagen ohne Grußformel, mit Freigabe-Nr., ein Projekt je Sammel-E-Mail
+  gehoben = vorlagenOhneGruss(gehoben);
+  // Fassung 20 – R-41: „Rückmeldung mit Prüfvermerken“ an den E-Mail-Regeln der Schritte „Rückmeldung an Planer“
+  gehoben = rueckmeldungsVorlageInWorkflows(gehoben);
+  return gehoben;
+}
+
+/** Wege einer vorbereiteten E-Mail – andere Einträge in `erinnerungen` waren Vermerke (Fassung 19). */
+const EMAIL_WEGE: readonly string[] = ['outlook', 'web', 'kopie', 'sammel'];
+
+/**
+ * Fassung 20: Vermerke am Schritt gibt es nicht mehr. Einträge in
+ * `erinnerungen`, die keine E-Mail sind (Telefonat, Besprechung, Notiz),
+ * entfallen samt ihren Feldern `text`, `datum` und `wiedervorlage`; Grund und
+ * Nr. des ablehnenden Berichts einer Nacharbeit-Antwort (`nacharbeitGrund`,
+ * `nacharbeitBericht`) entfallen am Schritt und in seinen früheren
+ * Durchläufen. `letzteErinnerung` bleibt – Vermerke setzten sie nie. Die
+ * Zeilen des Änderungsprotokolls bleiben, wie sie geschrieben wurden.
+ * Idempotent: Ein Bestand ohne diese Angaben bleibt unverändert (dieselben
+ * Objekte).
+ */
+function ohneVermerkeUndGruende(daten: AppData): AppData {
+  const ohneGrund = <T extends object>(x: T): T => {
+    if (!('nacharbeitGrund' in x) && !('nacharbeitBericht' in x)) return x;
+    const { nacharbeitGrund: _grund, nacharbeitBericht: _bericht, ...rest } = x as T & {
+      nacharbeitGrund?: unknown;
+      nacharbeitBericht?: unknown;
+    };
+    return rest as T;
+  };
+  const nurEmails = (liste: Erinnerung[]): Erinnerung[] => {
+    const alt = liste as (Erinnerung & { text?: unknown; datum?: unknown; wiedervorlage?: unknown })[];
+    if (alt.every((e) => EMAIL_WEGE.includes(e.weg) && !('text' in e) && !('datum' in e) && !('wiedervorlage' in e))) return liste;
+    return alt
+      .filter((e) => EMAIL_WEGE.includes(e.weg))
+      .map(({ text: _text, datum: _datum, wiedervorlage: _wv, ...e }) => e);
+  };
+  let geaendert = false;
+  const runs = daten.runs.map((r) => {
+    let laufGeaendert = false;
+    const steps = r.steps.map((s) => {
+      const bisher = s.erinnerungen ?? [];
+      const erinnerungen = nurEmails(bisher);
+      const historie = (s.historie ?? []).map(ohneGrund);
+      const schritt = ohneGrund(s);
+      if (erinnerungen === bisher && historie.every((h, k) => h === s.historie[k]) && schritt === s) return s;
+      laufGeaendert = true;
+      return { ...schritt, erinnerungen, historie };
+    });
+    if (!laufGeaendert) return r;
+    geaendert = true;
+    return { ...r, steps };
+  });
+  return geaendert ? { ...daten, runs } : daten;
+}
+
+/**
+ * Fassung 20 – R-43: Erledigte und übersprungene Schritte behalten ihr Soll,
+ * wenn sich später die freien Tage ändern (`RunStep.sollFest`). Für Schritte,
+ * die vor der Umstellung erledigt wurden, wird das gespeicherte Soll einmalig
+ * festgehalten – bevor `durchrechnen` mit den heutigen freien Tagen (und nach
+ * `arbeitstageFassung20` in Arbeitstagen) neu rechnet. Ohne Soll von Hand;
+ * schon Festgehaltenes bleibt.
+ */
+function sollFesthaltenFassung20(daten: AppData): AppData {
+  return {
+    ...daten,
+    runs: daten.runs.map((r) => {
+      const steps = r.steps.map((s) =>
+        (s.status === 'erledigt' || s.status === 'uebersprungen') && !s.sollManuell && s.sollDatum && !s.sollFest
+          ? { ...s, sollFest: s.sollDatum }
+          : s,
+      );
+      return steps.some((s, k) => s !== r.steps[k]) ? { ...r, steps } : r;
+    }),
+  };
+}
+
+/**
+ * Fassung 20 – G-4c: Fristen zählen fest in Arbeitstagen; die Wahl in den
+ * Projekteinstellungen entfällt. Projekte, die in Kalendertagen rechneten,
+ * stehen danach auf Arbeitstagen – ohne Hinweis und ohne Zeile im
+ * Änderungsprotokoll (auf Wunsch, KaPlan ist nicht offiziell im Einsatz). Die
+ * Soll-Termine offener Schritte rechnet danach `durchrechnen` neu (das Soll
+ * erledigter Schritte hält `sollFest`), der Basisplan bleibt – den Unterschied
+ * zeigt der Terminnachweis; damit er die Zählweise als Ursache nennt, tragen
+ * alle Läufe dieser Projekte das unsichtbare Kennzeichen
+ * `kalendertageVorFassung20`. Läuft über schon Umgestelltes ohne Änderung.
+ */
+function arbeitstageFassung20(daten: AppData): AppData {
+  // Nur `false` hieß Kalendertage – ein fehlender Wert galt schon vorher als Arbeitstage
+  const umgestellt = new Set(daten.projects.filter((p) => p.settings.fristenInArbeitstagen === false).map((p) => p.id));
+  return {
+    ...daten,
+    projects: daten.projects.map((p) =>
+      p.settings.fristenInArbeitstagen === true ? p : { ...p, settings: { ...p.settings, fristenInArbeitstagen: true } },
+    ),
+    runs: umgestellt.size === 0 ? daten.runs : daten.runs.map((r) => (umgestellt.has(r.projectId) ? { ...r, kalendertageVorFassung20: true } : r)),
+  };
+}
+
+/**
+ * Fassung 20 – R-5: Gewerke, die sich von der Gewerkeliste nur in der Groß- und
+ * Kleinschreibung unterscheiden („lst“ neben „LST“), erhalten einmalig die
+ * Schreibweise der Liste – an den Einträgen der Planliste, den Funktionen
+ * (projektübergreifend und in den Projekten), den Zuordnungen der Kontakte und
+ * den Bezeichnungen der Gewerke in den Pflichtenheften (Schlüssel von
+ * `gewerkNamen`; ein Klartext unter der Schreibweise der Liste geht vor).
+ * Entstünde dabei eine zweite Funktion gleicher Bezeichnung und gleichen
+ * Gewerks, bleibt die Funktion unverändert – zusammengeführt wird nichts; die
+ * Zuordnungen auf sie und ihr Klartext im Pflichtenheft behalten ihre
+ * Schreibweise. Maßgeblich ist die gepflegte Liste vor der Umstellung
+ * (`liste`, ohne eine die mitgelieferten Gewerke); führt sie eine Schreibweise
+ * mehrfach, gilt die mitgelieferte, sonst die mit den meisten Großbuchstaben.
+ * Gewerke, die die Liste nicht kennt, bleiben. Die Liste führt danach nur die
+ * Schreibweise der Liste – auch für eine Funktion, die ihre Schreibweise
+ * behält (sonst übernähme die Umstellung auf den Funktionskatalog sie für
+ * Vorlagen und ergänzte Funktionen). Ein zweiter Durchlauf ändert nichts mehr.
+ */
+function gewerkeWieInListeFassung20(daten: AppData, liste: readonly string[]): AppData {
+  const quelle = liste.some((g) => typeof g === 'string' && g.trim()) ? liste : GEWERKE;
+  const schreibweisen = new Map<string, string[]>();
+  for (const g of quelle) {
+    if (typeof g !== 'string' || !g.trim()) continue;
+    const k = g.trim().toLowerCase();
+    schreibweisen.set(k, [...(schreibweisen.get(k) ?? []), g]);
+  }
+  const grossbuchstaben = (g: string) => [...g].filter((z) => z !== z.toLowerCase()).length;
+  const kanon = new Map<string, string>();
+  for (const [k, varianten] of schreibweisen) {
+    const eigene = [...new Set(varianten)];
+    kanon.set(k, eigene.find((g) => GEWERKE.includes(g)) ?? [...eigene].sort((a, b) => grossbuchstaben(b) - grossbuchstaben(a))[0]);
+  }
+  const wieListe = (g: string) => kanon.get(g.trim().toLowerCase()) ?? g;
+
+  // Funktionen: Bezeichnung + Gewerk dürfen je Projekt (bzw. projektübergreifend) nicht doppelt entstehen
+  const schluessel = (projekt: string, name: string, gewerk: string | null) =>
+    `${projekt}|${name.trim().toLowerCase()}|${gewerk ?? ''}`;
+  const umschreiben = <T extends { name: string; gewerk: string | null }>(rollen: T[], projektVon: (r: T) => string): T[] => {
+    const belegt = new Set(rollen.map((r) => schluessel(projektVon(r), r.name, r.gewerk)));
+    return rollen.map((r) => {
+      if (!r.gewerk) return r;
+      const gewerk = wieListe(r.gewerk);
+      if (gewerk === r.gewerk) return r;
+      const neu = schluessel(projektVon(r), r.name, gewerk);
+      if (belegt.has(neu)) return r;
+      belegt.add(neu);
+      return { ...r, gewerk };
+    });
+  };
+  const standardRollen = umschreiben(daten.standardRollen, () => '');
+  const roles = umschreiben(daten.roles, (r) => r.projectId);
+  const rolleVon = new Map(roles.map((r) => [r.id, r]));
+
+  const documents = daten.documents.map((d) => {
+    const gewerk = d.gewerk ? wieListe(d.gewerk) : d.gewerk;
+    return gewerk === d.gewerk ? d : { ...d, gewerk };
+  });
+  const contacts = daten.contacts.map((c) => {
+    let anders = false;
+    const zuordnungen = c.zuordnungen.map((z) => {
+      if (!z.gewerk) return z;
+      // Die Zuordnung folgt ihrer Funktion – auch, wenn die ihre Schreibweise behält
+      const rolle = rolleVon.get(z.roleId);
+      const gewerk =
+        rolle?.gewerk && rolle.gewerk.trim().toLowerCase() === z.gewerk.trim().toLowerCase() ? rolle.gewerk : wieListe(z.gewerk);
+      if (gewerk === z.gewerk) return z;
+      anders = true;
+      return { ...z, gewerk };
+    });
+    return anders ? { ...c, zuordnungen } : c;
+  });
+  // Klartext der Gewerke im Pflichtenheft: Schlüssel in der Schreibweise der Liste; den alten Schlüssel
+  // behält nur, wessen Funktion im Projekt die alte Schreibweise behalten hat
+  const projects = daten.projects.map((p) => {
+    const namen = p.pflichtenheft?.gewerkNamen;
+    if (!p.pflichtenheft || !namen) return p;
+    const behalten = new Set(roles.filter((r) => r.projectId === p.id && r.gewerk).map((r) => r.gewerk as string));
+    const neu: Record<string, string> = { ...namen };
+    let geaendert = false;
+    for (const [k, wert] of Object.entries(namen)) {
+      const ziel = wieListe(k);
+      if (ziel === k) continue;
+      if (typeof wert === 'string' && wert.trim() && !neu[ziel]?.trim()) {
+        neu[ziel] = wert;
+        geaendert = true;
+      }
+      if (!behalten.has(k)) {
+        delete neu[k];
+        geaendert = true;
+      }
+    }
+    return geaendert ? { ...p, pflichtenheft: { ...p.pflichtenheft, gewerkNamen: neu } } : p;
+  });
+  // Die Liste nur in ihrer Schreibweise – auch die Gewerke der Funktionen laufen über `wieListe`
+  const gewerke = [
+    ...new Set(
+      [...daten.gewerke, ...[...standardRollen, ...roles].map((r) => r.gewerk)]
+        .filter((g): g is string => Boolean(g && g.trim()))
+        .map(wieListe),
+    ),
+  ].sort((a, b) => a.localeCompare(b, 'de'));
+  return { ...daten, gewerke, standardRollen, roles, documents, contacts, projects };
+}
+
+/**
+ * Fassung 20 – R-13: Planverzeichnisse heißen in der Plancodierung „PLV“. Im
+ * Katalog der Kategorie „Planart“ vorhandener Pflichtenhefte wird der Eintrag
+ * „PV“ mit der Bezeichnung „Planverzeichnis“ zu „PLV“ – nur dieser Eintrag und
+ * nur, solange der Katalog „PLV“ nicht schon führt; die übrigen Zeilen bleiben
+ * Zeichen für Zeichen, wie sie sind. Codierungen vorhandener Pläne bleiben
+ * unverändert. Ein zweiter Durchlauf ändert nichts mehr.
+ */
+function planverzeichnisPlvFassung20(daten: AppData): AppData {
+  const istCode = (code: string, gesucht: string) => code.trim().toUpperCase() === gesucht;
+  let geaendert = false;
+  const projects = daten.projects.map((p) => {
+    const pc = p.pflichtenheft?.plancodierung;
+    if (!pc || !Array.isArray(pc.kategorien)) return p;
+    let anders = false;
+    const kategorien = pc.kategorien.map((k) => {
+      if (!/\bplanart\b/i.test(k.name ?? '') || typeof k.eintraege !== 'string') return k;
+      if (eintraegeLesen(k.eintraege).some((z) => z.art === 'eintrag' && istCode(z.code, 'PLV'))) return k;
+      // Zeilenweise, damit Trennung und Schreibweise der übrigen Zeilen bleiben
+      const eintraege = k.eintraege.replace(/^([ \t]*)PV(?=[ \t])(.*)$/gim, (ganz: string, vor: string, rest: string) => {
+        const [z] = eintraegeLesen(`PV${rest}`);
+        return z?.art === 'eintrag' && istCode(z.code, 'PV') && z.bezeichnung.trim().toLowerCase() === 'planverzeichnis'
+          ? `${vor}PLV${rest}`
+          : ganz;
+      });
+      if (eintraege === k.eintraege) return k;
+      anders = true;
+      return { ...k, eintraege };
+    });
+    if (!anders || !p.pflichtenheft) return p;
+    geaendert = true;
+    return { ...p, pflichtenheft: { ...p.pflichtenheft, plancodierung: { ...pc, kategorien } } };
+  });
+  return geaendert ? { ...daten, projects } : daten;
+}
+
+/**
+ * Fassung 20 – R-8, R-9, A-46, A-54: jedes Pflichtenheft über
+ * `pflichtenheftFassung20` (domain/pflichtenheft.ts) – feste Schlüssel der
+ * Abschnitte, mit `berichtigen` (Umstieg von einer früheren Fassung) die
+ * Kapitelverweise als Platzhalter und die berichtigten Sätze, wo sie noch
+ * wörtlich stehen; stellt die gespeicherten Stände auf die Schlüssel der
+ * Abschnitte um. Idempotent: Ohne Änderung kommt derselbe Bestand zurück.
+ */
+function pflichtenheftFassung20Bestand(daten: AppData, berichtigen: boolean): AppData {
+  let geaendert = false;
+  const projects = daten.projects.map((p) => {
+    if (!p.pflichtenheft) return p;
+    const pflichtenheft = pflichtenheftFassung20(p.pflichtenheft, berichtigen);
+    if (pflichtenheft === p.pflichtenheft) return p;
+    geaendert = true;
+    return { ...p, pflichtenheft };
+  });
+  return geaendert ? { ...daten, projects } : daten;
 }
 
 /**

@@ -1,27 +1,36 @@
 /**
  * „Als PDF ausgeben“: Vor dem Druck vermerkt KaPlan die Ausgabe. Die erste
  * gilt als Aufstellung; danach vergleicht es den Inhalt mit dem Stand der
- * letzten Ausgabe (`pflichtenheftStand`, `aenderungenErmitteln`) und schlägt
- * die Einträge für den Änderungsindex vor – änderbar und abwählbar. Ohne
- * Änderungen druckt es sofort. „Als Vorabzug drucken“ druckt den aktuellen
- * Stand, als Vorabzug gekennzeichnet (Deckblatt und Fuß jeder Seite), ohne
- * eine Ausgabe oder Änderungen festzuhalten – etwa zur Abstimmung.
+ * letzten Ausgabe (`offeneAenderungen`) und schlägt die Einträge für den
+ * Änderungsindex vor – änderbar und abwählbar. Jede bestätigte Ausgabe wird
+ * vermerkt, auch wenn alle Einträge abgewählt sind (abgewählte Änderungen
+ * gelten danach als ausgegeben). Ohne Änderungen druckt es sofort – ein
+ * Nachdruck des ausgegebenen Stands, keine neue Ausgabe. „Als Vorabzug
+ * drucken“ druckt den aktuellen Stand, als Vorabzug gekennzeichnet (Deckblatt
+ * und Fuß jeder Seite), ohne eine Ausgabe oder Änderungen festzuhalten – etwa
+ * zur Abstimmung.
+ *
+ * Oben steht dieselbe Liste „Vor der Ausgabe prüfen“ wie im Reiter
+ * (`PruefListe`); eine Zeile schließt den Dialog und springt zur Stelle.
+ * Ausgeben bleibt trotzdem möglich.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   PFLICHTENHEFT_LOGO,
   PFLICHTENHEFT_STIL,
-  aenderungenErmitteln,
+  offeneAenderungen,
   pflichtenheftDateiname,
   pflichtenheftHtml,
-  pflichtenheftStand,
+  type PruefPunkt,
+  type PruefZiel,
 } from '../../../domain/pflichtenheft';
 import type { AppData, Pflichtenheft, Project } from '../../../domain/types';
 import { useStore } from '../../../store/store';
 import { bildAlsDatenUrl, druckeHtml } from '../../../../../shared/print';
 import { formatDate, today } from '../../../../../shared/dates';
 import { useToast } from '../../../../../shared/toast';
-import { Modal, TextInput } from '../../../../../shared/ui';
+import { Callout, Modal, TextInput } from '../../../../../shared/ui';
+import { PruefListe } from './Pruefliste';
 
 /** Druckt mit dem Logo (geladen, sobald die Seite des Pflichtenhefts offen ist) und schlägt „Pflichtenheft_<Projektname>“ als Dateinamen vor. */
 async function drucken(data: AppData, project: Project, ph: Pflichtenheft, vorabzug = false): Promise<void> {
@@ -34,12 +43,25 @@ async function drucken(data: AppData, project: Project, ph: Pflichtenheft, vorab
   );
 }
 
-export function AusgabeDialog({ project, ph, onClose }: { project: Project; ph: Pflichtenheft; onClose: () => void }) {
+export function AusgabeDialog({
+  project,
+  ph,
+  punkte,
+  onSpringen,
+  onClose,
+}: {
+  project: Project;
+  ph: Pflichtenheft;
+  /** „Vor der Ausgabe prüfen“ (`pflichtenheftPruefen`). */
+  punkte: PruefPunkt[];
+  onSpringen: (ziel: PruefZiel) => void;
+  onClose: () => void;
+}) {
   const { data, pflichtenheftAusgeben } = useStore();
   const toast = useToast();
   const erst = ph.ausgaben.length === 0;
   const vorschlag = useMemo(
-    () => (ph.stand ? aenderungenErmitteln(ph.stand, pflichtenheftStand(data, project, ph)) : []),
+    () => offeneAenderungen(data, project, ph),
     // Nur beim Öffnen ermitteln – sonst ersetzte jede Eingabe die bearbeiteten Einträge
     [],
   );
@@ -67,18 +89,34 @@ export function AusgabeDialog({ project, ph, onClose }: { project: Project; ph: 
   const vermerken = () => {
     pflichtenheftAusgeben(project.id, gewaehlt);
     // Gedruckt wird der Stand mit der neuen Ausgabe – wie ihn der Store gleich speichert
-    const neu: Pflichtenheft =
-      erst || gewaehlt.length > 0
-        ? {
-            ...ph,
-            ausgaben: [...ph.ausgaben, { id: 'neu', datum: today(), von: data.bearbeiter.name, aenderungen: erst ? [] : gewaehlt.map((x, i) => ({ id: `neu-${i}`, ...x })) }],
-          }
-        : ph;
+    const neu: Pflichtenheft = {
+      ...ph,
+      ausgaben: [
+        ...ph.ausgaben,
+        { id: 'neu', datum: today(), von: data.bearbeiter.name, aenderungen: erst ? [] : gewaehlt.map((x, i) => ({ id: `neu-${i}`, ...x })) },
+      ],
+    };
     void drucken(data, project, neu);
-    toast(erst ? 'Erste Ausgabe vermerkt.' : gewaehlt.length > 0 ? `Ausgabe mit ${gewaehlt.length} ${gewaehlt.length === 1 ? 'Änderung' : 'Änderungen'} vermerkt.` : 'Ausgegeben – ohne Eintrag im Änderungsindex.');
+    toast(
+      erst
+        ? 'Erste Ausgabe vermerkt.'
+        : gewaehlt.length > 0
+          ? `Ausgabe mit ${gewaehlt.length} ${gewaehlt.length === 1 ? 'Änderung' : 'Änderungen'} vermerkt.`
+          : 'Ausgabe ohne Eintrag im Änderungsindex vermerkt.',
+    );
     onClose();
   };
   const letzte = ph.ausgaben[ph.ausgaben.length - 1];
+  const pruefliste = (
+    <PruefListe
+      punkte={punkte}
+      klasse="phe-pruef-dialog"
+      onSpringen={(ziel) => {
+        onClose();
+        onSpringen(ziel);
+      }}
+    />
+  );
 
   return (
     <Modal
@@ -109,6 +147,7 @@ export function AusgabeDialog({ project, ph, onClose }: { project: Project; ph: 
         </>
       }
     >
+      {pruefliste}
       {erst ? (
         <p>
           Die erste Ausgabe gilt als Aufstellung: Ihr Datum ({formatDate(today())}) steht auf dem Deckblatt unter „Aufgestellt“, sofern
@@ -117,10 +156,18 @@ export function AusgabeDialog({ project, ph, onClose }: { project: Project; ph: 
         </p>
       ) : (
         <div className="stack" style={{ gap: 10 }}>
-          <p className="small muted">
-            Die gewählten Einträge erscheinen im Änderungsindex; „Zuletzt geändert“ auf dem Deckblatt erhält das heutige Datum. Die
-            Texte lassen sich anpassen.
-          </p>
+          {gewaehlt.length > 0 ? (
+            <p className="small muted">
+              Die gewählten Einträge erscheinen im Änderungsindex; „Zuletzt geändert“ auf dem Deckblatt erhält das heutige Datum. Die
+              Texte lassen sich anpassen. Abgewählte Änderungen gelten mit der Ausgabe als vermerkt und werden nicht wieder
+              vorgeschlagen.
+            </p>
+          ) : (
+            <Callout icon="i">
+              Kein Eintrag gewählt: Die Ausgabe wird ohne Eintrag im Änderungsindex vermerkt. „Zuletzt geändert“ auf dem Deckblatt
+              erhält trotzdem das heutige Datum, und die abgewählten Änderungen werden nicht wieder vorgeschlagen.
+            </Callout>
+          )}
           <div className="phe-aenderungen">
             {eintraege.map((x, i) => (
               <div key={i} className="phe-aenderung-wahl">

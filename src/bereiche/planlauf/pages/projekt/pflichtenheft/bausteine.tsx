@@ -1,13 +1,23 @@
 /**
  * Bausteine des Reiters „Pflichtenheft“, die Seite und Assistent teilen:
  * verzögertes Speichern (`useEntwurf`, `EntwurfFeld`), Text mit farbigen
- * Platzhaltern (`PlatzhalterText`, `usePlatzhalterBausteine`), Bildwahl und
- * die Felder einer Unterschriftszeile.
+ * Platzhaltern (`PlatzhalterText`, `usePlatzhalterBausteine`) samt Verweisen
+ * auf Kapitel (grau, mit Nummer und Titel; „Kapitel …“ in der Leiste fügt
+ * einen ein), Bildwahl und die Felder einer Unterschriftszeile.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PFLICHTENHEFT_GRUPPEN, PFLICHTENHEFT_PLATZHALTER, type PflichtenheftPlatzhalterGruppe } from '../../../domain/pflichtenheft';
-import type { PflichtenheftArt, Unterschrift } from '../../../domain/types';
+import {
+  KAPITEL_ENTFALLEN,
+  KAPITEL_PRAEFIX,
+  PFLICHTENHEFT_GRUPPEN,
+  PFLICHTENHEFT_PLATZHALTER,
+  kapitelNummern,
+  kapitelVerweise,
+  type PflichtenheftPlatzhalterGruppe,
+} from '../../../domain/pflichtenheft';
+import type { Pflichtenheft, PflichtenheftArt, Unterschrift } from '../../../domain/types';
 import { Icon } from '../../../../../shared/icons';
+import { AufklappMenue } from '../../../../../shared/menue';
 import { useToast } from '../../../../../shared/toast';
 import {
   BausteinEditor,
@@ -77,7 +87,21 @@ export const ART_LABEL: Record<PflichtenheftArt, string> = {
   anlagen: 'Anlagenverzeichnis',
 };
 
-/** Text mit farbigen Platzhaltern und der Leiste zum Einfügen. */
+/** Ein Kapitel als Ziel eines Verweises. */
+export interface KapitelZiel {
+  schluessel: string;
+  nummer: string;
+  titel: string;
+  ebene: 1 | 2;
+}
+
+/** Die Kapitel des Pflichtenhefts als Ziele für „Kapitel …“. */
+export function kapitelZiele(ph: Pflichtenheft): KapitelZiel[] {
+  const nummern = kapitelNummern(ph.abschnitte);
+  return ph.abschnitte.map((a) => ({ schluessel: a.schluessel, nummer: nummern.get(a.id)!, titel: a.titel.trim() || 'Ohne Titel', ebene: a.ebene }));
+}
+
+/** Text mit farbigen Platzhaltern und der Leiste zum Einfügen; mit `kapitel` auch Verweise auf Kapitel. */
 export function PlatzhalterText({
   wert,
   onChange,
@@ -86,6 +110,7 @@ export function PlatzhalterText({
   zeilen = 6,
   einzeilig = false,
   leiste = true,
+  kapitel,
 }: {
   wert: string;
   onChange: (v: string) => void;
@@ -94,9 +119,12 @@ export function PlatzhalterText({
   zeilen?: number;
   einzeilig?: boolean;
   leiste?: boolean;
+  kapitel?: KapitelZiel[];
 }) {
   const griff = useRef<BausteinEditorGriff>(null);
   const [entwurf, setEntwurf] = useEntwurf(wert, onChange);
+  const verweisKnopf = useRef<HTMLButtonElement>(null);
+  const [verweisMenue, setVerweisMenue] = useState(false);
   return (
     <div className="phe-text">
       <BausteinEditor
@@ -130,6 +158,48 @@ export function PlatzhalterText({
               </div>
             </div>
           ))}
+          {kapitel && kapitel.length > 0 ? (
+            <div className="phe-palette-zeile">
+              <span className="phe-palette-kat">Verweis</span>
+              <div className="row wrap" style={{ gap: 6 }}>
+                <button
+                  ref={verweisKnopf}
+                  type="button"
+                  className="bst-knopf bst-ton-grau"
+                  aria-haspopup="menu"
+                  aria-expanded={verweisMenue}
+                  title="Verweis auf ein Kapitel einfügen – die Nummer passt sich an, wenn Kapitel verschoben, eingefügt oder entfernt werden"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setVerweisMenue((o) => !o)}
+                >
+                  Kapitel …
+                </button>
+              </div>
+              {verweisMenue ? (
+                <AufklappMenue
+                  anker={verweisKnopf}
+                  titel="Verweis auf Kapitel"
+                  eintraege={kapitel.map((k) => ({
+                    key: k.schluessel,
+                    inhalt: (
+                      <span className={`flex items-baseline gap-2 ${k.ebene === 2 ? 'pl-4' : ''}`}>
+                        <span className="num text-gedaempft">{k.nummer}</span>
+                        {k.titel}
+                      </span>
+                    ),
+                    onWaehle: () => {
+                      setVerweisMenue(false);
+                      griff.current?.einfuegen(`${KAPITEL_PRAEFIX}${k.schluessel}`);
+                    },
+                  }))}
+                  onSchliessen={(fokusZurueck) => {
+                    setVerweisMenue(false);
+                    if (fokusZurueck) verweisKnopf.current?.focus();
+                  }}
+                />
+              ) : null}
+            </div>
+          ) : null}
           <p className="small tertiary">Absätze durch eine Leerzeile trennen, **fett** mit zwei Sternchen.</p>
         </div>
       ) : null}
@@ -173,22 +243,44 @@ export function bildVerkleinern(datei: File): Promise<string> {
   });
 }
 
-/** Platzhalter als farbige Bausteine; der Tooltip nennt den Wert im Projekt. */
-export function usePlatzhalterBausteine(werte: Record<string, string>): BausteinVerzeichnis {
-  return useMemo(
-    () =>
-      Object.fromEntries(
-        PFLICHTENHEFT_PLATZHALTER.map((p) => [
-          p.schluessel,
-          {
-            label: p.label,
-            ton: GRUPPEN_TON[p.gruppe],
-            titel: `${p.beschreibung}\nIm Projekt: ${werte[p.schluessel]?.trim() ? werte[p.schluessel] : '(noch leer)'}`,
-          },
-        ]),
-      ),
-    [werte],
-  );
+/** Kürzt einen Titel für die Beschriftung eines Bausteins. */
+const kurz = (titel: string) => (titel.length > 28 ? `${titel.slice(0, 27).trimEnd()}…` : titel);
+
+/**
+ * Platzhalter als farbige Bausteine; der Tooltip nennt den Wert im Projekt.
+ * Verweise auf Kapitel stehen grau mit Nummer und Titel, ein Verweis auf ein
+ * entfallenes Kapitel als „entfallenes Kapitel“ (gedruckt „?“).
+ */
+export function usePlatzhalterBausteine(werte: Record<string, string>, ph: Pflichtenheft | null): BausteinVerzeichnis {
+  return useMemo(() => {
+    const verzeichnis: BausteinVerzeichnis = Object.fromEntries(
+      PFLICHTENHEFT_PLATZHALTER.map((p) => [
+        p.schluessel,
+        {
+          label: p.label,
+          ton: GRUPPEN_TON[p.gruppe],
+          titel: `${p.beschreibung}\nIm Projekt: ${werte[p.schluessel]?.trim() ? werte[p.schluessel] : '(noch leer)'}`,
+        },
+      ]),
+    );
+    if (!ph) return verzeichnis;
+    for (const k of kapitelZiele(ph)) {
+      verzeichnis[`${KAPITEL_PRAEFIX}${k.schluessel}`] = {
+        label: `${k.nummer} ${kurz(k.titel)}`,
+        ton: 'grau',
+        titel: `Verweis auf Kapitel ${k.nummer} „${k.titel}“ – gedruckt steht die Nummer; sie passt sich an, wenn Kapitel verschoben, eingefügt oder entfernt werden.`,
+      };
+    }
+    const texte = [ph.titel, ph.deckblatt, ph.workflowHinweis, ...ph.abschnitte.map((a) => a.text)];
+    for (const k of texte.flatMap(kapitelVerweise)) {
+      verzeichnis[`${KAPITEL_PRAEFIX}${k}`] ??= {
+        label: 'entfallenes Kapitel',
+        ton: 'unbekannt',
+        titel: `Das Kapitel, auf das hier verwiesen wird, gibt es nicht mehr – gedruckt steht „${KAPITEL_ENTFALLEN}“. Den Verweis entfernen oder ein anderes Kapitel wählen.`,
+      };
+    }
+    return verzeichnis;
+  }, [werte, ph]);
 }
 
 /** Bild für das Deckblatt wählen, ersetzen oder entfernen. */

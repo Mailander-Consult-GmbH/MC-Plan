@@ -10,15 +10,28 @@
  *
  * Kurzfassung: Die PDF-Fassung gibt die Tabelle der Übersicht so wieder, wie
  * sie im Programm erscheint (ohne Schaltflächen) – Aktueller Stand, Nächster
- * Schritt, Zuständig, Fortschritt und Status. In Excel ist sie ein formatiertes
+ * Schritt, Zuständig, Fortschritt und Status, dazu „Maßnahmen“ (die Bemerkung
+ * des Eintrags), sobald ein Eintrag eine hat – nur an Zeilen, die auch Excel
+ * führt (Planläufe und mitlaufende Pläne), nicht an Paket- und
+ * Verzeichniszeilen. Beide Fassungen nennen im Kopf Projektnummer und Namen. In Excel ist sie ein formatiertes
  * Blatt mit Planpaket, Plancode, Index/Ausgabe, Titel, Gewerk, Aktuellem Stand,
- * Datum, Nächstem Schritt und Frist (kurzBlatt). Stehen in parallelen Zweigen
+ * Datum, Nächstem Schritt, Frist, Zuständig, Fortschritt, Status und Maßnahmen
+ * (kurzBlatt) – Zuständig, Fortschritt, Status und Maßnahmen aus denselben
+ * Zeilenwerten wie im PDF (`zeilenWerte`). Stehen in parallelen Zweigen
  * mehrere Schritte an, nennt „Nächster Schritt“ alle. Langfassung: je Planlauf
  * alle durchlaufenen und ausstehenden Schritte mit Durchlauf, Eingang, Soll,
  * Ist, Verzug und Seite; frühere Durchläufe (vor einem Rücksprung bzw. vor dem
- * Wieder öffnen) stehen als eigene Zeilen vor dem laufenden.
+ * Wieder öffnen) stehen als eigene Zeilen vor dem laufenden. Die offenen
+ * Schritte eines abgebrochenen Laufs entfallen (`ENTFAELLT_ABGEBROCHEN`, ohne
+ * Ampel); nie erreichte Schritte – außerhalb des Verlaufs – erscheinen bei
+ * keinem Lauf.
+ *
+ * Auf Wunsch (`KURZ_TERMINE`, Kästchen im Dialog) führt die Kurzfassung in
+ * beiden Fassungen vor „Status“ die Termine des Planlaufs – „Freigabe
+ * voraussichtlich“, „Ende voraussichtlich“ und „Verzug ggü. Basis“ aus seinem
+ * Terminnachweis (`laufTermineImProjekt`), ebenfalls allein über `zeilenWerte`.
  */
-import { formatDate, relativeLabel, today, type ISODate } from '../../../shared/dates';
+import { formatDate, today, type ISODate } from '../../../shared/dates';
 import { iconSvg } from '../../../shared/icons';
 import { html } from '../../../shared/print';
 import { spalte, type Blatt, type Stil, type Zelle } from '../../../shared/xlsx';
@@ -31,7 +44,8 @@ import {
   pfad,
   seiteFuerSchritt,
 } from './engine';
-import { tage, verzugBisHeute, zeitrahmen } from './nachweis';
+import { laufTermineImProjekt, type LaufTermine } from './nachweis';
+import { basisVerzugText, relativText, tage, tageEinheit, verzugBisHeute, vorlaufVon, zeitrahmen, type Vorlauf } from './zaehlweise';
 import {
   DOCUMENT_KIND_LABEL,
   INDEX_LABEL,
@@ -41,6 +55,7 @@ import {
   STEP_STATUS_LABEL,
   STEP_TYPE_LABEL,
   hatEigenenPlanlauf,
+  istAktuellerLauf,
   type AppData,
   type DocumentKind,
   type ID,
@@ -76,6 +91,21 @@ export const UMFANG_LABEL: Record<ExportUmfang, string> = {
   kurz: 'Kurzfassung',
   lang: 'Langfassung',
 };
+
+/**
+ * Termine, die die Kurzfassung auf Wunsch führt (Kästchen im Dialog
+ * „Planläufe exportieren“) – in dieser Reihenfolge vor „Status“.
+ */
+export type KurzTermin = 'freigabe' | 'ende' | 'verzug';
+
+export const KURZ_TERMINE: { id: KurzTermin; label: string }[] = [
+  { id: 'freigabe', label: 'Freigabe voraussichtlich' },
+  { id: 'ende', label: 'Ende voraussichtlich' },
+  { id: 'verzug', label: 'Verzug ggü. Basis' },
+];
+
+/** Die gewählten Termine in der festen Reihenfolge von `KURZ_TERMINE`. */
+const termineGeordnet = (termine: readonly KurzTermin[]) => KURZ_TERMINE.filter((t) => termine.includes(t.id));
 
 /* ------------------------------------------------------------------ */
 /* Bericht: die Gliederung der Übersicht für die gewählten Einträge     */
@@ -131,12 +161,12 @@ export function berichtBilden(data: AppData, project: Project, auswahl?: Set<ID>
   const eintraege = eintraegeVon(documents, alleLaeufe).filter(
     (e) =>
       gewaehlt(e.run.id) ||
-      (e.run.status !== 'abgebrochen' &&
+      (istAktuellerLauf(e.run) &&
         e.doc?.kind === 'verzeichnis' &&
         mitlaufendePlaene(documents, e.doc.id).some((p) => gewaehlt(p.id))),
   );
   const gliederung = gliederungBilden(documents, eintraege);
-  const laufende = eintraege.filter((e) => e.run.status !== 'abgebrochen');
+  const laufende = eintraege.filter((e) => istAktuellerLauf(e.run));
   const basis = eigeneLaeufeDesProjekts(data, project.id);
 
   /** Zeilen einer Gruppe: Planläufe, darunter die Pläne ihrer Verzeichnisse. */
@@ -236,6 +266,39 @@ interface ZeilenWerte {
   abbruch: { wann: string; wie: string } | null;
   /** Farbe der Bezeichnung wie in der Übersicht. */
   farbe: '' | 'eingang' | 'fertig' | 'verworfen';
+  /** Spalte „Maßnahmen“: die Bemerkung des Eintrags – nicht bei abgebrochenen Läufen (sie gilt dem heutigen Index). */
+  massnahmen: string;
+  /**
+   * Termine des Planlaufs (`KURZ_TERMINE`) – nur, wenn die Kurzfassung sie
+   * führt, und nur an Planläufen, die nicht abgebrochen sind; sonst null.
+   */
+  termine: TerminWerte | null;
+}
+
+/** Freigabe bzw. Ende: Datum (null ohne) und „erteilt“ bzw. „abgeschlossen“ – leer, solange es voraussichtlich ist. */
+interface TerminDatum {
+  datum: ISODate | null;
+  zusatz: string;
+}
+
+/** Werte der Terminspalten einer Zeile – aus dem Terminnachweis des Laufs (LaufTermine). */
+interface TerminWerte {
+  freigabe: TerminDatum;
+  ende: TerminDatum;
+  /** Verzug gegenüber dem Basisplan; null ohne Basisplan bzw. Ende. */
+  verzug: number | null;
+  /** „5 Arbeitstage“, „3 Arbeitstage früher“, „im Plan“ bzw. „–“ (basisVerzugText). */
+  verzugText: string;
+}
+
+/** Terminwerte aus den Terminen eines Laufs (domain/nachweis.ts). */
+function terminWerte(t: LaufTermine): TerminWerte {
+  return {
+    freigabe: { datum: t.freigabe?.datum ?? null, zusatz: t.freigabe?.erteilt ? 'erteilt' : '' },
+    ende: { datum: t.ende, zusatz: t.ende && !t.endeIstPrognose ? 'abgeschlossen' : '' },
+    verzug: t.verzug,
+    verzugText: basisVerzugText(t.verzug),
+  };
 }
 
 function personText(data: AppData, step: RunStep | undefined): string {
@@ -247,8 +310,17 @@ function indexText(kind: DocumentKind, index: string): string {
   return index ? `${INDEX_LABEL[kind]} ${index}` : '';
 }
 
-function zeilenWerte(data: AppData, project: Project, zeile: BerichtZeile): ZeilenWerte {
-  const vorlauf = project.settings.erinnerungVorlaufTage;
+/**
+ * Werte einer Zeile – Grundlage von Excel und PDF. Mit `termineVon`
+ * (laufTermineImProjekt) auch die Termine des Planlaufs.
+ */
+function zeilenWerte(
+  data: AppData,
+  project: Project,
+  zeile: BerichtZeile,
+  termineVon?: (run: PlanRun) => LaufTermine,
+): ZeilenWerte {
+  const vorlauf = vorlaufVon(project);
   if (zeile.art === 'klammer') {
     const v = zeile.verzeichnis;
     return {
@@ -266,6 +338,9 @@ function zeilenWerte(data: AppData, project: Project, zeile: BerichtZeile): Zeil
       hinweis: `${zeile.anzahl} ${zeile.anzahl === 1 ? 'laufender Plan' : 'laufende Pläne'}`,
       abbruch: null,
       farbe: '',
+      // Eine Verzeichnisklammer läuft selbst nicht und fehlt in Excel – „Maßnahmen“ nur an Einträgen mit Planlauf
+      massnahmen: '',
+      termine: null,
     };
   }
   if (zeile.art === 'mitlaufend') {
@@ -285,6 +360,8 @@ function zeilenWerte(data: AppData, project: Project, zeile: BerichtZeile): Zeil
       hinweis: 'läuft im Planlauf des Verzeichnisses mit',
       abbruch: null,
       farbe: '',
+      massnahmen: p.bemerkung.trim(),
+      termine: null,
     };
   }
   const { run, doc } = zeile.eintrag;
@@ -313,7 +390,8 @@ function zeilenWerte(data: AppData, project: Project, zeile: BerichtZeile): Zeil
     schritte: schritte.map((step) => ({
       name: step.name,
       soll: step.sollDatum ? formatDate(step.sollDatum) : '',
-      frist: relativeLabel(step.sollDatum),
+      // Abstand zum Soll in der Zählweise des Projekts, mit Einheit
+      frist: relativText(step.sollDatum, vorlauf),
       funktion: step.roleName,
       person: personText(data, step),
     })),
@@ -322,7 +400,15 @@ function zeilenWerte(data: AppData, project: Project, zeile: BerichtZeile): Zeil
     hinweis: abbruch ? `${abbruch.wann} · ${abbruch.wie}` : '',
     abbruch,
     farbe: abgebrochen ? 'verworfen' : run.status === 'abgeschlossen' ? 'fertig' : wartetAufEingang(run, schritte) ? 'eingang' : '',
+    massnahmen: abgebrochen ? '' : (doc?.bemerkung ?? '').trim(),
+    // Ein abgebrochener Lauf hat kein Ende und keinen Verzug mehr
+    termine: termineVon && !abgebrochen ? terminWerte(termineVon(run)) : null,
   };
+}
+
+/** Zuständig für einen anstehenden Schritt: „Person (Funktion)“, ohne Person „keine Person (Funktion)“. */
+function zustaendigText(s: ZeilenWerte['schritte'][number]): string {
+  return `${s.person || 'keine Person'} (${s.funktion || 'ohne Funktion'})`;
 }
 
 /** Planverzeichnis einer Zeile (bei Plänen ihr Verzeichnis, bei Verzeichnissen sie selbst). */
@@ -339,7 +425,10 @@ const gruppenTitel = (g: BerichtGruppe) =>
 
 /* ------------------------------ Excel ----------------------------- */
 
-/** Gestaltung der Excel-Kurzfassung – Hausfarbe, Grün für Abgeschlossenes, Grau für Abgebrochenes. */
+/**
+ * Gestaltung der Excel-Kurzfassung – Hausfarbe, Grün für Abgeschlossenes, Grau
+ * für Abgebrochenes; Verzug ggü. Basis rot, ein Vorsprung grün.
+ */
 const EXCEL = {
   titel: { fett: true, groesse: 14, farbe: '24456E' },
   stand: { kursiv: true, groesse: 10 },
@@ -351,7 +440,14 @@ const EXCEL = {
   gruppeAbgebrochen: { fett: true, farbe: '595959', fuellung: 'EDEDED' },
   faellig: { rahmen: true, fuellung: 'F28C28' },
   ueberfaellig: { rahmen: true, fuellung: 'D93025', farbe: 'FFFFFF', fett: true },
+  verzug: { farbe: 'C4211A', fett: true },
+  vorsprung: { farbe: '2E7D32' },
 } satisfies Record<string, Stil>;
+
+/** Projekt im Kopf (A1) – mit Projektnummer, wie der Kopf der PDF-Fassung. */
+function projektKopf(project: Project): string {
+  return `Projekt: ${[project.nummer.trim(), project.name.trim()].filter(Boolean).join(' · ')}`;
+}
 
 const KURZ_KOPF = [
   'Planpaket',
@@ -363,20 +459,33 @@ const KURZ_KOPF = [
   'Datum',
   'Nächster Schritt',
   'Frist',
+  'Zuständig',
+  'Fortschritt',
+  'Status',
+  'Maßnahmen',
 ];
 
 /**
- * Kurzfassung als Excel-Blatt: in A1 das Projekt, in A2 der Stand, darunter je
- * Zeile der Übersicht eine Zeile. Laufende Planläufe stehen zuerst, danach
+ * Kurzfassung als Excel-Blatt: in A1 das Projekt mit Nummer, in A2 der Stand,
+ * darunter je Zeile der Übersicht eine Zeile. Laufende Planläufe stehen zuerst, danach
  * gesondert die abgeschlossenen (grün) und die abgebrochenen (grau) – jeweils
  * in der Reihenfolge der Übersicht. Datum und Frist sind echte Excel-Daten; die
  * Frist ist bei fälligen Schritten orange, bei überfälligen rot hinterlegt.
- * Verzeichnisklammern laufen selbst nicht und fehlen – ihre Pläne stehen mit
- * eigenem Lauf in der Liste.
+ * Zuständig nennt je anstehendem Schritt Person und Funktion, Fortschritt ist
+ * eine Prozentzahl, Status der Text der Übersicht, Maßnahmen die Bemerkung des
+ * Eintrags – wie im PDF. Verzeichnisklammern laufen selbst nicht und fehlen – ihre Pläne stehen mit
+ * eigenem Lauf in der Liste. Die gewählten `termine` stehen vor „Status“:
+ * Freigabe und Ende als Excel-Daten (voraussichtliche kursiv, das sagt A2),
+ * der Verzug als Text in der Zählweise des Projekts.
  */
-export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>): Blatt {
-  const vorlauf = project.settings.erinnerungVorlaufTage;
+export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>, termine: readonly KurzTermin[] = []): Blatt {
+  const vorlauf = vorlaufVon(project);
   const bericht = berichtBilden(data, project, auswahl);
+  const terminSpalten = termineGeordnet(termine);
+  const termineVon = terminSpalten.length > 0 ? laufTermineImProjekt(data, project.id) : undefined;
+  // Die Terminspalten stehen vor „Status“ – wie im PDF
+  const vorStatus = KURZ_KOPF.indexOf('Status');
+  const kopf = [...KURZ_KOPF.slice(0, vorStatus), ...terminSpalten.map((t) => t.label), ...KURZ_KOPF.slice(vorStatus)];
   const bloecke: Record<RunStatus, Zelle[][]> = { laufend: [], abgeschlossen: [], abgebrochen: [] };
 
   for (const gruppe of bericht.gruppen) {
@@ -416,6 +525,18 @@ export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
       }
       // Ein abgebrochener Lauf trägt seinen eigenen Index
       const index = zeile.art === 'lauf' && run.status === 'abgebrochen' ? run.index : (doc?.index ?? '');
+      // Zuständig, Fortschritt, Termine, Status und Maßnahmen wie in der PDF-Fassung
+      const w = zeilenWerte(data, project, zeile, termineVon);
+      /** Freigabe bzw. Ende als Excel-Datum – voraussichtlich kursiv. */
+      const terminDatum = (d: TerminDatum | undefined) => zelle(d?.datum, d?.datum && !d.zusatz ? { ...grund, kursiv: true } : grund, true);
+      const terminZellen = terminSpalten.map(({ id }): Zelle => {
+        const t = w.termine;
+        if (id !== 'verzug') return terminDatum(t?.[id]);
+        if (!t || t.verzug === null) return zelle('');
+        // Verzug rot, ein Vorsprung grün – wie im Kopf des Planlaufs
+        const farbe = t.verzug > 0 ? EXCEL.verzug : t.verzug < 0 ? EXCEL.vorsprung : {};
+        return zelle(t.verzugText, { ...grund, ...farbe });
+      });
 
       bloecke[run.status].push([
         zelle(paketDerZeile(data, zeile)?.titel ?? 'ohne Planpaket'),
@@ -427,16 +548,22 @@ export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
         zelle(datum, grund, true),
         zelle(naechster),
         frist,
+        zelle(w.schritte.map(zustaendigText).join('; ')),
+        w.pct === null ? zelle('') : { wert: w.pct / 100, stil: { ...grund, zahlenformat: '0%', rechts: true } },
+        ...terminZellen,
+        zelle(w.status?.text ?? ''),
+        zelle(w.massnahmen, { ...grund, umbruch: true }),
       ]);
     }
   }
 
-  const letzte = spalte(KURZ_KOPF.length - 1);
+  const letzte = spalte(kopf.length - 1);
+  const mitDatum = terminSpalten.some((t) => t.id !== 'verzug');
   const zeilen: Zelle[][] = [
-    [{ wert: `Projekt: ${project.name}`, stil: EXCEL.titel }],
-    [{ wert: `Stand: ${formatDate(today())}`, stil: EXCEL.stand }],
+    [{ wert: projektKopf(project), stil: EXCEL.titel }],
+    [{ wert: `Stand: ${formatDate(today())}${mitDatum ? ' · Freigabe und Ende kursiv: voraussichtlich' : ''}`, stil: EXCEL.stand }],
     [],
-    KURZ_KOPF.map((titel) => ({ wert: titel, stil: EXCEL.kopf })),
+    kopf.map((titel) => ({ wert: titel, stil: EXCEL.kopf })),
     ...bloecke.laufend,
   ];
   const zusammenfassen = [`A1:${letzte}1`, `A2:${letzte}2`];
@@ -444,7 +571,7 @@ export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
   const abschnitt = (status: 'abgeschlossen' | 'abgebrochen', stil: Stil) => {
     const inhalt = bloecke[status];
     if (inhalt.length === 0) return;
-    zeilen.push(KURZ_KOPF.map((_, i) => ({ wert: i === 0 ? `${RUN_STATUS_LABEL[status]} (${inhalt.length})` : '', stil })));
+    zeilen.push(kopf.map((_, i) => ({ wert: i === 0 ? `${RUN_STATUS_LABEL[status]} (${inhalt.length})` : '', stil })));
     zusammenfassen.push(`A${zeilen.length}:${letzte}${zeilen.length}`);
     zeilen.push(...inhalt);
   };
@@ -455,7 +582,11 @@ export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
     name: UMFANG_LABEL.kurz,
     zeilen,
     kopfzeileFett: false,
-    spaltenbreiten: [28, 28, 14, 44, 10, 36, 12, 36, 12],
+    spaltenbreiten: [
+      28, 28, 14, 44, 10, 36, 12, 36, 12, 34, 11,
+      ...terminSpalten.map((t) => (t.id === 'verzug' ? 22 : 14)),
+      24, 40,
+    ],
     zusammenfassen,
     fixierteZeilen: 4,
     querformat: true,
@@ -485,6 +616,11 @@ interface LangSchritt {
   durchlauf: number;
   /** Früherer, abgeschlossener Durchlauf (aus der Historie des Schritts). */
   frueher: boolean;
+  /**
+   * Offener Schritt eines abgebrochenen Laufs: entfällt – Status
+   * `ENTFAELLT_ABGEBROCHEN` statt einer Ampel, ohne voraussichtliche Termine.
+   */
+  entfaellt: boolean;
   status: string;
   erledigt: boolean;
   ueberfaellig: boolean;
@@ -499,7 +635,7 @@ interface LangSchritt {
   sollPrognose: boolean;
   ist: ISODate | null;
   /**
-   * Abweichung vom Soll in Arbeits- bzw. Kalendertagen: bei abgeschlossenen
+   * Abweichung vom Soll in Arbeitstagen: bei abgeschlossenen
    * Ausführungen tage(Soll, Ist) – negativ, wenn früher erledigt –, bei
    * anstehenden die Überschreitung bis heute, bei künftigen keine.
    */
@@ -517,7 +653,7 @@ const seiteText = (seite: Seite | null | undefined) => (seite ? SEITE_LABEL[seit
  * berührt, folgen am Ende (ohne Nr.).
  */
 function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDocument | undefined): LangSchritt[] {
-  const vorlauf = project.settings.erinnerungVorlaufTage;
+  const vorlauf = vorlaufVon(project);
   const rahmen = zeitrahmen(project);
   const heute = today();
   const rollen = data.roles.filter((r) => r.projectId === run.projectId);
@@ -535,6 +671,7 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
         typ: STEP_TYPE_LABEL[step.typ],
         durchlauf: h.durchlauf,
         frueher: true,
+        entfaellt: false,
         status: `${STEP_STATUS_LABEL[h.status]} · ${h.grund === 'ruecksprung' ? 'Rücksprung' : 'wieder geöffnet'}`,
         erledigt: h.status === 'erledigt' || h.status === 'uebersprungen',
         ueberfaellig: false,
@@ -556,6 +693,12 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
     const erledigt = istErledigt(step);
     const steht = anstehend.has(step.id);
     const ampel = ampelFuerSchritt(step, vorlauf, steht);
+    // Ein abgebrochener Lauf führt seine offenen Schritte nicht mehr aus: Sie entfallen –
+    // ohne Ampel und ohne voraussichtliche Termine; fest bleiben ein Eingang, der schon
+    // feststand, und ein Soll dazu bzw. eines von Hand. (Ein abgeschlossener Lauf hat im
+    // Verlauf nur erledigte Schritte; nie erreichte stehen wie bei jedem Lauf nicht im Verlauf.)
+    const entfaellt = !erledigt && run.status === 'abgebrochen';
+    const sollFest = Boolean(step.eingangIst) || step.sollManuell;
     const info = erledigt ? step.abschlussInfo : null;
     const antwort = step.antworten.find((a) => a.id === step.gewaehlteAntwortId);
     return {
@@ -564,18 +707,19 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
       typ: STEP_TYPE_LABEL[step.typ],
       durchlauf: step.durchlauf,
       frueher: false,
-      status: schrittStatus(step, vorlauf, steht),
+      entfaellt,
+      status: entfaellt ? ENTFAELLT_ABGEBROCHEN : schrittStatus(step, vorlauf, steht),
       erledigt,
-      ueberfaellig: !erledigt && ampel === 'ueberfaellig',
+      ueberfaellig: !erledigt && !entfaellt && ampel === 'ueberfaellig',
       // Abgeschlossene Schritte mit der Momentaufnahme beim Abschluss
       funktion: info?.roleName || step.roleName,
       seite: seiteText(info ? info.seite : seiteFuerSchritt(step.roleName, rollen, gewerk)),
       person: info?.kontaktName || personText(data, step),
       frist: step.fristTage,
-      eingang: step.eingangDatum,
-      eingangPrognose: !step.eingangIst && step.eingangDatum !== null,
-      soll: step.sollDatum,
-      sollPrognose: !erledigt && !steht && !step.sollManuell && step.sollDatum !== null,
+      eingang: entfaellt && !step.eingangIst ? null : step.eingangDatum,
+      eingangPrognose: !entfaellt && !step.eingangIst && step.eingangDatum !== null,
+      soll: entfaellt && !sollFest ? null : step.sollDatum,
+      sollPrognose: !entfaellt && !erledigt && !steht && !step.sollManuell && step.sollDatum !== null,
       ist: step.istDatum,
       verzug: erledigt
         ? step.sollDatum && step.istDatum
@@ -597,10 +741,8 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
   return zeilen;
 }
 
-/** Einheit der Fristen und Abweichungen nach Projekteinstellung. */
-const tageEinheit = (project: Project) => (project.settings.fristenInArbeitstagen ? 'Arbeitstage' : 'Kalendertage');
-
-const LANG_KOPF = (project: Project) => [
+/** Spaltenköpfe der Langfassung – Fristen und Abweichungen in Arbeitstagen. */
+const LANG_KOPF = [
   'Planpaket',
   'Planverzeichnis',
   'Art',
@@ -617,11 +759,11 @@ const LANG_KOPF = (project: Project) => [
   'Verantwortlich',
   'Seite',
   'Person',
-  `Frist (${tageEinheit(project)})`,
+  `Frist (${tageEinheit()})`,
   'Eingang',
   'Soll',
   'Ist',
-  `Verzug (${tageEinheit(project)})`,
+  `Verzug (${tageEinheit()})`,
   'Nachweis',
   'Bemerkung',
 ];
@@ -637,13 +779,15 @@ const LANG_EXCEL = {
  * Langfassung als Excel-Blatt: in A1 das Projekt, in A2 der Stand, darunter je
  * Ausführung eines Schritts eine Zeile – gegliedert wie die Übersicht. Eingang,
  * Soll und Ist sind echte Excel-Daten; voraussichtliche Termine stehen kursiv,
- * frühere Durchläufe grau.
+ * frühere Durchläufe grau – ebenso die offenen Schritte eines abgebrochenen
+ * Laufs („Entfällt (Planlauf abgebrochen)“, ohne Ampel) vor der Zeile
+ * „Planlauf abgebrochen“.
  */
 export function langBlatt(data: AppData, project: Project, auswahl?: Set<ID>): Blatt {
-  const kopf = LANG_KOPF(project);
+  const kopf = LANG_KOPF;
   const letzte = spalte(kopf.length - 1);
   const zeilen: Zelle[][] = [
-    [{ wert: `Projekt: ${project.name}`, stil: EXCEL.titel }],
+    [{ wert: projektKopf(project), stil: EXCEL.titel }],
     [{ wert: `Stand: ${formatDate(today())} · ${UMFANG_LABEL.lang}`, stil: EXCEL.stand }],
     [],
     kopf.map((titel) => ({ wert: titel, stil: EXCEL.kopf })),
@@ -677,7 +821,8 @@ export function langBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
       }
       const run = zeile.eintrag.run;
       for (const s of langSchritte(data, project, run, zeile.eintrag.doc)) {
-        const grund: Stil | undefined = s.frueher ? LANG_EXCEL.frueher : undefined;
+        // Frühere Durchläufe und entfallene Schritte grau
+        const grund: Stil | undefined = s.frueher || s.entfaellt ? LANG_EXCEL.frueher : undefined;
         const text = (wert: string | number | null): Zelle => (grund ? { wert, stil: grund } : wert);
         zeilen.push([
           ...vorne.map((z) => (grund ? { wert: z as string, stil: grund } : z)),
@@ -734,8 +879,15 @@ export function langBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
   };
 }
 
-/** Status eines Schritts im Export: erledigt bzw. übersprungen, sonst die Ampel (künftige höchstens „Im Plan“). */
-function schrittStatus(step: RunStep, vorlauf: number, anstehend: boolean): string {
+/** Status eines offenen Schritts in einem abgebrochenen Lauf (Langfassung) – statt einer Ampel. */
+export const ENTFAELLT_ABGEBROCHEN = 'Entfällt (Planlauf abgebrochen)';
+
+/**
+ * Status eines Schritts im Export: erledigt bzw. übersprungen, sonst die Ampel
+ * (künftige höchstens „Im Plan“) – nur für laufende Läufe; offene Schritte eines
+ * abgebrochenen tragen `ENTFAELLT_ABGEBROCHEN`.
+ */
+function schrittStatus(step: RunStep, vorlauf: Vorlauf, anstehend: boolean): string {
   return step.status === 'erledigt' || step.status === 'uebersprungen'
     ? STEP_STATUS_LABEL[step.status]
     : AMPEL_LABEL[ampelFuerSchritt(step, vorlauf, anstehend)];
@@ -783,8 +935,12 @@ export const EXPORT_STIL = `
   .block-unter { margin-left: 6mm; }
   .schritt + .schritt { margin-top: 1.2mm; }
   .kursiv { font-style: italic; }
-  tr.frueher td { color: #8e8e93; }
+  tr.frueher td, tr.entfaellt td { color: #8e8e93; }
+  td.massnahmen { min-width: 38mm; max-width: 60mm; }
 `;
+
+/** Mehrzeiliger Text (etwa die Bemerkung eines Eintrags) für eine Tabellenzelle. */
+const mehrzeiligerText = (text: string) => html(text).replace(/\n/g, '<br>');
 
 /** Einzug der ersten Spalte – wie in der Übersicht rücken Einträge unter Gruppenzeilen ein. */
 const AUSRICHTUNG = (ebene: number, eingerueckt: boolean) => `padding-left:${(eingerueckt ? 6 : 2.5) + ebene * 6}mm`;
@@ -806,10 +962,44 @@ function bezeichnung(w: ZeilenWerte, fett = true): string {
   }<div><span class="${fett ? 'titel' : 'klein'}">${html(w.titel)}</span>${w.zusatz ? `<span class="klein grau"> · ${html(w.zusatz)}</span>` : ''}</div></span></span>`;
 }
 
-/** Kurzfassung als HTML-Tabelle – wie die Tabelle im Reiter „Planläufe“. */
-function kurzHtml(data: AppData, project: Project, bericht: Bericht): string {
+/**
+ * Kurzfassung als HTML-Tabelle – wie die Tabelle im Reiter „Planläufe“; die
+ * Spalte „Maßnahmen“ (Bemerkung des Eintrags) nur, wenn ein Eintrag eine hat,
+ * die gewählten `termine` vor „Status“ (an Paket-, Klammer- und mitlaufenden
+ * Zeilen leer, an abgebrochenen Läufen „–“).
+ */
+function kurzHtml(data: AppData, project: Project, bericht: Bericht, termine: readonly KurzTermin[]): string {
+  const terminSpalten = termineGeordnet(termine);
+  const termineVon = terminSpalten.length > 0 ? laufTermineImProjekt(data, project.id) : undefined;
+  const werte = new Map(
+    bericht.gruppen.flatMap((g) => g.zeilen.map((z) => [z, zeilenWerte(data, project, z, termineVon)] as const)),
+  );
+  const mitMassnahmen = [...werte.values()].some((w) => w.massnahmen);
+  const spalten = 7 + terminSpalten.length + (mitMassnahmen ? 1 : 0);
+  /** Zelle „Maßnahmen“ am Zeilenende – leer, wo es keine gibt. */
+  const massnahmen = (text: string) => (mitMassnahmen ? `<td class="klein massnahmen">${mehrzeiligerText(text)}</td>` : '');
+  /** Leere Terminzellen (Paket-, Klammer- und mitlaufende Zeilen). */
+  const ohneTermine = terminSpalten.map(() => '<td></td>').join('');
+  /** Terminzellen eines Planlaufs – Datum mit „erteilt“ bzw. „abgeschlossen“, der Verzug rot bzw. grün. */
+  const terminZellen = (w: ZeilenWerte) =>
+    terminSpalten
+      .map(({ id }) => {
+        const t = w.termine;
+        if (!t) return '<td class="klein grau">–</td>';
+        if (id === 'verzug') {
+          const klasse = t.verzug === null ? 'grau' : t.verzug > 0 ? 'ueberfaellig' : t.verzug < 0 ? 'erledigt' : '';
+          return `<td class="klein ${klasse}">${html(t.verzugText)}</td>`;
+        }
+        const d = t[id];
+        return d.datum
+          ? `<td class="klein"><div>${formatDate(d.datum)}</div>${d.zusatz ? `<span class="klein grau">${html(d.zusatz)}</span>` : ''}</td>`
+          : '<td class="klein grau">–</td>';
+      })
+      .join('');
   const kopf = `<thead><tr><th>Plan / Planverzeichnis</th><th>Gewerk</th><th>Aktueller Stand</th>
-    <th>Nächster Schritt</th><th>Zuständig</th><th>Fortschritt</th><th>Status</th></tr></thead>`;
+    <th>Nächster Schritt</th><th>Zuständig</th><th>Fortschritt</th>${terminSpalten
+      .map((t) => `<th>${html(t.label)}</th>`)
+      .join('')}<th>Status</th>${mitMassnahmen ? '<th>Maßnahmen</th>' : ''}</tr></thead>`;
   const zeilen = bericht.gruppen
     .map((gruppe) => {
       const imPaket = bericht.mitPaketen;
@@ -821,27 +1011,27 @@ function kurzHtml(data: AppData, project: Project, bericht: Bericht): string {
         }<div><span class="titel">${html(p.titel)}</span></div></span></span></td>
           <td class="klein mittel">${html(p.gewerk || '–')}</td>
           <td class="klein grau" colspan="3">Planpaket · ${gruppe.laeufe} ${gruppe.laeufe === 1 ? 'laufender Eintrag' : 'laufende Einträge'}</td>
-          <td>${balken(gruppe.stand?.pct ?? 0)}</td>
-          <td>${gruppe.stand ? badge(standAnzeige(gruppe.stand)) : ''}</td></tr>`;
+          <td>${balken(gruppe.stand?.pct ?? 0)}</td>${ohneTermine}
+          <td>${gruppe.stand ? badge(standAnzeige(gruppe.stand)) : ''}</td>${massnahmen('')}</tr>`;
       } else if (gruppe.art === 'ohne-paket' && bericht.mitPaketen) {
-        kopfzeile = `<tr class="paket"><td colspan="7" class="klein mittel">Ohne Planpaket · ${gruppe.laeufe} ${gruppe.laeufe === 1 ? 'Eintrag' : 'Einträge'}</td></tr>`;
+        kopfzeile = `<tr class="paket"><td colspan="${spalten}" class="klein mittel">Ohne Planpaket · ${gruppe.laeufe} ${gruppe.laeufe === 1 ? 'Eintrag' : 'Einträge'}</td></tr>`;
       } else if (gruppe.art === 'abgebrochen') {
-        kopfzeile = `<tr class="paket"><td colspan="7" class="klein mittel">Abgebrochen · ${gruppe.laeufe} ${gruppe.laeufe === 1 ? 'Planlauf' : 'Planläufe'}</td></tr>`;
+        kopfzeile = `<tr class="paket"><td colspan="${spalten}" class="klein mittel">Abgebrochen · ${gruppe.laeufe} ${gruppe.laeufe === 1 ? 'Planlauf' : 'Planläufe'}</td></tr>`;
       }
       const inhalt = gruppe.zeilen
         .map((zeile) => {
-          const w = zeilenWerte(data, project, zeile);
+          const w = werte.get(zeile)!;
           const klassen = [zeile.ebene > 0 && zeile.art === 'mitlaufend' ? 'unter' : '', w.farbe].filter(Boolean).join(' ');
           const erste = `<td style="${AUSRICHTUNG(zeile.ebene, imPaket)}">${bezeichnung(w, zeile.art !== 'mitlaufend')}</td>`;
           const gewerk = `<td class="klein mittel">${html(w.gewerk || '–')}</td>`;
           if (zeile.art === 'mitlaufend') {
-            return `<tr class="${klassen}">${erste}${gewerk}<td class="klein grau" colspan="3">${html(w.hinweis)}</td><td></td><td></td></tr>`;
+            return `<tr class="${klassen}">${erste}${gewerk}<td class="klein grau" colspan="3">${html(w.hinweis)}</td><td></td>${ohneTermine}<td></td>${massnahmen(w.massnahmen)}</tr>`;
           }
           if (zeile.art === 'klammer') {
-            return `<tr class="${klassen}">${erste}${gewerk}<td class="klein grau" colspan="3">${html(w.hinweis)}</td><td>${balken(w.pct ?? 0)}</td><td>${badge(w.status)}</td></tr>`;
+            return `<tr class="${klassen}">${erste}${gewerk}<td class="klein grau" colspan="3">${html(w.hinweis)}</td><td>${balken(w.pct ?? 0)}</td>${ohneTermine}<td>${badge(w.status)}</td>${massnahmen(w.massnahmen)}</tr>`;
           }
           if (w.abbruch) {
-            return `<tr class="${klassen}">${erste}${gewerk}<td class="klein grau" colspan="4"><div>${html(w.abbruch.wann)}</div><span class="klein">${html(w.abbruch.wie)}</span></td><td>${badge(w.status)}</td></tr>`;
+            return `<tr class="${klassen}">${erste}${gewerk}<td class="klein grau" colspan="4"><div>${html(w.abbruch.wann)}</div><span class="klein">${html(w.abbruch.wie)}</span></td>${terminZellen(w)}<td>${badge(w.status)}</td>${massnahmen(w.massnahmen)}</tr>`;
           }
           const zweizeilig = (oben: string, unten: string) =>
             `<td class="klein"><div>${html(oben)}</div><span class="klein grau">${html(unten)}</span></td>`;
@@ -856,7 +1046,7 @@ function kurzHtml(data: AppData, project: Project, bericht: Bericht): string {
             w.stand ? zweizeilig(w.stand.name, w.stand.datum || 'ohne Datum') : '<td class="klein grau">–</td>'
           }${mehrzeilig(w.schritte.map((s) => [s.name, s.frist]))}${mehrzeilig(
             w.schritte.map((s) => [s.funktion || '–', s.person || 'keine Person']),
-          )}<td>${balken(w.pct)}</td><td>${badge(w.status)}</td></tr>`;
+          )}<td>${balken(w.pct)}</td>${terminZellen(w)}<td>${badge(w.status)}</td>${massnahmen(w.massnahmen)}</tr>`;
         })
         .join('');
       return kopfzeile + inhalt;
@@ -909,7 +1099,7 @@ function langHtml(data: AppData, project: Project, bericht: Bericht): string {
             iso ? `<td class="num${prognose ? ' kursiv' : ''}"${prognose ? ' title="voraussichtlich"' : ''}>${formatDate(iso)}</td>` : '<td class="num">–</td>';
           const schritte = langSchritte(data, project, run, zeile.eintrag.doc)
             .map(
-              (s) => `<tr${s.frueher ? ' class="frueher"' : ''}>
+              (s) => `<tr${s.frueher ? ' class="frueher"' : s.entfaellt ? ' class="entfaellt"' : ''}>
                 <td class="num">${s.nr ?? ''}</td>
                 <td>${html(s.name)}</td>
                 <td class="num">${s.durchlauf}</td>
@@ -942,8 +1132,14 @@ function langHtml(data: AppData, project: Project, bericht: Bericht): string {
     .join('');
 }
 
-/** PDF-Fassung (HTML für den Druckdialog). */
-export function exportHtml(data: AppData, project: Project, auswahl: Set<ID> | undefined, umfang: ExportUmfang): string {
+/** PDF-Fassung (HTML für den Druckdialog); `termine` nur in der Kurzfassung. */
+export function exportHtml(
+  data: AppData,
+  project: Project,
+  auswahl: Set<ID> | undefined,
+  umfang: ExportUmfang,
+  termine: readonly KurzTermin[] = [],
+): string {
   const bericht = berichtBilden(data, project, auswahl);
   const anzahl = bericht.gruppen.reduce((summe, g) => summe + g.laeufe, 0);
   const kopf = `<div class="kopf">
@@ -953,12 +1149,12 @@ export function exportHtml(data: AppData, project: Project, auswahl: Set<ID> | u
     }</div>
   </div>`;
   // Fristregel: die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts
-  const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Soll = Eingang + Frist in ${tageEinheit(
-    project,
-  )}; die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts. Termine künftiger Schritte sind voraussichtlich${
-    umfang === 'lang' ? ' (kursiv); Verzug in ' + tageEinheit(project) + ', frühere Durchläufe grau' : ''
+  // „in Arbeitstagen“ (Dativ; die Spaltenköpfe nennen die Einheit im Nominativ)
+  const inEinheit = 'in Arbeitstagen';
+  const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Soll = Eingang + Frist ${inEinheit}; die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts. Termine künftiger Schritte sind voraussichtlich${
+    umfang === 'lang' ? ` (kursiv); Verzug ${inEinheit}, frühere Durchläufe und entfallene Schritte grau` : ''
   }.</p>`;
-  return `${kopf}${umfang === 'kurz' ? kurzHtml(data, project, bericht) : langHtml(data, project, bericht)}${fuss}`;
+  return `${kopf}${umfang === 'kurz' ? kurzHtml(data, project, bericht, termine) : langHtml(data, project, bericht)}${fuss}`;
 }
 
 /** Dateiname ohne Erweiterung. */
