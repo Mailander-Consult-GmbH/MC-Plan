@@ -7,7 +7,10 @@
  * Eine besetzte Funktion ohne Abschnitt (A-21) nimmt im Reiter „Einem
  * Abschnitt hinzufügen …“ gleich in einen Abschnitt „Ansprechpartner“ auf
  * (oder in einen neuen); im Dialog springt die Zeile dorthin. Verschwindet die
- * Zeile danach, bleibt der Fokus in der Liste (`fokusInListeHalten`).
+ * Zeile danach, bleibt der Fokus in der Liste (`fokusInListeHalten`) – ebenso
+ * nach einem Sprung, der einen Dialog öffnet („Zu „Angemeldet als““): Ist die
+ * Angabe eingetragen, fehlt beim Schließen der Knopf, an den der Dialog den
+ * Fokus zurückgäbe.
  */
 import { useRef, useState } from 'react';
 import type { PruefPunkt, PruefZiel } from '../../../domain/pflichtenheft';
@@ -67,7 +70,14 @@ export function PruefListe({
               {p.ziel.art === 'luecke' && zuordnen ? (
                 <ZuordnenKnopf name={p.ziel.name} zuordnen={zuordnen} />
               ) : (
-                <button type="button" className="link-btn phe-link phe-pruef-knopf" onClick={() => onSpringen(p.ziel)}>
+                <button
+                  type="button"
+                  className="link-btn phe-link phe-pruef-knopf"
+                  onClick={(e) => {
+                    fokusInListeHalten(e.currentTarget, '.phe-pruef-knopf');
+                    onSpringen(p.ziel);
+                  }}
+                >
                   {SPRUNG[p.ziel.art]}
                 </button>
               )}
