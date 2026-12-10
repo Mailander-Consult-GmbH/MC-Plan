@@ -34,6 +34,15 @@ const ABLAUFSCHEMEN_ALT =
 const ABLAUFSCHEMEN =
   'Die Ablaufschemen und die Tabellen der Schritte geben Auskunft über den Adressaten der jeweils erforderlichen Weiterleitung, die für jeden Schritt maximal verfügbare Zeit, die erforderlichen Nachweise und die vorgesehenen E-Mail-Benachrichtigungen.';
 
+/**
+ * Zählweise der Fristen (NF-7) – fester Satz im Kapitel „Abwicklung der
+ * Planläufe“ beider Vorlagen, ohne Platzhalter: KaPlan zählt Fristen stets in
+ * Arbeitstagen (domain/zaehlweise.ts). Bestehende Pflichtenhefte erhalten ihn
+ * nur über „Text der Vorlage wiederherstellen“ bzw. „Aus der Vorlage einfügen …“.
+ */
+const ZAEHLWEISE =
+  'Alle Fristen zählen in Arbeitstagen – Montag bis Freitag ohne die Feiertage in Baden-Württemberg und ohne die freien Tage des Projekts.';
+
 /** Personenbahnhöfe – nach dem Pflichtenheft Hp Herbolzheim (Jagst). */
 const PERSONENBAHNHOEFE: AbschnittRoh[] = [
   {
@@ -64,7 +73,7 @@ Das Planlaufmanagement stellt die genehmigten Unterlagen einschließlich der Pr�
 
 Alle Unterlagen sind mit einem eindeutigen Dateinamen zu kennzeichnen. Siehe dazu Kapitel {{kapitel.plancodierung}}.
 
-Die verbindlich festgelegten Planläufe sind in Anlage {{anlagePlanlaeufe}} dargestellt. ${ABLAUFSCHEMEN} Zwingend erforderliche Änderungen sind nur in Abstimmung mit dem Planlaufmanagement MC möglich.
+Die verbindlich festgelegten Planläufe sind in Anlage {{anlagePlanlaeufe}} dargestellt. ${ABLAUFSCHEMEN} ${ZAEHLWEISE} Zwingend erforderliche Änderungen sind nur in Abstimmung mit dem Planlaufmanagement MC möglich.
 
 Falls nach dem abgeschlossenen Planlauf Planänderungen erforderlich werden, so sind die geänderten Pläne auf Grundlage der letztgültigen Fassung zu erstellen und erneut in den Planlauf einzureichen. Die bei der Einarbeitung der Prüfergebnisse mit „gez. ….“ ins Schriftfeld übernommenen Unterschriften und Prüfanmerkungen sind zu entfernen.`,
   },
@@ -192,7 +201,7 @@ Die Erstellung von genehmigten Papier-Planunterlagen kann hierbei zusätzlich in
 
 Das Änderungsmanagement (wie Fehlerbereinigungen, Anpassungen, Änderungsmitteilungen STE, Ablehnung durch Planprüfer etc.) erfolgt ebenfalls automatisiert im System Eplass. Planunterlagen werden mit Hilfe der Plancodierung im Falle eines erneut erforderlichen Uploads eindeutig durch einen fortlaufenden Index gekennzeichnet. Der Workflow beginnt in diesem Falle erneut.
 
-Der vollständige Workflow aller Gewerke ist in den Anlagen {{anlagePlanlaeufe}} ff. dargestellt.`,
+Der vollständige Workflow aller Gewerke ist in den Anlagen {{anlagePlanlaeufe}} ff. dargestellt. ${ZAEHLWEISE}`,
   },
   {
     schluessel: 'plancodierung',
@@ -287,11 +296,26 @@ Trassendaten zur Bestimmung der verbindlichen Kilometrierung, das zugrunde zu le
   { schluessel: 'anlagen', art: 'anlagen', ebene: 1, titel: 'Anlagenverzeichnis' },
 ];
 
-const VORLAGE_WORKFLOW_HINWEIS = `Der Planlaufbeginn ist vom Planungsverantwortlichen des AN so einzutakten, dass die genehmigten Pläne spätestens 6 Wochen vor Baubeginn beim EBA vorliegen.
+const WORKFLOW_HINWEIS_ANFANG = `Der Planlaufbeginn ist vom Planungsverantwortlichen des AN so einzutakten, dass die genehmigten Pläne spätestens 6 Wochen vor Baubeginn beim EBA vorliegen.
 
-Hinweis: Der dargestellte Zeitbedarf berücksichtigt nicht die Planungszeiten des Ausführungsplaners. Außerplanmäßige Korrekturläufe sind im Zeitbedarf nicht berücksichtigt.
+Hinweis: Der dargestellte Zeitbedarf berücksichtigt nicht die Planungszeiten des Ausführungsplaners. Außerplanmäßige Korrekturläufe sind im Zeitbedarf nicht berücksichtigt.`;
 
-Die Weitergabe der digitalen Unterlagen erfolgt per E-Mail oder über die Datenaustauschplattform der Mailänder Consult GmbH.`;
+/**
+ * Hinweis unter jedem Ablaufdiagramm je Geschäftsbereich. Der Satz zur
+ * Weitergabe der Unterlagen folgt dem Übergabeweg des Kapitels „Abwicklung
+ * der Planläufe“: Fahrweg innerhalb des Eplass-Systems (FE-13),
+ * Personenbahnhöfe per E-Mail oder Datenaustauschplattform. Bestehende
+ * Pflichtenhefte behalten ihren Hinweis – er lässt sich im Feld „Hinweis unter
+ * jedem Ablaufdiagramm“ ändern.
+ */
+const WORKFLOW_HINWEIS: Record<GeschaeftsbereichId, string> = {
+  personenbahnhoefe: `${WORKFLOW_HINWEIS_ANFANG}
+
+Die Weitergabe der digitalen Unterlagen erfolgt per E-Mail oder über die Datenaustauschplattform der Mailänder Consult GmbH.`,
+  fahrweg: `${WORKFLOW_HINWEIS_ANFANG}
+
+Die Weitergabe der digitalen Unterlagen erfolgt innerhalb des Eplass-Systems über eine interne und E-Mail-basierte Mitteilung an die Workflow-Teilnehmer.`,
+};
 
 /** Bezeichnungen der mitgelieferten Gewerke (die des Funktionskatalogs) in den Ansprechpartnern. */
 const VORLAGE_GEWERKNAMEN: Record<string, string> = {
@@ -339,7 +363,7 @@ export function standardVorlage(
     deckblatt: DECKBLATT[gb],
     abschnitte: ABSCHNITTE[gb].map((a) => ({ id: neueId('phab'), text: '', funktionen: [], kontaktIds: [], ...a })),
     gewerkNamen: { ...VORLAGE_GEWERKNAMEN },
-    workflowHinweis: VORLAGE_WORKFLOW_HINWEIS,
+    workflowHinweis: WORKFLOW_HINWEIS[gb],
     plancodierung: standardPlancodierung(neueId, projektKuerzel),
   };
 }
