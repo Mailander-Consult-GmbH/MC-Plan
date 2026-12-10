@@ -39,7 +39,7 @@ import {
   type PlanRun,
   type Role,
 } from './types';
-import { belegtEintrag, gleichesGewerk, kontaktFuerRolleUndGewerk } from './engine';
+import { belegtEintrag, ersatzlosAbgebrochenerLauf, gleichesGewerk, kontaktFuerRolleUndGewerk } from './engine';
 import { anEigenePerson } from './mailRegeln';
 import { formatDate } from '../../../shared/dates';
 
@@ -235,11 +235,10 @@ export function zeileAbgleichen(
   const eigeneLaeufe = runs.filter((r) => r.documentId === doc.id);
   const mitEigenemLauf = !indexLauf && hatEigenenPlanlauf(doc, [...eintraege]);
   const laufStarten = mitEigenemLauf && !eigeneLaeufe.some(belegtEintrag);
-  // Ersatzlos abgebrochen (belegt den Eintrag, ist aber nicht aktuell) und ein neuer Index: neuer Planlauf
+  // Ersatzlos abgebrochen (belegt den Eintrag, ist aber nicht aktuell) und ein neuer Index: neuer Planlauf –
+  // dieselbe Regel wie im Eintragsdialog
   const abgebrochenerLauf =
-    mitEigenemLauf && aenderungen.some((a) => a.feld === 'index') && !eigeneLaeufe.some(istAktuellerLauf)
-      ? eigeneLaeufe.filter(belegtEintrag).at(-1)
-      : undefined;
+    mitEigenemLauf && aenderungen.some((a) => a.feld === 'index') ? ersatzlosAbgebrochenerLauf(doc.id, runs) : undefined;
 
   const stand: ImportStand = indexLauf ? 'index' : aenderungen.length > 0 || laufStarten ? 'aendern' : 'gleich';
   return { stand, vorhanden: doc, aenderungen, indexLauf, laufStarten, aelterStand, abgebrochenerLauf, hinweise };

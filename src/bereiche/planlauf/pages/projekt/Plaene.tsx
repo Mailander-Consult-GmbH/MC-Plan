@@ -31,6 +31,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   abbruchHinweis,
   belegtEintrag,
+  ersatzlosAbgebrochenerLauf,
   ersetztHinweis,
   gewerkeFuerProjekt,
   gewerkWieInListe,
@@ -982,8 +983,9 @@ function mitlaufHinweis(run: PlanRun | undefined): string {
  * Index). Ist der Index im Dialog geändert, fragt „Speichern“ erst nach
  * (IndexFrage): „Nur berichtigen“ zieht Name und Index des Laufs nach
  * (eintragBerichtigen), „Neuer Index – neuer Planlauf …“ öffnet den
- * NeuerIndexDialog. Ab dem zweiten Indexstand listet er alle Planläufe des
- * Eintrags (IndexStaende).
+ * NeuerIndexDialog – ebenso nach einem ersatzlosen Abbruch (dann startet ein
+ * neuer Planlauf wie im Planlisten-Import, `ersatzlosAbgebrochenerLauf`). Ab
+ * dem zweiten Indexstand listet er alle Planläufe des Eintrags (IndexStaende).
  *
  * Neuer Eintrag: Vorgewählt ist der zuletzt im Projekt verwendete Workflow,
  * Projektvarianten stehen zuerst (workflowAuswahl.ts). Platzhalter der
@@ -1286,9 +1288,17 @@ export function PlanDialog({
     doc && eigenerLauf && istAktuellerLauf(eigenerLauf) && hatEigenenPlanlauf(doc, data.documents)
       ? eigenerLauf
       : undefined;
+  /**
+   * Lauf, für den ein geänderter Index nachfragt: der aktuelle eigene oder – wie im
+   * Planlisten-Import – der ersatzlos abgebrochene eines Eintrags ohne aktuellen Lauf;
+   * „Neuer Index – neuer Planlauf …“ startet dann einen neuen Planlauf.
+   */
+  const frageLauf =
+    indexLauf ??
+    (doc && hatEigenenPlanlauf(doc, data.documents) ? ersatzlosAbgebrochenerLauf(doc.id, data.runs) : undefined);
   const worte = indexWorte(doc ?? form);
-  /** Der Index des Eintrags ist im Dialog geändert, und er hat einen aktuellen eigenen Lauf – Rückfrage beim Speichern. */
-  const indexGeaendert = Boolean(doc && indexLauf && texte.index !== (doc.index ?? '').trim());
+  /** Der Index des Eintrags ist im Dialog geändert, und er hat einen solchen Lauf – Rückfrage beim Speichern. */
+  const indexGeaendert = Boolean(doc && frageLauf && texte.index !== (doc.index ?? '').trim());
   /** Rückfrage „Index geändert“: nur berichtigen oder neuer Index mit neuem Planlauf. */
   const [indexFrage, setIndexFrage] = useState(false);
 
@@ -1312,8 +1322,9 @@ export function PlanDialog({
 
   /**
    * Speichert den Eintrag. Ist sein Index geändert und hat er einen aktuellen
-   * eigenen Lauf, fragt der Dialog erst nach (indexFrage); „Nur berichtigen“
-   * speichert dann mit `berichtigen` – Name und Index des Laufs gehen mit.
+   * eigenen bzw. ersatzlos abgebrochenen Lauf, fragt der Dialog erst nach
+   * (indexFrage); „Nur berichtigen“ speichert dann mit `berichtigen` – Name und
+   * Index eines aktuellen Laufs gehen mit, ein abgebrochener bleibt.
    */
   const speichern = (berichtigen = false) => {
     if (!texte.titel) {
@@ -1336,7 +1347,7 @@ export function PlanDialog({
         const zustaendigkeit = eintragAendern(doc.id, werte);
         toast(
           mitZustaendigkeitsText(
-            berichtigen
+            berichtigen && indexLauf
               ? `Eintrag aktualisiert – ${worte.label} des Planlaufs berichtigt (${texte.index || 'ohne'}).`
               : 'Eintrag aktualisiert.',
             zustaendigkeit,
@@ -1706,9 +1717,9 @@ export function PlanDialog({
         </div>
       </Modal>
 
-      {indexFrage && doc && indexLauf ? (
+      {indexFrage && doc && frageLauf ? (
         <IndexFrage
-          run={indexLauf}
+          run={frageLauf}
           doc={doc}
           eintrag={texte}
           onClose={() => setIndexFrage(false)}
@@ -1723,9 +1734,9 @@ export function PlanDialog({
         />
       ) : null}
 
-      {neuerIndex && doc && indexLauf ? (
+      {neuerIndex && doc && frageLauf ? (
         <NeuerIndexDialog
-          run={indexLauf}
+          run={frageLauf}
           doc={doc}
           vorschlag={neuerIndex}
           eintrag={neuerIndex.eintrag}

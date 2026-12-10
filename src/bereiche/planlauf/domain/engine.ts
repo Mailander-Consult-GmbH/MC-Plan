@@ -26,7 +26,9 @@ import {
   EIGENE_ROLLE,
   INDEX_LABEL,
   STANDARD_BEARBEITER,
+  eingangSollDesLaufs,
   hatEigenenPlanlauf,
+  istAktuellerLauf,
   laufAbgeloest,
   seiteAusFunktion,
   type DocumentKind,
@@ -257,7 +259,9 @@ export function recalcRun(
     return run;
   }
   const feiertage = project?.settings.feiertage ?? [];
-  const steps = recalcSollDaten(run.steps, run.start, feiertage, doc?.eingangSoll ?? null, heute);
+  // Hält der Lauf das Eingang Soll seines Index fest (ersatzlos abgebrochen, danach ein neuer Index),
+  // gilt dieses – nicht das des Eintrags (eingangSollDesLaufs)
+  const steps = recalcSollDaten(run.steps, run.start, feiertage, eingangSollDesLaufs(run, doc), heute);
   return steps === run.steps ? run : { ...run, steps };
 }
 
@@ -619,6 +623,17 @@ export function laufUeberfuehrt(run: Pick<PlanRun, 'status' | 'abbruchArt'>): bo
  */
 export function belegtEintrag(run: Pick<PlanRun, 'status' | 'abbruchArt' | 'ersetztDurch'>): boolean {
   return !laufUeberfuehrt(run) && !laufAbgeloest(run);
+}
+
+/**
+ * Der ersatzlos abgebrochene Lauf eines Eintrags, der keinen aktuellen Lauf
+ * (istAktuellerLauf) hat – er belegt den Eintrag, ist aber nicht aktuell. Ein
+ * neuer Index startet dann einen neuen Planlauf, im Planlisten-Import wie im
+ * Eintragsdialog (`neuerIndexStarten`); der abgebrochene bleibt, wie er ist.
+ */
+export function ersatzlosAbgebrochenerLauf(documentId: ID, runs: readonly PlanRun[]): PlanRun | undefined {
+  const eigene = runs.filter((r) => r.documentId === documentId);
+  return eigene.some(istAktuellerLauf) ? undefined : eigene.filter(belegtEintrag).at(-1);
 }
 
 export function eigenstaendigeLaeufe(documents: PlanDocument[], runs: PlanRun[]): PlanRun[] {

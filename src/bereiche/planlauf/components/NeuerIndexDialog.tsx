@@ -1,10 +1,13 @@
 /**
  * Neuer Index bzw. neue Ausgabe eines Eintrags – für den laufenden und, als
- * Planänderung, für den abgeschlossenen Lauf (`neuerIndexStarten`).
+ * Planänderung, für den abgeschlossenen Lauf (`neuerIndexStarten`); nach einem
+ * ersatzlosen Abbruch auch für den abgebrochenen (`ersatzlosAbgebrochenerLauf`),
+ * erreichbar über die Rückfrage zum geänderten Index im Eintragsdialog.
  *
  * Ein laufender Lauf endet dabei als „abgebrochen“ (neuer Index), ein
  * abgeschlossener bleibt abgeschlossen mit seinem Ist und erhält den Vermerk
- * „ersetzt durch …“. Der neue Index durchläuft in der Regel den ganzen
+ * „ersetzt durch …“, ein ersatzlos abgebrochener bleibt, wie er ist. Der neue
+ * Index durchläuft in der Regel den ganzen
  * Workflow: Vorgabe sind dieselben Schritte wie im bisherigen Lauf, wählbar ist
  * jeder Workflow des Projekts. Das Eingang Soll des neuen Index wird abgefragt
  * – liegt das bisherige schon zurück, bleibt das Feld leer, sonst wäre der neue
@@ -24,9 +27,11 @@
  * Eintragsdialog der Planliste (Knopf und Rückfrage zum geänderten Index).
  *
  * `IndexFrage` ist diese Rückfrage: Ändert sich im Eintragsdialog der Index
- * eines Eintrags mit aktuellem eigenem Planlauf, entscheidet man beim
- * Speichern zwischen „Nur berichtigen“ (Name und Index des Laufs gehen mit,
- * `eintragBerichtigen`) und „Neuer Index – neuer Planlauf …“ (dieser Dialog).
+ * eines Eintrags mit aktuellem eigenem Planlauf – oder mit ersatzlos
+ * abgebrochenem, wie im Planlisten-Import –, entscheidet man beim Speichern
+ * zwischen „Nur berichtigen“ (Name und Index eines aktuellen Laufs gehen mit,
+ * `eintragBerichtigen`; ein abgebrochener bleibt) und „Neuer Index – neuer
+ * Planlauf …“ (dieser Dialog).
  */
 import { useRef, useState, type ReactNode } from 'react';
 import {
@@ -269,7 +274,7 @@ export function NeuerIndexDialog({
   onClose,
   onNeuerLauf,
 }: {
-  /** Der aktuelle Lauf des Eintrags – laufend oder abgeschlossen. */
+  /** Der aktuelle Lauf des Eintrags – laufend oder abgeschlossen – bzw. sein ersatzlos abgebrochener. */
   run: PlanRun;
   doc: PlanDocument;
   /** Vorbelegung aus dem Eintragsdialog (geänderter Index, Eingang Soll). */
@@ -323,7 +328,9 @@ export function NeuerIndexDialog({
         <Callout icon="i">
           {laufend
             ? `Der laufende Planlauf „${run.name}“ wird abgebrochen (${worte.neuKlein}) und bleibt zum Nachschlagen erhalten.`
-            : `Der Planlauf „${run.name}“ bleibt abgeschlossen – mit seinem Ist und Terminnachweis – und erhält den Vermerk „ersetzt durch ${worte.label} ${formular.index || '…'}“.`}{' '}
+            : run.status === 'abgebrochen'
+              ? `Der Planlauf „${run.name}“ bleibt ersatzlos abgebrochen und zum Nachschlagen erhalten.`
+              : `Der Planlauf „${run.name}“ bleibt abgeschlossen – mit seinem Ist und Terminnachweis – und erhält den Vermerk „ersetzt durch ${worte.label} ${formular.index || '…'}“.`}{' '}
           Für {worte.label} {formular.index || '…'} beginnt ein neuer Planlauf; beide stehen unter „Indexstände“ am
           Eintrag.
         </Callout>
@@ -350,9 +357,11 @@ export function NeuerIndexDialog({
 
 /**
  * Rückfrage beim Speichern des Eintragsdialogs, wenn sich der Index eines
- * Eintrags mit aktuellem eigenem Planlauf geändert hat: nur berichtigen (etwa
- * ein Schreibfehler) oder neuer Index mit neuem Planlauf (NeuerIndexDialog).
- * Ohne Index gibt es keinen neuen Planlauf – dann bleibt nur das Berichtigen.
+ * Eintrags mit aktuellem eigenem Planlauf – oder mit ersatzlos abgebrochenem
+ * (dieselbe Regel wie im Planlisten-Import) – geändert hat: nur berichtigen
+ * (etwa ein Schreibfehler) oder neuer Index mit neuem Planlauf
+ * (NeuerIndexDialog). Ohne Index gibt es keinen neuen Planlauf – dann bleibt
+ * nur das Berichtigen.
  */
 export function IndexFrage({
   run,
@@ -362,7 +371,7 @@ export function IndexFrage({
   onBerichtigen,
   onNeuerIndex,
 }: {
-  /** Der aktuelle eigene Lauf des Eintrags. */
+  /** Der aktuelle eigene Lauf des Eintrags bzw. sein ersatzlos abgebrochener. */
   run: PlanRun;
   doc: PlanDocument;
   /** Nummer, Titel und Index, wie sie im Eintragsdialog stehen. */
@@ -373,6 +382,7 @@ export function IndexFrage({
 }) {
   const worte = indexWorte(doc);
   const laufend = run.status === 'laufend';
+  const abgebrochen = run.status === 'abgebrochen';
   const bisher = (doc.index ?? '').trim();
   const neu = eintrag.index.trim();
   const neuerName = planlaufName({ ...eintrag, kind: doc.kind, index: neu });
@@ -401,15 +411,19 @@ export function IndexFrage({
       <div className="stack" style={{ gap: 12 }}>
         <p>
           {worte.label} {bisher || 'ohne'} → {neu || 'ohne'}. Zum Eintrag gehört der{' '}
-          {laufend ? 'laufende' : 'abgeschlossene'} Planlauf „{run.name}“. Wie soll die Änderung gelten?
+          {laufend ? 'laufende' : abgebrochen ? 'ersatzlos abgebrochene' : 'abgeschlossene'} Planlauf „{run.name}“.
+          Wie soll die Änderung gelten?
         </p>
         <div className="rounded-2xl bg-flaeche px-4 py-3">
           <div className="font-semibold">Nur berichtigen</div>
           <div className="text-[12.5px] text-zweitrangig">
-            {laufend
-              ? 'Etwa ein Schreibfehler: Der Planlauf läuft unverändert weiter'
-              : 'Etwa ein Schreibfehler: Der Planlauf bleibt unverändert abgeschlossen'}{' '}
-            und heißt künftig „{neuerName}“.
+            {abgebrochen
+              ? 'Etwa ein Schreibfehler: Nur der Eintrag ändert sich, der abgebrochene Planlauf bleibt, wie er ist.'
+              : `${
+                  laufend
+                    ? 'Etwa ein Schreibfehler: Der Planlauf läuft unverändert weiter'
+                    : 'Etwa ein Schreibfehler: Der Planlauf bleibt unverändert abgeschlossen'
+                } und heißt künftig „${neuerName}“.`}
           </div>
         </div>
         {neu ? (
@@ -418,7 +432,9 @@ export function IndexFrage({
             <div className="text-[12.5px] text-zweitrangig">
               {laufend
                 ? `Der Plan wurde geändert: Der laufende Planlauf wird abgebrochen (${worte.neuKlein}) und bleibt zum Nachschlagen erhalten.`
-                : `Der Plan wurde geändert: Der abgeschlossene Planlauf bleibt mit seinem Ist erhalten und erhält den Vermerk „ersetzt durch ${worte.label} ${neu}“.`}{' '}
+                : abgebrochen
+                  ? 'Der Plan wird wieder verfolgt: Der abgebrochene Planlauf bleibt zum Nachschlagen erhalten.'
+                  : `Der Plan wurde geändert: Der abgeschlossene Planlauf bleibt mit seinem Ist erhalten und erhält den Vermerk „ersetzt durch ${worte.label} ${neu}“.`}{' '}
               Für {worte.label} {neu} beginnt ein neuer Planlauf – Eingang Soll und Workflow im nächsten Schritt.
             </div>
           </div>
