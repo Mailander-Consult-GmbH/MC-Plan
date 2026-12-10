@@ -121,7 +121,7 @@ import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDi
 import { AbbruchDialog } from '../../components/AbbruchDialog';
 import { NeuerIndexDialog, indexWorte } from '../../components/NeuerIndexDialog';
 import { IndexStaende } from '../../components/IndexStaende';
-import { LaufLoeschenDialog } from '../../components/PlanlisteAktionen';
+import { LaufLoeschenDialog, VERZUG_NACH_NEUSTART } from '../../components/PlanlisteAktionen';
 import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../../domain/zustaendigkeitsMeldung';
 import { PlanDialog } from './Plaene';
 import { EmailDialog } from '../../components/EmailDialog';
@@ -1457,7 +1457,9 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
  * Workflow eines laufenden Planlaufs ändern: Workflow wählen, seine Schritte
  * für diesen Lauf anpassen und von vorn beginnen – auf Wunsch mit den bereits
  * erledigten Schritten (gleiche Bezeichnung und Funktion, siehe
- * erledigteUebernehmen). Der bisherige Lauf endet als „neu gestartet“ und
+ * erledigteUebernehmen). Der neue Lauf behält den Start des bisherigen; das
+ * Feld „Eingang Soll“ ist mit dem des Eintrags vorbelegt und ändert ihn nur,
+ * wenn man es selbst ändert. Der bisherige Lauf endet als „neu gestartet“ und
  * bleibt zum Nachschlagen erhalten. Die Kurzmeldung nennt, wer im neuen Lauf
  * offene Schritte hat, wo sich das ändert (`zustaendigkeitNeuerLaeufe`).
  */
@@ -1490,12 +1492,9 @@ function NeustartDialog({
   /** Die Schritte wurden über „Individueller Workflow“ für den neuen Lauf angepasst. */
   const [angepasst, setAngepasst] = useState(false);
   const [uebernehmen, setUebernehmen] = useState(umstellen);
-  const [start, setStart] = useState(umstellen ? run.start : today());
   const [grund, setGrund] = useState(umstellen ? 'Auf die aktuelle Fassung des Workflows umgestellt' : '');
-  // Ein vergangenes Eingang Soll machte den neuen Lauf sofort überfällig – dann leer lassen
-  const [eingangSoll, setEingangSoll] = useState(
-    doc?.eingangSoll && (umstellen || doc.eingangSoll >= today()) ? doc.eingangSoll : '',
-  );
+  // Vorbelegt mit dem Eingang Soll des Eintrags – auch wenn es zurückliegt; nur eine Änderung von Hand gilt
+  const [eingangSoll, setEingangSoll] = useState(doc?.eingangSoll ?? '');
 
   const vorlage = vorlagen.find((t) => t.id === templateId);
   const fertig = run.steps.filter(istErledigt).length;
@@ -1530,7 +1529,6 @@ function NeustartDialog({
       templateId: vorlage?.id ?? null,
       templateName: name,
       steps: schritte,
-      start,
       grund,
       // Nur ein geändertes Eingang Soll wird am Eintrag nachgetragen
       eingangSoll: doc && eingangSoll !== (doc.eingangSoll ?? '') ? eingangSoll || null : undefined,
@@ -1564,7 +1562,7 @@ function NeustartDialog({
             ? `Der Planlauf beginnt mit dem gewählten Workflow neu; erledigte Schritte gleicher Bezeichnung und Funktion werden übernommen (${uebernommen} von ${fertig}) – ab dem ersten Schritt ohne Gegenstück geht es weiter.`
             : 'Der Planlauf beginnt von vorn – alle Schritte starten neu.'}{' '}
           Der bisherige Lauf mit Workflow „{run.templateName}“ ({fertig} von {run.steps.length} Schritten
-          abgeschlossen) bleibt zum Nachschlagen erhalten und ist über den neuen Planlauf erreichbar.
+          abgeschlossen) bleibt zum Nachschlagen erhalten und ist über den neuen Planlauf erreichbar. {VERZUG_NACH_NEUSTART}
         </Callout>
         <div className="form-grid">
           <Field label="Workflow" full hint={vorlage?.beschreibung}>
@@ -1580,24 +1578,19 @@ function NeustartDialog({
             hint="Entlang des neuen Ablaufs ab Beginn, solange der bisherige Lauf einen erledigten Schritt gleicher Bezeichnung und Funktion hat – mit Ist, Eingang, Antwort und Nachweis."
           >
             <label className="checkbox">
-              <input
-                type="checkbox"
-                checked={uebernehmen}
-                onChange={(e) => {
-                  setUebernehmen(e.target.checked);
-                  setStart(e.target.checked ? run.start : today());
-                }}
-              />
+              <input type="checkbox" checked={uebernehmen} onChange={(e) => setUebernehmen(e.target.checked)} />
               Erledigte Schritte übernehmen
             </label>
-          </Field>
-          <Field label="Start des Planlaufs">
-            <TextInput value={start} onChange={setStart} type="date" />
           </Field>
           {doc ? (
             <Field
               label="Eingang Soll"
-              hint="Soll-Termin des ersten Schritts; gilt für den Eintrag – leer: Termine ab dem Start"
+              hint={
+                // Beginnt der Lauf von vorn, machte ein zurückliegendes Datum den ersten Schritt sofort überfällig
+                eingangSoll && eingangSoll < today() && uebernommen === 0
+                  ? 'Das Datum liegt in der Vergangenheit – der erste Schritt wäre sofort überfällig.'
+                  : 'Soll-Termin des ersten Schritts; gilt für den Eintrag – leer: Termine ab dem Start'
+              }
             >
               <TextInput value={eingangSoll} onChange={setEingangSoll} type="date" />
             </Field>

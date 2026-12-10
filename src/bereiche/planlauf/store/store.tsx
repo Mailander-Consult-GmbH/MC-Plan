@@ -305,7 +305,9 @@ interface StoreValue {
    * Beginnt einen laufenden Planlauf mit einem (anderen) Workflow von vorn:
    * Der bisherige Lauf endet als „neu gestartet“ und bleibt zum Nachschlagen
    * erhalten, ein neuer Lauf mit den übergebenen Schritten tritt an seine
-   * Stelle. Ein übergebenes Eingang Soll gilt fortan für den Eintrag (es
+   * Stelle – stets mit dem Start des bisherigen, sein Basisplan mit dem Eingang
+   * Soll des Eintrags und den neuen Schritten (`mitBasis`). Das Eingang Soll des
+   * Eintrags bleibt; nur ein übergebenes gilt fortan für den Eintrag (es
    * bestimmt den Termin des ersten Schritts). Liefert die Kennung des neuen Laufs.
    */
   planlaufNeuStarten: (
@@ -314,7 +316,6 @@ interface StoreValue {
       templateId: ID | null;
       templateName: string;
       steps: RunStep[];
-      start: string;
       grund: string;
       eingangSoll?: string | null;
     },
@@ -1058,7 +1059,8 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
           templateName: neu.templateName,
           name: eintrag ? planlaufName(eintrag) : alt.name,
           index: eintrag ? eintrag.index : alt.index,
-          start: neu.start,
+          // Der neue Lauf behält den Start des bisherigen – der Verzug zählt weiter ab demselben Tag
+          start: alt.start,
           status: 'laufend',
           abbruchGrund: null,
           abbruchDatum: null,

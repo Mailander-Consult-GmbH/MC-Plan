@@ -47,6 +47,7 @@ import { istErledigt } from '../domain/ablauf';
 import {
   EINGANG_SOLL_GRUND,
   eingangSollStand,
+  ersterSchrittOffen,
   gewaehlteEintraege,
   indexStand,
   naechsterIndex,
@@ -78,6 +79,14 @@ const eintragName = (d: PlanDocument) => (d.nummer ? `${d.nummer} · ${d.titel}`
 
 /** Höchstens so viele Einträge nennen die Listen der Dialoge einzeln. */
 const LISTE_GRENZE = 6;
+
+/**
+ * Hinweis in „Workflow ändern …“ und „Auf aktuelle Fassung umstellen …“: Der
+ * neue Lauf beginnt am Start des bisherigen, sein Verzug zählt weiter – was
+ * KaPlan danach einer anderen Seite zuschreibt, ordnet man im Terminnachweis um.
+ */
+export const VERZUG_NACH_NEUSTART =
+  'Verzug aus dem bisherigen Lauf steht danach am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn mit „Zuordnen …“ der richtigen Seite zu.';
 
 /** Gewählte Einträge in der Reihenfolge der Auswahl (gelöschte fallen weg). */
 function eintraegeVon(data: AppData, ids: ID[]): PlanDocument[] {
@@ -828,8 +837,9 @@ export function NeuerIndexSammelDialog({
  * erledigten Schritten gleicher Bezeichnung und Funktion
  * (`erledigteUebernehmen`) – über `planlaufNeuStarten` wie „Workflow ändern
  * und neu starten“ im Planlauf; die bisherigen enden als „neu gestartet“.
- * Ein zurückliegendes Eingang Soll entfällt dabei (sonst wäre der neue Lauf
- * sofort überfällig), außer die erledigten Schritte gehen mit. Schritte für
+ * Jeder neue Lauf behält den Start des bisherigen, das Eingang Soll der
+ * Einträge bleibt – auch ein zurückliegendes (der Dialog nennt, wie viele
+ * Einträge ihren ersten Schritt dann sofort überfällig hätten). Schritte für
  * einen einzelnen Lauf anpassen lässt sich nur im Planlauf selbst.
  */
 export function WorkflowAendernDialog({
@@ -869,6 +879,11 @@ export function WorkflowAendernDialog({
           return { doc, run, steps: uebernehmen ? erledigteUebernehmen(run.steps, schritte) : schritte };
         })
       : [];
+  // Das Eingang Soll bleibt: Beginnt ein Lauf von vorn, machte ein zurückliegendes den ersten Schritt sofort überfällig
+  const heute = today();
+  const vergangen = neueLaeufe().filter(
+    ({ doc, steps }) => doc.eingangSoll && doc.eingangSoll < heute && ersterSchrittOffen({ steps }),
+  ).length;
 
   const starten = () => {
     if (!vorlage) {
@@ -884,17 +899,14 @@ export function WorkflowAendernDialog({
       data,
       neu.map(({ run, steps }) => ({ bisher: run, steps })),
     );
-    const heute = today();
     let n = 0;
     let uebernommen = 0;
-    for (const { doc, run, steps } of neu) {
+    for (const { run, steps } of neu) {
       const id = planlaufNeuStarten(run.id, {
         templateId: vorlage.id,
         templateName: vorlage.name,
         steps,
-        start: uebernehmen ? run.start : heute,
         grund,
-        eingangSoll: !uebernehmen && doc.eingangSoll && doc.eingangSoll < heute ? null : undefined,
       });
       if (!id) continue;
       n++;
@@ -936,7 +948,7 @@ export function WorkflowAendernDialog({
                 ? 'Die Planläufe beginnen mit dem gewählten Workflow neu; erledigte Schritte gleicher Bezeichnung und Funktion werden übernommen – ab dem ersten Schritt ohne Gegenstück geht es weiter.'
                 : 'Die Planläufe beginnen mit dem gewählten Workflow von vorn – alle Schritte starten neu.'}{' '}
               Die bisherigen Läufe bleiben zum Nachschlagen erhalten. Schritte für einen einzelnen Planlauf passen Sie im
-              Planlauf an („Workflow ändern und neu starten“).
+              Planlauf an („Workflow ändern und neu starten“). {VERZUG_NACH_NEUSTART}
             </Callout>
             <ul className="pli-liste">
               {moeglich.slice(0, LISTE_GRENZE).map(({ doc, run }) => (
@@ -964,6 +976,11 @@ export function WorkflowAendernDialog({
                 Erledigte Schritte übernehmen
               </label>
             </Field>
+            {vergangen > 0 ? (
+              <p className="small muted">
+                {`Bei ${vergangen === 1 ? '1 Eintrag' : `${vergangen} Einträgen`} liegt das Eingang Soll in der Vergangenheit – der erste Schritt wäre sofort überfällig.`}
+              </p>
+            ) : null}
             <Field label="Grund" hint="optional – steht an den bisherigen und den neuen Planläufen">
               <TextInput value={grund} onChange={setGrund} placeholder="z.B. Prüfstatik erforderlich" onKeyDown={beiEnter(starten)} />
             </Field>

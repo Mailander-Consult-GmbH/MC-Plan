@@ -916,7 +916,10 @@ export function laufSchritteAusVorlage(
  * Ursache. Beim ersten anstehenden Schritt ohne Gegenstück (in einem Block:
  * sobald kein anstehender mehr eines hat) endet die Übernahme; ebenso, bevor
  * eine übernommene Antwort einen Rücksprung auslösen würde. Jeder alte
- * Schritt wird höchstens einmal verwendet.
+ * Schritt wird höchstens einmal verwendet. Danach behält jeder anstehende
+ * Schritt, der schon im alten Lauf anstand (gleiche Bezeichnung und Funktion),
+ * dessen festen Eingang (`eingangAnstehenderUebernehmen`) – sonst wäre er zu
+ * Unrecht überfällig.
  */
 export function erledigteUebernehmen(alt: RunStep[], neu: RunStep[]): RunStep[] {
   const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -963,7 +966,32 @@ export function erledigteUebernehmen(alt: RunStep[], neu: RunStep[]): RunStep[] 
     }
     if (!uebernommen) break;
   }
-  return steps;
+  return eingangAnstehenderUebernehmen(alt, steps);
+}
+
+/**
+ * Ein Schritt, der im alten Lauf ansteht und im neuen Lauf wieder ansteht
+ * (gleiche Bezeichnung und Funktion, jeder alte höchstens einmal), behält
+ * seinen festen Eingang – die Fristenrechnung (`recalcSollDaten`) setzt einen
+ * vorhandenen Eingang nicht neu.
+ */
+function eingangAnstehenderUebernehmen(alt: RunStep[], neu: RunStep[]): RunStep[] {
+  const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const bisher = aktuelleSchritte({ steps: alt }).filter((a) => a.eingangIst);
+  if (bisher.length === 0) return neu;
+  const verwendet = new Set<ID>();
+  const eingang = new Map<ID, RunStep>();
+  for (const s of aktuelleSchritte({ steps: neu })) {
+    const a = bisher.find((x) => !verwendet.has(x.id) && gleich(x.name, s.name) && gleich(x.roleName, s.roleName));
+    if (!a) continue;
+    verwendet.add(a.id);
+    eingang.set(s.id, a);
+  }
+  if (eingang.size === 0) return neu;
+  return neu.map((s) => {
+    const a = eingang.get(s.id);
+    return a ? { ...s, eingangIst: a.eingangIst, eingangGeschaetzt: a.eingangGeschaetzt } : s;
+  });
 }
 
 /** Text und Art der maßgeblichen Antwort eines Schritts (nur Entscheidungen). */
