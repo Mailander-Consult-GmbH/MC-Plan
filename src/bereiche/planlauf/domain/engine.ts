@@ -26,7 +26,9 @@ import {
   EIGENE_ROLLE,
   INDEX_LABEL,
   STANDARD_BEARBEITER,
+  eingangSollDesLaufs,
   hatEigenenPlanlauf,
+  istAktuellerLauf,
   laufAbgeloest,
   seiteAusFunktion,
   type DocumentKind,
@@ -294,7 +296,9 @@ export function recalcRun(
     return run;
   }
   const feiertage = project?.settings.feiertage ?? [];
-  const steps = recalcSollDaten(run.steps, run.start, feiertage, doc?.eingangSoll ?? null, heute);
+  // Hält der Lauf das Eingang Soll seines Index fest (ersatzlos abgebrochen, danach ein neuer Index),
+  // gilt dieses – nicht das des Eintrags (eingangSollDesLaufs)
+  const steps = recalcSollDaten(run.steps, run.start, feiertage, eingangSollDesLaufs(run, doc), heute);
   return steps === run.steps ? run : { ...run, steps };
 }
 
@@ -658,6 +662,17 @@ export function belegtEintrag(run: Pick<PlanRun, 'status' | 'abbruchArt' | 'erse
   return !laufUeberfuehrt(run) && !laufAbgeloest(run);
 }
 
+/**
+ * Der ersatzlos abgebrochene Lauf eines Eintrags, der keinen aktuellen Lauf
+ * (istAktuellerLauf) hat – er belegt den Eintrag, ist aber nicht aktuell. Ein
+ * neuer Index startet dann einen neuen Planlauf, im Planlisten-Import wie im
+ * Eintragsdialog (`neuerIndexStarten`); der abgebrochene bleibt, wie er ist.
+ */
+export function ersatzlosAbgebrochenerLauf(documentId: ID, runs: readonly PlanRun[]): PlanRun | undefined {
+  const eigene = runs.filter((r) => r.documentId === documentId);
+  return eigene.some(istAktuellerLauf) ? undefined : eigene.filter(belegtEintrag).at(-1);
+}
+
 export function eigenstaendigeLaeufe(documents: PlanDocument[], runs: PlanRun[]): PlanRun[] {
   return runs.filter((r) => {
     const doc = documents.find((d) => d.id === r.documentId);
@@ -960,7 +975,10 @@ export function laufSchritteAusVorlage(
  * Ursache. Beim ersten anstehenden Schritt ohne Gegenstück (in einem Block:
  * sobald kein anstehender mehr eines hat) endet die Übernahme; ebenso, bevor
  * eine übernommene Antwort einen Rücksprung auslösen würde. Jeder alte
- * Schritt wird höchstens einmal verwendet.
+ * Schritt wird höchstens einmal verwendet. Danach behält jeder anstehende
+ * Schritt, der schon im alten Lauf anstand (gleiche Bezeichnung und Funktion),
+ * dessen festen Eingang (`eingangAnstehenderUebernehmen`) – sonst wäre er zu
+ * Unrecht überfällig.
  */
 export function erledigteUebernehmen(alt: RunStep[], neu: RunStep[]): RunStep[] {
   const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -1007,7 +1025,32 @@ export function erledigteUebernehmen(alt: RunStep[], neu: RunStep[]): RunStep[] 
     }
     if (!uebernommen) break;
   }
-  return steps;
+  return eingangAnstehenderUebernehmen(alt, steps);
+}
+
+/**
+ * Ein Schritt, der im alten Lauf ansteht und im neuen Lauf wieder ansteht
+ * (gleiche Bezeichnung und Funktion, jeder alte höchstens einmal), behält
+ * seinen festen Eingang – die Fristenrechnung (`recalcSollDaten`) setzt einen
+ * vorhandenen Eingang nicht neu.
+ */
+function eingangAnstehenderUebernehmen(alt: RunStep[], neu: RunStep[]): RunStep[] {
+  const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const bisher = aktuelleSchritte({ steps: alt }).filter((a) => a.eingangIst);
+  if (bisher.length === 0) return neu;
+  const verwendet = new Set<ID>();
+  const eingang = new Map<ID, RunStep>();
+  for (const s of aktuelleSchritte({ steps: neu })) {
+    const a = bisher.find((x) => !verwendet.has(x.id) && gleich(x.name, s.name) && gleich(x.roleName, s.roleName));
+    if (!a) continue;
+    verwendet.add(a.id);
+    eingang.set(s.id, a);
+  }
+  if (eingang.size === 0) return neu;
+  return neu.map((s) => {
+    const a = eingang.get(s.id);
+    return a ? { ...s, eingangIst: a.eingangIst, eingangGeschaetzt: a.eingangGeschaetzt } : s;
+  });
 }
 
 /** Text und Art der maßgeblichen Antwort eines Schritts (nur Entscheidungen). */

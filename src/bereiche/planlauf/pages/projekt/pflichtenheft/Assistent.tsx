@@ -238,13 +238,13 @@ export function PflichtenheftAssistent({
               </Callout>
               <p className="small muted">
                 Vorlage „{gb.label}“, {workflowIds.length} {workflowIds.length === 1 ? 'Planlauf' : 'Planläufe'}
-                {kontaktIds.length > 0 ? `, ${kontaktIds.length} weitere Person(en) im Planlaufmanagement` : ''}.
+                {kontaktIds.length > 0 ? `, ${kontaktIds.length === 1 ? 'eine weitere Person' : `${kontaktIds.length} weitere Personen`} im Planlaufmanagement` : ''}.
               </p>
             </>
           ) : (
             <Callout icon="✓">
               Bereit: Vorlage „{gb.label}“, {workflowIds.length} {workflowIds.length === 1 ? 'Planlauf' : 'Planläufe'}
-              {kontaktIds.length > 0 ? `, ${kontaktIds.length} weitere Person(en) im Planlaufmanagement` : ''}.
+              {kontaktIds.length > 0 ? `, ${kontaktIds.length === 1 ? 'eine weitere Person' : `${kontaktIds.length} weitere Personen`} im Planlaufmanagement` : ''}.
             </Callout>
           )}
         </div>

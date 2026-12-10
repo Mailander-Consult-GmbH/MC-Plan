@@ -149,7 +149,7 @@ export function Vorlagen() {
           ) : null}
 
           <Card>
-            <CardHeader titel="E-Mail-Vorlagen" sub={`${data.emailVorlagen.length} Vorlagen`} />
+            <CardHeader titel="E-Mail-Vorlagen" sub={`${data.emailVorlagen.length} ${data.emailVorlagen.length === 1 ? 'Vorlage' : 'Vorlagen'}`} />
             {data.emailVorlagen.length === 0 ? (
               <div className="card-pad">
                 <Callout ton="warn" icon="!">
@@ -384,6 +384,7 @@ Der Soll-Termin ist der {{soll}} ({{frist}}).`,
       wide
       klasse="vl-dialog"
       onClose={onClose}
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>

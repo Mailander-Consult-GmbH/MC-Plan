@@ -2,7 +2,7 @@
  * Sammelaktionen der Planliste für die gewählten Einträge: Planpaket
  * zuweisen, Gewerk/Planungsphase setzen, Eingang Soll setzen oder
  * verschieben, Planverzeichnis zuordnen, neuer Index, Workflow ändern,
- * Löschen. „Neues Planpaket aus Auswahl …“ steckt im PaketDialog. Was die
+ * Planläufe abbrechen, Löschen. „Neues Planpaket aus Auswahl …“ steckt im PaketDialog. Was die
  * Aktionen ändern und für wen sie gelten, rechnet `domain/planlisteAktionen.ts`;
  * wer danach offene Schritte hat, meldet die Kurzmeldung
  * (`domain/zustaendigkeitsMeldung.ts`). Neuer Index und Workflow ändern laufen
@@ -47,6 +47,7 @@ import { istErledigt } from '../domain/ablauf';
 import {
   EINGANG_SOLL_GRUND,
   eingangSollStand,
+  ersterSchrittOffen,
   gewaehlteEintraege,
   indexStand,
   naechsterIndex,
@@ -78,6 +79,14 @@ const eintragName = (d: PlanDocument) => (d.nummer ? `${d.nummer} · ${d.titel}`
 
 /** Höchstens so viele Einträge nennen die Listen der Dialoge einzeln. */
 const LISTE_GRENZE = 6;
+
+/**
+ * Hinweis in „Workflow ändern …“ und „Auf aktuelle Fassung umstellen …“: Der
+ * neue Lauf beginnt am Start des bisherigen, sein Verzug zählt weiter – was
+ * KaPlan danach einer anderen Seite zuschreibt, ordnet man im Terminnachweis um.
+ */
+export const VERZUG_NACH_NEUSTART =
+  'Verzug aus dem bisherigen Lauf steht danach am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn mit „Zuordnen …“ der richtigen Seite zu.';
 
 /** Gewählte Einträge in der Reihenfolge der Auswahl (gelöschte fallen weg). */
 function eintraegeVon(data: AppData, ids: ID[]): PlanDocument[] {
@@ -337,7 +346,7 @@ export function EingangSollDialog({
     }
     const n = dokumenteEingangSoll(ids, aenderung);
     toast(
-      `Eingang Soll von ${eintraege(n)} ${
+      `Eingang Soll von ${n} ${n === 1 ? 'Eintrag' : 'Einträgen'} ${
         aenderung.art === 'datum' ? `auf ${formatDate(aenderung.datum)} gesetzt` : `um ${verschiebungText(aenderung.tage)} verschoben`
       } – Termine neu berechnet.`,
     );
@@ -828,8 +837,9 @@ export function NeuerIndexSammelDialog({
  * erledigten Schritten gleicher Bezeichnung und Funktion
  * (`erledigteUebernehmen`) – über `planlaufNeuStarten` wie „Workflow ändern
  * und neu starten“ im Planlauf; die bisherigen enden als „neu gestartet“.
- * Ein zurückliegendes Eingang Soll entfällt dabei (sonst wäre der neue Lauf
- * sofort überfällig), außer die erledigten Schritte gehen mit. Schritte für
+ * Jeder neue Lauf behält den Start des bisherigen, das Eingang Soll der
+ * Einträge bleibt – auch ein zurückliegendes (der Dialog nennt, wie viele
+ * Einträge ihren ersten Schritt dann sofort überfällig hätten). Schritte für
  * einen einzelnen Lauf anpassen lässt sich nur im Planlauf selbst.
  */
 export function WorkflowAendernDialog({
@@ -869,6 +879,11 @@ export function WorkflowAendernDialog({
           return { doc, run, steps: uebernehmen ? erledigteUebernehmen(run.steps, schritte) : schritte };
         })
       : [];
+  // Das Eingang Soll bleibt: Beginnt ein Lauf von vorn, machte ein zurückliegendes den ersten Schritt sofort überfällig
+  const heute = today();
+  const vergangen = neueLaeufe().filter(
+    ({ doc, steps }) => doc.eingangSoll && doc.eingangSoll < heute && ersterSchrittOffen({ steps }),
+  ).length;
 
   const starten = () => {
     if (!vorlage) {
@@ -884,17 +899,14 @@ export function WorkflowAendernDialog({
       data,
       neu.map(({ run, steps }) => ({ bisher: run, steps })),
     );
-    const heute = today();
     let n = 0;
     let uebernommen = 0;
-    for (const { doc, run, steps } of neu) {
+    for (const { run, steps } of neu) {
       const id = planlaufNeuStarten(run.id, {
         templateId: vorlage.id,
         templateName: vorlage.name,
         steps,
-        start: uebernehmen ? run.start : heute,
         grund,
-        eingangSoll: !uebernehmen && doc.eingangSoll && doc.eingangSoll < heute ? null : undefined,
       });
       if (!id) continue;
       n++;
@@ -936,7 +948,7 @@ export function WorkflowAendernDialog({
                 ? 'Die Planläufe beginnen mit dem gewählten Workflow neu; erledigte Schritte gleicher Bezeichnung und Funktion werden übernommen – ab dem ersten Schritt ohne Gegenstück geht es weiter.'
                 : 'Die Planläufe beginnen mit dem gewählten Workflow von vorn – alle Schritte starten neu.'}{' '}
               Die bisherigen Läufe bleiben zum Nachschlagen erhalten. Schritte für einen einzelnen Planlauf passen Sie im
-              Planlauf an („Workflow ändern und neu starten“).
+              Planlauf an („Workflow ändern und neu starten“). {VERZUG_NACH_NEUSTART}
             </Callout>
             <ul className="pli-liste">
               {moeglich.slice(0, LISTE_GRENZE).map(({ doc, run }) => (
@@ -964,6 +976,11 @@ export function WorkflowAendernDialog({
                 Erledigte Schritte übernehmen
               </label>
             </Field>
+            {vergangen > 0 ? (
+              <p className="small muted">
+                {`Bei ${vergangen === 1 ? '1 Eintrag' : `${vergangen} Einträgen`} liegt das Eingang Soll in der Vergangenheit – der erste Schritt wäre sofort überfällig.`}
+              </p>
+            ) : null}
             <Field label="Grund" hint="optional – steht an den bisherigen und den neuen Planläufen">
               <TextInput value={grund} onChange={setGrund} placeholder="z.B. Prüfstatik erforderlich" onKeyDown={beiEnter(starten)} />
             </Field>
@@ -979,6 +996,114 @@ export function WorkflowAendernDialog({
               ? `${plaeneText(mitlaufend)} ${mitlaufend === 1 ? 'läuft' : 'laufen'} im Planlauf ${
                   mitlaufend === 1 ? 'seines' : 'ihres'
                 } Verzeichnisses mit – maßgeblich ist dessen Workflow. `
+              : ''}
+            {ohne > 0 ? `${eintraege(ohne)} ohne eigenen aktuellen Planlauf.` : ''}
+          </div>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Planläufe abbrechen                                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * „Planläufe abbrechen …“ für die Auswahl: Die laufenden eigenen Planläufe der
+ * gewählten Einträge (istAktuellerLauf, `neustartStand`) enden ersatzlos – mit
+ * einem Grund für alle, in einem Schritt (`laeufeAbbrechen`) und mit derselben
+ * Wirkung wie „Planlauf abbrechen“ im Planlauf. Ein gebündeltes Verzeichnis
+ * bricht seinen Lauf ab, seine mitlaufenden Pläne zählen nicht eigens;
+ * abgeschlossene Läufe und Einträge ohne eigenen Lauf bleiben, wie sie sind.
+ */
+export function LaeufeAbbrechenDialog({
+  ids,
+  onClose,
+  onFertig,
+}: {
+  ids: ID[];
+  onClose: () => void;
+  onFertig: () => void;
+}) {
+  const { data, laeufeAbbrechen } = useStore();
+  const toast = useToast();
+  const { moeglich, abgeschlossen, ohneLauf } = neustartStand(data, ids);
+  const [grund, setGrund] = useState('');
+  const mitlaufend = ohneLauf.filter((d) => d.kind === 'plan' && !hatEigenenPlanlauf(d, data.documents)).length;
+  const ohne = ohneLauf.length - mitlaufend;
+
+  const abbrechen = () => {
+    if (!grund.trim()) {
+      toast('Bitte einen Grund angeben.');
+      return;
+    }
+    const n = laeufeAbbrechen(
+      moeglich.map(({ run }) => run.id),
+      grund,
+    );
+    toast(`${laeufeText(n)} abgebrochen – ${n === 1 ? 'er bleibt' : 'sie bleiben'} in der Projektansicht sichtbar.`);
+    onFertig();
+    onClose();
+  };
+
+  return (
+    <Modal
+      titel="Planläufe abbrechen"
+      sub={`${eintraege(gewaehlteEintraege(data, ids).length)} ausgewählt`}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Zurück
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-rot"
+            onClick={abbrechen}
+            disabled={moeglich.length === 0}
+          >
+            {moeglich.length > 1 ? `${laeufeText(moeglich.length)} abbrechen` : 'Planlauf abbrechen'}
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 14 }}>
+        {moeglich.length > 0 ? (
+          <>
+            <Callout icon="i">
+              {moeglich.length === 1
+                ? 'Der Planlauf endet ersatzlos – der Eintrag wird nicht weiterverfolgt. Der Lauf bleibt im Reiter „Planläufe“ ausgegraut sichtbar; in Übersicht und Fristen erscheint er nicht mehr.'
+                : 'Die Planläufe enden ersatzlos – die Einträge werden nicht weiterverfolgt. Die Läufe bleiben im Reiter „Planläufe“ ausgegraut sichtbar; in Übersicht und Fristen erscheinen sie nicht mehr.'}
+            </Callout>
+            <ul className="pli-liste">
+              {moeglich.slice(0, LISTE_GRENZE).map(({ doc, run }) => (
+                <li key={run.id}>
+                  {eintragName(doc)} – „{run.name}“ ({run.steps.filter(istErledigt).length} von {run.steps.length}{' '}
+                  Schritten erledigt)
+                </li>
+              ))}
+              {moeglich.length > LISTE_GRENZE ? <li>{laeufeText(moeglich.length - LISTE_GRENZE)} mehr</li> : null}
+            </ul>
+            <Field label="Grund des Abbruchs" hint="Pflicht – steht an jedem Planlauf und in der Langfassung des Exports">
+              <TextArea
+                value={grund}
+                onChange={setGrund}
+                rows={3}
+                autoFocus
+                placeholder="z.B. Planpaket entfällt, Leistung neu beauftragt"
+              />
+            </Field>
+          </>
+        ) : null}
+        {abgeschlossen.length > 0 || mitlaufend > 0 || ohne > 0 || moeglich.length === 0 ? (
+          <div className="small muted">
+            {moeglich.length === 0 ? 'Keiner der gewählten Einträge hat einen laufenden eigenen Planlauf. ' : ''}
+            {abgeschlossen.length > 0 ? `${eintraege(abgeschlossen.length)} mit abgeschlossenem Planlauf. ` : ''}
+            {mitlaufend > 0
+              ? `${plaeneText(mitlaufend)} ${mitlaufend === 1 ? 'läuft' : 'laufen'} im Planlauf ${
+                  mitlaufend === 1 ? 'seines' : 'ihres'
+                } Verzeichnisses mit – maßgeblich ist dessen Planlauf. `
               : ''}
             {ohne > 0 ? `${eintraege(ohne)} ohne eigenen aktuellen Planlauf.` : ''}
           </div>
@@ -1082,8 +1207,8 @@ export function EintraegeLoeschenDialog({
         : mit === alle.length
           ? `mit ${alle.length === 1 ? 'seinem Plan' : `allen ${alle.length} Plänen`}`
           : mit === 0
-            ? `ohne seine ${plaeneText(alle.length)}`
-            : `mit ${mit} von ${plaeneText(alle.length)}`;
+            ? `ohne ${alle.length === 1 ? 'seinen Plan' : `seine ${alle.length} Pläne`}`
+            : `mit ${mit} von ${alle.length} Plänen`;
     return `Planverzeichnis „${v.nummer ? `${v.nummer} · ` : ''}${v.titel}“ – ${zusatz}`;
   };
 

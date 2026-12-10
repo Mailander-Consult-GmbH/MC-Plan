@@ -20,7 +20,8 @@
  * welcher Vorlage, bei Entscheidungen je Antwort (domain/mailRegeln.ts); die
  * Übersicht listet die E-Mails des ganzen Workflows. Die Funktion eines
  * Schritts wird in Schrittdetails und Tabelle aus einer Liste mit Suche
- * gewählt (`FunktionsAuswahl`, nach Art gegliedert, mit Gewerk). Die
+ * gewählt (`FunktionsAuswahl`, nach Art gegliedert, mit Gewerk), ebenso der
+ * Empfänger einer E-Mail-Regel. Die
  * Ablaufprüfung (`pruefen` in domain/workflowGraph.ts) meldet auch Funktionen,
  * die es nicht gibt (mit Vorschlag – etwa aus älteren Beständen), und
  * E-Mail-Regeln mit gelöschter Vorlage – ohne das Speichern zu sperren; ob
@@ -137,6 +138,11 @@ interface Verlauf {
 const nr = (i: number) => String(i + 1).padStart(2, '0');
 const schritteText = (n: number) => `${n} ${n === 1 ? 'Schritt' : 'Schritte'}`;
 const bloeckeText = (n: number) => `${n} ${n === 1 ? 'paralleler Block' : 'parallele Blöcke'}`;
+/** Die festen Empfänger einer E-Mail-Regel vor den Funktionen (Feld „An“). */
+const MAIL_AN_FEST = [
+  { wert: 'naechste', text: 'Nächste Zuständige' },
+  { wert: 'zustaendig', text: 'Zuständige dieses Schritts' },
+];
 
 /** Bildschirm schmaler als die Arbeitsfläche mit zwei Spalten. */
 function useSchmal(grenze = 820): boolean {
@@ -460,7 +466,6 @@ export function WorkflowEditor({
         steps={steps}
         gliederung={gliederung}
         bildFolge={bildFolge}
-        rollenListe={rollenListe}
         funktionsWahl={funktionsWahl}
         funktionsHinweise={hinweise.filter((h) => h.stepId === gewaehlt.id && h.funktion)}
         onAuswahl={setAuswahl}
@@ -1476,7 +1481,6 @@ function SchrittDetails({
   steps,
   gliederung,
   bildFolge,
-  rollenListe,
   funktionsWahl,
   funktionsHinweise,
   onAuswahl,
@@ -1493,8 +1497,7 @@ function SchrittDetails({
   steps: ProcessTemplateStep[];
   gliederung: Gliederung;
   bildFolge: ID[];
-  rollenListe: string[];
-  /** Funktionen zur Auswahl der verantwortlichen Funktion. */
+  /** Funktionen zur Auswahl der verantwortlichen Funktion und der Empfänger einer E-Mail-Regel. */
   funktionsWahl: FunktionsWahl[];
   /** Hinweise der Ablaufprüfung zur Funktion dieses Schritts (unbekannte Bezeichnung). */
   funktionsHinweise: Hinweis[];
@@ -1555,8 +1558,10 @@ function SchrittDetails({
   ];
   if (mailIds.length !== mailFolge.length || mailIds.some((id, k) => id !== mailFolge[k])) setMailFolge(mailIds);
   const mailRegeln = mailIds.flatMap((id) => alleRegeln.filter((o) => o.regel.id === id).slice(0, 1));
-  /** Funktionen als Empfänger – ohne die eigene (Planlaufmanagement). */
-  const mailFunktionen = rollenListe.filter((r) => r.toLowerCase() !== EIGENE_ROLLE.toLowerCase());
+  /** Funktionen als Empfänger einer E-Mail-Regel (Auswahl mit Suche nach `MAIL_AN_FEST`) – ohne die eigene (Planlaufmanagement). */
+  const mailWahl = funktionsWahl
+    .filter((f) => f.wert.toLowerCase() !== EIGENE_ROLLE.toLowerCase())
+    .map((f) => ({ ...f, wert: `funktion:${f.wert}` }));
   const bewegbar = verschiebbar(gliederung, step.id);
   const aendern = (patch: Partial<ProcessTemplateStep>, feld: string | null = null) =>
     onSchrittAendern(step.id, (s) => ({ ...s, ...patch }), feld);
@@ -1981,8 +1986,12 @@ function SchrittDetails({
           <div className="wf-mails">
             {mailRegeln.map((ort, n) => {
               const { regel } = ort;
-              const anWert = regel.an === 'funktion' ? `funktion:${regel.roleName}` : regel.an;
-              const funktionen = [...new Set([...mailFunktionen, ...(regel.an === 'funktion' && regel.roleName ? [regel.roleName] : [])])];
+              const anWert = regel.an === 'funktion' ? (regel.roleName ? `funktion:${regel.roleName}` : '') : regel.an;
+              // Eine Funktion, die die Liste nicht (mehr) führt, bleibt wählbar
+              const empfaenger =
+                anWert.startsWith('funktion:') && !mailWahl.some((f) => f.wert === anWert)
+                  ? [...mailWahl, { wert: anWert, name: regel.roleName, art: artVon(regel.roleName, null), gewerke: [] }]
+                  : mailWahl;
               return (
                 <div key={regel.id} className="wf-mail">
                   <div className="wf-mail-kopf">
@@ -2020,27 +2029,17 @@ function SchrittDetails({
                   </label>
                   <label className="wf-feld">
                     <span>An</span>
-                    <select
-                      className="select"
-                      value={anWert}
-                      onChange={(e) => {
-                        const wert = e.target.value;
+                    <FunktionsAuswahl
+                      eintraege={empfaenger}
+                      feste={MAIL_AN_FEST}
+                      wert={anWert}
+                      onWahl={(wert) => {
                         const patch = wert.startsWith('funktion:')
                           ? { an: 'funktion' as MailEmpfaenger, roleName: wert.slice('funktion:'.length) }
                           : { an: wert as MailEmpfaenger, roleName: '' };
                         onSchrittAendern(step.id, (s) => regelAendern(s, regel.id, patch));
                       }}
-                    >
-                      <option value="naechste">Nächste Zuständige</option>
-                      <option value="zustaendig">Zuständige dieses Schritts</option>
-                      <optgroup label="Funktion im Projekt">
-                        {funktionen.map((r) => (
-                          <option key={r} value={`funktion:${r}`}>
-                            {r}
-                          </option>
-                        ))}
-                      </optgroup>
-                    </select>
+                    />
                   </label>
                   <label className="wf-feld">
                     <span>Vorlage</span>

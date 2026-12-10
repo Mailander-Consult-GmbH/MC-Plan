@@ -17,6 +17,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
+  ersatzlosAbgebrochenerLauf,
   laufUebernehmen,
   laufUeberfuehrt,
   planlaufName,
@@ -287,10 +288,19 @@ interface StoreValue {
   /** Bricht einen Lauf mit Begründung ab; er bleibt im Projekt sichtbar. */
   abbrechenRun: (runId: ID, grund: string, art: AbbruchArt, neuerIndex: string | null) => void;
   /**
+   * Bricht mehrere laufende aktuelle Planläufe in einem Schritt ersatzlos ab –
+   * wie `abbrechenRun` mit der Art „ersatzlos“, mit demselben Grund für alle
+   * („Planläufe abbrechen …“ in der Planliste). Andere Läufe bleiben, wie sie
+   * sind. Liefert die Zahl der abgebrochenen Läufe.
+   */
+  laeufeAbbrechen: (runIds: ID[], grund: string) => number;
+  /**
    * Neuer Index bzw. neue Ausgabe für den aktuellen Lauf eines Eintrags – in
    * einem Schritt: Ein laufender Lauf endet als „abgebrochen“ (neuer Index), ein
    * abgeschlossener bleibt abgeschlossen mit seinem Ist und erhält den Vermerk
-   * „ersetzt durch …“ (Planänderung, `ersetztDurch`). Beide behalten das
+   * „ersetzt durch …“ (Planänderung, `ersetztDurch`); ein ersatzlos
+   * abgebrochener Lauf eines Eintrags ohne aktuellen Lauf
+   * (`ersatzlosAbgebrochenerLauf`) bleibt, wie er ist. Alle behalten das
    * bisherige Eingang Soll (`eingangSollFest`). Der Eintrag erhält den neuen
    * Index samt dessen Eingang Soll (null: Termine ab dem Start) und – mit
    * `eintrag` – weitere Stammdaten aus dem Eintragsdialog. Der neue Lauf beginnt
@@ -306,7 +316,9 @@ interface StoreValue {
    * Beginnt einen laufenden Planlauf mit einem (anderen) Workflow von vorn:
    * Der bisherige Lauf endet als „neu gestartet“ und bleibt zum Nachschlagen
    * erhalten, ein neuer Lauf mit den übergebenen Schritten tritt an seine
-   * Stelle. Ein übergebenes Eingang Soll gilt fortan für den Eintrag (es
+   * Stelle – stets mit dem Start des bisherigen, sein Basisplan mit dem Eingang
+   * Soll des Eintrags und den neuen Schritten (`mitBasis`). Das Eingang Soll des
+   * Eintrags bleibt; nur ein übergebenes gilt fortan für den Eintrag (es
    * bestimmt den Termin des ersten Schritts). Liefert die Kennung des neuen Laufs.
    */
   planlaufNeuStarten: (
@@ -315,7 +327,6 @@ interface StoreValue {
       templateId: ID | null;
       templateName: string;
       steps: RunStep[];
-      start: string;
       grund: string;
       eingangSoll?: string | null;
     },
@@ -945,20 +956,35 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         laufAendern(d, runId, (r) => ({ ...r, ...abbruch(art, grund, v.heute ?? today()), abbruchNeuerIndex: neuerIndex })),
       ),
 
+    laeufeAbbrechen: (runIds, grund) =>
+      mitErgebnis((d, v) => {
+        const ids = new Set(runIds);
+        const abbrechen = (r: PlanRun) => ids.has(r.id) && r.status === 'laufend' && istAktuellerLauf(r);
+        const anzahl = d.runs.filter(abbrechen).length;
+        if (anzahl === 0) return { daten: d, ergebnis: 0 };
+        const heute = v.heute ?? today();
+        const runs = d.runs.map((r) => (abbrechen(r) ? { ...r, ...abbruch('ersatzlos', grund.trim(), heute) } : r));
+        return { daten: { ...d, runs }, ergebnis: anzahl };
+      }),
+
     neuerIndexStarten: (runId, neu) => {
       const index = neu.index.trim();
       const grund = neu.grund.trim();
-      /** Nur der aktuelle Lauf: laufend (wird abgebrochen) oder abgeschlossen und noch nicht ersetzt. */
-      const ersetzbar = (r: PlanRun | undefined): r is PlanRun => Boolean(r && istAktuellerLauf(r));
+      /**
+       * Nur der aktuelle Lauf: laufend (wird abgebrochen) oder abgeschlossen und noch nicht ersetzt –
+       * oder der ersatzlos abgebrochene eines Eintrags ohne aktuellen Lauf (ersatzlosAbgebrochenerLauf).
+       */
+      const ersetzbar = (r: PlanRun | undefined, runs: PlanRun[]): r is PlanRun =>
+        Boolean(r && (istAktuellerLauf(r) || ersatzlosAbgebrochenerLauf(r.documentId, runs)?.id === r.id));
       const vorher = data.runs.find((r) => r.id === runId);
-      if (!ersetzbar(vorher) || !index || (vorher.status === 'laufend' && !grund)) return null;
+      if (!ersetzbar(vorher, data.runs) || !index || (vorher.status === 'laufend' && !grund)) return null;
       if (!data.documents.some((x) => x.id === vorher.documentId)) return null;
       const id = newId('run');
       // Kennungen der Schritte vor mutate – im StrictMode läuft die Änderung doppelt
       const schritte = neu.ablauf?.steps ?? schritteFuerNeuenLauf(vorher.steps, newId);
       mutate((d, v) => {
         const alt = d.runs.find((r) => r.id === runId);
-        if (!ersetzbar(alt)) return d;
+        if (!ersetzbar(alt, d.runs)) return d;
         const heute = v.heute ?? today();
         const bisher = d.documents.find((x) => x.id === alt.documentId);
         if (!bisher) return d;
@@ -996,10 +1022,15 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         };
         // Der bisherige Lauf behält das Eingang Soll seines Index (Terminnachweis)
         const fest = { eingangSollFest: bisher.eingangSoll ?? null };
+        // Ein ersatzlos abgebrochener bleibt, wie er ist – ein schon festgehaltenes Eingang Soll eingeschlossen
         const ersetzt: PlanRun =
           alt.status === 'laufend'
             ? { ...alt, ...abbruch('neuer_index', grund, heute), abbruchNeuerIndex: index, ...fest }
-            : { ...alt, ersetztDurch: { index, datum: heute, grund }, ...fest };
+            : alt.status === 'abgebrochen'
+              ? alt.eingangSollFest !== undefined
+                ? alt
+                : { ...alt, ...fest }
+              : { ...alt, ersetztDurch: { index, datum: heute, grund }, ...fest };
         // Das Protokoll des bisherigen Laufs nennt die Pläne der Ausgabe. Weil die Aktion es damit
         // selbst schreibt, ergänzt sie auch den Eintrag zum Ende des Laufs (sonst Sache von protokollNachziehen).
         const vermerk = ausgabeVermerk(
@@ -1059,7 +1090,8 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
           templateName: neu.templateName,
           name: eintrag ? planlaufName(eintrag) : alt.name,
           index: eintrag ? eintrag.index : alt.index,
-          start: neu.start,
+          // Der neue Lauf behält den Start des bisherigen – der Verzug zählt weiter ab demselben Tag
+          start: alt.start,
           status: 'laufend',
           abbruchGrund: null,
           abbruchDatum: null,
