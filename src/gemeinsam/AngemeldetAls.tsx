@@ -142,12 +142,15 @@ export function BenutzerDialog({
             onKeyDown={beiEnter(uebernehmen)}
           />
         </Field>
-        <Field label="E-Mail">
-          <TextInput type="email" value={email} onChange={setEmail} autoComplete="email" onKeyDown={beiEnter(uebernehmen)} />
-        </Field>
-        <Field label="Telefon">
-          <TextInput type="tel" value={telefon} onChange={setTelefon} autoComplete="tel" onKeyDown={beiEnter(uebernehmen)} />
-        </Field>
+        {/* E-Mail und Telefon je zur Hälfte – schmal wie das Raster untereinander */}
+        <div className="full grid grid-cols-2 gap-3.5 max-sm:grid-cols-1">
+          <Field label="E-Mail">
+            <TextInput type="email" value={email} onChange={setEmail} autoComplete="email" onKeyDown={beiEnter(uebernehmen)} />
+          </Field>
+          <Field label="Telefon">
+            <TextInput type="tel" value={telefon} onChange={setTelefon} autoComplete="tel" onKeyDown={beiEnter(uebernehmen)} />
+          </Field>
+        </div>
         <Field label="Anschrift" full hint={kontaktHinweis}>
           <TextArea value={anschrift} onChange={setAnschrift} rows={3} placeholder={'Straße und Hausnummer\nPLZ Ort'} />
         </Field>
