@@ -76,6 +76,14 @@ export const STAMMDATEN_VERSION = 8;
 export interface Bearbeiter {
   name: string;
   /**
+   * Kontaktdaten aus „Angemeldet als“ (src/gemeinsam/benutzer.ts) – wie der
+   * Name nur ein Spiegel; `eigeneKontakteSichern` trägt sie in den eigenen
+   * Kontakt der markierten Projekte ein. Fehlen in Ständen vor Fassung 21.
+   */
+  email?: string;
+  telefon?: string;
+  anschrift?: string;
+  /**
    * Nach dem Erledigen eines Schritts die E-Mails anbieten, die der Workflow
    * dafür vorsieht (Dialog „E-Mail senden“).
    */

@@ -22,6 +22,7 @@ const SPRUNG: Record<PruefZiel['art'], string> = {
   stammdaten: 'Zu den Stammdaten',
   projektdaten: 'Zu den Projektdaten',
   funktionen: 'Zu den Funktionen',
+  angemeldet: 'Zu „Angemeldet als“',
   deckblatt: 'Zum Deckblatt',
   abschnitt: 'Zum Kapitel',
   anlagen: 'Zu den Planläufen',

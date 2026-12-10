@@ -633,6 +633,8 @@ export type PruefZiel =
   | { art: 'stammdaten' }
   | { art: 'projektdaten' }
   | { art: 'funktionen' }
+  /** Dialog „Angemeldet als“ – dort stehen die Kontaktdaten der eigenen Person. */
+  | { art: 'angemeldet' }
   | { art: 'deckblatt' }
   | { art: 'abschnitt'; id: ID }
   | { art: 'anlagen' }
@@ -765,7 +767,8 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
     punkte.push({
       schluessel: `erreichbar:${c.id}`,
       text: `Ansprechpartner ${personName(c) || 'ohne Namen'}: Telefon und E-Mail fehlen – ${stellen.join(', ')}.`,
-      ziel: { art: 'funktionen' },
+      // Die eigene Person führt der Reiter „Funktion“ nicht – ihre Kontaktdaten kommen aus „Angemeldet als“
+      ziel: c.eigen ? { art: 'angemeldet' } : { art: 'funktionen' },
     });
   }
 

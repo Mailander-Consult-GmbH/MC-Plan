@@ -10,9 +10,9 @@
  *
  * Projekte und Kontakte gleicht der Store nach jeder Änderung mit dem
  * Projektregister ab (`useRegisterAbgleich`, domain/register.ts) – solange der
- * gespeicherte Stand gelesen werden konnte. Der Name unter
- * „Angemeldet als“ kommt aus der gemeinsamen Anmeldung aller Bereiche
- * (`useBenutzerAbgleich`, src/gemeinsam/benutzer.ts); `bearbeiter` spiegelt ihn.
+ * gespeicherte Stand gelesen werden konnte. Name und Kontaktdaten unter
+ * „Angemeldet als“ kommen aus der gemeinsamen Anmeldung aller Bereiche
+ * (`useBenutzerAbgleich`, src/gemeinsam/benutzer.ts); `bearbeiter` spiegelt sie.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -71,6 +71,7 @@ import { registerPlanAnwenden, sichtFuerRegister } from '../domain/register';
 import { useRegisterAbgleich } from '../../../gemeinsam/useRegisterAbgleich';
 import { useFremdeAenderung } from '../../../gemeinsam/useFremdeAenderung';
 import { useBenutzerAbgleich } from '../../../gemeinsam/useBenutzerAbgleich';
+import type { Benutzer } from '../../../gemeinsam/benutzer';
 import { SPEICHER_SCHLUESSEL, ladeDaten, speichereDaten, type LadeZustand, type SpeicherZustand } from './storage';
 import { formatDate, today } from '../../../shared/dates';
 import { funktionsName, hatEigenenPlanlauf, istAktuellerLauf, laufAbgeloest, neuerIndexVon } from '../domain/types';
@@ -420,14 +421,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setData((alt) => bestandAendern(alt, fn, { zeitpunkt, heute, protokoll: optionen.protokoll }, newId));
   }, []);
 
-  // Name aus der gemeinsamen Anmeldung – ohne Änderungsprotokoll
-  useBenutzerAbgleich(
-    data,
-    (d, b) => d.bearbeiter.name !== b.name,
-    (b) =>
-      mutate((d) => (d.bearbeiter.name === b.name ? d : { ...d, bearbeiter: { ...d.bearbeiter, name: b.name } }), {
-        protokoll: false,
-      }),
+  // Name und Kontaktdaten aus der gemeinsamen Anmeldung – ohne Änderungsprotokoll
+  const weichtVonAnmeldung = (d: AppData, b: Benutzer) =>
+    d.bearbeiter.name !== b.name ||
+    (d.bearbeiter.email ?? '') !== b.email ||
+    (d.bearbeiter.telefon ?? '') !== b.telefon ||
+    (d.bearbeiter.anschrift ?? '') !== b.anschrift;
+  useBenutzerAbgleich(data, weichtVonAnmeldung, (b) =>
+    mutate(
+      (d) =>
+        weichtVonAnmeldung(d, b)
+          ? { ...d, bearbeiter: { ...d.bearbeiter, name: b.name, email: b.email, telefon: b.telefon, anschrift: b.anschrift } }
+          : d,
+      { protokoll: false },
+    ),
   );
 
   // Projekte und Kontakte mit dem Projektregister abgleichen – solange der gespeicherte Stand gelesen werden konnte.

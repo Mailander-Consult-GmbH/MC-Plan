@@ -157,6 +157,7 @@ export function App() {
         <div className="sidebar-footer">
           <AngemeldetAls
             hinweis={`In markierten Projekten füllen Sie automatisch die Funktion ${EIGENE_ROLLE} aus – sie wird deshalb unter „Funktion“ nicht eigens geführt.`}
+            kontaktHinweis="E-Mail, Telefon und Anschrift übernimmt das Planlaufmanagement in Ihren Kontakt der markierten Projekte – etwa für das Pflichtenheft."
             zusatz={{
               label: 'E-Mail nach Erledigung',
               text: 'Nachfragen zulassen, wenn ein Workflow-Schritt eine E-Mail vorsieht',

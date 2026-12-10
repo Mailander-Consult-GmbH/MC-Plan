@@ -62,6 +62,12 @@ const eigenerName = (b?: { name?: string }) => {
   return !name || name === 'PLM' ? STANDARD_BEARBEITER : name;
 };
 
+/** Kontaktdaten der angemeldeten Person (Spiegel von „Angemeldet als“) – nur, was als Text vorliegt. */
+const kontaktDesBearbeiters = (b?: { email?: unknown; telefon?: unknown; anschrift?: unknown }) =>
+  Object.fromEntries(
+    (['email', 'telefon', 'anschrift'] as const).flatMap((k) => (typeof b?.[k] === 'string' ? [[k, b[k] as string]] : [])),
+  ) as Pick<AppData['bearbeiter'], 'email' | 'telefon' | 'anschrift'>;
+
 /** Hebt einen Rollennamen auf die aktuelle Bezeichnung. */
 const rollenName = (name: string) => (name === ALTE_EIGENE_ROLLE ? EIGENE_ROLLE : name);
 
@@ -890,11 +896,13 @@ function migriere(daten: AppData): AppData {
     version: DATEN_VERSION,
     stammdatenVersion: daten.stammdatenVersion ?? 0,
     gewerke: gewerkeBestand,
-    // Rolle und E-Mail der angemeldeten Person entfallen: die Funktion ist
-    // immer das Planlaufmanagement, die Kommunikation läuft über Outlook.
+    // Die Rolle der angemeldeten Person entfällt: die Funktion ist immer das
+    // Planlaufmanagement. Kontaktdaten spiegeln „Angemeldet als“ (ab Fassung 21;
+    // der Store zieht sie nach dem Laden nach).
     bearbeiter: {
       name: eigenerName(daten.bearbeiter),
       mailNachfrage: daten.bearbeiter?.mailNachfrage ?? true,
+      ...kontaktDesBearbeiters(daten.bearbeiter),
     },
     standardRollen:
       daten.standardRollen && daten.standardRollen.length > 0

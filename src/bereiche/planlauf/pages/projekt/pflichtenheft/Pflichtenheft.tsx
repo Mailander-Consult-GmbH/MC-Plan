@@ -75,6 +75,7 @@ import {
 } from '../../../domain/types';
 import type { ProjektTab } from '../../../lib/router';
 import { artVon, funktionenVergleich, nachArt } from '../../../../../gemeinsam/funktionskatalog';
+import { angemeldetAlsOeffnen } from '../../../../../gemeinsam/AngemeldetAls';
 import { newId, useStore } from '../../../store/store';
 import { bildAlsDatenUrl, htmlDokument, querformatImDruck } from '../../../../../shared/print';
 import { Icon } from '../../../../../shared/icons';
@@ -175,6 +176,9 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
         return;
       case 'funktionen':
         gotoTab('rollen');
+        return;
+      case 'angemeldet':
+        angemeldetAlsOeffnen();
         return;
       case 'plancodierung':
         zumProjektCode();
