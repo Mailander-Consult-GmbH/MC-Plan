@@ -44,6 +44,7 @@ import {
 import { eigeneKontakteSichern, recalcRun, zustaendigkeitenNachziehen } from '../domain/engine';
 import { anstehendeSchritte, istErledigt, statusAbgleichen, verfolgen } from '../domain/ablauf';
 import { basisplanFestlegen, basisVerlegen, eingangSollDesBasisplans } from '../domain/simulation';
+import { basisNachtragen } from '../domain/bestand';
 import { pflichtenheftFassung20 } from '../domain/pflichtenheft';
 import { gliedern } from '../domain/workflowGraph';
 import { regelAnNaechste, uebergabeRegeln } from '../domain/mailRegeln';
@@ -247,14 +248,17 @@ export function sicherungLesen(text: string): AppData {
 /**
  * Rechnet alle Planläufe einmal mit den aktuellen Projekteinstellungen und
  * dem Eingangstermin des Eintrags durch, damit die Soll-Termine schon beim
- * Laden stimmen und nicht erst nach der ersten Änderung.
+ * Laden stimmen und nicht erst nach der ersten Änderung. Ebenso legt
+ * `basisNachtragen` einen Basisplan ohne Eingang Soll schon hier auf ein
+ * inzwischen eingetragenes – wie nach jeder Änderung in `bestandAendern`;
+ * sonst verlegte ihn erst die nächste, beliebige Änderung.
  */
 function durchrechnen(daten: AppData): AppData {
   return {
     ...daten,
     runs: daten.runs.map((r) =>
       recalcRun(
-        r,
+        basisNachtragen(daten, r),
         daten.projects.find((p) => p.id === r.projectId),
         daten.documents.find((d) => d.id === r.documentId),
       ),
