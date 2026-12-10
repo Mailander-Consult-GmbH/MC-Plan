@@ -287,6 +287,13 @@ interface StoreValue {
   /** Bricht einen Lauf mit Begründung ab; er bleibt im Projekt sichtbar. */
   abbrechenRun: (runId: ID, grund: string, art: AbbruchArt, neuerIndex: string | null) => void;
   /**
+   * Bricht mehrere laufende aktuelle Planläufe in einem Schritt ersatzlos ab –
+   * wie `abbrechenRun` mit der Art „ersatzlos“, mit demselben Grund für alle
+   * („Planläufe abbrechen …“ in der Planliste). Andere Läufe bleiben, wie sie
+   * sind. Liefert die Zahl der abgebrochenen Läufe.
+   */
+  laeufeAbbrechen: (runIds: ID[], grund: string) => number;
+  /**
    * Neuer Index bzw. neue Ausgabe für den aktuellen Lauf eines Eintrags – in
    * einem Schritt: Ein laufender Lauf endet als „abgebrochen“ (neuer Index), ein
    * abgeschlossener bleibt abgeschlossen mit seinem Ist und erhält den Vermerk
@@ -947,6 +954,17 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
       mutate((d, v) =>
         laufAendern(d, runId, (r) => ({ ...r, ...abbruch(art, grund, v.heute ?? today()), abbruchNeuerIndex: neuerIndex })),
       ),
+
+    laeufeAbbrechen: (runIds, grund) =>
+      mitErgebnis((d, v) => {
+        const ids = new Set(runIds);
+        const abbrechen = (r: PlanRun) => ids.has(r.id) && r.status === 'laufend' && istAktuellerLauf(r);
+        const anzahl = d.runs.filter(abbrechen).length;
+        if (anzahl === 0) return { daten: d, ergebnis: 0 };
+        const heute = v.heute ?? today();
+        const runs = d.runs.map((r) => (abbrechen(r) ? { ...r, ...abbruch('ersatzlos', grund.trim(), heute) } : r));
+        return { daten: { ...d, runs }, ergebnis: anzahl };
+      }),
 
     neuerIndexStarten: (runId, neu) => {
       const index = neu.index.trim();

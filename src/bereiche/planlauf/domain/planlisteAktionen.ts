@@ -12,9 +12,10 @@
  *   Eintragsdialog: Ein Plan mit eigenem aktuellem Planlauf behält ihn, er
  *   folgt dem Planpaket des Verzeichnisses (`verzeichnisStand`).
  * * „Neuer Index …“ und „Workflow ändern …“ laufen über die Store-Aktionen
- *   `neuerIndexStarten` bzw. `planlaufNeuStarten` je Eintrag; welche Einträge
- *   dafür in Frage kommen, sagen `indexStand` und `neustartStand`,
- *   den nächsten Index schlägt `naechsterIndex` vor.
+ *   `neuerIndexStarten` bzw. `planlaufNeuStarten` je Eintrag, „Planläufe
+ *   abbrechen …“ über `laeufeAbbrechen` für alle; welche Einträge dafür in
+ *   Frage kommen, sagen `indexStand` und `neustartStand`, den nächsten Index
+ *   schlägt `naechsterIndex` vor.
  *
  * Wer danach offene Schritte übernimmt, sagt `domain/zustaendigkeitsMeldung.ts`.
  */
@@ -217,7 +218,10 @@ export function indexStand(
   return { moeglich, ohneLauf };
 }
 
-/** Gewählte Einträge mit laufendem eigenem Planlauf – nur er lässt sich neu starten; die übrigen getrennt. */
+/**
+ * Gewählte Einträge mit laufendem eigenem Planlauf – nur er lässt sich neu starten
+ * („Workflow ändern …“) bzw. abbrechen („Planläufe abbrechen …“); die übrigen getrennt.
+ */
 export function neustartStand(
   daten: AppData,
   ids: readonly ID[],

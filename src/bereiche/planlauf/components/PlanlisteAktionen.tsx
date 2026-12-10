@@ -2,7 +2,7 @@
  * Sammelaktionen der Planliste für die gewählten Einträge: Planpaket
  * zuweisen, Gewerk/Planungsphase setzen, Eingang Soll setzen oder
  * verschieben, Planverzeichnis zuordnen, neuer Index, Workflow ändern,
- * Löschen. „Neues Planpaket aus Auswahl …“ steckt im PaketDialog. Was die
+ * Planläufe abbrechen, Löschen. „Neues Planpaket aus Auswahl …“ steckt im PaketDialog. Was die
  * Aktionen ändern und für wen sie gelten, rechnet `domain/planlisteAktionen.ts`;
  * wer danach offene Schritte hat, meldet die Kurzmeldung
  * (`domain/zustaendigkeitsMeldung.ts`). Neuer Index und Workflow ändern laufen
@@ -996,6 +996,114 @@ export function WorkflowAendernDialog({
               ? `${plaeneText(mitlaufend)} ${mitlaufend === 1 ? 'läuft' : 'laufen'} im Planlauf ${
                   mitlaufend === 1 ? 'seines' : 'ihres'
                 } Verzeichnisses mit – maßgeblich ist dessen Workflow. `
+              : ''}
+            {ohne > 0 ? `${eintraege(ohne)} ohne eigenen aktuellen Planlauf.` : ''}
+          </div>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Planläufe abbrechen                                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * „Planläufe abbrechen …“ für die Auswahl: Die laufenden eigenen Planläufe der
+ * gewählten Einträge (istAktuellerLauf, `neustartStand`) enden ersatzlos – mit
+ * einem Grund für alle, in einem Schritt (`laeufeAbbrechen`) und mit derselben
+ * Wirkung wie „Planlauf abbrechen“ im Planlauf. Ein gebündeltes Verzeichnis
+ * bricht seinen Lauf ab, seine mitlaufenden Pläne zählen nicht eigens;
+ * abgeschlossene Läufe und Einträge ohne eigenen Lauf bleiben, wie sie sind.
+ */
+export function LaeufeAbbrechenDialog({
+  ids,
+  onClose,
+  onFertig,
+}: {
+  ids: ID[];
+  onClose: () => void;
+  onFertig: () => void;
+}) {
+  const { data, laeufeAbbrechen } = useStore();
+  const toast = useToast();
+  const { moeglich, abgeschlossen, ohneLauf } = neustartStand(data, ids);
+  const [grund, setGrund] = useState('');
+  const mitlaufend = ohneLauf.filter((d) => d.kind === 'plan' && !hatEigenenPlanlauf(d, data.documents)).length;
+  const ohne = ohneLauf.length - mitlaufend;
+
+  const abbrechen = () => {
+    if (!grund.trim()) {
+      toast('Bitte einen Grund angeben.');
+      return;
+    }
+    const n = laeufeAbbrechen(
+      moeglich.map(({ run }) => run.id),
+      grund,
+    );
+    toast(`${laeufeText(n)} abgebrochen – ${n === 1 ? 'er bleibt' : 'sie bleiben'} in der Projektansicht sichtbar.`);
+    onFertig();
+    onClose();
+  };
+
+  return (
+    <Modal
+      titel="Planläufe abbrechen"
+      sub={`${eintraege(gewaehlteEintraege(data, ids).length)} ausgewählt`}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Zurück
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-rot"
+            onClick={abbrechen}
+            disabled={moeglich.length === 0}
+          >
+            {moeglich.length > 1 ? `${laeufeText(moeglich.length)} abbrechen` : 'Planlauf abbrechen'}
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 14 }}>
+        {moeglich.length > 0 ? (
+          <>
+            <Callout icon="i">
+              {moeglich.length === 1
+                ? 'Der Planlauf endet ersatzlos – der Eintrag wird nicht weiterverfolgt. Der Lauf bleibt im Reiter „Planläufe“ ausgegraut sichtbar; in Übersicht und Fristen erscheint er nicht mehr.'
+                : 'Die Planläufe enden ersatzlos – die Einträge werden nicht weiterverfolgt. Die Läufe bleiben im Reiter „Planläufe“ ausgegraut sichtbar; in Übersicht und Fristen erscheinen sie nicht mehr.'}
+            </Callout>
+            <ul className="pli-liste">
+              {moeglich.slice(0, LISTE_GRENZE).map(({ doc, run }) => (
+                <li key={run.id}>
+                  {eintragName(doc)} – „{run.name}“ ({run.steps.filter(istErledigt).length} von {run.steps.length}{' '}
+                  Schritten erledigt)
+                </li>
+              ))}
+              {moeglich.length > LISTE_GRENZE ? <li>{laeufeText(moeglich.length - LISTE_GRENZE)} mehr</li> : null}
+            </ul>
+            <Field label="Grund des Abbruchs" hint="Pflicht – steht an jedem Planlauf und in der Langfassung des Exports">
+              <TextArea
+                value={grund}
+                onChange={setGrund}
+                rows={3}
+                autoFocus
+                placeholder="z.B. Planpaket entfällt, Leistung neu beauftragt"
+              />
+            </Field>
+          </>
+        ) : null}
+        {abgeschlossen.length > 0 || mitlaufend > 0 || ohne > 0 || moeglich.length === 0 ? (
+          <div className="small muted">
+            {moeglich.length === 0 ? 'Keiner der gewählten Einträge hat einen laufenden eigenen Planlauf. ' : ''}
+            {abgeschlossen.length > 0 ? `${eintraege(abgeschlossen.length)} mit abgeschlossenem Planlauf. ` : ''}
+            {mitlaufend > 0
+              ? `${plaeneText(mitlaufend)} ${mitlaufend === 1 ? 'läuft' : 'laufen'} im Planlauf ${
+                  mitlaufend === 1 ? 'seines' : 'ihres'
+                } Verzeichnisses mit – maßgeblich ist dessen Planlauf. `
               : ''}
             {ohne > 0 ? `${eintraege(ohne)} ohne eigenen aktuellen Planlauf.` : ''}
           </div>

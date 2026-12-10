@@ -12,7 +12,8 @@
  *
  * Mehrfachauswahl: Die Kästchen-Spalte wählt Einträge für die Sammelaktionen
  * (Planpaket zuweisen, neues Planpaket, Planverzeichnis zuordnen,
- * Gewerk/Planungsphase, Eingang Soll, neuer Index, Workflow ändern, Löschen;
+ * Gewerk/Planungsphase, Eingang Soll, neuer Index, Workflow ändern, Planläufe
+ * abbrechen, Löschen;
  * PlanlisteAktionen.tsx). Das
  * Kästchen eines Planverzeichnisses steht für das Verzeichnis samt seinen
  * Plänen („teilweise“, wenn die Auswahl davon abweicht); Planpaket, „Ohne
@@ -83,6 +84,7 @@ import {
   EingangSollDialog,
   EintraegeAendernDialog,
   EintraegeLoeschenDialog,
+  LaeufeAbbrechenDialog,
   NeuerIndexSammelDialog,
   PaketZuweisenDialog,
   VerzeichnisZuordnenDialog,
@@ -118,7 +120,16 @@ type SortFeld = 'lfd' | 'kind' | 'nummer' | 'titel' | 'gewerk' | 'parent' | 'ein
 const OHNE_PAKET = '__ohne-paket__';
 
 type Kaestchenzustand = 'an' | 'aus' | 'teilweise';
-type Sammelaktion = 'paket' | 'neues-paket' | 'verzeichnis' | 'aendern' | 'eingang' | 'index' | 'workflow' | 'loeschen';
+type Sammelaktion =
+  | 'paket'
+  | 'neues-paket'
+  | 'verzeichnis'
+  | 'aendern'
+  | 'eingang'
+  | 'index'
+  | 'workflow'
+  | 'abbrechen'
+  | 'loeschen';
 
 /**
  * Maßgeblicher Planlauf eines Eintrags: der aktuelle (istAktuellerLauf –
@@ -780,6 +791,13 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
             </button>
             <button
               type="button"
+              className="btn btn-sm btn-outline"
+              onClick={() => setSammel({ aktion: 'abbrechen', ids: gewaehlt })}
+            >
+              <Icon name="schliessen" size={13} /> Planläufe abbrechen …
+            </button>
+            <button
+              type="button"
               className="btn btn-sm btn-danger"
               onClick={() => setSammel({ aktion: 'loeschen', ids: gewaehlt })}
             >
@@ -930,6 +948,9 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
           onFertig={() => setAuswahl([])}
         />
       ) : null}
+      {sammel?.aktion === 'abbrechen' ? (
+        <LaeufeAbbrechenDialog ids={sammel.ids} onClose={() => setSammel(null)} onFertig={() => setAuswahl([])} />
+      ) : null}
       {sammel?.aktion === 'loeschen' ? (
         <EintraegeLoeschenDialog ids={sammel.ids} onClose={() => setSammel(null)} onFertig={() => setAuswahl([])} />
       ) : null}
@@ -980,7 +1001,8 @@ function mitlaufHinweis(run: PlanRun | undefined): string {
  * Status (läuft, abgeschlossen, abgebrochen) mit „Planlauf öffnen“ und – beim
  * aktuellen eigenen Lauf – „Neuer Index …“ bzw. „Neue Ausgabe …“
  * (NeuerIndexDialog; was im Dialog sonst geändert ist, gilt mit dem neuen
- * Index). Ist der Index im Dialog geändert, fragt „Speichern“ erst nach
+ * Index), beim laufenden dazu „Planlauf abbrechen …“ (AbbruchDialog wie im
+ * Planlauf). Ist der Index im Dialog geändert, fragt „Speichern“ erst nach
  * (IndexFrage): „Nur berichtigen“ zieht Name und Index des Laufs nach
  * (eintragBerichtigen), „Neuer Index – neuer Planlauf …“ öffnet den
  * NeuerIndexDialog – ebenso nach einem ersatzlosen Abbruch (dann startet ein
@@ -1446,6 +1468,12 @@ export function PlanDialog({
                 title="Neuer Planlauf für den geänderten Stand – der bisherige bleibt als Indexstand erhalten"
               >
                 {worte.neu} …
+              </button>
+            ) : null}
+            {/* Derselbe Abbruchdialog wie im Planlauf (ersatzlos oder mit neuem Index) */}
+            {indexLauf?.status === 'laufend' ? (
+              <button type="button" className="btn btn-sm btn-outline" onClick={() => setAbbruchId(indexLauf.id)}>
+                Planlauf abbrechen …
               </button>
             ) : null}
             {oeffnenKnopf(eigenerLauf)}
