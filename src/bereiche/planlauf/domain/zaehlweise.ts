@@ -10,7 +10,7 @@
  * die E-Mail-Platzhalter {{frist}} und {{verzug}}, Workflow-Editor und
  * Workflow-Liste –, zählt hiermit und schreibt die Einheit aus („5 Arbeitstage
  * überfällig“, „in 3 Arbeitstagen“). In derselben Zählweise gilt die
- * Vorlaufzeit „fällig“ (`vorlaufVon`, Ampel in engine.ampelFuerSchritt).
+ * Vorlaufzeit „Demnächst fällig“ (`vorlaufVon`, Ampel in engine.ampelFuerSchritt).
  * `relativeLabel` aus src/shared/dates.ts zählt Kalendertage ohne Einheit und
  * bleibt den anderen Bereichen.
  */
@@ -30,7 +30,7 @@ export function zeitrahmen(project?: Pick<Project, 'settings'> | null): Zeitrahm
 /**
  * Tage von `a` bis `b`: Arbeitstage im Zeitraum (a, b]; negativ, wenn `b` vor
  * `a` liegt. Dieselbe Zählung gilt im Nachweis, in der Mahnung ({{verzug}}),
- * bei {{frist}}, für die Vorlaufzeit „fällig“ und in der Oberfläche.
+ * bei {{frist}}, für die Vorlaufzeit „Demnächst fällig“ und in der Oberfläche.
  */
 export function tage(a: ISODate, b: ISODate, rahmen: Zeitrahmen): number {
   return diffArbeitstage(a, b, rahmen.feiertage);
@@ -88,7 +88,7 @@ export function relativText(soll: ISODate | null | undefined, rahmen: Zeitrahmen
 }
 
 /**
- * Vorlaufzeit „fällig“ eines Projekts: Ein anstehender Schritt ist fällig,
+ * Vorlaufzeit „Demnächst fällig“ eines Projekts: Ein anstehender Schritt ist fällig,
  * sobald bis zu seinem Soll höchstens `tage` Arbeitstage des Projekts
  * bleiben (Projekteinstellung `erinnerungVorlaufTage`).
  */
@@ -96,7 +96,7 @@ export interface Vorlauf extends Zeitrahmen {
   tage: number;
 }
 
-/** Vorlaufzeit „fällig“ eines Projekts in dessen Arbeitstagen (ohne Projekt: keine Vorlaufzeit). */
+/** Vorlaufzeit „Demnächst fällig“ eines Projekts in dessen Arbeitstagen (ohne Projekt: keine Vorlaufzeit). */
 export function vorlaufVon(project?: Pick<Project, 'settings'> | null): Vorlauf {
   return { ...zeitrahmen(project), tage: project?.settings.erinnerungVorlaufTage ?? 0 };
 }

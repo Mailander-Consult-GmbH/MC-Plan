@@ -269,8 +269,8 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
   const spalten = 8;
   const statusLeer: Record<Exclude<FristFilter, 'alle'>, { titel: string; text: string }> = {
     ueberfaellig: { titel: 'Nichts überfällig', text: 'Kein anstehender Schritt hat sein Soll überschritten.' },
-    faellig: { titel: 'Nichts fällig', text: 'Kein anstehender Schritt ist demnächst fällig.' },
-    geplant: { titel: 'Nichts im Plan', text: 'Kein anstehender Schritt liegt vor seiner Vorlaufzeit „fällig“.' },
+    faellig: { titel: 'Nichts demnächst fällig', text: 'Kein anstehender Schritt ist demnächst fällig.' },
+    geplant: { titel: 'Nichts im Plan', text: 'Kein anstehender Schritt liegt vor seiner Vorlaufzeit „Demnächst fällig“.' },
   };
 
   return (

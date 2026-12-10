@@ -199,7 +199,7 @@ export function PlanlaufListe({
    * einzeln laufenden Plänen: Sie laufen selbst nicht, Fortschritt und Status
    * ergeben sich aus den enthaltenen Einträgen mit eigenem Lauf.
    */
-  // Vorlaufzeit „fällig“ in Arbeitstagen des Projekts
+  // Vorlaufzeit „Demnächst fällig“ in Arbeitstagen des Projekts
   const vorlauf = vorlaufVon(project);
   const paketStand = (paketId: string) => paketStandVon(data.documents, paketId, alleRuns ?? runs, project);
   const verzeichnisStand = (verzeichnisId: string) =>

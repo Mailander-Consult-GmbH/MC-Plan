@@ -358,7 +358,7 @@ export interface Pflichtenheft {
 }
 
 export interface ProjectSettings {
-  /** Vorlaufzeit in Tagen, ab der eine Frist als "fällig" gemeldet wird. */
+  /** Vorlaufzeit in Tagen, ab der eine Frist als „demnächst fällig“ gemeldet wird. */
   erinnerungVorlaufTage: number;
   /**
    * Fristen in Arbeitstagen (Mo–Fr) rechnen – seit Fassung 20 stets wahr: Die

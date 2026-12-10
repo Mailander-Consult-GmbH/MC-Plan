@@ -55,7 +55,7 @@ export type Ampel = 'erledigt' | 'ueberfaellig' | 'faellig' | 'geplant' | 'neutr
 export const AMPEL_LABEL: Record<Ampel, string> = {
   erledigt: 'Erledigt',
   ueberfaellig: 'Überfällig',
-  faellig: 'Fällig',
+  faellig: 'Demnächst fällig',
   geplant: 'Im Plan',
   neutral: 'Ohne Termin',
 };
