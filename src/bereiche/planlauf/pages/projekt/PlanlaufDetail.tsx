@@ -857,7 +857,13 @@ export function PlanlaufDetail({
           <Kennzahl
             label={ende.label}
             wert={ende.wert}
-            sub={nw.basisEnde ? `geplant ${formatDate(nw.basisEnde)}` : 'ohne Basisplan'}
+            sub={
+              nw.basisEnde
+                ? `geplant ${formatDate(nw.basisEnde)}`
+                : run.basis
+                  ? 'geplantes Ende nicht berechenbar'
+                  : 'ohne Basisplan'
+            }
           />
           <Kennzahl
             label="Verzug gegenüber Basis"
