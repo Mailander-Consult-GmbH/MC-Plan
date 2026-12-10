@@ -1,15 +1,18 @@
 /**
  * „Angemeldet als“ – unten in der Seitenleiste jedes Bereichs: Name und
- * Kürzel der angemeldeten Person, ein Klick öffnet den Dialog mit Name,
- * Kontaktdaten (E-Mail, Telefon, Anschrift – freiwillig) und Farbschema
- * (automatisch, hell, dunkel). Was hier eingetragen wird, gilt in allen
- * Bereichen (benutzer.ts).
+ * Kürzel der angemeldeten Person, ein Klick öffnet den Dialog mit Name und
+ * Farbschema (automatisch, hell, dunkel). Was hier eingetragen wird, gilt in
+ * allen Bereichen (benutzer.ts).
  *
- * Ein Bereich kann einen Hinweis zum Namen mitgeben (was er damit tut), einen
- * zu den Kontaktdaten (`kontaktHinweis`) und eine eigene Einstellung als Haken
- * (`zusatz`, etwa die E-Mail-Nachfrage des Planlaufmanagements); die speichert
- * er selbst. Von anderer Stelle öffnet den Dialog `angemeldetAlsOeffnen` –
- * etwa ein Punkt der Prüfliste des Pflichtenhefts, dem die Kontaktdaten fehlen.
+ * Ein Bereich kann einen Hinweis zum Namen mitgeben (was er damit tut) und
+ * eine eigene Einstellung als Haken (`zusatz`, etwa die E-Mail-Nachfrage des
+ * Planlaufmanagements); die speichert er selbst. Die Kontaktdaten (E-Mail,
+ * Telefon, Anschrift – freiwillig) zeigt der Dialog nur einem Bereich, der
+ * sie nutzt und mit `kontaktHinweis` sagt, wofür – allein dem
+ * Planlaufmanagement; in den anderen fehlen die Felder, gespeicherte Werte
+ * bleiben unberührt (ein anderer Name leert sie, siehe `benutzerAendern`).
+ * Von anderer Stelle öffnet den Dialog `angemeldetAlsOeffnen` – etwa ein
+ * Punkt der Prüfliste des Pflichtenhefts, dem die Kontaktdaten fehlen.
  */
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -89,7 +92,7 @@ export function AngemeldetAls({
   );
 }
 
-/** Dialog „Angemeldet als“: Name, Kontaktdaten und Farbschema für alle Bereiche, dazu die Einstellung des Bereichs. */
+/** Dialog „Angemeldet als“: Name, Farbschema und – mit `kontaktHinweis` – Kontaktdaten, dazu die Einstellung des Bereichs. */
 export function BenutzerDialog({
   hinweis,
   kontaktHinweis,
@@ -109,8 +112,10 @@ export function BenutzerDialog({
   const [farbschema, setFarbschema] = useState<Farbschema>(benutzer.farbschema);
   const [zusatzWert, setZusatzWert] = useState(zusatz?.wert ?? false);
 
+  const mitKontakt = kontaktHinweis !== undefined;
+
   const uebernehmen = () => {
-    benutzerAendern({ name, email, telefon, anschrift, farbschema });
+    benutzerAendern(mitKontakt ? { name, email, telefon, anschrift, farbschema } : { name, farbschema });
     if (zusatz && zusatzWert !== zusatz.wert) zusatz.uebernehmen(zusatzWert);
     onClose();
   };
@@ -142,18 +147,22 @@ export function BenutzerDialog({
             onKeyDown={beiEnter(uebernehmen)}
           />
         </Field>
-        {/* E-Mail und Telefon je zur Hälfte – schmal wie das Raster untereinander */}
-        <div className="full grid grid-cols-2 gap-3.5 max-sm:grid-cols-1">
-          <Field label="E-Mail">
-            <TextInput type="email" value={email} onChange={setEmail} autoComplete="email" onKeyDown={beiEnter(uebernehmen)} />
-          </Field>
-          <Field label="Telefon">
-            <TextInput type="tel" value={telefon} onChange={setTelefon} autoComplete="tel" onKeyDown={beiEnter(uebernehmen)} />
-          </Field>
-        </div>
-        <Field label="Anschrift" full hint={kontaktHinweis}>
-          <TextArea value={anschrift} onChange={setAnschrift} rows={3} placeholder={'Straße und Hausnummer\nPLZ Ort'} />
-        </Field>
+        {mitKontakt ? (
+          <>
+            {/* E-Mail und Telefon je zur Hälfte – schmal wie das Raster untereinander */}
+            <div className="full grid grid-cols-2 gap-3.5 max-sm:grid-cols-1">
+              <Field label="E-Mail">
+                <TextInput type="email" value={email} onChange={setEmail} autoComplete="email" onKeyDown={beiEnter(uebernehmen)} />
+              </Field>
+              <Field label="Telefon">
+                <TextInput type="tel" value={telefon} onChange={setTelefon} autoComplete="tel" onKeyDown={beiEnter(uebernehmen)} />
+              </Field>
+            </div>
+            <Field label="Anschrift" full hint={kontaktHinweis}>
+              <TextArea value={anschrift} onChange={setAnschrift} rows={3} placeholder={'Straße und Hausnummer\nPLZ Ort'} />
+            </Field>
+          </>
+        ) : null}
         {zusatz ? (
           <Field label={zusatz.label} full>
             <label className="checkbox">
