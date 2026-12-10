@@ -13,7 +13,9 @@
  * Schritts ist dann Anker + Frist.
  *
  * Fristen zählen in Arbeitstagen (domain/zaehlweise.ts): ohne Projekt Mo–Fr
- * ohne die Feiertage Baden-Württembergs, mit Projekt ohne dessen freie Tage.
+ * ohne die Feiertage Baden-Württembergs, mit Projekt ohne dessen freie Tage –
+ * in Jahren, für die das Projekt keine Feiertage eingetragen hat, ohne die
+ * Baden-Württembergs (`terminrechnerFeiertage`).
  *
  * Szenario: je Entscheidung die Antwort im ersten Durchlauf (Index der
  * Antwort, Vorgabe die erste = Standardverlauf). Ab dem zweiten Durchlauf
@@ -29,6 +31,7 @@ import {
   type Ausfuehrung,
   type Simulation,
 } from './simulation';
+import { feiertageMoBisFr } from './feiertage';
 import { istEingangPLM, type ID, type ISODate, type ProcessTemplateStep } from './types';
 import { tageText, tageTextDativ } from './zaehlweise';
 
@@ -54,12 +57,32 @@ export function ankerArtVon(steps: ProcessTemplateStep[]): AnkerArt {
   return erster && !erster.parallel && istEingangPLM(erster.name) ? 'uebergabe' : 'start';
 }
 
+/**
+ * Die freien Tage, mit denen der Terminrechner in den Jahren `vonJahr` bis
+ * `bisJahr` rechnet: ohne Projekt (`projektTage` null) die Feiertage
+ * Baden-Württembergs von Montag bis Freitag; mit Projekt dessen freie Tage und
+ * dazu für jedes Jahr, in dem das Projekt keinen dieser Feiertage eingetragen
+ * hat, die Baden-Württembergs – ein neues Projekt bekommt sie nur für das
+ * laufende und die zwei folgenden Jahre (`vorgabeFeiertage`), ein späterer
+ * Termin läge sonst zu früh bzw. zu spät. Am Projekt ändert sich nichts.
+ */
+export function terminrechnerFeiertage(projektTage: ISODate[] | null, vonJahr: number, bisJahr: number): ISODate[] {
+  if (!projektTage) return feiertageMoBisFr(vonJahr, bisJahr);
+  const eingetragen = new Set(projektTage);
+  const ergaenzt: ISODate[] = [];
+  for (let jahr = vonJahr; jahr <= bisJahr; jahr++) {
+    const tage = feiertageMoBisFr(jahr, jahr);
+    if (!tage.some((d) => eingetragen.has(d))) ergaenzt.push(...tage);
+  }
+  return ergaenzt.length > 0 ? [...projektTage, ...ergaenzt] : projektTage;
+}
+
 export interface TerminrechnerEingabe {
   steps: ProcessTemplateStep[];
   richtung: Richtung;
   /** Rückwärts: Termin am Ziel; vorwärts: Anker. Leer = kein Datum. */
   datum: ISODate;
-  /** Freie Tage: mit Projekt dessen, ohne Projekt die Feiertage Baden-Württembergs. */
+  /** Freie Tage aus `terminrechnerFeiertage`: ohne Projekt die Feiertage Baden-Württembergs, mit Projekt dessen. */
   feiertage: ISODate[];
   /** Vorlagen-Schritt-ID einer Entscheidung → Index der Antwort im ersten Durchlauf. */
   szenario: Record<ID, number>;
