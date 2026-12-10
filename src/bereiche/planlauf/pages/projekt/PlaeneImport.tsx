@@ -829,6 +829,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       sub="Spaltenüberschriften in einer der ersten 15 Zeilen; .xlsx oder .csv"
       wide
       onClose={onClose}
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn btn-outline" onClick={vorlage}>

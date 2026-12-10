@@ -1493,6 +1493,7 @@ export function PlanDialog({
         }
         wide={braucheLauf}
         onClose={() => schliessen()}
+        klickDanebenSchliesst={false}
         footer={
           <>
             {doc ? (

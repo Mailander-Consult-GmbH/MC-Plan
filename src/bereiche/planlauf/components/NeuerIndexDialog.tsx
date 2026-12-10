@@ -313,6 +313,7 @@ export function NeuerIndexDialog({
       titel={worte.neu}
       sub={run.name}
       onClose={onClose}
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>

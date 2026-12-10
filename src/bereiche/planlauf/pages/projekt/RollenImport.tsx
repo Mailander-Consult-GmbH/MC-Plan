@@ -710,6 +710,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       sub="Je Zeile eine Funktion mit ihrer Besetzung; .xlsx oder .csv"
       wide
       onClose={onClose}
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn btn-outline" onClick={rollenVorlageLaden}>

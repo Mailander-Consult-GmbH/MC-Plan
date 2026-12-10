@@ -384,6 +384,7 @@ Der Soll-Termin ist der {{soll}} ({{frist}}).`,
       wide
       klasse="vl-dialog"
       onClose={onClose}
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>
