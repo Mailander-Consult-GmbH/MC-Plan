@@ -146,14 +146,23 @@ export function benutzerLesen(): Benutzer {
   return stand;
 }
 
-/** Ändert Name, Kontaktdaten bzw. Farbschema – für alle Bereiche. Ein leerer Name wird zur Vorgabe. */
+/**
+ * Ändert Name, Kontaktdaten bzw. Farbschema – für alle Bereiche. Ein leerer
+ * Name wird zur Vorgabe. Wechselt der Name und nennt der Auftrag keine
+ * Kontaktdaten (eine Sicherung der Baubetriebsplanung oder Projektsteuerung
+ * mit „Angemeldet als“, der Dialog dort ohne die Felder), gehen die der
+ * bisherigen Person nicht mit – sie stünden sonst mit dem neuen Namen im
+ * Pflichtenheft.
+ */
 export function benutzerAendern(patch: Partial<Benutzer>): void {
   const alt = benutzerLesen();
+  const name = patch.name !== undefined ? patch.name.trim() || STANDARD_NAME : alt.name;
+  const bisher = name === alt.name ? alt : OHNE_KONTAKT;
   const neu: Benutzer = {
-    name: patch.name !== undefined ? patch.name.trim() || STANDARD_NAME : alt.name,
-    email: patch.email !== undefined ? patch.email.trim() : alt.email,
-    telefon: patch.telefon !== undefined ? patch.telefon.trim() : alt.telefon,
-    anschrift: patch.anschrift !== undefined ? patch.anschrift.trim() : alt.anschrift,
+    name,
+    email: patch.email !== undefined ? patch.email.trim() : bisher.email,
+    telefon: patch.telefon !== undefined ? patch.telefon.trim() : bisher.telefon,
+    anschrift: patch.anschrift !== undefined ? patch.anschrift.trim() : bisher.anschrift,
     farbschema: patch.farbschema ?? alt.farbschema,
   };
   if ((Object.keys(neu) as (keyof Benutzer)[]).every((k) => neu[k] === alt[k])) return;
