@@ -1598,7 +1598,7 @@ export function PlanDialog({
             <Field
               label={INDEX_LABEL[form.kind]}
               hint={
-                indexLauf
+                frageLauf
                   ? 'eine Änderung fragt beim Speichern: nur berichtigen oder neuer Planlauf'
                   : 'bleibt leer, solange nichts vergeben ist'
               }

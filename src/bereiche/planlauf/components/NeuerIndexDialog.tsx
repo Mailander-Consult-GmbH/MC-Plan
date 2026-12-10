@@ -340,7 +340,10 @@ export function NeuerIndexDialog({
           hint={
             laufend
               ? 'Pflicht – steht am bisherigen und am neuen Planlauf'
-              : 'optional – steht am bisherigen und am neuen Planlauf'
+              : run.status === 'abgebrochen'
+                ? // Der ersatzlos abgebrochene Lauf bleibt, wie er ist
+                  'optional – steht am neuen Planlauf'
+                : 'optional – steht am bisherigen und am neuen Planlauf'
           }
         >
           <TextArea
