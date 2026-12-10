@@ -22,7 +22,11 @@
  * trotzdem eine neue Funktion, die kein Workflow nennt, warnt die Vorschau
  * („meinten Sie …?“) und lässt je Zeile eine vorhandene Funktion wählen – oder
  * die Person ohne Funktion hinterlegen. Sonst blieben die Funktionen, die die
- * Schritte meinen, unbesetzt, obwohl die Liste die Person nennt.
+ * Schritte meinen, unbesetzt, obwohl die Liste die Person nennt. Dieselbe Wahl
+ * steht in jeder Zeile mit einem Gewerk, das es noch nicht gibt – es entstünde
+ * für alle Projekte, und die Schritte fänden die Person nicht („Oberleitung“
+ * statt „OLA“); der Hinweis steht in jeder dieser Zeilen. Gewählt wird mit
+ * Suche (`FunktionsAuswahl`). Ein Gewerk entsteht nur für eine Funktion.
  *
  * Eine Zeile ohne Gewerk legt bzw. besetzt die übergreifende Funktion – die
  * Vorschau sagt es, wo die Bezeichnung im Projekt auch je Gewerk vorkommt oder
@@ -65,13 +69,14 @@ import {
   rollenVorlageLaden,
 } from '../../domain/importVorlagen';
 import { GewerkAbzeichen } from '../../../../gemeinsam/FunktionsArten';
-import { artAusText, artInfo, artText, artVon, funktionenVergleich, nachArt } from '../../../../gemeinsam/funktionskatalog';
+import { artAusText, artInfo, artVon, funktionenVergleich } from '../../../../gemeinsam/funktionskatalog';
 import { seiteAusText } from '../../components/SeiteAuswahl';
 import { useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
 import { Callout, Modal, alsKnopf } from '../../../../shared/ui';
 import { Icon } from '../../../../shared/icons';
 import { SpaltenZuordnen } from '../../components/SpaltenZuordnen';
+import { FunktionsAuswahl, type FunktionsWahl } from '../../components/FunktionsAuswahl';
 
 /**
  * Spalten des Imports (darunter optional die Art der Funktion) – dazu optional
@@ -191,9 +196,10 @@ interface Zeile {
   /** Bezeichnung der Funktion – wie erkannt (funktionErkennen) bzw. in der Vorschau gewählt; leer = ohne Funktion. */
   funktion: string;
   /**
-   * Die Zeile legte von sich aus eine neue Funktion an, die kein Workflow nennt:
-   * Vorschläge vorhandener Funktionen („meinten Sie …?“); in der Vorschau steht
-   * dann je Zeile eine Auswahl. undefined = keine Auswahl nötig.
+   * Die Zeile legte von sich aus eine neue Funktion an, die kein Workflow nennt
+   * oder in einem Gewerk steht, das es noch nicht gibt: Vorschläge vorhandener
+   * Funktionen („meinten Sie …?“); in der Vorschau steht dann je Zeile eine
+   * Auswahl. undefined = keine Auswahl nötig.
    */
   vorschlaege?: Role[];
   /** Die Funktion, die die Zeile anlegt, nennt kein Workflow (nach der Wahl in der Vorschau). */
@@ -214,6 +220,7 @@ interface Zeile {
   anschriftVoll: boolean;
   /** Kennung der Person, zu der die Zeile gehört – die einer vorhandenen Person oder einer früheren Zeile (personenZuordnen). */
   personKennung: string;
+  /** Die Funktion der Zeile steht in einem Gewerk, das es noch nicht gibt – es entsteht beim Übernehmen (für alle Projekte). */
   neuesGewerk: boolean;
   neueFunktion: boolean;
   /**
@@ -364,21 +371,24 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
         } else if (gewaehlt !== OHNE_FUNKTION && erkannt.hinweis) {
           hinweise.push(erkannt.hinweis);
         }
-        // Von sich aus legte die Zeile eine Funktion an, die kein Workflow nennt: Vorschläge und Wahl je Zeile
+        // Von sich aus legte die Zeile eine Funktion an, die kein Workflow nennt, oder ein Gewerk, das es noch
+        // nicht gibt (es gälte für alle Projekte – „Oberleitung“ neben „OLA“): Vorschläge und Wahl je Zeile
         const neuOhneWorkflow = (name: string, g: string | null) =>
           Boolean(name) && !istEigeneFunktion({ name, gewerk: g }) && !findeRolle(name, g) && !genannt.has(name.trim().toLowerCase());
-        const vorschlaege = neuOhneWorkflow(erkannt.name, erkannt.gewerk)
-          ? aehnlicheFunktionen(waehlbar, funktionRoh, gewerkDerZeile, wert(zeile, 'kuerzel'), genannt)
-          : undefined;
+        const gewerkUnbekannt = (g: string | null) => g !== null && !data.gewerke.some((x) => gleich(x, g));
+        const neuInUnbekanntemGewerk =
+          Boolean(erkannt.name) && !istEigeneFunktion({ name: erkannt.name, gewerk: erkannt.gewerk }) && gewerkUnbekannt(erkannt.gewerk);
+        const vorschlaege =
+          neuOhneWorkflow(erkannt.name, erkannt.gewerk) || neuInUnbekanntemGewerk
+            ? aehnlicheFunktionen(waehlbar, funktionRoh, gewerkDerZeile, wert(zeile, 'kuerzel'), genannt)
+            : undefined;
         if (erkannt.kuerzelMehrdeutig && !gewaehlt) hinweise.push(`„${funktionRoh}“ ist das Kürzel mehrerer Funktionen`);
 
-        let neuesGewerk = false;
-        if (gewerk && !data.gewerke.some((g) => gleich(g, gewerk))) {
-          neuesGewerk = !neueGewerke.has(gewerk.toLowerCase());
-          if (neuesGewerk) {
-            neueGewerke.set(gewerk.toLowerCase(), gewerk);
-            hinweise.push(`Gewerk „${gewerk}“ wird angelegt`);
-          }
+        // Ein Gewerk entsteht nur für eine Funktion – der Hinweis steht in jeder Zeile, die es anlegte
+        const neuesGewerk = Boolean(funktion) && gewerkUnbekannt(gewerk);
+        if (neuesGewerk && gewerk) {
+          if (!neueGewerke.has(gewerk.toLowerCase())) neueGewerke.set(gewerk.toLowerCase(), gewerk);
+          hinweise.push(`Gewerk „${gewerk}“ unbekannt – wird für alle Projekte angelegt`);
         }
 
         let neueFunktion = false;
@@ -697,7 +707,18 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
 
   const mitHinweis = vorschau.filter((v) => v.hinweis).length;
   const ohneWorkflowZeilen = vorschau.filter((v) => v.ohneWorkflow).length;
-  const auswahlGruppen = nachArt(waehlbar);
+  const neuesGewerkZeilen = vorschau.filter((v) => v.neuesGewerk).length;
+  // Wahl je Zeile (FunktionsAuswahl, mit Suche): alle Funktionen des Projekts nach Art, mit Gewerk
+  const auswahl: FunktionsWahl[] = waehlbar.map((r) => ({
+    wert: r.id,
+    name: r.name,
+    anzeige: funktionsName(r),
+    art: r.art,
+    gewerke: [r.gewerk],
+    genannt: genannt.has(r.name.trim().toLowerCase()),
+    suche: r.kuerzel,
+  }));
+  const ohneFunktion = [{ wert: OHNE_FUNKTION, text: 'Ohne Funktion – nur die Person hinterlegen' }];
   // Art, unter der die Funktion einer Zeile nach dem Import steht – wie `uebernehmen` sie vergibt:
   // die der vorhandenen Funktion, sonst die erste Angabe der Datei, sonst die des Funktionskatalogs
   const artGenannt = genannteArten(vorschau);
@@ -836,6 +857,9 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
                 {ohneWorkflowZeilen > 0
                   ? ` ${ohneWorkflowZeilen} Zeile(n) legen eine Funktion an, die kein Workflow nennt – Schritte fänden diese Personen nicht. Ist eine vorhandene Funktion gemeint, wählen Sie sie in der Spalte „Funktion“.`
                   : ''}
+                {neuesGewerkZeilen > 0
+                  ? ` ${neuesGewerkZeilen === 1 ? 'Eine Zeile nennt' : `${neuesGewerkZeilen} Zeilen nennen`} ein Gewerk, das es noch nicht gibt – es entstünde für alle Projekte. Ist ein vorhandenes gemeint, wählen Sie die Funktion dieses Gewerks in der Spalte „Funktion“.`
+                  : ''}
               </Callout>
             ) : null}
             {/* overflow in beide Richtungen: Nur „overflowY“ machte aus dem „clip“ der Karte quer ein „hidden“ –
@@ -870,44 +894,28 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
                         {z.funktion && z.seite !== undefined ? (
                           <div className="tertiary small">Seite: {seiteText(z.seite)}</div>
                         ) : null}
-                        {/* Legte die Zeile eine Funktion an, die kein Workflow nennt: Wahl einer vorhandenen – die
-                            Vorschläge zuerst, dann alle Funktionen des Projekts nach Art – oder ohne Funktion */}
+                        {/* Legte die Zeile eine Funktion an, die kein Workflow nennt, oder ein unbekanntes Gewerk:
+                            Wahl einer vorhandenen – die Vorschläge zuerst, dann alle Funktionen des Projekts nach
+                            Art, mit Suche – oder ohne Funktion */}
                         {z.vorschlaege ? (
-                          <select
-                            className="select pl-import-auswahl"
-                            aria-label={`Funktion für ${`${z.person.vorname} ${z.person.nachname}`.trim()}`}
-                            value={wahl[i] ?? ''}
-                            onChange={(e) => {
-                              const wert = e.target.value;
-                              setWahl((w) => {
-                                const neu = { ...w };
-                                if (wert) neu[i] = wert;
-                                else delete neu[i];
-                                return neu;
-                              });
-                            }}
-                          >
-                            <option value="">Neue Funktion anlegen</option>
-                            <option value={OHNE_FUNKTION}>Ohne Funktion – nur die Person hinterlegen</option>
-                            {z.vorschlaege.length > 0 ? (
-                              <optgroup label="Meinten Sie …">
-                                {z.vorschlaege.map((r) => (
-                                  <option key={r.id} value={r.id}>
-                                    {funktionsName(r)}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            ) : null}
-                            {auswahlGruppen.map((g) => (
-                              <optgroup key={g.art.id} label={artText(g.art.id)}>
-                                {g.eintraege.map((r) => (
-                                  <option key={r.id} value={r.id}>
-                                    {funktionsName(r)}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            ))}
-                          </select>
+                          <div className="pl-import-auswahl">
+                            <FunktionsAuswahl
+                              aria-label={`Funktion für ${`${z.person.vorname} ${z.person.nachname}`.trim()}`}
+                              eintraege={auswahl}
+                              wert={wahl[i] ?? ''}
+                              onWahl={(wert) =>
+                                setWahl((w) => {
+                                  const neu = { ...w };
+                                  if (wert) neu[i] = wert;
+                                  else delete neu[i];
+                                  return neu;
+                                })
+                              }
+                              ohne="Neue Funktion anlegen"
+                              feste={ohneFunktion}
+                              vorschlaege={z.vorschlaege.map((r) => r.id)}
+                            />
+                          </div>
                         ) : null}
                       </td>
                       <td>
@@ -922,7 +930,9 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
                       </td>
                       <td
                         className="small"
-                        style={{ color: z.ohneWorkflow ? 'var(--orange-text)' : z.hinweis ? 'var(--blau-text)' : undefined }}
+                        style={{
+                          color: z.ohneWorkflow || z.neuesGewerk ? 'var(--orange-text)' : z.hinweis ? 'var(--blau-text)' : undefined,
+                        }}
                       >
                         {z.hinweis || '–'}
                       </td>

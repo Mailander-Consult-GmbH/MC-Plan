@@ -1,8 +1,10 @@
 /**
  * Auswahl einer Funktion mit Suche – ein Kombifeld (ARIA „combobox“) statt
  * einer Auswahlliste mit weit über hundert Einträgen. Getippt wird ein
- * Suchbegriff (Bezeichnung, Gewerk, Art, Kürzel – mehrere Wörter müssen alle
- * vorkommen); die Liste darunter zeigt die passenden Funktionen nach ihrer Art
+ * Suchbegriff (Bezeichnung, Gewerk, Art, Kürzel, eine gleichbedeutende
+ * Bezeichnung des Funktionskatalogs wie „Prüfsachverständiger“ für
+ * „Planprüfer“, `FUNKTIONS_SYNONYME` – mehrere Wörter müssen alle vorkommen);
+ * die Liste darunter zeigt die passenden Funktionen nach ihrer Art
  * gegliedert (Reihenfolge der Arten wie überall, `nachArt`), je Eintrag das
  * Gewerk – eines als Abzeichen, mehrere als Zeile –, auf Wunsch eine zweite
  * Zeile (etwa wer die Funktion ausfüllt) und das Kennzeichen „in Workflows
@@ -21,13 +23,19 @@
  * (`[role="combobox"][aria-expanded="true"]`). Geschlossen ruft die
  * Eingabetaste `onEnter` – etwa „Speichern“ des Dialogs.
  *
- * Dient der Funktionsauswahl im Dialog „Person hinzufügen“ (Werte: Kennungen
- * der Funktionen des Projekts) und im Workflow-Editor (Werte: Bezeichnungen).
+ * Ohne Suche stehen oben feste Einträge: „ohne“ (Wert leer), weitere mit
+ * eigenem Wert (`feste`, etwa „Nächste Zuständige“ einer E-Mail-Regel) und
+ * Vorschläge unter „Meinten Sie …“ (`vorschlaege`, Werte von Einträgen).
+ *
+ * Dient der Funktionsauswahl im Dialog „Person hinzufügen“ und in der Vorschau
+ * des Funktionen-Imports (Werte: Kennungen der Funktionen des Projekts), im
+ * Workflow-Editor – Schritt und E-Mail-Regel – und in „Schritt anpassen“ bzw.
+ * „Schritt einfügen“ eines Planlaufs (Werte: Bezeichnungen).
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { artText, nachArt } from '../../../gemeinsam/funktionskatalog';
+import { FUNKTIONS_SYNONYME, artText, nachArt } from '../../../gemeinsam/funktionskatalog';
 import { GewerkAbzeichen } from '../../../gemeinsam/FunktionsArten';
 import { Icon } from '../../../shared/icons';
 
@@ -51,7 +59,18 @@ export interface FunktionsWahl {
   suche?: string;
 }
 
-type Zeile = { typ: 'ohne'; text: string } | { typ: 'funktion'; f: FunktionsWahl } | { typ: 'neu'; text: string };
+/** Fester Eintrag der Liste mit eigenem Wert (siehe `feste`). */
+export interface FesterEintrag {
+  wert: string;
+  text: string;
+}
+
+type Zeile =
+  | { typ: 'ohne'; text: string }
+  | { typ: 'fest'; wert: string; text: string }
+  /** `vorschlag`: Eintrag der Gruppe „Meinten Sie …“ über den Arten. */
+  | { typ: 'funktion'; f: FunktionsWahl; vorschlag?: boolean }
+  | { typ: 'neu'; text: string };
 
 /** Abstand zum Feld und zum Fensterrand, größte Höhe der Liste in Pixeln. */
 const ABSTAND = 4;
@@ -60,24 +79,37 @@ const HOEHE = 360;
 
 const klein = (s: string) => s.toLocaleLowerCase('de');
 const gewerkText = (g: string | null) => g ?? 'Übergreifend';
+/** Gleichbedeutende Bezeichnungen des Funktionskatalogs zu einer Bezeichnung – die Suche findet sie mit. */
+const synonyme = (name: string) =>
+  FUNKTIONS_SYNONYME.filter((s) => klein(s.name) === klein(name.trim())).map((s) => s.text);
 
-/** Die Zeilen der Liste zu einem Suchtext: „ohne“ nur ohne Suche, „neu“ immer zuletzt. */
+/**
+ * Die Zeilen der Liste zu einem Suchtext: „ohne“, feste Einträge und
+ * Vorschläge nur ohne Suche, „neu“ immer zuletzt.
+ */
 function zeilenBilden(
   eintraege: readonly FunktionsWahl[],
   suche: string,
   ohne: string | undefined,
   neu: string | undefined,
+  feste: readonly FesterEintrag[] = [],
+  vorschlaege: readonly string[] = [],
 ): Zeile[] {
   const begriffe = klein(suche).split(/\s+/).filter(Boolean);
-  const treffer =
-    begriffe.length === 0
-      ? eintraege
-      : eintraege.filter((f) => {
-          const text = klein([f.name, f.anzeige ?? '', ...f.gewerke.map(gewerkText), artText(f.art), f.suche ?? ''].join(' '));
-          return begriffe.every((b) => text.includes(b));
-        });
+  const ohneSuche = begriffe.length === 0;
+  const treffer = ohneSuche
+    ? eintraege
+    : eintraege.filter((f) => {
+        const text = klein(
+          [f.name, f.anzeige ?? '', ...f.gewerke.map(gewerkText), artText(f.art), f.suche ?? '', ...synonyme(f.name)].join(' '),
+        );
+        return begriffe.every((b) => text.includes(b));
+      });
+  const vorgeschlagen = ohneSuche ? vorschlaege.flatMap((w) => eintraege.filter((f) => f.wert === w).slice(0, 1)) : [];
   return [
-    ...(ohne !== undefined && begriffe.length === 0 ? [{ typ: 'ohne' as const, text: ohne }] : []),
+    ...(ohne !== undefined && ohneSuche ? [{ typ: 'ohne' as const, text: ohne }] : []),
+    ...(ohneSuche ? feste.map((x) => ({ typ: 'fest' as const, wert: x.wert, text: x.text })) : []),
+    ...vorgeschlagen.map((f) => ({ typ: 'funktion' as const, f, vorschlag: true })),
     ...nachArt(treffer).flatMap((g) => g.eintraege.map((f) => ({ typ: 'funktion' as const, f }))),
     ...(neu !== undefined ? [{ typ: 'neu' as const, text: neu }] : []),
   ];
@@ -88,6 +120,8 @@ export function FunktionsAuswahl({
   wert,
   onWahl,
   ohne,
+  feste,
+  vorschlaege,
   neu,
   platzhalter = 'Funktion wählen …',
   onEnter,
@@ -102,6 +136,10 @@ export function FunktionsAuswahl({
   onWahl: (wert: string) => void;
   /** Eintrag „keine Funktion“ (Wert leer) am Anfang der Liste, etwa „– ohne Funktion –“. */
   ohne?: string;
+  /** Weitere feste Einträge mit eigenem Wert nach „ohne“; gewählt steht ihr Text im Feld. */
+  feste?: readonly FesterEintrag[];
+  /** Werte von Einträgen, die oben unter „Meinten Sie …“ stehen (ohne Suche). */
+  vorschlaege?: readonly string[];
   /** Eintrag am Ende der Liste, etwa „+ Neue Funktion anlegen …“. */
   neu?: { text: string; onWahl: () => void };
   /** Hinweis im leeren Feld (ohne `ohne`). */
@@ -123,9 +161,14 @@ export function FunktionsAuswahl({
   const [lage, setLage] = useState<CSSProperties>({ top: 0, left: 0, visibility: 'hidden' });
 
   const gewaehlt = eintraege.find((f) => f.wert === wert);
+  const festGewaehlt = feste?.find((x) => x.wert === wert);
   // Ein Wert, den die Liste nicht führt (unbekannte Funktion eines älteren Bestands), steht, wie er ist
-  const anzeige = gewaehlt ? (gewaehlt.anzeige ?? gewaehlt.name) : wert;
-  const zeilen = offen ? zeilenBilden(eintraege, suche, ohne, neu?.text) : [];
+  const anzeige = gewaehlt ? (gewaehlt.anzeige ?? gewaehlt.name) : festGewaehlt ? festGewaehlt.text : wert;
+  const bilden = (text: string) => zeilenBilden(eintraege, text, ohne, neu?.text, feste, vorschlaege);
+  const zeilen = offen ? bilden(suche) : [];
+  /** Die Zeile trägt den gewählten Wert. */
+  const istGewaehlt = (z: Zeile) =>
+    z.typ === 'funktion' ? z.f.wert === wert : z.typ === 'fest' ? z.wert === wert : z.typ === 'ohne' && wert === '';
   const optionId = (i: number) => `${listeId}-${i}`;
 
   /** Lage unter dem Feld, bei zu wenig Platz darüber – waagerecht im Fenster. */
@@ -184,7 +227,7 @@ export function FunktionsAuswahl({
    */
   const anfang = (z: Zeile[], mitAuswahl: boolean, text = '') => {
     if (mitAuswahl) {
-      const i = z.findIndex((x) => (x.typ === 'funktion' ? x.f.wert === wert : x.typ === 'ohne' && wert === ''));
+      const i = z.findIndex(istGewaehlt);
       if (i >= 0) return i;
     }
     const gesucht = klein(text.trim());
@@ -199,7 +242,7 @@ export function FunktionsAuswahl({
     setSuche('');
     setOffen(true);
     setLage((l) => ({ ...l, visibility: 'hidden' }));
-    setAktiv(anfang(zeilenBilden(eintraege, '', ohne, neu?.text), true));
+    setAktiv(anfang(bilden(''), true));
   };
   const schliessen = () => {
     setOffen(false);
@@ -209,7 +252,7 @@ export function FunktionsAuswahl({
   const waehlen = (z: Zeile) => {
     schliessen();
     if (z.typ === 'neu') neu?.onWahl();
-    else onWahl(z.typ === 'ohne' ? '' : z.f.wert);
+    else onWahl(z.typ === 'ohne' ? '' : z.typ === 'fest' ? z.wert : z.f.wert);
   };
 
   const taste = (e: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -239,10 +282,10 @@ export function FunktionsAuswahl({
 
   /** Zeile der Liste; `i` ist ihre Stelle für Tastatur und `aria-activedescendant`. */
   const zeile = (z: Zeile, i: number) => {
-    const gewaehltZeile = z.typ === 'funktion' ? z.f.wert === wert : z.typ === 'ohne' && wert === '';
+    const gewaehltZeile = istGewaehlt(z);
     return (
       <div
-        key={z.typ === 'funktion' ? `f:${z.f.wert}` : z.typ}
+        key={z.typ === 'funktion' ? `${z.vorschlag ? 'v' : 'f'}:${z.f.wert}` : z.typ === 'fest' ? `fest:${z.wert}` : z.typ}
         id={optionId(i)}
         role="option"
         aria-selected={gewaehltZeile}
@@ -278,29 +321,27 @@ export function FunktionsAuswahl({
     );
   };
 
-  // Gruppen der Liste: „ohne“, je Art die Funktionen unter ihrer Überschrift, „neu“
+  // Gruppen der Liste: „ohne“ und feste Einträge, „Meinten Sie …“, je Art die Funktionen unter ihrer Überschrift, „neu“
   const inhalt = () => {
     const teile: ReactNode[] = [];
+    /** Überschrift der Gruppe einer Funktionszeile; null = Zeile ohne Gruppe. */
+    const gruppe = (x: Zeile) => (x.typ !== 'funktion' ? null : x.vorschlag ? 'Meinten Sie …' : artText(x.f.art));
     let i = 0;
     while (i < zeilen.length) {
       const z = zeilen[i];
-      if (z.typ !== 'funktion') {
+      const kopf = gruppe(z);
+      if (kopf === null) {
         teile.push(zeile(z, i));
         i += 1;
         continue;
       }
-      const art = z.f.art;
       const start = i;
-      while (i < zeilen.length) {
-        const x = zeilen[i];
-        if (x.typ !== 'funktion' || artText(x.f.art) !== artText(art)) break;
-        i += 1;
-      }
+      while (i < zeilen.length && gruppe(zeilen[i]) === kopf) i += 1;
       const kopfId = `${listeId}-art-${start}`;
       teile.push(
         <div key={`art:${start}`} role="group" aria-labelledby={kopfId} className="flex flex-col gap-px">
           <div id={kopfId} className="px-3 pb-1 pt-2 text-[11.5px] text-gedaempft">
-            {artText(art)}
+            {kopf}
           </div>
           {zeilen.slice(start, i).map((x, k) => zeile(x, start + k))}
         </div>,
@@ -333,7 +374,7 @@ export function FunktionsAuswahl({
             setOffen(true);
             setLage((l) => ({ ...l, visibility: 'hidden' }));
           }
-          setAktiv(anfang(zeilenBilden(eintraege, text, ohne, neu?.text), false, text));
+          setAktiv(anfang(bilden(text), false, text));
         }}
         onClick={() => {
           if (!offen) oeffnen();

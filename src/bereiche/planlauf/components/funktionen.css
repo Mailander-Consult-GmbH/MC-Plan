@@ -68,6 +68,8 @@
   padding: 12px 14px; border-radius: var(--rund-l); background: var(--bg-subtle);
 }
 
-/* Funktionen-Import (RollenImport.tsx): Wahl einer vorhandenen Funktion in einer Zeile, die sonst eine neue anlegte */
-.pl-import-auswahl { margin-top: 6px; width: 100%; min-width: 180px; font-size: 12.5px; }
+/* Funktionen-Import (RollenImport.tsx): Wahl einer vorhandenen Funktion (FunktionsAuswahl) in einer Zeile, die
+   sonst eine neue Funktion oder ein neues Gewerk anlegte */
+.pl-import-auswahl { margin-top: 6px; min-width: 180px; }
+.pl-import-auswahl .input { font-size: 12.5px; }
 }
