@@ -36,8 +36,10 @@ export type ISODate = string;
  * (`PflichtenheftAbschnitt.schluessel`), Kapitelverweise als Platzhalter und
  * die berichtigten Sätze der Vorlagen, wo sie noch unverändert stehen
  * (`pflichtenheftFassung20` in domain/pflichtenheft.ts).
+ * Fassung 21: Basispläne mit einem Eingang Soll vor dem Start ihres Laufs
+ * rechnen ab dem Eingang Soll (`basisplanAbEingangSollFassung21`).
  */
-export const DATEN_VERSION = 20;
+export const DATEN_VERSION = 21;
 
 /**
  * Fassung der mitgelieferten Stammdaten (Funktionen und Standard-Prozess-

@@ -9,8 +9,9 @@
  * * Wechselt die zuständige Person, weil sich die Besetzung einer Funktion
  *   geändert hat, zählen nur anstehende Schritte – zusammengefasst in einem
  *   Eintrag je Lauf. Von Hand gesetzte Personen erscheinen einzeln.
- * * Berechnete Felder (Soll-, Eingangsprognose, fester Eingang beim Anstehen)
- *   und der automatische Wechsel „offen → laufend“ erscheinen nie.
+ * * Berechnete Felder (Soll-, Eingangsprognose, fester Eingang beim Anstehen,
+ *   Eingang des offenen ersten Schritts) und der automatische Wechsel
+ *   „offen → laufend“ erscheinen nie.
  * * Läufe, deren Protokoll die Aktion selbst geschrieben hat (das Protokoll-
  *   Array wurde ersetzt, z. B. beim Übernehmen eines Laufs), werden nicht
  *   verglichen.
@@ -25,8 +26,8 @@
  *   mehr als den Start (siehe hatNachweisdaten in components/PlanlisteAktionen.tsx).
  */
 import { formatDate } from '../../../shared/dates';
-import { aktuelleSchritte, istErledigt } from './ablauf';
-import { kontaktName } from './engine';
+import { aktuelleSchritte, istErledigt, verfolgen } from './ablauf';
+import { istErsterSchritt, kontaktName } from './engine';
 import { eintragBeginn, freieTageGliedern, jahrVon } from './feiertage';
 import { tageText } from './zaehlweise';
 import {
@@ -149,6 +150,7 @@ export function laufAenderungenProtokollieren(
 
   // Zuständigkeitswechsel nach der Besetzung: nur anstehende Schritte, zusammengefasst
   const anstehend = new Set(aktuelleSchritte(neu).map((s) => s.id));
+  const verlaufNeu = verfolgen(neu.steps);
   const besetzung: string[] = [];
 
   // Derselbe Funktionswechsel an mehreren Schritten (eine Funktion wurde
@@ -182,8 +184,9 @@ export function laufAenderungenProtokollieren(
     if (!erledigtNeu && !erledigtAlt && a.gewaehlteAntwortId !== s.gewaehlteAntwortId && s.gewaehlteAntwortId) {
       schreibe(`Antwort für „${s.name}“ vorgemerkt: „${antwortText(s)}“`, s.id);
     }
-    // Ein fester Eingang entsteht bzw. entfällt beim Anstehen von selbst – nur eine Änderung zählt
-    if (a.eingangIst && s.eingangIst && a.eingangIst !== s.eingangIst) {
+    // Ein fester Eingang entsteht bzw. entfällt beim Anstehen von selbst – nur eine Änderung zählt.
+    // Der offene erste Schritt folgt Start und Eingang Soll (recalcSollDaten) – das ist berechnet.
+    if (a.eingangIst && s.eingangIst && a.eingangIst !== s.eingangIst && (erledigtNeu || !istErsterSchritt(s, verlaufNeu))) {
       schreibe(`Eingang von „${s.name}“ geändert: ${datum(a.eingangIst)} → ${datum(s.eingangIst)}`, s.id, 'termin');
     }
     if (s.sollManuell && (!a.sollManuell || a.sollDatum !== s.sollDatum)) {

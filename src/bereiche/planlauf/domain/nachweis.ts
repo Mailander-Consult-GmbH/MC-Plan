@@ -38,7 +38,7 @@ import { addDays, naechsterArbeitstag, today } from '../../../shared/dates';
 import { tage, zeitrahmen, type Zeitrahmen } from './zaehlweise';
 import { aktuelleSchritte, istErledigt, nachfolger, strukturVon, verfolgen, type Struktur } from './ablauf';
 import { kontaktName, seiteFuerSchritt } from './engine';
-import { planEndeImRegelweg, prognose } from './simulation';
+import { basisplanEnde, eingangSollDesBasisplans, planEndeImRegelweg, prognose } from './simulation';
 import {
   eingangSollDesLaufs,
   SEITE_LABEL,
@@ -848,27 +848,14 @@ export function terminnachweis(
   };
 
   /**
-   * Ein Eingang Soll vor dem Start des Laufs (die Unterlage kam später als
-   * geplant) zählt ab dem Start: Der erste Schritt hat seinen Eingang am Start
-   * und ist frühestens dann fertig (recalcSollDaten: das späteste aus Ist und
-   * Eingang) – ab da rechnet der Basisplan weiter. Gemessen am Eingang Soll
-   * selbst stünden die Tage bis zum Start als Verzug im Nachweis, die das
-   * Plan-Ende des Basisplans schon enthält („Nicht erklärt“ im Minus).
-   *
-   * Ausnahme: Endet der Basisplan schon mit dem ersten Schritt (Workflow mit
-   * einem Schritt, nur ein Block ohne Folgeschritt), ist sein Plan-Ende das
-   * Eingang Soll selbst und liegt vor dem Start – es folgt nichts, das ab dem
-   * Start weiterrechnete. Dort zählen die Tage bis zum Start zum Verzug und
-   * gehören in den Nachweis; ab dem Start gemessen blieben sie „Nicht erklärt“.
+   * Geplantes Soll eines ersten Schritts (Frist `frist` im Basisplan) laut
+   * Basisplan: das Eingang Soll – auch vor dem Start des Laufs, der Basisplan
+   * rechnet immer ab dort (basisplanFestlegen) –, sonst Anker + Frist.
    */
-  const planEndetVorStart = Boolean(basis?.planEnde && basis.planEnde < run.start);
-  const abStart = (d: ISODate): ISODate => (d < run.start && !planEndetVorStart ? run.start : d);
-
-  /** Geplantes Soll eines ersten Schritts (Frist `frist` im Basisplan) laut Basisplan: das Eingang Soll (frühestens der Start), sonst Anker + Frist. */
   const basisErsterSoll = (frist: number): ISODate | null => {
     if (!basis) return null;
-    const mitSoll = basis.eingangSoll !== undefined ? basis.eingangSoll : basis.anker !== run.start ? basis.anker : null;
-    return mitSoll ? abStart(mitSoll) : fristSoll(basis.anker, frist, rahmen);
+    const mitSoll = eingangSollDesBasisplans(basis, run);
+    return mitSoll ? mitSoll : fristSoll(basis.anker, frist, rahmen);
   };
 
   /**
@@ -880,13 +867,12 @@ export function terminnachweis(
   const postenErster = (a: Roh, imBlock: boolean): NachweisPosten[] => {
     const liste: NachweisPosten[] = [];
     const geplant = basisErsterSoll(a.basisFrist ?? a.frist);
-    // Das Soll ohne Eingriff von Hand – mit Eingang Soll wie im Basisplan frühestens der Start (siehe abStart)
-    const sollAbStart = a.soll && a.mitEingangSoll ? abStart(a.soll) : a.soll;
+    // Das Soll ohne Eingriff von Hand – mit Eingang Soll dieses selbst
     const ohneHand = a.sollManuell
       ? a.mitEingangSoll && eingangSoll
-        ? abStart(eingangSoll)
+        ? eingangSoll
         : fristSoll(a.e, a.frist, rahmen)
-      : (sollAbStart ?? a.i);
+      : (a.soll ?? a.i);
     // Ohne Eingang Soll: Eingang + Frist mit den heutigen freien Tagen – ein davon
     // abweichendes, beim Erledigen festgehaltenes Soll ist „Kalender geändert“
     const regelSoll = !a.sollManuell && !a.mitEingangSoll && a.soll ? fristSoll(a.e, a.frist, rahmen) : ohneHand;
@@ -902,7 +888,7 @@ export function terminnachweis(
     }
     kalenderVerschoben(liste, a, t(regelSoll, ohneHand), imBlock);
     if (a.sollManuell && a.soll) neuerPosten(liste, a, 'soll_hand', t(ohneHand, a.soll), sollHandSeite(a), sollHandText(a));
-    // Gemessen wird am Soll von Hand, sonst am Soll ab dem Start – die drei Posten ergeben zusammen geplant → Ist
+    // Gemessen wird am Soll von Hand, sonst am Soll ohne Eingriff – die drei Posten ergeben zusammen geplant → Ist
     const abw = a.soll ? t(a.sollManuell ? a.soll : ohneHand, a.i) : 0;
     neuerPosten(liste, a, 'frist', abw, a.seite, abw >= 0 ? (a.mitEingangSoll ? 'Eingang nach dem Eingang Soll' : 'Frist überschritten') : 'Vor dem Soll erledigt');
     return liste;
@@ -1157,14 +1143,10 @@ export function terminnachweis(
    * nicht mehr trennen; der Unterschied bleibt dann „Nicht erklärt“.
    */
   let kalenderBasis = 0;
-  if (basis?.planEnde && !abgebrochen && Object.keys(basis.fristen).every((id) => schrittVon.has(id))) {
-    const basisEingangSoll =
-      basis.eingangSoll !== undefined ? basis.eingangSoll : basis.anker !== run.start ? basis.anker : null;
-    const heutigeFreieTage = planEndeImRegelweg(
-      steps.map((s) => ({ ...s, fristTage: basis.fristen[s.id] ?? 0 })),
-      { start: basisEingangSoll ? run.start : basis.anker, eingangSoll: basisEingangSoll, feiertage: rahmen.feiertage },
-    );
-    if (!heutigeFreieTage.fehler && heutigeFreieTage.ende) kalenderBasis = t(basis.planEnde, heutigeFreieTage.ende);
+  if (basis?.planEnde && !abgebrochen) {
+    // Derselbe Beginn wie beim Festlegen: am Eingang Soll des Basisplans, sonst am Anker
+    const heutigeFreieTage = basisplanEnde(basis, run, eingangSollDesBasisplans(basis, run), rahmen.feiertage);
+    if (heutigeFreieTage) kalenderBasis = t(basis.planEnde, heutigeFreieTage);
   }
   const kalenderLauf = kalenderBasis + kalenderAusfuehrungen;
   const kalender = kalenderLauf + posten.filter((p) => p.art === 'kalender').reduce((s, p) => s + p.gezaehlt, 0);

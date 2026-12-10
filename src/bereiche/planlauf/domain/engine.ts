@@ -103,14 +103,46 @@ function spaetestes(daten: (ISODate | null | undefined)[]): ISODate | null {
 }
 
 /**
+ * Erster Schritt im ersten Durchlauf: am Anfang des Verlaufs (ohne Vorgänger –
+ * auch jeder Zweiganfang eines Blocks am Anfang), weder durch einen Rücksprung
+ * noch durch ein erneutes Betreten seines Blocks erreicht. Für ihn gilt das
+ * Eingang Soll des Eintrags (siehe recalcSollDaten).
+ */
+export function istErsterSchritt(
+  step: Pick<RunStep, 'id' | 'durchlauf' | 'blockDurchgang'>,
+  verlauf: Pick<Verlauf<unknown>, 'vorgaenger'>,
+): boolean {
+  return (
+    (verlauf.vorgaenger.get(step.id) ?? []).length === 0 &&
+    (step.durchlauf ?? 1) <= 1 &&
+    (step.blockDurchgang ?? 1) <= 1
+  );
+}
+
+/**
+ * Der erste Schritt des Laufs ist noch offen: Ein erster Schritt im ersten
+ * Durchlauf (`istErsterSchritt`) ist weder erledigt noch übersprungen – nur dann
+ * bestimmt das Eingang Soll seinen Termin (siehe `recalcSollDaten`).
+ */
+export function ersterSchrittOffen(run: Pick<PlanRun, 'steps'>): boolean {
+  const verlauf = verfolgen(run.steps);
+  return verlauf.schritte.some((s) => istErsterSchritt(s, verlauf) && !istErledigt(s));
+}
+
+/**
  * Rechnet Eingänge und Soll-Termine der Schrittkette neu durch.
  *
  * Regeln (in Verlaufsreihenfolge, Vorgänger stehen immer davor):
  * 1. Ein Schritt, der ansteht oder erledigt ist, erhält – falls noch nicht
  *    vorhanden – einen festen Eingang (`eingangIst`): den spätesten Abschluss
  *    seiner Vorgänger (Ist, mindestens deren Eingang), ohne Vorgänger den
- *    Start. Danach ändert er sich nicht mehr von selbst. Offene, nicht
- *    anstehende Schritte haben keinen festen Eingang.
+ *    Start. Danach ändert er sich nicht mehr von selbst. Ausnahme ist der
+ *    erste Schritt im ersten Durchlauf (`istErsterSchritt`): Solange er offen
+ *    ist, beginnt er bei jedem Nachrechnen am früheren Datum aus Start und
+ *    Eingang Soll – so rechnet auch der Basisplan, und das Ergebnis hängt
+ *    nicht davon ab, ob das Eingang Soll vor oder nach dem Anlegen des Laufs
+ *    eingetragen wurde. Festgehalten wird sein Eingang erst beim Erledigen.
+ *    Offene, nicht anstehende Schritte haben keinen festen Eingang.
  * 2. Soll = Eingang + Frist in Arbeitstagen (mindestens der nächste
  *    Arbeitstag). Ein von Hand gesetztes Soll bleibt; der erste Schritt im
  *    ersten Durchlauf erhält das Eingang Soll des Eintrags, falls hinterlegt –
@@ -149,18 +181,23 @@ export function recalcSollDaten(
   const prognoseFertig = (s: RunStep): ISODate | null =>
     istErledigt(s) ? fertig(s) : spaetestes([s.sollDatum, heute]);
 
+  // Beginn des ersten Schritts im ersten Durchlauf: das frühere Datum aus Start und Eingang Soll
+  const beginn = eingangSoll && eingangSoll < start ? eingangSoll : start;
+
   for (const step of verlauf.schritte) {
     const vorIds = verlauf.vorgaenger.get(step.id) ?? [];
     const ohneVorgaenger = vorIds.length === 0;
     const vorgaenger = vorIds.map((id) => berechnet.get(id)).filter((s): s is RunStep => Boolean(s));
     const steht = anstehend.has(step.id);
     const erledigt = istErledigt(step);
+    const erster = istErsterSchritt(step, verlauf);
 
-    // 1. Fester Eingang
+    // 1. Fester Eingang – der des ersten Schritts gilt erst mit dem Erledigen als fest
     let eingangIst = step.eingangIst ?? null;
-    if (steht || erledigt) {
+    if (erster && steht && !erledigt) eingangIst = beginn;
+    else if (steht || erledigt) {
       if (!eingangIst) {
-        eingangIst = ohneVorgaenger ? start : spaetestes(vorgaenger.filter((v) => istErledigt(v)).map(fertig));
+        eingangIst = erster ? beginn : ohneVorgaenger ? start : spaetestes(vorgaenger.filter((v) => istErledigt(v)).map(fertig));
       }
     } else {
       eingangIst = null;
@@ -169,7 +206,7 @@ export function recalcSollDaten(
     // 2. Eingang für die Rechnung: fest bzw. voraussichtlich
     let eingang: ISODate;
     if (eingangIst) eingang = eingangIst;
-    else if (ohneVorgaenger) eingang = start;
+    else if (ohneVorgaenger) eingang = erster ? beginn : start;
     else {
       eingang = spaetestes(vorgaenger.map(prognoseFertig)) ?? start;
       if (heute && !steht && !erledigt && eingang < heute) eingang = heute;
@@ -183,7 +220,7 @@ export function recalcSollDaten(
     if (vonHand && step.sollDatum) soll = step.sollDatum;
     // Eingang Soll gilt nur im ersten Durchlauf und nicht für einen Zweiganfang,
     // der erst beim erneuten Betreten seines Blocks beginnt (Eingang aus dem Rücksprung)
-    else if (ohneVorgaenger && (step.durchlauf ?? 1) <= 1 && (step.blockDurchgang ?? 1) <= 1 && eingangSoll) soll = eingangSoll;
+    else if (erster && eingangSoll) soll = eingangSoll;
     else {
       // Erledigt: das beim Erledigen festgehaltene Soll – neue freie Tage verschieben es nicht mehr
       soll =
