@@ -1236,8 +1236,10 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         if (!laufend) {
           const quelle = d.runs.find((r) => r.id === quelleRunId);
           if (!quelle) return { daten: d, ergebnis: null };
-          // Der Lauf des Plans wird zum Verzeichnislauf: Sein Eingang Soll gilt jetzt für das Verzeichnis, der Basisplan läuft weiter
-          eingangSoll = d.documents.find((x) => x.id === quelle.documentId)?.eingangSoll ?? null;
+          // Der Lauf des Plans wird zum Verzeichnislauf: Sein Eingang Soll gilt jetzt für das Verzeichnis, der Basisplan
+          // läuft weiter. Hat der Plan keines, behält das Verzeichnis seines (ob der Basisplan dorthin geht, regelt
+          // allein basisNachtragen in bestandAendern)
+          eingangSoll = d.documents.find((x) => x.id === quelle.documentId)?.eingangSoll ?? verzeichnis.eingangSoll;
           neuerLauf = {
             ...laufUebernehmen(
               quelle,
