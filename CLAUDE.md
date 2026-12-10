@@ -454,8 +454,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   (er steht neben der Leiste in `.app`, weil ihr Scrollbereich ihn abschnitte). Was eingeklappt entfällt, regelt allein `global.css` (`.sidebar.eingeklappt`);
   ein neues Element der Leiste braucht dort eine Zeile, wenn es Text zeigt. Dialoge immer über `Modal` (`ui.tsx`: Fokus beim Öffnen,
   Tab bleibt im Dialog, Escape schließt nur den obersten, Fokus zurück an den Öffner; wo ein Klick
-  daneben nicht schließen soll – Dialoge mit längerer Eingabe, etwa E-Mail-Vorlage, „E-Mail
-  vorbereiten“, Eintragsdialog, die Vorschauen der Importe und „Neuer Index“ –,
+  daneben nicht schließen soll – Dialoge mit längerer Eingabe, etwa E-Mail-Vorlage, „E-Mail für
+  Outlook vorbereiten“, Eintragsdialog, Besetzungsdialog, die Vorschauen der Importe und „Neuer
+  Index“ –,
   `klickDanebenSchliesst={false}`, kein eigenes Overlay); Elemente,
   die nur auf Klicks hören (Ablageflächen `.drop-zone`), mit `alsKnopf` tastaturbedienbar machen;
   anklickbare Tabellen- und Listenzeilen (`tr.clickable`, `.list-row.clickable`) mit
@@ -534,7 +535,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `vorgabeFeiertage` (laufendes und zwei folgende Jahre – Anlegen, `neuesProjekt` beim
     „Übernehmen in …“, Demodaten); vorhandene Projekte werden nie still ergänzt, das verschöbe
     laufende Planläufe – dafür der Hinweis `fehlendeFeiertagsjahre` (`FeiertageHinweis`) und der
-    Dialog „Feiertage übernehmen …“. Was eine Änderung verschiebt, rechnet allein
+    Dialog „Feiertage übernehmen …“. Ob ein Projekt die Feiertage eines Jahres eingetragen hat, sagt
+    allein `feiertageEingetragen` (ein Feiertag außerhalb des Jahreswechsels – eine Pause über
+    Neujahr zählt nicht; für Hinweis und Terminrechner). Was eine Änderung verschiebt, rechnet allein
     `verschiebungenDurchFreieTage` (mit `recalcRun`, wie der Store danach; erledigte Schritte
     behalten ihr Soll). Einen Zeitraum als Datensatz gibt es nicht – die Anzeige fasst die Tage
     zusammen (`freieTageGliedern`); nur seine freiwillige Bezeichnung steht am ersten Tag in
@@ -725,7 +728,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     „Zuletzt geändert“ und Änderungsindex entstehen allein daraus, nicht von Hand; nach der ersten
     Ausgabe braucht jede neue mindestens einen Eintrag im Änderungsindex – ohne Änderung druckt KaPlan
     die bisherige Ausgabe und vermerkt nichts, mit Änderungen, aber ohne gewählten Eintrag ist der
-    Hauptknopf gesperrt (`AusgabeDialog`); ein Vorabzug
+    Hauptknopf gesperrt (`AusgabeDialog`; das gilt nur beim Ausgeben – in der Karte „Ausgaben und
+    Änderungsindex“ lässt sich ein Eintrag danach weiter entfernen, auch der letzte); ein Vorabzug
     druckt nur, gekennzeichnet, und vermerkt nichts; die jüngste Ausgabe trägt den Stand davor,
     `standVorher`, mit dem `pflichtenheftAusgabeZuruecknehmen` sie zurücknimmt – nur die letzte,
     nur eine ab Fassung 20; jede Umschlüsselung des Stands – Umstellung, Kopie eines
@@ -773,8 +777,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Katalog „Planart“ der Pflichtenhefte, Codierungen vorhandener Pläne bleiben; Fassung 21:
     `basisplanAbEingangSollFassung21` – Basispläne mit Eingang Soll vor dem Start einmal ab dort
     nachgerechnet –, `vorlageFreigabeFassung21` und `ohneProjektstatus` – ein Projekt des
-    Planlaufmanagements hat keinen Status mehr, ein erledigtes wird archiviert; die
-    Projektsteuerung behält ihren),
+    Planlaufmanagements hat keinen Status mehr, ein erledigtes archiviert man; die Umstellung
+    selbst archiviert nichts; die Projektsteuerung behält ihren),
     `store/katalogUmstellung.ts` die Umstellung eines Bestands auf den Funktionskatalog
     (`funktionenAufKatalogUmstellen`, aus `stammdatenAktualisieren`): benennt Funktionen und alle
     Stellen um, die eine Funktion nur beim Namen nennen (Schritte, E-Mail-Regeln und

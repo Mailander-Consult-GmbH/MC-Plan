@@ -1497,7 +1497,8 @@ Fristen ab Eingang, parallele Zweige, Rücksprünge und Nachreichungen –, ohne
 spätesten Start des Planlaufs, wenn der Workflow nicht mit *Eingang PLM* beginnt), **Vorwärts** vom
 Eingang der Planung bzw. Start bis zum Ende des Planlaufs. Fristen zählen in Arbeitstagen. Eingaben: Projekt (Feiertage
 und freie Tage des Projekts – dazu für jedes Jahr des Rechenzeitraums, in dem das Projekt keinen
-gesetzlichen Feiertag eingetragen hat, die Feiertage Baden-Württembergs; am Projekt ändert sich
+gesetzlichen Feiertag außerhalb des Jahreswechsels eingetragen hat (eine Pause über Neujahr zählt
+nicht, `feiertageEingetragen`), die Feiertage Baden-Württembergs; am Projekt ändert sich
 nichts, `terminrechnerFeiertage` in `domain/terminrechner.ts`; hat das Projekt gar keine
 eingetragen: „Fristen in Arbeitstagen (Mo–Fr); das Projekt hat keine Feiertage eingetragen –
 Feiertage Baden-Württemberg arbeitsfrei.“; ohne Projekt Mo–Fr ohne die gesetzlichen Feiertage
@@ -1537,8 +1538,8 @@ Projekte“ bzw. „Anstehende Prozessschritte aller Projekte – keines ist mar
 lassen; unter 640 px Breite heißt das dritte Segment kurz „Demnächst“).
 Ein Schritt gilt als *demnächst fällig*, sobald bis zu seinem Soll höchstens die Vorlaufzeit
 „Demnächst fällig“ der Projekteinstellungen bleibt – gezählt wie die Fristen in Arbeitstagen; so
-heißt die Ampel überall im Planlaufmanagement (Baubetriebsplanung und Projektsteuerung bleiben bei
-„Fällig“). Leer heißt der Filter „Nichts demnächst fällig“ („Kein anstehender Schritt ist demnächst
+heißt die Ampel überall im Planlaufmanagement (wie in der Projektsteuerung; die Baubetriebsplanung
+bleibt bei „Fällig“). Leer heißt der Filter „Nichts demnächst fällig“ („Kein anstehender Schritt ist demnächst
 fällig.“), im Plan „Nichts im Plan“ („Kein anstehender Schritt liegt vor seiner Vorlaufzeit
 „Demnächst fällig“.“). Der
 Statusfilter lässt sich über die Adresse vorwählen (`#/planlauf/fristen/ueberfaellig`,
