@@ -302,6 +302,14 @@ export interface PflichtenheftStandEintrag {
   titel: string;
   /** Prüfsumme des Inhalts. */
   wert: string;
+  /**
+   * Platz einer Kategorie der Plancodierung in ihrer Folge (ab 0) – damit eine
+   * umgestellte Reihenfolge als Änderung gilt; Kapitel und Workflows der
+   * Anlage tragen ihren Platz in der Stelle. Fehlt in Ständen früherer
+   * Fassungen (dann zählt die Reihenfolge der Kategorien bis zur nächsten
+   * Ausgabe nicht).
+   */
+  rang?: number;
 }
 
 /**
