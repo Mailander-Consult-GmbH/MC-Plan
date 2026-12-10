@@ -13,7 +13,9 @@
  * SammelErinnern mit den gewählten Schritten, je E-Mail-Adresse eine E-Mail –
  * nur, wenn alle zu einem Projekt gehören (sonst gesperrt, mit Hinweis; eine
  * E-Mail umfasst nie mehrere Projekte) und nicht alle bei der eigenen Person
- * liegen (mailRegeln.anEigenePerson; sonst ebenso gesperrt). Einzeln: „Erinnern“ – nicht an die eigene Person;
+ * liegen (mailRegeln.anEigenePerson; sonst ebenso gesperrt). „Soll vorgeben …“ setzt
+ * für die gewählten Schritte ein Soll von Hand mit freiwilligem Grund in einem Zug
+ * (domain/bestand.ts, sollVorgeben). Einzeln: „Erinnern“ – nicht an die eigene Person;
  * an einem eigenen Versandschritt „Versandmail …“
  * (mailRegeln.eigenerVersandschritt). Der Haken erledigt den Schritt.
  * Gliederung, Filter und Auswahl sind Zustand der Ansicht, nicht der Adresse.
@@ -35,7 +37,8 @@ import { SEITE_LABEL, type Contact, type PlanDocument, type PlanRun, type Projec
 import type { FristFilter, Route } from '../lib/router';
 import { useStore } from '../store/store';
 import { AmpelBadge, AmpelPunkt } from '../components/common';
-import { Card, CardHeader, EmptyState, Search, Segmented, Select } from '../../../shared/ui';
+import { Card, CardHeader, EmptyState, Field, Modal, Search, Segmented, Select, TextInput, beiEnter } from '../../../shared/ui';
+import { useToast } from '../../../shared/toast';
 import { EmailDialog } from '../components/EmailDialog';
 import { SammelErinnern } from '../components/SammelErinnern';
 import { anEigenePerson, eigenerVersandschritt } from '../domain/mailRegeln';
@@ -105,6 +108,8 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
   const [versand, setVersand] = useState<string | null>(null);
   /** Schritte für „Erinnern …“ – beim Öffnen festgehalten. */
   const [sammel, setSammel] = useState<{ runId: string; stepId: string }[] | null>(null);
+  /** Schritte für „Soll vorgeben …“ – beim Öffnen festgehalten. */
+  const [sollWahl, setSollWahl] = useState<{ runId: string; stepId: string }[] | null>(null);
 
   // Dieselben Projekte wie Übersicht und Zähler der Seitenleiste: markierte, sonst alle; archivierte nie
   const archiviert = useArchivierte('planlauf');
@@ -404,6 +409,14 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
             >
               <Icon name="mail" size={13} /> Erinnern …
             </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline"
+              title="Ein Soll-Termin von Hand für alle gewählten Schritte"
+              onClick={() => setSollWahl(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })))}
+            >
+              <Icon name="kalender" size={13} /> Soll vorgeben …
+            </button>
             <span className="pll-leiste-rest" />
             <button type="button" className="btn btn-sm btn-ghost" onClick={() => setAuswahl(new Set())}>
               Auswahl aufheben
@@ -582,7 +595,80 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
       ) : null}
       {versand ? <SammelErinnern art="versand" runIds={[versand]} onClose={() => setVersand(null)} /> : null}
       {sammel ? <SammelErinnern schritte={sammel} onClose={() => setSammel(null)} /> : null}
+      {sollWahl ? (
+        <SollVorgebenDialog schritte={sollWahl} onClose={() => setSollWahl(null)} onFertig={() => setAuswahl(new Set())} />
+      ) : null}
       {schrittStatus.nachweisDialog}
     </div>
+  );
+}
+
+const schritteText = (n: number, dativ = false) => `${n} ${n === 1 ? 'Schritt' : dativ ? 'Schritten' : 'Schritte'}`;
+
+/**
+ * „Soll vorgeben …“: ein Soll-Termin von Hand für alle gewählten Schritte,
+ * freiwillig mit Grund – wie „Soll-Termin manuell vorgeben“ in „Schritt
+ * anpassen“, gespeichert in einem Zug (`schritteSollVorgeben`). Ohne Vorschau
+ * und ohne Frage nach der Seite – den Verzug ordnet man im Terminnachweis zu.
+ */
+function SollVorgebenDialog({
+  schritte,
+  onClose,
+  onFertig,
+}: {
+  schritte: { runId: string; stepId: string }[];
+  onClose: () => void;
+  onFertig: () => void;
+}) {
+  const { schritteSollVorgeben } = useStore();
+  const toast = useToast();
+  const [datum, setDatum] = useState('');
+  const [grund, setGrund] = useState('');
+
+  const uebernehmen = () => {
+    if (!datum) {
+      toast('Bitte den Soll-Termin angeben.');
+      return;
+    }
+    const n = schritteSollVorgeben(schritte, datum, grund);
+    toast(n > 0 ? `Soll von ${schritteText(n, true)} auf ${formatDate(datum)} gesetzt.` : 'Nichts geändert.');
+    onFertig();
+    onClose();
+  };
+
+  return (
+    <Modal
+      titel="Soll vorgeben"
+      sub={`${schritteText(schritte.length)} ausgewählt`}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button type="button" className="btn btn-primary" onClick={uebernehmen}>
+            Übernehmen
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 14 }}>
+        <Field
+          label="Soll-Termin"
+          hint="Gilt für alle gewählten Schritte und überschreibt dort die Fristenrechnung – keine Abweichung vom Workflow."
+        >
+          <TextInput value={datum} onChange={setDatum} type="date" autoFocus onKeyDown={beiEnter(uebernehmen)} />
+        </Field>
+        <Field label="Grund (freiwillig)" hint="steht im Änderungsprotokoll und im Terminnachweis">
+          <TextInput
+            value={grund}
+            onChange={setGrund}
+            placeholder="z. B. Fristverlängerung vereinbart"
+            aria-label="Grund des Solls von Hand"
+            onKeyDown={beiEnter(uebernehmen)}
+          />
+        </Field>
+      </div>
+    </Modal>
   );
 }

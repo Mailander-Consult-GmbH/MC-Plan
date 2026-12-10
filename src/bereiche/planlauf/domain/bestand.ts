@@ -701,3 +701,54 @@ export function abschluesseAnwenden(
   const runs = daten.runs.map((r) => laeufe.get(r.id) ?? r);
   return { daten: runs.some((r, k) => r !== daten.runs[k]) ? { ...daten, runs } : daten, ergebnisse };
 }
+
+/* ------------------------------------------------------------------ */
+/* Soll von Hand für mehrere Schritte zugleich                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * „Soll vorgeben …“ der Fristenliste: setzt für die gewählten Schritte ein Soll
+ * von Hand – dasselbe Datum für alle, freiwillig mit Grund – wie „Soll-Termin
+ * manuell vorgeben“ in „Schritt anpassen“ (`sollManuell`, `sollGrund`; keine
+ * Abweichung vom Workflow; eine Seite aus früheren Fassungen bleibt nur, solange
+ * das Datum bleibt). Nur offene Schritte aktueller, laufender Planläufe; ein
+ * Schritt, der schon genau dieses Soll mit diesem Grund trägt, zählt nicht.
+ * Liefert die Zahl der geänderten Schritte (ohne Änderung derselbe Bestand).
+ */
+export function sollVorgeben(
+  daten: AppData,
+  schritte: { runId: ID; stepId: ID }[],
+  datum: ISODate,
+  grund: string,
+): { daten: AppData; geaendert: number } {
+  const sollGrund = grund.trim() || undefined;
+  const jeLauf = new Map<ID, Set<ID>>();
+  for (const s of schritte) jeLauf.set(s.runId, (jeLauf.get(s.runId) ?? new Set<ID>()).add(s.stepId));
+  let geaendert = 0;
+  let d = daten;
+  for (const [runId, ids] of jeLauf) {
+    d = laufAendern(d, runId, (run) => {
+      if (!istAktuellerLauf(run) || run.status !== 'laufend') return run;
+      const aenderungen = run.steps
+        .filter(
+          (s) =>
+            ids.has(s.id) &&
+            !istErledigt(s) &&
+            !(s.sollManuell && s.sollDatum === datum && (s.sollGrund || undefined) === sollGrund),
+        )
+        .map((s) => ({
+          art: 'step' as const,
+          stepId: s.id,
+          patch: {
+            sollManuell: true,
+            sollDatum: datum,
+            sollGrund,
+            sollSeite: s.sollManuell && s.sollDatum === datum ? s.sollSeite : undefined,
+          },
+        }));
+      geaendert += aenderungen.length;
+      return aenderungen.length > 0 ? aenderungenAufLauf(run, aenderungen) : run;
+    });
+  }
+  return { daten: d, geaendert };
+}
