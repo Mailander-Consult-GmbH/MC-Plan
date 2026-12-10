@@ -415,7 +415,10 @@ function NichtGefunden({ onZurueck }: { onZurueck: () => void }) {
   );
 }
 
-/** Titel und Unterzeile der Kopfzeile; im Projekt steht über dem Namen die Projektnummer (leer: keine Unterzeile). */
+/**
+ * Titel und Unterzeile der Kopfzeile; im Projekt steht über dem Namen die Projektnummer (leer: keine
+ * Unterzeile), im Planlauf über seinem Namen „Projektnummer · Projektname“ (ohne Nummer nur der Name).
+ */
 function kopfzeile(
   route: Route,
   projektName?: string,
@@ -446,7 +449,10 @@ function kopfzeile(
     case 'projekt':
       return { titel: projektName ?? 'Projekt', sub: projektNummer?.trim() || undefined };
     case 'planlauf':
-      return { titel: laufName ?? 'Planlauf', sub: projektName };
+      return {
+        titel: laufName ?? 'Planlauf',
+        sub: projektName ? [projektNummer?.trim(), projektName].filter(Boolean).join(' · ') : undefined,
+      };
     default:
       return { titel: 'KaPlan' };
   }
