@@ -36,8 +36,11 @@ export type ISODate = string;
  * (`PflichtenheftAbschnitt.schluessel`), Kapitelverweise als Platzhalter und
  * die berichtigten Sätze der Vorlagen, wo sie noch unverändert stehen
  * (`pflichtenheftFassung20` in domain/pflichtenheft.ts).
+ * Fassung 21: Der Projektstatus („Aktiv“, „Pausiert“, „Abgeschlossen“)
+ * entfällt – `ohneProjektstatus` in store/storage.ts nimmt das Feld `status`
+ * aus den Projekten, auch aus eingespielten älteren Sicherungen.
  */
-export const DATEN_VERSION = 20;
+export const DATEN_VERSION = 21;
 
 /**
  * Fassung der mitgelieferten Stammdaten (Funktionen und Standard-Prozess-
@@ -107,8 +110,11 @@ export function istEingangPLM(schrittName: string): boolean {
 /* Projekt                                                             */
 /* ------------------------------------------------------------------ */
 
-export type ProjectStatus = 'aktiv' | 'pausiert' | 'abgeschlossen';
-
+/**
+ * Ein Projekt des Planlaufmanagements. Einen Projektstatus („Aktiv“,
+ * „Pausiert“, „Abgeschlossen“) gibt es seit Fassung 21 nicht mehr – ein
+ * erledigtes Projekt wird archiviert (`ArchivKnopf`, Projektregister).
+ */
 export interface Project {
   id: ID;
   /** Projektnummer von Mailänder Consult (z. B. „K2525“). */
@@ -119,7 +125,6 @@ export interface Project {
    */
   gNummer: string;
   name: string;
-  status: ProjectStatus;
   /** Markierte Projekte erscheinen in der Übersicht und in der Seitenleiste. */
   markiert: boolean;
   beschreibung: string;
