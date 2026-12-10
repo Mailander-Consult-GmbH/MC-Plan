@@ -74,9 +74,11 @@ export const STAMMDATEN_VERSION = 8;
 /* ------------------------------------------------------------------ */
 
 /**
- * Angemeldete Person. Alle Bearbeiter sehen alle Projekte; die angemeldete
- * Person füllt in ihren Projekten stets die Funktion Planlaufmanagement aus –
- * Schritte dieser Funktion gelten daher als eigene To-Dos.
+ * Angemeldete Person. Alle Bearbeiter sehen alle Projekte; in ihren
+ * markierten Projekten füllt sie die Funktion Planlaufmanagement aus. Eigene
+ * To-Dos sind die anstehenden Schritte, die bei ihr liegen (`anEigenePerson` in
+ * domain/mailRegeln.ts): am eigenen Kontakt, ohne Person die der Funktion
+ * Planlaufmanagement.
  */
 export interface Bearbeiter {
   name: string;
