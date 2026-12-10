@@ -5,8 +5,9 @@
  * Kurzfassung: als PDF genau die Angaben der Übersicht im Reiter „Planläufe“,
  * in Excel ein formatiertes Blatt nach Planpaket, Plancode, Stand und Frist mit
  * Zuständig, Fortschritt, Status und Maßnahmen (Bemerkung des Eintrags); auf
- * Wunsch (drei Kästchen) mit „Freigabe voraussichtlich“, „Ende
- * voraussichtlich“ und „Verzug ggü. Basis“ (domain/export.ts, KURZ_TERMINE).
+ * Wunsch (vier Kästchen) mit „Freigabe voraussichtlich“, „Ende
+ * voraussichtlich“, „Verzug ggü. Basis“ und „Freigabe-Nr.“ (domain/export.ts,
+ * KURZ_TERMINE).
  * Langfassung: zusätzlich alle durchlaufenen und ausstehenden Schritte.
  * Die Auswahl der Einträge ist wie die Übersicht nach Planpaketen gegliedert;
  * gewählt wird je Planlauf bzw. mitlaufendem Plan. Ein Verzeichnis wählt die
@@ -232,7 +233,8 @@ export function ExportDialog({
               ))}
             </div>
             <span className="hint">
-              Je Planlauf aus seinem Terminnachweis, wie im Kopf des Planlaufs – vor „Status“, in Excel und im PDF.
+              Je Planlauf aus seinem Terminnachweis, wie im Kopf des Planlaufs, die Freigabe-Nr. aus dem erledigten
+              Freigabeschritt – vor „Status“, in Excel und im PDF.
             </span>
           </div>
         ) : null}
