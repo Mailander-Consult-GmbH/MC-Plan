@@ -6,6 +6,8 @@
  * dadurch neu ansteht. Je Empfänger und Vorlage eine Zeile mit dem Anlass, den
  * betroffenen Schritten, der Vorlage und einer E-Mail (bei mehreren Schritten
  * als Sammel-E-Mail); ein Haken zeigt, welche E-Mail schon vorbereitet ist.
+ * Eine Versandmail, die vorher schon über „Versandmail …“ vorbereitet wurde,
+ * schlägt er nicht noch einmal vor (email.versandmailVorbereitet).
  * Nennt die Regel keine Vorlage, ist die zur Lage passende vorgewählt – nach
  * einem Versandschritt (Anliegen am Schritt) die Vorlage „Versand“.
  *

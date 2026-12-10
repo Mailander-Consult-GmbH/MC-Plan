@@ -453,6 +453,21 @@ export function versandSchrittVor(run: Pick<PlanRun, 'steps'>, stepId: ID): RunS
   return undefined;
 }
 
+/**
+ * Ist die Versandmail an die Person, die für den Schritt zuständig ist, schon
+ * vorbereitet („Versandmail …“)? Vermerkt wird sie am Versandschritt davor
+ * (versandSchrittVor, siehe versandPosten) – gezählt wird dort ein Vermerk aus
+ * dessen jetzigem Durchlauf an genau diese Person. Ist sie auch für den
+ * Versandschritt selbst zuständig, wäre ein solcher Vermerk eine Erinnerung an
+ * ihn; dann gilt die Versandmail als nicht vorbereitet. „E-Mail senden“
+ * schlägt eine vorbereitete nicht noch einmal vor (mailVorschlaege).
+ */
+export function versandmailVorbereitet(run: Pick<PlanRun, 'steps'>, step: Pick<RunStep, 'id' | 'contactId'>): boolean {
+  const versand = versandSchrittVor(run, step.id);
+  if (!versand || !step.contactId || step.contactId === versand.contactId) return false;
+  return (versand.erinnerungen ?? []).some((e) => e.contactId === step.contactId && e.durchlauf === versand.durchlauf);
+}
+
 /** Ein Plan in einer Sammel-Versandmail. */
 export interface VersandPosten {
   run: PlanRun;

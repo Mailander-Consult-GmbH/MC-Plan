@@ -22,7 +22,7 @@
  */
 import { istErledigt, nachfolger, strukturVon, verfolgen, type AblaufSchritt, type Struktur } from './ablauf';
 import { kontaktFuerRolleUndGewerk } from './engine';
-import { versandPosten, versandSchrittVor, vorlageVorschlagen } from './email';
+import { versandmailVorbereitet, versandPosten, versandSchrittVor, vorlageVorschlagen } from './email';
 import {
   EIGENE_ROLLE,
   type Antwort,
@@ -336,6 +336,9 @@ export interface MailVorschlag {
 
 const gleicherPosten = (a: MailPosten, b: MailPosten) => a.runId === b.runId && a.stepId === b.stepId;
 
+/** Die Vorlage einer Versandmail: mit dem Platzhalter {{versandliste}} (wie die mitgelieferte „Versand“). */
+const istVersandVorlage = (v: Pick<EmailTemplate, 'text'>) => /\{\{\s*versandliste\s*\}\}/.test(v.text);
+
 /**
  * Die E-Mails, die die Regeln der Schritte nach diesen Abschlüssen vorsehen:
  *
@@ -350,15 +353,31 @@ const gleicherPosten = (a: MailPosten, b: MailPosten) => a.runId === b.runId && 
  *
  * Gleicher Empfänger und gleiche Vorlage ergeben eine E-Mail über alle
  * betroffenen Schritte. An die eigene Person (Planlaufmanagement) geht nichts.
- * Gelesen wird der aktuelle Stand der Läufe – also nach dem Abschluss.
+ * Eine Versandmail (Vorlage mit {{versandliste}} oder ohne Vorlage der Regel –
+ * dann wählt vorlageFuerVorschlag nach einem Versandschritt die Vorlage
+ * „Versand“), die für den Schritt schon vorbereitet ist
+ * (email.versandmailVorbereitet), entfällt; wer sie noch einmal braucht, nimmt
+ * „Versandmail …“. Gelesen wird der aktuelle Stand der Läufe – also nach dem
+ * Abschluss.
  */
 export function mailVorschlaege(
-  data: Pick<AppData, 'runs' | 'contacts' | 'roles' | 'documents'>,
+  data: Pick<AppData, 'runs' | 'contacts' | 'roles' | 'documents' | 'emailVorlagen'>,
   ereignisse: MailEreignis[],
 ): MailVorschlag[] {
   const liste: MailVorschlag[] = [];
+  /** Eine Versandmail an diese Person ist für alle Schritte des Vorschlags schon vorbereitet. */
+  const versandSchonVorbereitet = (v: Omit<MailVorschlag, 'schluessel'>) => {
+    const vorlage = v.vorlageId ? data.emailVorlagen.find((x) => x.id === v.vorlageId) : undefined;
+    if (v.art !== 'schritt' || (vorlage && !istVersandVorlage(vorlage))) return false;
+    return v.posten.every((p) => {
+      const run = data.runs.find((r) => r.id === p.runId);
+      const step = run?.steps.find((s) => s.id === p.stepId);
+      return Boolean(run && step && versandmailVorbereitet(run, step));
+    });
+  };
   const dazu = (v: Omit<MailVorschlag, 'schluessel'>) => {
     if (anEigenePerson(data.contacts, v.contactId, v.roleName)) return;
+    if (versandSchonVorbereitet(v)) return;
     const kontakt = v.contactId ? data.contacts.find((c) => c.id === v.contactId) : undefined;
     const contactId = kontakt ? kontakt.id : null;
     const schluessel = `${v.art}|${contactId ?? `ohne:${v.roleName.trim().toLowerCase()}`}|${v.vorlageId ?? ''}`;
@@ -453,7 +472,7 @@ export function vorlageFuerVorschlag(
       const run = data.runs.find((r) => r.id === p.runId);
       return Boolean(run && versandSchrittVor(run, p.stepId));
     });
-  const versand = nachVersand ? vorlagen.find((v) => /\{\{\s*versandliste\s*\}\}/.test(v.text)) : undefined;
+  const versand = nachVersand ? vorlagen.find(istVersandVorlage) : undefined;
   const sammel = vorschlag.posten.length > 1 ? vorlagen.find((v) => /\{\{\s*liste\s*\}\}/.test(v.text)) : undefined;
   const nachAnlass =
     vorschlag.art === 'schritt'
