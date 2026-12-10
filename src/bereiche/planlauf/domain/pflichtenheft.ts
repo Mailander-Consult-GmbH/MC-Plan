@@ -679,20 +679,30 @@ function platzhalterIn(text: string): string[] {
 
 /**
  * Die Prüfliste „Vor der Ausgabe prüfen“ (oben im Reiter und im Dialog der
- * Ausgabe) – die einzige Stelle, die sagt, was einer Ausgabe noch fehlt:
- * leere Projekt- und Stammdaten, die ein Text verwendet; Abschnitte, in denen
- * niemand benannt ist (gedruckt „Noch nicht benannt.“); Ansprechpartner ohne
- * Telefon und E-Mail; Workflows der Anlage, die es nicht mehr gibt; ein
- * fehlender Code des Projekts in der Plancodierung (`projektCodeFehlt`);
- * besetzte Funktionen ohne Abschnitt (`besetztOhneAbschnitt`) und Verweise auf
- * entfallene Kapitel (`entfalleneVerweise`). Jede Zeile nennt ihr Sprungziel;
- * ausgeben lässt sich trotzdem.
+ * Ausgabe) – die einzige Stelle, die sagt, was einer Ausgabe noch fehlt. Zuerst
+ * steht, was den Druck verfälscht: Verweise auf entfallene Kapitel, gedruckt
+ * „?“ (`entfalleneVerweise`); danach leere Projekt- und Stammdaten, die ein
+ * Text verwendet; Abschnitte, in denen niemand benannt ist (gedruckt „Noch
+ * nicht benannt.“); Ansprechpartner ohne Telefon und E-Mail; Workflows der
+ * Anlage, die es nicht mehr gibt; ein fehlender Code des Projekts in der
+ * Plancodierung (`projektCodeFehlt`) und besetzte Funktionen ohne Abschnitt
+ * (`besetztOhneAbschnitt`). Jede Zeile nennt ihr Sprungziel; ausgeben lässt
+ * sich trotzdem.
  */
 export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflichtenheft): PruefPunkt[] {
   const punkte: PruefPunkt[] = [];
   const werte = platzhalterWerte(data, project, ph);
   const nummern = kapitelNummern(ph.abschnitte);
   const stelleVon = (a: PflichtenheftAbschnitt) => `Kapitel ${nummern.get(a.id)} „${a.titel.trim() || 'ohne Titel'}“`;
+
+  // Zuerst, was den Druck verfälscht: Verweise auf entfallene Kapitel (gedruckt „?“)
+  for (const t of entfalleneVerweise(ph)) {
+    punkte.push({
+      schluessel: `verweis:${t.abschnittId ?? t.stelle}`,
+      text: `${t.stelle}: Verweis auf ein Kapitel, das es nicht mehr gibt – gedruckt steht „${KAPITEL_ENTFALLEN}“ statt der Nummer.`,
+      ziel: zielDerStelle(t),
+    });
+  }
 
   // Leere Werte, die ein Text verwendet – je Feld eine Zeile mit allen Stellen
   const leer = new Map<string, { ziel: PruefZiel; stellen: string[] }>();
@@ -792,14 +802,6 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
     });
   }
 
-  // Verweise auf entfallene Kapitel
-  for (const t of entfalleneVerweise(ph)) {
-    punkte.push({
-      schluessel: `verweis:${t.abschnittId ?? t.stelle}`,
-      text: `${t.stelle}: Verweis auf ein Kapitel, das es nicht mehr gibt – gedruckt steht „${KAPITEL_ENTFALLEN}“ statt der Nummer.`,
-      ziel: zielDerStelle(t),
-    });
-  }
   return punkte;
 }
 
