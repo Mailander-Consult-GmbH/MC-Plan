@@ -729,28 +729,61 @@ Die Prüfvermerke stellen wir Ihnen mit den geprüften Unterlagen bereit. Bitte 
 };
 
 /**
- * Fassung 20 (G-2e, A-53, R-26): Die mitgelieferten Vorlagen enden ohne
- * Grußformel und ohne {{absender}} – Outlook hängt die Signatur selbst an;
- * „Freigabe erteilt“ nennt die Freigabe-Nr. ({{freigabe.nr}}), die
- * Sammelerinnerung wieder ein Projekt. Umgestellt wird eine Vorlage nur, wenn
- * ihr Text noch genau einem früher mitgelieferten entspricht
- * (VORLAGENTEXTE_BIS_FASSUNG19; Zeilenenden und Leerraum am Ende zählen nicht);
- * Name, Anlass und Betreff bleiben. Selbst angelegte und geänderte Vorlagen
- * bleiben, wie sie sind. Idempotent: Ein umgestellter Text steht nicht in der
- * Tabelle, ohne Treffer kommt derselbe Bestand zurück.
+ * Texte der mitgelieferten E-Mail-Vorlagen in Daten-Fassung 20, soweit sie
+ * sich mit Fassung 21 geändert haben: „Freigabe erteilt“ nannte {{heute}}
+ * statt des Tags der Freigabe. Wie VORLAGENTEXTE_BIS_FASSUNG19 nicht aus
+ * `standardVorlagen` ableiten.
  */
-function vorlagenOhneGruss(daten: AppData): AppData {
+const VORLAGENTEXTE_FASSUNG20: Record<ID, string[]> = {
+  'mail-freigabe': [
+    `{{anrede}}
+
+der Plan {{plan.nummer}} – {{plan}} wurde am {{heute}} mit der Freigabe-Nr. {{freigabe.nr}} freigegeben und kann der Bauausführung zugrunde gelegt werden.`,
+  ],
+};
+
+/**
+ * Stellt mitgelieferte Vorlagen auf ihren heutigen Text um (`standardVorlagen`),
+ * wenn ihr Text noch genau einem früher mitgelieferten aus `frueher` entspricht
+ * (Zeilenenden und Leerraum am Ende zählen nicht); Name, Anlass und Betreff
+ * bleiben. Selbst angelegte und geänderte Vorlagen bleiben, wie sie sind.
+ * Idempotent: Ein umgestellter Text steht nicht in der Tabelle, ohne Treffer
+ * kommt derselbe Bestand zurück.
+ */
+function mitgelieferteTexteUmstellen(daten: AppData, frueher: Record<ID, string[]>): AppData {
   const aktuell = new Map(standardVorlagen().map((v) => [v.id, v.text]));
   const normal = (text: string) => text.replace(/\r\n/g, '\n').trimEnd();
   let geaendert = false;
   const emailVorlagen = daten.emailVorlagen.map((v) => {
     const neu = aktuell.get(v.id);
-    const frueher = VORLAGENTEXTE_BIS_FASSUNG19[v.id] ?? [];
-    if (neu === undefined || v.text === neu || !frueher.includes(normal(v.text))) return v;
+    if (neu === undefined || v.text === neu || !(frueher[v.id] ?? []).includes(normal(v.text))) return v;
     geaendert = true;
     return { ...v, text: neu };
   });
   return geaendert ? { ...daten, emailVorlagen } : daten;
+}
+
+/**
+ * Fassung 20 (G-2e, A-53, R-26): Die mitgelieferten Vorlagen enden ohne
+ * Grußformel und ohne {{absender}} – Outlook hängt die Signatur selbst an;
+ * „Freigabe erteilt“ nennt die Freigabe-Nr. ({{freigabe.nr}}), die
+ * Sammelerinnerung wieder ein Projekt. Umgestellt wird eine Vorlage nur, wenn
+ * ihr Text noch genau einem früher mitgelieferten entspricht
+ * (VORLAGENTEXTE_BIS_FASSUNG19, `mitgelieferteTexteUmstellen`) – auf den
+ * heutigen Text, also gleich mit den Änderungen späterer Fassungen.
+ */
+function vorlagenOhneGruss(daten: AppData): AppData {
+  return mitgelieferteTexteUmstellen(daten, VORLAGENTEXTE_BIS_FASSUNG19);
+}
+
+/**
+ * Fassung 21 (FE-12): „Freigabe erteilt“ nennt den Tag der Freigabe
+ * ({{freigabe.datum}}) statt des Versandtags ({{heute}}) – nur, wo die Vorlage
+ * noch den Text der Fassung 20 hat (VORLAGENTEXTE_FASSUNG20); selbst geänderte
+ * bleiben. Idempotent wie `mitgelieferteTexteUmstellen`.
+ */
+function vorlageFreigabeFassung21(daten: AppData): AppData {
+  return mitgelieferteTexteUmstellen(daten, VORLAGENTEXTE_FASSUNG20);
 }
 
 /** Schrittname, an dessen E-Mail-Regeln R-41 die Vorlage „Rückmeldung mit Prüfvermerken“ hinterlegt. */
@@ -825,6 +858,8 @@ function rueckmeldungsVorlageInWorkflows(daten: AppData): AppData {
  * Abschnitte, die Kapitelverweise der Vorlagen als Platzhalter und die
  * berichtigten Sätze – nur, wo sie noch unverändert stehen
  * (`pflichtenheftFassung20`).
+ * Ab Fassung 21: „Freigabe erteilt“ mit dem Tag der Freigabe statt {{heute}},
+ * wo der Text der Fassung 20 unverändert steht (`vorlageFreigabeFassung21`).
  */
 function migriere(daten: AppData): AppData {
   if (daten.version === DATEN_VERSION) return ohneFarbmodus(daten);
@@ -1035,6 +1070,9 @@ function migriere(daten: AppData): AppData {
   gehoben = vorlagenOhneGruss(gehoben);
   // Fassung 20 – R-41: „Rückmeldung mit Prüfvermerken“ an den E-Mail-Regeln der Schritte „Rückmeldung an Planer“
   gehoben = rueckmeldungsVorlageInWorkflows(gehoben);
+  // Fassung 21 – C: Vorlage Freigabe erteilt – nennt den Tag der Freigabe ({{freigabe.datum}}) statt {{heute}},
+  // nur bei unverändertem Text der Fassung 20 (FE-12)
+  gehoben = vorlageFreigabeFassung21(gehoben);
   return gehoben;
 }
 

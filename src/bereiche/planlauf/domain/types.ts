@@ -36,8 +36,11 @@ export type ISODate = string;
  * (`PflichtenheftAbschnitt.schluessel`), Kapitelverweise als Platzhalter und
  * die berichtigten Sätze der Vorlagen, wo sie noch unverändert stehen
  * (`pflichtenheftFassung20` in domain/pflichtenheft.ts).
+ * Fassung 21: „Freigabe erteilt“ mit unverändertem Text der Fassung 20 nennt
+ * den Tag der Freigabe ({{freigabe.datum}}) statt {{heute}}
+ * (`vorlageFreigabeFassung21` in store/storage.ts).
  */
-export const DATEN_VERSION = 20;
+export const DATEN_VERSION = 21;
 
 /**
  * Fassung der mitgelieferten Stammdaten (Funktionen und Standard-Prozess-
