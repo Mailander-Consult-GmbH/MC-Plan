@@ -34,6 +34,7 @@ import {
   belegtEintrag,
   ersatzlosAbgebrochenerLauf,
   ersetztHinweis,
+  ersterSchrittOffen,
   gewerkeFuerProjekt,
   gewerkWieInListe,
   laufUeberfuehrt,
@@ -1643,7 +1644,10 @@ export function PlanDialog({
               label="Eingang Soll"
               hint={
                 laeuftMit && !verzeichnisOhneLauf
-                  ? 'Der Plan läuft im Planlauf seines Verzeichnisses mit – maßgeblich ist das Eingang Soll des Verzeichnisses. Dieses Datum gilt, wenn der Plan herausgelöst wird.'
+                  ? // Beim Herauslösen gilt das Datum des Plans nur, solange der Eingang offen ist (herausgeloesterPlan)
+                    `Der Plan läuft im Planlauf seines Verzeichnisses mit – maßgeblich ist das Eingang Soll des Verzeichnisses.${
+                      elternLauf && ersterSchrittOffen(elternLauf) ? ' Das hier eingetragene Datum gilt, wenn der Plan herausgelöst wird.' : ''
+                    }`
                   : 'Soll-Termin des ersten Schritts (bei „Eingang PLM“ die Übergabe durch den Planer), solange er im ersten Durchlauf ist. Alle weiteren Fristen zählen ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts.'
               }
             >
