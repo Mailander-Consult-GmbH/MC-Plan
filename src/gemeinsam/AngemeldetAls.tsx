@@ -71,7 +71,11 @@ export function AngemeldetAls({
         type="button"
         className="bearbeiter gem-angemeldet"
         onClick={() => setOffen(true)}
-        title="Name, Kontaktdaten und Farbschema – gelten in allen Bereichen"
+        title={
+          kontaktHinweis !== undefined
+            ? 'Name, Kontaktdaten und Farbschema – gelten in allen Bereichen'
+            : 'Name und Farbschema – gelten in allen Bereichen'
+        }
       >
         <span className="avatar">
           {initialen(benutzer.name)}
@@ -123,7 +127,11 @@ export function BenutzerDialog({
   return (
     <Modal
       titel="Angemeldet als"
-      sub="Name, Kontaktdaten und persönliche Einstellungen – für alle Bereiche"
+      sub={
+        mitKontakt
+          ? 'Name, Kontaktdaten und persönliche Einstellungen – für alle Bereiche'
+          : 'Name und persönliche Einstellungen – für alle Bereiche'
+      }
       onClose={onClose}
       footer={
         <>
