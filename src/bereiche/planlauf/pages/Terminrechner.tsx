@@ -314,7 +314,10 @@ function ErgebnisInhalt({
           titel="Noch kein Datum"
           text={
             ergebnis.richtung === 'rueckwaerts'
-              ? 'Geben Sie den Termin auf der Baustelle ein.'
+              ? // Mit Zielschritt wie das Datumsfeld („Termin für „…““)
+                zielName
+                ? `Geben Sie den Termin für „${zielName}“ ein.`
+                : 'Geben Sie den Termin auf der Baustelle ein.'
               : 'Geben Sie den Eingang der Planung ein.'
           }
         />
