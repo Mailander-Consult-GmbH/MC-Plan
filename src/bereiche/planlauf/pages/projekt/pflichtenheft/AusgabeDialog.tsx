@@ -5,9 +5,9 @@
  * Änderungsindex vor – änderbar und abwählbar; abgewählte Änderungen gelten
  * mit der Ausgabe als ausgegeben. Eine neue Ausgabe braucht mindestens einen
  * Eintrag: Ohne Änderungen druckt es sofort die bisherige Ausgabe (Deckblatt
- * und Seitenfuß unverändert), und sind alle Einträge abgewählt, druckt der
- * Hauptknopf ebenso die bisherige Ausgabe – vermerkt wird beide Male nichts,
- * die Änderungen werden wieder vorgeschlagen. „Als Vorabzug
+ * und Seitenfuß unverändert, vermerkt wird nichts); sind Änderungen da, aber
+ * alle Einträge abgewählt, ist der Hauptknopf gesperrt – ein grauer Hinweis
+ * darunter verweist auf die Wahl einer Änderung oder den Vorabzug. „Als Vorabzug
  * drucken“ druckt den aktuellen Stand, als Vorabzug gekennzeichnet (Deckblatt
  * und Fuß jeder Seite), ohne eine Ausgabe oder Änderungen festzuhalten – etwa
  * zur Abstimmung.
@@ -20,7 +20,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   PFLICHTENHEFT_LOGO,
   PFLICHTENHEFT_STIL,
-  ausgabeText,
   offeneAenderungen,
   pflichtenheftDateiname,
   pflichtenheftHtml,
@@ -32,7 +31,7 @@ import { useStore } from '../../../store/store';
 import { bildAlsDatenUrl, druckeHtml } from '../../../../../shared/print';
 import { formatDate, today } from '../../../../../shared/dates';
 import { useToast } from '../../../../../shared/toast';
-import { Callout, Modal, TextInput } from '../../../../../shared/ui';
+import { Modal, TextInput } from '../../../../../shared/ui';
 import { PruefListe } from './Pruefliste';
 
 /** Druckt mit dem Logo (geladen, sobald die Seite des Pflichtenhefts offen ist) und schlägt „Pflichtenheft_<Projektname>“ als Dateinamen vor. */
@@ -90,15 +89,10 @@ export function AusgabeDialog({
 
   const gewaehlt = eintraege.filter((x) => x.an && x.text.trim()).map(({ stelle, text }) => ({ stelle, text: text.trim() }));
   const letzte = ph.ausgaben[ph.ausgaben.length - 1];
-  // Ohne gewählten Eintrag keine neue Ausgabe – gedruckt wird die bisherige, vermerkt nichts
-  const ohneNeueAusgabe = !erst && gewaehlt.length === 0;
+  // Ohne gewählten Eintrag keine neue Ausgabe – und die bisherige nicht mit geändertem Inhalt: nur ein Vorabzug
+  const ohneEintrag = !erst && gewaehlt.length === 0;
   const vermerken = () => {
-    if (ohneNeueAusgabe) {
-      void drucken(data, project, ph);
-      toast(`${ausgabeText(ph)} – nichts vermerkt.`);
-      onClose();
-      return;
-    }
+    if (ohneEintrag) return;
     pflichtenheftAusgeben(project.id, gewaehlt);
     // Gedruckt wird der Stand mit der neuen Ausgabe – wie ihn der Store gleich speichert
     const neu: Pflichtenheft = {
@@ -146,9 +140,20 @@ export function AusgabeDialog({
           >
             Als Vorabzug drucken
           </button>
-          <button type="button" className="btn btn-primary" onClick={vermerken}>
-            {erst ? 'Ausgeben' : ohneNeueAusgabe ? `Ausgabe ${ph.ausgaben.length} drucken` : 'Vermerken und ausgeben'}
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={vermerken}
+            disabled={ohneEintrag}
+            aria-describedby={ohneEintrag ? 'phe-ausgabe-hinweis' : undefined}
+          >
+            {erst ? 'Ausgeben' : 'Vermerken und ausgeben'}
           </button>
+          {ohneEintrag ? (
+            <span id="phe-ausgabe-hinweis" className="small muted basis-full text-right">
+              Wählen Sie für eine neue Ausgabe mindestens eine Änderung – oder drucken Sie einen Vorabzug.
+            </span>
+          ) : null}
         </>
       }
     >
@@ -161,18 +166,11 @@ export function AusgabeDialog({
         </p>
       ) : (
         <div className="stack" style={{ gap: 10 }}>
-          {gewaehlt.length > 0 ? (
-            <p className="small muted">
-              Die gewählten Einträge erscheinen im Änderungsindex; „Zuletzt geändert“ auf dem Deckblatt erhält das heutige Datum. Die
-              Texte lassen sich anpassen. Abgewählte Änderungen gelten mit der Ausgabe als vermerkt und werden nicht wieder
-              vorgeschlagen.
-            </p>
-          ) : (
-            <Callout icon="i">
-              Kein Eintrag gewählt: Ohne Eintrag im Änderungsindex entsteht keine neue Ausgabe. Gedruckt wird der aktuelle Inhalt als
-              bisherige {ausgabeText(ph)}; vermerkt wird nichts, und die Änderungen werden wieder vorgeschlagen.
-            </Callout>
-          )}
+          <p className="small muted">
+            Die gewählten Einträge erscheinen im Änderungsindex; „Zuletzt geändert“ auf dem Deckblatt erhält das heutige Datum. Die
+            Texte lassen sich anpassen. Abgewählte Änderungen gelten mit der Ausgabe als vermerkt und werden nicht wieder
+            vorgeschlagen.
+          </p>
           <div className="phe-aenderungen">
             {eintraege.map((x, i) => (
               <div key={i} className="phe-aenderung-wahl">
