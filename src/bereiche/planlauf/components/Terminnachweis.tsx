@@ -48,7 +48,7 @@ import { EXPORT_STIL } from '../domain/export';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { DRUCK_LOGO, bildAlsDatenUrl, druckeHtml, html, logoImSeitenrand } from '../../../shared/print';
-import { formatDate, today } from '../../../shared/dates';
+import { formatDate, toISO, today } from '../../../shared/dates';
 import { dateiLaden, xlsxErzeugen, type Blatt, type Zelle } from '../../../shared/xlsx';
 import { Badge, Callout, Card, CardHeader, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
@@ -1005,9 +1005,10 @@ export function nachweisHtml(
   const kennzahl = (label: string, wert: string, ton = '') =>
     `<div class="kennzahl ${ton}"><span class="kennzahl-label">${html(label)}</span><span class="kennzahl-wert">${html(wert)}</span></div>`;
 
-  // Der Kopf steht immer darin: Plan, Basis und Ende – auch ohne das Kapitel „Übersicht“
+  // Der Kopf steht immer darin: Plan, Basis und Ende – auch ohne das Kapitel „Übersicht“.
+  // Der Tag der Festlegung in Ortszeit wie in Karte und Excel (der Zeitstempel ist UTC)
   const basisZeile = run.basis
-    ? `Basisplan vom ${formatDate(run.basis.festgelegtAm.slice(0, 10))} · geplantes Ende ${datumHtml(nw.basisEnde)}`
+    ? `Basisplan vom ${formatDate(toISO(new Date(run.basis.festgelegtAm)))} · geplantes Ende ${datumHtml(nw.basisEnde)}`
     : 'Ohne Basisplan';
   const kopf = `<div class="kopf">
     <h1>Terminnachweis · ${html(run.name)}</h1>
