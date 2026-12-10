@@ -36,6 +36,7 @@ import {
 import {
   belegtEintrag,
   erledigteUebernehmen,
+  ersterSchrittOffen,
   gewerkWieInListe,
   gewerkeFuerProjekt,
   kontaktFuerRolleUndGewerk,
@@ -47,7 +48,6 @@ import { istErledigt } from '../domain/ablauf';
 import {
   EINGANG_SOLL_GRUND,
   eingangSollStand,
-  ersterSchrittOffen,
   gewaehlteEintraege,
   indexStand,
   naechsterIndex,
