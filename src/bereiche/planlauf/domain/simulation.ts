@@ -407,7 +407,8 @@ export function basisplanEnde(
  * Grund bleiben – es ist keine neue Festlegung und erzeugt im Terminnachweis
  * keinen Posten. Für ein erstmals nachgetragenes Eingang Soll (`basisNachtragen`
  * in bestand.ts) und einen herausgelösten Plan (`herausgeloesterPlan` in bestand.ts).
- * Lässt sich der Regelweg nicht nachrechnen, bleibt der Basisplan.
+ * Lässt sich das Ende nicht nachrechnen (ein Schritt des Basisplans fehlt im
+ * Lauf, oder der Regelweg endet nicht), bleibt der Basisplan.
  */
 export function basisVerlegen(
   basis: Basisplan,
@@ -416,7 +417,7 @@ export function basisVerlegen(
   feiertage: ISODate[],
 ): Basisplan {
   const planEnde = basisplanEnde(basis, run, eingangSoll, feiertage);
-  if (planEnde === undefined) return basis;
+  if (planEnde == null) return basis;
   if (basis.anker === eingangSoll && basis.eingangSoll === eingangSoll && basis.planEnde === planEnde && basis.arbeitstage !== false) {
     return basis;
   }
