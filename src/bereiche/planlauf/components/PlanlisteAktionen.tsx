@@ -346,7 +346,7 @@ export function EingangSollDialog({
     }
     const n = dokumenteEingangSoll(ids, aenderung);
     toast(
-      `Eingang Soll von ${eintraege(n)} ${
+      `Eingang Soll von ${n} ${n === 1 ? 'Eintrag' : 'Einträgen'} ${
         aenderung.art === 'datum' ? `auf ${formatDate(aenderung.datum)} gesetzt` : `um ${verschiebungText(aenderung.tage)} verschoben`
       } – Termine neu berechnet.`,
     );
@@ -1207,8 +1207,8 @@ export function EintraegeLoeschenDialog({
         : mit === alle.length
           ? `mit ${alle.length === 1 ? 'seinem Plan' : `allen ${alle.length} Plänen`}`
           : mit === 0
-            ? `ohne seine ${plaeneText(alle.length)}`
-            : `mit ${mit} von ${plaeneText(alle.length)}`;
+            ? `ohne ${alle.length === 1 ? 'seinen Plan' : `seine ${alle.length} Pläne`}`
+            : `mit ${mit} von ${alle.length} Plänen`;
     return `Planverzeichnis „${v.nummer ? `${v.nummer} · ` : ''}${v.titel}“ – ${zusatz}`;
   };
 

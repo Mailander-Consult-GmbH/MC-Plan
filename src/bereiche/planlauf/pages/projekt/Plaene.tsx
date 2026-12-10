@@ -729,7 +729,9 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
       <Card>
         <CardHeader
           titel="Planliste"
-          sub={`${anzahl('paket')} Planpakete · ${anzahl('plan')} Pläne · ${anzahl('verzeichnis')} Planverzeichnisse${
+          sub={`${anzahl('paket')} ${anzahl('paket') === 1 ? 'Planpaket' : 'Planpakete'} · ${anzahl('plan')} ${
+            anzahl('plan') === 1 ? 'Plan' : 'Pläne'
+          } · ${anzahl('verzeichnis')} ${anzahl('verzeichnis') === 1 ? 'Planverzeichnis' : 'Planverzeichnisse'}${
             anzahlEingang > 0 ? ` · ${anzahlEingang} vor dem Eingang beim PLM` : ''
           }${
             mehrfachCodierungen > 0
@@ -1435,7 +1437,7 @@ export function PlanDialog({
           werte.eigenerLauf ? 'der Plan behält seinen eigenen Planlauf' : 'der Plan läuft darin mit'
         }`
       : 'Eintrag angelegt und Planlauf gestartet';
-    toast(ohne.anzahl > 0 ? `${gestartet} – ${ohne.anzahl} Schritt(e) noch ohne Person.` : `${gestartet}.`);
+    toast(ohne.anzahl > 0 ? `${gestartet} – ${ohne.anzahl === 1 ? '1 Schritt' : `${ohne.anzahl} Schritte`} noch ohne Person.` : `${gestartet}.`);
     fertig(werte.parentId, runId);
   };
 
@@ -1726,7 +1728,7 @@ export function PlanDialog({
           ) : verzeichnisEinzeln ? (
             <Callout icon="i">
               Die Pläne dieses Verzeichnisses durchlaufen den Planlauf einzeln; das Verzeichnis selbst ordnet sie
-              nur. Den Planlauf eines Plans startest du über den Plan.
+              nur. Den Planlauf eines Plans starten Sie über den Plan.
             </Callout>
           ) : doc ? null : (
             laufStand
@@ -1825,7 +1827,7 @@ export function PlanDialog({
       {nachtrag === 'aufteilen' && doc && buendelLauf ? (
         <ConfirmDialog
           titel="Alle Pläne einzeln weiterführen?"
-          text={`${ohneEigenenLauf === 1 ? 'Ein Plan erhält' : `${ohneEigenenLauf} Pläne erhalten`} einen eigenen Planlauf mit dem Stand von „${buendelLauf.name}“. Der gebündelte Lauf endet, das Verzeichnis ordnet die Pläne danach nur noch. Das lässt sich nicht rückgängig machen.`}
+          text={`${ohneEigenenLauf === 1 ? 'Ein Plan erhält' : `${ohneEigenenLauf} Pläne erhalten`} einen eigenen Planlauf mit dem Stand von „${buendelLauf.name}“. Der gebündelte Lauf endet, das Verzeichnis ordnet die Pläne danach nur noch.`}
           bestaetigenLabel="Einzeln weiterführen"
           onConfirm={() => {
             const anzahl = verzeichnisAufteilen(doc.id);

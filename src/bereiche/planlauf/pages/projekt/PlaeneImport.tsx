@@ -673,7 +673,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         }`,
       );
     }
-    if (ergaenzt > 0) teile.push(`${ergaenzt} Paket(e)/Verzeichnis(se) ergänzt`);
+    if (ergaenzt > 0) teile.push(`${ergaenzt === 1 ? '1 Paket bzw. Verzeichnis' : `${ergaenzt} Pakete bzw. Verzeichnisse`} ergänzt`);
     const laeufe = gestartet.size + indexGestartet;
     if (laeufe > 0) teile.push(`${laeufe} ${laeufe === 1 ? 'Planlauf' : 'Planläufe'} gestartet`);
     const lueckenText =
@@ -947,7 +947,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         {vorschau.length === 0 && !fehler ? (
           <Callout icon="i">
             Erwartete Spalten: <strong>{KOPFZEILE.join(' · ')}</strong>. In <em>Art</em> steht Plan, Planpaket
-            oder Planverzeichnis (auch „PLV“). Der Planlauf startet beim Import immer – nach dem in <em>Workflow</em>
+            oder Planverzeichnis (auch „PLV“). Der Planlauf startet beim Import immer – nach dem in <em>Workflow</em>{' '}
             genannten Workflow, sonst nach dem oben gewählten. <em>Planpaket</em> ordnet den Eintrag einem Paket zu (reines
             Ordnungsmerkmal), <em>Planverzeichnis</em> ordnet einen Plan einem Verzeichnis unter – solche Pläne
             laufen im Planlauf des Verzeichnisses mit und erhalten keinen eigenen. Noch nicht angelegte Pakete

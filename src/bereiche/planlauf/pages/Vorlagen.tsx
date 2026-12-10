@@ -149,7 +149,7 @@ export function Vorlagen() {
           ) : null}
 
           <Card>
-            <CardHeader titel="E-Mail-Vorlagen" sub={`${data.emailVorlagen.length} Vorlagen`} />
+            <CardHeader titel="E-Mail-Vorlagen" sub={`${data.emailVorlagen.length} ${data.emailVorlagen.length === 1 ? 'Vorlage' : 'Vorlagen'}`} />
             {data.emailVorlagen.length === 0 ? (
               <div className="card-pad">
                 <Callout ton="warn" icon="!">

@@ -670,14 +670,14 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       if (bleibt.length !== c.zuordnungen.length) updateContact(c.id, { zuordnungen: bleibt });
     }
 
-    const teile = [`${vorschau.length} Zeilen übernommen`];
-    if (gewerkeNeu.length > 0) teile.push(`${gewerkeNeu.length} Gewerk(e) angelegt`);
+    const teile = [`${vorschau.length} ${vorschau.length === 1 ? 'Zeile' : 'Zeilen'} übernommen`];
+    if (gewerkeNeu.length > 0) teile.push(`${gewerkeNeu.length === 1 ? '1 Gewerk' : `${gewerkeNeu.length} Gewerke`} angelegt`);
     // Eine neue Funktion, die kein Workflow nennt, besetzt keinen Schritt – das sagt die Meldung, statt das Projekt besetzt erscheinen zu lassen
     if (neueRollen > 0) {
-      teile.push(`${neueRollen} Funktion(en) angelegt${ohneWorkflow > 0 ? ` – ${ohneWorkflow} davon nennt kein Workflow` : ''}`);
+      teile.push(`${neueRollen === 1 ? '1 Funktion' : `${neueRollen} Funktionen`} angelegt${ohneWorkflow > 0 ? ` – ${ohneWorkflow} davon nennt kein Workflow` : ''}`);
     }
-    if (seitenGeaendert > 0) teile.push(`Seite bei ${seitenGeaendert} Funktion(en) geändert`);
-    if (angelegt > 0) teile.push(`${angelegt} Person(en) neu`);
+    if (seitenGeaendert > 0) teile.push(`Seite bei ${seitenGeaendert === 1 ? '1 Funktion' : `${seitenGeaendert} Funktionen`} geändert`);
+    if (angelegt > 0) teile.push(`${angelegt === 1 ? '1 Person' : `${angelegt} Personen`} neu`);
     if (ergaenzt > 0) teile.push(`${ergaenzt} aktualisiert`);
     toast(`${teile.join(', ')}.`);
     onClose();
@@ -742,7 +742,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
             Abbrechen
           </button>
           <button type="button" className="btn btn-primary" onClick={uebernehmen} disabled={vorschau.length === 0}>
-            {vorschau.length > 0 ? `${vorschau.length} Zeilen übernehmen` : 'Übernehmen'}
+            {vorschau.length > 1 ? `${vorschau.length} Zeilen übernehmen` : vorschau.length === 1 ? '1 Zeile übernehmen' : 'Übernehmen'}
           </button>
         </>
       }
@@ -853,9 +853,9 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           <>
             {mitHinweis > 0 ? (
               <Callout ton="warn" icon="!">
-                {mitHinweis} Zeile(n) mit Hinweisen – sie werden trotzdem übernommen.
+                {mitHinweis === 1 ? 'Eine Zeile mit Hinweis – sie wird' : `${mitHinweis} Zeilen mit Hinweisen – sie werden`} trotzdem übernommen.
                 {ohneWorkflowZeilen > 0
-                  ? ` ${ohneWorkflowZeilen} Zeile(n) legen eine Funktion an, die kein Workflow nennt – Schritte fänden diese Personen nicht. Ist eine vorhandene Funktion gemeint, wählen Sie sie in der Spalte „Funktion“.`
+                  ? ` ${ohneWorkflowZeilen === 1 ? 'Eine Zeile legt' : `${ohneWorkflowZeilen} Zeilen legen`} eine Funktion an, die kein Workflow nennt – Schritte fänden diese Personen nicht. Ist eine vorhandene Funktion gemeint, wählen Sie sie in der Spalte „Funktion“.`
                   : ''}
                 {neuesGewerkZeilen > 0
                   ? ` ${neuesGewerkZeilen === 1 ? 'Eine Zeile nennt' : `${neuesGewerkZeilen} Zeilen nennen`} ein Gewerk, das es noch nicht gibt – es entstünde für alle Projekte. Ist ein vorhandenes gemeint, wählen Sie die Funktion dieses Gewerks in der Spalte „Funktion“.`

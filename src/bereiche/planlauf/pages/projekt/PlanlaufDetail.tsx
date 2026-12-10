@@ -896,7 +896,7 @@ export function PlanlaufDetail({
             ) : null}
             {abweichungen > 0 ? (
               <Callout ton="warn" icon="!">
-                {abweichungen} Schritt(e) weichen vom Standard-Workflow ab. Änderungen wirken nur in diesem
+                {abweichungen === 1 ? 'Ein Schritt weicht' : `${abweichungen} Schritte weichen`} vom Standard-Workflow ab. Änderungen wirken nur in diesem
                 Planlauf.
               </Callout>
             ) : null}
@@ -1161,7 +1161,7 @@ export function PlanlaufDetail({
       {nachtrag?.art === 'aufteilen' ? (
         <ConfirmDialog
           titel="Alle Pläne einzeln weiterführen?"
-          text={`${ohneEigenenLauf.length === 1 ? 'Ein Plan erhält' : `${ohneEigenenLauf.length} Pläne erhalten`} einen eigenen Planlauf mit dem Stand dieses Laufs. Dieser gebündelte Lauf endet, das Verzeichnis ordnet die Pläne danach nur noch. Das lässt sich nicht rückgängig machen.`}
+          text={`${ohneEigenenLauf.length === 1 ? 'Ein Plan erhält' : `${ohneEigenenLauf.length} Pläne erhalten`} einen eigenen Planlauf mit dem Stand dieses Laufs. Dieser gebündelte Lauf endet, das Verzeichnis ordnet die Pläne danach nur noch.`}
           bestaetigenLabel="Einzeln weiterführen"
           onConfirm={() => {
             const anzahl = verzeichnisAufteilen(run.documentId);
