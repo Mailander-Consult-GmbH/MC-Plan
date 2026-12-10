@@ -11,14 +11,13 @@ import { mittlererFortschritt } from '../domain/uebersicht';
 import { formatDate } from '../../../shared/dates';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { useState } from 'react';
-import { EIGENE_ROLLE, type PlanRun, type Project, type RunStep } from '../domain/types';
+import { EIGENE_ROLLE, type Project } from '../domain/types';
 import type { Route } from '../lib/router';
 import { useStore } from '../store/store';
 import { AmpelBadge, AmpelPunkt } from '../components/common';
 import { Card, CardHeader, EmptyState, Progress, Stat, alsKlickZeile } from '../../../shared/ui';
-import { EmailDialog } from '../components/EmailDialog';
 import { SammelErinnern } from '../components/SammelErinnern';
-import { anEigenePerson, eigenerVersandschritt } from '../domain/mailRegeln';
+import { eigenerVersandschritt } from '../domain/mailRegeln';
 import { Icon } from '../../../shared/icons';
 import { ErledigtButton, useSchrittStatus } from '../components/SchrittStatus';
 import { useArchivierte } from '../../../gemeinsam/ProjektBereiche';
@@ -52,7 +51,6 @@ export function sichtbareProjekte(projects: Project[], archiviert: Set<string>):
 export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
   const { data } = useStore();
   const schrittStatus = useSchrittStatus();
-  const [mail, setMail] = useState<{ project: Project; run: PlanRun; step: RunStep } | null>(null);
   /** Lauf, für dessen eigenen Versandschritt die Versandmail vorbereitet wird. */
   const [versand, setVersand] = useState<string | null>(null);
   const archiviert = useArchivierte('planlauf');
@@ -156,7 +154,8 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                       <AmpelBadge ampel={f.ampel} />
                     </td>
                     <td className="actions">
-                      {/* Keine Erinnerung an sich selbst; am eigenen Versandschritt die Versandmail */}
+                      {/* Die To-Dos liegen bei der eigenen Person (eigeneTodos) – keine Erinnerung an sich
+                          selbst; am eigenen Versandschritt die Versandmail */}
                       {eigenerVersandschritt(data.contacts, f.run, f.step) ? (
                         <>
                           <button
@@ -169,21 +168,6 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                             }}
                           >
                             <Icon name="mail" size={13} /> Versandmail …
-                          </button>{' '}
-                        </>
-                      ) : !anEigenePerson(data.contacts, f.step.contactId, f.step.roleName) ? (
-                        <>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline"
-                            title="Vorbereitete E-Mail an die zuständige Person"
-                            aria-label="Erinnerung vorbereiten"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setMail({ project: f.project, run: f.run, step: f.step });
-                            }}
-                          >
-                            <Icon name="mail" size={13} />
                           </button>{' '}
                         </>
                       ) : null}
@@ -276,9 +260,6 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
         )}
       </Card>
 
-      {mail ? (
-        <EmailDialog project={mail.project} run={mail.run} step={mail.step} onClose={() => setMail(null)} />
-      ) : null}
       {versand ? <SammelErinnern art="versand" runIds={[versand]} onClose={() => setVersand(null)} /> : null}
       {schrittStatus.nachweisDialog}
     </div>
