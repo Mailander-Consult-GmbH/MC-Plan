@@ -1310,11 +1310,15 @@ function namensTeile(name: string): { vorname: string; nachname: string } {
  * Markiert jemand ein Projekt („meine Projekte“), ist er dort immer der
  * Zuständige des Planlaufmanagements – auch wenn er dort noch nicht
  * geführt wurde. Der Eintrag wird deshalb bei jeder Änderung angelegt bzw.
- * nachgezogen, die Funktion bei anderen Kontakten desselben Projekts
+ * nachgezogen – Name und Kontaktdaten (E-Mail, Telefon, Anschrift) aus
+ * „Angemeldet als“ –, die Funktion bei anderen Kontakten desselben Projekts
  * entfernt und die zugehörigen Schritte laufender Planläufe umgehängt.
  */
 export function eigeneKontakteSichern(daten: AppData, neueId: (prefix: string) => string): AppData {
   const { vorname, nachname } = namensTeile(daten.bearbeiter?.name || STANDARD_BEARBEITER);
+  const email = daten.bearbeiter?.email ?? '';
+  const telefon = daten.bearbeiter?.telefon ?? '';
+  const anschrift = daten.bearbeiter?.anschrift ?? '';
   let contacts = daten.contacts;
   let geaendert = false;
 
@@ -1336,11 +1340,11 @@ export function eigeneKontakteSichern(daten: AppData, neueId: (prefix: string) =
           vorname,
           nachname,
           firma: EIGENE_ROLLE,
-          email: '',
-          telefon: '',
+          email,
+          telefon,
           mobil: '',
           oe: '',
-          anschrift: '',
+          anschrift,
           sharepointEingang: '',
           sharepointAusgang: '',
           zuordnungen: rolle ? [{ roleId: rolle.id, gewerk: null }] : [],
@@ -1353,13 +1357,22 @@ export function eigeneKontakteSichern(daten: AppData, neueId: (prefix: string) =
     } else {
       eigenerId = vorhanden.id;
       const fehlt = rolle ? !vorhanden.zuordnungen.some((z) => z.roleId === rolle.id) : false;
-      if (vorhanden.vorname !== vorname || vorhanden.nachname !== nachname || fehlt) {
+      const angabenAlt =
+        vorhanden.vorname !== vorname ||
+        vorhanden.nachname !== nachname ||
+        vorhanden.email !== email ||
+        vorhanden.telefon !== telefon ||
+        vorhanden.anschrift !== anschrift;
+      if (angabenAlt || fehlt) {
         contacts = contacts.map((c) =>
           c.id === eigenerId
             ? {
                 ...c,
                 vorname,
                 nachname,
+                email,
+                telefon,
+                anschrift,
                 zuordnungen: fehlt ? [...c.zuordnungen, { roleId: rolle!.id, gewerk: null }] : c.zuordnungen,
               }
             : c,

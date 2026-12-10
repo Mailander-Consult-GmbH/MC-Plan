@@ -10,9 +10,9 @@
  *
  * Projekte und Kontakte gleicht der Store nach jeder Änderung mit dem
  * Projektregister ab (`useRegisterAbgleich`, domain/register.ts) – solange der
- * gespeicherte Stand gelesen werden konnte. Der Name unter
- * „Angemeldet als“ kommt aus der gemeinsamen Anmeldung aller Bereiche
- * (`useBenutzerAbgleich`, src/gemeinsam/benutzer.ts); `bearbeiter` spiegelt ihn.
+ * gespeicherte Stand gelesen werden konnte. Name und Kontaktdaten unter
+ * „Angemeldet als“ kommen aus der gemeinsamen Anmeldung aller Bereiche
+ * (`useBenutzerAbgleich`, src/gemeinsam/benutzer.ts); `bearbeiter` spiegelt sie.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -73,6 +73,7 @@ import { registerPlanAnwenden, sichtFuerRegister } from '../domain/register';
 import { useRegisterAbgleich } from '../../../gemeinsam/useRegisterAbgleich';
 import { useFremdeAenderung } from '../../../gemeinsam/useFremdeAenderung';
 import { useBenutzerAbgleich } from '../../../gemeinsam/useBenutzerAbgleich';
+import type { Benutzer } from '../../../gemeinsam/benutzer';
 import { SPEICHER_SCHLUESSEL, ladeDaten, speichereDaten, type LadeZustand, type SpeicherZustand } from './storage';
 import { formatDate, today } from '../../../shared/dates';
 import { funktionsName, hatEigenenPlanlauf, istAktuellerLauf, laufAbgeloest, neuerIndexVon } from '../domain/types';
@@ -140,8 +141,9 @@ interface StoreValue {
   ) => void;
   /**
    * Vermerkt eine Ausgabe („Als PDF ausgeben“): heute, von der angemeldeten
-   * Person, mit den Einträgen für den Änderungsindex – auch ohne einen; der
-   * Stand des Pflichtenhefts gilt danach als ausgegeben.
+   * Person, mit den Einträgen für den Änderungsindex; der Stand des
+   * Pflichtenhefts gilt danach als ausgegeben. Die erste Ausgabe hat keine
+   * Einträge, jede weitere mindestens einen – ohne entsteht keine.
    */
   pflichtenheftAusgeben: (projectId: ID, aenderungen: { stelle: string; text: string }[]) => void;
   /**
@@ -431,14 +433,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setData((alt) => bestandAendern(alt, fn, { zeitpunkt, heute, protokoll: optionen.protokoll }, newId));
   }, []);
 
-  // Name aus der gemeinsamen Anmeldung – ohne Änderungsprotokoll
-  useBenutzerAbgleich(
-    data,
-    (d, b) => d.bearbeiter.name !== b.name,
-    (b) =>
-      mutate((d) => (d.bearbeiter.name === b.name ? d : { ...d, bearbeiter: { ...d.bearbeiter, name: b.name } }), {
-        protokoll: false,
-      }),
+  // Name und Kontaktdaten aus der gemeinsamen Anmeldung – ohne Änderungsprotokoll
+  const weichtVonAnmeldung = (d: AppData, b: Benutzer) =>
+    d.bearbeiter.name !== b.name ||
+    (d.bearbeiter.email ?? '') !== b.email ||
+    (d.bearbeiter.telefon ?? '') !== b.telefon ||
+    (d.bearbeiter.anschrift ?? '') !== b.anschrift;
+  useBenutzerAbgleich(data, weichtVonAnmeldung, (b) =>
+    mutate(
+      (d) =>
+        weichtVonAnmeldung(d, b)
+          ? { ...d, bearbeiter: { ...d.bearbeiter, name: b.name, email: b.email, telefon: b.telefon, anschrift: b.anschrift } }
+          : d,
+      { protokoll: false },
+    ),
   );
 
   // Projekte und Kontakte mit dem Projektregister abgleichen – solange der gespeicherte Stand gelesen werden konnte.
@@ -608,10 +616,12 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const p = d.projects.find((x) => x.id === projectId);
         if (!p?.pflichtenheft) return d;
         const ph = pflichtenheftAufbereiten(p.pflichtenheft);
+        // Nach der ersten braucht eine neue Ausgabe mindestens einen Eintrag im Änderungsindex – ohne
+        // bleibt es bei der bisherigen Ausgabe, und nichts wird vermerkt (auch nicht der Stand: die
+        // Änderungen werden wieder vorgeschlagen); ohne früheren Stand (ältere Pflichtenhefte) wird
+        // nur der Stand festgehalten
+        if (ph.ausgaben.length > 0 && ph.stand !== null && aenderungen.length === 0) return d;
         const stand = pflichtenheftStand(d, p, ph);
-        // Jede bestätigte Ausgabe wird vermerkt, auch ohne Einträge im Änderungsindex – sonst
-        // gälten abgewählte Änderungen als ausgegeben, ohne dass es eine Ausgabe gäbe; ohne
-        // früheren Stand (ältere Pflichtenhefte) wird nur der Stand festgehalten
         const neueAusgabe = ph.ausgaben.length === 0 || ph.stand !== null;
         const ausgaben = neueAusgabe
           ? [

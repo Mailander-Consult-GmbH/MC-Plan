@@ -38,6 +38,9 @@ export type ISODate = string;
  * (`pflichtenheftFassung20` in domain/pflichtenheft.ts).
  * Fassung 21: Basispläne mit einem Eingang Soll vor dem Start ihres Laufs
  * rechnen ab dem Eingang Soll (`basisplanAbEingangSollFassung21`).
+ * „Freigabe erteilt“ mit unverändertem Text der Fassung 20 nennt
+ * den Tag der Freigabe ({{freigabe.datum}}) statt {{heute}}
+ * (`vorlageFreigabeFassung21` in store/storage.ts).
  */
 export const DATEN_VERSION = 21;
 
@@ -74,6 +77,14 @@ export const STAMMDATEN_VERSION = 8;
  */
 export interface Bearbeiter {
   name: string;
+  /**
+   * Kontaktdaten aus „Angemeldet als“ (src/gemeinsam/benutzer.ts) – wie der
+   * Name nur ein Spiegel; `eigeneKontakteSichern` trägt sie in den eigenen
+   * Kontakt der markierten Projekte ein. Fehlen in Ständen vor Fassung 21.
+   */
+  email?: string;
+  telefon?: string;
+  anschrift?: string;
   /**
    * Nach dem Erledigen eines Schritts die E-Mails anbieten, die der Workflow
    * dafür vorsieht (Dialog „E-Mail senden“).
@@ -301,6 +312,14 @@ export interface PflichtenheftStandEintrag {
   titel: string;
   /** Prüfsumme des Inhalts. */
   wert: string;
+  /**
+   * Platz einer Kategorie der Plancodierung in ihrer Folge (ab 0) – damit eine
+   * umgestellte Reihenfolge als Änderung gilt; Kapitel und Workflows der
+   * Anlage tragen ihren Platz in der Stelle. Fehlt in Ständen früherer
+   * Fassungen (dann zählt die Reihenfolge der Kategorien bis zur nächsten
+   * Ausgabe nicht).
+   */
+  rang?: number;
 }
 
 /**

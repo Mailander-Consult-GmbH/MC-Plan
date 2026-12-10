@@ -633,6 +633,8 @@ export type PruefZiel =
   | { art: 'stammdaten' }
   | { art: 'projektdaten' }
   | { art: 'funktionen' }
+  /** Dialog „Angemeldet als“ – dort stehen die Kontaktdaten der eigenen Person. */
+  | { art: 'angemeldet' }
   | { art: 'deckblatt' }
   | { art: 'abschnitt'; id: ID }
   | { art: 'anlagen' }
@@ -679,20 +681,30 @@ function platzhalterIn(text: string): string[] {
 
 /**
  * Die Prüfliste „Vor der Ausgabe prüfen“ (oben im Reiter und im Dialog der
- * Ausgabe) – die einzige Stelle, die sagt, was einer Ausgabe noch fehlt:
- * leere Projekt- und Stammdaten, die ein Text verwendet; Abschnitte, in denen
- * niemand benannt ist (gedruckt „Noch nicht benannt.“); Ansprechpartner ohne
- * Telefon und E-Mail; Workflows der Anlage, die es nicht mehr gibt; ein
- * fehlender Code des Projekts in der Plancodierung (`projektCodeFehlt`);
- * besetzte Funktionen ohne Abschnitt (`besetztOhneAbschnitt`) und Verweise auf
- * entfallene Kapitel (`entfalleneVerweise`). Jede Zeile nennt ihr Sprungziel;
- * ausgeben lässt sich trotzdem.
+ * Ausgabe) – die einzige Stelle, die sagt, was einer Ausgabe noch fehlt. Zuerst
+ * steht, was den Druck verfälscht: Verweise auf entfallene Kapitel, gedruckt
+ * „?“ (`entfalleneVerweise`); danach leere Projekt- und Stammdaten, die ein
+ * Text verwendet; Abschnitte, in denen niemand benannt ist (gedruckt „Noch
+ * nicht benannt.“); Ansprechpartner ohne Telefon und E-Mail; Workflows der
+ * Anlage, die es nicht mehr gibt; ein fehlender Code des Projekts in der
+ * Plancodierung (`projektCodeFehlt`) und besetzte Funktionen ohne Abschnitt
+ * (`besetztOhneAbschnitt`). Jede Zeile nennt ihr Sprungziel; ausgeben lässt
+ * sich trotzdem.
  */
 export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflichtenheft): PruefPunkt[] {
   const punkte: PruefPunkt[] = [];
   const werte = platzhalterWerte(data, project, ph);
   const nummern = kapitelNummern(ph.abschnitte);
   const stelleVon = (a: PflichtenheftAbschnitt) => `Kapitel ${nummern.get(a.id)} „${a.titel.trim() || 'ohne Titel'}“`;
+
+  // Zuerst, was den Druck verfälscht: Verweise auf entfallene Kapitel (gedruckt „?“)
+  for (const t of entfalleneVerweise(ph)) {
+    punkte.push({
+      schluessel: `verweis:${t.abschnittId ?? t.stelle}`,
+      text: `${t.stelle}: Verweis auf ein Kapitel, das es nicht mehr gibt – gedruckt steht „${KAPITEL_ENTFALLEN}“ statt der Nummer.`,
+      ziel: zielDerStelle(t),
+    });
+  }
 
   // Leere Werte, die ein Text verwendet – je Feld eine Zeile mit allen Stellen
   const leer = new Map<string, { ziel: PruefZiel; stellen: string[] }>();
@@ -755,7 +767,8 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
     punkte.push({
       schluessel: `erreichbar:${c.id}`,
       text: `Ansprechpartner ${personName(c) || 'ohne Namen'}: Telefon und E-Mail fehlen – ${stellen.join(', ')}.`,
-      ziel: { art: 'funktionen' },
+      // Die eigene Person führt der Reiter „Funktion“ nicht – ihre Kontaktdaten kommen aus „Angemeldet als“
+      ziel: c.eigen ? { art: 'angemeldet' } : { art: 'funktionen' },
     });
   }
 
@@ -792,14 +805,6 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
     });
   }
 
-  // Verweise auf entfallene Kapitel
-  for (const t of entfalleneVerweise(ph)) {
-    punkte.push({
-      schluessel: `verweis:${t.abschnittId ?? t.stelle}`,
-      text: `${t.stelle}: Verweis auf ein Kapitel, das es nicht mehr gibt – gedruckt steht „${KAPITEL_ENTFALLEN}“ statt der Nummer.`,
-      ziel: zielDerStelle(t),
-    });
-  }
   return punkte;
 }
 
@@ -916,40 +921,60 @@ const ANLAGEN_OHNE_NUMMER: Record<string, string> = {
 };
 
 /**
+ * Wie frühere Fassungen den Stand rechneten – nur für `offeneAenderungen`, um
+ * Stände der letzten Ausgabe aus diesen Fassungen zu lesen: Kapitelverweise
+ * mit der Nummer, die das Kapitel damals hatte (`kapitel`: Schlüssel → Nummer,
+ * aus den Stellen des gespeicherten Stands; ein Kapitel, das es damals nicht
+ * gab, „?“), Verweise auf Anlagen mit der Nummer des Anlagenverzeichnisses
+ * (`anlage`) oder schon ohne Nummer (null).
+ */
+interface FruehereRechnung {
+  kapitel: Record<string, string>;
+  anlage: string | null;
+}
+
+/**
  * Inhalt des Pflichtenhefts je Stelle, so wie er gedruckt wird – zum
  * Erkennen von Änderungen zwischen zwei Ausgaben. Schlüssel: `deckblatt`,
  * `ab:<Schlüssel des Abschnitts>` (Titel und Text), `ap:<Schlüssel des
  * Abschnitts>|<Zeile>` (je Zeile der Ansprechpartner bzw. je Person des
  * Planlaufmanagements) – über den festen Schlüssel, damit ein aus der Vorlage
  * wieder eingefügter Abschnitt als derselbe gilt –, `wf:<Workflow>`,
- * `wfhinweis`, `pc:<Kategorie>` und `pchinweis`. Die Unterschriften zählen
- * nicht dazu, ebenso wenig Nummern – die der Kapitel nicht und die der Anlagen
- * im Text nicht (`ANLAGEN_OHNE_NUMMER`): Umgestellte Kapitel gelten nicht als
- * geändert. Mit `bisherigeAnlage` (Nummer des Anlagenverzeichnisses) rechnet
- * sie wie die Fassungen davor, die die Nummern der Anlagen einsetzten – nur
- * für `offeneAenderungen`.
+ * `wfhinweis`, `pc:<Kategorie>` (mit ihrem Rang in der Plancodierung) und
+ * `pchinweis`. Die Unterschriften zählen nicht dazu, ebenso wenig Nummern –
+ * die der Kapitel nicht, und im Text weder die der Anlagen
+ * (`ANLAGEN_OHNE_NUMMER`) noch die der Kapitelverweise (statt der Nummer der
+ * Schlüssel des Kapitels): Ein eingefügtes, verschobenes oder entferntes
+ * Kapitel lässt die Kapitel, die auf andere verweisen, unverändert. Die
+ * Reihenfolge vergleicht `aenderungenErmitteln` über die Stellen bzw. den
+ * Rang. Mit `frueher` rechnet sie wie die Fassungen davor
+ * (`FruehereRechnung`).
  */
 export function pflichtenheftStand(
   data: AppData,
   project: Project,
   ph: Pflichtenheft,
-  bisherigeAnlage?: string,
+  frueher?: FruehereRechnung,
 ): Record<string, PflichtenheftStandEintrag> {
+  const verweise = [...new Set(textStellen(ph).flatMap((t) => kapitelVerweise(t.text)))];
   const werte = {
     ...platzhalterWerte(data, project, ph),
-    ...(bisherigeAnlage === undefined
-      ? ANLAGEN_OHNE_NUMMER
-      : {
-          anlagePlanlaeufe: `${bisherigeAnlage}.1`,
-          anlagePlancodierung: `${bisherigeAnlage}.2`,
-          anlageAenderungsindex: `${bisherigeAnlage}.3`,
-        }),
+    ...(frueher?.anlage
+      ? {
+          anlagePlanlaeufe: `${frueher.anlage}.1`,
+          anlagePlancodierung: `${frueher.anlage}.2`,
+          anlageAenderungsindex: `${frueher.anlage}.3`,
+        }
+      : ANLAGEN_OHNE_NUMMER),
+    ...Object.fromEntries(
+      verweise.map((k) => [`${KAPITEL_PRAEFIX}${k}`, frueher ? (frueher.kapitel[k] ?? KAPITEL_ENTFALLEN) : `[Kapitel ${k}]`]),
+    ),
   };
   const nummern = kapitelNummern(ph.abschnitte);
   const anlage = anlagenNummer(ph.abschnitte);
   const stand: Record<string, PflichtenheftStandEintrag> = {};
-  const setzen = (schluessel: string, stelle: string, titel: string, inhalt: string) => {
-    stand[schluessel] = { stelle, titel, wert: pruefsumme(inhalt) };
+  const setzen = (schluessel: string, stelle: string, titel: string, inhalt: string, rang?: number) => {
+    stand[schluessel] = { stelle, titel, wert: pruefsumme(inhalt), ...(rang === undefined ? {} : { rang }) };
   };
   setzen(
     'deckblatt',
@@ -980,48 +1005,116 @@ export function pflichtenheftStand(
     stand[`wf:${w.workflowId}`] = { stelle: `Anl. ${anlage}.1.${i + 1}`, titel: w.titel, wert: workflowStandWert(w.titel, t, data.emailVorlagen) };
   });
   setzen('wfhinweis', `Anl. ${anlage}.1`, 'Hinweis zu den Ablaufdiagrammen', textEinsetzen(ph.workflowHinweis, werte));
-  for (const k of ph.plancodierung.kategorien) {
-    setzen(`pc:${k.id}`, `Anl. ${anlage}.2`, k.name, `${k.name}\n${k.beispiel}\n${k.eintraege}`);
-  }
+  ph.plancodierung.kategorien.forEach((k, i) => {
+    setzen(`pc:${k.id}`, `Anl. ${anlage}.2`, k.name, `${k.name}\n${k.beispiel}\n${k.eintraege}`, i);
+  });
   setzen('pchinweis', `Anl. ${anlage}.2`, 'Hinweis zur Plancodierung', ph.plancodierung.hinweis);
   return stand;
 }
 
 /**
  * Was sich seit der letzten Ausgabe geändert hat – die Einträge, die die
- * nächste Ausgabe vorschlägt; leer ohne früheren Stand. Stände aus Fassungen
- * vor `ANLAGEN_OHNE_NUMMER` rechneten die Nummern der Anlagen in die
- * Prüfsumme ein – mit der Nummer des Anlagenverzeichnisses, die ihre Stelle
- * „Anl. <Nummer>.1“ des Hinweises zu den Ablaufdiagrammen festhält: Gleicht
- * der gespeicherte Wert dem so gerechneten, ist die Stelle unverändert (die
- * nächste Ausgabe speichert den Stand neu).
+ * nächste Ausgabe vorschlägt; leer ohne früheren Stand. Stände aus früheren
+ * Fassungen rechneten Nummern in die Prüfsumme ein: die der Kapitelverweise
+ * (bis Fassung 20) und davor auch die der Anlagen. Beide hält der
+ * gespeicherte Stand in seinen Stellen fest – „Kap. <Nummer>“ je Kapitel,
+ * „Anl. <Nummer>.1“ beim Hinweis zu den Ablaufdiagrammen. Gleicht der
+ * gespeicherte Wert einem so gerechneten (`FruehereRechnung`), ist die Stelle
+ * unverändert (die nächste Ausgabe speichert den Stand neu).
  */
 export function offeneAenderungen(data: AppData, project: Project, ph: Pflichtenheft): { stelle: string; text: string }[] {
   const alt = ph.stand;
   if (!alt) return [];
   const neu = pflichtenheftStand(data, project, ph);
+  const kapitel: Record<string, string> = {};
+  for (const [k, e] of Object.entries(alt)) {
+    const nummer = /^Kap\. (.+)$/.exec(e.stelle)?.[1];
+    if (k.startsWith('ab:') && nummer) kapitel[k.slice(3)] = nummer;
+  }
   const bisherigeAnlage = /^Anl\. (\d+)\.1$/.exec(alt.wfhinweis?.stelle ?? '')?.[1];
-  let bisher: Record<string, PflichtenheftStandEintrag> | null = null;
+  const rechnungen: FruehereRechnung[] = [{ kapitel, anlage: null }, ...(bisherigeAnlage ? [{ kapitel, anlage: bisherigeAnlage }] : [])];
+  const bisher: Record<string, PflichtenheftStandEintrag>[] = [];
   for (const [k, e] of Object.entries(neu)) {
     const a = alt[k];
-    if (!a || a.wert === e.wert || bisherigeAnlage === undefined) continue;
-    bisher ??= pflichtenheftStand(data, project, ph, bisherigeAnlage);
-    if (bisher[k]?.wert === a.wert) neu[k] = { ...e, wert: a.wert };
+    if (!a || a.wert === e.wert) continue;
+    for (let i = 0; i < rechnungen.length; i++) {
+      bisher[i] ??= pflichtenheftStand(data, project, ph, rechnungen[i]);
+      if (bisher[i][k]?.wert !== a.wert) continue;
+      neu[k] = { ...e, wert: a.wert };
+      break;
+    }
   }
   return aenderungenErmitteln(alt, neu);
 }
 
 /**
+ * Platz eines Eintrags in seiner Folge – zum Vergleich der Reihenfolge: der
+ * Rang (Kategorien der Plancodierung), sonst die Nummern der Stelle
+ * („Kap. 5.1“, „Anl. 7.1.2“). Ohne Rang und ohne eigene Nummer (Kategorien
+ * eines Stands vor dem Rang) keiner.
+ */
+function platzVon(k: string, e: PflichtenheftStandEintrag): number[] | null {
+  if (e.rang !== undefined) return [e.rang];
+  if (!k.startsWith('ab:') && !k.startsWith('wf:')) return null;
+  return (e.stelle.match(/\d+/g) ?? []).map(Number);
+}
+
+function platzVergleich(a: number[], b: number[]): number {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return a.length - b.length;
+}
+
+/**
+ * Kapitel, Workflows der Anlage bzw. Kategorien der Plancodierung (Vorsilbe
+ * `praefix`), die gegenüber dem früheren Stand an eine andere Stelle gerückt
+ * sind: Von den Einträgen beider Stände bleibt die längste Folge, die schon
+ * vorher so geordnet war – die übrigen sind verschoben. Eingefügte und
+ * entfallene Einträge verschieben die anderen also nicht.
+ */
+function verschobene(
+  alt: Record<string, PflichtenheftStandEintrag>,
+  neu: Record<string, PflichtenheftStandEintrag>,
+  praefix: string,
+): string[] {
+  const gemeinsam = Object.keys(neu)
+    .filter((k) => k.startsWith(praefix) && k in alt)
+    .map((k) => ({ k, vorher: platzVon(k, alt[k]), jetzt: platzVon(k, neu[k]) }))
+    .filter((x): x is { k: string; vorher: number[]; jetzt: number[] } => x.vorher !== null && x.jetzt !== null)
+    .sort((x, y) => platzVergleich(x.jetzt, y.jetzt));
+  // Längste Teilfolge, die vorher schon so geordnet war (die Listen sind kurz)
+  const laenge = gemeinsam.map(() => 1);
+  const vor = gemeinsam.map(() => -1);
+  gemeinsam.forEach((x, i) => {
+    for (let j = 0; j < i; j++) {
+      if (platzVergleich(gemeinsam[j].vorher, x.vorher) < 0 && laenge[j] + 1 > laenge[i]) {
+        laenge[i] = laenge[j] + 1;
+        vor[i] = j;
+      }
+    }
+  });
+  const bleibt = new Set<number>();
+  for (let i = laenge.indexOf(Math.max(...laenge)); i >= 0; i = vor[i]) bleibt.add(i);
+  return gemeinsam.filter((_, i) => !bleibt.has(i)).map((x) => x.k);
+}
+
+/**
  * Änderungen zwischen dem Stand der letzten Ausgabe und dem aktuellen, als
  * Einträge für den Änderungsindex – in der Reihenfolge des Dokuments, danach
- * Entfallenes.
+ * Entfallenes. Ein Kapitel, ein Workflow der Anlage oder eine Kategorie der
+ * Plancodierung an anderer Stelle gilt als Änderung („… verschoben“,
+ * `verschobene`).
  */
 export function aenderungenErmitteln(
   alt: Record<string, PflichtenheftStandEintrag>,
   neu: Record<string, PflichtenheftStandEintrag>,
 ): { stelle: string; text: string }[] {
   const art = (k: string) => k.split(':')[0];
-  const text = (k: string, e: PflichtenheftStandEintrag, wie: 'ergaenzt' | 'geaendert' | 'entfallen', vorher?: PflichtenheftStandEintrag) => {
+  const text = (
+    k: string,
+    e: PflichtenheftStandEintrag,
+    wie: 'ergaenzt' | 'geaendert' | 'verschoben' | 'entfallen',
+    vorher?: PflichtenheftStandEintrag,
+  ) => {
     const titel = e.titel.trim() || 'ohne Titel';
     switch (art(k)) {
       case 'deckblatt':
@@ -1029,6 +1122,7 @@ export function aenderungenErmitteln(
       case 'ab':
         if (wie === 'ergaenzt') return `Kapitel „${titel}“ ergänzt`;
         if (wie === 'entfallen') return `Kapitel „${titel}“ entfallen`;
+        if (wie === 'verschoben') return `Kapitel „${titel}“ verschoben`;
         return vorher && vorher.titel !== e.titel ? `„${vorher.titel}“ umbenannt in „${titel}“` : `${titel}: Text geändert`;
       case 'ap':
         return wie === 'ergaenzt' ? `${titel} eingetragen` : wie === 'entfallen' ? `${titel} entfallen` : `${titel} aktualisiert`;
@@ -1037,22 +1131,31 @@ export function aenderungenErmitteln(
           ? `Planlauf „${titel}“ aufgenommen`
           : wie === 'entfallen'
             ? `Planlauf „${titel}“ entfallen`
-            : `Planlauf „${titel}“ geändert`;
+            : wie === 'verschoben'
+              ? `Planlauf „${titel}“ verschoben`
+              : `Planlauf „${titel}“ geändert`;
       case 'pc':
         return wie === 'ergaenzt'
           ? `Plancodierung: ${titel} ergänzt`
           : wie === 'entfallen'
             ? `Plancodierung: ${titel} entfallen`
-            : `Plancodierung: ${titel} geändert`;
+            : wie === 'verschoben'
+              ? `Plancodierung: ${titel} verschoben`
+              : `Plancodierung: ${titel} geändert`;
       default:
         return `${titel} geändert`;
     }
   };
+  const verschoben = new Set(['ab:', 'wf:', 'pc:'].flatMap((praefix) => verschobene(alt, neu, praefix)));
   const ergebnis: { stelle: string; text: string }[] = [];
   for (const [k, e] of Object.entries(neu)) {
     const a = alt[k];
-    if (!a) ergebnis.push({ stelle: e.stelle, text: text(k, e, 'ergaenzt') });
-    else if (a.wert !== e.wert) ergebnis.push({ stelle: e.stelle, text: text(k, e, 'geaendert', a) });
+    if (!a) {
+      ergebnis.push({ stelle: e.stelle, text: text(k, e, 'ergaenzt') });
+      continue;
+    }
+    if (verschoben.has(k)) ergebnis.push({ stelle: e.stelle, text: text(k, e, 'verschoben') });
+    if (a.wert !== e.wert) ergebnis.push({ stelle: e.stelle, text: text(k, e, 'geaendert', a) });
   }
   for (const [k, a] of Object.entries(alt)) {
     if (!(k in neu)) ergebnis.push({ stelle: a.stelle, text: text(k, a, 'entfallen') });
