@@ -31,7 +31,7 @@ import {
   type Ausfuehrung,
   type Simulation,
 } from './simulation';
-import { feiertageMoBisFr } from './feiertage';
+import { feiertageEingetragen, feiertageMoBisFr } from './feiertage';
 import { istEingangPLM, type ID, type ISODate, type ProcessTemplateStep } from './types';
 import { tageText, tageTextDativ } from './zaehlweise';
 
@@ -61,8 +61,9 @@ export function ankerArtVon(steps: ProcessTemplateStep[]): AnkerArt {
  * Die freien Tage, mit denen der Terminrechner in den Jahren `vonJahr` bis
  * `bisJahr` rechnet: ohne Projekt (`projektTage` null) die Feiertage
  * Baden-Württembergs von Montag bis Freitag; mit Projekt dessen freie Tage und
- * dazu für jedes Jahr, in dem das Projekt keinen dieser Feiertage eingetragen
- * hat, die Baden-Württembergs – ein neues Projekt bekommt sie nur für das
+ * dazu für jedes Jahr, in dem das Projekt diese Feiertage nicht eingetragen
+ * hat (`feiertageEingetragen` – eine Pause über den Jahreswechsel zählt
+ * nicht), die Baden-Württembergs – ein neues Projekt bekommt sie nur für das
  * laufende und die zwei folgenden Jahre (`vorgabeFeiertage`), ein späterer
  * Termin läge sonst zu früh bzw. zu spät. Am Projekt ändert sich nichts.
  */
@@ -71,8 +72,7 @@ export function terminrechnerFeiertage(projektTage: ISODate[] | null, vonJahr: n
   const eingetragen = new Set(projektTage);
   const ergaenzt: ISODate[] = [];
   for (let jahr = vonJahr; jahr <= bisJahr; jahr++) {
-    const tage = feiertageMoBisFr(jahr, jahr);
-    if (!tage.some((d) => eingetragen.has(d))) ergaenzt.push(...tage);
+    if (!feiertageEingetragen(eingetragen, jahr)) ergaenzt.push(...feiertageMoBisFr(jahr, jahr).filter((d) => !eingetragen.has(d)));
   }
   return ergaenzt.length > 0 ? [...projektTage, ...ergaenzt] : projektTage;
 }
