@@ -187,7 +187,7 @@ export function PaketZuweisenDialog({
           />
         </Field>
         <div className="small muted">
-          {zuzuordnen > 0 ? `${eintraege(zuzuordnen)} werden zugeordnet.` : 'Nichts zuzuordnen.'}
+          {zuzuordnen > 0 ? `${eintraege(zuzuordnen)} ${zuzuordnen === 1 ? 'wird' : 'werden'} zugeordnet.` : 'Nichts zuzuordnen.'}
           {mitVerzeichnis > 0 ? ` Pläne gewählter Planverzeichnisse ziehen mit ihrem Verzeichnis um.` : ''}
         </div>
         {folgen > 0 ? (

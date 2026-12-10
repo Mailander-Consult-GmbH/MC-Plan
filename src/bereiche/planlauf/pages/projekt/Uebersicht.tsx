@@ -215,7 +215,7 @@ export function Uebersicht({
           titel="Planläufe"
           sub={
             filterAktiv
-              ? `${gefiltert.length} von ${massgeblich.length} Einträgen · Spaltenüberschrift klicken zum Sortieren`
+              ? `${gefiltert.length} von ${massgeblich.length} ${massgeblich.length === 1 ? 'Eintrag' : 'Einträgen'} · Spaltenüberschrift klicken zum Sortieren`
               : `${aktiv.length} laufend · ${abgeschlossen.length} abgeschlossen · Spaltenüberschrift klicken zum Sortieren`
           }
           actions={

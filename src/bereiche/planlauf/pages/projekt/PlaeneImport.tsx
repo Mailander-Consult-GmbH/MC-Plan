@@ -969,7 +969,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             ) : null}
             <div className="row-between wrap" style={{ gap: 10 }}>
               <span className="small muted">
-                {vorschau.length} Zeilen: {stands.map((s) => `${s.n} ${s.text}`).join(' · ')}
+                {vorschau.length === 1 ? '1 Zeile' : `${vorschau.length} Zeilen`}: {stands.map((s) => `${s.n} ${s.text}`).join(' · ')}
               </span>
               {anzahlRuhig > 0 ? (
                 <label className="checkbox">
