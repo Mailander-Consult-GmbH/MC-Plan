@@ -14,6 +14,9 @@
  * Pläne unter sich mit, ein mitlaufender Plan sein Verzeichnis.
  * Chronik: statt der Auswahl der Einträge Zeitraum, Planpaket, Gewerk und Art
  * (ChronikFelder) – was im Zeitraum in den Planläufen geschah (domain/chronik.ts).
+ * Terminmatrix: nur Excel – je Plan bzw. Eintrag mit aktuellem Planlauf eine
+ * Zeile, je Schritt eine Spalte mit Ist- bzw. Soll-Datum (domain/terminmatrix.ts);
+ * gewählt wird wie bei der Kurzfassung.
  */
 import { useState } from 'react';
 import {
@@ -40,9 +43,13 @@ import { DocKindIcon } from '../../components/common';
 import { Icon } from '../../../../shared/icons';
 import { CHRONIK_STIL, chronikBilden, chronikBlatt, chronikDateiname, chronikHtml } from '../../domain/chronik';
 import { ChronikFelder, chronikVorgabe, gewaehlterZeitraum, type ChronikWahl } from './ChronikFelder';
+import { terminmatrixBilden, terminmatrixBlatt, terminmatrixDateiname } from '../../domain/terminmatrix';
 
-/** Umfang des Exports: Kurz- oder Langfassung der gewählten Einträge oder die Chronik des Projekts. */
-type Umfang = ExportUmfang | 'chronik';
+/**
+ * Umfang des Exports: Kurz- oder Langfassung der gewählten Einträge, die
+ * Chronik des Projekts oder die Terminmatrix der gewählten Einträge (nur Excel).
+ */
+type Umfang = ExportUmfang | 'chronik' | 'matrix';
 
 /** Auswählbare Schlüssel einer Zeilenfolge (Klammern selbst sind nicht auswählbar). */
 const schluesselVon = (zeilen: BerichtZeile[]): ID[] =>
@@ -98,8 +105,11 @@ export function ExportDialog({
   );
 
   const gewaehlt = alleIds.filter((id) => auswahl.has(id)).length;
-  // Gesperrt wird nach dem Ergebnis, nicht nach der Zahl der Haken
-  const leer = berichtBilden(data, project, auswahl).gruppen.every((g) => g.zeilen.length === 0);
+  // Gesperrt wird nach dem Ergebnis, nicht nach der Zahl der Haken – die Terminmatrix führt nur aktuelle Planläufe
+  const leer =
+    umfang === 'matrix'
+      ? terminmatrixBilden(data, project, auswahl).zeilen.length === 0
+      : berichtBilden(data, project, auswahl).gruppen.every((g) => g.zeilen.length === 0);
 
   const umschalten = (ids: ID[], mit: ID[] = []) =>
     setAuswahl((alt) => {
@@ -125,6 +135,12 @@ export function ExportDialog({
       toast('Bitte mindestens einen Eintrag auswählen.');
       return;
     }
+    if (umfang === 'matrix') {
+      dateiLaden(xlsxErzeugen([terminmatrixBlatt(data, project, auswahl)]), `${terminmatrixDateiname(project)}.xlsx`);
+      toast('Excel-Datei wurde erzeugt.');
+      onClose();
+      return;
+    }
     const blatt =
       umfang === 'kurz'
         ? kurzBlatt(data, project, auswahl, termine)
@@ -136,6 +152,8 @@ export function ExportDialog({
   };
 
   const alsPdf = () => {
+    // Die Terminmatrix gibt es nur als Excel
+    if (umfang === 'matrix') return;
     if (umfang === 'chronik') {
       if (chronikLeer) return;
       druckeHtml(chronikDateiname(project, chronik.zeitraum), chronikHtml(data, project, chronik, chronikWahl.filter), EXPORT_STIL + CHRONIK_STIL);
@@ -192,7 +210,13 @@ export function ExportDialog({
           <button type="button" className="btn" onClick={onClose}>
             Abbrechen
           </button>
-          <button type="button" className="btn btn-outline" onClick={alsPdf} disabled={umfang === 'chronik' ? chronikLeer : leer}>
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={alsPdf}
+            disabled={umfang === 'matrix' || (umfang === 'chronik' ? chronikLeer : leer)}
+            title={umfang === 'matrix' ? 'Die Terminmatrix gibt es nur als Excel.' : undefined}
+          >
             <Icon name="export" size={14} /> PDF
           </button>
           <button type="button" className="btn btn-primary" onClick={alsExcel} disabled={umfang === 'chronik' ? chronikLeer : leer}>
@@ -207,14 +231,34 @@ export function ExportDialog({
             value={umfang}
             onChange={setUmfang}
             options={[
-              { value: 'kurz', label: 'Kurzfassung' },
-              { value: 'lang', label: 'Langfassung' },
+              // Schmal (unter 640 px) „Kurz“ und „Lang“ – so passen die vier Segmente bei 400 px nebeneinander
+              {
+                value: 'kurz',
+                label: (
+                  <>
+                    <span className="max-sm:hidden">Kurzfassung</span>
+                    <span className="sm:hidden">Kurz</span>
+                  </>
+                ),
+              },
+              {
+                value: 'lang',
+                label: (
+                  <>
+                    <span className="max-sm:hidden">Langfassung</span>
+                    <span className="sm:hidden">Lang</span>
+                  </>
+                ),
+              },
               { value: 'chronik', label: 'Chronik' },
+              { value: 'matrix', label: 'Terminmatrix' },
             ]}
           />
           <span className="hint">
             {umfang === 'chronik'
               ? 'Was im Zeitraum in den Planläufen des Projekts geschah – Erledigungen, Nachreichungen und Rücksprünge, E-Mails und Mahnungen, Terminänderungen sowie Start und Ende von Planläufen –, Tag für Tag, ohne Stand und Verzug. Etwa für den Wochen- oder Monatsbericht.'
+              : umfang === 'matrix'
+              ? 'Nur Excel: je Plan bzw. Eintrag mit aktuellem Planlauf eine Zeile mit Planpaket, Plancode, Index/Ausgabe, Titel und Gewerk, je Schritt eine Spalte – erledigte Schritte mit dem Ist-Datum, offene mit dem Soll-Datum „(Soll)“, übersprungene leer. Gleichnamige Schritte teilen eine Spalte; abgebrochene Planläufe fehlen, mitlaufende Pläne zeigen die Termine ihres Verzeichnisses.'
               : umfang === 'kurz'
               ? 'Als PDF genau die Angaben des Reiters „Planläufe“ wie im Programm: Aktueller Stand, Nächster Schritt, Zuständig, Fortschritt und Status, dazu die Bemerkung der Einträge als „Maßnahmen“, sofern eine eingetragen ist. In Excel die Spalten Planpaket, Plancode, Index/Ausgabe, Titel, Gewerk, Aktueller Stand, Datum, Nächster Schritt, Frist, Zuständig, Fortschritt, Status und Maßnahmen; abgeschlossene Planläufe grün und abgebrochene grau gesondert am Ende.'
               : 'Je Planlauf alle bereits durchlaufenen und alle ausstehenden Schritte mit Durchlauf, Verantwortlichen, Seite, Eingang, Soll, Ist und Verzug – frühere Durchläufe als eigene Zeilen, gegliedert nach Planpaketen.'}

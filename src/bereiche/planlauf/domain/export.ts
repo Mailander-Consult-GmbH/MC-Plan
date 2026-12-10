@@ -442,9 +442,10 @@ const gruppenTitel = (g: BerichtGruppe) =>
 
 /**
  * Gestaltung der Excel-Kurzfassung – Hausfarbe, Grün für Abgeschlossenes, Grau
- * für Abgebrochenes; Verzug ggü. Basis rot, ein Vorsprung grün.
+ * für Abgebrochenes; Verzug ggü. Basis rot, ein Vorsprung grün. Die Terminmatrix
+ * (domain/terminmatrix.ts) nimmt dieselbe.
  */
-const EXCEL = {
+export const EXCEL = {
   titel: { fett: true, groesse: 14, farbe: '24456E' },
   stand: { kursiv: true, groesse: 10 },
   kopf: { fett: true, farbe: 'FFFFFF', fuellung: '24456E', rahmen: true, zentriert: true },
@@ -460,7 +461,7 @@ const EXCEL = {
 } satisfies Record<string, Stil>;
 
 /** Projekt im Kopf (A1) – mit Projektnummer, wie der Kopf der PDF-Fassung. */
-function projektKopf(project: Project): string {
+export function projektKopf(project: Project): string {
   return `Projekt: ${[project.nummer.trim(), project.name.trim()].filter(Boolean).join(' · ')}`;
 }
 
@@ -610,7 +611,7 @@ export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>, te
 }
 
 /** Planpaket einer Zeile – bei Plänen eines Verzeichnisses das Paket des Verzeichnisses. */
-function paketDerZeile(data: AppData, zeile: BerichtZeile): PlanDocument | undefined {
+export function paketDerZeile(data: AppData, zeile: BerichtZeile): PlanDocument | undefined {
   const doc = zeile.art === 'lauf' ? zeile.eintrag.doc : zeile.art === 'mitlaufend' ? zeile.plan : zeile.verzeichnis;
   if (!doc) return undefined;
   const eltern = doc.kind === 'plan' && doc.parentId ? data.documents.find((d) => d.id === doc.parentId) : undefined;
