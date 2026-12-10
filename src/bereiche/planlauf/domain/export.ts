@@ -29,7 +29,8 @@
  * Auf Wunsch (`KURZ_TERMINE`, Kästchen im Dialog) führt die Kurzfassung in
  * beiden Fassungen vor „Status“ die Termine des Planlaufs – „Freigabe
  * voraussichtlich“, „Ende voraussichtlich“ und „Verzug ggü. Basis“ aus seinem
- * Terminnachweis (`laufTermineImProjekt`), ebenfalls allein über `zeilenWerte`.
+ * Terminnachweis (`laufTermineImProjekt`), ebenfalls allein über `zeilenWerte`;
+ * ebenso auf Wunsch die Freigabe-Nr. des Planlaufs (`freigabeNummer`).
  */
 import { formatDate, today, type ISODate } from '../../../shared/dates';
 import { iconSvg } from '../../../shared/icons';
@@ -44,6 +45,7 @@ import {
   pfad,
   seiteFuerSchritt,
 } from './engine';
+import { freigabeNummer } from './email';
 import { laufTermineImProjekt, type LaufTermine } from './nachweis';
 import { basisVerzugText, relativText, tage, tageEinheit, verzugBisHeute, vorlaufVon, zeitrahmen, type Vorlauf } from './zaehlweise';
 import {
@@ -94,15 +96,20 @@ export const UMFANG_LABEL: Record<ExportUmfang, string> = {
 
 /**
  * Termine, die die Kurzfassung auf Wunsch führt (Kästchen im Dialog
- * „Planläufe exportieren“) – in dieser Reihenfolge vor „Status“.
+ * „Planläufe exportieren“) – in dieser Reihenfolge vor „Status“; dazu die
+ * Freigabe-Nr. des Planlaufs (`freigabeNummer`, domain/email.ts).
  */
-export type KurzTermin = 'freigabe' | 'ende' | 'verzug';
+export type KurzTermin = 'freigabe' | 'ende' | 'verzug' | 'freigabeNr';
 
 export const KURZ_TERMINE: { id: KurzTermin; label: string }[] = [
   { id: 'freigabe', label: 'Freigabe voraussichtlich' },
   { id: 'ende', label: 'Ende voraussichtlich' },
   { id: 'verzug', label: 'Verzug ggü. Basis' },
+  { id: 'freigabeNr', label: 'Freigabe-Nr.' },
 ];
+
+/** Ob unter den gewählten Spalten ein Termin aus dem Terminnachweis ist (nicht nur die Freigabe-Nr.). */
+const mitTerminnachweis = (spalten: readonly { id: KurzTermin }[]) => spalten.some((t) => t.id !== 'freigabeNr');
 
 /** Die gewählten Termine in der festen Reihenfolge von `KURZ_TERMINE`. */
 const termineGeordnet = (termine: readonly KurzTermin[]) => KURZ_TERMINE.filter((t) => termine.includes(t.id));
@@ -273,6 +280,11 @@ interface ZeilenWerte {
    * führt, und nur an Planläufen, die nicht abgebrochen sind; sonst null.
    */
   termine: TerminWerte | null;
+  /**
+   * Freigabe-Nr. des Planlaufs (`freigabeNummer`) – auch an einem abgebrochenen
+   * Lauf, wenn sie erteilt war; leer ohne Nummer und an Zeilen ohne eigenen Lauf.
+   */
+  freigabeNr: string;
 }
 
 /** Freigabe bzw. Ende: Datum (null ohne) und „erteilt“ bzw. „abgeschlossen“ – leer, solange es voraussichtlich ist. */
@@ -341,6 +353,7 @@ function zeilenWerte(
       // Eine Verzeichnisklammer läuft selbst nicht und fehlt in Excel – „Maßnahmen“ nur an Einträgen mit Planlauf
       massnahmen: '',
       termine: null,
+      freigabeNr: '',
     };
   }
   if (zeile.art === 'mitlaufend') {
@@ -362,6 +375,7 @@ function zeilenWerte(
       farbe: '',
       massnahmen: p.bemerkung.trim(),
       termine: null,
+      freigabeNr: '',
     };
   }
   const { run, doc } = zeile.eintrag;
@@ -403,6 +417,7 @@ function zeilenWerte(
     massnahmen: abgebrochen ? '' : (doc?.bemerkung ?? '').trim(),
     // Ein abgebrochener Lauf hat kein Ende und keinen Verzug mehr
     termine: termineVon && !abgebrochen ? terminWerte(termineVon(run)) : null,
+    freigabeNr: freigabeNummer(run) ?? '',
   };
 }
 
@@ -427,9 +442,10 @@ const gruppenTitel = (g: BerichtGruppe) =>
 
 /**
  * Gestaltung der Excel-Kurzfassung – Hausfarbe, Grün für Abgeschlossenes, Grau
- * für Abgebrochenes; Verzug ggü. Basis rot, ein Vorsprung grün.
+ * für Abgebrochenes; Verzug ggü. Basis rot, ein Vorsprung grün. Die Terminmatrix
+ * (domain/terminmatrix.ts) nimmt dieselbe.
  */
-const EXCEL = {
+export const EXCEL = {
   titel: { fett: true, groesse: 14, farbe: '24456E' },
   stand: { kursiv: true, groesse: 10 },
   kopf: { fett: true, farbe: 'FFFFFF', fuellung: '24456E', rahmen: true, zentriert: true },
@@ -445,7 +461,7 @@ const EXCEL = {
 } satisfies Record<string, Stil>;
 
 /** Projekt im Kopf (A1) – mit Projektnummer, wie der Kopf der PDF-Fassung. */
-function projektKopf(project: Project): string {
+export function projektKopf(project: Project): string {
   return `Projekt: ${[project.nummer.trim(), project.name.trim()].filter(Boolean).join(' · ')}`;
 }
 
@@ -476,13 +492,13 @@ const KURZ_KOPF = [
  * Eintrags – wie im PDF. Verzeichnisklammern laufen selbst nicht und fehlen – ihre Pläne stehen mit
  * eigenem Lauf in der Liste. Die gewählten `termine` stehen vor „Status“:
  * Freigabe und Ende als Excel-Daten (voraussichtliche kursiv, das sagt A2),
- * der Verzug als Text in der Zählweise des Projekts.
+ * der Verzug als Text in der Zählweise des Projekts, die Freigabe-Nr. als Text.
  */
 export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>, termine: readonly KurzTermin[] = []): Blatt {
   const vorlauf = vorlaufVon(project);
   const bericht = berichtBilden(data, project, auswahl);
   const terminSpalten = termineGeordnet(termine);
-  const termineVon = terminSpalten.length > 0 ? laufTermineImProjekt(data, project.id) : undefined;
+  const termineVon = mitTerminnachweis(terminSpalten) ? laufTermineImProjekt(data, project.id) : undefined;
   // Die Terminspalten stehen vor „Status“ – wie im PDF
   const vorStatus = KURZ_KOPF.indexOf('Status');
   const kopf = [...KURZ_KOPF.slice(0, vorStatus), ...terminSpalten.map((t) => t.label), ...KURZ_KOPF.slice(vorStatus)];
@@ -530,6 +546,7 @@ export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>, te
       /** Freigabe bzw. Ende als Excel-Datum – voraussichtlich kursiv. */
       const terminDatum = (d: TerminDatum | undefined) => zelle(d?.datum, d?.datum && !d.zusatz ? { ...grund, kursiv: true } : grund, true);
       const terminZellen = terminSpalten.map(({ id }): Zelle => {
+        if (id === 'freigabeNr') return zelle(w.freigabeNr);
         const t = w.termine;
         if (id !== 'verzug') return terminDatum(t?.[id]);
         if (!t || t.verzug === null) return zelle('');
@@ -558,7 +575,7 @@ export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>, te
   }
 
   const letzte = spalte(kopf.length - 1);
-  const mitDatum = terminSpalten.some((t) => t.id !== 'verzug');
+  const mitDatum = terminSpalten.some((t) => t.id === 'freigabe' || t.id === 'ende');
   const zeilen: Zelle[][] = [
     [{ wert: projektKopf(project), stil: EXCEL.titel }],
     [{ wert: `Stand: ${formatDate(today())}${mitDatum ? ' · Freigabe und Ende kursiv: voraussichtlich' : ''}`, stil: EXCEL.stand }],
@@ -584,7 +601,7 @@ export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>, te
     kopfzeileFett: false,
     spaltenbreiten: [
       28, 28, 14, 44, 10, 36, 12, 36, 12, 34, 11,
-      ...terminSpalten.map((t) => (t.id === 'verzug' ? 22 : 14)),
+      ...terminSpalten.map((t) => (t.id === 'verzug' ? 22 : t.id === 'freigabeNr' ? 18 : 14)),
       24, 40,
     ],
     zusammenfassen,
@@ -594,7 +611,7 @@ export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>, te
 }
 
 /** Planpaket einer Zeile – bei Plänen eines Verzeichnisses das Paket des Verzeichnisses. */
-function paketDerZeile(data: AppData, zeile: BerichtZeile): PlanDocument | undefined {
+export function paketDerZeile(data: AppData, zeile: BerichtZeile): PlanDocument | undefined {
   const doc = zeile.art === 'lauf' ? zeile.eintrag.doc : zeile.art === 'mitlaufend' ? zeile.plan : zeile.verzeichnis;
   if (!doc) return undefined;
   const eltern = doc.kind === 'plan' && doc.parentId ? data.documents.find((d) => d.id === doc.parentId) : undefined;
@@ -966,11 +983,11 @@ function bezeichnung(w: ZeilenWerte, fett = true): string {
  * Kurzfassung als HTML-Tabelle – wie die Tabelle im Reiter „Planläufe“; die
  * Spalte „Maßnahmen“ (Bemerkung des Eintrags) nur, wenn ein Eintrag eine hat,
  * die gewählten `termine` vor „Status“ (an Paket-, Klammer- und mitlaufenden
- * Zeilen leer, an abgebrochenen Läufen „–“).
+ * Zeilen leer, an abgebrochenen Läufen „–“ – außer einer erteilten Freigabe-Nr.).
  */
 function kurzHtml(data: AppData, project: Project, bericht: Bericht, termine: readonly KurzTermin[]): string {
   const terminSpalten = termineGeordnet(termine);
-  const termineVon = terminSpalten.length > 0 ? laufTermineImProjekt(data, project.id) : undefined;
+  const termineVon = mitTerminnachweis(terminSpalten) ? laufTermineImProjekt(data, project.id) : undefined;
   const werte = new Map(
     bericht.gruppen.flatMap((g) => g.zeilen.map((z) => [z, zeilenWerte(data, project, z, termineVon)] as const)),
   );
@@ -980,10 +997,14 @@ function kurzHtml(data: AppData, project: Project, bericht: Bericht, termine: re
   const massnahmen = (text: string) => (mitMassnahmen ? `<td class="klein massnahmen">${mehrzeiligerText(text)}</td>` : '');
   /** Leere Terminzellen (Paket-, Klammer- und mitlaufende Zeilen). */
   const ohneTermine = terminSpalten.map(() => '<td></td>').join('');
-  /** Terminzellen eines Planlaufs – Datum mit „erteilt“ bzw. „abgeschlossen“, der Verzug rot bzw. grün. */
+  /**
+   * Terminzellen eines Planlaufs – Datum mit „erteilt“ bzw. „abgeschlossen“, der Verzug rot bzw. grün,
+   * die Freigabe-Nr. als Text (auch an einem abgebrochenen Lauf).
+   */
   const terminZellen = (w: ZeilenWerte) =>
     terminSpalten
       .map(({ id }) => {
+        if (id === 'freigabeNr') return w.freigabeNr ? `<td class="klein">${html(w.freigabeNr)}</td>` : '<td class="klein grau">–</td>';
         const t = w.termine;
         if (!t) return '<td class="klein grau">–</td>';
         if (id === 'verzug') {

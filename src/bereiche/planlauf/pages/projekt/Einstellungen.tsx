@@ -74,8 +74,8 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
           <div className="form-grid">
             {/* Die Vorlaufzeit zählt wie die Fristen in Arbeitstagen (zaehlweise.vorlaufVon) */}
             <Field
-              label={`Vorlaufzeit „fällig“ (${tageEinheit()})`}
-              hint="Ein anstehender Schritt gilt als „fällig“, sobald bis zu seinem Soll höchstens so viele Arbeitstage bleiben."
+              label={`Vorlaufzeit „Demnächst fällig“ (${tageEinheit()})`}
+              hint="Ein anstehender Schritt gilt als „demnächst fällig“, sobald bis zu seinem Soll höchstens so viele Arbeitstage bleiben."
             >
               <TextInput
                 value={String(s.erinnerungVorlaufTage)}

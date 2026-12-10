@@ -22,6 +22,7 @@ import {
   type PlanRun,
   type ProcessTemplate,
   type ProcessTemplateStep,
+  type Project,
   type ProtokollEintrag,
   type RunStep,
   type StandardRolle,
@@ -1083,6 +1084,8 @@ function migriere(daten: AppData): AppData {
   // Fassung 21 – C: Vorlage Freigabe erteilt – nennt den Tag der Freigabe ({{freigabe.datum}}) statt {{heute}},
   // nur bei unverändertem Text der Fassung 20 (FE-12)
   gehoben = vorlageFreigabeFassung21(gehoben);
+  // Fassung 21 – D2: Projektstatus entfällt (GF-5)
+  gehoben = ohneProjektstatus(gehoben);
   return gehoben;
 }
 
@@ -1112,6 +1115,26 @@ function basisplanAbEingangSollFassung21(daten: AppData, einmal: boolean): AppDa
     return { ...r, basis };
   });
   return geaendert ? { ...daten, runs } : daten;
+}
+
+/**
+ * Fassung 21: Einen Projektstatus („Aktiv“, „Pausiert“, „Abgeschlossen“) gibt
+ * es im Planlaufmanagement nicht mehr – das Feld `status` entfällt an den
+ * Projekten, auch in eingespielten Sicherungen früherer Fassungen (sie laufen
+ * über `aufbereiten` hierher). Ein abgeschlossenes Projekt wird archiviert;
+ * umgestellt wird dabei nichts. Idempotent: Ohne das Feld bleibt der Bestand
+ * unverändert (dieselben Objekte).
+ */
+function ohneProjektstatus(daten: AppData): AppData {
+  if (!daten.projects.some((p) => 'status' in p)) return daten;
+  return {
+    ...daten,
+    projects: daten.projects.map((p) => {
+      if (!('status' in p)) return p;
+      const { status: _entfaellt, ...rest } = p as Project & { status?: unknown };
+      return rest;
+    }),
+  };
 }
 
 /** Wege einer vorbereiteten E-Mail – andere Einträge in `erinnerungen` waren Vermerke (Fassung 19). */

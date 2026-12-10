@@ -20,6 +20,7 @@ import {
   type Verlauf,
   type Zweigverlauf,
 } from './ablauf';
+import { anEigenePerson } from './mailRegeln';
 import { prognose } from './simulation';
 import { tage, vorlaufVon, type Vorlauf } from './zaehlweise';
 import {
@@ -56,7 +57,7 @@ export type Ampel = 'erledigt' | 'ueberfaellig' | 'faellig' | 'geplant' | 'neutr
 export const AMPEL_LABEL: Record<Ampel, string> = {
   erledigt: 'Erledigt',
   ueberfaellig: 'Überfällig',
-  faellig: 'Fällig',
+  faellig: 'Demnächst fällig',
   geplant: 'Im Plan',
   neutral: 'Ohne Termin',
 };
@@ -450,13 +451,14 @@ export function offeneFristen(data: AppData, projectIds?: ID[]): FristEintrag[] 
 }
 
 /**
- * Anstehende Schritte im eigenen Verantwortungsbereich (Rolle des Bearbeiters)
- * – alle, die gerade an der Reihe sind, nicht dagegen Schritte, die erst später
- * an die Reihe kommen.
+ * Anstehende Schritte, die bei der eigenen Person liegen – nach derselben Regel
+ * wie das Erinnern (`anEigenePerson`, domain/mailRegeln.ts): der eigene Kontakt,
+ * ohne Person die Funktion Planlaufmanagement. Ein selbst übernommener Schritt
+ * steht also dabei, ein an jemand anderen abgegebener nicht. Alle, die gerade
+ * an der Reihe sind, nicht dagegen Schritte, die erst später an die Reihe kommen.
  */
 export function eigeneTodos(data: AppData, projectIds?: ID[]): FristEintrag[] {
-  const rolle = EIGENE_ROLLE.toLowerCase();
-  return offeneFristen(data, projectIds).filter((f) => f.step.roleName.trim().toLowerCase() === rolle);
+  return offeneFristen(data, projectIds).filter((f) => anEigenePerson(data.contacts, f.step.contactId, f.step.roleName));
 }
 
 /**

@@ -149,7 +149,6 @@ function neuesProjekt(
     gNummer: werte.gNummer ?? '',
     stammdaten: leereStammdaten(),
     name: werte.name || 'Ohne Bezeichnung',
-    status: 'aktiv',
     markiert: true,
     beschreibung: werte.beschreibung,
     settings: {

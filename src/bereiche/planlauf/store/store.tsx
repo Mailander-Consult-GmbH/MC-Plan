@@ -50,6 +50,7 @@ import {
   paketAnlegen,
   paketZuweisen,
   projektLoeschen,
+  sollVorgeben,
   standardFunktionAendern,
   type AbschlussErgebnis,
   type EintragsPatch,
@@ -273,6 +274,12 @@ interface StoreValue {
    * auf dem angezeigten Stand – Grundlage für Meldung und „E-Mail senden“).
    */
   schritteAbschliessen: (eintraege: SchrittAbschluss[]) => AbschlussErgebnis[];
+  /**
+   * „Soll vorgeben …“ der Fristenliste: ein Soll von Hand (freiwillig mit Grund)
+   * für mehrere offene Schritte in einem Schritt (`sollVorgeben`). Liefert die
+   * Zahl der geänderten Schritte.
+   */
+  schritteSollVorgeben: (schritte: { runId: ID; stepId: ID }[], datum: ISODate, grund: string) => number;
   /** Öffnet einen erledigten Schritt wieder (Korrektur bzw. erneute Bearbeitung ab `eingang`). */
   wiederOeffnen: (runId: ID, stepId: ID, modus?: WiederOeffnenArt, eingang?: ISODate) => Abschluss | null;
   /** Fügt einen Schritt in den laufenden Lauf ein (ID des neuen Schritts vorher erzeugen). */
@@ -884,6 +891,12 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
       mitErgebnis((d, v) => {
         const { daten, ergebnisse } = abschluesseAnwenden(d, eintraege, v);
         return { daten, ergebnis: ergebnisse };
+      }),
+
+    schritteSollVorgeben: (schritte, datum, grund) =>
+      mitErgebnis((d) => {
+        const { daten, geaendert } = sollVorgeben(d, schritte, datum, grund);
+        return { daten, ergebnis: geaendert };
       }),
 
     wiederOeffnen: (runId, stepId, modus, eingang) =>

@@ -15,26 +15,14 @@ import {
   useSucheOhneTreffer,
 } from '../../../gemeinsam/ProjektBereiche';
 import { vorgabeFeiertage } from '../domain/feiertage';
-import { leereStammdaten, type Project, type ProjectStatus } from '../domain/types';
+import { leereStammdaten, type Project } from '../domain/types';
 import type { Route } from '../lib/router';
 import { useStore } from '../store/store';
 import { nachProjektnummer } from './Dashboard';
 import { today } from '../../../shared/dates';
 import { useToast } from '../../../shared/toast';
-import { Badge, Card, EmptyState, Field, Modal, Search, Select, TextArea, TextInput } from '../../../shared/ui';
+import { Card, EmptyState, Field, Modal, Search, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
-
-const STATUS_OPTIONEN = [
-  { value: 'aktiv', label: 'Aktiv' },
-  { value: 'pausiert', label: 'Pausiert' },
-  { value: 'abgeschlossen', label: 'Abgeschlossen' },
-];
-
-const STATUS_TON: Record<ProjectStatus, '' | 'green' | 'orange'> = {
-  aktiv: 'green',
-  pausiert: 'orange',
-  abgeschlossen: '',
-};
 
 export function Projekte({ navigate }: { navigate: (r: Route) => void }) {
   const { data, toggleMarkiert, ladeZustand } = useStore();
@@ -71,7 +59,6 @@ export function Projekte({ navigate }: { navigate: (r: Route) => void }) {
               ) : null}
             </div>
             <span className="row" style={{ gap: 6 }}>
-              <Badge ton={STATUS_TON[p.status]}>{STATUS_OPTIONEN.find((s) => s.value === p.status)?.label}</Badge>
               <span
                 role="button"
                 tabIndex={0}
@@ -166,7 +153,6 @@ export function ProjektDialog({
     nummer: project?.nummer ?? '',
     gNummer: project?.gNummer ?? '',
     name: project?.name ?? '',
-    status: project?.status ?? ('aktiv' as ProjectStatus),
     markiert: project?.markiert ?? true,
     beschreibung: project?.beschreibung ?? '',
   });
@@ -239,9 +225,6 @@ export function ProjektDialog({
         </Field>
         <Field label="G-Nummer">
           <TextInput value={form.gNummer} onChange={(v) => set('gNummer', v)} placeholder="G.011606148" />
-        </Field>
-        <Field label="Status">
-          <Select value={form.status} onChange={(v) => set('status', v as ProjectStatus)} options={STATUS_OPTIONEN} />
         </Field>
         <Field label="Projektname" full>
           <TextInput value={form.name} onChange={(v) => set('name', v)} placeholder="Neubau …" />

@@ -682,7 +682,6 @@ export function seedData(): AppData {
     nummer: '2026-014',
     gNummer: 'G.011604711',
     name: 'Ausbaustrecke Nordkreuz',
-    status: 'aktiv',
     markiert: true,
     beschreibung: 'Streckenausbau mit Anpassung von Oberleitung, LST und Verkehrsanlagen.',
     stammdaten: {

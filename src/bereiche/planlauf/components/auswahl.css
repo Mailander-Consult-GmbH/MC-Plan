@@ -191,7 +191,7 @@
   padding-right: 0;
 }
 
-/* Planlaufliste im Reiter „Planläufe“: Ziel der Kacheln „Fällige/Überfällige Planläufe“ */
+/* Planlaufliste im Reiter „Planläufe“: Ziel der Kacheln „Demnächst fällige Planläufe“ und „Überfällige Planläufe“ */
 .pll-anker { scroll-margin-top: 16px; }
 
 @media (max-width: 640px) {

@@ -5,8 +5,9 @@
  * Zwischenergebnissen. Die Rechnung selbst steht in domain/terminrechner.ts
  * und läuft über die Simulation des Planlaufs; diese Seite schreibt nichts in
  * den Bestand. Fristen zählen in Arbeitstagen: mit Projekt ohne dessen freie
- * Tage, ohne Projekt ohne die gesetzlichen Feiertage Baden-Württembergs
- * (domain/feiertage.ts).
+ * Tage (in Jahren, für die das Projekt keine Feiertage eingetragen hat, ohne
+ * die Baden-Württembergs), ohne Projekt ohne die gesetzlichen Feiertage
+ * Baden-Württembergs (`terminrechnerFeiertage`).
  */
 import { useMemo, useState } from 'react';
 import { istArbeitstag, today } from '../../../shared/dates';
@@ -27,13 +28,14 @@ import {
   planerstellungKnappText,
   terminBerechnen,
   terminDruckHtml,
+  terminrechnerFeiertage,
   zweigKennung,
   type Richtung,
   type TerminZeile,
   type TerminrechnerEingabe,
   type TerminrechnerErgebnis,
 } from '../domain/terminrechner';
-import { feiertageMoBisFr, jahrVon } from '../domain/feiertage';
+import { jahrVon } from '../domain/feiertage';
 import type { ID, ProcessTemplate, ProcessTemplateStep } from '../domain/types';
 import { tageText, tageTextDativ } from '../domain/zaehlweise';
 import { useStore } from '../store/store';
@@ -53,13 +55,14 @@ export function Terminrechner() {
 
   const projekt = data.projects.find((p) => p.id === projektId);
   const heute = today();
-  // Ohne Projekt: Feiertage der Jahre um heute und um das eingegebene Datum – weit genug für jeden Workflow
+  // Feiertage Baden-Württembergs für die Jahre um heute und um das eingegebene Datum – weit genug für
+  // jeden Workflow; mit Projekt nur für die Jahre, in denen es keine Feiertage eingetragen hat
   const jahrHeute = jahrVon(heute);
   const jahrDatum = /^\d{4}-/.test(datum) ? jahrVon(datum) : jahrHeute;
   const vonJahr = Math.max(Math.min(jahrHeute, jahrDatum) - 2, jahrDatum - 10);
   const bisJahr = Math.min(Math.max(jahrHeute, jahrDatum) + 2, jahrDatum + 10);
-  const feiertageOhneProjekt = useMemo(() => feiertageMoBisFr(vonJahr, bisJahr), [vonJahr, bisJahr]);
-  const feiertage = projekt ? projekt.settings.feiertage : feiertageOhneProjekt;
+  const projektTage = projekt ? projekt.settings.feiertage : null;
+  const feiertage = useMemo(() => terminrechnerFeiertage(projektTage, vonJahr, bisJahr), [projektTage, vonJahr, bisJahr]);
   const workflows = data.templates.filter((t) => t.projectId === null || (projekt && t.projectId === projekt.id));
   const template: ProcessTemplate | undefined = workflows.find((t) => t.id === templateId) ?? workflows[0];
   const steps = template?.steps ?? KEINE_SCHRITTE;
@@ -93,14 +96,13 @@ export function Terminrechner() {
       : ankerArt === 'uebergabe'
         ? 'Eingang der Planung (Übergabe)'
         : 'Start des Planlaufs';
+  // Mit Zielschritt nennt der Hinweis ihn – wie das Datumsfeld darunter bzw. das Ergebnis
   const hinweisRichtung =
     richtung === 'rueckwaerts'
-      ? ankerArt === 'uebergabe'
-        ? 'Termin auf der Baustelle → späteste Übergabe des Planers'
-        : 'Termin auf der Baustelle → spätester Start des Planlaufs'
-      : ankerArt === 'uebergabe'
-        ? 'Eingang der Planung → Ende des Planlaufs'
-        : 'Start des Planlaufs → Ende des Planlaufs';
+      ? `${ziel ? `Termin für „${zielName}“` : 'Termin auf der Baustelle'} → ${
+          ankerArt === 'uebergabe' ? 'späteste Übergabe des Planers' : 'spätester Start des Planlaufs'
+        }`
+      : `${ankerArt === 'uebergabe' ? 'Eingang der Planung' : 'Start des Planlaufs'} → ${endeLabel(zielName)}`;
   const keinArbeitstag = Boolean(datum) && !istArbeitstag(datum, feiertage);
 
   const drucken = () => {
@@ -136,9 +138,9 @@ export function Terminrechner() {
                   hint={
                     !projekt
                       ? 'Ohne Projekt: Fristen in Arbeitstagen (Mo–Fr), Feiertage Baden-Württemberg arbeitsfrei'
-                      : feiertage.length > 0
-                        ? `Fristen in Arbeitstagen (Mo–Fr); ${feiertage.length} ${feiertage.length === 1 ? 'Feiertag bzw. freier Tag' : 'Feiertage und freie Tage'} des Projekts werden übersprungen.`
-                        : 'Fristen in Arbeitstagen (Mo–Fr); das Projekt hat keine Feiertage eingetragen.'
+                      : projekt.settings.feiertage.length > 0
+                        ? `Fristen in Arbeitstagen (Mo–Fr); ${projekt.settings.feiertage.length} ${projekt.settings.feiertage.length === 1 ? 'Feiertag bzw. freier Tag' : 'Feiertage und freie Tage'} des Projekts werden übersprungen.`
+                        : 'Fristen in Arbeitstagen (Mo–Fr); das Projekt hat keine Feiertage eingetragen – Feiertage Baden-Württemberg arbeitsfrei.'
                   }
                 >
                   <Select

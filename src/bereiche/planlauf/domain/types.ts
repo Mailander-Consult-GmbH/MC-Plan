@@ -40,7 +40,10 @@ export type ISODate = string;
  * rechnen ab dem Eingang Soll (`basisplanAbEingangSollFassung21`).
  * „Freigabe erteilt“ mit unverändertem Text der Fassung 20 nennt
  * den Tag der Freigabe ({{freigabe.datum}}) statt {{heute}}
- * (`vorlageFreigabeFassung21` in store/storage.ts).
+ * (`vorlageFreigabeFassung21` in store/storage.ts). Der Projektstatus
+ * („Aktiv“, „Pausiert“, „Abgeschlossen“) entfällt – `ohneProjektstatus` in
+ * store/storage.ts nimmt das Feld `status` aus den Projekten, auch aus
+ * eingespielten älteren Sicherungen.
  */
 export const DATEN_VERSION = 21;
 
@@ -120,8 +123,11 @@ export function istEingangPLM(schrittName: string): boolean {
 /* Projekt                                                             */
 /* ------------------------------------------------------------------ */
 
-export type ProjectStatus = 'aktiv' | 'pausiert' | 'abgeschlossen';
-
+/**
+ * Ein Projekt des Planlaufmanagements. Einen Projektstatus („Aktiv“,
+ * „Pausiert“, „Abgeschlossen“) gibt es seit Fassung 21 nicht mehr – ein
+ * erledigtes Projekt wird archiviert (`ArchivKnopf`, Projektregister).
+ */
 export interface Project {
   id: ID;
   /** Projektnummer von Mailänder Consult (z. B. „K2525“). */
@@ -132,7 +138,6 @@ export interface Project {
    */
   gNummer: string;
   name: string;
-  status: ProjectStatus;
   /** Markierte Projekte erscheinen in der Übersicht und in der Seitenleiste. */
   markiert: boolean;
   beschreibung: string;
@@ -379,7 +384,7 @@ export interface Pflichtenheft {
 }
 
 export interface ProjectSettings {
-  /** Vorlaufzeit in Tagen, ab der eine Frist als "fällig" gemeldet wird. */
+  /** Vorlaufzeit in Tagen, ab der eine Frist als „demnächst fällig“ gemeldet wird. */
   erinnerungVorlaufTage: number;
   /**
    * Fristen in Arbeitstagen (Mo–Fr) rechnen – seit Fassung 20 stets wahr: Die
