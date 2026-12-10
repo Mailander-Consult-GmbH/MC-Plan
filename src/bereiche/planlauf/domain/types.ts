@@ -36,8 +36,10 @@ export type ISODate = string;
  * (`PflichtenheftAbschnitt.schluessel`), Kapitelverweise als Platzhalter und
  * die berichtigten Sätze der Vorlagen, wo sie noch unverändert stehen
  * (`pflichtenheftFassung20` in domain/pflichtenheft.ts).
+ * Fassung 21: Basispläne mit einem Eingang Soll vor dem Start ihres Laufs
+ * rechnen ab dem Eingang Soll (`basisplanAbEingangSollFassung21`).
  */
-export const DATEN_VERSION = 20;
+export const DATEN_VERSION = 21;
 
 /**
  * Fassung der mitgelieferten Stammdaten (Funktionen und Standard-Prozess-
@@ -957,9 +959,9 @@ export interface PlanRun {
    * Der Lauf gehört zu einem Projekt, das bis Fassung 20 in Kalendertagen
    * rechnete (gesetzt von `arbeitstageFassung20` in store/storage.ts; in der
    * Oberfläche nicht zu sehen): Das festgehaltene Soll erledigter Schritte und
-   * früherer Durchläufe kann in Kalendertagen stehen – der Terminnachweis nennt
-   * dann im Posten „Kalender geändert“ die Zählweise (`kalenderZaehlweise`).
-   * Geht mit, wenn ein Lauf seinen Stand weitergibt (`laufUebernehmen`), nicht
+   * früherer Durchläufe kann in Kalendertagen stehen – der Unterschied steckt im
+   * Terminnachweis ohne eigenen Text in „Kalender geändert“ (beim Auftraggeber);
+   * gelesen wird das Kennzeichen dort nicht mehr. Geht mit, wenn ein Lauf seinen Stand weitergibt (`laufUebernehmen`), nicht
    * auf einen neuen Index. Fehlt = nein.
    */
   kalendertageVorFassung20?: boolean;

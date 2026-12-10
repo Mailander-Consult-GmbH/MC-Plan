@@ -23,14 +23,20 @@
  * Alle Planläufe des Projekts zählen, auch abgeschlossene, abgebrochene und
  * ersetzte. Was ein neu gestarteter Lauf von seinem Vorgänger übernahm (gleicher
  * Eintrag, gleiche Art, gleicher Tag, gleicher Text, aus einem anderen Lauf),
- * steht nur einmal da; im selben Lauf zählt jedes Ereignis.
+ * steht nur einmal da; im selben Lauf zählt jedes Ereignis. Ebenso, was ein
+ * Lauf mit dem Stand eines anderen Eintrags übernahm (`laufUebernehmen` – ein
+ * herausgelöster bzw. einzeln weitergeführter Plan, wieder gebündelte Pläne):
+ * Ereignisse vor der Übernahme stehen nur bei der Quelle, etwa beim
+ * Verzeichnis – ein späteres Herauslösen ändert die Chronik eines vergangenen
+ * Zeitraums nicht. Gibt es die Quelle nicht mehr (Verzeichnis gelöscht), steht
+ * das Übernommene einmal beim ersten Plan.
  * Filter: Zeitraum (von–bis, einschließlich), Planpaket, Gewerk und Art.
  */
 import { formatDate, parseISO, toISO, today, wochentag, type ISODate } from '../../../shared/dates';
 import { html } from '../../../shared/print';
 import { spalte, type Blatt, type Stil, type Zelle } from '../../../shared/xlsx';
 import { istErledigt, massgeblicheAntwort } from './ablauf';
-import { kontaktName } from './engine';
+import { kontaktName, UEBERNAHME_VERMERK } from './engine';
 import {
   INDEX_LABEL,
   NACHWEIS_LABEL,
@@ -194,9 +200,17 @@ function ausfuehrungText(
   return teile.length > 0 ? `${kopf} – ${teile.join(', ')}` : kopf;
 }
 
+/**
+ * Ein Ereignis eines Laufs; `erfasst`: wann es vermerkt wurde (ISO-Zeitstempel,
+ * soweit bekannt). Frühere Durchläufe führen keinen Zeitpunkt des Abschlusses –
+ * dort gilt der Tag des Ist (der Zeitpunkt ihres Endes kann nach einer Übernahme
+ * liegen, wenn der übernommene Schritt erst danach zurückgesprungen ist).
+ */
+type LaufEreignis = Omit<ChronikEreignis, 'run' | 'doc' | 'paket' | 'index'> & { erfasst: string };
+
 /** Ereignisse eines Laufs (ohne Zeitraum und Filter). */
-function ereignisseDesLaufs(data: AppData, run: PlanRun): Omit<ChronikEreignis, 'run' | 'doc' | 'paket' | 'index'>[] {
-  const liste: Omit<ChronikEreignis, 'run' | 'doc' | 'paket' | 'index'>[] = [];
+function ereignisseDesLaufs(data: AppData, run: PlanRun): LaufEreignis[] {
+  const liste: LaufEreignis[] = [];
   for (const s of run.steps) {
     // Frühere Durchläufe
     for (const h of s.historie ?? []) {
@@ -206,6 +220,7 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): Omit<ChronikEreignis, 
       liste.push({
         datum: h.ist,
         zeitpunkt: h.ist,
+        erfasst: h.ist,
         art: nacharbeit ? 'nacharbeit' : 'erledigung',
         mahnung: false,
         schritt: h.name,
@@ -220,6 +235,7 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): Omit<ChronikEreignis, 
       liste.push({
         datum: s.istDatum,
         zeitpunkt: s.abschlussInfo?.zeitpunkt ?? s.istDatum,
+        erfasst: s.abschlussInfo?.zeitpunkt ?? s.istDatum,
         art: nacharbeit ? 'nacharbeit' : 'erledigung',
         mahnung: false,
         schritt: s.name,
@@ -238,6 +254,7 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): Omit<ChronikEreignis, 
       liste.push({
         datum: tagVon(e.zeitpunkt),
         zeitpunkt: e.zeitpunkt,
+        erfasst: e.zeitpunkt,
         art: 'email',
         mahnung: e.anlass === 'ueberfaellig',
         schritt: s.name,
@@ -259,6 +276,7 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): Omit<ChronikEreignis, 
     liste.push({
       datum: tagVon(p.zeitpunkt),
       zeitpunkt: p.zeitpunkt,
+      erfasst: p.zeitpunkt,
       art,
       mahnung: false,
       schritt: p.stepId ? (run.steps.find((s) => s.id === p.stepId)?.name ?? '') : '',
@@ -269,20 +287,47 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): Omit<ChronikEreignis, 
   return liste;
 }
 
+/**
+ * Zeitpunkt, zu dem ein Lauf den Stand eines anderen Eintrags übernahm (der
+ * letzte Vermerk von `laufUebernehmen`) – Ereignisse bis dahin sind übernommen.
+ */
+function uebernommenAm(run: PlanRun): string | null {
+  let am: string | null = null;
+  for (const p of run.protokoll ?? []) if (!p.art && p.text.startsWith(UEBERNAHME_VERMERK) && (!am || p.zeitpunkt > am)) am = p.zeitpunkt;
+  return am;
+}
+
 /** Die Chronik eines Projekts im Zeitraum, gefiltert; älteste Ereignisse zuerst. */
 export function chronikBilden(data: AppData, project: Project, zeitraum: ChronikZeitraum, filter: ChronikFilter): Chronik {
   const anzahl: Record<ChronikArt, number> = { erledigung: 0, nacharbeit: 0, email: 0, termin: 0, planlauf: 0 };
   const ereignisse: ChronikEreignis[] = [];
   const gesehen = new Map<string, ID>();
   const gewerk = filter.gewerk.trim().toLowerCase();
-  for (const run of data.runs) {
-    if (run.projectId !== project.id) continue;
+  // Ereignisse aller Läufe des Projekts; übernommen ist, was bis zur Übernahme des Laufs vermerkt wurde
+  const laeufe = data.runs
+    .filter((run) => run.projectId === project.id)
+    .map((run) => {
+      const am = uebernommenAm(run);
+      return { run, liste: ereignisseDesLaufs(data, run).map((e) => ({ e, uebernommen: am !== null && e.erfasst <= am })) };
+    });
+  // Dasselbe Ereignis unabhängig vom Eintrag: Übernommenes steht bei seiner Quelle (ohne Filter gesucht), sonst einmal
+  const ohneEintrag = (e: LaufEreignis) => [e.art, e.datum, e.schritt, e.text, e.person].join('\u0000');
+  const quellen = new Set(laeufe.flatMap(({ liste }) => liste.filter((x) => !x.uebernommen).map((x) => ohneEintrag(x.e))));
+  const gezeigt = new Map<string, ID>();
+  for (const { run, liste } of laeufe) {
     const doc = data.documents.find((d) => d.id === run.documentId);
     const paket = paketVon(data, doc);
     if (filter.paketId === OHNE_PAKET ? paket : filter.paketId && paket?.id !== filter.paketId) continue;
     if (gewerk && (doc?.gewerk ?? '').trim().toLowerCase() !== gewerk) continue;
-    for (const e of ereignisseDesLaufs(data, run)) {
+    for (const { e: ereignis, uebernommen } of liste) {
+      const { erfasst: _erfasst, ...e } = ereignis;
       if (e.datum < zeitraum.von || e.datum > zeitraum.bis || !filter.arten.includes(e.art)) continue;
+      if (uebernommen) {
+        const k = ohneEintrag(ereignis);
+        const zuerst = gezeigt.get(k);
+        if (quellen.has(k) || (zuerst !== undefined && zuerst !== run.id)) continue;
+        gezeigt.set(k, run.id);
+      }
       // Gleiches aus einem anderen Lauf desselben Eintrags (vom Vorgänger übernommen) nur einmal – im selben Lauf zählt jedes Ereignis
       const schluessel = [run.documentId, e.art, e.datum, e.schritt, e.text, e.person].join('\u0000');
       const erster = gesehen.get(schluessel);

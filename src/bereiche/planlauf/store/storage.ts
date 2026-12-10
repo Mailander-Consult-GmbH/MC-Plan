@@ -42,7 +42,7 @@ import {
 } from '../domain/seed';
 import { eigeneKontakteSichern, recalcRun, zustaendigkeitenNachziehen } from '../domain/engine';
 import { anstehendeSchritte, istErledigt, statusAbgleichen, verfolgen } from '../domain/ablauf';
-import { basisplanFestlegen } from '../domain/simulation';
+import { basisplanFestlegen, basisVerlegen, eingangSollDesBasisplans } from '../domain/simulation';
 import { pflichtenheftFassung20 } from '../domain/pflichtenheft';
 import { gliedern } from '../domain/workflowGraph';
 import { regelAnNaechste, uebergabeRegeln } from '../domain/mailRegeln';
@@ -1035,7 +1035,37 @@ function migriere(daten: AppData): AppData {
   gehoben = vorlagenOhneGruss(gehoben);
   // Fassung 20 – R-41: „Rückmeldung mit Prüfvermerken“ an den E-Mail-Regeln der Schritte „Rückmeldung an Planer“
   gehoben = rueckmeldungsVorlageInWorkflows(gehoben);
+  // Fassung 21 – A1: Basisplan ab Eingang Soll – Basispläne mit Eingang Soll vor dem Start ab dort nachgerechnet
+  gehoben = basisplanAbEingangSollFassung21(gehoben, (daten.version ?? 0) < 21);
   return gehoben;
+}
+
+/**
+ * Fassung 21 – A1 (FE-20): Der Basisplan rechnet immer ab dem Eingang Soll,
+ * auch wenn es vor dem Start des Laufs liegt (`basisplanFestlegen`); bisher
+ * rechnete er dann ab dem Start. Das geplante Ende solcher Basispläne wird
+ * einmal mit ihren eigenen Fristen ab dem Eingang Soll nachgerechnet
+ * (`basisVerlegen`) – sonst stünden die Tage zwischen Eingang Soll und Start
+ * im Terminnachweis beim Planer und im Minus unter „Kalender geändert“. Alle
+ * Läufe, auch abgeschlossene und abgebrochene; Fristen, Festlegung und Grund
+ * bleiben. Nur für Bestände vor Fassung 21 (`einmal`): Ab dann festgelegte
+ * Basispläne rechnen schon so, und eine spätere Fassung rechnet nicht noch
+ * einmal nach (sonst gingen seither geänderte freie Tage im Basisplan auf).
+ */
+function basisplanAbEingangSollFassung21(daten: AppData, einmal: boolean): AppData {
+  if (!einmal) return daten;
+  let geaendert = false;
+  const runs = daten.runs.map((r) => {
+    if (!r.basis) return r;
+    const eingangSoll = eingangSollDesBasisplans(r.basis, r);
+    if (!eingangSoll || eingangSoll >= r.start) return r;
+    const feiertage = daten.projects.find((p) => p.id === r.projectId)?.settings.feiertage ?? [];
+    const basis = basisVerlegen(r.basis, r, eingangSoll, feiertage);
+    if (basis === r.basis) return r;
+    geaendert = true;
+    return { ...r, basis };
+  });
+  return geaendert ? { ...daten, runs } : daten;
 }
 
 /** Wege einer vorbereiteten E-Mail – andere Einträge in `erinnerungen` waren Vermerke (Fassung 19). */
@@ -1116,9 +1146,8 @@ function sollFesthaltenFassung20(daten: AppData): AppData {
  * Änderungsprotokoll (auf Wunsch, KaPlan ist nicht offiziell im Einsatz). Die
  * Soll-Termine offener Schritte rechnet danach `durchrechnen` neu (das Soll
  * erledigter Schritte hält `sollFest`), der Basisplan bleibt – den Unterschied
- * zeigt der Terminnachweis; damit er die Zählweise als Ursache nennt, tragen
- * alle Läufe dieser Projekte das unsichtbare Kennzeichen
- * `kalendertageVorFassung20`. Läuft über schon Umgestelltes ohne Änderung.
+ * zeigt der Terminnachweis unter „Kalender geändert“; alle Läufe dieser
+ * Projekte tragen das unsichtbare Kennzeichen `kalendertageVorFassung20`. Läuft über schon Umgestelltes ohne Änderung.
  */
 function arbeitstageFassung20(daten: AppData): AppData {
   // Nur `false` hieß Kalendertage – ein fehlender Wert galt schon vorher als Arbeitstage

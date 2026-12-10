@@ -19,26 +19,24 @@
  * gezählt). Ein Schritt des Regelwegs, an dem der Lauf vorbeiführt (Antwort
  * ohne Nacharbeit, Ausstieg nach vorn), wird nie ausgeführt: Seine Frist aus
  * dem Basisplan ist ein Zeitgewinn. So gilt Gesamtverzug = Σ Seiten + Seite
- * fehlt − Zeitgewinn + Kalender geändert; der Rest `nichtErklaert` ist im
- * Regelfall 0.
+ * fehlt − Zeitgewinn; der Rest `nichtErklaert` ist im Regelfall 0.
  *
- * „Kalender geändert“ (`kalender`) ist die Verschiebung, weil sich die freien
- * Tage des Projekts seit dem Basisplan geändert haben – keiner Seite
- * zugerechnet, aber erklärt: das Ende des Basisplans, mit den heutigen freien
- * Tagen nachgerechnet, und das Soll erledigter Ausführungen, das mit den
- * damaligen freien Tagen festgehalten ist (RunStep.sollFest, frühere
- * Durchläufe). Beides hebt sich auf, soweit eine Änderung nur Erledigtes
- * betrifft – übrig bleibt, was sie an offenen Schritten verschiebt. Bei einem
- * Lauf aus der Zeit vor Fassung 20 in Kalendertagen (Basisplan in
- * Kalendertagen bzw. Kennzeichen `kalendertageVorFassung20` der Umstellung,
- * `kalenderZaehlweise`) steckt darin auch der Unterschied der Zählweise – der
- * Text sagt es dann (`kalenderLaufText`).
+ * „Kalender geändert“ ist die Verschiebung, weil sich die freien Tage des
+ * Projekts seit dem Basisplan geändert haben – sie zählt zum Auftraggeber, ein
+ * negativer Wert (freie Tage entfallen) als Zeitgewinn. Erklärt wird sie mit
+ * dem Ende des Basisplans, mit den heutigen freien Tagen nachgerechnet, und
+ * dem Soll erledigter Ausführungen, das mit den damaligen freien Tagen
+ * festgehalten ist (RunStep.sollFest, frühere Durchläufe). Beides hebt sich
+ * auf, soweit eine Änderung nur Erledigtes betrifft – übrig bleibt, was sie an
+ * offenen Schritten verschiebt (`kalenderLauf`; im parallelen Block ein Posten
+ * der Art `kalender` an der Ausführung). Bei einem Lauf aus der Zeit vor
+ * Fassung 20 in Kalendertagen steckt darin auch der Unterschied der Zählweise.
  */
 import { addDays, naechsterArbeitstag, today } from '../../../shared/dates';
 import { tage, zeitrahmen, type Zeitrahmen } from './zaehlweise';
 import { aktuelleSchritte, istErledigt, nachfolger, strukturVon, verfolgen, type Struktur } from './ablauf';
 import { kontaktName, seiteFuerSchritt } from './engine';
-import { planEndeImRegelweg, prognose } from './simulation';
+import { basisplanEnde, eingangSollDesBasisplans, planEndeImRegelweg, prognose } from './simulation';
 import {
   eingangSollDesLaufs,
   SEITE_LABEL,
@@ -162,19 +160,21 @@ export const POSTEN_ART_LABEL: Record<PostenArt, string> = {
   kalender: 'Kalender geändert',
 };
 
+/** Text der Zeile „Kalender geändert“ für den Lauf als Ganzes (`Terminnachweis.kalenderLauf`). */
+export const KALENDER_LAUF_TEXT = 'Freie Tage des Projekts seit dem Basisplan geändert';
+
 /**
- * Text des Postens „Kalender geändert“ für den Lauf als Ganzes
- * (`Terminnachweis.kalenderLauf`) – bei einem Lauf aus der Zeit der
- * Kalendertage nennt er den Unterschied der Zählweise (`kalenderZaehlweise`).
+ * Person, wie der Terminnachweis sie nennt: der Name und dahinter in Klammern
+ * die Firma – für eine Behinderungsanzeige zählt die Firma; eine eigene Spalte
+ * gibt es nicht. Die Firma kommt aus dem heutigen Kontakt, und nur, wenn er
+ * noch den genannten Namen trägt (der Name abgeschlossener Ausführungen und
+ * Erinnerungen ist eine Momentaufnahme). Ohne Firma, ohne Namen oder wenn der
+ * Name schon die Firma ist (Kontakt ohne Namen), bleibt der Name.
  */
-export function kalenderLaufText(nw: Pick<Terminnachweis, 'kalenderZaehlweise'>): string {
-  if (nw.kalenderZaehlweise === 'basis') {
-    return 'Basisplan in Kalendertagen, Fristen seit Fassung 20 in Arbeitstagen (dazu geänderte freie Tage, falls es welche gibt) – keiner Seite zugerechnet';
-  }
-  if (nw.kalenderZaehlweise === 'soll') {
-    return 'Soll erledigter Schritte in Kalendertagen festgehalten, Fristen seit Fassung 20 in Arbeitstagen (dazu geänderte freie Tage, falls es welche gibt) – keiner Seite zugerechnet';
-  }
-  return 'Freie Tage des Projekts seit dem Basisplan geändert – keiner Seite zugerechnet';
+export function personMitFirma(name: string, kontakt: Pick<Contact, 'vorname' | 'nachname' | 'firma'> | undefined): string {
+  const firma = kontakt?.firma.trim() ?? '';
+  if (!name || !firma || name === firma || kontaktName(kontakt) !== name) return name;
+  return `${name} (${firma})`;
 }
 
 export interface NachweisPosten {
@@ -186,7 +186,7 @@ export interface NachweisPosten {
   tage: number;
   /** Davon terminwirksam gezählt – der Rest ist durch Puffer aufgefangen bzw. nicht terminwirksam. */
   gezaehlt: number;
-  /** Vorbelegte Seite (Zeitgewinn und „Kalender geändert“: keine). */
+  /** Vorbelegte Seite (Zeitgewinn: keine; „Kalender geändert“: Auftraggeber). */
   seite: Seite | null;
   /** Stammt aus der Prognose (noch nicht angefallen). */
   prognose: boolean;
@@ -226,10 +226,11 @@ export interface Terminnachweis {
   posten: NachweisPosten[];
   bloecke: BlockBilanz[];
   verteilung: Verteilung[];
-  /** Gezählte Tage je Seite (nach Zuordnung von Hand). */
+  /** Gezählte Tage je Seite (nach Zuordnung von Hand; beim Auftraggeber samt `kalenderLauf`). */
   summen: Record<Seite, number>;
   /** Gezählte Tage ohne Seite („Seite fehlt“). */
   seiteFehlt: number;
+  /** Gezählter Zeitgewinn (samt einem negativen `kalenderLauf`). */
   zeitgewinn: number;
   /** Ursprünglich geplantes Ende (Basisplan). */
   basisEnde: ISODate | null;
@@ -239,27 +240,15 @@ export interface Terminnachweis {
   /** tage(Basis-Ende, Ende); null ohne Basisplan bzw. Ende (auch bei abgebrochenen Läufen). */
   gesamtverzug: number | null;
   /**
-   * „Kalender geändert“: Verschiebung durch geänderte freie Tage des Projekts,
-   * keiner Seite zugerechnet, aber erklärt – vorzeichenbehaftet (negativ =
-   * früher), 0 ohne Änderung. Summe aus `kalenderLauf` und den gezählten
-   * Posten der Art `kalender` (Ausführungen in parallelen Blöcken).
-   */
-  kalender: number;
-  /**
-   * Der Teil von `kalender`, der keiner Ausführung gehört: das mit den heutigen
-   * freien Tagen nachgerechnete Ende des Basisplans, verrechnet mit dem
-   * festgehaltenen Soll erledigter Ausführungen außerhalb paralleler Blöcke.
+   * „Kalender geändert“ für den Lauf als Ganzes, keiner Ausführung zugeordnet:
+   * das mit den heutigen freien Tagen nachgerechnete Ende des Basisplans,
+   * verrechnet mit dem festgehaltenen Soll erledigter Ausführungen außerhalb
+   * paralleler Blöcke – vorzeichenbehaftet, 0 ohne Änderung. Mehr Tage zählen
+   * zum Auftraggeber (in `summen`), weniger als Zeitgewinn; umordnen lässt er
+   * sich nicht. Im Block steht die Verschiebung als Posten der Art `kalender`.
    */
   kalenderLauf: number;
-  /**
-   * „Kalender geändert“ enthält auch den Unterschied der Zählweise: `basis` –
-   * der Basisplan ist in Kalendertagen festgelegt (vor Fassung 20); `soll` –
-   * der Basisplan steht in Arbeitstagen, aber der Lauf rechnete bis zur
-   * Umstellung auf Fassung 20 in Kalendertagen (`kalendertageVorFassung20`),
-   * das Soll erledigter Schritte steht noch in Kalendertagen; sonst null.
-   */
-  kalenderZaehlweise: 'basis' | 'soll' | null;
-  /** Gesamtverzug − (Σ Seiten + Seite fehlt − Zeitgewinn + Kalender geändert); soll 0 sein. */
+  /** Gesamtverzug − (Σ Seiten + Seite fehlt − Zeitgewinn); soll 0 sein. */
   nichtErklaert: number | null;
   warnungen: string[];
 }
@@ -418,8 +407,6 @@ export function terminnachweis(
   if (!basis) warnungen.push('Für diesen Planlauf ist kein Basisplan festgelegt – der Gesamtverzug lässt sich nicht bestimmen.');
   else if (!basis.planEnde) warnungen.push('Das geplante Ende des Basisplans ließ sich nicht berechnen (der Regelweg endet nicht).');
   const basisFrist = (id: ID): number | null => (basis ? (basis.fristen[id] ?? null) : null);
-  const kalenderZaehlweise: Terminnachweis['kalenderZaehlweise'] =
-    basis?.arbeitstage === false ? 'basis' : run.kalendertageVorFassung20 ? 'soll' : null;
   const steps = run.steps;
   const st = strukturVon(steps);
   const regel = regelErreichbar(steps, st);
@@ -433,7 +420,11 @@ export function terminnachweis(
   // Trat ein neuer Index an die Stelle des Laufs, gilt das Eingang Soll von damals (eingangSollFest)
   const eingangSoll = eingangSollDesLaufs(run, doc);
   const seiteOffen = (s: Pick<RunStep, 'roleName'>) => seiteFuerSchritt(s.roleName, rollen, gewerk);
-  const kontaktOffen = (s: Pick<RunStep, 'contactId'>) => kontaktName(kontakte.find((c) => c.id === s.contactId));
+  /** Person mit Firma (personMitFirma) – Momentaufnahme `name`, sonst der heutige Name. */
+  const person = (contactId: ID | null, name?: string) => {
+    const kontakt = contactId ? kontakte.find((c) => c.id === contactId) : undefined;
+    return personMitFirma(name ?? kontaktName(kontakt), kontakt);
+  };
 
   /** Art der ersten abgeschlossenen Ausführung eines Schritts (spätere sind Nacharbeit, siehe unten). */
   const artVon = (stepId: ID): AusfuehrungsArt => {
@@ -483,7 +474,7 @@ export function terminnachweis(
         name: h.name,
         roleName: h.roleName,
         seite: h.seite,
-        kontaktName: h.kontaktName,
+        kontaktName: person(h.contactId, h.kontaktName),
         parallel: s.parallel ?? null,
         zustand: h.status === 'erledigt' ? 'erledigt' : 'uebersprungen',
         eingang: h.eingang,
@@ -496,7 +487,8 @@ export function terminnachweis(
         frist: h.fristTage,
         antwort: h.antwort,
         antwortNacharbeit: h.antwortNacharbeit,
-        nacharbeitSeite: h.nacharbeitSeite,
+        // Nicht festgelegt zählt (und heißt) Planer, wie in ursacheVon
+        nacharbeitSeite: h.antwortNacharbeit ? (h.nacharbeitSeite ?? 'planer') : null,
         verzugZuordnung: h.verzugZuordnung ?? [],
         seq: (Date.parse(h.beendetAm) || 0) / 1000 + k / 1000 - 1e12,
         endeGrund: h.grund,
@@ -514,7 +506,7 @@ export function terminnachweis(
       name: s.name,
       roleName: s.abschlussInfo?.roleName ?? s.roleName,
       seite: s.abschlussInfo ? s.abschlussInfo.seite : seiteOffen(s),
-      kontaktName: s.abschlussInfo?.kontaktName ?? kontaktOffen(s),
+      kontaktName: person(s.contactId, s.abschlussInfo?.kontaktName),
       parallel: s.parallel ?? null,
       zustand: s.status === 'erledigt' ? 'erledigt' : 'uebersprungen',
       eingang: s.eingangIst ?? s.eingangDatum,
@@ -527,7 +519,7 @@ export function terminnachweis(
       frist: s.fristTage,
       antwort: antwort?.text ?? null,
       antwortNacharbeit: antwort?.nacharbeit ?? false,
-      nacharbeitSeite: s.nacharbeitSeite ?? null,
+      nacharbeitSeite: antwort?.nacharbeit ? (s.nacharbeitSeite ?? 'planer') : null,
       verzugZuordnung: s.verzugZuordnung ?? [],
       seq: (verlaufIndex.get(s.id) ?? steps.length + k) + 1e6,
     });
@@ -545,7 +537,11 @@ export function terminnachweis(
     const anstehend = new Set(aktuelleSchritte(run).map((s) => s.id));
     pg.ausfuehrungen.forEach((a, k) => {
       const s = schrittVon.get(a.stepId);
-      const jetzt = Boolean(s && anstehend.has(a.stepId) && (s.durchlauf ?? 1) === a.durchlauf);
+      const imDurchlauf = Boolean(s && (s.durchlauf ?? 1) === a.durchlauf);
+      const jetzt = imDurchlauf && anstehend.has(a.stepId);
+      // Ein Soll von Hand gilt im laufenden Durchlauf des Schritts – auch an einem
+      // Schritt, der noch nicht ansteht (die Prognose erledigt ihn an diesem Soll)
+      const vonHand = imDurchlauf && Boolean(s?.sollManuell && s.sollDatum);
       hinzu({
         stepId: a.stepId,
         durchlauf: a.durchlauf,
@@ -553,15 +549,15 @@ export function terminnachweis(
         name: a.name,
         roleName: a.roleName,
         seite: seiteOffen(a),
-        kontaktName: s ? kontaktOffen(s) : '',
+        kontaktName: s ? person(s.contactId) : '',
         parallel: a.parallel ?? s?.parallel ?? null,
         zustand: jetzt ? 'laufend' : 'prognose',
         eingang: a.eingang,
         eingangGeschaetzt: jetzt ? (s?.eingangGeschaetzt ?? false) : false,
         soll: a.soll,
-        sollManuell: jetzt ? Boolean(s?.sollManuell) : false,
-        sollGrund: jetzt && s?.sollManuell ? (s.sollGrund ?? '') : '',
-        sollSeite: jetzt && s?.sollManuell ? (s.sollSeite ?? null) : null,
+        sollManuell: vonHand,
+        sollGrund: vonHand ? (s?.sollGrund ?? '') : '',
+        sollSeite: vonHand ? (s?.sollSeite ?? null) : null,
         ist: a.ist,
         frist: a.frist,
         antwort: a.antwort,
@@ -730,8 +726,8 @@ export function terminnachweis(
   /**
    * Soll ohne Eingriff von Hand, das von Eingang + Frist mit den heutigen
    * freien Tagen abweicht: Es ist mit den damaligen festgehalten (erledigt,
-   * frühere Durchläufe) – „Kalender geändert“, keiner Seite zugerechnet.
-   * Außerhalb eines Blocks geht der Betrag in den Posten des Laufs ein (dort
+   * frühere Durchläufe) – „Kalender geändert“, Vorgabe Auftraggeber.
+   * Außerhalb eines Blocks geht der Betrag in `kalenderLauf` ein (dort
    * verrechnet mit dem nachgerechneten Ende des Basisplans); im Block zählt er
    * wie die übrigen Posten nur bis zum Blockverzug (ein früheres Soll steckt
    * dort schon im Blockverzug).
@@ -746,12 +742,10 @@ export function terminnachweis(
       liste.push({
         art: 'kalender',
         schluessel: a.schluessel,
-        text: kalenderZaehlweise
-          ? 'Soll in Kalendertagen bzw. mit den damaligen freien Tagen festgehalten'
-          : 'Soll mit den damaligen freien Tagen festgehalten',
+        text: 'Soll mit den damaligen freien Tagen festgehalten',
         tage: wert,
         gezaehlt: 0,
-        seite: null,
+        seite: 'auftraggeber',
         prognose: prognoseVon(a),
       });
     }
@@ -848,27 +842,14 @@ export function terminnachweis(
   };
 
   /**
-   * Ein Eingang Soll vor dem Start des Laufs (die Unterlage kam später als
-   * geplant) zählt ab dem Start: Der erste Schritt hat seinen Eingang am Start
-   * und ist frühestens dann fertig (recalcSollDaten: das späteste aus Ist und
-   * Eingang) – ab da rechnet der Basisplan weiter. Gemessen am Eingang Soll
-   * selbst stünden die Tage bis zum Start als Verzug im Nachweis, die das
-   * Plan-Ende des Basisplans schon enthält („Nicht erklärt“ im Minus).
-   *
-   * Ausnahme: Endet der Basisplan schon mit dem ersten Schritt (Workflow mit
-   * einem Schritt, nur ein Block ohne Folgeschritt), ist sein Plan-Ende das
-   * Eingang Soll selbst und liegt vor dem Start – es folgt nichts, das ab dem
-   * Start weiterrechnete. Dort zählen die Tage bis zum Start zum Verzug und
-   * gehören in den Nachweis; ab dem Start gemessen blieben sie „Nicht erklärt“.
+   * Geplantes Soll eines ersten Schritts (Frist `frist` im Basisplan) laut
+   * Basisplan: das Eingang Soll – auch vor dem Start des Laufs, der Basisplan
+   * rechnet immer ab dort (basisplanFestlegen) –, sonst Anker + Frist.
    */
-  const planEndetVorStart = Boolean(basis?.planEnde && basis.planEnde < run.start);
-  const abStart = (d: ISODate): ISODate => (d < run.start && !planEndetVorStart ? run.start : d);
-
-  /** Geplantes Soll eines ersten Schritts (Frist `frist` im Basisplan) laut Basisplan: das Eingang Soll (frühestens der Start), sonst Anker + Frist. */
   const basisErsterSoll = (frist: number): ISODate | null => {
     if (!basis) return null;
-    const mitSoll = basis.eingangSoll !== undefined ? basis.eingangSoll : basis.anker !== run.start ? basis.anker : null;
-    return mitSoll ? abStart(mitSoll) : fristSoll(basis.anker, frist, rahmen);
+    const mitSoll = eingangSollDesBasisplans(basis, run);
+    return mitSoll ? mitSoll : fristSoll(basis.anker, frist, rahmen);
   };
 
   /**
@@ -880,13 +861,12 @@ export function terminnachweis(
   const postenErster = (a: Roh, imBlock: boolean): NachweisPosten[] => {
     const liste: NachweisPosten[] = [];
     const geplant = basisErsterSoll(a.basisFrist ?? a.frist);
-    // Das Soll ohne Eingriff von Hand – mit Eingang Soll wie im Basisplan frühestens der Start (siehe abStart)
-    const sollAbStart = a.soll && a.mitEingangSoll ? abStart(a.soll) : a.soll;
+    // Das Soll ohne Eingriff von Hand – mit Eingang Soll dieses selbst
     const ohneHand = a.sollManuell
       ? a.mitEingangSoll && eingangSoll
-        ? abStart(eingangSoll)
+        ? eingangSoll
         : fristSoll(a.e, a.frist, rahmen)
-      : (sollAbStart ?? a.i);
+      : (a.soll ?? a.i);
     // Ohne Eingang Soll: Eingang + Frist mit den heutigen freien Tagen – ein davon
     // abweichendes, beim Erledigen festgehaltenes Soll ist „Kalender geändert“
     const regelSoll = !a.sollManuell && !a.mitEingangSoll && a.soll ? fristSoll(a.e, a.frist, rahmen) : ohneHand;
@@ -902,7 +882,7 @@ export function terminnachweis(
     }
     kalenderVerschoben(liste, a, t(regelSoll, ohneHand), imBlock);
     if (a.sollManuell && a.soll) neuerPosten(liste, a, 'soll_hand', t(ohneHand, a.soll), sollHandSeite(a), sollHandText(a));
-    // Gemessen wird am Soll von Hand, sonst am Soll ab dem Start – die drei Posten ergeben zusammen geplant → Ist
+    // Gemessen wird am Soll von Hand, sonst am Soll ohne Eingriff – die drei Posten ergeben zusammen geplant → Ist
     const abw = a.soll ? t(a.sollManuell ? a.soll : ohneHand, a.i) : 0;
     neuerPosten(liste, a, 'frist', abw, a.seite, abw >= 0 ? (a.mitEingangSoll ? 'Eingang nach dem Eingang Soll' : 'Frist überschritten') : 'Vor dem Soll erledigt');
     return liste;
@@ -1101,7 +1081,7 @@ export function terminnachweis(
   const verteilung: Verteilung[] = [];
   for (const a of roh) {
     const eigene = posten.filter(
-      (p) => p.schluessel === a.schluessel && p.art !== 'zeitgewinn' && p.art !== 'kalender' && p.gezaehlt > 0,
+      (p) => p.schluessel === a.schluessel && p.art !== 'zeitgewinn' && p.gezaehlt > 0,
     );
     const kapazitaet = eigene.reduce((s, p) => s + p.gezaehlt, 0);
     let rest = kapazitaet;
@@ -1126,13 +1106,6 @@ export function terminnachweis(
     }
   }
 
-  const summen: Record<Seite, number> = { planer: 0, pruefer: 0, auftraggeber: 0, plm: 0 };
-  let seiteFehlt = 0;
-  for (const v of verteilung) {
-    if (v.seite) summen[v.seite] += v.tage;
-    else seiteFehlt += v.tage;
-  }
-  const zeitgewinn = posten.filter((p) => p.art === 'zeitgewinn').reduce((s, p) => s + p.gezaehlt, 0);
   const basisEnde = basis?.planEnde ?? null;
   // Ein abgebrochener Lauf hat kein Ende: Die Posten zeigen den Verzug bis zum Abbruch, ein Gesamtverzug fehlt
   const abgebrochen = run.status === 'abgebrochen';
@@ -1157,18 +1130,24 @@ export function terminnachweis(
    * nicht mehr trennen; der Unterschied bleibt dann „Nicht erklärt“.
    */
   let kalenderBasis = 0;
-  if (basis?.planEnde && !abgebrochen && Object.keys(basis.fristen).every((id) => schrittVon.has(id))) {
-    const basisEingangSoll =
-      basis.eingangSoll !== undefined ? basis.eingangSoll : basis.anker !== run.start ? basis.anker : null;
-    const heutigeFreieTage = planEndeImRegelweg(
-      steps.map((s) => ({ ...s, fristTage: basis.fristen[s.id] ?? 0 })),
-      { start: basisEingangSoll ? run.start : basis.anker, eingangSoll: basisEingangSoll, feiertage: rahmen.feiertage },
-    );
-    if (!heutigeFreieTage.fehler && heutigeFreieTage.ende) kalenderBasis = t(basis.planEnde, heutigeFreieTage.ende);
+  if (basis?.planEnde && !abgebrochen) {
+    // Derselbe Beginn wie beim Festlegen: am Eingang Soll des Basisplans, sonst am Anker
+    const heutigeFreieTage = basisplanEnde(basis, run, eingangSollDesBasisplans(basis, run), rahmen.feiertage);
+    if (heutigeFreieTage) kalenderBasis = t(basis.planEnde, heutigeFreieTage);
   }
   const kalenderLauf = kalenderBasis + kalenderAusfuehrungen;
-  const kalender = kalenderLauf + posten.filter((p) => p.art === 'kalender').reduce((s, p) => s + p.gezaehlt, 0);
-  const erklaert = Object.values(summen).reduce((s, n) => s + n, 0) + seiteFehlt - zeitgewinn + kalender;
+
+  const summen: Record<Seite, number> = { planer: 0, pruefer: 0, auftraggeber: 0, plm: 0 };
+  let seiteFehlt = 0;
+  for (const v of verteilung) {
+    if (v.seite) summen[v.seite] += v.tage;
+    else seiteFehlt += v.tage;
+  }
+  // „Kalender geändert“ des Laufs zählt zum Auftraggeber, weniger Tage (freie Tage entfallen) als Zeitgewinn
+  if (kalenderLauf > 0) summen.auftraggeber += kalenderLauf;
+  const zeitgewinn =
+    posten.filter((p) => p.art === 'zeitgewinn').reduce((s, p) => s + p.gezaehlt, 0) + Math.max(0, -kalenderLauf);
+  const erklaert = Object.values(summen).reduce((s, n) => s + n, 0) + seiteFehlt - zeitgewinn;
   const nichtErklaert = gesamtverzug === null ? null : gesamtverzug - erklaert;
 
   const ausfuehrungen: NachweisAusfuehrung[] = roh.map((a) => {
@@ -1184,9 +1163,7 @@ export function terminnachweis(
     summen,
     seiteFehlt,
     zeitgewinn,
-    kalender,
     kalenderLauf,
-    kalenderZaehlweise,
     basisEnde,
     ende: abgebrochen ? null : ende,
     endeIstPrognose: laufend,

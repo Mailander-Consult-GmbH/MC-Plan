@@ -24,6 +24,7 @@ import {
   erledigteUebernehmen,
   fortschritt,
   funktionenFuerGewerk,
+  istErsterSchritt,
   kontaktFuerRolleUndGewerk,
   kontaktName,
   laufSchritteAusVorlage,
@@ -856,7 +857,13 @@ export function PlanlaufDetail({
           <Kennzahl
             label={ende.label}
             wert={ende.wert}
-            sub={nw.basisEnde ? `geplant ${formatDate(nw.basisEnde)}` : 'ohne Basisplan'}
+            sub={
+              nw.basisEnde
+                ? `geplant ${formatDate(nw.basisEnde)}`
+                : run.basis
+                  ? 'geplantes Ende nicht berechenbar'
+                  : 'ohne Basisplan'
+            }
           />
           <Kennzahl
             label="Verzug gegenüber Basis"
@@ -1083,7 +1090,7 @@ export function PlanlaufDetail({
         )}
       </Card>
 
-      <TerminnachweisKarte project={project} run={run} doc={doc} nw={nw} />
+      <TerminnachweisKarte project={project} run={run} doc={doc} nw={nw} kontakte={kontakte} />
 
       <ProtokollKarte run={run} />
 
@@ -1744,7 +1751,8 @@ type SchrittForm = {
  * Schritt anpassen (mit `stepId`) bzw. einfügen. Kein Statusfeld – der Status
  * ändert sich nur über Erledigt, Überspringen und Wieder öffnen. Das Ist ist
  * nur bei erledigten Schritten änderbar, der Eingang bei anstehenden und
- * erledigten. Ein Soll von Hand (freiwillig mit Grund) ist keine
+ * erledigten – außer beim offenen ersten Schritt, dessen Eingang Start und
+ * Eingang Soll folgt. Ein Soll von Hand (freiwillig mit Grund) ist keine
  * Abweichung. Beim Einfügen: Antworten einer Entscheidung („Ja“ weiter, „Nein“
  * zurück mit Nacharbeit), Hinweis hinter einem Versandschritt und E-Mail-Regeln
  * wie `uebergabeRegeln`. Alles in einem Schritt über `aenderungenAnwenden` bzw.
@@ -1867,7 +1875,8 @@ function SchrittDialog({
     }));
 
   const erledigt = step ? istErledigt(step) : false;
-  const eingangAenderbar = Boolean(step?.eingangIst);
+  // Der Eingang des offenen ersten Schritts folgt Start und Eingang Soll (recalcSollDaten) – erst mit dem Erledigen ist er fest
+  const eingangAenderbar = Boolean(step?.eingangIst) && !(step && !erledigt && istErsterSchritt(step, verlauf));
   const wieder = step ? wiedereingang(step, verlauf, run.steps) : null;
   const eingangJetzt = form.eingangIst || step?.eingangIst || '';
   const istVorEingang = erledigt && Boolean(form.istDatum) && Boolean(eingangJetzt) && form.istDatum < eingangJetzt;

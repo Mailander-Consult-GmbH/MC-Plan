@@ -9,30 +9,37 @@
  * Karte, dazu die Tabellen der Ausführungen, Erinnerungen und des Protokolls –
  * Gestaltung wie der Export der Planläufe, `EXPORT_STIL`, mit dem Logo von
  * Mailänder Consult oben rechts). Welche Kapitel die PDF enthält, kreuzt man
- * vorher im Dialog an (`NachweisPdfDialog`). Der Posten „Kalender geändert“
- * (geänderte freie Tage bzw. Zählweise vor Fassung 20, `kalenderLaufText`;
- * keiner Seite zugerechnet) steht in Karte, Excel und
- * PDF gesondert: als Kennzahl, als eigene Zeile über den Ausführungen
- * (`kalenderLauf`) und gegebenenfalls als Posten einer Ausführung im Block.
+ * vorher im Dialog an (`NachweisPdfDialog`). „Kalender geändert“ (geänderte
+ * freie Tage) zählt zum Auftraggeber und steht in Karte, Excel und PDF als
+ * Erklärung: als eigene Zeile über den Ausführungen mit der Seite
+ * Auftraggeber (`kalenderLauf`, ein negativer Wert als Zeitgewinn) und
+ * gegebenenfalls als Posten einer Ausführung im Block. Hinter dem Namen einer
+ * Person steht die Firma in Klammern (`personMitFirma`).
  *
  * Dialoge merken sich nur Schlüssel bzw. IDs und lesen nach jedem Store-Update
  * frisch aus dem übergebenen Nachweis bzw. Lauf.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AUSFUEHRUNGS_ART_LABEL,
-  kalenderLaufText,
+  KALENDER_LAUF_TEXT,
+  personMitFirma,
   POSTEN_ART_LABEL,
+  terminnachweis,
   type AusfuehrungsZustand,
   type NachweisAusfuehrung,
   type NachweisPosten,
   type Terminnachweis,
 } from '../domain/nachweis';
-import { tageText } from '../domain/zaehlweise';
+import { basisVerzugText, tageText } from '../domain/zaehlweise';
+import { basisplanFestlegen, eingangSollDesBasisplans } from '../domain/simulation';
 import {
   EMAIL_ANLASS_LABEL,
   SEITE_LABEL,
   istAktuellerLauf,
+  type Basisplan,
+  type Contact,
+  type Erinnerung,
   type PlanDocument,
   type PlanRun,
   type Seite,
@@ -41,7 +48,7 @@ import { EXPORT_STIL } from '../domain/export';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { DRUCK_LOGO, bildAlsDatenUrl, druckeHtml, html, logoImSeitenrand } from '../../../shared/print';
-import { formatDate, today } from '../../../shared/dates';
+import { formatDate, toISO, today } from '../../../shared/dates';
 import { dateiLaden, xlsxErzeugen, type Blatt, type Zelle } from '../../../shared/xlsx';
 import { Badge, Callout, Card, CardHeader, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
@@ -60,19 +67,22 @@ const ZUSTAND_LABEL: Record<AusfuehrungsZustand, string> = {
 /** Kurzform der Einheit: Arbeitstage. */
 const AT = 'AT';
 
-/** Wert von „Kalender geändert“ mit Vorzeichen: „3 AT“, „−1 AT“. */
-const kalenderWert = (n: number) => (n < 0 ? `−${-n} ${AT}` : `${n} ${AT}`);
-
-/** Zusatz einer Posten-Zeile: Vorgabe der Seite bzw. „keiner Seite zugerechnet“. */
+/** Zusatz einer Posten-Zeile: Vorgabe der Seite. */
 function seitenZusatz(p: NachweisPosten): string {
-  if (p.art === 'kalender') return ' · keiner Seite zugerechnet';
   return p.seite && p.art !== 'zeitgewinn' ? ` · Vorgabe ${SEITE_LABEL[p.seite]}` : '';
 }
+
+/** Tage der Zeile „Kalender geändert“ des Laufs: mehr Tage zählen, weniger sind gewonnen. */
+const kalenderTage = (n: number) => (n < 0 ? `${tageText(-n)} gewonnen` : tageText(n));
+
+/** Person einer Erinnerung mit Firma (siehe personMitFirma). */
+const erinnerungPerson = (er: Pick<Erinnerung, 'contactId' | 'kontaktName'>, kontakte: Contact[]) =>
+  personMitFirma(er.kontaktName, er.contactId ? kontakte.find((c) => c.id === er.contactId) : undefined);
 
 /** Gezählte Tage einer Ausführung, die sich von Hand Seiten zuordnen lassen. */
 function kapazitaet(nw: Terminnachweis, schluessel: string): number {
   return nw.posten
-    .filter((p) => p.schluessel === schluessel && p.art !== 'zeitgewinn' && p.art !== 'kalender')
+    .filter((p) => p.schluessel === schluessel && p.art !== 'zeitgewinn')
     .reduce((s, p) => s + p.gezaehlt, 0);
 }
 
@@ -85,11 +95,14 @@ export function TerminnachweisKarte({
   run,
   doc,
   nw,
+  kontakte,
 }: {
   project: { name: string; nummer?: string };
   run: PlanRun;
   doc: PlanDocument | undefined;
   nw: Terminnachweis;
+  /** Kontakte des Projekts – für die Firma hinter dem Namen in den Erinnerungen. */
+  kontakte: Contact[];
 }) {
   const { nacharbeitSeiteSetzen } = useStore();
   const toast = useToast();
@@ -112,7 +125,7 @@ export function TerminnachweisKarte({
 
   const dateiname = `Terminnachweis ${doc?.nummer || run.name} ${today()}`.replace(/[\\/:*?"<>|]/g, '-');
   const excel = () => {
-    const blob = xlsxErzeugen(nachweisBlaetter(project, run, doc, nw));
+    const blob = xlsxErzeugen(nachweisBlaetter(project, run, doc, nw, kontakte));
     dateiLaden(blob, `${dateiname}.xlsx`);
     toast('Terminnachweis als Excel-Datei erstellt.');
   };
@@ -157,7 +170,6 @@ export function TerminnachweisKarte({
           ))}
           {nw.seiteFehlt > 0 ? <Kennzahl label="Seite fehlt" wert={`${nw.seiteFehlt} ${e}`} ton="orange" /> : null}
           {nw.zeitgewinn > 0 ? <Kennzahl label="Zeitgewinn" wert={`−${nw.zeitgewinn} ${e}`} ton="gruen" /> : null}
-          {nw.kalender ? <Kennzahl label="Kalender geändert" wert={kalenderWert(nw.kalender)} /> : null}
           {nw.nichtErklaert ? <Kennzahl label="Nicht erklärt" wert={`${nw.nichtErklaert} ${e}`} ton="orange" /> : null}
         </div>
         {nw.warnungen.length > 0 ? (
@@ -187,11 +199,20 @@ export function TerminnachweisKarte({
                 <div className="pl-posten-text">
                   <strong>{POSTEN_ART_LABEL.kalender}</strong>
                   <span>
-                    {kalenderLaufText(nw)} – <b>{nw.kalenderLauf < 0 ? `${tageText(-nw.kalenderLauf)} früher` : tageText(nw.kalenderLauf)}</b>
+                    {KALENDER_LAUF_TEXT} –{' '}
+                    {nw.kalenderLauf < 0 ? (
+                      <span className="pl-frueher">{kalenderTage(nw.kalenderLauf)}</span>
+                    ) : (
+                      <b>{kalenderTage(nw.kalenderLauf)}</b>
+                    )}
                   </span>
                 </div>
                 <span className="pl-seiten">
-                  <Badge>keiner Seite {kalenderWert(nw.kalenderLauf)}</Badge>
+                  {nw.kalenderLauf > 0 ? (
+                    <Badge>
+                      {SEITE_LABEL.auftraggeber} {nw.kalenderLauf} {e}
+                    </Badge>
+                  ) : null}
                 </span>
               </div>
             ) : null}
@@ -257,10 +278,10 @@ export function TerminnachweisKarte({
                   Antwort „{a.antwort ?? '–'}“{a.ist ? ` am ${formatDate(a.ist)}` : ''}
                 </span>
               </div>
+              {/* Nicht festgelegt zählt als Planer und heißt so (siehe domain/nachweis.ts) */}
               <Select
-                value={a.nacharbeitSeite ?? ''}
-                onChange={(v) => nacharbeitSeiteSetzen(run.id, a.stepId, a.durchlauf, (v || null) as Seite | null)}
-                placeholder="– nicht festgelegt –"
+                value={a.nacharbeitSeite ?? 'planer'}
+                onChange={(v) => nacharbeitSeiteSetzen(run.id, a.stepId, a.durchlauf, v as Seite)}
                 options={SEITEN.map((s) => ({ value: s, label: SEITE_LABEL[s] }))}
               />
             </div>
@@ -292,13 +313,14 @@ export function TerminnachweisKarte({
           onClose={() => setZuordnen(null)}
         />
       ) : null}
-      {basis ? <BasisDialog run={run} onClose={() => setBasis(false)} /> : null}
+      {basis ? <BasisDialog run={run} nw={nw} onClose={() => setBasis(false)} /> : null}
       {pdfDialog ? (
         <NachweisPdfDialog
           project={project}
           run={run}
           doc={doc}
           nw={nw}
+          kontakte={kontakte}
           dateiname={dateiname}
           alleVorgabe={alle}
           onClose={() => setPdfDialog(false)}
@@ -481,54 +503,110 @@ function ZuordnenZeile({
   );
 }
 
-/** Legt den Basisplan neu fest – nur mit Grund, protokolliert. */
-function BasisDialog({ run, onClose }: { run: PlanRun; onClose: () => void }) {
-  const { basisNeuFestlegen } = useStore();
+/**
+ * Gleicher Basisplan: Beginn, Eingang Soll, geplantes Ende und Fristen stimmen
+ * überein (ein Basisplan in Kalendertagen gilt als verschieden).
+ */
+function gleicherBasisplan(alt: Basisplan, neu: Basisplan, run: Pick<PlanRun, 'start'>): boolean {
+  const fristenAlt = Object.entries(alt.fristen);
+  return (
+    alt.anker === neu.anker &&
+    eingangSollDesBasisplans(alt, run) === neu.eingangSoll &&
+    alt.planEnde === neu.planEnde &&
+    alt.arbeitstage !== false &&
+    fristenAlt.length === Object.keys(neu.fristen).length &&
+    fristenAlt.every(([id, frist]) => neu.fristen[id] === frist)
+  );
+}
+
+/**
+ * Legt den Basisplan neu fest – nur mit Grund, protokolliert. Gerechnet wird
+ * wie beim Speichern (`basisplanFestlegen` mit dem heutigen Stand); vorher
+ * zeigt der Dialog, wie sich geplantes Ende und Verzug gegenüber der Basis
+ * ändern (`terminnachweis` mit dem neuen Basisplan). Bliebe der Basisplan
+ * gleich, gibt es nichts zu speichern.
+ */
+function BasisDialog({ run, nw, onClose }: { run: PlanRun; nw: Terminnachweis; onClose: () => void }) {
+  const { data, basisNeuFestlegen } = useStore();
   const toast = useToast();
   const [grund, setGrund] = useState('');
+  // Einmal je Stand gerechnet, nicht bei jedem Tastendruck im Feld „Grund“
+  const { unveraendert, nachher } = useMemo(() => {
+    const project = data.projects.find((p) => p.id === run.projectId);
+    const doc = data.documents.find((d) => d.id === run.documentId);
+    const neu = basisplanFestlegen(run, project, doc, '');
+    if (run.basis && gleicherBasisplan(run.basis, neu, run)) return { unveraendert: true, nachher: nw };
+    const rollen = data.roles.filter((r) => r.projectId === run.projectId);
+    const kontakte = data.contacts.filter((c) => c.projectId === run.projectId);
+    return { unveraendert: false, nachher: terminnachweis({ ...run, basis: neu }, project, rollen, kontakte, doc) };
+  }, [run, nw, data.projects, data.documents, data.roles, data.contacts]);
   return (
     <Modal
       titel="Basis neu festlegen"
       sub={run.name}
       onClose={onClose}
       footer={
-        <>
+        unveraendert ? (
           <button type="button" className="btn" onClick={onClose}>
-            Abbrechen
+            Schließen
           </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => {
-              if (!grund.trim()) {
-                toast('Bitte einen Grund angeben.');
-                return;
-              }
-              basisNeuFestlegen(run.id, grund);
-              toast('Basisplan neu festgelegt.');
-              onClose();
-            }}
-          >
-            Neu festlegen
-          </button>
-        </>
+        ) : (
+          <>
+            <button type="button" className="btn" onClick={onClose}>
+              Abbrechen
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                if (!grund.trim()) {
+                  toast('Bitte einen Grund angeben.');
+                  return;
+                }
+                basisNeuFestlegen(run.id, grund);
+                toast('Basisplan neu festgelegt.');
+                onClose();
+              }}
+            >
+              Neu festlegen
+            </button>
+          </>
+        )
       }
     >
       <div className="stack" style={{ gap: 12 }}>
         <Callout ton="warn" icon="!">
-          Der Basisplan ist der Maßstab des Terminnachweises: Beginn, Fristen aller Schritte und das daraus geplante
-          Ende. Neu festgelegt gelten die heutigen Fristen und Termine als Plan – der bisherige Verzug gegenüber der
-          alten Basis ist danach nicht mehr ausgewiesen. Der Vorgang wird mit Grund protokolliert.
+          Der Basisplan ist der Maßstab des Terminnachweises. Neu festgelegt, wird er mit dem heutigen Stand berechnet:
+          Beginn am Eingang Soll des Eintrags (ohne Eingang Soll am Start des Planlaufs), mit den heutigen Schritten,
+          Fristen und freien Tagen. Geänderte Fristen, zusätzliche Schritte, ein verschobenes Eingang Soll und geänderte
+          freie Tage zählen danach nicht mehr als Verzug. Überschrittene Fristen, Nacharbeit und Soll von Hand bleiben
+          im Terminnachweis. Der Vorgang wird mit Grund protokolliert.
         </Callout>
-        {run.basis ? (
-          <p className="small muted" style={{ margin: 0 }}>
-            Bisher: festgelegt am {zeitpunktText(run.basis.festgelegtAm)} ({run.basis.grund || 'ohne Grund'}),
-            geplantes Ende {formatDate(run.basis.planEnde)}.
+        {unveraendert ? (
+          <p className="small" style={{ margin: 0 }}>
+            Der Basisplan bliebe unverändert – es wird nichts gespeichert.
           </p>
-        ) : null}
-        <Field label="Grund" full>
-          <TextArea value={grund} onChange={setGrund} rows={3} placeholder="z.B. Terminplan mit dem Auftraggeber neu vereinbart" />
-        </Field>
+        ) : (
+          <>
+            <div className="stack small" style={{ gap: 4 }}>
+              <span>
+                Geplantes Ende: {formatDate(nw.basisEnde)} → <strong>{formatDate(nachher.basisEnde)}</strong>
+              </span>
+              <span>
+                Verzug gegenüber Basis: {basisVerzugText(nw.gesamtverzug)} →{' '}
+                <strong>{basisVerzugText(nachher.gesamtverzug)}</strong>
+              </span>
+            </div>
+            {run.basis ? (
+              <p className="small muted" style={{ margin: 0 }}>
+                Bisher festgelegt am {zeitpunktText(run.basis.festgelegtAm)} ({run.basis.grund || 'ohne Grund'}).
+              </p>
+            ) : null}
+            <Field label="Grund" full>
+              <TextArea value={grund} onChange={setGrund} rows={3} placeholder="z.B. Frist im Lauf berichtigt" />
+            </Field>
+          </>
+        )}
       </div>
     </Modal>
   );
@@ -547,6 +625,7 @@ export function nachweisBlaetter(
   run: PlanRun,
   doc: PlanDocument | undefined,
   nw: Terminnachweis,
+  kontakte: Contact[],
 ): Blatt[] {
   const e = AT;
   const nameVon = (schluessel: string) => {
@@ -620,13 +699,24 @@ export function nachweisBlaetter(
       ...SEITEN.map((s): Zelle[] => [SEITE_LABEL[s], nw.summen[s]]),
       ['Seite fehlt', nw.seiteFehlt],
       ['Zeitgewinn', nw.zeitgewinn ? -nw.zeitgewinn : 0],
-      ['Kalender geändert (keiner Seite)', nw.kalender],
       ['Nicht erklärt', nw.nichtErklaert ?? ''],
       [],
       [fett('Posten')],
       [fett('Schritt'), fett('Durchlauf'), fett('Art'), fett('Beschreibung'), fett(`Tage (${e})`), fett('davon gezählt'), fett('Seite (Vorgabe)'), fett('voraussichtlich')],
+      // „Kalender geändert“ des Laufs: mehr Tage beim Auftraggeber, weniger als Zeitgewinn (negativ, ohne Seite)
       ...(nw.kalenderLauf
-        ? [['', '', POSTEN_ART_LABEL.kalender, kalenderLaufText(nw), nw.kalenderLauf, nw.kalenderLauf, 'keiner Seite', ''] as Zelle[]]
+        ? [
+            [
+              '',
+              '',
+              POSTEN_ART_LABEL.kalender,
+              KALENDER_LAUF_TEXT,
+              nw.kalenderLauf,
+              nw.kalenderLauf,
+              nw.kalenderLauf > 0 ? SEITE_LABEL.auftraggeber : '',
+              '',
+            ] as Zelle[],
+          ]
         : []),
       ...nw.posten.map((p): Zelle[] => [
         ...nameVon(p.schluessel),
@@ -634,12 +724,16 @@ export function nachweisBlaetter(
         p.text,
         p.art === 'zeitgewinn' ? -p.tage : p.tage,
         p.art === 'zeitgewinn' ? -p.gezaehlt : p.gezaehlt,
-        p.art === 'kalender' ? 'keiner Seite' : p.seite ? SEITE_LABEL[p.seite] : p.art === 'zeitgewinn' ? '' : 'Seite fehlt',
+        p.seite ? SEITE_LABEL[p.seite] : p.art === 'zeitgewinn' ? '' : 'Seite fehlt',
         p.prognose ? 'ja' : '',
       ]),
       [],
       [fett('Zurechnung')],
       [fett('Schritt'), fett('Durchlauf'), fett('Seite'), fett(`Tage (${e})`), fett('von Hand'), fett('Grund')],
+      // „Kalender geändert“ des Laufs gehört keiner Ausführung, zählt aber zum Auftraggeber
+      ...(nw.kalenderLauf > 0
+        ? [[POSTEN_ART_LABEL.kalender, '', SEITE_LABEL.auftraggeber, nw.kalenderLauf, '', ''] as Zelle[]]
+        : []),
       ...nw.verteilung.map((v): Zelle[] => [
         ...nameVon(v.schluessel),
         v.seite ? SEITE_LABEL[v.seite] : 'Seite fehlt',
@@ -663,7 +757,7 @@ export function nachweisBlaetter(
           s.name,
           er.durchlauf ?? '',
           zeitpunktText(er.zeitpunkt),
-          er.kontaktName,
+          erinnerungPerson(er, kontakte),
           er.an,
           er.betreff,
           er.anlass ? EMAIL_ANLASS_LABEL[er.anlass] : '',
@@ -714,6 +808,7 @@ function NachweisPdfDialog({
   run,
   doc,
   nw,
+  kontakte,
   dateiname,
   alleVorgabe,
   onClose,
@@ -722,6 +817,7 @@ function NachweisPdfDialog({
   run: PlanRun;
   doc: PlanDocument | undefined;
   nw: Terminnachweis;
+  kontakte: Contact[];
   dateiname: string;
   /** Aufgefangene Posten und Zeitgewinne – vorgewählt, wenn sie in der Karte aufgeklappt sind. */
   alleVorgabe: boolean;
@@ -752,7 +848,7 @@ function NachweisPdfDialog({
   }, []);
 
   const KAPITEL: { id: NachweisKapitel; label: string; hinweis: string }[] = [
-    { id: 'uebersicht', label: 'Übersicht', hinweis: 'Geplantes Ende, Ende, Gesamtverzug, Verzug je Seite, Kalender geändert und Hinweise' },
+    { id: 'uebersicht', label: 'Übersicht', hinweis: 'Geplantes Ende, Ende, Gesamtverzug, Verzug je Seite und Hinweise' },
     { id: 'verzug', label: 'Verzug je Ausführung', hinweis: 'Posten mit Seiten und Tagen' },
     { id: 'nacharbeit', label: 'Ursache der Nacharbeit', hinweis: 'Seite je Entscheidung' },
     { id: 'basis', label: 'Basisplan', hinweis: 'Festgelegt am, Beginn, geplantes Ende' },
@@ -771,7 +867,7 @@ function NachweisPdfDialog({
 
   const drucken = () => {
     abgewaehlt = new Set(verfuegbar.filter((k) => !wahl.has(k)));
-    druckeHtml(dateiname, nachweisHtml(project, run, doc, nw, { kapitel: wahl, alle, logo }), NACHWEIS_STIL, {
+    druckeHtml(dateiname, nachweisHtml(project, run, doc, nw, { kapitel: wahl, alle, logo, kontakte }), NACHWEIS_STIL, {
       titelAlsDateiname: true,
     });
     toast('Druckdialog geöffnet – dort „Als PDF sichern“ wählen.');
@@ -889,23 +985,30 @@ function postenHtml(p: NachweisPosten): string {
  * darunter die Tabellen der Excel-Fassung (Ausführungen, Erinnerungen,
  * Protokoll). `kapitel`: die gewählten (ohne Angabe alle); `alle`: auch
  * aufgefangene Posten und Zeitgewinne; `logo`: Logo oben rechts auf jeder
- * Seite als `data:`-Adresse (`bildAlsDatenUrl(DRUCK_LOGO)`).
+ * Seite als `data:`-Adresse (`bildAlsDatenUrl(DRUCK_LOGO)`); `kontakte`: die
+ * des Projekts, für die Firma hinter dem Namen in den Erinnerungen.
  */
 export function nachweisHtml(
   project: { name: string; nummer?: string },
   run: PlanRun,
   doc: PlanDocument | undefined,
   nw: Terminnachweis,
-  { kapitel, alle = false, logo = '' }: { kapitel?: Set<NachweisKapitel>; alle?: boolean; logo?: string } = {},
+  {
+    kapitel,
+    alle = false,
+    logo = '',
+    kontakte = [],
+  }: { kapitel?: Set<NachweisKapitel>; alle?: boolean; logo?: string; kontakte?: Contact[] } = {},
 ): string {
   const mit = (k: NachweisKapitel) => !kapitel || kapitel.has(k);
   const e = AT;
   const kennzahl = (label: string, wert: string, ton = '') =>
     `<div class="kennzahl ${ton}"><span class="kennzahl-label">${html(label)}</span><span class="kennzahl-wert">${html(wert)}</span></div>`;
 
-  // Der Kopf steht immer darin: Plan, Basis und Ende – auch ohne das Kapitel „Übersicht“
+  // Der Kopf steht immer darin: Plan, Basis und Ende – auch ohne das Kapitel „Übersicht“.
+  // Der Tag der Festlegung in Ortszeit wie in Karte und Excel (der Zeitstempel ist UTC)
   const basisZeile = run.basis
-    ? `Basisplan vom ${formatDate(run.basis.festgelegtAm.slice(0, 10))} · geplantes Ende ${datumHtml(nw.basisEnde)}`
+    ? `Basisplan vom ${formatDate(toISO(new Date(run.basis.festgelegtAm)))} · geplantes Ende ${datumHtml(nw.basisEnde)}`
     : 'Ohne Basisplan';
   const kopf = `<div class="kopf">
     <h1>Terminnachweis · ${html(run.name)}</h1>
@@ -930,7 +1033,6 @@ export function nachweisHtml(
     ...SEITEN.map((s) => kennzahl(SEITE_LABEL[s], `${nw.summen[s]} ${e}`)),
     nw.seiteFehlt > 0 ? kennzahl('Seite fehlt', `${nw.seiteFehlt} ${e}`, 'orange') : '',
     nw.zeitgewinn > 0 ? kennzahl('Zeitgewinn', `−${nw.zeitgewinn} ${e}`, 'gruen') : '',
-    nw.kalender ? kennzahl('Kalender geändert', kalenderWert(nw.kalender)) : '',
     nw.nichtErklaert ? kennzahl('Nicht erklärt', `${nw.nichtErklaert} ${e}`, 'orange') : '',
   ].join('')}</div>${
     nw.warnungen.length > 0 ? `<div class="hinweise">${nw.warnungen.map((w) => `<div>${html(w)}</div>`).join('')}</div>` : ''
@@ -941,13 +1043,17 @@ export function nachweisHtml(
     .map((a) => ({ a, posten: nw.posten.filter((p) => p.schluessel === a.schluessel) }))
     .filter((g) => g.posten.length > 0);
   const sichtbar = alle ? gruppen : gruppen.filter((g) => g.posten.some((p) => p.art !== 'zeitgewinn' && p.gezaehlt > 0));
-  // „Kalender geändert“ für den Lauf als Ganzes – keiner Ausführung zugeordnet, keiner Seite zugerechnet
+  // „Kalender geändert“ für den Lauf als Ganzes – keiner Ausführung zugeordnet, beim Auftraggeber (weniger Tage: gewonnen)
   const kalenderZeile = nw.kalenderLauf
     ? `<div class="posten"><div class="posten-text"><strong>${html(POSTEN_ART_LABEL.kalender)}</strong><span>${html(
-        kalenderLaufText(nw),
-      )} – <b>${html(nw.kalenderLauf < 0 ? `${tageText(-nw.kalenderLauf)} früher` : tageText(nw.kalenderLauf))}</b></span></div><div class="seiten">${badgeHtml(
-        `keiner Seite ${kalenderWert(nw.kalenderLauf)}`,
-      )}</div></div>`
+        KALENDER_LAUF_TEXT,
+      )} – ${
+        nw.kalenderLauf < 0
+          ? `<span class="frueher">${html(kalenderTage(nw.kalenderLauf))}</span>`
+          : `<b>${html(kalenderTage(nw.kalenderLauf))}</b>`
+      }</span></div><div class="seiten">${
+        nw.kalenderLauf > 0 ? badgeHtml(`${SEITE_LABEL.auftraggeber} ${nw.kalenderLauf} ${e}`) : ''
+      }</div></div>`
     : '';
   const verzug =
     sichtbar.length === 0 && !kalenderZeile
@@ -985,9 +1091,9 @@ export function nachweisHtml(
           .map(
             (a) => `<div class="posten"><div class="posten-text"><strong>${html(ausfuehrungsName(a))}</strong><span>Antwort „${html(
               a.antwort ?? '–',
-            )}“${a.ist ? ` am ${formatDate(a.ist)}` : ''}</span></div><div class="seiten">${
-              a.nacharbeitSeite ? badgeHtml(SEITE_LABEL[a.nacharbeitSeite]) : badgeHtml('nicht festgelegt', 'gelb')
-            }</div></div>`,
+            )}“${a.ist ? ` am ${formatDate(a.ist)}` : ''}</span></div><div class="seiten">${badgeHtml(
+              SEITE_LABEL[a.nacharbeitSeite ?? 'planer'],
+            )}</div></div>`,
           )
           .join('')}`;
 
@@ -1028,7 +1134,7 @@ export function nachweisHtml(
           .map(
             ({ s, er }) => `<tr><td>${html(s.name)}</td><td class="zahl">${er.durchlauf ?? ''}</td><td>${html(
               zeitpunktText(er.zeitpunkt),
-            )}</td><td>${html(er.kontaktName)}</td><td>${html(er.an)}</td><td>${html(er.betreff)}</td><td>${html(
+            )}</td><td>${html(erinnerungPerson(er, kontakte))}</td><td>${html(er.an)}</td><td>${html(er.betreff)}</td><td>${html(
               er.anlass ? EMAIL_ANLASS_LABEL[er.anlass] : '',
             )}</td><td>${html(WEG_LABEL[er.weg] ?? er.weg)}</td></tr>`,
           )

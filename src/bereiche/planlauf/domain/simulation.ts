@@ -327,8 +327,19 @@ export function planEndeImRegelweg(steps: RunStep[], lauf: Omit<SimulationsLauf,
 }
 
 /**
+ * Beginn des Regelwegs: das frühere Datum aus Start und Eingang Soll – der
+ * erste Schritt ist dann genau am Eingang Soll fertig, auch wenn der Lauf erst
+ * danach angelegt wurde (ohne Eingang Soll der Start; siehe recalcSollDaten).
+ */
+function regelwegBeginn(start: ISODate, eingangSoll: ISODate | null): ISODate {
+  return eingangSoll && eingangSoll < start ? eingangSoll : start;
+}
+
+/**
  * Basisplan eines Laufs – festgehalten beim Start: Anker (Eingang Soll bzw.
  * Start), Fristen aller Schritte und Plan-Ende im Regelweg (null bei Schleife).
+ * Der Regelweg beginnt immer am Eingang Soll, wenn es eines gibt – auch vor dem
+ * Start des Laufs.
  */
 export function basisplanFestlegen(
   run: Pick<PlanRun, 'start' | 'steps'>,
@@ -337,9 +348,10 @@ export function basisplanFestlegen(
   grund: string,
   festgelegtAm: string = new Date().toISOString(),
 ): Basisplan {
+  const eingangSoll = doc?.eingangSoll ?? null;
   const sim = planEndeImRegelweg(run.steps, {
-    start: run.start,
-    eingangSoll: doc?.eingangSoll ?? null,
+    start: regelwegBeginn(run.start, eingangSoll),
+    eingangSoll,
     feiertage: project?.settings.feiertage ?? [],
   });
   return {
@@ -352,6 +364,63 @@ export function basisplanFestlegen(
     fristen: Object.fromEntries(run.steps.map((s) => [s.id, s.fristTage])),
     grund,
   };
+}
+
+/**
+ * Eingang Soll, mit dem ein Basisplan festgelegt wurde (null = ohne, Beginn am
+ * Start). Ältere Basispläne führen das Feld nicht – dort hatte er eines, wenn
+ * der Anker nicht der Start ist.
+ */
+export function eingangSollDesBasisplans(
+  basis: Pick<Basisplan, 'anker' | 'eingangSoll'>,
+  run: Pick<PlanRun, 'start'>,
+): ISODate | null {
+  return basis.eingangSoll !== undefined ? basis.eingangSoll : basis.anker !== run.start ? basis.anker : null;
+}
+
+/**
+ * Geplantes Ende eines Basisplans mit seinen eigenen Fristen ab einem Eingang
+ * Soll (bzw. ohne eines ab dem Anker), mit den heutigen freien Tagen; Schritte,
+ * die der Basisplan nicht kennt (später eingefügt), zählen mit Frist 0. Null,
+ * wenn der Regelweg nicht endet; undefined, wenn ein Schritt des Basisplans im
+ * Lauf fehlt – dann lässt er sich nicht nachrechnen.
+ */
+export function basisplanEnde(
+  basis: Pick<Basisplan, 'anker' | 'fristen'>,
+  run: Pick<PlanRun, 'start' | 'steps'>,
+  eingangSoll: ISODate | null,
+  feiertage: ISODate[],
+): ISODate | null | undefined {
+  const ids = new Set(run.steps.map((s) => s.id));
+  if (!Object.keys(basis.fristen).every((id) => ids.has(id))) return undefined;
+  const sim = planEndeImRegelweg(
+    run.steps.map((s) => ({ ...s, fristTage: basis.fristen[s.id] ?? 0 })),
+    { start: eingangSoll ? regelwegBeginn(run.start, eingangSoll) : basis.anker, eingangSoll, feiertage },
+  );
+  return sim.fehler ? null : sim.ende;
+}
+
+/**
+ * Verlegt einen Basisplan auf ein neues Eingang Soll: Anker und Eingang Soll
+ * werden das neue Datum, das geplante Ende rechnet `basisplanEnde` mit den
+ * Fristen des Basisplans ab dort nach. Fristen, Zeitpunkt der Festlegung und
+ * Grund bleiben – es ist keine neue Festlegung und erzeugt im Terminnachweis
+ * keinen Posten. Für ein erstmals nachgetragenes Eingang Soll (`basisNachtragen`
+ * in bestand.ts) und einen herausgelösten Plan (`herausgeloesterPlan` in bestand.ts).
+ * Lässt sich der Regelweg nicht nachrechnen, bleibt der Basisplan.
+ */
+export function basisVerlegen(
+  basis: Basisplan,
+  run: Pick<PlanRun, 'start' | 'steps'>,
+  eingangSoll: ISODate,
+  feiertage: ISODate[],
+): Basisplan {
+  const planEnde = basisplanEnde(basis, run, eingangSoll, feiertage);
+  if (planEnde === undefined) return basis;
+  if (basis.anker === eingangSoll && basis.eingangSoll === eingangSoll && basis.planEnde === planEnde && basis.arbeitstage !== false) {
+    return basis;
+  }
+  return { ...basis, anker: eingangSoll, eingangSoll, planEnde, arbeitstage: true };
 }
 
 /* ------------------------------------------------------------------ */

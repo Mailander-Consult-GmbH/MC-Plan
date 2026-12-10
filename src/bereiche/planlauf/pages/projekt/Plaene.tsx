@@ -1601,7 +1601,7 @@ export function PlanDialog({
               label="Eingang Soll"
               hint={
                 laeuftMit && !verzeichnisOhneLauf
-                  ? 'Der Plan läuft im Planlauf seines Verzeichnisses mit – maßgeblich ist das Eingang Soll des Verzeichnisses.'
+                  ? 'Der Plan läuft im Planlauf seines Verzeichnisses mit – maßgeblich ist das Eingang Soll des Verzeichnisses. Dieses Datum gilt, wenn der Plan herausgelöst wird.'
                   : 'Soll-Termin des ersten Schritts (bei „Eingang PLM“ die Übergabe durch den Planer), solange er im ersten Durchlauf ist. Alle weiteren Fristen zählen ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts.'
               }
             >
