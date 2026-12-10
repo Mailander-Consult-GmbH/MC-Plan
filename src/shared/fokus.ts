@@ -33,13 +33,25 @@ function sichtbar(el: HTMLElement): boolean {
 }
 
 /** Überschrift bzw. Liste als letzter Halt; ohne eigenen `tabindex` nur, solange sie den Fokus hat. */
-function ersatzFokussieren(liste: HTMLElement) {
+function ersatzFokussieren(liste: HTMLElement, optionen?: FocusOptions) {
   const ziel = liste.querySelector<HTMLElement>('h1, h2, h3') ?? liste;
   if (!ziel.hasAttribute('tabindex')) {
     ziel.setAttribute('tabindex', '-1');
     ziel.addEventListener('blur', () => ziel.removeAttribute('tabindex'), { once: true });
   }
-  ziel.focus();
+  ziel.focus(optionen);
+}
+
+/**
+ * Sprung an einen Abschnitt derselben Seite, etwa von einer Kachel an eine
+ * Karte: rollt sanft dorthin und gibt seiner ersten Überschrift den Fokus (wie
+ * der letzte Halt oben, mit `tabindex="-1"`, solange sie ihn hat) – mit der
+ * Tastatur geht es dort weiter.
+ */
+export function zuAbschnitt(abschnitt: HTMLElement | null): void {
+  if (!abschnitt) return;
+  abschnitt.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  ersatzFokussieren(abschnitt, { preventScroll: true });
 }
 
 export function fokusInListeHalten(ausloeser: HTMLElement | null, gleichartige: string): void {
