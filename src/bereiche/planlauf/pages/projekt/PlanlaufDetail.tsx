@@ -1,6 +1,8 @@
 /**
  * Detailansicht eines Planlaufs: Kopf mit Fortschritt, voraussichtlicher
- * Freigabe (nachweis.freigabeVon), voraussichtlichem Ende und Verzug; der Verlauf (domain/ablauf.ts) mit parallelen Blöcken als Gruppe,
+ * Freigabe (nachweis.freigabeVon), voraussichtlichem Ende und Verzug, darunter
+ * – wenn gefüllt – die Bemerkung des Eintrags als „Maßnahmen“ (wie im Bericht);
+ * der Verlauf (domain/ablauf.ts) mit parallelen Blöcken als Gruppe,
  * je Schritt Eingang, Frist, Soll, Ist, Verzug, Seite, Erinnerungen und frühere
  * Durchläufe; Aktionen an jedem anstehenden Schritt; Wieder öffnen,
  * Schritt anpassen bzw. einfügen; Terminnachweis und Protokoll. Die Karte
@@ -673,6 +675,8 @@ export function PlanlaufDetail({
 
   const gv = nw.gesamtverzug;
   const anzeigeIndex = istAktuellerLauf(run) ? doc?.index : run.index;
+  // Die Bemerkung des Eintrags – im Bericht die Spalte „Maßnahmen“; geändert wird sie im Eintragsdialog
+  const massnahmen = (doc?.bemerkung ?? '').trim();
   const ende =
     run.status === 'abgebrochen'
       ? { label: 'Abgebrochen am', wert: formatDate(run.abbruchDatum) }
@@ -871,7 +875,7 @@ export function PlanlaufDetail({
             }
           />
         </div>
-        {abweichungen > 0 || run.bemerkung || vorherige.length > 0 || veraltet ? (
+        {abweichungen > 0 || run.bemerkung || massnahmen || vorherige.length > 0 || veraltet ? (
           <div className="card-pad" style={{ borderTop: '1px solid var(--separator)' }}>
             {veraltet && vorlage ? (
               <Callout icon="i">
@@ -891,6 +895,12 @@ export function PlanlaufDetail({
                 {abweichungen} Schritt(e) weichen vom Standard-Workflow ab. Änderungen wirken nur in diesem
                 Planlauf.
               </Callout>
+            ) : null}
+            {massnahmen ? (
+              <div className="mt-2.5 first:mt-0">
+                <div className="text-[12.5px] text-gedaempft">Maßnahmen</div>
+                <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{massnahmen}</div>
+              </div>
             ) : null}
             {run.bemerkung ? <p className="small muted" style={{ marginTop: 10 }}>{run.bemerkung}</p> : null}
             {vorherige.length > 0 ? (
