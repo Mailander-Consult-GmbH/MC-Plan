@@ -459,8 +459,8 @@ function FolgenKurz({ folgen, anzahl }: { folgen: Folgen; anzahl: number }) {
  * Vorschau der Folgen: welche offenen Schritte laufender Planläufe des
  * Projekts mit der neuen Liste ein anderes Soll bekommen (erledigte behalten
  * ihr Soll, `RunStep.sollFest`), und wie der Terminnachweis das zeigt (siehe
- * domain/nachweis.ts: eigener Posten „Kalender geändert“, keiner Seite
- * zugerechnet, aber erklärt).
+ * domain/nachweis.ts: Posten „Kalender geändert“, dem Auftraggeber
+ * zugerechnet).
  */
 function Verschiebungen({ folgen }: { folgen: Folgen }) {
   if (!folgen) return null;
@@ -525,7 +525,7 @@ function Verschiebungen({ folgen }: { folgen: Folgen }) {
       )}
       {offen.length > 0 ? (
         <Callout icon="i">
-          {'Im Terminnachweis erscheint eine solche Verschiebung als eigener Posten „Kalender geändert“ – keiner Seite zugerechnet, aber erklärt; „Basis neu festlegen …“ braucht es dafür nicht.'}{' '}
+          {'Im Terminnachweis zählt eine solche Verschiebung als „Kalender geändert“ zum Auftraggeber.'}{' '}
           {'Erledigte Schritte behalten ihr Soll.'}{' '}
           {'Im Änderungsprotokoll jedes laufenden Planlaufs steht eine Zeile.'}
         </Callout>

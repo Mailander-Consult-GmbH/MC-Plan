@@ -1146,9 +1146,8 @@ function sollFesthaltenFassung20(daten: AppData): AppData {
  * Änderungsprotokoll (auf Wunsch, KaPlan ist nicht offiziell im Einsatz). Die
  * Soll-Termine offener Schritte rechnet danach `durchrechnen` neu (das Soll
  * erledigter Schritte hält `sollFest`), der Basisplan bleibt – den Unterschied
- * zeigt der Terminnachweis; damit er die Zählweise als Ursache nennt, tragen
- * alle Läufe dieser Projekte das unsichtbare Kennzeichen
- * `kalendertageVorFassung20`. Läuft über schon Umgestelltes ohne Änderung.
+ * zeigt der Terminnachweis unter „Kalender geändert“; alle Läufe dieser
+ * Projekte tragen das unsichtbare Kennzeichen `kalendertageVorFassung20`. Läuft über schon Umgestelltes ohne Änderung.
  */
 function arbeitstageFassung20(daten: AppData): AppData {
   // Nur `false` hieß Kalendertage – ein fehlender Wert galt schon vorher als Arbeitstage

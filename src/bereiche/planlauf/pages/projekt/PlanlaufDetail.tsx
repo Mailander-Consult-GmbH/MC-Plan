@@ -1084,7 +1084,7 @@ export function PlanlaufDetail({
         )}
       </Card>
 
-      <TerminnachweisKarte project={project} run={run} doc={doc} nw={nw} />
+      <TerminnachweisKarte project={project} run={run} doc={doc} nw={nw} kontakte={kontakte} />
 
       <ProtokollKarte run={run} />
 
