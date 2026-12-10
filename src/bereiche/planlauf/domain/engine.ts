@@ -666,6 +666,13 @@ export function eigenstaendigeLaeufe(documents: PlanDocument[], runs: PlanRun[])
 }
 
 /**
+ * Anfang des Protokolleintrags, mit dem `laufUebernehmen` einen übernommenen
+ * Lauf kennzeichnet – die Chronik (chronik.ts) erkennt daran, was der Lauf von
+ * seiner Quelle mitbekam.
+ */
+export const UEBERNAHME_VERMERK = 'Stand übernommen aus';
+
+/**
  * Übernimmt einen Planlauf samt Stand für einen anderen Eintrag – etwa wenn
  * ein Plan aus dem gebündelten Lauf seines Verzeichnisses herausgelöst wird.
  * Erledigte Schritte bleiben erledigt, der offene Schritt bleibt offen, Start
@@ -692,7 +699,7 @@ export function laufUebernehmen(
       zeitpunkt: vermerk.zeitpunkt ?? new Date().toISOString(),
       bearbeiter: vermerk.bearbeiter ?? '',
       stepId: null,
-      text: `Stand übernommen aus „${quelle.name}“`,
+      text: `${UEBERNAHME_VERMERK} „${quelle.name}“`,
     },
   ];
   const basis = quelle.basis
