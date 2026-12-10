@@ -32,6 +32,8 @@ import {
   massgeblicheAntwort,
   neueLaufFelder,
   nichtImPfad,
+  rolleDesGewerks,
+  rolleFuerSchritt,
   seiteFuerSchritt,
   verlaufDerKette,
   vorlagenSchritte,
@@ -135,6 +137,8 @@ import { TerminnachweisKarte } from '../../components/Terminnachweis';
 import { ProtokollKarte } from '../../components/Protokoll';
 import { Icon } from '../../../../shared/icons';
 import { fokusInListeHalten } from '../../../../shared/fokus';
+import { FunktionsAuswahl, type FunktionsWahl } from '../../components/FunktionsAuswahl';
+import { artVon, gewerkRang } from '../../../../gemeinsam/funktionskatalog';
 import '../../components/planlauf.css';
 
 /**
@@ -1851,11 +1855,26 @@ function SchrittDialog({
   // Wer die Funktion im Projekt ausfüllt – Grundlage der automatischen Zuordnung
   const gewerk = data.documents.find((d) => d.id === run.documentId)?.gewerk ?? '';
   const automatischId = kontaktFuerRolleUndGewerk(kontakte, rollen, form.roleName, gewerk);
-  // Auswahl: Funktionen des Gewerks und die übergreifenden, je Name einmal.
-  // Eine bereits gesetzte Funktion bleibt wählbar, auch wenn sie nicht passt.
+  // Auswahl mit Suche (FunktionsAuswahl): Funktionen des Gewerks und die übergreifenden, je Name einmal, nach
+  // Art gegliedert, mit den Gewerken, in denen es sie gibt. Eine bereits gesetzte Funktion bleibt wählbar, auch
+  // wenn sie nicht passt.
   const rollenNamen = [
     ...new Set([...funktionenFuerGewerk(rollen, gewerk), ...(form.roleName ? [form.roleName] : [])]),
   ];
+  const funktionsWahl: FunktionsWahl[] = rollenNamen.map((name) => {
+    const gleiche = rollen.filter((r) => r.name.trim().toLowerCase() === name.trim().toLowerCase());
+    const passende = gleiche.filter((r) => !gewerk.trim() || r.gewerk === null || rolleDesGewerks(r, gewerk));
+    const gewerke = [...new Set((passende.length > 0 ? passende : gleiche).map((r) => r.gewerk))].sort(
+      (a, b) => gewerkRang(a, data.gewerke) - gewerkRang(b, data.gewerke),
+    );
+    return {
+      wert: name,
+      name,
+      art: (rolleFuerSchritt(rollen, name, gewerk) ?? gleiche[0])?.art ?? artVon(name, null),
+      gewerke,
+      suche: [...new Set(gleiche.map((r) => r.kuerzel).filter(Boolean))].join(' '),
+    };
+  });
   const automatischKontakt = kontakte.find((c) => c.id === automatischId);
   const automatisch = automatischKontakt ? `${automatischKontakt.vorname} ${automatischKontakt.nachname}` : '';
 
@@ -2128,11 +2147,12 @@ function SchrittDialog({
           />
         </Field>
         <Field label="Verantwortlicher" hint="Prüfer werden hier ergänzt (z.B. Erdungsprüfer)">
-          <Select
-            value={form.roleName}
-            onChange={rolleWechseln}
-            placeholder="– keine Funktion –"
-            options={rollenNamen.map((name) => ({ value: name, label: name }))}
+          <FunktionsAuswahl
+            aria-label="Verantwortlicher"
+            eintraege={funktionsWahl}
+            wert={form.roleName}
+            onWahl={rolleWechseln}
+            ohne="– keine Funktion –"
           />
         </Field>
         <Field label="Nachweis bei Abschluss" hint="wird beim Erledigen abgefragt">
