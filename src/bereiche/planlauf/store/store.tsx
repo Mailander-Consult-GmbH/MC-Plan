@@ -40,6 +40,7 @@ import {
   funktionAendern,
   funktionLoeschen,
   gewerkLoeschen,
+  herausgeloesterPlan,
   kontaktLoeschen,
   kontextFuer,
   laufAendern,
@@ -1099,15 +1100,21 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const p = d.documents.find((x) => x.id === planId);
         const quelle = p ? d.runs.find((r) => r.documentId === p.parentId && r.status === 'laufend') : undefined;
         if (!p || !quelle) return d;
-        const lauf = laufUebernehmen(
-          quelle,
-          { documentId: p.id, name: planlaufName(p), index: p.index, bemerkung: `Aus „${quelle.name}“ herausgelöst` },
-          newId,
-          { bearbeiter: v.bearbeiter, zeitpunkt: v.zeitpunkt },
+        // Eingang Soll und Basisplan des Plans wie bei jedem Herauslösen (herausgeloesterPlan)
+        const { plan, lauf } = herausgeloesterPlan(
+          p,
+          d.documents.find((x) => x.id === p.parentId),
+          laufUebernehmen(
+            quelle,
+            { documentId: p.id, name: planlaufName(p), index: p.index, bemerkung: `Aus „${quelle.name}“ herausgelöst` },
+            newId,
+            { bearbeiter: v.bearbeiter, zeitpunkt: v.zeitpunkt },
+          ),
+          d.projects.find((x) => x.id === quelle.projectId)?.settings.feiertage ?? [],
         );
         return {
           ...d,
-          documents: d.documents.map((x) => (x.id === planId ? { ...x, eigenerLauf: true } : x)),
+          documents: d.documents.map((x) => (x.id === planId ? { ...plan, eigenerLauf: true } : x)),
           runs: [...d.runs, { ...lauf, id }],
         };
       });
@@ -1126,21 +1133,31 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
             x.parentId === verzeichnisId &&
             !d.runs.some((r) => r.documentId === x.id && istAktuellerLauf(r)),
         );
-        const neue = quelle
-          ? ohneLauf.map((plan) => ({
-              ...laufUebernehmen(
-                quelle,
-                { documentId: plan.id, name: planlaufName(plan), index: plan.index, bemerkung: `Aus „${quelle.name}“ aufgeteilt` },
-                newId,
-                { bearbeiter: v.bearbeiter, zeitpunkt: v.zeitpunkt },
+        const feiertage = d.projects.find((x) => x.id === verzeichnis.projectId)?.settings.feiertage ?? [];
+        // Eingang Soll und Basisplan je Plan wie beim Herauslösen (herausgeloesterPlan)
+        const angepasst = quelle
+          ? ohneLauf.map((plan) =>
+              herausgeloesterPlan(
+                plan,
+                verzeichnis,
+                laufUebernehmen(
+                  quelle,
+                  { documentId: plan.id, name: planlaufName(plan), index: plan.index, bemerkung: `Aus „${quelle.name}“ aufgeteilt` },
+                  newId,
+                  { bearbeiter: v.bearbeiter, zeitpunkt: v.zeitpunkt },
+                ),
+                feiertage,
               ),
-              id: newId('run'),
-            }))
+            )
           : [];
+        const neue = angepasst.map((a) => ({ ...a.lauf, id: newId('run') }));
+        const plaene = new Map(angepasst.map((a) => [a.plan.id, a.plan]));
         return {
           daten: {
             ...d,
-            documents: d.documents.map((x) => (x.id === verzeichnisId ? { ...x, planlaufModus: 'einzeln' as const } : x)),
+            documents: d.documents.map((x) =>
+              x.id === verzeichnisId ? { ...x, planlaufModus: 'einzeln' as const } : (plaene.get(x.id) ?? x),
+            ),
             runs: [
               ...d.runs.map((r) =>
                 quelle && r.id === quelle.id ? { ...r, ...abbruch('aufgeteilt', 'In Einzelläufe der Pläne aufgeteilt', v.heute ?? today()) } : r,
@@ -1160,9 +1177,12 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const aktiv = (docId: ID) => d.runs.find((r) => r.documentId === docId && istAktuellerLauf(r));
         const laufend = d.runs.find((r) => r.documentId === verzeichnisId && r.status === 'laufend');
         let neuerLauf: PlanRun | null = null;
+        let eingangSoll = verzeichnis.eingangSoll;
         if (!laufend) {
           const quelle = d.runs.find((r) => r.id === quelleRunId);
           if (!quelle) return { daten: d, ergebnis: null };
+          // Der Lauf des Plans wird zum Verzeichnislauf: Sein Eingang Soll gilt jetzt für das Verzeichnis, der Basisplan läuft weiter
+          eingangSoll = d.documents.find((x) => x.id === quelle.documentId)?.eingangSoll ?? null;
           neuerLauf = {
             ...laufUebernehmen(
               quelle,
@@ -1183,7 +1203,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
           daten: {
             ...d,
             documents: d.documents.map((x) => {
-              if (x.id === verzeichnisId) return { ...x, planlaufModus: 'gebuendelt' as const };
+              if (x.id === verzeichnisId) return { ...x, planlaufModus: 'gebuendelt' as const, eingangSoll };
               if (x.kind !== 'plan' || x.parentId !== verzeichnisId) return x;
               if (planIds.includes(x.id)) return { ...x, eigenerLauf: undefined };
               // Nicht gewählte Pläne mit eigenem Lauf behalten ihn
