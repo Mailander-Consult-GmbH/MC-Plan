@@ -573,7 +573,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     freie Tage des Projekts, Eingang Soll und Gewerk des Eintrags, der Tag – `Eingaben`
     –, Bezeichnung, Gewerk und Seite der Funktionen und Kennung, Name und Firma der Kontakte –
     `rollenSignatur`, `kontaktSignatur`; liest der Nachweis ein weiteres Feld, gehört es dorthin);
-    daraus liefert `laufTermineImProjekt` Freigabe, Ende und Verzug ggü. Basis für die Termine
+    daraus liefert `laufTermineImProjekt` Freigabe und Verzug ggü. Basis für die Termine
     der Export-Kurzfassung (unabhängig von Funktionen und Kontakten zwischengespeichert). Welcher Schritt
     die Freigabe ist, sagt allein `freigabeVon` (ob es einen Kandidaten gibt: `hatFreigabeschritt`)
     – die letzte Ausführung eines Schritts mit Nachweis „Freigabe-Nr.“, nicht übersprungen, ohne
@@ -847,11 +847,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `zustaendigkeitNeuerLaeufe` mit `besetzteSchritte`), angehängt mit `mitZustaendigkeitsText`,
     ohne eigene Zuständigkeitsregel,
   * `domain/export.ts` Kurz- und Langfassung für Excel und PDF auf der Gliederung der Planlaufliste
-    (`berichtBilden`): Was eine Zeile der Kurzfassung zeigt – auch Zuständig, Fortschritt, Status
-    und „Maßnahmen“ (die Bemerkung des Eintrags) –, liefert für Excel (`kurzBlatt`) und PDF
-    (`kurzHtml`) allein `zeilenWerte`; eine neue Angabe dort ergänzen, nicht je Ausgabe – so auch
-    die Termine aus dem Terminnachweis und die Freigabe-Nr., die die Kurzfassung auf Wunsch vor
+    (`berichtBilden`): Was eine Zeile der Kurzfassung zeigt – auch Zuständig, Fortschritt und
+    Status –, liefert für Excel (`kurzBlatt`) und PDF (`kurzHtml`) allein `zeilenWerte`; eine neue
+    Angabe dort ergänzen, nicht je Ausgabe – so auch „Freigabe voraussichtlich“ und „Verzug ggü.
+    Basis“ aus dem Terminnachweis und die Freigabe-Nr., die die Kurzfassung auf Wunsch vor
     „Status“ führt (`KURZ_TERMINE`, Kästchen im Dialog; `laufTermineImProjekt`, `freigabeNummer`).
+    Die Bemerkung des Eintrags („Maßnahmen“) und „Ende voraussichtlich“ führt sie auf Wunsch nicht
+    – nicht wieder einführen, ohne dass es verlangt wird.
     A1 der Excel-Kurzfassung nennt Projektnummer und Namen (`projektKopf` – mit `EXCEL` und
     `paketDerZeile` auch für die Terminmatrix exportiert),
   * `domain/chronik.ts` der Umfang „Chronik“ des Exports (`pages/projekt/ExportDialog.tsx`
