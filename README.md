@@ -876,7 +876,9 @@ zu …“ mit „· Nacharbeit“, die schon vorgemerkte ist hervorgehoben), dan
 vor dem Eingang liegt – oder **Anderes Datum …** (Dialog *Schritt erledigen* mit Antwort und Ist,
 höchstens heute; ein Ist vor dem Eingang zeigt einen Hinweis). Verlangt der Schritt eine Freigabe-
 bzw. Prüfbericht-Nr., fragt derselbe Dialog sie mit ab – nur bei der ersten (zustimmenden)
-Antwort. Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
+Antwort. An einer *Formalen Prüfung* steht unter den Antworten zusätzlich **Prüfbericht
+erstellen …** („Ja oder Nein ergibt sich aus den Prüfpunkten“) – siehe *Prüfbericht zur formalen
+Prüfung*. Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
 Erledigt mit „Nein“ am 02.12.2026“) – auch, wenn der Schritt den Planlauf abschließt (dann mit
 „– alle Schritte erledigt, Planlauf abgeschlossen.“). Verschwindet die Zeile danach aus der Liste
 – in der Fristenliste, unter *Meine To-Dos* oder in den Planläufen eines Projekts, wenn der Lauf
@@ -1187,6 +1189,42 @@ mitgelieferte Vorlage „Freigabe erteilt“ nennt beide („… wurde am {{frei
 Freigabe-Nr. {{freigabe.nr}} freigegeben …“ – bis Fassung 20 stand dort das Tagesdatum
 `{{heute}}`; eine unverändert mitgelieferte Vorlage stellt KaPlan beim Laden um, eine geänderte
 bleibt); für eine Ablehnung gibt es keinen Platzhalter.
+
+### Prüfbericht zur formalen Prüfung
+An einer Entscheidung **Formale Prüfung** mit den Antworten *Ja* und *Nein* (erkannt am Namen des
+Schritts und am Text der Antworten, `pruefberichtMoeglich` in `domain/pruefbericht.ts`) bietet
+KaPlan neben den beiden Antworten eine dritte Möglichkeit: am Erledigt-Haken den Menüpunkt
+**Prüfbericht erstellen …**, im Planlauf den gleichnamigen Knopf neben „Erledigt mit „…““. Wer *Ja*
+oder *Nein* wählt, erledigt wie bisher – ohne Bericht und ohne Nachfrage.
+
+Der Dialog **Prüfbericht erstellen** fragt die 16 Prüfpunkte in vier Gruppen ab (*Schriftfeld und
+Unterschriften*, *Bezeichnung und Codierung*, *Planinhalt*, *Begleitunterlagen und Übergabe* –
+für alle Projekte dieselben), je Punkt **erfüllt**, **nicht erfüllt** oder **übersprungen**;
+vorgewählt ist *erfüllt*, geändert werden nur die Abweichungen. Ein nicht erfüllter oder
+übersprungener Punkt bekommt ein Feld für die Bemerkung; reicht ein Planverzeichnis Pläne mit ein,
+lässt sich bei einem Mangel ankreuzen, welche Unterlagen er betrifft (*Betrifft:*). Vorbelegt sind
+*Geprüft am* (heute bzw. das Ist neben dem Knopf; zugleich das Ist des Schritts), *Geprüft von*
+(„Angemeldet als“), *Planverfasser* (Firma · Person des nächsten Schritts davor, dessen Funktion
+zur Seite Planer gehört), *Ort* (aus der Anschrift des eigenen Kontakts im Projekt, also aus
+„Angemeldet als“), bei Mängeln *Rückgabe an* (der Planverfasser) und
+*Erneute Vorlage bis* (freiwillig), sonst *Weitergabe an* (der nächste Schritt nach *Ja*), dazu ein
+*Hinweis*. **Ja oder Nein erkennt KaPlan aus der Eingabe**: Oben steht laufend „Formal in Ordnung“
+bzw. „Formal nicht in Ordnung – n Prüfpunkte nicht erfüllt“ mit der Antwort und ihrem Weg; ein
+einziger nicht erfüllter Punkt heißt *Nein*. Der Hauptknopf **Mit „Ja“ erledigen und drucken** bzw.
+**Mit „Nein“ erledigen und drucken** erledigt den Schritt mit dieser Antwort, legt den Bericht am
+Planlauf ab und öffnet den Druckdialog für die PDF.
+
+Die **PDF** (A4 hoch, Dateiname „Prüfbericht_<Plannummer>_Index_<Index>_<n>.Durchlauf“, oben rechts
+auf jeder Seite das Logo von Mailänder Consult) enthält Kopf und Angaben (Projekt, Unterlage,
+Gewerk, Planverfasser, Eingang PLM, Formal geprüft), das Ergebnis mit den Zahlen der Prüfpunkte,
+*1 Eingereichte Unterlagen* (je Unterlage „in Ordnung“ bzw. die Zahl ihrer Mängel), *2 Formale
+Prüfpunkte*, bei Mängeln *3 Zur Nachbesserung vor der erneuten Vorlage*, die *Hinweise* mit den
+allgemeinen Regeln und die Zeile für die Unterschrift. Eine automatische Prüfung der Plancodierung
+gibt es nicht – den Punkt setzt, wer prüft. Gespeicherte Berichte stehen am Schritt (aufgeklappt)
+als „Prüfbericht vom … (n. Durchlauf) – formal in Ordnung“ bzw. „– 1 Mangel“ mit **Drucken / PDF**;
+das Änderungsprotokoll vermerkt jeden („Prüfbericht zur formalen Prüfung erstellt …“). Nach einem
+*Nein* und der erneuten Vorlage entsteht im nächsten Durchlauf ein neuer Bericht; die früheren
+bleiben.
 
 ### Prüfer individuell ergänzen
 Über **Schritt einfügen** wird ein zusätzlicher Prüfschritt in den laufenden Verlauf eingehängt –
@@ -3018,6 +3056,9 @@ src/
                      zwischengespeichert, daraus Freigabe, Ende und Verzug der Planlaufliste
                      (freigabeVon, laufTermineImProjekt)
         protokoll.ts Änderungsprotokoll der Planläufe (protokollNachziehen)
+        pruefbericht.ts  Prüfbericht zur formalen Prüfung: Prüfpunkte, Antwort aus den
+                     Prüfpunkten (antwortFuerBericht), Vorbelegung, Druckfassung
+                     (pruefberichtHtml, PRUEFBERICHT_STIL)
         bestand.ts   Ablauf von mutate (Basisplan nachtragen: basisNachtragen), Löschen mit
                      Löschvermerk, Sammelaktionen (auch Soll vorgeben: sollVorgeben), herausgelöster
                      Plan (herausgeloesterPlan), Funktionen ändern (funktionAendern,
@@ -3095,6 +3136,7 @@ src/
                      BuendelnDialog, SicherungEinspielen, Abgleich,
                      Hinweisleisten, Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
                      SchrittStatus (Erledigt-Haken mit Antwort und Tag, Dialog „Schritt erledigen“),
+                     PruefberichtDialog („Prüfbericht erstellen“, Druck: pruefberichtDrucken),
                      SammelErinnern,
                      PlanlisteAktionen (Sammelaktionen samt „Planläufe abbrechen“ und die
                      Rückfragen zum Löschen, auch einzeln), SpaltenZuordnen („Spalten zuordnen …“ der Excel-Importe),

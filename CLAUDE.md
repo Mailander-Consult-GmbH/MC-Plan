@@ -455,8 +455,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   ein neues Element der Leiste braucht dort eine Zeile, wenn es Text zeigt. Dialoge immer über `Modal` (`ui.tsx`: Fokus beim Öffnen,
   Tab bleibt im Dialog, Escape schließt nur den obersten, Fokus zurück an den Öffner; wo ein Klick
   daneben nicht schließen soll – Dialoge mit längerer Eingabe, etwa E-Mail-Vorlage, „E-Mail für
-  Outlook vorbereiten“, Eintragsdialog, Besetzungsdialog, die Vorschauen der Importe und „Neuer
-  Index“ –,
+  Outlook vorbereiten“, Eintragsdialog, Besetzungsdialog, die Vorschauen der Importe, „Neuer
+  Index“ und „Prüfbericht erstellen“ –,
   `klickDanebenSchliesst={false}`, kein eigenes Overlay); Elemente,
   die nur auf Klicks hören (Ablageflächen `.drop-zone`), mit `alsKnopf` tastaturbedienbar machen;
   anklickbare Tabellen- und Listenzeilen (`tr.clickable`, `.list-row.clickable`) mit
@@ -585,7 +585,24 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     trägt sie**, Einträge früherer Fassungen erkennt die Chronik am Anfang des Textes
     (`TERMIN_TEXTE`, `PLANLAUF_TEXTE` in `domain/chronik.ts`); den Eingang des offenen ersten
     Schritts (`istErsterSchritt`) schreibt es nicht – er folgt Start und Eingang Soll, ist also
-    berechnet,
+    berechnet; einen neuen Prüfbericht vermerkt es („Prüfbericht zur formalen Prüfung erstellt …“),
+  * `domain/pruefbericht.ts` Prüfbericht zur formalen Prüfung: An einer Entscheidung „Formale
+    Prüfung“ mit „Ja“ und „Nein“ (`pruefberichtMoeglich` – erkannt am Namen des Schritts und am Text
+    der Antworten, ein eigenes Kennzeichen gibt es nicht) ist „Prüfbericht erstellen …“ die dritte
+    Möglichkeit neben den Antworten – am Erledigt-Haken (Stufe „Antwort“) und als Knopf im Planlauf;
+    wer „Ja“ oder „Nein“ wählt, wird nicht nach einem Bericht gefragt. Die Prüfpunkte sind für alle
+    Projekte dieselben (`PRUEFPUNKT_GRUPPEN`; neue Punkte nur hinten in einer Gruppe anfügen und mit
+    neuer Kennung – gespeicherte Berichte nennen sie über `punkte[id]`, ein fehlender gilt als
+    erfüllt, `punktVon`), je Punkt „erfüllt“, „nicht erfüllt“ oder „übersprungen“. Die Antwort
+    folgt allein aus den Punkten (`antwortFuerBericht`: ein nicht erfüllter heißt „Nein“) – nicht
+    von Hand wählen lassen. Dialog `components/PruefberichtDialog.tsx`; erledigt wird über
+    `useSchrittStatus` mit `ErledigenWahl.pruefbericht`, gespeichert im selben `mutate` wie der
+    Abschluss (`SchrittAbschluss.pruefbericht` in `abschluesseAnwenden`, `domain/bestand.ts`) in
+    `PlanRun.pruefberichte` (optional, keine neue `DATEN_VERSION`), danach gedruckt
+    (`pruefberichtDrucken`: `pruefberichtHtml` mit `PRUEFBERICHT_STIL`, A4 hoch, eigene helle
+    Gestaltung, Logo über `logoImSeitenrand`). `laufUebernehmen` nimmt die Berichte mit und biegt
+    `stepId` um. Eine Prüfung der Plancodierung gegen das Pflichtenheft gibt es nicht (siehe
+    `domain/plancodierung.ts`) – der Punkt wird von Hand gesetzt,
   * `pages/projekt/PlanlaufDetail.tsx` der Planlauf: Die Kopfkarte nennt Eintrag und Index bzw.
     Ausgabe (`INDEX_LABEL`; ein abgelöster oder abgebrochener Lauf seinen eigenen) im Titel,
     darunter nur Start und Vorlage; die Karte „Prozessschritte“ zeigt allein den Ablauf – eine
@@ -1051,8 +1068,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
 * Status und Ist eines Schritts nur über `domain/abschluss.ts` ändern (`schrittStatusSetzen`,
   `wiederOeffnen`, `aenderungenAufLauf`) – dort entstehen Historie, Rücksprung und die
   Momentaufnahme der Person. In der Oberfläche erledigt wird über `useSchrittStatus` und den
-  Haken `ErledigtButton` (`components/SchrittStatus.tsx`, Dialog `ErledigenDialog`) – nicht
-  nachbauen: Er erledigt nie stillschweigend, sondern fragt nach Schritt, Antwort und Tag (Ist
+  Haken `ErledigtButton` (`components/SchrittStatus.tsx`, Dialog `ErledigenDialog`, an der
+  formalen Prüfung auch `PruefberichtDialog`) – nicht nachbauen: Er erledigt nie stillschweigend, sondern fragt nach Schritt, Antwort und Tag (Ist
   höchstens heute). Kann eine Zeile nach dem Erledigen die Liste verlassen, trägt die Liste
   `data-fokus-liste` – dann geht der Fokus an den nächsten Haken (`fokusInListeHalten`, ruft der
   Haken selbst auf); eine neue Liste mit Haken braucht nur das Attribut. Ein Soll von Hand

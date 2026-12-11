@@ -139,7 +139,10 @@ und abgeschnittenen Schritten. Aktionen an jedem anstehenden Schritt
 (`aktuelleSchritte`; ein abgebrochener Lauf hat keine): **Erledigt** – bei einer
 Entscheidung „Erledigt mit „…““ nach der gewählten Antwort, daneben das Feld
 „Ist“ (`.pl-ist-feld`, Vorgabe und Höchstwert heute; liegt es vor dem Eingang,
-steht „vor dem Eingang (…)“ daneben) –, **Überspringen**, **Erinnern** (E-Mail
+steht „vor dem Eingang (…)“ daneben) –, an einer Entscheidung „Formale Prüfung“ mit „Ja“ und „Nein“
+**Prüfbericht erstellen …** (Symbol `protokoll`, Tooltip „Prüfpunkte ausfüllen – Ja oder Nein ergibt
+sich daraus“; `pruefberichtMoeglich` in `src/bereiche/planlauf/domain/pruefbericht.ts`, Dialog siehe
+*Prüfbericht zur formalen Prüfung* unten), **Überspringen**, **Erinnern** (E-Mail
 vorbereiten; nicht an Schritten der eigenen Person, an einem eigenen
 Versandschritt stattdessen „Versandmail …“).
 Verschwindet der Knopf nach „Erledigt“ bzw. „Überspringen“ mit seinem Schritt (auch nach einem
@@ -413,6 +416,33 @@ erste Schritt im ersten Durchlauf offen ist, legt `basisNachtragen` (`domain/bes
 herausgelöster Plan mit eigenem Eingang Soll (`herausgeloesterPlan`). Jede weitere Änderung eines
 vorhandenen Eingang Soll steht als „Eingang Soll gegenüber dem Basisplan verschoben“ im Nachweis.
 
+**Prüfbericht zur formalen Prüfung** (`src/bereiche/planlauf/components/PruefberichtDialog.tsx`,
+Fachlogik und Druckfassung in `src/bereiche/planlauf/domain/pruefbericht.ts`): Dialog „Prüfbericht
+erstellen“ (Unterzeile Schritt · Nummer · „Index …“; ein Klick daneben schließt ihn nicht), geöffnet
+über den Knopf im Planlauf oder den Menüpunkt „Prüfbericht erstellen …“ am Erledigt-Haken. Oben ein
+Hinweis „Formal in Ordnung“ bzw. „Formal nicht in Ordnung – 1 Prüfpunkt nicht erfüllt“ („… Prüfpunkte
+nicht erfüllt“) mit „– „…“ wird mit „…“ erledigt (…).“ (`antwortFuerBericht`: kein Punkt „nicht
+erfüllt“ – „Ja“, sonst „Nein“). Felder „Geprüft am“ („Tag der Prüfung – zugleich das Ist des
+Schritts“, höchstens heute; liegt es vor dem Eingang: „Der Tag der Prüfung liegt vor dem Eingang
+(…).“), „Geprüft von“, „Planverfasser“ („Firma · Person“), „Ort“ („Für die Unterschrift“), darunter
+„Eingang PLM: …“ und die Zahl der Unterlagen (`unterlagenDesLaufs`: der Eintrag, bei einem
+Planverzeichnis die mitlaufenden Pläne). Je Prüfpunkt (`PRUEFPUNKT_GRUPPEN`, 16 in vier Gruppen,
+Nummer „2.1“ … aus `pruefpunktNummer`) ein `Segmented` mit „erfüllt“, „nicht erfüllt“,
+„übersprungen“ (`PRUEFPUNKT_ERGEBNIS_LABEL`; vorgewählt „erfüllt“, `pruefberichtVorbelegen`); bei
+„nicht erfüllt“ bzw. „übersprungen“ ein Feld mit dem Platzhalter „Was ist nachzubessern?“ bzw.
+„Bemerkung, etwa warum übersprungen“, bei einem Mangel und mehreren Unterlagen „Betrifft:“ mit
+einem Kästchen je Unterlage. Darunter ohne Mangel „Weitergabe an“ („Nächster Schritt nach „Ja““),
+sonst „Erneute Vorlage bis“ („Freiwillig“) und „Rückgabe an“, dazu „Hinweis“ („Steht im Bericht
+unter „Hinweise“ vor den allgemeinen Regeln“). Hauptknopf „Mit „…“ erledigen und drucken“: erledigt
+den Schritt über `useSchrittStatus` (`ErledigenWahl.pruefbericht`, `SchrittAbschluss.pruefbericht`
+in `domain/bestand.ts` – derselbe `mutate`), legt den Bericht in `PlanRun.pruefberichte` ab
+(`domain/types.ts`, mit Durchlauf und Ist des Schritts) und öffnet den Druckdialog
+(`pruefberichtDrucken`: `pruefberichtHtml` mit `PRUEFBERICHT_STIL`, A4 hoch, Logo oben rechts,
+Dateiname aus `pruefberichtDateiname`). Am aufgeklappten Schritt stehen die gespeicherten Berichte
+aller Durchläufe als „Prüfbericht vom … (… Durchlauf) – …“ (`pruefberichtErgebnisText`: „formal in
+Ordnung“, „1 Mangel“, „… Mängel“) mit „Drucken / PDF“. `laufUebernehmen` (`domain/engine.ts`) nimmt
+die Berichte mit.
+
 Karte **Protokoll** (`src/bereiche/planlauf/components/Protokoll.tsx`):
 Änderungen am Lauf, neueste zuerst, 20 Einträge, dann „Alle (…)“; geschrieben
 von `protokollNachziehen` (`src/bereiche/planlauf/domain/protokoll.ts`); Terminänderungen sowie Start und Ende
@@ -421,7 +451,9 @@ von der Chronik des Exports). Geänderte
 Feiertage und Eingang Soll („Eingang Soll des Eintrags geändert: … → …“) stehen nur an laufenden
 Läufen, die es vor der Änderung schon gab – nicht an dem, der mit einem neuen Index bzw. „Workflow
 ändern …“ erst beginnt. Der Eingang des offenen ersten Schritts folgt Start und Eingang Soll und
-steht nicht im Protokoll (`istErsterSchritt`). Geänderte freie Tage stehen in einer Zeile je Speichern (`freieTageText`, nach „Projekt: “):
+steht nicht im Protokoll (`istErsterSchritt`). Ein neuer Prüfbericht steht als „Prüfbericht zur
+formalen Prüfung erstellt (… Durchlauf) – formal in Ordnung“ bzw. „– 1 Mangel“ („… Mängel“) am
+Schritt. Geänderte freie Tage stehen in einer Zeile je Speichern (`freieTageText`, nach „Projekt: “):
 „1 freier Tag“ bzw. „… freie Tage“, dann „ergänzt“ oder „entfernt“ und in Klammern bis drei Tage
 mit Datum (eine Bezeichnung aus `settings.freieTageNamen` davor: „(„…“: …)“); ab vier nach einem Doppelpunkt gegliedert wie die Liste der Einstellungen
 (`freieTageGliedern` über die Liste nach bzw. vor der Änderung): „Feiertage“ mit den Jahren (mit
@@ -539,7 +571,10 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   Fristenliste derselbe; er fragt in Stufen, jede mit eigenem Titel: bei mehreren anstehenden
   Schritten „Welcher Schritt ist erledigt?“, bei einer Entscheidung „„…“ – mit welcher Antwort?“
   – je Antwort ihr Weg darunter (`antwortWeg`: „weiter mit „…““, „zurück zu „…““, „beendet den
-  Zweig“, „beendet den Planlauf“, dazu „· Nacharbeit“), die vorgemerkte hervorgehoben –, zuletzt
+  Zweig“, „beendet den Planlauf“, dazu „· Nacharbeit“), die vorgemerkte hervorgehoben; an einer
+  Entscheidung „Formale Prüfung“ mit „Ja“ und „Nein“ zusätzlich „Prüfbericht erstellen …“ mit „Ja
+  oder Nein ergibt sich aus den Prüfpunkten“, das ohne weitere Stufe den Dialog „Prüfbericht
+  erstellen“ öffnet –, zuletzt
   „„…“ mit „…“ erledigt am …“ mit „Heute“, „Gestern“ bzw. „Letzter Arbeitstag“ (nur, wenn er
   nicht vor dem Eingang liegt) und „Anderes Datum …“, das den Dialog „Schritt erledigen“ bzw.
   „… erfassen“ öffnet: „Antwort“, „Ist“ – „Tag der Erledigung – höchstens heute“ –, ggf. die
@@ -966,6 +1001,7 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
 | „Bitte Codierung oder Titel angeben.“ | `src/bereiche/planlauf/pages/projekt/Plaene.tsx` | Ein Planverzeichnis soll aus dem Auswahlfeld heraus ohne Codierung und Titel angelegt werden. |
 | „Bitte einen Namen für das Planpaket angeben.“ | `src/bereiche/planlauf/components/PaketDialog.tsx` | Name des Planpakets leer. |
 | „Bitte die … angeben.“ | `src/bereiche/planlauf/components/SchrittStatus.tsx` | Beim Erledigen eines Schritts fehlt die verlangte Nachweisnummer. |
+| „Bitte den Tag der Prüfung angeben.“ / „Der Tag der Prüfung darf nicht in der Zukunft liegen.“ | `src/bereiche/planlauf/components/PruefberichtDialog.tsx` | „Prüfbericht erstellen“ ohne bzw. mit künftigem „Geprüft am“. |
 | „Bitte das Ist-Datum angeben.“ / „Das Ist-Datum darf nicht in der Zukunft liegen.“ | `src/bereiche/planlauf/components/SchrittStatus.tsx`, `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | Dialog „Schritt erledigen“ bzw. Feld „Ist“ neben „Erledigt“: Ist leer bzw. nach heute. |
 | „Bitte … angeben.“ | `src/bereiche/planlauf/components/NeuerIndexDialog.tsx` | Beim Abbruch mit neuem Index bzw. neuer Ausgabe oder in „Neuer Index“ fehlt dieser. |
 | „… „…“ gilt schon – bitte den neuen angeben.“ | `src/bereiche/planlauf/components/NeuerIndexDialog.tsx` | Der neue Index bzw. die neue Ausgabe gleicht dem bisherigen. |
