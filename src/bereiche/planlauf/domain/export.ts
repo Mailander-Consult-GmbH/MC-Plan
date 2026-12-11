@@ -23,7 +23,8 @@
  * Wieder öffnen) stehen als eigene Zeilen vor dem laufenden. Die offenen
  * Schritte eines abgebrochenen Laufs entfallen (`ENTFAELLT_ABGEBROCHEN`, ohne
  * Ampel); nie erreichte Schritte – außerhalb des Verlaufs – erscheinen bei
- * keinem Lauf.
+ * keinem Lauf. Im PDF der Langfassung beginnt jeder Plan bzw. jedes
+ * Planverzeichnis mit eigenem Planlauf auf einer neuen Seite (`langHtml`).
  *
  * Auf Wunsch (`KURZ_TERMINE`, Kästchen im Dialog) führt die Kurzfassung in
  * beiden Fassungen vor „Status“ die Termine des Planlaufs – „Freigabe
@@ -936,6 +937,8 @@ export const EXPORT_STIL = `
   .balken > div { height: 100%; background: #24456e; }
   h2.gruppe { display: flex; align-items: center; gap: 2mm; font-size: 11pt; margin: 6mm 0 2mm; }
   h3 { font-size: 10pt; margin: 4mm 0 1.5mm; page-break-after: avoid; }
+  /* Langfassung: jeder Plan bzw. jedes Planverzeichnis mit eigenem Planlauf auf einer neuen Seite */
+  section.lang-seite + section.lang-seite { break-before: page; page-break-before: always; }
   h3.unter { margin-left: 6mm; font-size: 9.5pt; }
   .block-unter { margin-left: 6mm; }
   .schritt + .schritt { margin-top: 1.2mm; }
@@ -1056,81 +1059,93 @@ function kurzHtml(data: AppData, project: Project, bericht: Bericht, termine: re
   return `<table class="liste">${kopf}<tbody>${zeilen}</tbody></table>`;
 }
 
-/** Langfassung als HTML: je Planlauf ein Abschnitt mit allen Schritten, gegliedert wie die Übersicht. */
+/**
+ * Langfassung als HTML: je Planlauf ein Abschnitt mit allen Schritten, gegliedert wie die Übersicht.
+ * Jeder Plan bzw. jedes Planverzeichnis mit eigenem Planlauf beginnt auf einer neuen Seite
+ * (`section.lang-seite` in `EXPORT_STIL`) – der erste gleich unter dem Kopf. Überschriften ohne
+ * eigene Schritte (Planpaket, „Ohne Planpaket“, „Abgebrochen“ und ein Verzeichnis mit Plänen
+ * einzeln) stehen auf der Seite des ersten Planlaufs darunter, nie allein am Fuß der vorigen.
+ */
 function langHtml(data: AppData, project: Project, bericht: Bericht): string {
-  return bericht.gruppen
-    .map((gruppe) => {
-      const ueberschrift =
-        gruppe.art === 'ohne-paket' && !bericht.mitPaketen
-          ? ''
-          : `<h2 class="gruppe">${gruppe.art === 'paket' ? `<span class="symbol">${iconSvg('paket', 14)}</span>` : ''}${html(
-              gruppenTitel(gruppe),
-            )}${gruppe.art === 'paket' && gruppe.paket?.nummer ? ` <span class="nr">${html(gruppe.paket.nummer)}</span>` : ''}</h2>`;
-      const abschnitte = gruppe.zeilen
-        .map((zeile) => {
-          const w = zeilenWerte(data, project, zeile);
-          const titel = `${html(DOCUMENT_KIND_LABEL[w.art])} ${html(w.nummer)} – ${html(w.titel)}${
-            w.indexText ? ` (${html(w.indexText)})` : ''
-          }`;
-          const unter = zeile.ebene > 0 ? ' class="unter"' : '';
-          if (zeile.art === 'klammer') {
-            return `<h3>${titel} · Pläne einzeln</h3><div class="meta grau">${html(w.hinweis)} · Fortschritt ${w.pct ?? 0} %${
-              w.status ? ` · ${html(w.status.text)}` : ''
-            }</div>`;
-          }
-          if (zeile.art === 'mitlaufend') return '';
-          const { run } = zeile.eintrag;
-          const mitlaufend = gruppe.zeilen.filter(
-            (z): z is Extract<BerichtZeile, { art: 'mitlaufend' }> =>
-              z.art === 'mitlaufend' && z.verzeichnisLauf.id === run.id,
-          );
-          const meta = `<div class="meta grau${zeile.ebene > 0 ? ' block-unter' : ''}">Gewerk: ${html(w.gewerk || '–')} ·
-            Planlauf „${html(run.name)}“ (${html(RUN_STATUS_LABEL[run.status])}${w.pct !== null ? `, ${w.pct} %` : ''}) ·
-            Aktueller Stand: ${w.stand ? `${html(w.stand.name)}${w.stand.datum ? ` (${w.stand.datum})` : ''}` : '–'} ·
-            ${w.schritte.length > 1 ? 'Anstehende Schritte' : 'Nächster Schritt'}: ${
-              w.schritte.length > 0
-                ? w.schritte.map((s) => `${html(s.name)}${s.soll ? ` (Soll ${s.soll})` : ''}`).join('; ')
-                : '–'
-            }${
-              mitlaufend.length > 0
-                ? `<br>Pläne in diesem Planlauf: ${mitlaufend.map((m) => html(`${m.plan.nummer} ${m.plan.titel}`.trim())).join(', ')}`
-                : ''
-            }</div>`;
-          const datum = (iso: ISODate | null, prognose: boolean) =>
-            iso ? `<td class="num${prognose ? ' kursiv' : ''}"${prognose ? ' title="voraussichtlich"' : ''}>${formatDate(iso)}</td>` : '<td class="num">–</td>';
-          const schritte = langSchritte(data, project, run, zeile.eintrag.doc)
-            .map(
-              (s) => `<tr${s.frueher ? ' class="frueher"' : s.entfaellt ? ' class="entfaellt"' : ''}>
-                <td class="num">${s.nr ?? ''}</td>
-                <td>${html(s.name)}</td>
-                <td class="num">${s.durchlauf}</td>
-                <td class="${s.frueher ? '' : s.erledigt ? 'erledigt' : s.ueberfaellig ? 'ueberfaellig' : ''}">${html(s.status)}</td>
-                <td>${html(s.funktion)}</td>
-                <td>${html(s.seite || '–')}</td>
-                <td>${html(s.person)}</td>
-                <td class="num">${s.frist}</td>
-                ${datum(s.eingang, s.eingangPrognose)}
-                ${datum(s.soll, s.sollPrognose)}
-                ${datum(s.ist, false)}
-                <td class="num${s.verzug !== null && s.verzug > 0 && !s.frueher ? ' ueberfaellig' : ''}">${s.verzug ?? '–'}</td>
-                <td>${html(s.nachweis || '–')}</td>
-                <td class="grau">${html(s.bemerkung)}</td>
-              </tr>`,
-            )
-            .join('');
-          const abbruch =
-            run.status === 'abgebrochen'
-              ? `<p class="meta ueberfaellig">Planlauf abgebrochen am ${run.abbruchDatum ? formatDate(run.abbruchDatum) : '–'}: ${html(run.abbruchGrund ?? '')}</p>`
-              : '';
-          return `<h3${unter}>${titel}</h3>${meta}<table${zeile.ebene > 0 ? ' class="block-unter"' : ''}><thead><tr>
-            <th>Nr.</th><th>Prozessschritt</th><th title="Durchlauf">Dl.</th><th>Status</th><th>Verantwortlich</th><th>Seite</th><th>Person</th>
-            <th>Frist</th><th>Eingang</th><th>Soll</th><th>Ist</th><th>Verzug</th><th>Nachweis</th><th>Bemerkung</th>
-          </tr></thead><tbody>${schritte}</tbody></table>${abbruch}`;
-        })
+  const seiten: string[] = [];
+  /** Überschriften, die mit dem nächsten Planlauf auf dessen Seite gehen. */
+  let davor = '';
+  for (const gruppe of bericht.gruppen) {
+    // Eine Gruppe ohne eigenen Planlauf bekäme sonst die Seite der nächsten
+    if (davor) {
+      seiten.push(davor);
+      davor = '';
+    }
+    if (!(gruppe.art === 'ohne-paket' && !bericht.mitPaketen)) {
+      davor = `<h2 class="gruppe">${gruppe.art === 'paket' ? `<span class="symbol">${iconSvg('paket', 14)}</span>` : ''}${html(
+        gruppenTitel(gruppe),
+      )}${gruppe.art === 'paket' && gruppe.paket?.nummer ? ` <span class="nr">${html(gruppe.paket.nummer)}</span>` : ''}</h2>`;
+    }
+    for (const zeile of gruppe.zeilen) {
+      if (zeile.art === 'mitlaufend') continue;
+      const w = zeilenWerte(data, project, zeile);
+      const titel = `${html(DOCUMENT_KIND_LABEL[w.art])} ${html(w.nummer)} – ${html(w.titel)}${
+        w.indexText ? ` (${html(w.indexText)})` : ''
+      }`;
+      const unter = zeile.ebene > 0 ? ' class="unter"' : '';
+      if (zeile.art === 'klammer') {
+        davor += `<h3>${titel} · Pläne einzeln</h3><div class="meta grau">${html(w.hinweis)} · Fortschritt ${w.pct ?? 0} %${
+          w.status ? ` · ${html(w.status.text)}` : ''
+        }</div>`;
+        continue;
+      }
+      const { run } = zeile.eintrag;
+      const mitlaufend = gruppe.zeilen.filter(
+        (z): z is Extract<BerichtZeile, { art: 'mitlaufend' }> =>
+          z.art === 'mitlaufend' && z.verzeichnisLauf.id === run.id,
+      );
+      const meta = `<div class="meta grau${zeile.ebene > 0 ? ' block-unter' : ''}">Gewerk: ${html(w.gewerk || '–')} ·
+        Planlauf „${html(run.name)}“ (${html(RUN_STATUS_LABEL[run.status])}${w.pct !== null ? `, ${w.pct} %` : ''}) ·
+        Aktueller Stand: ${w.stand ? `${html(w.stand.name)}${w.stand.datum ? ` (${w.stand.datum})` : ''}` : '–'} ·
+        ${w.schritte.length > 1 ? 'Anstehende Schritte' : 'Nächster Schritt'}: ${
+          w.schritte.length > 0
+            ? w.schritte.map((s) => `${html(s.name)}${s.soll ? ` (Soll ${s.soll})` : ''}`).join('; ')
+            : '–'
+        }${
+          mitlaufend.length > 0
+            ? `<br>Pläne in diesem Planlauf: ${mitlaufend.map((m) => html(`${m.plan.nummer} ${m.plan.titel}`.trim())).join(', ')}`
+            : ''
+        }</div>`;
+      const datum = (iso: ISODate | null, prognose: boolean) =>
+        iso ? `<td class="num${prognose ? ' kursiv' : ''}"${prognose ? ' title="voraussichtlich"' : ''}>${formatDate(iso)}</td>` : '<td class="num">–</td>';
+      const schritte = langSchritte(data, project, run, zeile.eintrag.doc)
+        .map(
+          (s) => `<tr${s.frueher ? ' class="frueher"' : s.entfaellt ? ' class="entfaellt"' : ''}>
+            <td class="num">${s.nr ?? ''}</td>
+            <td>${html(s.name)}</td>
+            <td class="num">${s.durchlauf}</td>
+            <td class="${s.frueher ? '' : s.erledigt ? 'erledigt' : s.ueberfaellig ? 'ueberfaellig' : ''}">${html(s.status)}</td>
+            <td>${html(s.funktion)}</td>
+            <td>${html(s.seite || '–')}</td>
+            <td>${html(s.person)}</td>
+            <td class="num">${s.frist}</td>
+            ${datum(s.eingang, s.eingangPrognose)}
+            ${datum(s.soll, s.sollPrognose)}
+            ${datum(s.ist, false)}
+            <td class="num${s.verzug !== null && s.verzug > 0 && !s.frueher ? ' ueberfaellig' : ''}">${s.verzug ?? '–'}</td>
+            <td>${html(s.nachweis || '–')}</td>
+            <td class="grau">${html(s.bemerkung)}</td>
+          </tr>`,
+        )
         .join('');
-      return ueberschrift + abschnitte;
-    })
-    .join('');
+      const abbruch =
+        run.status === 'abgebrochen'
+          ? `<p class="meta ueberfaellig">Planlauf abgebrochen am ${run.abbruchDatum ? formatDate(run.abbruchDatum) : '–'}: ${html(run.abbruchGrund ?? '')}</p>`
+          : '';
+      seiten.push(`${davor}<h3${unter}>${titel}</h3>${meta}<table${zeile.ebene > 0 ? ' class="block-unter"' : ''}><thead><tr>
+        <th>Nr.</th><th>Prozessschritt</th><th title="Durchlauf">Dl.</th><th>Status</th><th>Verantwortlich</th><th>Seite</th><th>Person</th>
+        <th>Frist</th><th>Eingang</th><th>Soll</th><th>Ist</th><th>Verzug</th><th>Nachweis</th><th>Bemerkung</th>
+      </tr></thead><tbody>${schritte}</tbody></table>${abbruch}`);
+      davor = '';
+    }
+  }
+  if (davor) seiten.push(davor);
+  return seiten.map((seite) => `<section class="lang-seite">${seite}</section>`).join('');
 }
 
 /** PDF-Fassung (HTML für den Druckdialog); `termine` nur in der Kurzfassung. */
