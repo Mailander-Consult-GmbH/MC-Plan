@@ -1,36 +1,69 @@
 /**
  * Prüfbericht der formalen Prüfung – freiwillig und unabhängig vom Schritt: Im
  * Planlauf steht an einem Schritt „Formale Prüfung“ (`pruefberichtMoeglich`) die
- * Schaltfläche „Prüfbericht erstellen …“. Der Bericht erledigt den Schritt nicht
- * und wählt keine Antwort; Erledigen und Antwort („Ja“/„Nein“) bleiben beim
- * Schritt, und beim Erledigen fragt nichts nach einem Bericht. Gespeichert wird
- * er am Planlauf (`PlanRun.pruefberichte`, Store `pruefberichtAblegen`),
- * gedruckt als PDF (`pruefberichtHtml`, eigene helle Gestaltung wie die übrigen
- * Druckfassungen).
+ * Schaltfläche „Prüfbericht erstellen …“. Der Bericht erledigt den Schritt nicht,
+ * wählt keine Antwort und wirkt nicht auf den Ablauf; beim Erledigen fragt
+ * nichts nach einem Bericht. Gespeichert wird er nicht – der Dialog erzeugt nur
+ * die PDF (`pruefberichtHtml`, eigene helle Gestaltung wie die übrigen
+ * Druckfassungen); die Angaben leben, solange der Dialog offen ist.
  *
  * Die Prüfpunkte sind für alle Projekte dieselben (`PRUEFPUNKT_GRUPPEN`) – die
  * des früheren Word-Berichts und die Unterschrift des Auftragnehmers. Je Punkt
- * gilt „erfüllt“, „nicht erfüllt“ oder „übersprungen“.
+ * gilt „erfüllt“, „nicht erfüllt“ oder „übersprungen“. Reicht ein
+ * Planverzeichnis Pläne mit ein, gilt je Unterlage „in Ordnung“ oder
+ * „mangelhaft“ (`PruefberichtUnterlage.mangelhaft`); bei einer einzigen
+ * Unterlage folgt das aus den Prüfpunkten (`unterlageMangelhaft`).
  */
-import { formatDate, type ISODate } from '../../../shared/dates';
+import { formatDate, today, type ISODate } from '../../../shared/dates';
 import { DRUCK_SCHRIFT, html, logoImSeitenrand } from '../../../shared/print';
-import { nachfolger } from './ablauf';
 import { kontaktName, rolleFuerSchritt } from './engine';
 import { eigenerKontakt, ortAus } from './pflichtenheft';
-import type {
-  Antwort,
-  AppData,
-  Contact,
-  ID,
-  PlanDocument,
-  PlanRun,
-  Project,
-  Pruefbericht,
-  PruefberichtUnterlage,
-  PruefpunktEintrag,
-  PruefpunktErgebnis,
-  RunStep,
-} from './types';
+import type { AppData, Contact, ID, PlanDocument, PlanRun, Project, RunStep } from './types';
+
+/** Ergebnis eines Prüfpunkts. */
+export type PruefpunktErgebnis = 'erfuellt' | 'nicht_erfuellt' | 'uebersprungen';
+
+/** Ein Prüfpunkt im Bericht: Ergebnis und Bemerkung. */
+export interface PruefpunktEintrag {
+  ergebnis: PruefpunktErgebnis;
+  bemerkung: string;
+}
+
+/**
+ * Eine eingereichte Unterlage – der Eintrag des Laufs bzw. ein mitlaufender
+ * Plan. `mangelhaft` zählt nur bei mehreren Unterlagen (Urteil je Plan).
+ */
+export interface PruefberichtUnterlage {
+  nummer: string;
+  titel: string;
+  index: string;
+  mangelhaft: boolean;
+}
+
+/**
+ * Ein Prüfbericht der formalen Prüfung – nur im Dialog und für die PDF, nicht
+ * im Bestand. Angaben aus KaPlan sind vorbelegt und im Dialog änderbar.
+ */
+export interface Pruefbericht {
+  /** Durchlauf des Schritts – für den Dateinamen. */
+  durchlauf: number;
+  /** Formal geprüft am. */
+  datum: ISODate;
+  /** Wer geprüft hat („Angemeldet als“) und wo (Ort der Unterschrift, aus dem eigenen Kontakt). */
+  von: string;
+  ort: string;
+  /** Eingang beim PLM (Eingang des Schritts). */
+  eingang: ISODate | null;
+  /** Planverfasser: Firma · Person. */
+  planverfasser: string;
+  unterlagen: PruefberichtUnterlage[];
+  /** Ergebnis je Prüfpunkt (Schlüssel aus PRUEFPUNKTE). */
+  punkte: Record<string, PruefpunktEintrag>;
+  /** Nur wenn nicht in Ordnung: Frist der erneuten Vorlage und an wen die Unterlage zurückgeht. */
+  erneuteVorlageBis: ISODate | null;
+  rueckgabeAn: string;
+  hinweis: string;
+}
 
 /** Die Prüfpunkte, gegliedert wie im Bericht (Abschnitt 2). */
 export const PRUEFPUNKT_GRUPPEN: { titel: string; punkte: { id: string; text: string }[] }[] = [
@@ -85,9 +118,9 @@ export function pruefpunktNummer(id: string): string {
   return `2.${PRUEFPUNKTE.findIndex((p) => p.id === id) + 1}`;
 }
 
-/** Eintrag eines Prüfpunkts – fehlt er (ältere Berichte), gilt er als erfüllt. */
+/** Eintrag eines Prüfpunkts – fehlt er, gilt er als erfüllt. */
 export function punktVon(bericht: Pick<Pruefbericht, 'punkte'>, id: string): PruefpunktEintrag {
-  return bericht.punkte[id] ?? { ergebnis: 'erfuellt', bemerkung: '', betrifft: [] };
+  return bericht.punkte[id] ?? { ergebnis: 'erfuellt', bemerkung: '' };
 }
 
 /** Anzahl der Punkte je Ergebnis. */
@@ -97,15 +130,19 @@ export function pruefpunktZahlen(bericht: Pick<Pruefbericht, 'punkte'>): Record<
   return zahlen;
 }
 
-/** Formal in Ordnung: kein Prüfpunkt „nicht erfüllt“. */
-export function inOrdnung(bericht: Pick<Pruefbericht, 'punkte'>): boolean {
-  return pruefpunktZahlen(bericht).nicht_erfuellt === 0;
+/**
+ * Ist die Unterlage an Stelle `i` mangelhaft? Bei mehreren Unterlagen das
+ * Urteil je Plan, bei einer einzigen: ein Prüfpunkt „nicht erfüllt“.
+ */
+export function unterlageMangelhaft(bericht: Pick<Pruefbericht, 'punkte' | 'unterlagen'>, i: number): boolean {
+  return bericht.unterlagen.length > 1
+    ? Boolean(bericht.unterlagen[i]?.mangelhaft)
+    : pruefpunktZahlen(bericht).nicht_erfuellt > 0;
 }
 
-/** Ergebnis in Worten: „formal in Ordnung“ bzw. „1 Mangel“, „3 Mängel“. */
-export function pruefberichtErgebnisText(bericht: Pick<Pruefbericht, 'punkte'>): string {
-  const n = pruefpunktZahlen(bericht).nicht_erfuellt;
-  return n === 0 ? 'formal in Ordnung' : n === 1 ? '1 Mangel' : `${n} Mängel`;
+/** Formal in Ordnung: kein Prüfpunkt „nicht erfüllt“ und keine Unterlage mangelhaft. */
+export function inOrdnung(bericht: Pick<Pruefbericht, 'punkte' | 'unterlagen'>): boolean {
+  return pruefpunktZahlen(bericht).nicht_erfuellt === 0 && !bericht.unterlagen.some((u) => u.mangelhaft);
 }
 
 /** Bietet der Schritt „Prüfbericht erstellen …“ an? Ein Schritt „Formale Prüfung“ (erkannt am Namen). */
@@ -130,8 +167,8 @@ export function unterlagenDesLaufs(data: AppData, run: Pick<PlanRun, 'documentId
       ? data.documents.filter((d) => d.parentId === doc.id && d.kind === 'plan' && !d.eigenerLauf)
       : [];
   return [
-    { nummer: doc.nummer, titel: doc.titel, index: run.index || doc.index },
-    ...plaene.map((p) => ({ nummer: p.nummer, titel: p.titel, index: p.index })),
+    { nummer: doc.nummer, titel: doc.titel, index: run.index || doc.index, mangelhaft: false },
+    ...plaene.map((p) => ({ nummer: p.nummer, titel: p.titel, index: p.index, mangelhaft: false })),
   ];
 }
 
@@ -160,37 +197,21 @@ export function planverfasserVon(data: AppData, run: PlanRun, stepId: ID): strin
 }
 
 /**
- * Wohin die Unterlage geht, wenn sie formal in Ordnung ist: der nächste Schritt
- * nach „Ja“ (sonst nach der ersten Antwort bzw. dem Regelweg) mit seiner Person.
- */
-function weitergabeVon(data: AppData, run: PlanRun, step: RunStep): string {
-  const antwort: Antwort | undefined = step.antworten.find((a) => /^\s*ja\b/i.test(a.text)) ?? step.antworten[0];
-  const i = run.steps.findIndex((s) => s.id === step.id);
-  if (i < 0) return '';
-  const folge = nachfolger(run.steps, i, step.typ === 'entscheidung' && antwort ? antwort.ziel : step.naechster);
-  if (folge.art !== 'schritt' && folge.art !== 'ausstieg') return '';
-  const naechster = run.steps[folge.index];
-  const kontakt = data.contacts.find((c) => c.id === naechster.contactId);
-  return kontakt ? `${naechster.name} (${kontaktName(kontakt)})` : naechster.name;
-}
-
-/**
  * Neuer Bericht für einen Schritt „Formale Prüfung“ (anstehend oder erledigt,
- * für seinen aktuellen Durchlauf): alle Prüfpunkte „erfüllt“ – geändert werden
- * nur die Abweichungen –, die Angaben aus KaPlan vorbelegt; geprüft am Ist des
- * erledigten Schritts, sonst heute.
+ * für seinen aktuellen Durchlauf): alle Prüfpunkte „erfüllt“ und alle
+ * Unterlagen „in Ordnung“ – geändert werden nur die Abweichungen –, die
+ * Angaben aus KaPlan vorbelegt; geprüft am Ist des erledigten Schritts, sonst
+ * heute.
  */
 export function pruefberichtVorbelegen(
   data: AppData,
   run: PlanRun,
   step: RunStep,
-  { id, heute, bearbeiter }: { id: ID; heute: ISODate; bearbeiter: string },
+  { heute, bearbeiter }: { heute: ISODate; bearbeiter: string },
 ): Pruefbericht {
   const project = data.projects.find((p) => p.id === run.projectId);
   const planverfasser = planverfasserVon(data, run, step.id);
   return {
-    id,
-    stepId: step.id,
     durchlauf: step.durchlauf,
     datum: step.istDatum && step.istDatum <= heute ? step.istDatum : heute,
     von: bearbeiter,
@@ -198,10 +219,9 @@ export function pruefberichtVorbelegen(
     eingang: step.eingangIst,
     planverfasser,
     unterlagen: unterlagenDesLaufs(data, run),
-    punkte: Object.fromEntries(PRUEFPUNKTE.map((p) => [p.id, { ergebnis: 'erfuellt', bemerkung: '', betrifft: [] }])),
+    punkte: Object.fromEntries(PRUEFPUNKTE.map((p) => [p.id, { ergebnis: 'erfuellt', bemerkung: '' }])),
     erneuteVorlageBis: null,
     rueckgabeAn: planverfasser,
-    weitergabeAn: weitergabeVon(data, run, step),
     hinweis: '',
   };
 }
@@ -260,6 +280,7 @@ export const PRUEFBERICHT_STIL = `
   ol.pb-aufgaben { margin: 0; padding-left: 5mm; }
   ol.pb-aufgaben li { padding: .6mm 0; }
   .pb-absatz + .pb-absatz { margin-top: 2mm; }
+  .pb-absatz + ol.pb-aufgaben { margin-top: 1.5mm; }
   .pb-unterschrift { margin-top: 12mm; break-inside: avoid; }
   .pb-u-werte, .pb-u-linie { display: grid; grid-template-columns: 1.1fr 1.4fr 1fr; gap: 5mm; }
   .pb-u-werte { align-items: end; min-height: 6mm; }
@@ -284,6 +305,8 @@ export function pruefberichtHtml(
   const zahlen = pruefpunktZahlen(bericht);
   const maengel = PRUEFPUNKTE.filter((p) => punktVon(bericht, p.id).ergebnis === 'nicht_erfuellt');
   const index = run.index || doc?.index || '';
+  const mehrere = bericht.unterlagen.length > 1;
+  const mangelhafte = bericht.unterlagen.filter((u) => u.mangelhaft);
 
   const seitenrand = `<style>
   @page {
@@ -314,26 +337,22 @@ export function pruefberichtHtml(
       'Ergebnis',
       `<b class="${ok ? '' : 'pb-rot'}">${
         ok ? 'Formal in Ordnung' : 'Formal nicht in Ordnung – erneute Vorlage beim PLM erforderlich'
-      }</b><br><span class="pb-grau">${zahlen.erfuellt} von ${PRUEFPUNKTE.length} Prüfpunkten erfüllt, ${zahlen.nicht_erfuellt} nicht erfüllt, ${zahlen.uebersprungen} übersprungen</span>`,
+      }</b><br><span class="pb-grau">${zahlen.erfuellt} von ${PRUEFPUNKTE.length} Prüfpunkten erfüllt, ${zahlen.nicht_erfuellt} nicht erfüllt, ${zahlen.uebersprungen} übersprungen${
+        mehrere ? `; ${mangelhafte.length} von ${bericht.unterlagen.length} Unterlagen mangelhaft` : ''
+      }</span>`,
     )}
     ${!ok && bericht.erneuteVorlageBis ? zeile('Erneute Vorlage bis', html(formatDate(bericht.erneuteVorlageBis))) : ''}
     ${!ok && bericht.rueckgabeAn.trim() ? zeile('Rückgabe an', html(bericht.rueckgabeAn)) : ''}
-    ${ok && bericht.weitergabeAn.trim() ? zeile('Weitergabe an', html(bericht.weitergabeAn)) : ''}
   </table>`;
 
   const unterlagen = `<h2 class="pb-abschnitt">1  Eingereichte Unterlagen</h2>
     <table class="pb-liste"><thead><tr><th>Plancode / Datei</th><th>Bezeichnung</th><th>Index</th><th>Ergebnis</th></tr></thead><tbody>${bericht.unterlagen
-      .map((u) => {
-        // Ein Mangel ohne Angabe der Unterlage betrifft die einzige Unterlage – bei mehreren bleibt offen, welche
-        const m = maengel.filter((p) => {
-          const betrifft = punktVon(bericht, p.id).betrifft;
-          return betrifft.length > 0 ? betrifft.includes(u.nummer) : bericht.unterlagen.length === 1;
-        }).length;
-        const offen = maengel.some((p) => punktVon(bericht, p.id).betrifft.length === 0);
-        return `<tr><td class="pb-code">${html(u.nummer)}</td><td>${html(u.titel)}</td><td>${html(u.index || '–')}</td><td class="pb-erg">${
-          m ? `<span class="pb-rot">${m === 1 ? '1 Mangel' : `${m} Mängel`}</span>` : offen ? '–' : 'in Ordnung'
-        }</td></tr>`;
-      })
+      .map(
+        (u, i) =>
+          `<tr><td class="pb-code">${html(u.nummer)}</td><td>${html(u.titel)}</td><td>${html(u.index || '–')}</td><td class="pb-erg">${
+            unterlageMangelhaft(bericht, i) ? '<span class="pb-rot">mangelhaft</span>' : 'in Ordnung'
+          }</td></tr>`,
+      )
       .join('')}</tbody></table>`;
 
   const punkte = `<table class="pb-liste pb-punkte"><caption><h2 class="pb-abschnitt">2  Formale Prüfpunkte</h2></caption>
@@ -344,22 +363,32 @@ export function pruefberichtHtml(
             const e = punktVon(bericht, p.id);
             return `<tr><td class="pb-nr">${pruefpunktNummer(p.id)}</td><td>${html(p.text)}</td><td class="pb-erg${
               e.ergebnis === 'nicht_erfuellt' ? ' pb-rot' : ''
-            }">${PRUEFPUNKT_ERGEBNIS_LABEL[e.ergebnis]}</td><td>${e.betrifft.length ? `${html(e.betrifft.join(', '))}: ` : ''}${html(e.bemerkung)}</td></tr>`;
+            }">${PRUEFPUNKT_ERGEBNIS_LABEL[e.ergebnis]}</td><td>${html(e.bemerkung)}</td></tr>`;
           })
           .join('')}</tbody>`,
     ).join('')}</table>`;
 
+  // Bei mehreren Unterlagen nennt Abschnitt 3 zuerst die mangelhaften
   const nachbesserung = ok
     ? ''
     : `<h2 class="pb-abschnitt">3  Zur Nachbesserung vor der erneuten Vorlage</h2>
-    <ol class="pb-aufgaben">${maengel
-      .map((p) => {
-        const e = punktVon(bericht, p.id);
-        return `<li>${html(p.text)}${e.bemerkung.trim() ? ` – ${html(e.bemerkung.trim())}` : ''} <span class="pb-grau">(Prüfpunkt ${pruefpunktNummer(
-          p.id,
-        )}${e.betrifft.length ? `, ${html(e.betrifft.join(', '))}` : ''})</span></li>`;
-      })
-      .join('')}</ol>`;
+    ${
+      mehrere && mangelhafte.length > 0
+        ? `<p class="pb-absatz">Mangelhaft: ${mangelhafte.map((u) => `<b>${html(u.nummer)}</b>`).join(', ')}</p>`
+        : ''
+    }
+    ${
+      maengel.length > 0
+        ? `<ol class="pb-aufgaben">${maengel
+            .map((p) => {
+              const e = punktVon(bericht, p.id);
+              return `<li>${html(p.text)}${e.bemerkung.trim() ? ` – ${html(e.bemerkung.trim())}` : ''} <span class="pb-grau">(Prüfpunkt ${pruefpunktNummer(
+                p.id,
+              )})</span></li>`;
+            })
+            .join('')}</ol>`
+        : ''
+    }`;
 
   const hinweise = `<h2 class="pb-abschnitt">${ok ? '3' : '4'}  Hinweise</h2>
     ${bericht.hinweis.trim() ? `<p class="pb-absatz">${html(bericht.hinweis.trim()).replace(/\n/g, '<br>')}</p>` : ''}
@@ -374,7 +403,7 @@ export function pruefberichtHtml(
     <div class="pb-u-linie"><span>Ort, Datum</span><span>Funktion · Mailänder Consult GmbH</span><span>Unterschrift</span></div>
   </div>
   <p class="pb-fuss">Die formale Prüfung bestätigt Vollständigkeit und Form der Unterlagen nach dem Pflichtenheft des Projekts;
-    sie ersetzt keine fachliche Prüfung. Erstellt mit KaPlan am ${formatDate(bericht.datum)}.</p>`;
+    sie ersetzt keine fachliche Prüfung. Erstellt mit KaPlan am ${formatDate(today())}.</p>`;
 
   return `${seitenrand}${kopf}${angaben}${ergebnis}${unterlagen}${punkte}${nachbesserung}${hinweise}${unterschrift}`;
 }

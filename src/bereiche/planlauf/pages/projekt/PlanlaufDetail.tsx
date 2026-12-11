@@ -132,8 +132,8 @@ import { EmailDialog } from '../../components/EmailDialog';
 import { SammelErinnern } from '../../components/SammelErinnern';
 import { anEigenePerson, eigenerVersandschritt, uebergabeRegeln } from '../../domain/mailRegeln';
 import { antwortWeg, useSchrittStatus } from '../../components/SchrittStatus';
-import { PruefberichtDialog, pruefberichtDrucken } from '../../components/PruefberichtDialog';
-import { pruefberichtErgebnisText, pruefberichtMoeglich } from '../../domain/pruefbericht';
+import { PruefberichtDialog } from '../../components/PruefberichtDialog';
+import { pruefberichtMoeglich } from '../../domain/pruefbericht';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { TerminnachweisKarte } from '../../components/Terminnachweis';
 import { ProtokollKarte } from '../../components/Protokoll';
@@ -366,15 +366,14 @@ export function PlanlaufDetail({
     );
     const historie = step.historie ?? [];
     const historieOffen = durchlaeufeOffen.includes(step.id);
-    // Prüfberichte der formalen Prüfung an diesem Schritt – aus allen Durchläufen
-    const berichte = (run.pruefberichte ?? []).filter((b) => b.stepId === step.id);
-    // Freiwillig und unabhängig vom Erledigen: am anstehenden wie am erledigten Schritt
+    // Prüfbericht als PDF – freiwillig, unabhängig vom Erledigen und nicht gespeichert:
+    // am anstehenden wie am erledigten Schritt
     const berichtKnopf = pruefberichtMoeglich(step) ? (
       <button
         type="button"
         className="btn btn-sm btn-outline"
         onClick={() => setBerichtStepId(step.id)}
-        title="Prüfbericht zur formalen Prüfung als PDF – ändert nichts am Schritt"
+        title="Prüfbericht zur formalen Prüfung als PDF – wird nicht gespeichert und ändert nichts am Planlauf"
       >
         <Icon name="protokoll" size={13} /> Prüfbericht erstellen …
       </button>
@@ -445,26 +444,6 @@ export function PlanlaufDetail({
             {dauerhaftOffen && !step.gewaehlteAntwortId ? (
               <span className="small tertiary">(Vorschau: erste Möglichkeit)</span>
             ) : null}
-          </div>
-        ) : null}
-
-        {berichte.length > 0 ? (
-          <div className="pl-liste">
-            {berichte.map((b) => (
-              <span key={b.id} className="flex flex-wrap items-baseline gap-x-2">
-                <span>
-                  Prüfbericht vom {formatDate(b.datum)} ({b.durchlauf}. Durchlauf) – {pruefberichtErgebnisText(b)}
-                </span>
-                <button
-                  type="button"
-                  className="pl-link"
-                  onClick={() => void pruefberichtDrucken(data, run, b)}
-                  title="Prüfbericht als PDF drucken"
-                >
-                  Drucken / PDF
-                </button>
-              </span>
-            ))}
           </div>
         ) : null}
 
