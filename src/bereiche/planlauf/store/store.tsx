@@ -92,6 +92,7 @@ import type {
   Pflichtenheft,
   PlanRun,
   ProcessTemplate,
+  Pruefbericht,
   Project,
   Role,
   RunStep,
@@ -268,6 +269,11 @@ interface StoreValue {
   updateStep: (runId: ID, stepId: ID, patch: Partial<RunStep>) => void;
   /** Wendet Änderungen (etwa aus schrittStatusSetzen oder dem Schrittdialog) in einem Schritt an. */
   aenderungenAnwenden: (runId: ID, aenderungen: Aenderung[]) => void;
+  /**
+   * Legt einen Prüfbericht zur formalen Prüfung am Planlauf ab (domain/pruefbericht.ts) –
+   * unabhängig vom Status des Schritts und seiner Antwort.
+   */
+  pruefberichtAblegen: (runId: ID, bericht: Pruefbericht) => void;
   /**
    * Schließt einen oder mehrere Schritte ab (Sammel-Erledigen), nacheinander
    * auf dem jeweils aktuellen Stand. Liefert je Eintrag das Ergebnis (gerechnet
@@ -886,6 +892,9 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
 
     aenderungenAnwenden: (runId, aenderungen) =>
       mutate((d) => (aenderungen.length === 0 ? d : laufAendern(d, runId, (r) => aenderungenAufLauf(r, aenderungen)))),
+
+    pruefberichtAblegen: (runId, bericht) =>
+      mutate((d) => laufAendern(d, runId, (r) => ({ ...r, pruefberichte: [...(r.pruefberichte ?? []), bericht] }))),
 
     schritteAbschliessen: (eintraege) =>
       mitErgebnis((d, v) => {

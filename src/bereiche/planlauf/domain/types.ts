@@ -993,6 +993,11 @@ export interface PlanRun {
   kalendertageVorFassung20?: boolean;
   /** Kopie der Schritte – individuelle Abweichungen ändern nur diese Instanz. */
   steps: RunStep[];
+  /**
+   * Prüfberichte zur formalen Prüfung (domain/pruefbericht.ts) – freiwillig über
+   * „Prüfbericht erstellen …“ am Schritt angelegt, mit Schritt und Durchlauf.
+   */
+  pruefberichte?: Pruefbericht[];
   bemerkung: string;
   /** Änderungsprotokoll, älteste Einträge zuerst. */
   protokoll: ProtokollEintrag[];
@@ -1160,6 +1165,54 @@ export interface RunStep {
   mails: MailRegel[];
   /** Anliegen der Versandmail (siehe ProcessTemplateStep). */
   versandAnliegen: VersandAnliegen | null;
+}
+
+/** Ergebnis eines Prüfpunkts im Prüfbericht der formalen Prüfung. */
+export type PruefpunktErgebnis = 'erfuellt' | 'nicht_erfuellt' | 'uebersprungen';
+
+/** Ein Prüfpunkt im Prüfbericht: Ergebnis, Bemerkung und – bei einem Mangel – die betroffenen Unterlagen (Plannummern). */
+export interface PruefpunktEintrag {
+  ergebnis: PruefpunktErgebnis;
+  bemerkung: string;
+  betrifft: string[];
+}
+
+/** Eine eingereichte Unterlage im Prüfbericht – Momentaufnahme beim Erstellen. */
+export interface PruefberichtUnterlage {
+  nummer: string;
+  titel: string;
+  index: string;
+}
+
+/**
+ * Prüfbericht der formalen Prüfung (domain/pruefbericht.ts): freiwillig über
+ * „Prüfbericht erstellen …“ am Schritt ausgefüllt – unabhängig von dessen
+ * Status und Antwort. Angaben aus KaPlan stehen als Momentaufnahme darin, damit
+ * der Bericht später gleich gedruckt wird.
+ */
+export interface Pruefbericht {
+  id: ID;
+  stepId: ID;
+  /** Durchlauf des Schritts, zu dem der Bericht gehört. */
+  durchlauf: number;
+  /** Formal geprüft am. */
+  datum: ISODate;
+  /** Wer geprüft hat („Angemeldet als“) und wo (Ort der Unterschrift, aus dem eigenen Kontakt). */
+  von: string;
+  ort: string;
+  /** Eingang beim PLM (Eingang des Schritts). */
+  eingang: ISODate | null;
+  /** Planverfasser: Firma · Person. */
+  planverfasser: string;
+  unterlagen: PruefberichtUnterlage[];
+  /** Ergebnis je Prüfpunkt (Schlüssel aus PRUEFPUNKTE). */
+  punkte: Record<string, PruefpunktEintrag>;
+  /** Nur bei Mängeln: Frist der erneuten Vorlage und an wen die Unterlage zurückgeht. */
+  erneuteVorlageBis: ISODate | null;
+  rueckgabeAn: string;
+  /** Nur ohne Mängel: an wen die Unterlage zur Prüfung weitergeht. */
+  weitergabeAn: string;
+  hinweis: string;
 }
 
 /** Momentaufnahme beim Erledigen bzw. Überspringen eines Schritts. */

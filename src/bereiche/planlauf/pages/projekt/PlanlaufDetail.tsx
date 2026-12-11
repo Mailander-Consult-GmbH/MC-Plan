@@ -132,6 +132,8 @@ import { EmailDialog } from '../../components/EmailDialog';
 import { SammelErinnern } from '../../components/SammelErinnern';
 import { anEigenePerson, eigenerVersandschritt, uebergabeRegeln } from '../../domain/mailRegeln';
 import { antwortWeg, useSchrittStatus } from '../../components/SchrittStatus';
+import { PruefberichtDialog, pruefberichtDrucken } from '../../components/PruefberichtDialog';
+import { pruefberichtErgebnisText, pruefberichtMoeglich } from '../../domain/pruefbericht';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { TerminnachweisKarte } from '../../components/Terminnachweis';
 import { ProtokollKarte } from '../../components/Protokoll';
@@ -231,6 +233,8 @@ export function PlanlaufDetail({
         return rest;
       }),
   });
+  /** Offener Dialog „Prüfbericht erstellen“ – für diesen Schritt „Formale Prüfung“. */
+  const [berichtStepId, setBerichtStepId] = useState<ID | null>(null);
   const [aufgeklappt, setAufgeklappt] = useState<string[]>([]);
   const [durchlaeufeOffen, setDurchlaeufeOffen] = useState<string[]>([]);
   /** Karte „Prozessschritte“: der Ablauf oder alle Ausführungen in zeitlicher Folge. */
@@ -362,6 +366,19 @@ export function PlanlaufDetail({
     );
     const historie = step.historie ?? [];
     const historieOffen = durchlaeufeOffen.includes(step.id);
+    // Prüfberichte der formalen Prüfung an diesem Schritt – aus allen Durchläufen
+    const berichte = (run.pruefberichte ?? []).filter((b) => b.stepId === step.id);
+    // Freiwillig und unabhängig vom Erledigen: am anstehenden wie am erledigten Schritt
+    const berichtKnopf = pruefberichtMoeglich(step) ? (
+      <button
+        type="button"
+        className="btn btn-sm btn-outline"
+        onClick={() => setBerichtStepId(step.id)}
+        title="Prüfbericht zur formalen Prüfung als PDF – ändert nichts am Schritt"
+      >
+        <Icon name="protokoll" size={13} /> Prüfbericht erstellen …
+      </button>
+    ) : null;
     return (
       <>
         <div className="pl-angaben">
@@ -428,6 +445,26 @@ export function PlanlaufDetail({
             {dauerhaftOffen && !step.gewaehlteAntwortId ? (
               <span className="small tertiary">(Vorschau: erste Möglichkeit)</span>
             ) : null}
+          </div>
+        ) : null}
+
+        {berichte.length > 0 ? (
+          <div className="pl-liste">
+            {berichte.map((b) => (
+              <span key={b.id} className="flex flex-wrap items-baseline gap-x-2">
+                <span>
+                  Prüfbericht vom {formatDate(b.datum)} ({b.durchlauf}. Durchlauf) – {pruefberichtErgebnisText(b)}
+                </span>
+                <button
+                  type="button"
+                  className="pl-link"
+                  onClick={() => void pruefberichtDrucken(data, run, b)}
+                  title="Prüfbericht als PDF drucken"
+                >
+                  Drucken / PDF
+                </button>
+              </span>
+            ))}
           </div>
         ) : null}
 
@@ -505,12 +542,14 @@ export function PlanlaufDetail({
                 <Icon name="mail" size={13} /> Erinnern
               </button>
             ) : null}
+            {berichtKnopf}
           </div>
         ) : imVerlauf && erledigt && istAktuellerLauf(run) ? (
           <div className="step-actions">
             <button type="button" className="btn btn-sm" onClick={() => setWiederOeffnenId(step.id)}>
               Wieder öffnen …
             </button>
+            {berichtKnopf}
           </div>
         ) : null}
       </>
@@ -1087,6 +1126,14 @@ export function PlanlaufDetail({
       ) : null}
 
       {nachweisDialog}
+
+      {berichtStepId && run.steps.some((s) => s.id === berichtStepId) ? (
+        <PruefberichtDialog
+          run={run}
+          step={run.steps.find((s) => s.id === berichtStepId)!}
+          onClose={() => setBerichtStepId(null)}
+        />
+      ) : null}
 
       {nachtrag?.art === 'herausloesen' ? (
         <ConfirmDialog

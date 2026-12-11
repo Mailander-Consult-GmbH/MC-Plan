@@ -455,8 +455,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   ein neues Element der Leiste braucht dort eine Zeile, wenn es Text zeigt. Dialoge immer über `Modal` (`ui.tsx`: Fokus beim Öffnen,
   Tab bleibt im Dialog, Escape schließt nur den obersten, Fokus zurück an den Öffner; wo ein Klick
   daneben nicht schließen soll – Dialoge mit längerer Eingabe, etwa E-Mail-Vorlage, „E-Mail für
-  Outlook vorbereiten“, Eintragsdialog, Besetzungsdialog, die Vorschauen der Importe und „Neuer
-  Index“ –,
+  Outlook vorbereiten“, Eintragsdialog, Besetzungsdialog, die Vorschauen der Importe, „Neuer
+  Index“ und „Prüfbericht erstellen“ –,
   `klickDanebenSchliesst={false}`, kein eigenes Overlay); Elemente,
   die nur auf Klicks hören (Ablageflächen `.drop-zone`), mit `alsKnopf` tastaturbedienbar machen;
   anklickbare Tabellen- und Listenzeilen (`tr.clickable`, `.list-row.clickable`) mit
@@ -585,7 +585,23 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     trägt sie**, Einträge früherer Fassungen erkennt die Chronik am Anfang des Textes
     (`TERMIN_TEXTE`, `PLANLAUF_TEXTE` in `domain/chronik.ts`); den Eingang des offenen ersten
     Schritts (`istErsterSchritt`) schreibt es nicht – er folgt Start und Eingang Soll, ist also
-    berechnet,
+    berechnet; einen neuen Prüfbericht vermerkt es („Prüfbericht zur formalen Prüfung erstellt …“),
+  * `domain/pruefbericht.ts` Prüfbericht zur formalen Prüfung – **freiwillig und unabhängig vom
+    Schritt**: allein über den Knopf „Prüfbericht erstellen …“ im Planlauf an einem Schritt „Formale
+    Prüfung“ (`pruefberichtMoeglich` – erkannt am Namen, ein eigenes Kennzeichen gibt es nicht;
+    anstehend wie erledigt). Er erledigt nichts und wählt keine Antwort; der Erledigt-Haken der
+    Listen und das Erledigen fragen auf Wunsch nicht nach einem Bericht – nicht wieder koppeln, ohne
+    dass es verlangt wird. Die Prüfpunkte sind für alle
+    Projekte dieselben (`PRUEFPUNKT_GRUPPEN`; neue Punkte nur hinten in einer Gruppe anfügen und mit
+    neuer Kennung – gespeicherte Berichte nennen sie über `punkte[id]`, ein fehlender gilt als
+    erfüllt, `punktVon`), je Punkt „erfüllt“, „nicht erfüllt“ oder „übersprungen“; ein nicht
+    erfüllter macht den Bericht „formal nicht in Ordnung“ (`inOrdnung`). Dialog
+    `components/PruefberichtDialog.tsx`; gespeichert über Store `pruefberichtAblegen` (ein `mutate`)
+    in `PlanRun.pruefberichte` (optional, keine neue `DATEN_VERSION`), danach gedruckt
+    (`pruefberichtDrucken`: `pruefberichtHtml` mit `PRUEFBERICHT_STIL`, A4 hoch, eigene helle
+    Gestaltung, Logo über `logoImSeitenrand`). `laufUebernehmen` nimmt die Berichte mit und biegt
+    `stepId` um. Eine Prüfung der Plancodierung gegen das Pflichtenheft gibt es nicht (siehe
+    `domain/plancodierung.ts`) – der Punkt wird von Hand gesetzt,
   * `pages/projekt/PlanlaufDetail.tsx` der Planlauf: Die Kopfkarte nennt Eintrag und Index bzw.
     Ausgabe (`INDEX_LABEL`; ein abgelöster oder abgebrochener Lauf seinen eigenen) im Titel,
     darunter nur Start und Vorlage; die Karte „Prozessschritte“ zeigt allein den Ablauf – eine
