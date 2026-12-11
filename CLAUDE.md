@@ -855,7 +855,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Die Bemerkung des Eintrags („Maßnahmen“) und „Ende voraussichtlich“ führt sie auf Wunsch nicht
     – nicht wieder einführen, ohne dass es verlangt wird.
     A1 der Excel-Kurzfassung nennt Projektnummer und Namen (`projektKopf` – mit `EXCEL` und
-    `paketDerZeile` auch für die Terminmatrix exportiert),
+    `paketDerZeile` auch für die Terminmatrix exportiert). Im PDF der Langfassung (`langHtml`)
+    beginnt jeder Plan bzw. jedes Planverzeichnis mit eigenem Planlauf auf einer neuen Seite
+    (`section.lang-seite` in `EXPORT_STIL`); Überschriften ohne eigene Schritte gehen mit dem
+    ersten Planlauf darunter auf dessen Seite,
   * `domain/chronik.ts` der Umfang „Chronik“ des Exports (`pages/projekt/ExportDialog.tsx`
     mit `ChronikFelder.tsx`): was in einem Zeitraum in den Planläufen eines Projekts geschah –
     **die einzige Stelle dafür** (`chronikBilden`; Zeitraum `chronikZeitraum`, Filter nach

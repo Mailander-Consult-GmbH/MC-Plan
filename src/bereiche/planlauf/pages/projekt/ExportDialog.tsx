@@ -7,7 +7,8 @@
  * Zuständig, Fortschritt und Status; auf Wunsch (drei Kästchen) mit „Freigabe
  * voraussichtlich“, „Verzug ggü. Basis“ und „Freigabe-Nr.“ (domain/export.ts,
  * KURZ_TERMINE).
- * Langfassung: zusätzlich alle durchlaufenen und ausstehenden Schritte.
+ * Langfassung: zusätzlich alle durchlaufenen und ausstehenden Schritte; im PDF
+ * jeder Plan bzw. jedes Planverzeichnis auf einer neuen Seite.
  * Die Auswahl der Einträge ist wie die Übersicht nach Planpaketen gegliedert;
  * gewählt wird je Planlauf bzw. mitlaufendem Plan. Ein Verzeichnis wählt die
  * Pläne unter sich mit, ein mitlaufender Plan sein Verzeichnis.
@@ -260,7 +261,7 @@ export function ExportDialog({
               ? 'Nur Excel: je Plan bzw. Eintrag mit aktuellem Planlauf eine Zeile mit Planpaket, Plancode, Index/Ausgabe, Titel und Gewerk, je Schritt eine Spalte – erledigte Schritte mit dem Ist-Datum, offene mit dem Soll-Datum „(Soll)“, übersprungene leer. Gleichnamige Schritte teilen eine Spalte; abgebrochene Planläufe fehlen, mitlaufende Pläne zeigen die Termine ihres Verzeichnisses.'
               : umfang === 'kurz'
               ? 'Als PDF genau die Angaben des Reiters „Planläufe“ wie im Programm: Aktueller Stand, Nächster Schritt, Zuständig, Fortschritt und Status. In Excel die Spalten Planpaket, Plancode, Index/Ausgabe, Titel, Gewerk, Aktueller Stand, Datum, Nächster Schritt, Frist, Zuständig, Fortschritt und Status; abgeschlossene Planläufe grün und abgebrochene grau gesondert am Ende.'
-              : 'Je Planlauf alle bereits durchlaufenen und alle ausstehenden Schritte mit Durchlauf, Verantwortlichen, Seite, Eingang, Soll, Ist und Verzug – frühere Durchläufe als eigene Zeilen, gegliedert nach Planpaketen.'}
+              : 'Je Planlauf alle bereits durchlaufenen und alle ausstehenden Schritte mit Durchlauf, Verantwortlichen, Seite, Eingang, Soll, Ist und Verzug – frühere Durchläufe als eigene Zeilen, gegliedert nach Planpaketen. Im PDF beginnt jeder Plan bzw. jedes Planverzeichnis auf einer neuen Seite.'}
           </span>
         </Field>
 
