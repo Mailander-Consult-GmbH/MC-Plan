@@ -106,7 +106,10 @@ woher der Lauf geöffnet wurde, Tooltip aus `ZURUECK_TITEL` in `src/bereiche/pla
 Herkunft „Zurück zu den Planläufen des Projekts“; Filter der Listen stellt es nicht wieder her.
 Die Kopfzeile nennt über dem Namen des Laufs „Projektnummer · Projektname“ (ohne Nummer nur den
 Namen; `kopfzeile` in `src/bereiche/planlauf/App.tsx`).
-Kopf mit Stammdaten, Status,
+Kopf mit dem Titel „Nummer · Titel“ des Eintrags samt „(Index …)“ bzw. bei einem Planverzeichnis
+„(Ausgabe …)“, sofern einer vergeben ist (`INDEX_LABEL` in `src/bereiche/planlauf/domain/types.ts`;
+ein abgelöster oder abgebrochener Lauf nennt seinen eigenen Index, ohne Eintrag steht der Name des
+Laufs), darunter nur „Start: …“ und „Vorlage: …“ (ohne Eintrag davor „ohne Plan“), Status,
 „Fortschritt“, „Freigabe voraussichtlich“ bzw. „Freigabe erteilt am“ (Schritt mit
 Freigabe-Nr. laut `freigabeVon` in `src/bereiche/planlauf/domain/nachweis.ts`; ohne Freigabe
 „Freigabe voraussichtlich“ bzw. bei einem beendeten Lauf „Freigabe“ mit „–“ und „kein Schritt
@@ -122,17 +125,8 @@ Standard-Workflow ab. Änderungen wirken nur in diesem …“ Planlauf; ist die 
 Eintrags gefüllt, steht sie darunter als „Maßnahmen“ (wie im Bericht, `PlanDocument.bemerkung` – geändert
 im Eintragsdialog). Dann
 Verlaufskette und Schrittliste („Prozessschritte“ – „Die Frist zählt ab dem
-tatsächlichen Eingang – dem Abschluss des vorherigen Schritts.“; im Kopf der Karte der Umschalter
-„Ablauf“ / „Chronologie“, `Segmented`, Zustand der Ansicht). „Chronologie“ („Alle Ausführungen
-in zeitlicher Folge – auch frühere Durchläufe; anstehende und offene Schritte am Ende.“) zeigt
-die Liste `ol` „Chronologie“ aus `ausfuehrungenDesLaufs`
-(`src/bereiche/planlauf/domain/ausfuehrungen.ts`: Historie und aktuelle Schritte, abgeschlossene
-nach Ist, dann anstehende nach Eingang, dann offene in der Folge des Verlaufs) – je Zeile
-Nummer, Schritt, „… Durchlauf“ ab dem zweiten, „steht an“ bzw. der Status, bei früheren
-Durchläufen „beendet durch Rücksprung“ bzw. „beendet durch Wieder öffnen“ mit Datum, „Ist:“,
-„Eingang:“ (mit „voraussichtlich“), „Antwort:“ (mit „ (führt zu Nacharbeit)“) und „Person:“ mit
-der Funktion; die noch nicht begonnenen unter „Noch nicht begonnen – voraussichtlich in dieser
-Folge:“ (`ol` „Noch nicht begonnen“); ohne Ausführung „Noch kein Schritt durchlaufen.“. Unter dem
+tatsächlichen Eingang – dem Abschluss des vorherigen Schritts.“; im Kopf der Karte „Schritt
+einfügen“, solange der Lauf nicht beendet ist). Unter dem
 Ablauf stehen Schritte außerhalb des Verlaufs getrennt: schon durchlaufene (Historie oder
 begonnen) unter „Früher durchlaufen (vor dem Rücksprung):“, nie durchlaufene unter „Nicht im
 aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:“ (`.pl-abseits`). Die
