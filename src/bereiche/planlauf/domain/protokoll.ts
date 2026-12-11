@@ -261,18 +261,6 @@ export function laufAenderungenProtokollieren(
     const grund = neu.ersetztDurch.grund ? ` – ${neu.ersetztDurch.grund}` : '';
     schreibe(`Planlauf ersetzt durch ${indexLabel} ${neu.ersetztDurch.index || '–'} (Planänderung)${grund}`, null, 'planlauf');
   }
-  // Neue Prüfberichte zur formalen Prüfung (domain/pruefbericht.ts)
-  const bekannt = new Set((alt.pruefberichte ?? []).map((b) => b.id));
-  for (const b of neu.pruefberichte ?? []) {
-    if (bekannt.has(b.id)) continue;
-    const maengel = Object.values(b.punkte).filter((p) => p.ergebnis === 'nicht_erfuellt').length;
-    schreibe(
-      `Prüfbericht zur formalen Prüfung erstellt (${b.durchlauf}. Durchlauf) – ${
-        maengel === 0 ? 'formal in Ordnung' : `${maengel} ${maengel === 1 ? 'Mangel' : 'Mängel'}`
-      }`,
-      b.stepId,
-    );
-  }
   if (alt.status !== neu.status) {
     if (neu.status === 'abgeschlossen') schreibe('Planlauf abgeschlossen', null, 'planlauf');
     else if (neu.status === 'laufend') schreibe('Planlauf läuft wieder', null, 'planlauf');

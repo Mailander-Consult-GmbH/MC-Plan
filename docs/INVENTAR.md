@@ -143,7 +143,7 @@ steht „vor dem Eingang (…)“ daneben) –, **Überspringen**, **Erinnern** 
 vorbereiten; nicht an Schritten der eigenen Person, an einem eigenen
 Versandschritt stattdessen „Versandmail …“), an einem Schritt „Formale Prüfung“ zuletzt
 **Prüfbericht erstellen …** (Symbol `protokoll`, Tooltip „Prüfbericht zur formalen Prüfung als PDF –
-ändert nichts am Schritt“; `pruefberichtMoeglich` in `src/bereiche/planlauf/domain/pruefbericht.ts`,
+wird nicht gespeichert und ändert nichts am Planlauf“; `pruefberichtMoeglich` in `src/bereiche/planlauf/domain/pruefbericht.ts`,
 erkannt am Namen; ebenso am erledigten Schritt hinter „Wieder öffnen …“; Dialog siehe *Prüfbericht
 zur formalen Prüfung* unten).
 Verschwindet der Knopf nach „Erledigt“ bzw. „Überspringen“ mit seinem Schritt (auch nach einem
@@ -421,30 +421,31 @@ vorhandenen Eingang Soll steht als „Eingang Soll gegenüber dem Basisplan vers
 Fachlogik und Druckfassung in `src/bereiche/planlauf/domain/pruefbericht.ts`): Dialog „Prüfbericht
 erstellen“ (Unterzeile Schritt · Nummer · „Index …“; ein Klick daneben schließt ihn nicht), geöffnet
 nur über den Knopf im Planlauf – der Erledigt-Haken und das Erledigen fragen nicht nach einem
-Bericht, und der Bericht ändert weder Status noch Antwort des Schritts. Oben ein Hinweis „Formal in
-Ordnung“ bzw. „Formal nicht in Ordnung – 1 Prüfpunkt nicht erfüllt“ („… Prüfpunkte nicht erfüllt“;
-`inOrdnung`) mit „– der Bericht ändert nichts am Schritt; erledigt wird er wie gewohnt mit „Ja“ bzw.
-„Nein“.“. Felder „Geprüft am“ („Tag der Prüfung – höchstens heute“; vorbelegt heute, am erledigten
-Schritt sein Ist; liegt es vor dem Eingang: „Der Tag der Prüfung liegt vor dem Eingang
-(…).“), „Geprüft von“, „Planverfasser“ („Firma · Person“), „Ort“ („Für die Unterschrift“), darunter
-„Eingang PLM: …“ und die Zahl der Unterlagen (`unterlagenDesLaufs`: der Eintrag, bei einem
-Planverzeichnis die mitlaufenden Pläne). Je Prüfpunkt (`PRUEFPUNKT_GRUPPEN`, 16 in vier Gruppen,
-Nummer „2.1“ … aus `pruefpunktNummer`) ein `Segmented` mit „erfüllt“, „nicht erfüllt“,
-„übersprungen“ (`PRUEFPUNKT_ERGEBNIS_LABEL`; vorgewählt „erfüllt“, `pruefberichtVorbelegen`); bei
-„nicht erfüllt“ bzw. „übersprungen“ ein Feld mit dem Platzhalter „Was ist nachzubessern?“ bzw.
-„Bemerkung, etwa warum übersprungen“, bei einem Mangel und mehreren Unterlagen „Betrifft:“ mit
-einem Kästchen je Unterlage. Darunter ohne Mangel „Weitergabe an“ („Nächster Schritt, wenn die
-Unterlage formal in Ordnung ist“),
-sonst „Erneute Vorlage bis“ („Freiwillig“) und „Rückgabe an“, dazu „Hinweis“ („Steht im Bericht
-unter „Hinweise“ vor den allgemeinen Regeln“). Hauptknopf „Speichern und drucken“: legt den Bericht
-in `PlanRun.pruefberichte` ab (`domain/types.ts`, mit Schritt und Durchlauf; Store
-`pruefberichtAblegen`), meldet „Prüfbericht gespeichert – formal in Ordnung.“ bzw. „… – 1 Prüfpunkt
-nicht erfüllt.“ und öffnet den Druckdialog
-(`pruefberichtDrucken`: `pruefberichtHtml` mit `PRUEFBERICHT_STIL`, A4 hoch, Logo oben rechts,
-Dateiname aus `pruefberichtDateiname`). Am aufgeklappten Schritt stehen die gespeicherten Berichte
-aller Durchläufe als „Prüfbericht vom … (… Durchlauf) – …“ (`pruefberichtErgebnisText`: „formal in
-Ordnung“, „1 Mangel“, „… Mängel“) mit „Drucken / PDF“. `laufUebernehmen` (`domain/engine.ts`) nimmt
-die Berichte mit.
+Bericht, und der Bericht ändert weder Status noch Antwort des Schritts. Gespeichert wird er nicht
+(kein `mutate`; die Angaben gelten, solange der Dialog offen ist). Oben ein Hinweis „Formal in
+Ordnung“ bzw. „Formal nicht in Ordnung – …“ mit „1 Prüfpunkt nicht erfüllt“ („… Prüfpunkte nicht
+erfüllt“) und „1 Unterlage mangelhaft“ („… Unterlagen mangelhaft“; `inOrdnung`) und „ – der
+Bericht entsteht nur als PDF und ändert nichts am Planlauf.“. Felder „Geprüft am“ („Tag der
+Prüfung – höchstens heute“; vorbelegt heute, am erledigten Schritt sein Ist; liegt es vor dem
+Eingang: „Der Tag der Prüfung liegt vor dem Eingang (…).“), „Geprüft von“, „Planverfasser“
+(„Firma · Person“), „Ort“ („Für die Unterschrift“), darunter „Eingang PLM: …“. Bei mehreren
+Unterlagen (`unterlagenDesLaufs`: der Eintrag, bei einem Planverzeichnis die mitlaufenden Pläne)
+folgt „Eingereichte Unterlagen“ mit je Unterlage einem `Segmented` „in Ordnung“ / „mangelhaft“
+(`PruefberichtUnterlage.mangelhaft`, vorgewählt „in Ordnung“); sind Prüfpunkte nicht erfüllt und
+keine Unterlage mangelhaft: „Prüfpunkte sind nicht erfüllt – bitte die mangelhaften Unterlagen
+markieren.“ Bei einer einzigen Unterlage folgt ihr Urteil aus den Prüfpunkten
+(`unterlageMangelhaft`). Je Prüfpunkt (`PRUEFPUNKT_GRUPPEN`, 16 in vier Gruppen, Nummer „2.1“ …
+aus `pruefpunktNummer`) ein `Segmented` mit „erfüllt“, „nicht erfüllt“, „übersprungen“
+(`PRUEFPUNKT_ERGEBNIS_LABEL`; vorgewählt „erfüllt“, `pruefberichtVorbelegen`); bei „nicht erfüllt“
+bzw. „übersprungen“ ein Feld mit dem Platzhalter „Was ist nachzubessern?“ bzw. „Bemerkung, etwa
+warum übersprungen“. Darunter, wenn nicht in Ordnung, „Erneute Vorlage bis“ („Freiwillig“) und
+„Rückgabe an“, dazu „Hinweis“ („Steht im Bericht unter „Hinweise“ vor den allgemeinen Regeln“).
+Fuß „Schließen“ und Hauptknopf „PDF erstellen“: öffnet den Druckdialog (`pruefberichtDrucken`:
+`pruefberichtHtml` mit `PRUEFBERICHT_STIL`, A4 hoch, Logo oben rechts, Dateiname aus
+`pruefberichtDateiname`); der Dialog bleibt offen. Die PDF nennt in „1 Eingereichte Unterlagen“ je
+Unterlage „in Ordnung“ oder „mangelhaft“, im Ergebnis bei mehreren Unterlagen „… von … Unterlagen
+mangelhaft“ und in „3 Zur Nachbesserung vor der erneuten Vorlage“ zuerst „Mangelhaft: …“;
+„Erstellt mit KaPlan am …“ ist der Tag der Erstellung.
 
 Karte **Protokoll** (`src/bereiche/planlauf/components/Protokoll.tsx`):
 Änderungen am Lauf, neueste zuerst, 20 Einträge, dann „Alle (…)“; geschrieben
@@ -454,9 +455,9 @@ von der Chronik des Exports). Geänderte
 Feiertage und Eingang Soll („Eingang Soll des Eintrags geändert: … → …“) stehen nur an laufenden
 Läufen, die es vor der Änderung schon gab – nicht an dem, der mit einem neuen Index bzw. „Workflow
 ändern …“ erst beginnt. Der Eingang des offenen ersten Schritts folgt Start und Eingang Soll und
-steht nicht im Protokoll (`istErsterSchritt`). Ein neuer Prüfbericht steht als „Prüfbericht zur
-formalen Prüfung erstellt (… Durchlauf) – formal in Ordnung“ bzw. „– 1 Mangel“ („… Mängel“) am
-Schritt. Geänderte freie Tage stehen in einer Zeile je Speichern (`freieTageText`, nach „Projekt: “):
+steht nicht im Protokoll (`istErsterSchritt`). Ein Prüfbericht hinterlässt keinen Eintrag (er wird
+nicht gespeichert); Einträge aus Fassung 21 über erstellte Prüfberichte bleiben stehen. Geänderte
+freie Tage stehen in einer Zeile je Speichern (`freieTageText`, nach „Projekt: “):
 „1 freier Tag“ bzw. „… freie Tage“, dann „ergänzt“ oder „entfernt“ und in Klammern bis drei Tage
 mit Datum (eine Bezeichnung aus `settings.freieTageNamen` davor: „(„…“: …)“); ab vier nach einem Doppelpunkt gegliedert wie die Liste der Einstellungen
 (`freieTageGliedern` über die Liste nach bzw. vor der Änderung): „Feiertage“ mit den Jahren (mit
@@ -859,7 +860,7 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
    denen anderer Bereiche und des Projektregisters –, dann die
    `…vor-einspielen-…`, die älteste zuerst. Passt der Bestand auch ohne alle
    nicht, stellt es die Kopien zurück.
-4. **Migrationen**: laufen automatisch beim Laden. `DATEN_VERSION = 21` und
+4. **Migrationen**: laufen automatisch beim Laden. `DATEN_VERSION = 22` und
    `STAMMDATEN_VERSION = 8` (`src/bereiche/planlauf/domain/types.ts`) steuern, ob `migriere()`
    einen älteren Bestand auf die aktuelle Struktur hebt und ob neue Stammdaten
    (Funktionen, Standard-Workflows) übernommen werden. Seit Fassung 12 werden
@@ -931,6 +932,8 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
    `VORLAGENTEXTE_FASSUNG20` über `mitgelieferteTexteUmstellen`, das auch `vorlagenOhneGruss`
    nutzt), und lässt das Feld `status` der Projekte fallen (`ohneProjektstatus` – einen
    Projektstatus gibt es im Planlaufmanagement nicht mehr; auch für eingespielte Sicherungen).
+   Fassung 22 lässt das Feld `pruefberichte` der Planläufe fallen (`ohnePruefberichte` –
+   Prüfberichte werden nicht gespeichert, nur als PDF erzeugt; auch für eingespielte Sicherungen).
    Stammdatenfassung 7 stellt den Bestand auf den
    Funktionskatalog um (`funktionenAufKatalogUmstellen` in
    `src/bereiche/planlauf/store/katalogUmstellung.ts`, aufgerufen aus

@@ -1,11 +1,12 @@
 /**
  * Dialog „Prüfbericht erstellen“ an einem Schritt „Formale Prüfung“ im Planlauf
  * (`pruefberichtMoeglich`) – freiwillig und unabhängig vom Schritt: Er erledigt
- * nichts und wählt keine Antwort. Je Prüfpunkt „erfüllt“, „nicht erfüllt“ oder
- * „übersprungen“ (Vorgabe: erfüllt); oben steht, ob die Unterlage danach formal
- * in Ordnung ist. „Speichern und drucken“ legt den Bericht am Planlauf ab
- * (Store `pruefberichtAblegen`) und öffnet den Druckdialog für die PDF
- * (`pruefberichtDrucken`).
+ * nichts, wählt keine Antwort und speichert nichts. Je Prüfpunkt „erfüllt“,
+ * „nicht erfüllt“ oder „übersprungen“ (Vorgabe: erfüllt), bei mehreren
+ * Unterlagen je Unterlage „in Ordnung“ oder „mangelhaft“; oben steht, ob die
+ * Unterlagen danach formal in Ordnung sind. „PDF erstellen“ öffnet den
+ * Druckdialog (`pruefberichtDrucken`); der Dialog bleibt offen, damit sich
+ * nach einem abgebrochenen Druck nichts neu eingeben lässt.
  */
 import { useState } from 'react';
 import { formatDate, today } from '../../../shared/dates';
@@ -26,8 +27,9 @@ import {
   pruefpunktZahlen,
   punktVon,
 } from '../domain/pruefbericht';
-import type { AppData, PlanRun, Pruefbericht, PruefpunktEintrag, PruefpunktErgebnis, RunStep } from '../domain/types';
-import { newId, useStore } from '../store/store';
+import type { Pruefbericht, PruefpunktEintrag, PruefpunktErgebnis } from '../domain/pruefbericht';
+import type { AppData, PlanRun, RunStep } from '../domain/types';
+import { useStore } from '../store/store';
 
 /** Öffnet den Druckdialog für die PDF eines Prüfberichts (Logo oben rechts, Dateiname aus `pruefberichtDateiname`). */
 export async function pruefberichtDrucken(data: AppData, run: PlanRun, bericht: Pruefbericht): Promise<void> {
@@ -44,28 +46,44 @@ const ERGEBNISSE: { value: PruefpunktErgebnis; label: string }[] = (
   ['erfuellt', 'nicht_erfuellt', 'uebersprungen'] as const
 ).map((value) => ({ value, label: PRUEFPUNKT_ERGEBNIS_LABEL[value] }));
 
-const mangelText = (n: number) => (n === 1 ? '1 Prüfpunkt nicht erfüllt' : `${n} Prüfpunkte nicht erfüllt`);
+const URTEILE: { value: 'ok' | 'mangelhaft'; label: string }[] = [
+  { value: 'ok', label: 'in Ordnung' },
+  { value: 'mangelhaft', label: 'mangelhaft' },
+];
+
+/** Was den Bericht „nicht in Ordnung“ macht: „1 Prüfpunkt nicht erfüllt, 2 Unterlagen mangelhaft“. */
+function maengelText(punkte: number, unterlagen: number): string {
+  return [
+    punkte === 1 ? '1 Prüfpunkt nicht erfüllt' : punkte > 1 ? `${punkte} Prüfpunkte nicht erfüllt` : '',
+    unterlagen === 1 ? '1 Unterlage mangelhaft' : unterlagen > 1 ? `${unterlagen} Unterlagen mangelhaft` : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
 
 export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step: RunStep; onClose: () => void }) {
-  const { data, pruefberichtAblegen } = useStore();
+  const { data } = useStore();
   const toast = useToast();
   const heute = today();
   const [bericht, setBericht] = useState<Pruefbericht>(() =>
-    pruefberichtVorbelegen(data, run, step, { id: newId('pb'), heute, bearbeiter: data.bearbeiter?.name ?? '' }),
+    pruefberichtVorbelegen(data, run, step, { heute, bearbeiter: data.bearbeiter?.name ?? '' }),
   );
   const doc = eintragDesLaufs(data, run);
   const index = run.index || doc?.index || '';
   const ok = inOrdnung(bericht);
   const zahlen = pruefpunktZahlen(bericht);
   const mehrereUnterlagen = bericht.unterlagen.length > 1;
+  const mangelhaft = bericht.unterlagen.filter((u) => u.mangelhaft).length;
   const datumGueltig = /^\d{4}-\d{2}-\d{2}$/.test(bericht.datum);
   const vorEingang = datumGueltig && Boolean(bericht.eingang) && bericht.datum < (bericht.eingang ?? '');
 
   const setze = (patch: Partial<Pruefbericht>) => setBericht((alt) => ({ ...alt, ...patch }));
   const setzePunkt = (id: string, patch: Partial<PruefpunktEintrag>) =>
     setBericht((alt) => ({ ...alt, punkte: { ...alt.punkte, [id]: { ...punktVon(alt, id), ...patch } } }));
+  const setzeUrteil = (i: number, mangelhaft: boolean) =>
+    setBericht((alt) => ({ ...alt, unterlagen: alt.unterlagen.map((u, k) => (k === i ? { ...u, mangelhaft } : u)) }));
 
-  const speichern = () => {
+  const drucken = () => {
     if (!datumGueltig) {
       toast('Bitte den Tag der Prüfung angeben.');
       return;
@@ -80,20 +98,14 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
       ort: bericht.ort.trim(),
       planverfasser: bericht.planverfasser.trim(),
       rueckgabeAn: bericht.rueckgabeAn.trim(),
-      weitergabeAn: bericht.weitergabeAn.trim(),
       hinweis: bericht.hinweis.trim(),
-      // Gespeichert werden alle Punkte; eine Bemerkung ohne Inhalt bleibt leer
       punkte: Object.fromEntries(
         PRUEFPUNKTE.map((p) => {
           const e = punktVon(bericht, p.id);
-          return [p.id, { ...e, bemerkung: e.bemerkung.trim(), betrifft: e.ergebnis === 'nicht_erfuellt' ? e.betrifft : [] }];
+          return [p.id, { ...e, bemerkung: e.bemerkung.trim() }];
         }),
       ),
     };
-    onClose();
-    pruefberichtAblegen(run.id, sauber);
-    toast(`Prüfbericht gespeichert – ${ok ? 'formal in Ordnung' : mangelText(zahlen.nicht_erfuellt)}.`);
-    // Lauf und Eintrag ändern sich durch das Ablegen nicht – gedruckt wird mit dem Stand von jetzt
     void pruefberichtDrucken(data, run, sauber);
   };
 
@@ -107,18 +119,18 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>
-            Abbrechen
+            Schließen
           </button>
-          <button type="button" className="btn btn-primary" onClick={speichern}>
-            Speichern und drucken
+          <button type="button" className="btn btn-primary" onClick={drucken}>
+            PDF erstellen
           </button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         <Callout ton={ok ? '' : 'warn'} icon={ok ? '✓' : '!'} role="status">
-          <b>{ok ? 'Formal in Ordnung' : `Formal nicht in Ordnung – ${mangelText(zahlen.nicht_erfuellt)}`}</b>
-          {' – der Bericht ändert nichts am Schritt; erledigt wird er wie gewohnt mit „Ja“ bzw. „Nein“.'}
+          <b>{ok ? 'Formal in Ordnung' : `Formal nicht in Ordnung – ${maengelText(zahlen.nicht_erfuellt, mangelhaft)}`}</b>
+          {' – der Bericht entsteht nur als PDF und ändert nichts am Planlauf.'}
         </Callout>
 
         <div className="form-grid">
@@ -139,12 +151,37 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
           ) : null}
           <p className="full text-[12.5px] text-zweitrangig">
             Eingang PLM: <b className="font-semibold text-tinte">{bericht.eingang ? formatDate(bericht.eingang) : '–'}</b>
-            {' · '}
-            {bericht.unterlagen.length === 1
-              ? '1 Unterlage'
-              : `${bericht.unterlagen.length} Unterlagen (${bericht.unterlagen.map((u) => u.nummer).join(', ')})`}
           </p>
         </div>
+
+        {/* Mehrere Unterlagen (Planverzeichnis mit Plänen): je Unterlage ein Urteil */}
+        {mehrereUnterlagen ? (
+          <section aria-label="Eingereichte Unterlagen">
+            <h3 className="mb-1 text-[13px] font-semibold text-tinte">Eingereichte Unterlagen</h3>
+            {bericht.unterlagen.map((u, i) => (
+              <div
+                key={`${u.nummer}-${i}`}
+                role="group"
+                aria-label={u.nummer}
+                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-linie py-2"
+              >
+                <span className={`min-w-0 ${u.mangelhaft ? 'text-rot-text' : ''}`}>
+                  <b className="font-semibold">{u.nummer}</b>
+                  {u.index ? ` · Index ${u.index}` : ''}
+                  {u.titel ? <span className="text-zweitrangig"> · {u.titel}</span> : null}
+                </span>
+                <Segmented
+                  value={u.mangelhaft ? 'mangelhaft' : 'ok'}
+                  onChange={(v) => setzeUrteil(i, v === 'mangelhaft')}
+                  options={URTEILE}
+                />
+              </div>
+            ))}
+            {zahlen.nicht_erfuellt > 0 && mangelhaft === 0 ? (
+              <p className="pll-warnung mt-1">Prüfpunkte sind nicht erfüllt – bitte die mangelhaften Unterlagen markieren.</p>
+            ) : null}
+          </section>
+        ) : null}
 
         <section aria-label="Formale Prüfpunkte" className="flex flex-col gap-4">
           {PRUEFPUNKT_GRUPPEN.map((g) => (
@@ -170,27 +207,6 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
                         placeholder={mangel ? 'Was ist nachzubessern?' : 'Bemerkung, etwa warum übersprungen'}
                       />
                     ) : null}
-                    {mangel && mehrereUnterlagen ? (
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-zweitrangig">
-                        <span>Betrifft:</span>
-                        {bericht.unterlagen.map((u) => (
-                          <label key={u.nummer} className="inline-flex items-center gap-1">
-                            <input
-                              type="checkbox"
-                              checked={e.betrifft.includes(u.nummer)}
-                              onChange={(ev) =>
-                                setzePunkt(p.id, {
-                                  betrifft: ev.target.checked
-                                    ? bericht.unterlagen.map((x) => x.nummer).filter((n) => n === u.nummer || e.betrifft.includes(n))
-                                    : e.betrifft.filter((n) => n !== u.nummer),
-                                })
-                              }
-                            />
-                            {u.nummer}
-                          </label>
-                        ))}
-                      </div>
-                    ) : null}
                   </div>
                 );
               })}
@@ -199,11 +215,7 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
         </section>
 
         <div className="form-grid">
-          {ok ? (
-            <Field label="Weitergabe an" full hint="Nächster Schritt, wenn die Unterlage formal in Ordnung ist">
-              <TextInput value={bericht.weitergabeAn} onChange={(v) => setze({ weitergabeAn: v })} />
-            </Field>
-          ) : (
+          {ok ? null : (
             <>
               <Field label="Erneute Vorlage bis" hint="Freiwillig">
                 <TextInput

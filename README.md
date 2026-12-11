@@ -1193,37 +1193,37 @@ bleibt); für eine Ablehnung gibt es keinen Platzhalter.
 Der Prüfbericht ist **freiwillig und unabhängig vom Schritt**: Im Planlauf steht an einem Schritt
 **Formale Prüfung** (erkannt am Namen, `pruefberichtMoeglich` in `domain/pruefbericht.ts`) die
 Schaltfläche **Prüfbericht erstellen …** – am anstehenden Schritt neben *Erledigt*, *Überspringen*
-und *Erinnern*, am erledigten neben *Wieder öffnen …*. Der Bericht erledigt den Schritt nicht und
-wählt keine Antwort; *Ja* oder *Nein* setzt man wie bisher am Schritt bzw. am Erledigt-Haken, und
-weder der Haken in den Listen noch das Erledigen fragen nach einem Bericht.
+und *Erinnern*, am erledigten neben *Wieder öffnen …*. Der Bericht erledigt den Schritt nicht,
+wählt keine Antwort und wirkt nicht auf den Ablauf; *Ja* oder *Nein* setzt man wie bisher am
+Schritt bzw. am Erledigt-Haken, und weder der Haken in den Listen noch das Erledigen fragen nach
+einem Bericht. **Gespeichert wird der Bericht nicht** – er entsteht nur als PDF.
 
 Der Dialog **Prüfbericht erstellen** fragt die 16 Prüfpunkte in vier Gruppen ab (*Schriftfeld und
 Unterschriften*, *Bezeichnung und Codierung*, *Planinhalt*, *Begleitunterlagen und Übergabe* –
 für alle Projekte dieselben), je Punkt **erfüllt**, **nicht erfüllt** oder **übersprungen**;
 vorgewählt ist *erfüllt*, geändert werden nur die Abweichungen. Ein nicht erfüllter oder
-übersprungener Punkt bekommt ein Feld für die Bemerkung; reicht ein Planverzeichnis Pläne mit ein,
-lässt sich bei einem Mangel ankreuzen, welche Unterlagen er betrifft (*Betrifft:*). Vorbelegt sind
-*Geprüft am* (heute, am erledigten Schritt sein Ist; höchstens heute), *Geprüft von*
+übersprungener Punkt bekommt ein Feld für die Bemerkung. Reicht ein **Planverzeichnis Pläne mit
+ein**, steht darüber *Eingereichte Unterlagen* mit je Unterlage **in Ordnung** oder **mangelhaft**
+(vorgewählt *in Ordnung*; sind Prüfpunkte nicht erfüllt, aber keine Unterlage markiert, erinnert
+ein Hinweis daran); bei einer einzigen Unterlage folgt ihr Urteil aus den Prüfpunkten. Vorbelegt
+sind *Geprüft am* (heute, am erledigten Schritt sein Ist; höchstens heute), *Geprüft von*
 („Angemeldet als“), *Planverfasser* (Firma · Person des nächsten Schritts davor, dessen Funktion
 zur Seite Planer gehört), *Ort* (aus der Anschrift des eigenen Kontakts im Projekt, also aus
-„Angemeldet als“), bei Mängeln *Rückgabe an* (der Planverfasser) und
-*Erneute Vorlage bis* (freiwillig), sonst *Weitergabe an* (der nächste Schritt nach *Ja*), dazu ein
-*Hinweis*. Oben steht laufend „Formal in Ordnung“ bzw. „Formal nicht in Ordnung – n Prüfpunkte
-nicht erfüllt“ (ein einziger nicht erfüllter Punkt genügt) – das Ergebnis des Berichts, nicht die
-Antwort des Schritts. **Speichern und drucken** legt den Bericht am Planlauf ab (Store
-`pruefberichtAblegen`) und öffnet den Druckdialog für die PDF; am Schritt ändert sich nichts.
+„Angemeldet als“), wenn nicht in Ordnung *Rückgabe an* (der Planverfasser) und *Erneute Vorlage
+bis* (freiwillig), dazu ein *Hinweis*. Oben steht laufend „Formal in Ordnung“ bzw. „Formal nicht
+in Ordnung – …“ mit der Zahl der nicht erfüllten Prüfpunkte und der mangelhaften Unterlagen (ein
+einziger Mangel genügt) – das Ergebnis des Berichts, nicht die Antwort des Schritts. **PDF
+erstellen** öffnet den Druckdialog; der Dialog bleibt offen, bis man ihn mit *Schließen* verlässt
+(nach einem abgebrochenen Druck muss man nichts neu eingeben). Am Planlauf ändert sich nichts.
 
 Die **PDF** (A4 hoch, Dateiname „Prüfbericht_<Plannummer>_Index_<Index>_<n>.Durchlauf“, oben rechts
 auf jeder Seite das Logo von Mailänder Consult) enthält Kopf und Angaben (Projekt, Unterlage,
-Gewerk, Planverfasser, Eingang PLM, Formal geprüft), das Ergebnis mit den Zahlen der Prüfpunkte,
-*1 Eingereichte Unterlagen* (je Unterlage „in Ordnung“ bzw. die Zahl ihrer Mängel), *2 Formale
-Prüfpunkte*, bei Mängeln *3 Zur Nachbesserung vor der erneuten Vorlage*, die *Hinweise* mit den
-allgemeinen Regeln und die Zeile für die Unterschrift. Eine automatische Prüfung der Plancodierung
-gibt es nicht – den Punkt setzt, wer prüft. Gespeicherte Berichte stehen am Schritt (aufgeklappt)
-als „Prüfbericht vom … (n. Durchlauf) – formal in Ordnung“ bzw. „– 1 Mangel“ mit **Drucken / PDF**;
-das Änderungsprotokoll vermerkt jeden („Prüfbericht zur formalen Prüfung erstellt …“). Nach einem
-*Nein* und der erneuten Vorlage entsteht im nächsten Durchlauf ein neuer Bericht; die früheren
-bleiben.
+Gewerk, Planverfasser, Eingang PLM, Formal geprüft), das Ergebnis mit den Zahlen der Prüfpunkte
+(bei mehreren Unterlagen auch der mangelhaften), *1 Eingereichte Unterlagen* (je Unterlage „in
+Ordnung“ oder „mangelhaft“), *2 Formale Prüfpunkte*, wenn nicht in Ordnung *3 Zur Nachbesserung
+vor der erneuten Vorlage* (bei mehreren Unterlagen zuerst „Mangelhaft: …“, dann die nicht
+erfüllten Punkte), die *Hinweise* mit den allgemeinen Regeln und die Zeile für die Unterschrift.
+Eine automatische Prüfung der Plancodierung gibt es nicht – den Punkt setzt, wer prüft.
 
 ### Prüfer individuell ergänzen
 Über **Schritt einfügen** wird ein zusätzlicher Prüfschritt in den laufenden Verlauf eingehängt –
@@ -3055,9 +3055,9 @@ src/
                      zwischengespeichert, daraus Freigabe, Ende und Verzug der Planlaufliste
                      (freigabeVon, laufTermineImProjekt)
         protokoll.ts Änderungsprotokoll der Planläufe (protokollNachziehen)
-        pruefbericht.ts  Prüfbericht zur formalen Prüfung (freiwillig, unabhängig vom Schritt):
-                     Prüfpunkte, Ergebnis, Vorbelegung, Druckfassung (pruefberichtHtml,
-                     PRUEFBERICHT_STIL)
+        pruefbericht.ts  Prüfbericht zur formalen Prüfung (freiwillig, unabhängig vom Schritt,
+                     nur als PDF): Prüfpunkte, Urteil je Unterlage, Ergebnis, Vorbelegung,
+                     Druckfassung (pruefberichtHtml, PRUEFBERICHT_STIL)
         bestand.ts   Ablauf von mutate (Basisplan nachtragen: basisNachtragen), Löschen mit
                      Löschvermerk, Sammelaktionen (auch Soll vorgeben: sollVorgeben), herausgelöster
                      Plan (herausgeloesterPlan), Funktionen ändern (funktionAendern,

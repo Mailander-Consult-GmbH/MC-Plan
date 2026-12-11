@@ -1090,6 +1090,8 @@ function migriere(daten: AppData): AppData {
   gehoben = vorlageFreigabeFassung21(gehoben);
   // Fassung 21 – D2: Projektstatus entfällt (GF-5)
   gehoben = ohneProjektstatus(gehoben);
+  // Fassung 22: Prüfberichte werden nicht gespeichert, nur als PDF erzeugt
+  gehoben = ohnePruefberichte(gehoben);
   return gehoben;
 }
 
@@ -1136,6 +1138,26 @@ function ohneProjektstatus(daten: AppData): AppData {
     projects: daten.projects.map((p) => {
       if (!('status' in p)) return p;
       const { status: _entfaellt, ...rest } = p as Project & { status?: unknown };
+      return rest;
+    }),
+  };
+}
+
+/**
+ * Fassung 22: Prüfberichte zur formalen Prüfung speichert KaPlan nicht mehr –
+ * der Dialog erzeugt nur die PDF (domain/pruefbericht.ts). Fassung 21 legte
+ * sie kurzzeitig am Planlauf ab (`pruefberichte`); das Feld entfällt, auch in
+ * eingespielten Sicherungen. Die Zeilen „Prüfbericht zur formalen Prüfung
+ * erstellt …“ im Änderungsprotokoll bleiben als Verlauf. Idempotent: Ohne das
+ * Feld bleibt der Bestand unverändert (dieselben Objekte).
+ */
+function ohnePruefberichte(daten: AppData): AppData {
+  if (!daten.runs.some((r) => 'pruefberichte' in r)) return daten;
+  return {
+    ...daten,
+    runs: daten.runs.map((r) => {
+      if (!('pruefberichte' in r)) return r;
+      const { pruefberichte: _entfaellt, ...rest } = r as PlanRun & { pruefberichte?: unknown };
       return rest;
     }),
   };
