@@ -132,7 +132,7 @@ import { EmailDialog } from '../../components/EmailDialog';
 import { SammelErinnern } from '../../components/SammelErinnern';
 import { anEigenePerson, eigenerVersandschritt, uebergabeRegeln } from '../../domain/mailRegeln';
 import { antwortWeg, useSchrittStatus } from '../../components/SchrittStatus';
-import { pruefberichtDrucken } from '../../components/PruefberichtDialog';
+import { PruefberichtDialog, pruefberichtDrucken } from '../../components/PruefberichtDialog';
 import { pruefberichtErgebnisText, pruefberichtMoeglich } from '../../domain/pruefbericht';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { TerminnachweisKarte } from '../../components/Terminnachweis';
@@ -225,7 +225,7 @@ export function PlanlaufDetail({
    * (Nachweis-Nr.) abgebrochen, bleibt das gewählte Ist stehen.
    */
   const [istWahl, setIstWahl] = useState<Record<ID, string>>({});
-  const { setzeStatus, pruefbericht, nachweisDialog } = useSchrittStatus({
+  const { setzeStatus, nachweisDialog } = useSchrittStatus({
     nachAbschluss: (_runId, stepId) =>
       setIstWahl((alt) => {
         if (!(stepId in alt)) return alt;
@@ -233,6 +233,8 @@ export function PlanlaufDetail({
         return rest;
       }),
   });
+  /** Offener Dialog „Prüfbericht erstellen“ – für diesen Schritt „Formale Prüfung“. */
+  const [berichtStepId, setBerichtStepId] = useState<ID | null>(null);
   const [aufgeklappt, setAufgeklappt] = useState<string[]>([]);
   const [durchlaeufeOffen, setDurchlaeufeOffen] = useState<string[]>([]);
   /** Karte „Prozessschritte“: der Ablauf oder alle Ausführungen in zeitlicher Folge. */
@@ -366,6 +368,17 @@ export function PlanlaufDetail({
     const historieOffen = durchlaeufeOffen.includes(step.id);
     // Prüfberichte der formalen Prüfung an diesem Schritt – aus allen Durchläufen
     const berichte = (run.pruefberichte ?? []).filter((b) => b.stepId === step.id);
+    // Freiwillig und unabhängig vom Erledigen: am anstehenden wie am erledigten Schritt
+    const berichtKnopf = pruefberichtMoeglich(step) ? (
+      <button
+        type="button"
+        className="btn btn-sm btn-outline"
+        onClick={() => setBerichtStepId(step.id)}
+        title="Prüfbericht zur formalen Prüfung als PDF – ändert nichts am Schritt"
+      >
+        <Icon name="protokoll" size={13} /> Prüfbericht erstellen …
+      </button>
+    ) : null;
     return (
       <>
         <div className="pl-angaben">
@@ -501,21 +514,6 @@ export function PlanlaufDetail({
             {step.eingangIst && (istWahl[step.id] ?? today()) < step.eingangIst ? (
               <span className="pl-ist-warnung">vor dem Eingang ({formatDate(step.eingangIst)})</span>
             ) : null}
-            {/* Formale Prüfung: Ja oder Nein ergibt sich aus den Prüfpunkten des Berichts */}
-            {pruefberichtMoeglich(step) ? (
-              <button
-                type="button"
-                className="btn btn-sm btn-outline"
-                data-schritt-aktion=""
-                onClick={(e) => {
-                  fokusInListeHalten(e.currentTarget, '[data-schritt-aktion]');
-                  pruefbericht(run.id, step.id, istWahl[step.id]);
-                }}
-                title="Prüfpunkte ausfüllen – Ja oder Nein ergibt sich daraus"
-              >
-                <Icon name="protokoll" size={13} /> Prüfbericht erstellen …
-              </button>
-            ) : null}
             <button
               type="button"
               className="btn btn-sm"
@@ -544,12 +542,14 @@ export function PlanlaufDetail({
                 <Icon name="mail" size={13} /> Erinnern
               </button>
             ) : null}
+            {berichtKnopf}
           </div>
         ) : imVerlauf && erledigt && istAktuellerLauf(run) ? (
           <div className="step-actions">
             <button type="button" className="btn btn-sm" onClick={() => setWiederOeffnenId(step.id)}>
               Wieder öffnen …
             </button>
+            {berichtKnopf}
           </div>
         ) : null}
       </>
@@ -1126,6 +1126,14 @@ export function PlanlaufDetail({
       ) : null}
 
       {nachweisDialog}
+
+      {berichtStepId && run.steps.some((s) => s.id === berichtStepId) ? (
+        <PruefberichtDialog
+          run={run}
+          step={run.steps.find((s) => s.id === berichtStepId)!}
+          onClose={() => setBerichtStepId(null)}
+        />
+      ) : null}
 
       {nachtrag?.art === 'herausloesen' ? (
         <ConfirmDialog

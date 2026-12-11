@@ -16,10 +16,7 @@
  * anstehenden Schritten (parallele Zweige) welcher, bei einer Entscheidung mit
  * welcher Antwort, und an welchem Tag („Heute“, „Gestern“ bzw. der letzte
  * Arbeitstag, „Anderes Datum …“). Erledigt wird nie stillschweigend mit der
- * ersten Antwort. An einer Entscheidung „Formale Prüfung“ mit „Ja“ und „Nein“
- * steht neben den Antworten „Prüfbericht erstellen …“ (`pruefberichtMoeglich`):
- * Der Dialog `PruefberichtDialog` füllt die Prüfpunkte aus, die Antwort folgt
- * daraus, und nach dem Erledigen öffnet der Druckdialog für die PDF. Verschwindet die Zeile danach aus ihrer Liste, hält
+ * ersten Antwort. Verschwindet die Zeile danach aus ihrer Liste, hält
  * `fokusInListeHalten` (src/shared/fokus.ts) den Tastaturfokus in der Liste.
  */
 import { useRef, useState } from 'react';
@@ -30,13 +27,11 @@ import { istErledigt, massgeblicheAntwort, nachfolger } from '../domain/ablauf';
 import { kontextFuer } from '../domain/bestand';
 import { kontaktName } from '../domain/engine';
 import { mailVorschlaege, type MailEreignis } from '../domain/mailRegeln';
-import { pruefberichtMoeglich } from '../domain/pruefbericht';
 import {
   NACHWEIS_LABEL,
   type Antwort,
   type ID,
   type PlanRun,
-  type Pruefbericht,
   type RunStep,
   type StepStatus,
 } from '../domain/types';
@@ -44,7 +39,6 @@ import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { Field, Modal, Select, TextInput, beiEnter } from '../../../shared/ui';
 import { NeuZustaendig } from './NeuZustaendig';
-import { PruefberichtDialog, pruefberichtDrucken } from './PruefberichtDialog';
 import { Icon } from '../../../shared/icons';
 import { AufklappMenue, type MenueEintrag } from '../../../shared/menue';
 import { fokusInListeHalten } from '../../../shared/fokus';
@@ -57,8 +51,6 @@ export interface ErledigenWahl {
   antwortId?: ID;
   /** Ist-Datum; ohne Angabe heute. */
   istDatum?: ISODate;
-  /** Prüfbericht der formalen Prüfung – wird mit dem Abschluss am Lauf gespeichert und danach gedruckt. */
-  pruefbericht?: Pruefbericht;
 }
 
 /** Ein offener Dialog „Schritt erledigen“ bzw. „… erfassen“. */
@@ -99,8 +91,6 @@ export function useSchrittStatus({
   const { data, aenderungenAnwenden, schritteAbschliessen, wiederOeffnen } = useStore();
   const toast = useToast();
   const [dialog, setDialog] = useState<DialogStand | null>(null);
-  /** Offener Dialog „Prüfbericht erstellen“ (mit der Vorgabe für den Tag der Prüfung). */
-  const [bericht, setBericht] = useState<{ runId: ID; stepId: ID; istDatum?: ISODate } | null>(null);
   const [neu, setNeu] = useState<MailEreignis[] | null>(null);
 
   /**
@@ -126,9 +116,8 @@ export function useSchrittStatus({
     let ergebnis: Abschluss | null;
     if (abschluss) {
       ergebnis =
-        schritteAbschliessen([
-          { runId, stepId, status, nachweisNummer, antwortId, istDatum: wahl.istDatum, pruefbericht: wahl.pruefbericht },
-        ])[0]?.ergebnis ?? null;
+        schritteAbschliessen([{ runId, stepId, status, nachweisNummer, antwortId, istDatum: wahl.istDatum }])[0]?.ergebnis ??
+        null;
       if (!ergebnis) toast(`„${step.name}“ steht nicht an.`);
     } else if (istErledigt(step)) {
       ergebnis = wiederOeffnen(runId, stepId);
@@ -143,8 +132,6 @@ export function useSchrittStatus({
     }
     toast(ergebnis.meldung);
     if (abschluss) nachAbschluss?.(runId, stepId);
-    // Der Bericht ist mit dem Abschluss gespeichert – jetzt die PDF (Lauf und Eintrag ändern sich dadurch nicht)
-    if (abschluss && wahl.pruefbericht) void pruefberichtDrucken(data, run, wahl.pruefbericht);
 
     // Nach einem Abschluss: die E-Mails anbieten, die der Workflow dafür vorsieht
     if (abschluss && (data.bearbeiter?.mailNachfrage ?? true)) {
@@ -177,13 +164,8 @@ export function useSchrittStatus({
   const mitDialog = (runId: ID, stepId: ID, status: 'erledigt' | 'uebersprungen' = 'erledigt', wahl: ErledigenWahl = {}) =>
     setDialog({ runId, stepId, status, wahl });
 
-  /** Öffnet den Dialog „Prüfbericht erstellen“ – nur für Schritte mit `pruefberichtMoeglich`. */
-  const pruefbericht = (runId: ID, stepId: ID, istDatum?: ISODate) => setBericht({ runId, stepId, istDatum });
-
   const dialogLauf = dialog ? data.runs.find((r) => r.id === dialog.runId) : undefined;
   const dialogStep = dialog ? dialogLauf?.steps.find((s) => s.id === dialog.stepId) : undefined;
-  const berichtLauf = bericht ? data.runs.find((r) => r.id === bericht.runId) : undefined;
-  const berichtStep = bericht ? berichtLauf?.steps.find((s) => s.id === bericht.stepId) : undefined;
 
   const nachweisDialog = (
     <>
@@ -194,21 +176,7 @@ export function useSchrittStatus({
           status={dialog.status}
           wahl={dialog.wahl}
           onClose={() => setDialog(null)}
-          // Ein Prüfbericht aus der ersten Wahl geht mit
-          onErledigen={(nummer, wahl) => ausfuehren(dialog.runId, dialog.stepId, dialog.status, nummer, { ...dialog.wahl, ...wahl })}
-        />
-      ) : null}
-
-      {bericht && berichtLauf && berichtStep ? (
-        <PruefberichtDialog
-          run={berichtLauf}
-          step={berichtStep}
-          istDatum={bericht.istDatum}
-          weg={(a) => antwortWeg(berichtLauf.steps, berichtStep.id, a)}
-          onClose={() => setBericht(null)}
-          onErstellen={(b, antwortId) =>
-            ausfuehren(bericht.runId, bericht.stepId, 'erledigt', undefined, { antwortId, istDatum: b.datum, pruefbericht: b })
-          }
+          onErledigen={(nummer, wahl) => ausfuehren(dialog.runId, dialog.stepId, dialog.status, nummer, wahl)}
         />
       ) : null}
 
@@ -216,7 +184,7 @@ export function useSchrittStatus({
     </>
   );
 
-  return { setzeStatus, erledigen, mitDialog, pruefbericht, nachweisDialog };
+  return { setzeStatus, erledigen, mitDialog, nachweisDialog };
 }
 
 /** Die Aktionen aus `useSchrittStatus` – der Haken nutzt die der Seite (Dialoge dort). */
@@ -308,22 +276,6 @@ export function ErledigtButton({
       ),
       onWaehle: () => setStufe({ art: 'datum', stepId: stufe.stepId, antwortId: a.id }),
     }));
-    // Formale Prüfung: Ja oder Nein ergibt sich aus den Prüfpunkten des Berichts
-    if (s && pruefberichtMoeglich(s)) {
-      eintraege.push({
-        key: 'pruefbericht',
-        inhalt: (
-          <>
-            Prüfbericht erstellen …<span className="pll-menu-sub">Ja oder Nein ergibt sich aus den Prüfpunkten</span>
-          </>
-        ),
-        onWaehle: () => {
-          setStufe(null);
-          fokusHalten();
-          aktionen.pruefbericht(runId, stufe.stepId);
-        },
-      });
-    }
   } else if (stufe?.art === 'datum') {
     const s = schritte.find((x) => x.id === stufe.stepId);
     const antwort = s?.antworten.find((a) => a.id === stufe.antwortId);

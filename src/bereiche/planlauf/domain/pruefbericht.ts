@@ -1,12 +1,12 @@
 /**
- * Prüfbericht der formalen Prüfung. Am Haken einer Entscheidung „Formale
- * Prüfung“ mit den Antworten „Ja“ und „Nein“ steht neben den Antworten
- * „Prüfbericht erstellen …“ (`pruefberichtMoeglich`): Der Dialog füllt die
- * Prüfpunkte aus, und die Antwort folgt daraus – ein nicht erfüllter Punkt
- * heißt „Nein“, sonst „Ja“ (`antwortFuerBericht`). Gespeichert wird der Bericht
- * am Planlauf (`PlanRun.pruefberichte`, im selben Schritt wie der Abschluss);
- * gedruckt wird er als PDF (`pruefberichtHtml`, eigene helle Gestaltung wie die
- * übrigen Druckfassungen).
+ * Prüfbericht der formalen Prüfung – freiwillig und unabhängig vom Schritt: Im
+ * Planlauf steht an einem Schritt „Formale Prüfung“ (`pruefberichtMoeglich`) die
+ * Schaltfläche „Prüfbericht erstellen …“. Der Bericht erledigt den Schritt nicht
+ * und wählt keine Antwort; Erledigen und Antwort („Ja“/„Nein“) bleiben beim
+ * Schritt, und beim Erledigen fragt nichts nach einem Bericht. Gespeichert wird
+ * er am Planlauf (`PlanRun.pruefberichte`, Store `pruefberichtAblegen`),
+ * gedruckt als PDF (`pruefberichtHtml`, eigene helle Gestaltung wie die übrigen
+ * Druckfassungen).
  *
  * Die Prüfpunkte sind für alle Projekte dieselben (`PRUEFPUNKT_GRUPPEN`) – die
  * des früheren Word-Berichts und die Unterschrift des Auftragnehmers. Je Punkt
@@ -108,22 +108,9 @@ export function pruefberichtErgebnisText(bericht: Pick<Pruefbericht, 'punkte'>):
   return n === 0 ? 'formal in Ordnung' : n === 1 ? '1 Mangel' : `${n} Mängel`;
 }
 
-/** „Ja“ und „Nein“ einer Entscheidung, erkannt am Text der Antwort. */
-export function jaNeinAntworten(step: Pick<RunStep, 'antworten'>): { ja: Antwort; nein: Antwort } | null {
-  const ja = step.antworten.find((a) => /^\s*ja\b/i.test(a.text));
-  const nein = step.antworten.find((a) => /^\s*nein\b/i.test(a.text));
-  return ja && nein ? { ja, nein } : null;
-}
-
-/** Bietet der Schritt „Prüfbericht erstellen …“ an? Eine Entscheidung „Formale Prüfung“ mit „Ja“ und „Nein“. */
-export function pruefberichtMoeglich(step: Pick<RunStep, 'typ' | 'name' | 'antworten'>): boolean {
-  return step.typ === 'entscheidung' && /formale\s+pr[üu]e?fung/i.test(step.name) && jaNeinAntworten(step) !== null;
-}
-
-/** Die Antwort, mit der der Schritt nach dem Bericht erledigt wird: „Ja“ ohne, „Nein“ mit Mängeln. */
-export function antwortFuerBericht(step: Pick<RunStep, 'antworten'>, bericht: Pick<Pruefbericht, 'punkte'>): Antwort | undefined {
-  const jn = jaNeinAntworten(step);
-  return jn ? (inOrdnung(bericht) ? jn.ja : jn.nein) : undefined;
+/** Bietet der Schritt „Prüfbericht erstellen …“ an? Ein Schritt „Formale Prüfung“ (erkannt am Namen). */
+export function pruefberichtMoeglich(step: Pick<RunStep, 'name'>): boolean {
+  return /formale\s+pr[üu]e?fung/i.test(step.name);
 }
 
 /** Der Eintrag eines Laufs (Plan bzw. Planverzeichnis). */
@@ -172,12 +159,15 @@ export function planverfasserVon(data: AppData, run: PlanRun, stepId: ID): strin
   return '';
 }
 
-/** Wohin die Unterlage mit „Ja“ weitergeht: der nächste Schritt mit seiner Person. */
+/**
+ * Wohin die Unterlage geht, wenn sie formal in Ordnung ist: der nächste Schritt
+ * nach „Ja“ (sonst nach der ersten Antwort bzw. dem Regelweg) mit seiner Person.
+ */
 function weitergabeVon(data: AppData, run: PlanRun, step: RunStep): string {
-  const ja = jaNeinAntworten(step)?.ja;
+  const antwort: Antwort | undefined = step.antworten.find((a) => /^\s*ja\b/i.test(a.text)) ?? step.antworten[0];
   const i = run.steps.findIndex((s) => s.id === step.id);
-  if (!ja || i < 0) return '';
-  const folge = nachfolger(run.steps, i, ja.ziel);
+  if (i < 0) return '';
+  const folge = nachfolger(run.steps, i, step.typ === 'entscheidung' && antwort ? antwort.ziel : step.naechster);
   if (folge.art !== 'schritt' && folge.art !== 'ausstieg') return '';
   const naechster = run.steps[folge.index];
   const kontakt = data.contacts.find((c) => c.id === naechster.contactId);
@@ -185,8 +175,10 @@ function weitergabeVon(data: AppData, run: PlanRun, step: RunStep): string {
 }
 
 /**
- * Neuer Bericht für einen anstehenden Schritt: alle Prüfpunkte „erfüllt“ –
- * geändert werden nur die Abweichungen –, die Angaben aus KaPlan vorbelegt.
+ * Neuer Bericht für einen Schritt „Formale Prüfung“ (anstehend oder erledigt,
+ * für seinen aktuellen Durchlauf): alle Prüfpunkte „erfüllt“ – geändert werden
+ * nur die Abweichungen –, die Angaben aus KaPlan vorbelegt; geprüft am Ist des
+ * erledigten Schritts, sonst heute.
  */
 export function pruefberichtVorbelegen(
   data: AppData,
@@ -200,7 +192,7 @@ export function pruefberichtVorbelegen(
     id,
     stepId: step.id,
     durchlauf: step.durchlauf,
-    datum: heute,
+    datum: step.istDatum && step.istDatum <= heute ? step.istDatum : heute,
     von: bearbeiter,
     ort: project ? ortAus(eigenerKontakt(data, project)?.anschrift ?? '') : '',
     eingang: step.eingangIst,

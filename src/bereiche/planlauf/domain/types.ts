@@ -994,8 +994,8 @@ export interface PlanRun {
   /** Kopie der Schritte – individuelle Abweichungen ändern nur diese Instanz. */
   steps: RunStep[];
   /**
-   * Prüfberichte zur formalen Prüfung (domain/pruefbericht.ts) – je Abschluss
-   * über „Prüfbericht erstellen …“ einer, mit Schritt und Durchlauf.
+   * Prüfberichte zur formalen Prüfung (domain/pruefbericht.ts) – freiwillig über
+   * „Prüfbericht erstellen …“ am Schritt angelegt, mit Schritt und Durchlauf.
    */
   pruefberichte?: Pruefbericht[];
   bemerkung: string;
@@ -1185,17 +1185,17 @@ export interface PruefberichtUnterlage {
 }
 
 /**
- * Prüfbericht der formalen Prüfung (domain/pruefbericht.ts): beim Erledigen des
- * Schritts über „Prüfbericht erstellen …“ ausgefüllt; ob die Antwort „Ja“ oder
- * „Nein“ ist, folgt aus den Prüfpunkten. Angaben aus KaPlan stehen als
- * Momentaufnahme darin, damit der Bericht später gleich gedruckt wird.
+ * Prüfbericht der formalen Prüfung (domain/pruefbericht.ts): freiwillig über
+ * „Prüfbericht erstellen …“ am Schritt ausgefüllt – unabhängig von dessen
+ * Status und Antwort. Angaben aus KaPlan stehen als Momentaufnahme darin, damit
+ * der Bericht später gleich gedruckt wird.
  */
 export interface Pruefbericht {
   id: ID;
   stepId: ID;
   /** Durchlauf des Schritts, zu dem der Bericht gehört. */
   durchlauf: number;
-  /** Formal geprüft am (= Ist des Schritts). */
+  /** Formal geprüft am. */
   datum: ISODate;
   /** Wer geprüft hat („Angemeldet als“) und wo (Ort der Unterschrift, aus dem eigenen Kontakt). */
   von: string;

@@ -1,15 +1,14 @@
 /**
- * Dialog „Prüfbericht erstellen“ – die dritte Möglichkeit neben „Ja“ und „Nein“
- * an einer Entscheidung „Formale Prüfung“ (`pruefberichtMoeglich`, am Haken
- * und im Planlauf). Je Prüfpunkt „erfüllt“, „nicht erfüllt“ oder
- * „übersprungen“ (Vorgabe: erfüllt); die Antwort des Schritts folgt daraus
- * (`antwortFuerBericht`) und steht oben, solange man ausfüllt. „… erledigen und
- * drucken“ erledigt den Schritt mit dieser Antwort, dem Tag der Prüfung als Ist
- * und dem Bericht (`useSchrittStatus`, ein `mutate`) und öffnet danach den
- * Druckdialog für die PDF (`pruefberichtDrucken`).
+ * Dialog „Prüfbericht erstellen“ an einem Schritt „Formale Prüfung“ im Planlauf
+ * (`pruefberichtMoeglich`) – freiwillig und unabhängig vom Schritt: Er erledigt
+ * nichts und wählt keine Antwort. Je Prüfpunkt „erfüllt“, „nicht erfüllt“ oder
+ * „übersprungen“ (Vorgabe: erfüllt); oben steht, ob die Unterlage danach formal
+ * in Ordnung ist. „Speichern und drucken“ legt den Bericht am Planlauf ab
+ * (Store `pruefberichtAblegen`) und öffnet den Druckdialog für die PDF
+ * (`pruefberichtDrucken`).
  */
 import { useState } from 'react';
-import { formatDate, today, type ISODate } from '../../../shared/dates';
+import { formatDate, today } from '../../../shared/dates';
 import { DRUCK_LOGO, bildAlsDatenUrl, druckeHtml } from '../../../shared/print';
 import { useToast } from '../../../shared/toast';
 import { Callout, Field, Modal, Segmented, TextArea, TextInput } from '../../../shared/ui';
@@ -18,7 +17,6 @@ import {
   PRUEFPUNKTE,
   PRUEFPUNKT_ERGEBNIS_LABEL,
   PRUEFPUNKT_GRUPPEN,
-  antwortFuerBericht,
   eintragDesLaufs,
   inOrdnung,
   pruefberichtDateiname,
@@ -28,7 +26,7 @@ import {
   pruefpunktZahlen,
   punktVon,
 } from '../domain/pruefbericht';
-import type { Antwort, AppData, ID, PlanRun, Pruefbericht, PruefpunktEintrag, PruefpunktErgebnis, RunStep } from '../domain/types';
+import type { AppData, PlanRun, Pruefbericht, PruefpunktEintrag, PruefpunktErgebnis, RunStep } from '../domain/types';
 import { newId, useStore } from '../store/store';
 
 /** Öffnet den Druckdialog für die PDF eines Prüfberichts (Logo oben rechts, Dateiname aus `pruefberichtDateiname`). */
@@ -48,36 +46,17 @@ const ERGEBNISSE: { value: PruefpunktErgebnis; label: string }[] = (
 
 const mangelText = (n: number) => (n === 1 ? '1 Prüfpunkt nicht erfüllt' : `${n} Prüfpunkte nicht erfüllt`);
 
-export function PruefberichtDialog({
-  run,
-  step,
-  istDatum,
-  weg,
-  onClose,
-  onErstellen,
-}: {
-  run: PlanRun;
-  step: RunStep;
-  /** Vorgabe für „Geprüft am“ (das Ist des Schritts), sonst heute. */
-  istDatum?: ISODate;
-  /** Wohin eine Antwort führt, in Worten (`antwortWeg`). */
-  weg: (antwort: Antwort) => string;
-  onClose: () => void;
-  /** Erledigt den Schritt mit dieser Antwort und dem Bericht. */
-  onErstellen: (bericht: Pruefbericht, antwortId: ID | undefined) => void;
-}) {
-  const { data } = useStore();
+export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step: RunStep; onClose: () => void }) {
+  const { data, pruefberichtAblegen } = useStore();
   const toast = useToast();
   const heute = today();
-  const [bericht, setBericht] = useState<Pruefbericht>(() => ({
-    ...pruefberichtVorbelegen(data, run, step, { id: newId('pb'), heute, bearbeiter: data.bearbeiter?.name ?? '' }),
-    datum: istDatum && istDatum <= heute ? istDatum : heute,
-  }));
+  const [bericht, setBericht] = useState<Pruefbericht>(() =>
+    pruefberichtVorbelegen(data, run, step, { id: newId('pb'), heute, bearbeiter: data.bearbeiter?.name ?? '' }),
+  );
   const doc = eintragDesLaufs(data, run);
   const index = run.index || doc?.index || '';
   const ok = inOrdnung(bericht);
   const zahlen = pruefpunktZahlen(bericht);
-  const antwort = antwortFuerBericht(step, bericht);
   const mehrereUnterlagen = bericht.unterlagen.length > 1;
   const datumGueltig = /^\d{4}-\d{2}-\d{2}$/.test(bericht.datum);
   const vorEingang = datumGueltig && Boolean(bericht.eingang) && bericht.datum < (bericht.eingang ?? '');
@@ -86,7 +65,7 @@ export function PruefberichtDialog({
   const setzePunkt = (id: string, patch: Partial<PruefpunktEintrag>) =>
     setBericht((alt) => ({ ...alt, punkte: { ...alt.punkte, [id]: { ...punktVon(alt, id), ...patch } } }));
 
-  const erstellen = () => {
+  const speichern = () => {
     if (!datumGueltig) {
       toast('Bitte den Tag der Prüfung angeben.');
       return;
@@ -112,7 +91,10 @@ export function PruefberichtDialog({
       ),
     };
     onClose();
-    onErstellen(sauber, antwort?.id);
+    pruefberichtAblegen(run.id, sauber);
+    toast(`Prüfbericht gespeichert – ${ok ? 'formal in Ordnung' : mangelText(zahlen.nicht_erfuellt)}.`);
+    // Lauf und Eintrag ändern sich durch das Ablegen nicht – gedruckt wird mit dem Stand von jetzt
+    void pruefberichtDrucken(data, run, sauber);
   };
 
   return (
@@ -127,25 +109,20 @@ export function PruefberichtDialog({
           <button type="button" className="btn" onClick={onClose}>
             Abbrechen
           </button>
-          <button type="button" className="btn btn-primary" onClick={erstellen}>
-            {antwort ? `Mit „${antwort.text}“ erledigen und drucken` : 'Erledigen und drucken'}
+          <button type="button" className="btn btn-primary" onClick={speichern}>
+            Speichern und drucken
           </button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         <Callout ton={ok ? '' : 'warn'} icon={ok ? '✓' : '!'} role="status">
-          <b>{ok ? 'Formal in Ordnung' : `Formal nicht in Ordnung – ${mangelText(zahlen.nicht_erfuellt)}`}</b>
-          {antwort ? (
-            <>
-              {' '}
-              – „{step.name}“ wird mit „{antwort.text}“ erledigt ({weg(antwort)}).
-            </>
-          ) : null}
+          <b>{ok ? 'Formal in Ordnung' : `Formal nicht in Ordnung – ${mangelText(zahlen.nicht_erfuellt)}`}</b> – der Bericht
+          ändert nichts am Schritt; erledigt wird er wie gewohnt mit „Ja“ bzw. „Nein“.
         </Callout>
 
         <div className="form-grid">
-          <Field label="Geprüft am" hint="Tag der Prüfung – zugleich das Ist des Schritts">
+          <Field label="Geprüft am" hint="Tag der Prüfung – höchstens heute">
             <TextInput type="date" value={bericht.datum} max={heute} onChange={(v) => setze({ datum: v })} />
           </Field>
           <Field label="Geprüft von">
@@ -223,7 +200,7 @@ export function PruefberichtDialog({
 
         <div className="form-grid">
           {ok ? (
-            <Field label="Weitergabe an" full hint="Nächster Schritt nach „Ja“">
+            <Field label="Weitergabe an" full hint="Nächster Schritt, wenn die Unterlage formal in Ordnung ist">
               <TextInput value={bericht.weitergabeAn} onChange={(v) => setze({ weitergabeAn: v })} />
             </Field>
           ) : (
