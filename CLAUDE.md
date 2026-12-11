@@ -590,9 +590,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Ausgabe (`INDEX_LABEL`; ein abgelöster oder abgebrochener Lauf seinen eigenen) im Titel,
     darunter nur Start und Vorlage; die Karte „Prozessschritte“ zeigt allein den Ablauf – eine
     zweite Ansicht „Chronologie“ gibt es auf Wunsch nicht mehr, nicht wieder einführen, ohne dass
-    es verlangt wird. Unter dem Ablauf trennt sie Schritte außerhalb des Verlaufs in „Früher
-    durchlaufen (vor dem Rücksprung):“ (Historie oder begonnen) und „Nicht im aktuellen Verlauf –
-    werden bei anderer Entscheidung durchlaufen:“,
+    es verlangt wird. Je Schritt stehen dort Frist, Soll und Ist, auf Wunsch kein Eingang (er ist das
+    Ist des Vorgängers; zu sehen und zu ändern nur in „Schritt anpassen“). Unter dem Ablauf trennt
+    sie Schritte außerhalb des Verlaufs in „Früher durchlaufen (vor dem Rücksprung):“ (Historie oder
+    begonnen) und „Nicht im aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:“,
   * `domain/bestand.ts` Ablauf von `mutate()` (`bestandAendern`; darin `basisNachtragen`: Ein
     erstmals eingetragenes Eingang Soll legt den Basisplan eines aktuellen Laufs dorthin, solange
     dessen erster Schritt offen ist – `basisVerlegen`, kein Posten; jede spätere Änderung steht im
