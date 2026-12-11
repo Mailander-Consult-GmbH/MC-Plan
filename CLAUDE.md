@@ -586,19 +586,18 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     (`TERMIN_TEXTE`, `PLANLAUF_TEXTE` in `domain/chronik.ts`); den Eingang des offenen ersten
     Schritts (`istErsterSchritt`) schreibt es nicht – er folgt Start und Eingang Soll, ist also
     berechnet; einen neuen Prüfbericht vermerkt es („Prüfbericht zur formalen Prüfung erstellt …“),
-  * `domain/pruefbericht.ts` Prüfbericht zur formalen Prüfung: An einer Entscheidung „Formale
-    Prüfung“ mit „Ja“ und „Nein“ (`pruefberichtMoeglich` – erkannt am Namen des Schritts und am Text
-    der Antworten, ein eigenes Kennzeichen gibt es nicht) ist „Prüfbericht erstellen …“ die dritte
-    Möglichkeit neben den Antworten – am Erledigt-Haken (Stufe „Antwort“) und als Knopf im Planlauf;
-    wer „Ja“ oder „Nein“ wählt, wird nicht nach einem Bericht gefragt. Die Prüfpunkte sind für alle
+  * `domain/pruefbericht.ts` Prüfbericht zur formalen Prüfung – **freiwillig und unabhängig vom
+    Schritt**: allein über den Knopf „Prüfbericht erstellen …“ im Planlauf an einem Schritt „Formale
+    Prüfung“ (`pruefberichtMoeglich` – erkannt am Namen, ein eigenes Kennzeichen gibt es nicht;
+    anstehend wie erledigt). Er erledigt nichts und wählt keine Antwort; der Erledigt-Haken der
+    Listen und das Erledigen fragen auf Wunsch nicht nach einem Bericht – nicht wieder koppeln, ohne
+    dass es verlangt wird. Die Prüfpunkte sind für alle
     Projekte dieselben (`PRUEFPUNKT_GRUPPEN`; neue Punkte nur hinten in einer Gruppe anfügen und mit
     neuer Kennung – gespeicherte Berichte nennen sie über `punkte[id]`, ein fehlender gilt als
-    erfüllt, `punktVon`), je Punkt „erfüllt“, „nicht erfüllt“ oder „übersprungen“. Die Antwort
-    folgt allein aus den Punkten (`antwortFuerBericht`: ein nicht erfüllter heißt „Nein“) – nicht
-    von Hand wählen lassen. Dialog `components/PruefberichtDialog.tsx`; erledigt wird über
-    `useSchrittStatus` mit `ErledigenWahl.pruefbericht`, gespeichert im selben `mutate` wie der
-    Abschluss (`SchrittAbschluss.pruefbericht` in `abschluesseAnwenden`, `domain/bestand.ts`) in
-    `PlanRun.pruefberichte` (optional, keine neue `DATEN_VERSION`), danach gedruckt
+    erfüllt, `punktVon`), je Punkt „erfüllt“, „nicht erfüllt“ oder „übersprungen“; ein nicht
+    erfüllter macht den Bericht „formal nicht in Ordnung“ (`inOrdnung`). Dialog
+    `components/PruefberichtDialog.tsx`; gespeichert über Store `pruefberichtAblegen` (ein `mutate`)
+    in `PlanRun.pruefberichte` (optional, keine neue `DATEN_VERSION`), danach gedruckt
     (`pruefberichtDrucken`: `pruefberichtHtml` mit `PRUEFBERICHT_STIL`, A4 hoch, eigene helle
     Gestaltung, Logo über `logoImSeitenrand`). `laufUebernehmen` nimmt die Berichte mit und biegt
     `stepId` um. Eine Prüfung der Plancodierung gegen das Pflichtenheft gibt es nicht (siehe
@@ -1068,8 +1067,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
 * Status und Ist eines Schritts nur über `domain/abschluss.ts` ändern (`schrittStatusSetzen`,
   `wiederOeffnen`, `aenderungenAufLauf`) – dort entstehen Historie, Rücksprung und die
   Momentaufnahme der Person. In der Oberfläche erledigt wird über `useSchrittStatus` und den
-  Haken `ErledigtButton` (`components/SchrittStatus.tsx`, Dialog `ErledigenDialog`, an der
-  formalen Prüfung auch `PruefberichtDialog`) – nicht nachbauen: Er erledigt nie stillschweigend, sondern fragt nach Schritt, Antwort und Tag (Ist
+  Haken `ErledigtButton` (`components/SchrittStatus.tsx`, Dialog `ErledigenDialog`) – nicht
+  nachbauen: Er erledigt nie stillschweigend, sondern fragt nach Schritt, Antwort und Tag (Ist
   höchstens heute). Kann eine Zeile nach dem Erledigen die Liste verlassen, trägt die Liste
   `data-fokus-liste` – dann geht der Fokus an den nächsten Haken (`fokusInListeHalten`, ruft der
   Haken selbst auf); eine neue Liste mit Haken braucht nur das Attribut. Ein Soll von Hand

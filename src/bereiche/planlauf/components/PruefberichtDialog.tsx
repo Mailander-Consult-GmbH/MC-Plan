@@ -117,8 +117,8 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
     >
       <div className="flex flex-col gap-4">
         <Callout ton={ok ? '' : 'warn'} icon={ok ? '✓' : '!'} role="status">
-          <b>{ok ? 'Formal in Ordnung' : `Formal nicht in Ordnung – ${mangelText(zahlen.nicht_erfuellt)}`}</b> – der Bericht
-          ändert nichts am Schritt; erledigt wird er wie gewohnt mit „Ja“ bzw. „Nein“.
+          <b>{ok ? 'Formal in Ordnung' : `Formal nicht in Ordnung – ${mangelText(zahlen.nicht_erfuellt)}`}</b>
+          {' – der Bericht ändert nichts am Schritt; erledigt wird er wie gewohnt mit „Ja“ bzw. „Nein“.'}
         </Callout>
 
         <div className="form-grid">

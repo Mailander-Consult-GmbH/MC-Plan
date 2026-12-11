@@ -876,9 +876,8 @@ zu …“ mit „· Nacharbeit“, die schon vorgemerkte ist hervorgehoben), dan
 vor dem Eingang liegt – oder **Anderes Datum …** (Dialog *Schritt erledigen* mit Antwort und Ist,
 höchstens heute; ein Ist vor dem Eingang zeigt einen Hinweis). Verlangt der Schritt eine Freigabe-
 bzw. Prüfbericht-Nr., fragt derselbe Dialog sie mit ab – nur bei der ersten (zustimmenden)
-Antwort. An einer *Formalen Prüfung* steht unter den Antworten zusätzlich **Prüfbericht
-erstellen …** („Ja oder Nein ergibt sich aus den Prüfpunkten“) – siehe *Prüfbericht zur formalen
-Prüfung*. Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
+Antwort. Nach einem Prüfbericht fragt der Haken nie – den erstellt man bei Bedarf im Planlauf
+(siehe *Prüfbericht zur formalen Prüfung*). Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
 Erledigt mit „Nein“ am 02.12.2026“) – auch, wenn der Schritt den Planlauf abschließt (dann mit
 „– alle Schritte erledigt, Planlauf abgeschlossen.“). Verschwindet die Zeile danach aus der Liste
 – in der Fristenliste, unter *Meine To-Dos* oder in den Planläufen eines Projekts, wenn der Lauf
@@ -1191,11 +1190,12 @@ Freigabe-Nr. {{freigabe.nr}} freigegeben …“ – bis Fassung 20 stand dort da
 bleibt); für eine Ablehnung gibt es keinen Platzhalter.
 
 ### Prüfbericht zur formalen Prüfung
-An einer Entscheidung **Formale Prüfung** mit den Antworten *Ja* und *Nein* (erkannt am Namen des
-Schritts und am Text der Antworten, `pruefberichtMoeglich` in `domain/pruefbericht.ts`) bietet
-KaPlan neben den beiden Antworten eine dritte Möglichkeit: am Erledigt-Haken den Menüpunkt
-**Prüfbericht erstellen …**, im Planlauf den gleichnamigen Knopf neben „Erledigt mit „…““. Wer *Ja*
-oder *Nein* wählt, erledigt wie bisher – ohne Bericht und ohne Nachfrage.
+Der Prüfbericht ist **freiwillig und unabhängig vom Schritt**: Im Planlauf steht an einem Schritt
+**Formale Prüfung** (erkannt am Namen, `pruefberichtMoeglich` in `domain/pruefbericht.ts`) die
+Schaltfläche **Prüfbericht erstellen …** – am anstehenden Schritt neben *Erledigt*, *Überspringen*
+und *Erinnern*, am erledigten neben *Wieder öffnen …*. Der Bericht erledigt den Schritt nicht und
+wählt keine Antwort; *Ja* oder *Nein* setzt man wie bisher am Schritt bzw. am Erledigt-Haken, und
+weder der Haken in den Listen noch das Erledigen fragen nach einem Bericht.
 
 Der Dialog **Prüfbericht erstellen** fragt die 16 Prüfpunkte in vier Gruppen ab (*Schriftfeld und
 Unterschriften*, *Bezeichnung und Codierung*, *Planinhalt*, *Begleitunterlagen und Übergabe* –
@@ -1203,16 +1203,15 @@ für alle Projekte dieselben), je Punkt **erfüllt**, **nicht erfüllt** oder **
 vorgewählt ist *erfüllt*, geändert werden nur die Abweichungen. Ein nicht erfüllter oder
 übersprungener Punkt bekommt ein Feld für die Bemerkung; reicht ein Planverzeichnis Pläne mit ein,
 lässt sich bei einem Mangel ankreuzen, welche Unterlagen er betrifft (*Betrifft:*). Vorbelegt sind
-*Geprüft am* (heute bzw. das Ist neben dem Knopf; zugleich das Ist des Schritts), *Geprüft von*
+*Geprüft am* (heute, am erledigten Schritt sein Ist; höchstens heute), *Geprüft von*
 („Angemeldet als“), *Planverfasser* (Firma · Person des nächsten Schritts davor, dessen Funktion
 zur Seite Planer gehört), *Ort* (aus der Anschrift des eigenen Kontakts im Projekt, also aus
 „Angemeldet als“), bei Mängeln *Rückgabe an* (der Planverfasser) und
 *Erneute Vorlage bis* (freiwillig), sonst *Weitergabe an* (der nächste Schritt nach *Ja*), dazu ein
-*Hinweis*. **Ja oder Nein erkennt KaPlan aus der Eingabe**: Oben steht laufend „Formal in Ordnung“
-bzw. „Formal nicht in Ordnung – n Prüfpunkte nicht erfüllt“ mit der Antwort und ihrem Weg; ein
-einziger nicht erfüllter Punkt heißt *Nein*. Der Hauptknopf **Mit „Ja“ erledigen und drucken** bzw.
-**Mit „Nein“ erledigen und drucken** erledigt den Schritt mit dieser Antwort, legt den Bericht am
-Planlauf ab und öffnet den Druckdialog für die PDF.
+*Hinweis*. Oben steht laufend „Formal in Ordnung“ bzw. „Formal nicht in Ordnung – n Prüfpunkte
+nicht erfüllt“ (ein einziger nicht erfüllter Punkt genügt) – das Ergebnis des Berichts, nicht die
+Antwort des Schritts. **Speichern und drucken** legt den Bericht am Planlauf ab (Store
+`pruefberichtAblegen`) und öffnet den Druckdialog für die PDF; am Schritt ändert sich nichts.
 
 Die **PDF** (A4 hoch, Dateiname „Prüfbericht_<Plannummer>_Index_<Index>_<n>.Durchlauf“, oben rechts
 auf jeder Seite das Logo von Mailänder Consult) enthält Kopf und Angaben (Projekt, Unterlage,
@@ -3056,9 +3055,9 @@ src/
                      zwischengespeichert, daraus Freigabe, Ende und Verzug der Planlaufliste
                      (freigabeVon, laufTermineImProjekt)
         protokoll.ts Änderungsprotokoll der Planläufe (protokollNachziehen)
-        pruefbericht.ts  Prüfbericht zur formalen Prüfung: Prüfpunkte, Antwort aus den
-                     Prüfpunkten (antwortFuerBericht), Vorbelegung, Druckfassung
-                     (pruefberichtHtml, PRUEFBERICHT_STIL)
+        pruefbericht.ts  Prüfbericht zur formalen Prüfung (freiwillig, unabhängig vom Schritt):
+                     Prüfpunkte, Ergebnis, Vorbelegung, Druckfassung (pruefberichtHtml,
+                     PRUEFBERICHT_STIL)
         bestand.ts   Ablauf von mutate (Basisplan nachtragen: basisNachtragen), Löschen mit
                      Löschvermerk, Sammelaktionen (auch Soll vorgeben: sollVorgeben), herausgelöster
                      Plan (herausgeloesterPlan), Funktionen ändern (funktionAendern,
@@ -3136,7 +3135,7 @@ src/
                      BuendelnDialog, SicherungEinspielen, Abgleich,
                      Hinweisleisten, Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
                      SchrittStatus (Erledigt-Haken mit Antwort und Tag, Dialog „Schritt erledigen“),
-                     PruefberichtDialog („Prüfbericht erstellen“, Druck: pruefberichtDrucken),
+                     PruefberichtDialog („Prüfbericht erstellen“ im Planlauf, Druck: pruefberichtDrucken),
                      SammelErinnern,
                      PlanlisteAktionen (Sammelaktionen samt „Planläufe abbrechen“ und die
                      Rückfragen zum Löschen, auch einzeln), SpaltenZuordnen („Spalten zuordnen …“ der Excel-Importe),

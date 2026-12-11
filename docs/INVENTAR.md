@@ -139,12 +139,13 @@ und abgeschnittenen Schritten. Aktionen an jedem anstehenden Schritt
 (`aktuelleSchritte`; ein abgebrochener Lauf hat keine): **Erledigt** – bei einer
 Entscheidung „Erledigt mit „…““ nach der gewählten Antwort, daneben das Feld
 „Ist“ (`.pl-ist-feld`, Vorgabe und Höchstwert heute; liegt es vor dem Eingang,
-steht „vor dem Eingang (…)“ daneben) –, an einer Entscheidung „Formale Prüfung“ mit „Ja“ und „Nein“
-**Prüfbericht erstellen …** (Symbol `protokoll`, Tooltip „Prüfpunkte ausfüllen – Ja oder Nein ergibt
-sich daraus“; `pruefberichtMoeglich` in `src/bereiche/planlauf/domain/pruefbericht.ts`, Dialog siehe
-*Prüfbericht zur formalen Prüfung* unten), **Überspringen**, **Erinnern** (E-Mail
+steht „vor dem Eingang (…)“ daneben) –, **Überspringen**, **Erinnern** (E-Mail
 vorbereiten; nicht an Schritten der eigenen Person, an einem eigenen
-Versandschritt stattdessen „Versandmail …“).
+Versandschritt stattdessen „Versandmail …“), an einem Schritt „Formale Prüfung“ zuletzt
+**Prüfbericht erstellen …** (Symbol `protokoll`, Tooltip „Prüfbericht zur formalen Prüfung als PDF –
+ändert nichts am Schritt“; `pruefberichtMoeglich` in `src/bereiche/planlauf/domain/pruefbericht.ts`,
+erkannt am Namen; ebenso am erledigten Schritt hinter „Wieder öffnen …“; Dialog siehe *Prüfbericht
+zur formalen Prüfung* unten).
 Verschwindet der Knopf nach „Erledigt“ bzw. „Überspringen“ mit seinem Schritt (auch nach einem
 Rücksprung und erst nach einem Dialog), geht der Tastaturfokus an den Knopf des nun anstehenden
 Schritts (`fokusInListeHalten` mit `data-schritt-aktion`, `data-fokus-liste` an der Karte
@@ -419,11 +420,12 @@ vorhandenen Eingang Soll steht als „Eingang Soll gegenüber dem Basisplan vers
 **Prüfbericht zur formalen Prüfung** (`src/bereiche/planlauf/components/PruefberichtDialog.tsx`,
 Fachlogik und Druckfassung in `src/bereiche/planlauf/domain/pruefbericht.ts`): Dialog „Prüfbericht
 erstellen“ (Unterzeile Schritt · Nummer · „Index …“; ein Klick daneben schließt ihn nicht), geöffnet
-über den Knopf im Planlauf oder den Menüpunkt „Prüfbericht erstellen …“ am Erledigt-Haken. Oben ein
-Hinweis „Formal in Ordnung“ bzw. „Formal nicht in Ordnung – 1 Prüfpunkt nicht erfüllt“ („… Prüfpunkte
-nicht erfüllt“) mit „– „…“ wird mit „…“ erledigt (…).“ (`antwortFuerBericht`: kein Punkt „nicht
-erfüllt“ – „Ja“, sonst „Nein“). Felder „Geprüft am“ („Tag der Prüfung – zugleich das Ist des
-Schritts“, höchstens heute; liegt es vor dem Eingang: „Der Tag der Prüfung liegt vor dem Eingang
+nur über den Knopf im Planlauf – der Erledigt-Haken und das Erledigen fragen nicht nach einem
+Bericht, und der Bericht ändert weder Status noch Antwort des Schritts. Oben ein Hinweis „Formal in
+Ordnung“ bzw. „Formal nicht in Ordnung – 1 Prüfpunkt nicht erfüllt“ („… Prüfpunkte nicht erfüllt“;
+`inOrdnung`) mit „– der Bericht ändert nichts am Schritt; erledigt wird er wie gewohnt mit „Ja“ bzw.
+„Nein“.“. Felder „Geprüft am“ („Tag der Prüfung – höchstens heute“; vorbelegt heute, am erledigten
+Schritt sein Ist; liegt es vor dem Eingang: „Der Tag der Prüfung liegt vor dem Eingang
 (…).“), „Geprüft von“, „Planverfasser“ („Firma · Person“), „Ort“ („Für die Unterschrift“), darunter
 „Eingang PLM: …“ und die Zahl der Unterlagen (`unterlagenDesLaufs`: der Eintrag, bei einem
 Planverzeichnis die mitlaufenden Pläne). Je Prüfpunkt (`PRUEFPUNKT_GRUPPEN`, 16 in vier Gruppen,
@@ -431,12 +433,13 @@ Nummer „2.1“ … aus `pruefpunktNummer`) ein `Segmented` mit „erfüllt“,
 „übersprungen“ (`PRUEFPUNKT_ERGEBNIS_LABEL`; vorgewählt „erfüllt“, `pruefberichtVorbelegen`); bei
 „nicht erfüllt“ bzw. „übersprungen“ ein Feld mit dem Platzhalter „Was ist nachzubessern?“ bzw.
 „Bemerkung, etwa warum übersprungen“, bei einem Mangel und mehreren Unterlagen „Betrifft:“ mit
-einem Kästchen je Unterlage. Darunter ohne Mangel „Weitergabe an“ („Nächster Schritt nach „Ja““),
+einem Kästchen je Unterlage. Darunter ohne Mangel „Weitergabe an“ („Nächster Schritt, wenn die
+Unterlage formal in Ordnung ist“),
 sonst „Erneute Vorlage bis“ („Freiwillig“) und „Rückgabe an“, dazu „Hinweis“ („Steht im Bericht
-unter „Hinweise“ vor den allgemeinen Regeln“). Hauptknopf „Mit „…“ erledigen und drucken“: erledigt
-den Schritt über `useSchrittStatus` (`ErledigenWahl.pruefbericht`, `SchrittAbschluss.pruefbericht`
-in `domain/bestand.ts` – derselbe `mutate`), legt den Bericht in `PlanRun.pruefberichte` ab
-(`domain/types.ts`, mit Durchlauf und Ist des Schritts) und öffnet den Druckdialog
+unter „Hinweise“ vor den allgemeinen Regeln“). Hauptknopf „Speichern und drucken“: legt den Bericht
+in `PlanRun.pruefberichte` ab (`domain/types.ts`, mit Schritt und Durchlauf; Store
+`pruefberichtAblegen`), meldet „Prüfbericht gespeichert – formal in Ordnung.“ bzw. „… – 1 Prüfpunkt
+nicht erfüllt.“ und öffnet den Druckdialog
 (`pruefberichtDrucken`: `pruefberichtHtml` mit `PRUEFBERICHT_STIL`, A4 hoch, Logo oben rechts,
 Dateiname aus `pruefberichtDateiname`). Am aufgeklappten Schritt stehen die gespeicherten Berichte
 aller Durchläufe als „Prüfbericht vom … (… Durchlauf) – …“ (`pruefberichtErgebnisText`: „formal in
@@ -571,10 +574,7 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   Fristenliste derselbe; er fragt in Stufen, jede mit eigenem Titel: bei mehreren anstehenden
   Schritten „Welcher Schritt ist erledigt?“, bei einer Entscheidung „„…“ – mit welcher Antwort?“
   – je Antwort ihr Weg darunter (`antwortWeg`: „weiter mit „…““, „zurück zu „…““, „beendet den
-  Zweig“, „beendet den Planlauf“, dazu „· Nacharbeit“), die vorgemerkte hervorgehoben; an einer
-  Entscheidung „Formale Prüfung“ mit „Ja“ und „Nein“ zusätzlich „Prüfbericht erstellen …“ mit „Ja
-  oder Nein ergibt sich aus den Prüfpunkten“, das ohne weitere Stufe den Dialog „Prüfbericht
-  erstellen“ öffnet –, zuletzt
+  Zweig“, „beendet den Planlauf“, dazu „· Nacharbeit“), die vorgemerkte hervorgehoben –, zuletzt
   „„…“ mit „…“ erledigt am …“ mit „Heute“, „Gestern“ bzw. „Letzter Arbeitstag“ (nur, wenn er
   nicht vor dem Eingang liegt) und „Anderes Datum …“, das den Dialog „Schritt erledigen“ bzw.
   „… erfassen“ öffnet: „Antwort“, „Ist“ – „Tag der Erledigung – höchstens heute“ –, ggf. die
