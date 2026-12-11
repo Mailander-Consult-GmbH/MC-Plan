@@ -278,7 +278,9 @@ Stand: 12.11.2026, nach dem Entfernen der Bereiche Leistungsnachweise und Contro
 > eines Planlaufs Index bzw. Ausgabe im Titel und darunter nur noch Start und Vorlage (der Name des
 > Eintrags stand dort doppelt). Die Karte „Prozessschritte“ hat nur noch die Ansicht des Ablaufs;
 > die zweite Ansicht „Chronologie“ und `domain/ausfuehrungen.ts` sind entfernt – frühere Durchläufe
-> bleiben an der Zeile ihres Schritts aufklappbar.
+> bleiben an der Zeile ihres Schritts aufklappbar. Die Schrittliste zeigt keinen Eingang mehr, nur
+> Frist, Soll und Ist – der Eingang ist das Ist des Vorgängers und steht nur noch in „Schritt
+> anpassen“.
 
 Diese Liste beantwortet die Frage: **Wo lösen Planlaufmanagement, Baubetriebsplanung und
 Projektsteuerung dasselbe unterschiedlich – in der Funktion, im Wortlaut, in der Optik oder im

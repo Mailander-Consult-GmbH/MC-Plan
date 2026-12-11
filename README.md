@@ -1232,7 +1232,9 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   Abschluss der Zweige –, beim ersten Schritt das frühere Datum aus Start und *Eingang Soll* des
   Eintrags. Solange der erste Schritt (im ersten Durchlauf) offen ist, folgt sein Eingang diesen
   beiden Daten – auch einem später eingetragenen Eingang Soll – und wird erst mit dem Erledigen
-  fest; *Anpassen* zeigt an ihm deshalb kein Feld *Eingang* (ein Soll von Hand geht). **Soll = Eingang + Frist** in
+  fest; *Anpassen* zeigt an ihm deshalb kein Feld *Eingang* (ein Soll von Hand geht). Die
+  Schrittliste des Planlaufs zeigt den Eingang nicht eigens – er ist das Ist des Vorgängers; je
+  Schritt stehen dort Frist, Soll und Ist, den Eingang zeigt und ändert *Anpassen*. **Soll = Eingang + Frist** in
   Arbeitstagen (Mo–Fr, ohne die hinterlegten Feiertage und freien Tage des Projekts – siehe
   [Projekteinstellungen](#projekteinstellungen); das Soll fällt mindestens auf den nächsten
   Arbeitstag). Der erste Schritt erhält das *Eingang Soll* des Eintrags, falls
@@ -1279,7 +1281,7 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   gekennzeichnet; ein Zweig-Rücksprung betrifft nur den Rest des Zweigs, ein Rücksprung in einen
   Block den ganzen Block. Der bisherige Stand bleibt als **früherer Durchlauf** in der Historie des
   Schritts erhalten (aufklappbar). Das Ziel erhält als **Wiedereingang** den Abschluss des
-  Auslösers („Wiedereingang am … (aus Rücksprung)“), und seine Frist zählt ab dann neu.
+  Auslösers (unter *Anpassen* „Wiedereingang am … (aus Rücksprung)“), und seine Frist zählt ab dann neu.
 * **Parallele Blöcke** stehen in der Schrittliste als Gruppe mit dem Namen des Blocks, die Zweige
   nebeneinander (bei Platzmangel untereinander), je Zweig mit Namen, Stand, Zweig-Rücksprung, Ausstieg und abgeschnittenen
   Schritten. Jeder anstehende Schritt – in parallelen Zweigen also mehrere zugleich – bietet die

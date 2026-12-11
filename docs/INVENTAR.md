@@ -124,8 +124,8 @@ Schritte vom Workflow ab, der Hinweis „Ein Schritt weicht“ bzw. „… Schri
 Standard-Workflow ab. Änderungen wirken nur in diesem …“ Planlauf; ist die Bemerkung des
 Eintrags gefüllt, steht sie darunter als „Maßnahmen“ (wie im Bericht, `PlanDocument.bemerkung` – geändert
 im Eintragsdialog). Dann
-Verlaufskette und Schrittliste („Prozessschritte“ – „Die Frist zählt ab dem
-tatsächlichen Eingang – dem Abschluss des vorherigen Schritts.“; im Kopf der Karte „Schritt
+Verlaufskette und Schrittliste („Prozessschritte“ – „Die Frist zählt ab dem Ist des
+vorherigen Schritts.“; im Kopf der Karte „Schritt
 einfügen“, solange der Lauf nicht beendet ist). Unter dem
 Ablauf stehen Schritte außerhalb des Verlaufs getrennt: schon durchlaufene (Historie oder
 begonnen) unter „Früher durchlaufen (vor dem Rücksprung):“, nie durchlaufene unter „Nicht im
@@ -147,9 +147,9 @@ Rücksprung und erst nach einem Dialog), geht der Tastaturfokus an den Knopf des
 Schritts (`fokusInListeHalten` mit `data-schritt-aktion`, `data-fokus-liste` an der Karte
 „Prozessschritte“).
 Die Antworten einer Entscheidung
-zeigen ihren Weg als Tooltip (`antwortWeg` in `SchrittStatus.tsx`). Je Schritt stehen Eingang
-(fest, „voraussichtlich“, „geschätzt“ oder „Wiedereingang am …“), Frist, Soll,
-Ist, Verzug bzw. Abweichung (Frist und Verzug in Arbeitstagen mit ausgeschriebener Einheit, `tageText`
+zeigen ihren Weg als Tooltip (`antwortWeg` in `SchrittStatus.tsx`). Je Schritt stehen Frist, Soll,
+Ist (einen Eingang zeigt die Schrittliste nicht, auch nicht bei den früheren Durchläufen – er
+steht nur in „Schritt anpassen“, als „Eingang“ bzw. „Wiedereingang (aus Rücksprung)“), Verzug bzw. Abweichung (Frist und Verzug in Arbeitstagen mit ausgeschriebener Einheit, `tageText`
 in `zaehlweise.ts` – „Frist: “, „Verzug: “, „… nach dem Soll“), Seite, die beim Abschluss festgehaltene Person,
 die vorbereiteten E-Mails („E-Mail vorbereitet am …“, `erinnerungText` in
 `src/bereiche/planlauf/components/common.tsx`, Datum zweistellig) und aufklappbar die
