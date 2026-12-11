@@ -4,8 +4,7 @@
  *
  * Kurzfassung: als PDF genau die Angaben der Übersicht im Reiter „Planläufe“,
  * in Excel ein formatiertes Blatt nach Planpaket, Plancode, Stand und Frist mit
- * Zuständig, Fortschritt, Status und Maßnahmen (Bemerkung des Eintrags); auf
- * Wunsch (vier Kästchen) mit „Freigabe voraussichtlich“, „Ende
+ * Zuständig, Fortschritt und Status; auf Wunsch (drei Kästchen) mit „Freigabe
  * voraussichtlich“, „Verzug ggü. Basis“ und „Freigabe-Nr.“ (domain/export.ts,
  * KURZ_TERMINE).
  * Langfassung: zusätzlich alle durchlaufenen und ausstehenden Schritte.
@@ -260,7 +259,7 @@ export function ExportDialog({
               : umfang === 'matrix'
               ? 'Nur Excel: je Plan bzw. Eintrag mit aktuellem Planlauf eine Zeile mit Planpaket, Plancode, Index/Ausgabe, Titel und Gewerk, je Schritt eine Spalte – erledigte Schritte mit dem Ist-Datum, offene mit dem Soll-Datum „(Soll)“, übersprungene leer. Gleichnamige Schritte teilen eine Spalte; abgebrochene Planläufe fehlen, mitlaufende Pläne zeigen die Termine ihres Verzeichnisses.'
               : umfang === 'kurz'
-              ? 'Als PDF genau die Angaben des Reiters „Planläufe“ wie im Programm: Aktueller Stand, Nächster Schritt, Zuständig, Fortschritt und Status, dazu die Bemerkung der Einträge als „Maßnahmen“, sofern eine eingetragen ist. In Excel die Spalten Planpaket, Plancode, Index/Ausgabe, Titel, Gewerk, Aktueller Stand, Datum, Nächster Schritt, Frist, Zuständig, Fortschritt, Status und Maßnahmen; abgeschlossene Planläufe grün und abgebrochene grau gesondert am Ende.'
+              ? 'Als PDF genau die Angaben des Reiters „Planläufe“ wie im Programm: Aktueller Stand, Nächster Schritt, Zuständig, Fortschritt und Status. In Excel die Spalten Planpaket, Plancode, Index/Ausgabe, Titel, Gewerk, Aktueller Stand, Datum, Nächster Schritt, Frist, Zuständig, Fortschritt und Status; abgeschlossene Planläufe grün und abgebrochene grau gesondert am Ende.'
               : 'Je Planlauf alle bereits durchlaufenen und alle ausstehenden Schritte mit Durchlauf, Verantwortlichen, Seite, Eingang, Soll, Ist und Verzug – frühere Durchläufe als eigene Zeilen, gegliedert nach Planpaketen.'}
           </span>
         </Field>

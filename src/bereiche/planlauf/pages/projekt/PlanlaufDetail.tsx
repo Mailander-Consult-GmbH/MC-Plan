@@ -1,7 +1,7 @@
 /**
  * Detailansicht eines Planlaufs: Kopf mit Fortschritt, voraussichtlicher
  * Freigabe (nachweis.freigabeVon), voraussichtlichem Ende und Verzug, darunter
- * – wenn gefüllt – die Bemerkung des Eintrags als „Maßnahmen“ (wie im Bericht);
+ * – wenn gefüllt – die Bemerkung des Eintrags als „Maßnahmen“ (nicht im Export);
  * der Verlauf (domain/ablauf.ts) mit parallelen Blöcken als Gruppe,
  * je Schritt Frist, Soll, Ist, Verzug, Seite, Erinnerungen und frühere
  * Durchläufe (einen Eingang zeigt die Liste nicht – er ist das Ist des
@@ -653,7 +653,7 @@ export function PlanlaufDetail({
 
   const gv = nw.gesamtverzug;
   const anzeigeIndex = istAktuellerLauf(run) ? doc?.index : run.index;
-  // Die Bemerkung des Eintrags – im Bericht die Spalte „Maßnahmen“; geändert wird sie im Eintragsdialog
+  // Die Bemerkung des Eintrags als „Maßnahmen“ (der Export führt sie nicht); geändert wird sie im Eintragsdialog
   const massnahmen = (doc?.bemerkung ?? '').trim();
   const ende =
     run.status === 'abgebrochen'
