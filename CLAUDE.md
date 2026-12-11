@@ -585,23 +585,28 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     trägt sie**, Einträge früherer Fassungen erkennt die Chronik am Anfang des Textes
     (`TERMIN_TEXTE`, `PLANLAUF_TEXTE` in `domain/chronik.ts`); den Eingang des offenen ersten
     Schritts (`istErsterSchritt`) schreibt es nicht – er folgt Start und Eingang Soll, ist also
-    berechnet; einen neuen Prüfbericht vermerkt es („Prüfbericht zur formalen Prüfung erstellt …“),
+    berechnet,
   * `domain/pruefbericht.ts` Prüfbericht zur formalen Prüfung – **freiwillig und unabhängig vom
     Schritt**: allein über den Knopf „Prüfbericht erstellen …“ im Planlauf an einem Schritt „Formale
     Prüfung“ (`pruefberichtMoeglich` – erkannt am Namen, ein eigenes Kennzeichen gibt es nicht;
-    anstehend wie erledigt). Er erledigt nichts und wählt keine Antwort; der Erledigt-Haken der
-    Listen und das Erledigen fragen auf Wunsch nicht nach einem Bericht – nicht wieder koppeln, ohne
-    dass es verlangt wird. Die Prüfpunkte sind für alle
-    Projekte dieselben (`PRUEFPUNKT_GRUPPEN`; neue Punkte nur hinten in einer Gruppe anfügen und mit
-    neuer Kennung – gespeicherte Berichte nennen sie über `punkte[id]`, ein fehlender gilt als
-    erfüllt, `punktVon`), je Punkt „erfüllt“, „nicht erfüllt“ oder „übersprungen“; ein nicht
-    erfüllter macht den Bericht „formal nicht in Ordnung“ (`inOrdnung`). Dialog
-    `components/PruefberichtDialog.tsx`; gespeichert über Store `pruefberichtAblegen` (ein `mutate`)
-    in `PlanRun.pruefberichte` (optional, keine neue `DATEN_VERSION`), danach gedruckt
-    (`pruefberichtDrucken`: `pruefberichtHtml` mit `PRUEFBERICHT_STIL`, A4 hoch, eigene helle
-    Gestaltung, Logo über `logoImSeitenrand`). `laufUebernehmen` nimmt die Berichte mit und biegt
-    `stepId` um. Eine Prüfung der Plancodierung gegen das Pflichtenheft gibt es nicht (siehe
-    `domain/plancodierung.ts`) – der Punkt wird von Hand gesetzt,
+    anstehend wie erledigt). Er erledigt nichts, wählt keine Antwort und wirkt nicht auf den Ablauf
+    (eine „Weitergabe an“ gibt es deshalb nicht); der Erledigt-Haken der Listen und das Erledigen
+    fragen auf Wunsch nicht nach einem Bericht – nicht wieder koppeln, ohne dass es verlangt wird.
+    **Gespeichert wird er auf Wunsch nicht** – kein `mutate`, kein Feld im Bestand, kein Eintrag im
+    Änderungsprotokoll; die Typen (`Pruefbericht`, `PruefberichtUnterlage`, `PruefpunktEintrag`)
+    stehen deshalb in `domain/pruefbericht.ts`, nicht in `domain/types.ts`, und Fassung 22
+    (`ohnePruefberichte` in `store/storage.ts`) nahm das kurzzeitig gespeicherte Feld
+    `pruefberichte` wieder aus den Planläufen – nicht wieder speichern, ohne dass es verlangt wird.
+    Die Prüfpunkte sind für alle Projekte dieselben (`PRUEFPUNKT_GRUPPEN`), je Punkt „erfüllt“,
+    „nicht erfüllt“ oder „übersprungen“. Reicht ein Planverzeichnis Pläne mit ein, gilt je
+    Unterlage „in Ordnung“ oder „mangelhaft“ (`PruefberichtUnterlage.mangelhaft`); bei einer einzigen
+    folgt das Urteil aus den Prüfpunkten – das fragt allein `unterlageMangelhaft`. „Formal nicht in
+    Ordnung“ ist der Bericht bei einem nicht erfüllten Punkt oder einer mangelhaften Unterlage
+    (`inOrdnung`). Dialog `components/PruefberichtDialog.tsx` („PDF erstellen“ – er bleibt danach
+    offen); gedruckt über `pruefberichtDrucken` (`pruefberichtHtml` mit `PRUEFBERICHT_STIL`, A4
+    hoch, eigene helle Gestaltung, Logo über `logoImSeitenrand`). Eine Prüfung der Plancodierung
+    gegen das Pflichtenheft gibt es nicht (siehe `domain/plancodierung.ts`) – der Punkt wird von
+    Hand gesetzt,
   * `pages/projekt/PlanlaufDetail.tsx` der Planlauf: Die Kopfkarte nennt Eintrag und Index bzw.
     Ausgabe (`INDEX_LABEL`; ein abgelöster oder abgebrochener Lauf seinen eigenen) im Titel,
     darunter nur Start und Vorlage; die Karte „Prozessschritte“ zeigt allein den Ablauf – eine
@@ -795,7 +800,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `basisplanAbEingangSollFassung21` – Basispläne mit Eingang Soll vor dem Start einmal ab dort
     nachgerechnet –, `vorlageFreigabeFassung21` und `ohneProjektstatus` – ein Projekt des
     Planlaufmanagements hat keinen Status mehr, ein erledigtes archiviert man; die Umstellung
-    selbst archiviert nichts; die Projektsteuerung behält ihren),
+    selbst archiviert nichts; die Projektsteuerung behält ihren; Fassung 22: `ohnePruefberichte` –
+    Prüfberichte werden nicht gespeichert),
     `store/katalogUmstellung.ts` die Umstellung eines Bestands auf den Funktionskatalog
     (`funktionenAufKatalogUmstellen`, aus `stammdatenAktualisieren`): benennt Funktionen und alle
     Stellen um, die eine Funktion nur beim Namen nennen (Schritte, E-Mail-Regeln und
