@@ -309,13 +309,17 @@ berichtigte Datei gleichen Namens lässt sich über *Andere Datei wählen* erneu
 Kurzmeldungen am unteren Rand (`src/shared/toast.tsx`) lesen
 Bildschirmleser vor, jede neue für sich, auch wenn eine ältere noch steht (`role="status"`,
 `aria-atomic="false"`); lange brechen um und bleiben auch auf schmalen Bildschirmen ganz lesbar.
+Wie lange eine Meldung steht, richtet sich nach ihrer Länge (`anzeigeDauer`: 2,6 Sekunden bis 40
+Zeichen, je weiteres Zeichen 60 ms mehr, höchstens 10 Sekunden); die Zeit läuft erst, wenn die
+Meldung gezeichnet ist.
 
 ## Funktionsumfang
 
 ### Projekte
 Anlage und Pflege von Projekten (Projektnummer, **G-Nummer** – die Projektnummer der DB, bei Fahrweg
 auch eine E-Nummer –, Name,
-Status, Beschreibung). Beim Anlegen werden
+Beschreibung). Einen Status führt ein Projekt im Planlaufmanagement nicht (mehr) – ein erledigtes
+Projekt wird archiviert. Beim Anlegen werden
 die projektübergreifenden Funktionen als Projektfunktionen übernommen. Die **Stammdaten** des
 Projekts stehen in der Karte **Stammdaten** der Projekteinstellungen; jede Eingabe wird sofort
 gespeichert. Welche Felder es gibt, bestimmt der **Geschäftsbereich** (Segmente *Personenbahnhöfe*
@@ -422,7 +426,9 @@ Abzeichen an der Funktion und als Filter neben der Suche (mit den Gewerken, in d
 besetzt ist). **Person hinzufügen** öffnet die Besetzung: die Funktion aus allen Funktionen des
 Projekts wählen und die Person dazu – neu erfasst oder eine, die das Projekt schon führt; sie bekommt
 die Funktion zusätzlich. Die Funktion steht in einem **Feld mit Suche** statt in einer Auswahlliste
-mit rund 140 Einträgen: Getippt wird nach Bezeichnung, Gewerk, Kürzel oder Person, die Liste darunter
+mit rund 140 Einträgen: Getippt wird nach Bezeichnung, Gewerk, Kürzel, Person oder einer
+gleichbedeutenden Bezeichnung des Funktionskatalogs („Prüfsachverständiger“ findet „Planprüfer“),
+die Liste darunter
 ist nach Art gegliedert, zeigt das Gewerk als Abzeichen, wer die Funktion ausfüllt, und das
 Kennzeichen **in Workflows genannt** an jeder Bezeichnung, die ein Workflow oder Planlauf des Projekts
 nennt; am Ende steht **+ Neue Funktion anlegen …**. Pfeiltasten und Eingabetaste wählen, Escape
@@ -545,8 +551,9 @@ nicht: Ist der Text das Kürzel mehrerer Funktionen, sagt es die Vorschau (ohne 
 eine übergreifende darunter) – auch dann, wenn er sich als volle Bezeichnung lesen ließe („PSV OLA“
 tragen „Planprüfer OLA“ und „Planprüfer Erdung OLA“). Legte eine Zeile danach eine **neue Funktion an, die kein Workflow
 nennt** – Schritte fänden diese Person nicht –, warnt die Vorschau in Orange („kein Workflow nennt
-„…“ – meinten Sie „…“?“) und bietet in der Spalte *Funktion* je Zeile eine Auswahl: *Neue Funktion
-anlegen* (Vorgabe), *Ohne Funktion – nur die Person hinterlegen*, die Vorschläge unter *Meinten Sie …*
+„…“ – meinten Sie „…“?“) und bietet in der Spalte *Funktion* je Zeile ein Feld mit Suche
+(`FunktionsAuswahl`): *Neue Funktion anlegen* (Vorgabe), *Ohne Funktion – nur die Person
+hinterlegen*, die Vorschläge unter *Meinten Sie …*
 (nach Kürzel, gleichbedeutender Bezeichnung, enthaltenen Wörtern und Tippfehlern, die Funktionen
 im Gewerk der Zeile und die, die ein Workflow nennt, zuerst) und alle Funktionen des Projekts nach
 Art. Die Kurzmeldung nennt danach, wie viele angelegte Funktionen kein Workflow nennt. Personen, die
@@ -565,8 +572,14 @@ Datei steht. Nennt die Datei dieselbe Funktion in mehreren Zeilen mit verschiede
 die letzte Zeile; die Personen der früheren Zeilen werden ohne diese Funktion hinterlegt. Eine
 Postleitzahl im Excel-Format „Postleitzahl“
 (Zahlenformat aus Nullen) behält ihre führende Null. Gewerke und Funktionen, die es noch nicht gibt, werden
-beim Import angelegt; ein Gewerk, das die Datei nur anders schreibt als die Gewerkeliste („kib“
-statt „KIB“), ist dasselbe Gewerk und legt keine zweite Funktion an. „Übergreifend“ steht für
+beim Import angelegt – ein Gewerk nur für eine Zeile mit Funktion. Weil ein neues Gewerk für alle
+Projekte gilt und die Schritte die Person darin nicht fänden („Oberleitung“ statt „OLA“), sagt es
+jede betroffene Zeile in Orange („Gewerk „…“ unbekannt – wird für alle Projekte angelegt“), der
+Hinweis oben zählt sie („… ein Gewerk, das es noch nicht gibt – es entstünde für alle Projekte. Ist
+ein vorhandenes gemeint, wählen Sie die Funktion dieses Gewerks in der Spalte „Funktion“.“), und die
+Zeile bietet dieselbe Wahl einer vorhandenen Funktion wie oben. Ein Gewerk, das die Datei nur anders
+schreibt als die Gewerkeliste („kib“ statt „KIB“), ist dasselbe Gewerk und legt keine zweite
+Funktion an. „Übergreifend“ steht für
 Funktionen ohne Gewerkbezug. Eine optionale Spalte
 *Seite* setzt die Seite für den Verzug – bei neuen Funktionen (sonst gilt die Vorbelegung) und bei
 vorhandenen, wenn sie abweicht. Die Vorschau nennt je Zeile die Art, was angelegt wird, wen eine Besetzung
@@ -623,7 +636,7 @@ Abschnitt *Ablauf dieses Planlaufs* zeigt seinen Standardverlauf als Punktkette.
 Workflow** öffnet sich derselbe Workflow-Editor wie unter *Workflows*, um die Schritte nur für
 diesen Lauf anzupassen (Kennzeichen *Individuell angepasst*, zurück über *Auf Workflow
 zurücksetzen*); der Workflow selbst bleibt unverändert. Fände der neue Lauf für Schritte keine
-Person, nennt die Kurzmeldung ihre Zahl („… – 5 Schritt(e) noch ohne Person.“; Schritte des
+Person, nennt die Kurzmeldung ihre Zahl („… – 5 Schritte noch ohne Person.“; Schritte des
 Planlaufmanagements zählen nicht, sie übernimmt die angemeldete Person). Ein Planverzeichnis, das beim Anlegen eines Plans über
 *+ Neues Planverzeichnis anlegen …* entsteht, fragt Codierung und Titel ab – mit denselben Hinweisen
 unter der Codierung wie der Eintragsdialog („Codierung bereits vorhanden – …“; er sperrt das Anlegen
@@ -645,7 +658,8 @@ Planlauf steht – „Für diesen Eintrag läuft der Planlauf …“, „… ist
 wurde am … ersatzlos abgebrochen …“ samt Grund; beim Plan, der im Verzeichnis mitläuft, ebenso nach
 dem Stand des Verzeichnislaufs („Dieser Plan lief im Planlauf des Verzeichnisses mit.“, sobald der
 nicht mehr läuft) – und bietet **Planlauf öffnen**, beim aktuellen eigenen Lauf zudem **Neuer
-Index …** bzw. **Neue Ausgabe …**. Ab dem zweiten Planlauf eines Eintrags listet der Dialog unter
+Index …** bzw. **Neue Ausgabe …**, solange er läuft auch **Planlauf abbrechen …** (derselbe Dialog
+wie im Planlauf). Ab dem zweiten Planlauf eines Eintrags listet der Dialog unter
 *Indexstände* alle seine Planläufe. Umgekehrt öffnet **Eintrag bearbeiten …** im Kopf des
 Planlaufs denselben Dialog.
 
@@ -692,8 +706,8 @@ wählen ihren Inhalt (bei abweichender Auswahl teilweise markiert). Was Suche od
 fällt aus der Auswahl. Die Aktionsleiste bietet **Planpaket zuweisen …** (auch „– keinem Paket –“;
 Pläne folgen dem Paket ihres Verzeichnisses), **Neues Planpaket aus Auswahl …**,
 **Planverzeichnis zuordnen …**, **Gewerk/Planungsphase …** (ein leeres Feld bleibt unverändert),
-**Eingang Soll …**, **Neuer Index …**, **Workflow ändern …**, **Löschen …** und **Auswahl
-aufheben**:
+**Eingang Soll …**, **Neuer Index …**, **Workflow ändern …**, **Planläufe abbrechen …**,
+**Löschen …** und **Auswahl aufheben**:
 
 * **Planverzeichnis zuordnen …** ordnet die gewählten Pläne einem Planverzeichnis unter oder macht
   sie mit „– Einzelpläne (ohne Planverzeichnis) –“ zu Einzelplänen – wie das Feld im Dialog eines
@@ -716,7 +730,17 @@ aufheben**:
   Verzeichnis steht je mitlaufendem Plan ein Feld *Neuer Index* (leer: der Index des Plans bleibt).
 * **Workflow ändern …** beginnt die laufenden Planläufe der Auswahl mit einem anderen Workflow neu –
   wie *Workflow ändern …* im Planlauf, auf Wunsch mit den erledigten Schritten (**Erledigte Schritte
-  übernehmen**). Ein abgeschlossener Planlauf braucht dafür einen neuen Index.
+  übernehmen**). Start und Eingang Soll der Einträge bleiben; liegt ein Eingang Soll in der
+  Vergangenheit, sagt der Dialog es („Bei 1 Eintrag liegt das Eingang Soll in der Vergangenheit –
+  der erste Schritt wäre sofort überfällig.“ bzw. „Bei 3 Einträgen …“), dazu wie im Planlauf: „Verzug
+  aus dem bisherigen Lauf steht danach am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn mit
+  „Zuordnen …“ der richtigen Seite zu.“ Ein abgeschlossener Planlauf braucht dafür einen neuen Index.
+* **Planläufe abbrechen …** bricht die laufenden aktuellen Planläufe der Auswahl ersatzlos ab – wie
+  *Planlauf abbrechen* im Planlauf, mit einem gemeinsamen Grund (Feld **Grund des Abbruchs**,
+  Pflicht). Der Knopf heißt „3 Planläufe abbrechen“ bzw. „Planlauf abbrechen“; die Kurzmeldung
+  „3 Planläufe abgebrochen – sie bleiben in der Projektansicht sichtbar.“ Abgeschlossene Läufe,
+  Pläne, die im Verzeichnis mitlaufen, und Einträge ohne aktuellen eigenen Lauf nennt der Dialog
+  und lässt sie aus.
 
 Wechselt durch *Gewerk/Planungsphase …*, *Planverzeichnis zuordnen …*, das Speichern im Dialog eines
 Eintrags, einen neuen Index oder einen geänderten Workflow, wer offene Schritte laufender Planläufe
@@ -749,14 +773,23 @@ solange weder das Verzeichnis noch seine Pläne einen Lauf haben. Danach geht es
   eines der angekreuzten Pläne – vorgeschlagen ist der am wenigsten weit gediehene.
 
 Beim Herauslösen und Aufteilen übernimmt der Plan den Stand des Verzeichnislaufs: erledigte
-Schritte bleiben erledigt, Start und Termine laufen weiter. Aufgeteilte bzw. wieder gebündelte Läufe
+Schritte bleiben erledigt, Start und Termine laufen weiter. Für das **Eingang Soll** gilt
+(`herausgeloesterPlan` in `domain/bestand.ts`): Hat der Plan ein eigenes und ist der Eingang – der
+erste Schritt im ersten Durchlauf – noch offen, gilt seines, und sein Basisplan beginnt an diesem
+Datum (kein Posten „Eingang Soll gegenüber dem Basisplan verschoben“); sonst erhält der Plan das
+Eingang Soll des Verzeichnisses, und der Basisplan läuft unverändert weiter. Der Dialog eines
+mitlaufenden Plans sagt es am Feld: „Der Plan läuft im Planlauf seines Verzeichnisses mit –
+maßgeblich ist das Eingang Soll des Verzeichnisses. Das hier eingetragene Datum gilt, wenn der Plan
+herausgelöst wird.“ (der zweite Satz nur, solange der Eingang offen ist). Wird ein Plan mit
+**Pläne wieder bündeln …** zum neuen Verzeichnislauf, geht sein Eingang Soll an das Verzeichnis;
+hat er keines, behält das Verzeichnis seines. Aufgeteilte bzw. wieder gebündelte Läufe
 gelten nicht als Abbruch. Die Nachträge stehen im Dialog des Verzeichnisses bzw. Plans in der
 Planliste, in der Karte **Pläne dieses Verzeichnisses** des Planlaufs und in der Planlaufliste
 des Projekts.
 
 Wird ein gebündeltes Verzeichnis gelöscht, bleiben seine Pläne als Einzelpläne im Paket des
 Verzeichnisses erhalten; wer bisher mitlief, führt den Stand des Verzeichnislaufs in einem eigenen
-Planlauf weiter.
+Planlauf weiter – mit derselben Regel für Eingang Soll und Basisplan wie beim Herauslösen.
 
 **Excel-Import:** Planlisten lassen sich als `.xlsx` oder `.csv` einlesen. Erwartete Spalten:
 *Art · Plancodierung / Name · Index/Ausgabe · Titel · Gewerk · Planungsphase · Planpaket ·
@@ -809,19 +842,21 @@ KaPlan mehrfach vorkommt, und Schritte,
 für die der neue Planlauf nach der Besetzung keine Person fände („… ohne Person (…)“ mit der Zahl
 der Schritte und ihren Funktionen; beim neuen Index zählen alle Schritte – eine im bisherigen Lauf
 von Hand gesetzte Person geht nicht in den neuen Lauf mit).
-Oberhalb der Tabelle zählt die Vorschau die Zeilen je Stand und die Zeilen mit Hinweisen; **Nur
-Zeilen mit Hinweis** blendet die übrigen aus. Die Abschlussmeldung nennt, was angelegt, geändert
+Oberhalb der Tabelle zählt die Vorschau die Zeilen je Stand. Sie zeigt zuerst nur Zeilen, die etwas
+ändern oder einen Hinweis haben; **Unveränderte Zeilen zeigen (n)** blendet die übrigen dazu (ändert
+keine Zeile etwas: „Keine Zeile ändert etwas.“). Die Tabelle hat keine feste Höhe – sie nutzt die
+des Dialogs, ihre Kopfzeile bleibt beim Rollen stehen. Die Abschlussmeldung nennt, was angelegt, geändert
 und mit neuem Index gestartet wurde, und die gestarteten Planläufe mit Schritten ohne Person
 („… davon mit Schritten ohne Person: …“). Schritte des Planlaufmanagements zählen in Hinweis und
 Meldung nicht mit.
 
 ### Planläufe im Projekt
 Der erste Reiter eines Projekts, **Planläufe**, zeigt Kennzahlen und die Planlaufliste; die Kacheln
-**Fällige Planläufe** und **Überfällige Planläufe** zählen wie die Liste Planläufe – ein Lauf zählt,
-sobald einer seiner anstehenden Schritte fällig bzw. überfällig ist; stehen in einem Lauf mehrere
+**Demnächst fällige Planläufe** und **Überfällige Planläufe** zählen wie die Liste Planläufe – ein
+Lauf zählt, sobald einer seiner anstehenden Schritte demnächst fällig bzw. überfällig ist; stehen in einem Lauf mehrere
 an, zählt er einmal (ein Eingang beim Planlaufmanagement gilt, solange er nicht überfällig ist, als
 „Angekündigt“). Ein Klick setzt die übrigen Filter und die Suche zurück, den Statusfilter der Liste
-auf „Fällig“ bzw. „Überfällig“ und rollt zu ihr – die Liste zeigt dann genau so viele Planläufe, wie
+auf „Demnächst fällig“ bzw. „Überfällig“ und rollt zu ihr – die Liste zeigt dann genau so viele Planläufe, wie
 die Kachel zählt. Je Eintrag
 steht in der Spalte **Aktueller Stand** der zuletzt erledigte Prozessschritt vor dem offenen –
 übersprungene Schritte zählen nicht, und auch nach dem Wiederöffnen eines früheren Schritts liegt er
@@ -971,7 +1006,7 @@ erst *Speichern* bzw. *Übernehmen* schreibt den Stand.
 Die **verantwortliche Funktion** eines Schritts wird in den Schrittdetails und in der Tabelle
 *Schritte und Fristen* aus einer **Liste mit Suche** gewählt, in allen drei Editoren gleich
 (Baustein `FunktionsAuswahl`, derselbe wie in *Person hinzufügen*): Getippt wird nach Bezeichnung,
-Gewerk, Art oder Kürzel; die Liste ist nach Art gegliedert und nennt je Bezeichnung die Gewerke, in
+Gewerk, Art, Kürzel oder einer gleichbedeutenden Bezeichnung; die Liste ist nach Art gegliedert und nennt je Bezeichnung die Gewerke, in
 denen es sie gibt (eines als Abzeichen, mehrere als Zeile). Pfeiltasten und Eingabetaste wählen,
 Escape schließt nur die Liste, nicht den Editor. Eintippen lässt sich keine Funktion mehr – eine
 unbekannte Bezeichnung aus einem älteren Bestand steht weiter im Feld.
@@ -1054,6 +1089,8 @@ eine E-Mail **an wen** vorschlägt – im Abschnitt *E-Mails* der Schrittdetails
 * **An:** *Nächste Zuständige* (die Personen, deren Schritte als Nächstes anstehen), *Zuständige
   dieses Schritts* oder eine **Funktion im Projekt** (etwa der Fachplaner, der vom Ergebnis einer
   Freigabe erfährt) – gemeint ist die Person, die die Funktion für das Gewerk des Plans ausfüllt.
+  Gewählt wird im selben Feld mit Suche wie die Funktion eines Schritts; die beiden festen Empfänger
+  stehen oben in der Liste.
 * **Vorlage:** eine der E-Mail-Vorlagen oder *Vorlage automatisch wählen* – dann nach der Lage:
   nach einem Versandschritt **Versand**, bei mehreren Schritten die **Sammelerinnerung**, sonst
   die erste Vorlage mit Anlass *Übergabe* (für E-Mails an eine Funktion bzw. an die Person des
@@ -1121,7 +1158,14 @@ Verweist ein Pflichtenheft auf einen geänderten Standard-Workflow, zeigt es dan
 damit seine Anlage gleich bleibt. Nennt ein Standard-Workflow eine Vorlage, die gelöscht wurde, setzt
 die neue Fassung an dieser Regel „Vorlage automatisch wählen“.
 
-Ketten lassen sich duplizieren und als **Projektvariante** abweichend pflegen; Projektvarianten erscheinen nur im Reiter *Workflows* ihres Projekts. Die eigene Rolle im
+Ketten lassen sich duplizieren und als **Projektvariante** abweichend pflegen; Projektvarianten erscheinen nur im Reiter *Workflows* ihres Projekts. Dort tragen die
+projektübergreifenden Workflows **Für dieses Projekt anpassen …** statt *Öffnen* (ebenso der Klick
+auf die Karte): Der Editor („Für dieses Projekt anpassen“, Unterzeile „Kopie von „…“ – wird beim
+Speichern zur Projektvariante · …“) öffnet eine Kopie mit Name und Beschreibung des Originals, und
+erst *Speichern* legt die Projektvariante an („Projektvariante angelegt.“) – der übergreifende
+Workflow bleibt unverändert. Ein Löschen-Symbol haben übergreifende Workflows im Projekt nicht;
+bearbeitet und gelöscht werden sie nur unter dem Menüpunkt *Workflows*. Projektvarianten öffnet
+*Öffnen*; *Duplizieren* und *Drucken / PDF …* stehen an jeder Karte. Die eigene Rolle im
 Projekt ist **Planlaufmanagement (PLM)**.
 
 ### Nachweise: Freigabe- und Prüfbericht-Nummern
@@ -1134,13 +1178,22 @@ Je Schritt lässt sich hinterlegen, welcher Nachweis bei erfolgreichem Abschluss
 
 Beim Erledigen fragt die Anwendung die Nummer ab – bei Entscheidungen nur, wenn die erste
 (zustimmende) Antwort gewählt ist. Die Nummer steht anschließend am Schritt und in beiden
-Exportfassungen. In E-Mail-Vorlagen setzt `{{freigabe.nr}}` die Freigabe-Nr. des Planlaufs ein (die
-zuletzt erfasste); fehlt sie, steht dort „[Freigabe-Nr. fehlt]“. Die mitgelieferte Vorlage
-„Freigabe erteilt“ nennt sie; für eine Ablehnung gibt es keinen Platzhalter.
+Exportfassungen; die Kurzfassung des Exports führt sie auf Wunsch als eigene Spalte (Kästchen
+*Freigabe-Nr.*, siehe *Export je Projekt*). In E-Mail-Vorlagen setzt `{{freigabe.nr}}` die
+Freigabe-Nr. des Planlaufs ein (die zuletzt erfasste); fehlt sie, steht dort „[Freigabe-Nr. fehlt]“.
+`{{freigabe.datum}}` (Baustein *Freigabedatum*) setzt den Tag der Freigabe ein – das Ist des Schritts,
+aus dem die Freigabe-Nr. stammt; ohne Freigabe-Nr. steht dort „[Freigabedatum fehlt]“. Die
+mitgelieferte Vorlage „Freigabe erteilt“ nennt beide („… wurde am {{freigabe.datum}} mit der
+Freigabe-Nr. {{freigabe.nr}} freigegeben …“ – bis Fassung 20 stand dort das Tagesdatum
+`{{heute}}`; eine unverändert mitgelieferte Vorlage stellt KaPlan beim Laden um, eine geänderte
+bleibt); für eine Ablehnung gibt es keinen Platzhalter.
 
 ### Prüfer individuell ergänzen
 Über **Schritt einfügen** wird ein zusätzlicher Prüfschritt in den laufenden Verlauf eingehängt –
-mit Funktion (z.B. Erdungsprüfer), Frist und Nachweis. Eine eingefügte **Entscheidung** bekommt
+mit Funktion (z.B. Erdungsprüfer), Frist und Nachweis. Die Funktion (*Verantwortlicher*) wählt man
+hier wie in *Schritt anpassen* in einem Feld mit Suche (`FunktionsAuswahl`, wie im Workflow-Editor)
+aus den Funktionen des Gewerks und den übergreifenden, nach Art gegliedert; eine schon gesetzte
+Funktion bleibt wählbar, auch wenn sie nicht zum Gewerk passt. Eine eingefügte **Entscheidung** bekommt
 ihre **Antworten** gleich mit – vorbelegt wie im Workflow-Editor mit „Ja“ (weiter, wohin es an der
 Stelle bisher ging) und „Nein“ (zurück zum Schritt, hinter dem eingefügt wird, mit Nacharbeit – die
 Vorbelegung zieht mit, wenn eine andere Stelle gewählt wird); je
@@ -1176,12 +1229,16 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
 
 * **Die Frist zählt ab dem tatsächlichen Eingang.** Sobald ein Schritt ansteht, erhält er einen
   **festen Eingang**: den Abschluss seines Vorgängers – nach einem parallelen Block den spätesten
-  Abschluss der Zweige –, beim ersten Schritt den Start. **Soll = Eingang + Frist** in
+  Abschluss der Zweige –, beim ersten Schritt das frühere Datum aus Start und *Eingang Soll* des
+  Eintrags. Solange der erste Schritt (im ersten Durchlauf) offen ist, folgt sein Eingang diesen
+  beiden Daten – auch einem später eingetragenen Eingang Soll – und wird erst mit dem Erledigen
+  fest; *Anpassen* zeigt an ihm deshalb kein Feld *Eingang* (ein Soll von Hand geht). **Soll = Eingang + Frist** in
   Arbeitstagen (Mo–Fr, ohne die hinterlegten Feiertage und freien Tage des Projekts – siehe
   [Projekteinstellungen](#projekteinstellungen); das Soll fällt mindestens auf den nächsten
   Arbeitstag). Der erste Schritt erhält das *Eingang Soll* des Eintrags, falls
   hinterlegt. Der feste Eingang ändert sich danach nicht mehr von selbst; unter *Anpassen* lässt er
-  sich ändern, auf Wunsch samt dem Eingang der Nachfolger.
+  sich ändern, auf Wunsch samt dem Eingang der Nachfolger (außer am offenen ersten Schritt, siehe
+  oben).
 * **Ein erledigter Schritt behält sein Soll.** Beim Erledigen (auch Überspringen) wird sein Soll
   festgehalten: Später eingetragene oder entfernte Feiertage und freie Tage verschieben nur noch
   offene Schritte. Wird der Schritt wieder geöffnet oder durch einen Rücksprung zurückgesetzt, oder
@@ -1196,7 +1253,7 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   `{{frist}}` und `{{verzug}}`, Workflow-Editor (Einheit im Feld *Frist*) und Workflow-Liste
   („35 Arbeitstage im Standardverlauf“) – auch bei den projektübergreifenden Workflows. Liegt
   zwischen heute und einem Soll kein Arbeitstag (ein Soll von Hand am Wochenende), nennt der Text
-  das Datum („fällig am …“, „überfällig seit …“). Auch die Vorlaufzeit „fällig“ zählt so.
+  das Datum („fällig am …“, „überfällig seit …“). Auch die Vorlaufzeit „Demnächst fällig“ zählt so.
 * Künftige Schritte rechnen mit dem **voraussichtlichen Eingang** – erledigte Vorgänger mit ihrem
   Abschluss, offene mit ihrem Soll, frühestens heute. Diese **Prognose** liegt nie in der
   Vergangenheit und ist als „voraussichtlich“ gekennzeichnet; aus ihr ergibt sich auch das
@@ -1268,8 +1325,12 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   nur solange kein Nachfolger ein Ist hat) oder **Erneute Bearbeitung** (ab diesem Schritt beginnt
   ein weiterer Durchlauf, dessen Eingang abgefragt wird; der bisherige bleibt in der Historie). Er
   nennt die betroffenen Schritte. Ein abgeschlossener Lauf läuft danach wieder.
-* Der **Kopf** des Planlaufs zeigt den Fortschritt, das voraussichtliche bzw. tatsächliche Ende samt
-  geplantem Ende, den Verzug gegenüber der Basis und den am stärksten überfälligen Schritt.
+* In der **Kopfzeile** der Seite steht über dem Namen des Planlaufs klein „Projektnummer ·
+  Projektname“ (ohne Projektnummer nur der Name). Der **Kopf** des Planlaufs zeigt den Fortschritt,
+  das voraussichtliche bzw. tatsächliche Ende samt geplantem Ende („geplantes Ende nicht
+  berechenbar“, wenn der Basisplan kein Ende ergibt; „ohne Basisplan“, wenn es keinen gibt), den
+  Verzug gegenüber der Basis und den am stärksten überfälligen Schritt. Ist die Bemerkung des Eintrags gefüllt, steht sie darunter als
+  **Maßnahmen** – wie die gleichnamige Spalte der Kurzfassung; geändert wird sie im Eintragsdialog.
 * Jede vorbereitete E-Mail wird am Schritt als **Erinnerung** vermerkt („E-Mail vorbereitet am … an
   …“, das Datum zweistellig als TT.MM.JJJJ). Die Karte **Protokoll** führt alle Änderungen am Lauf – wer wann einen Schritt erledigt,
   wieder geöffnet, angepasst, eine Person gewählt oder eine E-Mail vorbereitet hat, Rücksprünge,
@@ -1290,10 +1351,17 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   vorbelegt, solange es nicht verstrichen ist; leer gelten die Termine ab heute. Der abgebrochene
   Lauf behält seine Soll-Termine und sein Eingang Soll.
 * Über **Workflow ändern …** lässt sich ein laufender Planlauf mit einem anderen (oder demselben)
-  Workflow **von vorn beginnen**: Workflow wählen, Schritte bei Bedarf über *Individueller Workflow* anpassen, Start und
-  *Eingang Soll* setzen, optional einen Grund angeben, dann **Neu starten**. Mit **Erledigte Schritte
+  Workflow **von vorn beginnen**: Workflow wählen, Schritte bei Bedarf über *Individueller Workflow*
+  anpassen, optional einen Grund angeben, dann **Neu starten**. Der neue Lauf behält den **Start**
+  des bisherigen. Das Feld *Eingang Soll* ist mit dem des Eintrags vorbelegt – auch mit einem
+  vergangenen Datum – und ändert den Eintrag nur, wenn man es selbst ändert; beginnt der Lauf von
+  vorn und liegt das Datum zurück, sagt der Hinweis am Feld „Das Datum liegt in der Vergangenheit –
+  der erste Schritt wäre sofort überfällig.“ Mit **Erledigte Schritte
   übernehmen** behält der neue Lauf entlang seines Ablaufs ab Beginn die erledigten Schritte gleicher
-  Bezeichnung und Funktion – mit Ist, Eingang, Antwort und Nachweis. Folgt ein laufender Planlauf
+  Bezeichnung und Funktion – mit Ist, Eingang, Antwort und Nachweis; ein Schritt, der im bisherigen
+  Lauf anstand und wieder ansteht, behält seinen Eingang. Der Dialog sagt dazu: „Verzug aus dem
+  bisherigen Lauf steht danach am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn mit
+  „Zuordnen …“ der richtigen Seite zu.“ Folgt ein laufender Planlauf
   noch einer früheren Fassung seines Workflows, weist er darauf hin und bietet **Auf aktuelle
   Fassung umstellen …** (derselbe Workflow, erledigte Schritte übernommen). Der bisherige Lauf gilt
   nicht als Abbruch – er erscheint nicht unter *Abgebrochen*, bleibt aber mit dem Hinweis „Mit
@@ -1346,59 +1414,72 @@ neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index.
   seit …“ bzw. „abgeschlossen am … · ersetzt durch Index … am …“ oder den Abbruch, und **Planlauf
   öffnen**. Überführte Läufe (aufgeteilt, gebündelt, neu gestartet) stehen dort nicht.
 
-**Index im Eintragsdialog geändert:** Hat ein Eintrag einen aktuellen eigenen Planlauf und ändert
+**Index im Eintragsdialog geändert:** Hat ein Eintrag einen aktuellen eigenen Planlauf – oder wurde
+sein Planlauf ersatzlos abgebrochen und er hat keinen aktuellen – und ändert
 sich im Dialog sein Index, fragt **Speichern** erst nach (**Index geändert** bzw. **Ausgabe
 geändert**): **Nur berichtigen** – etwa bei einem Schreibfehler – speichert den Eintrag und zieht
 Name und Index des Planlaufs nach; der Lauf bleibt, wie er ist. Trat er als neuer Index an die
 Stelle eines Vorgängers, nennt auch dessen Vermerk („ersetzt durch …“) und der Zusatz in der
 Planliste den berichtigten Index. **Neuer Index – neuer Planlauf …**
 öffnet den Dialog **Neuer Index**, vorbelegt mit dem neuen Index und einem geänderten Eingang Soll.
-**Zurück** speichert nichts. Ohne Index gibt es keinen neuen Planlauf – dann bleibt nur das
+Nach einem **ersatzlosen Abbruch** ändert *Nur berichtigen* nur den Eintrag („Etwa ein
+Schreibfehler: Nur der Eintrag ändert sich, der abgebrochene Planlauf bleibt, wie er ist.“), und
+*Neuer Index – neuer Planlauf …* startet wie im Excel-Import einen neuen Planlauf („Der Planlauf „…“
+bleibt ersatzlos abgebrochen und zum Nachschlagen erhalten.“). **Zurück** speichert nichts. Ohne Index gibt es keinen neuen Planlauf – dann bleibt nur das
 Berichtigen.
 
 ### Terminnachweis
 Die Karte **Terminnachweis** im Planlauf zeigt den Verzug gegenüber dem **Basisplan** – dem beim
 Start festgehaltenen Plan mit Fristen und geplantem Ende – und rechnet ihn einer **Seite** zu:
-Planer, Prüfer, Auftraggeber oder PLM, vorbelegt aus der Funktion des Schritts. Der Gesamtverzug
+Planer, Prüfer, Auftraggeber oder PLM, vorbelegt aus der Funktion des Schritts. Der Basisplan
+beginnt am **Eingang Soll** des Eintrags, wenn es eines gibt – auch wenn der Lauf erst danach
+angelegt wurde (genauer: am früheren Datum aus Start und Eingang Soll; ohne Eingang Soll am Start).
+Kam die Unterlage später als geplant, zählen die Tage bis zum Eingang beim Planer bzw. der Seite des
+ersten Schritts – etwa Eingang Soll 20.11., Lauf angelegt und Eingang am 10.12.: 14 Arbeitstage.
+Wird ein Eingang Soll **erstmals nachgetragen**, solange der erste Schritt offen ist, beginnt der
+Basisplan an diesem Datum (ohne Posten); ein später geändertes zählt als „Eingang Soll gegenüber dem
+Basisplan verschoben“. Personen stehen im Nachweis mit ihrer Firma („Name (Firma)“ – aus dem
+heutigen Kontakt, nur solange er denselben Namen trägt). Der Gesamtverzug
 zerfällt in Posten je Ausführung: Fristüberschreitung, Nacharbeit (der Weg nach einer Antwort, die
 zu Nacharbeit führt, oder eine erneute Bearbeitung), Planänderung, Soll von Hand, Übergabelücke,
 erster Termin verschoben und Zeitgewinn, dazu **Kalender geändert**. Ein paralleler Block zählt als Ganzes: nur sein Verzug
 gegenüber dem längsten Zweig des Basisplans, verteilt auf genau einen maßgeblichen Zweig; was
 darüber hinausgeht, hat der Puffer aufgefangen. Beginnt der Workflow mit einem parallelen Block und
 hat der Eintrag ein Eingang Soll, werden die Zweiganfänge – wie sonst der erste Schritt – an ihrem
-geplanten Soll laut Basisplan gemessen, der Block an seinem geplanten Ende. Liegt das Eingang Soll
-vor dem Start des Laufs (die Unterlage kam später als geplant), zählt es dabei ab dem Start – ab da
-rechnet auch der Basisplan weiter; die Tage zwischen Eingang Soll und Start sind kein Verzug des
-Laufs. Endet der Basisplan schon mit dem ersten Schritt (Workflow mit einem Schritt, nur ein
-paralleler Block), ist sein geplantes Ende das Eingang Soll selbst – dort wird am Eingang Soll
-gemessen, und die Tage bis zum Start zählen zum Verzug. Führt der Lauf an einem
+geplanten Soll laut Basisplan gemessen, der Block an seinem geplanten Ende. Ein **Soll von Hand**
+zählt im laufenden Durchlauf des Schritts – auch an einem künftigen Schritt und in einem parallelen
+Zweig – als Posten „Soll von Hand gesetzt“ mit der Seite der Funktion. Führt der Lauf an einem
 Schritt des Regelwegs vorbei (Antwort ohne Nacharbeit, die ihn überspringt, oder Ausstieg aus einem
 Block nach vorn), zählt dessen Frist aus dem Basisplan als Zeitgewinn („Schritt „…“ des Basisplans
 entfällt“), ein ganz ausgelassener Block mit seiner geplanten Dauer – nicht bei abgebrochenen
 Läufen. Bei laufenden Läufen geht die Prognose bis zum Ende
 ein. **Kalender geändert** ist die Verschiebung, weil sich die Feiertage oder freien Tage des
-Projekts seit dem Basisplan geändert haben – bei einem Basisplan in Kalendertagen aus der Zeit vor
-Fassung 20 auch, weil Fristen seither in Arbeitstagen zählen (ebenso, wenn das Soll erledigter
-Schritte noch in Kalendertagen festgehalten ist, weil das Projekt bis zur Umstellung in
-Kalendertagen rechnete): Das Ende des Basisplans wird dafür mit den heutigen
+Projekts seit dem Basisplan geändert haben: Das Ende des Basisplans wird dafür mit den heutigen
 freien Tagen nachgerechnet und mit dem beim Erledigen festgehaltenen Soll erledigter Schritte
-verrechnet – übrig bleibt, was die Änderung an offenen Schritten verschiebt (negativ: früher). Der
-Posten wird keiner Seite zugerechnet, gilt aber als erklärt; er steht als eigene Kennzahl in der
-Übersicht der Karte („Kalender geändert“, nur wenn es ihn gibt), als Posten „Freie Tage des
-Projekts seit dem Basisplan geändert – keiner Seite zugerechnet“ (nach der Umstellung auf
-Arbeitstage „Basisplan in Kalendertagen, Fristen seit Fassung 20 in Arbeitstagen (…) – keiner
-Seite zugerechnet“ bzw. „Soll erledigter Schritte in Kalendertagen festgehalten, …“) und in Excel
-und PDF. „Basis neu
+verrechnet – übrig bleibt, was die Änderung an offenen Schritten verschiebt. Bei einem Lauf aus der
+Zeit vor Fassung 20, als Fristen noch in Kalendertagen zählten, steckt darin ohne eigenen Text auch
+der Unterschied der Zählweise. Der Posten **zählt zum Auftraggeber**: Für den Lauf als Ganzes steht
+er als eigene Zeile „Kalender geändert“ mit „Freie Tage des Projekts seit dem Basisplan geändert“
+und der Marke „Auftraggeber … AT“ (weniger Tage – entfallene freie Tage – als „… gewonnen“, also
+Zeitgewinn); diese Zeile lässt sich nicht umordnen. Im parallelen Block ist es ein Posten an der
+Ausführung („Soll mit den damaligen freien Tagen festgehalten“, vorbelegt Auftraggeber). „Basis neu
 festlegen …“ braucht es dafür nicht. Es gilt Gesamtverzug = Summe der Seiten + Seite fehlt −
-Zeitgewinn + Kalender geändert; ein Rest erscheint als *Nicht erklärt* (etwa wenn seit dem
+Zeitgewinn; ein Rest erscheint als *Nicht erklärt* (etwa wenn seit dem
 Basisplan ein Schritt des Basisplans entfiel).
 
-Die **Ursache der Nacharbeit** lässt sich je Entscheidung einer Seite zuordnen, mit **Zuordnen …**
+Die **Ursache der Nacharbeit** lässt sich je Entscheidung einer Seite zuordnen (ohne Wahl gilt und
+heißt sie „Planer“), mit **Zuordnen …**
 der Verzug einer Ausführung von Hand auf die Seiten verteilen (Grund Pflicht) und mit **Basis neu
-festlegen …** der Basisplan erneuern (Grund Pflicht). **Nachweis als Excel** gibt die Blätter
+festlegen …** der Basisplan erneuern (Grund Pflicht). Der Dialog sagt vorher, was das bewirkt: Der
+neue Basisplan wird mit dem heutigen Stand berechnet – Beginn am Eingang Soll des Eintrags (ohne
+Eingang Soll am Start), mit den heutigen Schritten, Fristen und freien Tagen –, und er zeigt
+„Geplantes Ende: … → …“ und „Verzug gegenüber Basis: … → …“ samt „Bisher festgelegt am … (…).“;
+bliebe der Basisplan gleich, sagt er „Der Basisplan bliebe unverändert – es wird nichts
+gespeichert.“ und bietet nur **Schließen**. **Nachweis als Excel** gibt die Blätter
 *Ausführungen*, *Verzug je Seite*, *Erinnerungen* und *Protokoll* aus. **Nachweis als PDF** fragt
 zuerst im Dialog *Terminnachweis als PDF*, welche Kapitel hinein sollen (leere stehen nicht zur
-Wahl; abgewählte bleiben abgewählt, solange die Seite offen ist), und öffnet mit **PDF erstellen**
+Wahl; abgewählte bleiben abgewählt, solange die Seite offen ist; das Kapitel *Übersicht* umfasst
+„Geplantes Ende, Ende, Gesamtverzug, Verzug je Seite und Hinweise“), und öffnet mit **PDF erstellen**
 den Druckdialog (A4 quer, Dateiname wie die Excel-Datei, oben rechts auf jeder Seite das Logo von
 Mailänder Consult). Im Kopf stehen immer – auch ohne das Kapitel *Übersicht* – Projekt, Eintrag
 und Stand sowie Basisplan (Tag der Festlegung, geplantes Ende), Ende bzw. voraussichtliches Ende
@@ -1415,11 +1496,19 @@ Fristen ab Eingang, parallele Zweige, Rücksprünge und Nachreichungen –, ohne
 **Rückwärts** vom Termin auf der Baustelle bis zur spätesten Übergabe des Planers (bzw. zum
 spätesten Start des Planlaufs, wenn der Workflow nicht mit *Eingang PLM* beginnt), **Vorwärts** vom
 Eingang der Planung bzw. Start bis zum Ende des Planlaufs. Fristen zählen in Arbeitstagen. Eingaben: Projekt (Feiertage
-und freie Tage des Projekts; ohne Projekt Mo–Fr ohne die gesetzlichen Feiertage
+und freie Tage des Projekts – dazu für jedes Jahr des Rechenzeitraums, in dem das Projekt keinen
+gesetzlichen Feiertag außerhalb des Jahreswechsels eingetragen hat (eine Pause über Neujahr zählt
+nicht, `feiertageEingetragen`), die Feiertage Baden-Württembergs; am Projekt ändert sich
+nichts, `terminrechnerFeiertage` in `domain/terminrechner.ts`; hat das Projekt gar keine
+eingetragen: „Fristen in Arbeitstagen (Mo–Fr); das Projekt hat keine Feiertage eingetragen –
+Feiertage Baden-Württemberg arbeitsfrei.“; ohne Projekt Mo–Fr ohne die gesetzlichen Feiertage
 Baden-Württembergs – „Ohne Projekt: Fristen in Arbeitstagen (Mo–Fr), Feiertage Baden-Württemberg
 arbeitsfrei“, auch im Druck benannt), Workflow (übergreifend und Projektvarianten),
 Richtung, Datum, Fristen, ein **Szenario** (Antwort je Entscheidung im ersten Durchlauf, Vorgabe
-der Standardverlauf) und wahlweise ein **Zielschritt** statt des Endes. Die Zwischenergebnisse
+der Standardverlauf) und wahlweise ein **Zielschritt** statt des Endes – dann nennen Datumsfeld,
+Hinweis zur Richtung und Leerzustand ihn („Termin für „…“ → späteste Übergabe des Planers“ bzw.
+„… → spätester Start des Planlaufs“, vorwärts „Eingang der Planung → Abschluss von „…““; „Geben Sie
+den Termin für „…“ ein.“). Die Zwischenergebnisse
 nennen je Schritt Eingang und Fristende, auf dem kritischen Weg „spätestens“, für die übrigen den
 Puffer; Schritte in parallelen Zweigen tragen den Zweig samt Namen („Prüfstatik · Zweig 2 von 2“).
 Liegt die Übergabe bzw. der Start vor heute, nennt ein Hinweis das früheste Ende bei Übergabe bzw.
@@ -1447,13 +1536,17 @@ Projekte“ bzw. „Anstehende Prozessschritte aller Projekte – keines ist mar
 **alle anstehenden Schritte** – bei parallelen Zweigen mehrere je Planlauf –, gefiltert nach
 *Alle / Überfällig / Demnächst fällig / Im Plan* (die Zahlen zählen, was die übrigen Filter übrig
 lassen; unter 640 px Breite heißt das dritte Segment kurz „Demnächst“).
-Ein Schritt gilt als *fällig*, sobald bis zu seinem Soll höchstens die Vorlaufzeit „fällig“ der
-Projekteinstellungen bleibt – gezählt wie die Fristen in Arbeitstagen. Der
+Ein Schritt gilt als *demnächst fällig*, sobald bis zu seinem Soll höchstens die Vorlaufzeit
+„Demnächst fällig“ der Projekteinstellungen bleibt – gezählt wie die Fristen in Arbeitstagen; so
+heißt die Ampel überall im Planlaufmanagement (wie in der Projektsteuerung; die Baubetriebsplanung
+bleibt bei „Fällig“). Leer heißt der Filter „Nichts demnächst fällig“ („Kein anstehender Schritt ist demnächst
+fällig.“), im Plan „Nichts im Plan“ („Kein anstehender Schritt liegt vor seiner Vorlaufzeit
+„Demnächst fällig“.“). Der
 Statusfilter lässt sich über die Adresse vorwählen (`#/planlauf/fristen/ueberfaellig`,
 `…/faellig`, `…/geplant`; `#/planlauf/fristen` zeigt alle) – so öffnen die Kacheln der Übersicht
 die Liste mit genau den Schritten, die sie zählen.
 
-* **Gliedern nach** *Dringlichkeit* (Überfällig, Fällig, Im Plan, Ohne Termin), *Projekt* oder
+* **Gliedern nach** *Dringlichkeit* (Überfällig, Demnächst fällig, Im Plan, Ohne Termin), *Projekt* oder
   *Person/Firma* (dieselbe E-Mail-Adresse – sonst Name und Firma – gilt über Projekte hinweg als
   eine Person; Schritte ohne Person stehen zuletzt unter „Ohne zuständige Person“).
 * **Filter** in der Zeile unter dem Kartenkopf: *Projekt* (bei mehreren Projekten), *Funktion*,
@@ -1472,7 +1565,15 @@ die Liste mit genau den Schritten, die sie zählen.
   Person **eine** Sammel-E-Mail mit ihren gewählten Schritten – eine E-Mail umfasst stets genau ein
   Projekt mit dessen Absender und Angaben. Gehören die gewählten Schritte zu mehreren Projekten, ist
   der Knopf gesperrt, und darunter steht „Erinnern geht nur für Schritte eines Projekts – bitte nach
-  Projekt filtern.“ Schritte bei Ihnen selbst bleiben außen vor.
+  Projekt filtern.“ Schritte bei Ihnen selbst bleiben außen vor; liegen alle gewählten bei Ihnen,
+  ist der Knopf ebenso gesperrt („Die gewählten Schritte liegen alle bei Ihnen – an sich selbst wird
+  nicht erinnert.“ – der Hinweis zu mehreren Projekten geht vor). **Soll vorgeben …** setzt für alle
+  gewählten Schritte ein Soll von Hand (Dialog *Soll vorgeben*: **Soll-Termin** – „Gilt für alle
+  gewählten Schritte und überschreibt dort die Fristenrechnung – keine Abweichung vom Workflow.“ –
+  und freiwillig ein **Grund**, der im Änderungsprotokoll und im Terminnachweis steht); es wirkt nur
+  an offenen Schritten aktueller, laufender Planläufe, wie *Soll-Termin manuell vorgeben* in
+  *Anpassen*, ohne Vorschau und ohne Frage nach der Seite („Soll von 3 Schritten auf TT.MM.JJJJ
+  gesetzt.“).
 
 Je Schritt öffnet der Button **Erinnern** ein Fenster mit der vorbereiteten E-Mail – nicht an
 Schritten bei Ihnen selbst; an einem eigenen Versandschritt steht **Versandmail …**. Die zur Lage
@@ -1525,7 +1626,11 @@ gewähltem Planlauf: Steht ein Versandschritt an (etwa „PLM an BVB zur Freigab
 die Person des Schritts danach (bei einem parallelen Block jedes Zweigs); steht der Schritt direkt
 nach einem erledigten Versandschritt an, dessen Person. Je Empfänger und Anliegen entsteht **eine**
 Mail mit allen betroffenen Plänen; vermerkt wird wie bei Erinnerungen am anstehenden Schritt.
-Planläufe ohne Versandschritt nennt ein Hinweis.
+Planläufe ohne Versandschritt nennt ein Hinweis. Ist die Versandmail an eine Person schon über
+**Versandmail …** vorbereitet (vermerkt am Versandschritt davor, im selben Durchlauf), schlägt
+**E-Mail senden** sie nach dem Erledigen nicht noch einmal vor (`versandmailVorbereitet` in
+`domain/email.ts`); bleibt nichts übrig, erscheint der Dialog nicht. Wer sie noch einmal braucht,
+nimmt wieder *Versandmail …*.
 
 ### Export je Projekt
 Über **Export** im Reiter **Planläufe** (oder in den Projekteinstellungen) lassen sich die Planläufe
@@ -1533,7 +1638,8 @@ eines Projekts ausgeben. Die Auswahl der Einträge ist wie die Planlaufliste geg
 Planpaket, *Ohne Planpaket* und *Abgebrochen* mit eigenem Haken. Gewählt wird je Planlauf, sodass
 ein abgebrochener Vorgänger und der laufende Lauf eines Eintrags getrennt bleiben; ein Verzeichnis
 wählt die Pläne unter sich mit, ein mitlaufender Plan sein Verzeichnis. Ist im Reiter *Planläufe*
-ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Drei Umfänge:
+ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Vier Umfänge (Segmente *Kurzfassung*,
+*Langfassung* – unter 640 px Breite „Kurz“ und „Lang“ –, *Chronik* und *Terminmatrix*):
 
 * **Kurzfassung** – als PDF genau die Angaben der Planlaufliste: Aktueller Stand, Nächster
   Schritt (bei parallelen Zweigen alle anstehenden), Zuständig, Fortschritt und Status, dazu als
@@ -1542,8 +1648,9 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Drei Umfänge:
   nicht führt – so stehen in beiden Fassungen dieselben Maßnahmen); in Excel nach Planpaket, Plancode, Stand und Frist mit denselben Angaben zu Zuständig,
   Fortschritt, Status und Maßnahmen (siehe unten). Auf Wunsch – Kästchen unter **Termine** –
   stehen vor *Status* zusätzlich **Freigabe voraussichtlich**, **Ende voraussichtlich** und
-  **Verzug ggü. Basis**, je Planlauf aus seinem Terminnachweis wie im Kopf des Planlaufs, in Excel
-  und im PDF gleich; vorgewählt ist keines.
+  **Verzug ggü. Basis**, je Planlauf aus seinem Terminnachweis wie im Kopf des Planlaufs, und die
+  **Freigabe-Nr.** aus dem erledigten Freigabeschritt (`freigabeNummer`, auch an abgebrochenen
+  Läufen), in Excel und im PDF gleich; vorgewählt ist keines.
 * **Langfassung** – in Excel wie die Kurzfassung mit Projektnummer und Namen in A1; je Planlauf
   zusätzlich alle bereits durchlaufenen und alle ausstehenden Schritte mit Verantwortlichen, Durchlauf, Eingang, Soll, Ist, Verzug und Seite; frühere
   Durchläufe stehen als eigene graue Zeilen, voraussichtliche Termine kursiv. Die *Bemerkung*
@@ -1566,7 +1673,11 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Drei Umfänge:
   und *Start und Ende von Planläufen*. Ein Hinweis zählt vorab, was im Zeitraum steht („7
   Ereignisse im Zeitraum: 3 Erledigungen, …“); ist es nichts, bleiben PDF und Excel gesperrt.
   Gezählt werden alle Planläufe des Projekts, auch abgeschlossene, abgebrochene und ersetzte; was
-  ein neuer Index von seinem Vorgänger übernahm, steht einmal da. Erledigungen stehen am Tag ihres
+  ein neuer Index von seinem Vorgänger übernahm, steht einmal da. Was ein herausgelöster oder
+  einzeln weitergeführter Plan (bzw. wieder gebündelte Pläne) mit dem Stand eines anderen Laufs
+  übernahm, steht nur bei der Quelle, etwa beim Verzeichnis – ein späteres Herauslösen ändert die
+  Chronik eines vergangenen Zeitraums nicht; gibt es die Quelle nicht mehr (Verzeichnis gelöscht),
+  steht es einmal beim ersten Plan. Erledigungen stehen am Tag ihres
   Ist, alles Übrige am Tag der Erfassung. Excel: Blatt *Chronik* mit Projekt (A1), Zeitraum und
   Stand (A2), Summe und Auswahl (A3) und den Spalten *Datum* · *Art* · *Planpaket* · *Plancode* ·
   *Index/Ausgabe* · *Titel* · *Gewerk* · *Schritt* · *Was geschah* · *Person*; PDF: je Tag eine
@@ -1574,9 +1685,19 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Drei Umfänge:
   geschah, und Person. Dateiname „Planlauf-Chronik-<Projekt>-<von>-bis-<bis>“. Person ist bei
   Erledigungen die beim Abschluss zuständige, bei E-Mails der Empfänger, sonst wer die Änderung
   vorgenommen hat.
+* **Terminmatrix** – nur Excel (*PDF* ist gesperrt: „Die Terminmatrix gibt es nur als Excel.“): je
+  Plan bzw. Eintrag mit aktuellem Planlauf eine Zeile mit *Planpaket*, *Plancode*, *Index/Ausgabe*,
+  *Titel* und *Gewerk*, je Schritt eine Spalte – erledigte Schritte mit dem Ist-Datum, offene mit
+  dem Soll-Datum und „(Soll)“, übersprungene leer. Die Zeilen sind gewählt und gegliedert wie die
+  Kurzfassung, laufende zuerst, abgeschlossene unter **Abgeschlossen (n)**; abgebrochene Planläufe
+  fehlen, mitlaufende Pläne zeigen die Termine ihres Verzeichnisses. Die Spalten folgen dem ersten
+  Auftreten der Schritte im Verlauf, gleichnamige teilen eine Spalte. Blatt *Terminmatrix* mit dem
+  Projekt in A1 und in A2 „Stand: TT.MM.JJJJ · erledigte Schritte mit Ist-Datum, offene mit
+  Soll-Datum „(Soll)“, übersprungene leer“; Dateiname „Planlauf-Terminmatrix-<Projekt>-<Datum>“
+  (`domain/terminmatrix.ts`).
 
-Alle drei jeweils als **Excel** (.xlsx, ohne zusätzliche Programmbibliothek erzeugt) und als **PDF**
-über den Druckdialog des Browsers („Als PDF sichern“). Das PDF der Kurzfassung sieht aus wie die
+Kurzfassung, Langfassung und Chronik jeweils als **Excel** (.xlsx, ohne zusätzliche
+Programmbibliothek erzeugt) und als **PDF** über den Druckdialog des Browsers („Als PDF sichern“). Das PDF der Kurzfassung sieht aus wie die
 Planlaufliste im Programm – ohne Schaltflächen für E-Mail, Erledigt oder Auf-/Zuklappen.
 
 Die **Kurzfassung in Excel** nennt in A1 das Projekt mit Projektnummer („Projekt: 2026-014 ·
@@ -1617,8 +1738,15 @@ Namen; wer in der Seitenleiste von Projekt zu Projekt wechselt, bleibt im gewäh
 Namen in der Kopfzeile und Beschreibungen der Projektkacheln stehen ganz im Tooltip. Der Hinweis
 „Kein Projekt markiert“ erscheint nach derselben Regel – wenn es nicht archivierte Projekte gibt und
 keines davon markiert ist; das gilt ebenso in den Übersichten der anderen Bereiche. Die
-Übersicht zeigt Kennzahlen, die eigenen **To-Dos** (laufende Schritte des Planlaufmanagements) und
-die laufenden Planläufe nach Projekt gegliedert. Die Kacheln **Überfällige Schritte** und
+Übersicht zeigt Kennzahlen, die eigenen **To-Dos** (*Meine To-Dos als Planlaufmanagement*: die
+anstehenden Schritte, die bei Ihnen selbst liegen – eigener Kontakt, ohne Person die Funktion
+Planlaufmanagement; selbst übernommene ja, abgegebene nicht; ebenso Kachel und Zähler) und
+die laufenden Planläufe nach Projekt gegliedert. An den To-Dos stehen der Erledigt-Haken und am
+eigenen Versandschritt **Versandmail …**; erinnert wird an eigene Schritte nicht. Alle vier
+Kacheln führen weiter: **Laufende Planläufe** rollt zur Karte *Projekte*, **To-Dos
+(Planlaufmanagement)** zur Karte *Meine To-Dos als Planlaufmanagement* (die Adresse bleibt, der
+Tastaturfokus geht an die Überschrift der Karte, `zuAbschnitt` in `src/shared/fokus.ts`);
+**Überfällige Schritte** und
 **Demnächst fällig** öffnen *Fristen & Erinnerungen* mit dem Filter „Überfällig“ bzw. „Demnächst fällig“ –
 über dieselben Projekte, also genau die gezählten Schritte. In einem markierten Projekt ist die angemeldete
 Person automatisch das **Planlaufmanagement** und ist damit für dessen Schritte zuständig; unter
@@ -1627,7 +1755,11 @@ Person automatisch das **Planlaufmanagement** und ist damit für dessen Schritte
 ### Angemeldet als
 Unten links in der Seitenleiste stehen der eigene Name (bis zur Anmeldung je Person „Max
 Mustermann“), die Nachfrage nach E-Mails und das **Farbschema** (automatisch, hell oder dunkel).
-Name und Farbschema gelten in **allen Bereichen** (siehe
+Im Planlaufmanagement zeigt der Dialog dazu freiwillig **E-Mail**, **Telefon** und **Anschrift**
+(„E-Mail, Telefon und Anschrift übernimmt das Planlaufmanagement in Ihren Kontakt der markierten
+Projekte – etwa für das Pflichtenheft.“): Sie stehen im eigenen Kontakt jedes markierten Projekts,
+das Pflichtenheft druckt sie im Kapitel Planlaufmanagement, und der Ort der Unterschrift kommt aus
+der Anschrift. Name, Kontaktdaten und Farbschema gelten in **allen Bereichen** (siehe
 [Angemeldet als – für alle Bereiche](#angemeldet-als--für-alle-bereiche)); die E-Mail-Nachfrage gilt
 nur im Planlaufmanagement.
 
@@ -1688,7 +1820,13 @@ lassen sich oben direkt anwählen. **Pflichtenheft erstellen** schreibt Projektn
 Stammdaten ins Projekt und legt das Pflichtenheft aus der **Vorlage des Geschäftsbereichs** an:
 *Personenbahnhöfe* nach dem Muster Hp Herbolzheim (SharePoint), *Fahrweg* nach dem Muster
 Hochrheinbahn (Planläufe mit Eplass, EG-Prüfung, eigenes Kapitel „Planläufe“); eigene Vorlagen gibt
-es nicht, angelegt wird einmal je Projekt. Jedes Kapitel trägt einen festen **Schlüssel** (etwa
+es nicht, angelegt wird einmal je Projekt. Beide Vorlagen sagen im Kapitel „Abwicklung der
+Planläufe“ (Fahrweg: „… mit Eplass“) fest: „Alle Fristen zählen in Arbeitstagen – Montag bis Freitag
+ohne die Feiertage in Baden-Württemberg und ohne die freien Tage des Projekts.“ Der Hinweis unter
+jedem Ablaufdiagramm endet beim Fahrweg mit „Die Weitergabe der digitalen Unterlagen erfolgt
+innerhalb des Eplass-Systems über eine interne und E-Mail-basierte Mitteilung an die
+Workflow-Teilnehmer.“, bei Personenbahnhöfen mit „… per E-Mail oder über die
+Datenaustauschplattform der Mailänder Consult GmbH.“ Beides bekommen nur neue Pflichtenhefte. Jedes Kapitel trägt einen festen **Schlüssel** (etwa
 `plancodierung`, `planlaeufe`); **Verweise auf Kapitel** sind Platzhalter auf diesen Schlüssel
 (`{{kapitel.plancodierung}}`) und zeigen gedruckt die Nummer, die das Kapitel gerade hat – sie
 passen sich an, wenn Kapitel verschoben, eingefügt oder entfernt werden. Die Vorlagen verweisen so
@@ -1706,7 +1844,9 @@ umgestellter Verweis mit derselben Nummer ändert nichts. Oben wechselt **Bearbe
 
 **Vor der Ausgabe prüfen** – oben im Reiter und im Dialog der Ausgabe steht eine Liste dessen, was
 der Ausgabe noch fehlt (`pflichtenheftPruefen`); ausgeben lässt sie sich trotzdem („Ausgeben lässt
-sich trotzdem.“). Sie nennt Projekt- und Stammdaten, die ein Text verwendet, die aber leer sind
+sich trotzdem.“). Sie nennt zuerst Verweise auf Kapitel, die es nicht mehr gibt („…: Verweis auf
+ein Kapitel, das es nicht mehr gibt – gedruckt steht „?“ statt der Nummer.“), dann Projekt- und
+Stammdaten, die ein Text verwendet, die aber leer sind
 („Stammdaten: „Auftraggeber“ ist leer, wird aber verwendet – Kapitel 1 „Einleitung“, …“; für die
 Projektleitung, wenn niemand die Funktion ausfüllt), Abschnitte, in denen noch niemand benannt ist
 („… Noch niemand benannt – gedruckt steht „Noch nicht benannt.““), Ansprechpartner ohne Telefon,
@@ -1714,10 +1854,12 @@ Mobil und E-Mail, Workflows der Anlage, die es nicht mehr gibt, einen fehlenden 
 in der Plancodierung (`projektCodeFehlt` in `domain/plancodierung.ts`; bei Pflichtenheften aus
 früheren Fassungen auch „THZ“ aus dem Muster), besetzte Funktionen ohne Abschnitt („Besetzt, aber
 in keinem Abschnitt: Erdungsprüfer (Tobias Reinhold)“, `besetztOhneAbschnitt` – die Funktion
-Planlaufmanagement und Personen, die im Abschnitt *Planlaufmanagement* stehen, zählen nicht) und
-Verweise auf Kapitel, die es nicht mehr gibt. Jede Zeile springt an die Stelle, an der man die
+Planlaufmanagement und Personen, die im Abschnitt *Planlaufmanagement* stehen, zählen nicht). Jede
+Zeile springt an die Stelle, an der man die
 Angabe nachträgt: **Zu den Stammdaten** bzw. **Zu den Projektdaten** (Einstellungen des Projekts,
-Fokus in der Karte), **Zu den Funktionen** (Reiter *Funktion*), **Zum Kapitel** (öffnet den
+Fokus in der Karte), **Zu den Funktionen** (Reiter *Funktion*), **Zu „Angemeldet als“** (fehlen der
+eigenen Person Telefon und E-Mail, öffnet es den Dialog *Angemeldet als*; verschwindet die Zeile
+danach, bleibt der Tastaturfokus in der Liste), **Zum Kapitel** (öffnet den
 Abschnitt), **Zum Deckblatt**, **Zu den Planläufen**, **Zur Plancodierung** (wählt die Kategorie
 „Projekt“). Bei einer besetzten Funktion ohne Abschnitt nimmt **Einem Abschnitt hinzufügen …** sie
 gleich in einen Abschnitt *Ansprechpartner* auf oder legt einen neuen an („Neuer Abschnitt „…““);
@@ -1802,25 +1944,29 @@ Liste auf sechs („Alle … Punkte zeigen“).
   Aufstellung (Dialog „Pflichtenheft ausgeben“). Danach vergleicht KaPlan den Inhalt mit dem Stand
   der letzten Ausgabe – Deckblatt, Titel und Text jedes Kapitels mit eingesetzten Platzhaltern, jede
   Zeile der Ansprechpartner, jeder Workflow, jede Kategorie der Plancodierung; Unterschriften,
-  Kapitelnummern und die Nummern der Anlagen im Text zählen nicht (kommt ein Kapitel hinzu, rücken
-  die Anlagen nach, ohne dass die Kapitel, die sie nennen, als geändert gelten; ein Stand aus einer
-  früheren Fassung wird mit den damaligen Nummern verglichen, `offeneAenderungen`). Verweise auf
-  Kapitel zählen mit der Nummer, die sie gedruckt zeigen: Ändert sie sich, gilt das Kapitel mit dem
-  Verweis als geändert. Seit Fassung 20 gehört zu jedem Workflow auch die Tabelle der Schritte –
+  Kapitelnummern und die Nummern der Anlagen und der Kapitelverweise im Text zählen nicht (kommt
+  ein Kapitel hinzu, rücken Anlagen und Verweise nach, ohne dass die Kapitel, die sie nennen, als
+  geändert gelten – ein eingefügtes, verschobenes oder entferntes Kapitel steht nur selbst im
+  Änderungsindex; ein Stand aus einer früheren Fassung wird mit den damaligen Kapitel- und
+  Anlagennummern verglichen, `offeneAenderungen`). Die **Reihenfolge** zählt: Ein Kapitel, ein
+  Workflow der Anlage oder eine Kategorie der Plancodierung an anderer Stelle schlägt „Kapitel „…“
+  verschoben“, „Planlauf „…“ verschoben“ bzw. „Plancodierung: … verschoben“ vor – eingefügte oder
+  entfallene Einträge verschieben die übrigen nicht; ein bloßer Wechsel zwischen Kapitel und
+  Unterkapitel zählt nicht. Seit Fassung 20 gehört zu jedem Workflow auch die Tabelle der Schritte –
   nach dem Umstieg schlägt die nächste Ausgabe deshalb jeden Workflow einmal als geändert vor. Der
   Dialog der Ausgabe zeigt oben die Liste *Vor der Ausgabe prüfen*; eine Zeile schließt ihn und
   springt an die Stelle. KaPlan schlägt im
   Dialog „Änderungen vermerken“ die Einträge vor, etwa
   „Kap. 5.4 · Prüfstatiker OLA eingetragen“, „Anl. 11.1.2 · Planlauf „…“ geändert“ (änderbar,
-  abwählbar). **Vermerken und ausgeben** hält die Ausgabe fest und druckt – jede so bestätigte
-  Ausgabe, auch wenn alle Einträge abgewählt sind: Dann sagt der Dialog „Kein Eintrag gewählt: Die
-  Ausgabe wird ohne Eintrag im Änderungsindex vermerkt. …“, die Meldung lautet „Ausgabe ohne Eintrag
-  im Änderungsindex vermerkt.“, „Zuletzt geändert“ erhält das Datum, und abgewählte Änderungen
-  werden nicht wieder vorgeschlagen. **Als Vorabzug drucken**
+  abwählbar). **Vermerken und ausgeben** hält die Ausgabe fest und druckt; abgewählte Änderungen
+  gelten damit als ausgegeben und werden nicht wieder vorgeschlagen. Nach der ersten braucht eine
+  neue Ausgabe **mindestens einen Eintrag** im Änderungsindex: Sind alle abgewählt, ist der
+  Hauptknopf gesperrt, und darunter steht „Wählen Sie für eine neue Ausgabe mindestens eine
+  Änderung – oder drucken Sie einen Vorabzug.“ **Als Vorabzug drucken**
   (bei der ersten Ausgabe wie bei jeder weiteren) druckt nur: Nichts wird vermerkt, das Deckblatt
   trägt „Vorabzug vom … – nicht ausgegeben, Änderungen nicht vermerkt“, der Fuß jeder Seite
   „Vorabzug vom … – nicht ausgegeben“. Ohne Änderung seit der letzten Ausgabe druckt KaPlan sofort
-  – ein Nachdruck des ausgegebenen Stands, keine neue Ausgabe. Die Karte zeigt, was sich seit der letzten
+  die bisherige Ausgabe – Deckblatt und Seitenfuß unverändert, vermerkt wird nichts. Die Karte zeigt, was sich seit der letzten
   Ausgabe geändert hat, und je Ausgabe Datum, Person und Einträge (Text änderbar, Eintrag
   entfernbar). **Letzte Ausgabe zurücknehmen** (Rückfrage „Letzte Ausgabe zurücknehmen?“, Meldung
   „Ausgabe zurückgenommen.“) behebt einen abgebrochenen Druck oder einen Fehlklick: Die jüngste
@@ -1860,13 +2006,15 @@ schmalen Fenster verkleinert sie die Blätter.
 **Projektdaten** (Projektnummer, G-Nummer, Beschreibung) und **Stammdaten** (siehe
 [Projekte](#projekte)), die Karte **Fristenrechnung** (Grundlage der Soll-Termine und der Ampel:
 Fristen zählen stets in Arbeitstagen – Mo–Fr ohne Feiertage und freie Tage –, *Vorlaufzeit
-„fällig“* in Arbeitstagen und *Feiertage und freie Tage*, siehe unten), die Karte **E-Mails** mit den Absenderangaben und
+„Demnächst fällig“ (Arbeitstage)* – „Ein anstehender Schritt gilt als „demnächst fällig“, sobald bis
+zu seinem Soll höchstens so viele Arbeitstage bleiben.“ – und *Feiertage und freie Tage*, siehe unten), die Karte **E-Mails** mit den Absenderangaben und
 dem Verweis auf die Vorlagen (Absendername und Absender-E-Mail gelten für `{{absender}}` und
 `{{absender.email}}` in selbst angelegten Vorlagen – die mitgelieferten verwenden den Absender nicht
 mehr, Ihre Signatur hängt Outlook an) sowie – wie im Reiter *Planläufe* – der **Export**. Unten stehen die Karten **Projekt archivieren** (mit **Archivieren**;
 sie steht nur, wenn es etwas zu archivieren gibt – das Projekt also nicht schon archiviert und dem
 Projektregister bekannt ist, siehe [Gemeinsame Projekte](#gemeinsame-projekte)) und
-**Projekt löschen** (danach erscheint die Projektliste). Eine Wahl zwischen Arbeits- und
+**Projekt löschen** („Entfernt Pläne, Funktionen und Planläufe dauerhaft“; danach erscheint die
+Projektliste). Eine Wahl zwischen Arbeits- und
 Kalendertagen gibt es seit Fassung 20 nicht mehr: Projekte, die bis dahin in Kalendertagen
 rechneten, stellt KaPlan beim ersten Laden auf Arbeitstage um – die Soll-Termine offener Schritte
 laufender Planläufe werden neu gerechnet, erledigte behalten ihr Soll, der Basisplan bleibt (den
@@ -1888,9 +2036,9 @@ Ganzes (die Feiertage darin bleiben); per Tastatur geht der Fokus danach an das 
   das laufende und das nächste); er zeigt jeden Feiertag mit Wochentag und Stand („wird ergänzt“,
   „schon eingetragen“, „Samstag – zählt ohnehin nicht“) und darunter **Was sich verschiebt**: die
   offenen Schritte laufender Planläufe des Projekts, die damit ein anderes Soll bekommen (bisher →
-  neu); erledigte Schritte behalten ihr Soll. Im Terminnachweis wird eine solche
-  Verschiebung keiner Seite zugerechnet, aber erklärt – als eigener Posten „Kalender geändert“
-  (siehe [Terminnachweis](#terminnachweis)); „Basis neu festlegen …“ braucht es dafür nicht.
+  neu); erledigte Schritte behalten ihr Soll. Im Terminnachweis zählt eine solche Verschiebung als
+  „Kalender geändert“ zum Auftraggeber (siehe [Terminnachweis](#terminnachweis)); „Basis neu
+  festlegen …“ braucht es dafür nicht.
   Übernehmen ist eine Änderung mit einer Zeile im Protokoll jedes laufenden Planlaufs.
 * **Zeitraum hinzufügen …** – „Von“ und „Bis“ (für einen Tag „Bis“ leer lassen), etwa für eine
   Sperrpause, und eine freiwillige **Bezeichnung** (höchstens 80 Zeichen); eingetragen werden die
@@ -2540,7 +2688,13 @@ anderes Fenster denselben Bereich, lädt der Store dessen Stand nach (`useFremde
 
 Unten in der Seitenleiste jedes Bereichs steht **Angemeldet als** mit Name und
 Kürzel. Der Dialog dazu fragt den Namen (Vor- und Nachname) und das **Farbschema** ab – beides
-gilt in allen Bereichen: Wer seinen Namen einmal einträgt, ist überall dieselbe Person. Einen
+gilt in allen Bereichen: Wer seinen Namen einmal einträgt, ist überall dieselbe Person. Im
+Planlaufmanagement fragt er dazu freiwillig **E-Mail** und **Telefon** (nebeneinander, schmal
+untereinander) und die **Anschrift** ab – nur dort wirken sie, nur dort zeigt der Dialog sie
+(Unterzeile „Name, Kontaktdaten und persönliche Einstellungen – für alle Bereiche“, sonst „Name und
+persönliche Einstellungen – für alle Bereiche“). Gespeichert sind sie wie Name und Farbschema in
+`kaplan-benutzer.v1`; wechselt der Name, ohne dass Kontaktdaten mitkommen (etwa der Dialog der
+anderen Bereiche oder deren Sicherung), entfallen die der bisherigen Person. Einen
 eigenen Farbmodus für eine Rot-Grün-Sehschwäche gibt es nicht mehr.
 
 Das **Farbschema** bestimmt, ob KaPlan hell oder dunkel erscheint: **Automatisch** (die Vorgabe –
@@ -2556,12 +2710,13 @@ die Vorgaben und der Demoname „Lena Roth“ der Projektsteuerung zählen dabei
 eingetragen.
 
 Was die Bereiche mit dem Namen tun: Im Planlaufmanagement füllt die Person in markierten Projekten
-das Planlaufmanagement aus (dazu die E-Mail-Nachfrage als eigene Einstellung im Dialog), in der
+das Planlaufmanagement aus – mit ihren Kontaktdaten im eigenen Kontakt, etwa für das Pflichtenheft
+(dazu die E-Mail-Nachfrage als eigene Einstellung im Dialog), in der
 Baubetriebsplanung steht sie im Statusverlauf, in der
 Projektsteuerung führt sie – steht sie in der Projektbeteiligtenliste – neue Protokollreihen und
 findet ihre Aufgaben bei der Übernahme in die To-Do-Liste vorgewählt. Beim Einspielen einer Sicherung
 bleibt der Name, es sei denn, er wird ausdrücklich aus der Sicherung übernommen – dann für alle
-Bereiche.
+Bereiche, im Planlaufmanagement samt den Kontaktdaten der Sicherung (ohne welche leer).
 
 ## Gemeinsame Projekte
 
@@ -2590,8 +2745,8 @@ Geteilt werden:
   Beschreibung zwischen Planlaufmanagement und Projektsteuerung, die **G-Nummer** (Projektnummer der
   DB) zwischen Planlaufmanagement und Baubetriebsplanung. Kennt das Register noch keine G-Nummer
   (Stände vor Fassung 4), trägt der erste Bereich, der eine führt, sie ein – kein Bereich verliert
-  dabei die seine. Status (*Aktiv*, *Pausiert* … –
-  im Planlaufmanagement und in der Projektsteuerung), ★-Markierung und alles
+  dabei die seine. Status (*Aktiv*, *Pausiert* … – nur in der Projektsteuerung),
+  ★-Markierung und alles
   Fachliche (Pläne, Planläufe, Anmeldungen, Protokolle) bleiben im jeweiligen Bereich.
 * **Projektbeteiligte** – Kontakte des Planlaufmanagements und Projektbeteiligte der
   Projektsteuerung sind dieselben Personen: Anrede, Vor- und Nachname, Firma, E-Mail, Telefon,
@@ -2783,13 +2938,15 @@ src/
                  Einblenden, listenEintrag (Listen: kommen, gehen, gleiten), Aufspringen,
                  SortierListe/SortierEintrag (Umordnen per Ziehen, etwa am Kartenkopf)
     logos.tsx    Logo KaPlan („Planebenen“, als SVG gezeichnet, vier Zustände) und Wortmarke Mailänder Consult
-    toast.tsx    Kurzmeldungen (role="status", aria-atomic="false")
+    toast.tsx    Kurzmeldungen (role="status", aria-atomic="false"); Anzeigedauer nach der
+                 Länge des Textes (anzeigeDauer)
     bausteine.ts Platzhalter {{schluessel}} zerlegen, zusammensetzen, aus der Ansicht lesen
     bausteinEditor.tsx  Eingabefeld mit farbigen, nicht teilbaren Bausteinen (BausteinEditor,
                  BausteinText; Gestaltung bausteinEditor.css, Präfix bst-)
     menue.tsx    Aufklappmenü an einem Knopf (AufklappMenue): Portal, bleibt im Fenster, Tastatur
     fokus.ts     Fokus in einer Liste halten, wenn die Zeile mit dem Auslöser verschwindet
-                 (fokusInListeHalten, Liste mit data-fokus-liste): nächste, vorige, Überschrift
+                 (fokusInListeHalten, Liste mit data-fokus-liste): nächste, vorige, Überschrift;
+                 zu einem Abschnitt der Seite rollen und seine Überschrift fokussieren (zuAbschnitt)
     tabellen.ts  Breite Tabellen scrollen quer (tabellenBreiteBeobachten, Klasse table-scroll-quer)
     scrollen.ts  Eine neue Seite beginnt oben (useNachObenBeiSeitenwechsel)
     seitenleiste.tsx  Seitenleiste: schmal ein Menü, das bei jedem Seitenwechsel schließt, breit
@@ -2815,8 +2972,9 @@ src/
                  Speichern eines anderen Fensters: eigeneAenderungenNachziehen)
     funktionskatalog.ts  Arten der Funktionen, Katalog der mitgelieferten Funktionen
                  (Bezeichnung, Gewerk, Kürzel, Art), Umbenennungen früherer Bezeichnungen,
-                 gleichbedeutende Bezeichnungen für den Funktionen-Import des Planlaufmanagements
-                 (FUNKTIONS_SYNONYME, synonymVon) und die Hilfen dazu (artVon,
+                 gleichbedeutende Bezeichnungen für die Suche der Funktionsauswahl und den
+                 Funktionen-Import des Planlaufmanagements (FUNKTIONS_SYNONYME, synonymVon) und
+                 die Hilfen dazu (artVon,
                  funktionenVergleich, nachArt, kuerzelFuerGewerk, artAusText)
     FunktionsArten.tsx   Reiter je Art, Gruppenzeile, Auswahl der Art, Filter und Abzeichen des
                  Gewerks – für die Funktionslisten beider Bereiche
@@ -2825,10 +2983,11 @@ src/
                  bereichArchivieren)
     useRegisterAbgleich.ts  Bindet den Store eines Bereichs an das Register
     useFremdeAenderung.ts   Lädt den Bestand nach, wenn ein anderes Fenster ihn speichert
-    benutzer.ts  „Angemeldet als“ für alle Bereiche: Name und Farbschema (useBenutzer,
-                 istDunkel)
+    benutzer.ts  „Angemeldet als“ für alle Bereiche: Name, Kontaktdaten und Farbschema
+                 (useBenutzer, istDunkel; ein neuer Name ohne Kontaktdaten leert sie)
     useBenutzerAbgleich.ts  Zieht den Namen in den Bestand eines Bereichs nach
-    AngemeldetAls.tsx       Knopf in der Seitenleiste und Dialog „Angemeldet als“
+    AngemeldetAls.tsx       Knopf in der Seitenleiste und Dialog „Angemeldet als“ (von außen
+                            zu öffnen mit angemeldetAlsOeffnen)
     ProjektBereiche.tsx     Marken „Auch in“, Projekte aus anderen Bereichen, Archiv
                             (Archivieren, Aus dem Archiv holen), Beteiligte
     RegisterHinweis.tsx     Hinweis in jedem Bereich, wenn sich das Register nicht lesen oder
@@ -2844,21 +3003,28 @@ src/
                      (samt Namen), Zweige, Ausstiege, Rücksprünge, anstehende Schritte,
                      Einfügestellen
         zaehlweise.ts  Zählweise der Fristen (stets Arbeitstage): Zählen,
-                     Texte mit Einheit („5 Arbeitstage überfällig“), Vorlaufzeit „fällig“,
+                     Texte mit Einheit („5 Arbeitstage überfällig“), Vorlaufzeit „Demnächst fällig“,
                      Verzug gegenüber der Basis (basisVerzugText)
         feiertage.ts Freie Tage eines Projekts: Vorgabe für neue Projekte, Zeiträume, Anzeige,
-                     Hinweis bei fehlenden Feiertagen, Vorschau der Verschiebungen
+                     Hinweis bei fehlenden Feiertagen (feiertageEingetragen), Vorschau der
+                     Verschiebungen
         engine.ts    Fristenrechnung ab dem tatsächlichen Eingang, Rücksprung mit Historie,
-                     Ampel, Verzug, gewichteter Fortschritt, To-Dos, Zuständigkeiten
-                     (zustaendigeRolle, kontaktFuerRolleUndGewerk; rolleFuerSchritt für die Seite)
-        simulation.ts  Simulation eines Laufs: Prognose, Basisplan, Rückwärtsrechnung
-        nachweis.ts  Terminnachweis – Verzug gegenüber dem Basisplan je Seite; je Lauf
+                     Ampel, Verzug, gewichteter Fortschritt, To-Dos (eigene nach anEigenePerson),
+                     Zuständigkeiten (zustaendigeRolle, kontaktFuerRolleUndGewerk; rolleFuerSchritt
+                     für die Seite); Eingang des ersten Schritts (istErsterSchritt,
+                     ersterSchrittOffen), ersatzlos abgebrochener Lauf (ersatzlosAbgebrochenerLauf)
+        simulation.ts  Simulation eines Laufs: Prognose, Basisplan (ab dem früheren von Start und
+                     Eingang Soll, eingangSollDesBasisplans, basisplanEnde, basisVerlegen),
+                     Rückwärtsrechnung
+        nachweis.ts  Terminnachweis – Verzug gegenüber dem Basisplan je Seite („Kalender
+                     geändert“ beim Auftraggeber, Person mit Firma: personMitFirma); je Lauf
                      zwischengespeichert, daraus Freigabe, Ende und Verzug der Planlaufliste
                      (freigabeVon, laufTermineImProjekt)
         protokoll.ts Änderungsprotokoll der Planläufe (protokollNachziehen)
-        bestand.ts   Ablauf von mutate, Löschen mit Löschvermerk, Sammelaktionen, Funktionen
-                     ändern (funktionAendern, standardFunktionAendern – Umbenennen zieht
-                     Schritte und E-Mail-Regeln mit)
+        bestand.ts   Ablauf von mutate (Basisplan nachtragen: basisNachtragen), Löschen mit
+                     Löschvermerk, Sammelaktionen (auch Soll vorgeben: sollVorgeben), herausgelöster
+                     Plan (herausgeloesterPlan), Funktionen ändern (funktionAendern,
+                     standardFunktionAendern – Umbenennen zieht Schritte und E-Mail-Regeln mit)
         besetzung.ts Besetzung der Funktionen eines Projekts: Funktion besetzen, Person ersetzen,
                      Besetzung aufheben (besetzungAufheben), Person schon im Projekt, geänderte
                      Angaben (was eine neue Person von der bisherigen übernimmt), Wechsel offener
@@ -2867,7 +3033,8 @@ src/
         funktionErkennen.ts  Funktion aus dem Text einer Liste erkennen (volle Bezeichnung, Kürzel,
                      gleichbedeutende Bezeichnung) und ähnliche vorschlagen – Funktionen-Import
         abgleich.ts  Selektiver Abgleich mit einer Sicherung
-        terminrechner.ts  Späteste Übergabe bzw. Ende des Planlaufs aus einem Workflow
+        terminrechner.ts  Späteste Übergabe bzw. Ende des Planlaufs aus einem Workflow (freie
+                     Tage: terminrechnerFeiertage)
         workflowGraph.ts  Gliederung, Bearbeitung und Prüfung eines Workflows für den Editor,
                      Reihenfolge des Ablaufbilds (bildFolge)
                      (blockbewusst; pruefen meldet auch unbekannte Funktionen,
@@ -2875,16 +3042,21 @@ src/
         abschluss.ts Statuswechsel, Wieder öffnen, Einfügen eines Schritts samt Nachweis
         email.ts     Platzhalter und Aufbereitung der Vorlagen, Sammel-E-Mail, Versandmail,
                      auslösende Entscheidung eines Schritts (ausloeserVon, {{ausloeser.…}}),
-                     Freigabe-Nr. eines Planlaufs (freigabeNummer, {{freigabe.nr}});
-                     Übergabe an Outlook nur über mailto (mailLinks)
+                     Freigabe-Nr. und Freigabedatum eines Planlaufs (freigabeNummer,
+                     freigabeDatum, {{freigabe.nr}}, {{freigabe.datum}}), schon vorbereitete
+                     Versandmail (versandmailVorbereitet); Übergabe an Outlook nur über mailto
+                     (mailLinks)
         mailRegeln.ts  E-Mail-Regeln der Workflows: Vorbelegung, Auswertung nach einem Abschluss,
                      Bearbeiten im Editor, Übernahme in laufende Planläufe; eigene Schritte
                      (anEigenePerson, eigenerVersandschritt); fest gewählte Vorlagen
                      (vorlageVerwendetIn für „Vorlage löschen?“, vorlageFehlt)
         uebersicht.ts  Gliederung und Zeilenwerte der Planlaufliste – auch für den Export
-        export.ts    Kurz- und Langfassung für Excel und PDF
+        export.ts    Kurz- und Langfassung für Excel und PDF (Kurzfassung auf Wunsch mit
+                     Freigabe-Nr. und Terminen aus dem Terminnachweis)
         chronik.ts   Umfang „Chronik“ des Exports: Ereignisse eines Zeitraums aus Ausführungen,
                      E-Mails und Änderungsprotokoll (Art der Einträge), Filter, Excel und PDF
+        terminmatrix.ts  Umfang „Terminmatrix“ des Exports (nur Excel): je Plan eine Zeile, je
+                     Schritt eine Spalte, Ist bzw. Soll
         ausfuehrungen.ts  Alle Ausführungen eines Laufs in zeitlicher Folge (Chronologie im Planlauf)
         importVorlagen.ts  Spalten und Schreibweisen der Excel-Vorlagen
         seed.ts      Funktionen aus dem Funktionskatalog, Standard-Prozessketten und Demodaten
@@ -2928,15 +3100,17 @@ src/
                      Hinweisleisten, Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
                      SchrittStatus (Erledigt-Haken mit Antwort und Tag, Dialog „Schritt erledigen“),
                      SammelErinnern,
-                     PlanlisteAktionen (Sammelaktionen und die Rückfragen zum Löschen,
-                     auch einzeln), SpaltenZuordnen („Spalten zuordnen …“ der Excel-Importe),
+                     PlanlisteAktionen (Sammelaktionen samt „Planläufe abbrechen“ und die
+                     Rückfragen zum Löschen, auch einzeln), SpaltenZuordnen („Spalten zuordnen …“ der Excel-Importe),
                      AbbruchDialog („Planlauf abbrechen“), NeuerIndexDialog
                      („Neuer Index …“ und die Rückfrage „Index geändert“), IndexStaende
                      (Planläufe eines Eintrags je Index), FreieTage (Feiertage und freie Tage
                      in den Projekteinstellungen, Dialoge, Hinweis), SeiteAuswahl, FunktionsFelder
                      (Dialog einer Funktion), FunktionsListe (Zelle einer Funktion in den Listen),
-                     FunktionsAuswahl (Feld mit Suche für eine Funktion – „Person hinzufügen“
-                     und Workflow-Editor),
+                     FunktionsAuswahl (Feld mit Suche für eine Funktion, auch nach
+                     gleichbedeutenden Bezeichnungen – „Person hinzufügen“, Funktionen-Import,
+                     Workflow-Editor samt Empfänger einer E-Mail-Regel, „Schritt anpassen“ und
+                     „Schritt einfügen“ im Planlauf),
                      workflowAuswahl.ts (Workflow-Auswahl: Projektvarianten zuerst, zuletzt
                      verwendeter vorgewählt) …)
     baubetrieb/  Bereich „Baubetriebsplanung“ (erster Entwurf)

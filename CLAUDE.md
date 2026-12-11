@@ -230,8 +230,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   besetzten Funktionen** (Projektsteuerung: Projektbeteiligte; Planlaufmanagement: „Besetzte
   Funktionen“) – die große Liste dient dort **nur der Auswahl** im Dialog „Person hinzufügen“
   (mit „+ Neue Funktion anlegen …“; im Planlaufmanagement ein Feld mit Suche, `FunktionsAuswahl` in
-  `components/FunktionsAuswahl.tsx` – derselbe Baustein wählt die Funktion im Workflow-Editor;
-  eine Funktion wird dort gewählt, nicht als Auswahlliste mit über hundert Einträgen oder als
+  `components/FunktionsAuswahl.tsx` – derselbe Baustein wählt die Funktion in der Vorschau des
+  Funktionen-Imports, im Workflow-Editor (Schritt und Empfänger „An“ einer E-Mail-Regel) und in
+  „Schritt anpassen“/„Schritt einfügen“ eines Planlaufs (Feld „Verantwortlicher“), seine Suche
+  findet auch gleichbedeutende Bezeichnungen; eine Funktion wird dort gewählt, nicht als Auswahlliste mit über hundert Einträgen oder als
   getipptes Feld mit `datalist`); eine Ansicht aller Funktionen gibt es im Projekt auf Wunsch
   nicht – nicht wieder einführen, ohne dass es verlangt wird. Im Planlaufmanagement steht
   „Funktion löschen“ deshalb im Dialog „Funktion bearbeiten“ (`onLoeschen` an `FunktionsMaske`),
@@ -392,7 +394,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   (`FUNKTIONS_UMBENENNUNGEN` mit `umbenannt` für eine Funktion und `umbenannterVerweis` für eine
   Stelle, die nur den Namen nennt), dazu gleichbedeutende Bezeichnungen (`FUNKTIONS_SYNONYME`,
   `synonymVon` – nur fachlich sichere Entsprechungen; sie stellen keinen Bestand um, sondern helfen
-  allein beim Erkennen im Funktionen-Import des Planlaufmanagements). Die **Art ist ein Merkmal** jeder Funktion (`art`) und die
+  allein beim Erkennen im Funktionen-Import des Planlaufmanagements und bei der Suche in
+  `FunktionsAuswahl`). Die **Art ist ein Merkmal** jeder Funktion (`art`) und die
   erste Ebene der Gliederung in den Listen – **nicht Teil des Schlüssels**: Erkannt wird eine
   Funktion überall an Bezeichnung + Gewerk (`funktionsSchluessel`), jede Bezeichnung steht im
   Katalog in genau einer Art. `artVon`/`artAus` liefern die Art zu einer Bezeichnung (Katalog,
@@ -422,9 +425,12 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   `onGespeichert`, in allen vier Listen). Die Excel-Importe beider Bereiche schicken eine Bezeichnung durch `umbenannt`, bevor
   sie eine Funktion suchen oder anlegen – eine Liste aus einer früheren Fassung legte sonst die
   alten Namen wieder an. Dazu **„Angemeldet als“ für alle Bereiche**:
-  `benutzer.ts` (Name und Farbschema, Schlüssel `kaplan-benutzer.v1`, `useBenutzer`,
-  `benutzerAendern`, `istDunkel`), `AngemeldetAls.tsx` (Knopf und Dialog in jeder Seitenleiste; eine eigene
-  Einstellung eines Bereichs kommt als `zusatz` hinein) und `useBenutzerAbgleich.ts`.
+  `benutzer.ts` (Name, freiwillig Kontaktdaten – E-Mail, Telefon, Anschrift – und Farbschema,
+  Schlüssel `kaplan-benutzer.v1`, `useBenutzer`, `benutzerAendern` – ein anderer Name ohne
+  mitgegebene Kontaktdaten leert sie –, `istDunkel`), `AngemeldetAls.tsx` (Knopf und Dialog in jeder
+  Seitenleiste; eine eigene Einstellung eines Bereichs kommt als `zusatz` hinein, die Felder der
+  Kontaktdaten zeigt er nur mit `kontaktHinweis` – allein im Planlaufmanagement; von anderer Stelle
+  öffnet ihn `angemeldetAlsOeffnen`) und `useBenutzerAbgleich.ts`.
 * `src/bereiche/<bereich>/` – in sich geschlossene Bereiche mit eigenem Store, eigenem
   `localStorage`-Schlüssel, eigenen Einstellungen und eigenem Router.
 * `src/shared/` – fachfreie Bausteine (UI, Symbole `icons.tsx`, Bewegung `bewegung.tsx`, Marken
@@ -437,6 +443,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   in einer Liste mit `data-fokus-liste` (etwa an `Card` – sie reicht weitere Attribute durch),
   wenn die Zeile mit dem Auslöser nach der Aktion verschwindet: nächstes gleichartiges Element,
   sonst voriges, sonst die Überschrift der Liste; solange ein Dialog offen ist, wartet er;
+  `zuAbschnitt` (ebenfalls `fokus.ts`) rollt weich zu einem Abschnitt derselben Seite und gibt
+  seiner ersten Überschrift den Fokus (Kacheln der Übersicht im Planlaufmanagement);
   `seitenleiste.tsx` (`useSeitenleiste`, `SeitenleisteKnopf`, `SeitenleisteGriff`)
   hält in jeder `App.tsx` die Seitenleiste: in der schmalen Ansicht (bis 860 px) liegt sie über
   dem Inhalt und schließt bei jedem Seitenwechsel (`hashchange`), in der breiten lässt sie sich
@@ -446,7 +454,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   (er steht neben der Leiste in `.app`, weil ihr Scrollbereich ihn abschnitte). Was eingeklappt entfällt, regelt allein `global.css` (`.sidebar.eingeklappt`);
   ein neues Element der Leiste braucht dort eine Zeile, wenn es Text zeigt. Dialoge immer über `Modal` (`ui.tsx`: Fokus beim Öffnen,
   Tab bleibt im Dialog, Escape schließt nur den obersten, Fokus zurück an den Öffner; wo ein Klick
-  daneben nicht schließen soll, `klickDanebenSchliesst={false}`, kein eigenes Overlay); Elemente,
+  daneben nicht schließen soll – Dialoge mit längerer Eingabe, etwa E-Mail-Vorlage, „E-Mail für
+  Outlook vorbereiten“, Eintragsdialog, Besetzungsdialog, die Vorschauen der Importe und „Neuer
+  Index“ –,
+  `klickDanebenSchliesst={false}`, kein eigenes Overlay); Elemente,
   die nur auf Klicks hören (Ablageflächen `.drop-zone`), mit `alsKnopf` tastaturbedienbar machen;
   anklickbare Tabellen- und Listenzeilen (`tr.clickable`, `.list-row.clickable`) mit
   `alsKlickZeile` (Tab-Halt, Enter und Leertaste wie der Klick, ohne Rolle „button“ – die Zeile
@@ -485,8 +496,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     gesetztes Soll bleibt auch außerhalb des Verlaufs stehen, `sollManuell` gibt es nur mit Datum;
     ein erledigter bzw. übersprungener Schritt hält sein Soll fest, `RunStep.sollFest` – geänderte
     freie Tage verschieben nur offene Schritte; Wieder öffnen, Rücksprung und ein geänderter
-    Eingang oder eine geänderte Frist in `aenderungenAufLauf` nehmen es zurück),
-    Rücksprung mit Historie, Ampel, Verzug, gewichteter Fortschritt, To-Dos, Zuständigkeiten
+    Eingang oder eine geänderte Frist in `aenderungenAufLauf` nehmen es zurück; der erste Schritt
+    im ersten Durchlauf – `istErsterSchritt`, ob er noch offen ist: `ersterSchrittOffen` – beginnt,
+    solange er offen ist, am früheren Datum aus Start und Eingang Soll, wie der Basisplan, und sein
+    Eingang wird erst beim Erledigen fest; `recalcRun` nimmt das Eingang Soll über
+    `eingangSollDesLaufs`), Rücksprung mit Historie, Ampel („Demnächst fällig“ in `AMPEL_LABEL`),
+    Verzug, gewichteter Fortschritt, To-Dos (`eigeneTodos` für „Meine To-Dos“: genau die Schritte
+    bei der eigenen Person nach `anEigenePerson`), Zuständigkeiten
     (`rolleFuerSchritt`: welche Funktion ein Schritt meint – die des Gewerks, ersatzweise die
     übergreifende, ohne Blick auf die Besetzung; danach richtet sich die Seite im Terminnachweis.
     `zustaendigeRolle`: wessen Besetzung gilt – die besetzte Funktion des Gewerks, sonst **die
@@ -504,12 +520,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `fristenInArbeitstagen` bleibt im Datenmodell und ist stets wahr (`arbeitstageFassung20` in
     `store/storage.ts` stellte Projekte in Kalendertagen um – ohne Hinweisleiste und ohne Zeile im
     Änderungsprotokoll; ihre Läufe tragen nur das unsichtbare Kennzeichen
-    `kalendertageVorFassung20` für den Terminnachweis); Kalendertage nicht wieder
+    `kalendertageVorFassung20`, das der Terminnachweis nicht mehr liest – `laufUebernehmen` gibt
+    es weiter); Kalendertage nicht wieder
     einführen, ohne dass es verlangt wird:
     **die einzige Stelle, die Fristen, Verzug und Abstand zum Soll für die Anzeige zählt und
     beschriftet** – `tage`, `tageText` („5 Arbeitstage“), `relativText` („in 3 Arbeitstagen“,
     „heute fällig“), `verzugBisHeute`, `tageEinheit` und
-    die Vorlaufzeit „fällig“ (`vorlaufVon`, gezählt in Arbeitstagen; `ampelFuerSchritt`
+    die Vorlaufzeit „Demnächst fällig“ (`vorlaufVon`, gezählt in Arbeitstagen; `ampelFuerSchritt`
     nimmt sie), dazu der Verzug gegenüber der Basis (`basisVerzugText`: „im Plan“, „… früher“). Jede Anzeige schreibt die Einheit aus; `relativeLabel` in `src/shared/dates.ts`
     bleibt fachfrei (Kalendertage ohne Einheit) und wird im Planlaufmanagement nicht verwendet,
   * `domain/feiertage.ts` freie Tage eines Projekts (`settings.feiertage`, gespeichert nur Tage
@@ -518,7 +535,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `vorgabeFeiertage` (laufendes und zwei folgende Jahre – Anlegen, `neuesProjekt` beim
     „Übernehmen in …“, Demodaten); vorhandene Projekte werden nie still ergänzt, das verschöbe
     laufende Planläufe – dafür der Hinweis `fehlendeFeiertagsjahre` (`FeiertageHinweis`) und der
-    Dialog „Feiertage übernehmen …“. Was eine Änderung verschiebt, rechnet allein
+    Dialog „Feiertage übernehmen …“. Ob ein Projekt die Feiertage eines Jahres eingetragen hat, sagt
+    allein `feiertageEingetragen` (ein Feiertag außerhalb des Jahreswechsels – eine Pause über
+    Neujahr zählt nicht; für Hinweis und Terminrechner). Was eine Änderung verschiebt, rechnet allein
     `verschiebungenDurchFreieTage` (mit `recalcRun`, wie der Store danach; erledigte Schritte
     behalten ihr Soll). Einen Zeitraum als Datensatz gibt es nicht – die Anzeige fasst die Tage
     zusammen (`freieTageGliedern`); nur seine freiwillige Bezeichnung steht am ersten Tag in
@@ -530,18 +549,25 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     (`freieTageText` in `domain/protokoll.ts`, mit der Bezeichnung),
   * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen,
   * `domain/simulation.ts` Prognose, Basisplan und Rückwärtsrechnung – erledigt die Schritte mit
-    `schrittStatusSetzen` und rechnet mit `recalcSollDaten`, also ohne eigene Regeln,
-  * `domain/nachweis.ts` Terminnachweis (Verzug gegenüber dem Basisplan je Seite; ein Eingang
-    Soll vor dem Start des Laufs zählt dort ab dem Start, `abStart` – so rechnet der Basisplan;
-    endet er schon mit dem ersten Schritt, wird am Eingang Soll selbst gemessen). Geänderte
-    freie Tage sind der Posten **„Kalender geändert“** (`kalender`, `kalenderLauf`) – keiner Seite
-    zugerechnet, aber erklärt: das Ende des Basisplans mit den heutigen freien Tagen nachgerechnet,
-    verrechnet mit dem festgehaltenen Soll erledigter Ausführungen (`sollFest`); nach der Umstellung
-    auf Arbeitstage enthält er auch den Unterschied der Zählweise (Basisplan in Kalendertagen bzw.
-    Lauf mit `kalendertageVorFassung20` – das festgehaltene Soll steht noch in Kalendertagen; das
-    Kennzeichen gibt `laufUebernehmen` weiter, ein neuer Index nicht –, `kalenderZaehlweise`, Text
-    `kalenderLaufText`); Gesamtverzug =
-    Seiten + Seite fehlt − Zeitgewinn + Kalender geändert, ein Rest ist `nichtErklaert`. Der Nachweis
+    `schrittStatusSetzen` und rechnet mit `recalcSollDaten`, also ohne eigene Regeln; der Basisplan
+    (`basisplanFestlegen`) beginnt am früheren Datum aus Start und Eingang Soll – der erste Schritt
+    endet so genau am Eingang Soll, auch in einem später angelegten Lauf; `eingangSollDesBasisplans`
+    nennt sein Eingang Soll, `basisplanEnde` rechnet sein Ende mit den heutigen freien Tagen nach,
+    `basisVerlegen` legt ihn auf ein neues Eingang Soll (Fristen, Festlegung und Grund bleiben;
+    lässt sich das Ende nicht nachrechnen, bleibt er unverändert),
+  * `domain/nachweis.ts` Terminnachweis (Verzug gegenüber dem Basisplan je Seite; der Basisplan
+    beginnt am Eingang Soll, auch wenn der Lauf erst danach angelegt wurde). Geänderte freie Tage
+    sind der Posten **„Kalender geändert“** – er zählt zum Auftraggeber: für den Lauf als Ganzes
+    `kalenderLauf` (in `summen.auftraggeber`, ein negativer Wert als Zeitgewinn; eigene Zeile mit
+    `KALENDER_LAUF_TEXT`, nicht umzuordnen), im parallelen Block ein Posten der Art `kalender` mit
+    Vorgabe Auftraggeber; erklärt mit dem Ende des Basisplans, mit den heutigen freien Tagen
+    nachgerechnet (`basisplanEnde`), verrechnet mit dem festgehaltenen Soll erledigter Ausführungen
+    (`sollFest`) – bei Läufen aus der Zeit der Kalendertage steckt darin ohne eigenen Text auch der
+    Unterschied der Zählweise. Ein Soll von Hand zählt im laufenden Durchlauf des Schritts, auch an
+    künftigen Schritten und in parallelen Zweigen (Posten „Soll von Hand gesetzt“ mit der Seite der
+    Funktion); „Ursache der Nacharbeit“ ohne festgelegten Wert zählt beim Planer; Personen stehen
+    mit Firma (`personMitFirma` – Firma aus dem heutigen Kontakt, nur bei gleichem Namen).
+    Gesamtverzug = Seiten + Seite fehlt − Zeitgewinn, ein Rest ist `nichtErklaert`. Der Nachweis
     eines Laufs ist je Lauf zwischengespeichert (`terminnachweisGemerkt`;
     gilt, solange der Lauf dasselbe Objekt ist und sich nichts geändert hat, was der Nachweis liest:
     freie Tage des Projekts, Eingang Soll und Gewerk des Eintrags, der Tag – `Eingaben`
@@ -557,7 +583,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Terminänderungen sowie Start und Ende eines Laufs bekommen die Art (`ProtokollEintrag.art`
     `termin` bzw. `planlauf`) – die Chronik des Exports liest sie; **ein neuer Eintrag dieser Art
     trägt sie**, Einträge früherer Fassungen erkennt die Chronik am Anfang des Textes
-    (`TERMIN_TEXTE`, `PLANLAUF_TEXTE` in `domain/chronik.ts`),
+    (`TERMIN_TEXTE`, `PLANLAUF_TEXTE` in `domain/chronik.ts`); den Eingang des offenen ersten
+    Schritts (`istErsterSchritt`) schreibt es nicht – er folgt Start und Eingang Soll, ist also
+    berechnet,
   * `domain/ausfuehrungen.ts` alle Ausführungen eines Laufs in zeitlicher Folge
     (`ausfuehrungenDesLaufs`: Historie und aktuelle Schritte – abgeschlossene nach Ist, anstehende
     nach Eingang, offene in der Folge des Verlaufs) für den Umschalter „Chronologie“ der Karte
@@ -565,7 +593,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Status, Ist, Eingang und Verlauf. Unter dem Ablauf trennt die Ansicht Schritte außerhalb des
     Verlaufs in „Früher durchlaufen (vor dem Rücksprung):“ (Historie oder begonnen) und „Nicht im
     aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:“,
-  * `domain/bestand.ts` Ablauf von `mutate()` (`bestandAendern`), Löschen mit Löschvermerk
+  * `domain/bestand.ts` Ablauf von `mutate()` (`bestandAendern`; darin `basisNachtragen`: Ein
+    erstmals eingetragenes Eingang Soll legt den Basisplan eines aktuellen Laufs dorthin, solange
+    dessen erster Schritt offen ist – `basisVerlegen`, kein Posten; jede spätere Änderung steht im
+    Terminnachweis als „Eingang Soll gegenüber dem Basisplan verschoben“), Löschen mit Löschvermerk
     (`kontaktLoeschen` nimmt an offenen Schritten Person und „von Hand“ zurück), Sammelaktionen als
     reine Funktionen; `funktionAendern` (hinter `updateRole`): Ein Gewerkwechsel zieht
     `zuordnungen[].gewerk` der Personen mit, eine Umbenennung `roleName` und `MailRegel.roleName` in
@@ -576,7 +607,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Planlauf danach keine Funktion mehr fände; `updateRole` liefert ihre Zahl für die Kurzmeldung);
     `standardFunktionAendern` (hinter `updateStandardRolle`, liefert die Zahl der Workflows und
     Projekte) zieht ebenso die übergreifenden Workflows mit und – über `funktionAendern` – die
-    Funktionen dieser Bezeichnung in den Projekten (in jedem Gewerk),
+    Funktionen dieser Bezeichnung in den Projekten (in jedem Gewerk); `herausgeloesterPlan`:
+    Eingang Soll und Basisplan eines Plans, der den Lauf seines Verzeichnisses übernimmt
+    (Herauslösen, Einzeln weiterführen, Verzeichnis löschen – mit eigenem Eingang Soll und offenem
+    erstem Schritt beginnt sein Basisplan dort, sonst erhält er das Eingang Soll des
+    Verzeichnisses); `sollVorgeben` („Soll vorgeben …“ der Fristenliste, Store
+    `schritteSollVorgeben`, ein `mutate`): dasselbe Soll von Hand für die gewählten offenen Schritte
+    aktueller, laufender Läufe, wie „Soll-Termin manuell vorgeben“,
   * `domain/besetzung.ts` Besetzung der Funktionen eines Projekts als reine Funktionen: Store-Aktionen
     `funktionBesetzen`, `personErsetzen` und `besetzungAufheben` (je ein `mutate`; „Person ersetzen“
     gibt alle Funktionen einer Person weiter, sie bleibt ohne Funktion im Projekt; „Besetzung
@@ -609,14 +646,20 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Löschvermerke), zuletzt über Projekt, Name und Gewerk; fehlende Gewerke ergänzt er nur, wenn
     sie mit dem Übernommenen hereinkommen (`verweiseBereinigen` – dann auch ein vorher gelöschtes,
     etwa mit einem als Kopie übernommenen Projekt),
-  * `domain/terminrechner.ts` Terminrechner über `simulieren`/`rueckwaerts` (in Arbeitstagen:
-    ohne Projekt mit den Feiertagen Baden-Württembergs, mit Projekt dessen freie Tage),
+  * `domain/terminrechner.ts` Terminrechner über `simulieren`/`rueckwaerts` (in Arbeitstagen; die
+    freien Tage liefert allein `terminrechnerFeiertage`: ohne Projekt die Feiertage
+    Baden-Württembergs, mit Projekt dessen freie Tage und für jedes Jahr des Rechenzeitraums, in dem
+    es sie nicht eingetragen hat – `feiertageEingetragen` –, die Baden-Württembergs; am Projekt
+    ändert sich nichts),
   * `domain/mailRegeln.ts` E-Mail-Regeln der Workflows (`MailRegel` in `types.ts`): Regeln stehen
     am Schritt (`mails`, „anstehen“ bzw. „abschluss“) und – für verschiedene E-Mails je Ausgang
     einer Entscheidung – an der Antwort (`Antwort.mails`), nicht als Verweis auf eine Antwort-ID
     (Antwort-IDs werden beim Kopieren von Schritten neu vergeben). `mailVorschlaege` wertet sie
     nach einem Abschluss aus (Dialog „E-Mail senden“, `components/NeuZustaendig.tsx`; die gewählte
-    Antwort steht im `MailEreignis`, weil ein Rücksprung den Schritt sofort zurücksetzt);
+    Antwort steht im `MailEreignis`, weil ein Rücksprung den Schritt sofort zurücksetzt; eine Regel
+    mit Versand-Vorlage oder ohne gültige Vorlage schlägt es nicht noch einmal vor, wenn alle ihre
+    Empfänger die Versandmail schon haben – `versandmailVorbereitet` in `domain/email.ts` –, und
+    ohne verbleibenden Vorschlag erscheint der Dialog nicht);
     `uebergabeRegeln` ist die Vorbelegung der mitgelieferten Workflows, der Umstellung auf
     Fassung 15 und eines im Lauf eingefügten Schritts („Schritt einfügen“, berechnet an der Probe
     mit dem neuen Schritt) – mit Kennungen aus denen der Schritte, damit Bestand und Sicherung
@@ -634,13 +677,15 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     fehlt und kein Löschvermerk `emailVorlage` sie nennt, die Regeln vorhandener Workflows bleiben.
     Die mitgelieferten Vorlagen enden **ohne Grußformel und ohne `{{absender}}`** (Outlook hängt
     die Signatur an); ein **geänderter Text** einer mitgelieferten Vorlage braucht eine neue
-    `DATEN_VERSION`, und den bisherigen Text in `VORLAGENTEXTE_BIS_FASSUNG19` (`store/storage.ts`)
-    – umgestellt wird nur ein unveränderter Text (`vorlagenOhneGruss`). Wo eine Vorlage fest gewählt
+    `DATEN_VERSION` und den bisherigen Text in einer Liste wie `VORLAGENTEXTE_BIS_FASSUNG19` bzw.
+    `VORLAGENTEXTE_FASSUNG20` (`store/storage.ts`) – umgestellt wird nur ein unveränderter Text
+    (`mitgelieferteTexteUmstellen`, aus `vorlagenOhneGruss` und `vorlageFreigabeFassung21`). Wo eine Vorlage fest gewählt
     ist, sagt allein `vorlageVerwendetIn` („Vorlage löschen?“), ob eine Regel eine gelöschte nennt,
     `vorlageFehlt` (Ablaufprüfung, Feld der Regel); zurück holt eine gelöschte mitgelieferte nur
     `mitgelieferteVorlageWiederherstellen` (entfernt den Löschvermerk). Die Freigabe-Nr. eines
-    Laufs (`{{freigabe.nr}}`) liefert `freigabeNummer` (`domain/email.ts`) – eigene Suche, nicht
-    `freigabeVon`.
+    Laufs (`{{freigabe.nr}}`, auch im Export) liefert `freigabeNummer` (`domain/email.ts`), den Tag
+    dazu (`{{freigabe.datum}}`, ohne Freigabe-Nr. `FEHLT_FREIGABEDATUM`) `freigabeDatum` – dieselbe
+    eigene Suche, nicht `freigabeVon`.
     Die Entscheidung, über die ein Lauf an einen Schritt kam (Platzhalter `{{ausloeser.…}}`),
     liefert allein `ausloeserVon` (`domain/email.ts`, über `Verlauf.vorgaenger`; von mehreren
     gleich weit zurück die, deren gewählte Antwort laut `nachfolger` zu dem Schritt führt – nach
@@ -668,14 +713,23 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Kapitel gibt; ein Vorlagentext, den vorhandene Pflichtenhefte bekommen sollen, kommt dort hinein
     (mit neuer `DATEN_VERSION`). Was einer Ausgabe fehlt, sagt allein `pflichtenheftPruefen`
     (Prüfliste „Vor der Ausgabe prüfen“ oben im Reiter und im `AusgabeDialog`, Baustein
-    `Pruefliste.tsx`, Sprungziele `PruefZiel`; besetzte Funktionen ohne Abschnitt
+    `Pruefliste.tsx`, Sprungziele `PruefZiel` – für die Kontaktdaten der eigenen Person
+    `angemeldet`, der Dialog „Angemeldet als“; zuerst die Verweise auf entfallene Kapitel;
+    besetzte Funktionen ohne Abschnitt
     `besetztOhneAbschnitt` – ohne die Funktion Planlaufmanagement und ohne Personen im Abschnitt
     Planlaufmanagement). Ansprechpartner allein aus den Funktionen des Projekts
     (`ansprechpartnerZeilen` – keine Personen im Pflichtenheft speichern), Ausgaben
     (`pflichtenheftStand` je Stelle über den festen Schlüssel des Abschnitts – ein mit „Aus der
-    Vorlage einfügen …“ zurückgeholter Abschnitt gilt als derselbe –, Kapitelverweise mit aufgelöster
-    Nummer, die Nummern der Anlagen nicht –, `aenderungenErmitteln`, Store `pflichtenheftAusgeben` –
-    „Zuletzt geändert“ und Änderungsindex entstehen allein daraus, nicht von Hand; ein Vorabzug
+    Vorlage einfügen …“ zurückgeholter Abschnitt gilt als derselbe –; Nummern zählen nicht, weder die
+    der Kapitel noch im Text die der Anlagen (`ANLAGEN_OHNE_NUMMER`) und der Kapitelverweise; die
+    Reihenfolge zählt über Stelle bzw. Rang, `PflichtenheftStandEintrag.rang`, als „… verschoben“;
+    Stände früherer Fassungen vergleicht `offeneAenderungen` mit den damaligen Nummern,
+    `FruehereRechnung` –, `aenderungenErmitteln`, Store `pflichtenheftAusgeben` –
+    „Zuletzt geändert“ und Änderungsindex entstehen allein daraus, nicht von Hand; nach der ersten
+    Ausgabe braucht jede neue mindestens einen Eintrag im Änderungsindex – ohne Änderung druckt KaPlan
+    die bisherige Ausgabe und vermerkt nichts, mit Änderungen, aber ohne gewählten Eintrag ist der
+    Hauptknopf gesperrt (`AusgabeDialog`; das gilt nur beim Ausgeben – in der Karte „Ausgaben und
+    Änderungsindex“ lässt sich ein Eintrag danach weiter entfernen, auch der letzte); ein Vorabzug
     druckt nur, gekennzeichnet, und vermerkt nichts; die jüngste Ausgabe trägt den Stand davor,
     `standVorher`, mit dem `pflichtenheftAusgabeZuruecknehmen` sie zurücknimmt – nur die letzte,
     nur eine ab Fassung 20; jede Umschlüsselung des Stands – Umstellung, Kopie eines
@@ -720,7 +774,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   * `store/store.tsx` alle Schreibzugriffe (ein neues Projekt legt seine Funktionen mit **einem**
     `addRoles` an, nicht je Funktion ein `mutate`), `store/storage.ts` Laden, Speichern, Migration
     (Fassung 20: `gewerkeWieInListeFassung20`, `planverzeichnisPlvFassung20` – „PLV“ statt „PV“ im
-    Katalog „Planart“ der Pflichtenhefte, Codierungen vorhandener Pläne bleiben),
+    Katalog „Planart“ der Pflichtenhefte, Codierungen vorhandener Pläne bleiben; Fassung 21:
+    `basisplanAbEingangSollFassung21` – Basispläne mit Eingang Soll vor dem Start einmal ab dort
+    nachgerechnet –, `vorlageFreigabeFassung21` und `ohneProjektstatus` – ein Projekt des
+    Planlaufmanagements hat keinen Status mehr, ein erledigtes archiviert man; die Umstellung
+    selbst archiviert nichts; die Projektsteuerung behält ihren),
     `store/katalogUmstellung.ts` die Umstellung eines Bestands auf den Funktionskatalog
     (`funktionenAufKatalogUmstellen`, aus `stammdatenAktualisieren`): benennt Funktionen und alle
     Stellen um, die eine Funktion nur beim Namen nennen (Schritte, E-Mail-Regeln und
@@ -749,13 +807,18 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Stand mit denselben Rückgängig-Schritten (`aendern` mit `feld`); Fristfelder nur über `FristEingabe` (darf beim Tippen leer sein, 0 bis 999).
     Die Funktion eines Schritts wählt man in Schrittdetails und Tabelle aus `FunktionsAuswahl`
     (`components/FunktionsAuswahl.tsx`, Liste mit Suche, nach Art gegliedert, mit den Gewerken –
-    Einträge `funktionsWahl` aus Prop `rollen`); ein Escape bei offener Liste schließt nur sie
+    Einträge `funktionsWahl` aus Prop `rollen`), ebenso den Empfänger „An“ einer E-Mail-Regel (feste
+    Einträge über die Prop `feste`, hier `MAIL_AN_FEST`: „Nächste Zuständige“, „Zuständige dieses
+    Schritts“); ein Escape bei offener Liste schließt nur sie
     (der Editor lässt `[role="combobox"][aria-expanded="true"]` durch). Die
     Ablaufprüfung `pruefen` (`domain/workflowGraph.ts`) meldet mit `FunktionsBestand` unbekannte
     Funktionen (Vorschlag aus `aehnlicheBezeichnung`; eine unbekannte Bezeichnung eines älteren
     Bestands steht weiter im Feld; die Besetzung im Projekt prüft sie nicht) und Regeln mit
     gelöschter Vorlage (`vorlageFehlt`) – als Hinweis, der das Speichern nicht sperrt;
-    der „Hinweis zum Schritt“ ist `beschreibung` am Workflow-Schritt,
+    der „Hinweis zum Schritt“ ist `beschreibung` am Workflow-Schritt. Im Reiter „Workflows“ eines
+    Projekts öffnet ein projektübergreifender Workflow nur als Kopie („Für dieses Projekt
+    anpassen …“, gespeichert als Projektvariante, `pages/Workflows.tsx`); bearbeitet und gelöscht
+    wird er allein über den Menüpunkt „Workflows“,
   * `domain/planlisteImport.ts` Excel-Import der Planliste (`pages/projekt/PlaeneImport.tsx`):
     `artLesen`, `zeileAbgleichen` (Stand je Zeile über die Codierung – `neu`, `aendern`, `index`,
     `gleich`; ein neuer Index läuft über `neuerIndexStarten` wie im Dialog „Neuer Index“, nie als
@@ -770,11 +833,14 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   * `domain/planlisteAktionen.ts` die Sammelaktionen der Planliste als reine Funktionen (Dialoge in
     `components/PlanlisteAktionen.tsx`, Store `dokumenteEingangSoll`, `dokumenteVerzeichnis`):
     `eingangSollStand`/`eingangSollAendern` (nur solange der erste Schritt offen ist,
-    `ersterSchrittOffen`; verschoben in Arbeitstagen mit den freien Tagen des Projekts),
+    `ersterSchrittOffen` aus `domain/engine.ts`; verschoben in Arbeitstagen mit den freien Tagen des Projekts),
     `verzeichnisStand`/`verzeichnisZuordnen` (wie das Feld im Eintragsdialog; ein Plan mit eigenem
-    Lauf behält ihn), `naechsterIndex`, `indexStand` und `neustartStand` – „Neuer Index …“ und
-    „Workflow ändern …“ für die Auswahl laufen über `neuerIndexStarten` bzw. `planlaufNeuStarten`
-    wie die Dialoge am Eintrag; `domain/zustaendigkeitsMeldung.ts` die Kurzmeldung, wer nach einer
+    Lauf behält ihn), `naechsterIndex`, `indexStand` und `neustartStand` (auch für „Planläufe
+    abbrechen …“) – „Neuer Index …“ und „Workflow ändern …“ für die Auswahl laufen über
+    `neuerIndexStarten` bzw. `planlaufNeuStarten` wie die Dialoge am Eintrag (der neue Lauf behält
+    den Start des bisherigen; mit „Erledigte Schritte übernehmen“ behält ein wieder anstehender
+    Schritt seinen Eingang, `erledigteUebernehmen`), „Planläufe abbrechen …“ über Store
+    `laeufeAbbrechen` (ein `mutate`, nur laufende aktuelle Läufe, ersatzlos mit einem Grund für alle); `domain/zustaendigkeitsMeldung.ts` die Kurzmeldung, wer nach einer
     Änderung offene Schritte hat („2 offene Schritte jetzt bei …“) – gerechnet mit
     `zustaendigkeitenNachziehen` auf der Probe (`laufVergleiche`; für neue Läufe
     `zustaendigkeitNeuerLaeufe` mit `besetzteSchritte`), angehängt mit `mitZustaendigkeitsText`,
@@ -783,17 +849,27 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     (`berichtBilden`): Was eine Zeile der Kurzfassung zeigt – auch Zuständig, Fortschritt, Status
     und „Maßnahmen“ (die Bemerkung des Eintrags) –, liefert für Excel (`kurzBlatt`) und PDF
     (`kurzHtml`) allein `zeilenWerte`; eine neue Angabe dort ergänzen, nicht je Ausgabe – so auch
-    die Termine aus dem Terminnachweis, die die Kurzfassung auf Wunsch vor „Status“ führt
-    (`KURZ_TERMINE`, Kästchen im Dialog; `laufTermineImProjekt`). A1 der Excel-Kurzfassung nennt
-    Projektnummer und Namen (`projektKopf`),
-  * `domain/chronik.ts` der dritte Umfang des Exports, „Chronik“ (`pages/projekt/ExportDialog.tsx`
+    die Termine aus dem Terminnachweis und die Freigabe-Nr., die die Kurzfassung auf Wunsch vor
+    „Status“ führt (`KURZ_TERMINE`, Kästchen im Dialog; `laufTermineImProjekt`, `freigabeNummer`).
+    A1 der Excel-Kurzfassung nennt Projektnummer und Namen (`projektKopf` – mit `EXCEL` und
+    `paketDerZeile` auch für die Terminmatrix exportiert),
+  * `domain/chronik.ts` der Umfang „Chronik“ des Exports (`pages/projekt/ExportDialog.tsx`
     mit `ChronikFelder.tsx`): was in einem Zeitraum in den Planläufen eines Projekts geschah –
     **die einzige Stelle dafür** (`chronikBilden`; Zeitraum `chronikZeitraum`, Filter nach
     Planpaket, Gewerk und Art `CHRONIK_ARTEN`; Excel `chronikBlatt`, PDF `chronikHtml` mit
     `CHRONIK_STIL`). Quellen sind allein Ausführungen (Historie und aktuelle Schritte, am Tag des
     Ist), vorbereitete E-Mails (`erinnerungen`) und das Änderungsprotokoll mit seiner
     Art; alle Läufe des Projekts, auch abgebrochene und ersetzte, was ein neuer Index vom Vorgänger
-    übernahm, nur einmal (im selben Lauf zählt jedes Ereignis). Eigene Datei neben `export.ts`, nicht dort hinein,
+    übernahm, nur einmal (im selben Lauf zählt jedes Ereignis); was ein Lauf mit `laufUebernehmen`
+    vom Stand eines anderen Eintrags bekam (Vermerk `UEBERNAHME_VERMERK` in `domain/engine.ts`),
+    steht nur bei der Quelle, gibt es sie nicht mehr, einmal beim ersten Plan. Eigene Datei neben
+    `export.ts`, nicht dort hinein,
+  * `domain/terminmatrix.ts` der Umfang „Terminmatrix“ des Exports (`terminmatrixBilden`,
+    `terminmatrixBlatt`, `terminmatrixDateiname`; nur Excel): Zeilen wie die Kurzfassung aus
+    `berichtBilden`, nur aktuelle Planläufe; Spalten die Schritte aller Läufe in der Reihenfolge
+    ihres ersten Auftretens im Verlauf (`pfad`), gleichnamige teilen eine Spalte; Zelle Ist-Datum
+    bzw. Soll-Datum mit „(Soll)“; mitlaufende Pläne mit dem Lauf ihres Verzeichnisses. Eigene Datei
+    neben `export.ts`, nicht dort hinein,
   * `components/workflowAuswahl.ts` die Auswahl des Workflows für neue Planläufe
     (`workflowOptionen`: Projektvarianten zuerst und gekennzeichnet; `zuletztVerwendeterWorkflow`:
     der des jüngsten Planlaufs im Projekt) – Eintragsdialog, „Neuer Index“ und Import nutzen sie,
@@ -805,10 +881,14 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     so öffnen die Kacheln der Übersicht sie mit genau der gezählten Menge. Gliederung und übrige
     Filter sind Zustand der Ansicht. „Erinnern …“ dort ist `SammelErinnern` mit `schritte` – **nur
     für Schritte eines Projekts** (sonst gesperrt mit sichtbarem Hinweis „Erinnern geht nur für
-    Schritte eines Projekts – bitte nach Projekt filtern.“): Eine E-Mail umfasst stets genau ein
+    Schritte eines Projekts – bitte nach Projekt filtern.“; ebenso, wenn alle gewählten Schritte
+    bei der eigenen Person liegen, `anEigenePerson`: „Die gewählten Schritte liegen alle bei Ihnen –
+    an sich selbst wird nicht erinnert.“ – der Hinweis zum Projekt geht vor): Eine E-Mail umfasst stets genau ein
     Projekt mit dessen Absender (`empfaengerSchluessel` je Projekt und Adresse); `{{liste}}` nennt
     keine Projektnummer, `{{projekte}}` das eine Projekt. Projektübergreifende E-Mails nicht
-    wieder einführen, ohne dass es verlangt wird.
+    wieder einführen, ohne dass es verlangt wird. „Soll vorgeben …“ setzt für die Auswahl ein Soll
+    von Hand (`SollVorgebenDialog`, Store `schritteSollVorgeben`, `sollVorgeben` in
+    `domain/bestand.ts`).
 * `src/bereiche/baubetrieb/` – gleich aufgebaut: `domain/workflow.ts` Standard-Workflows je Phase
   und Nachschlagen von Status (Anmeldungen verweisen per `statusId` auf einen Status; die
   Workflows liegen im Bestand und sind bearbeitbar), `domain/workflowPflege.ts` Speichern,
@@ -927,10 +1007,12 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
 * `src/shared/` enthält nur Bausteine ohne fachlichen Bezug und importiert nichts aus
   `src/bereiche/`. Die Bereiche greifen nicht aufeinander zu; gemeinsam nutzen sie nur
   `src/gemeinsam/` (importiert nichts aus `src/bereiche/`).
-* **Angemeldet als** gilt für alle Bereiche: Name und Farbschema ändert nur
+* **Angemeldet als** gilt für alle Bereiche: Name, Kontaktdaten und Farbschema ändert nur
   `benutzerAendern` (`src/gemeinsam/benutzer.ts`); den Namen führen die Bereiche in ihrem
   Bestand nur als Spiegel (`bearbeiter` bzw. `einstellungen`) und ziehen ihn mit
-  `useBenutzerAbgleich` nach. Das Farbschema (automatisch, hell, dunkel) steht **nur** in
+  `useBenutzerAbgleich` nach – das Planlaufmanagement ebenso E-Mail, Telefon und Anschrift
+  (`Bearbeiter`), die `eigeneKontakteSichern` in den eigenen Kontakt der markierten Projekte
+  trägt (daraus druckt das Pflichtenheft das Kapitel Planlaufmanagement). Das Farbschema (automatisch, hell, dunkel) steht **nur** in
   `kaplan-benutzer.v1` – es gehört zum Gerät, nicht in den Bestand eines Bereichs und nicht in
   eine Sicherung. Keine eigenen Dialoge „Angemeldet als“ in den Bereichen – `AngemeldetAls`
   verwenden. Das Farbschema setzt nur die Hülle (`src/shell/Shell.tsx`, aus
@@ -954,8 +1036,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   `aufbereiten()` (`register.ts`) nachtragen und `REGISTER_VERSION` erhöhen.
 * **Schreibzugriffe nur über den Store.** Jede Änderung läuft über `mutate()` in
   `store/store.tsx`, das `bestandAendern` (`domain/bestand.ts`) aufruft: danach werden
-  automatisch `eigeneKontakteSichern`, `zustaendigkeitenNachziehen` und `recalcRun` für alle
-  Läufe ausgeführt, `protokollNachziehen` schreibt das Änderungsprotokoll und `geaendertAm` wird an
+  automatisch `eigeneKontakteSichern`, `zustaendigkeitenNachziehen`, `basisNachtragen` und
+  `recalcRun` für alle Läufe ausgeführt, `protokollNachziehen` schreibt das Änderungsprotokoll und `geaendertAm` wird an
   geänderten Projekten, Einträgen, Kontakten, Funktionen und Workflows gesetzt (beides entfällt
   mit `mutate(fn, { protokoll: false })`). `fn` erhält `{ zeitpunkt, heute, bearbeiter }`. Neue
   Aktionen als Methode im `StoreValue` ergänzen, nicht an `mutate` vorbei, und möglichst in einem
@@ -973,7 +1055,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   `abweichung` setzt es nicht; was als Abweichung zählt (Bezeichnung, Frist, Funktion, Art),
   prüft in „Schritt anpassen“ allein `weichtAb` – für das Kennzeichen wie für die Unterzeile
   „(individuelle Abweichung)“. Der feste Eingang `eingangIst` wird beim Anstehen festgeschrieben und
-  danach von der Fristenrechnung nicht mehr geändert, nur noch ausdrücklich.
+  danach von der Fristenrechnung nicht mehr geändert, nur noch ausdrücklich – außer am ersten
+  Schritt im ersten Durchlauf (`istErsterSchritt`): Solange er offen ist, folgt sein Eingang dem
+  früheren Datum aus Start und Eingang Soll, fest wird er erst beim Erledigen (in „Schritt
+  anpassen“ hat er kein Feld „Eingang“).
 * Wer löscht, hinterlässt einen Löschvermerk in `AppData.geloescht` (`loeschvermerk` bzw. die
   Löschfunktionen in `domain/bestand.ts`) – der Abgleich braucht ihn. Neue Verweisfelder in `VERWEISFELDER`
   (`domain/abgleich.ts`) eintragen.
@@ -1041,7 +1126,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   im Eintragsdialog der Index eines Eintrags mit aktuellem eigenem Lauf, fragt `IndexFrage`:
   „Nur berichtigen“ (`eintragBerichtigen`: Eintrag samt Name und Index des Laufs und dem Vermerk
   „ersetzt durch …“ seines direkten Vorgängers, ein `mutate`)
-  oder neuer Index. Die Läufe eines Eintrags je Index zeigt `IndexStaende`
+  oder neuer Index. Ebenso fragt sie bei einem Eintrag, dessen Lauf ersatzlos abgebrochen ist und
+  der keinen aktuellen hat – diesen Lauf ermittelt allein `ersatzlosAbgebrochenerLauf`
+  (`engine.ts`), auch für den Planlisten-Import –: „Nur berichtigen“ ändert dann nur den Eintrag,
+  ein neuer Index startet über `neuerIndexStarten` einen neuen Lauf, der abgebrochene bleibt, wie
+  er ist. Die Läufe eines Eintrags je Index zeigt `IndexStaende`
   (`components/IndexStaende.tsx`).
 * Neue Route: Typ `Route` sowie `routeToHash`/`hashToRoute` in `lib/router.ts` erweitern und in
   `App.tsx` rendern. Frühere Adressen bleiben per Umleitung gültig. Die Übersicht eines Bereichs

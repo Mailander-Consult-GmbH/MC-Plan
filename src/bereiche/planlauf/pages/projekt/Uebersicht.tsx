@@ -7,7 +7,7 @@
  * ist, bietet eine Aktionsleiste Sammelaktionen an; vor „Schritte erledigen …“,
  * „Erinnern …“ und „Versandmail …“ wird die Auswahl in Planläufe aufgelöst (ohne Dubletten,
  * gewählte mitlaufende Pläne wirken auf den Lauf ihres Verzeichnisses).
- * Die Kacheln „Fällige Planläufe“ und „Überfällige Planläufe“ zählen
+ * Die Kacheln „Demnächst fällige Planläufe“ und „Überfällige Planläufe“ zählen
  * Planläufe wie die Liste (Status je Lauf, `statusVon`) und zeigen beim Klick
  * genau diese Menge (Statusfilter, übrige Filter zurückgesetzt).
  */
@@ -39,7 +39,7 @@ import '../../components/auswahl.css';
 const STATUS_FILTER = [
   { value: 'angekuendigt', label: 'Angekündigt' },
   { value: 'geplant', label: 'Im Plan' },
-  { value: 'faellig', label: 'Fällig' },
+  { value: 'faellig', label: 'Demnächst fällig' },
   { value: 'ueberfaellig', label: 'Überfällig' },
   { value: 'abgeschlossen', label: 'Abgeschlossen' },
   { value: 'abgebrochen', label: 'Abgebrochen' },
@@ -162,7 +162,7 @@ export function Uebersicht({
   };
 
   /**
-   * Kacheln „Fällige/Überfällige Planläufe“: zeigen genau die gezählten Läufe –
+   * Kacheln „Demnächst fällige Planläufe“ und „Überfällige Planläufe“: zeigen genau die gezählten Läufe –
    * übrige Filter zurück, Statusfilter gesetzt – und rollen zur Liste.
    */
   const listeRef = useRef<HTMLDivElement>(null);
@@ -189,7 +189,7 @@ export function Uebersicht({
           <Stat wert={anzahl('paket')} label="Planpakete" onClick={() => gotoTab('plaene')} />
           <Stat wert={anzahl('verzeichnis')} label="Planverzeichnisse" onClick={() => gotoTab('plaene')} />
           <Stat wert={anzahl('plan')} label="Pläne" onClick={() => gotoTab('plaene')} />
-          <Stat wert={faellig} label="Fällige Planläufe" ton={faellig ? 'orange' : ''} onClick={() => nachStatus('faellig')} />
+          <Stat wert={faellig} label="Demnächst fällige Planläufe" ton={faellig ? 'orange' : ''} onClick={() => nachStatus('faellig')} />
           <Stat
             wert={ueberfaellig}
             label="Überfällige Planläufe"
@@ -215,7 +215,7 @@ export function Uebersicht({
           titel="Planläufe"
           sub={
             filterAktiv
-              ? `${gefiltert.length} von ${massgeblich.length} Einträgen · Spaltenüberschrift klicken zum Sortieren`
+              ? `${gefiltert.length} von ${massgeblich.length} ${massgeblich.length === 1 ? 'Eintrag' : 'Einträgen'} · Spaltenüberschrift klicken zum Sortieren`
               : `${aktiv.length} laufend · ${abgeschlossen.length} abgeschlossen · Spaltenüberschrift klicken zum Sortieren`
           }
           actions={

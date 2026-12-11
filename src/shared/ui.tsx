@@ -527,8 +527,9 @@ function dialogAbmelden(d: OffenerDialog) {
  * obersten –, und nach dem Schließen geht der Fokus dorthin zurück, wo er
  * vorher stand, sofern das Element noch im Dokument ist. Mit
  * `klickDanebenSchliesst={false}` schließt ein Klick daneben nicht – für
- * Dialoge mit aufwendiger Auswahl (etwa „Sicherung abgleichen“); `klasse`
- * ergänzt die Klassen des Dialogs.
+ * Dialoge mit aufwendiger Auswahl oder längeren Eingaben (etwa „Sicherung
+ * abgleichen“, Eintragsdialog, Import-Vorschau); Escape und die Knöpfe
+ * schließen sie weiter. `klasse` ergänzt die Klassen des Dialogs.
  */
 export function Modal({
   titel,

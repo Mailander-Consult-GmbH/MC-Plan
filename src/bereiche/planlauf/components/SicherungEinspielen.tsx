@@ -124,9 +124,17 @@ export function SicherungEinspielenDialog({
       return;
     }
     // „Angemeldet als“ kommt nur auf ausdrücklichen Wunsch aus der Sicherung –
-    // dann für alle Bereiche (gemeinsame Anmeldung)
+    // dann für alle Bereiche (gemeinsame Anmeldung), samt den Kontaktdaten der
+    // Person aus der Sicherung (ohne welche leer)
     const mitName = fremderName && nameUebernehmen;
-    if (mitName) benutzerAendern({ name: daten.bearbeiter.name });
+    if (mitName) {
+      benutzerAendern({
+        name: daten.bearbeiter.name,
+        email: daten.bearbeiter.email ?? '',
+        telefon: daten.bearbeiter.telefon ?? '',
+        anschrift: daten.bearbeiter.anschrift ?? '',
+      });
+    }
     ersetzeDaten(mitName ? daten : { ...daten, bearbeiter: data.bearbeiter });
     toast(
       `Sicherung eingespielt – ${anzahl(daten.projects.length, 'Projekt', 'Projekte')}, ${anzahl(

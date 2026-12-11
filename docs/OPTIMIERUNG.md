@@ -209,6 +209,70 @@ Stand: 12.11.2026, nach dem Entfernen der Bereiche Leistungsnachweise und Contro
 >   zurückgesetzt (siehe `CLAUDE.md`, „Mitgelieferte Stammdaten geändert“).
 > * **Pflichtenheft:** Ausgaben vor Fassung 20 lassen sich nicht zurücknehmen; die erste neue
 >   Ausgabe meldet die Anlagen der Workflows einmal als geändert (neu: Tabelle der Schritte).
+>
+> **Nachtrag – Zweite Bewertung umgesetzt (10.12.2026).** Umgesetzt sind die Antworten auf das
+> Formular Fassung 3 der zweiten Bewertung samt Klärung, wieder nur im Planlaufmanagement – nach der
+> Leitlinie des Anwenders „Lieber simpel und gut“:
+>
+> * **Basisplan und Terminnachweis:** Der Basisplan beginnt am Eingang Soll, auch wenn der Lauf
+>   erst danach angelegt wurde; ein erstmals nachgetragenes Eingang Soll legt ihn bei offenem
+>   ersten Schritt dorthin, jede spätere Änderung bleibt der Posten „Eingang Soll gegenüber dem
+>   Basisplan verschoben“ (FE-20; VF-1 nach der Klärung: der Basisplan bleibt beim ursprünglichen
+>   Eingang Soll). Ein herausgelöster Plan rechnet ab seinem eigenen Eingang Soll (GF-7), die
+>   Chronik zeigt Übernommenes nur einmal (FE-19). „Kalender geändert“ zählt zum Auftraggeber
+>   (OP-2, FE-16, GF-4 – die Festlegung vom 08.12.2026, „keiner Seite“, gilt nicht mehr),
+>   „Basis neu festlegen …“ zeigt vorher die Wirkung und speichert ohne Wirkung nichts (FE-3,
+>   GF-3), „geplantes Ende nicht berechenbar“ (FE-17), Kopf des PDF-Nachweises in Ortszeit (FE-18),
+>   Firma hinter dem Namen (OP-10), als Ursache der Nacharbeit nur die vier Seiten (OP-30).
+> * **Planlauf und Planliste:** „Workflow ändern …“ und „Auf aktuelle Fassung umstellen …“ starten
+>   einfach neu, mit altem Start und Eingang Soll; der Verzug wird im Terminnachweis zugeordnet
+>   (VF-2, FE-1, FE-15 – GF-2a ist damit überholt, die Mehrdauer geht im Basisplan des neuen Laufs
+>   auf, GF-2b). Neuer Index nach ersatzlosem Abbruch (OP-15), „Planläufe abbrechen …“ für die
+>   Auswahl (NF-3), „Maßnahmen“ und Projektnummer im Planlaufkopf (NF-4, OP-20 nach der Rückfrage
+>   mit Screenshot), Planlisten-Import mit den Änderungen zuerst (OP-1), unbekanntes Gewerk im
+>   Funktionen-Import (OP-14), Funktionswahl mit Suche an allen Stellen (OP-11), kein Schließen
+>   durch Klick daneben (FE-7), Wortlaut der Meldungen (OP-13).
+> * **Übersicht, Fristen, Export:** Terminrechner mit den Feiertagen späterer Jahre und dem
+>   Zielschritt im Hinweis (FE-4, OP-33), „Meine To-Dos“ nach der Regel von „Erinnern“ (FE-9),
+>   Kurzmeldungen nach ihrer Länge (FE-11), überall „Demnächst fällig“ (RB-3), Kacheln der
+>   Übersicht rollen zur Karte (RB-4), „Erinnern …“ gesperrt bei nur eigenen Schritten (OP-4),
+>   eine vorbereitete Versandmail wird nicht noch einmal vorgeschlagen (OP-6), „Für dieses Projekt
+>   anpassen …“ im Projekt (OP-12), „Soll vorgeben …“ für mehrere Schritte (NF-1), Freigabe-Nr. in
+>   der Kurzfassung (NF-2), Terminmatrix als vierter Umfang des Exports, nur Excel (NF-14), kein
+>   Projektstatus mehr – „Archivieren“ genügt, die Projektsteuerung behält ihren (GF-5).
+> * **Pflichtenheft, Vorlagen, „Angemeldet als“:** „Freigabe erteilt“ nennt den Tag der Freigabe,
+>   `{{freigabe.datum}}`, der Satz zur Bauausführung bleibt (FE-12, GF-6b); Übergabeweg im Fahrweg
+>   innerhalb des Eplass-Systems (FE-13, GF-6a) und Satz zur Zählweise (NF-7), beides nur in neuen
+>   Pflichtenheften; Änderungsindex ohne Kapitelnummern, eine geänderte Reihenfolge zählt (RB-1,
+>   FE-6); Prüfliste nach Wirkung (OP-8); keine neue Ausgabe ohne Eintrag im Änderungsindex – in der
+>   eigenen Variante des Anwenders: ohne Änderung druckt KaPlan die bisherige Ausgabe (FE-14);
+>   Kontaktdaten unter „Angemeldet als“ für das Kapitel Planlaufmanagement (FE-8).
+> * **Entscheidungen der Umsetzung** nach der Leitlinie, nicht vom Anwender (E-1 bis E-5, ihm
+>   vorzulegen): Wieder bündeln lässt das Eingang Soll des Verzeichnisses stehen, wenn der Plan
+>   keines hat; der Ausgabedialog sperrt den Hauptknopf bei Änderungen ohne gewählten Eintrag;
+>   Kontaktfelder in „Angemeldet als“ nur im Planlaufmanagement; der Fokus bleibt nach „Zu
+>   „Angemeldet als““ in der Prüfliste; der Leerzustand des Terminrechners nennt den Zielschritt.
+>   Die Prüfung der Zusammenführung hat Kleinigkeiten berichtigt (A-1, A-3, A-4, B-1 bis B-3, C-1
+>   bis C-3, D-1, D-2).
+>
+> **Nicht eingearbeitet** auf Wunsch: FE-2, FE-5, FE-10, OP-3, OP-5, OP-7, OP-9, OP-16 bis OP-19,
+> OP-21 bis OP-29, OP-31, OP-32, OP-34 bis OP-37, NF-5, NF-6, NF-8 bis NF-12; GF-1 („selten“ –
+> Hilfsgewerke oder die Person am Schritt genügen). **Später:** RB-2, OP-38, NF-13.
+>
+> Fassungen: `DATEN_VERSION` 21 (Basispläne mit Eingang Soll vor dem Start nachgerechnet, Text von
+> „Freigabe erteilt“, wo er unverändert ist, Projektstatus entfernt), `STAMMDATEN_VERSION` 8 und
+> `REGISTER_VERSION` 5 unverändert. Die Liste unten ist nicht neu durchgesehen. Offen bleibt:
+>
+> * **A-2:** Ein verlegter Basisplan (herausgelöster Plan, nachgetragenes Eingang Soll, Umstellung
+>   auf Fassung 21) rechnet sein Ende mit den heutigen freien Tagen nach, statt es um die
+>   Arbeitstage zu verschieben – beides ist eine Näherung, weil der Kalender von damals nicht
+>   gespeichert ist; gebaut ist das Nachrechnen, ein Wechsel ist eine Entscheidung des Anwenders.
+> * **O-1** (schon vorher so): Im Exportdialog bricht die Liste der Einträge bei 400 px unschön um –
+>   der Zusatz „läuft im Verzeichnis mit“ steht gequetscht neben der Nummer.
+> * **Probe:** Das Zusammenspiel von Basisplan ab Eingang Soll und Neustart – übernommener Eingang
+>   anstehender Schritte, `recalcRun` mit dem Eingang Soll des Laufs neben `basisNachtragen` und
+>   `herausgeloesterPlan` – ist nur im Code geprüft, nicht mit einer Probe auf dem
+>   zusammengeführten Stand.
 
 Diese Liste beantwortet die Frage: **Wo lösen Planlaufmanagement, Baubetriebsplanung und
 Projektsteuerung dasselbe unterschiedlich – in der Funktion, im Wortlaut, in der Optik oder im

@@ -8,8 +8,11 @@
  * Index ab: Es gilt fortan für den Eintrag und bestimmt den Termin des ersten
  * Schritts und den Basisplan des neuen Laufs.
  *
- * Steht im Kopf des Planlaufs („Planlauf abbrechen“) und hinter „Stattdessen
- * ersatzlos abbrechen …“ in den Rückfragen zum Löschen (PlanlisteAktionen.tsx).
+ * Steht im Kopf des Planlaufs („Planlauf abbrechen“), im Eintragsdialog
+ * („Planlauf abbrechen …“) und hinter „Stattdessen ersatzlos abbrechen …“ in
+ * den Rückfragen zum Löschen (PlanlisteAktionen.tsx). Mehrere Läufe zugleich
+ * bricht „Planläufe abbrechen …“ in der Planliste ersatzlos ab
+ * (`LaeufeAbbrechenDialog`).
  */
 import { useState } from 'react';
 import { type AbbruchArt, type ID, type PlanDocument, type PlanRun } from '../domain/types';

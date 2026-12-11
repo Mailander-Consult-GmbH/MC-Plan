@@ -12,7 +12,8 @@
  *
  * Mehrfachauswahl: Die Kästchen-Spalte wählt Einträge für die Sammelaktionen
  * (Planpaket zuweisen, neues Planpaket, Planverzeichnis zuordnen,
- * Gewerk/Planungsphase, Eingang Soll, neuer Index, Workflow ändern, Löschen;
+ * Gewerk/Planungsphase, Eingang Soll, neuer Index, Workflow ändern, Planläufe
+ * abbrechen, Löschen;
  * PlanlisteAktionen.tsx). Das
  * Kästchen eines Planverzeichnisses steht für das Verzeichnis samt seinen
  * Plänen („teilweise“, wenn die Auswahl davon abweicht); Planpaket, „Ohne
@@ -31,7 +32,9 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   abbruchHinweis,
   belegtEintrag,
+  ersatzlosAbgebrochenerLauf,
   ersetztHinweis,
+  ersterSchrittOffen,
   gewerkeFuerProjekt,
   gewerkWieInListe,
   laufUeberfuehrt,
@@ -82,6 +85,7 @@ import {
   EingangSollDialog,
   EintraegeAendernDialog,
   EintraegeLoeschenDialog,
+  LaeufeAbbrechenDialog,
   NeuerIndexSammelDialog,
   PaketZuweisenDialog,
   VerzeichnisZuordnenDialog,
@@ -117,7 +121,16 @@ type SortFeld = 'lfd' | 'kind' | 'nummer' | 'titel' | 'gewerk' | 'parent' | 'ein
 const OHNE_PAKET = '__ohne-paket__';
 
 type Kaestchenzustand = 'an' | 'aus' | 'teilweise';
-type Sammelaktion = 'paket' | 'neues-paket' | 'verzeichnis' | 'aendern' | 'eingang' | 'index' | 'workflow' | 'loeschen';
+type Sammelaktion =
+  | 'paket'
+  | 'neues-paket'
+  | 'verzeichnis'
+  | 'aendern'
+  | 'eingang'
+  | 'index'
+  | 'workflow'
+  | 'abbrechen'
+  | 'loeschen';
 
 /**
  * Maßgeblicher Planlauf eines Eintrags: der aktuelle (istAktuellerLauf –
@@ -717,7 +730,9 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
       <Card>
         <CardHeader
           titel="Planliste"
-          sub={`${anzahl('paket')} Planpakete · ${anzahl('plan')} Pläne · ${anzahl('verzeichnis')} Planverzeichnisse${
+          sub={`${anzahl('paket')} ${anzahl('paket') === 1 ? 'Planpaket' : 'Planpakete'} · ${anzahl('plan')} ${
+            anzahl('plan') === 1 ? 'Plan' : 'Pläne'
+          } · ${anzahl('verzeichnis')} ${anzahl('verzeichnis') === 1 ? 'Planverzeichnis' : 'Planverzeichnisse'}${
             anzahlEingang > 0 ? ` · ${anzahlEingang} vor dem Eingang beim PLM` : ''
           }${
             mehrfachCodierungen > 0
@@ -776,6 +791,13 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
               onClick={() => setSammel({ aktion: 'workflow', ids: gewaehlt })}
             >
               <Icon name="kette" size={13} /> Workflow ändern …
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline"
+              onClick={() => setSammel({ aktion: 'abbrechen', ids: gewaehlt })}
+            >
+              <Icon name="schliessen" size={13} /> Planläufe abbrechen …
             </button>
             <button
               type="button"
@@ -929,6 +951,9 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
           onFertig={() => setAuswahl([])}
         />
       ) : null}
+      {sammel?.aktion === 'abbrechen' ? (
+        <LaeufeAbbrechenDialog ids={sammel.ids} onClose={() => setSammel(null)} onFertig={() => setAuswahl([])} />
+      ) : null}
       {sammel?.aktion === 'loeschen' ? (
         <EintraegeLoeschenDialog ids={sammel.ids} onClose={() => setSammel(null)} onFertig={() => setAuswahl([])} />
       ) : null}
@@ -979,11 +1004,13 @@ function mitlaufHinweis(run: PlanRun | undefined): string {
  * Status (läuft, abgeschlossen, abgebrochen) mit „Planlauf öffnen“ und – beim
  * aktuellen eigenen Lauf – „Neuer Index …“ bzw. „Neue Ausgabe …“
  * (NeuerIndexDialog; was im Dialog sonst geändert ist, gilt mit dem neuen
- * Index). Ist der Index im Dialog geändert, fragt „Speichern“ erst nach
+ * Index), beim laufenden dazu „Planlauf abbrechen …“ (AbbruchDialog wie im
+ * Planlauf). Ist der Index im Dialog geändert, fragt „Speichern“ erst nach
  * (IndexFrage): „Nur berichtigen“ zieht Name und Index des Laufs nach
  * (eintragBerichtigen), „Neuer Index – neuer Planlauf …“ öffnet den
- * NeuerIndexDialog. Ab dem zweiten Indexstand listet er alle Planläufe des
- * Eintrags (IndexStaende).
+ * NeuerIndexDialog – ebenso nach einem ersatzlosen Abbruch (dann startet ein
+ * neuer Planlauf wie im Planlisten-Import, `ersatzlosAbgebrochenerLauf`). Ab
+ * dem zweiten Indexstand listet er alle Planläufe des Eintrags (IndexStaende).
  *
  * Neuer Eintrag: Vorgewählt ist der zuletzt im Projekt verwendete Workflow,
  * Projektvarianten stehen zuerst (workflowAuswahl.ts). Platzhalter der
@@ -1286,9 +1313,17 @@ export function PlanDialog({
     doc && eigenerLauf && istAktuellerLauf(eigenerLauf) && hatEigenenPlanlauf(doc, data.documents)
       ? eigenerLauf
       : undefined;
+  /**
+   * Lauf, für den ein geänderter Index nachfragt: der aktuelle eigene oder – wie im
+   * Planlisten-Import – der ersatzlos abgebrochene eines Eintrags ohne aktuellen Lauf;
+   * „Neuer Index – neuer Planlauf …“ startet dann einen neuen Planlauf.
+   */
+  const frageLauf =
+    indexLauf ??
+    (doc && hatEigenenPlanlauf(doc, data.documents) ? ersatzlosAbgebrochenerLauf(doc.id, data.runs) : undefined);
   const worte = indexWorte(doc ?? form);
-  /** Der Index des Eintrags ist im Dialog geändert, und er hat einen aktuellen eigenen Lauf – Rückfrage beim Speichern. */
-  const indexGeaendert = Boolean(doc && indexLauf && texte.index !== (doc.index ?? '').trim());
+  /** Der Index des Eintrags ist im Dialog geändert, und er hat einen solchen Lauf – Rückfrage beim Speichern. */
+  const indexGeaendert = Boolean(doc && frageLauf && texte.index !== (doc.index ?? '').trim());
   /** Rückfrage „Index geändert“: nur berichtigen oder neuer Index mit neuem Planlauf. */
   const [indexFrage, setIndexFrage] = useState(false);
 
@@ -1312,8 +1347,9 @@ export function PlanDialog({
 
   /**
    * Speichert den Eintrag. Ist sein Index geändert und hat er einen aktuellen
-   * eigenen Lauf, fragt der Dialog erst nach (indexFrage); „Nur berichtigen“
-   * speichert dann mit `berichtigen` – Name und Index des Laufs gehen mit.
+   * eigenen bzw. ersatzlos abgebrochenen Lauf, fragt der Dialog erst nach
+   * (indexFrage); „Nur berichtigen“ speichert dann mit `berichtigen` – Name und
+   * Index eines aktuellen Laufs gehen mit, ein abgebrochener bleibt.
    */
   const speichern = (berichtigen = false) => {
     if (!texte.titel) {
@@ -1336,7 +1372,7 @@ export function PlanDialog({
         const zustaendigkeit = eintragAendern(doc.id, werte);
         toast(
           mitZustaendigkeitsText(
-            berichtigen
+            berichtigen && indexLauf
               ? `Eintrag aktualisiert – ${worte.label} des Planlaufs berichtigt (${texte.index || 'ohne'}).`
               : 'Eintrag aktualisiert.',
             zustaendigkeit,
@@ -1402,7 +1438,7 @@ export function PlanDialog({
           werte.eigenerLauf ? 'der Plan behält seinen eigenen Planlauf' : 'der Plan läuft darin mit'
         }`
       : 'Eintrag angelegt und Planlauf gestartet';
-    toast(ohne.anzahl > 0 ? `${gestartet} – ${ohne.anzahl} Schritt(e) noch ohne Person.` : `${gestartet}.`);
+    toast(ohne.anzahl > 0 ? `${gestartet} – ${ohne.anzahl === 1 ? '1 Schritt' : `${ohne.anzahl} Schritte`} noch ohne Person.` : `${gestartet}.`);
     fertig(werte.parentId, runId);
   };
 
@@ -1437,6 +1473,12 @@ export function PlanDialog({
                 {worte.neu} …
               </button>
             ) : null}
+            {/* Derselbe Abbruchdialog wie im Planlauf (ersatzlos oder mit neuem Index) */}
+            {indexLauf?.status === 'laufend' ? (
+              <button type="button" className="btn btn-sm btn-outline" onClick={() => setAbbruchId(indexLauf.id)}>
+                Planlauf abbrechen …
+              </button>
+            ) : null}
             {oeffnenKnopf(eigenerLauf)}
           </span>
         </div>
@@ -1454,6 +1496,7 @@ export function PlanDialog({
         }
         wide={braucheLauf}
         onClose={() => schliessen()}
+        klickDanebenSchliesst={false}
         footer={
           <>
             {doc ? (
@@ -1559,7 +1602,7 @@ export function PlanDialog({
             <Field
               label={INDEX_LABEL[form.kind]}
               hint={
-                indexLauf
+                frageLauf
                   ? 'eine Änderung fragt beim Speichern: nur berichtigen oder neuer Planlauf'
                   : 'bleibt leer, solange nichts vergeben ist'
               }
@@ -1601,7 +1644,10 @@ export function PlanDialog({
               label="Eingang Soll"
               hint={
                 laeuftMit && !verzeichnisOhneLauf
-                  ? 'Der Plan läuft im Planlauf seines Verzeichnisses mit – maßgeblich ist das Eingang Soll des Verzeichnisses.'
+                  ? // Beim Herauslösen gilt das Datum des Plans nur, solange der Eingang offen ist (herausgeloesterPlan)
+                    `Der Plan läuft im Planlauf seines Verzeichnisses mit – maßgeblich ist das Eingang Soll des Verzeichnisses.${
+                      elternLauf && ersterSchrittOffen(elternLauf) ? ' Das hier eingetragene Datum gilt, wenn der Plan herausgelöst wird.' : ''
+                    }`
                   : 'Soll-Termin des ersten Schritts (bei „Eingang PLM“ die Übergabe durch den Planer), solange er im ersten Durchlauf ist. Alle weiteren Fristen zählen ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts.'
               }
             >
@@ -1686,7 +1732,7 @@ export function PlanDialog({
           ) : verzeichnisEinzeln ? (
             <Callout icon="i">
               Die Pläne dieses Verzeichnisses durchlaufen den Planlauf einzeln; das Verzeichnis selbst ordnet sie
-              nur. Den Planlauf eines Plans startest du über den Plan.
+              nur. Den Planlauf eines Plans starten Sie über den Plan.
             </Callout>
           ) : doc ? null : (
             laufStand
@@ -1706,9 +1752,9 @@ export function PlanDialog({
         </div>
       </Modal>
 
-      {indexFrage && doc && indexLauf ? (
+      {indexFrage && doc && frageLauf ? (
         <IndexFrage
-          run={indexLauf}
+          run={frageLauf}
           doc={doc}
           eintrag={texte}
           onClose={() => setIndexFrage(false)}
@@ -1723,9 +1769,9 @@ export function PlanDialog({
         />
       ) : null}
 
-      {neuerIndex && doc && indexLauf ? (
+      {neuerIndex && doc && frageLauf ? (
         <NeuerIndexDialog
-          run={indexLauf}
+          run={frageLauf}
           doc={doc}
           vorschlag={neuerIndex}
           eintrag={neuerIndex.eintrag}
@@ -1785,7 +1831,7 @@ export function PlanDialog({
       {nachtrag === 'aufteilen' && doc && buendelLauf ? (
         <ConfirmDialog
           titel="Alle Pläne einzeln weiterführen?"
-          text={`${ohneEigenenLauf === 1 ? 'Ein Plan erhält' : `${ohneEigenenLauf} Pläne erhalten`} einen eigenen Planlauf mit dem Stand von „${buendelLauf.name}“. Der gebündelte Lauf endet, das Verzeichnis ordnet die Pläne danach nur noch. Das lässt sich nicht rückgängig machen.`}
+          text={`${ohneEigenenLauf === 1 ? 'Ein Plan erhält' : `${ohneEigenenLauf} Pläne erhalten`} einen eigenen Planlauf mit dem Stand von „${buendelLauf.name}“. Der gebündelte Lauf endet, das Verzeichnis ordnet die Pläne danach nur noch.`}
           bestaetigenLabel="Einzeln weiterführen"
           onConfirm={() => {
             const anzahl = verzeichnisAufteilen(doc.id);

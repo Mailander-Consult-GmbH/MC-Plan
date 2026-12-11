@@ -47,6 +47,21 @@ export function feiertageMoBisFr(von: number, bis: number): ISODate[] {
     .filter((d) => !istWochenende(d));
 }
 
+/** Feiertage am Jahreswechsel (Monat-Tag) – eine Pause über Weihnachten und Neujahr enthält sie. */
+const AM_JAHRESWECHSEL = ['01-01', '01-06', '12-25', '12-26'];
+
+/**
+ * Hat ein Projekt die Feiertage eines Jahres eingetragen? Maßgeblich ist, ob
+ * einer der Feiertage Baden-Württembergs von Montag bis Freitag außerhalb des
+ * Jahreswechsels unter seinen freien Tagen steht: Eine Pause über den
+ * Jahreswechsel (etwa 21.12.–05.01.) enthält Neujahr, ohne dass die übrigen
+ * Feiertage des Jahres eingetragen wären. Für den Hinweis
+ * `fehlendeFeiertagsjahre` und den Terminrechner (`terminrechnerFeiertage`).
+ */
+export function feiertageEingetragen(eingetragen: ReadonlySet<ISODate>, jahr: number): boolean {
+  return feiertageMoBisFr(jahr, jahr).some((d) => !AM_JAHRESWECHSEL.includes(d.slice(5)) && eingetragen.has(d));
+}
+
 /**
  * Freie Tage eines neuen Projekts: die Feiertage Baden-Württembergs von
  * Montag bis Freitag im laufenden und in den zwei folgenden Jahren.
@@ -141,14 +156,15 @@ export function freieTageGliedern(feiertage: ISODate[], bezeichnungVon?: Record<
 }
 
 /**
- * Jahre (laufendes und nächstes), für die ein Projekt keinen einzigen
- * Feiertag Baden-Württembergs eingetragen hat – Grundlage des Hinweises in
- * den Projekteinstellungen und in der Übersicht.
+ * Jahre (laufendes und nächstes), für die ein Projekt die Feiertage
+ * Baden-Württembergs nicht eingetragen hat (`feiertageEingetragen` – eine
+ * Pause über den Jahreswechsel zählt nicht) – Grundlage des Hinweises in den
+ * Projekteinstellungen und in der Übersicht.
  */
 export function fehlendeFeiertagsjahre(project: Pick<Project, 'settings'>, heute: ISODate): number[] {
   const eingetragen = new Set(project.settings.feiertage);
   const jahr = jahrVon(heute);
-  return [jahr, jahr + 1].filter((j) => !feiertageMoBisFr(j, j).some((d) => eingetragen.has(d)));
+  return [jahr, jahr + 1].filter((j) => !feiertageEingetragen(eingetragen, j));
 }
 
 /** Ein offener Schritt, dessen Soll sich mit geänderten freien Tagen verschiebt. */

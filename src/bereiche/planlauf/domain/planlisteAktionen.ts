@@ -12,14 +12,15 @@
  *   Eintragsdialog: Ein Plan mit eigenem aktuellem Planlauf behält ihn, er
  *   folgt dem Planpaket des Verzeichnisses (`verzeichnisStand`).
  * * „Neuer Index …“ und „Workflow ändern …“ laufen über die Store-Aktionen
- *   `neuerIndexStarten` bzw. `planlaufNeuStarten` je Eintrag; welche Einträge
- *   dafür in Frage kommen, sagen `indexStand` und `neustartStand`,
- *   den nächsten Index schlägt `naechsterIndex` vor.
+ *   `neuerIndexStarten` bzw. `planlaufNeuStarten` je Eintrag, „Planläufe
+ *   abbrechen …“ über `laeufeAbbrechen` für alle; welche Einträge dafür in
+ *   Frage kommen, sagen `indexStand` und `neustartStand`, den nächsten Index
+ *   schlägt `naechsterIndex` vor.
  *
  * Wer danach offene Schritte übernimmt, sagt `domain/zustaendigkeitsMeldung.ts`.
  */
 import { addDays } from '../../../shared/dates';
-import { istErledigt, verfolgen } from './ablauf';
+import { ersterSchrittOffen } from './engine';
 import {
   hatEigenenPlanlauf,
   istAktuellerLauf,
@@ -42,22 +43,6 @@ export function gewaehlteEintraege(daten: AppData, ids: readonly ID[]): PlanDocu
 /** Der aktuelle eigene Planlauf eines Eintrags – mitlaufende Pläne haben keinen (`aktuellerEigenerLauf`). */
 const eigenerLauf = (daten: AppData, doc: PlanDocument): PlanRun | undefined =>
   aktuellerEigenerLauf(doc, daten.documents, daten.runs);
-
-/**
- * Der erste Schritt des Laufs ist noch offen: Ein Schritt am Anfang des
- * Verlaufs im ersten Durchlauf ist weder erledigt noch übersprungen – nur dann
- * bestimmt das Eingang Soll seinen Termin (siehe `recalcSollDaten`).
- */
-export function ersterSchrittOffen(run: Pick<PlanRun, 'steps'>): boolean {
-  const verlauf = verfolgen(run.steps);
-  return verlauf.schritte.some(
-    (s) =>
-      (verlauf.vorgaenger.get(s.id) ?? []).length === 0 &&
-      (s.durchlauf ?? 1) <= 1 &&
-      (s.blockDurchgang ?? 1) <= 1 &&
-      !istErledigt(s),
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /* Eingang Soll                                                        */
@@ -217,7 +202,10 @@ export function indexStand(
   return { moeglich, ohneLauf };
 }
 
-/** Gewählte Einträge mit laufendem eigenem Planlauf – nur er lässt sich neu starten; die übrigen getrennt. */
+/**
+ * Gewählte Einträge mit laufendem eigenem Planlauf – nur er lässt sich neu starten
+ * („Workflow ändern …“) bzw. abbrechen („Planläufe abbrechen …“); die übrigen getrennt.
+ */
 export function neustartStand(
   daten: AppData,
   ids: readonly ID[],

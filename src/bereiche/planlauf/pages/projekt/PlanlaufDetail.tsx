@@ -1,6 +1,8 @@
 /**
  * Detailansicht eines Planlaufs: Kopf mit Fortschritt, voraussichtlicher
- * Freigabe (nachweis.freigabeVon), voraussichtlichem Ende und Verzug; der Verlauf (domain/ablauf.ts) mit parallelen Blöcken als Gruppe,
+ * Freigabe (nachweis.freigabeVon), voraussichtlichem Ende und Verzug, darunter
+ * – wenn gefüllt – die Bemerkung des Eintrags als „Maßnahmen“ (wie im Bericht);
+ * der Verlauf (domain/ablauf.ts) mit parallelen Blöcken als Gruppe,
  * je Schritt Eingang, Frist, Soll, Ist, Verzug, Seite, Erinnerungen und frühere
  * Durchläufe; Aktionen an jedem anstehenden Schritt; Wieder öffnen,
  * Schritt anpassen bzw. einfügen; Terminnachweis und Protokoll. Die Karte
@@ -24,12 +26,15 @@ import {
   erledigteUebernehmen,
   fortschritt,
   funktionenFuerGewerk,
+  istErsterSchritt,
   kontaktFuerRolleUndGewerk,
   kontaktName,
   laufSchritteAusVorlage,
   massgeblicheAntwort,
   neueLaufFelder,
   nichtImPfad,
+  rolleDesGewerks,
+  rolleFuerSchritt,
   seiteFuerSchritt,
   verlaufDerKette,
   vorlagenSchritte,
@@ -121,7 +126,7 @@ import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDi
 import { AbbruchDialog } from '../../components/AbbruchDialog';
 import { NeuerIndexDialog, indexWorte } from '../../components/NeuerIndexDialog';
 import { IndexStaende } from '../../components/IndexStaende';
-import { LaufLoeschenDialog } from '../../components/PlanlisteAktionen';
+import { LaufLoeschenDialog, VERZUG_NACH_NEUSTART } from '../../components/PlanlisteAktionen';
 import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../../domain/zustaendigkeitsMeldung';
 import { PlanDialog } from './Plaene';
 import { EmailDialog } from '../../components/EmailDialog';
@@ -133,6 +138,8 @@ import { TerminnachweisKarte } from '../../components/Terminnachweis';
 import { ProtokollKarte } from '../../components/Protokoll';
 import { Icon } from '../../../../shared/icons';
 import { fokusInListeHalten } from '../../../../shared/fokus';
+import { FunktionsAuswahl, type FunktionsWahl } from '../../components/FunktionsAuswahl';
+import { artVon, gewerkRang } from '../../../../gemeinsam/funktionskatalog';
 import '../../components/planlauf.css';
 
 /**
@@ -673,6 +680,8 @@ export function PlanlaufDetail({
 
   const gv = nw.gesamtverzug;
   const anzeigeIndex = istAktuellerLauf(run) ? doc?.index : run.index;
+  // Die Bemerkung des Eintrags – im Bericht die Spalte „Maßnahmen“; geändert wird sie im Eintragsdialog
+  const massnahmen = (doc?.bemerkung ?? '').trim();
   const ende =
     run.status === 'abgebrochen'
       ? { label: 'Abgebrochen am', wert: formatDate(run.abbruchDatum) }
@@ -856,7 +865,13 @@ export function PlanlaufDetail({
           <Kennzahl
             label={ende.label}
             wert={ende.wert}
-            sub={nw.basisEnde ? `geplant ${formatDate(nw.basisEnde)}` : 'ohne Basisplan'}
+            sub={
+              nw.basisEnde
+                ? `geplant ${formatDate(nw.basisEnde)}`
+                : run.basis
+                  ? 'geplantes Ende nicht berechenbar'
+                  : 'ohne Basisplan'
+            }
           />
           <Kennzahl
             label="Verzug gegenüber Basis"
@@ -871,7 +886,7 @@ export function PlanlaufDetail({
             }
           />
         </div>
-        {abweichungen > 0 || run.bemerkung || vorherige.length > 0 || veraltet ? (
+        {abweichungen > 0 || run.bemerkung || massnahmen || vorherige.length > 0 || veraltet ? (
           <div className="card-pad" style={{ borderTop: '1px solid var(--separator)' }}>
             {veraltet && vorlage ? (
               <Callout icon="i">
@@ -888,9 +903,15 @@ export function PlanlaufDetail({
             ) : null}
             {abweichungen > 0 ? (
               <Callout ton="warn" icon="!">
-                {abweichungen} Schritt(e) weichen vom Standard-Workflow ab. Änderungen wirken nur in diesem
+                {abweichungen === 1 ? 'Ein Schritt weicht' : `${abweichungen} Schritte weichen`} vom Standard-Workflow ab. Änderungen wirken nur in diesem
                 Planlauf.
               </Callout>
+            ) : null}
+            {massnahmen ? (
+              <div className="mt-2.5 first:mt-0">
+                <div className="text-[12.5px] text-gedaempft">Maßnahmen</div>
+                <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{massnahmen}</div>
+              </div>
             ) : null}
             {run.bemerkung ? <p className="small muted" style={{ marginTop: 10 }}>{run.bemerkung}</p> : null}
             {vorherige.length > 0 ? (
@@ -1083,7 +1104,7 @@ export function PlanlaufDetail({
         )}
       </Card>
 
-      <TerminnachweisKarte project={project} run={run} doc={doc} nw={nw} />
+      <TerminnachweisKarte project={project} run={run} doc={doc} nw={nw} kontakte={kontakte} />
 
       <ProtokollKarte run={run} />
 
@@ -1147,7 +1168,7 @@ export function PlanlaufDetail({
       {nachtrag?.art === 'aufteilen' ? (
         <ConfirmDialog
           titel="Alle Pläne einzeln weiterführen?"
-          text={`${ohneEigenenLauf.length === 1 ? 'Ein Plan erhält' : `${ohneEigenenLauf.length} Pläne erhalten`} einen eigenen Planlauf mit dem Stand dieses Laufs. Dieser gebündelte Lauf endet, das Verzeichnis ordnet die Pläne danach nur noch. Das lässt sich nicht rückgängig machen.`}
+          text={`${ohneEigenenLauf.length === 1 ? 'Ein Plan erhält' : `${ohneEigenenLauf.length} Pläne erhalten`} einen eigenen Planlauf mit dem Stand dieses Laufs. Dieser gebündelte Lauf endet, das Verzeichnis ordnet die Pläne danach nur noch.`}
           bestaetigenLabel="Einzeln weiterführen"
           onConfirm={() => {
             const anzahl = verzeichnisAufteilen(run.documentId);
@@ -1457,7 +1478,9 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
  * Workflow eines laufenden Planlaufs ändern: Workflow wählen, seine Schritte
  * für diesen Lauf anpassen und von vorn beginnen – auf Wunsch mit den bereits
  * erledigten Schritten (gleiche Bezeichnung und Funktion, siehe
- * erledigteUebernehmen). Der bisherige Lauf endet als „neu gestartet“ und
+ * erledigteUebernehmen). Der neue Lauf behält den Start des bisherigen; das
+ * Feld „Eingang Soll“ ist mit dem des Eintrags vorbelegt und ändert ihn nur,
+ * wenn man es selbst ändert. Der bisherige Lauf endet als „neu gestartet“ und
  * bleibt zum Nachschlagen erhalten. Die Kurzmeldung nennt, wer im neuen Lauf
  * offene Schritte hat, wo sich das ändert (`zustaendigkeitNeuerLaeufe`).
  */
@@ -1490,12 +1513,9 @@ function NeustartDialog({
   /** Die Schritte wurden über „Individueller Workflow“ für den neuen Lauf angepasst. */
   const [angepasst, setAngepasst] = useState(false);
   const [uebernehmen, setUebernehmen] = useState(umstellen);
-  const [start, setStart] = useState(umstellen ? run.start : today());
   const [grund, setGrund] = useState(umstellen ? 'Auf die aktuelle Fassung des Workflows umgestellt' : '');
-  // Ein vergangenes Eingang Soll machte den neuen Lauf sofort überfällig – dann leer lassen
-  const [eingangSoll, setEingangSoll] = useState(
-    doc?.eingangSoll && (umstellen || doc.eingangSoll >= today()) ? doc.eingangSoll : '',
-  );
+  // Vorbelegt mit dem Eingang Soll des Eintrags – auch wenn es zurückliegt; nur eine Änderung von Hand gilt
+  const [eingangSoll, setEingangSoll] = useState(doc?.eingangSoll ?? '');
 
   const vorlage = vorlagen.find((t) => t.id === templateId);
   const fertig = run.steps.filter(istErledigt).length;
@@ -1530,7 +1550,6 @@ function NeustartDialog({
       templateId: vorlage?.id ?? null,
       templateName: name,
       steps: schritte,
-      start,
       grund,
       // Nur ein geändertes Eingang Soll wird am Eintrag nachgetragen
       eingangSoll: doc && eingangSoll !== (doc.eingangSoll ?? '') ? eingangSoll || null : undefined,
@@ -1564,7 +1583,7 @@ function NeustartDialog({
             ? `Der Planlauf beginnt mit dem gewählten Workflow neu; erledigte Schritte gleicher Bezeichnung und Funktion werden übernommen (${uebernommen} von ${fertig}) – ab dem ersten Schritt ohne Gegenstück geht es weiter.`
             : 'Der Planlauf beginnt von vorn – alle Schritte starten neu.'}{' '}
           Der bisherige Lauf mit Workflow „{run.templateName}“ ({fertig} von {run.steps.length} Schritten
-          abgeschlossen) bleibt zum Nachschlagen erhalten und ist über den neuen Planlauf erreichbar.
+          abgeschlossen) bleibt zum Nachschlagen erhalten und ist über den neuen Planlauf erreichbar. {VERZUG_NACH_NEUSTART}
         </Callout>
         <div className="form-grid">
           <Field label="Workflow" full hint={vorlage?.beschreibung}>
@@ -1580,24 +1599,19 @@ function NeustartDialog({
             hint="Entlang des neuen Ablaufs ab Beginn, solange der bisherige Lauf einen erledigten Schritt gleicher Bezeichnung und Funktion hat – mit Ist, Eingang, Antwort und Nachweis."
           >
             <label className="checkbox">
-              <input
-                type="checkbox"
-                checked={uebernehmen}
-                onChange={(e) => {
-                  setUebernehmen(e.target.checked);
-                  setStart(e.target.checked ? run.start : today());
-                }}
-              />
+              <input type="checkbox" checked={uebernehmen} onChange={(e) => setUebernehmen(e.target.checked)} />
               Erledigte Schritte übernehmen
             </label>
-          </Field>
-          <Field label="Start des Planlaufs">
-            <TextInput value={start} onChange={setStart} type="date" />
           </Field>
           {doc ? (
             <Field
               label="Eingang Soll"
-              hint="Soll-Termin des ersten Schritts; gilt für den Eintrag – leer: Termine ab dem Start"
+              hint={
+                // Beginnt der Lauf von vorn, machte ein zurückliegendes Datum den ersten Schritt sofort überfällig
+                eingangSoll && eingangSoll < today() && uebernommen === 0
+                  ? 'Das Datum liegt in der Vergangenheit – der erste Schritt wäre sofort überfällig.'
+                  : 'Soll-Termin des ersten Schritts; gilt für den Eintrag – leer: Termine ab dem Start'
+              }
             >
               <TextInput value={eingangSoll} onChange={setEingangSoll} type="date" />
             </Field>
@@ -1744,7 +1758,8 @@ type SchrittForm = {
  * Schritt anpassen (mit `stepId`) bzw. einfügen. Kein Statusfeld – der Status
  * ändert sich nur über Erledigt, Überspringen und Wieder öffnen. Das Ist ist
  * nur bei erledigten Schritten änderbar, der Eingang bei anstehenden und
- * erledigten. Ein Soll von Hand (freiwillig mit Grund) ist keine
+ * erledigten – außer beim offenen ersten Schritt, dessen Eingang Start und
+ * Eingang Soll folgt. Ein Soll von Hand (freiwillig mit Grund) ist keine
  * Abweichung. Beim Einfügen: Antworten einer Entscheidung („Ja“ weiter, „Nein“
  * zurück mit Nacharbeit), Hinweis hinter einem Versandschritt und E-Mail-Regeln
  * wie `uebergabeRegeln`. Alles in einem Schritt über `aenderungenAnwenden` bzw.
@@ -1848,11 +1863,26 @@ function SchrittDialog({
   // Wer die Funktion im Projekt ausfüllt – Grundlage der automatischen Zuordnung
   const gewerk = data.documents.find((d) => d.id === run.documentId)?.gewerk ?? '';
   const automatischId = kontaktFuerRolleUndGewerk(kontakte, rollen, form.roleName, gewerk);
-  // Auswahl: Funktionen des Gewerks und die übergreifenden, je Name einmal.
-  // Eine bereits gesetzte Funktion bleibt wählbar, auch wenn sie nicht passt.
+  // Auswahl mit Suche (FunktionsAuswahl): Funktionen des Gewerks und die übergreifenden, je Name einmal, nach
+  // Art gegliedert, mit den Gewerken, in denen es sie gibt. Eine bereits gesetzte Funktion bleibt wählbar, auch
+  // wenn sie nicht passt.
   const rollenNamen = [
     ...new Set([...funktionenFuerGewerk(rollen, gewerk), ...(form.roleName ? [form.roleName] : [])]),
   ];
+  const funktionsWahl: FunktionsWahl[] = rollenNamen.map((name) => {
+    const gleiche = rollen.filter((r) => r.name.trim().toLowerCase() === name.trim().toLowerCase());
+    const passende = gleiche.filter((r) => !gewerk.trim() || r.gewerk === null || rolleDesGewerks(r, gewerk));
+    const gewerke = [...new Set((passende.length > 0 ? passende : gleiche).map((r) => r.gewerk))].sort(
+      (a, b) => gewerkRang(a, data.gewerke) - gewerkRang(b, data.gewerke),
+    );
+    return {
+      wert: name,
+      name,
+      art: (rolleFuerSchritt(rollen, name, gewerk) ?? gleiche[0])?.art ?? artVon(name, null),
+      gewerke,
+      suche: [...new Set(gleiche.map((r) => r.kuerzel).filter(Boolean))].join(' '),
+    };
+  });
   const automatischKontakt = kontakte.find((c) => c.id === automatischId);
   const automatisch = automatischKontakt ? `${automatischKontakt.vorname} ${automatischKontakt.nachname}` : '';
 
@@ -1867,7 +1897,8 @@ function SchrittDialog({
     }));
 
   const erledigt = step ? istErledigt(step) : false;
-  const eingangAenderbar = Boolean(step?.eingangIst);
+  // Der Eingang des offenen ersten Schritts folgt Start und Eingang Soll (recalcSollDaten) – erst mit dem Erledigen ist er fest
+  const eingangAenderbar = Boolean(step?.eingangIst) && !(step && !erledigt && istErsterSchritt(step, verlauf));
   const wieder = step ? wiedereingang(step, verlauf, run.steps) : null;
   const eingangJetzt = form.eingangIst || step?.eingangIst || '';
   const istVorEingang = erledigt && Boolean(form.istDatum) && Boolean(eingangJetzt) && form.istDatum < eingangJetzt;
@@ -2125,11 +2156,12 @@ function SchrittDialog({
           />
         </Field>
         <Field label="Verantwortlicher" hint="Prüfer werden hier ergänzt (z.B. Erdungsprüfer)">
-          <Select
-            value={form.roleName}
-            onChange={rolleWechseln}
-            placeholder="– keine Funktion –"
-            options={rollenNamen.map((name) => ({ value: name, label: name }))}
+          <FunktionsAuswahl
+            aria-label="Verantwortlicher"
+            eintraege={funktionsWahl}
+            wert={form.roleName}
+            onWahl={rolleWechseln}
+            ohne="– keine Funktion –"
           />
         </Field>
         <Field label="Nachweis bei Abschluss" hint="wird beim Erledigen abgefragt">

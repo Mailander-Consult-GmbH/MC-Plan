@@ -3,7 +3,11 @@
  * Workflows und eigene) und – nur im Reiter „Workflows“ eines Projekts – dessen
  * Projektvarianten. Jede Karte zeigt den
  * Standardverlauf als Punktkette; „Öffnen“ führt in den grafischen
- * Workflow-Editor (components/WorkflowEditor.tsx), „Drucken / PDF …“ in den
+ * Workflow-Editor (components/WorkflowEditor.tsx). Im Projekt heißt der Knopf an
+ * einem projektübergreifenden Workflow „Für dieses Projekt anpassen …“: Er
+ * öffnet eine Kopie, die beim Speichern zur Projektvariante wird –
+ * projektübergreifend bearbeitet (und gelöscht) wird nur über den Menüpunkt
+ * „Workflows“ der Seitenleiste. „Drucken / PDF …“ führt in den
  * Druckdialog (components/WorkflowDruck.tsx). Ändert das Speichern die
  * E-Mail-Regeln eines Workflows, aus dem Planläufe laufen, fragt die Seite, ob
  * diese die neuen Regeln übernehmen (`mailRegelnInLaeufeUebernehmen`).
@@ -28,7 +32,13 @@ import type { WorkflowDruck } from '../domain/workflowDruck';
 export function Workflows({ projectId }: { projectId?: string }) {
   const { data, addTemplate, updateTemplate, deleteTemplate, mailRegelnInLaeufeUebernehmen } = useStore();
   const toast = useToast();
-  const [editor, setEditor] = useState<{ template?: ProcessTemplate; steps: ProcessTemplateStep[] } | null>(null);
+  /**
+   * Offener Editor: `template` wird bearbeitet; ohne `template` entsteht ein neuer Workflow – mit `vorlage` die
+   * Kopie eines projektübergreifenden, die beim Speichern zur Projektvariante wird („Für dieses Projekt anpassen …“).
+   */
+  const [editor, setEditor] = useState<{ template?: ProcessTemplate; vorlage?: ProcessTemplate; steps: ProcessTemplateStep[] } | null>(
+    null,
+  );
   const [loeschen, setLoeschen] = useState<ProcessTemplate | null>(null);
   const [druck, setDruck] = useState<ProcessTemplate | null>(null);
   /** Nach dem Speichern geänderter E-Mail-Regeln: Rückfrage, ob laufende Planläufe sie übernehmen. */
@@ -78,9 +88,14 @@ export function Workflows({ projectId }: { projectId?: string }) {
   const karte = (t: ProcessTemplate) => {
     const z = ablaufZahlen(t.steps);
     const mitgeliefert = t.herkunft === 'standard' && t.projectId === null;
+    // Im Projekt wird ein projektübergreifender Workflow nicht bearbeitet, sondern als Kopie angepasst
+    // (neue IDs wie beim Duplizieren; „weiter mit“ und Antwortziele zeigen auf die Kopien)
+    const anpassen = projectId !== undefined && t.projectId === null;
+    const oeffnen = () =>
+      setEditor(anpassen ? { vorlage: t, steps: vorlagenSchritte(t, newId) } : { template: t, steps: t.steps });
     return (
-      // Die ganze Karte öffnet den Editor; per Tastatur über „Öffnen“
-      <div key={t.id} className="wf-liste-karte" onClick={() => setEditor({ template: t, steps: t.steps })}>
+      // Die ganze Karte öffnet den Editor; per Tastatur über „Öffnen“ bzw. „Für dieses Projekt anpassen …“
+      <div key={t.id} className="wf-liste-karte" onClick={oeffnen}>
         <div className="wf-liste-kopf">
           <span className="wf-typ-zeichen">
             <Icon name="kette" size={16} />
@@ -118,8 +133,8 @@ export function Workflows({ projectId }: { projectId?: string }) {
           </span>
         </div>
         <div className="wf-liste-fuss" onClick={(e) => e.stopPropagation()}>
-          <button type="button" className="btn btn-sm btn-primary" onClick={() => setEditor({ template: t, steps: t.steps })}>
-            <Icon name="bearbeiten" size={13} /> Öffnen
+          <button type="button" className="btn btn-sm btn-primary" onClick={oeffnen}>
+            <Icon name="bearbeiten" size={13} /> {anpassen ? 'Für dieses Projekt anpassen …' : 'Öffnen'}
           </button>
           <button type="button" className="btn btn-sm" onClick={() => duplizieren(t)}>
             <Icon name="kopieren" size={13} /> Duplizieren
@@ -128,7 +143,7 @@ export function Workflows({ projectId }: { projectId?: string }) {
             <Icon name="drucken" size={13} /> Drucken / PDF …
           </button>
           <span className="spacer" />
-          {!mitgeliefert ? (
+          {!mitgeliefert && !anpassen ? (
             <button
               type="button"
               className="btn-icon"
@@ -158,13 +173,14 @@ export function Workflows({ projectId }: { projectId?: string }) {
   );
 
   const offen = editor?.template;
+  const vorlage = editor?.vorlage;
   return (
     <div className="stack">
       <div className="row-between wrap">
         <p className="muted small" style={{ maxWidth: 680 }}>
           Ein Workflow legt die Schritte eines Planlaufs fest. Projektübergreifende Workflows sind in allen Projekten
-          wählbar; für Abweichungen in einem Projekt duplizieren Sie einen Workflow im Projekt als Projektvariante. Einzelne
-          Planläufe lassen sich beim Anlegen zusätzlich individuell anpassen.
+          wählbar; für Abweichungen in einem Projekt passen Sie einen Workflow dort mit „Für dieses Projekt anpassen …“
+          als Projektvariante an. Einzelne Planläufe lassen sich beim Anlegen zusätzlich individuell anpassen.
         </p>
         <button
           type="button"
@@ -186,21 +202,23 @@ export function Workflows({ projectId }: { projectId?: string }) {
             'Projektvarianten',
             'Nur in diesem Projekt wählbar',
             varianten,
-            'Duplizieren Sie hier einen Workflow, um eine Variante nur für dieses Projekt anzulegen.',
+            'Passen Sie einen projektübergreifenden Workflow mit „Für dieses Projekt anpassen …“ an, um eine Variante nur für dieses Projekt anzulegen.',
           )
         : null}
 
       {editor ? (
         <WorkflowEditor
-          titel={offen ? 'Workflow bearbeiten' : projectId ? 'Neue Projektvariante' : 'Neuer Workflow'}
+          titel={offen ? 'Workflow bearbeiten' : vorlage ? 'Für dieses Projekt anpassen' : projectId ? 'Neue Projektvariante' : 'Neuer Workflow'}
           untertitel={
             offen?.projectId
               ? `Projektvariante · ${projektName(offen.projectId)}`
               : offen
                 ? 'Projektübergreifend – in allen Projekten wählbar'
-                : projectId
-                  ? `Nur in diesem Projekt wählbar · ${projektName(projectId)}`
-                  : 'Projektübergreifend – in allen Projekten wählbar'
+                : vorlage && projectId
+                  ? `Kopie von „${vorlage.name}“ – wird beim Speichern zur Projektvariante · ${projektName(projectId)}`
+                  : projectId
+                    ? `Nur in diesem Projekt wählbar · ${projektName(projectId)}`
+                    : 'Projektübergreifend – in allen Projekten wählbar'
           }
           hinweis={
             offen && offen.projectId === null
@@ -213,8 +231,8 @@ export function Workflows({ projectId }: { projectId?: string }) {
           }
           steps={editor.steps}
           druck={offen ? druckKopf(offen) : { art: projectId ? `Projektvariante · ${projektName(projectId)}` : 'Projektübergreifender Workflow' }}
-          name={offen?.name ?? ''}
-          beschreibung={offen?.beschreibung ?? ''}
+          name={offen?.name ?? vorlage?.name ?? ''}
+          beschreibung={offen?.beschreibung ?? vorlage?.beschreibung ?? ''}
           rollen={rollen}
           speichernLabel="Speichern"
           onSpeichern={({ steps, name, beschreibung }) => {
@@ -226,7 +244,7 @@ export function Workflows({ projectId }: { projectId?: string }) {
               if (laeufe > 0) setRegelnFuer({ id: offen.id, name, laeufe });
             } else {
               addTemplate({ projectId: projectId ?? null, name, beschreibung, herkunft: 'manuell', steps });
-              toast('Workflow angelegt.');
+              toast(vorlage ? 'Projektvariante angelegt.' : 'Workflow angelegt.');
             }
             setEditor(null);
           }}

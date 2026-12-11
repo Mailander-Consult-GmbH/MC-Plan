@@ -10,13 +10,14 @@
  *
  * Projekte und Kontakte gleicht der Store nach jeder Änderung mit dem
  * Projektregister ab (`useRegisterAbgleich`, domain/register.ts) – solange der
- * gespeicherte Stand gelesen werden konnte. Der Name unter
- * „Angemeldet als“ kommt aus der gemeinsamen Anmeldung aller Bereiche
- * (`useBenutzerAbgleich`, src/gemeinsam/benutzer.ts); `bearbeiter` spiegelt ihn.
+ * gespeicherte Stand gelesen werden konnte. Name und Kontaktdaten unter
+ * „Angemeldet als“ kommen aus der gemeinsamen Anmeldung aller Bereiche
+ * (`useBenutzerAbgleich`, src/gemeinsam/benutzer.ts); `bearbeiter` spiegelt sie.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
+  ersatzlosAbgebrochenerLauf,
   laufUebernehmen,
   laufUeberfuehrt,
   planlaufName,
@@ -40,6 +41,7 @@ import {
   funktionAendern,
   funktionLoeschen,
   gewerkLoeschen,
+  herausgeloesterPlan,
   kontaktLoeschen,
   kontextFuer,
   laufAendern,
@@ -48,6 +50,7 @@ import {
   paketAnlegen,
   paketZuweisen,
   projektLoeschen,
+  sollVorgeben,
   standardFunktionAendern,
   type AbschlussErgebnis,
   type EintragsPatch,
@@ -71,6 +74,7 @@ import { registerPlanAnwenden, sichtFuerRegister } from '../domain/register';
 import { useRegisterAbgleich } from '../../../gemeinsam/useRegisterAbgleich';
 import { useFremdeAenderung } from '../../../gemeinsam/useFremdeAenderung';
 import { useBenutzerAbgleich } from '../../../gemeinsam/useBenutzerAbgleich';
+import type { Benutzer } from '../../../gemeinsam/benutzer';
 import { SPEICHER_SCHLUESSEL, ladeDaten, speichereDaten, type LadeZustand, type SpeicherZustand } from './storage';
 import { formatDate, today } from '../../../shared/dates';
 import { funktionsName, hatEigenenPlanlauf, istAktuellerLauf, laufAbgeloest, neuerIndexVon } from '../domain/types';
@@ -138,8 +142,9 @@ interface StoreValue {
   ) => void;
   /**
    * Vermerkt eine Ausgabe („Als PDF ausgeben“): heute, von der angemeldeten
-   * Person, mit den Einträgen für den Änderungsindex – auch ohne einen; der
-   * Stand des Pflichtenhefts gilt danach als ausgegeben.
+   * Person, mit den Einträgen für den Änderungsindex; der Stand des
+   * Pflichtenhefts gilt danach als ausgegeben. Die erste Ausgabe hat keine
+   * Einträge, jede weitere mindestens einen – ohne entsteht keine.
    */
   pflichtenheftAusgeben: (projectId: ID, aenderungen: { stelle: string; text: string }[]) => void;
   /**
@@ -269,6 +274,12 @@ interface StoreValue {
    * auf dem angezeigten Stand – Grundlage für Meldung und „E-Mail senden“).
    */
   schritteAbschliessen: (eintraege: SchrittAbschluss[]) => AbschlussErgebnis[];
+  /**
+   * „Soll vorgeben …“ der Fristenliste: ein Soll von Hand (freiwillig mit Grund)
+   * für mehrere offene Schritte in einem Schritt (`sollVorgeben`). Liefert die
+   * Zahl der geänderten Schritte.
+   */
+  schritteSollVorgeben: (schritte: { runId: ID; stepId: ID }[], datum: ISODate, grund: string) => number;
   /** Öffnet einen erledigten Schritt wieder (Korrektur bzw. erneute Bearbeitung ab `eingang`). */
   wiederOeffnen: (runId: ID, stepId: ID, modus?: WiederOeffnenArt, eingang?: ISODate) => Abschluss | null;
   /** Fügt einen Schritt in den laufenden Lauf ein (ID des neuen Schritts vorher erzeugen). */
@@ -286,10 +297,19 @@ interface StoreValue {
   /** Bricht einen Lauf mit Begründung ab; er bleibt im Projekt sichtbar. */
   abbrechenRun: (runId: ID, grund: string, art: AbbruchArt, neuerIndex: string | null) => void;
   /**
+   * Bricht mehrere laufende aktuelle Planläufe in einem Schritt ersatzlos ab –
+   * wie `abbrechenRun` mit der Art „ersatzlos“, mit demselben Grund für alle
+   * („Planläufe abbrechen …“ in der Planliste). Andere Läufe bleiben, wie sie
+   * sind. Liefert die Zahl der abgebrochenen Läufe.
+   */
+  laeufeAbbrechen: (runIds: ID[], grund: string) => number;
+  /**
    * Neuer Index bzw. neue Ausgabe für den aktuellen Lauf eines Eintrags – in
    * einem Schritt: Ein laufender Lauf endet als „abgebrochen“ (neuer Index), ein
    * abgeschlossener bleibt abgeschlossen mit seinem Ist und erhält den Vermerk
-   * „ersetzt durch …“ (Planänderung, `ersetztDurch`). Beide behalten das
+   * „ersetzt durch …“ (Planänderung, `ersetztDurch`); ein ersatzlos
+   * abgebrochener Lauf eines Eintrags ohne aktuellen Lauf
+   * (`ersatzlosAbgebrochenerLauf`) bleibt, wie er ist. Alle behalten das
    * bisherige Eingang Soll (`eingangSollFest`). Der Eintrag erhält den neuen
    * Index samt dessen Eingang Soll (null: Termine ab dem Start) und – mit
    * `eintrag` – weitere Stammdaten aus dem Eintragsdialog. Der neue Lauf beginnt
@@ -305,7 +325,9 @@ interface StoreValue {
    * Beginnt einen laufenden Planlauf mit einem (anderen) Workflow von vorn:
    * Der bisherige Lauf endet als „neu gestartet“ und bleibt zum Nachschlagen
    * erhalten, ein neuer Lauf mit den übergebenen Schritten tritt an seine
-   * Stelle. Ein übergebenes Eingang Soll gilt fortan für den Eintrag (es
+   * Stelle – stets mit dem Start des bisherigen, sein Basisplan mit dem Eingang
+   * Soll des Eintrags und den neuen Schritten (`mitBasis`). Das Eingang Soll des
+   * Eintrags bleibt; nur ein übergebenes gilt fortan für den Eintrag (es
    * bestimmt den Termin des ersten Schritts). Liefert die Kennung des neuen Laufs.
    */
   planlaufNeuStarten: (
@@ -314,7 +336,6 @@ interface StoreValue {
       templateId: ID | null;
       templateName: string;
       steps: RunStep[];
-      start: string;
       grund: string;
       eingangSoll?: string | null;
     },
@@ -419,14 +440,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setData((alt) => bestandAendern(alt, fn, { zeitpunkt, heute, protokoll: optionen.protokoll }, newId));
   }, []);
 
-  // Name aus der gemeinsamen Anmeldung – ohne Änderungsprotokoll
-  useBenutzerAbgleich(
-    data,
-    (d, b) => d.bearbeiter.name !== b.name,
-    (b) =>
-      mutate((d) => (d.bearbeiter.name === b.name ? d : { ...d, bearbeiter: { ...d.bearbeiter, name: b.name } }), {
-        protokoll: false,
-      }),
+  // Name und Kontaktdaten aus der gemeinsamen Anmeldung – ohne Änderungsprotokoll
+  const weichtVonAnmeldung = (d: AppData, b: Benutzer) =>
+    d.bearbeiter.name !== b.name ||
+    (d.bearbeiter.email ?? '') !== b.email ||
+    (d.bearbeiter.telefon ?? '') !== b.telefon ||
+    (d.bearbeiter.anschrift ?? '') !== b.anschrift;
+  useBenutzerAbgleich(data, weichtVonAnmeldung, (b) =>
+    mutate(
+      (d) =>
+        weichtVonAnmeldung(d, b)
+          ? { ...d, bearbeiter: { ...d.bearbeiter, name: b.name, email: b.email, telefon: b.telefon, anschrift: b.anschrift } }
+          : d,
+      { protokoll: false },
+    ),
   );
 
   // Projekte und Kontakte mit dem Projektregister abgleichen – solange der gespeicherte Stand gelesen werden konnte.
@@ -596,10 +623,12 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const p = d.projects.find((x) => x.id === projectId);
         if (!p?.pflichtenheft) return d;
         const ph = pflichtenheftAufbereiten(p.pflichtenheft);
+        // Nach der ersten braucht eine neue Ausgabe mindestens einen Eintrag im Änderungsindex – ohne
+        // bleibt es bei der bisherigen Ausgabe, und nichts wird vermerkt (auch nicht der Stand: die
+        // Änderungen werden wieder vorgeschlagen); ohne früheren Stand (ältere Pflichtenhefte) wird
+        // nur der Stand festgehalten
+        if (ph.ausgaben.length > 0 && ph.stand !== null && aenderungen.length === 0) return d;
         const stand = pflichtenheftStand(d, p, ph);
-        // Jede bestätigte Ausgabe wird vermerkt, auch ohne Einträge im Änderungsindex – sonst
-        // gälten abgewählte Änderungen als ausgegeben, ohne dass es eine Ausgabe gäbe; ohne
-        // früheren Stand (ältere Pflichtenhefte) wird nur der Stand festgehalten
         const neueAusgabe = ph.ausgaben.length === 0 || ph.stand !== null;
         const ausgaben = neueAusgabe
           ? [
@@ -864,6 +893,12 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         return { daten, ergebnis: ergebnisse };
       }),
 
+    schritteSollVorgeben: (schritte, datum, grund) =>
+      mitErgebnis((d) => {
+        const { daten, geaendert } = sollVorgeben(d, schritte, datum, grund);
+        return { daten, ergebnis: geaendert };
+      }),
+
     wiederOeffnen: (runId, stepId, modus, eingang) =>
       mitErgebnis((d, v) => {
         const run = d.runs.find((r) => r.id === runId);
@@ -944,20 +979,35 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         laufAendern(d, runId, (r) => ({ ...r, ...abbruch(art, grund, v.heute ?? today()), abbruchNeuerIndex: neuerIndex })),
       ),
 
+    laeufeAbbrechen: (runIds, grund) =>
+      mitErgebnis((d, v) => {
+        const ids = new Set(runIds);
+        const abbrechen = (r: PlanRun) => ids.has(r.id) && r.status === 'laufend' && istAktuellerLauf(r);
+        const anzahl = d.runs.filter(abbrechen).length;
+        if (anzahl === 0) return { daten: d, ergebnis: 0 };
+        const heute = v.heute ?? today();
+        const runs = d.runs.map((r) => (abbrechen(r) ? { ...r, ...abbruch('ersatzlos', grund.trim(), heute) } : r));
+        return { daten: { ...d, runs }, ergebnis: anzahl };
+      }),
+
     neuerIndexStarten: (runId, neu) => {
       const index = neu.index.trim();
       const grund = neu.grund.trim();
-      /** Nur der aktuelle Lauf: laufend (wird abgebrochen) oder abgeschlossen und noch nicht ersetzt. */
-      const ersetzbar = (r: PlanRun | undefined): r is PlanRun => Boolean(r && istAktuellerLauf(r));
+      /**
+       * Nur der aktuelle Lauf: laufend (wird abgebrochen) oder abgeschlossen und noch nicht ersetzt –
+       * oder der ersatzlos abgebrochene eines Eintrags ohne aktuellen Lauf (ersatzlosAbgebrochenerLauf).
+       */
+      const ersetzbar = (r: PlanRun | undefined, runs: PlanRun[]): r is PlanRun =>
+        Boolean(r && (istAktuellerLauf(r) || ersatzlosAbgebrochenerLauf(r.documentId, runs)?.id === r.id));
       const vorher = data.runs.find((r) => r.id === runId);
-      if (!ersetzbar(vorher) || !index || (vorher.status === 'laufend' && !grund)) return null;
+      if (!ersetzbar(vorher, data.runs) || !index || (vorher.status === 'laufend' && !grund)) return null;
       if (!data.documents.some((x) => x.id === vorher.documentId)) return null;
       const id = newId('run');
       // Kennungen der Schritte vor mutate – im StrictMode läuft die Änderung doppelt
       const schritte = neu.ablauf?.steps ?? schritteFuerNeuenLauf(vorher.steps, newId);
       mutate((d, v) => {
         const alt = d.runs.find((r) => r.id === runId);
-        if (!ersetzbar(alt)) return d;
+        if (!ersetzbar(alt, d.runs)) return d;
         const heute = v.heute ?? today();
         const bisher = d.documents.find((x) => x.id === alt.documentId);
         if (!bisher) return d;
@@ -995,10 +1045,15 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         };
         // Der bisherige Lauf behält das Eingang Soll seines Index (Terminnachweis)
         const fest = { eingangSollFest: bisher.eingangSoll ?? null };
+        // Ein ersatzlos abgebrochener bleibt, wie er ist – ein schon festgehaltenes Eingang Soll eingeschlossen
         const ersetzt: PlanRun =
           alt.status === 'laufend'
             ? { ...alt, ...abbruch('neuer_index', grund, heute), abbruchNeuerIndex: index, ...fest }
-            : { ...alt, ersetztDurch: { index, datum: heute, grund }, ...fest };
+            : alt.status === 'abgebrochen'
+              ? alt.eingangSollFest !== undefined
+                ? alt
+                : { ...alt, ...fest }
+              : { ...alt, ersetztDurch: { index, datum: heute, grund }, ...fest };
         // Das Protokoll des bisherigen Laufs nennt die Pläne der Ausgabe. Weil die Aktion es damit
         // selbst schreibt, ergänzt sie auch den Eintrag zum Ende des Laufs (sonst Sache von protokollNachziehen).
         const vermerk = ausgabeVermerk(
@@ -1058,7 +1113,8 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
           templateName: neu.templateName,
           name: eintrag ? planlaufName(eintrag) : alt.name,
           index: eintrag ? eintrag.index : alt.index,
-          start: neu.start,
+          // Der neue Lauf behält den Start des bisherigen – der Verzug zählt weiter ab demselben Tag
+          start: alt.start,
           status: 'laufend',
           abbruchGrund: null,
           abbruchDatum: null,
@@ -1099,15 +1155,21 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const p = d.documents.find((x) => x.id === planId);
         const quelle = p ? d.runs.find((r) => r.documentId === p.parentId && r.status === 'laufend') : undefined;
         if (!p || !quelle) return d;
-        const lauf = laufUebernehmen(
-          quelle,
-          { documentId: p.id, name: planlaufName(p), index: p.index, bemerkung: `Aus „${quelle.name}“ herausgelöst` },
-          newId,
-          { bearbeiter: v.bearbeiter, zeitpunkt: v.zeitpunkt },
+        // Eingang Soll und Basisplan des Plans wie bei jedem Herauslösen (herausgeloesterPlan)
+        const { plan, lauf } = herausgeloesterPlan(
+          p,
+          d.documents.find((x) => x.id === p.parentId),
+          laufUebernehmen(
+            quelle,
+            { documentId: p.id, name: planlaufName(p), index: p.index, bemerkung: `Aus „${quelle.name}“ herausgelöst` },
+            newId,
+            { bearbeiter: v.bearbeiter, zeitpunkt: v.zeitpunkt },
+          ),
+          d.projects.find((x) => x.id === quelle.projectId)?.settings.feiertage ?? [],
         );
         return {
           ...d,
-          documents: d.documents.map((x) => (x.id === planId ? { ...x, eigenerLauf: true } : x)),
+          documents: d.documents.map((x) => (x.id === planId ? { ...plan, eigenerLauf: true } : x)),
           runs: [...d.runs, { ...lauf, id }],
         };
       });
@@ -1126,21 +1188,31 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
             x.parentId === verzeichnisId &&
             !d.runs.some((r) => r.documentId === x.id && istAktuellerLauf(r)),
         );
-        const neue = quelle
-          ? ohneLauf.map((plan) => ({
-              ...laufUebernehmen(
-                quelle,
-                { documentId: plan.id, name: planlaufName(plan), index: plan.index, bemerkung: `Aus „${quelle.name}“ aufgeteilt` },
-                newId,
-                { bearbeiter: v.bearbeiter, zeitpunkt: v.zeitpunkt },
+        const feiertage = d.projects.find((x) => x.id === verzeichnis.projectId)?.settings.feiertage ?? [];
+        // Eingang Soll und Basisplan je Plan wie beim Herauslösen (herausgeloesterPlan)
+        const angepasst = quelle
+          ? ohneLauf.map((plan) =>
+              herausgeloesterPlan(
+                plan,
+                verzeichnis,
+                laufUebernehmen(
+                  quelle,
+                  { documentId: plan.id, name: planlaufName(plan), index: plan.index, bemerkung: `Aus „${quelle.name}“ aufgeteilt` },
+                  newId,
+                  { bearbeiter: v.bearbeiter, zeitpunkt: v.zeitpunkt },
+                ),
+                feiertage,
               ),
-              id: newId('run'),
-            }))
+            )
           : [];
+        const neue = angepasst.map((a) => ({ ...a.lauf, id: newId('run') }));
+        const plaene = new Map(angepasst.map((a) => [a.plan.id, a.plan]));
         return {
           daten: {
             ...d,
-            documents: d.documents.map((x) => (x.id === verzeichnisId ? { ...x, planlaufModus: 'einzeln' as const } : x)),
+            documents: d.documents.map((x) =>
+              x.id === verzeichnisId ? { ...x, planlaufModus: 'einzeln' as const } : (plaene.get(x.id) ?? x),
+            ),
             runs: [
               ...d.runs.map((r) =>
                 quelle && r.id === quelle.id ? { ...r, ...abbruch('aufgeteilt', 'In Einzelläufe der Pläne aufgeteilt', v.heute ?? today()) } : r,
@@ -1160,9 +1232,14 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const aktiv = (docId: ID) => d.runs.find((r) => r.documentId === docId && istAktuellerLauf(r));
         const laufend = d.runs.find((r) => r.documentId === verzeichnisId && r.status === 'laufend');
         let neuerLauf: PlanRun | null = null;
+        let eingangSoll = verzeichnis.eingangSoll;
         if (!laufend) {
           const quelle = d.runs.find((r) => r.id === quelleRunId);
           if (!quelle) return { daten: d, ergebnis: null };
+          // Der Lauf des Plans wird zum Verzeichnislauf: Sein Eingang Soll gilt jetzt für das Verzeichnis, der Basisplan
+          // läuft weiter. Hat der Plan keines, behält das Verzeichnis seines (ob der Basisplan dorthin geht, regelt
+          // allein basisNachtragen in bestandAendern)
+          eingangSoll = d.documents.find((x) => x.id === quelle.documentId)?.eingangSoll ?? verzeichnis.eingangSoll;
           neuerLauf = {
             ...laufUebernehmen(
               quelle,
@@ -1183,7 +1260,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
           daten: {
             ...d,
             documents: d.documents.map((x) => {
-              if (x.id === verzeichnisId) return { ...x, planlaufModus: 'gebuendelt' as const };
+              if (x.id === verzeichnisId) return { ...x, planlaufModus: 'gebuendelt' as const, eingangSoll };
               if (x.kind !== 'plan' || x.parentId !== verzeichnisId) return x;
               if (planIds.includes(x.id)) return { ...x, eigenerLauf: undefined };
               // Nicht gewählte Pläne mit eigenem Lauf behalten ihn

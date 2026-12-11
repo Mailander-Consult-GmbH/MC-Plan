@@ -10,10 +10,11 @@
  * gedruckt wird; „Als PDF ausgeben“ öffnet den Druckdialog (domain/pflichtenheft.ts).
  *
  * Oben steht die Liste „Vor der Ausgabe prüfen“ (`PruefListe`, Punkte aus
- * `pflichtenheftPruefen`): leere Stammdaten im Text, Abschnitte ohne Person,
+ * `pflichtenheftPruefen`): zuerst Verweise auf entfallene Kapitel (gedruckt
+ * „?“), dann leere Stammdaten im Text, Abschnitte ohne Person,
  * Ansprechpartner ohne Telefon und E-Mail, entfallene Workflows, der Code des
- * Projekts in der Plancodierung, besetzte Funktionen ohne Abschnitt und
- * Verweise auf entfallene Kapitel – jede Zeile springt zur Stelle (`springen`).
+ * Projekts in der Plancodierung und besetzte Funktionen ohne Abschnitt – jede
+ * Zeile springt zur Stelle (`springen`).
  * Im Abschnitt „Ansprechpartner“ sind die Funktionen nach Art gegliedert,
  * besetzte nennen ihre Personen.
  *
@@ -74,6 +75,7 @@ import {
 } from '../../../domain/types';
 import type { ProjektTab } from '../../../lib/router';
 import { artVon, funktionenVergleich, nachArt } from '../../../../../gemeinsam/funktionskatalog';
+import { angemeldetAlsOeffnen } from '../../../../../gemeinsam/AngemeldetAls';
 import { newId, useStore } from '../../../store/store';
 import { bildAlsDatenUrl, htmlDokument, querformatImDruck } from '../../../../../shared/print';
 import { Icon } from '../../../../../shared/icons';
@@ -174,6 +176,9 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
         return;
       case 'funktionen':
         gotoTab('rollen');
+        return;
+      case 'angemeldet':
+        angemeldetAlsOeffnen();
         return;
       case 'plancodierung':
         zumProjektCode();

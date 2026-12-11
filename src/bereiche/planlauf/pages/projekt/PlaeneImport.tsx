@@ -18,7 +18,8 @@
  * Prüfungen je Zeile: unbekannte Art, unbekanntes Gewerk, unlesbares oder
  * ungültiges Datum und Schritte, für die der neue Planlauf keine Person fände
  * (`schritteOhnePerson`). Die Hinweise stehen unter der Bezeichnung der
- * Zeile; „Nur Zeilen mit Hinweis“ blendet die übrigen aus.
+ * Zeile. Die Vorschau zeigt zuerst nur Zeilen, die etwas ändern oder einen
+ * Hinweis haben; „Unveränderte Zeilen zeigen“ blendet die übrigen dazu.
  * Die Abschlussmeldung nennt die gestarteten Läufe mit Schritten ohne Person
  * (eigene – Planlaufmanagement – zählen nicht).
  *
@@ -129,7 +130,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const [vorschau, setVorschau] = useState<Zeile[]>([]);
   /** Gewählte Zeilen (Stelle in der Vorschau). */
   const [gewaehlt, setGewaehlt] = useState<Set<number>>(new Set());
-  const [nurHinweise, setNurHinweise] = useState(false);
+  /** Auch die unveränderten Zeilen ohne Hinweis zeigen – sonst stehen nur Änderungen und Hinweise in der Vorschau. */
+  const [unveraenderteZeigen, setUnveraenderteZeigen] = useState(false);
   /** Zeilen mit ersatzlos abgebrochenem Planlauf, die keinen neuen starten – nur der Index wird übernommen. */
   const [ohneNeustart, setOhneNeustart] = useState<Set<Zeile>>(new Set());
   const [tabelle, setTabelle] = useState<Tabelle | null>(null);
@@ -243,7 +245,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     setVorschau([]);
     setGewaehlt(new Set());
     setOhneNeustart(new Set());
-    setNurHinweise(false);
+    setUnveraenderteZeigen(false);
     setTabelle(null);
     setDatei(f.name);
     try {
@@ -274,7 +276,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     setVorschau([]);
     setGewaehlt(new Set());
     setOhneNeustart(new Set());
-    setNurHinweise(false);
+    setUnveraenderteZeigen(false);
     try {
       const kopf = t.zeilen[t.kopfIndex] ?? [];
       const zeilen = t.zeilen.slice(t.kopfIndex + 1);
@@ -671,7 +673,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         }`,
       );
     }
-    if (ergaenzt > 0) teile.push(`${ergaenzt} Paket(e)/Verzeichnis(se) ergänzt`);
+    if (ergaenzt > 0) teile.push(`${ergaenzt === 1 ? '1 Paket bzw. Verzeichnis' : `${ergaenzt} Pakete bzw. Verzeichnisse`} ergänzt`);
     const laeufe = gestartet.size + indexGestartet;
     if (laeufe > 0) teile.push(`${laeufe} ${laeufe === 1 ? 'Planlauf' : 'Planläufe'} gestartet`);
     const lueckenText =
@@ -684,7 +686,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     onClose();
   };
 
-  const sichtbar = vorschau.flatMap((z, i) => (!nurHinweise || hinweiseVon(z).length > 0 ? [{ z, i }] : []));
+  /** Unverändert und ohne Hinweis – erscheint erst mit „Unveränderte Zeilen zeigen“. */
+  const ruhig = (z: Zeile) => z.abgleich.stand === 'gleich' && hinweiseVon(z).length === 0;
+  const sichtbar = vorschau.flatMap((z, i) => (unveraenderteZeigen || !ruhig(z) ? [{ z, i }] : []));
+  const anzahlRuhig = vorschau.filter(ruhig).length;
   const mitHinweis = vorschau.filter((z) => hinweiseVon(z).length > 0).length;
   const anzahlGewaehlt = vorschau.filter((z, i) => z.waehlbar && gewaehlt.has(i)).length;
   const waehlbarSichtbar = sichtbar.filter(({ z }) => z.waehlbar).map(({ i }) => i);
@@ -829,6 +834,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       sub="Spaltenüberschriften in einer der ersten 15 Zeilen; .xlsx oder .csv"
       wide
       onClose={onClose}
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn btn-outline" onClick={vorlage}>
@@ -941,7 +947,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         {vorschau.length === 0 && !fehler ? (
           <Callout icon="i">
             Erwartete Spalten: <strong>{KOPFZEILE.join(' · ')}</strong>. In <em>Art</em> steht Plan, Planpaket
-            oder Planverzeichnis (auch „PLV“). Der Planlauf startet beim Import immer – nach dem in <em>Workflow</em>
+            oder Planverzeichnis (auch „PLV“). Der Planlauf startet beim Import immer – nach dem in <em>Workflow</em>{' '}
             genannten Workflow, sonst nach dem oben gewählten. <em>Planpaket</em> ordnet den Eintrag einem Paket zu (reines
             Ordnungsmerkmal), <em>Planverzeichnis</em> ordnet einen Plan einem Verzeichnis unter – solche Pläne
             laufen im Planlauf des Verzeichnisses mit und erhalten keinen eigenen. Noch nicht angelegte Pakete
@@ -963,17 +969,24 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             ) : null}
             <div className="row-between wrap" style={{ gap: 10 }}>
               <span className="small muted">
-                {vorschau.length} Zeilen: {stands.map((s) => `${s.n} ${s.text}`).join(' · ')}
+                {vorschau.length === 1 ? '1 Zeile' : `${vorschau.length} Zeilen`}: {stands.map((s) => `${s.n} ${s.text}`).join(' · ')}
               </span>
-              {mitHinweis > 0 ? (
+              {anzahlRuhig > 0 ? (
                 <label className="checkbox">
-                  <input type="checkbox" checked={nurHinweise} onChange={(e) => setNurHinweise(e.target.checked)} />
-                  Nur Zeilen mit Hinweis ({mitHinweis})
+                  <input
+                    type="checkbox"
+                    checked={unveraenderteZeigen}
+                    onChange={(e) => setUnveraenderteZeigen(e.target.checked)}
+                  />
+                  Unveränderte Zeilen zeigen ({anzahlRuhig})
                 </label>
               ) : null}
             </div>
-            {/* overflow in beide Richtungen – nur „overflowY“ schnitte die Tabelle bei 400 px ab */}
-            <div className="card" style={{ maxHeight: 360, overflow: 'auto' }}>
+            {/* Ohne feste Höhe: Die Vorschau nutzt die Höhe des Dialogs, dessen Inhalt rollt.
+                Quer rollt sie nur, wenn sie nicht passt (.table-scroll) – so bleibt die
+                Kopfzeile beim Rollen des Dialogs stehen. */}
+            <div className="card">
+              <div className="table-scroll">
               <table className="table">
                 <thead>
                   <tr>
@@ -1001,6 +1014,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                   </tr>
                 </thead>
                 <tbody>
+                  {sichtbar.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="small muted">
+                        Keine Zeile ändert etwas.
+                      </td>
+                    </tr>
+                  ) : null}
                   {sichtbar.map(({ z, i }) => {
                     const hinweise = hinweiseVon(z);
                     const titel = z.waehlbar
@@ -1056,6 +1076,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                   })}
                 </tbody>
               </table>
+              </div>
             </div>
           </>
         ) : null}

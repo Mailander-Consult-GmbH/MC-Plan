@@ -9,6 +9,7 @@ import { aktuelleSchritte, istErledigt } from './ablauf';
 import { aenderungenAufLauf, schrittStatusSetzen, type Abschluss } from './abschluss';
 import {
   eigeneKontakteSichern,
+  ersterSchrittOffen,
   kontaktName,
   laufUebernehmen,
   planlaufName,
@@ -19,6 +20,7 @@ import {
   type AbschlussKontext,
 } from './engine';
 import { protokollNachziehen } from './protokoll';
+import { basisVerlegen, eingangSollDesBasisplans } from './simulation';
 import {
   funktionsName,
   hatEigenenPlanlauf,
@@ -83,9 +85,10 @@ export function laufAendern(daten: AppData, runId: ID, fn: (run: PlanRun) => Pla
 
 /**
  * Wendet eine Aktion an und zieht alles Abgeleitete nach: die eigene Person
- * in ihren markierten Projekten, Zuständigkeiten aus der Besetzung, Termine
- * aller Läufe, das Änderungsprotokoll der Läufe und den Änderungszeitpunkt
- * geänderter Objekte. `protokoll: false` (Ersetzen, Zurücksetzen, Abgleich)
+ * in ihren markierten Projekten, Zuständigkeiten aus der Besetzung, den
+ * Basisplan bei einem erstmals nachgetragenen Eingang Soll (`basisNachtragen`),
+ * Termine aller Läufe, das Änderungsprotokoll der Läufe und den
+ * Änderungszeitpunkt geänderter Objekte. `protokoll: false` (Ersetzen, Zurücksetzen, Abgleich)
  * lässt Protokoll und Änderungszeitpunkte aus. Liefert `alt`, wenn die Aktion
  * nichts ändert.
  */
@@ -99,10 +102,60 @@ export function bestandAendern(
   const roh = fn(alt, { zeitpunkt, heute, bearbeiter: alt.bearbeiter?.name ?? '' });
   if (roh === alt) return alt;
   const neu = zustaendigkeitenNachziehen(eigeneKontakteSichern(roh, neueId));
-  const gerechnet: AppData = { ...neu, runs: neu.runs.map((r) => laufRechnen(neu, r, heute)) };
+  const gerechnet: AppData = { ...neu, runs: neu.runs.map((r) => laufRechnen(neu, basisNachtragen(neu, r), heute)) };
   if (optionen.protokoll === false) return gerechnet;
   const mitProtokoll = protokollNachziehen(alt, gerechnet, gerechnet.bearbeiter?.name ?? '', zeitpunkt);
   return geaendertAmSetzen(alt, mitProtokoll, zeitpunkt);
+}
+
+/* ------------------------------------------------------------------ */
+/* Basisplan und Eingang Soll                                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Erstmals nachgetragenes Eingang Soll: Hat ein aktueller Lauf einen Basisplan
+ * ohne Eingang Soll (Beginn am Start) und hat sein Eintrag jetzt eines,
+ * während der erste Schritt im ersten Durchlauf noch offen ist, wird der
+ * Basisplan auf dieses Datum gelegt (`basisVerlegen` – Fristen, Festlegung und
+ * Grund bleiben). Das ist keine Verschiebung und erzeugt keinen Posten. Jede
+ * weitere Änderung eines vorhandenen Eingang Soll verschiebt den Basisplan
+ * nicht – sie steht im Terminnachweis als „Eingang Soll gegenüber dem
+ * Basisplan verschoben“; neu festgelegt wird er nur mit „Basis neu
+ * festlegen …“. Zustandsbasiert (in jedem `bestandAendern`), damit
+ * Eintragsdialog, Import und Sammelaktion gleich wirken.
+ */
+export function basisNachtragen(daten: AppData, run: PlanRun): PlanRun {
+  if (!run.basis || !istAktuellerLauf(run) || eingangSollDesBasisplans(run.basis, run) !== null) return run;
+  const doc = daten.documents.find((d) => d.id === run.documentId);
+  if (!doc?.eingangSoll || !ersterSchrittOffen(run)) return run;
+  const feiertage = daten.projects.find((p) => p.id === run.projectId)?.settings.feiertage ?? [];
+  const basis = basisVerlegen(run.basis, run, doc.eingangSoll, feiertage);
+  return basis === run.basis ? run : { ...run, basis };
+}
+
+/**
+ * Eingang Soll und Basisplan eines Plans, der den Lauf seines Verzeichnisses
+ * übernimmt (`laufUebernehmen` – „Aus dem Verzeichnislauf herauslösen …“,
+ * „Alle Pläne einzeln weiterführen …“, Verzeichnis löschen):
+ * * Hat der Plan ein eigenes Eingang Soll und ist der erste Schritt des
+ *   übernommenen Laufs im ersten Durchlauf noch offen, beginnt sein Basisplan
+ *   an diesem Datum (`basisVerlegen`) – kein Posten „Eingang Soll gegenüber
+ *   dem Basisplan verschoben“.
+ * * Sonst (kein eigenes Eingang Soll oder Eingang schon erledigt) erhält der
+ *   Plan das Eingang Soll des Verzeichnisses; der Basisplan läuft unverändert
+ *   weiter.
+ */
+export function herausgeloesterPlan<L extends Pick<PlanRun, 'start' | 'steps' | 'basis'>>(
+  plan: PlanDocument,
+  verzeichnis: Pick<PlanDocument, 'eingangSoll'> | undefined,
+  lauf: L,
+  feiertage: ISODate[],
+): { plan: PlanDocument; lauf: L } {
+  if (plan.eingangSoll && ersterSchrittOffen(lauf)) {
+    return lauf.basis ? { plan, lauf: { ...lauf, basis: basisVerlegen(lauf.basis, lauf, plan.eingangSoll, feiertage) } } : { plan, lauf };
+  }
+  const eingangSoll = verzeichnis?.eingangSoll ?? null;
+  return { plan: plan.eingangSoll === eingangSoll ? plan : { ...plan, eingangSoll }, lauf };
 }
 
 /* ------------------------------------------------------------------ */
@@ -458,7 +511,8 @@ export function laufLoeschen(daten: AppData, id: ID, vorgang: Vorgang): AppData 
  * * Pläne eines gelöschten Verzeichnisses, die nicht selbst gelöscht werden,
  *   werden Einzelpläne im Paket des Verzeichnisses. Lief ein solcher Plan im
  *   Lauf des Verzeichnisses mit, führt er dessen Stand in einem eigenen Lauf
- *   weiter – kein Plan bleibt ohne Planlauf.
+ *   weiter – kein Plan bleibt ohne Planlauf; Eingang Soll und Basisplan wie
+ *   beim Herauslösen (`herausgeloesterPlan`).
  * * Einträge eines gelöschten Planpakets sind keinem Paket mehr zugeordnet.
  * * Jeder gelöschte Eintrag und Lauf erhält einen Löschvermerk.
  */
@@ -472,6 +526,8 @@ export function eintraegeLoeschen(
   if (weg.size === 0) return daten;
   const nachId = new Map(daten.documents.map((d) => [d.id, d]));
   const uebernommen: PlanRun[] = [];
+  // Pläne, die den Lauf ihres Verzeichnisses weiterführen – mit Eingang Soll wie beim Herauslösen
+  const weitergefuehrt = new Map<ID, PlanDocument>();
   for (const id of weg) {
     const verzeichnis = nachId.get(id)!;
     if (verzeichnis.kind !== 'verzeichnis') continue;
@@ -483,8 +539,11 @@ export function eintraegeLoeschen(
       if (plan.kind !== 'plan' || plan.parentId !== id || weg.has(plan.id)) continue;
       if (hatEigenenPlanlauf(plan, daten.documents)) continue;
       if (daten.runs.some((r) => r.documentId === plan.id && istAktuellerLauf(r))) continue;
-      uebernommen.push({
-        ...laufUebernehmen(
+      const feiertage = daten.projects.find((p) => p.id === quelle.projectId)?.settings.feiertage ?? [];
+      const angepasst = herausgeloesterPlan(
+        plan,
+        verzeichnis,
+        laufUebernehmen(
           quelle,
           {
             documentId: plan.id,
@@ -495,9 +554,10 @@ export function eintraegeLoeschen(
           neueId,
           { bearbeiter: vorgang.bearbeiter, zeitpunkt: vorgang.zeitpunkt },
         ),
-        status: quelle.status,
-        id: neueId('run'),
-      });
+        feiertage,
+      );
+      if (angepasst.plan !== plan) weitergefuehrt.set(plan.id, angepasst.plan);
+      uebernommen.push({ ...angepasst.lauf, status: quelle.status, id: neueId('run') });
     }
   }
   const paketNach = (x: PlanDocument): ID | null => {
@@ -507,6 +567,7 @@ export function eintraegeLoeschen(
   };
   const documents = daten.documents
     .filter((x) => !weg.has(x.id))
+    .map((x) => weitergefuehrt.get(x.id) ?? x)
     .map((x) => {
       const elternWeg = x.parentId !== null && weg.has(x.parentId);
       const paketWeg = x.paketId !== null && weg.has(x.paketId);
@@ -700,4 +761,55 @@ export function abschluesseAnwenden(
   }
   const runs = daten.runs.map((r) => laeufe.get(r.id) ?? r);
   return { daten: runs.some((r, k) => r !== daten.runs[k]) ? { ...daten, runs } : daten, ergebnisse };
+}
+
+/* ------------------------------------------------------------------ */
+/* Soll von Hand für mehrere Schritte zugleich                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * „Soll vorgeben …“ der Fristenliste: setzt für die gewählten Schritte ein Soll
+ * von Hand – dasselbe Datum für alle, freiwillig mit Grund – wie „Soll-Termin
+ * manuell vorgeben“ in „Schritt anpassen“ (`sollManuell`, `sollGrund`; keine
+ * Abweichung vom Workflow; eine Seite aus früheren Fassungen bleibt nur, solange
+ * das Datum bleibt). Nur offene Schritte aktueller, laufender Planläufe; ein
+ * Schritt, der schon genau dieses Soll mit diesem Grund trägt, zählt nicht.
+ * Liefert die Zahl der geänderten Schritte (ohne Änderung derselbe Bestand).
+ */
+export function sollVorgeben(
+  daten: AppData,
+  schritte: { runId: ID; stepId: ID }[],
+  datum: ISODate,
+  grund: string,
+): { daten: AppData; geaendert: number } {
+  const sollGrund = grund.trim() || undefined;
+  const jeLauf = new Map<ID, Set<ID>>();
+  for (const s of schritte) jeLauf.set(s.runId, (jeLauf.get(s.runId) ?? new Set<ID>()).add(s.stepId));
+  let geaendert = 0;
+  let d = daten;
+  for (const [runId, ids] of jeLauf) {
+    d = laufAendern(d, runId, (run) => {
+      if (!istAktuellerLauf(run) || run.status !== 'laufend') return run;
+      const aenderungen = run.steps
+        .filter(
+          (s) =>
+            ids.has(s.id) &&
+            !istErledigt(s) &&
+            !(s.sollManuell && s.sollDatum === datum && (s.sollGrund || undefined) === sollGrund),
+        )
+        .map((s) => ({
+          art: 'step' as const,
+          stepId: s.id,
+          patch: {
+            sollManuell: true,
+            sollDatum: datum,
+            sollGrund,
+            sollSeite: s.sollManuell && s.sollDatum === datum ? s.sollSeite : undefined,
+          },
+        }));
+      geaendert += aenderungen.length;
+      return aenderungen.length > 0 ? aenderungenAufLauf(run, aenderungen) : run;
+    });
+  }
+  return { daten: d, geaendert };
 }

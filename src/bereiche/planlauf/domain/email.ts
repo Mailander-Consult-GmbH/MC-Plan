@@ -100,6 +100,13 @@ export const PLATZHALTER: Platzhalter[] = [
   P('verzug.zahl', 'Verzug (Zahl)', 'termine', 'Verzug als Zahl (Arbeitstage)', '0'),
   P('heute', 'Heute', 'termine', 'Heutiges Datum', '15.09.2026'),
   P('ausloeser.datum', 'Auslöser: Datum', 'termine', 'Ist-Datum der Entscheidung, z.B. 14.03.2026', '28.09.2026'),
+  P(
+    'freigabe.datum',
+    'Freigabedatum',
+    'termine',
+    'Tag der Freigabe: Ist-Datum des Schritts, aus dem die Freigabe-Nr. stammt (ohne Freigabe-Nr. „[Freigabedatum fehlt]“)',
+    '06.10.2026',
+  ),
   P('anliegen', 'Anliegen', 'versand', 'Versandmail: Anliegen des vorangehenden Versandschritts, z.B. „Freigabe“', 'Freigabe'),
   P('sharepoint.eingang', 'SharePoint Eingang', 'versand', 'Versandmail: SharePoint-Link Eingang des Empfängers', 'https://example.sharepoint.com/sites/nordkreuz/eingang'),
   P('sharepoint.ausgang', 'SharePoint Ausgang', 'versand', 'Versandmail: SharePoint-Link Ausgang des Empfängers', 'https://example.sharepoint.com/sites/nordkreuz/ausgang'),
@@ -163,6 +170,7 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
     schritt: step.name,
     antwort: antwortText(step),
     'freigabe.nr': freigabeNummer(run) ?? FEHLT_FREIGABE,
+    'freigabe.datum': freigabeDatum(run) ?? FEHLT_FREIGABEDATUM,
     ...ausloeserWerte(run, step.id, data.contacts),
     soll: formatDate(step.sollDatum),
     frist: relativText(step.sollDatum, rahmen),
@@ -181,15 +189,15 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
 }
 
 /**
- * Die Freigabe-Nr. eines Planlaufs ({{freigabe.nr}}): die Nummer, die beim
- * Erledigen eines Schritts mit Nachweis „Freigabe-Nr.“ erfasst wurde – bei
+ * Der Schritt, aus dem {{freigabe.nr}} und {{freigabe.datum}} stammen: ein
+ * erledigter Schritt mit Nachweis „Freigabe-Nr.“ und erfasster Nummer – bei
  * einer Entscheidung mit der ersten, zustimmenden Antwort; nur dann fragt
  * „Schritt erledigen“ nach ihr (`braucheNachweis` in abschluss.ts), eine
- * Ablehnung hat keine. Von mehreren die zuletzt erledigte. Eigene Suche im
+ * Ablehnung hat keine. Von mehreren der zuletzt erledigte. Eigene Suche im
  * Lauf, unabhängig von anderen Auswertungen der Freigabe. Ohne Nummer
  * undefined.
  */
-export function freigabeNummer(run: Pick<PlanRun, 'steps'>): string | undefined {
+function freigabeMitNummer(run: Pick<PlanRun, 'steps'>): RunStep | undefined {
   const mitNummer = run.steps.filter(
     (s) =>
       s.nachweis === 'freigabe' &&
@@ -198,8 +206,22 @@ export function freigabeNummer(run: Pick<PlanRun, 'steps'>): string | undefined 
       (s.typ !== 'entscheidung' || massgeblicheAntwort(s)?.id === s.antworten[0]?.id),
   );
   const wann = (s: RunStep) => `${s.istDatum ?? ''}|${s.abschlussInfo?.zeitpunkt ?? ''}`;
-  const zuletzt = [...mitNummer].sort((a, b) => wann(b).localeCompare(wann(a)))[0];
-  return zuletzt?.nachweisNummer?.trim() || undefined;
+  return [...mitNummer].sort((a, b) => wann(b).localeCompare(wann(a)))[0];
+}
+
+/** Die Freigabe-Nr. eines Planlaufs ({{freigabe.nr}}, siehe freigabeMitNummer); ohne Nummer undefined. */
+export function freigabeNummer(run: Pick<PlanRun, 'steps'>): string | undefined {
+  return freigabeMitNummer(run)?.nachweisNummer?.trim() || undefined;
+}
+
+/**
+ * Der Tag der Freigabe ({{freigabe.datum}}): das Ist-Datum desselben Schritts,
+ * aus dem die Freigabe-Nr. stammt (freigabeMitNummer) – nicht der Tag des
+ * Versands. Ohne Freigabe-Nr. undefined.
+ */
+export function freigabeDatum(run: Pick<PlanRun, 'steps'>): string | undefined {
+  const schritt = freigabeMitNummer(run);
+  return schritt?.istDatum ? formatDate(schritt.istDatum) : undefined;
 }
 
 /**
@@ -429,6 +451,8 @@ export const FEHLT_ANLIEGEN = '[Anliegen fehlt]';
 export const FEHLT_AUSLOESER = '[Auslöser fehlt]';
 /** {{freigabe.nr}}, wenn im Planlauf keine Freigabe-Nr. erfasst ist (siehe freigabeNummer). */
 export const FEHLT_FREIGABE = '[Freigabe-Nr. fehlt]';
+/** {{freigabe.datum}}, wenn es keinen Schritt mit Freigabe-Nr. gibt (siehe freigabeDatum). */
+export const FEHLT_FREIGABEDATUM = '[Freigabedatum fehlt]';
 
 /** Lücken im Text („[… fehlt]“) – der Dialog weist darauf hin. */
 export function fehlendeAngaben(text: string): string[] {
@@ -451,6 +475,21 @@ export function versandSchrittVor(run: Pick<PlanRun, 'steps'>, stepId: ID): RunS
     if (s?.versandAnliegen) return s;
   }
   return undefined;
+}
+
+/**
+ * Ist die Versandmail an die Person, die für den Schritt zuständig ist, schon
+ * vorbereitet („Versandmail …“)? Vermerkt wird sie am Versandschritt davor
+ * (versandSchrittVor, siehe versandPosten) – gezählt wird dort ein Vermerk aus
+ * dessen jetzigem Durchlauf an genau diese Person. Ist sie auch für den
+ * Versandschritt selbst zuständig, wäre ein solcher Vermerk eine Erinnerung an
+ * ihn; dann gilt die Versandmail als nicht vorbereitet. „E-Mail senden“
+ * schlägt eine vorbereitete nicht noch einmal vor (mailVorschlaege).
+ */
+export function versandmailVorbereitet(run: Pick<PlanRun, 'steps'>, step: Pick<RunStep, 'id' | 'contactId'>): boolean {
+  const versand = versandSchrittVor(run, step.id);
+  if (!versand || !step.contactId || step.contactId === versand.contactId) return false;
+  return (versand.erinnerungen ?? []).some((e) => e.contactId === step.contactId && e.durchlauf === versand.durchlauf);
 }
 
 /** Ein Plan in einer Sammel-Versandmail. */

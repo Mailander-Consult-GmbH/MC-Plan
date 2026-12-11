@@ -472,9 +472,11 @@ export const STANDARD_FASSUNG7_FINGERABDRUCK: Record<ID, readonly string[]> = {
 /**
  * Die mitgelieferten E-Mail-Vorlagen. Sie enden ohne Grußformel und ohne
  * {{absender}} – Outlook hängt die Signatur selbst an. „Freigabe erteilt“
- * nennt die Freigabe-Nr. ({{freigabe.nr}}, siehe domain/email.ts). Ändert sich
- * ein Text hier, stellt `migriere()` (store/storage.ts) vorhandene Vorlagen nur
- * um, solange ihr Text noch genau einem früher mitgelieferten entspricht.
+ * nennt den Tag der Freigabe und die Freigabe-Nr. ({{freigabe.datum}},
+ * {{freigabe.nr}}, siehe domain/email.ts), nicht den Tag des Versands.
+ * Ändert sich ein Text hier, stellt `migriere()` (store/storage.ts) vorhandene
+ * Vorlagen nur um, solange ihr Text noch genau einem früher mitgelieferten
+ * entspricht.
  */
 export function standardVorlagen(): EmailTemplate[] {
   return [
@@ -517,7 +519,7 @@ Da der weitere Planlauf hiervon abhängt, bitten wir um Erledigung bis späteste
       betreff: '[{{projekt.nummer}}] Freigabe: {{plan.nummer}} – {{plan}}',
       text: `{{anrede}}
 
-der Plan {{plan.nummer}} – {{plan}} wurde am {{heute}} mit der Freigabe-Nr. {{freigabe.nr}} freigegeben und kann der Bauausführung zugrunde gelegt werden.`,
+der Plan {{plan.nummer}} – {{plan}} wurde am {{freigabe.datum}} mit der Freigabe-Nr. {{freigabe.nr}} freigegeben und kann der Bauausführung zugrunde gelegt werden.`,
     },
     {
       id: 'mail-uebergabe',
@@ -680,7 +682,6 @@ export function seedData(): AppData {
     nummer: '2026-014',
     gNummer: 'G.011604711',
     name: 'Ausbaustrecke Nordkreuz',
-    status: 'aktiv',
     markiert: true,
     beschreibung: 'Streckenausbau mit Anpassung von Oberleitung, LST und Verkehrsanlagen.',
     stammdaten: {

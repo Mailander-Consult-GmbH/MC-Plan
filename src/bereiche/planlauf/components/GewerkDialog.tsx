@@ -91,9 +91,15 @@ export function GewerkLoeschenDialog({
   const projekte = new Set(projektRollen.map((r) => r.projectId)).size;
 
   const folgen = [
-    standard.length > 0 ? `${standard.length} projektübergreifende Funktion(en)` : null,
-    projektRollen.length > 0 ? `${projektRollen.length} Projektfunktion(en) in ${projekte} Projekt(en)` : null,
-    besetzungen > 0 ? `${besetzungen} Besetzung(en)` : null,
+    standard.length > 0
+      ? `${standard.length} ${standard.length === 1 ? 'projektübergreifende Funktion' : 'projektübergreifende Funktionen'}`
+      : null,
+    projektRollen.length > 0
+      ? `${projektRollen.length} ${projektRollen.length === 1 ? 'Projektfunktion' : 'Projektfunktionen'} in ${projekte} ${
+          projekte === 1 ? 'Projekt' : 'Projekten'
+        }`
+      : null,
+    besetzungen > 0 ? `${besetzungen} ${besetzungen === 1 ? 'Besetzung' : 'Besetzungen'}` : null,
   ].filter(Boolean) as string[];
 
   return (

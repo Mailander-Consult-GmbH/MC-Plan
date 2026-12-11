@@ -20,13 +20,16 @@ import {
   type Verlauf,
   type Zweigverlauf,
 } from './ablauf';
+import { anEigenePerson } from './mailRegeln';
 import { prognose } from './simulation';
 import { tage, vorlaufVon, type Vorlauf } from './zaehlweise';
 import {
   EIGENE_ROLLE,
   INDEX_LABEL,
   STANDARD_BEARBEITER,
+  eingangSollDesLaufs,
   hatEigenenPlanlauf,
+  istAktuellerLauf,
   laufAbgeloest,
   seiteAusFunktion,
   type DocumentKind,
@@ -54,7 +57,7 @@ export type Ampel = 'erledigt' | 'ueberfaellig' | 'faellig' | 'geplant' | 'neutr
 export const AMPEL_LABEL: Record<Ampel, string> = {
   erledigt: 'Erledigt',
   ueberfaellig: 'Überfällig',
-  faellig: 'Fällig',
+  faellig: 'Demnächst fällig',
   geplant: 'Im Plan',
   neutral: 'Ohne Termin',
 };
@@ -103,14 +106,46 @@ function spaetestes(daten: (ISODate | null | undefined)[]): ISODate | null {
 }
 
 /**
+ * Erster Schritt im ersten Durchlauf: am Anfang des Verlaufs (ohne Vorgänger –
+ * auch jeder Zweiganfang eines Blocks am Anfang), weder durch einen Rücksprung
+ * noch durch ein erneutes Betreten seines Blocks erreicht. Für ihn gilt das
+ * Eingang Soll des Eintrags (siehe recalcSollDaten).
+ */
+export function istErsterSchritt(
+  step: Pick<RunStep, 'id' | 'durchlauf' | 'blockDurchgang'>,
+  verlauf: Pick<Verlauf<unknown>, 'vorgaenger'>,
+): boolean {
+  return (
+    (verlauf.vorgaenger.get(step.id) ?? []).length === 0 &&
+    (step.durchlauf ?? 1) <= 1 &&
+    (step.blockDurchgang ?? 1) <= 1
+  );
+}
+
+/**
+ * Der erste Schritt des Laufs ist noch offen: Ein erster Schritt im ersten
+ * Durchlauf (`istErsterSchritt`) ist weder erledigt noch übersprungen – nur dann
+ * bestimmt das Eingang Soll seinen Termin (siehe `recalcSollDaten`).
+ */
+export function ersterSchrittOffen(run: Pick<PlanRun, 'steps'>): boolean {
+  const verlauf = verfolgen(run.steps);
+  return verlauf.schritte.some((s) => istErsterSchritt(s, verlauf) && !istErledigt(s));
+}
+
+/**
  * Rechnet Eingänge und Soll-Termine der Schrittkette neu durch.
  *
  * Regeln (in Verlaufsreihenfolge, Vorgänger stehen immer davor):
  * 1. Ein Schritt, der ansteht oder erledigt ist, erhält – falls noch nicht
  *    vorhanden – einen festen Eingang (`eingangIst`): den spätesten Abschluss
  *    seiner Vorgänger (Ist, mindestens deren Eingang), ohne Vorgänger den
- *    Start. Danach ändert er sich nicht mehr von selbst. Offene, nicht
- *    anstehende Schritte haben keinen festen Eingang.
+ *    Start. Danach ändert er sich nicht mehr von selbst. Ausnahme ist der
+ *    erste Schritt im ersten Durchlauf (`istErsterSchritt`): Solange er offen
+ *    ist, beginnt er bei jedem Nachrechnen am früheren Datum aus Start und
+ *    Eingang Soll – so rechnet auch der Basisplan, und das Ergebnis hängt
+ *    nicht davon ab, ob das Eingang Soll vor oder nach dem Anlegen des Laufs
+ *    eingetragen wurde. Festgehalten wird sein Eingang erst beim Erledigen.
+ *    Offene, nicht anstehende Schritte haben keinen festen Eingang.
  * 2. Soll = Eingang + Frist in Arbeitstagen (mindestens der nächste
  *    Arbeitstag). Ein von Hand gesetztes Soll bleibt; der erste Schritt im
  *    ersten Durchlauf erhält das Eingang Soll des Eintrags, falls hinterlegt –
@@ -149,18 +184,23 @@ export function recalcSollDaten(
   const prognoseFertig = (s: RunStep): ISODate | null =>
     istErledigt(s) ? fertig(s) : spaetestes([s.sollDatum, heute]);
 
+  // Beginn des ersten Schritts im ersten Durchlauf: das frühere Datum aus Start und Eingang Soll
+  const beginn = eingangSoll && eingangSoll < start ? eingangSoll : start;
+
   for (const step of verlauf.schritte) {
     const vorIds = verlauf.vorgaenger.get(step.id) ?? [];
     const ohneVorgaenger = vorIds.length === 0;
     const vorgaenger = vorIds.map((id) => berechnet.get(id)).filter((s): s is RunStep => Boolean(s));
     const steht = anstehend.has(step.id);
     const erledigt = istErledigt(step);
+    const erster = istErsterSchritt(step, verlauf);
 
-    // 1. Fester Eingang
+    // 1. Fester Eingang – der des ersten Schritts gilt erst mit dem Erledigen als fest
     let eingangIst = step.eingangIst ?? null;
-    if (steht || erledigt) {
+    if (erster && steht && !erledigt) eingangIst = beginn;
+    else if (steht || erledigt) {
       if (!eingangIst) {
-        eingangIst = ohneVorgaenger ? start : spaetestes(vorgaenger.filter((v) => istErledigt(v)).map(fertig));
+        eingangIst = erster ? beginn : ohneVorgaenger ? start : spaetestes(vorgaenger.filter((v) => istErledigt(v)).map(fertig));
       }
     } else {
       eingangIst = null;
@@ -169,7 +209,7 @@ export function recalcSollDaten(
     // 2. Eingang für die Rechnung: fest bzw. voraussichtlich
     let eingang: ISODate;
     if (eingangIst) eingang = eingangIst;
-    else if (ohneVorgaenger) eingang = start;
+    else if (ohneVorgaenger) eingang = erster ? beginn : start;
     else {
       eingang = spaetestes(vorgaenger.map(prognoseFertig)) ?? start;
       if (heute && !steht && !erledigt && eingang < heute) eingang = heute;
@@ -183,7 +223,7 @@ export function recalcSollDaten(
     if (vonHand && step.sollDatum) soll = step.sollDatum;
     // Eingang Soll gilt nur im ersten Durchlauf und nicht für einen Zweiganfang,
     // der erst beim erneuten Betreten seines Blocks beginnt (Eingang aus dem Rücksprung)
-    else if (ohneVorgaenger && (step.durchlauf ?? 1) <= 1 && (step.blockDurchgang ?? 1) <= 1 && eingangSoll) soll = eingangSoll;
+    else if (erster && eingangSoll) soll = eingangSoll;
     else {
       // Erledigt: das beim Erledigen festgehaltene Soll – neue freie Tage verschieben es nicht mehr
       soll =
@@ -257,7 +297,9 @@ export function recalcRun(
     return run;
   }
   const feiertage = project?.settings.feiertage ?? [];
-  const steps = recalcSollDaten(run.steps, run.start, feiertage, doc?.eingangSoll ?? null, heute);
+  // Hält der Lauf das Eingang Soll seines Index fest (ersatzlos abgebrochen, danach ein neuer Index),
+  // gilt dieses – nicht das des Eintrags (eingangSollDesLaufs)
+  const steps = recalcSollDaten(run.steps, run.start, feiertage, eingangSollDesLaufs(run, doc), heute);
   return steps === run.steps ? run : { ...run, steps };
 }
 
@@ -409,13 +451,14 @@ export function offeneFristen(data: AppData, projectIds?: ID[]): FristEintrag[] 
 }
 
 /**
- * Anstehende Schritte im eigenen Verantwortungsbereich (Rolle des Bearbeiters)
- * – alle, die gerade an der Reihe sind, nicht dagegen Schritte, die erst später
- * an die Reihe kommen.
+ * Anstehende Schritte, die bei der eigenen Person liegen – nach derselben Regel
+ * wie das Erinnern (`anEigenePerson`, domain/mailRegeln.ts): der eigene Kontakt,
+ * ohne Person die Funktion Planlaufmanagement. Ein selbst übernommener Schritt
+ * steht also dabei, ein an jemand anderen abgegebener nicht. Alle, die gerade
+ * an der Reihe sind, nicht dagegen Schritte, die erst später an die Reihe kommen.
  */
 export function eigeneTodos(data: AppData, projectIds?: ID[]): FristEintrag[] {
-  const rolle = EIGENE_ROLLE.toLowerCase();
-  return offeneFristen(data, projectIds).filter((f) => f.step.roleName.trim().toLowerCase() === rolle);
+  return offeneFristen(data, projectIds).filter((f) => anEigenePerson(data.contacts, f.step.contactId, f.step.roleName));
 }
 
 /**
@@ -621,12 +664,30 @@ export function belegtEintrag(run: Pick<PlanRun, 'status' | 'abbruchArt' | 'erse
   return !laufUeberfuehrt(run) && !laufAbgeloest(run);
 }
 
+/**
+ * Der ersatzlos abgebrochene Lauf eines Eintrags, der keinen aktuellen Lauf
+ * (istAktuellerLauf) hat – er belegt den Eintrag, ist aber nicht aktuell. Ein
+ * neuer Index startet dann einen neuen Planlauf, im Planlisten-Import wie im
+ * Eintragsdialog (`neuerIndexStarten`); der abgebrochene bleibt, wie er ist.
+ */
+export function ersatzlosAbgebrochenerLauf(documentId: ID, runs: readonly PlanRun[]): PlanRun | undefined {
+  const eigene = runs.filter((r) => r.documentId === documentId);
+  return eigene.some(istAktuellerLauf) ? undefined : eigene.filter(belegtEintrag).at(-1);
+}
+
 export function eigenstaendigeLaeufe(documents: PlanDocument[], runs: PlanRun[]): PlanRun[] {
   return runs.filter((r) => {
     const doc = documents.find((d) => d.id === r.documentId);
     return !doc || hatEigenenPlanlauf(doc, documents);
   });
 }
+
+/**
+ * Anfang des Protokolleintrags, mit dem `laufUebernehmen` einen übernommenen
+ * Lauf kennzeichnet – die Chronik (chronik.ts) erkennt daran, was der Lauf von
+ * seiner Quelle mitbekam.
+ */
+export const UEBERNAHME_VERMERK = 'Stand übernommen aus';
 
 /**
  * Übernimmt einen Planlauf samt Stand für einen anderen Eintrag – etwa wenn
@@ -655,7 +716,7 @@ export function laufUebernehmen(
       zeitpunkt: vermerk.zeitpunkt ?? new Date().toISOString(),
       bearbeiter: vermerk.bearbeiter ?? '',
       stepId: null,
-      text: `Stand übernommen aus „${quelle.name}“`,
+      text: `${UEBERNAHME_VERMERK} „${quelle.name}“`,
     },
   ];
   const basis = quelle.basis
@@ -916,7 +977,10 @@ export function laufSchritteAusVorlage(
  * Ursache. Beim ersten anstehenden Schritt ohne Gegenstück (in einem Block:
  * sobald kein anstehender mehr eines hat) endet die Übernahme; ebenso, bevor
  * eine übernommene Antwort einen Rücksprung auslösen würde. Jeder alte
- * Schritt wird höchstens einmal verwendet.
+ * Schritt wird höchstens einmal verwendet. Danach behält jeder anstehende
+ * Schritt, der schon im alten Lauf anstand (gleiche Bezeichnung und Funktion),
+ * dessen festen Eingang (`eingangAnstehenderUebernehmen`) – sonst wäre er zu
+ * Unrecht überfällig.
  */
 export function erledigteUebernehmen(alt: RunStep[], neu: RunStep[]): RunStep[] {
   const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -963,7 +1027,32 @@ export function erledigteUebernehmen(alt: RunStep[], neu: RunStep[]): RunStep[] 
     }
     if (!uebernommen) break;
   }
-  return steps;
+  return eingangAnstehenderUebernehmen(alt, steps);
+}
+
+/**
+ * Ein Schritt, der im alten Lauf ansteht und im neuen Lauf wieder ansteht
+ * (gleiche Bezeichnung und Funktion, jeder alte höchstens einmal), behält
+ * seinen festen Eingang – die Fristenrechnung (`recalcSollDaten`) setzt einen
+ * vorhandenen Eingang nicht neu.
+ */
+function eingangAnstehenderUebernehmen(alt: RunStep[], neu: RunStep[]): RunStep[] {
+  const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const bisher = aktuelleSchritte({ steps: alt }).filter((a) => a.eingangIst);
+  if (bisher.length === 0) return neu;
+  const verwendet = new Set<ID>();
+  const eingang = new Map<ID, RunStep>();
+  for (const s of aktuelleSchritte({ steps: neu })) {
+    const a = bisher.find((x) => !verwendet.has(x.id) && gleich(x.name, s.name) && gleich(x.roleName, s.roleName));
+    if (!a) continue;
+    verwendet.add(a.id);
+    eingang.set(s.id, a);
+  }
+  if (eingang.size === 0) return neu;
+  return neu.map((s) => {
+    const a = eingang.get(s.id);
+    return a ? { ...s, eingangIst: a.eingangIst, eingangGeschaetzt: a.eingangGeschaetzt } : s;
+  });
 }
 
 /** Text und Art der maßgeblichen Antwort eines Schritts (nur Entscheidungen). */
@@ -1223,11 +1312,15 @@ function namensTeile(name: string): { vorname: string; nachname: string } {
  * Markiert jemand ein Projekt („meine Projekte“), ist er dort immer der
  * Zuständige des Planlaufmanagements – auch wenn er dort noch nicht
  * geführt wurde. Der Eintrag wird deshalb bei jeder Änderung angelegt bzw.
- * nachgezogen, die Funktion bei anderen Kontakten desselben Projekts
+ * nachgezogen – Name und Kontaktdaten (E-Mail, Telefon, Anschrift) aus
+ * „Angemeldet als“ –, die Funktion bei anderen Kontakten desselben Projekts
  * entfernt und die zugehörigen Schritte laufender Planläufe umgehängt.
  */
 export function eigeneKontakteSichern(daten: AppData, neueId: (prefix: string) => string): AppData {
   const { vorname, nachname } = namensTeile(daten.bearbeiter?.name || STANDARD_BEARBEITER);
+  const email = daten.bearbeiter?.email ?? '';
+  const telefon = daten.bearbeiter?.telefon ?? '';
+  const anschrift = daten.bearbeiter?.anschrift ?? '';
   let contacts = daten.contacts;
   let geaendert = false;
 
@@ -1249,11 +1342,11 @@ export function eigeneKontakteSichern(daten: AppData, neueId: (prefix: string) =
           vorname,
           nachname,
           firma: EIGENE_ROLLE,
-          email: '',
-          telefon: '',
+          email,
+          telefon,
           mobil: '',
           oe: '',
-          anschrift: '',
+          anschrift,
           sharepointEingang: '',
           sharepointAusgang: '',
           zuordnungen: rolle ? [{ roleId: rolle.id, gewerk: null }] : [],
@@ -1266,13 +1359,22 @@ export function eigeneKontakteSichern(daten: AppData, neueId: (prefix: string) =
     } else {
       eigenerId = vorhanden.id;
       const fehlt = rolle ? !vorhanden.zuordnungen.some((z) => z.roleId === rolle.id) : false;
-      if (vorhanden.vorname !== vorname || vorhanden.nachname !== nachname || fehlt) {
+      const angabenAlt =
+        vorhanden.vorname !== vorname ||
+        vorhanden.nachname !== nachname ||
+        vorhanden.email !== email ||
+        vorhanden.telefon !== telefon ||
+        vorhanden.anschrift !== anschrift;
+      if (angabenAlt || fehlt) {
         contacts = contacts.map((c) =>
           c.id === eigenerId
             ? {
                 ...c,
                 vorname,
                 nachname,
+                email,
+                telefon,
+                anschrift,
                 zuordnungen: fehlt ? [...c.zuordnungen, { roleId: rolle!.id, gewerk: null }] : c.zuordnungen,
               }
             : c,

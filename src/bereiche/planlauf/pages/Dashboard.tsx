@@ -2,7 +2,9 @@
  * Startseite: Kennzahlen, eigene To-Dos und die laufenden Planläufe,
  * nach Projekten gegliedert. Angezeigt werden die markierten Projekte; die
  * Kacheln „Überfällige Schritte“ und „Demnächst fällig“ öffnen die Fristenliste
- * mit dem passenden Filter über dieselben Projekte. An den
+ * mit dem passenden Filter über dieselben Projekte, „Laufende Planläufe“ und
+ * „To-Dos (Planlaufmanagement)“ rollen zur Tabelle „Projekte“ bzw. zur Karte
+ * „Meine To-Dos als Planlaufmanagement“ (`zuAbschnitt`). An den
  * eigenen To-Dos gibt es keine Erinnerung an sich selbst; an einem eigenen
  * Versandschritt steht stattdessen „Versandmail …“.
  */
@@ -11,17 +13,17 @@ import { mittlererFortschritt } from '../domain/uebersicht';
 import { formatDate } from '../../../shared/dates';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { useState } from 'react';
-import { EIGENE_ROLLE, type PlanRun, type Project, type RunStep } from '../domain/types';
+import { EIGENE_ROLLE, type Project } from '../domain/types';
 import type { Route } from '../lib/router';
 import { useStore } from '../store/store';
 import { AmpelBadge, AmpelPunkt } from '../components/common';
 import { Card, CardHeader, EmptyState, Progress, Stat, alsKlickZeile } from '../../../shared/ui';
-import { EmailDialog } from '../components/EmailDialog';
 import { SammelErinnern } from '../components/SammelErinnern';
-import { anEigenePerson, eigenerVersandschritt } from '../domain/mailRegeln';
+import { eigenerVersandschritt } from '../domain/mailRegeln';
 import { Icon } from '../../../shared/icons';
 import { ErledigtButton, useSchrittStatus } from '../components/SchrittStatus';
 import { useArchivierte } from '../../../gemeinsam/ProjektBereiche';
+import { zuAbschnitt } from '../../../shared/fokus';
 
 /**
  * Reihenfolge der Projekte in Seitenleiste, Übersicht und Projektliste: nach
@@ -49,10 +51,13 @@ export function sichtbareProjekte(projects: Project[], archiviert: Set<string>):
   return [...(markiert.length > 0 ? markiert : aktiv)].sort(nachProjektnummer);
 }
 
+/** Sprungziele der Kacheln „Laufende Planläufe“ und „To-Dos (Planlaufmanagement)“. */
+const KARTE_PROJEKTE = 'pl-uebersicht-projekte';
+const KARTE_TODOS = 'pl-uebersicht-todos';
+
 export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
   const { data } = useStore();
   const schrittStatus = useSchrittStatus();
-  const [mail, setMail] = useState<{ project: Project; run: PlanRun; step: RunStep } | null>(null);
   /** Lauf, für dessen eigenen Versandschritt die Versandmail vorbereitet wird. */
   const [versand, setVersand] = useState<string | null>(null);
   const archiviert = useArchivierte('planlauf');
@@ -76,8 +81,14 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
   return (
     <div className="stack">
       <div className="grid grid-4">
-        <Stat wert={laufend.length} label="Laufende Planläufe" />
-        <Stat wert={todos.length} label={`To-Dos (${EIGENE_ROLLE})`} ton="blue" />
+        {/* Ein Sprung auf derselben Seite – zur Tabelle „Projekte“ bzw. zur Karte der eigenen To-Dos */}
+        <Stat wert={laufend.length} label="Laufende Planläufe" onClick={() => zuAbschnitt(document.getElementById(KARTE_PROJEKTE))} />
+        <Stat
+          wert={todos.length}
+          label={`To-Dos (${EIGENE_ROLLE})`}
+          ton="blue"
+          onClick={() => zuAbschnitt(document.getElementById(KARTE_TODOS))}
+        />
         <Stat
           wert={ueberfaellig.length}
           label="Überfällige Schritte"
@@ -101,7 +112,7 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
       ) : null}
 
       {/* data-fokus-liste: Verschwindet ein erledigtes To-Do, bleibt der Fokus in der Karte (ErledigtButton) */}
-      <Card data-fokus-liste="">
+      <Card data-fokus-liste="" id={KARTE_TODOS} className="scroll-mt-4">
         <CardHeader
           titel={`Meine To-Dos als ${EIGENE_ROLLE}`}
           sub="Laufende Schritte im eigenen Verantwortungsbereich"
@@ -156,7 +167,8 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                       <AmpelBadge ampel={f.ampel} />
                     </td>
                     <td className="actions">
-                      {/* Keine Erinnerung an sich selbst; am eigenen Versandschritt die Versandmail */}
+                      {/* Die To-Dos liegen bei der eigenen Person (eigeneTodos) – keine Erinnerung an sich
+                          selbst; am eigenen Versandschritt die Versandmail */}
                       {eigenerVersandschritt(data.contacts, f.run, f.step) ? (
                         <>
                           <button
@@ -171,21 +183,6 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                             <Icon name="mail" size={13} /> Versandmail …
                           </button>{' '}
                         </>
-                      ) : !anEigenePerson(data.contacts, f.step.contactId, f.step.roleName) ? (
-                        <>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline"
-                            title="Vorbereitete E-Mail an die zuständige Person"
-                            aria-label="Erinnerung vorbereiten"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setMail({ project: f.project, run: f.run, step: f.step });
-                            }}
-                          >
-                            <Icon name="mail" size={13} />
-                          </button>{' '}
-                        </>
                       ) : null}
                       <ErledigtButton runId={f.run.id} stepIds={[f.step.id]} aktionen={schrittStatus} />
                     </td>
@@ -197,7 +194,7 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
         )}
       </Card>
 
-      <Card>
+      <Card id={KARTE_PROJEKTE} className="scroll-mt-4">
         <CardHeader titel="Projekte" sub="Umfang und Fristenlage je Projekt" />
         {projekte.length === 0 ? (
           <EmptyState icon="projekt" titel="Kein Projekt" text="Legen Sie unter „Projekte“ ein Projekt an." />
@@ -276,9 +273,6 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
         )}
       </Card>
 
-      {mail ? (
-        <EmailDialog project={mail.project} run={mail.run} step={mail.step} onClose={() => setMail(null)} />
-      ) : null}
       {versand ? <SammelErinnern art="versand" runIds={[versand]} onClose={() => setVersand(null)} /> : null}
       {schrittStatus.nachweisDialog}
     </div>

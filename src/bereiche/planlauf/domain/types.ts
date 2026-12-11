@@ -36,8 +36,16 @@ export type ISODate = string;
  * (`PflichtenheftAbschnitt.schluessel`), Kapitelverweise als Platzhalter und
  * die berichtigten Sätze der Vorlagen, wo sie noch unverändert stehen
  * (`pflichtenheftFassung20` in domain/pflichtenheft.ts).
+ * Fassung 21: Basispläne mit einem Eingang Soll vor dem Start ihres Laufs
+ * rechnen ab dem Eingang Soll (`basisplanAbEingangSollFassung21`).
+ * „Freigabe erteilt“ mit unverändertem Text der Fassung 20 nennt
+ * den Tag der Freigabe ({{freigabe.datum}}) statt {{heute}}
+ * (`vorlageFreigabeFassung21` in store/storage.ts). Der Projektstatus
+ * („Aktiv“, „Pausiert“, „Abgeschlossen“) entfällt – `ohneProjektstatus` in
+ * store/storage.ts nimmt das Feld `status` aus den Projekten, auch aus
+ * eingespielten älteren Sicherungen.
  */
-export const DATEN_VERSION = 20;
+export const DATEN_VERSION = 21;
 
 /**
  * Fassung der mitgelieferten Stammdaten (Funktionen und Standard-Prozess-
@@ -66,12 +74,22 @@ export const STAMMDATEN_VERSION = 8;
 /* ------------------------------------------------------------------ */
 
 /**
- * Angemeldete Person. Alle Bearbeiter sehen alle Projekte; die angemeldete
- * Person füllt in ihren Projekten stets die Funktion Planlaufmanagement aus –
- * Schritte dieser Funktion gelten daher als eigene To-Dos.
+ * Angemeldete Person. Alle Bearbeiter sehen alle Projekte; in ihren
+ * markierten Projekten füllt sie die Funktion Planlaufmanagement aus. Eigene
+ * To-Dos sind die anstehenden Schritte, die bei ihr liegen (`anEigenePerson` in
+ * domain/mailRegeln.ts): am eigenen Kontakt, ohne Person die der Funktion
+ * Planlaufmanagement.
  */
 export interface Bearbeiter {
   name: string;
+  /**
+   * Kontaktdaten aus „Angemeldet als“ (src/gemeinsam/benutzer.ts) – wie der
+   * Name nur ein Spiegel; `eigeneKontakteSichern` trägt sie in den eigenen
+   * Kontakt der markierten Projekte ein. Fehlen in Ständen vor Fassung 21.
+   */
+  email?: string;
+  telefon?: string;
+  anschrift?: string;
   /**
    * Nach dem Erledigen eines Schritts die E-Mails anbieten, die der Workflow
    * dafür vorsieht (Dialog „E-Mail senden“).
@@ -107,8 +125,11 @@ export function istEingangPLM(schrittName: string): boolean {
 /* Projekt                                                             */
 /* ------------------------------------------------------------------ */
 
-export type ProjectStatus = 'aktiv' | 'pausiert' | 'abgeschlossen';
-
+/**
+ * Ein Projekt des Planlaufmanagements. Einen Projektstatus („Aktiv“,
+ * „Pausiert“, „Abgeschlossen“) gibt es seit Fassung 21 nicht mehr – ein
+ * erledigtes Projekt wird archiviert (`ArchivKnopf`, Projektregister).
+ */
 export interface Project {
   id: ID;
   /** Projektnummer von Mailänder Consult (z. B. „K2525“). */
@@ -119,7 +140,6 @@ export interface Project {
    */
   gNummer: string;
   name: string;
-  status: ProjectStatus;
   /** Markierte Projekte erscheinen in der Übersicht und in der Seitenleiste. */
   markiert: boolean;
   beschreibung: string;
@@ -299,6 +319,14 @@ export interface PflichtenheftStandEintrag {
   titel: string;
   /** Prüfsumme des Inhalts. */
   wert: string;
+  /**
+   * Platz einer Kategorie der Plancodierung in ihrer Folge (ab 0) – damit eine
+   * umgestellte Reihenfolge als Änderung gilt; Kapitel und Workflows der
+   * Anlage tragen ihren Platz in der Stelle. Fehlt in Ständen früherer
+   * Fassungen (dann zählt die Reihenfolge der Kategorien bis zur nächsten
+   * Ausgabe nicht).
+   */
+  rang?: number;
 }
 
 /**
@@ -358,7 +386,7 @@ export interface Pflichtenheft {
 }
 
 export interface ProjectSettings {
-  /** Vorlaufzeit in Tagen, ab der eine Frist als "fällig" gemeldet wird. */
+  /** Vorlaufzeit in Tagen, ab der eine Frist als „demnächst fällig“ gemeldet wird. */
   erinnerungVorlaufTage: number;
   /**
    * Fristen in Arbeitstagen (Mo–Fr) rechnen – seit Fassung 20 stets wahr: Die
@@ -957,9 +985,9 @@ export interface PlanRun {
    * Der Lauf gehört zu einem Projekt, das bis Fassung 20 in Kalendertagen
    * rechnete (gesetzt von `arbeitstageFassung20` in store/storage.ts; in der
    * Oberfläche nicht zu sehen): Das festgehaltene Soll erledigter Schritte und
-   * früherer Durchläufe kann in Kalendertagen stehen – der Terminnachweis nennt
-   * dann im Posten „Kalender geändert“ die Zählweise (`kalenderZaehlweise`).
-   * Geht mit, wenn ein Lauf seinen Stand weitergibt (`laufUebernehmen`), nicht
+   * früherer Durchläufe kann in Kalendertagen stehen – der Unterschied steckt im
+   * Terminnachweis ohne eigenen Text in „Kalender geändert“ (beim Auftraggeber);
+   * gelesen wird das Kennzeichen dort nicht mehr. Geht mit, wenn ein Lauf seinen Stand weitergibt (`laufUebernehmen`), nicht
    * auf einen neuen Index. Fehlt = nein.
    */
   kalendertageVorFassung20?: boolean;

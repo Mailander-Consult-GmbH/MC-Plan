@@ -22,6 +22,7 @@ import {
   type PlanRun,
   type ProcessTemplate,
   type ProcessTemplateStep,
+  type Project,
   type ProtokollEintrag,
   type RunStep,
   type StandardRolle,
@@ -42,7 +43,8 @@ import {
 } from '../domain/seed';
 import { eigeneKontakteSichern, recalcRun, zustaendigkeitenNachziehen } from '../domain/engine';
 import { anstehendeSchritte, istErledigt, statusAbgleichen, verfolgen } from '../domain/ablauf';
-import { basisplanFestlegen } from '../domain/simulation';
+import { basisplanFestlegen, basisVerlegen, eingangSollDesBasisplans } from '../domain/simulation';
+import { basisNachtragen } from '../domain/bestand';
 import { pflichtenheftFassung20 } from '../domain/pflichtenheft';
 import { gliedern } from '../domain/workflowGraph';
 import { regelAnNaechste, uebergabeRegeln } from '../domain/mailRegeln';
@@ -61,6 +63,12 @@ const eigenerName = (b?: { name?: string }) => {
   const name = (b?.name ?? '').trim();
   return !name || name === 'PLM' ? STANDARD_BEARBEITER : name;
 };
+
+/** Kontaktdaten der angemeldeten Person (Spiegel von „Angemeldet als“) – nur, was als Text vorliegt. */
+const kontaktDesBearbeiters = (b?: { email?: unknown; telefon?: unknown; anschrift?: unknown }) =>
+  Object.fromEntries(
+    (['email', 'telefon', 'anschrift'] as const).flatMap((k) => (typeof b?.[k] === 'string' ? [[k, b[k] as string]] : [])),
+  ) as Pick<AppData['bearbeiter'], 'email' | 'telefon' | 'anschrift'>;
 
 /** Hebt einen Rollennamen auf die aktuelle Bezeichnung. */
 const rollenName = (name: string) => (name === ALTE_EIGENE_ROLLE ? EIGENE_ROLLE : name);
@@ -240,14 +248,17 @@ export function sicherungLesen(text: string): AppData {
 /**
  * Rechnet alle Planläufe einmal mit den aktuellen Projekteinstellungen und
  * dem Eingangstermin des Eintrags durch, damit die Soll-Termine schon beim
- * Laden stimmen und nicht erst nach der ersten Änderung.
+ * Laden stimmen und nicht erst nach der ersten Änderung. Ebenso legt
+ * `basisNachtragen` einen Basisplan ohne Eingang Soll schon hier auf ein
+ * inzwischen eingetragenes – wie nach jeder Änderung in `bestandAendern`;
+ * sonst verlegte ihn erst die nächste, beliebige Änderung.
  */
 function durchrechnen(daten: AppData): AppData {
   return {
     ...daten,
     runs: daten.runs.map((r) =>
       recalcRun(
-        r,
+        basisNachtragen(daten, r),
         daten.projects.find((p) => p.id === r.projectId),
         daten.documents.find((d) => d.id === r.documentId),
       ),
@@ -729,28 +740,61 @@ Die Prüfvermerke stellen wir Ihnen mit den geprüften Unterlagen bereit. Bitte 
 };
 
 /**
- * Fassung 20 (G-2e, A-53, R-26): Die mitgelieferten Vorlagen enden ohne
- * Grußformel und ohne {{absender}} – Outlook hängt die Signatur selbst an;
- * „Freigabe erteilt“ nennt die Freigabe-Nr. ({{freigabe.nr}}), die
- * Sammelerinnerung wieder ein Projekt. Umgestellt wird eine Vorlage nur, wenn
- * ihr Text noch genau einem früher mitgelieferten entspricht
- * (VORLAGENTEXTE_BIS_FASSUNG19; Zeilenenden und Leerraum am Ende zählen nicht);
- * Name, Anlass und Betreff bleiben. Selbst angelegte und geänderte Vorlagen
- * bleiben, wie sie sind. Idempotent: Ein umgestellter Text steht nicht in der
- * Tabelle, ohne Treffer kommt derselbe Bestand zurück.
+ * Texte der mitgelieferten E-Mail-Vorlagen in Daten-Fassung 20, soweit sie
+ * sich mit Fassung 21 geändert haben: „Freigabe erteilt“ nannte {{heute}}
+ * statt des Tags der Freigabe. Wie VORLAGENTEXTE_BIS_FASSUNG19 nicht aus
+ * `standardVorlagen` ableiten.
  */
-function vorlagenOhneGruss(daten: AppData): AppData {
+const VORLAGENTEXTE_FASSUNG20: Record<ID, string[]> = {
+  'mail-freigabe': [
+    `{{anrede}}
+
+der Plan {{plan.nummer}} – {{plan}} wurde am {{heute}} mit der Freigabe-Nr. {{freigabe.nr}} freigegeben und kann der Bauausführung zugrunde gelegt werden.`,
+  ],
+};
+
+/**
+ * Stellt mitgelieferte Vorlagen auf ihren heutigen Text um (`standardVorlagen`),
+ * wenn ihr Text noch genau einem früher mitgelieferten aus `frueher` entspricht
+ * (Zeilenenden und Leerraum am Ende zählen nicht); Name, Anlass und Betreff
+ * bleiben. Selbst angelegte und geänderte Vorlagen bleiben, wie sie sind.
+ * Idempotent: Ein umgestellter Text steht nicht in der Tabelle, ohne Treffer
+ * kommt derselbe Bestand zurück.
+ */
+function mitgelieferteTexteUmstellen(daten: AppData, frueher: Record<ID, string[]>): AppData {
   const aktuell = new Map(standardVorlagen().map((v) => [v.id, v.text]));
   const normal = (text: string) => text.replace(/\r\n/g, '\n').trimEnd();
   let geaendert = false;
   const emailVorlagen = daten.emailVorlagen.map((v) => {
     const neu = aktuell.get(v.id);
-    const frueher = VORLAGENTEXTE_BIS_FASSUNG19[v.id] ?? [];
-    if (neu === undefined || v.text === neu || !frueher.includes(normal(v.text))) return v;
+    if (neu === undefined || v.text === neu || !(frueher[v.id] ?? []).includes(normal(v.text))) return v;
     geaendert = true;
     return { ...v, text: neu };
   });
   return geaendert ? { ...daten, emailVorlagen } : daten;
+}
+
+/**
+ * Fassung 20 (G-2e, A-53, R-26): Die mitgelieferten Vorlagen enden ohne
+ * Grußformel und ohne {{absender}} – Outlook hängt die Signatur selbst an;
+ * „Freigabe erteilt“ nennt die Freigabe-Nr. ({{freigabe.nr}}), die
+ * Sammelerinnerung wieder ein Projekt. Umgestellt wird eine Vorlage nur, wenn
+ * ihr Text noch genau einem früher mitgelieferten entspricht
+ * (VORLAGENTEXTE_BIS_FASSUNG19, `mitgelieferteTexteUmstellen`) – auf den
+ * heutigen Text, also gleich mit den Änderungen späterer Fassungen.
+ */
+function vorlagenOhneGruss(daten: AppData): AppData {
+  return mitgelieferteTexteUmstellen(daten, VORLAGENTEXTE_BIS_FASSUNG19);
+}
+
+/**
+ * Fassung 21 (FE-12): „Freigabe erteilt“ nennt den Tag der Freigabe
+ * ({{freigabe.datum}}) statt des Versandtags ({{heute}}) – nur, wo die Vorlage
+ * noch den Text der Fassung 20 hat (VORLAGENTEXTE_FASSUNG20); selbst geänderte
+ * bleiben. Idempotent wie `mitgelieferteTexteUmstellen`.
+ */
+function vorlageFreigabeFassung21(daten: AppData): AppData {
+  return mitgelieferteTexteUmstellen(daten, VORLAGENTEXTE_FASSUNG20);
 }
 
 /** Schrittname, an dessen E-Mail-Regeln R-41 die Vorlage „Rückmeldung mit Prüfvermerken“ hinterlegt. */
@@ -825,6 +869,8 @@ function rueckmeldungsVorlageInWorkflows(daten: AppData): AppData {
  * Abschnitte, die Kapitelverweise der Vorlagen als Platzhalter und die
  * berichtigten Sätze – nur, wo sie noch unverändert stehen
  * (`pflichtenheftFassung20`).
+ * Ab Fassung 21: „Freigabe erteilt“ mit dem Tag der Freigabe statt {{heute}},
+ * wo der Text der Fassung 20 unverändert steht (`vorlageFreigabeFassung21`).
  */
 function migriere(daten: AppData): AppData {
   if (daten.version === DATEN_VERSION) return ohneFarbmodus(daten);
@@ -855,11 +901,13 @@ function migriere(daten: AppData): AppData {
     version: DATEN_VERSION,
     stammdatenVersion: daten.stammdatenVersion ?? 0,
     gewerke: gewerkeBestand,
-    // Rolle und E-Mail der angemeldeten Person entfallen: die Funktion ist
-    // immer das Planlaufmanagement, die Kommunikation läuft über Outlook.
+    // Die Rolle der angemeldeten Person entfällt: die Funktion ist immer das
+    // Planlaufmanagement. Kontaktdaten spiegeln „Angemeldet als“ (ab Fassung 21;
+    // der Store zieht sie nach dem Laden nach).
     bearbeiter: {
       name: eigenerName(daten.bearbeiter),
       mailNachfrage: daten.bearbeiter?.mailNachfrage ?? true,
+      ...kontaktDesBearbeiters(daten.bearbeiter),
     },
     standardRollen:
       daten.standardRollen && daten.standardRollen.length > 0
@@ -1035,7 +1083,62 @@ function migriere(daten: AppData): AppData {
   gehoben = vorlagenOhneGruss(gehoben);
   // Fassung 20 – R-41: „Rückmeldung mit Prüfvermerken“ an den E-Mail-Regeln der Schritte „Rückmeldung an Planer“
   gehoben = rueckmeldungsVorlageInWorkflows(gehoben);
+  // Fassung 21 – A1: Basisplan ab Eingang Soll – Basispläne mit Eingang Soll vor dem Start ab dort nachgerechnet
+  gehoben = basisplanAbEingangSollFassung21(gehoben, (daten.version ?? 0) < 21);
+  // Fassung 21 – C: Vorlage Freigabe erteilt – nennt den Tag der Freigabe ({{freigabe.datum}}) statt {{heute}},
+  // nur bei unverändertem Text der Fassung 20 (FE-12)
+  gehoben = vorlageFreigabeFassung21(gehoben);
+  // Fassung 21 – D2: Projektstatus entfällt (GF-5)
+  gehoben = ohneProjektstatus(gehoben);
   return gehoben;
+}
+
+/**
+ * Fassung 21 – A1 (FE-20): Der Basisplan rechnet immer ab dem Eingang Soll,
+ * auch wenn es vor dem Start des Laufs liegt (`basisplanFestlegen`); bisher
+ * rechnete er dann ab dem Start. Das geplante Ende solcher Basispläne wird
+ * einmal mit ihren eigenen Fristen ab dem Eingang Soll nachgerechnet
+ * (`basisVerlegen`) – sonst stünden die Tage zwischen Eingang Soll und Start
+ * im Terminnachweis beim Planer und im Minus unter „Kalender geändert“. Alle
+ * Läufe, auch abgeschlossene und abgebrochene; Fristen, Festlegung und Grund
+ * bleiben. Nur für Bestände vor Fassung 21 (`einmal`): Ab dann festgelegte
+ * Basispläne rechnen schon so, und eine spätere Fassung rechnet nicht noch
+ * einmal nach (sonst gingen seither geänderte freie Tage im Basisplan auf).
+ */
+function basisplanAbEingangSollFassung21(daten: AppData, einmal: boolean): AppData {
+  if (!einmal) return daten;
+  let geaendert = false;
+  const runs = daten.runs.map((r) => {
+    if (!r.basis) return r;
+    const eingangSoll = eingangSollDesBasisplans(r.basis, r);
+    if (!eingangSoll || eingangSoll >= r.start) return r;
+    const feiertage = daten.projects.find((p) => p.id === r.projectId)?.settings.feiertage ?? [];
+    const basis = basisVerlegen(r.basis, r, eingangSoll, feiertage);
+    if (basis === r.basis) return r;
+    geaendert = true;
+    return { ...r, basis };
+  });
+  return geaendert ? { ...daten, runs } : daten;
+}
+
+/**
+ * Fassung 21: Einen Projektstatus („Aktiv“, „Pausiert“, „Abgeschlossen“) gibt
+ * es im Planlaufmanagement nicht mehr – das Feld `status` entfällt an den
+ * Projekten, auch in eingespielten Sicherungen früherer Fassungen (sie laufen
+ * über `aufbereiten` hierher). Ein abgeschlossenes Projekt wird archiviert;
+ * umgestellt wird dabei nichts. Idempotent: Ohne das Feld bleibt der Bestand
+ * unverändert (dieselben Objekte).
+ */
+function ohneProjektstatus(daten: AppData): AppData {
+  if (!daten.projects.some((p) => 'status' in p)) return daten;
+  return {
+    ...daten,
+    projects: daten.projects.map((p) => {
+      if (!('status' in p)) return p;
+      const { status: _entfaellt, ...rest } = p as Project & { status?: unknown };
+      return rest;
+    }),
+  };
 }
 
 /** Wege einer vorbereiteten E-Mail – andere Einträge in `erinnerungen` waren Vermerke (Fassung 19). */
@@ -1116,9 +1219,8 @@ function sollFesthaltenFassung20(daten: AppData): AppData {
  * Änderungsprotokoll (auf Wunsch, KaPlan ist nicht offiziell im Einsatz). Die
  * Soll-Termine offener Schritte rechnet danach `durchrechnen` neu (das Soll
  * erledigter Schritte hält `sollFest`), der Basisplan bleibt – den Unterschied
- * zeigt der Terminnachweis; damit er die Zählweise als Ursache nennt, tragen
- * alle Läufe dieser Projekte das unsichtbare Kennzeichen
- * `kalendertageVorFassung20`. Läuft über schon Umgestelltes ohne Änderung.
+ * zeigt der Terminnachweis unter „Kalender geändert“; alle Läufe dieser
+ * Projekte tragen das unsichtbare Kennzeichen `kalendertageVorFassung20`. Läuft über schon Umgestelltes ohne Änderung.
  */
 function arbeitstageFassung20(daten: AppData): AppData {
   // Nur `false` hieß Kalendertage – ein fehlender Wert galt schon vorher als Arbeitstage
