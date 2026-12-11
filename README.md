@@ -1301,15 +1301,11 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   aktuellen Verlaufs getrennt: **Früher durchlaufen (vor dem Rücksprung)** – solche, die schon
   einmal begonnen oder erledigt wurden – und **Nicht im aktuellen Verlauf – werden bei anderer
   Entscheidung durchlaufen** – solche, die nie durchlaufen wurden.
-* Der Umschalter **Ablauf / Chronologie** im Kopf der Karte *Prozessschritte* zeigt statt des
-  Ablaufs alle **Ausführungen in zeitlicher Folge** – frühere Durchläufe eingeschlossen –, je Zeile
-  Nummer, Schritt, Durchlauf, Status („steht an“, „Erledigt“, „Übersprungen“ …), bei einem früheren
-  Durchlauf wodurch und wann er endete („beendet durch Rücksprung“ bzw. „beendet durch Wieder
-  öffnen“ mit Datum), Ist, Eingang (voraussichtlich kursiv), die Antwort („führt zu Nacharbeit“) und die Person
-  mit ihrer Funktion. Anstehende Schritte stehen nach den abgeschlossenen, die noch nicht begonnenen
-  des aktuellen Verlaufs am Ende („Noch nicht begonnen – voraussichtlich in dieser Folge:“). Die
-  Wahl gilt, solange die Seite offen ist; gerechnet wird nichts Neues – die Chronologie liest nur
-  Historie, Status, Ist, Eingang und Verlauf.
+* Die **Kopfkarte** eines Planlaufs nennt im Titel Nummer und Titel des Eintrags mit **Index** bzw.
+  – bei einem Planverzeichnis – **Ausgabe**, sofern einer vergeben ist (ein abgelöster oder
+  abgebrochener Lauf seinen eigenen); darunter stehen nur *Start* und *Vorlage*. Die Karte
+  *Prozessschritte* zeigt allein den Ablauf; frühere Durchläufe eines Schritts klappen an seiner
+  Zeile auf.
 * Im Planlauf sind die Schaltflächen (Erledigt, Überspringen, Erinnern) nur an **anstehenden
   Schritten** sichtbar; *Anpassen* steht als Stiftsymbol rechts an jeder Zeile. Neben **Erledigt**
   steht das Feld **Ist** (Vorgabe heute, höchstens heute; liegt es vor dem Eingang, steht „vor dem
@@ -3057,7 +3053,6 @@ src/
                      E-Mails und Änderungsprotokoll (Art der Einträge), Filter, Excel und PDF
         terminmatrix.ts  Umfang „Terminmatrix“ des Exports (nur Excel): je Plan eine Zeile, je
                      Schritt eine Spalte, Ist bzw. Soll
-        ausfuehrungen.ts  Alle Ausführungen eines Laufs in zeitlicher Folge (Chronologie im Planlauf)
         importVorlagen.ts  Spalten und Schreibweisen der Excel-Vorlagen
         seed.ts      Funktionen aus dem Funktionskatalog, Standard-Prozessketten und Demodaten
         register.ts  Sicht für das Projektregister und Übernahme von dort

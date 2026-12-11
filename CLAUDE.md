@@ -586,13 +586,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     (`TERMIN_TEXTE`, `PLANLAUF_TEXTE` in `domain/chronik.ts`); den Eingang des offenen ersten
     Schritts (`istErsterSchritt`) schreibt es nicht – er folgt Start und Eingang Soll, ist also
     berechnet,
-  * `domain/ausfuehrungen.ts` alle Ausführungen eines Laufs in zeitlicher Folge
-    (`ausfuehrungenDesLaufs`: Historie und aktuelle Schritte – abgeschlossene nach Ist, anstehende
-    nach Eingang, offene in der Folge des Verlaufs) für den Umschalter „Chronologie“ der Karte
-    „Prozessschritte“ (`pages/projekt/PlanlaufDetail.tsx`); rechnet nichts, liest nur Historie,
-    Status, Ist, Eingang und Verlauf. Unter dem Ablauf trennt die Ansicht Schritte außerhalb des
-    Verlaufs in „Früher durchlaufen (vor dem Rücksprung):“ (Historie oder begonnen) und „Nicht im
-    aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:“,
+  * `pages/projekt/PlanlaufDetail.tsx` der Planlauf: Die Kopfkarte nennt Eintrag und Index bzw.
+    Ausgabe (`INDEX_LABEL`; ein abgelöster oder abgebrochener Lauf seinen eigenen) im Titel,
+    darunter nur Start und Vorlage; die Karte „Prozessschritte“ zeigt allein den Ablauf – eine
+    zweite Ansicht „Chronologie“ gibt es auf Wunsch nicht mehr, nicht wieder einführen, ohne dass
+    es verlangt wird. Unter dem Ablauf trennt sie Schritte außerhalb des Verlaufs in „Früher
+    durchlaufen (vor dem Rücksprung):“ (Historie oder begonnen) und „Nicht im aktuellen Verlauf –
+    werden bei anderer Entscheidung durchlaufen:“,
   * `domain/bestand.ts` Ablauf von `mutate()` (`bestandAendern`; darin `basisNachtragen`: Ein
     erstmals eingetragenes Eingang Soll legt den Basisplan eines aktuellen Laufs dorthin, solange
     dessen erster Schritt offen ist – `basisVerlegen`, kein Posten; jede spätere Änderung steht im
