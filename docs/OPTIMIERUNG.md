@@ -281,6 +281,11 @@ Stand: 12.11.2026, nach dem Entfernen der Bereiche Leistungsnachweise und Contro
 > bleiben an der Zeile ihres Schritts aufklappbar. Die Schrittliste zeigt keinen Eingang mehr, nur
 > Frist, Soll und Ist – der Eingang ist das Ist des Vorgängers und steht nur noch in „Schritt
 > anpassen“.
+>
+> **Nachtrag – Export schlanker (11.12.2026).** Auf Wunsch des Anwenders führt die Kurzfassung
+> (Excel und PDF) die Spalte „Maßnahmen“ (Bemerkung des Eintrags) nicht mehr – im Kopf des
+> Planlaufs bleibt sie –, und unter „Termine“ entfällt das Kästchen „Ende voraussichtlich“; zur
+> Wahl stehen noch „Freigabe voraussichtlich“, „Verzug ggü. Basis“ und „Freigabe-Nr.“.
 
 Diese Liste beantwortet die Frage: **Wo lösen Planlaufmanagement, Baubetriebsplanung und
 Projektsteuerung dasselbe unterschiedlich – in der Funktion, im Wortlaut, in der Optik oder im

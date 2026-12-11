@@ -1328,7 +1328,7 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   das voraussichtliche bzw. tatsächliche Ende samt geplantem Ende („geplantes Ende nicht
   berechenbar“, wenn der Basisplan kein Ende ergibt; „ohne Basisplan“, wenn es keinen gibt), den
   Verzug gegenüber der Basis und den am stärksten überfälligen Schritt. Ist die Bemerkung des Eintrags gefüllt, steht sie darunter als
-  **Maßnahmen** – wie die gleichnamige Spalte der Kurzfassung; geändert wird sie im Eintragsdialog.
+  **Maßnahmen** (der Export führt sie nicht); geändert wird sie im Eintragsdialog.
 * Jede vorbereitete E-Mail wird am Schritt als **Erinnerung** vermerkt („E-Mail vorbereitet am … an
   …“, das Datum zweistellig als TT.MM.JJJJ). Die Karte **Protokoll** führt alle Änderungen am Lauf – wer wann einen Schritt erledigt,
   wieder geöffnet, angepasst, eine Person gewählt oder eine E-Mail vorbereitet hat, Rücksprünge,
@@ -1640,12 +1640,10 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Vier Umfänge (Seg
 *Langfassung* – unter 640 px Breite „Kurz“ und „Lang“ –, *Chronik* und *Terminmatrix*):
 
 * **Kurzfassung** – als PDF genau die Angaben der Planlaufliste: Aktueller Stand, Nächster
-  Schritt (bei parallelen Zweigen alle anstehenden), Zuständig, Fortschritt und Status, dazu als
-  letzte Spalte **Maßnahmen** – die Bemerkung des Eintrags –, sobald ein gewählter Eintrag eine
-  hat (nur an Planläufen und mitlaufenden Plänen, nicht an Paket- und Verzeichniszeilen, die Excel
-  nicht führt – so stehen in beiden Fassungen dieselben Maßnahmen); in Excel nach Planpaket, Plancode, Stand und Frist mit denselben Angaben zu Zuständig,
-  Fortschritt, Status und Maßnahmen (siehe unten). Auf Wunsch – Kästchen unter **Termine** –
-  stehen vor *Status* zusätzlich **Freigabe voraussichtlich**, **Ende voraussichtlich** und
+  Schritt (bei parallelen Zweigen alle anstehenden), Zuständig, Fortschritt und Status; in Excel
+  nach Planpaket, Plancode, Stand und Frist mit denselben Angaben zu Zuständig, Fortschritt und
+  Status (siehe unten). Die Bemerkung des Eintrags führt die Kurzfassung nicht. Auf Wunsch –
+  Kästchen unter **Termine** – stehen vor *Status* zusätzlich **Freigabe voraussichtlich** und
   **Verzug ggü. Basis**, je Planlauf aus seinem Terminnachweis wie im Kopf des Planlaufs, und die
   **Freigabe-Nr.** aus dem erledigten Freigabeschritt (`freigabeNummer`, auch an abgebrochenen
   Läufen), in Excel und im PDF gleich; vorgewählt ist keines.
@@ -1703,19 +1701,17 @@ Ausbaustrecke Nordkreuz“) und in A2 den Stand („Stand: TT.MM.JJJJ“). Darun
 Planlaufliste eine Zeile mit den Spalten *Planpaket* („ohne Planpaket“, wenn keines) · *Plancode* ·
 *Index/Ausgabe* · *Titel* · *Gewerk* · *Aktueller Stand* · *Datum* · *Nächster Schritt* · *Frist* ·
 *Zuständig* (je anstehendem Schritt „Person (Funktion)“, ohne Person „keine Person (…)“) ·
-*Fortschritt* (Prozentzahl) · *Status* (wie in der Liste, etwa „Überfällig“) · *Maßnahmen* (die
-Bemerkung des Eintrags, umbrochen; bei abgebrochenen Läufen leer – die Bemerkung gilt dem heutigen
-Index). Zuständig, Fortschritt, Status und Maßnahmen stammen aus denselben Zeilenwerten wie das PDF. Laufende Planläufe stehen zuerst; abgeschlossene
+*Fortschritt* (Prozentzahl) · *Status* (wie in der Liste, etwa „Überfällig“). Zuständig,
+Fortschritt und Status stammen aus denselben Zeilenwerten wie das PDF. Laufende Planläufe stehen zuerst; abgeschlossene
 folgen gesondert unter **Abgeschlossen (n)** grün hinterlegt, abgebrochene unter **Abgebrochen (n)**
 grau – jeweils in der Reihenfolge der Liste. Datum und Frist sind echte Excel-Daten; eine fällige
 Frist ist orange, eine überfällige rot hinterlegt. Ein mitlaufender Plan nennt in *Aktueller Stand*
 das Verzeichnis, in dessen Planlauf er mitläuft; ein abgebrochener Lauf trägt sein Abbruchdatum und
 den Zusatz *ersatzlos* bzw. *ersetzt durch Index …*. Die Kopfzeilen bleiben beim Scrollen stehen,
-gedruckt wird quer auf Seitenbreite. Mit den **Terminen** stehen Freigabe und Ende als Excel-Daten
-vor *Status* – voraussichtliche kursiv, das sagt A2 („· Freigabe und Ende kursiv: voraussichtlich“)
-–, der Verzug als Text in Arbeitstagen, ein Verzug rot, ein Vorsprung grün; im PDF
-steht unter einer erteilten Freigabe „erteilt“, unter dem Ende eines abgeschlossenen Laufs
-„abgeschlossen“. Abgebrochene Läufe haben keine Termine. Die Langfassung in Excel hat je
+gedruckt wird quer auf Seitenbreite. Mit den **Terminen** steht die Freigabe als Excel-Datum
+vor *Status* – eine voraussichtliche kursiv, das sagt A2 („· Freigabe kursiv: voraussichtlich“) –,
+der Verzug als Text in Arbeitstagen, ein Verzug rot, ein Vorsprung grün; im PDF steht unter einer
+erteilten Freigabe „erteilt“. Abgebrochene Läufe haben keine Termine. Die Langfassung in Excel hat je
 Prozessschritt eine Zeile mit Planpaket, Planverzeichnis, Art, Codierung, Index, Titel und Gewerk in
 eigenen Spalten.
 
