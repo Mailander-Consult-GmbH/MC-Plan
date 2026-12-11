@@ -693,10 +693,10 @@ export const UEBERNAHME_VERMERK = 'Stand übernommen aus';
  * Übernimmt einen Planlauf samt Stand für einen anderen Eintrag – etwa wenn
  * ein Plan aus dem gebündelten Lauf seines Verzeichnisses herausgelöst wird.
  * Erledigte Schritte bleiben erledigt, der offene Schritt bleibt offen, Start
- * und Termine laufen weiter; frühere Durchläufe, Erinnerungen, Basisplan und
- * Protokoll gehen mit. Schritte und Antworten erhalten neue Kennungen;
- * Verweise (Nachfolger, Antwortziele, gewählte Antwort, Protokoll, Basis-
- * Fristen) werden umgebogen. Das Protokoll erhält den Eintrag „Stand
+ * und Termine laufen weiter; frühere Durchläufe, Erinnerungen, Basisplan,
+ * Prüfberichte und Protokoll gehen mit. Schritte und Antworten erhalten neue
+ * Kennungen; Verweise (Nachfolger, Antwortziele, gewählte Antwort, Protokoll,
+ * Basis-Fristen, Prüfberichte) werden umgebogen. Das Protokoll erhält den Eintrag „Stand
  * übernommen aus …“.
  */
 export function laufUebernehmen(
@@ -745,6 +745,9 @@ export function laufUebernehmen(
     basis,
     // Das übernommene Soll erledigter Schritte kann noch in Kalendertagen stehen (Terminnachweis)
     ...(quelle.kalendertageVorFassung20 ? { kalendertageVorFassung20: true } : {}),
+    ...(quelle.pruefberichte?.length
+      ? { pruefberichte: quelle.pruefberichte.map((b) => ({ ...b, stepId: schrittIds.get(b.stepId) ?? b.stepId })) }
+      : {}),
     steps: quelle.steps.map((s) => {
       const antwortIds = new Map(s.antworten.map((a) => [a.id, neueId('ant')]));
       return {

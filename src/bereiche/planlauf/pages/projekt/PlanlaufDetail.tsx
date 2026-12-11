@@ -132,6 +132,8 @@ import { EmailDialog } from '../../components/EmailDialog';
 import { SammelErinnern } from '../../components/SammelErinnern';
 import { anEigenePerson, eigenerVersandschritt, uebergabeRegeln } from '../../domain/mailRegeln';
 import { antwortWeg, useSchrittStatus } from '../../components/SchrittStatus';
+import { pruefberichtDrucken } from '../../components/PruefberichtDialog';
+import { pruefberichtErgebnisText, pruefberichtMoeglich } from '../../domain/pruefbericht';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { TerminnachweisKarte } from '../../components/Terminnachweis';
 import { ProtokollKarte } from '../../components/Protokoll';
@@ -223,7 +225,7 @@ export function PlanlaufDetail({
    * (Nachweis-Nr.) abgebrochen, bleibt das gewählte Ist stehen.
    */
   const [istWahl, setIstWahl] = useState<Record<ID, string>>({});
-  const { setzeStatus, nachweisDialog } = useSchrittStatus({
+  const { setzeStatus, pruefbericht, nachweisDialog } = useSchrittStatus({
     nachAbschluss: (_runId, stepId) =>
       setIstWahl((alt) => {
         if (!(stepId in alt)) return alt;
@@ -362,6 +364,8 @@ export function PlanlaufDetail({
     );
     const historie = step.historie ?? [];
     const historieOffen = durchlaeufeOffen.includes(step.id);
+    // Prüfberichte der formalen Prüfung an diesem Schritt – aus allen Durchläufen
+    const berichte = (run.pruefberichte ?? []).filter((b) => b.stepId === step.id);
     return (
       <>
         <div className="pl-angaben">
@@ -431,6 +435,26 @@ export function PlanlaufDetail({
           </div>
         ) : null}
 
+        {berichte.length > 0 ? (
+          <div className="pl-liste">
+            {berichte.map((b) => (
+              <span key={b.id} className="flex flex-wrap items-baseline gap-x-2">
+                <span>
+                  Prüfbericht vom {formatDate(b.datum)} ({b.durchlauf}. Durchlauf) – {pruefberichtErgebnisText(b)}
+                </span>
+                <button
+                  type="button"
+                  className="pl-link"
+                  onClick={() => void pruefberichtDrucken(data, run, b)}
+                  title="Prüfbericht als PDF drucken"
+                >
+                  Drucken / PDF
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : null}
+
         {step.bemerkung ? <p className="small tertiary">{step.bemerkung}</p> : null}
 
         {erinnerungen.length > 0 ? (
@@ -476,6 +500,21 @@ export function PlanlaufDetail({
             </label>
             {step.eingangIst && (istWahl[step.id] ?? today()) < step.eingangIst ? (
               <span className="pl-ist-warnung">vor dem Eingang ({formatDate(step.eingangIst)})</span>
+            ) : null}
+            {/* Formale Prüfung: Ja oder Nein ergibt sich aus den Prüfpunkten des Berichts */}
+            {pruefberichtMoeglich(step) ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                data-schritt-aktion=""
+                onClick={(e) => {
+                  fokusInListeHalten(e.currentTarget, '[data-schritt-aktion]');
+                  pruefbericht(run.id, step.id, istWahl[step.id]);
+                }}
+                title="Prüfpunkte ausfüllen – Ja oder Nein ergibt sich daraus"
+              >
+                <Icon name="protokoll" size={13} /> Prüfbericht erstellen …
+              </button>
             ) : null}
             <button
               type="button"

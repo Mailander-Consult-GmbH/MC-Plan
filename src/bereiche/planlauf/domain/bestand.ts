@@ -34,6 +34,7 @@ import {
   type PlanDocument,
   type PlanRun,
   type ProcessTemplate,
+  type Pruefbericht,
   type Role,
   type StandardRolle,
   type Zuordnung,
@@ -703,6 +704,11 @@ export interface SchrittAbschluss {
   nachweisNummer?: string;
   /** Antwort einer Entscheidung (ohne Angabe die gewählte bzw. erste). */
   antwortId?: ID | null;
+  /**
+   * Prüfbericht der formalen Prüfung (domain/pruefbericht.ts): wird mit dem
+   * Abschluss am Lauf abgelegt – mit Durchlauf des Schritts und Ist als Datum.
+   */
+  pruefbericht?: Pruefbericht;
 }
 
 export interface AbschlussErgebnis {
@@ -757,7 +763,13 @@ export function abschluesseAnwenden(
       heute,
     });
     ergebnisse.push({ runId: e.runId, stepId: e.stepId, ergebnis });
-    if (ergebnis.art === 'aenderung') laeufe.set(run.id, laufRechnen(daten, aenderungenAufLauf(run, ergebnis.aenderungen), heute));
+    if (ergebnis.art === 'aenderung') {
+      const bericht = e.pruefbericht
+        ? { ...e.pruefbericht, stepId: step.id, durchlauf: step.durchlauf, datum: e.istDatum ?? e.pruefbericht.datum }
+        : null;
+      const mitBericht = bericht ? { ...run, pruefberichte: [...(run.pruefberichte ?? []), bericht] } : run;
+      laeufe.set(run.id, laufRechnen(daten, aenderungenAufLauf(mitBericht, ergebnis.aenderungen), heute));
+    }
   }
   const runs = daten.runs.map((r) => laeufe.get(r.id) ?? r);
   return { daten: runs.some((r, k) => r !== daten.runs[k]) ? { ...daten, runs } : daten, ergebnisse };
