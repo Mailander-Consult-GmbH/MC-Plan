@@ -3,8 +3,9 @@
  * Freigabe (nachweis.freigabeVon), voraussichtlichem Ende und Verzug, darunter
  * – wenn gefüllt – die Bemerkung des Eintrags als „Maßnahmen“ (wie im Bericht);
  * der Verlauf (domain/ablauf.ts) mit parallelen Blöcken als Gruppe,
- * je Schritt Eingang, Frist, Soll, Ist, Verzug, Seite, Erinnerungen und frühere
- * Durchläufe; Aktionen an jedem anstehenden Schritt; Wieder öffnen,
+ * je Schritt Frist, Soll, Ist, Verzug, Seite, Erinnerungen und frühere
+ * Durchläufe (einen Eingang zeigt die Liste nicht – er ist das Ist des
+ * Vorgängers); Aktionen an jedem anstehenden Schritt; Wieder öffnen,
  * Schritt anpassen bzw. einfügen; Terminnachweis und Protokoll. Die Karte
  * „Prozessschritte“ zeigt den Verlauf, darunter die Schritte außerhalb des
  * Verlaufs – „Früher durchlaufen (vor dem Rücksprung)“ und die nie
@@ -348,7 +349,6 @@ export function PlanlaufDetail({
     const info = erledigt ? step.abschlussInfo : null;
     const person = info ? info.kontaktName || 'nicht zugeordnet' : kontakt ? kontaktName(kontakt) : 'nicht zugeordnet';
     const seite = info ? info.seite : seiteFuerSchritt(step.roleName, rollen, gewerk);
-    const wieder = imVerlauf ? wiedereingang(step, verlauf, run.steps) : null;
     const ersterMitEingangSoll =
       Boolean(eingangSollDesLaufs(run, doc)) &&
       imVerlauf &&
@@ -374,30 +374,6 @@ export function PlanlaufDetail({
           <span>
             Seite: <SeiteBadge seite={seite} />
           </span>
-          {step.eingangIst ? (
-            <span>
-              {wieder ? (
-                <>
-                  Wiedereingang am <b>{formatDate(step.eingangIst)}</b>{' '}
-                  {wieder === 'ruecksprung' ? '(aus Rücksprung)' : '(wieder geöffnet)'}
-                </>
-              ) : (
-                <>
-                  Eingang: <b>{formatDate(step.eingangIst)}</b>
-                </>
-              )}
-              {step.eingangGeschaetzt ? (
-                <>
-                  {' '}
-                  <Badge ton="gelb">geschätzt</Badge>
-                </>
-              ) : null}
-            </span>
-          ) : step.eingangDatum ? (
-            <span className="pl-voraussichtlich">
-              Eingang: voraussichtlich <b>{formatDate(step.eingangDatum)}</b>
-            </span>
-          ) : null}
           <span>
             Frist: <b>{ersterMitEingangSoll ? 'Eingang laut Eintrag' : tageText(step.fristTage)}</b>
           </span>
@@ -1017,7 +993,7 @@ export function PlanlaufDetail({
       <Card data-fokus-liste="">
         <CardHeader
           titel="Prozessschritte"
-          sub="Die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts."
+          sub="Die Frist zählt ab dem Ist des vorherigen Schritts."
           actions={
             !beendet ? (
               <button type="button" className="btn btn-outline btn-sm" onClick={() => setNeuerSchritt(true)}>
@@ -1230,10 +1206,6 @@ function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahm
               </span>
               <span>
                 Seite: <b>{h.seite ? SEITE_LABEL[h.seite] : 'Seite fehlt'}</b>
-              </span>
-              <span>
-                Eingang: <b>{formatDate(h.eingang)}</b>
-                {h.eingangGeschaetzt ? ' (geschätzt)' : ''}
               </span>
               <span>
                 Frist: <b>{tageText(h.fristTage)}</b>
