@@ -1656,7 +1656,10 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Vier Umfänge (Seg
   Soll bzw. ein Soll von Hand bleiben) –, darunter die Zeile *Planlauf abgebrochen* mit Datum und
   Grund. Schritte abseits des Wegs, den der Lauf genommen hat bzw. nehmen würde (etwa hinter dem
   nicht gewählten Ausgang einer Entscheidung), erscheinen bei keinem Lauf – auch nicht bei einem
-  abgeschlossenen.
+  abgeschlossenen. Im **PDF** beginnt jeder Plan bzw. jedes Planverzeichnis mit eigenem Planlauf
+  auf einer **neuen Seite** – der erste gleich unter dem Kopf; die Überschrift eines Planpakets
+  (ebenso „Ohne Planpaket“, „Abgebrochen“ und ein Verzeichnis mit Plänen einzeln) steht auf der
+  Seite des ersten Planlaufs darunter. Die Excel-Langfassung bleibt ein durchgehendes Blatt.
 * **Chronik** – was in einem Zeitraum in den Planläufen des Projekts geschah, Tag für Tag, etwa für
   den Wochen- oder Monatsbericht; ohne Stand und Verzug. Statt der Auswahl der Einträge fragt der
   Dialog nach dem **Zeitraum** (*Letzte Woche* – Montag bis Sonntag der Vorwoche, Vorgabe –,

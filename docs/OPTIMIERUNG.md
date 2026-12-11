@@ -287,6 +287,12 @@ Stand: 12.11.2026, nach dem Entfernen der Bereiche Leistungsnachweise und Contro
 > Planlaufs bleibt sie –, und unter „Termine“ entfällt das Kästchen „Ende voraussichtlich“; zur
 > Wahl stehen noch „Freigabe voraussichtlich“, „Verzug ggü. Basis“ und „Freigabe-Nr.“.
 
+> **Nachtrag – Langfassung je Plan eine Seite (11.12.2026).** Auf Wunsch des Anwenders beginnt im
+> PDF der Langfassung jeder Plan bzw. jedes Planverzeichnis mit eigenem Planlauf auf einer neuen
+> Seite (`langHtml`, `section.lang-seite` in `EXPORT_STIL`). Die Überschrift eines Planpakets
+> steht auf der Seite seines ersten Planlaufs, nicht allein am Fuß der vorigen; die
+> Excel-Langfassung bleibt ein durchgehendes Blatt.
+
 Diese Liste beantwortet die Frage: **Wo lösen Planlaufmanagement, Baubetriebsplanung und
 Projektsteuerung dasselbe unterschiedlich – in der Funktion, im Wortlaut, in der Optik oder im
 Code?** Sie ist zum Durchgehen gedacht: Jeder Punkt hat eine Kennung, eine Einschätzung und eine
