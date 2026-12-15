@@ -886,7 +886,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `paketDerZeile` auch für die Terminmatrix exportiert). Im PDF der Langfassung (`langHtml`)
     beginnt jeder Plan bzw. jedes Planverzeichnis mit eigenem Planlauf auf einer neuen Seite
     (`section.lang-seite` in `EXPORT_STIL`); Überschriften ohne eigene Schritte gehen mit dem
-    ersten Planlauf darunter auf dessen Seite,
+    ersten Planlauf darunter auf dessen Seite. Eine Spalte „Bemerkung“ führt die Langfassung auf
+    Wunsch nicht – ihren Platz hat „Nachweis“ (Freigabe-Nr. mit Datum; im PDF `nurAnLeerzeichen`,
+    `table.lang`); die Antwort einer Entscheidung steht im Status (`mitAntwort`), der Abbruchgrund
+    in der Zeile „Planlauf abgebrochen“ – nicht wieder einführen, ohne dass es verlangt wird,
   * `domain/chronik.ts` der Umfang „Chronik“ des Exports (`pages/projekt/ExportDialog.tsx`
     mit `ChronikFelder.tsx`): was in einem Zeitraum in den Planläufen eines Projekts geschah –
     **die einzige Stelle dafür** (`chronikBilden`; Zeitraum `chronikZeitraum`, Filter nach

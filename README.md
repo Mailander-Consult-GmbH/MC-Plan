@@ -1695,13 +1695,16 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Vier Umfänge (Seg
   **Freigabe-Nr.** aus dem erledigten Freigabeschritt (`freigabeNummer`, auch an abgebrochenen
   Läufen), in Excel und im PDF gleich; vorgewählt ist keines.
 * **Langfassung** – in Excel wie die Kurzfassung mit Projektnummer und Namen in A1; je Planlauf
-  zusätzlich alle bereits durchlaufenen und alle ausstehenden Schritte mit Verantwortlichen, Durchlauf, Eingang, Soll, Ist, Verzug und Seite; frühere
-  Durchläufe stehen als eigene graue Zeilen, voraussichtliche Termine kursiv. Die *Bemerkung*
-  nennt die Antwort einer Entscheidung. Bei einem
+  zusätzlich alle bereits durchlaufenen und alle ausstehenden Schritte mit Verantwortlichen, Durchlauf, Eingang, Soll, Ist, Verzug, Seite
+  und *Nachweis* (etwa „Freigabe-Nr. … vom …“); frühere
+  Durchläufe stehen als eigene graue Zeilen, voraussichtliche Termine kursiv. Eine Spalte
+  *Bemerkung* gibt es nicht mehr – ihren Platz hat der *Nachweis* bekommen (in Excel die Breite
+  beider Spalten; im PDF bricht er nur an Leerzeichen um, die Nummer bleibt beisammen). Die Antwort
+  einer Entscheidung steht im Status: **„Erledigt mit „Nein““**. Bei einem
   abgebrochenen Lauf stehen die nicht erledigten Schritte als **„Entfällt (Planlauf abgebrochen)“**
   – ebenfalls grau, ohne Ampel und ohne voraussichtliche Termine (ein schon fester Eingang und sein
-  Soll bzw. ein Soll von Hand bleiben) –, darunter die Zeile *Planlauf abgebrochen* mit Datum und
-  Grund. Schritte abseits des Wegs, den der Lauf genommen hat bzw. nehmen würde (etwa hinter dem
+  Soll bzw. ein Soll von Hand bleiben) –, darunter die Zeile *Planlauf abgebrochen* mit Datum (unter
+  *Ist*) und Grund (in Excel „Planlauf abgebrochen: …“, im PDF unter der Tabelle). Schritte abseits des Wegs, den der Lauf genommen hat bzw. nehmen würde (etwa hinter dem
   nicht gewählten Ausgang einer Entscheidung), erscheinen bei keinem Lauf – auch nicht bei einem
   abgeschlossenen. Im **PDF** beginnt jeder Plan bzw. jedes Planverzeichnis mit eigenem Planlauf
   auf einer **neuen Seite** – der erste gleich unter dem Kopf; die Überschrift eines Planpakets
