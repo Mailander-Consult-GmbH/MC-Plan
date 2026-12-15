@@ -703,6 +703,8 @@ export interface SchrittAbschluss {
   nachweisNummer?: string;
   /** Antwort einer Entscheidung (ohne Angabe die gewählte bzw. erste). */
   antwortId?: ID | null;
+  /** Freigabedatum von Hand (siehe StatusOptionen.freigabeDatum in domain/abschluss.ts). */
+  freigabeDatum?: ISODate | null;
 }
 
 export interface AbschlussErgebnis {
@@ -752,6 +754,7 @@ export function abschluesseAnwenden(
     }
     const ergebnis = schrittStatusSetzen(run, step, e.status, e.nachweisNummer, {
       istDatum: e.istDatum,
+      freigabeDatum: e.freigabeDatum,
       kontext: kontextFuer(daten, run),
       zeitpunkt: vorgang.zeitpunkt,
       heute,

@@ -414,6 +414,12 @@ export function PlanlaufDetail({
           {step.nachweisNummer ? (
             <span>
               {NACHWEIS_LABEL[step.nachweis]} <b>{step.nachweisNummer}</b>
+              {step.nachweis === 'freigabe' && step.freigabeDatum ? (
+                <>
+                  {' '}
+                  vom <b>{formatDate(step.freigabeDatum)}</b>
+                </>
+              ) : null}
             </span>
           ) : step.nachweis !== 'keine' && !erledigt ? (
             <span className="tertiary">{NACHWEIS_LABEL[step.nachweis]} wird beim Erledigen erfasst</span>
@@ -687,7 +693,8 @@ export function PlanlaufDetail({
     ? {
         label: freigabe.erteilt ? 'Freigabe erteilt am' : 'Freigabe voraussichtlich',
         wert: formatDate(freigabe.datum),
-        sub: `„${freigabe.name}“`,
+        // Freigabedatum von Hand: das Ist des Schritts dazu
+        sub: `„${freigabe.name}“${freigabe.datum !== freigabe.ist ? ` · Ist ${formatDate(freigabe.ist)}` : ''}`,
       }
     : {
         label: run.status === 'laufend' ? 'Freigabe voraussichtlich' : 'Freigabe',
@@ -1255,6 +1262,12 @@ function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahm
               {h.nachweisNummer ? (
                 <span>
                   Nachweis: <b>{h.nachweisNummer}</b>
+                  {h.freigabeDatum ? (
+                    <>
+                      {' '}
+                      vom <b>{formatDate(h.freigabeDatum)}</b>
+                    </>
+                  ) : null}
                 </span>
               ) : null}
             </div>
@@ -1640,6 +1653,8 @@ type SchrittForm = {
   istDatum: string;
   eingangIst: string;
   nachweisNummer: string;
+  /** Freigabedatum von Hand (RunStep.freigabeDatum) – leer: wie das Ist. */
+  freigabeDatum: string;
   bemerkung: string;
   nachweis: Nachweis;
   versandAnliegen: VersandAnliegen | null;
@@ -1691,6 +1706,7 @@ function SchrittDialog({
     istDatum: step?.istDatum ?? '',
     eingangIst: step?.eingangIst ?? '',
     nachweisNummer: step?.nachweisNummer ?? '',
+    freigabeDatum: step?.freigabeDatum ?? '',
     bemerkung: step?.bemerkung ?? '',
     nachweis: step?.nachweis ?? 'keine',
     versandAnliegen: step?.versandAnliegen ?? null,
@@ -1847,6 +1863,11 @@ function SchrittDialog({
     if (erledigt && form.nachweisNummer.trim() !== (step.nachweisNummer ?? '')) {
       patch.nachweisNummer = form.nachweisNummer.trim() || null;
     }
+    // Freigabedatum: leer oder gleich dem Ist heißt keine eigene Angabe (dann gilt das Ist)
+    if (erledigt && step.nachweis === 'freigabe') {
+      const freigabe = form.freigabeDatum && form.freigabeDatum !== (patch.istDatum ?? step.istDatum) ? form.freigabeDatum : undefined;
+      if (freigabe !== step.freigabeDatum) patch.freigabeDatum = freigabe;
+    }
     if (eingangAenderbar && form.eingangIst && form.eingangIst !== step.eingangIst) {
       patch.eingangIst = form.eingangIst;
       patch.eingangGeschaetzt = false;
@@ -1976,6 +1997,10 @@ function SchrittDialog({
     }
     if (erledigt && !form.istDatum) {
       toast('Bitte ein Ist-Datum angeben – zum Zurücknehmen „Wieder öffnen“ verwenden.');
+      return;
+    }
+    if (erledigt && step.nachweis === 'freigabe' && form.freigabeDatum > today()) {
+      toast('Das Freigabedatum darf nicht in der Zukunft liegen.');
       return;
     }
     if (erledigt && form.istDatum !== step.istDatum && nachfolgerMitAltemIst.length > 0) {
@@ -2222,6 +2247,11 @@ function SchrittDialog({
         {step && erledigt && step.nachweis !== 'keine' ? (
           <Field label={NACHWEIS_LABEL[step.nachweis]}>
             <TextInput value={form.nachweisNummer} onChange={(v) => set('nachweisNummer', v)} />
+          </Field>
+        ) : null}
+        {step && erledigt && step.nachweis === 'freigabe' ? (
+          <Field label="Freigabedatum" hint="Datum auf der Freigabe – leer: das Ist; ändert nichts am Ablauf">
+            <TextInput value={form.freigabeDatum} onChange={(v) => set('freigabeDatum', v)} type="date" max={today()} />
           </Field>
         ) : null}
         {istVorEingang ? (

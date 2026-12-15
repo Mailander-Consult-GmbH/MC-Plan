@@ -1285,8 +1285,13 @@ export function terminnachweisGemerkt(
 
 /** Freigabe eines Laufs: Abschluss des Freigabeschritts (siehe freigabeVon). */
 export interface Freigabe {
-  /** Ist bzw. voraussichtliches Ende laut Prognose. */
+  /**
+   * Tag der Freigabe: das Freigabedatum von Hand (RunStep.freigabeDatum), sonst
+   * das Ist bzw. das voraussichtliche Ende laut Prognose.
+   */
   datum: ISODate;
+  /** Ist bzw. voraussichtliches Ende des Schritts – weicht vom Datum ab, wenn es von Hand stammt. */
+  ist: ISODate;
   /** Schon erteilt (Schritt erledigt) – sonst voraussichtlich. */
   erteilt: boolean;
   /** Bezeichnung des Schritts. */
@@ -1315,9 +1320,23 @@ export function freigabeVon(run: Pick<PlanRun, 'steps'>, nw: Terminnachweis): Fr
   for (let k = nw.ausfuehrungen.length - 1; k >= 0; k--) {
     const a = nw.ausfuehrungen[k];
     if (!mitFreigabe.has(a.stepId) || a.zustand === 'uebersprungen' || a.antwortNacharbeit || !a.ist) continue;
-    return { datum: a.ist, erteilt: a.zustand === 'erledigt', name: a.name };
+    const erteilt = a.zustand === 'erledigt';
+    const vonHand = erteilt ? freigabeDatumDerAusfuehrung(run, a.stepId, a.durchlauf) : undefined;
+    return { datum: vonHand ?? a.ist, ist: a.ist, erteilt, name: a.name };
   }
   return null;
+}
+
+/**
+ * Freigabedatum von Hand einer erledigten Ausführung (`stepId`, `durchlauf`):
+ * am Schritt selbst, wenn es sein laufender Durchlauf ist, sonst in seiner
+ * Historie. Ohne Angabe undefined – dann gilt das Ist.
+ */
+function freigabeDatumDerAusfuehrung(run: Pick<PlanRun, 'steps'>, stepId: ID, durchlauf: number): ISODate | undefined {
+  const step = run.steps.find((s) => s.id === stepId);
+  if (!step) return undefined;
+  if ((step.durchlauf ?? 1) === durchlauf) return step.freigabeDatum;
+  return (step.historie ?? []).find((h) => h.durchlauf === durchlauf)?.freigabeDatum;
 }
 
 /** Termine eines Laufs, wie sie Kopf des Laufs und Kurzfassung des Exports zeigen. */

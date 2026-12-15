@@ -51,6 +51,8 @@ export interface ErledigenWahl {
   antwortId?: ID;
   /** Ist-Datum; ohne Angabe heute. */
   istDatum?: ISODate;
+  /** Freigabedatum von Hand (nur mit Freigabe-Nr.; null = wie das Ist) – ohne Wirkung auf den Ablauf. */
+  freigabeDatum?: ISODate | null;
 }
 
 /** Ein offener Dialog „Schritt erledigen“ bzw. „… erfassen“. */
@@ -116,8 +118,9 @@ export function useSchrittStatus({
     let ergebnis: Abschluss | null;
     if (abschluss) {
       ergebnis =
-        schritteAbschliessen([{ runId, stepId, status, nachweisNummer, antwortId, istDatum: wahl.istDatum }])[0]?.ergebnis ??
-        null;
+        schritteAbschliessen([
+          { runId, stepId, status, nachweisNummer, antwortId, istDatum: wahl.istDatum, freigabeDatum: wahl.freigabeDatum },
+        ])[0]?.ergebnis ?? null;
       if (!ergebnis) toast(`„${step.name}“ steht nicht an.`);
     } else if (istErledigt(step)) {
       ergebnis = wiederOeffnen(runId, stepId);
@@ -354,8 +357,11 @@ export function ErledigtButton({
 /**
  * Schritt erledigen: Antwort (bei Entscheidungen), Ist (Vorgabe und Höchstwert
  * heute) und – verlangt der Schritt mit dieser Antwort einen Nachweis – die
- * Freigabe- bzw. Prüfbericht-Nummer. Öffnet über „Anderes Datum …“ am Haken
- * und immer dann, wenn beim Erledigen die Nachweis-Nr. fehlt.
+ * Freigabe- bzw. Prüfbericht-Nummer, bei der Freigabe-Nr. dazu das
+ * Freigabedatum (Vorgabe das Ist; ein anderes Datum steht als
+ * RunStep.freigabeDatum am Schritt, ohne Wirkung auf den Ablauf). Öffnet über
+ * „Anderes Datum …“ am Haken und immer dann, wenn beim Erledigen die
+ * Nachweis-Nr. fehlt.
  */
 export function ErledigenDialog({
   run,
@@ -381,8 +387,11 @@ export function ErledigenDialog({
   );
   const [ist, setIst] = useState<ISODate>(wahl.istDatum ?? heute);
   const [nummer, setNummer] = useState('');
+  /** Freigabedatum von Hand – leer: wie das Ist (das Feld zeigt dann das Ist). */
+  const [freigabe, setFreigabe] = useState<ISODate | ''>('');
   const antwort = step.antworten.find((a) => a.id === antwortId);
   const nachweisNoetig = braucheNachweis({ ...step, gewaehlteAntwortId: antwortId || null }, status);
+  const mitFreigabeDatum = nachweisNoetig && step.nachweis === 'freigabe';
   const bezeichnung = NACHWEIS_LABEL[step.nachweis];
   const istGueltig = /^\d{4}-\d{2}-\d{2}$/.test(ist);
   const vorEingang = istGueltig && Boolean(step.eingangIst) && ist < (step.eingangIst ?? '');
@@ -400,8 +409,21 @@ export function ErledigenDialog({
       toast(`Bitte die ${bezeichnung} angeben.`);
       return;
     }
+    if (mitFreigabeDatum && freigabe && !/^\d{4}-\d{2}-\d{2}$/.test(freigabe)) {
+      toast('Bitte das Freigabedatum vollständig angeben.');
+      return;
+    }
+    if (mitFreigabeDatum && freigabe > heute) {
+      toast('Das Freigabedatum darf nicht in der Zukunft liegen.');
+      return;
+    }
     onClose();
-    onErledigen(nachweisNoetig ? nummer.trim() : undefined, { antwortId: entscheidung ? antwortId : undefined, istDatum: ist });
+    onErledigen(nachweisNoetig ? nummer.trim() : undefined, {
+      antwortId: entscheidung ? antwortId : undefined,
+      istDatum: ist,
+      // Gleich dem Ist heißt: keine eigene Angabe
+      ...(mitFreigabeDatum ? { freigabeDatum: freigabe && freigabe !== ist ? freigabe : null } : {}),
+    });
   };
 
   const knopf = nachweisNoetig
@@ -450,6 +472,17 @@ export function ErledigenDialog({
               placeholder={step.nachweis === 'freigabe' ? 'z.B. FG-2026-0147' : 'z.B. PB-2026-0032'}
               // beiEnter: Der Öffner ist „Schritt als erledigt vermerken“ – ein zweites
               // Auslösen erledigte gleich den nächsten Schritt mit
+              onKeyDown={beiEnter(uebernehmen)}
+            />
+          </Field>
+        ) : null}
+        {mitFreigabeDatum ? (
+          <Field label="Freigabedatum" hint="Datum auf der Freigabe – ohne Angabe das Ist; ändert nichts am Ablauf">
+            <TextInput
+              type="date"
+              value={freigabe || ist}
+              max={heute}
+              onChange={(v) => setFreigabe(v)}
               onKeyDown={beiEnter(uebernehmen)}
             />
           </Field>
