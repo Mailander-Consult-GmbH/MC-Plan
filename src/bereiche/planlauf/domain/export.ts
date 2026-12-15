@@ -19,8 +19,11 @@
  * Wunsch nicht. Stehen in parallelen Zweigen
  * mehrere Schritte an, nennt „Nächster Schritt“ alle. Langfassung: je Planlauf
  * alle durchlaufenen und ausstehenden Schritte mit Durchlauf, Eingang, Soll,
- * Ist, Verzug und Seite; frühere Durchläufe (vor einem Rücksprung bzw. vor dem
- * Wieder öffnen) stehen als eigene Zeilen vor dem laufenden. Die offenen
+ * Ist, Verzug, Seite und Nachweis; frühere Durchläufe (vor einem Rücksprung
+ * bzw. vor dem Wieder öffnen) stehen als eigene Zeilen vor dem laufenden. Eine
+ * Spalte „Bemerkung“ führt sie auf Wunsch nicht – ihren Platz hat „Nachweis“
+ * (Freigabe-Nr. mit Datum), die Antwort einer Entscheidung steht im Status
+ * („Erledigt mit „Nein““), der Abbruchgrund hinter „Planlauf abgebrochen“. Die offenen
  * Schritte eines abgebrochenen Laufs entfallen (`ENTFAELLT_ABGEBROCHEN`, ohne
  * Ampel); nie erreichte Schritte – außerhalb des Verlaufs – erscheinen bei
  * keinem Lauf. Im PDF der Langfassung beginnt jeder Plan bzw. jedes
@@ -647,7 +650,6 @@ interface LangSchritt {
    */
   verzug: number | null;
   nachweis: string;
-  bemerkung: string;
 }
 
 const seiteText = (seite: Seite | null | undefined) => (seite ? SEITE_LABEL[seite] : '');
@@ -678,7 +680,9 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
         durchlauf: h.durchlauf,
         frueher: true,
         entfaellt: false,
-        status: `${STEP_STATUS_LABEL[h.status]} · ${h.grund === 'ruecksprung' ? 'Rücksprung' : 'wieder geöffnet'}`,
+        status: `${mitAntwort(STEP_STATUS_LABEL[h.status], h.status === 'erledigt' ? h.antwort : null)} · ${
+          h.grund === 'ruecksprung' ? 'Rücksprung' : 'wieder geöffnet'
+        }`,
         erledigt: h.status === 'erledigt' || h.status === 'uebersprungen',
         ueberfaellig: false,
         funktion: h.roleName,
@@ -692,7 +696,6 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
         ist: h.ist,
         verzug: h.soll && h.ist ? tage(h.soll, h.ist, rahmen) : null,
         nachweis: h.nachweisNummer ? nachweisText(step.nachweis, h.nachweisNummer, h.freigabeDatum) || h.nachweisNummer : '',
-        bemerkung: [h.antwort ? `Antwort: ${h.antwort}` : '', h.bemerkung].filter(Boolean).join(' · '),
       }));
 
   const aktuell = (step: RunStep, nr: number): LangSchritt => {
@@ -707,6 +710,7 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
     const sollFest = Boolean(step.eingangIst) || step.sollManuell;
     const info = erledigt ? step.abschlussInfo : null;
     const antwort = step.antworten.find((a) => a.id === step.gewaehlteAntwortId);
+    const status = schrittStatus(step, vorlauf, steht);
     return {
       nr,
       name: step.name,
@@ -714,7 +718,7 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
       durchlauf: step.durchlauf,
       frueher: false,
       entfaellt,
-      status: entfaellt ? ENTFAELLT_ABGEBROCHEN : schrittStatus(step, vorlauf, steht),
+      status: entfaellt ? ENTFAELLT_ABGEBROCHEN : step.status === 'erledigt' ? mitAntwort(status, antwort?.text) : status,
       erledigt,
       ueberfaellig: !erledigt && !entfaellt && ampel === 'ueberfaellig',
       // Abgeschlossene Schritte mit der Momentaufnahme beim Abschluss
@@ -735,7 +739,6 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
           ? verzugBisHeute(step, rahmen, heute)
           : null,
       nachweis: step.nachweisNummer ? nachweisText(step.nachweis, step.nachweisNummer, step.freigabeDatum) || step.nachweisNummer : '',
-      bemerkung: [antwort ? `Antwort: ${antwort.text}` : '', step.bemerkung].filter(Boolean).join(' · '),
     };
   };
 
@@ -771,7 +774,6 @@ const LANG_KOPF = [
   'Ist',
   `Verzug (${tageEinheit()})`,
   'Nachweis',
-  'Bemerkung',
 ];
 
 /** Gestaltung der Excel-Langfassung. */
@@ -847,16 +849,15 @@ export function langBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
           datum(s.ist, false, grund),
           s.verzug !== null && s.verzug > 0 && !s.frueher ? { wert: s.verzug, stil: LANG_EXCEL.verzug } : text(s.verzug),
           text(s.nachweis),
-          text(s.bemerkung),
         ]);
       }
       if (run.status === 'abgebrochen') {
-        // Das Abbruchdatum steht in der Spalte „Ist“, der Grund unter „Bemerkung“
+        // Das Abbruchdatum steht in der Spalte „Ist“, der Grund hinter „Planlauf abgebrochen“
         zeilen.push([
           ...vorne,
           run.name,
           '',
-          'Planlauf abgebrochen',
+          run.abbruchGrund ? `Planlauf abgebrochen: ${run.abbruchGrund}` : 'Planlauf abgebrochen',
           '',
           '',
           RUN_STATUS_LABEL.abgebrochen,
@@ -869,7 +870,6 @@ export function langBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
           datum(run.abbruchDatum),
           '',
           '',
-          run.abbruchGrund ?? '',
         ]);
       }
     }
@@ -878,11 +878,20 @@ export function langBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
     name: UMFANG_LABEL.lang,
     zeilen,
     kopfzeileFett: false,
-    spaltenbreiten: [22, 16, 12, 24, 10, 36, 10, 30, 5, 34, 14, 9, 22, 24, 13, 22, 10, 11, 11, 11, 10, 22, 36],
+    // „Nachweis“ (Freigabe-Nr. mit Datum) hat die Breite der früheren Spalte „Bemerkung“ dazubekommen
+    spaltenbreiten: [22, 16, 12, 24, 10, 36, 10, 30, 5, 34, 14, 9, 22, 24, 13, 22, 10, 11, 11, 11, 10, 58],
     zusammenfassen: [`A1:${letzte}1`, `A2:${letzte}2`],
     fixierteZeilen: 4,
     querformat: true,
   };
+}
+
+/**
+ * Status einer erledigten Entscheidung mit ihrer Antwort – „Erledigt mit „Nein““ wie
+ * im Planlauf (Langfassung; eine eigene Spalte „Bemerkung“ gibt es auf Wunsch nicht).
+ */
+function mitAntwort(status: string, antwort: string | null | undefined): string {
+  return antwort ? `${status} mit „${antwort}“` : status;
 }
 
 /** Status eines offenen Schritts in einem abgebrochenen Lauf (Langfassung) – statt einer Ampel. */
@@ -944,7 +953,24 @@ export const EXPORT_STIL = `
   .schritt + .schritt { margin-top: 1.2mm; }
   .kursiv { font-style: italic; }
   tr.frueher td, tr.entfaellt td { color: #8e8e93; }
+  /* Langfassung: „Nachweis“ (Freigabe-Nr. mit Datum) bekommt den Platz der früheren Spalte „Bemerkung“ –
+     und mit dem schmaleren Zellrand, was die übrigen Spalten nicht brauchen */
+  table.lang th, table.lang td { padding-left: 1.4mm; padding-right: 1.4mm; }
+  table.lang th.nachweis { width: 22%; }
+  .ganz { white-space: nowrap; }
 `;
+
+/**
+ * Text, der nur an Leerzeichen umbricht – eine Freigabe-Nr. wie „FG-2026-0815“
+ * bleibt beisammen, ebenso „vom“ mit dem Freigabedatum.
+ */
+function nurAnLeerzeichen(text: string): string {
+  return text
+    .replace(/ vom /g, ' vom\u00a0')
+    .split(' ')
+    .map((wort) => `<span class="ganz">${html(wort)}</span>`)
+    .join(' ');
+}
 
 /** Einzug der ersten Spalte – wie in der Übersicht rücken Einträge unter Gruppenzeilen ein. */
 const AUSRICHTUNG = (ebene: number, eingerueckt: boolean) => `padding-left:${(eingerueckt ? 6 : 2.5) + ebene * 6}mm`;
@@ -1128,8 +1154,7 @@ function langHtml(data: AppData, project: Project, bericht: Bericht): string {
             ${datum(s.soll, s.sollPrognose)}
             ${datum(s.ist, false)}
             <td class="num${s.verzug !== null && s.verzug > 0 && !s.frueher ? ' ueberfaellig' : ''}">${s.verzug ?? '–'}</td>
-            <td>${html(s.nachweis || '–')}</td>
-            <td class="grau">${html(s.bemerkung)}</td>
+            <td class="nachweis">${s.nachweis ? nurAnLeerzeichen(s.nachweis) : '–'}</td>
           </tr>`,
         )
         .join('');
@@ -1137,9 +1162,9 @@ function langHtml(data: AppData, project: Project, bericht: Bericht): string {
         run.status === 'abgebrochen'
           ? `<p class="meta ueberfaellig">Planlauf abgebrochen am ${run.abbruchDatum ? formatDate(run.abbruchDatum) : '–'}: ${html(run.abbruchGrund ?? '')}</p>`
           : '';
-      seiten.push(`${davor}<h3${unter}>${titel}</h3>${meta}<table${zeile.ebene > 0 ? ' class="block-unter"' : ''}><thead><tr>
+      seiten.push(`${davor}<h3${unter}>${titel}</h3>${meta}<table class="lang${zeile.ebene > 0 ? ' block-unter' : ''}"><thead><tr>
         <th>Nr.</th><th>Prozessschritt</th><th title="Durchlauf">Dl.</th><th>Status</th><th>Verantwortlich</th><th>Seite</th><th>Person</th>
-        <th>Frist</th><th>Eingang</th><th>Soll</th><th>Ist</th><th>Verzug</th><th>Nachweis</th><th>Bemerkung</th>
+        <th>Frist</th><th>Eingang</th><th>Soll</th><th>Ist</th><th>Verzug</th><th class="nachweis">Nachweis</th>
       </tr></thead><tbody>${schritte}</tbody></table>${abbruch}`);
       davor = '';
     }
