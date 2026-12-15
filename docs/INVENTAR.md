@@ -111,7 +111,9 @@ Kopf mit dem Titel „Nummer · Titel“ des Eintrags samt „(Index …)“ bzw
 ein abgelöster oder abgebrochener Lauf nennt seinen eigenen Index, ohne Eintrag steht der Name des
 Laufs), darunter nur „Start: …“ und „Vorlage: …“ (ohne Eintrag davor „ohne Plan“), Status,
 „Fortschritt“, „Freigabe voraussichtlich“ bzw. „Freigabe erteilt am“ (Schritt mit
-Freigabe-Nr. laut `freigabeVon` in `src/bereiche/planlauf/domain/nachweis.ts`; ohne Freigabe
+Freigabe-Nr. laut `freigabeVon` in `src/bereiche/planlauf/domain/nachweis.ts`; erteilt mit dem
+Freigabedatum von Hand, `RunStep.freigabeDatum`, sonst dem Ist – weicht es ab, nennt die Unterzeile
+„„…“ · Ist …“; ohne Freigabe
 „Freigabe voraussichtlich“ bzw. bei einem beendeten Lauf „Freigabe“ mit „–“ und „kein Schritt
 mit Freigabe-Nr.“, „laut Prognose nicht erreicht“ oder „nicht erteilt“, je nachdem, ob der
 Workflow einen solchen Schritt hat – `hatFreigabeschritt` – und ob der Lauf noch läuft),
@@ -319,7 +321,20 @@ Verlangt ein Schritt einen Nachweis
 (`Freigabe-Nr.` oder `Prüfbericht-Nr.`), wird die Nummer beim Erledigen
 abgefragt – im Dialog „… erfassen“ zusammen mit Antwort und „Ist“
 (`ErledigenDialog` in `src/bereiche/planlauf/components/SchrittStatus.tsx`), bei
-einer Entscheidung nur zur ersten Antwort (`braucheNachweis`). Auf der
+einer Entscheidung nur zur ersten Antwort (`braucheNachweis`). Zur Freigabe-Nr. steht dort das
+Feld „Freigabedatum“ („Datum auf der Freigabe – ohne Angabe das Ist; ändert nichts am Ablauf“;
+zeigt das Ist, solange nichts anderes eingetragen ist; „Bitte das Freigabedatum vollständig
+angeben.“, „Das Freigabedatum darf nicht in der Zukunft liegen.“). Ein vom Ist abweichendes Datum
+steht als `RunStep.freigabeDatum` am Schritt (`StatusOptionen.freigabeDatum` in `abschluss.ts`,
+`SchrittAbschluss.freigabeDatum` in `bestand.ts`; in der Historie `SchrittDurchlauf.freigabeDatum`)
+und wirkt nicht auf den Ablauf. Am Schritt steht dann „Freigabe-Nr. … vom …“, in den früheren
+Durchläufen „Nachweis: … vom …“, in Protokoll, Chronik und Langfassung ebenso (`nachweisText` in
+`src/bereiche/planlauf/domain/types.ts`); `{{freigabe.datum}}` und die Spalte „Freigabe
+voraussichtlich“ der Kurzfassung nennen es. „Schritt anpassen“ zeigt es an einem erledigten
+Schritt mit Freigabe-Nr. als Feld „Freigabedatum“ („Datum auf der Freigabe – leer: das Ist; ändert
+nichts am Ablauf“), „Schritte erledigen“ je Zeile mit Freigabe-Nr. als Datumsfeld neben der
+Nummer („für alle gleichen Schritte“ überträgt es mit); eine Änderung vermerkt das Protokoll als
+„Freigabedatum von „…“ geändert: … → …“ (ohne Angabe „wie Ist“). Auf der
 Planlaufseite übernimmt der Dialog das Ist aus dem Feld neben „Erledigt“; wird
 er abgebrochen, bleibt das gewählte Ist im Feld stehen – zurück auf heute geht
 es erst nach dem Abschluss (`nachAbschluss` an `useSchrittStatus`, gesetzt in
@@ -734,7 +749,8 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   Erledigen eines Schritts mit Nachweis „Freigabe-Nr.“ (bei einer Entscheidung mit der ersten
   Antwort) erfasste Nummer, von mehreren die zuletzt erledigte (`freigabeNummer` in `email.ts`);
   ohne Nummer „[Freigabe-Nr. fehlt]“ (`FEHLT_FREIGABE`) – und `{{freigabe.datum}}` („Freigabedatum“,
-  Gruppe Termine): das Ist-Datum desselben Schritts (`freigabeDatum` in `email.ts`), ohne
+  Gruppe Termine): das erfasste Freigabedatum (`RunStep.freigabeDatum`), sonst das Ist-Datum
+  desselben Schritts (`freigabeDatum` in `email.ts`), ohne
   Freigabe-Nr. „[Freigabedatum fehlt]“ (`FEHLT_FREIGABEDATUM`); bis Fassung 20 stand dort
   `{{heute}}`. Für eine Ablehnung gibt es keinen Platzhalter.
 * **Vorlage „Versand“** (`versandVorlage` in `seed.ts`, ID `mail-versand`):
@@ -1005,6 +1021,7 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
 | „Bitte einen Namen für das Planpaket angeben.“ | `src/bereiche/planlauf/components/PaketDialog.tsx` | Name des Planpakets leer. |
 | „Bitte die … angeben.“ | `src/bereiche/planlauf/components/SchrittStatus.tsx` | Beim Erledigen eines Schritts fehlt die verlangte Nachweisnummer. |
 | „Bitte den Tag der Prüfung angeben.“ / „Der Tag der Prüfung darf nicht in der Zukunft liegen.“ | `src/bereiche/planlauf/components/PruefberichtDialog.tsx` | „Prüfbericht erstellen“ ohne bzw. mit künftigem „Geprüft am“. |
+| „Bitte das Freigabedatum vollständig angeben.“ / „Das Freigabedatum darf nicht in der Zukunft liegen.“ | `src/bereiche/planlauf/components/SchrittStatus.tsx`, `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx`, `src/bereiche/planlauf/components/SammelErledigen.tsx` (dort nur die zweite, als Hinweis, der das Erledigen sperrt) | Freigabedatum unvollständig bzw. nach heute. |
 | „Bitte das Ist-Datum angeben.“ / „Das Ist-Datum darf nicht in der Zukunft liegen.“ | `src/bereiche/planlauf/components/SchrittStatus.tsx`, `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | Dialog „Schritt erledigen“ bzw. Feld „Ist“ neben „Erledigt“: Ist leer bzw. nach heute. |
 | „Bitte … angeben.“ | `src/bereiche/planlauf/components/NeuerIndexDialog.tsx` | Beim Abbruch mit neuem Index bzw. neuer Ausgabe oder in „Neuer Index“ fehlt dieser. |
 | „… „…“ gilt schon – bitte den neuen angeben.“ | `src/bereiche/planlauf/components/NeuerIndexDialog.tsx` | Der neue Index bzw. die neue Ausgabe gleicht dem bisherigen. |

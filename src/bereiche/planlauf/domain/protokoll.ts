@@ -34,6 +34,7 @@ import {
   ABBRUCH_ART_LABEL,
   INDEX_LABEL,
   NACHWEIS_LABEL,
+  nachweisText,
   SEITE_LABEL,
   type AppData,
   type Contact,
@@ -84,12 +85,13 @@ function anteileText(anteile: VerzugAnteil[]): string {
   return anteile.map((a) => `${SEITE_LABEL[a.seite]} ${a.tage}${a.grund ? ` (${a.grund})` : ''}`).join(', ');
 }
 
-/** Text zum Abschluss eines Schritts: „„X“ erledigt (Ist …, Antwort „…“, Prüfbericht-Nr. …)“. */
+/** Text zum Abschluss eines Schritts: „„X“ erledigt (Ist …, Antwort „…“, Freigabe-Nr. … vom …)“. */
 export function abschlussText(s: RunStep): string {
   const teile = [`Ist ${datum(s.istDatum)}`];
   const antwort = antwortText(s);
   if (antwort) teile.push(`Antwort „${antwort}“`);
-  if (s.nachweisNummer && s.nachweis !== 'keine') teile.push(`${NACHWEIS_LABEL[s.nachweis]} ${s.nachweisNummer}`);
+  const nachweis = nachweisText(s.nachweis, s.nachweisNummer, s.freigabeDatum);
+  if (nachweis) teile.push(nachweis);
   return `„${s.name}“ ${s.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (${teile.join(', ')})`;
 }
 
@@ -179,6 +181,15 @@ export function laufAenderungenProtokollieren(
       if (antwortText(a) !== antwortText(s)) schreibe(`Antwort von „${s.name}“ geändert: „${antwortText(a)}“ → „${antwortText(s)}“`, s.id);
       if ((a.nachweisNummer ?? null) !== (s.nachweisNummer ?? null)) {
         schreibe(`${NACHWEIS_LABEL[s.nachweis]} von „${s.name}“ geändert: ${a.nachweisNummer ?? '–'} → ${s.nachweisNummer ?? '–'}`, s.id);
+      }
+      // Freigabedatum von Hand – ohne Angabe gilt das Ist
+      if ((a.freigabeDatum ?? null) !== (s.freigabeDatum ?? null)) {
+        schreibe(
+          `Freigabedatum von „${s.name}“ geändert: ${a.freigabeDatum ? datum(a.freigabeDatum) : 'wie Ist'} → ${
+            s.freigabeDatum ? datum(s.freigabeDatum) : 'wie Ist'
+          }`,
+          s.id,
+        );
       }
     }
     if (!erledigtNeu && !erledigtAlt && a.gewaehlteAntwortId !== s.gewaehlteAntwortId && s.gewaehlteAntwortId) {

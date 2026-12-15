@@ -577,7 +577,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     der Export-Kurzfassung (unabhängig von Funktionen und Kontakten zwischengespeichert). Welcher Schritt
     die Freigabe ist, sagt allein `freigabeVon` (ob es einen Kandidaten gibt: `hatFreigabeschritt`)
     – die letzte Ausführung eines Schritts mit Nachweis „Freigabe-Nr.“, nicht übersprungen, ohne
-    Nacharbeit-Antwort; ein eigenes Kennzeichen gibt es nicht,
+    Nacharbeit-Antwort; ein eigenes Kennzeichen gibt es nicht. Ihr Tag ist das **Freigabedatum**
+    von Hand, sonst das Ist (`Freigabe.datum`, das Ist steht daneben in `Freigabe.ist`):
+    `RunStep.freigabeDatum` (in der Historie `SchrittDurchlauf.freigabeDatum`) wird neben der
+    Freigabe-Nr. erfasst (`ErledigenDialog`, „Schritte erledigen“, „Schritt anpassen“; gleich dem
+    Ist heißt keine Angabe) und ist reine Angabe – keine Frist, kein Soll und keine Rechnung des
+    Terminnachweises nimmt es; Texte mit Nummer und Datum („Freigabe-Nr. … vom …“) liefert
+    `nachweisText` (`domain/types.ts`),
   * `domain/protokoll.ts` Änderungsprotokoll: `protokollNachziehen` vergleicht in jedem `mutate()`
     alten und neuen Stand und schreibt je Lauf, was jemand getan hat (nichts Berechnetes);
     Terminänderungen sowie Start und Ende eines Laufs bekommen die Art (`ProtokollEintrag.art`
@@ -706,8 +712,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `vorlageFehlt` (Ablaufprüfung, Feld der Regel); zurück holt eine gelöschte mitgelieferte nur
     `mitgelieferteVorlageWiederherstellen` (entfernt den Löschvermerk). Die Freigabe-Nr. eines
     Laufs (`{{freigabe.nr}}`, auch im Export) liefert `freigabeNummer` (`domain/email.ts`), den Tag
-    dazu (`{{freigabe.datum}}`, ohne Freigabe-Nr. `FEHLT_FREIGABEDATUM`) `freigabeDatum` – dieselbe
-    eigene Suche, nicht `freigabeVon`.
+    dazu (`{{freigabe.datum}}`: das Freigabedatum von Hand, sonst das Ist; ohne Freigabe-Nr.
+    `FEHLT_FREIGABEDATUM`) `freigabeDatum` – dieselbe eigene Suche, nicht `freigabeVon`.
     Die Entscheidung, über die ein Lauf an einen Schritt kam (Platzhalter `{{ausloeser.…}}`),
     liefert allein `ausloeserVon` (`domain/email.ts`, über `Verlauf.vorgaenger`; von mehreren
     gleich weit zurück die, deren gewählte Antwort laut `nachfolger` zu dem Schritt führt – nach

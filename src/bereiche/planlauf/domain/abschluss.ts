@@ -87,6 +87,12 @@ export interface StatusOptionen {
   heute?: ISODate;
   /** Wieder öffnen mit erneuter Bearbeitung: Eingang des neuen Durchlaufs (Vorgabe: heute). */
   eingang?: ISODate;
+  /**
+   * Freigabedatum von Hand beim Erledigen (nur Nachweis „Freigabe-Nr.“,
+   * RunStep.freigabeDatum); null nimmt ein erfasstes zurück, ohne Angabe
+   * bleibt es, wie es ist. Ohne Wirkung auf den Ablauf.
+   */
+  freigabeDatum?: ISODate | null;
 }
 
 /**
@@ -295,6 +301,10 @@ export function schrittStatusSetzen(
     status,
     istDatum: ist,
     nachweisNummer: nachweisNummer !== undefined ? nachweisNummer : aktuell.nachweisNummer,
+    freigabeDatum:
+      aktuell.nachweis === 'freigabe' && optionen.freigabeDatum !== undefined
+        ? (optionen.freigabeDatum ?? undefined)
+        : aktuell.freigabeDatum,
     gewaehlteAntwortId: antwort ? antwort.id : aktuell.gewaehlteAntwortId,
     abschlussInfo: abschlussInfoVon(aktuell, optionen.kontext, zeitpunkt),
     nacharbeitSeite: antwort?.nacharbeit ? (aktuell.nacharbeitSeite ?? 'planer') : null,

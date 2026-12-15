@@ -72,6 +72,8 @@ export function SammelErledigen({
   const [antworten, setAntworten] = useState<Record<string, ID>>({});
   /** Freigabe- bzw. Prüfbericht-Nr. je Schritt. */
   const [nachweise, setNachweise] = useState<Record<string, string>>({});
+  /** Freigabedatum von Hand je Schritt mit Freigabe-Nr. – leer: wie das Ist. */
+  const [freigabeDaten, setFreigabeDaten] = useState<Record<string, string>>({});
   const [bestaetigt, setBestaetigt] = useState(false);
   const [ergebnis, setErgebnis] = useState<Zahlen | null>(null);
   const [neuOffen, setNeuOffen] = useState(false);
@@ -99,6 +101,7 @@ export function SammelErledigen({
 
   const eintraege: SchrittAbschluss[] = zeilen.filter(gewaehlt).map((z) => {
     const nummer = (nachweise[z.schluessel] ?? '').trim();
+    const freigabe = freigabeDaten[z.schluessel] ?? '';
     return {
       runId: z.run.id,
       stepId: z.step.id,
@@ -106,6 +109,8 @@ export function SammelErledigen({
       istDatum: istGueltig ? istDatum : undefined,
       nachweisNummer: nummer || undefined,
       antwortId: antwortVon(z) ?? undefined,
+      // Gleich dem Ist heißt: keine eigene Angabe
+      ...(z.step.nachweis === 'freigabe' && freigabe ? { freigabeDatum: freigabe !== istDatum ? freigabe : null } : {}),
     };
   });
 
@@ -178,20 +183,31 @@ export function SammelErledigen({
       return neu;
     });
 
-  /** Überträgt die Nachweis-Nr. einer Zeile auf alle gleichnamigen Schritte. */
+  /** Überträgt die Nachweis-Nr. einer Zeile – samt Freigabedatum – auf alle gleichnamigen Schritte. */
   const nachweisFuerAlle = (z: Zeile) => {
     const wert = nachweise[z.schluessel] ?? '';
+    const datum = freigabeDaten[z.schluessel] ?? '';
+    const gleiche = zeilen.filter((y) => y.step.name === z.step.name);
     setNachweise((alt) => {
       const neu = { ...alt };
-      for (const x of zeilen.filter((y) => y.step.name === z.step.name)) neu[x.schluessel] = wert;
+      for (const x of gleiche) neu[x.schluessel] = wert;
       return neu;
     });
+    if (z.step.nachweis === 'freigabe') {
+      setFreigabeDaten((alt) => {
+        const neu = { ...alt };
+        for (const x of gleiche) if (x.step.nachweis === 'freigabe') neu[x.schluessel] = datum;
+        return neu;
+      });
+    }
   };
 
   const aktiv = zeilen.filter(gewaehlt);
   const vorEingang = aktiv.filter(istVorEingang);
   const ohneNachweis = aktiv.filter((z) => nachweisNoetig(z) && !(nachweise[z.schluessel] ?? '').trim());
-  const sperre = aktiv.length === 0 || !istGueltig || (vorEingang.length > 0 && !bestaetigt);
+  /** Freigabedatum in der Zukunft – gesperrt, bis es berichtigt ist. */
+  const freigabeKuenftig = aktiv.filter((z) => nachweisNoetig(z) && (freigabeDaten[z.schluessel] ?? '') > heute);
+  const sperre = aktiv.length === 0 || !istGueltig || (vorEingang.length > 0 && !bestaetigt) || freigabeKuenftig.length > 0;
 
   const ausfuehren = () => {
     if (sperre) return;
@@ -424,6 +440,17 @@ export function SammelErledigen({
                                     placeholder={NACHWEIS_LABEL[z.step.nachweis]}
                                     aria-label={NACHWEIS_LABEL[z.step.nachweis]}
                                   />
+                                  {z.step.nachweis === 'freigabe' ? (
+                                    // Freigabedatum: leer zeigt das Ist – ohne Wirkung auf den Ablauf
+                                    <TextInput
+                                      type="date"
+                                      value={freigabeDaten[z.schluessel] || (istGueltig ? istDatum : '')}
+                                      max={heute}
+                                      onChange={(v) => setFreigabeDaten((alt) => ({ ...alt, [z.schluessel]: v }))}
+                                      aria-label="Freigabedatum"
+                                      title="Freigabedatum – Datum auf der Freigabe; ohne Angabe das Ist"
+                                    />
+                                  ) : null}
                                   {zeilen.filter((x) => x.step.name === z.step.name).length > 1 ? (
                                     <button
                                       type="button"
@@ -462,6 +489,9 @@ export function SammelErledigen({
                 Bei {ohneNachweis.length === 1 ? 'einem Schritt fehlt' : `${ohneNachweis.length} Schritten fehlt`} die
                 Nachweis-Nr. – {ohneNachweis.length === 1 ? 'er wird' : 'sie werden'} ausgelassen.
               </span>
+            ) : null}
+            {freigabeKuenftig.length > 0 ? (
+              <span className="pll-fehlt">Das Freigabedatum darf nicht in der Zukunft liegen.</span>
             ) : null}
             {vorEingang.length > 0 ? (
               <label className="checkbox">

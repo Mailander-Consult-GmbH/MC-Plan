@@ -6,6 +6,7 @@
  * eigene ID, Referenzen laufen ausschließlich über IDs).
  */
 import { KATALOG_GEWERKE } from '../../../gemeinsam/funktionskatalog';
+import { formatDate } from '../../../shared/dates';
 
 export type ID = string;
 
@@ -804,6 +805,16 @@ export const NACHWEIS_LABEL: Record<Nachweis, string> = {
   pruefbericht: 'Prüfbericht-Nr.',
 };
 
+/**
+ * Erfasster Nachweis in Worten: „Freigabe-Nr. 4711“, mit Freigabedatum von
+ * Hand (RunStep.freigabeDatum) „Freigabe-Nr. 4711 vom 20.11.2026“; ohne
+ * Nummer leer. Für Protokoll, Chronik und Export.
+ */
+export function nachweisText(art: Nachweis, nummer: string | null | undefined, freigabeDatum?: ISODate): string {
+  if (!nummer || art === 'keine') return '';
+  return `${NACHWEIS_LABEL[art]} ${nummer}${art === 'freigabe' && freigabeDatum ? ` vom ${formatDate(freigabeDatum)}` : ''}`;
+}
+
 /** Prüfende Rollen verlangen regelmäßig einen Prüfbericht. */
 export function istPrueferRolle(roleName: string): boolean {
   return /prüf|pruef/i.test(roleName);
@@ -1159,6 +1170,13 @@ export interface RunStep {
   nachweis: Nachweis;
   /** Erfasste Freigabe- bzw. Prüfbericht-Nummer. */
   nachweisNummer: string | null;
+  /**
+   * Datum der Freigabe von Hand (nur Nachweis „Freigabe-Nr.“) – etwa das
+   * Datum auf der Freigabe des BVB, wenn sie erst danach eingeht. Reine
+   * Angabe ohne Wirkung auf Fristen und Ablauf; ohne Angabe gilt das Ist
+   * (`freigabeVon` in domain/nachweis.ts, `freigabeDatum` in domain/email.ts).
+   */
+  freigabeDatum?: ISODate;
   /** E-Mail-Regeln (siehe ProcessTemplateStep); beim Start aus dem Workflow übernommen. */
   mails: MailRegel[];
   /** Anliegen der Versandmail (siehe ProcessTemplateStep). */
@@ -1203,6 +1221,8 @@ export interface SchrittDurchlauf {
   antwortNacharbeit: boolean;
   nacharbeitSeite: Seite | null;
   nachweisNummer: string | null;
+  /** Siehe RunStep.freigabeDatum. */
+  freigabeDatum?: ISODate;
   bemerkung: string;
   verzugZuordnung: VerzugAnteil[];
   grund: 'ruecksprung' | 'wieder_geoeffnet';

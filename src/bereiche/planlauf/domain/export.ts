@@ -51,7 +51,7 @@ import { basisVerzugText, relativText, tage, tageEinheit, verzugBisHeute, vorlau
 import {
   DOCUMENT_KIND_LABEL,
   INDEX_LABEL,
-  NACHWEIS_LABEL,
+  nachweisText,
   RUN_STATUS_LABEL,
   SEITE_LABEL,
   STEP_STATUS_LABEL,
@@ -691,7 +691,7 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
         sollPrognose: false,
         ist: h.ist,
         verzug: h.soll && h.ist ? tage(h.soll, h.ist, rahmen) : null,
-        nachweis: h.nachweisNummer ? `${NACHWEIS_LABEL[step.nachweis]} ${h.nachweisNummer}` : '',
+        nachweis: h.nachweisNummer ? nachweisText(step.nachweis, h.nachweisNummer, h.freigabeDatum) || h.nachweisNummer : '',
         bemerkung: [h.antwort ? `Antwort: ${h.antwort}` : '', h.bemerkung].filter(Boolean).join(' · '),
       }));
 
@@ -734,7 +734,7 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
         : steht
           ? verzugBisHeute(step, rahmen, heute)
           : null,
-      nachweis: step.nachweisNummer ? `${NACHWEIS_LABEL[step.nachweis]} ${step.nachweisNummer}` : '',
+      nachweis: step.nachweisNummer ? nachweisText(step.nachweis, step.nachweisNummer, step.freigabeDatum) || step.nachweisNummer : '',
       bemerkung: [antwort ? `Antwort: ${antwort.text}` : '', step.bemerkung].filter(Boolean).join(' · '),
     };
   };

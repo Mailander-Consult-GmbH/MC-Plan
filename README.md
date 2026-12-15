@@ -1178,12 +1178,21 @@ Je Schritt lässt sich hinterlegen, welcher Nachweis bei erfolgreichem Abschluss
   (Erdungs-, Vermessungsprüfer …) wird sie automatisch vorgeschlagen.
 
 Beim Erledigen fragt die Anwendung die Nummer ab – bei Entscheidungen nur, wenn die erste
-(zustimmende) Antwort gewählt ist. Die Nummer steht anschließend am Schritt und in beiden
-Exportfassungen; die Kurzfassung des Exports führt sie auf Wunsch als eigene Spalte (Kästchen
+(zustimmende) Antwort gewählt ist. Zur **Freigabe-Nr.** gehört das **Freigabedatum**: vorbelegt mit
+dem Ist, änderbar, wenn die Freigabe ein anderes Datum trägt als der Tag, an dem sie eingeht (etwa
+Freigabe vom 20.11., übermittelt am 21.11.). Es ist eine reine Angabe ohne Wirkung auf Fristen und
+Ablauf (`RunStep.freigabeDatum`, auch in *Schritte erledigen …* und an einem erledigten Schritt in
+*Schritt anpassen*; leer bzw. gleich dem Ist heißt: es gilt das Ist). **Freigabe erteilt am** im Kopf
+des Planlaufs (darunter „Ist …“, wenn es abweicht), *Freigabe voraussichtlich* in der Kurzfassung des
+Exports und `{{freigabe.datum}}` nennen es; am Schritt, in der Langfassung, im Änderungsprotokoll
+und in der Chronik steht „Freigabe-Nr. … vom …“ (`nachweisText` in `domain/types.ts`), eine
+Änderung vermerkt das Protokoll („Freigabedatum von „…“ geändert: … → …“). Die Nummer steht
+anschließend am Schritt und in beiden Exportfassungen; die Kurzfassung des Exports führt sie auf Wunsch als eigene Spalte (Kästchen
 *Freigabe-Nr.*, siehe *Export je Projekt*). In E-Mail-Vorlagen setzt `{{freigabe.nr}}` die
 Freigabe-Nr. des Planlaufs ein (die zuletzt erfasste); fehlt sie, steht dort „[Freigabe-Nr. fehlt]“.
-`{{freigabe.datum}}` (Baustein *Freigabedatum*) setzt den Tag der Freigabe ein – das Ist des Schritts,
-aus dem die Freigabe-Nr. stammt; ohne Freigabe-Nr. steht dort „[Freigabedatum fehlt]“. Die
+`{{freigabe.datum}}` (Baustein *Freigabedatum*) setzt den Tag der Freigabe ein – das Freigabedatum,
+sonst das Ist des Schritts, aus dem die Freigabe-Nr. stammt; ohne Freigabe-Nr. steht dort
+„[Freigabedatum fehlt]“. Die
 mitgelieferte Vorlage „Freigabe erteilt“ nennt beide („… wurde am {{freigabe.datum}} mit der
 Freigabe-Nr. {{freigabe.nr}} freigegeben …“ – bis Fassung 20 stand dort das Tagesdatum
 `{{heute}}`; eine unverändert mitgelieferte Vorlage stellt KaPlan beim Laden um, eine geänderte
@@ -1298,7 +1307,8 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   Vergangenheit und ist als „voraussichtlich“ gekennzeichnet; aus ihr ergibt sich auch das
   voraussichtliche Ende des Laufs. Der Kopf des Planlaufs nennt Freigabe und Ende getrennt:
   **Freigabe voraussichtlich** bzw. **Freigabe erteilt am** – der Abschluss des Schritts mit
-  Freigabe-Nr. (die letzte Ausführung, die nicht übersprungen oder in Nacharbeit geschickt wurde;
+  Freigabe-Nr., erteilt mit seinem Freigabedatum, wenn eines erfasst ist (die letzte Ausführung,
+  die nicht übersprungen oder in Nacharbeit geschickt wurde;
   ohne Freigabe „kein Schritt mit Freigabe-Nr.“, „laut Prognose nicht erreicht“ oder bei einem
   beendeten Lauf „nicht erteilt“) – und das Ende einschließlich
   Genehmigung und Versand; *Verzug gegenüber Basis* steht in Arbeitstagen, „im Plan“

@@ -104,7 +104,7 @@ export const PLATZHALTER: Platzhalter[] = [
     'freigabe.datum',
     'Freigabedatum',
     'termine',
-    'Tag der Freigabe: Ist-Datum des Schritts, aus dem die Freigabe-Nr. stammt (ohne Freigabe-Nr. „[Freigabedatum fehlt]“)',
+    'Tag der Freigabe: das erfasste Freigabedatum, sonst das Ist-Datum des Schritts, aus dem die Freigabe-Nr. stammt (ohne Freigabe-Nr. „[Freigabedatum fehlt]“)',
     '06.10.2026',
   ),
   P('anliegen', 'Anliegen', 'versand', 'Versandmail: Anliegen des vorangehenden Versandschritts, z.B. „Freigabe“', 'Freigabe'),
@@ -215,13 +215,15 @@ export function freigabeNummer(run: Pick<PlanRun, 'steps'>): string | undefined 
 }
 
 /**
- * Der Tag der Freigabe ({{freigabe.datum}}): das Ist-Datum desselben Schritts,
- * aus dem die Freigabe-Nr. stammt (freigabeMitNummer) – nicht der Tag des
- * Versands. Ohne Freigabe-Nr. undefined.
+ * Der Tag der Freigabe ({{freigabe.datum}}): das Freigabedatum von Hand
+ * desselben Schritts, aus dem die Freigabe-Nr. stammt (freigabeMitNummer,
+ * RunStep.freigabeDatum), sonst sein Ist – nicht der Tag des Versands. Ohne
+ * Freigabe-Nr. undefined.
  */
 export function freigabeDatum(run: Pick<PlanRun, 'steps'>): string | undefined {
   const schritt = freigabeMitNummer(run);
-  return schritt?.istDatum ? formatDate(schritt.istDatum) : undefined;
+  const tag = schritt?.freigabeDatum ?? schritt?.istDatum;
+  return tag ? formatDate(tag) : undefined;
 }
 
 /**

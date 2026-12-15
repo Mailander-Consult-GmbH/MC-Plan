@@ -39,7 +39,7 @@ import { istErledigt, massgeblicheAntwort } from './ablauf';
 import { kontaktName, UEBERNAHME_VERMERK } from './engine';
 import {
   INDEX_LABEL,
-  NACHWEIS_LABEL,
+  nachweisText,
   type AppData,
   type Antwort,
   type EmailAnlass,
@@ -184,10 +184,17 @@ function zielName(run: PlanRun, antwort: Pick<Antwort, 'ziel'> | undefined): str
   return ziel && ziel !== 'ende' ? (run.steps.find((s) => s.id === ziel)?.name ?? '') : '';
 }
 
-/** Text einer Ausführung: „„X“ erledigt, 2. Durchlauf – Antwort „Ja“, Freigabe-Nr. 4711“. */
+/** Text einer Ausführung: „„X“ erledigt, 2. Durchlauf – Antwort „Ja“, Freigabe-Nr. 4711 vom 20.11.2026“. */
 function ausfuehrungText(
   s: RunStep,
-  a: { name: string; status: string; durchlauf: number; antwort: string | null; nachweisNummer: string | null },
+  a: {
+    name: string;
+    status: string;
+    durchlauf: number;
+    antwort: string | null;
+    nachweisNummer: string | null;
+    freigabeDatum?: ISODate;
+  },
   nacharbeit: boolean,
   weiter: string,
 ): string {
@@ -195,7 +202,7 @@ function ausfuehrungText(
   const teile = [
     a.antwort ? `Antwort „${a.antwort}“${nacharbeit ? ' führt zu Nacharbeit' : ''}` : '',
     nacharbeit && weiter ? `weiter mit „${weiter}“` : '',
-    a.nachweisNummer && s.nachweis !== 'keine' ? `${NACHWEIS_LABEL[s.nachweis]} ${a.nachweisNummer}` : '',
+    nachweisText(s.nachweis, a.nachweisNummer, a.freigabeDatum),
   ].filter(Boolean);
   return teile.length > 0 ? `${kopf} – ${teile.join(', ')}` : kopf;
 }
@@ -241,7 +248,14 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): LaufEreignis[] {
         schritt: s.name,
         text: ausfuehrungText(
           s,
-          { name: s.name, status: s.status, durchlauf: s.durchlauf ?? 1, antwort: antwort?.text ?? null, nachweisNummer: s.nachweisNummer },
+          {
+            name: s.name,
+            status: s.status,
+            durchlauf: s.durchlauf ?? 1,
+            antwort: antwort?.text ?? null,
+            nachweisNummer: s.nachweisNummer,
+            freigabeDatum: s.freigabeDatum,
+          },
           nacharbeit,
           zielName(run, antwort),
         ),
