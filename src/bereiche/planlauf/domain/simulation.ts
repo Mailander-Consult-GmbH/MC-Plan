@@ -10,7 +10,7 @@
 import { addDays, diffArbeitstage, istArbeitstag, today } from '../../../shared/dates';
 import { anstehendeSchritte, istErledigt, massgeblicheAntwort, statusAbgleichen, verfolgen } from './ablauf';
 import { aenderungenAufLauf, schrittStatusSetzen } from './abschluss';
-import { neueLaufFelder, recalcSollDaten } from './engine';
+import { neueLaufFelder, pfad, recalcSollDaten } from './engine';
 import type {
   Basisplan,
   ID,
@@ -285,6 +285,26 @@ export function prognose(
     verbleibendeFristen: sim.ausfuehrungen.reduce((summe, a) => summe + a.frist, 0),
     ...(sim.fehler ? { fehler: sim.fehler } : {}),
   };
+}
+
+/**
+ * Was nach dem aktuellen Verlauf (`pfad`) noch kommt – für den Export: die
+ * Ausführungen der Prognose, die nicht der laufende Durchlauf eines Schritts
+ * im Verlauf sind, in der Reihenfolge ihres voraussichtlichen Abschlusses.
+ * Endet der Verlauf in einem Rücksprung (etwa „Nein“ bei der formalen Prüfung,
+ * solange die Nacharbeit läuft), sind das der nächste Durchlauf und der
+ * Standardprozess danach (Regel-Antworten, wie beim voraussichtlichen Ende).
+ * Nur für laufende Läufe, sonst leer.
+ */
+export function prognoseNachVerlauf(
+  run: PlanRun,
+  project?: Pick<Project, 'settings'>,
+  doc?: { eingangSoll: ISODate | null },
+  heute: ISODate = today(),
+): Ausfuehrung[] {
+  if (run.status !== 'laufend') return [];
+  const imVerlauf = new Set(pfad(run.steps).map((s) => `${s.id}#${s.durchlauf ?? 1}`));
+  return prognose(run, project, doc, heute).ausfuehrungen.filter((a) => !imVerlauf.has(`${a.stepId}#${a.durchlauf}`));
 }
 
 /* ------------------------------------------------------------------ */

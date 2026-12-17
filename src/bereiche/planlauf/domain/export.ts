@@ -50,6 +50,7 @@ import {
 } from './engine';
 import { freigabeNummer } from './email';
 import { laufTermineImProjekt, type LaufTermine } from './nachweis';
+import { prognoseNachVerlauf } from './simulation';
 import { basisVerzugText, relativText, tage, tageEinheit, verzugBisHeute, vorlaufVon, zeitrahmen, type Vorlauf } from './zaehlweise';
 import {
   DOCUMENT_KIND_LABEL,
@@ -657,8 +658,13 @@ const seiteText = (seite: Seite | null | undefined) => (seite ? SEITE_LABEL[seit
 /**
  * Alle Ausführungen eines Laufs für die Langfassung – in der Reihenfolge des
  * Verlaufs, je Schritt zuerst die früheren Durchläufe, dann der laufende.
- * Frühere Durchläufe von Schritten, die der aktuelle Verlauf nicht mehr
- * berührt, folgen am Ende (ohne Nr.).
+ * Endet der Verlauf eines laufenden Laufs in einem Rücksprung (etwa „Nein“ bei
+ * der formalen Prüfung), folgt der weitere Weg laut Prognose – der nächste
+ * Durchlauf und der Standardprozess danach (`prognoseNachVerlauf`), „Im Plan“
+ * mit voraussichtlichen Terminen und weiterlaufender Nr.; im Planlauf selbst
+ * stehen diese Schritte unter „Nicht im aktuellen Verlauf“. Frühere Durchläufe
+ * von Schritten, die der aktuelle Verlauf nicht mehr berührt, folgen am Ende
+ * (ohne Nr.).
  */
 function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDocument | undefined): LangSchritt[] {
   const vorlauf = vorlaufVon(project);
@@ -742,8 +748,36 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
     };
   };
 
+  const schrittVon = new Map(run.steps.map((s) => [s.id, s]));
+  const weiter = prognoseNachVerlauf(run, project, doc, heute).map((a, k): LangSchritt => {
+    const step = schrittVon.get(a.stepId);
+    return {
+      nr: verlauf.length + k + 1,
+      name: a.name,
+      typ: step ? STEP_TYPE_LABEL[step.typ] : '',
+      durchlauf: a.durchlauf,
+      frueher: false,
+      entfaellt: false,
+      status: AMPEL_LABEL.geplant,
+      erledigt: false,
+      ueberfaellig: false,
+      funktion: a.roleName,
+      seite: seiteText(seiteFuerSchritt(a.roleName, rollen, gewerk)),
+      person: personText(data, step),
+      frist: a.frist,
+      eingang: a.eingang,
+      eingangPrognose: true,
+      soll: a.soll,
+      sollPrognose: true,
+      ist: null,
+      verzug: null,
+      nachweis: '',
+    };
+  });
+
   const zeilen: LangSchritt[] = [];
   verlauf.forEach((step, i) => zeilen.push(...frueher(step, i + 1), aktuell(step, i + 1)));
+  zeilen.push(...weiter);
   for (const step of run.steps) {
     if (!imVerlauf.has(step.id) && step.historie.length > 0) zeilen.push(...frueher(step, null));
   }

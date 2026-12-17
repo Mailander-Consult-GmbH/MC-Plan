@@ -1181,6 +1181,8 @@
 .step-num.done { background: var(--green); color: #fff; }
 .step-num.late { background: var(--red); color: #fff; }
 .step-num.current { background: var(--accent-verlauf); color: var(--auf-accent); }
+/* Übersprungen: neutral grau – kein grüner Haken */
+.step-num.uebersprungen { background: var(--gray-soft); color: var(--text-secondary); }
 .step-line { flex: 1; width: 2px; background: var(--separator); border-radius: 2px; min-height: 6px; }
 .step-body { min-width: 0; display: flex; flex-direction: column; gap: 7px; }
 .step-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

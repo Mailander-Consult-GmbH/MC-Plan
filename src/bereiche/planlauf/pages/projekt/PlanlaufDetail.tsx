@@ -1,7 +1,7 @@
 /**
  * Detailansicht eines Planlaufs: Kopf mit Fortschritt, voraussichtlicher
  * Freigabe (nachweis.freigabeVon), voraussichtlichem Ende und Verzug, darunter
- * – wenn gefüllt – die Bemerkung des Eintrags als „Maßnahmen“ (nicht im Export);
+ * – wenn gefüllt – die Bemerkung des Eintrags (nicht im Export);
  * der Verlauf (domain/ablauf.ts) mit parallelen Blöcken als Gruppe,
  * je Schritt Frist, Soll, Ist, Verzug, Seite, Erinnerungen und frühere
  * Durchläufe (einen Eingang zeigt die Liste nicht – er ist das Ist des
@@ -366,14 +366,14 @@ export function PlanlaufDetail({
     );
     const historie = step.historie ?? [];
     const historieOffen = durchlaeufeOffen.includes(step.id);
-    // Prüfbericht als PDF – freiwillig, unabhängig vom Erledigen und nicht gespeichert:
-    // am anstehenden wie am erledigten Schritt
+    // Prüfbericht als PDF – freiwillig und unabhängig vom Erledigen, am anstehenden wie am
+    // erledigten Schritt; gespeichert wird nur der Tag (RunStep.pruefberichtErstellt)
     const berichtKnopf = pruefberichtMoeglich(step) ? (
       <button
         type="button"
         className="btn btn-sm btn-outline"
         onClick={() => setBerichtStepId(step.id)}
-        title="Prüfbericht zur formalen Prüfung als PDF – wird nicht gespeichert und ändert nichts am Planlauf"
+        title="Prüfbericht zur formalen Prüfung als PDF – ändert nichts am Ablauf; gespeichert wird nur der Tag der Erstellung"
       >
         <Icon name="protokoll" size={13} /> Prüfbericht erstellen …
       </button>
@@ -423,6 +423,11 @@ export function PlanlaufDetail({
             </span>
           ) : step.nachweis !== 'keine' && !erledigt ? (
             <span className="tertiary">{NACHWEIS_LABEL[step.nachweis]} wird beim Erledigen erfasst</span>
+          ) : null}
+          {step.pruefberichtErstellt ? (
+            <span>
+              Prüfbericht erstellt am: <b>{formatDate(step.pruefberichtErstellt)}</b>
+            </span>
           ) : null}
         </div>
 
@@ -545,6 +550,26 @@ export function PlanlaufDetail({
     const istAktiv = anstehend.has(step.id);
     const ampel = ampelFuerSchritt(step, vorlauf, istAktiv);
     const erledigt = istErledigt(step);
+    const uebersprungen = step.status === 'uebersprungen';
+    // Eingeklappt: Ist bzw. „Übersprungen am …“, an der formalen Prüfung der Tag des Prüfberichts
+    const kurzInfo = erledigt
+      ? [
+          uebersprungen
+            ? step.istDatum
+              ? `Übersprungen am ${formatDate(step.istDatum)}`
+              : 'Übersprungen'
+            : `Ist ${formatDate(step.istDatum)}`,
+          step.pruefberichtErstellt ? `Prüfbericht erstellt am ${formatDate(step.pruefberichtErstellt)}` : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : imVerlauf && step.sollDatum
+        ? `Soll voraussichtlich ${formatDate(step.sollDatum)}`
+        : (step.historie ?? []).length > 0
+          ? `${step.historie.length} frühere${step.historie.length === 1 ? 'r' : ''} Durchl${step.historie.length === 1 ? 'auf' : 'äufe'}`
+          : step.pruefberichtErstellt
+            ? `Prüfbericht erstellt am ${formatDate(step.pruefberichtErstellt)}`
+            : '';
     // Anstehende Schritte sind stets offen; erledigte und künftige bleiben auf
     // Titel und Nummer reduziert und lassen sich per Klick aufklappen.
     const dauerhaftOffen = istAktiv && !beendet;
@@ -556,12 +581,28 @@ export function PlanlaufDetail({
         key={step.id}
       >
         <div className="step-marker">
+          {/* Übersprungen: neutrales graues Symbol statt des grünen Hakens */}
           <div
             className={`step-num ${
-              ampel === 'erledigt' ? 'done' : ampel === 'ueberfaellig' ? 'late' : istAktiv ? 'current' : ''
+              uebersprungen
+                ? 'uebersprungen'
+                : ampel === 'erledigt'
+                  ? 'done'
+                  : ampel === 'ueberfaellig'
+                    ? 'late'
+                    : istAktiv
+                      ? 'current'
+                      : ''
             }`}
+            title={uebersprungen ? 'Übersprungen' : undefined}
           >
-            {erledigt ? <Icon name="check" size={12} strokeWidth={2.4} /> : (nr ?? '·')}
+            {uebersprungen ? (
+              <Icon name="uebersprungen" size={13} strokeWidth={2.2} />
+            ) : erledigt ? (
+              <Icon name="check" size={12} strokeWidth={2.4} />
+            ) : (
+              (nr ?? '·')
+            )}
           </div>
           {mitLinie ? <div className="step-line" /> : null}
         </div>
@@ -591,15 +632,7 @@ export function PlanlaufDetail({
                 {(step.durchlauf ?? 1) > 1 ? <Badge ton="purple">{step.durchlauf}. Durchlauf</Badge> : null}
               </>
             ) : (
-              <span className="small tertiary">
-                {erledigt
-                  ? `Ist ${formatDate(step.istDatum)}`
-                  : imVerlauf && step.sollDatum
-                    ? `Soll voraussichtlich ${formatDate(step.sollDatum)}`
-                    : (step.historie ?? []).length > 0
-                      ? `${step.historie.length} frühere${step.historie.length === 1 ? 'r' : ''} Durchl${step.historie.length === 1 ? 'auf' : 'äufe'}`
-                      : ''}
-              </span>
+              <span className="small tertiary">{kurzInfo}</span>
             )}
           </div>
           {details ? schrittDetails(step, istAktiv, imVerlauf) : null}
@@ -677,8 +710,8 @@ export function PlanlaufDetail({
 
   const gv = nw.gesamtverzug;
   const anzeigeIndex = istAktuellerLauf(run) ? doc?.index : run.index;
-  // Die Bemerkung des Eintrags als „Maßnahmen“ (der Export führt sie nicht); geändert wird sie im Eintragsdialog
-  const massnahmen = (doc?.bemerkung ?? '').trim();
+  // Die Bemerkung des Eintrags (der Export führt sie nicht); geändert wird sie im Eintragsdialog
+  const bemerkung = (doc?.bemerkung ?? '').trim();
   const ende =
     run.status === 'abgebrochen'
       ? { label: 'Abgebrochen am', wert: formatDate(run.abbruchDatum) }
@@ -878,7 +911,7 @@ export function PlanlaufDetail({
             }
           />
         </div>
-        {abweichungen > 0 || run.bemerkung || massnahmen || vorherige.length > 0 || veraltet ? (
+        {abweichungen > 0 || run.bemerkung || bemerkung || vorherige.length > 0 || veraltet ? (
           <div className="card-pad" style={{ borderTop: '1px solid var(--separator)' }}>
             {veraltet && vorlage ? (
               <Callout icon="i">
@@ -899,10 +932,10 @@ export function PlanlaufDetail({
                 Planlauf.
               </Callout>
             ) : null}
-            {massnahmen ? (
+            {bemerkung ? (
               <div className="mt-2.5 first:mt-0">
-                <div className="text-[12.5px] text-gedaempft">Maßnahmen</div>
-                <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{massnahmen}</div>
+                <div className="text-[12.5px] text-gedaempft">Bemerkung</div>
+                <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{bemerkung}</div>
               </div>
             ) : null}
             {run.bemerkung ? <p className="small muted" style={{ marginTop: 10 }}>{run.bemerkung}</p> : null}
@@ -1268,6 +1301,11 @@ function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahm
                       vom <b>{formatDate(h.freigabeDatum)}</b>
                     </>
                   ) : null}
+                </span>
+              ) : null}
+              {h.pruefberichtErstellt ? (
+                <span>
+                  Prüfbericht erstellt am: <b>{formatDate(h.pruefberichtErstellt)}</b>
                 </span>
               ) : null}
             </div>
