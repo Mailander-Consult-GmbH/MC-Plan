@@ -598,11 +598,15 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     anstehend wie erledigt). Er erledigt nichts, wählt keine Antwort und wirkt nicht auf den Ablauf
     (eine „Weitergabe an“ gibt es deshalb nicht); der Erledigt-Haken der Listen und das Erledigen
     fragen auf Wunsch nicht nach einem Bericht – nicht wieder koppeln, ohne dass es verlangt wird.
-    **Gespeichert wird er auf Wunsch nicht** – kein `mutate`, kein Feld im Bestand, kein Eintrag im
+    **Gespeichert wird er auf Wunsch nicht** – kein Feld für den Bericht im Bestand, kein Eintrag im
     Änderungsprotokoll; die Typen (`Pruefbericht`, `PruefberichtUnterlage`, `PruefpunktEintrag`)
     stehen deshalb in `domain/pruefbericht.ts`, nicht in `domain/types.ts`, und Fassung 22
     (`ohnePruefberichte` in `store/storage.ts`) nahm das kurzzeitig gespeicherte Feld
     `pruefberichte` wieder aus den Planläufen – nicht wieder speichern, ohne dass es verlangt wird.
+    Gemerkt wird auf Wunsch allein der Tag, an dem zuletzt „PDF erstellen“ gewählt wurde
+    (`RunStep.pruefberichtErstellt`, Store `pruefberichtVermerken`; „Prüfbericht erstellt am …“ am
+    Schritt; wie `freigabeDatum` je Durchlauf – `durchlaufFesthalten` nimmt ihn in die Historie,
+    der neue Durchlauf beginnt ohne).
     Die Prüfpunkte sind für alle Projekte dieselben (`PRUEFPUNKT_GRUPPEN`), je Punkt „erfüllt“,
     „nicht erfüllt“ oder „übersprungen“. Reicht ein Planverzeichnis Pläne mit ein, gilt je
     Unterlage „in Ordnung“ oder „mangelhaft“ (`PruefberichtUnterlage.mangelhaft`); bei einer einzigen
@@ -618,7 +622,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     darunter nur Start und Vorlage; die Karte „Prozessschritte“ zeigt allein den Ablauf – eine
     zweite Ansicht „Chronologie“ gibt es auf Wunsch nicht mehr, nicht wieder einführen, ohne dass
     es verlangt wird. Je Schritt stehen dort Frist, Soll und Ist, auf Wunsch kein Eingang (er ist das
-    Ist des Vorgängers; zu sehen und zu ändern nur in „Schritt anpassen“). Unter dem Ablauf trennt
+    Ist des Vorgängers; zu sehen und zu ändern nur in „Schritt anpassen“); eingeklappt nennt eine
+    Zeile das Ist bzw. „Übersprungen am …“ (ein übersprungener Schritt mit dem neutralen grauen
+    Symbol `uebersprungen`, `.step-num.uebersprungen` – nicht mit dem grünen Haken) und
+    „Prüfbericht erstellt am …“. Die Bemerkung des Eintrags steht in der Kopfkarte als „Bemerkung“
+    (früher „Maßnahmen“). Unter dem Ablauf trennt
     sie Schritte außerhalb des Verlaufs in „Früher durchlaufen (vor dem Rücksprung):“ (Historie oder
     begonnen) und „Nicht im aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:“,
   * `domain/bestand.ts` Ablauf von `mutate()` (`bestandAendern`; darin `basisNachtragen`: Ein
@@ -880,7 +888,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Angabe dort ergänzen, nicht je Ausgabe – so auch „Freigabe voraussichtlich“ und „Verzug ggü.
     Basis“ aus dem Terminnachweis und die Freigabe-Nr., die die Kurzfassung auf Wunsch vor
     „Status“ führt (`KURZ_TERMINE`, Kästchen im Dialog; `laufTermineImProjekt`, `freigabeNummer`).
-    Die Bemerkung des Eintrags („Maßnahmen“) und „Ende voraussichtlich“ führt sie auf Wunsch nicht
+    Die Bemerkung des Eintrags und „Ende voraussichtlich“ führt sie auf Wunsch nicht
     – nicht wieder einführen, ohne dass es verlangt wird.
     A1 der Excel-Kurzfassung nennt Projektnummer und Namen (`projektKopf` – mit `EXCEL` und
     `paketDerZeile` auch für die Terminmatrix exportiert). Im PDF der Langfassung (`langHtml`)
@@ -889,7 +897,12 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     ersten Planlauf darunter auf dessen Seite. Eine Spalte „Bemerkung“ führt die Langfassung auf
     Wunsch nicht – ihren Platz hat „Nachweis“ (Freigabe-Nr. mit Datum; im PDF `nurAnLeerzeichen`,
     `table.lang`); die Antwort einer Entscheidung steht im Status (`mitAntwort`), der Abbruchgrund
-    in der Zeile „Planlauf abgebrochen“ – nicht wieder einführen, ohne dass es verlangt wird,
+    in der Zeile „Planlauf abgebrochen“ – nicht wieder einführen, ohne dass es verlangt wird. Endet
+    der Verlauf eines laufenden Laufs in einem Rücksprung (etwa „Nein“ bei der formalen Prüfung),
+    führt sie den weiteren Weg laut Prognose mit – den nächsten Durchlauf und den Standardprozess
+    danach, „Im Plan“ mit voraussichtlichen Terminen; was das ist, sagt allein
+    `prognoseNachVerlauf` (`domain/simulation.ts`, auch für die Terminmatrix), im Planlauf selbst
+    bleibt der Verlauf beim Rücksprung stehen,
   * `domain/chronik.ts` der Umfang „Chronik“ des Exports (`pages/projekt/ExportDialog.tsx`
     mit `ChronikFelder.tsx`): was in einem Zeitraum in den Planläufen eines Projekts geschah –
     **die einzige Stelle dafür** (`chronikBilden`; Zeitraum `chronikZeitraum`, Filter nach
@@ -905,7 +918,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `terminmatrixBlatt`, `terminmatrixDateiname`; nur Excel): Zeilen wie die Kurzfassung aus
     `berichtBilden`, nur aktuelle Planläufe; Spalten die Schritte aller Läufe in der Reihenfolge
     ihres ersten Auftretens im Verlauf (`pfad`), gleichnamige teilen eine Spalte; Zelle Ist-Datum
-    bzw. Soll-Datum mit „(Soll)“; mitlaufende Pläne mit dem Lauf ihres Verzeichnisses. Eigene Datei
+    bzw. Soll-Datum mit „(Soll)“, nach einem Rücksprung auch der weitere Weg aus
+    `prognoseNachVerlauf` (ob die Matrix leer ist, fragt der Dialog ohne Prognose über
+    `terminmatrixZeilen`); mitlaufende Pläne mit dem Lauf ihres Verzeichnisses. Eigene Datei
     neben `export.ts`, nicht dort hinein,
   * `components/workflowAuswahl.ts` die Auswahl des Workflows für neue Planläufe
     (`workflowOptionen`: Projektvarianten zuerst und gekennzeichnet; `zuletztVerwendeterWorkflow`:

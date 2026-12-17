@@ -1205,7 +1205,10 @@ Schaltfläche **Prüfbericht erstellen …** – am anstehenden Schritt neben *E
 und *Erinnern*, am erledigten neben *Wieder öffnen …*. Der Bericht erledigt den Schritt nicht,
 wählt keine Antwort und wirkt nicht auf den Ablauf; *Ja* oder *Nein* setzt man wie bisher am
 Schritt bzw. am Erledigt-Haken, und weder der Haken in den Listen noch das Erledigen fragen nach
-einem Bericht. **Gespeichert wird der Bericht nicht** – er entsteht nur als PDF.
+einem Bericht. **Gespeichert wird der Bericht nicht** – er entsteht nur als PDF; am Schritt merkt
+sich KaPlan allein den Tag, an dem zuletzt ein PDF entstand: **Prüfbericht erstellt am …** (in der
+eingeklappten Zeile, in den Details und bei früheren Durchläufen – ein Rücksprung legt den Tag mit
+dem Durchlauf in die Historie, der neue Durchlauf beginnt ohne).
 
 Der Dialog **Prüfbericht erstellen** fragt die 16 Prüfpunkte in vier Gruppen ab (*Schriftfeld und
 Unterschriften*, *Bezeichnung und Codierung*, *Planinhalt*, *Begleitunterlagen und Übergabe* –
@@ -1223,7 +1226,8 @@ bis* (freiwillig), dazu ein *Hinweis*. Oben steht laufend „Formal in Ordnung�
 in Ordnung – …“ mit der Zahl der nicht erfüllten Prüfpunkte und der mangelhaften Unterlagen (ein
 einziger Mangel genügt) – das Ergebnis des Berichts, nicht die Antwort des Schritts. **PDF
 erstellen** öffnet den Druckdialog; der Dialog bleibt offen, bis man ihn mit *Schließen* verlässt
-(nach einem abgebrochenen Druck muss man nichts neu eingeben). Am Planlauf ändert sich nichts.
+(nach einem abgebrochenen Druck muss man nichts neu eingeben). Am Ablauf ändert sich nichts –
+vermerkt wird nur der Tag (siehe oben).
 
 Die **PDF** (A4 hoch, Dateiname „Prüfbericht_<Plannummer>_Index_<Index>_<n>.Durchlauf“, oben rechts
 auf jeder Seite das Logo von Mailänder Consult) enthält Kopf und Angaben (Projekt, Unterlage,
@@ -1354,7 +1358,9 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   – bei einem Planverzeichnis – **Ausgabe**, sofern einer vergeben ist (ein abgelöster oder
   abgebrochener Lauf seinen eigenen); darunter stehen nur *Start* und *Vorlage*. Die Karte
   *Prozessschritte* zeigt allein den Ablauf; frühere Durchläufe eines Schritts klappen an seiner
-  Zeile auf.
+  Zeile auf. Eingeklappt nennt eine Zeile das Ist bzw. **Übersprungen am …** – ein übersprungener
+  Schritt trägt statt des grünen Hakens ein neutrales graues Symbol – und an der formalen Prüfung
+  **Prüfbericht erstellt am …**.
 * Im Planlauf sind die Schaltflächen (Erledigt, Überspringen, Erinnern) nur an **anstehenden
   Schritten** sichtbar; *Anpassen* steht als Stiftsymbol rechts an jeder Zeile. Neben **Erledigt**
   steht das Feld **Ist** (Vorgabe heute, höchstens heute; liegt es vor dem Eingang, steht „vor dem
@@ -1375,7 +1381,7 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   das voraussichtliche bzw. tatsächliche Ende samt geplantem Ende („geplantes Ende nicht
   berechenbar“, wenn der Basisplan kein Ende ergibt; „ohne Basisplan“, wenn es keinen gibt), den
   Verzug gegenüber der Basis und den am stärksten überfälligen Schritt. Ist die Bemerkung des Eintrags gefüllt, steht sie darunter als
-  **Maßnahmen** (der Export führt sie nicht); geändert wird sie im Eintragsdialog.
+  **Bemerkung** (der Export führt sie nicht); geändert wird sie im Eintragsdialog.
 * Jede vorbereitete E-Mail wird am Schritt als **Erinnerung** vermerkt („E-Mail vorbereitet am … an
   …“, das Datum zweistellig als TT.MM.JJJJ). Die Karte **Protokoll** führt alle Änderungen am Lauf – wer wann einen Schritt erledigt,
   wieder geöffnet, angepasst, eine Person gewählt oder eine E-Mail vorbereitet hat, Rücksprünge,
@@ -1700,7 +1706,12 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Vier Umfänge (Seg
   Durchläufe stehen als eigene graue Zeilen, voraussichtliche Termine kursiv. Eine Spalte
   *Bemerkung* gibt es nicht mehr – ihren Platz hat der *Nachweis* bekommen (in Excel die Breite
   beider Spalten; im PDF bricht er nur an Leerzeichen um, die Nummer bleibt beisammen). Die Antwort
-  einer Entscheidung steht im Status: **„Erledigt mit „Nein““**. Bei einem
+  einer Entscheidung steht im Status: **„Erledigt mit „Nein““**. Führt eine Antwort zurück – etwa
+  *Nein* bei der formalen Prüfung, solange Rückmeldung und erneute Vorlage laufen –, endet der
+  Verlauf im Planlauf mit dem Rücksprung; die Langfassung führt danach den **weiteren Weg laut
+  Prognose** mit (den nächsten Durchlauf der Entscheidung und den Standardprozess danach, wie beim
+  voraussichtlichen Ende gerechnet: *Im Plan*, mit voraussichtlichen Terminen und weiterlaufender
+  *Nr.*; `prognoseNachVerlauf` in `domain/simulation.ts`). Bei einem
   abgebrochenen Lauf stehen die nicht erledigten Schritte als **„Entfällt (Planlauf abgebrochen)“**
   – ebenfalls grau, ohne Ampel und ohne voraussichtliche Termine (ein schon fester Eingang und sein
   Soll bzw. ein Soll von Hand bleiben) –, darunter die Zeile *Planlauf abgebrochen* mit Datum (unter
@@ -1737,7 +1748,8 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Vier Umfänge (Seg
 * **Terminmatrix** – nur Excel (*PDF* ist gesperrt: „Die Terminmatrix gibt es nur als Excel.“): je
   Plan bzw. Eintrag mit aktuellem Planlauf eine Zeile mit *Planpaket*, *Plancode*, *Index/Ausgabe*,
   *Titel* und *Gewerk*, je Schritt eine Spalte – erledigte Schritte mit dem Ist-Datum, offene mit
-  dem Soll-Datum und „(Soll)“, übersprungene leer. Die Zeilen sind gewählt und gegliedert wie die
+  dem Soll-Datum und „(Soll)“, übersprungene leer; nach einem Rücksprung (siehe Langfassung) auch der
+  weitere Weg mit dem voraussichtlichen Soll. Die Zeilen sind gewählt und gegliedert wie die
   Kurzfassung, laufende zuerst, abgeschlossene unter **Abgeschlossen (n)**; abgebrochene Planläufe
   fehlen, mitlaufende Pläne zeigen die Termine ihres Verzeichnisses. Die Spalten folgen dem ersten
   Auftreten der Schritte im Verlauf, gleichnamige teilen eine Spalte. Blatt *Terminmatrix* mit dem
@@ -3069,7 +3081,8 @@ src/
                      (freigabeVon, laufTermineImProjekt)
         protokoll.ts Änderungsprotokoll der Planläufe (protokollNachziehen)
         pruefbericht.ts  Prüfbericht zur formalen Prüfung (freiwillig, unabhängig vom Schritt,
-                     nur als PDF): Prüfpunkte, Urteil je Unterlage, Ergebnis, Vorbelegung,
+                     nur als PDF; gespeichert wird nur der Tag, RunStep.pruefberichtErstellt):
+                     Prüfpunkte, Urteil je Unterlage, Ergebnis, Vorbelegung,
                      Druckfassung (pruefberichtHtml, PRUEFBERICHT_STIL)
         bestand.ts   Ablauf von mutate (Basisplan nachtragen: basisNachtragen), Löschen mit
                      Löschvermerk, Sammelaktionen (auch Soll vorgeben: sollVorgeben), herausgelöster
