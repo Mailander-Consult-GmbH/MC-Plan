@@ -43,7 +43,7 @@ import { DocKindIcon } from '../../components/common';
 import { Icon } from '../../../../shared/icons';
 import { CHRONIK_STIL, chronikBilden, chronikBlatt, chronikDateiname, chronikHtml } from '../../domain/chronik';
 import { ChronikFelder, chronikVorgabe, gewaehlterZeitraum, type ChronikWahl } from './ChronikFelder';
-import { terminmatrixBilden, terminmatrixBlatt, terminmatrixDateiname } from '../../domain/terminmatrix';
+import { terminmatrixBlatt, terminmatrixDateiname, terminmatrixZeilen } from '../../domain/terminmatrix';
 
 /**
  * Umfang des Exports: Kurz- oder Langfassung der gewählten Einträge, die
@@ -108,7 +108,7 @@ export function ExportDialog({
   // Gesperrt wird nach dem Ergebnis, nicht nach der Zahl der Haken – die Terminmatrix führt nur aktuelle Planläufe
   const leer =
     umfang === 'matrix'
-      ? terminmatrixBilden(data, project, auswahl).zeilen.length === 0
+      ? terminmatrixZeilen(data, project, auswahl).length === 0
       : berichtBilden(data, project, auswahl).gruppen.every((g) => g.zeilen.length === 0);
 
   const umschalten = (ids: ID[], mit: ID[] = []) =>

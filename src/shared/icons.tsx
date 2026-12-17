@@ -17,6 +17,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ChevronsRight,
   CirclePlay,
   ClipboardList,
   Clock,
@@ -112,6 +113,8 @@ const symbole = {
   vorschau: Eye,
   // Person ersetzen – alle Funktionen gehen an eine andere Person
   ersetzen: ArrowLeftRight,
+  // Übersprungener Schritt im Planlauf – neutral statt des Hakens
+  uebersprungen: ChevronsRight,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof symbole;

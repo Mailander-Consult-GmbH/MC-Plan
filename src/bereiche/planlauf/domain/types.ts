@@ -1177,6 +1177,13 @@ export interface RunStep {
    * (`freigabeVon` in domain/nachweis.ts, `freigabeDatum` in domain/email.ts).
    */
   freigabeDatum?: ISODate;
+  /**
+   * Tag, an dem zuletzt ein Prüfbericht zu diesem Schritt als PDF entstand
+   * („Prüfbericht erstellt am …“, nur am Schritt „Formale Prüfung“,
+   * `pruefberichtMoeglich`). Der Bericht selbst wird nicht gespeichert; reine
+   * Angabe ohne Wirkung auf den Ablauf.
+   */
+  pruefberichtErstellt?: ISODate;
   /** E-Mail-Regeln (siehe ProcessTemplateStep); beim Start aus dem Workflow übernommen. */
   mails: MailRegel[];
   /** Anliegen der Versandmail (siehe ProcessTemplateStep). */
@@ -1223,6 +1230,8 @@ export interface SchrittDurchlauf {
   nachweisNummer: string | null;
   /** Siehe RunStep.freigabeDatum. */
   freigabeDatum?: ISODate;
+  /** Siehe RunStep.pruefberichtErstellt. */
+  pruefberichtErstellt?: ISODate;
   bemerkung: string;
   verzugZuordnung: VerzugAnteil[];
   grund: 'ruecksprung' | 'wieder_geoeffnet';

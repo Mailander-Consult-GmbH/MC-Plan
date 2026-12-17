@@ -19,10 +19,15 @@
  * Zelle: erledigter Schritt = Ist-Datum (Excel-Datum), offener = Soll-Datum mit
  * dem Zusatz „(Soll)“, übersprungen bzw. nicht im Verlauf = leer. Kommt ein
  * Name in einem Verlauf mehrfach vor, gilt der letzte Schritt mit einem Datum.
+ * Endet der Verlauf eines laufenden Laufs in einem Rücksprung (etwa „Nein“ bei
+ * der formalen Prüfung), zählt der weitere Weg laut Prognose mit – der nächste
+ * Durchlauf und der Standardprozess danach (`prognoseNachVerlauf`), je mit dem
+ * voraussichtlichen Soll „(Soll)“.
  */
 import { formatDate, today } from '../../../shared/dates';
 import { spalte, type Blatt, type Stil, type Zelle } from '../../../shared/xlsx';
 import { pfad } from './engine';
+import { prognoseNachVerlauf, type Ausfuehrung } from './simulation';
 import { EXCEL, berichtBilden, paketDerZeile, projektKopf, type BerichtZeile } from './export';
 import { RUN_STATUS_LABEL, istAktuellerLauf, type AppData, type ID, type PlanRun, type Project, type RunStep } from './types';
 
@@ -44,6 +49,8 @@ export interface MatrixZeile {
 export interface Terminmatrix {
   spalten: SchrittSpalte[];
   zeilen: MatrixZeile[];
+  /** Je Planlauf, was nach dem Verlauf noch kommt (nach einem Rücksprung), siehe `prognoseNachVerlauf`. */
+  weiter: Map<ID, Ausfuehrung[]>;
 }
 
 const schrittSchluessel = (name: string) => name.trim().toLocaleLowerCase('de');
@@ -67,10 +74,11 @@ function einreihen(spalten: SchrittSpalte[], verlauf: RunStep[]): void {
 }
 
 /**
- * Zeilen und Spalten der Terminmatrix für die gewählten Einträge (Auswahl wie
- * bei der Kurzfassung, Schlüssel nach `zeilenSchluessel`).
+ * Die Zeilen der Terminmatrix für die gewählten Einträge (Auswahl wie bei der
+ * Kurzfassung, Schlüssel nach `zeilenSchluessel`) – ohne Termine und Spalten,
+ * also ohne Prognose; genug für die Frage, ob es etwas zu exportieren gibt.
  */
-export function terminmatrixBilden(data: AppData, project: Project, auswahl?: Set<ID>): Terminmatrix {
+export function terminmatrixZeilen(data: AppData, project: Project, auswahl?: Set<ID>): MatrixZeile[] {
   const zeilen: MatrixZeile[] = [];
   for (const gruppe of berichtBilden(data, project, auswahl).gruppen) {
     if (gruppe.art === 'abgebrochen') continue;
@@ -82,9 +90,27 @@ export function terminmatrixBilden(data: AppData, project: Project, auswahl?: Se
   }
   // Laufende zuerst, danach die abgeschlossenen – je in der Reihenfolge der Übersicht
   zeilen.sort((a, b) => Number(a.run.status !== 'laufend') - Number(b.run.status !== 'laufend'));
+  return zeilen;
+}
+
+/** Zeilen, Spalten und der weitere Weg nach einem Rücksprung (`prognoseNachVerlauf`) der Terminmatrix. */
+export function terminmatrixBilden(data: AppData, project: Project, auswahl?: Set<ID>): Terminmatrix {
+  const zeilen = terminmatrixZeilen(data, project, auswahl);
+  const weiter = new Map<ID, Ausfuehrung[]>();
+  for (const { run } of zeilen) {
+    if (weiter.has(run.id)) continue;
+    const doc = data.documents.find((d) => d.id === run.documentId);
+    weiter.set(run.id, prognoseNachVerlauf(run, project, doc));
+  }
   const spalten: SchrittSpalte[] = [];
-  for (const { run } of zeilen) einreihen(spalten, pfad(run.steps));
-  return { spalten, zeilen };
+  for (const { run } of zeilen) {
+    const schrittVon = new Map(run.steps.map((s) => [s.id, s]));
+    const danach = (weiter.get(run.id) ?? [])
+      .map((a) => schrittVon.get(a.stepId))
+      .filter((s): s is RunStep => s !== undefined);
+    einreihen(spalten, [...pfad(run.steps), ...danach]);
+  }
+  return { spalten, zeilen, weiter };
 }
 
 /** Wert eines Schritts: Ist-Datum, sonst „TT.MM.JJJJ (Soll)“; übersprungen bzw. ohne Datum null. */
@@ -100,7 +126,7 @@ function schrittZelle(s: RunStep, stil: Stil): Zelle | null {
  * abgeschlossene Planläufe gesondert am Ende (grün, wie in der Kurzfassung).
  */
 export function terminmatrixBlatt(data: AppData, project: Project, auswahl?: Set<ID>): Blatt {
-  const { spalten, zeilen: inhalt } = terminmatrixBilden(data, project, auswahl);
+  const { spalten, zeilen: inhalt, weiter: weiterVon } = terminmatrixBilden(data, project, auswahl);
   const kopf = [...KENN_KOPF, ...spalten.map((s) => s.titel)];
   const letzte = spalte(kopf.length - 1);
 
@@ -112,6 +138,8 @@ export function terminmatrixBlatt(data: AppData, project: Project, auswahl?: Set
       const wert = schrittZelle(s, grund);
       if (wert) werte.set(schrittSchluessel(s.name), wert);
     }
+    // Nach einem Rücksprung: der weitere Weg mit dem voraussichtlichen Soll
+    for (const a of weiterVon.get(run.id) ?? []) werte.set(schrittSchluessel(a.name), { wert: `${formatDate(a.soll)} (Soll)`, stil: grund });
     const zelle = (wert: string | null | undefined): Zelle => ({ wert, stil: grund });
     return [
       zelle(paketDerZeile(data, zeile)?.titel ?? 'ohne Planpaket'),

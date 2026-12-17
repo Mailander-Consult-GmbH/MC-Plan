@@ -1,7 +1,9 @@
 /**
  * Dialog „Prüfbericht erstellen“ an einem Schritt „Formale Prüfung“ im Planlauf
  * (`pruefberichtMoeglich`) – freiwillig und unabhängig vom Schritt: Er erledigt
- * nichts, wählt keine Antwort und speichert nichts. Je Prüfpunkt „erfüllt“,
+ * nichts, wählt keine Antwort und speichert den Bericht nicht; am Schritt merkt
+ * sich KaPlan nur den Tag, an dem das PDF entstand („Prüfbericht erstellt am …“,
+ * `pruefberichtVermerken`). Je Prüfpunkt „erfüllt“,
  * „nicht erfüllt“ oder „übersprungen“ (Vorgabe: erfüllt), bei mehreren
  * Unterlagen je Unterlage „in Ordnung“ oder „mangelhaft“; oben steht, ob die
  * Unterlagen danach formal in Ordnung sind. „PDF erstellen“ öffnet den
@@ -62,7 +64,7 @@ function maengelText(punkte: number, unterlagen: number): string {
 }
 
 export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step: RunStep; onClose: () => void }) {
-  const { data } = useStore();
+  const { data, pruefberichtVermerken } = useStore();
   const toast = useToast();
   const heute = today();
   const [bericht, setBericht] = useState<Pruefbericht>(() =>
@@ -107,6 +109,8 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
       ),
     };
     void pruefberichtDrucken(data, run, sauber);
+    // Gespeichert wird nur der Tag, an dem das PDF entstand – nicht der Bericht
+    pruefberichtVermerken(run.id, step.id);
   };
 
   return (
@@ -130,7 +134,7 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
       <div className="flex flex-col gap-4">
         <Callout ton={ok ? '' : 'warn'} icon={ok ? '✓' : '!'} role="status">
           <b>{ok ? 'Formal in Ordnung' : `Formal nicht in Ordnung – ${maengelText(zahlen.nicht_erfuellt, mangelhaft)}`}</b>
-          {' – der Bericht entsteht nur als PDF und ändert nichts am Planlauf.'}
+          {' – der Bericht entsteht nur als PDF und ändert nichts am Ablauf; am Schritt steht danach nur der Tag, an dem er erstellt wurde.'}
         </Callout>
 
         <div className="form-grid">

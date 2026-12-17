@@ -284,6 +284,11 @@ interface StoreValue {
   wiederOeffnen: (runId: ID, stepId: ID, modus?: WiederOeffnenArt, eingang?: ISODate) => Abschluss | null;
   /** Fügt einen Schritt in den laufenden Lauf ein (ID des neuen Schritts vorher erzeugen). */
   schrittImLaufEinfuegen: (runId: ID, nachId: ID | null, neu: RunStep, position?: EinfuegePosition) => Abschluss | null;
+  /**
+   * Vermerkt am Schritt den heutigen Tag als Tag des Prüfberichts
+   * (`RunStep.pruefberichtErstellt`) – der Bericht selbst wird nicht gespeichert.
+   */
+  pruefberichtVermerken: (runId: ID, stepId: ID) => void;
   /** Vermerkt eine vorbereitete E-Mail am Schritt (Liste der Erinnerungen, letzte Erinnerung). */
   erinnerungVermerken: (runId: ID, stepId: ID, erinnerung: NeueErinnerung) => void;
   /** Wie erinnerungVermerken für mehrere Schritte (Sammel-Erinnern) in einem Schritt. */
@@ -931,6 +936,15 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
           ergebnis,
         };
       }),
+
+    pruefberichtVermerken: (runId, stepId) =>
+      mutate((d, v) =>
+        laufAendern(d, runId, (r) =>
+          r.steps.some((s) => s.id === stepId && s.pruefberichtErstellt !== v.heute)
+            ? { ...r, steps: r.steps.map((s) => (s.id === stepId ? { ...s, pruefberichtErstellt: v.heute } : s)) }
+            : r,
+        ),
+      ),
 
     erinnerungVermerken: (runId, stepId, erinnerung) =>
       mutate((d, v) => erinnerungenAnwenden(d, v, [{ runId, stepId, erinnerung }])),

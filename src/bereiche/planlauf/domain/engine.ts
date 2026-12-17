@@ -1011,6 +1011,7 @@ export function erledigteUebernehmen(alt: RunStep[], neu: RunStep[]): RunStep[] 
               gewaehlteAntwortId: gewaehlteAntwortId ?? x.gewaehlteAntwortId,
               nachweisNummer: vorlage.nachweisNummer,
               freigabeDatum: vorlage.freigabeDatum,
+              pruefberichtErstellt: vorlage.pruefberichtErstellt,
               abschlussInfo: vorlage.abschlussInfo,
               nacharbeitSeite: vorlage.nacharbeitSeite,
             }
@@ -1099,6 +1100,7 @@ export function durchlaufFesthalten(
     nacharbeitSeite: s.nacharbeitSeite ?? null,
     nachweisNummer: s.nachweisNummer,
     ...(s.freigabeDatum ? { freigabeDatum: s.freigabeDatum } : {}),
+    ...(s.pruefberichtErstellt ? { pruefberichtErstellt: s.pruefberichtErstellt } : {}),
     bemerkung: s.bemerkung,
     verzugZuordnung: s.verzugZuordnung ?? [],
     grund,
@@ -1231,6 +1233,7 @@ export function rueckSprungAnwenden(
       gewaehlteAntwortId: s.typ === 'entscheidung' ? null : s.gewaehlteAntwortId,
       nachweisNummer: null,
       freigabeDatum: undefined,
+      pruefberichtErstellt: undefined,
       sollManuell: false,
       sollGrund: undefined,
       sollSeite: undefined,
