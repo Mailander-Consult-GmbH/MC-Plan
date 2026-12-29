@@ -19,6 +19,10 @@
  * an einem eigenen Versandschritt „Versandmail …“
  * (mailRegeln.eigenerVersandschritt). Der Haken erledigt den Schritt.
  * Gliederung, Filter und Auswahl sind Zustand der Ansicht, nicht der Adresse.
+ * Wer einen Planlauf öffnet und zurückkommt („Zurück“ im Planlauf, Zurück des
+ * Browsers), findet Statusfilter, Gliederung, Filter, Suche, Auswahl und die
+ * Stelle der Liste wieder vor (lib/listenZustand.ts) – der gemerkte Statusfilter
+ * geht dann dem der Adresse vor; jeder andere Einstieg beginnt mit der Vorgabe.
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import {
@@ -35,6 +39,7 @@ import { formatDate } from '../../../shared/dates';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { SEITE_LABEL, type Contact, type PlanDocument, type PlanRun, type Project, type RunStep, type Seite } from '../domain/types';
 import type { FristFilter, Route } from '../lib/router';
+import { LISTE, useGemerkt, useWiederhergestellt } from '../lib/listenZustand';
 import { useStore } from '../store/store';
 import { AmpelBadge, AmpelPunkt } from '../components/common';
 import { Card, CardHeader, EmptyState, Field, Modal, Search, Segmented, Select, TextInput, beiEnter } from '../../../shared/ui';
@@ -92,17 +97,22 @@ function erinnertPasst(step: RunStep, filter: ErinnertFilter, jetzt: number): bo
 export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => void; startFilter?: FristFilter }) {
   const { data } = useStore();
   const schrittStatus = useSchrittStatus();
-  const [filter, setFilter] = useState<FristFilter>(startFilter ?? 'alle');
-  const [gliederung, setGliederung] = useState<Gliederung>('dringlichkeit');
-  const [suche, setSuche] = useState('');
-  const [projektFilter, setProjektFilter] = useState('');
-  const [funktionFilter, setFunktionFilter] = useState('');
-  const [personFilter, setPersonFilter] = useState('');
-  const [gewerkFilter, setGewerkFilter] = useState('');
-  const [seiteFilter, setSeiteFilter] = useState('');
-  const [erinnertFilter, setErinnertFilter] = useState<ErinnertFilter>('');
+  // Zustand der Liste – gemerkt, damit sie nach der Rückkehr aus einem Planlauf wieder so dasteht (useGemerkt).
+  // Den Statusfilter (`filter`) liest auch „Zurück“ im Planlauf für die Adresse (App.tsx, gemerkterWert).
+  const [filter, setFilter] = useGemerkt<FristFilter>(LISTE.fristen, 'filter', startFilter ?? 'alle');
+  const [gliederung, setGliederung] = useGemerkt<Gliederung>(LISTE.fristen, 'gliederung', 'dringlichkeit');
+  const [suche, setSuche] = useGemerkt(LISTE.fristen, 'suche', '');
+  const [projektFilter, setProjektFilter] = useGemerkt(LISTE.fristen, 'projekt', '');
+  const [funktionFilter, setFunktionFilter] = useGemerkt(LISTE.fristen, 'funktion', '');
+  const [personFilter, setPersonFilter] = useGemerkt(LISTE.fristen, 'person', '');
+  const [gewerkFilter, setGewerkFilter] = useGemerkt(LISTE.fristen, 'gewerk', '');
+  const [seiteFilter, setSeiteFilter] = useGemerkt(LISTE.fristen, 'seite', '');
+  const [erinnertFilter, setErinnertFilter] = useGemerkt<ErinnertFilter>(LISTE.fristen, 'erinnert', '');
   /** Gewählte Zeilen (Lauf-ID|Schritt-ID). */
-  const [auswahl, setAuswahl] = useState<Set<string>>(() => new Set());
+  const [auswahl, setAuswahl] = useGemerkt<Set<string>>(LISTE.fristen, 'auswahl', () => new Set());
+  /** Nach der Rückkehr aus einem Planlauf: gemerkte Filter einmal gegen die heutigen Auswahllisten prüfen. */
+  const wiederhergestellt = useWiederhergestellt(LISTE.fristen);
+  const [filterPruefen, setFilterPruefen] = useState(wiederhergestellt);
   const [mail, setMail] = useState<{ project: Project; run: PlanRun; step: RunStep } | null>(null);
   /** Lauf, für dessen eigenen Versandschritt die Versandmail vorbereitet wird. */
   const [versand, setVersand] = useState<string | null>(null);
@@ -161,6 +171,21 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
     ...firmen.map((firma) => ({ value: `f:${firma}`, label: `${firma} – alle Personen` })),
     ...(zeilen.some((z) => !z.kontakt) ? [{ value: 'ohne', label: 'Ohne zuständige Person' }] : []),
   ];
+  const seiteOptionen: { value: string; label: string }[] = [
+    ...seiten.map((s) => ({ value: s, label: `Seite ${SEITE_LABEL[s]}` })),
+    ...(zeilen.some((z) => !z.seite) ? [{ value: 'ohne', label: 'Ohne Seite' }] : []),
+  ];
+
+  // Ein gemerkter Filter, den die Auswahlliste nicht mehr führt (etwa die Person, deren letzter Schritt im
+  // Planlauf erledigt wurde), fällt auf „alle“ zurück – das Feld zeigte sonst „Alle …“ und filterte doch
+  if (filterPruefen) {
+    setFilterPruefen(false);
+    if (projektFilter && !projekte.some((p) => p.id === projektFilter)) setProjektFilter('');
+    if (funktionFilter && !funktionen.includes(funktionFilter)) setFunktionFilter('');
+    if (personFilter && !personOptionen.some((o) => o.value === personFilter)) setPersonFilter('');
+    if (gewerkFilter && !gewerke.includes(gewerkFilter)) setGewerkFilter('');
+    if (seiteFilter && !seiteOptionen.some((o) => o.value === seiteFilter)) setSeiteFilter('');
+  }
 
   const jetzt = Date.now();
   const q = suche.trim().toLowerCase();
@@ -377,10 +402,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
               onChange={setSeiteFilter}
               placeholder="Alle Seiten"
               aria-label="Seite"
-              options={[
-                ...seiten.map((s) => ({ value: s, label: `Seite ${SEITE_LABEL[s]}` })),
-                ...(zeilen.some((z) => !z.seite) ? [{ value: 'ohne', label: 'Ohne Seite' }] : []),
-              ]}
+              options={seiteOptionen}
             />
             <Select
               value={erinnertFilter}
@@ -503,9 +525,11 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
                           <AmpelPunkt ampel={z.ampel} />
                         </td>
                         <td>
+                          {/* data-lauf-oeffner: Nach „Zurück“ aus dem Planlauf geht der Fokus wieder hierher (lib/listenZustand.ts) */}
                           <button
                             type="button"
                             className="link-btn"
+                            data-lauf-oeffner={z.schluessel}
                             onClick={() => navigate({ view: 'planlauf', projectId: z.project.id, runId: z.run.id, von: 'fristen' })}
                           >
                             <strong>{z.step.name}</strong>

@@ -18,6 +18,10 @@
  * bei Entscheidungen außerdem die Antwort und in jedem Fall den Tag. Erinnert
  * wird nie die eigene Person (mailRegeln.anEigenePerson); an einem eigenen
  * Versandschritt bietet die E-Mail-Schaltfläche die Versandmail an.
+ *
+ * Sortierung und Auf- bzw. Zugeklapptes gehören zum Zustand der Liste im Reiter
+ * „Planläufe“, der nach der Rückkehr aus einem Planlauf wieder dasteht
+ * (lib/listenZustand.ts) – wie Suche und Filter in pages/projekt/Uebersicht.tsx.
  */
 import { Fragment, useRef, useState } from 'react';
 import { abbruchHinweis } from '../domain/engine';
@@ -51,6 +55,7 @@ import {
 } from '../domain/uebersicht';
 import './auswahl.css';
 import { useStore } from '../store/store';
+import { LISTE, useGemerkt } from '../lib/listenZustand';
 import { AmpelBadge, AngekuendigtBadge, DocKindIcon, RunStatusBadge } from './common';
 import { BuendelnDialog } from './BuendelnDialog';
 import { EmailDialog } from './EmailDialog';
@@ -147,15 +152,17 @@ export function PlanlaufListe({
     ziele: MailZiel[];
   } | null>(null);
   const wahlKnopf = useRef<HTMLElement | null>(null);
+  // Zustand der Liste – gemerkt, damit sie nach der Rückkehr aus einem Planlauf wieder so dasteht (useGemerkt)
+  const liste = LISTE.planlaeufe(project.id);
   /** Paketzeilen, die von Hand abweichend auf- bzw. zugeklappt sind. */
-  const [abweichend, setAbweichend] = useState<string[]>([]);
+  const [abweichend, setAbweichend] = useGemerkt<string[]>(liste, 'abweichend', []);
   /** Aufgeklappte Planverzeichnisse – zunächst sind alle zugeklappt. */
-  const [offeneVerzeichnisse, setOffeneVerzeichnisse] = useState<string[]>([]);
+  const [offeneVerzeichnisse, setOffeneVerzeichnisse] = useGemerkt<string[]>(liste, 'offeneVerzeichnisse', []);
   /** Die abgebrochenen Läufe am Ende der Liste sind zunächst zugeklappt. */
-  const [verworfeneOffen, setVerworfeneOffen] = useState(false);
+  const [verworfeneOffen, setVerworfeneOffen] = useGemerkt(liste, 'verworfeneOffen', false);
   /** Sortierung; ohne Angabe gilt die vorgegebene Reihenfolge. */
-  const [sortFeld, setSortFeld] = useState<SortFeld | null>(null);
-  const [absteigend, setAbsteigend] = useState(false);
+  const [sortFeld, setSortFeld] = useGemerkt<SortFeld | null>(liste, 'sortFeld', null);
+  const [absteigend, setAbsteigend] = useGemerkt(liste, 'absteigend', false);
   /**
    * Spalte mit offener Filterauswahl; das Menü (AufklappMenue) hängt am
    * Filterknopf in `filterKnopf`.
@@ -503,6 +510,8 @@ export function PlanlaufListe({
         }`}
         // Die Zeile ist der einzige Weg zum Planlauf – darum auch Tab-Halt mit Enter/Leertaste
         {...alsKlickZeile(() => oeffneLauf(run.id))}
+        // Nach „Zurück“ aus dem Planlauf geht der Fokus wieder an diese Zeile (lib/listenZustand.ts)
+        data-lauf-oeffner={run.id}
         title={
           abgebrochen
             ? 'Abgebrochener Planlauf – nur noch zum Nachschlagen'
