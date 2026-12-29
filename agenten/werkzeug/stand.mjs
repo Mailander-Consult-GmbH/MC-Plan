@@ -217,7 +217,7 @@ const befehle = {
     if (t.laufend) {
       const eigene = befunde.filter((b) => b.iteration === t.laufend.nr);
       const offen = befunde.filter((b) => ['gemeldet', 'geprueft', 'in-arbeit'].includes(b.status));
-      console.log(`  Befunde dieser Iteration: ${eigene.length} · noch zu bearbeiten (alle Iterationen): ${offen.map((b) => `${b.id} ${b.status}${b.status === 'in-arbeit' ? (b.gutachten ? `/Gutachten ${b.gutachten.urteil}` : b.umsetzung?.geliefertAm ? '/umgesetzt' : '/beim Programmierer') : ''}`).join(', ') || 'nichts'}`);
+      console.log(`  Befunde dieser Iteration: ${eigene.length} · noch zu bearbeiten (alle Iterationen): ${offen.map((b) => `${b.id} ${b.status}${b.status === 'geprueft' ? (b.entscheidung?.was === 'umsetzen' ? '/zur Umsetzung entschieden' : '/noch zu entscheiden') : ''}${b.status === 'in-arbeit' ? (b.gutachten ? `/Gutachten ${b.gutachten.urteil}` : b.umsetzung?.geliefertAm ? '/umgesetzt' : '/beim Programmierer') : ''}`).join(', ') || 'nichts'}`);
     }
     console.log(`Weckrufe: Wächter ${t.waechter ?? 'nicht vermerkt'} · Tagesbericht ${t.berichtsruf ?? 'nicht vermerkt'}`);
     console.log(`Befunde: ${befunde.length} · ${STATUS.map((s) => `${s} ${z[s]}`).join(' · ')}`);
@@ -375,7 +375,7 @@ const befehle = {
     for (const b of daten.befunde.filter((x) => x.iteration === nr || x.status === 'geprueft')) {
       if (b.status !== 'geprueft') continue;
       const p = b.pruefung;
-      console.log(`${zeile(b)}\n      → ${p.empfehlung}${p.bestaetigt ? '' : ' (nicht bestätigt)'}${p.doppeltVon ? ` (doppelt zu ${p.doppeltVon})` : ''}${p.brauchtEntscheidung ? ' (braucht Entscheidung des Auftraggebers)' : ''}: ${p.begruendung}`);
+      console.log(`${zeile(b)}\n      → ${p.empfehlung}${p.bestaetigt ? '' : ' (nicht bestätigt)'}${p.doppeltVon ? ` (doppelt zu ${p.doppeltVon})` : ''}${p.brauchtEntscheidung ? ' (braucht Entscheidung des Auftraggebers)' : ''}: ${p.begruendung.length > 170 ? `${p.begruendung.slice(0, 170)} …` : p.begruendung}`);
     }
   },
 

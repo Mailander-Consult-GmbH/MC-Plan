@@ -59,7 +59,8 @@ des Auftraggebers):
 | Iteration läuft, kein Agent arbeitet, von einem Tester fehlt `befunde-<tester>.json` | Diesen Tester (noch einmal) beauftragen – einmal; fehlt die Datei danach wieder, ohne ihn weiter. |
 | Befunde der Iteration nicht aufgenommen | Schritt 3 |
 | Befunde auf `gemeldet` | Schritt 4 (Prüfer) |
-| Befunde auf `geprueft` | Schritt 5 (entscheiden) |
+| Befunde `geprueft/noch zu entscheiden` | Schritt 5 (entscheiden) |
+| Befunde `geprueft/zur Umsetzung entschieden` | Schritt 6 (nächstes Arbeitspaket vergeben) |
 | Befund `in-arbeit/beim Programmierer` | Zweig `arbeit/F-…` ansehen: Liegen Commits vor und fehlt nur die Meldung → Programmierer um `umsetzung-….json` bitten oder neu beauftragen; liegt nur Unfertiges vor → verwerfen (`git checkout -- .`, Zweig löschen) und den Befund zurückstellen. |
 | Befund `in-arbeit/umgesetzt` | Schritt 7 (Gutachter) |
 | Befund `in-arbeit/Gutachten uebernehmen` | Schritt 8 (zusammenführen) |

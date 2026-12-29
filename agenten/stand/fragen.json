@@ -1,0 +1,13 @@
+{
+  "naechsteNummer": 2,
+  "fragen": [
+    {
+      "id": "E-001",
+      "titel": "Eingang schon beim Anlegen eines Plans vermerken?",
+      "text": "Wer bereits eingegangene Pläne aufnimmt, sieht sie danach als „Angekündigt“ und muss den Eingang je Plan nachträglich erledigen. Vorschlag des Testers: im Dialog „Neuer Eintrag“ (und dann auch im Planlisten-Import) ein Kästchen „liegt bereits vor, eingegangen am …“, das den ersten Schritt gleich erledigt. Das wäre ein weiterer Weg, einen Schritt zu erledigen, und greift in den Start des Planlaufs ein.\nEmpfehlung: ja, für den Eintragsdialog – es spart bei jeder Lieferung einen Arbeitsgang; den Import zunächst unverändert lassen. Unabhängig von Ihrer Antwort wird der Begriff „Angekündigt“ erklärt und „Schritte erledigen …“ in der Planliste angeboten.",
+      "befund": "F-0011",
+      "gestelltAm": "2026-12-29T22:58:03.315Z",
+      "antwort": null
+    }
+  ]
+}

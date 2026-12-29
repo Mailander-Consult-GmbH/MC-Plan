@@ -6,7 +6,7 @@
       "iteration": 1,
       "tester": "fach",
       "gemeldetAm": "2026-12-29T22:35:30.648Z",
-      "status": "gemeldet",
+      "status": "verworfen",
       "titel": "Filter, Gliederung und Auswahl sind weg, sobald man einen Planlauf öffnet und zurückkommt",
       "ansicht": "Fristen & Erinnerungen",
       "art": "bedienung",
@@ -22,14 +22,34 @@
       ],
       "erwartet": "Nach „Zurück“ steht die Liste so da, wie ich sie verlassen habe – gleiche Filter, gleiche Gliederung, gleiche Auswahl, gleiche Stelle.",
       "vorschlag": "Den Zustand der Ansicht (Statusfilter, Gliederung, Filter, Suche, Auswahl, Rollposition) für die Dauer der Sitzung merken – außerhalb der Komponente (Modulvariable oder sessionStorage, nicht im Bestand), gelesen beim Aufbau von Fristen.tsx, geschrieben bei jeder Änderung. Er bleibt damit Zustand der Ansicht, wie in CLAUDE.md beschrieben; ein Aufruf über eine Kachel mit Filter in der Adresse setzt den Statusfilter weiter ausdrücklich. Die Auswahl nach der Rückkehr auf die noch anstehenden Schritte beschränken (das tut die Liste schon: gezählt werden nur angezeigte Zeilen).",
-      "bild": "agenten/.arbeit/001/bilder/fach-1.jpg"
+      "bild": "agenten/.arbeit/001/bilder/fach-1.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": "F-0014",
+        "schwierigkeit": null,
+        "nutzen": null,
+        "risiko": null,
+        "empfehlung": "verwerfen",
+        "begruendung": "Nachgestellt und bestätigt (pruefer-a/p01-zurueck.mjs): Fristenliste mit „Überfällig“, Gliederung „Person/Firma“, Person Tanaka, ein Schritt angekreuzt → Schritt geöffnet → Knopf „Zurück“: „Alle (6)“, „Dringlichkeit“, alle Filter leer, nichts mehr gewählt, Adresse #/planlauf/fristen. Mit dem Zurück-Pfeil des Browsers ebenso; nur ein Statusfilter, der in der Adresse steht, bleibt dann. Verworfen wird der Befund allein als Doppel, nicht weil er falsch wäre: Er ist dieselbe Sache wie F-0014 – dieselbe Ursache (der Zustand der Liste steht in useState der Ansicht und wird beim Wechsel in den Planlauf abgebaut; onZurueck in App.tsx führt ohne Filter zurück; useNachObenBeiSeitenwechsel rollt nach oben) und dieselbe Abhilfe. F-0014 ist der umfassendere Befund (Planliste, Reiter „Planläufe“ und Fristenliste, dazu die Rollposition) und bleibt stehen. Was F-0001 darüber hinaus nennt – Gliederung, Auswahl, Statusfilter der Kachel beim Knopf „Zurück“, die Fristenliste als Ort des größten Schadens (Gewicht „hoch“) –, steht im Umsetzungshinweis und in der Einstufung von F-0014. Kein Widerspruch zu CLAUDE.md: Dort steht nur, Gliederung und übrige Filter seien Zustand der Ansicht und nicht der Adresse – nirgends „auf Wunsch“.",
+        "umsetzungshinweis": "Siehe F-0014 – ein Arbeitspaket für beide Befunde.",
+        "betroffeneDateien": [],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.396Z"
+      },
+      "entscheidung": {
+        "was": "verwerfen",
+        "grund": "Derselbe Befund wie F-0014; dort wird er für alle drei Listen umgesetzt, samt Auswahl und Gliederung der Fristenliste.",
+        "am": "2026-12-29T22:58:02.700Z"
+      },
+      "verworfenVon": "pruefer",
+      "abgeschlossenAm": "2026-12-29T22:58:02.701Z"
     },
     {
       "id": "F-0002",
       "iteration": 1,
       "tester": "fach",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Sammel-Erinnerung an Säumige: Der vorgewählte Text bittet um Rückmeldung „bis zu den genannten Terminen“, obwohl alle Termine verstrichen sind",
       "ansicht": "Fristen & Erinnerungen – Dialog „Erinnern“ (Auswahl mehrerer Schritte)",
       "art": "fehler",
@@ -44,14 +64,42 @@
       ],
       "erwartet": "Sind die gewählten Schritte überfällig, schlägt KaPlan eine Mahnung vor, die alle Schritte der Person nennt und nicht um Rückmeldung zu einem verstrichenen Termin bittet.",
       "vorschlag": "(1) Eine mitgelieferte Vorlage „Sammelmahnung“ (Anlass „Mahnung (überfällig)“) mit {{liste}} und passendem Text; im Dialog „Erinnern“ vorgewählt, wenn alle gewählten Schritte überfällig sind (SammelErinnern.tsx wählt heute fest 'mail-sammel'; vorlageVorschlagen kennt den Fall schon). Als neue mitgelieferte Vorlage nach CLAUDE.md: standardVorlagen, Liste von vorlagenFassung13, neue DATEN_VERSION. Kleinste Lösung, falls das zu groß ist: den Schlusssatz der Sammelerinnerung so fassen, dass er auch für Überfälliges stimmt, etwa „Bitte erledigen Sie die überfälligen Schritte umgehend und die übrigen bis zum genannten Termin – oder teilen Sie uns kurz mit, bis wann wir damit rechnen können.“ (geänderter Text einer mitgelieferten Vorlage: neue DATEN_VERSION und bisheriger Text in der Liste, siehe CLAUDE.md). (2) Im Sammeldialog nur Vorlagen der Anlässe Erinnerung und Mahnung anbieten; bei einer Vorlage ohne {{liste}} und mehreren Schritten je Person einen Hinweis zeigen. (3) Kopfzeile: „1 anstehender Schritt“, gezählt nur die Schritte der aufgeführten Personen.",
-      "bild": "agenten/.arbeit/001/bilder/fach-2.jpg"
+      "bild": "agenten/.arbeit/001/bilder/fach-2.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt und bestätigt (pruefer-a/p03-erinnern.mjs). Vier überfällige Schritte einer Person gewählt → „Erinnern …“: Vorgewählt ist „Sammelerinnerung · Erinnerung (Frist läuft)“, obwohl der Dialog selbst „4 Schritte · 4 überfällig“ zeigt; der Text listet „… Soll 21.12.2026 (5 Arbeitstage überfällig)“ und schließt mit „Bitte geben Sie uns bis zu den genannten Terminen eine kurze Rückmeldung …“. Ursache: components/SammelErinnern.tsx wählt fest die Vorlage mail-sammel vor (Z. 152–160), vorlageVorschlagen kommt erst danach zum Zug; die Einzel-Erinnerung wählt dagegen richtig „Mahnung bei Fristüberschreitung“. Diese Mahnung taugt im Sammeldialog nicht als Ersatz: Betreff und Text nennen nur den ersten Plan, die Liste hängt unverbunden hinter dem Schlusssatz. Angeboten werden alle sieben Vorlagen, auch „Freigabe erteilt“ und „Versand“. Kopfzeile bei einem Schritt: „1 Person · 1 anstehende Schritt“; sie zählt laut Code (posten.length) auch Schritte ohne Person mit, die unten gesondert stehen – das ist am Code belegt, nicht eigens im Browser nachgestellt. Nutzen hoch: Die E-Mail geht an Prüfer und Planer hinaus und bittet Säumige um Rückmeldung zu Terminen, die verstrichen sind. Schwer eingestuft allein wegen der Datenfassung: Der Kern (ein passender Text für Überfälliges) braucht eine neue oder geänderte mitgelieferte Vorlage und damit DATEN_VERSION 23. Das liegt innerhalb der Festlegungen von CLAUDE.md (neue mitgelieferte Vorlage: standardVorlagen, Liste von vorlagenFassung13, neue DATEN_VERSION) – eine Frage an den Auftraggeber ist dafür nicht nötig.",
+        "umsetzungshinweis": "Zwei Teile, getrennt zu halten. Teil A – ohne Datenfassung, für sich leicht, nur components/SammelErinnern.tsx: (1) Kopfzeile „1 anstehender Schritt“ / „n anstehende Schritte“, gezählt nur die Schritte der aufgeführten Personen (posten ohne ohnePerson); derselbe Grammatikfehler steht in components/SammelErledigen.tsx Z. 304–306 – mit berichtigen. (2) Im Sammeldialog „Erinnern“ nur Vorlagen der Anlässe erinnerung und ueberfaellig anbieten; bei „Versandmail“ bleibt die Auswahl, wie sie ist. (3) Bei einer Vorlage ohne {{liste}} und mehr als einem Schritt je Person ein Hinweis unter dem Feld. Teil B – mit Datenfassung, schwer: neue mitgelieferte Vorlage „Sammelmahnung“ (feste Kennung, Anlass ueberfaellig, mit {{liste}}, ohne Grußformel und ohne {{absender}}) in standardVorlagen (domain/seed.ts) und in der Liste von vorlagenFassung13 (store/storage.ts), DATEN_VERSION 22 → 23 (nicht STAMMDATEN_VERSION); ergänzt wird sie nur, wenn sie fehlt und kein Löschvermerk emailVorlage sie nennt. Vorwahl im Sammeldialog: Sammelmahnung, wenn alle Schritte der aufgeführten Personen überfällig sind, sonst wie bisher die Sammelerinnerung; fehlt die Sammelmahnung (gelöscht), bleibt es bei der Sammelerinnerung. Achtung Reihenfolge: vorlageVorschlagen (domain/email.ts) nimmt die erste Vorlage mit Anlass ueberfaellig – die Sammelmahnung muss hinter „Mahnung bei Fristüberschreitung“ stehen oder Vorlagen mit {{liste}} werden dort ausgenommen, sonst bekäme die Einzel-Erinnerung die Sammelvorlage vorgewählt. Gemischte Auswahl (teils überfällig, teils nicht): Der Schlusssatz der Sammelerinnerung passt auch dann nicht ganz; wer ihn ändert, braucht zusätzlich den bisherigen Text in einer Liste wie VORLAGENTEXTE_FASSUNG20 und mitgelieferteTexteUmstellen (umgestellt wird nur ein unveränderter Text) – in derselben Datenfassung möglich. Doku in eigenem Commit: README, docs/INVENTAR.md und CLAUDE.md (Fassung 23, Liste der mitgelieferten Vorlagen). Prüfen: Bestand der Fassung 22 laden → Vorlage ergänzt, eigene Vorlagen und die Regeln der Workflows unverändert; eine Sicherung der Fassung 22 einspielen; eine gelöschte Vorlage kommt nicht zurück; Rohkopie vor-fassung-22 entsteht. Ist das schwere Paket dieser Iteration anders vergeben: Teil A allein lohnt als leichtes Paket, behebt den falschen Schlusssatz aber nicht. Der Wortlaut der neuen Vorlage geht nach außen – im Tagesbericht wörtlich zeigen; ändern lässt er sich danach jederzeit in den E-Mail-Vorlagen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/SammelErinnern.tsx",
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/domain/seed.ts",
+          "src/bereiche/planlauf/domain/email.ts",
+          "src/bereiche/planlauf/domain/types.ts",
+          "src/bereiche/planlauf/store/storage.ts",
+          "README.md",
+          "docs/INVENTAR.md",
+          "CLAUDE.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und wichtig, aber schwer (neue mitgelieferte E-Mail-Vorlage mit neuer Datenfassung). Kommt als schweres Paket in die nächste Runde, wenn der Ablauf aus Umsetzen und Begutachten einmal durchgelaufen ist.",
+        "am": "2026-12-29T22:58:02.969Z"
+      }
     },
     {
       "id": "F-0003",
       "iteration": 1,
       "tester": "fach",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "„Soll vorgeben …“ übernimmt jeden Termin ungeprüft – ein Tippfehler im Jahr macht die gewählten Schritte 241 Arbeitstage überfällig",
       "ansicht": "Fristen & Erinnerungen – Dialog „Soll vorgeben“",
       "art": "bedienung",
@@ -67,14 +115,38 @@
       ],
       "erwartet": "Der Dialog sagt mir vor dem Übernehmen, wenn der Termin in der Vergangenheit, vor dem Eingang oder auf einem freien Tag liegt – und lässt mich bewusst bestätigen oder korrigieren.",
       "vorschlag": "Im Dialog unter dem Datumsfeld den Wochentag anzeigen und – wo es zutrifft – einen Warnhinweis in der Art von „Das Ist liegt vor dem Eingang“ im Dialog „Schritt erledigen“ (Klasse pll-warnung): „Der Termin liegt in der Vergangenheit – die Schritte sind damit sofort überfällig.“, „Bei n Schritten liegt er vor dem Eingang.“, „Samstag/Feiertag – kein Arbeitstag des Projekts.“ (freie Tage aus zeitrahmen(projekt)). Übernehmen bleibt möglich, bei einem Termin vor heute erst mit einem zweiten, ausdrücklichen Klick (Knopftext etwa „Trotzdem übernehmen“). Denselben Hinweis im Feld „Soll-Termin manuell vorgeben“ von „Schritt anpassen“ zeigen (PlanlaufDetail.tsx), damit beide Wege gleich prüfen.",
-      "bild": "agenten/.arbeit/001/bilder/fach-3.jpg"
+      "bild": "agenten/.arbeit/001/bilder/fach-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt und bestätigt (pruefer-a/p04-soll.mjs, p09-anpassen.mjs). „Soll vorgeben …“ nimmt den 15.01.2026 für zwei Schritte ohne jeden Hinweis an: Kurzmeldung „Soll von 2 Schritten auf 15.01.2026 gesetzt.“, beide Schritte stehen mit „241 Arbeitstage überfällig“ da, der Zähler „Überfällig“ steigt in Liste und Seitenleiste von 3 auf 4, die Auswahl ist aufgehoben, ein Rückgängig gibt es nicht; im Terminnachweis steht danach „Soll von Hand gesetzt … 244 Arbeitstage gewonnen“. Ebenso ohne Hinweis angenommen: ein Tag vor dem Eingang des Schritts (01.10.2026), ein Samstag (09.01.2027) und ein Feiertag (06.01.2027). Dasselbe in „Schritt anpassen“ → „Soll-Termin manuell vorgeben“: 15.01.2026 wird mit „Schritt angepasst.“ gespeichert, danach „Soll: 15.01.2026 (von Hand) · Verzug: 241 Arbeitstage“. Beide Dialoge prüfen nur, ob ein Datum eingetragen ist (pages/Fristen.tsx, SollVorgebenDialog; pages/projekt/PlanlaufDetail.tsx Z. 2028). Der Schaden trifft mehrere Schritte auf einmal (falsche Ampel, falscher Zähler, falscher Terminnachweis) und bleibt leicht unbemerkt – über den Jahreswechsel liegt gerade der Tippfehler im Jahr nahe. Mittel eingestuft, weil zwei Dialoge in zwei Dateien und eine kleine gemeinsame Funktion betroffen sind; eine Fachregel ändert sich nicht.",
+        "umsetzungshinweis": "Nur Hinweise, keine neue Regel: sollVorgeben (domain/bestand.ts) und die Fristenrechnung bleiben, Übernehmen bleibt möglich (ein Soll in der Vergangenheit kann beim Nachtragen richtig sein). (1) Kleine reine Funktion, etwa in domain/zaehlweise.ts, die zu einem Datum und einem Schritt die Auffälligkeiten liefert: liegt vor heute (mit der Folge „damit sofort n Arbeitstage überfällig“ über verzugBisHeute/tageText), liegt vor dem Eingang des Schritts (eingangIst), ist kein Arbeitstag (istArbeitstag aus src/shared/dates.ts mit den freien Tagen des Projekts, zeitrahmen(projekt)). (2) SollVorgebenDialog (pages/Fristen.tsx Z. 614–674): unter dem Datumsfeld den Wochentag ausschreiben (wochentag, wie „Do, 03.12.2026“ am Erledigt-Haken) und die Hinweise zusammengefasst als Callout ton=warn zeigen („2 von 2 Schritten wären damit überfällig“). Die Fristenliste reicht über mehrere Projekte – die freien Tage je Schritt aus seinem Projekt nehmen. Liegt das Datum in der Vergangenheit, das Übernehmen erst nach einem Kästchen freigeben, nach dem Muster „Ist-Datum vor dem Eingang … bestätigen“ in components/SammelErledigen.tsx (Z. 496–502). (3) Dieselben Hinweise in „Schritt anpassen“ (pages/projekt/PlanlaufDetail.tsx Z. 2303–2338); dort genügt der Callout wie beim Ist vor dem Eingang (Z. 2295–2301). Zusammen mit F-0006 umsetzen: derselbe Dialog, und das Zurücknehmen dort ist das fehlende Rückgängig. In allen vier Darstellungen ansehen; README Z. 1621 ff. und docs/INVENTAR.md zitieren die Texte des Dialogs – nachziehen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/bereiche/planlauf/domain/zaehlweise.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Ein Tippfehler im Datum verfälscht Fristenliste und Terminnachweis; eine Rückfrage bei unplausiblen Terminen verhindert das mit geringem Risiko. Zusammen mit F-0006.",
+        "am": "2026-12-29T22:58:02.761Z"
+      }
     },
     {
       "id": "F-0004",
       "iteration": 1,
       "tester": "fach",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Gewählte Schritte lassen sich in der Fristenliste nicht gemeinsam erledigen",
       "ansicht": "Fristen & Erinnerungen – Aktionsleiste der Auswahl",
       "art": "funktion",
@@ -89,14 +161,37 @@
       ],
       "erwartet": "Was ich in der Fristenliste ausgewählt habe, erledige ich dort in einem Zug – mit einem Ist und einer Antwort für gleiche Schritte.",
       "vorschlag": "In die Aktionsleiste der Fristenliste „Schritte erledigen …“ aufnehmen: den vorhandenen Dialog SammelErledigen (components/SammelErledigen.tsx) mit den Planläufen der Auswahl öffnen und darin genau die gewählten Schritte vorwählen (heute nimmt er nur runIds – eine freiwillige Angabe der Schritte wie `schritte` bei SammelErinnern ergänzen). Ebenso „Versandmail …“ für die Auswahl (SammelErinnern mit art=\"versand\" und den Läufen der Auswahl), wie „Erinnern …“ nur für Schritte eines Projekts. Kein neuer Dialog nötig.",
-      "bild": "agenten/.arbeit/001/bilder/fach-4.jpg"
+      "bild": "agenten/.arbeit/001/bilder/fach-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt und bestätigt (pruefer-a/p07-erledigen.mjs). Sechs anstehende Schritte „Formale Prüfung“ (Gewerk OLA) gewählt: Die Aktionsleiste der Fristenliste bietet „Erinnern …“ (hier gesperrt: „Die gewählten Schritte liegen alle bei Ihnen – an sich selbst wird nicht erinnert.“), „Soll vorgeben …“ und „Auswahl aufheben“ – kein Erledigen. Einzeln sind es je Schritt drei Klicks (Haken → Antwort → Tag), für sechs gleiche Prüfungen achtzehn. Der Reiter „Planläufe“ im Projekt hat für dieselbe Lage „Schritte erledigen …“ (daneben „Erinnern …“, „Versandmail …“, „Exportieren …“); der Dialog SammelErledigen ist also vorhanden, nimmt aber nur Planläufe (runIds) und wählt alle ihre anstehenden Schritte vor. Die Fristenliste ist der Ort, an dem man die eigenen fälligen Schritte beisammen hat – gerade dort fehlt die Sammelaktion. Kein neuer Dialog und keine neue Regel nötig. Risiko mittel wegen der parallelen Zweige (ein Lauf kann mehrere anstehende Schritte haben) und weil die Fristenliste über mehrere Projekte reicht.",
+        "umsetzungshinweis": "(1) components/SammelErledigen.tsx: freiwillige Angabe schritte: { runId, stepId }[] wie bei SammelErinnern. Ist sie gesetzt, führt der Dialog nur diese Schritte – bei parallelen Zweigen dürfen die nicht gewählten Schritte desselben Laufs nicht mit erledigt werden –, und die Kopfzeile zählt sie. Ohne die Angabe bleibt alles wie heute (Reiter „Planläufe“, Planliste). (2) pages/Fristen.tsx: Knopf „Schritte erledigen …“ in die Aktionsleiste der Auswahl (Z. 399–430) als .btn, nicht als zweiter Hauptknopf; danach die Auswahl aufheben – die Liste trägt data-fokus-liste bereits. (3) Mehrere Projekte: Auf das Erledigen folgt „E-Mail senden“ (components/NeuZustaendig.tsx, mailVorschlaege in domain/mailRegeln.ts), und eine E-Mail umfasst laut CLAUDE.md stets genau ein Projekt. Kontakte sind projektgebunden, die Gruppe „ohne Person“ (Schlüssel ohne:<Funktion>) ist es nicht. Entweder das Erledigen wie „Erinnern …“ nur für Schritte eines Projekts freigeben (sichtbarer Hinweis, nach Projekt filtern) oder nachweisen, dass der Folgedialog je Projekt trennt – das Einfachere zuerst: ein Projekt. (4) „Versandmail …“ für die Auswahl ist ein eigener zweiter Schritt und gehört nicht in dieses Paket. Prüfen: Entscheidungen (Antwort je Gruppe gleicher Schritte), Schritte mit Freigabe- bzw. Prüfbericht-Nr. („wird ausgelassen“), parallele Zweige, Ist-Datum vor dem Eingang, Fokus nach dem Schließen. README Z. 1621 ff. und docs/INVENTAR.md Z. 77 nennen die Knöpfe der Fristenliste – nachziehen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Spart bei Routine viele Klicks; der vorhandene Dialog „Schritte erledigen“ wird wiederverwendet.",
+        "am": "2026-12-29T22:58:02.939Z"
+      }
     },
     {
       "id": "F-0005",
       "iteration": 1,
       "tester": "fach",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Ab etwa acht Schritten je Person bleibt statt „In Outlook öffnen“ nur „Text kopieren“ – Empfänger, Betreff und Text landen als ein Block in der Zwischenablage",
       "ansicht": "Fristen & Erinnerungen – Dialog „Erinnern“ (Auswahl mehrerer Schritte)",
       "art": "bedienung",
@@ -110,14 +205,39 @@
       ],
       "erwartet": "Auch bei einer langen E-Mail öffnet sich Outlook mit Empfänger und Betreff; nur den Text füge ich ein.",
       "vorschlag": "Ist die Verknüpfung zu lang, Outlook trotzdem öffnen – mit Empfänger und Betreff in der mailto-Verknüpfung, ohne Text – und nur den Text in die Zwischenablage legen; Knopf etwa „In Outlook öffnen und Text kopieren“, Kurzmeldung „Outlook geöffnet – Text mit Strg+V einfügen.“ Das bleibt bei mailto und reinem Text, wie CLAUDE.md es festlegt (kein Outlook im Web, kein formatierter Text, keine .eml). Vermerkt wird wie bisher. Gleich für die Einzel-E-Mail (EmailDialog.tsx kopiert denselben Block) und die Versandmail.",
-      "bild": "agenten/.arbeit/001/bilder/fach-5.jpg"
+      "bild": "agenten/.arbeit/001/bilder/fach-5.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt und bestätigt (pruefer-a/p03-erinnern.mjs). Mit sieben Schritten einer Person bietet der Dialog „In Outlook öffnen“, mit acht nur noch „Text kopieren“ und die Warnung „Die E-Mail ist für eine direkte Verknüpfung zu lang – bitte kopieren und in Outlook einfügen.“ In der Zwischenablage liegt dann ein Block, der mit „An: y.tanaka@example.de“, „Betreff: [2026-014] Offene Prozessschritte (8)“ und einer Leerzeile beginnt – Empfänger und Betreff muss man in Outlook von Hand herauslösen. Der Text hat erst 1243 Zeichen; MAILTO_GRENZE = 1800 (domain/email.ts) zählt die kodierte Länge, Umlaute, „•“ und „–“ zählen mehrfach. Acht offene Schritte je Prüfer sind nichts Ungewöhnliches – die Sammelerinnerung fällt also gerade dann auf den umständlichen Weg zurück, wenn sie am meisten spart. Der Vorschlag bleibt innerhalb der Festlegung in CLAUDE.md: nur mailto und reiner Text, kein Outlook im Web, kein formatierter Text, keine .eml. Eine Frage an den Auftraggeber entsteht dabei nicht.",
+        "umsetzungshinweis": "Innerhalb der Festlegungen, ohne Frage umsetzbar: Ist die Verknüpfung zu lang, Outlook trotzdem über mailto öffnen, aber nur mit Empfänger und Betreff, und nur den Text (ohne die Zeilen „An:“ und „Betreff:“) als reinen Text in die Zwischenablage legen; Knopf etwa „In Outlook öffnen und Text kopieren“, Kurzmeldung „Outlook geöffnet – Text mit Strg+V einfügen.“ Reihenfolge: erst navigator.clipboard.writeText abwarten, dann die Verknüpfung öffnen; schlägt das Kopieren fehl, bleibt es beim heutigen „Text kopieren“ mit der heutigen Meldung. mailLinks (domain/email.ts) liefert dafür zusätzlich die kurze Verknüpfung; MAILTO_GRENZE bleibt unverändert. Gleich in components/SammelErinnern.tsx (kopieren, Z. 261–269 – auch die Versandmail läuft darüber) und components/EmailDialog.tsx (Einzel-E-Mail, derselbe Block). Vermerkt wird wie bisher (Erinnerung.weg). Doku in eigenem Commit: Der Satz „zu lang: „Text kopieren““ in CLAUDE.md Z. 729, README Z. 1644 und docs/INVENTAR.md Z. 729 beschreiben das heutige Verhalten – nachziehen. Was eine Frage an den Auftraggeber wäre und deshalb nicht in dieses Paket gehört: das Anheben von MAILTO_GRENZE – ob sein Outlook unter Windows längere Verknüpfungen annimmt, lässt sich hier nicht erproben. Der Gutachter kann Outlook nicht öffnen; prüfbar sind die erzeugte Verknüpfung (Empfänger, Betreff, kein Text) und der Inhalt der Zwischenablage.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/SammelErinnern.tsx",
+          "src/bereiche/planlauf/components/EmailDialog.tsx",
+          "src/bereiche/planlauf/domain/email.ts",
+          "CLAUDE.md",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt, Nutzen 4 – in dieser Runde kein Platz mehr (fünf Arbeitspakete); nächste Runde.",
+        "am": "2026-12-29T22:58:03.000Z"
+      }
     },
     {
       "id": "F-0006",
       "iteration": 1,
       "tester": "fach",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Ein Soll von Hand ist in der Fristenliste nicht zu erkennen und lässt sich für die Auswahl nicht zurücknehmen",
       "ansicht": "Fristen & Erinnerungen – Spalte „Soll-Termin“, „Soll vorgeben …“",
       "art": "verstaendlichkeit",
@@ -131,14 +251,38 @@
       ],
       "erwartet": "Die Liste zeigt, welche Soll-Termine von Hand gesetzt sind (mit Grund), und ich kann sie für die Auswahl so zurücknehmen, wie ich sie gesetzt habe.",
       "vorschlag": "In der Spalte „Soll-Termin“ unter dem Datum klein und gedämpft „von Hand“ zeigen, den Grund dahinter bzw. im title (wie im Planlauf: step.sollManuell, step.sollGrund). Im Dialog „Soll vorgeben“ eine zweite Möglichkeit „Soll von Hand zurücknehmen – wieder nach der Frist rechnen“ für die gewählten Schritte (ein mutate neben sollVorgeben in domain/bestand.ts, Kurzmeldung „Soll von Hand an n Schritten zurückgenommen.“); angeboten nur, wenn unter den gewählten Schritten einer ein Soll von Hand hat.",
-      "bild": "agenten/.arbeit/001/bilder/fach-6.jpg"
+      "bild": "agenten/.arbeit/001/bilder/fach-6.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt und bestätigt (pruefer-a/p04-soll.mjs). Nach „Soll vorgeben …“ mit Grund zeigt die Zeile der Fristenliste nur „08.01.2027 · in 6 Arbeitstagen · Im Plan“ – weder ein Kennzeichen noch ein title verrät das Soll von Hand; erst im Planlauf steht „Soll: 08.01.2027 (von Hand: Fristverlängerung im Jour fixe vereinbart)“. Der Dialog verlangt ein Datum („Bitte den Soll-Termin angeben.“); zurücknehmen lässt sich ein Soll von Hand nur je Schritt in „Schritt anpassen“ (Kästchen abwählen). Wer in der Fristenliste einen Termin sieht, der nicht zur Frist passt, erkennt den Grund nicht; wer sich vertan hat (siehe F-0003), muss jeden Schritt einzeln öffnen. Kein Doppel zu F-0003: Dort geht es um den Hinweis vor dem Übernehmen, hier um Erkennbarkeit und Zurücknehmen danach. Mittel eingestuft wegen der neuen Store-Aktion; das Kennzeichen allein wäre leicht.",
+        "umsetzungshinweis": "(1) Kennzeichen, für sich leicht: in pages/Fristen.tsx (Spalte Soll-Termin, Z. 536–539) unter dem Datum klein und gedämpft „von Hand“, der Grund im title und für Bildschirmleser (step.sollManuell, step.sollGrund – wie pages/projekt/PlanlaufDetail.tsx Z. 399); die Zeile darf bei 400 px nicht breiter werden. (2) Zurücknehmen für die Auswahl: reine Funktion neben sollVorgeben in domain/bestand.ts und eine Store-Methode mit einem mutate. Sie nimmt an den gewählten offenen Schritten aktueller, laufender Läufe das Soll von Hand genau so zurück, wie „Schritt anpassen“ es beim Abwählen des Kästchens tut (sollManuell, sollGrund, sollSeite) – keine zweite Regel daneben; recalcRun rechnet danach von selbst neu, das Änderungsprotokoll schreibt protokollNachziehen. Im Dialog „Soll vorgeben“ als zweite Möglichkeit „Soll von Hand zurücknehmen – wieder nach der Frist rechnen“, nur angeboten, wenn unter den gewählten Schritten einer ein Soll von Hand hat; Kurzmeldung „Soll von Hand an n Schritten zurückgenommen.“; ein Hauptknopf je Dialog. Zusammen mit F-0003 umsetzen (derselbe Dialog). Prüfen: Terminnachweis des Laufs nach dem Zurücknehmen (der Posten „Soll von Hand gesetzt“ entfällt), Zeile im Änderungsprotokoll, erledigte Schritte bleiben unberührt. README Z. 1621 ff. und docs/INVENTAR.md nachziehen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/domain/bestand.ts",
+          "src/bereiche/planlauf/store/store.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Gehört zum selben Dialog wie F-0003: Soll von Hand erkennbar machen und für die Auswahl zurücknehmen können.",
+        "am": "2026-12-29T22:58:02.790Z"
+      }
     },
     {
       "id": "F-0007",
       "iteration": 1,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Neues Projekt: Der erste Bildschirm sagt „Starten Sie einen Lauf“, zeigt aber keinen Weg dorthin",
       "ansicht": "Projekt · Reiter „Planläufe“ (direkt nach „Projekt anlegen“)",
       "art": "bedienung",
@@ -152,14 +296,36 @@
       ],
       "erwartet": "Ein Knopf im Leerzustand, der zum ersten Plan führt – so wie ihn die leere Planliste hat („Neuer Eintrag“).",
       "vorschlag": "Dem Leerzustand im Reiter „Planläufe“ eine Aktion geben und den Text auf den Weg beziehen: „Ein Planlauf startet mit einem Eintrag in der Planliste.“ mit dem Knopf „Neuer Eintrag“ (bzw. „Zur Planliste“). Das Segment „+ Pläne & Verzeichnisse“ so beschriften, dass es nicht nach Hinzufügen aussieht (etwa „mit Plänen & Verzeichnissen“ oder ohne das „+“).",
-      "bild": "agenten/.arbeit/001/bilder/einstieg-1.jpg"
+      "bild": "agenten/.arbeit/001/bilder/einstieg-1.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt und bestätigt (pruefer-a/p05-neu.mjs). Nach „Projekt anlegen“ landet man im Reiter „Planläufe“ (Adresse …/uebersicht) mit dem Leerzustand „Noch kein Planlauf – Starten Sie einen Lauf für einen Plan oder ein Planverzeichnis.“ ohne Knopf. Der einzige Knopf mit einem Plus, „+ Pläne & Verzeichnisse“, ist ein Segment der Ansicht und schon gedrückt – ein Klick ändert nichts. Der Weg führt über den Reiter „Planliste“ und dort „Neuer Eintrag“; das sagt der Bildschirm nicht. In der Planliste hat derselbe Fall einen Leerzustand mit Knopf („Noch keine Einträge“, „Neuer Eintrag“). Ursache: EmptyState in pages/projekt/Uebersicht.tsx Z. 286–291 ohne action. Jede neue Nutzerin stößt als Erstes darauf, die Abhilfe ist eine Stelle.",
+        "umsetzungshinweis": "pages/projekt/Uebersicht.tsx: dem Leerzustand „Noch kein Planlauf“ eine action geben – Knopf „Zur Planliste“ über das vorhandene gotoTab('plaene') – und den Text am Weg ausrichten, etwa „Planläufe entstehen in der Planliste: Mit einem neuen Eintrag startet zugleich sein Planlauf.“ (der zweite Satz steht wörtlich im Leerzustand der Planliste, pages/projekt/Plaene.tsx Z. 814–824). Der Leerzustand erscheint bei massgeblich.length === 0 – prüfen, dass der Text auch stimmt, wenn es Einträge, aber keinen Planlauf gibt. Das Segment „+ Pläne & Verzeichnisse“ (Z. 229) ohne Plus beschriften („Pläne & Verzeichnisse“), damit es nicht wie „Hinzufügen“ liest; README und INVENTAR zitieren diese Beschriftung nicht (geprüft). In der leeren Ansicht gibt es sonst keinen Hauptknopf – btn-primary wie in der Planliste ist zulässig. In allen vier Darstellungen ansehen; docs/INVENTAR.md Z. 94 beschreibt den Reiter – nachziehen, wenn dort der Leerzustand genannt ist.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/Uebersicht.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Leicht und wirksam: Nach dem Anlegen eines Projekts soll der erste Bildschirm den Weg zum ersten Planlauf zeigen.",
+        "am": "2026-12-29T22:58:02.822Z"
+      }
     },
     {
       "id": "F-0008",
       "iteration": 1,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Gewerk ausgeschrieben eingetippt („Oberleitung“ statt „OLA“): KaPlan nimmt es stumm an – der Planlauf findet dann keine Funktionen",
       "ansicht": "Projekt · Planliste · Dialog „Neuer Eintrag“, Feld „Gewerk“",
       "art": "bedienung",
@@ -174,14 +340,38 @@
       ],
       "erwartet": "Ein Hinweis schon im Dialog, dass „Oberleitung“ im Projekt kein bekanntes Gewerk ist und welche es gibt.",
       "vorschlag": "Unter dem Feld warnen, sobald das eingetragene Gewerk im Projekt unbekannt ist – in der Art des Hinweises zur doppelten Codierung, ohne das Speichern zu sperren: „„Oberleitung“ führt das Projekt nicht als Gewerk – für seine Schritte gibt es dann keine Funktionen. Vorhandene Gewerke: EEA, KIB, LST, OB, OLA, PT1, PT2, TK, VA.“ Dasselbe im Paketdialog und in „Gewerk/Planungsphase …“. Die Hilfszeile deutlicher fassen, etwa „Kürzel aus der Auswahl – ein neues Gewerk braucht eigene Funktionen“.",
-      "bild": "agenten/.arbeit/001/bilder/einstieg-2.jpg"
+      "bild": "agenten/.arbeit/001/bilder/F-0008-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt und bestätigt (pruefer-a/p05-neu.mjs, Belegbild neu aus p08-bilder.mjs). Das Feld „Gewerk“ im Dialog „Neuer Eintrag“ ist ein freies Feld mit Vorschlagsliste (EEA, KIB, LST, OB, OLA, PT1, PT2, TK, VA; Hilfszeile „Auswahl oder freie Eingabe“). „Oberleitung“ wird ohne Hinweis angenommen; die Kurzmeldung „Eintrag angelegt und Planlauf gestartet – 6 Schritte noch ohne Person.“ ist dieselbe wie bei „OLA“ in einem unbesetzten Projekt und verrät den Grund nicht. Folge: Der Plan führt ein Gewerk, für das das Projekt keine Funktion hat; im Reiter „Funktion“ steht unter „Lücken der Zuständigkeit“ „Fachplaner · Oberleitung – Das Projekt führt die Funktion „Fachplaner“ weder für Oberleitung noch übergreifend.“ mit dem Angebot „Funktion anlegen …“ – wer dem folgt, legt neben OLA ein zweites Gewerk mit eigenen Funktionen an. Abgefangen wird nur die Schreibweise („ola“ wird „OLA“, gewerkWieInListe). Die freie Eingabe ist gewollt (so entstehen neue Gewerke) und bleibt; es fehlt allein der Hinweis im Augenblick der Eingabe. Mittel eingestuft, weil dasselbe Feld an drei Stellen steht und ein kleiner gemeinsamer Baustein sinnvoll ist; der Eintragsdialog allein wäre leicht.",
+        "umsetzungshinweis": "Nicht sperrender Hinweis unter dem Feld, sobald der eingetragene Wert keinem Gewerk aus gewerkeFuerProjekt(data, projekt) entspricht (Vergleich mit gleichesGewerk aus domain/engine.ts, also ohne Groß-/Kleinschreibung; leer = kein Hinweis), etwa: „„Oberleitung“ führt das Projekt noch nicht als Gewerk (vorhanden: EEA, KIB, …) – für ein neues Gewerk gibt es keine Funktionen, die Schritte bleiben ohne Person.“ Gestaltung wie CodierungsHinweise in pages/projekt/Plaene.tsx (role=status, Symbol warnung, text-orange-text). Als kleiner gemeinsamer Baustein, weil das Feld dreimal vorkommt: Eintragsdialog (pages/projekt/Plaene.tsx Z. 1615–1627), components/PaketDialog.tsx (Z. 173–182) und Sammelaktion „Gewerk/Planungsphase …“ (components/PlanlisteAktionen.tsx Z. 265 ff.). Geraten wird nicht: Eine Zuordnung „Oberleitung → OLA“ kennt der Bestand nicht (KATALOG_GEWERKE führt nur die Kürzel) – kein „Meinten Sie …“ und keine neue Liste von Langnamen. Die Hilfszeile „Auswahl oder freie Eingabe“ darf deutlicher werden, etwa „Gewerk des Projekts wählen – eine freie Eingabe legt ein neues an“. Der Planlisten-Import bleibt außen vor. Bei 400 px und im dunklen Schema ansehen; zitierte Texte in README und docs/INVENTAR.md nachziehen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/components/PaketDialog.tsx",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Ein ausgeschrieben getipptes Gewerk führt still zu Planläufen ohne Zuständige; ein Hinweis im Eintragsdialog fängt das ab. Zusammen mit F-0012.",
+        "am": "2026-12-29T22:58:02.853Z"
+      }
     },
     {
       "id": "F-0009",
       "iteration": 1,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "„Planverzeichnis zuordnen …“: Pläne mit eigenem Planlauf laufen nicht mit – wie man sie bündelt, sagt der Dialog nicht",
       "ansicht": "Projekt · Planliste · Sammelaktion „Planverzeichnis zuordnen …“",
       "art": "verstaendlichkeit",
@@ -196,14 +386,37 @@
       ],
       "erwartet": "Dass der Dialog sagt, wie die Pläne in den gemeinsamen Lauf kommen – oder es gleich anbietet.",
       "vorschlag": "Im Dialog „Planverzeichnis zuordnen“ den Satz vervollständigen: „2 Pläne behalten ihren eigenen Planlauf – bündeln lassen sie sich danach am Verzeichnis über „Pläne wieder bündeln …“.“; besser dort ein Kästchen „Gleich in den Planlauf des Verzeichnisses bündeln (die eigenen Läufe enden)“. Den Tooltip am Kennzeichen neutral fassen („Hat einen eigenen Planlauf – läuft nicht im Lauf des Verzeichnisses mit“) und im Bearbeiten-Dialog eines solchen Plans das Gegenstück zu „Aus dem Verzeichnislauf herauslösen …“ anbieten.",
-      "bild": "agenten/.arbeit/001/bilder/einstieg-3.jpg"
+      "bild": "agenten/.arbeit/001/bilder/einstieg-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt und bestätigt (pruefer-a/p06-verzeichnis.mjs). Zwei Pläne mit eigenem laufendem Planlauf und ein Planverzeichnis angelegt, beide Pläne gewählt → „Planverzeichnis zuordnen …“: Der Dialog sagt „2 Pläne werden zugeordnet.“ und „2 Pläne behalten ihren eigenen Planlauf“, sonst nichts; Kurzmeldung „2 Pläne „Verzeichnis Lieferung 1“ zugeordnet.“ Danach laufen drei Planläufe nebeneinander (zwei Pläne, das Verzeichnis). An den Plänen steht „eigener Lauf“ mit dem Tooltip „Aus dem gebündelten Lauf des Verzeichnisses herausgelöst“ – das stimmt hier nicht, sie waren nie gebündelt. Der Weg zum Bündeln („Pläne wieder bündeln …“) steht nur im Bearbeiten-Dialog des Verzeichnisses; der Dialog des Plans bietet „Neuer Index …“, „Planlauf abbrechen …“, „Planlauf öffnen“ und „Löschen“ – kein Gegenstück zu „Aus dem Verzeichnislauf herauslösen …“. Das Verhalten selbst ist richtig und bleibt (ein Plan mit eigenem Lauf behält ihn, verzeichnisZuordnen in domain/planlisteAktionen.ts); es fehlen der Hinweis auf die Folge, ein zutreffender Tooltip und der Weg. Nutzen mittel: betrifft, wer Pläne nachträglich einem Verzeichnis zuordnet – nicht alltäglich, dann aber unklar.",
+        "umsetzungshinweis": "Empfohlener Umfang, ohne Eingriff in die Bündel-Logik: (1) components/PlanlisteAktionen.tsx: den Satz zur Folge behaelt-lauf (FOLGE_TEXT, Z. 454 ff.) vervollständigen – „… behalten ihren eigenen Planlauf – bündeln lassen sie sich danach am Verzeichnis über „Pläne wieder bündeln …“.“ (2) pages/projekt/Plaene.tsx Z. 578–585: den Tooltip am Kennzeichen „eigener Lauf“ neutral fassen, etwa „Hat einen eigenen Planlauf – läuft nicht im Lauf des Verzeichnisses mit“. (3) Im Bearbeiten-Dialog eines Plans mit eigenem Lauf, dessen Verzeichnis einen gebündelten Lauf führt, den Knopf „Im Verzeichnis bündeln …“ neben „Neuer Index …“: Er öffnet den vorhandenen BuendelnDialog des Verzeichnisses (components/BuendelnDialog.tsx; Plaene.tsx öffnet ihn heute nur für form.kind === 'verzeichnis', Z. 1683–1686 und 1827–1829) – dieselbe Bedingung wie dort, keine neue Store-Aktion. Die Teile (1) und (2) allein wären leicht. Nicht in dieses Paket: das Kästchen „Gleich in den Planlauf des Verzeichnisses bündeln“ in der Sammelaktion – es müsste beim Zuordnen entscheiden, welcher Stand gilt (planeBuendeln mit quelle), und gehört, wenn gewünscht, als eigener Befund geprüft. Zitate zu Dialog und Kennzeichen in README und docs/INVENTAR.md nachziehen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt – in dieser Runde kein Platz mehr; nächste Runde.",
+        "am": "2026-12-29T22:58:03.036Z"
+      }
     },
     {
       "id": "F-0010",
       "iteration": 1,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Projektnummer, die es im Planlaufmanagement schon gibt, wird ohne Hinweis ein zweites Mal vergeben",
       "ansicht": "Projekte · Dialog „Neues Projekt“",
       "art": "bedienung",
@@ -218,14 +431,36 @@
       ],
       "erwartet": "Derselbe Hinweis wie bei einer Nummer aus einem anderen Bereich – mit dem Namen des vorhandenen Projekts und, falls archiviert, dem Verweis aufs Archiv.",
       "vorschlag": "Im Dialog „Neues Projekt“ unter der Projektnummer melden, wenn sie im Planlaufmanagement schon vergeben ist: „Die Projektnummer trägt schon „2026-014 Ausbaustrecke Nordkreuz“ (im Archiv).“ mit „Projekt öffnen“; „Projekt anlegen“ fragt dann einmal nach, statt still ein zweites Projekt anzulegen. (Der vorhandene Hinweis zur Verknüpfung sucht nur Projekte, die der Bereich noch nicht führt.)",
-      "bild": "agenten/.arbeit/001/bilder/einstieg-4.jpg"
+      "bild": "agenten/.arbeit/001/bilder/F-0010-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt (Demodaten): „Neues Projekt“ mit der Nummer „2026-014“ zeigt keinen Hinweis und legt ohne Rückfrage ein zweites Projekt an (Kurzmeldung „Projekt angelegt – die Funktionen wurden übernommen.“). Danach stehen zwei Karten „2026-014“ in der Projektliste und im Projektregister zwei Projekte gleicher Nummer, beide mit Zugehörigkeit Planlaufmanagement. Gegenprobe mit archiviertem Demoprojekt: ebenfalls kein Hinweis, das zweite Projekt entsteht neben dem archivierten. Ursache: VerknuepfungsHinweis (src/gemeinsam/ProjektBereiche.tsx) sucht nur Registerprojekte, die der Bereich noch nicht führt (!x.bereiche[bereich]); speichern() im ProjektDialog prüft die Nummer nicht. Folge über den Bereich hinaus: Der Abgleich erkennt ein Projekt an seiner Nummer und nimmt den ersten Treffer (gleichesProjekt in src/gemeinsam/abgleich.ts) – bei zwei gleichen Nummern ist offen, mit welchem ein anderer Bereich verknüpft. Kein Widerspruch zu CLAUDE.md oder VORGABEN.md. Zur Frage des Chefs: Eine Lösung allein im Planlaufmanagement reicht, src/gemeinsam muss nicht angefasst werden – deshalb leicht.",
+        "umsetzungshinweis": "Nur pages/Projekte.tsx (ProjektDialog): in data.projects ein anderes Projekt gleicher Nummer suchen – getrimmt und ohne Groß-/Kleinschreibung, wie norm in src/gemeinsam/abgleich.ts; beim Bearbeiten das Projekt selbst ausnehmen, eine leere Nummer nicht melden – und unter den Feldern einen Callout mit ton warn zeigen, etwa: „Die Projektnummer trägt schon „2026-014 Ausbaustrecke Nordkreuz“ (im Archiv).“ Den Archivstand liefert useArchivierte('planlauf'), in der Datei schon eingebunden. Anlegen bleibt möglich; eine zusätzliche Rückfrage halte ich für unnötig, wenn der Hinweis schon beim Tippen der Nummer erscheint. Sinnvoll auch in „Projekt bearbeiten“, wenn die Nummer auf eine vergebene geändert wird. VerknuepfungsHinweis bleibt, wie er ist. Doku: README und INVENTAR beim Dialog „Neues Projekt“.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/Projekte.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und leicht – in dieser Runde kein Platz mehr; nächste Runde.",
+        "am": "2026-12-29T22:58:03.069Z"
+      }
     },
     {
       "id": "F-0011",
       "iteration": 1,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Eingegangene Pläne aufgenommen – alle stehen als „Angekündigt“ da; den Eingang kann man beim Anlegen nicht angeben",
       "ansicht": "Projekt · Planliste · Dialog „Neuer Eintrag“ und Liste",
       "art": "funktion",
@@ -239,14 +474,36 @@
       ],
       "erwartet": "Beim Aufnehmen angeben zu können, dass der Plan vorliegt – oder wenigstens ein Wink, wo der Eingang zu vermerken ist.",
       "vorschlag": "Im Eintragsdialog bei „Eingang Soll“ ein Kästchen „Liegt bereits vor – eingegangen am [heute]“, das den ersten Schritt beim Anlegen auf dem üblichen Weg erledigt (nur wenn er keine Entscheidung ist). Mindestens aber: „Angekündigt“ sichtbar erklären (Unterzeile oder Kurzmeldung: „Eingang im Planlauf als erledigt vermerken“) und der Auswahlleiste der Planliste „Eingang vermerken …“ geben, das auf „Schritte erledigen …“ führt.",
-      "bild": "agenten/.arbeit/001/bilder/einstieg-5.jpg"
+      "bild": "agenten/.arbeit/001/bilder/einstieg-5.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt (neues Projekt, zwei Pläne mit „Weiteren Eintrag anlegen“): Der Dialog hat kein Feld für den tatsächlichen Eingang. Beide Einträge stehen danach gelb mit „Angekündigt“ in der Planliste, die Unterzeile zählt „2 vor dem Eingang beim PLM“; die Erklärung steht nur im Tooltip („„Eingang PLM“ steht noch aus“, Plaene.tsx), und die Auswahlleiste (Planpaket, Planverzeichnis, Gewerk/Planungsphase, Eingang Soll, Neuer Index, Workflow ändern, Abbrechen, Löschen) bietet nichts zum Erledigen. Einschränkung: Ohne den Haken „Weiteren Eintrag anlegen“ öffnet KaPlan nach dem Anlegen den Planlauf, dort steht „Eingang PLM“ mit „Erledigt“ – der Befund trifft das Aufnehmen mehrerer Einträge. Getrennt bewertet: TEIL 1, Kästchen „Liegt bereits vor – eingegangen am …“ im Eintragsdialog: ein Funktionswunsch mit Eingriff in den Ablauf. Es wäre ein dritter Weg zu erledigen neben dem Haken und „Schritte erledigen …“ (CLAUDE.md: erledigt wird über useSchrittStatus und ErledigtButton, „nicht nachbauen“, nie stillschweigend); zu klären wären die E-Mail-Regeln nach dem Abschluss (Dialog „E-Mail senden“ mitten in der Aufnahme), ein erster Schritt als Entscheidung, gebündelte Verzeichnisse und der Gleichstand mit dem Planlisten-Import. Mittel bis schwer, braucht eine Entscheidung – diesen Teil zurückstellen. TEIL 2, Begriff erklären und Weg zeigen: kein Regelkonflikt, die Bausteine sind vorhanden – diesen Teil umsetzen. Einstufung und Empfehlung gelten für Teil 2.",
+        "umsetzungshinweis": "Nur pages/projekt/Plaene.tsx, kein neuer Dialog, keine neue Aktion im Store: (a) Der Auswahlleiste der Planliste „Schritte erledigen …“ geben und damit den vorhandenen Dialog SammelErledigen (components/SammelErledigen.tsx, nimmt runIds und hinweise) öffnen – so wie im Reiter „Planläufe“ (pages/projekt/Uebersicht.tsx: auswahlAufloesen und mitlaufendHinweis aus domain/uebersicht.ts). In der Planliste sind Einträge gewählt, nicht Läufe: eigene aktuelle Läufe über laufVon bzw. massgeblicherLauf, mitlaufende Pläne über den Lauf ihres Verzeichnisses, ohne Dubletten, nur laufende. Der Name bleibt „Schritte erledigen …“ wie im Reiter „Planläufe“ (nicht „Eingang vermerken“ – der Dialog erledigt jeden anstehenden Schritt). (b) „Angekündigt“ sichtbar erklären statt nur im Tooltip: die Unterzeile der Karte in den Worten des Kennzeichens fassen, etwa „2 angekündigt – „Eingang PLM“ noch nicht erledigt“. Die Leiste hat schon neun Aktionen – bei 400 px prüfen, dass sie weiter umbricht. Berührt F-0004 (SammelErledigen in der Fristenliste): am besten ein Arbeitspaket bzw. derselbe Programmierer.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "Soll man beim Aufnehmen eines Eintrags (und dann auch im Planlisten-Import) den Eingang gleich mit vermerken können – „liegt bereits vor, eingegangen am …“? Das wäre ein weiterer Weg, einen Schritt zu erledigen, neben dem Haken und „Schritte erledigen …“, und greift in den Start des Planlaufs ein.",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Der kleine Teil (Begriff „Angekündigt“ erklären, „Schritte erledigen …“ in der Planliste) folgt in der nächsten Runde; ob der Eingang schon beim Anlegen angegeben werden kann, entscheidet der Auftraggeber (Frage E-001).",
+        "am": "2026-12-29T22:58:03.102Z"
+      }
     },
     {
       "id": "F-0012",
       "iteration": 1,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "„Weiteren Eintrag anlegen“ behält Gewerk und Planungsphase, leert aber „Eingang Soll“ – der nächste Plan der Lieferung läuft dann ohne",
       "ansicht": "Projekt · Planliste · Dialog „Neuer Eintrag“",
       "art": "bedienung",
@@ -261,14 +518,36 @@
       ],
       "erwartet": "Dass das Eingang Soll wie Gewerk und Planungsphase für den nächsten Eintrag stehen bleibt – oder dass klar ist, was ohne Eingang Soll gilt.",
       "vorschlag": "Beim nächsten Eintrag auch „Eingang Soll“ stehen lassen (wer ein anderes braucht, überschreibt es). Wenn es beim Leeren bleiben soll: den Hilfetext ergänzen – „Leer: Der erste Schritt rechnet mit seiner Frist ab dem Start des Planlaufs.“",
-      "bild": "agenten/.arbeit/001/bilder/einstieg-6.jpg"
+      "bild": "agenten/.arbeit/001/bilder/einstieg-6.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Nach dem ersten Anlegen mit „Weiteren Eintrag anlegen“ stehen Gewerk „KIB“ und Planungsphase „Ausführungsplanung“ noch im Dialog, „Eingang Soll“ ist leer. Der zweite Plan wird ohne Rückfrage angelegt: eingangSoll leer, erster Schritt „Eingang PLM“ mit Soll 14.01.2027 (10 Arbeitstage ab dem Start 29.12.2026) statt 11.01.2027, in der Planliste steht „–“. Auch der Basisplan beginnt dann am Start statt am Eingang Soll (lässt sich nachtragen, solange der erste Schritt offen ist). Ursache: fertig() im Eintragsdialog (Plaene.tsx, Zeile 1176) leert eingangSoll ausdrücklich. Zur Frage des Chefs: In CLAUDE.md und agenten/VORGABEN.md steht dazu nichts – weder „auf Wunsch“ noch „nicht wieder einführen“. README und docs/INVENTAR.md beschreiben das Leeren nur als heutiges Verhalten; in den Commit-Nachrichten habe ich dazu nichts gefunden. Nach den Unterlagen ist es also keine Entscheidung des Auftraggebers und darf geändert werden.",
+        "umsetzungshinweis": "In fertig() das Eingang Soll stehen lassen (eine Stelle; Codierung, Titel, Index, Datum der Ausgabe und Bemerkung weiter leeren, der Start wird weiter auf heute gesetzt). Den Tooltip am Kästchen („… Planpaket, Planverzeichnis, Gewerk und Workflow bleiben stehen.“) und den Kommentar über fertig() anpassen. README und INVENTAR nennen die geleerten Felder wörtlich – im Doku-Commit nachziehen. Abwägung für Chef und Gutachter: Ein stehen gebliebenes Datum ist im Dialog sichtbar und überschreibbar wie das Gewerk; wer Einträge mit verschiedenen Terminen aufnimmt, muss es dann ändern – ein vergessenes falsches Datum fällt weniger auf als ein fehlendes. Für eine Lieferung (derselbe Termin für alle Pläne) überwiegt der Gewinn. Der zweite Vorschlag des Testers (Hilfetext „Leer: Der erste Schritt rechnet ab dem Start des Planlaufs.“) nur, wenn der schon dreizeilige Hilfetext dabei nicht länger wird. Mit einem mitlaufenden Plan prüfen (Verzeichnis gewählt): Dort gilt das Datum erst beim Herauslösen, der Hinweis sagt das schon.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Derselbe Dialog wie F-0008: Bei „Weiteren Eintrag anlegen“ soll Eingang Soll für die Lieferung stehen bleiben.",
+        "am": "2026-12-29T22:58:02.884Z"
+      }
     },
     {
       "id": "F-0013",
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Im halb breiten Fenster liegen Erledigt-Haken und „Erinnern“ außerhalb des Bilds",
       "ansicht": "Fristen & Erinnerungen, Übersicht (Fensterbreite 641 bis etwa 1170 px)",
       "art": "bedienung",
@@ -284,14 +563,39 @@
       ],
       "erwartet": "Die Aktionen einer Zeile – vor allem der Erledigt-Haken – sind in jeder Fensterbreite ohne Querrollen erreichbar, oder es ist wenigstens zu sehen, dass die Tabelle rechts weitergeht.",
       "vorschlag": "Die Aktionsspalte in quer rollenden Tabellen rechts haften lassen (position: sticky; right: 0, mit Kartengrund) – dann bleiben Haken und „Erinnern“ in jeder Breite im Bild. Zusätzlich oder stattdessen die Kartenform der Listen (table-stack, heute bis 640 px Fensterbreite) an die Breite des Inhalts binden statt an die des Fensters (Container-Abfrage an .content-inner bzw. der Karte), so dass sie immer greift, wenn die Tabelle nicht passt; oder die Leiste unter etwa 1200 px Fensterbreite als Vorgabe einklappen. Betrifft src/shared/global.css (.table-scroll, .table-stack) – Baubetriebsplanung und Projektsteuerung mitprüfen.",
-      "bild": "agenten/.arbeit/001/bilder/qualitaet-1.jpg"
+      "bild": "agenten/.arbeit/001/bilder/qualitaet-1.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgemessen (Demodaten, 6 Schritte, Fensterhöhe 940 px): Die Tabelle der Fristenliste braucht mindestens 860 px, die Spalte „Aktion“ allein 199 px. Bei 700, 861, 960 und 1100 px Fensterbreite mit ausgeklappter Leiste liegt kein Haken im Bild (0 von 6; bei 960 px stehen 860 px Tabelle in 617 px), eingeklappt bei 960 px ebenfalls keiner; erst ab 1180 px (ausgeklappt) bzw. 1100 px (eingeklappt) sind alle zu sehen. „Meine To-Dos“ der Übersicht bei 960 px: 787 px in 617 px, 0 von 3 Haken. Der Rollbalken liegt am Ende der Tabelle und damit unter dem Fensterrand (Unterkante 1272 px). Ursache: Die Kartenform .table-stack greift nur bis 640 px Fensterbreite (@media in src/shared/global.css), ab 861 px steht die Leiste wieder neben dem Inhalt; dazwischen schaltet tabellenBreiteBeobachten (src/shared/tabellen.ts) nur auf Querrollen. Dieselbe Mechanik trifft die Baubetriebsplanung (Übersicht bei 960 px: 0 von 6 Knöpfen im Bild), die Projektsteuerung passt. Der Fall ist alltäglich – KaPlan neben Outlook, in das es seine E-Mails übergibt. Zur Frage des Chefs: Die allgemeine Lösung läge in src/shared (schwer, beide anderen Bereiche mitprüfen); es gibt aber eine Lösung allein im Planlaufmanagement, erprobt – dafür gilt die Einstufung mittel.",
+        "umsetzungshinweis": "Allein im Planlaufmanagement, im Testbrowser mit eingespieltem CSS erprobt (kein Code geändert, Skripte in pruefer-b/f0013-versuch*.mjs): Die beiden Listen – Tabelle .pl-fristen in pages/Fristen.tsx und „Meine To-Dos“ in pages/Dashboard.tsx (braucht eine eigene Klasse) – wechseln in die Kartenform, sobald ihr Rahmen zu schmal ist: container-type: inline-size am .table-scroll dieser Tabellen und die Regeln der Kartenform in einer @container-Abfrage (im Versuch bis 879 px für die Fristenliste, bis 819 px für die To-Dos) in components/auswahl.css, innerhalb von @layer components. Ergebnis im Versuch: Fristenliste bei 960 px (aus- und eingeklappt, hell und dunkel) und 1100 px 6 von 6 Haken im Bild, das Menü am Haken öffnet, ab 1280 px bleibt die Tabelle, ihre Kopfzeile bleibt beim Blättern stehen; Übersicht bei 960 px 3 von 3. Nichts wird verdeckt. Nachteile: Die Regeln von .table-stack stehen dann zweimal (global.css bis 640 px Fensterbreite, hier nach Rahmenbreite) – im Kommentar aufeinander verweisen; Container-Abfragen sind neu im Code (CLAUDE.md, Technik, ergänzen). In dem Rahmen darf kein fest positionierter Dialog stehen – heute erfüllt: Die Dialoge beider Listen stehen außerhalb der Karte, das Menü am Haken ist ein Portal. Verworfen nach Versuch: Aktionsspalte rechts haften lassen (position: sticky) – die Haken sind dann erreichbar, bei 960 px verdeckt die Spalte aber „Soll-Termin“ und „Status“. Die Fassung für alle Bereiche (Kartenform nach verfügbarer Breite in global.css und tabellen.ts) wäre ein eigener, schwerer Auftrag. Prüfen: alle vier Darstellungen, dazu 700, 960, 1100 und 1280 px, jeweils mit aus- und eingeklappter Leiste; die Auswahlkästchen der Fristenliste in der Kartenform (heute .table-stack.pl-fristen td.pll-wahl nur bis 640 px).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/auswahl.css",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/pages/Dashboard.tsx",
+          "CLAUDE.md",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt, Nutzen 4 – die vorgeschlagene Lösung führt eine neue Technik ein und will sorgfältig gewählt sein; nächste Runde.",
+        "am": "2026-12-29T22:58:03.145Z"
+      }
     },
     {
       "id": "F-0014",
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Nach „Zurück“ aus einem Planlauf sind Suche, Filter und Rollposition der Liste weg",
       "ansicht": "Projekt → Planliste und Planläufe, Fristen & Erinnerungen",
       "art": "bedienung",
@@ -308,14 +612,40 @@
       ],
       "erwartet": "Nach „Zurück“ steht die Liste so da, wie man sie verlassen hat – gleiche Suche, gleiche Filter, die eben geöffnete Zeile im Bild.",
       "vorschlag": "Suche, Filter, Gliederung und Rollposition je Liste (Projekt + Reiter bzw. Fristenliste) für die Dauer der Sitzung merken und wiederherstellen, wenn man aus einem Planlauf zurückkommt („Zurück“ im Planlauf und Zurück im Browser); useNachObenBeiSeitenwechsel rollt dann nur bei einem Wechsel nach vorn an den Anfang. Kleinste Fassung: nach „Zurück“ zur zuletzt geöffneten Zeile rollen und ihr den Fokus geben. Der Kommentar in lib/router.ts („Filter der Liste stellt „Zurück“ nicht wieder her“) beschreibt das heutige Verhalten, nennt es aber nicht als Wunsch.",
-      "bild": "agenten/.arbeit/001/bilder/qualitaet-2.jpg"
+      "bild": "agenten/.arbeit/001/bilder/F-0014-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 5,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt und bestätigt in allen drei Listen (pruefer-a/p01-zurueck.mjs, p02-rollen.mjs, p10-bild14.mjs). Planliste mit 120 zusätzlichen Plänen: Suche „Testplan 1“ (31 statt 131 Zeilen), gerollt, Planlauf geöffnet → nach „Zurück“ Suchfeld leer, 131 Zeilen, Rollposition 0; mit dem Zurück-Pfeil des Browsers ebenso. Reiter „Planläufe“: Suche „LST“ (2 Zeilen) → danach leer, 9 Zeilen. Fristenliste: Statusfilter, Gliederung, Personenfilter und Auswahl sind weg (das ist F-0001); über eine Kachel geöffnet (#/planlauf/fristen/ueberfaellig) führt der Knopf „Zurück“ auf #/planlauf/fristen ohne Filter, nur der Zurück-Pfeil des Browsers hält den Statusfilter – die Rollposition geht in beiden Fällen verloren. Ursache: Der Zustand der Listen steht in useState der Ansichten (pages/Fristen.tsx, pages/projekt/Plaene.tsx, pages/projekt/Uebersicht.tsx), die beim Wechsel in den Planlauf abgebaut werden; onZurueck in App.tsx führt ohne Filter zurück; useNachObenBeiSeitenwechsel rollt bei jedem Seitenwechsel nach oben. Kein festgehaltener Wunsch des Auftraggebers: CLAUDE.md sagt nur, Gliederung und übrige Filter seien Zustand der Ansicht und nicht der Adresse; README (Z. 1278), docs/INVENTAR.md (Z. 106) und der Kommentar in lib/router.ts (Z. 22–26) beschreiben das Verhalten, ohne „auf Wunsch“. Dies ist der umfassendere der beiden Befunde; F-0001 (Fristenliste, Gewicht „hoch“) ist dasselbe und geht hier auf. Nutzen sehr hoch: Liste filtern, einen Planlauf ansehen, zurück zur Liste ist der häufigste Handgriff im Bereich – heute kostet jeder Blick in einen Planlauf Filter, Auswahl und Stelle. Risiko mittel: drei zentrale Ansichten und das Zusammenspiel mit dem Rollen beim Seitenwechsel.",
+        "umsetzungshinweis": "Ein Paket für alle drei Listen (deckt F-0001 mit ab); wenn gestuft, die Fristenliste zuerst – dort gehen zusätzlich Gliederung und Auswahl verloren. (1) Zustand je Liste außerhalb der Komponente für die Dauer der Sitzung merken: Modulvariable hinter einem kleinen Hook in src/bereiche/planlauf/lib/ (nicht im Bestand, nicht im localStorage, nicht in src/shared/), Schlüssel fristen, plaene/<Projekt>, planlaeufe/<Projekt>; er ersetzt die useState für Statusfilter, Gliederung, Suche, Filter, Sortierung und Auswahl. Der Zustand bleibt Zustand der Ansicht, nicht der Adresse (CLAUDE.md). (2) Wiederherstellen nur bei der Rückkehr aus einem Planlauf, der aus dieser Liste geöffnet wurde – über den Knopf „Zurück“ und über den Zurück-Pfeil des Browsers (App.tsx kennt die vorige Route und ihre Herkunft von). Jeder andere Einstieg beginnt wie heute frisch. Das ist wichtig für die Kacheln der Übersicht: Sie öffnen die Fristenliste mit genau der gezählten Menge (CLAUDE.md) – ein gemerkter Personenfilter dürfte die Zahl nicht verfälschen. (3) onZurueck in App.tsx (Z. 273–279) führt bei von === 'fristen' mit dem gemerkten Statusfilter zurück, damit Adresse und Reiter stimmen. Achtung: <Fristen key={route.filter ?? 'alle'}> baut die Ansicht bei geändertem Filter neu auf – der gemerkte Zustand muss beim Aufbau gelesen werden. (4) Rollposition: beim Öffnen eines Planlaufs scrollTop von .content je Liste merken und nach der Rückkehr in einem Layout-Effekt wiederherstellen, der in App.tsx nach useNachObenBeiSeitenwechsel steht; src/shared/scrollen.ts bleibt unverändert (alle drei Bereiche nutzen es). Besser noch der zuletzt geöffneten Zeile den Fokus geben. (5) Gemerktes prüfen: Filterwerte, die es nicht mehr gibt (Person, Gewerk), fallen auf „alle“ zurück (vgl. useWahlNachziehen in src/gemeinsam/FunktionsArten.tsx); die Auswahl gilt nur für Schritte bzw. Einträge, die noch in der Liste stehen. (6) Doku in eigenem Commit: README Z. 1275–1278, docs/INVENTAR.md Z. 106, Kommentar in lib/router.ts Z. 22–26, Kopfkommentar von pages/Fristen.tsx. Prüfen: je Liste Knopf „Zurück“ und Zurück-Pfeil; Kachel der Übersicht → Zahl der Kachel gleich Zahl der Zeilen; ein Projektwechsel mischt nichts; StrictMode (doppelter Aufbau); vier Darstellungen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/App.tsx",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/projekt/Uebersicht.tsx",
+          "src/bereiche/planlauf/lib/router.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Höchster Nutzen der Runde: Wer aus einem Planlauf zurückkommt, soll seine Liste so vorfinden, wie er sie verlassen hat.",
+        "am": "2026-12-29T22:58:02.731Z"
+      }
     },
     {
       "id": "F-0015",
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Schmal: Der gewählte Reiter im Projekt liegt nach dem Laden außerhalb des Bilds",
       "ansicht": "Projekt (Reiterzeile), Darstellung schmal (400 px)",
       "art": "bedienung",
@@ -332,14 +662,36 @@
       ],
       "erwartet": "Der gewählte Reiter ist immer zu sehen, und man erkennt, dass die Zeile weitergeht.",
       "vorschlag": "In Reiter (src/shared/ui.tsx) den gewählten Reiter nach dem ersten Zeichnen und bei jedem Wechsel ins Bild rollen (scrollIntoView mit inline: 'nearest', block: 'nearest'). In der schmalen Ansicht den Rollbalken der Zeile ausblenden (scrollbar-width: none) und dafür an dem Rand, hinter dem weitere Reiter liegen, einen kurzen Verlauf in der Farbe des Seitengrunds zeigen (mask-image), der am Ende der Zeile verschwindet. Betrifft .tabs in src/shared/global.css – die anderen Bereiche mitprüfen.",
-      "bild": "agenten/.arbeit/001/bilder/qualitaet-3.jpg"
+      "bild": "agenten/.arbeit/001/bilder/qualitaet-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt bei 400 px: Nach dem Neuladen von …/einstellungen steht die Reiterzeile am Anfang (scrollLeft 0; 590 px Inhalt in 353 px). Zu sehen sind „Planläufe“, „Planliste“, „Funktion“ und „Workflows“, keiner ist blau; der gewählte Reiter liegt bei x = 496 bis 606 außerhalb. Ebenso mit „Pflichtenheft“. Bei 600 px ist „Einstellungen“ abgeschnitten, ab 700 px passt alles. Der Schnitt fällt bei 400 px genau hinter „Workflows“ – nichts deutet auf zwei weitere Reiter. Ursache: .tabs wird bis 860 px zur quer rollenden Zeile (src/shared/global.css), der Baustein Reiter (src/shared/ui.tsx) rollt den gewählten nicht ins Bild. Zur Frage des Chefs: Praktisch trifft es nur das Planlaufmanagement – sechs Reiter im Projekt; die Projektsteuerung hat drei, sie passen bei 400 px (nachgemessen). Eine Lösung allein im Planlaufmanagement genügt, src/shared muss nicht angefasst werden – deshalb leicht. Nicht geprüft: der graue Rollbalken unter Windows (der Testbrowser zeigt keine Rollbalken).",
+        "umsetzungshinweis": "Einfachste Lösung, im Testbrowser erprobt: Die Reiter des Projekts in der schmalen Ansicht umbrechen lassen, statt quer zu rollen. Reiter hat die Eigenschaft className: in pages/ProjektDetail.tsx eine Klasse mitgeben und in components/planlauf.css (in @layer components) bis 860 px flex-wrap: wrap und overflow-x: visible setzen. Bei 400 px stehen dann alle sechs Reiter in zwei Zeilen, der gewählte ist immer zu sehen, ein Rollbalken entfällt; so halten es schon die ArtReiter (.gem-artreiter). Kostet etwa 40 px Höhe. Alternative ohne Umbruch: in ProjektDetail.tsx nach jedem Wechsel des Reiters scrollLeft der Zeile so setzen, dass der gewählte im Bild liegt – nicht scrollIntoView, das rollt auch den Inhalt senkrecht und stört useNachObenBeiSeitenwechsel; dann bleibt offen, dass man die hinteren Reiter nicht ahnt. Ein Verlauf am Rand (mask-image) ist mit dem Umbruch nicht nötig. In allen vier Darstellungen prüfen, dass die gleitende blaue Fläche (layoutId) auch über den Zeilenumbruch sauber wechselt.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/ProjektDetail.tsx",
+          "src/bereiche/planlauf/components/planlauf.css",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und leicht – in dieser Runde kein Platz mehr; nächste Runde.",
+        "am": "2026-12-29T22:58:03.181Z"
+      }
     },
     {
       "id": "F-0016",
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Schmale Ansicht: Tastatur läuft durch die unsichtbare Leiste, das offene Menü schließt nicht mit Escape",
       "ansicht": "Seitenleiste in der schmalen Ansicht (alle Seiten, Fensterbreite bis 860 px)",
       "art": "bedienung",
@@ -355,14 +707,37 @@
       ],
       "erwartet": "Die geschlossene Leiste ist für die Tastatur nicht da. Beim Öffnen geht der Fokus in die Leiste, Tab bleibt darin, Escape schließt sie und gibt den Fokus an „Menü“ zurück – wie bei den Dialogen.",
       "vorschlag": "In der schmalen Ansicht die geschlossene Leiste aus Tab-Folge und Vorlesen nehmen (Attribut inert am aside, solange !menuOffen && leiste.schmal; ersatzweise visibility: hidden nach der Bewegung). Beim Öffnen den Fokus auf den aktiven Menüpunkt setzen, den Inhalt dahinter inert schalten, Escape in useSeitenleiste (src/shared/seitenleiste.tsx) schließen lassen und den Fokus an SeitenleisteKnopf zurückgeben; oben in der offenen Leiste ein runder Knopf „Menü schließen“ (btn-icon, Symbol schliessen). Gilt für alle drei Bereiche.",
-      "bild": "agenten/.arbeit/001/bilder/qualitaet-4.jpg"
+      "bild": "agenten/.arbeit/001/bilder/qualitaet-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 2,
+        "risiko": "mittel",
+        "empfehlung": "zurueckstellen",
+        "begruendung": "Nachgestellt bei 400 px in allen drei Bereichen: Im Planlaufmanagement und in der Projektsteuerung gehen die ersten 12 Tab-Schritte (Baubetriebsplanung 14) an Elemente der aus dem Bild geschobenen Leiste (x = −244), erst danach kommt „Menü“. Nach Enter bleibt der Fokus auf „Menü“, Escape schließt die Leiste nicht (aria-expanded bleibt true), Tab läuft zuerst durch die Kacheln hinter der Leiste; einen Knopf zum Schließen hat die offene Leiste nicht. Ursache: .sidebar wird schmal nur per transform verschoben (src/shared/global.css), useSeitenleiste (src/shared/seitenleiste.tsx) kennt weder Escape noch Fokus; aside und Schleier stehen in der App.tsx jedes Bereichs. Der Befund stimmt, der Nutzen ist aber klein: Betroffen ist nur, wer in einem Fenster bis 860 px mit der Tastatur vom Seitenanfang an arbeitet; Maus und Finger merken nichts, und „Zurücksetzen“ fragt vor dem Löschen nach. Zur Frage des Chefs: Eine Lösung allein im Planlaufmanagement gibt es (src/bereiche/planlauf/App.tsx) – dann verhält sich derselbe Baustein in den drei Bereichen verschieden; die einheitliche Lösung gehört in useSeitenleiste und alle drei App.tsx (schwer, andere Bereiche mitprüfen). Für diesen Nutzen jetzt zu teuer – zurückstellen.",
+        "umsetzungshinweis": "Wenn es doch umgesetzt wird, in dieser Reihenfolge: (1) Kleinster Kern in planlauf/App.tsx: Attribut inert am aside, solange leiste.schmal && !menuOffen – nimmt die geschlossene Leiste aus Tab-Folge und Vorlesen; das ließe sich mit F-0018 erledigen, das dieselbe Datei anfasst. (2) Escape schließt die offene Leiste und gibt den Fokus an „Menü“ zurück – nicht, solange ein Dialog offen ist: Modal behandelt Escape am window und setzt preventDefault, also e.defaultPrevented und offene [role=dialog] beachten. (3) Erst danach: Fokus beim Öffnen in die Leiste, Inhalt dahinter inert, Knopf „Menü schließen“. Zu prüfen: motion.aside reicht inert an das Element durch; „Angemeldet als“ öffnet seinen Dialog per Portal (unkritisch), „Sicherung einspielen“ und „Zurücksetzen“ stehen außerhalb der Leiste; nach der Wahl eines Menüpunkts schließt die Leiste, der Fokus fällt dann auf body – der nächste Tab muss bei „Menü“ beginnen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/App.tsx",
+          "src/shared/seitenleiste.tsx",
+          "CLAUDE.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt, aber geringer Nutzen bei mittlerem Risiko; eine einheitliche Lösung beträfe alle drei Bereiche.",
+        "am": "2026-12-29T22:58:03.216Z"
+      }
     },
     {
       "id": "F-0017",
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Dialoge mit mehreren Eingabefeldern schließen beim Klick daneben – die Eingaben sind ohne Rückfrage weg",
       "ansicht": "Planlauf („Schritt anpassen“), Projekte („Neues Projekt“), Funktionen („Neue Funktion“), Planliste („Neues Planpaket“)",
       "art": "bedienung",
@@ -379,14 +754,43 @@
       ],
       "erwartet": "Ein Dialog, in dem schon etwas eingetragen wurde, schließt nicht durch einen Klick daneben – in allen Dialogen mit Eingabefeldern gleich.",
       "vorschlag": "klickDanebenSchliesst={false} an den Dialogen „Schritt anpassen“/„Schritt einfügen“ (pages/projekt/PlanlaufDetail.tsx), „Neues Projekt“/„Projekt bearbeiten“ (pages/Projekte.tsx), „Neue Funktion“/„Funktion bearbeiten“ (components/FunktionsFelder.tsx) und „Neues Planpaket“/„Planpaket bearbeiten“ (components/PaketDialog.tsx). Reine Rückfragen und Dialoge ohne freie Eingabe dürfen weiter beim Klick daneben schließen.",
-      "bild": "agenten/.arbeit/001/bilder/qualitaet-5.jpg"
+      "bild": "agenten/.arbeit/001/bilder/qualitaet-5.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt (1440 px, Demodaten): „Schritt anpassen“ (8 Felder), „Schritt einfügen“ (9), „Neues Projekt“ (4), „Neue Funktion“ (7) und „Neues Planpaket“ (4) schließen nach einem Klick auf die abgedunkelte Fläche ohne Rückfrage und ohne Meldung, das Getippte ist weg; „Neuer Eintrag“ bleibt beim selben Klick offen. Zusätzlich gesehen: „Schritte erledigen“, „Planlauf abbrechen“ (mit Grund) und „Soll vorgeben“ schließen ebenso. Gegen CLAUDE.md gehalten (Aufbau, src/shared): Ein Klick daneben soll bei „Dialogen mit längerer Eingabe“ nicht schließen, „etwa“ E-Mail-Vorlage, „E-Mail für Outlook vorbereiten“, Eintragsdialog, Besetzungsdialog, die Vorschauen der Importe, „Neuer Index“ und „Prüfbericht erstellen“. Alle dort genannten tragen klickDanebenSchliesst={false} (dazu „Sicherung abgleichen“ und der Assistent des Pflichtenhefts) – mit einer Lücke: „Neuer Index“ der Sammelaktion (components/PlanlisteAktionen.tsx) hat es nicht, nur der Dialog am Eintrag. Die vom Tester genannten Dialoge stehen nicht in der Liste; sie ist aber beispielhaft, der Vorschlag folgt der Regel und widerspricht keinem Wunsch des Auftraggebers. Alles liegt im Planlaufmanagement, der Baustein Modal bleibt unverändert.",
+        "umsetzungshinweis": "Je Dialog eine Eigenschaft am vorhandenen Modal: klickDanebenSchliesst={false} an „Schritt anpassen“/„Schritt einfügen“ (pages/projekt/PlanlaufDetail.tsx), „Neues Projekt“/„Projekt bearbeiten“ (pages/Projekte.tsx), „Neue Funktion“/„Funktion bearbeiten“ (components/FunktionsFelder.tsx) und „Neues Planpaket“/„Planpaket bearbeiten“ (components/PaketDialog.tsx); dazu die Lücke „Neuer Index“ der Sammelaktion (components/PlanlisteAktionen.tsx) und sinnvollerweise „Schritte erledigen“ (components/SammelErledigen.tsx) und „Planlauf abbrechen“ (components/AbbruchDialog.tsx). Rückfragen und Dialoge mit einer einzigen Auswahl schließen weiter beim Klick daneben; Escape und die Knöpfe bleiben überall. Kein Merken „schon etwas getippt“ in Modal einbauen – das wäre ein Eingriff in src/shared ohne Mehrwert. Doku: die Aufzählung in CLAUDE.md ergänzen; README sagt noch „nur Sicherung abgleichen bleibt bei einem Klick daneben offen“ – das stimmt schon heute nicht und ist mitzuziehen; INVENTAR an den betroffenen Dialogen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/bereiche/planlauf/pages/Projekte.tsx",
+          "src/bereiche/planlauf/components/FunktionsFelder.tsx",
+          "src/bereiche/planlauf/components/PaketDialog.tsx",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/components/AbbruchDialog.tsx",
+          "CLAUDE.md",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und leicht – in dieser Runde kein Platz mehr; nächste Runde.",
+        "am": "2026-12-29T22:58:03.244Z"
+      }
     },
     {
       "id": "F-0018",
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Der Fenstertitel lautet überall nur „KaPlan“ – Tabs, Verlauf und Lesezeichen sind nicht zu unterscheiden",
       "ansicht": "Alle Seiten (Titel des Browserfensters bzw. der Registerkarte)",
       "art": "bedienung",
@@ -400,7 +804,29 @@
       ],
       "erwartet": "Der Titel nennt die Seite, etwa „Fristen & Erinnerungen – KaPlan“ oder „2026-014 Ausbaustrecke Nordkreuz – KaPlan“.",
       "vorschlag": "In der App.tsx des Planlaufmanagements den Fenstertitel aus der Kopfzeile setzen (kopfzeile(): Titel, im Projekt mit Projektnummer, im Planlauf mit seinem Namen), in der Form „<Titel> – KaPlan“, und beim Verlassen des Bereichs auf „KaPlan“ zurückstellen. druckeHtml (src/shared/print.ts) merkt sich den Titel und stellt ihn nach dem Druck wieder her – das verträgt sich damit, sollte aber mitgeprüft werden. Sinnvoll für alle drei Bereiche; dann am besten als kleiner gemeinsamer Hook.",
-      "bild": null
+      "bild": null,
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 2,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Der Fenstertitel ist auf der Bereichsauswahl, in Übersicht, Fristenliste, Projekt (Planliste) und Planlauf sowie in Baubetriebsplanung und Projektsteuerung immer „KaPlan“. Gesetzt wird er nur in index.html; im Code fasst ihn allein der Druck vorübergehend an (druckeHtml in src/shared/print.ts). Kein Widerspruch zu CLAUDE.md. Der Gewinn ist klein, aber für jeden sichtbar, der zwei Registerkarten offen hat oder Lesezeichen setzt. Zur Frage des Chefs: Eine Lösung allein im Planlaufmanagement reicht – App.tsx kennt mit kopfzeile() schon Titel und Unterzeile jeder Ansicht; src/shared muss nicht angefasst werden. Ein Bild gibt es nicht (der Titel steht außerhalb der Seite).",
+        "umsetzungshinweis": "In src/bereiche/planlauf/App.tsx ein Effekt, der document.title aus kopfzeile() setzt und beim Verlassen des Bereichs auf „KaPlan“ zurückstellt. Vorschlag: im Projekt „2026-014 Ausbaustrecke Nordkreuz – KaPlan“, im Planlauf sein Name, auf der Übersicht der Name des Bereichs („Planlaufmanagement – KaPlan“; „Übersicht“ hieße in allen drei Bereichen gleich). Zu prüfen: (1) Druck mit titelAlsDateiname (Pflichtenheft, Terminnachweis): druckeHtml merkt sich den Fenstertitel und stellt ihn nur zurück, wenn noch der Drucktitel steht – der Effekt darf nur laufen, wenn sich der Titel der Ansicht ändert, sonst überschreibt er den vorgeschlagenen Dateinamen. (2) Als installierte App (display: standalone) stellt die Fensterleiste dem Titel womöglich den Namen der App voran – nachsehen, ob dann „KaPlan“ doppelt steht, und das Anhängsel dort weglassen. (3) index.html und public/sw.js bleiben unverändert, der Titel der Hülle ändert sich nicht. Die anderen Bereiche bleiben bei „KaPlan“, bis es dort verlangt wird; kein gemeinsamer Hook in src/shared nur dafür.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/App.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-29T22:57:39.397Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und leicht, kleiner Nutzen – später zusammen mit anderem an derselben Stelle.",
+        "am": "2026-12-29T22:58:03.281Z"
+      }
     }
   ]
 }
