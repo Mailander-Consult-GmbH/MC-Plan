@@ -1,10 +1,21 @@
 /** Anwendungsrahmen: Seitenleiste, Kopfzeile und Auswahl der Ansicht. */
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { eigeneTodos, offeneFristen } from './domain/engine';
 import { exportiereDaten, rohdatenHerunterladen } from './store/storage';
 import { useStore } from './store/store';
-import { useRoute, type LaufHerkunft, type Route } from './lib/router';
+import { useRoute, type FristFilter, type LaufHerkunft, type Route } from './lib/router';
+import {
+  LISTE,
+  ListenRueckkehr,
+  gemerkterWert,
+  herkunftsListe,
+  listeVon,
+  rueckkehrIn,
+  stelleMerken,
+  stelleVergessen,
+  stelleWiederherstellen,
+} from './lib/listenZustand';
 import { useToast } from '../../shared/toast';
 import { Dashboard, sichtbareProjekte } from './pages/Dashboard';
 import { Fristen } from './pages/Fristen';
@@ -41,9 +52,19 @@ const ZURUECK_TITEL: Record<LaufHerkunft | 'uebersicht', string> = {
 export function App() {
   const { data, zuruecksetzen, ladeZustand, setBearbeiter, toggleMarkiert } = useStore();
   const toast = useToast();
-  const [route, navigate] = useRoute();
+  const [route, navigate, wechsel] = useRoute();
   // Eine neue Seite beginnt oben – ein Reiterwechsel nicht (src/shared/scrollen.ts)
   const inhalt = useNachObenBeiSeitenwechsel<HTMLDivElement>(route.view === 'projekt' ? `projekt/${route.projectId}` : route.view === 'planlauf' ? `planlauf/${route.runId}` : route.view);
+  // Zurück aus einem Planlauf in die Liste, aus der er geöffnet wurde: Sie steht wieder so da, wie sie
+  // verlassen wurde (lib/listenZustand.ts) – auch an derselben Stelle. Der Effekt steht nach dem Rollen
+  // an den Anfang und läuft je Seitenwechsel einmal (`route` ist dann ein neues Objekt); bei jedem
+  // anderen Einstieg in eine Liste gilt ihre gemerkte Stelle nicht mehr.
+  const rueckkehr = rueckkehrIn(route, wechsel);
+  useLayoutEffect(() => {
+    const liste = listeVon(route);
+    if (rueckkehr) stelleWiederherstellen(rueckkehr, inhalt.current);
+    else if (liste !== null) stelleVergessen(liste);
+  }, [route, rueckkehr, inhalt]);
   const [menuOffen, setMenuOffen, leiste] = useSeitenleiste();
   const inEinstellungen = route.view === 'ketten' || route.view === 'rollen' || route.view === 'vorlagen';
   const [einstellungenOffen, setEinstellungenOffen] = useState(inEinstellungen);
@@ -69,8 +90,11 @@ export function App() {
       : undefined;
   const lauf = route.view === 'planlauf' ? data.runs.find((r) => r.id === route.runId) : undefined;
 
-  const gehe = (r: Route) => {
-    navigate(r);
+  const gehe = (r: Route, zurueck = false) => {
+    // Aus einer Liste in einen Planlauf: ihre Stelle merken – dorthin führt die Rückkehr
+    const liste = listeVon(route);
+    if (liste !== null && herkunftsListe(r) === liste) stelleMerken(liste, inhalt.current);
+    navigate(r, zurueck);
     setMenuOffen(false);
   };
 
@@ -246,6 +270,8 @@ export function App() {
         <div className="content" ref={inhalt}>
           <div className="content-inner">
             <RegisterHinweis />
+            {/* Nach der Rückkehr aus einem Planlauf bauen die Listen sich mit ihrem gemerkten Zustand auf (useGemerkt) */}
+            <ListenRueckkehr value={rueckkehr}>
             <Einblenden schluessel={route.view}>
               {route.view === 'dashboard' ? <Dashboard navigate={gehe} /> : null}
               {/* Der Filter aus der Adresse (Kacheln der Übersicht) wählt die Liste neu vor */}
@@ -269,14 +295,16 @@ export function App() {
                   <PlanlaufDetail
                     project={projekt}
                     run={lauf}
-                    // Zurück dorthin, woher der Lauf geöffnet wurde – ohne Herkunft in den Reiter „Planläufe“
+                    // Zurück dorthin, woher der Lauf geöffnet wurde – ohne Herkunft in den Reiter „Planläufe“.
+                    // Die Fristenliste mit dem Statusfilter, mit dem sie verlassen wurde: So stimmt die Adresse.
                     onZurueck={() =>
                       gehe(
                         route.von === 'fristen'
-                          ? { view: 'fristen' }
+                          ? { view: 'fristen', filter: gemerkterWert<FristFilter>(LISTE.fristen, 'filter') }
                           : route.von === 'dashboard'
                             ? { view: 'dashboard' }
                             : { view: 'projekt', projectId: projekt.id, tab: route.von === 'plaene' ? 'plaene' : 'uebersicht' },
+                        true,
                       )
                     }
                     zurueckTitel={ZURUECK_TITEL[route.von ?? 'uebersicht']}
@@ -288,6 +316,7 @@ export function App() {
                 )
               ) : null}
             </Einblenden>
+            </ListenRueckkehr>
           </div>
         </div>
       </main>

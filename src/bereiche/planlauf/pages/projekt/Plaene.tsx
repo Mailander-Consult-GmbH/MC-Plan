@@ -20,6 +20,11 @@
  * Planpaket“ und Kopfzeile wählen ihren Inhalt. Gewählt bleiben nur sichtbare
  * Einträge – Suche und Filter beschneiden die Auswahl.
  *
+ * Wer aus der Liste einen Planlauf öffnet und zurückkommt („Zurück“ im Planlauf,
+ * Zurück des Browsers), findet Suche, Filter, Sortierung, Zugeklapptes, Auswahl
+ * und die Stelle der Liste wieder vor (lib/listenZustand.ts); jeder andere
+ * Einstieg beginnt mit der Vorgabe.
+ *
  * Plancodierung: Die Liste meldet doppelt vergebene Codierungen von Plänen und
  * Planverzeichnissen (codierungsGruppen – einmal gruppiert, neu gerechnet nur
  * mit den Einträgen) – Warnsymbol mit dem Hinweis, Zahl in der Unterzeile,
@@ -67,6 +72,7 @@ import {
   type Project,
 } from '../../domain/types';
 import { newId, useStore } from '../../store/store';
+import { LISTE, useGemerkt } from '../../lib/listenZustand';
 import { useToast } from '../../../../shared/toast';
 import { DocKindIcon, RunStatusBadge } from '../../components/common';
 import { LaufSchritte } from '../../components/AblaufVorschau';
@@ -189,17 +195,19 @@ function Kaestchen({
 
 export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: (runId: ID) => void }) {
   const { data } = useStore();
-  const [suche, setSuche] = useState('');
-  const [filter, setFilter] = useState<Filter>('alle');
-  const [sortFeld, setSortFeld] = useState<SortFeld>('lfd');
-  const [absteigend, setAbsteigend] = useState(false);
+  // Zustand der Liste – gemerkt, damit sie nach der Rückkehr aus einem Planlauf wieder so dasteht (useGemerkt)
+  const liste = LISTE.plaene(project.id);
+  const [suche, setSuche] = useGemerkt(liste, 'suche', '');
+  const [filter, setFilter] = useGemerkt<Filter>(liste, 'filter', 'alle');
+  const [sortFeld, setSortFeld] = useGemerkt<SortFeld>(liste, 'sortFeld', 'lfd');
+  const [absteigend, setAbsteigend] = useGemerkt(liste, 'absteigend', false);
   const [dialog, setDialog] = useState<{ doc?: PlanDocument } | null>(null);
   const [paketDialog, setPaketDialog] = useState<{ paket?: PlanDocument } | null>(null);
   const [importOffen, setImportOffen] = useState(false);
   /** Zugeklappte Planverzeichnisse und Planpakete – zunächst ist alles offen. */
-  const [zugeklappt, setZugeklappt] = useState<string[]>([]);
+  const [zugeklappt, setZugeklappt] = useGemerkt<string[]>(liste, 'zugeklappt', []);
   /** Gewählte Pläne und Planverzeichnisse (Kennungen). */
-  const [auswahl, setAuswahl] = useState<ID[]>([]);
+  const [auswahl, setAuswahl] = useGemerkt<ID[]>(liste, 'auswahl', []);
   const [sammel, setSammel] = useState<{ aktion: Sammelaktion; ids: ID[] } | null>(null);
   const projektDokumente = data.documents.filter((d) => d.projectId === project.id);
   // Planpakete gliedern die Liste; die Einträge sind Pläne und Planverzeichnisse.
@@ -234,7 +242,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
   /** Wie viele verschiedene Codierungen mehrfach vergeben sind – für die Unterzeile. */
   const mehrfachCodierungen = new Set(mehrfach.map((d) => codierungSchluessel(d.nummer))).size;
   /** Filter „Codierung mehrfach vergeben“: nur Einträge, deren Codierung ein anderer trägt. */
-  const [nurMehrfach, setNurMehrfach] = useState(false);
+  const [nurMehrfach, setNurMehrfach] = useGemerkt(liste, 'nurMehrfach', false);
 
   /** Planpaket eines Eintrags – Pläne eines Verzeichnisses tragen dessen Paket. */
   const paketIdVon = (d: PlanDocument): ID | null => {
@@ -416,11 +424,13 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
       : `Planlauf „${verweis.run.name}“ öffnen`;
     return (
       <td>
+        {/* data-lauf-oeffner: Nach „Zurück“ aus dem Planlauf geht der Fokus wieder hierher (lib/listenZustand.ts) */}
         <button
           type="button"
           className="link-btn pli-laufverweis"
           title={titel}
           aria-label={titel}
+          data-lauf-oeffner={d.id}
           onClick={(e) => {
             e.stopPropagation();
             oeffneLauf(verweis.run.id);

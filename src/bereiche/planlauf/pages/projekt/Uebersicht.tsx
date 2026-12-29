@@ -10,6 +10,11 @@
  * Die Kacheln „Demnächst fällige Planläufe“ und „Überfällige Planläufe“ zählen
  * Planläufe wie die Liste (Status je Lauf, `statusVon`) und zeigen beim Klick
  * genau diese Menge (Statusfilter, übrige Filter zurückgesetzt).
+ *
+ * Wer aus der Liste einen Planlauf öffnet und zurückkommt („Zurück“ im Planlauf,
+ * Zurück des Browsers), findet Suche, Filter, Gliederung, Auswahl und die Stelle
+ * der Liste wieder vor (lib/listenZustand.ts; Sortierung und Aufgeklapptes hält
+ * PlanlaufListe ebenso); jeder andere Einstieg beginnt mit der Vorgabe.
  */
 import { useRef, useState } from 'react';
 import { eigenstaendigeLaeufe } from '../../domain/engine';
@@ -27,6 +32,7 @@ import { ExportDialog } from './ExportDialog';
 import { Icon } from '../../../../shared/icons';
 import { istAktuellerLauf, type Contact, type DocumentKind, type ID, type Project } from '../../domain/types';
 import type { ProjektTab } from '../../lib/router';
+import { LISTE, useGemerkt, useWiederhergestellt } from '../../lib/listenZustand';
 import { useStore } from '../../store/store';
 import { Card, CardHeader, EmptyState, Progress, Search, Segmented, Stat } from '../../../../shared/ui';
 import { PlanlaufListe } from '../../components/PlanlaufListe';
@@ -55,17 +61,22 @@ export function Uebersicht({
   oeffneLauf: (runId: string) => void;
 }) {
   const { data } = useStore();
+  // Zustand der Liste – gemerkt, damit sie nach der Rückkehr aus einem Planlauf wieder so dasteht (useGemerkt)
+  const liste = LISTE.planlaeufe(project.id);
   // Gliederung der Planlaufliste: Pakete allein oder mit ihren Einträgen.
   // Pläne eines Planverzeichnisses hängen am Dreieck der Verzeichniszeile.
-  const [ebene, setEbene] = useState<'1' | '2'>('2');
+  const [ebene, setEbene] = useGemerkt<'1' | '2'>(liste, 'ebene', '2');
   // Filter der Planlaufliste
-  const [suche, setSuche] = useState('');
-  const [gewerkFilter, setGewerkFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [personFilter, setPersonFilter] = useState('');
+  const [suche, setSuche] = useGemerkt(liste, 'suche', '');
+  const [gewerkFilter, setGewerkFilter] = useGemerkt(liste, 'gewerk', '');
+  const [statusFilter, setStatusFilter] = useGemerkt(liste, 'status', '');
+  const [personFilter, setPersonFilter] = useGemerkt(liste, 'person', '');
+  /** Nach der Rückkehr aus einem Planlauf: gemerkte Filter einmal gegen die heutigen Auswahllisten prüfen. */
+  const wiederhergestellt = useWiederhergestellt(liste);
+  const [filterPruefen, setFilterPruefen] = useState(wiederhergestellt);
   const [exportOffen, setExportOffen] = useState(false);
   /** Gewählte Zeilen der Liste (Lauf-ID bzw. ID eines mitlaufenden Plans). */
-  const [auswahl, setAuswahl] = useState<Set<ID>>(() => new Set());
+  const [auswahl, setAuswahl] = useGemerkt<Set<ID>>(liste, 'auswahl', () => new Set());
   /** Offene Sammelaktion – die Läufe werden beim Öffnen festgehalten. */
   const [aktion, setAktion] = useState<
     | { art: 'erledigen' | 'erinnern' | 'versand'; runIds: ID[]; hinweise: string[] }
@@ -127,6 +138,14 @@ export function Uebersicht({
     .map((id) => data.contacts.find((c) => c.id === id))
     .filter((c): c is Contact => Boolean(c))
     .sort((a, b) => a.nachname.localeCompare(b.nachname, 'de'));
+
+  // Ein gemerkter Filter, den die Auswahl der Spalte nicht mehr führt (etwa die Person, deren letzter Schritt
+  // im Planlauf erledigt wurde), fällt auf „alle“ zurück – die Spalte zeigte ihn sonst nicht und filterte doch
+  if (filterPruefen) {
+    setFilterPruefen(false);
+    if (gewerkFilter && !gewerke.includes(gewerkFilter)) setGewerkFilter('');
+    if (personFilter && !personen.some((c) => c.id === personFilter)) setPersonFilter('');
+  }
 
   const filterAktiv = Boolean(suche || gewerkFilter || statusFilter || personFilter);
 
