@@ -103,7 +103,21 @@ gleitet beim Wechsel zum neuen – ebenso in den Reitern der Projektsteuerung
 `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx`: Oben „Zurück“ (Symbol `zurueck`) – dorthin,
 woher der Lauf geöffnet wurde, Tooltip aus `ZURUECK_TITEL` in `src/bereiche/planlauf/App.tsx`:
 „Zurück zur Planliste“, „Zurück zu „Fristen & Erinnerungen““, „Zurück zur Übersicht“, ohne
-Herkunft „Zurück zu den Planläufen des Projekts“; Filter der Listen stellt es nicht wieder her.
+Herkunft „Zurück zu den Planläufen des Projekts“. Planliste, Reiter „Planläufe“ und Fristenliste
+stehen nach der Rückkehr aus einem Planlauf so da, wie sie verlassen wurden
+(`src/bereiche/planlauf/lib/listenZustand.ts`): Ihren Zustand – Suche, Filter, Gliederung,
+Sortierung, Auf- und Zugeklapptes, Auswahl – halten `src/bereiche/planlauf/pages/Fristen.tsx`,
+`src/bereiche/planlauf/pages/projekt/Plaene.tsx`, `src/bereiche/planlauf/pages/projekt/Uebersicht.tsx`
+und `src/bereiche/planlauf/components/PlanlaufListe.tsx` mit `useGemerkt` in einer
+Modulvariablen (nicht in der Adresse, nicht im Bestand, nicht im `localStorage`); aufgebaut wird
+damit nur, wenn `rueckkehrIn` eine Rückkehr erkennt – die Seite davor war ein Planlauf mit dieser
+Liste als Herkunft, erreicht über „Zurück“ im Planlauf oder über den Browser (`Wechsel` aus
+`useRoute`, `src/bereiche/planlauf/lib/router.ts`); sonst gilt die Vorgabe. Gemerkte Filter, die
+die Auswahllisten nicht mehr führen, setzen Fristenliste und Reiter „Planläufe“ beim Aufbau zurück.
+`src/bereiche/planlauf/App.tsx` merkt beim Öffnen eines Planlaufs aus einer Liste Rollposition und
+geöffnete Zeile (`stelleMerken`; die Öffner tragen `data-lauf-oeffner`) und stellt beides nach der
+Rückkehr wieder her (`stelleWiederherstellen`, mit Fokus); „Zurück“ führt in die Fristenliste mit
+dem gemerkten Statusfilter in der Adresse (`gemerkterWert`).
 Die Kopfzeile nennt über dem Namen des Laufs „Projektnummer · Projektname“ (ohne Nummer nur den
 Namen; `kopfzeile` in `src/bereiche/planlauf/App.tsx`).
 Kopf mit dem Titel „Nummer · Titel“ des Eintrags samt „(Index …)“ bzw. bei einem Planverzeichnis

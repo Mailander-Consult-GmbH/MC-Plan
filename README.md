@@ -1275,7 +1275,21 @@ Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
 **Zurück** oben im Planlauf führt dorthin, woher er geöffnet wurde – zur Planliste, zu *Fristen &
 Erinnerungen* oder zur Übersicht (der Tooltip sagt, wohin) –, sonst in den Reiter *Planläufe*. Die
 Adresse merkt sich die Herkunft (`…/planlauf/<Lauf>/von/plaene`); frühere Adressen ohne sie bleiben
-gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
+gültig.
+
+**Die Liste steht danach so da, wie sie verlassen wurde.** Wer aus der Planliste, dem Reiter
+*Planläufe* oder *Fristen & Erinnerungen* einen Planlauf öffnet und zurückkommt – über **Zurück** im
+Planlauf oder über Zurück im Browser –, findet Suche, Filter, Gliederung, Sortierung, Auf- und
+Zugeklapptes und die Auswahl wieder vor, die Liste steht an derselben Stelle, und der
+Tastaturfokus liegt wieder dort, wo der Planlauf geöffnet wurde. Ein Filter, den es inzwischen
+nicht mehr gibt – etwa die Person, deren letzter Schritt im Planlauf erledigt wurde –, fällt auf
+„alle“ zurück; gewählt bleibt nur, was die Liste noch zeigt. Das gilt **nur für diese Rückkehr**
+und für die Dauer der Sitzung: Jeder andere Einstieg – Menü, Reiter, Kachel der Übersicht –
+beginnt mit der Vorgabe (so zeigt die Fristenliste nach einem Klick auf eine Kachel genau die
+gezählten Schritte), und nach einem Neuladen der Seite ist nichts mehr gemerkt. *Zurück* im
+Planlauf öffnet die Fristenliste mit dem Statusfilter in der Adresse, mit dem sie verlassen wurde.
+Der Zustand steht weder in der Adresse noch im Bestand
+(`src/bereiche/planlauf/lib/listenZustand.ts`).
 
 * **Die Frist zählt ab dem tatsächlichen Eingang.** Sobald ein Schritt ansteht, erhält er einen
   **festen Eingang**: den Abschluss seines Vorgängers – nach einem parallelen Block den spätesten
@@ -1595,7 +1609,9 @@ fällig.“), im Plan „Nichts im Plan“ („Kein anstehender Schritt liegt vo
 „Demnächst fällig“.“). Der
 Statusfilter lässt sich über die Adresse vorwählen (`#/planlauf/fristen/ueberfaellig`,
 `…/faellig`, `…/geplant`; `#/planlauf/fristen` zeigt alle) – so öffnen die Kacheln der Übersicht
-die Liste mit genau den Schritten, die sie zählen.
+die Liste mit genau den Schritten, die sie zählen. Wer aus der Liste einen Planlauf öffnet und
+zurückkommt, findet sie so vor, wie er sie verlassen hat – Statusfilter, Gliederung, Filter, Suche,
+Auswahl und Stelle (siehe [Planläufe](#planläufe-soll-ist-termine), *Zurück*).
 
 * **Gliedern nach** *Dringlichkeit* (Überfällig, Demnächst fällig, Im Plan, Ohne Termin), *Projekt* oder
   *Person/Firma* (dieselbe E-Mail-Adresse – sonst Name und Firma – gilt über Projekte hinweg als
@@ -3148,7 +3164,11 @@ src/
         store.tsx    Zentraler Zustand, alle Schreibzugriffe, Lade- und Speicherzustand
       lib/router.ts  Hash-Adressen unterhalb von #/planlauf (Übersicht unter #/planlauf selbst,
                      Statusfilter der Fristenliste unter #/planlauf/fristen/<filter>;
-                     Herkunft eines Planlaufs als …/von/<Herkunft>)
+                     Herkunft eines Planlaufs als …/von/<Herkunft>); wie die Seite erreicht
+                     wurde (Wechsel: Oberfläche, „Zurück“ im Planlauf, Browser)
+      lib/listenZustand.ts  Zustand von Planliste, Reiter „Planläufe“ und Fristenliste für die
+                     Dauer der Sitzung (useGemerkt) – steht nach der Rückkehr aus einem Planlauf
+                     wieder da (rueckkehrIn), samt Rollposition und Fokus der geöffneten Zeile
       pages/         Ansichten (Übersicht, Fristen, Projekte, Workflows, Funktionen, Vorlagen,
                      Terminrechner, Projektreiter; projekt/pflichtenheft/ der Reiter
                      „Pflichtenheft“ mit Assistent, Ausgabe-Dialog und Prüfliste (Pruefliste.tsx),
