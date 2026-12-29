@@ -1,0 +1,39 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index c04fc22..8610450 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -931,7 +931,22 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     der Adresse (`FristFilter`, `#/planlauf/fristen/<filter>`, ohne Filter `#/planlauf/fristen`;
+     `faellig` heißt in der Oberfläche „Demnächst fällig“, schmal „Demnächst“) –
+     so öffnen die Kacheln der Übersicht sie mit genau der gezählten Menge. Gliederung und übrige
+-    Filter sind Zustand der Ansicht. „Erinnern …“ dort ist `SammelErinnern` mit `schritte` – **nur
++    Filter sind Zustand der Ansicht. **Zustand der Listen nach der Rückkehr aus einem Planlauf**
++    (`lib/listenZustand.ts`): Planliste, Reiter „Planläufe“ (samt `PlanlaufListe`) und Fristenliste
++    halten Suche, Filter, Gliederung, Sortierung, Auf- und Zugeklapptes und Auswahl mit `useGemerkt`
++    statt `useState` – gemerkt in einer Modulvariablen für die Dauer der Sitzung, nicht in Adresse,
++    Bestand oder `localStorage`. Aufgebaut wird damit **nur bei der Rückkehr** aus einem Planlauf,
++    der aus dieser Liste geöffnet wurde – „Zurück“ im Planlauf oder Zurück des Browsers
++    (`rueckkehrIn` aus `Wechsel` von `useRoute`; `App.tsx` reicht sie über `ListenRueckkehr`
++    herunter); jeder andere Einstieg (Menü, Reiter, Kachel) beginnt mit der Vorgabe – sonst
++    stimmten die Zahlen der Kacheln nicht mehr mit der Liste überein, die sie öffnen. Ein neues
++    Feld im Zustand einer dieser Listen nimmt
++    `useGemerkt`; ein gemerkter Filter, den die Auswahlliste nicht mehr führt, fällt beim Aufbau
++    auf „alle“ zurück (`filterPruefen` in `pages/Fristen.tsx` und `pages/projekt/Uebersicht.tsx`).
++    Rollposition und Fokus der geöffneten Zeile merkt `App.tsx` beim Öffnen (`stelleMerken` in
++    `gehe`; der Öffner der Zeile trägt `data-lauf-oeffner`) und stellt sie in einem Layout-Effekt
++    **nach** `useNachObenBeiSeitenwechsel` wieder her – `src/shared/scrollen.ts` bleibt dafür
++    unverändert, die anderen Bereiche nutzen es mit. „Erinnern …“ dort ist `SammelErinnern` mit `schritte` – **nur
+     für Schritte eines Projekts** (sonst gesperrt mit sichtbarem Hinweis „Erinnern geht nur für
+     Schritte eines Projekts – bitte nach Projekt filtern.“; ebenso, wenn alle gewählten Schritte
+     bei der eigenen Person liegen, `anEigenePerson`: „Die gewählten Schritte liegen alle bei Ihnen –
+@@ -1191,7 +1206,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   Ein Planlauf merkt sich, woher er geöffnet wurde (`von` mit `LaufHerkunft`, Adresse
+   `…/von/<herkunft>`; ohne Herkunft führt „Zurück“ in den Reiter „Planläufe“) – wer einen Lauf aus
+   einer weiteren Liste öffnet, ergänzt `LaufHerkunft`/`HERKUNFT` (`lib/router.ts`) und
+-  `ZURUECK_TITEL` (`App.tsx`). Die Projekte stehen in Seitenleiste, Übersicht und Projektliste
++  `ZURUECK_TITEL` (`App.tsx`) – und, soll die Liste nach der Rückkehr wieder so dastehen,
++  `listeVon`/`herkunftsListe` (`lib/listenZustand.ts`). „Zurück“ im Planlauf ruft `navigate` mit
++  `zurueck` (`gehe(…, true)`), damit die Rückkehr als solche gilt. Die Projekte stehen in Seitenleiste, Übersicht und Projektliste
+   nach `nachProjektnummer` (`pages/Dashboard.tsx`).
+ * Keine neuen Laufzeitabhängigkeiten ohne Rückfrage – Router, Excel-Import/-Export und PDF-Druck
+   sind bewusst selbst geschrieben. Laufzeitabhängigkeiten sind `react`/`react-dom`,

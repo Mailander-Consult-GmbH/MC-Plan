@@ -42,9 +42,11 @@ Zweig, auf dem du schon stehst. Lies jeden Befund vollständig
    dann Baubetriebsplanung und Projektsteuerung im Browser mitprüfen.
 6. **Prüfen** – `npm run typecheck`, `npm run build`, der Ablauf des Befunds und die vier
    Darstellungen im Browser.
-7. **Dokumentation nachziehen** – `README.md`, `docs/INVENTAR.md` (nur Belegbares), Kommentare und
-   die betroffenen Abschnitte von `CLAUDE.md` (dort steht, was „die einzige Stelle“ tut – das muss
-   danach noch stimmen).
+7. **Dokumentation nachziehen** – `README.md`, `docs/INVENTAR.md` (nur Belegbares) und
+   Kommentare. **`CLAUDE.md` änderst du nicht** – sie ist die Arbeitsanweisung des Auftraggebers.
+   Dort steht, was „die einzige Stelle“ tut; stimmt das nach deiner Änderung nicht mehr oder
+   kommt etwas hinzu, legst du deinen Vorschlag als `claude-md-<F-Nr>.diff` in den Arbeitsordner
+   (ein Diff gegen `CLAUDE.md`, nur Beschreibendes im Stil der Datei, keine neuen Verbote).
 8. **Commits** – Funktion und Dokumentation **getrennt**; nur deine Dateien (kein `git add -A`,
    nichts aus `agenten/`, nichts aus `app/`); deutsche Nachricht mit F-Nummer und den Zeilen am
    Ende, die der Chef im Auftrag nennt. **Kein Push.**

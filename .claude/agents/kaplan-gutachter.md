@@ -32,8 +32,11 @@ Arbeitszweig, von dem er abgeht.
    * `darstellungen` – am Programm geprüft in hell, dunkel, 400 px Breite und mit eingeklappter
      Seitenleiste; nichts abgeschnitten, nichts quer rollend, das es vorher nicht tat.
    * `doku` – `README.md` und `docs/INVENTAR.md` passen zum Code (jeder zitierte Oberflächentext
-     steht wörtlich im Code, jeder genannte Pfad existiert), betroffene Abschnitte von `CLAUDE.md`
-     und Kommentare sind nachgezogen, Funktion und Dokumentation stehen in getrennten Commits.
+     steht wörtlich im Code, jeder genannte Pfad existiert), Kommentare sind nachgezogen, Funktion
+     und Dokumentation stehen in getrennten Commits. **`CLAUDE.md` ist in der Änderung
+     unverändert** (die Agenten ändern sie nicht); beschreibt sie das geänderte Verhalten oder
+     kommt etwas hinzu, das dort stehen müsste, liegt ein zutreffender Vorschlag
+     `claude-md-<F-Nr>.diff` im Arbeitsordner – nur Beschreibendes, keine neuen Verbote.
 4. **Am Programm** – die Schritte des Befunds: Ist er behoben? Dann die Nachbarschaft: dieselbe
    Ansicht mit anderen Daten, verwandte Ansichten, Tastatur und Fokus, Fehler in der Konsole
    (`k.fehler`). Bei Fachregeln und Umstellungen rechnest du selbst nach bzw. lädst einen Bestand

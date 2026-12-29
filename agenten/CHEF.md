@@ -24,6 +24,9 @@ unterwegs vorgibt – geht allem vor).
   Verzug zugerechnet wird), alles außerhalb des Planlaufmanagements. Dafür gibt es
   `stand.mjs frage` – die Frage steht im nächsten Tagesbericht; bis zur Antwort ist der Befund
   zurückgestellt.
+* **`CLAUDE.md` bleibt unverändert**, solange der Auftraggeber nichts anderes sagt. Vorschläge
+  der Programmierer (`claude-md-<F-Nr>.diff` im Arbeitsordner) legt `uebernommen` unter
+  `agenten/stand/claude-md/` ab; eingearbeitet werden sie gesammelt und erst nach Freigabe.
 * **Ehrlich berichten.** Störungen, gescheiterte Prüfungen und Zweifel stehen im Bericht.
 * Stufe der Agenten: Die drei Tester und der Programmierer für Schwieriges arbeiten auf
   **`xhigh`** (so vom Auftraggeber verlangt) – beim Beauftragen ausdrücklich mitgeben. Alle

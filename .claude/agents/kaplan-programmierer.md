@@ -29,8 +29,11 @@ Hinweis zur Umsetzung.
    im Browser an: den Ablauf des Befunds und alle vier Darstellungen (hell, dunkel, 400 px,
    eingeklappte Seitenleiste).
 4. **Dokumentation nachziehen** – `README.md`, `docs/INVENTAR.md` (nur Belegbares; jeder
-   zitierte Oberflächentext steht wörtlich im Code), Kommentare, und die Abschnitte von
-   `CLAUDE.md`, die das geänderte Verhalten beschreiben.
+   zitierte Oberflächentext steht wörtlich im Code) und Kommentare. **`CLAUDE.md` änderst du
+   nicht** – sie ist die Arbeitsanweisung des Auftraggebers. Beschreibt sie das geänderte
+   Verhalten oder kommt etwas hinzu, das dort stehen müsste (neuer Baustein, neue „einzige
+   Stelle“), legst du deinen Vorschlag als `claude-md-<F-Nr>.diff` in den Arbeitsordner (ein
+   Diff gegen `CLAUDE.md`, nur Beschreibendes im Stil der Datei, keine neuen Verbote).
 5. **Commits** – Funktion und Dokumentation **getrennt**: erst ein Commit mit der Änderung am
    Programm, dann einer mit der Dokumentation. Nur die Dateien aufnehmen, die du geändert hast
    (kein `git add -A`; nichts aus `agenten/`, nichts aus `app/`). Die Nachricht ist deutsch,

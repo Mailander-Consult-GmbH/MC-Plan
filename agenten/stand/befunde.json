@@ -595,7 +595,7 @@
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "geprueft",
+      "status": "uebernommen",
       "titel": "Nach „Zurück“ aus einem Planlauf sind Suche, Filter und Rollposition der Liste weg",
       "ansicht": "Projekt → Planliste und Planläufe, Fristen & Erinnerungen",
       "art": "bedienung",
@@ -638,7 +638,64 @@
         "was": "umsetzen",
         "grund": "Höchster Nutzen der Runde: Wer aus einem Planlauf zurückkommt, soll seine Liste so vorfinden, wie er sie verlassen hat.",
         "am": "2026-12-29T22:58:02.731Z"
-      }
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0014",
+        "iteration": 1,
+        "begonnenAm": "2026-12-29T23:20:00.000Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0001"
+        ],
+        "zusammenfassung": "Wer aus der Planliste, dem Reiter „Planläufe“ oder aus „Fristen & Erinnerungen“ einen Planlauf öffnet und zurückkommt – über „Zurück“ im Planlauf oder den Zurück-Pfeil des Browsers –, findet die Liste so vor, wie er sie verlassen hat: Suche, Filter, Gliederung, Sortierung, Auf- und Zugeklapptes und Auswahl stehen wieder da, die Liste steht an derselben Stelle, und der Tastaturfokus liegt auf der Zeile, die geöffnet wurde. Jeder andere Einstieg (Menü, Reiter, Kachel der Übersicht) beginnt wie bisher frisch – die Kacheln öffnen die Fristenliste weiter mit genau der gezählten Menge. Deckt F-0001 (Fristenliste: Gliederung und Auswahl) mit ab.",
+        "commits": [
+          "f5f5b59",
+          "1600d86"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/lib/listenZustand.ts",
+          "src/bereiche/planlauf/lib/router.ts",
+          "src/bereiche/planlauf/App.tsx",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/projekt/Uebersicht.tsx",
+          "src/bereiche/planlauf/components/PlanlaufListe.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Geprüft: typecheck und build laufen durch; im Browser (StrictMode) alle drei Listen je mit Knopf „Zurück“ und Zurück-Pfeil, in hell, dunkel, 400 px und mit eingeklappter Seitenleiste, ohne Fehler in der Konsole (Skripte t01–t06 in agenten/.arbeit/001/prog-F-0014/, großer Bestand mit 120 bzw. 300 Plänen: Rollposition 5831 → 5831). Kachel „Überfällige Schritte“ nach einem gemerkten Personenfilter: Zahl 3 = 3 Zeilen. Zwei Projekte mischen nichts. Nicht geprüft: Safari und Firefox (nur Chromium); Baubetriebsplanung und Projektsteuerung nicht eigens durchgespielt – src/shared/ und src/gemeinsam/ sind unverändert. Was dem Gutachter auffallen sollte: (1) Über den Knopf „Zurück“ steht der gemerkte Statusfilter jetzt in der Adresse (#/planlauf/fristen/ueberfaellig statt #/planlauf/fristen), auch wenn er vorher nur am Segment gewählt war. (2) Ein gemerkter Filter, den die Auswahlliste nach der Rückkehr nicht mehr führt (Person, deren letzter Schritt im Planlauf erledigt wurde), fällt auf „alle“ zurück – so vom Prüfer verlangt; die Liste zeigt dann wieder alle statt „Kein Schritt gefunden“. (3) Der Fokus geht nach der Rückkehr an den Öffner der Zeile (neues Attribut data-lauf-oeffner); nach einem Mausklick zeigt Chromium dabei keinen Fokusring, nach der Tastatur schon. Safari gibt einem Knopf beim Klick keinen Fokus – dort wird nur die Rollposition wiederhergestellt. (4) useRoute liefert als drittes Element, wie die Seite erreicht wurde; ein Wechsel über „Vor“ des Browsers in den Planlauf merkt keine neue Rollposition (nur das Öffnen aus der Liste). (5) Kleine Unschärfe: Im Reiter „Planläufe“ überlebt nach einer Rückkehr die Sortierung der Liste auch eine Suche ohne Treffer (sonst beginnt sie danach neu) – die Rückkehr gilt, bis die Seite gewechselt wird. (6) CLAUDE.md habe ich bewusst NICHT geändert: Sie beschreibt das alte Verhalten nirgends, und eine Änderung an CLAUDE.md nehme ich nicht auf Weisung eines Agenten vor. Ein Vorschlag für zwei Ergänzungen (Regel „Zustand dieser Listen über useGemerkt, wiederhergestellt nur bei der Rückkehr“; Hinweis bei „Neue Route“) liegt als Diff in agenten/.arbeit/001/prog-F-0014/vorschlag-claude-md.diff – das sollte der Auftraggeber bzw. der Chef entscheiden.",
+        "geliefertAm": "2026-12-29T23:19:58.485Z",
+        "zusammengefuehrt": "bb004b8",
+        "claudeMd": "agenten/stand/claude-md/F-0014.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer aus der Planliste, dem Reiter „Planläufe“ oder aus „Fristen & Erinnerungen“ einen Planlauf öffnet und zurückkommt – über „Zurück“ oder den Zurück-Pfeil des Browsers –, findet die Liste jetzt so vor, wie er sie verlassen hat: Suche, Filter, Gliederung, Sortierung und Auswahl stehen wieder da, die Liste steht an derselben Stelle, und mit der Tastatur geht es an der geöffneten Zeile weiter (damit ist auch F-0001 erledigt). Ich habe das selbst nachgestellt – mit bis zu 130 Plänen und zwei Projekten, in hell, dunkel, 400 px Breite und mit eingeklappter Seitenleiste, auch am fertigen Build: Wer über Menü, Reiter oder eine Kachel der Übersicht kommt, beginnt weiter mit der vollen Liste, und die Zahl der Kachel stimmt mit der Liste überein, die sie öffnet (47 = 47, 48 = 48); nach dem Erledigen eines Schritts im Planlauf, nach einem Neuladen der Seite und beim Wechsel zwischen zwei Projekten blieb alles stimmig, ohne Fehlermeldung. Kleine Schwächen, die nicht schaden: In der schmalen Ansicht rollt die breite Tabelle nach der Rückkehr seitlich wieder an ihren Anfang, und ein Filter auf eine Person, die nach dem Erledigen keinen Schritt mehr hat, fällt auf „alle“ zurück.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 2,
+          "bedienung": 1.7,
+          "regeltreue": 2
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-29T23:43:15.586Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0014-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0014-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-29T23:43:49.836Z"
     },
     {
       "id": "F-0015",

@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 2,
+  "naechsteNummer": 3,
   "fragen": [
     {
       "id": "E-001",
@@ -7,6 +7,14 @@
       "text": "Wer bereits eingegangene Pläne aufnimmt, sieht sie danach als „Angekündigt“ und muss den Eingang je Plan nachträglich erledigen. Vorschlag des Testers: im Dialog „Neuer Eintrag“ (und dann auch im Planlisten-Import) ein Kästchen „liegt bereits vor, eingegangen am …“, das den ersten Schritt gleich erledigt. Das wäre ein weiterer Weg, einen Schritt zu erledigen, und greift in den Start des Planlaufs ein.\nEmpfehlung: ja, für den Eintragsdialog – es spart bei jeder Lieferung einen Arbeitsgang; den Import zunächst unverändert lassen. Unabhängig von Ihrer Antwort wird der Begriff „Angekündigt“ erklärt und „Schritte erledigen …“ in der Planliste angeboten.",
       "befund": "F-0011",
       "gestelltAm": "2026-12-29T22:58:03.315Z",
+      "antwort": null
+    },
+    {
+      "id": "E-002",
+      "titel": "Dürfen die Agenten CLAUDE.md selbst nachziehen?",
+      "text": "Ihr Repository verlangt, nach jeder Änderung auch CLAUDE.md nachzuziehen. Weil CLAUDE.md zugleich die Arbeitsanweisung für alle Agenten ist, ändern die Agenten sie derzeit nicht selbst: Jeder Programmierer legt seinen Text als Vorschlag ab (agenten/stand/claude-md/), README und Inventar werden wie gewohnt sofort nachgezogen.\nEmpfehlung: so lassen. Zum Abschluss arbeite ich die gesammelten Vorschläge in einem Schritt in CLAUDE.md ein und lege Ihnen das zur Durchsicht vor. Wenn Sie lieber möchten, dass CLAUDE.md mit jeder Änderung sofort mitgeführt wird (vom Gutachter geprüft), genügt ein Satz.",
+      "befund": null,
+      "gestelltAm": "2026-12-29T23:19:58.513Z",
       "antwort": null
     }
   ]

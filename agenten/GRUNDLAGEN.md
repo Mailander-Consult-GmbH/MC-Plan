@@ -25,6 +25,11 @@ Eine Änderung, die nur anders ist, ist keine Verbesserung.
 
 * **`CLAUDE.md` ist verbindlich** – Designregeln, Aufbau, Randbedingungen. Vor jedem Vorschlag
   und jeder Änderung dort nachlesen, was für die Stelle gilt.
+* **`CLAUDE.md` ändern die Agenten nicht** – sie ist die Arbeitsanweisung des Auftraggebers.
+  Was dort nach einer Änderung zu ergänzen wäre, sammelt der Chef als Vorschläge unter
+  `agenten/stand/claude-md/<F-Nr>.diff`; eingearbeitet werden sie erst, wenn der Auftraggeber es
+  freigibt. Wer an einer Stelle arbeitet, die eine frühere Änderung berührt hat, liest dort nach,
+  was seit Beginn dazugekommen ist.
 * **Entscheidungen des Auftraggebers bleiben.** `CLAUDE.md` nennt vieles, das „auf Wunsch“ so
   ist oder entfernt wurde („nicht wieder einführen, ohne dass es verlangt wird“ – etwa
   Kalendertage, die Ansicht „Chronologie“, gespeicherte Prüfberichte, Outlook im Web). Das wird
@@ -167,6 +172,9 @@ um die vom Chef vergebene Nummer `id` (F-…), den Tester und die Iteration.
   "offen": "Was bewusst nicht gemacht wurde oder dem Gutachter auffallen sollte"
 }
 ```
+
+Dazu, wenn `CLAUDE.md` das geänderte Verhalten beschreibt: `claude-md-<F-Nr>.diff` (Vorschlag,
+siehe „Was gilt“).
 
 **Gutachter** → `gutachten-<F-Nr>.json`
 

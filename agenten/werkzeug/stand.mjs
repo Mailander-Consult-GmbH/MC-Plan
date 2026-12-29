@@ -404,7 +404,14 @@ const befehle = {
     const daten = ladeBefunde();
     const b = findeBefund(daten, id);
     b.status = 'in-arbeit';
-    b.umsetzung = { programmierer, zweig, begonnenAm: jetzt(), nachbesserungen: 0, zusammen: arg.zusammen ? String(arg.zusammen).split(',') : [] };
+    b.umsetzung = {
+      programmierer,
+      zweig,
+      iteration: ladeTagebuch().laufend?.nr ?? b.iteration,
+      begonnenAm: jetzt(),
+      nachbesserungen: 0,
+      zusammen: arg.zusammen ? String(arg.zusammen).split(',') : [],
+    };
     schreiben('befunde.json', daten);
     console.log(zeile(b));
   },
@@ -473,6 +480,14 @@ const befehle = {
     if (!istText(commit)) abbruch('Commit fehlt');
     b.status = 'uebernommen';
     b.umsetzung = { ...(b.umsetzung ?? {}), zusammengefuehrt: commit };
+    // Vorschlag des Programmierers zu CLAUDE.md sammeln – eingearbeitet wird er erst nach Freigabe
+    const vorschlag = join(arbeitsordner(b.umsetzung.iteration ?? b.iteration), `claude-md-${id}.diff`);
+    if (existsSync(vorschlag)) {
+      mkdirSync(join(STAND, 'claude-md'), { recursive: true });
+      copyFileSync(vorschlag, join(STAND, 'claude-md', `${id}.diff`));
+      b.umsetzung.claudeMd = `agenten/stand/claude-md/${id}.diff`;
+      console.log(`Vorschlag zu CLAUDE.md abgelegt: ${b.umsetzung.claudeMd}`);
+    }
     b.abgeschlossenAm = jetzt();
     schreiben('befunde.json', daten);
     console.log(zeile(b));
