@@ -1,0 +1,16 @@
+{
+  "status": "aktiv",
+  "beginn": "2026-12-29T22:13:45.000Z",
+  "ende": "2027-01-11T04:30:00.000Z",
+  "laufend": null,
+  "waechter": null,
+  "berichtsruf": null,
+  "iterationen": [],
+  "berichte": [
+    {
+      "datum": "2026-12-29",
+      "von": "2026-12-29T22:13:45.000Z",
+      "bis": "2026-12-29T22:13:48.107Z"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "kurzfassung": "Die Agenten sind eingerichtet und haben ihre Arbeit aufgenommen. Dieser erste Bericht zeigt, wie die täglichen Berichte aufgebaut sind – Ergebnisse enthält er noch nicht.\nDas Team: drei Tester (Fachanwender, Einsteiger, Qualität und Bedienbarkeit), ein Prüfer, der jeden Befund nachstellt und nach Schwierigkeit, Nutzen und Risiko einstuft, zwei Programmierer (einer für schwierige Arbeiten) und ein Gutachter, der jede Änderung benotet. Übernommen wird nur, was mindestens „gut“ ist (Schulnote bis 2,5) und Typprüfung, Build, die vier Darstellungen und die Dokumentation besteht.\nGearbeitet wird ausschließlich im Zweig claude/funny-cerf-7avq6p; main, der Ordner app/ und die veröffentlichte Anwendung bleiben unberührt.",
+  "ausblick": "Die erste Iteration läuft: Die Tester beginnen mit der Fristenliste, der Projektanlage samt Planliste und der Navigation. Danach wechseln die Testgebiete reihum, bis alle 17 Gebiete mehrfach durchlaufen sind. Der nächste Bericht kommt morgen gegen 05:45 Uhr.",
+  "bilder": [
+    { "datei": "agenten/berichte/bilder/start-uebersicht.jpg", "text": "Ausgangsstand: Übersicht des Planlaufmanagements mit den Demodaten, vor der ersten Änderung" }
+  ]
+}
