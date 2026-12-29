@@ -1,0 +1,106 @@
+{
+  "gebiete": [
+    {
+      "id": "uebersicht",
+      "name": "Übersicht des Bereichs",
+      "adresse": "#/planlauf",
+      "umfang": "Kennzahl-Kacheln und ihre Sprungziele, „Meine To-Dos als Planlaufmanagement“, Projektetabelle, Erledigen und „Versandmail …“ aus der Übersicht"
+    },
+    {
+      "id": "fristen",
+      "name": "Fristen & Erinnerungen",
+      "adresse": "#/planlauf/fristen",
+      "umfang": "Statusfilter, Gliederung und weitere Filter, Auswahl mehrerer Schritte, „Erinnern …“, „Soll vorgeben …“, „Schritte erledigen“, Sprung in den Planlauf und zurück"
+    },
+    {
+      "id": "projekte",
+      "name": "Projektliste und Projekt anlegen",
+      "adresse": "#/planlauf/projekte",
+      "umfang": "Neues Projekt anlegen, Suche, Markierung mit Stern, Archiv und „Aus dem Archiv holen“, „Projekte aus anderen Bereichen“ mit „Übernehmen in …“, Leerzustände"
+    },
+    {
+      "id": "planlaeufe",
+      "name": "Projekt · Reiter „Planläufe“",
+      "adresse": "Projekt öffnen → Reiter „Planläufe“",
+      "umfang": "Liste der Planläufe mit Gliederung, Status, Fortschritt und Zuständigen; Filter, Sortierung, Sprung in den Planlauf; Export-Dialog von hier"
+    },
+    {
+      "id": "planliste",
+      "name": "Projekt · Reiter „Planliste“",
+      "adresse": "Projekt öffnen → Reiter „Planliste“",
+      "umfang": "Pläne, Planverzeichnisse und Planpakete anlegen und bearbeiten (Eintragsdialog, Plancodierung, Gewerk, Workflow, Eingang Soll), Bündeln und Herauslösen, Sammelaktionen der Auswahl (Eingang Soll, Verzeichnis zuordnen, Neuer Index, Workflow ändern, Planläufe abbrechen), Löschen"
+    },
+    {
+      "id": "planliste-import",
+      "name": "Excel-Import der Planliste",
+      "adresse": "Projekt → Planliste → Import",
+      "umfang": "Vorlage herunterladen, Datei einlesen, Kopfzeile und „Spalten zuordnen“, Vorschau mit Stand je Zeile (neu, ändern, neuer Index, gleich, älterer Stand), fehlerhafte und doppelte Zeilen, Übernahme"
+    },
+    {
+      "id": "planlauf",
+      "name": "Der einzelne Planlauf",
+      "adresse": "Planlauf aus einer Liste öffnen",
+      "umfang": "Kopfkarte, Prozessschritte, Erledigen mit Antwort und Tag, Entscheidung und Rücksprung, parallele Zweige, „Schritt anpassen“, „Schritt einfügen“, Soll von Hand, Überspringen, Wieder öffnen, Abbrechen, „Neuer Index“, Index-Stände, Änderungsprotokoll, „Zurück“ zur Herkunft"
+    },
+    {
+      "id": "e-mail",
+      "name": "E-Mails und Erinnerungen",
+      "adresse": "nach dem Erledigen eines Schritts, „Erinnern“, „Versandmail …“",
+      "umfang": "Dialog „E-Mail senden“ nach einem Abschluss, Erinnern einzeln und gesammelt, Versandmail, Platzhalter und Vorschau, „In Outlook öffnen“ und „Text kopieren“, fehlende Adressen und fehlende Vorlagen"
+    },
+    {
+      "id": "funktionen-projekt",
+      "name": "Projekt · Reiter „Funktion“",
+      "adresse": "Projekt öffnen → Reiter „Funktion“",
+      "umfang": "Besetzte Funktionen, „Person hinzufügen“ mit Funktionsauswahl, Person ersetzen, Besetzung aufheben, „Lücken der Zuständigkeit“, Funktion bearbeiten und löschen, Excel-Import der Funktionen"
+    },
+    {
+      "id": "workflows",
+      "name": "Workflows und Workflow-Editor",
+      "adresse": "#/planlauf/ketten und Projekt → Reiter „Workflows“",
+      "umfang": "Liste der Workflows, Duplizieren, „Für dieses Projekt anpassen …“, Editor mit Ablaufbild und Tabelle „Schritte und Fristen“, Entscheidungen, parallele Blöcke, E-Mail-Regeln, Ablaufprüfung, Rückgängig, „Drucken / PDF …“"
+    },
+    {
+      "id": "pflichtenheft",
+      "name": "Projekt · Reiter „Pflichtenheft“",
+      "adresse": "Projekt öffnen → Reiter „Pflichtenheft“",
+      "umfang": "Assistent zum Erstellen, Kapitel bearbeiten, verschieben und entfernen, Platzhalter und Kapitelverweise, Plancodierung mit Katalogen, Prüfliste „Vor der Ausgabe prüfen“, Vorabzug und Ausgabe mit Änderungsindex, Löschen"
+    },
+    {
+      "id": "terminnachweis",
+      "name": "Terminnachweis, Basisplan und Prüfbericht",
+      "adresse": "im Planlauf",
+      "umfang": "Terminnachweis mit Verzug je Seite, Posten umordnen, „Kalender geändert“, Basisplan, Druck als PDF; „Prüfbericht erstellen …“ an der formalen Prüfung"
+    },
+    {
+      "id": "export",
+      "name": "Export",
+      "adresse": "Projekt → Export",
+      "umfang": "Kurz- und Langfassung als Excel und PDF, Chronik mit Zeitraum und Filtern, Terminmatrix, Kästchen der Kurzfassung, Dateinamen, leere Ergebnisse"
+    },
+    {
+      "id": "terminrechner",
+      "name": "Terminrechner",
+      "adresse": "#/planlauf/terminrechner",
+      "umfang": "Vorwärts- und Rückwärtsrechnung, mit und ohne Projekt, freie Tage und Feiertage, Entscheidungen im Workflow, Ergebnisdarstellung"
+    },
+    {
+      "id": "einstellungen",
+      "name": "Einstellungen",
+      "adresse": "#/planlauf/rollen, #/planlauf/vorlagen und Projekt → Reiter „Einstellungen“",
+      "umfang": "Übergreifende Funktionen (Arten, Gewerke, Suche, Bearbeiten), E-Mail-Vorlagen (anlegen, ändern, löschen, wiederherstellen), im Projekt: Stammdaten, Gewerke, freie Tage und Feiertage, „Projekt archivieren“"
+    },
+    {
+      "id": "sicherung",
+      "name": "Sicherung, Abgleich und „Angemeldet als“",
+      "adresse": "Seitenleiste unten",
+      "umfang": "Sicherung herunterladen und einspielen, Abgleich mit einer Sicherung, Zurücksetzen, „Angemeldet als“ mit Kontaktdaten und Farbschema, Bereichswechsel"
+    },
+    {
+      "id": "querschnitt",
+      "name": "Querschnitt: Navigation und Bedienung",
+      "adresse": "überall",
+      "umfang": "Seitenleiste (aus- und eingeklappt, schmal), Zähler und Tooltips, Tastaturbedienung und Fokus, Dialoge, Leerzustände, Suche ohne Treffer, Meldungen, Einheitlichkeit der Begriffe über die Ansichten hinweg"
+    }
+  ]
+}
