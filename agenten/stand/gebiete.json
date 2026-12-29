@@ -10,7 +10,7 @@
       "id": "fristen",
       "name": "Fristen & Erinnerungen",
       "adresse": "#/planlauf/fristen",
-      "umfang": "Statusfilter, Gliederung und weitere Filter, Auswahl mehrerer Schritte, „Erinnern …“, „Soll vorgeben …“, „Schritte erledigen“, Sprung in den Planlauf und zurück"
+      "umfang": "Statusfilter, Gliederung und weitere Filter, Auswahl mehrerer Schritte, „Erinnern …“, „Soll vorgeben …“, Erledigen über den Haken der Zeile, Sprung in den Planlauf und zurück"
     },
     {
       "id": "projekte",
@@ -22,7 +22,7 @@
       "id": "planlaeufe",
       "name": "Projekt · Reiter „Planläufe“",
       "adresse": "Projekt öffnen → Reiter „Planläufe“",
-      "umfang": "Liste der Planläufe mit Gliederung, Status, Fortschritt und Zuständigen; Filter, Sortierung, Sprung in den Planlauf; Export-Dialog von hier"
+      "umfang": "Liste der Planläufe mit Gliederung, Status, Fortschritt und Zuständigen; Filter, Sortierung, Sprung in den Planlauf; mehrere Schritte gemeinsam erledigen („Schritte erledigen“); Export-Dialog von hier"
     },
     {
       "id": "planliste",
