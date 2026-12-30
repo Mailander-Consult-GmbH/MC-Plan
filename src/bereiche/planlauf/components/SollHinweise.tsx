@@ -3,8 +3,9 @@
  * vorgeben“ der Fristenliste (pages/Fristen.tsx) und bei „Soll-Termin manuell
  * vorgeben“ in „Schritt anpassen“ (pages/projekt/PlanlaufDetail.tsx): der
  * ausgeschriebene Wochentag neben dem Datumsfeld (`SollWochentag`) und, wo der
- * Termin auffällt, ein Hinweis (`SollHinweise`) – er liegt vor heute, vor dem
- * Eingang des Schritts oder auf keinem Arbeitstag des Projekts.
+ * Termin auffällt, ein Hinweis (`SollHinweise`) – er liegt vor heute, mehr als
+ * ein Jahr in der Zukunft, vor dem Eingang des Schritts oder auf keinem
+ * Arbeitstag des Projekts.
  *
  * Nur Auskunft: Was auffällt, sagt `sollAuffaelligkeit` (domain/zaehlweise.ts);
  * die Fristenrechnung bleibt, und gespeichert wird wie bisher. Solange der
@@ -107,7 +108,12 @@ export function sollHinweise(datum: string, schritte: SollSchritt[], heute: ISOD
     );
   }
 
-  // 2. Vor dem Eingang
+  // 2. Weit in der Zukunft – für jeden Schritt gleich, auch für einen erledigten: Dort ist es ebenso ein Tippfehler
+  if (alle[0].a.weitVoraus) {
+    texte.push('Der Termin liegt mehr als ein Jahr in der Zukunft – bitte das Jahr prüfen.');
+  }
+
+  // 3. Vor dem Eingang
   const vorEingang = alle.filter((x) => x.a.vorEingang);
   if (vorEingang.length > 0) {
     texte.push(
@@ -117,7 +123,7 @@ export function sollHinweise(datum: string, schritte: SollSchritt[], heute: ISOD
     );
   }
 
-  // 3. Kein Arbeitstag: Wochenende (für alle) oder freier Tag des Projekts (je Projekt verschieden)
+  // 4. Kein Arbeitstag: Wochenende (für alle) oder freier Tag des Projekts (je Projekt verschieden)
   const frei = alle.filter((x) => x.a.keinArbeitstag);
   if (istWochenende(datum)) {
     texte.push(`Der Termin fällt auf einen ${wochentagLang(datum)} – kein Arbeitstag.`);

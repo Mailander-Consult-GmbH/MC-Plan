@@ -465,7 +465,11 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
               type="button"
               className="btn btn-sm btn-outline"
               title="Ein Soll-Termin von Hand für alle gewählten Schritte"
-              onClick={() => setSollWahl(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })))}
+              onClick={(e) => {
+                // Auch hier hebt sich die Auswahl danach auf – der Fokus bleibt wie oben in der Liste
+                fokusInListeHalten(e.currentTarget, '.pll-leiste .btn, .pll-wahl input');
+                setSollWahl(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })));
+              }}
             >
               <Icon name="kalender" size={13} /> Soll vorgeben …
             </button>
@@ -677,6 +681,9 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
   );
 }
 
+/** Warum ein Termin vor heute noch nicht übernommen wird – als Meldung und am gesperrten Knopf. */
+const BESTAETIGUNG_FEHLT = 'Bitte den Soll-Termin in der Vergangenheit bestätigen.';
+
 const schritteText = (n: number, dativ = false) => `${n} ${n === 1 ? 'Schritt' : dativ ? 'Schritten' : 'Schritte'}`;
 
 /**
@@ -686,9 +693,10 @@ const schritteText = (n: number, dativ = false) => `${n} ${n === 1 ? 'Schritt' :
  * und ohne Frage nach der Seite – den Verzug ordnet man im Terminnachweis zu.
  *
  * Neben dem Datumsfeld steht der Wochentag, darunter, was am Termin auffällt
- * (SollHinweise: vor heute, vor dem Eingang, kein Arbeitstag) – gespeichert wird
- * trotzdem, einen Termin vor heute aber erst nach dem Kästchen „Soll-Termin in
- * der Vergangenheit bestätigen“. Trägt einer der gewählten Schritte schon ein
+ * (SollHinweise: vor heute, mehr als ein Jahr in der Zukunft, vor dem Eingang, kein
+ * Arbeitstag) – gespeichert wird trotzdem, einen Termin vor heute aber erst nach dem
+ * Kästchen „Soll-Termin in der Vergangenheit bestätigen“; bis dahin nennt der
+ * gesperrte Knopf den Grund. Trägt einer der gewählten Schritte schon ein
  * Soll von Hand, bietet der Dialog als zweite Möglichkeit, es zurückzunehmen
  * (`schritteSollZuruecknehmen`) – dann wird dort wieder nach der Frist gerechnet.
  */
@@ -745,7 +753,7 @@ function SollVorgebenDialog({
         return;
       }
       if (unbestaetigt) {
-        toast('Bitte den Soll-Termin in der Vergangenheit bestätigen.');
+        toast(BESTAETIGUNG_FEHLT);
         return;
       }
       const n = schritteSollVorgeben(schritte, datum, grund);
@@ -767,7 +775,14 @@ function SollVorgebenDialog({
           <button type="button" className="btn" onClick={onClose}>
             Abbrechen
           </button>
-          <button type="button" className="btn btn-primary" disabled={unbestaetigt} onClick={uebernehmen}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={unbestaetigt}
+            title={unbestaetigt ? BESTAETIGUNG_FEHLT : undefined}
+            aria-describedby={unbestaetigt ? 'soll-bestaetigen' : undefined}
+            onClick={uebernehmen}
+          >
             {zuruecknehmen ? 'Zurücknehmen' : 'Übernehmen'}
           </button>
         </>
@@ -821,7 +836,7 @@ function SollVorgebenDialog({
             </Field>
             <SollHinweise texte={hinweise.texte} />
             {hinweise.vorHeute ? (
-              <label className="checkbox">
+              <label className="checkbox" id="soll-bestaetigen">
                 <input
                   type="checkbox"
                   checked={bestaetigt === datum}

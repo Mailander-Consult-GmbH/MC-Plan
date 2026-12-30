@@ -1848,8 +1848,8 @@ type SchrittForm = {
  * erledigten – außer beim offenen ersten Schritt, dessen Eingang Start und
  * Eingang Soll folgt. Ein Soll von Hand (freiwillig mit Grund) ist keine
  * Abweichung; neben seinem Datumsfeld steht der Wochentag, und fällt ein neuer
- * Termin auf (vor heute, vor dem Eingang, kein Arbeitstag), sagt es ein Hinweis
- * (components/SollHinweise.tsx) – gespeichert wird trotzdem. Beim Einfügen:
+ * Termin auf (vor heute, weit in der Zukunft, vor dem Eingang, kein Arbeitstag),
+ * sagt es ein Hinweis (components/SollHinweise.tsx) – gespeichert wird trotzdem. Beim Einfügen:
  * Antworten einer Entscheidung („Ja“ weiter, „Nein“ zurück mit Nacharbeit),
  * Hinweis hinter einem Versandschritt und E-Mail-Regeln wie `uebergabeRegeln`.
  * Alles in einem Schritt über `aenderungenAnwenden` bzw. `schrittImLaufEinfuegen`.
@@ -1995,8 +1995,9 @@ function SchrittDialog({
   const wieder = step ? wiedereingang(step, verlauf, run.steps) : null;
   const eingangJetzt = form.eingangIst || step?.eingangIst || '';
   const istVorEingang = erledigt && Boolean(form.istDatum) && Boolean(eingangJetzt) && form.istDatum < eingangJetzt;
-  // Was an einem neuen Soll von Hand auffällt (vor heute, vor dem Eingang, kein Arbeitstag) – nur Hinweis, und erst,
-  // wenn der Termin ein anderer ist als der gespeicherte: Ein altes Soll von Hand darf längst überschritten sein
+  // Was an einem neuen Soll von Hand auffällt (vor heute, weit in der Zukunft, vor dem Eingang, kein Arbeitstag) – nur
+  // Hinweis, und erst, wenn der Termin ein anderer ist als der gespeicherte: Ein altes Soll von Hand darf längst
+  // überschritten sein
   const sollAuffaellig = useMemo(
     () =>
       step && form.sollManuell && form.sollDatum !== step.sollDatum
