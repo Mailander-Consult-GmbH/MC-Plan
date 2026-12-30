@@ -349,6 +349,22 @@ export function mailLinks(an: string, betreff: string, text: string) {
   return { mailto, zuLang: mailto.length > MAILTO_GRENZE };
 }
 
+/**
+ * Die Adressen eines Empfängers – der Eingabe im Feld „Empfänger“ bzw. der
+ * beim Kontakt hinterlegten Adresse: eine oder mehrere, mit „;“ oder „,“
+ * getrennt (Leerzeichen um die Adressen und ein Trennzeichen am Ende stören
+ * nicht). Als Adresse gilt „name@domäne.endung“ ohne Leerzeichen – mehr prüft
+ * KaPlan nicht. Ohne Adresse oder mit einem Teil, der keine ist, null: Dann
+ * geht nichts an Outlook, und nichts wird vermerkt.
+ */
+export function empfaengerAdressen(eingabe: string): string[] | null {
+  const teile = eingabe
+    .split(/[;,]/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  return teile.length > 0 && teile.every((t) => /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(t)) ? teile : null;
+}
+
 /* ------------------------------------------------------------------ */
 /* Sammel-E-Mail je Person                                             */
 /* ------------------------------------------------------------------ */
@@ -459,6 +475,15 @@ export const FEHLT_FREIGABEDATUM = '[Freigabedatum fehlt]';
 /** Lücken im Text („[… fehlt]“) – der Dialog weist darauf hin. */
 export function fehlendeAngaben(text: string): string[] {
   return [...new Set(text.match(/\[[^\]\n]+ fehlt\]/g) ?? [])];
+}
+
+/**
+ * Steht „ORDNERNAME EINFÜGEN“ (Vorlage „Versand“) noch im Text? Keine Lücke
+ * wie die von `fehlendeAngaben` – der Ordnername wird immer von Hand
+ * eingetragen; die Dialoge erinnern daran, bevor die E-Mail an Outlook geht.
+ */
+export function ordnernameOffen(text: string): boolean {
+  return text.includes(ORDNERNAME_PLATZHALTER);
 }
 
 function anliegenText(anliegen: VersandAnliegen | null): string {

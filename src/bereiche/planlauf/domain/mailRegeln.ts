@@ -336,8 +336,28 @@ export interface MailVorschlag {
 
 const gleicherPosten = (a: MailPosten, b: MailPosten) => a.runId === b.runId && a.stepId === b.stepId;
 
-/** Die Vorlage einer Versandmail: mit dem Platzhalter {{versandliste}} (wie die mitgelieferte „Versand“). */
-const istVersandVorlage = (v: Pick<EmailTemplate, 'text'>) => /\{\{\s*versandliste\s*\}\}/.test(v.text);
+/**
+ * Die Vorlage einer Versandmail: mit dem Platzhalter {{versandliste}} (wie die
+ * mitgelieferte „Versand“) – die einzige Stelle, die das sagt: für die
+ * Vorschläge nach einem Abschluss, den Dialog „Versandmail“ und die Rückfrage
+ * „Vorlage löschen?“.
+ */
+export const istVersandVorlage = (v: Pick<EmailTemplate, 'text'>) => /\{\{\s*versandliste\s*\}\}/.test(v.text);
+
+/**
+ * Vorlage für „Versandmail …“: die erste Versand-Vorlage. Gibt es keine (etwa
+ * weil „Versand“ gelöscht ist), als Ersatz die erste mit Anlass „Übergabe /
+ * Versand“, sonst „Allgemein“ – eine Erinnerung oder Mahnung nur, wenn nichts
+ * anderes da ist. Der Dialog weist auf den Ersatz hin.
+ */
+export function versandVorlageWaehlen<T extends Pick<EmailTemplate, 'text' | 'anlass'>>(vorlagen: readonly T[]): T | undefined {
+  return (
+    vorlagen.find(istVersandVorlage) ??
+    vorlagen.find((v) => v.anlass === 'uebergabe') ??
+    vorlagen.find((v) => v.anlass === 'allgemein') ??
+    vorlagen[0]
+  );
+}
 
 /**
  * Die E-Mails, die die Regeln der Schritte nach diesen Abschlüssen vorsehen:

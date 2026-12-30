@@ -17,7 +17,7 @@ import {
   type PlatzhalterKategorie,
 } from '../domain/email';
 import { rollenVorlageLaden, planVorlageLaden } from '../domain/importVorlagen';
-import { vorlageVerwendetIn } from '../domain/mailRegeln';
+import { istVersandVorlage, vorlageVerwendetIn } from '../domain/mailRegeln';
 import { standardVorlagen } from '../domain/seed';
 import { newId, useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
@@ -222,7 +222,9 @@ const LAEUFE_JE_PROJEKT = 5;
  * Rückfrage „Vorlage löschen?“: nennt die Workflows, Projektvarianten und
  * laufenden Planläufe, deren E-Mail-Regeln die Vorlage fest gewählt haben
  * (`vorlageVerwendetIn`). Deren Regeln wählen danach die zur Lage passende
- * Vorlage; die Ablaufprüfung im Workflow-Editor meldet sie.
+ * Vorlage; die Ablaufprüfung im Workflow-Editor meldet sie. Ist sie die letzte
+ * Versand-Vorlage (`istVersandVorlage`), nennt die Rückfrage die Folge für die
+ * Versandmail – sie ist in keiner Regel fest gewählt und fiele sonst nicht auf.
  */
 function VorlageLoeschen({ vorlage, onConfirm, onClose }: { vorlage: EmailTemplate; onConfirm: () => void; onClose: () => void }) {
   const { data } = useStore();
@@ -231,6 +233,8 @@ function VorlageLoeschen({ vorlage, onConfirm, onClose }: { vorlage: EmailTempla
   const namen = (liste: { name: string }[]) => liste.map((x) => `„${x.name}“`).join(', ');
   const laufProjekte = [...new Set(laeufe.map((r) => r.projectId))];
   const mitgeliefert = standardVorlagen().some((v) => v.id === vorlage.id);
+  const letzteVersandVorlage =
+    istVersandVorlage(vorlage) && !data.emailVorlagen.some((v) => v.id !== vorlage.id && istVersandVorlage(v));
   return (
     <Modal
       titel="Vorlage löschen?"
@@ -255,6 +259,12 @@ function VorlageLoeschen({ vorlage, onConfirm, onClose }: { vorlage: EmailTempla
     >
       <div className="stack">
         <p className="muted">„{vorlage.name}“ steht dann in keinem Projekt mehr zur Verfügung.</p>
+        {letzteVersandVorlage ? (
+          <Callout ton="warn" icon="!">
+            Sie ist die einzige Vorlage für die Versandmail: „Versandmail …“ und „E-Mail senden“ nach einem Versandschritt
+            nehmen danach eine andere Vorlage – ohne die Liste der Unterlagen nach Planpaketen.
+          </Callout>
+        ) : null}
         {workflows.length + varianten.length + laeufe.length > 0 ? (
           <>
             <p className="muted">Fest gewählt ist sie in den E-Mail-Regeln von:</p>

@@ -2,7 +2,17 @@
  * Vorbereitete E-Mail zu einem Prozessschritt – bzw. als Sammel-E-Mail an eine
  * Person zu mehreren Schritten: Vorlage wählen, Text prüfen, per
  * E-Mail-Programm (Outlook) öffnen. Jede vorbereitete
- * E-Mail wird an den Schritten vermerkt (Erinnerungen, Protokoll).
+ * E-Mail wird an den Schritten vermerkt (Erinnerungen, Protokoll) – dieselbe
+ * E-Mail (gleiche Vorlage, gleicher Empfänger, gleicher Betreff) in einem
+ * geöffneten Dialog nur einmal, auch wenn „In Outlook öffnen“ bzw. „Text
+ * kopieren“ mehrmals gedrückt wird (`useVermerkt`): Die Vermerke stehen im
+ * Terminnachweis und in der Chronik und lassen sich nicht löschen. Nach dem
+ * ersten Vermerk heißt der Weg hinaus „Fertig“, nicht „Abbrechen“.
+ *
+ * An Outlook geht nur, was im Feld „Empfänger“ eine E-Mail-Adresse ist
+ * (`empfaengerAdressen` in domain/email.ts, mehrere mit „;“ oder „,“); sonst
+ * sind „In Outlook öffnen“ und „Text kopieren“ gesperrt, und der Dialog sagt,
+ * warum.
  *
  * Lauf und Schritt werden über ihre IDs frisch aus dem Bestand gelesen; die
  * übergebenen Objekte dienen nur als Rückfall.
@@ -12,12 +22,14 @@
  * Funktion), geht die E-Mail an diese Person; vermerkt wird dann an den mit
  * `vermerk` genannten Schritten.
  */
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { EMAIL_ANLASS_LABEL, type ID, type PlanRun, type Project, type RunStep } from '../domain/types';
 import {
+  empfaengerAdressen,
   fehlendeAngaben,
   mailLinks,
   mailVorbereiten,
+  ordnernameOffen,
   sammelMailVorbereiten,
   vorlageVorschlagen,
 } from '../domain/email';
@@ -35,6 +47,41 @@ import './planlauf.css';
 /** Ein Schritt, zu dem die E-Mail vorbereitet wird. */
 export type { MailPosten };
 
+/**
+ * Was ein geöffneter Dialog schon vermerkt hat (Kennungen der E-Mails):
+ * `merken` gibt nur beim ersten Mal true zurück – nur dann wird vermerkt.
+ * Geprüft wird am Ref, nicht am Zustand: So vermerken auch zwei Klicks kurz
+ * nacheinander nur einmal (das Kopieren läuft asynchron). `anfang`: was ein
+ * Dialog darunter für dieselbe Zeile schon vermerkt hat („Erneut …“ in „E-Mail
+ * senden“).
+ */
+export function useVermerkt(anfang: readonly string[] = []) {
+  const [liste, setListe] = useState<string[]>(() => [...anfang]);
+  const stand = useRef(liste);
+  const merken = (kennung: string): boolean => {
+    if (stand.current.includes(kennung)) return false;
+    stand.current = [...stand.current, kennung];
+    setListe(stand.current);
+    return true;
+  };
+  return { liste, merken };
+}
+
+/**
+ * Hinweis der E-Mail-Dialoge, wenn es keine Vorlage gibt: Die Vorlagen gelten
+ * für alle Projekte und stehen auf der Seite „Vorlagen“ im Reiter
+ * „E-Mail-Texte“. `id` für `aria-describedby` eines gesperrten Knopfs.
+ */
+export function KeineVorlageHinweis({ id }: { id?: string }) {
+  return (
+    <div id={id}>
+      <Callout ton="warn" icon="!">
+        Es ist noch keine E-Mail-Vorlage hinterlegt. Legen Sie unter <strong>Vorlagen › E-Mail-Texte</strong> eine Vorlage an.
+      </Callout>
+    </div>
+  );
+}
+
 export function EmailDialog({
   project: projectVorgabe,
   run: runVorgabe,
@@ -45,6 +92,7 @@ export function EmailDialog({
   vorlageId,
   empfaengerId,
   vermerk,
+  schonVermerkt,
   onClose,
   onVermerkt,
 }: {
@@ -62,12 +110,19 @@ export function EmailDialog({
   empfaengerId?: ID | null;
   /** Schritte, an denen die E-Mail vermerkt wird; ohne Angabe die Schritte der E-Mail. */
   vermerk?: MailPosten[];
+  /**
+   * Kennungen der E-Mails, die der Dialog darunter für diese Zeile schon vermerkt hat („Erneut …“ in „E-Mail
+   * senden“) – dieselbe E-Mail wird dann nur noch geöffnet bzw. kopiert, nicht noch einmal vermerkt.
+   */
+  schonVermerkt?: readonly string[];
   onClose: () => void;
-  /** Nach dem Vermerken der vorbereiteten E-Mail. */
-  onVermerkt?: () => void;
+  /** Nach dem Vermerken der vorbereiteten E-Mail, mit ihrer Kennung (für `schonVermerkt`). */
+  onVermerkt?: (kennung: string) => void;
 }) {
   const { data, erinnerungenVermerken } = useStore();
   const toast = useToast();
+  const { liste: vermerkt, merken } = useVermerkt(schonVermerkt);
+  const hinweisId = useId();
 
   const gesucht: MailPosten[] = posten ?? [
     { runId: runVorgabe?.id ?? runId ?? '', stepId: stepVorgabe?.id ?? stepId ?? '' },
@@ -120,10 +175,21 @@ export function EmailDialog({
     setText(vorbereitet.text);
   }
 
-  const { mailto, zuLang } = mailLinks(an, betreff, text);
+  // Nur eine E-Mail-Adresse (bzw. mehrere) geht an Outlook und wird vermerkt – keine andere Eingabe
+  const adressen = empfaengerAdressen(an);
+  const empfaenger = adressen?.join('; ') ?? '';
+  const { mailto, zuLang } = mailLinks(empfaenger, betreff, text);
+  /** Dieselbe E-Mail: gleiche Vorlage, gleicher Empfänger, gleicher Betreff. */
+  const kennung = [template?.id ?? '', empfaenger.toLowerCase(), betreff.trim()].join('\n');
+  /** Diese E-Mail ist in diesem Dialog (bzw. für diese Zeile von „E-Mail senden“) schon vermerkt. */
+  const schon = vermerkt.includes(kennung);
 
-  /** Vermerkt die vorbereitete E-Mail an allen Schritten (Erinnerungen, Protokoll). */
-  const merkeVersand = (weg: 'outlook' | 'kopie') => {
+  /**
+   * Vermerkt die vorbereitete E-Mail an allen Schritten (Erinnerungen, Protokoll) – dieselbe E-Mail nur einmal;
+   * gibt zurück, ob vermerkt wurde.
+   */
+  const merkeVersand = (weg: 'outlook' | 'kopie'): boolean => {
+    if (!merken(kennung)) return false;
     erinnerungenVermerken(
       (vermerk ?? eintraege.map(({ run, step }) => ({ runId: run.id, stepId: step.id }))).map(({ runId: r, stepId: s }) => ({
         runId: r,
@@ -131,29 +197,32 @@ export function EmailDialog({
         erinnerung: {
           contactId: kontakt?.id ?? null,
           kontaktName: kontaktName(kontakt ?? undefined),
-          an,
+          an: empfaenger,
           betreff,
           anlass: template?.anlass ?? null,
           weg,
         },
       })),
     );
-    onVermerkt?.();
+    onVermerkt?.(kennung);
+    return true;
   };
 
-  /** Öffnet Outlook auf dem Rechner (Standard-Mailprogramm). */
+  /** Öffnet Outlook auf dem Rechner (Standard-Mailprogramm) – auch erneut, dann ohne neuen Vermerk. */
   const inOutlook = () => {
     window.location.href = mailto;
-    merkeVersand('outlook');
-    toast('Outlook wird mit der vorbereiteten E-Mail geöffnet.');
+    toast(
+      merkeVersand('outlook')
+        ? 'Outlook wird mit der vorbereiteten E-Mail geöffnet.'
+        : 'Outlook wird erneut geöffnet – die E-Mail ist schon vermerkt.',
+    );
     onClose();
   };
 
   const kopieren = async () => {
     try {
-      await navigator.clipboard.writeText(`An: ${an}\nBetreff: ${betreff}\n\n${text}`);
-      merkeVersand('kopie');
-      toast('E-Mail in die Zwischenablage kopiert.');
+      await navigator.clipboard.writeText(`An: ${empfaenger}\nBetreff: ${betreff}\n\n${text}`);
+      toast(merkeVersand('kopie') ? 'E-Mail in die Zwischenablage kopiert.' : 'E-Mail erneut kopiert – vermerkt ist sie schon.');
     } catch {
       toast('Kopieren nicht möglich – bitte Text manuell markieren.');
     }
@@ -172,12 +241,9 @@ export function EmailDialog({
   }
 
   if (!template) {
-    // E-Mail-Vorlagen gelten für alle Projekte und stehen auf der Seite „Vorlagen“ (wie in SammelErinnern)
     return (
       <Modal titel="Keine E-Mail-Vorlage" onClose={onClose}>
-        <Callout ton="warn" icon="!">
-          Es ist noch keine E-Mail-Vorlage hinterlegt. Legen Sie unter <strong>Vorlagen › E-Mail-Vorlagen</strong> eine Vorlage an.
-        </Callout>
+        <KeineVorlageHinweis />
       </Modal>
     );
   }
@@ -186,6 +252,23 @@ export function EmailDialog({
   const bisher = sammel
     ? []
     : (erster.step.erinnerungen ?? []).filter((e) => e.durchlauf === null || e.durchlauf === erster.step.durchlauf);
+
+  /** Der Kontakt hat keine Adresse – der Dialog sagt es und nennt, wo sie nachzutragen ist. */
+  const ohneAdresse = kontakt !== null && !kontakt.email.trim();
+  const ids = { person: `${hinweisId}-person`, feld: `${hinweisId}-feld`, lang: `${hinweisId}-lang` };
+  /** Warum „In Outlook öffnen“ gesperrt ist: als Tooltip, die Erklärung im Dialog über `aria-describedby`. */
+  const sperre = adressen
+    ? zuLang
+      ? { grund: 'Zu lang für die Übergabe an Outlook – siehe Hinweis', beschreibung: ids.lang }
+      : null
+    : an.trim()
+      ? { grund: 'Im Feld „Empfänger“ steht keine gültige E-Mail-Adresse', beschreibung: ids.feld }
+      : ohneAdresse
+        ? {
+            grund: `Bei ${kontaktName(kontakt)} ist keine E-Mail-Adresse hinterlegt`,
+            beschreibung: `${ids.person} ${ids.feld}`,
+          }
+        : { grund: 'Kein Empfänger eingetragen', beschreibung: kontakt ? ids.feld : `${ids.person} ${ids.feld}` };
 
   return (
     <Modal
@@ -196,42 +279,69 @@ export function EmailDialog({
       klickDanebenSchliesst={false}
       footer={
         <>
-          <button type="button" className="btn" onClick={onClose}>
-            Abbrechen
+          {/* Nach dem ersten Vermerk nimmt der Weg hinaus nichts zurück – „Fertig“; ist diese E-Mail vermerkt, als Hauptknopf */}
+          <button type="button" className={schon ? 'btn btn-primary' : 'btn'} onClick={onClose}>
+            {vermerkt.length > 0 ? 'Fertig' : 'Abbrechen'}
           </button>
           <button
             type="button"
-            className="btn btn-primary"
+            className={schon ? 'btn btn-outline' : 'btn btn-primary'}
             onClick={inOutlook}
-            disabled={!an || zuLang}
-            title={zuLang ? 'Zu lang für die Übergabe an Outlook – siehe Hinweis' : undefined}
+            disabled={sperre !== null}
+            title={
+              sperre ? sperre.grund : schon ? 'Öffnet die E-Mail noch einmal in Outlook – vermerkt ist sie schon' : undefined
+            }
+            aria-describedby={sperre?.beschreibung}
           >
-            <Icon name="mail" size={14} /> In Outlook öffnen
+            {/* Zu lang: Die E-Mail wurde kopiert, nicht geöffnet – der gesperrte Knopf behält seinen Namen */}
+            <Icon name="mail" size={14} /> {schon && !zuLang ? 'Erneut öffnen' : 'In Outlook öffnen'}
           </button>
         </>
       }
     >
       <div className="stack" style={{ gap: 14 }}>
         {!kontakt ? (
-          <Callout ton="warn" icon="!">
-            Für diese E-Mail ist keine Person unter „Funktion“ hinterlegt – bitte Empfänger von Hand
-            eintragen.
-          </Callout>
+          <div id={ids.person}>
+            <Callout ton="warn" icon="!">
+              Für diese E-Mail ist keine Person unter „Funktion“ hinterlegt – bitte Empfänger von Hand
+              eintragen.
+            </Callout>
+          </div>
+        ) : null}
+        {ohneAdresse ? (
+          <div id={ids.person}>
+            <Callout ton="warn" icon="!">
+              Bei {kontaktName(kontakt)} ist keine E-Mail-Adresse hinterlegt – bitte im Projekt unter „Funktion“ bei der
+              Person ergänzen oder hier eintragen.
+            </Callout>
+          </div>
         ) : null}
         {luecken.length > 0 ? (
           <Callout ton="warn" icon="!">
-            Im Text fehlen Angaben: {luecken.join(', ')}. Bitte bei der Person unter „Funktionen“ ergänzen bzw. im
+            Im Text fehlen Angaben: {luecken.join(', ')}. Bitte bei der Person unter „Funktion“ ergänzen bzw. im
             Text von Hand eintragen.
           </Callout>
         ) : null}
+        {ordnernameOffen(text) ? (
+          <Callout>Im Text steht noch „ORDNERNAME EINFÜGEN“ – bitte durch den Ordnernamen ersetzen.</Callout>
+        ) : null}
         {zuLang ? (
-          <Callout ton="warn" icon="!">
-            Die E-Mail ist zu lang, um sie direkt an Outlook zu übergeben.{' '}
-            <button type="button" className="btn btn-sm btn-outline" onClick={kopieren}>
-              Text kopieren
-            </button>{' '}
-            und in eine neue E-Mail einfügen.
-          </Callout>
+          <div id={ids.lang}>
+            <Callout ton="warn" icon="!">
+              Die E-Mail ist zu lang, um sie direkt an Outlook zu übergeben.{' '}
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={kopieren}
+                disabled={!adressen}
+                title={adressen ? undefined : 'Bitte zuerst einen Empfänger eintragen'}
+                aria-describedby={adressen ? undefined : ids.feld}
+              >
+                {schon ? 'Erneut kopieren' : 'Text kopieren'}
+              </button>{' '}
+              und in eine neue E-Mail einfügen.{schon ? ' Die E-Mail ist vermerkt.' : ''}
+            </Callout>
+          </div>
         ) : null}
 
         {sammel ? (
@@ -245,19 +355,37 @@ export function EmailDialog({
         ) : null}
 
         <div className="form-grid">
-          <Field label="Vorlage">
-            <Select
-              value={templateId}
-              onChange={setTemplateId}
-              options={vorlagen.map((t) => ({
-                value: t.id,
-                label: `${t.name} · ${EMAIL_ANLASS_LABEL[t.anlass]}`,
-              }))}
-            />
-          </Field>
-          <Field label="Empfänger">
-            <TextInput value={an} onChange={setAn} type="email" placeholder="name@firma.de" />
-          </Field>
+          {/* Vorlage und Empfänger je über die halbe Breite – die Namen der Vorlagen sind lang */}
+          <div className="full grid gap-[14px] sm:grid-cols-2">
+            <Field label="Vorlage">
+              <Select
+                value={templateId}
+                onChange={setTemplateId}
+                options={vorlagen.map((t) => ({
+                  value: t.id,
+                  label: `${t.name} · ${EMAIL_ANLASS_LABEL[t.anlass]}`,
+                }))}
+              />
+            </Field>
+            <Field label="Empfänger">
+              {/* Kein type="email": Das Feld nimmt auch mehrere Adressen, mit „;“ getrennt */}
+              <TextInput
+                value={an}
+                onChange={setAn}
+                inputMode="email"
+                autoCapitalize="off"
+                spellCheck={false}
+                placeholder="name@firma.de"
+                aria-invalid={!adressen && an.trim() ? true : undefined}
+                aria-describedby={adressen ? undefined : ids.feld}
+              />
+              {adressen ? null : (
+                <span id={ids.feld} className="hint text-orange-text" role="status">
+                  Bitte eine gültige E-Mail-Adresse eintragen – mehrere mit „;“ trennen.
+                </span>
+              )}
+            </Field>
+          </div>
           <Field label="Betreff" full>
             <TextInput value={betreff} onChange={setBetreff} />
           </Field>

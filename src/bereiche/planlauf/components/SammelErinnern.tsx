@@ -15,13 +15,25 @@
  * werden nur die Schritte der angeklickten Person (Erinnerungen, Protokoll) –
  * jeder an seinem eigenen Kontakt.
  * Wird die E-Mail-Verknüpfung zu lang (MAILTO_GRENZE), bleibt nur „Text kopieren“.
+ * Steht beim Kontakt keine E-Mail-Adresse (email.empfaengerAdressen), ist der
+ * Knopf der Zeile gesperrt – „In Outlook öffnen“ wie „Text kopieren“ –, und
+ * nichts wird vermerkt.
+ * Dieselbe E-Mail – Person und Vorlage – vermerkt der geöffnete Dialog nur
+ * einmal (`useVermerkt`): Der Knopf heißt danach „Erneut öffnen“ bzw. „Erneut
+ * kopieren“ und öffnet bzw. kopiert ohne neuen Vermerk; eine andere Vorlage ist
+ * eine andere E-Mail. Der Knopf im Fuß heißt nach dem ersten Vermerk „Fertig“
+ * statt „Abbrechen“ und ist Hauptknopf, wenn alle Zeilen vorbereitet sind.
  *
  * Als Versandmail (`art="versand"`, „Versandmail …“): je Empfänger und
  * Anliegen eine E-Mail mit der Vorlage „Versand“ über alle gewählten Pläne, die
  * an einem Versandschritt stehen (email.versandPosten) – Empfänger ist, wer
  * nach dem Versandschritt zuständig ist. Vermerkt wird am anstehenden Schritt.
  * So öffnet ihn auch „Versandmail …“ an einem eigenen Versandschritt (Übersicht,
- * Fristen, Planlaufliste, Planlauf) für diesen einen Lauf.
+ * Fristen, Planlaufliste, Planlauf) für diesen einen Lauf. Gibt es keine
+ * Versand-Vorlage (mailRegeln.istVersandVorlage – etwa weil „Versand“ gelöscht
+ * ist), ist als Ersatz eine Vorlage mit Anlass „Übergabe / Versand“ vorgewählt
+ * (mailRegeln.versandVorlageWaehlen), keine Erinnerung, und der Dialog sagt es;
+ * solange „ORDNERNAME EINFÜGEN“ im Text steht, erinnert die Zeile daran.
  *
  * An die eigene Person geht nichts (mailRegeln.anEigenePerson): Eigene Schritte
  * – Funktion Planlaufmanagement bzw. der eigene Kontakt – bleiben außen vor und
@@ -32,19 +44,23 @@ import { formatDate } from '../../../shared/dates';
 import { ampelFuerSchritt, kontaktName } from '../domain/engine';
 import { vorlaufVon } from '../domain/zaehlweise';
 import {
+  empfaengerAdressen,
   fehlendeAngaben,
+  ordnernameOffen,
   sammelMailVorbereiten,
   versandPosten,
   vorlageVorschlagen,
   type SammelPosten,
 } from '../domain/email';
 import { anstehendeSchritte } from '../domain/uebersicht';
-import { anEigenePerson } from '../domain/mailRegeln';
+import { anEigenePerson, istVersandVorlage, versandVorlageWaehlen } from '../domain/mailRegeln';
+import { versandVorlage } from '../domain/seed';
 import { EMAIL_ANLASS_LABEL, VERSAND_ANLIEGEN_LABEL, type Contact, type ID, type VersandAnliegen } from '../domain/types';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { Callout, Field, Modal, Select } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
+import { KeineVorlageHinweis, useVermerkt } from './EmailDialog';
 import './auswahl.css';
 
 type Weg = 'outlook' | 'kopie';
@@ -98,8 +114,10 @@ export function SammelErinnern({
 }) {
   const { data, erinnerungenVermerken } = useStore();
   const toast = useToast();
-  /** Je E-Mail (Gruppe), wie sie zuletzt vorbereitet wurde. */
-  const [vermerkt, setVermerkt] = useState<Record<string, Weg>>({});
+  /** Je E-Mail (`kennung`: Gruppe und Vorlage), wie sie zuletzt vorbereitet wurde – für die Anzeige. */
+  const [wege, setWege] = useState<Record<string, Weg>>({});
+  /** Was dieser Dialog schon vermerkt hat: je Gruppe und Vorlage (`kennung`) einmal. */
+  const { liste: vermerkt, merken } = useVermerkt();
   const versand = art === 'versand';
 
   const nurSchritte = !versand && schritte !== undefined;
@@ -152,16 +170,24 @@ export function SammelErinnern({
   const [vorlageId, setVorlageId] = useState(
     () =>
       (versand
-        ? vorlagen.find((v) => v.id === 'mail-versand' || /\{\{\s*versandliste\s*\}\}/.test(v.text))?.id
-        : vorlagen.find((v) => v.id === 'mail-sammel')?.id) ??
-      vorlageVorschlagen(vorlagen, posten.some(ueberfaellig))?.id ??
+        ? // Ohne Versand-Vorlage ein Ersatz mit Anlass „Übergabe / Versand“ – keine Erinnerung (der Dialog weist darauf hin)
+          versandVorlageWaehlen(vorlagen)?.id
+        : (vorlagen.find((v) => v.id === 'mail-sammel')?.id ??
+          vorlageVorschlagen(vorlagen, posten.some(ueberfaellig))?.id)) ??
       vorlagen[0]?.id ??
       '',
   );
   const vorlage = vorlagen.find((v) => v.id === vorlageId) ?? vorlagen[0];
+  /** Dieselbe E-Mail: dieselbe Gruppe (Person, Projekt, Anliegen) mit derselben Vorlage – eine andere Vorlage ist eine andere. */
+  const kennung = (gruppe: Gruppe) => `${gruppe.schluessel}|${vorlage?.id ?? ''}`;
 
-  /** Vermerkt die vorbereitete Sammel-E-Mail an allen Schritten dieser Person – je Schritt mit seinem Kontakt. */
-  const vermerken = (gruppe: Gruppe, an: string, betreff: string, weg: Weg) => {
+  /**
+   * Vermerkt die vorbereitete Sammel-E-Mail an allen Schritten dieser Person – je Schritt mit seinem Kontakt;
+   * dieselbe E-Mail in diesem Dialog nur einmal. Gibt zurück, ob vermerkt wurde.
+   */
+  const vermerken = (gruppe: Gruppe, an: string, betreff: string, weg: Weg): boolean => {
+    setWege((alt) => ({ ...alt, [kennung(gruppe)]: weg }));
+    if (!merken(kennung(gruppe))) return false;
     erinnerungenVermerken(
       gruppe.vermerk.map((p) => ({
         runId: p.run.id,
@@ -176,18 +202,22 @@ export function SammelErinnern({
         },
       })),
     );
-    setVermerkt((alt) => ({ ...alt, [gruppe.schluessel]: weg }));
+    return true;
   };
 
   if (!vorlage) {
     return (
       <Modal titel="Keine E-Mail-Vorlage" onClose={onClose}>
-        <Callout ton="warn" icon="!">
-          Es ist noch keine E-Mail-Vorlage hinterlegt. Legen Sie unter <strong>Vorlagen › E-Mail-Vorlagen</strong> eine Vorlage an.
-        </Callout>
+        <KeineVorlageHinweis />
       </Modal>
     );
   }
+
+  /** Alle Zeilen sind mit der gewählten Vorlage vorbereitet – dann ist „Fertig“ der Hauptknopf. */
+  const alleVorbereitet = personen.length > 0 && personen.every((g) => vermerkt.includes(kennung(g)));
+  /** Fehlt die mitgelieferte Vorlage „Versand“ und jede andere Versand-Vorlage, nennt der Dialog den Weg zurück. */
+  const mitgelieferteId = versandVorlage().id;
+  const versandFehlt = !vorlagen.some(istVersandVorlage) && !vorlagen.some((v) => v.id === mitgelieferteId);
 
   return (
     <Modal
@@ -204,8 +234,9 @@ export function SammelErinnern({
       wide
       onClose={onClose}
       footer={
-        <button type="button" className="btn" onClick={onClose}>
-          Abbrechen
+        // Nach dem ersten Vermerk nimmt der Weg hinaus nichts zurück – „Fertig“ statt „Abbrechen“
+        <button type="button" className={alleVorbereitet ? 'btn btn-primary' : 'btn'} onClick={onClose}>
+          {vermerkt.length > 0 ? 'Fertig' : 'Abbrechen'}
         </button>
       }
     >
@@ -232,6 +263,17 @@ export function SammelErinnern({
             options={vorlagen.map((t) => ({ value: t.id, label: `${t.name} · ${EMAIL_ANLASS_LABEL[t.anlass]}` }))}
           />
         </Field>
+        {versand && !istVersandVorlage(vorlage) ? (
+          <Callout ton="warn" icon="!">
+            {versandFehlt ? (
+              <>
+                Die Vorlage „Versand“ fehlt – Sie holen sie unter <strong>Vorlagen › E-Mail-Texte</strong> über
+                „Mitgelieferte Vorlage wiederherstellen“ zurück.{' '}
+              </>
+            ) : null}
+            Die gewählte Vorlage nennt die Unterlagen nicht nach Planpaketen (Baustein „Versandliste“).
+          </Callout>
+        ) : null}
 
         {personen.length === 0 ? (
           <Callout ton="warn" icon="!">
@@ -251,18 +293,34 @@ export function SammelErinnern({
               const { kontakt, posten: liste } = gruppe;
               const mail = sammelMailVorbereiten(vorlage, { contact: kontakt, posten: liste, data });
               const zuSpaet = versand ? 0 : liste.filter(ueberfaellig).length;
-              const weg = vermerkt[gruppe.schluessel];
+              const weg = wege[kennung(gruppe)];
+              /** Diese E-Mail (Person und Vorlage) ist in diesem Dialog schon vermerkt – erneut geht ohne Vermerk. */
+              const schon = vermerkt.includes(kennung(gruppe));
+              // An Outlook geht nur eine E-Mail-Adresse – nicht, was sonst beim Kontakt eingetragen ist
+              const adressen = empfaengerAdressen(mail.an);
+              /** Warum der Knopf der Zeile gesperrt ist – „In Outlook öffnen“ wie „Text kopieren“ (zu lange E-Mail). */
+              const ohneAdresse = !mail.an
+                ? 'Keine E-Mail-Adresse hinterlegt'
+                : !adressen
+                  ? 'Keine gültige E-Mail-Adresse hinterlegt'
+                  : null;
               const luecken = fehlendeAngaben(mail.text);
               const oeffnen = () => {
                 window.location.href = mail.mailto;
-                vermerken(gruppe, mail.an, mail.betreff, 'outlook');
-                toast('Outlook wird mit der E-Mail geöffnet.');
+                toast(
+                  vermerken(gruppe, mail.an, mail.betreff, 'outlook')
+                    ? 'Outlook wird mit der E-Mail geöffnet.'
+                    : 'Outlook wird erneut geöffnet – die E-Mail ist schon vermerkt.',
+                );
               };
               const kopieren = async () => {
                 try {
                   await navigator.clipboard.writeText(`An: ${mail.an}\nBetreff: ${mail.betreff}\n\n${mail.text}`);
-                  vermerken(gruppe, mail.an, mail.betreff, 'kopie');
-                  toast('E-Mail in die Zwischenablage kopiert.');
+                  toast(
+                    vermerken(gruppe, mail.an, mail.betreff, 'kopie')
+                      ? 'E-Mail in die Zwischenablage kopiert.'
+                      : 'E-Mail erneut kopiert – vermerkt ist sie schon.',
+                  );
                 } catch {
                   toast('Kopieren nicht möglich – bitte Text manuell markieren.');
                 }
@@ -274,7 +332,16 @@ export function SammelErinnern({
                       {kontakt.vorname} {kontakt.nachname}
                     </strong>
                     <div className="small tertiary">
-                      {[kontakt.firma, kontakt.email || 'keine E-Mail-Adresse'].filter(Boolean).join(' · ')}
+                      {[
+                        kontakt.firma,
+                        !kontakt.email
+                          ? 'keine E-Mail-Adresse'
+                          : adressen
+                            ? kontakt.email
+                            : `${kontakt.email} – keine gültige E-Mail-Adresse`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </div>
                     <div className="small muted">
                       {versand && gruppe.anliegen ? `${VERSAND_ANLIEGEN_LABEL[gruppe.anliegen]} · ` : ''}
@@ -287,22 +354,38 @@ export function SammelErinnern({
                     {!mail.zuLang ? (
                       <button
                         type="button"
-                        className="btn btn-sm btn-primary"
-                        disabled={!mail.an}
+                        className={`btn btn-sm ${schon ? 'btn-outline' : 'btn-primary'}`}
+                        disabled={!adressen}
                         onClick={oeffnen}
-                        title={mail.an ? 'In Outlook öffnen' : 'Keine E-Mail-Adresse hinterlegt'}
+                        title={
+                          ohneAdresse ??
+                          (schon ? 'Öffnet die E-Mail noch einmal in Outlook – vermerkt ist sie schon' : 'In Outlook öffnen')
+                        }
                       >
-                        <Icon name="mail" size={13} /> In Outlook öffnen
+                        <Icon name="mail" size={13} /> {schon ? 'Erneut öffnen' : 'In Outlook öffnen'}
                       </button>
                     ) : (
-                      <button type="button" className="btn btn-sm btn-outline" onClick={kopieren}>
-                        <Icon name="kopieren" size={13} /> Text kopieren
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline"
+                        disabled={!adressen}
+                        onClick={kopieren}
+                        title={
+                          ohneAdresse ?? (schon ? 'Kopiert die E-Mail noch einmal – vermerkt ist sie schon' : undefined)
+                        }
+                      >
+                        <Icon name="kopieren" size={13} /> {schon ? 'Erneut kopieren' : 'Text kopieren'}
                       </button>
                     )}
                   </div>
                   {luecken.length > 0 ? (
                     <span className="pll-warnung" style={{ flexBasis: '100%' }}>
                       Im Text fehlen Angaben: {luecken.join(', ')} – bitte bei der Person ergänzen bzw. von Hand eintragen.
+                    </span>
+                  ) : null}
+                  {ordnernameOffen(mail.text) ? (
+                    <span className="pll-warnung" style={{ flexBasis: '100%' }}>
+                      Im Text steht „ORDNERNAME EINFÜGEN“ – bitte in Outlook vor dem Senden durch den Ordnernamen ersetzen.
                     </span>
                   ) : null}
                   {mail.zuLang ? (
