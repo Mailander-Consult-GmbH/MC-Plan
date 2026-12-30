@@ -50,7 +50,7 @@ import { EXPORT_STIL } from '../domain/export';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { DRUCK_LOGO, bildAlsDatenUrl, druckeHtml, html, logoImSeitenrand } from '../../../shared/print';
-import { formatDate, toISO, today } from '../../../shared/dates';
+import { formatDate, toISO, today, type ISODate } from '../../../shared/dates';
 import { dateiLaden, xlsxErzeugen, type Blatt, type Zelle } from '../../../shared/xlsx';
 import { Badge, Callout, Card, CardHeader, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
@@ -724,6 +724,28 @@ const datum = (iso: string | null | undefined): Zelle => (iso ? { wert: iso, dat
 const mitZeilen = (text: string, zeilen: string[]): Zelle =>
   zeilen.length > 0 ? { wert: [text, ...zeilen].join('\n'), stil: { umbruch: true } } : text;
 
+/**
+ * Eingang, Frist und Frist laut Basisplan in der Tabelle „Ausführungen“ – für
+ * Excel und PDF gleich:
+ * * Der erste Schritt mit Eingang Soll hat keine Frist; sein Termin ist das
+ *   Eingang Soll („laut Eintrag“, wie im Planlauf „Eingang laut Eintrag“). Sein
+ *   Eingang ist nur der Beginn des Laufs, daran wird nichts gemessen – er
+ *   bleibt leer. Für die Basis gilt das, wenn auch der Basisplan mit einem
+ *   Eingang Soll festgelegt ist.
+ * * Nacharbeit und eingefügte Schritte stecken nicht im geplanten Ende: Die
+ *   Basis ist dort „–“ (ebenso ohne Basisplan).
+ */
+function tabellenFrist(
+  a: NachweisAusfuehrung,
+  run: Pick<PlanRun, 'basis' | 'start'>,
+): { eingang: ISODate | null; frist: number | string; basis: number | string } {
+  const basisplan = a.art === 'regel' ? run.basis : null;
+  const basisFrist = basisplan ? (a.basisFrist ?? '–') : '–';
+  if (!a.mitEingangSoll) return { eingang: a.eingang, frist: a.frist, basis: basisFrist };
+  const basisLautEintrag = basisplan !== null && eingangSollDesBasisplans(basisplan, run) !== null;
+  return { eingang: null, frist: 'laut Eintrag', basis: basisLautEintrag ? 'laut Eintrag' : basisFrist };
+}
+
 /** Die Blätter des Terminnachweises: Ausführungen, Verzug je Seite, Erinnerungen, Protokoll. */
 export function nachweisBlaetter(
   project: { name: string; nummer?: string },
@@ -764,27 +786,30 @@ export function nachweisBlaetter(
         'Ursache der Nacharbeit',
         'Terminwirksam',
       ],
-      ...nw.ausfuehrungen.map((a): Zelle[] => [
-        a.name,
-        a.roleName,
-        a.kontaktName,
-        a.seite ? SEITE_LABEL[a.seite] : 'Seite fehlt',
-        a.durchlauf,
-        AUSFUEHRUNGS_ART_LABEL[a.art],
-        ZUSTAND_LABEL[a.zustand],
-        datum(a.eingang),
-        a.eingangGeschaetzt ? 'ja' : '',
-        a.frist,
-        a.basisFrist ?? 'nicht im Basisplan',
-        datum(a.soll),
-        a.sollManuell ? (a.sollGrund ? `ja – ${a.sollGrund}` : 'ja') : '',
-        datum(a.ist),
-        a.dauer ?? '',
-        a.abweichung,
-        a.antwort ?? '',
-        a.nacharbeitSeite ? SEITE_LABEL[a.nacharbeitSeite] : '',
-        a.terminwirksam ? 'ja' : 'nein',
-      ]),
+      ...nw.ausfuehrungen.map((a): Zelle[] => {
+        const { eingang, frist, basis } = tabellenFrist(a, run);
+        return [
+          a.name,
+          a.roleName,
+          a.kontaktName,
+          a.seite ? SEITE_LABEL[a.seite] : 'Seite fehlt',
+          a.durchlauf,
+          AUSFUEHRUNGS_ART_LABEL[a.art],
+          ZUSTAND_LABEL[a.zustand],
+          datum(eingang),
+          eingang && a.eingangGeschaetzt ? 'ja' : '',
+          frist,
+          basis,
+          datum(a.soll),
+          a.sollManuell ? (a.sollGrund ? `ja – ${a.sollGrund}` : 'ja') : '',
+          datum(a.ist),
+          a.dauer ?? '',
+          a.abweichung,
+          a.antwort ?? '',
+          a.nacharbeitSeite ? SEITE_LABEL[a.nacharbeitSeite] : '',
+          a.terminwirksam ? 'ja' : 'nein',
+        ];
+      }),
     ],
   };
 
@@ -1213,18 +1238,19 @@ export function nachweisHtml(
     <th>Schritt</th><th title="Durchlauf">Dl.</th><th>Art</th><th>Zustand</th><th>Funktion</th><th>Person</th><th>Seite</th>
     <th>Eingang</th><th>Frist (${e})</th><th>Basis (${e})</th><th>Soll</th><th>Ist bzw. voraussichtlich</th>
     <th>Dauer (${e})</th><th>Abweichung (${e})</th><th>Antwort</th></tr></thead><tbody>${nw.ausfuehrungen
-    .map(
-      (a) => `<tr${a.zustand === 'prognose' ? ' class="prognose"' : ''}>
+    .map((a) => {
+      const { eingang, frist, basis: basisFrist } = tabellenFrist(a, run);
+      return `<tr${a.zustand === 'prognose' ? ' class="prognose"' : ''}>
         <td class="schritt">${html(a.name)}</td><td class="zahl">${a.durchlauf}</td><td>${html(AUSFUEHRUNGS_ART_LABEL[a.art])}</td>
         <td>${html(ZUSTAND_LABEL[a.zustand])}</td><td>${html(a.roleName)}</td><td class="person">${html(a.kontaktName || '–')}</td>
         <td>${a.seite ? html(SEITE_LABEL[a.seite]) : badgeHtml('Seite fehlt', 'gelb')}</td>
-        <td class="zahl">${datumHtml(a.eingang)}${a.eingangGeschaetzt ? ' <span class="grau">(geschätzt)</span>' : ''}</td>
-        <td class="zahl">${a.frist}</td><td class="zahl">${a.basisFrist ?? '–'}</td>
+        <td class="zahl">${datumHtml(eingang)}${eingang && a.eingangGeschaetzt ? ' <span class="grau">(geschätzt)</span>' : ''}</td>
+        <td class="zahl">${html(frist)}</td><td class="zahl">${html(basisFrist)}</td>
         <td class="zahl">${datumHtml(a.soll)}${a.sollManuell ? ' <span class="grau">(von Hand)</span>' : ''}</td>
         <td class="zahl">${datumHtml(a.ist)}</td><td class="zahl">${a.dauer ?? '–'}</td>
         <td class="zahl${a.abweichung > 0 ? ' ueberfaellig' : a.abweichung < 0 ? ' erledigt' : ''}">${a.abweichung}</td>
-        <td>${html(a.antwort ?? '')}</td></tr>`,
-    )
+        <td>${html(a.antwort ?? '')}</td></tr>`;
+    })
     .join('')}</tbody></table>`;
 
   const erinnerungenListe = erinnerungenVon(run);
