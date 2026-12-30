@@ -1,0 +1,26 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 17db22c..6706d90 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -540,12 +540,15 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     Ob das Projekt ein eingetragenes Gewerk führt, sagt `gewerkNichtInListe` (gegen
+     `gewerkeFuerProjekt`, leer zählt nicht): Das Feld „Gewerk“ im Eintragsdialog, im Paketdialog
+     und in „Gewerk/Planungsphase …“ ist derselbe Baustein `GewerkFeld`
+-    (`components/GewerkFeld.tsx`) und weist unter dem Feld auf ein unbekanntes hin – mit den
+-    vorhandenen Gewerken und, außer beim Planpaket (`ordnetNur`), der Folge für die Schritte. Der
+-    Hinweis sperrt nichts und schlägt kein Gewerk vor (eine Zuordnung „Oberleitung → OLA“ kennt
+-    der Bestand nicht); ein vorhandener Wert zeigt ihn sofort, beim Tippen erscheint er erst, wenn
+-    die Eingabe kurz ruht – nicht beim Verlassen des Felds, dort verschöbe er den Inhalt unter dem
+-    Mauszeiger, und der Klick ginge daneben,
++    (`components/GewerkFeld.tsx`) und weist unter dem Feld auf ein unbekanntes hin – mit der Folge
++    für die Schritte, außer beim Planpaket (`ordnetNur`), und den vorhandenen Gewerken (höchstens
++    zwölf, dann die Zahl der übrigen). Der Hinweis sperrt nichts und schlägt kein Gewerk vor (eine
++    Zuordnung „Oberleitung → OLA“ kennt der Bestand nicht); ein vorhandener Wert zeigt ihn sofort,
++    beim Tippen erscheint er, sobald die Eingabe kein Anfang eines Gewerks des Projekts mehr ist –
++    so steht er, bevor man anlegt –, und nur solange sie einer ist („K“ auf dem Weg zu „KIB“), erst,
++    wenn sie kurz ruht. Sein Text nennt die Eingabe nicht, damit er beim Weitertippen gleich bleibt.
++    Am Verlassen des Felds hängt er nicht: Dort verschöbe er den Inhalt unter dem Mauszeiger, und
++    der Klick ginge daneben,
+   * `domain/zaehlweise.ts` Zählweise der Fristen – seit Fassung 20 **stets Arbeitstage** (Mo–Fr
+     ohne die freien Tage des Projekts, ohne Projekt ohne freie Tage); eine Wahl gibt es nicht mehr,
+     `fristenInArbeitstagen` bleibt im Datenmodell und ist stets wahr (`arbeitstageFassung20` in

@@ -644,7 +644,7 @@
       "iteration": 1,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Planverzeichnis zuordnen …“: Pläne mit eigenem Planlauf laufen nicht mit – wie man sie bündelt, sagt der Dialog nicht",
       "ansicht": "Projekt · Planliste · Sammelaktion „Planverzeichnis zuordnen …“",
       "art": "verstaendlichkeit",
@@ -683,7 +683,8 @@
         "grund": "Runde 3, Paket „Planliste“: „Planverzeichnis zuordnen …“ sagt, wie sich Pläne mit eigenem Planlauf bündeln lassen – nur Texte, kein Eingriff in die Bündel-Logik.",
         "am": "2026-12-30T11:44:21.235Z"
       },
-      "mitPaket": "F-0038"
+      "mitPaket": "F-0038",
+      "abgeschlossenAm": "2026-12-30T16:33:20.274Z"
     },
     {
       "id": "F-0010",
@@ -825,7 +826,7 @@
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Im halb breiten Fenster liegen Erledigt-Haken und „Erinnern“ außerhalb des Bilds",
       "ansicht": "Fristen & Erinnerungen, Übersicht (Fensterbreite 641 bis etwa 1170 px)",
       "art": "bedienung",
@@ -866,6 +867,18 @@
         "was": "umsetzen",
         "grund": "Runde 3, Paket „Schmale und halb breite Ansicht“: Im halb breiten Fenster bleiben Erledigt-Haken und „Erinnern“ im Bild.",
         "am": "2026-12-30T11:44:21.269Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0013",
+        "iteration": 3,
+        "begonnenAm": "2026-12-30T16:33:20.329Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0015",
+          "F-0039",
+          "F-0030"
+        ]
       }
     },
     {
@@ -980,7 +993,7 @@
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Schmal: Der gewählte Reiter im Projekt liegt nach dem Laden außerhalb des Bilds",
       "ansicht": "Projekt (Reiterzeile), Darstellung schmal (400 px)",
       "art": "bedienung",
@@ -1019,7 +1032,8 @@
         "was": "umsetzen",
         "grund": "Runde 3, Paket „Schmale und halb breite Ansicht“: Die Reiter des Projekts brechen schmal um, der gewählte ist immer zu sehen.",
         "am": "2026-12-30T11:44:21.303Z"
-      }
+      },
+      "mitPaket": "F-0013"
     },
     {
       "id": "F-0016",
@@ -1994,7 +2008,7 @@
       "iteration": 2,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T04:21:34.972Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Übersicht: Ein Klick auf die Kacheln „Laufende Planläufe“ und „To-Dos (Planlaufmanagement)“ bewirkt sichtbar nichts",
       "ansicht": "Übersicht (#/planlauf), Kennzahl-Kacheln",
       "art": "bedienung",
@@ -2031,7 +2045,8 @@
         "was": "umsetzen",
         "grund": "Runde 3, Paket „Schmale und halb breite Ansicht“: Die Kacheln der Übersicht zeigen nach dem Klick, wohin sie geführt haben.",
         "am": "2026-12-30T11:44:21.378Z"
-      }
+      },
+      "mitPaket": "F-0013"
     },
     {
       "id": "F-0031",
@@ -2563,7 +2578,7 @@
       "iteration": 2,
       "tester": "team",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Hinweis auf ein unbekanntes Gewerk kommt verzögert, verrückt den Hauptknopf und wird bei vielen Gewerken sehr lang",
       "ansicht": "Projekt · Planliste – Feld „Gewerk“ (Eintragsdialog, Paketdialog, Sammelaktion „Gewerk/Planungsphase …“)",
       "art": "bedienung",
@@ -2606,19 +2621,88 @@
         "zweig": "arbeit/F-0038",
         "iteration": 3,
         "begonnenAm": "2026-12-30T16:05:21.784Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0040",
           "F-0009"
-        ]
-      }
+        ],
+        "zusammenfassung": "Wer in der Planliste ein Gewerk tippt, das das Projekt nicht führt, sieht den Hinweis jetzt schon beim Tippen – bevor er anlegt – und nicht erst danach; er nennt zuerst die Folge, bleibt beim Weitertippen gleich und zählt höchstens zwölf vorhandene Gewerke auf. Startet man an einem vorhandenen Eintrag den Planlauf, meldet KaPlan „Planlauf gestartet“ statt „Eintrag angelegt …“. „Planverzeichnis zuordnen …“ sagt, wie sich Pläne mit eigenem Planlauf danach bündeln lassen, und der Dialog eines solchen Plans bietet „Im Verzeichnis bündeln …“ direkt an.",
+        "commits": [
+          "075c5cc12b9560517252aa79dc5635c4e9c8bc1d",
+          "c9a076ee516921e7e7a9c0fa1fb6875c087877a2",
+          "7475d13fd4aa380abe2e82f1798f63816c84318f",
+          "5472f1c255b1821beb03c8e8425dafb60746640d",
+          "0236483ce192ecfc58cabdbf757ef9324930e914",
+          "bf38e3b556176f33a498a2e9699103815abef25e"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/GewerkFeld.tsx",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/components/BuendelnDialog.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "1) Wartezeit für einen Anfang („K“, „PT“) auf 1 s erhöht (bisher 0,7 s; laut Prüfer „gern länger“) – langsam getipptes „KIB“ zeigt so keinen Hinweis mehr. Wer „PT“ stehen lässt und sofort anlegt, sieht ihn weiter nicht; dafür nennt es jetzt die Kurzmeldung. 2) Freiwilliger Zusatz des Prüfers umgesetzt: Die Kurzmeldung beim Start eines Planlaufs nennt das unbekannte Gewerk (über gewerkNichtInListe, Wortlaut wie im Planlisten-Import) – nur, wenn Schritte ohne Person sind. 3) Die ersten zwölf Gewerke sind die alphabetisch ersten; bei sehr vielen kann das gesuchte („OLA“) unter „… weitere“ fallen. Umsortieren nach der Eingabe wäre ein Vorschlag, den der Hinweis bewusst nicht macht. 4) Der Satz „bündeln lassen sie sich danach …“ steht nur bei gebündelten Verzeichnissen, deren aktueller Planlauf nicht schon abgeschlossen ist (Nachbesserung 1); bei „Pläne einzeln“ und Einzelplänen bliebe er irreführend. 5) Knopf „Im Verzeichnis bündeln …“: Der Dialog des Plans bleibt nach dem Bündeln offen, wie nach „Planlauf abbrechen …“ daneben – so geht nichts verloren. Der Weg am Verzeichnis schließt dagegen und verwirft Ungespeichertes (siehe Nebenbefunde); das habe ich bewusst nicht übernommen. „Neuer Index …“ speichert Geändertes mit – beim Bündeln ginge das nicht sauber, weil im Dialog auch andere Pläne angekreuzt sein können. 6) BuendelnDialog hat dafür eine freiwillige Eigenschaft `vorgewaehlt` (der Plan ist schon angekreuzt); planeBuendeln ist unverändert. Damit der offene Dialog den neuen Stand zeigt, bekommt er in der Planliste den heutigen Eintrag statt der beim Öffnen gemerkten Fassung (im Planlauf war das schon so). 7) Kein neues Feld, keine Datenfassung, nichts in src/shared, src/gemeinsam, src/shell und den anderen Bereichen.",
+        "geliefertAm": "2026-12-30T16:31:07.005Z",
+        "zusammengefuehrt": "5c6755e",
+        "claudeMd": "agenten/stand/claude-md/F-0038.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.6,
+          "urteil": "nachbessern",
+          "begruendung": "Der Hinweis auf ein im Projekt unbekanntes Gewerk steht jetzt schon beim Tippen da – auch wer sofort „Anlegen und Planlauf starten“ klickt, hat ihn gesehen, und die Kurzmeldung nennt danach den Grund. „Planlauf gestartet“ und der neue Knopf „Im Verzeichnis bündeln …“ am Plan arbeiten richtig; Bündeln darüber ergibt genau denselben Stand wie über das Planverzeichnis, und nichts Eingetipptes geht verloren. Eine Stelle muss noch weg: Ist der Planlauf des Verzeichnisses schon abgeschlossen, empfiehlt der neue Satz in „Planverzeichnis zuordnen …“ einen Weg, der wegen eines älteren Fehlers bereits abgeschlossene Pläne wieder auf „Laufend“ stellt und dem Verzeichnis zwei Planläufe gibt. Den Knopf am Plan hat der Programmierer in diesem Fall richtig weggelassen, den Satz nicht.",
+          "kriterien": {
+            "nutzen": 2.1,
+            "umsetzung": 2.4,
+            "bedienung": 2.7,
+            "regeltreue": 1.8
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": true
+          },
+          "nachbesserung": "Eine Bedingung in components/PlanlisteAktionen.tsx, VerzeichnisZuordnenDialog: Der Zusatz `buendelnText` („… – bündeln lassen sie sich danach am Verzeichnis über „Pläne wieder bündeln …““) entfällt, wenn der aktuelle Planlauf des gewählten Verzeichnisses abgeschlossen ist – zusätzlich zu `verzeichnisGebuendelt(zielName)` also etwa `!data.runs.some((r) => r.documentId === zielName.id && istAktuellerLauf(r) && r.status === 'abgeschlossen')` (istAktuellerLauf ist dort schon eingebunden). Es bleibt dann der bisherige Satz „1 Plan behält seinen eigenen Planlauf“. Grund als Kommentar an die Bedingung: Bündeln in einen abgeschlossenen Lauf legte einen zweiten aktuellen Planlauf an (planeBuendeln, N-79) – so wie der Knopf „Im Verzeichnis bündeln …“ dort schon fehlt; wird N-79 behoben, ist die Bedingung neu zu bewerten. Kopfkommentar des Dialogs sowie die Halbsätze in README.md („bei einem gebündelten Verzeichnis mit dem Weg, ihn danach zu bündeln“) und docs/INVENTAR.md („bei einem gebündelten Verzeichnis (`verzeichnisGebuendelt`) mit dem Weg zum Bündeln“) um „dessen Planlauf nicht schon abgeschlossen ist“ ergänzen. Prüfen: Verzeichnis läuft / hat keinen Lauf / ersatzlos abgebrochen → Zusatz steht; abgeschlossen, „Pläne einzeln“ und „– Einzelpläne –“ → kein Zusatz. planeBuendeln selbst nicht anfassen (N-79 ist ein eigenes Paket). Sonst nichts – alles Übrige ist so in Ordnung.",
+          "am": "2026-12-30T16:29:07.438Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.9,
+        "urteil": "uebernehmen",
+        "begruendung": "Tippt man in der Planliste ein Gewerk, das das Projekt nicht führt, steht der Hinweis jetzt schon beim Tippen da und nicht erst nach dem Anlegen; die Kurzmeldung nennt das unbekannte Gewerk noch einmal. Startet man an einem vorhandenen Eintrag den Planlauf, sagt KaPlan nur noch das – nicht mehr „Eintrag angelegt“. Beim Zuordnen zu einem Planverzeichnis steht, wie sich Pläne mit eigenem Planlauf danach bündeln lassen, und am Plan selbst gibt es dafür den Knopf „Im Verzeichnis bündeln …“; er führt genau zum selben Ergebnis wie der Weg über das Verzeichnis, ohne dass Eingetipptes verloren geht. Die Lücke aus der ersten Prüfung ist geschlossen: Ist der Planlauf des Verzeichnisses schon abgeschlossen, empfiehlt der Dialog das Bündeln nicht mehr. Geprüft in allen vier Darstellungen.",
+        "kriterien": {
+          "nutzen": 2.1,
+          "umsetzung": 1.8,
+          "bedienung": 1.9,
+          "regeltreue": 1.7
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T16:32:44.886Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0038-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0038-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T16:33:20.274Z"
     },
     {
       "id": "F-0039",
       "iteration": 2,
       "tester": "team",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Soll vorgeben“: Tastaturfokus geht nach dem Übernehmen verloren, am gesperrten Knopf steht kein Grund, ein Jahr weit in der Zukunft bleibt ohne Hinweis",
       "ansicht": "Fristen & Erinnerungen – Dialog „Soll vorgeben“",
       "art": "bedienung",
@@ -2656,14 +2740,15 @@
         "was": "umsetzen",
         "grund": "Runde 3, Paket „Schmale und halb breite Ansicht“ (dieselbe Seite): „Soll vorgeben“ hält den Fokus, nennt den Grund am gesperrten Knopf und warnt bei einem Termin weit in der Zukunft (verfeinert das übernommene F-0003).",
         "am": "2026-12-30T11:44:21.342Z"
-      }
+      },
+      "mitPaket": "F-0013"
     },
     {
       "id": "F-0040",
       "iteration": 2,
       "tester": "team",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Planlauf starten“ an einem vorhandenen Eintrag meldet „Eintrag angelegt und Planlauf gestartet …“",
       "ansicht": "Projekt · Planliste – Eintragsdialog eines Eintrags ohne Planlauf",
       "art": "verstaendlichkeit",
@@ -2697,7 +2782,8 @@
         "grund": "Runde 3, Paket „Planliste“: richtige Kurzmeldung, wenn an einem vorhandenen Eintrag ein Planlauf gestartet wird.",
         "am": "2026-12-30T11:44:21.203Z"
       },
-      "mitPaket": "F-0038"
+      "mitPaket": "F-0038",
+      "abgeschlossenAm": "2026-12-30T16:33:20.274Z"
     },
     {
       "id": "F-0041",
