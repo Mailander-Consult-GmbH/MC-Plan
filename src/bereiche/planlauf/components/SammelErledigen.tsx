@@ -1,10 +1,14 @@
 /**
- * Sammel-Erledigen („Schritte erledigen …“ im Reiter „Planläufe“): schließt
- * die anstehenden Schritte mehrerer Planläufe in einem Zug ab – über
- * `schritteAbschliessen` im Store, nacheinander auf dem jeweils aktuellen Stand.
+ * Sammel-Erledigen („Schritte erledigen …“ im Reiter „Planläufe“ und in der
+ * Fristenliste): schließt die anstehenden Schritte mehrerer Planläufe in einem
+ * Zug ab – über `schritteAbschliessen` im Store, nacheinander auf dem jeweils
+ * aktuellen Stand.
  *
  * Gemeinsam gelten Ist-Datum und Art (erledigt bzw. übersprungen). Je Lauf
  * stehen seine anstehenden Schritte zur Wahl – in parallelen Zweigen mehrere.
+ * Mit `schritte` (Fristenliste) führt der Dialog nur die dort gewählten Schritte:
+ * Was in einem Lauf parallel dazu ansteht, aber nicht gewählt wurde, steht nicht
+ * zur Wahl und bleibt offen.
  * Gleichnamige Schritte lassen sich zusammen wählen und mit derselben Antwort
  * versehen; die Freigabe- bzw. Prüfbericht-Nr. wird je Zeile erfasst und lässt
  * sich auf alle gleichen Schritte übertragen. Ein Ist vor dem Eingang ist nur
@@ -51,14 +55,23 @@ interface Zahlen {
 }
 
 export function SammelErledigen({
-  runIds,
+  runIds: gewaehlteLaeufe = [],
+  schritte,
   hinweise = [],
+  onErledigt,
   onClose,
 }: {
   /** Die gewählten Planläufe (aus der Auswahl aufgelöst, ohne Dubletten). */
-  runIds: ID[];
+  runIds?: ID[];
+  /**
+   * Nur diese Schritte (Fristenliste) – was davon nicht mehr ansteht, entfällt;
+   * die übrigen anstehenden Schritte ihrer Läufe bleiben außen vor.
+   */
+  schritte?: { runId: ID; stepId: ID }[];
   /** Hinweise zur Auflösung – etwa „wirkt auf den Planlauf von …“. */
   hinweise?: string[];
+  /** Nach dem Abschließen, wenn mindestens ein Schritt vermerkt wurde – etwa, um die Auswahl der Liste aufzuheben. */
+  onErledigt?: () => void;
   onClose: () => void;
 }) {
   const { data, schritteAbschliessen } = useStore();
@@ -78,12 +91,17 @@ export function SammelErledigen({
   const [ergebnis, setErgebnis] = useState<Zahlen | null>(null);
   const [neuOffen, setNeuOffen] = useState(false);
 
-  // Läufe und Schritte frisch aus dem Bestand
+  // Läufe und Schritte frisch aus dem Bestand – mit `schritte` nur die dort gewählten
+  const nurSchritte = schritte !== undefined;
+  const gewaehlteSchritte = new Set((schritte ?? []).map((s) => `${s.runId}#${s.stepId}`));
+  const runIds = nurSchritte ? [...new Set((schritte ?? []).map((s) => s.runId))] : gewaehlteLaeufe;
   const zeilen: Zeile[] = runIds.flatMap((id) => {
     const run = data.runs.find((r) => r.id === id);
     if (!run || run.status !== 'laufend') return [];
     const doc = data.documents.find((d) => d.id === run.documentId);
-    return anstehendeSchritte(run).map((step) => ({ schluessel: `${run.id}#${step.id}`, run, doc, step }));
+    return anstehendeSchritte(run)
+      .map((step) => ({ schluessel: `${run.id}#${step.id}`, run, doc, step }))
+      .filter((z) => !nurSchritte || gewaehlteSchritte.has(z.schluessel));
   });
   const laufIds = [...new Set(zeilen.map((z) => z.run.id))];
 
@@ -231,12 +249,22 @@ export function SammelErledigen({
       });
     }
     setErgebnis(zahlen);
+    if (zahlen.erledigt > 0) onErledigt?.();
     toast(
       `${zahlen.erledigt} ${zahlen.erledigt === 1 ? 'Schritt' : 'Schritte'} ${
         art === 'erledigt' ? 'erledigt' : 'übersprungen'
       }${zahlen.ausgelassen ? `, ${zahlen.ausgelassen} ausgelassen` : ''}.`,
     );
   };
+
+  /** Kopfzeile: was der Dialog führt – die anstehenden Schritte der Läufe bzw. die gewählten (`schritte`). */
+  const schritteText = nurSchritte
+    ? zeilen.length === 1
+      ? 'gewählter Schritt'
+      : 'gewählte Schritte'
+    : zeilen.length === 1
+      ? 'anstehender Schritt'
+      : 'anstehende Schritte';
 
   if (ergebnis && neuOffen) {
     return <NeuZustaendig ereignisse={ergebnis.ereignisse} onClose={() => setNeuOffen(false)} />;
@@ -301,9 +329,7 @@ export function SammelErledigen({
   return (
     <Modal
       titel="Schritte erledigen"
-      sub={`${laufIds.length} ${laufIds.length === 1 ? 'Planlauf' : 'Planläufe'} · ${zeilen.length} anstehende ${
-        zeilen.length === 1 ? 'Schritt' : 'Schritte'
-      }`}
+      sub={`${laufIds.length} ${laufIds.length === 1 ? 'Planlauf' : 'Planläufe'} · ${zeilen.length} ${schritteText}`}
       wide
       onClose={onClose}
       footer={
@@ -348,7 +374,7 @@ export function SammelErledigen({
 
         {zeilen.length === 0 ? (
           <Callout ton="warn" icon="!">
-            In den gewählten Planläufen steht kein Schritt an.
+            {nurSchritte ? 'Von den gewählten Schritten steht keiner mehr an.' : 'In den gewählten Planläufen steht kein Schritt an.'}
           </Callout>
         ) : (
           <>
@@ -393,12 +419,21 @@ export function SammelErledigen({
               {laufIds.map((runId) => {
                 const eigene = zeilen.filter((z) => z.run.id === runId);
                 const { run, doc } = eigene[0];
+                // Mit `schritte`: Was im Lauf parallel dazu ansteht, aber nicht gewählt wurde, bleibt offen – der Kopf sagt es
+                const anstehend = nurSchritte ? anstehendeSchritte(run).length : eigene.length;
                 return (
                   <div key={runId} className="pll-lauf">
                     <div className="pll-lauf-kopf">
                       {doc?.nummer ? <span className="num">{doc.nummer} </span> : null}
                       <strong>{doc?.titel ?? run.name}</strong>
-                      {eigene.length > 1 ? <span className="tertiary"> · {eigene.length} Schritte parallel</span> : null}
+                      {anstehend > eigene.length ? (
+                        <span className="tertiary">
+                          {' '}
+                          · {eigene.length} von {anstehend} parallelen Schritten gewählt
+                        </span>
+                      ) : eigene.length > 1 ? (
+                        <span className="tertiary"> · {eigene.length} Schritte parallel</span>
+                      ) : null}
                     </div>
                     {eigene.map((z) => {
                       const an = gewaehlt(z);
