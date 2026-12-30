@@ -1527,7 +1527,14 @@ Der Zustand steht weder in der Adresse noch im Bestand
   sind alle vorbereitet, wird er zum Hauptknopf **Fertig**. Der E-Mail-Dialog öffnet über
   *E-Mail senden*: Escape schließt nur ihn, und danach steht der Tastaturfokus wieder am Knopf
   der Zeile, von der er kam (nach dem Vorbereiten **Erneut …**) – nicht an der Vorlagenwahl der
-  ersten Zeile.
+  ersten Zeile. *Erneut …* öffnet die E-Mail noch einmal, vermerkt dieselbe E-Mail aber nicht ein
+  zweites Mal (siehe *Erinnern*: „Erneut öffnen“) – auch nicht, wenn *E-Mail senden* aus dem
+  Ergebnis von *Schritte erledigen …* ein zweites Mal geöffnet wird; eine vorbereitete Zeile bleibt
+  mit ihrem Haken stehen, auch wenn der Workflow die E-Mail danach nicht mehr vorsieht (eine
+  vorbereitete Versandmail). Hat die Person keine Adresse, steht in der Zeile „keine
+  E-Mail-Adresse“; gibt es keine E-Mail-Vorlage, steht über den Zeilen derselbe Hinweis wie in den
+  anderen E-Mail-Dialogen („Es ist noch keine E-Mail-Vorlage hinterlegt.“), und **E-Mail …** ist
+  gesperrt („Keine E-Mail-Vorlage hinterlegt“).
 * Bei **Entscheidungen** wird die Antwort im Lauf gewählt. Der angezeigte Verlauf folgt dieser
   Antwort; ohne Auswahl der ersten Möglichkeit. Unterhalb der Liste stehen Schritte außerhalb des
   aktuellen Verlaufs getrennt: **Früher durchlaufen (vor dem Rücksprung)** – solche, die schon
@@ -1860,15 +1867,30 @@ Schritt, Frist und Empfänger ersetzt (`{{verzug}}` nennt die Einheit, etwa „5
 `{{verzug.zahl}}` nur die Zahl). Von dort lässt sich die Nachricht in **Outlook** öffnen
 (`mailto:`, also das eingerichtete Standardprogramm); jede vorbereitete E-Mail wird am Schritt vermerkt. Ein Wechsel der Vorlage füllt
 Betreff und Nachricht neu, ein von Hand eingetragener Empfänger bleibt stehen; fehlt jede Vorlage,
-verweist der Dialog auf **Vorlagen › E-Mail-Vorlagen**. `{{frist}}` nennt den Abstand zum Soll
+verweist der Dialog auf **Vorlagen › E-Mail-Texte**. `{{frist}}` nennt den Abstand zum Soll
 mit Einheit in Arbeitstagen („in 3 Arbeitstagen“, „5 Arbeitstage überfällig“).
+*Vorlage* und *Empfänger* stehen nebeneinander, je über die halbe Breite. An Outlook geht nur, was
+im Feld *Empfänger* eine E-Mail-Adresse ist – mehrere mit „;“ oder „,“ getrennt; sonst ist **In
+Outlook öffnen** gesperrt, der Knopf nennt den Grund, und unter dem Feld steht „Bitte eine gültige
+E-Mail-Adresse eintragen – mehrere mit „;“ trennen.“ Hat die Person keine Adresse, sagt es der
+Dialog oben („Bei … ist keine E-Mail-Adresse hinterlegt – bitte im Projekt unter „Funktion“ bei der
+Person ergänzen oder hier eintragen.“).
+**Dieselbe E-Mail vermerkt ein geöffneter Dialog nur einmal** – die Vermerke stehen im
+Terminnachweis und in der Chronik und lassen sich nicht löschen: Im Dialog für mehrere Personen
+heißt der Knopf der Zeile nach dem ersten Mal **Erneut öffnen** bzw. **Erneut kopieren**; er öffnet
+bzw. kopiert die E-Mail noch einmal, ohne neuen Vermerk („Outlook wird erneut geöffnet – die
+E-Mail ist schon vermerkt.“). Dieselbe E-Mail heißt dort: dieselbe Person mit derselben Vorlage,
+im Einzeldialog: dieselbe Vorlage, derselbe Empfänger und derselbe Betreff – eine andere Vorlage
+oder ein anderer Empfänger ist eine andere E-Mail und wird vermerkt, ebenso jede E-Mail aus einem
+neu geöffneten Dialog. Nach dem ersten Vermerk heißt der Knopf, der den Dialog schließt,
+**Fertig** statt „Abbrechen“.
 Stehen bei einer Person mehrere Schritte an, entsteht eine **Sammel-E-Mail** (Vorlage
 *Sammelerinnerung*, Platzhalter `{{liste}}` und `{{anzahl}}`). Sie umfasst stets ein Projekt:
 Projektname und -nummer stehen im Satz und im Betreff („[2026-014] Offene Prozessschritte (2)“),
 nicht vor jeder Zeile von `{{liste}}`; `{{projekte}}` bleibt für eigene Vorlagen gültig und lautet
 „im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)“. Plan, Schritt und übrige Einzelwerte kommen vom
 dringlichsten Schritt. Ist sie für die Übergabe an das Mailprogramm zu lang, bietet der Dialog
-stattdessen **Text kopieren** an.
+stattdessen **Text kopieren** an – ohne Empfänger gesperrt wie *In Outlook öffnen*.
 
 ### Versandmail
 Die Vorlage **Versand** schreibt der Person, die **nach einem Versandschritt** zuständig ist:
@@ -1893,7 +1915,10 @@ nach Planpaketen („PP-Nordkanal Eisenbahnüberführung Nordkanal:“, darunter
 ein Planverzeichnis mit seinen mitlaufenden Plänen eingerückt („  – …“); ein einzelner Plan ohne
 Paket steht mit seinem Namen für sich, mehrere unter „Ohne Planpaket:“. Fehlt ein Link, steht
 „[SharePoint-Link Eingang fehlt]“ bzw. „[SharePoint-Link Ausgang fehlt]“ im Text und der Dialog
-weist darauf hin. „ORDNERNAME EINFÜGEN“ wird vor dem Absenden von Hand ersetzt.
+weist darauf hin. „ORDNERNAME EINFÜGEN“ wird vor dem Absenden von Hand ersetzt – solange es im
+Text steht, erinnert der E-Mail-Dialog daran („Im Text steht noch „ORDNERNAME EINFÜGEN“ – bitte
+durch den Ordnernamen ersetzen.“; der Hinweis verschwindet, sobald der Text geändert ist) und im
+Dialog *Versandmail* eine Zeile je E-Mail. An Outlook geht die E-Mail auch mit dem Hinweis.
 
 Ausgelöst wird die Versandmail auf zwei Wegen: nach dem Erledigen eines Versandschritts in
 **E-Mail senden** – wenn der Workflow dort eine E-Mail an die nächsten Zuständigen vorsieht (siehe
@@ -1909,6 +1934,14 @@ Planläufe ohne Versandschritt nennt ein Hinweis. Ist die Versandmail an eine Pe
 **E-Mail senden** sie nach dem Erledigen nicht noch einmal vor (`versandmailVorbereitet` in
 `domain/email.ts`); bleibt nichts übrig, erscheint der Dialog nicht. Wer sie noch einmal braucht,
 nimmt wieder *Versandmail …*.
+
+Vorgewählt ist in *Versandmail …* die erste Vorlage mit dem Baustein *Versandliste* – in der Regel
+die mitgelieferte **Versand**. Gibt es keine (etwa weil „Versand“ gelöscht ist), ist als Ersatz
+die erste Vorlage mit Anlass „Übergabe / Versand“ vorgewählt, keine Erinnerung, und der Dialog
+sagt es: „Die Vorlage „Versand“ fehlt – Sie holen sie unter Vorlagen › E-Mail-Texte über
+„Mitgelieferte Vorlage wiederherstellen“ zurück.“ und – auch wenn nur eine andere Vorlage gewählt
+ist – „Die gewählte Vorlage nennt die Unterlagen nicht nach Planpaketen (Baustein
+„Versandliste“).“
 
 ### Export je Projekt
 Über **Export** im Reiter **Planläufe** (oder in den Projekteinstellungen) lassen sich die Planläufe
@@ -2377,7 +2410,10 @@ wie sie sind.
 und laufenden Planläufe (je Projekt, die ersten fünf mit Namen), deren E-Mail-Regeln die Vorlage
 fest gewählt haben („Fest gewählt ist sie in den E-Mail-Regeln von: …“) – diese Regeln wählen danach
 die zur Lage passende Vorlage, und die Ablaufprüfung im Workflow-Editor meldet sie (siehe
-*Workflow-Editor*). Eine gelöschte **mitgelieferte** Vorlage holt **Mitgelieferte Vorlage
+*Workflow-Editor*). Ist sie die letzte Vorlage mit dem Baustein *Versandliste*, nennt die
+Rückfrage auch das: „Sie ist die einzige Vorlage für die Versandmail: „Versandmail …“ und „E-Mail
+senden“ nach einem Versandschritt nehmen danach eine andere Vorlage – ohne die Liste der
+Unterlagen nach Planpaketen.“ Eine gelöschte **mitgelieferte** Vorlage holt **Mitgelieferte Vorlage
 wiederherstellen** über der Liste zurück (Menü „Gelöschte mitgelieferte Vorlagen“; Kurzmeldung
 „Vorlage „…“ wiederhergestellt.“) – der Knopf steht nur, solange eine fehlt.
 
@@ -3340,11 +3376,13 @@ src/
                      Freigabe-Nr. und Freigabedatum eines Planlaufs (freigabeNummer,
                      freigabeDatum, {{freigabe.nr}}, {{freigabe.datum}}), schon vorbereitete
                      Versandmail (versandmailVorbereitet); Übergabe an Outlook nur über mailto
-                     (mailLinks)
+                     (mailLinks) und nur an E-Mail-Adressen (empfaengerAdressen); offener
+                     Ordnername der Versandmail (ordnernameOffen)
         mailRegeln.ts  E-Mail-Regeln der Workflows: Vorbelegung, Auswertung nach einem Abschluss,
                      Bearbeiten im Editor, Übernahme in laufende Planläufe; eigene Schritte
                      (anEigenePerson, eigenerVersandschritt); fest gewählte Vorlagen
-                     (vorlageVerwendetIn für „Vorlage löschen?“, vorlageFehlt)
+                     (vorlageVerwendetIn für „Vorlage löschen?“, vorlageFehlt); Vorlage einer
+                     Versandmail (istVersandVorlage, versandVorlageWaehlen)
         uebersicht.ts  Gliederung und Zeilenwerte der Planlaufliste – auch für den Export
         export.ts    Kurz- und Langfassung für Excel und PDF (Kurzfassung auf Wunsch mit
                      Freigabe-Nr. und Terminen aus dem Terminnachweis)
