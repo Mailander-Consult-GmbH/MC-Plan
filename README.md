@@ -867,6 +867,13 @@ Frist. Stehen in parallelen Zweigen mehrere Schritte an, nennt die Zeile den dri
 Schritt ist erledigt?“ bzw. „Erinnerung zu welchem Schritt?“). Status, Filter und Suche
 berücksichtigen alle anstehenden Schritte.
 
+**Noch kein Planlauf:** Hat das Projekt keinen Planlauf – etwa gleich nach dem Anlegen –, steht
+statt der Liste der Weg dorthin: „Planläufe entstehen in der Planliste: Mit einem neuen Eintrag
+startet zugleich sein Planlauf.“ mit dem Knopf **Zur Planliste**. Führt die Planliste schon Pläne
+oder Planverzeichnisse, aber keiner hat einen Planlauf (etwa nach *Lauf löschen*), heißt es
+stattdessen „Die Einträge der Planliste haben keinen Planlauf – starten Sie ihn dort im Eintrag
+oder legen Sie einen neuen Eintrag an.“.
+
 Der **Erledigt-Haken** ist in der Planlaufliste, in *Meine To-Dos* der Übersicht und in der
 Fristenliste derselbe Baustein (`ErledigtButton` in `components/SchrittStatus.tsx`) und erledigt
 nie stillschweigend: Bei einer Entscheidung fragt er nach der Antwort („„Formale Prüfung“ – mit
@@ -894,8 +901,9 @@ anstehender **Versandschritt** (etwa „PLM an BVB zur Freigabe“), steht dort 
 *Versandmail*). Der **Fortschritt** ist nach Fristen gewichtet: die
 Fristen der erledigten Schritte im Verhältnis zu ihnen plus den Fristen aller laut Prognose noch
 ausstehenden Ausführungen – ein Rücksprung senkt ihn also; 100 % hat nur ein abgeschlossener Lauf.
-Die Liste ist nach Planpaketen gegliedert; Planverzeichnisse lassen sich am Pfeil vor Symbol und Titel
-aufklappen (zunächst zugeklappt). Darunter stehen die Pläne – mitlaufend mit **Herauslösen …**,
+Die Liste ist nach Planpaketen gegliedert – die Segmente **Planpakete** und **Pläne & Verzeichnisse**
+in der Kartenzeile zeigen die Pakete allein bzw. mit ihren Einträgen –; Planverzeichnisse lassen sich
+am Pfeil vor Symbol und Titel aufklappen (zunächst zugeklappt). Darunter stehen die Pläne – mitlaufend mit **Herauslösen …**,
 herausgelöst mit eigenem Schritt und Status. Ein Verzeichnis mit Plänen einzeln erscheint als
 zusammenfassende Zeile mit **Bündeln …**. Abgebrochene Läufe stehen gesammelt am Ende unter einer
 eigenen, zunächst zugeklappten Zeile **Abgebrochen**.
