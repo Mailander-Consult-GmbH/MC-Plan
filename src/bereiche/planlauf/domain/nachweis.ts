@@ -122,6 +122,8 @@ export interface NachweisAusfuehrung {
   zustand: AusfuehrungsZustand;
   eingang: ISODate | null;
   eingangGeschaetzt: boolean;
+  /** Erster Schritt im ersten Durchlauf mit Eingang Soll des Eintrags – sein Termin ist dieses Datum, nicht Eingang + Frist. */
+  mitEingangSoll: boolean;
   soll: ISODate | null;
   sollManuell: boolean;
   /** Grund des Solls von Hand (leer ohne Angabe, siehe RunStep.sollGrund). */
@@ -355,6 +357,10 @@ function blockPlan(
  * seiner Spanne, gelten sie als bekannt und sind nicht neu – Jahr für Jahr,
  * denn eingetragen werden sie je Jahr. Sonst (etwa ein Projekt, das keine
  * Feiertage eingetragen hatte) könnte jeder heutige freie Tag neu sein.
+ *
+ * Zu niedrig ist die Zahl in einem seltenen Fall: Kannte der Basisplan keine
+ * Feiertage, aber mindestens so viele andere freie Tage, gelten Feiertage, die
+ * erst später nachgetragen wurden, als bekannt.
  */
 function neueFreieTageHoechstens(basis: Basisplan, run: PlanRun, rahmen: Zeitrahmen, bis: ISODate): number {
   const planEnde = basis.planEnde ?? basis.anker;
@@ -384,8 +390,6 @@ interface Roh extends NachweisAusfuehrung {
   ende: ISODate;
   /** max(Ist, Eingang) – ein Ist vor dem Eingang zählt als Eingang. */
   fertig: ISODate;
-  /** Erster Schritt im ersten Durchlauf mit Eingang Soll des Eintrags. */
-  mitEingangSoll: boolean;
   /** Erster Schritt des Laufs im ersten Durchlauf. */
   anfang: boolean;
   /** Position in der Abschlussreihenfolge. */
@@ -1290,7 +1294,7 @@ export function terminnachweis(
 
   const gezeigt = abbruchTag ? roh.filter((a) => a.zustand !== 'prognose') : roh;
   const ausfuehrungen: NachweisAusfuehrung[] = gezeigt.map((a) => {
-    const { seq: _s, e, i: _i, ende: _en, fertig: _f, mitEingangSoll: _m, anfang: _a, pos: _p, endeGrund: _g, ...rest } = a;
+    const { seq: _s, e, i: _i, ende: _en, fertig: _f, anfang: _a, pos: _p, endeGrund: _g, ...rest } = a;
     if (a.zustand !== 'abbruch' || !abbruchTag) return rest;
     // Die Kette rechnet bis zum Soll weiter – im Nachweis endet der offene Schritt am Abbruchtag
     return { ...rest, ist: abbruchTag, dauer: a.dauer === null ? null : Math.max(0, t(e, abbruchTag)) };

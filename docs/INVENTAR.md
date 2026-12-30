@@ -468,8 +468,16 @@ Summen je Seite, „Seite fehlt“, „Zeitgewinn“, „Nicht erklärt“ und W
 Seiten + Seite fehlt − Zeitgewinn; ein Rest ist „Nicht erklärt“);
 „Verzug je Ausführung“ mit Posten (`POSTEN_ART_LABEL`: Fristüberschreitung,
 Nacharbeit, Planänderung, Soll von Hand, Übergabelücke, Erster Termin
-verschoben, Nacharbeit (paralleler Block), Zeitgewinn, Kalender geändert; ohne Posten „Kein
-Verzug – der Planlauf liegt im Basisplan.“). „Kalender geändert“
+verschoben, Nacharbeit (paralleler Block), Zeitgewinn, Kalender geändert). In der Vorgabe stehen in
+Karte und PDF die Ausführungen mit mindestens einem gezählten Posten, auch einem Zeitgewinn
+(`postenGruppen` in `Terminnachweis.tsx`) – ihre gezählten Zeilen ergeben mit „Kalender geändert“
+des Laufs Seiten + Seite fehlt − Zeitgewinn; der Umschalter „Auch Ausführungen ohne gezählte
+Posten (…)“ bzw. „Nur Ausführungen mit gezählten Posten“ zeigt die übrigen. Nicht gezählte Posten
+sind durchgestrichen, mit „(durch Puffer aufgefangen)“, ein Zeitgewinn mit „(im parallelen Block –
+nicht gezählt)“ (`postenTage`). Ohne gezählten Posten steht „Kein Verzug – der Planlauf liegt im
+Basisplan.“ (nur bei Gesamtverzug 0), bei einem abgebrochenen Lauf „Kein Verzug bis zum Abbruch.“,
+sonst „Kein gezählter Posten.“ bzw. „Kein gezählter Posten – Verzug gegenüber Basis: ….“
+(`ohnePostenText`). „Kalender geändert“
 ist die Verschiebung durch seit dem Basisplan geänderte freie Tage des Projekts – sie zählt zum
 Auftraggeber: das Ende des Basisplans mit den heutigen freien Tagen nachgerechnet,
 verrechnet mit dem festgehaltenen Soll erledigter Ausführungen (`kalenderLauf` in
@@ -479,14 +487,21 @@ Ausführungen als „Freie Tage des Projekts seit dem Basisplan geändert“ (`K
 den Tagen – weniger Tage als „… gewonnen“, ein Zeitgewinn ohne Seite – und dem Abzeichen
 „Auftraggeber … AT“ (in Karte, Excel und PDF; „Zuordnen …“ gibt es dafür nicht), in einem
 parallelen Block als Posten „Soll mit den damaligen freien Tagen festgehalten“ mit der Vorgabe
-Auftraggeber; „Soll von Hand“ mit dem
+Auftraggeber. Darunter stehen in Karte, PDF und Excel (Spalte „Beschreibung“) die Zeilen des
+Änderungsprotokolls, mit denen sich seit der Festlegung des Basisplans die freien Tage des Projekts
+änderten („Geändert am … – 5 freie Tage ergänzt: Zeitraum …“; `freieTageSeitBasis` in
+`src/bereiche/planlauf/domain/protokoll.ts` – nach einem erstmals nachgetragenen Eingang Soll, das den
+Basisplan verlegt, nur die späteren) – unter dem Posten im Block nur, wenn der Lauf als Ganzes keine
+Zeile „Kalender geändert“ hat. „Soll von Hand“ steht mit dem
 Grund als „Soll von Hand gesetzt – …“, sonst „Soll von Hand gesetzt (vereinbarte
 Fristverlängerung)“, vorbelegt mit der Seite der Funktion – eine Seite „auf Wunsch von“ aus
 einer früheren Fassung geht vor; es gilt im laufenden Durchlauf des Schritts, auch an einem, der
 noch nicht ansteht – die Prognose erledigt ihn an diesem Soll (`sollHandText`, `sollHandSeite` in
 `nachweis.ts`). Je Ausführung „Zuordnen …“ (Dialog „Verzug zuordnen“, Tage je Seite, „Grund (Pflicht)“ – ohne Zuordnung von
 Hand ist dort der Grund eines Solls von Hand für dessen Seite eingetragen; Store
-`verzugZuordnen`),
+`verzugZuordnen`); der Grund steht danach in Karte und PDF unter den Posten („Von Hand zugeordnet:
+… AT – …“, `zuordnungsText`; ein Eintrag früherer Fassungen ohne Grund endet nach den Tagen), in
+Excel im Abschnitt „Zurechnung“ unter „Grund“,
 „Ursache der Nacharbeit“ je Entscheidung (`nacharbeitSeiteSetzen`; Vorgabe „Planer“ – so zählt
 eine nicht festgelegte Ursache, und so heißt sie in Auswahl, Excel und PDF), „Basisplan“
 („Festgelegt am … (…) · Beginn … · geplantes Ende … · Fristen in …“) mit „Basis neu festlegen …“
@@ -501,11 +516,17 @@ Ausführungen und Erinnerungen die Firma in Klammern (`personMitFirma` in `nachw
 als Excel“ mit den Blättern „Ausführungen“, „Verzug je Seite“, „Erinnerungen“ und
 „Protokoll“ und „Nachweis als PDF“: Dialog „Terminnachweis als PDF“
 (`NachweisPdfDialog`; Haken je Kapitel „Übersicht“, „Verzug je Ausführung“ – darunter „Auch
-aufgefangene Posten und Zeitgewinne (…)“ –, „Ursache der Nacharbeit“, „Basisplan“,
+Ausführungen ohne gezählte Posten (…)“, ohne diesen Haken sagt die Fußzeile „Unter „Verzug je
+Ausführung“ stehen nur Ausführungen mit gezählten Posten.“ –, „Ursache der Nacharbeit“, „Basisplan“,
 „Ausführungen“, „Erinnerungen“ (Unterzeile „Vorbereitete E-Mails“), „Protokoll“; leere Kapitel fehlen, Abgewähltes merkt sich die
 Seite; „Welche Kapitel soll die PDF enthalten? Der Kopf mit Projekt, Stand, Basisplan, Ende und Gesamtverzug steht immer darin.“ – der Kopf nennt „Basisplan vom … · geplantes Ende …“ bzw. „Ohne Basisplan“, „Ende“ bzw. „Ende voraussichtlich“ und „Gesamtverzug …“), dann „PDF erstellen“ (`nachweisHtml` mit `NACHWEIS_STIL` über `druckeHtml`, Logo oben
 rechts über `logoImSeitenrand` und `DRUCK_LOGO` aus `src/shared/print.ts`; Meldung
-„Druckdialog geöffnet – dort „Als PDF sichern“ wählen.“). Führt der Lauf an einem Schritt des Regelwegs im Basisplan vorbei
+„Druckdialog geöffnet – dort „Als PDF sichern“ wählen.“). In der Tabelle „Ausführungen“ von Excel
+und PDF steht am ersten Schritt mit Eingang Soll (`mitEingangSoll` an `NachweisAusfuehrung`) statt
+einer Frist „laut Eintrag“ und kein Eingang; ebenso als Frist laut Basisplan, wenn dieser mit einem
+Eingang Soll festgelegt ist. Bei Nacharbeit, bei eingefügten Schritten und ohne Basisplan steht als
+Frist laut Basisplan „–“ (`tabellenFrist` in `Terminnachweis.tsx`). Führt der Lauf an einem
+Schritt des Regelwegs im Basisplan vorbei
 (Antwort ohne Nacharbeit, die ihn überspringt, oder Ausstieg aus einem Block
 nach vorn), entsteht ein Zeitgewinn in Höhe seiner Frist im Basisplan („Schritt
 „…“ des Basisplans entfällt“), für einen ganz ausgelassenen Block in Höhe
@@ -523,7 +544,9 @@ Höchstzahl und heißt „Freie Tage des Projekts seit dem Basisplan geändert �
 … bis zum Abbruch“ (`kalenderTage` in `Terminnachweis.tsx`; in Karte, PDF und Excel):
 höchstens so viele Tage, wie bis zum Abbruchtag freie Tage liegen, die der Basisplan
 noch nicht kannte (`neueFreieTageHoechstens` in `nachweis.ts` – ob er die gesetzlichen
-Feiertage eines Jahres kannte, folgt aus seinem geplanten Ende mit und ohne freie Tage).
+Feiertage eines Jahres kannte, folgt aus seinem geplanten Ende mit und ohne freie Tage; in dem
+seltenen Fall, dass er keine Feiertage, aber mindestens so viele andere freie Tage kannte und die
+Feiertage später nachgetragen wurden, kann die Zahl zu niedrig sein).
 Beginnt der Lauf mit einem parallelen Block und hat der
 Eintrag ein Eingang Soll, misst der Nachweis jeden Zweiganfang wie einen ersten
 Einzelschritt an seinem geplanten Soll laut Basisplan und den Block an seinem

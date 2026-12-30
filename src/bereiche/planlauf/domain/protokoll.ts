@@ -307,6 +307,38 @@ export function projektAenderungen(alt: Project, neu: Project): string[] {
   return texte;
 }
 
+/**
+ * Anfang einer Protokollzeile zu freien Tagen, wie `projektAenderungen` sie
+ * schreibt („Projekt: 5 freie Tage ergänzt: …“) – und wie frühere Fassungen sie
+ * schrieben („Projekt: Feiertage ergänzt …“). Wer den Text dort ändert, zieht
+ * das Muster mit.
+ */
+const FREIE_TAGE_ZEILE = /^Projekt: (?=(\d+ freier? Tage? |Feiertage )(ergänzt|entfernt))/;
+
+/**
+ * Änderungen der freien Tage des Projekts, die ein Lauf seit der Festlegung
+ * seines Basisplans mitbekam – die Zeilen seines Änderungsprotokolls ohne den
+ * Vorsatz „Projekt: “, für „Kalender geändert“ im Terminnachweis. Gerechnet
+ * wird nichts: Was hier steht, ist eingetragen worden; wie viele Tage davon den
+ * Lauf verschieben, sagt allein `terminnachweis`. Das Protokoll führt solche
+ * Zeilen nur an laufenden Läufen – für spätere Änderungen (nach Abschluss oder
+ * Abbruch) gibt es keine.
+ *
+ * Legte ein erstmals nachgetragenes Eingang Soll den Basisplan neu
+ * (`basisNachtragen` in bestand.ts – das Datum der Festlegung bleibt), kennt er
+ * die freien Tage von da an: Dann zählen nur die Zeilen danach.
+ */
+export function freieTageSeitBasis(run: Pick<PlanRun, 'basis' | 'protokoll'>): Pick<ProtokollEintrag, 'zeitpunkt' | 'text'>[] {
+  const { basis } = run;
+  if (!basis) return [];
+  const seitFestlegung = (run.protokoll ?? []).filter((p) => p.zeitpunkt > basis.festgelegtAm);
+  const eingangSoll = seitFestlegung.find((p) => p.text.startsWith(EINGANG_SOLL_ZEILE));
+  const verlegt = basis.eingangSoll && eingangSoll?.text === eingangSollText(null, basis.eingangSoll) ? eingangSoll.zeitpunkt : '';
+  return seitFestlegung
+    .filter((p) => p.zeitpunkt > verlegt && FREIE_TAGE_ZEILE.test(p.text))
+    .map((p) => ({ zeitpunkt: p.zeitpunkt, text: p.text.replace(FREIE_TAGE_ZEILE, '') }));
+}
+
 /** „2026“, „2026 und 2027“, „2026, 2027 und 2028“. */
 function aufzaehlen(teile: string[]): string {
   return teile.length <= 1 ? (teile[0] ?? '') : `${teile.slice(0, -1).join(', ')} und ${teile[teile.length - 1]}`;
@@ -356,11 +388,13 @@ function freieTageText(tage: string[], was: 'ergänzt' | 'entfernt', kontext: st
   return `${zahl} ${was}: ${teile.join(', ')}`;
 }
 
+const EINGANG_SOLL_ZEILE = 'Eingang Soll des Eintrags geändert: ';
+const eingangSollText = (alt: string | null | undefined, neu: string | null | undefined) =>
+  `${EINGANG_SOLL_ZEILE}${datum(alt)} → ${datum(neu)}`;
+
 /** Texte zu Änderungen an einem Eintrag, die die Termine seines Laufs verschieben. */
 export function eintragAenderungen(alt: PlanDocument, neu: PlanDocument): string[] {
-  return (alt.eingangSoll ?? null) !== (neu.eingangSoll ?? null)
-    ? [`Eingang Soll des Eintrags geändert: ${datum(alt.eingangSoll)} → ${datum(neu.eingangSoll)}`]
-    : [];
+  return (alt.eingangSoll ?? null) !== (neu.eingangSoll ?? null) ? [eingangSollText(alt.eingangSoll, neu.eingangSoll)] : [];
 }
 
 /** Ein Plan eines Planverzeichnisses beim Wechsel der Ausgabe (siehe ausgabeVermerk). */

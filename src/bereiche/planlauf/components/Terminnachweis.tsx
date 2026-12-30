@@ -13,13 +13,20 @@
  * freie Tage) zählt zum Auftraggeber und steht in Karte, Excel und PDF als
  * Erklärung: als eigene Zeile über den Ausführungen mit der Seite
  * Auftraggeber (`kalenderLauf`, ein negativer Wert als Zeitgewinn) und
- * gegebenenfalls als Posten einer Ausführung im Block. Hinter dem Namen einer
+ * gegebenenfalls als Posten einer Ausführung im Block, darunter die Zeilen des
+ * Änderungsprotokolls dazu (`freieTageSeitBasis`). Hinter dem Namen einer
  * Person steht die Firma in Klammern (`personMitFirma`).
+ *
+ * Der Nachweis soll sich nachrechnen lassen: Welche Ausführungen Karte und PDF
+ * in der Vorgabe zeigen, sagt allein `postenGruppen`, wie eine gezählte und
+ * eine nicht gezählte Zeile aussieht, `postenTage`, was in der Tabelle der
+ * Ausführungen als Frist steht, `tabellenFrist`; der Grund einer Zuordnung von
+ * Hand steht unter den Posten (`zuordnungsText`).
  *
  * Dialoge merken sich nur Schlüssel bzw. IDs und lesen nach jedem Store-Update
  * frisch aus dem übergebenen Nachweis bzw. Lauf.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   AUSFUEHRUNGS_ART_LABEL,
   KALENDER_LAUF_TEXT,
@@ -30,7 +37,9 @@ import {
   type NachweisAusfuehrung,
   type NachweisPosten,
   type Terminnachweis,
+  type Verteilung,
 } from '../domain/nachweis';
+import { freieTageSeitBasis } from '../domain/protokoll';
 import { basisVerzugText, tageText } from '../domain/zaehlweise';
 import { basisplanFestlegen, eingangSollDesBasisplans } from '../domain/simulation';
 import {
@@ -48,7 +57,7 @@ import { EXPORT_STIL } from '../domain/export';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { DRUCK_LOGO, bildAlsDatenUrl, druckeHtml, html, logoImSeitenrand } from '../../../shared/print';
-import { formatDate, toISO, today } from '../../../shared/dates';
+import { formatDate, toISO, today, type ISODate } from '../../../shared/dates';
 import { dateiLaden, xlsxErzeugen, type Blatt, type Zelle } from '../../../shared/xlsx';
 import { Badge, Callout, Card, CardHeader, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
@@ -87,9 +96,85 @@ function seitenZusatz(p: NachweisPosten): string {
 const kalenderTage = (n: number, run: Pick<PlanRun, 'status'>) =>
   n < 0 ? `${tageText(-n)} gewonnen` : run.status === 'abgebrochen' ? `höchstens ${tageText(n)} bis zum Abbruch` : tageText(n);
 
+/**
+ * Welche freien Tage sich seit dem Basisplan geändert haben – eine Zeile je
+ * Änderung, wie das Änderungsprotokoll des Laufs sie festhielt. Steht in Karte,
+ * PDF und Excel unter „Kalender geändert“; ohne Protokollzeile leer.
+ */
+const kalenderZeilen = (run: PlanRun): string[] =>
+  freieTageSeitBasis(run).map((z) => `Geändert am ${formatDate(toISO(new Date(z.zeitpunkt)))} – ${z.text}`);
+
+/**
+ * Die Zeilen zu einem Posten „Kalender geändert“ im parallelen Block: nur, wenn
+ * der Lauf als Ganzes keine Zeile „Kalender geändert“ hat, unter der sie stehen.
+ */
+const kalenderZeilenAmPosten = (p: Pick<NachweisPosten, 'art'>, nw: Pick<Terminnachweis, 'kalenderLauf'>, run: PlanRun): string[] =>
+  p.art === 'kalender' && !nw.kalenderLauf ? kalenderZeilen(run) : [];
+
+/** Zuordnung von Hand mit ihrem Grund, in Karte und PDF: „Von Hand zugeordnet: Planer 2 AT – …“ (ältere ohne Grund). */
+const zuordnungsText = (v: Pick<Verteilung, 'seite' | 'tage' | 'grund'>): string =>
+  `Von Hand zugeordnet: ${v.seite ? SEITE_LABEL[v.seite] : 'Seite fehlt'} ${v.tage} ${AT}${v.grund?.trim() ? ` – ${v.grund.trim()}` : ''}`;
+
 /** Person einer Erinnerung mit Firma (siehe personMitFirma). */
 const erinnerungPerson = (er: Pick<Erinnerung, 'contactId' | 'kontaktName'>, kontakte: Contact[]) =>
   personMitFirma(er.kontaktName, er.contactId ? kontakte.find((c) => c.id === er.contactId) : undefined);
+
+/** Eine Ausführung mit ihren Posten. */
+interface PostenGruppe {
+  a: NachweisAusfuehrung;
+  posten: NachweisPosten[];
+}
+
+/**
+ * Posten je Ausführung, in der Reihenfolge der Ausführungen – für Karte, PDF
+ * und den Dialog davor. `gezaehlt`: die Ausführungen mit mindestens einem
+ * gezählten Posten, auch einem Zeitgewinn. Nur sie stehen in der Vorgabe; ihre
+ * gezählten Zeilen ergeben zusammen mit „Kalender geändert“ des Laufs genau
+ * Seiten + Seite fehlt − Zeitgewinn.
+ */
+function postenGruppen(nw: Terminnachweis): { gruppen: PostenGruppe[]; gezaehlt: PostenGruppe[] } {
+  const gruppen = nw.ausfuehrungen
+    .map((a) => ({ a, posten: nw.posten.filter((p) => p.schluessel === a.schluessel) }))
+    .filter((g) => g.posten.length > 0);
+  return { gruppen, gezaehlt: gruppen.filter((g) => g.posten.some((p) => p.gezaehlt > 0)) };
+}
+
+/** Kästchen im PDF-Dialog und Umschalter der Karte: was die Vorgabe weglässt (`postenGruppen`). */
+const OHNE_GEZAEHLTE_TEXT = 'Auch Ausführungen ohne gezählte Posten';
+
+/**
+ * Tage eines Postens in Karte und PDF: gezählte fett bzw. als Zeitgewinn grün,
+ * nicht gezählte durchgestrichen und mit dem Grund – Verzug hat der Puffer
+ * aufgefangen; ein Zeitgewinn im parallelen Block zählt nicht für sich, weil
+ * dort nur der Block als Ganzes früher oder später fertig wird.
+ */
+function postenTage(
+  p: NachweisPosten,
+  a: Pick<NachweisAusfuehrung, 'parallel'>,
+): { ton: 'gezaehlt' | 'frueher' | 'aufgefangen'; tage: string; zusatz: string } {
+  const gewinn = p.art === 'zeitgewinn' ? ' gewonnen' : '';
+  if (p.gezaehlt === 0) {
+    const zusatz = !gewinn ? ' (durch Puffer aufgefangen)' : a.parallel ? ' (im parallelen Block – nicht gezählt)' : ' (nicht gezählt)';
+    return { ton: 'aufgefangen', tage: tageText(p.tage) + gewinn, zusatz };
+  }
+  return {
+    ton: gewinn ? 'frueher' : 'gezaehlt',
+    tage: tageText(p.gezaehlt) + gewinn,
+    zusatz: p.gezaehlt === p.tage ? '' : gewinn ? ` (von ${p.tage})` : ` (von ${p.tage}, Rest durch Puffer aufgefangen)`,
+  };
+}
+
+/**
+ * Satz an der Stelle der Posten, wenn keiner gezählt ist. „Im Basisplan“ liegt
+ * der Lauf nur bei Gesamtverzug 0; ein abgebrochener hat keinen, und ohne
+ * Posten bleibt ein Verzug „Nicht erklärt“.
+ */
+function ohnePostenText(run: Pick<PlanRun, 'status'>, nw: Pick<Terminnachweis, 'gesamtverzug'>): string {
+  if (run.status === 'abgebrochen') return 'Kein Verzug bis zum Abbruch.';
+  if (nw.gesamtverzug === 0) return 'Kein Verzug – der Planlauf liegt im Basisplan.';
+  if (nw.gesamtverzug === null) return 'Kein gezählter Posten.';
+  return `Kein gezählter Posten – Verzug gegenüber Basis: ${basisVerzugText(nw.gesamtverzug)}.`;
+}
 
 /** Gezählte Tage einer Ausführung, die sich von Hand Seiten zuordnen lassen. */
 function kapazitaet(nw: Terminnachweis, schluessel: string): number {
@@ -124,12 +209,8 @@ export function TerminnachweisKarte({
   const [pdfDialog, setPdfDialog] = useState(false);
   const e = AT;
 
-  // Posten je Ausführung, in der Reihenfolge der Ausführungen
-  const gruppen = nw.ausfuehrungen
-    .map((a) => ({ a, posten: nw.posten.filter((p) => p.schluessel === a.schluessel) }))
-    .filter((g) => g.posten.length > 0);
-  const wichtig = gruppen.filter((g) => g.posten.some((p) => p.art !== 'zeitgewinn' && p.gezaehlt > 0));
-  const sichtbar = alle ? gruppen : wichtig;
+  const { gruppen, gezaehlt } = postenGruppen(nw);
+  const sichtbar = alle ? gruppen : gezaehlt;
   const nacharbeit = nw.ausfuehrungen.filter(
     (a) => a.antwortNacharbeit && (a.zustand === 'erledigt' || a.zustand === 'uebersprungen'),
   );
@@ -196,14 +277,14 @@ export function TerminnachweisKarte({
       <div className="pl-nachweis-abschnitt">
         <div className="row-between wrap" style={{ gap: 8 }}>
           <h4>Verzug je Ausführung</h4>
-          {gruppen.length > wichtig.length ? (
+          {gruppen.length > gezaehlt.length ? (
             <button type="button" className="pl-link" onClick={() => setAlle((a) => !a)}>
-              {alle ? 'Nur gezählten Verzug zeigen' : `Auch aufgefangene Posten und Zeitgewinne (${gruppen.length - wichtig.length})`}
+              {alle ? 'Nur Ausführungen mit gezählten Posten' : `${OHNE_GEZAEHLTE_TEXT} (${gruppen.length - gezaehlt.length})`}
             </button>
           ) : null}
         </div>
         {sichtbar.length === 0 && !nw.kalenderLauf ? (
-          <p className="small muted">Kein Verzug – der Planlauf liegt im Basisplan.</p>
+          <p className="small muted">{ohnePostenText(run, nw)}</p>
         ) : (
           <div>
             {nw.kalenderLauf ? (
@@ -218,6 +299,9 @@ export function TerminnachweisKarte({
                       <b>{kalenderTage(nw.kalenderLauf, run)}</b>
                     )}
                   </span>
+                  {kalenderZeilen(run).map((z, i) => (
+                    <span key={i}>{z}</span>
+                  ))}
                 </div>
                 <span className="pl-seiten">
                   {nw.kalenderLauf > 0 ? (
@@ -240,13 +324,23 @@ export function TerminnachweisKarte({
                       {offenAbzeichen(a) ? <Badge>{offenAbzeichen(a)}</Badge> : null}
                     </span>
                     {posten.map((p, i) => (
-                      <PostenZeile key={i} p={p} />
+                      <Fragment key={i}>
+                        <PostenZeile p={p} a={a} />
+                        {kalenderZeilenAmPosten(p, nw, run).map((z, k) => (
+                          <span key={k}>{z}</span>
+                        ))}
+                      </Fragment>
                     ))}
                     {a.ausloeser ? (
                       <span>
                         ausgelöst durch „{a.ausloeser.name}“{a.ausloeser.antwort ? ` (Antwort „${a.ausloeser.antwort}“)` : ''}
                       </span>
                     ) : null}
+                    {verteilt
+                      .filter((v) => v.hand)
+                      .map((v, i) => (
+                        <span key={i}>{zuordnungsText(v)}</span>
+                      ))}
                   </div>
                   <div className="stack" style={{ gap: 6, alignItems: 'flex-end' }}>
                     <span className="pl-seiten">
@@ -342,24 +436,23 @@ export function TerminnachweisKarte({
   );
 }
 
-function PostenZeile({ p }: { p: NachweisPosten }) {
-  const aufgefangen = p.art !== 'zeitgewinn' && p.gezaehlt < p.tage;
+function PostenZeile({ p, a }: { p: NachweisPosten; a: NachweisAusfuehrung }) {
+  const { ton, tage, zusatz } = postenTage(p, a);
   // Nennt der Text die Art schon („Nacharbeit nach …“), entfällt die Vorsilbe
   const label = POSTEN_ART_LABEL[p.art];
   return (
     <span>
       {p.text.startsWith(label) ? p.text : `${label}: ${p.text}`} –{' '}
-      {p.art === 'zeitgewinn' ? (
-        <span className="pl-frueher">{tageText(p.tage)} gewonnen</span>
-      ) : aufgefangen && p.gezaehlt === 0 ? (
-        <span className="pl-aufgefangen" title="durch Puffer aufgefangen bzw. nicht terminwirksam">
-          {tageText(p.tage)}
-        </span>
+      {ton === 'gezaehlt' ? (
+        <b>{tage}</b>
+      ) : ton === 'frueher' ? (
+        <span className="pl-frueher">{tage}</span>
       ) : (
-        <b>{tageText(p.gezaehlt)}</b>
+        <span className="pl-aufgefangen" title={p.art === 'zeitgewinn' ? undefined : 'durch Puffer aufgefangen bzw. nicht terminwirksam'}>
+          {tage}
+        </span>
       )}
-      {aufgefangen && p.gezaehlt > 0 ? ` (von ${p.tage}, Rest durch Puffer aufgefangen)` : ''}
-      {aufgefangen && p.gezaehlt === 0 ? ' (durch Puffer aufgefangen)' : ''}
+      {zusatz}
       {seitenZusatz(p)}
     </span>
   );
@@ -634,6 +727,31 @@ function BasisDialog({ run, nw, onClose }: { run: PlanRun; nw: Terminnachweis; o
 
 const fett = (wert: string): Zelle => ({ wert, stil: { fett: true } });
 const datum = (iso: string | null | undefined): Zelle => (iso ? { wert: iso, datum: true } : '');
+/** Text mit weiteren Zeilen darunter in derselben Zelle – ohne sie der schlichte Text. */
+const mitZeilen = (text: string, zeilen: string[]): Zelle =>
+  zeilen.length > 0 ? { wert: [text, ...zeilen].join('\n'), stil: { umbruch: true } } : text;
+
+/**
+ * Eingang, Frist und Frist laut Basisplan in der Tabelle „Ausführungen“ – für
+ * Excel und PDF gleich:
+ * * Der erste Schritt mit Eingang Soll hat keine Frist; sein Termin ist das
+ *   Eingang Soll („laut Eintrag“, wie im Planlauf „Eingang laut Eintrag“). Sein
+ *   Eingang ist nur der Beginn des Laufs, daran wird nichts gemessen – er
+ *   bleibt leer. Für die Basis gilt das, wenn auch der Basisplan mit einem
+ *   Eingang Soll festgelegt ist.
+ * * Nacharbeit und eingefügte Schritte stecken nicht im geplanten Ende: Die
+ *   Basis ist dort „–“ (ebenso ohne Basisplan).
+ */
+function tabellenFrist(
+  a: NachweisAusfuehrung,
+  run: Pick<PlanRun, 'basis' | 'start'>,
+): { eingang: ISODate | null; frist: number | string; basis: number | string } {
+  const basisplan = a.art === 'regel' ? run.basis : null;
+  const basisFrist = basisplan ? (a.basisFrist ?? '–') : '–';
+  if (!a.mitEingangSoll) return { eingang: a.eingang, frist: a.frist, basis: basisFrist };
+  const basisLautEintrag = basisplan !== null && eingangSollDesBasisplans(basisplan, run) !== null;
+  return { eingang: null, frist: 'laut Eintrag', basis: basisLautEintrag ? 'laut Eintrag' : basisFrist };
+}
 
 /** Die Blätter des Terminnachweises: Ausführungen, Verzug je Seite, Erinnerungen, Protokoll. */
 export function nachweisBlaetter(
@@ -675,27 +793,30 @@ export function nachweisBlaetter(
         'Ursache der Nacharbeit',
         'Terminwirksam',
       ],
-      ...nw.ausfuehrungen.map((a): Zelle[] => [
-        a.name,
-        a.roleName,
-        a.kontaktName,
-        a.seite ? SEITE_LABEL[a.seite] : 'Seite fehlt',
-        a.durchlauf,
-        AUSFUEHRUNGS_ART_LABEL[a.art],
-        ZUSTAND_LABEL[a.zustand],
-        datum(a.eingang),
-        a.eingangGeschaetzt ? 'ja' : '',
-        a.frist,
-        a.basisFrist ?? 'nicht im Basisplan',
-        datum(a.soll),
-        a.sollManuell ? (a.sollGrund ? `ja – ${a.sollGrund}` : 'ja') : '',
-        datum(a.ist),
-        a.dauer ?? '',
-        a.abweichung,
-        a.antwort ?? '',
-        a.nacharbeitSeite ? SEITE_LABEL[a.nacharbeitSeite] : '',
-        a.terminwirksam ? 'ja' : 'nein',
-      ]),
+      ...nw.ausfuehrungen.map((a): Zelle[] => {
+        const { eingang, frist, basis } = tabellenFrist(a, run);
+        return [
+          a.name,
+          a.roleName,
+          a.kontaktName,
+          a.seite ? SEITE_LABEL[a.seite] : 'Seite fehlt',
+          a.durchlauf,
+          AUSFUEHRUNGS_ART_LABEL[a.art],
+          ZUSTAND_LABEL[a.zustand],
+          datum(eingang),
+          eingang && a.eingangGeschaetzt ? 'ja' : '',
+          frist,
+          basis,
+          datum(a.soll),
+          a.sollManuell ? (a.sollGrund ? `ja – ${a.sollGrund}` : 'ja') : '',
+          datum(a.ist),
+          a.dauer ?? '',
+          a.abweichung,
+          a.antwort ?? '',
+          a.nacharbeitSeite ? SEITE_LABEL[a.nacharbeitSeite] : '',
+          a.terminwirksam ? 'ja' : 'nein',
+        ];
+      }),
     ],
   };
 
@@ -726,9 +847,12 @@ export function nachweisBlaetter(
               '',
               '',
               POSTEN_ART_LABEL.kalender,
-              run.status === 'abgebrochen' && nw.kalenderLauf > 0
-                ? `${KALENDER_LAUF_TEXT} – ${kalenderTage(nw.kalenderLauf, run)}`
-                : KALENDER_LAUF_TEXT,
+              mitZeilen(
+                run.status === 'abgebrochen' && nw.kalenderLauf > 0
+                  ? `${KALENDER_LAUF_TEXT} – ${kalenderTage(nw.kalenderLauf, run)}`
+                  : KALENDER_LAUF_TEXT,
+                kalenderZeilen(run),
+              ),
               nw.kalenderLauf,
               nw.kalenderLauf,
               nw.kalenderLauf > 0 ? SEITE_LABEL.auftraggeber : '',
@@ -739,7 +863,7 @@ export function nachweisBlaetter(
       ...nw.posten.map((p): Zelle[] => [
         ...nameVon(p.schluessel),
         POSTEN_ART_LABEL[p.art],
-        p.text,
+        mitZeilen(p.text, kalenderZeilenAmPosten(p, nw, run)),
         p.art === 'zeitgewinn' ? -p.tage : p.tage,
         p.art === 'zeitgewinn' ? -p.gezaehlt : p.gezaehlt,
         p.seite ? SEITE_LABEL[p.seite] : p.art === 'zeitgewinn' ? '' : 'Seite fehlt',
@@ -837,15 +961,12 @@ function NachweisPdfDialog({
   nw: Terminnachweis;
   kontakte: Contact[];
   dateiname: string;
-  /** Aufgefangene Posten und Zeitgewinne – vorgewählt, wenn sie in der Karte aufgeklappt sind. */
+  /** Ausführungen ohne gezählte Posten – vorgewählt, wenn sie in der Karte aufgeklappt sind. */
   alleVorgabe: boolean;
   onClose: () => void;
 }) {
   const toast = useToast();
-  const gruppen = nw.ausfuehrungen.filter((a) => nw.posten.some((p) => p.schluessel === a.schluessel));
-  const wichtig = gruppen.filter((a) =>
-    nw.posten.some((p) => p.schluessel === a.schluessel && p.art !== 'zeitgewinn' && p.gezaehlt > 0),
-  );
+  const { gruppen, gezaehlt } = postenGruppen(nw);
   const anzahl: Partial<Record<NachweisKapitel, number>> = {
     nacharbeit: nacharbeitVon(nw).length,
     ausfuehrungen: nw.ausfuehrungen.length,
@@ -927,11 +1048,11 @@ function NachweisPdfDialog({
                   </span>
                 </span>
               </label>
-              {k.id === 'verzug' && wahl.has('verzug') && gruppen.length > wichtig.length ? (
+              {k.id === 'verzug' && wahl.has('verzug') && gruppen.length > gezaehlt.length ? (
                 <label className="list-row clickable" style={{ cursor: 'pointer', paddingLeft: 46 }}>
                   <input type="checkbox" checked={alle} onChange={() => setAlle((a) => !a)} style={haken} />
                   <span className="small" style={{ flex: 1, minWidth: 0 }}>
-                    Auch aufgefangene Posten und Zeitgewinne ({gruppen.length - wichtig.length})
+                    {OHNE_GEZAEHLTE_TEXT} ({gruppen.length - gezaehlt.length})
                   </span>
                 </label>
               ) : null}
@@ -964,7 +1085,7 @@ export const NACHWEIS_STIL = `${EXPORT_STIL}
   .posten { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5mm 5mm; padding: 2.5mm 0;
     border-bottom: 1px solid rgba(0,0,0,.08); break-inside: avoid; page-break-inside: avoid; }
   .posten:last-child { border-bottom: none; }
-  .posten-text { display: flex; flex-direction: column; gap: .8mm; color: #3a3a3c; }
+  .posten-text { display: flex; flex-direction: column; gap: .8mm; min-width: 0; overflow-wrap: anywhere; color: #3a3a3c; }
   .posten-text .name { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5mm; color: #1d1d1f; }
   .seiten { display: flex; flex-wrap: wrap; gap: 1.2mm; justify-content: flex-end; align-items: flex-start; }
   .aufgefangen { color: #8e8e93; text-decoration: line-through; }
@@ -981,20 +1102,16 @@ export const NACHWEIS_STIL = `${EXPORT_STIL}
 
 const badgeHtml = (text: string, ton = '') => `<span class="badge ${ton}">${html(text)}</span>`;
 const datumHtml = (iso: string | null | undefined) => (iso ? formatDate(iso) : '–');
+/** Weitere Textzeilen unter einem Posten, maskiert. */
+const zeilenHtml = (zeilen: string[]) => zeilen.map((z) => `<span>${html(z)}</span>`).join('');
 
 /** Eine Posten-Zeile wie `PostenZeile` in der Karte. */
-function postenHtml(p: NachweisPosten): string {
-  const aufgefangen = p.art !== 'zeitgewinn' && p.gezaehlt < p.tage;
+function postenHtml(p: NachweisPosten, a: NachweisAusfuehrung): string {
+  const { ton, tage, zusatz } = postenTage(p, a);
   const label = POSTEN_ART_LABEL[p.art];
-  const tage =
-    p.art === 'zeitgewinn'
-      ? `<span class="frueher">${html(tageText(p.tage))} gewonnen</span>`
-      : aufgefangen && p.gezaehlt === 0
-        ? `<span class="aufgefangen">${html(tageText(p.tage))}</span>`
-        : `<b>${html(tageText(p.gezaehlt))}</b>`;
-  return `<span>${html(p.text.startsWith(label) ? p.text : `${label}: ${p.text}`)} – ${tage}${
-    aufgefangen && p.gezaehlt > 0 ? html(` (von ${p.tage}, Rest durch Puffer aufgefangen)`) : ''
-  }${aufgefangen && p.gezaehlt === 0 ? ' (durch Puffer aufgefangen)' : ''}${html(seitenZusatz(p))}</span>`;
+  return `<span>${html(p.text.startsWith(label) ? p.text : `${label}: ${p.text}`)} – ${
+    ton === 'gezaehlt' ? `<b>${html(tage)}</b>` : `<span class="${ton}">${html(tage)}</span>`
+  }${html(zusatz + seitenZusatz(p))}</span>`;
 }
 
 /**
@@ -1002,7 +1119,7 @@ function postenHtml(p: NachweisPosten): string {
  * (Kennzahlen, Verzug je Ausführung, Ursache der Nacharbeit, Basisplan),
  * darunter die Tabellen der Excel-Fassung (Ausführungen, Erinnerungen,
  * Protokoll). `kapitel`: die gewählten (ohne Angabe alle); `alle`: auch
- * aufgefangene Posten und Zeitgewinne; `logo`: Logo oben rechts auf jeder
+ * Ausführungen ohne gezählte Posten; `logo`: Logo oben rechts auf jeder
  * Seite als `data:`-Adresse (`bildAlsDatenUrl(DRUCK_LOGO)`); `kontakte`: die
  * des Projekts, für die Firma hinter dem Namen in den Erinnerungen.
  */
@@ -1057,10 +1174,8 @@ export function nachweisHtml(
   }`;
 
   // Verzug je Ausführung – dieselbe Auswahl wie in der Karte
-  const gruppen = nw.ausfuehrungen
-    .map((a) => ({ a, posten: nw.posten.filter((p) => p.schluessel === a.schluessel) }))
-    .filter((g) => g.posten.length > 0);
-  const sichtbar = alle ? gruppen : gruppen.filter((g) => g.posten.some((p) => p.art !== 'zeitgewinn' && p.gezaehlt > 0));
+  const { gruppen, gezaehlt } = postenGruppen(nw);
+  const sichtbar = alle ? gruppen : gezaehlt;
   // „Kalender geändert“ für den Lauf als Ganzes – keiner Ausführung zugeordnet, beim Auftraggeber (weniger Tage: gewonnen)
   const kalenderZeile = nw.kalenderLauf
     ? `<div class="posten"><div class="posten-text"><strong>${html(POSTEN_ART_LABEL.kalender)}</strong><span>${html(
@@ -1069,18 +1184,18 @@ export function nachweisHtml(
         nw.kalenderLauf < 0
           ? `<span class="frueher">${html(kalenderTage(nw.kalenderLauf, run))}</span>`
           : `<b>${html(kalenderTage(nw.kalenderLauf, run))}</b>`
-      }</span></div><div class="seiten">${
+      }</span>${zeilenHtml(kalenderZeilen(run))}</div><div class="seiten">${
         nw.kalenderLauf > 0 ? badgeHtml(`${SEITE_LABEL.auftraggeber} ${nw.kalenderLauf} ${e}`) : ''
       }</div></div>`
     : '';
   const verzug =
     sichtbar.length === 0 && !kalenderZeile
-      ? '<p class="grau">Kein Verzug – der Planlauf liegt im Basisplan.</p>'
+      ? `<p class="grau">${html(ohnePostenText(run, nw))}</p>`
       : kalenderZeile +
         sichtbar
           .map(({ a, posten }) => {
-            const seiten = nw.verteilung
-              .filter((v) => v.schluessel === a.schluessel)
+            const verteilt = nw.verteilung.filter((v) => v.schluessel === a.schluessel);
+            const seiten = verteilt
               .map((v) =>
                 v.seite
                   ? badgeHtml(`${SEITE_LABEL[v.seite]} ${v.tage} ${e}${v.hand ? ' · von Hand' : ''}`, v.hand ? 'blue' : '')
@@ -1091,12 +1206,13 @@ export function nachweisHtml(
               <span class="name"><strong>${html(ausfuehrungsName(a))}</strong>${
                 a.art !== 'regel' ? badgeHtml(AUSFUEHRUNGS_ART_LABEL[a.art], a.art === 'nacharbeit' ? 'purple' : 'orange') : ''
               }${offenAbzeichen(a) ? badgeHtml(offenAbzeichen(a)) : ''}</span>
-              ${posten.map((p) => postenHtml(p)).join('')}
+              ${posten.map((p) => postenHtml(p, a) + zeilenHtml(kalenderZeilenAmPosten(p, nw, run))).join('')}
               ${
                 a.ausloeser
                   ? `<span>ausgelöst durch „${html(a.ausloeser.name)}“${a.ausloeser.antwort ? ` (Antwort „${html(a.ausloeser.antwort)}“)` : ''}</span>`
                   : ''
               }
+              ${zeilenHtml(verteilt.filter((v) => v.hand).map(zuordnungsText))}
             </div><div class="seiten">${seiten}</div></div>`;
           })
           .join('');
@@ -1129,18 +1245,19 @@ export function nachweisHtml(
     <th>Schritt</th><th title="Durchlauf">Dl.</th><th>Art</th><th>Zustand</th><th>Funktion</th><th>Person</th><th>Seite</th>
     <th>Eingang</th><th>Frist (${e})</th><th>Basis (${e})</th><th>Soll</th><th>Ist bzw. voraussichtlich</th>
     <th>Dauer (${e})</th><th>Abweichung (${e})</th><th>Antwort</th></tr></thead><tbody>${nw.ausfuehrungen
-    .map(
-      (a) => `<tr${a.zustand === 'prognose' ? ' class="prognose"' : ''}>
+    .map((a) => {
+      const { eingang, frist, basis: basisFrist } = tabellenFrist(a, run);
+      return `<tr${a.zustand === 'prognose' ? ' class="prognose"' : ''}>
         <td class="schritt">${html(a.name)}</td><td class="zahl">${a.durchlauf}</td><td>${html(AUSFUEHRUNGS_ART_LABEL[a.art])}</td>
         <td>${html(ZUSTAND_LABEL[a.zustand])}</td><td>${html(a.roleName)}</td><td class="person">${html(a.kontaktName || '–')}</td>
         <td>${a.seite ? html(SEITE_LABEL[a.seite]) : badgeHtml('Seite fehlt', 'gelb')}</td>
-        <td class="zahl">${datumHtml(a.eingang)}${a.eingangGeschaetzt ? ' <span class="grau">(geschätzt)</span>' : ''}</td>
-        <td class="zahl">${a.frist}</td><td class="zahl">${a.basisFrist ?? '–'}</td>
+        <td class="zahl">${datumHtml(eingang)}${eingang && a.eingangGeschaetzt ? ' <span class="grau">(geschätzt)</span>' : ''}</td>
+        <td class="zahl">${html(frist)}</td><td class="zahl">${html(basisFrist)}</td>
         <td class="zahl">${datumHtml(a.soll)}${a.sollManuell ? ' <span class="grau">(von Hand)</span>' : ''}</td>
         <td class="zahl">${datumHtml(a.ist)}</td><td class="zahl">${a.dauer ?? '–'}</td>
         <td class="zahl${a.abweichung > 0 ? ' ueberfaellig' : a.abweichung < 0 ? ' erledigt' : ''}">${a.abweichung}</td>
-        <td>${html(a.antwort ?? '')}</td></tr>`,
-    )
+        <td>${html(a.antwort ?? '')}</td></tr>`;
+    })
     .join('')}</tbody></table>`;
 
   const erinnerungenListe = erinnerungenVon(run);
@@ -1176,7 +1293,7 @@ export function nachweisHtml(
       ? 'beim Abbruch offene Schritte stehen mit dem Abbruchtag'
       : 'Termine künftiger Schritte sind voraussichtlich (grau)'
   }.${
-    alle || !mit('verzug') ? '' : ' Verzug je Ausführung ohne durch Puffer aufgefangene Posten und Zeitgewinne.'
+    sichtbar.length === gruppen.length || !mit('verzug') ? '' : ' Unter „Verzug je Ausführung“ stehen nur Ausführungen mit gezählten Posten.'
   }</p>`;
 
   return [
