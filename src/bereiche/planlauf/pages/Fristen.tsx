@@ -25,6 +25,8 @@
  * „Soll-Termin“ gekennzeichnet. Einzeln: „Erinnern“ – nicht an die eigene Person;
  * an einem eigenen Versandschritt „Versandmail …“
  * (mailRegeln.eigenerVersandschritt). Der Haken erledigt den Schritt.
+ * Ist der Rahmen für die Tabelle zu schmal, werden die Zeilen zu Karten
+ * (`.pl-listenrahmen` in components/auswahl.css) – Knöpfe und Haken bleiben im Bild.
  * Gliederung, Filter und Auswahl sind Zustand der Ansicht, nicht der Adresse.
  * Wer einen Planlauf öffnet und zurückkommt („Zurück“ im Planlauf, Zurück des
  * Browsers), findet Statusfilter, Gliederung, Filter, Suche, Auswahl und die
@@ -48,7 +50,7 @@ import { SEITE_LABEL, type Contact, type PlanDocument, type PlanRun, type Projec
 import type { FristFilter, Route } from '../lib/router';
 import { LISTE, useGemerkt, useWiederhergestellt } from '../lib/listenZustand';
 import { useStore } from '../store/store';
-import { AmpelBadge, AmpelPunkt } from '../components/common';
+import { AmpelBadge, AmpelPunkt, CodierungText } from '../components/common';
 import { Callout, Card, CardHeader, EmptyState, Field, Modal, Search, Segmented, Select, TextInput, beiEnter } from '../../../shared/ui';
 import { useToast } from '../../../shared/toast';
 import { EmailDialog } from '../components/EmailDialog';
@@ -463,7 +465,11 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
               type="button"
               className="btn btn-sm btn-outline"
               title="Ein Soll-Termin von Hand für alle gewählten Schritte"
-              onClick={() => setSollWahl(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })))}
+              onClick={(e) => {
+                // Auch hier hebt sich die Auswahl danach auf – der Fokus bleibt wie oben in der Liste
+                fokusInListeHalten(e.currentTarget, '.pll-leiste .btn, .pll-wahl input');
+                setSollWahl(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })));
+              }}
             >
               <Icon name="kalender" size={13} /> Soll vorgeben …
             </button>
@@ -496,21 +502,25 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
             <EmptyState icon="check" {...statusLeer[filter as Exclude<FristFilter, 'alle'>]} />
           )
         ) : (
-          <div className="table-scroll">
+          <div className="table-scroll pl-listenrahmen">
             <table className="table table-stack pl-fristen">
               <thead>
                 <tr>
                   <th className="pll-wahl">
-                    <input
-                      type="checkbox"
-                      checked={alleGewaehlt}
-                      title={alleGewaehlt ? 'Auswahl aufheben' : 'Alle angezeigten Schritte auswählen'}
-                      aria-label="Alle angezeigten Schritte auswählen"
-                      ref={(el) => {
-                        if (el) el.indeterminate = gewaehlt.length > 0 && !alleGewaehlt;
-                      }}
-                      onChange={() => auswahlAendern([...sichtbar], !alleGewaehlt)}
-                    />
+                    {/* Der Text steht nur in der Kartenform (auswahl.css) – dort ist dies die einzige Überschrift */}
+                    <label className="pll-alle">
+                      <input
+                        type="checkbox"
+                        checked={alleGewaehlt}
+                        title={alleGewaehlt ? 'Auswahl aufheben' : 'Alle angezeigten Schritte auswählen'}
+                        aria-label="Alle angezeigten Schritte auswählen"
+                        ref={(el) => {
+                          if (el) el.indeterminate = gewaehlt.length > 0 && !alleGewaehlt;
+                        }}
+                        onChange={() => auswahlAendern([...sichtbar], !alleGewaehlt)}
+                      />
+                      <span className="pll-alle-text">Alle angezeigten Schritte auswählen</span>
+                    </label>
                   </th>
                   <th className="col-optional" style={{ width: 22 }} />
                   <th>Schritt / Planlauf</th>
@@ -571,7 +581,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
                             </span>
                           ) : null}
                           <div className="small tertiary">
-                            {z.doc ? `${z.doc.nummer} · ${z.doc.titel}` : z.run.name}
+                            <CodierungText text={z.doc ? `${z.doc.nummer} · ${z.doc.titel}` : z.run.name} />
                             {gliederung !== 'projekt' ? ` · ${z.project.nummer || z.project.name}` : ''}
                           </div>
                         </td>
@@ -671,6 +681,9 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
   );
 }
 
+/** Warum ein Termin vor heute noch nicht übernommen wird – als Meldung und am gesperrten Knopf. */
+const BESTAETIGUNG_FEHLT = 'Bitte den Soll-Termin in der Vergangenheit bestätigen.';
+
 const schritteText = (n: number, dativ = false) => `${n} ${n === 1 ? 'Schritt' : dativ ? 'Schritten' : 'Schritte'}`;
 
 /**
@@ -680,9 +693,10 @@ const schritteText = (n: number, dativ = false) => `${n} ${n === 1 ? 'Schritt' :
  * und ohne Frage nach der Seite – den Verzug ordnet man im Terminnachweis zu.
  *
  * Neben dem Datumsfeld steht der Wochentag, darunter, was am Termin auffällt
- * (SollHinweise: vor heute, vor dem Eingang, kein Arbeitstag) – gespeichert wird
- * trotzdem, einen Termin vor heute aber erst nach dem Kästchen „Soll-Termin in
- * der Vergangenheit bestätigen“. Trägt einer der gewählten Schritte schon ein
+ * (SollHinweise: vor heute, mehr als ein Jahr in der Zukunft, vor dem Eingang, kein
+ * Arbeitstag) – gespeichert wird trotzdem, einen Termin vor heute aber erst nach dem
+ * Kästchen „Soll-Termin in der Vergangenheit bestätigen“; bis dahin nennt der
+ * gesperrte Knopf den Grund. Trägt einer der gewählten Schritte schon ein
  * Soll von Hand, bietet der Dialog als zweite Möglichkeit, es zurückzunehmen
  * (`schritteSollZuruecknehmen`) – dann wird dort wieder nach der Frist gerechnet.
  */
@@ -739,7 +753,7 @@ function SollVorgebenDialog({
         return;
       }
       if (unbestaetigt) {
-        toast('Bitte den Soll-Termin in der Vergangenheit bestätigen.');
+        toast(BESTAETIGUNG_FEHLT);
         return;
       }
       const n = schritteSollVorgeben(schritte, datum, grund);
@@ -761,7 +775,14 @@ function SollVorgebenDialog({
           <button type="button" className="btn" onClick={onClose}>
             Abbrechen
           </button>
-          <button type="button" className="btn btn-primary" disabled={unbestaetigt} onClick={uebernehmen}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={unbestaetigt}
+            title={unbestaetigt ? BESTAETIGUNG_FEHLT : undefined}
+            aria-describedby={unbestaetigt ? 'soll-bestaetigen' : undefined}
+            onClick={uebernehmen}
+          >
             {zuruecknehmen ? 'Zurücknehmen' : 'Übernehmen'}
           </button>
         </>
@@ -815,7 +836,7 @@ function SollVorgebenDialog({
             </Field>
             <SollHinweise texte={hinweise.texte} />
             {hinweise.vorHeute ? (
-              <label className="checkbox">
+              <label className="checkbox" id="soll-bestaetigen">
                 <input
                   type="checkbox"
                   checked={bestaetigt === datum}

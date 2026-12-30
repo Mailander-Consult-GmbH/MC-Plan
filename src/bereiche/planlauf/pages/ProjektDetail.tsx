@@ -9,6 +9,7 @@ import { PflichtenheftSeite } from './projekt/pflichtenheft/Pflichtenheft';
 import { Plaene } from './projekt/Plaene';
 import { Uebersicht } from './projekt/Uebersicht';
 import { Workflows } from './Workflows';
+import '../components/planlauf.css';
 
 const TABS: { id: ProjektTab; label: string }[] = [
   { id: 'uebersicht', label: 'Planläufe' },
@@ -36,7 +37,12 @@ export function ProjektDetail({
   return (
     <div className="stack">
       <ArchivHinweis bereich="planlauf" lokaleId={project.id} />
-      <Reiter wahl={tab} onWahl={gotoTab} optionen={TABS.map((t) => ({ wert: t.id, label: t.label }))} />
+      <Reiter
+        className="pl-projektreiter"
+        wahl={tab}
+        onWahl={gotoTab}
+        optionen={TABS.map((t) => ({ wert: t.id, label: t.label }))}
+      />
 
       {tab === 'uebersicht' ? <Uebersicht project={project} gotoTab={gotoTab} oeffneLauf={oeffneLauf} /> : null}
       {tab === 'plaene' ? <Plaene project={project} oeffneLauf={oeffneLauf} /> : null}

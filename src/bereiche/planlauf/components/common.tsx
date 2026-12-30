@@ -1,5 +1,5 @@
 /** Fachliche Anzeige-Bausteine, die in mehreren Ansichten gebraucht werden. */
-import type { CSSProperties, ReactNode } from 'react';
+import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { AMPEL_LABEL, type Ampel } from '../domain/engine';
 import {
   DOCUMENT_KIND_LABEL,
@@ -35,6 +35,25 @@ export function AngekuendigtBadge() {
 
 export function AmpelPunkt({ ampel }: { ampel: Ampel }) {
   return <span className={`dot ${AMPEL_TON[ampel] || ''}`} title={AMPEL_LABEL[ampel]} />;
+}
+
+/**
+ * Text mit der Codierung eines Eintrags („…_AP_EuC_KIB_… · Titel“) und Umbruchstellen
+ * hinter den Unterstrichen, mit denen die Plancodierung ihre Teile verbindet: Ohne sie
+ * macht eine lange Codierung ihre Spalte so breit, dass „Erinnern“ und der Haken am Ende
+ * der Zeile aus dem Bild rücken (Fristenliste, „Meine To-Dos“).
+ */
+export function CodierungText({ text }: { text: string }) {
+  return text.split('_').map((teil, i) =>
+    i === 0 ? (
+      teil
+    ) : (
+      <Fragment key={i}>
+        _<wbr />
+        {teil}
+      </Fragment>
+    ),
+  );
 }
 
 const RUN_STATUS_TON: Record<RunStatus, '' | 'green' | 'orange' | 'red' | 'blue'> = {

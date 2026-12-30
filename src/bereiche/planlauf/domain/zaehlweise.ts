@@ -99,6 +99,8 @@ export interface SollAuffaelligkeit {
   vorHeute: boolean;
   /** Arbeitstage des Projekts vom Termin bis heute, wie `verzugBisHeute` sie danach zählt (0, wenn er nicht vor heute liegt). */
   verzug: number;
+  /** Der Termin liegt mehr als ein Jahr nach heute – meist ein Zahlendreher (2072 statt 2027), der Schritt würde nie fällig. */
+  weitVoraus: boolean;
   /** Der Termin liegt vor dem Eingang des Schritts. */
   vorEingang: boolean;
   /** Der Termin ist kein Arbeitstag des Projekts: Wochenende oder freier Tag. */
@@ -115,6 +117,8 @@ export function sollAuffaelligkeit(
   return {
     vorHeute: datum < heute,
     verzug: verzugBisHeute({ sollDatum: datum }, rahmen, heute),
+    // Derselbe Tag im nächsten Jahr; als ISO-Text verglichen, passt das auch für den 29.02.
+    weitVoraus: datum > `${Number(heute.slice(0, 4)) + 1}${heute.slice(4)}`,
     vorEingang: Boolean(eingang && datum < eingang),
     keinArbeitstag: !istArbeitstag(datum, rahmen.feiertage),
   };

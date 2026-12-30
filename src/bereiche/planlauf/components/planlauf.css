@@ -6,6 +6,12 @@
  * „E-Mail senden“ und der Erledigt-Haken. Klassen mit Präfix pl-, nur Design-Tokens.
  */
 
+/* Reiter des Projekts (pages/ProjektDetail.tsx): Schmal brechen die sechs um wie die Reiter der Arten
+   (.gem-artreiter), statt in einer Zeile zu rollen (.tabs) – der gewählte ist so auch gleich nach dem Laden zu sehen */
+@media (max-width: 860px) {
+  .tabs.pl-projektreiter { flex-wrap: wrap; overflow-x: visible; }
+}
+
 /* Kennzahlen im Kopf: Fortschritt, Ende, Verzug */
 .pl-kennzahlen {
   display: grid;
