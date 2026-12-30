@@ -432,7 +432,7 @@
       "iteration": 1,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "geprueft",
+      "status": "uebernommen",
       "titel": "Gewerk ausgeschrieben eingetippt („Oberleitung“ statt „OLA“): KaPlan nimmt es stumm an – der Planlauf findet dann keine Funktionen",
       "ansicht": "Projekt · Planliste · Dialog „Neuer Eintrag“, Feld „Gewerk“",
       "art": "bedienung",
@@ -471,7 +471,62 @@
         "was": "umsetzen",
         "grund": "Ein ausgeschrieben getipptes Gewerk führt still zu Planläufen ohne Zuständige; ein Hinweis im Eintragsdialog fängt das ab. Zusammen mit F-0012.",
         "am": "2026-12-29T22:58:02.853Z"
-      }
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0008",
+        "iteration": 1,
+        "begonnenAm": "2026-12-30T00:39:24.976Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0012"
+        ],
+        "zusammenfassung": "Wer im Dialog „Neuer Eintrag“ ein Gewerk einträgt, das das Projekt nicht führt (etwa „Oberleitung“ statt „OLA“), sieht das jetzt schon beim Eintragen unter dem Feld: „Das Projekt kennt kein Gewerk „Oberleitung“ – vorhanden: EEA, KIB, …“ samt der Folge, dass die Schritte ohne Person bleiben, soweit keine übergreifende Funktion besetzt ist. Derselbe Hinweis steht im Planpaket (dort ohne die Folge – sein Gewerk ordnet nur) und in der Sammelaktion „Gewerk/Planungsphase …“; er sperrt nichts, ein neues Gewerk lässt sich weiter eintragen. Außerdem bleibt mit „Weiteren Eintrag anlegen“ jetzt auch „Eingang Soll“ für den nächsten Plan der Lieferung stehen.",
+        "commits": [
+          "d430175",
+          "75d1cea"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/GewerkFeld.tsx",
+          "src/bereiche/planlauf/components/PaketDialog.tsx",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/domain/engine.ts",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Geprüft: typecheck und build laufen durch. Im Browser (Chromium, Skripte t01–t08 mit Ausgaben *.out und Bildern in agenten/.arbeit/001/prog-F-0008/): Ablauf des Befunds im neuen Projekt (t01: „Oberleitung“ → Hinweis, „OLA“/„ola“/„Kib“ ohne Hinweis, Leerzeichen, langes Wort bricht um, Anlegen bleibt möglich, Eintrag wieder öffnen zeigt den Hinweis sofort, Berichtigen auf „ola“ speichert „OLA“); F-0012 (t02: Eingang Soll bleibt über mehrere Einträge, lässt sich überschreiben und leeren, „Datum der Ausgabe“ eines Verzeichnisses wird weiter geleert, mitlaufender Plan, ohne Haken schließt der Dialog, ein frisch geöffneter Dialog ist leer; erster Schritt des zweiten Plans Soll 11.01.2027 statt ab Start); Paketdialog und Sammelaktion im Demoprojekt (t03, t06: auch geöffnet mit gemeinsamem unbekanntem Gewerk); alle vier Darstellungen für alle drei Stellen, dazu 400 px dunkel (t04, t05: kein Querrollen, Farbe aus --orange-text, keine Fehler in der Konsole; Bilder d-*.jpg, e-*.jpg, Übersichten m-*.jpg); Tastatur (Tab) und Mausklick unter das Feld (t06, t07); Projekt ohne Gewerke am für sich gezeichneten Baustein (t08). Das Vorher-Bild agenten/.arbeit/001/bilder/F-0008-vorher.jpg lag vor und passt. Nicht geprüft: Firefox und Safari (die Vorschlagsliste eines datalist sieht dort anders aus), ein echter Bildschirmleser (role=status und aria-describedby sind gesetzt, die Ansage selbst nicht gehört), Baubetriebsplanung und Projektsteuerung (src/shared/ und src/gemeinsam/ sind unverändert). Was dem Gutachter auffallen sollte: (1) Wann der Hinweis erscheint: Ein vorhandener Wert zeigt ihn sofort; beim Tippen erst, wenn die Eingabe 700 ms ruht, und er bleibt dann stehen, bis das Feld ein Gewerk des Projekts nennt oder leer ist. Sofort bei jedem Tastendruck blitzte er bei jedem von Hand getippten Gewerk auf („K“, „KI“ vor „KIB“). Eine erste Fassung zeigte ihn stattdessen beim Verlassen des Felds – nachgemessen (t07) ging dann der Mausklick auf ein Feld darunter daneben (der Hinweis verschiebt den Inhalt, der Fokus landete auf dem Dialog); deshalb hängt er nicht am Verlassen. Folgen: Wer langsam tippt, sieht den Hinweis kurz bei „K“; wer ein unbekanntes Gewerk tippt und binnen 0,7 s „Anlegen und Planlauf starten“ klickt, legt an, ohne ihn gesehen zu haben (mit „Weiteren Eintrag anlegen“ steht er danach am nächsten Eintrag). Erscheint der Hinweis nach einem Klick in ein Feld darunter, rückt dieses Feld mit dem Fokus nach unten. (2) Wortlaut weicht vom Vorschlag des Prüfers ab: „… die Schritte bleiben ohne Person“ stimmte nicht, wo eine übergreifende Funktion besetzt ist (zustaendigeRolle) – daher „… soweit keine übergreifende Funktion besetzt ist“. Im Paketdialog steht nur der erste Satz, weil das Gewerk eines Planpakets keine Zuständigkeit bestimmt (Prop ordnetNur). (3) Hilfszeile nur im Eintragsdialog geändert: „Aus der Auswahl – ein neues Gewerk braucht eigene Funktionen“ (Vorschlag des Testers). Den Vorschlag des Prüfers („eine freie Eingabe legt ein neues an“) habe ich nicht genommen: Eine freie Eingabe kommt nicht in die Gewerkeliste, sie steht nur am Eintrag. Paketdialog („Auswahl oder freie Eingabe“) und Sammelaktion („Leer lassen = unverändert“) behalten ihre Hilfszeile; unter dem Hinweis steht sie weiter (Field zeichnet sie nach dem Feld). (4) Der Hinweis nennt alle Gewerke des Projekts ungekürzt; in der schmalen Spalte des breiten Eintragsdialogs (213 px) sind das mit neun Gewerken sieben Zeilen, bei 400 px vier. (5) „Unbekannt“ heißt: weder in der Gewerkeliste (Einstellungen) noch an einer Funktion des Projekts (gewerkeFuerProjekt). Ein Gewerk der Gewerkeliste, für das das Projekt keine Funktion führt, bekommt keinen Hinweis – das zeigt wie bisher die Karte „Lücken der Zuständigkeit“. Die Kurzmeldung nach dem Anlegen („… Schritte noch ohne Person.“) ist unverändert. (6) F-0012: geändert ist eine Stelle in fertig(), dazu Tooltip und Kommentar. Den zweiten Vorschlag des Testers (Hilfetext „Leer: Der erste Schritt rechnet ab dem Start …“) habe ich nicht umgesetzt – der Hilfetext am Feld ist schon sechs Zeilen lang. Das stehen gebliebene Datum gilt auch für einen mitlaufenden Plan (dort nur beim Herauslösen, die Hilfszeile sagt es) und belegt „Neuer Index …“ für eine schon vorhandene Codierung vor – wie bisher „aus dem Dialog“. (7) Der Planlisten-Import ist unverändert (er prüft das Gewerk je Zeile weiter mit eigenem Text). (8) Vorschlag zu CLAUDE.md: agenten/.arbeit/001/claude-md-F-0008.diff (ein Absatz zum Baustein GewerkFeld und gewerkNichtInListe; mit den Vorschlägen F-0003 und F-0014 zusammen anwendbar). Zu F-0012 nichts – CLAUDE.md beschreibt „Weiteren Eintrag anlegen“ nicht. (9) Der Funktions-Commit wurde vor der Ablieferung einmal ergänzt (ein Kommentar), ebenso der Doku-Commit (Zeilenumbruch) – es gelten die genannten Hashes. Nebenbei gesehen, nicht Teil des Pakets: Die Beschriftungen von Field sind nicht mit ihrem Eingabefeld verknüpft (kein for/id) – getByLabel findet die Felder der Dialoge nicht; im breiten Eintragsdialog überdeckt die Kurzmeldung unten kurz den Knopf „Abbrechen“.",
+        "geliefertAm": "2026-12-30T01:01:52.280Z",
+        "zusammengefuehrt": "bcf129b",
+        "claudeMd": "agenten/stand/claude-md/F-0008.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 2.1,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer in der Planliste ein Gewerk eintippt, das das Projekt nicht kennt (etwa „Oberleitung“ statt „OLA“), sieht das jetzt unter dem Feld – mit den vorhandenen Gewerken und der Folge, dass Schritte ohne Person bleiben; der Hinweis steht im Eintrag (neu und beim Bearbeiten), im Planpaket und in „Gewerk/Planungsphase …“, sperrt nichts und erscheint bei „ola“ oder „Kib“ nicht. Außerdem bleibt mit „Weiteren Eintrag anlegen“ jetzt auch „Eingang Soll“ für den nächsten Plan der Lieferung stehen. Ich habe beides selbst nachgestellt (neues Projekt und Demoprojekt, auch am fertigen Build), die Aussage zu den übergreifenden Funktionen nachgerechnet und alle drei Stellen in hell, dunkel, 400 px und mit eingeklappter Seitenleiste angesehen; Typprüfung, Build und Dokumentation stimmen. Gestört hat mich, dass der Hinweis erst 0,7 Sekunden nach dem letzten Tastendruck kommt: Wer sofort „Anlegen“ klickt, sieht ihn nicht, und in den beiden kleinen Dialogen rückt der Dialog in dem Augenblick um 30 bis 45 Pixel – ein Klick auf „Speichern“ genau dann geht daneben (ohne Schaden).",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 1.8,
+          "bedienung": 2.3,
+          "regeltreue": 2
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T01:21:30.092Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0008-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0008-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T01:21:57.275Z"
     },
     {
       "id": "F-0009",
@@ -610,7 +665,7 @@
       "iteration": 1,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "geprueft",
+      "status": "uebernommen",
       "titel": "„Weiteren Eintrag anlegen“ behält Gewerk und Planungsphase, leert aber „Eingang Soll“ – der nächste Plan der Lieferung läuft dann ohne",
       "ansicht": "Projekt · Planliste · Dialog „Neuer Eintrag“",
       "art": "bedienung",
@@ -647,7 +702,9 @@
         "was": "umsetzen",
         "grund": "Derselbe Dialog wie F-0008: Bei „Weiteren Eintrag anlegen“ soll Eingang Soll für die Lieferung stehen bleiben.",
         "am": "2026-12-29T22:58:02.884Z"
-      }
+      },
+      "mitPaket": "F-0008",
+      "abgeschlossenAm": "2026-12-30T01:21:57.275Z"
     },
     {
       "id": "F-0013",

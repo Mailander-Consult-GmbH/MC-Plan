@@ -1,0 +1,22 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index c04fc22..5551bfa 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -514,7 +514,16 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     in der Schreibweise der Gewerkeliste (`gewerkWieInListe` – Eintragsdialog, Paket,
+     Sammelaktion, Import); Bestände vor Fassung 20 hat `gewerkeWieInListeFassung20`
+     (`store/storage.ts`) einmal umgestellt (auch die Schlüssel von `Pflichtenheft.gewerkNamen`; die
+-    Gewerkeliste führt danach nur die Schreibweise der Liste) – ohne Funktionen zusammenzuführen,
++    Gewerkeliste führt danach nur die Schreibweise der Liste) – ohne Funktionen zusammenzuführen.
++    Ob das Projekt ein eingetragenes Gewerk führt, sagt `gewerkNichtInListe` (gegen
++    `gewerkeFuerProjekt`, leer zählt nicht): Das Feld „Gewerk“ im Eintragsdialog, im Paketdialog
++    und in „Gewerk/Planungsphase …“ ist derselbe Baustein `GewerkFeld`
++    (`components/GewerkFeld.tsx`) und weist unter dem Feld auf ein unbekanntes hin – mit den
++    vorhandenen Gewerken und, außer beim Planpaket (`ordnetNur`), der Folge für die Schritte. Der
++    Hinweis sperrt nichts und schlägt kein Gewerk vor (eine Zuordnung „Oberleitung → OLA“ kennt
++    der Bestand nicht); ein vorhandener Wert zeigt ihn sofort, beim Tippen erscheint er erst, wenn
++    die Eingabe kurz ruht – nicht beim Verlassen des Felds, dort verschöbe er den Inhalt unter dem
++    Mauszeiger, und der Klick ginge daneben,
+   * `domain/zaehlweise.ts` Zählweise der Fristen – seit Fassung 20 **stets Arbeitstage** (Mo–Fr
+     ohne die freien Tage des Projekts, ohne Projekt ohne freie Tage); eine Wahl gibt es nicht mehr,
+     `fristenInArbeitstagen` bleibt im Datenmodell und ist stets wahr (`arbeitstageFassung20` in
