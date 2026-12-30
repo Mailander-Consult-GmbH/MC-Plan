@@ -245,7 +245,8 @@ export function Uebersicht({
                 onChange={setEbene}
                 options={[
                   { value: '1', label: 'Planpakete' },
-                  { value: '2', label: '+ Pläne & Verzeichnisse' },
+                  // Ohne „+“ davor: Das Segment schaltet die Gliederung um, es fügt nichts hinzu
+                  { value: '2', label: 'Pläne & Verzeichnisse' },
                 ]}
               />
               {filterAktiv ? (
@@ -303,10 +304,21 @@ export function Uebersicht({
           </div>
         ) : null}
         {massgeblich.length === 0 ? (
+          // Der Weg zum ersten Planlauf führt über die Planliste: In einem neuen Projekt startet er mit dem
+          // ersten Eintrag, führt sie schon Pläne oder Verzeichnisse ohne Planlauf, im Eintrag selbst
           <EmptyState
             icon="kette"
             titel="Noch kein Planlauf"
-            text="Starten Sie einen Lauf für einen Plan oder ein Planverzeichnis."
+            text={
+              anzahl('plan') + anzahl('verzeichnis') > 0
+                ? 'Die Einträge der Planliste haben keinen Planlauf – starten Sie ihn dort im Eintrag oder legen Sie einen neuen Eintrag an.'
+                : 'Planläufe entstehen in der Planliste: Mit einem neuen Eintrag startet zugleich sein Planlauf.'
+            }
+            action={
+              <button type="button" className="btn btn-primary" onClick={() => gotoTab('plaene')}>
+                Zur Planliste
+              </button>
+            }
           />
         ) : gefiltert.length === 0 ? (
           <EmptyState
