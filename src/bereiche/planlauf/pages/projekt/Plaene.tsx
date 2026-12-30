@@ -45,6 +45,7 @@ import {
   ersetztHinweis,
   ersterSchrittOffen,
   gewerkeFuerProjekt,
+  gewerkNichtInListe,
   gewerkWieInListe,
   laufUeberfuehrt,
   lfdNummern,
@@ -1455,7 +1456,15 @@ export function PlanDialog({
           werte.eigenerLauf ? 'der Plan behält seinen eigenen Planlauf' : 'der Plan läuft darin mit'
         }`
       : 'Eintrag angelegt und Planlauf gestartet';
-    toast(ohne.anzahl > 0 ? `${gestartet} – ${ohne.anzahl === 1 ? '1 Schritt' : `${ohne.anzahl} Schritte`} noch ohne Person.` : `${gestartet}.`);
+    // Führt das Projekt das Gewerk nicht (GewerkFeld), nennt die Meldung es – `data` ist noch der Stand vor dem Speichern
+    const unbekannt = gewerkNichtInListe(gewerkeFuerProjekt(data, project.id), laufZiel.gewerk)
+      ? ` (Gewerk „${laufZiel.gewerk}“ im Projekt unbekannt)`
+      : '';
+    toast(
+      ohne.anzahl > 0
+        ? `${gestartet} – ${ohne.anzahl === 1 ? '1 Schritt' : `${ohne.anzahl} Schritte`} noch ohne Person${unbekannt}.`
+        : `${gestartet}.`,
+    );
     fertig(werte.parentId, runId);
   };
 
