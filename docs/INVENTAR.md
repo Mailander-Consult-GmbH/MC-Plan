@@ -143,9 +143,13 @@ Basisplans nicht nachrechnen, „geplantes Ende nicht berechenbar“, ohne Basis
 Basisplan“), „Verzug gegenüber Basis“ (`basisVerzugText` in
 `zaehlweise.ts`: „im Plan“, „… früher“) und dem am stärksten überfälligen Schritt; weichen
 Schritte vom Workflow ab, der Hinweis „Ein Schritt weicht“ bzw. „… Schritte weichen“ „vom
-Standard-Workflow ab. Änderungen wirken nur in diesem …“ Planlauf – liegt ein abweichender Schritt
-offen außerhalb des Verlaufs (nie erledigt, ohne Historie; etwa ein eingefügter hinter einer
-Entscheidung, die anders ausging), nennt der Hinweis ihn beim Namen, gefolgt von „liegt nicht
+Standard-Workflow ab. Änderungen wirken nur in diesem …“ Planlauf – führt der Planlauf an einem
+abweichenden Schritt vorbei (`abweichendAbseits` in `PlanlaufDetail.tsx`: offen außerhalb des
+Verlaufs, nie erledigt, ohne Historie und in den ausstehenden Ausführungen der `prognose` –
+derselben wie für den Fortschritt – nicht enthalten; etwa ein eingefügter hinter einer Entscheidung,
+die anders ausging. Während einer Nacharbeit, etwa nach „Nein“ der formalen Prüfung, rechnet die
+Prognose die Schritte hinter dem Rücksprung ein – sie werden nicht genannt; ein abgeschlossener
+Lauf hat keine Prognose, dort zählt allein der Verlauf), nennt der Hinweis ihn beim Namen, gefolgt von „liegt nicht
 im aktuellen Verlauf – auf dem gewählten Weg wird der Schritt nicht durchlaufen.“ (mehrere: „liegen
 nicht im aktuellen Verlauf – auf dem gewählten Weg werden die Schritte nicht durchlaufen.“; an
 einem beendeten Lauf „lag nicht im Verlauf – der Schritt wurde nicht durchlaufen.“ bzw. „lagen
@@ -171,7 +175,9 @@ Entscheidung „Erledigt mit „…““ nach der gewählten Antwort, daneben d
 steht „vor dem Eingang (…)“ daneben – ist der Eingang das Ist des Vorgängers
 (`eingangsVorgaenger` in `PlanlaufDetail.tsx`: der erledigte bzw. übersprungene Vorgänger im
 Verlauf, nach einem parallelen Block der zuletzt abgeschlossene; nicht am ersten Schritt, nicht
-nach Rücksprung oder „Wieder öffnen“, nicht bei einem von Hand geänderten Eingang), nennt die
+nach einem Rücksprung oder einer erneuten Bearbeitung – „Wieder öffnen …“ mit neuem Durchlauf,
+`wiedereingang` –, nicht bei einem von Hand geänderten Eingang; nach „Wieder öffnen …“ als
+Korrektur gilt der Vorgänger weiter), nennt die
 Warnung dessen Namen und Tag („wurde am“ … „erledigt“ bzw. „übersprungen“), und der Knopf
 „Vorgänger berichtigen …“ öffnet „Schritt anpassen“ des Vorgängers; zieht dort der Eingang mit
 („Eingang der Nachfolger ebenfalls anpassen?“), entfällt die Warnung, und der Tastaturfokus geht

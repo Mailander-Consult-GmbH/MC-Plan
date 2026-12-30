@@ -1422,10 +1422,14 @@ Der Zustand steht weder in der Adresse noch im Bestand
   aktuellen Verlaufs getrennt: **Früher durchlaufen (vor dem Rücksprung)** – solche, die schon
   einmal begonnen oder erledigt wurden – und **Nicht im aktuellen Verlauf – werden bei anderer
   Entscheidung durchlaufen** – solche, die nie durchlaufen wurden. Ein abweichender Schritt (etwa
-  ein eingefügter) trägt dort das Kennzeichen **Abweichung**, und der Hinweis zu den Abweichungen
-  im Kopf nennt ihn beim Namen („„Erdungsprüfung“ liegt nicht im aktuellen Verlauf – auf dem
-  gewählten Weg wird der Schritt nicht durchlaufen.“; an einem beendeten Lauf „… lag nicht im
-  Verlauf – der Schritt wurde nicht durchlaufen.“).
+  ein eingefügter) trägt dort das Kennzeichen **Abweichung**. Führt der Planlauf an einem solchen
+  Schritt vorbei – er liegt offen außerhalb des Verlaufs, wurde nie erledigt, und auch die Prognose
+  erreicht ihn nicht mehr –, nennt ihn der Hinweis zu den Abweichungen im Kopf beim Namen
+  („„Erdungsprüfung“ liegt nicht im aktuellen Verlauf – auf dem gewählten Weg wird der Schritt nicht
+  durchlaufen.“; an einem beendeten Lauf „… lag nicht im Verlauf – der Schritt wurde nicht
+  durchlaufen.“). Während einer Nacharbeit – etwa nach „Nein“ der formalen Prüfung – liegt alles
+  hinter dem Rücksprung nur vorübergehend außerhalb des Verlaufs: Die Prognose rechnet diese
+  Schritte ein (wie Fortschritt und voraussichtliche Freigabe), der Hinweis nennt sie nicht.
 * Die **Kopfkarte** eines Planlaufs nennt im Titel Nummer und Titel des Eintrags mit **Index** bzw.
   – bei einem Planverzeichnis – **Ausgabe**, sofern einer vergeben ist (ein abgelöster oder
   abgebrochener Lauf seinen eigenen); darunter stehen nur *Start* und *Vorlage*. Die Karte
@@ -1444,8 +1448,9 @@ Der Zustand steht weder in der Adresse noch im Bestand
   „– „Formale Prüfung“ wurde am 30.12.2026 erledigt.“, und **Vorgänger berichtigen …** öffnet
   dessen *Schritt anpassen*: Wer dort das Ist berichtigt, zieht auf Nachfrage den Eingang mit, und
   die Warnung entfällt; nach einem parallelen Block ist es der zuletzt abgeschlossene Vorgänger.
-  Am ersten Schritt, nach einem Rücksprung oder *Wieder öffnen* und bei einem von Hand geänderten
-  Eingang bleibt es bei der Warnung). Verlangt der Schritt eine Freigabe- bzw. Prüfbericht-Nr., fragt danach der
+  Am ersten Schritt, nach einem Rücksprung oder einer erneuten Bearbeitung (*Wieder öffnen* mit
+  neuem Durchlauf) und bei einem von Hand geänderten Eingang bleibt es bei der Warnung; nach
+  *Wieder öffnen* als Korrektur nennt sie den Vorgänger weiter). Verlangt der Schritt eine Freigabe- bzw. Prüfbericht-Nr., fragt danach der
   Dialog *… erfassen* mit diesem Ist; wird er abgebrochen, bleibt das gewählte Ist im Feld stehen –
   zurück auf heute geht es erst, wenn der Schritt erledigt ist. Bei einer Entscheidung heißt der
   Knopf nach der gewählten Antwort („Erledigt mit „Ja““); die Antworten zeigen ihren Weg als

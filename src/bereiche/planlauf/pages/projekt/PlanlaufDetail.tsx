@@ -18,7 +18,8 @@
  * „Vorgänger berichtigen …“ dessen „Schritt anpassen“ (eingangsVorgaenger).
  * „Schritt einfügen“ nennt hinter einer Entscheidung mit mehreren Antworten
  * die Antwort, an der der neue Schritt hängt (haengtAn); liegt ein abweichender
- * Schritt außerhalb des Verlaufs, sagt es der Hinweis zu den Abweichungen. Im Kopf
+ * Schritt außerhalb des Verlaufs und erreicht ihn auch die Prognose nicht mehr,
+ * sagt es der Hinweis zu den Abweichungen. Im Kopf
  * „Eintrag bearbeiten …“ (der Eintragsdialog der Planliste, PlanDialog),
  * „Neuer Index …“ bzw. „Neue Ausgabe …“ für den aktuellen Lauf – laufend wie
  * abgeschlossen (NeuerIndexDialog) –, „Planlauf abbrechen“ (AbbruchDialog) und
@@ -371,9 +372,10 @@ export function PlanlaufDetail({
    * Der erledigte Vorgänger, dessen Ist den Eingang eines anstehenden Schritts bildet – nach einem parallelen
    * Block der mit dem spätesten Abschluss. Liegt das gewählte Ist vor dem Eingang, lässt sich das an ihm
    * berichtigen: „Schritt anpassen“ fragt dort, ob der Eingang der Nachfolger mitziehen soll. Null, wo dieser
-   * Weg nicht hilft: am ersten Schritt, nach einem Rücksprung bzw. „Wieder öffnen“ (der Eingang stammt dann
-   * nicht vom Vorgänger im Verlauf) und wenn der Eingang ein anderer Tag ist als der späteste Abschluss der
-   * Vorgänger bzw. keiner von ihnen an diesem Tag sein Ist hat (etwa ein von Hand geänderter Eingang).
+   * Weg nicht hilft: am ersten Schritt, nach einem Rücksprung bzw. einer erneuten Bearbeitung (Wiedereingang
+   * im neuen Durchlauf – der Eingang stammt dann nicht vom Vorgänger im Verlauf) und wenn der Eingang ein
+   * anderer Tag ist als der späteste Abschluss der Vorgänger bzw. keiner von ihnen an diesem Tag sein Ist hat
+   * (etwa ein von Hand geänderter Eingang). Nach „Wieder öffnen“ als Korrektur gilt der Vorgänger weiter.
    */
   const eingangsVorgaenger = (step: RunStep): RunStep | null => {
     if (!step.eingangIst || wiedereingang(step, verlauf, run.steps)) return null;
