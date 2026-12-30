@@ -1930,7 +1930,7 @@
       "iteration": 2,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„E-Mail senden“ ist nach dem Schließen nicht wieder aufrufbar – ein Klick daneben, und die vorgesehene E-Mail mit der richtigen Vorlage ist weg",
       "ansicht": "Dialog „E-Mail senden“ nach dem Erledigen eines Schritts (Fristen & Erinnerungen, Übersicht, Planlauf, „Schritte erledigen …“)",
       "art": "bedienung",
@@ -1979,8 +1979,51 @@
         "nachbesserungen": 0,
         "zusammen": [
           "F-0035"
-        ]
-      }
+        ],
+        "zusammenfassung": "Der Dialog „E-Mail senden“ nach dem Erledigen eines Schritts verschwindet nicht mehr durch einen Klick daneben – auch nicht durch den zweiten Klick eines Doppelklicks auf „Heute“ am Erledigt-Haken; geschlossen wird mit Escape, dem Kreuz oder dem Knopf im Fuß. Der Knopf im Fuß ist ein gewöhnlicher Knopf „Schließen“, solange eine vorgesehene E-Mail noch nicht vorbereitet ist (blau ist dann nur „E-Mail …“ in der Zeile), und wird erst zum blauen „Fertig“, wenn alle Zeilen vorbereitet sind. Der E-Mail-Dialog öffnet jetzt über „E-Mail senden“ statt an seiner Stelle: Nach „In Outlook öffnen“, „Text kopieren“ mit Schließen oder Escape steht der Tastaturfokus wieder am Knopf der Zeile, von der man kam („Erneut …“), nicht mehr an der Vorlagenwahl der ersten Zeile.",
+        "commits": [
+          "184272cbe982260a72c2b7c7a337c58838554fa2",
+          "239381ae3237191721ab4afe964e8841c08fbc7b"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/NeuZustaendig.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "1) Nicht umgesetzt aus dem Hinweis des Prüfers zu F-0035: autoFocus auf „E-Mail …“ der ersten Zeile beim Öffnen. Ich hatte es eingebaut und wieder herausgenommen: README (Abschnitt zu Dialogen) hält fest „Kästchen und Knöpfe erhalten nie den Anfangsfokus“, der Kommentar an anfangsFokus in src/shared/ui.tsx begründet es („kein Knopf mit sofortiger Wirkung“), und alle 16 Stellen mit autoFocus im Code sind Eingabefelder. Nachgestellt: Mit autoFocus öffnet eine gehaltene Eingabetaste auf „Heute“ (Tastenwiederholung) sofort den E-Mail-Dialog. Beim ersten Öffnen steht der Fokus deshalb weiter dort, wohin Modal ihn bei jedem Dialog legt – auf dem ersten Eingabefeld, hier der Vorlagenwahl der ersten Zeile (wie im E-Mail-Dialog selbst). Der Kern von F-0035, der Rücksprung nach jeder E-Mail, ist behoben. Soll der Knopf den Anfangsfokus doch bekommen, ist es eine Zeile – das wäre aber die erste Ausnahme von der Regel und gehört entschieden. 2) Beschriftung des Fußknopfs: „Fertig“ steht jetzt erst, wenn alle Zeilen vorbereitet sind (vorher, sobald eine vorbereitet war) – Farbe und Wort wechseln zusammen. Ohne vorgesehene E-Mail und ohne vorbereitete bleibt es „Schließen“ (blau, einziger Knopf): „Fertig“ träfe dort nicht zu. Der Auftrag nennt für diesen Fall „blau („Fertig“)“ – bitte prüfen, ob das Wort so recht ist. 3) Bei mehreren offenen Zeilen sind weiterhin mehrere „E-Mail …“ blau (je Zeile derselbe Knopf) – unverändert. 4) Rest von F-0032: Trifft der zweite Klick eines Doppelklicks nicht die Fläche daneben, sondern den Dialogkasten, wirkt er dort. In der Fristenliste bei 400 px trifft er „E-Mail …“ der ersten Zeile und öffnet den E-Mail-Dialog (harmlos, nichts wird vermerkt); träfe er „Schließen“ oder das Kreuz, schlösse der Dialog weiter. Das lässt sich mit klickDanebenSchliesst nicht lösen; eine Sperrzeit nach dem Öffnen habe ich nicht eingeführt. 5) Teil B von F-0032 (Weg zurück über „Erinnern“) ist wie beauftragt nicht enthalten. 6) SammelErledigen.tsx ist unverändert: Dort ersetzt „E-Mail senden“ weiter den Dialog „Schritte erledigt“; nach dem Schließen steht der Fokus auf diesem Dialog selbst, nicht auf „E-Mail senden …“ (dasselbe Muster eine Ebene höher, für F-0035 nicht nötig). 7) README, allgemeiner Absatz zu Dialogen: Der Satz „nur Sicherung abgleichen bleibt bei einem Klick daneben offen“ stimmte schon vorher nicht mehr; er nennt jetzt auch die Dialoge mit längerer Eingabe und „E-Mail senden“.",
+        "geliefertAm": "2026-12-30T11:10:05.087Z",
+        "zusammengefuehrt": "fc6c213",
+        "claudeMd": "agenten/stand/claude-md/F-0032.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 2.2,
+        "urteil": "uebernehmen",
+        "begruendung": "Der Dialog „E-Mail senden“ nach dem Erledigen eines Schritts verschwindet nicht mehr durch einen Klick daneben, und „Schließen“ ist kein blauer Hauptknopf mehr, solange eine vorgesehene E-Mail aussteht – blau ist dann nur „E-Mail …“, erst wenn alle vorbereitet sind, heißt der Knopf „Fertig“ und wird blau. Wer mit der Tastatur mehrere E-Mails nacheinander vorbereitet, steht danach wieder an der Zeile, von der er kam, statt an der Vorlagenwahl der ersten Zeile. Ich habe das aus allen Aufrufern (Übersicht, Fristenliste, Reiter „Planläufe“, einzelner Planlauf, „Schritte erledigen …“ aus beiden Listen) in hell, dunkel, 400 px und mit eingeklappter Seitenleiste mit Maus und Tastatur durchgespielt, dazu 128 Doppelklicks auf „Heute“ in die Mitte des Menüeintrags – der Dialog blieb jedes Mal offen. Ein Rest bleibt, den es schon vorher gab: Trifft der zweite Klick eines Doppelklicks nicht die Fläche daneben, sondern zufällig „Schließen“ oder das Kreuz des Dialogs (bei Fensterbreiten von etwa 1280 bis 1440 px in rund jedem zehnten Versuch genau auf das Wort „Heute“), schließt er weiter – das gehört am Menü des Erledigt-Hakens für alle Dialoge gelöst und ist als Nebenbefund vermerkt; der Weg zurück zur vorgesehenen Vorlage folgt wie entschieden als eigener Auftrag.",
+        "kriterien": {
+          "nutzen": 2.3,
+          "umsetzung": 1.7,
+          "bedienung": 2,
+          "regeltreue": 2.3
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T11:42:31.024Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0032-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0032-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T11:43:09.530Z"
     },
     {
       "id": "F-0033",
@@ -2080,7 +2123,7 @@
       "iteration": 2,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„E-Mail senden“ mit mehreren Zeilen: Nach jeder vorbereiteten E-Mail springt der Tastaturfokus auf die Vorlagen-Auswahl der ersten Zeile – eine Pfeiltaste stellt dort die Vorlage um",
       "ansicht": "Dialog „E-Mail senden“ (nach dem Erledigen, einzeln und über „Schritte erledigen …“)",
       "art": "bedienung",
@@ -2118,7 +2161,8 @@
         "grund": "Dieselbe Datei wie F-0032: Der Tastaturfokus bleibt nach einer vorbereiteten E-Mail an der Zeile.",
         "am": "2026-12-30T04:42:26.406Z"
       },
-      "mitPaket": "F-0032"
+      "mitPaket": "F-0032",
+      "abgeschlossenAm": "2026-12-30T11:43:09.530Z"
     },
     {
       "id": "F-0036",

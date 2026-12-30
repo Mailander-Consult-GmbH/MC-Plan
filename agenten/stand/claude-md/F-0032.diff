@@ -1,0 +1,29 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 22c4459..d657c7a 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -456,7 +456,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   Tab bleibt im Dialog, Escape schließt nur den obersten, Fokus zurück an den Öffner; wo ein Klick
+   daneben nicht schließen soll – Dialoge mit längerer Eingabe, etwa E-Mail-Vorlage, „E-Mail für
+   Outlook vorbereiten“, Eintragsdialog, Besetzungsdialog, die Vorschauen der Importe, „Neuer
+-  Index“ und „Prüfbericht erstellen“ –,
++  Index“ und „Prüfbericht erstellen“, und Dialoge, die sich nach dem Schließen nicht wieder
++  aufrufen lassen („E-Mail senden“ nach dem Erledigen eines Schritts) –,
+   `klickDanebenSchliesst={false}`, kein eigenes Overlay); Elemente,
+   die nur auf Klicks hören (Ablageflächen `.drop-zone`), mit `alsKnopf` tastaturbedienbar machen;
+   anklickbare Tabellen- und Listenzeilen (`tr.clickable`, `.list-row.clickable`) mit
+@@ -743,7 +744,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     Antwort steht im `MailEreignis`, weil ein Rücksprung den Schritt sofort zurücksetzt; eine Regel
+     mit Versand-Vorlage oder ohne gültige Vorlage schlägt es nicht noch einmal vor, wenn alle ihre
+     Empfänger die Versandmail schon haben – `versandmailVorbereitet` in `domain/email.ts` –, und
+-    ohne verbleibenden Vorschlag erscheint der Dialog nicht);
++    ohne verbleibenden Vorschlag erscheint der Dialog nicht). Der Dialog erscheint nur unmittelbar
++    nach dem Abschluss und lässt sich danach nicht wieder aufrufen: Ein Klick daneben schließt
++    ihn nicht (`klickDanebenSchliesst={false}`), sein Fußknopf ist „Schließen“ als gewöhnlicher
++    Knopf, solange eine vorgesehene E-Mail noch nicht vorbereitet ist (Hauptknopf ist dann
++    „E-Mail …“ der Zeile), und erst danach der Hauptknopf „Fertig“; der `EmailDialog` liegt als
++    zweiter `Modal` über ihm, nicht an seiner Stelle – so gibt `Modal` den Fokus an den Knopf der
++    Zeile zurück, von der er kam.
+     `uebergabeRegeln` ist die Vorbelegung der mitgelieferten Workflows, der Umstellung auf
+     Fassung 15 und eines im Lauf eingefügten Schritts („Schritt einfügen“, berechnet an der Probe
+     mit dem neuen Schritt) – mit Kennungen aus denen der Schritte, damit Bestand und Sicherung

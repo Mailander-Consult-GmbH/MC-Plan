@@ -2,10 +2,7 @@
   "status": "aktiv",
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
-  "laufend": {
-    "nr": 2,
-    "seit": "2026-12-30T01:57:25.988Z"
-  },
+  "laufend": null,
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
   "iterationen": [
@@ -38,14 +35,20 @@
       "nr": 2,
       "art": "test",
       "beginn": "2026-12-30T01:57:25.988Z",
-      "ende": null,
+      "ende": "2026-12-30T11:43:36.383Z",
       "schwerpunkte": {
         "fach": "planlaeufe+planlauf",
         "einstieg": "uebersicht+planliste-import",
         "qualitaet": "e-mail"
       },
-      "zahlen": null,
-      "notiz": "",
+      "zahlen": {
+        "gemeldet": 24,
+        "bestaetigt": 24,
+        "uebernommen": 13,
+        "verworfen": 1,
+        "zurueckgestellt": 10
+      },
+      "notiz": "Runde 2: 24 Befunde (18 von den Testern im einzelnen Planlauf, im Excel-Import und bei den E-Mails, 6 aus Nebenbeobachtungen), alle bestätigt. Fünf Pakete übernommen (Noten 1,7 · 1,9 · 2,0 · 2,2 · 2,2), sie erledigen 13 Befunde; 10 zurückgestellt, 1 verworfen. Drei der fünf Pakete gingen nach der ersten Begutachtung zurück (Fehlalarm im Warnsatz des Planlaufs, abgewählte echte Pläne im Import, vermutete Kopfzeile ohne Rückfrage gelesen) und wurden erst nach der Nachbesserung übernommen – der Gutachter hat jeweils einen echten Fehler gefunden, den der Programmierer nicht gesehen hatte. Vier neue Fragen an den Auftraggeber (E-004 bis E-007).",
       "stoerungen": [],
       "eindruecke": {
         "fach": "Der einzelne Planlauf trägt die tägliche Arbeit gut: Ein Plan lief ohne Stocken durch formale Prüfung, zweiten Rücksprung, Freigabe mit Nummer, die parallelen Versandzweige bis zum Abschluss; alle nachgerechneten Soll-Termine (Arbeitstage über Weihnachten, Neujahr und Dreikönig) und der Gesamtverzug im Terminnachweis stimmten. Auch „Wieder öffnen“, „Neuer Index“ mit Indexständen, „Zurück“ zur Liste und die Zähler im Reiter „Planläufe“ nach dem gemeinsamen Erledigen passten. Unsicher wird es dort, wo man in den Ablauf eingreift oder Daten nachträgt: Ein eingefügter Schritt kann unbemerkt umgangen werden, und ein nachgetragenes Ist-Datum schreibt dem PLM im Terminnachweis einen Verzug zu, den es nicht gab.",
