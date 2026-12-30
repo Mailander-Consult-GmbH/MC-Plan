@@ -76,7 +76,7 @@ import {
   type Seite,
   type Zuordnung,
 } from '../../domain/types';
-import { aehnlicheFunktionen, funktionErkennen } from '../../domain/funktionErkennen';
+import { aehnlicheFunktionen, funktionErkennen, vorschlagText } from '../../domain/funktionErkennen';
 import {
   anredeWiderspricht,
   nameAbgleichen,
@@ -540,10 +540,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
               hinweise.push(`Funktion „${funktion}${gewerk ? ` ${gewerk}` : ''}“ wird angelegt`);
             }
             if (ohneWorkflow) {
-              const vorschlag = vorschlaege?.[0];
-              hinweise.push(
-                `kein Workflow nennt „${funktion}“${vorschlag ? ` – meinten Sie „${funktionsName(vorschlag)}“?` : ''}`,
-              );
+              const vorschlag = vorschlagText(waehlbar, funktionRoh, gewerkDerZeile, wert(zeile, 'kuerzel'), genannt);
+              hinweise.push(`kein Workflow nennt „${funktion}“${vorschlag ? ` – ${vorschlag}` : ''}`);
             }
           }
         } else if (!eigeneFunktion) {
