@@ -1,9 +1,9 @@
 # Nebenbefunde – Beobachtungen außerhalb der Arbeitspakete
 
 Was Programmierer und Gutachter nebenbei sehen, ist noch kein Befund: Niemand hat es eigens
-nachgestellt und eingestuft. Der Chef gibt die offenen Punkte dem Tester mit, dessen Gebiet sie
-betreffen; meldet er sie als Befund, laufen sie den üblichen Weg (Prüfer, Entscheidung, Paket).
-Erledigtes bekommt die F-Nummer oder den Vermerk „nicht bestätigt“.
+nachgestellt und eingestuft. Der Chef meldet die wichtigsten offenen Punkte je Iteration als
+Befunde der Quelle „team“ (`befunde-team.json`, siehe `agenten/CHEF.md`, Schritt 2); der Prüfer
+stellt sie nach und stuft sie ein. In der Spalte „Stand“ steht dann die F-Nummer.
 
 | Nr. | Von | Gebiet | Beobachtung | Stand |
 | --- | --- | --- | --- | --- |

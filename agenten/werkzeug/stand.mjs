@@ -20,6 +20,9 @@ const ARBEIT = join(WURZEL, 'agenten', '.arbeit');
 const BILDER = join(WURZEL, 'agenten', 'berichte', 'bilder');
 
 export const TESTER = ['fach', 'einstieg', 'qualitaet'];
+/** Woher Befunde kommen: die drei Tester und – vom Chef aus agenten/stand/nebenbefunde.md
+ *  zusammengestellt – das, was Programmierer und Gutachter nebenbei gesehen haben. */
+export const QUELLEN = [...TESTER, 'team'];
 const ARTEN = ['fehler', 'bedienung', 'verstaendlichkeit', 'gestaltung', 'funktion', 'rueckschritt'];
 const GEWICHTE = ['hoch', 'mittel', 'gering'];
 const SCHWIERIGKEITEN = ['leicht', 'mittel', 'schwer'];
@@ -290,9 +293,10 @@ const befehle = {
     if (!existsSync(ordner)) abbruch(`Arbeitsordner der Iteration ${nr} fehlt`);
     const daten = ladeBefunde();
     const neu = [];
-    for (const tester of TESTER) {
+    for (const tester of QUELLEN) {
       const datei = join(ordner, `befunde-${tester}.json`);
       if (!existsSync(datei)) {
+        if (tester === 'team') continue;
         console.warn(`Hinweis: ${relative(WURZEL, datei)} fehlt – Tester „${tester}“ hat nichts geliefert.`);
         continue;
       }

@@ -2,7 +2,10 @@
   "status": "aktiv",
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
-  "laufend": null,
+  "laufend": {
+    "nr": 2,
+    "seit": "2026-12-30T01:57:25.988Z"
+  },
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
   "iterationen": [
@@ -30,6 +33,20 @@
         "einstieg": "Projektliste (Suche, Stern, Archiv, „Übernehmen in …“) und die Dialoge der Planliste wirken ausgereift – Leerzustände, die Rückfragen beim Löschen und der Hinweis zur doppelten Codierung haben mir ohne Vorwissen geholfen. Gehakt hat es beim Einstieg selbst: Nach „Projekt anlegen“ wusste ich nicht, wohin, und bei Gewerk, Planverzeichnis und Eingang musste ich raten, was KaPlan von mir erwartet – die Folgen eines falschen Griffs zeigten sich erst an anderer Stelle. Nebenbei aufgefallen, nicht als Befund gemeldet: Die Suche der Projektliste findet die G-Nummer nicht; die Beschriftungen der Dialogfelder sind nicht mit ihren Feldern verbunden (ein Klick auf „Titel“ setzt den Cursor nicht ins Feld); „+ 4 Abweichungen“ in der Ablauf-Vorschau des Eintragsdialogs versteht man ohne Vorwissen nicht.",
         "qualitaet": "Navigation, Dialoge und Meldungen sind im üblichen Fall sehr sauber: kein einziger Konsolenfehler in allen vier Darstellungen, Dialoge halten den Fokus und geben ihn zurück, Zähler der Leiste stimmen mit Kacheln und Listen überein (auch mit 300 Plänen), zwei Fenster zugleich bleiben stimmig. Schwächen zeigen sich abseits der vier Prüf-Darstellungen: im halb breiten Fenster (641 bis etwa 1170 px), beim Zurückkommen in lange Listen und bei der Tastatur in der schmalen Ansicht. Nicht als Befund gemeldet, aber gesehen: Der Leerzustand einer Suche ohne Treffer ist im Projekt anders getextet als sonst („Kein Eintrag passt zum Filter“ / „Kein Eintrag passt zur Suche“ statt „… gefunden“ / „Für diese Suche gibt es keinen Treffer.“), die Leiste zeigt in einem unmarkierten Projekt und bei zugeklappter Gruppe „Einstellungen“ keinen aktiven Punkt, und zwei Stellen nutzen Textzeichen als Symbol („Mit ★ markierte Projekte“ in der Projektliste, „↺ Rücksprung im Zweig“ im Planlauf)."
       }
+    },
+    {
+      "nr": 2,
+      "art": "test",
+      "beginn": "2026-12-30T01:57:25.988Z",
+      "ende": null,
+      "schwerpunkte": {
+        "fach": "planlaeufe+planlauf",
+        "einstieg": "uebersicht+planliste-import",
+        "qualitaet": "e-mail"
+      },
+      "zahlen": null,
+      "notiz": "",
+      "stoerungen": []
     }
   ],
   "berichte": [

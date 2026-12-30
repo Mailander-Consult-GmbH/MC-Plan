@@ -102,11 +102,14 @@ Der Auftrag nennt:
 * einen Richtwert für die Dauer (30 bis 40 Minuten) und die Obergrenze von sechs Befunden,
 * nur für den Tester Qualität: die zuletzt übernommenen Änderungen zum Nachsehen
   (`$S liste --status uebernommen` – die der letzten ein, zwei Iterationen mit F-Nummer und Titel),
-* gegebenenfalls einen Hinweis aus `agenten/VORGABEN.md`,
-* die offenen Nebenbefunde seines Gebiets aus `agenten/stand/nebenbefunde.md` zum Nachstellen
-  (Beobachtungen von Programmierern und Gutachtern außerhalb ihrer Pakete – der Chef trägt sie
-  dort nach jeder Rückmeldung ein; meldet der Tester sie als Befund, die F-Nummer vermerken,
-  sonst „nicht bestätigt“). Sie zählen nicht zusätzlich zur Obergrenze, sie stehen in ihr.
+* gegebenenfalls einen Hinweis aus `agenten/VORGABEN.md`.
+
+**Nebenbefunde:** Was Programmierer und Gutachter außerhalb ihrer Pakete sehen, trägt der Chef
+nach jeder Rückmeldung in `agenten/stand/nebenbefunde.md` ein. Während die Tester arbeiten,
+schreibt er die wichtigsten offenen (höchstens sechs je Iteration, Zusammengehöriges als ein
+Befund) im Format der Tester nach `agenten/.arbeit/NNN/befunde-team.json` – sie gehen mit
+`befunde-aufnehmen` als Quelle „team“ denselben Weg über den Prüfer, der sie nachstellt und
+einstuft. In `nebenbefunde.md` die F-Nummer vermerken.
 
 ### 3 · Befunde aufnehmen
 

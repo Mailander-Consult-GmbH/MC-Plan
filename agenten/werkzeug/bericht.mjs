@@ -80,7 +80,7 @@ function git(...argumente) {
   }
 }
 
-const TESTER_NAME = { fach: 'Fachanwender', einstieg: 'Einsteiger', qualitaet: 'Qualität und Bedienbarkeit' };
+const TESTER_NAME = { fach: 'Fachanwender', einstieg: 'Einsteiger', qualitaet: 'Qualität und Bedienbarkeit', team: 'Programmierer und Gutachter (nebenbei gesehen)' };
 const ART_NAME = {
   fehler: 'Fehler',
   bedienung: 'Bedienung',
