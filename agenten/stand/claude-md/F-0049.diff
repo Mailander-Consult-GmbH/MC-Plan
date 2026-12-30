@@ -1,0 +1,35 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 65e12c6..b1b7de1 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -755,8 +755,16 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   * `domain/funktionErkennen.ts` Funktion aus dem Text einer Liste erkennen (`funktionErkennen`:
+     genau, frühere, gleichbedeutende, volle Bezeichnung mit Gewerk, eindeutiges Kürzel – geraten
+     wird nicht) und Vorschläge für eine neue Funktion, die kein Workflow nennt
+-    (`aehnlicheFunktionen`); nur für den Funktionen-Import (`pages/projekt/RollenImport.tsx`), der
+-    Import der Projektsteuerung sucht weiter mit `funktionSuchen`,
++    (`aehnlicheFunktionen`, als Hinweis `vorschlagText` – nur sie werten ein im Text genanntes
++    Gewerk, „Planer LST“, über `gewerkImText` in `domain/gewerkNamen.ts`); nur für den
++    Funktionen-Import (`pages/projekt/RollenImport.tsx`), der Import der Projektsteuerung sucht
++    weiter mit `funktionSuchen`,
++  * `domain/personenName.ts` volle Namen im Funktionen-Import: Ohne Spalte „Vorname“ trennt
++    `nameTrennen` sie in Anrede, Vor- und Nachname (Titel zum Vornamen; was nicht sicher ein Name
++    ist, bleibt ganz im Nachnamen), `namenSchluessel` erkennt eine Person ohne Anrede und Titel
++    wieder, und `nameAbgleichen` sagt, wie eine vorhandene danach heißt – sie behält ihren Namen,
++    solange die Liste denselben nennt, sonst nennt ihn der Hinweis der Zeile (`nameAendertSich`,
++    auch für Listen mit Spalte „Vorname“, die sonst übernommen werden, wie sie sind),
+   * `domain/abgleich.ts` selektiver Abgleich mit einer Sicherung; Verweise zwischen Objekten
+     stehen zentral in `VERWEISFELDER`. Funktionen ordnet er über die Kennung zu, dann über die
+     Kennung ohne angehängtes „~Gewerk“ bei gleichem Gewerk (`kennungOhneGewerk`, auch für
+@@ -1022,7 +1030,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     Kopfzeile beider Importe (auch `pages/projekt/RollenImport.tsx`) über `kopfzeileFinden` und
+     `spaltenZuordnen` mit der Zuordnung von Hand des Projekts (`Project.importSpalten`, Dialog
+     „Spalten zuordnen“ in `components/SpaltenZuordnen.tsx` – gemerkt wird nur, was von der
+-    erkannten Zuordnung abweicht),
++    erkannten Zuordnung abweicht; an einer nur vermuteten Kopfzeile sagt er es, Prop `vermutet`).
++    Der Funktionen-Import ordnet mit `funktionsSpalten` zu (`domain/importVorlagen.ts`, im Dialog
++    über die Prop `zuordnen`): `spaltenZuordnen`, aber „Nr.“ ist nur rechts von „Straße“ die
++    Hausnummer, sonst eine nicht erkannte Spalte,
+   * `domain/importTabelle.ts` Blatt und Kopfzeile beider Excel-Importe als reine Funktionen: Zur
+     Wahl stehen die Blätter einer Mappe mit mehr als einer Zeile (`blaetterMitListe`; bei mehreren
+     zeigt der Dialog das Feld „Tabellenblatt“, `BlattAuswahl` in `components/SpaltenZuordnen.tsx`);

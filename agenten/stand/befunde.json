@@ -3279,7 +3279,7 @@
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: Der volle Name in der Spalte „Name“ wird als Nachname übernommen – aus der erfassten „Sabine Klein“ wird „Sabine Dr. Sabine Klein“, auch in der E-Mail-Anrede",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "fehler",
@@ -3325,20 +3325,92 @@
         "zweig": "arbeit/F-0049",
         "iteration": 4,
         "begonnenAm": "2026-12-30T20:35:13.195Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0050",
           "F-0053",
           "F-0063"
-        ]
-      }
+        ],
+        "zusammenfassung": "Der Excel-Import der Funktionen versteht Beteiligtenlisten mit dem vollen Namen in einer Spalte: „Berger, Thomas“, „Dr. Sabine Klein“ oder „Frau Petra Lang“ landen als Anrede, Vor- und Nachname, vorhandene Personen werden auch ohne E-Mail erkannt und behalten ihren Namen; ändert er sich wirklich, sagt es der Hinweis der Zeile. Die laufende „Nr.“ der Liste steht nicht mehr als Hausnummer in der Anschrift, und „meinten Sie …?“ schlägt zu „Planer LST“ den „Fachplaner LST“ vor. „Spalten zuordnen“ sagt in beiden Importen, wenn die Kopfzeile nur vermutet ist.",
+        "commits": [
+          "048016051be24e319f3abcb4100bba6223169145",
+          "3adf60cb678a0c5ad7374238aa241386f7bcebf7",
+          "bb57a641c63de3880779cb1453cf3f196bcd6801",
+          "c5578717c35d31178245dfb70a08e6baa477e0ea",
+          "ffabe14dcd307e0f257c324ed5c18841056df0ae",
+          "b3c4d5e7b1070a0267e22f54df21c61f817dce5b",
+          "0cbce3bcd9326aa9d79b61b2c6b1c2b158c17fb9"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/personenName.ts",
+          "src/bereiche/planlauf/domain/gewerkNamen.ts",
+          "src/bereiche/planlauf/domain/funktionErkennen.ts",
+          "src/bereiche/planlauf/domain/importVorlagen.ts",
+          "src/bereiche/planlauf/components/SpaltenZuordnen.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Grenzen: Steht der Nachname ohne Komma und nicht in Großbuchstaben vorn („Klein Sabine“), wird falsch herum getrennt; ohne E-Mail wird die vorhandene Sabine Klein dann auch nicht erkannt (wie bisher). Nur „Herr Klein“ ohne E-Mail ist keine Zuordnung zu Sabine Klein. „Klein, Stuttgart“ sähe wie ein Name aus. Schon falsch gespeicherte Namen berichtigt nur der nächste Import, der die Person nennt, mit Hinweis; falsche Hausnummern in Anschriften bleiben, bis eine Zeile mit Straße und Ort sie ersetzt. Abweichung vom Vorschlag des Prüfers: Der Feldhinweis lautet an einer erkannten Zeile „Vorgewählt ist die Zeile, aus der KaPlan die Überschriften liest“ statt „erkannt hat“, weil er auch nach einer Bestätigung von Hand steht. Der Dialog „Spalten zuordnen“ führt die Wahl jetzt je Überschrift statt je Spaltenstelle – nötig, damit bei zwei Spalten „Nr.“ die gelesene zu sehen ist; bitte dort besonders hinsehen.",
+        "geliefertAm": "2026-12-30T21:48:05.479Z",
+        "zusammengefuehrt": "81106f5",
+        "claudeMd": "agenten/stand/claude-md/F-0049.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.6,
+          "urteil": "nachbessern",
+          "begruendung": "Der Excel-Import der Funktionen ist deutlich besser geworden: „Berger, Thomas“ und „Dr. Sabine Klein“ kommen richtig getrennt an, bekannte Personen werden wiedererkannt statt verdoppelt, eine laufende „Nr.“ gerät nicht mehr in die Anschrift, und „Planer LST“ schlägt den Fachplaner LST vor. Geprüft habe ich das mit rund 330 eigenen Namen und allen 177 Prüfdateien, jeweils alt gegen neu; am Import der Planliste ändert sich nichts außer dem neuen Hinweis bei einer nur vermuteten Kopfzeile. Zwei seltene Fälle sind aber schlechter als vorher: Aus „Herr Kern, Frau Lenz“ in einer Zelle wird eine erfundene Person „Frau Lenz Kern“, und eine bekannte Eva Müller Lüdenscheidt verliert ihren Vornamen, wenn die Liste nur „Müller Lüdenscheidt“ nennt. Beides ist mit wenigen Zeilen behebbar und soll vor der Übernahme berichtigt werden.",
+          "kriterien": {
+            "nutzen": 1.5,
+            "umsetzung": 2.6,
+            "bedienung": 1.8,
+            "regeltreue": 2.5
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "Nur `src/bereiche/planlauf/domain/personenName.ts` (beide Abhilfen an einer Kopie erprobt: von 327 Namen und 230 Paaren ändern sich nur die genannten Fälle und harmlose Randfälle).\n\n(1) Zwei Personen mit Anrede in einer Zelle bleiben ganz (`nameTrennen`). Heute: „Herr Kern, Frau Lenz“ und „Hr. Kern, Fr. Lenz“ → Frau | Lenz | Kern; „Frau Lenz, Frau Kern“ → Frau | Kern | Lenz; „Herr Kern Frau Lenz“ → Herr | Kern Frau | Lenz; „Lenz, Fr.“ → Vorname „Fr.“. Ursache: `ohneAnrede` läuft je Kommateil und überschreibt `anrede`. Das widerspricht dem Kopfkommentar der Datei und dem Satz in `docs/INVENTAR.md` („… Zusätze und mehrere Personen in einer Zelle bleiben ganz im Nachnamen“); der Hinweis über der Vorschau nennt genau diese Zeile sogar als Beispiel. Abhilfe: `ganz` zurückgeben, wenn mehr als eine Anrede abgetrennt wurde oder unter den übrigen Wörtern noch „Herr“, „Herrn“, „Frau“, „Hr.“ oder „Fr.“ steht. „Lenz, Fr.“ entweder wie „Lenz, Frau“ lesen (`nurAnrede`) oder ganz lassen. Weiter getrennt bleiben müssen „Klein, Frau Sabine“, „Lenz, Eva, Frau“, „Herr Kern“, „Frau Dr. Lenz“.\n\n(2) Eine vorhandene Person mit unverbundenem Doppelnachnamen behält ihren Vornamen (`nameAbgleichen`). Heute, gleiche E-Mail: vorhanden Frau | Eva | Müller Lüdenscheidt, Liste „Müller Lüdenscheidt“ oder „Frau Müller Lüdenscheidt“ → Müller | Lüdenscheidt; „E. Müller Lüdenscheidt“ → E. Müller | Lüdenscheidt; ebenso José | García Márquez. Der Vorname ist danach weg, auch im Projektregister; im Stand davor blieb er bei „Müller Lüdenscheidt“ stehen. Ursache: `gleicherNachname` vergleicht nur den schon getrennten Nachnamen der Zeile. Abhilfe: den ganzen Namen der Zeile ohne Anrede und Titel nehmen – endet er wortweise auf den vorhandenen Nachnamen und kürzt der Rest davor den Vornamen ab oder ist leer (`kuerztAb`), bleibt die Person ohne Hinweis. Weiter ändern muss sich der Name, wenn vorne etwas anderes steht (vorhanden Eva | Lüdenscheidt, Liste „Müller Lüdenscheidt“).\n\n(3) Danach stimmt `docs/INVENTAR.md` wieder mit dem Code überein (deshalb steht `doku` jetzt auf nein); README, Abschnitt Funktionen-Import, die mehreren Personen in einer Zelle neben Firmen und Stellen nennen. Funktion und Dokumentation wieder in getrennten Commits. Alles Übrige bleibt, wie es ist – `claude-md-F-0049.diff` passt unverändert.",
+          "am": "2026-12-30T21:40:40.492Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.9,
+        "urteil": "uebernehmen",
+        "begruendung": "Der Excel-Import der Funktionen liest Kontaktlisten jetzt so, wie sie im Alltag aussehen: „Berger, Thomas“ und „Dr. Sabine Klein“ kommen getrennt nach Vor- und Nachname an, bekannte Personen werden wiedererkannt statt verdoppelt, eine laufende „Nr.“ gerät nicht mehr in die Anschrift, und „Planer LST“ schlägt den Fachplaner LST vor. Die zwei Mängel der ersten Prüfung sind behoben: „Herr Kern, Frau Lenz“ in einer Zelle bleibt stehen, statt zu einer erfundenen Person zu werden, und die bekannte Eva Müller Lüdenscheidt behält ihren Vornamen, auch im gemeinsamen Projektregister. Geprüft habe ich mit 327 eigenen Namen, 230 Paaren aus vorhandener Person und Listenname und allen Prüfdateien im Programm; gegenüber der ersten Runde ändern sich nur die gewollten Fälle. Eine Grenze bleibt: Stehen zwei bloße Nachnamen mit Komma in einer Zelle („Kern, Lenz“), liest KaPlan sie als Nachname und Vorname – die Vorschau zeigt es vor dem Übernehmen.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 2,
+          "bedienung": 1.9,
+          "regeltreue": 1.7
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T21:54:59.860Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0049-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0049-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T21:55:28.318Z"
     },
     {
       "id": "F-0050",
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: Die laufende Nummer der Liste („Nr.“) landet bei jeder Person als Anschrift",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "fehler",
@@ -3377,7 +3449,8 @@
         "grund": "Der Import verfälscht Anschriften, auch schon richtig erfasste, und meldet dabei „alle Spalten erkannt“.",
         "am": "2026-12-30T17:39:55.553Z"
       },
-      "mitPaket": "F-0049"
+      "mitPaket": "F-0049",
+      "abgeschlossenAm": "2026-12-30T21:55:28.318Z"
     },
     {
       "id": "F-0051",
@@ -3479,7 +3552,7 @@
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: „meinten Sie …?“ schlägt das falsche Gewerk vor, obwohl das richtige in der Zeile steht („Planer LST“ → „Fachplaner EEA“)",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“ (Vorschau, Spalten „Funktion“ und „Hinweis“)",
       "art": "fehler",
@@ -3518,7 +3591,8 @@
         "grund": "Derselbe Import-Dialog: Ein in der Zeile genanntes Gewerk wird beim Vorschlag zuerst gewertet.",
         "am": "2026-12-30T17:39:55.626Z"
       },
-      "mitPaket": "F-0049"
+      "mitPaket": "F-0049",
+      "abgeschlossenAm": "2026-12-30T21:55:28.318Z"
     },
     {
       "id": "F-0054",
@@ -3568,7 +3642,7 @@
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Workflow-Editor: Der Zurück-Knopf des Browsers und das Neuladen verwerfen alle ungespeicherten Änderungen ohne Rückfrage",
       "ansicht": "Workflows (#/planlauf/ketten) und Projekt · Reiter „Workflows“ – Workflow-Editor",
       "art": "fehler",
@@ -3607,6 +3681,18 @@
         "was": "umsetzen",
         "grund": "Der Zurück-Knopf und das Neuladen verwerfen die Arbeit am Workflow ohne Rückfrage – Escape, Kreuz und „Abbrechen“ fragen längst.",
         "am": "2026-12-30T17:39:55.694Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0055",
+        "iteration": 4,
+        "begonnenAm": "2026-12-30T21:55:55.490Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0056",
+          "F-0057",
+          "F-0059"
+        ]
       }
     },
     {
@@ -3614,7 +3700,7 @@
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Neue Entscheidung: „Nein“ beendet den Planlauf bzw. führt wie „Ja“ weiter – die Ablaufprüfung meldet trotzdem „Vollständig“",
       "ansicht": "Workflow-Editor – Entscheidung anlegen, Ablaufprüfung in der Fußzeile; Folge im Planlauf",
       "art": "verstaendlichkeit",
@@ -3654,14 +3740,15 @@
         "was": "umsetzen",
         "grund": "Ein Planlauf kann ohne Freigabe als abgeschlossen enden, und die Ablaufprüfung meldet „Vollständig“ – drei Hinweise, die das Speichern nicht sperren.",
         "am": "2026-12-30T17:39:55.726Z"
-      }
+      },
+      "mitPaket": "F-0055"
     },
     {
       "id": "F-0057",
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Schmale Ansicht: Das Menü „Schritt hinzufügen“ ist links abgeschnitten – die Einträge sind nicht zu lesen",
       "ansicht": "Workflow-Editor, Kopfzeile – schmal (360 bis 480 px) und wieder bei etwa 650 bis 720 px",
       "art": "gestaltung",
@@ -3696,7 +3783,8 @@
         "was": "umsetzen",
         "grund": "Derselbe Editor: Das Menü ist im schmalen Fenster nicht zu lesen; der vorhandene Baustein löst es.",
         "am": "2026-12-30T17:39:55.758Z"
-      }
+      },
+      "mitPaket": "F-0055"
     },
     {
       "id": "F-0058",
@@ -3749,7 +3837,7 @@
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Workflow-Editor mit der Tastatur: Nach „Entfernen“, „Duplizieren“ und dem Schließen der Schrittdetails ist der Fokus weg; das Menü „Schritt hinzufügen“ kennt keine Pfeiltasten",
       "ansicht": "Workflow-Editor, Ablaufbild und Schrittdetails",
       "art": "bedienung",
@@ -3784,7 +3872,8 @@
         "was": "umsetzen",
         "grund": "Mit F-0057 im selben Paket: Der Tastaturfokus bleibt nach dem Entfernen und Duplizieren im Ablaufbild.",
         "am": "2026-12-30T17:39:55.796Z"
-      }
+      },
+      "mitPaket": "F-0055"
     },
     {
       "id": "F-0060",
@@ -3983,7 +4072,7 @@
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Importe: Ein Deckblatt oder Kopfblock wird für die Kopfzeile gehalten, und „Spalten zuordnen“ sagt nicht, dass die Zeile nur vermutet ist",
       "ansicht": "Projekt · Import der Planliste und der Funktionen – Vorschau, Dialog „Spalten zuordnen“",
       "art": "fehler",
@@ -4024,7 +4113,8 @@
         "grund": "In dieser Runde nur der leichte Teil: „Spalten zuordnen“ sagt, dass die Kopfzeile vermutet ist. Die Erkennung selbst (Deckblatt, Kopfblock) greift in einen Baustein aller Bereiche und kommt als eigenes Paket.",
         "am": "2026-12-30T17:39:55.660Z"
       },
-      "mitPaket": "F-0049"
+      "mitPaket": "F-0049",
+      "abgeschlossenAm": "2026-12-30T21:55:28.318Z"
     },
     {
       "id": "F-0064",
