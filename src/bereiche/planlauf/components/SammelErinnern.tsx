@@ -24,6 +24,13 @@
  * eine andere E-Mail. Der Knopf im Fuß heißt nach dem ersten Vermerk „Fertig“
  * statt „Abbrechen“ und ist Hauptknopf, wenn alle Zeilen vorbereitet sind.
  *
+ * „Erinnern“ bietet nur Vorlagen der Anlässe „Erinnerung“ und „Mahnung“ an
+ * (gibt es keine, alle). Ist die gewählte keine Sammelvorlage
+ * (email.istSammelVorlage, Platzhalter {{liste}}) und hat eine Person mehrere
+ * Schritte, sagt der Dialog, dass Betreff und Text nur einen nennen. Die
+ * Kopfzeile zählt die Schritte der aufgeführten Personen – Schritte ohne
+ * zuständige Person stehen gesondert darunter.
+ *
  * Als Versandmail (`art="versand"`, „Versandmail …“): je Empfänger und
  * Anliegen eine E-Mail mit der Vorlage „Versand“ über alle gewählten Pläne, die
  * an einem Versandschritt stehen (email.versandPosten) – Empfänger ist, wer
@@ -46,6 +53,7 @@ import { vorlaufVon } from '../domain/zaehlweise';
 import {
   empfaengerAdressen,
   fehlendeAngaben,
+  istSammelVorlage,
   ordnernameOffen,
   sammelMailVorbereiten,
   versandPosten,
@@ -165,8 +173,16 @@ export function SammelErinnern({
     }
   }
   personen.sort((a, b) => `${a.kontakt.nachname} ${a.kontakt.vorname}`.localeCompare(`${b.kontakt.nachname} ${b.kontakt.vorname}`, 'de'));
+  /** Die Schritte in den E-Mails der aufgeführten Personen – ohne die ohne zuständige Person (unten gesondert genannt). */
+  const adressiert = personen.flatMap((g) => g.posten);
 
-  const vorlagen = data.emailVorlagen;
+  /**
+   * Was „Erinnern“ anbietet: die Vorlagen der Anlässe „Erinnerung“ und „Mahnung“ – „Freigabe erteilt“ oder „Versand“
+   * taugen dafür nicht. Gibt es keine solche, alle Vorlagen (sonst ließe sich nichts vorbereiten). „Versandmail“
+   * bietet alle an.
+   */
+  const zumErinnern = data.emailVorlagen.filter((v) => v.anlass === 'erinnerung' || v.anlass === 'ueberfaellig');
+  const vorlagen = versand || zumErinnern.length === 0 ? data.emailVorlagen : zumErinnern;
   const [vorlageId, setVorlageId] = useState(
     () =>
       (versand
@@ -227,8 +243,9 @@ export function SammelErinnern({
           ? `${personen.length} ${personen.length === 1 ? 'E-Mail' : 'E-Mails'} · ${posten.length} ${
               posten.length === 1 ? 'Plan' : 'Pläne'
             } am Versandschritt`
-          : `${personen.length} ${personen.length === 1 ? 'Person' : 'Personen'} · ${posten.length} anstehende ${
-              posten.length === 1 ? 'Schritt' : 'Schritte'
+          : // Gezählt sind die Schritte der aufgeführten Personen – was keine zuständige Person hat, steht unten
+            `${personen.length} ${personen.length === 1 ? 'Person' : 'Personen'} · ${adressiert.length} ${
+              adressiert.length === 1 ? 'anstehender Schritt' : 'anstehende Schritte'
             }`
       }
       wide
@@ -272,6 +289,14 @@ export function SammelErinnern({
               </>
             ) : null}
             Die gewählte Vorlage nennt die Unterlagen nicht nach Planpaketen (Baustein „Versandliste“).
+          </Callout>
+        ) : null}
+        {/* Vorlage für einen Schritt, aber mehrere Schritte je Person: Betreff und Text nennen nur einen */}
+        {!versand && !istSammelVorlage(vorlage) && !istVersandVorlage(vorlage) && personen.some((g) => g.posten.length > 1) ? (
+          <Callout ton="warn" icon="!">
+            Die gewählte Vorlage ist für einen einzelnen Schritt gedacht: Betreff und Text nennen nur den dringlichsten
+            Schritt, die Liste aller Schritte hängt KaPlan am Ende an. Für mehrere Schritte je Person passt eine Vorlage
+            mit dem Baustein „Planliste“.
           </Callout>
         ) : null}
 

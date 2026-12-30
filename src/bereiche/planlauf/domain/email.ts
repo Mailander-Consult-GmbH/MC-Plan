@@ -447,6 +447,13 @@ export function sammelMailVorbereiten(
   return { an, betreff, text, ...mailLinks(an, betreff, text) };
 }
 
+/**
+ * Eine Sammelvorlage nennt alle Schritte einer Person: Sie enthält den
+ * Platzhalter {{liste}} (Baustein „Planliste“) – wie die mitgelieferte
+ * „Sammelerinnerung“. Die einzige Stelle, die das sagt.
+ */
+export const istSammelVorlage = (v: Pick<EmailTemplate, 'text'>) => /\{\{\s*liste\s*\}\}/.test(v.text);
+
 /** Wählt die zum Ampelstatus passende Vorlage vor. */
 export function vorlageVorschlagen(
   templates: EmailTemplate[],
