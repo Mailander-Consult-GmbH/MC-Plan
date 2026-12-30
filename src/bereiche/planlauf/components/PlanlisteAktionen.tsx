@@ -35,6 +35,7 @@ import {
   type Project,
 } from '../domain/types';
 import {
+  abgeschlossenerVerzeichnislauf,
   belegtEintrag,
   erledigteUebernehmen,
   ersterSchrittOffen,
@@ -492,13 +493,12 @@ export function VerzeichnisZuordnenDialog({
   const anzahl = (folge: VerzeichnisFolge) => stand.filter((s) => s.folge === folge).length;
   const zuzuordnen = stand.length - anzahl('unveraendert');
   const zielName = verzeichnisse.find((v) => v.id === verzeichnisId);
-  // Der Weg zum Bündeln steht nicht, wenn der aktuelle Lauf des Verzeichnisses abgeschlossen ist: `planeBuendeln`
-  // sucht nur einen laufenden und legte daneben einen zweiten aktuellen Planlauf an – auch der Knopf „Im
-  // Verzeichnis bündeln …“ am Plan fehlt dann. Ändert sich das dort, ist diese Bedingung neu zu bewerten.
+  // Der Weg zum Bündeln steht nur, wo es ihn danach gibt: Ist der Planlauf des Verzeichnisses abgeschlossen,
+  // lassen sich keine Pläne mehr hineinbündeln – weder am Verzeichnis noch am Plan
   const buendelnNennen =
     zielName !== undefined &&
     verzeichnisGebuendelt(zielName) &&
-    !data.runs.some((r) => r.documentId === zielName.id && istAktuellerLauf(r) && r.status === 'abgeschlossen');
+    !abgeschlossenerVerzeichnislauf(zielName.id, data.runs);
 
   const zuordnen = () => {
     if (verzeichnisId === undefined) {

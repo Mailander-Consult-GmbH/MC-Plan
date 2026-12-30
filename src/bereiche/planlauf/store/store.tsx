@@ -17,6 +17,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
+  abgeschlossenerVerzeichnislauf,
   ersatzlosAbgebrochenerLauf,
   laufUebernehmen,
   laufUeberfuehrt,
@@ -367,9 +368,11 @@ interface StoreValue {
   /**
    * Führt Pläne mit eigenem Lauf wieder im gebündelten Lauf ihres Verzeichnisses
    * zusammen. Läuft das Verzeichnis noch, kehren die Pläne in dessen Lauf
-   * zurück; sonst entsteht ein neuer Verzeichnislauf mit dem Stand von
-   * `quelleRunId`. Die eigenen Läufe der Pläne enden als „gebündelt“, nicht
-   * gewählte Pläne behalten ihren Lauf. Liefert die Kennung des Verzeichnislaufs.
+   * zurück; sonst entsteht ein neuer Verzeichnislauf mit Stand und Status von
+   * `quelleRunId` – abgeschlossen, wenn es die Quelle ist. Die eigenen Läufe der
+   * Pläne enden als „gebündelt“, nicht gewählte Pläne behalten ihren Lauf. Ist
+   * der Lauf des Verzeichnisses abgeschlossen (`abgeschlossenerVerzeichnislauf`),
+   * ändert sich nichts. Liefert die Kennung des Verzeichnislaufs (sonst null).
    */
   planeBuendeln: (verzeichnisId: ID, planIds: ID[], quelleRunId: ID | null) => ID | null;
   /* Verwaltung */
@@ -1260,6 +1263,8 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const laufend = d.runs.find((r) => r.documentId === verzeichnisId && r.status === 'laufend');
         let neuerLauf: PlanRun | null = null;
         let eingangSoll = verzeichnis.eingangSoll;
+        // Neben einem abgeschlossenen stünde ein neuer Lauf als zweiter aktueller Lauf des Verzeichnisses
+        if (abgeschlossenerVerzeichnislauf(verzeichnisId, d.runs)) return { daten: d, ergebnis: null };
         if (!laufend) {
           const quelle = d.runs.find((r) => r.id === quelleRunId);
           if (!quelle) return { daten: d, ergebnis: null };
@@ -1279,6 +1284,8 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
               newId,
               { bearbeiter: v.bearbeiter, zeitpunkt: v.zeitpunkt },
             ),
+            // Ein fertiger Plan bleibt fertig – `laufUebernehmen` beginnt sonst stets „laufend“
+            status: quelle.status,
             id: neueId,
           };
         }

@@ -4,14 +4,25 @@
  * weiterführen“. Welche Pläne zurückkehren, wird je Plan angekreuzt; aus dem
  * Dialog eines Plans geöffnet („Im Verzeichnis bündeln …“), ist dieser schon
  * angekreuzt.
+ *
+ * Ist der Planlauf des Verzeichnisses abgeschlossen
+ * (`abgeschlossenerVerzeichnislauf`), geht es nicht: Die Ansichten zeigen statt
+ * „Pläne wieder bündeln …“ den Satz `BUENDELN_ABGESCHLOSSEN` mit dem Weg über
+ * eine neue Ausgabe. Ohne laufenden Verzeichnislauf entsteht ein neuer mit dem
+ * Stand eines angekreuzten Plans – abgeschlossen nur, wenn alle angekreuzten es
+ * sind; läuft einer noch, stehen nur laufende zur Wahl.
  */
 import { useState } from 'react';
-import { aktuelleSchritte, aktuellerSchritt } from '../domain/engine';
+import { abgeschlossenerVerzeichnislauf, aktuelleSchritte, aktuellerSchritt } from '../domain/engine';
 import { laufFortschritt } from '../domain/uebersicht';
 import { INDEX_LABEL, istAktuellerLauf, type ID, type PlanDocument, type PlanRun } from '../domain/types';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { Callout, Field, Modal, Select } from '../../../shared/ui';
+
+/** Statt „Pläne wieder bündeln …“, wenn der Planlauf des Verzeichnisses abgeschlossen ist. */
+export const BUENDELN_ABGESCHLOSSEN =
+  'Der Planlauf des Verzeichnisses ist abgeschlossen – Pläne mit eigenem Planlauf behalten ihn. Soll das Verzeichnis noch einmal durchlaufen, starten Sie „Neue Ausgabe …“; danach lassen sich diese Pläne wieder bündeln.';
 
 /** Pläne eines Verzeichnisses, die derzeit einen eigenen Lauf haben. */
 export function planeMitEigenemLauf(
@@ -42,6 +53,8 @@ export function BuendelnDialog({
   const toast = useToast();
   const kandidaten = planeMitEigenemLauf(data.documents, data.runs, verzeichnis.id);
   const verzeichnisLauf = data.runs.find((r) => r.documentId === verzeichnis.id && r.status === 'laufend');
+  // Am Verzeichnis steht dann kein Knopf – der Lauf kann aber in einem anderen Fenster abgeschlossen worden sein
+  const abgeschlossen = abgeschlossenerVerzeichnislauf(verzeichnis.id, data.runs) !== undefined;
   const [gewaehlt, setGewaehlt] = useState<string[]>(vorgewaehlt ? [vorgewaehlt] : []);
   const [quelle, setQuelle] = useState<string>('');
 
@@ -50,9 +63,12 @@ export function BuendelnDialog({
   const fortschritt = (lauf: PlanRun) => laufFortschritt(data, lauf);
   // Ohne laufenden Verzeichnislauf entsteht ein neuer; vorgeschlagen wird der
   // Stand des am wenigsten weit gediehenen Plans, damit für keinen Plan ein
-  // Schritt als erledigt gilt, der es nicht ist.
-  const vorschlag = [...auswahl].sort((a, b) => fortschritt(a.lauf) - fortschritt(b.lauf))[0];
-  const quelleWirksam = auswahl.some((k) => k.lauf.id === quelle) ? quelle : (vorschlag?.lauf.id ?? '');
+  // Schritt als erledigt gilt, der es nicht ist. Der neue Lauf hat auch den Status
+  // der Quelle – läuft ein angekreuzter Plan noch, kommen deshalb nur laufende infrage.
+  const laufende = auswahl.filter((k) => k.lauf.status === 'laufend');
+  const quellen = laufende.length > 0 ? laufende : auswahl;
+  const vorschlag = [...quellen].sort((a, b) => fortschritt(a.lauf) - fortschritt(b.lauf))[0];
+  const quelleWirksam = quellen.some((k) => k.lauf.id === quelle) ? quelle : (vorschlag?.lauf.id ?? '');
   const schrittVon = (lauf: PlanRun) => {
     const fuehrend = aktuellerSchritt(lauf);
     const weitere = aktuelleSchritte(lauf).length - 1;
@@ -85,7 +101,12 @@ export function BuendelnDialog({
           <button type="button" className="btn" onClick={onClose}>
             Abbrechen
           </button>
-          <button type="button" className="btn btn-primary" disabled={gewaehlt.length === 0} onClick={buendeln}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={gewaehlt.length === 0 || abgeschlossen}
+            onClick={buendeln}
+          >
             {gewaehlt.length === 0
               ? 'Pläne bündeln'
               : gewaehlt.length === 1
@@ -97,10 +118,13 @@ export function BuendelnDialog({
     >
       <div className="stack" style={{ gap: 14 }}>
         <Callout>
-          {verzeichnisLauf
-            ? `Die angekreuzten Pläne laufen danach wieder im Planlauf des Verzeichnisses mit – mit dessen Stand (derzeit „${schrittVon(verzeichnisLauf)}“). Ihr eigener Lauf endet.`
-            : 'Das Verzeichnis läuft derzeit nicht gebündelt. Für die angekreuzten Pläne entsteht wieder ein gemeinsamer Verzeichnislauf; ihr eigener Lauf endet.'}{' '}
-          Nicht angekreuzte Pläne behalten ihren eigenen Lauf.
+          {abgeschlossen
+            ? BUENDELN_ABGESCHLOSSEN
+            : `${
+                verzeichnisLauf
+                  ? `Die angekreuzten Pläne laufen danach wieder im Planlauf des Verzeichnisses mit – mit dessen Stand (derzeit „${schrittVon(verzeichnisLauf)}“). Ihr eigener Lauf endet.`
+                  : 'Das Verzeichnis läuft derzeit nicht gebündelt. Für die angekreuzten Pläne entsteht wieder ein gemeinsamer Verzeichnislauf; ihr eigener Lauf endet.'
+              } Nicht angekreuzte Pläne behalten ihren eigenen Lauf.`}
         </Callout>
 
         {kandidaten.length === 0 ? (
@@ -139,16 +163,24 @@ export function BuendelnDialog({
           </div>
         )}
 
-        {!verzeichnisLauf && auswahl.length > 0 ? (
+        {!verzeichnisLauf && !abgeschlossen && auswahl.length > 0 ? (
           <Field
             label="Stand des Verzeichnislaufs übernehmen von"
             full
-            hint="Vorgeschlagen ist der am wenigsten weit gediehene Plan – so gilt für keinen Plan ein Schritt als erledigt, der es nicht ist."
+            hint={
+              laufende.length === 0
+                ? 'Alle angekreuzten Pläne sind abgeschlossen – der Verzeichnislauf ist es damit auch.'
+                : `Vorgeschlagen ist der am wenigsten weit gediehene Plan – so gilt für keinen Plan ein Schritt als erledigt, der es nicht ist.${
+                    laufende.length < auswahl.length
+                      ? ' Ein abgeschlossener Plan steht nicht zur Wahl, solange ein angekreuzter noch läuft – er fällt auf diesen Stand zurück.'
+                      : ''
+                  }`
+            }
           >
             <Select
               value={quelleWirksam}
               onChange={setQuelle}
-              options={auswahl.map((k) => ({
+              options={quellen.map((k) => ({
                 value: k.lauf.id,
                 label: `${k.plan.titel} – ${schrittVon(k.lauf)} (${fortschritt(k.lauf)}%)`,
               }))}

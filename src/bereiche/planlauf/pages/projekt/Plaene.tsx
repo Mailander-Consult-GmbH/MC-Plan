@@ -40,6 +40,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   abbruchHinweis,
+  abgeschlossenerVerzeichnislauf,
   belegtEintrag,
   ersatzlosAbgebrochenerLauf,
   ersetztHinweis,
@@ -82,7 +83,7 @@ import { useToast } from '../../../../shared/toast';
 import { DocKindIcon, RunStatusBadge } from '../../components/common';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { PlaeneImport } from './PlaeneImport';
-import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
+import { BUENDELN_ABGESCHLOSSEN, BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
 import { PaketDialog } from '../../components/PaketDialog';
 import { GewerkFeld } from '../../components/GewerkFeld';
 import { AbbruchDialog } from '../../components/AbbruchDialog';
@@ -1210,6 +1211,8 @@ export function PlanDialog({
     doc?.kind === 'verzeichnis' && verzeichnisGebuendelt(doc)
       ? data.runs.find((r) => r.documentId === doc.id && r.status === 'laufend')
       : undefined;
+  /** In den abgeschlossenen Lauf dieses Verzeichnisses lassen sich keine Pläne mehr bündeln – der Satz am Feld nennt den Weg. */
+  const buendelnGesperrt = doc?.kind === 'verzeichnis' && abgeschlossenerVerzeichnislauf(doc.id, data.runs) !== undefined;
   /** Laufender Lauf des Verzeichnisses, aus dem sich dieser Plan herauslösen lässt. */
   const elternLauf =
     doc && laeuftMit && eltern
@@ -1220,6 +1223,8 @@ export function PlanDialog({
    * eigenem Lauf zurückführen lässt – das Gegenstück zum Herauslösen
    * (`elternLauf`), über denselben BuendelnDialog wie am Verzeichnis. Nur im
    * gespeicherten Verzeichnis: Ein eben gewähltes gilt erst nach „Speichern“.
+   * Mit laufendem Lauf ist `abgeschlossenerVerzeichnislauf` stets leer – in einen
+   * abgeschlossenen führt auch von hier kein Weg.
    */
   const buendelVerzeichnis =
     doc?.kind === 'plan' &&
@@ -1714,11 +1719,13 @@ export function PlanDialog({
                 label="Planlauf"
                 full
                 hint={
-                  modusGesperrt
-                    ? verzeichnisEinzeln
-                      ? 'Die Pläne laufen bereits einzeln. Über „Pläne wieder bündeln …“ lassen sich ausgewählte Pläne zurückführen.'
-                      : 'Es bestehen bereits Planläufe. Die Pläne lassen sich nur noch nachträglich einzeln weiterführen.'
-                    : 'Ohne Haken durchläuft das Verzeichnis den Planlauf gebündelt, seine Pläne laufen mit.'
+                  buendelnGesperrt
+                    ? BUENDELN_ABGESCHLOSSEN
+                    : modusGesperrt
+                      ? verzeichnisEinzeln
+                        ? 'Die Pläne laufen bereits einzeln. Über „Pläne wieder bündeln …“ lassen sich ausgewählte Pläne zurückführen.'
+                        : 'Es bestehen bereits Planläufe. Die Pläne lassen sich nur noch nachträglich einzeln weiterführen.'
+                      : 'Ohne Haken durchläuft das Verzeichnis den Planlauf gebündelt, seine Pläne laufen mit.'
                 }
               >
                 <div className="row wrap" style={{ gap: 12 }}>
@@ -1731,7 +1738,7 @@ export function PlanDialog({
                     />
                     Pläne einzeln durch den Planlauf führen
                   </label>
-                  {doc && planeMitEigenemLauf(data.documents, data.runs, doc.id).length > 0 ? (
+                  {doc && !buendelnGesperrt && planeMitEigenemLauf(data.documents, data.runs, doc.id).length > 0 ? (
                     <button type="button" className="btn btn-sm btn-outline" onClick={() => setNachtrag('buendeln')}>
                       Pläne wieder bündeln …
                     </button>
