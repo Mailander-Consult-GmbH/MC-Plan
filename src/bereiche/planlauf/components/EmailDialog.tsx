@@ -14,6 +14,13 @@
  * sind „In Outlook öffnen“ und „Text kopieren“ gesperrt, und der Dialog sagt,
  * warum.
  *
+ * Ist die E-Mail für die Verknüpfung zu lang (`mailLinks`, MAILTO_GRENZE),
+ * öffnet „In Outlook öffnen und Text kopieren“ Outlook nur mit Empfänger und
+ * Betreff und legt den Text – nur ihn, als reinen Text – in die Zwischenablage
+ * (`textKopierenUndOeffnen`); der Dialog bleibt dann offen und sagt, dass der
+ * Text einzufügen ist. Nur wenn schon Empfänger und Betreff zu lang sind,
+ * bleibt „Text kopieren“ (Empfänger, Betreff und Text als ein Block).
+ *
  * Lauf und Schritt werden über ihre IDs frisch aus dem Bestand gelesen; die
  * übergebenen Objekte dienen nur als Rückfall.
  *
@@ -66,6 +73,24 @@ export function useVermerkt(anfang: readonly string[] = []) {
     return true;
   };
   return { liste, merken };
+}
+
+/**
+ * Zu lange E-Mail (`zuLang` aus email.mailLinks): legt den Text – nur ihn, als
+ * reinen Text, ohne Empfänger und Betreff – in die Zwischenablage und öffnet
+ * danach Outlook über die Verknüpfung ohne Text (Empfänger und Betreff). Erst
+ * kopieren, dann öffnen: Hat Outlook das Fenster im Vordergrund abgelöst, lässt
+ * der Browser das Kopieren nicht mehr zu. Schlägt das Kopieren fehl, wird
+ * nichts geöffnet – dann `false`.
+ */
+export async function textKopierenUndOeffnen(text: string, mailtoOhneText: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    return false;
+  }
+  window.location.href = mailtoOhneText;
+  return true;
 }
 
 /**
@@ -181,7 +206,9 @@ export function EmailDialog({
   // Nur eine E-Mail-Adresse (bzw. mehrere) geht an Outlook und wird vermerkt – keine andere Eingabe
   const adressen = empfaengerAdressen(an);
   const empfaenger = adressen?.join('; ') ?? '';
-  const { mailto, zuLang } = mailLinks(empfaenger, betreff, text);
+  const { mailto, zuLang, mailtoOhneText } = mailLinks(empfaenger, betreff, text);
+  /** Zu lang für die Verknüpfung: Outlook öffnet mit Empfänger und Betreff, der Text kommt über die Zwischenablage. */
+  const mitKopie = zuLang && mailtoOhneText !== null;
   /** Dieselbe E-Mail: gleiche Vorlage, gleicher Empfänger, gleicher Betreff. */
   const kennung = [template?.id ?? '', empfaenger.toLowerCase(), betreff.trim()].join('\n');
   /** Diese E-Mail ist in diesem Dialog (bzw. für diese Zeile von „E-Mail senden“) schon vermerkt. */
@@ -222,6 +249,24 @@ export function EmailDialog({
     onClose();
   };
 
+  /**
+   * Zu lange E-Mail: den Text in die Zwischenablage, dann Outlook mit Empfänger und Betreff – auch erneut, dann
+   * ohne neuen Vermerk. Der Dialog bleibt offen: Der Text ist in Outlook noch einzufügen.
+   */
+  const inOutlookMitKopie = async () => {
+    if (!mailtoOhneText) return;
+    if (!(await textKopierenUndOeffnen(text, mailtoOhneText))) {
+      toast('Kopieren nicht möglich – bitte Text manuell markieren.');
+      return;
+    }
+    toast(
+      merkeVersand('outlook')
+        ? 'Outlook wird geöffnet – den Text dort mit Strg+V einfügen.'
+        : 'Outlook wird erneut geöffnet, der Text ist kopiert – die E-Mail ist schon vermerkt.',
+    );
+  };
+
+  /** Empfänger, Betreff und Text als ein Block – nur noch, wenn schon Empfänger und Betreff für die Verknüpfung zu lang sind. */
   const kopieren = async () => {
     try {
       await navigator.clipboard.writeText(`An: ${empfaenger}\nBetreff: ${betreff}\n\n${text}`);
@@ -261,7 +306,7 @@ export function EmailDialog({
   const ids = { person: `${hinweisId}-person`, feld: `${hinweisId}-feld`, lang: `${hinweisId}-lang` };
   /** Warum „In Outlook öffnen“ gesperrt ist: als Tooltip, die Erklärung im Dialog über `aria-describedby`. */
   const sperre = adressen
-    ? zuLang
+    ? zuLang && !mitKopie
       ? { grund: 'Zu lang für die Übergabe an Outlook – siehe Hinweis', beschreibung: ids.lang }
       : null
     : an.trim()
@@ -289,15 +334,28 @@ export function EmailDialog({
           <button
             type="button"
             className={schon ? 'btn btn-outline' : 'btn btn-primary'}
-            onClick={inOutlook}
+            onClick={mitKopie ? inOutlookMitKopie : inOutlook}
             disabled={sperre !== null}
             title={
-              sperre ? sperre.grund : schon ? 'Öffnet die E-Mail noch einmal in Outlook – vermerkt ist sie schon' : undefined
+              sperre
+                ? sperre.grund
+                : schon
+                  ? mitKopie
+                    ? 'Öffnet Outlook noch einmal und kopiert den Text – vermerkt ist die E-Mail schon'
+                    : 'Öffnet die E-Mail noch einmal in Outlook – vermerkt ist sie schon'
+                  : undefined
             }
-            aria-describedby={sperre?.beschreibung}
+            aria-describedby={sperre?.beschreibung ?? (mitKopie ? ids.lang : undefined)}
           >
-            {/* Zu lang: Die E-Mail wurde kopiert, nicht geöffnet – der gesperrte Knopf behält seinen Namen */}
-            <Icon name="mail" size={14} /> {schon && !zuLang ? 'Erneut öffnen' : 'In Outlook öffnen'}
+            <Icon name="mail" size={14} />{' '}
+            {mitKopie
+              ? schon
+                ? 'Erneut öffnen und kopieren'
+                : 'In Outlook öffnen und Text kopieren'
+              : // Auch Empfänger und Betreff zu lang: Die E-Mail wurde kopiert, nicht geöffnet – der gesperrte Knopf behält seinen Namen
+                schon && !zuLang
+                ? 'Erneut öffnen'
+                : 'In Outlook öffnen'}
           </button>
         </>
       }
@@ -328,7 +386,14 @@ export function EmailDialog({
         {ordnernameOffen(text) ? (
           <Callout>Im Text steht noch „ORDNERNAME EINFÜGEN“ – bitte durch den Ordnernamen ersetzen.</Callout>
         ) : null}
-        {zuLang ? (
+        {mitKopie ? (
+          <div id={ids.lang}>
+            <Callout>
+              Die E-Mail ist zu lang, um sie mit Text an Outlook zu übergeben: Outlook öffnet mit Empfänger und Betreff,
+              der Text liegt dann in der Zwischenablage – dort mit Strg+V einfügen.{schon ? ' Die E-Mail ist vermerkt.' : ''}
+            </Callout>
+          </div>
+        ) : zuLang ? (
           <div id={ids.lang}>
             <Callout ton="warn" icon="!">
               Die E-Mail ist zu lang, um sie direkt an Outlook zu übergeben.{' '}

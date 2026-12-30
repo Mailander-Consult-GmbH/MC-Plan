@@ -14,14 +14,17 @@
  * Je Person eine Zeile mit der Schaltfläche „In Outlook öffnen“, denn ein Browser öffnet je Klick nur eine E-Mail. Vermerkt
  * werden nur die Schritte der angeklickten Person (Erinnerungen, Protokoll) –
  * jeder an seinem eigenen Kontakt.
- * Wird die E-Mail-Verknüpfung zu lang (MAILTO_GRENZE), bleibt nur „Text kopieren“.
+ * Wird die E-Mail-Verknüpfung zu lang (MAILTO_GRENZE), heißt der Knopf „In
+ * Outlook öffnen und Text kopieren“: Outlook öffnet nur mit Empfänger und
+ * Betreff, der Text – nur er, als reiner Text – liegt in der Zwischenablage
+ * (`textKopierenUndOeffnen`, email.mailLinks); nur wenn schon Empfänger und
+ * Betreff zu lang sind, bleibt „Text kopieren“.
  * Steht beim Kontakt keine E-Mail-Adresse (email.empfaengerAdressen), ist der
- * Knopf der Zeile gesperrt – „In Outlook öffnen“ wie „Text kopieren“ –, und
- * nichts wird vermerkt.
+ * Knopf der Zeile auf jedem dieser Wege gesperrt, und nichts wird vermerkt.
  * Dieselbe E-Mail – Person und Vorlage – vermerkt der geöffnete Dialog nur
- * einmal (`useVermerkt`): Der Knopf heißt danach „Erneut öffnen“ bzw. „Erneut
- * kopieren“ und öffnet bzw. kopiert ohne neuen Vermerk; eine andere Vorlage ist
- * eine andere E-Mail. Der Knopf im Fuß heißt nach dem ersten Vermerk „Fertig“
+ * einmal (`useVermerkt`): Der Knopf heißt danach „Erneut öffnen“, „Erneut
+ * öffnen und kopieren“ bzw. „Erneut kopieren“ und öffnet bzw. kopiert ohne
+ * neuen Vermerk; eine andere Vorlage ist eine andere E-Mail. Der Knopf im Fuß heißt nach dem ersten Vermerk „Fertig“
  * statt „Abbrechen“ und ist Hauptknopf, wenn alle Zeilen vorbereitet sind.
  *
  * „Erinnern“ bietet nur Vorlagen der Anlässe „Erinnerung“ und „Mahnung“ an
@@ -70,10 +73,11 @@ import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { Callout, Field, Modal, Select } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
-import { KeineVorlageHinweis, useVermerkt } from './EmailDialog';
+import { KeineVorlageHinweis, textKopierenUndOeffnen, useVermerkt } from './EmailDialog';
 import './auswahl.css';
 
-type Weg = 'outlook' | 'kopie';
+/** Wie eine E-Mail zuletzt vorbereitet wurde – `outlookText`: Outlook mit Empfänger und Betreff, der Text über die Zwischenablage. */
+type Weg = 'outlook' | 'outlookText' | 'kopie';
 
 /** Ein Schritt, an dem vermerkt wird, mit dem Kontakt, an den die E-Mail dort ging. */
 type Vermerk = SammelPosten & { kontakt: Contact };
@@ -99,6 +103,7 @@ function empfaengerSchluessel(projectId: ID, kontakt: Contact): string {
 
 const WEG_TEXT: Record<Weg, string> = {
   outlook: 'in Outlook geöffnet',
+  outlookText: 'in Outlook geöffnet, Text in der Zwischenablage',
   kopie: 'in die Zwischenablage kopiert',
 };
 
@@ -325,7 +330,7 @@ export function SammelErinnern({
               const schon = vermerkt.includes(kennung(gruppe));
               // An Outlook geht nur eine E-Mail-Adresse – nicht, was sonst beim Kontakt eingetragen ist
               const adressen = empfaengerAdressen(mail.an);
-              /** Warum der Knopf der Zeile gesperrt ist – „In Outlook öffnen“ wie „Text kopieren“ (zu lange E-Mail). */
+              /** Warum der Knopf der Zeile gesperrt ist – auf jedem Weg, auch bei einer zu langen E-Mail. */
               const ohneAdresse = !mail.an
                 ? 'Keine E-Mail-Adresse hinterlegt'
                 : !adressen
@@ -340,6 +345,20 @@ export function SammelErinnern({
                     : 'Outlook wird erneut geöffnet – die E-Mail ist schon vermerkt.',
                 );
               };
+              /** Zu lange E-Mail: den Text in die Zwischenablage, dann Outlook mit Empfänger und Betreff. */
+              const oeffnenMitKopie = async () => {
+                if (!mail.mailtoOhneText) return;
+                if (!(await textKopierenUndOeffnen(mail.text, mail.mailtoOhneText))) {
+                  toast('Kopieren nicht möglich – bitte Text manuell markieren.');
+                  return;
+                }
+                toast(
+                  vermerken(gruppe, mail.an, mail.betreff, 'outlookText')
+                    ? 'Outlook wird geöffnet – den Text dort mit Strg+V einfügen.'
+                    : 'Outlook wird erneut geöffnet, der Text ist kopiert – die E-Mail ist schon vermerkt.',
+                );
+              };
+              /** Empfänger, Betreff und Text als ein Block – nur noch, wenn schon Empfänger und Betreff zu lang sind. */
               const kopieren = async () => {
                 try {
                   await navigator.clipboard.writeText(`An: ${mail.an}\nBetreff: ${mail.betreff}\n\n${mail.text}`);
@@ -391,6 +410,19 @@ export function SammelErinnern({
                       >
                         <Icon name="mail" size={13} /> {schon ? 'Erneut öffnen' : 'In Outlook öffnen'}
                       </button>
+                    ) : mail.mailtoOhneText ? (
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${schon ? 'btn-outline' : 'btn-primary'}`}
+                        disabled={!adressen}
+                        onClick={oeffnenMitKopie}
+                        title={
+                          ohneAdresse ??
+                          (schon ? 'Öffnet Outlook noch einmal und kopiert den Text – vermerkt ist die E-Mail schon' : undefined)
+                        }
+                      >
+                        <Icon name="mail" size={13} /> {schon ? 'Erneut öffnen und kopieren' : 'In Outlook öffnen und Text kopieren'}
+                      </button>
                     ) : (
                       <button
                         type="button"
@@ -415,10 +447,18 @@ export function SammelErinnern({
                       Im Text steht „ORDNERNAME EINFÜGEN“ – bitte in Outlook vor dem Senden durch den Ordnernamen ersetzen.
                     </span>
                   ) : null}
-                  {mail.zuLang ? (
-                    <span className="pll-warnung" style={{ flexBasis: '100%' }}>
-                      Die E-Mail ist für eine direkte Verknüpfung zu lang – bitte kopieren und in Outlook einfügen.
-                    </span>
+                  {/* Nur mit Adresse: Ohne sie ist der Knopf gesperrt, und es gibt nichts zu kopieren oder einzufügen */}
+                  {mail.zuLang && adressen ? (
+                    mail.mailtoOhneText ? (
+                      <span className="small muted" style={{ flexBasis: '100%' }}>
+                        Die E-Mail ist für eine direkte Verknüpfung zu lang – Outlook öffnet mit Empfänger und Betreff, den
+                        Text fügen Sie dort mit Strg+V ein.
+                      </span>
+                    ) : (
+                      <span className="pll-warnung" style={{ flexBasis: '100%' }}>
+                        Die E-Mail ist für eine direkte Verknüpfung zu lang – bitte kopieren und in Outlook einfügen.
+                      </span>
+                    )
                   ) : null}
                   <details>
                     <summary>Text ansehen</summary>
