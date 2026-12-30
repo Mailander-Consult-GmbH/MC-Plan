@@ -2979,7 +2979,7 @@
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Neuer Index: Der Verzug des gerade überfälligen Schritts verschwindet aus beiden Nachweisen – und aus 5 AT Verzug wird sogar ein Zeitgewinn",
       "ansicht": "Planlauf · „Neuer Index …“ / „Neue Ausgabe …“ und Terminnachweis des bisherigen Laufs",
       "art": "fehler",
@@ -3017,6 +3017,16 @@
         "was": "umsetzen",
         "grund": "Rechenfehler im Beleg gegenüber Planer und Auftraggeber: Beim Abbruch und beim neuen Index fehlt der offene Schritt samt seinem Verzug. Keine neue Zurechnungsregel – das schwere Paket dieser Runde.",
         "am": "2026-12-30T17:39:55.487Z"
+      },
+      "umsetzung": {
+        "programmierer": "schwer",
+        "zweig": "arbeit/F-0044",
+        "iteration": 4,
+        "begonnenAm": "2026-12-30T18:12:26.158Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0065"
+        ]
       }
     },
     {
@@ -3740,7 +3750,7 @@
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Pläne in ein Verzeichnis mit abgeschlossenem Planlauf gebündelt: Das Verzeichnis hat danach zwei aktuelle Planläufe, fertige Pläne stehen wieder auf „Laufend“",
       "ansicht": "Projekt · Planliste – Dialog des Planverzeichnisses, „Pläne wieder bündeln …“",
       "art": "fehler",
@@ -3791,15 +3801,63 @@
         "nachbesserungen": 0,
         "zusammen": [
           "F-0062"
-        ]
-      }
+        ],
+        "zusammenfassung": "In ein Planverzeichnis mit abgeschlossenem Planlauf lassen sich keine Pläne mehr bündeln; statt des Knopfs steht dort der Weg über „Neue Ausgabe …“. Bündelt man lauter fertige Pläne, ist auch der Verzeichnislauf abgeschlossen. Der Eintragsdialog verliert keine Eingaben mehr: Nachträge am Planlauf lassen ihn offen, „Planlauf öffnen“ fragt bei Ungespeichertem nach, und ein neuer Index aus „Planlauf abbrechen …“ nimmt die Änderungen mit.",
+        "commits": [
+          "00a862b863cf0dcbfaea817cd85789b06dd1b341",
+          "861f57b8e33b342ec2bd0131e1f2eb2ed1baa304",
+          "4b1ffcfa0b18ed790c0c5a8069150e20308bf946"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/engine.ts",
+          "src/bereiche/planlauf/store/store.tsx",
+          "src/bereiche/planlauf/components/BuendelnDialog.tsx",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/components/AbbruchDialog.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "1. buendelVerzeichnis fragt die neue Funktion nicht, nur der Kommentar verweist darauf: Mit laufendem Lauf ist sie stets leer, eine Umstellung hätte „Im Verzeichnis bündeln …“ auf Verzeichnisse ohne oder mit abgebrochenem Lauf ausgeweitet. 2. Fertiger Plan ohne Eingang Soll in einem Verzeichnis mit Eingang Soll (konstruierter Fall): Das Verzeichnis behält laut dokumentierter Regel seines, der Nachweis des gebündelten Laufs weicht dadurch von dem des Plans ab (im Prüffall Auftraggeber 14 → 68 Arbeitstage). Nicht geändert. 3. Herauslösen aus dem Eintragsdialog öffnet den neuen Planlauf nicht mehr von selbst; „Planlauf öffnen“ steht danach im offenen Dialog. 4. „Abbrechen“ und das Kreuz verwerfen weiterhin ohne Rückfrage (nicht Teil des Pakets). 5. Altbestand mit abgeschlossenem und laufendem Lauf wird nicht umgestellt; der Verstoß bleibt dort sichtbar.",
+        "geliefertAm": "2026-12-30T17:57:42.725Z",
+        "zusammengefuehrt": "195b7af",
+        "claudeMd": "agenten/stand/claude-md/F-0061.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Das Bündeln von Plänen erzeugt keinen zweiten aktuellen Planlauf mehr, und aus fertigen Plänen entsteht ein abgeschlossener statt eines ewig laufenden Verzeichnislaufs; ist das Verzeichnis schon fertig, nennt KaPlan den Weg über „Neue Ausgabe …“. Im Dialog eines Eintrags bleiben getippte Änderungen beim Bündeln, Herauslösen und Aufteilen stehen, und „Planlauf öffnen“ fragt vorher nach. Geprüft mit rund 31.700 zufälligen Aktionen ohne Verstoß (der alte Stand verletzte die Regel dabei 217-mal), mit zwei Fenstern zugleich und in allen vier Darstellungen. Etwas gestört hat: Ein noch nicht gestarteter Plan im Verzeichnis gilt nach dem Bündeln der fertigen Pläne ohne Hinweis als „Abgeschlossen im Verzeichnis“ – früher ebenso ohne Hinweis als „Laufend“; das ist selten, und der Plan lässt sich aus dem Verzeichnis nehmen und dann einzeln starten.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 1.5,
+          "bedienung": 2,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T18:11:33.558Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0061-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0061-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T18:11:57.933Z"
     },
     {
       "id": "F-0062",
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Dialog des Planverzeichnisses: „Pläne wieder bündeln …“ verwirft ungespeicherte Änderungen ohne Meldung",
       "ansicht": "Projekt · Planliste – „Eintrag bearbeiten“ an Plan und Planverzeichnis",
       "art": "fehler",
@@ -3836,7 +3894,8 @@
         "grund": "Gehört zum selben Dialog: Eingaben gehen über mehrere Knöpfe still verloren, obwohl der Dialog seit F-0017 vor genau diesem Verlust schützen soll.",
         "am": "2026-12-30T17:39:55.449Z"
       },
-      "mitPaket": "F-0061"
+      "mitPaket": "F-0061",
+      "abgeschlossenAm": "2026-12-30T18:11:57.933Z"
     },
     {
       "id": "F-0063",
@@ -3931,7 +3990,7 @@
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Zwei Kleinigkeiten in den Ausgaben: PDF-Export schlägt den Fenstertitel als Dateinamen vor, Terminnachweis nennt ein Datum als „(2026-12-30)“",
       "ansicht": "Export der Planläufe als PDF; Terminnachweis eines abgebrochenen Planlaufs",
       "art": "fehler",
@@ -3967,7 +4026,8 @@
         "was": "umsetzen",
         "grund": "Zwei kleine Berichtigungen in den Ausgaben, eine davon in derselben Zeile wie F-0044.",
         "am": "2026-12-30T17:39:55.520Z"
-      }
+      },
+      "mitPaket": "F-0044"
     },
     {
       "id": "F-0066",

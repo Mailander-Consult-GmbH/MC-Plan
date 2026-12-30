@@ -1,0 +1,31 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index f49c38e..c20118c 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1386,7 +1386,12 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+ * `window.planlaufGestartet` nicht umbenennen – `index.html` und `app/index.html` rufen ihn auf.
+ * Ob ein Eintrag einen eigenen Planlauf hat, entscheidet allein `hatEigenenPlanlauf`
+   (`domain/types.ts`): Planverzeichnisse laufen gebündelt oder mit Plänen einzeln, Pläne lassen
+-  sich herauslösen und wieder bündeln.
++  sich herauslösen und wieder bündeln. Ob ein Verzeichnis dafür schon einen abgeschlossenen
++  aktuellen Lauf führt, sagt allein `abgeschlossenerVerzeichnislauf` (`domain/engine.ts`): Dann
++  lehnt `planeBuendeln` ab, und die Ansichten zeigen statt „Pläne wieder bündeln …“ den Satz
++  `BUENDELN_ABGESCHLOSSEN` (`components/BuendelnDialog.tsx`) mit dem Weg über „Neue Ausgabe …“.
++  Ohne laufenden Lauf entsteht beim Bündeln ein neuer mit Stand und Status der Quelle; läuft ein
++  angekreuzter Plan noch, stehen nur laufende als Quelle zur Wahl.
+ * Welcher Lauf eines Eintrags **aktuell** ist, entscheidet allein `istAktuellerLauf`
+   (`domain/types.ts`): nicht abgebrochen und nicht durch einen neuen Index ersetzt
+   (`ersetztDurch`) – je Eintrag höchstens einer. Listen, Zähler, Fristen, Export, Übersicht,
+@@ -1411,6 +1416,12 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   ein neuer Index startet über `neuerIndexStarten` einen neuen Lauf, der abgebrochene bleibt, wie
+   er ist. Die Läufe eines Eintrags je Index zeigt `IndexStaende`
+   (`components/IndexStaende.tsx`).
++* Der Eintragsdialog (`PlanDialog` in `pages/projekt/Plaene.tsx`) bekommt stets den heutigen
++  Eintrag aus dem Bestand: Nachträge am Planlauf (bündeln, herauslösen, einzeln weiterführen,
++  ersatzlos abbrechen) lassen ihn offen, geänderte Felder bleiben stehen, unveränderte übernehmen
++  den neuen Stand (`grundlage`, `geaenderteFelder`). Ein neuer Index nimmt die Änderungen mit, auch
++  aus dem Abbruchdialog (`angabenFuerNeuenIndex`); wer aus dem Dialog einen Planlauf öffnet, geht
++  über `laufOeffnen` – mit der Rückfrage „Änderungen verwerfen?“ bei Ungespeichertem.
+ * Neue Route: Typ `Route` sowie `routeToHash`/`hashToRoute` in `lib/router.ts` erweitern und in
+   `App.tsx` rendern. Frühere Adressen bleiben per Umleitung gültig. Die Übersicht eines Bereichs
+   steht unter dessen Adresse (`#/planlauf`, `#/baubetrieb`, `#/projektsteuerung`) – `routeToHash`
