@@ -99,3 +99,5 @@ stellt sie nach und stuft sie ein. In der Spalte „Stand“ steht dann die F-Nu
 | N-90 | Tester Qualität (Iteration 4) | workflows | Wird ein Workflow in einem zweiten Fenster gelöscht, meldet „Speichern“ im ersten „Workflow gespeichert.“, obwohl nichts gespeichert ist. | offen – falsche Erfolgsmeldung, bald |
 | N-91 | Tester Qualität (Iteration 4) | planliste | „Neuer Eintrag“: Ein Wechsel des Workflows verwirft die individuelle Anpassung ohne Meldung. | offen |
 | N-92 | Tester Qualität (Iteration 4) | workflows | Bei 400 px sieht man in „Schritte und Fristen“ die Frist nicht zusammen mit der Bezeichnung; Kopf und Fuß des Editors nehmen dort 39 % der Höhe ein. | offen (klein) |
+| N-93 | Prüfer B (Iteration 4) | planliste-import | Planlisten-Import mit den Spalten „Nummer \| Plancodierung“: Die laufende Nummer wird als Codierung genommen, „Plancodierung“ gilt als nicht erkannt. | offen – falsch gelesen, mit F-0063 Teil 1 |
+| N-94 | Prüfer B (Iteration 4) | planliste-import / funktionen-projekt | „Oberleitung“ in der Spalte „Gewerk“ legt ein neues Gewerk für alle Projekte an (mit Hinweis). | offen – mit den Langnamen aus F-0052 neu bewerten |

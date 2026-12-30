@@ -57,6 +57,11 @@ Eine Änderung, die nur anders ist, ist keine Verbesserung.
 * Eigene Ergebnisse stehen als Datei im **Arbeitsordner der Iteration**,
   `agenten/.arbeit/<Nr dreistellig>/` (von Git ausgenommen). Eigene Skripte und Zwischenstände
   liegen in einem Unterordner mit dem eigenen Namen, etwa `agenten/.arbeit/007/fach/`.
+* **Kopien und Arbeitsbäume außerhalb des Repos** tragen Rolle und Iteration bzw. F-Nummer im
+  Namen (`pruefer-a-007`, `gutachter-F-0012`), nie `kopie` oder `probe`: Mehrere Agenten arbeiten
+  gleichzeitig im selben Zwischenspeicher, und gleiche Namen überschreiben sich (so geschehen in
+  Iteration 4). Eigene Hilfsserver laufen auf einem freien Port und werden über ihre
+  Prozessnummer beendet.
 
 ## Das Programm bedienen
 
