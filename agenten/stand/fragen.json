@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 4,
+  "naechsteNummer": 8,
   "fragen": [
     {
       "id": "E-001",
@@ -23,6 +23,38 @@
       "text": "Die Agenten verbrauchen das Nutzungskontingent Ihres Kontos. In der ersten Nacht war die 5-Stunden-Grenze nach knapp vier Stunden Arbeit erreicht (30.12., 03:10 Uhr); bis zur Freigabe und zum nächsten Weckruf stand der Betrieb rund zwei Stunden. Solange die Grenze erreicht ist, können vermutlich auch Sie selbst Claude nicht nutzen. Der Wächter weckt jetzt stündlich, damit nach einer Freigabe höchstens eine Stunde verloren geht.\nEmpfehlung: Wenn Sie in dieser Zeit selbst mit Claude arbeiten möchten, schreiben Sie „Pause“ und später „Weiter“ – oder nennen Sie ein festes Zeitfenster (etwa werktags 07 bis 18 Uhr), in dem die Agenten ruhen sollen. Ohne Antwort arbeiten sie wie beauftragt rund um die Uhr und pausieren nur, wenn die Grenze erreicht ist.",
       "befund": null,
       "gestelltAm": "2026-12-30T04:15:26.454Z",
+      "antwort": null
+    },
+    {
+      "id": "E-004",
+      "titel": "Eingefügter Schritt nach einer Entscheidung: auf allen Wegen?",
+      "text": "Wer in einem Planlauf hinter einer Entscheidung einen Schritt einfügt, hängt ihn heute nur an eine Antwort (die erste bzw. die schon gewählte). Führt der Planlauf über eine andere Antwort – etwa „Nachreichung“ –, wird der eingefügte Schritt nicht durchlaufen. Vorschlag: eine zusätzliche Einfügestelle „vor <Schritt>“, die auf allen Wegen zu diesem Schritt liegt; die heutige Stelle „nach …“ bleibt. Das ändert die Einfügeregel der Ablaufverfolgung.\nEmpfehlung: ja. Unabhängig von Ihrer Antwort sagt der Dialog ab jetzt, an welcher Antwort der Schritt hängt, und der Planlauf kennzeichnet einen eingefügten Schritt, der nicht im Verlauf liegt.",
+      "befund": "F-0019",
+      "gestelltAm": "2026-12-30T04:42:51.950Z",
+      "antwort": null
+    },
+    {
+      "id": "E-005",
+      "titel": "Terminnachweis: Wie zählt ein Ist vor dem Eingang?",
+      "text": "Wird ein Schritt mit einem Ist-Datum vor seinem Eingang erledigt (nachgetragen oder vertippt), entstehen im Terminnachweis zwei Posten, die sich aufheben: ein Zeitgewinn am Schritt und eine gleich große „Übergabelücke“ am nächsten Schritt – zulasten der Seite dieses Schritts (im Test PLM 1 Arbeitstag, bei einem Tippfehler im Monat 9 Arbeitstage). Der Gesamtverzug stimmt, verschoben ist nur die Zurechnung. Vorschlag: Der Abschluss eines Schritts zählt im Nachweis frühestens ab seinem Eingang, wie in der Fristenrechnung; beide Posten entfallen. Das ändert, wem ein Verzug zugerechnet wird – auch in schon bestehenden Nachweisen.\nEmpfehlung: ja. Unabhängig von Ihrer Antwort weist der Planlauf ab jetzt vor dem Erledigen auf ein Ist vor dem Eingang hin und bietet an, den Vorgänger zu berichtigen.",
+      "befund": "F-0020",
+      "gestelltAm": "2026-12-30T04:42:51.975Z",
+      "antwort": null
+    },
+    {
+      "id": "E-006",
+      "titel": "Soll sich ein ersatzloser Abbruch zurücknehmen lassen?",
+      "text": "Heute ist ein ersatzloser Abbruch endgültig: Weiter geht es nur mit einem neuen Index von vorn oder nach dem Löschen des Laufs. Vorschlag der Testerin: „Abbruch zurücknehmen …“ am abgebrochenen Planlauf, solange der Eintrag keinen neueren Planlauf hat – der Lauf läuft dann mit allen erledigten Schritten weiter. Offen ist dabei, wem der Terminnachweis die Zeit zwischen Abbruch und Rücknahme zurechnet. Das ist eine schwere Änderung mit hohem Risiko (Regel „aktueller Lauf“, Änderungsprotokoll, Terminnachweis).\nEmpfehlung: ja, mit Pflicht-Grund und einer Zeile im Änderungsprotokoll; die Zeit des Stillstands zählt wie jede andere Fristüberschreitung. Ohne Ihre Antwort bleibt der Abbruch endgültig.",
+      "befund": "F-0022",
+      "gestelltAm": "2026-12-30T04:42:52.000Z",
+      "antwort": null
+    },
+    {
+      "id": "E-007",
+      "titel": "Beschriftungen mit den Feldern verknüpfen – in allen drei Bereichen?",
+      "text": "Die Beschriftungen der Eingabefelder sind technisch nicht mit ihrem Feld verknüpft: Ein Klick auf die Beschriftung setzt den Fokus nicht ins Feld, und Vorleseprogramme nennen das Feld nicht beim Namen. Der Baustein steckt an 252 Stellen in allen drei Bereichen (auch Baubetriebsplanung und Projektsteuerung) – die Änderung ginge damit über den Auftrag „Planlaufmanagement“ hinaus.\nEmpfehlung: nur umsetzen, wenn KaPlan mit Vorleseprogramm oder Sprachsteuerung bedienbar sein soll; sonst zurückgestellt lassen. Ohne Ihre Antwort bleibt es zurückgestellt.",
+      "befund": "F-0041",
+      "gestelltAm": "2026-12-30T04:42:52.024Z",
       "antwort": null
     }
   ]
