@@ -103,6 +103,7 @@ import {
   hoechsterIndex,
   schritteOhnePerson,
   zeileAbgleichen,
+  type WenigAngaben,
   type ZeilenAbgleich,
   type ZeilenEintrag,
 } from '../../domain/planlisteImport';
@@ -138,13 +139,17 @@ interface Zeile {
   waehlbar: boolean;
   /** Wiederholung einer Codierung der Datei, die nicht gilt: warum (Titel des gesperrten Kästchens). */
   wiederholung: string | null;
-  /** Vorauswahl: Neues und Änderungen, nicht ein älterer Stand der Liste und keine Zeile mit auffällig wenig Angaben. */
+  /**
+   * Vorauswahl: Neues und Änderungen, nicht ein älterer Stand der Liste und keine Zeile, die vermutlich
+   * kein Plan ist (`wenigAngaben` der Stufe `keinPlan`).
+   */
   vorgewaehlt: boolean;
   /**
-   * Neue Zeile mit auffällig wenig Angaben (`auffaelligWenigAngaben`) – vermutlich eine Zwischenüberschrift,
-   * Summen- oder Fußzeile: nicht vorgewählt, aber wählbar.
+   * Neue Zeile mit auffällig wenig Angaben (`auffaelligWenigAngaben`): `keinPlan` – vermutlich eine
+   * Zwischenüberschrift, Summen- oder Fußzeile, nicht vorgewählt, aber wählbar; `nurNummerUndTitel` –
+   * der Form nach ein Plan, vorgewählt und nur mit Hinweis. Sonst `null`.
    */
-  wenigAngaben: boolean;
+  wenigAngaben: WenigAngaben | null;
   /** Neue Zeile ohne Plancodierung in einer Datei, die sonst eine führt – sie bleibt vorgewählt. */
   ohneCodierung: boolean;
   /** Die Zeile hat einen Wert in der Spalte „Datum Ausgabe“, ist aber kein Planverzeichnis – er wird nicht übernommen. */
@@ -175,6 +180,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const [gewaehlt, setGewaehlt] = useState<Set<number>>(new Set());
   /** Auch die unveränderten Zeilen ohne Hinweis zeigen – sonst stehen nur Änderungen und Hinweise in der Vorschau. */
   const [unveraenderteZeigen, setUnveraenderteZeigen] = useState(false);
+  /** Nur die Zeilen mit Hinweisen zeigen – um in einer langen Liste nachzusehen, was die Vorschau anmerkt oder nicht vorwählt. */
+  const [nurHinweise, setNurHinweise] = useState(false);
   /** Zeilen mit ersatzlos abgebrochenem Planlauf, die keinen neuen starten – nur der Index wird übernommen. */
   const [ohneNeustart, setOhneNeustart] = useState<Set<Zeile>>(new Set());
   const [tabelle, setTabelle] = useState<Tabelle | null>(null);
@@ -284,6 +291,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     setGewaehlt(new Set());
     setOhneNeustart(new Set());
     setUnveraenderteZeigen(false);
+    setNurHinweise(false);
     setTabelle(null);
     setDatei(f.name);
     try {
@@ -315,6 +323,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     setGewaehlt(new Set());
     setOhneNeustart(new Set());
     setUnveraenderteZeigen(false);
+    setNurHinweise(false);
     try {
       const kopf = t.zeilen[t.kopfIndex] ?? [];
       const zeilen = t.zeilen.slice(t.kopfIndex + 1);
@@ -372,7 +381,11 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       const wenig = auffaelligWenigAngaben(
         mitInhalt.map((zeile) => {
           const art = wert(zeile, 'art');
-          return { angaben: angabenVon(zeile), artGenannt: Boolean(art) && artLesen(art).bekannt };
+          return {
+            angaben: angabenVon(zeile),
+            artGenannt: Boolean(art) && artLesen(art).bekannt,
+            nummerUndTitel: Boolean(wert(zeile, 'nummer')) && Boolean(wert(zeile, 'titel')),
+          };
         }),
       );
       // Führt die Datei sonst eine Plancodierung? Nur dann ist eine Zeile ohne eine Auskunft wert
@@ -421,10 +434,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         const abgleich = zeileAbgleichen(eintrag, vorhandene, data.runs);
         hinweise.push(...abgleich.hinweise);
         // Nur für Zeilen, die einen Eintrag anlegen würden: Was KaPlan schon führt, hat der Anwender übernommen
-        const wenigAngaben = abgleich.stand === 'neu' && wenig[i];
+        const wenigAngaben = abgleich.stand === 'neu' ? wenig[i] : null;
         const ohneCodierung =
           abgleich.stand === 'neu' && !wenigAngaben && codierungGeprueft(art) && !nummer && fuehrtCodierung;
-        if (wenigAngaben) {
+        if (wenigAngaben === 'nurNummerUndTitel') {
+          // Der Form nach ein Plan (etwa ein angekündigter): bleibt vorgewählt – ein fehlender Plan wiegt schwerer
+          hinweise.unshift('Nur Plancodierung und Titel – bitte prüfen, ob die Zeile ein Plan ist');
+        } else if (wenigAngaben === 'keinPlan') {
           hinweise.unshift(
             angabenVon(zeile) === 1
               ? 'Nur eine Angabe – vermutlich Zwischenüberschrift, Summen- oder Fußzeile; nicht vorgewählt'
@@ -507,7 +523,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           hinweise,
           abgleich,
           waehlbar,
-          vorgewaehlt: waehlbar && !abgleich.aelterStand && !wenigAngaben,
+          vorgewaehlt: waehlbar && !abgleich.aelterStand && wenigAngaben !== 'keinPlan',
           wenigAngaben,
           ohneCodierung,
           datumEntfaellt,
@@ -755,10 +771,20 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
   /** Unverändert und ohne Hinweis – erscheint erst mit „Unveränderte Zeilen zeigen“. */
   const ruhig = (z: Zeile) => z.abgleich.stand === 'gleich' && z.hinweise.length === 0;
-  const sichtbar = vorschau.flatMap((z, i) => (unveraenderteZeigen || !ruhig(z) ? [{ z, i }] : []));
   const anzahlRuhig = vorschau.filter(ruhig).length;
   /** Zeilen mit Hinweisen zur Zeile selbst – die Besetzung zählt hier nicht, sie steht einmal über der Tabelle. */
   const mitHinweis = vorschau.filter((z) => z.hinweise.length > 0).length;
+  /** Wählbare Zeilen, die die Vorschau nicht vorgewählt hat (auffällig wenig Angaben, älterer Stand) – die Leiste nennt sie. */
+  const nichtVorgewaehlt = vorschau.filter((z) => z.waehlbar && !z.vorgewaehlt).length;
+  /** Was ohne „Nur Zeilen mit Hinweisen zeigen“ in der Tabelle steht. */
+  const ohneHinweisFilter = vorschau.flatMap((z, i) => (unveraenderteZeigen || !ruhig(z) ? [{ z, i }] : []));
+  /**
+   * Der Umschalter filtert nur, wenn ohne ihn auch Zeilen ohne Hinweis in der Tabelle stünden – gerechnet
+   * aus der ungefilterten Menge, damit er nicht verschwindet, sobald er an ist.
+   */
+  const hinweisFilterBietet = mitHinweis > 0 && ohneHinweisFilter.some(({ z }) => z.hinweise.length === 0);
+  const hinweisFilterAn = nurHinweise && hinweisFilterBietet;
+  const sichtbar = hinweisFilterAn ? ohneHinweisFilter.filter(({ z }) => z.hinweise.length > 0) : ohneHinweisFilter;
   const anzahlGewaehlt = vorschau.filter((z, i) => z.waehlbar && gewaehlt.has(i)).length;
   /**
    * Besetzung: Planläufe der gewählten Zeilen, die Schritte ohne Person hätten, und die Funktionen,
@@ -771,6 +797,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const unbesetzteFunktionen = [...new Set(unbesetzt.flatMap((o) => o.funktionen))];
   const waehlbarSichtbar = sichtbar.filter(({ z }) => z.waehlbar).map(({ i }) => i);
   const alleSichtbarenGewaehlt = waehlbarSichtbar.length > 0 && waehlbarSichtbar.every((i) => gewaehlt.has(i));
+  /** Das Kopfkästchen wirkt auf die angezeigten Zeilen – mit dem Umschalter sind das nicht alle übernehmbaren. */
+  const alleWaehlenTitel = hinweisFilterAn ? 'Alle angezeigten übernehmbaren Zeilen wählen' : 'Alle übernehmbaren Zeilen wählen';
   const umschalten = (stellen: number[], an: boolean) =>
     setGewaehlt((alt) => {
       const neu = new Set(alt);
@@ -781,16 +809,22 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       return neu;
     });
   /**
-   * Zeilen je Stand – Wiederholungen einer Codierung der Datei und neue Zeilen mit auffällig wenig
-   * Angaben zählen für sich; „ohne Plancodierung“ ist ein Teil der neuen.
+   * Zeilen je Stand – Wiederholungen einer Codierung der Datei und neue Zeilen, die vermutlich kein Plan
+   * sind (nicht vorgewählt), zählen für sich; „ohne Plancodierung“ und „nur mit Plancodierung und Titel“
+   * sind Teile der neuen.
    */
   const wiederholt = (z: Zeile) => !z.waehlbar && z.abgleich.stand !== 'gleich';
-  const auffaellig = (z: Zeile) => z.wenigAngaben && !wiederholt(z);
+  const auffaellig = (z: Zeile) => z.wenigAngaben === 'keinPlan' && !wiederholt(z);
   const zaehle = (stand: ZeilenAbgleich['stand']) =>
     vorschau.filter((z) => z.abgleich.stand === stand && !wiederholt(z) && !auffaellig(z)).length;
   const ohneCodierung = vorschau.filter((z) => z.ohneCodierung && !wiederholt(z)).length;
+  const nurNummerUndTitel = vorschau.filter((z) => z.wenigAngaben === 'nurNummerUndTitel' && !wiederholt(z)).length;
+  const davon = [
+    ohneCodierung > 0 ? `${ohneCodierung} ohne Plancodierung` : '',
+    nurNummerUndTitel > 0 ? `${nurNummerUndTitel} nur mit Plancodierung und Titel` : '',
+  ].filter(Boolean);
   const stands = [
-    { n: zaehle('neu'), text: `neu${ohneCodierung > 0 ? `, davon ${ohneCodierung} ohne Plancodierung` : ''}` },
+    { n: zaehle('neu'), text: `neu${davon.length > 0 ? `, davon ${davon.join(', ')}` : ''}` },
     { n: zaehle('aendern'), text: 'ändern' },
     { n: zaehle('index'), text: 'mit neuem Index bzw. neuer Ausgabe' },
     { n: zaehle('gleich'), text: 'unverändert' },
@@ -1073,6 +1107,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             {mitHinweis > 0 ? (
               <Callout ton="warn" icon="!">
                 {mitHinweis === 1 ? 'Eine Zeile' : `${mitHinweis} Zeilen`} mit Hinweisen – bitte vor dem Übernehmen prüfen.
+                {/* Die Vorauswahl: Der Satz zählt nicht mit, wenn jemand Haken setzt */}
+                {nichtVorgewaehlt > 0
+                  ? ` ${nichtVorgewaehlt === 1 ? 'Eine Zeile ist nicht vorgewählt.' : `${nichtVorgewaehlt} Zeilen sind nicht vorgewählt.`}`
+                  : null}
               </Callout>
             ) : null}
             {/* Die Besetzung betrifft meist alle Zeilen gleich: einmal hier statt als Warnung an jeder Zeile */}
@@ -1087,15 +1125,27 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
               <span className="small muted">
                 {vorschau.length === 1 ? '1 Zeile' : `${vorschau.length} Zeilen`}: {stands.map((s) => `${s.n} ${s.text}`).join(' · ')}
               </span>
-              {anzahlRuhig > 0 ? (
-                <label className="checkbox">
-                  <input
-                    type="checkbox"
-                    checked={unveraenderteZeigen}
-                    onChange={(e) => setUnveraenderteZeigen(e.target.checked)}
-                  />
-                  Unveränderte Zeilen zeigen ({anzahlRuhig})
-                </label>
+              {hinweisFilterBietet || anzahlRuhig > 0 ? (
+                <div className="row wrap gap-x-4 gap-y-1.5">
+                  {hinweisFilterBietet ? (
+                    <label className="checkbox">
+                      <input type="checkbox" checked={hinweisFilterAn} onChange={(e) => setNurHinweise(e.target.checked)} />
+                      Nur Zeilen mit Hinweisen zeigen ({mitHinweis})
+                    </label>
+                  ) : null}
+                  {anzahlRuhig > 0 ? (
+                    <label className="checkbox">
+                      {/* Mit „Nur Zeilen mit Hinweisen zeigen“ ohne Wirkung – unveränderte ohne Hinweis stehen dann nie da */}
+                      <input
+                        type="checkbox"
+                        checked={unveraenderteZeigen}
+                        disabled={hinweisFilterAn}
+                        onChange={(e) => setUnveraenderteZeigen(e.target.checked)}
+                      />
+                      Unveränderte Zeilen zeigen ({anzahlRuhig})
+                    </label>
+                  ) : null}
+                </div>
               ) : null}
             </div>
             {/* Ohne feste Höhe: Die Vorschau nutzt die Höhe des Dialogs, dessen Inhalt rollt.
@@ -1107,14 +1157,14 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                 <thead>
                   <tr>
                     <th className="pli-wahl">
-                      <label className="pli-flaeche" title="Alle übernehmbaren Zeilen wählen">
+                      <label className="pli-flaeche" title={alleWaehlenTitel}>
                         <input
                           type="checkbox"
                           className="pli-kaestchen"
                           checked={alleSichtbarenGewaehlt}
                           disabled={waehlbarSichtbar.length === 0}
                           onChange={() => umschalten(waehlbarSichtbar, !alleSichtbarenGewaehlt)}
-                          aria-label="Alle übernehmbaren Zeilen wählen"
+                          aria-label={alleWaehlenTitel}
                         />
                       </label>
                     </th>
