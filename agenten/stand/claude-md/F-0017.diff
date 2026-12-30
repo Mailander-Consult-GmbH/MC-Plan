@@ -1,0 +1,33 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -317,7 +317,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   Layout-Effekt, also vor dem ersten Zeichnen (`document.documentElement.dataset.farbschema`,
+   `hell` oder `dunkel` nach `istDunkel`; es gilt auch auf der Bereichsauswahl, bei „Automatisch“
+   folgt die Hülle einem Wechsel der Geräteeinstellung sofort) samt der Farbe der Fensterleiste
+-  (`theme-color`).
++  (`theme-color`). Den **Fenstertitel** setzt bisher allein das Planlaufmanagement (`fensterTitel`
++  und ein Effekt in seiner `App.tsx`): die Ansicht und „KaPlan“ – im Projekt `projektTitel`, auf
++  der Übersicht der Name des Bereichs, sonst der Titel der Kopfzeile; im eigenen Fenster der
++  installierten App steht „KaPlan“ vorn, weil Chromium dort nur Titel zeigt, die mit dem Namen der
++  App beginnen. Gesetzt wird er nur, wenn er sich ändert – `druckeHtml` mit `titelAlsDateiname`
++  leiht sich `document.title` als Dateinamen und stellt ihn selbst zurück –, und beim Verlassen
++  des Bereichs steht wieder „KaPlan“ aus `index.html`.
+ * `src/gemeinsam/` – das **Projektregister**, der einzige Bestand, den sich die Bereiche teilen
+   (Schlüssel `kaplan-projektregister.v1`): Projekte (Nummer, Bezeichnung, Beschreibung), ihre
+   Zugehörigkeit je Bereich mit lokaler Kennung und Archivstand (`Mitgliedschaft`, `offen` =
+@@ -456,8 +462,12 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   Tab bleibt im Dialog, Escape schließt nur den obersten, Fokus zurück an den Öffner; wo ein Klick
+   daneben nicht schließen soll – Dialoge mit längerer Eingabe, etwa E-Mail-Vorlage, „E-Mail für
+   Outlook vorbereiten“, Eintragsdialog, Besetzungsdialog, die Vorschauen der Importe, „Neuer
+-  Index“ und „Prüfbericht erstellen“, und Dialoge, die sich nach dem Schließen nicht wieder
+-  aufrufen lassen („E-Mail senden“ nach dem Erledigen eines Schritts) –,
++  Index“ und „Prüfbericht erstellen“, im Planlaufmanagement ebenso „Schritt anpassen“, die
++  Dialoge für Projekt, Funktion und Planpaket, „Schritte erledigen“, „Planlauf abbrechen“ und die
++  übrigen mit getipptem Grund, mehreren Feldern oder Eingaben je Zeile (Rückfragen und Dialoge
++  mit einer einzigen Auswahl oder einem einzelnen Wert schließen dort weiter), und Dialoge, die
++  sich nach dem Schließen nicht wieder aufrufen lassen („E-Mail senden“ nach dem Erledigen eines
++  Schritts) –,
+   `klickDanebenSchliesst={false}`, kein eigenes Overlay); Elemente,
+   die nur auf Klicks hören (Ablageflächen `.drop-zone`), mit `alsKnopf` tastaturbedienbar machen;
+   anklickbare Tabellen- und Listenzeilen (`tr.clickable`, `.list-row.clickable`) mit

@@ -282,7 +282,10 @@ den nächsten Schritt.
   fort; im Tagesbericht steht, wie lange der Betrieb stand. Agenten, die an der Nutzungsgrenze
   abbrechen („5-hour limit“), haben ihre Arbeit behalten: nach der Freigabe **fortsetzen**
   (Nachricht an denselben Agenten), nicht neu beauftragen – vorher nachsehen, ob ihre Ablieferung
-  schon vollständig im Arbeitsordner liegt. Nach einem Neustart des Containers läuft der Server
+  schon vollständig im Arbeitsordner liegt. Ausnahme: Hat der Auftraggeber die Sitzung auf ein
+  anderes Modell umgestellt, bleiben fortgesetzte Agenten beim alten und brechen wieder ab – dann
+  einen **neuen** Agenten mit vollem Auftrag und Verweis auf die Vorarbeit im Arbeitsordner
+  beauftragen; auch Nachbesserungen gehen bis zur Freigabe an neue Agenten. Nach einem Neustart des Containers läuft der Server
   nicht mehr (`server.sh start`) und lokale Zweige `arbeit/…` gibt es noch, die Prozesse nicht.
 * **Plattenplatz:** `agenten/.arbeit/` älterer Iterationen löschen (alles Wichtige steht im Stand
   und in `agenten/berichte/bilder/`), `dist/` löschen.

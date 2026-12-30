@@ -644,7 +644,7 @@
       "iteration": 1,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Planverzeichnis zuordnen …“: Pläne mit eigenem Planlauf laufen nicht mit – wie man sie bündelt, sagt der Dialog nicht",
       "ansicht": "Projekt · Planliste · Sammelaktion „Planverzeichnis zuordnen …“",
       "art": "verstaendlichkeit",
@@ -682,14 +682,15 @@
         "was": "umsetzen",
         "grund": "Runde 3, Paket „Planliste“: „Planverzeichnis zuordnen …“ sagt, wie sich Pläne mit eigenem Planlauf bündeln lassen – nur Texte, kein Eingriff in die Bündel-Logik.",
         "am": "2026-12-30T11:44:21.235Z"
-      }
+      },
+      "mitPaket": "F-0038"
     },
     {
       "id": "F-0010",
       "iteration": 1,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Projektnummer, die es im Planlaufmanagement schon gibt, wird ohne Hinweis ein zweites Mal vergeben",
       "ansicht": "Projekte · Dialog „Neues Projekt“",
       "art": "bedienung",
@@ -727,7 +728,8 @@
         "grund": "Runde 3, Paket „Dialoge und Fenstertitel“: Hinweis, wenn eine Projektnummer im Planlaufmanagement schon vergeben ist.",
         "am": "2026-12-30T11:44:21.100Z"
       },
-      "mitPaket": "F-0017"
+      "mitPaket": "F-0017",
+      "abgeschlossenAm": "2026-12-30T16:05:21.733Z"
     },
     {
       "id": "F-0011",
@@ -1070,7 +1072,7 @@
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Dialoge mit mehreren Eingabefeldern schließen beim Klick daneben – die Eingaben sind ohne Rückfrage weg",
       "ansicht": "Planlauf („Schritt anpassen“), Projekte („Neues Projekt“), Funktionen („Neue Funktion“), Planliste („Neues Planpaket“)",
       "art": "bedienung",
@@ -1122,19 +1124,99 @@
         "zweig": "arbeit/F-0017",
         "iteration": 3,
         "begonnenAm": "2026-12-30T13:58:34.971Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0010",
           "F-0018"
-        ]
-      }
+        ],
+        "zusammenfassung": "Im Planlaufmanagement verwirft ein Klick neben den Dialog keine Eingaben mehr: Dialoge, in denen man tippt oder je Zeile etwas zuordnet (etwa „Schritt anpassen“, „Neues Projekt“, „Neue Funktion“, Planpaket, „Schritte erledigen“, „Planlauf abbrechen“, „Workflow ändern und neu starten“ mit dem angepassten Ablauf, „Soll vorgeben“, „Zeitraum hinzufügen“), bleiben offen; Escape, Kreuz, „Abbrechen“ und der Hauptknopf schließen wie bisher. Wer ein Projekt mit einer Nummer anlegt oder speichert, die ein anderes Projekt des Bereichs schon trägt, sieht darunter einen Hinweis mit dessen Namen – anlegen bleibt möglich. Der Fenstertitel nennt die Ansicht (Projekt mit Nummer, Planlauf, Übersicht), sodass sich Tabs, Verlauf und Lesezeichen unterscheiden lassen.",
+        "commits": [
+          "2e105ab1f588c82b36c3911fa534b3a9667ea4d2",
+          "db9264cdb058af55161aebdad5edd48d060dcf8e",
+          "2b9c0291de6fb85be0bb08545736123bf694c77b",
+          "23d60679f48bbb8ee44deeb0af2522b972591593",
+          "7bbb93cd9e579b42ada1c497f9ac0083fb30c47d",
+          "d20a4ffe076eb3b7e398ccb25222670b9c3be3ed"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/App.tsx",
+          "src/bereiche/planlauf/pages/Projekte.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenFunktionen.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/AusgabeDialog.tsx",
+          "src/bereiche/planlauf/components/AbbruchDialog.tsx",
+          "src/bereiche/planlauf/components/FunktionsFelder.tsx",
+          "src/bereiche/planlauf/components/PaketDialog.tsx",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/components/SpaltenZuordnen.tsx",
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/components/FreieTage.tsx",
+          "src/bereiche/planlauf/components/SchrittStatus.tsx",
+          "src/bereiche/planlauf/pages/Fristen.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "1) Über die Liste des Prüfers hinaus sind sieben weitere Dialoge umgestellt (siehe dialoge.umgestellt, „nach derselben Regel dazu“) – der Auftrag verlangte den Durchgang aller Modals; wer das für zu weit hält, nimmt die jeweilige Zeile zurück, jede steht für sich. 2) „Schritt erledigen“ (ErledigenDialog) bleibt seit Nachbesserung 1 offen, wenn er eine Freigabe- oder Prüfbericht-Nr. erfasst; ohne Nachweis schließt er weiter. 3) F-0018, installierte App: Der Auftrag vermutete ein doppeltes „KaPlan“ und schlug vor, das Anhängsel wegzulassen. Gemessen an Chromium 159 (Linux) zeigt die Fensterleiste der App den Titel der Seite nur, wenn er mit dem Namen der App beginnt – sonst allein „KaPlan“, ohne Ansicht (kein Doppel, aber auch kein Gewinn). Deshalb steht im App-Fenster „KaPlan – <Ansicht>“; im Browser-Tab bleibt „<Ansicht> – KaPlan“. Nicht geprüft: Chrome/Edge unter Windows und macOS, Safari. Unmittelbar nach „In App öffnen“ aus einem Tab gilt der alte Titel bis zum nächsten Ansichtswechsel. 4) Der Reiter des Projekts steht nicht im Titel (in allen sechs Reitern derselbe Titel) – so stand es im Auftrag. 5) Bearbeitet man eines von zwei Projekten, die schon dieselbe Nummer tragen, erscheint der Hinweis auch ohne Änderung der Nummer – er beschreibt den Zustand. 6) Nichts in src/shared/, src/gemeinsam/, src/shell/ und den anderen Bereichen geändert; kein Feld im Datenmodell, keine Datenfassung; index.html und public/sw.js unverändert.",
+        "geliefertAm": "2026-12-30T15:58:16.951Z",
+        "zusammengefuehrt": "ee08e79",
+        "claudeMd": "agenten/stand/claude-md/F-0017.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.7,
+          "urteil": "nachbessern",
+          "begruendung": "Der Hinweis auf eine schon vergebene Projektnummer und der Fenstertitel je Ansicht sind fertig und gut: In allen nachgestellten Fällen stimmt der Hinweis, anlegen bleibt möglich, und Terminnachweis und Pflichtenheft behalten beim Druck ihren Dateinamen. Auch die umgestellten Dialoge verlieren bei einem Klick daneben nichts mehr. Eine Lücke bleibt aber ausgerechnet dort, wo am meisten verloren geht: „Workflow ändern und neu starten“ enthält den Workflow-Editor – wer dort die Schritte eines Planlaufs anpasst und danach neben den Dialog klickt, verliert die ganze Anpassung ohne Rückfrage; ebenso schließen „Zeitraum hinzufügen“, „Soll vorgeben“, „Workflow ändern“ für mehrere Pläne und das Erfassen einer Freigabe- oder Prüfbericht-Nummer. Die Beschreibung im Handbuch (README) verspricht das Gegenteil. Fünf kleine Ergänzungen, dann ist das Paket übernahmereif.",
+          "kriterien": {
+            "nutzen": 2.2,
+            "umsetzung": 2.7,
+            "bedienung": 2.7,
+            "regeltreue": 2.7
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "F-0010 und F-0018 bleiben, wie sie sind; die 14 umgestellten Dialoge ebenso. Zu beheben ist nur die Lücke in F-0017 – fünf Dialoge, in denen man mehrere Angaben macht bzw. etwas tippt, schließen weiter beim Klick daneben. Einstufung in der Selbstauskunft („eine Auswahl, freiwilliger einzeiliger Grund“ bzw. „ein Datum“) trifft auf sie nicht zu.\n\n(1) src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx, Modal „Workflow ändern und neu starten“ / „Auf aktuelle Fassung umstellen“ (Z. 1622): klickDanebenSchliesst={false}. Der wichtigste Punkt: Über „Individueller Workflow“ (LaufSchritte) steckt der angepasste Ablauf im Zustand dieses Dialogs, dazu Eingang Soll und Grund. Nachgestellt: drei Fristen im Editor geändert, „Übernehmen“ (Kennzeichen „Individuell angepasst“, 111 statt 62 Arbeitstage), Grund getippt, Klick neben den Dialog → zu, ohne Meldung; erneut geöffnet steht der alte Ablauf da.\n\n(2) src/bereiche/planlauf/components/FreieTage.tsx, Modal „Zeitraum hinzufügen“ (Z. 346): klickDanebenSchliesst={false} – drei Felder (Von, Bis, Bezeichnung). Die Rückfrage „Langen Zeitraum eintragen?“ darüber bleibt, wie sie ist.\n\n(3) src/bereiche/planlauf/components/PlanlisteAktionen.tsx, Modal „Workflow ändern“ für die Auswahl (Z. 925): klickDanebenSchliesst={false} – Zwilling von (1), Workflow und getippter Grund.\n\n(4) src/bereiche/planlauf/pages/Fristen.tsx, Modal „Soll vorgeben“ (Z. 753): klickDanebenSchliesst={false} – Termin, Bestätigung und getippter Grund (vom Prüfer ausdrücklich mitgenannt).\n\n(5) src/bereiche/planlauf/components/SchrittStatus.tsx, ErledigenDialog (Z. 438): klickDanebenSchliesst={!nachweisNoetig} – wie bei „Änderungen vermerken“ mit klickDanebenSchliesst={erst}. Als „Freigabe-Nr. erfassen“ / „Prüfbericht-Nr. erfassen“ hat er bis zu vier Angaben (Antwort, Ist, Nummer, Freigabedatum); ohne Nachweis („Schritt erledigen“, „Schritt überspringen“) bleibt er zu Recht eine Rückfrage mit vorbelegtem Tag und schließt weiter.\n\nWeiter schließen dürfen: „Neues Gewerk“, „Eingang Soll“, „Schritt wieder öffnen“, „Planpaket zuweisen“, „Planverzeichnis zuordnen“, „Gewerk / Planungsphase“, „Feiertage übernehmen“, „Pläne wieder bündeln“, Export-, Druck- und Sicherungsdialog, „Erinnern“/„Versandmail“ und alle Rückfragen.\n\n(6) README.md, Absatz zu Modal: den Einschub so fassen, dass er danach stimmt, etwa: „– im Planlaufmanagement jeder eigene Dialog des Bereichs mit mehreren Eingabefeldern, getipptem Grund oder einer Zuordnung je Zeile, etwa *Schritt anpassen*, *Neues Projekt*, *Neue Funktion*, der Planpaket-Dialog, *Schritte erledigen*, *Planlauf abbrechen* und *Workflow ändern und neu starten*; Rückfragen, Dialoge mit einer einzigen Auswahl oder einem einzelnen Wert und die Optionen für Druck und Export schließen dort weiter –“. („Eigene“, weil „Angemeldet als“ aus src/gemeinsam mit vier Feldern weiter schließt.)\n\n(7) docs/INVENTAR.md, Aufzählung der Dialoge: die fünf ergänzen („Workflow ändern und neu starten“ samt „Auf aktuelle Fassung umstellen“, „Zeitraum hinzufügen“, „Workflow ändern“ für die Auswahl, „Soll vorgeben“, „Freigabe-Nr. erfassen“ bzw. „Prüfbericht-Nr. erfassen“ – ohne Nachweis schließt der Dialog) und im letzten Satz die Optionen für Druck und Export nennen. Aus dem Code übernehmen, wie die Bezeichnungen wörtlich lauten (`… erfassen` wird zusammengesetzt).\n\n(8) agenten/.arbeit/003/claude-md-F-0017.diff: „mehreren Textfeldern“ → „mehreren Feldern“; mit (1) bis (5) stimmt die Aussage dann. Danach noch einmal gegen die elf Vorschläge prüfen.\n\nPrüfen: je Dialog Klick auf die Fläche und Ziehen aus dem Textfeld lassen ihn mit Eingabe stehen; Escape, Kreuz, „Abbrechen“ und Hauptknopf schließen, Fokus am Öffner; bei (1) nach Anpassen im Editor; bei (5) mit und ohne Nachweis (Haken der Fristenliste und Knopf im Planlauf). Mein Skript dazu: agenten/.arbeit/003/gutachter-F-0017/b-luecken.mjs. Funktion und Doku wieder in getrennten Commits.",
+          "am": "2026-12-30T15:51:47.832Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Im Planlaufmanagement geht beim Klick neben einen Dialog mit mehreren Eingaben oder einem getippten Grund nichts mehr verloren. Die Lücke aus der ersten Prüfung ist geschlossen: In „Workflow ändern und neu starten“ bleibt der eigens angepasste Ablauf stehen und gilt danach für den neuen Planlauf; ebenso bleiben „Zeitraum hinzufügen“, „Soll vorgeben“, „Workflow ändern“ für mehrere Pläne und das Erfassen einer Freigabe- oder Prüfbericht-Nummer offen. Beim Anlegen und Bearbeiten eines Projekts sagt KaPlan jetzt, wenn ein anderes die Projektnummer schon trägt, und der Fenstertitel nennt Projekt, Planlauf oder Ansicht, sodass sich Registerkarten und Lesezeichen unterscheiden lassen. Geprüft in allen vier Darstellungen, mit echtem PDF-Druck und als installierte App unter Linux; einfache Rückfragen schließen weiter mit einem Klick daneben.",
+        "kriterien": {
+          "nutzen": 2.1,
+          "umsetzung": 1.6,
+          "bedienung": 1.7,
+          "regeltreue": 1.8
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T16:04:46.747Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0017-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0017-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T16:05:21.733Z"
     },
     {
       "id": "F-0018",
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Der Fenstertitel lautet überall nur „KaPlan“ – Tabs, Verlauf und Lesezeichen sind nicht zu unterscheiden",
       "ansicht": "Alle Seiten (Titel des Browserfensters bzw. der Registerkarte)",
       "art": "bedienung",
@@ -1171,7 +1253,8 @@
         "grund": "Runde 3, Paket „Dialoge und Fenstertitel“: Der Fenstertitel nennt Projekt bzw. Planlauf.",
         "am": "2026-12-30T11:44:21.134Z"
       },
-      "mitPaket": "F-0017"
+      "mitPaket": "F-0017",
+      "abgeschlossenAm": "2026-12-30T16:05:21.733Z"
     },
     {
       "id": "F-0019",
@@ -2480,7 +2563,7 @@
       "iteration": 2,
       "tester": "team",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Hinweis auf ein unbekanntes Gewerk kommt verzögert, verrückt den Hauptknopf und wird bei vielen Gewerken sehr lang",
       "ansicht": "Projekt · Planliste – Feld „Gewerk“ (Eintragsdialog, Paketdialog, Sammelaktion „Gewerk/Planungsphase …“)",
       "art": "bedienung",
@@ -2517,6 +2600,17 @@
         "was": "umsetzen",
         "grund": "Runde 3, Paket „Planliste“: Der Hinweis auf ein unbekanntes Gewerk kommt rechtzeitig (verfeinert das übernommene F-0008).",
         "am": "2026-12-30T11:44:21.167Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0038",
+        "iteration": 3,
+        "begonnenAm": "2026-12-30T16:05:21.784Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0040",
+          "F-0009"
+        ]
       }
     },
     {
@@ -2569,7 +2663,7 @@
       "iteration": 2,
       "tester": "team",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Planlauf starten“ an einem vorhandenen Eintrag meldet „Eintrag angelegt und Planlauf gestartet …“",
       "ansicht": "Projekt · Planliste – Eintragsdialog eines Eintrags ohne Planlauf",
       "art": "verstaendlichkeit",
@@ -2602,7 +2696,8 @@
         "was": "umsetzen",
         "grund": "Runde 3, Paket „Planliste“: richtige Kurzmeldung, wenn an einem vorhandenen Eintrag ein Planlauf gestartet wird.",
         "am": "2026-12-30T11:44:21.203Z"
-      }
+      },
+      "mitPaket": "F-0038"
     },
     {
       "id": "F-0041",
