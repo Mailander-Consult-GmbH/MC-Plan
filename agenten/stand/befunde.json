@@ -1572,7 +1572,7 @@
       "iteration": 2,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T04:21:34.972Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: Steht vor der Liste ein Deckblatt, liest KaPlan nur dieses – ohne das Blatt zu nennen oder ein anderes anzubieten",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ und „Spalten zuordnen“",
       "art": "funktion",
@@ -1615,18 +1615,89 @@
         "zweig": "arbeit/F-0026",
         "iteration": 2,
         "begonnenAm": "2026-12-30T07:50:41.274Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0027"
-        ]
-      }
+        ],
+        "zusammenfassung": "Die Excel-Importe für Planliste und Funktionen finden die Liste jetzt auch hinter einem Deckblatt: Vorgewählt ist das Blatt, auf dem KaPlan die Spaltenüberschriften erkennt; hat die Mappe mehrere Blätter mit Inhalt, steht das Feld „Tabellenblatt“, und die Zeile der Überschriften wie die Meldung nennen das Blatt. Ein Kopfblock über der Liste (Aufgestellt, Datum, Index …) gilt nicht mehr als Spaltenüberschrift – KaPlan nimmt die Zeile der Liste darunter, und „Spalten zuordnen“ beginnt mit ihr und sagt, wo man die Zeile wählt. Eine Zuordnung von Hand merkt sich das Projekt erst, wenn der Import übernommen wird: Ein abgebrochener Import oder eine im Dialog verworfene Datei hinterlässt nichts, die nächste saubere Datei wird richtig gelesen. Mit einem einzigen Blatt und bei CSV bleibt alles wie bisher. Nachbesserung 1: Ohne Rückfrage liest der Import nur noch eine erkannte Kopfzeile. Wo KaPlan die Überschriften nur vermutet, steht die Meldung statt der Vorschau – auch wenn die vermutete Zeile zufällig „Bezeichnung“ oder „Name“ nennt (Deckblatt, Kopfblock ohne Doppelpunkte); ein solches Blatt wird auch nicht mehr vor der eigentlichen Liste vorgewählt. „Zuordnung übernehmen“ in „Spalten zuordnen“ bestätigt die dort gewählte Zeile, dann wird gelesen.",
+        "commits": [
+          "ee9b9a964a9ecd0a73676be9559f8d638da1b003",
+          "008ded732644347195b981c6d44a4dffd90231a1",
+          "df50083dc21f2c622a0a9d6e81c5f0b76763a174",
+          "0391387a14f3269591d38c040776848b62d9b2d7",
+          "dd43d769be4a54b4e0408ae9c1b64844cad88a5b",
+          "44a3acfb24aef5f5b21555b2e947ea91e9d158ef"
+        ],
+        "dateien": [
+          "src/shared/xlsxLesen.ts",
+          "src/bereiche/planlauf/domain/importTabelle.ts",
+          "src/bereiche/planlauf/components/SpaltenZuordnen.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Prüfskripte im Arbeitsordner agenten/.arbeit/002/prog-F-0026/: mk_dateien.py und mk_ablauf.py (Prüfdateien), 01-stand.mjs, 02-vergleich.mjs (Gegenüberstellung), 03-ablaeufe.mjs (Abläufe), 04-vermutung.mjs (Regel gegen den Vorschlag des Prüfers), 05-darstellungen.mjs, 06-gemeinsam.mjs, 07-andere-bereiche.mjs; lib.mjs als Helfer.\n\nBewusst so, bitte ansehen:\n1. Grenzen der Kopfzeilenregel: Ein Kopfblock, der selbst zwei erkannte Beschriftungen samt Pflichtfeld führt (etwa „Name:“ und „Firma:“ – eigene Dateien kopfblock-mit-name.xlsx, funktionen-kopfblock-name.xlsx), gilt weiter als Kopfzeile, weil die bisherige Regel die erste Stufe bleiben sollte – die Datei wird dann wie vor der Änderung ohne Meldung gelesen, und die Vorschau bietet die eigentliche Kopfzeile als Eintrag an; Ausweg ist „Überschriften in“ in „Spalten zuordnen“ (auch der wörtliche Vorschlag des Prüfers nähme hier den Kopfblock). Die Vermutung trifft nicht: eine Titelzeile, die fast so breit ist wie die Kopfzeile (titel-drei-zellen.xlsx: Zeile 1 wie vorher), und eine Kopfzeile mit weniger als drei Vierteln der Breite ihrer Datenzeilen (ein-feld-erkannt-daten-breiter.xlsx im Funktionen-Import: vermutet wird die Datenzeile 2, vorher stand dort die richtige Zeile 1 – der einzige Fall der Gegenüberstellung, in dem die Meldung eine schlechtere Zeile nennt als vorher; im Planlisten-Import wird dieselbe Datei unverändert gelesen). Beides sind Meldungsfälle. (Berichtigt mit Nachbesserung 1: Die Aussage „nichts wird falsch übernommen“ stimmte in der ersten Runde nicht – eine vermutete Zeile, die zufällig ein Pflichtfeld nannte, wurde ohne Meldung gelesen. Jetzt wird eine vermutete Zeile nie ohne Bestätigung gelesen, siehe nachbesserung1.) Überschriften unterhalb von Zeile 15 werden wie bisher nicht gefunden.\n2. Erkennt KaPlan auf keinem Blatt eine Kopfzeile, bleibt das erste Blatt gewählt (oft das Deckblatt); die Meldung nennt bis zu drei andere Blätter und das Feld „Tabellenblatt“. Ein Blatt nach der Vermutung vorzuwählen habe ich nicht versucht – das wäre geraten.\n3. Die Zuordnung eines Dialogs gilt für eine weitere Datei bzw. ein weiteres Blatt nur bei genau denselben Überschriften. Wer eine Liste mit teils anderen Spalten wählt oder nur kurz auf ein anderes Blatt schaut und zurückkehrt, ordnet noch einmal zu, solange er nicht übernommen hat. Das ist der Preis dafür, dass eine am Kopfblock oder Deckblatt gewählte Zuordnung die nächste Datei nicht trifft (auch nicht mit nur einer zugeordneten Zelle).\n4. Ein Projekt, das aus der Zeit vor der Änderung schon eine falsch gemerkte Zuordnung trägt, wird nicht bereinigt (welche falsch ist, lässt sich nicht erkennen; keine Umstellung). Ausweg geprüft: „Spalten zuordnen“ → richtige Zeile wählen bzw. Felder berichtigen → übernehmen. Schlüssel, die in der berichtigten Datei nicht vorkommen, bleiben stehen (im Ablauf P7 der Rest „hofmannpartner“) – siehe Nebenbefund.\n5. „Spalten zuordnen“ bei 400 px: Die Tabelle der Spalten rollt in ihrer Karte quer (Spalte „Feld in KaPlan“ mit Mindestbreite) – so schon vor der Änderung, Markup der Tabelle unverändert; Feld „Überschriften in“, Hinweise und Knöpfe passen.\n6. Das Merken läuft beim Übernehmen als eigenes updateProject vor den Schreibzugriffen des Imports (die waren schon mehrere mutate), nicht in einem gemeinsamen mutate.\n\nNicht geprüft: echte Planerlisten aus der Praxis (nur nachgebaute Dateien); sehr große Mappen (Laufzeit der Blattvorwahl – je Blatt höchstens 15 Zeilen); Mappen mit mehr als drei weiteren Blättern in der Meldung nur über den Code, nicht im Browser. Nicht in diesem Paket, wie beauftragt: Datumszellen als Datum zeigen.\n\nNebenbefunde außerhalb des Pakets: (a) Es gibt keine Stelle, an der man die gemerkten Spaltenzuordnungen eines Projekts sieht oder zurücksetzt – eine alte Fehlzuordnung wird man nur los, indem man eine Datei mit genau diesen Überschriften noch einmal zuordnet. (b) Tabelle in „Spalten zuordnen“ bei 400 px (siehe 5).",
+        "geliefertAm": "2026-12-30T10:26:29.434Z",
+        "zusammengefuehrt": "a415e4a",
+        "claudeMd": "agenten/stand/claude-md/F-0026.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 3,
+          "urteil": "nachbessern",
+          "begruendung": "Das Paket löst beide Befunde im Regelfall: Eine Liste hinter einem Deckblatt wird gefunden (neues Feld „Tabellenblatt“, das richtige Blatt ist vorgewählt), ein Kopfblock über der Liste gilt nicht mehr als Überschriftenzeile, und eine irrtümliche Zuordnung von Hand bleibt nicht mehr am Projekt hängen – gemerkt wird erst, wenn der Import übernommen wird. Nachgeprüft habe ich an 100 Dateien in beiden Importen und an 12 000 zufälligen Tabellen, dass alles, was bisher richtig gelesen wurde, genauso gelesen wird (kein Verstoß); die Importe der Baubetriebsplanung und der Projektsteuerung lesen unverändert. Zurück geht es wegen einer Stelle: Wo KaPlan die Überschriftenzeile nur vermutet, liest es sie ohne Rückfrage, sobald darin zufällig ein Wort wie „Bezeichnung“ oder „Name“ steht – ein Deckblatt mit der Zeile „Bezeichnung | Elektrifizierung Talbahn“ wird dann der echten Liste auf dem zweiten Blatt vorgezogen und bietet „Aufgestellt“ und „Stand“ vorgewählt als Pläne (im Funktionen-Import als Personen) zum Übernehmen an, wo bisher eine harmlose Meldung stand. Das lässt sich klein beheben: Eine nur vermutete Zeile wird erst gelesen, wenn der Anwender sie bestätigt hat.",
+          "kriterien": {
+            "nutzen": 2,
+            "umsetzung": 3,
+            "bedienung": 2.5,
+            "regeltreue": 2.5
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "Der Ansatz bleibt, wie er ist (drei Stufen, Blattwahl, Merken erst beim Übernehmen). Zu beheben ist eine Stelle: Eine nur VERMUTETE Kopfzeile (Stufe 3 von `kopfzeileFinden`, also `kopfzeileVermuten`) gilt heute als erkannt, sobald in ihr zufällig ein Pflichtfeld-Wort steht. Dann liest der Import ohne Meldung, wählt alle Zeilen vor, und `blattVorwahl` zieht ein solches Blatt der echten Liste vor. Die Umsetzung sagt selbst „Beides sind Meldungsfälle, nichts wird falsch übernommen“ und „Ein Blatt nach der Vermutung vorzuwählen habe ich nicht versucht – das wäre geraten“; der Code tut beides. Nachgestellt (Dateien unter agenten/.arbeit/002/gutachter-F-0026/dateien/, vorher jeweils nur die Meldung „Weder … gefunden“ bzw. „Die Spalte „Name“ wurde nicht gefunden“): g12-deckblatt-bezeichnung.xlsx (die Einstiegsdatei fall-b-deckblatt.xlsx, nur „Bezeichnung“ statt „Projekt“ in der zweiten Zeile des Deckblatts) – vorgewählt ist das Deckblatt, „Aufgestellt“ und „Stand“ stehen vorgewählt als Pläne da, Hauptknopf „2 Einträge übernehmen“, die Liste auf Blatt „Planliste“ ist nicht vorgewählt; g11-kopfblock-ohne-doppelpunkt-bezeichnung.xlsx (ein Blatt, Kopfblock ohne Doppelpunkte „Bezeichnung | Talbahn Nord | Stand | …“ über einer Liste mit unbekannten Überschriften) – „Pos.“, „1“, „2“, „3“ als Pläne, „4 Einträge übernehmen“; g20-funktionen-deckblatt-name.xlsx im Funktionen-Import – Deckblatt vorgewählt, Personen „Stand“ und „Aufgestellt“, „2 Zeilen übernehmen“; g21-funktionen-kopfblock-ohne-doppelpunkt.xlsx – Personen „Aufgabe“, „Fachplaner“, „Fachplaner“. Bilder: gutachter-F-0026/bilder/g12-deckblatt-bezeichnung.jpg, g11-….jpg, g20-….jpg, g21-….jpg.\n\nWas zu tun ist:\n(1) Regel: Ohne Rückfrage gelesen wird nur eine ERKANNTE Kopfzeile (Stufe 1 oder 2). Ist die Zeile nur vermutet (Stufe 3), zeigt der Import immer die Meldung und keine Vorschau – auch wenn die vermutete Zeile ein Pflichtfeld nennt. Keine weitere Faustregel, die errät, ob die Vermutung stimmt.\n(2) Der Aufrufer muss die Stufe kennen. Vorschlag: in src/shared/xlsxLesen.ts die Stufen 1 und 2 als eigene exportierte Funktion (liefert die Zeile oder `null`), `kopfzeileFinden` mit Pflichtfeldern liefert daraus weiter `… ?? kopfzeileVermuten(zeilen)` – Signatur und Ergebnis von `kopfzeileFinden` bleiben, ohne Pflichtfelder bleibt es bei der alten Regel. `ImportTabelle` (domain/importTabelle.ts) bekommt ein Kennzeichen `vermutet`, das `importTabelle` setzt.\n(3) `blattVorwahl` zählt ein Blatt nur, wenn seine Kopfzeile erkannt ist (Stufe 1 oder 2) und darunter Zeilen stehen; sonst wie bisher das erste Blatt.\n(4) `auswerten` in PlaeneImport.tsx und RollenImport.tsx: Bei `vermutet` die Meldung. Nennt die vermutete Zeile kein Pflichtfeld, der bisherige Text. Nennt sie eines, ein eigener Text, der nicht behauptet, das Feld fehle – etwa „Die Spaltenüberschriften sind nicht sicher erkannt. KaPlan vermutet sie in Zeile 3: Pos., Zeichnungs-Nr., Titel, Änd. – bitte prüfen Sie die Zeile über „Spalten zuordnen …“ und übernehmen Sie die Zuordnung.“ (bei mehreren Blättern mit „Auf dem Blatt „…““ und dem Verweis auf „Tabellenblatt“ wie in `meldungsSchluss`). Die Zeile über der Vorschau und der Knopf „Spalten zuordnen …“ bleiben wie heute.\n(5) Bestätigen: „Zuordnung übernehmen“ in „Spalten zuordnen“ gilt als Bestätigung der dort gewählten Zeile – `zuordnungUebernehmen` nimmt `vermutet` zurück und liest, auch wenn nichts von Hand zugeordnet wurde (der Knopf ist dann schon frei, weil das Pflichtfeld erkannt ist). Die Bestätigung gilt für die gelesene Tabelle; ein anderes Blatt oder eine andere Datei wird neu beurteilt. Im Projekt wird dafür nichts Neues gespeichert.\n(6) Kommentar an `kopfzeileFinden` berichtigen (der Satz „… sieht der Aufrufer an `spaltenZuordnen` für diese Zeile“ ist falsch), README.md (Planlisten- und Funktionen-Import), docs/INVENTAR.md (Regel, neue Meldung wörtlich) und agenten/.arbeit/002/claude-md-F-0026.diff angleichen; Funktion und Dokumentation wieder in getrennten Commits.\n\nAbnahme (Planlisten-Import, wenn nicht anders gesagt): g12 – vorgewählt Blatt „Planliste“, zwei Pläne gelesen, keine Meldung; g20 (Funktionen-Import) – vorgewählt „Beteiligte“, Berger und Harms; g11 (Planliste) und g21 (Funktionen-Import) – Meldung mit der vermuteten Zeile, keine Vorschau, Hauptknopf gesperrt; g02-ein-feld-unter-titel.xlsx (Überschriften „Pos. | Zeichnungs-Nr. | Titel | Änd.“ unter Titelzeilen, nur „Titel“ erkannt) – Meldung nennt Zeile 3 und sagt nicht, „Titel“ fehle; „Spalten zuordnen …“ öffnet auf Zeile 3, „Zuordnung übernehmen“ ohne weitere Wahl liest die drei Pläne (das ist ein Klick mehr als heute und immer noch besser als vor dem Paket). Unverändert bleiben müssen: einstieg/dateien/fall-b-deckblatt.xlsx (Blatt „Planliste“ vorgewählt), einstieg/dateien/liste-kopfblock.xlsx (Meldung nennt Zeile 4), pruefer-b/dateien/funktionen-kopfblock.xlsx (gelesen ab Zeile 4), pruefer-b/dateien/funktionen-deckblatt.xlsx („Beteiligte“ vorgewählt) und alles, was vor dem Paket gelesen wurde – das sind ausnahmslos Fälle der Stufe 1; die Gegenüberstellung noch einmal laufen lassen (bei mir: 200 Fälle Datei × Import, 75 vorher lesbar, 0 Verstöße; gutachter-F-0026/02-dateien-alt-neu.mjs und 09-stufe3-gelesen.mjs zeigen: Von 92 gelesenen Fällen laufen 83 über Stufe 1, 2 über Stufe 2 und 7 über die Vermutung – alle sieben sind meine Proben g02, g11, g12, g20, g21; in den Dateien von Tester, Prüfer und Programmierer kostet die Nachbesserung also keinen einzigen gelesenen Fall).\n\nNicht Teil der Nachbesserung: die eingeräumte Lücke (a) – siehe Nebenbefunde.",
+          "am": "2026-12-30T09:50:18.463Z"
+        }
+      ],
+      "gutachten": {
+        "note": 2.2,
+        "urteil": "uebernehmen",
+        "begruendung": "Die beiden Excel-Importe des Planlaufmanagements finden jetzt die Liste hinter einem Deckblatt (neues Feld „Tabellenblatt“, das richtige Blatt ist vorgewählt) und unter einem Kopfblock, und eine irrtümliche Spaltenzuordnung bleibt nicht mehr am Projekt hängen – gemerkt wird erst, wenn der Import übernommen wird. Der Mangel der ersten Runde ist behoben: Wo KaPlan die Überschriftenzeile nur vermutet, liest es nichts mehr ungefragt, sondern nennt die vermutete Zeile und liest erst nach der Bestätigung in „Spalten zuordnen“; ein nur vermutetes Blatt wird einem erkannten nie vorgezogen (an meinen Gegenproben aus Runde 1, sieben neuen Dateien und 12 000 Zufallstabellen nachgeprüft). Was vor dem Paket richtig gelesen wurde, wird genauso gelesen (110 Dateien in beiden Importen, 76 vorher gelesene Fälle, kein Verstoß), die Importe der Baubetriebsplanung und der Projektsteuerung sind unberührt. Gestört hat mich nur noch eine Kleinigkeit: Der Dialog „Spalten zuordnen“ sagt bei einer vermuteten Zeile nicht eigens, dass sie nur vermutet ist – wer dort ungeprüft bestätigt, bekommt die Vorschau aus der falschen Zeile; das empfehle ich als kleinen Folgeauftrag, es hindert die Übernahme nicht.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 2,
+          "bedienung": 2.5,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T10:46:56.473Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0026-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0026-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T10:47:38.332Z"
     },
     {
       "id": "F-0027",
       "iteration": 2,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T04:21:34.972Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: Kopfblock mit „Datum:“ und „Index:“ wird für die Spaltenüberschriften gehalten – „Spalten zuordnen“ zeigt dann „Hofmann & Partner“ und „46374“ als Spalten",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ → „Spalten zuordnen“",
       "art": "verstaendlichkeit",
@@ -1668,7 +1739,8 @@
         "grund": "Wiegt schwerer als gemeldet (eine falsche Zuordnung bleibt im Projekt gemerkt): Ein Kopfblock darf nicht als Spaltenüberschrift gelten. Geht an den Programmierer für Schwieriges, weil die gemeinsame Leseroutine berührt ist.",
         "am": "2026-12-30T04:42:26.349Z"
       },
-      "mitPaket": "F-0026"
+      "mitPaket": "F-0026",
+      "abgeschlossenAm": "2026-12-30T10:47:38.332Z"
     },
     {
       "id": "F-0028",
@@ -1858,7 +1930,7 @@
       "iteration": 2,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„E-Mail senden“ ist nach dem Schließen nicht wieder aufrufbar – ein Klick daneben, und die vorgesehene E-Mail mit der richtigen Vorlage ist weg",
       "ansicht": "Dialog „E-Mail senden“ nach dem Erledigen eines Schritts (Fristen & Erinnerungen, Übersicht, Planlauf, „Schritte erledigen …“)",
       "art": "bedienung",
@@ -1898,6 +1970,16 @@
         "was": "umsetzen",
         "grund": "Sofort umgesetzt wird der wirksamste Teil: „E-Mail senden“ schließt nicht mehr durch einen Klick daneben (auch nicht durch den Doppelklick auf „Heute“). Der Weg zurück zur vorgesehenen Vorlage folgt als eigener Auftrag.",
         "am": "2026-12-30T04:42:26.377Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0032",
+        "iteration": 2,
+        "begonnenAm": "2026-12-30T10:47:38.380Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0035"
+        ]
       }
     },
     {
@@ -1998,7 +2080,7 @@
       "iteration": 2,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„E-Mail senden“ mit mehreren Zeilen: Nach jeder vorbereiteten E-Mail springt der Tastaturfokus auf die Vorlagen-Auswahl der ersten Zeile – eine Pfeiltaste stellt dort die Vorlage um",
       "ansicht": "Dialog „E-Mail senden“ (nach dem Erledigen, einzeln und über „Schritte erledigen …“)",
       "art": "bedienung",
@@ -2035,7 +2117,8 @@
         "was": "umsetzen",
         "grund": "Dieselbe Datei wie F-0032: Der Tastaturfokus bleibt nach einer vorbereiteten E-Mail an der Zeile.",
         "am": "2026-12-30T04:42:26.406Z"
-      }
+      },
+      "mitPaket": "F-0032"
     },
     {
       "id": "F-0036",

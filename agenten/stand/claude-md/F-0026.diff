@@ -1,0 +1,58 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -476,7 +476,18 @@
+   (nur als Rückfall); Zellen ohne Zellbezug folgen auf die vorige. Ein Datum liest `datumLesen`;
+   wer melden will, warum eines fehlt, nimmt `datumPruefen` (`unlesbar` oder `ungueltig` wie der
+   31.02.). Die Kopfzeile einer Tabelle sucht `kopfzeileFinden` in den ersten 15 Zeilen
+-  (`KOPFZEILE_SUCHTIEFE`; die erste mit mindestens zwei erkannten Spalten); `spaltenZuordnen`
++  (`KOPFZEILE_SUCHTIEFE`; die erste mit mindestens zwei erkannten Spalten, ohne Treffer die erste
++  Zeile). Mit Pflichtfeldern (vierter, freiwilliger Parameter – die Felder, von denen die Kopfzeile
++  eines nennen muss) gilt diese Zeile nur, wenn sie ein Pflichtfeld nennt; sonst die erste Zeile mit
++  mindestens zwei erkannten Spalten, darunter ein Pflichtfeld – ein Kopfblock über der Liste
++  („Datum: … Index: …“) ist so keine Kopfzeile –; sonst eine Vermutung (`kopfzeileVermuten`: die
++  erste Zeile, unter der noch Zeilen folgen und die mindestens drei Viertel so viele gefüllte
++  Zellen hat wie die breiteste; Zeilen, in denen Beschriftungen mit Doppelpunkt neben anderen
++  Zellen stehen, kommen nicht in Frage). Die ersten beiden Stufen sind die **erkannte** Kopfzeile,
++  die dritte ist nur vermutet – welche gilt, sagt allein `kopfzeileErkennen` (die erkannte Zeile
++  oder `null`), nicht die Zuordnung der gefundenen Zeile: Auch eine vermutete kann ein Pflichtfeld
++  nennen (ein Deckblatt mit „Bezeichnung“). Ohne Pflichtfelder bleibt `kopfzeileFinden` bei der
++  ersten Regel; die Importe der anderen Bereiche rufen es nicht auf. `spaltenZuordnen`
+   nimmt eine Zuordnung von Hand (`GemerkteSpalten` unter `ueberschriftSchluessel`) vor den
+   erkannten Schreibweisen, `nichtZugeordnet` nennt die übrigen Überschriften. `Select` (`ui.tsx`) fasst aufeinanderfolgende Optionen mit gleicher `gruppe` zu einer
+   `optgroup` zusammen.
+@@ -925,6 +936,35 @@
+     `spaltenZuordnen` mit der Zuordnung von Hand des Projekts (`Project.importSpalten`, Dialog
+     „Spalten zuordnen“ in `components/SpaltenZuordnen.tsx` – gemerkt wird nur, was von der
+     erkannten Zuordnung abweicht),
++  * `domain/importTabelle.ts` Blatt und Kopfzeile beider Excel-Importe als reine Funktionen: Zur
++    Wahl stehen die Blätter einer Mappe mit mehr als einer Zeile (`blaetterMitListe`; bei mehreren
++    zeigt der Dialog das Feld „Tabellenblatt“, `BlattAuswahl` in `components/SpaltenZuordnen.tsx`);
++    vorgewählt ist das erste, auf dem die Kopfzeile erkannt ist (`kopfzeileErkennen` – eine nur
++    vermutete zählt nicht) und darunter Zeilen stehen, sonst das erste (`blattVorwahl` –
++    Pflichtfelder der Planliste: Plancodierung oder Titel, der Funktionen: Name; `kopfzeileFinden`
++    mit diesen Pflichtfeldern, `importTabelle`). **Ohne Rückfrage gelesen wird nur eine erkannte
++    Kopfzeile:** Ist sie nur vermutet (`ImportTabelle.vermutet`), zeigt der Import die Meldung und
++    keine Vorschau – auch wenn die vermutete Zeile ein Pflichtfeld nennt (dann mit `vermutetText`:
++    „Die Spaltenüberschriften sind nicht sicher erkannt. …“, sonst mit der Meldung, welches Feld
++    fehlt) –, bis „Zuordnung übernehmen“ in „Spalten zuordnen“ die dort gewählte Zeile bestätigt
++    (`zuordnungUebernehmen` der Importe nimmt `vermutet` zurück, auch ohne Zuordnung von Hand). Die
++    Bestätigung gilt für die gelesene Tabelle – ein anderes Blatt oder eine andere Datei wird neu
++    beurteilt – und steht nicht im Bestand. Ein Blattwechsel liest das
++    Blatt wie eine neue Datei (Kopfzeile neu gesucht, Vorschau, Auswahl und Umschalter von vorn);
++    Zeile der Überschriften und Meldung nennen das Blatt nur, wenn mehrere zur Wahl stehen
++    (`desBlatts`, `meldungsSchluss`, `keineDatenzeilenText`). Die Zuordnung von Hand gilt im
++    Dialog sofort; **das Projekt merkt sie sich erst, wenn der Import übernommen wird** – was,
++    sagt allein `spaltenMerken`: die Zuordnung des Dialogs für die Überschriften der übernommenen
++    Kopfzeile, dazu was das Projekt schon führte und der Dialog nicht aufgehoben hat; ein
++    abgebrochener Import hinterlässt nichts. Bis dahin gehört sie zu der Kopfzeile, für die sie
++    gewählt wurde (`zugeordnetFuer` im Dialog, `kopfSignatur`): Mit welcher Zuordnung der Dialog
++    ein Blatt liest, sagt allein `blattFuerDialog` – für ein anderes Blatt oder eine andere Datei
++    gilt die des Dialogs nur weiter, wenn deren Kopfzeile dieselben Überschriften hat (dieselbe
++    Liste in berichtigter Fassung), sonst wieder die des Projekts; eine für ein Deckblatt oder
++    einen Kopfblock gewählte Zuordnung wirkt so nicht auf die nächste Datei. Wählt man in
++    „Spalten zuordnen“ eine andere Zeile als die gefundene, entfällt, was den Zellen der
++    gefundenen von Hand zugeordnet war (`ausgangsZuordnung`) – eine irrtümlich zugeordnete Zeile
++    eines Kopfblocks gälte sonst beim nächsten Lesen wieder als Kopfzeile,
+   * `domain/planlisteAktionen.ts` die Sammelaktionen der Planliste als reine Funktionen (Dialoge in
+     `components/PlanlisteAktionen.tsx`, Store `dokumenteEingangSoll`, `dokumenteVerzeichnis`):
+     `eingangSollStand`/`eingangSollAendern` (nur solange der erste Schritt offen ist,
