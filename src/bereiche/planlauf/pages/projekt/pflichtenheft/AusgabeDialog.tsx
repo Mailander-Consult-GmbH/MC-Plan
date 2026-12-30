@@ -122,6 +122,9 @@ export function AusgabeDialog({
       titel={erst ? 'Pflichtenheft ausgeben' : 'Änderungen vermerken'}
       sub={erst ? 'Erste Ausgabe' : `Seit der Ausgabe vom ${formatDate(letzte.datum)}`}
       onClose={onClose}
+      // „Änderungen vermerken“: Ein Klick daneben verwirft Auswahl und angepasste Texte nicht; die
+      // erste Ausgabe ist eine Rückfrage ohne Eingabe
+      klickDanebenSchliesst={erst}
       wide={!erst}
       footer={
         <>

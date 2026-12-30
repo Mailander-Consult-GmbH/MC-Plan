@@ -72,6 +72,8 @@ export function AbbruchDialog({
       titel="Planlauf abbrechen"
       sub={run.name}
       onClose={onClose}
+      // Ein Klick daneben verwirft den Grund und die Angaben zum neuen Index nicht
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>

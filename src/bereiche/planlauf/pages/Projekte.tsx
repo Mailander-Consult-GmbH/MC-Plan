@@ -14,6 +14,7 @@ import {
   useArchivierte,
   useSucheOhneTreffer,
 } from '../../../gemeinsam/ProjektBereiche';
+import { projektTitel } from '../../../gemeinsam/register';
 import { vorgabeFeiertage } from '../domain/feiertage';
 import { leereStammdaten, type Project } from '../domain/types';
 import type { Route } from '../lib/router';
@@ -21,7 +22,7 @@ import { useStore } from '../store/store';
 import { nachProjektnummer } from './Dashboard';
 import { today } from '../../../shared/dates';
 import { useToast } from '../../../shared/toast';
-import { Card, EmptyState, Field, Modal, Search, TextArea, TextInput } from '../../../shared/ui';
+import { Callout, Card, EmptyState, Field, Modal, Search, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 
 export function Projekte({ navigate }: { navigate: (r: Route) => void }) {
@@ -160,6 +161,16 @@ export function ProjektDialog({
   const set = <K extends keyof typeof form>(key: K, wert: (typeof form)[K]) =>
     setForm((f) => ({ ...f, [key]: wert }));
 
+  // Trägt ein anderes Projekt des Bereichs die Nummer schon, sagt es ein Hinweis – ohne das Speichern zu
+  // sperren. Verglichen wird wie im Abgleich mit dem Projektregister: ohne Leerzeichen am Rand und ohne
+  // Groß-/Kleinschreibung. Von mehreren nennt er ein aktives vor einem archivierten.
+  const archiviert = useArchivierte('planlauf');
+  const nummer = form.nummer.trim().toLowerCase();
+  const gleicheNummer = nummer
+    ? data.projects.filter((p) => p.id !== project?.id && p.nummer.trim().toLowerCase() === nummer)
+    : [];
+  const vergeben = gleicheNummer.find((p) => !archiviert.has(p.id)) ?? gleicheNummer[0];
+
   const speichern = () => {
     if (!form.name.trim()) {
       toast('Bitte einen Projektnamen angeben.');
@@ -208,6 +219,8 @@ export function ProjektDialog({
       titel={project ? 'Projekt bearbeiten' : 'Neues Projekt'}
       sub={project ? project.nummer : 'Grunddaten erfassen'}
       onClose={onClose}
+      // Ein Klick daneben verwirft die Eingaben nicht
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>
@@ -232,6 +245,16 @@ export function ProjektDialog({
         <Field label="Beschreibung" full>
           <TextArea value={form.beschreibung} onChange={(v) => set('beschreibung', v)} rows={3} />
         </Field>
+        {vergeben ? (
+          <div className="full">
+            <Callout ton="warn" icon="!" role="status">
+              Die Projektnummer trägt schon „{projektTitel(vergeben)}“{archiviert.has(vergeben.id) ? ' (im Archiv)' : ''}.{' '}
+              {project
+                ? 'Beim Speichern tragen beide Projekte dieselbe Nummer.'
+                : 'Beim Anlegen entsteht ein zweites Projekt mit derselben Nummer.'}
+            </Callout>
+          </div>
+        ) : null}
       </div>
       {project ? null : <VerknuepfungsHinweis bereich="planlauf" nummer={form.nummer} />}
     </Modal>

@@ -347,6 +347,8 @@ export function ZeitraumDialog({ project, onClose }: { project: Project; onClose
       titel="Zeitraum hinzufügen"
       sub="Freie Tage, etwa eine Sperrpause – sie zählen in Arbeitstagen nicht mit"
       onClose={onClose}
+      // Ein Klick daneben verwirft die Eingaben nicht
+      klickDanebenSchliesst={false}
       wide
       footer={
         <>

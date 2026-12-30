@@ -1992,6 +1992,8 @@ function SchnellDialog({
           : 'Wird angelegt und dem Eintrag zugeordnet.'
       }
       onClose={onClose}
+      // Wie der Eintragsdialog darunter: Ein Klick daneben verwirft die Eingaben nicht
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>

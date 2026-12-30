@@ -183,6 +183,8 @@ export function SpaltenZuordnen({
       sub="KaPlan merkt sich die Zuordnung für dieses Projekt, sobald Sie den Import übernehmen"
       wide
       onClose={onClose}
+      // Wie die Vorschau des Imports darunter: Ein Klick daneben verwirft die Zuordnung nicht
+      klickDanebenSchliesst={false}
       footer={
         <>
           <span className="spacer" />

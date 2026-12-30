@@ -439,6 +439,9 @@ export function ErledigenDialog({
       titel={nachweisNoetig ? `${bezeichnung} erfassen` : status === 'uebersprungen' ? 'Schritt überspringen' : 'Schritt erledigen'}
       sub={nachweisNoetig ? `${step.name} – wird am Schritt und im Export dokumentiert` : step.name}
       onClose={onClose}
+      // Mit Nachweis: Ein Klick daneben verwirft Nummer und Datum nicht; ohne ist der Dialog eine
+      // Rückfrage mit vorbelegtem Tag
+      klickDanebenSchliesst={!nachweisNoetig}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>
