@@ -535,6 +535,7 @@ Wir bitten um Rückmeldung bis zum {{soll}}.`,
     sammelVorlage(),
     versandVorlage(),
     rueckmeldungVorlage(),
+    sammelMahnungVorlage(),
   ];
 }
 
@@ -606,6 +607,32 @@ im Projekt „{{projekt}}“ ({{projekt.nummer}}) stehen bei Ihnen folgende Proz
 {{liste}}
 
 Bitte geben Sie uns bis zu den genannten Terminen eine kurze Rückmeldung, damit der weitere Planlauf eingehalten werden kann.`,
+  };
+}
+
+/**
+ * Vorlage der Sammelmahnung: das Gegenstück zur Sammelerinnerung, wenn alle
+ * Schritte einer Person überfällig sind – die Liste nennt je Schritt das Soll
+ * und den Verzug ({{liste}}), der Schlusssatz bittet nicht mehr um Rückmeldung
+ * „bis zu den genannten Terminen“. „Erinnern …“ wählt sie dann vor
+ * (sammelVorlageVorschlagen in domain/email.ts); für einen einzelnen Schritt
+ * bleibt die „Mahnung bei Fristüberschreitung“ die Vorwahl
+ * (vorlageVorschlagen). Vorhandene Bestände erhalten sie mit Daten-Fassung 23
+ * (siehe vorlagenFassung13 in store/storage.ts).
+ */
+export function sammelMahnungVorlage(): EmailTemplate {
+  return {
+    id: 'mail-sammelmahnung',
+    name: 'Sammelmahnung',
+    anlass: 'ueberfaellig',
+    betreff: '[{{projekt.nummer}}] Überfällige Prozessschritte ({{anzahl}})',
+    text: `{{anrede}}
+
+im Projekt „{{projekt}}“ ({{projekt.nummer}}) sind bei Ihnen folgende Prozessschritte überfällig:
+
+{{liste}}
+
+Da der weitere Planlauf hiervon abhängt, bitten wir um Erledigung bis spätestens Ende dieser Woche oder um eine kurze Information, bis wann wir damit rechnen können.`,
   };
 }
 

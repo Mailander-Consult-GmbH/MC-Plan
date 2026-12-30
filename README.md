@@ -1877,24 +1877,62 @@ Dialog oben („Bei … ist keine E-Mail-Adresse hinterlegt – bitte im Projekt
 Person ergänzen oder hier eintragen.“). Im Dialog für mehrere Personen ist der Knopf der Zeile
 gesperrt, wenn beim Kontakt keine E-Mail-Adresse steht („Keine E-Mail-Adresse hinterlegt“ bzw.
 „Keine gültige E-Mail-Adresse hinterlegt“) – *In Outlook öffnen* ebenso wie, bei einer zu langen
-E-Mail, *Text kopieren*; vermerkt wird dann nichts.
+E-Mail, *In Outlook öffnen und Text kopieren*; vermerkt wird dann nichts.
 **Dieselbe E-Mail vermerkt ein geöffneter Dialog nur einmal** – die Vermerke stehen im
 Terminnachweis und in der Chronik und lassen sich nicht löschen: Im Dialog für mehrere Personen
-heißt der Knopf der Zeile nach dem ersten Mal **Erneut öffnen** bzw. **Erneut kopieren**; er öffnet
-bzw. kopiert die E-Mail noch einmal, ohne neuen Vermerk („Outlook wird erneut geöffnet – die
-E-Mail ist schon vermerkt.“). Dieselbe E-Mail heißt dort: dieselbe Person mit derselben Vorlage,
+heißt der Knopf der Zeile nach dem ersten Mal **Erneut öffnen**, bei einer zu langen E-Mail
+**Erneut öffnen und kopieren**; er öffnet bzw. kopiert die E-Mail noch einmal, ohne neuen Vermerk
+(„Outlook wird erneut geöffnet – die E-Mail ist schon vermerkt.“). Dieselbe E-Mail heißt dort: dieselbe Person mit derselben Vorlage,
 im Einzeldialog: dieselbe Vorlage, derselbe Empfänger und derselbe Betreff – eine andere Vorlage
 oder ein anderer Empfänger ist eine andere E-Mail und wird vermerkt, ebenso jede E-Mail aus einem
 neu geöffneten Dialog. Nach dem ersten Vermerk heißt der Knopf, der den Dialog schließt,
 **Fertig** statt „Abbrechen“.
 Stehen bei einer Person mehrere Schritte an, entsteht eine **Sammel-E-Mail** (Vorlage
-*Sammelerinnerung*, Platzhalter `{{liste}}` und `{{anzahl}}`). Sie umfasst stets ein Projekt:
-Projektname und -nummer stehen im Satz und im Betreff („[2026-014] Offene Prozessschritte (2)“),
-nicht vor jeder Zeile von `{{liste}}`; `{{projekte}}` bleibt für eigene Vorlagen gültig und lautet
-„im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)“. Plan, Schritt und übrige Einzelwerte kommen vom
-dringlichsten Schritt. Ist sie für die Übergabe an das Mailprogramm zu lang, bietet der Dialog
-stattdessen **Text kopieren** an – ohne gültige E-Mail-Adresse gesperrt wie *In Outlook öffnen*,
-im Einzeldialog wie in der Zeile des Dialogs für mehrere Personen.
+*Sammelerinnerung* bzw. *Sammelmahnung*, Platzhalter `{{liste}}` und `{{anzahl}}`). Sie umfasst
+stets ein Projekt: Projektname und -nummer stehen im Satz und im Betreff („[2026-014] Offene
+Prozessschritte (2)“), nicht vor jeder Zeile von `{{liste}}`; `{{projekte}}` bleibt für eigene
+Vorlagen gültig und lautet „im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)“. Plan, Schritt und
+übrige Einzelwerte kommen vom dringlichsten Schritt.
+
+Der Dialog **Erinnern** für mehrere Schritte (*Erinnern …* in der Fristenliste und in der
+Planlaufliste) nennt in der Kopfzeile die Personen und ihre Schritte – „1 Person · 1 anstehender
+Schritt“, „2 Personen · 5 anstehende Schritte“. Gezählt sind die Schritte der aufgeführten
+Personen; Schritte ohne zuständige Person und Schritte bei Ihnen selbst stehen gesondert darunter.
+Zur Wahl stehen die Vorlagen der Anlässe *Erinnerung (Frist läuft)* und *Mahnung (überfällig)* –
+gibt es keine davon, alle. Vorgewählt ist die **Sammelmahnung**, wenn **alle** Schritte der
+aufgeführten Personen überfällig sind, sonst – auch bei gemischter Auswahl und wenn die
+Sammelmahnung gelöscht ist – die **Sammelerinnerung**. Für einen einzelnen überfälligen Schritt
+(*Erinnern* in der Zeile) bleibt die *Mahnung bei Fristüberschreitung* vorgewählt. Die
+Sammelmahnung hat den Betreff `[{{projekt.nummer}}] Überfällige Prozessschritte ({{anzahl}})` und
+lautet:
+
+```
+{{anrede}}
+
+im Projekt „{{projekt}}“ ({{projekt.nummer}}) sind bei Ihnen folgende Prozessschritte überfällig:
+
+{{liste}}
+
+Da der weitere Planlauf hiervon abhängt, bitten wir um Erledigung bis spätestens Ende dieser Woche oder um eine kurze Information, bis wann wir damit rechnen können.
+```
+
+Ist eine Vorlage ohne den Baustein *Planliste* (`{{liste}}`) gewählt und hat eine Person mehrere
+Schritte, sagt es der Dialog: „Die gewählte Vorlage ist für einen einzelnen Schritt gedacht:
+Betreff und Text nennen nur den dringlichsten Schritt, die Liste aller Schritte hängt KaPlan am
+Ende an. Für mehrere Schritte je Person passt eine Vorlage mit dem Baustein „Planliste“.“
+
+**Zu lange E-Mail:** Ist die E-Mail für die Verknüpfung zum Mailprogramm zu lang – in einer
+Sammel-E-Mail ab etwa acht Schritten –, heißt der Knopf **In Outlook öffnen und Text kopieren**:
+KaPlan legt den Text – nur ihn, als reinen Text, ohne Empfänger und Betreff – in die
+Zwischenablage und öffnet danach Outlook mit Empfänger und Betreff; den Text fügt man dort mit
+Strg+V ein („Outlook wird geöffnet – den Text dort mit Strg+V einfügen.“). Vermerkt wird wie
+sonst, dieselbe E-Mail nur einmal (danach **Erneut öffnen und kopieren**); der Dialog einer
+einzelnen E-Mail bleibt dabei offen, bis man ihn mit **Fertig** schließt. Lässt der Browser das
+Kopieren nicht zu, wird nichts geöffnet und nichts vermerkt („Kopieren nicht möglich – bitte Text
+manuell markieren.“). Ohne gültige E-Mail-Adresse ist der Knopf gesperrt wie *In Outlook öffnen*.
+Das gilt im Einzeldialog, in der Zeile des Dialogs für mehrere Personen und in *Versandmail …*.
+Nur wenn schon Empfänger und Betreff für die Verknüpfung zu lang sind, bleibt **Text kopieren** –
+Empfänger, Betreff und Text als ein Block.
 
 ### Versandmail
 Die Vorlage **Versand** schreibt der Person, die **nach einem Versandschritt** zuständig ist:
@@ -2405,11 +2443,15 @@ Vorlagenliste zeigt je Vorlage nur den Namen und den Anlass als farbiges Abzeich
 von Betreff und Text.
 
 Die mitgelieferten Vorlagen („Freundliche Erinnerung“, „Mahnung bei Fristüberschreitung“, „Freigabe
-erteilt“, „Versand / Übergabe“, „Rückmeldung mit Prüfvermerken“, „Sammelerinnerung“) und eine neue
+erteilt“, „Versand / Übergabe“, „Rückmeldung mit Prüfvermerken“, „Sammelerinnerung“,
+„Sammelmahnung“) und eine neue
 Vorlage enden **ohne Grußformel und ohne Absender** – Outlook hängt die Signatur selbst an. Ein
 vorhandener Bestand wird beim Laden (Datenfassung 20) nur umgestellt, soweit der Text einer Vorlage
 noch genau dem bisher mitgelieferten entspricht; selbst angelegte oder geänderte Vorlagen bleiben,
-wie sie sind.
+wie sie sind. Die **Sammelmahnung** (Anlass *Mahnung (überfällig)*, siehe *Fristen & Erinnerungen*)
+erhält ein vorhandener Bestand beim Laden mit Datenfassung 23 – am Ende der Liste, nur wenn sie
+fehlt und nicht gelöscht wurde; die vorhandenen Vorlagen, auch eine eigene gleichen Namens, und
+die E-Mail-Regeln der Workflows bleiben unverändert.
 
 **Löschen** fragt „Vorlage löschen?“ und nennt dabei die Workflows, Projektvarianten (mit Projekt)
 und laufenden Planläufe (je Projekt, die ersten fünf mit Namen), deren E-Mail-Regeln die Vorlage
@@ -3381,8 +3423,11 @@ src/
                      Freigabe-Nr. und Freigabedatum eines Planlaufs (freigabeNummer,
                      freigabeDatum, {{freigabe.nr}}, {{freigabe.datum}}), schon vorbereitete
                      Versandmail (versandmailVorbereitet); Übergabe an Outlook nur über mailto
-                     (mailLinks) und nur an E-Mail-Adressen (empfaengerAdressen); offener
-                     Ordnername der Versandmail (ordnernameOffen)
+                     (mailLinks – für eine zu lange E-Mail auch die Verknüpfung ohne Text,
+                     mailtoOhneText) und nur an E-Mail-Adressen (empfaengerAdressen); offener
+                     Ordnername der Versandmail (ordnernameOffen); Vorwahl der Vorlage einer
+                     Erinnerung (vorlageVorschlagen für einen Schritt,
+                     sammelVorlageVorschlagen für mehrere; istSammelVorlage: mit {{liste}})
         mailRegeln.ts  E-Mail-Regeln der Workflows: Vorbelegung, Auswertung nach einem Abschluss,
                      Bearbeiten im Editor, Übernahme in laufende Planläufe; eigene Schritte
                      (anEigenePerson, eigenerVersandschritt); fest gewählte Vorlagen

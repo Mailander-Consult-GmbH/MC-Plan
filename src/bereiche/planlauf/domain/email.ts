@@ -327,6 +327,10 @@ export interface VorbereiteteMail {
   text: string;
   /** Öffnet das lokal eingerichtete Outlook (bzw. das Standard-Mailprogramm). */
   mailto: string;
+  /** Die Verknüpfung `mailto` überschreitet MAILTO_GRENZE (siehe mailLinks). */
+  zuLang: boolean;
+  /** Dieselbe Verknüpfung nur mit Empfänger und Betreff – für eine zu lange E-Mail; null, wenn auch sie zu lang ist. */
+  mailtoOhneText: string | null;
 }
 
 export function mailVorbereiten(template: EmailTemplate, ctx: MailKontext): VorbereiteteMail {
@@ -339,14 +343,28 @@ export function mailVorbereiten(template: EmailTemplate, ctx: MailKontext): Vorb
 
 /**
  * Höchstlänge einer mailto-Verknüpfung (kodiert). Längere Verknüpfungen
- * schneiden manche Mailprogramme bzw. Browser ab – dann nur „Kopieren“ anbieten.
+ * schneiden manche Mailprogramme bzw. Browser ab – dann geht nur die
+ * Verknüpfung ohne Text an Outlook, der Text über die Zwischenablage
+ * (mailLinks, `mailtoOhneText`).
  */
 export const MAILTO_GRENZE = 1800;
 
-/** Baut die mailto-Verknüpfung für Outlook („In Outlook öffnen“); `zuLang`: über MAILTO_GRENZE. */
+/**
+ * Baut die mailto-Verknüpfung für Outlook („In Outlook öffnen“). `zuLang`: Sie
+ * überschreitet MAILTO_GRENZE – dann öffnet `mailtoOhneText` Outlook, dieselbe
+ * Verknüpfung nur mit Empfänger und Betreff, und der Text kommt als reiner Text
+ * über die Zwischenablage („In Outlook öffnen und Text kopieren“). Überschreitet
+ * auch sie die Grenze, ist `mailtoOhneText` null – dann bleibt nur „Text
+ * kopieren“.
+ */
 export function mailLinks(an: string, betreff: string, text: string) {
-  const mailto = `mailto:${encodeURIComponent(an)}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`;
-  return { mailto, zuLang: mailto.length > MAILTO_GRENZE };
+  const ohneText = `mailto:${encodeURIComponent(an)}?subject=${encodeURIComponent(betreff)}`;
+  const mailto = `${ohneText}&body=${encodeURIComponent(text)}`;
+  return {
+    mailto,
+    zuLang: mailto.length > MAILTO_GRENZE,
+    mailtoOhneText: ohneText.length > MAILTO_GRENZE ? null : ohneText,
+  };
 }
 
 /**
@@ -415,12 +433,11 @@ export function projekteText(project: Pick<Project, 'name' | 'nummer'>): string 
  * Plan, Schritt, Soll, Absender …) stammen vom dringlichsten Posten; {{liste}}
  * nennt alle, {{versandliste}} ebenso nach Planpaketen. Enthält die Vorlage
  * keinen der beiden Platzhalter, wird {{liste}} angehängt.
- * `zuLang`: die mailto-Verknüpfung überschreitet MAILTO_GRENZE.
  */
 export function sammelMailVorbereiten(
   template: EmailTemplate,
   ctx: { contact: Contact | null; posten: SammelPosten[]; data: AppData },
-): VorbereiteteMail & { zuLang: boolean } {
+): VorbereiteteMail {
   const sortiert = [...ctx.posten].sort((a, b) => (a.step.sollDatum ?? '9999').localeCompare(b.step.sollDatum ?? '9999'));
   const erster = sortiert[0];
   const project = erster ? ctx.data.projects.find((p) => p.id === erster.run.projectId) : undefined;
@@ -447,13 +464,47 @@ export function sammelMailVorbereiten(
   return { an, betreff, text, ...mailLinks(an, betreff, text) };
 }
 
-/** Wählt die zum Ampelstatus passende Vorlage vor. */
+/**
+ * Eine Sammelvorlage nennt alle Schritte einer Person: Sie enthält den
+ * Platzhalter {{liste}} (Baustein „Planliste“) – wie die mitgelieferten
+ * „Sammelerinnerung“ und „Sammelmahnung“. Die einzige Stelle, die das sagt.
+ */
+export const istSammelVorlage = (v: Pick<EmailTemplate, 'text'>) => /\{\{\s*liste\s*\}\}/.test(v.text);
+
+/**
+ * Wählt die zum Ampelstatus passende Vorlage für die E-Mail zu einem Schritt
+ * vor: die erste mit dem Anlass, die keine Sammelvorlage ist – ein einzelner
+ * überfälliger Schritt bekommt die „Mahnung bei Fristüberschreitung“, nicht
+ * die „Sammelmahnung“, wo immer sie in der Liste steht. Gibt es zum Anlass nur
+ * Sammelvorlagen, die erste davon; ohne Vorlage des Anlasses die erste
+ * überhaupt.
+ */
 export function vorlageVorschlagen(
   templates: EmailTemplate[],
   ueberfaellig: boolean,
 ): EmailTemplate | undefined {
   const anlass = ueberfaellig ? 'ueberfaellig' : 'erinnerung';
-  return templates.find((t) => t.anlass === anlass) ?? templates[0];
+  const passend = templates.filter((t) => t.anlass === anlass);
+  return passend.find((t) => !istSammelVorlage(t)) ?? passend[0] ?? templates[0];
+}
+
+/**
+ * Wählt die Vorlage einer Sammel-E-Mail vor – „Erinnern …“ für mehrere
+ * Schritte; `ueberfaellig` sagt je Schritt, ob er überfällig ist. Sind alle
+ * überfällig, die Sammelmahnung: die erste Sammelvorlage mit Anlass „Mahnung
+ * (überfällig)“. Sonst – auch gemischt, und wenn es keine Sammelmahnung gibt
+ * (gelöscht) – die Sammelerinnerung: die erste Sammelvorlage mit Anlass
+ * „Erinnerung“. Ohne Sammelvorlage wie für einen Schritt (vorlageVorschlagen;
+ * überfällig, sobald es einer ist).
+ */
+export function sammelVorlageVorschlagen(templates: EmailTemplate[], ueberfaellig: boolean[]): EmailTemplate | undefined {
+  const sammel = templates.filter(istSammelVorlage);
+  const alle = ueberfaellig.length > 0 && ueberfaellig.every(Boolean);
+  return (
+    (alle ? sammel.find((t) => t.anlass === 'ueberfaellig') : undefined) ??
+    sammel.find((t) => t.anlass === 'erinnerung') ??
+    vorlageVorschlagen(templates, ueberfaellig.some(Boolean))
+  );
 }
 
 /* ------------------------------------------------------------------ */

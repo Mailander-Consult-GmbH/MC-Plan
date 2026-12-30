@@ -35,6 +35,7 @@ import {
   STANDARD_ROLLEN,
   STANDARD_TEMPLATES,
   rueckmeldungVorlage,
+  sammelMahnungVorlage,
   sammelVorlage,
   seedData,
   standardVorlagen,
@@ -652,8 +653,10 @@ function wiedereingangSchaetzen(run: PlanRun, heute: string, zeitpunkt: string):
  * Wo eine Vorlage die Einheit selbst schreibt („seit {{verzug}} Tagen“), steht
  * fortan die reine Zahl {{verzug.zahl}}; die Sammelerinnerung kommt hinzu,
  * ab Fassung 14 die Vorlage „Versand“, ab Fassung 19 „Rückmeldung mit
- * Prüfvermerken“. Ergänzt wird eine mitgelieferte Vorlage nur, wenn sie fehlt
- * und kein Löschvermerk sagt, dass sie gelöscht wurde. Die Workflows bleiben
+ * Prüfvermerken“, ab Fassung 23 die „Sammelmahnung“. Ergänzt wird eine
+ * mitgelieferte Vorlage nur, wenn sie fehlt und kein Löschvermerk sagt, dass
+ * sie gelöscht wurde – am Ende der Liste, vorhandene Vorlagen (auch eine
+ * eigene gleichen Namens) bleiben, wie sie sind. Die Workflows bleiben
  * unberührt – wer die neue Vorlage an einer Regel nutzen will, wählt sie im
  * Workflow-Editor.
  */
@@ -666,7 +669,7 @@ function vorlagenFassung13(vorlagen: EmailTemplate[], geloescht: Loeschvermerk[]
   });
   const entfernt = new Set(geloescht.filter((g) => g.art === 'emailVorlage').map((g) => g.id));
   // Mitgelieferte Vorlagen, die später hinzukamen, werden ergänzt
-  return [sammelVorlage(), versandVorlage(), rueckmeldungVorlage()].reduce(
+  return [sammelVorlage(), versandVorlage(), rueckmeldungVorlage(), sammelMahnungVorlage()].reduce(
     (alle, neu) => (alle.some((v) => v.id === neu.id) || entfernt.has(neu.id) ? alle : [...alle, neu]),
     liste,
   );
@@ -871,6 +874,9 @@ function rueckmeldungsVorlageInWorkflows(daten: AppData): AppData {
  * (`pflichtenheftFassung20`).
  * Ab Fassung 21: „Freigabe erteilt“ mit dem Tag der Freigabe statt {{heute}},
  * wo der Text der Fassung 20 unverändert steht (`vorlageFreigabeFassung21`).
+ * Ab Fassung 23: die mitgelieferte Vorlage „Sammelmahnung“ (siehe
+ * vorlagenFassung13) – sonst ändert die Fassung nichts, auch nicht an der
+ * „Sammelerinnerung“ und an den E-Mail-Regeln der Workflows.
  */
 function migriere(daten: AppData): AppData {
   if (daten.version === DATEN_VERSION) return ohneFarbmodus(daten);

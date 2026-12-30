@@ -22,7 +22,7 @@
  */
 import { istErledigt, nachfolger, strukturVon, verfolgen, type AblaufSchritt, type Struktur } from './ablauf';
 import { kontaktFuerRolleUndGewerk } from './engine';
-import { versandmailVorbereitet, versandPosten, versandSchrittVor, vorlageVorschlagen } from './email';
+import { istSammelVorlage, versandmailVorbereitet, versandPosten, versandSchrittVor, vorlageVorschlagen } from './email';
 import {
   EIGENE_ROLLE,
   type Antwort,
@@ -476,8 +476,9 @@ export function mailVorschlaege(
  * Vorlage einer vorgesehenen E-Mail: die der Regel; nennt sie keine (oder gibt
  * es sie nicht mehr), die zur Lage passende – nach einem Versandschritt die
  * Vorlage „Versand“ (Platzhalter {{versandliste}}), bei mehreren Schritten die
- * Sammelerinnerung ({{liste}}), sonst die erste mit Anlass „Übergabe“ bzw. –
- * für E-Mails an Unbeteiligte – „Allgemein“.
+ * Sammelerinnerung – die erste Sammelvorlage ({{liste}}, email.istSammelVorlage),
+ * die keine Mahnung ist (was neu ansteht, wird nicht gemahnt) –, sonst die
+ * erste mit Anlass „Übergabe“ bzw. – für E-Mails an Unbeteiligte – „Allgemein“.
  */
 export function vorlageFuerVorschlag(
   data: Pick<AppData, 'runs' | 'emailVorlagen'>,
@@ -493,7 +494,8 @@ export function vorlageFuerVorschlag(
       return Boolean(run && versandSchrittVor(run, p.stepId));
     });
   const versand = nachVersand ? vorlagen.find(istVersandVorlage) : undefined;
-  const sammel = vorschlag.posten.length > 1 ? vorlagen.find((v) => /\{\{\s*liste\s*\}\}/.test(v.text)) : undefined;
+  const sammel =
+    vorschlag.posten.length > 1 ? vorlagen.find((v) => istSammelVorlage(v) && v.anlass !== 'ueberfaellig') : undefined;
   const nachAnlass =
     vorschlag.art === 'schritt'
       ? vorlagen.find((v) => v.anlass === 'uebergabe')
