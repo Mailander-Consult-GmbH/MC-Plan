@@ -582,17 +582,46 @@ nennt** – Schritte fänden diese Person nicht –, warnt die Vorschau in Orang
 hinterlegen*, die Vorschläge unter *Meinten Sie …*
 (nach Kürzel, gleichbedeutender Bezeichnung, enthaltenen Wörtern und Tippfehlern, die Funktionen
 im Gewerk der Zeile und die, die ein Workflow nennt, zuerst) und alle Funktionen des Projekts nach
-Art. Die Kurzmeldung nennt danach, wie viele angelegte Funktionen kein Workflow nennt. Personen, die
+Art. Nennt die Zeile kein Gewerk, wohl aber ihr Text – als Kürzel („Planer LST“, „LST-Planer“) oder
+ausgeschrieben („Planer Oberleitung“) –, stehen die Funktionen dieses Gewerks vorn: „Planer LST“
+schlägt „Fachplaner LST“ vor, „Prüfer KIB“ „Planprüfer KIB“; ebenso, wenn die Spalte *Gewerk* es
+ausschreibt. Ist kein Gewerk zu erkennen und führt das Projekt die Bezeichnung in mehreren
+(„Planer“), nennt der Hinweis nur sie („meinten Sie „Fachplaner“? Bitte das Gewerk in der Spalte
+„Funktion“ wählen“). Das sind Vorschläge – übernommen wird erst, was in der Zeile gewählt ist. Die
+Kurzmeldung nennt danach, wie viele angelegte Funktionen kein Workflow nennt. Personen, die
 es im Projekt schon gibt, werden aktualisiert; eine leere Zelle oder fehlende Spalte heißt „keine
 Angabe“ und lässt stehen, was bei der Person schon eingetragen ist (Telefon, Firma, Anschrift,
 SharePoint-Links …), mehrere Zeilen derselben Person ergänzen einander. Erkannt wird eine Person
 an ihrer E-Mail; fehlt die E-Mail in der Zeile oder bei der bekannten Person, entscheidet der Name,
 wenn er genau eine Person trifft – im Projekt und in der ganzen Datei, gleich in welcher
 Reihenfolge die Zeilen stehen; trifft er mehrere, entsteht eine neue Person, und die Vorschau
-sagt es. Führt die Datei den vollen Namen nur in „Name“ (ohne Vornamen), behält eine darüber
-erkannte Person ihre Aufteilung in Vor- und Nachname. Zeilen ohne Namen entfallen. Die **Anschrift** entsteht aus Straße, Nr., PLZ und Ort: Eine vorhandene Anschrift ersetzt
+sagt es. Zeilen ohne Namen entfallen.
+
+Hat die Liste **keine Spalte *Vorname***, steht in *Name* meist der volle Name: Der Import trennt
+ihn in Anrede, Vor- und Nachname (`domain/personenName.ts`) – „Berger, Thomas“, „Dr. Sabine Klein“,
+„Frau Petra Lang“, „Anna von der Heide“; ein Titel gehört zum Vornamen. Über der Vorschau steht es
+mit einem Beispiel aus der Datei, in der Spalte *Person* steht der Nachname fett. Getrennt wird nur,
+was sicher ein Name ist: Firmen („Ingenieurbüro Klein GmbH“), Stellen, „N.N.“ und Namen mit Zusatz
+(„Katrin Berger (Vertretung)“) bleiben ganz im Nachnamen, und heißt die Spalte „Nachname“, trennt
+nur ein Komma. Ein Nachname, der ohne Komma vorn steht („Klein Sabine“), ist nur in Großbuchstaben
+zu erkennen („KLEIN Sabine“); an einer Person, die das Projekt über die E-Mail schon kennt, ändert
+die Reihenfolge nichts. Beim Wiedererkennen zählen Anrede und Titel dann nicht – „Dr. Sabine Klein“
+ist die vorhandene Sabine Klein, auch ohne E-Mail; „Herr Klein“ und „Frau Klein“ bleiben zwei
+Personen –, und eine **vorhandene Person behält ihren Namen**, solange die Liste denselben nennt,
+auch abgekürzt („Klein, S.“) oder nur mit dem Nachnamen. Steht dort etwas, das sich nicht trennen
+lässt, bleibt der Name ebenfalls, und der Hinweis der Zeile sagt es. Stand ihr voller Name bisher
+ganz im Nachnamen (so legten ihn frühere Fassungen an), wird er beim nächsten Import dieser Person
+getrennt, ebenfalls mit Hinweis. Heißt eine vorhandene Person nach dem Import anders, nennt es jede
+Liste, auch eine mit Spalte *Vorname*: „Name ändert sich: Sabine Klein → Sabine Maier“. Listen mit
+Spalte *Vorname* übernimmt der Import sonst, wie sie sind; nennt eine Zeile darin den vollen Namen
+nur in *Name*, behält eine darüber erkannte Person ihre Aufteilung in Vor- und Nachname.
+
+Die **Anschrift** entsteht aus Straße, Nr., PLZ und Ort: Eine vorhandene Anschrift ersetzt
 nur eine Zeile, die Straße und Ort nennt; eine Teilangabe (etwa nur der Ort) füllt eine leere
-Anschrift, sonst bleibt die bisherige. Eine Funktion, die die
+Anschrift, sonst bleibt die bisherige. **„Nr.“ ist nur rechts von *Straße* die Hausnummer** – sonst
+zählt die Spalte meist die Zeilen durch und steht unter „Nicht erkannte Spalten“; „Hausnummer“ gilt
+überall, und über **Spalten zuordnen …** lässt sich auch eine andere „Nr.“ als Hausnummer wählen. Eine
+Hausnummer allein ergibt keine Anschrift. Eine Funktion, die die
 Datei vergibt, verliert ihre bisherige Besetzung – auch wenn die bisherige Person selbst in der
 Datei steht. Nennt die Datei dieselbe Funktion in mehreren Zeilen mit verschiedenen Personen, gilt
 die letzte Zeile; die Personen der früheren Zeilen werden ohne diese Funktion hinterlegt. Eine
@@ -899,10 +928,12 @@ gespeichert wird sie nicht. Die
 Vorschau nennt die Zeile der Überschriften und die nicht erkannten
 Spalten („Nicht erkannte Spalten (nicht übernommen): …“); **Spalten zuordnen …** ordnet sie von
 Hand einem Feld zu – je Feld eine Spalte, auch die Zeile der Überschriften ist dort wählbar
-(„Überschriften in“; solange das Pflichtfeld fehlt, weist der Hinweis darauf hin: „Stehen unter
-„Spalte der Datei“ nicht Ihre Spaltenüberschriften? Dann wählen Sie zuerst oben unter
-„Überschriften in“ die Zeile, in der sie stehen.“). Wer dort eine andere Zeile wählt als die
-gefundene, verwirft, was er den Zellen der gefundenen zugeordnet hatte. Die Zuordnung gilt im
+(„Überschriften in“; solange das Pflichtfeld fehlt oder die Zeile nur vermutet ist, weist der
+Hinweis darauf hin: „Stehen unter „Spalte der Datei“ nicht Ihre Spaltenüberschriften? Dann wählen
+Sie zuerst oben unter „Überschriften in“ die Zeile, in der sie stehen.“ – an einer vermuteten Zeile
+mit „KaPlan hat diese Zeile nur vermutet.“ davor, damit niemand ein Deckblatt als Liste bestätigt).
+Wer dort eine andere Zeile wählt als die gefundene, verwirft, was er den Zellen der gefundenen
+zugeordnet hatte. Die Zuordnung gilt im
 Dialog sofort; KaPlan
 merkt sich die Abweichungen von der erkannten Zuordnung je Projekt (`Project.importSpalten`) **erst,
 wenn der Import übernommen wird**, und nur für die Überschriften der übernommenen Zeile – ein
@@ -3502,6 +3533,10 @@ src/
                      (schritteOhneZustaendige, zustaendigkeitsLuecken)
         funktionErkennen.ts  Funktion aus dem Text einer Liste erkennen (volle Bezeichnung, Kürzel,
                      gleichbedeutende Bezeichnung) und ähnliche vorschlagen – Funktionen-Import
+        gewerkNamen.ts  Gewerk im Text einer Liste („Planer LST“, „Planer Oberleitung“) – für die
+                     Vorschläge des Funktionen-Imports
+        personenName.ts  Voller Name in einer Zelle: in Anrede, Vor- und Nachname trennen, mit
+                     einer vorhandenen Person abgleichen – Funktionen-Import
         abgleich.ts  Selektiver Abgleich mit einer Sicherung
         terminrechner.ts  Späteste Übergabe bzw. Ende des Planlaufs aus einem Workflow (freie
                      Tage: terminrechnerFeiertage)
@@ -3532,7 +3567,8 @@ src/
                      E-Mails und Änderungsprotokoll (Art der Einträge), Filter, Excel und PDF
         terminmatrix.ts  Umfang „Terminmatrix“ des Exports (nur Excel): je Plan eine Zeile, je
                      Schritt eine Spalte, Ist bzw. Soll
-        importVorlagen.ts  Spalten und Schreibweisen der Excel-Vorlagen
+        importVorlagen.ts  Spalten und Schreibweisen der Excel-Vorlagen, Spalten der Funktionenliste
+                     (funktionsSpalten: „Nr.“ nur rechts von „Straße“ als Hausnummer)
         importTabelle.ts  Blatt und Kopfzeile beider Excel-Importe: Blätter zur Wahl und Vorwahl
                      (blaetterMitListe, blattVorwahl), Tabelle eines Blatts (importTabelle – mit dem
                      Kennzeichen vermutet: eine nur vermutete Kopfzeile liest der Import erst nach
