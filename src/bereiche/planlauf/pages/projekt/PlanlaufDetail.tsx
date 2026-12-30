@@ -1624,6 +1624,8 @@ function NeustartDialog({
       sub={run.name}
       wide
       onClose={onClose}
+      // Ein Klick daneben verwirft die im Editor angepassten Schritte und den Grund nicht
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>

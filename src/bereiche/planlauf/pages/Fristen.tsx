@@ -754,6 +754,8 @@ function SollVorgebenDialog({
       titel="Soll vorgeben"
       sub={`${schritteText(schritte.length)} ausgewählt`}
       onClose={onClose}
+      // Ein Klick daneben verwirft Termin und Grund nicht
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>

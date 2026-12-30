@@ -926,6 +926,8 @@ export function WorkflowAendernDialog({
       titel="Workflow ändern"
       sub={`${eintraege(gewaehlteEintraege(data, ids).length)} ausgewählt`}
       onClose={onClose}
+      // Wie „Workflow ändern und neu starten“ im Planlauf: Ein Klick daneben verwirft Wahl und Grund nicht
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>
