@@ -255,6 +255,17 @@ Seitenleiste. Die Kacheln stehen auf jeder Seite und in jedem Bereich an derselb
 Platz des Rollbalkens bleibt dafür stets frei, auch wenn eine Seite nicht rollt (`.topbar-inner`
 und `.content-inner` in `src/shared/global.css`, Variablen `--arbeitsbreite` und `--seitenrand`).
 
+Der **Fenstertitel** nennt im Planlaufmanagement die Ansicht, damit sich Tabs, Verlauf und
+Lesezeichen unterscheiden lassen: im Projekt Projektnummer und Name („2026-014 Ausbaustrecke
+Nordkreuz – KaPlan“, in allen Reitern; ohne Nummer nur der Name), im Planlauf dessen Name, auf der
+Übersicht „Planlaufmanagement – KaPlan“, sonst der Titel der Kopfzeile (etwa „Fristen &
+Erinnerungen – KaPlan“). Im eigenen Fenster der installierten App steht „KaPlan“ vorn („KaPlan –
+2026-014 Ausbaustrecke Nordkreuz“) – Chromium zeigt in der Fensterleiste einer App nur Titel, die
+mit ihrem Namen beginnen, sonst allein den Namen. Auf der Bereichsauswahl, in Baubetriebsplanung und
+Projektsteuerung bleibt er „KaPlan“ (`fensterTitel` in `src/bereiche/planlauf/App.tsx`; gesetzt
+wird er nur, wenn er sich ändert – der Druck als PDF leiht sich den Fenstertitel als Dateinamen und
+stellt ihn danach selbst zurück).
+
 Die Oberfläche ist durchgehend responsiv: Bis etwa 860 px liegt die Seitenleiste als Menü über dem
 Inhalt – der Knopf „Menü“ links in der Kopfzeile öffnet sie –, und sie schließt bei jedem Seitenwechsel, auch bei *Zurück*
 im Browser oder per Zurück-Geste (`useSeitenleiste` in `src/shared/seitenleiste.tsx`); auf Telefonbreite stehen die Kennzahlen
@@ -290,7 +301,11 @@ ungefragt öffnet (ein Feld mit `autoFocus`, etwa in „Angemeldet als“ oder i
 Projektsteuerung, behält ihn auch dort). Tab und
 Umschalt+Tab bleiben im obersten Dialog, Escape und ein Klick daneben schließen nur ihn –
 *Sicherung abgleichen* und die Dialoge mit längerer Eingabe bleiben bei einem Klick daneben offen,
-damit eine aufwendige Auswahl oder Eingabe nicht verloren geht, ebenso *E-Mail senden* nach dem
+damit eine aufwendige Auswahl oder Eingabe nicht verloren geht – im Planlaufmanagement jeder
+Dialog, in dem sonst Getipptes oder eine Zuordnung je Zeile verloren ginge, etwa *Schritt
+anpassen*, *Neues Projekt*, *Neue Funktion*, der Planpaket-Dialog, *Schritte erledigen* und
+*Planlauf abbrechen*; Rückfragen und Dialoge mit einer einzigen Auswahl oder einem einzelnen Wert
+schließen dort weiter –, ebenso *E-Mail senden* nach dem
 Erledigen eines Schritts, das sich danach nicht wieder aufrufen lässt
 (`klickDanebenSchliesst={false}`); der Fokus bleibt dabei im Dialog. Verschwindet
 das fokussierte Element, bleibt der Fokus im Dialog. Nach dem Schließen – auch per Klick daneben –
@@ -322,7 +337,11 @@ Anlage und Pflege von Projekten (Projektnummer, **G-Nummer** – die Projektnumm
 auch eine E-Nummer –, Name,
 Beschreibung). Einen Status führt ein Projekt im Planlaufmanagement nicht (mehr) – ein erledigtes
 Projekt wird archiviert. Beim Anlegen werden
-die projektübergreifenden Funktionen als Projektfunktionen übernommen. Die **Stammdaten** des
+die projektübergreifenden Funktionen als Projektfunktionen übernommen. Trägt ein anderes Projekt
+des Planlaufmanagements die eingegebene **Projektnummer** schon (verglichen ohne Leerzeichen am Rand
+und ohne Groß-/Kleinschreibung), nennt der Dialog es unter den Feldern („Die Projektnummer trägt
+schon „…““, ein archiviertes mit „(im Archiv)“) – beim Anlegen wie beim Bearbeiten; anlegen und
+speichern lässt sich trotzdem. Die **Stammdaten** des
 Projekts stehen in der Karte **Stammdaten** der Projekteinstellungen; jede Eingabe wird sofort
 gespeichert. Welche Felder es gibt, bestimmt der **Geschäftsbereich** (Segmente *Personenbahnhöfe*
 / *Fahrweg*): immer Auftraggeber (leer gilt „DB InfraGO AG“ als Vorschlag), Region (Datenmanagement
