@@ -47,7 +47,9 @@
  * `Project.importSpalten.funktionen`); für ein anderes Blatt oder eine andere
  * Datei im selben Dialog gilt sie nur bei denselben Überschriften weiter
  * (`blattFuerDialog`). Die Anschrift darf statt in Straße,
- * Nr., PLZ und Ort auch ganz in einer Spalte „Anschrift“ stehen.
+ * Nr., PLZ und Ort auch ganz in einer Spalte „Anschrift“ stehen. „Nr.“ ist nur
+ * rechts von „Straße“ die Hausnummer (`funktionsSpalten`) – die laufende Nummer
+ * der Liste bleibt eine nicht erkannte Spalte.
  */
 import { useRef, useState } from 'react';
 import {
@@ -69,7 +71,6 @@ import { aehnlicheFunktionen, funktionErkennen } from '../../domain/funktionErke
 import { inSchrittenGenannt } from '../../components/FunktionsListe';
 import {
   nichtZugeordnet,
-  spaltenZuordnen,
   tabelleLesen,
   type GeleseneTabelle,
   type GemerkteSpalten,
@@ -89,6 +90,7 @@ import {
 import {
   ROLLEN_KOPFZEILE as KOPFZEILE,
   ROLLEN_SPALTEN,
+  funktionsSpalten,
   rollenVorlageLaden,
 } from '../../domain/importVorlagen';
 import { GewerkAbzeichen } from '../../../../gemeinsam/FunktionsArten';
@@ -124,8 +126,9 @@ const FELD_NAMEN: Record<string, string> = {
 /** Dieses Feld braucht die Kopfzeile – daran erkennt der Import Blatt und Kopfzeile der Liste. */
 const PFLICHT = ['nachname'];
 
-/** Setzt die Anschrift aus Straße, Hausnummer, PLZ und Ort zusammen. */
+/** Setzt die Anschrift aus Straße, Hausnummer, PLZ und Ort zusammen – eine Hausnummer allein ist keine Anschrift. */
 function anschriftBauen(strasse: string, nr: string, plz: string, ort: string): string {
+  if (!strasse && !plz && !ort) return '';
   const zeile1 = [strasse, nr].filter(Boolean).join(' ');
   const zeile2 = [plz, ort].filter(Boolean).join(' ');
   return [zeile1, zeile2].filter(Boolean).join('\n');
@@ -355,7 +358,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     setWahl({});
     const kopf = t.zeilen[t.kopfIndex] ?? [];
     const zeilen = t.zeilen.slice(t.kopfIndex + 1);
-    const spalten = spaltenZuordnen(kopf, SPALTEN, zuordnung);
+    const spalten = funktionsSpalten(kopf, SPALTEN, zuordnung);
     if (spalten.nachname === undefined) {
       setFehler(
         `${
@@ -751,7 +754,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
 
   // Spalten der gelesenen Kopfzeile, die kein Feld treffen – die Vorschau nennt sie
   const kopfDerTabelle = tabelle ? (tabelle.zeilen[tabelle.kopfIndex] ?? []) : [];
-  const nichtErkannt = tabelle ? nichtZugeordnet(kopfDerTabelle, spaltenZuordnen(kopfDerTabelle, SPALTEN, gemerkt)) : [];
+  const nichtErkannt = tabelle ? nichtZugeordnet(kopfDerTabelle, funktionsSpalten(kopfDerTabelle, SPALTEN, gemerkt)) : [];
   /**
    * „Spalten zuordnen“ übernommen: Die Zuordnung gilt in diesem Dialog sofort, die Vorschau entsteht neu.
    * Das Projekt merkt sie sich erst, wenn der Import übernommen wird (siehe `uebernehmen`).
@@ -893,6 +896,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
             felder={SPALTEN}
             feldNamen={FELD_NAMEN}
             gemerkt={gemerkt}
+            zuordnen={funktionsSpalten}
             pflicht={{ felder: PFLICHT, text: 'Ordnen Sie „Name (Nachname)“ einer Spalte zu.' }}
             onUebernehmen={zuordnungUebernehmen}
             onClose={() => setZuordnen(false)}

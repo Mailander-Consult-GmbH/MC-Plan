@@ -8,6 +8,7 @@
  * immer zusammenpassen.
  */
 import { dateiLaden, xlsxErzeugen } from '../../../shared/xlsx';
+import { spaltenZuordnen, ueberschriftSchluessel, type GemerkteSpalten } from '../../../shared/xlsxLesen';
 
 /* ------------------------------------------------------------------ */
 /* Pläne, Planverzeichnisse und Planpakete                             */
@@ -126,6 +127,7 @@ export const ROLLEN_SPALTEN: Record<string, string[]> = {
   mobil: ['Mobil', 'Mobilfunk', 'Handy', 'Mobiltelefon'],
   email: ['Email', 'E-Mail', 'Mail'],
   strasse: ['Straße', 'Strasse'],
+  /** „Nr.“ zählt nur rechts von „Straße“ (siehe `funktionsSpalten`). */
   hausnummer: ['Nr.', 'Nr', 'Hausnummer'],
   plz: ['PLZ', 'Postleitzahl'],
   ort: ['Ort'],
@@ -136,6 +138,39 @@ export const ROLLEN_SPALTEN: Record<string, string[]> = {
   sharepointAusgang: ['SharePoint Ausgang', 'SharePoint-Link Ausgang', 'Link Ausgang'],
 };
 
+/**
+ * Spalten der Funktionenliste – `spaltenZuordnen` mit einer Berichtigung: Fast
+ * jede Beteiligtenliste zählt ihre Zeilen in einer Spalte „Nr.“ durch, und die
+ * laufende Nummer stünde sonst als Hausnummer in der Anschrift. „Nr.“ ist
+ * deshalb nur die Hausnummer, wenn sie rechts von „Straße“ steht (wie in der
+ * Vorlage; bei mehreren die erste rechts davon, auch hinter PLZ und Ort) –
+ * sonst bleibt sie eine nicht erkannte Spalte. Eine Spalte „Hausnummer“ gilt
+ * immer, eine Zuordnung von Hand (`gemerkt`) auch: Von mehreren Spalten dieser
+ * Überschrift nimmt sie ebenso die rechts von „Straße“, sonst die erste.
+ *
+ * Die Schreibweise „Nr.“ bleibt in `ROLLEN_SPALTEN`: An ihr erkennt der Import
+ * auch die Kopfzeile („Nr. · Name · …“ – mindestens zwei erkannte Spalten).
+ */
+export function funktionsSpalten(
+  kopf: string[],
+  felder: Record<string, string[]>,
+  gemerkt: GemerkteSpalten = {},
+): Record<string, number> {
+  const { hausnummer, ...uebrige } = spaltenZuordnen(kopf, felder, gemerkt);
+  if (hausnummer === undefined) return uebrige;
+  const schluessel = kopf.map(ueberschriftSchluessel);
+  const vonHand = Object.hasOwn(gemerkt, schluessel[hausnummer]);
+  const ausgeschrieben = vonHand
+    ? -1
+    : schluessel.findIndex((k) => k === ueberschriftSchluessel('Hausnummer') && !Object.hasOwn(gemerkt, k));
+  if (ausgeschrieben >= 0) return { ...uebrige, hausnummer: ausgeschrieben };
+  const nebenStrasse =
+    uebrige.strasse === undefined
+      ? -1
+      : schluessel.findIndex((k, i) => i > uebrige.strasse && k === schluessel[hausnummer]);
+  if (nebenStrasse >= 0) return { ...uebrige, hausnummer: nebenStrasse };
+  return vonHand ? { ...uebrige, hausnummer } : uebrige;
+}
 
 export const ROLLEN_BEISPIELE: string[][] = [
   ['AP', 'KIB', 'Fachplaner', 'FP', 'Frau', 'Katrin', 'Berger', 'Ingenieurbüro Berger', '', '+49 40 998877-12', '+49 171 2233445', 'k.berger@example.de', 'Billstraße', '88', '20539', 'Hamburg', 'Fachplanung Ingenieurbau', 'https://example.sharepoint.com/sites/Nordkreuz-KIB/Eingang', 'https://example.sharepoint.com/sites/Nordkreuz-KIB/Ausgang'],
