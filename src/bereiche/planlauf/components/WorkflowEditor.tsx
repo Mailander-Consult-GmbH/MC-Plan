@@ -1278,7 +1278,7 @@ function Ablaufbild({
         <div className="wf-abw-leer" style={{ gridColumn: 3, gridRow: 3 }}>
           {gliederung.abweichungenGesamt > 0
             ? 'Abweichungen gibt es nur innerhalb paralleler Zweige – sie stehen gestrichelt unter ihrem Zweig.'
-            : 'Keine Abweichungen – jede Antwort führt durch den Standardverlauf. Schritte, die nur über eine andere Antwort erreicht werden, erscheinen hier.'}
+            : 'Keine Schritte abseits des Standardverlaufs. Schritte, die nur über eine andere Antwort erreicht werden, erscheinen hier.'}
         </div>
       ) : null}
       {[...abwNachAnker.entries()].map(([anker, ids]) => (
