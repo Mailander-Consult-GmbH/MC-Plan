@@ -1,0 +1,57 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -750,7 +750,11 @@
+     Knopf, solange eine vorgesehene E-Mail noch nicht vorbereitet ist (Hauptknopf ist dann
+     „E-Mail …“ der Zeile), und erst danach der Hauptknopf „Fertig“; der `EmailDialog` liegt als
+     zweiter `Modal` über ihm, nicht an seiner Stelle – so gibt `Modal` den Fokus an den Knopf der
+-    Zeile zurück, von der er kam.
++    Zeile zurück, von der er kam. Was er vorbereitet hat, merkt er sich je Zeile (`Vorbereitet`):
++    Eine vorbereitete Zeile bleibt mit ihrem Haken stehen, auch wenn `mailVorschlaege` sie danach
++    nicht mehr liefert, und „Erneut …“ gibt dem `EmailDialog` mit, was schon vermerkt ist
++    (`schonVermerkt`); im Ergebnis von „Schritte erledigen …“ lässt sich der Dialog wieder öffnen,
++    dort hält `components/SammelErledigen.tsx` diesen Stand (`stand`).
+     `uebergabeRegeln` ist die Vorbelegung der mitgelieferten Workflows, der Umstellung auf
+     Fassung 15 und eines im Lauf eingefügten Schritts („Schritt einfügen“, berechnet an der Probe
+     mit dem neuen Schritt) – mit Kennungen aus denen der Schritte, damit Bestand und Sicherung
+@@ -773,7 +777,13 @@
+     (`mitgelieferteTexteUmstellen`, aus `vorlagenOhneGruss` und `vorlageFreigabeFassung21`). Wo eine Vorlage fest gewählt
+     ist, sagt allein `vorlageVerwendetIn` („Vorlage löschen?“), ob eine Regel eine gelöschte nennt,
+     `vorlageFehlt` (Ablaufprüfung, Feld der Regel); zurück holt eine gelöschte mitgelieferte nur
+-    `mitgelieferteVorlageWiederherstellen` (entfernt den Löschvermerk). Die Freigabe-Nr. eines
++    `mitgelieferteVorlageWiederherstellen` (entfernt den Löschvermerk). Ob eine Vorlage eine
++    Versandmail ist, sagt allein `istVersandVorlage` (Platzhalter `{{versandliste}}`, wie die
++    mitgelieferte „Versand“) – für die Vorschläge nach einem Abschluss, für „Versandmail …“ und
++    für „Vorlage löschen?“ (die Rückfrage nennt die Folge bei der letzten Versand-Vorlage); die
++    Vorwahl von „Versandmail …“ liefert `versandVorlageWaehlen`: ohne Versand-Vorlage die erste
++    mit Anlass „Übergabe / Versand“, sonst „Allgemein“ – eine Erinnerung oder Mahnung nur, wenn
++    nichts anderes da ist; der Dialog sagt dann, was fehlt. Die Freigabe-Nr. eines
+     Laufs (`{{freigabe.nr}}`, auch im Export) liefert `freigabeNummer` (`domain/email.ts`), den Tag
+     dazu (`{{freigabe.datum}}`: das Freigabedatum von Hand, sonst das Ist; ohne Freigabe-Nr.
+     `FEHLT_FREIGABEDATUM`) `freigabeDatum` – dieselbe eigene Suche, nicht `freigabeVon`.
+@@ -784,7 +794,24 @@
+     nur per mailto an Outlook („In Outlook öffnen“, `mailLinks`; zu lang: „Text kopieren“) – keine
+     Verknüpfung zu Outlook im Web, kein formatierter Text in der Zwischenablage, keine .eml; nicht
+     wieder einführen, ohne dass es verlangt wird (`Erinnerung.weg` `web` steht nur noch in
+-    Einträgen früherer Fassungen),
++    Einträgen früherer Fassungen). An Outlook geht nur eine E-Mail-Adresse: Was im Feld
++    „Empfänger“ bzw. beim Kontakt als Adresse gilt, sagt allein `empfaengerAdressen`
++    (`domain/email.ts`; mehrere mit „;“ oder „,“) – sonst sind „In Outlook öffnen“ und „Text
++    kopieren“ gesperrt, im `EmailDialog` wie in den Zeilen von `SammelErinnern`, bei einer kurzen
++    wie bei einer zu langen E-Mail. Den Grund nennt der Tooltip des Knopfs; im `EmailDialog` zeigt
++    dazu `aria-describedby` auf die Hinweise im Dialog, in `SammelErinnern` sagt es die Zeile
++    („keine E-Mail-Adresse“ bzw. „… – keine gültige E-Mail-Adresse“). Jede
++    vorbereitete E-Mail wird am Schritt vermerkt (`erinnerungenVermerken`; die Vermerke stehen im
++    Terminnachweis und in der Chronik und lassen sich nicht löschen) – **dieselbe E-Mail in einem
++    geöffneten Dialog nur einmal** (`useVermerkt` in `components/EmailDialog.tsx`: in
++    `SammelErinnern` je Person und Vorlage, im `EmailDialog` je Vorlage, Empfänger und Betreff).
++    Danach heißt der Knopf „Erneut öffnen“ bzw. „Erneut kopieren“ und öffnet bzw. kopiert ohne
++    neuen Vermerk, und der Weg hinaus heißt „Fertig“ statt „Abbrechen“; eine andere Vorlage, ein
++    anderer Empfänger und ein neu geöffneter Dialog vermerken neu – der Store hängt jeden Vermerk
++    an und entdoppelt nicht. Solange „ORDNERNAME EINFÜGEN“ (Vorlage „Versand“) im Text steht,
++    weisen die Dialoge darauf hin (`ordnernameOffen` in `domain/email.ts`); gibt es keine Vorlage,
++    zeigen alle drei denselben Hinweis (`KeineVorlageHinweis`, Verweis auf „Vorlagen ›
++    E-Mail-Texte“),
+   * `domain/pflichtenheft.ts` Pflichtenheft eines Projekts (`Project.pflichtenheft`, Reiter
+     `pflichtenheft`, `pages/projekt/pflichtenheft/` – erstellt über den Assistenten
+     `Assistent.tsx`, einmal je Projekt; gelöscht über `pflichtenheftLoeschen`, Karte ganz unten –

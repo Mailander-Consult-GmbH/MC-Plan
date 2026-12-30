@@ -50,7 +50,7 @@
       "iteration": 1,
       "tester": "fach",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Sammel-Erinnerung an Säumige: Der vorgewählte Text bittet um Rückmeldung „bis zu den genannten Terminen“, obwohl alle Termine verstrichen sind",
       "ansicht": "Fristen & Erinnerungen – Dialog „Erinnern“ (Auswahl mehrerer Schritte)",
       "art": "fehler",
@@ -93,6 +93,16 @@
         "was": "umsetzen",
         "grund": "Runde 3, schweres Paket: Die Sammel-Erinnerung an Säumige bekommt einen passenden Text (neue mitgelieferte Vorlage „Sammelmahnung“ nach dem in CLAUDE.md beschriebenen Weg, neue Datenfassung). Der Wortlaut steht im Tagesbericht und lässt sich in den E-Mail-Vorlagen jederzeit ändern.",
         "am": "2026-12-30T11:44:21.001Z"
+      },
+      "umsetzung": {
+        "programmierer": "schwer",
+        "zweig": "arbeit/F-0002",
+        "iteration": 3,
+        "begonnenAm": "2026-12-30T12:55:31.057Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0005"
+        ]
       }
     },
     {
@@ -298,7 +308,7 @@
       "iteration": 1,
       "tester": "fach",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Ab etwa acht Schritten je Person bleibt statt „In Outlook öffnen“ nur „Text kopieren“ – Empfänger, Betreff und Text landen als ein Block in der Zwischenablage",
       "ansicht": "Fristen & Erinnerungen – Dialog „Erinnern“ (Auswahl mehrerer Schritte)",
       "art": "bedienung",
@@ -337,7 +347,8 @@
         "was": "umsetzen",
         "grund": "Runde 3, im schweren Paket mit F-0002 (derselbe Dialog): Ist die E-Mail für die Verknüpfung zu lang, öffnet Outlook trotzdem mit Empfänger und Betreff, der Text liegt in der Zwischenablage.",
         "am": "2026-12-30T11:44:21.035Z"
-      }
+      },
+      "mitPaket": "F-0002"
     },
     {
       "id": "F-0006",
@@ -1881,7 +1892,7 @@
       "iteration": 2,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Jeder weitere Klick auf „In Outlook öffnen“ bzw. „Text kopieren“ vermerkt noch eine E-Mail – im Terminnachweis stehen dann Erinnerungen, die es nie gab",
       "ansicht": "Fristen & Erinnerungen und Reiter „Planläufe“ – Dialoge „Erinnern“ (Auswahl), „Versandmail“ und „E-Mail für Outlook vorbereiten“; sichtbar im Planlauf und im Terminnachweis",
       "art": "fehler",
@@ -1929,13 +1940,85 @@
         "zweig": "arbeit/F-0031",
         "iteration": 3,
         "begonnenAm": "2026-12-30T11:44:55.741Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0033",
           "F-0034",
           "F-0036"
-        ]
-      }
+        ],
+        "zusammenfassung": "Eine vorbereitete E-Mail steht nur noch einmal im Nachweis: Ein geöffneter Dialog („Erinnern“, „Versandmail“, „E-Mail für Outlook vorbereiten“, „E-Mail senden“) vermerkt dieselbe E-Mail einmal – danach heißt der Knopf „Erneut öffnen“ bzw. „Erneut kopieren“ und öffnet bzw. kopiert ohne neuen Vermerk, und der Weg hinaus heißt „Fertig“ statt „Abbrechen“. An Outlook geht nur, was im Feld „Empfänger“ eine E-Mail-Adresse ist; fehlt sie, sagt der Dialog, warum der Knopf gesperrt ist und wo die Adresse nachzutragen ist. Steht noch „ORDNERNAME EINFÜGEN“ im Text, weisen die Dialoge darauf hin; fehlt die Vorlage „Versand“, nimmt „Versandmail …“ keine Erinnerung mehr, sondern eine Übergabe-Vorlage und sagt, wie man „Versand“ zurückholt.",
+        "commits": [
+          "9e27b8a1f06977259135191677913c7261462107",
+          "e464b6b624bee7922f759eb125281aa91e6204e3",
+          "45eb1bfe3922f80efdfbf70b8f4c7426f2d56aa8",
+          "dcf6b6b45654aeca281c950054eea4d737ac96a3"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/email.ts",
+          "src/bereiche/planlauf/domain/mailRegeln.ts",
+          "src/bereiche/planlauf/components/EmailDialog.tsx",
+          "src/bereiche/planlauf/components/SammelErinnern.tsx",
+          "src/bereiche/planlauf/components/NeuZustaendig.tsx",
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/pages/Vorlagen.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Bewusste Entscheidungen, die dem Gutachter auffallen sollten: (1) Dieselbe E-Mail heißt im Einzeldialog Vorlage + Empfänger + Betreff – wer den Betreff von Hand ändert und noch einmal öffnet, bekommt einen zweiten Vermerk (der Vermerk nennt den Betreff); eine Änderung nur am Text zählt nicht. (2) Als Adresse gilt name@domäne.endung – „a@b“ ohne Punkt in der Domäne ist gesperrt; mehr prüft KaPlan nicht. (3) Das Feld „Empfänger“ ist kein type=\"email\" mehr, weil es mehrere Adressen nimmt. (4) Vor dem ersten Vermerk heißt der Fußknopf der Sammeldialoge weiter „Abbrechen“ (der Prüfer nannte „Schließen“; der Auftrag verlangt „Fertig“ erst nach dem Vermerk). (5) Der Callout „Bei … ist keine E-Mail-Adresse hinterlegt“ bleibt stehen, auch wenn von Hand eine Adresse eingetragen ist – sonst spränge der Dialog beim Tippen. (6) Die Hinweistexte nennen „ORDNERNAME EINFÜGEN“ und „Versand“ wörtlich statt aus der Konstante – so stehen die im Inventar zitierten Sätze wörtlich im Code. (7) versandVorlageWaehlen nimmt vor der ersten beliebigen Vorlage noch eine mit Anlass „Allgemein“. (8) An Vorwahl und Kopfzeile für art=\"erinnern\" und am Verhalten bei zu langer Verknüpfung ist nichts geändert (Paket F-0002/F-0005). Kein neues Feld im Datenmodell, keine neue Fassung, src/shared/ unverändert.",
+        "geliefertAm": "2026-12-30T12:48:03.534Z",
+        "zusammengefuehrt": "90a3121",
+        "claudeMd": "agenten/stand/claude-md/F-0031.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.4,
+          "urteil": "nachbessern",
+          "begruendung": "Das Kernstück stimmt: Ein Doppelklick auf „In Outlook öffnen“ bzw. „Text kopieren“ vermerkt eine E-Mail nur noch einmal – in allen vier Dialogen und aus allen Listen nachgestellt –, der Knopf heißt danach „Erneut öffnen“, der Ausgang „Fertig“. Der Dialog sagt jetzt, warum er gesperrt ist, wenn die Adresse fehlt, erinnert an „ORDNERNAME EINFÜGEN“ und nimmt ohne die Vorlage „Versand“ nicht mehr still eine Erinnerung. Zurück geht das Paket wegen einer Lücke, die seine eigene Dokumentation als geschlossen beschreibt: Im Dialog für mehrere Personen bleibt bei einer zu langen E-Mail „Text kopieren“ frei, auch wenn bei der Person keine oder keine gültige Adresse steht – die Zeile sagt „keine gültige E-Mail-Adresse“, und trotzdem steht danach „An: tanaka“ im Nachweis. Das ist eine Zeile Code und wenige Sätze Doku; alles Übrige habe ich in hell, dunkel, bei 400 px und mit eingeklappter Leiste geprüft und für gut befunden.",
+          "kriterien": {
+            "nutzen": 2,
+            "umsetzung": 2.3,
+            "bedienung": 2,
+            "regeltreue": 2.7
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "Der Ansatz bleibt, wie er ist; zu beheben sind eine Stelle im Code und zwei Halbsätze der Doku.\n\n(1) src/bereiche/planlauf/components/SammelErinnern.tsx, Knopf „Text kopieren“/„Erneut kopieren“ der Zeile (Zweig mail.zuLang, Z. 364–371): Er ist als einziger Knopf der E-Mail-Dialoge nicht an `adressen` gebunden. Nachgestellt (gutachter-F-0031/07-ohne-adresse.mjs c und 12-sammel-kopie.mjs; Bild gutachter-F-0031/sicht/13-schmal-sammel-lang.jpg): Text der Vorlage „Sammelerinnerung“ verlängert, sodass die E-Mail zu lang ist; Yuki Tanaka ohne Adresse → die Zeile sagt „keine E-Mail-Adresse“, „Text kopieren“ ist frei, ein Klick vermerkt mit an = „“ (Zwischenablage „An: “). Steht beim Kontakt „tanaka“ → die Zeile sagt „tanaka – keine gültige E-Mail-Adresse“, ein Klick vermerkt trotzdem an = „tanaka“ – genau das, was F-0033 abstellen sollte. Bitte den Knopf sperren wie den Outlook-Knopf derselben Zeile: `disabled={!adressen}` und als `title` dieselben Gründe („Keine E-Mail-Adresse hinterlegt“ bzw. „Keine gültige E-Mail-Adresse hinterlegt“), sonst wie bisher der Text zu „Erneut kopieren“. Mehr an diesem Zweig nicht ändern – wie eine zu lange E-Mail an Outlook kommt, gehört zum Paket F-0005. Danach stimmen der Satz in docs/INVENTAR.md („Ohne Adresse ist der Knopf der Zeile gesperrt …“), der Satz im Vorschlag zur CLAUDE.md („sonst sind „In Outlook öffnen“ und „Text kopieren“ gesperrt“) und der Umsetzungsbericht; heute gelten sie nur für die kurze E-Mail. Sollte der Chef diesen Knopf dem Paket F-0005 vorbehalten, stattdessen die Doku berichtigen: im Inventar „Ohne Adresse ist „In Outlook öffnen“ der Zeile gesperrt …; „Text kopieren“ (zu lange E-Mail) prüft die Adresse nicht“, im Vorschlag „sonst ist „In Outlook öffnen“ gesperrt, im `EmailDialog` auch „Text kopieren““.\n\n(2) agenten/.arbeit/003/claude-md-F-0031.diff und README.md Z. 1939–1940: „ohne Versand-Vorlage die erste mit Anlass „Übergabe / Versand“, keine Erinnerung“ trifft nicht immer zu – `versandVorlageWaehlen` nimmt danach eine mit Anlass „Allgemein“ und zuletzt die erste Vorlage; gibt es nur Erinnerungen, ist eine Erinnerung vorgewählt (mit dem Hinweis im Dialog; nachgestellt). Bitte so schreiben wie der Kommentar an der Funktion: „…, sonst „Allgemein“ – eine Erinnerung oder Mahnung nur, wenn nichts anderes da ist“; dieselbe Ergänzung in docs/INVENTAR.md beim Satz „Vorgewählt ist die erste Versand-Vorlage, ohne eine solche die erste mit Anlass „Übergabe / Versand““. Im Vorschlag außerdem „(Tooltip und `aria-describedby`)“ genauer fassen: `aria-describedby` gibt es nur im `EmailDialog`; im Sammeldialog nennt der Tooltip den Grund, und die Zeile sagt „keine E-Mail-Adresse“.\n\n(3) Wie gehabt: Funktion und Dokumentation in getrennten Commits, typecheck und build, den gesperrten Knopf in den vier Darstellungen ansehen (bei 400 px steht er unter dem Namen). Sonst bitte nichts anfassen – alles Übrige ist geprüft.",
+          "am": "2026-12-30T12:43:26.040Z"
+        }
+      ],
+      "gutachten": {
+        "note": 2,
+        "urteil": "uebernehmen",
+        "begruendung": "Eine vorbereitete E-Mail steht jetzt nur noch einmal im Nachweis, auch wenn der Knopf doppelt gedrückt wird; danach heißt er „Erneut öffnen“ bzw. „Erneut kopieren“ und der Ausgang „Fertig“. Fehlt bei einer Person die E-Mail-Adresse oder steht dort etwas anderes, sagen die Dialoge es und sperren den Knopf – nach der Nachbesserung auch „Text kopieren“ bei einer zu langen Sammel-E-Mail, sodass kein „An: tanaka“ mehr in den Nachweis gerät; dazu erinnern sie an „ORDNERNAME EINFÜGEN“ und nehmen ohne die Vorlage „Versand“ nicht mehr still eine Erinnerung. Geprüft habe ich das aus allen Listen und in hell, dunkel, bei 400 px und mit eingeklappter Leiste, die Nachbesserung auch mit der Tastatur; Outlook selbst konnte ich nicht öffnen. Gestört hat mich nur Kleines: In einer gesperrten Zeile steht weiter „bitte kopieren“, bis die Adresse nachgetragen ist.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 1.8,
+          "bedienung": 2,
+          "regeltreue": 2
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T12:54:54.176Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0031-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0031-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T12:55:31.015Z"
     },
     {
       "id": "F-0032",
@@ -2042,7 +2125,7 @@
       "iteration": 2,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Person ohne E-Mail-Adresse: „In Outlook öffnen“ ist ohne Begründung gesperrt – und jede beliebige Eingabe im Feld „Empfänger“ geht durch",
       "ansicht": "Dialog „E-Mail für Outlook vorbereiten“ (aus „Erinnern“ und aus „E-Mail senden“), Dialog „E-Mail senden“",
       "art": "verstaendlichkeit",
@@ -2083,14 +2166,15 @@
         "grund": "Runde 3, Paket „E-Mail-Dialoge“: Am gesperrten Knopf steht, dass der Person die E-Mail-Adresse fehlt; eine Angabe ohne @ gilt nicht als Adresse.",
         "am": "2026-12-30T11:44:20.902Z"
       },
-      "mitPaket": "F-0031"
+      "mitPaket": "F-0031",
+      "abgeschlossenAm": "2026-12-30T12:55:31.015Z"
     },
     {
       "id": "F-0034",
       "iteration": 2,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Versandmail: „Ordnername: ORDNERNAME EINFÜGEN“ geht ohne Hinweis an Outlook – im Dialog „Versandmail“ lässt sich der Text nicht einmal ändern",
       "ansicht": "Dialog „Versandmail“ (Fristen & Erinnerungen, Übersicht, Planlauf, Reiter „Planläufe“) und „E-Mail für Outlook vorbereiten“ mit der Vorlage „Versand“",
       "art": "verstaendlichkeit",
@@ -2130,7 +2214,8 @@
         "grund": "Runde 3, Paket „E-Mail-Dialoge“: Der Platzhalter „ORDNERNAME EINFÜGEN“ geht nicht mehr ohne Hinweis an Outlook.",
         "am": "2026-12-30T11:44:20.937Z"
       },
-      "mitPaket": "F-0031"
+      "mitPaket": "F-0031",
+      "abgeschlossenAm": "2026-12-30T12:55:31.015Z"
     },
     {
       "id": "F-0035",
@@ -2183,7 +2268,7 @@
       "iteration": 2,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Vorlage „Versand“ gelöscht: „Versandmail …“ bereitet ohne Hinweis eine „Freundliche Erinnerung“ vor",
       "ansicht": "Einstellungen → Vorlagen (Reiter „E-Mail-Texte“, Rückfrage „Vorlage löschen?“) und Dialog „Versandmail“; dazu „E-Mail senden“ ohne jede Vorlage",
       "art": "fehler",
@@ -2225,7 +2310,8 @@
         "grund": "Runde 3, Paket „E-Mail-Dialoge“: Ohne die Vorlage „Versand“ schickt „Versandmail“ nicht still eine Erinnerung.",
         "am": "2026-12-30T11:44:20.968Z"
       },
-      "mitPaket": "F-0031"
+      "mitPaket": "F-0031",
+      "abgeschlossenAm": "2026-12-30T12:55:31.015Z"
     },
     {
       "id": "F-0037",
