@@ -416,7 +416,17 @@ E-Mails vorsehen (`mailVorschlaege` in
 (`src/bereiche/planlauf/components/NeuZustaendig.tsx`): je Empfänger und Vorlage
 eine Zeile mit „Anlass: …“, den betroffenen Schritten (bei E-Mails an eine
 Funktion bzw. an die Person des erledigten Schritts „Zur Kenntnis“), Vorlage,
-„E-Mail …“ und dem Kennzeichen „E-Mail vorbereitet“. Ausgewertet werden nach dem
+„E-Mail …“ und dem Kennzeichen „E-Mail vorbereitet“. Der Dialog erscheint nur
+unmittelbar nach dem Abschluss; ein Klick daneben schließt ihn nicht
+(`klickDanebenSchliesst={false}`), Escape, das Kreuz und der Knopf im Fuß
+schließen ihn. Der Knopf im Fuß heißt „Schließen“ (`btn`), solange eine Zeile
+noch nicht vorbereitet ist – Hauptknopf ist dann „E-Mail …“ –, und „Fertig“
+(`btn btn-primary`), wenn alle vorbereitet sind (`alleVorbereitet`); sieht der
+Workflow keine E-Mail mehr vor, ist er der einzige Knopf und Hauptknopf. Der
+E-Mail-Dialog (`EmailDialog.tsx`) liegt als zweiter `Modal` über
+„E-Mail senden“: Escape schließt nur ihn, und `Modal` gibt den Fokus danach an
+den Knopf der Zeile zurück, von der er kam („E-Mail …“, nach dem Vorbereiten
+„Erneut …“). Ausgewertet werden nach dem
 Erledigen die Regeln „Nach dem Erledigen“ des Schritts und die der gewählten
 Antwort – nach dem Überspringen davon nur die an die nächsten Zuständigen – und
 für jeden neu anstehenden Schritt seine Regeln „Sobald der Schritt ansteht“;
@@ -705,7 +715,9 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   (`src/bereiche/planlauf/pages/Vorlagen.tsx`), „E-Mail für Outlook vorbereiten“
   (`EmailDialog.tsx`), der Eintragsdialog der Planliste (`Plaene.tsx`), die Vorschau beider
   Importe (`PlaeneImport.tsx`, `RollenImport.tsx`), „Neuer Index“ (`NeuerIndexDialog.tsx`), der
-  Besetzungsdialog (`RollenFunktionen.tsx`) und der Assistent des Pflichtenhefts (`Assistent.tsx`).
+  Besetzungsdialog (`RollenFunktionen.tsx`) und der Assistent des Pflichtenhefts (`Assistent.tsx`);
+  außerdem „E-Mail senden“ (`NeuZustaendig.tsx`) – der Dialog lässt sich nach dem Schließen nicht
+  wieder aufrufen.
   Löst er den Dialog „Sicherung einspielen“ ab, erhält er selbst den Fokus (er hat kein
   Eingabefeld), nicht sein Knopf „Schließen“; nach dem Schließen geht der Fokus an das Element
   zurück, von dem „Sicherung einspielen“ kam („Einspielen“).

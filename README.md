@@ -288,9 +288,11 @@ Knöpfe erhalten nie den Anfangsfokus, und gescrollt wird dabei nie; ohne Feld m
 bekommt auf Touch-Geräten immer der Dialog selbst den Fokus, damit sich die Bildschirmtastatur nicht
 ungefragt öffnet (ein Feld mit `autoFocus`, etwa in „Angemeldet als“ oder in „Neue Funktion“ der
 Projektsteuerung, behält ihn auch dort). Tab und
-Umschalt+Tab bleiben im obersten Dialog, Escape und ein Klick daneben schließen nur ihn – nur
-*Sicherung abgleichen* bleibt bei einem Klick daneben offen, damit eine aufwendige Auswahl nicht
-verloren geht (`klickDanebenSchliesst={false}`); der Fokus bleibt dabei im Dialog. Verschwindet
+Umschalt+Tab bleiben im obersten Dialog, Escape und ein Klick daneben schließen nur ihn –
+*Sicherung abgleichen* und die Dialoge mit längerer Eingabe bleiben bei einem Klick daneben offen,
+damit eine aufwendige Auswahl oder Eingabe nicht verloren geht, ebenso *E-Mail senden* nach dem
+Erledigen eines Schritts, das sich danach nicht wieder aufrufen lässt
+(`klickDanebenSchliesst={false}`); der Fokus bleibt dabei im Dialog. Verschwindet
 das fokussierte Element, bleibt der Fokus im Dialog. Nach dem Schließen – auch per Klick daneben –
 geht er an das Element zurück, von dem der Dialog kam, bzw. an den Knopf des Aufklappmenüs, sofern es
 noch da ist; löst ein Dialog einen anderen ab, landet er im neuen und kehrt nach dessen Schließen
@@ -1517,7 +1519,15 @@ Der Zustand steht weder in der Adresse noch im Bestand
   Dialog nicht. Nach dem Überspringen gelten nur die E-Mails an die nächsten Zuständigen. Steht
   die Person nach einem Versandschritt an, ist die Vorlage **Versand** vorgewählt („Versand zur
   Freigabe“ usw.). Eine E-Mail an eine Funktion („Zur Kenntnis“) wird am erledigten Schritt
-  vermerkt.
+  vermerkt. Der Dialog erscheint nur unmittelbar nach dem Abschluss und lässt sich danach nicht
+  wieder aufrufen – ein Klick daneben schließt ihn deshalb nicht (auch nicht der zweite Klick
+  eines Doppelklicks auf *Heute* am Erledigt-Haken); geschlossen wird mit Escape, dem Kreuz oder
+  dem Knopf im Fuß. Der heißt **Schließen** und ist ein gewöhnlicher Knopf, solange eine
+  vorgesehene E-Mail noch nicht vorbereitet ist – Hauptknopf ist dann **E-Mail …** in der Zeile –;
+  sind alle vorbereitet, wird er zum Hauptknopf **Fertig**. Der E-Mail-Dialog öffnet über
+  *E-Mail senden*: Escape schließt nur ihn, und danach steht der Tastaturfokus wieder am Knopf
+  der Zeile, von der er kam (nach dem Vorbereiten **Erneut …**) – nicht an der Vorlagenwahl der
+  ersten Zeile.
 * Bei **Entscheidungen** wird die Antwort im Lauf gewählt. Der angezeigte Verlauf folgt dieser
   Antwort; ohne Auswahl der ersten Möglichkeit. Unterhalb der Liste stehen Schritte außerhalb des
   aktuellen Verlaufs getrennt: **Früher durchlaufen (vor dem Rücksprung)** – solche, die schon
