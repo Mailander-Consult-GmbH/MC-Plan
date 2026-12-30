@@ -269,8 +269,10 @@ stellt ihn danach selbst zurück).
 Die Oberfläche ist durchgehend responsiv: Bis etwa 860 px liegt die Seitenleiste als Menü über dem
 Inhalt – der Knopf „Menü“ links in der Kopfzeile öffnet sie –, und sie schließt bei jedem Seitenwechsel, auch bei *Zurück*
 im Browser oder per Zurück-Geste (`useSeitenleiste` in `src/shared/seitenleiste.tsx`); auf Telefonbreite stehen die Kennzahlen
-zweispaltig, Tabellen scrollen quer bzw. werden – wie die Fristenliste – zu gestapelten Karten,
-damit die Schaltflächen erreichbar bleiben. Ab Tabletbreite
+zweispaltig, die Reiter eines Projekts brechen um, Tabellen scrollen quer bzw. werden – wie die
+Fristenliste – zu gestapelten Karten, damit die Schaltflächen erreichbar bleiben. Die Fristenliste
+und *Meine To-Dos* des Planlaufmanagements zeigen ihre Schritte auch in einem halb breiten Fenster
+als Karten (siehe [Fristen & Erinnerungen](#fristen--erinnerungen)). Ab Tabletbreite
 bleibt die Kopfzeile einer Tabelle beim Blättern stehen, solange die Tabelle in ihre Karte passt;
 ist sie breiter, scrollt sie quer (`tabellenBreiteBeobachten` in `src/shared/tabellen.ts`, Klasse
 `table-scroll-quer`), sodass keine Spalte und keine Schaltfläche abgeschnitten wird. Dialoge sind
@@ -1520,12 +1522,13 @@ Der Zustand steht weder in der Adresse noch im Bestand
   Fällt ein neuer Termin auf, sagt es ein Hinweis unter dem Feld – gespeichert wird trotzdem:
   „Der Termin liegt in der Vergangenheit – der Schritt ist damit sofort … Arbeitstage überfällig.“
   (an einem Schritt, der noch nicht ansteht: „… überfällig, sobald er ansteht.“; an einem
-  erledigten Schritt entfällt dieser Hinweis), „Der Termin liegt vor dem Eingang des Schritts (…).“ und
-  „Der Termin fällt auf einen Samstag – kein Arbeitstag.“ bzw. „… auf einen freien Tag des
-  Projekts – kein Arbeitstag.“ Ein Soll von Hand, das schon gespeichert ist, löst keinen Hinweis
-  aus. Solange das Jahr nicht fertig getippt ist (der Browser meldet dann etwa „0202“), stehen
-  weder Wochentag noch Hinweis da, und gespeichert wird es nicht („Bitte das Jahr des
-  Soll-Termins vollständig angeben.“).
+  erledigten Schritt entfällt dieser Hinweis), „Der Termin liegt mehr als ein Jahr in der Zukunft –
+  bitte das Jahr prüfen.“, „Der Termin liegt vor dem Eingang des Schritts (…).“ und „Der Termin
+  fällt auf einen Samstag – kein Arbeitstag.“ bzw. „… auf einen freien Tag des Projekts – kein
+  Arbeitstag.“ Ein Soll von Hand, das schon gespeichert ist, löst keinen Hinweis aus. Solange das
+  Jahr nicht fertig getippt ist (der Browser meldet dann etwa „0202“), stehen weder Wochentag noch
+  Hinweis da, und gespeichert wird es nicht („Bitte das Jahr des Soll-Termins vollständig
+  angeben.“).
 * Führt eine Antwort oder das „Weiter mit“ einer Aufgabe zurück auf einen früheren Schritt
   (**Rücksprung**), beginnt mit dem Erledigen dieses Schritts ein **weiterer Durchlauf** ab dem Ziel:
   Das Ziel und alles, was ab ihm schon begonnen war, wird zurückgesetzt und als „2. Durchlauf“
@@ -1852,7 +1855,18 @@ Auswahl und Stelle (siehe [Planläufe](#planläufe-soll-ist-termine), *Zurück*)
   („5 Arbeitstage überfällig“, „in 3 Arbeitstagen“) – ein Soll von Hand ist hinter dem Datum mit
   „(von Hand)“ gekennzeichnet, sein Grund steht im Tooltip –, Status und die letzte vorbereitete E-Mail;
   der **Erledigt-Haken** ist derselbe wie in der Planlaufliste.
-* **Mehrfachauswahl:** Über die Kästchen lassen sich Schritte wählen. **Erinnern …** schreibt je
+* Ist die Karte für die Tabelle zu schmal, werden die Zeilen zu **Karten** in zwei Zeilen – oben
+  Schritt, Funktion und Person, darunter Soll-Termin, Status und rechts die Knöpfe; so stehen
+  *Erinnern* und der Haken auch in einem Fenster auf dem halben Bildschirm ohne Querrollen im Bild,
+  auf dem Telefon sind die Angaben untereinander gestapelt. Gewerk und Ampelpunkt entfallen in den
+  Karten. Maßgeblich ist die Breite der Karte, nicht des Fensters (Grenze bei 900 px): Mit
+  ausgeklappter Seitenleiste wechselt die Liste früher als mit eingeklappter. *Meine To-Dos* der
+  Übersicht wechseln an derselben Grenze (Gewerk und Projekt bleiben dort stehen;
+  `.pl-listenrahmen` in `components/auswahl.css`). Lange Codierungen brechen hinter einem Unterstrich
+  um (`CodierungText` in `components/common.tsx`).
+* **Mehrfachauswahl:** Über die Kästchen lassen sich Schritte wählen, mit dem Kästchen im
+  Tabellenkopf alle angezeigten – in den Karten steht es mit dem Text „Alle angezeigten Schritte
+  auswählen“ über der ersten. **Erinnern …** schreibt je
   Person **eine** Sammel-E-Mail mit ihren gewählten Schritten – eine E-Mail umfasst stets genau ein
   Projekt mit dessen Absender und Angaben. Gehören die gewählten Schritte zu mehreren Projekten, ist
   der Knopf gesperrt – wie *Schritte erledigen …* –, und darunter steht „Erinnern und Erledigen gehen
@@ -1881,10 +1895,13 @@ Auswahl und Stelle (siehe [Planläufe](#planläufe-soll-ist-termine), *Zurück*)
   Neben dem Datumsfeld steht der Termin mit ausgeschriebenem Wochentag, und der Dialog sagt vor dem
   Übernehmen, wenn der Termin auffällt – dieselben Hinweise wie in *Anpassen*, für mehrere Schritte
   zusammengefasst: „Der Termin liegt in der Vergangenheit – beide Schritte sind damit sofort
-  242 Arbeitstage überfällig.“, „Bei 2 von 5 Schritten liegt der Termin vor dem Eingang.“, „Der
+  242 Arbeitstage überfällig.“, „Der Termin liegt mehr als ein Jahr in der Zukunft – bitte das Jahr
+  prüfen.“ (etwa 2072 statt 2027), „Bei 2 von 5 Schritten liegt der Termin vor dem Eingang.“, „Der
   Termin fällt auf einen Samstag – kein Arbeitstag.“ (die freien Tage zählen je Projekt des
   Schritts). Übernehmen bleibt möglich; einen Termin vor heute erst nach dem Kästchen
-  **Soll-Termin in der Vergangenheit bestätigen** – bis dahin ist **Übernehmen** gesperrt.
+  **Soll-Termin in der Vergangenheit bestätigen** – bis dahin ist **Übernehmen** gesperrt, und sein
+  Tooltip nennt den Grund („Bitte den Soll-Termin in der Vergangenheit bestätigen.“). Nach dem
+  Übernehmen ist die Auswahl aufgehoben, und der Tastaturfokus bleibt in der Liste.
   Trägt einer der gewählten Schritte schon ein Soll von Hand, fragt der Dialog zuerst „Was soll
   geschehen?“: *Soll-Termin vorgeben* oder **Soll von Hand zurücknehmen – wieder nach der Frist
   rechnen**. Das Zurücknehmen (Knopf **Zurücknehmen**) wirkt wie das Abwählen von *Soll-Termin
@@ -2140,7 +2157,9 @@ die laufenden Planläufe nach Projekt gegliedert. An den To-Dos stehen der Erled
 eigenen Versandschritt **Versandmail …**; erinnert wird an eigene Schritte nicht. Alle vier
 Kacheln führen weiter: **Laufende Planläufe** rollt zur Karte *Projekte*, **To-Dos
 (Planlaufmanagement)** zur Karte *Meine To-Dos als Planlaufmanagement* (die Adresse bleibt, der
-Tastaturfokus geht an die Überschrift der Karte, `zuAbschnitt` in `src/shared/fokus.ts`);
+Tastaturfokus geht an die Überschrift der Karte – sie trägt einen Rahmen, bis sie ihn abgibt, auch
+nach einem Mausklick: Ist die Karte schon zu sehen, rollt nichts –, `zuAbschnitt` in
+`src/shared/fokus.ts`);
 **Überfällige Schritte** und
 **Demnächst fällig** öffnen *Fristen & Erinnerungen* mit dem Filter „Überfällig“ bzw. „Demnächst fällig“ –
 über dieselben Projekte, also genau die gezählten Schritte. In einem markierten Projekt ist die angemeldete
@@ -3348,7 +3367,8 @@ src/
     menue.tsx    Aufklappmenü an einem Knopf (AufklappMenue): Portal, bleibt im Fenster, Tastatur
     fokus.ts     Fokus in einer Liste halten, wenn die Zeile mit dem Auslöser verschwindet
                  (fokusInListeHalten, Liste mit data-fokus-liste): nächste, vorige, Überschrift;
-                 zu einem Abschnitt der Seite rollen und seine Überschrift fokussieren (zuAbschnitt)
+                 zu einem Abschnitt der Seite rollen und seine Überschrift fokussieren (zuAbschnitt,
+                 mit Rahmen auch nach einem Mausklick: data-sprungziel)
     tabellen.ts  Breite Tabellen scrollen quer (tabellenBreiteBeobachten, Klasse table-scroll-quer)
     scrollen.ts  Eine neue Seite beginnt oben (useNachObenBeiSeitenwechsel)
     seitenleiste.tsx  Seitenleiste: schmal ein Menü, das bei jedem Seitenwechsel schließt, breit
