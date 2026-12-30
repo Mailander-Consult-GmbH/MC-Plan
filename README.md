@@ -601,20 +601,23 @@ Hat die Liste **keine Spalte *Vorname***, steht in *Name* meist der volle Name: 
 ihn in Anrede, Vor- und Nachname (`domain/personenName.ts`) – „Berger, Thomas“, „Dr. Sabine Klein“,
 „Frau Petra Lang“, „Anna von der Heide“; ein Titel gehört zum Vornamen. Über der Vorschau steht es
 mit einem Beispiel aus der Datei, in der Spalte *Person* steht der Nachname fett. Getrennt wird nur,
-was sicher ein Name ist: Firmen („Ingenieurbüro Klein GmbH“), Stellen, „N.N.“ und Namen mit Zusatz
-(„Katrin Berger (Vertretung)“) bleiben ganz im Nachnamen, und heißt die Spalte „Nachname“, trennt
-nur ein Komma. Ein Nachname, der ohne Komma vorn steht („Klein Sabine“), ist nur in Großbuchstaben
-zu erkennen („KLEIN Sabine“); an einer Person, die das Projekt über die E-Mail schon kennt, ändert
-die Reihenfolge nichts. Beim Wiedererkennen zählen Anrede und Titel dann nicht – „Dr. Sabine Klein“
-ist die vorhandene Sabine Klein, auch ohne E-Mail; „Herr Klein“ und „Frau Klein“ bleiben zwei
-Personen –, und eine **vorhandene Person behält ihren Namen**, solange die Liste denselben nennt,
-auch abgekürzt („Klein, S.“) oder nur mit dem Nachnamen. Steht dort etwas, das sich nicht trennen
-lässt, bleibt der Name ebenfalls, und der Hinweis der Zeile sagt es. Stand ihr voller Name bisher
-ganz im Nachnamen (so legten ihn frühere Fassungen an), wird er beim nächsten Import dieser Person
-getrennt, ebenfalls mit Hinweis. Heißt eine vorhandene Person nach dem Import anders, nennt es jede
-Liste, auch eine mit Spalte *Vorname*: „Name ändert sich: Sabine Klein → Sabine Maier“. Listen mit
-Spalte *Vorname* übernimmt der Import sonst, wie sie sind; nennt eine Zeile darin den vollen Namen
-nur in *Name*, behält eine darüber erkannte Person ihre Aufteilung in Vor- und Nachname.
+was sicher ein Name ist: Firmen („Ingenieurbüro Klein GmbH“), Stellen, „N.N.“, mehrere Personen in
+einer Zelle („Herr Kern, Frau Lenz“, „Kern und Lenz“) und Namen mit Zusatz („Katrin Berger
+(Vertretung)“) bleiben ganz im Nachnamen, und heißt die Spalte „Nachname“, trennt nur ein Komma. Ein
+Nachname, der ohne Komma vorn steht („Klein Sabine“), ist nur in Großbuchstaben zu erkennen („KLEIN
+Sabine“); an einer Person, die das Projekt über die E-Mail schon kennt, ändert die Reihenfolge
+nichts. Zwei bloße Nachnamen am Komma („Kern, Lenz“) liest der Import als „Nachname, Vorname“. Beim
+Wiedererkennen zählen Anrede und Titel dann nicht – „Dr. Sabine Klein“ ist die vorhandene Sabine
+Klein, auch ohne E-Mail; „Herr Klein“ und „Frau Klein“ bleiben zwei Personen –, und eine
+**vorhandene Person behält ihren Namen**, solange die Liste denselben nennt, auch abgekürzt („Klein,
+S.“) oder nur mit dem Nachnamen, selbst wenn er aus zwei Wörtern besteht („Müller Lüdenscheidt“).
+Steht dort etwas, das sich nicht trennen lässt, bleibt der Name ebenfalls, und der Hinweis der Zeile
+sagt es. Stand ihr voller Name bisher ganz im Nachnamen (so legten ihn frühere Fassungen an), wird
+er beim nächsten Import dieser Person getrennt, ebenfalls mit Hinweis. Heißt eine vorhandene Person
+nach dem Import anders, nennt es jede Liste, auch eine mit Spalte *Vorname*: „Name ändert sich:
+Sabine Klein → Sabine Maier“. Listen mit Spalte *Vorname* übernimmt der Import sonst, wie sie sind;
+nennt eine Zeile darin den vollen Namen nur in *Name*, behält eine darüber erkannte Person ihre
+Aufteilung in Vor- und Nachname.
 
 Die **Anschrift** entsteht aus Straße, Nr., PLZ und Ort: Eine vorhandene Anschrift ersetzt
 nur eine Zeile, die Straße und Ort nennt; eine Teilangabe (etwa nur der Ort) füllt eine leere
