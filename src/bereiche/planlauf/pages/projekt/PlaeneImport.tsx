@@ -69,11 +69,31 @@
  * Lauf mit; ein beim Import neu angelegtes Verzeichnis startet seinen Lauf ebenso.
  * Das Gewerk steht in der Schreibweise der Gewerkeliste („lst“ wird „LST“).
  *
- * Spalten: Die Überschriften dürfen unter Titelzeilen stehen – es gilt die
- * erste der ersten 15 Zeilen mit mindestens zwei erkannten Überschriften
- * (`kopfzeileFinden`). Nicht erkannte Spalten nennt die Vorschau; über
- * „Spalten zuordnen …“ (`components/SpaltenZuordnen.tsx`) lassen sie sich von
- * Hand zuordnen, gemerkt je Projekt (`Project.importSpalten.plaene`).
+ * Blatt und Spalten (`domain/importTabelle.ts`): Die Liste darf auf einem
+ * späteren Blatt der Mappe stehen – vorgewählt ist das erste, auf dem die
+ * Kopfzeile an „Plancodierung“ oder „Titel“ erkannt ist und darunter Zeilen
+ * stehen (`blattVorwahl`); hat die Mappe mehrere Blätter mit mehr als einer Zeile,
+ * steht das Feld „Tabellenblatt“ (`BlattAuswahl`), und Zeile der Überschriften
+ * und Meldung nennen das Blatt. Ein Blattwechsel liest wie eine neue Datei.
+ * Die Überschriften dürfen unter Titelzeilen oder einem Kopfblock stehen –
+ * `kopfzeileFinden` mit den Pflichtfeldern: die erste der ersten 15 Zeilen mit
+ * mindestens zwei erkannten Überschriften, wenn sie ein Pflichtfeld nennt,
+ * sonst die erste solche mit Pflichtfeld, sonst eine Vermutung. Ohne Rückfrage
+ * gelesen wird nur eine so erkannte Kopfzeile: Ist sie nur vermutet
+ * (`Tabelle.vermutet`), steht die Meldung statt der Vorschau – auch wenn die
+ * vermutete Zeile ein Pflichtfeld nennt (`vermutetText`) –, bis „Zuordnung
+ * übernehmen“ in „Spalten zuordnen“ die dort gewählte Zeile bestätigt; das
+ * gilt für die gelesene Tabelle, ein anderes Blatt oder eine andere Datei wird
+ * neu beurteilt. Nicht erkannte Spalten nennt die Vorschau; über „Spalten
+ * zuordnen …“ (`components/SpaltenZuordnen.tsx`) lassen sie sich von Hand
+ * zuordnen. Die
+ * Zuordnung gilt im Dialog sofort; das Projekt merkt sie sich erst, wenn der
+ * Import übernommen wird, und nur für die Überschriften der übernommenen
+ * Kopfzeile (`spaltenMerken`, `Project.importSpalten.plaene`) – ein
+ * abgebrochener Import hinterlässt nichts. Sie gehört zu ihrer Kopfzeile: Für
+ * ein anderes Blatt oder eine andere Datei im selben Dialog gilt sie nur
+ * weiter, wenn deren Kopfzeile dieselben Überschriften hat, sonst liest der
+ * Dialog wieder mit der Zuordnung des Projekts (`blattFuerDialog`).
  * „Datum Ausgabe“ führen nur Planverzeichnisse (`PlanDocument.datum`): Das
  * Feld heißt in „Spalten zuordnen“ „Datum Ausgabe (nur Planverzeichnisse)“,
  * und hat die Spalte Werte bei Plänen oder Planpaketen, nennt die Vorschau
@@ -92,10 +112,10 @@ import {
 } from '../../domain/types';
 import {
   datumPruefen,
-  kopfzeileFinden,
   nichtZugeordnet,
   spaltenZuordnen,
   tabelleLesen,
+  type GeleseneTabelle,
   type GemerkteSpalten,
 } from '../../../../shared/xlsxLesen';
 import {
@@ -124,6 +144,18 @@ import {
   type ZeilenAbgleich,
   type ZeilenEintrag,
 } from '../../domain/planlisteImport';
+import {
+  blaetterMitListe,
+  blattFuerDialog,
+  desBlatts,
+  keineDatenzeilenText,
+  kopfSignatur,
+  meldungsSchluss,
+  spaltenMerken,
+  vermutetText,
+  zeilenNummer,
+  type ImportTabelle as Tabelle,
+} from '../../domain/importTabelle';
 import { codierungGeprueft, codierungSchluessel, codierungsGruppen } from '../../domain/plancodierung';
 import { formatDate, today } from '../../../../shared/dates';
 import { newId, useStore } from '../../store/store';
@@ -132,7 +164,7 @@ import { Badge, Callout, Field, Modal, Select, alsKnopf } from '../../../../shar
 import { Icon } from '../../../../shared/icons';
 import { indexWorte } from '../../components/NeuerIndexDialog';
 import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
-import { SpaltenZuordnen } from '../../components/SpaltenZuordnen';
+import { BlattAuswahl, SpaltenZuordnen } from '../../components/SpaltenZuordnen';
 
 interface Zeile {
   doc: Omit<PlanDocument, 'id' | 'parentId' | 'paketId'>;
@@ -178,12 +210,8 @@ const eintraege = (n: number) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`;
 /** Abweichende Namen der Felder in „Spalten zuordnen“: Das Datum der Ausgabe führen nur Planverzeichnisse. */
 const FELD_NAMEN = { datum: 'Datum Ausgabe (nur Planverzeichnisse)' };
 
-/** Die gelesene Tabelle: alle Zeilen, ihre Nummern in der Datei und die Stelle der Kopfzeile. */
-interface Tabelle {
-  zeilen: string[][];
-  nummern?: number[];
-  kopfIndex: number;
-}
+/** Von diesen Feldern braucht die Kopfzeile eines – daran erkennt der Import Blatt und Kopfzeile der Liste. */
+const PFLICHT = ['nummer', 'titel'];
 
 export function PlaeneImport({ project, onClose }: { project: Project; onClose: () => void }) {
   const { data, addDocument, updateDocument, addRun, updateRun, neuerIndexStarten, updateProject } = useStore();
@@ -201,9 +229,22 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const [nurHinweise, setNurHinweise] = useState(false);
   /** Zeilen mit ersatzlos abgebrochenem Planlauf, die keinen neuen starten – nur der Index wird übernommen. */
   const [ohneNeustart, setOhneNeustart] = useState<Set<Zeile>>(new Set());
+  /** Blätter der Datei, die eine Liste enthalten können – bei mehreren steht das Feld „Tabellenblatt“. */
+  const [blaetter, setBlaetter] = useState<GeleseneTabelle[]>([]);
+  const [blattIndex, setBlattIndex] = useState(0);
   const [tabelle, setTabelle] = useState<Tabelle | null>(null);
-  /** Von Hand zugeordnete Spalten des Projekts – hier geführt, damit eine neue Zuordnung sofort gilt. */
+  /**
+   * Von Hand zugeordnete Spalten: die des Projekts samt dem, was „Spalten zuordnen“ in diesem Dialog geändert
+   * hat. Das Projekt merkt sie sich erst mit dem Übernehmen (`spaltenMerken`) – ein abgebrochener Import
+   * hinterlässt nichts.
+   */
   const [gemerkt, setGemerkt] = useState<GemerkteSpalten>(() => project.importSpalten?.plaene ?? {});
+  /**
+   * Kopfzeile, für die in diesem Dialog „Zuordnung übernehmen“ gewählt wurde (`kopfSignatur`) – `null`, solange
+   * nur die Zuordnung des Projekts gilt. Ein anderes Blatt oder eine andere Datei mit anderen Überschriften
+   * liest wieder mit der Zuordnung des Projekts (`blattFuerDialog`).
+   */
+  const [zugeordnetFuer, setZugeordnetFuer] = useState<string | null>(null);
   const [zuordnen, setZuordnen] = useState(false);
 
   const vorhandene = data.documents.filter((d) => d.projectId === project.id);
@@ -310,28 +351,47 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     setUnveraenderteZeigen(false);
     setNurHinweise(false);
     setTabelle(null);
+    setBlaetter([]);
+    setBlattIndex(0);
     setDatei(f.name);
     try {
-      const tabellen = await tabelleLesen(f);
-      const gelesen = tabellen.find((t) => t.zeilen.length > 1) ?? tabellen[0];
-      if (!gelesen || gelesen.zeilen.length < 2) {
+      const mitListe = blaetterMitListe(await tabelleLesen(f));
+      if (mitListe.length === 0) {
         setFehler('Die Datei enthält keine Datenzeilen.');
         return;
       }
-      const t: Tabelle = {
-        zeilen: gelesen.zeilen,
-        nummern: gelesen.zeilenNummern,
-        kopfIndex: kopfzeileFinden(gelesen.zeilen, SPALTEN, gemerkt),
-      };
-      setTabelle(t);
-      auswerten(t, gemerkt);
+      setBlaetter(mitListe);
+      // Vorgewählt ist das erste Blatt mit erkannter Kopfzeile – ein Deckblatt vor der Liste wird übersprungen
+      blattLesen(mitListe, null);
     } catch (e) {
       setFehler(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
     }
   };
 
-  /** Nummer einer Zeile der Tabelle in der Datei. */
-  const zeilenNummer = (t: Tabelle, i: number) => t.nummern?.[i] ?? i + 1;
+  /**
+   * Liest ein Blatt der Datei – nach dem Lesen der Datei (`wahl` `null`: das vorgewählte Blatt) und nach der
+   * Wahl unter „Tabellenblatt“: Die Kopfzeile wird neu gesucht, Vorschau, Auswahl und Umschalter beginnen wie bei einer neuen Datei.
+   * Was in diesem Dialog von Hand zugeordnet wurde, gilt dabei nur weiter, wenn die Kopfzeile dieselben
+   * Überschriften hat – sonst gilt wieder die Zuordnung des Projekts (`blattFuerDialog`).
+   */
+  const blattLesen = (alle: GeleseneTabelle[], wahl: number | null) => {
+    const gelesen = blattFuerDialog(
+      alle,
+      wahl,
+      SPALTEN,
+      PFLICHT,
+      gemerkt,
+      zugeordnetFuer,
+      project.importSpalten?.plaene ?? {},
+    );
+    if (gelesen.verworfen) {
+      setGemerkt(gelesen.gemerkt);
+      setZugeordnetFuer(null);
+    }
+    setBlattIndex(gelesen.index);
+    setTabelle(gelesen.tabelle);
+    auswerten(gelesen.tabelle, gelesen.gemerkt);
+  };
 
   /** Die Vorschau aus der gelesenen Tabelle – nach dem Lesen und nach „Spalten zuordnen“. */
   const auswerten = (t: Tabelle, zuordnung: GemerkteSpalten) => {
@@ -347,14 +407,19 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       const spalten = spaltenZuordnen(kopf, SPALTEN, zuordnung);
       if (spalten.nummer === undefined && spalten.titel === undefined) {
         setFehler(
-          `Weder „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}): ${
+          `${t.blatt ? `Auf dem Blatt „${t.blatt}“ weder` : 'Weder'} „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}): ${
             kopf.filter((k) => k.trim()).join(', ') || '(keine)'
-          } – ordnen Sie die Spalten über „Spalten zuordnen …“ zu.`,
+          }${meldungsSchluss(t)}`,
         );
         return;
       }
+      // Eine nur vermutete Kopfzeile liest der Import nicht ohne Rückfrage – auch wenn sie ein Pflichtfeld nennt
+      if (t.vermutet) {
+        setFehler(vermutetText(t));
+        return;
+      }
       if (zeilen.length === 0) {
-        setFehler(`Unter den Spaltenüberschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}) stehen keine Datenzeilen.`);
+        setFehler(keineDatenzeilenText(t));
         return;
       }
 
@@ -565,6 +630,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   };
 
   const uebernehmen = () => {
+    // Die Zuordnung von Hand merkt sich das Projekt erst jetzt, und nur für die Kopfzeile, die übernommen wird
+    const merken = spaltenMerken(project.importSpalten?.plaene ?? {}, gemerkt, kopfDerTabelle);
+    if (merken) {
+      updateProject(project.id, {
+        importSpalten: { ...project.importSpalten, plaene: Object.keys(merken).length > 0 ? merken : undefined },
+      });
+    }
     const auswahl = vorschau.filter((z, i) => z.waehlbar && gewaehlt.has(i));
     const neueZeilen = auswahl.filter((z) => z.abgleich.stand === 'neu');
     // Erst die übergeordneten Einträge, damit die Zuordnung greifen kann
@@ -869,20 +941,18 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       .filter(Boolean)
       .join(' und ');
   })();
-  /** „Spalten zuordnen“ übernommen: merken (je Projekt) und die Vorschau neu bilden. */
+  /**
+   * „Spalten zuordnen“ übernommen: Die Zuordnung gilt in diesem Dialog sofort, die Vorschau entsteht neu.
+   * Das Projekt merkt sie sich erst, wenn der Import übernommen wird (siehe `uebernehmen`).
+   */
   const zuordnungUebernehmen = (ergebnis: { kopfIndex: number; gemerkt: GemerkteSpalten }) => {
     setZuordnen(false);
-    if (JSON.stringify(ergebnis.gemerkt) !== JSON.stringify(gemerkt)) {
-      setGemerkt(ergebnis.gemerkt);
-      updateProject(project.id, {
-        importSpalten: {
-          ...project.importSpalten,
-          plaene: Object.keys(ergebnis.gemerkt).length > 0 ? ergebnis.gemerkt : undefined,
-        },
-      });
-    }
+    setGemerkt(ergebnis.gemerkt);
     if (tabelle) {
-      const t = { ...tabelle, kopfIndex: ergebnis.kopfIndex };
+      // „Zuordnung übernehmen“ bestätigt die gewählte Zeile – auch eine, die der Import nur vermutet hat
+      const t = { ...tabelle, kopfIndex: ergebnis.kopfIndex, vermutet: false };
+      // Die Zuordnung gehört zu dieser Kopfzeile – für andere Überschriften gilt sie nicht weiter
+      setZugeordnetFuer(kopfSignatur(t.zeilen[t.kopfIndex] ?? []));
       setTabelle(t);
       auswerten(t, ergebnis.gemerkt);
     }
@@ -1051,6 +1121,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           />
         </div>
 
+        <BlattAuswahl blaetter={blaetter} index={blattIndex} onWahl={(index) => blattLesen(blaetter, index)} />
+
         {fehler ? (
           <Callout ton="error" icon="!">
             {fehler}
@@ -1061,6 +1133,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           <div className="row-between wrap" style={{ gap: 10 }}>
             <span className="small muted min-w-0">
               Überschriften aus Zeile {zeilenNummer(tabelle, tabelle.kopfIndex)}
+              {desBlatts(tabelle)}
               {nichtErkannt.length > 0 ? (
                 <>
                   {' '}
@@ -1085,10 +1158,11 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             zeilen={tabelle.zeilen}
             zeilenNummern={tabelle.nummern}
             kopfIndex={tabelle.kopfIndex}
+            blatt={tabelle.blatt}
             felder={SPALTEN}
             feldNamen={FELD_NAMEN}
             gemerkt={gemerkt}
-            pflicht={{ felder: ['nummer', 'titel'], text: 'Ordnen Sie „Plancodierung / Name“ oder „Titel“ einer Spalte zu.' }}
+            pflicht={{ felder: PFLICHT, text: 'Ordnen Sie „Plancodierung / Name“ oder „Titel“ einer Spalte zu.' }}
             onUebernehmen={zuordnungUebernehmen}
             onClose={() => setZuordnen(false)}
           />
@@ -1113,8 +1187,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             Eine fortgeschriebene Planliste lässt sich erneut
             einlesen: Einträge, die es schon gibt (gleiche Codierung), werden abgeglichen – geänderte Angaben
             übernommen, ein neuer <em>Index</em> startet einen neuen Planlauf, nichts wird doppelt angelegt. Die
-            Überschriften dürfen unter Titelzeilen stehen; Spalten mit anderen Überschriften ordnen Sie nach dem
-            Lesen über <em>Spalten zuordnen …</em> zu – KaPlan merkt sich das für dieses Projekt. Über{' '}
+            Liste darf auf einem späteren Blatt der Mappe stehen (etwa hinter einem Deckblatt), die Überschriften
+            unter Titelzeilen; Spalten mit anderen Überschriften ordnen Sie nach dem Lesen über{' '}
+            <em>Spalten zuordnen …</em> zu – KaPlan merkt sich das für dieses Projekt, sobald Sie übernehmen. Über{' '}
             <em>Vorlage</em> erhalten Sie eine Datei mit genau diesen Spalten.
           </Callout>
         ) : null}

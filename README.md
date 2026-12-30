@@ -589,8 +589,16 @@ bzw. besetzt sie die übergreifende Funktion; führt das Projekt die Bezeichnung
 „Planprüfer“) oder ist sie neu, sagt die Vorschau es („ohne Gewerk – „…“ wird als übergreifende
 Funktion übernommen (gilt in jedem Gewerk ohne eigene Besetzung)“) – oft ist es ein Versehen.
 „Übergreifend“ in der Zelle und eine in der Vorschau gewählte Funktion bleiben ohne Hinweis. Wie im
-Planlisten-Import dürfen Titelzeilen über den Spaltenüberschriften stehen, die Vorschau nennt nicht
-erkannte Spalten, und **Spalten zuordnen …** ordnet sie von Hand zu (gemerkt je Projekt); erkannt
+Planlisten-Import darf die Liste auf einem späteren Blatt der Mappe stehen (vorgewählt ist das
+erste, auf dem KaPlan die Kopfzeile an der Spalte *Name* erkennt; bei mehreren Blättern mit Inhalt
+steht das Feld **Tabellenblatt**), Titelzeilen oder ein Kopfblock dürfen über den
+Spaltenüberschriften stehen, die Vorschau nennt nicht erkannte Spalten, und **Spalten zuordnen …**
+ordnet sie von Hand zu (gemerkt je Projekt, sobald der Import übernommen wird). Auch hier liest
+KaPlan ohne Rückfrage nur eine erkannte Kopfzeile: Ist sie nur vermutet, steht statt der Vorschau
+die Meldung – „Die Spalte „Name“ wurde nicht gefunden. …“ oder, wenn die vermutete Zeile *Name*
+nennt (etwa „Name“ neben dem Namen des Projekts auf einem Deckblatt), „Die Spaltenüberschriften
+sind nicht sicher erkannt. KaPlan vermutet sie in Zeile …“ –, bis **Zuordnung übernehmen** in
+**Spalten zuordnen …** die dort gewählte Zeile bestätigt. Erkannt
 werden auch „Firma / Büro“ und eine Spalte *Anschrift* mit der ganzen Anschrift (sie gilt, wenn die
 Zeile nicht Straße und Ort nennt, und ersetzt dann wie diese eine vorhandene).
 
@@ -810,12 +818,48 @@ Planlauf weiter – mit derselben Regel für Eingang Soll und Basisplan wie beim
 *Art · Plancodierung / Name · Index/Ausgabe · Titel · Gewerk · Planungsphase · Planpaket ·
 Planverzeichnis · Eingang Soll · Datum Ausgabe · Workflow · Bemerkung* (frühere Schreibweisen wie
 *Name PlanVZ* werden weiter erkannt, ebenso die Überschriften der Kurz- und Langfassung wie
-*Plancode* und üblicher Planlisten wie *Plan-Nr.*, *Plannummer*, *Planinhalt* und *Rev.*). Über der
-Tabelle dürfen Titelzeilen stehen: Als Überschriften gilt die erste der ersten 15 Zeilen, in der
-mindestens zwei Spalten erkannt werden. Die Vorschau nennt diese Zeile und die nicht erkannten
+*Plancode* und üblicher Planlisten wie *Plan-Nr.*, *Plannummer*, *Planinhalt* und *Rev.*). Die
+Liste darf **auf einem späteren Blatt** der Mappe stehen, etwa hinter einem Deckblatt: Vorgewählt
+ist das erste Blatt, auf dem KaPlan die Kopfzeile an *Plancodierung* oder *Titel* erkennt (eine
+nur vermutete Zeile zählt nicht, siehe unten) und darunter Zeilen stehen – sonst das erste. Hat
+die Mappe mehrere Blätter mit mehr als einer Zeile, steht unter der
+Datei das Feld **Tabellenblatt** (je Blatt Name und Zahl der Zeilen); ein anderes Blatt liest
+KaPlan wie eine neue Datei, und die Zeile über der Vorschau („Überschriften aus Zeile … des Blatts
+„…““) wie die Meldung („Auf dem Blatt „…“ weder „Plancodierung“ noch „Titel“ gefunden. …“) nennen
+das Blatt. Mit einem einzigen Blatt und bei CSV gibt es das Feld nicht. Über der
+Tabelle dürfen Titelzeilen oder ein Kopfblock stehen: Als Überschriften **erkannt** ist die erste
+der ersten 15 Zeilen, in der mindestens zwei Spalten erkannt werden, wenn darunter *Plancodierung*
+oder *Titel* ist (hat keine Zeile zwei erkannte Spalten, die erste Zeile der Tabelle, wenn sie
+*Plancodierung* oder *Titel* nennt) – ein Kopfblock („Datum: … Index: …“), in dem zwei Zellen wie
+Spalten heißen, gilt deshalb nicht, sondern die erste Zeile darunter mit zwei erkannten Spalten
+samt Plancodierung oder Titel. Erkennt KaPlan keine solche Zeile, **vermutet** es die Überschriften
+in der ersten Zeile, unter der noch Zeilen folgen und die annähernd so viele gefüllte Zellen hat
+wie die breiteste (mindestens drei Viertel; Zeilen eines Kopfblocks mit Beschriftungen wie
+„Projekt:“ neben ihren Werten zählen nicht). Eine nur vermutete Zeile liest KaPlan nicht ohne
+Rückfrage: Statt der Vorschau steht die Meldung, sie nennt diese Zeile, und **Spalten zuordnen …**
+beginnt mit ihr. Nennt die vermutete Zeile weder *Plancodierung* noch *Titel*, lautet die Meldung
+„Weder „Plancodierung“ noch „Titel“ gefunden. …“; nennt sie eines davon – etwa „Bezeichnung“ in
+einem Kopfblock oder auf einem Deckblatt –, „Die Spaltenüberschriften sind nicht sicher erkannt.
+KaPlan vermutet sie in Zeile …: … – bitte prüfen Sie die Zeile über „Spalten zuordnen …“ und
+übernehmen Sie die Zuordnung.“ (bei mehreren Blättern mit dem Namen des Blatts und dem Hinweis auf
+die anderen). **Zuordnung übernehmen** in **Spalten zuordnen …** bestätigt die dort gewählte Zeile
+– auch, wenn nichts von Hand zugeordnet wurde –, erst danach liest KaPlan sie. Die Bestätigung
+gilt für die gelesene Tabelle: Ein anderes Blatt oder eine andere Datei beurteilt KaPlan neu, und
+gespeichert wird sie nicht. Die
+Vorschau nennt die Zeile der Überschriften und die nicht erkannten
 Spalten („Nicht erkannte Spalten (nicht übernommen): …“); **Spalten zuordnen …** ordnet sie von
-Hand einem Feld zu – je Feld eine Spalte, auch die Zeile der Überschriften ist dort wählbar. KaPlan
-merkt sich die Abweichungen von der erkannten Zuordnung je Projekt (`Project.importSpalten`), sie
+Hand einem Feld zu – je Feld eine Spalte, auch die Zeile der Überschriften ist dort wählbar
+(„Überschriften in“; solange das Pflichtfeld fehlt, weist der Hinweis darauf hin: „Stehen unter
+„Spalte der Datei“ nicht Ihre Spaltenüberschriften? Dann wählen Sie zuerst oben unter
+„Überschriften in“ die Zeile, in der sie stehen.“). Wer dort eine andere Zeile wählt als die
+gefundene, verwirft, was er den Zellen der gefundenen zugeordnet hatte. Die Zuordnung gilt im
+Dialog sofort; KaPlan
+merkt sich die Abweichungen von der erkannten Zuordnung je Projekt (`Project.importSpalten`) **erst,
+wenn der Import übernommen wird**, und nur für die Überschriften der übernommenen Zeile – ein
+abgebrochener Import hinterlässt nichts. Bis dahin gehört die Zuordnung zu der Zeile, für die sie
+gewählt wurde: Wer im selben Dialog ein anderes Blatt oder eine andere Datei wählt, behält sie nur,
+wenn deren Kopfzeile dieselben Überschriften hat (dieselbe Liste in berichtigter Fassung); sonst
+liest KaPlan wieder mit dem, was das Projekt gemerkt hat. Gemerkte Zuordnungen
 gelten beim nächsten Import mit denselben Überschriften. *Datum Ausgabe* führen nur
 Planverzeichnisse: In **Spalten zuordnen …** heißt das Feld „Datum Ausgabe (nur Planverzeichnisse)“,
 der Erklärtext des Dialogs sagt es („gilt nur für Planverzeichnisse – bei Plänen wird die Spalte
@@ -3189,7 +3233,10 @@ src/
                  Baden-Württembergs (ostersonntag, feiertageBadenWuerttemberg)
     xlsx.ts      Erzeugt Excel-Arbeitsmappen ohne externe Abhängigkeit (mit Zellformaten)
     xlsxLesen.ts Liest Excel- und CSV-Listen für die Importe (Zahlenformate aus Nullen wie „00000“
-                 behalten führende Nullen; Kopfzeile in den ersten 15 Zeilen – kopfzeileFinden –,
+                 behalten führende Nullen; Kopfzeile in den ersten 15 Zeilen – kopfzeileFinden, auf
+                 Wunsch mit Pflichtfeldern: dann zählt ein Kopfblock nicht, und ohne erkannte Zeile
+                 vermutet kopfzeileVermuten eine; ob die Zeile erkannt oder nur vermutet ist, sagt
+                 kopfzeileErkennen –,
                  Spalten samt Zuordnung von Hand – spaltenZuordnen; datumPruefen unterscheidet unlesbare (auch ein
                  dreistelliges Jahr) und ungültige Daten wie den 31.02.; Blätter über ihre Beziehung r:id zugeordnet, nicht
                  über die Nummer im Dateinamen; Zellen ohne Zellbezug folgen auf die vorige)
@@ -3296,6 +3343,12 @@ src/
         terminmatrix.ts  Umfang „Terminmatrix“ des Exports (nur Excel): je Plan eine Zeile, je
                      Schritt eine Spalte, Ist bzw. Soll
         importVorlagen.ts  Spalten und Schreibweisen der Excel-Vorlagen
+        importTabelle.ts  Blatt und Kopfzeile beider Excel-Importe: Blätter zur Wahl und Vorwahl
+                     (blaetterMitListe, blattVorwahl), Tabelle eines Blatts (importTabelle – mit dem
+                     Kennzeichen vermutet: eine nur vermutete Kopfzeile liest der Import erst nach
+                     der Bestätigung in „Spalten zuordnen“, Meldung vermutetText), mit
+                     welcher Zuordnung von Hand der Dialog ein Blatt liest (blattFuerDialog) und was
+                     sich das Projekt davon beim Übernehmen merkt (spaltenMerken)
         seed.ts      Funktionen aus dem Funktionskatalog, Standard-Prozessketten und Demodaten
         register.ts  Sicht für das Projektregister und Übernahme von dort
         pflichtenheft.ts  Pflichtenheft: Platzhalter, Kapitelschlüssel und -verweise, Ansprechpartner,
@@ -3349,7 +3402,7 @@ src/
                      PruefberichtDialog („Prüfbericht erstellen“ im Planlauf, Druck: pruefberichtDrucken),
                      SammelErinnern,
                      PlanlisteAktionen (Sammelaktionen samt „Planläufe abbrechen“ und die
-                     Rückfragen zum Löschen, auch einzeln), SpaltenZuordnen („Spalten zuordnen …“ der Excel-Importe),
+                     Rückfragen zum Löschen, auch einzeln), SpaltenZuordnen („Spalten zuordnen …“ der Excel-Importe, dazu BlattAuswahl: das Feld „Tabellenblatt“),
                      AbbruchDialog („Planlauf abbrechen“), NeuerIndexDialog
                      („Neuer Index …“ und die Rückfrage „Index geändert“), IndexStaende
                      (Planläufe eines Eintrags je Index), FreieTage (Feiertage und freie Tage
