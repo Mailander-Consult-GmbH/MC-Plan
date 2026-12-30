@@ -83,7 +83,7 @@ Bildern. Für die Übernahme nach `main` gibt es zwei Wege – beide erst auf Ih
 
 * Der Betrieb rund um die Uhr mit drei Testern und einem Programmierer auf „extra hoch“
   verbraucht viel Kontingent. Ist es erschöpft, steht der Betrieb, bis es wieder verfügbar ist –
-  der Wächter (alle zwei Stunden) setzt dann fort; der Tagesbericht nennt die Standzeit.
+  der Wächter (stündlich) setzt dann fort; der Tagesbericht nennt die Standzeit.
 * Tests und Linter hat KaPlan nicht. Geprüft wird über Typprüfung, Build und das Programm im
   Browser; Fachregeln rechnen Programmierer und Gutachter mit eigenen Skripten nach. Das ist
   gründlich, ersetzt aber nicht Ihren Blick vor der Übernahme nach `main`.

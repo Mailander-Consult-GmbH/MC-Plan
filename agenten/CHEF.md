@@ -241,7 +241,7 @@ von Hand in die HTML-Datei.
 Zwei geplante Aufgaben wecken diese Sitzung; ihre Kennungen stehen im Status
 (`$S merke waechter|berichtsruf <Kennung>`):
 
-* **Wächter** – alle zwei Stunden. Er sorgt dafür, dass die Arbeit nach einer Unterbrechung
+* **Wächter** – stündlich. Er sorgt dafür, dass die Arbeit nach einer Unterbrechung
   (Fehler, erschöpftes Kontingent, neu gestarteter Container) weitergeht. Läuft alles, ist nichts
   zu tun: kurz feststellen, dass Agenten arbeiten, und den Zug beenden.
 * **Tagesbericht** – täglich 05:34 Uhr (Berlin).
@@ -269,7 +269,11 @@ den nächsten Schritt.
 * **Agent liefert nichts oder Unbrauchbares:** einmal neu beauftragen, dann ohne ihn weiter und
   als Störung vermerken.
 * **Kontingent erschöpft / Fehler der Plattform:** nichts erzwingen. Der Wächter setzt später
-  fort; im Tagesbericht steht, wie lange der Betrieb stand.
+  fort; im Tagesbericht steht, wie lange der Betrieb stand. Agenten, die an der Nutzungsgrenze
+  abbrechen („5-hour limit“), haben ihre Arbeit behalten: nach der Freigabe **fortsetzen**
+  (Nachricht an denselben Agenten), nicht neu beauftragen – vorher nachsehen, ob ihre Ablieferung
+  schon vollständig im Arbeitsordner liegt. Nach einem Neustart des Containers läuft der Server
+  nicht mehr (`server.sh start`) und lokale Zweige `arbeit/…` gibt es noch, die Prozesse nicht.
 * **Plattenplatz:** `agenten/.arbeit/` älterer Iterationen löschen (alles Wichtige steht im Stand
   und in `agenten/berichte/bilder/`), `dist/` löschen.
 * **Dreimal hintereinander dieselbe Störung:** nicht weiter wiederholen – im Tagesbericht melden

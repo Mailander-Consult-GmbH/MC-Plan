@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 3,
+  "naechsteNummer": 4,
   "fragen": [
     {
       "id": "E-001",
@@ -15,6 +15,14 @@
       "text": "Ihr Repository verlangt, nach jeder Änderung auch CLAUDE.md nachzuziehen. Weil CLAUDE.md zugleich die Arbeitsanweisung für alle Agenten ist, ändern die Agenten sie derzeit nicht selbst: Jeder Programmierer legt seinen Text als Vorschlag ab (agenten/stand/claude-md/), README und Inventar werden wie gewohnt sofort nachgezogen.\nEmpfehlung: so lassen. Zum Abschluss arbeite ich die gesammelten Vorschläge in einem Schritt in CLAUDE.md ein und lege Ihnen das zur Durchsicht vor. Wenn Sie lieber möchten, dass CLAUDE.md mit jeder Änderung sofort mitgeführt wird (vom Gutachter geprüft), genügt ein Satz.",
       "befund": null,
       "gestelltAm": "2026-12-29T23:19:58.513Z",
+      "antwort": null
+    },
+    {
+      "id": "E-003",
+      "titel": "Nutzungsgrenze des Kontos: Sollen die Agenten Ihre Arbeitszeit aussparen?",
+      "text": "Die Agenten verbrauchen das Nutzungskontingent Ihres Kontos. In der ersten Nacht war die 5-Stunden-Grenze nach knapp vier Stunden Arbeit erreicht (30.12., 03:10 Uhr); bis zur Freigabe und zum nächsten Weckruf stand der Betrieb rund zwei Stunden. Solange die Grenze erreicht ist, können vermutlich auch Sie selbst Claude nicht nutzen. Der Wächter weckt jetzt stündlich, damit nach einer Freigabe höchstens eine Stunde verloren geht.\nEmpfehlung: Wenn Sie in dieser Zeit selbst mit Claude arbeiten möchten, schreiben Sie „Pause“ und später „Weiter“ – oder nennen Sie ein festes Zeitfenster (etwa werktags 07 bis 18 Uhr), in dem die Agenten ruhen sollen. Ohne Antwort arbeiten sie wie beauftragt rund um die Uhr und pausieren nur, wenn die Grenze erreicht ist.",
+      "befund": null,
+      "gestelltAm": "2026-12-30T04:15:26.454Z",
       "antwort": null
     }
   ]
