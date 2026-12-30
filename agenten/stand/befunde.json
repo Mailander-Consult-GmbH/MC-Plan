@@ -1324,7 +1324,7 @@
       "iteration": 2,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T04:21:34.970Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Schritte erledigen“: Der Hauptknopf zählt den Schritt mit, der ausgelassen wird („3 Schritte erledigen“ – erledigt werden 2)",
       "ansicht": "Projekt · Reiter „Planläufe“ · Dialog „Schritte erledigen“",
       "art": "verstaendlichkeit",
@@ -1360,7 +1360,8 @@
         "grund": "Derselbe Dialog wie F-0037: Der Hauptknopf soll nur die Schritte zählen, die wirklich erledigt werden.",
         "am": "2026-12-30T04:42:26.091Z"
       },
-      "mitPaket": "F-0037"
+      "mitPaket": "F-0037",
+      "abgeschlossenAm": "2026-12-30T05:15:15.356Z"
     },
     {
       "id": "F-0025",
@@ -1914,7 +1915,7 @@
       "iteration": 2,
       "tester": "team",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Sammeldialog „Schritte erledigen“ speichert ein Ist-Datum in der Zukunft",
       "ansicht": "Projekt · Reiter „Planläufe“ und Fristen & Erinnerungen – Dialog „Schritte erledigen“",
       "art": "fehler",
@@ -1960,8 +1961,53 @@
         "nachbesserungen": 0,
         "zusammen": [
           "F-0024"
-        ]
-      }
+        ],
+        "zusammenfassung": "Der Sammeldialog „Schritte erledigen“ – im Reiter „Planläufe“ wie in „Fristen & Erinnerungen“ – nimmt kein Ist-Datum nach heute mehr an: Der Hauptknopf ist dann gesperrt, unter dem Feld steht in Rot „Das Ist-Datum darf nicht in der Zukunft liegen.“ Dasselbe gilt in „Schritt anpassen“ für das Feld „Ist-Termin“ eines erledigten Schritts (Obergrenze heute, beim Speichern abgewiesen). Der Hauptknopf des Sammeldialogs nennt jetzt die Zahl der Schritte, die wirklich erledigt werden („2 Schritte erledigen“ statt 3, wenn einer wegen fehlender Nachweis-Nr. ausgelassen wird), und ist gesperrt, wenn keiner erledigt würde; die Auswahlleiste im Reiter „Planläufe“ sagt, was sie zählt („5 Einträge ausgewählt“).",
+        "commits": [
+          "5276153a5f8f3505f85885a2e962212b17f495cc",
+          "9aa055b4694a3191764fa68f96b45b596e879252"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/bereiche/planlauf/pages/projekt/Uebersicht.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Nicht geprüft: die Auswahl im Kalender des Browsers selbst – er lässt sich im Chromium ohne Fenster nicht bedienen; geprüft sind `max` = heute an beiden Feldern und dass der Browser ein späteres Datum als ungültig führt (rangeOverflow). Nicht nachgestellt: eine Zeile „steht dann nicht mehr an – wird ausgelassen“ – in den Demodaten und mit zwei parallel anstehenden Prüfschritten (Prüfstatik wieder geöffnet, Fachprüfung „Nein“) trat sie nicht auf; die Zahl am Knopf kommt aber aus derselben Vorschau wie der Zeilentext und zählt genau, was das Ergebnis als erledigt zählt (`art === 'aenderung'`). Bewusst so: (1) „Schritt anpassen“ weist ein Ist nach heute auch ab, wenn es schon so gespeichert war und nicht geändert wurde – wer an einem solchen Schritt etwas anderes ändern will, muss zuerst das Ist berichtigen (das Feld steht im selben Dialog; wie die Prüfung des Freigabedatums daneben). (2) Bei „0 Schritte erledigen“ nennt der gesperrte Knopf die Null – wie schon bisher, wenn nichts gewählt war; den Grund sagen die roten Hinweise. (3) Die Meldung zum Ist steht weiter direkt unter dem Feld (nicht unten bei den anderen Sperrgründen), jetzt rot mit dem Wortlaut der anderen Stellen. (4) Die Fachschicht (`domain/`) ist unverändert. (5) Der Nebenvorschlag „… Planläufe ausgewählt“ ist nicht übernommen; angeglichen ist nur das Wort („… Einträge ausgewählt“ wie in der Planliste). Die Leiste der Fristenliste („… ausgewählt“, zählt Schritte) ist unverändert. Nebenbei gesehen, nicht Teil des Pakets: Das Feld „Eingang“ in „Schritt anpassen“ hat keine Obergrenze – ein Eingang nach heute lässt sich dort weiter eintragen; ist das Datumsfeld des Sammeldialogs geleert, ist der Knopf gesperrt, ohne dass ein Hinweis sagt, warum. agenten/CHEF.md ist im Arbeitsverzeichnis geändert – nicht von mir, nicht aufgenommen.",
+        "geliefertAm": "2026-12-30T04:56:57.901Z",
+        "zusammengefuehrt": "a41a375",
+        "claudeMd": "agenten/stand/claude-md/F-0037.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.7,
+        "urteil": "uebernehmen",
+        "begruendung": "Der Sammeldialog „Schritte erledigen“ (Reiter „Planläufe“ und „Fristen & Erinnerungen“) und „Schritt anpassen“ nehmen kein Ist-Datum nach heute mehr an – der Datenfehler, der Folgefristen und Terminnachweis verfälschte, ist behoben. Ich habe es selbst versucht (getippt, Eingabetaste, „Übersprungen“, beide Aufrufer, um Mitternacht und in einer anderen Zeitzone) und nach jedem Versuch den gespeicherten Bestand geprüft: Es kam kein künftiges Ist mehr hinein, heute und frühere Tage gehen weiter durch, Prognose, Terminnachweis, Export und Terminrechner rechnen unverändert. Der Hauptknopf nennt jetzt genau die Zahl der Schritte, die danach als erledigt gemeldet werden („2 Schritte erledigen“ → „2 Schritte erledigt, 1 ausgelassen.“). Gestört hat mich nur eine Kleinigkeit: Die Auswahlleiste sagt nun „5 Einträge ausgewählt“, während der Kopf derselben Karte „3 von 7 Einträgen“ zählt – dasselbe Wort, zwei Zählweisen (wie vorher schon die Zahl, jetzt nur beim Namen genannt).",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.5,
+          "bedienung": 2,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T05:14:35.849Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0037-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0037-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T05:15:15.356Z"
     },
     {
       "id": "F-0038",

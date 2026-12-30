@@ -1,0 +1,19 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index c04fc22..7680494 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1099,7 +1099,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   Momentaufnahme der Person. In der Oberfläche erledigt wird über `useSchrittStatus` und den
+   Haken `ErledigtButton` (`components/SchrittStatus.tsx`, Dialog `ErledigenDialog`) – nicht
+   nachbauen: Er erledigt nie stillschweigend, sondern fragt nach Schritt, Antwort und Tag (Ist
+-  höchstens heute). Kann eine Zeile nach dem Erledigen die Liste verlassen, trägt die Liste
++  höchstens heute). Dieselbe Grenze gilt im Sammeldialog „Schritte erledigen“
++  (`components/SammelErledigen.tsx`: Ein Ist nach heute sperrt den Hauptknopf; der nennt aus der
++  Vorschau die Zahl der Schritte, die wirklich vermerkt werden – ohne die ausgelassenen –, und ist
++  gesperrt, wenn es keiner ist) und in „Schritt anpassen“ (Feld „Ist-Termin“ eines erledigten
++  Schritts, beim Speichern). Geprüft wird sie in den Dialogen; die Fachschicht (`domain/`) prüft
++  das Datum nicht – Prognose und Simulation erledigen dort Schritte an künftigen Tagen. Kann eine
++  Zeile nach dem Erledigen die Liste verlassen, trägt die Liste
+   `data-fokus-liste` – dann geht der Fokus an den nächsten Haken (`fokusInListeHalten`, ruft der
+   Haken selbst auf); eine neue Liste mit Haken braucht nur das Attribut. Ein Soll von Hand
+   (`sollManuell`, freiwillig mit `sollGrund`; `sollSeite` nur noch aus früheren Fassungen) ist

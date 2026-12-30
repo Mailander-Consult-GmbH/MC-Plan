@@ -155,6 +155,11 @@ git checkout claude/funny-cerf-7avq6p && git checkout -b arbeit/F-0012
 $S in-arbeit F-0012 standard|schwer arbeit/F-0012 [--zusammen F-0013,F-0015]
 ```
 
+Reihenfolge: **erst** den Stand unter `agenten/` im Arbeitszweig festhalten und pushen, **dann**
+den Paketzweig anlegen – auf `arbeit/F-…` committet nur der Programmierer, sonst sähe der
+Gutachter Dateien des Chefs in der Änderung. Was der Chef während eines Pakets unter `agenten/`
+ändert, bleibt bis zur Übernahme uncommittet im Arbeitsbaum.
+
 Befunde hinter `--zusammen` laufen im Paket mit (`mitPaket`): Sie werden mit ihm übernommen
 oder verworfen und stehen im Tagesbericht in der Karte des Pakets – Umsetzung, Gutachten und
 Bilder gibt es nur einmal, unter der ersten F-Nummer.
