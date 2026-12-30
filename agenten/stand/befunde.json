@@ -3101,7 +3101,7 @@
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Verzug zuordnen“ verlangt einen Grund – in der Karte und in der PDF steht er dann nicht",
       "ansicht": "Planlauf · Terminnachweis, Dialog „Verzug zuordnen“, „Nachweis als PDF“",
       "art": "verstaendlichkeit",
@@ -3140,6 +3140,17 @@
         "was": "umsetzen",
         "grund": "Der verlangte Grund gehört in den Nachweis, sonst überzeugt er niemanden.",
         "am": "2026-12-30T17:39:55.831Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0045",
+        "iteration": 4,
+        "begonnenAm": "2026-12-30T22:51:04.204Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0046",
+          "F-0047"
+        ]
       }
     },
     {
@@ -3147,7 +3158,7 @@
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Zeitgewinne lassen sich nicht nachrechnen: gezählte fehlen in der Vorgabe, nicht gezählte stehen da wie gezählte",
       "ansicht": "Planlauf · Terminnachweis, Abschnitt „Verzug je Ausführung“ (Karte und PDF)",
       "art": "verstaendlichkeit",
@@ -3183,14 +3194,15 @@
         "was": "umsetzen",
         "grund": "Ein Beleg muss sich nachrechnen lassen: gezählte Zeitgewinne zeigen, nicht gezählte kennzeichnen.",
         "am": "2026-12-30T17:39:55.865Z"
-      }
+      },
+      "mitPaket": "F-0045"
     },
     {
       "id": "F-0047",
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "PDF und Excel nennen am ersten Schritt eine Frist, nach der der Planer pünktlich gewesen wäre",
       "ansicht": "Planlauf · „Nachweis als PDF“ / „Nachweis als Excel“, Tabelle „Ausführungen“",
       "art": "fehler",
@@ -3228,7 +3240,8 @@
         "was": "umsetzen",
         "grund": "PDF und Excel sagen dasselbe wie der Bildschirm („laut Eintrag“).",
         "am": "2026-12-30T17:39:55.901Z"
-      }
+      },
+      "mitPaket": "F-0045"
     },
     {
       "id": "F-0048",
@@ -3642,7 +3655,7 @@
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Workflow-Editor: Der Zurück-Knopf des Browsers und das Neuladen verwerfen alle ungespeicherten Änderungen ohne Rückfrage",
       "ansicht": "Workflows (#/planlauf/ketten) und Projekt · Reiter „Workflows“ – Workflow-Editor",
       "art": "fehler",
@@ -3692,15 +3705,71 @@
           "F-0056",
           "F-0057",
           "F-0059"
-        ]
-      }
+        ],
+        "zusammenfassung": "Workflow-Editor des Planlaufmanagements: Mit ungespeicherten Änderungen halten „Zurück“, „Vorwärts“ und eine geänderte Adresse an und zeigen „Änderungen verwerfen?“, beim Neuladen fragt der Browser (neuer fachfreier Haken useUngespeichert). Die Ablaufprüfung meldet – ohne zu sperren – Nacharbeit, die Planlauf oder Zweig beendet, Entscheidungen ohne Wirkung und Schleifen ohne Ausgang. „Schritt hinzufügen“ ist ein AufklappMenue. Der Tastaturfokus geht nach dem Schließen der Details an die Karte, nach „Entfernen“ an die nächste bzw. vorige, nach „Duplizieren“ in die Bezeichnung der Kopie.",
+        "commits": [
+          "5044ecfddc109711986a535a9c2c40f3a3f37f40",
+          "b2c32a5fcf6613449765ab8df93bd6bb872b72de",
+          "668db4c0bb4d6eb3b2e11144759ab820fb68abc5",
+          "2244ccffdaa18393a01dfcded088d546ed48e966",
+          "8bb354e0b1b3b8f97e709c74c9f8a45b93340073"
+        ],
+        "dateien": [
+          "src/shared/ungespeichert.ts",
+          "src/bereiche/planlauf/components/WorkflowEditor.tsx",
+          "src/bereiche/planlauf/components/workflowEditor.css",
+          "src/bereiche/planlauf/domain/workflowGraph.ts"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "docs/OPTIMIERUNG.md"
+        ],
+        "offen": [
+          "Echter Zurück-Knopf nur in Chromium geprüft (Alt+Pfeil, Daumentaste, Adresszeile, F5 über XTest); Firefox, Safari und Touch-Gesten nicht. Ohne Navigation API gilt jeder Seitenwechsel als „Zurück“.",
+          "Nach einem angehaltenen „Vorwärts“ oder einer geänderten Adresse steht im Verlauf hinter der Seite ein zweiter Eintrag mit derselben Adresse; „Zurück“ stört er nicht, das frühere „Vorwärts“-Ziel ist ersetzt.",
+          "„Neu laden“ in der Leiste „Neue Fassung …“ ist bei offenem Editor nicht anklickbar (Seite dahinter ist inert, schon vorher so); per Skript ausgelöst fragt der Browser.",
+          "Nach „Block auflösen“ und dem Entfernen einer Antwort fällt der Fokus weiter auf body (nicht Teil des Befunds); Tab geht danach an derselben Stelle weiter.",
+          "Hinweis „kein Weg zum Ende“ steht auch an Schritten hinter einem Block, der selbst nie endet – die Aussage stimmt, wird aber erst nach Behebung des Blocks wirksam.",
+          "Den falschen Abschluss im Planlauf (F-0056) verhindert nichts, er wird nur im Editor gemeldet; bis in den Planlauf nicht noch einmal durchgespielt.",
+          "Taste Entf, Ziehen und Zoom gibt es in diesem Editor nicht – entsprechende Punkte der Prüfliste entfallen."
+        ],
+        "geliefertAm": "2026-12-30T22:30:48.759Z",
+        "zusammengefuehrt": "519738c",
+        "claudeMd": "agenten/stand/claude-md/F-0055.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.7,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer im Workflow-Editor arbeitet und „Zurück“ drückt, neu lädt oder die Adresse ändert, verliert seine Arbeit nicht mehr: KaPlan bleibt stehen und fragt „Änderungen verwerfen?“, in allen vier Aufrufern des Editors. Der Eintragsdialog darunter behält dabei seine Eingaben. Die Ablaufprüfung meldet jetzt, wenn „Nein“ den Planlauf beendet, obwohl Nacharbeit folgen soll. Im Programm nachgespielt gilt ein solcher Plan tatsächlich als abgeschlossen, ohne Freigabe und Versand. Das Menü „Schritt hinzufügen“ ist in jeder Fensterbreite ganz zu lesen, und mit der Tastatur bleibt man an seiner Stelle im Ablauf. Geprüft habe ich mit rund 1.450 zufälligen Bedienschritten rund um „Zurück“ und mit einem Vergleich gegen den bisherigen Stand, bei dem der übrige Editor dieselben Workflows speichert. Zwei Grenzen bleiben: Die neuen Hinweise sperren das Speichern nicht, und Firefox und Safari ließen sich hier nicht prüfen.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.8,
+          "bedienung": 1.7,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T22:50:11.482Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0055-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0055-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T22:50:36.224Z"
     },
     {
       "id": "F-0056",
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Neue Entscheidung: „Nein“ beendet den Planlauf bzw. führt wie „Ja“ weiter – die Ablaufprüfung meldet trotzdem „Vollständig“",
       "ansicht": "Workflow-Editor – Entscheidung anlegen, Ablaufprüfung in der Fußzeile; Folge im Planlauf",
       "art": "verstaendlichkeit",
@@ -3741,14 +3810,15 @@
         "grund": "Ein Planlauf kann ohne Freigabe als abgeschlossen enden, und die Ablaufprüfung meldet „Vollständig“ – drei Hinweise, die das Speichern nicht sperren.",
         "am": "2026-12-30T17:39:55.726Z"
       },
-      "mitPaket": "F-0055"
+      "mitPaket": "F-0055",
+      "abgeschlossenAm": "2026-12-30T22:50:36.224Z"
     },
     {
       "id": "F-0057",
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Schmale Ansicht: Das Menü „Schritt hinzufügen“ ist links abgeschnitten – die Einträge sind nicht zu lesen",
       "ansicht": "Workflow-Editor, Kopfzeile – schmal (360 bis 480 px) und wieder bei etwa 650 bis 720 px",
       "art": "gestaltung",
@@ -3784,7 +3854,8 @@
         "grund": "Derselbe Editor: Das Menü ist im schmalen Fenster nicht zu lesen; der vorhandene Baustein löst es.",
         "am": "2026-12-30T17:39:55.758Z"
       },
-      "mitPaket": "F-0055"
+      "mitPaket": "F-0055",
+      "abgeschlossenAm": "2026-12-30T22:50:36.224Z"
     },
     {
       "id": "F-0058",
@@ -3837,7 +3908,7 @@
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Workflow-Editor mit der Tastatur: Nach „Entfernen“, „Duplizieren“ und dem Schließen der Schrittdetails ist der Fokus weg; das Menü „Schritt hinzufügen“ kennt keine Pfeiltasten",
       "ansicht": "Workflow-Editor, Ablaufbild und Schrittdetails",
       "art": "bedienung",
@@ -3873,7 +3944,8 @@
         "grund": "Mit F-0057 im selben Paket: Der Tastaturfokus bleibt nach dem Entfernen und Duplizieren im Ablaufbild.",
         "am": "2026-12-30T17:39:55.796Z"
       },
-      "mitPaket": "F-0055"
+      "mitPaket": "F-0055",
+      "abgeschlossenAm": "2026-12-30T22:50:36.224Z"
     },
     {
       "id": "F-0060",

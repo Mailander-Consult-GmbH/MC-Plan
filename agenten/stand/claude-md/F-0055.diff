@@ -1,0 +1,36 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index b1b7de1..39ff860 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -453,7 +453,12 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   (`menue.tsx`: Portal, bleibt im Fenster, Tastatur; eigene Menüs werden von `.card`/`.table-scroll`
+   abgeschnitten); `tabellen.ts` (`tabellenBreiteBeobachten`, in `main.tsx`) lässt überbreite
+   Tabellen quer scrollen (`table-scroll-quer`); `scrollen.ts` (`useNachObenBeiSeitenwechsel`)
+-  hängt am `.content` jedes Bereichs; `fokus.ts` (`fokusInListeHalten`) hält den Tastaturfokus
++  hängt am `.content` jedes Bereichs; `ungespeichert.ts` (`useUngespeichert(aktiv, fragen)`) hält
++  Ungespeichertes: Solange `aktiv` gilt, bleiben „Zurück“, „Vorwärts“ und eine geänderte Adresse
++  stehen – die Adresse wird bei `popstate` wiederhergestellt, bevor die Router sie beim
++  `hashchange` lesen – und `fragen` zeigt die Rückfrage der Ansicht, beim Neuladen fragt der
++  Browser (`beforeunload`); genutzt vom Workflow-Editor des Planlaufmanagements;
++  `fokus.ts` (`fokusInListeHalten`) hält den Tastaturfokus
+   in einer Liste mit `data-fokus-liste` (etwa an `Card` – sie reicht weitere Attribute durch),
+   wenn die Zeile mit dem Auslöser nach der Aktion verschwindet: nächstes gleichartiges Element,
+   sonst voriges, sonst die Überschrift der Liste; solange ein Dialog offen ist, wartet er;
+@@ -994,7 +999,16 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     Ablaufprüfung `pruefen` (`domain/workflowGraph.ts`) meldet mit `FunktionsBestand` unbekannte
+     Funktionen (Vorschlag aus `aehnlicheBezeichnung`; eine unbekannte Bezeichnung eines älteren
+     Bestands steht weiter im Feld; die Besetzung im Projekt prüft sie nicht) und Regeln mit
+-    gelöschter Vorlage (`vorlageFehlt`) – als Hinweis, der das Speichern nicht sperrt;
++    gelöschter Vorlage (`vorlageFehlt`) – als Hinweis, der das Speichern nicht sperrt –, ebenso
++    Antworten mit „führt zu Nacharbeit“, die den Planlauf oder ihren Zweig beenden, Entscheidungen,
++    deren Antworten alle dasselbe Ziel haben (eine Antwort mit eigenen E-Mail-Regeln zählt als
++    Wirkung), und Schleifen ohne Ausgang (`sackgassen`, je Schleife ein Hinweis; endet schon der
++    Standardverlauf bzw. der Standardweg des Zweigs in ihr, steht nur dessen Hinweis); die
++    mitgelieferten Workflows haben keinen davon. „Schritt hinzufügen“ ist ein `AufklappMenue`.
++    Mit Änderungen fragt der Editor in allen Aufrufern auch bei „Zurück“ (`useUngespeichert`).
++    Verschwindet mit den Schrittdetails das Element mit dem Tastaturfokus, geht er an die Karte
++    bzw. Nummer des Schritts (`data-schritt`), sonst an die nächste oder vorige, zuletzt an
++    „Schritt hinzufügen“ (`letzteKarte`); `feldFokus` setzt ihn in ein Feld der Details;
+     der „Hinweis zum Schritt“ ist `beschreibung` am Workflow-Schritt. Im Reiter „Workflows“ eines
+     Projekts öffnet ein projektübergreifender Workflow nur als Kopie („Für dieses Projekt
+     anpassen …“, gespeichert als Projektvariante, `pages/Workflows.tsx`); bearbeitet und gelöscht
