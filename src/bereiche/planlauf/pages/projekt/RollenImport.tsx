@@ -40,7 +40,9 @@
  * (`kopfzeileFinden` mit dem Pflichtfeld „Name“), nicht erkannte nennt die
  * Vorschau, „Spalten zuordnen …“ ordnet sie von Hand zu – gemerkt je Projekt
  * erst mit dem Übernehmen des Imports (`spaltenMerken`,
- * `Project.importSpalten.funktionen`). Die Anschrift darf statt in Straße,
+ * `Project.importSpalten.funktionen`); für ein anderes Blatt oder eine andere
+ * Datei im selben Dialog gilt sie nur bei denselben Überschriften weiter
+ * (`blattFuerDialog`). Die Anschrift darf statt in Straße,
  * Nr., PLZ und Ort auch ganz in einer Spalte „Anschrift“ stehen.
  */
 import { useRef, useState } from 'react';
@@ -70,10 +72,10 @@ import {
 } from '../../../../shared/xlsxLesen';
 import {
   blaetterMitListe,
-  blattVorwahl,
+  blattFuerDialog,
   desBlatts,
-  importTabelle,
   keineDatenzeilenText,
+  kopfSignatur,
   meldungsSchluss,
   spaltenMerken,
   zeilenNummer,
@@ -272,6 +274,12 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
    * hinterlässt nichts.
    */
   const [gemerkt, setGemerkt] = useState<GemerkteSpalten>(() => project.importSpalten?.funktionen ?? {});
+  /**
+   * Kopfzeile, für die in diesem Dialog „Zuordnung übernehmen“ gewählt wurde (`kopfSignatur`) – `null`, solange
+   * nur die Zuordnung des Projekts gilt. Ein anderes Blatt oder eine andere Datei mit anderen Überschriften
+   * liest wieder mit der Zuordnung des Projekts (`blattFuerDialog`).
+   */
+  const [zugeordnetFuer, setZugeordnetFuer] = useState<string | null>(null);
   const [zuordnen, setZuordnen] = useState(false);
 
   const rollen = data.roles.filter((r) => r.projectId === project.id);
@@ -304,21 +312,35 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       }
       setBlaetter(mitListe);
       // Vorgewählt ist das erste Blatt mit erkannter Kopfzeile – ein Deckblatt vor der Liste wird übersprungen
-      blattLesen(mitListe, blattVorwahl(mitListe, SPALTEN, gemerkt, PFLICHT));
+      blattLesen(mitListe, null);
     } catch (e) {
       setFehler(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
     }
   };
 
   /**
-   * Liest ein Blatt der Datei – nach dem Lesen der Datei und nach der Wahl unter „Tabellenblatt“: Die
-   * Kopfzeile wird neu gesucht, Vorschau und Wahl je Zeile beginnen wie bei einer neuen Datei.
+   * Liest ein Blatt der Datei – nach dem Lesen der Datei (`wahl` `null`: das vorgewählte Blatt) und nach der
+   * Wahl unter „Tabellenblatt“: Die Kopfzeile wird neu gesucht, Vorschau und Wahl je Zeile beginnen wie bei einer neuen Datei.
+   * Was in diesem Dialog von Hand zugeordnet wurde, gilt dabei nur weiter, wenn die Kopfzeile dieselben
+   * Überschriften hat – sonst gilt wieder die Zuordnung des Projekts (`blattFuerDialog`).
    */
-  const blattLesen = (alle: GeleseneTabelle[], index: number) => {
-    setBlattIndex(index);
-    const t = importTabelle(alle, index, SPALTEN, gemerkt, PFLICHT);
-    setTabelle(t);
-    auswerten(t, gemerkt);
+  const blattLesen = (alle: GeleseneTabelle[], wahl: number | null) => {
+    const gelesen = blattFuerDialog(
+      alle,
+      wahl,
+      SPALTEN,
+      PFLICHT,
+      gemerkt,
+      zugeordnetFuer,
+      project.importSpalten?.funktionen ?? {},
+    );
+    if (gelesen.verworfen) {
+      setGemerkt(gelesen.gemerkt);
+      setZugeordnetFuer(null);
+    }
+    setBlattIndex(gelesen.index);
+    setTabelle(gelesen.tabelle);
+    auswerten(gelesen.tabelle, gelesen.gemerkt);
   };
 
   /** Datenzeilen und Spalten aus der gelesenen Tabelle – nach dem Lesen und nach „Spalten zuordnen“. */
@@ -729,6 +751,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     setGemerkt(ergebnis.gemerkt);
     if (tabelle) {
       const t = { ...tabelle, kopfIndex: ergebnis.kopfIndex };
+      // Die Zuordnung gehört zu dieser Kopfzeile – für andere Überschriften gilt sie nicht weiter
+      setZugeordnetFuer(kopfSignatur(t.zeilen[t.kopfIndex] ?? []));
       setTabelle(t);
       auswerten(t, ergebnis.gemerkt);
     }

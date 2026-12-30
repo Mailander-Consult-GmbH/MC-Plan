@@ -10,8 +10,10 @@
  *   (`importTabelle`, über `kopfzeileFinden` mit den Pflichtfeldern des
  *   Imports) und die Sätze, mit denen Zeile der Überschriften und Meldung das
  *   Blatt nennen (`desBlatts`, `meldungsSchluss`, `keineDatenzeilenText`),
- * - was sich das Projekt von einer Zuordnung von Hand merkt, wenn der Import
- *   übernommen wird (`spaltenMerken`).
+ * - mit welcher Zuordnung von Hand der Dialog ein Blatt liest (`blattFuerDialog`:
+ *   Was im Dialog zugeordnet wurde, gehört zu seiner Kopfzeile, `kopfSignatur`)
+ *   und was sich das Projekt davon merkt, wenn der Import übernommen wird
+ *   (`spaltenMerken`).
  */
 import {
   kopfzeileFinden,
@@ -76,6 +78,45 @@ export function importTabelle(
     blatt: blaetter.length > 1 ? blatt.name : '',
     andereBlaetter: blaetter.filter((_, i) => i !== index).map((b) => b.name),
   };
+}
+
+/**
+ * Woran der Dialog eine Kopfzeile wiedererkennt: ihre Überschriften
+ * (`ueberschriftSchluessel`), ohne leere Zellen und ohne Reihenfolge.
+ */
+export const kopfSignatur = (kopf: readonly string[]): string =>
+  [...new Set(kopf.map(ueberschriftSchluessel).filter(Boolean))].sort().join('|');
+
+/**
+ * Liest ein Blatt einer Datei für den Dialog – `wahl` ist das unter
+ * „Tabellenblatt“ gewählte, `null` das vorgewählte (`blattVorwahl`).
+ *
+ * Was im Dialog von Hand zugeordnet wurde (`dialog`), gehört zu der Kopfzeile,
+ * für die es zugeordnet wurde (`zugeordnetFuer`, ihre `kopfSignatur`; `null`,
+ * solange im Dialog nichts zugeordnet wurde): Es gilt für ein weiteres Blatt
+ * oder eine weitere Datei nur, wenn deren Kopfzeile dieselben Überschriften hat
+ * – dieselbe Liste in neuer Fassung, ein zweites Blatt mit denselben Spalten.
+ * Sonst liest der Dialog wieder mit der Zuordnung des Projekts (`projekt`) und
+ * meldet das mit `verworfen`: Eine Zuordnung, die für ein Deckblatt oder einen
+ * Kopfblock gemacht wurde, wirkt so nicht auf die nächste Datei.
+ */
+export function blattFuerDialog(
+  blaetter: readonly GeleseneTabelle[],
+  wahl: number | null,
+  felder: Record<string, string[]>,
+  pflicht: readonly string[],
+  dialog: GemerkteSpalten,
+  zugeordnetFuer: string | null,
+  projekt: GemerkteSpalten,
+): { index: number; tabelle: ImportTabelle; gemerkt: GemerkteSpalten; verworfen: boolean } {
+  const lesen = (gemerkt: GemerkteSpalten) => {
+    const index = wahl ?? blattVorwahl(blaetter, felder, gemerkt, pflicht);
+    return { index, tabelle: importTabelle(blaetter, index, felder, gemerkt, pflicht), gemerkt };
+  };
+  const mitDialog = lesen(dialog);
+  const kopf = mitDialog.tabelle.zeilen[mitDialog.tabelle.kopfIndex] ?? [];
+  if (zugeordnetFuer === null || kopfSignatur(kopf) === zugeordnetFuer) return { ...mitDialog, verworfen: false };
+  return { ...lesen(projekt), verworfen: true };
 }
 
 /** Nummer einer Zeile der Tabelle in der Datei. */

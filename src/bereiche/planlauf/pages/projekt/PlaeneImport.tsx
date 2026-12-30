@@ -84,7 +84,10 @@
  * Zuordnung gilt im Dialog sofort; das Projekt merkt sie sich erst, wenn der
  * Import übernommen wird, und nur für die Überschriften der übernommenen
  * Kopfzeile (`spaltenMerken`, `Project.importSpalten.plaene`) – ein
- * abgebrochener Import hinterlässt nichts.
+ * abgebrochener Import hinterlässt nichts. Sie gehört zu ihrer Kopfzeile: Für
+ * ein anderes Blatt oder eine andere Datei im selben Dialog gilt sie nur
+ * weiter, wenn deren Kopfzeile dieselben Überschriften hat, sonst liest der
+ * Dialog wieder mit der Zuordnung des Projekts (`blattFuerDialog`).
  * „Datum Ausgabe“ führen nur Planverzeichnisse (`PlanDocument.datum`): Das
  * Feld heißt in „Spalten zuordnen“ „Datum Ausgabe (nur Planverzeichnisse)“,
  * und hat die Spalte Werte bei Plänen oder Planpaketen, nennt die Vorschau
@@ -137,10 +140,10 @@ import {
 } from '../../domain/planlisteImport';
 import {
   blaetterMitListe,
-  blattVorwahl,
+  blattFuerDialog,
   desBlatts,
-  importTabelle,
   keineDatenzeilenText,
+  kopfSignatur,
   meldungsSchluss,
   spaltenMerken,
   zeilenNummer,
@@ -229,6 +232,12 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
    * hinterlässt nichts.
    */
   const [gemerkt, setGemerkt] = useState<GemerkteSpalten>(() => project.importSpalten?.plaene ?? {});
+  /**
+   * Kopfzeile, für die in diesem Dialog „Zuordnung übernehmen“ gewählt wurde (`kopfSignatur`) – `null`, solange
+   * nur die Zuordnung des Projekts gilt. Ein anderes Blatt oder eine andere Datei mit anderen Überschriften
+   * liest wieder mit der Zuordnung des Projekts (`blattFuerDialog`).
+   */
+  const [zugeordnetFuer, setZugeordnetFuer] = useState<string | null>(null);
   const [zuordnen, setZuordnen] = useState(false);
 
   const vorhandene = data.documents.filter((d) => d.projectId === project.id);
@@ -346,21 +355,35 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       }
       setBlaetter(mitListe);
       // Vorgewählt ist das erste Blatt mit erkannter Kopfzeile – ein Deckblatt vor der Liste wird übersprungen
-      blattLesen(mitListe, blattVorwahl(mitListe, SPALTEN, gemerkt, PFLICHT));
+      blattLesen(mitListe, null);
     } catch (e) {
       setFehler(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
     }
   };
 
   /**
-   * Liest ein Blatt der Datei – nach dem Lesen der Datei und nach der Wahl unter „Tabellenblatt“: Die
-   * Kopfzeile wird neu gesucht, Vorschau, Auswahl und Umschalter beginnen wie bei einer neuen Datei.
+   * Liest ein Blatt der Datei – nach dem Lesen der Datei (`wahl` `null`: das vorgewählte Blatt) und nach der
+   * Wahl unter „Tabellenblatt“: Die Kopfzeile wird neu gesucht, Vorschau, Auswahl und Umschalter beginnen wie bei einer neuen Datei.
+   * Was in diesem Dialog von Hand zugeordnet wurde, gilt dabei nur weiter, wenn die Kopfzeile dieselben
+   * Überschriften hat – sonst gilt wieder die Zuordnung des Projekts (`blattFuerDialog`).
    */
-  const blattLesen = (alle: GeleseneTabelle[], index: number) => {
-    setBlattIndex(index);
-    const t = importTabelle(alle, index, SPALTEN, gemerkt, PFLICHT);
-    setTabelle(t);
-    auswerten(t, gemerkt);
+  const blattLesen = (alle: GeleseneTabelle[], wahl: number | null) => {
+    const gelesen = blattFuerDialog(
+      alle,
+      wahl,
+      SPALTEN,
+      PFLICHT,
+      gemerkt,
+      zugeordnetFuer,
+      project.importSpalten?.plaene ?? {},
+    );
+    if (gelesen.verworfen) {
+      setGemerkt(gelesen.gemerkt);
+      setZugeordnetFuer(null);
+    }
+    setBlattIndex(gelesen.index);
+    setTabelle(gelesen.tabelle);
+    auswerten(gelesen.tabelle, gelesen.gemerkt);
   };
 
   /** Die Vorschau aus der gelesenen Tabelle – nach dem Lesen und nach „Spalten zuordnen“. */
@@ -915,6 +938,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     setGemerkt(ergebnis.gemerkt);
     if (tabelle) {
       const t = { ...tabelle, kopfIndex: ergebnis.kopfIndex };
+      // Die Zuordnung gehört zu dieser Kopfzeile – für andere Überschriften gilt sie nicht weiter
+      setZugeordnetFuer(kopfSignatur(t.zeilen[t.kopfIndex] ?? []));
       setTabelle(t);
       auswerten(t, ergebnis.gemerkt);
     }
