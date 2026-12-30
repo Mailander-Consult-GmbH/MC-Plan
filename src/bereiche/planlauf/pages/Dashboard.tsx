@@ -6,7 +6,9 @@
  * „To-Dos (Planlaufmanagement)“ rollen zur Tabelle „Projekte“ bzw. zur Karte
  * „Meine To-Dos als Planlaufmanagement“ (`zuAbschnitt`). An den
  * eigenen To-Dos gibt es keine Erinnerung an sich selbst; an einem eigenen
- * Versandschritt steht stattdessen „Versandmail …“.
+ * Versandschritt steht stattdessen „Versandmail …“. In einem schmalen Rahmen
+ * werden die To-Dos wie die Fristenliste zu Karten (`.pl-listenrahmen` in
+ * components/auswahl.css).
  */
 import { eigeneTodos, eigenstaendigeLaeufe, istAktiv, offeneFristen } from '../domain/engine';
 import { mittlererFortschritt } from '../domain/uebersicht';
@@ -16,7 +18,7 @@ import { useState } from 'react';
 import { EIGENE_ROLLE, type Project } from '../domain/types';
 import type { Route } from '../lib/router';
 import { useStore } from '../store/store';
-import { AmpelBadge, AmpelPunkt } from '../components/common';
+import { AmpelBadge, AmpelPunkt, CodierungText } from '../components/common';
 import { Card, CardHeader, EmptyState, Progress, Stat, alsKlickZeile } from '../../../shared/ui';
 import { SammelErinnern } from '../components/SammelErinnern';
 import { eigenerVersandschritt } from '../domain/mailRegeln';
@@ -120,8 +122,8 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
         {todos.length === 0 ? (
           <EmptyState icon="check" titel="Nichts offen" text="Derzeit liegt kein Schritt bei Ihnen." />
         ) : (
-          <div className="table-scroll">
-            <table className="table table-stack">
+          <div className="table-scroll pl-listenrahmen">
+            <table className="table table-stack pl-todos">
               <thead>
                 <tr>
                   <th className="col-optional" style={{ width: 22 }} />
@@ -149,7 +151,7 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                       <div className="small tertiary">
                         {(() => {
                           const doc = data.documents.find((d) => d.id === f.run.documentId);
-                          return doc ? `${doc.nummer} · ${doc.titel}` : f.run.name;
+                          return <CodierungText text={doc ? `${doc.nummer} · ${doc.titel}` : f.run.name} />;
                         })()}
                       </div>
                     </td>

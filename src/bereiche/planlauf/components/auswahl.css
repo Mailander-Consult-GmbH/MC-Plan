@@ -191,6 +191,67 @@
   padding-right: 0;
 }
 
+/*
+ * Fristenliste und „Meine To-Dos“ der Übersicht (pages/Dashboard.tsx): Ist ihr
+ * Rahmen (`.table-scroll.pl-listenrahmen`) zu schmal für die Tabelle, werden die
+ * Zeilen zu Karten – nach der Breite des Rahmens, nicht des Fensters: Neben der
+ * ausgeklappten Leiste bleibt in einem halb breiten Fenster weniger Platz als auf
+ * dem Tablett. So stehen „Erinnern“ und der Haken ohne Querrollen im Bild.
+ *
+ * Bis 640 px Fensterbreite stapelt `.table-stack` in src/shared/global.css die
+ * Angaben untereinander (für alle Bereiche); darüber gilt die Fassung hier, in der
+ * sie in zwei Zeilen nebeneinander stehen. Wer die eine Kartenform ändert, sieht
+ * nach der anderen.
+ *
+ * 899 px: Mit den üblichen Bezeichnungen braucht die Fristenliste 860 px, mit der
+ * längsten Funktion des Katalogs („Inbetriebnahmeverantwortlicher …“) 918 px – davon
+ * sind 24 px der Rand hinter dem Haken. Reicht der Platz einmal nicht (sehr lange
+ * Wörter), rollt die Tabelle wie jede andere quer (src/shared/tabellen.ts).
+ *
+ * Der Rahmen ist ein Container und damit Bezug fest positionierter Elemente in ihm:
+ * Dialoge stehen außerhalb der Karte, das Menü am Haken ist ein Portal.
+ */
+.pl-listenrahmen { container: pl-listenrahmen / inline-size; }
+.pll-alle { display: contents; }
+.pll-alle-text { display: none; }
+
+@container pl-listenrahmen (max-width: 899px) {
+  /* Vom Tabellenkopf bleibt in beiden Kartenformen „alle wählen“ – mit Text, in der Spalte der Kästchen */
+  .pl-listenrahmen .pl-fristen :is(thead, thead tr) { display: block; }
+  .pl-listenrahmen .pl-fristen thead tr { padding: 8px var(--tabellen-rand, 16px) 10px; }
+  .pl-listenrahmen .pl-fristen th { display: none; }
+  .pl-listenrahmen .pl-fristen th.pll-wahl { display: block; position: static; width: auto; padding: 0; border: none; box-shadow: none; }
+  .pll-alle { display: flex; align-items: center; gap: 16px; cursor: pointer; }
+  .pll-alle-text { display: inline; }
+}
+
+@media (min-width: 641px) {
+  @container pl-listenrahmen (max-width: 899px) {
+    .pl-listenrahmen :is(.table-stack, tbody, td) { display: block; }
+    .pl-listenrahmen .pl-todos thead { display: none; }
+    .pl-listenrahmen :is(td, td:first-child, td:last-child) { width: auto; border: none; padding: 0; overflow-wrap: anywhere; }
+    /* Zwei Zeilen in drei Spalten: Schritt (über zwei) und Person bzw. Gewerk und Projekt, darunter Soll,
+       Status und Aktionen – die Haken aller Karten stehen rechts untereinander */
+    .pl-listenrahmen tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(185px, 1.4fr);
+      gap: 0 16px;
+      padding: 12px var(--tabellen-rand, 16px);
+      border-bottom: 1px solid var(--separator);
+    }
+    .pl-listenrahmen tbody tr:last-child { border-bottom: none; }
+    .pl-listenrahmen tbody td.actions { align-self: end; }
+    .pl-listenrahmen .pl-todos td:nth-child(2) { grid-area: span 2 / span 2; padding-bottom: 6px; }
+    .pl-listenrahmen .pl-fristen tbody tr { grid-template-columns: 15px minmax(0, 1fr) minmax(0, 1fr) minmax(185px, 1.4fr); }
+    .pl-listenrahmen .pl-fristen td.pll-wahl { grid-row: span 2; padding: 0; }
+    .pl-listenrahmen .pl-fristen td:nth-child(3) { grid-column: span 2; padding-bottom: 6px; }
+    /* Ohne den Ampelpunkt (der Status sagt dasselbe) und, wie gestapelt, ohne das Gewerk der Fristenliste */
+    .pl-listenrahmen :is(.pl-fristen td.col-optional, .pl-todos td:first-child) { display: none; }
+    .pl-listenrahmen .pl-fristen tr.gruppe-zeile { display: block; padding: 0; border: none; }
+    .pl-listenrahmen .pl-fristen tr.gruppe-zeile td { padding: 10px var(--tabellen-rand, 16px); border-top: none; }
+  }
+}
+
 /* Planlaufliste im Reiter „Planläufe“: Ziel der Kacheln „Demnächst fällige Planläufe“ und „Überfällige Planläufe“ */
 .pll-anker { scroll-margin-top: 16px; }
 
@@ -199,5 +260,6 @@
   .pl-fristen-filter .select { flex: 1 1 calc(50% - 8px); max-width: none; min-width: 0; }
   /* Gestapelt steht das Kästchen oben rechts in der Karte des Schritts */
   .table-stack.pl-fristen td.pll-wahl { float: right; width: auto; padding: 0 0 0 8px; }
+  .pll-alle { flex-direction: row-reverse; }
 }
 }

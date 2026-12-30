@@ -25,6 +25,8 @@
  * „Soll-Termin“ gekennzeichnet. Einzeln: „Erinnern“ – nicht an die eigene Person;
  * an einem eigenen Versandschritt „Versandmail …“
  * (mailRegeln.eigenerVersandschritt). Der Haken erledigt den Schritt.
+ * Ist der Rahmen für die Tabelle zu schmal, werden die Zeilen zu Karten
+ * (`.pl-listenrahmen` in components/auswahl.css) – Knöpfe und Haken bleiben im Bild.
  * Gliederung, Filter und Auswahl sind Zustand der Ansicht, nicht der Adresse.
  * Wer einen Planlauf öffnet und zurückkommt („Zurück“ im Planlauf, Zurück des
  * Browsers), findet Statusfilter, Gliederung, Filter, Suche, Auswahl und die
@@ -48,7 +50,7 @@ import { SEITE_LABEL, type Contact, type PlanDocument, type PlanRun, type Projec
 import type { FristFilter, Route } from '../lib/router';
 import { LISTE, useGemerkt, useWiederhergestellt } from '../lib/listenZustand';
 import { useStore } from '../store/store';
-import { AmpelBadge, AmpelPunkt } from '../components/common';
+import { AmpelBadge, AmpelPunkt, CodierungText } from '../components/common';
 import { Callout, Card, CardHeader, EmptyState, Field, Modal, Search, Segmented, Select, TextInput, beiEnter } from '../../../shared/ui';
 import { useToast } from '../../../shared/toast';
 import { EmailDialog } from '../components/EmailDialog';
@@ -496,21 +498,25 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
             <EmptyState icon="check" {...statusLeer[filter as Exclude<FristFilter, 'alle'>]} />
           )
         ) : (
-          <div className="table-scroll">
+          <div className="table-scroll pl-listenrahmen">
             <table className="table table-stack pl-fristen">
               <thead>
                 <tr>
                   <th className="pll-wahl">
-                    <input
-                      type="checkbox"
-                      checked={alleGewaehlt}
-                      title={alleGewaehlt ? 'Auswahl aufheben' : 'Alle angezeigten Schritte auswählen'}
-                      aria-label="Alle angezeigten Schritte auswählen"
-                      ref={(el) => {
-                        if (el) el.indeterminate = gewaehlt.length > 0 && !alleGewaehlt;
-                      }}
-                      onChange={() => auswahlAendern([...sichtbar], !alleGewaehlt)}
-                    />
+                    {/* Der Text steht nur in der Kartenform (auswahl.css) – dort ist dies die einzige Überschrift */}
+                    <label className="pll-alle">
+                      <input
+                        type="checkbox"
+                        checked={alleGewaehlt}
+                        title={alleGewaehlt ? 'Auswahl aufheben' : 'Alle angezeigten Schritte auswählen'}
+                        aria-label="Alle angezeigten Schritte auswählen"
+                        ref={(el) => {
+                          if (el) el.indeterminate = gewaehlt.length > 0 && !alleGewaehlt;
+                        }}
+                        onChange={() => auswahlAendern([...sichtbar], !alleGewaehlt)}
+                      />
+                      <span className="pll-alle-text">Alle angezeigten Schritte auswählen</span>
+                    </label>
                   </th>
                   <th className="col-optional" style={{ width: 22 }} />
                   <th>Schritt / Planlauf</th>
@@ -571,7 +577,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
                             </span>
                           ) : null}
                           <div className="small tertiary">
-                            {z.doc ? `${z.doc.nummer} · ${z.doc.titel}` : z.run.name}
+                            <CodierungText text={z.doc ? `${z.doc.nummer} · ${z.doc.titel}` : z.run.name} />
                             {gliederung !== 'projekt' ? ` · ${z.project.nummer || z.project.name}` : ''}
                           </div>
                         </td>
