@@ -62,7 +62,14 @@ const ZUSTAND_LABEL: Record<AusfuehrungsZustand, string> = {
   uebersprungen: 'übersprungen',
   laufend: 'läuft – Ende voraussichtlich',
   prognose: 'Prognose',
+  abbruch: 'beim Abbruch offen',
 };
+
+/** Abzeichen einer nicht abgeschlossenen Ausführung in Karte und PDF; '' bei erledigten und übersprungenen. */
+function offenAbzeichen(a: Pick<NachweisAusfuehrung, 'zustand'>): string {
+  if (a.zustand === 'abbruch') return ZUSTAND_LABEL.abbruch;
+  return a.zustand === 'prognose' || a.zustand === 'laufend' ? 'voraussichtlich' : '';
+}
 
 /** Kurzform der Einheit: Arbeitstage. */
 const AT = 'AT';
@@ -72,8 +79,13 @@ function seitenZusatz(p: NachweisPosten): string {
   return p.seite && p.art !== 'zeitgewinn' ? ` · Vorgabe ${SEITE_LABEL[p.seite]}` : '';
 }
 
-/** Tage der Zeile „Kalender geändert“ des Laufs: mehr Tage zählen, weniger sind gewonnen. */
-const kalenderTage = (n: number) => (n < 0 ? `${tageText(-n)} gewonnen` : tageText(n));
+/**
+ * Tage der Zeile „Kalender geändert“ des Laufs: mehr Tage zählen, weniger sind
+ * gewonnen. Bei einem abgebrochenen Lauf sind mehr Tage eine Höchstzahl –
+ * welche freien Tage neu sind, ist nicht gespeichert (siehe terminnachweis).
+ */
+const kalenderTage = (n: number, run: Pick<PlanRun, 'status'>) =>
+  n < 0 ? `${tageText(-n)} gewonnen` : run.status === 'abgebrochen' ? `höchstens ${tageText(n)} bis zum Abbruch` : tageText(n);
 
 /** Person einer Erinnerung mit Firma (siehe personMitFirma). */
 const erinnerungPerson = (er: Pick<Erinnerung, 'contactId' | 'kontaktName'>, kontakte: Contact[]) =>
@@ -201,9 +213,9 @@ export function TerminnachweisKarte({
                   <span>
                     {KALENDER_LAUF_TEXT} –{' '}
                     {nw.kalenderLauf < 0 ? (
-                      <span className="pl-frueher">{kalenderTage(nw.kalenderLauf)}</span>
+                      <span className="pl-frueher">{kalenderTage(nw.kalenderLauf, run)}</span>
                     ) : (
-                      <b>{kalenderTage(nw.kalenderLauf)}</b>
+                      <b>{kalenderTage(nw.kalenderLauf, run)}</b>
                     )}
                   </span>
                 </div>
@@ -225,7 +237,7 @@ export function TerminnachweisKarte({
                     <span className="row wrap" style={{ gap: 6 }}>
                       <strong>{ausfuehrungsName(a)}</strong>
                       {a.art !== 'regel' ? <Badge ton={a.art === 'nacharbeit' ? 'purple' : 'orange'}>{AUSFUEHRUNGS_ART_LABEL[a.art]}</Badge> : null}
-                      {a.zustand === 'prognose' || a.zustand === 'laufend' ? <Badge>voraussichtlich</Badge> : null}
+                      {offenAbzeichen(a) ? <Badge>{offenAbzeichen(a)}</Badge> : null}
                     </span>
                     {posten.map((p, i) => (
                       <PostenZeile key={i} p={p} />
@@ -714,7 +726,9 @@ export function nachweisBlaetter(
               '',
               '',
               POSTEN_ART_LABEL.kalender,
-              KALENDER_LAUF_TEXT,
+              run.status === 'abgebrochen' && nw.kalenderLauf > 0
+                ? `${KALENDER_LAUF_TEXT} – ${kalenderTage(nw.kalenderLauf, run)}`
+                : KALENDER_LAUF_TEXT,
               nw.kalenderLauf,
               nw.kalenderLauf,
               nw.kalenderLauf > 0 ? SEITE_LABEL.auftraggeber : '',
@@ -1053,8 +1067,8 @@ export function nachweisHtml(
         KALENDER_LAUF_TEXT,
       )} – ${
         nw.kalenderLauf < 0
-          ? `<span class="frueher">${html(kalenderTage(nw.kalenderLauf))}</span>`
-          : `<b>${html(kalenderTage(nw.kalenderLauf))}</b>`
+          ? `<span class="frueher">${html(kalenderTage(nw.kalenderLauf, run))}</span>`
+          : `<b>${html(kalenderTage(nw.kalenderLauf, run))}</b>`
       }</span></div><div class="seiten">${
         nw.kalenderLauf > 0 ? badgeHtml(`${SEITE_LABEL.auftraggeber} ${nw.kalenderLauf} ${e}`) : ''
       }</div></div>`
@@ -1076,7 +1090,7 @@ export function nachweisHtml(
             return `<div class="posten"><div class="posten-text">
               <span class="name"><strong>${html(ausfuehrungsName(a))}</strong>${
                 a.art !== 'regel' ? badgeHtml(AUSFUEHRUNGS_ART_LABEL[a.art], a.art === 'nacharbeit' ? 'purple' : 'orange') : ''
-              }${a.zustand === 'prognose' || a.zustand === 'laufend' ? badgeHtml('voraussichtlich') : ''}</span>
+              }${offenAbzeichen(a) ? badgeHtml(offenAbzeichen(a)) : ''}</span>
               ${posten.map((p) => postenHtml(p)).join('')}
               ${
                 a.ausloeser
@@ -1157,7 +1171,11 @@ export function nachweisHtml(
           )
           .join('')}</tbody></table>`;
 
-  const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Verzug gegenüber dem Basisplan in Arbeitstagen; Termine künftiger Schritte sind voraussichtlich (grau).${
+  const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Verzug gegenüber dem Basisplan in Arbeitstagen; ${
+    run.status === 'abgebrochen'
+      ? 'beim Abbruch offene Schritte stehen mit dem Abbruchtag'
+      : 'Termine künftiger Schritte sind voraussichtlich (grau)'
+  }.${
     alle || !mit('verzug') ? '' : ' Verzug je Ausführung ohne durch Puffer aufgefangene Posten und Zeitgewinne.'
   }</p>`;
 
