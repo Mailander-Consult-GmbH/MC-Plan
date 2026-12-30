@@ -31,6 +31,9 @@
  *
  * Der Editor arbeitet auf einer eigenen Kopie der Schritte (mit Rückgängig
  * und Wiederholen) und gibt sie erst mit „Speichern“ bzw. „Übernehmen“ zurück.
+ * Mit ungespeicherten Änderungen fragt er nach, bevor sie verloren gehen: bei
+ * „Abbrechen“, Kreuz, Escape und einem Klick daneben ebenso wie bei „Zurück“
+ * des Browsers, einer geänderten Adresse und beim Neuladen (`useUngespeichert`).
  * „Drucken / PDF …“ im Kopf druckt diesen Stand – auch ungespeichert
  * (components/WorkflowDruck.tsx).
  * Er wird über ein Portal an `document.body` gehängt, weil er auch aus einem
@@ -110,6 +113,7 @@ import { KATALOG_GEWERKE, artVon, gewerkRang, kuerzelDerBezeichnung } from '../.
 import { FunktionsAuswahl, type FunktionsWahl } from './FunktionsAuswahl';
 import { useToast } from '../../../shared/toast';
 import { ConfirmDialog, Segmented } from '../../../shared/ui';
+import { useUngespeichert } from '../../../shared/ungespeichert';
 import { Icon } from '../../../shared/icons';
 import './workflowEditor.css';
 
@@ -218,6 +222,12 @@ export function WorkflowEditor({
   const nameRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+
+  // „Zurück“ des Browsers und eine geänderte Adresse fragen wie „Schließen“, Neuladen fragt der Browser
+  useUngespeichert(geaendert, () => {
+    setMenuOffen(false);
+    setVerwerfenFrage(true);
+  });
 
   // Solange der Editor offen ist, bleibt die Seite dahinter unbedienbar
   useEffect(() => {
