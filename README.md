@@ -1781,9 +1781,14 @@ abgebrochen am 30.12.: 5 Arbeitstage beim Prüfer. Künftige Schritte stehen nic
 offenen Schritt zählen auch Nacharbeit, eine verlängerte Frist und ein späteres Soll von Hand nur
 mit den Tagen, die bis zum Abbruch verstrichen waren; endet der Lauf vor dem Soll eines offenen
 Schritts oder parallelen Blocks, ist das kein Zeitgewinn. Von nachgetragenen freien Tagen zählen
-höchstens so viele, wie bis zum Abbruch freie Tage im Lauf liegen. „Ende“ und „Gesamtverzug“ bleiben
-„–“ („Der Planlauf wurde abgebrochen (TT.MM.JJJJ) – er hat kein Ende; die
-Posten zeigen den Verzug bis zum Abbruch, ein Gesamtverzug lässt sich nicht bestimmen.“). Übernimmt
+höchstens so viele, wie bis zum Abbruch neue im Lauf liegen können – gesetzliche Feiertage, die der
+Basisplan schon kannte, sind nicht neu. Betriebsferien, die erst nach dem Abbruch liegen, zählen
+deshalb nicht. Welche freien Tage neu sind, ist aber nicht gespeichert: Kannte der Basisplan vor dem
+Abbruch schon andere freie Tage als Feiertage, kann die Zahl zu hoch sein. Die Zeile „Kalender
+geändert“ nennt sie deshalb in Karte, PDF und Excel als Höchstzahl („Freie Tage des Projekts seit dem
+Basisplan geändert – höchstens 1 Arbeitstag bis zum Abbruch“). „Ende“ und „Gesamtverzug“ bleiben „–“
+(„Der Planlauf wurde abgebrochen (TT.MM.JJJJ) – er hat kein Ende; die Posten zeigen den Verzug bis
+zum Abbruch, ein Gesamtverzug lässt sich nicht bestimmen.“). Übernimmt
 ein neuer Lauf die erledigten Schritte (*Workflow ändern …*, Bündeln, Aufteilen), steht der Verzug
 des offenen Schritts auch in dessen Nachweis – die beiden sind nicht zusammenzuzählen.
 

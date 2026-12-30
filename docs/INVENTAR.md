@@ -518,7 +518,12 @@ Verzug bis dahin; künftige Ausführungen stehen nicht darin, ein Abbruch vor de
 Soll ergibt keinen Zeitgewinn, „Ende“ und „Gesamtverzug“ zeigen „–“, und die
 Fußzeile der PDF sagt „beim Abbruch offene Schritte stehen mit dem Abbruchtag“
 statt „Termine künftiger Schritte sind voraussichtlich (grau)“; die Freigabe
-(`freigabeVon`) nimmt einen solchen Schritt nicht.
+(`freigabeVon`) nimmt einen solchen Schritt nicht. „Kalender geändert“ ist dort eine
+Höchstzahl und heißt „Freie Tage des Projekts seit dem Basisplan geändert – höchstens
+… bis zum Abbruch“ (`kalenderTage` in `Terminnachweis.tsx`; in Karte, PDF und Excel):
+höchstens so viele Tage, wie bis zum Abbruchtag freie Tage liegen, die der Basisplan
+noch nicht kannte (`neueFreieTageHoechstens` in `nachweis.ts` – ob er die gesetzlichen
+Feiertage eines Jahres kannte, folgt aus seinem geplanten Ende mit und ohne freie Tage).
 Beginnt der Lauf mit einem parallelen Block und hat der
 Eintrag ein Eingang Soll, misst der Nachweis jeden Zweiganfang wie einen ersten
 Einzelschritt an seinem geplanten Soll laut Basisplan und den Block an seinem
