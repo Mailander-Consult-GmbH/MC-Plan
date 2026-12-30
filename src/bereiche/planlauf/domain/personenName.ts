@@ -10,8 +10,9 @@
  * Klein,“). Beim Wiedererkennen zählen Anrede und Titel nicht
  * (`namenSchluessel`).
  *
- * Grenze: Steht der Nachname ohne Komma vorn („Klein Sabine“), ist er nicht zu
- * erkennen – nur in Großbuchstaben („KLEIN Sabine“).
+ * Grenzen: Steht der Nachname ohne Komma vorn („Klein Sabine“), ist er nicht zu
+ * erkennen – nur in Großbuchstaben („KLEIN Sabine“). Zwei bloße Nachnamen am
+ * Komma („Kern, Lenz“) sehen aus wie „Nachname, Vorname“.
  */
 
 export interface PersonenName {
@@ -22,6 +23,8 @@ export interface PersonenName {
 }
 
 const ANREDE = /^(?:(herrn?|hr|frau|fr)\s+|(hr|fr)\.\s*)(?=\S)/i;
+/** Ein ganzes Wort, das eine Anrede ist. */
+const NUR_ANREDE = /^(?:herrn?|frau|[hf]r\.?)$/i;
 
 /** Klein geschriebene Zusätze, die den Nachnamen beginnen („von der Heide“). */
 const ZUSAETZE = new Set(
@@ -125,11 +128,11 @@ export function nameTrennen(text: string, nurKomma = false): PersonenName & { ge
   // Mehrere Zeilen in einer Zelle sind meist mehrere Personen
   if (/[\r\n]/.test(text.trim()) || (nurKomma && !text.includes(','))) return ganz;
 
-  let anrede = '';
+  const anreden: string[] = [];
   const ohneAnrede = (t: string) => {
     const treffer = ANREDE.exec(`${t} `);
     if (!treffer || !t.slice(treffer[0].length)) return t;
-    anrede = /^f/i.test(t) ? 'Frau' : 'Herr';
+    anreden.push(/^f/i.test(t) ? 'Frau' : 'Herr');
     return t.slice(treffer[0].length);
   };
   const teile = titelOrdnen(text)
@@ -137,21 +140,30 @@ export function nameTrennen(text: string, nurKomma = false): PersonenName & { ge
     .map((t) => ohneAnrede(t.trim()))
     .filter(Boolean);
   // „Klein, Frau“ – hinter dem Komma nur die Anrede
-  const nurAnrede = teile.slice(1).findIndex((t) => /^(?:herrn?|frau)$/i.test(t)) + 1;
-  if (nurAnrede > 0) anrede = /^f/i.test(teile.splice(nurAnrede, 1)[0]) ? 'Frau' : 'Herr';
+  const nurAnrede = teile.slice(1).findIndex((t) => NUR_ANREDE.test(t)) + 1;
+  if (nurAnrede > 0) anreden.push(/^f/i.test(teile.splice(nurAnrede, 1)[0]) ? 'Frau' : 'Herr');
 
   const vorn = inWorte(teile[0] ?? '');
   const titel = titelVorn(vorn);
+  // „Dr. Kern, Dr. Lenz“ – ein Titel vor jedem Namen: zwei Personen
+  let jeTitel = titel.length > 0;
   titel.push(...titelHinten(vorn));
   const hinterKomma: string[][] = [];
   for (const teil of teile.slice(1)) {
     const worte = inWorte(teil);
-    titel.push(...titelVorn(worte));
+    const davor = titelVorn(worte);
+    titel.push(...davor);
     titel.push(...titelHinten(worte));
-    if (worte.length > 0) hinterKomma.push(worte);
+    if (worte.length === 0) continue;
+    hinterKomma.push(worte);
+    jeTitel &&= davor.length > 0;
   }
   if (vorn.length === 0 || vorn.length > 5 || hinterKomma.length > 1) return ganz;
-  if (keinName([...vorn, ...hinterKomma.flat()])) return ganz;
+  const alle = [...vorn, ...hinterKomma.flat()];
+  if (keinName(alle)) return ganz;
+  // Zwei Personen in einer Zelle: „Herr Kern, Frau Lenz“, „Herr Kern Frau Lenz“
+  if (anreden.length > 1 || alle.some((w) => NUR_ANREDE.test(w)) || (jeTitel && hinterKomma.length > 0)) return ganz;
+  const anrede = anreden[0] ?? '';
   const fertig = (vorname: string[], nachname: string[]) => ({
     anrede,
     vorname: [...titel, ...vorname].join(' '),
@@ -223,6 +235,21 @@ function kuerztAb(kurz: string, lang: string): boolean {
   return teile.length <= voll.length && teile.every((t, i) => t === voll[i] || (t.length === 1 && voll[i].startsWith(t)));
 }
 
+/**
+ * Nennt die Liste eine Person nur mit ihrem Nachnamen – auch mit Titel oder
+ * abgekürztem Vornamen? Verglichen wird der ganze Name der Zeile vom Ende her:
+ * „Müller Lüdenscheidt“ ist für sich nicht als Doppelname zu erkennen und kommt
+ * getrennt an, bei der bekannten Eva Müller Lüdenscheidt ist es klar.
+ */
+function nurNachname(bisher: PersonenName, zeile: PersonenName): boolean {
+  const worte = (text: string) => inWorte(knapp(ohneTitel(text)));
+  const name = worte(`${zeile.vorname} ${zeile.nachname}`);
+  const nachname = worte(bisher.nachname);
+  const davor = name.length - nachname.length;
+  if (davor < 0 || nachname.some((w, i) => w !== name[davor + i])) return false;
+  return kuerztAb(name.slice(0, davor).join(' '), ohneTitel(bisher.vorname));
+}
+
 /** Hinweis der Vorschau, wenn eine vorhandene Person danach anders heißt – sonst leer. */
 export function nameAendertSich(
   bisher: Pick<PersonenName, 'vorname' | 'nachname'>,
@@ -263,8 +290,7 @@ export function nameAbgleichen(
   }
   // „Klein Sabine“ ohne Komma: Bei der bekannten Sabine Klein ist klar, was der Nachname ist
   if (zeile.vorname && namenSchluessel(zeile.nachname, zeile.vorname) === schluessel) return bleibt;
-  const gleicherNachname = knapp(ohneTitel(zeile.nachname)) === knapp(ohneTitel(bisher.nachname));
-  if (gleicherNachname && kuerztAb(rufname, ohneTitel(bisher.vorname))) return bleibt;
+  if (nurNachname(bisher, zeile)) return bleibt;
   const worte = inWorte(zeile.nachname);
   if (!zeile.getrennt && bisher.vorname.trim() && (worte.length > 1 || keinName(worte))) {
     return {
