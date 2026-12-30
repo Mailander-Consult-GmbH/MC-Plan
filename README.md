@@ -925,9 +925,14 @@ eigenen, zunächst zugeklappten Zeile **Abgebrochen**.
 
 **Mehrfachauswahl:** Über die Kästchen-Spalte lassen sich Planläufe wählen – Planpaket, *Ohne
 Planpaket*, Verzeichnis und Kopfzeile wählen ihren Inhalt, abgebrochene Läufe sind nicht wählbar.
-Die Aktionsleiste bietet **Schritte erledigen …** (Ist-Datum, erledigt oder übersprungen, je Lauf
+Die Aktionsleiste nennt die Zahl der gewählten Zeilen („5 Einträge ausgewählt“ – wie in der
+Planliste; mitlaufende Pläne eines Verzeichnisses zählen mit) und
+bietet **Schritte erledigen …** (Ist-Datum – höchstens heute, ein späteres sperrt den Hauptknopf –,
+erledigt oder übersprungen, je Lauf
 die anstehenden Schritte; gleichnamige Schritte lassen sich gemeinsam beantworten und mit einer
-Nachweis-Nr. versehen; eine Vorschau nennt Rücksprünge und Abschlüsse, danach folgen das Ergebnis
+Nachweis-Nr. versehen; eine Vorschau nennt Rücksprünge und Abschlüsse, und der Hauptknopf nennt die
+Zahl der Schritte, die wirklich erledigt werden – ohne die, die ausgelassen werden, etwa weil die
+Nachweis-Nr. fehlt (würde keiner erledigt, ist er gesperrt); danach folgen das Ergebnis
 und auf Wunsch **E-Mail senden** – denselben Dialog gibt es für gewählte Schritte unter
 *Fristen & Erinnerungen*), **Erinnern …** (eine E-Mail je Person mit all ihren Schritten – Kontakte gleicher E-Mail-Adresse
 gelten als eine Person –
@@ -1386,7 +1391,11 @@ Der Zustand steht weder in der Adresse noch im Bestand
   Schritten. Jeder anstehende Schritt – in parallelen Zweigen also mehrere zugleich – bietet die
   Aktionen.
 * **Ist-Termine** dokumentieren die Erledigung; Schritte lassen sich auch **überspringen**. Ein Ist
-  vor dem Eingang wird angezeigt und verlangt beim gesammelten Erledigen eine Bestätigung. Mit dem
+  vor dem Eingang wird angezeigt und verlangt beim gesammelten Erledigen eine Bestätigung. Ein Ist
+  nach heute wird nicht angenommen („Das Ist-Datum darf nicht in der Zukunft liegen.“) – weder
+  am Erledigt-Haken noch im Feld *Ist* im Planlauf, in *Schritte erledigen …* oder in *Schritt
+  anpassen* (Feld **Ist-Termin** eines erledigten Schritts, „Tag der Erledigung – höchstens
+  heute“). Mit dem
   Abschluss hält der Schritt die zuständige Person fest. Die folgenden Schritte werden automatisch
   aktiv, der Lauf schließt sich, wenn alle Schritte des Verlaufs erledigt sind.
 * Nach dem Erledigen oder Überspringen zeigt **E-Mail senden** die E-Mails, die die
@@ -1672,15 +1681,16 @@ Auswahl und Stelle (siehe [Planläufe](#planläufe-soll-ist-termine), *Zurück*)
   Schritte liegen alle bei Ihnen – an sich selbst wird nicht erinnert.“ – der Hinweis zu mehreren
   Projekten geht vor). **Schritte erledigen …** erledigt die gewählten Schritte in einem Zug – im
   selben Dialog wie im Reiter *Planläufe* eines Projekts (siehe
-  [Planläufe im Projekt](#planläufe-im-projekt), *Mehrfachauswahl*): ein Ist-Datum für alle, erledigt
+  [Planläufe im Projekt](#planläufe-im-projekt), *Mehrfachauswahl*): ein Ist-Datum für alle (höchstens heute), erledigt
   oder übersprungen, gleichnamige Schritte gemeinsam beantworten (etwa sechsmal „Formale Prüfung“
   mit einer Antwort) und mit einer Nachweis-Nr. versehen, Vorschau der Rücksprünge und Abschlüsse,
   danach das Ergebnis und auf Wunsch **E-Mail senden**. Der Dialog führt hier genau die gewählten
   Schritte („6 Planläufe · 6 gewählte Schritte“): Was in einem Planlauf parallel dazu ansteht, aber
   nicht gewählt ist, bleibt offen – der Kopf des Planlaufs sagt es („1 von 4 parallelen Schritten
   gewählt“). Es geht nur für Schritte eines Projekts, denn auf das Erledigen kann *E-Mail senden*
-  folgen, und eine E-Mail umfasst genau ein Projekt. Ist etwas erledigt, ist die Auswahl
-  aufgehoben; wurde alles ausgelassen (etwa ohne Nachweis-Nr.), bleibt sie stehen.
+  folgen, und eine E-Mail umfasst genau ein Projekt. Der Hauptknopf nennt die Zahl der Schritte,
+  die wirklich erledigt werden; würde keiner erledigt (etwa ohne Nachweis-Nr.), ist er gesperrt.
+  Ist etwas erledigt, ist die Auswahl aufgehoben.
   **Soll vorgeben …** setzt für alle
   gewählten Schritte ein Soll von Hand (Dialog *Soll vorgeben*: **Soll-Termin** – „Gilt für alle
   gewählten Schritte und überschreibt dort die Fristenrechnung – keine Abweichung vom Workflow.“ –
