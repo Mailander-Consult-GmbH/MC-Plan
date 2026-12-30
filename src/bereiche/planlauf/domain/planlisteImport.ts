@@ -27,6 +27,13 @@
  * Nennt die Datei eine Codierung mehrfach, gilt die Zeile mit dem höchsten
  * Index (`hoechsterIndex`); lassen sich die Indizes nicht vergleichen, die
  * erste.
+ *
+ * Zwischenüberschriften, Summen- und Fußzeilen einer Planerliste erkennt
+ * `auffaelligWenigAngaben` an der Zahl ihrer gefüllten Zellen – in zwei
+ * Stufen: Die Vorschau wählt eine Zeile der Stufe `keinPlan` nicht vor (sie
+ * bleibt wählbar); eine Zeile, die genau Plancodierung und Titel nennt
+ * (`nurNummerUndTitel`), ist der Form nach ein Plan – sie bleibt vorgewählt
+ * und trägt nur einen Hinweis.
  */
 import { codierungGeprueft, codierungSchluessel } from './plancodierung';
 import {
@@ -87,6 +94,65 @@ export function hoechsterIndex(indizes: readonly string[]): number | null {
     if ((indexVergleich(indizes[i], indizes[hoechster]) ?? 0) > 0) hoechster = i;
   }
   return hoechster;
+}
+
+/** Was die Erkennung auffällig leerer Zeilen von einer Zeile der Datei braucht. */
+export interface ZeilenUmfang {
+  /** Gefüllte Zellen der Zeile – alle Spalten der Datei, auch die keinem Feld zugeordneten. */
+  angaben: number;
+  /** Die Spalte „Art“ nennt eine bekannte Art (Plan, Planpaket, Planverzeichnis). */
+  artGenannt: boolean;
+  /** Die Zellen der Spalten „Plancodierung / Name“ und „Titel“ sind beide gefüllt. */
+  nummerUndTitel: boolean;
+}
+
+/**
+ * Wie eine Zeile mit auffällig wenig Angaben einzuordnen ist:
+ * - `keinPlan` – vermutlich eine Zwischenüberschrift, Summen- oder Fußzeile.
+ *   Die Vorschau wählt sie nicht vor.
+ * - `nurNummerUndTitel` – sie nennt genau Plancodierung und Titel, ist der Form
+ *   nach also ein Plan (etwa ein angekündigter). Die Vorschau lässt sie
+ *   vorgewählt und gibt nur einen Hinweis: Ein still fehlender Plan wiegt
+ *   schwerer als eine angelegte Summenzeile.
+ */
+export type WenigAngaben = 'keinPlan' | 'nurNummerUndTitel';
+
+/**
+ * Zeilen mit auffällig wenig Angaben – je Zeile der Datei (ohne die Zeilen, die
+ * weder Codierung noch Titel haben) ihre Stufe (`WenigAngaben`) oder `null`,
+ * wenn sie nicht auffällt.
+ *
+ * Gezählt werden die gefüllten Zellen der Zeile; verglichen wird mit dem, was
+ * die Datei sonst führt – was als Text in der Zelle steht, zählt nicht (geraten
+ * wird nicht, und gegen ein Schema geprüft wird eine Codierung nicht):
+ * - Eine Zeile mit **einer** Angabe fällt auf, wenn mindestens die Hälfte der
+ *   Zeilen mehr als eine hat. Eine Liste, die nur Titel führt (oder fast nur),
+ *   hat also keine auffällige Zeile. Stufe `keinPlan` – auch eine einzelne
+ *   Codierung ohne Titel: Sie ist von einer Überschrift in der Spalte der
+ *   Plan-Nr. nicht zu unterscheiden.
+ * - Eine Zeile mit **zwei** Angaben fällt auf, wenn dazu von den Zeilen mit
+ *   mehr als einer Angabe mindestens die Hälfte vier oder mehr hat – zwei sind
+ *   dann höchstens halb so viele wie üblich; in einer Liste mit zwei oder drei
+ *   Spalten fällt eine solche Zeile nicht auf. Sind die zwei Angaben genau
+ *   Plancodierung und Titel, ist die Stufe `nurNummerUndTitel` (das trifft den
+ *   angekündigten Plan wie „Summe · 3 Pläne“ in diesen beiden Spalten), bei
+ *   jeder anderen Kombination `keinPlan`.
+ * Ab drei Angaben fällt keine Zeile auf, ebenso keine, deren Spalte „Art“ eine
+ * bekannte Art nennt – sie ist ausdrücklich ein Eintrag (ein Planpaket hat von
+ * sich aus kaum Angaben).
+ */
+export function auffaelligWenigAngaben(zeilen: readonly ZeilenUmfang[]): (WenigAngaben | null)[] {
+  const eine = zeilen.filter((z) => z.angaben <= 1).length;
+  const mehr = zeilen.filter((z) => z.angaben > 1);
+  const eineFaelltAuf = eine <= mehr.length;
+  const voll = mehr.filter((z) => z.angaben >= 4).length;
+  const zweiFallenAuf = eineFaelltAuf && voll >= mehr.length - voll;
+  return zeilen.map((z) => {
+    if (z.artGenannt) return null;
+    if (z.angaben <= 1) return eineFaelltAuf ? 'keinPlan' : null;
+    if (z.angaben !== 2 || !zweiFallenAuf) return null;
+    return z.nummerUndTitel ? 'nurNummerUndTitel' : 'keinPlan';
+  });
 }
 
 /** Stand einer Zeile gegenüber dem Bestand (siehe Kopf der Datei). */
