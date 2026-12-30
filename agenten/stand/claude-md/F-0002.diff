@@ -1,0 +1,69 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -769,7 +769,19 @@
+     eingetragen, `rueckmeldungsVorlageInWorkflows`). Eine **neue mitgelieferte E-Mail-Vorlage**
+     kommt in `standardVorlagen` und in die Liste von `vorlagenFassung13` (`store/storage.ts`) und
+     braucht eine neue `DATEN_VERSION` – nicht `STAMMDATEN_VERSION`; ergänzt wird sie nur, wenn sie
+-    fehlt und kein Löschvermerk `emailVorlage` sie nennt, die Regeln vorhandener Workflows bleiben.
++    fehlt und kein Löschvermerk `emailVorlage` sie nennt, die Regeln vorhandener Workflows bleiben
++    (zuletzt Fassung 23: die „Sammelmahnung“, `sammelMahnungVorlage`, Kennung
++    `mail-sammelmahnung`). Welche Vorlage eine Erinnerung vorwählt, sagen `vorlageVorschlagen` (ein
++    Schritt: die erste Vorlage des Anlasses – Erinnerung bzw. Mahnung –, die keine Sammelvorlage
++    ist) und `sammelVorlageVorschlagen` (mehrere Schritte, „Erinnern …“: die „Sammelmahnung“, wenn
++    alle Schritte der aufgeführten Personen überfällig sind, sonst – auch gemischt und wenn sie
++    gelöscht ist – die „Sammelerinnerung“), beide in `domain/email.ts`; eine Sammelvorlage erkennen
++    sie am Platzhalter `{{liste}}` (`istSammelVorlage`) und am Anlass, nicht an der Kennung.
++    `vorlageFuerVorschlag` („E-Mail senden“) nimmt für mehrere Schritte die erste Sammelvorlage, die
++    keine Mahnung ist. „Erinnern …“ (`SammelErinnern`) bietet die Vorlagen der Anlässe Erinnerung
++    und Mahnung an (gibt es keine, alle), zählt in der Kopfzeile die Schritte der aufgeführten
++    Personen und sagt es, wenn die gewählte Vorlage keine Sammelvorlage ist und eine Person mehrere
++    Schritte hat; „Versandmail …“ bietet weiter alle an.
+     Die mitgelieferten Vorlagen enden **ohne Grußformel und ohne `{{absender}}`** (Outlook hängt
+     die Signatur an); ein **geänderter Text** einer mitgelieferten Vorlage braucht eine neue
+     `DATEN_VERSION` und den bisherigen Text in einer Liste wie `VORLAGENTEXTE_BIS_FASSUNG19` bzw.
+@@ -791,13 +803,20 @@
+     liefert allein `ausloeserVon` (`domain/email.ts`, über `Verlauf.vorgaenger`; von mehreren
+     gleich weit zurück die, deren gewählte Antwort laut `nachfolger` zu dem Schritt führt – nach
+     einem parallelen Block nicht die im anderen Zweig zuletzt erledigte). E-Mails gehen
+-    nur per mailto an Outlook („In Outlook öffnen“, `mailLinks`; zu lang: „Text kopieren“) – keine
++    nur per mailto an Outlook („In Outlook öffnen“, `mailLinks`) – keine
+     Verknüpfung zu Outlook im Web, kein formatierter Text in der Zwischenablage, keine .eml; nicht
+     wieder einführen, ohne dass es verlangt wird (`Erinnerung.weg` `web` steht nur noch in
+-    Einträgen früherer Fassungen). An Outlook geht nur eine E-Mail-Adresse: Was im Feld
++    Einträgen früherer Fassungen). Ist die Verknüpfung zu lang (`zuLang`: über `MAILTO_GRENZE`),
++    heißt der Knopf „In Outlook öffnen und Text kopieren“: Outlook öffnet nur mit Empfänger und
++    Betreff (`mailtoOhneText` aus `mailLinks`), und der Text – nur er, als reiner Text – liegt in
++    der Zwischenablage (`textKopierenUndOeffnen` in `components/EmailDialog.tsx`: erst kopieren,
++    dann öffnen; schlägt das Kopieren fehl, wird nichts geöffnet und nichts vermerkt). Der
++    `EmailDialog` bleibt danach offen, weil der Text noch einzufügen ist. „Text kopieren“ –
++    Empfänger, Betreff und Text als ein Block – bleibt nur, wenn schon Empfänger und Betreff zu
++    lang sind (`mailtoOhneText` ist `null`). An Outlook geht nur eine E-Mail-Adresse: Was im Feld
+     „Empfänger“ bzw. beim Kontakt als Adresse gilt, sagt allein `empfaengerAdressen`
+-    (`domain/email.ts`; mehrere mit „;“ oder „,“) – sonst sind „In Outlook öffnen“ und „Text
+-    kopieren“ gesperrt, im `EmailDialog` wie in den Zeilen von `SammelErinnern`, bei einer kurzen
++    (`domain/email.ts`; mehrere mit „;“ oder „,“) – sonst ist der Knopf auf jedem dieser Wege
++    gesperrt, im `EmailDialog` wie in den Zeilen von `SammelErinnern`, bei einer kurzen
+     wie bei einer zu langen E-Mail. Den Grund nennt der Tooltip des Knopfs; im `EmailDialog` zeigt
+     dazu `aria-describedby` auf die Hinweise im Dialog, in `SammelErinnern` sagt es die Zeile
+     („keine E-Mail-Adresse“ bzw. „… – keine gültige E-Mail-Adresse“). Jede
+@@ -805,7 +824,8 @@
+     Terminnachweis und in der Chronik und lassen sich nicht löschen) – **dieselbe E-Mail in einem
+     geöffneten Dialog nur einmal** (`useVermerkt` in `components/EmailDialog.tsx`: in
+     `SammelErinnern` je Person und Vorlage, im `EmailDialog` je Vorlage, Empfänger und Betreff).
+-    Danach heißt der Knopf „Erneut öffnen“ bzw. „Erneut kopieren“ und öffnet bzw. kopiert ohne
++    Danach heißt der Knopf „Erneut öffnen“, „Erneut öffnen und kopieren“ bzw. „Erneut kopieren“
++    und öffnet bzw. kopiert ohne
+     neuen Vermerk, und der Weg hinaus heißt „Fertig“ statt „Abbrechen“; eine andere Vorlage, ein
+     anderer Empfänger und ein neu geöffneter Dialog vermerken neu – der Store hängt jeden Vermerk
+     an und entdoppelt nicht. Solange „ORDNERNAME EINFÜGEN“ (Vorlage „Versand“) im Text steht,
+@@ -897,7 +917,8 @@
+     nachgerechnet –, `vorlageFreigabeFassung21` und `ohneProjektstatus` – ein Projekt des
+     Planlaufmanagements hat keinen Status mehr, ein erledigtes archiviert man; die Umstellung
+     selbst archiviert nichts; die Projektsteuerung behält ihren; Fassung 22: `ohnePruefberichte` –
+-    Prüfberichte werden nicht gespeichert),
++    Prüfberichte werden nicht gespeichert; Fassung 23: die E-Mail-Vorlage „Sammelmahnung“ über
++    `vorlagenFassung13`),
+     `store/katalogUmstellung.ts` die Umstellung eines Bestands auf den Funktionskatalog
+     (`funktionenAufKatalogUmstellen`, aus `stammdatenAktualisieren`): benennt Funktionen und alle
+     Stellen um, die eine Funktion nur beim Namen nennen (Schritte, E-Mail-Regeln und

@@ -50,7 +50,7 @@
       "iteration": 1,
       "tester": "fach",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Sammel-Erinnerung an Säumige: Der vorgewählte Text bittet um Rückmeldung „bis zu den genannten Terminen“, obwohl alle Termine verstrichen sind",
       "ansicht": "Fristen & Erinnerungen – Dialog „Erinnern“ (Auswahl mehrerer Schritte)",
       "art": "fehler",
@@ -102,8 +102,57 @@
         "nachbesserungen": 0,
         "zusammen": [
           "F-0005"
-        ]
-      }
+        ],
+        "zusammenfassung": "Der Dialog „Erinnern“ für mehrere Schritte zählt richtig („1 anstehender Schritt“, gezählt nur die Schritte der aufgeführten Personen), bietet nur noch Vorlagen für Erinnerung und Mahnung an und weist darauf hin, wenn die gewählte Vorlage nur einen Schritt nennt. Sind alle Schritte überfällig, ist die neue mitgelieferte Vorlage „Sammelmahnung“ vorgewählt, sonst wie bisher die Sammelerinnerung. Ist eine E-Mail für die Verknüpfung zu lang, öffnet Outlook trotzdem – mit Empfänger und Betreff –, und nur der Text liegt in der Zwischenablage („In Outlook öffnen und Text kopieren“), in „Erinnern“, „Versandmail“ und im Dialog einer einzelnen E-Mail.",
+        "commits": [
+          "2bb584e045041f7a6c5c1777695660c5222cb42e",
+          "24e9e180bfed90dd89a849348f9ff1df397812dd",
+          "698af6c8fed7ec84cd3f1f563bc08fca84cd2a82",
+          "0fa4d6be8717a96bed42bd9817f60d5c9351f182"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/SammelErinnern.tsx",
+          "src/bereiche/planlauf/components/EmailDialog.tsx",
+          "src/bereiche/planlauf/domain/email.ts",
+          "src/bereiche/planlauf/domain/mailRegeln.ts",
+          "src/bereiche/planlauf/domain/seed.ts",
+          "src/bereiche/planlauf/domain/types.ts",
+          "src/bereiche/planlauf/store/storage.ts"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Nicht prüfbar bzw. nicht geprüft: (1) Outlook selbst ließ sich nicht öffnen – geprüft sind die erzeugte Verknüpfung und die Zwischenablage, nicht, was Outlook unter Windows daraus macht (ob es bei „mailto:a%40x.de%3B%20b%40y.de?subject=…“ ohne body beide Adressen und den Betreff setzt, verhält sich wie bei der kurzen Verknüpfung, die es schon gab). (2) Nur Chromium (Playwright); Firefox und Safari nicht. Das Öffnen folgt auf ein await – in Chromium hält die Nutzeraktivierung, andere Browser sind nicht erprobt. (3) Fassung 19 und älter nur an abgeleiteten Proben (die flache Historie enthält keinen echten Bestand davor). Bewusste Entscheidungen, auf die der Gutachter achten möge: (a) Schlägt das Kopieren fehl, wird auch Outlook nicht geöffnet (Entscheidung des Auftrags: „bleibt es beim heutigen …“) – der Text steht unter „Text ansehen“ bzw. im Feld „Nachricht“ zum Markieren. (b) Der Einzeldialog bleibt nach „In Outlook öffnen und Text kopieren“ offen (der Text ist noch einzufügen, „Erneut öffnen und kopieren“ geht ohne zweiten Vermerk); bei einer kurzen E-Mail schließt er wie bisher. (c) Der Hinweis im Einzeldialog zur Länge steht auch, solange der Knopf mangels Adresse gesperrt ist (dort trägt man die Adresse im Dialog ein); im Sammeldialog entfällt die Zeile zur Länge dann. (d) „Erinnern“ bietet eigene Vorlagen mit Anlass „Allgemein“, „Übergabe / Versand“ oder „Freigabe erteilt“ nicht mehr an (Auftrag Teil A); gibt es gar keine Vorlage der Anlässe Erinnerung/Mahnung, bietet es alle an und wählt wie bisher die erste. (e) vorlageVorschlagen bevorzugt jetzt allgemein die Vorlage, die keine Sammelvorlage ist: Wer die Reihenfolge so hatte, dass eine eigene Vorlage mit {{liste}} als erste ihres Anlasses stand, bekommt im Einzeldialog nun die erste ohne {{liste}} vorgewählt. (f) Die Vorwahl im Sammeldialog hängt an Anlass und {{liste}}, nicht an der Kennung: Eine eigene Sammelvorlage mit Anlass Mahnung, die in der Liste vor der mitgelieferten steht, wird bei „alles überfällig“ vorgewählt. (g) Eine eigene Vorlage namens „Sammelmahnung“ bleibt, die mitgelieferte kommt dazu – dann stehen zwei gleichen Namens in der Liste (ergänzt wird nach Kennung, wie bisher bei „Versand“). (h) Bei genau einem überfälligen Schritt wählt „Erinnern …“ die Sammelmahnung vor; ihr Text steht in der Mehrzahl („folgende Prozessschritte“, „(1)“) wie die Sammelerinnerung. (i) Der Zweig „mehrere Schritte“ der Vorwahl im EmailDialog ist praktisch nicht zu erreichen: Mehrere Schritte kommen nur aus „E-Mail senden“, und dort gibt vorlageFuerVorschlag stets eine Vorlage vor. (j) Die Kopfzeile von „Versandmail“ zählt unverändert alle Pläne am Versandschritt (nicht Teil des Befunds). (k) Die Zwischenablage wird überschrieben – was vorher darin lag, ist weg; das sagt der Hinweis nicht eigens.",
+        "geliefertAm": "2026-12-30T13:28:55.903Z",
+        "zusammengefuehrt": "1e7ec5b",
+        "claudeMd": "agenten/stand/claude-md/F-0002.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.9,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer mehrere überfällige Schritte auswählt und „Erinnern …“ öffnet, bekommt jetzt die neue Vorlage „Sammelmahnung“ vorgeschlagen: Sie nennt alle Schritte der Person und bittet nicht mehr um Rückmeldung zu verstrichenen Terminen; der Dialog zählt richtig, bietet nur noch Erinnerungen und Mahnungen an, und eine zu lange E-Mail öffnet Outlook trotzdem mit Empfänger und Betreff – der Text liegt zum Einfügen in der Zwischenablage. Geprüft habe ich vor allem die Umstellung gespeicherter Daten: Echte Bestände der Fassungen 18, 20, 21 und 22 mit eigenen, geänderten und gelöschten Vorlagen bekommen genau diese eine Vorlage dazu, sonst ändert sich nichts, die Sicherheitskopie entsteht, und eine gelöschte Sammelmahnung kommt nicht von selbst zurück; dazu alle Wege der E-Mail in hell, dunkel, bei 400 px und mit eingeklappter Leiste. Gestört hat mich nur Kleines: Eigene Vorlagen mit einem anderen Anlass (etwa „Allgemein“) fehlen jetzt im Dialog „Erinnern …“, ohne dass die Oberfläche sagt, warum. Outlook selbst konnte ich nicht öffnen – geprüft sind die erzeugte Verknüpfung und der Inhalt der Zwischenablage.",
+        "kriterien": {
+          "nutzen": 1.8,
+          "umsetzung": 1.8,
+          "bedienung": 2,
+          "regeltreue": 1.8
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T13:57:52.390Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0002-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0002-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T13:58:34.926Z"
     },
     {
       "id": "F-0003",
@@ -308,7 +357,7 @@
       "iteration": 1,
       "tester": "fach",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Ab etwa acht Schritten je Person bleibt statt „In Outlook öffnen“ nur „Text kopieren“ – Empfänger, Betreff und Text landen als ein Block in der Zwischenablage",
       "ansicht": "Fristen & Erinnerungen – Dialog „Erinnern“ (Auswahl mehrerer Schritte)",
       "art": "bedienung",
@@ -348,7 +397,8 @@
         "grund": "Runde 3, im schweren Paket mit F-0002 (derselbe Dialog): Ist die E-Mail für die Verknüpfung zu lang, öffnet Outlook trotzdem mit Empfänger und Betreff, der Text liegt in der Zwischenablage.",
         "am": "2026-12-30T11:44:21.035Z"
       },
-      "mitPaket": "F-0002"
+      "mitPaket": "F-0002",
+      "abgeschlossenAm": "2026-12-30T13:58:34.926Z"
     },
     {
       "id": "F-0006",
@@ -639,7 +689,7 @@
       "iteration": 1,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Projektnummer, die es im Planlaufmanagement schon gibt, wird ohne Hinweis ein zweites Mal vergeben",
       "ansicht": "Projekte · Dialog „Neues Projekt“",
       "art": "bedienung",
@@ -676,7 +726,8 @@
         "was": "umsetzen",
         "grund": "Runde 3, Paket „Dialoge und Fenstertitel“: Hinweis, wenn eine Projektnummer im Planlaufmanagement schon vergeben ist.",
         "am": "2026-12-30T11:44:21.100Z"
-      }
+      },
+      "mitPaket": "F-0017"
     },
     {
       "id": "F-0011",
@@ -1019,7 +1070,7 @@
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Dialoge mit mehreren Eingabefeldern schließen beim Klick daneben – die Eingaben sind ohne Rückfrage weg",
       "ansicht": "Planlauf („Schritt anpassen“), Projekte („Neues Projekt“), Funktionen („Neue Funktion“), Planliste („Neues Planpaket“)",
       "art": "bedienung",
@@ -1065,6 +1116,17 @@
         "was": "umsetzen",
         "grund": "Runde 3, Paket „Dialoge und Fenstertitel“: Dialoge mit mehreren Eingabefeldern schließen nicht mehr durch einen Klick daneben.",
         "am": "2026-12-30T11:44:21.067Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0017",
+        "iteration": 3,
+        "begonnenAm": "2026-12-30T13:58:34.971Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0010",
+          "F-0018"
+        ]
       }
     },
     {
@@ -1072,7 +1134,7 @@
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Der Fenstertitel lautet überall nur „KaPlan“ – Tabs, Verlauf und Lesezeichen sind nicht zu unterscheiden",
       "ansicht": "Alle Seiten (Titel des Browserfensters bzw. der Registerkarte)",
       "art": "bedienung",
@@ -1108,7 +1170,8 @@
         "was": "umsetzen",
         "grund": "Runde 3, Paket „Dialoge und Fenstertitel“: Der Fenstertitel nennt Projekt bzw. Planlauf.",
         "am": "2026-12-30T11:44:21.134Z"
-      }
+      },
+      "mitPaket": "F-0017"
     },
     {
       "id": "F-0019",
