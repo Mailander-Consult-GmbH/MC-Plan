@@ -11,8 +11,10 @@
  * Trägt ein Kürzel mehrere Funktionen, gilt keine davon (`kuerzelMehrdeutig`).
  * Für eine neue Funktion, die kein Workflow nennt, schlägt `aehnlicheFunktionen`
  * vorhandene vor („meinten Sie …?“) – gewählt wird in der Vorschau je Zeile.
+ * Nur dort zählt auch ein Gewerk, das irgendwo im Text steht („Planer LST“).
  */
 import { funktionenVergleich, kuerzelOhneGewerk, synonymVon, umbenannt } from '../../../gemeinsam/funktionskatalog';
+import { gewerkImText } from './gewerkNamen';
 import { funktionsName, type Role } from './types';
 
 /** Wie eine Funktion erkannt wurde. */
@@ -153,22 +155,30 @@ function abstand(a: string, b: string): number {
 }
 
 /**
- * Vorhandene Funktionen, die ein Text vermutlich meint – Vorschläge für eine
- * Zeile, die sonst eine neue Funktion anlegte („meinten Sie …?“). Gewertet
- * werden das Kürzel (auch das der Spalte „Kürzel“), eine gleichbedeutende
- * Bezeichnung, enthaltene Wörter und Tippfehler; Funktionen im Gewerk der
- * Zeile (ohne Gewerk: übergreifende) und solche, die ein Workflow nennt
- * (`genannt`, klein geschrieben), stehen vorn. Höchstens `anzahl`, die besten
- * zuerst.
+ * Was für die Vorschläge zählt: Nennt die Zeile kein Gewerk, das im Text
+ * genannte („Planer LST“ → „Planer“ im Gewerk LST) – sonst schlüge der Import
+ * dieselbe Bezeichnung im alphabetisch ersten Gewerk vor. Steht in der Zelle
+ * „Gewerk“ der ausgeschriebene Name („Oberleitung“), ist dieses Gewerk gemeint.
  */
-export function aehnlicheFunktionen(
+function gemeint(rollen: readonly Role[], text: string, gewerk: string | null): { text: string; gewerk: string | null } {
+  const gewerke = [...new Set(rollen.flatMap((r) => (r.gewerk ? [r.gewerk] : [])))];
+  if (gewerk === null) {
+    const imText = gewerkImText(text, gewerke);
+    return imText?.rest ? { text: imText.rest, gewerk: imText.gewerk } : { text, gewerk };
+  }
+  if (gewerke.includes(gewerk)) return { text, gewerk };
+  const inZelle = gewerkImText(gewerk, gewerke);
+  return { text, gewerk: inZelle && !inZelle.rest ? inZelle.gewerk : gewerk };
+}
+
+/** Die Funktionen mit ihren Punkten, beste zuerst – siehe `aehnlicheFunktionen`; `text` und `gewerk` aus `gemeint`. */
+function bewerten(
   rollen: readonly Role[],
   text: string,
   gewerk: string | null,
   kuerzel: string,
   genannt: ReadonlySet<string>,
-  anzahl = 5,
-): Role[] {
+): { r: Role; punkte: number }[] {
   const t = vergleichstext(ohneZeichen(text));
   if (!t) return [];
   const woerter = t.split(' ').filter((w) => w.length >= 5);
@@ -197,7 +207,53 @@ export function aehnlicheFunktionen(
   const vergleich = funktionenVergleich();
   return bewertet
     .filter((b) => b.punkte >= 3)
-    .sort((a, b) => b.punkte - a.punkte || vergleich(a.r, b.r))
+    .sort((a, b) => b.punkte - a.punkte || vergleich(a.r, b.r));
+}
+
+/**
+ * Vorhandene Funktionen, die ein Text vermutlich meint – Vorschläge für eine
+ * Zeile, die sonst eine neue Funktion anlegte („meinten Sie …?“). Gewertet
+ * werden das Kürzel (auch das der Spalte „Kürzel“), eine gleichbedeutende
+ * Bezeichnung, enthaltene Wörter und Tippfehler; Funktionen im Gewerk der
+ * Zeile – ohne Gewerk der Zeile in dem, das der Text nennt (`gemeint`), sonst
+ * übergreifende – und solche, die ein Workflow nennt (`genannt`, klein
+ * geschrieben), stehen vorn. Höchstens `anzahl`, die besten zuerst.
+ */
+export function aehnlicheFunktionen(
+  rollen: readonly Role[],
+  text: string,
+  gewerk: string | null,
+  kuerzel: string,
+  genannt: ReadonlySet<string>,
+  anzahl = 5,
+): Role[] {
+  const m = gemeint(rollen, text, gewerk);
+  return bewerten(rollen, m.text, m.gewerk, kuerzel, genannt)
     .slice(0, anzahl)
     .map((b) => b.r);
+}
+
+/**
+ * „meinten Sie …?“ für den Hinweis der Zeile: der beste Vorschlag. Sind die
+ * besten dieselbe Bezeichnung in mehreren Gewerken, weil weder Zeile noch Text
+ * ein Gewerk nennen („Planer“), nur die Bezeichnung – das Gewerk weiß der
+ * Import nicht, und das alphabetisch erste zu nennen führte in die Irre.
+ * Leer ohne Vorschlag.
+ */
+export function vorschlagText(
+  rollen: readonly Role[],
+  text: string,
+  gewerk: string | null,
+  kuerzel: string,
+  genannt: ReadonlySet<string>,
+): string {
+  const m = gemeint(rollen, text, gewerk);
+  const bewertet = bewerten(rollen, m.text, m.gewerk, kuerzel, genannt);
+  if (bewertet.length === 0) return '';
+  const beste = bewertet.filter((b) => b.punkte === bewertet[0].punkte).map((b) => b.r);
+  const [erste] = beste;
+  if (beste.length > 1 && beste.every((r) => gleich(r.name, erste.name)) && !rollen.some((r) => r.gewerk && r.gewerk === m.gewerk)) {
+    return `meinten Sie „${erste.name}“? Bitte das Gewerk in der Spalte „Funktion“ wählen`;
+  }
+  return `meinten Sie „${funktionsName(erste)}“?`;
 }
