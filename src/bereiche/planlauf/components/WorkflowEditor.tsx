@@ -224,6 +224,11 @@ export function WorkflowEditor({
   const dialogRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const hinzuKnopf = useRef<HTMLButtonElement>(null);
+  const uebersichtKnopf = useRef<HTMLButtonElement>(null);
+  /** Der gewählte Schritt mit der Reihenfolge der Karten – dort geht der Tastaturfokus weiter, wenn die Auswahl entfällt. */
+  const letzteKarte = useRef<{ id: ID; folge: ID[] } | null>(null);
+  /** Zuletzt mit Maus oder Finger bedient – ein umgesetzter Fokus rollt die Fläche dann nicht. */
+  const perZeiger = useRef(false);
 
   // „Zurück“ des Browsers und eine geänderte Adresse fragen wie „Schließen“, Neuladen fragt der Browser
   useUngespeichert(geaendert, () => {
@@ -305,6 +310,37 @@ export function WorkflowEditor({
 
   /** Reihenfolge der Karten im Bild (`bildFolge` in domain/workflowGraph.ts). */
   const bildFolge = useMemo(() => bildFolgeVon(gliederung, steps), [gliederung, steps]);
+
+  // Mit den Schrittdetails verschwindet, was darin den Tastaturfokus hatte (Kreuz, Escape, „Entfernen“, Rückgängig);
+  // schmal wird beim Öffnen die Fläche mit der Karte unbedienbar. Verloren geht er dabei nicht: Er steht dann in den
+  // Details des neu gewählten Schritts, ohne Auswahl an dessen Karte – ist der Schritt weg, an der nächsten, sonst der
+  // vorigen – und ohne Schritte an „Schritt hinzufügen“. Hat ihn jemand anderes, bleibt er dort
+  useEffect(() => {
+    // Der gewählte Schritt ist gerade verschwunden – die Auswahl wird noch aufgehoben (siehe oben)
+    if (auswahl && auswahl !== 'uebersicht' && !gewaehlt) return;
+    const vorher = letzteKarte.current;
+    letzteKarte.current = gewaehlt ? { id: gewaehlt.id, folge: bildFolge } : null;
+    const aktiv = document.activeElement;
+    if (aktiv && aktiv !== document.body && !aktiv.closest('[inert]')) return;
+    if (auswahl) {
+      if (!gewaehlt || gewaehlt.id !== vorher?.id) panelRef.current?.focus();
+      return;
+    }
+    const k = vorher ? vorher.folge.indexOf(vorher.id) : -1;
+    const karte = (vorher ? [...vorher.folge.slice(k), ...vorher.folge.slice(0, k).reverse()] : [])
+      .map((id) => dialogRef.current?.querySelector<HTMLElement>(`[data-schritt="${CSS.escape(id)}"]`))
+      .find(Boolean);
+    const ziel = karte ?? (vorher ? hinzuKnopf.current : uebersichtKnopf.current) ?? dialogRef.current;
+    ziel?.focus({ preventScroll: perZeiger.current });
+  }, [auswahl, gewaehlt, bildFolge]);
+
+  // Ein Knopf, der sich mit dem Druck selbst sperrt (Rückgängig am Anfang, „Früher im Ablauf“ ganz oben),
+  // gibt den Fokus an den anderen seiner Gruppe
+  useLayoutEffect(() => {
+    const knopf = document.activeElement;
+    if (!(knopf instanceof HTMLButtonElement) || !knopf.disabled) return;
+    knopf.parentElement?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
+  }, [verlauf]);
 
   /* ---------------------------------------------------------------- */
   /* Bearbeitungen                                                     */
@@ -394,6 +430,7 @@ export function WorkflowEditor({
 
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
+      perZeiger.current = false;
       if (e.key === 'Escape') {
         // Eine offene Funktionsauswahl schließt Escape selbst (FunktionsAuswahl) – nicht den Editor
         if (e.target instanceof Element && e.target.closest('[role="combobox"][aria-expanded="true"]')) return;
@@ -465,13 +502,16 @@ export function WorkflowEditor({
     });
   }, [rollenListe, data.standardRollen, data.roles, kuerzel]);
 
-  /** Nach einem Klick auf den Kopf einer Containerkarte: das Feld „Name des Blocks“ fokussieren. */
-  const [blockNameFokus, setBlockNameFokus] = useState(false);
+  /**
+   * Feld der Schrittdetails, das nach dem Wählen den Fokus bekommt: „Name des Blocks“ nach einem Klick auf den Kopf
+   * einer Containerkarte, „Bezeichnung“ der Kopie nach „Duplizieren“.
+   */
+  const [feldFokus, setFeldFokus] = useState<'block' | 'name' | null>(null);
   const blockBenennenWaehlen = (blockId: ID) => {
     const b = gliederung.bloecke[blockId];
     if (!b) return;
     setAuswahl(b.erster);
-    setBlockNameFokus(true);
+    setFeldFokus('block');
   };
 
   const detailsSichtbar = (!schmal && !mittel) || auswahl !== null;
@@ -490,9 +530,13 @@ export function WorkflowEditor({
         onSchritteAendern={aendernSchritte}
         onBearbeitung={bearbeitungUebernehmen}
         onEntfernen={entfernenMitMeldung}
+        onDupliziert={(id) => {
+          setAuswahl(id);
+          setFeldFokus('name');
+        }}
         onSchliessen={() => setAuswahl(null)}
-        blockNameFokus={blockNameFokus}
-        onBlockNameFokussiert={() => setBlockNameFokus(false)}
+        feldFokus={feldFokus}
+        onFeldFokussiert={() => setFeldFokus(null)}
         schmal={schmal || mittel}
       />
     ) : (
@@ -512,7 +556,13 @@ export function WorkflowEditor({
     );
 
   return createPortal(
-    <div className="wf-overlay" onMouseDown={(e) => e.target === e.currentTarget && schliessen()}>
+    <div
+      className="wf-overlay"
+      onPointerDownCapture={() => {
+        perZeiger.current = true;
+      }}
+      onMouseDown={(e) => e.target === e.currentTarget && schliessen()}
+    >
       <div className="wf-dialog" role="dialog" aria-modal="true" aria-label={titel} ref={dialogRef} tabIndex={-1}>
         <header className="wf-kopf">
           <div className="wf-kopf-titel">
@@ -568,7 +618,7 @@ export function WorkflowEditor({
               <Icon name="drucken" size={13} /> Drucken / PDF …
             </button>
             {schmal || mittel ? (
-              <button type="button" className="btn btn-sm btn-outline" onClick={() => setAuswahl('uebersicht')}>
+              <button ref={uebersichtKnopf} type="button" className="btn btn-sm btn-outline" onClick={() => setAuswahl('uebersicht')}>
                 <Icon name="info" size={13} /> Übersicht
               </button>
             ) : null}
@@ -657,7 +707,12 @@ export function WorkflowEditor({
           <div
             className="wf-flaeche"
             inert={(schmal || mittel) && auswahl !== null}
-            onMouseDown={(e) => e.target === e.currentTarget && setAuswahl(null)}
+            onMouseDown={(e) => {
+              if (e.target !== e.currentTarget) return;
+              // Ein Klick auf die freie Fläche gibt den Fokus an den Dialog (wie der Browser), nicht an die Karte
+              dialogRef.current?.focus({ preventScroll: true });
+              setAuswahl(null);
+            }}
           >
             {hinweis ? <div className="wf-banner">{hinweis}</div> : null}
             {steps.length === 0 ? (
@@ -712,7 +767,14 @@ export function WorkflowEditor({
           {detailsSichtbar ? (
             <>
               {schmal || mittel ? (
-                <div className={schmal ? 'wf-blatt-schatten' : 'wf-schublade-schatten'} onMouseDown={() => setAuswahl(null)} />
+                <div
+                  className={schmal ? 'wf-blatt-schatten' : 'wf-schublade-schatten'}
+                  onMouseDown={(e) => {
+                    // Sonst nähme der Browser dem Fokus danach seine Karte wieder ab
+                    e.preventDefault();
+                    setAuswahl(null);
+                  }}
+                />
               ) : null}
               <aside ref={panelRef} tabIndex={-1} className={`wf-panel ${schmal ? 'blatt' : mittel ? 'schublade' : ''}`}>
                 {panel}
@@ -1291,6 +1353,7 @@ function KarteAnzeige({
       onMouseEnter={() => onHover(step.id)}
       onMouseLeave={() => onHover(null)}
       aria-pressed={aktiv}
+      data-schritt={step.id}
     >
       <span className="wf-karte-kopf">
         <span className={`wf-typ ${step.typ}`}>
@@ -1527,9 +1590,10 @@ function SchrittDetails({
   onSchritteAendern,
   onBearbeitung,
   onEntfernen,
+  onDupliziert,
   onSchliessen,
-  blockNameFokus,
-  onBlockNameFokussiert,
+  feldFokus,
+  onFeldFokussiert,
   schmal,
 }: {
   step: ProcessTemplateStep;
@@ -1546,14 +1610,17 @@ function SchrittDetails({
   /** Bearbeitung mit möglichem Hinweis übernehmen (siehe bearbeitungUebernehmen). */
   onBearbeitung: (e: Bearbeitung, neueAuswahl?: ID | null, meldung?: string) => void;
   onEntfernen: (id: ID) => void;
+  /** „Duplizieren“ hat diese Kopie angelegt. */
+  onDupliziert: (id: ID) => void;
   onSchliessen: () => void;
-  /** Das Feld „Name des Blocks“ fokussieren (nach einem Klick auf den Kopf der Containerkarte). */
-  blockNameFokus: boolean;
-  onBlockNameFokussiert: () => void;
+  /** Dieses Feld fokussieren und seinen Text markieren: „Name des Blocks“ bzw. „Bezeichnung“. */
+  feldFokus: 'block' | 'name' | null;
+  onFeldFokussiert: () => void;
   schmal: boolean;
 }) {
   const { data } = useStore();
   const blockNameRef = useRef<HTMLInputElement>(null);
+  const bezeichnungRef = useRef<HTMLInputElement>(null);
   const i = steps.indexOf(step);
   const pos = bildFolge.indexOf(step.id);
   const struktur = useMemo(() => strukturVon(steps), [steps]);
@@ -1567,11 +1634,12 @@ function SchrittDetails({
   const zweigNameRoh =
     lage && step.parallel ? rohName('zweigName', (p) => p.block === lage.block.id && p.zweig === step.parallel!.zweig) : '';
   useEffect(() => {
-    if (!blockNameFokus) return;
-    onBlockNameFokussiert();
-    blockNameRef.current?.focus();
-    blockNameRef.current?.select();
-  }, [blockNameFokus, onBlockNameFokussiert]);
+    if (!feldFokus) return;
+    onFeldFokussiert();
+    const feld = feldFokus === 'block' ? blockNameRef.current : bezeichnungRef.current;
+    feld?.focus();
+    feld?.select();
+  }, [feldFokus, onFeldFokussiert]);
   const ort = lage
     ? `Paralleler Block${lage.block.name ? ` „${lage.block.name}“` : ''} · ${
         lage.block.zweigNamen[lage.zweig] ? `${lage.block.zweigNamen[lage.zweig]} · ` : ''
@@ -1742,6 +1810,7 @@ function SchrittDetails({
         <label className="wf-feld">
           <span>Bezeichnung</span>
           <input
+            ref={bezeichnungRef}
             className={`input ${step.name.trim() ? '' : 'wf-pflicht'}`}
             value={step.name}
             autoFocus={!step.name && !schmal}
@@ -2174,7 +2243,7 @@ function SchrittDetails({
               const ergebnis = duplizieren(steps, step.id, newId);
               onSchritteAendern(() => ergebnis);
               const kopie = ergebnis.find((x) => !steps.some((y) => y.id === x.id));
-              if (kopie) onAuswahl(kopie.id);
+              if (kopie) onDupliziert(kopie.id);
             }}
           >
             <Icon name="kopieren" size={13} /> Duplizieren
@@ -2287,6 +2356,7 @@ function SchrittTabelle({
           <button
             type="button"
             className="wf-tabelle-nr"
+            data-schritt={s.id}
             onClick={() => onAuswahl(s.id)}
             title="In den Schrittdetails öffnen"
             aria-label={`Schritt ${nr(i)} in den Schrittdetails öffnen`}
