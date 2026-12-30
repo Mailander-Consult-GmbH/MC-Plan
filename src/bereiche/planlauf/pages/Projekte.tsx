@@ -208,6 +208,8 @@ export function ProjektDialog({
       titel={project ? 'Projekt bearbeiten' : 'Neues Projekt'}
       sub={project ? project.nummer : 'Grunddaten erfassen'}
       onClose={onClose}
+      // Ein Klick daneben verwirft die Eingaben nicht
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>

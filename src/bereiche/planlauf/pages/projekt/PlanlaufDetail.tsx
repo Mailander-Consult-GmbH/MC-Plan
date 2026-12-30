@@ -2258,6 +2258,8 @@ function SchrittDialog({
       titel={step ? 'Schritt anpassen' : 'Schritt einfügen'}
       sub={`Änderungen gelten nur für diesen Planlauf${weichtAb ? ' (individuelle Abweichung)' : ''}`}
       onClose={onClose}
+      // Ein Klick daneben verwirft die Eingaben nicht
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>

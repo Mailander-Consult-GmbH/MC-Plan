@@ -345,6 +345,8 @@ export function SammelErledigen({
       sub={`${laufIds.length} ${laufIds.length === 1 ? 'Planlauf' : 'Planläufe'} · ${zeilen.length} ${schritteText}`}
       wide
       onClose={onClose}
+      // Ein Klick daneben verwirft Auswahl, Antworten und Nachweise nicht
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>

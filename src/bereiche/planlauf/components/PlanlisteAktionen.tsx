@@ -685,6 +685,8 @@ export function NeuerIndexSammelDialog({
       titel="Neuer Index"
       sub={`${eintraege(gewaehlteEintraege(data, ids).length)} ausgewählt`}
       onClose={onClose}
+      // Wie „Neuer Index“ am Eintrag: Ein Klick daneben verwirft die Eingaben nicht
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>
@@ -1047,6 +1049,8 @@ export function LaeufeAbbrechenDialog({
       titel="Planläufe abbrechen"
       sub={`${eintraege(gewaehlteEintraege(data, ids).length)} ausgewählt`}
       onClose={onClose}
+      // Wie „Planlauf abbrechen“ im Planlauf: Ein Klick daneben verwirft den getippten Grund nicht
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>

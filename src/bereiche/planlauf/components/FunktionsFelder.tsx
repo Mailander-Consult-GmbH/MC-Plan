@@ -147,6 +147,8 @@ export function FunktionsMaske({
         titel={neu ? 'Neue Funktion' : 'Funktion bearbeiten'}
         sub={sub}
         onClose={onClose}
+        // Ein Klick daneben verwirft die Eingaben nicht
+        klickDanebenSchliesst={false}
         footer={
           <>
             {onLoeschen ? (

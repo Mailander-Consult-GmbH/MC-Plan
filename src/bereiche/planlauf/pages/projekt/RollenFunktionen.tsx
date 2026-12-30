@@ -1484,6 +1484,8 @@ function PersonErsetzenDialog({
         titel="Person ersetzen"
         sub={`${altName} scheidet aus – eine andere Person übernimmt alle Funktionen`}
         onClose={onClose}
+        // Wie der Besetzungsdialog: Ein Klick daneben verwirft die Eingaben nicht
+        klickDanebenSchliesst={false}
         footer={
           <>
             <button type="button" className="btn" onClick={onClose}>

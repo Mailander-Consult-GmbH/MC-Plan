@@ -418,6 +418,8 @@ function ZuordnenDialog({
       titel="Verzug zuordnen"
       sub={`${ausfuehrungsName(a)} · ${max} ${e} gezählter Verzug`}
       onClose={onClose}
+      // Ein Klick daneben verwirft Tage und Gründe nicht
+      klickDanebenSchliesst={false}
       footer={
         <>
           {a.verzugZuordnung.length > 0 ? (
@@ -545,6 +547,8 @@ function BasisDialog({ run, nw, onClose }: { run: PlanRun; nw: Terminnachweis; o
       titel="Basis neu festlegen"
       sub={run.name}
       onClose={onClose}
+      // Ein Klick daneben verwirft den getippten Grund nicht
+      klickDanebenSchliesst={false}
       footer={
         unveraendert ? (
           <button type="button" className="btn" onClick={onClose}>

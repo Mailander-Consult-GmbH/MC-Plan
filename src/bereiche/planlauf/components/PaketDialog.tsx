@@ -123,6 +123,8 @@ export function PaketDialog({
         titel={paket ? 'Planpaket bearbeiten' : ausAuswahl ? 'Neues Planpaket aus Auswahl' : 'Neues Planpaket'}
         sub="Ordnungsmerkmal ohne Einfluss auf Planläufe"
         onClose={onClose}
+        // Ein Klick daneben verwirft die Eingaben nicht
+        klickDanebenSchliesst={false}
         footer={
           <>
             {paket ? (
