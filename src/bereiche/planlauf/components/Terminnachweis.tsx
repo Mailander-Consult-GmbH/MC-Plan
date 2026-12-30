@@ -62,7 +62,14 @@ const ZUSTAND_LABEL: Record<AusfuehrungsZustand, string> = {
   uebersprungen: 'übersprungen',
   laufend: 'läuft – Ende voraussichtlich',
   prognose: 'Prognose',
+  abbruch: 'beim Abbruch offen',
 };
+
+/** Abzeichen einer nicht abgeschlossenen Ausführung in Karte und PDF; '' bei erledigten und übersprungenen. */
+function offenAbzeichen(a: Pick<NachweisAusfuehrung, 'zustand'>): string {
+  if (a.zustand === 'abbruch') return ZUSTAND_LABEL.abbruch;
+  return a.zustand === 'prognose' || a.zustand === 'laufend' ? 'voraussichtlich' : '';
+}
 
 /** Kurzform der Einheit: Arbeitstage. */
 const AT = 'AT';
@@ -225,7 +232,7 @@ export function TerminnachweisKarte({
                     <span className="row wrap" style={{ gap: 6 }}>
                       <strong>{ausfuehrungsName(a)}</strong>
                       {a.art !== 'regel' ? <Badge ton={a.art === 'nacharbeit' ? 'purple' : 'orange'}>{AUSFUEHRUNGS_ART_LABEL[a.art]}</Badge> : null}
-                      {a.zustand === 'prognose' || a.zustand === 'laufend' ? <Badge>voraussichtlich</Badge> : null}
+                      {offenAbzeichen(a) ? <Badge>{offenAbzeichen(a)}</Badge> : null}
                     </span>
                     {posten.map((p, i) => (
                       <PostenZeile key={i} p={p} />
@@ -1076,7 +1083,7 @@ export function nachweisHtml(
             return `<div class="posten"><div class="posten-text">
               <span class="name"><strong>${html(ausfuehrungsName(a))}</strong>${
                 a.art !== 'regel' ? badgeHtml(AUSFUEHRUNGS_ART_LABEL[a.art], a.art === 'nacharbeit' ? 'purple' : 'orange') : ''
-              }${a.zustand === 'prognose' || a.zustand === 'laufend' ? badgeHtml('voraussichtlich') : ''}</span>
+              }${offenAbzeichen(a) ? badgeHtml(offenAbzeichen(a)) : ''}</span>
               ${posten.map((p) => postenHtml(p)).join('')}
               ${
                 a.ausloeser
@@ -1157,7 +1164,11 @@ export function nachweisHtml(
           )
           .join('')}</tbody></table>`;
 
-  const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Verzug gegenüber dem Basisplan in Arbeitstagen; Termine künftiger Schritte sind voraussichtlich (grau).${
+  const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Verzug gegenüber dem Basisplan in Arbeitstagen; ${
+    run.status === 'abgebrochen'
+      ? 'beim Abbruch offene Schritte stehen mit dem Abbruchtag'
+      : 'Termine künftiger Schritte sind voraussichtlich (grau)'
+  }.${
     alle || !mit('verzug') ? '' : ' Verzug je Ausführung ohne durch Puffer aufgefangene Posten und Zeitgewinne.'
   }</p>`;
 
