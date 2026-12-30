@@ -3101,7 +3101,7 @@
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Verzug zuordnen“ verlangt einen Grund – in der Karte und in der PDF steht er dann nicht",
       "ansicht": "Planlauf · Terminnachweis, Dialog „Verzug zuordnen“, „Nachweis als PDF“",
       "art": "verstaendlichkeit",
@@ -3150,15 +3150,63 @@
         "zusammen": [
           "F-0046",
           "F-0047"
-        ]
-      }
+        ],
+        "zusammenfassung": "Der Terminnachweis lässt sich nachrechnen und belegen: Der Grund einer Zuordnung von Hand steht in Karte und PDF unter der Ausführung, unter „Kalender geändert“ steht, wann welche freien Tage eingetragen wurden (Karte, PDF, Excel). Gezählte Zeitgewinne sind von Anfang an zu sehen, nicht gezählte durchgestrichen und benannt; „Kein Verzug …“ steht nur noch, wo es stimmt. In der Tabelle der Ausführungen heißt die Frist am ersten Schritt „laut Eintrag“, bei Nacharbeit steht keine Frist des Basisplans mehr. An der Rechnung ändert sich nichts.",
+        "commits": [
+          "890ba2d57839bdb843b8565fd7dea301257d759c",
+          "9ab0140f22ee7c76d541a1d4443b33934db522d9",
+          "b6c7484e71f43040bf1fc8319c5b0d12dc692667",
+          "0e8894a940ced424429b99c4d1b0d5d2fd8e12da"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/components/planlauf.css",
+          "src/bereiche/planlauf/domain/nachweis.ts",
+          "src/bereiche/planlauf/domain/protokoll.ts"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "Kopfkommentar in components/Terminnachweis.tsx",
+          "Kommentar an neueFreieTageHoechstens in domain/nachweis.ts"
+        ],
+        "offen": "Für den Gutachter: (1) Abweichung vom Hinweis der Prüfung: Umschalter und Kästchen heißen „Auch Ausführungen ohne gezählte Posten (n)“ statt „Auch nicht gezählte Posten (n)“ – eine Ausführung mit gezählten und ungezählten Posten (rund 5 % der gezählten) steht samt ihren ungezählten Zeilen schon in der Vorgabe, die Zahl n zählt Ausführungen. (2) Die Zeilen unter „Kalender geändert“ kommen wörtlich aus dem Änderungsprotokoll und nennen die eingetragenen Tage, nicht die, die den Lauf verschieben; das Datum davor ist der Tag des Eintragens. Sie fehlen, wo das Protokoll nichts hat: Änderungen nach Abschluss oder Abbruch, Läufe ohne Protokoll. (3) Beim Herauslösen eines Plans aus einem Verzeichnis und bei der Umstellung auf Fassung 21 wird der Basisplan mit neueren freien Tagen verlegt, sein Datum der Festlegung bleibt – dort können Zeilen stehen, die der Basisplan schon kennt; für das nachgetragene Eingang Soll ist es abgefangen. (4) Hatte der Basisplan ein Eingang Soll und wird es am Eintrag später gelöscht, nennt die Tabelle dort wieder Eingang, Frist und Basis als Zahl (wie bisher). (5) Excel: Bei eingefügten Schritten steht in „Frist Basis (AT)“ jetzt „–“ statt „nicht im Basisplan“ (die Spalte „Art“ sagt Planänderung). Ein schon verschickter Nachweis zeigt neu erzeugt dieselben Zahlen, aber mehr Zeilen (Gründe, Protokollzeilen, gezählte Zeitgewinne), andere Leer- und Fußtexte und in der Tabelle „laut Eintrag“ bzw. „–“. Nebenbefund außerhalb des Pakets: „Gesamtverzug -22 AT“ steht mit Bindestrich, „Zeitgewinn −22 AT“ mit Minuszeichen (schon vorher). Prüfskripte in agenten/.arbeit/004/prog-F-0045/.",
+        "geliefertAm": "2026-12-30T23:09:07.795Z",
+        "zusammengefuehrt": "1017fae",
+        "claudeMd": "agenten/stand/claude-md/F-0045.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Der Terminnachweis lässt sich jetzt mit dem Bleistift nachrechnen: Karte und PDF zeigen von Anfang an jede Zeile, die zählt – auch gewonnene Tage –, und was nicht zählt, ist durchgestrichen und benannt. Wer Verzug von Hand umordnet, findet seinen Grund darunter wieder, und am ersten Schritt steht keine Frist mehr, die den Planer scheinbar pünktlich macht. Geprüft an 1228 Nachweisen, ausgezählt wie ein Leser in Karte, PDF und der fertigen Excel-Datei, ohne einen Fehler (vorher ging die Rechnung in 1051 davon nicht auf); an 10 560 Nachweisen hat sich keine einzige Zahl gegenüber dem Stand davor geändert. Zwei Kleinigkeiten bleiben für später: Unter „Kalender geändert“ stehen alle eingetragenen freien Tage, auch die, die den Lauf nicht verschieben („8 freie Tage“ neben „3 Arbeitstage“), ohne dass die PDF das sagt; und der Dialog „Verzug zuordnen“ weist nicht darauf hin, dass der Grund in der PDF erscheint.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.7,
+          "bedienung": 2,
+          "regeltreue": 1.7
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T23:20:40.758Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0045-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0045-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T23:21:06.567Z"
     },
     {
       "id": "F-0046",
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Zeitgewinne lassen sich nicht nachrechnen: gezählte fehlen in der Vorgabe, nicht gezählte stehen da wie gezählte",
       "ansicht": "Planlauf · Terminnachweis, Abschnitt „Verzug je Ausführung“ (Karte und PDF)",
       "art": "verstaendlichkeit",
@@ -3195,14 +3243,15 @@
         "grund": "Ein Beleg muss sich nachrechnen lassen: gezählte Zeitgewinne zeigen, nicht gezählte kennzeichnen.",
         "am": "2026-12-30T17:39:55.865Z"
       },
-      "mitPaket": "F-0045"
+      "mitPaket": "F-0045",
+      "abgeschlossenAm": "2026-12-30T23:21:06.567Z"
     },
     {
       "id": "F-0047",
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "PDF und Excel nennen am ersten Schritt eine Frist, nach der der Planer pünktlich gewesen wäre",
       "ansicht": "Planlauf · „Nachweis als PDF“ / „Nachweis als Excel“, Tabelle „Ausführungen“",
       "art": "fehler",
@@ -3241,7 +3290,8 @@
         "grund": "PDF und Excel sagen dasselbe wie der Bildschirm („laut Eintrag“).",
         "am": "2026-12-30T17:39:55.901Z"
       },
-      "mitPaket": "F-0045"
+      "mitPaket": "F-0045",
+      "abgeschlossenAm": "2026-12-30T23:21:06.567Z"
     },
     {
       "id": "F-0048",

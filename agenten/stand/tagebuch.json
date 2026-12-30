@@ -2,10 +2,7 @@
   "status": "aktiv",
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
-  "laufend": {
-    "nr": 4,
-    "seit": "2026-12-30T17:06:10.887Z"
-  },
+  "laufend": null,
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
   "iterationen": [
@@ -82,14 +79,20 @@
       "nr": 4,
       "art": "test",
       "beginn": "2026-12-30T17:06:10.887Z",
-      "ende": null,
+      "ende": "2026-12-30T23:21:18.237Z",
       "schwerpunkte": {
         "fach": "terminnachweis",
         "einstieg": "funktionen-projekt",
         "qualitaet": "workflows"
       },
-      "zahlen": null,
-      "notiz": "",
+      "zahlen": {
+        "gemeldet": 24,
+        "bestaetigt": 24,
+        "uebernommen": 15,
+        "verworfen": 0,
+        "zurueckgestellt": 9
+      },
+      "notiz": "Der Terminnachweis ist als Beleg deutlich belastbarer: Er zählt den beim Abbruch offenen Schritt mit, nennt Ihren Grund und lässt sich Zeile für Zeile nachrechnen. Der Excel-Import der Funktionen trennt Namen richtig, der Workflow-Editor verliert nichts mehr bei „Zurück“, und ein Verzeichnis kann nicht mehr zwei aktuelle Planläufe haben. Fünf Pakete mit 15 Befunden sind übernommen, zwei davon erst nach einer Nachbesserung; neun Befunde sind zurückgestellt, zwei davon warten auf Ihre Antwort.",
       "stoerungen": [],
       "eindruecke": {
         "fach": "Gerechnet wird richtig: Einen Planlauf mit verspätetem Eingang, Rücksprung, Soll von Hand, parallelem Block mit Nachreichung und nachträglich freien Tagen habe ich von Hand nachgerechnet – 33 Arbeitstage Gesamtverzug und jede Seite stimmten auf den Tag, Karte, PDF und Excel nennen dieselben Summen. Als Beleg gegenüber Planer oder Auftraggeber würde ich den Nachweis trotzdem noch nicht aus der Hand geben: Ein fertiger Nachweis ändert sich still, ein neuer Index lässt laufenden Verzug verschwinden, und die Begründungen fehlen auf dem Papier. Frage an den Auftraggeber (kein Fehler): Zieht man ein Soll von Hand vor (Wunsch des Auftraggebers, 5 AT früher) und liefert der Planer genau zur ursprünglichen Frist, stehen beim Planer 5 AT Fristüberschreitung und daneben „5 Arbeitstage gewonnen“ – soll ein vorgezogenes Soll dem Planer als Verzug zählen?",

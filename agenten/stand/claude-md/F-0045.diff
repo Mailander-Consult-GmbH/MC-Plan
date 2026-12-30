@@ -1,0 +1,34 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 39ff860..7980470 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -628,8 +628,17 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     geänderten freien Tagen zählen dort höchstens so viele, wie bis zum Abbruch neue liegen können
+     (`neueFreieTageHoechstens`: gesetzliche Feiertage, die der Basisplan schon kannte, sind nicht neu –
+     abgeleitet aus seinem geplanten Ende mit und ohne freie Tage); die Zeile „Kalender geändert“
+-    nennt die Zahl deshalb „höchstens … bis zum Abbruch“ (Karte, PDF, Excel). Der Nachweis
+-    eines Laufs ist je Lauf zwischengespeichert (`terminnachweisGemerkt`;
++    nennt die Zahl deshalb „höchstens … bis zum Abbruch“ (Karte, PDF, Excel). Was Karte, PDF und
++    Excel davon zeigen, steht in `components/Terminnachweis.tsx`, je Frage an einer Stelle:
++    `postenGruppen` (die Vorgabe zeigt jede Ausführung mit einem gezählten Posten, auch einem
++    Zeitgewinn – die gezählten Zeilen ergeben mit `kalenderLauf` Seiten + Seite fehlt −
++    Zeitgewinn), `postenTage` (nicht Gezähltes durchgestrichen und mit dem Grund), `ohnePostenText`
++    („Kein Verzug – …“ nur bei Gesamtverzug 0), `zuordnungsText` (Grund einer Zuordnung von Hand
++    unter den Posten) und `tabellenFrist` (Tabelle der Ausführungen: am ersten Schritt mit Eingang
++    Soll „laut Eintrag“ statt einer Frist, Frist laut Basisplan bei Nacharbeit „–“). Unter „Kalender
++    geändert“ stehen die Zeilen des Änderungsprotokolls zu freien Tagen seit dem Basisplan
++    (`freieTageSeitBasis` in `domain/protokoll.ts`) – sie erklären, gerechnet wird damit nichts. Der
++    Nachweis eines Laufs ist je Lauf zwischengespeichert (`terminnachweisGemerkt`;
+     gilt, solange der Lauf dasselbe Objekt ist und sich nichts geändert hat, was der Nachweis liest:
+     freie Tage des Projekts, Eingang Soll und Gewerk des Eintrags, der Tag – `Eingaben`
+     –, Bezeichnung, Gewerk und Seite der Funktionen und Kennung, Name und Firma der Kontakte –
+@@ -650,7 +659,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     Terminänderungen sowie Start und Ende eines Laufs bekommen die Art (`ProtokollEintrag.art`
+     `termin` bzw. `planlauf`) – die Chronik des Exports liest sie; **ein neuer Eintrag dieser Art
+     trägt sie**, Einträge früherer Fassungen erkennt die Chronik am Anfang des Textes
+-    (`TERMIN_TEXTE`, `PLANLAUF_TEXTE` in `domain/chronik.ts`); den Eingang des offenen ersten
++    (`TERMIN_TEXTE`, `PLANLAUF_TEXTE` in `domain/chronik.ts`), ebenso der Terminnachweis die Zeilen
++    zu freien Tagen des Projekts (`FREIE_TAGE_ZEILE`); den Eingang des offenen ersten
+     Schritts (`istErsterSchritt`) schreibt es nicht – er folgt Start und Eingang Soll, ist also
+     berechnet,
+   * `domain/pruefbericht.ts` Prüfbericht zur formalen Prüfung – **freiwillig und unabhängig vom
