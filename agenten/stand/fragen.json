@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 11,
+  "naechsteNummer": 12,
   "fragen": [
     {
       "id": "E-001",
@@ -79,6 +79,14 @@
       "text": "Unter welchen Wörtern sollen die Gewerke in der Funktionsauswahl zu finden sein? Heute kennt die Suche nur die Kürzel. Geplant sind die Namen, die schon im Pflichtenheft stehen: KIB = Konstruktiver Ingenieurbau, LST = Leit- und Sicherungstechnik, OB = Oberbau, OLA = Oberleitungsanlagen, TK = Telekommunikation, VA = Verkehrsanlagen, EEA = EEA 50 Hz, PT1/PT2 = Leit- und Sicherungstechnik PT1/PT2. Vorschlag für weitere Suchwörter: LST: Signaltechnik, Stellwerk; KIB: Brücke, Tunnel, Ingenieurbauwerk; OB: Gleis, Gleisbau; OLA: Fahrleitung; EEA: Elektrische Energieanlagen; VA: Bahnsteig, Straße. Bitte streichen oder ergänzen Sie, was bei Ihnen nicht passt.\nEmpfehlung: Vorschlag übernehmen. Ohne Ihre Antwort werden nur die Namen aus dem Pflichtenheft durchsuchbar.",
       "befund": "F-0052",
       "gestelltAm": "2026-12-30T17:39:56.297Z",
+      "antwort": null
+    },
+    {
+      "id": "E-011",
+      "titel": "Nacharbeit und verschobenes Soll am selben Schritt: wessen Tage zählen zuerst?",
+      "text": "Ein Schritt hat 10 Arbeitstage Nacharbeit (Planer), dazu haben Sie sein Soll von Hand um 6 Arbeitstage nach hinten gelegt (Prüfer). Wird er vor dem neuen Soll fertig oder abgebrochen, sind nicht alle 16 Tage angefallen – wem werden die nicht gebrauchten Tage erlassen? KaPlan rechnet heute zweierlei:\nErledigt nach 13 Arbeitstagen: Planer 7, Prüfer 6 (zuerst wird die Nacharbeit gekürzt – so war es schon immer).\nAbgebrochen nach 13 Arbeitstagen: Planer 10, Prüfer 3 (nach der Zeitfolge: erst die Nacharbeit, dann das verschobene Soll – neu, vorher fehlte der Schritt ganz).\nNach 5 Arbeitstagen: erledigt Planer 0, Prüfer 6, Zeitgewinn 1; abgebrochen Planer 5, Prüfer 0. Der Verzug insgesamt ist jeweils gleich, nur die Verteilung nicht. Betroffen sind weniger als 1 von 100 Fällen.\nEmpfehlung: in beiden Fällen nach der Zeitfolge (Planer 10, Prüfer 3) – die Nacharbeit fällt zuerst an, das verschobene Soll erst danach. Das änderte auch Nachweise erledigter Schritte.",
+      "befund": "F-0044",
+      "gestelltAm": "2026-12-30T20:12:44.697Z",
       "antwort": null
     }
   ]

@@ -1,0 +1,32 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index c20118c..65e12c6 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -614,7 +614,16 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     künftigen Schritten und in parallelen Zweigen (Posten „Soll von Hand gesetzt“ mit der Seite der
+     Funktion); „Ursache der Nacharbeit“ ohne festgelegten Wert zählt beim Planer; Personen stehen
+     mit Firma (`personMitFirma` – Firma aus dem heutigen Kontakt, nur bei gleichem Namen).
+-    Gesamtverzug = Seiten + Seite fehlt − Zeitgewinn, ein Rest ist `nichtErklaert`. Der Nachweis
++    Gesamtverzug = Seiten + Seite fehlt − Zeitgewinn, ein Rest ist `nichtErklaert`. Einen
++    **abgebrochenen Lauf** (jede Abbruchart, mit `abbruchDatum`) rechnet der Nachweis wie einen
++    laufenden am Abbruchtag, ohne das, was danach gekommen wäre: Der beim Abbruch offene Schritt
++    steht mit dem Zustand `abbruch` („beim Abbruch offen“) und seinem Verzug bis zum Abbruchtag
++    darin, zugerechnet nach denselben Regeln; künftige Ausführungen gehen nur in die Kette ein, der
++    Abbruch vor einem Soll ergibt keinen Zeitgewinn; Ende und Gesamtverzug bleiben offen. Von
++    geänderten freien Tagen zählen dort höchstens so viele, wie bis zum Abbruch neue liegen können
++    (`neueFreieTageHoechstens`: gesetzliche Feiertage, die der Basisplan schon kannte, sind nicht neu –
++    abgeleitet aus seinem geplanten Ende mit und ohne freie Tage); die Zeile „Kalender geändert“
++    nennt die Zahl deshalb „höchstens … bis zum Abbruch“ (Karte, PDF, Excel). Der Nachweis
+     eines Laufs ist je Lauf zwischengespeichert (`terminnachweisGemerkt`;
+     gilt, solange der Lauf dasselbe Objekt ist und sich nichts geändert hat, was der Nachweis liest:
+     freie Tage des Projekts, Eingang Soll und Gewerk des Eintrags, der Tag – `Eingaben`
+@@ -1066,7 +1075,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     „Status“ führt (`KURZ_TERMINE`, Kästchen im Dialog; `laufTermineImProjekt`, `freigabeNummer`).
+     Die Bemerkung des Eintrags und „Ende voraussichtlich“ führt sie auf Wunsch nicht
+     – nicht wieder einführen, ohne dass es verlangt wird.
+-    A1 der Excel-Kurzfassung nennt Projektnummer und Namen (`projektKopf` – mit `EXCEL` und
++    Beim Drucken gilt der Name der Excel-Datei als Vorschlag (`titelAlsDateiname`, auch für die
++    Chronik). A1 der Excel-Kurzfassung nennt Projektnummer und Namen (`projektKopf` – mit `EXCEL` und
+     `paketDerZeile` auch für die Terminmatrix exportiert). Im PDF der Langfassung (`langHtml`)
+     beginnt jeder Plan bzw. jedes Planverzeichnis mit eigenem Planlauf auf einer neuen Seite
+     (`section.lang-seite` in `EXPORT_STIL`); Überschriften ohne eigene Schritte gehen mit dem

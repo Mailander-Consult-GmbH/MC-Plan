@@ -2979,7 +2979,7 @@
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Neuer Index: Der Verzug des gerade überfälligen Schritts verschwindet aus beiden Nachweisen – und aus 5 AT Verzug wird sogar ein Zeitgewinn",
       "ansicht": "Planlauf · „Neuer Index …“ / „Neue Ausgabe …“ und Terminnachweis des bisherigen Laufs",
       "art": "fehler",
@@ -3023,11 +3023,78 @@
         "zweig": "arbeit/F-0044",
         "iteration": 4,
         "begonnenAm": "2026-12-30T18:12:26.158Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0065"
-        ]
-      }
+        ],
+        "zusammenfassung": "Der Terminnachweis eines abgebrochenen Planlaufs nennt jetzt den Schritt, der beim Abbruch offen war, mit seinem Verzug bis zum Abbruchtag („beim Abbruch offen“) und bei derselben Seite wie im laufenden Lauf; erfundene Zeitgewinne aus dem parallelen Block und aus nachgetragenen freien Tagen entfallen. PDF-Export der Planläufe und Terminrechner schlagen beim Drucken ihren Dateinamen vor, das Abbruchdatum steht als TT.MM.JJJJ. Bereits vorhandene Nachweise abgebrochener Läufe zeigen dadurch andere Zahlen als bisher.",
+        "commits": [
+          "8f833c7a9cf22f6d4281812b0b0e950cf1e0ae4f",
+          "ce13992ea7b53d9791c7a022080cbf18d351f456",
+          "93bd184028942b90146defdb8264913fb4580639",
+          "33892fdf55c1fea978b1995fe8352e88d433acd4",
+          "140294084fd253d9578394a17abdc93c22a86a07"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/nachweis.ts",
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/pages/projekt/ExportDialog.tsx",
+          "src/bereiche/planlauf/pages/Terminrechner.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Prüfskripte in agenten/.arbeit/004/prog-F-0044/ (bau.sh <orig|neu> <skript.ts>; Gegenrechnung g1-gleich, g2-alle.sh, g5-kalender, g6-hand, g8-listen, g9-ausgaben, g12-spaeter; Browser w2 bis w6). 1. Abweichungen vom wörtlichen Maßstab „laufend am Tag T ohne künftige Ausführungen“, alle nach derselben Regel „nach T Liegendes zählt nicht“ – bitte darauf besonders achten: (a) spätere Solls von Hand, verlängerte Fristen, offene Nacharbeit und der verschobene erste Termin zählen am offenen Schritt nur mit den verstrichenen Tagen (Frist 5, Soll von Hand 10 Tage später, Abbruch nach 3 Tagen: laufend 10 AT, abgebrochen 0; nach 9 Tagen 4). (b) Ein vorgezogenes Soll steht nur bei Überschreitung und nie mit mehr Gewinn als Verzug (Frist 10, vorgezogen auf 7, Abbruch am Tag 9: laufend Gewinn 3 und Verzug 2, abgebrochen 2 und 2); E-009 bleibt davon unberührt. (c) Ein Block mit offenem Zweig wird nie „früher fertig“; ein erneuter Blockdurchgang zählt nur mit verstrichenen Tagen; ein begonnener Block, vor dem ein Schritt wieder geöffnet wurde, zählt nicht. (d) „Schritt … des Basisplans entfällt“ zählt jetzt auch beim abgebrochenen Lauf wie im laufenden. 2. Reihenfolge der Kürzung zu (a): Treffen am offenen Schritt Nacharbeit und Soll von Hand mit verschiedenen Seiten zusammen, fehlt der Rest vom Ende her, also zuerst am Soll von Hand (NK-KIB-ST-900, offene Nacharbeit 10 AT Planer, dazu Soll von Hand 6 AT später für den Prüfer: Abbruch 5 Arbeitstage nach dem Eingang Planer 5, Prüfer 0; nach 13 Arbeitstagen Planer 10, Prüfer 3; Skript g13-reihenfolge.ts). Das ist die zeitliche Reihenfolge, die einzige Stelle, an der ich eine Wahl treffen musste; wer es anders will, ändert bisZumAbbruch. 3. Kalender: siehe nachbesserung1 (die Zahl ist eine Höchstzahl und heißt im Nachweis so). 4. Abgebrochene Läufe ohne Abbruchdatum rechnen wie bisher. Eine Zuordnung von Hand am offenen Schritt gilt nach dem Abbruch weiter; übersteigt sie den bis dahin angefallenen Verzug, erscheint die vorhandene Warnung. 5. Nicht geprüft: der echte Druckdialog des Betriebssystems und Edge oder Firefox (geprüft ist der Fenstertitel während des Drucks in Chromium); Umstellungen mit Bündeln, Aufteilen, „Workflow ändern …“ und Sicherung nur in der Rechnung, nicht im Browser geklickt. 6. Nebenbefunde, nicht angefasst: Nach einem ersatzlosen Abbruch, Bündeln oder Aufteilen verschiebt ein später geändertes Eingang Soll des Eintrags den Nachweis des beendeten Laufs (NK-KIB-PLV-001, 14 Tage später: Auftraggeber 2 → 12 AT, dazu 10 AT Zeitgewinn), weil nur der neue Index eingangSollFest setzt. Und bei laufenden Läufen kann „Kalender geändert“ 1 AT ohne Kalenderänderung zeigen, wenn ein eingefügter Schritt mit Frist 0 auf einen arbeitsfreien Tag fällt (42 von 2000 Zufallsfällen, schon vor diesem Paket).",
+        "geliefertAm": "2026-12-30T20:12:44.669Z",
+        "zusammengefuehrt": "ba4f304",
+        "claudeMd": "agenten/stand/claude-md/F-0044.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.7,
+          "urteil": "nachbessern",
+          "begruendung": "Der Terminnachweis eines abgebrochenen Planlaufs zeigt jetzt den Verzug des offenen Schritts bis zum Abbruchtag – im Beispiel 5 Arbeitstage beim Prüfer statt null und eines erfundenen Zeitgewinns. Ich habe mit eigenen Mitteln nachgerechnet: Laufende und abgeschlossene Planläufe bleiben unverändert (über 15 000 Vergleiche ohne Unterschied), neun Beispiele von Hand stimmen, Karte, PDF und Excel sagen dasselbe. Ein Fehler bleibt: Trägt man nach dem Abbruch freie Tage ein, die erst danach liegen – etwa Betriebsferien im Januar –, rechnet der Nachweis dem Auftraggeber einen Arbeitstag „Kalender geändert“ zu, den es im Lauf nie gab; das war vorher richtig, und der Nachweis weist nicht darauf hin. In einem Beleg darf das nicht stehen; die Ursache ist eng umrissen und mit den vorhandenen Daten zu beheben.",
+          "kriterien": {
+            "nutzen": 1.5,
+            "umsetzung": 2.7,
+            "bedienung": 2,
+            "regeltreue": 1.5
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": true
+          },
+          "nachbesserung": "Alles Übrige ist in Ordnung und bleibt, wie es ist – nur der Posten „Kalender geändert“ abgebrochener Läufe ist nachzubessern.\n\nBefund (geklickt, Demodaten, 30.12.2026): NK-KIB-PLV-001 → „Neue Ausgabe …“ D. Der abgebrochene Lauf zeigt richtig Prüfer 5, Auftraggeber 2. Danach Einstellungen → „Zeitraum hinzufügen …“ 11.–15.01.2027. Derselbe Nachweis zeigt nun „Kalender geändert … 1 Arbeitstag“ und Auftraggeber 3 (Karte, PDF, Excel). Alle neuen freien Tage liegen nach dem Abbruch, richtig ist 0. Ebenso bei SP-102, EÜ-003, EÜ-004, mit 04.–08.01. auch FL-210. Bild: agenten/.arbeit/004/bilder/F-0044-kalender.jpg. Ursache: `freiBisAbbruch` in `domain/nachweis.ts` zählt jeden freien Tag bis zum Abbruch als möglicherweise neu, auch den 25.12., den der Basisplan schon kannte. Der Stand davor zeigte hier 0.\n\n1) Obergrenze enger fassen: Gesetzliche Feiertage, die der Basisplan schon kannte, sind nicht neu. Ob er sie kannte, lässt sich ohne neues Feld ableiten: `ohne = basisplanEnde(basis, run, eingangSollDesBasisplans(basis, run), [])` ist das geplante Ende ohne freie Tage; die Werktage Mo–Fr von `ohne` bis `basis.planEnde` sind die damals freien Tage in der Spanne. Sind es mindestens so viele, wie `feiertageMoBisFr` (`domain/feiertage.ts`) in (`basis.anker`, `basis.planEnde`] liefert, zählen in `freiBisAbbruch` nur die freien Tage, die keine gesetzlichen Feiertage sind; sonst (Projekt hatte damals keine Feiertage) bleibt es bei der heutigen Zählung. Ich habe das in einer Kopie gerechnet (Muster: gutachter-F-0044/nachweisVar.txt, Fall `V === 4`; Vergleich: k2.ts): von 4184 Fällen mit nachträglich geänderten freien Tagen zu viel beim Auftraggeber 224 → 10, zu wenig 138 → 145, in Projekten ohne Feiertage unverändert; an den fünf Demoläufen in allen vier Kalenderfällen (k1.ts) kein Fehler mehr. Eine andere Lösung ist recht, wenn sie dieselben Proben besteht. Probe: Betriebsferien nach dem Abbruch ergeben 0; Brückentag 28.12. ergibt weiter 1 beim Auftraggeber (PLV-001: Prüfer 4, Auftraggeber 3); 28.12. und 11.–15.01. zusammen ergeben 1; laufende und abgeschlossene Läufe bleiben gleich.\n\n2) Der Nachweis muss sagen, dass die Zahl eine Höchstzahl ist: In der Zeile „Kalender geändert“ eines abgebrochenen Laufs mit mehr als 0 Tagen etwa „Freie Tage des Projekts seit dem Basisplan geändert – höchstens n Arbeitstage bis zum Abbruch“, an allen drei Stellen von `KALENDER_LAUF_TEXT` in `components/Terminnachweis.tsx` (Karte, PDF, Excel) gleich. Bei laufenden und abgeschlossenen Läufen bleibt der Text.\n\n3) Nachziehen: Kommentar an der Rechnung, der Satz „Von nachgetragenen freien Tagen zählen höchstens so viele …“ in README.md, docs/INVENTAR.md und der Vorschlag claude-md-F-0044.diff.",
+          "am": "2026-12-30T19:45:18.569Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.9,
+        "urteil": "uebernehmen",
+        "begruendung": "Der Terminnachweis eines abgebrochenen Planlaufs zeigt jetzt den Verzug des offenen Schritts bis zum Abbruchtag bei der richtigen Seite – im Beispiel 5 Arbeitstage beim Prüfer, wo vorher null und ein erfundener Zeitgewinn standen. Der Mangel aus der ersten Runde ist behoben: Betriebsferien, die erst nach dem Abbruch liegen, belasten den Auftraggeber nicht mehr, und wo die Zahl der geänderten freien Tage nicht genau zu bestimmen ist, sagt der Nachweis in Karte, PDF und Excel „höchstens“. Nachgerechnet mit eigenen Mitteln: Laufende und abgeschlossene Planläufe bleiben unverändert (über 15 000 Vergleiche ohne Unterschied), die Handbeispiele stimmen. Eine kleine Unschärfe bleibt bei älteren Projekten, die zunächst nur Betriebsferien und die Feiertage erst später eingetragen haben: Dort kann der Anteil des Auftraggebers zu niedrig sein; genau wird das erst, wenn der Basisplan seine freien Tage festhält.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 2,
+          "bedienung": 1.5,
+          "regeltreue": 2
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T20:34:43.590Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0044-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0044-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T20:35:09.871Z"
     },
     {
       "id": "F-0045",
@@ -3212,7 +3279,7 @@
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import: Der volle Name in der Spalte „Name“ wird als Nachname übernommen – aus der erfassten „Sabine Klein“ wird „Sabine Dr. Sabine Klein“, auch in der E-Mail-Anrede",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "fehler",
@@ -3252,6 +3319,18 @@
         "was": "umsetzen",
         "grund": "Der Import verdirbt Namen und legt ohne E-Mail-Spalte Doppelgänger an, auf die offene Schritte übergehen.",
         "am": "2026-12-30T17:39:55.588Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0049",
+        "iteration": 4,
+        "begonnenAm": "2026-12-30T20:35:13.195Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0050",
+          "F-0053",
+          "F-0063"
+        ]
       }
     },
     {
@@ -3259,7 +3338,7 @@
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import: Die laufende Nummer der Liste („Nr.“) landet bei jeder Person als Anschrift",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "fehler",
@@ -3297,7 +3376,8 @@
         "was": "umsetzen",
         "grund": "Der Import verfälscht Anschriften, auch schon richtig erfasste, und meldet dabei „alle Spalten erkannt“.",
         "am": "2026-12-30T17:39:55.553Z"
-      }
+      },
+      "mitPaket": "F-0049"
     },
     {
       "id": "F-0051",
@@ -3399,7 +3479,7 @@
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import: „meinten Sie …?“ schlägt das falsche Gewerk vor, obwohl das richtige in der Zeile steht („Planer LST“ → „Fachplaner EEA“)",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“ (Vorschau, Spalten „Funktion“ und „Hinweis“)",
       "art": "fehler",
@@ -3437,7 +3517,8 @@
         "was": "umsetzen",
         "grund": "Derselbe Import-Dialog: Ein in der Zeile genanntes Gewerk wird beim Vorschlag zuerst gewertet.",
         "am": "2026-12-30T17:39:55.626Z"
-      }
+      },
+      "mitPaket": "F-0049"
     },
     {
       "id": "F-0054",
@@ -3902,7 +3983,7 @@
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Importe: Ein Deckblatt oder Kopfblock wird für die Kopfzeile gehalten, und „Spalten zuordnen“ sagt nicht, dass die Zeile nur vermutet ist",
       "ansicht": "Projekt · Import der Planliste und der Funktionen – Vorschau, Dialog „Spalten zuordnen“",
       "art": "fehler",
@@ -3942,7 +4023,8 @@
         "was": "umsetzen",
         "grund": "In dieser Runde nur der leichte Teil: „Spalten zuordnen“ sagt, dass die Kopfzeile vermutet ist. Die Erkennung selbst (Deckblatt, Kopfblock) greift in einen Baustein aller Bereiche und kommt als eigenes Paket.",
         "am": "2026-12-30T17:39:55.660Z"
-      }
+      },
+      "mitPaket": "F-0049"
     },
     {
       "id": "F-0064",
@@ -3990,7 +4072,7 @@
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Zwei Kleinigkeiten in den Ausgaben: PDF-Export schlägt den Fenstertitel als Dateinamen vor, Terminnachweis nennt ein Datum als „(2026-12-30)“",
       "ansicht": "Export der Planläufe als PDF; Terminnachweis eines abgebrochenen Planlaufs",
       "art": "fehler",
@@ -4027,7 +4109,8 @@
         "grund": "Zwei kleine Berichtigungen in den Ausgaben, eine davon in derselben Zeile wie F-0044.",
         "am": "2026-12-30T17:39:55.520Z"
       },
-      "mitPaket": "F-0044"
+      "mitPaket": "F-0044",
+      "abgeschlossenAm": "2026-12-30T20:35:09.871Z"
     },
     {
       "id": "F-0066",
