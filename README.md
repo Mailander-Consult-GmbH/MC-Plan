@@ -1874,7 +1874,10 @@ im Feld *Empfänger* eine E-Mail-Adresse ist – mehrere mit „;“ oder „,�
 Outlook öffnen** gesperrt, der Knopf nennt den Grund, und unter dem Feld steht „Bitte eine gültige
 E-Mail-Adresse eintragen – mehrere mit „;“ trennen.“ Hat die Person keine Adresse, sagt es der
 Dialog oben („Bei … ist keine E-Mail-Adresse hinterlegt – bitte im Projekt unter „Funktion“ bei der
-Person ergänzen oder hier eintragen.“).
+Person ergänzen oder hier eintragen.“). Im Dialog für mehrere Personen ist der Knopf der Zeile
+gesperrt, wenn beim Kontakt keine E-Mail-Adresse steht („Keine E-Mail-Adresse hinterlegt“ bzw.
+„Keine gültige E-Mail-Adresse hinterlegt“) – *In Outlook öffnen* ebenso wie, bei einer zu langen
+E-Mail, *Text kopieren*; vermerkt wird dann nichts.
 **Dieselbe E-Mail vermerkt ein geöffneter Dialog nur einmal** – die Vermerke stehen im
 Terminnachweis und in der Chronik und lassen sich nicht löschen: Im Dialog für mehrere Personen
 heißt der Knopf der Zeile nach dem ersten Mal **Erneut öffnen** bzw. **Erneut kopieren**; er öffnet
@@ -1890,7 +1893,8 @@ Projektname und -nummer stehen im Satz und im Betreff („[2026-014] Offene Proz
 nicht vor jeder Zeile von `{{liste}}`; `{{projekte}}` bleibt für eigene Vorlagen gültig und lautet
 „im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)“. Plan, Schritt und übrige Einzelwerte kommen vom
 dringlichsten Schritt. Ist sie für die Übergabe an das Mailprogramm zu lang, bietet der Dialog
-stattdessen **Text kopieren** an – ohne Empfänger gesperrt wie *In Outlook öffnen*.
+stattdessen **Text kopieren** an – ohne gültige E-Mail-Adresse gesperrt wie *In Outlook öffnen*,
+im Einzeldialog wie in der Zeile des Dialogs für mehrere Personen.
 
 ### Versandmail
 Die Vorlage **Versand** schreibt der Person, die **nach einem Versandschritt** zuständig ist:
@@ -1937,7 +1941,8 @@ nimmt wieder *Versandmail …*.
 
 Vorgewählt ist in *Versandmail …* die erste Vorlage mit dem Baustein *Versandliste* – in der Regel
 die mitgelieferte **Versand**. Gibt es keine (etwa weil „Versand“ gelöscht ist), ist als Ersatz
-die erste Vorlage mit Anlass „Übergabe / Versand“ vorgewählt, keine Erinnerung, und der Dialog
+die erste Vorlage mit Anlass „Übergabe / Versand“ vorgewählt, sonst eine mit Anlass „Allgemein“ –
+eine Erinnerung oder Mahnung nur, wenn nichts anderes da ist –, und der Dialog
 sagt es: „Die Vorlage „Versand“ fehlt – Sie holen sie unter Vorlagen › E-Mail-Texte über
 „Mitgelieferte Vorlage wiederherstellen“ zurück.“ und – auch wenn nur eine andere Vorlage gewählt
 ist – „Die gewählte Vorlage nennt die Unterlagen nicht nach Planpaketen (Baustein
