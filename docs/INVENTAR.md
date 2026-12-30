@@ -124,7 +124,13 @@ Kopf mit dem Titel „Nummer · Titel“ des Eintrags samt „(Index …)“ bzw
 „(Ausgabe …)“, sofern einer vergeben ist (`INDEX_LABEL` in `src/bereiche/planlauf/domain/types.ts`;
 ein abgelöster oder abgebrochener Lauf nennt seinen eigenen Index, ohne Eintrag steht der Name des
 Laufs), darunter nur „Start: …“ und „Vorlage: …“ (ohne Eintrag davor „ohne Plan“), Status,
-„Fortschritt“, „Freigabe voraussichtlich“ bzw. „Freigabe erteilt am“ (Schritt mit
+„Fortschritt“ (Prozentwert aus `fortschritt` in `src/bereiche/planlauf/domain/engine.ts`; die
+Unterzeile zählt die Schritte über denselben Weg – die erledigten im Verlauf und, was laut
+`prognose` in `src/bereiche/planlauf/domain/simulation.ts` noch aussteht, nach einem Rücksprung
+samt der Wiederholung: „… von … Schritten erledigt“, bei Fristen im Lauf mit dem Zusatz „nach
+Fristen gewichtet“ und dem Tooltip „Der Prozentwert zählt über den voraussichtlichen Weg bis zum
+Ende, gewichtet nach den Fristen der Schritte – nach einem Rücksprung zählt die Wiederholung mit.“;
+ein abgeschlossener Lauf „… von … Schritten im Verlauf erledigt“), „Freigabe voraussichtlich“ bzw. „Freigabe erteilt am“ (Schritt mit
 Freigabe-Nr. laut `freigabeVon` in `src/bereiche/planlauf/domain/nachweis.ts`; erteilt mit dem
 Freigabedatum von Hand, `RunStep.freigabeDatum`, sonst dem Ist – weicht es ab, nennt die Unterzeile
 „„…“ · Ist …“; ohne Freigabe
@@ -137,7 +143,17 @@ Basisplans nicht nachrechnen, „geplantes Ende nicht berechenbar“, ohne Basis
 Basisplan“), „Verzug gegenüber Basis“ (`basisVerzugText` in
 `zaehlweise.ts`: „im Plan“, „… früher“) und dem am stärksten überfälligen Schritt; weichen
 Schritte vom Workflow ab, der Hinweis „Ein Schritt weicht“ bzw. „… Schritte weichen“ „vom
-Standard-Workflow ab. Änderungen wirken nur in diesem …“ Planlauf; ist die Bemerkung des
+Standard-Workflow ab. Änderungen wirken nur in diesem …“ Planlauf – führt der Planlauf an einem
+abweichenden Schritt vorbei (`abweichendAbseits` in `PlanlaufDetail.tsx`: offen außerhalb des
+Verlaufs, nie erledigt, ohne Historie und in den ausstehenden Ausführungen der `prognose` –
+derselben wie für den Fortschritt – nicht enthalten; etwa ein eingefügter hinter einer Entscheidung,
+die anders ausging. Während einer Nacharbeit, etwa nach „Nein“ der formalen Prüfung, rechnet die
+Prognose die Schritte hinter dem Rücksprung ein – sie werden nicht genannt; ein abgeschlossener
+Lauf hat keine Prognose, dort zählt allein der Verlauf), nennt der Hinweis ihn beim Namen, gefolgt von „liegt nicht
+im aktuellen Verlauf – auf dem gewählten Weg wird der Schritt nicht durchlaufen.“ (mehrere: „liegen
+nicht im aktuellen Verlauf – auf dem gewählten Weg werden die Schritte nicht durchlaufen.“; an
+einem beendeten Lauf „lag nicht im Verlauf – der Schritt wurde nicht durchlaufen.“ bzw. „lagen
+nicht im Verlauf – die Schritte wurden nicht durchlaufen.“); ist die Bemerkung des
 Eintrags gefüllt, steht sie darunter als „Bemerkung“ (`PlanDocument.bemerkung`, der Export führt sie nicht – geändert
 im Eintragsdialog). Dann
 Verlaufskette und Schrittliste („Prozessschritte“ – „Die Frist zählt ab dem Ist des
@@ -145,7 +161,8 @@ vorherigen Schritts.“; im Kopf der Karte „Schritt
 einfügen“, solange der Lauf nicht beendet ist). Unter dem
 Ablauf stehen Schritte außerhalb des Verlaufs getrennt: schon durchlaufene (Historie oder
 begonnen) unter „Früher durchlaufen (vor dem Rücksprung):“, nie durchlaufene unter „Nicht im
-aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:“ (`.pl-abseits`). Die
+aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:“ (`.pl-abseits`; ein
+abweichender Schritt trägt dort wie in seiner Zeile das Kennzeichen „Abweichung“). Die
 Schrittliste folgt den Abschnitten aus `verfolgen` (`ablauf.ts`): ein paralleler
 Block erscheint als Gruppe mit dem Kopf „Parallel · … Zweige“ bzw. bei einem
 benannten Block „… · parallel, … Zweige“ (`blockTitel`) („Die Zweige laufen
@@ -155,7 +172,16 @@ und abgeschnittenen Schritten. Aktionen an jedem anstehenden Schritt
 (`aktuelleSchritte`; ein abgebrochener Lauf hat keine): **Erledigt** – bei einer
 Entscheidung „Erledigt mit „…““ nach der gewählten Antwort, daneben das Feld
 „Ist“ (`.pl-ist-feld`, Vorgabe und Höchstwert heute; liegt es vor dem Eingang,
-steht „vor dem Eingang (…)“ daneben) –, **Überspringen**, **Erinnern** (E-Mail
+steht „vor dem Eingang (…)“ daneben – ist der Eingang das Ist des Vorgängers
+(`eingangsVorgaenger` in `PlanlaufDetail.tsx`: der erledigte bzw. übersprungene Vorgänger im
+Verlauf, nach einem parallelen Block der zuletzt abgeschlossene; nicht am ersten Schritt, nicht
+nach einem Rücksprung oder einer erneuten Bearbeitung – „Wieder öffnen …“ mit neuem Durchlauf,
+`wiedereingang` –, nicht bei einem von Hand geänderten Eingang; nach „Wieder öffnen …“ als
+Korrektur gilt der Vorgänger weiter), nennt die
+Warnung dessen Namen und Tag („wurde am“ … „erledigt“ bzw. „übersprungen“), und der Knopf
+„Vorgänger berichtigen …“ öffnet „Schritt anpassen“ des Vorgängers; zieht dort der Eingang mit
+(„Eingang der Nachfolger ebenfalls anpassen?“), entfällt die Warnung, und der Tastaturfokus geht
+an „Erledigt“ des Schritts, `fokusInListeHalten` mit `data-schritt-id`) –, **Überspringen**, **Erinnern** (E-Mail
 vorbereiten; nicht an Schritten der eigenen Person, an einem eigenen
 Versandschritt stattdessen „Versandmail …“), an einem Schritt „Formale Prüfung“ zuletzt
 **Prüfbericht erstellen …** (Symbol `protokoll`, Tooltip „Prüfbericht zur formalen Prüfung als PDF –
@@ -178,7 +204,11 @@ früheren Durchläufe aus `historie`. Eingeklappt nennt eine erledigte Zeile „
 (`src/shared/icons.tsx`, `.step-num.uebersprungen` in `src/shared/global.css`) statt des grünen
 Hakens –, eine mit Prüfbericht dazu „Prüfbericht erstellt am …“
 (`RunStep.pruefberichtErstellt`; in den Details und bei früheren Durchläufen „Prüfbericht erstellt
-am: …“). Abgeschlossene Schritte bieten **Wieder
+am: …“). Eine erledigte Zeile nennt eingeklappt außerdem, wie der Schritt ausging: an einer
+Entscheidung „Antwort „…““ (`massgeblicheAntwort` in `src/bereiche/planlauf/domain/ablauf.ts`),
+mit erfasstem Nachweis dessen Text aus `nachweisText` (`src/bereiche/planlauf/domain/types.ts`,
+Freigabe- bzw. Prüfbericht-Nr., mit Freigabedatum „… vom …“) und ab dem zweiten Durchlauf
+„…. Durchlauf“; eine übersprungene nennt weder Antwort noch Nachweis. Abgeschlossene Schritte bieten **Wieder
 öffnen …**: Dialog „Schritt wieder öffnen“ („Wie soll der Schritt wieder
 geöffnet werden?“) mit „Korrektur“ – nur solange kein Nachfolger ein Ist hat
 (`wiederOeffnenArt` in `abschluss.ts`) – oder „Erneute Bearbeitung“ mit
@@ -240,7 +270,12 @@ Schritts, „am Ende von Zweig …“ (bei benannten Zweigen „am Ende von „�
 „nach dem parallelen Block (bevor es weitergeht)“; „– an den Anfang –“ nur, wenn
 der Eintrag kein Eingang Soll hat, sonst ergänzt der Hinweis am Feld „Vor dem
 ersten Schritt geht es nicht, solange der Eintrag ein Eingang Soll hat – es gilt
-für den ersten Schritt.“; Store `schrittImLaufEinfuegen`; eine eingefügte
+für den ersten Schritt.“; hinter einer Entscheidung mit mehreren Antworten hängt der neue
+Schritt nur an der maßgeblichen – gewählt, sonst die erste (`haengtAn` in `PlanlaufDetail.tsx` über
+`massgeblicheAntwort`) –: der Eintrag der Auswahl nennt sie mit „– auf die Antwort „…““, und unter
+dem Feld steht „Der Schritt folgt nur auf die Antwort „…“ von „…“ – bei … wird er nicht
+durchlaufen.“, als Warnung, solange die Entscheidung aussteht, sonst als Hinweis mit dem Zusatz
+„ist schon abgeschlossen; das zählt erst, wenn die Entscheidung noch einmal ansteht.“; Store `schrittImLaufEinfuegen`; eine eingefügte
 Entscheidung hat das Feld „Antworten“ – vorbelegt aus `standardAntworten`
 (`workflowGraph.ts`): „Ja“ mit dem bisherigen Weg der Stelle, „Nein“ zurück zum
 Schritt, hinter dem eingefügt wird, mit „Nacharbeit“ (bei einer anderen Stelle

@@ -916,6 +916,11 @@ anstehender **Versandschritt** (etwa „PLM an BVB zur Freigabe“), steht dort 
 *Versandmail*). Der **Fortschritt** ist nach Fristen gewichtet: die
 Fristen der erledigten Schritte im Verhältnis zu ihnen plus den Fristen aller laut Prognose noch
 ausstehenden Ausführungen – ein Rücksprung senkt ihn also; 100 % hat nur ein abgeschlossener Lauf.
+Im Kopf des Planlaufs zählt die Unterzeile der Kennzahl die Schritte über denselben Weg – die
+erledigten im Verlauf und, was laut Prognose noch aussteht, nach einem Rücksprung samt der
+Wiederholung („2 von 16 Schritten erledigt · nach Fristen gewichtet“; der Tooltip erklärt die
+Gewichtung); ein abgeschlossener Lauf zählt seinen Verlauf („13 von 13 Schritten im Verlauf
+erledigt“).
 Die Liste ist nach Planpaketen gegliedert – die Segmente **Planpakete** und **Pläne & Verzeichnisse**
 in der Kartenzeile zeigen die Pakete allein bzw. mit ihren Einträgen –; Planverzeichnisse lassen sich
 am Pfeil vor Symbol und Titel aufklappen (zunächst zugeklappt). Darunter stehen die Pläne – mitlaufend mit **Herauslösen …**,
@@ -1290,7 +1295,13 @@ Stellen, hinter denen noch nichts erledigt ist – die Stelle *– an den Anfang
 Schritt nur, wenn der Eintrag kein Eingang Soll hat (es gilt für den ersten Schritt; der Hinweis am
 Feld sagt das). Im parallelen Block landet der Schritt im Zweig des
 gewählten Schritts, wahlweise am Ende eines Zweigs oder nach dem Block. Die Verkettung wird dabei
-richtig gesetzt, auch hinter Entscheidungen.
+richtig gesetzt, auch hinter Entscheidungen. Hinter einer **Entscheidung mit mehreren Antworten**
+hängt der neue Schritt nur an einer von ihnen – der gewählten, sonst der ersten; über jede andere
+führt der Planlauf an ihm vorbei. Die Auswahl nennt diese Antwort im Eintrag („nach 4. BVB-Freigabe
+– auf die Antwort „Ja““), und unter dem Feld steht es als Hinweis („Der Schritt folgt nur auf die
+Antwort „Ja“ von „BVB-Freigabe“ – bei „Nein“ oder „Nachreichung“ wird er nicht durchlaufen.“; ist
+die Entscheidung schon abgeschlossen, mit dem Zusatz, dass das erst zählt, wenn sie noch einmal
+ansteht).
 
 ### Planläufe (Soll-/Ist-Termine)
 Ein Planlauf ist die laufende Instanz einer Prozesskette für einen Plan oder ein gebündeltes
@@ -1410,18 +1421,36 @@ Der Zustand steht weder in der Adresse noch im Bestand
   Antwort; ohne Auswahl der ersten Möglichkeit. Unterhalb der Liste stehen Schritte außerhalb des
   aktuellen Verlaufs getrennt: **Früher durchlaufen (vor dem Rücksprung)** – solche, die schon
   einmal begonnen oder erledigt wurden – und **Nicht im aktuellen Verlauf – werden bei anderer
-  Entscheidung durchlaufen** – solche, die nie durchlaufen wurden.
+  Entscheidung durchlaufen** – solche, die nie durchlaufen wurden. Ein abweichender Schritt (etwa
+  ein eingefügter) trägt dort das Kennzeichen **Abweichung**. Führt der Planlauf an einem solchen
+  Schritt vorbei – er liegt offen außerhalb des Verlaufs, wurde nie erledigt, und auch die Prognose
+  erreicht ihn nicht mehr –, nennt ihn der Hinweis zu den Abweichungen im Kopf beim Namen
+  („„Erdungsprüfung“ liegt nicht im aktuellen Verlauf – auf dem gewählten Weg wird der Schritt nicht
+  durchlaufen.“; an einem beendeten Lauf „… lag nicht im Verlauf – der Schritt wurde nicht
+  durchlaufen.“). Während einer Nacharbeit – etwa nach „Nein“ der formalen Prüfung – liegt alles
+  hinter dem Rücksprung nur vorübergehend außerhalb des Verlaufs: Die Prognose rechnet diese
+  Schritte ein (wie Fortschritt und voraussichtliche Freigabe), der Hinweis nennt sie nicht.
 * Die **Kopfkarte** eines Planlaufs nennt im Titel Nummer und Titel des Eintrags mit **Index** bzw.
   – bei einem Planverzeichnis – **Ausgabe**, sofern einer vergeben ist (ein abgelöster oder
   abgebrochener Lauf seinen eigenen); darunter stehen nur *Start* und *Vorlage*. Die Karte
   *Prozessschritte* zeigt allein den Ablauf; frühere Durchläufe eines Schritts klappen an seiner
   Zeile auf. Eingeklappt nennt eine Zeile das Ist bzw. **Übersprungen am …** – ein übersprungener
   Schritt trägt statt des grünen Hakens ein neutrales graues Symbol – und an der formalen Prüfung
-  **Prüfbericht erstellt am …**.
+  **Prüfbericht erstellt am …**. Ein erledigter Schritt nennt dazu, wie er ausging: eine
+  Entscheidung ihre Antwort, ein Schritt mit Nachweis die erfasste Nummer und ab dem zweiten
+  Durchlauf den Durchlauf („Ist 24.11.2026 · Antwort „Ja“ · Freigabe-Nr. FG-2026-0001“, „Ist
+  30.12.2026 · Antwort „Nein“ · 2. Durchlauf“) – ein übersprungener nennt weder Antwort noch
+  Nachweis.
 * Im Planlauf sind die Schaltflächen (Erledigt, Überspringen, Erinnern) nur an **anstehenden
   Schritten** sichtbar; *Anpassen* steht als Stiftsymbol rechts an jeder Zeile. Neben **Erledigt**
   steht das Feld **Ist** (Vorgabe heute, höchstens heute; liegt es vor dem Eingang, steht „vor dem
-  Eingang (…)“ daneben). Verlangt der Schritt eine Freigabe- bzw. Prüfbericht-Nr., fragt danach der
+  Eingang (…)“ daneben – stammt der Eingang vom Ist des Vorgängers, mit dessen Namen und Tag, etwa
+  „– „Formale Prüfung“ wurde am 30.12.2026 erledigt.“, und **Vorgänger berichtigen …** öffnet
+  dessen *Schritt anpassen*: Wer dort das Ist berichtigt, zieht auf Nachfrage den Eingang mit, und
+  die Warnung entfällt; nach einem parallelen Block ist es der zuletzt abgeschlossene Vorgänger.
+  Am ersten Schritt, nach einem Rücksprung oder einer erneuten Bearbeitung (*Wieder öffnen* mit
+  neuem Durchlauf) und bei einem von Hand geänderten Eingang bleibt es bei der Warnung; nach
+  *Wieder öffnen* als Korrektur nennt sie den Vorgänger weiter). Verlangt der Schritt eine Freigabe- bzw. Prüfbericht-Nr., fragt danach der
   Dialog *… erfassen* mit diesem Ist; wird er abgebrochen, bleibt das gewählte Ist im Feld stehen –
   zurück auf heute geht es erst, wenn der Schritt erledigt ist. Bei einer Entscheidung heißt der
   Knopf nach der gewählten Antwort („Erledigt mit „Ja““); die Antworten zeigen ihren Weg als
