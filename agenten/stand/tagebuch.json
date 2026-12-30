@@ -90,7 +90,13 @@
       },
       "zahlen": null,
       "notiz": "",
-      "stoerungen": []
+      "stoerungen": [],
+      "eindruecke": {
+        "fach": "Gerechnet wird richtig: Einen Planlauf mit verspätetem Eingang, Rücksprung, Soll von Hand, parallelem Block mit Nachreichung und nachträglich freien Tagen habe ich von Hand nachgerechnet – 33 Arbeitstage Gesamtverzug und jede Seite stimmten auf den Tag, Karte, PDF und Excel nennen dieselben Summen. Als Beleg gegenüber Planer oder Auftraggeber würde ich den Nachweis trotzdem noch nicht aus der Hand geben: Ein fertiger Nachweis ändert sich still, ein neuer Index lässt laufenden Verzug verschwinden, und die Begründungen fehlen auf dem Papier. Frage an den Auftraggeber (kein Fehler): Zieht man ein Soll von Hand vor (Wunsch des Auftraggebers, 5 AT früher) und liefert der Planer genau zur ursprünglichen Frist, stehen beim Planer 5 AT Fristüberschreitung und daneben „5 Arbeitstage gewonnen“ – soll ein vorgezogenes Soll dem Planer als Verzug zählen?",
+        "einstieg": "Von Hand geht es überraschend gut: „Lücken der Zuständigkeit“ sagt nach dem ersten Planlauf genau, wer noch fehlt, und beim Personenwechsel zeigt KaPlan Schritt für Schritt, was an wen geht. Der Excel-Import mit einer gewöhnlichen Beteiligtenliste hält dieses Niveau nicht: Er macht aus der laufenden Nummer eine Anschrift, verdirbt Namen schon erfasster Personen, schlägt das falsche Gewerk vor und tauscht Zuständige laufender Planläufe aus, ohne es zu sagen. Hängen geblieben bin ich außerdem an den Gewerk-Kürzeln: Wer „Oberleitung“ sucht, findet nichts und landet bei einer neuen Funktion, die kein Planlauf kennt.",
+        "qualitaet": "Der Workflow-Editor ist technisch sehr stabil: Rückgängig und Wiederholen stimmten über neun Arten von Änderungen Schritt für Schritt, ein Zufallslauf über 700 Workflows mit je bis zu 14 Bearbeitungen (Einfügen, Entfernen, Verschieben, Blöcke, Ziele) fand keine Ausnahme und keinen Fall, in dem das Speichern das Bild verändert, 120 Schritte bleiben flüssig, die Konsole blieb leer. Schwächen gibt es am Rand: Der Zurück-Knopf des Browsers verwirft Änderungen ungefragt, die Ablaufprüfung nennt fachlich unfertige Abläufe „Vollständig“, ein Menü ist schmal abgeschnitten, und mit der Tastatur geht nach Änderungen der Fokus verloren.",
+        "team": "Sechs Beobachtungen der Programmierer und Gutachter aus den Iterationen 1 bis 3, außerhalb ihrer Pakete gesehen (agenten/stand/nebenbefunde.md). Die Bündel-Fehler hat ein Gutachter nachgestellt, das Übrige ist Aufgabe des Prüfers."
+      }
     }
   ],
   "berichte": [

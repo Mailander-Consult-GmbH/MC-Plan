@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 43,
+  "naechsteNummer": 67,
   "befunde": [
     {
       "id": "F-0001",
@@ -2926,6 +2926,518 @@
       },
       "verworfenVon": "chef",
       "abgeschlossenAm": "2026-12-30T04:42:26.661Z"
+    },
+    {
+      "id": "F-0043",
+      "iteration": 4,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T17:21:51.339Z",
+      "status": "gemeldet",
+      "titel": "Nachträglich eingetragene freie Tage ändern still den Terminnachweis schon abgeschlossener Planläufe",
+      "ansicht": "Projekt · Einstellungen – „Zeitraum hinzufügen“; Planlauf · Terminnachweis",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Trägt man im Projekt freie Tage ein, die in einen schon abgeschlossenen Planlauf fallen, rechnet dessen Terminnachweis danach anders – ohne Hinweis. Demobestand, NK-KIB-EÜ-002 (abgeschlossen 11.12.2026): vorher Gesamtverzug 5 AT, Auftraggeber 4, PLM 1. Nach dem Eintragen von 07.–08.12.2026: Gesamtverzug 3 AT, Auftraggeber 4, PLM 0, Zeitgewinn 1 AT. Der Dialog nennt unter „Was sich verschiebt“ nur offene Schritte laufender Planläufe und sagt „Erledigte Schritte behalten ihr Soll“; im Änderungsprotokoll des abgeschlossenen Laufs steht nichts, im Nachweis fehlt hier sogar die Zeile „Kalender geändert“. In einem eigenen Lauf (NK-KIB-ST-900, siehe Bild fach-5, Zahlen von Hand nachgerechnet) wurden aus 33 AT Gesamtverzug mit 29 AT Planer nach dem Eintragen von 24.–28.08.2026 28 AT mit 24 AT Planer, ohne eine Zeile, die das erklärt; mit 10.–14.08.2026 wanderten 5 AT vom Planer zum Auftraggeber (29/3 → 24/8), und der Dialog meldete dazu „Kein offener Schritt eines laufenden Planlaufs bekommt dadurch ein anderes Soll.“ Im Alltag heißt das: Ich habe dem Planer im Oktober 29 AT vorgehalten, eine Kollegin trägt im Dezember eine Betriebsruhe nach, und der Nachweis, den ich zum Jour fixe noch einmal ausdrucke, sagt etwas anderes – der Planer hat beide PDF.",
+      "schritte": [
+        "Demobestand: Planlauf NK-KIB-EÜ-002 (abgeschlossen) öffnen, Karte „Terminnachweis“: Gesamtverzug 5 AT, Auftraggeber 4 AT, PLM 1 AT",
+        "Projekt → Reiter „Einstellungen“ → „Zeitraum hinzufügen …“: 07.12.2026 bis 08.12.2026",
+        "Den Dialog lesen: genannt wird nur NK-KIB-PLV-001 („Fachprüfung“), nicht NK-KIB-EÜ-002 → „Hinzufügen“",
+        "NK-KIB-EÜ-002 wieder öffnen: Gesamtverzug 3 AT, PLM 0 AT, Zeitgewinn −1 AT; im Protokoll des Laufs keine Zeile",
+        "Gegenprobe mit 20.–23.11.2026: „Kalender geändert“ 2 AT erscheint, BVB-Freigabe fällt von 3 auf 1 AT; der Dialog sagt „Kein offener Schritt …“"
+      ],
+      "erwartet": "Ein abgeschlossener Planlauf ist abgerechnet. Entweder bleibt sein Nachweis, wie er war, oder KaPlan sagt vor dem Speichern, welche fertigen Nachweise sich wie ändern, und hält es am Lauf fest.",
+      "vorschlag": "Bevorzugt: beim Abschluss (und beim Ende durch neuen Index oder Abbruch) die freien Tage festhalten, mit denen der Terminnachweis des Laufs rechnet – wie es beim Soll erledigter Schritte (sollFest) und beim Eingang Soll (eingangSollFest) schon geschieht. Mindestens: im Dialog unter „Was sich verschiebt“ zusätzlich die beendeten Planläufe nennen, deren Terminnachweis sich ändert („NK-KIB-EÜ-002: Gesamtverzug 5 → 3 AT, PLM 1 → 0 AT“), und auch in deren Protokoll die Zeile „Projekt: 2 freie Tage ergänzt (…)“ schreiben. Welcher der beiden Wege gilt, ist eine Fachentscheidung.",
+      "bild": "agenten/.arbeit/004/bilder/fach-1.jpg"
+    },
+    {
+      "id": "F-0044",
+      "iteration": 4,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T17:21:51.339Z",
+      "status": "gemeldet",
+      "titel": "Neuer Index: Der Verzug des gerade überfälligen Schritts verschwindet aus beiden Nachweisen – und aus 5 AT Verzug wird sogar ein Zeitgewinn",
+      "ansicht": "Planlauf · „Neuer Index …“ / „Neue Ausgabe …“ und Terminnachweis des bisherigen Laufs",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Endet ein laufender Planlauf durch einen neuen Index, zählt sein Terminnachweis nur noch erledigte Schritte. Der Schritt, der beim Abbruch überfällig war, fehlt ganz, obwohl der Hinweis sagt „die Posten zeigen den Verzug bis zum Abbruch“. Demobestand, NK-KIB-PLV-001: „Fachprüfung“ (Soll 22.12.) ist am 30.12. 5 AT überfällig – 23., 24., 28., 29., 30.12. –, der Nachweis nennt Prüfer 5 AT. Nach „Neue Ausgabe …“: Prüfer 0 AT und dafür Zeitgewinn 2 AT mit „Block früher fertig als geplant“, weil nur der fertige Zweig „Prüfstatik“ zählt – der Block war nie fertig. In meinem eigenen Lauf NK-KIB-ST-900 hatte der Planer die erneute Vorlage 38 AT überzogen (Soll 05.11., Stand 30.12.) und dann einen neuen Index geschickt: Der Nachweis fiel von Planer 55 AT auf 4 AT, der neue Lauf beginnt mit 0 AT und einem neuen geplanten Ende. Dass statt der Nachbesserung ein neuer Index kommt, ist Alltag – ausgerechnet dann ist der größte Verzug nirgends mehr belegt, und mit Verweis auf diese PDF bekäme der Planer recht.",
+      "schritte": [
+        "Demobestand: Planlauf NK-KIB-PLV-001 öffnen; Terminnachweis: Gesamtverzug 7 AT, Prüfer 5 AT („Fachprüfung“, voraussichtlich), Auftraggeber 2 AT",
+        "„Neue Ausgabe …“: Ausgabe D, Eingang Soll 11.01.2027, Grund eintragen, „Neuen Planlauf starten“",
+        "Den bisherigen Planlauf öffnen (über „Indexstände“ am Eintrag): Prüfer 0 AT, Zeitgewinn −2 AT",
+        "„Auch aufgefangene Posten und Zeitgewinne“ aufklappen: „Prüfstatik – Block früher fertig als geplant – 2 Arbeitstage gewonnen“",
+        "Im neuen Lauf: Gesamtverzug 0 AT, kein Wort vom bisherigen geplanten Ende 22.01.2027"
+      ],
+      "erwartet": "Der Nachweis eines beendeten Laufs zählt den überfälligen Schritt bis zum Tag des Abbruchs (hier Prüfer 5 AT) und behauptet keinen Zeitgewinn aus einem Block, in dem noch ein Zweig offen war.",
+      "vorschlag": "In terminnachweis (domain/nachweis.ts) bei abgebrochenen Läufen die zum Abbruch anstehenden Schritte mit aufnehmen: Eingang und Soll wie gehabt, Ende = Abbruchtag, Zustand „beim Abbruch offen“; gezählt wird nur ein Überschreiten des Solls. Damit entfällt auch der falsche Blockgewinn. Dazu ein Satz zum Zusammenhang, im Nachweis des neuen Laufs: „Vorgänger Index C: geplantes Ende 22.01.2027, beendet am 30.12.2026 – Prüfer 5 AT, Auftraggeber 2 AT“, mit Sprung dorthin (nur Anzeige, nicht in die Summen des neuen Laufs).",
+      "bild": "agenten/.arbeit/004/bilder/fach-2.jpg"
+    },
+    {
+      "id": "F-0045",
+      "iteration": 4,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T17:21:51.339Z",
+      "status": "gemeldet",
+      "titel": "„Verzug zuordnen“ verlangt einen Grund – in der Karte und in der PDF steht er dann nicht",
+      "ansicht": "Planlauf · Terminnachweis, Dialog „Verzug zuordnen“, „Nachweis als PDF“",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Ordne ich Verzug von Hand einer anderen Seite zu, ist der Grund Pflicht. Karte und PDF zeigen danach nur „Auftraggeber 4 AT · von Hand“; links daneben steht weiter „Vorgabe Planer“. Der Grund („Planungsgrundlage Baugrund erst am 25.06. übergeben“) steht allein im Blatt „Verzug je Seite“ der Excel-Datei und im Änderungsprotokoll – das ich dem Planer oder Auftraggeber nicht mitschicke, weil es alle inneren Vorgänge enthält. Gerade die umgeordneten Tage werden als Erste angezweifelt; ohne Grund wirkt die Angabe willkürlich, und ich schreibe die Begründung jedes Mal in die E-Mail. Ebenso die Zeile „Kalender geändert – Freie Tage des Projekts seit dem Basisplan geändert – 5 Arbeitstage · Auftraggeber 5 AT“: Welche Tage und die im Projekt eingetragene Bezeichnung („Betriebsruhe Prüfstelle“) nennt sie nicht.",
+      "schritte": [
+        "Planlauf mit gezähltem Verzug öffnen (Demobestand: NK-OLA-FL-210, „Erneute Vorlage von Planer“, 13 AT)",
+        "„Zuordnen …“: Auftraggeber 4 Tage, Grund „Planungsgrundlage Baugrund erst am 25.06. übergeben“, „Speichern“",
+        "Zeile in der Karte lesen: „Auftraggeber 4 AT · von Hand“, kein Grund, auch nicht als Tooltip",
+        "„Nachweis als PDF“, Kapitel „Protokoll“ abwählen, „PDF erstellen“: Der Grund kommt im Dokument nicht vor",
+        "„Nachweis als Excel“, Blatt „Verzug je Seite“, Abschnitt „Zurechnung“: Dort steht er"
+      ],
+      "erwartet": "Wo „von Hand“ steht, steht auch, warum – in der Karte und vor allem in der PDF.",
+      "vorschlag": "Unter den Posten der Ausführung je Zuordnung von Hand eine Zeile „Von Hand zugeordnet: Auftraggeber 4 AT – Planungsgrundlage Baugrund erst am 25.06. übergeben“ (der Text liegt in nw.verteilung[].grund schon vor), in Karte und nachweisHtml gleich. Bei „Kalender geändert“ die hinzugekommenen bzw. entfallenen Tage oder wenigstens Zeitraum und Bezeichnung nennen, soweit sie aus dem Protokoll des Laufs bekannt sind.",
+      "bild": "agenten/.arbeit/004/bilder/fach-3.jpg"
+    },
+    {
+      "id": "F-0046",
+      "iteration": 4,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T17:21:51.339Z",
+      "status": "gemeldet",
+      "titel": "Zeitgewinne lassen sich nicht nachrechnen: gezählte fehlen in der Vorgabe, nicht gezählte stehen da wie gezählte",
+      "ansicht": "Planlauf · Terminnachweis, Abschnitt „Verzug je Ausführung“ (Karte und PDF)",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "(1) Die Kennzahl „Zeitgewinn“ steht immer oben, die Zeile dazu ist in der Vorgabe ausgeblendet – auch in der PDF. In meinem Lauf ergeben die sichtbaren Zeilen 34 AT, der Gesamtverzug ist 33 AT; der fehlende Tag („Genehmigung zur Bauausführung“, einen Tag früher) ist nicht zu finden. Beim Demolauf NK-VA-PLV-001 steht nach frühem Eingang oben „Gesamtverzug −22 AT, Zeitgewinn −22 AT“ und darunter „Kein Verzug – der Planlauf liegt im Basisplan.“ (2) Klappt man die Zeitgewinne auf, erscheinen auch solche im parallelen Block, die gar nicht zählen, im selben Grün: „Fachprüfung – 7 Arbeitstage gewonnen“, „Prüfstatik – 2 Arbeitstage gewonnen“, „Genehmigung – 1 Arbeitstag gewonnen“, zusammen 10; die Kennzahl sagt −1 AT. Aufgefangener Verzug ist dagegen durchgestrichen und mit „(durch Puffer aufgefangen)“ erklärt. In der Excel-Datei stimmt es: Spalte „davon gezählt“ = 0. Ein Außenstehender addiert die Zeilen, kommt auf etwas anderes und zweifelt dann am ganzen Nachweis.",
+      "schritte": [
+        "Demobestand: NK-KIB-PLV-001 öffnen, im Terminnachweis „Auch aufgefangene Posten und Zeitgewinne“ wählen: „Prüfstatik – Vor dem Soll erledigt – 2 Arbeitstage gewonnen“, eine Kennzahl „Zeitgewinn“ gibt es aber nicht (gezählt 0)",
+        "NK-VA-PLV-001 öffnen, „Eingang PLM“ heute (30.12.2026, Soll 02.02.2027) erledigen: Kennzahlen −22 AT, darunter „Kein Verzug – der Planlauf liegt im Basisplan.“",
+        "„Nachweis als PDF“ mit den Vorgaben erstellen: dieselbe Aussage, die Zeile zum Zeitgewinn fehlt; nur der Fuß nennt „ohne durch Puffer aufgefangene Posten und Zeitgewinne“"
+      ],
+      "erwartet": "Die Zeilen, die in der Vorgabe zu sehen sind, ergeben zusammen den Gesamtverzug; was nicht zählt, ist als nicht gezählt gekennzeichnet.",
+      "vorschlag": "Als „gezählt“ gilt auch ein Zeitgewinn mit gezaehlt > 0 – er steht dann in der Vorgabe von Karte und PDF. Ein Zeitgewinn mit gezaehlt = 0 wird wie aufgefangener Verzug gezeigt: grau, durchgestrichen, „(im parallelen Block – nicht gezählt)“. Der Satz „Kein Verzug – der Planlauf liegt im Basisplan.“ nur, wenn der Gesamtverzug 0 ist, sonst etwa „Kein Verzug – 22 Arbeitstage Zeitgewinn“. Am ersten Schritt eines Blocks hülfe ein Satz aus den schon berechneten nw.bloecke (geplantes Ende, Ende, maßgeblicher Zweig): „Block geplant bis 20.08.2026, fertig 04.09.2026: 11 AT, maßgeblich Zweig „Fachprüfung““ (mein Lauf vor den freien Tagen) – dann versteht man auch „3 Arbeitstage (von 5, Rest durch Puffer aufgefangen)“.",
+      "bild": "agenten/.arbeit/004/bilder/fach-4.jpg"
+    },
+    {
+      "id": "F-0047",
+      "iteration": 4,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T17:21:51.339Z",
+      "status": "gemeldet",
+      "titel": "PDF und Excel nennen am ersten Schritt eine Frist, nach der der Planer pünktlich gewesen wäre",
+      "ansicht": "Planlauf · „Nachweis als PDF“ / „Nachweis als Excel“, Tabelle „Ausführungen“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Der erste Schritt „Eingang PLM“ wird am Eingang Soll des Eintrags gemessen, nicht an einer Frist. Der Planlauf sagt das richtig („Frist: Eingang laut Eintrag“). Die Tabelle in PDF und Excel druckt dagegen „Eingang 01.06.2026 · Frist 10 · Basis 10 · Soll 08.06.2026 · Ist 11.06.2026 · Abweichung 3“. Rechnet der Planer nach, endet eine Frist von 10 AT ab 01.06. (Fronleichnam 04.06. frei) am 16.06.2026 – er hat also 3 AT vor Ablauf geliefert und bekommt 3 AT Verzug angerechnet. Diese Zeile steht bei fast jedem Planlauf ganz oben, und an ihr beginnt jeder Streit; ich müsste jedes Mal erklären, dass die 10 dort nichts bedeutet und „Eingang“ nur der Tag ist, an dem ich den Lauf angelegt habe. Zusätzlich trägt die Spalte „Basis (AT)“ auch bei Nacharbeit Werte (Erneute Vorlage 10, Nachreichung 5), obwohl diese Schritte im geplanten Ende nicht stecken – wer die Spalte bis zum geplanten Ende aufsummiert, kommt nicht auf 19.08.2026 (ab 08.06.: 52 AT).",
+      "schritte": [
+        "Projekt → Planliste → „Neuer Eintrag“: Gewerk KIB, Eingang Soll 08.01.2027, Workflow „VVBau ohne Prüfstatik“, Start des Planlaufs 30.12.2026 (Vorgabe)",
+        "Im Planlauf den ersten Schritt lesen: „Frist: Eingang laut Eintrag“, Soll 08.01.2027",
+        "„Nachweis als PDF“, Tabelle „Ausführungen“, erste Zeile: Eingang 30.12.2026, Frist (AT) 10, Basis (AT) 10, Soll 08.01.2027",
+        "Nachrechnen: 30.12.2026 + 10 AT (01.01. und 06.01. frei) = 15.01.2027",
+        "Ebenso im Blatt „Ausführungen“ der Excel-Datei"
+      ],
+      "erwartet": "Bildschirm, PDF und Excel sagen dasselbe: Der Termin des ersten Schritts ist das Eingang Soll, eine Frist gibt es dort nicht.",
+      "vorschlag": "In nachweisHtml und nachweisBlaetter am ersten Schritt mit Eingang Soll (dort, wo auch die Dauer „–“ ist) Frist und Basis als „laut Eintrag“ ausgeben und den Eingang weglassen oder als „Start 01.06.2026“ benennen. „Basis (AT)“ bei Zeilen der Art „Nacharbeit“ leer lassen („–“). Noch besser nachvollziehbar würde der Nachweis mit einer Spalte „Geplant bis (Basis)“ je Schritt des Regelwegs – heute nennt er vom Basisplan nur Beginn und Ende.",
+      "bild": "agenten/.arbeit/004/bilder/fach-5.jpg"
+    },
+    {
+      "id": "F-0048",
+      "iteration": 4,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T17:21:51.339Z",
+      "status": "gemeldet",
+      "titel": "Prüfbericht zum Planverzeichnis geht widersprüchlich hinaus: „Formal nicht in Ordnung“, aber alle Unterlagen „in Ordnung“",
+      "ansicht": "Planlauf · „Prüfbericht erstellen …“ an „Formale Prüfung“ (Planverzeichnis mit Plänen)",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Bei einem Planverzeichnis mit mitlaufenden Plänen setzt man die Mängel zweimal: an den Prüfpunkten und je Unterlage. Wer nur die Prüfpunkte setzt (sie stehen darunter, dort arbeitet man zuletzt), bekommt eine PDF mit „Formal nicht in Ordnung – erneute Vorlage beim PLM erforderlich“, „0 von 3 Unterlagen mangelhaft“ und dreimal „in Ordnung“ in Abschnitt 1. Der Hinweis „Prüfpunkte sind nicht erfüllt – bitte die mangelhaften Unterlagen markieren.“ steht oben an der Liste der Unterlagen und ist beim Setzen der Prüfpunkte und am Knopf „PDF erstellen“ aus dem Bild; der Knopf fragt nicht nach. Der Planer ruft dann an und fragt, welcher der drei Pläne denn nun zurückkommt. Weil der Bericht bewusst nicht gespeichert wird, muss ich ihn dafür ganz neu ausfüllen, sobald der Dialog zu ist.",
+      "schritte": [
+        "Demobestand: Planlauf NK-KIB-PLV-001 öffnen, „Formale Prüfung“ aufklappen, „Prüfbericht erstellen …“",
+        "„Lageskizze“ und „Maßstabsangabe“ auf „nicht erfüllt“ setzen, die Unterlagen oben unverändert lassen",
+        "„PDF erstellen“",
+        "In der PDF: Ergebnis „Formal nicht in Ordnung“, „0 von 3 Unterlagen mangelhaft“, Abschnitt 1 dreimal „in Ordnung“, Abschnitt 3 nennt keinen Plan"
+      ],
+      "erwartet": "KaPlan lässt einen Bericht, der sich selbst widerspricht, nicht ohne Rückfrage hinaus.",
+      "vorschlag": "„PDF erstellen“ prüft wie beim fehlenden Tag der Prüfung: Ist ein Prüfpunkt nicht erfüllt und keine Unterlage mangelhaft, Meldung „Bitte die mangelhaften Unterlagen markieren.“ und Sprung mit Fokus zur Liste „Eingereichte Unterlagen“. Zusätzlich den Hinweis neben dem Knopf im Fuß zeigen, solange er gilt.",
+      "bild": "agenten/.arbeit/004/bilder/fach-6.jpg"
+    },
+    {
+      "id": "F-0049",
+      "iteration": 4,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T17:21:51.340Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import: Der volle Name in der Spalte „Name“ wird als Nachname übernommen – aus der erfassten „Sabine Klein“ wird „Sabine Dr. Sabine Klein“, auch in der E-Mail-Anrede",
+      "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Beteiligtenlisten führen den Namen meist in einer Spalte: „Berger, Thomas“, „Dr. Sabine Klein“, „Frau Petra Lang“. KaPlan meldet „alle Spalten erkannt“, in der Spalte „Hinweis“ steht nur „–“, und übernimmt den ganzen Text als Nachnamen. Schon von Hand sauber erfasste Personen (über die E-Mail wiedererkannt) werden dabei überschrieben: „Thomas Berger, Thomas“, „Sabine Dr. Sabine Klein“. Die Erinnerung an Frau Klein beginnt danach mit „Guten Tag Sabine Dr. Sabine Klein,“ – das fällt erst auf, wenn die E-Mail beim Planer ist. Der verdorbene Name steht auch im gemeinsamen Projektregister, also für die anderen Bereiche. Die Projektsteuerung liest genau dieselbe Datei weitgehend richtig („Berger, Thomas“ wird Thomas Berger, „Wolf, Jana“ wird Jana Wolf).",
+      "schritte": [
+        "Neues Projekt anlegen, Reiter „Funktion“, „Person hinzufügen“: Funktion Fachplaner KIB, Vorname Sabine, Nachname Klein, E-Mail klein@ibklein.example",
+        "In der Planliste einen Plan mit Gewerk KIB anlegen (startet den Planlauf, Schritt „Eingang PLM“ steht bei Sabine Klein an)",
+        "Excel-Datei mit den Spalten Name · Firma · Funktion · Gewerk · E-Mail · Telefon und der Zeile „Dr. Sabine Klein · Ingenieurbüro Klein · Fachplaner · KIB · klein@ibklein.example · 0711 222“ (dazu etwa „Wolf, Jana“ als Fachplaner OLA)",
+        "Reiter „Funktion“ → „Excel-Import“ → Datei wählen: „alle Spalten erkannt“, kein Hinweis; „… Zeilen übernehmen“",
+        "Liste ansehen: „Sabine Dr. Sabine Klein“, „Wolf, Jana“ (alles im Feld Nachname, Vorname leer)",
+        "„Fristen & Erinnerungen“ → „Erinnern“ am Schritt „Eingang PLM“: Die E-Mail beginnt mit „Guten Tag Sabine Dr. Sabine Klein,“",
+        "Gegenprobe: dieselbe Datei in der Projektsteuerung unter „Projektbeteiligte“ einlesen – dort stehen „Jana Wolf“ und „Thomas Berger“"
+      ],
+      "erwartet": "Vor- und Nachname werden getrennt, eine schon erfasste Person behält ihren Namen – oder die Vorschau zeigt mir wenigstens, dass sich ein Name ändert.",
+      "vorschlag": "Ohne Spalte „Vorname“ den Namen zerlegen wie im Import der Projektsteuerung („Berger, Thomas“ und „Thomas Berger“); „Frau“/„Herr“ am Anfang in die Anrede, einen Titel („Dr.“) nicht vor den Vornamen einer vorhandenen Person setzen. Führt das Projekt die Person (gleiche E-Mail) schon mit Vor- und Nachname, deren Aufteilung behalten. Ändert der Import den Namen einer vorhandenen Person wirklich, in der Spalte „Hinweis“ sagen: „Name ändert sich: Sabine Klein → …“.",
+      "bild": "agenten/.arbeit/004/bilder/einstieg-2.jpg"
+    },
+    {
+      "id": "F-0050",
+      "iteration": 4,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T17:21:51.340Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import: Die laufende Nummer der Liste („Nr.“) landet bei jeder Person als Anschrift",
+      "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Fast jede Beteiligtenliste beginnt mit einer Spalte „Nr.“ zum Durchzählen. KaPlan hält sie für die Hausnummer, auch wenn die Liste weder Straße noch Ort hat. Die Vorschau meldet „alle Spalten erkannt“ und „–“ als Hinweis; zu sehen ist nur eine kleine 1, 2, 3 unter der E-Mail-Adresse, die ich für die Zeilennummer hielt. Nach dem Übernehmen steht bei Petra Lang als Anschrift „1“, bei Rolf Hahn „2“ – auch bei schon erfassten Personen ohne Anschrift. Die Anschrift geht über das Projektregister an die anderen Bereiche und steht (laut Code) im Pflichtenheft bei den Ansprechpartnern. Zurücknehmen heißt: jede Person einzeln öffnen und das Feld leeren.",
+      "schritte": [
+        "Excel-Datei mit den Spalten Nr. · Vorname · Name · Firma · Funktion · Gewerk · E-Mail · Telefon anlegen, drei Personen mit Nr. 1, 2, 3",
+        "Projekt öffnen → Reiter „Funktion“ → „Excel-Import“ → Datei wählen",
+        "Vorschau: „Überschriften aus Zeile 1 · alle Spalten erkannt“, keine Hinweise; in der Spalte „Kontakt“ steht unter der E-Mail 1, 2, 3",
+        "„3 Zeilen übernehmen“, dann die Zeile von Petra Lang anklicken: Feld „Anschrift“ enthält „1“ (Bild einstieg-1b.jpg)"
+      ],
+      "erwartet": "Eine Nummernspalte ohne Straße daneben wird nicht übernommen und als nicht übernommene Spalte genannt.",
+      "vorschlag": "„Nr.“/„Nr“ nur dann als Hausnummer lesen, wenn die Liste auch eine Spalte „Straße“ hat (besser: wenn sie unmittelbar rechts davon steht, wie in der Vorlage); „Hausnummer“ weiter immer. Sonst unter „Nicht erkannte Spalten (nicht übernommen)“ aufführen. Zusätzlich keine Anschrift schreiben, die nur aus einer Hausnummer besteht.",
+      "bild": "agenten/.arbeit/004/bilder/einstieg-1.jpg"
+    },
+    {
+      "id": "F-0051",
+      "iteration": 4,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T17:21:51.340Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import wechselt die Zuständigen laufender Planläufe, ohne es zu sagen – von Hand fragt KaPlan an derselben Stelle nach",
+      "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Trage ich von Hand Jonas Hartmann statt Sabine Klein als Fachplaner KIB ein, zeigt KaPlan „Zuständigkeit wechselt“: 6 offene Schritte, einer steht gerade an, jeder Schritt mit Namen, dazu „Anstehenden Schritt bei Sabine Klein lassen“. Kommt derselbe Wechsel aus der Excel-Liste, steht in der Vorschau nur „ersetzt Sabine Klein in dieser Funktion“ und danach „1 Zeile übernommen, 1 Person neu.“ Dass sechs Schritte eines laufenden Planlaufs den Zuständigen gewechselt haben und der anstehende Eingang jetzt bei jemand anderem liegt, erfahre ich nicht; die Wahl, ihn bei Frau Klein zu lassen, habe ich nicht. Beim Einlesen einer neuen Fassung der Beteiligtenliste ist das der Normalfall.",
+      "schritte": [
+        "Projekt mit laufendem Planlauf im Gewerk KIB, Fachplaner KIB = Sabine Klein (Schritt „Eingang PLM“ steht bei ihr an)",
+        "Excel-Datei: Vorname · Name · Firma · Funktion · Gewerk · E-Mail · Telefon mit „Jonas · Hartmann · Ingenieurbüro Klein · Fachplaner · KIB · hartmann@ibklein.example · 0711 223“",
+        "Reiter „Funktion“ → „Excel-Import“ → Datei wählen → „1 Zeile übernehmen“: Meldung „1 Zeile übernommen, 1 Person neu.“, keine Rückfrage",
+        "Planlauf öffnen: „Eingang PLM“ und fünf weitere Schritte stehen bei Jonas Hartmann",
+        "Vergleich von Hand: Zeile „Fachplaner KIB“ anklicken, „– neue Person erfassen –“, Jonas Hartmann eintragen, „Speichern“ → Dialog „Zuständigkeit wechselt“ mit allen sechs Schritten"
+      ],
+      "erwartet": "Dieselbe Auskunft wie von Hand: wie viele offene Schritte wechseln und ob einer davon gerade ansteht – vor dem Übernehmen.",
+      "vorschlag": "Hinweis je Zeile ergänzen: „ersetzt Sabine Klein – 6 offene Schritte wechseln, 1 steht gerade an“. Über der Tabelle eine Zeile „Besetzung wechselt bei 1 Funktion: 6 offene Schritte in 1 laufenden Planlauf“ mit dem vorhandenen Kästchen „Anstehende Schritte bei der bisherigen Person lassen“. Kurzmeldung danach mit „6 offene Schritte übergeben“ wie beim Besetzen von Hand. Rechnen lässt sich das mit derselben Funktion wie im Besetzungsdialog.",
+      "bild": "agenten/.arbeit/004/bilder/einstieg-3.jpg"
+    },
+    {
+      "id": "F-0052",
+      "iteration": 4,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T17:21:51.340Z",
+      "status": "gemeldet",
+      "titel": "„Person hinzufügen“: Die Suche kennt nur Gewerk-Kürzel – „Oberleitung“ ergibt „Keine Funktion gefunden“ und führt zu einer neuen Funktion, die kein Planlauf kennt",
+      "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Person hinzufügen“, Feld „Funktion“",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "In meiner Liste steht „Jana Wolf, Planung Oberleitung“. Ich suche „Oberleitung“ – „Keine Funktion gefunden“, darunter als einziger Ausweg „+ Neue Funktion anlegen …“. Ebenso „Oberbau“, „Leit- und Sicherungstechnik“, „Signaltechnik“, „Telekommunikation“, „Verkehrsanlagen“, „Ingenieurbau“, „Brücke“. Dass ich „Fachplaner OLA“ brauche, sagt mir nichts; was OB, VA, EEA, PT1 heißen, steht im ganzen Reiter nirgends. Ich lege also „Oberleitungsplaner“ an (die Suche nimmt mein Wort nicht einmal mit, das Feld „Bezeichnung“ ist leer), besetze ihn und bekomme „Oberleitungsplaner besetzt: Jana Wolf.“ Dass kein Workflow diese Funktion nennt und Frau Wolf nie einen Schritt bekommt, sagt niemand – der Excel-Import warnt an dieser Stelle. Die Lücke „Fachplaner · OLA“ bleibt darüber stehen, ohne dass ich den Zusammenhang sehe.",
+      "schritte": [
+        "Projekt mit laufendem Planlauf im Gewerk OLA, Reiter „Funktion“ → „Person hinzufügen“",
+        "Im Feld „Funktion“ „Oberleitung“ tippen: „Keine Funktion gefunden“ (Bild einstieg-5a.jpg)",
+        "„+ Neue Funktion anlegen …“ wählen, Bezeichnung „Oberleitungsplaner“, „Speichern“; dann Jana Wolf eintragen, „Speichern“",
+        "Ergebnis: „Oberleitungsplaner“ unter „Sonstige“, besetzt mit Jana Wolf; oben weiter „Fachplaner · OLA – 1 Planlauf, 3 offene Schritte (davon 1 anstehender)“"
+      ],
+      "erwartet": "Die Suche versteht die ausgeschriebenen Gewerke und zeigt mir Fachplaner OLA; lege ich trotzdem eine eigene Funktion an, erfahre ich die Folge.",
+      "vorschlag": "(1) Suche der Funktionsauswahl auch über den ausgeschriebenen Gewerknamen – die Namen gibt es schon (`VORLAGE_GEWERKNAMEN` im Pflichtenheft: OLA = Oberleitungsanlagen, OB = Oberbau, LST = Leit- und Sicherungstechnik …) – und ihn als Tooltip bzw. in Auswahl und Gewerk-Filter ausschreiben („OLA – Oberleitungsanlagen“). (2) Den gesuchten Text als Bezeichnung in „Neue Funktion“ übernehmen. (3) Dort denselben Hinweis wie im Import: „Kein Workflow nennt diese Funktion – Schritte finden die Person nicht. In Workflows genannt ist etwa „Fachplaner OLA“.“",
+      "bild": "agenten/.arbeit/004/bilder/einstieg-5.jpg"
+    },
+    {
+      "id": "F-0053",
+      "iteration": 4,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T17:21:51.340Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import: „meinten Sie …?“ schlägt das falsche Gewerk vor, obwohl das richtige in der Zeile steht („Planer LST“ → „Fachplaner EEA“)",
+      "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“ (Vorschau, Spalten „Funktion“ und „Hinweis“)",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Steht das Gewerk in der Aufgabe („Planer LST“, „Planer TK“, „Bauvorlageberechtigung OLA“) und nicht in einer eigenen Spalte, fragt KaPlan bei allen dreien „meinten Sie … EEA?“ – das Gewerk aus der Datei fällt unter den Tisch, genommen wird das alphabetisch erste. „Prüfer KIB“ wird sogar zu „Erdungsprüfer“. Wer dem Vorschlag folgt, setzt den Signalplaner auf Fachplaner EEA. In der Auswahlliste stehen unter „Meinten Sie …“ fünf Gewerke; bei „Planer TK“ ist TK nicht einmal darunter. In meiner Liste mit zehn Personen hatte KaPlan acht solcher Vorschläge; höchstens zwei passten, ich musste jeden gegen die Datei prüfen.",
+      "schritte": [
+        "Excel-Datei mit den Spalten Vorname · Name · Firma · Funktion · E-Mail (ohne Spalte „Gewerk“) und den Funktionen „Planer LST“, „Planer TK“, „Prüfer KIB“, „Bauvorlageberechtigung OLA“",
+        "Reiter „Funktion“ → „Excel-Import“ → Datei wählen",
+        "Spalte „Hinweis“: „meinten Sie „Fachplaner EEA“?“, „Fachplaner EEA“, „Erdungsprüfer“, „Bauvorlageberechtigter EEA“",
+        "In der Zeile „Planer TK“ die Auswahl öffnen: „Meinten Sie …“ mit EEA, KIB, LST, OB, OLA – ohne TK"
+      ],
+      "erwartet": "Vorschlag „Fachplaner LST“, „Fachplaner TK“, „Planprüfer KIB“, „Bauvorlageberechtigter OLA“ – das Gewerk steht ja da.",
+      "vorschlag": "In `aehnlicheFunktionen` ein im Text genanntes Gewerk (Kürzel, gern auch ausgeschrieben) erkennen, es wie das Gewerk der Zeile werten und nur den Rest mit den Bezeichnungen vergleichen. Lässt sich kein Gewerk erkennen und passen mehrere gleich gut, kein einzelnes nennen, sondern „meinten Sie „Fachplaner“ – welches Gewerk?“. Schön wäre „Vorschlag übernehmen“ direkt am Hinweis.",
+      "bild": "agenten/.arbeit/004/bilder/einstieg-4.jpg"
+    },
+    {
+      "id": "F-0054",
+      "iteration": 4,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T17:21:51.340Z",
+      "status": "gemeldet",
+      "titel": "„Funktion löschen“ nimmt der Person ihre offenen Schritte, nennt aber weder Person noch Schritte – der Stift ist der einzige sichtbare Knopf der Zeile",
+      "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktion bearbeiten“ → „Funktion löschen?“",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Scheidet jemand aus, ist der Stift das Einzige, was ich in der Zeile sehe. Er führt zu „Funktion bearbeiten“ mit dem roten „Funktion löschen“ – so habe ich es zuerst versucht. Die Rückfrage sagt nur: „„Fachplaner KIB“ wird aus diesem Projekt entfernt. Prozessschritte mit dieser Funktion bleiben bestehen, sind dann aber unbesetzt.“ Dass Sabine Klein sie ausfüllt und sechs offene Schritte verliert, von denen einer gerade ansteht, steht nicht da; die Kurzmeldung sagt „Funktion gelöscht.“ Der richtige Weg („Besetzung aufheben“ mit genau dieser Auskunft und der Wahl, den anstehenden Schritt zu belassen) steckt im Klick auf die Zeile, worauf nichts hinweist. Nach dem Löschen muss ich die Funktion über „Lücken der Zuständigkeit“ → „Funktion anlegen …“ erst wieder anlegen. Dieselbe Lücke hat „Person löschen?“ („… aus allen Prozessschritten ausgetragen“, ohne Zahl), auch wenn ein anstehender Schritt bei ihr liegt.",
+      "schritte": [
+        "Projekt mit laufendem Planlauf im Gewerk KIB, Fachplaner KIB = Sabine Klein",
+        "Reiter „Funktion“, Stift in der Zeile „Fachplaner KIB“ → „Funktion löschen“: Rückfrage ohne Person und ohne Schritte",
+        "„Löschen“: „Funktion gelöscht.“, oben neu „Fachplaner · KIB – 1 Planlauf, 6 offene Schritte (davon 1 anstehender) – Das Projekt führt die Funktion „Fachplaner“ weder für KIB noch übergreifend.“",
+        "Vergleich: stattdessen die Zeile anklicken → „Besetzung aufheben“: „Damit gehen 6 offene Schritte … von Sabine Klein an niemanden – 1 davon steht gerade an.“ mit allen Schritten (Bild einstieg-6b.jpg)"
+      ],
+      "erwartet": "Vor dem Löschen erfahre ich, wen und welche Schritte es trifft, und werde auf „Besetzung aufheben“ hingewiesen, wenn nur die Person wegfällt.",
+      "vorschlag": "Bei einer besetzten Funktion in der Rückfrage: „Fachplaner KIB ist mit Sabine Klein besetzt. 6 offene Schritte in 1 laufenden Planlauf haben danach niemanden – 1 davon steht gerade an. Soll nur die Person wechseln oder ausscheiden, nehmen Sie „Besetzung aufheben“.“ mit einem Knopf dorthin. Ebenso die Zahl der betroffenen Schritte in „Person löschen?“. In der Spalte „Besetzt durch“ könnte ein kleiner Tooltip „Besetzung ändern“ an der Zeile den richtigen Weg zeigen.",
+      "bild": "agenten/.arbeit/004/bilder/einstieg-6.jpg"
+    },
+    {
+      "id": "F-0055",
+      "iteration": 4,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T17:21:51.341Z",
+      "status": "gemeldet",
+      "titel": "Workflow-Editor: Der Zurück-Knopf des Browsers und das Neuladen verwerfen alle ungespeicherten Änderungen ohne Rückfrage",
+      "ansicht": "Workflows (#/planlauf/ketten) und Projekt · Reiter „Workflows“ – Workflow-Editor",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Escape, Kreuz, „Abbrechen“ und der Klick daneben fragen „Änderungen verwerfen? Die Änderungen an diesem Workflow gehen verloren.“ Der Zurück-Knopf des Browsers (und damit wohl auch Alt+Pfeil links, die Daumentaste der Maus und die Wischgeste – nicht einzeln geprüft) schließt den Editor dagegen sofort und wechselt die Seite; mit „Vorwärts“ kommt man auf die Workflow-Liste zurück, der Editor ist zu und der gespeicherte Stand unverändert. Neuladen (F5) verwirft ebenso ohne Hinweis. Der Editor füllt fast das ganze Fenster und wirkt wie eine eigene Seite – „Zurück“ liegt nahe. An einem Workflow mit vielen Schritten, Zielen und E-Mail-Regeln arbeitet man leicht eine halbe Stunde, und auch „Rückgängig“ hilft danach nicht. Aufgetreten hell bei 1440 px; der Weg hängt nicht an Breite oder Farbschema. Zweimal nachgestellt.",
+      "schritte": [
+        "Seitenleiste → „Projekte“, dann „Einstellungen“ → „Workflows“",
+        "An „VVBau ohne Prüfstatik“ „Duplizieren“, an der Kopie „Öffnen“",
+        "Namen auf „VVBau Brücken Süd“ ändern, hinter „Formale Prüfung“ drei Aufgaben „Neuer Schritt 1“ bis „3“ einfügen – im Kopf stehen „20 Schritte“",
+        "Zurück-Knopf des Browsers: Es erscheint sofort die Seite „Projekte“, keine Rückfrage",
+        "Vorwärts-Knopf: Die Kopie heißt weiter „VVBau ohne Prüfstatik (Kopie)“ mit 17 Schritten",
+        "Gegenprobe: Editor wieder öffnen, Namen ändern, F5 – ebenfalls ohne Rückfrage verloren; mit Escape dagegen „Änderungen verwerfen?“"
+      ],
+      "erwartet": "Bei ungespeicherten Änderungen dieselbe Rückfrage wie bei „Abbrechen“; „Weiter bearbeiten“ lässt Editor und Adresse, wie sie sind. Beim Neuladen oder Schließen des Fensters die Rückfrage des Browsers.",
+      "vorschlag": "Solange der Editor mit Änderungen offen ist: (1) `beforeunload` anmelden, (2) einen Wechsel der Adresse abfangen – etwa beim Öffnen einen Verlaufseintrag anlegen, den „Zurück“ verbraucht, und dann die vorhandene Rückfrage zeigen; ohne Änderungen schließt „Zurück“ einfach den Editor. Gilt für alle drei Aufrufer (übergreifend, Projektvariante, „Individueller Workflow“).",
+      "bild": "agenten/.arbeit/004/bilder/qualitaet-1.jpg"
+    },
+    {
+      "id": "F-0056",
+      "iteration": 4,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T17:21:51.341Z",
+      "status": "gemeldet",
+      "titel": "Neue Entscheidung: „Nein“ beendet den Planlauf bzw. führt wie „Ja“ weiter – die Ablaufprüfung meldet trotzdem „Vollständig“",
+      "ansicht": "Workflow-Editor – Entscheidung anlegen, Ablaufprüfung in der Fußzeile; Folge im Planlauf",
+      "art": "verstaendlichkeit",
+      "gewicht": "hoch",
+      "beschreibung": "Wer einen Workflow von oben nach unten anlegt (Eingang → Entscheidung „Prüfung in Ordnung?“ → Freigabe → Versand), hängt jeden weiteren Schritt nur an die Antwort „Ja“; „Nein“ steht danach auf „Planlauf beenden“. In der Fußzeile steht grün „Vollständig“, in der Spalte daneben sogar „Keine Abweichungen – jede Antwort führt durch den Standardverlauf.“, was hier nicht stimmt; der einzige Hinweis ist die kleine Zeile „Nein → Planlauf endet“ auf der Karte. Im Planlauf wird daraus ein falscher Abschluss: Ein Plan, dessen Prüfung mit „Nein“ endet, gilt als „Abgeschlossen“, 100 %, „alle Schritte erledigt“, „20 Arbeitstage früher“ – ohne Freigabe und Versand – und fällt aus Fristen und Übersicht heraus. Legt man die Entscheidung nachträglich zwischen zwei Schritte, führt „Nein“ stattdessen genauso weiter wie „Ja“: Die Prüfung hat keine Wirkung, auch dazu kein Hinweis. Ebenso „Vollständig“ meldet der Editor eine Endlosschleife abseits des Standardverlaufs (in „VVBau ohne Prüfstatik“ „Erneute Vorlage von Planer“ → Weiter mit „04 · Rückmeldung an Planer“: aus „Nein“ kommt der Planlauf nie mehr heraus). Alle Darstellungen; zweimal nachgestellt, einmal bis in den Planlauf.",
+      "schritte": [
+        "Workflows → „Neuer Workflow“, Name „Testlauf Nein“, Schritt 1 „Eingang“, Funktion Fachplaner",
+        "„Schritt hinzufügen“ → „Entscheidung“: „Prüfung in Ordnung?“, Funktion Planlaufmanagement",
+        "„Schritt hinzufügen“ → „Aufgabe“: „Freigabe“ (Bauvorlageberechtigter), noch eine Aufgabe „Versand“ (Planlaufmanagement)",
+        "Fußzeile: „Vollständig“ – an der Entscheidung steht „Nein“ auf „Planlauf beenden“; Speichern",
+        "Projekt → Planliste → „Neuer Eintrag“, Plancodierung TST-001, Titel, Workflow „Testlauf Nein“ → „Anlegen und Planlauf starten“",
+        "Im Planlauf „Eingang“ erledigen, bei „Prüfung in Ordnung?“ „Nein“ wählen → „Erledigt mit „Nein““",
+        "Meldung „alle Schritte erledigt, Planlauf abgeschlossen.“ – Status „Abgeschlossen“, 100 %"
+      ],
+      "erwartet": "Die Ablaufprüfung sagt, dass eine Antwort noch kein eigenes Ziel hat bzw. wohin sie führt, solange es niemand ausdrücklich gewählt hat – „Vollständig“ steht nur, wenn jede Antwort einen sinnvollen Weg nimmt.",
+      "vorschlag": "In `pruefen` (domain/workflowGraph.ts) drei Hinweise ergänzen, die das Speichern nicht sperren: (a) eine Antwort mit „führt zu Nacharbeit“ endet unmittelbar im Planlaufende („Entscheidung 02: „Nein“ beendet den Planlauf, obwohl danach Nacharbeit folgen soll – bitte „Weiter mit“ prüfen.“), (b) alle Antworten einer Entscheidung führen zum selben Schritt, (c) ein erreichbarer Schritt, von dem aus kein Weg zum Ende führt. Die mitgelieferten Workflows dürfen keinen Hinweis bekommen. Dazu den Text der leeren Spalte „Abweichungen“ berichtigen, wenn eine Antwort den Planlauf beendet.",
+      "bild": "agenten/.arbeit/004/bilder/qualitaet-2.jpg"
+    },
+    {
+      "id": "F-0057",
+      "iteration": 4,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T17:21:51.341Z",
+      "status": "gemeldet",
+      "titel": "Schmale Ansicht: Das Menü „Schritt hinzufügen“ ist links abgeschnitten – die Einträge sind nicht zu lesen",
+      "ansicht": "Workflow-Editor, Kopfzeile – schmal (360 bis 480 px) und wieder bei etwa 650 bis 720 px",
+      "art": "gestaltung",
+      "gewicht": "mittel",
+      "beschreibung": "Bricht die Knopfzeile im Kopf um, steht „Schritt hinzufügen“ allein links in einer eigenen Zeile. Das Menü hängt aber an der rechten Kante des Knopfs und ragt 137 px aus dem Fenster: Symbole und Wortanfänge fehlen, von „Entscheidung“ und „Parallele Zweige“ sind nur „g“ und „eige“ zu sehen, von „Aufgabe“ nichts. Wer die Einträge nicht auswendig kennt, muss raten; das „+“ im Ablaufbild ist kein Ersatz, es fügt immer eine Aufgabe ein, deren Art man danach umstellen muss. Gemessen: linker Menürand −137 px bei 360, 400, 480, 650, 680, 700 und 720 px; bei 500–640 und ab 740 px im Bild. `CLAUDE.md` verlangt für Menüs an Knöpfen `AufklappMenue` (bleibt im Fenster, mit Tastatur); hier steht ein eigenes Menü.",
+      "schritte": [
+        "Fenster 400 px breit, hell, #/planlauf/ketten",
+        "An „VVBau ohne Prüfstatik“ „Öffnen“",
+        "„Schritt hinzufügen“ antippen – das Menü beginnt links außerhalb des Fensters",
+        "Dasselbe bei 700 px Breite"
+      ],
+      "erwartet": "Das Menü steht vollständig im Fenster, alle drei Einträge sind lesbar.",
+      "vorschlag": "Das Menü auf `AufklappMenue` (src/shared/menue.tsx) umstellen – samt Pfeiltasten, die ihm heute fehlen (siehe Befund zur Tastatur). Darauf achten, dass der Baustein über dem Editor liegt (eigenes Portal an `body`) und Escape zuerst das Menü schließt.",
+      "bild": "agenten/.arbeit/004/bilder/qualitaet-3.jpg"
+    },
+    {
+      "id": "F-0058",
+      "iteration": 4,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T17:21:51.341Z",
+      "status": "gemeldet",
+      "titel": "Gleichnamige Workflows und Projektvarianten entstehen ohne Hinweis – in der Auswahl für neue Planläufe sind sie nicht zu unterscheiden",
+      "ansicht": "Projekt · Reiter „Workflows“, Workflows; Auswahl „Workflow“ in „Neuer Eintrag“",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "„Für dieses Projekt anpassen …“ legt bei jedem Klick eine weitere Kopie an, auch wenn das Projekt schon eine Variante dieses Workflows hat, und behält den Namen. Wer seine Variante später noch einmal ändern will, drückt leicht wieder denselben (auffälligeren) Hauptknopf oben – und beginnt unbemerkt beim übergreifenden Workflow von vorn. Danach stehen zwei Varianten „VVBau ohne Prüfstatik“ da, im Test mit 30 und 35 Arbeitstagen. In „Neuer Eintrag“ heißen beide wörtlich „VVBau ohne Prüfstatik (Projektvariante, 17 Schritte)“; welche die angepasste ist, lässt sich dort nicht erkennen, und ein Planlauf startet mit den falschen Fristen. Auch ein neuer Workflow „VVBau STE“ neben dem mitgelieferten und zweimal „Duplizieren“ (zweimal „VVBau STE (Kopie)“) gehen ohne Hinweis durch. Bei doppelten Projektnummern und Codierungen weist KaPlan darauf hin (F-0010).",
+      "schritte": [
+        "Projekt „Ausbaustrecke Nordkreuz“ → Reiter „Workflows“",
+        "An „VVBau ohne Prüfstatik“ „Für dieses Projekt anpassen …“, Frist von „Eingang PLM“ auf 5 stellen, „Speichern“",
+        "Noch einmal „Für dieses Projekt anpassen …“ am selben Workflow, „Speichern“ (auch ohne jede Änderung)",
+        "Unter „Projektvarianten“ stehen zwei gleichnamige Karten",
+        "Planliste → „Neuer Eintrag“ → Feld „Workflow“: zweimal derselbe Text"
+      ],
+      "erwartet": "KaPlan sagt, dass es im Projekt schon eine Variante gibt bzw. dass der Name vergeben ist; in der Auswahl unterscheiden sich zwei Workflows immer.",
+      "vorschlag": "Im Editor unter dem Namen ein Hinweis, der das Speichern nicht sperrt („Eine Projektvariante „VVBau ohne Prüfstatik“ gibt es in diesem Projekt schon.“). Dazu an der Karte des übergreifenden Workflows „In diesem Projekt gibt es schon die Variante „…““ und beim Kopieren einen freien Namen vorschlagen („… (Kopie 2)“). Hilfsweise in der Auswahl bei gleichem Namen auch die Arbeitstage im Standardverlauf nennen.",
+      "bild": "agenten/.arbeit/004/bilder/qualitaet-4.jpg"
+    },
+    {
+      "id": "F-0059",
+      "iteration": 4,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T17:21:51.341Z",
+      "status": "gemeldet",
+      "titel": "Workflow-Editor mit der Tastatur: Nach „Entfernen“, „Duplizieren“ und dem Schließen der Schrittdetails ist der Fokus weg; das Menü „Schritt hinzufügen“ kennt keine Pfeiltasten",
+      "ansicht": "Workflow-Editor, Ablaufbild und Schrittdetails",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Karte mit Enter wählen, Details bearbeiten geht gut. Danach verliert der Editor die Stelle: Nach „Entfernen“, „Duplizieren“, dem Kreuz der Schrittdetails (alle hell, 1440 px) und nach Escape, das das Blatt der schmalen Ansicht schließt (400 px), liegt der Fokus auf keinem Element (`body`). Die nächste Tabulatortaste landet in „Beschreibung“ der Übersicht bzw. am Anfang – nicht bei der Karte, an der man gerade gearbeitet hat. Bei 28 Karten sucht man seine Stelle jedes Mal neu. Nach „Schritt hinzufügen“ stimmt der Fokus dagegen (Feld „Bezeichnung“). Das Menü dort ist als `role=\"menu\"` ausgezeichnet, reagiert aber nicht auf die Pfeiltasten; geht man mit Tab hinein und mit Escape hinaus, ist der Fokus ebenfalls weg statt am Knopf. Zweimal nachgestellt.",
+      "schritte": [
+        "#/planlauf/ketten, an „VVBau mit Prüfstatik“ „Öffnen“",
+        "Mit Tab zur Karte 05 „BVB-Freigabe zur fachtechnischen Prüfung“ (9 × Tab), Enter – die Schrittdetails haben den Fokus",
+        "Mit Tab zu „Entfernen“, Enter: Schritt ist weg, kein Element hat den Fokus; Tab springt in „Beschreibung“",
+        "Dasselbe mit „Duplizieren“ und mit dem Kreuz „Schrittdetails schließen“",
+        "„Schritt hinzufügen“ mit Enter öffnen, Pfeil nach unten: nichts geschieht; Tab, dann Escape: Fokus weg"
+      ],
+      "erwartet": "Nach dem Schließen der Details geht der Fokus an die Karte zurück, nach „Entfernen“ an die nachfolgende (sonst vorige) Karte, nach „Duplizieren“ in die Bezeichnung der Kopie. Das Menü lässt sich mit den Pfeiltasten bedienen und gibt den Fokus an seinen Knopf zurück.",
+      "vorschlag": "Beim Aufheben der Auswahl die zuletzt gewählte Karte fokussieren (die Karten sind in `karten` bekannt), bei „Entfernen“ die nächste aus `bildFolge`. Das Menü über `AufklappMenue` lösen (zusammen mit dem Befund zum abgeschnittenen Menü).",
+      "bild": "agenten/.arbeit/004/bilder/qualitaet-5.jpg"
+    },
+    {
+      "id": "F-0060",
+      "iteration": 4,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T17:21:51.341Z",
+      "status": "gemeldet",
+      "titel": "Druck des Workflows: Die Überschrift „Abweichungen“ steht allein am Fuß der Seite, ihre Schritte folgen auf der nächsten",
+      "ansicht": "Workflows – „Drucken / PDF …“ mit „Tabelle der Schritte anfügen“",
+      "art": "gestaltung",
+      "gewicht": "gering",
+      "beschreibung": "Beim mitgelieferten Workflow „VVBau mit Prüfstatik“ endet die zweite Seite im vorgewählten Format A3 mit der grauen Gruppenzeile „Abweichungen“, die dritte beginnt ohne diese Überschrift gleich mit Schritt 11. Wer nur diese Seite in der Hand hat, hält „Nachreichung an Fachprüfer“ für einen Teil des Standardverlaufs. Die Kopfzeile der Spalten wird auf der neuen Seite richtig wiederholt. Dieselbe Tabelle steht laut Projektdokumentation in der Anlage „Planläufe“ des Pflichtenhefts, das an die Beteiligten geht (dort nicht nachgeprüft). „VVBau ohne Prüfstatik“ und „VVBau STE“ passen auf A3 auf eine Seite. Geprüft an der PDF-Ausgabe von Chromium.",
+      "schritte": [
+        "#/planlauf/ketten, an „VVBau mit Prüfstatik“ „Drucken / PDF …“",
+        "Format „A3 quer“ (vorgewählt) lassen, „Tabelle der Schritte anfügen“ ankreuzen, „Drucken / PDF“",
+        "Als PDF sichern: unterste Zeile von Seite 2 ist „Abweichungen“, Seite 3 beginnt mit „11 Nachreichung an Fachprüfer“"
+      ],
+      "erwartet": "Eine Gruppenüberschrift steht immer mit mindestens ihrem ersten Schritt auf derselben Seite.",
+      "vorschlag": "In `SCHRITT_TABELLE_STIL` (domain/workflowDruck.ts) der Gruppenzeile `break-after: avoid` und `break-inside: avoid` geben (oder jede Gruppe als eigenen `tbody` mit zusammengehaltenen ersten beiden Zeilen setzen) und in der Druckausgabe von Chromium nachmessen, auch in der Anlage des Pflichtenhefts.",
+      "bild": "agenten/.arbeit/004/bilder/qualitaet-6.jpg"
+    },
+    {
+      "id": "F-0061",
+      "iteration": 4,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T17:21:51.341Z",
+      "status": "gemeldet",
+      "titel": "Pläne in ein Verzeichnis mit abgeschlossenem Planlauf gebündelt: Das Verzeichnis hat danach zwei aktuelle Planläufe, fertige Pläne stehen wieder auf „Laufend“",
+      "ansicht": "Projekt · Planliste – Dialog des Planverzeichnisses, „Pläne wieder bündeln …“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Nebenbefunde N-79 und N-82 (Programmierer und Gutachter F-0038, vom Gutachter nachgestellt; bestand schon vor F-0038). (a) Führt das Verzeichnis einen abgeschlossenen gebündelten Planlauf, legt das Bündeln eines Nachzüglers einen zweiten, laufenden Planlauf an; der abgeschlossene bleibt ohne „ersetzt durch“, beide gelten als aktuell. Verzeichnis und die schon abgeschlossenen mitlaufenden Pläne stehen wieder auf „Laufend“ mit den offenen Schritten des Nachzüglers; der Abgleich meldete „mehr als ein aktueller Planlauf“. Das verstößt gegen die Regel „je Eintrag höchstens einer“ (istAktuellerLauf). Rückweg nur über Löschen des neuen Laufs – der eigene Lauf des Nachzüglers bleibt dabei abgebrochen. (b) Bündelt man einen abgeschlossenen Plan, während das Verzeichnis keinen laufenden Planlauf hat (etwa „Pläne einzeln“, alle fertig), entsteht ein Verzeichnislauf „Laufend“ ohne offenen Schritt („13 von 13 Schritten erledigt“, 99 %), auch nach dem Neuladen. Skripte: agenten/.arbeit/003/gutachter-F-0038/zweilaeufe2.mjs, zweilaeufe.mjs, neben.mjs.",
+      "schritte": [
+        "(a) Planverzeichnis mit gebündeltem, abgeschlossenem Planlauf und zwei mitlaufenden Plänen („Abgeschlossen im Verzeichnis“)",
+        "Einen Plan mit eigenem laufendem Planlauf ankreuzen → „Planverzeichnis zuordnen …“ → dieses Verzeichnis → „Zuordnen“",
+        "Am Verzeichnis „Eintrag bearbeiten“ → „Pläne wieder bündeln …“ → Plan ankreuzen → „1 Plan bündeln“",
+        "Das Verzeichnis führt einen abgeschlossenen und einen laufenden Planlauf, beide aktuell",
+        "(b) Verzeichnis „Pläne einzeln“ mit lauter abgeschlossenen Plänen → „Pläne wieder bündeln …“: Der Verzeichnislauf steht auf „Laufend“ ohne offenen Schritt"
+      ],
+      "erwartet": "Je Eintrag höchstens ein aktueller Planlauf; fertige Pläne bleiben abgeschlossen; ein Lauf ohne offenen Schritt gilt als abgeschlossen.",
+      "vorschlag": "In planeBuendeln (store/store.tsx) bzw. laufUebernehmen (domain/engine.ts) klären: Bündeln in einen abgeschlossenen Verzeichnislauf entweder nicht anbieten und sagen, welcher Weg gilt (Plan einzeln weiterführen oder neuer Index des Verzeichnisses), oder sauber auflösen; den Status der Übernahme aus den Schritten ableiten. Ist dabei eine fachliche Entscheidung nötig (was mit den fertigen Plänen geschieht), das ausdrücklich sagen. Danach die Bedingungen buendelnNennen (components/PlanlisteAktionen.tsx) und buendelVerzeichnis (pages/projekt/Plaene.tsx) neu bewerten. Auch vorhandene Bestände bedenken, die den Zustand schon haben.",
+      "bild": null
+    },
+    {
+      "id": "F-0062",
+      "iteration": 4,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T17:21:51.341Z",
+      "status": "gemeldet",
+      "titel": "Dialog des Planverzeichnisses: „Pläne wieder bündeln …“ verwirft ungespeicherte Änderungen ohne Meldung",
+      "ansicht": "Projekt · Planliste – „Eintrag bearbeiten“ an Plan und Planverzeichnis",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefund N-80 (Programmierer F-0038, für „Pläne wieder bündeln …“ nachgestellt: geänderter Titel weg, Skript agenten/.arbeit/003/prog-F-0038/t09b.mjs). Laut Code ebenso bei „Alle Pläne einzeln weiterführen …“, „Aus dem Verzeichnislauf herauslösen …“ und „Planlauf öffnen“. Seit F-0017 schließt der Dialog nicht mehr beim Klick daneben, damit Eingaben nicht verloren gehen – über diese Knöpfe gehen sie weiter still verloren. „Im Verzeichnis bündeln …“ am Plan (F-0009) lässt den Dialog dagegen offen.",
+      "schritte": [
+        "Planliste → Planverzeichnis „Eintrag bearbeiten“, Titel ändern, nicht speichern",
+        "„Pläne wieder bündeln …“ → Plan ankreuzen → bündeln",
+        "Der Dialog ist zu, der Titel unverändert – keine Meldung"
+      ],
+      "erwartet": "Eingaben gehen nicht ohne Hinweis verloren.",
+      "vorschlag": "Den Dialog wie bei „Im Verzeichnis bündeln …“ offen lassen oder bei ungespeicherten Änderungen nachfragen; für alle vier Knöpfe gleich.",
+      "bild": null
+    },
+    {
+      "id": "F-0063",
+      "iteration": 4,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T17:21:51.341Z",
+      "status": "gemeldet",
+      "titel": "Excel-Importe: Ein Deckblatt oder Kopfblock wird für die Kopfzeile gehalten, und „Spalten zuordnen“ sagt nicht, dass die Zeile nur vermutet ist",
+      "ansicht": "Projekt · Import der Planliste und der Funktionen – Vorschau, Dialog „Spalten zuordnen“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefunde N-46, N-51 und N-53 (Rest von F-0026). (1) Ein Kopfblock mit zwei erkannten Beschriftungen („Name: … Firma: …“, „Bezeichnung: … Datum: …“) oder ein Deckblatt, dessen erste Zeile „Bezeichnung | …“ lautet, gilt als Kopfzeile und wird ohne Meldung gelesen. (2) Ist die Zeile nur vermutet, sagt „Spalten zuordnen“ das nicht, sobald das Pflichtfeld zugeordnet ist: Wer unverändert bestätigt, kann mit drei Klicks Unsinn übernehmen.",
+      "schritte": [
+        "Mappe mit Deckblatt „Bezeichnung | Umbau Bf …“, „Datum | …“ und darunter der echten Tabelle bzw. auf dem zweiten Blatt",
+        "In der Planliste „Importieren“ und die Mappe wählen",
+        "Die Zeile des Deckblatts gilt als Kopfzeile; die Vorschau zeigt Zeilen des Deckblatts",
+        "Mappe mit nur vermuteter Kopfzeile: „Spalten zuordnen …“ öffnen – kein Wort davon, dass die Zeile vermutet ist"
+      ],
+      "erwartet": "Die Vorschau sagt, welche Zeile sie als Überschriften liest, und kennzeichnet eine Vermutung auch im Dialog.",
+      "vorschlag": "Kleinste Abhilfe laut Gutachten F-0026 (agenten/.arbeit/002/gutachten-F-0026.json, 3b): Eigenschaft aus tabelle.vermutet an den Dialog, Satz „KaPlan hat diese Zeile nur vermutet.“ vor den vorhandenen Hinweis. Für (1) prüfen, ob sich eine Beschriftung mit Doppelpunkt bzw. eine zweispaltige Zeile vor einer breiteren Kopfzeile sicher ausschließen lässt, ohne Listen anders zu lesen, die heute richtig gelesen werden.",
+      "bild": null
+    },
+    {
+      "id": "F-0064",
+      "iteration": 4,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T17:21:51.341Z",
+      "status": "gemeldet",
+      "titel": "Vorlagen: Am Feld „Anlass“ steht nicht, dass „Erinnern …“ nur noch Vorlagen mit Anlass Erinnerung und Mahnung anbietet",
+      "ansicht": "Einstellungen · Vorlagen – „Vorlage bearbeiten“; Dialog „Erinnern“ mehrerer Schritte",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefund N-71 (Gutachter F-0002), eine Folge unserer eigenen Änderung: Seit F-0002 bietet der Sammeldialog „Erinnern …“ eigene Vorlagen mit Anlass „Allgemein“, „Übergabe“ oder „Freigabe“ nicht mehr an. Wer eine solche Vorlage bisher dafür nutzte, findet sie dort nicht mehr; weder der Dialog noch der Hinweis am Feld „Anlass“ sagt es, nur die README.",
+      "schritte": [
+        "Vorlagen → neue Vorlage mit Anlass „Allgemein“ anlegen",
+        "Fristen & Erinnerungen → mehrere Schritte eines Projekts ankreuzen → „Erinnern …“",
+        "Die Vorlage fehlt in der Auswahl; der Grund steht nirgends"
+      ],
+      "erwartet": "Am Feld „Anlass“ steht, wo die Vorlage angeboten wird.",
+      "vorschlag": "Halbsatz am vorhandenen Hinweis des Felds „Anlass“ (pages/Vorlagen.tsx).",
+      "bild": null
+    },
+    {
+      "id": "F-0065",
+      "iteration": 4,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T17:21:51.341Z",
+      "status": "gemeldet",
+      "titel": "Zwei Kleinigkeiten in den Ausgaben: PDF-Export schlägt den Fenstertitel als Dateinamen vor, Terminnachweis nennt ein Datum als „(2026-12-30)“",
+      "ansicht": "Export der Planläufe als PDF; Terminnachweis eines abgebrochenen Planlaufs",
+      "art": "fehler",
+      "gewicht": "gering",
+      "beschreibung": "Nebenbefunde N-76 (Gutachter F-0017) und N-81 (Programmierer F-0038). (a) Der PDF-Export der Planläufe übergibt seinen Dateinamen ohne titelAlsDateiname; Chrome schlägt deshalb den Titel des Fensters vor – seit F-0018 „2026-014 Ausbaustrecke Nordkreuz – KaPlan.pdf“ statt des vorgesehenen Dateinamens (vorher „KaPlan.pdf“). Pflichtenheft und andere Druckfassungen setzen die Option. (b) Der Terminnachweis eines abgebrochenen Planlaufs schreibt „Der Planlauf wurde abgebrochen (2026-12-30) …“ (domain/nachweis.ts, etwa Z. 1114) statt TT.MM.JJJJ.",
+      "schritte": [
+        "(a) Planläufe → Exportieren → PDF → im Druckdialog von Chrome „Als PDF speichern“: vorgeschlagener Dateiname",
+        "(b) Einen Planlauf ersatzlos abbrechen, seinen Terminnachweis öffnen"
+      ],
+      "erwartet": "(a) Der von KaPlan vorgesehene Dateiname. (b) Datum als TT.MM.JJJJ.",
+      "vorschlag": "(a) druckeHtml mit titelAlsDateiname an den Aufrufen des Exports (alle Umfänge mit PDF nachsehen, auch Terminnachweis und Workflow-Druck). (b) formatDate aus src/shared/dates.ts; das übrige domain/nachweis.ts nach rohen ISO-Daten durchsehen.",
+      "bild": null
+    },
+    {
+      "id": "F-0066",
+      "iteration": 4,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T17:21:51.341Z",
+      "status": "gemeldet",
+      "titel": "Datumsfelder am Schritt: Ein Eingang in der Zukunft lässt sich speichern, und bei geleertem Ist sagt der gesperrte Knopf nicht, was fehlt",
+      "ansicht": "Planlauf – „Schritt anpassen“; Reiter „Planläufe“ – „Schritte erledigen …“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefunde N-27 und N-28 (Programmierer F-0037, vom Gutachter bestätigt). (a) In „Schritt anpassen“ hat das Feld „Eingang“ keine Obergrenze: Ein Eingang nach heute wird gespeichert, obwohl der Eingang der tatsächliche Tag ist und das Ist seit F-0037 höchstens heute sein darf. (b) Leert man in „Schritte erledigen …“ das Ist-Datum, ist der Hauptknopf gesperrt, ohne dass ein Hinweis sagt, warum.",
+      "schritte": [
+        "(a) Laufender Planlauf, zweiter Schritt → „Schritt anpassen“ → Eingang auf einen Tag nach heute → Speichern",
+        "(b) Planläufe ankreuzen → „Schritte erledigen …“ → Ist-Datum leeren"
+      ],
+      "erwartet": "(a) Hinweis oder Sperre wie beim Ist. (b) Ein Satz am Feld bzw. am Knopf.",
+      "vorschlag": "(a) Prüfen, ob es einen Fall gibt, in dem ein künftiger Eingang gewollt ist (Fristenrechnung ab dem tatsächlichen Eingang); wenn nicht, dieselbe Regel wie beim Ist. (b) Hinweis wie bei „Das Ist-Datum liegt in der Zukunft.“.",
+      "bild": null
     }
   ]
 }
