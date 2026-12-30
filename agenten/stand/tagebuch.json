@@ -46,7 +46,13 @@
       },
       "zahlen": null,
       "notiz": "",
-      "stoerungen": []
+      "stoerungen": [],
+      "eindruecke": {
+        "fach": "Der einzelne Planlauf trägt die tägliche Arbeit gut: Ein Plan lief ohne Stocken durch formale Prüfung, zweiten Rücksprung, Freigabe mit Nummer, die parallelen Versandzweige bis zum Abschluss; alle nachgerechneten Soll-Termine (Arbeitstage über Weihnachten, Neujahr und Dreikönig) und der Gesamtverzug im Terminnachweis stimmten. Auch „Wieder öffnen“, „Neuer Index“ mit Indexständen, „Zurück“ zur Liste und die Zähler im Reiter „Planläufe“ nach dem gemeinsamen Erledigen passten. Unsicher wird es dort, wo man in den Ablauf eingreift oder Daten nachträgt: Ein eingefügter Schritt kann unbemerkt umgangen werden, und ein nachgetragenes Ist-Datum schreibt dem PLM im Terminnachweis einen Verzug zu, den es nicht gab.",
+        "einstieg": "Die Übersicht ist auf Anhieb verständlich: Zahlen, eigene To-Dos, Erledigen mit „Heute/Gestern“ und die Versandmail funktionieren ohne Erklärung. Der Excel-Import ist mit der Vorlage von KaPlan und mit einer sauberen Liste erstaunlich gutmütig (Titelzeilen, Leerzeilen, Datum als Text, CSV aus Excel, doppelte Codierungen, fortgeschriebene Liste – alles nachvollziehbar gemeldet). Sobald die Liste aber so aussieht, wie ein Planer sie wirklich schickt – Deckblatt davor, Kopfblock mit „Datum:“ und „Index:“, Zwischenüberschriften und Summenzeile –, steht man ohne Einweisung vor Meldungen, die auf die falsche Fährte führen, oder holt sich unbemerkt Scheineinträge mit laufendem Planlauf in die Planliste.",
+        "qualitaet": "Die Dialoge rund um E-Mails sind in allen vier Darstellungen sauber gebaut: kein Querrollen, nichts abgeschnitten oder zu blass (auch 400 px und dunkel), keine Fehler in der Konsole, Escape schließt nur das Oberste, und nach einem einzelnen „Erinnern“ liegt der Fokus wieder auf dem Knopf der Zeile. Schwach wird das Gebiet an den Rändern des Ablaufs: Was als vorbereitet vermerkt wird, lässt sich weder begrenzen noch zurücknehmen, der Dialog „E-Mail senden“ ist nach einem Fehlklick unwiederbringlich weg, und wo eine Adresse, eine Vorlage oder der Ordnername fehlt, sagt die Oberfläche es nicht oder nur an einer von drei Stellen. Die fünf übernommenen Änderungen aus Iteration 1 halten, was sie versprechen – kein Rückschritt.",
+        "team": "Sechs Beobachtungen der Programmierer und Gutachter aus Iteration 1, außerhalb ihrer Pakete gesehen (agenten/stand/nebenbefunde.md). Noch nicht eigens nachgestellt – das ist Aufgabe des Prüfers."
+      }
     }
   ],
   "berichte": [

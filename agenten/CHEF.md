@@ -119,8 +119,9 @@ Weist das Werkzeug eine Datei zurück (Pflichtfeld fehlt), den Tester um Bericht
 ### 4 · Prüfen und einstufen
 
 `kaplan-pruefer` beauftragen: Iteration, `agenten/.arbeit/NNN/gemeldet.json`, Zieldatei
-`pruefung.json`. Bei mehr als neun Befunden zwei Prüfer zugleich, jeder mit seiner Hälfte der
-F-Nummern und eigener Datei (`pruefung-a.json`, `pruefung-b.json`). Danach
+`pruefung.json`. Bei mehr als neun Befunden zwei Prüfer zugleich, bei mehr als achtzehn drei –
+jeder mit seinem Teil der F-Nummern (nach Ansicht gebündelt, damit Doppeltes auffällt) und
+eigener Datei (`pruefung-a.json`, `pruefung-b.json`, `pruefung-c.json`). Danach
 `$S pruefung-aufnehmen NNN`.
 
 ### 5 · Entscheiden

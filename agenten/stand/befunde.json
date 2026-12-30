@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 19,
+  "naechsteNummer": 43,
   "befunde": [
     {
       "id": "F-0001",
@@ -1098,6 +1098,526 @@
         "grund": "Bestätigt und leicht, kleiner Nutzen – später zusammen mit anderem an derselben Stelle.",
         "am": "2026-12-29T22:58:03.281Z"
       }
+    },
+    {
+      "id": "F-0019",
+      "iteration": 2,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T04:21:34.970Z",
+      "status": "gemeldet",
+      "titel": "„Schritt einfügen“ nach einer Entscheidung: Der neue Schritt hängt nur an der ersten Antwort – über „Nachreichung“ läuft der Planlauf ohne Hinweis an ihm vorbei",
+      "ansicht": "Planlauf · Prozessschritte · Dialog „Schritt einfügen“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Ich füge in einem laufenden Planlauf eine zusätzliche Prüfung ein („Erdungsprüfung“, Erdungsprüfer) und wähle „nach 4. BVB-Freigabe“. KaPlan hängt den Schritt nur an die Antwort „Ja“ der BVB-Freigabe. Antwortet der BVB mit „Nachreichung“ (Alltag), geht es über „Nachreichung an BVB“ und „Freigabe der Nachreichung“ (Ja) direkt zu „PLM an PL zur Genehmigung“ – die eingefügte Erdungsprüfung wird nie durchlaufen und steht nur noch klein unter „Nicht im aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen“. Weder der Dialog beim Einfügen noch der Planlauf beim Verlassen des Wegs sagt etwas dazu; der Plan geht ohne die Prüfung in Genehmigung und Versand. Der Dialog nennt nur „Der Schritt wird in den laufenden Verlauf eingehängt …“. Nebenbei: Nach dem Einfügen eines Schritts meldet der Kopf „2 Schritte weichen vom Standard-Workflow ab“ (auch die BVB-Freigabe trägt „Abweichung“) – welche zwei, sieht man erst nach dem Aufklappen.",
+      "schritte": [
+        "Demoprojekt öffnen → Reiter „Planläufe“ → Planlauf NK-KIB-EÜ-004 (oder -003) öffnen",
+        "„Schritt einfügen“: Bezeichnung „Erdungsprüfung“, Verantwortlicher „Erdungsprüfer“, Einfügen „nach 4. BVB-Freigabe“ → Speichern (der Dialog zeigt keinen Hinweis auf die Antworten der Entscheidung)",
+        "„PLM an BVB zur Freigabe“ erledigen, E-Mail-Dialog schließen",
+        "Bei „BVB-Freigabe“ die Antwort „Nachreichung“ wählen → „Erledigt mit „Nachreichung““",
+        "„Nachreichung an BVB“ erledigen, dann „Freigabe der Nachreichung“ mit „Ja“ und einer Freigabe-Nr. erledigen",
+        "Ergebnis: Es steht „PLM an PL zur Genehmigung“ an; „Erdungsprüfung · Erdungsprüfer“ steht unten unter „Nicht im aktuellen Verlauf“. Kein Hinweis, keine Rückfrage"
+      ],
+      "erwartet": "Ein Schritt, den ich eigens in diesen Planlauf eingefügt habe, wird auf jedem Weg durchlaufen, der an dieser Stelle weiterführt – oder KaPlan sagt mir spätestens beim Einfügen klar, auf welchem Weg er liegt und auf welchem nicht.",
+      "vorschlag": "Beim Einfügen nach einer Entscheidung alle Wege mitnehmen, die bisher auf denselben Folgeschritt führen (hier: auch „Freigabe der Nachreichung“ → Ja), also fachlich „vor PLM an PL zur Genehmigung“ einhängen. Mindestens aber im Dialog sagen, woran der Schritt hängt („Folgt nur auf die Antwort „Ja“ von „BVB-Freigabe“ – bei „Nachreichung“ wird er nicht durchlaufen“) und im Planlauf deutlich warnen, sobald ein von Hand eingefügter, noch offener Schritt aus dem Verlauf fällt (statt ihn nur unter „Nicht im aktuellen Verlauf“ aufzuführen).",
+      "bild": "agenten/.arbeit/002/bilder/fach-1.jpg"
+    },
+    {
+      "id": "F-0020",
+      "iteration": 2,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T04:21:34.970Z",
+      "status": "gemeldet",
+      "titel": "Terminnachweis: Ein nachgetragenes Ist vor dem Eingang erzeugt eine „Übergabelücke“ zulasten PLM",
+      "ansicht": "Planlauf · Prozessschritte (Feld „Ist“) und Terminnachweis",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Beim Nachtragen passiert es ständig: Die formale Prüfung klicke ich heute ab (Ist bleibt auf heute, 30.12.), die Rückmeldung an den Planer habe ich aber schon gestern verschickt und trage 29.12. ein. Am Feld steht nur klein „vor dem Eingang (30.12.2026)“, erledigt wird trotzdem. Danach stehen im Ablauf „Formale Prüfung · Ist 30.12.“ und darunter „Rückmeldung an Planer · Ist 29.12.“, und der Terminnachweis führt am nächsten Schritt den Posten „Übergabelücke: Eingang später als der Abschluss des Vorgängers – 1 Arbeitstag · Vorgabe PLM“; in den Summen steht „PLM 1 AT“ und dafür „Zeitgewinn −1 AT“. Bei einem Tippfehler im Monat werden daraus 10 AT für PLM (ausprobiert mit Ist 15.12.). Der Gesamtverzug stimmt, aber die Seite PLM bekommt im Nachweis, der als PDF an den Auftraggeber geht, einen Verzug, den es nie gab – und ich müsste ihn erst über „Zuordnen …“ wegerklären. Die Fristenrechnung selbst behandelt den Schritt richtig (zählt ab dem Eingang weiter), nur der Nachweis rechnet mit dem früheren Ist.",
+      "schritte": [
+        "Demoprojekt → Reiter „Planläufe“ → Planlauf NK-OLA-FL-210 öffnen",
+        "Bei „Formale Prüfung“ die Antwort „Nein“ wählen → „Erledigt mit „Nein““ (Ist heute)",
+        "Bei „Rückmeldung an Planer“ im Feld „Ist“ den Vortag eintragen (im Test 29.12.2026) – es erscheint „vor dem Eingang (30.12.2026)“ → „Erledigt“",
+        "E-Mail-Dialog schließen, zum Terminnachweis rollen",
+        "Summen: „PLM 1 AT“, „Zeitgewinn −1 AT“; unter „Erneute Vorlage von Planer (2. Durchlauf)“: „Übergabelücke: Eingang später als der Abschluss des Vorgängers – 1 Arbeitstag · Vorgabe PLM“"
+      ],
+      "erwartet": "Ein Ist, das vor dem Eingang des Schritts liegt, darf im Terminnachweis keinen Verzug einer Seite erzeugen. Entweder zählt der Schritt dort wie in der Fristenrechnung frühestens ab seinem Eingang, oder KaPlan hilft mir, die Daten stimmig zu machen.",
+      "vorschlag": "Im Terminnachweis den Abschluss eines Schritts wie in der Fristenrechnung ansetzen (das spätere Datum aus Ist und Eingang) – dann entstehen weder die „Übergabelücke“ noch der Gegenposten „Zeitgewinn“. Zusätzlich am Feld „Ist“ statt des bloßen Hinweises den Ausweg nennen: „Der Vorgänger „Formale Prüfung“ ist mit Ist 30.12.2026 erledigt – dort berichtigen?“ (Sprung in „Schritt anpassen“ des Vorgängers).",
+      "bild": "agenten/.arbeit/002/bilder/fach-4.jpg"
+    },
+    {
+      "id": "F-0021",
+      "iteration": 2,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T04:21:34.970Z",
+      "status": "gemeldet",
+      "titel": "Erledigte Entscheidungen zeigen eingeklappt nicht, wie sie ausgingen – Antwort, Durchlauf und Freigabe-Nr. sieht man erst nach dem Aufklappen",
+      "ansicht": "Planlauf · Prozessschritte (eingeklappte Zeilen)",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Öffne ich einen Planlauf, um dem Projektleiter zu sagen, wo er steht, lese ich „Formale Prüfung · Ist 02.12.2026“, „Fachprüfung · Ist 28.12.2026“. Ob die Fachprüfung mit „Ja“, „Nein“ oder „Nachreichung“ ausging, steht da nicht – dabei ist das die eigentliche Auskunft eines Entscheidungsschritts und erklärt, warum danach „Nachreichung an Fachprüfer“ ansteht. Ebenso fehlen eingeklappt der Durchlauf (nach zwei Rücksprüngen steht nur „Formale Prüfung · Ist 30.12.2026“) und bei der Freigabe die Freigabe-Nr. Ich muss jede Entscheidung einzeln aufklappen oder im Protokoll nachlesen; bei einem Lauf mit Fachprüfung, Prüfung der Nachreichung, BVB-Freigabe und Freigabe der Nachreichung sind das vier Klicks je Planlauf.",
+      "schritte": [
+        "Demoprojekt → Reiter „Planläufe“ → Planlauf NK-LST-SP-102 öffnen",
+        "Die erledigten Zeilen lesen: „Formale Prüfung · Ist 02.12.2026“, „Fachprüfung · Ist 28.12.2026“ – keine Antwort",
+        "„Fachprüfung“ anklicken: Erst jetzt ist „Nachreichung“ als gewählte Antwort zu sehen",
+        "Gegenprobe NK-OLA-FL-210 nach zwei Rücksprüngen und Freigabe: „Formale Prüfung · Ist …“ ohne „3. Durchlauf“, „BVB-Freigabe · Ist …“ ohne Antwort und Freigabe-Nr."
+      ],
+      "erwartet": "Die eingeklappte Zeile einer erledigten Entscheidung nennt ihr Ergebnis, so wie das Protokoll es tut („Antwort „Nachreichung““) – der Verlauf erklärt sich dann beim Überfliegen.",
+      "vorschlag": "In der eingeklappten Zeile hinter dem Ist die gewählte Antwort als kleines Abzeichen zeigen (etwa „Ist 28.12.2026 · Nachreichung“), bei mehr als einem Durchlauf „3. Durchlauf“ und bei einem Schritt mit Nachweis die Nummer („Freigabe-Nr. FG-2026-0815“, über `nachweisText`). Kein neuer Baustein nötig – `.badge` wie in der aufgeklappten Zeile.",
+      "bild": "agenten/.arbeit/002/bilder/fach-3.jpg"
+    },
+    {
+      "id": "F-0022",
+      "iteration": 2,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T04:21:34.970Z",
+      "status": "gemeldet",
+      "titel": "Ersatzloser Abbruch lässt sich nicht zurücknehmen – der Planlauf kann nur gelöscht oder mit neuem Index von vorn begonnen werden",
+      "ansicht": "Planlauf (abgebrochen) · Kopfzeile, Dialog „Plan bearbeiten“, Planliste",
+      "art": "funktion",
+      "gewicht": "mittel",
+      "beschreibung": "Der Projektleiter sagt „Plan entfällt“, ich breche den Planlauf ersatzlos ab – eine Woche später heißt es „doch nicht“ (oder ich habe schlicht den falschen von mehreren Hundert Plänen erwischt). Danach bietet der abgebrochene Planlauf nur „Zurück“, „Eintrag bearbeiten …“ und „Lauf löschen“. Im Eintragsdialog steht „… ersatzlos abgebrochen – der Eintrag wird nicht weiterverfolgt“, ohne Knopf zum Weitermachen; die Planliste zeigt nur „Abgebrochen“. Weiter komme ich allein, indem ich den Index ändere (fachlich falsch – der Plan hat denselben Index) oder den Lauf lösche und neu starte. In beiden Fällen sind die erledigten Schritte, ihre Ist-Daten, das Protokoll und der Basisplan für den Terminnachweis verloren bzw. hängen an einem toten Lauf; der neue beginnt wieder bei „Eingang PLM“.",
+      "schritte": [
+        "Demoprojekt → Reiter „Planläufe“ → Planlauf NK-KIB-EÜ-003 öffnen (zwei Schritte erledigt)",
+        "„Planlauf abbrechen“ → „Ersatzlos“, Grund eintragen → „Planlauf abbrechen“",
+        "Die Seite zeigt nur noch „Zurück“, „Eintrag bearbeiten …“, „Lauf löschen“ – nichts zum Zurücknehmen",
+        "„Eintrag bearbeiten …“: Hinweis „… ersatzlos abgebrochen – der Eintrag wird nicht weiterverfolgt“, Knöpfe nur „Löschen“, „Abbrechen“, „Speichern“",
+        "Planliste: Zeile des Plans zeigt „Abgebrochen“, kein „Planlauf starten“"
+      ],
+      "erwartet": "Solange der Eintrag keinen neueren Planlauf hat, kann ich einen ersatzlosen Abbruch zurücknehmen und dort weitermachen, wo der Lauf stand – mit einem Vermerk im Protokoll.",
+      "vorschlag": "Am ersatzlos abgebrochenen Lauf (nur solange der Eintrag keinen aktuellen Lauf hat) einen Knopf „Abbruch zurücknehmen …“ anbieten: Der Lauf wird wieder „laufend“, Schritte, Historie und Basisplan bleiben, das Protokoll erhält „Abbruch zurückgenommen“ mit Grund; die Zeit des Stillstands zeigt der Terminnachweis ohnehin am anstehenden Schritt. Heute ist ein abgebrochener Lauf bewusst schreibgeschützt – falls das so bleiben soll, wenigstens im Eintragsdialog sagen, wie es weitergeht („Für einen neuen Planlauf den Index ändern“), und das ist dann eine Frage an den Auftraggeber.",
+      "bild": "agenten/.arbeit/002/bilder/fach-2.jpg"
+    },
+    {
+      "id": "F-0023",
+      "iteration": 2,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T04:21:34.970Z",
+      "status": "gemeldet",
+      "titel": "Fortschritt im Planlauf: Prozentwert und Unterzeile widersprechen sich – „25 %“ neben „2 von 4 Schritten“, nach dem Erledigen sinkt der Wert",
+      "ansicht": "Planlauf · Kopfkarte, Kennzahl „Fortschritt“",
+      "art": "verstaendlichkeit",
+      "gewicht": "gering",
+      "beschreibung": "Vor dem Erledigen der formalen Prüfung zeigt die Kopfkarte „26 % · 1 von 13 Schritten im Verlauf erledigt“, nach dem Erledigen mit „Nein“ „25 % · 2 von 4 Schritten im Verlauf erledigt“. Ich habe einen Schritt erledigt, der Fortschritt fällt, und „2 von 4“ liest jeder als die Hälfte. Der Prozentwert ist nach Fristen über den voraussichtlichen ganzen Weg gewichtet, die Unterzeile zählt Schritte nur bis zum Rücksprung – das steht nirgends, auch nicht als Tooltip. Dieselbe Zahl steht in der Planlaufliste und geht in den Export; wer sie dem Projektleiter nennt, kann sie nicht erklären.",
+      "schritte": [
+        "Demoprojekt → Reiter „Planläufe“ → Planlauf NK-OLA-FL-210 öffnen: „26 % · 1 von 13 Schritten im Verlauf erledigt“",
+        "Bei „Formale Prüfung“ „Nein“ wählen → „Erledigt mit „Nein““",
+        "Kopfkarte: „25 % · 2 von 4 Schritten im Verlauf erledigt“"
+      ],
+      "erwartet": "Prozentwert und Unterzeile beschreiben dasselbe, oder die Unterzeile sagt, wie der Wert zustande kommt.",
+      "vorschlag": "Die Unterzeile auf die Grundlage des Prozentwerts umstellen, etwa „nach Fristen gewichtet · 13 von 52 Arbeitstagen des voraussichtlichen Wegs“ – oder die Schrittzahl über denselben voraussichtlichen Weg zählen wie der Prozentwert (einschließlich des nächsten Durchlaufs laut Prognose). Mindestens ein `title` an der Kennzahl: „Gewichtet nach den Fristen der Schritte, über den voraussichtlichen Weg bis zum Ende“.",
+      "bild": "agenten/.arbeit/002/bilder/fach-5.jpg"
+    },
+    {
+      "id": "F-0024",
+      "iteration": 2,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T04:21:34.970Z",
+      "status": "gemeldet",
+      "titel": "„Schritte erledigen“: Der Hauptknopf zählt den Schritt mit, der ausgelassen wird („3 Schritte erledigen“ – erledigt werden 2)",
+      "ansicht": "Projekt · Reiter „Planläufe“ · Dialog „Schritte erledigen“",
+      "art": "verstaendlichkeit",
+      "gewicht": "gering",
+      "beschreibung": "Wähle ich die überfälligen Planläufe aus und öffne „Schritte erledigen …“, steht bei der Fachprüfung in Rot „Prüfbericht-Nr. fehlt – wird ausgelassen“ und unten „Bei einem Schritt fehlt die Nachweis-Nr. – er wird ausgelassen.“ – der Hauptknopf heißt trotzdem „3 Schritte erledigen“. Erledigt werden zwei („2 Schritte erledigt, 1 ausgelassen.“). Bei zwanzig Plänen einer Lieferung verlasse ich mich auf die Zahl am Knopf; sie sollte sagen, was gleich geschieht. Dazu passt: Die Leiste über der Liste meldet „5 ausgewählt“, obwohl drei Planläufe zu sehen sind (die zwei Pläne des zugeklappten Verzeichnisses zählen mit) – der Dialog spricht dann von „3 Planläufe · 3 anstehende Schritte“.",
+      "schritte": [
+        "Demoprojekt → Reiter „Planläufe“ → Kachel „Überfällige Planläufe“ anklicken (Liste zeigt 3 Planläufe)",
+        "Im Tabellenkopf „Alle angezeigten Einträge auswählen“ – die Leiste zeigt „5 ausgewählt“",
+        "„Schritte erledigen …“: Hinweis „Bei einem Schritt fehlt die Nachweis-Nr. – er wird ausgelassen.“, Hauptknopf „3 Schritte erledigen“",
+        "Hauptknopf klicken: „2 Schritte erledigt, 1 ausgelassen.“"
+      ],
+      "erwartet": "Der Knopf nennt die Zahl der Schritte, die tatsächlich erledigt werden („2 Schritte erledigen“).",
+      "vorschlag": "Die Zahl am Hauptknopf ohne die Schritte bilden, die wegen fehlender Nachweis-Nr. ausgelassen werden (dieselbe Menge, die der rote Hinweis zählt); der Hinweis bleibt. Die Auswahlleiste könnte wie der Dialog die Planläufe nennen („3 Planläufe ausgewählt“), wenn mitlaufende Pläne nur über ihr Verzeichnis gewählt sind.",
+      "bild": "agenten/.arbeit/002/bilder/fach-6.jpg"
+    },
+    {
+      "id": "F-0025",
+      "iteration": 2,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T04:21:34.972Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import: Zwischenüberschriften, Summen- und Fußzeilen der Planerliste werden ohne eigenen Hinweis als Pläne mit Planlauf angelegt",
+      "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Vorschau)",
+      "art": "bedienung",
+      "gewicht": "hoch",
+      "beschreibung": "Eine Planlieferliste ist selten eine reine Tabelle: Zwischen den Plänen stehen Zeilen wie „Oberleitungsanlage“ oder „Leit- und Sicherungstechnik“, am Ende „Summe: 4 Pläne“ und „Änderungen vorbehalten – …“. Stehen diese Texte in der Spalte des Titels, liest KaPlan jede davon als Plan ohne Plancodierung, wählt sie vor und startet beim Übernehmen je einen Planlauf (im Test 8 Einträge und 8 Planläufe statt 4). In der Vorschau unterscheidet sie nichts von echten Plänen: Sie tragen dasselbe Kennzeichen „neu“ und denselben Hinweis „6 Schritte ohne Person“ wie alle anderen; dass die Plancodierung fehlt, sagt keine Zeile. Bei einer Liste mit 200 Zeilen fällt das erst später auf – als „Summe: 4 Pläne · Angekündigt · Eingang PLM in 10 Arbeitstagen“ in Planliste, Planläufen und Fristenliste. Dasselbe gilt für einen echten Plan, bei dem der Planer die Nummer vergessen hat: auch er kommt ohne Hinweis herein.",
+      "schritte": [
+        "Neues Projekt anlegen (Projekte → „Neues Projekt“), Reiter „Planliste“ → „Excel-Import“.",
+        "Datei agenten/.arbeit/002/einstieg/dateien/liste-mit-abschnitten.xlsx wählen (erzeugt mit einstieg/mk_abschnitte.py: Titelzeile, Kopfzeile „Plan-Nr. · Planinhalt · Index · Gewerk · Eingang Soll · Bemerkung“, 4 Pläne, dazwischen zwei Zwischenüberschriften nur in der Spalte „Planinhalt“, am Ende „Summe: 4 Pläne“ und eine Fußzeile).",
+        "Vorschau ansehen: „8 Zeilen: 8 neu“, alle acht vorgewählt; die vier Zeilen ohne Plancodierung haben keinen anderen Hinweis als die echten Pläne.",
+        "„8 Einträge übernehmen“ wählen: Kurzmeldung „8 Einträge angelegt, 8 Planläufe gestartet. …“; in der Planliste stehen „Oberleitungsanlage“, „Leit- und Sicherungstechnik“, „Summe: 4 Pläne“ und „Änderungen vorbehalten – Hofmann & Partner“ als Pläne mit laufendem Planlauf."
+      ],
+      "erwartet": "Dass KaPlan mich auf Zeilen ohne Plancodierung aufmerksam macht und eine Zeile, die außer einem Text nichts enthält, nicht von sich aus als Plan mit Planlauf anlegt.",
+      "vorschlag": "Zeilen ohne Plancodierung in der Vorschau kennzeichnen und zählen: (1) Hat eine Zeile nur einen Titel und sonst keine Angabe (kein Index, Gewerk, Eingang Soll, keine Planungsphase), ist sie nicht vorgewählt und trägt den Hinweis „Nur ein Titel, keine Plancodierung – vermutlich eine Zwischenüberschrift oder Summenzeile; nicht vorgewählt“. (2) Hat sie weitere Angaben, bleibt sie vorgewählt mit dem Hinweis „Ohne Plancodierung – beim nächsten Einlesen wird der Plan nur am Titel wiedererkannt“. (3) In der Zeile über der Tabelle mitzählen: „8 Zeilen: 4 neu · 4 ohne Plancodierung“.",
+      "bild": "agenten/.arbeit/002/bilder/einstieg-1.jpg"
+    },
+    {
+      "id": "F-0026",
+      "iteration": 2,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T04:21:34.972Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import: Steht vor der Liste ein Deckblatt, liest KaPlan nur dieses – ohne das Blatt zu nennen oder ein anderes anzubieten",
+      "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ und „Spalten zuordnen“",
+      "art": "funktion",
+      "gewicht": "mittel",
+      "beschreibung": "Viele Planerlisten sind Mappen mit mehreren Blättern: vorn ein Deckblatt (Projekt, Aufsteller, Stand), dahinter die eigentliche Liste. KaPlan nimmt das erste Blatt mit mehr als einer Zeile – also das Deckblatt – und meldet „Weder „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften (Zeile 1): Planlieferliste – ordnen Sie die Spalten über „Spalten zuordnen …“ zu.“ Der empfohlene Dialog bietet dann nur die vier Zeilen des Deckblatts als Überschriftenzeile an; die Liste auf dem zweiten Blatt kommt nirgends vor, und das Wort „Blatt“ steht in keinem der beiden Dialoge. Ich habe zuerst gedacht, meine Datei sei beschädigt oder KaPlan könne das Format nicht. Weiter kommt nur, wer errät, dass er die Mappe in Excel umbauen muss (Deckblatt löschen oder nach hinten schieben). Auf dem zweiten Blatt standen im Test die Spalten genau so, wie KaPlan sie erkennt. (Die Stelle im Code ist dieselbe im Funktionen-Import: `tabellen.find((t) => t.zeilen.length > 1)` in `PlaeneImport.tsx` und `RollenImport.tsx`.)",
+      "schritte": [
+        "Neues Projekt, Reiter „Planliste“ → „Excel-Import“.",
+        "Datei agenten/.arbeit/002/einstieg/dateien/fall-b-deckblatt.xlsx wählen (erzeugt mit einstieg/mk_faelle.py: Blatt 1 „Deckblatt“ mit vier Zeilen, Blatt 2 „Planliste“ mit „Art · Plancodierung · Titel · Index · Gewerk · Eingang Soll“ und zwei Plänen).",
+        "Rote Meldung lesen: „Weder „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften (Zeile 1): Planlieferliste – …“.",
+        "„Spalten zuordnen …“ öffnen: Unter „Überschriften in“ stehen nur „Zeile 1: Planlieferliste“, „Zeile 2: Projekt · Elektrifizierung Talbahn“, „Zeile 3: Aufgestellt · Hofmann & Partner“, „Zeile 4: Stand · 18.12.2026“ – das Blatt „Planliste“ lässt sich nicht wählen."
+      ],
+      "erwartet": "Dass KaPlan das Blatt nimmt, auf dem die Liste steht, oder mir wenigstens sagt, welches Blatt es gelesen hat und welche es noch gibt.",
+      "vorschlag": "Die Blätter liest `tabelleLesen` schon alle mit Namen. (1) Vorwahl: das erste Blatt, auf dem `kopfzeileFinden` eine Kopfzeile mit „Plancodierung“ oder „Titel“ erkennt, sonst wie bisher. (2) Hat die Mappe mehr als ein Blatt mit Inhalt, neben „Überschriften aus Zeile …“ ein Auswahlfeld „Tabellenblatt“ (Baustein `Select`) zeigen; ein Wechsel wertet neu aus. (3) Die Meldung nennt das Blatt: „Auf dem Blatt „Deckblatt“ weder „Plancodierung“ noch „Titel“ gefunden. Die Mappe hat weitere Blätter (Planliste) – wählen Sie oben das Blatt mit der Liste.“ Im Funktionen-Import ebenso.",
+      "bild": "agenten/.arbeit/002/bilder/einstieg-2.jpg"
+    },
+    {
+      "id": "F-0027",
+      "iteration": 2,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T04:21:34.972Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import: Kopfblock mit „Datum:“ und „Index:“ wird für die Spaltenüberschriften gehalten – „Spalten zuordnen“ zeigt dann „Hofmann & Partner“ und „46374“ als Spalten",
+      "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ → „Spalten zuordnen“",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Als Kopfzeile gilt die erste der ersten 15 Zeilen mit zwei erkannten Überschriften – gleich welchen. Steht über der Liste ein üblicher Kopfblock („Aufgestellt: … · Datum: 18.12.2026 · Index: c“), sind das „Datum“ und „Index“, und KaPlan nimmt diese Zeile. Erkennt es gar keine Überschrift (Liste mit „Zeichnungs-Nr.“, „Benennung“, „Änd.“), nimmt es Zeile 1, also den Titel. In beiden Fällen schickt mich die Meldung zu „Spalten zuordnen …“, und dort stehen als „Spalte der Datei“ die Zellen des Kopfblocks („Aufgestellt:“, „Hofmann & Partner“, „Datum:“, „46374“, „Index:“) bzw. eine einzige Spalte mit dem Titel der Liste; meine echten Überschriften stehen in der Spalte „Beispiel“. Der Hinweis im Dialog lautet nur „Ordnen Sie „Plancodierung / Name“ oder „Titel“ einer Spalte zu.“ – dass ich zuerst oben unter „Überschriften in“ die richtige Zeile wählen muss, sagt er nicht. Folge ich dem Hinweis wörtlich und ordne „Hofmann & Partner“ (Beispiel „Zeichnungs-Nr.“) der Plancodierung zu, ist „Zuordnung übernehmen“ frei, und die Vorschau bietet die echte Kopfzeile als Plan „Zeichnungs-Nr. · Benennung“ zum Übernehmen an; die falsche Zuordnung merkt sich KaPlan für das Projekt. Nebenbei: Datumszellen der Datei erscheinen in Meldung, Zeilenauswahl und „Beispiel“ als Zahl („46374“, „46402“), nicht als Datum.",
+      "schritte": [
+        "Neues Projekt, Reiter „Planliste“ → „Excel-Import“.",
+        "Datei agenten/.arbeit/002/einstieg/dateien/liste-kopfblock.xlsx wählen (erzeugt mit einstieg/mk_kopfblock.py: Zeile 1 Titel, Zeile 2 „Aufgestellt: · Hofmann & Partner · Datum: · <Datum> · Index: · c“, Zeile 4 „Pos. · Zeichnungs-Nr. · Benennung · Änd.-Index · Fachbereich · Liefertermin · Plandatum“, darunter drei Pläne mit echten Datumszellen).",
+        "Meldung lesen: „Weder „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften (Zeile 2): Aufgestellt:, Hofmann & Partner, Datum:, 46374, Index:, c – ordnen Sie die Spalten über „Spalten zuordnen …“ zu.“",
+        "„Spalten zuordnen …“ öffnen: vorgewählt ist „Zeile 2: …“, die Tabelle zeigt die Zellen des Kopfblocks als Spalten (Belegbild).",
+        "Irrweg: „Hofmann & Partner“ → „Plancodierung / Name“, „Datum:“ → „Titel“, „Zuordnung übernehmen“: Die Vorschau zeigt als erste Zeile den Plan „Zeichnungs-Nr. · Benennung“ (Bild agenten/.arbeit/002/einstieg/kb-irrweg.jpg).",
+        "Gegenprobe ohne jede erkannte Überschrift: einstieg/dateien/fall-a-unbekannte-kopfzeile.xlsx – der Dialog öffnet mit „Zeile 1: Zeichnungsverzeichnis Talbahn“ und einer einzigen Spalte."
+      ],
+      "erwartet": "Dass KaPlan die Zeile vorschlägt, die wie eine Kopfzeile aussieht (unter der die Pläne stehen), oder mir im Dialog sagt, dass ich zuerst die Zeile mit den Überschriften wählen soll.",
+      "vorschlag": "(1) Kopfzeile nur dort annehmen, wo auch „Plancodierung“ oder „Titel“ erkannt wird; sonst die Zeile der ersten 15 vorschlagen, die die meisten gefüllten Zellen hat und unter der noch Zeilen folgen (im Test jeweils die richtige). (2) Im Dialog „Spalten zuordnen“ den Hinweis erweitern, solange das Pflichtfeld fehlt: „Stehen hier nicht Ihre Spaltenüberschriften? Wählen Sie oben unter „Überschriften in“ die Zeile, in der sie stehen – danach „Plancodierung / Name“ oder „Titel“ zuordnen.“ (3) In Zeilenauswahl und „Beispiel“ eine fünfstellige Zahl aus einer Datumszelle als Datum zeigen (15.01.2027 statt 46402). `kopfzeileFinden` liegt in `src/shared/xlsxLesen.ts` und wird auch vom Funktionen-Import benutzt – dort mitprüfen.",
+      "bild": "agenten/.arbeit/002/bilder/einstieg-3.jpg"
+    },
+    {
+      "id": "F-0028",
+      "iteration": 2,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T04:21:34.972Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import im neuen Projekt: „… Schritte ohne Person“ steht an jeder Zeile – die Zeilen mit unlesbarem Datum gehen darin unter",
+      "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Vorschau)",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Ein neues Projekt führt mich über „Zur Planliste“ zuerst zur Planliste – besetzt ist dann noch keine Funktion. Lese ich jetzt die Liste ein, trägt jede Zeile den orangefarbenen Hinweis „6 Schritte ohne Person (Fachplaner, Bauvorlageberechtigter, Projektleitung)“, und darüber steht „9 Zeilen mit Hinweisen – bitte vor dem Übernehmen prüfen.“ Was ich prüfen soll und ob ich so überhaupt übernehmen darf, steht nirgends; ich habe erst überlegt abzubrechen und die Funktionen zu besetzen. Vor allem aber verschwinden die Zeilen, bei denen wirklich etwas nicht gelesen wurde („Eingang Soll „KW 5“ nicht lesbar – nicht übernommen“, „Eingang Soll „31.02.2027“ ungültig – nicht übernommen“, doppelte Codierung), zwischen lauter gleich aussehenden Warnungen: Im Test hatten 9 von 9 Zeilen einen Hinweis, nur 4 davon einen, der die Zeile selbst betrifft. Bei einer langen Liste finde ich diese Zeilen nur, wenn ich jede lese.",
+      "schritte": [
+        "Neues Projekt (keine Funktion besetzt), Reiter „Planliste“ → „Excel-Import“.",
+        "Datei agenten/.arbeit/002/einstieg/dateien/eigene-liste.xlsx wählen (einstieg/mk_eigene.py), „Spalten zuordnen …“: Fachgewerk → Gewerk, Leistungsphase → Planungsphase, Liefertermin → Eingang Soll, Anmerkung → Bemerkung, „Zuordnung übernehmen“.",
+        "Vorschau: „9 Zeilen mit Hinweisen – bitte vor dem Übernehmen prüfen.“; jede Zeile mit „6 Schritte ohne Person (…)“.",
+        "Die Zeilen TB-LST-KT-110 („KW 5“) und TB-KIB-BW-200 („31.02.2027“) suchen: Sie stehen als fünfte und sechste Zeile, optisch wie alle anderen."
+      ],
+      "erwartet": "Einmal gesagt zu bekommen, dass im Projekt noch Personen fehlen (und dass ich das nachholen kann) – und dafür auf einen Blick die Zeilen zu sehen, bei denen KaPlan etwas nicht lesen konnte.",
+      "vorschlag": "(1) Gilt „Schritte ohne Person“ mit denselben Funktionen für mehrere Zeilen, den Hinweis einmal über der Tabelle zeigen (Baustein `Callout`): „In 8 neuen Planläufen fehlt noch die Person für: Fachplaner, Bauvorlageberechtigter, Projektleitung. Sie können trotzdem übernehmen und die Funktionen danach im Reiter „Funktion“ besetzen.“ – an der Zeile nur noch, wenn sie abweicht. (Dass offene Schritte eine später besetzte Funktion übernehmen, steht so in CLAUDE.md – `zustaendigkeitenNachziehen` –, eigens nachgestellt habe ich es nicht.) (2) Die orange Leiste zählt nur, was die Zeile selbst betrifft: „4 Zeilen mit Lesefehlern oder doppelter Codierung – bitte prüfen.“ (3) Dazu ein Umschalter „Nur Zeilen mit Hinweisen zur Zeile zeigen“, wie es „Unveränderte Zeilen zeigen“ schon gibt.",
+      "bild": "agenten/.arbeit/002/bilder/einstieg-4.jpg"
+    },
+    {
+      "id": "F-0029",
+      "iteration": 2,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T04:21:34.972Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import: Die Spalte „Datum“ bzw. „Plandatum“ gilt als erkannt, wird bei Plänen aber ohne Hinweis verworfen – „Datum Ausgabe“ meint nur Planverzeichnisse",
+      "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ und „Spalten zuordnen“",
+      "art": "verstaendlichkeit",
+      "gewicht": "gering",
+      "beschreibung": "Fast jede Planerliste hat eine Spalte „Datum“ oder „Plandatum“. Heißt sie „Datum“, meldet KaPlan „alle Spalten erkannt“; heißt sie anders, biete ich sie in „Spalten zuordnen“ dem einzigen passenden Feld an, „Datum Ausgabe“. In beiden Fällen kommt bei Plänen nichts an: Gespeichert wird das Datum nur bei Planverzeichnissen (im Test: drei Pläne ohne, das Verzeichnis mit Datum). Weder der Erklärtext noch die Auswahl noch die Vorschau sagen, dass „Datum Ausgabe“ nur für Verzeichnisse gilt; selbst ein unlesbarer Wert („folgt“) bleibt bei einem Plan ohne Hinweis, weil die Zelle gar nicht gelesen wird. Ich bin davon ausgegangen, das Plandatum sei übernommen, und habe es erst beim Nachsehen im Eintrag vermisst – einen Schaden gibt es nicht, aber „alle Spalten erkannt“ verspricht mehr, als geschieht.",
+      "schritte": [
+        "Neues Projekt, Reiter „Planliste“ → „Excel-Import“.",
+        "Datei agenten/.arbeit/002/einstieg/dateien/liste-datum.xlsx wählen (einstieg/mk_datum.py: Spalten „Art · Plan-Nr. · Titel · Index · Gewerk · Eingang Soll · Datum“, drei Pläne mit Datum 10.12.2026 bzw. „folgt“, ein Planverzeichnis mit 11.12.2026).",
+        "Über der Vorschau steht „Überschriften aus Zeile 1 · alle Spalten erkannt“; keine Zeile hat einen Hinweis zum Datum.",
+        "„4 Einträge übernehmen“; danach einen der Pläne öffnen: Ein Datum gibt es dort nicht (im Bestand `datum: null`), beim Planverzeichnis steht „Datum der Ausgabe“ 11.12.2026.",
+        "Zweiter Weg: einstieg/dateien/eigene-liste.xlsx, in „Spalten zuordnen“ „Plandatum“ → „Datum Ausgabe“ – dasselbe Ergebnis."
+      ],
+      "erwartet": "Dass KaPlan mir sagt, wenn es eine Spalte, die es erkannt oder die ich zugeordnet habe, für meine Zeilen gar nicht verwendet.",
+      "vorschlag": "(1) Das Feld in der Auswahl von „Spalten zuordnen“ und im Erklärtext „Datum Ausgabe (nur Planverzeichnisse)“ nennen. (2) Enthält die zugeordnete Spalte Werte in Zeilen, die Pläne sind, über der Vorschau neben „Überschriften aus Zeile …“ ergänzen: „Spalte „Datum“: gilt nur für Planverzeichnisse – bei 3 Plänen nicht übernommen.“",
+      "bild": "agenten/.arbeit/002/bilder/einstieg-5.jpg"
+    },
+    {
+      "id": "F-0030",
+      "iteration": 2,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T04:21:34.972Z",
+      "status": "gemeldet",
+      "titel": "Übersicht: Ein Klick auf die Kacheln „Laufende Planläufe“ und „To-Dos (Planlaufmanagement)“ bewirkt sichtbar nichts",
+      "ansicht": "Übersicht (#/planlauf), Kennzahl-Kacheln",
+      "art": "bedienung",
+      "gewicht": "gering",
+      "beschreibung": "Alle vier Kacheln heben sich unter der Maus an und sehen gleich anklickbar aus. „Überfällige Schritte“ und „Demnächst fällig“ öffnen die Fristenliste mit genau der gezählten Menge – das habe ich danach auch von „Laufende Planläufe 6“ erwartet: die sechs Planläufe. Stattdessen passiert auf einem üblichen Bildschirm (1440 × 900, 1920 × 1080; Demodaten) gar nichts: Die Seite passt ins Fenster, es wird nicht gerollt, die Adresse bleibt, nichts wird hervorgehoben. Tatsächlich geht der Fokus unsichtbar an die Überschrift „Projekte“ bzw. „Meine To-Dos als Planlaufmanagement“. Ich habe zweimal geklickt und die Kachel dann für einen Fehler gehalten. Erst bei 1366 × 768 rollt die Seite um ein paar Zeilen, und man ahnt, was gemeint ist.",
+      "schritte": [
+        "KaPlan mit Demodaten bei 1440 × 900 öffnen, Übersicht des Planlaufmanagements.",
+        "Auf die Kachel „Laufende Planläufe“ klicken: Die Ansicht bleibt unverändert (Rollposition 0, Adresse #/planlauf, kein sichtbarer Fokus – er liegt auf der Überschrift „Projekte“).",
+        "Auf „To-Dos (Planlaufmanagement)“ klicken: ebenso, Fokus unsichtbar auf „Meine To-Dos als Planlaufmanagement“.",
+        "Zum Vergleich „Überfällige Schritte“: öffnet „Fristen & Erinnerungen“ mit dem Filter „Überfällig (3)“."
+      ],
+      "erwartet": "Dass ein Klick auf eine Kachel immer etwas Sichtbares tut – mir also zeigt, wo die gezählten Planläufe bzw. To-Dos stehen.",
+      "vorschlag": "Den Sprung an den Abschnitt (`zuAbschnitt`, laut CLAUDE.md so gewollt) sichtbar machen: Die Zielkarte („Projekte“ bzw. „Meine To-Dos als Planlaufmanagement“) blitzt nach dem Klick kurz auf – etwa ein Ring in `--marke`, der in rund einer Sekunde ausblendet (ohne Bewegung bei „weniger Bewegung“). In der Karte „Projekte“ zusätzlich die Spalte „Laufende Planläufe“ kurz betonen, damit klar ist, woher die 6 kommt. Kacheln, die nur innerhalb der Seite springen, könnten außerdem im Tooltip sagen, wohin („Zeigt die Projekte unten“).",
+      "bild": "agenten/.arbeit/002/bilder/einstieg-6.jpg"
+    },
+    {
+      "id": "F-0031",
+      "iteration": 2,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T04:21:34.973Z",
+      "status": "gemeldet",
+      "titel": "Jeder weitere Klick auf „In Outlook öffnen“ bzw. „Text kopieren“ vermerkt noch eine E-Mail – im Terminnachweis stehen dann Erinnerungen, die es nie gab",
+      "ansicht": "Fristen & Erinnerungen und Reiter „Planläufe“ – Dialoge „Erinnern“ (Auswahl), „Versandmail“ und „E-Mail für Outlook vorbereiten“; sichtbar im Planlauf und im Terminnachweis",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "In den Sammeldialogen „Erinnern“ und „Versandmail“ bleibt „In Outlook öffnen“ nach dem Klick unverändert blau stehen, und jeder weitere Klick schreibt einen weiteren Vermerk „E-Mail vorbereitet am …“ an den Schritt – ein Doppelklick genügt (gemessen: Doppelklick = 2 Vermerke, dritter Klick = 3). Dasselbe gilt für „Text kopieren“ im Einzeldialog (zu lange E-Mail): Der Dialog bleibt offen, jeder Klick vermerkt erneut, auch mit leerem Feld „Empfänger“ (Vermerk ohne Adresse). Die Vermerke lassen sich nirgends löschen und stehen einzeln im Planlauf, im Blatt bzw. Kapitel „Erinnerungen“ des Terminnachweises (Excel nachgeprüft: zwei gleiche Zeilen „Sammel-E-Mail“ zur selben Minute) und in der Chronik des Exports. Der Terminnachweis ist das Dokument, mit dem Verzug belegt wird – erfundene Erinnerungen gehören dort nicht hinein. Dazu passt der Ausgang nicht: Der einzige Knopf im Fuß der Sammeldialoge heißt auch nach dem Vermerken „Abbrechen“ (in „E-Mail senden“ heißt er dann „Fertig“), als würde er etwas zurücknehmen – er tut es nicht. Aufgetreten in hell, 1440 px; unabhängig von der Darstellung.",
+      "schritte": [
+        "Demodaten, „Fristen & Erinnerungen“: Kästchen bei „Nachreichung an Fachprüfer“ (Ali Sarikaya) und „Fachprüfung“ (Yuki Tanaka) setzen, „Erinnern …“",
+        "Bei Ali Sarikaya „In Outlook öffnen“ doppelt klicken (oder nach dem ersten Klick noch einmal, weil Outlook im Hintergrund aufgeht) – die Zeile meldet „E-Mail in Outlook geöffnet, vermerkt“, der Knopf sieht aus wie vorher",
+        "Dialog über „Abbrechen“ verlassen (der einzige Knopf im Fuß) – die Vermerke bleiben",
+        "Planlauf NK-LST-SP-102 öffnen: Am Schritt stehen drei gleiche Zeilen „E-Mail vorbereitet am 30.12.2026 an Ali Sarikaya“ (eine aus den Demodaten, zwei neue)",
+        "„Nachweis als Excel“, Blatt „Erinnerungen“: zwei gleiche Zeilen „[2026-014] Offene Prozessschritte (1) · Sammel-E-Mail“ zur selben Minute",
+        "Einzeldialog: „Erinnern“ an derselben Zeile, in „Nachricht“ 80-mal „Lorem ipsum dolor sit amet. “ einsetzen (Hinweis „zu lang“ erscheint), „Text kopieren“ zweimal klicken → zwei Vermerke; „Empfänger“ leeren, noch einmal → dritter Vermerk mit leerer Adresse",
+        "Nachgestellt mit agenten/.arbeit/002/qualitaet/30-belege.mjs 2 und 31-nachweis-excel.mjs"
+      ],
+      "erwartet": "Eine vorbereitete E-Mail steht genau einmal im Nachweis, auch wenn der Knopf zweimal gedrückt wird; nach dem Vorbereiten ist am Knopf zu sehen, dass es schon geschehen ist, und der Ausgang des Dialogs heißt nicht „Abbrechen“.",
+      "vorschlag": "In SammelErinnern.tsx je E-Mail (Gruppe) innerhalb eines geöffneten Dialogs nur einmal vermerken: Nach dem ersten Klick den Knopf als „Erneut öffnen“ in btn-outline zeigen (wie „Erneut …“ in NeuZustaendig) und beim erneuten Öffnen nicht noch einmal `erinnerungenVermerken` aufrufen. In EmailDialog.tsx „Text kopieren“ ebenso nur einmal je Dialog vermerken und ohne Empfänger gar nicht. Fußknopf der Sammeldialoge nach dem ersten Vermerk „Fertig“ statt „Abbrechen“. Ob sich ein versehentlicher Vermerk löschen lassen soll, wäre eine Frage an den Auftraggeber (Terminnachweis).",
+      "bild": "agenten/.arbeit/002/bilder/qualitaet-1.jpg"
+    },
+    {
+      "id": "F-0032",
+      "iteration": 2,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T04:21:34.973Z",
+      "status": "gemeldet",
+      "titel": "„E-Mail senden“ ist nach dem Schließen nicht wieder aufrufbar – ein Klick daneben, und die vorgesehene E-Mail mit der richtigen Vorlage ist weg",
+      "ansicht": "Dialog „E-Mail senden“ nach dem Erledigen eines Schritts (Fristen & Erinnerungen, Übersicht, Planlauf, „Schritte erledigen …“)",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Der Dialog „E-Mail senden“ erscheint nur unmittelbar nach dem Erledigen. Er schließt bei einem Klick neben den Dialog, bei Escape und über „Schließen“ – und dieser Knopf ist der auffällige blaue Hauptknopf unten rechts, obwohl er die E-Mail gerade nicht vorbereitet (daneben ist „E-Mail …“ ebenfalls blau: zwei Hauptknöpfe in einer Ansicht, CLAUDE.md verlangt einen). Danach gibt es keinen Weg zurück zu dem, was der Workflow vorgesehen hat: Am neu anstehenden Schritt steht nur „Erinnern“, und dort ist die „Freundliche Erinnerung“ vorgewählt statt der Vorlage der Regel (im Beispiel „Rückmeldung mit Prüfvermerken“ mit dem Prüfergebnis). Nichts an Schritt oder Liste zeigt, dass eine E-Mail vorgesehen, aber nicht vorbereitet wurde. Wer den Planer nach einer abgelehnten formalen Prüfung benachrichtigen wollte und danebengeklickt hat, muss wissen, welche Vorlage gemeint war, und sie von Hand wählen. Für E-Mails „Zur Kenntnis“ an eine Funktion gäbe es gar keinen zweiten Weg, weil „Erinnern“ nur an die Zuständigen des anstehenden Schritts geht (aus dem Code abgeleitet – NeuZustaendig wird nur nach einem Abschluss geöffnet –, nicht nachgestellt: Die Standard-Workflows haben keine solche Regel). Aufgetreten in hell, 1440 px; unabhängig von der Darstellung.",
+      "schritte": [
+        "Demodaten, „Fristen & Erinnerungen“: Haken bei „Formale Prüfung“ (NK-OLA-FL-210) → „Nein“ → „Heute“",
+        "Haken bei „Rückmeldung an Planer“ → „Heute“: Dialog „E-Mail senden“ mit Piet Osterkamp, vorgewählt „Rückmeldung mit Prüfvermerken“; blau sind „E-Mail …“ und „Schließen“",
+        "Neben den Dialog klicken (im Test bei x=15, y=450) – ebenso Escape oder „Schließen“: Der Dialog ist zu",
+        "Zurück zur E-Mail suchen: In der Fristenliste und im Planlauf gibt es am Schritt „Erneute Vorlage von Planer“ nur „Erinnern“",
+        "„Erinnern“ klicken: vorgewählt ist „Freundliche Erinnerung · Erinnerung (Frist läuft)“, Betreff „[2026-014] Erinnerung: Erneute Vorlage von Planer – NK-OLA-FL-210 (fällig 15.01.2027)“ – das Prüfergebnis „Nein“ kommt nicht vor",
+        "Nachgestellt mit agenten/.arbeit/002/qualitaet/30-belege.mjs 1"
+      ],
+      "erwartet": "Ein Fehlklick kostet die vorgesehene E-Mail nicht: Der Dialog schließt nicht versehentlich, und die E-Mail lässt sich später noch mit der Vorlage vorbereiten, die der Workflow vorsieht.",
+      "vorschlag": "NeuZustaendig.tsx: `klickDanebenSchliesst={false}` am Modal; „Schließen“ als gewöhnlichen Knopf (`btn`) zeigen, solange keine E-Mail vorbereitet ist – dann bleibt „E-Mail …“ der eine Hauptknopf, und erst „Fertig“ wird wieder blau. Für den Weg zurück: Öffnet „Erinnern“ einen Schritt, für den im laufenden Durchlauf noch keine E-Mail vermerkt ist und dessen Regel (bzw. die Regel „an die nächsten Zuständigen“ des Vorgängers) eine Vorlage nennt, diese Vorlage vorwählen (`vorlageFuerVorschlag` kennt sie) statt nach der Ampel.",
+      "bild": "agenten/.arbeit/002/bilder/qualitaet-2.jpg"
+    },
+    {
+      "id": "F-0033",
+      "iteration": 2,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T04:21:34.973Z",
+      "status": "gemeldet",
+      "titel": "Person ohne E-Mail-Adresse: „In Outlook öffnen“ ist ohne Begründung gesperrt – und jede beliebige Eingabe im Feld „Empfänger“ geht durch",
+      "ansicht": "Dialog „E-Mail für Outlook vorbereiten“ (aus „Erinnern“ und aus „E-Mail senden“), Dialog „E-Mail senden“",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Hat die zuständige Person keine E-Mail-Adresse, zeigt der Dialog im Feld „Empfänger“ nur grau das Beispiel „name@firma.de“ – an der Stelle, an der sonst die Adresse steht – und einen blassen Knopf „In Outlook öffnen“: kein Hinweis, kein Tooltip, keine Angabe, wo die Adresse nachzutragen ist. (Einen Hinweis gibt es nur, wenn gar keine Person zugeordnet ist.) In „E-Mail senden“ fehlt in der Zeile der Person schlicht die Adresszeile; die Sammeldialoge „Erinnern“ und „Versandmail“ sagen es dagegen („keine E-Mail-Adresse“, am Knopf „Keine E-Mail-Adresse hinterlegt“) – dreimal dieselbe Lage, dreimal anders. Umgekehrt prüft das Feld nichts: Mit „tanaka“ oder „abc“ wird der Knopf frei, KaPlan meldet „Outlook wird mit der vorbereiteten E-Mail geöffnet.“ und vermerkt die E-Mail im Nachweis mit „An: tanaka“. Nebenbei: Im breiten Dialog sind „Vorlage“ und „Empfänger“ nur je 213 px breit – der Name der Vorlage braucht 328 px und ist abgeschnitten („Mahnung bei Fristüberschrei“), obwohl daneben die halbe Zeile frei ist. Nachgestellt in allen vier Darstellungen (hell, dunkel, 400 px, eingeklappte Seitenleiste): überall gesperrt ohne Hinweis; die zu schmalen Felder gibt es nur im breiten Dialog, bei 400 px reicht die Breite.",
+      "schritte": [
+        "Bei Yuki Tanaka und Robert Lindqvist die E-Mail-Adresse leeren (Projekt → Reiter „Funktion“ → Person bearbeiten; im Test über Bestand und Projektregister, `kontakteAendern` in agenten/.arbeit/002/qualitaet/hilf.mjs)",
+        "„Fristen & Erinnerungen“ → „Erinnern“ in der Zeile „Fachprüfung“ (Yuki Tanaka): „Empfänger“ zeigt grau „name@firma.de“, „In Outlook öffnen“ ist gesperrt, kein Hinweis, kein Tooltip",
+        "In „Empfänger“ „tanaka“ eintippen: Der Knopf wird frei; klicken → „Outlook wird mit der vorbereiteten E-Mail geöffnet.“, im Bestand vermerkt mit an = „tanaka“",
+        "Haken bei „PLM an BVB zur Freigabe“ → „Heute“: In „E-Mail senden“ steht bei Robert Lindqvist keine Adresse und kein Hinweis; „E-Mail …“ führt in denselben stummen Dialog",
+        "Zum Vergleich: Kästchen setzen → „Erinnern …“ bzw. „Versandmail …“: dort steht „keine E-Mail-Adresse“, am gesperrten Knopf „Keine E-Mail-Adresse hinterlegt“",
+        "Nachgestellt mit agenten/.arbeit/002/qualitaet/30-belege.mjs 3, 08-ohne-adresse.mjs und 32-pruefen.mjs (alle vier Darstellungen)"
+      ],
+      "erwartet": "Der Dialog sagt, dass bei der Person keine Adresse hinterlegt ist, und wo man sie nachträgt; eine Eingabe, die keine E-Mail-Adresse ist, wird nicht an Outlook übergeben und nicht vermerkt.",
+      "vorschlag": "EmailDialog.tsx: Bei Kontakt ohne Adresse ein Callout wie beim fehlenden Kontakt („Bei … ist keine E-Mail-Adresse hinterlegt – bitte unter „Funktion“ ergänzen oder hier eintragen.“) und am gesperrten Knopf der Grund als `title`/`aria-describedby`. Die Eingabe prüfen (ein „@“ mit Punkt dahinter; mehrere Adressen mit „;“ erlauben) und sonst einen Hinweis am Feld zeigen statt zu übergeben. NeuZustaendig.tsx: in der Zeile „keine E-Mail-Adresse“ wie in SammelErinnern. Die Felder „Vorlage“ und „Empfänger“ im breiten Dialog je über die halbe Breite ziehen.",
+      "bild": "agenten/.arbeit/002/bilder/qualitaet-3.jpg"
+    },
+    {
+      "id": "F-0034",
+      "iteration": 2,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T04:21:34.973Z",
+      "status": "gemeldet",
+      "titel": "Versandmail: „Ordnername: ORDNERNAME EINFÜGEN“ geht ohne Hinweis an Outlook – im Dialog „Versandmail“ lässt sich der Text nicht einmal ändern",
+      "ansicht": "Dialog „Versandmail“ (Fristen & Erinnerungen, Übersicht, Planlauf, Reiter „Planläufe“) und „E-Mail für Outlook vorbereiten“ mit der Vorlage „Versand“",
+      "art": "verstaendlichkeit",
+      "gewicht": "gering",
+      "beschreibung": "Die mitgelieferte Vorlage „Versand“ enthält wörtlich „Ordnername: ORDNERNAME EINFÜGEN“, das vor dem Absenden von Hand zu ersetzen ist (so steht es in README und seed.ts). Nur sagt es dem Anwender im Ablauf niemand: Die Dialoge warnen bei fehlendem SharePoint-Link oder Anliegen („Im Text fehlen Angaben: …“), bei diesem Platzhalter nicht; hervorgehoben (rot, fett) ist er allein in der Vorschau des Vorlagen-Editors. Im Dialog „Versandmail“ ist der Text zudem nur hinter „Text ansehen“ zu sehen und nicht änderbar – wer „In Outlook öffnen“ klickt, übergibt den Platzhalter in jedem Fall und muss in Outlook selbst daran denken. Das trifft jede Versandmail, nicht einen Randfall; geht sie so hinaus, steht beim Bauvorlageberechtigten „Ordnername: ORDNERNAME EINFÜGEN“. Aufgetreten in hell, 1440 px; unabhängig von der Darstellung.",
+      "schritte": [
+        "Demodaten, „Fristen & Erinnerungen“ → „Versandmail …“ in der Zeile „PLM an BVB zur Freigabe“ (NK-KIB-EÜ-003)",
+        "Dialog „Versandmail“: kein Hinweis; „Text ansehen“ zeigt „Ordnername: ORDNERNAME EINFÜGEN“ in normaler Schrift, der Text ist nicht änderbar",
+        "„In Outlook öffnen“: Die übergebene Verknüpfung enthält „ORDNERNAME EINFÜGEN“ (im Test an der mailto-Anfrage geprüft), die Zeile meldet „E-Mail in Outlook geöffnet, vermerkt“",
+        "Ebenso nach dem Erledigen des zweiten Plans: „E-Mail senden“ → „E-Mail …“ – „E-Mail für Outlook vorbereiten“ zeigt den Platzhalter ohne Hinweis (dort ließe er sich überschreiben)",
+        "Nachgestellt mit agenten/.arbeit/002/qualitaet/30-belege.mjs 6"
+      ],
+      "erwartet": "Solange „ORDNERNAME EINFÜGEN“ im Text steht, weist der Dialog darauf hin – so wie auf einen fehlenden SharePoint-Link –, und der Ordnername lässt sich eintragen, bevor die E-Mail an Outlook geht.",
+      "vorschlag": "`fehlendeAngaben` (domain/email.ts) um `ORDNERNAME_PLATZHALTER` ergänzen bzw. in EmailDialog.tsx und SammelErinnern.tsx einen eigenen Hinweis zeigen („Vor dem Senden „ORDNERNAME EINFÜGEN“ ersetzen.“, `.pll-warnung` bzw. Callout). Besser noch im Dialog „Versandmail“ je E-Mail ein Feld „Ordnername“, das den Platzhalter vor der Übergabe ersetzt – leer bleibt der Hinweis stehen.",
+      "bild": "agenten/.arbeit/002/bilder/qualitaet-4.jpg"
+    },
+    {
+      "id": "F-0035",
+      "iteration": 2,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T04:21:34.973Z",
+      "status": "gemeldet",
+      "titel": "„E-Mail senden“ mit mehreren Zeilen: Nach jeder vorbereiteten E-Mail springt der Tastaturfokus auf die Vorlagen-Auswahl der ersten Zeile – eine Pfeiltaste stellt dort die Vorlage um",
+      "ansicht": "Dialog „E-Mail senden“ (nach dem Erledigen, einzeln und über „Schritte erledigen …“)",
+      "art": "bedienung",
+      "gewicht": "gering",
+      "beschreibung": "Wer in „E-Mail senden“ mit der Tastatur eine E-Mail vorbereitet, landet danach nicht wieder auf der Zeile, von der er kam: Ob der E-Mail-Dialog mit „In Outlook öffnen“ oder mit Escape endet, der Fokus liegt auf der Vorlagen-Auswahl der ersten Zeile. Bei mehreren Zeilen tabbt man sich nach jeder E-Mail neu zur nächsten durch, und eine Pfeiltaste an dieser Stelle – etwa um zur nächsten Zeile zu kommen – stellt unbemerkt die Vorlage der ersten Person um (im Test „Versand“ → „Rückmeldung mit Prüfvermerken“). Auch beim ersten Öffnen liegt der Fokus auf der Auswahl, nicht auf „E-Mail …“. Ursache: NeuZustaendig zeigt den E-Mail-Dialog an seiner Stelle statt über sich; beim Wiederaufbau setzt Modal den Fokus auf das erste Element. Aufgetreten in hell, 1440 px; unabhängig von der Darstellung.",
+      "schritte": [
+        "Demodaten, „Fristen & Erinnerungen“: Kästchen bei beiden „PLM an BVB zur Freigabe“ und bei „Nachreichung an Fachprüfer“, „Schritte erledigen …“ → „3 Schritte erledigen“ → „E-Mail senden …“",
+        "Zwei Zeilen: Robert Lindqvist (Vorlage „Versand“) und Dietmar Krause („Versand / Übergabe“); der Fokus liegt auf der Vorlagen-Auswahl der ersten Zeile",
+        "Mit Tab zu „E-Mail …“ in der Zeile von Dietmar Krause, Eingabetaste; im E-Mail-Dialog zu „In Outlook öffnen“, Eingabetaste",
+        "Zurück in „E-Mail senden“: Der Fokus liegt auf der Vorlagen-Auswahl in der Zeile von Robert Lindqvist (Fokusring im Bild), nicht auf „Erneut …“ bei Krause",
+        "Pfeil nach unten: Die Vorlage der ersten Zeile wechselt von „Versand“ auf „Rückmeldung mit Prüfvermerken“",
+        "„Erneut …“ öffnen und mit Escape schließen: wieder liegt der Fokus auf der Auswahl der ersten Zeile",
+        "Nachgestellt mit agenten/.arbeit/002/qualitaet/30-belege.mjs 4"
+      ],
+      "erwartet": "Nach dem E-Mail-Dialog liegt der Fokus auf dem Knopf der Zeile, deren E-Mail gerade vorbereitet wurde (oder auf dem nächsten offenen „E-Mail …“, zuletzt auf „Fertig“); beim ersten Öffnen auf „E-Mail …“ der ersten Zeile.",
+      "vorschlag": "NeuZustaendig.tsx: Den EmailDialog zusätzlich über dem Dialog zeichnen statt an seiner Stelle – dann gibt Modal den Fokus von selbst an den Öffner zurück (Escape schließt weiter nur den obersten). Ersatzweise beim Wiederaufbau gezielt den Knopf der bearbeiteten Zeile fokussieren. Beim ersten Öffnen den Fokus auf das erste „E-Mail …“ legen (`autoFocus`), nicht auf die Auswahl.",
+      "bild": "agenten/.arbeit/002/bilder/qualitaet-5.jpg"
+    },
+    {
+      "id": "F-0036",
+      "iteration": 2,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T04:21:34.973Z",
+      "status": "gemeldet",
+      "titel": "Vorlage „Versand“ gelöscht: „Versandmail …“ bereitet ohne Hinweis eine „Freundliche Erinnerung“ vor",
+      "ansicht": "Einstellungen → Vorlagen (Reiter „E-Mail-Texte“, Rückfrage „Vorlage löschen?“) und Dialog „Versandmail“; dazu „E-Mail senden“ ohne jede Vorlage",
+      "art": "fehler",
+      "gewicht": "gering",
+      "beschreibung": "„Versandmail …“ setzt die Vorlage „Versand“ (bzw. eine mit der Unterlagenliste) voraus. Ist sie gelöscht, öffnet der Dialog trotzdem unter dem Titel „Versandmail“ und wählt still die „Freundliche Erinnerung“: Der Empfänger bekäme „… steht der Prozessschritt „BVB-Freigabe“ … aus. Bitte geben Sie uns bis zum genannten Termin eine kurze Rückmeldung“ – ohne Unterlagenliste nach Planpaketen, ohne SharePoint-Links, ohne Anliegen. Kein Hinweis, dass die Vorlage fehlt oder wie man sie zurückholt. Die Rückfrage beim Löschen warnt auch nicht: Sie nennt nur „„Versand“ steht dann in keinem Projekt mehr zur Verfügung.“, weil die Vorlage in keiner Regel fest gewählt ist. („E-Mail senden“ weicht in derselben Lage sinnvoller auf „Versand / Übergabe“ aus.) Zweiter Fall derselben Art: Gibt es gar keine Vorlage mehr, zeigt „E-Mail senden“ eine leere Auswahl und ein gesperrtes „E-Mail …“ ohne jede Erklärung, während „Erinnern“ sauber „Keine E-Mail-Vorlage“ meldet – dessen Verweis „Vorlagen › E-Mail-Vorlagen“ nennt allerdings den Titel der Karte, der Reiter heißt „E-Mail-Texte“. Aufgetreten in hell, 1440 px; unabhängig von der Darstellung.",
+      "schritte": [
+        "Einstellungen → Vorlagen, Reiter „E-Mail-Texte“: bei „Versand“ (Übergabe / Versand; nicht „Versand / Übergabe“) „Vorlage löschen“ → Rückfrage „„Versand“ steht dann in keinem Projekt mehr zur Verfügung.“ → „Löschen“",
+        "„Fristen & Erinnerungen“ → „Versandmail …“ in der Zeile „PLM an BVB zur Freigabe“ (NK-KIB-EÜ-003)",
+        "Dialog „Versandmail“: Vorlage „Freundliche Erinnerung · Erinnerung (Frist läuft)“, kein Hinweis; „Text ansehen“: Betreff „[2026-014] Erinnerung: BVB-Freigabe – NK-KIB-EÜ-003 (fällig 15.01.2027)“",
+        "Zweiter Fall: Bestand mit `emailVorlagen: []` (alle Vorlagen gelöscht), Haken bei „PLM an BVB zur Freigabe“ → „Heute“: „E-Mail senden“ mit leerer Auswahl und gesperrtem „E-Mail …“ ohne Erklärung",
+        "Nachgestellt mit agenten/.arbeit/002/qualitaet/30-belege.mjs 5 und 10-vorlage-fehlt.mjs"
+      ],
+      "erwartet": "Fehlt die Vorlage für die Versandmail, sagt der Dialog das und nennt den Weg, sie zurückzuholen – statt eine Erinnerung als Versandmail auszugeben.",
+      "vorschlag": "SammelErinnern.tsx (`art=\"versand\"`): Findet sich keine Vorlage mit `{{versandliste}}`, einen Callout zeigen („Die Vorlage „Versand“ fehlt – unter Vorlagen › E-Mail-Texte über „Mitgelieferte Vorlage wiederherstellen“ zurückholen.“) und höchstens eine Vorlage des Anlasses „Übergabe / Versand“ vorwählen, keine Erinnerung. In der Rückfrage „Vorlage löschen?“ bei einer Vorlage mit `{{versandliste}}` darauf hinweisen, dass „Versandmail …“ sie braucht. NeuZustaendig.tsx: ohne Vorlagen denselben Hinweis „Keine E-Mail-Vorlage“ wie EmailDialog; dort den Verweis auf den Namen des Reiters („E-Mail-Texte“) abstimmen.",
+      "bild": "agenten/.arbeit/002/bilder/qualitaet-6.jpg"
+    },
+    {
+      "id": "F-0037",
+      "iteration": 2,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T04:21:34.973Z",
+      "status": "gemeldet",
+      "titel": "Sammeldialog „Schritte erledigen“ speichert ein Ist-Datum in der Zukunft",
+      "ansicht": "Projekt · Reiter „Planläufe“ und Fristen & Erinnerungen – Dialog „Schritte erledigen“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Nebenbefund N-19 (Gutachter F-0004). Der Dialog „Schritte erledigen“ sperrt ein eingetipptes Ist-Datum in der Zukunft nicht: Er zeigt nur „Das Ist-Datum liegt in der Zukunft.“ und speichert es trotzdem – im Test stand danach Ist 05.01.2027 im Bestand. Der einzelne Erledigt-Haken weist ein Ist nach heute ab („Ist höchstens heute“). Das war im Reiter „Planläufe“ schon vorher so und ist seit F-0004 auch aus der Fristenliste erreichbar. Ein Ist in der Zukunft verfälscht Folgefristen, Fortschritt und Terminnachweis.",
+      "schritte": [
+        "Demoprojekt → Reiter „Planläufe“, einen laufenden Planlauf ankreuzen, „Schritte erledigen …“",
+        "Als Tag ein Datum nach heute eintippen (nicht über den Kalender wählen)",
+        "Der Dialog zeigt „Das Ist-Datum liegt in der Zukunft.“ – der Hauptknopf bleibt bedienbar",
+        "Erledigen: Der Schritt trägt das Ist in der Zukunft",
+        "Derselbe Dialog öffnet sich in „Fristen & Erinnerungen“ über „Schritte erledigen …“ der Auswahl"
+      ],
+      "erwartet": "Wie beim einzelnen Haken: Ein Ist nach heute wird nicht angenommen.",
+      "vorschlag": "In components/SammelErledigen.tsx dieselbe Regel wie im ErledigenDialog anwenden (Ist höchstens heute) – Hauptknopf sperren bzw. Meldung beim Übernehmen; eine Stelle, wirkt auf beide Aufrufer.",
+      "bild": null
+    },
+    {
+      "id": "F-0038",
+      "iteration": 2,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T04:21:34.973Z",
+      "status": "gemeldet",
+      "titel": "Hinweis auf ein unbekanntes Gewerk kommt verzögert, verrückt den Hauptknopf und wird bei vielen Gewerken sehr lang",
+      "ansicht": "Projekt · Planliste – Feld „Gewerk“ (Eintragsdialog, Paketdialog, Sammelaktion „Gewerk/Planungsphase …“)",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefunde N-12 und N-13 (Gutachter F-0008). Der neue Hinweis „Das Projekt kennt kein Gewerk …“ erscheint beim Tippen erst nach 0,7 s Ruhe: Wer ein unbekanntes Gewerk tippt und sofort „Anlegen und Planlauf starten“ klickt, legt ohne Hinweis an. In Paketdialog und Sammelaktion rücken Feld und Hauptknopf beim Erscheinen um 28–46 px – ein Klick genau dann geht daneben. Langsam getipptes „KIB“ zeigt kurz den Hinweis für „K“. Steht der Hinweis, ändert jeder weitere Tastendruck seinen Text; Vorleseprogramme würden ihn je Zeichen neu ansagen (role=status). Bei vielen Gewerken ist der Hinweis sehr lang (29 Gewerke: 20 Zeilen im Eintragsdialog), der Satz zur Folge steht dann ganz am Ende.",
+      "schritte": [
+        "Demoprojekt → Planliste → „Neuer Eintrag“, in „Gewerk“ zügig „Oberleitung“ tippen und sofort „Anlegen und Planlauf starten“ klicken: kein Hinweis gesehen",
+        "Planpaket bearbeiten bzw. Sammelaktion „Gewerk/Planungsphase …“: unbekanntes Gewerk tippen und beobachten, wie Feld und Hauptknopf beim Erscheinen des Hinweises rücken",
+        "Im Eintragsdialog langsam „KIB“ tippen: nach „K“ erscheint kurz der Hinweis",
+        "Projekt mit sehr vielen Gewerken: Länge des Hinweises ansehen"
+      ],
+      "erwartet": "Der Hinweis steht, bevor man anlegen kann, ohne dass Bedienelemente unter dem Mauszeiger wegrücken, und bleibt kurz.",
+      "vorschlag": "Anregung des Gutachters: den Hinweis sofort zeigen, sobald die Eingabe kein Anfang eines Gewerks des Projekts mehr ist, und nur bei einem Anfang („K“, „PT“) warten; Platz für den Hinweis so vorsehen, dass der Hauptknopf nicht rückt; die Folge zuerst nennen und die Liste der vorhandenen Gewerke kürzen (etwa die ersten sechs und „… und n weitere“); den Text für Vorleseprogramme nicht je Zeichen neu ansagen.",
+      "bild": null
+    },
+    {
+      "id": "F-0039",
+      "iteration": 2,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T04:21:34.973Z",
+      "status": "gemeldet",
+      "titel": "„Soll vorgeben“: Tastaturfokus geht nach dem Übernehmen verloren, am gesperrten Knopf steht kein Grund, ein Jahr weit in der Zukunft bleibt ohne Hinweis",
+      "ansicht": "Fristen & Erinnerungen – Dialog „Soll vorgeben“",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefunde N-04, N-05, N-06 und N-18 (Gutachter F-0003, Programmierer F-0004 – N-18 ist mit einem Skript nachgestellt: agenten/.arbeit/001/prog-F-0004/n01-soll-fokus.mjs). (1) Nach „Übernehmen“ bzw. „Zurücknehmen“ im Dialog „Soll vorgeben“ fällt der Tastaturfokus auf die Seite, weil die Aktionsleiste der Auswahl verschwindet – wer mit der Tastatur arbeitet, beginnt wieder oben. Nach „Schritte erledigen …“ geht der Fokus dagegen an „Alle angezeigten Schritte auswählen“. (2) Liegt der Termin vor heute und ist das Kästchen „Soll-Termin in der Vergangenheit bestätigen“ nicht gesetzt, ist „Übernehmen“ gesperrt – am Knopf steht kein Grund. (3) Ein Tippfehler weit in die Zukunft (2207 statt 2027) bleibt ohne Hinweis; der Dialog warnt nur vor Terminen vor heute, vor dem Eingang und an freien Tagen.",
+      "schritte": [
+        "Fristen & Erinnerungen: zwei Schritte ankreuzen, „Soll vorgeben …“, Termin eintragen, mit der Tastatur „Übernehmen“",
+        "Danach Tab drücken: Der Fokus beginnt am Seitenanfang",
+        "Erneut „Soll vorgeben …“, Termin vor heute eintragen: „Übernehmen“ ist gesperrt, ohne Erklärung am Knopf",
+        "Termin 15.03.2207 eintragen: kein Hinweis, Übernehmen möglich"
+      ],
+      "erwartet": "Der Fokus bleibt in der Liste (wie nach „Schritte erledigen …“), der gesperrte Knopf nennt seinen Grund, ein Termin viele Jahre in der Zukunft wird als auffällig gemeldet.",
+      "vorschlag": "(1) Nach dem Schließen den Fokus wie bei „Schritte erledigen …“ in die Liste geben (fokusInListeHalten bzw. dieselbe Stelle wie dort). (2) Den Grund am gesperrten Knopf nennen (title und aria-describedby auf das Kästchen bzw. die Warnung). (3) In sollAuffaelligkeit (domain/zaehlweise.ts) einen weiteren, nicht sperrenden Hinweis für einen Termin weit nach heute ergänzen (Schwelle sinnvoll wählen, etwa mehr als zwei Jahre).",
+      "bild": null
+    },
+    {
+      "id": "F-0040",
+      "iteration": 2,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T04:21:34.973Z",
+      "status": "gemeldet",
+      "titel": "„Planlauf starten“ an einem vorhandenen Eintrag meldet „Eintrag angelegt und Planlauf gestartet …“",
+      "ansicht": "Projekt · Planliste – Eintragsdialog eines Eintrags ohne Planlauf",
+      "art": "verstaendlichkeit",
+      "gewicht": "gering",
+      "beschreibung": "Nebenbefund N-07 (Programmierer F-0007). Hat ein vorhandener Plan keinen Planlauf (etwa nach „Lauf löschen“), öffnet die Zeile der Planliste den Eintrag mit „Planlauf starten“. Die Kurzmeldung danach lautet trotzdem „Eintrag angelegt und Planlauf gestartet …“, obwohl kein Eintrag angelegt wurde (pages/projekt/Plaene.tsx).",
+      "schritte": [
+        "Demoprojekt: einen Planlauf löschen (Planlauf → Lauf löschen), der Eintrag bleibt in der Planliste",
+        "Planliste: die Zeile des Eintrags öffnen, „Planlauf starten“",
+        "Kurzmeldung lesen"
+      ],
+      "erwartet": "Die Kurzmeldung nennt nur, was geschehen ist: Der Planlauf wurde gestartet.",
+      "vorschlag": "In Plaene.tsx die Meldung danach unterscheiden, ob der Eintrag neu angelegt oder nur sein Planlauf gestartet wurde („Planlauf gestartet …“). Bei der Gelegenheit den Kopfkommentar von PlanDialog nachziehen: Er nennt bei „bleiben stehen (fertig)“ das Eingang Soll noch nicht (N-16).",
+      "bild": null
+    },
+    {
+      "id": "F-0041",
+      "iteration": 2,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T04:21:34.973Z",
+      "status": "gemeldet",
+      "titel": "Beschriftungen der Eingabefelder sind nicht mit ihrem Feld verknüpft",
+      "ansicht": "Querschnitt – Dialoge mit `Field` (z. B. „Neuer Eintrag“)",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefund N-10 (Programmierer F-0008). Die Beschriftungen des Bausteins `Field` sind nicht mit ihrem Eingabefeld verknüpft: Ein Klick auf die Beschriftung setzt den Fokus nicht ins Feld, und Vorleseprogramme nennen das Feld nicht beim Namen (Playwright findet die Felder über getByLabel nicht). Der Baustein liegt in src/shared/ui.tsx und wird in allen drei Bereichen verwendet.",
+      "schritte": [
+        "Demoprojekt → Planliste → „Neuer Eintrag“",
+        "Auf die Beschriftung „Gewerk“ klicken: Das Feld bekommt den Fokus nicht",
+        "Im Zugänglichkeitsbaum hat das Eingabefeld keinen Namen"
+      ],
+      "erwartet": "Jedes Feld trägt seine Beschriftung als zugänglichen Namen; ein Klick auf die Beschriftung führt ins Feld.",
+      "vorschlag": "Im Baustein `Field` (src/shared/ui.tsx) Beschriftung und Feld verknüpfen (label mit htmlFor und id über useId bzw. das Feld im label umschließen), ohne das Aussehen zu ändern. Achtung: geteilter Baustein – alle drei Bereiche in den vier Darstellungen ansehen; Felder mit mehreren Eingaben und solche mit Hilfetext bedenken.",
+      "bild": null
+    },
+    {
+      "id": "F-0042",
+      "iteration": 2,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T04:21:34.973Z",
+      "status": "gemeldet",
+      "titel": "Nach dem Wechsel des Reiters über eine Kachel oder einen Knopf liegt der Tastaturfokus auf keinem Element",
+      "ansicht": "Projekt – Wechsel des Reiters über Kacheln und Knöpfe (`gotoTab`)",
+      "art": "bedienung",
+      "gewicht": "gering",
+      "beschreibung": "Nebenbefund N-09 (Gutachter F-0007, Programmierer F-0007). Wer im Projekt über eine Kachel („Planpakete“, „Pläne“) oder den neuen Knopf „Zur Planliste“ den Reiter wechselt, hat danach keinen Fokus mehr (er liegt auf body). Mit der Tastatur sind es von dort sieben Tabs bis „Neuer Eintrag“.",
+      "schritte": [
+        "Neues Projekt anlegen, Reiter „Planläufe“: mit Tab zum Knopf „Zur Planliste“, Enter",
+        "Die Planliste erscheint; document.activeElement ist body",
+        "Tab zählen bis „Neuer Eintrag“"
+      ],
+      "erwartet": "Nach dem Wechsel steht der Fokus am Anfang des neuen Reiters (Überschrift oder gewählter Reiter), sodass es mit der Tastatur dort weitergeht.",
+      "vorschlag": "In gotoTab bzw. an der Stelle, an der der Reiter des Projekts wechselt, nach einem Wechsel über Kachel oder Knopf den Fokus an die Überschrift bzw. den gewählten Reiter geben (vorhandene Helfer in src/shared/fokus.ts, etwa zuAbschnitt, prüfen) – eine Lösung für alle Aufrufer.",
+      "bild": null
     }
   ]
 }
