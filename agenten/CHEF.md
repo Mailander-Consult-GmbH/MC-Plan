@@ -147,6 +147,10 @@ git checkout claude/funny-cerf-7avq6p && git checkout -b arbeit/F-0012
 $S in-arbeit F-0012 standard|schwer arbeit/F-0012 [--zusammen F-0013,F-0015]
 ```
 
+Befunde hinter `--zusammen` laufen im Paket mit (`mitPaket`): Sie werden mit ihm übernommen
+oder verworfen und stehen im Tagesbericht in der Karte des Pakets – Umsetzung, Gutachten und
+Bilder gibt es nur einmal, unter der ersten F-Nummer.
+
 Dann `kaplan-programmierer` (leicht, mittel) oder `kaplan-programmierer-schwer` (schwer, mit
 `effort: "xhigh"`) beauftragen. Der Auftrag nennt: F-Nummern, Iteration, Arbeitsordner, den
 Zweig (auf dem er schon steht), den Arbeitszweig als Vergleich und **die Zeilen, mit denen

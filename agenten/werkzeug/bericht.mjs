@@ -141,7 +141,14 @@ function kopfzeile(b) {
   return `<div class="angaben">${angaben.map(esc).join(' · ')}</div>`;
 }
 
-function karteUebernommen(b, mitBild) {
+/** Befunde, die im selben Paket erledigt wurden – sie stehen in der Karte des Pakets, nicht als eigene. */
+function mitErledigt(b, alle, wort) {
+  const mit = alle.filter((x) => x.mitPaket === b.id);
+  if (!mit.length) return '';
+  return `<div class="mit"><h4>${esc(wort)}</h4><ul>${mit.map((x) => `<li><span class="nr">${esc(x.id)}</span> ${esc(x.titel)}</li>`).join('')}</ul></div>`;
+}
+
+function karteUebernommen(b, mitBild, alle) {
   const g = b.gutachten ?? {};
   const u = b.umsetzung ?? {};
   const commits = (u.commits ?? []).map((c) => `<code>${esc(String(c).slice(0, 9))}</code>`).join(' ');
@@ -156,13 +163,14 @@ function karteUebernommen(b, mitBild) {
     <div><h4>Befund</h4><p>${esc(b.beschreibung)}</p></div>
     <div><h4>Was geändert wurde</h4><p>${esc(u.zusammenfassung ?? '–')}</p></div>
   </div>
+  ${mitErledigt(b, alle, 'Im selben Paket erledigt')}
   <div class="gutachten"><h4>Bewertung des Gutachters</h4><p>${esc(g.begruendung)}</p>${kriterien(g.kriterien)}</div>
   ${bilder ? `<div class="bilder">${bilder}</div>` : ''}
   <footer>Umgesetzt vom Programmierer${u.programmierer === 'schwer' ? ' für schwierige Arbeiten' : ''}${u.nachbesserungen ? ` · ${u.nachbesserungen} Nachbesserung${u.nachbesserungen > 1 ? 'en' : ''}` : ''}${commits ? ` · Commits ${commits}` : ''}${(u.dateien ?? []).length ? ` · ${(u.dateien ?? []).length} Dateien` : ''}</footer>
 </article>`;
 }
 
-function karteVerworfenNachGutachten(b) {
+function karteVerworfenNachGutachten(b, alle) {
   const g = b.gutachten ?? {};
   return `<article class="karte aenderung">
   <header>
@@ -174,6 +182,7 @@ function karteVerworfenNachGutachten(b) {
     <div><h4>Befund</h4><p>${esc(b.beschreibung)}</p></div>
     <div><h4>Was versucht wurde</h4><p>${esc(b.umsetzung?.zusammenfassung ?? '–')}</p></div>
   </div>
+  ${mitErledigt(b, alle, 'Im selben Paket')}
   <div class="gutachten"><h4>Warum verworfen</h4><p>${esc(g.begruendung)}</p>${kriterien(g.kriterien)}</div>
   <footer>Die Änderung wurde nicht in den Arbeitszweig übernommen.</footer>
 </article>`;
@@ -200,8 +209,10 @@ function bauen({ tag, von, bis, abschluss }) {
   const iterationen = t.iterationen.filter((it) => imZeitraum(it.ende ?? it.beginn));
   const gemeldet = befunde.filter((b) => imZeitraum(b.gemeldetAm));
   const abgeschlossen = befunde.filter((b) => imZeitraum(b.abgeschlossenAm));
-  const uebernommen = abgeschlossen.filter((b) => b.status === 'uebernommen').sort((a, b) => (a.gutachten?.note ?? 6) - (b.gutachten?.note ?? 6));
-  const verworfen = abgeschlossen.filter((b) => b.status === 'verworfen');
+  // Ein Paket ist eine Änderung; Befunde, die darin mitliefen (mitPaket), stehen in seiner Karte
+  const erledigteBefunde = abgeschlossen.filter((b) => b.status === 'uebernommen').length;
+  const uebernommen = abgeschlossen.filter((b) => b.status === 'uebernommen' && !b.mitPaket).sort((a, b) => (a.gutachten?.note ?? 6) - (b.gutachten?.note ?? 6));
+  const verworfen = abgeschlossen.filter((b) => b.status === 'verworfen' && !b.mitPaket);
   const verworfenNachGutachten = verworfen.filter((b) => b.verworfenVon === 'gutachter');
   const verworfenVorher = verworfen.filter((b) => b.verworfenVon !== 'gutachter');
   const zurueck = befunde.filter((b) => b.status === 'zurueckgestellt' && imZeitraum(b.entscheidung?.am));
@@ -262,7 +273,7 @@ function bauen({ tag, von, bis, abschluss }) {
   <div class="kacheln">
     ${kachel('Iterationen', String(iterationen.length))}
     ${kachel('Befunde gemeldet', String(gemeldet.length))}
-    ${kachel('Änderungen übernommen', String(uebernommen.length))}
+    ${kachel('Änderungen übernommen', String(uebernommen.length), erledigteBefunde > uebernommen.length ? `damit ${erledigteBefunde} Befunde erledigt` : '')}
     ${kachel('Verworfen', String(verworfen.length), verworfenNachGutachten.length ? `davon ${verworfenNachGutachten.length} nach der Begutachtung` : '')}
     ${kachel('Zurückgestellt', String(zurueck.length))}
     ${kachel('Durchschnittsnote', schnitt === null ? '–' : komma(schnitt), schnitt === null ? 'noch keine Bewertung' : `${noteWort(schnitt)} · übernommen wird bis ${komma(NOTE_GUT)}`)}
@@ -293,13 +304,13 @@ function bauen({ tag, von, bis, abschluss }) {
   const mitBildern = abschluss ? 20 : Infinity;
   abschnitte.push(`<section>
   <h2 class="frei">Übernommene Änderungen (${uebernommen.length})</h2>
-  ${uebernommen.length ? uebernommen.map((b, i) => karteUebernommen(b, i < mitBildern)).join('\n') : '<p class="leer">In diesem Zeitraum wurde keine Änderung übernommen.</p>'}
+  ${uebernommen.length ? uebernommen.map((b, i) => karteUebernommen(b, i < mitBildern, befunde)).join('\n') : '<p class="leer">In diesem Zeitraum wurde keine Änderung übernommen.</p>'}
 </section>`);
 
   abschnitte.push(`<section>
   <h2 class="frei">Verworfen nach der Begutachtung (${verworfenNachGutachten.length})</h2>
   <p class="hinweis frei">Umgesetzt, aber vom Gutachter nicht als gut bewertet – diese Änderungen sind nicht im Arbeitszweig.</p>
-  ${verworfenNachGutachten.length ? verworfenNachGutachten.map(karteVerworfenNachGutachten).join('\n') : '<p class="leer">Keine.</p>'}
+  ${verworfenNachGutachten.length ? verworfenNachGutachten.map((b) => karteVerworfenNachGutachten(b, befunde)).join('\n') : '<p class="leer">Keine.</p>'}
 </section>`);
 
   abschnitte.push(`<section class="karte">
@@ -426,6 +437,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 .kriterien div{display:flex;gap:6px;align-items:baseline}
 .kriterien dt{color:var(--gedaempft);font-size:12.5px}
 .kriterien dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.mit{margin-top:12px}.mit ul{margin:4px 0 0;padding:0;list-style:none}.mit li{margin:2px 0}
 .bilder{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:14px}
 figure{margin:0;min-width:0}
 figure img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--linie);background:#fff}

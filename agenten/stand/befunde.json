@@ -6,7 +6,7 @@
       "iteration": 1,
       "tester": "fach",
       "gemeldetAm": "2026-12-29T22:35:30.648Z",
-      "status": "verworfen",
+      "status": "uebernommen",
       "titel": "Filter, Gliederung und Auswahl sind weg, sobald man einen Planlauf öffnet und zurückkommt",
       "ansicht": "Fristen & Erinnerungen",
       "art": "bedienung",
@@ -42,7 +42,8 @@
         "am": "2026-12-29T22:58:02.700Z"
       },
       "verworfenVon": "pruefer",
-      "abgeschlossenAm": "2026-12-29T22:58:02.701Z"
+      "abgeschlossenAm": "2026-12-29T23:43:49.836Z",
+      "mitPaket": "F-0014"
     },
     {
       "id": "F-0002",
@@ -99,7 +100,7 @@
       "iteration": 1,
       "tester": "fach",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "geprueft",
+      "status": "uebernommen",
       "titel": "„Soll vorgeben …“ übernimmt jeden Termin ungeprüft – ein Tippfehler im Jahr macht die gewählten Schritte 241 Arbeitstage überfällig",
       "ansicht": "Fristen & Erinnerungen – Dialog „Soll vorgeben“",
       "art": "bedienung",
@@ -139,7 +140,63 @@
         "was": "umsetzen",
         "grund": "Ein Tippfehler im Datum verfälscht Fristenliste und Terminnachweis; eine Rückfrage bei unplausiblen Terminen verhindert das mit geringem Risiko. Zusammen mit F-0006.",
         "am": "2026-12-29T22:58:02.761Z"
-      }
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0003",
+        "iteration": 1,
+        "begonnenAm": "2026-12-29T23:44:11.753Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0006"
+        ],
+        "zusammenfassung": "Wer in der Fristenliste mit „Soll vorgeben …“ oder im Planlauf unter „Schritt anpassen“ ein Soll von Hand setzt, sieht neben dem Datum den ausgeschriebenen Wochentag und wird gewarnt, wenn der Termin auffällt: Er liegt in der Vergangenheit (mit der Folge „… Arbeitstage überfällig“), vor dem Eingang des Schritts oder auf keinem Arbeitstag. Übernehmen bleibt möglich – in „Soll vorgeben“ ein Termin vor heute erst nach dem Kästchen „Soll-Termin in der Vergangenheit bestätigen“. Ein Soll von Hand ist in der Fristenliste hinter dem Datum mit „(von Hand)“ gekennzeichnet (Grund im Tooltip) und lässt sich für die Auswahl über denselben Dialog wieder zurücknehmen („Soll von Hand zurücknehmen – wieder nach der Frist rechnen“).",
+        "commits": [
+          "4218841",
+          "6e3e08d"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/SollHinweise.tsx",
+          "src/bereiche/planlauf/domain/zaehlweise.ts",
+          "src/bereiche/planlauf/domain/bestand.ts",
+          "src/bereiche/planlauf/store/store.tsx",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Geprüft: typecheck und build laufen durch; im Browser (Chromium, Demodaten) beide Dialoge in hell, dunkel, 400 px und mit eingeklappter Seitenleiste – kein Querrollen in Dialog, Seite und Tabelle, keine Fehler in der Konsole (Skripte t01–t06 und Bilder in agenten/.arbeit/001/prog-F-0003/, Vorher-Bild bilder/F-0003-vorher.jpg). Alle Hinweistexte auch an der reinen Funktion (einer, beide, alle, Teilmenge, mehrere Projekte, künftiger und erledigter Schritt); Tastatur (Fokus, Eingabetaste, Pfeiltasten an der Auswahl, Escape); sollVorgeben im Verhalten unverändert; Zurücknehmen: Soll wieder wie berechnet, Änderungsprotokoll „Soll von „…“ wird wieder berechnet“, Terminnachweis danach wie vor dem Setzen. Jeder neu in docs/INVENTAR.md zitierte Text steht wörtlich im Code (p01-zitate.py). Nicht geprüft: Safari und Firefox; Baubetriebsplanung und Projektsteuerung nicht durchgespielt (src/shared/ und src/gemeinsam/ sind unverändert); mehrere Projekte in einer Auswahl nur an der Funktion (die Demodaten haben eines); PDF und Excel des Terminnachweises nicht geöffnet. Was dem Gutachter auffallen sollte: (1) Neue kleine Eingabeprüfung „Bitte das Jahr des Soll-Termins vollständig angeben.“ in beiden Dialogen – Chromium meldet beim Tippen des Jahres Zwischenwerte („0202“); ohne sie flackerten die Hinweise, der Dialog spränge bei jeder Ziffer, und ein Jahr 0202 ließe sich speichern (jahrPlausibel: vierstellig, ab 1900). (2) Bestätigt wird ein Termin vor heute nur in „Soll vorgeben“ (Knopf bis dahin gesperrt, Eingabetaste meldet „Bitte den Soll-Termin in der Vergangenheit bestätigen.“; ein anderer Termin braucht das Kästchen erneut); in „Schritt anpassen“ steht nur der Hinweis, wie vom Prüfer vorgegeben. Wochenende, freier Tag und „vor dem Eingang“ sind überall nur Hinweise. (3) In „Schritt anpassen“ erscheinen die Hinweise nur für einen geänderten Termin – ein schon gespeichertes Soll in der Vergangenheit mahnt nicht bei jedem Öffnen; an einem erledigten Schritt entfällt der Hinweis „Vergangenheit“, an einem noch nicht anstehenden heißt er „… überfällig, sobald er ansteht.“ (4) „(von Hand)“ steht gedämpft hinter dem Datum und bricht in schmalen Spalten unter das Datum um; die Zeile wird dadurch nicht breiter. Der Grund steht nur im Tooltip und für Vorleseprogramme, nicht sichtbar in der Zeile. (5) Das Datumsfeld des Solls ist in beiden Dialogen jetzt so breit wie sein Inhalt, der Wochentag steht daneben (schmal darunter). (6) Die zweite Möglichkeit „Soll von Hand zurücknehmen …“ erscheint nur, wenn einer der gewählten Schritte ein Soll von Hand trägt; dann fragt der Dialog „Was soll geschehen?“ (vorgewählt ist „Soll-Termin vorgeben“, der Fokus liegt wie bisher im Datumsfeld), und der eine Hauptknopf heißt je nach Wahl „Übernehmen“ oder „Zurücknehmen“. (7) sollVorgeben und das neue sollZuruecknehmen teilen sich die Auswahl der Schritte in sollDerSchritteAendern (bestand.ts) – keine zweite Regel daneben; sollVorgeben wurde dafür umgebaut. (8) Nach „Soll vorgeben“ ist die Auswahl wie bisher aufgehoben; wer zurücknehmen will, wählt die Schritte neu (erkennbar an „(von Hand)“). (9) Kein Hinweis bei einem Tippfehler weit in der Zukunft – nicht verlangt. (10) CLAUDE.md ist unverändert; der Vorschlag (drei beschreibende Ergänzungen, keine Verbote) liegt als anwendbarer Diff in agenten/.arbeit/001/claude-md-F-0003.diff und lässt sich auch nach claude-md-F-0014.diff anwenden.",
+        "geliefertAm": "2026-12-30T00:06:20.350Z",
+        "zusammengefuehrt": "b612fa6",
+        "claudeMd": "agenten/stand/claude-md/F-0003.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer in „Fristen & Erinnerungen“ über „Soll vorgeben …“ einen Termin setzt, sieht jetzt den ausgeschriebenen Wochentag und wird vor dem Übernehmen gewarnt, wenn der Termin in der Vergangenheit, vor dem Eingang oder auf einem freien Tag liegt; ein Termin vor heute – der typische Tippfehler im Jahr – muss mit einem Kästchen bestätigt werden, dieselben Hinweise stehen in „Schritt anpassen“. Ein Soll von Hand ist in der Liste mit „(von Hand)“ gekennzeichnet (Grund im Tooltip) und lässt sich für die Auswahl im selben Dialog wieder zurücknehmen. Ich habe den Befund nachgestellt, das Zurücknehmen gegen das Abwählen in „Schritt anpassen“ verglichen (der Bestand ist danach derselbe, der Terminnachweis wieder wie vorher, das Änderungsprotokoll vermerkt es), eine Auswahl über zwei Projekte mit verschiedenen freien Tagen geprüft und alles in hell, dunkel, 400 px und mit eingeklappter Seitenleiste angesehen. Kleine Schwächen ohne Schaden: Am gesperrten Knopf „Übernehmen“ steht nicht, warum er gesperrt ist (das Kästchen steht direkt darüber), und der Grund ist nur im Tooltip zu sehen.",
+        "kriterien": {
+          "nutzen": 1.7,
+          "umsetzung": 2,
+          "bedienung": 2,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T00:21:07.693Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0003-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0003-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T00:21:41.093Z"
     },
     {
       "id": "F-0004",
@@ -237,7 +294,7 @@
       "iteration": 1,
       "tester": "fach",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "geprueft",
+      "status": "uebernommen",
       "titel": "Ein Soll von Hand ist in der Fristenliste nicht zu erkennen und lässt sich für die Auswahl nicht zurücknehmen",
       "ansicht": "Fristen & Erinnerungen – Spalte „Soll-Termin“, „Soll vorgeben …“",
       "art": "verstaendlichkeit",
@@ -275,7 +332,9 @@
         "was": "umsetzen",
         "grund": "Gehört zum selben Dialog wie F-0003: Soll von Hand erkennbar machen und für die Auswahl zurücknehmen können.",
         "am": "2026-12-29T22:58:02.790Z"
-      }
+      },
+      "mitPaket": "F-0003",
+      "abgeschlossenAm": "2026-12-30T00:21:41.093Z"
     },
     {
       "id": "F-0007",

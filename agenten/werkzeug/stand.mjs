@@ -173,7 +173,13 @@ function zeile(b) {
   const p = b.pruefung;
   const klasse = p?.schwierigkeit ? `${p.schwierigkeit}, Nutzen ${p.nutzen}, Risiko ${p.risiko}` : b.gewicht;
   const note = b.gutachten ? `, Note ${b.gutachten.note}` : '';
-  return `${b.id}  ${b.status.padEnd(15)} [${b.tester}, It. ${b.iteration}, ${klasse}${note}]  ${b.ansicht}: ${b.titel}`;
+  const paket = b.mitPaket ? `, mit ${b.mitPaket}` : '';
+  return `${b.id}  ${b.status.padEnd(15)} [${b.tester}, It. ${b.iteration}, ${klasse}${note}${paket}]  ${b.ansicht}: ${b.titel}`;
+}
+
+/** Befunde, die im Paket eines anderen mitlaufen (`in-arbeit … --zusammen`) – sie teilen dessen Schicksal. */
+function mitlaufende(daten, b) {
+  return (b.umsetzung?.zusammen ?? []).map((id) => findeBefund(daten, id));
 }
 
 const befehle = {
@@ -410,10 +416,15 @@ const befehle = {
       iteration: ladeTagebuch().laufend?.nr ?? b.iteration,
       begonnenAm: jetzt(),
       nachbesserungen: 0,
-      zusammen: arg.zusammen ? String(arg.zusammen).split(',') : [],
+      zusammen: arg.zusammen ? String(arg.zusammen).split(',').map((x) => x.trim()).filter(Boolean) : [],
     };
+    for (const m of mitlaufende(daten, b)) {
+      m.status = 'in-arbeit';
+      m.mitPaket = id;
+    }
     schreiben('befunde.json', daten);
     console.log(zeile(b));
+    for (const m of mitlaufende(daten, b)) console.log(zeile(m));
   },
 
   'umsetzung-aufnehmen'(arg) {
@@ -466,6 +477,12 @@ const befehle = {
         b.status = 'verworfen';
         b.verworfenVon = 'gutachter';
         b.abgeschlossenAm = jetzt();
+        for (const m of mitlaufende(daten, b)) {
+          m.status = 'verworfen';
+          m.verworfenVon = 'gutachter';
+          m.mitPaket = id;
+          m.abgeschlossenAm = b.abgeschlossenAm;
+        }
       }
     }
     schreiben('befunde.json', daten);
@@ -489,8 +506,14 @@ const befehle = {
       console.log(`Vorschlag zu CLAUDE.md abgelegt: ${b.umsetzung.claudeMd}`);
     }
     b.abgeschlossenAm = jetzt();
+    for (const m of mitlaufende(daten, b)) {
+      m.status = 'uebernommen';
+      m.mitPaket = id;
+      m.abgeschlossenAm = b.abgeschlossenAm;
+    }
     schreiben('befunde.json', daten);
     console.log(zeile(b));
+    for (const m of mitlaufende(daten, b)) console.log(zeile(m));
   },
 
   setzen(arg) {

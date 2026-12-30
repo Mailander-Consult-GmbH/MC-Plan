@@ -1,0 +1,52 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index c04fc22..8ea17cd 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -528,7 +528,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     „heute fällig“), `verzugBisHeute`, `tageEinheit` und
+     die Vorlaufzeit „Demnächst fällig“ (`vorlaufVon`, gezählt in Arbeitstagen; `ampelFuerSchritt`
+     nimmt sie), dazu der Verzug gegenüber der Basis (`basisVerzugText`: „im Plan“, „… früher“). Jede Anzeige schreibt die Einheit aus; `relativeLabel` in `src/shared/dates.ts`
+-    bleibt fachfrei (Kalendertage ohne Einheit) und wird im Planlaufmanagement nicht verwendet,
++    bleibt fachfrei (Kalendertage ohne Einheit) und wird im Planlaufmanagement nicht verwendet.
++    Was an einem Soll von Hand auffällt, sagt `sollAuffaelligkeit` (Termin vor heute mit dem
++    Verzug, den `verzugBisHeute` danach zählt, vor dem Eingang des Schritts, kein Arbeitstag des
++    Projekts) – reine Auskunft für die Hinweise der Dialoge, die Fristenrechnung fragt sie nicht,
+   * `domain/feiertage.ts` freie Tage eines Projekts (`settings.feiertage`, gespeichert nur Tage
+     von Montag bis Freitag; Feiertage sind immer die Baden-Württembergs, `feiertageBadenWuerttemberg`
+     mit `ostersonntag` in `src/shared/dates.ts`): Was ein **neues** Projekt mitbekommt, sagt allein
+@@ -649,7 +652,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     erstem Schritt beginnt sein Basisplan dort, sonst erhält er das Eingang Soll des
+     Verzeichnisses); `sollVorgeben` („Soll vorgeben …“ der Fristenliste, Store
+     `schritteSollVorgeben`, ein `mutate`): dasselbe Soll von Hand für die gewählten offenen Schritte
+-    aktueller, laufender Läufe, wie „Soll-Termin manuell vorgeben“,
++    aktueller, laufender Läufe, wie „Soll-Termin manuell vorgeben“; `sollZuruecknehmen` (ebenda
++    „Soll von Hand zurücknehmen“, Store `schritteSollZuruecknehmen`, ein `mutate`) nimmt es an
++    denselben Schritten zurück, wie das Abwählen des Kästchens in „Schritt anpassen“
++    (`sollManuell` aus, `sollGrund` und `sollSeite` entfallen; das Soll rechnet danach `recalcRun`)
++    – beide über dieselbe Auswahl der Schritte (`sollDerSchritteAendern`),
+   * `domain/besetzung.ts` Besetzung der Funktionen eines Projekts als reine Funktionen: Store-Aktionen
+     `funktionBesetzen`, `personErsetzen` und `besetzungAufheben` (je ein `mutate`; „Person ersetzen“
+     gibt alle Funktionen einer Person weiter, sie bleibt ohne Funktion im Projekt; „Besetzung
+@@ -940,7 +947,21 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     keine Projektnummer, `{{projekte}}` das eine Projekt. Projektübergreifende E-Mails nicht
+     wieder einführen, ohne dass es verlangt wird. „Soll vorgeben …“ setzt für die Auswahl ein Soll
+     von Hand (`SollVorgebenDialog`, Store `schritteSollVorgeben`, `sollVorgeben` in
+-    `domain/bestand.ts`).
++    `domain/bestand.ts`) oder nimmt es dort zurück – die zweite Möglichkeit „Soll von Hand
++    zurücknehmen – wieder nach der Frist rechnen“ erscheint nur, wenn einer der gewählten Schritte
++    eines trägt (Store `schritteSollZuruecknehmen`). Die Spalte „Soll-Termin“ kennzeichnet ein Soll
++    von Hand mit „(von Hand)“, der Grund steht im Tooltip. **Hinweise zu einem Soll von Hand**
++    (`components/SollHinweise.tsx`, in „Soll vorgeben“ wie bei „Soll-Termin manuell vorgeben“ in
++    „Schritt anpassen“): neben dem Datumsfeld der ausgeschriebene Wochentag (`SollWochentag`),
++    darunter als `Callout`, was am Termin auffällt (`SollHinweise` mit den Texten aus
++    `sollHinweise`; was auffällt, sagt `sollAuffaelligkeit` in `domain/zaehlweise.ts`) – er liegt
++    vor heute, vor dem Eingang oder auf keinem Arbeitstag; die freien Tage zählen je Projekt des
++    Schritts. Die Hinweise sperren nichts; „Soll vorgeben“ lässt einen Termin vor heute mit dem
++    Kästchen „Soll-Termin in der Vergangenheit bestätigen“ bestätigen (Muster wie „Ist-Datum vor
++    dem Eingang … bestätigen“ in `components/SammelErledigen.tsx`), „Schritt anpassen“ zeigt sie
++    nur für einen geänderten Termin. Ein Jahr, das der Browser beim Tippen unfertig meldet
++    („0202“), gilt als noch nicht eingegeben (`jahrPlausibel`): kein Wochentag, kein Hinweis, und
++    gespeichert wird es nicht.
+ * `src/bereiche/baubetrieb/` – gleich aufgebaut: `domain/workflow.ts` Standard-Workflows je Phase
+   und Nachschlagen von Status (Anmeldungen verweisen per `statusId` auf einen Status; die
+   Workflows liegen im Bestand und sind bearbeitbar), `domain/workflowPflege.ts` Speichern,
