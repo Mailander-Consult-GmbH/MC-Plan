@@ -1091,6 +1091,8 @@ Ampelpunkt und -marke unter U-1 und U-10, der Haken-Knopf unter O-2.
   den gemeinsamen Baustein zu bauen.
 * **Vorschlag:** das Menü des Planlaufmanagements auf den gemeinsamen Baustein umstellen; rund 30
   Zeilen eigene Gestaltung entfallen.
+* **Stand 30.12.2026:** umgesetzt – „Schritt hinzufügen“ nutzt `AufklappMenue`
+  (`src/bereiche/planlauf/components/WorkflowEditor.tsx`), das eigene Menü ist entfallen.
 * **Entscheidung:** ☐ umsetzen · ☐ später · ☐ nicht umsetzen
 
 ### W-2 · Ab wann etwas „fällig“ ist, wird an drei Stellen und mit drei Vorgaben festgelegt

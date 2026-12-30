@@ -79,36 +79,11 @@
 }
 .wf-zu { font-size: 15px; }
 
-/* Menü „Schritt hinzufügen“ */
-.wf-menu-anker { position: relative; }
-.wf-menu-schatten { position: fixed; inset: 0; z-index: 4; }
-.wf-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 5;
-  width: 290px;
-  padding: 6px;
-  background: var(--bg-elev);
-  border-radius: var(--rund-l);
-  box-shadow: var(--schatten-dialog);
-  animation: pop 0.14s ease;
-}
-.wf-menu-hinweis { font-size: 11.5px; color: var(--text-tertiary); padding: 6px 10px 4px; }
-.wf-menu button {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  width: 100%;
-  border: none;
-  background: transparent;
-  text-align: left;
-  padding: 9px 10px;
-  border-radius: var(--rund);
-  cursor: pointer;
-}
-.wf-menu button:hover { background: var(--bg-hover); }
-.wf-menu small { display: block; font-size: 11.5px; color: var(--text-tertiary); margin-top: 1px; }
+/* Einträge im Menü „Schritt hinzufügen“ (AufklappMenue) – Zeichen der Art, daneben Name und Erklärung */
+.wf-menue-eintrag { display: flex; gap: 10px; align-items: flex-start; }
+.wf-menue-eintrag b { display: block; }
+.wf-menue-eintrag small { display: block; font-size: 11.5px; color: var(--text-tertiary); margin-top: 1px; }
+.wf-menue-eintrag.gesperrt :is(.wf-typ-zeichen, b) { opacity: 0.55; }
 
 /* Zeichen der Schrittart */
 .wf-typ-zeichen {
@@ -715,7 +690,6 @@
 /* Parallele Blöcke: Containerkarte im Ablaufbild ---------------------- */
 .wf-parallel-zeichen { font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--gruen-text); }
 .wf-typ-zeichen.wf-parallel-typ { background: var(--green-soft); color: var(--gruen-text); font-size: 15px; }
-.wf-menu button:disabled { opacity: 0.55; cursor: not-allowed; }
 .wf-parallel {
   position: relative;
   z-index: 1;
@@ -831,7 +805,6 @@ button.wf-parallel-kopf:hover .wf-parallel-titel { text-decoration: underline; t
   .wf-zu { position: absolute; top: 8px; right: 8px; }
   .wf-dialog { position: relative; }
   .wf-flaeche { padding: 16px 14px 32px; }
-  .wf-menu { right: 0; left: auto; width: min(290px, calc(100vw - 24px)); }
 
   .wf-blatt-schatten { position: fixed; inset: 0; z-index: 3; background: var(--schleier); }
   .wf-panel.blatt {

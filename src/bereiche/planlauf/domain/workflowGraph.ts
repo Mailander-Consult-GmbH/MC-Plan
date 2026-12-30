@@ -1142,6 +1142,82 @@ export function aehnlicheBezeichnung(name: string, bekannt: string[]): string | 
   return beste?.name ?? null;
 }
 
+/** Schritte, von denen aus kein Weg zum Ende führt – `imZweig`: nicht einmal zum Ende ihres Zweigs. */
+interface Sackgasse {
+  /** Zusammenhängende Schritte in der Reihenfolge des Bilds; ein Block steht mit seinem ersten Schritt. */
+  ids: ID[];
+  imZweig: boolean;
+}
+
+/**
+ * Knoten, von denen aus `folgenVon` nie zu 'ende' führt – je zusammenhängende
+ * Gruppe eine Liste, beides in der Reihenfolge von `knoten`.
+ */
+function ohneWegZumEnde(knoten: ID[], folgenVon: (id: ID) => Ziel[]): ID[][] {
+  const folgen = new Map(knoten.map((id) => [id, folgenVon(id)]));
+  const mitWeg = new Set<Ziel>(['ende']);
+  for (let vorher = 0; vorher !== mitWeg.size; ) {
+    vorher = mitWeg.size;
+    folgen.forEach((ziele, id) => {
+      if (ziele.some((z) => mitWeg.has(z))) mitWeg.add(id);
+    });
+  }
+  const ohne = knoten.filter((id) => !mitWeg.has(id));
+  let gruppen: ID[][] = [];
+  for (const id of ohne) {
+    const verbunden = gruppen.filter((gr) => gr.some((x) => folgen.get(x)!.includes(id) || folgen.get(id)!.includes(x)));
+    gruppen = [...gruppen.filter((gr) => !verbunden.includes(gr)), [...verbunden.flat(), id]];
+  }
+  return gruppen.map((gr) => ohne.filter((id) => gr.includes(id)));
+}
+
+/**
+ * Erreichbare Schritte, aus denen ein Planlauf bei keiner Antwort mehr zum Ende
+ * käme (Schleife ohne Ausgang) – außerhalb der Blöcke und je Zweig. Ein Block
+ * ist wie im Ablauf eine Stelle: Zum Anschluss führt er nur, wenn jeder Zweig
+ * enden kann; ein Zweig, der selbst in einer Sackgasse steckt, zählt dabei als
+ * beendet, denn er hat schon seinen eigenen Hinweis. Eine Gruppe, an deren
+ * Schleife bereits der Standardverlauf bzw. der Standardweg des Zweigs endet,
+ * fehlt hier – auch dafür gibt es schon einen Hinweis.
+ */
+function sackgassen(g: Gliederung, steps: ProcessTemplateStep[]): Sackgasse[] {
+  const kanten = new Map<ID, Kante[]>();
+  for (const k of g.kanten) kanten.set(k.von, [...(kanten.get(k.von) ?? []), k]);
+  const blockVon = new Map(steps.map((s) => [s.id, g.bloecke[s.parallel?.block ?? ''] ?? null]));
+  const einheit = (z: Ziel): Ziel => (z === 'ende' ? z : (blockVon.get(z)?.erster ?? z));
+  const erreicht = new Set(steps.map((s) => s.id));
+  g.unerreichbar.forEach((id) => erreicht.delete(id));
+  const folge = bildFolge(g, steps).filter((id) => erreicht.has(id));
+
+  const ergebnis: Sackgasse[] = [];
+  const ausgaenge = new Map<ID, Ziel[]>();
+  for (const b of Object.values(g.bloecke)) {
+    if (!b.erreichbar) continue;
+    const ausstiege: Ziel[] = [];
+    let alleEnden = true;
+    for (const z of b.zweige) {
+      const imZweig = [...z.standard, ...z.abweichungen];
+      const alle = imZweig.flatMap((id) => kanten.get(id) ?? []);
+      const raus = alle.filter((k) => k.art === 'ausstieg').map((k) => einheit(k.nach));
+      ausstiege.push(...raus);
+      if (raus.length > 0 && !alle.some((k) => k.art === 'zweigende')) alleEnden = false;
+      const schleife = z.schluss.art === 'rueck' ? z.schluss.nach : null;
+      for (const ids of ohneWegZumEnde(imZweig, (id) => (kanten.get(id) ?? []).map((k) => (k.art === 'schritt' ? k.nach : 'ende')))) {
+        if (!schleife || !ids.includes(schleife)) ergebnis.push({ ids, imZweig: true });
+      }
+    }
+    ausgaenge.set(b.erster, alleEnden ? [...ausstiege, einheit(b.anschluss)] : ausstiege);
+  }
+
+  // Außerhalb der Blöcke – jeder Block steht mit seinem ersten Schritt
+  const oben = folge.filter((id) => (blockVon.get(id)?.erster ?? id) === id);
+  const schleife = g.rueckSprungZu && einheit(g.rueckSprungZu);
+  for (const ids of ohneWegZumEnde(oben, (id) => ausgaenge.get(id) ?? (kanten.get(id) ?? []).map((k) => einheit(k.nach)))) {
+    if (!schleife || !ids.includes(schleife)) ergebnis.push({ ids, imZweig: false });
+  }
+  return ergebnis.sort((x, y) => folge.indexOf(x.ids[0]) - folge.indexOf(y.ids[0]));
+}
+
 /**
  * Hinweise zum Workflow; das Speichern sperren nur die mit `sperrt`.
  * Mit `funktionen` prüft sie auch die verantwortlichen Funktionen – ohne zu
@@ -1152,6 +1228,12 @@ export function aehnlicheBezeichnung(name: string, bekannt: string[]): string | 
  * Verglichen wird wie bei der Zuständigkeit ohne Groß-/Kleinschreibung.
  * Mit `vorlagen` meldet sie E-Mail-Regeln, deren Vorlage es nicht mehr gibt
  * (ebenfalls ohne zu sperren).
+ * Am Ablauf meldet sie – auch das ohne zu sperren –, was im Planlauf anders
+ * endete als gedacht: eine Antwort, die zu Nacharbeit führt und doch den
+ * Planlauf oder ihren Zweig beendet (der Planlauf gälte als abgeschlossen),
+ * eine Entscheidung, deren Antworten alle dasselbe Ziel haben, Schleifen ohne
+ * Ausgang (`sackgassen`), einen Standardverlauf in einer Schleife und nicht
+ * erreichbare Schritte.
  */
 export function pruefen(
   steps: ProcessTemplateStep[],
@@ -1220,6 +1302,36 @@ export function pruefen(
     });
   }
 
+  // Entscheidungen, deren Antworten nicht wirken wie gemeint – nicht erreichbare Schritte haben ihren eigenen Hinweis
+  const unerreichbar = new Set(g.unerreichbar);
+  for (const s of steps) {
+    if (s.typ !== 'entscheidung' || unerreichbar.has(s.id)) continue;
+    const wege = s.antworten.map((a, i) => ({ a, i, k: g.kanten.find((k) => k.von === s.id && k.antwortId === a.id)! }));
+    const beendet = wege.filter(({ a, k }) => a.nacharbeit && !k.unzulaessig && (k.art === 'ende' || k.art === 'zweigende'));
+    for (const { a, i, k } of beendet) {
+      hinweise.push({
+        stepId: s.id,
+        text: `Entscheidung ${nr(s.id)}: „${antwortText(a, i)}“ bedeutet Nacharbeit, beendet aber den ${
+          k.art === 'ende' ? 'Planlauf – er gälte als abgeschlossen' : 'Zweig – er gälte als erledigt'
+        }. Bitte „Weiter mit“ wählen oder „führt zu Nacharbeit“ abwählen.`,
+        sperrt: false,
+      });
+    }
+    // Eine Antwort mit eigenen E-Mails wirkt auch dann, wenn alle denselben Weg nehmen
+    if (beendet.length > 0 || wege.length < 2 || wege.some(({ a, k }) => k.unzulaessig || (a.mails ?? []).length > 0)) continue;
+    const { art, nach } = wege[0].k;
+    // Ein Block wird als Ganzes betreten – gleich, auf welchen seiner Schritte die Antwort zeigt
+    const eintritt = (z: Ziel) => (z === 'ende' || art === 'zweigende' || blockVon(z) === blockVon(s.id) ? z : steps[blockVon(z)?.start ?? st.index.get(z)!].id);
+    if (wege.some(({ k }) => k.art !== art || eintritt(k.nach) !== eintritt(nach))) continue;
+    const wohin =
+      art === 'ende' ? 'beenden den Planlauf' : art === 'zweigende' ? 'beenden den Zweig' : `führen zu Schritt ${nr(eintritt(nach))}`;
+    hinweise.push({
+      stepId: s.id,
+      text: `Entscheidung ${nr(s.id)}: Alle Antworten ${wohin} – die Entscheidung ändert am Ablauf nichts.`,
+      sperrt: false,
+    });
+  }
+
   if (g.rueckSprungZu) {
     const letzte = g.hauptAnzeige[g.hauptAnzeige.length - 1];
     const von = istBlockAnzeige(letzte) ? g.bloecke[letzte.block].erster : letzte;
@@ -1240,6 +1352,20 @@ export function pruefen(
     }
   }
 
+  for (const { ids, imZweig } of sackgassen(g, steps)) {
+    const [erster, ...weitere] = ids;
+    const nummern = weitere.map(nr);
+    const letzte = nummern.pop();
+    const auch = letzte ? ` (auch nicht über Schritt ${nummern.length > 0 ? `${nummern.join(', ')} und ` : ''}${letzte})` : '';
+    hinweise.push({
+      stepId: erster,
+      text: `Ab Schritt ${nr(erster)} führt kein Weg zum Ende${imZweig ? ' des Zweigs' : ''}${auch} – ein Planlauf käme dort nie ${
+        imZweig ? 'weiter' : 'zum Abschluss'
+      }.`,
+      sperrt: false,
+    });
+  }
+
   for (const id of g.unerreichbar) {
     const b = blockVon(id);
     const imZweig = b && g.bloecke[b.id]?.erreichbar;
@@ -1252,6 +1378,11 @@ export function pruefen(
     });
   }
   return hinweise;
+}
+
+/** Text einer Antwort; ohne Eintrag der, den sie beim Speichern bekommt („Ja“, „Nein“, „Antwort n“). */
+function antwortText(a: Pick<Antwort, 'text'>, index: number): string {
+  return a.text.trim() || STANDARD_ANTWORTEN[index] || `Antwort ${index + 1}`;
 }
 
 /**
@@ -1275,7 +1406,7 @@ export function bereinigen(steps: ProcessTemplateStep[]): ProcessTemplateStep[] 
         s.typ === 'entscheidung'
           ? s.antworten.map((a, i) => ({
               ...a,
-              text: a.text.trim() || STANDARD_ANTWORTEN[i] || `Antwort ${i + 1}`,
+              text: antwortText(a, i),
               nacharbeit: a.nacharbeit ?? i > 0,
             }))
           : [],
