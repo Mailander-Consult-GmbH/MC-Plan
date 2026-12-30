@@ -82,7 +82,8 @@ Kurzform für die Befehle: `S="node agenten/werkzeug/stand.mjs"`, `NNN` = Nummer
   wieder dran. `agenten/VORGABEN.md` kann Schwerpunkte vorgeben.
 * Stehen mehr als etwa fünfzehn Befunde auf `zurueckgestellt`, die umsetzbar wären, ist eine
   **Umsetzungsrunde** besser: `$S iteration-beginnen --art umsetzung` (ohne Tester, weiter bei
-  Schritt 5 mit dem Rückstand).
+  Schritt 5 mit dem Rückstand). `entscheiden <F-Nr> umsetzen` holt einen Zurückgestellten dabei
+  wieder auf `geprueft`.
 * `$S iteration-beginnen --fach <Gebiet> --einstieg <Gebiet> --qualitaet <Gebiet>`
 
 Vorher muss der Arbeitszweig sauber sein (`git status` – nur Dateien unter `agenten/` dürfen

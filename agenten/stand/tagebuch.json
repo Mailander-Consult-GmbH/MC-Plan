@@ -2,7 +2,10 @@
   "status": "aktiv",
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
-  "laufend": null,
+  "laufend": {
+    "nr": 3,
+    "seit": "2026-12-30T11:44:00.612Z"
+  },
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
   "iterationen": [
@@ -56,6 +59,16 @@
         "qualitaet": "Die Dialoge rund um E-Mails sind in allen vier Darstellungen sauber gebaut: kein Querrollen, nichts abgeschnitten oder zu blass (auch 400 px und dunkel), keine Fehler in der Konsole, Escape schließt nur das Oberste, und nach einem einzelnen „Erinnern“ liegt der Fokus wieder auf dem Knopf der Zeile. Schwach wird das Gebiet an den Rändern des Ablaufs: Was als vorbereitet vermerkt wird, lässt sich weder begrenzen noch zurücknehmen, der Dialog „E-Mail senden“ ist nach einem Fehlklick unwiederbringlich weg, und wo eine Adresse, eine Vorlage oder der Ordnername fehlt, sagt die Oberfläche es nicht oder nur an einer von drei Stellen. Die fünf übernommenen Änderungen aus Iteration 1 halten, was sie versprechen – kein Rückschritt.",
         "team": "Sechs Beobachtungen der Programmierer und Gutachter aus Iteration 1, außerhalb ihrer Pakete gesehen (agenten/stand/nebenbefunde.md). Noch nicht eigens nachgestellt – das ist Aufgabe des Prüfers."
       }
+    },
+    {
+      "nr": 3,
+      "art": "umsetzung",
+      "beginn": "2026-12-30T11:44:00.612Z",
+      "ende": null,
+      "schwerpunkte": {},
+      "zahlen": null,
+      "notiz": "",
+      "stoerungen": []
     }
   ],
   "berichte": [

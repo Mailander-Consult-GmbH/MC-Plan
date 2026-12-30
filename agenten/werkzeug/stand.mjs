@@ -402,6 +402,9 @@ const befehle = {
       b.abgeschlossenAm = jetzt();
     } else if (was === 'zurueckstellen') {
       b.status = 'zurueckgestellt';
+    } else if (b.status === 'zurueckgestellt') {
+      // Aus dem Rückstand wieder aufgenommen (Umsetzungsrunde): steht wieder als geprüft an.
+      b.status = 'geprueft';
     }
     schreiben('befunde.json', daten);
     console.log(zeile(b));

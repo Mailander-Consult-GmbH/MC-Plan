@@ -50,7 +50,7 @@
       "iteration": 1,
       "tester": "fach",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Sammel-Erinnerung an Säumige: Der vorgewählte Text bittet um Rückmeldung „bis zu den genannten Terminen“, obwohl alle Termine verstrichen sind",
       "ansicht": "Fristen & Erinnerungen – Dialog „Erinnern“ (Auswahl mehrerer Schritte)",
       "art": "fehler",
@@ -90,9 +90,9 @@
         "am": "2026-12-29T22:57:39.397Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und wichtig, aber schwer (neue mitgelieferte E-Mail-Vorlage mit neuer Datenfassung). Kommt als schweres Paket in die nächste Runde, wenn der Ablauf aus Umsetzen und Begutachten einmal durchgelaufen ist.",
-        "am": "2026-12-29T22:58:02.969Z"
+        "was": "umsetzen",
+        "grund": "Runde 3, schweres Paket: Die Sammel-Erinnerung an Säumige bekommt einen passenden Text (neue mitgelieferte Vorlage „Sammelmahnung“ nach dem in CLAUDE.md beschriebenen Weg, neue Datenfassung). Der Wortlaut steht im Tagesbericht und lässt sich in den E-Mail-Vorlagen jederzeit ändern.",
+        "am": "2026-12-30T11:44:21.001Z"
       }
     },
     {
@@ -298,7 +298,7 @@
       "iteration": 1,
       "tester": "fach",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Ab etwa acht Schritten je Person bleibt statt „In Outlook öffnen“ nur „Text kopieren“ – Empfänger, Betreff und Text landen als ein Block in der Zwischenablage",
       "ansicht": "Fristen & Erinnerungen – Dialog „Erinnern“ (Auswahl mehrerer Schritte)",
       "art": "bedienung",
@@ -334,9 +334,9 @@
         "am": "2026-12-29T22:57:39.397Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, Nutzen 4 – in dieser Runde kein Platz mehr (fünf Arbeitspakete); nächste Runde.",
-        "am": "2026-12-29T22:58:03.000Z"
+        "was": "umsetzen",
+        "grund": "Runde 3, im schweren Paket mit F-0002 (derselbe Dialog): Ist die E-Mail für die Verknüpfung zu lang, öffnet Outlook trotzdem mit Empfänger und Betreff, der Text liegt in der Zwischenablage.",
+        "am": "2026-12-30T11:44:21.035Z"
       }
     },
     {
@@ -583,7 +583,7 @@
       "iteration": 1,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "„Planverzeichnis zuordnen …“: Pläne mit eigenem Planlauf laufen nicht mit – wie man sie bündelt, sagt der Dialog nicht",
       "ansicht": "Projekt · Planliste · Sammelaktion „Planverzeichnis zuordnen …“",
       "art": "verstaendlichkeit",
@@ -618,9 +618,9 @@
         "am": "2026-12-29T22:57:39.397Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt – in dieser Runde kein Platz mehr; nächste Runde.",
-        "am": "2026-12-29T22:58:03.036Z"
+        "was": "umsetzen",
+        "grund": "Runde 3, Paket „Planliste“: „Planverzeichnis zuordnen …“ sagt, wie sich Pläne mit eigenem Planlauf bündeln lassen – nur Texte, kein Eingriff in die Bündel-Logik.",
+        "am": "2026-12-30T11:44:21.235Z"
       }
     },
     {
@@ -628,7 +628,7 @@
       "iteration": 1,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Projektnummer, die es im Planlaufmanagement schon gibt, wird ohne Hinweis ein zweites Mal vergeben",
       "ansicht": "Projekte · Dialog „Neues Projekt“",
       "art": "bedienung",
@@ -662,9 +662,9 @@
         "am": "2026-12-29T22:57:39.397Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und leicht – in dieser Runde kein Platz mehr; nächste Runde.",
-        "am": "2026-12-29T22:58:03.069Z"
+        "was": "umsetzen",
+        "grund": "Runde 3, Paket „Dialoge und Fenstertitel“: Hinweis, wenn eine Projektnummer im Planlaufmanagement schon vergeben ist.",
+        "am": "2026-12-30T11:44:21.100Z"
       }
     },
     {
@@ -761,7 +761,7 @@
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Im halb breiten Fenster liegen Erledigt-Haken und „Erinnern“ außerhalb des Bilds",
       "ansicht": "Fristen & Erinnerungen, Übersicht (Fensterbreite 641 bis etwa 1170 px)",
       "art": "bedienung",
@@ -799,9 +799,9 @@
         "am": "2026-12-29T22:57:39.397Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, Nutzen 4 – die vorgeschlagene Lösung führt eine neue Technik ein und will sorgfältig gewählt sein; nächste Runde.",
-        "am": "2026-12-29T22:58:03.145Z"
+        "was": "umsetzen",
+        "grund": "Runde 3, Paket „Schmale und halb breite Ansicht“: Im halb breiten Fenster bleiben Erledigt-Haken und „Erinnern“ im Bild.",
+        "am": "2026-12-30T11:44:21.269Z"
       }
     },
     {
@@ -916,7 +916,7 @@
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Schmal: Der gewählte Reiter im Projekt liegt nach dem Laden außerhalb des Bilds",
       "ansicht": "Projekt (Reiterzeile), Darstellung schmal (400 px)",
       "art": "bedienung",
@@ -952,9 +952,9 @@
         "am": "2026-12-29T22:57:39.397Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und leicht – in dieser Runde kein Platz mehr; nächste Runde.",
-        "am": "2026-12-29T22:58:03.181Z"
+        "was": "umsetzen",
+        "grund": "Runde 3, Paket „Schmale und halb breite Ansicht“: Die Reiter des Projekts brechen schmal um, der gewählte ist immer zu sehen.",
+        "am": "2026-12-30T11:44:21.303Z"
       }
     },
     {
@@ -999,8 +999,8 @@
       },
       "entscheidung": {
         "was": "zurueckstellen",
-        "grund": "Bestätigt, aber geringer Nutzen bei mittlerem Risiko; eine einheitliche Lösung beträfe alle drei Bereiche.",
-        "am": "2026-12-29T22:58:03.216Z"
+        "grund": "Bleibt zurückgestellt: kleiner Nutzen bei mittlerem Risiko (Tastatur in der schmalen Seitenleiste); kommt nach den wichtigeren Paketen wieder auf den Tisch.",
+        "am": "2026-12-30T11:44:21.413Z"
       }
     },
     {
@@ -1008,7 +1008,7 @@
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Dialoge mit mehreren Eingabefeldern schließen beim Klick daneben – die Eingaben sind ohne Rückfrage weg",
       "ansicht": "Planlauf („Schritt anpassen“), Projekte („Neues Projekt“), Funktionen („Neue Funktion“), Planliste („Neues Planpaket“)",
       "art": "bedienung",
@@ -1051,9 +1051,9 @@
         "am": "2026-12-29T22:57:39.397Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und leicht – in dieser Runde kein Platz mehr; nächste Runde.",
-        "am": "2026-12-29T22:58:03.244Z"
+        "was": "umsetzen",
+        "grund": "Runde 3, Paket „Dialoge und Fenstertitel“: Dialoge mit mehreren Eingabefeldern schließen nicht mehr durch einen Klick daneben.",
+        "am": "2026-12-30T11:44:21.067Z"
       }
     },
     {
@@ -1061,7 +1061,7 @@
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Der Fenstertitel lautet überall nur „KaPlan“ – Tabs, Verlauf und Lesezeichen sind nicht zu unterscheiden",
       "ansicht": "Alle Seiten (Titel des Browserfensters bzw. der Registerkarte)",
       "art": "bedienung",
@@ -1094,9 +1094,9 @@
         "am": "2026-12-29T22:57:39.397Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und leicht, kleiner Nutzen – später zusammen mit anderem an derselben Stelle.",
-        "am": "2026-12-29T22:58:03.281Z"
+        "was": "umsetzen",
+        "grund": "Runde 3, Paket „Dialoge und Fenstertitel“: Der Fenstertitel nennt Projekt bzw. Planlauf.",
+        "am": "2026-12-30T11:44:21.134Z"
       }
     },
     {
@@ -1837,7 +1837,7 @@
       "iteration": 2,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T04:21:34.972Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Übersicht: Ein Klick auf die Kacheln „Laufende Planläufe“ und „To-Dos (Planlaufmanagement)“ bewirkt sichtbar nichts",
       "ansicht": "Übersicht (#/planlauf), Kennzahl-Kacheln",
       "art": "bedienung",
@@ -1871,9 +1871,9 @@
         "am": "2026-12-30T04:41:48.207Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, kleiner Nutzen – als Beigabe in der nächsten Runde.",
-        "am": "2026-12-30T04:42:26.605Z"
+        "was": "umsetzen",
+        "grund": "Runde 3, Paket „Schmale und halb breite Ansicht“: Die Kacheln der Übersicht zeigen nach dem Klick, wohin sie geführt haben.",
+        "am": "2026-12-30T11:44:21.378Z"
       }
     },
     {
@@ -1881,7 +1881,7 @@
       "iteration": 2,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "Jeder weitere Klick auf „In Outlook öffnen“ bzw. „Text kopieren“ vermerkt noch eine E-Mail – im Terminnachweis stehen dann Erinnerungen, die es nie gab",
       "ansicht": "Fristen & Erinnerungen und Reiter „Planläufe“ – Dialoge „Erinnern“ (Auswahl), „Versandmail“ und „E-Mail für Outlook vorbereiten“; sichtbar im Planlauf und im Terminnachweis",
       "art": "fehler",
@@ -1920,9 +1920,21 @@
         "am": "2026-12-30T04:41:48.208Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, Nutzen 4 – kommt in der nächsten Runde als Paket „E-Mail-Dialoge“ (mit F-0033, F-0034, F-0036): Derselbe Dialog vermerkt dieselbe E-Mail nur einmal. Löschen lassen sich Vermerke weiterhin nicht – sie stehen im Terminnachweis.",
-        "am": "2026-12-30T04:42:26.433Z"
+        "was": "umsetzen",
+        "grund": "Runde 3, Paket „E-Mail-Dialoge“: Derselbe Dialog vermerkt dieselbe E-Mail nur einmal – sonst stehen im Terminnachweis Erinnerungen, die es nie gab. Löschen lassen sich Vermerke weiterhin nicht.",
+        "am": "2026-12-30T11:44:20.869Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0031",
+        "iteration": 3,
+        "begonnenAm": "2026-12-30T11:44:55.741Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0033",
+          "F-0034",
+          "F-0036"
+        ]
       }
     },
     {
@@ -2030,7 +2042,7 @@
       "iteration": 2,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "Person ohne E-Mail-Adresse: „In Outlook öffnen“ ist ohne Begründung gesperrt – und jede beliebige Eingabe im Feld „Empfänger“ geht durch",
       "ansicht": "Dialog „E-Mail für Outlook vorbereiten“ (aus „Erinnern“ und aus „E-Mail senden“), Dialog „E-Mail senden“",
       "art": "verstaendlichkeit",
@@ -2067,17 +2079,18 @@
         "am": "2026-12-30T04:41:48.208Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt – nächste Runde im Paket „E-Mail-Dialoge“.",
-        "am": "2026-12-30T04:42:26.463Z"
-      }
+        "was": "umsetzen",
+        "grund": "Runde 3, Paket „E-Mail-Dialoge“: Am gesperrten Knopf steht, dass der Person die E-Mail-Adresse fehlt; eine Angabe ohne @ gilt nicht als Adresse.",
+        "am": "2026-12-30T11:44:20.902Z"
+      },
+      "mitPaket": "F-0031"
     },
     {
       "id": "F-0034",
       "iteration": 2,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "Versandmail: „Ordnername: ORDNERNAME EINFÜGEN“ geht ohne Hinweis an Outlook – im Dialog „Versandmail“ lässt sich der Text nicht einmal ändern",
       "ansicht": "Dialog „Versandmail“ (Fristen & Erinnerungen, Übersicht, Planlauf, Reiter „Planläufe“) und „E-Mail für Outlook vorbereiten“ mit der Vorlage „Versand“",
       "art": "verstaendlichkeit",
@@ -2113,10 +2126,11 @@
         "am": "2026-12-30T04:41:48.208Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt – nächste Runde im Paket „E-Mail-Dialoge“.",
-        "am": "2026-12-30T04:42:26.490Z"
-      }
+        "was": "umsetzen",
+        "grund": "Runde 3, Paket „E-Mail-Dialoge“: Der Platzhalter „ORDNERNAME EINFÜGEN“ geht nicht mehr ohne Hinweis an Outlook.",
+        "am": "2026-12-30T11:44:20.937Z"
+      },
+      "mitPaket": "F-0031"
     },
     {
       "id": "F-0035",
@@ -2169,7 +2183,7 @@
       "iteration": 2,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "Vorlage „Versand“ gelöscht: „Versandmail …“ bereitet ohne Hinweis eine „Freundliche Erinnerung“ vor",
       "ansicht": "Einstellungen → Vorlagen (Reiter „E-Mail-Texte“, Rückfrage „Vorlage löschen?“) und Dialog „Versandmail“; dazu „E-Mail senden“ ohne jede Vorlage",
       "art": "fehler",
@@ -2207,10 +2221,11 @@
         "am": "2026-12-30T04:41:48.208Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt – nächste Runde im Paket „E-Mail-Dialoge“.",
-        "am": "2026-12-30T04:42:26.519Z"
-      }
+        "was": "umsetzen",
+        "grund": "Runde 3, Paket „E-Mail-Dialoge“: Ohne die Vorlage „Versand“ schickt „Versandmail“ nicht still eine Erinnerung.",
+        "am": "2026-12-30T11:44:20.968Z"
+      },
+      "mitPaket": "F-0031"
     },
     {
       "id": "F-0037",
@@ -2316,7 +2331,7 @@
       "iteration": 2,
       "tester": "team",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Hinweis auf ein unbekanntes Gewerk kommt verzögert, verrückt den Hauptknopf und wird bei vielen Gewerken sehr lang",
       "ansicht": "Projekt · Planliste – Feld „Gewerk“ (Eintragsdialog, Paketdialog, Sammelaktion „Gewerk/Planungsphase …“)",
       "art": "bedienung",
@@ -2350,9 +2365,9 @@
         "am": "2026-12-30T04:41:48.208Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und leicht; verfeinert das übernommene F-0008 – nächste Runde zusammen mit F-0039.",
-        "am": "2026-12-30T04:42:26.548Z"
+        "was": "umsetzen",
+        "grund": "Runde 3, Paket „Planliste“: Der Hinweis auf ein unbekanntes Gewerk kommt rechtzeitig (verfeinert das übernommene F-0008).",
+        "am": "2026-12-30T11:44:21.167Z"
       }
     },
     {
@@ -2360,7 +2375,7 @@
       "iteration": 2,
       "tester": "team",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "„Soll vorgeben“: Tastaturfokus geht nach dem Übernehmen verloren, am gesperrten Knopf steht kein Grund, ein Jahr weit in der Zukunft bleibt ohne Hinweis",
       "ansicht": "Fristen & Erinnerungen – Dialog „Soll vorgeben“",
       "art": "bedienung",
@@ -2395,9 +2410,9 @@
         "am": "2026-12-30T04:41:48.208Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und leicht; verfeinert das übernommene F-0003 – nächste Runde zusammen mit F-0038.",
-        "am": "2026-12-30T04:42:26.576Z"
+        "was": "umsetzen",
+        "grund": "Runde 3, Paket „Schmale und halb breite Ansicht“ (dieselbe Seite): „Soll vorgeben“ hält den Fokus, nennt den Grund am gesperrten Knopf und warnt bei einem Termin weit in der Zukunft (verfeinert das übernommene F-0003).",
+        "am": "2026-12-30T11:44:21.342Z"
       }
     },
     {
@@ -2405,7 +2420,7 @@
       "iteration": 2,
       "tester": "team",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "„Planlauf starten“ an einem vorhandenen Eintrag meldet „Eintrag angelegt und Planlauf gestartet …“",
       "ansicht": "Projekt · Planliste – Eintragsdialog eines Eintrags ohne Planlauf",
       "art": "verstaendlichkeit",
@@ -2435,9 +2450,9 @@
         "am": "2026-12-30T04:41:48.207Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, sehr kleiner Nutzen – als Beigabe zum nächsten Paket an der Planliste.",
-        "am": "2026-12-30T04:42:26.633Z"
+        "was": "umsetzen",
+        "grund": "Runde 3, Paket „Planliste“: richtige Kurzmeldung, wenn an einem vorhandenen Eintrag ein Planlauf gestartet wird.",
+        "am": "2026-12-30T11:44:21.203Z"
       }
     },
     {
