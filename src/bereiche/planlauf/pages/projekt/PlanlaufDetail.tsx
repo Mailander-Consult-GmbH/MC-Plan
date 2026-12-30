@@ -815,9 +815,15 @@ export function PlanlaufDetail({
   // Außerhalb des Verlaufs: schon durchlaufene (vor einem Rücksprung) und nie durchlaufene getrennt
   const abseitsMitVergangenheit = abseits.filter((s) => (s.historie ?? []).length > 0 || istBegonnen(s));
   const abseitsUebrige = abseits.filter((s) => !abseitsMitVergangenheit.includes(s));
-  // Abweichende Schritte (etwa ein eingefügter), die offen außerhalb des Verlaufs liegen und nie erledigt wurden:
-  // Der Planlauf führt an ihnen vorbei – das sagt der Hinweis zu den Abweichungen im Kopf
-  const abweichendAbseits = abseits.filter((s) => s.abweichung && !istErledigt(s) && (s.historie ?? []).length === 0);
+  // Abweichende Schritte (etwa ein eingefügter), an denen der Planlauf vorbeiführt – das sagt der Hinweis zu den
+  // Abweichungen im Kopf: offen außerhalb des Verlaufs, nie erledigt und auch laut Prognose nicht mehr erreicht.
+  // Während einer Nacharbeit (etwa nach „Nein“ der formalen Prüfung) liegt alles hinter dem Rücksprung nur
+  // vorübergehend außerhalb – die Prognose (dieselbe wie für den Fortschritt) rechnet es ein, der Hinweis schweigt.
+  // Ein abgeschlossener Lauf hat keine Prognose: Dort zählt allein der Verlauf.
+  const nochErreicht = new Set(ausstehend?.ausfuehrungen.map((a) => a.stepId));
+  const abweichendAbseits = abseits.filter(
+    (s) => s.abweichung && !istErledigt(s) && (s.historie ?? []).length === 0 && !nochErreicht.has(s.id),
+  );
 
   return (
     <div className="stack">
@@ -963,10 +969,11 @@ export function PlanlaufDetail({
               ausstehend ? (
                 <span title="Der Prozentwert zählt über den voraussichtlichen Weg bis zum Ende, gewichtet nach den Fristen der Schritte – nach einem Rücksprung zählt die Wiederholung mit.">
                   {erledigtImVerlauf} von {erledigtImVerlauf + ausstehend.ausfuehrungen.length} Schritten erledigt
+                  {/* Bricht die Zeile um, geht der Trennpunkt mit in die zweite – er bleibt nicht am Zeilenende hängen */}
                   {nachFristen ? (
                     <>
-                      {' · '}
-                      <span className="whitespace-nowrap">nach Fristen gewichtet</span>
+                      {' '}
+                      <span className="whitespace-nowrap">· nach Fristen gewichtet</span>
                     </>
                   ) : null}
                 </span>
