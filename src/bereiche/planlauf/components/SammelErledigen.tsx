@@ -12,9 +12,12 @@
  * Gleichnamige Schritte lassen sich zusammen wählen und mit derselben Antwort
  * versehen; die Freigabe- bzw. Prüfbericht-Nr. wird je Zeile erfasst und lässt
  * sich auf alle gleichen Schritte übertragen. Ein Ist vor dem Eingang ist nur
- * nach ausdrücklicher Bestätigung möglich. Die Vorschau rechnet den Abschluss
+ * nach ausdrücklicher Bestätigung möglich, ein Ist nach heute gar nicht – wie
+ * beim einzelnen Erledigt-Haken (ErledigenDialog). Die Vorschau rechnet den Abschluss
  * auf dem aktuellen Stand durch („führt zurück zu …“, „schließt Planlauf ab“);
- * danach meldet der Dialog das Ergebnis mit Zahlen und bietet den Dialog
+ * aus ihr nennt der Hauptknopf die Zahl der Schritte, die wirklich vermerkt
+ * werden – ohne die ausgelassenen; wird keiner vermerkt, ist er gesperrt.
+ * Danach meldet der Dialog das Ergebnis mit Zahlen und bietet den Dialog
  * „E-Mail senden“ an, wenn die E-Mail-Regeln der Workflows dafür E-Mails
  * vorsehen (domain/mailRegeln.ts).
  */
@@ -115,6 +118,8 @@ export function SammelErledigen({
   const nachweisNoetig = (z: Zeile) =>
     art === 'erledigt' && braucheNachweis({ ...z.step, gewaehlteAntwortId: antwortVon(z) }, 'erledigt');
   const istGueltig = /^\d{4}-\d{2}-\d{2}$/.test(istDatum);
+  /** Ist nach heute – gesperrt wie beim einzelnen Haken; `max` am Feld hält nur den Kalender zurück, nicht das Tippen. */
+  const istKuenftig = istGueltig && istDatum > heute;
   const istVorEingang = (z: Zeile) => Boolean(istGueltig && z.step.eingangIst && istDatum < z.step.eingangIst);
 
   const eintraege: SchrittAbschluss[] = zeilen.filter(gewaehlt).map((z) => {
@@ -225,7 +230,13 @@ export function SammelErledigen({
   const ohneNachweis = aktiv.filter((z) => nachweisNoetig(z) && !(nachweise[z.schluessel] ?? '').trim());
   /** Freigabedatum in der Zukunft – gesperrt, bis es berichtigt ist. */
   const freigabeKuenftig = aktiv.filter((z) => nachweisNoetig(z) && (freigabeDaten[z.schluessel] ?? '') > heute);
-  const sperre = aktiv.length === 0 || !istGueltig || (vorEingang.length > 0 && !bestaetigt) || freigabeKuenftig.length > 0;
+  /**
+   * Was der Abschluss wirklich vermerkt – laut Vorschau, also ohne Schritte, denen die Nachweis-Nr. fehlt oder die
+   * nach einem früheren Abschluss nicht mehr anstehen (dieselbe Zählung wie `erledigt` im Ergebnis).
+   */
+  const wirksam = aktiv.filter((z) => vorschau.get(z.schluessel)?.ergebnis?.art === 'aenderung').length;
+  const sperre =
+    wirksam === 0 || !istGueltig || istKuenftig || (vorEingang.length > 0 && !bestaetigt) || freigabeKuenftig.length > 0;
 
   const ausfuehren = () => {
     if (sperre) return;
@@ -338,8 +349,7 @@ export function SammelErledigen({
             Abbrechen
           </button>
           <button type="button" className="btn btn-primary" onClick={ausfuehren} disabled={sperre}>
-            {aktiv.length === 1 ? '1 Schritt' : `${aktiv.length} Schritte`}{' '}
-            {art === 'erledigt' ? 'erledigen' : 'überspringen'}
+            {wirksam === 1 ? '1 Schritt' : `${wirksam} Schritte`} {art === 'erledigt' ? 'erledigen' : 'überspringen'}
           </button>
         </>
       }
@@ -368,9 +378,7 @@ export function SammelErledigen({
             />
           </Field>
         </div>
-        {istGueltig && istDatum > heute ? (
-          <span className="pll-warnung">Das Ist-Datum liegt in der Zukunft.</span>
-        ) : null}
+        {istKuenftig ? <span className="pll-fehlt">Das Ist-Datum darf nicht in der Zukunft liegen.</span> : null}
 
         {zeilen.length === 0 ? (
           <Callout ton="warn" icon="!">
