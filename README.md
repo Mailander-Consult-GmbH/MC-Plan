@@ -928,7 +928,8 @@ Planpaket*, Verzeichnis und Kopfzeile wählen ihren Inhalt, abgebrochene Läufe 
 Die Aktionsleiste bietet **Schritte erledigen …** (Ist-Datum, erledigt oder übersprungen, je Lauf
 die anstehenden Schritte; gleichnamige Schritte lassen sich gemeinsam beantworten und mit einer
 Nachweis-Nr. versehen; eine Vorschau nennt Rücksprünge und Abschlüsse, danach folgen das Ergebnis
-und auf Wunsch **E-Mail senden**), **Erinnern …** (eine E-Mail je Person mit all ihren Schritten – Kontakte gleicher E-Mail-Adresse
+und auf Wunsch **E-Mail senden** – denselben Dialog gibt es für gewählte Schritte unter
+*Fristen & Erinnerungen*), **Erinnern …** (eine E-Mail je Person mit all ihren Schritten – Kontakte gleicher E-Mail-Adresse
 gelten als eine Person –
 ohne Schritte bei Ihnen selbst, ein Hinweis nennt ihre Zahl),
 **Versandmail …** (siehe *Versandmail*),
@@ -1665,10 +1666,22 @@ Auswahl und Stelle (siehe [Planläufe](#planläufe-soll-ist-termine), *Zurück*)
 * **Mehrfachauswahl:** Über die Kästchen lassen sich Schritte wählen. **Erinnern …** schreibt je
   Person **eine** Sammel-E-Mail mit ihren gewählten Schritten – eine E-Mail umfasst stets genau ein
   Projekt mit dessen Absender und Angaben. Gehören die gewählten Schritte zu mehreren Projekten, ist
-  der Knopf gesperrt, und darunter steht „Erinnern geht nur für Schritte eines Projekts – bitte nach
-  Projekt filtern.“ Schritte bei Ihnen selbst bleiben außen vor; liegen alle gewählten bei Ihnen,
-  ist der Knopf ebenso gesperrt („Die gewählten Schritte liegen alle bei Ihnen – an sich selbst wird
-  nicht erinnert.“ – der Hinweis zu mehreren Projekten geht vor). **Soll vorgeben …** setzt für alle
+  der Knopf gesperrt – wie *Schritte erledigen …* –, und darunter steht „Erinnern und Erledigen gehen
+  nur für Schritte eines Projekts – bitte nach Projekt filtern.“ Schritte bei Ihnen selbst bleiben
+  außen vor; liegen alle gewählten bei Ihnen, ist *Erinnern …* ebenso gesperrt („Die gewählten
+  Schritte liegen alle bei Ihnen – an sich selbst wird nicht erinnert.“ – der Hinweis zu mehreren
+  Projekten geht vor). **Schritte erledigen …** erledigt die gewählten Schritte in einem Zug – im
+  selben Dialog wie im Reiter *Planläufe* eines Projekts (siehe
+  [Planläufe im Projekt](#planläufe-im-projekt), *Mehrfachauswahl*): ein Ist-Datum für alle, erledigt
+  oder übersprungen, gleichnamige Schritte gemeinsam beantworten (etwa sechsmal „Formale Prüfung“
+  mit einer Antwort) und mit einer Nachweis-Nr. versehen, Vorschau der Rücksprünge und Abschlüsse,
+  danach das Ergebnis und auf Wunsch **E-Mail senden**. Der Dialog führt hier genau die gewählten
+  Schritte („6 Planläufe · 6 gewählte Schritte“): Was in einem Planlauf parallel dazu ansteht, aber
+  nicht gewählt ist, bleibt offen – der Kopf des Planlaufs sagt es („1 von 4 parallelen Schritten
+  gewählt“). Es geht nur für Schritte eines Projekts, denn auf das Erledigen kann *E-Mail senden*
+  folgen, und eine E-Mail umfasst genau ein Projekt. Ist etwas erledigt, ist die Auswahl
+  aufgehoben; wurde alles ausgelassen (etwa ohne Nachweis-Nr.), bleibt sie stehen.
+  **Soll vorgeben …** setzt für alle
   gewählten Schritte ein Soll von Hand (Dialog *Soll vorgeben*: **Soll-Termin** – „Gilt für alle
   gewählten Schritte und überschreibt dort die Fristenrechnung – keine Abweichung vom Workflow.“ –
   und freiwillig ein **Grund**, der im Änderungsprotokoll und im Terminnachweis steht); es wirkt nur

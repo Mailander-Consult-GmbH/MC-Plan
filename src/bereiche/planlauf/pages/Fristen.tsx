@@ -13,7 +13,12 @@
  * SammelErinnern mit den gewählten Schritten, je E-Mail-Adresse eine E-Mail –
  * nur, wenn alle zu einem Projekt gehören (sonst gesperrt, mit Hinweis; eine
  * E-Mail umfasst nie mehrere Projekte) und nicht alle bei der eigenen Person
- * liegen (mailRegeln.anEigenePerson; sonst ebenso gesperrt). „Soll vorgeben …“ setzt
+ * liegen (mailRegeln.anEigenePerson; sonst ebenso gesperrt). „Schritte erledigen …“
+ * öffnet SammelErledigen mit den gewählten Schritten – gemeinsames Ist, eine Antwort
+ * für gleiche Schritte, Vorschau; was im selben Lauf parallel ansteht, aber nicht
+ * gewählt ist, bleibt offen. Wie „Erinnern …“ geht es nur für Schritte eines
+ * Projekts (auf das Erledigen kann „E-Mail senden“ folgen, sonst gesperrt mit
+ * demselben Hinweis); ist etwas erledigt, ist die Auswahl aufgehoben. „Soll vorgeben …“ setzt
  * für die gewählten Schritte ein Soll von Hand mit freiwilligem Grund in einem Zug
  * (domain/bestand.ts, sollVorgeben) – mit Hinweisen zu einem auffälligen Termin – oder
  * nimmt es dort zurück (sollZuruecknehmen); ein Soll von Hand ist in der Spalte
@@ -48,10 +53,12 @@ import { Callout, Card, CardHeader, EmptyState, Field, Modal, Search, Segmented,
 import { useToast } from '../../../shared/toast';
 import { EmailDialog } from '../components/EmailDialog';
 import { SammelErinnern } from '../components/SammelErinnern';
+import { SammelErledigen } from '../components/SammelErledigen';
 import { SollHinweise, SollWochentag, jahrPlausibel, sollHinweise, type SollSchritt } from '../components/SollHinweise';
 import { anEigenePerson, eigenerVersandschritt } from '../domain/mailRegeln';
 import { ErledigtButton, useSchrittStatus } from '../components/SchrittStatus';
 import { Icon } from '../../../shared/icons';
+import { fokusInListeHalten } from '../../../shared/fokus';
 import { useArchivierte } from '../../../gemeinsam/ProjektBereiche';
 import { sichtbareProjekte } from './Dashboard';
 import '../components/auswahl.css';
@@ -121,6 +128,8 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
   const [versand, setVersand] = useState<string | null>(null);
   /** Schritte für „Erinnern …“ – beim Öffnen festgehalten. */
   const [sammel, setSammel] = useState<{ runId: string; stepId: string }[] | null>(null);
+  /** Schritte für „Schritte erledigen …“ – beim Öffnen festgehalten. */
+  const [erledigen, setErledigen] = useState<{ runId: string; stepId: string }[] | null>(null);
   /** Schritte für „Soll vorgeben …“ – beim Öffnen festgehalten. */
   const [sollWahl, setSollWahl] = useState<{ runId: string; stepId: string }[] | null>(null);
 
@@ -239,13 +248,14 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
   const sichtbar = new Set(eintraege.map((z) => z.schluessel));
   const gewaehlt = eintraege.filter((z) => auswahl.has(z.schluessel));
   const alleGewaehlt = eintraege.length > 0 && gewaehlt.length === eintraege.length;
-  // „Erinnern …“ nur für Schritte eines Projekts – eine E-Mail nennt ein Projekt mit dessen Absender und Angaben –
-  // und nicht, wenn alle gewählten Schritte bei der eigenen Person liegen (an sie wird nicht erinnert)
+  // „Erinnern …“ und „Schritte erledigen …“ nur für Schritte eines Projekts – eine E-Mail nennt ein Projekt mit
+  // dessen Absender und Angaben, und auf das Erledigen kann „E-Mail senden“ folgen –, „Erinnern …“ außerdem nicht,
+  // wenn alle gewählten Schritte bei der eigenen Person liegen (an sie wird nicht erinnert)
   const mehrereProjekte = new Set(gewaehlt.map((z) => z.project.id)).size > 1;
   const nurEigene =
     gewaehlt.length > 0 && gewaehlt.every((z) => anEigenePerson(data.contacts, z.step.contactId, z.step.roleName));
   const erinnernGesperrt = mehrereProjekte
-    ? 'Erinnern geht nur für Schritte eines Projekts – bitte nach Projekt filtern.'
+    ? 'Erinnern und Erledigen gehen nur für Schritte eines Projekts – bitte nach Projekt filtern.'
     : nurEigene
       ? 'Die gewählten Schritte liegen alle bei Ihnen – an sich selbst wird nicht erinnert.'
       : null;
@@ -429,10 +439,25 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
               className="btn btn-sm btn-primary"
               title={erinnernGesperrt ? undefined : 'Je Person eine E-Mail mit ihren gewählten Schritten'}
               disabled={erinnernGesperrt !== null}
-              aria-describedby={erinnernGesperrt ? 'fristen-erinnern-hinweis' : undefined}
+              aria-describedby={erinnernGesperrt ? 'fristen-auswahl-hinweis' : undefined}
               onClick={() => setSammel(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })))}
             >
               <Icon name="mail" size={13} /> Erinnern …
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline"
+              title={mehrereProjekte ? undefined : 'Die gewählten Schritte in einem Zug erledigen – mit gemeinsamem Ist-Datum'}
+              disabled={mehrereProjekte}
+              aria-describedby={mehrereProjekte ? 'fristen-auswahl-hinweis' : undefined}
+              onClick={(e) => {
+                // Mit dem Erledigen hebt sich die Auswahl auf, und die Leiste verschwindet: Der Fokus geht dann an
+                // „Alle angezeigten Schritte auswählen“, in der leeren Liste an die Überschrift der Karte
+                fokusInListeHalten(e.currentTarget, '.pll-leiste .btn, .pll-wahl input');
+                setErledigen(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })));
+              }}
+            >
+              <Icon name="check" size={13} /> Schritte erledigen …
             </button>
             <button
               type="button"
@@ -447,7 +472,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
               Auswahl aufheben
             </button>
             {erinnernGesperrt ? (
-              <span id="fristen-erinnern-hinweis" className="pll-warnung" style={{ flexBasis: '100%' }}>
+              <span id="fristen-auswahl-hinweis" className="pll-warnung" style={{ flexBasis: '100%' }}>
                 {erinnernGesperrt}
               </span>
             ) : null}
@@ -635,6 +660,9 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
       ) : null}
       {versand ? <SammelErinnern art="versand" runIds={[versand]} onClose={() => setVersand(null)} /> : null}
       {sammel ? <SammelErinnern schritte={sammel} onClose={() => setSammel(null)} /> : null}
+      {erledigen ? (
+        <SammelErledigen schritte={erledigen} onErledigt={() => setAuswahl(new Set())} onClose={() => setErledigen(null)} />
+      ) : null}
       {sollWahl ? (
         <SollVorgebenDialog schritte={sollWahl} onClose={() => setSollWahl(null)} onFertig={() => setAuswahl(new Set())} />
       ) : null}
