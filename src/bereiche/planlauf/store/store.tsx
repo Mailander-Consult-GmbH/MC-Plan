@@ -51,6 +51,7 @@ import {
   paketZuweisen,
   projektLoeschen,
   sollVorgeben,
+  sollZuruecknehmen,
   standardFunktionAendern,
   type AbschlussErgebnis,
   type EintragsPatch,
@@ -280,6 +281,12 @@ interface StoreValue {
    * Zahl der geänderten Schritte.
    */
   schritteSollVorgeben: (schritte: { runId: ID; stepId: ID }[], datum: ISODate, grund: string) => number;
+  /**
+   * „Soll vorgeben …“ der Fristenliste, zweite Möglichkeit: nimmt an den gewählten
+   * offenen Schritten das Soll von Hand zurück (`sollZuruecknehmen`) – es wird
+   * wieder aus Eingang und Frist gerechnet. Liefert die Zahl der geänderten Schritte.
+   */
+  schritteSollZuruecknehmen: (schritte: { runId: ID; stepId: ID }[]) => number;
   /** Öffnet einen erledigten Schritt wieder (Korrektur bzw. erneute Bearbeitung ab `eingang`). */
   wiederOeffnen: (runId: ID, stepId: ID, modus?: WiederOeffnenArt, eingang?: ISODate) => Abschluss | null;
   /** Fügt einen Schritt in den laufenden Lauf ein (ID des neuen Schritts vorher erzeugen). */
@@ -901,6 +908,12 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
     schritteSollVorgeben: (schritte, datum, grund) =>
       mitErgebnis((d) => {
         const { daten, geaendert } = sollVorgeben(d, schritte, datum, grund);
+        return { daten, ergebnis: geaendert };
+      }),
+
+    schritteSollZuruecknehmen: (schritte) =>
+      mitErgebnis((d) => {
+        const { daten, geaendert } = sollZuruecknehmen(d, schritte);
         return { daten, ergebnis: geaendert };
       }),
 
