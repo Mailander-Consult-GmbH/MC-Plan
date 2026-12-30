@@ -907,7 +907,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
       {dialog ? (
         <PlanDialog
           project={project}
-          // Der heutige Stand des Eintrags: Aktionen im Dialog („Im Verzeichnis bündeln …“) ändern ihn, während er offen ist
+          // Der heutige Stand des Eintrags: Nachträge im Dialog (bündeln, herauslösen …) ändern ihn, während er offen ist
           doc={data.documents.find((d) => d.id === dialog.doc?.id) ?? dialog.doc}
           onClose={() => setDialog(null)}
           oeffneLauf={oeffneLauf}
@@ -1015,6 +1015,30 @@ function mitlaufHinweis(run: PlanRun | undefined): string {
   return `Dieser Plan lief im Planlauf des Verzeichnisses mit. ${laufHinweis(run, 'verzeichnis', true)}`;
 }
 
+/** Die Felder des Eintragsdialogs nach dem gespeicherten Eintrag – ohne Eintrag leer. */
+function formAus(doc: PlanDocument | undefined) {
+  return {
+    kind: doc?.kind ?? ('plan' as DocumentKind),
+    parentId: doc?.parentId ?? (null as ID | null),
+    paketId: doc?.paketId ?? (null as ID | null),
+    nummer: doc?.nummer ?? '',
+    titel: doc?.titel ?? '',
+    index: doc?.index ?? '',
+    gewerk: doc?.gewerk ?? '',
+    planungsphase: doc?.planungsphase ?? '',
+    eingangSoll: doc?.eingangSoll ?? '',
+    datum: doc?.datum ?? '',
+    bemerkung: doc?.bemerkung ?? '',
+    planlaufModus: doc?.planlaufModus ?? 'gebuendelt',
+  };
+}
+
+type EintragsForm = ReturnType<typeof formAus>;
+
+/** Die Felder, in denen das Formular vom gespeicherten Stand abweicht. */
+const geaenderteFelder = (form: EintragsForm, gespeichert: EintragsForm): Partial<EintragsForm> =>
+  Object.fromEntries(Object.entries(form).filter(([feld, wert]) => wert !== gespeichert[feld as keyof EintragsForm]));
+
 /**
  * Anlage und Pflege eines Eintrags. Beim Anlegen – und bei Einträgen ohne
  * Planlauf – gehört der Workflow dazu, sodass Eintrag und Planlauf
@@ -1025,7 +1049,16 @@ function mitlaufHinweis(run: PlanRun | undefined): string {
  * Index), beim laufenden dazu „Planlauf abbrechen …“ (AbbruchDialog wie im
  * Planlauf). Läuft das Verzeichnis eines Plans mit eigenem Lauf gebündelt,
  * steht dort auch „Im Verzeichnis bündeln …“ (BuendelnDialog des
- * Verzeichnisses). Ist der Index im Dialog geändert, fragt „Speichern“ erst nach
+ * Verzeichnisses).
+ *
+ * Was im Dialog geändert ist, geht nicht still verloren: Nachträge am Planlauf
+ * (bündeln, herauslösen, alle Pläne einzeln weiterführen, ersatzlos abbrechen)
+ * lassen ihn offen – geänderte Felder bleiben stehen, unveränderte übernehmen
+ * den neuen Stand (`grundlage`). Ein neuer Index nimmt die Änderungen mit, auch
+ * aus „Planlauf abbrechen …“. „Planlauf öffnen“ führt aus dem Dialog und fragt
+ * mit ungespeicherten Änderungen erst „Änderungen verwerfen?“ (`laufOeffnen`).
+ *
+ * Ist der Index im Dialog geändert, fragt „Speichern“ erst nach
  * (IndexFrage): „Nur berichtigen“ zieht Name und Index des Laufs nach
  * (eintragBerichtigen), „Neuer Index – neuer Planlauf …“ öffnet den
  * NeuerIndexDialog – ebenso nach einem ersatzlosen Abbruch (dann startet ein
@@ -1090,20 +1123,18 @@ export function PlanDialog({
   /** Der Lauf, dessen Status der Dialog nennt (laufend, sonst abgeschlossen, sonst abgebrochen). */
   const eigenerLauf = doc ? massgeblicherLauf(data.runs, doc.id) : undefined;
 
-  const [form, setForm] = useState({
-    kind: doc?.kind ?? ('plan' as DocumentKind),
-    parentId: doc?.parentId ?? (null as ID | null),
-    paketId: doc?.paketId ?? (null as ID | null),
-    nummer: doc?.nummer ?? '',
-    titel: doc?.titel ?? '',
-    index: doc?.index ?? '',
-    gewerk: doc?.gewerk ?? '',
-    planungsphase: doc?.planungsphase ?? '',
-    eingangSoll: doc?.eingangSoll ?? '',
-    datum: doc?.datum ?? '',
-    bemerkung: doc?.bemerkung ?? '',
-    planlaufModus: doc?.planlaufModus ?? 'gebuendelt',
-  });
+  const [form, setForm] = useState(() => formAus(doc));
+  /**
+   * Der gespeicherte Stand, auf dem das Formular fußt. Ändert ein Nachtrag den
+   * Eintrag (planlaufModus, eingangSoll), während der Dialog offen ist,
+   * übernehmen ihn die Felder, die niemand geändert hat – sonst schriebe
+   * „Speichern“ den Stand vom Öffnen zurück.
+   */
+  const [grundlage, setGrundlage] = useState(doc);
+  if (doc && doc !== grundlage) {
+    setGrundlage(doc);
+    setForm((f) => ({ ...formAus(doc), ...geaenderteFelder(f, formAus(grundlage)) }));
+  }
 
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -1239,17 +1270,28 @@ export function PlanDialog({
   /** Lauf des Verzeichnisses, in dem der Plan mitläuft – für „Planlauf öffnen“. */
   const verzeichnisLauf = doc && laeuftMit && eltern ? massgeblicherLauf(data.runs, eltern.id) : undefined;
 
+  /** Planlauf, den man mit ungespeicherten Änderungen öffnen will – Rückfrage „Änderungen verwerfen?“. */
+  const [verlassenFuer, setVerlassenFuer] = useState<ID | null>(null);
+  /** Schließt den Dialog und öffnet den Lauf – mit ungespeicherten Änderungen erst nach Rückfrage. */
+  const laufOeffnen = (runId: ID, verwerfen = false) => {
+    const ungespeichert =
+      Object.keys(geaenderteFelder(form, formAus(doc))).length > 0 ||
+      // Angaben für einen Planlauf, den erst das Speichern startet
+      angepasst ||
+      templateId !== vorbelegt.templateId ||
+      start !== vorbelegt.start;
+    if (ungespeichert && !verwerfen) {
+      setVerlassenFuer(runId);
+      return;
+    }
+    schliessen();
+    oeffneLauf(runId);
+  };
+
   /** „Planlauf öffnen“ – nicht für den Lauf, aus dem der Dialog geöffnet wurde. */
   const oeffnenKnopf = (run: PlanRun | undefined) =>
     run && run.id !== offenerLauf ? (
-      <button
-        type="button"
-        className="btn btn-sm btn-outline"
-        onClick={() => {
-          schliessen();
-          oeffneLauf(run.id);
-        }}
-      >
+      <button type="button" className="btn btn-sm btn-outline" onClick={() => laufOeffnen(run.id)}>
         Planlauf öffnen
       </button>
     ) : null;
@@ -1313,6 +1355,8 @@ export function PlanDialog({
   /** Die Schritte wurden über „Individueller Workflow“ für diesen Planlauf angepasst. */
   const [angepasst, setAngepasst] = useState(false);
   const [start, setStart] = useState(today());
+  /** Workflow und Start beim Öffnen – was davon abweicht, ist eine Änderung (`laufOeffnen`). */
+  const [vorbelegt] = useState({ templateId, start });
 
   const vorlageWechseln = (id: string) => {
     setTemplateId(id);
@@ -1370,21 +1414,29 @@ export function PlanDialog({
   const [indexFrage, setIndexFrage] = useState(false);
 
   /**
-   * Öffnet „Neuer Index …“. Was im Dialog sonst geändert ist, gilt mit dem
-   * neuen Index (ein Schritt im Store); ein geänderter Index und ein
-   * geändertes Eingang Soll füllen ihn vor.
+   * Die Änderungen des Dialogs für einen neuen Index – in „Neuer Index …“ und
+   * „Planlauf abbrechen …“ gleich: Ein geänderter Index und ein geändertes
+   * Eingang Soll füllen dessen Felder vor, alles andere gilt mit dem neuen
+   * Index (ein Schritt im Store).
    */
+  const angabenFuerNeuenIndex = () => {
+    const { index: _index, eingangSoll: _eingang, ...eintrag } = werteAusForm();
+    return {
+      index: texte.index !== (doc?.index ?? '').trim() ? texte.index : undefined,
+      eingangSoll: form.eingangSoll !== (doc?.eingangSoll ?? '') ? form.eingangSoll : undefined,
+      eintrag,
+    };
+  };
+
+  const abbruchAngaben = abbruchLauf ? angabenFuerNeuenIndex() : undefined;
+
+  /** Öffnet „Neuer Index …“. */
   const neuenIndexOeffnen = () => {
     if (!texte.titel) {
       toast('Bitte einen Titel angeben.');
       return;
     }
-    const { index: _index, eingangSoll: _eingang, ...eintrag } = werteAusForm();
-    setNeuerIndex({
-      index: texte.index !== (doc?.index ?? '').trim() ? texte.index : undefined,
-      eingangSoll: form.eingangSoll !== (doc?.eingangSoll ?? '') ? form.eingangSoll : undefined,
-      eintrag,
-    });
+    setNeuerIndex(angabenFuerNeuenIndex());
   };
 
   /**
@@ -1801,10 +1853,7 @@ export function PlanDialog({
               runs={data.runs}
               doc={doc}
               offenerLauf={offenerLauf}
-              oeffneLauf={(id) => {
-                schliessen();
-                oeffneLauf(id);
-              }}
+              oeffneLauf={(runId) => laufOeffnen(runId)}
             />
           ) : null}
         </div>
@@ -1866,28 +1915,24 @@ export function PlanDialog({
         />
       ) : null}
 
+      {/* Nachträge am Planlauf lassen den Dialog offen: Der Hinweis oben nennt den neuen Stand, und was im Dialog
+          geändert ist, lässt sich weiter speichern */}
       {nachtrag === 'herausloesen' && doc && elternLauf ? (
         <ConfirmDialog
           titel="Plan herauslösen?"
           text={`„${doc.titel}“ erhält einen eigenen Planlauf und übernimmt dazu den Stand von „${elternLauf.name}“ – erledigte Schritte bleiben erledigt. Der Lauf des Verzeichnisses geht für die übrigen Pläne weiter.`}
           bestaetigenLabel="Herauslösen"
           onConfirm={() => {
-            const runId = planHerausloesen(doc.id);
-            if (!runId) return;
-            toast('Plan herausgelöst – er läuft jetzt einzeln weiter.');
-            schliessen();
-            oeffneLauf(runId);
+            if (planHerausloesen(doc.id)) toast('Plan herausgelöst – er läuft jetzt einzeln weiter.');
           }}
           onClose={() => setNachtrag(null)}
         />
       ) : null}
 
       {nachtrag === 'buendeln' && doc?.kind === 'verzeichnis' ? (
-        <BuendelnDialog verzeichnis={doc} onClose={() => setNachtrag(null)} onGebuendelt={() => schliessen()} />
+        <BuendelnDialog verzeichnis={doc} onClose={() => setNachtrag(null)} />
       ) : null}
 
-      {/* Aus dem Dialog eines Plans: Er bleibt danach offen wie nach „Planlauf abbrechen …“ – der Hinweis oben nennt
-          den neuen Stand, und was im Dialog geändert ist, lässt sich weiter speichern */}
       {nachtrag === 'buendeln' && doc && buendelVerzeichnis ? (
         <BuendelnDialog verzeichnis={buendelVerzeichnis} vorgewaehlt={doc.id} onClose={() => setNachtrag(null)} />
       ) : null}
@@ -1902,9 +1947,19 @@ export function PlanDialog({
             toast(
               anzahl === 1 ? 'Ein Plan läuft jetzt einzeln weiter.' : `${anzahl} Pläne laufen jetzt einzeln weiter.`,
             );
-            schliessen();
           }}
           onClose={() => setNachtrag(null)}
+        />
+      ) : null}
+
+      {verlassenFuer ? (
+        <ConfirmDialog
+          titel="Änderungen verwerfen?"
+          text="Die Änderungen an diesem Eintrag gehen verloren."
+          bestaetigenLabel="Verwerfen"
+          abbrechenLabel="Weiter bearbeiten"
+          onConfirm={() => laufOeffnen(verlassenFuer, true)}
+          onClose={() => setVerlassenFuer(null)}
         />
       ) : null}
 
@@ -1924,9 +1979,12 @@ export function PlanDialog({
         <AbbruchDialog
           run={abbruchLauf}
           doc={data.documents.find((d) => d.id === abbruchLauf.documentId)}
+          // „Neuer Index“ nimmt dort die Änderungen des Dialogs mit – wie „Neuer Index …“
+          vorschlag={abbruchAngaben}
+          eintrag={abbruchAngaben?.eintrag}
           onClose={() => setAbbruchId(null)}
           onNeuerLauf={(runId) => {
-            schliessen();
+            schliessen(abbruchAngaben?.eintrag.parentId);
             oeffneLauf(runId);
           }}
         />
