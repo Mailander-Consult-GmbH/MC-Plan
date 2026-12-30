@@ -8,8 +8,8 @@
  * (neuer Planlauf über `neuerIndexStarten`, mit dem Eingang Soll der Zeile)
  * oder „unverändert“. Ein Kästchen je Zeile entscheidet, was übernommen wird;
  * vorgewählt sind Neues und Änderungen, nicht ein älterer Stand (ein Index
- * früherer Planläufe oder ein niedrigerer als in KaPlan) und keine neue Zeile
- * mit auffällig wenig Angaben (siehe Prüfungen). Wurde der Planlauf
+ * früherer Planläufe oder ein niedrigerer als in KaPlan) und keine neue Zeile,
+ * die vermutlich kein Plan ist (siehe Prüfungen). Wurde der Planlauf
  * eines Eintrags ersatzlos abgebrochen und nennt die Zeile einen neuen Index,
  * startet ein neuer Planlauf – abwählbar, dann gilt nur der Index. Eine
  * Codierung, die die Datei mehrfach nennt, wird nur einmal übernommen – aus der
@@ -21,19 +21,36 @@
  * die einen Eintrag anlegen würden („neu“):
  * - Auffällig wenig Angaben (`auffaelligWenigAngaben` in
  *   domain/planlisteImport.ts – gezählt werden die gefüllten Zellen der Zeile,
- *   alle Spalten der Datei, verglichen mit dem, was die Datei sonst führt):
- *   vermutlich eine Zwischenüberschrift, Summen- oder Fußzeile der Planerliste.
- *   Die Zeile ist nicht vorgewählt, bleibt aber wählbar („Nur eine Angabe –
- *   vermutlich Zwischenüberschrift, Summen- oder Fußzeile; nicht vorgewählt“).
- *   Eine Liste, die nur Titel führt, hat keine solche Zeile.
+ *   alle Spalten der Datei, verglichen mit dem, was die Datei sonst führt), in
+ *   zwei Stufen:
+ *   `keinPlan` – vermutlich eine Zwischenüberschrift, Summen- oder Fußzeile der
+ *   Planerliste. Die Zeile ist nicht vorgewählt, bleibt aber wählbar („Nur
+ *   eine Angabe – vermutlich Zwischenüberschrift, Summen- oder Fußzeile; nicht
+ *   vorgewählt“).
+ *   `nurNummerUndTitel` – die Zeile nennt genau Plancodierung und Titel, ist
+ *   der Form nach also ein Plan (etwa ein angekündigter): Sie bleibt vorgewählt
+ *   und trägt nur den Hinweis „Nur Plancodierung und Titel – bitte prüfen, ob
+ *   die Zeile ein Plan ist“ – ein still fehlender Plan wiegt schwerer als eine
+ *   angelegte Summenzeile („Summe | 3 Pläne“ in genau diesen Spalten bleibt
+ *   deshalb ebenfalls vorgewählt).
+ *   Eine Liste, die nur Titel führt, hat keine auffällige Zeile.
  * - Keine Plancodierung, obwohl die Datei sonst eine führt: „Ohne Plancodierung
  *   – beim nächsten Einlesen nur am Titel wiedererkannt“; die Zeile bleibt
  *   vorgewählt.
- * Die Hinweise stehen unter der Bezeichnung der Zeile, die orange Leiste zählt
- * die Zeilen mit Hinweisen, die Zählzeile darunter die Zeilen je Stand (dazu
- * „… mit auffällig wenig Angaben (nicht vorgewählt)“ und „davon … ohne
- * Plancodierung“). Die Vorschau zeigt zuerst nur Zeilen, die etwas ändern oder
- * einen Hinweis haben; „Unveränderte Zeilen zeigen“ blendet die übrigen dazu.
+ * Die Hinweise stehen unter der Bezeichnung der Zeile. Die orange Leiste zählt
+ * die Zeilen mit Hinweisen und nennt, wie viele wählbare Zeilen nicht
+ * vorgewählt sind („… Zeilen sind nicht vorgewählt.“ – die Vorauswahl, nicht
+ * die gesetzten Haken); die Zählzeile darunter zählt die Zeilen je Stand (dazu
+ * „… mit auffällig wenig Angaben (nicht vorgewählt)“ und bei den neuen „davon
+ * … ohne Plancodierung“, „… nur mit Plancodierung und Titel“). Die Vorschau
+ * zeigt zuerst nur Zeilen, die etwas ändern oder einen Hinweis haben;
+ * „Unveränderte Zeilen zeigen“ blendet die übrigen dazu. „Nur Zeilen mit
+ * Hinweisen zeigen“ zeigt genau die Zeilen mit Hinweisen (zu sehen, wenn sonst
+ * auch Zeilen ohne Hinweis in der Tabelle stünden) – so findet man in einer
+ * langen Liste, was die Vorschau anmerkt oder nicht vorgewählt hat. Das
+ * Kopfkästchen wirkt stets auf die angezeigten wählbaren Zeilen, mit dem
+ * Umschalter also nur auf die mit Hinweisen („Alle angezeigten übernehmbaren
+ * Zeilen wählen“); Hauptknopf, Zählzeile und Leisten zählen über alle Zeilen.
  *
  * Besetzung: Schritte, für die der neue Planlauf keine Person fände
  * (`schritteOhnePerson`), sind kein Hinweis der Zeile – sie hängen an der

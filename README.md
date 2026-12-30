@@ -851,7 +851,7 @@ gilt nur der Index. Bei der **neuen Ausgabe** eines gebündelten Verzeichnisses 
 mitlaufenden Pläne das neue Eingang Soll; einen neuen Index, den die Datei für sie nennt, erhalten
 sie mit der Ausgabe (siehe *Planänderung: neuer Index*). Ein Kästchen je Zeile entscheidet, was
 übernommen wird; vorgewählt sind Neues und Änderungen – nicht ein älterer Stand und keine neue
-Zeile mit auffällig wenig Angaben (siehe unten) –, Unverändertes lässt sich nicht wählen. Nennt
+Zeile, die vermutlich kein Plan ist (siehe unten) –, Unverändertes lässt sich nicht wählen. Nennt
 die Datei eine Codierung mehrfach, gilt die Zeile mit dem höchsten Index; lassen sich die Indizes
 nicht vergleichen (etwa Buchstabe gegen Zahl), die erste – nichts wird doppelt angelegt, und die
 Hinweise der Zeilen nennen die geltende.
@@ -860,25 +860,39 @@ Hinweise der Zeilen nennen die geltende.
 gelesen“), ein Gewerk, das das Projekt nicht führt, ein Datum, das sich nicht lesen lässt oder
 nicht gibt („31.02.2027“ – es wird nicht übernommen) und eine Codierung, die in der Datei oder in
 KaPlan mehrfach vorkommt. Die orange Leiste über der Tabelle zählt die Zeilen mit solchen Hinweisen
-(„… mit Hinweisen – bitte vor dem Übernehmen prüfen.“).
+(„… mit Hinweisen – bitte vor dem Übernehmen prüfen.“) und nennt dahinter, wie viele wählbare Zeilen
+die Vorschau nicht vorgewählt hat („Eine Zeile ist nicht vorgewählt.“ bzw. „… Zeilen sind nicht
+vorgewählt.“ – auffällig wenig Angaben oder ein älterer Stand; der Satz nennt die Vorauswahl und
+zählt nicht mit, wenn jemand Haken setzt).
 
 **Zwischenüberschriften, Summen- und Fußzeilen** einer Planerliste (eine Zeile, in der nur der Name
 eines Abschnitts oder eine Summe steht) legt der Import nicht von sich aus als Pläne mit
-Planlauf an: Eine neue Zeile mit auffällig wenig Angaben trägt den Hinweis „Nur eine Angabe –
-vermutlich Zwischenüberschrift, Summen- oder Fußzeile; nicht vorgewählt“ und ist nicht vorgewählt;
-wer sie doch übernehmen will, setzt ihren Haken. Gezählt werden die gefüllten Zellen der Zeile –
+Planlauf an: Eine neue Zeile mit auffällig wenig Angaben trägt einen Hinweis, und die Zeile mit nur
+einer Angabe ist nicht vorgewählt („Nur eine Angabe – vermutlich Zwischenüberschrift, Summen- oder
+Fußzeile; nicht vorgewählt“); wer sie doch übernehmen will, setzt ihren Haken. Gezählt werden die gefüllten Zellen der Zeile –
 alle Spalten der Datei, auch die keinem Feld zugeordneten – und verglichen mit dem, was die Datei
 sonst führt (`auffaelligWenigAngaben` in `domain/planlisteImport.ts`): Eine Zeile mit **einer**
 Angabe fällt auf, wenn mindestens die Hälfte der Zeilen mehr als eine hat; eine Zeile mit **zwei**
-Angaben (etwa „Summe“ und „3 Pläne“ in den Spalten von Nummer und Titel – „Nur zwei Angaben,
-deutlich weniger als in der Datei üblich – …“), wenn dazu von den Zeilen mit mehr als einer Angabe
-mindestens die Hälfte vier oder mehr hat. Ab drei Angaben fällt keine Zeile auf, ebenso keine, deren
+Angaben, wenn dazu von den Zeilen mit mehr als einer Angabe mindestens die Hälfte vier oder mehr
+hat. Ab drei Angaben fällt keine Zeile auf, ebenso keine, deren
 Spalte *Art* eine bekannte Art nennt – und in einer Liste, die nur Titel führt, keine: Sie steht
 nicht abgewählt da. Was als Text in einer Zelle steht, wertet die Erkennung nicht aus; gegen das
-Schema der Plancodierung prüft der Import weiterhin nicht. Fehlt einer neuen Zeile die
+Schema der Plancodierung prüft der Import weiterhin nicht.
+
+Die Erkennung hat **zwei Stufen**, denn ein still fehlender Plan wiegt schwerer als eine angelegte
+Summenzeile: Eine auffällige Zeile, die genau *Plancodierung* und *Titel* nennt, ist der Form nach
+ein Plan (etwa ein angekündigter, dessen übrige Angaben noch fehlen) – sie **bleibt vorgewählt** und
+trägt nur den Hinweis „Nur Plancodierung und Titel – bitte prüfen, ob die Zeile ein Plan ist“. Das
+gilt ebenso für eine Summenzeile, die genau in diesen beiden Spalten steht („Summe“ und „3 Pläne“):
+Sie wird mit dem Hinweis vorgewählt und ist von Hand abzuwählen. Nicht vorgewählt sind die Zeilen
+mit einer Angabe – auch eine einzelne Codierung ohne Titel, sie ist von einer Überschrift in der
+Spalte der Plan-Nr. nicht zu unterscheiden – und jede andere Zeile mit zwei Angaben („Nur zwei
+Angaben, deutlich weniger als in der Datei üblich – …“).
+
+Fehlt einer neuen Zeile die
 Plancodierung, obwohl die Datei sonst eine führt, bleibt sie vorgewählt und trägt den Hinweis „Ohne
-Plancodierung – beim nächsten Einlesen nur am Titel wiedererkannt“. Beides gilt nur für Zeilen, die
-einen Eintrag anlegen würden – was die Planliste schon führt, bleibt ohne diese Hinweise.
+Plancodierung – beim nächsten Einlesen nur am Titel wiedererkannt“. Alle drei Hinweise gibt es nur
+an Zeilen, die einen Eintrag anlegen würden – was die Planliste schon führt, bleibt ohne sie.
 
 **Besetzung:** Schritte, für die der neue Planlauf nach der Besetzung keine Person fände, sind kein
 Hinweis der Zeile – in einem neuen Projekt träfe er jede, und die Zeilen mit Lesefehlern gingen
@@ -890,11 +904,19 @@ laufender Planläufe übernehmen eine später besetzte Funktion. An der Zeile st
 Schritte – eine im bisherigen Lauf von Hand gesetzte Person geht nicht in den neuen Lauf mit). Im
 voll besetzten Projekt entfällt beides.
 
-Oberhalb der Tabelle zählt die Vorschau die Zeilen je Stand – die mit auffällig wenig Angaben für
-sich („… mit auffällig wenig Angaben (nicht vorgewählt)“), die ohne Plancodierung als Teil der
-neuen („neu“ mit „, davon … ohne Plancodierung“). Sie zeigt zuerst nur Zeilen, die etwas
+Oberhalb der Tabelle zählt die Vorschau die Zeilen je Stand – die nicht vorgewählten mit auffällig
+wenig Angaben für sich („… mit auffällig wenig Angaben (nicht vorgewählt)“), die ohne Plancodierung
+und die nur mit Plancodierung und Titel als Teil der neuen („neu“ mit „, davon … ohne
+Plancodierung“, „… nur mit Plancodierung und Titel“). Sie zeigt zuerst nur Zeilen, die etwas
 ändern oder einen Hinweis haben; **Unveränderte Zeilen zeigen (n)** blendet die übrigen dazu (ändert
-keine Zeile etwas: „Keine Zeile ändert etwas.“). Die Tabelle hat keine feste Höhe – sie nutzt die
+keine Zeile etwas: „Keine Zeile ändert etwas.“). **Nur Zeilen mit Hinweisen zeigen (n)** daneben
+zeigt genau die Zeilen mit Hinweisen, gleich welchen Stands – so sieht man in einer langen Liste auf
+einen Blick, was die Vorschau anmerkt und was sie nicht vorgewählt hat (der Umschalter erscheint,
+wenn sonst auch Zeilen ohne Hinweis in der Tabelle stünden; solange er an ist, ruht „Unveränderte
+Zeilen zeigen“). Das Kästchen in der Kopfzeile der Tabelle wirkt auf die angezeigten Zeilen: Mit
+dem Umschalter wählt bzw. leert es nur die Zeilen mit Hinweisen („Alle angezeigten übernehmbaren
+Zeilen wählen“), die Auswahl der übrigen bleibt; Knopf, Zählzeile und Leisten zählen weiter über
+alle Zeilen. Die Tabelle hat keine feste Höhe – sie nutzt die
 des Dialogs, ihre Kopfzeile bleibt beim Rollen stehen. Die Abschlussmeldung nennt, was angelegt, geändert
 und mit neuem Index gestartet wurde, und die gestarteten Planläufe mit Schritten ohne Person
 („… davon mit Schritten ohne Person: …“). Schritte des Planlaufmanagements zählen in Leiste, Zeile und
@@ -3290,7 +3312,8 @@ src/
         planlisteImport.ts  Excel-Import der Planliste: Art lesen, Abgleich einer Zeile mit dem
                      Bestand (neu, ändert, neuer Index, unverändert), Schritte ohne Person,
                      Vergleich von Indizes (indexVergleich, hoechsterIndex), Zeilen mit auffällig
-                     wenig Angaben (auffaelligWenigAngaben: Zwischenüberschriften, Summenzeilen)
+                     wenig Angaben in zwei Stufen (auffaelligWenigAngaben: Zwischenüberschriften und
+                     Summenzeilen; Zeilen nur mit Plancodierung und Titel)
         planlisteAktionen.ts  Sammelaktionen der Planliste als reine Funktionen: Eingang Soll setzen
                      bzw. verschieben, Planverzeichnis zuordnen, nächster Index, wer neu startet
         zustaendigkeitsMeldung.ts  Kurzmeldung, wer nach einer Änderung offene Schritte hat
