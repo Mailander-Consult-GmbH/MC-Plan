@@ -1756,9 +1756,9 @@ zählt im laufenden Durchlauf des Schritts – auch an einem künftigen Schritt 
 Zweig – als Posten „Soll von Hand gesetzt“ mit der Seite der Funktion. Führt der Lauf an einem
 Schritt des Regelwegs vorbei (Antwort ohne Nacharbeit, die ihn überspringt, oder Ausstieg aus einem
 Block nach vorn), zählt dessen Frist aus dem Basisplan als Zeitgewinn („Schritt „…“ des Basisplans
-entfällt“), ein ganz ausgelassener Block mit seiner geplanten Dauer – nicht bei abgebrochenen
-Läufen. Bei laufenden Läufen geht die Prognose bis zum Ende
-ein. **Kalender geändert** ist die Verschiebung, weil sich die Feiertage oder freien Tage des
+entfällt“), ein ganz ausgelassener Block mit seiner geplanten Dauer. Bei laufenden Läufen geht die
+Prognose bis zum Ende ein, bei abgebrochenen zählt der Stand am Abbruchtag (siehe unten).
+**Kalender geändert** ist die Verschiebung, weil sich die Feiertage oder freien Tage des
 Projekts seit dem Basisplan geändert haben: Das Ende des Basisplans wird dafür mit den heutigen
 freien Tagen nachgerechnet und mit dem beim Erledigen festgehaltenen Soll erledigter Schritte
 verrechnet – übrig bleibt, was die Änderung an offenen Schritten verschiebt. Bei einem Lauf aus der
@@ -1771,6 +1771,21 @@ Ausführung („Soll mit den damaligen freien Tagen festgehalten“, vorbelegt A
 festlegen …“ braucht es dafür nicht. Es gilt Gesamtverzug = Summe der Seiten + Seite fehlt −
 Zeitgewinn; ein Rest erscheint als *Nicht erklärt* (etwa wenn seit dem
 Basisplan ein Schritt des Basisplans entfiel).
+
+**Abgebrochener Lauf** (ersatzlos, durch einen neuen Index oder eine neue Ausgabe, beim Bündeln,
+Aufteilen oder mit geändertem Workflow): Der Nachweis rechnet wie bei einem laufenden Lauf am Tag
+des Abbruchs, nur ohne das, was danach gekommen wäre. Der Schritt, der beim Abbruch offen war, steht
+darin mit Eingang, Soll und dem Verzug **bis zum Abbruchtag**, gekennzeichnet mit *beim Abbruch
+offen*, und zählt bei derselben Seite wie im laufenden Lauf – etwa eine Fachprüfung mit Soll 22.12.,
+abgebrochen am 30.12.: 5 Arbeitstage beim Prüfer. Künftige Schritte stehen nicht im Nachweis. Am
+offenen Schritt zählen auch Nacharbeit, eine verlängerte Frist und ein späteres Soll von Hand nur
+mit den Tagen, die bis zum Abbruch verstrichen waren; endet der Lauf vor dem Soll eines offenen
+Schritts oder parallelen Blocks, ist das kein Zeitgewinn. Von nachgetragenen freien Tagen zählen
+höchstens so viele, wie bis zum Abbruch freie Tage im Lauf liegen. „Ende“ und „Gesamtverzug“ bleiben
+„–“ („Der Planlauf wurde abgebrochen (TT.MM.JJJJ) – er hat kein Ende; die
+Posten zeigen den Verzug bis zum Abbruch, ein Gesamtverzug lässt sich nicht bestimmen.“). Übernimmt
+ein neuer Lauf die erledigten Schritte (*Workflow ändern …*, Bündeln, Aufteilen), steht der Verzug
+des offenen Schritts auch in dessen Nachweis – die beiden sind nicht zusammenzuzählen.
 
 Die **Ursache der Nacharbeit** lässt sich je Entscheidung einer Seite zuordnen (ohne Wahl gilt und
 heißt sie „Planer“), mit **Zuordnen …**
@@ -1793,7 +1808,8 @@ ohne Basisplan „Ohne Basisplan“). Darunter der Nachweis wie in der Karte –
 *Verzug je Ausführung* mit denselben Abzeichen (aufgefangene Posten und Zeitgewinne auf Wunsch,
 vorgewählt, wenn sie in der Karte aufgeklappt sind), *Ursache der Nacharbeit* und *Basisplan* –,
 darunter die Tabellen *Ausführungen*, *Erinnerungen* und *Protokoll*; gestaltet wie der PDF-Export
-der Planläufe.
+der Planläufe. Bei einem abgebrochenen Lauf steht am offenen Schritt unter *Ist bzw. voraussichtlich*
+der Abbruchtag, und die Fußzeile sagt es („beim Abbruch offene Schritte stehen mit dem Abbruchtag“).
 
 ### Terminrechner
 Der **Terminrechner** (Seitenleiste, unter *Projekte*) rechnet mit den Regeln des Planlaufs –
@@ -1827,7 +1843,8 @@ vorwärts ohne „späteste“; liegen bis zur eingegebenen Übergabe nur noch W
 einmal 1 Arbeitstag.“) – und nennt Übergabe und frühestes Ende, wenn der Planer ab
 heute die volle Frist bekommt („Bei voller Frist ab heute: Übergabe am …, Ende des Planlaufs
 frühestens am …“; `planerstellungKnapp` in `domain/terminrechner.ts`). Die verbleibende Zeit zählt
-in Arbeitstagen ab heute. Das Ergebnis lässt sich drucken – mit diesen Hinweisen.
+in Arbeitstagen ab heute. Das Ergebnis lässt sich drucken – mit diesen Hinweisen; als Dateinamen
+schlägt der Druckdialog „Terminrechner – <Workflow>“ vor.
 
 ### Fristen & Erinnerungen
 Ein eigener Menüpunkt direkt unter **Übersicht** (Symbol Uhr, auch in der eingeklappten
@@ -2125,7 +2142,9 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Vier Umfänge (Seg
   (`domain/terminmatrix.ts`).
 
 Kurzfassung, Langfassung und Chronik jeweils als **Excel** (.xlsx, ohne zusätzliche
-Programmbibliothek erzeugt) und als **PDF** über den Druckdialog des Browsers („Als PDF sichern“). Das PDF der Kurzfassung sieht aus wie die
+Programmbibliothek erzeugt) und als **PDF** über den Druckdialog des Browsers („Als PDF sichern“);
+als Dateinamen schlägt er den der Excel-Datei vor („Planlauf-Kurzfassung-<Projekt>-<Datum>“,
+„Planlauf-Langfassung-…“, „Planlauf-Chronik-…“). Das PDF der Kurzfassung sieht aus wie die
 Planlaufliste im Programm – ohne Schaltflächen für E-Mail, Erledigt oder Auf-/Zuklappen.
 
 Die **Kurzfassung in Excel** nennt in A1 das Projekt mit Projektnummer („Projekt: 2026-014 ·
@@ -3457,7 +3476,8 @@ src/
                      Eingang Soll, eingangSollDesBasisplans, basisplanEnde, basisVerlegen),
                      Rückwärtsrechnung
         nachweis.ts  Terminnachweis – Verzug gegenüber dem Basisplan je Seite („Kalender
-                     geändert“ beim Auftraggeber, Person mit Firma: personMitFirma); je Lauf
+                     geändert“ beim Auftraggeber, Person mit Firma: personMitFirma; ein
+                     abgebrochener Lauf mit dem Stand am Abbruchtag); je Lauf
                      zwischengespeichert, daraus Freigabe, Ende und Verzug der Planlaufliste
                      (freigabeVon, laufTermineImProjekt)
         protokoll.ts Änderungsprotokoll der Planläufe (protokollNachziehen)
