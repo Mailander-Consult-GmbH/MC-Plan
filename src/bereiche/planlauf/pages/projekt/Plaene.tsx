@@ -1015,7 +1015,7 @@ function mitlaufHinweis(run: PlanRun | undefined): string {
 
 /**
  * Anlage und Pflege eines Eintrags. Beim Anlegen – und bei Einträgen ohne
- * Planlauf – gehört die Workflow dazu, sodass Eintrag und Planlauf
+ * Planlauf – gehört der Workflow dazu, sodass Eintrag und Planlauf
  * gemeinsam entstehen. Hat der Eintrag einen Lauf, nennt der Dialog dessen
  * Status (läuft, abgeschlossen, abgebrochen) mit „Planlauf öffnen“ und – beim
  * aktuellen eigenen Lauf – „Neuer Index …“ bzw. „Neue Ausgabe …“
@@ -1036,8 +1036,8 @@ function mitlaufHinweis(run: PlanRun | undefined): string {
  * bietet bei einem aktuellen eigenen Planlauf „Neuer Index …“ an – derselbe
  * NeuerIndexDialog wie im Planlauf; er legt nichts doppelt an. Mit „Weiteren
  * Eintrag anlegen“ bleibt der Dialog nach dem Anlegen offen: Planpaket,
- * Planverzeichnis, Gewerk, Planungsphase und Workflow bleiben stehen
- * (`fertig`).
+ * Planverzeichnis, Gewerk, Planungsphase, Eingang Soll und Workflow bleiben
+ * stehen (`fertig`).
  *
  * Steht in der Planliste und im Kopf des Planlaufs („Eintrag bearbeiten …“);
  * dort entfällt „Planlauf öffnen“ für den Lauf, der schon offen ist.
@@ -1411,7 +1411,7 @@ export function PlanDialog({
     }
 
     if (steps.length === 0 || steps.some((s) => !s.name.trim())) {
-      toast('Bitte jeden Schritt der Workflow benennen.');
+      toast('Bitte jeden Schritt des Workflows benennen.');
       return;
     }
 
@@ -1455,7 +1455,9 @@ export function PlanDialog({
       ? `Planlauf des Verzeichnisses „${verzeichnisOhneLauf.nummer || verzeichnisOhneLauf.titel}“ gestartet – ${
           werte.eigenerLauf ? 'der Plan behält seinen eigenen Planlauf' : 'der Plan läuft darin mit'
         }`
-      : 'Eintrag angelegt und Planlauf gestartet';
+      : doc
+        ? 'Planlauf gestartet'
+        : 'Eintrag angelegt und Planlauf gestartet';
     // Führt das Projekt das Gewerk nicht (GewerkFeld), nennt die Meldung es – `data` ist noch der Stand vor dem Speichern
     const unbekannt = gewerkNichtInListe(gewerkeFuerProjekt(data, project.id), laufZiel.gewerk)
       ? ` (Gewerk „${laufZiel.gewerk}“ im Projekt unbekannt)`
