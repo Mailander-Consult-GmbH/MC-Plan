@@ -27,6 +27,7 @@ import {
   PLANUNGSPHASEN,
   hatEigenenPlanlauf,
   istAktuellerLauf,
+  verzeichnisGebuendelt,
   type AppData,
   type ID,
   type PlanDocument,
@@ -454,11 +455,17 @@ const FOLGE_TEXT: Record<Exclude<VerzeichnisFolge, 'unveraendert'>, (n: number) 
     `${n === 1 ? 'hat' : 'haben'} danach keinen Planlauf – starten Sie ihn im Eintrag (Bearbeiten in der Planliste)`,
 };
 
+/** Wie Pläne mit eigenem Planlauf in den Lauf eines gebündelten Verzeichnisses kommen – der Zusatz zu „behaelt-lauf“. */
+const buendelnText = (n: number) =>
+  ` – bündeln ${n === 1 ? 'lässt er' : 'lassen sie'} sich danach am Verzeichnis über „Pläne wieder bündeln …“`;
+
 /**
  * „Planverzeichnis zuordnen …“: gewählte Pläne einem Planverzeichnis
  * unterordnen oder zu Einzelplänen machen (`verzeichnisZuordnen`) – mit
- * denselben Folgen wie im Eintragsdialog. Planverzeichnisse der Auswahl
- * bleiben unverändert.
+ * denselben Folgen wie im Eintragsdialog. Pläne mit eigenem Planlauf behalten
+ * ihn; bei einem gebündelten Verzeichnis, dessen Planlauf nicht schon
+ * abgeschlossen ist, nennt der Dialog den Weg, sie danach zu bündeln.
+ * Planverzeichnisse der Auswahl bleiben unverändert.
  */
 export function VerzeichnisZuordnenDialog({
   project,
@@ -485,6 +492,13 @@ export function VerzeichnisZuordnenDialog({
   const anzahl = (folge: VerzeichnisFolge) => stand.filter((s) => s.folge === folge).length;
   const zuzuordnen = stand.length - anzahl('unveraendert');
   const zielName = verzeichnisse.find((v) => v.id === verzeichnisId);
+  // Der Weg zum Bündeln steht nicht, wenn der aktuelle Lauf des Verzeichnisses abgeschlossen ist: `planeBuendeln`
+  // sucht nur einen laufenden und legte daneben einen zweiten aktuellen Planlauf an – auch der Knopf „Im
+  // Verzeichnis bündeln …“ am Plan fehlt dann. Ändert sich das dort, ist diese Bedingung neu zu bewerten.
+  const buendelnNennen =
+    zielName !== undefined &&
+    verzeichnisGebuendelt(zielName) &&
+    !data.runs.some((r) => r.documentId === zielName.id && istAktuellerLauf(r) && r.status === 'abgeschlossen');
 
   const zuordnen = () => {
     if (verzeichnisId === undefined) {
@@ -557,6 +571,7 @@ export function VerzeichnisZuordnenDialog({
               return n > 0 ? (
                 <li key={folge}>
                   {plaeneText(n)} {FOLGE_TEXT[folge](n)}
+                  {folge === 'behaelt-lauf' && buendelnNennen ? buendelnText(n) : null}
                 </li>
               ) : null;
             })}

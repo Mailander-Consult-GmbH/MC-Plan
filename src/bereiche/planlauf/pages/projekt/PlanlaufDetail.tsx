@@ -1598,7 +1598,7 @@ function NeustartDialog({
 
   const starten = () => {
     if (steps.length === 0 || steps.some((s) => !s.name.trim())) {
-      toast('Bitte jeden Schritt der Workflow benennen.');
+      toast('Bitte jeden Schritt des Workflows benennen.');
       return;
     }
     const name = vorlage?.name ?? 'Individuelle Kette';

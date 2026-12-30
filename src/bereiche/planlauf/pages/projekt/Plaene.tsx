@@ -45,6 +45,7 @@ import {
   ersetztHinweis,
   ersterSchrittOffen,
   gewerkeFuerProjekt,
+  gewerkNichtInListe,
   gewerkWieInListe,
   laufUeberfuehrt,
   lfdNummern,
@@ -594,7 +595,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
                 doc.parentId &&
                 doc.eigenerLauf &&
                 verzeichnisGebuendelt(alle.find((x) => x.id === doc.parentId) ?? {}) ? (
-                  <span className="badge zusatz" title="Aus dem gebündelten Lauf des Verzeichnisses herausgelöst">
+                  <span className="badge zusatz" title="Eigener Planlauf – der Plan läuft nicht im Planlauf des Verzeichnisses mit">
                     eigener Lauf
                   </span>
                 ) : null}
@@ -905,7 +906,8 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
       {dialog ? (
         <PlanDialog
           project={project}
-          doc={dialog.doc}
+          // Der heutige Stand des Eintrags: Aktionen im Dialog („Im Verzeichnis bündeln …“) ändern ihn, während er offen ist
+          doc={data.documents.find((d) => d.id === dialog.doc?.id) ?? dialog.doc}
           onClose={() => setDialog(null)}
           oeffneLauf={oeffneLauf}
         />
@@ -1014,13 +1016,15 @@ function mitlaufHinweis(run: PlanRun | undefined): string {
 
 /**
  * Anlage und Pflege eines Eintrags. Beim Anlegen – und bei Einträgen ohne
- * Planlauf – gehört die Workflow dazu, sodass Eintrag und Planlauf
+ * Planlauf – gehört der Workflow dazu, sodass Eintrag und Planlauf
  * gemeinsam entstehen. Hat der Eintrag einen Lauf, nennt der Dialog dessen
  * Status (läuft, abgeschlossen, abgebrochen) mit „Planlauf öffnen“ und – beim
  * aktuellen eigenen Lauf – „Neuer Index …“ bzw. „Neue Ausgabe …“
  * (NeuerIndexDialog; was im Dialog sonst geändert ist, gilt mit dem neuen
  * Index), beim laufenden dazu „Planlauf abbrechen …“ (AbbruchDialog wie im
- * Planlauf). Ist der Index im Dialog geändert, fragt „Speichern“ erst nach
+ * Planlauf). Läuft das Verzeichnis eines Plans mit eigenem Lauf gebündelt,
+ * steht dort auch „Im Verzeichnis bündeln …“ (BuendelnDialog des
+ * Verzeichnisses). Ist der Index im Dialog geändert, fragt „Speichern“ erst nach
  * (IndexFrage): „Nur berichtigen“ zieht Name und Index des Laufs nach
  * (eintragBerichtigen), „Neuer Index – neuer Planlauf …“ öffnet den
  * NeuerIndexDialog – ebenso nach einem ersatzlosen Abbruch (dann startet ein
@@ -1035,8 +1039,8 @@ function mitlaufHinweis(run: PlanRun | undefined): string {
  * bietet bei einem aktuellen eigenen Planlauf „Neuer Index …“ an – derselbe
  * NeuerIndexDialog wie im Planlauf; er legt nichts doppelt an. Mit „Weiteren
  * Eintrag anlegen“ bleibt der Dialog nach dem Anlegen offen: Planpaket,
- * Planverzeichnis, Gewerk, Planungsphase und Workflow bleiben stehen
- * (`fertig`).
+ * Planverzeichnis, Gewerk, Planungsphase, Eingang Soll und Workflow bleiben
+ * stehen (`fertig`).
  *
  * Steht in der Planliste und im Kopf des Planlaufs („Eintrag bearbeiten …“);
  * dort entfällt „Planlauf öffnen“ für den Lauf, der schon offen ist.
@@ -1210,6 +1214,22 @@ export function PlanDialog({
   const elternLauf =
     doc && laeuftMit && eltern
       ? data.runs.find((r) => r.documentId === eltern.id && r.status === 'laufend')
+      : undefined;
+  /**
+   * Verzeichnis, in dessen laufenden gebündelten Lauf sich dieser Plan mit
+   * eigenem Lauf zurückführen lässt – das Gegenstück zum Herauslösen
+   * (`elternLauf`), über denselben BuendelnDialog wie am Verzeichnis. Nur im
+   * gespeicherten Verzeichnis: Ein eben gewähltes gilt erst nach „Speichern“.
+   */
+  const buendelVerzeichnis =
+    doc?.kind === 'plan' &&
+    eigenerAktiverLauf &&
+    untergeordnet &&
+    eltern &&
+    eltern.id === doc.parentId &&
+    verzeichnisGebuendelt(eltern) &&
+    data.runs.some((r) => r.documentId === eltern.id && r.status === 'laufend')
+      ? eltern
       : undefined;
   /** Lauf des Verzeichnisses, in dem der Plan mitläuft – für „Planlauf öffnen“. */
   const verzeichnisLauf = doc && laeuftMit && eltern ? massgeblicherLauf(data.runs, eltern.id) : undefined;
@@ -1410,7 +1430,7 @@ export function PlanDialog({
     }
 
     if (steps.length === 0 || steps.some((s) => !s.name.trim())) {
-      toast('Bitte jeden Schritt der Workflow benennen.');
+      toast('Bitte jeden Schritt des Workflows benennen.');
       return;
     }
 
@@ -1454,8 +1474,18 @@ export function PlanDialog({
       ? `Planlauf des Verzeichnisses „${verzeichnisOhneLauf.nummer || verzeichnisOhneLauf.titel}“ gestartet – ${
           werte.eigenerLauf ? 'der Plan behält seinen eigenen Planlauf' : 'der Plan läuft darin mit'
         }`
-      : 'Eintrag angelegt und Planlauf gestartet';
-    toast(ohne.anzahl > 0 ? `${gestartet} – ${ohne.anzahl === 1 ? '1 Schritt' : `${ohne.anzahl} Schritte`} noch ohne Person.` : `${gestartet}.`);
+      : doc
+        ? 'Planlauf gestartet'
+        : 'Eintrag angelegt und Planlauf gestartet';
+    // Führt das Projekt das Gewerk nicht (GewerkFeld), nennt die Meldung es – `data` ist noch der Stand vor dem Speichern
+    const unbekannt = gewerkNichtInListe(gewerkeFuerProjekt(data, project.id), laufZiel.gewerk)
+      ? ` (Gewerk „${laufZiel.gewerk}“ im Projekt unbekannt)`
+      : '';
+    toast(
+      ohne.anzahl > 0
+        ? `${gestartet} – ${ohne.anzahl === 1 ? '1 Schritt' : `${ohne.anzahl} Schritte`} noch ohne Person${unbekannt}.`
+        : `${gestartet}.`,
+    );
     fertig(werte.parentId, runId);
   };
 
@@ -1488,6 +1518,16 @@ export function PlanDialog({
                 title="Neuer Planlauf für den geänderten Stand – der bisherige bleibt als Indexstand erhalten"
               >
                 {worte.neu} …
+              </button>
+            ) : null}
+            {buendelVerzeichnis ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={() => setNachtrag('buendeln')}
+                title="Den Plan im Planlauf des Verzeichnisses mitlaufen lassen – sein eigener Planlauf endet"
+              >
+                Im Verzeichnis bündeln …
               </button>
             ) : null}
             {/* Derselbe Abbruchdialog wie im Planlauf (ersatzlos oder mit neuem Index) */}
@@ -1835,8 +1875,14 @@ export function PlanDialog({
         />
       ) : null}
 
-      {nachtrag === 'buendeln' && doc ? (
+      {nachtrag === 'buendeln' && doc?.kind === 'verzeichnis' ? (
         <BuendelnDialog verzeichnis={doc} onClose={() => setNachtrag(null)} onGebuendelt={() => schliessen()} />
+      ) : null}
+
+      {/* Aus dem Dialog eines Plans: Er bleibt danach offen wie nach „Planlauf abbrechen …“ – der Hinweis oben nennt
+          den neuen Stand, und was im Dialog geändert ist, lässt sich weiter speichern */}
+      {nachtrag === 'buendeln' && doc && buendelVerzeichnis ? (
+        <BuendelnDialog verzeichnis={buendelVerzeichnis} vorgewaehlt={doc.id} onClose={() => setNachtrag(null)} />
       ) : null}
 
       {nachtrag === 'aufteilen' && doc && buendelLauf ? (

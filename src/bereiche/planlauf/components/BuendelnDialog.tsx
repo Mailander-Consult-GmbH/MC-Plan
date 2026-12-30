@@ -1,12 +1,14 @@
 /**
  * Führt Pläne mit eigenem Lauf wieder im gebündelten Lauf ihres Verzeichnisses
  * zusammen – die Umkehrung von „Herauslösen“ bzw. „Alle Pläne einzeln
- * weiterführen“. Welche Pläne zurückkehren, wird je Plan angekreuzt.
+ * weiterführen“. Welche Pläne zurückkehren, wird je Plan angekreuzt; aus dem
+ * Dialog eines Plans geöffnet („Im Verzeichnis bündeln …“), ist dieser schon
+ * angekreuzt.
  */
 import { useState } from 'react';
 import { aktuelleSchritte, aktuellerSchritt } from '../domain/engine';
 import { laufFortschritt } from '../domain/uebersicht';
-import { INDEX_LABEL, istAktuellerLauf, type PlanDocument, type PlanRun } from '../domain/types';
+import { INDEX_LABEL, istAktuellerLauf, type ID, type PlanDocument, type PlanRun } from '../domain/types';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { Callout, Field, Modal, Select } from '../../../shared/ui';
@@ -25,10 +27,13 @@ export function planeMitEigenemLauf(
 
 export function BuendelnDialog({
   verzeichnis,
+  vorgewaehlt,
   onClose,
   onGebuendelt,
 }: {
   verzeichnis: PlanDocument;
+  /** Plan, aus dessen Dialog das Bündeln geöffnet wurde – er ist schon angekreuzt. */
+  vorgewaehlt?: ID;
   onClose: () => void;
   /** Nach dem Bündeln – etwa um den Verzeichnislauf zu öffnen. */
   onGebuendelt?: (runId: string) => void;
@@ -37,7 +42,7 @@ export function BuendelnDialog({
   const toast = useToast();
   const kandidaten = planeMitEigenemLauf(data.documents, data.runs, verzeichnis.id);
   const verzeichnisLauf = data.runs.find((r) => r.documentId === verzeichnis.id && r.status === 'laufend');
-  const [gewaehlt, setGewaehlt] = useState<string[]>([]);
+  const [gewaehlt, setGewaehlt] = useState<string[]>(vorgewaehlt ? [vorgewaehlt] : []);
   const [quelle, setQuelle] = useState<string>('');
 
   const auswahl = kandidaten.filter((k) => gewaehlt.includes(k.plan.id));

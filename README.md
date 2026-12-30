@@ -646,13 +646,15 @@ zusammengeführt wird nichts.
 
 Ein Gewerk, das das Projekt nicht führt – weder in der Gewerkeliste noch an einer seiner Funktionen,
 etwa „Oberleitung“ statt „OLA“ –, lässt sich weiter eintragen, das Feld *Gewerk* **weist aber darauf
-hin**: „Das Projekt kennt kein Gewerk „…“ – vorhanden: …“ mit den Gewerken des Projekts, im Dialog
-eines Eintrags und in der Sammelaktion *Gewerk/Planungsphase …* dazu die Folge „Für ein neues Gewerk
-gibt es noch keine Funktionen: Schritte bleiben ohne Person, soweit keine übergreifende Funktion
-besetzt ist.“ (im Planpaket ohne diesen Satz – sein Gewerk ordnet nur). Der Hinweis sperrt nichts
-und schlägt kein Gewerk vor. Beim Tippen erscheint er erst, wenn die Eingabe kurz ruht – so blitzt
-er nicht bei jedem von Hand getippten Gewerk auf –, ein vorhandener Wert zeigt ihn sofort, auch beim
-Öffnen eines Eintrags; er bleibt, bis das Feld ein Gewerk des Projekts nennt oder leer ist
+hin**: „Dieses Gewerk führt das Projekt nicht – für ein neues Gewerk gibt es noch keine Funktionen,
+Schritte bleiben ohne Person, soweit keine übergreifende Funktion besetzt ist. Vorhanden: …“ mit den
+Gewerken des Projekts – höchstens zwölf, dann „… und 5 weitere“ (im Planpaket ohne die Folge für die
+Schritte – sein Gewerk ordnet nur). Der Hinweis sperrt nichts und schlägt kein Gewerk vor. Er
+erscheint schon beim Tippen, sobald die Eingabe kein Anfang eines Gewerks des Projekts mehr ist
+(„Obe“ in einem Projekt mit OB und OLA) – er steht also, bevor man anlegt, und sein Text ändert sich
+beim Weitertippen nicht; nur solange sie einer ist („K“ auf dem Weg zu „KIB“, „PT“), wartet er, bis
+sie eine Sekunde ruht. Ein vorhandener Wert zeigt ihn sofort, auch beim Öffnen eines Eintrags; er
+bleibt, bis das Feld ein Gewerk des Projekts nennt oder leer ist
 (`components/GewerkFeld.tsx`, `gewerkNichtInListe` in `domain/engine.ts`). Im Dialog eines Eintrags
 steht unter dem Feld „Aus der Auswahl – ein neues Gewerk braucht eigene Funktionen“. Der
 Excel-Import der Planliste nennt ein unbekanntes Gewerk wie bisher je Zeile („Gewerk „…“ im Projekt
@@ -683,7 +685,10 @@ Workflow** öffnet sich derselbe Workflow-Editor wie unter *Workflows*, um die S
 diesen Lauf anzupassen (Kennzeichen *Individuell angepasst*, zurück über *Auf Workflow
 zurücksetzen*); der Workflow selbst bleibt unverändert. Fände der neue Lauf für Schritte keine
 Person, nennt die Kurzmeldung ihre Zahl („… – 5 Schritte noch ohne Person.“; Schritte des
-Planlaufmanagements zählen nicht, sie übernimmt die angemeldete Person). Ein Planverzeichnis, das beim Anlegen eines Plans über
+Planlaufmanagements zählen nicht, sie übernimmt die angemeldete Person) und ein Gewerk, das das
+Projekt nicht führt („… noch ohne Person (Gewerk „…“ im Projekt unbekannt).“). Hat ein vorhandener
+Eintrag keinen Planlauf – etwa nach **Lauf löschen** –, startet ihn sein Dialog mit **Planlauf
+starten** („Planlauf gestartet.“). Ein Planverzeichnis, das beim Anlegen eines Plans über
 *+ Neues Planverzeichnis anlegen …* entsteht, fragt Codierung und Titel ab – mit denselben Hinweisen
 unter der Codierung wie der Eintragsdialog („Codierung bereits vorhanden – …“; er sperrt das Anlegen
 nicht, *Neuer Index …* bietet nur der Eintragsdialog an; trägt schon ein Planverzeichnis die Codierung, bietet der Hinweis **Vorhandenes
@@ -705,8 +710,9 @@ wurde am … ersatzlos abgebrochen …“ samt Grund; beim Plan, der im Verzeich
 dem Stand des Verzeichnislaufs („Dieser Plan lief im Planlauf des Verzeichnisses mit.“, sobald der
 nicht mehr läuft) – und bietet **Planlauf öffnen**, beim aktuellen eigenen Lauf zudem **Neuer
 Index …** bzw. **Neue Ausgabe …**, solange er läuft auch **Planlauf abbrechen …** (derselbe Dialog
-wie im Planlauf). Ab dem zweiten Planlauf eines Eintrags listet der Dialog unter
-*Indexstände* alle seine Planläufe. Umgekehrt öffnet **Eintrag bearbeiten …** im Kopf des
+wie im Planlauf), und bei einem Plan, dessen Verzeichnis gebündelt läuft, **Im Verzeichnis
+bündeln …** (siehe *Planverzeichnisse: gebündelt oder Pläne einzeln*). Ab dem zweiten Planlauf eines
+Eintrags listet der Dialog unter *Indexstände* alle seine Planläufe. Umgekehrt öffnet **Eintrag bearbeiten …** im Kopf des
 Planlaufs denselben Dialog.
 
 Die Feldbezeichnungen richten sich nach der Art: **Plancodierung** beim Plan, **Name Planpaket**
@@ -759,8 +765,10 @@ Pläne folgen dem Paket ihres Verzeichnisses), **Neues Planpaket aus Auswahl …
 * **Planverzeichnis zuordnen …** ordnet die gewählten Pläne einem Planverzeichnis unter oder macht
   sie mit „– Einzelpläne (ohne Planverzeichnis) –“ zu Einzelplänen – wie das Feld im Dialog eines
   Plans. Der Dialog sagt vorher, was das für die Planläufe heißt: Ein Plan mit eigenem Planlauf
-  behält ihn, die übrigen laufen im Planlauf eines gebündelten Verzeichnisses mit (sobald er
-  startet); wer danach keinen Planlauf hat – als Einzelplan oder in einem Verzeichnis mit Plänen
+  behält ihn – bei einem gebündelten Verzeichnis, dessen Planlauf nicht schon abgeschlossen ist, mit
+  dem Weg, ihn danach zu bündeln („… bündeln lassen sie sich danach am Verzeichnis über „Pläne wieder
+  bündeln …““); in der Liste trägt er das Kennzeichen *eigener Lauf* –, die übrigen laufen im
+  Planlauf eines gebündelten Verzeichnisses mit (sobald er startet); wer danach keinen Planlauf hat – als Einzelplan oder in einem Verzeichnis mit Plänen
   einzeln –, startet ihn im Eintrag. Planverzeichnisse der Auswahl bleiben unverändert.
 * **Eingang Soll …** setzt für die gewählten Einträge ein Datum oder verschiebt ihr Eingang Soll um
   Arbeitstage (gezählt mit den freien Tagen des Projekts; positiv später, negativ früher). Es
@@ -817,7 +825,10 @@ solange weder das Verzeichnis noch seine Pläne einen Lauf haben. Danach geht es
   Verzeichnislauf zurück, nicht angekreuzte behalten ihren eigenen. Läuft das Verzeichnis noch,
   übernehmen sie dessen Stand; ein Plan, der schon weiter war, fällt dabei zurück (der Dialog weist
   darauf hin). Ist das Verzeichnis aufgeteilt, entsteht ein neuer Verzeichnislauf mit dem Stand
-  eines der angekreuzten Pläne – vorgeschlagen ist der am wenigsten weit gediehene.
+  eines der angekreuzten Pläne – vorgeschlagen ist der am wenigsten weit gediehene. Denselben Dialog
+  öffnet **Im Verzeichnis bündeln …** im Dialog eines Plans mit eigenem Lauf, solange sein
+  Verzeichnis gebündelt läuft – der Plan ist dann schon angekreuzt, und sein Dialog bleibt danach mit
+  allem, was darin geändert ist, offen.
 
 Beim Herauslösen und Aufteilen übernimmt der Plan den Stand des Verzeichnislaufs: erledigte
 Schritte bleiben erledigt, Start und Termine laufen weiter. Für das **Eingang Soll** gilt
