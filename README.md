@@ -612,6 +612,20 @@ nur in der Schreibweise von der Gewerkeliste unterscheiden, erhalten die der Lis
 eine zweite Funktion gleicher Bezeichnung und gleichen Gewerks, bleibt die Funktion, wie sie ist –
 zusammengeführt wird nichts.
 
+Ein Gewerk, das das Projekt nicht führt – weder in der Gewerkeliste noch an einer seiner Funktionen,
+etwa „Oberleitung“ statt „OLA“ –, lässt sich weiter eintragen, das Feld *Gewerk* **weist aber darauf
+hin**: „Das Projekt kennt kein Gewerk „…“ – vorhanden: …“ mit den Gewerken des Projekts, im Dialog
+eines Eintrags und in der Sammelaktion *Gewerk/Planungsphase …* dazu die Folge „Für ein neues Gewerk
+gibt es noch keine Funktionen: Schritte bleiben ohne Person, soweit keine übergreifende Funktion
+besetzt ist.“ (im Planpaket ohne diesen Satz – sein Gewerk ordnet nur). Der Hinweis sperrt nichts
+und schlägt kein Gewerk vor. Beim Tippen erscheint er erst, wenn die Eingabe kurz ruht – so blitzt
+er nicht bei jedem von Hand getippten Gewerk auf –, ein vorhandener Wert zeigt ihn sofort, auch beim
+Öffnen eines Eintrags; er bleibt, bis das Feld ein Gewerk des Projekts nennt oder leer ist
+(`components/GewerkFeld.tsx`, `gewerkNichtInListe` in `domain/engine.ts`). Im Dialog eines Eintrags
+steht unter dem Feld „Aus der Auswahl – ein neues Gewerk braucht eigene Funktionen“. Der
+Excel-Import der Planliste nennt ein unbekanntes Gewerk wie bisher je Zeile („Gewerk „…“ im Projekt
+unbekannt“).
+
 Pläne lassen sich einem **Planpaket oder Planverzeichnis unterordnen**. Wie die Pläne eines
 **Planverzeichnisses** laufen, legt das Verzeichnis fest (siehe nächster Abschnitt). In der
 Planliste stehen die Pläne eingerückt unter ihrem Verzeichnis und lassen sich am Pfeil zwischen
@@ -678,10 +692,11 @@ Rücksicht auf Groß- und Kleinschreibung), warnt der Dialog „Codierung bereit
 anlegen“ bzw. „Neue Ausgabe anlegen“ und bietet **Neuer Index …** bzw. **Neue Ausgabe …** – derselbe Dialog wie im Planlauf,
 vorbelegt mit Index und Eingang Soll aus dem Dialog; so entsteht kein zweiter Eintrag. Mit dem
 Haken **Weiteren Eintrag anlegen** im Fuß bleibt der Dialog nach dem Anlegen offen: Planpaket,
-Planverzeichnis, Gewerk, Planungsphase und Workflow bleiben stehen, Codierung, Titel, Index, Eingang
-Soll und Bemerkung werden geleert, und der Cursor steht wieder in der Plancodierung. Ein aus der
-Auswahl angelegtes Planverzeichnis, das noch kein Eintrag nutzt (etwa nach *Neuer Index …*), bleibt
-dabei gewählt und entfällt erst beim Schließen.
+Planverzeichnis, Gewerk, Planungsphase, Eingang Soll und Workflow bleiben stehen (die Pläne einer
+Lieferung haben dasselbe Eingang Soll – wer ein anderes braucht, überschreibt es), Codierung, Titel,
+Index, Datum der Ausgabe und Bemerkung werden geleert, und der Cursor steht wieder in der
+Plancodierung. Ein aus der Auswahl angelegtes Planverzeichnis, das noch kein Eintrag nutzt (etwa
+nach *Neuer Index …*), bleibt dabei gewählt und entfällt erst beim Schließen.
 
 **Doppelte Codierungen:** Die Planliste meldet eine Codierung, die mehrere Pläne bzw.
 Planverzeichnisse tragen („Codierung mehrfach vergeben – auch „…“.“; verglichen wird ohne Groß- und
@@ -3213,6 +3228,8 @@ src/
       components/    Fachliche Bausteine (common.tsx, WorkflowEditor, WorkflowDruck (Dialog
                      „Workflow drucken“), AblaufVorschau, EmailDialog,
                      PlanlaufListe, PaketDialog,
+                     GewerkFeld (Feld „Gewerk“ der Planliste mit dem Hinweis auf ein im Projekt
+                     unbekanntes Gewerk – Eintragsdialog, Paketdialog, „Gewerk/Planungsphase …“),
                      BuendelnDialog, SicherungEinspielen, Abgleich,
                      Hinweisleisten, Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
                      SchrittStatus (Erledigt-Haken mit Antwort und Tag, Dialog „Schritt erledigen“),
