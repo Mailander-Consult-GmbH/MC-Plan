@@ -765,10 +765,10 @@ Pläne folgen dem Paket ihres Verzeichnisses), **Neues Planpaket aus Auswahl …
 * **Planverzeichnis zuordnen …** ordnet die gewählten Pläne einem Planverzeichnis unter oder macht
   sie mit „– Einzelpläne (ohne Planverzeichnis) –“ zu Einzelplänen – wie das Feld im Dialog eines
   Plans. Der Dialog sagt vorher, was das für die Planläufe heißt: Ein Plan mit eigenem Planlauf
-  behält ihn – bei einem gebündelten Verzeichnis mit dem Weg, ihn danach zu bündeln („… bündeln
-  lassen sie sich danach am Verzeichnis über „Pläne wieder bündeln …““); in der Liste trägt er das
-  Kennzeichen *eigener Lauf* –, die übrigen laufen im Planlauf eines gebündelten Verzeichnisses mit
-  (sobald er startet); wer danach keinen Planlauf hat – als Einzelplan oder in einem Verzeichnis mit Plänen
+  behält ihn – bei einem gebündelten Verzeichnis, dessen Planlauf nicht schon abgeschlossen ist, mit
+  dem Weg, ihn danach zu bündeln („… bündeln lassen sie sich danach am Verzeichnis über „Pläne wieder
+  bündeln …““); in der Liste trägt er das Kennzeichen *eigener Lauf* –, die übrigen laufen im
+  Planlauf eines gebündelten Verzeichnisses mit (sobald er startet); wer danach keinen Planlauf hat – als Einzelplan oder in einem Verzeichnis mit Plänen
   einzeln –, startet ihn im Eintrag. Planverzeichnisse der Auswahl bleiben unverändert.
 * **Eingang Soll …** setzt für die gewählten Einträge ein Datum oder verschiebt ihr Eingang Soll um
   Arbeitstage (gezählt mit den freien Tagen des Projekts; positiv später, negativ früher). Es
