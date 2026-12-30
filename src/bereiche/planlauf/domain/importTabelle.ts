@@ -1,0 +1,133 @@
+/**
+ * Blatt und Kopfzeile der Excel-Importe (Planliste, Funktionen) – was beide
+ * Dialoge gleich brauchen, als reine Funktionen:
+ *
+ * - welche Blätter einer Mappe zur Wahl stehen (`blaetterMitListe`) und welches
+ *   vorgewählt ist (`blattVorwahl`: das erste, auf dem die Kopfzeile mit einem
+ *   Pflichtfeld erkannt wird und darunter Zeilen stehen – ein Deckblatt vor der
+ *   Liste wird so übersprungen),
+ * - die gelesene Tabelle eines Blatts mit der Stelle ihrer Kopfzeile
+ *   (`importTabelle`, über `kopfzeileFinden` mit den Pflichtfeldern des
+ *   Imports) und die Sätze, mit denen Zeile der Überschriften und Meldung das
+ *   Blatt nennen (`desBlatts`, `meldungsSchluss`, `keineDatenzeilenText`),
+ * - was sich das Projekt von einer Zuordnung von Hand merkt, wenn der Import
+ *   übernommen wird (`spaltenMerken`).
+ */
+import {
+  kopfzeileFinden,
+  spaltenZuordnen,
+  ueberschriftSchluessel,
+  type GeleseneTabelle,
+  type GemerkteSpalten,
+} from '../../../shared/xlsxLesen';
+
+/** Die gelesene Tabelle eines Imports: alle Zeilen eines Blatts, ihre Nummern in der Datei und die Stelle der Kopfzeile. */
+export interface ImportTabelle {
+  zeilen: string[][];
+  nummern?: number[];
+  kopfIndex: number;
+  /** Name des Blatts – nur, wenn die Mappe mehrere Blätter zur Wahl stellt; sonst leer (ein Blatt, CSV). */
+  blatt: string;
+  /** Die übrigen Blätter, die zur Wahl stehen. */
+  andereBlaetter: string[];
+}
+
+/**
+ * Blätter einer Mappe, die eine Liste enthalten können: mehr als eine Zeile
+ * (Überschriften und mindestens eine weitere). Leere Blätter und solche mit
+ * einer einzigen Zeile stehen nicht zur Wahl.
+ */
+export function blaetterMitListe(tabellen: readonly GeleseneTabelle[]): GeleseneTabelle[] {
+  return tabellen.filter((t) => t.zeilen.length > 1);
+}
+
+/**
+ * Das vorgewählte Blatt: das erste, auf dem die Kopfzeile ein Pflichtfeld
+ * nennt und darunter Zeilen stehen. Findet sich keines, das erste – wie vor
+ * der Blattwahl; die Meldung des Imports nennt dann die übrigen Blätter.
+ */
+export function blattVorwahl(
+  blaetter: readonly GeleseneTabelle[],
+  felder: Record<string, string[]>,
+  gemerkt: GemerkteSpalten,
+  pflicht: readonly string[],
+): number {
+  const index = blaetter.findIndex((t) => {
+    const kopfIndex = kopfzeileFinden(t.zeilen, felder, gemerkt, pflicht);
+    const zuordnung = spaltenZuordnen(t.zeilen[kopfIndex] ?? [], felder, gemerkt);
+    return t.zeilen.length > kopfIndex + 1 && pflicht.some((feld) => zuordnung[feld] !== undefined);
+  });
+  return Math.max(index, 0);
+}
+
+/** Die Tabelle eines Blatts mit der Stelle ihrer Kopfzeile (`kopfzeileFinden` mit den Pflichtfeldern des Imports). */
+export function importTabelle(
+  blaetter: readonly GeleseneTabelle[],
+  index: number,
+  felder: Record<string, string[]>,
+  gemerkt: GemerkteSpalten,
+  pflicht: readonly string[],
+): ImportTabelle {
+  const blatt = blaetter[index];
+  return {
+    zeilen: blatt.zeilen,
+    nummern: blatt.zeilenNummern,
+    kopfIndex: kopfzeileFinden(blatt.zeilen, felder, gemerkt, pflicht),
+    blatt: blaetter.length > 1 ? blatt.name : '',
+    andereBlaetter: blaetter.filter((_, i) => i !== index).map((b) => b.name),
+  };
+}
+
+/** Nummer einer Zeile der Tabelle in der Datei. */
+export const zeilenNummer = (t: ImportTabelle, i: number) => t.nummern?.[i] ?? i + 1;
+
+/** „ des Blatts „Planliste““ hinter „Überschriften aus Zeile …“ – leer, wenn die Mappe nur ein Blatt zur Wahl stellt. */
+export const desBlatts = (t: ImportTabelle) => (t.blatt ? ` des Blatts „${t.blatt}“` : '');
+
+/**
+ * Schluss der Meldung, wenn die Kopfzeile kein Pflichtfeld nennt: wie es
+ * weitergeht. Bei mehreren Blättern zuerst das Feld „Tabellenblatt“ – die
+ * Liste steht dann oft auf einem der anderen (höchstens drei beim Namen
+ * genannt) –, sonst „Spalten zuordnen …“.
+ */
+export function meldungsSchluss(t: ImportTabelle): string {
+  if (!t.blatt) return ' – ordnen Sie die Spalten über „Spalten zuordnen …“ zu.';
+  const namen = t.andereBlaetter.slice(0, 3).map((name) => `„${name}“`).join(', ');
+  return `. Steht die Liste auf einem anderen Blatt (${namen}${
+    t.andereBlaetter.length > 3 ? ' …' : ''
+  }), wählen Sie es unter „Tabellenblatt“ – sonst ordnen Sie die Spalten über „Spalten zuordnen …“ zu.`;
+}
+
+/** Meldung, wenn die Kopfzeile die letzte Zeile der Tabelle ist. */
+export function keineDatenzeilenText(t: ImportTabelle): string {
+  const nummer = zeilenNummer(t, t.kopfIndex);
+  return t.blatt
+    ? `Auf dem Blatt „${t.blatt}“ stehen unter den Spaltenüberschriften (Zeile ${nummer}) keine Datenzeilen.`
+    : `Unter den Spaltenüberschriften (Zeile ${nummer}) stehen keine Datenzeilen.`;
+}
+
+/**
+ * Was sich das Projekt merkt, wenn ein Import übernommen wird – erst dann, ein
+ * abgebrochener Import hinterlässt nichts: die Zuordnung von Hand des Dialogs
+ * (`dialog`) für die Überschriften der übernommenen Kopfzeile (`kopf`). Was
+ * das Projekt schon führte (`bisher`), bleibt, soweit der Dialog es nicht
+ * aufgehoben hat. Was im Dialog für eine andere Zeile, ein anderes Blatt oder
+ * eine andere Datei zugeordnet wurde, gehört nicht zu dem, was übernommen
+ * wird, und wird nicht gemerkt. Liefert `null`, wenn sich nichts ändert.
+ */
+export function spaltenMerken(
+  bisher: GemerkteSpalten,
+  dialog: GemerkteSpalten,
+  kopf: readonly string[],
+): GemerkteSpalten | null {
+  const inKopfzeile = new Set(kopf.map(ueberschriftSchluessel).filter(Boolean));
+  const neu: GemerkteSpalten = {};
+  for (const [schluessel, feld] of Object.entries(dialog)) {
+    if (inKopfzeile.has(schluessel)) neu[schluessel] = feld;
+    else if (Object.hasOwn(bisher, schluessel)) neu[schluessel] = bisher[schluessel];
+  }
+  const unveraendert =
+    Object.keys(neu).length === Object.keys(bisher).length &&
+    Object.entries(neu).every(([schluessel, feld]) => Object.hasOwn(bisher, schluessel) && bisher[schluessel] === feld);
+  return unveraendert ? null : neu;
+}

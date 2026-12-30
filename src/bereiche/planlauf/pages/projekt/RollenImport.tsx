@@ -32,9 +32,14 @@
  * Vorschau sagt es, wo die Bezeichnung im Projekt auch je Gewerk vorkommt oder
  * neu ist (etwa „Planprüfer“ ohne Gewerk): Dann ist es oft ein Versehen.
  *
- * Spalten wie im Planlisten-Import: Die Überschriften dürfen unter Titelzeilen
- * stehen (`kopfzeileFinden`), nicht erkannte nennt die Vorschau, „Spalten
- * zuordnen …“ ordnet sie von Hand zu (gemerkt je Projekt,
+ * Blatt und Spalten wie im Planlisten-Import (`domain/importTabelle.ts`): Die
+ * Liste darf auf einem späteren Blatt stehen – vorgewählt ist das erste, auf
+ * dem die Kopfzeile „Name“ nennt und darunter Zeilen stehen, bei mehreren
+ * Blättern mit mehr als einer Zeile steht das Feld „Tabellenblatt“. Die
+ * Überschriften dürfen unter Titelzeilen oder einem Kopfblock stehen
+ * (`kopfzeileFinden` mit dem Pflichtfeld „Name“), nicht erkannte nennt die
+ * Vorschau, „Spalten zuordnen …“ ordnet sie von Hand zu – gemerkt je Projekt
+ * erst mit dem Übernehmen des Imports (`spaltenMerken`,
  * `Project.importSpalten.funktionen`). Die Anschrift darf statt in Straße,
  * Nr., PLZ und Ort auch ganz in einer Spalte „Anschrift“ stehen.
  */
@@ -57,12 +62,23 @@ import {
 import { aehnlicheFunktionen, funktionErkennen } from '../../domain/funktionErkennen';
 import { inSchrittenGenannt } from '../../components/FunktionsListe';
 import {
-  kopfzeileFinden,
   nichtZugeordnet,
   spaltenZuordnen,
   tabelleLesen,
+  type GeleseneTabelle,
   type GemerkteSpalten,
 } from '../../../../shared/xlsxLesen';
+import {
+  blaetterMitListe,
+  blattVorwahl,
+  desBlatts,
+  importTabelle,
+  keineDatenzeilenText,
+  meldungsSchluss,
+  spaltenMerken,
+  zeilenNummer,
+  type ImportTabelle as Tabelle,
+} from '../../domain/importTabelle';
 import {
   ROLLEN_KOPFZEILE as KOPFZEILE,
   ROLLEN_SPALTEN,
@@ -75,7 +91,7 @@ import { useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
 import { Callout, Modal, alsKnopf } from '../../../../shared/ui';
 import { Icon } from '../../../../shared/icons';
-import { SpaltenZuordnen } from '../../components/SpaltenZuordnen';
+import { BlattAuswahl, SpaltenZuordnen } from '../../components/SpaltenZuordnen';
 import { FunktionsAuswahl, type FunktionsWahl } from '../../components/FunktionsAuswahl';
 
 /**
@@ -98,12 +114,8 @@ const FELD_NAMEN: Record<string, string> = {
   anschrift: 'Anschrift (ganz)',
 };
 
-/** Die gelesene Tabelle: alle Zeilen, ihre Nummern in der Datei und die Stelle der Kopfzeile. */
-interface Tabelle {
-  zeilen: string[][];
-  nummern?: number[];
-  kopfIndex: number;
-}
+/** Dieses Feld braucht die Kopfzeile – daran erkennt der Import Blatt und Kopfzeile der Liste. */
+const PFLICHT = ['nachname'];
 
 /** Setzt die Anschrift aus Straße, Hausnummer, PLZ und Ort zusammen. */
 function anschriftBauen(strasse: string, nr: string, plz: string, ort: string): string {
@@ -250,8 +262,15 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   const [roh, setRoh] = useState<{ zeilen: string[][]; spalten: Record<string, number> } | null>(null);
   /** Je Zeile der Vorschau (Index): Kennung der gewählten Funktion bzw. OHNE_FUNKTION; fehlt = wie erkannt. */
   const [wahl, setWahl] = useState<Record<number, string>>({});
+  /** Blätter der Datei, die eine Liste enthalten können – bei mehreren steht das Feld „Tabellenblatt“. */
+  const [blaetter, setBlaetter] = useState<GeleseneTabelle[]>([]);
+  const [blattIndex, setBlattIndex] = useState(0);
   const [tabelle, setTabelle] = useState<Tabelle | null>(null);
-  /** Von Hand zugeordnete Spalten des Projekts – hier geführt, damit eine neue Zuordnung sofort gilt. */
+  /**
+   * Von Hand zugeordnete Spalten: die des Projekts samt dem, was „Spalten zuordnen“ in diesem Dialog geändert
+   * hat. Das Projekt merkt sie sich erst mit dem Übernehmen (`spaltenMerken`) – ein abgebrochener Import
+   * hinterlässt nichts.
+   */
   const [gemerkt, setGemerkt] = useState<GemerkteSpalten>(() => project.importSpalten?.funktionen ?? {});
   const [zuordnen, setZuordnen] = useState(false);
 
@@ -273,29 +292,34 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     setFehler('');
     setRoh(null);
     setTabelle(null);
+    setBlaetter([]);
+    setBlattIndex(0);
     setWahl({});
     setDatei(f.name);
     try {
-      const tabellen = await tabelleLesen(f);
-      const gelesen = tabellen.find((t) => t.zeilen.length > 1) ?? tabellen[0];
-      if (!gelesen || gelesen.zeilen.length < 2) {
+      const mitListe = blaetterMitListe(await tabelleLesen(f));
+      if (mitListe.length === 0) {
         setFehler('Die Datei enthält keine Datenzeilen.');
         return;
       }
-      const t: Tabelle = {
-        zeilen: gelesen.zeilen,
-        nummern: gelesen.zeilenNummern,
-        kopfIndex: kopfzeileFinden(gelesen.zeilen, SPALTEN, gemerkt),
-      };
-      setTabelle(t);
-      auswerten(t, gemerkt);
+      setBlaetter(mitListe);
+      // Vorgewählt ist das erste Blatt mit erkannter Kopfzeile – ein Deckblatt vor der Liste wird übersprungen
+      blattLesen(mitListe, blattVorwahl(mitListe, SPALTEN, gemerkt, PFLICHT));
     } catch (e) {
       setFehler(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
     }
   };
 
-  /** Nummer einer Zeile der Tabelle in der Datei. */
-  const zeilenNummer = (t: Tabelle, i: number) => t.nummern?.[i] ?? i + 1;
+  /**
+   * Liest ein Blatt der Datei – nach dem Lesen der Datei und nach der Wahl unter „Tabellenblatt“: Die
+   * Kopfzeile wird neu gesucht, Vorschau und Wahl je Zeile beginnen wie bei einer neuen Datei.
+   */
+  const blattLesen = (alle: GeleseneTabelle[], index: number) => {
+    setBlattIndex(index);
+    const t = importTabelle(alle, index, SPALTEN, gemerkt, PFLICHT);
+    setTabelle(t);
+    auswerten(t, gemerkt);
+  };
 
   /** Datenzeilen und Spalten aus der gelesenen Tabelle – nach dem Lesen und nach „Spalten zuordnen“. */
   const auswerten = (t: Tabelle, zuordnung: GemerkteSpalten) => {
@@ -307,14 +331,16 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     const spalten = spaltenZuordnen(kopf, SPALTEN, zuordnung);
     if (spalten.nachname === undefined) {
       setFehler(
-        `Die Spalte „Name“ wurde nicht gefunden. Gelesene Überschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}): ${
+        `${
+          t.blatt ? `Auf dem Blatt „${t.blatt}“ wurde die Spalte „Name“ nicht gefunden.` : 'Die Spalte „Name“ wurde nicht gefunden.'
+        } Gelesene Überschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}): ${
           kopf.filter((k) => k.trim()).join(', ') || '(keine)'
-        } – ordnen Sie die Spalten über „Spalten zuordnen …“ zu.`,
+        }${meldungsSchluss(t)}`,
       );
       return;
     }
     if (zeilen.length === 0) {
-      setFehler(`Unter den Spaltenüberschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}) stehen keine Datenzeilen.`);
+      setFehler(keineDatenzeilenText(t));
       return;
     }
     setRoh({ zeilen, spalten });
@@ -552,6 +578,14 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   const vorschau = roh ? berechnen(roh.zeilen, roh.spalten) : [];
 
   const uebernehmen = () => {
+    // Die Zuordnung von Hand merkt sich das Projekt erst jetzt, und nur für die Kopfzeile, die übernommen wird
+    const merken = spaltenMerken(project.importSpalten?.funktionen ?? {}, gemerkt, kopfDerTabelle);
+    if (merken) {
+      updateProject(project.id, {
+        importSpalten: { ...project.importSpalten, funktionen: Object.keys(merken).length > 0 ? merken : undefined },
+      });
+    }
+
     // 1. Fehlende Gewerke anlegen
     const gewerkeNeu = [...new Set(vorschau.filter((z) => z.neuesGewerk).map((z) => z.gewerk!))];
     gewerkeNeu.forEach((g) => addGewerk(g));
@@ -686,18 +720,13 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   // Spalten der gelesenen Kopfzeile, die kein Feld treffen – die Vorschau nennt sie
   const kopfDerTabelle = tabelle ? (tabelle.zeilen[tabelle.kopfIndex] ?? []) : [];
   const nichtErkannt = tabelle ? nichtZugeordnet(kopfDerTabelle, spaltenZuordnen(kopfDerTabelle, SPALTEN, gemerkt)) : [];
-  /** „Spalten zuordnen“ übernommen: merken (je Projekt) und die Vorschau neu bilden. */
+  /**
+   * „Spalten zuordnen“ übernommen: Die Zuordnung gilt in diesem Dialog sofort, die Vorschau entsteht neu.
+   * Das Projekt merkt sie sich erst, wenn der Import übernommen wird (siehe `uebernehmen`).
+   */
   const zuordnungUebernehmen = (ergebnis: { kopfIndex: number; gemerkt: GemerkteSpalten }) => {
     setZuordnen(false);
-    if (JSON.stringify(ergebnis.gemerkt) !== JSON.stringify(gemerkt)) {
-      setGemerkt(ergebnis.gemerkt);
-      updateProject(project.id, {
-        importSpalten: {
-          ...project.importSpalten,
-          funktionen: Object.keys(ergebnis.gemerkt).length > 0 ? ergebnis.gemerkt : undefined,
-        },
-      });
-    }
+    setGemerkt(ergebnis.gemerkt);
     if (tabelle) {
       const t = { ...tabelle, kopfIndex: ergebnis.kopfIndex };
       setTabelle(t);
@@ -792,6 +821,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           />
         </div>
 
+        <BlattAuswahl blaetter={blaetter} index={blattIndex} onWahl={(index) => blattLesen(blaetter, index)} />
+
         {fehler ? (
           <Callout ton="error" icon="!">
             {fehler}
@@ -802,6 +833,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           <div className="row-between wrap" style={{ gap: 10 }}>
             <span className="small muted min-w-0">
               Überschriften aus Zeile {zeilenNummer(tabelle, tabelle.kopfIndex)}
+              {desBlatts(tabelle)}
               {nichtErkannt.length > 0 ? (
                 <>
                   {' '}
@@ -821,10 +853,11 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
             zeilen={tabelle.zeilen}
             zeilenNummern={tabelle.nummern}
             kopfIndex={tabelle.kopfIndex}
+            blatt={tabelle.blatt}
             felder={SPALTEN}
             feldNamen={FELD_NAMEN}
             gemerkt={gemerkt}
-            pflicht={{ felder: ['nachname'], text: 'Ordnen Sie „Name (Nachname)“ einer Spalte zu.' }}
+            pflicht={{ felder: PFLICHT, text: 'Ordnen Sie „Name (Nachname)“ einer Spalte zu.' }}
             onUebernehmen={zuordnungUebernehmen}
             onClose={() => setZuordnen(false)}
           />
@@ -843,8 +876,9 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
             Funktionen ohne Gewerkbezug. Personen, die es im Projekt schon gibt, werden aktualisiert; leere Zellen
             lassen ihre vorhandenen Angaben stehen, und eine vorhandene Anschrift wird nur ersetzt, wenn die Zeile
             Straße und Ort nennt (oder die ganze Anschrift in einer Spalte <strong>Anschrift</strong>). Die
-            Überschriften dürfen unter Titelzeilen stehen; Spalten mit anderen Überschriften ordnen Sie nach dem
-            Lesen über <em>Spalten zuordnen …</em> zu – KaPlan merkt sich das für dieses Projekt. Über{' '}
+            Liste darf auf einem späteren Blatt der Mappe stehen (etwa hinter einem Deckblatt), die Überschriften
+            unter Titelzeilen; Spalten mit anderen Überschriften ordnen Sie nach dem Lesen über{' '}
+            <em>Spalten zuordnen …</em> zu – KaPlan merkt sich das für dieses Projekt, sobald Sie übernehmen. Über{' '}
             <em>Vorlage</em> erhalten Sie eine Datei mit genau diesen Spalten.
           </Callout>
         ) : null}

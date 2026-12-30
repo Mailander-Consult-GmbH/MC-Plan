@@ -356,20 +356,69 @@ export function spaltenZuordnen(
 export const KOPFZEILE_SUCHTIEFE = 15;
 
 /**
- * Stelle der Kopfzeile: die erste der ersten 15 Zeilen, in der mindestens
- * zwei Spalten einem Feld zugeordnet sind (samt der gemerkten Zuordnung) –
- * über der Tabelle dürfen Titel, Projekt oder Stand stehen. Findet sich keine,
- * die erste Zeile.
+ * Stelle der Kopfzeile in den ersten 15 Zeilen – über der Tabelle dürfen
+ * Titel, Projekt oder Stand stehen.
+ *
+ * Ohne `pflicht`: die erste Zeile, in der mindestens zwei Spalten einem Feld
+ * zugeordnet sind (samt der gemerkten Zuordnung); findet sich keine, die erste
+ * Zeile.
+ *
+ * Mit `pflicht` – den Feldern, von denen die Kopfzeile mindestens eines nennen
+ * muss, damit der Import die Tabelle lesen kann – in drei Stufen:
+ * 1. die Zeile der Regel oben, wenn sie ein Pflichtfeld nennt: Was ohne
+ *    Pflichtfelder richtig gefunden wird, bleibt dieselbe Zeile;
+ * 2. sonst die erste Zeile mit mindestens zwei zugeordneten Spalten, darunter
+ *    ein Pflichtfeld – ein Kopfblock über der Liste („Datum: … Index: …“) gilt
+ *    so nicht mehr als Kopfzeile;
+ * 3. sonst eine Vermutung (`kopfzeileVermuten`) für eine Liste, deren
+ *    Überschriften nicht erkannt werden.
+ * Ob die gefundene Zeile ein Pflichtfeld nennt (Stufe 1 und 2) oder nur
+ * vermutet ist, sieht der Aufrufer an `spaltenZuordnen` für diese Zeile.
  */
 export function kopfzeileFinden(
   zeilen: string[][],
   felder: Record<string, string[]>,
   gemerkt: GemerkteSpalten = {},
+  pflicht: readonly string[] = [],
 ): number {
-  const index = zeilen
+  const kopf = zeilen.slice(0, KOPFZEILE_SUCHTIEFE);
+  const zuordnungen = kopf.map((z) => spaltenZuordnen(z, felder, gemerkt));
+  const zweiZugeordnet = (i: number) => Object.keys(zuordnungen[i]).length >= 2;
+  const bisher = Math.max(
+    kopf.findIndex((_, i) => zweiZugeordnet(i)),
+    0,
+  );
+  if (pflicht.length === 0) return bisher;
+
+  const nenntPflicht = (i: number) => pflicht.some((feld) => zuordnungen[i]?.[feld] !== undefined);
+  if (nenntPflicht(bisher)) return bisher;
+  const mitPflicht = kopf.findIndex((_, i) => zweiZugeordnet(i) && nenntPflicht(i));
+  return mitPflicht >= 0 ? mitPflicht : kopfzeileVermuten(zeilen);
+}
+
+/**
+ * Vermutete Kopfzeile einer Tabelle, deren Überschriften nicht erkannt werden:
+ * von den ersten 15 Zeilen, unter denen noch Zeilen folgen, die erste, die
+ * fast so viele gefüllte Zellen hat wie die breiteste (mindestens drei
+ * Viertel) – Titelzeilen über einer Liste sind schmaler als sie, einer
+ * Kopfzeile dürfen einzelne Überschriften fehlen (Spalte ohne Namen,
+ * verbundene Zellen). Zeilen eines Kopfblocks kommen nicht in Frage: Dort
+ * stehen Beschriftungen mit Doppelpunkt neben ihren Werten („Aufgestellt: ·
+ * Hofmann & Partner · Datum: · 18.12.2026“) – eine Zeile, in der alle Zellen
+ * auf einen Doppelpunkt enden, ist dagegen eine Kopfzeile in dieser
+ * Schreibweise. Bleibt keine Zeile übrig, die erste.
+ */
+export function kopfzeileVermuten(zeilen: string[][]): number {
+  const gefuellt = (z: string[]) => z.filter((zelle) => zelle.trim() !== '');
+  const kopfblock = (z: string[]) => {
+    const mitDoppelpunkt = gefuellt(z).filter((zelle) => zelle.trim().endsWith(':')).length;
+    return mitDoppelpunkt > 0 && mitDoppelpunkt < gefuellt(z).length;
+  };
+  const breite = zeilen
     .slice(0, KOPFZEILE_SUCHTIEFE)
-    .findIndex((z) => Object.keys(spaltenZuordnen(z, felder, gemerkt)).length >= 2);
-  return Math.max(index, 0);
+    .map((z, i) => (i < zeilen.length - 1 && !kopfblock(z) ? gefuellt(z).length : 0));
+  const breiteste = Math.max(0, ...breite);
+  return breiteste === 0 ? 0 : breite.findIndex((anzahl) => anzahl * 4 >= breiteste * 3);
 }
 
 /** Überschriften der Kopfzeile, die keinem Feld zugeordnet sind (leere Zellen zählen nicht). */
