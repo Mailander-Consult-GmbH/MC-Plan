@@ -71,16 +71,22 @@
  *
  * Blatt und Spalten (`domain/importTabelle.ts`): Die Liste darf auf einem
  * späteren Blatt der Mappe stehen – vorgewählt ist das erste, auf dem die
- * Kopfzeile „Plancodierung“ oder „Titel“ nennt und darunter Zeilen stehen
- * (`blattVorwahl`); hat die Mappe mehrere Blätter mit mehr als einer Zeile,
+ * Kopfzeile an „Plancodierung“ oder „Titel“ erkannt ist und darunter Zeilen
+ * stehen (`blattVorwahl`); hat die Mappe mehrere Blätter mit mehr als einer Zeile,
  * steht das Feld „Tabellenblatt“ (`BlattAuswahl`), und Zeile der Überschriften
  * und Meldung nennen das Blatt. Ein Blattwechsel liest wie eine neue Datei.
  * Die Überschriften dürfen unter Titelzeilen oder einem Kopfblock stehen –
  * `kopfzeileFinden` mit den Pflichtfeldern: die erste der ersten 15 Zeilen mit
  * mindestens zwei erkannten Überschriften, wenn sie ein Pflichtfeld nennt,
- * sonst die erste solche mit Pflichtfeld, sonst eine Vermutung. Nicht erkannte
- * Spalten nennt die Vorschau; über „Spalten zuordnen …“
- * (`components/SpaltenZuordnen.tsx`) lassen sie sich von Hand zuordnen. Die
+ * sonst die erste solche mit Pflichtfeld, sonst eine Vermutung. Ohne Rückfrage
+ * gelesen wird nur eine so erkannte Kopfzeile: Ist sie nur vermutet
+ * (`Tabelle.vermutet`), steht die Meldung statt der Vorschau – auch wenn die
+ * vermutete Zeile ein Pflichtfeld nennt (`vermutetText`) –, bis „Zuordnung
+ * übernehmen“ in „Spalten zuordnen“ die dort gewählte Zeile bestätigt; das
+ * gilt für die gelesene Tabelle, ein anderes Blatt oder eine andere Datei wird
+ * neu beurteilt. Nicht erkannte Spalten nennt die Vorschau; über „Spalten
+ * zuordnen …“ (`components/SpaltenZuordnen.tsx`) lassen sie sich von Hand
+ * zuordnen. Die
  * Zuordnung gilt im Dialog sofort; das Projekt merkt sie sich erst, wenn der
  * Import übernommen wird, und nur für die Überschriften der übernommenen
  * Kopfzeile (`spaltenMerken`, `Project.importSpalten.plaene`) – ein
@@ -146,6 +152,7 @@ import {
   kopfSignatur,
   meldungsSchluss,
   spaltenMerken,
+  vermutetText,
   zeilenNummer,
   type ImportTabelle as Tabelle,
 } from '../../domain/importTabelle';
@@ -404,6 +411,11 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             kopf.filter((k) => k.trim()).join(', ') || '(keine)'
           }${meldungsSchluss(t)}`,
         );
+        return;
+      }
+      // Eine nur vermutete Kopfzeile liest der Import nicht ohne Rückfrage – auch wenn sie ein Pflichtfeld nennt
+      if (t.vermutet) {
+        setFehler(vermutetText(t));
         return;
       }
       if (zeilen.length === 0) {
@@ -937,7 +949,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     setZuordnen(false);
     setGemerkt(ergebnis.gemerkt);
     if (tabelle) {
-      const t = { ...tabelle, kopfIndex: ergebnis.kopfIndex };
+      // „Zuordnung übernehmen“ bestätigt die gewählte Zeile – auch eine, die der Import nur vermutet hat
+      const t = { ...tabelle, kopfIndex: ergebnis.kopfIndex, vermutet: false };
       // Die Zuordnung gehört zu dieser Kopfzeile – für andere Überschriften gilt sie nicht weiter
       setZugeordnetFuer(kopfSignatur(t.zeilen[t.kopfIndex] ?? []));
       setTabelle(t);

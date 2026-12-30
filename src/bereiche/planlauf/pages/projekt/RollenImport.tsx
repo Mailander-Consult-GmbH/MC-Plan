@@ -34,10 +34,14 @@
  *
  * Blatt und Spalten wie im Planlisten-Import (`domain/importTabelle.ts`): Die
  * Liste darf auf einem späteren Blatt stehen – vorgewählt ist das erste, auf
- * dem die Kopfzeile „Name“ nennt und darunter Zeilen stehen, bei mehreren
- * Blättern mit mehr als einer Zeile steht das Feld „Tabellenblatt“. Die
- * Überschriften dürfen unter Titelzeilen oder einem Kopfblock stehen
- * (`kopfzeileFinden` mit dem Pflichtfeld „Name“), nicht erkannte nennt die
+ * dem die Kopfzeile an „Name“ erkannt ist und darunter Zeilen stehen, bei
+ * mehreren Blättern mit mehr als einer Zeile steht das Feld „Tabellenblatt“.
+ * Die Überschriften dürfen unter Titelzeilen oder einem Kopfblock stehen
+ * (`kopfzeileFinden` mit dem Pflichtfeld „Name“). Ohne Rückfrage gelesen wird
+ * nur eine erkannte Kopfzeile: Ist sie nur vermutet (`Tabelle.vermutet`),
+ * steht die Meldung statt der Vorschau – auch wenn die vermutete Zeile „Name“
+ * nennt (`vermutetText`) –, bis „Zuordnung übernehmen“ in „Spalten zuordnen“
+ * die dort gewählte Zeile bestätigt. Nicht erkannte Spalten nennt die
  * Vorschau, „Spalten zuordnen …“ ordnet sie von Hand zu – gemerkt je Projekt
  * erst mit dem Übernehmen des Imports (`spaltenMerken`,
  * `Project.importSpalten.funktionen`); für ein anderes Blatt oder eine andere
@@ -78,6 +82,7 @@ import {
   kopfSignatur,
   meldungsSchluss,
   spaltenMerken,
+  vermutetText,
   zeilenNummer,
   type ImportTabelle as Tabelle,
 } from '../../domain/importTabelle';
@@ -359,6 +364,11 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           kopf.filter((k) => k.trim()).join(', ') || '(keine)'
         }${meldungsSchluss(t)}`,
       );
+      return;
+    }
+    // Eine nur vermutete Kopfzeile liest der Import nicht ohne Rückfrage – auch wenn sie ein Pflichtfeld nennt
+    if (t.vermutet) {
+      setFehler(vermutetText(t));
       return;
     }
     if (zeilen.length === 0) {
@@ -750,7 +760,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     setZuordnen(false);
     setGemerkt(ergebnis.gemerkt);
     if (tabelle) {
-      const t = { ...tabelle, kopfIndex: ergebnis.kopfIndex };
+      // „Zuordnung übernehmen“ bestätigt die gewählte Zeile – auch eine, die der Import nur vermutet hat
+      const t = { ...tabelle, kopfIndex: ergebnis.kopfIndex, vermutet: false };
       // Die Zuordnung gehört zu dieser Kopfzeile – für andere Überschriften gilt sie nicht weiter
       setZugeordnetFuer(kopfSignatur(t.zeilen[t.kopfIndex] ?? []));
       setTabelle(t);

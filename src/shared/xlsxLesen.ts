@@ -372,8 +372,12 @@ export const KOPFZEILE_SUCHTIEFE = 15;
  *    so nicht mehr als Kopfzeile;
  * 3. sonst eine Vermutung (`kopfzeileVermuten`) für eine Liste, deren
  *    Überschriften nicht erkannt werden.
- * Ob die gefundene Zeile ein Pflichtfeld nennt (Stufe 1 und 2) oder nur
- * vermutet ist, sieht der Aufrufer an `spaltenZuordnen` für diese Zeile.
+ * Stufe 1 und 2 sind die **erkannte** Kopfzeile (`kopfzeileErkennen`), Stufe 3
+ * ist nur vermutet. Ob eine Zeile erkannt oder vermutet ist, sagt allein
+ * `kopfzeileErkennen` (`null` = vermutet) – nicht die Zuordnung der Zeile:
+ * Auch eine vermutete Zeile kann zufällig ein Pflichtfeld nennen (ein
+ * Deckblatt mit „Bezeichnung“), und wer sie deshalb für erkannt hielte, läse
+ * sie ohne Rückfrage.
  */
 export function kopfzeileFinden(
   zeilen: string[][],
@@ -381,19 +385,42 @@ export function kopfzeileFinden(
   gemerkt: GemerkteSpalten = {},
   pflicht: readonly string[] = [],
 ): number {
-  const kopf = zeilen.slice(0, KOPFZEILE_SUCHTIEFE);
-  const zuordnungen = kopf.map((z) => spaltenZuordnen(z, felder, gemerkt));
-  const zweiZugeordnet = (i: number) => Object.keys(zuordnungen[i]).length >= 2;
-  const bisher = Math.max(
-    kopf.findIndex((_, i) => zweiZugeordnet(i)),
-    0,
-  );
-  if (pflicht.length === 0) return bisher;
+  if (pflicht.length === 0) return kopfzeilenSuche(zeilen, felder, gemerkt).bisher;
+  return kopfzeileErkennen(zeilen, felder, gemerkt, pflicht) ?? kopfzeileVermuten(zeilen);
+}
 
+/**
+ * Stelle der **erkannten** Kopfzeile – Stufe 1 und 2 von `kopfzeileFinden` mit
+ * den Pflichtfeldern `pflicht` –, oder `null`, wenn sich in den ersten 15
+ * Zeilen keine an einem Pflichtfeld erkennen lässt (`kopfzeileFinden` liefert
+ * dann die Vermutung). Eine erkannte Zeile nennt stets ein Pflichtfeld.
+ */
+export function kopfzeileErkennen(
+  zeilen: string[][],
+  felder: Record<string, string[]>,
+  gemerkt: GemerkteSpalten,
+  pflicht: readonly string[],
+): number | null {
+  const { zuordnungen, zweiZugeordnet, bisher } = kopfzeilenSuche(zeilen, felder, gemerkt);
   const nenntPflicht = (i: number) => pflicht.some((feld) => zuordnungen[i]?.[feld] !== undefined);
   if (nenntPflicht(bisher)) return bisher;
-  const mitPflicht = kopf.findIndex((_, i) => zweiZugeordnet(i) && nenntPflicht(i));
-  return mitPflicht >= 0 ? mitPflicht : kopfzeileVermuten(zeilen);
+  const mitPflicht = zuordnungen.findIndex((_, i) => zweiZugeordnet(i) && nenntPflicht(i));
+  return mitPflicht >= 0 ? mitPflicht : null;
+}
+
+/**
+ * Zuordnung der ersten 15 Zeilen und die Zeile der Regel ohne Pflichtfelder
+ * (`bisher`: die erste mit mindestens zwei zugeordneten Spalten, sonst die
+ * erste Zeile).
+ */
+function kopfzeilenSuche(zeilen: string[][], felder: Record<string, string[]>, gemerkt: GemerkteSpalten) {
+  const zuordnungen = zeilen.slice(0, KOPFZEILE_SUCHTIEFE).map((z) => spaltenZuordnen(z, felder, gemerkt));
+  const zweiZugeordnet = (i: number) => Object.keys(zuordnungen[i]).length >= 2;
+  const bisher = Math.max(
+    zuordnungen.findIndex((_, i) => zweiZugeordnet(i)),
+    0,
+  );
+  return { zuordnungen, zweiZugeordnet, bisher };
 }
 
 /**

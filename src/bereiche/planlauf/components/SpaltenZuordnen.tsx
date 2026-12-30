@@ -13,6 +13,9 @@
  * hier lässt sie sich für diese Datei ändern – solange das Pflichtfeld fehlt,
  * weist der Hinweis darauf hin. Wer eine andere Zeile wählt, verwirft, was den
  * Zellen der bisherigen von Hand zugeordnet war (`ausgangsZuordnung`).
+ * „Zuordnung übernehmen“ bestätigt dem Import zugleich die gewählte Zeile –
+ * eine nur vermutete Kopfzeile liest er erst danach (`ImportTabelle.vermutet`),
+ * auch wenn hier nichts von Hand zugeordnet wurde.
  *
  * Dazu `BlattAuswahl`, das Feld „Tabellenblatt“ beider Importe.
  */

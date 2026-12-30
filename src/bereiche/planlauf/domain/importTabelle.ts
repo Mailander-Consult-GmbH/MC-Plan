@@ -3,21 +3,24 @@
  * Dialoge gleich brauchen, als reine Funktionen:
  *
  * - welche Blätter einer Mappe zur Wahl stehen (`blaetterMitListe`) und welches
- *   vorgewählt ist (`blattVorwahl`: das erste, auf dem die Kopfzeile mit einem
- *   Pflichtfeld erkannt wird und darunter Zeilen stehen – ein Deckblatt vor der
- *   Liste wird so übersprungen),
+ *   vorgewählt ist (`blattVorwahl`: das erste, auf dem die Kopfzeile erkannt
+ *   wird – `kopfzeileErkennen`, nicht nur vermutet – und darunter Zeilen stehen;
+ *   ein Deckblatt vor der Liste wird so übersprungen),
  * - die gelesene Tabelle eines Blatts mit der Stelle ihrer Kopfzeile
  *   (`importTabelle`, über `kopfzeileFinden` mit den Pflichtfeldern des
- *   Imports) und die Sätze, mit denen Zeile der Überschriften und Meldung das
- *   Blatt nennen (`desBlatts`, `meldungsSchluss`, `keineDatenzeilenText`),
+ *   Imports) und ob diese Zeile nur vermutet ist (`vermutet`): Ohne Rückfrage
+ *   liest der Import nur eine erkannte Kopfzeile, eine vermutete erst, wenn
+ *   sie in „Spalten zuordnen“ bestätigt ist – dazu die Sätze, mit denen Zeile
+ *   der Überschriften und Meldung das Blatt nennen (`desBlatts`,
+ *   `meldungsSchluss`, `keineDatenzeilenText`, `vermutetText`),
  * - mit welcher Zuordnung von Hand der Dialog ein Blatt liest (`blattFuerDialog`:
  *   Was im Dialog zugeordnet wurde, gehört zu seiner Kopfzeile, `kopfSignatur`)
  *   und was sich das Projekt davon merkt, wenn der Import übernommen wird
  *   (`spaltenMerken`).
  */
 import {
+  kopfzeileErkennen,
   kopfzeileFinden,
-  spaltenZuordnen,
   ueberschriftSchluessel,
   type GeleseneTabelle,
   type GemerkteSpalten,
@@ -28,6 +31,13 @@ export interface ImportTabelle {
   zeilen: string[][];
   nummern?: number[];
   kopfIndex: number;
+  /**
+   * Die Kopfzeile ist nur vermutet (Stufe 3 von `kopfzeileFinden`), nicht an einem Pflichtfeld erkannt:
+   * Der Import zeigt dann die Meldung statt der Vorschau – auch wenn die vermutete Zeile zufällig ein
+   * Pflichtfeld nennt –, bis „Zuordnung übernehmen“ in „Spalten zuordnen“ die Zeile bestätigt. Die
+   * Bestätigung gilt für diese gelesene Tabelle; ein anderes Blatt oder eine andere Datei wird neu beurteilt.
+   */
+  vermutet: boolean;
   /** Name des Blatts – nur, wenn die Mappe mehrere Blätter zur Wahl stellt; sonst leer (ein Blatt, CSV). */
   blatt: string;
   /** Die übrigen Blätter, die zur Wahl stehen. */
@@ -44,9 +54,11 @@ export function blaetterMitListe(tabellen: readonly GeleseneTabelle[]): Gelesene
 }
 
 /**
- * Das vorgewählte Blatt: das erste, auf dem die Kopfzeile ein Pflichtfeld
- * nennt und darunter Zeilen stehen. Findet sich keines, das erste – wie vor
- * der Blattwahl; die Meldung des Imports nennt dann die übrigen Blätter.
+ * Das vorgewählte Blatt: das erste, auf dem die Kopfzeile erkannt ist
+ * (`kopfzeileErkennen` – eine nur vermutete Zeile zählt nicht, auch wenn sie
+ * ein Pflichtfeld nennt) und darunter Zeilen stehen. Findet sich keines, das
+ * erste – wie vor der Blattwahl; die Meldung des Imports nennt dann die
+ * übrigen Blätter.
  */
 export function blattVorwahl(
   blaetter: readonly GeleseneTabelle[],
@@ -55,14 +67,16 @@ export function blattVorwahl(
   pflicht: readonly string[],
 ): number {
   const index = blaetter.findIndex((t) => {
-    const kopfIndex = kopfzeileFinden(t.zeilen, felder, gemerkt, pflicht);
-    const zuordnung = spaltenZuordnen(t.zeilen[kopfIndex] ?? [], felder, gemerkt);
-    return t.zeilen.length > kopfIndex + 1 && pflicht.some((feld) => zuordnung[feld] !== undefined);
+    const kopfIndex = kopfzeileErkennen(t.zeilen, felder, gemerkt, pflicht);
+    return kopfIndex !== null && t.zeilen.length > kopfIndex + 1;
   });
   return Math.max(index, 0);
 }
 
-/** Die Tabelle eines Blatts mit der Stelle ihrer Kopfzeile (`kopfzeileFinden` mit den Pflichtfeldern des Imports). */
+/**
+ * Die Tabelle eines Blatts mit der Stelle ihrer Kopfzeile (`kopfzeileFinden` mit den Pflichtfeldern des
+ * Imports) und dem Kennzeichen, ob sie nur vermutet ist.
+ */
 export function importTabelle(
   blaetter: readonly GeleseneTabelle[],
   index: number,
@@ -75,6 +89,7 @@ export function importTabelle(
     zeilen: blatt.zeilen,
     nummern: blatt.zeilenNummern,
     kopfIndex: kopfzeileFinden(blatt.zeilen, felder, gemerkt, pflicht),
+    vermutet: kopfzeileErkennen(blatt.zeilen, felder, gemerkt, pflicht) === null,
     blatt: blaetter.length > 1 ? blatt.name : '',
     andereBlaetter: blaetter.filter((_, i) => i !== index).map((b) => b.name),
   };
@@ -133,10 +148,29 @@ export const desBlatts = (t: ImportTabelle) => (t.blatt ? ` des Blatts „${t.bl
  */
 export function meldungsSchluss(t: ImportTabelle): string {
   if (!t.blatt) return ' – ordnen Sie die Spalten über „Spalten zuordnen …“ zu.';
-  const namen = t.andereBlaetter.slice(0, 3).map((name) => `„${name}“`).join(', ');
-  return `. Steht die Liste auf einem anderen Blatt (${namen}${
-    t.andereBlaetter.length > 3 ? ' …' : ''
-  }), wählen Sie es unter „Tabellenblatt“ – sonst ordnen Sie die Spalten über „Spalten zuordnen …“ zu.`;
+  return `. Steht die Liste auf einem anderen Blatt (${andereBlaetterGenannt(t)}), wählen Sie es unter „Tabellenblatt“ – sonst ordnen Sie die Spalten über „Spalten zuordnen …“ zu.`;
+}
+
+/** Die anderen Blätter, wie die Meldung sie nennt – höchstens drei beim Namen. */
+const andereBlaetterGenannt = (t: ImportTabelle) =>
+  `${t.andereBlaetter
+    .slice(0, 3)
+    .map((name) => `„${name}“`)
+    .join(', ')}${t.andereBlaetter.length > 3 ? ' …' : ''}`;
+
+/**
+ * Meldung, wenn die Kopfzeile nur vermutet ist (`vermutet`) und die vermutete
+ * Zeile ein Pflichtfeld nennt: Das Feld fehlt dann nicht – die Zeile ist zu
+ * prüfen und mit „Zuordnung übernehmen“ in „Spalten zuordnen“ zu bestätigen.
+ * (Nennt die vermutete Zeile kein Pflichtfeld, sagt die Meldung des Imports,
+ * welches fehlt, und endet mit `meldungsSchluss`.)
+ */
+export function vermutetText(t: ImportTabelle): string {
+  const nummer = zeilenNummer(t, t.kopfIndex);
+  const kopf = (t.zeilen[t.kopfIndex] ?? []).filter((k) => k.trim()).join(', ') || '(keine)';
+  return t.blatt
+    ? `Auf dem Blatt „${t.blatt}“ sind die Spaltenüberschriften nicht sicher erkannt. KaPlan vermutet sie in Zeile ${nummer}: ${kopf}. Steht die Liste auf einem anderen Blatt (${andereBlaetterGenannt(t)}), wählen Sie es unter „Tabellenblatt“ – sonst prüfen Sie die Zeile über „Spalten zuordnen …“ und übernehmen Sie die Zuordnung.`
+    : `Die Spaltenüberschriften sind nicht sicher erkannt. KaPlan vermutet sie in Zeile ${nummer}: ${kopf} – bitte prüfen Sie die Zeile über „Spalten zuordnen …“ und übernehmen Sie die Zuordnung.`;
 }
 
 /** Meldung, wenn die Kopfzeile die letzte Zeile der Tabelle ist. */
