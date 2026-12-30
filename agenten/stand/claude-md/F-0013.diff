@@ -1,0 +1,87 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 6706d90..f49c38e 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -96,6 +96,12 @@ Schrift Outfit, weiche Bewegungen.
+ * **Preflight** von Tailwind ist aktiv: Außenabstände sind null, Listen haben keine Punkte (wo sie
+   welche brauchen: `list-style: disc`), Überschriften erben Größe und Stärke. Kästchen und
+   Optionsfelder ohne Klasse behalten ihren Abstand zum Text (`@layer base` in `global.css`).
++* **Container-Abfragen** für eine Gestaltung, die vom Platz der Karte abhängt statt vom Fenster –
++  neben der ausgeklappten Leiste sind das 180 px weniger als neben der eingeklappten: in CSS
++  `container` am Rahmen mit `@container` (benannt, `.pl-listenrahmen` in
++  `planlauf/components/auswahl.css`), in TSX die Tailwind-Utility `@container`
++  (`PlancodierungEditor.tsx`). Der Rahmen ist damit Bezug fest positionierter Elemente in ihm –
++  Dialoge der Ansicht stehen außerhalb, Aufklappmenüs sind ein Portal.
+ * **Schrift Outfit** aus `@fontsource-variable/outfit` – wird in den Build gebündelt. Keine
+   Schriften von fremden Servern einbinden (die Anwendung läuft ohne Netz und ohne Server).
+ * **Symbole** nur über `Icon` aus `src/shared/icons.tsx` (Lucide, `lucide-react`) mit den
+@@ -219,7 +225,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   `KaPlanZeichen` (das Symbol des Logos allein), die Initialen der angemeldeten Person und der
+   Bereichswechsel; Sicherungsknöpfe und Texte entfallen.
+ * `.tabs` sind Pillen, die gewählte blau – gebaut mit `Reiter` (`ui.tsx`, auch für filternde
+-  Reiter wie `ArtReiter`: `gedrueckt`, `gruppe`), nicht von Hand; `.badge` mit Ton (`green`, `orange`, `red`, `blue`,
++  Reiter wie `ArtReiter`: `gedrueckt`, `gruppe`), nicht von Hand; schmal rollen sie in einer Zeile,
++  die Reiter eines Projekts im Planlaufmanagement (`.pl-projektreiter`) und `ArtReiter` brechen um;
++  `.badge` mit Ton (`green`, `orange`, `red`, `blue`,
+   `purple`, `gelb`); Ampelpunkt `.dot`; Stern der Projektmarkierung `Icon name="stern"` in `.stern`.
+ * **Funktionslisten** (Einstellungen → Funktionen und die Listen in den Projekten, in
+   Planlaufmanagement und Projektsteuerung gleich): erste Ebene die Art der Funktion über
+@@ -450,7 +458,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   wenn die Zeile mit dem Auslöser nach der Aktion verschwindet: nächstes gleichartiges Element,
+   sonst voriges, sonst die Überschrift der Liste; solange ein Dialog offen ist, wartet er;
+   `zuAbschnitt` (ebenfalls `fokus.ts`) rollt weich zu einem Abschnitt derselben Seite und gibt
+-  seiner ersten Überschrift den Fokus (Kacheln der Übersicht im Planlaufmanagement);
++  seiner ersten Überschrift den Fokus (Kacheln der Übersicht im Planlaufmanagement) – solange sie
++  ihn hat, trägt sie `data-sprungziel` und damit den Fokusrahmen auch nach einem Mausklick
++  (`global.css`);
+   `seitenleiste.tsx` (`useSeitenleiste`, `SeitenleisteKnopf`, `SeitenleisteGriff`)
+   hält in jeder `App.tsx` die Seitenleiste: in der schmalen Ansicht (bis 860 px) liegt sie über
+   dem Inhalt und schließt bei jedem Seitenwechsel (`hashchange`), in der breiten lässt sie sich
+@@ -564,8 +574,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     nimmt sie), dazu der Verzug gegenüber der Basis (`basisVerzugText`: „im Plan“, „… früher“). Jede Anzeige schreibt die Einheit aus; `relativeLabel` in `src/shared/dates.ts`
+     bleibt fachfrei (Kalendertage ohne Einheit) und wird im Planlaufmanagement nicht verwendet.
+     Was an einem Soll von Hand auffällt, sagt `sollAuffaelligkeit` (Termin vor heute mit dem
+-    Verzug, den `verzugBisHeute` danach zählt, vor dem Eingang des Schritts, kein Arbeitstag des
+-    Projekts) – reine Auskunft für die Hinweise der Dialoge, die Fristenrechnung fragt sie nicht,
++    Verzug, den `verzugBisHeute` danach zählt, mehr als ein Jahr nach heute, vor dem Eingang des
++    Schritts, kein Arbeitstag des Projekts) – reine Auskunft für die Hinweise der Dialoge, die Fristenrechnung fragt sie nicht,
+   * `domain/feiertage.ts` freie Tage eines Projekts (`settings.feiertage`, gespeichert nur Tage
+     von Montag bis Freitag; Feiertage sind immer die Baden-Württembergs, `feiertageBadenWuerttemberg`
+     mit `ostersonntag` in `src/shared/dates.ts`): Was ein **neues** Projekt mitbekommt, sagt allein
+@@ -1097,7 +1107,14 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     der Adresse (`FristFilter`, `#/planlauf/fristen/<filter>`, ohne Filter `#/planlauf/fristen`;
+     `faellig` heißt in der Oberfläche „Demnächst fällig“, schmal „Demnächst“) –
+     so öffnen die Kacheln der Übersicht sie mit genau der gezählten Menge. Gliederung und übrige
+-    Filter sind Zustand der Ansicht. **Zustand der Listen nach der Rückkehr aus einem Planlauf**
++    Filter sind Zustand der Ansicht. **Kartenform nach der Breite des Rahmens:** Fristenliste und
++    „Meine To-Dos“ der Übersicht tragen `.pl-listenrahmen` am `.table-scroll`; bis 899 px Rahmen
++    werden ihre Zeilen zu zweizeiligen Karten (`components/auswahl.css`), sodass „Erinnern“ und der
++    Haken auch im halb breiten Fenster ohne Querrollen im Bild stehen. Bis 640 px Fensterbreite
++    stapelt sie wie andere Listen `.table-stack` aus `global.css` – wer die eine Kartenform ändert,
++    sieht nach der anderen. In beiden bleibt vom Tabellenkopf der Fristenliste „Alle angezeigten
++    Schritte auswählen“ mit sichtbarem Text (`.pll-alle`). `CodierungText` (`components/common.tsx`)
++    gibt langen Codierungen Umbruchstellen hinter den Unterstrichen. **Zustand der Listen nach der Rückkehr aus einem Planlauf**
+     (`lib/listenZustand.ts`): Planliste, Reiter „Planläufe“ (samt `PlanlaufListe`) und Fristenliste
+     halten Suche, Filter, Gliederung, Sortierung, Auf- und Zugeklapptes und Auswahl mit `useGemerkt`
+     statt `useState` – gemerkt in einer Modulvariablen für die Dauer der Sitzung, nicht in Adresse,
+@@ -1130,15 +1147,17 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     von Hand (`SollVorgebenDialog`, Store `schritteSollVorgeben`, `sollVorgeben` in
+     `domain/bestand.ts`) oder nimmt es dort zurück – die zweite Möglichkeit „Soll von Hand
+     zurücknehmen – wieder nach der Frist rechnen“ erscheint nur, wenn einer der gewählten Schritte
+-    eines trägt (Store `schritteSollZuruecknehmen`). Die Spalte „Soll-Termin“ kennzeichnet ein Soll
++    eines trägt (Store `schritteSollZuruecknehmen`); danach bleibt der Fokus ebenso in der Karte. Die Spalte „Soll-Termin“ kennzeichnet ein Soll
+     von Hand mit „(von Hand)“, der Grund steht im Tooltip. **Hinweise zu einem Soll von Hand**
+     (`components/SollHinweise.tsx`, in „Soll vorgeben“ wie bei „Soll-Termin manuell vorgeben“ in
+     „Schritt anpassen“): neben dem Datumsfeld der ausgeschriebene Wochentag (`SollWochentag`),
+     darunter als `Callout`, was am Termin auffällt (`SollHinweise` mit den Texten aus
+     `sollHinweise`; was auffällt, sagt `sollAuffaelligkeit` in `domain/zaehlweise.ts`) – er liegt
+-    vor heute, vor dem Eingang oder auf keinem Arbeitstag; die freien Tage zählen je Projekt des
++    vor heute, mehr als ein Jahr in der Zukunft (`weitVoraus`, meist ein Zahlendreher im Jahr), vor
++    dem Eingang oder auf keinem Arbeitstag; die freien Tage zählen je Projekt des
+     Schritts. Die Hinweise sperren nichts; „Soll vorgeben“ lässt einen Termin vor heute mit dem
+-    Kästchen „Soll-Termin in der Vergangenheit bestätigen“ bestätigen (Muster wie „Ist-Datum vor
++    Kästchen „Soll-Termin in der Vergangenheit bestätigen“ bestätigen (bis dahin ist „Übernehmen“
++    gesperrt und nennt den Grund im Tooltip; Muster wie „Ist-Datum vor
+     dem Eingang … bestätigen“ in `components/SammelErledigen.tsx`), „Schritt anpassen“ zeigt sie
+     nur für einen geänderten Termin. Ein Jahr, das der Browser beim Tippen unfertig meldet
+     („0202“), gilt als noch nicht eingegeben (`jahrPlausibel`): kein Wochentag, kein Hinweis, und

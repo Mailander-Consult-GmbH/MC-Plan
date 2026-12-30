@@ -826,7 +826,7 @@
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Im halb breiten Fenster liegen Erledigt-Haken und „Erinnern“ außerhalb des Bilds",
       "ansicht": "Fristen & Erinnerungen, Übersicht (Fensterbreite 641 bis etwa 1170 px)",
       "art": "bedienung",
@@ -878,8 +878,62 @@
           "F-0015",
           "F-0039",
           "F-0030"
-        ]
-      }
+        ],
+        "zusammenfassung": "In einem Fenster auf dem halben Bildschirm zeigen die Fristenliste und „Meine To-Dos“ der Übersicht ihre Schritte als Karten in zwei Zeilen – „Erinnern“, „Versandmail …“ und der Erledigt-Haken stehen immer im Bild. Auf dem Telefon sind alle sechs Reiter eines Projekts zu sehen. „Soll vorgeben“ lässt den Tastaturfokus in der Liste, nennt am gesperrten Knopf den Grund und weist auf einen Termin hin, der mehr als ein Jahr in der Zukunft liegt. Ein Klick auf „Laufende Planläufe“ oder „To-Dos (Planlaufmanagement)“ rahmt die Überschrift der Karte ein, zu der er führt.",
+        "commits": [
+          "7a8788c1a6d58b469ec399bbc90daf7cf7a14e58",
+          "eb2618864d0b2f332cda4d7cdac81b6dc6eec7cd",
+          "5d4a35cb2fde0c9de4b1384febda7051dbcd7d53",
+          "e54b72793ab126ef3515c0eb485e2666cf2639cd",
+          "48727faab823e26f747c8e234799a1608923efdd"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/auswahl.css",
+          "src/bereiche/planlauf/components/common.tsx",
+          "src/bereiche/planlauf/pages/Dashboard.tsx",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/components/planlauf.css",
+          "src/bereiche/planlauf/pages/ProjektDetail.tsx",
+          "src/bereiche/planlauf/components/SollHinweise.tsx",
+          "src/bereiche/planlauf/domain/zaehlweise.ts",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/shared/fokus.ts",
+          "src/shared/global.css"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "1. Über 640 px bewusst zweizeilige Karten statt des reinen Stapelns: Gestapelt waren sie rund 229 px hoch und rechts leer, jetzt rund 100–125 px. 2. In den Karten der Fristenliste entfallen Ampelpunkt und Gewerk, wie schon auf dem Telefon; die To-Dos zeigen Gewerk und Projekt weiter. 3. „Alle angezeigten Schritte auswählen“ gibt es damit neu auch auf dem Telefon – der Fokus geht nach „Schritte erledigen …“ dort nun dorthin statt an das Kästchen der ersten Zeile. 4. Nicht im Auftrag genannt, aber für F-0013 nötig: CodierungText (Umbruch hinter Unterstrichen), sonst lagen die Haken bei langen Codierungen auch bei 1280 px außerhalb. 5. global.css verweist nicht auf die zweite Kartenform in auswahl.css, weil sie für F-0013 nicht zu ändern war; der Verweis steht nur in auswahl.css. 6. Zwischen 861 und etwa 950 px mit ausgeklappter Leiste brechen die Projektreiter schon durch die vorhandene Regel um, dort ändert sich nichts.",
+        "geliefertAm": "2026-12-30T16:54:17.694Z",
+        "zusammengefuehrt": "7be0f16",
+        "claudeMd": "agenten/stand/claude-md/F-0013.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.7,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer KaPlan neben Outlook auf dem halben Bildschirm benutzt, hat in der Fristenliste und in „Meine To-Dos“ jetzt „Erinnern“, „Versandmail …“ und den Erledigt-Haken immer im Bild; vorher lagen sie rechts außerhalb, bei langen Plancodierungen sogar auf einem Bildschirm mit 1280 Punkten Breite. Dazu sind auf dem Telefon alle sechs Reiter eines Projekts zu sehen, „Soll vorgeben“ warnt vor einem falsch getippten Jahr und lässt den Tastaturfokus in der Liste, und die Kacheln der Übersicht zeigen mit einem Rahmen, wohin sie geführt haben. Geprüft wurde bei 16 Fensterbreiten, hell und dunkel, mit aus- und eingeklappter Leiste und mit sehr langen Namen; die übrigen verglichenen Ansichten, auch die der anderen Bereiche, sehen aus wie vorher. Kleiner Abstrich: In den Karten der Fristenliste steht das Gewerk nicht mehr, der Filter nach Gewerk bleibt.",
+        "kriterien": {
+          "nutzen": 1.6,
+          "umsetzung": 1.7,
+          "bedienung": 1.8,
+          "regeltreue": 1.6
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T17:05:10.129Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0013-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0013-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T17:05:37.636Z"
     },
     {
       "id": "F-0014",
@@ -993,7 +1047,7 @@
       "iteration": 1,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-29T22:35:30.650Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Schmal: Der gewählte Reiter im Projekt liegt nach dem Laden außerhalb des Bilds",
       "ansicht": "Projekt (Reiterzeile), Darstellung schmal (400 px)",
       "art": "bedienung",
@@ -1033,7 +1087,8 @@
         "grund": "Runde 3, Paket „Schmale und halb breite Ansicht“: Die Reiter des Projekts brechen schmal um, der gewählte ist immer zu sehen.",
         "am": "2026-12-30T11:44:21.303Z"
       },
-      "mitPaket": "F-0013"
+      "mitPaket": "F-0013",
+      "abgeschlossenAm": "2026-12-30T17:05:37.636Z"
     },
     {
       "id": "F-0016",
@@ -2008,7 +2063,7 @@
       "iteration": 2,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T04:21:34.972Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Übersicht: Ein Klick auf die Kacheln „Laufende Planläufe“ und „To-Dos (Planlaufmanagement)“ bewirkt sichtbar nichts",
       "ansicht": "Übersicht (#/planlauf), Kennzahl-Kacheln",
       "art": "bedienung",
@@ -2046,7 +2101,8 @@
         "grund": "Runde 3, Paket „Schmale und halb breite Ansicht“: Die Kacheln der Übersicht zeigen nach dem Klick, wohin sie geführt haben.",
         "am": "2026-12-30T11:44:21.378Z"
       },
-      "mitPaket": "F-0013"
+      "mitPaket": "F-0013",
+      "abgeschlossenAm": "2026-12-30T17:05:37.636Z"
     },
     {
       "id": "F-0031",
@@ -2702,7 +2758,7 @@
       "iteration": 2,
       "tester": "team",
       "gemeldetAm": "2026-12-30T04:21:34.973Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Soll vorgeben“: Tastaturfokus geht nach dem Übernehmen verloren, am gesperrten Knopf steht kein Grund, ein Jahr weit in der Zukunft bleibt ohne Hinweis",
       "ansicht": "Fristen & Erinnerungen – Dialog „Soll vorgeben“",
       "art": "bedienung",
@@ -2741,7 +2797,8 @@
         "grund": "Runde 3, Paket „Schmale und halb breite Ansicht“ (dieselbe Seite): „Soll vorgeben“ hält den Fokus, nennt den Grund am gesperrten Knopf und warnt bei einem Termin weit in der Zukunft (verfeinert das übernommene F-0003).",
         "am": "2026-12-30T11:44:21.342Z"
       },
-      "mitPaket": "F-0013"
+      "mitPaket": "F-0013",
+      "abgeschlossenAm": "2026-12-30T17:05:37.636Z"
     },
     {
       "id": "F-0040",
