@@ -46,12 +46,19 @@ function ersatzFokussieren(liste: HTMLElement, optionen?: FocusOptions) {
  * Sprung an einen Abschnitt derselben Seite, etwa von einer Kachel an eine
  * Karte: rollt sanft dorthin und gibt seiner ersten Überschrift den Fokus (wie
  * der letzte Halt oben, mit `tabindex="-1"`, solange sie ihn hat) – mit der
- * Tastatur geht es dort weiter.
+ * Tastatur geht es dort weiter. Solange sie ihn hat, trägt die Überschrift
+ * `data-sprungziel`: Damit steht der Fokusrahmen auch nach einem Mausklick da
+ * (global.css) – passt die Seite ins Fenster, rollt nichts, und der Klick sähe
+ * sonst wirkungslos aus.
  */
 export function zuAbschnitt(abschnitt: HTMLElement | null): void {
   if (!abschnitt) return;
   abschnitt.scrollIntoView({ behavior: 'smooth', block: 'start' });
   ersatzFokussieren(abschnitt, { preventScroll: true });
+  const ziel = document.activeElement;
+  if (!(ziel instanceof HTMLElement) || !abschnitt.contains(ziel)) return;
+  ziel.setAttribute('data-sprungziel', '');
+  ziel.addEventListener('blur', () => ziel.removeAttribute('data-sprungziel'), { once: true });
 }
 
 export function fokusInListeHalten(ausloeser: HTMLElement | null, gleichartige: string): void {
