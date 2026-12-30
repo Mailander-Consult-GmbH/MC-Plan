@@ -13,8 +13,15 @@
  * freie Tage) zählt zum Auftraggeber und steht in Karte, Excel und PDF als
  * Erklärung: als eigene Zeile über den Ausführungen mit der Seite
  * Auftraggeber (`kalenderLauf`, ein negativer Wert als Zeitgewinn) und
- * gegebenenfalls als Posten einer Ausführung im Block. Hinter dem Namen einer
+ * gegebenenfalls als Posten einer Ausführung im Block, darunter die Zeilen des
+ * Änderungsprotokolls dazu (`freieTageSeitBasis`). Hinter dem Namen einer
  * Person steht die Firma in Klammern (`personMitFirma`).
+ *
+ * Der Nachweis soll sich nachrechnen lassen: Welche Ausführungen Karte und PDF
+ * in der Vorgabe zeigen, sagt allein `postenGruppen`, wie eine gezählte und
+ * eine nicht gezählte Zeile aussieht, `postenTage`, was in der Tabelle der
+ * Ausführungen als Frist steht, `tabellenFrist`; der Grund einer Zuordnung von
+ * Hand steht unter den Posten (`zuordnungsText`).
  *
  * Dialoge merken sich nur Schlüssel bzw. IDs und lesen nach jedem Store-Update
  * frisch aus dem übergebenen Nachweis bzw. Lauf.

@@ -1827,11 +1827,24 @@ Zeit vor Fassung 20, als Fristen noch in Kalendertagen zählten, steckt darin oh
 der Unterschied der Zählweise. Der Posten **zählt zum Auftraggeber**: Für den Lauf als Ganzes steht
 er als eigene Zeile „Kalender geändert“ mit „Freie Tage des Projekts seit dem Basisplan geändert“
 und der Marke „Auftraggeber … AT“ (weniger Tage – entfallene freie Tage – als „… gewonnen“, also
-Zeitgewinn); diese Zeile lässt sich nicht umordnen. Im parallelen Block ist es ein Posten an der
-Ausführung („Soll mit den damaligen freien Tagen festgehalten“, vorbelegt Auftraggeber). „Basis neu
-festlegen …“ braucht es dafür nicht. Es gilt Gesamtverzug = Summe der Seiten + Seite fehlt −
-Zeitgewinn; ein Rest erscheint als *Nicht erklärt* (etwa wenn seit dem
+Zeitgewinn); diese Zeile lässt sich nicht umordnen. Darunter steht, was dazu im Änderungsprotokoll
+des Laufs steht – je Änderung der freien Tage seit dem Basisplan eine Zeile, etwa „Geändert am
+30.12.2026 – 5 freie Tage ergänzt: Zeitraum „Betriebsruhe Prüfstelle“ 10.08.2026 bis 14.08.2026“. Sie
+nennt die eingetragenen Tage; verschoben haben den Lauf nur die, die in ihm liegen. Im parallelen
+Block ist es ein Posten an der Ausführung („Soll mit den damaligen freien Tagen festgehalten“,
+vorbelegt Auftraggeber); hat der Lauf als Ganzes keine Zeile „Kalender geändert“, stehen die
+Änderungen dort. „Basis neu festlegen …“ braucht es dafür nicht. Es gilt Gesamtverzug = Summe der
+Seiten + Seite fehlt − Zeitgewinn; ein Rest erscheint als *Nicht erklärt* (etwa wenn seit dem
 Basisplan ein Schritt des Basisplans entfiel).
+
+**Nachrechnen:** *Verzug je Ausführung* zeigt in Karte und PDF jede Ausführung mit einem gezählten
+Posten, auch einem Zeitgewinn – die gezählten Zeilen (Verzug fett, Zeitgewinn grün) ergeben zusammen
+die Summe der Seiten + Seite fehlt − Zeitgewinn. Was nicht zählt, ist durchgestrichen: ein Verzug,
+den der Puffer aufgefangen hat („(durch Puffer aufgefangen)“), und ein Zeitgewinn, der im parallelen
+Block nichts verkürzt („(im parallelen Block – nicht gezählt)“). Ausführungen, die nur solche Posten
+haben, stehen erst nach **Auch Ausführungen ohne gezählte Posten** da. „Kein Verzug – der Planlauf
+liegt im Basisplan.“ steht nur bei einem Gesamtverzug von 0 ohne gezählten Posten, bei einem
+abgebrochenen Lauf ohne gezählten Posten „Kein Verzug bis zum Abbruch.“
 
 **Abgebrochener Lauf** (ersatzlos, durch einen neuen Index oder eine neue Ausgabe, beim Bündeln,
 Aufteilen oder mit geändertem Workflow): Der Nachweis rechnet wie bei einem laufenden Lauf am Tag
@@ -1845,7 +1858,9 @@ Schritts oder parallelen Blocks, ist das kein Zeitgewinn. Von nachgetragenen fre
 höchstens so viele, wie bis zum Abbruch neue im Lauf liegen können – gesetzliche Feiertage, die der
 Basisplan schon kannte, sind nicht neu. Betriebsferien, die erst nach dem Abbruch liegen, zählen
 deshalb nicht. Welche freien Tage neu sind, ist aber nicht gespeichert: Kannte der Basisplan vor dem
-Abbruch schon andere freie Tage als Feiertage, kann die Zahl zu hoch sein. Die Zeile „Kalender
+Abbruch schon andere freie Tage als Feiertage, kann die Zahl zu hoch sein; hatte das Projekt damals
+noch keine Feiertage eingetragen, aber mindestens so viele andere freie Tage, und kamen die Feiertage
+erst später dazu, in seltenen Fällen auch zu niedrig. Die Zeile „Kalender
 geändert“ nennt sie deshalb in Karte, PDF und Excel als Höchstzahl („Freie Tage des Projekts seit dem
 Basisplan geändert – höchstens 1 Arbeitstag bis zum Abbruch“). „Ende“ und „Gesamtverzug“ bleiben „–“
 („Der Planlauf wurde abgebrochen (TT.MM.JJJJ) – er hat kein Ende; die Posten zeigen den Verzug bis
@@ -1855,8 +1870,9 @@ des offenen Schritts auch in dessen Nachweis – die beiden sind nicht zusammenz
 
 Die **Ursache der Nacharbeit** lässt sich je Entscheidung einer Seite zuordnen (ohne Wahl gilt und
 heißt sie „Planer“), mit **Zuordnen …**
-der Verzug einer Ausführung von Hand auf die Seiten verteilen (Grund Pflicht) und mit **Basis neu
-festlegen …** der Basisplan erneuern (Grund Pflicht). Der Dialog sagt vorher, was das bewirkt: Der
+der Verzug einer Ausführung von Hand auf die Seiten verteilen (Grund Pflicht – er steht in Karte und
+PDF unter den Posten der Ausführung, „Von Hand zugeordnet: Auftraggeber 4 AT – …“, in Excel in der
+Spalte *Grund*) und mit **Basis neu festlegen …** der Basisplan erneuern (Grund Pflicht). Der Dialog sagt vorher, was das bewirkt: Der
 neue Basisplan wird mit dem heutigen Stand berechnet – Beginn am Eingang Soll des Eintrags (ohne
 Eingang Soll am Start), mit den heutigen Schritten, Fristen und freien Tagen –, und er zeigt
 „Geplantes Ende: … → …“ und „Verzug gegenüber Basis: … → …“ samt „Bisher festgelegt am … (…).“;
@@ -1871,11 +1887,15 @@ Mailänder Consult). Im Kopf stehen immer – auch ohne das Kapitel *Übersicht*
 und Stand sowie Basisplan (Tag der Festlegung, geplantes Ende), Ende bzw. voraussichtliches Ende
 und Gesamtverzug („Basisplan vom … · geplantes Ende … · Ende voraussichtlich … · Gesamtverzug …“;
 ohne Basisplan „Ohne Basisplan“). Darunter der Nachweis wie in der Karte – *Übersicht* (Kennzahlen, Hinweise),
-*Verzug je Ausführung* mit denselben Abzeichen (aufgefangene Posten und Zeitgewinne auf Wunsch,
-vorgewählt, wenn sie in der Karte aufgeklappt sind), *Ursache der Nacharbeit* und *Basisplan* –,
-darunter die Tabellen *Ausführungen*, *Erinnerungen* und *Protokoll*; gestaltet wie der PDF-Export
-der Planläufe. Bei einem abgebrochenen Lauf steht am offenen Schritt unter *Ist bzw. voraussichtlich*
-der Abbruchtag, und die Fußzeile sagt es („beim Abbruch offene Schritte stehen mit dem Abbruchtag“).
+*Verzug je Ausführung* mit denselben Zeilen und Abzeichen (Ausführungen ohne gezählte Posten auf
+Wunsch, vorgewählt, wenn sie in der Karte aufgeklappt sind; fehlen sie, sagt es die Fußzeile),
+*Ursache der Nacharbeit* und *Basisplan* –, darunter die Tabellen *Ausführungen*, *Erinnerungen* und *Protokoll*; gestaltet wie der PDF-Export
+der Planläufe. In der Tabelle *Ausführungen* (Excel und PDF) steht am ersten Schritt mit Eingang Soll
+keine Frist, sondern „laut Eintrag“ – sein Termin ist das Eingang Soll –, auch als Frist des
+Basisplans, wenn dieser mit einem Eingang Soll festgelegt ist, und kein Eingang. Eine Frist laut
+Basisplan nennt sie nur bei Schritten, die im geplanten Ende stecken – bei Nacharbeit und
+eingefügten Schritten steht „–“. Bei einem abgebrochenen Lauf steht am offenen Schritt unter *Ist
+bzw. voraussichtlich* der Abbruchtag, und die Fußzeile sagt es („beim Abbruch offene Schritte stehen mit dem Abbruchtag“).
 
 ### Terminrechner
 Der **Terminrechner** (Seitenleiste, unter *Projekte*) rechnet mit den Regeln des Planlaufs –
@@ -3548,7 +3568,8 @@ src/
                      abgebrochener Lauf mit dem Stand am Abbruchtag); je Lauf
                      zwischengespeichert, daraus Freigabe, Ende und Verzug der Planlaufliste
                      (freigabeVon, laufTermineImProjekt)
-        protokoll.ts Änderungsprotokoll der Planläufe (protokollNachziehen)
+        protokoll.ts Änderungsprotokoll der Planläufe (protokollNachziehen); Änderungen der freien
+                     Tage seit dem Basisplan für den Terminnachweis (freieTageSeitBasis)
         pruefbericht.ts  Prüfbericht zur formalen Prüfung (freiwillig, unabhängig vom Schritt,
                      nur als PDF; gespeichert wird nur der Tag, RunStep.pruefberichtErstellt):
                      Prüfpunkte, Urteil je Unterlage, Ergebnis, Vorbelegung,
