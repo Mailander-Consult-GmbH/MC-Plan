@@ -2060,6 +2060,11 @@ function SchrittDialog({
       toast('Bitte ein Ist-Datum angeben – zum Zurücknehmen „Wieder öffnen“ verwenden.');
       return;
     }
+    // Ist höchstens heute, wie beim Erledigen – `max` am Feld hält nur den Kalender zurück, nicht das Tippen
+    if (erledigt && form.istDatum > today()) {
+      toast('Das Ist-Datum darf nicht in der Zukunft liegen.');
+      return;
+    }
     if (erledigt && step.nachweis === 'freigabe' && form.freigabeDatum > today()) {
       toast('Das Freigabedatum darf nicht in der Zukunft liegen.');
       return;
@@ -2301,8 +2306,8 @@ function SchrittDialog({
           </Field>
         ) : null}
         {step && erledigt ? (
-          <Field label="Ist-Termin" hint="Tag der Erledigung">
-            <TextInput value={form.istDatum} onChange={(v) => set('istDatum', v)} type="date" />
+          <Field label="Ist-Termin" hint="Tag der Erledigung – höchstens heute">
+            <TextInput value={form.istDatum} onChange={(v) => set('istDatum', v)} type="date" max={today()} />
           </Field>
         ) : null}
         {step && erledigt && step.nachweis !== 'keine' ? (

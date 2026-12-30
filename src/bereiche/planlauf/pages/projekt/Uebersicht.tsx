@@ -262,7 +262,10 @@ export function Uebersicht({
         />
         {gewaehlt.size > 0 ? (
           <div className="pll-leiste" role="toolbar" aria-label="Aktionen für die Auswahl">
-            <span className="pll-anzahl">{gewaehlt.size} ausgewählt</span>
+            {/* Gezählt werden die gewählten Zeilen – auch mitlaufende Pläne eines Verzeichnisses –, wie in der Planliste */}
+            <span className="pll-anzahl">
+              {gewaehlt.size === 1 ? '1 Eintrag ausgewählt' : `${gewaehlt.size} Einträge ausgewählt`}
+            </span>
             <button
               type="button"
               className="btn btn-sm btn-primary"
