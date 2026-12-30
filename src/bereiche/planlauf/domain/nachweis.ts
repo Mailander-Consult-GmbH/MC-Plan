@@ -41,6 +41,7 @@
  */
 import { addDays, formatDate, naechsterArbeitstag, today } from '../../../shared/dates';
 import { tage, zeitrahmen, type Zeitrahmen } from './zaehlweise';
+import { feiertageMoBisFr } from './feiertage';
 import { aktuelleSchritte, istErledigt, nachfolger, strukturVon, verfolgen, type Struktur } from './ablauf';
 import { kontaktName, seiteFuerSchritt } from './engine';
 import { basisplanEnde, eingangSollDesBasisplans, planEndeImRegelweg, prognose } from './simulation';
@@ -48,6 +49,7 @@ import {
   eingangSollDesLaufs,
   SEITE_LABEL,
   type AppData,
+  type Basisplan,
   type Contact,
   type ID,
   type ISODate,
@@ -256,6 +258,7 @@ export interface Terminnachweis {
    * paralleler Blöcke – vorzeichenbehaftet, 0 ohne Änderung. Mehr Tage zählen
    * zum Auftraggeber (in `summen`), weniger als Zeitgewinn; umordnen lässt er
    * sich nicht. Im Block steht die Verschiebung als Posten der Art `kalender`.
+   * Bei einem abgebrochenen Lauf eine Höchstzahl bis zum Abbruchtag.
    */
   kalenderLauf: number;
   /** Gesamtverzug − (Σ Seiten + Seite fehlt − Zeitgewinn); soll 0 sein. */
@@ -338,6 +341,33 @@ function blockPlan(
     zweige.push({ erster: steps[zweig[0]].id, dauer: summe });
   }
   return { dauer, regelweg, zweige };
+}
+
+/* ------------------------------------------------------------------ */
+/* Freie Tage seit dem Basisplan                                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Wie viele der heutigen freien Tage bis `bis` höchstens neu sind, also dem
+ * Basisplan nicht bekannt waren. Der Basisplan hält seine freien Tage nicht
+ * fest, wohl aber ihre Zahl: Ohne freie Tage nachgerechnet endete er um so
+ * viele Werktage früher. Reicht diese Zahl für die gesetzlichen Feiertage in
+ * seiner Spanne, gelten sie als bekannt und sind nicht neu – Jahr für Jahr,
+ * denn eingetragen werden sie je Jahr. Sonst (etwa ein Projekt, das keine
+ * Feiertage eingetragen hatte) könnte jeder heutige freie Tag neu sein.
+ */
+function neueFreieTageHoechstens(basis: Basisplan, run: PlanRun, rahmen: Zeitrahmen, bis: ISODate): number {
+  const planEnde = basis.planEnde ?? basis.anker;
+  const ohneFreieTage = basisplanEnde(basis, run, eingangSollDesBasisplans(basis, run), []);
+  let damals = ohneFreieTage ? tage(ohneFreieTage, planEnde, { feiertage: [] }) : 0;
+  const bekannt = new Set<ISODate>();
+  for (let jahr = Number(basis.anker.slice(0, 4)); jahr <= Number(planEnde.slice(0, 4)); jahr++) {
+    const gesetzlich = feiertageMoBisFr(jahr, jahr).filter((d) => d > basis.anker && d <= planEnde);
+    if (gesetzlich.length > damals) break;
+    damals -= gesetzlich.length;
+    for (const d of gesetzlich) bekannt.add(d);
+  }
+  return rahmen.feiertage.filter((d) => d > basis.anker && d <= bis && !bekannt.has(d)).length;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1228,10 +1258,10 @@ export function terminnachweis(
    * nicht mehr trennen; der Unterschied bleibt dann „Nicht erklärt“.
    *
    * Ein abgebrochener Lauf reicht nur bis zum Abbruchtag: Mehr Tage, als bis
-   * dahin freie Tage in der Spanne des Basisplans liegen, kann die Änderung
-   * ihn nicht gekostet haben – ein Zeitgewinn wird aus dieser Grenze nie.
-   * Welche freien Tage neu sind, ist nicht gespeichert: Es ist die Obergrenze,
-   * nicht die genaue Zahl.
+   * dahin neue freie Tage liegen können (`neueFreieTageHoechstens`), kann die
+   * Änderung ihn nicht gekostet haben – ein Zeitgewinn wird aus dieser Grenze
+   * nie. Welche freien Tage neu sind, ist nicht gespeichert: Es ist eine
+   * Höchstzahl, und so nennt sie der Nachweis („höchstens …“).
    */
   let kalenderBasis = 0;
   if (basis?.planEnde && !(abgebrochen && !abbruchTag)) {
@@ -1241,8 +1271,8 @@ export function terminnachweis(
   }
   let kalenderLauf = kalenderBasis + kalenderAusfuehrungen;
   if (abbruchTag && basis?.arbeitstage) {
-    const freiBisAbbruch = rahmen.feiertage.filter((d) => d > basis.anker && d <= abbruchTag).length;
-    kalenderLauf = Math.max(Math.min(kalenderBasis, freiBisAbbruch) + kalenderAusfuehrungen, Math.min(kalenderLauf, 0));
+    const neuBisAbbruch = neueFreieTageHoechstens(basis, run, rahmen, abbruchTag);
+    kalenderLauf = Math.max(Math.min(kalenderBasis, neuBisAbbruch) + kalenderAusfuehrungen, Math.min(kalenderLauf, 0));
   }
 
   const summen: Record<Seite, number> = { planer: 0, pruefer: 0, auftraggeber: 0, plm: 0 };

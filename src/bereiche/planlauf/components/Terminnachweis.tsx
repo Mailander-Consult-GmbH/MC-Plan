@@ -79,8 +79,13 @@ function seitenZusatz(p: NachweisPosten): string {
   return p.seite && p.art !== 'zeitgewinn' ? ` · Vorgabe ${SEITE_LABEL[p.seite]}` : '';
 }
 
-/** Tage der Zeile „Kalender geändert“ des Laufs: mehr Tage zählen, weniger sind gewonnen. */
-const kalenderTage = (n: number) => (n < 0 ? `${tageText(-n)} gewonnen` : tageText(n));
+/**
+ * Tage der Zeile „Kalender geändert“ des Laufs: mehr Tage zählen, weniger sind
+ * gewonnen. Bei einem abgebrochenen Lauf sind mehr Tage eine Höchstzahl –
+ * welche freien Tage neu sind, ist nicht gespeichert (siehe terminnachweis).
+ */
+const kalenderTage = (n: number, run: Pick<PlanRun, 'status'>) =>
+  n < 0 ? `${tageText(-n)} gewonnen` : run.status === 'abgebrochen' ? `höchstens ${tageText(n)} bis zum Abbruch` : tageText(n);
 
 /** Person einer Erinnerung mit Firma (siehe personMitFirma). */
 const erinnerungPerson = (er: Pick<Erinnerung, 'contactId' | 'kontaktName'>, kontakte: Contact[]) =>
@@ -208,9 +213,9 @@ export function TerminnachweisKarte({
                   <span>
                     {KALENDER_LAUF_TEXT} –{' '}
                     {nw.kalenderLauf < 0 ? (
-                      <span className="pl-frueher">{kalenderTage(nw.kalenderLauf)}</span>
+                      <span className="pl-frueher">{kalenderTage(nw.kalenderLauf, run)}</span>
                     ) : (
-                      <b>{kalenderTage(nw.kalenderLauf)}</b>
+                      <b>{kalenderTage(nw.kalenderLauf, run)}</b>
                     )}
                   </span>
                 </div>
@@ -721,7 +726,9 @@ export function nachweisBlaetter(
               '',
               '',
               POSTEN_ART_LABEL.kalender,
-              KALENDER_LAUF_TEXT,
+              run.status === 'abgebrochen' && nw.kalenderLauf > 0
+                ? `${KALENDER_LAUF_TEXT} – ${kalenderTage(nw.kalenderLauf, run)}`
+                : KALENDER_LAUF_TEXT,
               nw.kalenderLauf,
               nw.kalenderLauf,
               nw.kalenderLauf > 0 ? SEITE_LABEL.auftraggeber : '',
@@ -1060,8 +1067,8 @@ export function nachweisHtml(
         KALENDER_LAUF_TEXT,
       )} – ${
         nw.kalenderLauf < 0
-          ? `<span class="frueher">${html(kalenderTage(nw.kalenderLauf))}</span>`
-          : `<b>${html(kalenderTage(nw.kalenderLauf))}</b>`
+          ? `<span class="frueher">${html(kalenderTage(nw.kalenderLauf, run))}</span>`
+          : `<b>${html(kalenderTage(nw.kalenderLauf, run))}</b>`
       }</span></div><div class="seiten">${
         nw.kalenderLauf > 0 ? badgeHtml(`${SEITE_LABEL.auftraggeber} ${nw.kalenderLauf} ${e}`) : ''
       }</div></div>`
