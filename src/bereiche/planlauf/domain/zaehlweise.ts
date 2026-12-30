@@ -14,7 +14,7 @@
  * `relativeLabel` aus src/shared/dates.ts zählt Kalendertage ohne Einheit und
  * bleibt den anderen Bereichen.
  */
-import { diffArbeitstage, diffDays, formatDate, today } from '../../../shared/dates';
+import { diffArbeitstage, diffDays, formatDate, istArbeitstag, today } from '../../../shared/dates';
 import type { ISODate, Project, RunStep } from './types';
 
 /** Wie Tage gezählt werden: Arbeitstage ohne die freien Tage des Projekts. */
@@ -85,6 +85,39 @@ export function relativText(soll: ISODate | null | undefined, rahmen: Zeitrahmen
   }
   const n = tage(heute, soll, rahmen);
   return n > 0 ? `in ${tageTextDativ(n)}` : `fällig am ${formatDate(soll)}`;
+}
+
+/**
+ * Was an einem Soll von Hand auffällt – allein für die Hinweise in „Soll
+ * vorgeben“ der Fristenliste und bei „Soll-Termin manuell vorgeben“ in „Schritt
+ * anpassen“ (components/SollHinweise.tsx). Reine Auskunft: Die Fristenrechnung
+ * fragt sie nicht, und gesperrt wird damit nichts – ein Soll in der
+ * Vergangenheit kann beim Nachtragen richtig sein.
+ */
+export interface SollAuffaelligkeit {
+  /** Der Termin liegt vor heute – ein anstehender Schritt ist damit sofort überfällig. */
+  vorHeute: boolean;
+  /** Arbeitstage des Projekts vom Termin bis heute, wie `verzugBisHeute` sie danach zählt (0, wenn er nicht vor heute liegt). */
+  verzug: number;
+  /** Der Termin liegt vor dem Eingang des Schritts. */
+  vorEingang: boolean;
+  /** Der Termin ist kein Arbeitstag des Projekts: Wochenende oder freier Tag. */
+  keinArbeitstag: boolean;
+}
+
+/** Auffälligkeiten des Termins `datum` als Soll eines Schritts mit dem Eingang `eingang` (siehe `SollAuffaelligkeit`). */
+export function sollAuffaelligkeit(
+  datum: ISODate,
+  eingang: ISODate | null | undefined,
+  rahmen: Zeitrahmen,
+  heute: ISODate = today(),
+): SollAuffaelligkeit {
+  return {
+    vorHeute: datum < heute,
+    verzug: verzugBisHeute({ sollDatum: datum }, rahmen, heute),
+    vorEingang: Boolean(eingang && datum < eingang),
+    keinArbeitstag: !istArbeitstag(datum, rahmen.feiertage),
+  };
 }
 
 /**

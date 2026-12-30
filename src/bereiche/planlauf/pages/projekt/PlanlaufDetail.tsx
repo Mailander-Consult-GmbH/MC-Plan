@@ -132,6 +132,7 @@ import { EmailDialog } from '../../components/EmailDialog';
 import { SammelErinnern } from '../../components/SammelErinnern';
 import { anEigenePerson, eigenerVersandschritt, uebergabeRegeln } from '../../domain/mailRegeln';
 import { antwortWeg, useSchrittStatus } from '../../components/SchrittStatus';
+import { SollHinweise, SollWochentag, jahrPlausibel, sollHinweise } from '../../components/SollHinweise';
 import { PruefberichtDialog } from '../../components/PruefberichtDialog';
 import { pruefberichtMoeglich } from '../../domain/pruefbericht';
 import { LaufSchritte } from '../../components/AblaufVorschau';
@@ -1704,10 +1705,12 @@ type SchrittForm = {
  * nur bei erledigten Schritten änderbar, der Eingang bei anstehenden und
  * erledigten – außer beim offenen ersten Schritt, dessen Eingang Start und
  * Eingang Soll folgt. Ein Soll von Hand (freiwillig mit Grund) ist keine
- * Abweichung. Beim Einfügen: Antworten einer Entscheidung („Ja“ weiter, „Nein“
- * zurück mit Nacharbeit), Hinweis hinter einem Versandschritt und E-Mail-Regeln
- * wie `uebergabeRegeln`. Alles in einem Schritt über `aenderungenAnwenden` bzw.
- * `schrittImLaufEinfuegen`.
+ * Abweichung; neben seinem Datumsfeld steht der Wochentag, und fällt ein neuer
+ * Termin auf (vor heute, vor dem Eingang, kein Arbeitstag), sagt es ein Hinweis
+ * (components/SollHinweise.tsx) – gespeichert wird trotzdem. Beim Einfügen:
+ * Antworten einer Entscheidung („Ja“ weiter, „Nein“ zurück mit Nacharbeit),
+ * Hinweis hinter einem Versandschritt und E-Mail-Regeln wie `uebergabeRegeln`.
+ * Alles in einem Schritt über `aenderungenAnwenden` bzw. `schrittImLaufEinfuegen`.
  */
 function SchrittDialog({
   project,
@@ -1847,6 +1850,21 @@ function SchrittDialog({
   const wieder = step ? wiedereingang(step, verlauf, run.steps) : null;
   const eingangJetzt = form.eingangIst || step?.eingangIst || '';
   const istVorEingang = erledigt && Boolean(form.istDatum) && Boolean(eingangJetzt) && form.istDatum < eingangJetzt;
+  // Was an einem neuen Soll von Hand auffällt (vor heute, vor dem Eingang, kein Arbeitstag) – nur Hinweis, und erst,
+  // wenn der Termin ein anderer ist als der gespeicherte: Ein altes Soll von Hand darf längst überschritten sein
+  const sollAuffaellig = useMemo(
+    () =>
+      step && form.sollManuell && form.sollDatum !== step.sollDatum
+        ? sollHinweise(form.sollDatum, [
+            {
+              eingang: eingangJetzt || null,
+              rahmen: zeitrahmen(project),
+              stand: erledigt ? 'erledigt' : aktuelleSchritte(run).some((s) => s.id === step.id) ? 'anstehend' : 'kuenftig',
+            },
+          ]).texte
+        : [],
+    [step, form.sollManuell, form.sollDatum, eingangJetzt, erledigt, run, project],
+  );
   // Nachfolger, deren Eingang dem bisherigen Ist entsprach (Rückfrage beim Ändern des Ist)
   const nachfolgerMitAltemIst =
     step && erledigt && step.istDatum
@@ -2027,6 +2045,11 @@ function SchrittDialog({
     }
     if (form.sollManuell && !form.sollDatum) {
       toast('Bitte den Soll-Termin angeben.');
+      return;
+    }
+    // Ein Jahr mit führenden Nullen meldet der Browser, solange es getippt wird – so wird es nicht gespeichert
+    if (form.sollManuell && form.sollDatum !== step?.sollDatum && !jahrPlausibel(form.sollDatum)) {
+      toast('Bitte das Jahr des Soll-Termins vollständig angeben.');
       return;
     }
     if (!step) {
@@ -2315,16 +2338,23 @@ function SchrittDialog({
               Soll-Termin manuell vorgeben
             </label>
             {form.sollManuell ? (
-              <div style={{ marginTop: 8 }}>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1" style={{ marginTop: 8 }}>
                 <TextInput
+                  className="input w-auto"
                   value={form.sollDatum ?? ''}
                   onChange={(v) => set('sollDatum', v)}
                   type="date"
                   aria-label="Soll-Termin"
                 />
+                <SollWochentag datum={form.sollDatum ?? ''} />
               </div>
             ) : null}
           </Field>
+        ) : null}
+        {sollAuffaellig.length > 0 ? (
+          <div className="full">
+            <SollHinweise texte={sollAuffaellig} />
+          </div>
         ) : null}
         {step && form.sollManuell ? (
           <Field label="Grund (freiwillig)" hint="steht im Änderungsprotokoll und im Terminnachweis">

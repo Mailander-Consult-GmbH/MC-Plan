@@ -1340,6 +1340,16 @@ Der Zustand steht weder in der Adresse noch im Bestand
   der Grund für sie vorgeschlagen. Eine Seite „auf Wunsch von“, die in einer früheren Fassung
   angegeben wurde, gilt dort weiter, solange das Soll von Hand mit demselben Datum stehen bleibt;
   ein neues Datum zählt auf der Seite der Funktion.
+  Neben dem Datumsfeld steht der Termin mit ausgeschriebenem Wochentag („Freitag, 15.01.2027“).
+  Fällt ein neuer Termin auf, sagt es ein Hinweis unter dem Feld – gespeichert wird trotzdem:
+  „Der Termin liegt in der Vergangenheit – der Schritt ist damit sofort … Arbeitstage überfällig.“
+  (an einem Schritt, der noch nicht ansteht: „… überfällig, sobald er ansteht.“; an einem
+  erledigten Schritt entfällt dieser Hinweis), „Der Termin liegt vor dem Eingang des Schritts (…).“ und
+  „Der Termin fällt auf einen Samstag – kein Arbeitstag.“ bzw. „… auf einen freien Tag des
+  Projekts – kein Arbeitstag.“ Ein Soll von Hand, das schon gespeichert ist, löst keinen Hinweis
+  aus. Solange das Jahr nicht fertig getippt ist (der Browser meldet dann etwa „0202“), stehen
+  weder Wochentag noch Hinweis da, und gespeichert wird es nicht („Bitte das Jahr des
+  Soll-Termins vollständig angeben.“).
 * Führt eine Antwort oder das „Weiter mit“ einer Aufgabe zurück auf einen früheren Schritt
   (**Rücksprung**), beginnt mit dem Erledigen dieses Schritts ein **weiterer Durchlauf** ab dem Ziel:
   Das Ziel und alles, was ab ihm schon begonnen war, wird zurückgesetzt und als „2. Durchlauf“
@@ -1626,7 +1636,8 @@ Auswahl und Stelle (siehe [Planläufe](#planläufe-soll-ist-termine), *Zurück*)
   Firma. Ohne Treffer heißt es „Kein Schritt gefunden“.
 * Jede Zeile nennt Schritt und Planlauf (mit Projektnummer, wenn nicht nach Projekt gegliedert),
   Funktion mit Seite und Person, Gewerk, Soll-Termin mit Abstand in Arbeitstagen
-  („5 Arbeitstage überfällig“, „in 3 Arbeitstagen“), Status und die letzte vorbereitete E-Mail;
+  („5 Arbeitstage überfällig“, „in 3 Arbeitstagen“) – ein Soll von Hand ist hinter dem Datum mit
+  „(von Hand)“ gekennzeichnet, sein Grund steht im Tooltip –, Status und die letzte vorbereitete E-Mail;
   der **Erledigt-Haken** ist derselbe wie in der Planlaufliste.
 * **Mehrfachauswahl:** Über die Kästchen lassen sich Schritte wählen. **Erinnern …** schreibt je
   Person **eine** Sammel-E-Mail mit ihren gewählten Schritten – eine E-Mail umfasst stets genau ein
@@ -1641,6 +1652,20 @@ Auswahl und Stelle (siehe [Planläufe](#planläufe-soll-ist-termine), *Zurück*)
   an offenen Schritten aktueller, laufender Planläufe, wie *Soll-Termin manuell vorgeben* in
   *Anpassen*, ohne Vorschau und ohne Frage nach der Seite („Soll von 3 Schritten auf TT.MM.JJJJ
   gesetzt.“).
+  Neben dem Datumsfeld steht der Termin mit ausgeschriebenem Wochentag, und der Dialog sagt vor dem
+  Übernehmen, wenn der Termin auffällt – dieselben Hinweise wie in *Anpassen*, für mehrere Schritte
+  zusammengefasst: „Der Termin liegt in der Vergangenheit – beide Schritte sind damit sofort
+  242 Arbeitstage überfällig.“, „Bei 2 von 5 Schritten liegt der Termin vor dem Eingang.“, „Der
+  Termin fällt auf einen Samstag – kein Arbeitstag.“ (die freien Tage zählen je Projekt des
+  Schritts). Übernehmen bleibt möglich; einen Termin vor heute erst nach dem Kästchen
+  **Soll-Termin in der Vergangenheit bestätigen** – bis dahin ist **Übernehmen** gesperrt.
+  Trägt einer der gewählten Schritte schon ein Soll von Hand, fragt der Dialog zuerst „Was soll
+  geschehen?“: *Soll-Termin vorgeben* oder **Soll von Hand zurücknehmen – wieder nach der Frist
+  rechnen**. Das Zurücknehmen (Knopf **Zurücknehmen**) wirkt wie das Abwählen von *Soll-Termin
+  manuell vorgeben* in *Anpassen* – an allen gewählten Schritten mit einem Soll von Hand zugleich:
+  Das Soll ergibt sich wieder aus Eingang und Frist, der Grund entfällt, das Änderungsprotokoll
+  vermerkt „Soll von „…“ wird wieder berechnet“, und der Posten *Soll von Hand* des
+  Terminnachweises entfällt („Soll von Hand an 3 Schritten zurückgenommen.“).
 
 Je Schritt öffnet der Button **Erinnern** ein Fenster mit der vorbereiteten E-Mail – nicht an
 Schritten bei Ihnen selbst; an einem eigenen Versandschritt steht **Versandmail …**. Die zur Lage
@@ -3079,7 +3104,8 @@ src/
                      Einfügestellen
         zaehlweise.ts  Zählweise der Fristen (stets Arbeitstage): Zählen,
                      Texte mit Einheit („5 Arbeitstage überfällig“), Vorlaufzeit „Demnächst fällig“,
-                     Verzug gegenüber der Basis (basisVerzugText)
+                     Verzug gegenüber der Basis (basisVerzugText), was an einem Soll von Hand
+                     auffällt (sollAuffaelligkeit – nur für die Hinweise der Dialoge)
         feiertage.ts Freie Tage eines Projekts: Vorgabe für neue Projekte, Zeiträume, Anzeige,
                      Hinweis bei fehlenden Feiertagen (feiertageEingetragen), Vorschau der
                      Verschiebungen
@@ -3101,7 +3127,8 @@ src/
                      Prüfpunkte, Urteil je Unterlage, Ergebnis, Vorbelegung,
                      Druckfassung (pruefberichtHtml, PRUEFBERICHT_STIL)
         bestand.ts   Ablauf von mutate (Basisplan nachtragen: basisNachtragen), Löschen mit
-                     Löschvermerk, Sammelaktionen (auch Soll vorgeben: sollVorgeben), herausgelöster
+                     Löschvermerk, Sammelaktionen (auch Soll vorgeben und zurücknehmen: sollVorgeben,
+                     sollZuruecknehmen), herausgelöster
                      Plan (herausgeloesterPlan), Funktionen ändern (funktionAendern,
                      standardFunktionAendern – Umbenennen zieht Schritte und E-Mail-Regeln mit)
         besetzung.ts Besetzung der Funktionen eines Projekts: Funktion besetzen, Person ersetzen,
@@ -3181,6 +3208,8 @@ src/
                      BuendelnDialog, SicherungEinspielen, Abgleich,
                      Hinweisleisten, Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
                      SchrittStatus (Erledigt-Haken mit Antwort und Tag, Dialog „Schritt erledigen“),
+                     SollHinweise (Wochentag und Hinweise zu einem Soll von Hand in „Soll vorgeben“
+                     und „Schritt anpassen“),
                      PruefberichtDialog („Prüfbericht erstellen“ im Planlauf, Druck: pruefberichtDrucken),
                      SammelErinnern,
                      PlanlisteAktionen (Sammelaktionen samt „Planläufe abbrechen“ und die

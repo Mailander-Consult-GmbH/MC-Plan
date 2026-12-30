@@ -6,7 +6,7 @@
  */
 import { today } from '../../../shared/dates';
 import { aktuelleSchritte, istErledigt } from './ablauf';
-import { aenderungenAufLauf, schrittStatusSetzen, type Abschluss } from './abschluss';
+import { aenderungenAufLauf, schrittStatusSetzen, type Abschluss, type Aenderung } from './abschluss';
 import {
   eigeneKontakteSichern,
   ersterSchrittOffen,
@@ -35,6 +35,7 @@ import {
   type PlanRun,
   type ProcessTemplate,
   type Role,
+  type RunStep,
   type StandardRolle,
   type Zuordnung,
 } from './types';
@@ -771,6 +772,35 @@ export function abschluesseAnwenden(
 /* ------------------------------------------------------------------ */
 
 /**
+ * Ändert das Soll der gewählten Schritte in einem Zug – nur an offenen Schritten
+ * aktueller, laufender Planläufe; `patch` liefert null, wo nichts zu ändern ist.
+ * Liefert die Zahl der geänderten Schritte (ohne Änderung derselbe Bestand).
+ */
+function sollDerSchritteAendern(
+  daten: AppData,
+  schritte: { runId: ID; stepId: ID }[],
+  patch: (s: RunStep) => Partial<RunStep> | null,
+): { daten: AppData; geaendert: number } {
+  const jeLauf = new Map<ID, Set<ID>>();
+  for (const s of schritte) jeLauf.set(s.runId, (jeLauf.get(s.runId) ?? new Set<ID>()).add(s.stepId));
+  let geaendert = 0;
+  let d = daten;
+  for (const [runId, ids] of jeLauf) {
+    d = laufAendern(d, runId, (run) => {
+      if (!istAktuellerLauf(run) || run.status !== 'laufend') return run;
+      const aenderungen: Aenderung[] = [];
+      for (const s of run.steps) {
+        const p = ids.has(s.id) && !istErledigt(s) ? patch(s) : null;
+        if (p) aenderungen.push({ art: 'step', stepId: s.id, patch: p });
+      }
+      geaendert += aenderungen.length;
+      return aenderungen.length > 0 ? aenderungenAufLauf(run, aenderungen) : run;
+    });
+  }
+  return { daten: d, geaendert };
+}
+
+/**
  * „Soll vorgeben …“ der Fristenliste: setzt für die gewählten Schritte ein Soll
  * von Hand – dasselbe Datum für alle, freiwillig mit Grund – wie „Soll-Termin
  * manuell vorgeben“ in „Schritt anpassen“ (`sollManuell`, `sollGrund`; keine
@@ -786,33 +816,32 @@ export function sollVorgeben(
   grund: string,
 ): { daten: AppData; geaendert: number } {
   const sollGrund = grund.trim() || undefined;
-  const jeLauf = new Map<ID, Set<ID>>();
-  for (const s of schritte) jeLauf.set(s.runId, (jeLauf.get(s.runId) ?? new Set<ID>()).add(s.stepId));
-  let geaendert = 0;
-  let d = daten;
-  for (const [runId, ids] of jeLauf) {
-    d = laufAendern(d, runId, (run) => {
-      if (!istAktuellerLauf(run) || run.status !== 'laufend') return run;
-      const aenderungen = run.steps
-        .filter(
-          (s) =>
-            ids.has(s.id) &&
-            !istErledigt(s) &&
-            !(s.sollManuell && s.sollDatum === datum && (s.sollGrund || undefined) === sollGrund),
-        )
-        .map((s) => ({
-          art: 'step' as const,
-          stepId: s.id,
-          patch: {
-            sollManuell: true,
-            sollDatum: datum,
-            sollGrund,
-            sollSeite: s.sollManuell && s.sollDatum === datum ? s.sollSeite : undefined,
-          },
-        }));
-      geaendert += aenderungen.length;
-      return aenderungen.length > 0 ? aenderungenAufLauf(run, aenderungen) : run;
-    });
-  }
-  return { daten: d, geaendert };
+  return sollDerSchritteAendern(daten, schritte, (s) =>
+    s.sollManuell && s.sollDatum === datum && (s.sollGrund || undefined) === sollGrund
+      ? null
+      : {
+          sollManuell: true,
+          sollDatum: datum,
+          sollGrund,
+          sollSeite: s.sollManuell && s.sollDatum === datum ? s.sollSeite : undefined,
+        },
+  );
+}
+
+/**
+ * „Soll vorgeben …“ der Fristenliste, zweite Möglichkeit: nimmt an den gewählten
+ * Schritten das Soll von Hand zurück – genau wie das Abwählen von „Soll-Termin
+ * manuell vorgeben“ in „Schritt anpassen“ (`sollManuell` aus, Grund und Seite
+ * entfallen). Das Soll rechnet danach `recalcRun` wieder aus Eingang und Frist;
+ * das Änderungsprotokoll vermerkt „Soll von „…“ wird wieder berechnet“. Nur
+ * offene Schritte aktueller, laufender Planläufe, die ein Soll von Hand tragen.
+ * Liefert die Zahl der geänderten Schritte (ohne Änderung derselbe Bestand).
+ */
+export function sollZuruecknehmen(
+  daten: AppData,
+  schritte: { runId: ID; stepId: ID }[],
+): { daten: AppData; geaendert: number } {
+  return sollDerSchritteAendern(daten, schritte, (s) =>
+    s.sollManuell ? { sollManuell: false, sollGrund: undefined, sollSeite: undefined } : null,
+  );
 }
