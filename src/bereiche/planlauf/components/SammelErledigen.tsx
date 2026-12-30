@@ -31,7 +31,7 @@ import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { Callout, Field, Modal, Segmented, Select, TextInput } from '../../../shared/ui';
 import { mailVorschlaege, type MailEreignis } from '../domain/mailRegeln';
-import { NeuZustaendig } from './NeuZustaendig';
+import { NeuZustaendig, type Vorbereitet } from './NeuZustaendig';
 import './auswahl.css';
 
 type Art = 'erledigt' | 'uebersprungen';
@@ -93,6 +93,8 @@ export function SammelErledigen({
   const [bestaetigt, setBestaetigt] = useState(false);
   const [ergebnis, setErgebnis] = useState<Zahlen | null>(null);
   const [neuOffen, setNeuOffen] = useState(false);
+  // „E-Mail senden …“ lässt sich hier mehrmals öffnen: Was schon vorbereitet ist, bleibt über das Schließen hinweg stehen
+  const mailStand = useState<Vorbereitet>({});
 
   // Läufe und Schritte frisch aus dem Bestand – mit `schritte` nur die dort gewählten
   const nurSchritte = schritte !== undefined;
@@ -278,7 +280,7 @@ export function SammelErledigen({
       : 'anstehende Schritte';
 
   if (ergebnis && neuOffen) {
-    return <NeuZustaendig ereignisse={ergebnis.ereignisse} onClose={() => setNeuOffen(false)} />;
+    return <NeuZustaendig ereignisse={ergebnis.ereignisse} stand={mailStand} onClose={() => setNeuOffen(false)} />;
   }
 
   if (ergebnis) {

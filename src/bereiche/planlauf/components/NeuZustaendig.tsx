@@ -24,11 +24,20 @@
  * zurück, von der er kam – nicht an die Vorlagenwahl der ersten Zeile, wo eine
  * Pfeiltaste die Vorlage umstellte.
  *
+ * Was der Dialog vorbereitet hat, merkt er sich je Zeile (`Vorbereitet`): „Erneut
+ * …“ öffnet dieselbe E-Mail, ohne sie noch einmal zu vermerken (der
+ * E-Mail-Dialog bekommt die Kennungen als `schonVermerkt`), und eine
+ * vorbereitete Zeile bleibt mit ihrem Haken stehen, auch wenn `mailVorschlaege`
+ * sie danach nicht mehr vorsieht (eine vorbereitete Versandmail). Lässt sich der
+ * Dialog wieder öffnen („E-Mail senden …“ im Ergebnis von „Schritte erledigen
+ * …“), hält der Aufrufer diesen Stand (`stand`) – sonst begänne er von vorn und
+ * vermerkte doppelt.
+ *
  * Übergeben werden nur die Abschlüsse (IDs); Läufe und Schritte werden frisch
  * aus dem Bestand gelesen (Termine sind erst nach dem Neuberechnen im Store
  * aktuell).
  */
-import { useState } from 'react';
+import { useId, useState, type Dispatch, type SetStateAction } from 'react';
 import { kontaktName } from '../domain/engine';
 import { versandSchrittVor } from '../domain/email';
 import { mailVorschlaege, vorlageFuerVorschlag, type MailEreignis, type MailVorschlag } from '../domain/mailRegeln';
@@ -37,24 +46,43 @@ import { useStore } from '../store/store';
 import { formatDate } from '../../../shared/dates';
 import { Modal, Select } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
-import { EmailDialog } from './EmailDialog';
+import { EmailDialog, KeineVorlageHinweis } from './EmailDialog';
 import './planlauf.css';
+
+/**
+ * Was „E-Mail senden“ schon vorbereitet hat – je Zeile (Schlüssel des
+ * Vorschlags): der Vorschlag mit seinem Platz in der Liste (er bleibt als Zeile
+ * stehen) und die Kennungen der vermerkten E-Mails (siehe EmailDialog).
+ */
+export type Vorbereitet = Record<string, { vorschlag: MailVorschlag; platz: number; mails: string[] }>;
 
 export function NeuZustaendig({
   ereignisse,
+  stand,
   onClose,
 }: {
   /** Die Abschlüsse, nach denen der Workflow E-Mails vorsehen kann. */
   ereignisse: MailEreignis[];
+  /** Der Stand des Dialogs, wenn ihn der Aufrufer hält, weil sich der Dialog wieder öffnen lässt (`useState<Vorbereitet>({})`). */
+  stand?: [Vorbereitet, Dispatch<SetStateAction<Vorbereitet>>];
   onClose: () => void;
 }) {
   const { data } = useStore();
   const [gewaehlt, setGewaehlt] = useState<Record<string, string>>({});
-  const [vermerkt, setVermerkt] = useState<string[]>([]);
+  const eigenerStand = useState<Vorbereitet>({});
+  const [vorbereitet, setVorbereitet] = stand ?? eigenerStand;
   const [mailFuer, setMailFuer] = useState<string | null>(null);
+  const ohneVorlageId = useId();
 
   // Frisch aus dem Bestand: was die Regeln nach diesen Abschlüssen vorsehen
-  const vorschlaege = mailVorschlaege(data, ereignisse);
+  const vorgesehen = mailVorschlaege(data, ereignisse);
+  // Was hier schon vorbereitet wurde, bleibt an seinem Platz stehen – auch wenn die Regeln es danach nicht
+  // mehr vorsehen (eine vorbereitete Versandmail schlägt mailVorschlaege nicht noch einmal vor)
+  const vorschlaege = [...vorgesehen];
+  for (const { vorschlag, platz } of Object.values(vorbereitet).sort((a, b) => a.platz - b.platz)) {
+    if (vorgesehen.some((v) => v.schluessel === vorschlag.schluessel)) continue;
+    vorschlaege.splice(Math.min(platz, vorschlaege.length), 0, vorschlag);
+  }
   const vorlagen = data.emailVorlagen;
   const schritte = (v: MailVorschlag) =>
     v.posten.flatMap((p) => {
@@ -74,7 +102,19 @@ export function NeuZustaendig({
 
   const offen = mailFuer ? vorschlaege.find((v) => v.schluessel === mailFuer) : undefined;
   /** Keine vorgesehene E-Mail steht mehr aus – auch, wenn der Workflow keine (mehr) vorsieht. */
-  const alleVorbereitet = vorschlaege.every((v) => vermerkt.includes(v.schluessel));
+  const alleVorbereitet = vorschlaege.every((v) => v.schluessel in vorbereitet);
+  /** Hält fest, dass die E-Mail dieser Zeile vermerkt ist – mit ihrer Kennung, damit „Erneut …“ sie nicht noch einmal vermerkt. */
+  const merken = (v: MailVorschlag, kennung: string) => {
+    const platz = vorschlaege.findIndex((x) => x.schluessel === v.schluessel);
+    setVorbereitet((alt) => ({
+      ...alt,
+      [v.schluessel]: {
+        vorschlag: v,
+        platz: alt[v.schluessel]?.platz ?? platz,
+        mails: [...(alt[v.schluessel]?.mails ?? []), kennung],
+      },
+    }));
+  };
 
   return (
     <>
@@ -92,7 +132,7 @@ export function NeuZustaendig({
         footer={
           // Ein Hauptknopf je Ansicht: solange eine E-Mail aussteht, ist es „E-Mail …“ in der Zeile
           <button type="button" className={alleVorbereitet ? 'btn btn-primary' : 'btn'} onClick={onClose}>
-            {alleVorbereitet && vermerkt.length > 0 ? 'Fertig' : 'Schließen'}
+            {alleVorbereitet && Object.keys(vorbereitet).length > 0 ? 'Fertig' : 'Schließen'}
           </button>
         }
       >
@@ -100,9 +140,10 @@ export function NeuZustaendig({
           <p className="small muted">Der Workflow sieht hierzu keine E-Mail (mehr) vor.</p>
         ) : (
           <div>
+            {vorlagen.length === 0 ? <KeineVorlageHinweis id={ohneVorlageId} /> : null}
             {vorschlaege.map((v) => {
               const kontakt = data.contacts.find((c) => c.id === v.contactId);
-              const fertig = vermerkt.includes(v.schluessel);
+              const fertig = v.schluessel in vorbereitet;
               const anliegen = anliegenVon(v);
               return (
                 <div className="pl-zustaendig" key={v.schluessel}>
@@ -114,7 +155,7 @@ export function NeuZustaendig({
                   </span>
                   <div className="pl-zustaendig-person">
                     <strong>{kontakt ? kontaktName(kontakt) : 'Keine Person zugeordnet'}</strong>
-                    {kontakt?.email ? <span>{kontakt.email}</span> : null}
+                    {kontakt ? <span>{kontakt.email || 'keine E-Mail-Adresse'}</span> : null}
                     {anliegen ? (
                       <span>
                         Versand zur {VERSAND_ANLIEGEN_LABEL[anliegen]}
@@ -138,16 +179,23 @@ export function NeuZustaendig({
                       </span>
                     ))}
                   </div>
-                  <Select
-                    value={vorlageVon(v)}
-                    onChange={(id) => setGewaehlt((alt) => ({ ...alt, [v.schluessel]: id }))}
-                    options={vorlagen.map((x) => ({ value: x.id, label: x.name }))}
-                  />
+                  {vorlagen.length > 0 ? (
+                    <Select
+                      value={vorlageVon(v)}
+                      onChange={(id) => setGewaehlt((alt) => ({ ...alt, [v.schluessel]: id }))}
+                      options={vorlagen.map((x) => ({ value: x.id, label: x.name }))}
+                    />
+                  ) : (
+                    // Ohne Vorlage keine Auswahl – der Platz in der Zeile bleibt
+                    <span aria-hidden="true" />
+                  )}
                   <button
                     type="button"
                     className={`btn btn-sm ${fertig ? 'btn-outline' : 'btn-primary'}`}
                     onClick={() => setMailFuer(v.schluessel)}
                     disabled={vorlagen.length === 0}
+                    title={vorlagen.length === 0 ? 'Keine E-Mail-Vorlage hinterlegt' : undefined}
+                    aria-describedby={vorlagen.length === 0 ? ohneVorlageId : undefined}
                   >
                     <Icon name="mail" size={13} /> {fertig ? 'Erneut …' : 'E-Mail …'}
                   </button>
@@ -163,7 +211,8 @@ export function NeuZustaendig({
           vorlageId={vorlageVon(offen) || null}
           empfaengerId={offen.contactId}
           vermerk={offen.vermerk}
-          onVermerkt={() => setVermerkt((v) => (v.includes(offen.schluessel) ? v : [...v, offen.schluessel]))}
+          schonVermerkt={vorbereitet[offen.schluessel]?.mails}
+          onVermerkt={(kennung) => merken(offen, kennung)}
           onClose={() => setMailFuer(null)}
         />
       ) : null}

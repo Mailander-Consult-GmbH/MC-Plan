@@ -853,7 +853,7 @@ function NachweisPdfDialog({
     { id: 'nacharbeit', label: 'Ursache der Nacharbeit', hinweis: 'Seite je Entscheidung' },
     { id: 'basis', label: 'Basisplan', hinweis: 'Festgelegt am, Beginn, geplantes Ende' },
     { id: 'ausfuehrungen', label: 'Ausführungen', hinweis: 'Tabelle aller Schritte und Durchläufe' },
-    { id: 'erinnerungen', label: 'Erinnerungen', hinweis: 'Versandte Erinnerungen' },
+    { id: 'erinnerungen', label: 'Erinnerungen', hinweis: 'Vorbereitete E-Mails' },
     { id: 'protokoll', label: 'Protokoll', hinweis: 'Änderungsprotokoll des Planlaufs' },
   ];
 
