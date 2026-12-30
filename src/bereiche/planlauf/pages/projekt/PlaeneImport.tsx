@@ -8,7 +8,8 @@
  * (neuer Planlauf über `neuerIndexStarten`, mit dem Eingang Soll der Zeile)
  * oder „unverändert“. Ein Kästchen je Zeile entscheidet, was übernommen wird;
  * vorgewählt sind Neues und Änderungen, nicht ein älterer Stand (ein Index
- * früherer Planläufe oder ein niedrigerer als in KaPlan). Wurde der Planlauf
+ * früherer Planläufe oder ein niedrigerer als in KaPlan) und keine neue Zeile
+ * mit auffällig wenig Angaben (siehe Prüfungen). Wurde der Planlauf
  * eines Eintrags ersatzlos abgebrochen und nennt die Zeile einen neuen Index,
  * startet ein neuer Planlauf – abwählbar, dann gilt nur der Index. Eine
  * Codierung, die die Datei mehrfach nennt, wird nur einmal übernommen – aus der
@@ -16,12 +17,33 @@
  * vergleichen, aus der ersten); nichts wird doppelt angelegt.
  *
  * Prüfungen je Zeile: unbekannte Art, unbekanntes Gewerk, unlesbares oder
- * ungültiges Datum und Schritte, für die der neue Planlauf keine Person fände
- * (`schritteOhnePerson`). Die Hinweise stehen unter der Bezeichnung der
- * Zeile. Die Vorschau zeigt zuerst nur Zeilen, die etwas ändern oder einen
- * Hinweis haben; „Unveränderte Zeilen zeigen“ blendet die übrigen dazu.
- * Die Abschlussmeldung nennt die gestarteten Läufe mit Schritten ohne Person
- * (eigene – Planlaufmanagement – zählen nicht).
+ * ungültiges Datum und eine Codierung, die mehrfach vorkommt. Dazu bei Zeilen,
+ * die einen Eintrag anlegen würden („neu“):
+ * - Auffällig wenig Angaben (`auffaelligWenigAngaben` in
+ *   domain/planlisteImport.ts – gezählt werden die gefüllten Zellen der Zeile,
+ *   alle Spalten der Datei, verglichen mit dem, was die Datei sonst führt):
+ *   vermutlich eine Zwischenüberschrift, Summen- oder Fußzeile der Planerliste.
+ *   Die Zeile ist nicht vorgewählt, bleibt aber wählbar („Nur eine Angabe –
+ *   vermutlich Zwischenüberschrift, Summen- oder Fußzeile; nicht vorgewählt“).
+ *   Eine Liste, die nur Titel führt, hat keine solche Zeile.
+ * - Keine Plancodierung, obwohl die Datei sonst eine führt: „Ohne Plancodierung
+ *   – beim nächsten Einlesen nur am Titel wiedererkannt“; die Zeile bleibt
+ *   vorgewählt.
+ * Die Hinweise stehen unter der Bezeichnung der Zeile, die orange Leiste zählt
+ * die Zeilen mit Hinweisen, die Zählzeile darunter die Zeilen je Stand (dazu
+ * „… mit auffällig wenig Angaben (nicht vorgewählt)“ und „davon … ohne
+ * Plancodierung“). Die Vorschau zeigt zuerst nur Zeilen, die etwas ändern oder
+ * einen Hinweis haben; „Unveränderte Zeilen zeigen“ blendet die übrigen dazu.
+ *
+ * Besetzung: Schritte, für die der neue Planlauf keine Person fände
+ * (`schritteOhnePerson`), sind kein Hinweis der Zeile – sie hängen an der
+ * Besetzung des Projekts und träfen im neuen Projekt jede Zeile. Über der
+ * Tabelle steht einmal, in wie vielen neuen Planläufen der gewählten Zeilen
+ * für welche Funktionen die Person fehlt und dass sie sich danach im Reiter
+ * „Funktion“ besetzen lassen (offene Schritte übernehmen die Person,
+ * `zustaendigkeitenNachziehen`); an der Zeile steht „… ohne Person (…)“
+ * gedämpft. Die Abschlussmeldung nennt die gestarteten Läufe mit Schritten
+ * ohne Person (eigene – Planlaufmanagement – zählen nicht).
  *
  * Übergeordnete Einträge werden über die Spalten „Planpaket“ und
  * „Planverzeichnis“ zugeordnet. Jeder neue Eintrag mit eigenem Planlauf startet
@@ -35,6 +57,10 @@
  * (`kopfzeileFinden`). Nicht erkannte Spalten nennt die Vorschau; über
  * „Spalten zuordnen …“ (`components/SpaltenZuordnen.tsx`) lassen sie sich von
  * Hand zuordnen, gemerkt je Projekt (`Project.importSpalten.plaene`).
+ * „Datum Ausgabe“ führen nur Planverzeichnisse (`PlanDocument.datum`): Das
+ * Feld heißt in „Spalten zuordnen“ „Datum Ausgabe (nur Planverzeichnisse)“,
+ * und hat die Spalte Werte bei Plänen oder Planpaketen, nennt die Vorschau
+ * neben der Zeile der Überschriften, bei wie vielen sie nicht übernommen wird.
  */
 import { useRef, useState } from 'react';
 import {

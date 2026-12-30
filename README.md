@@ -816,7 +816,12 @@ mindestens zwei Spalten erkannt werden. Die Vorschau nennt diese Zeile und die n
 Spalten („Nicht erkannte Spalten (nicht übernommen): …“); **Spalten zuordnen …** ordnet sie von
 Hand einem Feld zu – je Feld eine Spalte, auch die Zeile der Überschriften ist dort wählbar. KaPlan
 merkt sich die Abweichungen von der erkannten Zuordnung je Projekt (`Project.importSpalten`), sie
-gelten beim nächsten Import mit denselben Überschriften. In *Art* steht Plan (auch leer), Planpaket („Paket“, „PP“)
+gelten beim nächsten Import mit denselben Überschriften. *Datum Ausgabe* führen nur
+Planverzeichnisse: In **Spalten zuordnen …** heißt das Feld „Datum Ausgabe (nur Planverzeichnisse)“,
+der Erklärtext des Dialogs sagt es („gilt nur für Planverzeichnisse – bei Plänen wird die Spalte
+nicht übernommen.“), und hat die Spalte Werte bei Plänen oder Planpaketen, nennt die Vorschau unter
+der Zeile der Überschriften, bei wie vielen sie nicht übernommen wird („Spalte „…“: gilt nur für
+Planverzeichnisse – bei … nicht übernommen.“). In *Art* steht Plan (auch leer), Planpaket („Paket“, „PP“)
 oder Planverzeichnis („Verzeichnis“, „PLV“, „PV“, „VZ“, „Plan VZ“). Genannte, aber noch nicht vorhandene
 Planpakete und Planverzeichnisse entstehen beim Import; ein neues Verzeichnis übernimmt das
 früheste *Eingang Soll* seiner Pläne. Verweise auf Pakete und Verzeichnisse gelten über Codierung
@@ -845,24 +850,54 @@ Zeile, sonst dem des abgebrochenen Laufs; ohne den Haken **Neuen Planlauf starte
 gilt nur der Index. Bei der **neuen Ausgabe** eines gebündelten Verzeichnisses übernehmen seine
 mitlaufenden Pläne das neue Eingang Soll; einen neuen Index, den die Datei für sie nennt, erhalten
 sie mit der Ausgabe (siehe *Planänderung: neuer Index*). Ein Kästchen je Zeile entscheidet, was
-übernommen wird; vorgewählt sind Neues und Änderungen, Unverändertes lässt sich nicht wählen. Nennt
+übernommen wird; vorgewählt sind Neues und Änderungen – nicht ein älterer Stand und keine neue
+Zeile mit auffällig wenig Angaben (siehe unten) –, Unverändertes lässt sich nicht wählen. Nennt
 die Datei eine Codierung mehrfach, gilt die Zeile mit dem höchsten Index; lassen sich die Indizes
 nicht vergleichen (etwa Buchstabe gegen Zahl), die erste – nichts wird doppelt angelegt, und die
 Hinweise der Zeilen nennen die geltende.
 
 **Hinweise je Zeile** stehen unter der Bezeichnung: unbekannte Art („Art „…“ unbekannt – als Plan
 gelesen“), ein Gewerk, das das Projekt nicht führt, ein Datum, das sich nicht lesen lässt oder
-nicht gibt („31.02.2027“ – es wird nicht übernommen), eine Codierung, die in der Datei oder in
-KaPlan mehrfach vorkommt, und Schritte,
-für die der neue Planlauf nach der Besetzung keine Person fände („… ohne Person (…)“ mit der Zahl
-der Schritte und ihren Funktionen; beim neuen Index zählen alle Schritte – eine im bisherigen Lauf
-von Hand gesetzte Person geht nicht in den neuen Lauf mit).
-Oberhalb der Tabelle zählt die Vorschau die Zeilen je Stand. Sie zeigt zuerst nur Zeilen, die etwas
+nicht gibt („31.02.2027“ – es wird nicht übernommen) und eine Codierung, die in der Datei oder in
+KaPlan mehrfach vorkommt. Die orange Leiste über der Tabelle zählt die Zeilen mit solchen Hinweisen
+(„… mit Hinweisen – bitte vor dem Übernehmen prüfen.“).
+
+**Zwischenüberschriften, Summen- und Fußzeilen** einer Planerliste (eine Zeile, in der nur der Name
+eines Abschnitts oder eine Summe steht) legt der Import nicht von sich aus als Pläne mit
+Planlauf an: Eine neue Zeile mit auffällig wenig Angaben trägt den Hinweis „Nur eine Angabe –
+vermutlich Zwischenüberschrift, Summen- oder Fußzeile; nicht vorgewählt“ und ist nicht vorgewählt;
+wer sie doch übernehmen will, setzt ihren Haken. Gezählt werden die gefüllten Zellen der Zeile –
+alle Spalten der Datei, auch die keinem Feld zugeordneten – und verglichen mit dem, was die Datei
+sonst führt (`auffaelligWenigAngaben` in `domain/planlisteImport.ts`): Eine Zeile mit **einer**
+Angabe fällt auf, wenn mindestens die Hälfte der Zeilen mehr als eine hat; eine Zeile mit **zwei**
+Angaben (etwa „Summe“ und „3 Pläne“ in den Spalten von Nummer und Titel – „Nur zwei Angaben,
+deutlich weniger als in der Datei üblich – …“), wenn dazu von den Zeilen mit mehr als einer Angabe
+mindestens die Hälfte vier oder mehr hat. Ab drei Angaben fällt keine Zeile auf, ebenso keine, deren
+Spalte *Art* eine bekannte Art nennt – und in einer Liste, die nur Titel führt, keine: Sie steht
+nicht abgewählt da. Was als Text in einer Zelle steht, wertet die Erkennung nicht aus; gegen das
+Schema der Plancodierung prüft der Import weiterhin nicht. Fehlt einer neuen Zeile die
+Plancodierung, obwohl die Datei sonst eine führt, bleibt sie vorgewählt und trägt den Hinweis „Ohne
+Plancodierung – beim nächsten Einlesen nur am Titel wiedererkannt“. Beides gilt nur für Zeilen, die
+einen Eintrag anlegen würden – was die Planliste schon führt, bleibt ohne diese Hinweise.
+
+**Besetzung:** Schritte, für die der neue Planlauf nach der Besetzung keine Person fände, sind kein
+Hinweis der Zeile – in einem neuen Projekt träfe er jede, und die Zeilen mit Lesefehlern gingen
+darin unter. Über der Tabelle steht einmal, in wie vielen neuen Planläufen der gewählten Zeilen die
+Person fehlt und für welche Funktionen („… fehlt noch die Person für: …“), mit dem Satz „Sie können
+trotzdem übernehmen und die Funktionen danach im Reiter „Funktion“ besetzen.“ – offene Schritte
+laufender Planläufe übernehmen eine später besetzte Funktion. An der Zeile steht die Angabe gedämpft
+(„… ohne Person (…)“ mit der Zahl der Schritte und ihren Funktionen; beim neuen Index zählen alle
+Schritte – eine im bisherigen Lauf von Hand gesetzte Person geht nicht in den neuen Lauf mit). Im
+voll besetzten Projekt entfällt beides.
+
+Oberhalb der Tabelle zählt die Vorschau die Zeilen je Stand – die mit auffällig wenig Angaben für
+sich („… mit auffällig wenig Angaben (nicht vorgewählt)“), die ohne Plancodierung als Teil der
+neuen („neu“ mit „, davon … ohne Plancodierung“). Sie zeigt zuerst nur Zeilen, die etwas
 ändern oder einen Hinweis haben; **Unveränderte Zeilen zeigen (n)** blendet die übrigen dazu (ändert
 keine Zeile etwas: „Keine Zeile ändert etwas.“). Die Tabelle hat keine feste Höhe – sie nutzt die
 des Dialogs, ihre Kopfzeile bleibt beim Rollen stehen. Die Abschlussmeldung nennt, was angelegt, geändert
 und mit neuem Index gestartet wurde, und die gestarteten Planläufe mit Schritten ohne Person
-(„… davon mit Schritten ohne Person: …“). Schritte des Planlaufmanagements zählen in Hinweis und
+(„… davon mit Schritten ohne Person: …“). Schritte des Planlaufmanagements zählen in Leiste, Zeile und
 Meldung nicht mit.
 
 ### Planläufe im Projekt
@@ -3254,7 +3289,8 @@ src/
                      alle Einträge einmal gruppiert), Druckfassung
         planlisteImport.ts  Excel-Import der Planliste: Art lesen, Abgleich einer Zeile mit dem
                      Bestand (neu, ändert, neuer Index, unverändert), Schritte ohne Person,
-                     Vergleich von Indizes (indexVergleich, hoechsterIndex)
+                     Vergleich von Indizes (indexVergleich, hoechsterIndex), Zeilen mit auffällig
+                     wenig Angaben (auffaelligWenigAngaben: Zwischenüberschriften, Summenzeilen)
         planlisteAktionen.ts  Sammelaktionen der Planliste als reine Funktionen: Eingang Soll setzen
                      bzw. verschieben, Planverzeichnis zuordnen, nächster Index, wer neu startet
         zustaendigkeitsMeldung.ts  Kurzmeldung, wer nach einer Änderung offene Schritte hat
