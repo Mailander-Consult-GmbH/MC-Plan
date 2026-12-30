@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 67,
+  "naechsteNummer": 91,
   "befunde": [
     {
       "id": "F-0001",
@@ -4365,6 +4365,513 @@
         "grund": "Richtig, aber in dieser Runde kein Platz. Kommt mit F-0048 als leichtes Paket.",
         "am": "2026-12-30T17:39:56.001Z"
       }
+    },
+    {
+      "id": "F-0067",
+      "iteration": 5,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T23:43:40.437Z",
+      "status": "gemeldet",
+      "titel": "Kurzfassung als PDF nennt nirgends, bis wann etwas fällig ist – nur „in 8 Arbeitstagen“",
+      "ansicht": "Projekt · Planläufe · Export · Kurzfassung · PDF",
+      "art": "verstaendlichkeit",
+      "gewicht": "hoch",
+      "beschreibung": "In der Spalte „Nächster Schritt“ steht im PDF nur der Abstand zum Tag des Exports („in 8 Arbeitstagen“, „heute fällig“, „5 Arbeitstage überfällig“), nie das Soll-Datum. Am Bildschirm stimmt das jeden Tag neu, auf einem verschickten Blatt nicht: Ich habe der Planerin ihre sechs offenen Pläne als PDF vom 31.12. erzeugt. Liest sie es am 07.01., muss sie vom Stand oben links aus acht Arbeitstage weiterzählen und dabei Neujahr, Dreikönig und die freien Tage des Projekts kennen – die stehen nicht dabei. Gerade für „bis wann muss ich liefern“ ist das Blatt damit nicht zu gebrauchen. Die Excel-Kurzfassung hat die Spalte „Frist“ mit dem Datum; das PDF, das man verschickt, hat es nicht. Mit den Demodaten (Projekt 2026-014) genauso.",
+      "schritte": [
+        "Projekt öffnen, Karte „Planläufe“, Spalte „Zuständig“ auf die Planerin filtern",
+        "„Export“ → „Kurzfassung“ → „PDF“",
+        "Spalte „Nächster Schritt“ lesen: „Erneute Vorlage von Planer / in 8 Arbeitstagen“ – kein Datum auf dem ganzen Blatt außer dem Stand und dem Datum des letzten Schritts",
+        "Zum Vergleich „Excel“: dort steht unter „Frist“ das Datum"
+      ],
+      "erwartet": "Ein Blatt, das nach außen geht, nennt den Tag: der Empfänger soll nichts zurückrechnen.",
+      "vorschlag": "Im PDF unter dem Schritt das Soll-Datum zuerst: „bis 14.01.2027 · in 8 Arbeitstagen“ (überfällig: „Soll 21.12.2026 · 5 Arbeitstage überfällig“). Das Datum liegt in den Werten der Zeile schon vor (die Excel-Kurzfassung druckt es). Der Bildschirm kann bleiben, wie er ist.",
+      "bild": "agenten/.arbeit/005/bilder/fach-1.jpg"
+    },
+    {
+      "id": "F-0068",
+      "iteration": 5,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T23:43:40.437Z",
+      "status": "gemeldet",
+      "titel": "Terminrechner: Zielschritt „BVB-Freigabe“ mit Szenario „Nachreichung“ nennt einen Übergabetermin, mit dem die Freigabe erst zwei Wochen später vorliegt",
+      "ansicht": "Terminrechner · Rückwärts, Zielschritt und Szenario (auch PDF)",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Frage aus dem Alltag: „Wann muss der Planer spätestens übergeben, damit die Freigabe am 15.03.2027 vorliegt – und was, wenn der BVB eine Nachreichung verlangt?“ Mit Zielschritt „BVB-Freigabe“ kommt im Standardverlauf Di 23.02.2027 heraus (nachgerechnet, richtig). Stelle ich im Szenario „BVB-Freigabe: Nachreichung“ ein, bleibt das Ergebnis Di 23.02.2027 – ohne Hinweis. In den Zwischenergebnissen darunter steht aber, dass die Freigabe der Nachreichung dann erst am Mi 31.03.2027 kommt, grau und mit „nach dem Zielschritt“. Von Hand: 10 + 5 + 5 Arbeitstage Prüfung, Nachreichung und Freigabe der Nachreichung, dazu 1 und 3 – 24 Arbeitstage vor dem 15.03. ist Di 09.02.2027, also zwei Wochen früher. Dasselbe im Workflow „VVBau mit Prüfstatik“ (Termin 15.06.2027: beide Male 14.04.2027, Freigabe der Nachreichung erst 29.06.). Beim Szenario „Nein“ rechnet KaPlan den zweiten Durchlauf dagegen richtig mit ein (19.01.2027) – so wirkt die Nachreichung, als koste sie keine Zeit. Der Ausdruck schreibt „Termin für BVB-Freigabe 15.03.2027 · Szenario BVB-Freigabe: Nachreichung · Späteste Übergabe 23.02.2027“; das würde ich so weitergeben und läge falsch. Mir ist klar, dass „Maßgeblich ist sein letzter Abschluss“ den Schritt selbst meint, deshalb als fachliche Frage: Der Terminnachweis zählt eine BVB-Freigabe mit Antwort „Nachreichung“ ausdrücklich nicht als Freigabe, der Terminrechner schon. Umgehen lässt es sich mit dem Zielschritt „Freigabe der Nachreichung“ (dann richtig 09.02.2027) – darauf muss man aber kommen.",
+      "schritte": [
+        "Terminrechner, ohne Projekt, Workflow „VVBau ohne Prüfstatik“, „Rückwärts“",
+        "Zielschritt „BVB-Freigabe“, Termin 15.03.2027 → Späteste Übergabe Di 23.02.2027",
+        "Unter „Szenario“ bei „BVB-Freigabe“ „Nachreichung“ wählen → weiter Di 23.02.2027, kein Hinweis",
+        "Zwischenergebnisse: Zeile 6 „Freigabe der Nachreichung“ Fristende Mi 31.03.2027, „nach dem Zielschritt“",
+        "Gegenprobe: Zielschritt „Freigabe der Nachreichung“ → Di 09.02.2027"
+      ],
+      "erwartet": "Wähle ich für den Zielschritt eine Nachreichung, steckt ihre Zeit im Ergebnis – oder KaPlan sagt deutlich, dass die Freigabe an dem Tag noch nicht vorliegt.",
+      "vorschlag": "Endet der Zielschritt im gewählten Szenario mit einer Nacharbeit-Antwort, einen Hinweis im Ergebnis und im PDF zeigen: „Mit ‚Nachreichung‘ liegt die Freigabe am 15.03.2027 noch nicht vor, sondern erst mit ‚Freigabe der Nachreichung‘ am 31.03.2027“ und daneben „Auf ‚Freigabe der Nachreichung‘ rechnen“. Oder gleich so rechnen, wie es der Terminnachweis bei der Freigabe tut – das müsste fachlich entschieden werden.",
+      "bild": "agenten/.arbeit/005/bilder/fach-2.jpg"
+    },
+    {
+      "id": "F-0069",
+      "iteration": 5,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T23:43:40.437Z",
+      "status": "gemeldet",
+      "titel": "Excel-Exporte: Soll-Termine und Verzug sind Text – nach Termin sortieren, filtern und lesbar drucken geht nicht",
+      "ansicht": "Projekt · Planläufe · Export · Excel (Kurzfassung und Terminmatrix, teils Langfassung und Chronik)",
+      "art": "funktion",
+      "gewicht": "hoch",
+      "beschreibung": "Excel nehme ich, um weiterzuarbeiten: nach Termin sortieren, das Dringende filtern, für die Besprechung ausdrucken. Das scheitert an mehreren Stellen. 1. Terminmatrix: Alle 586 offenen Termine stehen als Text „19.01.2027 (Soll)“ in den Zellen, nur die Ist-Termine sind echte Datumswerte. Sortiere ich die Spalte „BVB-Freigabe“ absteigend, kommt 28.01.2027, 27.01.2027, 23.02.2027, 21.01.2027, 19.02.2027 … Auch ein Datumsfilter oder „größer als heute“ greift nicht, und die 9 schon überschrittenen Soll-Termine sehen aus wie alle anderen. 2. Kurzfassung: „Verzug ggü. Basis“ ist ebenfalls Text; absteigend sortiert steht „99 Arbeitstage“ vor „135 Arbeitstage“. 3. Mitten in den Tabellen stehen verbundene Zwischenzeilen („Abgeschlossen (65)“, „Abgebrochen (2)“); mit ihnen im Bereich ließ sich die Tabelle bei mir gar nicht sortieren (geprüft in LibreOffice; in Excel selbst konnte ich nicht nachsehen). Einen Autofilter bringt keine der vier Dateien mit. 4. Gedruckt: Die Kopfzeile wiederholt sich nicht – auf Seite 2 der Kurzfassung und auf 15 der 16 Seiten der Langfassung fehlen die Spaltenüberschriften –, Seitenzahlen fehlen, und die Terminmatrix wird auf ein A4-Blatt mit etwa 3 Punkt Schrift gepresst. Lange Titel und Planpakete sind abgeschnitten (87 von 118 Planpaket-Zellen sind länger als die Spalte).",
+      "schritte": [
+        "Projekt mit vielen Einträgen, „Export“ → „Terminmatrix“ → „Excel“, Datei öffnen",
+        "Zeilen der laufenden Pläne nach der Spalte „BVB-Freigabe“ absteigend sortieren → Reihenfolge nach dem Tag, nicht nach dem Datum",
+        "„Kurzfassung“ mit „Verzug ggü. Basis“ als Excel, nach dieser Spalte sortieren → 99 vor 135",
+        "Ganze Tabelle einschließlich der Zeile „Abgeschlossen (…)“ sortieren → keine Wirkung",
+        "Seitenansicht von Kurzfassung, Langfassung und Terminmatrix ansehen"
+      ],
+      "erwartet": "Eine Excel-Datei, in der Datum Datum und Zahl Zahl ist, mit Filterpfeilen in der Kopfzeile und einem Ausdruck, den man in der Besprechung lesen kann.",
+      "vorschlag": "In der Reihenfolge des Nutzens: Soll-Termine der Matrix als echtes Datum mit Zahlenformat (TT.MM.JJJJ \"(Soll)\"), überschrittene rot wie in der Kurzfassung; Verzug als Zahl mit Format 0 \"Arbeitstage\"; Kopfzeile auf jeder Seite wiederholen und Seitenzahl in der Fußzeile (beides und eigene Zahlenformate kann src/shared/xlsx.ts schon, der Planlauf-Export nutzt es nicht); Filterpfeile; Titel und Planpaket umbrechen; Terminmatrix auf A3. Statt der verbundenen Zwischenzeilen genügt die Farbe und die Spalte „Status“ – mindestens sollten die Zeilen nicht verbunden sein.",
+      "bild": "agenten/.arbeit/005/bilder/fach-3.jpg"
+    },
+    {
+      "id": "F-0070",
+      "iteration": 5,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T23:43:40.437Z",
+      "status": "gemeldet",
+      "titel": "„Planpaket · 22 laufende Einträge“ zählt die abgeschlossenen mit – tatsächlich laufen neun",
+      "ansicht": "Projekt · Planläufe (Paketzeile) und Export · Kurzfassung · PDF",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Die Zeile jedes Planpakets nennt alle seine Einträge „laufend“, auch die abgeschlossenen, die gleich darunter grün mit 100 % stehen. In meinem Projekt: PP-01 „22 laufende Einträge“ (es laufen 9), PP-02 „18“ (4), PP-03 „23“ (4), PP-04 „21“ (20), PP-05 „10“ (10). Zusammen mit den zwei Einträgen ohne Paket ergibt das 96, während der Kopf derselben Karte richtig „49 laufend · 47 abgeschlossen“ sagt. Im PDF für den Bauherrn steht dieselbe falsche Zahl, dort ohne den Kartenkopf zum Gegenprüfen – ich hätte in der Besprechung gesagt, dass bei der Oberleitung noch 23 Pläne offen sind statt 4. Mit den Demodaten ebenso: „PP-Nordkanal · 5 laufende Einträge“, „Widerlager Nord“ darunter ist abgeschlossen. Im gefilterten Export kommt dazu: Bei der Planerin steht „1 laufender Eintrag“, Fortschritt (75 %) und Status („Demnächst fällig“) der Paketzeile gehören aber zum ganzen Paket; ihr einziger Plan darunter ist „Im Plan“ mit 52 %.",
+      "schritte": [
+        "Projekt mit einem Planpaket öffnen, in dem laufende und abgeschlossene Planläufe stehen (Demodaten: 2026-014)",
+        "Karte „Planläufe“: Text der Paketzeile mit den Einträgen darunter vergleichen",
+        "„Export“ → „Kurzfassung“ → „PDF“: dieselbe Zahl in der Paketzeile"
+      ],
+      "erwartet": "„Laufend“ zählt nur, was läuft; die Paketzeilen ergeben zusammen die Zahl im Kopf der Karte.",
+      "vorschlag": "„Planpaket · 9 laufend · 13 abgeschlossen“ (ohne den Teil, der null ist) – am Bildschirm und im PDF aus derselben Zählung wie der Kartenkopf. In der gefilterten Ausgabe Fortschritt und Status der Paketzeile entweder weglassen oder aus den gezeigten Einträgen bilden.",
+      "bild": "agenten/.arbeit/005/bilder/fach-4.jpg"
+    },
+    {
+      "id": "F-0071",
+      "iteration": 5,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T23:43:40.437Z",
+      "status": "gemeldet",
+      "titel": "Chronik: Was erst nach dem Monatsbericht mit einem Tag des Vormonats erfasst wird, steht in keinem verschickten Bericht",
+      "ansicht": "Projekt · Planläufe · Export · Chronik",
+      "art": "funktion",
+      "gewicht": "mittel",
+      "beschreibung": "Die Chronik ordnet jede Erledigung dem Tag ihres Ist zu; das ist fachlich richtig. Für den Monatsbericht entsteht aber eine Lücke, die niemand bemerkt. Nachgestellt mit gestellter Uhr: Am 01.12. den Bericht für November erzeugt – 256 Ereignisse. Am 02.12. zwei Schritte nachgetragen, die am 30.11. erledigt wurden, darunter die BVB-Freigabe FG-2026-0999 (kommt jeden Monat vor, der BVB meldet sich ein, zwei Tage später). Am 04.01. den Bericht für Dezember erzeugt – die beiden fehlen. Im November stehen sie jetzt (258 Ereignisse), aber den November-Bericht habe ich vor fünf Wochen verschickt. Der Bauherr erfährt von dieser Freigabe aus keinem der beiden Berichte, und KaPlan sagt mir auch nichts. Frage dazu: Soll der Bericht Nachträge kennzeichnen? An der Zuordnung zum Tag des Ist würde ich nichts ändern.",
+      "schritte": [
+        "Am 01.12.: „Export“ → „Chronik“ → „Letzter Monat“ → 256 Ereignisse, Bericht verschickt",
+        "Am 02.12.: zwei anstehende Schritte über den Haken mit „Anderes Datum …“ 30.11.2026 erledigen, einmal mit Freigabe-Nr.",
+        "Am 04.01.: „Chronik“ → „Letzter Monat“ (Dezember) → 11 Ereignisse, die beiden fehlen, kein Hinweis",
+        "„Letzter Monat“ für November am 02.12. noch einmal: 258 Ereignisse"
+      ],
+      "erwartet": "Jede Erledigung steht in genau einem der aufeinanderfolgenden Berichte oder KaPlan weist beim zweiten darauf hin, dass zum Vormonat etwas nachgetragen wurde.",
+      "vorschlag": "Im Dialog unter der Zahl der Ereignisse: „2 Ereignisse vor dem 01.12.2026 wurden erst im Zeitraum erfasst“ mit dem Kästchen „als Nachtrag aufnehmen“; in Excel und PDF ein eigener Abschnitt „Nachträge zu früheren Zeiträumen“ mit Tag und Erfassungstag. Wann etwas erfasst wurde, steht schon im Änderungsprotokoll des Planlaufs.",
+      "bild": "agenten/.arbeit/005/bilder/fach-5.jpg"
+    },
+    {
+      "id": "F-0072",
+      "iteration": 5,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-30T23:43:40.437Z",
+      "status": "gemeldet",
+      "titel": "Kurzfassung für den Bauherrn: „135 Arbeitstage“ Verzug in Rot und daneben Status „Im Plan“",
+      "ansicht": "Projekt · Planläufe · Export · Kurzfassung mit „Verzug ggü. Basis“ (PDF und Excel)",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Schalte ich für die Projektbesprechung „Freigabe voraussichtlich“ und „Verzug ggü. Basis“ ein, stehen in derselben Zeile zwei Aussagen, die sich für einen Außenstehenden widersprechen: WT-AP-KIB-102-AB „135 Arbeitstage“ (rot) und „Im Plan“ (blau), WT-AP-KIB-108-AB „99 Arbeitstage“ und „Im Plan“, die sechs Pläne des Verzeichnisses WT-AP-KIB-PLV-001 je „118 Arbeitstage“ und „Im Plan“. Umgekehrt WT-AP-LST-103-GL: Verzug „im Plan“, Status „Überfällig“. Beide Angaben stimmen (135 und 118 habe ich von Hand nachgerechnet): Der Status meint nur die Frist des nächsten Schritts, der Verzug den ganzen Lauf. Das weiß ich, der Projektleiter der DB nicht – und auf dem Blatt steht dazu nichts, die Fußzeile erklärt nur, wie das Soll entsteht. Im Kopf des Planlaufs selbst gibt es den Widerspruch nicht, dort heißt es „Laufend“.",
+      "schritte": [
+        "Projekt mit einem Lauf, der nach einem Rücksprung weit hinter dem Basisplan liegt, dessen nächster Schritt aber noch Zeit hat",
+        "„Export“ → „Kurzfassung“, Kästchen „Freigabe voraussichtlich“ und „Verzug ggü. Basis“ → „PDF“",
+        "Zeile lesen: roter Verzug und „Im Plan“ nebeneinander; ebenso in Excel (Spalten „Verzug ggü. Basis“ und „Status“)"
+      ],
+      "erwartet": "Ein Leser ohne KaPlan versteht, worauf sich „Im Plan“ bezieht.",
+      "vorschlag": "Sobald „Verzug ggü. Basis“ mitgeht, in der Ausgabe klarstellen: Spalte „Status“ als „Status nächster Schritt“ überschreiben und in der Fußzeile ein Satz „Status: Frist des nächsten Schritts. Verzug ggü. Basis: voraussichtliches Ende gegenüber dem bei Start festgelegten Plan.“ Die Kennzeichen selbst können bleiben.",
+      "bild": "agenten/.arbeit/005/bilder/fach-6.jpg"
+    },
+    {
+      "id": "F-0073",
+      "iteration": 5,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T23:43:40.438Z",
+      "status": "gemeldet",
+      "titel": "Prüfliste ist leer, trotzdem gehen „{{projekt.name}}“ und leere Kapitel „Neues Kapitel“ in die Ausgabe",
+      "ansicht": "Projekt · Reiter „Pflichtenheft“ – Prüfliste „Vor der Ausgabe prüfen“, Dialog „Pflichtenheft ausgeben“, PDF",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Wer einen Platzhalter von Hand tippt, trifft leicht daneben: „Projektname“ steht so auf dem Baustein-Knopf, richtig wäre aber „{{projektname}}“ klein geschrieben, und in den E-Mail-Vorlagen heißt dieselbe Angabe „{{projekt}}“. Der Editor erkennt das und zeigt blass „unbekannt: projekt.name“ – aber nur, solange das Kapitel aufgeklappt ist. Die Prüfliste, die ausdrücklich „Vor der Ausgabe prüfen“ heißt, meldet nichts; ist sonst alles erledigt, fehlt sie ganz und wirkt wie eine Freigabe. Auch der Ausgabedialog schweigt. In der ersten offiziellen Ausgabe liest der Empfänger dann „Rückfragen zum Projekt {{projekt.name}} bitte an die Projektleitung.“ Ein Verweis auf ein entferntes Kapitel wird dagegen vorbildlich gemeldet – im Versuch standen beide Fehler im selben Absatz, genannt wurde nur der Verweis. Dieselbe Lücke bei leeren Kapiteln: Drei angelegte, nie ausgefüllte „Neues Kapitel“ (Titel unverändert, kein Text) stehen als Kapitel 11, 12 und 13 im Inhaltsverzeichnis und im Text, ohne Hinweis.",
+      "schritte": [
+        "Neues Projekt anlegen, Reiter „Pflichtenheft“, „Pflichtenheft erstellen“, den Assistenten bis zum Ende durchgehen",
+        "Karte „Kapitel“: „1 Einleitung“ öffnen, ans Ende „Rückfragen zum Projekt {{projekt.name}} bitte an die Projektleitung.“ tippen – der Baustein erscheint gestrichelt als „unbekannt: projekt.name“",
+        "In der Karte „Kapitel“ dreimal „+ Kapitel“ drücken, nichts ausfüllen",
+        "Prüfliste oben ansehen: weder der unbekannte Platzhalter noch die leeren Kapitel werden genannt",
+        "„Als PDF ausgeben“: auch dort kein Wort dazu; „Ausgeben“",
+        "PDF: Seite 3 „Rückfragen zum Projekt {{projekt.name}} …“, Seite 6 „11 Neues Kapitel“, „12 Neues Kapitel“, „13 Neues Kapitel“ ohne Text (zweimal nachgestellt, in zwei Projekten; mit „{{Projektname}}“ ebenso)"
+      ],
+      "erwartet": "Die Prüfliste nennt alles, was in der PDF als Fehler auffällt – ein unbekannter Platzhalter gehört wie der entfallene Verweis an ihre erste Stelle.",
+      "vorschlag": "In „pflichtenheftPruefen“ zwei Punkte ergänzen, beide mit „Zum Kapitel“ bzw. „Zum Deckblatt“: (1) „Kapitel 1 „Einleitung“: Unbekannter Platzhalter „{{projekt.name}}“ – gedruckt steht er so im Text. Bitte einen der Bausteine unter dem Textfeld verwenden.“ (über „textStellen“ und „platzhalterIn“, alles, was weder in PFLICHTENHEFT_PLATZHALTER noch ein Kapitelverweis ist); (2) „Kapitel 11 „Neues Kapitel“: noch ohne Titel und Text.“ für Textkapitel mit unverändertem Titel „Neues Kapitel“ oder leerem Titel bzw. ohne Text und ohne Unterkapitel (das mitgelieferte Kapitel „Ansprechpartner“ hat Unterkapitel und bleibt außen vor). Als Zugabe: Tippt jemand den Namen eines Bausteins („{{Projektname}}“), ihn gleich als den richtigen Baustein übernehmen.",
+      "bild": "agenten/.arbeit/005/bilder/einstieg-1.jpg"
+    },
+    {
+      "id": "F-0074",
+      "iteration": 5,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T23:43:40.438Z",
+      "status": "gemeldet",
+      "titel": "Assistent verlassen, um die fehlenden Personen einzutragen: Alle Angaben sind ohne Rückfrage weg",
+      "ansicht": "Projekt · Reiter „Pflichtenheft“ – Assistent „Pflichtenheft erstellen“",
+      "art": "bedienung",
+      "gewicht": "hoch",
+      "beschreibung": "Im neuen Projekt drückt man als Erstes „Pflichtenheft erstellen“. In Schritt 1 trägt man bis zu zehn Angaben ein (G-Nummer, Station, Kürzel, Bahnhofsnummer, Kilometer, Strecken …), in Schritt 2 das Deckblatt. Schritt 3 zeigt dann viermal „noch niemand“ und eine orange Warnung „Ohne Person: Projektleitung, Bauvorlageberechtigter, …“. Der naheliegende Griff ist: abbrechen, im Reiter „Funktion“ die Personen eintragen, zurückkommen. Danach sind alle Felder leer – auch die Stammdaten, von denen Schritt 1 sagt „Die Angaben gelten für das Projekt (Einstellungen › Stammdaten)“, man hält sie also für gespeichert. „Abbrechen“, das Kreuz und die Escape-Taste verwerfen alles sofort, ohne Rückfrage und ohne Meldung. Dass sich die Personen auch hinterher ergänzen lassen, steht zwar klein über der Tabelle, die Warnung darunter überstimmt es aber, und dass die eingetippten Angaben beim Gehen verloren sind, steht nirgends.",
+      "schritte": [
+        "Neues Projekt anlegen (ohne Personen), Reiter „Pflichtenheft“, „Pflichtenheft erstellen“",
+        "Schritt 1 ausfüllen, „Weiter“, in Schritt 2 „Freigegeben: Ort“ eintragen, „Weiter“",
+        "Schritt 3 zeigt „noch niemand“ und die Warnung „Ohne Person: …“ – „Abbrechen“ (ebenso Kreuz oder Escape)",
+        "Keine Rückfrage, keine Meldung",
+        "„Pflichtenheft erstellen“ noch einmal: alle Felder leer; auch unter Einstellungen › Stammdaten steht nichts (zweimal nachgestellt, in zwei Projekten)"
+      ],
+      "erwartet": "Entweder bleibt das Eingetragene erhalten, oder KaPlan fragt nach, bevor es verworfen wird.",
+      "vorschlag": "Sobald etwas eingetragen ist, bei „Abbrechen“, Kreuz und Escape fragen: „Assistent verlassen? Die Angaben zum Projekt (G-Nummer, Stammdaten) lassen sich behalten.“ mit „Weiter bearbeiten“, „Verwerfen“ und als Hauptknopf „Stammdaten behalten und verlassen“ (sie gehören ohnehin dem Projekt). Dazu in Schritt 3 die Warnung so fassen, dass man weitermachen kann: „Noch ohne Person: … – das Pflichtenheft lässt sich trotzdem erstellen; die Personen tragen Sie danach im Reiter „Funktion“ ein, sie erscheinen dann von selbst.“",
+      "bild": "agenten/.arbeit/005/bilder/einstieg-2.jpg"
+    },
+    {
+      "id": "F-0075",
+      "iteration": 5,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T23:43:40.438Z",
+      "status": "gemeldet",
+      "titel": "Karte „Kapitel“: Entfernen verspricht den Abschnitt zurück, der eigene Text ist aber weg – und „+ Kapitel“ legt das neue außerhalb des Bilds an",
+      "ansicht": "Projekt · Reiter „Pflichtenheft“ – Karte „Kapitel“, Rückfrage „Abschnitt entfernen?“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Zwei Stellen, an denen KaPlan nicht sagt, was wirklich geschieht. (a) Entfernen: Bei jedem Kapitel der Vorlage beruhigt die Rückfrage: „„Aus der Vorlage einfügen …“ holt den Abschnitt bei Bedarf zurück“. Hat man das Kapitel angepasst, stimmt das nicht: Zurück kommt der Text der Vorlage, der eigene Absatz ist unwiederbringlich fort – kein Rückgängig, kein Hinweis. Gerade die Zusage verleitet dazu, ein Kapitel „mal eben“ herauszunehmen. Bei einem selbst angelegten Kapitel sagt die Rückfrage gar nicht, dass sein Text endgültig verloren ist. (b) Hinzufügen: „+ Kapitel“ steht oben rechts in der Karte, das neue Kapitel entsteht aber weit unten vor dem Anlagenverzeichnis – bei 900 px Fensterhöhe außerhalb des Bilds (Oberkante bei 930 px). Es rollt nichts dorthin, keine Kurzmeldung, der Fokus bleibt auf dem Knopf. Es sieht aus, als sei nichts passiert; man drückt noch einmal und hat zwei oder drei „Neues Kapitel“, die gedruckt werden (siehe Befund zur Prüfliste).",
+      "schritte": [
+        "Pflichtenheft vorhanden; „1 Einleitung“ (oder „7 Verpflichtungen der Planer“) öffnen und einen eigenen Absatz anfügen",
+        "Papierkorb am Kapitel: Rückfrage „Abschnitt entfernen?“ mit „„Aus der Vorlage einfügen …“ holt den Abschnitt bei Bedarf zurück; Verweise gelten dann wieder.“ – „Entfernen“",
+        "„Aus der Vorlage einfügen …“, das Kapitel wählen: Es ist wieder da, der eigene Absatz fehlt (zweimal nachgestellt, an zwei Kapiteln)",
+        "Fenster 1440 × 900, Karte „Kapitel“ oben im Bild: „+ Kapitel“ drücken – sichtbar ändert sich nichts; das neue Kapitel 11 steht unterhalb des Fensterrands"
+      ],
+      "erwartet": "Die Rückfrage sagt, dass meine Änderungen verloren gehen. Nach „+ Kapitel“ sehe ich das neue Kapitel und kann den Titel sofort tippen.",
+      "vorschlag": "(a) Weicht der Text von der Vorlage ab (das prüft „vorlageText“ schon für „Text der Vorlage wiederherstellen“), in der Rückfrage: „Ihr angepasster Text geht dabei verloren – „Aus der Vorlage einfügen …“ holt nur den Text der Vorlage zurück.“, bei eigenen Kapiteln mit Text: „Sein Text geht dabei verloren und lässt sich nicht zurückholen.“ Noch besser: Kurzmeldung „Kapitel entfernt.“ mit „Rückgängig“. (b) Nach „+ Kapitel“ und „+ Ansprechpartner“ zum neuen Abschnitt rollen, den Titel „Neues Kapitel“ markiert in den Fokus nehmen und melden: „Kapitel 11 angelegt – vor dem Anlagenverzeichnis.“",
+      "bild": "agenten/.arbeit/005/bilder/einstieg-3.jpg"
+    },
+    {
+      "id": "F-0076",
+      "iteration": 5,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T23:43:40.438Z",
+      "status": "gemeldet",
+      "titel": "Änderungsindex sagt nicht, was sich geändert hat: „EEA 50 Hz aktualisiert“, „Text geändert“",
+      "ansicht": "Projekt · Reiter „Pflichtenheft“ – Dialog „Änderungen vermerken“, Anlage „Änderungsindex“ der PDF",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Zwei Wochen nach der ersten Ausgabe löst Nils Baum die Planprüferin Ute Sommer ab, und ein Absatz in Kapitel 7 ist anders. KaPlan erkennt beides richtig, schlägt aber vor: „Kap. 5.4 – EEA 50 Hz aktualisiert“ und „Kap. 7 – Verpflichtungen der Planer: Text geändert“. Der Empfänger liest im Änderungsindex also ein Gewerk (das im Projekt in fünf Abschnitten genauso heißt: BVB, Planprüfer, Fachspezialisten, Fachplaner, Bauüberwacher) und erfährt weder, dass es um eine Person geht, noch wer jetzt zuständig ist – genau die Auskunft, deretwegen das Pflichtenheft neu verteilt wird. Der Text lässt sich im Dialog zwar anpassen, doch der Dialog zeigt nirgends, was vorher dort stand und was jetzt; nach zwei Wochen weiß man das nicht mehr und übernimmt den Vorschlag. Dazu passt der Dateiname: Der Druckdialog schlägt für Ausgabe 1 und Ausgabe 2 denselben Namen vor („Pflichtenheft_Neubau_Haltepunkt_Talheim_Süd“) – die neue Datei überschreibt im Ordner die alte, und KaPlan kann Ausgabe 1 nicht noch einmal drucken.",
+      "schritte": [
+        "Pflichtenheft mit besetzten Funktionen „Bauvorlageberechtigter EEA“, „Planprüfer EEA“, „Fachspezialist EEA“ ausgeben (Ausgabe 1)",
+        "Reiter „Funktion“: „Planprüfer EEA“ mit einer neuen Person besetzen; im Pflichtenheft in Kapitel 7 einen Absatz ändern",
+        "„Als PDF ausgeben“: Vorschläge „EEA 50 Hz aktualisiert“ und „Verpflichtungen der Planer: Text geändert“ – kein Blick auf alt und neu",
+        "„Vermerken und ausgeben“: Der Änderungsindex der PDF übernimmt genau diese Texte; der vorgeschlagene Dateiname ist derselbe wie bei Ausgabe 1",
+        "„Letzte Ausgabe zurücknehmen“ und erneut öffnen: dieselben Vorschläge"
+      ],
+      "erwartet": "Ein Eintrag, den ein Empfänger ohne Rückfrage versteht: „Planprüfer EEA 50 Hz: jetzt Nils Baum (Ingenieurbüro Sommer), bisher Ute Sommer“.",
+      "vorschlag": "Bei Ansprechpartnern den Titel des Abschnitts und die heutige Person in den Vorschlag nehmen: „Planprüfer / Prüfingenieure, EEA 50 Hz: jetzt Nils Baum, Ingenieurbüro Sommer“ – das geht ohne neuen Speicher; mit dem bisherigen Namen im Stand der Ausgabe auch „statt Ute Sommer“, bei unveränderter Person „Kontaktdaten von … geändert“. Bei Texten im Dialog einen Hinweis unter dem Feld: „Bitte kurz nennen, was sich geändert hat – der Empfänger sieht nur diesen Satz.“ Dateiname ab der ersten Ausgabe mit Nummer: „Pflichtenheft_<Projektname>_Ausgabe_2“.",
+      "bild": "agenten/.arbeit/005/bilder/einstieg-4.jpg"
+    },
+    {
+      "id": "F-0077",
+      "iteration": 5,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T23:43:40.438Z",
+      "status": "gemeldet",
+      "titel": "PDF: Tabellenkopf der Ansprechpartner allein am Seitenende, Inhaltsverzeichnis ohne Seitenzahlen, Sprungmarken und Anlagen",
+      "ansicht": "Projekt · Reiter „Pflichtenheft“ – Druckfassung (PDF)",
+      "art": "gestaltung",
+      "gewicht": "mittel",
+      "beschreibung": "Als Empfänger gelesen, zwei Mängel im Aufbau. (a) Seite 4 endet mit „5.3 Bauvorlageberechtigte (BVB)“ und dem Tabellenkopf „Gewerk | Zuständig“ – darunter nichts. Es sieht aus, als sei niemand benannt; die Person (Jens Krämer) steht auf Seite 5 oben ohne Überschrift und ohne Kopfzeile. Die Vorschau in KaPlan zeigt je Abschnitt ein Blatt, dort fällt es nicht auf. Es trat bei meinem ersten, ganz gewöhnlichen Pflichtenheft auf und blieb in allen drei Drucken (Vorabzug, Ausgabe 1, Ausgabe 2). (b) Das Pflichtenheft hat 20 Seiten, das Inhaltsverzeichnis nennt aber keine Seitenzahlen, die Einträge lassen sich in der PDF nicht anklicken, und die Anlagen, 13 der 20 Seiten, fehlen darin ganz (sie stehen nur im letzten Kapitel, ebenfalls ohne Seite). Wer das Ablaufdiagramm „VVBau STE“ sucht, blättert.",
+      "schritte": [
+        "Projekt mit angemeldeter Person (E-Mail, Telefon, Anschrift), Projektleitung mit Anschrift und Telefon, einem Bauvorlageberechtigten, Planprüfer, Prüfstatiker, Fachspezialisten; Pflichtenheft nach der Vorlage „Personenbahnhöfe“ erstellen",
+        "„Als PDF ausgeben“, „Als Vorabzug drucken“ und als PDF sichern (Chromium, Drucken als PDF)",
+        "Seite 2: Inhaltsverzeichnis ohne Seitenzahlen, ohne Verknüpfungen, ohne Anlagen",
+        "Seite 4 unten: „5.3 Bauvorlageberechtigte (BVB)“ mit leerem Tabellenkopf, Seite 5 oben: die Zeile dazu",
+        "Mit Ausgabe 1 und Ausgabe 2 wiederholt: dasselbe Bild (je nach Schriftart des Rechners kann ein anderer Abschnitt betroffen sein)"
+      ],
+      "erwartet": "Überschrift, Tabellenkopf und erste Person bleiben zusammen; im Inhaltsverzeichnis finde ich Kapitel und Anlagen mit einem Klick, am liebsten auch mit Seitenzahl.",
+      "vorschlag": "(a) Die Kopfzeile von „table.ph-tab“ mit „break-after: avoid“ an die erste Zeile binden – im Versuch mit dem gedruckten HTML genügt „table.ph-tab tr:first-child:has(th) { break-after: avoid }“, 5.3 rückt dann samt Überschrift auf Seite 5. Als „thead“ gesetzt, wiederholt sich der Kopf zudem bei langen Tabellen (auch im Änderungsindex). (b) Die Einträge des Inhaltsverzeichnisses als Verknüpfung auf die Kapitel setzen – Chromium übernimmt solche Sprungmarken in die PDF (ausprobiert) – und die Anlagen 12.1.1 bis 12.3 darunter aufführen. Seitenzahlen kann Chromium über CSS noch nicht einsetzen („target-counter“ ausprobiert, wirkt nicht); wenn sie sich nicht errechnen lassen, sind Verknüpfung und Anlagen schon der größte Teil des Nutzens.",
+      "bild": "agenten/.arbeit/005/bilder/einstieg-5.jpg"
+    },
+    {
+      "id": "F-0078",
+      "iteration": 5,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-30T23:43:40.438Z",
+      "status": "gemeldet",
+      "titel": "Mitgelieferter Text: SharePoint-Adresse wird abgefragt, aber nie gedruckt; Reste aus dem Musterprojekt gehen ohne Hinweis mit hinaus",
+      "ansicht": "Projekt · Reiter „Pflichtenheft“ – Vorlage „Personenbahnhöfe“ (zum Teil auch „Fahrweg“), Plancodierung, PDF",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Beim Lesen der PDF als Empfänger gesammelt, nach Gewicht: (1) Schritt 1 des Assistenten fragt nach „Zentraler SharePoint-Ordner“. Eingetragen – und in der PDF steht er nirgends. Kapitel 2 sagt nur, die genehmigten Unterlagen lägen „auf einem zentralen SharePoint-Ordner“ bereit; der Empfänger erfährt nicht, wo. Den Baustein „SharePoint zentral“ gibt es, die Vorlagen verwenden ihn aber nicht, und die Prüfliste kann es deshalb nicht melden. (2) Die Anlage Plancodierung führt unter „Planersteller“ in jedem neuen Projekt sechs feste Firmen (BEn Balance Engineering, BBG DB Bahnbau Gruppe, BG Bernard Gruppe, EuC DB Engineering & Consulting, KLO Klostermann, STR Strabag Rail) – im neuen Projekt ist keine davon beteiligt, der eigene Planer (Funktion „Fachplaner“ besetzt) fehlt. Weder Assistent noch Prüfliste sagen, dass diese Liste anzupassen ist; beim Code des Projekts tut die Prüfliste genau das („steht noch „THZ“ aus dem Muster-Pflichtenheft“). Auch ein Beispielcode, der nicht im Katalog steht, bleibt unbemerkt. (3) Kapitel 1: „gilt für das Projekt … Es regelt die Planläufe dieser Projekte“; Kapitel 10: „Planungen in den Projekten“ – die Vorlage „Fahrweg“ hat an beiden Stellen richtig die Einzahl. (4) Für dieselbe Sache stehen im Text „Plancode“, „Plancodierung“, „Codierung“ (Kapitel 3) und „Plannummer“ (Titel von Kapitel 3, Kapitel 8). (5) Kapitel 7: Die Planlieferliste kommt „vom Planungskoordinator AN“, zwei Sätze weiter vom „Planungsverantwortlichen des AN“ – Fahrweg nennt beide Male den Planungskoordinator. (6) Zeichensetzung: „der Schriftfelder, etc.“, „dieser Projekte, sowie“, „eingepflegt, und das Pflichtenheft“, „beizufügen, dies ist“ (Komma statt Semikolon). (7) Deckblatt: Ist die Anschrift einzeilig erfasst („Presselstraße 17, 70191 Stuttgart“), schlägt „Freigegeben: Ort“ die ganze Anschrift statt „Stuttgart“ vor. Als Frage, nicht als Fehler: Kapitel 2 schreibt „gemäß Signaturgesetz (Verordnung (EU) Nr. 910/2014)“ – die Verordnung ist die eIDAS-Verordnung, nicht das Signaturgesetz; ob das so gewollt ist, müsste der Auftraggeber sagen.",
+      "schritte": [
+        "Neues Projekt, Assistent mit Geschäftsbereich „Personenbahnhöfe“; in Schritt 1 unter „Zentraler SharePoint-Ordner“ eine Adresse eintragen, zu Ende führen",
+        "„Fachplaner EEA“ im Reiter „Funktion“ mit einer Person besetzen (Firma „Planwerk Holz GmbH“)",
+        "Als PDF ausgeben und nach der SharePoint-Adresse suchen: kein Treffer; Kapitel 2 nennt nur „einen zentralen SharePoint-Ordner“",
+        "Anlage „Plancodierung“, 3. Kategorie: die sechs Firmen der Vorlage; die Prüfliste sagt dazu nichts",
+        "Unter „Plancodierung“ › „Planersteller“ als Beispiel „PWH“ eintragen, ohne den Code im Katalog anzulegen: kein Hinweis, obwohl daneben „Regel: Code aus der Liste“ steht",
+        "Kapitel 1, 3, 7, 8 und 10 lesen"
+      ],
+      "erwartet": "Was ich eintrage, steht im Dokument; was aus einem anderen Projekt stammt, sagt mir die Prüfliste, bevor ich es verteile.",
+      "vorschlag": "(1) In Kapitel 2 der Vorlage „Personenbahnhöfe“: „… auf dem zentralen SharePoint-Ordner {{sharepointZentral}} bereit.“ – dann meldet die Prüfliste auch, wenn er fehlt (bestehende Pflichtenhefte über VORLAGE_BERICHTIGUNGEN, falls gewünscht). (2) Prüfpunkt „Plancodierung: Unter „Planersteller“ stehen noch die Firmen der Vorlage – bitte die Planer dieses Projekts eintragen.“, solange die Liste unverändert ist, und „Plancodierung: Das Beispiel „PWH“ steht nicht im Katalog von „Planersteller“.“ (3) „dieses Projekts“ und „von den Planungen im Projekt“ wie in der Vorlage „Fahrweg“. (4) Einheitlich „Plancodierung“, Titel von Kapitel 3 wie bei Fahrweg „Plancodierung und Dateibenennung“. (5) Einheitlich „Planungskoordinator AN“. (6) Kommas berichtigen. (7) „ortAus“ auch hinter dem letzten Komma nach Postleitzahl und Ort suchen lassen.",
+      "bild": "agenten/.arbeit/005/bilder/einstieg-6.jpg"
+    },
+    {
+      "id": "F-0079",
+      "iteration": 5,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T23:43:40.439Z",
+      "status": "gemeldet",
+      "titel": "Bei rechnerisch rund 350 Planläufen ist der Speicher des Browsers voll – ein großer Import ist nach dem Neuladen ohne Hinweis weg, und die Sicherung passt in keinen Browser mehr",
+      "ansicht": "Projekt · Planliste – Excel-Import; Leiste „Nicht gespeichert …“; Seitenleiste – „Sicherung“ und „Einspielen“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "KaPlan legt alles in den localStorage, der rund 5,2 Mio. Zeichen für alle drei Bereiche zusammen fasst. Ein frischer Planlauf belegt gemessen rund 13.950 Zeichen, ein fortgeschrittener 14.600 bis 27.500. Daraus gerechnet ist bei etwa 350 frischen Läufen Schluss, bei fortgeschrittenen eher bei 200 bis 250 (die Grenze ist gerechnet, nicht Lauf für Lauf ausgezählt; nachgestellt ist der Fall mit 407 Läufen). KaPlan warnt vorher nirgends und zeigt keine Belegung. Nachgestellt: Der Import von 400 Plänen in das Demoprojekt meldet „400 Einträge angelegt, 400 Planläufe gestartet.“; zugleich erscheint die Leiste „Nicht gespeichert – bitte Sicherung herunterladen. Der Speicher des Browsers ist voll; Änderungen gehen beim Schließen der Seite verloren.“ Nach dem Neuladen steht wieder der alte Stand mit 7 Planläufen da, ohne jeden Hinweis, dass 400 Pläne fehlen. Folgt man der Leiste und lädt die Sicherung herunter, hilft sie nicht: Beim Einspielen in einen leeren Browser meldet KaPlan „Sicherung eingespielt – 1 Projekt, 407 Planläufe.“, zeigt dieselbe Leiste, und nach dem Neuladen sind es wieder 7 Läufe. Der einzige Schutz vor Verlust greift damit gerade dann nicht. Darstellung hell, 1440 px; der Fehler hängt nicht an der Darstellung.",
+      "schritte": [
+        "Demoprojekt „2026-014 Ausbaustrecke Nordkreuz“ → Planliste → „Excel-Import“",
+        "Eine Liste mit 400 Plänen übernehmen (Gewerk KIB, Eingang Soll 15.02.2027): Kurzmeldung „400 Einträge angelegt, 400 Planläufe gestartet.“, darüber die Leiste „Nicht gespeichert – bitte Sicherung herunterladen.“",
+        "„Sicherung herunterladen“ (Datei rund 9,9 MB), dann die Seite neu laden: wieder 7 Planläufe, kein Hinweis",
+        "Die Sicherung in einem leeren Browser über „Einspielen“ → „Alles ersetzen“ einspielen: „Sicherung eingespielt – 1 Projekt, 407 Planläufe.“ und dieselbe Leiste",
+        "Neu laden: wieder 7 Planläufe"
+      ],
+      "erwartet": "KaPlan sagt rechtzeitig, dass der Platz knapp wird, legt nichts an, was es nicht speichern kann, ohne das deutlich zu sagen, und eine heruntergeladene Sicherung lässt sich wieder einspielen.",
+      "vorschlag": "In drei Stufen: (1) Belegung ermitteln und ab etwa 80 % in einer Leiste melden, mit dem Rat, ein Projekt zu sichern und zu löschen oder abgeschlossene Läufe auszulagern. (2) Vor dem Import und vor „Alles ersetzen“ prüfen, ob das Ergebnis passt, sonst vorher nachfragen; die Erfolgsmeldung nicht zeigen, wenn das Speichern scheitert. (3) Planläufe schlanker speichern: Vorgabewerte und leere Felder je Schritt weglassen und in migriere() ergänzen, oder den Bestand gepackt ablegen. Stufe 3 bringt am meisten, ist aber die größte Änderung.",
+      "bild": "agenten/.arbeit/005/bilder/qualitaet-1.jpg"
+    },
+    {
+      "id": "F-0080",
+      "iteration": 5,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T23:43:40.439Z",
+      "status": "gemeldet",
+      "titel": "„Alles ersetzen“ stellt den Stand der Sicherung nicht her: Projektname, Kontaktdaten und Besetzung bleiben, wie sie waren",
+      "ansicht": "Seitenleiste – „Einspielen“, Dialog „Sicherung einspielen“, Knopf „Alles ersetzen“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Der Dialog sagt: „Der gesamte jetzige Bestand in diesem Browser wird durch die Sicherung ersetzt.“ Das stimmt nicht für alles, was auch im Projektregister steht. Nachgestellt: sichern, danach das Projekt in „Ausbaustrecke FALSCH“ umbenennen und Planprüfer KIB von Yuki Tanaka auf eine neue Person Olga Neumann umbesetzen, dann die Sicherung mit „Alles ersetzen“ einspielen. Die Kurzmeldung lautet „Sicherung eingespielt – 1 Projekt, 7 Planläufe.“, aber das Projekt heißt weiter „Ausbaustrecke FALSCH“, Planprüfer KIB ist weiter Olga Neumann, und zwei offene Schritte des Laufs NK-KIB-PLV-001 liegen bei ihr. Ebenso bleiben ein geleertes Telefon und eine falsche Anschrift stehen; auch nach dem Neuladen. Dasselbe trifft den zweiten Rechner: Kennt er das Projekt schon, behält er die alte E-Mail-Adresse und Telefonnummer, obwohl die Sicherung neuere enthält – Mahnungen gingen an die alte Adresse. Ursache: Nach dem Einspielen überträgt useRegisterAbgleich (ersetzt()) den neuen Stand nicht ins Register, das Register gilt und überschreibt den Bestand. Die README beschreibt das nur für „geteilte“ Projekte und Personen; hier führt allein das Planlaufmanagement das Projekt, und die Oberfläche sagt es nirgends. Wer nach einem Fehler zur Sicherung greift, bekommt ihn also zurück und merkt es womöglich nicht. Es gibt zwei Umwege, die beide funktionieren: erst „Zurücksetzen“ und dann einspielen, oder „Abgleichen und auswählen …“.",
+      "schritte": [
+        "Demoprojekt, „Sicherung“ herunterladen",
+        "Projekt → Einstellungen → „Bearbeiten“: Name „Ausbaustrecke FALSCH“, „Speichern“",
+        "Reiter „Funktion“ → Planprüfer KIB → „– neue Person erfassen –“, Olga Neumann, o.neumann@example.de, „Speichern“, „Besetzung wechseln“",
+        "„Einspielen“ → die Sicherung → „Alles ersetzen“: „Sicherung eingespielt – 1 Projekt, 7 Planläufe.“",
+        "Der Projektname lautet weiter „Ausbaustrecke FALSCH“, Planprüfer KIB ist weiter Olga Neumann; nach dem Neuladen ebenso"
+      ],
+      "erwartet": "Nach „Alles ersetzen“ steht im Planlaufmanagement genau der Stand der Sicherung, oder der Dialog nennt vorher, was davon abweicht.",
+      "vorschlag": "Für Projekte und Personen, die nur das Planlaufmanagement führt, den eingespielten Stand gelten lassen und ins Register übertragen. Für Projekte, die auch ein anderer Bereich führt, im Dialog fragen oder nach dem Einspielen nennen, was aus dem Register übernommen wurde (etwa „2 Angaben kommen aus dem Projektregister: …“). Das ändert die dokumentierte Regel „das Register gilt nach dem Einspielen“ – bitte bewusst entscheiden.",
+      "bild": "agenten/.arbeit/005/bilder/qualitaet-2.jpg"
+    },
+    {
+      "id": "F-0081",
+      "iteration": 5,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T23:43:40.439Z",
+      "status": "gemeldet",
+      "titel": "Abgleich mit der Vorbelegung besetzt eine Funktion doppelt – die übernommene Person ist danach nirgends zu sehen",
+      "ansicht": "Dialog „Sicherung abgleichen“; danach Projekt · Reiter „Funktion“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Besetzt eine Kollegin eine Funktion neu und schickt ihre Sicherung, zeigt der Abgleich zwei Zeilen: die neue Person als „neu“ (vorgewählt) und die bisherige als „geändert · Funktionen“ (nicht vorgewählt). Wer die Vorbelegung übernimmt, bekommt nur die erste. Danach tragen im Bestand Yuki Tanaka und Olga Neumann beide die Funktion Planprüfer KIB, obwohl die Karte selbst sagt „je Funktion genau eine Person“. Der Reiter „Funktion“ zeigt nur Tanaka, die Suche nach „Neumann“ ergibt „Keine Funktion gefunden“ – übernommen und doch nicht auffindbar. Die offenen Schritte bleiben bei Tanaka. Umgekehrt (die bisherige Person aus der Sicherung übernommen) wechseln offene Schritte still zu ihr zurück. Beide Besetzungen stehen danach auch im Projektregister. Die Konsistenzprüfung des Abgleichs (konsistenzVerstoesse in domain/abgleich.ts) prüft diesen Fall nicht, und eine Meldung gibt es nicht: „Abgleich übernommen – 1 Element übernommen.“",
+      "schritte": [
+        "Rechner A: Demoprojekt, Sicherung herunterladen und auf Rechner B (anderes Browserprofil) mit „Alles ersetzen“ einspielen",
+        "Rechner B: Reiter „Funktion“ → Planprüfer KIB → „– neue Person erfassen –“, Olga Neumann, o.neumann@example.de → „Besetzung wechseln“; Sicherung herunterladen",
+        "Rechner A: „Einspielen“ → diese Datei → „Abgleichen und auswählen …“: Olga Neumann „neu“ ist angehakt, Yuki Tanaka „geändert · Funktionen“ nicht",
+        "„Übernehmen“: „Abgleich übernommen – 1 Element übernommen.“",
+        "Reiter „Funktion“, Suche „Neumann“: „Keine Funktion gefunden“; Planprüfer KIB zeigt Yuki Tanaka, im Bestand tragen beide die Funktion"
+      ],
+      "erwartet": "Nach dem Abgleich hat jede Funktion genau eine Person, und was als übernommen gemeldet wird, ist auch zu sehen.",
+      "vorschlag": "In abgleichAnwenden die Regel durchsetzen: Bringt eine übernommene Person eine schon besetzte Funktion mit, geht die Besetzung an sie über und die bisherige verliert sie (wie funktionBesetzen). Besser noch zeigt der Dialog es als eine Entscheidung: „Planprüfer KIB: Yuki Tanaka → Olga Neumann“. Doppelbesetzung zusätzlich in konsistenzVerstoesse aufnehmen; Bestände, die schon doppelt besetzt sind, brauchen eine Bereinigung oder einen Hinweis.",
+      "bild": "agenten/.arbeit/005/bilder/qualitaet-3.jpg"
+    },
+    {
+      "id": "F-0082",
+      "iteration": 5,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T23:43:40.439Z",
+      "status": "gemeldet",
+      "titel": "Ein Klick auf das kleine Kreuz an einem Feiertag oder Zeitraum verschiebt alle offenen Termine – ohne Vorschau, Rückfrage und Weg zurück",
+      "ansicht": "Projekt · Einstellungen – Karte „Fristenrechnung“, „Feiertage und freie Tage“",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Beim Eintragen ist KaPlan vorbildlich: „Zeitraum hinzufügen …“ zeigt unter „Was sich verschiebt“ jeden betroffenen Schritt mit altem und neuem Soll und fragt bei langen Zeiträumen nach. Beim Entfernen fehlt all das. Ein Klick auf das 12 px große Kreuz am Zeitraum 04.01.–15.01.2027 nimmt neun freie Tage heraus und verschiebt 55 offene Schritte in 5 laufenden Planläufen; die Kurzmeldung sagt nur „Zeitraum entfernt.“ Ein Klick auf das Kreuz an „01.01. Neujahr“ 2027 verschiebt ebenso 55 Schritte, gemeldet wird „Feiertag entfernt.“ Die Kreuze stehen dicht an dicht. Zurück geht es nur, indem man Zeitraum und Bezeichnung neu eintippt, und wer sich verklickt hat, erfährt nicht, dass sich Termine geändert haben. Der Vorgang steht zwar im Änderungsprotokoll jedes Laufs, aber danach muss man suchen. Auf jeder Darstellung gleich; bei 400 px mit dem Finger am leichtesten auszulösen.",
+      "schritte": [
+        "Demoprojekt → Einstellungen → „Zeitraum hinzufügen …“: 04.01.2027 bis 15.01.2027, „Sperrpause Nordkreuz“ – der Dialog nennt „55 offene Schritte in 5 laufenden Planläufen“ → „Hinzufügen“",
+        "Am blauen Kennzeichen „Sperrpause Nordkreuz“ das Kreuz anklicken",
+        "Kurzmeldung „Zeitraum entfernt.“, keine Rückfrage; dieselben 55 Schritte haben ein anderes Soll",
+        "Ebenso das Kreuz an „01.01. Neujahr“ 2027: „Feiertag entfernt.“, wieder 55 Schritte verschoben"
+      ],
+      "erwartet": "Das Entfernen sagt wie das Eintragen, was sich verschiebt, und lässt sich zurücknehmen.",
+      "vorschlag": "Verschiebt das Entfernen mindestens ein offenes Soll, vorher mit demselben Baustein „Was sich verschiebt“ nachfragen (verschiebungenDurchFreieTage gibt es schon); verschiebt es nichts, wie bisher sofort entfernen. Mindestens: Kurzmeldung mit Folge und „Rückgängig“, etwa „Zeitraum entfernt – 55 offene Schritte haben ein neues Soll.“",
+      "bild": "agenten/.arbeit/005/bilder/qualitaet-4.jpg"
+    },
+    {
+      "id": "F-0083",
+      "iteration": 5,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T23:43:40.439Z",
+      "status": "gemeldet",
+      "titel": "Abgleich nennt nur, welches Feld abweicht, nicht den alten und neuen Wert – man wählt blind",
+      "ansicht": "Dialog „Sicherung abgleichen“; Dialog „Sicherung einspielen“",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Bei einer geänderten Zeile steht nur der Name des Felds: „Katrin Berger … geändert – Telefon“, „Yuki Tanaka … geändert – Funktionen“. Welche Nummer im Bestand steht und welche in der Sicherung, zeigt der Dialog nicht; ebenso wenig, welche Funktion jemand bekommt oder verliert. Als Anhalt bleibt „zuletzt geändert – Bestand: unbekannt · Sicherung: 31.12.2026, 00:40“ – „unbekannt“ steht dort bei allem, was seit dem Anlegen nicht geändert wurde. Um zu entscheiden, muss man abbrechen, den Bestand nachschlagen und die Kollegin nach ihrem Wert fragen. Das trifft jeden Abgleich mit widersprüchlichen Änderungen und führt unmittelbar zur Doppelbesetzung aus dem Befund davor. Auch der erste Dialog hilft nicht beim Einordnen: „Sicherung einspielen“ nennt die Zahl der Projekte, Pläne und Läufe der Datei, aber nicht, von wann der Stand ist, und zum Vergleich nichts über den jetzigen Bestand – eine alte Datei ist von der neuen nicht zu unterscheiden, sobald sie umbenannt ist. Hell, dunkel und 400 px gleich.",
+      "schritte": [
+        "Zwei Browserprofile mit demselben Demobestand; in Profil B bei Katrin Berger das Telefon auf „+49 711 555 99“ ändern und Planprüfer KIB neu besetzen, Sicherung herunterladen",
+        "In Profil A „Einspielen“ → diese Datei: Der Dialog nennt kein Datum des Stands",
+        "„Abgleichen und auswählen …“: bei Katrin Berger steht nur „Telefon“, bei Yuki Tanaka nur „Funktionen“"
+      ],
+      "erwartet": "Vor dem Haken ist zu sehen, was im Bestand steht und was die Sicherung daraus macht.",
+      "vorschlag": "Je abweichendem Feld „bisher → Sicherung“ zeigen, bei kurzen Werten unmittelbar in der Zeile („Telefon: +49 40 998877-12 → +49 711 555 99“, „Funktionen: ohne Planprüfer KIB“), bei langen aufklappbar. Statt „unbekannt“ besser „seit dem Anlegen nicht geändert“. Im ersten Dialog den jüngsten Änderungszeitpunkt der Datei und des Bestands nebeneinanderstellen; dafür den Zeitpunkt beim Sichern mit in die Datei schreiben.",
+      "bild": "agenten/.arbeit/005/bilder/qualitaet-5.jpg"
+    },
+    {
+      "id": "F-0084",
+      "iteration": 5,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-30T23:43:40.439Z",
+      "status": "gemeldet",
+      "titel": "Archivierte Projekte sind nach dem Einspielen wieder aktiv – die Sicherung enthält den Archivstand nicht",
+      "ansicht": "Seitenleiste – „Sicherung“ und „Einspielen“; Übersicht, Seitenleiste und Fristenliste",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Ob ein Projekt archiviert ist, steht nur im Projektregister, nicht im Bestand des Planlaufmanagements – und die Sicherung enthält nur den Bestand. Wer sie auf einem anderen Rechner oder nach „Zurücksetzen“ einspielt, findet jedes archivierte Projekt wieder unter den aktiven: in der Seitenleiste, in der Übersicht und mit seinen überfälligen Schritten in den Zählern (im Beispiel „Überfällige Schritte 3“). Einen Hinweis gibt es nicht; die README sagt zwar, dass der Archivstand allein im Register steht, aber nicht, dass er der Sicherung deshalb fehlt. Bei einem Umzug auf einen neuen Rechner mit vielen erledigten Projekten muss man alle einzeln wieder archivieren und dazu wissen, welche es waren.",
+      "schritte": [
+        "Demoprojekt → Einstellungen → „Archivieren“: Das Projekt verschwindet aus der Seitenleiste",
+        "„Sicherung“ herunterladen",
+        "In einem anderen Browserprofil „Einspielen“ → „Alles ersetzen“ (oder im selben erst „Zurücksetzen“, dann einspielen)",
+        "Das Projekt steht wieder in Seitenleiste und Übersicht, seine Fristen zählen wieder mit"
+      ],
+      "erwartet": "Ein archiviertes Projekt ist nach dem Einspielen seiner Sicherung weiter archiviert.",
+      "vorschlag": "Beim Sichern die Kennungen der hier archivierten Projekte als eigenes Feld der Datei mitschreiben und beim Einspielen über bereichArchivieren ins Register eintragen; der Bestand selbst bleibt ohne Archivfeld, wie es die Regel verlangt. Im Abgleich gilt es nur für Projekte, die neu hereinkommen. Mindestens: im Dialog „Sicherung einspielen“ darauf hinweisen. Gilt vermutlich auch für die beiden anderen Bereiche (nicht geprüft).",
+      "bild": "agenten/.arbeit/005/bilder/qualitaet-6.jpg"
+    },
+    {
+      "id": "F-0085",
+      "iteration": 5,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T23:43:40.440Z",
+      "status": "gemeldet",
+      "titel": "Terminnachweis: „Kalender geändert“ zeigt Tage, obwohl sich die freien Tage seit dem Basisplan nicht geändert haben",
+      "ansicht": "Planlauf · Terminnachweis (Karte, PDF, Excel); Dialog „Basis neu festlegen …“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Nebenbefunde N-117, N-103, N-118 (Gutachter F-0045, Programmierer F-0044). (a) Nach „Basis neu festlegen …“ steht im Nachweis „Freie Tage des Projekts seit dem Basisplan geändert – 5 Arbeitstage gewonnen“, obwohl sich seit dem neuen Basisplan nichts geändert hat; nachgestellt an SP-102 mit Betriebsruhe 21.–31.12. Der Dialog weckt eine andere Erwartung. (b) „Kalender geändert – 1 Arbeitstag“ ohne jede Kalenderänderung: beobachtet, wenn ein eingefügter Schritt mit Frist 0 auf einen arbeitsfreien Tag fällt, und in fünf Zufallsfällen, in denen das Eingang Soll auf einem Wochenende lag. Der Posten zählt zum Auftraggeber – eine falsche Zahl in einem Beleg. Bestand schon vor Runde 4.",
+      "schritte": [
+        "(a) Demoprojekt NK-KIB, Planlauf SP-102: Einstellungen des Projekts → „Zeitraum hinzufügen …“ 21.12. bis 31.12.2026 (Betriebsruhe)",
+        "Planlauf SP-102 → „Basis neu festlegen …“ → bestätigen",
+        "Terminnachweis ansehen: Zeile „Kalender geändert … 5 Arbeitstage gewonnen“",
+        "(b) Planlauf mit Eingang Soll an einem Samstag anlegen, freie Tage nicht ändern, Nachweis ansehen (gelegentlich 1 Arbeitstag)"
+      ],
+      "erwartet": "Ohne geänderte freie Tage seit der letzten Festlegung des Basisplans steht dort nichts, und kein Tag zählt zum Auftraggeber.",
+      "vorschlag": "Ursache in kalenderLauf bzw. basisplanEnde (domain/nachweis.ts, domain/simulation.ts) klären: Mit welchem Anker rechnet die Nachrechnung nach dem Neufestlegen, und wie rundet sie ein Eingang Soll an einem arbeitsfreien Tag bzw. eine Frist 0? Läufe ohne solche Fälle müssen auf die Zahl gleich bleiben. Ist eine fachliche Entscheidung nötig, ausdrücklich sagen. Betrifft es auch Fall N-103 aus agenten/.arbeit/004/prog-F-0044/?",
+      "bild": null
+    },
+    {
+      "id": "F-0086",
+      "iteration": 5,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T23:43:40.440Z",
+      "status": "gemeldet",
+      "titel": "Terminnachweis: Ein anderes Eingang Soll verschiebt nachträglich Verzug – beim Bündeln eines Plans und an beendeten Planläufen",
+      "ansicht": "Projekt · Planliste – „Pläne wieder bündeln …“, „Eintrag bearbeiten“; Planlauf · Terminnachweis",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Nebenbefunde N-99 und N-102 (Gutachter F-0061, Programmierer F-0044; bestand vorher). (a) Bündelt man einen Plan ohne eigenes Eingang Soll in ein Verzeichnis mit Eingang Soll, misst der übernommene Planlauf danach gegen das Eingang Soll des Verzeichnisses: Der Anteil des Auftraggebers stieg im Testfall von 4 auf 26 Arbeitstage (konstruierter Extremfall 14 auf 68), bei früherem Eingang Soll des Verzeichnisses der des Planers von 0 auf 64. (b) Nach ersatzlosem Abbruch, Bündeln oder Aufteilen verschiebt ein später geändertes Eingang Soll des Eintrags den Nachweis des beendeten Laufs: PLV-001, 14 Tage später → Auftraggeber 2 auf 12 Arbeitstage und 10 Arbeitstage Zeitgewinn. Nur beim neuen Index wird es festgehalten (`eingangSollFest`).",
+      "schritte": [
+        "(a) Verzeichnis mit Eingang Soll, Pläne einzeln; ein Plan ohne Eingang Soll mit laufendem Planlauf und etwas Verzug; Nachweis notieren",
+        "„Pläne wieder bündeln …“ → diesen Plan bündeln; Nachweis des Verzeichnislaufs ansehen",
+        "(b) Planlauf NK-KIB-PLV-001 ersatzlos abbrechen, Nachweis notieren; am Eintrag das Eingang Soll um 14 Tage nach hinten legen; Nachweis des abgebrochenen Laufs ansehen"
+      ],
+      "erwartet": "Der Nachweis eines beendeten Planlaufs ändert sich nicht durch eine spätere Angabe am Eintrag; beim Bündeln entsteht kein Verzug, den es nicht gab – oder der Nachweis sagt, woher er kommt.",
+      "vorschlag": "(b) eingangSollFest bei jedem Ende eines Laufs festhalten (Abbruch, Bündeln, Aufteilen, Neustart), nicht nur beim neuen Index – dieselbe Regel, kein neues Feld. (a) prüfen, ob der übernommene Lauf seinen Basisplan samt Eingang Soll behalten müsste; das berührt „Eingang Soll des Verzeichnisses gilt“ (so dokumentiert) – ist es eine fachliche Entscheidung, als Frage mit Zahlen formulieren. Verhältnis zu F-0043/E-008 (Nachweis beendeter Läufe bei geänderten freien Tagen) beschreiben.",
+      "bild": null
+    },
+    {
+      "id": "F-0087",
+      "iteration": 5,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T23:43:40.440Z",
+      "status": "gemeldet",
+      "titel": "Zurück-Knopf und Neuladen verwerfen auch in „Neuer Eintrag“ und anderen Dialogen mit längerer Eingabe alles ohne Rückfrage",
+      "ansicht": "Projekt · Planliste – „Neuer Eintrag“, „Eintrag bearbeiten“; E-Mail-Dialoge; Vorschauen der Importe; weitere Dialoge mit längerer Eingabe",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefunde N-111, N-91, N-20 (Gutachter F-0055, Testerin Qualität). (a) Seit F-0055 fragt der Workflow-Editor bei „Zurück“ und beim Neuladen nach; „Neuer Eintrag“ und andere Dialoge mit längerer Eingabe gehen dabei weiter ohne Rückfrage verloren. Der Haken `useUngespeichert` (src/shared/ungespeichert.ts) ließe sich dort verwenden. (b) In „Neuer Eintrag“ verwirft ein Wechsel des Workflows die zuvor vorgenommene individuelle Anpassung ohne Meldung. (c) Im E-Mail-Dialog verwirft ein Wechsel der Vorlage bearbeiteten Betreff und Text ohne Rückfrage (so dokumentiert).",
+      "schritte": [
+        "(a) „Neuer Eintrag“ öffnen, Nummer, Titel, Bemerkung eintragen → „Zurück“ des Browsers: Dialog und Eingaben sind weg; ebenso Neuladen",
+        "(b) „Neuer Eintrag“ → „Individueller Workflow“ anpassen und übernehmen → anderen Workflow wählen und zurückwechseln: Die Anpassung ist weg",
+        "(c) „E-Mail für Outlook vorbereiten“ → Text ändern → andere Vorlage wählen"
+      ],
+      "erwartet": "Eingetipptes geht nicht still verloren.",
+      "vorschlag": "Die Dialoge aufzählen, in denen ein Verlust weh tut (die mit klickDanebenSchliesst={false} sind die natürliche Liste), und einschätzen, ob `useUngespeichert` je Dialog oder gesammelt an einer Stelle des Bereichs passt; wie „geändert“ dort erkannt wird. Nicht für Dialoge mit ein, zwei Feldern. Zu (b) und (c) genügt vielleicht eine Rückfrage nur dann, wenn wirklich etwas geändert wurde.",
+      "bild": null
+    },
+    {
+      "id": "F-0088",
+      "iteration": 5,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T23:43:40.440Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import der Funktionen: Personen mit derselben Sammel-E-Mail werden still zu einer Person, und ohne E-Mail wird die Firma einer gleichnamigen Person überschrieben",
+      "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefunde N-105, N-107, N-109 (Programmierer und Gutachter F-0049; bestand vorher). (a) Nennt eine Datei mehrere Personen mit derselben E-Mail (Funktionspostfach, etwa planung@…), wird daraus eine einzige Person; einen Hinweis gibt es nur, wenn sie schon im Projekt steht. (b) Ohne E-Mail in der Zeile überschreibt der Import die Firma einer gleichnamigen Person ohne Hinweis – zwei Personen gleichen Namens bei verschiedenen Firmen verschmelzen; seit F-0049 greift das auch bei „Berger, Thomas“. (c) Kleinigkeit: Lässt sich sonst keine Zeile trennen, nennt der Hinweis über der Vorschau einen Namen als Beispiel, der gar nicht getrennt wird.",
+      "schritte": [
+        "(a) Excel mit „Name | Firma | E-Mail | Funktion | Gewerk“ und zwei verschiedenen Personen mit derselben E-Mail einlesen → Vorschau und Ergebnis ansehen",
+        "(b) Thomas Berger (Firma A) im Projekt; Excel ohne E-Mail-Spalte mit „Thomas Berger, Firma B“ einlesen → die Firma ist ersetzt, ohne Hinweis in der Vorschau"
+      ],
+      "erwartet": "Die Vorschau sagt es je Zeile, bevor etwas verschmilzt oder überschrieben wird; verschiedene Namen bleiben verschiedene Personen.",
+      "vorschlag": "Bei gleicher E-Mail und eindeutig verschiedenem Namen innerhalb der Datei zwei Personen anlegen oder mindestens warnen (Regeln in domain/besetzung.ts, vorhandenePerson, und im Projektregister beachten – dort zählt die E-Mail als Kennung); bei geänderter Firma einen Hinweis „Firma ändert sich: … → …“ wie beim Namen. Skripte: agenten/.arbeit/004/gutachter-F-0049/, prog-F-0049/.",
+      "bild": null
+    },
+    {
+      "id": "F-0089",
+      "iteration": 5,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T23:43:40.440Z",
+      "status": "gemeldet",
+      "titel": "Dialog „Verzug zuordnen“ sagt nicht, dass der Grund in der verschickten PDF steht; „Kalender geändert“ erklärt nicht, warum nur ein Teil der freien Tage zählt",
+      "ansicht": "Planlauf · Terminnachweis – Dialog „Verzug zuordnen“, Zeile „Kalender geändert“",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefunde N-115, N-116, N-104 (Gutachter F-0045, F-0044). (a) Seit F-0045 steht der Grund einer Zuordnung von Hand in Karte und PDF, auch wenn das Kapitel „Protokoll“ abgewählt ist. Der Dialog sagt das nicht; wer dort „Herr … war krank“ einträgt, verschickt es. (b) Unter „Kalender geändert – 3 Arbeitstage“ steht „8 freie Tage ergänzt: 21.12. bis 31.12.“; warum nur 3 zählen, sagt nur die README. (c) Nach Aufteilen und wieder Bündeln zeigen mehrere Läufe denselben Verzug; nur die README warnt vor dem Zusammenzählen, die PDF nicht.",
+      "schritte": [
+        "(a) Planlauf → Terminnachweis → „Zuordnen …“: Hinweis zum Feld „Grund“ lesen; danach „Nachweis als PDF“ ohne Protokoll",
+        "(b) Betriebsruhe 21.–31.12. eintragen, Nachweis ansehen",
+        "(c) Verzeichnislauf mit Verzug aufteilen, wieder bündeln, Nachweise der beteiligten Läufe vergleichen"
+      ],
+      "erwartet": "Wer etwas einträgt, weiß, wer es zu lesen bekommt; wer den Nachweis liest, versteht jede Zahl ohne Handbuch.",
+      "vorschlag": "(a) Hinweis am Feld: „Der Grund steht im Terminnachweis – auch in der PDF.“ (b) Ein Satz unter den Zeilen: „Gezählt sind nur die Arbeitstage, um die sich der Planlauf dadurch verschiebt.“ (c) prüfen, ob ein Satz im Nachweis überführter Läufe nötig ist.",
+      "bild": null
+    },
+    {
+      "id": "F-0090",
+      "iteration": 5,
+      "tester": "team",
+      "gemeldetAm": "2026-12-30T23:43:40.440Z",
+      "status": "gemeldet",
+      "titel": "Excel-Importe halten ein Deckblatt oder einen Kopfblock für die Überschriften und die laufende „Nummer“ für die Codierung (Rest von F-0063)",
+      "ansicht": "Projekt · Import der Planliste und der Funktionen",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefunde N-95, N-93, N-106, N-108. (a) Teil 1 von F-0063, vom Prüfer der Runde 4 schon durchgerechnet und als sicher lösbar eingestuft (schwer, weil src/shared/xlsxLesen.ts allen Bereichen dient): Regel A Kopfblock, Regel B Deckblatt auf eigenem Blatt – Text und Nachweise stehen in agenten/.arbeit/004/pruefung-b.json, F-0063, „TEIL 1“. (b) Planlisten-Import mit den Spalten „Nummer | Plancodierung“: Die laufende Nummer wird als Codierung genommen, „Plancodierung“ gilt als nicht erkannt. (c) „Spalten zuordnen“: Nach „– nicht übernehmen –“ kann eine zweite Spalte mit anderer Schreibweise desselben Feldes trotzdem gelesen werden. (d) Der Funktionen-Import erkennt „Str.“, „Hausnr.“ und „Straße / Nr.“ nicht.",
+      "schritte": [
+        "(a) agenten/.arbeit/004/pruefer-b/ und agenten/.arbeit/002/: Dateien g08, g09, h01 einlesen",
+        "(b) Excel „Nummer | Plancodierung | Titel“ mit laufender Nummer in den Import der Planliste geben",
+        "(c) Datei mit „Plan-Nr.“ und „Codierung“: eine der beiden auf „– nicht übernehmen –“ stellen"
+      ],
+      "erwartet": "Die echte Kopfzeile und die treffende Spalte werden gelesen; was der Anwender abwählt, bleibt draußen.",
+      "vorschlag": "(a) nicht neu durchrechnen – nur prüfen, ob die Regeln nach F-0049/F-0050 noch passen, und den Umfang für das Paket festlegen. (b) bei mehreren passenden Spalten die genauere Bezeichnung bevorzugen, ohne spaltenZuordnen für die anderen Bereiche zu ändern (Muster funktionsSpalten in domain/importVorlagen.ts). (c), (d) mit einschätzen.",
+      "bild": null
     }
   ]
 }

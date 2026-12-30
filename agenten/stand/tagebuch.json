@@ -116,7 +116,13 @@
       },
       "zahlen": null,
       "notiz": "",
-      "stoerungen": []
+      "stoerungen": [],
+      "eindruecke": {
+        "fach": "Gerechnet wird richtig: 1.707 von 1.708 Soll-Terminen der Langfassung stimmen mit meinem eigenen Kalender überein (der eine Rest folgt der Regel „Eingang Soll am ersten Schritt“), ebenso alle 1.118 Verzugswerte, die November-Chronik und die Rechnungen des Terminrechners für den Standardverlauf. Was mich beim Verschicken stört, ist nicht die Rechnung, sondern was der Empfänger liest: Die Kurzfassung als PDF nennt keinen einzigen Fälligkeitstag, zählt Abgeschlossenes als „laufend“ und schreibt „Im Plan“ neben 135 Arbeitstage Verzug; die Excel-Dateien lassen sich nach den wichtigsten Terminen nicht sortieren. Geprüft mit einem Projekt von 123 Einträgen (49 laufende, 47 abgeschlossene Planläufe), Browserdatum 31.12.2026, die Kurzfassung zusätzlich mit den Demodaten.",
+        "einstieg": "Ich bin ohne Einweisung in rund einer halben Stunde vom leeren Projekt zur ersten Ausgabe gekommen – das ist stark: Der Assistent führt, die Prüfliste springt an die richtige Stelle, Verweise und Nummern stimmen auch nach dem Verschieben und Entfernen, Vorabzug, Ausgabe und Zurücknehmen erklären sich selbst. Weh tut es dort, wo KaPlan mich in Sicherheit wiegt: Die Prüfliste ist leer, und trotzdem steht „{{projekt.name}}“ in der verteilten Ausgabe; „holt den Abschnitt bei Bedarf zurück“ gilt nicht für meinen eigenen Text; und wer den Assistenten verlässt, um die fehlenden Personen einzutragen, fängt danach bei null an. Als Empfänger der PDF vermisse ich Seitenzahlen im Inhaltsverzeichnis, die Adresse des SharePoint-Ordners und einen Änderungsindex, der sagt, was sich geändert hat.",
+        "qualitaet": "Der einfache Weg trägt: Sichern, Zurücksetzen und Einspielen liefert den Bestand auf das Zeichen gleich zurück, auch in einem anderen Browser und nach dem Neuladen, und beschädigte oder fremde Dateien weist KaPlan verständlich ab. Der Schutz versagt aber in drei Lagen, in denen man ihn braucht: „Alles ersetzen“ macht Fehler an Personen, Besetzung und Projektname nicht rückgängig, der Abgleich kann eine Funktion doppelt besetzen und eine Person unsichtbar machen, und ab rechnerisch rund 350 Planläufen passt der Bestand nicht mehr in den Browser. In den Einstellungen und in der Nachschau der Runde 4 fand sich kein Rückschritt.",
+        "team": "Offene Nebenbefunde aus den Rückmeldungen der Runde 4, vom Chef ausgewählt und zusammengefasst."
+      }
     }
   ],
   "berichte": [
