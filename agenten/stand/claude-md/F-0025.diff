@@ -1,0 +1,33 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -899,7 +899,28 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     zweiter Eintrag; ein niedrigerer Index als in KaPlan ist ein älterer Stand, `aelterStand` über
+     `indexVergleich`; nach einem ersatzlosen Abbruch startet ein neuer Index einen neuen Lauf,
+     `abgebrochenerLauf`; nennt die Datei eine Codierung mehrfach, gilt der höchste Index,
+-    `hoechsterIndex`), `schritteOhnePerson` (über `kontaktFuerRolleUndGewerk`). Spalten und
++    `hoechsterIndex`), `schritteOhnePerson` (über `kontaktFuerRolleUndGewerk`) und
++    `auffaelligWenigAngaben` – **die einzige Stelle, die Zwischenüberschriften, Summen- und
++    Fußzeilen einer Planerliste erkennt**: an der Zahl der gefüllten Zellen je Zeile (alle Spalten
++    der Datei), verglichen mit dem, was die Datei sonst führt – eine Angabe fällt auf, wenn
++    mindestens die Hälfte der Zeilen mehr als eine hat, zwei Angaben, wenn dazu von den Zeilen mit
++    mehr als einer mindestens die Hälfte vier oder mehr hat; keine Zeile ab drei Angaben, keine mit
++    genannter Art, keine in einer Liste nur mit Titeln; der Text der Zellen zählt nicht. Sie liefert
++    zwei Stufen (`WenigAngaben`): `keinPlan` – die Vorschau wählt eine solche neue Zeile nicht vor
++    (sie bleibt wählbar) und zählt sie für sich –, und `nurNummerUndTitel` für eine auffällige
++    Zeile, die genau Plancodierung und Titel nennt: Der Form nach ist sie ein Plan, sie bleibt
++    bewusst vorgewählt und trägt nur einen Hinweis – ein still fehlender Plan wiegt schwerer als
++    eine angelegte Summenzeile (auch „Summe | 3 Pläne“ in genau diesen Spalten bleibt so
++    vorgewählt). Eine neue Zeile ohne Plancodierung in einer Datei, die sonst eine führt, bleibt
++    vorgewählt und trägt einen Hinweis. „Schritte ohne Person“ ist dort kein Hinweis der
++    Zeile: Die unbesetzten Funktionen stehen einmal über der Tabelle (neutraler `Callout`), an der
++    Zeile gedämpft – die orange Leiste und „Unveränderte Zeilen zeigen“ zählen nur Hinweise zur
++    Zeile selbst (`Zeile.hinweise`); die Leiste nennt dazu, wie viele wählbare Zeilen nicht
++    vorgewählt sind. „Nur Zeilen mit Hinweisen zeigen“ zeigt genau die Zeilen mit Hinweisen; das
++    Kopfkästchen wirkt auf die angezeigten Zeilen, Knopf und Zählung auf alle. „Datum Ausgabe“
++    führen nur Planverzeichnisse: So heißt das Feld in „Spalten zuordnen“ (`FELD_NAMEN` über die
++    Prop `feldNamen`), und die Vorschau nennt, bei wie vielen Plänen die Spalte nicht übernommen
++    wird. Spalten und
+     Kopfzeile beider Importe (auch `pages/projekt/RollenImport.tsx`) über `kopfzeileFinden` und
+     `spaltenZuordnen` mit der Zuordnung von Hand des Projekts (`Project.importSpalten`, Dialog
+     „Spalten zuordnen“ in `components/SpaltenZuordnen.tsx` – gemerkt wird nur, was von der

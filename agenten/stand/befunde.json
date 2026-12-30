@@ -1451,7 +1451,7 @@
       "iteration": 2,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T04:21:34.972Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: Zwischenüberschriften, Summen- und Fußzeilen der Planerliste werden ohne eigenen Hinweis als Pläne mit Planlauf angelegt",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Vorschau)",
       "art": "bedienung",
@@ -1494,19 +1494,85 @@
         "zweig": "arbeit/F-0025",
         "iteration": 2,
         "begonnenAm": "2026-12-30T06:19:47.277Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0028",
           "F-0029"
-        ]
-      }
+        ],
+        "zusammenfassung": "Die Vorschau des Planlisten-Imports legt Zwischenüberschriften, Summen- und Fußzeilen einer Planerliste nicht mehr von sich aus als Pläne mit Planlauf an: Eine Zeile mit nur einer Angabe trägt einen Hinweis und ist nicht vorgewählt, lässt sich aber von Hand wählen. Ein Plan, der nur Plancodierung und Titel nennt, bleibt dagegen immer vorgewählt und trägt nur den Hinweis, ihn zu prüfen. Die orange Leiste sagt, wie viele Zeilen nicht vorgewählt sind, und der Umschalter „Nur Zeilen mit Hinweisen zeigen“ holt genau diese Zeilen aus einer langen Liste heraus. Dass Funktionen noch nicht besetzt sind, steht einmal ruhig über der Tabelle statt als Warnung an jeder Zeile, und „Datum Ausgabe“ sagt, dass es nur für Planverzeichnisse gilt.",
+        "commits": [
+          "5d9290fa12feac5909af617a6c2df2825d245aec",
+          "4684693a1a40d52788c015971d70f9c774de1269",
+          "4002331e488ad91f9e00e3d4b4ec2835c114dc78",
+          "21e8a350298b38cd24bece9fad8f3e87097d7834"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/planlisteImport.ts",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Stand nach Nachbesserung 1 – siehe `nachbesserung1.offen` und `nachbesserung1.abweichungVomAuftrag`. Weiter gültig aus der ersten Abgabe: In einer Liste mit nur zwei oder drei Spalten fällt eine Summenzeile über zwei Zellen nicht auf (kein Hinweis). Die Hinweise der Regel und „ohne Plancodierung“ gibt es nur an Zeilen mit Stand „neu“. Die Leiste zur Besetzung zählt die gewählten Zeilen und nennt die Funktionen ohne Gewerk; an der Zeile steht „… ohne Person (…)“ gedämpft auch an nicht gewählten Zeilen. Nicht umgesetzt: eine Übernahme von „Datum“ als Plandatum (Datenmodell, nicht Teil des Pakets). Kleinigkeit bei 400 px: In „Spalten zuordnen“ zeigt der geschlossene Eintrag „Datum Ausgabe (n…“, die geöffnete Liste den ganzen Namen (die Tabelle rollt dort schon vorher quer). Die im ersten Auftrag genannten Vorher-Bilder unter agenten/.arbeit/002/bilder/ gab es nicht; eigene liegen in agenten/.arbeit/002/prog-F-0025/bilder/.",
+        "geliefertAm": "2026-12-30T07:35:27.934Z",
+        "zusammengefuehrt": "6841176",
+        "claudeMd": "agenten/stand/claude-md/F-0025.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.7,
+          "urteil": "nachbessern",
+          "begruendung": "Das meiste ist gut: Zwischenüberschriften, Summen- und Fußzeilen einer Planerliste sind in der Vorschau nicht mehr vorgewählt und landen nicht mehr als Pläne mit Planlauf im Bestand (an einer eigenen Liste mit 153 Zeilen nachgestellt: 135 Pläne angelegt, keine Füllzeile), fehlende Personen stehen einmal ruhig über der Tabelle statt als Warnung an jeder Zeile, und „Datum Ausgabe“ sagt jetzt, dass es nur für Planverzeichnisse gilt. Zurück geht das Paket wegen der Kehrseite der neuen Faustregel: Sie wählt auch echte Pläne ab, die in einer sonst gut gefüllten Liste nur Plan-Nr. und Titel haben – in meinen Listen 12 von 42 und 18 von 39 Plänen, auch in einer Liste ganz ohne Überschriften. Das wird zwar angezeigt, aber in einer langen Liste stehen die abgewählten Zeilen verstreut zwischen allen anderen (16 Zeilen auf 26 Bildschirmhöhen), die orange Leiste sagt nicht, dass Zeilen abgewählt wurden, und der einzige schnelle Ausweg – alle Zeilen wählen – holt mit einem Klick sämtliche Überschriften wieder herein. Es fehlt wenig: ein Umschalter, der nur die Zeilen mit Hinweisen zeigt, und ein Satz in der Leiste; geprüft habe ich Regel, Vorschau und Bestand an rund zwanzig eigenen Listen, die vier Darstellungen und die Dokumentation.",
+          "kriterien": {
+            "nutzen": 2.5,
+            "umsetzung": 2,
+            "bedienung": 3,
+            "regeltreue": 1.5
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": true
+          },
+          "nachbesserung": "Alles in src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx und der Doku – die Regel `auffaelligWenigAngaben`, Store und Datenmodell bleiben, wie sie sind. (1) Umschalter „Nur Zeilen mit Hinweisen zeigen (n)“ in der Zeile der Zählung, neben „Unveränderte Zeilen zeigen (n)“ und in derselben Form (`label.checkbox`; die Zeile ist schon `row-between wrap`, bei 400 px stehen beide untereinander). n ist `mitHinweis`. Zu sehen, wenn es Zeilen mit Hinweisen gibt und ohne den Umschalter mindestens eine Zeile ohne Hinweis in der Tabelle stünde (sonst filterte er nichts – gerechnet aus der ungefilterten Menge, damit er nicht verschwindet, sobald er an ist). Eingeschaltet zeigt die Tabelle genau die Zeilen mit `z.hinweise.length > 0`, gleich welchen Stands; Zustand der Ansicht wie `unveraenderteZeigen`, in `lies` und `auswerten` zurückgesetzt. Das Kopfkästchen arbeitet schon auf den angezeigten wählbaren Zeilen (`waehlbarSichtbar`): Mit dem Umschalter wählt bzw. leert es also genau die angezeigten – sein `title`/`aria-label` soll das dann sagen („Alle angezeigten übernehmbaren Zeilen wählen“). Die Auswahl nicht angezeigter Zeilen bleibt unberührt; Hauptknopf, Zählzeile und die Leiste zur Besetzung zählen weiter über alle Zeilen. (2) Die orange Leiste nennt die Abwahl: Gibt es wählbare Zeilen, die nicht vorgewählt wurden (`z.waehlbar && !z.vorgewaehlt` – auffällig wenig Angaben oder älterer Stand), hängt sie einen Satz an, etwa „19 Zeilen mit Hinweisen – bitte vor dem Übernehmen prüfen. 16 Zeilen sind nicht vorgewählt.“ (Einzahl: „Eine Zeile ist nicht vorgewählt.“). Der Satz nennt die Vorauswahl, er zählt nicht mit, wenn jemand Haken setzt. (3) Erwartet danach, mit den Dateien unter agenten/.arbeit/002/gutachter-F-0025/dateien/ im neuen Projekt: bahn-lang.xlsx (153 Zeilen) – Leiste „19 Zeilen mit Hinweisen – … 16 Zeilen sind nicht vorgewählt.“, Umschalter „Nur Zeilen mit Hinweisen zeigen (19)“ zeigt 19 Zeilen, darunter die drei echten Pläne TB-LST-SP-203, TB-LST-SP-212 und TB-KIB-BW-307; nach drei Haken „138 Einträge übernehmen“, im Bestand 138 Einträge und keine Füllzeile. bahn-ohne-lfd-ohne-ueberschrift.xlsx (42 Pläne, 12 nur mit Nr. und Titel) – Umschalter an, Kopfkästchen: alle 12 gewählt, „42 Einträge übernehmen“. bahn-ohne-lfd.xlsx – Umschalter an, Kopfkästchen, dann die drei Überschriften abwählen: „42 Einträge übernehmen“. liste-mit-abschnitten.xlsx des Testers – Umschalter an: 4 Zeilen, aus: 8. Zweites Einlesen einer übernommenen Liste: Beide Umschalter vertragen sich (mit „Nur Zeilen mit Hinweisen“ nie eine Zeile ohne Hinweis). (4) Doku im eigenen Commit: README.md (Abschnitt Excel-Import), docs/INVENTAR.md, Kopfkommentar von PlaeneImport.tsx und agenten/.arbeit/002/claude-md-F-0025.diff nennen den Umschalter und den Satz der Leiste (Zitate wörtlich). Danach typecheck, build und die vier Darstellungen der Vorschau.",
+          "am": "2026-12-30T07:16:37.980Z"
+        }
+      ],
+      "gutachten": {
+        "note": 2,
+        "urteil": "uebernehmen",
+        "begruendung": "Die Vorschau des Planlisten-Imports wählt Zwischenüberschriften, Summen- und Fußzeilen einer Planerliste nicht mehr vor, nennt fehlende Personen einmal ruhig über der Tabelle statt als Warnung an jeder Zeile und sagt bei „Datum Ausgabe“, dass es nur für Planverzeichnisse gilt. Nach der Nachbesserung fehlt kein Plan mehr, der Plancodierung und Titel hat (in meinen Listen kommen jetzt 42 von 42, 39 von 39 und 16 von 16 Plänen ohne Klick an): Solche Zeilen bleiben vorgewählt und tragen nur einen Hinweis, die orange Leiste nennt, wie viele Zeilen nicht vorgewählt sind, und ein neuer Umschalter zeigt nur die Zeilen mit Hinweisen – in meiner Liste mit 153 Zeilen 19 statt 153. Geprüft habe ich das an rund zwanzig eigenen Listen bis in den Bestand, dazu zweites Einlesen, fortgeschriebene Liste, die vier Darstellungen und die Dokumentation. Zwei Reste bleiben bewusst: Eine Summenzeile, die genau in den Spalten Plan-Nr. und Titel steht („Summe | 20 Pläne“), bleibt mit Hinweis vorgewählt und ist von Hand abzuwählen, und ein Plan, von dem die Liste nur die Nummer nennt, ist nicht vorgewählt – beides zeigt der Umschalter auf einen Blick.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 1.5,
+          "bedienung": 2,
+          "regeltreue": 2
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T07:49:59.364Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0025-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0025-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T07:50:41.239Z"
     },
     {
       "id": "F-0026",
       "iteration": 2,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T04:21:34.972Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import: Steht vor der Liste ein Deckblatt, liest KaPlan nur dieses – ohne das Blatt zu nennen oder ein anderes anzubieten",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ und „Spalten zuordnen“",
       "art": "funktion",
@@ -1543,6 +1609,16 @@
         "was": "umsetzen",
         "grund": "Paket „Blatt und Kopfzeile finden“ mit F-0027: Der Import nennt das gelesene Blatt und findet die Liste auch hinter einem Deckblatt.",
         "am": "2026-12-30T04:42:26.322Z"
+      },
+      "umsetzung": {
+        "programmierer": "schwer",
+        "zweig": "arbeit/F-0026",
+        "iteration": 2,
+        "begonnenAm": "2026-12-30T07:50:41.274Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0027"
+        ]
       }
     },
     {
@@ -1550,7 +1626,7 @@
       "iteration": 2,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T04:21:34.972Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import: Kopfblock mit „Datum:“ und „Index:“ wird für die Spaltenüberschriften gehalten – „Spalten zuordnen“ zeigt dann „Hofmann & Partner“ und „46374“ als Spalten",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ → „Spalten zuordnen“",
       "art": "verstaendlichkeit",
@@ -1591,14 +1667,15 @@
         "was": "umsetzen",
         "grund": "Wiegt schwerer als gemeldet (eine falsche Zuordnung bleibt im Projekt gemerkt): Ein Kopfblock darf nicht als Spaltenüberschrift gelten. Geht an den Programmierer für Schwieriges, weil die gemeinsame Leseroutine berührt ist.",
         "am": "2026-12-30T04:42:26.349Z"
-      }
+      },
+      "mitPaket": "F-0026"
     },
     {
       "id": "F-0028",
       "iteration": 2,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T04:21:34.972Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import im neuen Projekt: „… Schritte ohne Person“ steht an jeder Zeile – die Zeilen mit unlesbarem Datum gehen darin unter",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Vorschau)",
       "art": "verstaendlichkeit",
@@ -1635,14 +1712,15 @@
         "grund": "Paket „Vorschau des Imports“: „Schritte ohne Person“ einmal für die Datei melden statt an jeder Zeile, damit echte Fehler sichtbar bleiben.",
         "am": "2026-12-30T04:42:26.265Z"
       },
-      "mitPaket": "F-0025"
+      "mitPaket": "F-0025",
+      "abgeschlossenAm": "2026-12-30T07:50:41.239Z"
     },
     {
       "id": "F-0029",
       "iteration": 2,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T04:21:34.972Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: Die Spalte „Datum“ bzw. „Plandatum“ gilt als erkannt, wird bei Plänen aber ohne Hinweis verworfen – „Datum Ausgabe“ meint nur Planverzeichnisse",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ und „Spalten zuordnen“",
       "art": "verstaendlichkeit",
@@ -1679,7 +1757,8 @@
         "grund": "Paket „Vorschau des Imports“: sagen, dass „Datum Ausgabe“ nur für Planverzeichnisse gilt, statt die Spalte still zu verwerfen.",
         "am": "2026-12-30T04:42:26.293Z"
       },
-      "mitPaket": "F-0025"
+      "mitPaket": "F-0025",
+      "abgeschlossenAm": "2026-12-30T07:50:41.239Z"
     },
     {
       "id": "F-0030",

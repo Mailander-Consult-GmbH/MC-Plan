@@ -160,6 +160,9 @@ den Paketzweig anlegen – auf `arbeit/F-…` committet nur der Programmierer, s
 Gutachter Dateien des Chefs in der Änderung. Was der Chef während eines Pakets unter `agenten/`
 ändert, bleibt bis zur Übernahme uncommittet im Arbeitsbaum.
 
+Das Vorher-Bild eines Befunds steht im Feld `bild` (vom Tester: `<tester>-<n>.jpg`, vom Prüfer:
+`F-…-vorher.jpg`) – im Auftrag an Programmierer und Gutachter diesen Pfad nennen, nicht raten.
+
 Befunde hinter `--zusammen` laufen im Paket mit (`mitPaket`): Sie werden mit ihm übernommen
 oder verworfen und stehen im Tagesbericht in der Karte des Pakets – Umsetzung, Gutachten und
 Bilder gibt es nur einmal, unter der ersten F-Nummer.
