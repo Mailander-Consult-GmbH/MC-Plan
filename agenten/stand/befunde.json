@@ -341,7 +341,7 @@
       "iteration": 1,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "geprueft",
+      "status": "uebernommen",
       "titel": "Neues Projekt: Der erste Bildschirm sagt „Starten Sie einen Lauf“, zeigt aber keinen Weg dorthin",
       "ansicht": "Projekt · Reiter „Planläufe“ (direkt nach „Projekt anlegen“)",
       "art": "bedienung",
@@ -377,7 +377,55 @@
         "was": "umsetzen",
         "grund": "Leicht und wirksam: Nach dem Anlegen eines Projekts soll der erste Bildschirm den Weg zum ersten Planlauf zeigen.",
         "am": "2026-12-29T22:58:02.822Z"
-      }
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0007",
+        "iteration": 1,
+        "begonnenAm": "2026-12-30T00:22:57.507Z",
+        "nachbesserungen": 0,
+        "zusammen": [],
+        "zusammenfassung": "Wer ein Projekt neu anlegt, landet im Reiter „Planläufe“ nicht mehr in einer Sackgasse: Der Leerzustand „Noch kein Planlauf“ sagt jetzt, wo ein Planlauf entsteht („Planläufe entstehen in der Planliste: Mit einem neuen Eintrag startet zugleich sein Planlauf.“), und der Knopf „Zur Planliste“ führt dorthin. Führt die Planliste schon Pläne oder Planverzeichnisse, aber keiner hat einen Planlauf (etwa nach „Lauf löschen“), nennt der Text stattdessen diesen Weg: „… starten Sie ihn dort im Eintrag oder legen Sie einen neuen Eintrag an.“. Der Umschalter der Gliederung heißt „Pläne & Verzeichnisse“ ohne Plus davor und sieht nicht mehr nach „Hinzufügen“ aus.",
+        "commits": [
+          "d3b9def",
+          "db9e638"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/pages/projekt/Uebersicht.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Geprüft: typecheck und build laufen durch. Im Browser (Chromium, Skripte t01–t06 in agenten/.arbeit/001/prog-F-0007/, Ausgaben *.out, Bilder a–e): Ablauf des Befunds (neues Projekt → Leerzustand mit Knopf → Planliste mit „Neuer Eintrag“; Zurück des Browsers führt wieder auf den Reiter), Tastatur (Tab von „Export“ zum Knopf, sichtbarer Fokusring, Enter löst aus), die drei Fälle des Leerzustands (leeres Projekt; nur ein Planpaket → Text des leeren Projekts; Plan ohne Planlauf nach „Lauf löschen“ → zweiter Text, und der genannte Weg stimmt: Zeile in der Planliste öffnet „Plan bearbeiten · Planlauf noch nicht gestartet“ mit „Planlauf starten“), das Segment im Demoprojekt (schaltet um: 2 bzw. 9 Zeilen), alle vier Darstellungen (hell, dunkel, 400 px, eingeklappte Seitenleiste; dazu 400 px dunkel) ohne Querrollen und ohne Fehler in der Konsole. Vorher-Bild neu aufgenommen (agenten/.arbeit/001/bilder/F-0007-vorher.jpg – es fehlte). Nicht geprüft: Safari und Firefox; Baubetriebsplanung und Projektsteuerung (src/shared/ und src/gemeinsam/ sind unverändert). Was dem Gutachter auffallen sollte: (1) Zwei Texte statt einem – der Satz des Prüfers („Mit einem neuen Eintrag startet zugleich sein Planlauf.“) stimmt zwar auch mit Einträgen ohne Planlauf, schickte den Anwender dort aber zu einem neuen Eintrag statt zu „Planlauf starten“ im vorhandenen; unterschieden wird an den Kennzahlen (Plan oder Planverzeichnis vorhanden). Randfall: Führt das Projekt nur ein Verzeichnis „Pläne einzeln“ ohne Pläne, bietet dessen Eintrag kein „Planlauf starten“ – dann gilt der zweite Halbsatz („oder legen Sie einen neuen Eintrag an“). (2) Der Knopf ist btn-primary wie im Leerzustand der Planliste und im Leerzustand „Kein Eintrag passt zum Filter“ derselben Karte; ein zweiter Hauptknopf kann daneben nicht stehen (die Aktionsleiste gibt es nur mit Auswahl, also nicht ohne Läufe). (3) Nach dem Klick liegt der Fokus – wie nach einem Klick auf die Kacheln „Planpakete“/„Pläne“ – auf keinem Element; das erste Tab führt in Chromium in die Planliste („Alle (0)“). Nicht geändert, weil vorhandenes Verhalten des Reiterwechsels. (4) „Pläne & Verzeichnisse“ ohne Plus liest sich neben „Planpakete“ als Entweder-oder, zeigt aber die Pakete mit ihren Einträgen – so vom Prüfer und vom Chef vorgegeben; README beschreibt es jetzt („die Pakete allein bzw. mit ihren Einträgen“). (5) Der Prüfer schrieb, README und INVENTAR zitierten die Beschriftung des Segments nicht – docs/INVENTAR.md (Reiter „Planläufe“) zitierte sie doch und ist nachgezogen. (6) Die Kurzmeldung „Projekt angelegt – die Funktionen wurden übernommen.“ blieb unverändert (nicht Teil der Hinweise des Prüfers). (7) Kein Vorschlag zu CLAUDE.md: Sie beschreibt weder den Leerzustand noch das Segment, und es kommt kein Baustein, kein Token und keine „einzige Stelle“ hinzu. Nebenbei gesehen, nicht Teil des Pakets: Startet man im Eintrag eines vorhandenen Plans den Planlauf („Planlauf starten“), lautet die Kurzmeldung trotzdem „Eintrag angelegt und Planlauf gestartet …“ (pages/projekt/Plaene.tsx, Variable gestartet) – der Eintrag bestand schon.",
+        "geliefertAm": "2026-12-30T00:31:02.267Z",
+        "zusammengefuehrt": "748085b"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer ein Projekt neu anlegt, steht im Reiter „Planläufe“ nicht mehr in einer Sackgasse: Der Leerzustand sagt jetzt, dass Planläufe in der Planliste entstehen, und der Knopf „Zur Planliste“ führt dorthin; der Umschalter heißt „Pläne & Verzeichnisse“ ohne Plus und sieht nicht mehr nach „Hinzufügen“ aus. Ich habe den Ablauf des Befunds selbst nachgestellt und alle Fälle durchgespielt, in denen der Leerzustand erscheint (leeres Projekt, nur Planpaket, Plan nach „Lauf löschen“, Verzeichnis gebündelt bzw. „Pläne einzeln“ ohne Planlauf, ersetzter Lauf ohne Nachfolger) – beide Texte stimmen, der genannte Weg („Planlauf starten“ im Eintrag) funktioniert; nur abgebrochene Läufe und eine Suche ohne Treffer zeigen richtigerweise nicht diesen Leerzustand. Hell, dunkel, 400 px und eingeklappte Seitenleiste sind sauber, Typprüfung und Build laufen, README und Inventar sind wörtlich nachgezogen. Kleine Schwächen ohne Schaden: Bei einem Verzeichnis „Pläne einzeln“ ohne Pläne gilt nur der zweite Halbsatz des Textes, und nach dem Klick liegt der Tastaturfokus – wie bei den Kacheln daneben – auf keinem Element.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 1.5,
+          "bedienung": 2,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T00:38:48.609Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0007-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0007-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T00:39:16.562Z"
     },
     {
       "id": "F-0008",

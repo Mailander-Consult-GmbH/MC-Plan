@@ -102,7 +102,11 @@ Der Auftrag nennt:
 * einen Richtwert für die Dauer (30 bis 40 Minuten) und die Obergrenze von sechs Befunden,
 * nur für den Tester Qualität: die zuletzt übernommenen Änderungen zum Nachsehen
   (`$S liste --status uebernommen` – die der letzten ein, zwei Iterationen mit F-Nummer und Titel),
-* gegebenenfalls einen Hinweis aus `agenten/VORGABEN.md`.
+* gegebenenfalls einen Hinweis aus `agenten/VORGABEN.md`,
+* die offenen Nebenbefunde seines Gebiets aus `agenten/stand/nebenbefunde.md` zum Nachstellen
+  (Beobachtungen von Programmierern und Gutachtern außerhalb ihrer Pakete – der Chef trägt sie
+  dort nach jeder Rückmeldung ein; meldet der Tester sie als Befund, die F-Nummer vermerken,
+  sonst „nicht bestätigt“). Sie zählen nicht zusätzlich zur Obergrenze, sie stehen in ihr.
 
 ### 3 · Befunde aufnehmen
 
