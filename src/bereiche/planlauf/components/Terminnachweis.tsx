@@ -19,7 +19,7 @@
  * Dialoge merken sich nur Schlüssel bzw. IDs und lesen nach jedem Store-Update
  * frisch aus dem übergebenen Nachweis bzw. Lauf.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   AUSFUEHRUNGS_ART_LABEL,
   KALENDER_LAUF_TEXT,
@@ -30,7 +30,9 @@ import {
   type NachweisAusfuehrung,
   type NachweisPosten,
   type Terminnachweis,
+  type Verteilung,
 } from '../domain/nachweis';
+import { freieTageSeitBasis } from '../domain/protokoll';
 import { basisVerzugText, tageText } from '../domain/zaehlweise';
 import { basisplanFestlegen, eingangSollDesBasisplans } from '../domain/simulation';
 import {
@@ -86,6 +88,25 @@ function seitenZusatz(p: NachweisPosten): string {
  */
 const kalenderTage = (n: number, run: Pick<PlanRun, 'status'>) =>
   n < 0 ? `${tageText(-n)} gewonnen` : run.status === 'abgebrochen' ? `höchstens ${tageText(n)} bis zum Abbruch` : tageText(n);
+
+/**
+ * Welche freien Tage sich seit dem Basisplan geändert haben – eine Zeile je
+ * Änderung, wie das Änderungsprotokoll des Laufs sie festhielt. Steht in Karte,
+ * PDF und Excel unter „Kalender geändert“; ohne Protokollzeile leer.
+ */
+const kalenderZeilen = (run: PlanRun): string[] =>
+  freieTageSeitBasis(run).map((z) => `Geändert am ${formatDate(toISO(new Date(z.zeitpunkt)))} – ${z.text}`);
+
+/**
+ * Die Zeilen zu einem Posten „Kalender geändert“ im parallelen Block: nur, wenn
+ * der Lauf als Ganzes keine Zeile „Kalender geändert“ hat, unter der sie stehen.
+ */
+const kalenderZeilenAmPosten = (p: Pick<NachweisPosten, 'art'>, nw: Pick<Terminnachweis, 'kalenderLauf'>, run: PlanRun): string[] =>
+  p.art === 'kalender' && !nw.kalenderLauf ? kalenderZeilen(run) : [];
+
+/** Zuordnung von Hand mit ihrem Grund, in Karte und PDF: „Von Hand zugeordnet: Planer 2 AT – …“ (ältere ohne Grund). */
+const zuordnungsText = (v: Pick<Verteilung, 'seite' | 'tage' | 'grund'>): string =>
+  `Von Hand zugeordnet: ${v.seite ? SEITE_LABEL[v.seite] : 'Seite fehlt'} ${v.tage} ${AT}${v.grund?.trim() ? ` – ${v.grund.trim()}` : ''}`;
 
 /** Person einer Erinnerung mit Firma (siehe personMitFirma). */
 const erinnerungPerson = (er: Pick<Erinnerung, 'contactId' | 'kontaktName'>, kontakte: Contact[]) =>
@@ -218,6 +239,9 @@ export function TerminnachweisKarte({
                       <b>{kalenderTage(nw.kalenderLauf, run)}</b>
                     )}
                   </span>
+                  {kalenderZeilen(run).map((z, i) => (
+                    <span key={i}>{z}</span>
+                  ))}
                 </div>
                 <span className="pl-seiten">
                   {nw.kalenderLauf > 0 ? (
@@ -240,13 +264,23 @@ export function TerminnachweisKarte({
                       {offenAbzeichen(a) ? <Badge>{offenAbzeichen(a)}</Badge> : null}
                     </span>
                     {posten.map((p, i) => (
-                      <PostenZeile key={i} p={p} />
+                      <Fragment key={i}>
+                        <PostenZeile p={p} />
+                        {kalenderZeilenAmPosten(p, nw, run).map((z, k) => (
+                          <span key={k}>{z}</span>
+                        ))}
+                      </Fragment>
                     ))}
                     {a.ausloeser ? (
                       <span>
                         ausgelöst durch „{a.ausloeser.name}“{a.ausloeser.antwort ? ` (Antwort „${a.ausloeser.antwort}“)` : ''}
                       </span>
                     ) : null}
+                    {verteilt
+                      .filter((v) => v.hand)
+                      .map((v, i) => (
+                        <span key={i}>{zuordnungsText(v)}</span>
+                      ))}
                   </div>
                   <div className="stack" style={{ gap: 6, alignItems: 'flex-end' }}>
                     <span className="pl-seiten">
@@ -634,6 +668,9 @@ function BasisDialog({ run, nw, onClose }: { run: PlanRun; nw: Terminnachweis; o
 
 const fett = (wert: string): Zelle => ({ wert, stil: { fett: true } });
 const datum = (iso: string | null | undefined): Zelle => (iso ? { wert: iso, datum: true } : '');
+/** Text mit weiteren Zeilen darunter in derselben Zelle – ohne sie der schlichte Text. */
+const mitZeilen = (text: string, zeilen: string[]): Zelle =>
+  zeilen.length > 0 ? { wert: [text, ...zeilen].join('\n'), stil: { umbruch: true } } : text;
 
 /** Die Blätter des Terminnachweises: Ausführungen, Verzug je Seite, Erinnerungen, Protokoll. */
 export function nachweisBlaetter(
@@ -726,9 +763,12 @@ export function nachweisBlaetter(
               '',
               '',
               POSTEN_ART_LABEL.kalender,
-              run.status === 'abgebrochen' && nw.kalenderLauf > 0
-                ? `${KALENDER_LAUF_TEXT} – ${kalenderTage(nw.kalenderLauf, run)}`
-                : KALENDER_LAUF_TEXT,
+              mitZeilen(
+                run.status === 'abgebrochen' && nw.kalenderLauf > 0
+                  ? `${KALENDER_LAUF_TEXT} – ${kalenderTage(nw.kalenderLauf, run)}`
+                  : KALENDER_LAUF_TEXT,
+                kalenderZeilen(run),
+              ),
               nw.kalenderLauf,
               nw.kalenderLauf,
               nw.kalenderLauf > 0 ? SEITE_LABEL.auftraggeber : '',
@@ -739,7 +779,7 @@ export function nachweisBlaetter(
       ...nw.posten.map((p): Zelle[] => [
         ...nameVon(p.schluessel),
         POSTEN_ART_LABEL[p.art],
-        p.text,
+        mitZeilen(p.text, kalenderZeilenAmPosten(p, nw, run)),
         p.art === 'zeitgewinn' ? -p.tage : p.tage,
         p.art === 'zeitgewinn' ? -p.gezaehlt : p.gezaehlt,
         p.seite ? SEITE_LABEL[p.seite] : p.art === 'zeitgewinn' ? '' : 'Seite fehlt',
@@ -964,7 +1004,7 @@ export const NACHWEIS_STIL = `${EXPORT_STIL}
   .posten { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5mm 5mm; padding: 2.5mm 0;
     border-bottom: 1px solid rgba(0,0,0,.08); break-inside: avoid; page-break-inside: avoid; }
   .posten:last-child { border-bottom: none; }
-  .posten-text { display: flex; flex-direction: column; gap: .8mm; color: #3a3a3c; }
+  .posten-text { display: flex; flex-direction: column; gap: .8mm; min-width: 0; overflow-wrap: anywhere; color: #3a3a3c; }
   .posten-text .name { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5mm; color: #1d1d1f; }
   .seiten { display: flex; flex-wrap: wrap; gap: 1.2mm; justify-content: flex-end; align-items: flex-start; }
   .aufgefangen { color: #8e8e93; text-decoration: line-through; }
@@ -981,6 +1021,8 @@ export const NACHWEIS_STIL = `${EXPORT_STIL}
 
 const badgeHtml = (text: string, ton = '') => `<span class="badge ${ton}">${html(text)}</span>`;
 const datumHtml = (iso: string | null | undefined) => (iso ? formatDate(iso) : '–');
+/** Weitere Textzeilen unter einem Posten, maskiert. */
+const zeilenHtml = (zeilen: string[]) => zeilen.map((z) => `<span>${html(z)}</span>`).join('');
 
 /** Eine Posten-Zeile wie `PostenZeile` in der Karte. */
 function postenHtml(p: NachweisPosten): string {
@@ -1069,7 +1111,7 @@ export function nachweisHtml(
         nw.kalenderLauf < 0
           ? `<span class="frueher">${html(kalenderTage(nw.kalenderLauf, run))}</span>`
           : `<b>${html(kalenderTage(nw.kalenderLauf, run))}</b>`
-      }</span></div><div class="seiten">${
+      }</span>${zeilenHtml(kalenderZeilen(run))}</div><div class="seiten">${
         nw.kalenderLauf > 0 ? badgeHtml(`${SEITE_LABEL.auftraggeber} ${nw.kalenderLauf} ${e}`) : ''
       }</div></div>`
     : '';
@@ -1079,8 +1121,8 @@ export function nachweisHtml(
       : kalenderZeile +
         sichtbar
           .map(({ a, posten }) => {
-            const seiten = nw.verteilung
-              .filter((v) => v.schluessel === a.schluessel)
+            const verteilt = nw.verteilung.filter((v) => v.schluessel === a.schluessel);
+            const seiten = verteilt
               .map((v) =>
                 v.seite
                   ? badgeHtml(`${SEITE_LABEL[v.seite]} ${v.tage} ${e}${v.hand ? ' · von Hand' : ''}`, v.hand ? 'blue' : '')
@@ -1091,12 +1133,13 @@ export function nachweisHtml(
               <span class="name"><strong>${html(ausfuehrungsName(a))}</strong>${
                 a.art !== 'regel' ? badgeHtml(AUSFUEHRUNGS_ART_LABEL[a.art], a.art === 'nacharbeit' ? 'purple' : 'orange') : ''
               }${offenAbzeichen(a) ? badgeHtml(offenAbzeichen(a)) : ''}</span>
-              ${posten.map((p) => postenHtml(p)).join('')}
+              ${posten.map((p) => postenHtml(p) + zeilenHtml(kalenderZeilenAmPosten(p, nw, run))).join('')}
               ${
                 a.ausloeser
                   ? `<span>ausgelöst durch „${html(a.ausloeser.name)}“${a.ausloeser.antwort ? ` (Antwort „${html(a.ausloeser.antwort)}“)` : ''}</span>`
                   : ''
               }
+              ${zeilenHtml(verteilt.filter((v) => v.hand).map(zuordnungsText))}
             </div><div class="seiten">${seiten}</div></div>`;
           })
           .join('');
