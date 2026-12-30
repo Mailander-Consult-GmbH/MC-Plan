@@ -73,13 +73,14 @@ import {
 import {
   aenderungenAlsEintrag,
   artLesen,
+  auffaelligWenigAngaben,
   hoechsterIndex,
   schritteOhnePerson,
   zeileAbgleichen,
   type ZeilenAbgleich,
   type ZeilenEintrag,
 } from '../../domain/planlisteImport';
-import { codierungSchluessel, codierungsGruppen } from '../../domain/plancodierung';
+import { codierungGeprueft, codierungSchluessel, codierungsGruppen } from '../../domain/plancodierung';
 import { formatDate, today } from '../../../../shared/dates';
 import { newId, useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
@@ -100,18 +101,34 @@ interface Zeile {
   workflow: string;
   /** In der Liste genannter, hinterlegter Workflow; null = der im Dialog gewählte. */
   workflowId: string | null;
-  /** Hinweise beim Lesen; „Schritte ohne Person“ hängt am gewählten Workflow und kommt beim Zeichnen hinzu. */
+  /**
+   * Hinweise zur Zeile selbst (Lesefehler, doppelte Codierung, auffällig wenig Angaben …). „Schritte
+   * ohne Person“ gehört nicht dazu: Es hängt an Besetzung und gewähltem Workflow, steht einmal über der
+   * Tabelle und an der Zeile gedämpft (`ohnePerson`).
+   */
   hinweise: string[];
   abgleich: ZeilenAbgleich;
   /** Lässt sich übernehmen – nicht „unverändert“ und nicht die Wiederholung einer Codierung der Datei. */
   waehlbar: boolean;
   /** Wiederholung einer Codierung der Datei, die nicht gilt: warum (Titel des gesperrten Kästchens). */
   wiederholung: string | null;
-  /** Vorauswahl: Neues und Änderungen, nicht ein älterer Stand der Liste. */
+  /** Vorauswahl: Neues und Änderungen, nicht ein älterer Stand der Liste und keine Zeile mit auffällig wenig Angaben. */
   vorgewaehlt: boolean;
+  /**
+   * Neue Zeile mit auffällig wenig Angaben (`auffaelligWenigAngaben`) – vermutlich eine Zwischenüberschrift,
+   * Summen- oder Fußzeile: nicht vorgewählt, aber wählbar.
+   */
+  wenigAngaben: boolean;
+  /** Neue Zeile ohne Plancodierung in einer Datei, die sonst eine führt – sie bleibt vorgewählt. */
+  ohneCodierung: boolean;
+  /** Die Zeile hat einen Wert in der Spalte „Datum Ausgabe“, ist aber kein Planverzeichnis – er wird nicht übernommen. */
+  datumEntfaellt: boolean;
 }
 
 const eintraege = (n: number) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`;
+
+/** Abweichende Namen der Felder in „Spalten zuordnen“: Das Datum der Ausgabe führen nur Planverzeichnisse. */
+const FELD_NAMEN = { datum: 'Datum Ausgabe (nur Planverzeichnisse)' };
 
 /** Die gelesene Tabelle: alle Zeilen, ihre Nummern in der Datei und die Stelle der Kopfzeile. */
 interface Tabelle {
@@ -234,11 +251,6 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   };
   const ohnePersonText = (o: { anzahl: number; funktionen: string[] }) =>
     `${o.anzahl} ${o.anzahl === 1 ? 'Schritt' : 'Schritte'} ohne Person (${o.funktionen.join(', ')})`;
-  /** Alle Hinweise einer Zeile – samt „Schritte ohne Person“ für den gewählten Workflow. */
-  const hinweiseVon = (z: Zeile): string[] => {
-    const o = ohnePerson(z);
-    return o ? [...z.hinweise, ohnePersonText(o)] : z.hinweise;
-  };
 
   const lies = async (f: File) => {
     setFehler('');
@@ -328,6 +340,17 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       }
       // Mehrfach vergebene Codierungen im Bestand: einmal gruppiert statt je Zeile über alle Einträge
       const gleicheCodierungVon = codierungsGruppen(vorhandene);
+      // Zwischenüberschriften, Summen- und Fußzeilen: Zeilen mit auffällig wenig gefüllten Zellen –
+      // gezählt über alle Spalten der Datei, auch die keinem Feld zugeordneten
+      const angabenVon = (zeile: string[]) => zeile.filter((zelle) => zelle.trim()).length;
+      const wenig = auffaelligWenigAngaben(
+        mitInhalt.map((zeile) => {
+          const art = wert(zeile, 'art');
+          return { angaben: angabenVon(zeile), artGenannt: Boolean(art) && artLesen(art).bekannt };
+        }),
+      );
+      // Führt die Datei sonst eine Plancodierung? Nur dann ist eine Zeile ohne eine Auskunft wert
+      const fuehrtCodierung = inDatei.some((e, i) => codierungGeprueft(e.kind) && Boolean(e.nummer) && !wenig[i]);
 
       const ergebnis: Zeile[] = mitInhalt.map((zeile, i) => {
         const artRoh = wert(zeile, 'art');
@@ -353,7 +376,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           return gelesen.datum;
         };
         const eingangSoll = datum('eingangSoll', 'Eingang Soll');
+        // „Datum Ausgabe“ führen nur Planverzeichnisse – bei Plänen und Paketen bleibt die Zelle ungelesen;
+        // die Vorschau nennt über der Tabelle, bei wie vielen
         const ausgabe = art === 'verzeichnis' ? datum('datum', 'Datum Ausgabe') : null;
+        const datumEntfaellt = art !== 'verzeichnis' && Boolean(wert(zeile, 'datum'));
 
         const eintrag: ZeilenEintrag = {
           kind: art,
@@ -368,6 +394,18 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         };
         const abgleich = zeileAbgleichen(eintrag, vorhandene, data.runs);
         hinweise.push(...abgleich.hinweise);
+        // Nur für Zeilen, die einen Eintrag anlegen würden: Was KaPlan schon führt, hat der Anwender übernommen
+        const wenigAngaben = abgleich.stand === 'neu' && wenig[i];
+        const ohneCodierung =
+          abgleich.stand === 'neu' && !wenigAngaben && codierungGeprueft(art) && !nummer && fuehrtCodierung;
+        if (wenigAngaben) {
+          hinweise.unshift(
+            angabenVon(zeile) === 1
+              ? 'Nur eine Angabe – vermutlich Zwischenüberschrift, Summen- oder Fußzeile; nicht vorgewählt'
+              : 'Nur zwei Angaben, deutlich weniger als in der Datei üblich – vermutlich Zwischenüberschrift, Summen- oder Fußzeile; nicht vorgewählt',
+          );
+        }
+        if (ohneCodierung) hinweise.push('Ohne Plancodierung – beim nächsten Einlesen nur am Titel wiedererkannt');
         // Neue Ausgabe eines gebündelten Verzeichnisses: Seine mitlaufenden Pläne gehen mit (wie im Dialog „Neue Ausgabe“)
         if (abgleich.stand === 'index' && abgleich.vorhanden?.kind === 'verzeichnis') {
           const verzeichnisId = abgleich.vorhanden.id;
@@ -443,7 +481,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           hinweise,
           abgleich,
           waehlbar,
-          vorgewaehlt: waehlbar && !abgleich.aelterStand,
+          vorgewaehlt: waehlbar && !abgleich.aelterStand && !wenigAngaben,
+          wenigAngaben,
+          ohneCodierung,
+          datumEntfaellt,
         };
       });
 
@@ -687,11 +728,21 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   };
 
   /** Unverändert und ohne Hinweis – erscheint erst mit „Unveränderte Zeilen zeigen“. */
-  const ruhig = (z: Zeile) => z.abgleich.stand === 'gleich' && hinweiseVon(z).length === 0;
+  const ruhig = (z: Zeile) => z.abgleich.stand === 'gleich' && z.hinweise.length === 0;
   const sichtbar = vorschau.flatMap((z, i) => (unveraenderteZeigen || !ruhig(z) ? [{ z, i }] : []));
   const anzahlRuhig = vorschau.filter(ruhig).length;
-  const mitHinweis = vorschau.filter((z) => hinweiseVon(z).length > 0).length;
+  /** Zeilen mit Hinweisen zur Zeile selbst – die Besetzung zählt hier nicht, sie steht einmal über der Tabelle. */
+  const mitHinweis = vorschau.filter((z) => z.hinweise.length > 0).length;
   const anzahlGewaehlt = vorschau.filter((z, i) => z.waehlbar && gewaehlt.has(i)).length;
+  /**
+   * Besetzung: Planläufe der gewählten Zeilen, die Schritte ohne Person hätten, und die Funktionen,
+   * die dafür noch zu besetzen sind – gezählt je Zeile mit `ohnePerson` (schritteOhnePerson).
+   */
+  const unbesetzt = vorschau.flatMap((z, i) => {
+    const o = z.waehlbar && gewaehlt.has(i) ? ohnePerson(z) : null;
+    return o ? [o] : [];
+  });
+  const unbesetzteFunktionen = [...new Set(unbesetzt.flatMap((o) => o.funktionen))];
   const waehlbarSichtbar = sichtbar.filter(({ z }) => z.waehlbar).map(({ i }) => i);
   const alleSichtbarenGewaehlt = waehlbarSichtbar.length > 0 && waehlbarSichtbar.every((i) => gewaehlt.has(i));
   const umschalten = (stellen: number[], an: boolean) =>
@@ -703,21 +754,44 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       }
       return neu;
     });
-  /** Zeilen je Stand – Wiederholungen einer Codierung der Datei zählen für sich. */
+  /**
+   * Zeilen je Stand – Wiederholungen einer Codierung der Datei und neue Zeilen mit auffällig wenig
+   * Angaben zählen für sich; „ohne Plancodierung“ ist ein Teil der neuen.
+   */
   const wiederholt = (z: Zeile) => !z.waehlbar && z.abgleich.stand !== 'gleich';
+  const auffaellig = (z: Zeile) => z.wenigAngaben && !wiederholt(z);
   const zaehle = (stand: ZeilenAbgleich['stand']) =>
-    vorschau.filter((z) => z.abgleich.stand === stand && !wiederholt(z)).length;
+    vorschau.filter((z) => z.abgleich.stand === stand && !wiederholt(z) && !auffaellig(z)).length;
+  const ohneCodierung = vorschau.filter((z) => z.ohneCodierung && !wiederholt(z)).length;
   const stands = [
-    { n: zaehle('neu'), text: 'neu' },
+    { n: zaehle('neu'), text: `neu${ohneCodierung > 0 ? `, davon ${ohneCodierung} ohne Plancodierung` : ''}` },
     { n: zaehle('aendern'), text: 'ändern' },
     { n: zaehle('index'), text: 'mit neuem Index bzw. neuer Ausgabe' },
     { n: zaehle('gleich'), text: 'unverändert' },
     { n: vorschau.filter(wiederholt).length, text: 'doppelt in der Datei' },
+    { n: vorschau.filter(auffaellig).length, text: 'mit auffällig wenig Angaben (nicht vorgewählt)' },
   ].filter((s) => s.n > 0);
 
   // Spalten der gelesenen Kopfzeile, die kein Feld treffen – die Vorschau nennt sie
   const kopfDerTabelle = tabelle ? (tabelle.zeilen[tabelle.kopfIndex] ?? []) : [];
-  const nichtErkannt = tabelle ? nichtZugeordnet(kopfDerTabelle, spaltenZuordnen(kopfDerTabelle, SPALTEN, gemerkt)) : [];
+  const zugeordnet = tabelle ? spaltenZuordnen(kopfDerTabelle, SPALTEN, gemerkt) : {};
+  const nichtErkannt = tabelle ? nichtZugeordnet(kopfDerTabelle, zugeordnet) : [];
+  /**
+   * „Datum Ausgabe“ führen nur Planverzeichnisse: Zeilen anderer Art, in denen die Spalte der Datei
+   * einen Wert hat – er wird nicht übernommen, und das sagt die Vorschau.
+   */
+  const datumSpalte = zugeordnet.datum !== undefined ? (kopfDerTabelle[zugeordnet.datum] ?? '').trim() : '';
+  const datumEntfaellt = (() => {
+    const zeilen = vorschau.filter((z) => z.datumEntfaellt);
+    const plaene = zeilen.filter((z) => z.doc.kind === 'plan').length;
+    const pakete = zeilen.length - plaene;
+    return [
+      plaene > 0 ? (plaene === 1 ? '1 Plan' : `${plaene} Plänen`) : '',
+      pakete > 0 ? (pakete === 1 ? '1 Planpaket' : `${pakete} Planpaketen`) : '',
+    ]
+      .filter(Boolean)
+      .join(' und ');
+  })();
   /** „Spalten zuordnen“ übernommen: merken (je Projekt) und die Vorschau neu bilden. */
   const zuordnungUebernehmen = (ergebnis: { kopfIndex: number; gemerkt: GemerkteSpalten }) => {
     setZuordnen(false);
@@ -918,6 +992,11 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
               ) : (
                 ' · alle Spalten erkannt'
               )}
+              {datumEntfaellt ? (
+                <span className="block">
+                  Spalte „{datumSpalte}“: gilt nur für Planverzeichnisse – bei {datumEntfaellt} nicht übernommen.
+                </span>
+              ) : null}
             </span>
             <button type="button" className="btn btn-sm" onClick={() => setZuordnen(true)}>
               Spalten zuordnen …
@@ -930,6 +1009,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             zeilenNummern={tabelle.nummern}
             kopfIndex={tabelle.kopfIndex}
             felder={SPALTEN}
+            feldNamen={FELD_NAMEN}
             gemerkt={gemerkt}
             pflicht={{ felder: ['nummer', 'titel'], text: 'Ordnen Sie „Plancodierung / Name“ oder „Titel“ einer Spalte zu.' }}
             onUebernehmen={zuordnungUebernehmen}
@@ -951,7 +1031,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             genannten Workflow, sonst nach dem oben gewählten. <em>Planpaket</em> ordnet den Eintrag einem Paket zu (reines
             Ordnungsmerkmal), <em>Planverzeichnis</em> ordnet einen Plan einem Verzeichnis unter – solche Pläne
             laufen im Planlauf des Verzeichnisses mit und erhalten keinen eigenen. Noch nicht angelegte Pakete
-            und Verzeichnisse entstehen beim Import automatisch. Eine fortgeschriebene Planliste lässt sich erneut
+            und Verzeichnisse entstehen beim Import automatisch. <em>Datum Ausgabe</em>{' '}
+            gilt nur für Planverzeichnisse – bei Plänen wird die Spalte nicht übernommen.{' '}
+            Eine fortgeschriebene Planliste lässt sich erneut
             einlesen: Einträge, die es schon gibt (gleiche Codierung), werden abgeglichen – geänderte Angaben
             übernommen, ein neuer <em>Index</em> startet einen neuen Planlauf, nichts wird doppelt angelegt. Die
             Überschriften dürfen unter Titelzeilen stehen; Spalten mit anderen Überschriften ordnen Sie nach dem
@@ -965,6 +1047,14 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             {mitHinweis > 0 ? (
               <Callout ton="warn" icon="!">
                 {mitHinweis === 1 ? 'Eine Zeile' : `${mitHinweis} Zeilen`} mit Hinweisen – bitte vor dem Übernehmen prüfen.
+              </Callout>
+            ) : null}
+            {/* Die Besetzung betrifft meist alle Zeilen gleich: einmal hier statt als Warnung an jeder Zeile */}
+            {unbesetzt.length > 0 ? (
+              <Callout icon="i">
+                In {unbesetzt.length === 1 ? 'einem neuen Planlauf' : `${unbesetzt.length} neuen Planläufen`}{' '}
+                fehlt noch die Person für: <strong>{unbesetzteFunktionen.join(', ')}</strong>.{' '}
+                Sie können trotzdem übernehmen und die Funktionen danach im Reiter „Funktion“ besetzen.
               </Callout>
             ) : null}
             <div className="row-between wrap" style={{ gap: 10 }}>
@@ -1022,7 +1112,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                     </tr>
                   ) : null}
                   {sichtbar.map(({ z, i }) => {
-                    const hinweise = hinweiseVon(z);
+                    const hinweise = z.hinweise;
+                    /** Schritte ohne Person, wenn die Zeile einen Planlauf startet – gedämpft unter den Hinweisen. */
+                    const besetzung = ohnePerson(z);
                     const titel = z.waehlbar
                       ? `${z.doc.nummer || z.doc.titel} übernehmen`
                       : z.abgleich.stand === 'gleich'
@@ -1066,6 +1158,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                               ))}
                             </ul>
                           ) : null}
+                          {/* Gedämpft: Die Besetzung ist kein Fehler der Zeile – sie steht einmal über der Tabelle */}
+                          {besetzung ? <div className="tertiary small mt-1">{ohnePersonText(besetzung)}</div> : null}
                         </td>
                         <td className="small muted">{z.doc.gewerk || '–'}</td>
                         <td className="small">{z.doc.eingangSoll ? formatDate(z.doc.eingangSoll) : '–'}</td>

@@ -27,6 +27,10 @@
  * Nennt die Datei eine Codierung mehrfach, gilt die Zeile mit dem höchsten
  * Index (`hoechsterIndex`); lassen sich die Indizes nicht vergleichen, die
  * erste.
+ *
+ * Zwischenüberschriften, Summen- und Fußzeilen einer Planerliste erkennt
+ * `auffaelligWenigAngaben` an der Zahl ihrer gefüllten Zellen – die Vorschau
+ * wählt solche Zeilen nicht vor (sie bleiben wählbar).
  */
 import { codierungGeprueft, codierungSchluessel } from './plancodierung';
 import {
@@ -87,6 +91,43 @@ export function hoechsterIndex(indizes: readonly string[]): number | null {
     if ((indexVergleich(indizes[i], indizes[hoechster]) ?? 0) > 0) hoechster = i;
   }
   return hoechster;
+}
+
+/** Was die Erkennung auffällig leerer Zeilen von einer Zeile der Datei braucht. */
+export interface ZeilenUmfang {
+  /** Gefüllte Zellen der Zeile – alle Spalten der Datei, auch die keinem Feld zugeordneten. */
+  angaben: number;
+  /** Die Spalte „Art“ nennt eine bekannte Art (Plan, Planpaket, Planverzeichnis). */
+  artGenannt: boolean;
+}
+
+/**
+ * Zeilen mit auffällig wenig Angaben – vermutlich eine Zwischenüberschrift,
+ * Summen- oder Fußzeile der Planerliste, kein Plan. Je Zeile der Datei (ohne
+ * die Zeilen, die weder Codierung noch Titel haben) wahr oder falsch.
+ *
+ * Gezählt werden die gefüllten Zellen der Zeile; verglichen wird mit dem, was
+ * die Datei sonst führt – was als Text in der Zelle steht, zählt nicht (geraten
+ * wird nicht, und gegen ein Schema geprüft wird eine Codierung nicht):
+ * - Eine Zeile mit **einer** Angabe fällt auf, wenn mindestens die Hälfte der
+ *   Zeilen mehr als eine hat. Eine Liste, die nur Titel führt (oder fast nur),
+ *   hat also keine auffällige Zeile.
+ * - Eine Zeile mit **zwei** Angaben fällt auf, wenn dazu von den Zeilen mit
+ *   mehr als einer Angabe mindestens die Hälfte vier oder mehr hat – zwei sind
+ *   dann höchstens halb so viele wie üblich. Das trifft „Summe · 3 Pläne“ in
+ *   den Spalten von Nummer und Titel; in einer Liste mit zwei oder drei Spalten
+ *   fällt eine solche Zeile nicht auf.
+ * Ab drei Angaben fällt keine Zeile auf, ebenso keine, deren Spalte „Art“ eine
+ * bekannte Art nennt – sie ist ausdrücklich ein Eintrag (ein Planpaket hat von
+ * sich aus kaum Angaben).
+ */
+export function auffaelligWenigAngaben(zeilen: readonly ZeilenUmfang[]): boolean[] {
+  const eine = zeilen.filter((z) => z.angaben <= 1).length;
+  const mehr = zeilen.filter((z) => z.angaben > 1);
+  const eineFaelltAuf = eine <= mehr.length;
+  const voll = mehr.filter((z) => z.angaben >= 4).length;
+  const zweiFallenAuf = eineFaelltAuf && voll >= mehr.length - voll;
+  return zeilen.map((z) => !z.artGenannt && (z.angaben <= 1 ? eineFaelltAuf : z.angaben === 2 && zweiFallenAuf));
 }
 
 /** Stand einer Zeile gegenüber dem Bestand (siehe Kopf der Datei). */
