@@ -420,7 +420,10 @@ const befehle = {
       iteration: ladeTagebuch().laufend?.nr ?? b.iteration,
       begonnenAm: jetzt(),
       nachbesserungen: 0,
-      zusammen: arg.zusammen ? String(arg.zusammen).split(',').map((x) => x.trim()).filter(Boolean) : [],
+      // Mitlaufende: mit Komma oder mit Leerzeichen getrennt (weitere Angaben nach dem Zweig zählen dazu).
+      zusammen: arg.zusammen
+        ? [...String(arg.zusammen).split(','), ...arg._.slice(3)].map((x) => String(x).trim()).filter(Boolean)
+        : [],
     };
     for (const m of mitlaufende(daten, b)) {
       m.status = 'in-arbeit';

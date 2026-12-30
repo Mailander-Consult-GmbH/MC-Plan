@@ -1,0 +1,38 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -637,10 +637,31 @@
+     Ist des Vorgängers; zu sehen und zu ändern nur in „Schritt anpassen“); eingeklappt nennt eine
+     Zeile das Ist bzw. „Übersprungen am …“ (ein übersprungener Schritt mit dem neutralen grauen
+     Symbol `uebersprungen`, `.step-num.uebersprungen` – nicht mit dem grünen Haken) und
+-    „Prüfbericht erstellt am …“. Die Bemerkung des Eintrags steht in der Kopfkarte als „Bemerkung“
+-    (früher „Maßnahmen“). Unter dem Ablauf trennt
++    „Prüfbericht erstellt am …“; ein erledigter Schritt nennt dort dazu, wie er ausging – die
++    Antwort der Entscheidung (`massgeblicheAntwort`), den erfassten Nachweis (`nachweisText`) und ab
++    dem zweiten Durchlauf den Durchlauf. Die Bemerkung des Eintrags steht in der Kopfkarte als „Bemerkung“
++    (früher „Maßnahmen“). Die Unterzeile der Kennzahl „Fortschritt“ zählt die Schritte über
++    denselben Weg wie der Prozentwert (`fortschritt` in `domain/engine.ts`): die erledigten im
++    Verlauf und, was laut `prognose` (`domain/simulation.ts`) aussteht – nach einem Rücksprung samt
++    der Wiederholung; nur ein abgeschlossener Lauf zählt seinen Verlauf. Liegt das gewählte Ist
++    eines anstehenden Schritts vor seinem Eingang, nennt die Warnung den Vorgänger, dessen Ist der
++    Eingang ist (`eingangsVorgaenger`: der zuletzt abgeschlossene im Verlauf; nicht am ersten
++    Schritt, nach einem Rücksprung bzw. einer erneuten Bearbeitung – Wiedereingang im neuen
++    Durchlauf, `wiedereingang` – oder bei einem von Hand geänderten Eingang; nach „Wieder öffnen“
++    als Korrektur gilt der Vorgänger weiter), und
++    „Vorgänger berichtigen …“ öffnet dessen „Schritt anpassen“ – dort zieht der Eingang auf
++    Nachfrage mit; am Erledigen selbst ändert das nichts. „Schritt einfügen“ nennt hinter einer
++    Entscheidung mit mehreren Antworten die Antwort, an der der neue Schritt hängt – im Eintrag der
++    Auswahl und als Hinweis am Feld (`haengtAn` über `massgeblicheAntwort`: gewählt, sonst die
++    erste; die Einfügeregel selbst bleibt `schrittImLaufEinfuegen`). Unter dem Ablauf trennt
+     sie Schritte außerhalb des Verlaufs in „Früher durchlaufen (vor dem Rücksprung):“ (Historie oder
+-    begonnen) und „Nicht im aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:“,
++    begonnen) und „Nicht im aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:“ – ein
++    abweichender Schritt (`abweichung`, etwa ein eingefügter) trägt dort „Abweichung“. Führt der
++    Planlauf an ihm vorbei, nennt ihn der Hinweis zu den Abweichungen in der Kopfkarte beim Namen
++    (`abweichendAbseits`: offen außerhalb des Verlaufs, nie erledigt, ohne Historie und von der
++    Prognose nicht mehr erreicht – derselben wie für den Fortschritt; während einer Nacharbeit,
++    etwa nach „Nein“ der formalen Prüfung, rechnet sie die Schritte hinter dem Rücksprung ein, der
++    Hinweis nennt sie dann nicht; am abgeschlossenen Lauf zählt allein der Verlauf),
+   * `domain/bestand.ts` Ablauf von `mutate()` (`bestandAendern`; darin `basisNachtragen`: Ein
+     erstmals eingetragenes Eingang Soll legt den Basisplan eines aktuellen Laufs dorthin, solange
+     dessen erster Schritt offen ist – `basisVerlegen`, kein Posten; jede spätere Änderung steht im

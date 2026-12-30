@@ -1104,7 +1104,7 @@
       "iteration": 2,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T04:21:34.970Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Schritt einfügen“ nach einer Entscheidung: Der neue Schritt hängt nur an der ersten Antwort – über „Nachreichung“ läuft der Planlauf ohne Hinweis an ihm vorbei",
       "ansicht": "Planlauf · Prozessschritte · Dialog „Schritt einfügen“",
       "art": "fehler",
@@ -1148,18 +1148,85 @@
         "zweig": "arbeit/F-0019",
         "iteration": 2,
         "begonnenAm": "2026-12-30T05:15:27.052Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
-          "F-0020"
-        ]
-      }
+          "F-0020",
+          "F-0021",
+          "F-0023"
+        ],
+        "zusammenfassung": "Im einzelnen Planlauf sagen vier Stellen jetzt, was bisher nur zu erraten war. „Schritt einfügen“ nennt hinter einer Entscheidung mit mehreren Antworten, an welcher Antwort der neue Schritt hängt – im Eintrag der Auswahl („nach 4. BVB-Freigabe – auf die Antwort „Ja““) und als Hinweis unter dem Feld; führt der Planlauf an einem eingefügten oder sonst abweichenden Schritt vorbei (außerhalb des Verlaufs und auch laut Prognose nicht mehr erreicht), nennt ihn der Hinweis zu den Abweichungen im Kopf beim Namen – nicht während einer Nacharbeit, in der die Schritte nur vorübergehend außerhalb liegen –, und in der Liste „Nicht im aktuellen Verlauf“ trägt er das Kennzeichen „Abweichung“. Liegt das Ist eines anstehenden Schritts vor seinem Eingang, nennt die Warnung den Vorgänger mit seinem Tag, und „Vorgänger berichtigen …“ öffnet dessen „Schritt anpassen“. Eingeklappt zeigt ein erledigter Schritt, wie er ausging (Antwort, Freigabe- bzw. Prüfbericht-Nr., Durchlauf), und die Unterzeile der Kennzahl „Fortschritt“ zählt die Schritte über denselben Weg wie der Prozentwert („2 von 16 Schritten erledigt · nach Fristen gewichtet“).",
+        "commits": [
+          "e2e50fa31fa58d8749115b8e8b9ed0a7da07d2a0",
+          "a079939eddf2724b9bb1174a0c1a501d75c5b985",
+          "3c135b4575875590e41edf02b65e11398e58c527",
+          "0d764565e476a0f6da2dd187b1769bc42f490fdc"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Bewusst nicht umgesetzt (Fragen E-004, E-005): die Einfügeregel selbst (weiter nur an der maßgeblichen Antwort), eine Einfügestelle „vor <Schritt>“, ein neues Kennzeichen am Datenmodell; für F-0020 nichts an Terminnachweis, Engine, ErledigenDialog oder Sammeldialog. Zu F-0023 gewählt: der erste Weg des Prüfers – die Schritte werden über `prognose` gezählt, in `useMemo` über Lauf, Projekt und Eintrag; gemessen 0,6–1,3 ms je Lauf, einmal je Änderung des Laufs, nicht je Zeichnen (das Tippen im Ist-Feld rechnet nicht neu). Abweichend vom Hinweis zählen auch abgebrochene Läufe so: `fortschritt` rechnet sie wie laufende, mit der alten Zählung bliebe der Widerspruch dort stehen (etwa 25 % bei „2 von 4“); nur ein abgeschlossener Lauf zählt seinen Verlauf. Der Zusatz „· nach Fristen gewichtet“ entfällt, wenn kein Schritt eine Frist hat (dann zählt `fortschritt` Schritte). Weitere Abweichungen vom Hinweis: (1) F-0020 nennt den Vorgänger nur, wenn sein Ist wirklich der Eingang ist – nicht am ersten Schritt, nicht nach Rücksprung oder „Wieder öffnen“, nicht bei einem von Hand geänderten Eingang; nur dann fragt „Schritt anpassen“ auch nach dem Eingang des Nachfolgers. Der Fall „Eingang von Hand geändert“ ist nur an der Bedingung gelesen, nicht im Browser nachgestellt. (2) Der Knopf ist `btn btn-sm btn-outline` wie „Überspringen“ daneben – als `btn-ghost` las er sich wie Fließtext hinter der Warnung. (3) F-0019: Ist die Entscheidung schon abgeschlossen, steht der Hinweis neutral statt als Warnung, mit dem Zusatz, dass er erst zählt, wenn sie noch einmal ansteht. Der Hinweis im Kopf nennt jeden abweichenden Schritt, der offen und ohne Historie außerhalb des Verlaufs liegt und den auch die Prognose nicht mehr erreicht (seit Nachbesserung 1) – auch einen nur angepassten (etwa mit geänderter Frist), nicht nur eingefügte; ein eigenes Kennzeichen „eingefügt“ gibt es im Datenmodell nicht. (4) F-0021: Wortlaut „Antwort „…““ wie in Protokoll und Chronik; der Nachweis kommt aus `nachweisText`, also bei jedem erledigten Schritt mit erfasster Nummer, nicht nur an Entscheidungen. Nebenbefunde, nicht angefasst: Nach dem Einfügen eines Schritts zählt der Hinweis „2 Schritte weichen … ab“ – der Vorgänger gilt mit (`einfuegen` in domain/ablauf.ts) –, ohne zu sagen, welche. „Schritt anpassen“ nennt den Schritt nicht im Titel (nur im Feld „Bezeichnung“); wer über „Vorgänger berichtigen …“ kommt, erkennt ihn dort. Die Beschriftungen der Felder aus `Field` sind nicht mit ihren Eingabefeldern verknüpft (ein Feld lässt sich nicht über seinen Namen ansprechen). Im Arbeitsbaum stehen geänderte agenten/stand/befunde.json und agenten/werkzeug/stand.mjs – nicht von mir, nicht angefasst.",
+        "geliefertAm": "2026-12-30T06:09:56.286Z",
+        "zusammengefuehrt": "84fdf0d",
+        "claudeMd": "agenten/stand/claude-md/F-0019.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.8,
+          "urteil": "nachbessern",
+          "begruendung": "Vier Verbesserungen im einzelnen Planlauf, und das meiste davon ist gut: „Schritt einfügen“ nennt jetzt die Antwort, an der der neue Schritt hängt – ich habe in elf Lagen wirklich eingefügt (zwei und drei Antworten, schon beantwortete Entscheidung, nach einem Rücksprung, parallele Zweige), und der Schritt hing jedes Mal genau an der genannten Antwort; „Vorgänger berichtigen …“ führt zum richtigen Schritt und macht Ist und Eingang stimmig, erledigte Zeilen zeigen ihren Ausgang, und die Unterzeile des Fortschritts passt in allen Zuständen zum Prozentwert. Zurück geht das Paket wegen des neuen Warnsatzes im Kopf des Planlaufs: Er erscheint auch, wenn die formale Prüfung mit „Nein“ ausgeht und die Nacharbeit läuft – dann steht dort etwa, „BVB-Freigabe“ und der eingefügte Schritt würden nicht durchlaufen, obwohl dieselbe Karte die Freigabe für den 05.02.2027 erwartet und beide Schritte im Fortschritt mitzählt. Eine Warnung, die im Alltag regelmäßig falschen Alarm gibt, wird im echten Fall (der Schritt wird über „Nachreichung“ wirklich umgangen) überlesen; die Abhilfe ist klein, und eine Stelle der Beschreibung ist dabei zu berichtigen.",
+          "kriterien": {
+            "nutzen": 2.3,
+            "umsetzung": 3,
+            "bedienung": 2.5,
+            "regeltreue": 2
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "Alles in src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx und der Doku, nichts in domain/ oder im Store. (1) Satz im Kopf (F-0019) nur für Schritte, die der Lauf auch laut Prognose nicht mehr erreicht. Heute nennt `abweichendAbseits` jeden abweichenden Schritt außerhalb des Verlaufs – auch während einer Nacharbeitsschleife, in der alles hinter dem Rücksprung nur vorübergehend außerhalb liegt. Nachgestellt (Skripte gutachter-F-0019/f19-04-kopf.mjs und f19-05-prognose.mjs, Bild gutachter-F-0019/f19-kopf-schleife.jpg): NK-OLA-FL-210, „Erdungsprüfung“ hinter „4. BVB-Freigabe“ einfügen, dann „Formale Prüfung“ mit „Nein“ erledigen → Kopf: „„BVB-Freigabe“ und „Erdungsprüfung“ liegen nicht im aktuellen Verlauf – auf dem gewählten Weg werden die Schritte nicht durchlaufen.“ – während dieselbe Karte „Freigabe voraussichtlich 05.02.2027 · „BVB-Freigabe““ und „2 von 17 Schritten erledigt“ zeigt (die Prognose rechnet beide Schritte ein). Ebenso bei einem nur angepassten Schritt (Frist von „PLM an BVB zur Freigabe“ auf 2, dann „Nein“ → „„PLM an BVB zur Freigabe“ liegt nicht im aktuellen Verlauf – … wird der Schritt nicht durchlaufen.“) und, in der Vergangenheitsform, an einem in der Schleife abgebrochenen Lauf. Abhilfe: `abweichendAbseits` zusätzlich um die Schritte kürzen, die in `ausstehend.ausfuehrungen` vorkommen (`stepId`) – `ausstehend` ist für F-0023 schon gerechnet (laufende und abgebrochene Läufe); am abgeschlossenen Lauf (`ausstehend === null`) bleibt es wie heute. Erwartet danach: (a) Fall des Testers (NK-KIB-EÜ-004, hinter „BVB-Freigabe“ eingefügt, „Nachreichung“ als Vorschau gewählt bzw. erledigt, auch nach „Freigabe der Nachreichung“ → „Ja“ und am abgeschlossenen Lauf): Satz wie heute; (b) Schleife nach „Nein“ der formalen Prüfung: kein Satz, solange die Prognose den Schritt erreicht; (c) nur angepasster Schritt in der Schleife: kein Satz; (d) an der Antwort „Nein“ eingefügt, Vorschau zurück auf „Ja“: Satz bleibt. Das Kennzeichen „Abweichung“ in der Liste „Nicht im aktuellen Verlauf“ bleibt, wie es ist. (2) Doku nachziehen, im eigenen Commit: README.md (Z. 1424 ff.), docs/INVENTAR.md (Z. 146 ff.), der Kommentar an `abweichendAbseits` und agenten/.arbeit/002/claude-md-F-0019.diff beschreiben die neue Bedingung (abweichend, offen, ohne Historie außerhalb des Verlaufs – und von der Prognose nicht mehr erreicht). Dabei eine Aussage berichtigen, die nicht zum Code passt: „nach einem Rücksprung oder „Wieder öffnen““ bleibe es bei der bloßen Warnung – das stimmt nur für „Wieder öffnen“ → „Erneute Bearbeitung“ (neuer Durchlauf). Nach „Wieder öffnen“ → „Korrektur“ nennt die Warnung den Vorgänger weiter und zeigt „Vorgänger berichtigen …“ (nachgestellt, gutachter-F-0019/f20-03.mjs: „vor dem Eingang (29.12.2026) – „PLM an BVB zur Freigabe“ wurde am 29.12.2026 erledigt.“) – das Verhalten ist richtig, nur der Text ist zu ändern, etwa „nach einem Rücksprung oder einer erneuten Bearbeitung“: README.md Z. 1447, docs/INVENTAR.md Z. 174, Kommentar zu `eingangsVorgaenger` (PlanlaufDetail.tsx Z. 374), claude-md-F-0019.diff Z. 19. (3) Kleinigkeit bei der Gelegenheit, kein Muss: Bei 1440 px mit ausgeklappter Seitenleiste bricht die Unterzeile des Fortschritts um, und der Trennpunkt bleibt am Zeilenende hängen („2 von 16 Schritten erledigt ·“ / „nach Fristen gewichtet“) – den Punkt mit in den nicht umbrechenden Teil nehmen oder so setzen, dass er beim Umbruch nicht allein steht. Danach typecheck und build, die vier Darstellungen des Kopfs.",
+          "am": "2026-12-30T06:02:37.178Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.9,
+        "urteil": "uebernehmen",
+        "begruendung": "Vier Verbesserungen im einzelnen Planlauf: „Schritt einfügen“ nennt die Antwort, an der der neue Schritt hängt, und der Kopf warnt, wenn der Lauf an einem eingefügten Schritt vorbeiführt; beim Ist vor dem Eingang führt „Vorgänger berichtigen …“ zum richtigen Schritt; erledigte Zeilen zeigen, wie sie ausgingen; die Unterzeile des Fortschritts passt zum Prozentwert. Der Fehlalarm aus meinem ersten Gutachten ist behoben: Während einer Nacharbeit (formale Prüfung „Nein“) schweigt die Warnung jetzt, im echten Fall (der Schritt wird über „Nachreichung“ umgangen) steht sie weiter da – ich habe 26 Lagen am Programm durchgespielt und jede gegen eine eigene Rechnung verglichen, ohne Abweichung. Die übrigen Teile habe ich stichprobenweise erneut geprüft, sie sind unverändert in Ordnung; die Beschreibung stimmt jetzt wörtlich mit dem Programm überein. Offen bleibt, wie entschieden, die Einfügeregel selbst (Frage E-004) – bis dahin ist der Hinweis die richtige, ehrliche Hilfe.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 2,
+          "bedienung": 2,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T06:19:11.959Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0019-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0019-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T06:19:47.247Z"
     },
     {
       "id": "F-0020",
       "iteration": 2,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T04:21:34.970Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Terminnachweis: Ein nachgetragenes Ist vor dem Eingang erzeugt eine „Übergabelücke“ zulasten PLM",
       "ansicht": "Planlauf · Prozessschritte (Feld „Ist“) und Terminnachweis",
       "art": "fehler",
@@ -1197,14 +1264,15 @@
         "grund": "Sofort umgesetzt wird der Hinweis vor dem Erledigen: Liegt das Ist vor dem Eingang, nennt der Planlauf den Vorgänger und bietet „Vorgänger berichtigen …“ an. Die Zurechnung im Terminnachweis bleibt, bis der Auftraggeber entschieden hat (Frage E-005).",
         "am": "2026-12-30T04:42:26.149Z"
       },
-      "mitPaket": "F-0019"
+      "mitPaket": "F-0019",
+      "abgeschlossenAm": "2026-12-30T06:19:47.247Z"
     },
     {
       "id": "F-0021",
       "iteration": 2,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T04:21:34.970Z",
-      "status": "geprueft",
+      "status": "uebernommen",
       "titel": "Erledigte Entscheidungen zeigen eingeklappt nicht, wie sie ausgingen – Antwort, Durchlauf und Freigabe-Nr. sieht man erst nach dem Aufklappen",
       "ansicht": "Planlauf · Prozessschritte (eingeklappte Zeilen)",
       "art": "verstaendlichkeit",
@@ -1240,7 +1308,9 @@
         "was": "umsetzen",
         "grund": "Leicht und im selben Paket wie F-0019: Erledigte Entscheidungen zeigen auch eingeklappt, wie sie ausgingen.",
         "am": "2026-12-30T04:42:26.177Z"
-      }
+      },
+      "mitPaket": "F-0019",
+      "abgeschlossenAm": "2026-12-30T06:19:47.247Z"
     },
     {
       "id": "F-0022",
@@ -1295,7 +1365,7 @@
       "iteration": 2,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T04:21:34.970Z",
-      "status": "geprueft",
+      "status": "uebernommen",
       "titel": "Fortschritt im Planlauf: Prozentwert und Unterzeile widersprechen sich – „25 %“ neben „2 von 4 Schritten“, nach dem Erledigen sinkt der Wert",
       "ansicht": "Planlauf · Kopfkarte, Kennzahl „Fortschritt“",
       "art": "verstaendlichkeit",
@@ -1328,7 +1398,9 @@
         "was": "umsetzen",
         "grund": "Leicht und im selben Paket: Die Unterzeile des Fortschritts soll zum Prozentwert passen; der Wert selbst ist richtig und bleibt.",
         "am": "2026-12-30T04:42:26.208Z"
-      }
+      },
+      "mitPaket": "F-0019",
+      "abgeschlossenAm": "2026-12-30T06:19:47.247Z"
     },
     {
       "id": "F-0024",
@@ -1379,7 +1451,7 @@
       "iteration": 2,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T04:21:34.972Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import: Zwischenüberschriften, Summen- und Fußzeilen der Planerliste werden ohne eigenen Hinweis als Pläne mit Planlauf angelegt",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Vorschau)",
       "art": "bedienung",
@@ -1416,6 +1488,17 @@
         "was": "umsetzen",
         "grund": "Der Import darf Zwischenüberschriften, Summen- und Fußzeilen nicht als Pläne mit Planlauf anlegen – Paket „Vorschau des Imports“ mit F-0028 und F-0029.",
         "am": "2026-12-30T04:42:26.237Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0025",
+        "iteration": 2,
+        "begonnenAm": "2026-12-30T06:19:47.277Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0028",
+          "F-0029"
+        ]
       }
     },
     {
@@ -1515,7 +1598,7 @@
       "iteration": 2,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T04:21:34.972Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import im neuen Projekt: „… Schritte ohne Person“ steht an jeder Zeile – die Zeilen mit unlesbarem Datum gehen darin unter",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Vorschau)",
       "art": "verstaendlichkeit",
@@ -1551,14 +1634,15 @@
         "was": "umsetzen",
         "grund": "Paket „Vorschau des Imports“: „Schritte ohne Person“ einmal für die Datei melden statt an jeder Zeile, damit echte Fehler sichtbar bleiben.",
         "am": "2026-12-30T04:42:26.265Z"
-      }
+      },
+      "mitPaket": "F-0025"
     },
     {
       "id": "F-0029",
       "iteration": 2,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T04:21:34.972Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import: Die Spalte „Datum“ bzw. „Plandatum“ gilt als erkannt, wird bei Plänen aber ohne Hinweis verworfen – „Datum Ausgabe“ meint nur Planverzeichnisse",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ und „Spalten zuordnen“",
       "art": "verstaendlichkeit",
@@ -1594,7 +1678,8 @@
         "was": "umsetzen",
         "grund": "Paket „Vorschau des Imports“: sagen, dass „Datum Ausgabe“ nur für Planverzeichnisse gilt, statt die Spalte still zu verwerfen.",
         "am": "2026-12-30T04:42:26.293Z"
-      }
+      },
+      "mitPaket": "F-0025"
     },
     {
       "id": "F-0030",
