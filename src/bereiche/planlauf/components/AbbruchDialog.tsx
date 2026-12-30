@@ -6,7 +6,9 @@
  * Beim neuen Index fragt der Dialog wie „Neuer Index …“ (NeuerIndexDialog.tsx,
  * dieselben Felder aus `useNeuerIndexFormular`) das Eingang Soll des neuen
  * Index ab: Es gilt fortan für den Eintrag und bestimmt den Termin des ersten
- * Schritts und den Basisplan des neuen Laufs.
+ * Schritts und den Basisplan des neuen Laufs. Aus dem Eintragsdialog geöffnet,
+ * gilt mit ihm auch, was dort geändert ist (`vorschlag`, `eintrag`); ein
+ * ersatzloser Abbruch ändert am Eintrag nichts.
  *
  * Steht im Kopf des Planlaufs („Planlauf abbrechen“), im Eintragsdialog
  * („Planlauf abbrechen …“) und hinter „Stattdessen ersatzlos abbrechen …“ in
@@ -24,11 +26,17 @@ import { indexWorte, useNeuerIndexFormular } from './NeuerIndexDialog';
 export function AbbruchDialog({
   run,
   doc,
+  vorschlag,
+  eintrag,
   onClose,
   onNeuerLauf,
 }: {
   run: PlanRun;
   doc: PlanDocument | undefined;
+  /** Vorbelegung des neuen Index aus dem Eintragsdialog (geänderter Index, Eingang Soll). */
+  vorschlag?: { index?: string; eingangSoll?: string };
+  /** Weitere geänderte Stammdaten aus dem Eintragsdialog – gelten mit dem neuen Index. */
+  eintrag?: Partial<PlanDocument>;
   onClose: () => void;
   /** Öffnet den neuen Planlauf nach einem neuen Index bzw. einer neuen Ausgabe. */
   onNeuerLauf?: (runId: ID) => void;
@@ -37,7 +45,7 @@ export function AbbruchDialog({
   const toast = useToast();
   const [grund, setGrund] = useState('');
   const [art, setArt] = useState<AbbruchArt>('ersatzlos');
-  const formular = useNeuerIndexFormular(run, doc);
+  const formular = useNeuerIndexFormular(run, doc, vorschlag);
   const worte = indexWorte(doc);
 
   const bestaetigen = () => {
@@ -46,7 +54,7 @@ export function AbbruchDialog({
       return;
     }
     if (art === 'neuer_index') {
-      const fehler = formular.pruefen();
+      const fehler = eintrag?.titel === '' ? 'Bitte einen Titel angeben.' : formular.pruefen();
       if (fehler) {
         toast(fehler);
         return;
@@ -54,7 +62,7 @@ export function AbbruchDialog({
     }
     if (art === 'neuer_index' && doc) {
       // Abbrechen, Eintrag auf den neuen Index heben und neu beginnen – ein Schritt im Store
-      const id = formular.starten(grund);
+      const id = formular.starten(grund, eintrag);
       onClose();
       if (id) {
         toast(formular.meldung());

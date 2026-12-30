@@ -717,6 +717,13 @@ bündeln …** (siehe *Planverzeichnisse: gebündelt oder Pläne einzeln*). Ab d
 Eintrags listet der Dialog unter *Indexstände* alle seine Planläufe. Umgekehrt öffnet **Eintrag bearbeiten …** im Kopf des
 Planlaufs denselben Dialog.
 
+Was im Dialog geändert, aber noch nicht gespeichert ist, geht mit diesen Knöpfen nicht verloren:
+Nachträge am Planlauf (bündeln, herauslösen, alle Pläne einzeln weiterführen, ersatzlos abbrechen)
+lassen den Dialog offen – geänderte Felder bleiben stehen, die übrigen zeigen den neuen Stand. Ein
+neuer Index nimmt die Änderungen mit, aus *Neuer Index …* wie aus *Planlauf abbrechen …*. **Planlauf
+öffnen** führt aus dem Dialog und fragt bei ungespeicherten Änderungen erst „Änderungen
+verwerfen?“ (*Verwerfen* oder *Weiter bearbeiten*).
+
 Die Feldbezeichnungen richten sich nach der Art: **Plancodierung** beim Plan, **Name Planpaket**
 beim Paket und **Codierung** beim Verzeichnis, wo statt *Index* die **Ausgabe** geführt wird.
 
@@ -827,10 +834,16 @@ solange weder das Verzeichnis noch seine Pläne einen Lauf haben. Danach geht es
   Verzeichnislauf zurück, nicht angekreuzte behalten ihren eigenen. Läuft das Verzeichnis noch,
   übernehmen sie dessen Stand; ein Plan, der schon weiter war, fällt dabei zurück (der Dialog weist
   darauf hin). Ist das Verzeichnis aufgeteilt, entsteht ein neuer Verzeichnislauf mit dem Stand
-  eines der angekreuzten Pläne – vorgeschlagen ist der am wenigsten weit gediehene. Denselben Dialog
-  öffnet **Im Verzeichnis bündeln …** im Dialog eines Plans mit eigenem Lauf, solange sein
-  Verzeichnis gebündelt läuft – der Plan ist dann schon angekreuzt, und sein Dialog bleibt danach mit
-  allem, was darin geändert ist, offen.
+  eines der angekreuzten Pläne – vorgeschlagen ist der am wenigsten weit gediehene. Läuft einer von
+  ihnen noch, stehen nur laufende zur Wahl; sind alle abgeschlossen, ist es der Verzeichnislauf auch.
+  Denselben Dialog öffnet **Im Verzeichnis bündeln …** im Dialog eines Plans mit eigenem Lauf,
+  solange sein Verzeichnis gebündelt läuft – der Plan ist dann schon angekreuzt.
+
+  Ist der Planlauf des Verzeichnisses **abgeschlossen**, gibt es das Bündeln nicht – neben ihm
+  entstünde ein zweiter aktueller Planlauf. Statt des Knopfs steht dann der Weg: „Der Planlauf des
+  Verzeichnisses ist abgeschlossen – Pläne mit eigenem Planlauf behalten ihn. Soll das Verzeichnis
+  noch einmal durchlaufen, starten Sie „Neue Ausgabe …“; danach lassen sich diese Pläne wieder
+  bündeln.“
 
 Beim Herauslösen und Aufteilen übernimmt der Plan den Stand des Verzeichnislaufs: erledigte
 Schritte bleiben erledigt, Start und Termine laufen weiter. Für das **Eingang Soll** gilt
@@ -1676,7 +1689,8 @@ Abbruch) und **Workflow des neuen Planlaufs** ab: In der Regel durchläuft der n
 Workflow – vorgewählt ist „Wie bisher: …“ mit denselben Schritten wie im bisherigen Lauf, wählbar
 ist jeder Workflow des Projekts. Beim laufenden Lauf ist der **Grund des Abbruchs** Pflicht, beim
 abgeschlossenen ist der **Anlass der Änderung** freiwillig; **Neuen Planlauf starten** öffnet den
-neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index.
+neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index – ebenso, wenn er dort
+über *Planlauf abbrechen …* entsteht.
 
 * Ein **laufender** Lauf endet als *abgebrochen (neuer Index)* – wie beim Abbruch mit neuem Index.
 * Ein **abgeschlossener** Lauf bleibt abgeschlossen – mit seinem Ist, seinen Soll-Terminen und

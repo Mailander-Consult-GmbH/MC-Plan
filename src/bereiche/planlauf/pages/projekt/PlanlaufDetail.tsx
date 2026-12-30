@@ -32,6 +32,7 @@
  */
 import { useMemo, useState } from 'react';
 import {
+  abgeschlossenerVerzeichnislauf,
   ampelFuerSchritt,
   erledigteUebernehmen,
   fortschritt,
@@ -132,7 +133,7 @@ import {
   TextArea,
   TextInput,
 } from '../../../../shared/ui';
-import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
+import { BUENDELN_ABGESCHLOSSEN, BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
 import { AbbruchDialog } from '../../components/AbbruchDialog';
 import { NeuerIndexDialog, indexWorte } from '../../components/NeuerIndexDialog';
 import { IndexStaende } from '../../components/IndexStaende';
@@ -267,6 +268,8 @@ export function PlanlaufDetail({
   const nachtraeglich = doc?.kind === 'verzeichnis' && verzeichnisGebuendelt(doc) && run.status === 'laufend';
   /** Pläne mit eigenem Lauf lassen sich wieder bündeln – auch nach dem Aufteilen. */
   const buendelbar = doc?.kind === 'verzeichnis' ? planeMitEigenemLauf(data.documents, data.runs, doc.id).length : 0;
+  /** … nur nicht in einen abgeschlossenen Verzeichnislauf – dann steht statt des Knopfs der Satz mit dem Weg dorthin. */
+  const buendelnGesperrt = Boolean(doc && buendelbar > 0 && abgeschlossenerVerzeichnislauf(doc.id, data.runs));
 
   const rollen = useMemo(() => data.roles.filter((r) => r.projectId === project.id), [data.roles, project.id]);
   const kontakte = useMemo(
@@ -1080,15 +1083,18 @@ export function PlanlaufDetail({
           <CardHeader
             titel="Pläne dieses Verzeichnisses"
             sub={
-              verzeichnisGebuendelt(doc)
-                ? `${plaene.length} ${plaene.length === 1 ? 'Plan' : 'Pläne'} · ${mitlaufend.length} ${
-                    mitlaufend.length === 1 ? 'läuft' : 'laufen'
-                  } in diesem Planlauf mit · ${plaene.length - mitlaufend.length} mit eigenem Lauf`
-                : `${plaene.length} ${plaene.length === 1 ? 'Plan' : 'Pläne'} · jeder mit eigenem Planlauf`
+              <>
+                {verzeichnisGebuendelt(doc)
+                  ? `${plaene.length} ${plaene.length === 1 ? 'Plan' : 'Pläne'} · ${mitlaufend.length} ${
+                      mitlaufend.length === 1 ? 'läuft' : 'laufen'
+                    } in diesem Planlauf mit · ${plaene.length - mitlaufend.length} mit eigenem Lauf`
+                  : `${plaene.length} ${plaene.length === 1 ? 'Plan' : 'Pläne'} · jeder mit eigenem Planlauf`}
+                {buendelnGesperrt ? <div className="mt-1">{BUENDELN_ABGESCHLOSSEN}</div> : null}
+              </>
             }
             actions={
               <span className="row" style={{ gap: 6 }}>
-                {buendelbar > 0 ? (
+                {buendelbar > 0 && !buendelnGesperrt ? (
                   <button
                     type="button"
                     className="btn btn-outline btn-sm"

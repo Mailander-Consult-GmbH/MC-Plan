@@ -675,6 +675,19 @@ export function ersatzlosAbgebrochenerLauf(documentId: ID, runs: readonly PlanRu
   return eigene.some(istAktuellerLauf) ? undefined : eigene.filter(belegtEintrag).at(-1);
 }
 
+/**
+ * Der abgeschlossene aktuelle Lauf (istAktuellerLauf) eines Planverzeichnisses,
+ * neben dem keiner läuft – die einzige Stelle für die Frage, ob sich Pläne mit
+ * eigenem Lauf noch in das Verzeichnis bündeln lassen. Gibt es ihn, nicht: Ein
+ * zweiter Lauf stünde als aktueller neben ihm. Den Weg zu einem neuen
+ * gemeinsamen Lauf macht dann eine neue Ausgabe frei (`neuerIndexStarten`).
+ * Ein ersatzlos abgebrochener oder abgelöster Lauf zählt nicht.
+ */
+export function abgeschlossenerVerzeichnislauf(verzeichnisId: ID, runs: readonly PlanRun[]): PlanRun | undefined {
+  const aktuelle = runs.filter((r) => r.documentId === verzeichnisId && istAktuellerLauf(r));
+  return aktuelle.some((r) => r.status === 'laufend') ? undefined : aktuelle.at(-1);
+}
+
 export function eigenstaendigeLaeufe(documents: PlanDocument[], runs: PlanRun[]): PlanRun[] {
   return runs.filter((r) => {
     const doc = documents.find((d) => d.id === r.documentId);
