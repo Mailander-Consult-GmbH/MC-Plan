@@ -31,6 +31,7 @@ import {
   mailVorbereiten,
   ordnernameOffen,
   sammelMailVorbereiten,
+  sammelVorlageVorschlagen,
   vorlageVorschlagen,
 } from '../domain/email';
 import { aktuelleSchritte, ampelFuerSchritt, kontaktName } from '../domain/engine';
@@ -137,19 +138,21 @@ export function EmailDialog({
   const project = projectVorgabe ?? data.projects.find((p) => p.id === erster?.run.projectId);
   const kontakt = data.contacts.find((c) => c.id === (empfaengerId !== undefined ? empfaengerId : erster?.step.contactId)) ?? null;
   const vorlauf = vorlaufVon(project);
-  const ueberfaellig = eintraege.some(
+  /** Je Schritt, ob er überfällig ist. */
+  const ueberfaellig = eintraege.map(
     ({ run, step }) =>
       ampelFuerSchritt(step, vorlauf, aktuelleSchritte(run).some((s) => s.id === step.id)) === 'ueberfaellig',
   );
   const vorlagen = data.emailVorlagen;
 
   const [templateId, setTemplateId] = useState(() => {
-    // Die im Workflow hinterlegte Vorlage hat Vorrang, mehrere Schritte nennt die Sammelerinnerung
+    // Die im Workflow hinterlegte Vorlage hat Vorrang; mehrere Schritte nennt eine Sammelvorlage – die
+    // Sammelmahnung nur, wenn alle überfällig sind (sammelVorlageVorschlagen)
     const hinterlegt = vorlageId ? vorlagen.find((v) => v.id === vorlageId) : undefined;
-    const sammelVorlage = sammel ? vorlagen.find((v) => /\{\{\s*liste\s*\}\}/.test(v.text)) : undefined;
-    return (
-      hinterlegt?.id ?? sammelVorlage?.id ?? vorlageVorschlagen(vorlagen, ueberfaellig)?.id ?? vorlagen[0]?.id ?? ''
-    );
+    const nachLage = sammel
+      ? sammelVorlageVorschlagen(vorlagen, ueberfaellig)
+      : vorlageVorschlagen(vorlagen, ueberfaellig.some(Boolean));
+    return hinterlegt?.id ?? nachLage?.id ?? vorlagen[0]?.id ?? '';
   });
   const template = vorlagen.find((t) => t.id === templateId) ?? vorlagen[0];
 

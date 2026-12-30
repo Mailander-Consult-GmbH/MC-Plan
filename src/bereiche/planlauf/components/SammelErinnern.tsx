@@ -25,11 +25,13 @@
  * statt „Abbrechen“ und ist Hauptknopf, wenn alle Zeilen vorbereitet sind.
  *
  * „Erinnern“ bietet nur Vorlagen der Anlässe „Erinnerung“ und „Mahnung“ an
- * (gibt es keine, alle). Ist die gewählte keine Sammelvorlage
- * (email.istSammelVorlage, Platzhalter {{liste}}) und hat eine Person mehrere
- * Schritte, sagt der Dialog, dass Betreff und Text nur einen nennen. Die
- * Kopfzeile zählt die Schritte der aufgeführten Personen – Schritte ohne
- * zuständige Person stehen gesondert darunter.
+ * (gibt es keine, alle). Vorgewählt ist die „Sammelmahnung“, wenn alle Schritte
+ * der aufgeführten Personen überfällig sind, sonst – auch wenn sie gelöscht
+ * ist – die „Sammelerinnerung“ (email.sammelVorlageVorschlagen). Ist die
+ * gewählte keine Sammelvorlage (email.istSammelVorlage, Platzhalter {{liste}})
+ * und hat eine Person mehrere Schritte, sagt der Dialog, dass Betreff und Text
+ * nur einen nennen. Die Kopfzeile zählt die Schritte der aufgeführten Personen
+ * – Schritte ohne zuständige Person stehen gesondert darunter.
  *
  * Als Versandmail (`art="versand"`, „Versandmail …“): je Empfänger und
  * Anliegen eine E-Mail mit der Vorlage „Versand“ über alle gewählten Pläne, die
@@ -56,8 +58,8 @@ import {
   istSammelVorlage,
   ordnernameOffen,
   sammelMailVorbereiten,
+  sammelVorlageVorschlagen,
   versandPosten,
-  vorlageVorschlagen,
   type SammelPosten,
 } from '../domain/email';
 import { anstehendeSchritte } from '../domain/uebersicht';
@@ -188,8 +190,8 @@ export function SammelErinnern({
       (versand
         ? // Ohne Versand-Vorlage ein Ersatz mit Anlass „Übergabe / Versand“ – keine Erinnerung (der Dialog weist darauf hin)
           versandVorlageWaehlen(vorlagen)?.id
-        : (vorlagen.find((v) => v.id === 'mail-sammel')?.id ??
-          vorlageVorschlagen(vorlagen, posten.some(ueberfaellig))?.id)) ??
+        : // Sind alle Schritte der aufgeführten Personen überfällig, die Sammelmahnung, sonst die Sammelerinnerung
+          sammelVorlageVorschlagen(vorlagen, adressiert.map(ueberfaellig))?.id) ??
       vorlagen[0]?.id ??
       '',
   );

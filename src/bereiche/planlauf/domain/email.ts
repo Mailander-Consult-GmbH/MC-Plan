@@ -449,18 +449,45 @@ export function sammelMailVorbereiten(
 
 /**
  * Eine Sammelvorlage nennt alle Schritte einer Person: Sie enthält den
- * Platzhalter {{liste}} (Baustein „Planliste“) – wie die mitgelieferte
- * „Sammelerinnerung“. Die einzige Stelle, die das sagt.
+ * Platzhalter {{liste}} (Baustein „Planliste“) – wie die mitgelieferten
+ * „Sammelerinnerung“ und „Sammelmahnung“. Die einzige Stelle, die das sagt.
  */
 export const istSammelVorlage = (v: Pick<EmailTemplate, 'text'>) => /\{\{\s*liste\s*\}\}/.test(v.text);
 
-/** Wählt die zum Ampelstatus passende Vorlage vor. */
+/**
+ * Wählt die zum Ampelstatus passende Vorlage für die E-Mail zu einem Schritt
+ * vor: die erste mit dem Anlass, die keine Sammelvorlage ist – ein einzelner
+ * überfälliger Schritt bekommt die „Mahnung bei Fristüberschreitung“, nicht
+ * die „Sammelmahnung“, wo immer sie in der Liste steht. Gibt es zum Anlass nur
+ * Sammelvorlagen, die erste davon; ohne Vorlage des Anlasses die erste
+ * überhaupt.
+ */
 export function vorlageVorschlagen(
   templates: EmailTemplate[],
   ueberfaellig: boolean,
 ): EmailTemplate | undefined {
   const anlass = ueberfaellig ? 'ueberfaellig' : 'erinnerung';
-  return templates.find((t) => t.anlass === anlass) ?? templates[0];
+  const passend = templates.filter((t) => t.anlass === anlass);
+  return passend.find((t) => !istSammelVorlage(t)) ?? passend[0] ?? templates[0];
+}
+
+/**
+ * Wählt die Vorlage einer Sammel-E-Mail vor – „Erinnern …“ für mehrere
+ * Schritte; `ueberfaellig` sagt je Schritt, ob er überfällig ist. Sind alle
+ * überfällig, die Sammelmahnung: die erste Sammelvorlage mit Anlass „Mahnung
+ * (überfällig)“. Sonst – auch gemischt, und wenn es keine Sammelmahnung gibt
+ * (gelöscht) – die Sammelerinnerung: die erste Sammelvorlage mit Anlass
+ * „Erinnerung“. Ohne Sammelvorlage wie für einen Schritt (vorlageVorschlagen;
+ * überfällig, sobald es einer ist).
+ */
+export function sammelVorlageVorschlagen(templates: EmailTemplate[], ueberfaellig: boolean[]): EmailTemplate | undefined {
+  const sammel = templates.filter(istSammelVorlage);
+  const alle = ueberfaellig.length > 0 && ueberfaellig.every(Boolean);
+  return (
+    (alle ? sammel.find((t) => t.anlass === 'ueberfaellig') : undefined) ??
+    sammel.find((t) => t.anlass === 'erinnerung') ??
+    vorlageVorschlagen(templates, ueberfaellig.some(Boolean))
+  );
 }
 
 /* ------------------------------------------------------------------ */
