@@ -301,12 +301,15 @@ ungefragt öffnet (ein Feld mit `autoFocus`, etwa in „Angemeldet als“ oder i
 Projektsteuerung, behält ihn auch dort). Tab und
 Umschalt+Tab bleiben im obersten Dialog, Escape und ein Klick daneben schließen nur ihn –
 *Sicherung abgleichen* und die Dialoge mit längerer Eingabe bleiben bei einem Klick daneben offen,
-damit eine aufwendige Auswahl oder Eingabe nicht verloren geht – im Planlaufmanagement jeder
-Dialog, in dem sonst Getipptes oder eine Zuordnung je Zeile verloren ginge, etwa *Schritt
-anpassen*, *Neues Projekt*, *Neue Funktion*, der Planpaket-Dialog, *Schritte erledigen* und
-*Planlauf abbrechen*; Rückfragen und Dialoge mit einer einzigen Auswahl oder einem einzelnen Wert
-schließen dort weiter –, ebenso *E-Mail senden* nach dem
-Erledigen eines Schritts, das sich danach nicht wieder aufrufen lässt
+damit eine aufwendige Auswahl oder Eingabe nicht verloren geht – im Planlaufmanagement jeder eigene
+Dialog des Bereichs, in dem man einen Grund oder mehrere Angaben einträgt oder je Zeile etwas
+zuordnet, etwa *Schritt anpassen*, *Neues Projekt*, *Neue Funktion*, der Planpaket-Dialog,
+*Schritte erledigen*, *Planlauf abbrechen*, *Workflow ändern und neu starten* (samt den dort
+angepassten Schritten), *Zeitraum hinzufügen* und *Soll vorgeben*, der Dialog zum Erledigen eines
+Schritts nur, wenn er eine Freigabe- oder Prüfbericht-Nr. erfasst; Rückfragen, Dialoge, in denen man
+nur auswählt oder einen einzelnen Wert angibt (etwa *Planpaket zuweisen*, *Gewerk / Planungsphase*
+oder *Eingang Soll*), und die Optionen für Druck und Export schließen dort weiter –, ebenso *E-Mail
+senden* nach dem Erledigen eines Schritts, das sich danach nicht wieder aufrufen lässt
 (`klickDanebenSchliesst={false}`); der Fokus bleibt dabei im Dialog. Verschwindet
 das fokussierte Element, bleibt der Fokus im Dialog. Nach dem Schließen – auch per Klick daneben –
 geht er an das Element zurück, von dem der Dialog kam, bzw. an den Knopf des Aufklappmenüs, sofern es

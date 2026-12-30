@@ -733,11 +733,17 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   Index“ und „Planläufe abbrechen“ für die Auswahl der Planliste (`PlanlisteAktionen.tsx`),
   „Schritte erledigen“ (`SammelErledigen.tsx`), „Planlauf abbrechen“ (`AbbruchDialog.tsx`), „Verzug
   zuordnen“ und „Basis neu festlegen“ (`Terminnachweis.tsx`), „Person ersetzen“
-  (`RollenFunktionen.tsx`), „Spalten zuordnen“ (`SpaltenZuordnen.tsx`) und „Änderungen vermerken“
-  des Pflichtenhefts (`AusgabeDialog.tsx` – die erste Ausgabe „Pflichtenheft ausgeben“ ist eine
-  Rückfrage und schließt beim Klick daneben). Rückfragen, Dialoge mit einer einzigen Auswahl oder
-  einem einzelnen Wert und reine Anzeigen schließen im Planlaufmanagement weiter beim Klick
-  daneben;
+  (`RollenFunktionen.tsx`), „Spalten zuordnen“ (`SpaltenZuordnen.tsx`), „Workflow ändern und neu
+  starten“ bzw. „Auf aktuelle Fassung umstellen“ (`PlanlaufDetail.tsx`, mit den über „Individueller
+  Workflow“ angepassten Schritten), „Workflow ändern“ für die Auswahl der Planliste
+  (`PlanlisteAktionen.tsx`), „Zeitraum hinzufügen“ (`FreieTage.tsx`), „Soll vorgeben“
+  (`Fristen.tsx`), der Dialog „… erfassen“ für „Freigabe-Nr.“ bzw. „Prüfbericht-Nr.“
+  (`SchrittStatus.tsx`; ohne Nachweis, als „Schritt erledigen“ bzw. „Schritt überspringen“, ist er
+  eine Rückfrage und schließt beim Klick daneben) und „Änderungen vermerken“ des Pflichtenhefts
+  (`AusgabeDialog.tsx` – die erste Ausgabe „Pflichtenheft ausgeben“ ist ebenfalls eine Rückfrage).
+  Rückfragen, Dialoge, in denen man nur auswählt oder einen einzelnen Wert angibt (etwa „Planpaket
+  zuweisen“, „Gewerk / Planungsphase“ und „Eingang Soll“), die Optionen für Druck und Export und
+  reine Anzeigen schließen im Planlaufmanagement weiter beim Klick daneben;
   außerdem „E-Mail senden“ (`NeuZustaendig.tsx`) – der Dialog lässt sich nach dem Schließen nicht
   wieder aufrufen.
   Löst er den Dialog „Sicherung einspielen“ ab, erhält er selbst den Fokus (er hat kein
