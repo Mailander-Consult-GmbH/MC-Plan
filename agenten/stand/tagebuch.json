@@ -2,7 +2,10 @@
   "status": "aktiv",
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
-  "laufend": null,
+  "laufend": {
+    "nr": 4,
+    "seit": "2026-12-30T17:06:10.887Z"
+  },
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
   "iterationen": [
@@ -74,6 +77,20 @@
       "stoerungen": [
         "Am 30.12. gegen 15:09 UTC war die Nutzungsgrenze des bisherigen Modells erreicht; nach dem Wechsel des Modells durch den Auftraggeber lief die Arbeit nach rund 30 Minuten weiter."
       ]
+    },
+    {
+      "nr": 4,
+      "art": "test",
+      "beginn": "2026-12-30T17:06:10.887Z",
+      "ende": null,
+      "schwerpunkte": {
+        "fach": "terminnachweis",
+        "einstieg": "funktionen-projekt",
+        "qualitaet": "workflows"
+      },
+      "zahlen": null,
+      "notiz": "",
+      "stoerungen": []
     }
   ],
   "berichte": [
