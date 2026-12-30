@@ -2,7 +2,10 @@
   "status": "aktiv",
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
-  "laufend": null,
+  "laufend": {
+    "nr": 5,
+    "seit": "2026-12-30T23:21:20.552Z"
+  },
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
   "iterationen": [
@@ -100,6 +103,20 @@
         "qualitaet": "Der Workflow-Editor ist technisch sehr stabil: Rückgängig und Wiederholen stimmten über neun Arten von Änderungen Schritt für Schritt, ein Zufallslauf über 700 Workflows mit je bis zu 14 Bearbeitungen (Einfügen, Entfernen, Verschieben, Blöcke, Ziele) fand keine Ausnahme und keinen Fall, in dem das Speichern das Bild verändert, 120 Schritte bleiben flüssig, die Konsole blieb leer. Schwächen gibt es am Rand: Der Zurück-Knopf des Browsers verwirft Änderungen ungefragt, die Ablaufprüfung nennt fachlich unfertige Abläufe „Vollständig“, ein Menü ist schmal abgeschnitten, und mit der Tastatur geht nach Änderungen der Fokus verloren.",
         "team": "Sechs Beobachtungen der Programmierer und Gutachter aus den Iterationen 1 bis 3, außerhalb ihrer Pakete gesehen (agenten/stand/nebenbefunde.md). Die Bündel-Fehler hat ein Gutachter nachgestellt, das Übrige ist Aufgabe des Prüfers."
       }
+    },
+    {
+      "nr": 5,
+      "art": "test",
+      "beginn": "2026-12-30T23:21:20.552Z",
+      "ende": null,
+      "schwerpunkte": {
+        "fach": "export+terminrechner",
+        "einstieg": "pflichtenheft",
+        "qualitaet": "sicherung+einstellungen"
+      },
+      "zahlen": null,
+      "notiz": "",
+      "stoerungen": []
     }
   ],
   "berichte": [
