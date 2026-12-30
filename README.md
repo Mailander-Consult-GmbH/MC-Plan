@@ -839,7 +839,10 @@ gefundene, verwirft, was er den Zellen der gefundenen zugeordnet hatte. Die Zuor
 Dialog sofort; KaPlan
 merkt sich die Abweichungen von der erkannten Zuordnung je Projekt (`Project.importSpalten`) **erst,
 wenn der Import übernommen wird**, und nur für die Überschriften der übernommenen Zeile – ein
-abgebrochener Import hinterlässt nichts. Sie
+abgebrochener Import hinterlässt nichts. Bis dahin gehört die Zuordnung zu der Zeile, für die sie
+gewählt wurde: Wer im selben Dialog ein anderes Blatt oder eine andere Datei wählt, behält sie nur,
+wenn deren Kopfzeile dieselben Überschriften hat (dieselbe Liste in berichtigter Fassung); sonst
+liest KaPlan wieder mit dem, was das Projekt gemerkt hat. Gemerkte Zuordnungen
 gelten beim nächsten Import mit denselben Überschriften. *Datum Ausgabe* führen nur
 Planverzeichnisse: In **Spalten zuordnen …** heißt das Feld „Datum Ausgabe (nur Planverzeichnisse)“,
 der Erklärtext des Dialogs sagt es („gilt nur für Planverzeichnisse – bei Plänen wird die Spalte
@@ -3323,8 +3326,9 @@ src/
                      Schritt eine Spalte, Ist bzw. Soll
         importVorlagen.ts  Spalten und Schreibweisen der Excel-Vorlagen
         importTabelle.ts  Blatt und Kopfzeile beider Excel-Importe: Blätter zur Wahl und Vorwahl
-                     (blaetterMitListe, blattVorwahl), Tabelle eines Blatts (importTabelle), was
-                     sich das Projekt beim Übernehmen von der Zuordnung von Hand merkt (spaltenMerken)
+                     (blaetterMitListe, blattVorwahl), Tabelle eines Blatts (importTabelle), mit
+                     welcher Zuordnung von Hand der Dialog ein Blatt liest (blattFuerDialog) und was
+                     sich das Projekt davon beim Übernehmen merkt (spaltenMerken)
         seed.ts      Funktionen aus dem Funktionskatalog, Standard-Prozessketten und Demodaten
         register.ts  Sicht für das Projektregister und Übernahme von dort
         pflichtenheft.ts  Pflichtenheft: Platzhalter, Kapitelschlüssel und -verweise, Ansprechpartner,
