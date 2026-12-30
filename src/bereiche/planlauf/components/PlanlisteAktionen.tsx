@@ -27,6 +27,7 @@ import {
   PLANUNGSPHASEN,
   hatEigenenPlanlauf,
   istAktuellerLauf,
+  verzeichnisGebuendelt,
   type AppData,
   type ID,
   type PlanDocument,
@@ -454,11 +455,16 @@ const FOLGE_TEXT: Record<Exclude<VerzeichnisFolge, 'unveraendert'>, (n: number) 
     `${n === 1 ? 'hat' : 'haben'} danach keinen Planlauf – starten Sie ihn im Eintrag (Bearbeiten in der Planliste)`,
 };
 
+/** Wie Pläne mit eigenem Planlauf in den Lauf eines gebündelten Verzeichnisses kommen – der Zusatz zu „behaelt-lauf“. */
+const buendelnText = (n: number) =>
+  ` – bündeln ${n === 1 ? 'lässt er' : 'lassen sie'} sich danach am Verzeichnis über „Pläne wieder bündeln …“`;
+
 /**
  * „Planverzeichnis zuordnen …“: gewählte Pläne einem Planverzeichnis
  * unterordnen oder zu Einzelplänen machen (`verzeichnisZuordnen`) – mit
- * denselben Folgen wie im Eintragsdialog. Planverzeichnisse der Auswahl
- * bleiben unverändert.
+ * denselben Folgen wie im Eintragsdialog. Pläne mit eigenem Planlauf behalten
+ * ihn; bei einem gebündelten Verzeichnis nennt der Dialog den Weg, sie danach
+ * zu bündeln. Planverzeichnisse der Auswahl bleiben unverändert.
  */
 export function VerzeichnisZuordnenDialog({
   project,
@@ -557,6 +563,7 @@ export function VerzeichnisZuordnenDialog({
               return n > 0 ? (
                 <li key={folge}>
                   {plaeneText(n)} {FOLGE_TEXT[folge](n)}
+                  {folge === 'behaelt-lauf' && zielName && verzeichnisGebuendelt(zielName) ? buendelnText(n) : null}
                 </li>
               ) : null;
             })}
