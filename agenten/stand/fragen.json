@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 8,
+  "naechsteNummer": 11,
   "fragen": [
     {
       "id": "E-001",
@@ -36,7 +36,7 @@
     {
       "id": "E-005",
       "titel": "Terminnachweis: Wie zählt ein Ist vor dem Eingang?",
-      "text": "Wird ein Schritt mit einem Ist-Datum vor seinem Eingang erledigt (nachgetragen oder vertippt), entstehen im Terminnachweis zwei Posten, die sich aufheben: ein Zeitgewinn am Schritt und eine gleich große „Übergabelücke“ am nächsten Schritt – zulasten der Seite dieses Schritts (im Test PLM 1 Arbeitstag, bei einem Tippfehler im Monat 9 Arbeitstage). Der Gesamtverzug stimmt, verschoben ist nur die Zurechnung. Vorschlag: Der Abschluss eines Schritts zählt im Nachweis frühestens ab seinem Eingang, wie in der Fristenrechnung; beide Posten entfallen. Das ändert, wem ein Verzug zugerechnet wird – auch in schon bestehenden Nachweisen.\nEmpfehlung: ja. Unabhängig von Ihrer Antwort weist der Planlauf ab jetzt vor dem Erledigen auf ein Ist vor dem Eingang hin und bietet an, den Vorgänger zu berichtigen.",
+      "text": "Wird ein Schritt mit einem Ist-Datum vor seinem Eingang erledigt (nachgetragen oder vertippt), entstehen im Terminnachweis zwei Posten, die sich aufheben: ein Zeitgewinn am Schritt und eine gleich große „Übergabelücke“ am nächsten Schritt – zulasten der Seite dieses Schritts (im Test PLM 1 Arbeitstag, bei einem Tippfehler im Monat 9 Arbeitstage). Der Gesamtverzug stimmt, verschoben ist nur die Zurechnung. Vorschlag: Der Abschluss eines Schritts zählt im Nachweis frühestens ab seinem Eingang, wie in der Fristenrechnung; beide Posten entfallen. Das ändert, wem ein Verzug zugerechnet wird – auch in schon bestehenden Nachweisen.\nEmpfehlung: ja. Unabhängig von Ihrer Antwort weist der Planlauf ab jetzt vor dem Erledigen auf ein Ist vor dem Eingang hin und bietet an, den Vorgänger zu berichtigen.\nNachtrag vom 30.12. (Prüfung der Runde 4): Dasselbe tritt auf, wenn ein Planlauf mit einem Start in der Zukunft angelegt und vorher geliefert wird – Start 11.01.2027, geliefert am 30.12.: Beim Planer stehen 6 Arbeitstage „Übergabelücke“, obwohl er zu früh war.",
       "befund": "F-0020",
       "gestelltAm": "2026-12-30T04:42:51.975Z",
       "antwort": null
@@ -55,6 +55,30 @@
       "text": "Die Beschriftungen der Eingabefelder sind technisch nicht mit ihrem Feld verknüpft: Ein Klick auf die Beschriftung setzt den Fokus nicht ins Feld, und Vorleseprogramme nennen das Feld nicht beim Namen. Der Baustein steckt an 252 Stellen in allen drei Bereichen (auch Baubetriebsplanung und Projektsteuerung) – die Änderung ginge damit über den Auftrag „Planlaufmanagement“ hinaus.\nEmpfehlung: nur umsetzen, wenn KaPlan mit Vorleseprogramm oder Sprachsteuerung bedienbar sein soll; sonst zurückgestellt lassen. Ohne Ihre Antwort bleibt es zurückgestellt.",
       "befund": "F-0041",
       "gestelltAm": "2026-12-30T04:42:52.024Z",
+      "antwort": null
+    },
+    {
+      "id": "E-008",
+      "titel": "Terminnachweis beendeter Planläufe: stehen lassen?",
+      "text": "Soll der Terminnachweis eines beendeten Planlaufs so stehen bleiben, wie er beim Ende war, auch wenn später freie Tage des Projekts eingetragen oder entfernt werden? Beispiel: NK-KIB-EÜ-002 aus den Demodaten, abgeschlossen am 11.12.2026 mit 5 Arbeitstagen Verzug (Auftraggeber 4, PLM 1). Trägt heute jemand den 07. und 08.12. als frei nach, zeigt derselbe Nachweis 3 Arbeitstage (Auftraggeber 4, PLM 0, Zeitgewinn 1) – die schon verschickte PDF stimmt dann nicht mehr.\nEmpfehlung: ja, stehen lassen; für einen vergessenen Feiertag gibt es am Planlauf einen eigenen Knopf zum Neuberechnen mit Zeile im Änderungsprotokoll.",
+      "befund": "F-0043",
+      "gestelltAm": "2026-12-30T17:39:56.243Z",
+      "antwort": null
+    },
+    {
+      "id": "E-009",
+      "titel": "Vorgezogenes Soll: Verzug des Planers?",
+      "text": "Zählt es dem Planer als Verzug, wenn Sie sein Soll von Hand vorziehen und er zur ursprünglichen Frist liefert? Beispiel: Erneute Vorlage, Frist bis 23.10., auf Wunsch des Auftraggebers auf 16.10. vorgezogen, geliefert am 23.10. Heute stehen für diesen Schritt beim Planer 15 statt 10 Arbeitstage und zugleich 5 Arbeitstage Zeitgewinn; der Gesamtverzug bleibt gleich.\nEmpfehlung: nein – ein vorgezogenes Soll ist ein Wunschtermin, Verzug zählt erst ab der ursprünglichen Frist.",
+      "befund": null,
+      "gestelltAm": "2026-12-30T17:39:56.271Z",
+      "antwort": null
+    },
+    {
+      "id": "E-010",
+      "titel": "Suchwörter für die Gewerke",
+      "text": "Unter welchen Wörtern sollen die Gewerke in der Funktionsauswahl zu finden sein? Heute kennt die Suche nur die Kürzel. Geplant sind die Namen, die schon im Pflichtenheft stehen: KIB = Konstruktiver Ingenieurbau, LST = Leit- und Sicherungstechnik, OB = Oberbau, OLA = Oberleitungsanlagen, TK = Telekommunikation, VA = Verkehrsanlagen, EEA = EEA 50 Hz, PT1/PT2 = Leit- und Sicherungstechnik PT1/PT2. Vorschlag für weitere Suchwörter: LST: Signaltechnik, Stellwerk; KIB: Brücke, Tunnel, Ingenieurbauwerk; OB: Gleis, Gleisbau; OLA: Fahrleitung; EEA: Elektrische Energieanlagen; VA: Bahnsteig, Straße. Bitte streichen oder ergänzen Sie, was bei Ihnen nicht passt.\nEmpfehlung: Vorschlag übernehmen. Ohne Ihre Antwort werden nur die Namen aus dem Pflichtenheft durchsuchbar.",
+      "befund": "F-0052",
+      "gestelltAm": "2026-12-30T17:39:56.297Z",
       "antwort": null
     }
   ]

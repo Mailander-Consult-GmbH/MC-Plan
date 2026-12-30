@@ -2932,7 +2932,7 @@
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Nachträglich eingetragene freie Tage ändern still den Terminnachweis schon abgeschlossener Planläufe",
       "ansicht": "Projekt · Einstellungen – „Zeitraum hinzufügen“; Planlauf · Terminnachweis",
       "art": "fehler",
@@ -2947,14 +2947,39 @@
       ],
       "erwartet": "Ein abgeschlossener Planlauf ist abgerechnet. Entweder bleibt sein Nachweis, wie er war, oder KaPlan sagt vor dem Speichern, welche fertigen Nachweise sich wie ändern, und hält es am Lauf fest.",
       "vorschlag": "Bevorzugt: beim Abschluss (und beim Ende durch neuen Index oder Abbruch) die freien Tage festhalten, mit denen der Terminnachweis des Laufs rechnet – wie es beim Soll erledigter Schritte (sollFest) und beim Eingang Soll (eingangSollFest) schon geschieht. Mindestens: im Dialog unter „Was sich verschiebt“ zusätzlich die beendeten Planläufe nennen, deren Terminnachweis sich ändert („NK-KIB-EÜ-002: Gesamtverzug 5 → 3 AT, PLM 1 → 0 AT“), und auch in deren Protokoll die Zeile „Projekt: 2 freie Tage ergänzt (…)“ schreiben. Welcher der beiden Wege gilt, ist eine Fachentscheidung.",
-      "bild": "agenten/.arbeit/004/bilder/fach-1.jpg"
+      "bild": "agenten/.arbeit/004/bilder/fach-1.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt, empfohlen ist hier nur der kleine Teil (Hinweis vor dem Speichern); das Einfrieren braucht eine Entscheidung und wäre „schwer“. Selbst gesehen am Demobestand: NK-KIB-EÜ-002 (abgeschlossen) vorher 5 AT (Auftraggeber 4, PLM 1), nach dem Eintragen von 07.–08.12.2026 nur noch 3 AT (Auftraggeber 4, PLM 0, Zeitgewinn 1). Der Dialog nennt allein den laufenden Planlauf NK-KIB-PLV-001, im Protokoll des abgeschlossenen steht nichts, sein Datensatz ist unverändert – nur die Rechnung nimmt andere freie Tage. Andere Tage verschieben nur die Zurechnung: der 04.12. allein macht aus Auftraggeber 4/PLM 1 Auftraggeber 5/PLM 0 bei gleichem Gesamtverzug. Zusätzlich gefunden: Das Entfernen freier Tage (Kreuz in der Karte) ändert den fertigen Nachweis ebenso, ganz ohne Vorschau („Zeitraum entfernt.“). Fehler oder Regel? Rechnerisch ist der neue Nachweis in sich richtig (Rest „Nicht erklärt“ 0) – das ist die heutige Regel „gerechnet wird mit den heutigen freien Tagen“. Widersprüchlich ist aber die Beschreibung: README „Neuer Index“ sagt vom abgeschlossenen, abgelösten Lauf, er bleibe „mit seinem Ist, seinen Soll-Terminen und seinem Terminnachweis“ und werde „nicht mehr nachgerechnet“ (auch dieser ändert sich, nachgerechnet 5 → 3 AT), und der Dialog erweckt mit „Was sich verschiebt“ den Eindruck, es sei alles genannt. Das stille Ändern ist der Fehler; ob ein fertiger Nachweis eingefroren wird, ist eine neue Regel.",
+        "umsetzungshinweis": "KLEINER TEIL (mittel, ohne Entscheidung): (1) Neue reine Funktion in domain/nachweis.ts, etwa `nachweiseDurchFreieTage(data, projectId, feiertageNeu, heute)`: für die beendeten Läufe des Projekts (Status ≠ laufend, auch `ersetztDurch` und abgebrochene) den Nachweis mit alten (`terminnachweisGemerkt`) und neuen freien Tagen (`terminnachweis` mit einem Projekt, dessen settings.feiertage ersetzt sind) rechnen und nur die liefern, bei denen Gesamtverzug, eine Seite, Seite fehlt, Zeitgewinn oder `kalenderLauf` abweicht. Vorher aussortieren: Läufe, zwischen deren Beginn (Basisplan bzw. Start) und Ende kein geänderter Tag liegt (ein Nachweis kostet rund 4 ms; bei hundert fertigen Läufen sonst spürbar beim Tippen im Datumsfeld). (2) components/FreieTage.tsx: in `Verschiebungen` und `FolgenKurz` (beide aus `useFolgen`) unter der Tabelle der offenen Schritte ein Abschnitt „Terminnachweise beendeter Planläufe ändern sich“ mit je einer Zeile „NK-KIB-EÜ-002 Index A: Gesamtverzug 5 → 3 AT, PLM 1 → 0 AT, Zeitgewinn 0 → 1 AT“, höchstens etwa fünf, dann „und … weitere“. Der Satz „Kein offener Schritt …“ bleibt, darf aber nicht allein stehen, wenn sich beendete ändern. (3) `FreieTageFeld.entfernen`: ändert das Entfernen etwas (offene Schritte oder beendete Nachweise), vorher mit `ConfirmDialog` bzw. demselben Block fragen; sonst wie heute ohne Rückfrage. (4) domain/protokoll.ts (`vermerke`, `r.status === 'laufend'`): die vorhandene Zeile „Projekt: … freie Tage ergänzt/entfernt: …“ auch an beendeten Läufen schreiben, in deren Zeitraum einer der Tage liegt – ohne Zahlen aus dem Nachweis (domain/protokoll.ts soll ihn nicht rechnen); prüfen, dass die Chronik sie nicht als Planlauf-Ereignis führt. (5) README (Abschnitte freie Tage, Terminnachweis) und INVENTAR. NICHT anfassen: Rechnung in `terminnachweis`, `recalcRun`, `sollFest`, Datenmodell, `vorgabeFeiertage`. GROSSER TEIL (schwer, nur nach Entscheidung): Feld am PlanRun mit den freien Tagen beim Ende (Setzen in domain/abschluss.ts beim Abschluss, in den Abbrüchen und bei `ersetztDurch` im Store; Zurücknehmen bei Wieder öffnen), `zeitrahmen` und `basisplanEnde` im Nachweis lesen es, `Eingaben` des Zwischenspeichers, `laufUebernehmen`, `migriere` mit neuer DATEN_VERSION (Altbestand: freie Tage zum Zeitpunkt der Umstellung), Feldname in domain/abgleich.ts. Wird die Frage mit Ja beantwortet, bevor der kleine Teil begonnen ist, gleich den großen bauen: Dann ändern sich fertige Nachweise nicht mehr, und statt der Liste genügt ein Satz.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/FreieTage.tsx",
+          "src/bereiche/planlauf/domain/nachweis.ts",
+          "src/bereiche/planlauf/domain/protokoll.ts",
+          "src/bereiche/planlauf/domain/feiertage.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "Soll der Terminnachweis eines beendeten Planlaufs (abgeschlossen, abgebrochen oder durch einen neuen Index abgelöst) so stehen bleiben, wie er beim Ende war, auch wenn später freie Tage des Projekts eingetragen oder entfernt werden? Beispiel: Planlauf NK-KIB-EÜ-002, abgeschlossen am 11.12.2026 mit 5 Arbeitstagen Verzug (Auftraggeber 4, PLM 1). Trägt heute jemand den 07. und 08.12. als frei nach, zeigt derselbe Nachweis 3 Arbeitstage (Auftraggeber 4, PLM 0, Zeitgewinn 1) – die schon verschickte PDF stimmt dann nicht mehr mit KaPlan überein. Empfehlung: ja, stehen lassen; wer bewusst einen vergessenen Feiertag nachträgt, bekommt dafür am Planlauf einen eigenen Knopf „Nachweis mit den heutigen freien Tagen neu berechnen“ mit Zeile im Änderungsprotokoll. Unabhängig von der Antwort nennt der Dialog ab jetzt vor dem Speichern, welche fertigen Nachweise sich wie ändern.",
+        "am": "2026-12-30T17:39:55.380Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Ob der Nachweis beendeter Planläufe stehen bleibt, entscheidet der Auftraggeber (E-008). Ohne Antwort kommt in einer der nächsten Runden der Hinweis im Dialog, welche Nachweise sich ändern.",
+        "am": "2026-12-30T17:39:55.934Z"
+      }
     },
     {
       "id": "F-0044",
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Neuer Index: Der Verzug des gerade überfälligen Schritts verschwindet aus beiden Nachweisen – und aus 5 AT Verzug wird sogar ein Zeitgewinn",
       "ansicht": "Planlauf · „Neuer Index …“ / „Neue Ausgabe …“ und Terminnachweis des bisherigen Laufs",
       "art": "fehler",
@@ -2969,14 +2994,37 @@
       ],
       "erwartet": "Der Nachweis eines beendeten Laufs zählt den überfälligen Schritt bis zum Tag des Abbruchs (hier Prüfer 5 AT) und behauptet keinen Zeitgewinn aus einem Block, in dem noch ein Zweig offen war.",
       "vorschlag": "In terminnachweis (domain/nachweis.ts) bei abgebrochenen Läufen die zum Abbruch anstehenden Schritte mit aufnehmen: Eingang und Soll wie gehabt, Ende = Abbruchtag, Zustand „beim Abbruch offen“; gezählt wird nur ein Überschreiten des Solls. Damit entfällt auch der falsche Blockgewinn. Dazu ein Satz zum Zusammenhang, im Nachweis des neuen Laufs: „Vorgänger Index C: geplantes Ende 22.01.2027, beendet am 30.12.2026 – Prüfer 5 AT, Auftraggeber 2 AT“, mit Sprung dorthin (nur Anzeige, nicht in die Summen des neuen Laufs).",
-      "bild": "agenten/.arbeit/004/bilder/fach-2.jpg"
+      "bild": "agenten/.arbeit/004/bilder/fach-2.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 5,
+        "risiko": "hoch",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt, und es ist ein Fehler, keine neue Zurechnungsregel: Der Nachweis sagt selbst „die Posten zeigen den Verzug bis zum Abbruch“ und lässt gerade den offenen, überfälligen Schritt weg, den er eine Minute vorher noch zugerechnet hat – die Seite, der er zählt, ist dieselbe wie im laufenden Lauf. Selbst gesehen und von Hand gerechnet: (a) Mit parallelem Block, NK-KIB-PLV-001: Fachprüfung Soll 22.12., am 30.12. 5 AT darüber (23., 24., 28., 29., 30.12.) – vorher Prüfer 5, Auftraggeber 2; nach „Neue Ausgabe“ Prüfer 0, Auftraggeber 2, Zeitgewinn 2 („Block früher fertig als geplant“, obwohl der Zweig Fachprüfung nie fertig war). (b) Ersatzlos abgebrochen: dieselben falschen Zahlen. (c) Ohne Block, NK-KIB-ST-900: vorher Planer 55, PLM 1; danach Planer 4, PLM 1. Richtig bis zum Abbruch: Planer 3 (Eingang) + 1 (Rückmeldung) + 10 (Nacharbeit) + 38 (Soll 05.11., Abbruch 30.12.) = 52, PLM 1, zusammen 53 AT – genau die Arbeitstage vom geplanten Ende der formalen Prüfung (15.10.) bis zum Abbruch; die 3 AT der künftigen zweiten Prüfung fallen zu Recht weg. (d) Ersatzlos abgebrochen ohne Block, NK-OLA-FL-210: Planer 17 → 14, es fehlen die 3 AT der beim Abbruch laufenden Nacharbeit „Formale Prüfung“ (2. Durchlauf). Zweiter Fehler an derselben Stelle: Bei abgebrochenen Läufen wird `kalenderBasis` nicht gerechnet, der Gegenposten der erledigten Schritte aber schon – zwei nachgetragene freie Tage (16.–17.11.) ergeben am abgebrochenen Lauf einen erfundenen Zeitgewinn von 2 AT. Probe außerhalb des Repos: Nachweis(abgebrochen am Tag T) gegen Nachweis(laufend, heute = T) ohne künftige Posten, 400 Fälle – heute 224 Abweichungen, mit der Probe 0. `ersetztDurch`/`istAktuellerLauf` sind nicht berührt; `eingangSollFest` muss die Prognose nehmen. Dass der neue Lauf bei null beginnt, ist beschrieben und gewollt (eigener Basisplan ab dem neuen Eingang Soll).",
+        "umsetzungshinweis": "In `terminnachweis` (domain/nachweis.ts); lauffähige Probe als Diff mit Gegenrechnung unter agenten/.arbeit/004/pruefer-a/probe-f0044/ (nachweis-probe.diff, i.ts) – als Vorlage, nicht ungeprüft übernehmen. (1) `AusfuehrungsZustand` um `abbruch` erweitern („beim Abbruch offen“). (2) Den Zweig der Prognose auch für `status === 'abgebrochen'` mit `abbruchDatum` laufen lassen – mit heute = Abbruchtag und dem Eingang Soll aus `eingangSollDesLaufs` (nicht dem des Eintrags; der gehört nach einem neuen Index zum neuen Lauf) –, davon aber nur die anstehenden Schritte als Ausführungen zeigen: Eingang und Soll wie gehabt, Ende = Abbruchtag, keine Antwort. Künftige Ausführungen gehen in die Rechnung der Kette ein, nicht in Posten, Tabelle und `bloecke`. (3) Am offenen Schritt zählt nur ein Überschreiten; „Vor dem Soll erledigt“ gibt es dort nicht. Achtung: Der Posten „Soll von Hand gesetzt – vorgezogen“ hat ebenfalls die Art `zeitgewinn` und muss bleiben, wenn das vorgezogene Soll überschritten ist – die Probe wirft ihn mit weg. Eine offene Nacharbeit zählt mit den Tagen bis zum Abbruch (`zusatz = frist + min(0, abw)` leistet das), nicht mit der vollen Frist. (4) Ein Block mit offenem Zweig endet am Abbruchtag, nie „früher fertig“. (5) `kalenderBasis` auch bei Abbruch rechnen, sonst bleibt der erfundene Zeitgewinn. Bekannte Grenze: Freie Tage, die erst nach dem Abbruch eingetragen werden und hinter ihm liegen, zählten dann als „Kalender geändert“ – das löst erst F-0043 (großer Teil); bis dahin höchstens so viele Tage ansetzen, wie freie Tage bis zum Abbruch in der Spanne liegen. (6) `freigabeVon` muss `abbruch` überspringen, sonst nennt ein abgebrochener Lauf eine „voraussichtliche“ Freigabe am Abbruchtag (auch in der Export-Kurzfassung über `laufTermineAus`). (7) Terminnachweis.tsx: `ZUSTAND_LABEL.abbruch`, neutrales Abzeichen „beim Abbruch offen“ statt „voraussichtlich“ in Karte und PDF (Z. 228, 1079), Spalte „Ist bzw. voraussichtlich“ mit dem Abbruchtag. „Gesamtverzug“ und „Ende“ bleiben „–“. (8) Alle Abbrucharten gleich behandeln; bei überführten Läufen (`laufUeberfuehrt`: aufgeteilt, gebündelt, neu gestartet, aus Sicherung) steht der Verzug zusätzlich am ersten offenen Schritt des neuen Laufs – das ist dort beschrieben, nicht zusammenzählen. Prüfen: `freigabeVon`, Kurzfassung, Zwischenspeicher, ein abgebrochener Lauf ohne offenen Schritt, ohne Basisplan, mit Abbruch vor dem Soll, offener erster Schritt (Eingang Soll noch nicht erreicht bzw. überschritten). i.ts als Gegenprobe wiederholen. NICHT anfassen: `recalcRun`, `neuerIndexStarten`, Basisplan des neuen Laufs, Datenmodell. Vorhandene Nachweise abgebrochener Läufe zeigen danach andere (richtige) Zahlen – im Tagesbericht nennen. GETRENNT (mittel, Nutzen 3, erst danach): der Satz zum Vorgänger. Nicht in den Nachweis des neuen Laufs mischen; besser je Stand in components/IndexStaende.tsx „Verzug bis zum Abbruch: Prüfer 5 AT, Auftraggeber 2 AT“ über `terminnachweisGemerkt`.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/nachweis.ts",
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.380Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Rechenfehler im Beleg gegenüber Planer und Auftraggeber: Beim Abbruch und beim neuen Index fehlt der offene Schritt samt seinem Verzug. Keine neue Zurechnungsregel – das schwere Paket dieser Runde.",
+        "am": "2026-12-30T17:39:55.487Z"
+      }
     },
     {
       "id": "F-0045",
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "„Verzug zuordnen“ verlangt einen Grund – in der Karte und in der PDF steht er dann nicht",
       "ansicht": "Planlauf · Terminnachweis, Dialog „Verzug zuordnen“, „Nachweis als PDF“",
       "art": "verstaendlichkeit",
@@ -2991,14 +3039,38 @@
       ],
       "erwartet": "Wo „von Hand“ steht, steht auch, warum – in der Karte und vor allem in der PDF.",
       "vorschlag": "Unter den Posten der Ausführung je Zuordnung von Hand eine Zeile „Von Hand zugeordnet: Auftraggeber 4 AT – Planungsgrundlage Baugrund erst am 25.06. übergeben“ (der Text liegt in nw.verteilung[].grund schon vor), in Karte und nachweisHtml gleich. Bei „Kalender geändert“ die hinzugekommenen bzw. entfallenen Tage oder wenigstens Zeitraum und Bezeichnung nennen, soweit sie aus dem Protokoll des Laufs bekannt sind.",
-      "bild": "agenten/.arbeit/004/bilder/fach-3.jpg"
+      "bild": "agenten/.arbeit/004/bilder/fach-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt am Demobestand: NK-KIB-EÜ-002, BVB-Freigabe, 2 AT dem Planer zugeordnet mit Grund. Die Karte zeigt „Planer 2 AT · von Hand“ und links weiter „Vorgabe Auftraggeber“, der Grund steht dort nirgends; in der PDF ebenso, er taucht nur im Kapitel Protokoll auf. Excel nennt ihn (Blatt „Verzug je Seite“, Abschnitt „Zurechnung“, Spalte „Grund“). Der Grund ist Pflicht im Dialog und liegt in `nw.verteilung[].grund` schon vor – es fehlt nur die Ausgabe. Platz: bei 400 px kosten der Grund und zwei Kennzeichnungen aus F-0046 zusammen 41 px bei 2583 px Kartenhöhe, ohne Querrollen (Probe im Browser) – eine Zeile je Zuordnung verträgt die Karte gut.",
+        "umsetzungshinweis": "In components/Terminnachweis.tsx eine Textfunktion für alle Ausgaben, etwa `zuordnungsText(v)` → „Von Hand zugeordnet: Planer 2 AT – <Grund>“; je Eintrag aus `nw.verteilung` mit `hand` eine Zeile unter den Posten der Ausführung, in der Karte (nach den `PostenZeile`, etwa Z. 230) und in `nachweisHtml` (nach `postenHtml`, Z. 1068 ff.; dort mit `html()` maskieren). Als letzte Zeile in `.pl-posten-text`, normale zweitrangige Schrift; langer Text bricht um. „Vorgabe …“ bleibt stehen – es ist die Vorbelegung, die der Grund begründet umwirft. Leerer Grund (Altbestand): Zeile ohne „ – …“. „Kalender geändert“: darunter die Zeilen des Änderungsprotokolls dieses Laufs, die freie Tage ergänzten oder entfernten, seit `run.basis` festgelegt wurde – der Text „Projekt: 5 freie Tage ergänzt: Zeitraum „Betriebsruhe Prüfstelle“ 10.08.2026 bis 14.08.2026“ steht wörtlich dort (`freieTageText` in domain/protokoll.ts; das Erkennen als eigene Funktion neben sie, nicht in die Ansicht). Nur zeigen, was da ist – keine Tage nachrechnen; ohne Protokollzeile bleibt es beim heutigen Text. Dieselben Zeilen in Excel hinter `KALENDER_LAUF_TEXT`. NICHT anfassen: Rechnung, Dialog „Verzug zuordnen“, Excel-Abschnitt „Zurechnung“.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/domain/protokoll.ts",
+          "src/bereiche/planlauf/components/planlauf.css",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.380Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Der verlangte Grund gehört in den Nachweis, sonst überzeugt er niemanden.",
+        "am": "2026-12-30T17:39:55.831Z"
+      }
     },
     {
       "id": "F-0046",
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Zeitgewinne lassen sich nicht nachrechnen: gezählte fehlen in der Vorgabe, nicht gezählte stehen da wie gezählte",
       "ansicht": "Planlauf · Terminnachweis, Abschnitt „Verzug je Ausführung“ (Karte und PDF)",
       "art": "verstaendlichkeit",
@@ -3011,14 +3083,37 @@
       ],
       "erwartet": "Die Zeilen, die in der Vorgabe zu sehen sind, ergeben zusammen den Gesamtverzug; was nicht zählt, ist als nicht gezählt gekennzeichnet.",
       "vorschlag": "Als „gezählt“ gilt auch ein Zeitgewinn mit gezaehlt > 0 – er steht dann in der Vorgabe von Karte und PDF. Ein Zeitgewinn mit gezaehlt = 0 wird wie aufgefangener Verzug gezeigt: grau, durchgestrichen, „(im parallelen Block – nicht gezählt)“. Der Satz „Kein Verzug – der Planlauf liegt im Basisplan.“ nur, wenn der Gesamtverzug 0 ist, sonst etwa „Kein Verzug – 22 Arbeitstage Zeitgewinn“. Am ersten Schritt eines Blocks hülfe ein Satz aus den schon berechneten nw.bloecke (geplantes Ende, Ende, maßgeblicher Zweig): „Block geplant bis 20.08.2026, fertig 04.09.2026: 11 AT, maßgeblich Zweig „Fachprüfung““ (mein Lauf vor den freien Tagen) – dann versteht man auch „3 Arbeitstage (von 5, Rest durch Puffer aufgefangen)“.",
-      "bild": "agenten/.arbeit/004/bilder/fach-4.jpg"
+      "bild": "agenten/.arbeit/004/bilder/fach-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt. NK-KIB-ST-900: Kennzahl Zeitgewinn −1, in der Vorgabe steht keine Zeile dazu; die sichtbaren Zeilen ergeben 34, der Gesamtverzug ist 33. Aufgeklappt stehen „7“, „2“ und „1 Arbeitstag gewonnen“ gleich grün untereinander, gezählt ist nur der letzte. Demolauf NK-VA-PLV-001 mit Eingang am 30.12.: „Gesamtverzug −22 AT, Zeitgewinn −22 AT“ und darunter „Kein Verzug – der Planlauf liegt im Basisplan.“ Excel ist richtig (Spalte „davon gezählt“ 0 bzw. −1) – die Rechnung stimmt, nur Karte und PDF verschweigen `gezaehlt`. Die Auswahl „wichtig“ steht dreimal im Code (Karte Z. 119, `NachweisPdfDialog` Z. 831, `nachweisHtml` Z. 1046).",
+        "umsetzungshinweis": "Nur components/Terminnachweis.tsx (und CSS). (1) Eine Funktion `postenGruppen(nw)` → { gruppen, gezaehlt } für alle drei Stellen; „gezählt“ ist eine Ausführung mit mindestens einem Posten `gezaehlt > 0`, auch der Art `zeitgewinn`. Danach gilt in der Vorgabe: Zeilen = Seiten + Seite fehlt − Zeitgewinn. (2) `PostenZeile` und `postenHtml`: Zeitgewinn mit `gezaehlt === 0` nicht grün, sondern wie Aufgefangenes durchgestrichen (`.pl-aufgefangen`) mit „(im parallelen Block – nicht gezählt)“, wenn die Ausführung in einem Block liegt, sonst „(nicht gezählt)“; ist er nur teilweise gezählt, „… gewonnen (von …)“. (3) Texte des Umschalters nachziehen, sie stimmen sonst nicht mehr: „Auch nicht gezählte Posten (n)“ / „Nur gezählte Posten zeigen“, ebenso Kästchen im PDF-Dialog (Z. 920) und Fußnote der PDF (Z. 1161); README Z. 1779 und INVENTAR Z. 499 zitieren die alten. (4) Leertext: nach (1) erscheint er nur noch ohne jeden gezählten Posten; „… liegt im Basisplan.“ nur bei Gesamtverzug 0, bei abgebrochenem Lauf „Kein Verzug bis zum Abbruch.“, sonst über `basisVerzugText` (domain/zaehlweise.ts). NICHT in dieses Paket: der Satz „Block geplant bis …“ aus `nw.bloecke` – hilfreich, aber zusätzlicher Text, eigene Entscheidung. Keine Änderung an `gezaehlt` oder den Summen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/components/planlauf.css",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.380Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Ein Beleg muss sich nachrechnen lassen: gezählte Zeitgewinne zeigen, nicht gezählte kennzeichnen.",
+        "am": "2026-12-30T17:39:55.865Z"
+      }
     },
     {
       "id": "F-0047",
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "PDF und Excel nennen am ersten Schritt eine Frist, nach der der Planer pünktlich gewesen wäre",
       "ansicht": "Planlauf · „Nachweis als PDF“ / „Nachweis als Excel“, Tabelle „Ausführungen“",
       "art": "fehler",
@@ -3033,14 +3128,37 @@
       ],
       "erwartet": "Bildschirm, PDF und Excel sagen dasselbe: Der Termin des ersten Schritts ist das Eingang Soll, eine Frist gibt es dort nicht.",
       "vorschlag": "In nachweisHtml und nachweisBlaetter am ersten Schritt mit Eingang Soll (dort, wo auch die Dauer „–“ ist) Frist und Basis als „laut Eintrag“ ausgeben und den Eingang weglassen oder als „Start 01.06.2026“ benennen. „Basis (AT)“ bei Zeilen der Art „Nacharbeit“ leer lassen („–“). Noch besser nachvollziehbar würde der Nachweis mit einer Spalte „Geplant bis (Basis)“ je Schritt des Regelwegs – heute nennt er vom Basisplan nur Beginn und Ende.",
-      "bild": "agenten/.arbeit/004/bilder/fach-5.jpg"
+      "bild": "agenten/.arbeit/004/bilder/fach-5.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt. NK-KIB-ST-900: Planlauf „Frist: Eingang laut Eintrag“, Soll 08.06.2026; PDF und Excel in der ersten Zeile „Eingang 01.06.2026 · Frist 10 · Basis 10 · Soll 08.06.2026 · Ist 11.06.2026 · Abweichung 3“ – 10 AT ab 01.06. enden am 16.06., die Zeile widerspricht sich also selbst. Es betrifft jeden Lauf mit Eingang Soll, das nicht zufällig Start + Frist ist (im Demobestand passt es zufällig, dort fällt es nicht auf). Auch die zweite Beobachtung stimmt: „Basis (AT)“ trägt bei Nacharbeit Werte, die im geplanten Ende nicht stecken.",
+        "umsetzungshinweis": "Eine Funktion für beide Ausgaben, etwa `tabellenFrist(a)` → { eingang, frist, basis }, benutzt von `nachweisBlaetter` (Z. 666–686) und `nachweisHtml` (Z. 1117–1130) in components/Terminnachweis.tsx. Erster Schritt mit Eingang Soll: Frist und Basis „laut Eintrag“, Eingang leer („–“), Soll/Ist/Abweichung unverändert. Erkennen nicht aus `dauer === null` ableiten, sondern das in domain/nachweis.ts schon vorhandene, beim Ausgeben weggelassene Merkmal `mitEingangSoll` an `NachweisAusfuehrung` durchreichen (eine Zeile, Z. 1154). Art `nacharbeit` (und „nicht im Basisplan“): Basis „–“; `basisFrist` selbst bleibt im Datensatz, nur die Anzeige ändert sich. Spaltenbreite der PDF nachsehen („laut Eintrag“ darf umbrechen). Der Text im Planlauf („Eingang laut Eintrag“) bleibt. NICHT in dieses Paket: die neue Spalte „Geplant bis (Basis)“ – das wäre eine zusätzliche Rechnung.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/domain/nachweis.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.380Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "PDF und Excel sagen dasselbe wie der Bildschirm („laut Eintrag“).",
+        "am": "2026-12-30T17:39:55.901Z"
+      }
     },
     {
       "id": "F-0048",
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Prüfbericht zum Planverzeichnis geht widersprüchlich hinaus: „Formal nicht in Ordnung“, aber alle Unterlagen „in Ordnung“",
       "ansicht": "Planlauf · „Prüfbericht erstellen …“ an „Formale Prüfung“ (Planverzeichnis mit Plänen)",
       "art": "bedienung",
@@ -3054,14 +3172,37 @@
       ],
       "erwartet": "KaPlan lässt einen Bericht, der sich selbst widerspricht, nicht ohne Rückfrage hinaus.",
       "vorschlag": "„PDF erstellen“ prüft wie beim fehlenden Tag der Prüfung: Ist ein Prüfpunkt nicht erfüllt und keine Unterlage mangelhaft, Meldung „Bitte die mangelhaften Unterlagen markieren.“ und Sprung mit Fokus zur Liste „Eingereichte Unterlagen“. Zusätzlich den Hinweis neben dem Knopf im Fuß zeigen, solange er gilt.",
-      "bild": "agenten/.arbeit/004/bilder/fach-6.jpg"
+      "bild": "agenten/.arbeit/004/bilder/fach-6.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt: Lageskizze und Maßstab „nicht erfüllt“, „PDF erstellen“ – PDF mit „Formal nicht in Ordnung“, „0 von 3 Unterlagen mangelhaft“ und dreimal „in Ordnung“, ohne Meldung. Der vorhandene Hinweis liegt dann außerhalb des Bilds: bei 1440 px 285 px, bei 400 px rund 915 px über der sichtbaren Fläche. Eine Sperre ist aber nicht angemessen: Prüfpunkte wie 2.15 „Qualitätsprüfbericht des Auftragnehmers vorhanden“ und 2.16 „PDF beim PLM“ betreffen die Einreichung als Ganzes – dann ist kein einzelner Plan mangelhaft und der Bericht trotzdem richtig. README beschreibt den Hinweis bewusst als Erinnerung; der Bericht ist freiwillig und ohne Folgen. Ein Hinweis dort, wo man klickt, genügt.",
+        "umsetzungshinweis": "components/PruefberichtDialog.tsx: Solange `mehrereUnterlagen && zahlen.nicht_erfuellt > 0 && mangelhaft === 0`, im Fuß des Dialogs links neben den Knöpfen den Satz „Keine Unterlage als mangelhaft markiert.“ (Klasse `pll-warnung`, `role=\"status\"`, bei 400 px eigene Zeile – `.modal-footer` bricht um) mit dem Textknopf „Unterlagen zeigen“: rollt zur Liste „Eingereichte Unterlagen“ und setzt den Fokus auf ihre Überschrift – `zuAbschnitt` aus src/shared/fokus.ts, im Dialog ausprobieren (rollt `.modal-body`, Fokus bleibt im Dialog). Der Hinweis an der Liste bleibt. „PDF erstellen“ bleibt frei und fragt nicht nach. In `pruefberichtHtml` (domain/pruefbericht.ts) für diesen Fall in Abschnitt 3 ein Satz, damit das Blatt sich nicht widerspricht: „Die Mängel sind keiner einzelnen Unterlage zugeordnet.“ (statt der Zeile „Mangelhaft: …“). NICHT: Urteile der Unterlagen aus den Prüfpunkten ableiten, Bericht speichern, Kopplung an den Schritt (alles laut CLAUDE.md ausgeschlossen).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/PruefberichtDialog.tsx",
+          "src/bereiche/planlauf/domain/pruefbericht.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.380Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Richtig, aber in dieser Runde kein Platz: fünf Pakete mit Fehlern gehen vor. Kommt mit F-0066 als leichtes Paket.",
+        "am": "2026-12-30T17:39:55.968Z"
+      }
     },
     {
       "id": "F-0049",
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Excel-Import: Der volle Name in der Spalte „Name“ wird als Nachname übernommen – aus der erfassten „Sabine Klein“ wird „Sabine Dr. Sabine Klein“, auch in der E-Mail-Anrede",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "fehler",
@@ -3078,14 +3219,37 @@
       ],
       "erwartet": "Vor- und Nachname werden getrennt, eine schon erfasste Person behält ihren Namen – oder die Vorschau zeigt mir wenigstens, dass sich ein Name ändert.",
       "vorschlag": "Ohne Spalte „Vorname“ den Namen zerlegen wie im Import der Projektsteuerung („Berger, Thomas“ und „Thomas Berger“); „Frau“/„Herr“ am Anfang in die Anrede, einen Titel („Dr.“) nicht vor den Vornamen einer vorhandenen Person setzen. Führt das Projekt die Person (gleiche E-Mail) schon mit Vor- und Nachname, deren Aufteilung behalten. Ändert der Import den Namen einer vorhandenen Person wirklich, in der Spalte „Hinweis“ sagen: „Name ändert sich: Sabine Klein → …“.",
-      "bild": "agenten/.arbeit/004/bilder/einstieg-2.jpg"
+      "bild": "agenten/.arbeit/004/bilder/einstieg-2.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt mit eigener Datei (26 Schreibweisen in einer Spalte „Name“, ohne „Vorname“): Alle 26 landen ganz im Nachnamen, ohne ein Wort in der Vorschau. Vorhandene Personen (gleiche E-Mail) werden dabei verdorben: „Thomas | Berger, Thomas“, „Sabine | Dr. Sabine Klein“. Schwerer als gemeldet: Ohne E-Mail-Spalte erkennt der Import „Klein, Sabine“ und „Dr. Ulrich Meier“ nicht als die vorhandenen Personen, legt sie ein zweites Mal an, und alle offenen Schritte des laufenden Planlaufs wechseln auf die Doppelgänger (Vorschau: „ersetzt Ulrich Meier in dieser Funktion“). Ursache: RollenImport.tsx Z. 525–540 übernimmt „Name“ ungetrennt als nachname, derselbe Rohwert geht in personenZuordnen (Vorlauf Z. 393–396); der Schutz in Z. 711 greift nur bei wörtlich gleichem vollen Namen. `ROLLEN_SPALTEN.nachname` und `spaltenZuordnen` sind in Ordnung. Zum Baustein der Projektsteuerung (`nameTeilen` in projektsteuerung/domain/beteiligteImport.ts): nicht herausziehen und nicht nachahmen. Er ist privat, sein Bereich darf nicht geändert werden, und er macht „von der | Heide“, „DB InfraGO | AG“ und den Vornamen „Frau Petra“. Eine eigene, vorsichtigere Fassung gehört in den Bereich.",
+        "umsetzungshinweis": "1. Neue reine Datei `src/bereiche/planlauf/domain/personenName.ts` mit `nameTrennen(text)` → `{ anrede, vorname, nachname, getrennt }` und `namenSchluessel(vorname, nachname)` für den Vergleich (klein, ohne Anrede und Titel). Eine erprobte Fassung mit 48 Fällen liegt in agenten/.arbeit/004/pruefer-b/11-namen.mjs (Muster, kein fertiger Code).\n2. Regeln: nur trennen, wenn die Kopfzeile KEINE Spalte „Vorname“ hat – Listen mit Vorname bleiben Zeichen für Zeichen wie heute. „Herr/Herrn/Hr./Frau/Fr.“ vorn → Anrede „Herr“ bzw. „Frau“, nur wenn die Zelle „Anrede“ leer ist. „Nachname, Vorname“ am Komma, Titel hinter dem Komma („Müller, Dr. Eva“, „Klein, Sabine, Dr.“) zum Vornamen. Sonst letztes Wort = Nachname; klein geschriebene Zusätze (von, van, de, der, den, zu, zur, la …) beginnen den Nachnamen. Bindestrichnamen bleiben ganz. Titel (Dr., Dr.-Ing., Prof., Dipl.-Ing. (FH), M.Sc. …) kommen vor den Vornamen („Dr. Sabine“ | „Klein“): Ein eigenes Feld gibt es nicht, `anredeZeile` (domain/email.ts) baut „Sehr geehrte Frau Klein,“ aus dem Nachnamen, und die Projektsteuerung legt Titel ebenso ab – so hält das Register beider Bereiche denselben Namen.\n3. Nicht trennen (wie heute ganz als Nachname): ein einziges Wort; „von der Heide“ allein; Firmen und Stellen (GmbH, mbH, AG, KG, Büro, Amt, Gemeinschaft, Abteilung, DB …); alles mit Ziffer, „&“, „/“, „;“, „+“, Klammerzusatz („Katrin Berger (Vertretung)“) oder „N.N.“; mehr als fünf Wörter. Lieber einmal zu wenig trennen.\n4. Bekannte Person geht vor: Ist sie über die E-Mail oder – ohne E-Mail – über `namenSchluessel` gefunden, behält sie Anrede, Vor- und Nachname, solange der Name ohne Anrede und Titel derselbe ist. Die Bedingung in Z. 711 entsprechend erweitern. Weicht der Name wirklich ab, Hinweis je Zeile „Name ändert sich: Sabine Klein → Sabine Maier“ (sagt auch bei Listen mit Vorname etwas Neues, ändert dort aber nichts am Lesen).\n5. Die Trennung einmal je Zeile, VOR `personenZuordnen` (Vorlauf und Hauptlauf), dieselben Werte an Vorschau und `uebernehmen`; sonst erkennt der zweite Import derselben Datei die Personen nicht wieder. In der Vorschau eine Zeile über der Tabelle, sobald getrennt wurde: „Die Spalte „Name“ enthält Vor- und Nachnamen – KaPlan trennt sie, zum Beispiel „Berger, Thomas“ in Thomas | Berger.“\n6. Nachweis: die 48 Fälle als Tabelle; namen.xlsx, namen-ohne-mail.xlsx (danach keine Doppelgänger, Schritte bleiben) und die Dateien n1/n2 des Testers; jede Datei zweimal hintereinander importieren (beim zweiten Mal 0 neue Personen); alle vorhandenen Prüfdateien mit Spalte „Vorname“ vor und nach der Änderung mit gleichem Bestand.\nNicht anfassen: src/bereiche/projektsteuerung/, src/gemeinsam/, src/shared/xlsxLesen.ts, das Datenmodell. Bekannte Grenze, nicht lösbar: „Klein Sabine“ ohne Komma wird Klein | Sabine (in der Vorschau sichtbar).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "src/bereiche/planlauf/domain/personenName.ts (neu)",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.380Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Der Import verdirbt Namen und legt ohne E-Mail-Spalte Doppelgänger an, auf die offene Schritte übergehen.",
+        "am": "2026-12-30T17:39:55.588Z"
+      }
     },
     {
       "id": "F-0050",
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Excel-Import: Die laufende Nummer der Liste („Nr.“) landet bei jeder Person als Anschrift",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "fehler",
@@ -3099,14 +3263,38 @@
       ],
       "erwartet": "Eine Nummernspalte ohne Straße daneben wird nicht übernommen und als nicht übernommene Spalte genannt.",
       "vorschlag": "„Nr.“/„Nr“ nur dann als Hausnummer lesen, wenn die Liste auch eine Spalte „Straße“ hat (besser: wenn sie unmittelbar rechts davon steht, wie in der Vorlage); „Hausnummer“ weiter immer. Sonst unter „Nicht erkannte Spalten (nicht übernommen)“ aufführen. Zusätzlich keine Anschrift schreiben, die nur aus einer Hausnummer besteht.",
-      "bild": "agenten/.arbeit/004/bilder/einstieg-1.jpg"
+      "bild": "agenten/.arbeit/004/bilder/einstieg-1.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt. Liste „Nr. | Vorname | Name | …“: Die Anschrift wird „7“, die Kopfzeile meldet „alle Spalten erkannt“. Eine vorhandene Person ohne Anschrift bekommt ebenfalls „1“, und der Wert geht über das Projektregister in die anderen Bereiche. Zwei weitere Fälle, die der Tester nicht hatte und die schwerer wiegen: (a) laufende „Nr.“ links und „Straße“ mit Hausnummer in der Zelle → „Billstraße 88 7“, und das ersetzt sogar eine richtige vorhandene Anschrift ohne Hinweis; (b) laufende „Nr.“ links und die echte „Nr.“ neben „Straße“ → „Billstraße 7“ statt 88, unter „Nicht erkannt“ steht nur „Nr.“. „Lfd. Nr.“ ist nicht betroffen. Ursache: `ROLLEN_SPALTEN.hausnummer = ['Nr.', 'Nr', 'Hausnummer']` (domain/importVorlagen.ts), und `spaltenZuordnen` nimmt je Feld die erste passende Spalte von links, ohne auf die Nachbarn zu sehen. Planlisten-Import: von „Nr.“ nicht betroffen (nachgestellt: steht richtig unter „Nicht erkannte Spalten“). Aber „Nummer | Plancodierung | Titel“ nimmt dort die laufende Nummer als Codierung und nennt „Plancodierung“ als nicht erkannt – ein eigener Nebenbefund, nicht dieser.",
+        "umsetzungshinweis": "1. Regel: „Hausnummer“ gilt immer. „Nr.“/„Nr“ gilt nur als Hausnummer, wenn es eine Spalte „Straße“ gibt und „Nr.“ rechts davon steht – die erste „Nr.“ rechts von „Straße“, auch wenn PLZ und Ort dazwischenliegen (so bleibt alles gleich, was heute richtig gelesen wird). Sonst bleibt die Spalte unter „Nicht erkannte Spalten“. Eine Zuordnung von Hand (`gemerkt`) geht vor.\n2. Falle: „Nr.“ zählt heute mit, wenn die Kopfzeile gesucht wird (mindestens zwei erkannte Spalten). Deshalb die Schreibweise NICHT aus `ROLLEN_SPALTEN` streichen und `spaltenZuordnen` nicht ändern (gemeinsam mit anderen Bereichen), sonst würde „Nr. | Name | …“ nicht mehr erkannt. Stattdessen eine reine Funktion im Bereich (z. B. `funktionsSpalten(kopf, gemerkt)` in domain/importVorlagen.ts), die `spaltenZuordnen` aufruft und danach nur die Hausnummer berichtigt.\n3. Alle Stellen auf diese Funktion umstellen: `auswerten` (Z. 352) und `nichtErkannt` (Z. 754) in RollenImport.tsx und in SpaltenZuordnen.tsx `wahlAus` UND `uebernehmen` – über eine freiwillige Eigenschaft (Vorgabe `spaltenZuordnen`), damit der Planlisten-Import unverändert bleibt. Zweite Falle dort: `spaltenDerKopfzeile` zeigt je Überschrift nur die erste Spalte. Bei „Nr. … Straße | Nr.“ muss die zugeordnete der beiden gezeigt werden, sonst merkt sich „Zuordnung übernehmen“ die Hausnummer als „nicht übernehmen“.\n4. Zusätzlich keine Anschrift schreiben, die nur aus einer Hausnummer besteht (`anschriftBauen`: ohne Straße keine Nr.).\n5. Nachweis: agenten/.arbeit/004/pruefer-b/15-hausnummer.mjs rechnet die Regel gegen alle 141 Prüfdateien; anders gelesen werden genau die sieben mit laufender „Nr.“, 25 bleiben gleich, die Kopfzeile bleibt in allen Lagen erkannt. Dazu nr-*.xlsx, anschrift-da.xlsx und die mitgelieferte Vorlage („Straße | Nr. | PLZ | Ort“) im Browser, einmal mit Hand-Zuordnung der „Nr.“.\nBereits falsch gespeicherte Anschriften („7“) nicht still bereinigen – nicht sicher von echten Angaben zu trennen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "src/bereiche/planlauf/domain/importVorlagen.ts",
+          "src/bereiche/planlauf/components/SpaltenZuordnen.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.380Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Der Import verfälscht Anschriften, auch schon richtig erfasste, und meldet dabei „alle Spalten erkannt“.",
+        "am": "2026-12-30T17:39:55.553Z"
+      }
     },
     {
       "id": "F-0051",
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Excel-Import wechselt die Zuständigen laufender Planläufe, ohne es zu sagen – von Hand fragt KaPlan an derselben Stelle nach",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "bedienung",
@@ -3121,14 +3309,39 @@
       ],
       "erwartet": "Dieselbe Auskunft wie von Hand: wie viele offene Schritte wechseln und ob einer davon gerade ansteht – vor dem Übernehmen.",
       "vorschlag": "Hinweis je Zeile ergänzen: „ersetzt Sabine Klein – 6 offene Schritte wechseln, 1 steht gerade an“. Über der Tabelle eine Zeile „Besetzung wechselt bei 1 Funktion: 6 offene Schritte in 1 laufenden Planlauf“ mit dem vorhandenen Kästchen „Anstehende Schritte bei der bisherigen Person lassen“. Kurzmeldung danach mit „6 offene Schritte übergeben“ wie beim Besetzen von Hand. Rechnen lässt sich das mit derselben Funktion wie im Besetzungsdialog.",
-      "bild": "agenten/.arbeit/004/bilder/einstieg-3.jpg"
+      "bild": "agenten/.arbeit/004/bilder/einstieg-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt mit zwei neuen Personen in einer Datei (wechsel.xlsx): acht offene Schritte des laufenden Planlaufs BR-001 wechseln, darunter der gerade anstehende „Eingang PLM“. Vorschau nur „ersetzt Sabine Klein in dieser Funktion“, danach „3 Zeilen übernommen, 2 Personen neu, 1 aktualisiert.“, keine Rückfrage. Von Hand sagt derselbe Wechsel „6 offene Schritte in 1 laufenden Planlauf … 1 davon steht gerade an“ mit allen Namen und dem Kästchen „Anstehenden Schritt bei Sabine Klein lassen“. Ursache: Der Import ruft in `uebernehmen` (Z. 612–750) viele einzelne Store-Aktionen auf und fragt `besetzungsWechsel` nirgends. Warum schwer: Die Auskunft lässt sich nur ehrlich rechnen, wenn Vorschau und Übernehmen denselben Weg gehen, und `anstehendeBehalten` braucht alten und neuen Stand in einem einzigen `mutate`. Der Schreibweg des Imports muss dafür in eine reine Funktion. An der Zuständigkeitsregel ändert sich nichts.",
+        "umsetzungshinweis": "Empfehlung zur Form (Import mit vielen Zeilen): KEINE zweite Rückfrage – die Vorschau ist schon die Rückfrage. (a) Hinweis je Zeile: „ersetzt Sabine Klein – 6 offene Schritte wechseln, 1 steht gerade an“; ohne betroffene Schritte bleibt der heutige Text. (b) Über der Tabelle ein Callout nur bei mindestens einem Wechsel: „Mit diesem Import wechselt die Zuständigkeit für 8 offene Schritte in 1 laufenden Planlauf – 1 davon steht gerade an.“ mit dem Kästchen „Anstehende Schritte bei der bisherigen Person lassen“ (nur, wenn einer ansteht; ohne Haken vorbelegt wie von Hand). Vorbild samt Wortlaut: `PersonErsetzenDialog` in RollenFunktionen.tsx (Z. 1438–1475). (c) Kurzmeldung um „8 offene Schritte übergeben, 1 anstehender bleibt bei …“ ergänzen (Formulierung RollenFunktionen.tsx Z. 811–815). Der Hauptknopf bleibt.\nUmsetzung: 1. Reine Funktion in einer eigenen Datei (z. B. `domain/funktionenImport.ts`): `importAnwenden(daten, projekt, zeilen, kennungen, { anstehendeBehalten })` – die heutigen Schritte 1 bis 5 aus `uebernehmen` wörtlich übertragen (Gewerke, Funktionen, Seiten, Personen, Besetzung aufheben, gemerkte Spalten). 2. Eine Store-Aktion mit EINEM `mutate`; alle neuen Kennungen vorher erzeugen (StrictMode führt die Funktion doppelt aus). 3. Vorschau: Probe mit derselben Funktion → `zustaendigkeitenNachziehen` → `besetzungsWechsel` → `wechselZahlen`; je Zeile den Wechsel nach der Funktion der Zeile auszählen; in `useMemo` (die Vorschau rechnet bei jedem Zeichnen). Neue Funktionen eines Gewerks gehören in die Probe: Sie übernehmen Schritte der übergreifenden (nachgerechnet: Projektleitung KIB neu besetzt → 1 Schritt geht von Berger weg).\n4. Nachweis: vor und nach dem Umbau muss derselbe Import denselben Bestand ergeben (alle vorhandenen Import-Prüfdateien durch alte und neue Fassung, ohne Kennungen und Zeitstempel verglichen), dazu wechsel.xlsx, tausch.xlsx (nachgerechnet: 8 Schritte, 1 anstehend; mit Haken 7), eine Datei nur mit Kontaktdaten (kein Callout), und im Änderungsprotokoll weiter genau eine Zeile je Lauf.\nNicht anfassen: `zustaendigkeitenNachziehen`, `kontaktFuerRolleUndGewerk`, `besetzungsWechsel`, `anstehendeBehalten` (nur aufrufen), das Datenmodell. Erst NACH F-0049/F-0050 beginnen (dieselben Zeilen).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "src/bereiche/planlauf/domain/funktionenImport.ts (neu)",
+          "src/bereiche/planlauf/store/store.tsx",
+          "src/bereiche/planlauf/domain/besetzung.ts (nur lesend)",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.380Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Schwer – je Runde nur ein schweres Paket, und F-0044 geht vor. Baut auf dem Import-Paket dieser Runde auf und ist in der nächsten dran.",
+        "am": "2026-12-30T17:39:56.035Z"
+      }
     },
     {
       "id": "F-0052",
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "„Person hinzufügen“: Die Suche kennt nur Gewerk-Kürzel – „Oberleitung“ ergibt „Keine Funktion gefunden“ und führt zu einer neuen Funktion, die kein Planlauf kennt",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Person hinzufügen“, Feld „Funktion“",
       "art": "verstaendlichkeit",
@@ -3142,14 +3355,41 @@
       ],
       "erwartet": "Die Suche versteht die ausgeschriebenen Gewerke und zeigt mir Fachplaner OLA; lege ich trotzdem eine eigene Funktion an, erfahre ich die Folge.",
       "vorschlag": "(1) Suche der Funktionsauswahl auch über den ausgeschriebenen Gewerknamen – die Namen gibt es schon (`VORLAGE_GEWERKNAMEN` im Pflichtenheft: OLA = Oberleitungsanlagen, OB = Oberbau, LST = Leit- und Sicherungstechnik …) – und ihn als Tooltip bzw. in Auswahl und Gewerk-Filter ausschreiben („OLA – Oberleitungsanlagen“). (2) Den gesuchten Text als Bezeichnung in „Neue Funktion“ übernehmen. (3) Dort denselben Hinweis wie im Import: „Kein Workflow nennt diese Funktion – Schritte finden die Person nicht. In Workflows genannt ist etwa „Fachplaner OLA“.“",
-      "bild": "agenten/.arbeit/004/bilder/einstieg-5.jpg"
+      "bild": "agenten/.arbeit/004/bilder/F-0052-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: „Oberleitung“, „Oberbau“, „Telekommunikation“, „Verkehrsanlagen“, „Ingenieurbau“, „Leit- und Sicherungstechnik“, „Signaltechnik“ und „Brücke“ ergeben „Keine Funktion gefunden“ und als einzigen Eintrag „+ Neue Funktion anlegen …“. Die Maske öffnet mit leerer Bezeichnung; nach dem Speichern steht nur „Funktion angelegt.“ – kein Wort, dass kein Workflow sie nennt. Der Excel-Import sagt das an derselben Stelle. Ursache: `zeilenBilden` (components/FunktionsAuswahl.tsx) durchsucht nur das Kürzel des Gewerks; `neu.onWahl` übergibt den Suchtext nicht; `FunktionsDialog` prüft nicht, ob ein Workflow die Bezeichnung nennt. Die Langnamen muss niemand erfinden: Im Planlaufmanagement stehen sie schon für alle neun Gewerke (`VORLAGE_GEWERKNAMEN` in domain/pflichtenheftVorlagen.ts), je Projekt überschreibbar in `Pflichtenheft.gewerkNamen`. `KATALOG_GEWERKE` in src/gemeinsam/ kennt nur Kürzel und bleibt unberührt. Nirgends im Bestand stehen „Signaltechnik“ und „Brücke“ – das ist die Frage unten; der Rest wartet nicht darauf.",
+        "umsetzungshinweis": "1. `VORLAGE_GEWERKNAMEN` unverändert in eine neue kleine Datei `domain/gewerkNamen.ts` legen (Pflichtenheft importiert sie von dort, seine Texte bleiben gleich) mit `gewerkLangname(kuerzel, project?)` – Name aus dem Pflichtenheft des Projekts, sonst der mitgelieferte, sonst leer. Diese Datei teilt sich das Paket mit F-0053.\n2. `FunktionsWahl` um ein freiwilliges Feld für die Langnamen ergänzen (z. B. `gewerkNamen`), gefüllt in RollenFunktionen.tsx (Z. 712 ff.) und RollenImport.tsx (Z. 776 ff.). In `zeilenBilden` Langnamen NUR AM WORTANFANG vergleichen, alles andere wie bisher als Teil des Textes. Nachgerechnet (pruefer-b/14-langnamen.mjs): „Oberleitung“ 0 → 17 Treffer mit Fachplaner OLA, „Planer Oberleitung“ genau Fachplaner OLA; „Leitung“ (2), „Anlage“ (7), „Bau“ (34) und „Technik“ (0) behalten ihre Trefferzahl. Als einfache Teilzeichenkette stiege „Leitung“ auf 19, „Anlage“ auf 34 – deshalb nicht einfach in das vorhandene Feld `suche` schreiben.\n3. Den Langnamen an der Zeile zeigen, damit „OLA“ sich erklärt: gedämpft in der zweiten Zeile des Eintrags („Oberleitungsanlagen · in Workflows genannt“), bei 400 px prüfen. `GewerkAbzeichen` und `GewerkFilter` liegen in src/gemeinsam/ und bleiben, wie sie sind.\n4. `neu.onWahl(suche)` übergibt den Suchtext; RollenFunktionen.tsx reicht ihn als `vorgabe.name` weiter (`useFunktionsFormular` kann das schon). Bei einem Text, der selbst nur ein Gewerk ist („Oberleitung“), lieber `vorgabe.gewerk` statt `name` setzen.\n5. In `FunktionsMaske` für eine NEUE Funktion im Projekt ein ruhiger Hinweis unter „Bezeichnung“ (freiwillige Eigenschaft, vom `FunktionsDialog` gerechnet): „Kein Workflow nennt diese Funktion – wer sie ausfüllt, bekommt keine Schritte. Gemeint sein könnte „Fachplaner OLA“.“ Grundlage `inSchrittenGenannt` (components/FunktionsListe.tsx) und `aehnlicheFunktionen`; er sperrt nichts, erscheint nicht bei Anlage aus einer Lücke (dort nennt ein Schritt sie) und nicht unter Einstellungen → Funktionen. Kurzmeldung: „Funktion angelegt – kein Workflow nennt sie.“\nNicht anfassen: src/gemeinsam/ (Katalog, Synonyme, Abzeichen), die Suche im Workflow-Editor (Einträge ohne das neue Feld verhalten sich wie heute).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/FunktionsAuswahl.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenFunktionen.tsx",
+          "src/bereiche/planlauf/components/FunktionsFelder.tsx",
+          "src/bereiche/planlauf/domain/gewerkNamen.ts (neu)",
+          "src/bereiche/planlauf/domain/pflichtenheftVorlagen.ts",
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "Unter welchen Wörtern sollen die Gewerke in der Funktionsauswahl zusätzlich zu finden sein? Schon bekannt und jetzt durchsuchbar sind die Namen aus dem Pflichtenheft: KIB = Konstruktiver Ingenieurbau, LST = Leit- und Sicherungstechnik, OB = Oberbau, OLA = Oberleitungsanlagen, TK = Telekommunikation, VA = Verkehrsanlagen, EEA = EEA 50 Hz, PT1/PT2 = Leit- und Sicherungstechnik PT1/PT2. Unser Vorschlag für weitere Suchwörter: LST: Signaltechnik, Stellwerk; KIB: Brücke, Tunnel, Ingenieurbauwerk; OB: Gleis, Gleisbau; OLA: Fahrleitung; EEA: Elektrische Energieanlagen; VA: Bahnsteig, Straße. Bitte streichen oder ergänzen Sie, was bei Ihnen nicht passt. Ohne Ihre Antwort bleiben nur die Namen aus dem Pflichtenheft durchsuchbar.",
+        "am": "2026-12-30T17:39:55.380Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Baut auf dem Import-Paket dieser Runde auf (Langnamen der Gewerke); danach mit F-0054 und F-0064. Weitere Suchwörter: Frage E-010.",
+        "am": "2026-12-30T17:39:56.069Z"
+      }
     },
     {
       "id": "F-0053",
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Excel-Import: „meinten Sie …?“ schlägt das falsche Gewerk vor, obwohl das richtige in der Zeile steht („Planer LST“ → „Fachplaner EEA“)",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“ (Vorschau, Spalten „Funktion“ und „Hinweis“)",
       "art": "fehler",
@@ -3163,14 +3403,38 @@
       ],
       "erwartet": "Vorschlag „Fachplaner LST“, „Fachplaner TK“, „Planprüfer KIB“, „Bauvorlageberechtigter OLA“ – das Gewerk steht ja da.",
       "vorschlag": "In `aehnlicheFunktionen` ein im Text genanntes Gewerk (Kürzel, gern auch ausgeschrieben) erkennen, es wie das Gewerk der Zeile werten und nur den Rest mit den Bezeichnungen vergleichen. Lässt sich kein Gewerk erkennen und passen mehrere gleich gut, kein einzelnes nennen, sondern „meinten Sie „Fachplaner“ – welches Gewerk?“. Schön wäre „Vorschlag übernehmen“ direkt am Hinweis.",
-      "bild": "agenten/.arbeit/004/bilder/einstieg-4.jpg"
+      "bild": "agenten/.arbeit/004/bilder/einstieg-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt mit der Datei des Testers: „Planer LST“ → „meinten Sie „Fachplaner EEA“?“, „Planer TK“ ebenso (TK steht nicht einmal unter den fünf Vorschlägen), „Prüfer KIB“ → „Erdungsprüfer“, „Bauvorlageberechtigung OLA“ → „Bauvorlageberechtigter EEA“. Ursache: `aehnlicheFunktionen` (domain/funktionErkennen.ts Z. 164) kennt nur das Gewerk der Zeile; ein Gewerk im Text zählt nicht, bei Gleichstand gewinnt das alphabetisch erste, ohne Gewerk stehen übergreifende Funktionen vorn. „Geraten wird nicht“ in CLAUDE.md gilt `funktionErkennen` – also dem, was der Import von selbst übernimmt. Das bleibt so. `aehnlicheFunktionen` liefert ausdrücklich nur Vorschläge, gewählt wird je Zeile von Hand. Ja, es reicht, ein im Text genanntes Gewerk zuerst zu werten – durchgerechnet mit 27 Texten am Projekt des Testers (pruefer-b/10-vorschlag.mjs): alle vier gemeldeten stimmen (Fachplaner LST, Fachplaner TK, Planprüfer KIB, Bauvorlageberechtigter OLA), ebenso „LST-Planer“, „Prüfstatik KIB“, „Planer Oberleitung“, „Fachplanung Oberbau“, „Planer VA“; Texte ohne Gewerk behalten ihre Vorschläge.",
+        "umsetzungshinweis": "1. Hilfsfunktion `gewerkImText(text, gewerke)` in der mit F-0052 gemeinsamen Datei `domain/gewerkNamen.ts`: findet das Kürzel eines Gewerks der vorhandenen Funktionen als ganzes Wort (auch „LST-Planer“, „(TK)“) oder seinen Langnamen; liefert Gewerk und Resttext. Nennt der Text mehrere Gewerke („Planer KIB / OLA“) oder bleibt kein Rest („OLA“), nichts – dann wie heute.\n2. In `aehnlicheFunktionen`: nur wenn die Zeile kein Gewerk nennt, `gewerkImText` fragen, das Gefundene wie das Gewerk der Zeile werten und nur den Rest mit den Bezeichnungen vergleichen. Die Punkte sonst nicht ändern. Nennt die Zelle „Gewerk“ einen Langnamen („Oberleitung“), denselben Weg für die Vorschläge gehen.\n3. Hinweistext (RollenImport.tsx Z. 463–467): Ohne erkennbares Gewerk und wenn die besten Vorschläge dieselbe Bezeichnung in mehreren Gewerken sind, kein einzelnes nennen, sondern „– meinten Sie „Fachplaner“? Bitte das Gewerk in der Spalte „Funktion“ wählen.“\n4. Der übrige Weg bleibt: Die Zeile legt ohne Wahl weiter eine neue übergreifende Funktion an; `funktionErkennen` wird NICHT angefasst – aus „Planer LST“ wird nicht von selbst Fachplaner LST. Ein Knopf „Vorschlag übernehmen“ ist entbehrlich, die Auswahl steht in derselben Zeile mit „Meinten Sie …“ zuoberst.\n5. Nachweis: die 27 Texte alt gegen neu; ohne Gewerk im Text darf sich keine Vorschlagsliste ändern.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/funktionErkennen.ts",
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "src/bereiche/planlauf/domain/gewerkNamen.ts (neu, mit F-0052)",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.380Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Derselbe Import-Dialog: Ein in der Zeile genanntes Gewerk wird beim Vorschlag zuerst gewertet.",
+        "am": "2026-12-30T17:39:55.626Z"
+      }
     },
     {
       "id": "F-0054",
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "„Funktion löschen“ nimmt der Person ihre offenen Schritte, nennt aber weder Person noch Schritte – der Stift ist der einzige sichtbare Knopf der Zeile",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktion bearbeiten“ → „Funktion löschen?“",
       "art": "bedienung",
@@ -3184,14 +3448,36 @@
       ],
       "erwartet": "Vor dem Löschen erfahre ich, wen und welche Schritte es trifft, und werde auf „Besetzung aufheben“ hingewiesen, wenn nur die Person wegfällt.",
       "vorschlag": "Bei einer besetzten Funktion in der Rückfrage: „Fachplaner KIB ist mit Sabine Klein besetzt. 6 offene Schritte in 1 laufenden Planlauf haben danach niemanden – 1 davon steht gerade an. Soll nur die Person wechseln oder ausscheiden, nehmen Sie „Besetzung aufheben“.“ mit einem Knopf dorthin. Ebenso die Zahl der betroffenen Schritte in „Person löschen?“. In der Spalte „Besetzt durch“ könnte ein kleiner Tooltip „Besetzung ändern“ an der Zeile den richtigen Weg zeigen.",
-      "bild": "agenten/.arbeit/004/bilder/einstieg-6.jpg"
+      "bild": "agenten/.arbeit/004/bilder/F-0054-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Stift an „Fachplaner KIB“ → „Funktion löschen“ → Rückfrage ohne Person und Zahl. Nach „Löschen“ haben sechs offene Schritte niemanden mehr, darunter der gerade anstehende; Kurzmeldung „Funktion gelöscht.“ „Besetzung aufheben“ sagt für dieselbe Wirkung „6 offene Schritte in 1 laufenden Planlauf … an niemanden – 1 davon steht gerade an“. Dasselbe bei „Person löschen?“: Eine Person, der der anstehende Schritt von Hand gehört, verschwindet ohne Zahl, der Schritt hat danach niemanden. Dazu ist der heutige Satz falsch, wenn die übergreifende Funktion einspringt: „Projektleitung KIB“ löschen gibt den Schritt an die übergreifende Projektleitung (nachgerechnet: Meier → Berger), er ist nicht „unbesetzt“. Der Ort von „Funktion löschen“ (im Dialog „Funktion bearbeiten“) ist laut CLAUDE.md gewollt und bleibt; „Besetzung aufheben“ mit derselben Auskunft gibt es schon.",
+        "umsetzungshinweis": "Nur RollenFunktionen.tsx, Texte der drei Rückfragen: „Funktion löschen?“ (Z. 491), „Person löschen?“ für Personen ohne Funktion (Z. 503) und im Besetzungsdialog (Z. 1121). `ConfirmDialog` (src/shared/ui.tsx) nimmt nur Text und bleibt unverändert; also kein eigener Knopf „Besetzung aufheben“ darin, sondern ein Satz.\nRechnen ohne eigene Regel: Probe mit `funktionLoeschen` bzw. `kontaktLoeschen` (domain/bestand.ts) → `zustaendigkeitenNachziehen` → `besetzungsWechsel` → `wechselZahlen` (domain/besetzung.ts), wie Z. 845–847 bei „Besetzung aufheben“; nur beim Öffnen der Rückfrage. Eine kleine gemeinsame Hilfe für den Satz, Zahlwörter über `schritte(n, art)`.\nWortlaut besetzt: „„Fachplaner KIB“ wird aus diesem Projekt entfernt. Sabine Klein füllt sie aus: 6 offene Schritte in 1 laufenden Planlauf haben danach niemanden – 1 davon steht gerade an. Soll nur die Person wechseln oder ausscheiden, wählen Sie stattdessen in der Zeile der Funktion „Besetzung aufheben“ oder eine andere Person.“ Springt jemand ein: „… gehen an Thomas Berger“. Besetzt ohne offene Schritte: nur die Person nennen. Unbesetzt: heutiger Satz ohne „sind dann aber unbesetzt“, wenn die übergreifende besetzt ist. Person löschen: „2 offene Schritte … gehen an … / haben danach niemanden – 1 davon steht gerade an.“ Kurzmeldung um dieselbe Zahl ergänzen („Funktion gelöscht – 6 offene Schritte ohne zuständige Person.“).\nPrüffälle: besetzt mit und ohne offene Schritte, unbesetzt, übergreifende springt ein, Person mit von Hand übernommenem Schritt. Nicht dazu: ein Kästchen „anstehenden Schritt lassen“ (dafür gibt es „Besetzung aufheben“) und ein anderer Ort für das Löschen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/RollenFunktionen.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.380Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Kommt mit F-0052 in einem Paket, nach dem Import-Paket dieser Runde.",
+        "am": "2026-12-30T17:39:56.110Z"
+      }
     },
     {
       "id": "F-0055",
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Workflow-Editor: Der Zurück-Knopf des Browsers und das Neuladen verwerfen alle ungespeicherten Änderungen ohne Rückfrage",
       "ansicht": "Workflows (#/planlauf/ketten) und Projekt · Reiter „Workflows“ – Workflow-Editor",
       "art": "fehler",
@@ -3207,14 +3493,37 @@
       ],
       "erwartet": "Bei ungespeicherten Änderungen dieselbe Rückfrage wie bei „Abbrechen“; „Weiter bearbeiten“ lässt Editor und Adresse, wie sie sind. Beim Neuladen oder Schließen des Fensters die Rückfrage des Browsers.",
       "vorschlag": "Solange der Editor mit Änderungen offen ist: (1) `beforeunload` anmelden, (2) einen Wechsel der Adresse abfangen – etwa beim Öffnen einen Verlaufseintrag anlegen, den „Zurück“ verbraucht, und dann die vorhandene Rückfrage zeigen; ohne Änderungen schließt „Zurück“ einfach den Editor. Gilt für alle drei Aufrufer (übergreifend, Projektvariante, „Individueller Workflow“).",
-      "bild": "agenten/.arbeit/004/bilder/qualitaet-1.jpg"
+      "bild": "agenten/.arbeit/004/bilder/qualitaet-1.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Name geändert, „Zurück“ des Browsers – Editor und Änderungen sind ohne Rückfrage weg; beim Neuladen ebenso. Escape und „Schließen“ fragen dagegen. Gilt für alle Aufrufer: auch „Individueller Workflow“ in „Neuer Eintrag“ (dort geht der ganze Eintragsdialog mit verloren) und „Workflow ändern …“ am Planlauf. Im Code gibt es weder `beforeunload` noch einen Umgang mit „Zurück“. Lösung in einer Kopie erprobt, alle drei Aufrufer, Neuladen und eine von Hand geänderte Adresse halten an. Falle: `hashchange` abzufangen genügt nicht – Chromium ruft Hörer am Fenster in der Reihenfolge der Anmeldung, der Router kommt zuerst. `popstate` läuft davor.",
+        "umsetzungshinweis": "Neuer kleiner Haken `useUngespeichert(aktiv, fragen)` als neue Datei src/shared/ungespeichert.ts (fachfrei; der Editor der Baubetriebsplanung kann ihn später nutzen). Solange `aktiv`: `beforeunload` mit `preventDefault()`; `popstate`: weicht `location.href` von der beim Aktivieren gemerkten Adresse ab, sofort `history.pushState(null, '', adresse)` und `fragen()` – die Router sehen danach dieselbe Adresse und tun nichts. Beides beim Aufräumen abmelden. Erprobte Fassung (20 Zeilen): agenten/.arbeit/004/pruefer-c/probe-ungespeichert.ts. In components/WorkflowEditor.tsx neben `geaendert`: `useUngespeichert(geaendert, () => setVerwerfenFrage(true))`. Damit gilt es für alle Aufrufer. „Verwerfen“ schließt wie heute nur den Editor, man bleibt auf der Seite (kein zusätzliches Zurückgehen – sonst ginge der Eintragsdialog darunter verloren). Ohne Änderungen bleibt „Zurück“ wie heute. Nicht anfassen: src/shell/, die Router, `Modal`; keine Rückfrage für andere Dialoge (eigener Befund, falls gewünscht). Prüfen: zweimal „Zurück“ hintereinander, Vorwärts, Speichern und Verwerfen hinterlassen keinen Hörer; mit echtem Zurück-Knopf in Chrome/Edge, das konnte ich nur über Playwright prüfen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/WorkflowEditor.tsx",
+          "src/shared/ungespeichert.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.381Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Der Zurück-Knopf und das Neuladen verwerfen die Arbeit am Workflow ohne Rückfrage – Escape, Kreuz und „Abbrechen“ fragen längst.",
+        "am": "2026-12-30T17:39:55.694Z"
+      }
     },
     {
       "id": "F-0056",
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Neue Entscheidung: „Nein“ beendet den Planlauf bzw. führt wie „Ja“ weiter – die Ablaufprüfung meldet trotzdem „Vollständig“",
       "ansicht": "Workflow-Editor – Entscheidung anlegen, Ablaufprüfung in der Fußzeile; Folge im Planlauf",
       "art": "verstaendlichkeit",
@@ -3231,14 +3540,37 @@
       ],
       "erwartet": "Die Ablaufprüfung sagt, dass eine Antwort noch kein eigenes Ziel hat bzw. wohin sie führt, solange es niemand ausdrücklich gewählt hat – „Vollständig“ steht nur, wenn jede Antwort einen sinnvollen Weg nimmt.",
       "vorschlag": "In `pruefen` (domain/workflowGraph.ts) drei Hinweise ergänzen, die das Speichern nicht sperren: (a) eine Antwort mit „führt zu Nacharbeit“ endet unmittelbar im Planlaufende („Entscheidung 02: „Nein“ beendet den Planlauf, obwohl danach Nacharbeit folgen soll – bitte „Weiter mit“ prüfen.“), (b) alle Antworten einer Entscheidung führen zum selben Schritt, (c) ein erreichbarer Schritt, von dem aus kein Weg zum Ende führt. Die mitgelieferten Workflows dürfen keinen Hinweis bekommen. Dazu den Text der leeren Spalte „Abweichungen“ berichtigen, wenn eine Antwort den Planlauf beendet.",
-      "bild": "agenten/.arbeit/004/bilder/qualitaet-2.jpg"
+      "bild": "agenten/.arbeit/004/bilder/qualitaet-2.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "An `pruefen` selbst geprüft: Entscheidung am Ende, Entscheidung zwischen zwei Schritten (alle Antworten zum selben Schritt) und Schleifen abseits des Standardverlaufs ergeben null Hinweise, also „Vollständig“. Gemeldet wird nur eine Schleife im Standardverlauf (`g.rueckSprungZu`). Der Satz „Keine Abweichungen – jede Antwort führt durch den Standardverlauf.“ (WorkflowEditor.tsx Z. 1180) ist falsch, wenn eine Antwort den Planlauf beendet. Den falschen Abschluss im Planlauf (100 %, ohne Freigabe) belegt das Bild des Testers; ihn habe ich nicht noch einmal durchgespielt. Zu trennen: Die Vorgabe beim Anlegen („Nein“ = Nacharbeit, ohne Ziel) ist vertretbar, denn das Ziel kennt nur der Anwender. Der Fehler ist, dass die Prüfung schweigt. Die drei Regeln unten an allen drei mitgelieferten Workflows geprüft: keiner wird beanstandet. Eine vierte („Nacharbeit führt nur zum nächsten Schritt“) gäbe vier Fehlalarme („Nachreichung“ in „VVBau mit Prüfstatik“ und „VVBau STE“) – nicht aufnehmen.",
+        "umsetzungshinweis": "Nur domain/workflowGraph.ts `pruefen` und ein Text. Alle neuen Hinweise mit `sperrt: false` und `stepId`: 1. Antwort mit `nacharbeit`, deren Kante in `ende` (oder im Block in `zweigende`) führt: „Entscheidung 02: „Nein“ bedeutet Nacharbeit, beendet aber den Planlauf – er gälte als abgeschlossen. Bitte „weiter mit“ wählen.“ (im Zweig: „… beendet aber den Zweig“). 2. Entscheidung mit mindestens zwei Antworten, die alle zum selben Ziel führen: „Entscheidung 02: Alle Antworten führen zu Schritt 03 – die Entscheidung ändert am Ablauf nichts.“ Nicht melden, wenn Hinweis 1 für sie schon steht oder eine Antwort eigene E-Mail-Regeln hat (`Antwort.mails` – dann hat sie eine Wirkung). 3. Erreichbarer Schritt ohne Weg zum Ende: rückwärts über `g.kanten` ab `ende` suchen, `zweigende` gilt als Kante zum `anschluss` des Blocks. Eine Schleife = ein Hinweis (erster Schritt nennt die übrigen), nicht zusätzlich zu den vorhandenen Meldungen für `rueckSprungZu` und `z.schluss.art === 'rueck'`. „Ab Schritt 04 führt kein Weg zum Ende – ein Planlauf käme dort nie zum Abschluss.“ 4. Text Z. 1180: ohne den Halbsatz „jede Antwort führt durch den Standardverlauf“, z. B. „Keine Schritte abseits des Standardverlaufs. …“. Nicht anfassen: `neuerSchritt`, `standardAntworten`, `einfuegenAn`, `artSetzen` (Vorgabe bleibt), ablauf.ts, abschluss.ts, seed.ts (kein Fingerabdruck nötig); nichts sperrt das Speichern. Prüfskript zum Wiederverwenden: agenten/.arbeit/004/pruefer-c/f56.mjs.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/workflowGraph.ts",
+          "src/bereiche/planlauf/components/WorkflowEditor.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.381Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Ein Planlauf kann ohne Freigabe als abgeschlossen enden, und die Ablaufprüfung meldet „Vollständig“ – drei Hinweise, die das Speichern nicht sperren.",
+        "am": "2026-12-30T17:39:55.726Z"
+      }
     },
     {
       "id": "F-0057",
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Schmale Ansicht: Das Menü „Schritt hinzufügen“ ist links abgeschnitten – die Einträge sind nicht zu lesen",
       "ansicht": "Workflow-Editor, Kopfzeile – schmal (360 bis 480 px) und wieder bei etwa 650 bis 720 px",
       "art": "gestaltung",
@@ -3252,14 +3584,35 @@
       ],
       "erwartet": "Das Menü steht vollständig im Fenster, alle drei Einträge sind lesbar.",
       "vorschlag": "Das Menü auf `AufklappMenue` (src/shared/menue.tsx) umstellen – samt Pfeiltasten, die ihm heute fehlen (siehe Befund zur Tastatur). Darauf achten, dass der Baustein über dem Editor liegt (eigenes Portal an `body`) und Escape zuerst das Menü schließt.",
-      "bild": "agenten/.arbeit/004/bilder/qualitaet-3.jpg"
+      "bild": "agenten/.arbeit/004/bilder/qualitaet-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Gemessen: Menü von −137 bis 153 px bei 360, 400 und 700 px Fensterbreite, bei 1000 px im Bild. Ursache: eigenes Menü `.wf-menu` mit `right: 0` am Knopf (workflowEditor.css Z. 83–111, 834). `AufklappMenue` ist ohne Änderung dort einsetzbar, der Editor der Baubetriebsplanung macht es schon so. In einer Kopie erprobt (400, 1000 px, dunkel): 14 bis 334 px, liegt über dem Editor, Pfeiltasten gehen, Escape schließt nur das Menü und gibt den Fokus an den Knopf.",
+        "umsetzungshinweis": "components/WorkflowEditor.tsx (Kopf, „Schritt hinzufügen“): eigenes Menü durch `AufklappMenue` ersetzen, Vorlage src/bereiche/baubetrieb/components/WorkflowEditor.tsx Z. 495–550 (`anker`, `titel`, `eintraege`, `onSchliessen`). Zwei Dinge beachten: 1. Der Tastaturhörer des Editors muss bei offenem Menü zurückkehren, bevor er `stopPropagation()` ruft (`if (menuOffen) return;` ganz vorn im Escape-Zweig, wie Baubetrieb Z. 371–373) – sonst erreicht Escape das Menü nicht. 2. `MenueEintrag` kennt kein `disabled`: „Parallele Zweige“ innerhalb eines Blocks bleibt als Eintrag stehen, seine zweite Zeile nennt den Grund, die Wahl zeigt ihn als Kurzmeldung und fügt nichts ein. In workflowEditor.css entfallen `.wf-menu`, `.wf-menu-anker`, `.wf-menu-schatten`, `.wf-menu-hinweis`, Z. 718 und Z. 834; neu eine Klasse für Symbol und zwei Zeilen (wie `.bb-wf-menue-eintrag`, mit Präfix `wf-`). Nicht anfassen: src/shared/menue.tsx, global.css, Baubetriebsplanung. Löst zugleich den Menüteil von F-0059.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/WorkflowEditor.tsx",
+          "src/bereiche/planlauf/components/workflowEditor.css"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.381Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Derselbe Editor: Das Menü ist im schmalen Fenster nicht zu lesen; der vorhandene Baustein löst es.",
+        "am": "2026-12-30T17:39:55.758Z"
+      }
     },
     {
       "id": "F-0058",
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Gleichnamige Workflows und Projektvarianten entstehen ohne Hinweis – in der Auswahl für neue Planläufe sind sie nicht zu unterscheiden",
       "ansicht": "Projekt · Reiter „Workflows“, Workflows; Auswahl „Workflow“ in „Neuer Eintrag“",
       "art": "bedienung",
@@ -3274,14 +3627,38 @@
       ],
       "erwartet": "KaPlan sagt, dass es im Projekt schon eine Variante gibt bzw. dass der Name vergeben ist; in der Auswahl unterscheiden sich zwei Workflows immer.",
       "vorschlag": "Im Editor unter dem Namen ein Hinweis, der das Speichern nicht sperrt („Eine Projektvariante „VVBau ohne Prüfstatik“ gibt es in diesem Projekt schon.“). Dazu an der Karte des übergreifenden Workflows „In diesem Projekt gibt es schon die Variante „…““ und beim Kopieren einen freien Namen vorschlagen („… (Kopie 2)“). Hilfsweise in der Auswahl bei gleichem Namen auch die Arbeitstage im Standardverlauf nennen.",
-      "bild": "agenten/.arbeit/004/bilder/qualitaet-4.jpg"
+      "bild": "agenten/.arbeit/004/bilder/qualitaet-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: zweimal „Für dieses Projekt anpassen …“ ergibt zwei Varianten „VVBau ohne Prüfstatik“ mit verschiedenen Fristen; der Editor zeigt beim zweiten Mal „Vollständig“ und keinen Hinweis. In „Neuer Eintrag“ steht zweimal wörtlich „VVBau ohne Prüfstatik (Projektvariante, 17 Schritte)“. Zweimal „Duplizieren“ ergibt zweimal „VVBau STE (Kopie)“. Ursache: pages/Workflows.tsx prüft Namen nirgends, components/workflowAuswahl.ts nennt nur Name und Schrittzahl. Dazu N-90 bestätigt, gleiche Datei und Funktion: Workflow im zweiten Fenster gelöscht, im ersten „Speichern“ – Meldung „Workflow gespeichert.“, im Bestand steht nichts, die Bearbeitung ist verloren (`updateTemplate` ändert bei fehlender Kennung nichts). Wird er im zweiten Fenster nur geändert, gewinnt der zuletzt Speichernde still; das ist überall in KaPlan so und gehört nicht hierher.",
+        "umsetzungshinweis": "Verglichen wird ohne Groß-/Kleinschreibung und Randleerzeichen, nur unter Workflows mit gleichem `projectId` (Variante und übergreifender gleichen Namens sind gewollt und gekennzeichnet), nie mit sich selbst; kleine reine Funktionen in components/workflowAuswahl.ts. 1. Editor: neue freiwillige Prop, etwa `namensHinweis?: (name: string) => string | null`; WorkflowEditor.tsx zeigt den Text unter dem Namen als `Callout ton=\"warn\" role=\"status\"` (Muster F-0010, pages/Projekte.tsx Z. 248–257), z. B. „In diesem Projekt gibt es schon eine Projektvariante „…“.“ Er sperrt nicht. 2. Karte des übergreifenden Workflows im Projekt: Gibt es schon eine gleichnamige Variante, eine Zeile „Angepasst als Projektvariante „…“ – siehe unten“. Der Knopf bleibt. 3. Freier Name beim Kopieren: „… (Kopie)“, „… (Kopie 2)“; beim zweiten „Für dieses Projekt anpassen …“ vorbelegt „… (2)“. 4. Auswahl: `workflowOptionen` ergänzt nur bei gleichem Text die Arbeitstage im Standardverlauf (`dauerImStandardverlauf` mit `tageText`; steht auch auf der Karte, daran erkennt man die angepasste), und sind auch die gleich, „geändert am TT.MM.JJJJ“ (`geaendertAm`, `formatDate`), zuletzt eine laufende Nummer. Wirkt damit auch in „Neuer Index“ und im Import. 5. N-90: in `onSpeichern` (Workflows.tsx) vor `updateTemplate` prüfen, ob `data.templates` den Workflow noch führt; wenn nicht, mit `addTemplate` als neuen anlegen (neue Kennung, `projectId` und Angaben wie bearbeitet, `herkunft: 'manuell'`) und melden: „Der Workflow wurde inzwischen gelöscht – Ihre Fassung ist als neuer Workflow gespeichert.“ Nicht anfassen: Datenmodell (kein Feld „Kopie von“), Vorwahl `zuletztVerwendeterWorkflow`, `updateTemplate` im Store, mitgelieferte Workflows.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/Workflows.tsx",
+          "src/bereiche/planlauf/components/workflowAuswahl.ts",
+          "src/bereiche/planlauf/components/WorkflowEditor.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.381Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Richtig, aber in dieser Runde kein Platz; dazu gehört die falsche Meldung „Workflow gespeichert.“ (N-90). Nach dem Editor-Paket.",
+        "am": "2026-12-30T17:39:56.178Z"
+      }
     },
     {
       "id": "F-0059",
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Workflow-Editor mit der Tastatur: Nach „Entfernen“, „Duplizieren“ und dem Schließen der Schrittdetails ist der Fokus weg; das Menü „Schritt hinzufügen“ kennt keine Pfeiltasten",
       "ansicht": "Workflow-Editor, Ablaufbild und Schrittdetails",
       "art": "bedienung",
@@ -3296,14 +3673,34 @@
       ],
       "erwartet": "Nach dem Schließen der Details geht der Fokus an die Karte zurück, nach „Entfernen“ an die nachfolgende (sonst vorige) Karte, nach „Duplizieren“ in die Bezeichnung der Kopie. Das Menü lässt sich mit den Pfeiltasten bedienen und gibt den Fokus an seinen Knopf zurück.",
       "vorschlag": "Beim Aufheben der Auswahl die zuletzt gewählte Karte fokussieren (die Karten sind in `karten` bekannt), bei „Entfernen“ die nächste aus `bildFolge`. Das Menü über `AufklappMenue` lösen (zusammen mit dem Befund zum abgeschnittenen Menü).",
-      "bild": "agenten/.arbeit/004/bilder/qualitaet-5.jpg"
+      "bild": "agenten/.arbeit/004/bilder/qualitaet-5.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 2,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt am Workflow mit 28 Karten: Nach dem Kreuz der Details, nach „Entfernen“, nach „Duplizieren“ und nach Escape im schmalen Blatt (400 px) liegt der Fokus auf `body`; Pfeiltasten im Menü tun nichts. Ursache: `setAuswahl(null)` bzw. der Wechsel auf die Kopie hängt die Schrittdetails ab, in denen der Fokus stand. In einer Kopie erprobt: Kreuz, Entfernen und Escape führen zur richtigen Karte zurück; den Fall „Duplizieren“ habe ich dort nicht gelöst.",
+        "umsetzungshinweis": "Nach F-0057, das den Menüteil erledigt. In components/WorkflowEditor.tsx: 1. Zuletzt gewählte Karte merken; wird die Auswahl leer und steht der Fokus auf `body`, die Karte fokussieren (Kennung an `KarteAnzeige`, etwa `data-schritt`, oder die vorhandene Sammlung `karten`). Nur bei leerem Fokus – ein Mausklick auf die Fläche darf ihn nicht verlegen. 2. `entfernenMitMeldung` (Z. 348): vor dem Entfernen die nächste, sonst vorige Karte aus `bildFolge` merken und danach diese fokussieren; sie wird nicht ausgewählt. Der letzte Schritt entfällt: Fokus an „Schritt hinzufügen“. 3. „Duplizieren“ (Z. 2134): Fokus in „Bezeichnung“ der Kopie, Text markiert – nach dem Muster `blockNameFokus`/`onBlockNameFokussiert` (Z. 1529–1535). Prüfen auch: Taste Entf, Rückgängig, Ansicht „Schritte und Fristen“ (dort nicht nachgestellt). Nicht anfassen: src/shared/fokus.ts, `Modal`.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/WorkflowEditor.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.381Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Mit F-0057 im selben Paket: Der Tastaturfokus bleibt nach dem Entfernen und Duplizieren im Ablaufbild.",
+        "am": "2026-12-30T17:39:55.796Z"
+      }
     },
     {
       "id": "F-0060",
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Druck des Workflows: Die Überschrift „Abweichungen“ steht allein am Fuß der Seite, ihre Schritte folgen auf der nächsten",
       "ansicht": "Workflows – „Drucken / PDF …“ mit „Tabelle der Schritte anfügen“",
       "art": "gestaltung",
@@ -3316,14 +3713,34 @@
       ],
       "erwartet": "Eine Gruppenüberschrift steht immer mit mindestens ihrem ersten Schritt auf derselben Seite.",
       "vorschlag": "In `SCHRITT_TABELLE_STIL` (domain/workflowDruck.ts) der Gruppenzeile `break-after: avoid` und `break-inside: avoid` geben (oder jede Gruppe als eigenen `tbody` mit zusammengehaltenen ersten beiden Zeilen setzen) und in der Druckausgabe von Chromium nachmessen, auch in der Anlage des Pflichtenhefts.",
-      "bild": "agenten/.arbeit/004/bilder/qualitaet-6.jpg"
+      "bild": "agenten/.arbeit/004/bilder/qualitaet-6.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 2,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Über den echten Druckweg nachgemessen (PDF aus Chromium): „VVBau mit Prüfstatik“ auf A3 endet auf Seite 2 mit der Gruppenzeile „Abweichungen“, Seite 3 beginnt ohne sie. Die übrigen fünf Kombinationen (drei Workflows, A3 und A4) sind heute in Ordnung; schon kleine Änderungen am Text verschieben den Umbruch dorthin. Mit der Regel unten steht die Zeile auf der nächsten Seite, kein Fall wird schlechter, die Seitenzahl bleibt.",
+        "umsetzungshinweis": "Eine Zeile in `SCHRITT_TABELLE_STIL` (domain/workflowDruck.ts Z. 209): `.wf-tab tr.gruppe { break-after: avoid; break-inside: avoid; }`. Erprobt, mehr braucht es nicht; `schrittTabelle` und das Diagramm nicht ändern. Die Anlage „Planläufe“ des Pflichtenhefts nutzt denselben Stil; dort habe ich nicht gemessen – einmal als PDF ansehen. Messskript: agenten/.arbeit/004/pruefer-c/g.mjs druck.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/workflowDruck.ts"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.381Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Kleinigkeit im Druck, kommt mit F-0058.",
+        "am": "2026-12-30T17:39:56.211Z"
+      }
     },
     {
       "id": "F-0061",
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "gemeldet",
+      "status": "in-arbeit",
       "titel": "Pläne in ein Verzeichnis mit abgeschlossenem Planlauf gebündelt: Das Verzeichnis hat danach zwei aktuelle Planläufe, fertige Pläne stehen wieder auf „Laufend“",
       "ansicht": "Projekt · Planliste – Dialog des Planverzeichnisses, „Pläne wieder bündeln …“",
       "art": "fehler",
@@ -3338,14 +3755,51 @@
       ],
       "erwartet": "Je Eintrag höchstens ein aktueller Planlauf; fertige Pläne bleiben abgeschlossen; ein Lauf ohne offenen Schritt gilt als abgeschlossen.",
       "vorschlag": "In planeBuendeln (store/store.tsx) bzw. laufUebernehmen (domain/engine.ts) klären: Bündeln in einen abgeschlossenen Verzeichnislauf entweder nicht anbieten und sagen, welcher Weg gilt (Plan einzeln weiterführen oder neuer Index des Verzeichnisses), oder sauber auflösen; den Status der Übernahme aus den Schritten ableiten. Ist dabei eine fachliche Entscheidung nötig (was mit den fertigen Plänen geschieht), das ausdrücklich sagen. Danach die Bedingungen buendelnNennen (components/PlanlisteAktionen.tsx) und buendelVerzeichnis (pages/projekt/Plaene.tsx) neu bewerten. Auch vorhandene Bestände bedenken, die den Zustand schon haben.",
-      "bild": null
+      "bild": "agenten/.arbeit/004/bilder/F-0061-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Beide Teile nachgestellt. (a) Verzeichnis NK-KIB-PLV-001 abgeschlossen, Nachzügler mit eigenem laufendem Lauf, am Verzeichnis „Pläne wieder bündeln …“: Danach hat das Verzeichnis zwei aktuelle Läufe (abgeschlossen + laufend), die beiden fertigen Pläne stehen wieder auf „Laufend im Verzeichnis“, das Eingang Soll des Verzeichnisses ist von 06.11. auf 01.12.2026 überschrieben. Der Terminnachweis des abgeschlossenen Laufs ist dadurch falsch: vorher Auftraggeber 4 AT, danach 26 AT und „Zeitgewinn −22 AT“, begründet mit „Eingang Soll … verschoben“. Neu laden heilt nichts. (b) Verzeichnis „Pläne einzeln“, ein fertiger Plan gebündelt: Verzeichnislauf bleibt „laufend“ ohne offenen Schritt, „13 von 13 Schritten“, 99 %. Ursache: `planeBuendeln` (store/store.tsx Z. 1254–1306) sucht am Verzeichnis nur `status === 'laufend'` und legt sonst über `laufUebernehmen` (setzt fest `laufend`) einen neuen Lauf an; `recalcRun` ändert den Status nie. Lösung (a) ist keine neue Fachregel: Die README kennt nur „läuft noch“ und „aufgeteilt“, der Knopf am Plan (`buendelVerzeichnis`) und der Hinweis in „Planverzeichnis zuordnen“ (`buendelnNennen`) schließen den abgeschlossenen Lauf schon aus. Gegen „Nachzügler geht im abgeschlossenen Lauf auf“: Seine offenen Schritte verschwänden still. Gegen „neuer Lauf löst den abgeschlossenen ab“: Fertige Pläne fielen auf „Laufend“ zurück – das ist fachlich „Neue Ausgabe …“ und dort schon richtig gelöst. In einer Kopie erprobt: Sperre und übernommener Status wirken; nach „Neue Ausgabe D“ lässt sich der Nachzügler ordentlich bündeln. Weitere Wege in denselben Zustand (am Code geprüft): Import, Sammelaktionen, neue Ausgabe und Verzeichnis löschen führen nicht hinein; nur eine Sicherung, die ihn schon enthält (`konsistenzVerstoesse` meldet ihn). Vorhandene Bestände: keine Umstellung, von Hand heilbar (geprüft): (a) Plan herauslösen, neuen Verzeichnislauf löschen – das Eingang Soll des Verzeichnisses muss man danach selbst zurückstellen; (b) letzten Schritt „Wieder öffnen“ (Korrektur) und erneut erledigen.",
+        "umsetzungshinweis": "1. domain/engine.ts, neben `ersatzlosAbgebrochenerLauf`: kleine reine Funktion, z. B. `abgeschlossenerVerzeichnislauf(documentId, runs)` – der aktuelle (`istAktuellerLauf`) Lauf mit Status `abgeschlossen`, wenn keiner läuft; sonst undefined. Sie ist die einzige Stelle für diese Frage. 2. store/store.tsx `planeBuendeln`: gibt es keinen laufenden, aber diesen Lauf, unverändert zurück (`{ daten: d, ergebnis: null }`). Beim neuen Verzeichnislauf `status: quelle.status` setzen (Vorbild: `eintraegeLoeschen` in domain/bestand.ts, `{ ...angepasst.lauf, status: quelle.status }`). `laufUebernehmen` selbst nicht ändern. 3. components/BuendelnDialog.tsx: Sobald ein angekreuzter Plan läuft, stehen unter „Stand des Verzeichnislaufs übernehmen von“ nur laufende Läufe zur Wahl (auch in `quelleWirksam`) – sonst gälte mit Schritt 2 ein unfertiger Plan als fertig. Sind alle angekreuzten fertig, sagt der Hinweis oben, dass das Verzeichnis abgeschlossen ist. 4. „Pläne wieder bündeln …“ in pages/projekt/Plaene.tsx (Z. 1734) und in PlanlaufDetail.tsx (Karte „Pläne dieses Verzeichnisses“, `buendelbar > 0`) bei diesem Lauf nicht zeigen, stattdessen ein Satz: „Der Planlauf des Verzeichnisses ist abgeschlossen – Pläne mit eigenem Lauf laufen einzeln weiter. Soll die ganze Lieferung noch einmal durchlaufen: „Neue Ausgabe …“.“ In Plaene.tsx ersetzt er den Feldhinweis „Es bestehen bereits Planläufe. …“, der hier nicht stimmt. 5. Danach neu bewertet: `buendelnNennen` (PlanlisteAktionen.tsx Z. 495–501) und `buendelVerzeichnis` (Plaene.tsx Z. 1224–1234) bleiben inhaltlich richtig; `buendelnNennen` fragt künftig die neue Funktion, sein Kommentar („legte daneben einen zweiten … an“) ist zu berichtigen. 6. README, Abschnitt „Planverzeichnisse: gebündelt oder Pläne einzeln“ (Z. 826–833), und docs/INVENTAR.md nachziehen. Ausdrücklich nicht anfassen: recalcRun, neuerIndexStarten, abgleich.ts, DATEN_VERSION/migriere, „Bündeln …“ in PlanlaufListe.tsx (nur bei „Pläne einzeln“), F-0009. Prüfen: ersatzlos abgebrochener Verzeichnislauf (Bündeln bleibt möglich), fertige und laufende Pläne gemischt, abgelöste Ausgabe.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/store/store.tsx",
+          "src/bereiche/planlauf/domain/engine.ts",
+          "src/bereiche/planlauf/components/BuendelnDialog.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.381Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Datenfehler: Zwei aktuelle Planläufe an einem Verzeichnis verfälschen Status, Fristen und Terminnachweis – das Bündeln in einen abgeschlossenen Verzeichnislauf wird gesperrt und auf „Neue Ausgabe …“ verwiesen.",
+        "am": "2026-12-30T17:39:55.416Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0061",
+        "iteration": 4,
+        "begonnenAm": "2026-12-30T17:40:11.118Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0062"
+        ]
+      }
     },
     {
       "id": "F-0062",
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "gemeldet",
+      "status": "in-arbeit",
       "titel": "Dialog des Planverzeichnisses: „Pläne wieder bündeln …“ verwirft ungespeicherte Änderungen ohne Meldung",
       "ansicht": "Projekt · Planliste – „Eintrag bearbeiten“ an Plan und Planverzeichnis",
       "art": "fehler",
@@ -3358,14 +3812,38 @@
       ],
       "erwartet": "Eingaben gehen nicht ohne Hinweis verloren.",
       "vorschlag": "Den Dialog wie bei „Im Verzeichnis bündeln …“ offen lassen oder bei ungespeicherten Änderungen nachfragen; für alle vier Knöpfe gleich.",
-      "bild": null
+      "bild": "agenten/.arbeit/004/bilder/F-0062-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Titel und Bemerkung geändert, dann jeden Knopf gedrückt. Die Änderung ist ohne Rückfrage weg bei: „Pläne wieder bündeln …“ und „Alle Pläne einzeln weiterführen …“ (Verzeichnis), „Aus dem Verzeichnislauf herauslösen …“ (Plan), „Planlauf öffnen“ (Verzeichnis, mitlaufender Plan, Plan mit eigenem Lauf). Zusätzlich gefunden: „Planlauf abbrechen …“ → „Neue Ausgabe“/„Neuer Index“ verliert sie ebenso. In allen Fällen außer „Planlauf öffnen“ steht dabei eine Erfolgsmeldung. Richtig verhalten sich „Neuer Index …“/„Neue Ausgabe …“ (nehmen die Änderungen mit) und „Im Verzeichnis bündeln …“ am Plan (Dialog bleibt offen, F-0009). Ursache: `schliessen()` in den Handlern von `PlanDialog` (Plaene.tsx, u. a. Z. 1243, 1871, 1879, 1909, 1922); `AbbruchDialog` ruft `formular.starten(grund)` ohne `eintrag`. In einer Kopie erprobt: Mit der Lösung unten bleibt der Titel in allen Fällen stehen, und späteres „Speichern“ schreibt keinen veralteten Modus zurück.",
+        "umsetzungshinweis": "Eine Regel für den ganzen Dialog: Nachträge am Planlauf lassen ihn offen (wie F-0009), was wegführt, fragt bei Ungespeichertem. Nur `PlanDialog` in pages/projekt/Plaene.tsx: 1. Bündeln am Verzeichnis (`onGebuendelt`), Aufteilen und Herauslösen: `schliessen()` und beim Herauslösen `oeffneLauf(runId)` streichen; Kurzmeldung bleibt, der Lauf ist über „Planlauf öffnen“ erreichbar. 2. Zwingend dazu: Der Nachtrag ändert `planlaufModus` und `eingangSoll` des Eintrags, das Formular hält aber den Stand vom Öffnen und schriebe ihn beim „Speichern“ zurück. Deshalb das Formular nachziehen: Anfangswerte über eine Funktion `formAus(doc)`; ändert sich `doc`, übernehmen alle Felder, die noch dem alten Stand gleichen, den neuen, geänderte bleiben. 3. „Planlauf öffnen“ (`oeffnenKnopf`), die Liste der Indexstände (`IndexStaende.oeffneLauf`, Z. ~1798): Weicht `form` von `formAus(doc)` ab, erst `ConfirmDialog` „Änderungen verwerfen?“ mit „Verwerfen“/„Weiter bearbeiten“ (Wortlaut wie im Workflow-Editor), sonst wie heute. 4. AbbruchDialog.tsx: optionale Prop `eintrag` (und `vorschlag`), weitergereicht an `useNeuerIndexFormular`/`formular.starten(grund, eintrag)` – beide kennen das schon; der Eintragsdialog gibt dieselben Werte wie in `neuenIndexOeffnen` mit. Ersatzloser Abbruch bleibt unverändert (Dialog bleibt schon offen). Erprobter Stand: agenten/.arbeit/004/pruefer-c/probe.patch (Muster, nicht übernehmen wie es ist). Nicht anfassen: „Abbrechen“/Kreuz des Dialogs, „Löschen“, „Neuer Index …“, src/shared/ui.tsx, die Nachträge im Planlauf (PlanlaufDetail) und in der Planlaufliste. README (Eintragsdialog, Z. 826–833) nachziehen. Nach F-0061, gleiche Stellen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/components/AbbruchDialog.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.381Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Gehört zum selben Dialog: Eingaben gehen über mehrere Knöpfe still verloren, obwohl der Dialog seit F-0017 vor genau diesem Verlust schützen soll.",
+        "am": "2026-12-30T17:39:55.449Z"
+      },
+      "mitPaket": "F-0061"
     },
     {
       "id": "F-0063",
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Excel-Importe: Ein Deckblatt oder Kopfblock wird für die Kopfzeile gehalten, und „Spalten zuordnen“ sagt nicht, dass die Zeile nur vermutet ist",
       "ansicht": "Projekt · Import der Planliste und der Funktionen – Vorschau, Dialog „Spalten zuordnen“",
       "art": "fehler",
@@ -3379,14 +3857,40 @@
       ],
       "erwartet": "Die Vorschau sagt, welche Zeile sie als Überschriften liest, und kennzeichnet eine Vermutung auch im Dialog.",
       "vorschlag": "Kleinste Abhilfe laut Gutachten F-0026 (agenten/.arbeit/002/gutachten-F-0026.json, 3b): Eigenschaft aus tabelle.vermutet an den Dialog, Satz „KaPlan hat diese Zeile nur vermutet.“ vor den vorhandenen Hinweis. Für (1) prüfen, ob sich eine Beschriftung mit Doppelpunkt bzw. eine zweispaltige Zeile vor einer breiteren Kopfzeile sicher ausschließen lässt, ohne Listen anders zu lesen, die heute richtig gelesen werden.",
-      "bild": null
+      "bild": "agenten/.arbeit/004/bilder/F-0063-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 3,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Beide Teile bestätigt, mit zwei Berichtigungen. Teil 1: g08 („Bezeichnung: … Datum: … Index: …“ über der Planliste) wird aus Zeile 2 gelesen, vier Zeilen Unsinn, „2 Einträge übernehmen“ ist frei; g09 („Name: … Firma: …“) ebenso bei den Funktionen, „4 Zeilen übernehmen“ frei, Personen „Gewerk Vorname“; h01 (Deckblatt „Bezeichnung | …“ auf Blatt 1, Liste auf Blatt 2) legt Pläne „Aufgestellt“ und „Stand“ an. NICHT bestätigt ist die Variante „Deckblatt über der Tabelle auf demselben Blatt“ ohne Doppelpunkte: Dort findet KaPlan die echte Kopfzeile. Teil 2: Bei g11 und g21 sperrt der Import richtig und meldet „nicht sicher erkannt“; „Spalten zuordnen“ zeigt dazu nichts Besonderes, zwei Klicks später sind „4 Einträge übernehmen“ frei mit Plänen „Pos.“, „1“, „2“, „3“. Der Hinweis am Feld sagt allerdings IMMER „in der KaPlan die Überschriften vermutet“, auch bei sicher erkannter Zeile – das Wort warnt deshalb niemanden. Ursachen: Teil 1 `kopfzeileErkennen` (src/shared/xlsxLesen.ts Z. 398) nimmt die erste Zeile mit zwei erkannten Spalten samt Pflichtfeld bzw. Zeile 1 mit einem Pflichtfeld; der Ausschluss `kopfblock` gilt nur beim Vermuten. Teil 2: SpaltenZuordnen.tsx kennt `tabelle.vermutet` nicht. Teil 1 IST sicher lösbar: Zwei enge Regeln gegen 138 Prüfdateien × beide Importe gerechnet (pruefer-b/09-kopfregel.mjs): 271 Ergebnisse unverändert, 5 anders – alle fünf sind heute falsch gelesene Kopfblöcke bzw. Deckblätter und danach richtig. Eingestuft als schwer wegen Teil 1 (gemeinsam genutzte Datei); Teil 2 allein ist leicht.",
+        "umsetzungshinweis": "In zwei Schritten, getrennt festhalten.\nTEIL 2 (leicht, mit in das Import-Paket): freiwillige Eigenschaft `vermutet` an `SpaltenZuordnen`, in beiden Importen `vermutet={tabelle.vermutet}`. Solange `vermutet` gilt und die gefundene Zeile gewählt ist (`kopfIndex === gefunden`), oranger Callout auch bei zugeordnetem Pflichtfeld: „KaPlan hat diese Zeile nur vermutet. Stehen unter „Spalte der Datei“ nicht Ihre Spaltenüberschriften? Dann wählen Sie …“ (vorhandener Satz). Wählt man eine andere Zeile, verschwindet er. Den Hinweis am Feld für erkannte Zeilen auf „in der KaPlan die Überschriften erkannt hat“ ändern. „Zuordnung übernehmen“ nicht sperren – das ist die Bestätigung.\nTEIL 1 (schwer, eigenes kleines Paket danach, mit Gutachter):\nRegel A, Kopfblock, in `kopfzeileErkennen`: Ist die gefundene Zeile ein Kopfblock (manche, nicht alle gefüllten Zellen enden auf „:“ – das vorhandene Prädikat `kopfblock` aus `kopfzeileVermuten` herausziehen), dann die erste spätere Zeile der ersten 15 nehmen, die kein Kopfblock ist, ein Pflichtfeld nennt und STRIKT MEHR Spalten erkennt; gibt es keine, bleibt es bei der bisherigen. So bleibt eine Kopfzeile, die nur teils mit Doppelpunkt geschrieben ist, die Kopfzeile. Wirkt nur mit `pflicht`, also nur auf die beiden Importe des Planlaufmanagements.\nRegel B, Deckblatt auf eigenem Blatt, in `blattVorwahl` (domain/importTabelle.ts, nicht in src/shared/): Erkennt das vorgewählte Blatt nur EINE Spalte und hat seine Kopfzeile höchstens zwei gefüllte Zellen, dann das erste spätere Blatt mit mindestens zwei erkannten Spalten samt Pflichtfeld. Das Feld „Tabellenblatt“ lässt weiter jedes wählen.\nNachweis für „wird genauso gelesen“: heutige Fassungen von xlsxLesen.ts und importTabelle.ts vorher außerhalb des Repos sichern, dann agenten/.arbeit/002/gutachter-F-0026/13-dateien-alt-neu-runde2.mjs und 12-regel-fuzz-runde2.mjs mit „alt = heute“; jede Abweichung einzeln begründen. Pflichtfälle, die gleich bleiben: Kopfzeile teils bzw. ganz mit Doppelpunkt (g16), nur ein erkanntes Feld in Zeile 1 (g01), Liste „Titel | Änd.“ mit zweitem Blatt einer anderen Liste, zweizeilige Köpfe (g06a–d), Kopfzeile in Zeile 14/15/16 (g03), CSV mit Kopfblock (g18, h07), gemerkte Zuordnung von Hand auf einer Zeile mit Doppelpunkten.\nBleibt offen (selten, nicht jagen): ein Kopfblock mit mehr erkannten Beschriftungen als die Liste Spalten. Nicht anfassen: `spaltenZuordnen`, `kopfzeileFinden` ohne `pflicht`, `tabelleLesen` (Baubetriebsplanung und Projektsteuerung).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/SpaltenZuordnen.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/shared/xlsxLesen.ts (nur Teil 1, Regel A)",
+          "src/bereiche/planlauf/domain/importTabelle.ts (nur Teil 1, Regel B)",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.380Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "In dieser Runde nur der leichte Teil: „Spalten zuordnen“ sagt, dass die Kopfzeile vermutet ist. Die Erkennung selbst (Deckblatt, Kopfblock) greift in einen Baustein aller Bereiche und kommt als eigenes Paket.",
+        "am": "2026-12-30T17:39:55.660Z"
+      }
     },
     {
       "id": "F-0064",
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Vorlagen: Am Feld „Anlass“ steht nicht, dass „Erinnern …“ nur noch Vorlagen mit Anlass Erinnerung und Mahnung anbietet",
       "ansicht": "Einstellungen · Vorlagen – „Vorlage bearbeiten“; Dialog „Erinnern“ mehrerer Schritte",
       "art": "verstaendlichkeit",
@@ -3399,14 +3903,35 @@
       ],
       "erwartet": "Am Feld „Anlass“ steht, wo die Vorlage angeboten wird.",
       "vorschlag": "Halbsatz am vorhandenen Hinweis des Felds „Anlass“ (pages/Vorlagen.tsx).",
-      "bild": null
+      "bild": "agenten/.arbeit/004/bilder/F-0064-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 2,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: neue Vorlage „Meine Erinnerung freundlich“ mit Anlass „Allgemein“ angelegt, in „Fristen & Erinnerungen“ zwei Schritte gewählt, „Erinnern …“: Angeboten werden nur die vier Vorlagen mit Anlass Erinnerung bzw. Mahnung, die eigene fehlt, und nirgends steht warum. Am Feld „Anlass“ steht nur „Bestimmt, welche Vorlage automatisch vorgeschlagen wird.“ Das ist gewollt (F-0002, Kommentar in SammelErinnern.tsx Z. 186–192) und wird nicht zurückgenommen. Die Vorgabe für eine neue Vorlage ist schon „Erinnerung“, es trifft also nur, wer den Anlass umstellt – daher Nutzen 2.",
+        "umsetzungshinweis": "Eine Stelle: pages/Vorlagen.tsx Z. 427, Hinweis am Feld „Anlass“: „Bestimmt, welche Vorlage automatisch vorgeschlagen wird. „Erinnern …“ für mehrere Schritte bietet nur Vorlagen mit Anlass „Erinnerung“ und „Mahnung“ an.“ Die E-Mail zu einem einzelnen Schritt bietet weiter alle an – das „für mehrere Schritte“ muss deshalb stehen bleiben. Am Hinweis im Sammeldialog nichts ergänzen (er ist schon zwei Sätze lang). Auf 400 px ansehen: Das Feld ist halb breit. Text in docs/INVENTAR.md nachziehen, falls er dort zitiert ist; README Z. 1952 beschreibt es schon.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/Vorlagen.tsx",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.380Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Kleiner Satz am Feld „Anlass“; kommt mit F-0052 und F-0054.",
+        "am": "2026-12-30T17:39:56.144Z"
+      }
     },
     {
       "id": "F-0065",
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Zwei Kleinigkeiten in den Ausgaben: PDF-Export schlägt den Fenstertitel als Dateinamen vor, Terminnachweis nennt ein Datum als „(2026-12-30)“",
       "ansicht": "Export der Planläufe als PDF; Terminnachweis eines abgebrochenen Planlaufs",
       "art": "fehler",
@@ -3418,14 +3943,38 @@
       ],
       "erwartet": "(a) Der von KaPlan vorgesehene Dateiname. (b) Datum als TT.MM.JJJJ.",
       "vorschlag": "(a) druckeHtml mit titelAlsDateiname an den Aufrufen des Exports (alle Umfänge mit PDF nachsehen, auch Terminnachweis und Workflow-Druck). (b) formatDate aus src/shared/dates.ts; das übrige domain/nachweis.ts nach rohen ISO-Daten durchsehen.",
-      "bild": null
+      "bild": "agenten/.arbeit/004/bilder/F-0065-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Beide bestätigt. (a) Titel des Fensters im Augenblick des Druckens gemessen: Kurzfassung, Langfassung und Chronik „2026-014 Ausbaustrecke Nordkreuz – KaPlan“ statt „Planlauf-Kurzfassung-2026-014-…-2026-12-30“; auch der Terminrechner („Terminrechner – KaPlan“ statt „Terminrechner – VVBau ohne Prüfstatik“). Terminnachweis nachgemessen richtig; Pflichtenheft, Prüfbericht und Workflow-Druck setzen die Option im Code. (b) Terminnachweis eines ersatzlos abgebrochenen und eines durch neue Ausgabe beendeten Laufs: „abgebrochen (2026-12-30)“ – in Karte, PDF und als Warnung. Weitere rohe ISO-Daten in Texten von domain/nachweis.ts gibt es nicht (alle Warnungen und Postentexte durchgesehen).",
+        "umsetzungshinweis": "(a) `{ titelAlsDateiname: true }` als viertes Argument an `druckeHtml` in pages/projekt/ExportDialog.tsx (Z. 159 Chronik, Z. 167 Kurz- und Langfassung) und pages/Terminrechner.tsx (Z. 118). Der Titel wird danach von selbst zurückgestellt – kurz prüfen, dass der Fenstertitel nach Abbruch des Drucks wieder stimmt. (b) domain/nachweis.ts Z. 1114: `formatDate(run.abbruchDatum)` aus src/shared/dates.ts (Import ergänzen). Teil (b) am besten mit F-0044 erledigen, das dieselbe Zeile berührt. NICHT anfassen: src/shared/print.ts und den Druck der Projektsteuerung (domain/druck.ts Z. 370 setzt die Option auch nicht – anderer Bereich, außerhalb des Auftrags).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/ExportDialog.tsx",
+          "src/bereiche/planlauf/pages/Terminrechner.tsx",
+          "src/bereiche/planlauf/domain/nachweis.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.380Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Zwei kleine Berichtigungen in den Ausgaben, eine davon in derselben Zeile wie F-0044.",
+        "am": "2026-12-30T17:39:55.520Z"
+      }
     },
     {
       "id": "F-0066",
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Datumsfelder am Schritt: Ein Eingang in der Zukunft lässt sich speichern, und bei geleertem Ist sagt der gesperrte Knopf nicht, was fehlt",
       "ansicht": "Planlauf – „Schritt anpassen“; Reiter „Planläufe“ – „Schritte erledigen …“",
       "art": "fehler",
@@ -3437,7 +3986,30 @@
       ],
       "erwartet": "(a) Hinweis oder Sperre wie beim Ist. (b) Ein Satz am Feld bzw. am Knopf.",
       "vorschlag": "(a) Prüfen, ob es einen Fall gibt, in dem ein künftiger Eingang gewollt ist (Fristenrechnung ab dem tatsächlichen Eingang); wenn nicht, dieselbe Regel wie beim Ist. (b) Hinweis wie bei „Das Ist-Datum liegt in der Zukunft.“.",
-      "bild": null
+      "bild": "agenten/.arbeit/004/bilder/F-0066-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Beide bestätigt. (a) NK-KIB-EÜ-003, „PLM an BVB zur Freigabe“ (Soll 28.12., überfällig): Eingang 01.03.2027 wird mit „Schritt angepasst.“ gespeichert; der Schritt steht danach „Im Plan“ mit Soll 02.03.2027, der Terminnachweis zählt 44 AT Übergabelücke zulasten PLM, und nach dem Erledigen heute erbt der nächste Schritt den Eingang 01.03.2027. Dasselbe lässt „Wieder öffnen“ zu („Eingang des neuen Durchlaufs“, ohne Obergrenze: BVB-Freigabe mit Eingang 01.03.2027 geöffnet). Einen berechtigten Fall, ihn einzutragen, gibt es nicht: Das Feld heißt „Tatsächlicher Eingang“, für einen verabredeten Termin gibt es das Soll von Hand. Aber: Ein künftiger Eingang entsteht im Programm selbst – Start 11.01.2027, Lieferung schon am 30.12.2026: erster und zweiter Schritt tragen dann Eingang 11.01.2027. Eine Sperre darf deshalb nur einen geänderten Eingang treffen, sonst ließe sich an solchen Schritten nichts mehr speichern. (b) Ohne Ist-Datum ist „2 Schritte erledigen“ gesperrt, kein Text, kein Tooltip; bei künftigem Datum steht dagegen ein Satz.",
+        "umsetzungshinweis": "(a) pages/projekt/PlanlaufDetail.tsx, „Schritt anpassen“: am Feld `max={today()}`, Hinweis „Tatsächlicher Eingang – höchstens heute; ab hier zählt die Frist.“ und in der Prüfung beim Speichern neben der des Ist (Z. 2210 ff.): nur wenn `eingangAenderbar`, `form.eingangIst !== step.eingangIst` und `form.eingangIst > today()` → Kurzmeldung „Der Eingang darf nicht in der Zukunft liegen.“, nichts speichern. `max` nicht setzen, wenn der gespeicherte Eingang selbst nach heute liegt. Ebenso `WiederOeffnenDialog` (Z. 1454 ff., Feld „Eingang des neuen Durchlaufs“): `max` und dieselbe Meldung. Das Nachziehen der Nachfolger (`neuerEingangFuer`) bleibt frei. (b) components/SammelErledigen.tsx neben der Zeile zu `istKuenftig`: `!istGueltig` → „Bitte das Ist-Datum angeben.“ (Wortlaut wie in `ErledigenDialog`, Klasse `pll-fehlt`). NICHT anfassen: domain/engine.ts, domain/abschluss.ts, vorhandene künftige Eingänge im Bestand, das Feld „Eingang Soll“ (darf in der Zukunft liegen).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-30T17:39:55.380Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Richtig, aber in dieser Runde kein Platz. Kommt mit F-0048 als leichtes Paket.",
+        "am": "2026-12-30T17:39:56.001Z"
+      }
     }
   ]
 }
