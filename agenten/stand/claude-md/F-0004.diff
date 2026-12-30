@@ -1,0 +1,20 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index c04fc22..8773adb 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -935,2 +935,2 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+-    für Schritte eines Projekts** (sonst gesperrt mit sichtbarem Hinweis „Erinnern geht nur für
++    für Schritte eines Projekts** (sonst gesperrt mit sichtbarem Hinweis „Erinnern und Erledigen gehen nur für
+     Schritte eines Projekts – bitte nach Projekt filtern.“; ebenso, wenn alle gewählten Schritte
+@@ -940,3 +940,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     keine Projektnummer, `{{projekte}}` das eine Projekt. Projektübergreifende E-Mails nicht
+-    wieder einführen, ohne dass es verlangt wird. „Soll vorgeben …“ setzt für die Auswahl ein Soll
++    wieder einführen, ohne dass es verlangt wird. „Schritte erledigen …“ dort ist `SammelErledigen`
++    (`components/SammelErledigen.tsx`, der Dialog des Reiters „Planläufe“) mit `schritte`: Er führt
++    nur die gewählten Schritte – was im selben Lauf parallel ansteht, aber nicht gewählt ist, steht
++    nicht zur Wahl und bleibt offen (der Kopf des Laufs nennt es) –, erledigt wird wie dort über
++    `schritteAbschliessen`. Es geht wie „Erinnern …“ nur für Schritte eines Projekts, mit demselben
++    Hinweis – auf das Erledigen kann „E-Mail senden“ folgen. Wurde etwas vermerkt (`onErledigt`),
++    hebt die Liste ihre Auswahl auf; der Fokus bleibt über `fokusInListeHalten` in der Karte.
++    „Soll vorgeben …“ setzt für die Auswahl ein Soll
+     von Hand (`SollVorgebenDialog`, Store `schritteSollVorgeben`, `sollVorgeben` in

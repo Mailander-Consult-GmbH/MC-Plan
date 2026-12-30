@@ -203,7 +203,7 @@
       "iteration": 1,
       "tester": "fach",
       "gemeldetAm": "2026-12-29T22:35:30.649Z",
-      "status": "geprueft",
+      "status": "uebernommen",
       "titel": "Gewählte Schritte lassen sich in der Fristenliste nicht gemeinsam erledigen",
       "ansicht": "Fristen & Erinnerungen – Aktionsleiste der Auswahl",
       "art": "funktion",
@@ -241,7 +241,57 @@
         "was": "umsetzen",
         "grund": "Spart bei Routine viele Klicks; der vorhandene Dialog „Schritte erledigen“ wird wiederverwendet.",
         "am": "2026-12-29T22:58:02.939Z"
-      }
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0004",
+        "iteration": 1,
+        "begonnenAm": "2026-12-30T01:22:04.290Z",
+        "nachbesserungen": 0,
+        "zusammen": [],
+        "zusammenfassung": "In „Fristen & Erinnerungen“ lassen sich gewählte Schritte jetzt gemeinsam erledigen: Die Aktionsleiste der Auswahl bietet „Schritte erledigen …“ und öffnet den bekannten Dialog aus dem Reiter „Planläufe“ – ein Ist-Datum für alle, eine Antwort für gleiche Schritte (etwa sechsmal „Formale Prüfung“), Vorschau, danach das Ergebnis und auf Wunsch „E-Mail senden“. Erledigt werden genau die gewählten Schritte; was im selben Planlauf parallel ansteht, aber nicht gewählt ist, bleibt offen. Wie „Erinnern …“ geht es nur für Schritte eines Projekts – sonst sind beide Knöpfe gesperrt, mit einem Hinweis –, und nach dem Erledigen ist die Auswahl aufgehoben.",
+        "commits": [
+          "413a895",
+          "30aba4a"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/pages/Fristen.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Geprüft: typecheck und build laufen durch; im Browser (Chromium, Demodaten, zum Teil vervielfältigt bzw. mit zweitem Projekt) – Skripte t01–t08 mit Ausgaben und Bilder in agenten/.arbeit/001/prog-F-0004/, Vorher-Bild bilder/F-0004-vorher.jpg. Im Einzelnen: sechs gleiche Entscheidungen mit einer Antwort für die Gruppe (Ja/Nein, Bestand danach geprüft), gemischte Auswahl mit mehreren Gruppen, Freigabe- und Prüfbericht-Nr. („… fehlt – wird ausgelassen“; mit Nummer erledigt, Feld Freigabedatum da), parallele Zweige (2 von 4 gewählt: nur diese erledigt, die anderen bleiben „laufend“), Ist vor dem Eingang (gesperrt bis zum Kästchen, danach mit dem frühen Ist gespeichert), „Übersprungen“, Vorschau „führt zurück zu …“ und „schließt den Planlauf ab“ (ein Lauf bis zum Abschluss getrieben), Folgedialog „E-Mail senden“ (öffnet, zurück zum Ergebnis), zwei Projekte (beide Knöpfe gesperrt, ein Hinweis, aria-describedby; nach Projekt gefiltert frei; das zweite Projekt blieb unberührt), gemerkte Auswahl (Planlauf öffnen und zurück: Auswahl steht und lässt sich erledigen; nach dem Erledigen und erneuter Rückkehr leer), Fokus mit der Tastatur, die vier Darstellungen (hell, dunkel, 400 px, eingeklappt: kein Querrollen in Seite, Karte, Leiste und Dialog; bei 400 px bricht die Leiste in drei Zeilen um), keine Fehler in der Konsole. Der Reiter „Planläufe“ bietet „Schritte erledigen …“ unverändert als Hauptknopf, der Dialog führt dort weiter alle anstehenden Schritte der gewählten Läufe, die Auswahl bleibt dort wie bisher stehen. Jeder neu in docs/INVENTAR.md zitierte Text steht wörtlich im Code (p01-zitate.py). Nicht geprüft: Safari und Firefox; Baubetriebsplanung und Projektsteuerung (src/shared/ und src/gemeinsam/ sind unverändert); „E-Mail senden“ nur geöffnet, keine E-Mail daraus vorbereitet (Dialog unverändert); zwei Fenster zugleich. Was dem Gutachter auffallen sollte: (1) Die Planliste bot „Schritte erledigen …“ nie an (nur der Reiter „Planläufe“) – im Auftrag stand „Reiter Planläufe und Planliste“; Plaene.tsx ist unverändert. (2) Der Hinweis bei mehreren Projekten heißt jetzt für beide gesperrten Knöpfe „Erinnern und Erledigen gehen nur für Schritte eines Projekts – bitte nach Projekt filtern.“ (vorher „Erinnern geht nur …“) – ein Satz statt zweier fast gleicher; CLAUDE.md zitiert den alten Wortlaut, der Vorschlag dazu liegt bei. „Soll vorgeben …“ bleibt über Projekte hinweg frei. (3) Knopf als „btn btn-sm btn-outline“ wie „Soll vorgeben …“, zwischen „Erinnern …“ (weiter der eine Hauptknopf) und „Soll vorgeben …“. (4) Die Auswahl wird aufgehoben, sobald mindestens ein Schritt vermerkt wurde (neue freiwillige Rückmeldung onErledigt am Dialog) – auch wenn einzelne im Dialog abgewählt oder ausgelassen wurden; wurde alles ausgelassen (etwa ohne Nachweis-Nr.), bleibt sie stehen, und der Fokus geht an den Knopf zurück. (5) Fokus: Mit der Auswahl verschwindet die Leiste samt Knopf; über fokusInListeHalten (unverändert, src/shared/fokus.ts) geht der Fokus nach dem Schließen an „Alle angezeigten Schritte auswählen“, gestapelt (Tabellenkopf ausgeblendet) an das Kästchen der ersten Zeile, in der leeren Liste an die Überschrift der Karte. Schließt man das Ergebnis mit einem Mausklick neben den Dialog, bleibt der Fokus auf body – so verhält sich der Helfer auch beim einzelnen Haken. (6) Über den Hinweis des Prüfers hinaus: Der Kopf eines Laufs im Dialog sagt, wenn dort weitere Schritte parallel anstehen, die nicht gewählt sind („1 von 4 parallelen Schritten gewählt“) – sonst stünde dort „2 Schritte parallel“, obwohl vier anstehen. (7) Beim Umbau der Unterzeile berichtigt: Im Reiter „Planläufe“ hieß sie bei genau einem Schritt „1 Planlauf · 1 anstehende Schritt“, jetzt „… 1 anstehender Schritt“ – die einzige sichtbare Änderung ohne `schritte`. (8) „Versandmail …“ für die Auswahl ist wie vorgegeben nicht enthalten. (9) CLAUDE.md ist unverändert; der Vorschlag (neuer Wortlaut des Hinweises, Beschreibung von „Schritte erledigen …“ in der Fristenliste, keine Verbote) liegt als anwendbarer Diff in agenten/.arbeit/001/claude-md-F-0004.diff. Er berührt denselben Absatz wie die Vorschläge zu F-0014 und F-0003: Er lässt sich auf die heutige CLAUDE.md und nach F-0014, F-0003, F-0008 anwenden (geprüft mit git apply) – wird er zuerst angewendet, passen F-0014 und F-0003 nicht mehr; also als letzten anwenden. Nebenbefunde (nicht angefasst): Nach „Soll vorgeben …“ → „Übernehmen“ mit der Tastatur fällt der Fokus auf body (die Leiste verschwindet; nachgestellt in n01-soll-fokus.mjs). In der gestapelten Ansicht (bis 640 px) gibt es kein „Alle angezeigten Schritte auswählen“ (Tabellenkopf ausgeblendet) – wer dort mehrere Schritte will, wählt sie einzeln.",
+        "geliefertAm": "2026-12-30T01:39:15.379Z",
+        "zusammengefuehrt": "4b03335",
+        "claudeMd": "agenten/stand/claude-md/F-0004.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer in „Fristen & Erinnerungen“ mehrere Schritte ankreuzt, erledigt sie jetzt dort in einem Zug: „Schritte erledigen …“ öffnet den bekannten Dialog aus dem Reiter „Planläufe“ mit genau den gewählten Schritten – sechs gleiche formale Prüfungen kosten drei Klicks statt achtzehn. Ich habe den Bestand vor und nach dem Erledigen verglichen: Es ändert sich nur, was gewählt war (parallel anstehende, nicht gewählte Schritte desselben Planlaufs bleiben offen, das zweite Projekt bleibt unberührt), und das Ergebnis ist bis auf die Zeitstempel dasselbe wie über die einzelnen Haken – bei Ja/Nein, Freigabe-Nr. mit Freigabedatum, Rücksprung mit Historie und Änderungsprotokoll. Der Reiter „Planläufe“ verhält sich gegenüber dem Stand vorher unverändert (gegen einen Build des Arbeitszweigs verglichen), alle vier Darstellungen sind sauber. Gestört hat mich nur eine Schwäche, die der Dialog schon vorher hatte und die jetzt an einer zweiten Stelle erreichbar ist: Ein von Hand eingetipptes Ist-Datum in der Zukunft wird nur gewarnt, nicht gesperrt (der einzelne Haken weist es ab) – das gehört als eigener Befund behoben, nicht in dieses Paket.",
+        "kriterien": {
+          "nutzen": 1.7,
+          "umsetzung": 1.7,
+          "bedienung": 2,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-30T01:55:50.929Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0004-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0004-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-30T01:56:15.636Z"
     },
     {
       "id": "F-0005",

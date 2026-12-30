@@ -2,10 +2,7 @@
   "status": "aktiv",
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
-  "laufend": {
-    "nr": 1,
-    "seit": "2026-12-29T22:14:33.398Z"
-  },
+  "laufend": null,
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
   "iterationen": [
@@ -13,14 +10,20 @@
       "nr": 1,
       "art": "test",
       "beginn": "2026-12-29T22:14:33.398Z",
-      "ende": null,
+      "ende": "2026-12-30T01:56:23.878Z",
       "schwerpunkte": {
         "fach": "fristen",
         "einstieg": "projekte+planliste",
         "qualitaet": "querschnitt"
       },
-      "zahlen": null,
-      "notiz": "",
+      "zahlen": {
+        "gemeldet": 18,
+        "bestaetigt": 18,
+        "uebernommen": 8,
+        "verworfen": 0,
+        "zurueckgestellt": 10
+      },
+      "notiz": "Erste Runde: 18 Befunde in vier Gebieten (Fristen, Projekte, Planliste, Querschnitt). Fünf Pakete umgesetzt und alle vom Gutachter als gut bewertet (Noten 1,8 · 1,8 · 1,8 · 2,1 · 1,8); damit acht Befunde erledigt. Zehn Befunde zurückgestellt – F-0002 folgt als schweres Paket in Runde 2.",
       "stoerungen": [],
       "eindruecke": {
         "fach": "Die Fristenliste trägt die Morgenrunde gut: Zähler, Ampel und die Arbeitstage stimmen (ich habe über Weihnachten, Neujahr und Dreikönig nachgerechnet), der Haken fragt sauber nach Antwort und Tag, und die Soll-Termine der Folgeschritte passen. Mühsam wird es, sobald ich sie wie im Alltag benutze – mit Filter abarbeiten, in den Planlauf schauen, zurück, mehrere Schritte auf einmal: Dann verliere ich ständig meine Einstellungen, klicke jeden Schritt einzeln ab und muss die Sammel-E-Mail an Säumige in Outlook umschreiben. „Soll vorgeben …“ traue ich im Moment nicht, weil es jeden Termin schluckt und nichts zurückzunehmen ist.",
