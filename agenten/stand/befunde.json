@@ -1104,7 +1104,7 @@
       "iteration": 2,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T04:21:34.970Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Schritt einfügen“ nach einer Entscheidung: Der neue Schritt hängt nur an der ersten Antwort – über „Nachreichung“ läuft der Planlauf ohne Hinweis an ihm vorbei",
       "ansicht": "Planlauf · Prozessschritte · Dialog „Schritt einfügen“",
       "art": "fehler",
@@ -1142,6 +1142,16 @@
         "was": "umsetzen",
         "grund": "Sofort umgesetzt wird der Hinweis: Der Dialog „Schritt einfügen“ sagt, an welcher Antwort der neue Schritt hängt, und der Planlauf kennzeichnet einen eingefügten Schritt außerhalb des Verlaufs. Ob ein Schritt künftig auf allen Wegen liegen kann, entscheidet der Auftraggeber (Frage E-004).",
         "am": "2026-12-30T04:42:26.121Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0019",
+        "iteration": 2,
+        "begonnenAm": "2026-12-30T05:15:27.052Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0020"
+        ]
       }
     },
     {
@@ -1149,7 +1159,7 @@
       "iteration": 2,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T04:21:34.970Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Terminnachweis: Ein nachgetragenes Ist vor dem Eingang erzeugt eine „Übergabelücke“ zulasten PLM",
       "ansicht": "Planlauf · Prozessschritte (Feld „Ist“) und Terminnachweis",
       "art": "fehler",
@@ -1186,7 +1196,8 @@
         "was": "umsetzen",
         "grund": "Sofort umgesetzt wird der Hinweis vor dem Erledigen: Liegt das Ist vor dem Eingang, nennt der Planlauf den Vorgänger und bietet „Vorgänger berichtigen …“ an. Die Zurechnung im Terminnachweis bleibt, bis der Auftraggeber entschieden hat (Frage E-005).",
         "am": "2026-12-30T04:42:26.149Z"
-      }
+      },
+      "mitPaket": "F-0019"
     },
     {
       "id": "F-0021",
