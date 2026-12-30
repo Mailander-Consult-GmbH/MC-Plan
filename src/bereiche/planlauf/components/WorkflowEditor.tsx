@@ -111,6 +111,7 @@ import { tageEinheit, tageText } from '../domain/zaehlweise';
 import { newId, useStore } from '../store/store';
 import { KATALOG_GEWERKE, artVon, gewerkRang, kuerzelDerBezeichnung } from '../../../gemeinsam/funktionskatalog';
 import { FunktionsAuswahl, type FunktionsWahl } from './FunktionsAuswahl';
+import { AufklappMenue } from '../../../shared/menue';
 import { useToast } from '../../../shared/toast';
 import { ConfirmDialog, Segmented } from '../../../shared/ui';
 import { useUngespeichert } from '../../../shared/ungespeichert';
@@ -222,6 +223,7 @@ export function WorkflowEditor({
   const nameRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const hinzuKnopf = useRef<HTMLButtonElement>(null);
 
   // „Zurück“ des Browsers und eine geänderte Adresse fragen wie „Schließen“, Neuladen fragt der Browser
   useUngespeichert(geaendert, () => {
@@ -344,16 +346,20 @@ export function WorkflowEditor({
 
   const hinzufuegen = (typ: StepType) => einfuegenIn(steps.length === 0 ? { art: 'anfang' } : hinzufuegeStelle(), typ);
 
-  /** „Parallele Zweige“: ein neuer Block mit zwei leeren Aufgaben. */
+  const parallelGesperrt = Boolean(gewaehlt?.parallel);
+  /** „Parallele Zweige“: ein neuer Block mit zwei leeren Aufgaben – hinter einem Schritt im Block nur die Meldung, warum nicht. */
   const parallelHinzufuegen = () => {
+    setMenuOffen(false);
+    if (parallelGesperrt) {
+      toast('Innerhalb eines parallelen Blocks lassen sich keine parallelen Zweige anlegen – Blöcke lassen sich nicht schachteln.');
+      return;
+    }
     // IDs vor der Änderung erzeugen (StrictMode)
     const a = neuerSchritt('aufgabe', newId);
     const b = neuerSchritt('aufgabe', newId);
     const ergebnis = parallelBlockEinfuegen(steps, steps.length === 0 ? { art: 'anfang' } : hinzufuegeStelle(), a, b, newId('blk'));
     bearbeitungUebernehmen(ergebnis, a.id, 'Paralleler Block mit zwei Zweigen angelegt.');
-    setMenuOffen(false);
   };
-  const parallelGesperrt = Boolean(gewaehlt?.parallel);
 
   const entfernenMitMeldung = (id: ID) => {
     const ergebnis = entfernenMitHinweis(steps, id);
@@ -391,11 +397,12 @@ export function WorkflowEditor({
       if (e.key === 'Escape') {
         // Eine offene Funktionsauswahl schließt Escape selbst (FunktionsAuswahl) – nicht den Editor
         if (e.target instanceof Element && e.target.closest('[role="combobox"][aria-expanded="true"]')) return;
+        // Das Menü „Schritt hinzufügen“ ebenso (AufklappMenue – der Fokus geht an den Knopf zurück)
+        if (menuOffen) return;
         // Der Editor liegt über anderen Dialogen – Escape gilt nur ihm
         e.stopPropagation();
         if (verwerfenFrage) setVerwerfenFrage(false);
         else if (druckOffen) setDruckOffen(false);
-        else if (menuOffen) setMenuOffen(false);
         // Liegen die Schrittdetails als Blatt (schmal) oder Schublade (mittel) über der Fläche,
         // schließt Escape zuerst sie – wie in der Baubetriebsplanung
         else if ((schmal || mittel) && auswahl) setAuswahl(null);
@@ -565,59 +572,81 @@ export function WorkflowEditor({
                 <Icon name="info" size={13} /> Übersicht
               </button>
             ) : null}
-            <div className="wf-menu-anker">
-              <button
-                type="button"
-                className="btn btn-sm btn-outline"
-                onClick={() => setMenuOffen((o) => !o)}
-                aria-expanded={menuOffen}
-              >
-                <Icon name="plus" size={13} /> Schritt hinzufügen
-              </button>
-              {menuOffen ? (
-                <>
-                  <div className="wf-menu-schatten" onMouseDown={() => setMenuOffen(false)} />
-                  <div className="wf-menu" role="menu">
-                    <div className="wf-menu-hinweis">
-                      {gewaehlt
-                        ? `Hinter „${gewaehlt.name || 'Schritt ' + nr(steps.indexOf(gewaehlt))}“${gewaehlt.parallel ? ' (im selben Zweig)' : ''}`
-                        : 'Am Ende des Standardverlaufs'}
-                    </div>
-                    <button type="button" role="menuitem" onClick={() => hinzufuegen('aufgabe')}>
-                      <span className="wf-typ-zeichen aufgabe">
-                        <Icon name="aufgabe" size={15} />
+            <button
+              ref={hinzuKnopf}
+              type="button"
+              className="btn btn-sm btn-outline"
+              onClick={() => setMenuOffen((o) => !o)}
+              aria-haspopup="menu"
+              aria-expanded={menuOffen}
+            >
+              <Icon name="plus" size={13} /> Schritt hinzufügen
+            </button>
+            {menuOffen ? (
+              <AufklappMenue
+                anker={hinzuKnopf}
+                titel={
+                  gewaehlt
+                    ? `Hinter „${gewaehlt.name || 'Schritt ' + nr(steps.indexOf(gewaehlt))}“${gewaehlt.parallel ? ' (im selben Zweig)' : ''}`
+                    : 'Am Ende des Standardverlaufs'
+                }
+                eintraege={[
+                  {
+                    key: 'aufgabe',
+                    inhalt: (
+                      <span className="wf-menue-eintrag">
+                        <span className="wf-typ-zeichen aufgabe">
+                          <Icon name="aufgabe" size={15} />
+                        </span>
+                        <span>
+                          <b>Aufgabe</b>
+                          <small>Ein Arbeitsschritt mit Frist und Zuständigkeit</small>
+                        </span>
                       </span>
-                      <span>
-                        <b>Aufgabe</b>
-                        <small>Ein Arbeitsschritt mit Frist und Zuständigkeit</small>
+                    ),
+                    onWaehle: () => hinzufuegen('aufgabe'),
+                  },
+                  {
+                    key: 'entscheidung',
+                    inhalt: (
+                      <span className="wf-menue-eintrag">
+                        <span className="wf-typ-zeichen entscheidung">
+                          <Icon name="raute" size={15} />
+                        </span>
+                        <span>
+                          <b>Entscheidung</b>
+                          <small>Verzweigt je nach Antwort, z. B. Ja / Nein</small>
+                        </span>
                       </span>
-                    </button>
-                    <button type="button" role="menuitem" onClick={() => hinzufuegen('entscheidung')}>
-                      <span className="wf-typ-zeichen entscheidung">
-                        <Icon name="raute" size={15} />
+                    ),
+                    onWaehle: () => hinzufuegen('entscheidung'),
+                  },
+                  {
+                    key: 'parallel',
+                    inhalt: (
+                      <span className={`wf-menue-eintrag ${parallelGesperrt ? 'gesperrt' : ''}`}>
+                        <span className="wf-typ-zeichen wf-parallel-typ">
+                          <span className="wf-parallel-zeichen">‖</span>
+                        </span>
+                        <span>
+                          <b>Parallele Zweige</b>
+                          <small>
+                            {parallelGesperrt
+                              ? 'Nicht innerhalb eines parallelen Blocks – Blöcke lassen sich nicht schachteln'
+                              : 'Zwei Aufgaben laufen gleichzeitig; weiter, wenn beide erledigt sind'}
+                          </small>
+                        </span>
                       </span>
-                      <span>
-                        <b>Entscheidung</b>
-                        <small>Verzweigt je nach Antwort, z. B. Ja / Nein</small>
-                      </span>
-                    </button>
-                    <button type="button" role="menuitem" onClick={parallelHinzufuegen} disabled={parallelGesperrt}>
-                      <span className="wf-typ-zeichen wf-parallel-typ">
-                        <span className="wf-parallel-zeichen">‖</span>
-                      </span>
-                      <span>
-                        <b>Parallele Zweige</b>
-                        <small>
-                          {parallelGesperrt
-                            ? 'Nicht innerhalb eines parallelen Blocks – Blöcke lassen sich nicht schachteln'
-                            : 'Zwei Aufgaben laufen gleichzeitig; weiter, wenn beide erledigt sind'}
-                        </small>
-                      </span>
-                    </button>
-                  </div>
-                </>
-              ) : null}
-            </div>
+                    ),
+                    onWaehle: parallelHinzufuegen,
+                  },
+                ]}
+                onSchliessen={(fokusZurueck) => {
+                  setMenuOffen(false);
+                  if (fokusZurueck) hinzuKnopf.current?.focus();
+                }}
+              />
+            ) : null}
             <button type="button" className="btn-icon wf-zu" onClick={schliessen} aria-label="Schließen">
               <Icon name="schliessen" size={15} />
             </button>
