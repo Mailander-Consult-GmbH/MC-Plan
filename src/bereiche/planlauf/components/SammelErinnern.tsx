@@ -15,6 +15,9 @@
  * werden nur die Schritte der angeklickten Person (Erinnerungen, Protokoll) –
  * jeder an seinem eigenen Kontakt.
  * Wird die E-Mail-Verknüpfung zu lang (MAILTO_GRENZE), bleibt nur „Text kopieren“.
+ * Steht beim Kontakt keine E-Mail-Adresse (email.empfaengerAdressen), ist der
+ * Knopf der Zeile gesperrt – „In Outlook öffnen“ wie „Text kopieren“ –, und
+ * nichts wird vermerkt.
  * Dieselbe E-Mail – Person und Vorlage – vermerkt der geöffnete Dialog nur
  * einmal (`useVermerkt`): Der Knopf heißt danach „Erneut öffnen“ bzw. „Erneut
  * kopieren“ und öffnet bzw. kopiert ohne neuen Vermerk; eine andere Vorlage ist
@@ -295,6 +298,12 @@ export function SammelErinnern({
               const schon = vermerkt.includes(kennung(gruppe));
               // An Outlook geht nur eine E-Mail-Adresse – nicht, was sonst beim Kontakt eingetragen ist
               const adressen = empfaengerAdressen(mail.an);
+              /** Warum der Knopf der Zeile gesperrt ist – „In Outlook öffnen“ wie „Text kopieren“ (zu lange E-Mail). */
+              const ohneAdresse = !mail.an
+                ? 'Keine E-Mail-Adresse hinterlegt'
+                : !adressen
+                  ? 'Keine gültige E-Mail-Adresse hinterlegt'
+                  : null;
               const luecken = fehlendeAngaben(mail.text);
               const oeffnen = () => {
                 window.location.href = mail.mailto;
@@ -349,13 +358,8 @@ export function SammelErinnern({
                         disabled={!adressen}
                         onClick={oeffnen}
                         title={
-                          !mail.an
-                            ? 'Keine E-Mail-Adresse hinterlegt'
-                            : !adressen
-                              ? 'Keine gültige E-Mail-Adresse hinterlegt'
-                              : schon
-                                ? 'Öffnet die E-Mail noch einmal in Outlook – vermerkt ist sie schon'
-                                : 'In Outlook öffnen'
+                          ohneAdresse ??
+                          (schon ? 'Öffnet die E-Mail noch einmal in Outlook – vermerkt ist sie schon' : 'In Outlook öffnen')
                         }
                       >
                         <Icon name="mail" size={13} /> {schon ? 'Erneut öffnen' : 'In Outlook öffnen'}
@@ -364,8 +368,11 @@ export function SammelErinnern({
                       <button
                         type="button"
                         className="btn btn-sm btn-outline"
+                        disabled={!adressen}
                         onClick={kopieren}
-                        title={schon ? 'Kopiert die E-Mail noch einmal – vermerkt ist sie schon' : undefined}
+                        title={
+                          ohneAdresse ?? (schon ? 'Kopiert die E-Mail noch einmal – vermerkt ist sie schon' : undefined)
+                        }
                       >
                         <Icon name="kopieren" size={13} /> {schon ? 'Erneut kopieren' : 'Text kopieren'}
                       </button>
