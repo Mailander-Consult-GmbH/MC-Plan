@@ -27,7 +27,7 @@ import { Vorlagen } from './pages/Vorlagen';
 import { Terminrechner } from './pages/Terminrechner';
 import { PlanlaufDetail } from './pages/projekt/PlanlaufDetail';
 import { Card, ConfirmDialog, EmptyState } from '../../shared/ui';
-import { EIGENE_ROLLE } from './domain/types';
+import { EIGENE_ROLLE, type Project } from './domain/types';
 import { Icon } from '../../shared/icons';
 import { KaPlanLogo, KaPlanZeichen, MailaenderLogo } from '../../shared/logos';
 import { Aufspringen, Einblenden, NavAktiv } from '../../shared/bewegung';
@@ -37,6 +37,7 @@ import { Hinweisleisten } from './components/Hinweisleisten';
 import { useArchivierte } from '../../gemeinsam/ProjektBereiche';
 import { AngemeldetAls } from '../../gemeinsam/AngemeldetAls';
 import { RegisterHinweis } from '../../gemeinsam/RegisterHinweis';
+import { BEREICH_TITEL, projektTitel } from '../../gemeinsam/register';
 import type { IconName } from '../../shared/icons';
 import { useNachObenBeiSeitenwechsel } from '../../shared/scrollen';
 import { SeitenleisteGriff, SeitenleisteKnopf, useSeitenleiste } from '../../shared/seitenleiste';
@@ -48,6 +49,9 @@ const ZURUECK_TITEL: Record<LaufHerkunft | 'uebersicht', string> = {
   fristen: 'Zurück zu „Fristen & Erinnerungen“',
   dashboard: 'Zurück zur Übersicht',
 };
+
+/** Titel des Fensters außerhalb des Bereichs – der aus `index.html`. */
+const FENSTER_TITEL = 'KaPlan';
 
 export function App() {
   const { data, zuruecksetzen, ladeZustand, setBearbeiter, toggleMarkiert } = useStore();
@@ -101,6 +105,19 @@ export function App() {
   // Ohne Markierung zeigen Übersicht und Fristenliste alle Projekte (sichtbareProjekte)
   const keinesMarkiert = !markierte.some((p) => p.markiert);
   const kopf = kopfzeile(route, projekt?.name, lauf?.name, keinesMarkiert, projekt?.nummer);
+
+  // Der Fenstertitel nennt die Ansicht – so lassen sich Registerkarten, Verlauf und Lesezeichen
+  // unterscheiden. Gesetzt wird er nur, wenn er sich ändert, nicht bei jedem Zeichnen: Der Druck mit
+  // `titelAlsDateiname` (druckeHtml) leiht sich den Fenstertitel als Dateinamen, solange sein Dialog
+  // offen ist, und stellt danach den Titel der Ansicht wieder her. Wer den Bereich verlässt, sieht
+  // wieder den Titel der Hülle.
+  const titel = fensterTitel(route, kopf.titel, projekt);
+  useEffect(() => {
+    document.title = titel;
+    return () => {
+      document.title = FENSTER_TITEL;
+    };
+  }, [titel]);
 
   return (
     <div className={`app ${leiste.eingeklappt ? 'leiste-zu' : ''}`}>
@@ -486,4 +503,23 @@ function kopfzeile(
     default:
       return { titel: 'KaPlan' };
   }
+}
+
+/**
+ * Titel des Fensters zu einer Ansicht: was die Kopfzeile zeigt und dahinter „– KaPlan“, etwa
+ * „Fristen & Erinnerungen – KaPlan“. Im Projekt steht die Projektnummer vor dem Namen (in jedem
+ * Reiter gleich), im Planlauf sein Name; die Übersicht trägt den Namen des Bereichs – „Übersicht“
+ * hieße in jedem Bereich gleich. Als installierte App im eigenen Fenster steht „KaPlan –“ vorn statt
+ * hinten: Die Fensterleiste zeigt dort den Namen der App und den Titel der Seite nur, wenn er mit
+ * diesem Namen beginnt (Chromium) – so nennt auch sie die Ansicht, und „KaPlan“ steht nicht doppelt.
+ */
+function fensterTitel(route: Route, kopfTitel: string, projekt: Project | undefined): string {
+  const ansicht =
+    route.view === 'dashboard'
+      ? BEREICH_TITEL.planlauf
+      : route.view === 'projekt' && projekt
+        ? projektTitel(projekt)
+        : kopfTitel;
+  const eigenesFenster = typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
+  return eigenesFenster ? `${FENSTER_TITEL} – ${ansicht}` : `${ansicht} – ${FENSTER_TITEL}`;
 }
