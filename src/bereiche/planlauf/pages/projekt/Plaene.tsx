@@ -32,6 +32,10 @@
  * „Neues Planverzeichnis“ warnen beim Eintippen (CodierungsHinweise), ohne das
  * Anlegen zu sperren. Gegen das Schema des Pflichtenhefts prüft KaPlan die
  * Codierung nicht; sein Beispiel steht nur als Platzhalter im Feld.
+ *
+ * Gewerk: Führt das Projekt das eingetragene Gewerk nicht, weist das Feld
+ * darauf hin (GewerkFeld – im Eintragsdialog, im Paketdialog und in der
+ * Sammelaktion „Gewerk/Planungsphase …“), ebenfalls ohne zu sperren.
  */
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
@@ -79,6 +83,7 @@ import { LaufSchritte } from '../../components/AblaufVorschau';
 import { PlaeneImport } from './PlaeneImport';
 import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
 import { PaketDialog } from '../../components/PaketDialog';
+import { GewerkFeld } from '../../components/GewerkFeld';
 import { AbbruchDialog } from '../../components/AbbruchDialog';
 import { IndexFrage, NeuerIndexDialog, indexWorte } from '../../components/NeuerIndexDialog';
 import { IndexStaende } from '../../components/IndexStaende';
@@ -1165,9 +1170,11 @@ export function PlanDialog({
 
   /**
    * „Weiteren Eintrag anlegen“ (nur beim Anlegen): Nach dem Speichern bleibt
-   * die Planliste offen, der Dialog leert Codierung, Titel, Index, Eingang Soll,
-   * Datum und Bemerkung und behält Art, Planpaket, Planverzeichnis, Gewerk,
-   * Planungsphase und Workflow.
+   * die Planliste offen, der Dialog leert Codierung, Titel, Index, Datum der
+   * Ausgabe und Bemerkung und behält Art, Planpaket, Planverzeichnis, Gewerk,
+   * Planungsphase, Eingang Soll und Workflow. Das Eingang Soll bleibt, weil die
+   * Pläne einer Lieferung dasselbe haben – ein geleertes Feld fiele beim
+   * nächsten Plan nicht auf, und sein erster Schritt rechnete ab dem Start.
    */
   const [weiter, setWeiter] = useState(false);
   /** Nach dem Anlegen: weiter mit dem nächsten Eintrag oder schließen und – nach einem Start – den Lauf öffnen. */
@@ -1183,7 +1190,7 @@ export function PlanDialog({
     // Formular es noch nennt, hinge der nächste Plan an einem Verzeichnis, das es nicht mehr gibt.
     if (neuesVerzeichnis && neuesVerzeichnis === genutzt) setNeuesVerzeichnis(null);
     // Das Gewerk bleibt – in der Schreibweise, in der es gespeichert wurde
-    setForm((f) => ({ ...f, gewerk: texte.gewerk, nummer: '', titel: '', index: '', eingangSoll: '', datum: '', bemerkung: '' }));
+    setForm((f) => ({ ...f, gewerk: texte.gewerk, nummer: '', titel: '', index: '', datum: '', bemerkung: '' }));
     setStart(today());
     requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[data-feld="plan-nummer"]')?.focus());
   };
@@ -1514,7 +1521,7 @@ export function PlanDialog({
                 <Icon name="loeschen" size={14} /> Löschen
               </button>
             ) : (
-              <label className="checkbox" title="Nach dem Anlegen bleibt die Planliste offen; Planpaket, Planverzeichnis, Gewerk und Workflow bleiben stehen.">
+              <label className="checkbox" title="Nach dem Anlegen bleibt die Planliste offen; Planpaket, Planverzeichnis, Gewerk, Planungsphase, Eingang Soll und Workflow bleiben stehen.">
                 <input type="checkbox" checked={weiter} onChange={(e) => setWeiter(e.target.checked)} />
                 Weiteren Eintrag anlegen
               </label>
@@ -1622,19 +1629,13 @@ export function PlanDialog({
             <Field label="Titel" full>
               <TextInput value={form.titel} onChange={(v) => set('titel', v)} />
             </Field>
-            <Field label="Gewerk" hint="Auswahl oder freie Eingabe">
-              <input
-                className="input"
-                list="gewerke-liste"
+            <Field label="Gewerk" hint="Aus der Auswahl – ein neues Gewerk braucht eigene Funktionen">
+              <GewerkFeld
+                gewerke={gewerkeFuerProjekt(data, project.id)}
                 value={form.gewerk}
-                onChange={(e) => set('gewerk', e.target.value)}
+                onChange={(v) => set('gewerk', v)}
                 placeholder="KIB, VA, OLA …"
               />
-              <datalist id="gewerke-liste">
-                {gewerkeFuerProjekt(data, project.id).map((g) => (
-                  <option key={g} value={g} />
-                ))}
-              </datalist>
             </Field>
             <Field label="Planungsphase" hint="Auswahl oder freie Eingabe">
               <input

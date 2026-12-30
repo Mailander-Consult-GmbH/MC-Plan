@@ -1300,6 +1300,18 @@ export function gewerkWieInListe(gewerke: readonly string[], gewerk: string): st
   return (text && gewerke.find((g) => gleichesGewerk(g, text))) || text;
 }
 
+/**
+ * Nennt die Eingabe ein Gewerk, das die Gewerkeliste des Projekts
+ * (`gewerkeFuerProjekt`) nicht führt? Verglichen wird wie überall ohne
+ * Groß-/Kleinschreibung (`gleichesGewerk`); eine leere Eingabe ist kein Gewerk.
+ * Ein solches Gewerk ist zulässig – die Eingabe ist frei –, nur führt das
+ * Projekt keine Funktion dafür: Das Feld „Gewerk“ weist darauf hin
+ * (components/GewerkFeld.tsx).
+ */
+export function gewerkNichtInListe(gewerke: readonly string[], gewerk: string): boolean {
+  return Boolean(gewerk.trim()) && !gewerke.some((g) => gleichesGewerk(g, gewerk));
+}
+
 /* ------------------------------------------------------------------ */
 /* Eigener Kontakt in den markierten Projekten                         */
 /* ------------------------------------------------------------------ */

@@ -16,6 +16,7 @@ import { gewerkWieInListe, gewerkeFuerProjekt } from '../domain/engine';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { DocKindIcon } from './common';
+import { GewerkFeld } from './GewerkFeld';
 import { ConfirmDialog, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import { plaeneOhneVerzeichnis } from './PlanlisteAktionen';
@@ -171,18 +172,14 @@ export function PaketDialog({
                   <TextInput value={form.nummer} onChange={(v) => set('nummer', v)} />
                 </Field>
                 <Field label="Gewerk" hint="Auswahl oder freie Eingabe">
-                  <input
-                    className="input"
-                    list="paket-gewerke"
+                  {/* Das Gewerk eines Planpakets ordnet nur – der Hinweis nennt keine Folge für Schritte */}
+                  <GewerkFeld
+                    gewerke={gewerkeFuerProjekt(data, project.id)}
                     value={form.gewerk}
-                    onChange={(e) => set('gewerk', e.target.value)}
+                    onChange={(v) => set('gewerk', v)}
                     placeholder="KIB, VA, OLA …"
+                    ordnetNur
                   />
-                  <datalist id="paket-gewerke">
-                    {gewerkeFuerProjekt(data, project.id).map((g) => (
-                      <option key={g} value={g} />
-                    ))}
-                  </datalist>
                 </Field>
                 <Field label="Bemerkung" full>
                   <TextArea value={form.bemerkung} onChange={(v) => set('bemerkung', v)} rows={2} />

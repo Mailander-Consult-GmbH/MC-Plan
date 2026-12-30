@@ -60,6 +60,7 @@ import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../domain/zus
 import { newId, useStore } from '../store/store';
 import { exportiereDaten } from '../store/storage';
 import { indexWorte } from './NeuerIndexDialog';
+import { GewerkFeld } from './GewerkFeld';
 import { workflowOptionen } from './workflowAuswahl';
 import { useToast } from '../../../shared/toast';
 import { formatDate, today } from '../../../shared/dates';
@@ -263,18 +264,12 @@ export function EintraegeAendernDialog({
     >
       <div className="form-grid">
         <Field label="Gewerk" hint="Leer lassen = unverändert">
-          <input
-            className="input"
-            list="pli-gewerke"
+          <GewerkFeld
+            gewerke={gewerkeFuerProjekt(data, project.id)}
             value={gewerk}
-            onChange={(e) => setGewerk(e.target.value)}
+            onChange={setGewerk}
             placeholder={gemeinsam('gewerk') ? '' : 'unterschiedlich – bleibt'}
           />
-          <datalist id="pli-gewerke">
-            {gewerkeFuerProjekt(data, project.id).map((g) => (
-              <option key={g} value={g} />
-            ))}
-          </datalist>
         </Field>
         <Field label="Planungsphase" hint="Leer lassen = unverändert">
           <input
