@@ -281,7 +281,8 @@ Browser. Eine neue Seite beginnt oben (`useNachObenBeiSeitenwechsel` in `src/sha
 ein Reiterwechsel innerhalb einer Seite scrollt nicht.
 
 Aufklappmenüs an Knöpfen – die Haken „Status ändern“ der Baubetriebsplanung und „Erledigt“ des
-Planlaufmanagements, die Schrittwahl und die Spaltenfilter der Planliste – sind ein gemeinsamer
+Planlaufmanagements, die Schrittwahl und die Spaltenfilter der Planliste, „Schritt hinzufügen“ bzw.
+„Status hinzufügen“ in den Workflow-Editoren – sind ein gemeinsamer
 Baustein (`AufklappMenue` in `src/shared/menue.tsx`): Das Menü öffnet bei Platzmangel nach oben,
 bleibt im Fenster und scrollt bei Bedarf selbst; lange Einträge brechen um. Der erste Eintrag
 erhält den Fokus, Pfeiltasten sowie Pos1/Ende wechseln den Eintrag; Escape schließt das Menü und
@@ -1220,8 +1221,34 @@ Containerkarte wählt den ersten Schritt des Blocks und setzt den Cursor in *Nam
 Karte heißt dann etwa „Versand · parallel, 4 Zweige“, die Zweigköpfe tragen ihren Namen statt
 „Zweig 1“ usw. Neue Schritte im Block bzw. Zweig übernehmen die Namen, ein neuer Block beginnt ohne;
 Planläufe übernehmen sie mit dem Workflow. Änderungen lassen sich rückgängig machen (Strg+Z / Strg+Y); die Fußzeile meldet
-Unvollständiges (fehlende Bezeichnung, Entscheidung ohne Antwort, nie erreichte Schritte), und
+Unvollständiges (fehlende Bezeichnung, Entscheidung ohne Antwort, nie erreichte Schritte) und
+Abläufe, die anders enden als gedacht (nächster Absatz), und
 erst *Speichern* bzw. *Übernehmen* schreibt den Stand.
+
+Mit ungespeicherten Änderungen **fragt der Editor nach**, bevor sie verloren gehen – „Änderungen
+verwerfen?“ mit *Weiter bearbeiten* und *Verwerfen*. Das gilt für *Abbrechen*, das Kreuz, Escape und
+einen Klick daneben ebenso wie für „Zurück“ und „Vorwärts“ des Browsers und eine von Hand geänderte
+Adresse: Die Seite bleibt stehen, bis die Rückfrage beantwortet ist, und *Verwerfen* schließt nur
+den Editor. Beim Neuladen und beim Schließen des Fensters fragt der Browser mit seinem eigenen
+Hinweis. Ohne Änderungen führt „Zurück“ wie sonst auf die vorige Seite.
+
+Die **Ablaufprüfung** in der Fußzeile sieht auch, wohin die Antworten führen. Diese Hinweise sperren
+das Speichern nicht: Eine Antwort, die als Nacharbeit gekennzeichnet ist und doch den Planlauf oder
+ihren Zweig beendet – etwa „Nein“, wenn hinter einer neuen Entscheidung weitere Schritte angehängt
+wurden –, meldet sie mit „Entscheidung …: „…“ bedeutet Nacharbeit, beendet aber den Planlauf – er
+gälte als abgeschlossen. Bitte „Weiter mit“ wählen oder „führt zu Nacharbeit“ abwählen.“ Führen alle
+Antworten zum selben Ziel, steht dort „Entscheidung …: Alle Antworten führen zu Schritt … – die
+Entscheidung ändert am Ablauf nichts.“ (nicht, wenn eine Antwort eigene E-Mails hat). Und kommt ein
+Planlauf ab einem Schritt bei keiner Antwort mehr zum Ende – eine Schleife ohne Ausgang –, meldet
+sie „Ab Schritt … führt kein Weg zum Ende … – ein Planlauf käme dort nie zum Abschluss.“, je
+Schleife einmal; für einen Zweig entsprechend.
+
+Das Menü *Schritt hinzufügen* bleibt auch im schmalen Fenster ganz lesbar und lässt sich mit den
+Pfeiltasten bedienen; Escape schließt nur das Menü. Hinter einem Schritt in einem parallelen Block
+steht *Parallele Zweige* mit dem Grund, warum es dort nicht geht. Der **Tastaturfokus** bleibt im
+Editor: Schließen sich die Schrittdetails, steht er an der Karte des Schritts, nach *Entfernen* an
+der nächsten (sonst der vorigen) Karte und ohne Schritte an *Schritt hinzufügen*; nach *Duplizieren*
+ist die Bezeichnung der Kopie markiert.
 
 Die **verantwortliche Funktion** eines Schritts wird in den Schrittdetails und in der Tabelle
 *Schritte und Fristen* aus einer **Liste mit Suche** gewählt, in allen drei Editoren gleich
@@ -3437,6 +3464,8 @@ src/
     bausteinEditor.tsx  Eingabefeld mit farbigen, nicht teilbaren Bausteinen (BausteinEditor,
                  BausteinText; Gestaltung bausteinEditor.css, Präfix bst-)
     menue.tsx    Aufklappmenü an einem Knopf (AufklappMenue): Portal, bleibt im Fenster, Tastatur
+    ungespeichert.ts  Ungespeichertes halten: „Zurück“, „Vorwärts“ und eine geänderte Adresse bleiben
+                 stehen und fragen, Neuladen fragt der Browser (useUngespeichert)
     fokus.ts     Fokus in einer Liste halten, wenn die Zeile mit dem Auslöser verschwindet
                  (fokusInListeHalten, Liste mit data-fokus-liste): nächste, vorige, Überschrift;
                  zu einem Abschnitt der Seite rollen und seine Überschrift fokussieren (zuAbschnitt,
@@ -3546,7 +3575,8 @@ src/
         workflowGraph.ts  Gliederung, Bearbeitung und Prüfung eines Workflows für den Editor,
                      Reihenfolge des Ablaufbilds (bildFolge)
                      (blockbewusst; pruefen meldet auch unbekannte Funktionen,
-                     aehnlicheBezeichnung schlägt die gemeinte vor)
+                     aehnlicheBezeichnung schlägt die gemeinte vor, dazu Nacharbeit, die den
+                     Planlauf beendet, wirkungslose Entscheidungen und Schleifen ohne Ausgang)
         abschluss.ts Statuswechsel, Wieder öffnen, Einfügen eines Schritts samt Nachweis
         email.ts     Platzhalter und Aufbereitung der Vorlagen, Sammel-E-Mail, Versandmail,
                      auslösende Entscheidung eines Schritts (ausloeserVon, {{ausloeser.…}}),
