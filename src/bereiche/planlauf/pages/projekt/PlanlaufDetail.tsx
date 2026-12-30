@@ -10,7 +10,15 @@
  * „Prozessschritte“ zeigt den Verlauf, darunter die Schritte außerhalb des
  * Verlaufs – „Früher durchlaufen (vor dem Rücksprung)“ und die nie
  * durchlaufenen. Die Kopfkarte nennt Plan und Index bzw. Ausgabe im Titel,
- * darunter nur Start und Vorlage. Im Kopf
+ * darunter nur Start und Vorlage. Die Unterzeile der Kennzahl „Fortschritt“
+ * zählt die Schritte über denselben Weg wie der Prozentwert (Verlauf und, was
+ * laut Prognose aussteht). Eingeklappt nennt ein erledigter Schritt, wie er
+ * ausging (Antwort, Nachweis, Durchlauf). Liegt das Ist eines anstehenden
+ * Schritts vor seinem Eingang, nennt die Warnung den Vorgänger und öffnet mit
+ * „Vorgänger berichtigen …“ dessen „Schritt anpassen“ (eingangsVorgaenger).
+ * „Schritt einfügen“ nennt hinter einer Entscheidung mit mehreren Antworten
+ * die Antwort, an der der neue Schritt hängt (haengtAn); liegt ein abweichender
+ * Schritt außerhalb des Verlaufs, sagt es der Hinweis zu den Abweichungen. Im Kopf
  * „Eintrag bearbeiten …“ (der Eintragsdialog der Planliste, PlanDialog),
  * „Neuer Index …“ bzw. „Neue Ausgabe …“ für den aktuellen Lauf – laufend wie
  * abgeschlossen (NeuerIndexDialog) –, „Planlauf abbrechen“ (AbbruchDialog) und
@@ -59,6 +67,7 @@ import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
 import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
+import { prognose } from '../../domain/simulation';
 import {
   basisVerzugText,
   tage,
@@ -83,6 +92,7 @@ import {
   istAktuellerLauf,
   istPrueferRolle,
   laufAbgeloest,
+  nachweisText,
   verzeichnisGebuendelt,
   type Antwort,
   type ID,
@@ -278,6 +288,19 @@ export function PlanlaufDetail({
   const nw = useMemo(() => terminnachweis(run, project, rollen, kontakte, doc), [run, project, rollen, kontakte, doc]);
   const fortschrittWert = fortschritt(run, project, doc);
   const erledigtImVerlauf = verlauf.schritte.filter(istErledigt).length;
+  /**
+   * Was laut Prognose noch aussteht – dieselbe Grundlage wie der Prozentwert (`fortschritt` in engine.ts): Die
+   * Unterzeile der Kennzahl zählt so über denselben Weg, nach einem Rücksprung samt der Wiederholung. Ein
+   * abgeschlossener Lauf hat 100 % und zählt seinen Verlauf.
+   */
+  const ausstehend = useMemo(
+    () => (run.status === 'abgeschlossen' ? null : prognose(run, project, doc)),
+    [run, project, doc],
+  );
+  /** Gewichtet wird nach Fristen – ohne jede Frist zählen die Schritte (wie in `fortschritt`). */
+  const nachFristen = ausstehend
+    ? verlauf.schritte.filter(istErledigt).reduce((summe, s) => summe + s.fristTage, 0) + ausstehend.verbleibendeFristen > 0
+    : false;
   const vorlage = data.templates.find((t) => t.id === run.templateId);
   const veraltet = alteFassung(run, vorlage);
   // Größter aktueller Verzug unter den anstehenden Schritten
@@ -344,11 +367,32 @@ export function PlanlaufDetail({
     setzeStatus(run, step, status, { istDatum: ist });
   };
 
+  /**
+   * Der erledigte Vorgänger, dessen Ist den Eingang eines anstehenden Schritts bildet – nach einem parallelen
+   * Block der mit dem spätesten Abschluss. Liegt das gewählte Ist vor dem Eingang, lässt sich das an ihm
+   * berichtigen: „Schritt anpassen“ fragt dort, ob der Eingang der Nachfolger mitziehen soll. Null, wo dieser
+   * Weg nicht hilft: am ersten Schritt, nach einem Rücksprung bzw. „Wieder öffnen“ (der Eingang stammt dann
+   * nicht vom Vorgänger im Verlauf) und wenn der Eingang ein anderer Tag ist als der späteste Abschluss der
+   * Vorgänger bzw. keiner von ihnen an diesem Tag sein Ist hat (etwa ein von Hand geänderter Eingang).
+   */
+  const eingangsVorgaenger = (step: RunStep): RunStep | null => {
+    if (!step.eingangIst || wiedereingang(step, verlauf, run.steps)) return null;
+    const erledigte = (verlauf.vorgaenger.get(step.id) ?? [])
+      .map((id) => run.steps.find((s) => s.id === id))
+      .filter((v): v is RunStep => v !== undefined && istErledigt(v));
+    const spaetester = erledigte.map(fertigAm).filter((x): x is string => Boolean(x)).sort().pop();
+    if (spaetester !== step.eingangIst) return null;
+    return erledigte.find((v) => v.istDatum === step.eingangIst) ?? null;
+  };
+
   /* ---------------- Ein Schritt ---------------- */
 
   const schrittDetails = (step: RunStep, istAktiv: boolean, imVerlauf: boolean) => {
     const erledigt = istErledigt(step);
     const dauerhaftOffen = istAktiv && !beendet;
+    // Ist vor dem Eingang: Die Warnung am Feld nennt den Vorgänger, an dem sich das berichtigen lässt
+    const istVorEingang = dauerhaftOffen && step.eingangIst ? (istWahl[step.id] ?? today()) < step.eingangIst : false;
+    const vorgaenger = istVorEingang ? eingangsVorgaenger(step) : null;
     const kontakt = data.contacts.find((c) => c.id === step.contactId);
     // Abgeschlossene Schritte zeigen die Momentaufnahme beim Abschluss
     const info = erledigt ? step.abschlussInfo : null;
@@ -485,6 +529,7 @@ export function PlanlaufDetail({
               type="button"
               className="btn btn-sm btn-primary"
               data-schritt-aktion=""
+              data-schritt-id={step.id}
               onClick={(e) => abschliessen(step, 'erledigt', e.currentTarget)}
             >
               <Icon name="check" size={13} />{' '}
@@ -502,8 +547,30 @@ export function PlanlaufDetail({
                 onChange={(e) => setIstWahl((alt) => ({ ...alt, [step.id]: e.target.value }))}
               />
             </label>
-            {step.eingangIst && (istWahl[step.id] ?? today()) < step.eingangIst ? (
-              <span className="pl-ist-warnung">vor dem Eingang ({formatDate(step.eingangIst)})</span>
+            {istVorEingang ? (
+              <span className="pl-ist-warnung">
+                vor dem Eingang ({formatDate(step.eingangIst)})
+                {vorgaenger
+                  ? ` – „${vorgaenger.name}“ wurde am ${formatDate(vorgaenger.istDatum)} ${
+                      vorgaenger.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'
+                    }.`
+                  : ''}
+              </span>
+            ) : null}
+            {vorgaenger ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                data-schritt-id={step.id}
+                title={`„Schritt anpassen“ für „${vorgaenger.name}“ öffnen – dort das Ist berichtigen; der Eingang dieses Schritts zieht auf Nachfrage mit`}
+                onClick={(e) => {
+                  // Stimmt der Eingang danach, verschwindet der Knopf – der Fokus geht an „Erledigt“ dieses Schritts
+                  fokusInListeHalten(e.currentTarget, `[data-schritt-id="${CSS.escape(step.id)}"]`);
+                  setBearbeitenId(vorgaenger.id);
+                }}
+              >
+                Vorgänger berichtigen …
+              </button>
             ) : null}
             <button
               type="button"
@@ -552,7 +619,10 @@ export function PlanlaufDetail({
     const ampel = ampelFuerSchritt(step, vorlauf, istAktiv);
     const erledigt = istErledigt(step);
     const uebersprungen = step.status === 'uebersprungen';
-    // Eingeklappt: Ist bzw. „Übersprungen am …“, an der formalen Prüfung der Tag des Prüfberichts
+    // Eingeklappt: Ist bzw. „Übersprungen am …“; ein erledigter Schritt nennt dazu, wie er ausging – die Antwort
+    // der Entscheidung und die erfasste Freigabe- bzw. Prüfbericht-Nr. –, ab dem zweiten Durchlauf den Durchlauf,
+    // an der formalen Prüfung den Tag des Prüfberichts
+    const antwort = erledigt && !uebersprungen && step.typ === 'entscheidung' ? massgeblicheAntwort(step) : undefined;
     const kurzInfo = erledigt
       ? [
           uebersprungen
@@ -560,6 +630,9 @@ export function PlanlaufDetail({
               ? `Übersprungen am ${formatDate(step.istDatum)}`
               : 'Übersprungen'
             : `Ist ${formatDate(step.istDatum)}`,
+          antwort ? `Antwort „${antwort.text}“` : '',
+          uebersprungen ? '' : nachweisText(step.nachweis, step.nachweisNummer, step.freigabeDatum),
+          (step.durchlauf ?? 1) > 1 ? `${step.durchlauf}. Durchlauf` : '',
           step.pruefberichtErstellt ? `Prüfbericht erstellt am ${formatDate(step.pruefberichtErstellt)}` : '',
         ]
           .filter(Boolean)
@@ -742,6 +815,9 @@ export function PlanlaufDetail({
   // Außerhalb des Verlaufs: schon durchlaufene (vor einem Rücksprung) und nie durchlaufene getrennt
   const abseitsMitVergangenheit = abseits.filter((s) => (s.historie ?? []).length > 0 || istBegonnen(s));
   const abseitsUebrige = abseits.filter((s) => !abseitsMitVergangenheit.includes(s));
+  // Abweichende Schritte (etwa ein eingefügter), die offen außerhalb des Verlaufs liegen und nie erledigt wurden:
+  // Der Planlauf führt an ihnen vorbei – das sagt der Hinweis zu den Abweichungen im Kopf
+  const abweichendAbseits = abseits.filter((s) => s.abweichung && !istErledigt(s) && (s.historie ?? []).length === 0);
 
   return (
     <div className="stack">
@@ -883,7 +959,21 @@ export function PlanlaufDetail({
           <Kennzahl
             label="Fortschritt"
             wert={`${fortschrittWert} %`}
-            sub={`${erledigtImVerlauf} von ${verlauf.schritte.length} Schritten im Verlauf erledigt`}
+            sub={
+              ausstehend ? (
+                <span title="Der Prozentwert zählt über den voraussichtlichen Weg bis zum Ende, gewichtet nach den Fristen der Schritte – nach einem Rücksprung zählt die Wiederholung mit.">
+                  {erledigtImVerlauf} von {erledigtImVerlauf + ausstehend.ausfuehrungen.length} Schritten erledigt
+                  {nachFristen ? (
+                    <>
+                      {' · '}
+                      <span className="whitespace-nowrap">nach Fristen gewichtet</span>
+                    </>
+                  ) : null}
+                </span>
+              ) : (
+                `${erledigtImVerlauf} von ${verlauf.schritte.length} Schritten im Verlauf erledigt`
+              )
+            }
           >
             <Progress wert={fortschrittWert} />
           </Kennzahl>
@@ -931,6 +1021,18 @@ export function PlanlaufDetail({
               <Callout ton="warn" icon="!">
                 {abweichungen === 1 ? 'Ein Schritt weicht' : `${abweichungen} Schritte weichen`} vom Standard-Workflow ab. Änderungen wirken nur in diesem
                 Planlauf.
+                {abweichendAbseits.length > 0 ? (
+                  <div>
+                    {inWorten(abweichendAbseits.map((s) => s.name))}{' '}
+                    {beendet
+                      ? abweichendAbseits.length === 1
+                        ? 'lag nicht im Verlauf – der Schritt wurde nicht durchlaufen.'
+                        : 'lagen nicht im Verlauf – die Schritte wurden nicht durchlaufen.'
+                      : abweichendAbseits.length === 1
+                        ? 'liegt nicht im aktuellen Verlauf – auf dem gewählten Weg wird der Schritt nicht durchlaufen.'
+                        : 'liegen nicht im aktuellen Verlauf – auf dem gewählten Weg werden die Schritte nicht durchlaufen.'}
+                  </div>
+                ) : null}
               </Callout>
             ) : null}
             {bemerkung ? (
@@ -1100,9 +1202,13 @@ export function PlanlaufDetail({
             </div>
             <div className="row wrap" style={{ gap: 6 }}>
               {abseitsUebrige.map((s) => (
-                <span key={s.id} className="badge">
-                  {s.name}
-                  {s.roleName ? ` · ${s.roleName}` : ''}
+                // Ein abweichender Schritt (etwa ein eingefügter) ist gekennzeichnet wie in der aufgeklappten Zeile
+                <span key={s.id} className="inline-flex max-w-full flex-wrap items-center gap-0.5">
+                  <span className="badge">
+                    {s.name}
+                    {s.roleName ? ` · ${s.roleName}` : ''}
+                  </span>
+                  {s.abweichung ? <Badge ton="orange">Abweichung</Badge> : null}
                 </span>
               ))}
             </div>
@@ -1582,6 +1688,23 @@ function NeustartDialog({
 
 /* ------------------------------------------------------------------ */
 
+/**
+ * Hinter einer Entscheidung mit mehreren Antworten hängt ein eingefügter Schritt nur an einer von ihnen – der
+ * maßgeblichen (gewählt, sonst die erste; `schrittImLaufEinfuegen`, Position `danach`); über jede andere führt
+ * der Planlauf an ihm vorbei. Liefert diese Antwort und die übrigen, sonst null.
+ */
+function haengtAn(vorgaenger: RunStep | undefined): { antwort: Antwort; uebrige: Antwort[] } | null {
+  if (!vorgaenger || vorgaenger.typ !== 'entscheidung' || vorgaenger.antworten.length < 2) return null;
+  const antwort = massgeblicheAntwort(vorgaenger);
+  return antwort ? { antwort, uebrige: vorgaenger.antworten.filter((a) => a.id !== antwort.id) } : null;
+}
+
+/** Aufzählung in Worten: „„A““, „„A“ und „B““, „„A“, „B“ und „C““ – mit `wort` „oder“ entsprechend. */
+function inWorten(namen: string[], wort: 'und' | 'oder' = 'und'): string {
+  const zitiert = namen.map((n) => `„${n}“`);
+  return zitiert.length <= 1 ? (zitiert[0] ?? '') : `${zitiert.slice(0, -1).join(', ')} ${wort} ${zitiert[zitiert.length - 1]}`;
+}
+
 /** Mögliche Stelle für einen eingefügten Schritt (siehe einfuegenMoeglich). */
 interface EinfuegeOrt {
   wert: string;
@@ -1599,20 +1722,28 @@ interface EinfuegeOrt {
  * nicht: Das Eingang Soll gilt für den ersten Schritt im ersten Durchlauf
  * (recalcSollDaten) – der neue Schritt erhielte es anstelle seiner Frist und
  * wäre nach einem verstrichenen Eingang Soll vom ersten Augenblick an überfällig.
+ *
+ * Hinter einer Entscheidung mit mehreren Antworten nennt der Eintrag die
+ * Antwort, an der der neue Schritt hängt (`haengtAn`).
  */
 function einfuegeOrte(run: PlanRun, verlauf: Verlauf<RunStep>, nummer: Map<ID, number>, mitEingangSoll: boolean): EinfuegeOrt[] {
   const orte: EinfuegeOrt[] = [];
   const dazu = (nachId: ID | null, position: EinfuegePosition, label: string) => {
     if (einfuegenMoeglich(run.steps, nachId, position)) orte.push({ wert: `${position}:${nachId ?? ''}`, label, nachId, position });
   };
+  /** „nach 4. BVB-Freigabe“, hinter einer Entscheidung mit mehreren Antworten „… – auf die Antwort „Ja““. */
+  const nach = (s: RunStep) => {
+    const an = haengtAn(s);
+    return `nach ${nummer.get(s.id)}. ${s.name}${an ? ` – auf die Antwort „${an.antwort.text}“` : ''}`;
+  };
   if (!mitEingangSoll) dazu(null, 'danach', '– an den Anfang –');
   for (const a of verlauf.abschnitte) {
     if (a.art === 'schritt') {
-      dazu(a.step.id, 'danach', `nach ${nummer.get(a.step.id)}. ${a.step.name}`);
+      dazu(a.step.id, 'danach', nach(a.step));
       continue;
     }
     for (const z of a.zweige) {
-      for (const s of z.schritte) dazu(s.id, 'danach', `nach ${nummer.get(s.id)}. ${s.name} (${zweigTitel(z.name, z.zweig)})`);
+      for (const s of z.schritte) dazu(s.id, 'danach', `${nach(s)} (${zweigTitel(z.name, z.zweig)})`);
       const letzter = z.schritte[z.schritte.length - 1];
       // Endet der Zweig nicht einfach mit dem letzten Schritt (Rücksprung, Ausstieg), eigens ans Zweigende
       if (letzter && (z.rueckSprungZu || z.ausstieg)) {
@@ -1772,6 +1903,9 @@ function SchrittDialog({
     );
   });
   const ort = orte.find((o) => o.wert === ortWert);
+  /** Hinter einer Entscheidung mit mehreren Antworten: die Antwort, an der der neue Schritt hängt (Hinweis am Feld). */
+  const nachEntscheidung = ort?.position === 'danach' && ort.nachId ? run.steps.find((s) => s.id === ort.nachId) : undefined;
+  const antwortDesOrts = haengtAn(nachEntscheidung);
   // Die Kennung des neuen Schritts entsteht einmal, vor dem Store-Aufruf (StrictMode)
   const [neuId] = useState(() => newId('rs'));
   /** Antworten einer eingefügten Entscheidung – wie im Workflow-Editor „Ja“ weiter, „Nein“ zurück mit Nacharbeit. */
@@ -2178,6 +2312,18 @@ function SchrittDialog({
               <span className="small muted">Im Verlauf gibt es keine Stelle, an der sich noch ein Schritt einfügen lässt.</span>
             )}
           </Field>
+        ) : null}
+        {!step && nachEntscheidung && antwortDesOrts ? (
+          <div className="full">
+            {/* Steht die Entscheidung noch aus, ist es eine Warnung; ist sie abgeschlossen, läuft der Schritt jetzt – ein Hinweis */}
+            <Callout ton={istErledigt(nachEntscheidung) ? '' : 'warn'} icon={istErledigt(nachEntscheidung) ? 'i' : '!'}>
+              Der Schritt folgt nur auf die Antwort „{antwortDesOrts.antwort.text}“ von „{nachEntscheidung.name}“ – bei{' '}
+              {inWorten(antwortDesOrts.uebrige.map((a) => a.text), 'oder')} wird er nicht durchlaufen.
+              {istErledigt(nachEntscheidung)
+                ? ` „${nachEntscheidung.name}“ ist schon abgeschlossen; das zählt erst, wenn die Entscheidung noch einmal ansteht.`
+                : ''}
+            </Callout>
+          </div>
         ) : null}
         {!step && form.typ === 'entscheidung' ? (
           <Field
