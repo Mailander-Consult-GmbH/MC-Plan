@@ -1158,6 +1158,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             zeilen={tabelle.zeilen}
             zeilenNummern={tabelle.nummern}
             kopfIndex={tabelle.kopfIndex}
+            vermutet={tabelle.vermutet}
             blatt={tabelle.blatt}
             felder={SPALTEN}
             feldNamen={FELD_NAMEN}

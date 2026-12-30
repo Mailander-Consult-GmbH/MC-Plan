@@ -15,7 +15,10 @@
  * Zellen der bisherigen von Hand zugeordnet war (`ausgangsZuordnung`).
  * „Zuordnung übernehmen“ bestätigt dem Import zugleich die gewählte Zeile –
  * eine nur vermutete Kopfzeile liest er erst danach (`ImportTabelle.vermutet`),
- * auch wenn hier nichts von Hand zugeordnet wurde.
+ * auch wenn hier nichts von Hand zugeordnet wurde. Dass sie nur vermutet ist,
+ * sagt der Dialog, solange sie gewählt ist (Prop `vermutet`) – auch wenn das
+ * Pflichtfeld zugeordnet ist: Wer unverändert bestätigte, läse sonst die
+ * Zeilen eines Deckblatts oder Kopfblocks als Liste.
  *
  * Dazu `BlattAuswahl`, das Feld „Tabellenblatt“ beider Importe.
  */
@@ -100,6 +103,7 @@ export function SpaltenZuordnen({
   zeilen,
   zeilenNummern,
   kopfIndex: gefunden,
+  vermutet = false,
   blatt = '',
   felder,
   feldNamen = {},
@@ -114,6 +118,8 @@ export function SpaltenZuordnen({
   zeilenNummern?: number[];
   /** Stelle der Kopfzeile, wie der Import sie gefunden bzw. zuletzt gewählt hat. */
   kopfIndex: number;
+  /** Diese Kopfzeile ist nur vermutet und noch nicht bestätigt (`ImportTabelle.vermutet`). */
+  vermutet?: boolean;
   /** Name des gelesenen Blatts, wenn die Mappe mehrere zur Wahl stellt – sonst leer. */
   blatt?: string;
   /** Felder des Imports mit ihren erkannten Schreibweisen – die erste ist der Name in der Auswahl. */
@@ -160,6 +166,8 @@ export function SpaltenZuordnen({
   const gewaehlt = spalten.map((s) => wahl[s.index] ?? '').filter(Boolean);
   const doppelt = [...new Set(gewaehlt.filter((feld, i) => gewaehlt.indexOf(feld) !== i))];
   const pflichtFehlt = !pflicht.felder.some((feld) => gewaehlt.includes(feld));
+  // Nur an der gefundenen Zeile – wer eine andere wählt, hat selbst entschieden
+  const nurVermutet = vermutet && kopfIndex === gefunden;
 
   const uebernehmen = () => {
     // Gemerkt wird nur, was von der erkannten Zuordnung abweicht; eine Spalte wie erkannt löscht eine frühere Wahl
@@ -207,7 +215,9 @@ export function SpaltenZuordnen({
           label="Überschriften in"
           hint={`${
             blatt ? `Blatt „${blatt}“ – ein anderes wählen Sie im Import unter „Tabellenblatt“. ` : ''
-          }Vorgewählt ist die Zeile, in der KaPlan die Überschriften vermutet. Stehen unten nicht Ihre Spaltenüberschriften, wählen Sie hier die richtige der ersten ${KOPFZEILE_SUCHTIEFE} Zeilen.`}
+          }Vorgewählt ist die Zeile, ${
+            vermutet ? 'in der KaPlan die Überschriften vermutet' : 'aus der KaPlan die Überschriften liest'
+          }. Stehen unten nicht Ihre Spaltenüberschriften, wählen Sie hier die richtige der ersten ${KOPFZEILE_SUCHTIEFE} Zeilen.`}
         >
           <Select
             aria-label="Überschriften in"
@@ -225,9 +235,10 @@ export function SpaltenZuordnen({
             {doppelt.map((feld) => `„${name(feld)}“`).join(', ')}{' '}
             {doppelt.length === 1 ? 'ist' : 'sind'} mehreren Spalten zugeordnet – je Feld nur eine Spalte.
           </Callout>
-        ) : pflichtFehlt ? (
+        ) : pflichtFehlt || nurVermutet ? (
           <Callout ton="warn" icon="!" role="status">
-            {pflicht.text}{' '}
+            {nurVermutet ? 'KaPlan hat diese Zeile nur vermutet. ' : ''}
+            {pflichtFehlt ? `${pflicht.text} ` : ''}
             Stehen unter „Spalte der Datei“ nicht Ihre Spaltenüberschriften? Dann wählen Sie zuerst oben unter „Überschriften in“ die Zeile, in der sie stehen.
           </Callout>
         ) : null}
