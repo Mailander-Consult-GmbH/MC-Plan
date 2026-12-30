@@ -115,7 +115,7 @@ export function Terminrechner() {
         .filter((s) => erreicht.has(s.id))
         .map((s) => `${schrittBezeichnung(s, steps)}: ${s.antworten[szenario[s.id]]?.text ?? ''}`),
     });
-    druckeHtml(`Terminrechner – ${template.name}`, html, DRUCK_STIL);
+    druckeHtml(`Terminrechner – ${template.name}`, html, DRUCK_STIL, { titelAlsDateiname: true });
   };
 
   return (

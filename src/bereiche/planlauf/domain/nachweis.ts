@@ -39,7 +39,7 @@
  * in die Rechnung der Kette ein (`bisZumAbbruch`). Ein Ende und einen
  * Gesamtverzug hat er nicht.
  */
-import { addDays, naechsterArbeitstag, today } from '../../../shared/dates';
+import { addDays, formatDate, naechsterArbeitstag, today } from '../../../shared/dates';
 import { tage, zeitrahmen, type Zeitrahmen } from './zaehlweise';
 import { aktuelleSchritte, istErledigt, nachfolger, strukturVon, verfolgen, type Struktur } from './ablauf';
 import { kontaktName, seiteFuerSchritt } from './engine';
@@ -1209,7 +1209,7 @@ export function terminnachweis(
   // Ein abgebrochener Lauf hat kein Ende: Die Posten zeigen den Verzug bis zum Abbruch, ein Gesamtverzug fehlt
   if (abgebrochen) {
     warnungen.push(
-      `Der Planlauf wurde abgebrochen${run.abbruchDatum ? ` (${run.abbruchDatum})` : ''} – er hat kein Ende; die Posten zeigen den Verzug bis zum Abbruch, ein Gesamtverzug lässt sich nicht bestimmen.`,
+      `Der Planlauf wurde abgebrochen${run.abbruchDatum ? ` (${formatDate(run.abbruchDatum)})` : ''} – er hat kein Ende; die Posten zeigen den Verzug bis zum Abbruch, ein Gesamtverzug lässt sich nicht bestimmen.`,
     );
   }
   // Altbestand: Durchläufe vor der Umstellung (ohne Historie) fehlen in der Kette

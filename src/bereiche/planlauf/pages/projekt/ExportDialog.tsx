@@ -156,7 +156,12 @@ export function ExportDialog({
     if (umfang === 'matrix') return;
     if (umfang === 'chronik') {
       if (chronikLeer) return;
-      druckeHtml(chronikDateiname(project, chronik.zeitraum), chronikHtml(data, project, chronik, chronikWahl.filter), EXPORT_STIL + CHRONIK_STIL);
+      druckeHtml(
+        chronikDateiname(project, chronik.zeitraum),
+        chronikHtml(data, project, chronik, chronikWahl.filter),
+        EXPORT_STIL + CHRONIK_STIL,
+        { titelAlsDateiname: true },
+      );
       toast('Druckdialog geöffnet – dort „Als PDF sichern“ wählen.');
       return;
     }
@@ -164,7 +169,9 @@ export function ExportDialog({
       toast('Bitte mindestens einen Eintrag auswählen.');
       return;
     }
-    druckeHtml(exportDateiname(project, umfang), exportHtml(data, project, auswahl, umfang, termine), EXPORT_STIL);
+    druckeHtml(exportDateiname(project, umfang), exportHtml(data, project, auswahl, umfang, termine), EXPORT_STIL, {
+      titelAlsDateiname: true,
+    });
     toast('Druckdialog geöffnet – dort „Als PDF sichern“ wählen.');
   };
 
