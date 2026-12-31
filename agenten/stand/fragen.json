@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 14,
+  "naechsteNummer": 16,
   "fragen": [
     {
       "id": "E-001",
@@ -103,6 +103,22 @@
       "text": "Jede neue Plancodierung bringt im Katalog „Planersteller“ sechs Firmen mit, dazu den Zusatz „weitere Firmen nach Abstimmung mit PLM“. Sie stehen so auch in der Anlage der PDF, die an alle Beteiligten geht – auch wenn keine der Firmen am Projekt arbeitet. (a) Hausliste: Sie bleiben, wie sie sind. (b) Reste des Musters: Neue Pflichtenhefte beginnen mit leerem Katalog oder mit den Firmen, die im Projekt schon eingetragen sind. Empfehlung: (b), weil fremde Firmen in einem Projektdokument Rückfragen auslösen. Vorhandene Pflichtenhefte bleiben unverändert.",
       "befund": "F-0078",
       "gestelltAm": "2026-12-31T00:00:54.310Z",
+      "antwort": null
+    },
+    {
+      "id": "E-014",
+      "titel": "Wie viele Planläufe sollen auf einem Gerät Platz haben?",
+      "text": "KaPlan speichert alles im Browser; dort ist je Adresse Platz für 5.242.880 Zeichen, für alle Bereiche zusammen. Heute passen gerechnet etwa 220 gemischte Planläufe hinein (rund 360 frisch angelegte, rund 180 abgeschlossene). Ein Planlauf braucht je nach Workflow 14.000 bis 36.000 Zeichen. (a) Den Bestand beim Speichern packen: gemessen 9- bis 18-fach kleiner, rechnerisch rund 2.000 Planläufe, der Speicherort bleibt derselbe (Testdaten sind gleichförmig, mit echten Daten ist der Gewinn kleiner). Nachteil: Eine ältere Fassung von KaPlan kann den gepackten Bestand nicht lesen. (b) Wechsel auf den größeren Browserspeicher (IndexedDB) für alle Bereiche: praktisch keine Grenze, aber ein großer Umbau. Empfehlung: (a) als eigenes Paket, sobald die Warnung bei vollem Speicher eingebaut ist. Wie viele Planläufe haben Sie in Ihrem größten Bestand, und wie viele erwarten Sie?",
+      "befund": "F-0079",
+      "gestelltAm": "2026-12-31T00:06:24.535Z",
+      "antwort": null
+    },
+    {
+      "id": "E-015",
+      "titel": "„Alles ersetzen“ beim Einspielen: Soll bei Projekten, die mehrere Bereiche führen, weiter der gemeinsame Stand gelten?",
+      "text": "Name, Kontakte und Besetzung eines Projekts teilen sich die Bereiche. Spielt man im Planlaufmanagement eine ältere Sicherung ein, gilt bei geteilten Projekten danach trotzdem der gemeinsame, neuere Stand – so ist es beschrieben, der Dialog sagt es aber nicht. Bei Projekten, die nur das Planlaufmanagement führt, ist dasselbe Verhalten ein Fehler und wird behoben. (a) So lassen und im Dialog sagen. (b) Auch bei geteilten Projekten die Sicherung gelten lassen – dann ändert das Einspielen im Planlaufmanagement auch die Baubetriebsplanung und die Projektsteuerung. Empfehlung: (a).",
+      "befund": "F-0080",
+      "gestelltAm": "2026-12-31T00:06:24.562Z",
       "antwort": null
     }
   ]

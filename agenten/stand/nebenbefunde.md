@@ -131,3 +131,7 @@ stellt sie nach und stuft sie ein. In der Spalte „Stand“ steht dann die F-Nu
 | N-122 | Tester Fachanwender (Iteration 5) | terminrechner | Der Terminrechner verliert beim Verlassen alle Eingaben. | offen |
 | N-123 | Tester Fachanwender (Iteration 5) | export | Den PDF-Ausgaben des Exports fehlen Seitenzahlen (Langfassung 209 Seiten). | offen – mit den Exportbefunden |
 | N-124 | Tester Einsteiger (Iteration 5) | pflichtenheft | Kein Weg, das ausgegebene Pflichtenheft an die Beteiligten zu verteilen (Empfänger, E-Mail). | offen (Wunsch) |
+| N-125 | Prüfer C (Iteration 5) | planliste | Der Import der Planliste rechnet je Zeile alle Planläufe neu: 400 Pläne dauern 25 s auf dem Entwicklungsserver. | offen – Runde 6 prüfen (ein einziges `mutate`) |
+| N-126 | Prüfer C (Iteration 5) | allgemein | `gleichePerson` in `src/gemeinsam/abgleich.ts` kann zwei Personen mit gleicher Adresse vertauschen, wenn zwei getrennt geführte Projekte erstmals verknüpft werden (nur gerechnet, nicht im Programm gesehen). | offen |
+| N-127 | Prüfer B (Iteration 5) | planliste | Nach „Zurück“ oder Neuladen bleibt ein aus dem Dialog „Neuer Eintrag“ heraus angelegtes Planverzeichnis leer im Bestand. | offen – mit F-0087 |
+| N-128 | Prüfer C (Iteration 5) | sicherung | Bestand gepackt speichern (9- bis 18-fach kleiner, rechnerisch rund 2.000 statt 220 Planläufe): eigenes späteres Paket. | wartet auf Antwort zu E-014 |
