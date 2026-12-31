@@ -343,7 +343,9 @@ Anlage und Pflege von Projekten (Projektnummer, **G-Nummer** – die Projektnumm
 auch eine E-Nummer –, Name,
 Beschreibung). Einen Status führt ein Projekt im Planlaufmanagement nicht (mehr) – ein erledigtes
 Projekt wird archiviert. Beim Anlegen werden
-die projektübergreifenden Funktionen als Projektfunktionen übernommen. Trägt ein anderes Projekt
+die projektübergreifenden Funktionen als Projektfunktionen übernommen; ob das neue Projekt gleich
+den Stern trägt, steht unter
+[Übersicht und Markierung von Projekten](#übersicht-und-markierung-von-projekten). Trägt ein anderes Projekt
 des Planlaufmanagements die eingegebene **Projektnummer** schon (verglichen ohne Leerzeichen am Rand
 und ohne Groß-/Kleinschreibung), nennt der Dialog es unter den Feldern („Die Projektnummer trägt
 schon „…““, ein archiviertes mit „(im Archiv)“) – beim Anlegen wie beim Bearbeiten; anlegen und
@@ -2047,7 +2049,10 @@ Erinnerungen – 3 überfällige Schritte“).
 
 Die Fristenliste zeigt dieselben Projekte wie die Übersicht: die **markierten**, ohne Markierung
 alle – archivierte nie. Die Unterzeile sagt, welche: „Anstehende Prozessschritte der markierten
-Projekte“ bzw. „Anstehende Prozessschritte aller Projekte – keines ist markiert“. Angezeigt werden
+Projekte“ bzw. „Anstehende Prozessschritte aller Projekte – keines ist markiert“. Ist in einem
+aktiven Projekt ohne Stern etwas überfällig, steht unter *Alle* und *Überfällig* über der Liste
+dieselbe Zeile „Nicht enthalten: …“ wie in der Übersicht (siehe
+[Übersicht und Markierung von Projekten](#übersicht-und-markierung-von-projekten)). Angezeigt werden
 **alle anstehenden Schritte** – bei parallelen Zweigen mehrere je Planlauf –, gefiltert nach
 *Alle / Überfällig / Demnächst fällig / Im Plan* (die Zahlen zählen, was die übrigen Filter übrig
 lassen; unter 640 px Breite heißt das dritte Segment kurz „Demnächst“).
@@ -2056,7 +2061,9 @@ Ein Schritt gilt als *demnächst fällig*, sobald bis zu seinem Soll höchstens 
 heißt die Ampel überall im Planlaufmanagement (wie in der Projektsteuerung; die Baubetriebsplanung
 bleibt bei „Fällig“). Leer heißt der Filter „Nichts demnächst fällig“ („Kein anstehender Schritt ist demnächst
 fällig.“), im Plan „Nichts im Plan“ („Kein anstehender Schritt liegt vor seiner Vorlaufzeit
-„Demnächst fällig“.“). Der
+„Demnächst fällig“.“). Fehlen Projekte ohne Stern, gelten die Leerzustände ausdrücklich nur für die
+gezeigten: „Nichts überfällig in den markierten Projekten“ („Kein anstehender Schritt hat dort sein
+Soll überschritten.“), ebenso für die beiden anderen Filter. Der
 Statusfilter lässt sich über die Adresse vorwählen (`#/planlauf/fristen/ueberfaellig`,
 `…/faellig`, `…/geplant`; `#/planlauf/fristen` zeigt alle) – so öffnen die Kacheln der Übersicht
 die Liste mit genau den Schritten, die sie zählen. Wer aus der Liste einen Planlauf öffnet und
@@ -2073,7 +2080,9 @@ Auswahl und Stelle (siehe [Planläufe](#planläufe-soll-ist-termine), *Zurück*)
   einer Woche nicht erinnert“, „Seit über zwei Wochen nicht erinnert“, „In der letzten Woche
   erinnert“); daneben **Filter zurücksetzen**. Die Suche findet alles, was die Zeile zeigt –
   Schritt, Planlauf, Plannummer und -titel, Projektnummer und -name, Funktion, Gewerk, Person und
-  Firma. Ohne Treffer heißt es „Kein Schritt gefunden“.
+  Firma. Ohne Treffer heißt es „Kein Schritt gefunden“; fehlen Projekte ohne Stern, spricht der
+  Text nur von den markierten, und passt die Suche auf Nummer oder Namen eines Projekts ohne Stern,
+  nennt er es: „… ist nicht markiert und steht deshalb nicht in dieser Liste.“
 * Jede Zeile nennt Schritt und Planlauf (mit Projektnummer, wenn nicht nach Projekt gegliedert),
   Funktion mit Seite und Person, Gewerk, Soll-Termin mit Abstand in Arbeitstagen
   („5 Arbeitstage überfällig“, „in 3 Arbeitstagen“) – ein Soll von Hand ist hinter dem Datum mit
@@ -2409,8 +2418,8 @@ Verzeichnis mit Plänen einzeln fasst diese nur zusammen und hat keine eigene Ze
 Schrittangaben.
 
 ### Übersicht und Markierung von Projekten
-Alle Bearbeiter sehen alle Projekte. Mit ★ markierte Projekte erscheinen in der Übersicht und in der
-Seitenleiste (mit der Projektnummer über dem Namen); ohne Markierung werden alle angezeigt –
+Alle Bearbeiter sehen alle Projekte. Mit ★ markierte Projekte erscheinen in der Übersicht, unter
+*Fristen & Erinnerungen* und in der Seitenleiste (mit der Projektnummer über dem Namen); ohne Markierung werden alle angezeigt –
 archivierte Projekte in keinem Fall (siehe
 [Gemeinsame Projekte](#gemeinsame-projekte)). Seitenleiste, Übersicht und Projektliste ordnen die
 Projekte nach der **Projektnummer** (Ziffern als Zahl – „P-9“ vor „P-10“ –, Projekte ohne Nummer
@@ -2418,8 +2427,25 @@ zuletzt). Im Projekt steht der ★ der Markierung in der Kopfzeile hinter dem
 Namen; wer in der Seitenleiste von Projekt zu Projekt wechselt, bleibt im gewählten Reiter. Lange
 Namen in der Kopfzeile und Beschreibungen der Projektkacheln stehen ganz im Tooltip. Der Hinweis
 „Kein Projekt markiert“ erscheint nach derselben Regel – wenn es nicht archivierte Projekte gibt und
-keines davon markiert ist; das gilt ebenso in den Übersichten der anderen Bereiche. Die
-Übersicht zeigt Kennzahlen, die eigenen **To-Dos** (*Meine To-Dos als Planlaufmanagement*: die
+keines davon markiert ist; das gilt ebenso in den Übersichten der anderen Bereiche.
+
+Was die Markierung ausblendet, verschweigt das Planlaufmanagement nicht: Ist in einem aktiven Projekt
+ohne Stern etwas **überfällig**, nennt eine Zeile unter den Kacheln der Übersicht – und in der
+Fristenliste – Zahl und Projektnummern (höchstens drei, dann „…“; ohne Nummer den Namen): „Nicht
+enthalten: 2 Projekte ohne Stern mit 7 überfälligen Schritten (K2601, K2603).“, daneben **Projekte
+öffnen**. Demnächst Fälliges nennt sie nicht; Kacheln und Zähler zählen weiter nur die markierten
+Projekte. Wer den Stern wegnimmt und damit Überfälliges ausblendet, liest es in der Kurzmeldung:
+„K2601 nicht mehr markiert – 5 überfällige Schritte stehen nicht mehr in Übersicht und Fristen &
+Erinnerungen.“ Die Unterzeile der Übersicht heißt „Alle Projekte auf einen Blick“ nur, wenn kein
+aktives Projekt fehlt, sonst „Die markierten Projekte auf einen Blick“.
+
+Ein **neues Projekt** – ebenso ein mit *Übernehmen in Planlaufmanagement* angelegtes – bekommt den
+Stern, wenn es das erste aktive ist oder schon ein anderes markiert ist. Sind andere aktive Projekte
+da und keines ist markiert, bleibt es ohne: Ein Stern blendete alle übrigen aus; so stehen sie und das
+neue weiter in Übersicht, Fristenliste und Seitenleiste. Der eigene Kontakt mit der Funktion
+Planlaufmanagement entsteht in beiden Fällen. *Projekt bearbeiten* ändert den Stern nicht.
+
+Die Übersicht zeigt Kennzahlen, die eigenen **To-Dos** (*Meine To-Dos als Planlaufmanagement*: die
 anstehenden Schritte, die bei Ihnen selbst liegen – eigener Kontakt, ohne Person die Funktion
 Planlaufmanagement; selbst übernommene ja, abgegebene nicht; ebenso Kachel und Zähler) und
 die laufenden Planläufe nach Projekt gegliedert. An den To-Dos stehen der Erledigt-Haken und am
@@ -3579,7 +3605,8 @@ Angelegt, bearbeitet und gelöscht wird in den Bereichen.
   Bereich noch nicht führt – mit Nummer, Name, Zusatztext und unter **Geführt in** den Bereichen,
   die es führen. Projekte, die in allen ihren Bereichen archiviert sind, erscheinen dort nicht.
   **Übernehmen in …** legt das Projekt im Bereich an – samt den Projektbeteiligten (die Meldung
-  nennt ihre Zahl). In der **Baubetriebsplanung** öffnet der Knopf zuerst die Maske „Neues
+  nennt ihre Zahl); im Planlaufmanagement bekommt es den Stern wie ein neues Projekt
+  ([Übersicht und Markierung von Projekten](#übersicht-und-markierung-von-projekten)). In der **Baubetriebsplanung** öffnet der Knopf zuerst die Maske „Neues
   Projekt“, vorausgefüllt mit Bezeichnung, Projektnummer, G-Nummer und der Beschreibung als
   Bemerkung; dort ergänzt man die Fahrplanjahre, „Übernehmen“ legt das Projekt an und
   öffnet es, „Abbrechen“ übernimmt nichts. Wer dabei Projektnummer, G-Nummer oder Bezeichnung
@@ -3863,6 +3890,9 @@ src/
                      der Bestätigung in „Spalten zuordnen“, Meldung vermutetText), mit
                      welcher Zuordnung von Hand der Dialog ein Blatt liest (blattFuerDialog) und was
                      sich das Projekt davon beim Übernehmen merkt (spaltenMerken)
+        markierung.ts  Stern am Projekt: welche aktiven Projekte ohne ihn fehlen (ohneStern), was
+                     dort überfällig ist (ueberfaelligOhneStern), wann ein neues ihn bekommt
+                     (neuesProjektMarkieren); Reihenfolge der Projekte (nachProjektnummer)
         seed.ts      Funktionen aus dem Funktionskatalog, Standard-Prozessketten und Demodaten
         register.ts  Sicht für das Projektregister und Übernahme von dort
         pflichtenheft.ts  Pflichtenheft: Platzhalter, Kapitelschlüssel und -verweise, Ansprechpartner,
@@ -3916,6 +3946,8 @@ src/
                      unbekanntes Gewerk – Eintragsdialog, Paketdialog, „Gewerk/Planungsphase …“),
                      BuendelnDialog, SicherungEinspielen, Abgleich,
                      Hinweisleisten, useErfolgsmeldung (Erfolg erst nach dem Speichern melden),
+                     OhneSternHinweis (Überfälliges in Projekten ohne Stern, Übersicht und
+                     Fristenliste), useSternUmschalten (Stern setzen und wegnehmen mit Kurzmeldung),
                      Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
                      SchrittStatus (Erledigt-Haken mit Antwort und Tag, Dialog „Schritt erledigen“),
                      SollHinweise (Wochentag und Hinweise zu einem Soll von Hand in „Soll vorgeben“
