@@ -7,8 +7,10 @@
  * Hinweis, wenn ein Projekt für das laufende oder nächste Jahr keinen
  * Feiertag kennt. Beide Dialoge zeigen vor dem
  * Speichern, welche offenen Schritte laufender Planläufe sich verschieben,
- * und speichern mit einem einzigen `updateProject` (ein `mutate`, eine Zeile
- * im Änderungsprotokoll je Lauf). Die Regeln stehen in domain/feiertage.ts.
+ * ebenso die Rückfrage beim Entfernen eines Eintrags (`EntfernenDialog` – nur,
+ * wenn sich etwas verschiebt); alle speichern mit einem einzigen
+ * `updateProject` (ein `mutate`, eine Zeile im Änderungsprotokoll je Lauf).
+ * Die Regeln stehen in domain/feiertage.ts.
  */
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { formatDate, istWochenende, today, wochentag } from '../../../shared/dates';
@@ -36,6 +38,15 @@ const tagMonat = (iso: ISODate) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
 /** „1 Tag“, „3 Tage“. */
 const tageZahl = (n: number) => (n === 1 ? '1 Tag' : `${n} Tage`);
 
+/** „1 offener Schritt“, „55 offene Schritte“. */
+const schritteZahl = (n: number) => (n === 1 ? '1 offener Schritt' : `${n} offene Schritte`);
+
+/** Die freien Tage des Projekts ohne die eines Eintrags – bei einem Zeitraum bleiben die Feiertage darin. */
+function ohneEintrag(project: Project, e: FreierEintrag): ISODate[] {
+  const weg = new Set(e.tage);
+  return project.settings.feiertage.filter((d) => !weg.has(d));
+}
+
 /**
  * Speichert die neue Liste der freien Tage – ein `mutate`. `namen`: die
  * Bezeichnungen der Zeiträume (ohne Angabe die bisherigen); die zu Tagen,
@@ -57,19 +68,29 @@ function useFreieTageSpeichern(project: Project) {
 
 /** Inhalt des Felds „Feiertage und freie Tage“ in den Projekteinstellungen. */
 export function FreieTageFeld({ project }: { project: Project }) {
+  const { data } = useStore();
   const speichern = useFreieTageSpeichern(project);
   const toast = useToast();
   const [dialog, setDialog] = useState<'feiertage' | 'zeitraum' | null>(null);
+  /** Eintrag, dessen Entfernen offene Schritte verschiebt – die Rückfrage dazu ist offen. */
+  const [rueckfrage, setRueckfrage] = useState<{ eintrag: FreierEintrag; ausloeser: HTMLElement } | null>(null);
   const eintraege = freieTageGliedern(project.settings.feiertage, project.settings.freieTageNamen);
   const jahre = [...new Set(eintraege.map((e) => jahrVon(eintragBeginn(e))))];
 
-  const entfernen = (e: FreierEintrag, ausloeser: HTMLElement) => {
+  /** Verschiebt das Entfernen einen offenen Schritt, fragt vorher `EntfernenDialog`; sonst wird sofort entfernt. */
+  const entfernenOderFragen = (e: FreierEintrag, ausloeser: HTMLElement) => {
+    const { offen } = verschiebungenDurchFreieTage(data, project.id, ohneEintrag(project, e), today());
+    if (offen.length === 0) entfernen(e, ausloeser, 0);
+    else setRueckfrage({ eintrag: e, ausloeser });
+  };
+
+  const entfernen = (e: FreierEintrag, ausloeser: HTMLElement, verschoben: number) => {
     // Das Kennzeichen verschwindet samt Kreuz – der Tastaturfokus geht an das nächste Kreuz bzw. an
     // „Feiertage übernehmen …“, nicht verloren (`data-fokus-liste`, src/shared/fokus.ts)
     fokusInListeHalten(ausloeser, '[data-freie-tage-fokus]');
-    const weg = new Set(e.tage);
-    speichern(project.settings.feiertage.filter((d) => !weg.has(d)));
-    toast(e.art === 'zeitraum' ? 'Zeitraum entfernt.' : e.art === 'feiertag' ? 'Feiertag entfernt.' : 'Freier Tag entfernt.');
+    speichern(ohneEintrag(project, e));
+    const was = e.art === 'zeitraum' ? 'Zeitraum entfernt' : e.art === 'feiertag' ? 'Feiertag entfernt' : 'Freier Tag entfernt';
+    toast(verschoben === 0 ? `${was}.` : `${was} – ${schritteZahl(verschoben)} ${verschoben === 1 ? 'hat' : 'haben'} ein neues Soll.`);
   };
 
   return (
@@ -82,14 +103,18 @@ export function FreieTageFeld({ project }: { project: Project }) {
           {eintraege
             .filter((e) => jahrVon(eintragBeginn(e)) === jahr)
             .map((e) => (
-              <span key={eintragBeginn(e)} className={e.art === 'feiertag' ? 'badge' : 'badge blue'}>
+              // Eine lange Bezeichnung bricht um – sonst läge das Kreuz bei 400 px außerhalb der Karte
+              <span
+                key={eintragBeginn(e)}
+                className={`badge max-w-full whitespace-normal wrap-anywhere ${e.art === 'feiertag' ? '' : 'blue'}`.trim()}
+              >
                 <EintragText eintrag={e} />
                 <button
                   type="button"
                   className="btn-icon"
                   style={{ padding: 0, marginLeft: 2 }}
                   data-freie-tage-fokus
-                  onClick={(ev) => entfernen(e, ev.currentTarget)}
+                  onClick={(ev) => entfernenOderFragen(e, ev.currentTarget)}
                   aria-label={entfernenLabel(e)}
                   title={entfernenLabel(e)}
                 >
@@ -109,6 +134,14 @@ export function FreieTageFeld({ project }: { project: Project }) {
       </div>
       {dialog === 'feiertage' ? <FeiertageDialog project={project} onClose={() => setDialog(null)} /> : null}
       {dialog === 'zeitraum' ? <ZeitraumDialog project={project} onClose={() => setDialog(null)} /> : null}
+      {rueckfrage ? (
+        <EntfernenDialog
+          project={project}
+          eintrag={rueckfrage.eintrag}
+          onEntfernen={(verschoben) => entfernen(rueckfrage.eintrag, rueckfrage.ausloeser, verschoben)}
+          onClose={() => setRueckfrage(null)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -143,6 +176,77 @@ function entfernenLabel(e: FreierEintrag): string {
   const name = e.bezeichnung ? ` „${e.bezeichnung}“` : '';
   if (e.art === 'tag') return `Freien Tag${name} ${formatDate(e.datum)} entfernen`;
   return `Zeitraum${name} ${formatDate(e.von)} – ${formatDate(e.bis)} entfernen`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Rückfrage beim Entfernen                                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Rückfrage zum Kreuz an einem Eintrag, wenn sein Entfernen offene Schritte
+ * verschiebt: nennt den Eintrag und zeigt wie die Dialoge zum Eintragen, was
+ * sich verschiebt (`Verschiebungen`). `onEntfernen` erhält die Zahl der
+ * Schritte für die Kurzmeldung.
+ */
+function EntfernenDialog({
+  project,
+  eintrag: e,
+  onEntfernen,
+  onClose,
+}: {
+  project: Project;
+  eintrag: FreierEintrag;
+  onEntfernen: (verschoben: number) => void;
+  onClose: () => void;
+}) {
+  const { data } = useStore();
+  const folgen = verschiebungenDurchFreieTage(data, project.id, ohneEintrag(project, e), today());
+  return (
+    <Modal
+      titel={e.art === 'zeitraum' ? 'Zeitraum entfernen?' : e.art === 'feiertag' ? 'Feiertag entfernen?' : 'Freien Tag entfernen?'}
+      onClose={onClose}
+      wide
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-rot"
+            onClick={() => {
+              onEntfernen(folgen.offen.length);
+              onClose();
+            }}
+          >
+            Entfernen
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 14 }}>
+        {e.art === 'feiertag' ? (
+          <p>
+            Entfernt wird{' '}
+            <strong>
+              {e.name} ({formatDate(e.datum)})
+            </strong>
+            . Der Tag zählt danach als Arbeitstag.
+          </p>
+        ) : (
+          <p className="wrap-anywhere">
+            {e.art === 'zeitraum' ? 'Entfernt wird der Zeitraum ' : 'Entfernt wird der freie Tag '}
+            <strong>
+              {e.bezeichnung ? `„${e.bezeichnung}“ ` : ''}
+              {e.art === 'zeitraum' ? `${formatDate(e.von)} – ${formatDate(e.bis)}` : formatDate(e.datum)}
+            </strong>
+            {e.art === 'zeitraum' ? ` (${tageZahl(e.tage.length)})` : ''}.
+          </p>
+        )}
+        <Verschiebungen folgen={folgen} />
+      </div>
+    </Modal>
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -431,7 +535,7 @@ function feiertageImZeitraum(von: ISODate, bis: ISODate) {
 /* Was sich verschiebt                                                  */
 /* ------------------------------------------------------------------ */
 
-/** Folgen neuer freier Tage: `null` ohne neue Tage. */
+/** Folgen geänderter freier Tage: `null` ohne neue Tage in den Dialogen zum Eintragen. */
 type Folgen = null | ReturnType<typeof verschiebungenDurchFreieTage>;
 
 /** Rechnet die Folgen neuer freier Tage (`neu`) einmal je Zeichnen – für Kurzfassung und Tabelle. */
@@ -449,7 +553,7 @@ function FolgenKurz({ folgen, anzahl }: { folgen: Folgen; anzahl: number }) {
       {anzahl === 1 ? '1 Feiertag wird ergänzt' : `${anzahl} Feiertage werden ergänzt`} ·{' '}
       {folgen.offen.length === 0
         ? 'kein offener Schritt verschiebt sich'
-        : `${folgen.offen.length === 1 ? '1 offener Schritt' : `${folgen.offen.length} offene Schritte`} in ${
+        : `${schritteZahl(folgen.offen.length)} in ${
             folgen.laeufe === 1 ? '1 laufenden Planlauf' : `${folgen.laeufe} laufenden Planläufen`
           } ${folgen.offen.length === 1 ? 'verschiebt' : 'verschieben'} sich (unten im Einzelnen)`}
       .
@@ -461,8 +565,9 @@ function FolgenKurz({ folgen, anzahl }: { folgen: Folgen; anzahl: number }) {
  * Vorschau der Folgen: welche offenen Schritte laufender Planläufe des
  * Projekts mit der neuen Liste ein anderes Soll bekommen (erledigte behalten
  * ihr Soll, `RunStep.sollFest`), und wie der Terminnachweis das zeigt (siehe
- * domain/nachweis.ts: Posten „Kalender geändert“, dem Auftraggeber
- * zugerechnet).
+ * domain/nachweis.ts: Posten „Kalender geändert“, gemessen am Basisplan –
+ * zusätzliche freie Tage beim Auftraggeber, entfallene als Zeitgewinn). Beim
+ * Eintragen und beim Entfernen steht derselbe Text.
  */
 function Verschiebungen({ folgen }: { folgen: Folgen }) {
   if (!folgen) return null;
@@ -476,9 +581,9 @@ function Verschiebungen({ folgen }: { folgen: Folgen }) {
       ) : (
         <>
           <p className="small muted">
-            {offen.length === 1 ? '1 offener Schritt' : `${offen.length} offene Schritte`} in{' '}
+            {schritteZahl(offen.length)} in{' '}
             {laeufe === 1 ? '1 laufenden Planlauf' : `${laeufe} laufenden Planläufen`}{' '}
-            {offen.length === 1 ? 'bekommt' : 'bekommen'} ein späteres oder früheres Soll:
+            {offen.length === 1 ? 'bekommt' : 'bekommen'} ein neues Soll:
           </p>
           <div className="table-scroll">
             <table className="table min-w-0 [&_td]:py-2 [&_th]:static">
@@ -527,7 +632,7 @@ function Verschiebungen({ folgen }: { folgen: Folgen }) {
       )}
       {offen.length > 0 ? (
         <Callout icon="i">
-          {'Im Terminnachweis zählt eine solche Verschiebung als „Kalender geändert“ zum Auftraggeber.'}{' '}
+          {'Im Terminnachweis steht der Unterschied zum Basisplan als „Kalender geändert“: zusätzliche freie Tage zählen zum Auftraggeber, entfallene als Zeitgewinn.'}{' '}
           {'Erledigte Schritte behalten ihr Soll.'}{' '}
           {'Im Änderungsprotokoll jedes laufenden Planlaufs steht eine Zeile.'}
         </Callout>
