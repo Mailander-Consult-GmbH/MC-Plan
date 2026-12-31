@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 12,
+  "naechsteNummer": 14,
   "fragen": [
     {
       "id": "E-001",
@@ -87,6 +87,22 @@
       "text": "Ein Schritt hat 10 Arbeitstage Nacharbeit (Planer), dazu haben Sie sein Soll von Hand um 6 Arbeitstage nach hinten gelegt (Prüfer). Wird er vor dem neuen Soll fertig oder abgebrochen, sind nicht alle 16 Tage angefallen – wem werden die nicht gebrauchten Tage erlassen? KaPlan rechnet heute zweierlei:\nErledigt nach 13 Arbeitstagen: Planer 7, Prüfer 6 (zuerst wird die Nacharbeit gekürzt – so war es schon immer).\nAbgebrochen nach 13 Arbeitstagen: Planer 10, Prüfer 3 (nach der Zeitfolge: erst die Nacharbeit, dann das verschobene Soll – neu, vorher fehlte der Schritt ganz).\nNach 5 Arbeitstagen: erledigt Planer 0, Prüfer 6, Zeitgewinn 1; abgebrochen Planer 5, Prüfer 0. Der Verzug insgesamt ist jeweils gleich, nur die Verteilung nicht. Betroffen sind weniger als 1 von 100 Fällen.\nEmpfehlung: in beiden Fällen nach der Zeitfolge (Planer 10, Prüfer 3) – die Nacharbeit fällt zuerst an, das verschobene Soll erst danach. Das änderte auch Nachweise erledigter Schritte.",
       "befund": "F-0044",
       "gestelltAm": "2026-12-30T20:12:44.697Z",
+      "antwort": null
+    },
+    {
+      "id": "E-012",
+      "titel": "Pflichtenheft: „Signaturgesetz“ durch „eIDAS-Verordnung“ ersetzen?",
+      "text": "Kapitel 2 der Vorlage „Personenbahnhöfe“ und die Vorlage „Fahrweg“ nennen „fortgeschrittene elektronische Signatur gemäß Signaturgesetz (Verordnung (EU) Nr. 910/2014)“. Die Verordnung (EU) Nr. 910/2014 ist die eIDAS-Verordnung; das deutsche Signaturgesetz ist seit Ende Juli 2017 außer Kraft und durch das Vertrauensdienstegesetz abgelöst. Vorschlag für den neuen Wortlaut: „… mit fortgeschrittener elektronischer Signatur gemäß der Verordnung (EU) Nr. 910/2014 (eIDAS-Verordnung).“ Das ist Vertragstext, deshalb entscheiden Sie: ersetzen – ja oder nein? Es gälte für neu erstellte Pflichtenhefte; vorhandene bleiben, wie sie sind. Empfehlung: ja.",
+      "befund": "F-0078",
+      "gestelltAm": "2026-12-31T00:00:54.288Z",
+      "antwort": null
+    },
+    {
+      "id": "E-013",
+      "titel": "Plancodierung: Sind die Planersteller-Firmen in der Vorlage eine Hausliste oder Reste des Musterprojekts?",
+      "text": "Jede neue Plancodierung bringt im Katalog „Planersteller“ sechs Firmen mit, dazu den Zusatz „weitere Firmen nach Abstimmung mit PLM“. Sie stehen so auch in der Anlage der PDF, die an alle Beteiligten geht – auch wenn keine der Firmen am Projekt arbeitet. (a) Hausliste: Sie bleiben, wie sie sind. (b) Reste des Musters: Neue Pflichtenhefte beginnen mit leerem Katalog oder mit den Firmen, die im Projekt schon eingetragen sind. Empfehlung: (b), weil fremde Firmen in einem Projektdokument Rückfragen auslösen. Vorhandene Pflichtenhefte bleiben unverändert.",
+      "befund": "F-0078",
+      "gestelltAm": "2026-12-31T00:00:54.310Z",
       "antwort": null
     }
   ]
