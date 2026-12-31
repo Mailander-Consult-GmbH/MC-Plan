@@ -838,7 +838,8 @@ Pläne folgen dem Paket ihres Verzeichnisses), **Neues Planpaket aus Auswahl …
   bestimmt nur den Termin des ersten Schritts, solange er offen ist: Der Dialog listet, wer ein
   neues Eingang Soll erhält („… → …“) und wer seines behält – etwa ein Plan, der im Verzeichnis
   mitläuft, ein Lauf, dessen erster Schritt erledigt ist, oder ein abgeschlossener – und warnt vor
-  einem Datum in der Vergangenheit.
+  einem Datum in der Vergangenheit. Bekommt auch ein herausgelöster Plan ein neues Eingang Soll, weil
+  das Kästchen seines Verzeichnisses ihn mitwählt, nennt der Dialog ihn eigens.
 * **Neuer Index …** startet für jeden gewählten Eintrag mit aktuellem eigenem Planlauf einen neuen
   Index bzw. eine neue Ausgabe – vorgeschlagen ist der nächste („B“ nach „A“, „03“ nach „02“), ein
   leeres Feld lässt den Eintrag aus. Es gilt dasselbe wie für *Neuer Index …* am Eintrag (siehe
@@ -846,19 +847,33 @@ Pläne folgen dem Paket ihres Verzeichnisses), **Neues Planpaket aus Auswahl …
   ist freiwillig, und sind laufende Planläufe dabei, ist der Grund des Abbruchs Pflicht.
   Mitlaufende Pläne eines gewählten Verzeichnisses übernehmen dessen neues Eingang Soll; unter dem
   Verzeichnis steht je mitlaufendem Plan ein Feld *Neuer Index* (leer: der Index des Plans bleibt).
+  Das Kästchen eines Verzeichnisses wählt auch seine herausgelösten Pläne mit – ihr Feld beginnt
+  dann leer („Aus … herausgelöst – Index und Planlauf bleiben, solange Sie hier nichts eintragen.“),
+  der mögliche nächste Index steht nur als grauer Hinweis darin. Ohne sein Verzeichnis gewählt, ist
+  ein herausgelöster Plan vorbelegt wie jeder andere.
 * **Workflow ändern …** beginnt die laufenden Planläufe der Auswahl mit einem anderen Workflow neu –
   wie *Workflow ändern …* im Planlauf, auf Wunsch mit den erledigten Schritten (**Erledigte Schritte
-  übernehmen**). Start und Eingang Soll der Einträge bleiben; liegt ein Eingang Soll in der
-  Vergangenheit, sagt der Dialog es („Bei 1 Eintrag liegt das Eingang Soll in der Vergangenheit –
-  der erste Schritt wäre sofort überfällig.“ bzw. „Bei 3 Einträgen …“), dazu wie im Planlauf: „Verzug
-  aus dem bisherigen Lauf steht danach am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn mit
-  „Zuordnen …“ der richtigen Seite zu.“ Ein abgeschlossener Planlauf braucht dafür einen neuen Index.
+  übernehmen**). Planläufe, die schon mit dem gewählten Workflow laufen – auch angepasste und solche
+  nach einer früheren Fassung –, bleiben, wie sie sind; der Dialog nennt ihre Zahl („32 Planläufe
+  laufen schon mit diesem Workflow – sie bleiben, wie sie sind.“). **Auch diese neu starten** nimmt
+  sie mit, etwa um eine geänderte Fassung des Workflows zu übernehmen; wer einen anderen Workflow
+  wählt, wählt das neu. Liste, Knopf („8 Planläufe neu starten“) und Kurzmeldung zählen nur, was
+  neu beginnt. Projektvariante und übergreifender Workflow sind verschiedene Workflows, auch wenn
+  sie gleich heißen – die Liste sagt dann dazu, welcher der bisherige ist. Wechselt auch ein
+  herausgelöster Plan, weil das Kästchen seines Verzeichnisses ihn mitwählt, nennt der Dialog ihn
+  eigens. Start und Eingang Soll der Einträge bleiben; liegt ein Eingang Soll in der Vergangenheit,
+  sagt der Dialog es („Bei 1 Eintrag liegt das Eingang Soll in der Vergangenheit – der erste Schritt
+  wäre sofort überfällig.“ bzw. „Bei 3 Einträgen …“), dazu wie im Planlauf: „Verzug aus dem
+  bisherigen Lauf steht danach am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn mit
+  „Zuordnen …“ der richtigen Seite zu.“ Ein abgeschlossener Planlauf braucht dafür einen neuen
+  Index.
 * **Planläufe abbrechen …** bricht die laufenden aktuellen Planläufe der Auswahl ersatzlos ab – wie
   *Planlauf abbrechen* im Planlauf, mit einem gemeinsamen Grund (Feld **Grund des Abbruchs**,
   Pflicht). Der Knopf heißt „3 Planläufe abbrechen“ bzw. „Planlauf abbrechen“; die Kurzmeldung
   „3 Planläufe abgebrochen – sie bleiben in der Projektansicht sichtbar.“ Abgeschlossene Läufe,
   Pläne, die im Verzeichnis mitlaufen, und Einträge ohne aktuellen eigenen Lauf nennt der Dialog
-  und lässt sie aus.
+  und lässt sie aus. Herausgelöste Pläne eines gewählten Verzeichnisses brechen mit ab – auch sie
+  nennt er („… nehmen Sie den Plan vorher aus der Auswahl.“).
 
 Wechselt durch *Gewerk/Planungsphase …*, *Planverzeichnis zuordnen …*, das Speichern im Dialog eines
 Eintrags, einen neuen Index oder einen geänderten Workflow, wer offene Schritte laufender Planläufe
@@ -3868,6 +3883,8 @@ src/
                      Summenzeilen; Zeilen nur mit Plancodierung und Titel)
         planlisteAktionen.ts  Sammelaktionen der Planliste als reine Funktionen: Eingang Soll setzen
                      bzw. verschieben, Planverzeichnis zuordnen, nächster Index, wer neu startet
+                     (nachWorkflow: wer schon mit dem gewählten Workflow läuft), herausgelöste Pläne,
+                     die mit ihrem Verzeichnis gewählt sind (mitVerzeichnisGewaehlt)
         zustaendigkeitsMeldung.ts  Kurzmeldung, wer nach einer Änderung offene Schritte hat
                      („2 offene Schritte jetzt bei …“)
       store/

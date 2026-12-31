@@ -15,7 +15,13 @@
  *   `neuerIndexStarten` bzw. `planlaufNeuStarten` je Eintrag, „Planläufe
  *   abbrechen …“ über `laeufeAbbrechen` für alle; welche Einträge dafür in
  *   Frage kommen, sagen `indexStand` und `neustartStand`, den nächsten Index
- *   schlägt `naechsterIndex` vor.
+ *   schlägt `naechsterIndex` vor. Welche Läufe schon mit dem gewählten Workflow
+ *   laufen und deshalb nicht neu starten, sagt `nachWorkflow`.
+ *
+ * Das Kästchen eines Planverzeichnisses wählt auch die Pläne mit, die aus ihm
+ * herausgelöst sind und einen eigenen Planlauf haben – welche das sind, sagt
+ * `mitVerzeichnisGewaehlt`; die Dialoge nennen sie, und „Neuer Index …“ belegt
+ * sie nicht vor.
  *
  * Wer danach offene Schritte übernimmt, sagt `domain/zustaendigkeitsMeldung.ts`.
  */
@@ -43,6 +49,23 @@ export function gewaehlteEintraege(daten: AppData, ids: readonly ID[]): PlanDocu
 /** Der aktuelle eigene Planlauf eines Eintrags – mitlaufende Pläne haben keinen (`aktuellerEigenerLauf`). */
 const eigenerLauf = (daten: AppData, doc: PlanDocument): PlanRun | undefined =>
   aktuellerEigenerLauf(doc, daten.documents, daten.runs);
+
+/**
+ * Gewählte Pläne, die aus ihrem ebenfalls gewählten, gebündelten
+ * Planverzeichnis herausgelöst sind: Sie haben einen eigenen Planlauf und
+ * sind meist nur dabei, weil das Kästchen des Verzeichnisses sie mitwählt.
+ * Pläne eines Verzeichnisses mit Plänen einzeln gehören nicht dazu – dort ist
+ * das Kästchen des Verzeichnisses der Weg, sie alle zu wählen.
+ */
+export function mitVerzeichnisGewaehlt(daten: AppData, ids: readonly ID[]): Set<ID> {
+  const gewaehlt = gewaehlteEintraege(daten, ids);
+  const gebuendelt = new Set(gewaehlt.filter((d) => d.kind === 'verzeichnis' && verzeichnisGebuendelt(d)).map((d) => d.id));
+  return new Set(
+    gewaehlt
+      .filter((d) => d.kind === 'plan' && d.parentId && gebuendelt.has(d.parentId) && hatEigenenPlanlauf(d, daten.documents))
+      .map((d) => d.id),
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /* Eingang Soll                                                        */
@@ -215,6 +238,23 @@ export function neustartStand(
     moeglich: moeglich.filter((m) => m.run.status === 'laufend'),
     abgeschlossen: moeglich.filter((m) => m.run.status !== 'laufend').map((m) => m.doc),
     ohneLauf,
+  };
+}
+
+/**
+ * Teilt Planläufe nach dem in „Workflow ändern …“ gewählten Workflow:
+ * `wechselnd` beginnen mit ihm neu, `gleich` laufen schon mit ihm und bleiben
+ * ohne Zutun, wie sie sind – auch mit eigenen Abweichungen oder nach einer
+ * früheren Fassung. Es zählt die Kennung, nicht der Name: Eine Projektvariante
+ * trägt meist den Namen des Workflows, von dem sie abstammt.
+ */
+export function nachWorkflow<T extends { run: PlanRun }>(
+  laeufe: readonly T[],
+  templateId: ID,
+): { wechselnd: T[]; gleich: T[] } {
+  return {
+    wechselnd: laeufe.filter((l) => l.run.templateId !== templateId),
+    gleich: laeufe.filter((l) => l.run.templateId === templateId),
   };
 }
 

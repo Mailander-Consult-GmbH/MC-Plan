@@ -21,7 +21,7 @@
  * Verzeichnisses (paketBetroffene in domain/bestand.ts): Sie ziehen mit, wenn
  * das Verzeichnis gewählt ist, und bleiben sonst unverändert.
  */
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   DOCUMENT_KIND_LABEL,
   PLANUNGSPHASEN,
@@ -52,6 +52,8 @@ import {
   eingangSollStand,
   gewaehlteEintraege,
   indexStand,
+  mitVerzeichnisGewaehlt,
+  nachWorkflow,
   naechsterIndex,
   neustartStand,
   verzeichnisStand,
@@ -115,6 +117,29 @@ function folgenText(n: number): string {
   return `${plaeneText(n)} ${n === 1 ? 'gehört' : 'gehören'} zu einem nicht gewählten Planverzeichnis und ${
     n === 1 ? 'folgt' : 'folgen'
   } dessen Planpaket – ${n === 1 ? 'er bleibt' : 'sie bleiben'} unverändert.`;
+}
+
+/**
+ * Nennt die Pläne, deren eigener Planlauf von einer Aktion mitbetroffen ist,
+ * weil das Kästchen ihres Planverzeichnisses sie mitgewählt hat
+ * (`mitVerzeichnisGewaehlt`), und wie man sie davon ausnimmt. `folge` sagt,
+ * was mit ihnen geschieht, bis „…, nehmen Sie den Plan aus der Auswahl“.
+ */
+function HerausgeloestHinweis({ plaene, folge }: { plaene: PlanDocument[]; folge: (einer: boolean) => string }) {
+  if (plaene.length === 0) return null;
+  const einer = plaene.length === 1;
+  const mehr = plaene.length - LISTE_GRENZE;
+  return (
+    <div className="small [overflow-wrap:anywhere]">
+      <strong>Aus einem gewählten Verzeichnis herausgelöst:</strong>{' '}
+      {plaene
+        .slice(0, LISTE_GRENZE)
+        .map((x) => x.nummer || x.titel)
+        .join(', ')}
+      {mehr > 0 ? ` und ${plaeneText(mehr)} mehr` : ''} – {folge(einer)}, nehmen Sie {einer ? 'den Plan' : 'die Pläne'} vorher
+      aus der Auswahl.
+    </div>
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -332,6 +357,8 @@ export function EingangSollDialog({
   const stand = eingangSollStand(data, ids, aenderung ?? { art: 'datum', datum: '' }, project.settings.feiertage);
   const neu = aenderung ? stand.filter((s) => s.neu && s.neu !== s.doc.eingangSoll) : [];
   const bleiben = stand.filter((s) => s.grund);
+  const mitgewaehlt = mitVerzeichnisGewaehlt(data, ids);
+  const herausgeloest = neu.filter((s) => mitgewaehlt.has(s.doc.id)).map((s) => s.doc);
 
   const uebernehmen = () => {
     if (!aenderung) {
@@ -418,6 +445,10 @@ export function EingangSollDialog({
               ))}
               {neu.length > LISTE_GRENZE ? <li>{eintraege(neu.length - LISTE_GRENZE)} mehr</li> : null}
             </ul>
+            <HerausgeloestHinweis
+              plaene={herausgeloest}
+              folge={(einer) => `auch ${einer ? 'sein' : 'ihr'} Eingang Soll ändert sich. Soll es bleiben`}
+            />
           </div>
         ) : null}
         {bleiben.length > 0 ? (
@@ -601,7 +632,10 @@ export function VerzeichnisZuordnenDialog({
  * jeder Eintrag seins, solange es nicht zurückliegt. Unter einem gebündelten
  * Verzeichnis steht wie im Dialog am Eintrag je mitlaufendem Plan ein Feld
  * „Neuer Index“ (`plaene` an `neuerIndexStarten`; leer – die Vorgabe –: der
- * Index bleibt); herausgelöste Pläne außerhalb der Auswahl nennt er nur.
+ * Index bleibt); herausgelöste Pläne außerhalb der Auswahl nennt er nur. Ein
+ * herausgelöster Plan, der mit seinem Verzeichnis gewählt ist, beginnt leer
+ * (`mitVerzeichnisGewaehlt`): Eine neue Ausgabe des Verzeichnisses bricht
+ * seinen Planlauf nur ab, wenn jemand seinen neuen Index einträgt.
  */
 export function NeuerIndexSammelDialog({
   ids,
@@ -615,9 +649,11 @@ export function NeuerIndexSammelDialog({
   const { data, neuerIndexStarten } = useStore();
   const toast = useToast();
   const melden = useErfolgsmeldung();
+  const hinweisId = useId();
   const { moeglich, ohneLauf } = indexStand(data, ids);
+  const mitgewaehlt = mitVerzeichnisGewaehlt(data, ids);
   const [indizes, setIndizes] = useState<Record<ID, string>>(() =>
-    Object.fromEntries(moeglich.map(({ doc }) => [doc.id, naechsterIndex(doc.index)])),
+    Object.fromEntries(moeglich.map(({ doc }) => [doc.id, mitgewaehlt.has(doc.id) ? '' : naechsterIndex(doc.index)])),
   );
   // Pläne eines gewählten gebündelten Verzeichnisses: mitlaufende (neuer Index wählbar) und herausgelöste
   const plaeneVon = (doc: PlanDocument) =>
@@ -728,6 +764,7 @@ export function NeuerIndexSammelDialog({
               <div className="divide-y divide-linie rounded-2xl bg-flaeche px-4">
                 {moeglich.map(({ doc, run }) => {
                   const mitlaufende = mitlaufendeVon(doc);
+                  const verzeichnis = mitgewaehlt.has(doc.id) ? data.documents.find((x) => x.id === doc.parentId) : undefined;
                   const herausgeloest = plaeneVon(doc).filter(
                     (x) => hatEigenenPlanlauf(x, data.documents) && !moeglich.some((m) => m.doc.id === x.id),
                   );
@@ -747,13 +784,22 @@ export function NeuerIndexSammelDialog({
                           <TextInput
                             value={indizes[doc.id] ?? ''}
                             onChange={(v) => setIndizes((alt) => ({ ...alt, [doc.id]: v }))}
-                            placeholder={doc.kind === 'verzeichnis' ? 'z.B. 03' : 'z.B. D'}
+                            // Beim herausgelösten Plan der mögliche nächste Index – nur als grauer Hinweis, er gilt nicht
+                            placeholder={
+                              doc.kind === 'verzeichnis' ? 'z.B. 03' : `z.B. ${(verzeichnis && naechsterIndex(doc.index)) || 'D'}`
+                            }
                             aria-label={`${indexWorte(doc).neu} für ${eintragName(doc)}`}
+                            aria-describedby={verzeichnis ? `${hinweisId}-${doc.id}` : undefined}
                             onKeyDown={beiEnter(starten)}
                             style={{ width: 96 }}
                           />
                         </label>
                       </div>
+                      {verzeichnis ? (
+                        <div id={`${hinweisId}-${doc.id}`} className="mt-1 text-[12.5px] text-zweitrangig [overflow-wrap:anywhere]">
+                          Aus {planName(verzeichnis)} herausgelöst – Index und Planlauf bleiben, solange Sie hier nichts eintragen.
+                        </div>
+                      ) : null}
                       {mitlaufende.length > 0 && neuerIndex(doc) ? (
                         <div className="mt-2 border-l-2 border-linie-stark pl-3">
                           <div className="text-[12.5px] text-gedaempft">
@@ -851,6 +897,11 @@ export function NeuerIndexSammelDialog({
  * erledigten Schritten gleicher Bezeichnung und Funktion
  * (`erledigteUebernehmen`) – über `planlaufNeuStarten` wie „Workflow ändern
  * und neu starten“ im Planlauf; die bisherigen enden als „neu gestartet“.
+ * Läufe, die schon mit dem gewählten Workflow laufen (`nachWorkflow`), bleiben,
+ * wie sie sind; der Dialog nennt ihre Zahl. „Auch diese neu starten“ nimmt sie
+ * mit, etwa für eine geänderte Fassung des Workflows – die Wahl gilt nur für
+ * den gerade gewählten. Liste, Knopf, Hinweise und Meldung zählen allein, was
+ * neu startet.
  * Jeder neue Lauf behält den Start des bisherigen, das Eingang Soll der
  * Einträge bleibt – auch ein zurückliegendes (der Dialog nennt, wie viele
  * Einträge ihren ersten Schritt dann sofort überfällig hätten). Schritte für
@@ -870,21 +921,44 @@ export function WorkflowAendernDialog({
   const { data, planlaufNeuStarten } = useStore();
   const toast = useToast();
   const melden = useErfolgsmeldung();
+  const gleicheId = useId();
   const { moeglich, abgeschlossen, ohneLauf } = neustartStand(data, ids);
   const vorlagen = data.templates.filter((t) => t.projectId === null || t.projectId === project.id);
   const kontakte = data.contacts.filter((c) => c.projectId === project.id);
   const rollen = data.roles.filter((r) => r.projectId === project.id);
   const [templateId, setTemplateId] = useState('');
+  /** Auch Läufe neu starten, die schon mit dem gewählten Workflow laufen. */
+  const [auchGleiche, setAuchGleiche] = useState(false);
   const [uebernehmen, setUebernehmen] = useState(false);
   const [grund, setGrund] = useState('');
   const vorlage = vorlagen.find((t) => t.id === templateId);
+  const { wechselnd, gleich } = nachWorkflow(moeglich, vorlage?.id ?? '');
+  /** Die Läufe, die neu starten – ohne gewählten Workflow alle laufenden. */
+  const zuStarten = auchGleiche ? moeglich : wechselnd;
+  const einerGleich = gleich.length === 1;
+  const gleicheText =
+    gleich.length < moeglich.length
+      ? laeufeText(gleich.length)
+      : einerGleich
+        ? 'Der Planlauf'
+        : gleich.length === 2
+          ? 'Beide Planläufe'
+          : `Alle ${laeufeText(gleich.length)}`;
+  const mitgewaehlt = mitVerzeichnisGewaehlt(data, ids);
+  const herausgeloest = vorlage ? zuStarten.filter(({ doc }) => mitgewaehlt.has(doc.id)).map(({ doc }) => doc) : [];
+  /** Der bisherige Workflow eines Laufs – heißt er wie der gewählte, sagt ein Zusatz, welcher es ist. */
+  const bisherText = (run: PlanRun) => {
+    if (!vorlage || run.templateId === vorlage.id || run.templateName !== vorlage.name) return `„${run.templateName}“`;
+    const alt = data.templates.find((t) => t.id === run.templateId);
+    return `„${run.templateName}“ (${alt ? (alt.projectId ? 'Projektvariante' : 'übergreifend') : 'gelöscht'})`;
+  };
   const mitlaufend = ohneLauf.filter((d) => d.kind === 'plan' && !hatEigenenPlanlauf(d, data.documents)).length;
   const ohne = ohneLauf.length - mitlaufend;
 
   /** Schritte der neuen Läufe – Kennungen vor dem Store erzeugt, dieselben für Meldung und Start. */
   const neueLaeufe = () =>
     vorlage
-      ? moeglich.map(({ doc, run }) => {
+      ? zuStarten.map(({ doc, run }) => {
           const schritte = laufSchritteAusVorlage(
             vorlage,
             vorlagenSchritte(vorlage, newId),
@@ -907,6 +981,11 @@ export function WorkflowAendernDialog({
     }
     if (vorlage.steps.length === 0) {
       toast(`Der Workflow „${vorlage.name}“ hat keine Schritte.`);
+      return;
+    }
+    // Die Eingabetaste im Feld „Grund“ kommt auch bei gesperrtem Knopf hierher
+    if (zuStarten.length === 0) {
+      toast(`${gleicheText} ${einerGleich ? 'läuft' : 'laufen'} schon mit „${vorlage.name}“.`);
       return;
     }
     const neu = neueLaeufe();
@@ -951,8 +1030,8 @@ export function WorkflowAendernDialog({
           <button type="button" className="btn" onClick={onClose}>
             Abbrechen
           </button>
-          <button type="button" className="btn btn-primary" onClick={starten} disabled={moeglich.length === 0 || !vorlage}>
-            {moeglich.length > 1 ? `${laeufeText(moeglich.length)} neu starten` : 'Neu starten'}
+          <button type="button" className="btn btn-primary" onClick={starten} disabled={!vorlage || zuStarten.length === 0}>
+            {vorlage && moeglich.length > 1 && zuStarten.length > 0 ? `${laeufeText(zuStarten.length)} neu starten` : 'Neu starten'}
           </button>
         </>
       }
@@ -961,29 +1040,76 @@ export function WorkflowAendernDialog({
         {moeglich.length > 0 ? (
           <>
             <Callout ton="warn" icon="!">
+              {gleich.length > 0 && !auchGleiche ? 'Planläufe, die den Workflow wechseln, beginnen' : 'Die Planläufe beginnen'}{' '}
               {uebernehmen
-                ? 'Die Planläufe beginnen mit dem gewählten Workflow neu; erledigte Schritte gleicher Bezeichnung und Funktion werden übernommen – ab dem ersten Schritt ohne Gegenstück geht es weiter.'
-                : 'Die Planläufe beginnen mit dem gewählten Workflow von vorn – alle Schritte starten neu.'}{' '}
+                ? 'mit dem gewählten Workflow neu; erledigte Schritte gleicher Bezeichnung und Funktion werden übernommen – ab dem ersten Schritt ohne Gegenstück geht es weiter.'
+                : 'mit dem gewählten Workflow von vorn – alle Schritte starten neu.'}{' '}
               Die bisherigen Läufe bleiben zum Nachschlagen erhalten. Schritte für einen einzelnen Planlauf passen Sie im
               Planlauf an („Workflow ändern und neu starten“). {VERZUG_NACH_NEUSTART}
             </Callout>
-            <ul className="pli-liste">
-              {moeglich.slice(0, LISTE_GRENZE).map(({ doc, run }) => (
-                <li key={run.id}>
-                  {eintragName(doc)} – bisher „{run.templateName}“ ({run.steps.filter(istErledigt).length} von{' '}
-                  {run.steps.length} Schritten erledigt)
-                </li>
-              ))}
-              {moeglich.length > LISTE_GRENZE ? <li>{laeufeText(moeglich.length - LISTE_GRENZE)} mehr</li> : null}
-            </ul>
             <Field label="Workflow" hint={vorlage?.beschreibung || undefined}>
               <Select
                 value={templateId}
-                onChange={setTemplateId}
+                onChange={(id) => {
+                  setTemplateId(id);
+                  setAuchGleiche(false);
+                }}
                 placeholder="– Workflow wählen –"
                 options={workflowOptionen(vorlagen)}
               />
             </Field>
+            {zuStarten.length > 0 ? (
+              <div className="stack" style={{ gap: 6 }}>
+                <div className="small">
+                  {vorlage ? (
+                    <>
+                      <strong>{laeufeText(zuStarten.length)}</strong> {zuStarten.length === 1 ? 'beginnt' : 'beginnen'} neu:
+                    </>
+                  ) : (
+                    'Laufende Planläufe der Auswahl:'
+                  )}
+                </div>
+                <ul className="pli-liste">
+                  {zuStarten.slice(0, LISTE_GRENZE).map(({ doc, run }) => (
+                    <li key={run.id}>
+                      {eintragName(doc)} – bisher {bisherText(run)} ({run.steps.filter(istErledigt).length} von{' '}
+                      {run.steps.length} Schritten erledigt)
+                    </li>
+                  ))}
+                  {zuStarten.length > LISTE_GRENZE ? <li>{laeufeText(zuStarten.length - LISTE_GRENZE)} mehr</li> : null}
+                </ul>
+                <HerausgeloestHinweis
+                  plaene={herausgeloest}
+                  folge={(einer) =>
+                    einer
+                      ? 'auch sein eigener Planlauf beginnt neu. Soll er weiterlaufen'
+                      : 'auch ihre eigenen Planläufe beginnen neu. Sollen sie weiterlaufen'
+                  }
+                />
+              </div>
+            ) : null}
+            {gleich.length > 0 ? (
+              <div className="field">
+                <div className="small" id={gleicheId}>
+                  <strong>{gleicheText}</strong> {einerGleich ? 'läuft' : 'laufen'} schon mit diesem Workflow –{' '}
+                  {auchGleiche
+                    ? `${einerGleich ? 'er beginnt' : 'sie beginnen'} trotzdem neu.`
+                    : einerGleich
+                      ? 'er bleibt, wie er ist.'
+                      : 'sie bleiben, wie sie sind.'}
+                </div>
+                <label className="checkbox">
+                  <input
+                    type="checkbox"
+                    checked={auchGleiche}
+                    onChange={(e) => setAuchGleiche(e.target.checked)}
+                    aria-describedby={gleicheId}
+                  />
+                  {einerGleich ? 'Auch diesen neu starten' : 'Auch diese neu starten'}
+                </label>
+                <span className="hint">Zum Beispiel, um eine geänderte Fassung des Workflows zu übernehmen.</span>
+              </div>
+            ) : null}
             <Field
               label="Erledigte Schritte übernehmen"
               hint="Entlang des neuen Ablaufs ab Beginn, solange der bisherige Lauf einen erledigten Schritt gleicher Bezeichnung und Funktion hat – mit Ist, Eingang, Antwort und Nachweis."
@@ -1047,6 +1173,8 @@ export function LaeufeAbbrechenDialog({
   const toast = useToast();
   const { moeglich, abgeschlossen, ohneLauf } = neustartStand(data, ids);
   const [grund, setGrund] = useState('');
+  const mitgewaehlt = mitVerzeichnisGewaehlt(data, ids);
+  const herausgeloest = moeglich.filter(({ doc }) => mitgewaehlt.has(doc.id)).map(({ doc }) => doc);
   const mitlaufend = ohneLauf.filter((d) => d.kind === 'plan' && !hatEigenenPlanlauf(d, data.documents)).length;
   const ohne = ohneLauf.length - mitlaufend;
 
@@ -1104,6 +1232,14 @@ export function LaeufeAbbrechenDialog({
               ))}
               {moeglich.length > LISTE_GRENZE ? <li>{laeufeText(moeglich.length - LISTE_GRENZE)} mehr</li> : null}
             </ul>
+            <HerausgeloestHinweis
+              plaene={herausgeloest}
+              folge={(einer) =>
+                einer
+                  ? 'auch sein eigener Planlauf endet. Soll er weiterlaufen'
+                  : 'auch ihre eigenen Planläufe enden. Sollen sie weiterlaufen'
+              }
+            />
             <Field label="Grund des Abbruchs" hint="Pflicht – steht an jedem Planlauf und in der Langfassung des Exports">
               <TextArea
                 value={grund}
