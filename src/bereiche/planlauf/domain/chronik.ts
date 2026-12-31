@@ -36,7 +36,7 @@ import { formatDate, parseISO, toISO, today, wochentag, type ISODate } from '../
 import { html } from '../../../shared/print';
 import { spalte, type Blatt, type Stil, type Zelle } from '../../../shared/xlsx';
 import { istErledigt, massgeblicheAntwort } from './ablauf';
-import { kontaktName, UEBERNAHME_VERMERK } from './engine';
+import { kontaktName, uebernahmeVermerk } from './engine';
 import { blattMitFilter } from './export';
 import {
   INDEX_LABEL,
@@ -302,16 +302,6 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): LaufEreignis[] {
   return liste;
 }
 
-/**
- * Zeitpunkt, zu dem ein Lauf den Stand eines anderen Eintrags übernahm (der
- * letzte Vermerk von `laufUebernehmen`) – Ereignisse bis dahin sind übernommen.
- */
-function uebernommenAm(run: PlanRun): string | null {
-  let am: string | null = null;
-  for (const p of run.protokoll ?? []) if (!p.art && p.text.startsWith(UEBERNAHME_VERMERK) && (!am || p.zeitpunkt > am)) am = p.zeitpunkt;
-  return am;
-}
-
 /** Die Chronik eines Projekts im Zeitraum, gefiltert; älteste Ereignisse zuerst. */
 export function chronikBilden(data: AppData, project: Project, zeitraum: ChronikZeitraum, filter: ChronikFilter): Chronik {
   const anzahl: Record<ChronikArt, number> = { erledigung: 0, nacharbeit: 0, email: 0, termin: 0, planlauf: 0 };
@@ -322,7 +312,7 @@ export function chronikBilden(data: AppData, project: Project, zeitraum: Chronik
   const laeufe = data.runs
     .filter((run) => run.projectId === project.id)
     .map((run) => {
-      const am = uebernommenAm(run);
+      const am = uebernahmeVermerk(run)?.zeitpunkt ?? null;
       return { run, liste: ereignisseDesLaufs(data, run).map((e) => ({ e, uebernommen: am !== null && e.erfasst <= am })) };
     });
   // Dasselbe Ereignis unabhängig vom Eintrag: Übernommenes steht bei seiner Quelle (ohne Filter gesucht), sonst einmal

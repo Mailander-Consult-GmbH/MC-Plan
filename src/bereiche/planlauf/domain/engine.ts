@@ -697,10 +697,22 @@ export function eigenstaendigeLaeufe(documents: PlanDocument[], runs: PlanRun[])
 
 /**
  * Anfang des Protokolleintrags, mit dem `laufUebernehmen` einen übernommenen
- * Lauf kennzeichnet – die Chronik (chronik.ts) erkennt daran, was der Lauf von
- * seiner Quelle mitbekam.
+ * Lauf kennzeichnet – `uebernahmeVermerk` erkennt ihn daran.
  */
 export const UEBERNAHME_VERMERK = 'Stand übernommen aus';
+
+/**
+ * Der letzte Übernahmevermerk im Protokoll eines Laufs – null, wenn er nicht
+ * den Stand eines anderen Eintrags übernahm. Danach richten sich die Chronik
+ * und der Hinweis im Terminnachweis (`uebernahmeHinweis` in nachweis.ts).
+ */
+export function uebernahmeVermerk(run: Pick<PlanRun, 'protokoll'>): ProtokollEintrag | null {
+  let letzter: ProtokollEintrag | null = null;
+  for (const p of run.protokoll ?? []) {
+    if (!p.art && p.text.startsWith(UEBERNAHME_VERMERK) && (!letzter || p.zeitpunkt > letzter.zeitpunkt)) letzter = p;
+  }
+  return letzter;
+}
 
 /**
  * Übernimmt einen Planlauf samt Stand für einen anderen Eintrag – etwa wenn

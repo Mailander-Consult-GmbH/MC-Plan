@@ -11,6 +11,7 @@ import { addDays, diffArbeitstage, istArbeitstag, today } from '../../../shared/
 import { anstehendeSchritte, istErledigt, massgeblicheAntwort, statusAbgleichen, verfolgen } from './ablauf';
 import { aenderungenAufLauf, schrittStatusSetzen } from './abschluss';
 import { neueLaufFelder, pfad, recalcSollDaten } from './engine';
+import { entfernen } from './workflowGraph';
 import type {
   Basisplan,
   ID,
@@ -399,25 +400,56 @@ export function eingangSollDesBasisplans(
 }
 
 /**
+ * Schritte eines Laufs ohne die, die sein Basisplan nicht kennt (später
+ * eingefügt): Übergänge zu ihnen führen dorthin weiter, wohin sie im Regelweg
+ * führen (`entfernen`) – der Ablauf, den der Basisplan geplant hat. Ausnahme
+ * ist der erste Schritt des Laufs mit Eingang Soll: Es gilt ihm, auch wenn er
+ * eingefügt ist – so legt `basisNachtragen` (bestand.ts) den Basisplan, wenn
+ * das Eingang Soll erst nach dem Einfügen eingetragen wird. Dann bleibt er mit
+ * Frist 0 stehen.
+ */
+function schritteDesBasisplans(basis: Pick<Basisplan, 'fristen'>, steps: RunStep[], eingangSoll: ISODate | null): RunStep[] {
+  const eingefuegt = steps.filter((s, k) => basis.fristen[s.id] === undefined && !(k === 0 && eingangSoll));
+  if (eingefuegt.length === 0) return steps;
+  const schrittVon = new Map(steps.map((s) => [s.id, s]));
+  return eingefuegt
+    .reduce<ProcessTemplateStep[]>((liste, s) => entfernen(liste, s.id), steps.map((s) => ({ ...s, beschreibung: '' })))
+    .map(({ id, naechster, antworten, parallel }) => ({ ...schrittVon.get(id)!, naechster, antworten, parallel }));
+}
+
+/**
  * Geplantes Ende eines Basisplans mit seinen eigenen Fristen ab einem Eingang
- * Soll (bzw. ohne eines ab dem Anker), mit den heutigen freien Tagen; Schritte,
- * die der Basisplan nicht kennt (später eingefügt), zählen mit Frist 0. Null,
- * wenn der Regelweg nicht endet; undefined, wenn ein Schritt des Basisplans im
- * Lauf fehlt – dann lässt er sich nicht nachrechnen.
+ * Soll (bzw. ohne eines ab dem Anker), mit den heutigen freien Tagen. Schritte,
+ * die der Basisplan nicht kennt (später eingefügt), zählen nicht mit – auch
+ * nicht mit Frist 0: Nach einem arbeitsfreien Eingang Soll rollte eine Frist 0
+ * auf den nächsten Arbeitstag, einen Tag, den der Basisplan nie hatte
+ * (`schritteDesBasisplans`). Null, wenn der Regelweg nicht endet – auch, wenn
+ * erst eine eingefügte Entscheidung ihn zurückführt: Wohin es vor ihr
+ * weiterging, ist dann nicht mehr zu erkennen; undefined, wenn ein Schritt des
+ * Basisplans im Lauf fehlt – dann lässt er sich nicht nachrechnen.
+ * `eingefuegteMitFrist0` rechnet wie frühere Fassungen, nur zum Erkennen damals
+ * verlegter Basispläne (siehe terminnachweis).
  */
 export function basisplanEnde(
   basis: Pick<Basisplan, 'anker' | 'fristen'>,
   run: Pick<PlanRun, 'start' | 'steps'>,
   eingangSoll: ISODate | null,
   feiertage: ISODate[],
+  eingefuegteMitFrist0 = false,
 ): ISODate | null | undefined {
   const ids = new Set(run.steps.map((s) => s.id));
   if (!Object.keys(basis.fristen).every((id) => ids.has(id))) return undefined;
-  const sim = planEndeImRegelweg(
-    run.steps.map((s) => ({ ...s, fristTage: basis.fristen[s.id] ?? 0 })),
-    { start: eingangSoll ? regelwegBeginn(run.start, eingangSoll) : basis.anker, eingangSoll, feiertage },
-  );
-  return sim.fehler ? null : sim.ende;
+  const ende = (steps: RunStep[]) => {
+    const sim = planEndeImRegelweg(
+      steps.map((s) => ({ ...s, fristTage: basis.fristen[s.id] ?? 0 })),
+      { start: eingangSoll ? regelwegBeginn(run.start, eingangSoll) : basis.anker, eingangSoll, feiertage },
+    );
+    return sim.fehler ? null : sim.ende;
+  };
+  const mitAllen = ende(run.steps);
+  if (eingefuegteMitFrist0 || mitAllen === null) return mitAllen;
+  const geplant = schritteDesBasisplans(basis, run.steps, eingangSoll);
+  return geplant === run.steps ? mitAllen : ende(geplant);
 }
 
 /**

@@ -14,8 +14,12 @@
  * Erklärung: als eigene Zeile über den Ausführungen mit der Seite
  * Auftraggeber (`kalenderLauf`, ein negativer Wert als Zeitgewinn) und
  * gegebenenfalls als Posten einer Ausführung im Block, darunter die Zeilen des
- * Änderungsprotokolls dazu (`freieTageSeitBasis`). Hinter dem Namen einer
- * Person steht die Firma in Klammern (`personMitFirma`).
+ * Änderungsprotokolls dazu (`freieTageSeitBasis`). Was davon von vor der
+ * Festlegung des Basisplans stammt (nach „Basis neu festlegen …“), hat eine
+ * eigene Zeile – Karte, Excel und PDF nehmen beide aus `kalenderAngaben`. Ein
+ * Lauf, der den Stand eines anderen übernahm, sagt es darüber
+ * (`uebernahmeHinweis`). Hinter dem Namen einer Person steht die Firma in
+ * Klammern (`personMitFirma`).
  *
  * Der Nachweis soll sich nachrechnen lassen: Welche Ausführungen Karte und PDF
  * in der Vorgabe zeigen, sagt allein `postenGruppen`, wie eine gezählte und
@@ -30,9 +34,13 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   AUSFUEHRUNGS_ART_LABEL,
   KALENDER_LAUF_TEXT,
+  KALENDER_ZAEHLUNG_TEXT,
+  kalenderVorBasisAbzug,
+  kalenderVorBasisText,
   personMitFirma,
   POSTEN_ART_LABEL,
   terminnachweis,
+  uebernahmeHinweis,
   type AusfuehrungsZustand,
   type NachweisAusfuehrung,
   type NachweisPosten,
@@ -66,6 +74,9 @@ import './planlauf.css';
 
 const SEITEN = Object.keys(SEITE_LABEL) as Seite[];
 
+/** Satz in „Verzug zuordnen“ und „Basis neu festlegen“: Wer einen Grund einträgt, weiß, dass er verschickt wird. */
+const GRUND_TEXT = 'Der Grund steht im Terminnachweis – auch in PDF und Excel.';
+
 const ZUSTAND_LABEL: Record<AusfuehrungsZustand, string> = {
   erledigt: 'erledigt',
   uebersprungen: 'übersprungen',
@@ -89,27 +100,80 @@ function seitenZusatz(p: NachweisPosten): string {
 }
 
 /**
- * Tage der Zeile „Kalender geändert“ des Laufs: mehr Tage zählen, weniger sind
- * gewonnen. Bei einem abgebrochenen Lauf sind mehr Tage eine Höchstzahl –
- * welche freien Tage neu sind, ist nicht gespeichert (siehe terminnachweis).
+ * Welche freien Tage sich seit dem Basisplan geändert haben – eine Zeile je
+ * Änderung, wie das Änderungsprotokoll des Laufs sie festhielt, zuletzt der
+ * Satz, warum nicht jeder davon zählt. Steht in Karte, PDF und Excel unter
+ * „Kalender geändert“; ohne Protokollzeile leer.
  */
-const kalenderTage = (n: number, run: Pick<PlanRun, 'status'>) =>
-  n < 0 ? `${tageText(-n)} gewonnen` : run.status === 'abgebrochen' ? `höchstens ${tageText(n)} bis zum Abbruch` : tageText(n);
+const kalenderZeilen = (run: PlanRun): string[] => {
+  const zeilen = freieTageSeitBasis(run).map((z) => `Geändert am ${formatDate(toISO(new Date(z.zeitpunkt)))} – ${z.text}`);
+  return zeilen.length > 0 ? [...zeilen, KALENDER_ZAEHLUNG_TEXT] : [];
+};
+
+/** Eine Zeile zu `kalenderLauf`, über den Ausführungen – keiner zugeordnet. */
+interface KalenderAngabe {
+  label: string;
+  text: string;
+  /** Mehr Tage zählen zum Auftraggeber, weniger (negativ) sind gewonnen. */
+  tage: number;
+  /** Die Tage in Worten. */
+  wert: string;
+  /** Mehr Tage eines abgebrochenen Laufs sind eine Höchstzahl – welche freien Tage neu sind, ist nicht gespeichert (siehe terminnachweis). */
+  hoechstens: boolean;
+  /** Weitere Zeilen darunter. */
+  zeilen: string[];
+}
 
 /**
- * Welche freien Tage sich seit dem Basisplan geändert haben – eine Zeile je
- * Änderung, wie das Änderungsprotokoll des Laufs sie festhielt. Steht in Karte,
- * PDF und Excel unter „Kalender geändert“; ohne Protokollzeile leer.
+ * Die Zeilen zu `kalenderLauf` – die eine Stelle für Karte, PDF und Excel:
+ * * „Kalender geändert“: freie Tage, die sich seit dem Basisplan geändert
+ *   haben, mit den Zeilen des Änderungsprotokolls;
+ * * der Teil von vor seiner Festlegung (`kalenderVorBasis`, nach „Basis neu
+ *   festlegen …“): Das Soll damals abgeschlossener Schritte kennt nur die
+ *   freien Tage von damals – läge es mit den heutigen später, heißt die Zeile
+ *   „Zeitgewinn“.
+ * Zusammen ergeben sie `kalenderLauf`. Gehen die beiden Teile auseinander,
+ * steht nur der größere da, abzüglich des anderen (`kalenderVerrechnet`) – die
+ * Rechnung ist dann die erste Zeile darunter, vor denen des Protokolls.
  */
-const kalenderZeilen = (run: PlanRun): string[] =>
-  freieTageSeitBasis(run).map((z) => `Geändert am ${formatDate(toISO(new Date(z.zeitpunkt)))} – ${z.text}`);
+function kalenderAngaben(
+  nw: Pick<Terminnachweis, 'kalenderLauf' | 'kalenderVorBasis' | 'kalenderVerrechnet'>,
+  run: PlanRun,
+): KalenderAngabe[] {
+  const angabe = (label: string, text: string, tage: number, hoechstens: boolean, zeilen: string[]): KalenderAngabe[] => {
+    const wert = tage < 0 ? `${tageText(-tage)} gewonnen` : hoechstens ? `höchstens ${tageText(tage)} bis zum Abbruch` : tageText(tage);
+    return tage ? [{ label, text, tage, wert, hoechstens, zeilen }] : [];
+  };
+  const vor = nw.kalenderVorBasis;
+  const seit = nw.kalenderLauf - vor;
+  const ab = nw.kalenderVerrechnet;
+  const geaendert = kalenderZeilen(run);
+  const abgebrochen = run.status === 'abgebrochen';
+  // Mehr Tage seit dem Basisplan bleiben im abgebrochenen Lauf auch in der Rechnung eine Höchstzahl
+  const zahl = (tage: number, hoechstens: boolean) => `${abgebrochen && hoechstens ? 'höchstens ' : ''}${tage} ${AT}`;
+  return [
+    ...angabe(POSTEN_ART_LABEL.kalender, KALENDER_LAUF_TEXT, seit, abgebrochen && seit > 0, [
+      ...(ab ? [`${zahl(Math.abs(seit) + ab, seit > 0)} abzüglich ${ab} ${AT}, ${kalenderVorBasisAbzug(seit < 0 ? ab : -ab)}`] : []),
+      ...geaendert,
+    ]),
+    ...angabe(
+      vor < 0 ? POSTEN_ART_LABEL.zeitgewinn : POSTEN_ART_LABEL.kalender,
+      kalenderVorBasisText(vor),
+      vor,
+      false,
+      ab
+        ? [`${Math.abs(vor) + ab} ${AT} abzüglich ${zahl(ab, vor < 0)} aus freien Tagen, die sich seit dem Basisplan geändert haben`, ...geaendert]
+        : [],
+    ),
+  ];
+}
 
 /**
  * Die Zeilen zu einem Posten „Kalender geändert“ im parallelen Block: nur, wenn
- * der Lauf als Ganzes keine Zeile „Kalender geändert“ hat, unter der sie stehen.
+ * sie nicht schon über den Ausführungen stehen.
  */
-const kalenderZeilenAmPosten = (p: Pick<NachweisPosten, 'art'>, nw: Pick<Terminnachweis, 'kalenderLauf'>, run: PlanRun): string[] =>
-  p.art === 'kalender' && !nw.kalenderLauf ? kalenderZeilen(run) : [];
+const kalenderZeilenAmPosten = (p: Pick<NachweisPosten, 'art'>, nw: Terminnachweis, run: PlanRun): string[] =>
+  p.art === 'kalender' && !kalenderAngaben(nw, run).some((k) => k.zeilen.length > 0) ? kalenderZeilen(run) : [];
 
 /** Zuordnung von Hand mit ihrem Grund, in Karte und PDF: „Von Hand zugeordnet: Planer 2 AT – …“ (ältere ohne Grund). */
 const zuordnungsText = (v: Pick<Verteilung, 'seite' | 'tage' | 'grund'>): string =>
@@ -211,6 +275,7 @@ export function TerminnachweisKarte({
 
   const { gruppen, gezaehlt } = postenGruppen(nw);
   const sichtbar = alle ? gruppen : gezaehlt;
+  const uebernommen = uebernahmeHinweis(run, nw);
   const nacharbeit = nw.ausfuehrungen.filter(
     (a) => a.antwortNacharbeit && (a.zustand === 'erledigt' || a.zustand === 'uebersprungen'),
   );
@@ -283,35 +348,35 @@ export function TerminnachweisKarte({
             </button>
           ) : null}
         </div>
+        {uebernommen ? (
+          <p className="small muted" style={{ margin: 0 }}>
+            {uebernommen}
+          </p>
+        ) : null}
         {sichtbar.length === 0 && !nw.kalenderLauf ? (
           <p className="small muted">{ohnePostenText(run, nw)}</p>
         ) : (
           <div>
-            {nw.kalenderLauf ? (
-              <div className="pl-posten-zeile">
+            {kalenderAngaben(nw, run).map((k) => (
+              <div className="pl-posten-zeile" key={k.text}>
                 <div className="pl-posten-text">
-                  <strong>{POSTEN_ART_LABEL.kalender}</strong>
+                  <strong>{k.label}</strong>
                   <span>
-                    {KALENDER_LAUF_TEXT} –{' '}
-                    {nw.kalenderLauf < 0 ? (
-                      <span className="pl-frueher">{kalenderTage(nw.kalenderLauf, run)}</span>
-                    ) : (
-                      <b>{kalenderTage(nw.kalenderLauf, run)}</b>
-                    )}
+                    {k.text} – {k.tage < 0 ? <span className="pl-frueher">{k.wert}</span> : <b>{k.wert}</b>}
                   </span>
-                  {kalenderZeilen(run).map((z, i) => (
+                  {k.zeilen.map((z, i) => (
                     <span key={i}>{z}</span>
                   ))}
                 </div>
                 <span className="pl-seiten">
-                  {nw.kalenderLauf > 0 ? (
+                  {k.tage > 0 ? (
                     <Badge>
-                      {SEITE_LABEL.auftraggeber} {nw.kalenderLauf} {e}
+                      {SEITE_LABEL.auftraggeber} {k.tage} {e}
                     </Badge>
                   ) : null}
                 </span>
               </div>
-            ) : null}
+            ))}
             {sichtbar.map(({ a, posten }) => {
               const verteilt = nw.verteilung.filter((v) => v.schluessel === a.schluessel);
               const zuordenbar = kapazitaet(nw, a.schluessel) > 0;
@@ -564,6 +629,9 @@ function ZuordnenDialog({
             />
           ))}
         </div>
+        <p className="small muted" style={{ margin: 0 }}>
+          {GRUND_TEXT}
+        </p>
         {summe > max ? (
           <Callout ton="warn" icon="!">
             Zugeordnet sind {summe} {e}, gezählt werden aber nur {max} {e} – der Überschuss von {summe - max} {e}{' '}
@@ -689,7 +757,9 @@ function BasisDialog({ run, nw, onClose }: { run: PlanRun; nw: Terminnachweis; o
           Beginn am Eingang Soll des Eintrags (ohne Eingang Soll am Start des Planlaufs), mit den heutigen Schritten,
           Fristen und freien Tagen. Geänderte Fristen, zusätzliche Schritte, ein verschobenes Eingang Soll und geänderte
           freie Tage zählen danach nicht mehr als Verzug. Überschrittene Fristen, Nacharbeit und Soll von Hand bleiben
-          im Terminnachweis. Der Vorgang wird mit Grund protokolliert.
+          im Terminnachweis. Erledigte Schritte behalten ihr Soll: Läge es mit den heutigen freien Tagen insgesamt später,
+          steht der Unterschied als Zeitgewinn im Nachweis; läge es früher, zählt er zum Auftraggeber – in parallelen
+          Blöcken steckt er im Verzug des Blocks. Der Vorgang wird mit Grund protokolliert.
         </Callout>
         {unveraendert ? (
           <p className="small" style={{ margin: 0 }}>
@@ -714,6 +784,9 @@ function BasisDialog({ run, nw, onClose }: { run: PlanRun; nw: Terminnachweis; o
             <Field label="Grund" full>
               <TextArea value={grund} onChange={setGrund} rows={3} placeholder="z.B. Frist im Lauf berichtigt" />
             </Field>
+            <p className="small muted" style={{ margin: 0 }}>
+              {GRUND_TEXT}
+            </p>
           </>
         )}
       </div>
@@ -820,6 +893,7 @@ export function nachweisBlaetter(
     ],
   };
 
+  const uebernommen = uebernahmeHinweis(run, nw);
   const verzug: Blatt = {
     name: 'Verzug je Seite',
     kopfzeileFett: false,
@@ -840,26 +914,18 @@ export function nachweisBlaetter(
       [],
       [fett('Posten')],
       [fett('Schritt'), fett('Durchlauf'), fett('Art'), fett('Beschreibung'), fett(`Tage (${e})`), fett('davon gezählt'), fett('Seite (Vorgabe)'), fett('voraussichtlich')],
+      ...(uebernommen ? [['', '', '', { wert: uebernommen, stil: { umbruch: true } }] as Zelle[]] : []),
       // „Kalender geändert“ des Laufs: mehr Tage beim Auftraggeber, weniger als Zeitgewinn (negativ, ohne Seite)
-      ...(nw.kalenderLauf
-        ? [
-            [
-              '',
-              '',
-              POSTEN_ART_LABEL.kalender,
-              mitZeilen(
-                run.status === 'abgebrochen' && nw.kalenderLauf > 0
-                  ? `${KALENDER_LAUF_TEXT} – ${kalenderTage(nw.kalenderLauf, run)}`
-                  : KALENDER_LAUF_TEXT,
-                kalenderZeilen(run),
-              ),
-              nw.kalenderLauf,
-              nw.kalenderLauf,
-              nw.kalenderLauf > 0 ? SEITE_LABEL.auftraggeber : '',
-              '',
-            ] as Zelle[],
-          ]
-        : []),
+      ...kalenderAngaben(nw, run).map((k): Zelle[] => [
+        '',
+        '',
+        k.label,
+        mitZeilen(k.hoechstens ? `${k.text} – ${k.wert}` : k.text, k.zeilen),
+        k.tage,
+        k.tage,
+        k.tage > 0 ? SEITE_LABEL.auftraggeber : '',
+        '',
+      ]),
       ...nw.posten.map((p): Zelle[] => [
         ...nameVon(p.schluessel),
         POSTEN_ART_LABEL[p.art],
@@ -1177,21 +1243,20 @@ export function nachweisHtml(
   const { gruppen, gezaehlt } = postenGruppen(nw);
   const sichtbar = alle ? gruppen : gezaehlt;
   // „Kalender geändert“ für den Lauf als Ganzes – keiner Ausführung zugeordnet, beim Auftraggeber (weniger Tage: gewonnen)
-  const kalenderZeile = nw.kalenderLauf
-    ? `<div class="posten"><div class="posten-text"><strong>${html(POSTEN_ART_LABEL.kalender)}</strong><span>${html(
-        KALENDER_LAUF_TEXT,
-      )} – ${
-        nw.kalenderLauf < 0
-          ? `<span class="frueher">${html(kalenderTage(nw.kalenderLauf, run))}</span>`
-          : `<b>${html(kalenderTage(nw.kalenderLauf, run))}</b>`
-      }</span>${zeilenHtml(kalenderZeilen(run))}</div><div class="seiten">${
-        nw.kalenderLauf > 0 ? badgeHtml(`${SEITE_LABEL.auftraggeber} ${nw.kalenderLauf} ${e}`) : ''
-      }</div></div>`
-    : '';
+  const kalender = kalenderAngaben(nw, run)
+    .map(
+      (k) => `<div class="posten"><div class="posten-text"><strong>${html(k.label)}</strong><span>${html(k.text)} – ${
+        k.tage < 0 ? `<span class="frueher">${html(k.wert)}</span>` : `<b>${html(k.wert)}</b>`
+      }</span>${zeilenHtml(k.zeilen)}</div><div class="seiten">${
+        k.tage > 0 ? badgeHtml(`${SEITE_LABEL.auftraggeber} ${k.tage} ${e}`) : ''
+      }</div></div>`,
+    )
+    .join('');
+  const uebernommen = uebernahmeHinweis(run, nw);
   const verzug =
-    sichtbar.length === 0 && !kalenderZeile
+    sichtbar.length === 0 && !kalender
       ? `<p class="grau">${html(ohnePostenText(run, nw))}</p>`
-      : kalenderZeile +
+      : kalender +
         sichtbar
           .map(({ a, posten }) => {
             const verteilt = nw.verteilung.filter((v) => v.schluessel === a.schluessel);
@@ -1300,7 +1365,9 @@ export function nachweisHtml(
     logo ? `<style>${logoImSeitenrand(logo)}</style>` : '',
     kopf,
     mit('uebersicht') ? summen : '',
-    mit('verzug') ? `<h2 class="abschnitt">Verzug je Ausführung</h2>${verzug}` : '',
+    mit('verzug')
+      ? `<h2 class="abschnitt">Verzug je Ausführung</h2>${uebernommen ? `<p class="mittel">${html(uebernommen)}</p>` : ''}${verzug}`
+      : '',
     mit('nacharbeit') ? ursache : '',
     mit('basis') ? basis : '',
     mit('ausfuehrungen') ? ausfuehrungen : '',

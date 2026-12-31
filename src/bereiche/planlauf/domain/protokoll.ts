@@ -339,6 +339,15 @@ export function freieTageSeitBasis(run: Pick<PlanRun, 'basis' | 'protokoll'>): P
     .map((p) => ({ zeitpunkt: p.zeitpunkt, text: p.text.replace(FREIE_TAGE_ZEILE, '') }));
 }
 
+/**
+ * Nennt das Protokoll des Laufs geänderte freie Tage vor der Festlegung seines
+ * Basisplans? Dann können sie die Schritte betreffen, die bis dahin erledigt
+ * waren (`kalenderVorBasis` in nachweis.ts).
+ */
+export function freieTageVorBasis({ basis, protokoll }: Pick<PlanRun, 'basis' | 'protokoll'>): boolean {
+  return Boolean(basis && (protokoll ?? []).some((p) => p.zeitpunkt < basis.festgelegtAm && FREIE_TAGE_ZEILE.test(p.text)));
+}
+
 /** „2026“, „2026 und 2027“, „2026, 2027 und 2028“. */
 function aufzaehlen(teile: string[]): string {
   return teile.length <= 1 ? (teile[0] ?? '') : `${teile.slice(0, -1).join(', ')} und ${teile[teile.length - 1]}`;
