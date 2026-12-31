@@ -1167,8 +1167,9 @@ Nachweis-Nr. versehen; eine Vorschau nennt Rücksprünge und Abschlüsse, und de
 Zahl der Schritte, die wirklich erledigt werden – ohne die, die ausgelassen werden, etwa weil die
 Nachweis-Nr. fehlt (würde keiner erledigt, ist er gesperrt); danach folgen das Ergebnis
 und auf Wunsch **E-Mail senden** – denselben Dialog gibt es für gewählte Schritte unter
-*Fristen & Erinnerungen*), **Erinnern …** (eine E-Mail je Person mit all ihren Schritten – Kontakte gleicher E-Mail-Adresse
-gelten als eine Person –
+*Fristen & Erinnerungen*), **Erinnern …** (eine E-Mail je Person mit all ihren Schritten –
+mehrere Personen mit gemeinsamer Adresse bekommen je eine, siehe
+[Fristen & Erinnerungen](#fristen--erinnerungen) –
 ohne Schritte bei Ihnen selbst, ein Hinweis nennt ihre Zahl),
 **Versandmail …** (siehe *Versandmail*),
 **Exportieren …** (Export mit der Auswahl vorgewählt) und **Auswahl aufheben**. Ein gewählter
@@ -1758,8 +1759,11 @@ Der Zustand steht weder in der Adresse noch im Bestand
   berechenbar“, wenn der Basisplan kein Ende ergibt; „ohne Basisplan“, wenn es keinen gibt), den
   Verzug gegenüber der Basis und den am stärksten überfälligen Schritt. Ist die Bemerkung des Eintrags gefüllt, steht sie darunter als
   **Bemerkung** (der Export führt sie nicht); geändert wird sie im Eintragsdialog.
-* Jede vorbereitete E-Mail wird am Schritt als **Erinnerung** vermerkt („E-Mail vorbereitet am … an
-  …“, das Datum zweistellig als TT.MM.JJJJ). Die Karte **Protokoll** führt alle Änderungen am Lauf – wer wann einen Schritt erledigt,
+* Jede vorbereitete E-Mail wird am Schritt vermerkt – mit ihrer Art, je nach Anlass der Vorlage:
+  „Erinnerung vorbereitet am … an …“, ebenso „Mahnung …“, „Versandmail …“ (am Versandschritt und am
+  Schritt danach), „E-Mail zur Übergabe …“ (etwa die Rückmeldung an den Planer) oder „E-Mail …“, das
+  Datum zweistellig als TT.MM.JJJJ. Als Erinnerung zählen nur Erinnerung und Mahnung (siehe
+  [Fristen & Erinnerungen](#fristen--erinnerungen), *zuletzt erinnert*). Die Karte **Protokoll** führt alle Änderungen am Lauf – wer wann einen Schritt erledigt,
   wieder geöffnet, angepasst, eine Person gewählt oder eine E-Mail vorbereitet hat, Rücksprünge,
   geänderte Feiertage, freie Tage oder Eingang Soll (an den Läufen, deren Termine sich dadurch
   verschieben – nicht an einem Lauf, der mit derselben Änderung erst beginnt, etwa mit einem neuen
@@ -2071,14 +2075,19 @@ zurückkommt, findet sie so vor, wie er sie verlassen hat – Statusfilter, Glie
 Auswahl und Stelle (siehe [Planläufe](#planläufe-soll-ist-termine), *Zurück*).
 
 * **Gliedern nach** *Dringlichkeit* (Überfällig, Demnächst fällig, Im Plan, Ohne Termin), *Projekt* oder
-  *Person/Firma* (dieselbe E-Mail-Adresse – sonst Name und Firma – gilt über Projekte hinweg als
-  eine Person; Schritte ohne Person stehen zuletzt unter „Ohne zuständige Person“).
+  *Person/Firma* (über Projekte hinweg; Schritte ohne Person stehen zuletzt unter „Ohne zuständige
+  Person“). Dieselbe **Person** sind Kontakte mit gleicher E-Mail-Adresse und gleichem Namen – ohne
+  Titel und Schreibweise zu beachten, „Dr. Sabine Klein“ und „Klein, Sabine“ sind eine; ohne Vornamen
+  zählt die Anrede mit („Herr Klein“ und „Frau Klein“ sind zwei), ohne Adresse die Firma. Mehrere
+  Personen eines Büros mit gemeinsamer Adresse stehen also beide da und bekommen je ihre eigene
+  E-Mail. Ein Postfach ohne Personennamen steht unter seiner Firma, ohne sie unter der Adresse.
 * **Filter** in der Zeile unter dem Kartenkopf: *Projekt* (bei mehreren Projekten), *Funktion*,
   *Person/Firma* (je Person, „… – alle Personen“ für eine Firma mit mehreren Personen, „Ohne
   zuständige Person“), *Gewerk* (in der Schreibweise der Gewerkeliste – ein älterer Eintrag mit
   „lst“ steht unter „LST“), *Seite* und *zuletzt erinnert* („Noch nie erinnert“, „Seit über
   einer Woche nicht erinnert“, „Seit über zwei Wochen nicht erinnert“, „In der letzten Woche
-  erinnert“); daneben **Filter zurücksetzen**. Die Suche findet alles, was die Zeile zeigt –
+  erinnert“ – es zählen Erinnerungen und Mahnungen des laufenden Durchlaufs, nicht die Versandmail
+  oder eine andere E-Mail); daneben **Filter zurücksetzen**. Die Suche findet alles, was die Zeile zeigt –
   Schritt, Planlauf, Plannummer und -titel, Projektnummer und -name, Funktion, Gewerk, Person und
   Firma. Ohne Treffer heißt es „Kein Schritt gefunden“; fehlen Projekte ohne Stern, spricht der
   Text nur von den markierten, und passt die Suche auf Nummer oder Namen eines Projekts ohne Stern,
@@ -2086,8 +2095,11 @@ Auswahl und Stelle (siehe [Planläufe](#planläufe-soll-ist-termine), *Zurück*)
 * Jede Zeile nennt Schritt und Planlauf (mit Projektnummer, wenn nicht nach Projekt gegliedert),
   Funktion mit Seite und Person, Gewerk, Soll-Termin mit Abstand in Arbeitstagen
   („5 Arbeitstage überfällig“, „in 3 Arbeitstagen“) – ein Soll von Hand ist hinter dem Datum mit
-  „(von Hand)“ gekennzeichnet, sein Grund steht im Tooltip –, Status und die letzte vorbereitete E-Mail;
-  der **Erledigt-Haken** ist derselbe wie in der Planlaufliste.
+  „(von Hand)“ gekennzeichnet, sein Grund steht im Tooltip –, Status und darunter die letzte Erinnerung
+  oder Mahnung („erinnert am …“, „gemahnt am … (2×)“ – gezählt sind die gleicher Art), ohne eine die
+  letzte andere E-Mail („Versandmail am …“ – auch wenn sie noch vor dem Erledigen des
+  Versandschritts davor vorbereitet wurde); der Tooltip nennt alle mit Zeitpunkt und Empfänger.
+  Der **Erledigt-Haken** ist derselbe wie in der Planlaufliste.
 * Ist die Karte für die Tabelle zu schmal, werden die Zeilen zu **Karten** in zwei Zeilen – oben
   Schritt, Funktion und Person, darunter Soll-Termin, Status und rechts die Knöpfe; so stehen
   *Erinnern* und der Haken auch in einem Fenster auf dem halben Bildschirm ohne Querrollen im Bild,
@@ -2152,6 +2164,13 @@ Schritt, Frist und Empfänger ersetzt (`{{verzug}}` nennt die Einheit, etwa „5
 Betreff und Nachricht neu, ein von Hand eingetragener Empfänger bleibt stehen; fehlt jede Vorlage,
 verweist der Dialog auf **Vorlagen › E-Mail-Texte**. `{{frist}}` nennt den Abstand zum Soll
 mit Einheit in Arbeitstagen („in 3 Arbeitstagen“, „5 Arbeitstage überfällig“).
+Ist bei derselben Person im selben Projekt noch mehr überfällig, sagt es in der Fristenliste und in
+der Planlaufliste ein Hinweis unter dem Empfänger: „Bei Katrin Berger sind in K2601 noch 2 weitere
+Schritte überfällig (LI-KIB-EUE-102, LI-KIB-EUE-103) – 1 davon heute schon gemahnt.“ (höchstens drei
+Codierungen, dann „…“). **Alle in einer E-Mail …** öffnet statt der Einzelmail den Dialog *Erinnern*
+mit genau diesen Schritten – so bekommt sie eine Mahnung statt mehrerer. Steht bei der Person keine
+gültige E-Mail-Adresse, fehlt der Knopf. Eine gemeinsame E-Mail für mehrere Schritte schreibt auch
+die Mehrfachauswahl.
 *Vorlage* und *Empfänger* stehen nebeneinander, je über die halbe Breite. An Outlook geht nur, was
 im Feld *Empfänger* eine E-Mail-Adresse ist – mehrere mit „;“ oder „,“ getrennt; sonst ist **In
 Outlook öffnen** gesperrt, der Knopf nennt den Grund, und unter dem Feld steht „Bitte eine gültige
@@ -3848,7 +3867,8 @@ src/
         gewerkNamen.ts  Gewerk im Text einer Liste („Planer LST“, „Planer Oberleitung“) – für die
                      Vorschläge des Funktionen-Imports
         personenName.ts  Voller Name in einer Zelle: in Anrede, Vor- und Nachname trennen, mit
-                     einer vorhandenen Person abgleichen – Funktionen-Import
+                     einer vorhandenen Person abgleichen – Funktionen-Import; Vergleich zweier
+                     Namen (namenSchluessel) auch für empfaenger.ts
         abgleich.ts  Selektiver Abgleich mit einer Sicherung
         terminrechner.ts  Späteste Übergabe bzw. Ende des Planlaufs aus einem Workflow (freie
                      Tage: terminrechnerFeiertage)
@@ -3858,10 +3878,15 @@ src/
                      aehnlicheBezeichnung schlägt die gemeinte vor, dazu Nacharbeit, die den
                      Planlauf beendet, wirkungslose Entscheidungen und Schleifen ohne Ausgang)
         abschluss.ts Statuswechsel, Wieder öffnen, Einfügen eines Schritts samt Nachweis
+        empfaenger.ts  Wer ist dieselbe Person (personSchluessel – Sammel-E-Mail, Gliederung und
+                     Filter der Fristenliste) und was ist bei ihr im Projekt sonst noch
+                     überfällig (weitereUeberfaellige, Hinweis im E-Mail-Dialog)
         email.ts     Platzhalter und Aufbereitung der Vorlagen, Sammel-E-Mail, Versandmail,
                      auslösende Entscheidung eines Schritts (ausloeserVon, {{ausloeser.…}}),
                      Freigabe-Nr. und Freigabedatum eines Planlaufs (freigabeNummer,
-                     freigabeDatum, {{freigabe.nr}}, {{freigabe.datum}}), schon vorbereitete
+                     freigabeDatum, {{freigabe.nr}}, {{freigabe.datum}}), vermerkte E-Mails
+                     eines Schritts (emailsVon, ihre Art emailArt) und was davon als
+                     Erinnerung zählt (erinnerungenVon), schon vorbereitete
                      Versandmail (versandmailVorbereitet); Übergabe an Outlook nur über mailto
                      (mailLinks – für eine zu lange E-Mail auch die Verknüpfung ohne Text,
                      mailtoOhneText) und nur an E-Mail-Adressen (empfaengerAdressen); offener
