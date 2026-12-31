@@ -1853,13 +1853,19 @@ des Laufs steht – je Änderung der freien Tage seit dem Basisplan eine Zeile, 
 nennt die eingetragenen Tage; verschoben haben den Lauf nur die, die in ihm liegen – das sagt die
 letzte Zeile: „Gezählt sind nur die Arbeitstage, die sich daraus für diesen Planlauf ergeben – nicht
 jeder geänderte freie Tag.“ Waren Schritte schon erledigt, bevor der Basisplan mit **Basis neu
-festlegen …** erneuert wurde, behalten sie ihr Soll mit den freien Tagen von damals. Plant der neue
-Basisplan sie wegen inzwischen geänderter freier Tage mit mehr Zeit, steht der Unterschied als
-Zeitgewinn da: „Das Soll erledigter Schritte liegt früher, als der danach festgelegte Basisplan mit
-den heutigen freien Tagen vorsieht – 5 Arbeitstage gewonnen“; mit weniger Zeit („liegt später“) heißt
-die Zeile „Kalender geändert“ und zählt zum Auftraggeber. Ändern sich danach noch einmal freie Tage
-in der Gegenrichtung, ist beides verrechnet, und die Zeile nennt die Rechnung („5 AT abzüglich 2 AT
-aus freien Tagen, die sich seit dem Basisplan geändert haben“). Im parallelen
+festlegen …** erneuert wurde, behalten sie ihr Soll mit den freien Tagen von damals. Verglichen wird
+es mit dem Soll, das sich aus Eingang und Frist mit den heutigen freien Tagen ergäbe – nicht mit dem
+Termin, den der Basisplan für den Schritt vorsieht. Läge es damit später, steht der Unterschied als
+Zeitgewinn da: „Mit den heutigen freien Tagen läge das Soll von Schritten, die schon vor Festlegung
+des Basisplans abgeschlossen waren, insgesamt später – 5 Arbeitstage gewonnen“; läge es früher
+(„insgesamt früher“), heißt die Zeile „Kalender geändert“ und zählt zum Auftraggeber. Verschieben
+freie Tage, die sich nach der Festlegung noch einmal ändern, den Lauf in die andere Richtung, ist
+beides verrechnet: Es steht nur die Zeile des größeren Teils da, und die erste Zeile darunter nennt
+die Rechnung – „5 AT abzüglich 3 AT aus freien Tagen, die sich seit dem Basisplan geändert haben“
+unter dem Zeitgewinn bzw. „8 AT abzüglich 5 AT, um die das Soll von Schritten, die schon vor
+Festlegung des Basisplans abgeschlossen waren, mit den heutigen freien Tagen insgesamt später läge“
+unter „Freie Tage des Projekts seit dem Basisplan geändert“; heben sich beide genau auf, steht keine
+Zeile da. Im parallelen
 Block ist es ein Posten an der Ausführung („Soll mit den damaligen freien Tagen festgehalten“,
 vorbelegt Auftraggeber); stehen die Zeilen des Änderungsprotokolls nicht schon über den
 Ausführungen, stehen sie dort. „Basis neu festlegen …“ braucht es dafür nicht. Es gilt Gesamtverzug = Summe der
@@ -1891,16 +1897,17 @@ Abbruch schon andere freie Tage als Feiertage, kann die Zahl zu hoch sein; hatte
 noch keine Feiertage eingetragen, aber mindestens so viele andere freie Tage, und kamen die Feiertage
 erst später dazu, in seltenen Fällen auch zu niedrig. Die Zeile „Kalender
 geändert“ nennt sie deshalb in Karte, PDF und Excel als Höchstzahl („Freie Tage des Projekts seit dem
-Basisplan geändert – höchstens 1 Arbeitstag bis zum Abbruch“). „Ende“ und „Gesamtverzug“ bleiben „–“
+Basisplan geändert – höchstens 1 Arbeitstag bis zum Abbruch“, in der Rechnung darunter „höchstens
+… AT“). „Ende“ und „Gesamtverzug“ bleiben „–“
 („Der Planlauf wurde abgebrochen (TT.MM.JJJJ) – er hat kein Ende; die Posten zeigen den Verzug bis
 zum Abbruch, ein Gesamtverzug lässt sich nicht bestimmen.“). Übernimmt
 ein neuer Lauf die erledigten Schritte (*Workflow ändern …*, Bündeln, Aufteilen), steht der Verzug
 des offenen Schritts auch in dessen Nachweis – die beiden sind nicht zusammenzuzählen. Führt ein Lauf
 den Stand eines anderen Eintrags weiter (Aufteilen, Herauslösen, Bündeln, Verzeichnis gelöscht),
 sagt es sein Nachweis unter *Verzug je Ausführung* in Karte, PDF und Excel, sobald Verzug gezählt
-ist: „Stand übernommen aus „Planlauf … Ausgabe C“ (31.12.2026). Der Verzug bis dahin stammt von dort
-und kann auch in anderen Nachweisen stehen – nicht zusammenzählen.“ Nach *Workflow ändern …* steht
-dieser Satz nicht da.
+ist: „Stand übernommen aus „Planlauf … Ausgabe C“ (31.12.2026). Verzug, der bis dahin entstand,
+stammt von dort und kann auch in anderen Nachweisen stehen – nicht zusammenzählen.“ Nach *Workflow
+ändern …* steht dieser Satz nicht da.
 
 Die **Ursache der Nacharbeit** lässt sich je Entscheidung einer Seite zuordnen (ohne Wahl gilt und
 heißt sie „Planer“), mit **Zuordnen …**
@@ -1911,7 +1918,9 @@ Dialoge sagen am Grund, wer ihn zu lesen bekommt: „Der Grund steht im Terminna
 und Excel.“ „Basis neu festlegen“ sagt vorher, was das bewirkt: Der
 neue Basisplan wird mit dem heutigen Stand berechnet – Beginn am Eingang Soll des Eintrags (ohne
 Eingang Soll am Start), mit den heutigen Schritten, Fristen und freien Tagen –, erledigte Schritte
-behalten ihr Soll, und er zeigt
+behalten ihr Soll (läge es mit den heutigen freien Tagen insgesamt später, steht der Unterschied als
+Zeitgewinn im Nachweis; läge es früher, zählt er zum Auftraggeber – in parallelen Blöcken steckt er
+im Verzug des Blocks), und er zeigt
 „Geplantes Ende: … → …“ und „Verzug gegenüber Basis: … → …“ samt „Bisher festgelegt am … (…).“;
 bliebe der Basisplan gleich, sagt er „Der Basisplan bliebe unverändert – es wird nichts
 gespeichert.“ und bietet nur **Schließen**. **Nachweis als Excel** gibt die Blätter

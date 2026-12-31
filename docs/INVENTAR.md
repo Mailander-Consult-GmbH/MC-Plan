@@ -497,16 +497,21 @@ Basisplan verlegt, nur die späteren), zuletzt „Gezählt sind nur die Arbeitst
 diesen Planlauf ergeben – nicht jeder geänderte freie Tag.“ (`KALENDER_ZAEHLUNG_TEXT`) – unter dem
 Posten im Block nur, wenn sie nicht schon über den Ausführungen stehen. Der Teil von `kalenderLauf`
 aus Ausführungen, die schon vor der Festlegung des Basisplans abgeschlossen waren (nach „Basis neu
-festlegen …“; `kalenderVorBasis`, höchstens `kalenderLauf`), hat eine eigene Zeile: „Zeitgewinn“ mit
-„Das Soll erledigter Schritte liegt früher, als der danach festgelegte Basisplan mit den heutigen
-freien Tagen vorsieht – … gewonnen“ bzw. „Kalender geändert“ mit „… liegt später, als …“ und
-„Auftraggeber … AT“ (`kalenderVorBasisText`). Heben seither geänderte freie Tage einen Teil davon auf
-(`kalenderVerrechnet`), stehen darunter „… AT abzüglich … AT aus freien Tagen, die sich seit dem
-Basisplan geändert haben“ und die Zeilen des Änderungsprotokolls. Karte, PDF und Excel nehmen beide
-Zeilen aus `kalenderAngaben` (`Terminnachweis.tsx`). Trägt das Protokoll des Laufs einen
+festlegen …“; `kalenderVorBasis`, höchstens `kalenderLauf`) – ihr Soll gegen Eingang + Frist mit den
+heutigen freien Tagen –, hat eine eigene Zeile: „Zeitgewinn“ mit „Mit den heutigen freien Tagen läge
+das Soll von Schritten, die schon vor Festlegung des Basisplans abgeschlossen waren, insgesamt
+später – … gewonnen“ bzw. „Kalender geändert“ mit „… insgesamt früher“ und „Auftraggeber … AT“
+(`kalenderVorBasisText`). Gehen dieser Teil und die seither geänderten freien Tage auseinander
+(`kalenderVerrechnet`), steht nur die Zeile des größeren da, und die erste Zeile darunter nennt die
+Rechnung, vor den Zeilen des Änderungsprotokolls: „… AT abzüglich … AT aus freien Tagen, die sich seit
+dem Basisplan geändert haben“ bzw. unter `KALENDER_LAUF_TEXT` „… AT abzüglich … AT, um die das Soll
+von Schritten, die schon vor Festlegung des Basisplans abgeschlossen waren, mit den heutigen freien
+Tagen insgesamt später läge“ (bzw. „früher“, `kalenderVorBasisAbzug`); in einem abgebrochenen Lauf
+steht vor zusätzlichen Tagen seit dem Basisplan auch dort „höchstens“. Karte, PDF und Excel nehmen
+beide Zeilen aus `kalenderAngaben` (`Terminnachweis.tsx`). Trägt das Protokoll des Laufs einen
 Übernahmevermerk (`uebernahmeVermerk` in `src/bereiche/planlauf/domain/engine.ts`) und ist Verzug
 gezählt, steht unter „Verzug je Ausführung“ in Karte, PDF und Excel „Stand übernommen aus „…“ (…).
-Der Verzug bis dahin stammt von dort und kann auch in anderen Nachweisen stehen – nicht
+Verzug, der bis dahin entstand, stammt von dort und kann auch in anderen Nachweisen stehen – nicht
 zusammenzählen.“ (`uebernahmeHinweis` in `nachweis.ts`). „Soll von Hand“ steht mit dem
 Grund als „Soll von Hand gesetzt – …“, sonst „Soll von Hand gesetzt (vereinbarte
 Fristverlängerung)“, vorbelegt mit der Seite der Funktion – eine Seite „auf Wunsch von“ aus
@@ -522,8 +527,9 @@ eine nicht festgelegte Ursache, und so heißt sie in Auswahl, Excel und PDF), �
 („Festgelegt am … (…) · Beginn … · geplantes Ende … · Fristen in …“) mit „Basis neu festlegen …“
 (Dialog „Basis neu festlegen“: „Der Basisplan ist der Maßstab des Terminnachweises. …“ – neu
 berechnet mit dem heutigen Stand, Beginn am Eingang Soll des Eintrags, ohne Eingang Soll am Start
-des Planlaufs; „Erledigte Schritte behalten ihr Soll: Plant die neue Basis wegen geänderter freier
-Tage mehr Zeit für sie, steht das als Zeitgewinn im Nachweis; weniger Zeit zählt zum Auftraggeber.“ –,
+des Planlaufs; „Erledigte Schritte behalten ihr Soll: Läge es mit den heutigen freien Tagen insgesamt
+später, steht der Unterschied als Zeitgewinn im Nachweis; läge es früher, zählt er zum Auftraggeber –
+in parallelen Blöcken steckt er im Verzug des Blocks.“ –,
 dann „Geplantes Ende: … → …“ und „Verzug gegenüber Basis: … → …“ aus dem
 Terminnachweis mit dem neuen Basisplan, „Bisher festgelegt am … (…).“ und „Grund“ (Platzhalter
 „z.B. Frist im Lauf berichtigt“, Pflicht, darunter „Der Grund steht im Terminnachweis – auch in PDF
