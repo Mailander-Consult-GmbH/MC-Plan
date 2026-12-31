@@ -9,9 +9,9 @@
  * Rahmen, Ausrichtung, Umbruch, Datum, Zahlenformat, Formel). Ein Blatt kann
  * Zellen zusammenfassen, Spaltenbreiten und Zeilenhöhen vorgeben, obere
  * Zeilen fixieren und quer oder hoch auf Seitenbreite gedruckt werden – mit
- * Druckbereich, wiederholten Kopfzeilen und Fußzeile. Bilder (PNG, JPEG)
- * liegen frei über den Zellen, etwa ein Logo im Kopf; sie stehen als
- * Binäreinträge im ZIP.
+ * Druckbereich, wiederholten Kopfzeilen und Fußzeile, dazu Filterpfeile in der
+ * Kopfzeile. Bilder (PNG, JPEG) liegen frei über den Zellen, etwa ein Logo im
+ * Kopf; sie stehen als Binäreinträge im ZIP.
  *
  * Alle Angaben über die schlichte Zelle hinaus sind freiwillig; wer sie nicht
  * nutzt, erhält dieselbe Datei wie zuvor.
@@ -31,7 +31,10 @@ export interface Stil {
   zentriert?: boolean;
   /** Schriftart (Vorgabe Calibri), etwa „Arial“. */
   schriftart?: string;
-  /** Excel-Zahlenformat, etwa „0.00“ oder „#,##0.00“; Excel zeigt es in der Schreibweise des Rechners an. */
+  /**
+   * Excel-Zahlenformat, etwa „0.00“ oder „#,##0.00“; Excel zeigt es in der Schreibweise des Rechners an.
+   * An einem Datum ersetzt es die Vorgabe TT.MM.JJJJ, etwa `dd\.mm\.yyyy" (Soll)"`.
+   */
   zahlenformat?: string;
   /** Text in der Zelle umbrechen – auch an Zeilenumbrüchen im Wert. */
   umbruch?: boolean;
@@ -43,7 +46,7 @@ export interface Stil {
 
 export interface FormatierteZelle {
   wert: string | number | null | undefined;
-  /** Der Wert ist ein Datum JJJJ-MM-TT – er wird als Excel-Datum (TT.MM.JJJJ) abgelegt. */
+  /** Der Wert ist ein Datum JJJJ-MM-TT – er wird als Excel-Datum abgelegt (TT.MM.JJJJ, sonst `stil.zahlenformat`). */
   datum?: boolean;
   /**
    * Formel ohne führendes „=“, etwa „SUM(D6:D9)“. `wert` ist ihr vorab
@@ -76,6 +79,8 @@ export interface Blatt {
   druckbereich?: string;
   /** Anzahl der oberen Zeilen, die auf jeder Druckseite wiederholt werden. */
   wiederholteZeilen?: number;
+  /** Filterpfeile: Bereich ab der Kopfzeile, etwa „A4:N60“. */
+  autofilter?: string;
   /**
    * Fußzeile im Druck, links, mittig und rechts. Excel-Kürzel gelten: „&P“
    * Seitenzahl, „&N“ Zahl der Seiten; ein einzelnes „&“ als „&&“ schreiben.
@@ -364,7 +369,7 @@ class Formate {
         )
       : 0;
     const rahmen = stil.rahmen ? 1 : 0;
-    const zahl = datum ? 164 : stil.zahlenformat ? this.zahlenformat(stil.zahlenformat) : 0;
+    const zahl = stil.zahlenformat ? this.zahlenformat(stil.zahlenformat) : datum ? 164 : 0;
     // Ohne die neuen Angaben entstehen dieselben Formate wie zuvor (zentriert bzw. Datum linksbündig).
     const waagerecht = stil.zentriert ? 'center' : stil.rechts ? 'right' : datum ? 'left' : '';
     const senkrecht = stil.oben ? 'top' : stil.zentriert ? 'center' : '';
@@ -460,6 +465,8 @@ function blattXml(blatt: Blatt, formate: Formate, zeichnung?: string): string {
         blatt.fixierteZeilen + 1
       }" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
     : '';
+  // Steht im Blatt vor den zusammengefassten Zellen – die Reihenfolge der Elemente ist vorgeschrieben
+  const filter = blatt.autofilter ? `<autoFilter ref="${blatt.autofilter}"/>` : '';
   const zusammen = blatt.zusammenfassen?.length
     ? `<mergeCells count="${blatt.zusammenfassen.length}">${blatt.zusammenfassen
         .map((ref) => `<mergeCell ref="${ref}"/>`)
@@ -477,7 +484,7 @@ function blattXml(blatt: Blatt, formate: Formate, zeichnung?: string): string {
 
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"${zeichnung ? ` xmlns:r="${BEZIEHUNGEN_NS}"` : ''}>
-${eingepasst ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ''}${fixiert}<cols>${breiten}</cols><sheetData>${zeilen}</sheetData>${zusammen}${druck}${kopfFuss}${
+${eingepasst ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ''}${fixiert}<cols>${breiten}</cols><sheetData>${zeilen}</sheetData>${filter}${zusammen}${druck}${kopfFuss}${
     zeichnung ? `<drawing r:id="${zeichnung}"/>` : ''
   }</worksheet>`;
 }
@@ -595,9 +602,12 @@ export function xlsxErzeugen(blaetter: Blatt[]): Blob {
     .filter((z): z is NonNullable<typeof z> => !!z)
     .map((z) => `\n<Override PartName="/xl/drawings/drawing${z.nummer}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`)
     .join('');
-  // Druckbereiche und wiederholte Zeilen stehen als benannte Bereiche in der Mappe
+  // Filter, Druckbereiche und wiederholte Zeilen stehen als benannte Bereiche in der Mappe (der des Filters verborgen)
   const namenXml = blaetter
     .flatMap((b, i) => [
+      b.autofilter
+        ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${xmlText(`${blattBezug(namen[i])}!${absolut(b.autofilter)}`)}</definedName>`
+        : '',
       b.druckbereich
         ? `<definedName name="_xlnm.Print_Area" localSheetId="${i}">${xmlText(`${blattBezug(namen[i])}!${absolut(b.druckbereich)}`)}</definedName>`
         : '',

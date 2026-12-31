@@ -2,11 +2,11 @@
  * Export der Planläufe eines Projekts als Excel-Arbeitsmappe oder PDF (über
  * den Druckdialog).
  *
- * Kurzfassung: als PDF genau die Angaben der Übersicht im Reiter „Planläufe“,
- * in Excel ein formatiertes Blatt nach Planpaket, Plancode, Stand und Frist mit
- * Zuständig, Fortschritt und Status; auf Wunsch (drei Kästchen) mit „Freigabe
- * voraussichtlich“, „Verzug ggü. Basis“ und „Freigabe-Nr.“ (domain/export.ts,
- * KURZ_TERMINE).
+ * Kurzfassung: als PDF die Angaben der Übersicht im Reiter „Planläufe“, dazu das
+ * Soll-Datum des nächsten Schritts, in Excel ein formatiertes Blatt nach
+ * Planpaket, Plancode, Stand und Frist mit Zuständig, Fortschritt und Status;
+ * auf Wunsch (drei Kästchen) mit „Freigabe voraussichtlich“, „Verzug ggü.
+ * Basis“ und „Freigabe-Nr.“ (domain/export.ts, KURZ_TERMINE).
  * Langfassung: zusätzlich alle durchlaufenen und ausstehenden Schritte; im PDF
  * jeder Plan bzw. jedes Planverzeichnis auf einer neuen Seite.
  * Die Auswahl der Einträge ist wie die Übersicht nach Planpaketen gegliedert;
@@ -27,6 +27,8 @@ import {
   exportHtml,
   kurzBlatt,
   langBlatt,
+  schluesselVon,
+  zeilenDes,
   zeilenSchluessel,
   type BerichtGruppe,
   type BerichtZeile,
@@ -34,7 +36,7 @@ import {
   type KurzTermin,
 } from '../../domain/export';
 import { INDEX_LABEL, type ID, type PlanDocument, type Project } from '../../domain/types';
-import { druckeHtml } from '../../../../shared/print';
+import { SEITENZAHL_IM_RAND, druckeHtml } from '../../../../shared/print';
 import { dateiLaden, xlsxErzeugen } from '../../../../shared/xlsx';
 import { useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
@@ -50,10 +52,6 @@ import { terminmatrixBlatt, terminmatrixDateiname, terminmatrixZeilen } from '..
  * Chronik des Projekts oder die Terminmatrix der gewählten Einträge (nur Excel).
  */
 type Umfang = ExportUmfang | 'chronik' | 'matrix';
-
-/** Auswählbare Schlüssel einer Zeilenfolge (Klammern selbst sind nicht auswählbar). */
-const schluesselVon = (zeilen: BerichtZeile[]): ID[] =>
-  [...new Set(zeilen.map(zeilenSchluessel).filter((id): id is ID => Boolean(id)))];
 
 /** Die Zeilen unter einer Zeile der obersten Ebene – bis zur nächsten. */
 function unterzeilen(zeilen: BerichtZeile[], index: number): BerichtZeile[] {
@@ -87,8 +85,7 @@ export function ExportDialog({
 
   // Die Auswahl zeigt alles, was die Übersicht zeigt – in derselben Gliederung.
   const bericht = berichtBilden(data, project);
-  const alleZeilen = bericht.gruppen.flatMap((g) => g.zeilen);
-  const alleIds = schluesselVon(alleZeilen);
+  const alleIds = schluesselVon(zeilenDes(bericht));
 
   const [umfang, setUmfang] = useState<Umfang>('kurz');
   /** Termine, die die Kurzfassung zusätzlich führt – zunächst keine. */
@@ -100,16 +97,25 @@ export function ExportDialog({
   const chronik = chronikZeitraum ? chronikBilden(data, project, chronikZeitraum, chronikWahl.filter) : null;
   /** Chronik: nichts zu exportieren ohne gültigen Zeitraum oder ohne Ereignis. */
   const chronikLeer = !chronik || chronik.ereignisse.length === 0;
-  const [auswahl, setAuswahl] = useState<Set<ID>>(() =>
-    vorauswahl ? new Set(alleIds.filter((id) => vorauswahl.has(id))) : new Set(alleIds),
+  // Ein vorgewählter mitlaufender Plan bringt den Lauf seines Verzeichnisses mit – wie sein Haken hier und der Export
+  const [auswahl, setAuswahl] = useState<Set<ID>>(
+    () => new Set(vorauswahl ? schluesselVon(zeilenDes(berichtBilden(data, project, vorauswahl))) : alleIds),
   );
 
-  const gewaehlt = alleIds.filter((id) => auswahl.has(id)).length;
-  // Gesperrt wird nach dem Ergebnis, nicht nach der Zahl der Haken – die Terminmatrix führt nur aktuelle Planläufe
-  const leer =
-    umfang === 'matrix'
-      ? terminmatrixZeilen(data, project, auswahl).length === 0
-      : berichtBilden(data, project, auswahl).gruppen.every((g) => g.zeilen.length === 0);
+  const alleGewaehlt = alleIds.every((id) => auswahl.has(id));
+  /**
+   * Zahl der Einträge, die der Export des Umfangs führt – so zählt auch sein Kopf (`auswahlText`).
+   * Die Terminmatrix führt nur aktuelle Planläufe.
+   */
+  const imExport = (ids?: Set<ID>) =>
+    schluesselVon(
+      umfang === 'matrix'
+        ? terminmatrixZeilen(data, project, ids).map((z) => z.zeile)
+        : zeilenDes(berichtBilden(data, project, ids)),
+    ).length;
+  const gewaehlt = imExport(auswahl);
+  // Gesperrt wird nach dem Ergebnis, nicht nach der Zahl der Haken
+  const leer = gewaehlt === 0;
 
   const umschalten = (ids: ID[], mit: ID[] = []) =>
     setAuswahl((alt) => {
@@ -121,7 +127,7 @@ export function ExportDialog({
       return neu;
     });
 
-  const alleUmschalten = () => setAuswahl(gewaehlt === alleIds.length ? new Set() : new Set(alleIds));
+  const alleUmschalten = () => setAuswahl(new Set(alleGewaehlt ? [] : alleIds));
 
   const alsExcel = () => {
     if (umfang === 'chronik') {
@@ -159,7 +165,7 @@ export function ExportDialog({
       druckeHtml(
         chronikDateiname(project, chronik.zeitraum),
         chronikHtml(data, project, chronik, chronikWahl.filter),
-        EXPORT_STIL + CHRONIK_STIL,
+        EXPORT_STIL + CHRONIK_STIL + SEITENZAHL_IM_RAND,
         { titelAlsDateiname: true },
       );
       toast('Druckdialog geöffnet – dort „Als PDF sichern“ wählen.');
@@ -169,9 +175,12 @@ export function ExportDialog({
       toast('Bitte mindestens einen Eintrag auswählen.');
       return;
     }
-    druckeHtml(exportDateiname(project, umfang), exportHtml(data, project, auswahl, umfang, termine), EXPORT_STIL, {
-      titelAlsDateiname: true,
-    });
+    druckeHtml(
+      exportDateiname(project, umfang),
+      exportHtml(data, project, auswahl, umfang, termine),
+      EXPORT_STIL + SEITENZAHL_IM_RAND,
+      { titelAlsDateiname: true },
+    );
     toast('Druckdialog geöffnet – dort „Als PDF sichern“ wählen.');
   };
 
@@ -265,9 +274,9 @@ export function ExportDialog({
             {umfang === 'chronik'
               ? 'Was im Zeitraum in den Planläufen des Projekts geschah – Erledigungen, Nachreichungen und Rücksprünge, E-Mails und Mahnungen, Terminänderungen sowie Start und Ende von Planläufen –, Tag für Tag, ohne Stand und Verzug. Etwa für den Wochen- oder Monatsbericht.'
               : umfang === 'matrix'
-              ? 'Nur Excel: je Plan bzw. Eintrag mit aktuellem Planlauf eine Zeile mit Planpaket, Plancode, Index/Ausgabe, Titel und Gewerk, je Schritt eine Spalte – erledigte Schritte mit dem Ist-Datum, offene mit dem Soll-Datum „(Soll)“, übersprungene leer. Gleichnamige Schritte teilen eine Spalte; abgebrochene Planläufe fehlen, mitlaufende Pläne zeigen die Termine ihres Verzeichnisses.'
+              ? 'Nur Excel: je Plan bzw. Eintrag mit aktuellem Planlauf eine Zeile mit Planpaket, Plancode, Index/Ausgabe, Titel und Gewerk, je Schritt eine Spalte – erledigte Schritte mit dem Ist-Datum, offene mit dem Soll-Datum „(Soll)“, übersprungene leer; anstehende sind orange, wenn sie demnächst fällig, und rot, wenn sie überfällig sind. Gleichnamige Schritte teilen eine Spalte; abgebrochene Planläufe fehlen, mitlaufende Pläne zeigen die Termine ihres Verzeichnisses.'
               : umfang === 'kurz'
-              ? 'Als PDF genau die Angaben des Reiters „Planläufe“ wie im Programm: Aktueller Stand, Nächster Schritt, Zuständig, Fortschritt und Status. In Excel die Spalten Planpaket, Plancode, Index/Ausgabe, Titel, Gewerk, Aktueller Stand, Datum, Nächster Schritt, Frist, Zuständig, Fortschritt und Status; abgeschlossene Planläufe grün und abgebrochene grau gesondert am Ende.'
+              ? 'Als PDF die Angaben des Reiters „Planläufe“ wie im Programm – Aktueller Stand, Nächster Schritt, Zuständig, Fortschritt und Status –, dazu das Soll-Datum des nächsten Schritts. In Excel die Spalten Planpaket, Plancode, Index/Ausgabe, Titel, Gewerk, Aktueller Stand, Datum, Nächster Schritt, Frist, Zuständig, Fortschritt und Status; abgeschlossene Planläufe grün und abgebrochene grau am Ende, in der Kopfzeile Filterpfeile zum Sortieren und Filtern.'
               : 'Je Planlauf alle bereits durchlaufenen und alle ausstehenden Schritte mit Durchlauf, Verantwortlichen, Seite, Eingang, Soll, Ist und Verzug – frühere Durchläufe als eigene Zeilen, gegliedert nach Planpaketen. Im PDF beginnt jeder Plan bzw. jedes Planverzeichnis auf einer neuen Seite.'}
           </span>
         </Field>
@@ -296,10 +305,10 @@ export function ExportDialog({
           <div>
             <div className="row-between" style={{ marginBottom: 6 }}>
               <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>
-                Einträge ({gewaehlt} von {alleIds.length})
+                Einträge ({gewaehlt} von {imExport()})
               </label>
               <button type="button" className="btn btn-sm btn-ghost" onClick={alleUmschalten}>
-                {gewaehlt === alleIds.length ? 'Keinen' : 'Alle'} auswählen
+                {alleGewaehlt ? 'Keinen' : 'Alle'} auswählen
               </button>
             </div>
   
