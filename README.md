@@ -526,9 +526,13 @@ sagt es („… steht jetzt unter „Personen ohne Funktion“.“).
 Die unbesetzten Funktionen erscheinen im Projekt nur in dieser Auswahl – an der unbesetzten Funktion
 eines Gewerks steht dort, wer über die übergreifende Funktion einspringt („es gilt die übergreifende
 Funktion: …“). Eine besetzte Funktion lässt sich über den Stift bearbeiten (Bezeichnung, Kürzel,
-Art, Gewerk, Seite) und dort auch **löschen** – mit Rückfrage; das Löschen nimmt sie auch aus der
-Auswahl. Wer nur eine Person aus ihrer Funktion nehmen will, hebt in der Besetzung (Klick auf die
-Zeile) die Besetzung auf.
+Art, Gewerk, Seite) und dort auch **löschen**; das Löschen nimmt sie auch aus der Auswahl. Die
+Rückfrage *Funktion löschen?* nennt die Person, die sie ausfüllt, und was mit deren offenen Schritten
+laufender Planläufe geschieht („… füllt sie aus: 6 offene Schritte in 1 laufenden Planlauf haben
+danach niemanden – 1 davon steht gerade an.“ bzw. „… gehen an …“, wenn die übergreifende Funktion
+einspringt); die Kurzmeldung danach nennt dieselbe Zahl („Funktion gelöscht – 6 offene Schritte jetzt
+ohne Person.“). Wer nur eine Person aus ihrer Funktion nehmen will, hebt in der Besetzung (Klick auf
+die Zeile) die Besetzung auf – darauf weist die Rückfrage hin.
 
 Ein weiteres Gewerk entsteht im Dialog einer Funktion über den Knopf *Gewerk* neben der Auswahl;
 gelöscht wird ein Gewerk im Reiter *Funktionen* im Hauptmenü (*Gewerk „…“ löschen*, sobald dort im
@@ -1137,7 +1141,8 @@ stehen gesammelt am Ende unter einer eigenen, zunächst zugeklappten Zeile **Abg
 Planpaket*, Verzeichnis und Kopfzeile wählen ihren Inhalt, abgebrochene Läufe sind nicht wählbar.
 Die Aktionsleiste nennt die Zahl der gewählten Zeilen („5 Einträge ausgewählt“ – wie in der
 Planliste; mitlaufende Pläne eines Verzeichnisses zählen mit) und
-bietet **Schritte erledigen …** (Ist-Datum – höchstens heute, ein späteres sperrt den Hauptknopf –,
+bietet **Schritte erledigen …** (Ist-Datum – höchstens heute; ein späteres und ein leeres sperren den
+Hauptknopf, und der Dialog sagt, warum –,
 erledigt oder übersprungen, je Lauf
 die anstehenden Schritte; gleichnamige Schritte lassen sich gemeinsam beantworten und mit einer
 Nachweis-Nr. versehen; eine Vorschau nennt Rücksprünge und Abschlüsse, und der Hauptknopf nennt die
@@ -1179,8 +1184,8 @@ Zuordnung wird laufend nachgezogen: Wird eine Person erst nach dem Start eines P
 oder wechselt sie während des Projekts, gilt die neue Besetzung sofort auch in laufenden Planläufen.
 Bereits erledigte Schritte behalten ihre Person, ebenso Schritte, in denen im Planlauf eine Person
 von Hand gewählt wurde. Wird die von Hand gewählte Person aus dem Projekt gelöscht, folgt der
-offene Schritt wieder der Besetzung seiner Funktion – die Rückfrage *Person löschen?* sagt das
-vorher.
+offene Schritt wieder der Besetzung seiner Funktion – die Rückfrage *Person löschen?* nennt vorher,
+wie viele offene Schritte es sind, wer sie bekommt und wie viele danach niemanden haben.
 
 ### Prozessketten
 Ein Schritt ist eine **Aufgabe** oder eine **Entscheidung**, hat eine Frist in Tagen (siehe
@@ -1481,8 +1486,11 @@ für alle Projekte dieselben), je Punkt **erfüllt**, **nicht erfüllt** oder **
 vorgewählt ist *erfüllt*, geändert werden nur die Abweichungen. Ein nicht erfüllter oder
 übersprungener Punkt bekommt ein Feld für die Bemerkung. Reicht ein **Planverzeichnis Pläne mit
 ein**, steht darüber *Eingereichte Unterlagen* mit je Unterlage **in Ordnung** oder **mangelhaft**
-(vorgewählt *in Ordnung*; sind Prüfpunkte nicht erfüllt, aber keine Unterlage markiert, erinnert
-ein Hinweis daran); bei einer einzigen Unterlage folgt ihr Urteil aus den Prüfpunkten. Vorbelegt
+(vorgewählt *in Ordnung*); bei einer einzigen Unterlage folgt ihr Urteil aus den Prüfpunkten. Sind
+Prüfpunkte nicht erfüllt, aber keine von mehreren Unterlagen markiert, erinnert ein Hinweis daran –
+an der Liste und unten neben *PDF erstellen* („Keine Unterlage als mangelhaft markiert.“);
+**Unterlagen zeigen** führt von dort zur Liste. *PDF erstellen* bleibt frei: Ein Mangel kann die
+Einreichung als Ganzes betreffen, etwa ein fehlender Qualitätsprüfbericht. Vorbelegt
 sind *Geprüft am* (heute, am erledigten Schritt sein Ist; höchstens heute), *Geprüft von*
 („Angemeldet als“), *Planverfasser* (Firma · Person des nächsten Schritts davor, dessen Funktion
 zur Seite Planer gehört), *Ort* (aus der Anschrift des eigenen Kontakts im Projekt, also aus
@@ -1499,8 +1507,9 @@ auf jeder Seite das Logo von Mailänder Consult) enthält Kopf und Angaben (Proj
 Gewerk, Planverfasser, Eingang PLM, Formal geprüft), das Ergebnis mit den Zahlen der Prüfpunkte
 (bei mehreren Unterlagen auch der mangelhaften), *1 Eingereichte Unterlagen* (je Unterlage „in
 Ordnung“ oder „mangelhaft“), *2 Formale Prüfpunkte*, wenn nicht in Ordnung *3 Zur Nachbesserung
-vor der erneuten Vorlage* (bei mehreren Unterlagen zuerst „Mangelhaft: …“, dann die nicht
-erfüllten Punkte), die *Hinweise* mit den allgemeinen Regeln und die Zeile für die Unterschrift.
+vor der erneuten Vorlage* (bei mehreren Unterlagen zuerst „Mangelhaft: …“ bzw., wenn keine markiert
+ist, „Die Mängel sind keiner einzelnen Unterlage zugeordnet.“, dann die nicht erfüllten Punkte),
+die *Hinweise* mit den allgemeinen Regeln und die Zeile für die Unterschrift.
 Eine automatische Prüfung der Plancodierung gibt es nicht – den Punkt setzt, wer prüft.
 
 ### Prüfer individuell ergänzen
@@ -1569,7 +1578,12 @@ Der Zustand steht weder in der Adresse noch im Bestand
   beiden Daten – auch einem später eingetragenen Eingang Soll – und wird erst mit dem Erledigen
   fest; *Anpassen* zeigt an ihm deshalb kein Feld *Eingang* (ein Soll von Hand geht). Die
   Schrittliste des Planlaufs zeigt den Eingang nicht eigens – er ist das Ist des Vorgängers; je
-  Schritt stehen dort Frist, Soll und Ist, den Eingang zeigt und ändert *Anpassen*. **Soll = Eingang + Frist** in
+  Schritt stehen dort Frist, Soll und Ist, den Eingang zeigt und ändert *Anpassen*. Er ist der
+  tatsächliche Tag und liegt deshalb **höchstens heute**: Ein späterer wird nicht angenommen („Der
+  Eingang darf nicht in der Zukunft liegen.“), auch nicht als Eingang des neuen Durchlaufs beim
+  *Wieder öffnen*. Steht schon ein künftiger Eingang am Schritt – etwa weil der erste Schritt vor
+  dem Start des Planlaufs erledigt wurde –, sperrt er nichts, solange man ihn nicht ändert.
+  **Soll = Eingang + Frist** in
   Arbeitstagen (Mo–Fr, ohne die hinterlegten Feiertage und freien Tage des Projekts – siehe
   [Projekteinstellungen](#projekteinstellungen); das Soll fällt mindestens auf den nächsten
   Arbeitstag). Der erste Schritt erhält das *Eingang Soll* des Eintrags, falls
@@ -1707,7 +1721,8 @@ Der Zustand steht weder in der Adresse noch im Bestand
 * Abgeschlossene Schritte bieten **Wieder öffnen …**. Der Dialog fragt nach der Art: **Korrektur**
   (Fehlbedienung – das Ist entfällt, Nachfolger, die dadurch nicht mehr anstehen, warten wieder;
   nur solange kein Nachfolger ein Ist hat) oder **Erneute Bearbeitung** (ab diesem Schritt beginnt
-  ein weiterer Durchlauf, dessen Eingang abgefragt wird; der bisherige bleibt in der Historie). Er
+  ein weiterer Durchlauf, dessen Eingang abgefragt wird – höchstens heute; der bisherige bleibt in
+  der Historie). Er
   nennt die betroffenen Schritte. Ein abgeschlossener Lauf läuft danach wieder.
 * In der **Kopfzeile** der Seite steht über dem Namen des Planlaufs klein „Projektnummer ·
   Projektname“ (ohne Projektnummer nur der Name). Der **Kopf** des Planlaufs zeigt den Fortschritt,
@@ -1958,7 +1973,8 @@ Feiertage Baden-Württemberg arbeitsfrei.“; ohne Projekt Mo–Fr ohne die gese
 Baden-Württembergs – „Ohne Projekt: Fristen in Arbeitstagen (Mo–Fr), Feiertage Baden-Württemberg
 arbeitsfrei“, auch im Druck benannt), Workflow (übergreifend und Projektvarianten),
 Richtung, Datum, Fristen, ein **Szenario** (Antwort je Entscheidung im ersten Durchlauf, Vorgabe
-der Standardverlauf) und wahlweise ein **Zielschritt** statt des Endes – dann nennen Datumsfeld,
+der Standardverlauf; der Knopf *Standardverlauf* stellt sie wieder her, der Tastaturfokus geht an die
+erste Entscheidung) und wahlweise ein **Zielschritt** statt des Endes – dann nennen Datumsfeld,
 Hinweis zur Richtung und Leerzustand ihn („Termin für „…“ → späteste Übergabe des Planers“ bzw.
 „… → spätester Start des Planlaufs“, vorwärts „Eingang der Planung → Abschluss von „…““; „Geben Sie
 den Termin für „…“ ein.“). Endet der letzte Abschluss des Zielschritts im gewählten Szenario mit
@@ -2300,10 +2316,11 @@ Planläufe). Vier Umfänge (Segmente *Kurzfassung*,
   im laufenden Durchlauf vom Abschluss selbst; für frühere Durchläufe (vor einem Rücksprung oder
   dem erneuten Öffnen) liest es den Tag im Änderungsprotokoll – sagt es ihn nicht eindeutig, etwa
   bei Planläufen früherer Fassungen, steht dort kein Nachtrag. **Grenze:** Welche Berichte
-  verschickt sind, merkt sich KaPlan nicht. Was am 01.12. erfasst wurde, bevor an diesem Tag der
-  Bericht für November entstand, steht dort – und im Bericht für Dezember noch einmal, als Nachtrag
-  gekennzeichnet. Ebenso erscheint als Nachtrag, was erst im Zeitraum wieder geöffnet und mit dem
-  alten Tag neu erledigt wurde.
+  verschickt sind, merkt sich KaPlan nicht. Was im neuen Zeitraum noch mit einem Ist im alten
+  erfasst wird, bevor der Bericht für den alten entsteht, steht in beiden – im neuen als Nachtrag
+  gekennzeichnet: beim Monatsbericht, was am 01.12. vor dem Bericht für November erfasst wird, beim
+  Wochenbericht, was am Montagmorgen vor dem Bericht für die Vorwoche erfasst wird. Ebenso erscheint
+  als Nachtrag, was erst im Zeitraum wieder geöffnet und mit dem alten Tag neu erledigt wurde.
 * **Terminmatrix** – nur Excel (*PDF* ist gesperrt: „Die Terminmatrix gibt es nur als Excel.“): je
   Plan bzw. Eintrag mit aktuellem Planlauf eine Zeile mit *Planpaket*, *Plancode*, *Index/Ausgabe*,
   *Titel* und *Gewerk*, je Schritt eine Spalte – erledigte Schritte mit dem Ist-Datum, offene mit
@@ -3758,7 +3775,8 @@ src/
                      Tage seit dem Basisplan für den Terminnachweis (freieTageSeitBasis)
         pruefbericht.ts  Prüfbericht zur formalen Prüfung (freiwillig, unabhängig vom Schritt,
                      nur als PDF; gespeichert wird nur der Tag, RunStep.pruefberichtErstellt):
-                     Prüfpunkte, Urteil je Unterlage, Ergebnis, Vorbelegung,
+                     Prüfpunkte, Urteil je Unterlage, Mängel ohne mangelhafte Unterlage
+                     (maengelOhneUnterlage), Ergebnis, Vorbelegung,
                      Druckfassung (pruefberichtHtml, PRUEFBERICHT_STIL)
         bestand.ts   Ablauf von mutate (Basisplan nachtragen: basisNachtragen), Löschen mit
                      Löschvermerk, Sammelaktionen (auch Soll vorgeben und zurücknehmen: sollVorgeben,
