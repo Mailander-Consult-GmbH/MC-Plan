@@ -395,7 +395,9 @@ function personenZuordnen(
   for (const [email, namen] of jeEmail) {
     const genannte = verschiedene(namen);
     const imProjekt = verschiedene(bekannte.filter((b) => b.email === email));
-    if (genannte.length > 1 || imProjekt.length > 1) geteilt.set(email, genannte);
+    const anrede = namen.find((n) => n.anrede)?.anrede ?? '';
+    const zweiAnreden = namen.some((n) => anredeWiderspricht(n.anrede, anrede));
+    if (genannte.length > 1 || imProjekt.length > 1 || zweiAnreden) geteilt.set(email, genannte);
   }
   /**
    * Wer unter einer geteilten E-Mail gemeint ist: wer genauso heißt, sonst die eine Person mit denselben Wörtern, sonst
@@ -405,17 +407,22 @@ function personenZuordnen(
   const unterGeteilter = (p: NameMitEmail, genannte: readonly NameInWorten[]) => {
     const name = worteVon(p);
     const hier = bekannte.filter((b) => b.email === adresse(p));
+    const zeilenHier = jeEmail.get(adresse(p)) ?? [];
     // Mit Spalte „Vorname“ steht fest, was der Nachname ist
     const moeglich = getrennt ? istMoeglich : istKurzform;
     const gleiche = (a: NameInWorten, b: NameInWorten) => istKurzform(a, b) && istKurzform(b, a);
     const eindeutig = (b: NameInWorten) => genannte.filter((g) => moeglich(b, g) || istKurzform(g, b)).length < 2;
     const offen = () =>
       verschiedene(hier.filter((b) => moeglich(name, b))).length > 1 ||
-      (jeEmail.get(adresse(p)) ?? []).some((z) => moeglich(name, z) && !istKurzform(name, z));
+      zeilenHier.some((z) => moeglich(name, z) && !istKurzform(name, z));
+    // „Herr Lang“ und „Frau Lang“ sind zwei – keiner von beiden ist dann sicher Otto Lang ohne Anrede, „Herr Otto Lang“ schon
+    const ohneAnrede = { ...name, anrede: '' };
+    const strittig = (b: Bekannte) =>
+      zeilenHier.some((z) => anredeWiderspricht(z.anrede, name.anrede) && istKurzform(z, b) && istKurzform(ohneAnrede, z));
     const regeln: ((b: Bekannte) => boolean)[] = [
       (b) => b.genau === genau(p),
-      (b) => gleiche(name, b) && genannte.filter((g) => gleiche(g, b)).length < 2,
-      (b) => istKurzform(name, b) && !offen(),
+      (b) => gleiche(name, b) && genannte.filter((g) => gleiche(g, b)).length < 2 && !strittig(b),
+      (b) => istKurzform(name, b) && !offen() && !strittig(b),
       (b) => b.imProjekt && istKurzform(b, name) && eindeutig(b),
     ];
     for (const regel of regeln) {
@@ -451,7 +458,7 @@ function personenZuordnen(
   };
 
   // Unter einer geteilten E-Mail zuerst die vollen Namen – eine Kurzform weiter oben in der Datei muss sie schon kennen
-  for (const genannte of geteilt.values()) if (genannte.length > 1) genannte.forEach(zuordnen);
+  for (const genannte of geteilt.values()) genannte.forEach(zuordnen);
   mitEmail.forEach(zuordnen);
   return zuordnen;
 }
