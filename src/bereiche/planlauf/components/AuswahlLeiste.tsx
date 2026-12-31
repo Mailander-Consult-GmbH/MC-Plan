@@ -163,7 +163,14 @@ export function AuswahlLeiste({
       }}
     >
       <div className="pl-auswahl-flaeche">
-        <div className="pl-auswahl-zeile">
+        <div
+          className="pl-auswahl-zeile"
+          // Rollt die Zeile quer, kommt ein angeschnittener Knopf beim Tabben ganz ins Bild – nicht beim Anklicken:
+          // Er liefe sonst unter dem Zeiger weg
+          onFocus={(e) => {
+            if (e.target.matches(':focus-visible')) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          }}
+        >
           {sichtbar ? (
             <button type="button" className="btn btn-sm pl-auswahl-sprung" onClick={() => weiter()()?.focus()}>
               Zurück zur Liste

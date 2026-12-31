@@ -85,6 +85,8 @@
 .btn.pl-auswahl-sprung { display: none; position: absolute; left: 100%; top: 50%; z-index: 1; margin: 0 6px; translate: 0 -50%; transition: none; }
 :is(td, th, .pl-auswahl-leiste):focus-within .btn.pl-auswahl-sprung { display: inline-flex; }
 .btn.pl-auswahl-sprung:not(:focus) { opacity: 0; pointer-events: none; }
+/* Jede stehende Überschrift ist ein eigener Stapel (3, global.css): Der Sprung ragt in die nächste hinein */
+.table th:is(.pli-wahl, .pll-wahl):focus-within { z-index: 4; }
 .pl-auswahl-leiste .btn.pl-auswahl-sprung { left: 24px; margin: 0; }
 
 /* „+n parallel“ hinter dem führenden Schritt */
