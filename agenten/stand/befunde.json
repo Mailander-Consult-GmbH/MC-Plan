@@ -6529,7 +6529,7 @@
       "iteration": 7,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-31T14:14:31.765Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Überfälliges in Projekten ohne ★ fehlt in der Fristenliste – sie meldet trotzdem „Nichts überfällig“, und niemand sagt, dass der Stern darüber entscheidet",
       "ansicht": "Fristen & Erinnerungen (Leerzustand, Suche, Unterzeile); Projekte (Hinweis zum ★)",
       "art": "verstaendlichkeit",
@@ -6580,8 +6580,58 @@
         "nachbesserungen": 0,
         "zusammen": [
           "F-0103"
-        ]
-      }
+        ],
+        "zusammenfassung": "Übersicht und Fristenliste sagen jetzt, wenn in einem Projekt ohne Stern etwas überfällig ist: „Nicht enthalten: 2 Projekte ohne Stern mit 7 überfälligen Schritten (K2601, K2603).“ mit dem Knopf „Projekte öffnen“. Leerzustände und Suche der Fristenliste gelten ausdrücklich nur für die markierten Projekte, und wer den Stern wegnimmt, liest in der Kurzmeldung, wie viel Überfälliges damit verschwindet. Ein neues oder übernommenes Projekt bekommt den Stern nur noch, wenn es das erste aktive ist oder schon ein anderes markiert ist – die übrigen Projekte bleiben also zu sehen. Dazu N-170 (Unterzeile der Übersicht) und N-174 (Name und Zustand des Sterns in der Projektliste).",
+        "commits": [
+          "36148b1",
+          "7325149"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/App.tsx",
+          "src/bereiche/planlauf/components/OhneSternHinweis.tsx",
+          "src/bereiche/planlauf/components/useSternUmschalten.ts",
+          "src/bereiche/planlauf/domain/markierung.ts",
+          "src/bereiche/planlauf/domain/register.ts",
+          "src/bereiche/planlauf/domain/types.ts",
+          "src/bereiche/planlauf/pages/Dashboard.tsx",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/pages/Projekte.tsx",
+          "src/bereiche/planlauf/store/store.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Eigene Entscheidungen: (1) In der Projektliste steht „Mit Stern markierte Projekte …“ statt „Mit ★ …“ (Regel „Keine Textzeichen als Symbole“). (2) Auch die leere Karte „Meine To-Dos“ der Übersicht gilt bei fehlenden Projekten nur für die markierten („In den markierten Projekten liegt derzeit kein Schritt bei Ihnen.“) – nicht verlangt. (3) nachProjektnummer steht jetzt in domain/markierung.ts; pages/Dashboard.tsx gibt es weiter aus, die Aufrufer blieben unverändert. (4) „Projekt bearbeiten“ schreibt das Feld markiert nicht mehr mit. (5) „Neues Projekt“ legt weiter mit Stern an und nimmt ihn danach weg, damit der eigene Kontakt über eigeneKontakteSichern entsteht; bei der Übernahme besorgt das mitEigenemKontakt in domain/register.ts. (6) Der Absatz „Kein Projekt markiert – …“ blieb wörtlich, er nennt die Fristenliste weiter nicht. | Nebenbefunde, nicht behoben: Der Abgleich mit einer Sicherung (domain/abgleich.ts) übernimmt bei neuen Projekten deren Stern und kann so weiter alle anderen ausblenden – der Hinweis nennt dann das Überfällige (aus dem Code gelesen, nicht im Browser nachgestellt). In einem Projekt ohne Stern folgt der eigene Kontakt späteren Änderungen unter „Angemeldet als“ nicht – wie bisher nach dem Wegnehmen des Sterns, jetzt aber auch bei neuen Projekten ohne Stern. Wer bei keinem Stern selbst den ersten setzt, blendet die übrigen ohne Kurzmeldung aus; der Hinweis erscheint. Baubetriebsplanung und Projektsteuerung setzen beim Anlegen weiter stets den Stern. | Geprüft (Skripte in agenten/.arbeit/007/prog-F-0097): 1-hinweis 12, 5-uebernahme 26, 6-zufall 17 (400 Zufallsbestände gegen eine eigene Zählung, 8 an der Oberfläche), 7-rein 6, 9-rest 11, alle bestanden; 4-neu 21 von 22 – die eine gescheiterte („Vorschau nennt Jonas Weber“) las die falsche Ansicht (Test, nicht Programm) und ist in 10-heft richtig nachgeholt: 3 von 3, das Kapitel „Planlaufmanagement und Pflichtenheft“ nennt Name und E-Mail der eigenen Person. 8-tempo: 30 Projekte, 210 Planläufe, alt gegen neu ohne messbaren Unterschied. Nach den Prüfungen wurden nur Kommentare und ein Zeilenumbruch im Text der Projektliste geändert; danach liefen typecheck, build, 1-hinweis und 9-rest erneut. Nicht geprüft: echter Bildschirmleser, voller Speicher beim Anlegen.",
+        "geliefertAm": "2026-12-31T16:23:57.775Z",
+        "zusammengefuehrt": "072dd6c",
+        "claudeMd": "agenten/stand/claude-md/F-0097.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.5,
+        "urteil": "uebernehmen",
+        "begruendung": "Übersicht und Fristenliste zeigen nur Projekte mit Stern. Liegt in einem Projekt ohne Stern etwas Überfälliges, sagen sie das jetzt mit Zahl und Projektnummern, und wer den Stern wegnimmt, erfährt, was damit aus den Listen verschwindet. Ein neues oder übernommenes Projekt blendet die übrigen nicht mehr aus: Mit drei Projekten ohne Stern blieben 15 laufende Planläufe und 9 überfällige Schritte stehen, vorher sprang alles auf 0. Geprüft habe ich die Zahlen an 40 Zufallsbeständen gegen die bisherige Fassung, das Anlegen in acht Ausgangslagen und die Übernahme aus anderen Bereichen in fünf, auch mit zweitem Fenster – ohne Abweichung. Offen bleibt ein älterer Mangel: In Projekten ohne Stern folgt der eigene Kontakt späteren Änderungen unter „Angemeldet als“ nicht, im Pflichtenheft können dann Telefon und E-Mail fehlen oder veraltet sein.",
+        "kriterien": {
+          "nutzen": 1,
+          "umsetzung": 1.5,
+          "bedienung": 1.5,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T16:44:09.184Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0097-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0097-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T16:44:39.435Z"
     },
     {
       "id": "F-0098",
@@ -6636,7 +6686,7 @@
       "iteration": 7,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-31T14:14:31.765Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Die Versandmail zählt als Erinnerung: „Noch nie erinnert“ lässt überfällige Freigaben aus, die nie angemahnt wurden – je nachdem, in welcher Reihenfolge man geklickt hat",
       "ansicht": "Fristen & Erinnerungen – Filter „Zuletzt erinnert“, Vermerk „E-Mail vorbereitet am …“ in der Spalte „Status“",
       "art": "fehler",
@@ -6676,7 +6726,8 @@
         "was": "umsetzen",
         "grund": "Erinnerungen an Externe: richtige Anrede, keine doppelten Mahnungen, richtiger Filter. Ein Paket.",
         "am": "2026-12-31T14:44:42.767Z"
-      }
+      },
+      "mitPaket": "F-0112"
     },
     {
       "id": "F-0100",
@@ -6774,7 +6825,7 @@
       "iteration": 7,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-31T14:14:31.765Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Erinnern“ in der Zeile führt zu mehreren Mahnungen an dieselbe Person – der Dialog sagt nicht, dass bei ihr noch mehr überfällig ist",
       "ansicht": "Fristen & Erinnerungen – „Erinnern“ in der Zeile, Dialog „E-Mail für Outlook vorbereiten“",
       "art": "bedienung",
@@ -6813,14 +6864,15 @@
         "was": "umsetzen",
         "grund": "Erinnerungen an Externe: richtige Anrede, keine doppelten Mahnungen, richtiger Filter. Ein Paket.",
         "am": "2026-12-31T14:44:42.727Z"
-      }
+      },
+      "mitPaket": "F-0112"
     },
     {
       "id": "F-0103",
       "iteration": 7,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-31T14:14:31.766Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Ist kein Projekt markiert, blendet jedes neue, übernommene oder zurückgeholte Projekt alle anderen aus Übersicht, Fristenliste, Zählern und Seitenleiste aus",
       "ansicht": "Planlaufmanagement · Projekte („Neues Projekt“, „Übernehmen in Planlaufmanagement“, „Aus dem Archiv holen“) und Übersicht",
       "art": "fehler",
@@ -6861,7 +6913,8 @@
         "grund": "Überfälliges bleibt unbemerkt (Nutzen 5). Ein Paket mit N-170 und N-174.",
         "am": "2026-12-31T14:44:42.651Z"
       },
-      "mitPaket": "F-0097"
+      "mitPaket": "F-0097",
+      "abgeschlossenAm": "2026-12-31T16:44:39.435Z"
     },
     {
       "id": "F-0104",
@@ -7270,7 +7323,7 @@
       "iteration": 7,
       "tester": "team",
       "gemeldetAm": "2026-12-31T14:14:31.767Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Erinnern …“ für mehrere Schritte: Teilen sich mehrere Personen eine E-Mail-Adresse, spricht die eine E-Mail nur eine von ihnen an",
       "ansicht": "Projekt · Planläufe und Fristen & Erinnerungen – „Erinnern …“ für mehrere Schritte",
       "art": "fehler",
@@ -7308,6 +7361,17 @@
         "was": "umsetzen",
         "grund": "Erinnerungen an Externe: richtige Anrede, keine doppelten Mahnungen, richtiger Filter. Ein Paket.",
         "am": "2026-12-31T14:44:42.689Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0112",
+        "iteration": 7,
+        "begonnenAm": "2026-12-31T16:44:39.498Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0102",
+          "F-0099"
+        ]
       }
     },
     {

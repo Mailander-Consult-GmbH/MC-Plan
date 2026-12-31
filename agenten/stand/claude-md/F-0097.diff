@@ -1,0 +1,43 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1243,6 +1243,21 @@
+     `prognoseNachVerlauf` (ob die Matrix leer ist, fragt der Dialog ohne Prognose über
+     `terminmatrixZeilen`); mitlaufende Pläne mit dem Lauf ihres Verzeichnisses. Eigene Datei
+     neben `export.ts`, nicht dort hinein,
++  * `domain/markierung.ts` der Stern am Projekt, soweit er etwas ausblendet: Welche aktiven Projekte
++    ohne ihn in Übersicht, Fristenliste und Seitenleiste fehlen, sagt allein `ohneStern` (das
++    Gegenstück zu `sichtbareProjekte`; ist keines markiert, fehlt keines), was dort überfällig ist,
++    `ueberfaelligOhneStern` – für die Zeile „Nicht enthalten: … Projekte ohne Stern mit …
++    überfälligen Schritten (…).“ (`components/OhneSternHinweis.tsx`: Übersicht unter den Kacheln,
++    Fristenliste unter „Alle“ und „Überfällig“; demnächst Fälliges nennt sie nicht) und für die
++    Kurzmeldung beim Wegnehmen des Sterns (`components/useSternUmschalten.ts` – darüber schalten
++    Projektliste und Kopfzeile des Projekts). Fehlen Projekte, gelten
++    Leerzustände und Suche der Fristenliste nur „in den markierten Projekten“. Ob ein neues oder
++    übernommenes Projekt den Stern bekommt, sagt allein `neuesProjektMarkieren`: wenn es das erste
++    aktive ist oder schon ein anderes markiert ist – sonst blendete es alle übrigen aus. Der eigene
++    Kontakt mit der Funktion Planlaufmanagement entsteht auch ohne Stern: `eigeneKontakteSichern`
++    legt ihn nur in markierten Projekten an, deshalb nimmt „Neues Projekt“ den Stern erst nach dem
++    Anlegen weg, und die Übernahme aus dem Register geht über `mitEigenemKontakt`
++    (`domain/register.ts`),
+   * `components/workflowAuswahl.ts` die Auswahl des Workflows für neue Planläufe
+     (`workflowOptionen`: Projektvarianten zuerst und gekennzeichnet; `zuletztVerwendeterWorkflow`:
+     der des jüngsten Planlaufs im Projekt) – Eintragsdialog, „Neuer Index“ und Import nutzen sie,
+@@ -1437,7 +1452,8 @@
+   `useBenutzer()`) – kein eigener Effekt auf `dataset.farbschema` in einer `App.tsx`.
+ * **Projektregister:** Ein Bereich schreibt seinen eigenen Bestand nur über sein `mutate()` –
+   auch, was aus dem Register kommt (`registerPlanAnwenden` in `domain/register.ts`, reine
+-  Funktion, liefert ohne Änderung denselben Bestand zurück, damit der Abgleich zur Ruhe kommt).
++  Funktion, liefert ohne Änderung denselben Bestand zurück, damit der Abgleich zur Ruhe kommt; die
++  im Bereich archivierten Projekte bekommt sie im Planlaufmanagement vom Store übergeben).
+   Das Register ändert nur `registerAendern` (außerhalb von React-Updates). Archivstand und
+   Zugehörigkeit stehen allein im Register, nicht im Bestand der Bereiche – archiviert und
+   zurückgeholt wird je Bereich über `ArchivKnopf`/`ArchivHinweis` (`bereichArchivieren`), nicht
+@@ -1592,7 +1608,7 @@
+   `ZURUECK_TITEL` (`App.tsx`) – und, soll die Liste nach der Rückkehr wieder so dastehen,
+   `listeVon`/`herkunftsListe` (`lib/listenZustand.ts`). „Zurück“ im Planlauf ruft `navigate` mit
+   `zurueck` (`gehe(…, true)`), damit die Rückkehr als solche gilt. Die Projekte stehen in Seitenleiste, Übersicht und Projektliste
+-  nach `nachProjektnummer` (`pages/Dashboard.tsx`).
++  nach `nachProjektnummer` (`domain/markierung.ts`).
+ * Keine neuen Laufzeitabhängigkeiten ohne Rückfrage – Router, Excel-Import/-Export und PDF-Druck
+   sind bewusst selbst geschrieben. Laufzeitabhängigkeiten sind `react`/`react-dom`,
+   `framer-motion` (Bewegung) und `lucide-react` (Symbole); `tailwindcss` mit `@tailwindcss/vite`
