@@ -62,6 +62,7 @@ export function Terminrechner() {
   const [antworten, setAntworten] = useImmerGemerkt<Record<ID, ID>>(TERMINRECHNER, 'szenario', {});
   const [zielStepId, setZielStepId] = useImmerGemerkt(TERMINRECHNER, 'zielschritt', '');
   const eingabenKarte = useRef<HTMLDivElement>(null);
+  const szenarioKarte = useRef<HTMLDivElement>(null);
 
   const projekt = data.projects.find((p) => p.id === projektId);
   const heute = today();
@@ -119,6 +120,12 @@ export function Terminrechner() {
     setDatum('');
     // Der Knopf verschwindet mit dem Klick – weiter geht es am ersten Feld
     eingabenKarte.current?.querySelector('select')?.focus();
+  };
+
+  const standardverlauf = () => {
+    setAntworten({});
+    // Auch dieser Knopf verschwindet mit dem Klick – weiter geht es an der ersten Entscheidung
+    szenarioKarte.current?.querySelector('select')?.focus();
   };
 
   const zielName = ziel ? schrittBezeichnung(ziel, steps) : null;
@@ -251,13 +258,13 @@ export function Terminrechner() {
                 sub="Antwort je Entscheidung im ersten Durchlauf; Vorgabe ist der Standardverlauf."
                 actions={
                   abweichend.length > 0 ? (
-                    <button type="button" className="btn btn-sm btn-outline" onClick={() => setAntworten({})}>
+                    <button type="button" className="btn btn-sm btn-outline" onClick={standardverlauf}>
                       Standardverlauf
                     </button>
                   ) : null
                 }
               />
-              <div className="tr-szenario">
+              <div className="tr-szenario" ref={szenarioKarte}>
                 {entscheidungen.map((s) => {
                   const nichtErreicht = !erreicht.has(s.id);
                   return (

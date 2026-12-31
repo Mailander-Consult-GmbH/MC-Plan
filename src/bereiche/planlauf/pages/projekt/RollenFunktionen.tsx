@@ -17,6 +17,8 @@
  * bearbeiten (Stift) und dort auch löschen; eine neue entsteht in der Auswahl
  * („+ Neue Funktion anlegen …“), ein neues Gewerk im Dialog einer Funktion
  * (Knopf „Gewerk“). Gelöscht wird ein Gewerk unter Einstellungen → Funktionen.
+ * „Funktion löschen?“ und „Person löschen?“ sagen vorher, welche offenen
+ * Schritte dadurch an wen gehen oder niemanden mehr haben (`loeschWechsel`).
  *
  * Die eigene Funktion Planlaufmanagement erscheint hier nicht: Sie füllt stets
  * die angemeldete Person mit ihrem Profil aus (siehe istEigeneFunktion).
@@ -41,6 +43,7 @@ import {
   type Project,
   type Role,
 } from '../../domain/types';
+import { funktionLoeschen, kontaktLoeschen, type Vorgang } from '../../domain/bestand';
 import { gewerkWieInListe, gewerkeFuerProjekt, kontaktName, zustaendigkeitenNachziehen } from '../../domain/engine';
 import {
   KEINE_ANGABEN,
@@ -59,6 +62,8 @@ import {
   type Luecke,
   type Wechsel,
 } from '../../domain/besetzung';
+import { mitZustaendigkeitsText, zustaendigkeitsText } from '../../domain/zustaendigkeitsMeldung';
+import { today } from '../../../../shared/dates';
 import { fokusInListeHalten } from '../../../../shared/fokus';
 import { useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
@@ -104,8 +109,7 @@ import '../../components/funktionen.css';
 const SPALTEN = 5;
 
 export function RollenFunktionen({ project }: { project: Project }) {
-  const { data, deleteRole, deleteContact } = useStore();
-  const toast = useToast();
+  const { data } = useStore();
   const [artWahl, setArtWahl] = useState(ALLE_ARTEN);
   const [gewerkWahl, setGewerkWahl] = useState(ALLE_GEWERKE);
   const [suche, setSuche] = useState('');
@@ -489,29 +493,140 @@ export function RollenFunktionen({ project }: { project: Project }) {
       {importOffen ? <RollenImport project={project} onClose={() => setImportOffen(false)} /> : null}
 
       {loeschen ? (
-        <ConfirmDialog
-          titel="Funktion löschen?"
-          text={`„${funktionsName(loeschen)}“ wird aus diesem Projekt entfernt. Prozessschritte mit dieser Funktion bleiben bestehen, sind dann aber unbesetzt.`}
-          onConfirm={() => {
-            deleteRole(loeschen.id);
-            toast('Funktion gelöscht.');
-          }}
+        <FunktionLoeschenFrage
+          project={project}
+          rolle={loeschen}
+          inhaber={besetztVon(loeschen)}
           onClose={() => setLoeschen(null)}
         />
       ) : null}
 
       {personLoeschen ? (
-        <ConfirmDialog
-          titel="Person löschen?"
-          text={`${personLoeschen.vorname} ${personLoeschen.nachname} wird aus diesem Projekt entfernt. Offene Prozessschritte, denen die Person von Hand zugewiesen ist, folgen danach wieder der Besetzung ihrer Funktion.`}
-          onConfirm={() => {
-            deleteContact(personLoeschen.id);
-            toast('Person gelöscht.');
-          }}
-          onClose={() => setPersonLoeschen(null)}
-        />
+        <PersonLoeschenFrage project={project} kontakt={personLoeschen} onClose={() => setPersonLoeschen(null)} />
       ) : null}
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+/**
+ * Welche offenen Schritte laufender Planläufe ein Löschen an eine andere
+ * Person oder an niemanden gibt – gerechnet an der Probe mit derselben
+ * Löschfunktion wie im Store und `zustaendigkeitenNachziehen`, wie bei
+ * „Besetzung aufheben“.
+ */
+function loeschWechsel(data: AppData, projectId: ID, loeschen: (d: AppData, v: Vorgang) => AppData): Wechsel[] {
+  const probe = loeschen(data, { zeitpunkt: '', heute: today(), bearbeiter: '' });
+  return besetzungsWechsel(data, zustaendigkeitenNachziehen(probe), projectId);
+}
+
+/** Zahl der wechselnden Schritte je neuer Person (null = niemand). */
+function jePerson(wechsel: readonly Wechsel[]): Map<ID | null, number> {
+  const zahl = new Map<ID | null, number>();
+  for (const w of wechsel) zahl.set(w.an, (zahl.get(w.an) ?? 0) + 1);
+  return zahl;
+}
+
+/**
+ * Die Folge eines Löschens in einem Satz: „6 offene Schritte in 1 laufenden
+ * Planlauf haben danach niemanden – 1 davon steht gerade an.“ bzw. „… gehen an
+ * Thomas Berger …“; gehen sie an Verschiedene, mit der Zahl je Person.
+ */
+function folgeSatz(wechsel: readonly Wechsel[], kontakte: readonly Contact[]): string {
+  const { offen, anstehend, laeufe } = wechselZahlen(wechsel);
+  if (offen === 0) return 'Kein offener Schritt eines laufenden Planlaufs wechselt dadurch die Person.';
+  const kopf = `${schritte(offen)} in ${laeufe === 1 ? '1 laufenden Planlauf' : `${laeufe} laufenden Planläufen`}`;
+  const steht = offen === 1 ? 'er steht gerade an' : `${anstehend} davon ${anstehend === 1 ? 'steht' : 'stehen'} gerade an`;
+  const ziele = [...jePerson(wechsel)].sort((a, b) => b[1] - a[1]);
+  const wohin = ([an, n]: [ID | null, number]) =>
+    an
+      ? `${n === 1 ? 'geht' : 'gehen'} an ${kontaktName(kontakte.find((c) => c.id === an)) || 'unbekannt'}`
+      : `${n === 1 ? 'hat' : 'haben'} danach niemanden`;
+  if (ziele.length === 1) return `${kopf} ${wohin(ziele[0])}${anstehend > 0 ? ` – ${steht}` : ''}.`;
+  return `${kopf} wechseln die Person${anstehend > 0 ? ` (${steht})` : ''}: ${ziele.map((z) => `${z[1]} ${wohin(z)}`).join(', ')}.`;
+}
+
+/**
+ * „Funktion löschen?“ – nennt, wer sie ausfüllt und was mit den offenen
+ * Schritten geschieht, und weist auf „Besetzung aufheben“ hin: Meist soll nur
+ * die Person wechseln, nicht die Funktion entfallen. Gerechnet wird, solange
+ * die Rückfrage offen ist; die Kurzmeldung danach nennt dieselbe Zahl.
+ */
+function FunktionLoeschenFrage({
+  project,
+  rolle,
+  inhaber,
+  onClose,
+}: {
+  project: Project;
+  rolle: Role;
+  /** Wer die Funktion ausfüllt. */
+  inhaber: Contact | undefined;
+  onClose: () => void;
+}) {
+  const { data, deleteRole } = useStore();
+  const toast = useToast();
+  const wechsel = useMemo(
+    () => loeschWechsel(data, project.id, (d, v) => funktionLoeschen(d, rolle.id, v)),
+    [data, project.id, rolle.id],
+  );
+  const folge = inhaber
+    ? `${kontaktName(inhaber) || 'Eine Person'} füllt sie aus${wechsel.length > 0 ? ':' : '.'} ${folgeSatz(wechsel, data.contacts)} Soll nur die Person wechseln oder ausscheiden, öffnen Sie stattdessen die Zeile der Funktion: Dort wählen Sie eine andere Person oder „Besetzung aufheben“.`
+    : `Niemand füllt sie aus; Prozessschritte mit dieser Funktion bleiben bestehen.${wechsel.length > 0 ? ` ${folgeSatz(wechsel, data.contacts)}` : ''}`;
+  return (
+    <ConfirmDialog
+      titel="Funktion löschen?"
+      text={`„${funktionsName(rolle)}“ wird aus diesem Projekt entfernt. ${folge}`}
+      onConfirm={() => {
+        deleteRole(rolle.id);
+        toast(mitZustaendigkeitsText('Funktion gelöscht.', zustaendigkeitsText(jePerson(wechsel), data.contacts)));
+      }}
+      onClose={onClose}
+    />
+  );
+}
+
+/**
+ * „Person löschen?“ – für eine Person ohne Funktion, aus der Liste wie aus dem
+ * Besetzungsdialog: Offene Schritte, die sie von Hand hat, folgen danach
+ * wieder der Besetzung ihrer Funktion (`kontaktLoeschen`); die Rückfrage sagt,
+ * wie viele es sind und wer sie bekommt, die Kurzmeldung nennt dieselbe Zahl.
+ */
+function PersonLoeschenFrage({
+  project,
+  kontakt,
+  onGeloescht,
+  onClose,
+}: {
+  project: Project;
+  kontakt: Contact;
+  onGeloescht?: () => void;
+  onClose: () => void;
+}) {
+  const { data, deleteContact } = useStore();
+  const toast = useToast();
+  const wechsel = useMemo(
+    () => loeschWechsel(data, project.id, (d, v) => kontaktLoeschen(d, kontakt.id, v)),
+    [data, project.id, kontakt.id],
+  );
+  const besetzung =
+    wechsel.length === 0
+      ? ''
+      : wechsel.length === 1
+        ? ' Für diesen Schritt gilt danach wieder die Besetzung seiner Funktion.'
+        : ' Für diese Schritte gilt danach wieder die Besetzung ihrer Funktion.';
+  return (
+    <ConfirmDialog
+      titel="Person löschen?"
+      text={`${kontaktName(kontakt) || 'Die Person'} wird aus diesem Projekt entfernt. ${folgeSatz(wechsel, data.contacts)}${besetzung}`}
+      onConfirm={() => {
+        deleteContact(kontakt.id);
+        toast(mitZustaendigkeitsText('Person gelöscht.', zustaendigkeitsText(jePerson(wechsel), data.contacts)));
+        onGeloescht?.();
+      }}
+      onClose={onClose}
+    />
   );
 }
 
@@ -661,7 +776,7 @@ function BesetzungsDialog({
   /** Nach dem Speichern mit Funktion – die Liste folgt ihr in ihre Art und ihr Gewerk. */
   onBesetzt?: (rolle: Role) => void;
 }) {
-  const { data, funktionBesetzen, besetzungAufheben, deleteContact } = useStore();
+  const { data, funktionBesetzen, besetzungAufheben } = useStore();
   const toast = useToast();
   const bisher = kontakt ?? (rolle ? kontakte.find((c) => c.zuordnungen.some((z) => z.roleId === rolle.id)) : undefined);
   const [personId, setPersonId] = useState<ID | ''>(bisher?.id ?? '');
@@ -1119,16 +1234,7 @@ function BesetzungsDialog({
       ) : null}
 
       {loeschen && bisher ? (
-        <ConfirmDialog
-          titel="Person löschen?"
-          text={`„${bisher.vorname} ${bisher.nachname}“ wird aus dem Projekt entfernt und aus allen Prozessschritten ausgetragen.`}
-          onConfirm={() => {
-            deleteContact(bisher.id);
-            toast('Person gelöscht.');
-            onClose();
-          }}
-          onClose={() => setLoeschen(false)}
-        />
+        <PersonLoeschenFrage project={project} kontakt={bisher} onGeloescht={onClose} onClose={() => setLoeschen(false)} />
       ) : null}
     </>
   );

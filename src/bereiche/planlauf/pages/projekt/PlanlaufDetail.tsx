@@ -1472,6 +1472,11 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
       toast('Bitte den Eingang des neuen Durchlaufs angeben.');
       return;
     }
+    // Eingang höchstens heute, wie in „Schritt anpassen“ – `max` am Feld hält nur den Kalender zurück, nicht das Tippen
+    if (modus === 'erneut' && eingang > today()) {
+      toast('Der Eingang darf nicht in der Zukunft liegen.');
+      return;
+    }
     const ergebnis = wiederOeffnen(run.id, step.id, modus, modus === 'erneut' ? eingang : undefined);
     if (ergebnis?.art === 'aenderung') toast(ergebnis.meldung);
     onClose();
@@ -1528,8 +1533,8 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
                 Zurückgesetzt und neu durchlaufen werden außerdem: {namen(betroffen)}.
               </p>
             ) : null}
-            <Field label="Eingang des neuen Durchlaufs" hint="Ab diesem Tag zählt die Frist des Schritts erneut.">
-              <TextInput value={eingang} onChange={setEingang} type="date" />
+            <Field label="Eingang des neuen Durchlaufs" hint="Höchstens heute – ab diesem Tag zählt die Frist des Schritts erneut.">
+              <TextInput value={eingang} onChange={setEingang} type="date" max={today()} />
             </Field>
           </>
         ) : null}
@@ -1854,10 +1859,13 @@ type SchrittForm = {
  * ändert sich nur über Erledigt, Überspringen und Wieder öffnen. Das Ist ist
  * nur bei erledigten Schritten änderbar, der Eingang bei anstehenden und
  * erledigten – außer beim offenen ersten Schritt, dessen Eingang Start und
- * Eingang Soll folgt. Ein Soll von Hand (freiwillig mit Grund) ist keine
- * Abweichung; neben seinem Datumsfeld steht der Wochentag, und fällt ein neuer
- * Termin auf (vor heute, weit in der Zukunft, vor dem Eingang, kein Arbeitstag),
- * sagt es ein Hinweis (components/SollHinweise.tsx) – gespeichert wird trotzdem. Beim Einfügen:
+ * Eingang Soll folgt. Beide liegen höchstens am heutigen Tag; ein künftiger
+ * Eingang, der schon so gespeichert ist (Planlauf mit späterem Start, dessen
+ * erster Schritt früher erledigt wurde), sperrt nichts, solange er bleibt. Ein
+ * Soll von Hand (freiwillig mit Grund) ist keine Abweichung; neben seinem
+ * Datumsfeld steht der Wochentag, und fällt ein neuer Termin auf (vor heute,
+ * weit in der Zukunft, vor dem Eingang, kein Arbeitstag), sagt es ein Hinweis
+ * (components/SollHinweise.tsx) – gespeichert wird trotzdem. Beim Einfügen:
  * Antworten einer Entscheidung („Ja“ weiter, „Nein“ zurück mit Nacharbeit),
  * Hinweis hinter einem Versandschritt und E-Mail-Regeln wie `uebergabeRegeln`.
  * Alles in einem Schritt über `aenderungenAnwenden` bzw. `schrittImLaufEinfuegen`.
@@ -2000,6 +2008,9 @@ function SchrittDialog({
   const erledigt = step ? istErledigt(step) : false;
   // Der Eingang des offenen ersten Schritts folgt Start und Eingang Soll (recalcSollDaten) – erst mit dem Erledigen ist er fest
   const eingangAenderbar = Boolean(step?.eingangIst) && !(step && !erledigt && istErsterSchritt(step, verlauf));
+  // Ein künftiger Eingang kann im Programm selbst entstehen (Start des Laufs nach dem Ist des ersten Schritts) – er darf
+  // stehen bleiben; nur geändert wird der Eingang höchstens auf heute
+  const eingangKuenftig = (step?.eingangIst ?? '') > today();
   const wieder = step ? wiedereingang(step, verlauf, run.steps) : null;
   const eingangJetzt = form.eingangIst || step?.eingangIst || '';
   const istVorEingang = erledigt && Boolean(form.istDatum) && Boolean(eingangJetzt) && form.istDatum < eingangJetzt;
@@ -2221,6 +2232,11 @@ function SchrittDialog({
     }
     if (erledigt && step.nachweis === 'freigabe' && form.freigabeDatum > today()) {
       toast('Das Freigabedatum darf nicht in der Zukunft liegen.');
+      return;
+    }
+    // Der Eingang ist der tatsächliche Tag – geprüft nur, wenn er geändert wurde (siehe `eingangKuenftig`)
+    if (eingangAenderbar && form.eingangIst !== step.eingangIst && form.eingangIst > today()) {
+      toast('Der Eingang darf nicht in der Zukunft liegen.');
       return;
     }
     if (erledigt && form.istDatum !== step.istDatum && nachfolgerMitAltemIst.length > 0) {
@@ -2464,13 +2480,20 @@ function SchrittDialog({
             }
             hint={
               wieder
-                ? `Wiedereingang am ${formatDate(step.eingangIst)} (${wieder === 'ruecksprung' ? 'aus Rücksprung' : 'wieder geöffnet'}) – ab hier zählt die Frist des neuen Durchlaufs.`
+                ? `Wiedereingang am ${formatDate(step.eingangIst)} (${wieder === 'ruecksprung' ? 'aus Rücksprung' : 'wieder geöffnet'}) – ab hier zählt die Frist des neuen Durchlaufs.${eingangKuenftig ? '' : ' Höchstens heute.'}`
                 : step.eingangGeschaetzt
-                  ? 'Bei der Umstellung geschätzt – bitte prüfen. Ab hier zählt die Frist.'
-                  : 'Tatsächlicher Eingang – ab hier zählt die Frist.'
+                  ? `Bei der Umstellung geschätzt – bitte prüfen. Ab hier zählt die Frist.${eingangKuenftig ? '' : ' Höchstens heute.'}`
+                  : eingangKuenftig
+                    ? 'Tatsächlicher Eingang – ab hier zählt die Frist.'
+                    : 'Tatsächlicher Eingang – höchstens heute; ab hier zählt die Frist.'
             }
           >
-            <TextInput value={form.eingangIst} onChange={(v) => set('eingangIst', v)} type="date" />
+            <TextInput
+              value={form.eingangIst}
+              onChange={(v) => set('eingangIst', v)}
+              type="date"
+              max={eingangKuenftig ? undefined : today()}
+            />
           </Field>
         ) : null}
         {step && erledigt ? (
