@@ -1177,7 +1177,9 @@ const ansprechpartnerOrt = (abschnitt: string, zeile = '') =>
  * (BVB), KIB: Vorname Nachname (Firma) eingetragen“, „…: Angaben aktualisiert
  * – Vorname Nachname (Firma)“, „…: entfallen“. Wer vorher dort stand und ob
  * nur Kontaktdaten anders sind, weiß der Stand nicht (er hält Bezeichnung und
- * Prüfsumme, keine Personen) – die Einträge behaupten es auch nicht.
+ * Prüfsumme) – die Einträge behaupten es auch nicht. Im Abschnitt
+ * Planlaufmanagement ist die Bezeichnung der Name der Person; dort nennt ihn
+ * auch „… entfallen“.
  *
  * Verglichen wird je Bezeichnung, nicht je Zeile: Dieselben Personen stehen in
  * einer Zeile („LST / OLA“); übernimmt eine davon ein weiteres Gewerk oder gibt

@@ -2629,7 +2629,8 @@ Liste auf sechs („Alle … Punkte zeigen“).
   Abschnitt, Gewerk bzw. Funktion und die Personen, die heute dort stehen, mit Firma: „Kap. 5.3 ·
   Bauvorlageberechtigte (BVB), Verkehrsanlagen: Ida Falk (Ingenieurbüro Falk) eingetragen“, „…:
   Angaben aktualisiert – …“ (andere Person oder andere Kontaktdaten) und „…: entfallen“. Wer vorher
-  dort stand, nennen sie nicht – eine Ausgabe hält Bezeichnungen und Prüfsummen fest, keine Personen.
+  dort stand, nennen sie nicht – eine Ausgabe hält die Bezeichnungen der Zeilen und Prüfsummen fest;
+  nur im Abschnitt *Planlaufmanagement* ist die Bezeichnung der Name selbst („…: Lena Roth entfallen“).
   Gibt eine Person eines ihrer Gewerke ab, die sich eine Zeile teilen, oder übernimmt sie eines dazu,
   steht nur dieses Gewerk im Vorschlag (`ansprechpartnerAenderungen`). Unter einem Eintrag, der nur
   „Text geändert“ sagt, bittet der Dialog: „Bitte kurz nennen, was sich geändert hat – der Empfänger
