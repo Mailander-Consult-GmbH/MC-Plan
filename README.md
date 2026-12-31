@@ -345,7 +345,8 @@ an Outlook fragen nicht. Liegen mehrere Dialoge übereinander, fragt nur der obe
 | *Sicherung abgleichen* | einer anderen Auswahl als der vorbelegten |
 
 Dialoge mit wenigen Feldern (etwa *Neuer Index*, *Planlauf abbrechen*, *Neues Projekt*) schließen
-ohne Rückfrage, ebenso die Dialoge der beiden anderen Bereiche.
+ohne Rückfrage, ebenso die Dialoge der beiden anderen Bereiche – dort fragt nur der Workflow-Editor
+der Baubetriebsplanung.
 
 Die Ablageflächen der Importe (Pläne,
 Funktionen, Projektbeteiligte, BBPNeo) sind per Tab erreichbar; Enter oder Leertaste
