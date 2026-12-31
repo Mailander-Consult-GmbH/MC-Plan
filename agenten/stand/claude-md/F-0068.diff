@@ -1,0 +1,21 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index fb3a986..b2aecfd 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -817,7 +817,15 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     freien Tage liefert allein `terminrechnerFeiertage`: ohne Projekt die Feiertage
+     Baden-Württembergs, mit Projekt dessen freie Tage und für jedes Jahr des Rechenzeitraums, in dem
+     es sie nicht eingetragen hat – `feiertageEingetragen` –, die Baden-Württembergs; am Projekt
+-    ändert sich nichts),
++    ändert sich nichts). Gerechnet wird stets auf den gewählten Zielschritt; endet dessen letzte
++    Ausführung mit einer Nacharbeit-Antwort (Merkmal `Antwort.nacharbeit`, nicht ihr Text), sagt
++    `nacharbeitAmZiel` nur dazu, dass am Ziel noch nichts vorliegt und mit welchem Schritt es wann so
++    weit ist (`abschlussDerNacharbeit`: gleicher Nachweis und gleiche Funktion; Text für Seite und
++    Druck aus `nacharbeitAmZielText` – „noch keine Freigabe“ nur bei Nachweis „Freigabe-Nr.“, wie
++    `freigabeVon`); umstellen lässt er sich mit dem Knopf „Auf „…“ rechnen“ im Hinweis. Die
++    Eingaben der Seite hält `useImmerGemerkt` (`lib/listenZustand.ts`) – anders als bei den Listen
++    stehen sie bei jedem Einstieg wieder da, bis die Seite neu geladen wird; eine neue Eingabe dort
++    nimmt denselben Hook und fällt auf die Vorgabe zurück, wenn es ihren Wert nicht mehr gibt,
+   * `domain/mailRegeln.ts` E-Mail-Regeln der Workflows (`MailRegel` in `types.ts`): Regeln stehen
+     am Schritt (`mails`, „anstehen“ bzw. „abschluss“) und – für verschiedene E-Mails je Ausgang
+     einer Entscheidung – an der Antwort (`Antwort.mails`), nicht als Verweis auf eine Antwort-ID

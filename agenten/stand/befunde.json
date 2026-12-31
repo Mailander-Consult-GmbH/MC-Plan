@@ -4497,7 +4497,7 @@
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Terminrechner: Zielschritt „BVB-Freigabe“ mit Szenario „Nachreichung“ nennt einen Übergabetermin, mit dem die Freigabe erst zwei Wochen später vorliegt",
       "ansicht": "Terminrechner · Rückwärts, Zielschritt und Szenario (auch PDF)",
       "art": "fehler",
@@ -4542,8 +4542,52 @@
         "iteration": 6,
         "begonnenAm": "2026-12-31T09:43:51.139Z",
         "nachbesserungen": 0,
-        "zusammen": []
-      }
+        "zusammen": [],
+        "zusammenfassung": "Endet der gewählte Zielschritt im Szenario mit einer Antwort, die Nacharbeit bedeutet, sagt der Terminrechner jetzt unter dem Ergebnis und im Druck: „Mit „Nachreichung“ ist „BVB-Freigabe“ am Mo 15.03.2027 noch keine Freigabe – sie folgt mit „Freigabe der Nachreichung“ am Mi 31.03.2027.“ Der Knopf „Auf „Freigabe der Nachreichung“ rechnen“ stellt um (späteste Übergabe dann 09.02. statt 23.02.2027). Wer den Terminrechner verlässt und zurückkommt, findet seine Eingaben wieder, solange KaPlan offen ist; „Eingaben zurücksetzen“ beginnt neu (N-122).",
+        "commits": [
+          "3df61048fe3468f253488c2e9e87e178f539bc83",
+          "c3029f6ac3cea756bb22b1f0ffa194182f85db00"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/terminrechner.ts",
+          "src/bereiche/planlauf/pages/Terminrechner.tsx",
+          "src/bereiche/planlauf/lib/listenZustand.ts"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/006/claude-md-F-0068.diff (Vorschlag, nach den 25 vorhandenen anwendbar)"
+        ],
+        "offen": "Wortlaut bei Zielschritten ohne Nachweis „Freigabe-Nr.“ weicht vom Vorschlag ab: „Mit „Nachreichung“ führt „Fachprüfung“ am … in die Nacharbeit – abgeschlossen ist sie erst mit „Prüfung der Nachreichung – Planprüfer“ am …“. Das gilt auch für „BVB-Freigabe zur fachtechnischen Prüfung“ (kein Nachweis „Freigabe-Nr.“; der Terminnachweis zählt sie ebenfalls nicht als Freigabe). Folgeschritt ist nicht einfach die nächste Entscheidung (nach „Nein“ an der Freigabe der Nachreichung wäre das die formale Prüfung), sondern der nächste Schritt mit gleichem Nachweis und gleicher Funktion ohne Nacharbeit; bei der Freigabe-Nr. ersatzweise mit einer anderen Funktion. „Nein“ an der formalen Prüfung oder der BVB-Freigabe ergibt keinen Hinweis – der zweite Durchlauf steckt schon im Ergebnis. Läge die Übergabe vor heute, nennt der Hinweis das Datum bei Übergabe heute („frühestens am …“), das so nicht in der Zwischentabelle steht – sonst widerspräche er dem Hinweis darunter. Der Knopf heißt „Eingaben zurücksetzen“ statt „Zurücksetzen“, weil „Zurücksetzen“ in der Seitenleiste alle Daten löscht. Nicht geändert (war schon so): „Standardverlauf“ in der Karte „Szenario“ verschwindet beim Klick und verliert den Tastaturfokus; zwei Schritte mit gleichem Namen und gleicher Funktion sind in Auswahl und Hinweis nicht zu unterscheiden. Mit einem Bildschirmleser nicht geprüft.",
+        "geliefertAm": "2026-12-31T10:04:40.111Z",
+        "zusammengefuehrt": "00fc38d",
+        "claudeMd": "agenten/stand/claude-md/F-0068.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer im Terminrechner auf die BVB-Freigabe rechnet und eine Nachreichung annimmt, liest jetzt unter dem Ergebnis und im Ausdruck, dass an diesem Tag noch keine Freigabe vorliegt und wann sie kommt (Beispiel: 31.03. statt 15.03.2027); ein Klick rechnet auf den richtigen Schritt um (späteste Übergabe 09.02. statt 23.02.2027). Außerdem stehen die Eingaben wieder da, wenn man den Terminrechner verlässt und zurückkommt. Geprüft an 33.590 eigenen Vergleichsrechnungen (die Termine sind überall unverändert, alle 2.484 Hinweise stimmen), mit drei Nachrechnungen von Hand und am Programm in allen vier Darstellungen, dazu Druck, zwei Fenster und die übrigen Listen, die sich ihren Stand merken. Eine Schwäche bleibt: In stark abgewandelten eigenen Workflows, in denen auf eine Nacharbeit keine erneute Prüfung folgt, kann der Hinweis einen späteren, fremden Schritt als Abschluss nennen – mit den mitgelieferten Workflows und bei einzelnen Änderungen daran kam das nicht vor.",
+        "kriterien": {
+          "nutzen": 1.7,
+          "umsetzung": 2.1,
+          "bedienung": 1.6,
+          "regeltreue": 1.6
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T10:26:48.587Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0068-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0068-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T10:27:21.163Z"
     },
     {
       "id": "F-0069",
@@ -4947,7 +4991,7 @@
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Änderungsindex sagt nicht, was sich geändert hat: „EEA 50 Hz aktualisiert“, „Text geändert“",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Dialog „Änderungen vermerken“, Anlage „Änderungsindex“ der PDF",
       "art": "verstaendlichkeit",
@@ -4985,6 +5029,16 @@
         "was": "umsetzen",
         "grund": "Runde 6 (Umsetzungsrunde): der Änderungsindex sagt dem Empfänger sonst nichts.",
         "am": "2026-12-31T07:28:06.095Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0076",
+        "iteration": 6,
+        "begonnenAm": "2026-12-31T10:27:21.230Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0077"
+        ]
       }
     },
     {
@@ -4992,7 +5046,7 @@
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "PDF: Tabellenkopf der Ansprechpartner allein am Seitenende, Inhaltsverzeichnis ohne Seitenzahlen, Sprungmarken und Anlagen",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Druckfassung (PDF)",
       "art": "gestaltung",
@@ -5028,7 +5082,8 @@
         "was": "umsetzen",
         "grund": "Runde 6 (Umsetzungsrunde): mit F-0076, dieselbe Druckfassung.",
         "am": "2026-12-31T07:28:06.132Z"
-      }
+      },
+      "mitPaket": "F-0076"
     },
     {
       "id": "F-0078",
