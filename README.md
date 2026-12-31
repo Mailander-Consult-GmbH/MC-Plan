@@ -2334,7 +2334,8 @@ Umstellung (die eigenen vor denen anderer Bereiche und des Projektregisters), da
 Einspielen, gleich welchen Bereichs, die älteste zuerst (`nachRaeumenSpeichern` in
 `src/shared/speicher.ts`); reicht das nicht, kommen sie zurück.
 Speichert ein anderes Fenster (Tab oder installierte App) den Bestand, lädt die Anwendung dessen
-Stand nach, statt ihn mit dem eigenen älteren zu überschreiben (`useFremdeAenderung`).
+Stand nach, statt ihn mit dem eigenen älteren zu überschreiben (`useFremdeAenderung`) – außer, hier
+steht noch etwas, das sich nicht speichern ließ (siehe „Voller Speicher“).
 
 **Voller Speicher.** Der Browser gibt KaPlan nur begrenzt Platz – alle Bereiche zusammen, je nach
 Workflow reicht er für einige hundert Planläufe. Im Planlaufmanagement gilt dazu:
@@ -3293,11 +3294,16 @@ jeder Änderung mit dem Register ab; was ein anderer Bereich geändert hat,
 der Store dessen Stand sofort nach (`src/gemeinsam/useFremdeAenderung.ts`), statt ihn mit dem
 älteren eigenen zu überschreiben. Diesen Stand gleicht das Fenster nicht selbst mit dem Register ab,
 denn das hat das andere Fenster getan; erst wenn sich danach das Register ändert, gleicht es mit
-beiden aktuellen Ständen ab (`nachgeladen` in `src/gemeinsam/useRegisterAbgleich.ts`).
+beiden aktuellen Ständen ab (`nachgeladen` in `src/gemeinsam/useRegisterAbgleich.ts`). Ausnahme im
+Planlaufmanagement: Steht hier etwas, das sich nicht speichern ließ, lädt der Store den Stand des
+anderen Fensters nicht nach, und der Abgleich mit dem Register ruht dann, bis der gespeicherte Stand
+übernommen ist (siehe „Voller Speicher“ unter
+[Sicherung, Abgleich und Hinweise](#sicherung-abgleich-und-hinweise)).
 
 Mit mehreren Fenstern kommt der Abgleich zur Ruhe: Mitgliedschaften nicht mehr geführter Projekte
-löst er nur beim ersten Abgleich nach dem Laden und nach
-**Einspielen** bzw. **Zurücksetzen** (`vollstaendig` in `abgleichen`, `src/gemeinsam/abgleich.ts`).
+löst er nur beim ersten Abgleich nach dem Laden, nach
+**Einspielen** bzw. **Zurücksetzen** und im Planlaufmanagement nach **Gespeicherten Stand
+übernehmen …** (`vollstaendig` in `abgleichen`, `src/gemeinsam/abgleich.ts`).
 Sonst meldet das allein `uebertragen` aus dem Vergleich von altem und neuem Stand. Führt kein
 Bereich ein Projekt mehr – auch nicht als vorgesehene Übernahme –, entfällt es im Register samt
 seinen Projektbeteiligten (`mitgliedschaftLoesen`).
@@ -3419,7 +3425,8 @@ Angelegt, bearbeitet und gelöscht wird in den Bereichen.
   steht danach als Vermerk in der Beschreibung des Projekts („Bezeichnung in … vor der
   Zusammenführung: …“, `stammdatenZusammenfuehren`). Ebenso verknüpft ein Bereich ein zur Übernahme
   vorgesehenes Projekt mit einem eigenen Projekt gleicher Nummer, statt es doppelt anzulegen.
-* Nach **Einspielen** einer Sicherung (*Alles ersetzen*) und nach **Zurücksetzen** gilt für geteilte
+* Nach **Einspielen** einer Sicherung (*Alles ersetzen*), nach **Zurücksetzen** und nach
+  **Gespeicherten Stand übernehmen …** (Planlaufmanagement) gilt für geteilte
   Projekte und Personen der Stand des Registers; der Abgleich mit Auswahl im Planlaufmanagement
   zählt dagegen als gewöhnliche Änderung.
 

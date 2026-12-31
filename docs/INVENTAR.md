@@ -2348,11 +2348,15 @@ Das einzige, was sich die Bereiche teilen, liegt in `src/gemeinsam/`:
   `src/bereiche/projektsteuerung/store/store.tsx`)
   gleicht nach jeder Änderung seines Bestands und jeder Änderung des Registers ab – außer
   einem aus einem anderen Fenster nachgeladenen Stand (siehe unten, *Mehrere Fenster*) –, alle drei nur
-  bei `ladeZustand === 'ok'`. Zuerst überträgt `uebertragen`
+  bei `ladeZustand === 'ok'`, das Planlaufmanagement außerdem nicht, solange hier etwas
+  ungespeichert ist und ein anderes Fenster gespeichert hat (`speicherZustand` `'ueberholt'`).
+  Zuerst überträgt `uebertragen`
   (`src/gemeinsam/abgleich.ts`) die Änderungen des Bereichs (alter gegen neuen
   Stand) ins Register, dann trägt `abgleichen` Unbekanntes ein und liefert einen
   `Plan`, den der Store über sein eigenes `mutate()` übernimmt. Nach
-  `ersetzeDaten` und `zuruecksetzen` meldet der Store `ersetzt()`: Dann entfällt
+  `ersetzeDaten` und `zuruecksetzen` – im Planlaufmanagement auch bei
+  `gespeichertenStandUebernehmen` („Gespeicherten Stand übernehmen …“, wirkt wie ein
+  Neuladen der Seite) – meldet der Store `ersetzt()`: Dann entfällt
   das Übertragen, und für verknüpfte Projekte und Personen gilt das Register.
 * Vollständig gleicht `abgleichen` (Parameter `vollstaendig`) nur beim ersten
   Abgleich nach dem Laden (Ref `erstmals` in `useRegisterAbgleich`) und nach
@@ -2376,7 +2380,10 @@ Das einzige, was sich die Bereiche teilen, liegt in `src/gemeinsam/`:
   nach dem Speicher-Effekt: Ein anderes Fenster erhält erst den Bestand, dann das Register.
   Der nachgeladene Stand wird nicht zurückgeschrieben (`uebernommen`); stammt er aus
   einer neueren Fassung, übernimmt der Store den Ladezustand und speichert nicht
-  mehr.
+  mehr. Ausnahme im Planlaufmanagement: Hält das Fenster einen Stand, der sich nicht
+  speichern ließ, lädt der Store nicht nach; beide Stände bleiben stehen, und die Leiste
+  „Nicht gespeichert – ein anderes Fenster hat inzwischen gespeichert.“ lässt wählen
+  (2.4, Hinweisleisten).
 * Je Bereich beschreibt `sichtFuerRegister` den Bestand und wendet
   `registerPlanAnwenden` einen Plan an (`src/bereiche/planlauf/domain/register.ts`,
   `src/bereiche/baubetrieb/domain/register.ts`, `src/bereiche/projektsteuerung/domain/register.ts`):
