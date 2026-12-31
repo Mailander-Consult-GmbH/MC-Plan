@@ -1,0 +1,58 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -457,7 +457,12 @@
+   Ungespeichertes: Solange `aktiv` gilt, bleiben „Zurück“, „Vorwärts“ und eine geänderte Adresse
+   stehen – die Adresse wird bei `popstate` wiederhergestellt, bevor die Router sie beim
+   `hashchange` lesen – und `fragen` zeigt die Rückfrage der Ansicht, beim Neuladen fragt der
+-  Browser (`beforeunload`); genutzt vom Workflow-Editor des Planlaufmanagements;
++  Browser (`beforeunload`; nicht, wenn sich gerade ein anderes Programm öffnet, `oeffnetProgramm`).
++  Offene Ansichten liegen als Schichten übereinander: Unveränderte schließen von oben
++  (`fragen` wird auch ihnen zugerufen), gefragt wird nur von der obersten mit Änderungen. Der Haken
++  liefert `loslassen` – aufzurufen, bevor die Ansicht nach dem Speichern selbst die Adresse
++  wechselt; genutzt vom Workflow-Editor des Planlaufmanagements und über `useVerwerfenFrage` von
++  seinen Dialogen;
+   `fokus.ts` (`fokusInListeHalten`) hält den Tastaturfokus
+   in einer Liste mit `data-fokus-liste` (etwa an `Card` – sie reicht weitere Attribute durch),
+   wenn die Zeile mit dem Auslöser nach der Aktion verschwindet: nächstes gleichartiges Element,
+@@ -483,7 +488,9 @@
+   mit einer einzigen Auswahl oder einem einzelnen Wert schließen dort weiter), und Dialoge, die
+   sich nach dem Schließen nicht wieder aufrufen lassen („E-Mail senden“ nach dem Erledigen eines
+   Schritts) –,
+-  `klickDanebenSchliesst={false}`, kein eigenes Overlay); Elemente,
++  `klickDanebenSchliesst={false}`, kein eigenes Overlay; die Rückfrage „Änderungen verwerfen?“ der
++  Dialoge mit längerer Eingabe im Planlaufmanagement steht in `components/Verwerfen.tsx`, nicht in
++  `Modal`); Elemente,
+   die nur auf Klicks hören (Ablageflächen `.drop-zone`), mit `alsKnopf` tastaturbedienbar machen;
+   anklickbare Tabellen- und Listenzeilen (`tr.clickable`, `.list-row.clickable`) mit
+   `alsKlickZeile` (Tab-Halt, Enter und Leertaste wie der Klick, ohne Rolle „button“ – die Zeile
+@@ -1096,7 +1103,8 @@
+     Wirkung), und Schleifen ohne Ausgang (`sackgassen`, je Schleife ein Hinweis; endet schon der
+     Standardverlauf bzw. der Standardweg des Zweigs in ihr, steht nur dessen Hinweis); die
+     mitgelieferten Workflows haben keinen davon. „Schritt hinzufügen“ ist ein `AufklappMenue`.
+-    Mit Änderungen fragt der Editor in allen Aufrufern auch bei „Zurück“ (`useUngespeichert`).
++    Mit Änderungen fragt der Editor in allen Aufrufern auch bei „Zurück“ (`useUngespeichert`);
++    unverändert über einem Dialog mit Änderungen schließt er, und der Dialog fragt.
+     Verschwindet mit den Schrittdetails das Element mit dem Tastaturfokus, geht er an die Karte
+     bzw. Nummer des Schritts (`data-schritt`), sonst an die nächste oder vorige, zuletzt an
+     „Schritt hinzufügen“ (`letzteKarte`); `feldFokus` setzt ihn in ein Feld der Details;
+@@ -1278,7 +1286,18 @@
+     (`domain/register.ts`),
+   * `components/workflowAuswahl.ts` die Auswahl des Workflows für neue Planläufe
+     (`workflowOptionen`: Projektvarianten zuerst und gekennzeichnet; `zuletztVerwendeterWorkflow`:
+-    der des jüngsten Planlaufs im Projekt) – Eintragsdialog, „Neuer Index“ und Import nutzen sie,
++    der des jüngsten Planlaufs im Projekt) – Eintragsdialog, „Neuer Index“ und Import nutzen sie;
++    `useWorkflowWahl` hält im Eintragsdialog und in „Workflow ändern …“ den gewählten Workflow mit
++    seinen Schritten und merkt sich angepasste je Workflow, bis der Dialog schließt,
++  * `components/Verwerfen.tsx` die Rückfrage „Änderungen verwerfen?“ der Dialoge mit längerer
++    Eingabe: `useVerwerfenFrage` steht im Dialog selbst und fragt bei Escape, Kreuz, „Abbrechen“
++    (`schliessen`), „Zurück“ und vor einer Aktion, die die Eingabe aufgibt (`verwerfen`), beim
++    Neuladen fragt der Browser. Gefragt wird nur, wenn etwas verloren ginge (`geaendert`, meist aus
++    `useAusgangsstand`, dem Vergleich mit dem Stand beim Öffnen): Vorbelegtes, Blättern, eine bloße
++    Auswahl beim Anlegen und eine zurückgenommene Eingabe zählen nicht, ebenso wenig eine an Outlook
++    übergebene E-Mail. `frage` ist das letzte Element des Dialogs, damit sie über allem liegt, was
++    er geöffnet hat; bleibt der Dialog nach dem Speichern offen, setzt `festhalten` den neuen
++    Ausgangsstand. Dialoge mit wenigen Feldern haben die Rückfrage nicht,
+   * `lib/router.ts` Hash-Router, `pages/` Ansichten, `components/` fachliche Bausteine. Die
+     Fristenliste `pages/Fristen.tsx` (Menüpunkt „Fristen & Erinnerungen“ unter „Übersicht“) zeigt
+     dieselben Projekte wie Übersicht und Zähler (`sichtbareProjekte`); ihr Statusfilter steht in

@@ -5027,7 +5027,7 @@
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Assistent verlassen, um die fehlenden Personen einzutragen: Alle Angaben sind ohne Rückfrage weg",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Assistent „Pflichtenheft erstellen“",
       "art": "bedienung",
@@ -5065,7 +5065,8 @@
         "grund": "Gleicher Baustein wie F-0087.",
         "am": "2026-12-31T18:33:54.476Z"
       },
-      "mitPaket": "F-0087"
+      "mitPaket": "F-0087",
+      "abgeschlossenAm": "2026-12-31T19:56:50.646Z"
     },
     {
       "id": "F-0075",
@@ -5939,7 +5940,7 @@
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Zurück-Knopf und Neuladen verwerfen auch in „Neuer Eintrag“ und anderen Dialogen mit längerer Eingabe alles ohne Rückfrage",
       "ansicht": "Projekt · Planliste – „Neuer Eintrag“, „Eintrag bearbeiten“; E-Mail-Dialoge; Vorschauen der Importe; weitere Dialoge mit längerer Eingabe",
       "art": "bedienung",
@@ -5992,8 +5993,68 @@
         "nachbesserungen": 0,
         "zusammen": [
           "F-0074"
-        ]
-      }
+        ],
+        "zusammenfassung": "Wer in einem Dialog des Planlaufmanagements länger etwas eingetragen hat und ihn mit Escape, Kreuz, „Abbrechen“ oder „Zurück“ des Browsers verlässt, wird jetzt gefragt: „Änderungen verwerfen?“; beim Neuladen fragt der Browser. Unveränderte Dialoge, Vorbelegtes, Blättern und zurückgenommene Eingaben schließen weiter sofort. Angepasste Schritte und geänderte E-Mail-Texte überstehen einen Wechsel von Workflow bzw. Vorlage und zurück, und der Assistent des Pflichtenhefts sagt, dass sich fehlende Personen auch danach eintragen lassen.",
+        "commits": [
+          "c2e8bb9",
+          "995c8ef",
+          "1cdc98b"
+        ],
+        "dateien": [
+          "src/shared/ungespeichert.ts",
+          "src/shared/speicher.ts",
+          "src/bereiche/planlauf/components/Verwerfen.tsx",
+          "src/bereiche/planlauf/components/workflowAuswahl.ts",
+          "src/bereiche/planlauf/components/WorkflowEditor.tsx",
+          "src/bereiche/planlauf/components/EmailDialog.tsx",
+          "src/bereiche/planlauf/components/FunktionsFelder.tsx",
+          "src/bereiche/planlauf/components/PruefberichtDialog.tsx",
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/components/Abgleich.tsx",
+          "src/bereiche/planlauf/components/abgleich.css",
+          "src/bereiche/planlauf/pages/Vorlagen.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenFunktionen.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/Assistent.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/AusgabeDialog.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "PRÜFSKRIPTE (agenten/.arbeit/008/prog-F-0087/): wege.mjs prüft 12 Dialoge auf sechs Wegen, je unverändert, gefüllt und zurückgenommen, samt Fokus und „Zurück“ danach (360 Prüfungen); ablaeufe.mjs prüft Speichern, Wechsel, Dialoge übereinander, gemerkte Fassungen, Importe, Abgleich und die anderen Bereiche (99 Prüfungen). BREITE=400, DUNKEL=1 und KAPLAN_ADRESSE steuern die Fassung. ERGEBNIS: beide ohne Fehler am Build und ohne Konsolenfehler; ablaeufe.mjs auch am Entwicklungsserver (StrictMode) und bei 400 px, wege.mjs bei 400 px am Entwicklungsserver. Der erste Lauf von wege.mjs bei 1440 px am Entwicklungsserver meldete 2 Fehler bei der E-Mail-Vorlage: Das Skript verglich den Titel, der dort dem Namensfeld folgt; berichtigt und danach fehlerfrei. NICHT IN ALLEN SECHS WEGEN GEPRÜFT: „Änderungen vermerken“, „Workflow ändern“, beide Importe, „Sicherung abgleichen“ und „Funktion bearbeiten“ – die ersten fünf nur in den Abläufen (vor allem Escape und „Zurück“), „Funktion bearbeiten“ nur über dieselbe Maske wie „Neue Funktion“. Geprüft nur in Chromium: Firefox und Safari kennen die Navigation API teils nicht, dort greift der bisherige Rückfall des Hakens (ungeprüft); keine echte Zurück-Geste am Telefon, kein echtes Outlook. Die Rückfrage ist in vier Darstellungen über drei Dialogen angesehen. NICHT AUFGENOMMEN (wenig Eingabe oder nur Auswahl): „E-Mail senden“ (der E-Mail-Dialog darüber fragt selbst), „Erinnern“ für mehrere, „Neuer Index“, „Planlauf abbrechen“, „Person ersetzen“, „Basis neu festlegen“, „Neues Projekt“, der Kurzdialog „Neues Planverzeichnis“, „Spalten zuordnen“ selbst. EIGENE ENTSCHEIDUNGEN: Beim Anlegen zählt nur Getipptes, keine bloße Wahl von Art, Paket, Verzeichnis, Workflow, Person oder Funktion; „Workflow ändern“ fragt nur nach angepassten Schritten, nicht nach dem Grund; nach „Als Vorabzug drucken“ bleibt „Änderungen vermerken“ mit angepassten Einträgen offen; eine an Outlook übergebene oder kopierte E-Mail gilt nicht mehr als ungespeichert. BEKANNTE GRENZEN: Nach bestätigtem Neuladen bleibt ein nebenbei angelegtes Planverzeichnis stehen; im Besetzungsdialog überschreibt die Wahl einer anderen Person wie bisher Getipptes, im Import ebenso eine andere Datei oder ein anderes Blatt; „Zurück“ bei unverändertem Dialog verlässt wie bisher die Seite. BITTE BESONDERS ANSEHEN: die Schichten in src/shared/ungespeichert.ts (modulweiter Stand, Adresse nach mehrmaligem „Zurück“ und „Vorwärts“), „loslassen“ vor jedem Adresswechsel nach dem Speichern und ob eine Rückfrage irgendwo zu viel erscheint.",
+        "geliefertAm": "2026-12-31T19:19:01.287Z",
+        "zusammengefuehrt": "0dd0aca",
+        "claudeMd": "agenten/stand/claude-md/F-0087.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer in einem Dialog des Planlaufmanagements etwas eingegeben hat, verliert es nicht mehr still: Escape, Kreuz, „Abbrechen“, „Zurück“ des Browsers, eine geänderte Adresse und Neuladen halten an und fragen „Änderungen verwerfen?“; nach dem Speichern, nach „In Outlook öffnen“ und bei unveränderten Dialogen kommt keine Frage. Geprüft habe ich das an allen aufgenommenen Dialogen mit rund 890 Einzelprüfungen, dazu mit der echten Zurück-Taste in einem sichtbaren Browserfenster; dieselben Eingaben ergeben in alter und neuer Fassung denselben Datenbestand. Gestört haben drei kleine Unschärfen: Eine gewählte und wieder zurückgenommene Person in „Schritt anpassen“ und ein geleertes Kilometer-Feld im Assistenten lösen die Frage unnötig aus, und auf dem Deckblatt im Assistenten geht ein einzelnes Feld noch still verloren, wenn man in der ersten knappen halben Sekunde nach dem Tippen schließt. Sie sind selten und mindern den Gewinn kaum.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.8,
+          "bedienung": 1.8,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T19:55:48.133Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0087-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0087-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T19:56:50.646Z"
     },
     {
       "id": "F-0088",
@@ -6224,7 +6285,7 @@
       "iteration": 7,
       "tester": "fach",
       "gemeldetAm": "2026-12-31T14:14:31.764Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Falsche Plancodierung berichtigt – Planlauf, Terminnachweis und Erinnerungsmail nennen weiter die alte Nummer",
       "ansicht": "Projekt · Planliste – „Eintrag bearbeiten“, Feld „Plancodierung“; Planlauf, Terminnachweis als PDF, E-Mail-Vorlage „Freundliche Erinnerung“",
       "art": "fehler",
@@ -6260,6 +6321,16 @@
         "was": "umsetzen",
         "grund": "Falsche Nummer und falsches Eingang Soll in Planlauf und Unterlagen; der Store ist mit F-0111 bereit. Ein Paket.",
         "am": "2026-12-31T18:33:54.510Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0091",
+        "iteration": 8,
+        "begonnenAm": "2026-12-31T19:56:50.710Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0094"
+        ]
       }
     },
     {
@@ -6404,7 +6475,7 @@
       "iteration": 7,
       "tester": "fach",
       "gemeldetAm": "2026-12-31T14:14:31.764Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Verzeichnis verschoben – seine Pläne zeigen weiter das alte Eingang Soll und fallen beim Herauslösen darauf zurück",
       "ansicht": "Projekt · Planliste – „Eingang Soll …“ (Verschieben) bzw. Eingang Soll im Dialog des Planverzeichnisses, Spalte „Eingang Soll“, „Aus dem Verzeichnislauf herauslösen …“",
       "art": "fehler",
@@ -6444,7 +6515,8 @@
         "was": "umsetzen",
         "grund": "Falsche Nummer und falsches Eingang Soll in Planlauf und Unterlagen; der Store ist mit F-0111 bereit. Ein Paket.",
         "am": "2026-12-31T18:33:54.544Z"
-      }
+      },
+      "mitPaket": "F-0091"
     },
     {
       "id": "F-0095",
