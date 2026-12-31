@@ -11,7 +11,7 @@
  *
  * Oben steht die Liste „Vor der Ausgabe prüfen“ (`PruefListe`, Punkte aus
  * `pflichtenheftPruefen`): zuerst Verweise auf entfallene Kapitel (gedruckt
- * „?“) und unbekannte Platzhalter, dann Kapitel ohne Titel oder Text, leere
+ * „?“) und stehen bleibende Platzhalter, dann Kapitel ohne Titel oder Text, leere
  * Stammdaten im Text, Abschnitte ohne Person, Ansprechpartner ohne Telefon und
  * E-Mail, entfallene Workflows, der Code des Projekts in der Plancodierung und
  * besetzte Funktionen ohne Abschnitt – jede Zeile springt zur Stelle
@@ -22,10 +22,11 @@
  * Kapitel tragen feste Schlüssel; Verweise auf sie stehen als Platzhalter im
  * Text („Kapitel …“ in der Leiste) und folgen ihrer Nummer. Wer ein Kapitel
  * entfernt, auf das verwiesen wird, erfährt es in der Rückfrage – ebenso, dass
- * sein eigener Text verloren geht. „Aus der Vorlage einfügen …“ holt einen
- * entfernten Abschnitt der Vorlage zurück, „Text der Vorlage
- * wiederherstellen“ setzt einen überschriebenen Text zurück. Ein neuer oder
- * eingefügter Abschnitt rollt ins Bild und nimmt den Fokus (`zuElement`).
+ * sein eigener Text oder die Auswahl der Funktionen verloren geht. „Aus der
+ * Vorlage einfügen …“ holt einen entfernten Abschnitt der Vorlage zurück,
+ * „Text der Vorlage wiederherstellen“ setzt einen überschriebenen Text zurück.
+ * Ein neuer oder eingefügter Abschnitt rollt ins Bild und nimmt den Fokus
+ * (`zuElement`).
  *
  * „Letzte Ausgabe zurücknehmen“ (Karte „Ausgaben und Änderungsindex“, mit
  * Rückfrage) behebt einen abgebrochenen Druck oder einen Fehlklick: Die
@@ -38,7 +39,7 @@
  * Längere Eingaben speichert die Seite verzögert (`useEntwurf`), damit nicht
  * jeder Tastendruck den ganzen Bestand schreibt.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   NEUES_KAPITEL,
@@ -66,7 +67,6 @@ import {
   weichtVonVorlageAb,
   type PruefZiel,
 } from '../../../domain/pflichtenheft';
-import { projektCodeFehlt } from '../../../domain/plancodierung';
 import {
   GESCHAEFTSBEREICHE,
   funktionsName,
@@ -95,10 +95,25 @@ import { PlancodierungKarte } from './PlancodierungKarte';
 import { PflichtenheftAssistent } from './Assistent';
 import { AusgabeDialog } from './AusgabeDialog';
 import { PruefListe } from './Pruefliste';
-import { ART_LABEL, BildWahl, EntwurfFeld, PlatzhalterText, UnterschriftFelder, kapitelZiele, usePlatzhalterBausteine, type KapitelZiel } from './bausteine';
+import { ART_LABEL, BildWahl, EntwurfFeld, EntwurfSatz, PlatzhalterText, UnterschriftFelder, kapitelZiele, usePlatzhalterBausteine, type KapitelZiel } from './bausteine';
 import './pflichtenheft.css';
 
 type Ansicht = 'bearbeiten' | 'vorschau';
+
+/**
+ * Die Verzeichnisse der Druckfassung sind Verknüpfungen („#kap-7“). Im Rahmen der Vorschau (`srcDoc`)
+ * gelten sie gegenüber der Adresse von KaPlan – der Browser lüde KaPlan in den Rahmen. Stattdessen rollt
+ * die Vorschau zur Stelle.
+ */
+function sprungmarkenInVorschau(e: SyntheticEvent<HTMLIFrameElement>) {
+  const dokument = e.currentTarget.contentDocument;
+  dokument?.addEventListener('click', (klick) => {
+    const ziel = (klick.target as Element).closest('a')?.getAttribute('href');
+    if (!ziel?.startsWith('#')) return;
+    klick.preventDefault();
+    dokument.getElementById(ziel.slice(1))?.scrollIntoView();
+  });
+}
 
 export function PflichtenheftSeite({ project, gotoTab }: { project: Project; gotoTab: (t: ProjektTab) => void }) {
   const { data, pflichtenheftAendern, pflichtenheftLoeschen } = useStore();
@@ -156,13 +171,11 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
     );
   }
 
-  const ohneCode = projektCodeFehlt(ph.plancodierung);
-  /** Zur Kategorie „Projekt“ der Plancodierung: wählen, hinscrollen, Fokus auf ihr Glied. */
-  const zumProjektCode = () => {
-    if (!ohneCode) return;
+  /** Zu einer Kategorie der Plancodierung: wählen, hinscrollen, Fokus auf ihr Glied. */
+  const zurKategorie = (id: string) => {
     setAnsicht('bearbeiten');
     requestAnimationFrame(() => {
-      const glied = document.querySelector<HTMLElement>(`[data-pc-kategorie="${ohneCode.kategorie.id}"]`);
+      const glied = document.querySelector<HTMLElement>(`[data-pc-kategorie="${id}"]`);
       if (!glied) return;
       glied.click();
       glied.closest('.card')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -187,7 +200,11 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
         angemeldetAlsOeffnen();
         return;
       case 'plancodierung':
-        zumProjektCode();
+        zurKategorie(ziel.id);
+        return;
+      case 'gewerk':
+        setAnsicht('bearbeiten');
+        zuElement(`[data-phe-gewerk="${CSS.escape(ziel.name)}"]`, 'input');
         return;
       case 'codierungshinweis':
         setAnsicht('bearbeiten');
@@ -279,6 +296,7 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
           <iframe
             className="phe-vorschau"
             title="Vorschau des Pflichtenhefts"
+            onLoad={sprungmarkenInVorschau}
             srcDoc={htmlDokument('Pflichtenheft', pflichtenheftHtml(data, project, ph, { logo }), PFLICHTENHEFT_STIL)}
           />
         </Card>
@@ -631,17 +649,22 @@ function KapitelKarte({
 
 /**
  * Rückfrage beim Entfernen eines Abschnitts: nennt die Stellen, die auf ihn
- * verweisen – dort stünde danach „Kapitel ?“ –, ob dabei eigener Text verloren
- * geht (`weichtVonVorlageAb`), und wie der Abschnitt zurückkommt.
+ * verweisen – dort stünde danach „Kapitel ?“ –, ob dabei Eigenes verloren geht
+ * (`weichtVonVorlageAb`; bei einem eigenen Abschnitt sein Text und die Auswahl
+ * der Funktionen), und wie der Abschnitt zurückkommt.
  */
 function entfernenText(ph: Pflichtenheft, a: PflichtenheftAbschnitt, gb: GeschaeftsbereichId): string {
   const titel = a.titel.trim() || 'Ohne Titel';
   const verweise = verweiseAuf(ph, a.schluessel);
   const verbleib =
     vorlageText(gb, a) === null
-      ? a.text.trim()
-        ? 'Der Text des Abschnitts geht dabei verloren und lässt sich nicht zurückholen.'
-        : ''
+      ? a.text.trim() && a.funktionen.length > 0
+        ? 'Der Text und die Auswahl der Funktionen gehen dabei verloren und lassen sich nicht zurückholen.'
+        : a.text.trim()
+          ? 'Der Text des Abschnitts geht dabei verloren und lässt sich nicht zurückholen.'
+          : a.funktionen.length > 0
+            ? 'Die Auswahl der Funktionen geht dabei verloren und lässt sich nicht zurückholen.'
+            : ''
       : weichtVonVorlageAb(ph, gb, a)
         ? 'Der Abschnitt weicht von der Vorlage ab; sein jetziger Inhalt geht dabei verloren – „Aus der Vorlage einfügen …“ holt nur den der Vorlage zurück, Verweise gelten dann wieder.'
         : '„Aus der Vorlage einfügen …“ holt den Abschnitt bei Bedarf zurück; Verweise gelten dann wieder.';
@@ -920,7 +943,7 @@ function GewerkNamen({ ph, aendern }: { ph: Pflichtenheft; aendern: (fn: (p: Pfl
       <p className="small muted">So heißen die Gewerke in den Ansprechpartnern; einzelne Zeilen lassen sich im Kapitel abweichend benennen.</p>
       <div className="phe-gewerke-raster">
         {data.gewerke.map((g) => (
-          <label key={g} className="phe-gewerk">
+          <label key={g} className="phe-gewerk" data-phe-gewerk={g}>
             <span className="phe-gewerk-kuerzel">{g}</span>
             <EntwurfFeld
               wert={ph.gewerkNamen[g] ?? ''}
@@ -1134,7 +1157,7 @@ function AusgabenKarte({
                   {a.aenderungen.map((x) => (
                     <div key={x.id} className="phe-aenderung">
                       <span className="phe-stelle">{x.stelle}</span>
-                      <EntwurfFeld wert={x.text} onChange={(v) => eintragAendern(a.id, x.id, v)} aria-label={`Änderung ${x.stelle}`} />
+                      <EntwurfSatz value={x.text} onChange={(v) => eintragAendern(a.id, x.id, v)} aria-label={`Änderung ${x.stelle}`} />
                       <button
                         type="button"
                         className="btn-icon"

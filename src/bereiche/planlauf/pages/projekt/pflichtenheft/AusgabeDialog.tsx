@@ -31,14 +31,18 @@ import { useStore } from '../../../store/store';
 import { bildAlsDatenUrl, druckeHtml } from '../../../../../shared/print';
 import { formatDate, today } from '../../../../../shared/dates';
 import { useToast } from '../../../../../shared/toast';
-import { Modal, TextInput } from '../../../../../shared/ui';
+import { Modal } from '../../../../../shared/ui';
+import { SatzFeld } from './bausteine';
 import { PruefListe } from './Pruefliste';
 
-/** Druckt mit dem Logo (geladen, sobald die Seite des Pflichtenhefts offen ist) und schlägt „Pflichtenheft_<Projektname>“ als Dateinamen vor. */
+/**
+ * Druckt mit dem Logo (geladen, sobald die Seite des Pflichtenhefts offen ist) und schlägt als Dateinamen
+ * „Pflichtenheft_<Projektname>_Ausgabe_<Nummer>“ bzw. „…_Vorabzug“ vor – so überschreibt eine neue Ausgabe die vorige nicht.
+ */
 async function drucken(data: AppData, project: Project, ph: Pflichtenheft, vorabzug = false): Promise<void> {
   const logo = await bildAlsDatenUrl(PFLICHTENHEFT_LOGO);
   druckeHtml(
-    pflichtenheftDateiname(project, vorabzug),
+    pflichtenheftDateiname(project, ph, vorabzug),
     pflichtenheftHtml(data, project, ph, { logo, ...(vorabzug ? { vorabzug: today() } : {}) }),
     PFLICHTENHEFT_STIL,
     { titelAlsDateiname: true },
@@ -184,11 +188,17 @@ export function AusgabeDialog({
                   aria-label={`„${x.text}“ vermerken`}
                 />
                 <span className="phe-stelle">{x.stelle}</span>
-                <TextInput
+                <SatzFeld
                   value={x.text}
                   onChange={(v) => setEintraege((l) => l.map((y, j) => (j === i ? { ...y, text: v } : y)))}
                   aria-label={`Eintrag ${x.stelle}`}
+                  aria-describedby={x.textGeaendert ? `phe-aenderung-hinweis-${i}` : undefined}
                 />
+                {x.textGeaendert ? (
+                  <span id={`phe-aenderung-hinweis-${i}`} className="phe-aenderung-hinweis">
+                    Bitte kurz nennen, was sich geändert hat – der Empfänger sieht nur diesen Satz.
+                  </span>
+                ) : null}
               </div>
             ))}
           </div>

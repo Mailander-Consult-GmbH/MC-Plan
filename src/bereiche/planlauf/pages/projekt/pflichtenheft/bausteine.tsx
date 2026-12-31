@@ -1,6 +1,7 @@
 /**
  * Bausteine des Reiters „Pflichtenheft“, die Seite und Assistent teilen:
- * verzögertes Speichern (`useEntwurf`, `EntwurfFeld`), Text mit farbigen
+ * verzögertes Speichern (`useEntwurf`, `EntwurfFeld`), die Sätze des
+ * Änderungsindex (`SatzFeld`, `EntwurfSatz`), Text mit farbigen
  * Platzhaltern (`PlatzhalterText`, `usePlatzhalterBausteine`) samt Verweisen
  * auf Kapitel (grau, mit Nummer und Titel; „Kapitel …“ in der Leiste fügt
  * einen ein), Bildwahl und die Felder einer Unterschriftszeile.
@@ -25,7 +26,7 @@ import {
   type BausteinTon,
   type BausteinVerzeichnis,
 } from '../../../../../shared/bausteinEditor';
-import { TextInput, type TextInputProps } from '../../../../../shared/ui';
+import { TextArea, TextInput, type TextInputProps } from '../../../../../shared/ui';
 
 /* ------------------------------------------------------------------ */
 /* Hilfen                                                              */
@@ -215,6 +216,32 @@ export function EntwurfFeld({
 }: { wert: string; onChange: (v: string) => void } & Omit<TextInputProps, 'value' | 'onChange'>) {
   const [entwurf, setEntwurf] = useEntwurf(wert, onChange);
   return <TextInput value={entwurf} onChange={setEntwurf} {...rest} />;
+}
+
+type SatzFeldProps = { value: string; onChange: (v: string) => void; 'aria-label': string; 'aria-describedby'?: string };
+
+/**
+ * Ein Eintrag des Änderungsindex – ohne Zeilenumbruch, aber in einem Feld, das
+ * mit ihm wächst (`.phe-aenderungen .textarea`): Wer eingetragen ist, steht
+ * erst am Ende des Satzes und wäre in einem einzeiligen abgeschnitten.
+ */
+export function SatzFeld({ onChange, ...rest }: SatzFeldProps) {
+  return (
+    <TextArea
+      rows={2}
+      onChange={(v) => onChange(v.replace(/\s*\n\s*/g, ' '))}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.preventDefault();
+      }}
+      {...rest}
+    />
+  );
+}
+
+/** `SatzFeld` mit verzögertem Speichern. */
+export function EntwurfSatz({ value, onChange, ...rest }: SatzFeldProps) {
+  const [entwurf, setEntwurf] = useEntwurf(value, onChange);
+  return <SatzFeld value={entwurf} onChange={setEntwurf} {...rest} />;
 }
 
 /** Verkleinert ein Bild auf höchstens 1600 px Breite (JPEG) – der Bestand liegt im localStorage. */

@@ -31,6 +31,7 @@ const SPRUNG: Record<PruefZiel['art'], string> = {
   anlagen: 'Zu den Planläufen',
   plancodierung: 'Zur Plancodierung',
   codierungshinweis: 'Zur Plancodierung',
+  gewerk: 'Zu den Gewerken',
   luecke: 'Zur Stelle',
 };
 

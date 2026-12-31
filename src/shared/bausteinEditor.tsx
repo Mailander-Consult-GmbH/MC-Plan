@@ -9,9 +9,11 @@
  * (eingeschobene <div>/<br>, Formatierungen) sauber neu. Zeilenumbruch,
  * Einfügen aus der Zwischenablage (nur als reiner Text), Löschen eines
  * Bausteins per Rücktaste/Entf und Rückgängig/Wiederholen (eigener Verlauf)
- * erledigt das Feld selbst.
+ * erledigt das Feld selbst. Ein Klick auf einen Baustein setzt die Schreibmarke
+ * an seinen näheren Rand – der Browser setzte sie in ihn hinein, wo keine
+ * Eingabe ankommt.
  */
-import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, type MouseEvent, type Ref } from 'react';
 import {
   ansichtZuText,
   bausteinLoeschen,
@@ -265,6 +267,12 @@ export function BausteinEditor({
           e.preventDefault();
           ersetzeAuswahl(rein);
         }
+      } else if (t === 'insertText' && e.data) {
+        // Vor einem Baustein am Zeilenanfang schriebe der Browser ans Ende der vorigen Zeile oder in den Baustein
+        const sel = auswahlIn(el);
+        if (!sel || sel.von !== sel.bis || text.current[sel.von - 1] !== '\n' || !text.current.startsWith('{{', sel.von)) return;
+        e.preventDefault();
+        anwenden(ersetzen(text.current, sel.von, sel.bis, e.data, aktuell.current.einzeilig), 'tippen');
       } else if (t === 'deleteContentBackward' || t === 'deleteContentForward') {
         const sel = auswahlIn(el);
         if (!sel || sel.von !== sel.bis) return;
@@ -313,6 +321,22 @@ export function BausteinEditor({
     return ansichtZuText(sel.getRangeAt(0).cloneContents());
   };
 
+  /** Klick auf einen Baustein oder dicht daneben: Die Schreibmarke steht danach vor bzw. hinter ihm, nicht in ihm. */
+  const ausBausteinHeraus = (e: MouseEvent<HTMLDivElement>) => {
+    const sel = document.getSelection();
+    if (!sel || e.shiftKey) return;
+    const baustein =
+      (e.target as HTMLElement).closest('[data-baustein]') ??
+      (sel.isCollapsed ? sel.anchorNode?.parentElement?.closest('[data-baustein]') : null);
+    if (!baustein) return;
+    const { left, width } = baustein.getBoundingClientRect();
+    const r = document.createRange();
+    if (e.clientX < left + width / 2) r.setStartBefore(baustein);
+    else r.setStartAfter(baustein);
+    sel.removeAllRanges();
+    sel.addRange(r);
+  };
+
   return (
     <div
       ref={ref}
@@ -327,6 +351,7 @@ export function BausteinEditor({
       data-leer={leer}
       spellCheck
       onFocus={onFokus}
+      onClick={ausBausteinHeraus}
       onInput={eingabe}
       onCompositionStart={() => (komponiert.current = true)}
       onCompositionEnd={() => {
