@@ -973,8 +973,10 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
 * **Suche in Listen** (`nachSuche` in `src/shared/suche.ts`): Die Eingabe zerfällt an Leerraum – auch
   geschütztem – in Wörter; eine Zeile trifft, wenn jedes in ihren Texten vorkommt, ohne Reihenfolge und
   ohne Groß-/Kleinschreibung, ohne Eingabe treffen alle. Ein Wort, das mit einer Ziffer beginnt oder nur
-  ein Zeichen lang ist, hängt am Wort davor, wenn beides so nebeneinander in einer Zeile der Liste steht
-  („Bauabschnitt 1“), sonst zählt es für sich („LST 102“). Verwendet in Planliste, „Planläufe“,
+  ein Zeichen lang ist, hängt am Wort davor, wenn beides so nebeneinander in einer Angabe einer Zeile steht
+  (Titel, Name des Pakets …; „Bauabschnitt 1“), sonst zählt es für sich („LST 102“) – über zwei Angaben
+  hinweg nie. Eine Angabe sind auch Gewerk und Index in der Planliste („LST b“) sowie Vor- und Nachname
+  der Person in „Fristen & Erinnerungen“ und im Reiter „Funktion“. Verwendet in Planliste, „Planläufe“,
   „Fristen & Erinnerungen“ (dort auch für die Projekte ohne Stern), Projektliste, „Funktionen“, Reiter
   „Funktion“ und Katalog der Plancodierung (dort zählt die Überschrift der Gruppe mit) sowie in `fremdeTreffer`
   (`src/gemeinsam/ProjektBereiche.tsx`, Abschnitt 9). `FunktionsAuswahl` teilt die Eingabe selbst in Wörter;

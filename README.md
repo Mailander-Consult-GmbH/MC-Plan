@@ -284,9 +284,10 @@ ein Reiterwechsel innerhalb einer Seite scrollt nicht.
 **Suche mit mehreren Wörtern:** In den Listen des Planlaufmanagements grenzen mehrere Wörter ein – eine
 Zeile trifft, wenn jedes Wort irgendwo in ihr vorkommt, gleich in welcher Reihenfolge und ohne Groß- und
 Kleinschreibung („LST Signallageplan“ wie „Signallageplan LST“). Eine Zahl oder ein einzelnes Zeichen
-gehört zum Wort davor, wenn beides so nebeneinander in der Liste steht: „Bauabschnitt 1“ zeigt nur diesen
-und nicht jede Plannummer mit einer 1, „LST 102“ findet auch „NK-LST-SP-102“. Leerzeichen am Rand und
-doppelte zählen nicht (`nachSuche` in `src/shared/suche.ts`).
+gehört zum Wort davor, wenn beides so nebeneinander in einer Angabe einer Zeile steht (Titel, Name des
+Pakets …): „Bauabschnitt 1“ zeigt nur diesen und nicht jede Plannummer mit einer 1, „LST 102“ findet auch
+„NK-LST-SP-102“. In der Planliste sind Gewerk und Index eine Angabe – „LST b“ zeigt die LST-Pläne mit
+Index b. Leerzeichen am Rand und doppelte zählen nicht (`nachSuche` in `src/shared/suche.ts`).
 
 Aufklappmenüs an Knöpfen – die Haken „Status ändern“ der Baubetriebsplanung und „Erledigt“ des
 Planlaufmanagements, die Schrittwahl und die Spaltenfilter der Planliste, „Schritt hinzufügen“ bzw.
@@ -3865,7 +3866,8 @@ src/
     tabellen.ts  Breite Tabellen scrollen quer (tabellenBreiteBeobachten, Klasse table-scroll-quer)
     scrollen.ts  Eine neue Seite beginnt oben (useNachObenBeiSeitenwechsel)
     suche.ts     Textsuche der Listen (nachSuche): jedes Wort muss vorkommen, eine Zahl gehört zum
-                 Wort davor – genutzt vom Planlaufmanagement und den „Projekten aus anderen Bereichen“
+                 Wort davor, wenn eine Angabe beides so nennt – genutzt vom Planlaufmanagement und den
+                 „Projekten aus anderen Bereichen“
     seitenleiste.tsx  Seitenleiste: schmal ein Menü, das bei jedem Seitenwechsel schließt, breit
                  einklappbar (useSeitenleiste, SeitenleisteKnopf, SeitenleisteGriff)
     speicher.ts  Rohkopien im localStorage: anlegen vor dem Einspielen, bei vollem Speicher
