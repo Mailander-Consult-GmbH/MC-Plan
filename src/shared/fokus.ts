@@ -10,11 +10,15 @@
  * an das nächste dieser Elemente, sonst an das vorige, sonst an die erste
  * Überschrift der Liste bzw. an die Liste selbst (mit `tabindex="-1"`, solange
  * sie ihn hat). `Modal` und `AufklappMenue` geben den Fokus nur an ihren
- * Öffner zurück, sofern es ihn noch gibt – daher dieser Helfer.
+ * Öffner zurück, sofern es ihn noch gibt – daher dieser Helfer. Steht der
+ * Auslöser nicht in einer Zeile (ein Knopf der Leiste mit den Sammelaktionen),
+ * hat er keine Nachbarn: Dann nennt `ziel` das Element, das den Fokus bekommt –
+ * gefragt wird erst, wenn es so weit ist.
  *
  * Solange ein Dialog offen ist, wartet er (etwa „E-Mail senden“ nach dem
  * Erledigen) und greift erst, wenn der Dialog geschlossen ist. Bleibt der
- * Auslöser stehen, tut er nichts. Er endet, sobald der Fokus außerhalb von
+ * Auslöser stehen, tut er nichts – außer er ist danach gesperrt und verlor so
+ * den Fokus. Er endet, sobald der Fokus außerhalb von
  * Menüs und Dialogen an ein anderes Element geht, bei einem Klick außerhalb,
  * nach dem Umsetzen des Fokus und mit dem nächsten Aufruf. Ohne Liste
  * (`data-fokus-liste`) tut er nichts.
@@ -61,7 +65,11 @@ export function zuAbschnitt(abschnitt: HTMLElement | null): void {
   ziel.addEventListener('blur', () => ziel.removeAttribute('data-sprungziel'), { once: true });
 }
 
-export function fokusInListeHalten(ausloeser: HTMLElement | null, gleichartige: string): void {
+export function fokusInListeHalten(
+  ausloeser: HTMLElement | null,
+  gleichartige: string,
+  ziel?: () => HTMLElement | null,
+): void {
   laufend?.();
   const liste = ausloeser?.closest<HTMLElement>('[data-fokus-liste]');
   if (!ausloeser || !liste) return;
@@ -71,7 +79,7 @@ export function fokusInListeHalten(ausloeser: HTMLElement | null, gleichartige: 
   const kandidaten = stelle < 0 ? [] : [...vorher.slice(stelle + 1), ...vorher.slice(0, stelle).reverse()];
 
   const pruefen = () => {
-    if (ausloeser.isConnected) return;
+    if (ausloeser.isConnected && !ausloeser.matches(':disabled')) return;
     // Ein offener Dialog hält den Fokus; nach seinem Schließen meldet sich der Beobachter wieder
     if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
     beenden();
@@ -80,9 +88,10 @@ export function fokusInListeHalten(ausloeser: HTMLElement | null, gleichartige: 
     if (!liste.isConnected) return;
     // Hat die Liste ihre Zeilen neu aufgebaut, gilt die Stelle in der heutigen Liste
     const jetzt = Array.from(liste.querySelectorAll<HTMLElement>(gleichartige)).filter(sichtbar);
-    const ziel =
-      kandidaten.find(sichtbar) ?? (stelle >= 0 && jetzt.length > 0 ? jetzt[Math.min(stelle, jetzt.length - 1)] : undefined);
-    if (ziel) ziel.focus();
+    const naechstes = ziel
+      ? ziel()
+      : (kandidaten.find(sichtbar) ?? (stelle >= 0 && jetzt.length > 0 ? jetzt[Math.min(stelle, jetzt.length - 1)] : undefined));
+    if (naechstes) naechstes.focus();
     else ersatzFokussieren(liste);
   };
 

@@ -1,9 +1,10 @@
 /* Ebene „components“ wie global.css: Tailwind-Utilities gewinnen, die Reihenfolge der Bausteinregeln bleibt. */
 @layer components {
 /*
- * Mehrfachauswahl im Reiter „Planläufe“: Kästchen-Spalte, Aktionsleiste,
- * Anzeige paralleler Schritte und die Sammeldialoge (Schritte erledigen,
- * Erinnern). Nur Design-Tokens aus src/shared/global.css; Präfix pll-.
+ * Mehrfachauswahl im Reiter „Planläufe“: Kästchen-Spalte, Anzeige paralleler
+ * Schritte und die Sammeldialoge (Schritte erledigen, Erinnern) – Präfix pll- –
+ * sowie die Leiste der Sammelaktionen aller drei Listen mit Mehrfachauswahl
+ * (pl-auswahl-…). Nur Design-Tokens aus src/shared/global.css.
  */
 
 /* Schmale Kästchen-Spalte vor der Bezeichnung */
@@ -23,23 +24,70 @@
   vertical-align: middle;
 }
 
-/* Aktionsleiste über der Liste, solange etwas ausgewählt ist */
-.pll-leiste {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+/*
+ * Leiste der Sammelaktionen (AuswahlLeiste.tsx) in Planliste, Planläufen und
+ * Fristenliste: letztes Element der Karte, haftet unten im Fenster und verschiebt
+ * so keine Zeile. Sie bildet dort den Fuß der Karte – mit deren Rundung und etwas
+ * Abstand zum Fensterrand wie die Menüleiste; der Streifen darunter (::after) hat
+ * den Seitengrund, damit keine Zeile hindurchscheint. Den unteren Abstand des
+ * Inhalts (--inhalt-unten) rechnet der Browser beim Haften mit, deshalb geht er
+ * hier ab; der Hinweis „Neue Fassung“ steht in ihm, also unter der Leiste.
+ * Über den stehenden Spaltenköpfen (3), unter allem, was schwebt.
+ */
+.pl-auswahl-leiste {
+  --leiste-abstand: 16px;
+  position: sticky;
+  bottom: calc(var(--leiste-abstand) - var(--inhalt-unten));
+  z-index: 4;
+  container: pl-auswahl-leiste / inline-size;
+  background: var(--bg);
+  outline: none;
+  animation: fade 0.18s ease;
+}
+.pl-auswahl-leiste::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: calc(var(--leiste-abstand) + var(--neue-fassung-hoehe, 0px));
+  /* hinter dem Schatten der Fläche */
+  z-index: -1;
+  background: var(--bg);
+}
+.pl-auswahl-flaeche {
   padding: 12px 24px;
-  background: var(--bg-subtle);
-  border-bottom: 1px solid var(--separator);
+  border-top: 1px solid var(--separator-strong);
+  border-radius: 0 0 var(--rund-xl) var(--rund-xl);
+  background: var(--bg-elev);
+  box-shadow: var(--schatten);
 }
-.pll-leiste .pll-anzahl {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-  margin-right: 6px;
+.pl-auswahl-leiste:focus-visible .pl-auswahl-flaeche { outline: 2px solid var(--fokus); outline-offset: -2px; }
+.pl-auswahl-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pl-auswahl-anzahl { font-size: 13px; font-weight: 600; white-space: nowrap; }
+/* Schmal – Telefon, stark vergrößert – eine Zeile, die quer rollt: Umbrochen verdeckte sie das halbe Fenster */
+@container pl-auswahl-leiste (max-width: 800px) {
+  .pl-auswahl-flaeche { padding: 6px 0; }
+  .pl-auswahl-zeile { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding: 4px 16px; scroll-padding: 0 16px; }
+  .pl-auswahl-zeile > * { flex: none; }
+  .pl-auswahl-flaeche > .pll-warnung { padding: 0 16px 4px; }
 }
-.pll-leiste .pll-leiste-rest { flex: 1; }
+.pl-auswahl-flaeche > .pll-warnung { display: block; margin-top: 6px; }
+/* Eine mit Tab erreichte Zeile rollt über die Leiste – nicht für die Knöpfe in ihr: Sie steht, die Liste liefe sonst davon */
+.content:has(.pl-auswahl-leiste:not(:focus-within)) { scroll-padding-bottom: calc(var(--auswahl-leiste-oben, 0px) + 8px); }
+
+/* Ohne Auswahl bleibt nur die (leere) Ansage der Anzahl – ohne Platz und ohne `position`: Absolut gesetzt
+   vergrößerte sie die Fläche außerhalb des Inhalts, der rollt */
+.pl-auswahl-leer { height: 0; overflow: hidden; }
+
+/* Sprünge für die Tastatur (AuswahlSprung, „Zurück zur Liste“): ein Halt nur, solange der Fokus in derselben
+   Zelle bzw. in der Leiste ist, und zu sehen nur mit dem Fokus auf ihnen selbst – neben dem Kästchen bzw. am
+   Anfang der Leiste, ohne etwas zu verschieben */
+.table td:is(.pli-wahl, .pll-wahl) { position: relative; }
+.btn.pl-auswahl-sprung { display: none; position: absolute; left: 100%; top: 50%; z-index: 1; margin: 0 6px; translate: 0 -50%; transition: none; }
+:is(td, th, .pl-auswahl-leiste):focus-within .btn.pl-auswahl-sprung { display: inline-flex; }
+.btn.pl-auswahl-sprung:not(:focus) { opacity: 0; pointer-events: none; }
+/* Jede stehende Überschrift ist ein eigener Stapel (3, global.css): Der Sprung ragt in die nächste hinein */
+.table th:is(.pli-wahl, .pll-wahl):focus-within { z-index: 4; }
+.pl-auswahl-leiste .btn.pl-auswahl-sprung { left: 24px; margin: 0; }
 
 /* „+n parallel“ hinter dem führenden Schritt */
 .pll-parallel {
@@ -220,9 +268,10 @@
   .pl-listenrahmen .pl-fristen :is(thead, thead tr) { display: block; }
   .pl-listenrahmen .pl-fristen thead tr { padding: 8px var(--tabellen-rand, 16px) 10px; }
   .pl-listenrahmen .pl-fristen th { display: none; }
-  .pl-listenrahmen .pl-fristen th.pll-wahl { display: block; position: static; width: auto; padding: 0; border: none; box-shadow: none; }
+  .pl-listenrahmen .pl-fristen th.pll-wahl { display: block; position: relative; width: auto; padding: 0; border: none; box-shadow: none; }
   .pll-alle { display: flex; align-items: center; gap: 16px; cursor: pointer; }
   .pll-alle-text { display: inline; }
+  .pl-listenrahmen th .btn.pl-auswahl-sprung { left: auto; right: 0; }
 }
 
 @media (min-width: 641px) {
@@ -260,6 +309,7 @@
   .pl-fristen-filter .select { flex: 1 1 calc(50% - 8px); max-width: none; min-width: 0; }
   /* Gestapelt steht das Kästchen oben rechts in der Karte des Schritts */
   .table-stack.pl-fristen td.pll-wahl { float: right; width: auto; padding: 0 0 0 8px; }
+  .table-stack.pl-fristen td.pll-wahl .btn.pl-auswahl-sprung { left: auto; right: 100%; }
   .pll-alle { flex-direction: row-reverse; }
 }
 }

@@ -190,7 +190,8 @@ wieder in den Vordergrund kommt, und alle fünf Minuten (`useNeueFassung` in `sr
 Weichen sie ab, erscheint unten rechts **„Neue Fassung von KaPlan verfügbar“** mit **Neu laden**
 und **Später** (`src/shell/NeueFassung.tsx`). Dialoge und die aufgeklappte Seitenleiste liegen
 darüber; Meldungen erscheinen oberhalb des Hinweises statt ihn zu verdecken, und der Inhalt erhält
-unten zusätzlich die Höhe des Hinweises als Abstand, sodass sich auch die letzten Schaltflächen
+unten zusätzlich die Höhe des Hinweises als Abstand (die Leiste der Sammelaktionen haftet darüber),
+sodass sich auch die letzten Schaltflächen
 einer Seite über ihn hinaus scrollen lassen (der Hinweis setzt seine Höhe als `--neue-fassung-hoehe`, genutzt von
 `.content` und `.start` in `src/shared/global.css`). Welche Fassung läuft, steht am Fuß des
 Startbildschirms („Fassung vom …“, im Build des Workflows mit dem Commit).
@@ -861,7 +862,7 @@ Planläufe stehen in **Grün**, abgebrochene grau.
 **Mehrfachauswahl:** Über die Kästchen-Spalte lassen sich Einträge wählen. Das Kästchen eines
 Verzeichnisses wählt es samt seinen sichtbaren Plänen; Paketzeile, *Ohne Planpaket* und Kopfzeile
 wählen ihren Inhalt (bei abweichender Auswahl teilweise markiert). Was Suche oder Filter ausblenden,
-fällt aus der Auswahl. Die Aktionsleiste bietet **Planpaket zuweisen …** (auch „– keinem Paket –“;
+fällt aus der Auswahl. Die [Aktionsleiste](#aktionsleiste-der-listen) unten im Fenster bietet **Planpaket zuweisen …** (auch „– keinem Paket –“;
 Pläne folgen dem Paket ihres Verzeichnisses), **Neues Planpaket aus Auswahl …**,
 **Planverzeichnis zuordnen …**, **Gewerk/Planungsphase …** (ein leeres Feld bleibt unverändert),
 **Eingang Soll …**, **Neuer Index …**, **Workflow ändern …**, **Planläufe abbrechen …**,
@@ -1213,8 +1214,8 @@ stehen gesammelt am Ende unter einer eigenen, zunächst zugeklappten Zeile **Abg
 
 **Mehrfachauswahl:** Über die Kästchen-Spalte lassen sich Planläufe wählen – Planpaket, *Ohne
 Planpaket*, Verzeichnis und Kopfzeile wählen ihren Inhalt, abgebrochene Läufe sind nicht wählbar.
-Die Aktionsleiste nennt die Zahl der gewählten Zeilen („5 Einträge ausgewählt“ – wie in der
-Planliste; mitlaufende Pläne eines Verzeichnisses zählen mit) und
+Die [Aktionsleiste](#aktionsleiste-der-listen) unten im Fenster nennt die Zahl der gewählten Zeilen
+(„5 Einträge ausgewählt“ – wie in der Planliste; mitlaufende Pläne eines Verzeichnisses zählen mit) und
 bietet **Schritte erledigen …** (Ist-Datum – höchstens heute; ein späteres und ein leeres sperren den
 Hauptknopf, und der Dialog sagt, warum –,
 erledigt oder übersprungen, je Lauf
@@ -1244,6 +1245,27 @@ langen Listen sichtbar sind – solange die Tabelle in ihre Karte passt; eine br
 Filter auf); der gewählte Wert steht anschließend in der Überschrift.
 Die **Suche** über Nummer, Titel und Schritt steht oben in der Kartenzeile neben der Gliederung,
 daneben erscheint bei gesetzten Filtern *Filter zurücksetzen*.
+
+### Aktionsleiste der Listen
+Planliste, *Planläufe* und *Fristen & Erinnerungen* zeigen ihre Sammelaktionen in derselben Leiste
+(`AuswahlLeiste`). Sie erscheint, sobald etwas gewählt ist, und haftet am unteren Rand des Fensters;
+am Ende der Liste ist sie der Fuß der Karte. Beim Anhaken rückt keine Zeile von der Stelle, und Anzahl
+und Aktionen sind überall in der Liste zu sehen.
+
+* **Aufbau:** zuerst die Zahl der gewählten Zeilen, gleich dahinter **Auswahl aufheben**, dann die
+  Aktionen. Ist die Karte höchstens 800 px breit – Telefon, stark vergrößerte Anzeige –, bleibt es
+  bei einer Zeile, die quer rollt.
+* **Anderes unten im Fenster:** Kurzmeldungen stehen über der Leiste, der Hinweis *Neue Fassung von
+  KaPlan verfügbar* darunter. Dialoge, Aufklappmenüs und die aufgeklappte Seitenleiste liegen über
+  ihr.
+* **Nach einer Aktion** hebt sich die Auswahl meist auf, und die Leiste verschwindet. Der
+  Tastaturfokus geht dann an das Kästchen, an dem zuletzt gewählt wurde; steht seine Zeile nicht mehr
+  da, an das nächste darunter, sonst darüber, in der leeren Liste an die Überschrift der Karte. Nach
+  *Abbrechen* und Escape kehrt er an den Knopf der Leiste zurück.
+* **Mit der Tastatur** folgt auf ein gesetztes Kästchen der Sprung **Zu den Aktionen**, aus der
+  Leiste führt **Zurück zur Liste** an dieselbe Stelle; beide sind nur zu sehen, solange sie den Fokus
+  haben. Eine mit Tab erreichte Zeile rollt über die Leiste. Bildschirmleser hören jede Änderung der
+  Anzahl und finden die Leiste als Bereich „Aktionen für die Auswahl“.
 
 ### Zuständigkeiten
 Ein Schritt nennt eine **Funktion**; wer sie ausfüllt, steht unter **Funktion** des Projekts (das Planlaufmanagement übernimmt stets die angemeldete Person).
@@ -2170,7 +2192,8 @@ Auswahl und Stelle (siehe [Planläufe](#planläufe-soll-ist-termine), *Zurück*)
   um (`CodierungText` in `components/common.tsx`).
 * **Mehrfachauswahl:** Über die Kästchen lassen sich Schritte wählen, mit dem Kästchen im
   Tabellenkopf alle angezeigten – in den Karten steht es mit dem Text „Alle angezeigten Schritte
-  auswählen“ über der ersten. **Erinnern …** schreibt je
+  auswählen“ über der ersten. Die [Aktionsleiste](#aktionsleiste-der-listen) unten im Fenster nennt
+  ihre Zahl. **Erinnern …** schreibt je
   Person **eine** Sammel-E-Mail mit ihren gewählten Schritten – eine E-Mail umfasst stets genau ein
   Projekt mit dessen Absender und Angaben. Gehören die gewählten Schritte zu mehreren Projekten, ist
   der Knopf gesperrt – wie *Schritte erledigen …* –, und darunter steht „Erinnern und Erledigen gehen
@@ -3824,7 +3847,8 @@ src/
                  stehen und fragen, Neuladen fragt der Browser (useUngespeichert); von mehreren
                  offenen Ansichten fragt nur die oberste mit Änderungen
     fokus.ts     Fokus in einer Liste halten, wenn die Zeile mit dem Auslöser verschwindet
-                 (fokusInListeHalten, Liste mit data-fokus-liste): nächste, vorige, Überschrift;
+                 (fokusInListeHalten, Liste mit data-fokus-liste): nächste, vorige, Überschrift –
+                 oder das Element, das der Aufrufer nennt (AuswahlLeiste);
                  zu einem Abschnitt der Seite rollen und seine Überschrift fokussieren (zuAbschnitt,
                  mit Rahmen auch nach einem Mausklick: data-sprungziel)
     tabellen.ts  Breite Tabellen scrollen quer (tabellenBreiteBeobachten, Klasse table-scroll-quer)
@@ -4035,6 +4059,8 @@ src/
       components/    Fachliche Bausteine (common.tsx, WorkflowEditor, WorkflowDruck (Dialog
                      „Workflow drucken“), AblaufVorschau, EmailDialog,
                      PlanlaufListe, PaketDialog,
+                     AuswahlLeiste (Leiste der Sammelaktionen von Planliste, Planläufen und
+                     Fristenliste, unten im Fenster; AuswahlSprung: „Zu den Aktionen“ für die Tastatur),
                      GewerkFeld (Feld „Gewerk“ der Planliste mit dem Hinweis auf ein im Projekt
                      unbekanntes Gewerk – Eintragsdialog, Paketdialog, „Gewerk/Planungsphase …“),
                      BuendelnDialog, SicherungEinspielen, Abgleich,
