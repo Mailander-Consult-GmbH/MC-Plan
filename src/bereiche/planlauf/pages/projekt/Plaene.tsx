@@ -268,15 +268,16 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
   /**
    * Gesucht wird in den Stammdaten des Eintrags und in Codierung und Titel seines
    * Planpakets und Planverzeichnisses – der Name des Workflows zählt nicht („STE“
-   * träfe sonst jeden Eintrag mit „VVBau STE“). Planpakete suchen mit: Ein leeres
-   * steht in der Liste, wenn sein Name passt (paketTrifft).
+   * träfe sonst jeden Eintrag mit „VVBau STE“). Gewerk und Index sind eine Angabe,
+   * damit „LST b“ nur die LST-Pläne mit Index b zeigt (nachSuche). Planpakete suchen
+   * mit: Ein leeres steht in der Liste, wenn sein Name passt (paketTrifft).
    */
   const treffer = new Set(
     nachSuche(projektDokumente, suche, (d) => {
       if (d.kind === 'paket') return [d.nummer, d.titel, d.gewerk];
       const paket = pakete.find((p) => p.id === paketIdVon(d));
       const verzeichnis = verzeichnisVon(d);
-      const eigene = [d.nummer, d.titel, d.gewerk, d.index, d.planungsphase];
+      const eigene = [d.nummer, d.titel, `${d.gewerk} ${d.index}`, d.planungsphase];
       return [...eigene, paket?.titel, paket?.nummer, verzeichnis?.nummer, verzeichnis?.titel];
     }).map((d) => d.id),
   );

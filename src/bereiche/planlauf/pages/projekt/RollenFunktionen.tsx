@@ -181,7 +181,7 @@ export function RollenFunktionen({ project }: { project: Project }) {
   );
   const sichtbar = nachSuche(inAuswahl, suche, (r) => {
     const c = besetztVon(r);
-    return [funktionsName(r), r.kuerzel, c?.vorname, c?.nachname, c?.firma, c?.email];
+    return [funktionsName(r), r.kuerzel, c ? `${c.vorname} ${c.nachname}` : '', c?.firma, c?.email];
   }).sort(funktionenVergleich(gewerke));
   const gruppen = nachArt(sichtbar);
 

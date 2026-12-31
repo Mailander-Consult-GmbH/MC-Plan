@@ -267,8 +267,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
     z.project.name,
     z.step.roleName,
     z.gewerk,
-    z.kontakt?.vorname,
-    z.kontakt?.nachname,
+    z.kontakt ? `${z.kontakt.vorname} ${z.kontakt.nachname}` : '',
     z.kontakt?.firma,
   ]);
   // Alle Filter außer dem Status – die Zahlen am Statusfilter zählen, was sie übrig lassen

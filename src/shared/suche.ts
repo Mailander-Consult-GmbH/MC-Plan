@@ -7,9 +7,12 @@
  *
  * Eine Zahl oder ein einzelnes Zeichen steht als Wort für sich fast überall –
  * „1“ aus „Bauabschnitt 1“ auch in jeder Plannummer mit einer 1. Es gehört
- * deshalb zum Wort davor, wenn beides so nebeneinander in der Liste steht:
- * „Bauabschnitt 1“ trifft weiter genau diesen, „LST 102“ aber auch
- * „NK-LST-SP-102“, weil „LST 102“ so nirgends steht.
+ * deshalb zum Wort davor, wenn beides so nebeneinander in einer Angabe einer
+ * Zeile steht (Titel, Name des Pakets …): „Bauabschnitt 1“ trifft weiter genau
+ * diesen, „LST 102“ aber auch „NK-LST-SP-102“, weil „LST 102“ so nirgends
+ * steht. Über zwei Angaben hinweg gilt das nicht – endet ein Titel zufällig vor
+ * der Projektnummer, gehören die beiden nicht zusammen. Was zusammengehört,
+ * übergibt die Liste als eine Angabe, etwa Vor- und Nachname.
  */
 
 /** Leerraum aller Art (auch geschützte Leerzeichen aus Excel) als ein Leerzeichen, alles klein. */
@@ -21,7 +24,7 @@ const brauchtWortDavor = (wort: string) => wort.length === 1 || /^\d/.test(wort)
 /**
  * Die Einträge der Liste, die zur Eingabe passen – stets eine neue Liste in
  * der bisherigen Reihenfolge, ohne Eingabe (auch nur Leerzeichen) alle.
- * `texte` nennt, worin je Eintrag gesucht wird; leere Angaben sind erlaubt.
+ * `texte` nennt die Angaben, in denen je Eintrag gesucht wird; leere sind erlaubt.
  */
 export function nachSuche<T>(
   liste: readonly T[],
@@ -30,7 +33,13 @@ export function nachSuche<T>(
 ): T[] {
   const woerter = vereinheitlichen(eingabe).split(' ').filter(Boolean);
   if (woerter.length === 0) return [...liste];
-  const zeilen = liste.map((eintrag) => ({ eintrag, text: vereinheitlichen(texte(eintrag).join(' ')) }));
+  // Der Zeilenumbruch trennt die Angaben: Er kommt in keinem Wort und keiner Wortfolge der Eingabe vor
+  const zeilen = liste.map((eintrag) => ({
+    eintrag,
+    text: texte(eintrag)
+      .map((t) => vereinheitlichen(t ?? ''))
+      .join('\n'),
+  }));
   const gesucht: string[] = [];
   for (const wort of woerter) {
     const mitDavor = `${gesucht[gesucht.length - 1]} ${wort}`;
