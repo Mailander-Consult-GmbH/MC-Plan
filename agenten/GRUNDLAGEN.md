@@ -61,7 +61,10 @@ Eine Änderung, die nur anders ist, ist keine Verbesserung.
   Namen (`pruefer-a-007`, `gutachter-F-0012`), nie `kopie` oder `probe`: Mehrere Agenten arbeiten
   gleichzeitig im selben Zwischenspeicher, und gleiche Namen überschreiben sich (so geschehen in
   Iteration 4). Eigene Hilfsserver laufen auf einem freien Port und werden über ihre
-  Prozessnummer beendet.
+  Prozessnummer beendet. Teilt die Kopie `node_modules` mit dem Repo (Verweis), den gebauten Stand
+  zeigen (`vite preview`) oder dem Entwicklungsserver der Kopie ein eigenes `cacheDir` geben –
+  sonst erneuert er den Zwischenspeicher `node_modules/.vite`, den der Server des Chefs benutzt (so
+  geschehen in Iteration 7).
 
 ## Das Programm bedienen
 

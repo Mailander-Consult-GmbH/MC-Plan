@@ -7284,7 +7284,7 @@
       "iteration": 7,
       "tester": "team",
       "gemeldetAm": "2026-12-31T14:14:31.767Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Import der Planliste rechnet je Zeile alle Planläufe neu: 400 Pläne dauern rund 25 Sekunden ohne Lebenszeichen",
       "ansicht": "Projekt · Planliste – „Excel-Import“, Übernehmen",
       "art": "bedienung",
@@ -7325,8 +7325,52 @@
         "iteration": 7,
         "begonnenAm": "2026-12-31T17:26:51.068Z",
         "nachbesserungen": 0,
-        "zusammen": []
-      }
+        "zusammen": [],
+        "zusammenfassung": "Der Excel-Import der Planliste blockiert die Seite nicht mehr: 200 Pläne sind in rund einer halben Sekunde übernommen statt in über 6 Sekunden, 400 in etwa einer Sekunde statt in rund 25. Ebenso schnell sind „Neuer Index …“ und „Workflow ändern …“ für viele gewählte Einträge und – ohne Eingriff in den Ablauf – der Excel-Import der Funktionen. Was übernommen wird, steht genauso da wie bisher, auch im Änderungsprotokoll.",
+        "commits": [
+          "647f670",
+          "79e22b4"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/store/store.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/domain/engine.ts"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Eigene Entscheidungen: (1) zwischenstand(): Ein einziges mutate hätte Protokollzeilen verloren, wenn ein neuer Plan den Planlauf eines vorhandenen Verzeichnisses startet, das dieselbe Datei auch ändert (Gegenprobe ohne Trennung: 3 Unterschiede). Der Import rechnet deshalb in höchstens zwei Abschnitten. (2) zustaendigkeitenNachziehen (domain/engine.ts) sucht die Person je Projekt, Funktion und Gewerk nur noch einmal je Aufruf – über den Probestand des Prüfers hinaus; ohne das bliebe der Rest der Zeit dort. Die Regel ist unverändert (300 zufällig verstellte Bestände alt gegen neu gleich). (3) Der Funktionen-Import bleibt bei einzelnen Aktionen: In einer Änderung war sein Protokoll nicht gleich (Tausch zweier Personen: „A → B“ statt „A → –“ und „– → B“). | Nicht gemacht: Anzeige „Wird übernommen …“. Alles, was in den Speicher passt (280 Pläne passten, 400 nicht mehr), dauert auf diesem Rechner unter einer Sekunde (280: 0,73 s); auf einem viermal langsameren wären es 3,5 s (CPU gedrosselt gemessen). Sie bräuchte einen Aufschub zwischen Klick und Übernahme. | Tempo, gebauter Stand, alt → neu: Import 20: 0,23 → 0,09 s; 100: 2,2 → 0,29 s; 200: 6,6 → 0,47 s; 400: 23,8–25,4 → 0,9–1,0 s; 800: 93 → 1,8–1,9 s. Auf 200 Läufen: „Neuer Index …“ 40: 1,5 → 0,20 s, 200: 6,3 → 0,47 s; „Workflow ändern …“ 40: 1,6 → 0,24 s, 200: 8,1 → 0,60 s; Funktionen-Import 40: 1,3 → 0,48 s, 200: 10,8 → 2,5 s (nur durch (2)). Entwicklungsserver, Import 100: 4,0 → 0,55 s. | Gleichheit alt gegen neu (Bestand, Protokoll, geaendertAm, Register, Kurzmeldung, Hinweisleisten; Kennungen und Zeitpunkte vereinheitlicht), jeweils 0 Unterschiede: alle im Auftrag genannten Fälle am gebauten Stand; am Entwicklungsserver (StrictMode) der Sonderfall-Bestand, die gemischte Liste, 100 Zeilen, 153 Zeilen auf 200 Läufen, voller Speicher mit zweitem Fenster und die beiden Sammelaktionen. Fehler mitten im Sammeln, Aktion nach dem Ende und protokoll:false in Node geprüft. | Nicht geprüft: vier Darstellungen (an der Oberfläche ändert sich nichts), andere Browser als Chromium. | Zwischenfall: Ein eigener Entwicklungsserver mit dem alten Stand nutzte über den Verweis auf node_modules kurz denselben Vite-Zwischenspeicher wie der Server auf 5173 und hat node_modules/.vite/deps um 17:32 neu erzeugt. Eigener Server beendet und mit eigenem Zwischenspeicher neu gestartet; 5173 läuft fehlerfrei. Skripte: agenten/.arbeit/007/prog-F-0111 (gleich.mjs, aktion.mjs, regeln.mjs, bench.mjs).",
+        "geliefertAm": "2026-12-31T18:09:21.776Z",
+        "zusammengefuehrt": "b2f658b",
+        "claudeMd": "agenten/stand/claude-md/F-0111.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.4,
+        "urteil": "uebernehmen",
+        "begruendung": "Eine Planliste mit 100 Plänen ist jetzt in rund 0,2 statt 1,9 Sekunden übernommen, eine mit 400 in 0,8 statt 23 Sekunden; die Seite wirkt nicht mehr abgestürzt. Auch „Neuer Index …“ und „Workflow ändern …“ für viele gewählte Einträge sind deutlich schneller. Entscheidend war, dass dasselbe herauskommt wie vorher: Ich habe 76 zufällig gemischte Importe und 136 Sammelaktionen mit der bisherigen Fassung verglichen, Feld für Feld samt Änderungsprotokoll, Projektregister und Kurzmeldung – kein Unterschied. Tritt beim Übernehmen ein Fehler auf, bleibt der Bestand jetzt unverändert, statt halb übernommen zu sein. Eine Anzeige „Wird übernommen …“ braucht es nicht: Was in den Speicher des Browsers passt, dauert unter einer Sekunde, auf einem viermal langsameren Rechner gut drei.",
+        "kriterien": {
+          "nutzen": 1.7,
+          "umsetzung": 1.3,
+          "bedienung": 1.4,
+          "regeltreue": 1.3
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T18:32:45.546Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0111-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0111-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T18:33:12.059Z"
     },
     {
       "id": "F-0112",

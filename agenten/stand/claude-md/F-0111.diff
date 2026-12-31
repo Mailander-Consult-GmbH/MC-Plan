@@ -1,0 +1,27 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1136,6 +1136,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     `spaltenZuordnen` mit der Zuordnung von Hand des Projekts (`Project.importSpalten`, Dialog
+     „Spalten zuordnen“ in `components/SpaltenZuordnen.tsx` – gemerkt wird nur, was von der
+     erkannten Zuordnung abweicht; an einer nur vermuteten Kopfzeile sagt er es, Prop `vermutet`).
++    Übernommen werden alle Zeilen mit `inEinerAenderung` (`eintragen` in `PlaeneImport.tsx`).
+     Der Funktionen-Import ordnet mit `funktionsSpalten` zu (`domain/importVorlagen.ts`, im Dialog
+     über die Prop `zuordnen`): `spaltenZuordnen`, aber „Nr.“ ist nur rechts von „Straße“ die
+     Hausnummer, sonst eine nicht erkannte Spalte,
+@@ -1496,7 +1497,15 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   geänderten Projekten, Einträgen, Kontakten, Funktionen und Workflows gesetzt (beides entfällt
+   mit `mutate(fn, { protokoll: false })`). `fn` erhält `{ zeitpunkt, heute, bearbeiter }`. Neue
+   Aktionen als Methode im `StoreValue` ergänzen, nicht an `mutate` vorbei, und möglichst in einem
+-  einzigen `mutate`. IDs mit `newId(prefix)`.
++  einzigen `mutate`. IDs mit `newId(prefix)`. Ruft ein Vorgang viele Methoden nacheinander auf
++  (Planlisten-Import, „Neuer Index …“ und „Workflow ändern …“ für die Auswahl der Planliste), fasst
++  `inEinerAenderung` sie zusammen (`gesammeltAusfuehren` in `store/store.tsx`): Einzeln rechnete jede
++  alle Planläufe nach. Die übergebenen Aktionen werden wie sonst aufgerufen und danach in einem
++  `mutate` ausgeführt; was eine Methode schon beim Aufruf nachsieht, liest sie auf dem Stand davor,
++  und das Protokoll vergleicht Anfang und Ende. Soll eine Änderung an einem Lauf, den dieselbe
++  Sammlung angelegt hat, eigens im Protokoll stehen, trennt `zwischenstand()` (im Import vor den
++  geänderten Einträgen). Der Funktionen-Import läuft einzeln: Tauschen zwei Personen ihre
++  Funktionen, nennt das Protokoll beide Schritte des Wechsels.
+ * Status und Ist eines Schritts nur über `domain/abschluss.ts` ändern (`schrittStatusSetzen`,
+   `wiederOeffnen`, `aenderungenAufLauf`) – dort entstehen Historie, Rücksprung und die
+   Momentaufnahme der Person. In der Oberfläche erledigt wird über `useSchrittStatus` und den
