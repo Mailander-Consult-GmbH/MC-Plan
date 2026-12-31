@@ -1,0 +1,19 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1205,7 +1205,15 @@
+     übernahm, nur einmal (im selben Lauf zählt jedes Ereignis); was ein Lauf mit `laufUebernehmen`
+     vom Stand eines anderen Eintrags bekam (Vermerk `UEBERNAHME_VERMERK` in `domain/engine.ts`, gelesen
+     mit `uebernahmeVermerk` – auch vom Terminnachweis),
+-    steht nur bei der Quelle, gibt es sie nicht mehr, einmal beim ersten Plan. Eigene Datei neben
++    steht nur bei der Quelle, gibt es sie nicht mehr, einmal beim ersten Plan. Dazu die
++    **Nachträge** (`Chronik.nachtraege`): Erledigungen und Nacharbeit mit einem Ist vor dem Zeitraum,
++    die erst im Zeitraum erfasst wurden – dieselben Filter, dieselbe Doppelerkennung, in den Summen
++    nicht mitgezählt; im Dialog mit dem Kästchen „Als Nachträge aufnehmen“ (`ChronikWahl.nachtraege`,
++    vorgewählt), in Excel als zweites Blatt (`nachtraegeBlatt`), im PDF als Abschnitt am Ende. Wann
++    ein Schritt erledigt wurde, sagt im laufenden Durchlauf `abschlussInfo`, für frühere allein
++    `erfasstLautProtokoll` aus dem Wortlaut des Änderungsprotokolls (`abschlussText`, Rücksprung,
++    „wieder geöffnet“, „Ist von … geändert“) – ist es dort nicht eindeutig, gibt es keinen Nachtrag;
++    welche Berichte verschickt sind, hält der Bestand nicht fest. Eigene Datei neben
+     `export.ts`, nicht dort hinein,
+   * `domain/terminmatrix.ts` der Umfang „Terminmatrix“ des Exports (`terminmatrixBilden`,
+     `terminmatrixBlatt`, `terminmatrixDateiname`; nur Excel): Zeilen wie die Kurzfassung aus

@@ -3298,7 +3298,7 @@
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Prüfbericht zum Planverzeichnis geht widersprüchlich hinaus: „Formal nicht in Ordnung“, aber alle Unterlagen „in Ordnung“",
       "ansicht": "Planlauf · „Prüfbericht erstellen …“ an „Formale Prüfung“ (Planverzeichnis mit Plänen)",
       "art": "bedienung",
@@ -3335,7 +3335,8 @@
         "was": "umsetzen",
         "grund": "Runde 6 (Umsetzungsrunde): kleine Lücken, zusammen ein leichtes Paket.",
         "am": "2026-12-31T07:28:06.204Z"
-      }
+      },
+      "mitPaket": "F-0066"
     },
     {
       "id": "F-0049",
@@ -3662,7 +3663,7 @@
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Funktion löschen“ nimmt der Person ihre offenen Schritte, nennt aber weder Person noch Schritte – der Stift ist der einzige sichtbare Knopf der Zeile",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktion bearbeiten“ → „Funktion löschen?“",
       "art": "bedienung",
@@ -3698,7 +3699,8 @@
         "was": "umsetzen",
         "grund": "Runde 6 (Umsetzungsrunde): kleine Lücken, zusammen ein leichtes Paket.",
         "am": "2026-12-31T07:28:06.241Z"
-      }
+      },
+      "mitPaket": "F-0066"
     },
     {
       "id": "F-0055",
@@ -4329,7 +4331,7 @@
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Datumsfelder am Schritt: Ein Eingang in der Zukunft lässt sich speichern, und bei geleertem Ist sagt der gesperrte Knopf nicht, was fehlt",
       "ansicht": "Planlauf – „Schritt anpassen“; Reiter „Planläufe“ – „Schritte erledigen …“",
       "art": "fehler",
@@ -4364,6 +4366,17 @@
         "was": "umsetzen",
         "grund": "Runde 6 (Umsetzungsrunde): kleine Lücken, zusammen ein leichtes Paket.",
         "am": "2026-12-31T07:28:06.279Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0066",
+        "iteration": 6,
+        "begonnenAm": "2026-12-31T13:05:34.944Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0048",
+          "F-0054"
+        ]
       }
     },
     {
@@ -4691,7 +4704,7 @@
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Chronik: Was erst nach dem Monatsbericht mit einem Tag des Vormonats erfasst wird, steht in keinem verschickten Bericht",
       "ansicht": "Projekt · Planläufe · Export · Chronik",
       "art": "funktion",
@@ -4736,8 +4749,61 @@
         "iteration": 6,
         "begonnenAm": "2026-12-31T12:16:04.369Z",
         "nachbesserungen": 0,
-        "zusammen": []
-      }
+        "zusammen": [],
+        "zusammenfassung": "Wird eine Erledigung erst nach dem Monatsbericht mit einem Tag des Vormonats erfasst, sagt es der Export jetzt: Unter der Zählung der Chronik steht „2 Ereignisse vor dem 01.12.2026 wurden erst im Zeitraum erfasst: 2 Erledigungen.“ mit dem vorgewählten Kästchen „Als Nachträge aufnehmen“. Aufgenommen stehen sie getrennt gezählt mit dem Tag des Ist und „Erfasst am“ – in Excel auf dem eigenen Blatt „Nachträge“, im PDF als Abschnitt „Nachträge zu früheren Zeiträumen“ am Ende. Die Ereignisse des Zeitraums und die Zuordnung zum Tag des Ist sind unverändert; kein neues Feld im Bestand.",
+        "commits": [
+          "9d18b7d114c189e6866255ea34163e0407011729",
+          "bd69d67086f4ab973b4ff805189e165aafdf71ca"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/chronik.ts",
+          "src/bereiche/planlauf/pages/projekt/ChronikFelder.tsx",
+          "src/bereiche/planlauf/pages/projekt/ExportDialog.tsx",
+          "src/bereiche/planlauf/domain/protokoll.ts (nur ein Kommentar: Die Chronik liest den Wortlaut dieser Zeilen)"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/006/claude-md-F-0071.diff (Vorschlag, nach den 27 vorhandenen in der genannten Reihenfolge anwendbar; ohne sie nicht)"
+        ],
+        "offen": [
+          "Mehrere Schritte desselben Laufs in einer Sammelaktion erledigt, die zugleich einen Rücksprung über sie auslöst: Das Protokoll nennt nur den auslösenden Schritt; die übrigen werden kein Nachtrag (27 der 49 505).",
+          "Wieder geöffnet (Korrektur) und mit dem alten Tag neu erledigt: Es zählt die letzte Erfassung – so kann als Nachtrag erscheinen, was der alte Bericht schon nannte. Steht in der README bei der Grenze.",
+          "Bestand schon vorher, nicht geändert: Startet ein Planlauf mit „Erledigte Schritte übernehmen“ neu, nachdem der Schritt im 2. Durchlauf war, steht dieselbe Erledigung in der Chronik zweimal („…, 2. Durchlauf“ beim alten Lauf, ohne Zusatz beim neuen), weil die Doppelerkennung den Text vergleicht. Die Nachträge folgen derselben Erkennung. Empfehlung: eigener Befund.",
+          "Wer ein Projekt mit alten Terminen nachträglich anlegt, bekommt im ersten Bericht viele Nachträge; das Kästchen nimmt sie heraus.",
+          "Nicht geprüft: Excel von Microsoft selbst; echte Bestände des Auftraggebers.",
+          "Gutachter bitte besonders ansehen: eigenerAbschluss und erfasstLautProtokoll in chronik.ts (lesen den Wortlaut des Protokolls) und die Stelle in chronikBilden, an der die Doppelerkennung vor der Prüfung des Zeitraums läuft.",
+          "Prüfskripte: agenten/.arbeit/006/prog-F-0071/ (bau.sh, tester.ts, filter.ts, zufall.ts, ui.mjs, nachher.mjs)."
+        ],
+        "geliefertAm": "2026-12-31T12:37:18.623Z",
+        "zusammengefuehrt": "91b4c76",
+        "claudeMd": "agenten/stand/claude-md/F-0071.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.6,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer eine Freigabe erst nach dem Monatsbericht mit einem Tag des Vormonats einträgt, erfährt das jetzt beim nächsten Bericht: „2 Ereignisse vor dem 01.12.2026 wurden erst im Zeitraum erfasst“ – und mit einem Kästchen stehen sie getrennt gezählt als Nachträge in Excel und PDF, mit dem Tag der Erledigung und dem Tag der Erfassung. Nachgerechnet mit simulierten Monatsberichten: Von 281 000 Erledigungen standen vorher rund 26 000 in keinem Bericht, jetzt 8; kein einziger Nachtrag war falsch oder trug den falschen Tag, und die Ereignisse des Zeitraums sowie alle anderen Exporte sind unverändert. Zu wissen: KaPlan merkt sich nicht, wann ein Bericht verschickt wurde. Was in den ersten Tagen des neuen Monats noch vor dem Bericht erfasst wird, steht deshalb in beiden Berichten – im zweiten als Nachtrag, am Tag „Erfasst am“ zu erkennen.",
+        "kriterien": {
+          "nutzen": 1.8,
+          "umsetzung": 1.6,
+          "bedienung": 1.4,
+          "regeltreue": 1.4
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T13:05:04.391Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0071-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0071-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T13:05:34.881Z"
     },
     {
       "id": "F-0072",
