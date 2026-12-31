@@ -11,8 +11,11 @@
  * auch im Fuß neben „PDF erstellen“, mit dem Weg zur Liste („Unterlagen
  * zeigen“) – ein Hinweis, keine Sperre: Ein Mangel kann die Einreichung als
  * Ganzes betreffen. „PDF erstellen“ öffnet den
- * Druckdialog (`pruefberichtDrucken`); der Dialog bleibt offen, damit sich
- * nach einem abgebrochenen Druck nichts neu eingeben lässt.
+ * Druckdialog (`pruefberichtDrucken`); der Dialog bleibt offen, damit nach
+ * einem abgebrochenen Druck nichts neu einzugeben ist. Weil der Bericht
+ * nirgends gespeichert wird, fragt das Schließen nach („Änderungen
+ * verwerfen?“), wenn seit dem Öffnen bzw. dem letzten „PDF erstellen“ etwas
+ * geändert ist (useVerwerfenFrage).
  */
 import { useRef, useState } from 'react';
 import { formatDate, today } from '../../../shared/dates';
@@ -38,6 +41,7 @@ import {
 import type { Pruefbericht, PruefpunktEintrag, PruefpunktErgebnis } from '../domain/pruefbericht';
 import type { AppData, PlanRun, RunStep } from '../domain/types';
 import { useStore } from '../store/store';
+import { useAusgangsstand, useVerwerfenFrage } from './Verwerfen';
 
 /** Öffnet den Druckdialog für die PDF eines Prüfberichts (Logo oben rechts, Dateiname aus `pruefberichtDateiname`). */
 export async function pruefberichtDrucken(data: AppData, run: PlanRun, bericht: Pruefbericht): Promise<void> {
@@ -76,6 +80,12 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
   const [bericht, setBericht] = useState<Pruefbericht>(() =>
     pruefberichtVorbelegen(data, run, step, { heute, bearbeiter: data.bearbeiter?.name ?? '' }),
   );
+  const { geaendert, festhalten } = useAusgangsstand(bericht);
+  const verwerfen = useVerwerfenFrage({
+    geaendert,
+    text: 'Der Prüfbericht wird nicht gespeichert – die Angaben seit dem Öffnen bzw. dem letzten PDF gehen verloren.',
+    onClose,
+  });
   const doc = eintragDesLaufs(data, run);
   const index = run.index || doc?.index || '';
   const ok = inOrdnung(bericht);
@@ -119,6 +129,7 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
     void pruefberichtDrucken(data, run, sauber);
     // Gespeichert wird nur der Tag, an dem das PDF entstand – nicht der Bericht
     pruefberichtVermerken(run.id, step.id);
+    festhalten(bericht);
   };
 
   return (
@@ -127,7 +138,7 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
       sub={`${step.name} · ${[doc?.nummer, index ? `Index ${index}` : ''].filter(Boolean).join(' · ')}`}
       wide
       klickDanebenSchliesst={false}
-      onClose={onClose}
+      onClose={verwerfen.schliessen}
       footer={
         <>
           {/* Der Hinweis an der Liste ist beim Setzen der Prüfpunkte aus dem Bild – hier steht er neben dem Knopf, schmal in
@@ -148,7 +159,7 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
               ) : null}
             </div>
           ) : null}
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" onClick={verwerfen.schliessen}>
             Schließen
           </button>
           <button type="button" className="btn btn-primary" onClick={drucken}>
@@ -265,6 +276,7 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
           </Field>
         </div>
       </div>
+      {verwerfen.frage}
     </Modal>
   );
 }

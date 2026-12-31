@@ -6,7 +6,8 @@
  * Ein breiter `Modal` (src/shared/ui.tsx) mit Fokus, Tab-Reihenfolge, Escape
  * und Fokus zurück wie jeder Dialog. Er schließt bewusst nicht per Klick auf
  * den Hintergrund (`klickDanebenSchliesst={false}`), damit eine aufwendige
- * Auswahl nicht versehentlich verloren geht. Er löst „Sicherung einspielen“ ab:
+ * Auswahl nicht versehentlich verloren geht; auf den übrigen Wegen fragt er
+ * nach, wenn sie von der Vorbelegung abweicht (useVerwerfenFrage). Er löst „Sicherung einspielen“ ab:
  * Der Fokus landet dabei in ihm und geht nach dem Schließen an „Einspielen“
  * zurück (die Kandidaten des abgelösten Dialogs, `fokusVorDemOeffnen`).
  */
@@ -28,6 +29,7 @@ import { Callout, EmptyState, Modal } from '../../../shared/ui';
 import { formatDate, today } from '../../../shared/dates';
 import type { Sicherung } from './SicherungEinspielen';
 import { useErfolgsmeldung } from './useErfolgsmeldung';
+import { useAusgangsstand, useVerwerfenFrage } from './Verwerfen';
 import './abgleich.css';
 
 const ZUSTAND_FARBE: Record<AbgleichElement['zustand'], string> = {
@@ -70,6 +72,14 @@ export function AbgleichDialog({
   const [fehler, setFehler] = useState<string[]>([]);
   const abgleich = useMemo(() => abgleichErmitteln(data, sicherung.daten, getrennt), [data, sicherung.daten, getrennt]);
   const [gewaehlt, setGewaehlt] = useState<Set<string>>(() => new Set(vorbelegung(abgleich)));
+
+  const { geaendert } = useAusgangsstand([[...gewaehlt].sort(), [...kopien].sort(), [...getrennt].sort()]);
+  const verwerfen = useVerwerfenFrage({
+    // „Nichts wählen“ ist keine Auswahl, die verloren ginge
+    geaendert: geaendert && gewaehlt.size + kopien.length + getrennt.length > 0,
+    text: 'Die Auswahl der Elemente geht verloren.',
+    onClose,
+  });
 
   // Auswahl samt Abhängigkeiten; Elemente eines Projekts, das als Kopie kommt, entfallen
   const alle = useMemo(() => {
@@ -286,7 +296,7 @@ export function AbgleichDialog({
     <Modal
       titel="Sicherung abgleichen"
       sub={sicherung.datei}
-      onClose={onClose}
+      onClose={verwerfen.schliessen}
       wide
       klasse="ab-modal"
       klickDanebenSchliesst={false}
@@ -298,7 +308,7 @@ export function AbgleichDialog({
             {kopien.length ? `, ${anzahl(kopien.length, 'Projekt', 'Projekte')} als Kopie` : ''}
           </span>
           <span className="spacer" />
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" onClick={verwerfen.schliessen}>
             Abbrechen
           </button>
           <button
@@ -365,6 +375,7 @@ export function AbgleichDialog({
           ) : null}
         </>
       )}
+      {verwerfen.frage}
     </Modal>
   );
 }

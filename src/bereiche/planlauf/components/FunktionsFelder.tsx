@@ -19,6 +19,11 @@
  * Ein neues Gewerk entsteht über den Knopf „Gewerk“ am Feld „Gewerk“
  * (`GewerkDialog`) und ist danach gleich gewählt – eigene Reiter haben die
  * Gewerke nicht mehr.
+ *
+ * Wer den Dialog mit Eingaben schließt, wird gefragt (`useVerwerfenFrage`): bei
+ * einer neuen Funktion nach Getipptem (Bezeichnung, Kürzel, Beschreibung) – das
+ * übrige ist vorbelegt oder nur gewählt –, bei einer vorhandenen nach jeder
+ * Änderung.
  */
 import { useState } from 'react';
 import { ArtFeld } from '../../../gemeinsam/FunktionsArten';
@@ -28,6 +33,7 @@ import { Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { UEBERGREIFEND, seiteAusArt, type Seite } from '../domain/types';
 import { GewerkDialog } from './GewerkDialog';
 import { SeiteFeld } from './SeiteAuswahl';
+import { useAusgangsstand, useVerwerfenFrage } from './Verwerfen';
 import './funktionen.css';
 
 /** Die Angaben einer Funktion, wie der Dialog sie führt (projektübergreifend wie im Projekt). */
@@ -109,7 +115,11 @@ export function useFunktionsFormular(
     setForm((f) => nachziehen({ ...f, ...patch }, jetzt));
   };
 
-  return { form, vonHand, setzen };
+  const { geaendert } = useAusgangsstand(
+    funktion ? form : { name: form.name, kuerzel: form.kuerzel, beschreibung: form.beschreibung },
+  );
+
+  return { form, vonHand, setzen, geaendert };
 }
 
 export type FunktionsFormular = ReturnType<typeof useFunktionsFormular>;
@@ -136,7 +146,8 @@ export function FunktionsMaske({
   /** Zeigt links „Funktion löschen“ (der Auslöser – die Rückfrage stellt der Aufrufer). */
   onLoeschen?: () => void;
 }) {
-  const { form, vonHand, setzen } = formular;
+  const { form, vonHand, setzen, geaendert } = formular;
+  const verwerfen = useVerwerfenFrage({ geaendert, text: 'Die Angaben zur Funktion gehen verloren.', onClose });
   const [gewerkDialog, setGewerkDialog] = useState(false);
   // Das gewählte Gewerk steht stets zur Wahl – auch eines, das die Liste (noch) nicht führt
   const auswahl = form.gewerk && !gewerke.includes(form.gewerk) ? [...gewerke, form.gewerk] : gewerke;
@@ -146,7 +157,7 @@ export function FunktionsMaske({
       <Modal
         titel={neu ? 'Neue Funktion' : 'Funktion bearbeiten'}
         sub={sub}
-        onClose={onClose}
+        onClose={verwerfen.schliessen}
         // Ein Klick daneben verwirft die Eingaben nicht
         klickDanebenSchliesst={false}
         footer={
@@ -159,7 +170,7 @@ export function FunktionsMaske({
                 <span className="spacer" />
               </>
             ) : null}
-            <button type="button" className="btn" onClick={onClose}>
+            <button type="button" className="btn" onClick={verwerfen.schliessen}>
               Abbrechen
             </button>
             <button type="button" className="btn btn-primary" onClick={onSpeichern}>
@@ -228,6 +239,7 @@ export function FunktionsMaske({
       {gewerkDialog ? (
         <GewerkDialog onClose={() => setGewerkDialog(false)} onAngelegt={(gewerk) => setzen({ gewerk })} />
       ) : null}
+      {verwerfen.frage}
     </>
   );
 }

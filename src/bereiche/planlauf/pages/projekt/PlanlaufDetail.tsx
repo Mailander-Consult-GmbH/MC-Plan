@@ -49,7 +49,6 @@ import {
   rolleFuerSchritt,
   seiteFuerSchritt,
   verlaufDerKette,
-  vorlagenSchritte,
   type Verlauf,
 } from '../../domain/engine';
 import {
@@ -103,7 +102,6 @@ import {
   type PlanDocument,
   type PlanRun,
   type ProcessTemplate,
-  type ProcessTemplateStep,
   type Project,
   type RunStep,
   type StepType,
@@ -149,6 +147,8 @@ import { SollHinweise, SollWochentag, jahrPlausibel, sollHinweise } from '../../
 import { PruefberichtDialog } from '../../components/PruefberichtDialog';
 import { pruefberichtMoeglich } from '../../domain/pruefbericht';
 import { LaufSchritte } from '../../components/AblaufVorschau';
+import { useAusgangsstand, useVerwerfenFrage } from '../../components/Verwerfen';
+import { useWorkflowWahl } from '../../components/workflowAuswahl';
 import { TerminnachweisKarte } from '../../components/Terminnachweis';
 import { ProtokollKarte } from '../../components/Protokoll';
 import { Icon } from '../../../../shared/icons';
@@ -1577,10 +1577,9 @@ function NeustartDialog({
   const gewerk = doc?.gewerk ?? '';
 
   const anfang = vorlagen.find((t) => t.id === run.templateId) ?? vorlagen[0];
-  const [templateId, setTemplateId] = useState(anfang?.id ?? '');
-  const [steps, setSteps] = useState<ProcessTemplateStep[]>(() => vorlagenSchritte(anfang, newId));
-  /** Die Schritte wurden über „Individueller Workflow“ für den neuen Lauf angepasst. */
-  const [angepasst, setAngepasst] = useState(false);
+  // Schritte, die über „Individueller Workflow“ für den neuen Lauf angepasst sind, bleiben je Workflow gemerkt
+  const wahl = useWorkflowWahl(vorlagen, anfang?.id ?? '');
+  const { templateId, steps } = wahl;
   const [uebernehmen, setUebernehmen] = useState(umstellen);
   const [grund, setGrund] = useState(umstellen ? 'Auf die aktuelle Fassung des Workflows umgestellt' : '');
   // Vorbelegt mit dem Eingang Soll des Eintrags – auch wenn es zurückliegt; nur eine Änderung von Hand gilt
@@ -1588,11 +1587,12 @@ function NeustartDialog({
 
   const vorlage = vorlagen.find((t) => t.id === templateId);
   const fertig = run.steps.filter(istErledigt).length;
-  const wechseln = (id: string) => {
-    setTemplateId(id);
-    setSteps(vorlagenSchritte(vorlagen.find((t) => t.id === id), newId));
-    setAngepasst(false);
-  };
+  // Die übrigen Angaben sind schnell wieder eingetragen – gefragt wird nur nach angepassten Schritten
+  const verwerfen = useVerwerfenFrage({
+    geaendert: wahl.ungenutzteAnpassung,
+    text: 'Die angepassten Schritte gehen verloren.',
+    onClose,
+  });
 
   /** Laufschritte des neuen Laufs (IDs vor dem Store-Aufruf erzeugt). */
   const laufSchritte = () => {
@@ -1625,6 +1625,7 @@ function NeustartDialog({
     });
     if (!id) return;
     toast(mitZustaendigkeitsText(`Planlauf mit Workflow „${name}“ neu gestartet.`, zustaendigkeit));
+    verwerfen.loslassen();
     onClose();
     onNeuGestartet(id);
   };
@@ -1634,12 +1635,12 @@ function NeustartDialog({
       titel={umstellen ? 'Auf aktuelle Fassung umstellen' : 'Workflow ändern und neu starten'}
       sub={run.name}
       wide
-      onClose={onClose}
+      onClose={verwerfen.schliessen}
       // Ein Klick daneben verwirft die im Editor angepassten Schritte und den Grund nicht
       klickDanebenSchliesst={false}
       footer={
         <>
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" onClick={verwerfen.schliessen}>
             Abbrechen
           </button>
           <button type="button" className="btn btn-primary" onClick={starten}>
@@ -1660,7 +1661,7 @@ function NeustartDialog({
           <Field label="Workflow" full hint={vorlage?.beschreibung}>
             <Select
               value={templateId}
-              onChange={wechseln}
+              onChange={wahl.wechseln}
               options={vorlagen.map((t) => ({ value: t.id, label: `${t.name} (${t.steps.length} Schritte)` }))}
             />
           </Field>
@@ -1694,15 +1695,13 @@ function NeustartDialog({
         <LaufSchritte
           vorlage={vorlage}
           steps={steps}
-          angepasst={angepasst}
+          angepasst={wahl.angepasst}
           rollen={funktionenFuerGewerk(rollen, gewerk)}
-          onUebernehmen={(neu) => {
-            setSteps(neu);
-            setAngepasst(true);
-          }}
-          onZuruecksetzen={() => wechseln(templateId)}
+          onUebernehmen={wahl.anpassen}
+          onZuruecksetzen={wahl.zuruecksetzen}
           neuerLauf
         />
+        {verwerfen.frage}
       </div>
     </Modal>
   );
@@ -1937,6 +1936,19 @@ function SchrittDialog({
   const [antworten, setAntworten] = useState<AntwortEntwurf[]>(() => {
     const { vorgabe } = rueckZiele(run, verlauf, orte.find((o) => o.wert === ortWert));
     return standardAntworten(newId).map((a, n) => ({ id: a.id, text: a.text, nacharbeit: a.nacharbeit, ziel: n > 0 ? vorgabe : null }));
+  });
+  // Angepasst: jede Änderung gegenüber dem Schritt (ein Soll von Hand nur, solange es gilt). Eingefügt: was getippt ist –
+  // Art, Funktion, Person und Stelle sind nur gewählt
+  const { geaendert } = useAusgangsstand(
+    stepId
+      ? { ...form, sollDatum: form.sollManuell && form.sollDatum, sollGrund: form.sollManuell && form.sollGrund }
+      : { name: form.name, bemerkung: form.bemerkung, fristTage: form.fristTage, antworten: antworten.map((a) => a.text) },
+  );
+  const verwerfen = useVerwerfenFrage({
+    // Gibt es den Schritt nicht mehr, zeigt sich der Dialog nicht – dann ist auch nichts zu fragen
+    geaendert: geaendert && (!stepId || step !== undefined),
+    text: stepId ? 'Die Änderungen an diesem Schritt gehen verloren.' : 'Die Angaben zum neuen Schritt gehen verloren.',
+    onClose,
   });
   const { ziele: rueckwege, zurueckBis } = rueckZiele(run, verlauf, ort);
   /** Ziel einer Antwort in Worten: zurück bzw. weiter im Verlauf, sonst außerhalb des bisherigen Wegs. */
@@ -2277,6 +2289,7 @@ function SchrittDialog({
           {formatDate(step.istDatum)} ein. Soll {n === 1 ? 'sein Eingang' : 'ihr Eingang'} ebenfalls angepasst werden?
           Davon hängen Fristen und Soll-Termine ab.
         </p>
+        {verwerfen.frage}
       </Modal>
     );
   }
@@ -2285,12 +2298,12 @@ function SchrittDialog({
     <Modal
       titel={step ? 'Schritt anpassen' : 'Schritt einfügen'}
       sub={`Änderungen gelten nur für diesen Planlauf${weichtAb ? ' (individuelle Abweichung)' : ''}`}
-      onClose={onClose}
+      onClose={verwerfen.schliessen}
       // Ein Klick daneben verwirft die Eingaben nicht
       klickDanebenSchliesst={false}
       footer={
         <>
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" onClick={verwerfen.schliessen}>
             Abbrechen
           </button>
           <button type="button" className="btn btn-primary" onClick={speichern}>
@@ -2570,6 +2583,7 @@ function SchrittDialog({
           <TextArea value={form.bemerkung} onChange={(v) => set('bemerkung', v)} rows={2} />
         </Field>
       </div>
+      {verwerfen.frage}
     </Modal>
   );
 }

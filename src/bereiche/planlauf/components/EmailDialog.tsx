@@ -35,6 +35,13 @@
  * mit „Alle in einer E-Mail …“ die Sammel-E-Mail an. Nur, wo die Ansicht sie
  * öffnen kann (`onAlle`: Fristenliste, Planlaufliste); der Knopf fehlt, wenn beim
  * Kontakt keine Adresse steht, denn die Sammel-E-Mail braucht sie.
+ *
+ * Ein geänderter Text geht nicht still verloren: Betreff und Text bleiben je
+ * Vorlage gemerkt – wer die Vorlage wechselt und zurückwechselt, findet seine
+ * Fassung wieder vor (`fassungen`). Beim Schließen und vor „Alle in einer
+ * E-Mail …“ fragt der Dialog „Änderungen verwerfen?“ (useVerwerfenFrage),
+ * solange etwas geändert und noch nicht an Outlook oder in die Zwischenablage
+ * übergeben ist (`uebergeben`).
  */
 import { useId, useMemo, useRef, useState } from 'react';
 import { EMAIL_ANLASS_LABEL, type ID, type PlanRun, type Project, type RunStep } from '../domain/types';
@@ -62,6 +69,7 @@ import { Icon } from '../../../shared/icons';
 import { formatDate, toISO, today } from '../../../shared/dates';
 import type { MailPosten } from '../domain/mailRegeln';
 import { erinnerungText } from './common';
+import { useVerwerfenFrage } from './Verwerfen';
 import './planlauf.css';
 
 /** Ein Schritt, zu dem die E-Mail vorbereitet wird. */
@@ -139,6 +147,18 @@ function weitereText(weitere: FristEintrag[], runId: ID, auchDieser: boolean, co
   const zahl = auchDieser ? `noch ${n} ${n === 1 ? 'weiterer Schritt' : 'weitere Schritte'}` : `${n} ${n === 1 ? 'Schritt' : 'Schritte'}`;
   return `${zahl} überfällig (${kurzeListe([...new Set(namen)])})${schon}`;
 }
+
+/** Betreff und Text zu einer Vorlage, wie sie im Dialog stehen – und wie sie zuletzt vorbereitet bzw. übergeben waren. */
+interface Fassung {
+  betreff: string;
+  text: string;
+  anfang: { betreff: string; text: string };
+}
+
+const neueFassung = (vorbereitet: { betreff: string; text: string } | null): Fassung => {
+  const anfang = { betreff: vorbereitet?.betreff ?? '', text: vorbereitet?.text ?? '' };
+  return { ...anfang, anfang };
+};
 
 export function EmailDialog({
   project: projectVorgabe,
@@ -234,18 +254,34 @@ export function EmailDialog({
           ? mailVorbereiten(template, { project, run: erster.run, step: erster.step, contact: kontakt, data })
           : null;
 
+  // Der Empfänger hängt nicht an der Vorlage, sondern an der Person – eine von Hand eingetragene Adresse
+  // bleibt beim Vorlagenwechsel stehen. Betreff und Text gehören zur Vorlage: Jede wird beim ersten Wählen
+  // gefüllt und behält danach, was hier an ihr geändert ist.
   const [an, setAn] = useState(vorbereitet?.an ?? '');
-  const [betreff, setBetreff] = useState(vorbereitet?.betreff ?? '');
-  const [text, setText] = useState(vorbereitet?.text ?? '');
-  const [zuletztVorlage, setZuletztVorlage] = useState(templateId);
+  const [anfangsAn, setAnfangsAn] = useState(an);
+  const [fassungen, setFassungen] = useState<Record<ID, Fassung>>(() => ({ [templateId]: neueFassung(vorbereitet) }));
+  if (!fassungen[templateId]) setFassungen((alle) => ({ ...alle, [templateId]: neueFassung(vorbereitet) }));
+  const { betreff, text } = fassungen[templateId] ?? neueFassung(vorbereitet);
+  const fassungAendern = (teil: { betreff: string } | { text: string }) =>
+    setFassungen((alle) => ({ ...alle, [templateId]: { ...alle[templateId], ...teil } }));
 
-  // Beim Vorlagenwechsel Betreff und Text neu füllen. Der Empfänger hängt nicht an
-  // der Vorlage, sondern an der Person – eine von Hand eingetragene Adresse bleibt stehen.
-  if (zuletztVorlage !== templateId && vorbereitet) {
-    setZuletztVorlage(templateId);
-    setBetreff(vorbereitet.betreff);
-    setText(vorbereitet.text);
-  }
+  const verwerfen = useVerwerfenFrage({
+    geaendert:
+      Boolean(erster && template) &&
+      (an !== anfangsAn ||
+        Object.values(fassungen).some((f) => f.betreff !== f.anfang.betreff || f.text !== f.anfang.text)),
+    text: 'Die Änderungen an dieser E-Mail gehen verloren.',
+    onClose,
+  });
+  /** Die E-Mail ist an Outlook bzw. in die Zwischenablage übergeben – was bis dahin geändert ist, geht nicht mehr verloren. */
+  const uebergeben = () => {
+    setAnfangsAn(an);
+    setFassungen((alle) =>
+      Object.fromEntries(
+        Object.entries(alle).map(([id, f]) => [id, { ...f, anfang: { betreff: f.betreff, text: f.text } }]),
+      ),
+    );
+  };
 
   // Nur eine E-Mail-Adresse (bzw. mehrere) geht an Outlook und wird vermerkt – keine andere Eingabe
   const adressen = empfaengerAdressen(an);
@@ -308,6 +344,7 @@ export function EmailDialog({
         ? 'Outlook wird geöffnet – den Text dort mit Strg+V einfügen.'
         : 'Outlook wird erneut geöffnet, der Text ist kopiert – die E-Mail ist schon vermerkt.',
     );
+    uebergeben();
   };
 
   /** Empfänger, Betreff und Text als ein Block – nur noch, wenn schon Empfänger und Betreff für die Verknüpfung zu lang sind. */
@@ -315,6 +352,7 @@ export function EmailDialog({
     try {
       await navigator.clipboard.writeText(`An: ${empfaenger}\nBetreff: ${betreff}\n\n${text}`);
       toast(merkeVersand('kopie') ? 'E-Mail in die Zwischenablage kopiert.' : 'E-Mail erneut kopiert – vermerkt ist sie schon.');
+      uebergeben();
     } catch {
       toast('Kopieren nicht möglich – bitte Text manuell markieren.');
     }
@@ -365,12 +403,12 @@ export function EmailDialog({
       titel={sammel ? 'Sammel-E-Mail für Outlook vorbereiten' : 'E-Mail für Outlook vorbereiten'}
       sub={sammel ? `${eintraege.length} Schritte · ${kontaktName(kontakt ?? undefined) || 'ohne Person'}` : `${erster.step.name} · ${erster.run.name}`}
       wide
-      onClose={onClose}
+      onClose={verwerfen.schliessen}
       klickDanebenSchliesst={false}
       footer={
         <>
           {/* Nach dem ersten Vermerk nimmt der Weg hinaus nichts zurück – „Fertig“; ist diese E-Mail vermerkt, als Hauptknopf */}
-          <button type="button" className={schon ? 'btn btn-primary' : 'btn'} onClick={onClose}>
+          <button type="button" className={schon ? 'btn btn-primary' : 'btn'} onClick={verwerfen.schliessen}>
             {vermerkt.length > 0 ? 'Fertig' : 'Abbrechen'}
           </button>
           <button
@@ -517,7 +555,9 @@ export function EmailDialog({
                       type="button"
                       className="btn btn-sm btn-outline"
                       onClick={() =>
-                        onAlle([erster, ...weitere].map(({ run, step }) => ({ runId: run.id, stepId: step.id })))
+                        verwerfen.verwerfen(() =>
+                          onAlle([erster, ...weitere].map(({ run, step }) => ({ runId: run.id, stepId: step.id }))),
+                        )
                       }
                     >
                       Alle in einer E-Mail …
@@ -528,10 +568,10 @@ export function EmailDialog({
             </div>
           ) : null}
           <Field label="Betreff" full>
-            <TextInput value={betreff} onChange={setBetreff} />
+            <TextInput value={betreff} onChange={(v) => fassungAendern({ betreff: v })} />
           </Field>
           <Field label="Nachricht" full>
-            <TextArea value={text} onChange={setText} rows={14} />
+            <TextArea value={text} onChange={(v) => fassungAendern({ text: v })} rows={14} />
           </Field>
         </div>
 
@@ -542,6 +582,7 @@ export function EmailDialog({
             ))}
           </div>
         ) : null}
+        {verwerfen.frage}
       </div>
     </Modal>
   );

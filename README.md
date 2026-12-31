@@ -318,7 +318,37 @@ das fokussierte Element, bleibt der Fokus im Dialog. Nach dem Schließen – auc
 geht er an das Element zurück, von dem der Dialog kam, bzw. an den Knopf des Aufklappmenüs, sofern es
 noch da ist; löst ein Dialog einen anderen ab, landet er im neuen und kehrt nach dessen Schließen
 dorthin zurück, wo der erste herkam (etwa *Sicherung abgleichen* nach *Sicherung einspielen* an
-**Einspielen**). Die Ablageflächen der Importe (Pläne,
+**Einspielen**).
+
+**Längere Eingaben gehen nicht still verloren** – im Planlaufmanagement fragen die Dialoge, in
+denen man mehr einträgt, „Änderungen verwerfen?“ (*Weiter bearbeiten* oder *Verwerfen*), wenn man
+sie mit Escape, dem Kreuz oder *Abbrechen* schließt oder die Seite mit „Zurück“ bzw. „Vorwärts“ des
+Browsers oder einer anderen Adresse verlassen will; die Seite bleibt dabei stehen, und *Verwerfen*
+schließt nur den Dialog. Beim Neuladen und beim Schließen des Fensters fragt der Browser mit seinem
+eigenen Hinweis. Gefragt wird nur, wenn wirklich etwas verloren ginge: Ein unveränderter Dialog,
+Vorbelegtes, Blättern und eine zurückgenommene Eingabe schließen sofort, Speichern und die Übergabe
+an Outlook fragen nicht. Liegen mehrere Dialoge übereinander, fragt nur der oberste mit Änderungen.
+
+| Dialog | gefragt wird nach |
+| --- | --- |
+| *Neuer Eintrag* | getippten Angaben, geändertem Start, angepassten Schritten, einem daraus angelegten Planverzeichnis – nicht nach der bloßen Wahl von Art, Planpaket, Planverzeichnis oder Workflow |
+| *Eintrag bearbeiten*, *Schritt anpassen*, *Funktion bearbeiten* | jeder Änderung |
+| *Schritt einfügen*, *Neue Funktion* | getippten Angaben |
+| Besetzungsdialog (*Person hinzufügen*, besetzte Funktion, Person ohne Funktion) | geänderten Angaben zur Person – nicht nach einer nur gewählten Funktion oder Person |
+| E-Mail-Vorlage | jeder Änderung |
+| *E-Mail für Outlook vorbereiten* | geändertem Empfänger, Betreff oder Text, solange die E-Mail nicht an Outlook übergeben oder kopiert ist |
+| *Prüfbericht erstellen* | Angaben seit dem Öffnen bzw. dem letzten PDF |
+| Assistent des Pflichtenhefts, *Verzug zuordnen* | jeder Änderung |
+| *Änderungen vermerken* (Pflichtenheft) | geänderter Wahl oder geändertem Text der Einträge |
+| *Workflow ändern und neu starten* | angepassten Schritten |
+| Vorschauen der Excel-Importe | anders gewählten Zeilen bzw. Funktionen und von Hand zugeordneten Spalten |
+| *Sicherung abgleichen* | einer anderen Auswahl als der vorbelegten |
+
+Dialoge mit wenigen Feldern (etwa *Neuer Index*, *Planlauf abbrechen*, *Neues Projekt*) schließen
+ohne Rückfrage, ebenso die Dialoge der beiden anderen Bereiche – dort fragt nur der Workflow-Editor
+der Baubetriebsplanung.
+
+Die Ablageflächen der Importe (Pläne,
 Funktionen, Projektbeteiligte, BBPNeo) sind per Tab erreichbar; Enter oder Leertaste
 öffnen die Dateiauswahl. Ebenso sind **anklickbare Zeilen** Tab-Halte (`alsKlickZeile` in
 `src/shared/ui.tsx`): Enter oder Leertaste öffnen wie der Klick – im Planlaufmanagement Planläufe,
@@ -778,7 +808,8 @@ Nachträge am Planlauf (bündeln, herauslösen, alle Pläne einzeln weiterführe
 lassen den Dialog offen – geänderte Felder bleiben stehen, die übrigen zeigen den neuen Stand. Ein
 neuer Index nimmt die Änderungen mit, aus *Neuer Index …* wie aus *Planlauf abbrechen …*. **Planlauf
 öffnen** führt aus dem Dialog und fragt bei ungespeicherten Änderungen erst „Änderungen
-verwerfen?“ (*Verwerfen* oder *Weiter bearbeiten*).
+verwerfen?“ (*Verwerfen* oder *Weiter bearbeiten*) – ebenso, wer den Dialog schließt oder die Seite
+verlässt.
 
 Die Feldbezeichnungen richten sich nach der Art: **Plancodierung** beim Plan, **Name Planpaket**
 beim Paket und **Codierung** beim Verzeichnis, wo statt *Index* die **Ausgabe** geführt wird.
@@ -787,7 +818,10 @@ beim Paket und **Codierung** beim Verzeichnis, wo statt *Index* die **Ausgabe** 
 gekennzeichnet („… (Projektvariante, … Schritte)“, Gruppen *Projektvarianten* und *Übergreifende
 Workflows*); vorgewählt ist der **zuletzt im Projekt verwendete** Workflow – der des jüngsten
 Planlaufs, ohne Planlauf die erste Projektvariante (`components/workflowAuswahl.ts`; ebenso im
-Dialog *Neuer Index* und im Excel-Import). Gibt das Pflichtenheft eine Plancodierung vor, zeigt
+Dialog *Neuer Index* und im Excel-Import). Schritte, die über *Individueller Workflow* angepasst
+sind, bleiben je Workflow gemerkt, solange der Dialog offen ist: Wer einen anderen Workflow wählt und
+zurückwechselt, findet sie wieder vor; *Auf Workflow zurücksetzen* verwirft sie. Gibt das
+Pflichtenheft eine Plancodierung vor, zeigt
 das Feld einen Beispielcode als Platzhalter (beim Planverzeichnis mit „PLV“ als Planart); gegen das
 Schema geprüft wird die Codierung nicht. Trägt schon ein Eintrag die Codierung (ohne
 Rücksicht auf Groß- und Kleinschreibung), warnt der Dialog „Codierung bereits vorhanden – …
@@ -1790,7 +1824,8 @@ Der Zustand steht weder in der Adresse noch im Bestand
   Lauf behält seine Soll-Termine und sein Eingang Soll.
 * Über **Workflow ändern …** lässt sich ein laufender Planlauf mit einem anderen (oder demselben)
   Workflow **von vorn beginnen**: Workflow wählen, Schritte bei Bedarf über *Individueller Workflow*
-  anpassen, optional einen Grund angeben, dann **Neu starten**. Der neue Lauf behält den **Start**
+  anpassen (auch hier bleiben sie je Workflow gemerkt), optional einen Grund angeben, dann **Neu
+  starten**. Der neue Lauf behält den **Start**
   des bisherigen. Das Feld *Eingang Soll* ist mit dem des Eintrags vorbelegt – auch mit einem
   vergangenen Datum – und ändert den Eintrag nur, wenn man es selbst ändert; beginnt der Lauf von
   vorn und liegt das Datum zurück, sagt der Hinweis am Feld „Das Datum liegt in der Vergangenheit –
@@ -2168,14 +2203,16 @@ passende Vorlage (Erinnerung oder Mahnung) wird ausgewählt, die Platzhalter aus
 Schritt, Frist und Empfänger ersetzt (`{{verzug}}` nennt die Einheit, etwa „5 Arbeitstage“,
 `{{verzug.zahl}}` nur die Zahl). Von dort lässt sich die Nachricht in **Outlook** öffnen
 (`mailto:`, also das eingerichtete Standardprogramm); jede vorbereitete E-Mail wird am Schritt vermerkt. Ein Wechsel der Vorlage füllt
-Betreff und Nachricht neu, ein von Hand eingetragener Empfänger bleibt stehen; fehlt jede Vorlage,
+Betreff und Nachricht neu, ein von Hand eingetragener Empfänger bleibt stehen; was an einer Vorlage
+geändert ist, bleibt im Dialog gemerkt und steht nach dem Zurückwechseln wieder da; fehlt jede Vorlage,
 verweist der Dialog auf **Vorlagen › E-Mail-Texte**. `{{frist}}` nennt den Abstand zum Soll
 mit Einheit in Arbeitstagen („in 3 Arbeitstagen“, „5 Arbeitstage überfällig“).
 Ist bei derselben Person im selben Projekt noch mehr überfällig, sagt es in der Fristenliste und in
 der Planlaufliste ein Hinweis unter dem Empfänger: „Bei Katrin Berger sind in K2601 noch 2 weitere
 Schritte überfällig (LI-KIB-EUE-102, LI-KIB-EUE-103) – 1 davon heute schon gemahnt.“ (höchstens drei
 Codierungen, dann „…“). **Alle in einer E-Mail …** öffnet statt der Einzelmail den Dialog *Erinnern*
-mit genau diesen Schritten – so bekommt sie eine Mahnung statt mehrerer. Steht bei der Person keine
+mit genau diesen Schritten – so bekommt sie eine Mahnung statt mehrerer; ist an der Einzelmail
+schon etwas geändert, fragt der Dialog vorher „Änderungen verwerfen?“. Steht bei der Person keine
 gültige E-Mail-Adresse, fehlt der Knopf. Eine gemeinsame E-Mail für mehrere Schritte schreibt auch
 die Mehrfachauswahl.
 *Vorlage* und *Empfänger* stehen nebeneinander, je über die halbe Breite. An Outlook geht nur, was
@@ -2567,14 +2604,16 @@ fünf Schritten hindurch, vorausgefüllt aus dem Projekt – **Projekt** (Projek
 Stammdaten, Geschäftsbereich zuerst; Auftraggeber vorbelegt mit „DB InfraGO AG“, Planungsphase mit
 „Ausführungsplanung“), **Deckblatt** (Bild, Aufgestellt, Freigegeben), **Ansprechpartner** (wer aus
 den Funktionen im Pflichtenheft steht, weitere Personen des Planlaufmanagements, Hinweis auf
-Funktionen, die in keinem Gewerk besetzt sind), **Planläufe** (Workflows per Haken, vorgewählt die
+Funktionen, die in keinem Gewerk besetzt sind – sie halten das Erstellen nicht auf, die Personen
+lassen sich danach im Reiter *Funktion* eintragen), **Planläufe** (Workflows per Haken, vorgewählt die
 im Projekt verwendeten – Varianten des Projekts und Workflows seiner Planläufe) und
 **Plancodierung** (Code des Projekts – ihn trägt der Anwender immer selbst ein; das Feld ist leer,
 auch bei *Personenbahnhöfe*, ein Kürzel der Betriebsstelle setzt KaPlan nicht ein. Ohne Code mahnt
 der Schritt ihn an – „Der Code des Projekts fehlt noch. …“ –, erstellen lässt sich das Pflichtenheft
 trotzdem, mit der Meldung „Pflichtenheft erstellt – der Code des Projekts fehlt noch.“; einen Code
 aus dem Muster setzt KaPlan ebenso wenig ein). Die Schritte
-lassen sich oben direkt anwählen. **Pflichtenheft erstellen** schreibt Projektnummer und
+lassen sich oben direkt anwählen. Gespeichert wird erst am Ende – wer den Assistenten mit Eingaben
+vorher verlässt, wird gefragt. **Pflichtenheft erstellen** schreibt Projektnummer und
 Stammdaten ins Projekt und legt das Pflichtenheft aus der **Vorlage des Geschäftsbereichs** an:
 *Personenbahnhöfe* nach dem Muster Hp Herbolzheim (SharePoint), *Fahrweg* nach dem Muster
 Hochrheinbahn (Planläufe mit Eplass, EG-Prüfung, eigenes Kapitel „Planläufe“); eigene Vorlagen gibt
@@ -2758,7 +2797,7 @@ Liste auf sechs („Alle … Punkte zeigen“).
   Änderung – oder drucken Sie einen Vorabzug.“ **Als Vorabzug drucken**
   (bei der ersten Ausgabe wie bei jeder weiteren) druckt nur: Nichts wird vermerkt, das Deckblatt
   trägt „Vorabzug vom … – nicht ausgegeben, Änderungen nicht vermerkt“, der Fuß jeder Seite
-  „Vorabzug vom … – nicht ausgegeben“. Ohne Änderung seit der letzten Ausgabe druckt KaPlan sofort
+  „Vorabzug vom … – nicht ausgegeben“; sind im Dialog Einträge angepasst, bleibt er danach offen. Ohne Änderung seit der letzten Ausgabe druckt KaPlan sofort
   die bisherige Ausgabe – Deckblatt und Seitenfuß unverändert, vermerkt wird nichts. Die Karte zeigt, was sich seit der letzten
   Ausgabe geändert hat, und je Ausgabe Datum, Person und Einträge (Text änderbar, Eintrag
   entfernbar). **Letzte Ausgabe zurücknehmen** (Rückfrage „Letzte Ausgabe zurücknehmen?“, Meldung
@@ -3765,7 +3804,8 @@ src/
                  BausteinText; Gestaltung bausteinEditor.css, Präfix bst-)
     menue.tsx    Aufklappmenü an einem Knopf (AufklappMenue): Portal, bleibt im Fenster, Tastatur
     ungespeichert.ts  Ungespeichertes halten: „Zurück“, „Vorwärts“ und eine geänderte Adresse bleiben
-                 stehen und fragen, Neuladen fragt der Browser (useUngespeichert)
+                 stehen und fragen, Neuladen fragt der Browser (useUngespeichert); von mehreren
+                 offenen Ansichten fragt nur die oberste mit Änderungen
     fokus.ts     Fokus in einer Liste halten, wenn die Zeile mit dem Auslöser verschwindet
                  (fokusInListeHalten, Liste mit data-fokus-liste): nächste, vorige, Überschrift;
                  zu einem Abschnitt der Seite rollen und seine Überschrift fokussieren (zuAbschnitt,
@@ -4000,7 +4040,9 @@ src/
                      Workflow-Editor samt Empfänger einer E-Mail-Regel, „Schritt anpassen“ und
                      „Schritt einfügen“ im Planlauf),
                      workflowAuswahl.ts (Workflow-Auswahl: Projektvarianten zuerst, zuletzt
-                     verwendeter vorgewählt) …)
+                     verwendeter vorgewählt; angepasste Schritte je Workflow gemerkt),
+                     Verwerfen (Rückfrage „Änderungen verwerfen?“ der Dialoge mit längerer
+                     Eingabe) …)
     baubetrieb/  Bereich „Baubetriebsplanung“ (erster Entwurf)
       index.tsx  Einstiegspunkt samt Datenbestand des Bereichs
       App.tsx    Seitenleiste, Kopfzeile und Auswahl der Ansicht

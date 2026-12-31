@@ -166,6 +166,7 @@ import { indexWorte } from '../../components/NeuerIndexDialog';
 import { useErfolgsmeldung } from '../../components/useErfolgsmeldung';
 import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
 import { BlattAuswahl, SpaltenZuordnen } from '../../components/SpaltenZuordnen';
+import { useAusgangsstand, useVerwerfenFrage } from '../../components/Verwerfen';
 
 interface Zeile {
   doc: Omit<PlanDocument, 'id' | 'parentId' | 'paketId'>;
@@ -247,6 +248,16 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
    */
   const [zugeordnetFuer, setZugeordnetFuer] = useState<string | null>(null);
   const [zuordnen, setZuordnen] = useState(false);
+
+  // Eine gelesene Datei allein ist schnell wieder gewählt – gefragt wird nach dem, was an der Vorschau von Hand gemacht ist:
+  // andere Haken als die vorgewählten (alle abgewählt ist keine Auswahl) und zugeordnete Spalten
+  const andereZeilen =
+    gewaehlt.size > 0 && (ohneNeustart.size > 0 || vorschau.some((z, i) => gewaehlt.has(i) !== z.vorgewaehlt));
+  const verwerfen = useVerwerfenFrage({
+    geaendert: useAusgangsstand(gemerkt).geaendert || andereZeilen,
+    text: 'Die Auswahl der Zeilen und die Zuordnung der Spalten gehen verloren.',
+    onClose,
+  });
 
   const vorhandene = data.documents.filter((d) => d.projectId === project.id);
   const vorlagen = data.templates.filter((t) => t.projectId === null || t.projectId === project.id);
@@ -1101,7 +1112,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       titel="Pläne aus Excel einlesen"
       sub="Spaltenüberschriften in einer der ersten 15 Zeilen; .xlsx oder .csv"
       wide
-      onClose={onClose}
+      onClose={verwerfen.schliessen}
       klickDanebenSchliesst={false}
       footer={
         <>
@@ -1109,7 +1120,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             <Icon name="export" size={14} /> Vorlage
           </button>
           <span className="spacer" />
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" onClick={verwerfen.schliessen}>
             Abbrechen
           </button>
           <button
@@ -1400,6 +1411,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           </>
         ) : null}
       </div>
+      {verwerfen.frage}
     </Modal>
   );
 }

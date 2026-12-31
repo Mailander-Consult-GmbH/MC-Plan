@@ -127,6 +127,7 @@ import { Icon } from '../../../../shared/icons';
 import { BlattAuswahl, SpaltenZuordnen } from '../../components/SpaltenZuordnen';
 import { FunktionsAuswahl, type FunktionsWahl } from '../../components/FunktionsAuswahl';
 import { useErfolgsmeldung } from '../../components/useErfolgsmeldung';
+import { useAusgangsstand, useVerwerfenFrage } from '../../components/Verwerfen';
 
 /**
  * Spalten des Imports (darunter optional die Art der Funktion) – dazu optional
@@ -547,6 +548,13 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
    */
   const [zugeordnetFuer, setZugeordnetFuer] = useState<string | null>(null);
   const [zuordnen, setZuordnen] = useState(false);
+
+  // Eine gelesene Datei allein ist schnell wieder gewählt – gefragt wird nach dem, was an der Vorschau von Hand gemacht ist
+  const verwerfen = useVerwerfenFrage({
+    geaendert: useAusgangsstand(gemerkt).geaendert || Object.keys(wahl).length > 0,
+    text: 'Die Zuordnung der Spalten und die gewählten Funktionen gehen verloren.',
+    onClose,
+  });
 
   const rollen = data.roles.filter((r) => r.projectId === project.id);
   const kontakte = data.contacts.filter((c) => c.projectId === project.id);
@@ -1112,7 +1120,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       titel="Funktionen aus Excel einlesen"
       sub="Je Zeile eine Funktion mit ihrer Besetzung; .xlsx oder .csv"
       wide
-      onClose={onClose}
+      onClose={verwerfen.schliessen}
       klickDanebenSchliesst={false}
       footer={
         <>
@@ -1120,7 +1128,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
             <Icon name="export" size={14} /> Vorlage
           </button>
           <span className="spacer" />
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" onClick={verwerfen.schliessen}>
             Abbrechen
           </button>
           <button type="button" className="btn btn-primary" onClick={uebernehmen} disabled={vorschau.length === 0}>
@@ -1352,6 +1360,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           </>
         ) : null}
       </div>
+      {verwerfen.frage}
     </Modal>
   );
 }

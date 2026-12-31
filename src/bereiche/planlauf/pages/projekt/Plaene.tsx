@@ -54,7 +54,6 @@ import {
   kontaktFuerRolleUndGewerk,
   planlaufName,
   laufSchritteAusVorlage,
-  vorlagenSchritte,
 } from '../../domain/engine';
 import { formatDate, today } from '../../../../shared/dates';
 import {
@@ -74,7 +73,6 @@ import {
   type PlanDocument,
   type PlanRun,
   type Plancodierung,
-  type ProcessTemplateStep,
   type Project,
 } from '../../domain/types';
 import { newId, useStore } from '../../store/store';
@@ -93,7 +91,8 @@ import { paketVon } from '../../domain/uebersicht';
 import { aktuelleSchritte } from '../../domain/ablauf';
 import { beispielCodeFuer, codierungSchluessel, codierungsGruppen, gleicheCodierung, hatSchema } from '../../domain/plancodierung';
 import { aktuellerEigenerLauf, schritteOhnePerson } from '../../domain/planlisteImport';
-import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
+import { useWorkflowWahl, workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
+import { useVerwerfenFrage } from '../../components/Verwerfen';
 import { useErfolgsmeldung } from '../../components/useErfolgsmeldung';
 import {
   EingangSollDialog,
@@ -1040,6 +1039,18 @@ type EintragsForm = ReturnType<typeof formAus>;
 const geaenderteFelder = (form: EintragsForm, gespeichert: EintragsForm): Partial<EintragsForm> =>
   Object.fromEntries(Object.entries(form).filter(([feld, wert]) => wert !== gespeichert[feld as keyof EintragsForm]));
 
+/** Felder, deren Eingabe beim Schließen eines neuen Eintrags verloren ginge – Art, Planpaket und Planverzeichnis sind nur gewählt. */
+const GETIPPTE_FELDER = [
+  'nummer',
+  'titel',
+  'index',
+  'gewerk',
+  'planungsphase',
+  'eingangSoll',
+  'datum',
+  'bemerkung',
+] as const satisfies readonly (keyof EintragsForm)[];
+
 /**
  * Anlage und Pflege eines Eintrags. Beim Anlegen – und bei Einträgen ohne
  * Planlauf – gehört der Workflow dazu, sodass Eintrag und Planlauf
@@ -1057,7 +1068,13 @@ const geaenderteFelder = (form: EintragsForm, gespeichert: EintragsForm): Partia
  * lassen ihn offen – geänderte Felder bleiben stehen, unveränderte übernehmen
  * den neuen Stand (`grundlage`). Ein neuer Index nimmt die Änderungen mit, auch
  * aus „Planlauf abbrechen …“. „Planlauf öffnen“ führt aus dem Dialog und fragt
- * mit ungespeicherten Änderungen erst „Änderungen verwerfen?“ (`laufOeffnen`).
+ * mit ungespeicherten Änderungen erst „Änderungen verwerfen?“ – ebenso Kreuz,
+ * Escape, „Abbrechen“, „Zurück“ des Browsers und Neuladen (useVerwerfenFrage).
+ * Beim Anlegen zählen dabei getippte Angaben, ein aus der Auswahl angelegtes
+ * Planverzeichnis und angepasste Schritte, nicht die bloße Wahl von Art,
+ * Planpaket, Planverzeichnis oder Workflow (`geaendert`). Wer den Workflow
+ * wechselt und zurückwechselt, findet seine angepassten Schritte wieder
+ * (useWorkflowWahl).
  *
  * Ist der Index im Dialog geändert, fragt „Speichern“ erst nach
  * (IndexFrage): „Nur berichtigen“ zieht Name und Index des Laufs nach
@@ -1228,8 +1245,12 @@ export function PlanDialog({
     // Formular es noch nennt, hinge der nächste Plan an einem Verzeichnis, das es nicht mehr gibt.
     if (neuesVerzeichnis && neuesVerzeichnis === genutzt) setNeuesVerzeichnis(null);
     // Das Gewerk bleibt – in der Schreibweise, in der es gespeichert wurde
-    setForm((f) => ({ ...f, gewerk: texte.gewerk, nummer: '', titel: '', index: '', datum: '', bemerkung: '' }));
+    const naechster = { ...form, gewerk: texte.gewerk, nummer: '', titel: '', index: '', datum: '', bemerkung: '' };
+    setForm(naechster);
     setStart(today());
+    // Was stehen bleibt, ist gespeichert – ab hier zählt nur, was für den nächsten Eintrag dazukommt
+    setVorbelegt({ form: naechster, templateId, start: today() });
+    wahl.festhalten();
     requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[data-feld="plan-nummer"]')?.focus());
   };
 
@@ -1272,23 +1293,12 @@ export function PlanDialog({
   /** Lauf des Verzeichnisses, in dem der Plan mitläuft – für „Planlauf öffnen“. */
   const verzeichnisLauf = doc && laeuftMit && eltern ? massgeblicherLauf(data.runs, eltern.id) : undefined;
 
-  /** Planlauf, den man mit ungespeicherten Änderungen öffnen will – Rückfrage „Änderungen verwerfen?“. */
-  const [verlassenFuer, setVerlassenFuer] = useState<ID | null>(null);
   /** Schließt den Dialog und öffnet den Lauf – mit ungespeicherten Änderungen erst nach Rückfrage. */
-  const laufOeffnen = (runId: ID, verwerfen = false) => {
-    const ungespeichert =
-      Object.keys(geaenderteFelder(form, formAus(doc))).length > 0 ||
-      // Angaben für einen Planlauf, den erst das Speichern startet
-      angepasst ||
-      templateId !== vorbelegt.templateId ||
-      start !== vorbelegt.start;
-    if (ungespeichert && !verwerfen) {
-      setVerlassenFuer(runId);
-      return;
-    }
-    schliessen();
-    oeffneLauf(runId);
-  };
+  const laufOeffnen = (runId: ID) =>
+    verwerfen.verwerfen(() => {
+      schliessen();
+      oeffneLauf(runId);
+    });
 
   /** „Planlauf öffnen“ – nicht für den Lauf, aus dem der Dialog geöffnet wurde. */
   const oeffnenKnopf = (run: PlanRun | undefined) =>
@@ -1309,9 +1319,10 @@ export function PlanDialog({
   /** Aus der Auswahl angelegtes Planverzeichnis – entfällt wieder, wenn der Plan es nicht nutzt. */
   const [neuesVerzeichnis, setNeuesVerzeichnis] = useState<ID | null>(null);
 
-  /** Schließt den Dialog; ein angelegtes, aber nicht genutztes Verzeichnis wird verworfen. */
+  /** Schließt den Dialog ohne Rückfrage; ein angelegtes, aber nicht genutztes Verzeichnis wird verworfen. */
   const schliessen = (genutzt?: ID | null) => {
     if (neuesVerzeichnis && neuesVerzeichnis !== genutzt) deleteDocument(neuesVerzeichnis);
+    verwerfen.loslassen();
     onClose();
   };
 
@@ -1348,23 +1359,28 @@ export function PlanDialog({
     toast('Planverzeichnis angelegt – sein Planlauf startet mit dem Speichern.');
   };
 
-  /** Bearbeitbare Kopie der Vorlagenschritte. */
-  const kopie = (id: string): ProcessTemplateStep[] => vorlagenSchritte(vorlagen.find((v) => v.id === id), newId);
-
-  // Vorgewählt ist der zuletzt im Projekt verwendete Workflow (workflowAuswahl.ts)
-  const [templateId, setTemplateId] = useState(() => zuletztVerwendeterWorkflow(data, project.id, vorlagen)?.id ?? '');
-  const [steps, setSteps] = useState<ProcessTemplateStep[]>(() => kopie(templateId));
-  /** Die Schritte wurden über „Individueller Workflow“ für diesen Planlauf angepasst. */
-  const [angepasst, setAngepasst] = useState(false);
+  // Vorgewählt ist der zuletzt im Projekt verwendete Workflow (workflowAuswahl.ts); Schritte, die über
+  // „Individueller Workflow“ für diesen Planlauf angepasst sind, bleiben je Workflow gemerkt
+  const wahl = useWorkflowWahl(vorlagen, zuletztVerwendeterWorkflow(data, project.id, vorlagen)?.id ?? '');
+  const { templateId, steps } = wahl;
   const [start, setStart] = useState(today());
-  /** Workflow und Start beim Öffnen – was davon abweicht, ist eine Änderung (`laufOeffnen`). */
-  const [vorbelegt] = useState({ templateId, start });
+  /** Angaben, Workflow und Start beim Öffnen bzw. nach „Weiteren Eintrag anlegen“ – was davon abweicht, ist eine Änderung. */
+  const [vorbelegt, setVorbelegt] = useState({ form, templateId, start });
 
-  const vorlageWechseln = (id: string) => {
-    setTemplateId(id);
-    setSteps(kopie(id));
-    setAngepasst(false);
-  };
+  const andereAngaben = geaenderteFelder(form, doc ? formAus(doc) : vorbelegt.form);
+  const geaendert =
+    // Beim Anlegen zählt, was getippt ist – eine bloße Wahl ist mit einem Klick wiederholt
+    (doc
+      ? Object.keys(andereAngaben).length > 0 || templateId !== vorbelegt.templateId
+      : GETIPPTE_FELDER.some((feld) => feld in andereAngaben)) ||
+    start !== vorbelegt.start ||
+    wahl.ungenutzteAnpassung ||
+    neuesVerzeichnis !== null;
+  const verwerfen = useVerwerfenFrage({
+    geaendert,
+    text: doc ? 'Die Änderungen an diesem Eintrag gehen verloren.' : 'Die Angaben zu diesem Eintrag gehen verloren.',
+    onClose: () => schliessen(),
+  });
 
   /**
    * Besetzung einer Rolle: Bei Rollen mit Gewerkbezug zählt die Zuordnung für
@@ -1611,7 +1627,7 @@ export function PlanDialog({
             : 'Stammdaten und Workflow – der Planlauf startet mit dem Eintrag'
         }
         wide={braucheLauf}
-        onClose={() => schliessen()}
+        onClose={verwerfen.schliessen}
         klickDanebenSchliesst={false}
         footer={
           <>
@@ -1626,7 +1642,7 @@ export function PlanDialog({
               </label>
             )}
             <span className="spacer" />
-            <button type="button" className="btn" onClick={() => schliessen()}>
+            <button type="button" className="btn" onClick={verwerfen.schliessen}>
               Abbrechen
             </button>
             <button type="button" className="btn btn-primary" onClick={() => speichern()}>
@@ -1822,7 +1838,7 @@ export function PlanDialog({
               ) : null}
               <div className="form-grid">
                 <Field label="Workflow" full hint={vorlagen.find((t) => t.id === templateId)?.beschreibung}>
-                  <Select value={templateId} onChange={vorlageWechseln} options={workflowOptionen(vorlagen)} />
+                  <Select value={templateId} onChange={wahl.wechseln} options={workflowOptionen(vorlagen)} />
                 </Field>
                 <Field label="Start des Planlaufs">
                   <TextInput value={start} onChange={setStart} type="date" />
@@ -1832,13 +1848,10 @@ export function PlanDialog({
               <LaufSchritte
                 vorlage={vorlagen.find((t) => t.id === templateId)}
                 steps={steps}
-                angepasst={angepasst}
+                angepasst={wahl.angepasst}
                 rollen={funktionenFuerGewerk(rollen, laufZiel.gewerk)}
-                onUebernehmen={(neu) => {
-                  setSteps(neu);
-                  setAngepasst(true);
-                }}
-                onZuruecksetzen={() => vorlageWechseln(templateId)}
+                onUebernehmen={wahl.anpassen}
+                onZuruecksetzen={wahl.zuruecksetzen}
               />
             </>
           ) : verzeichnisEinzeln ? (
@@ -1855,7 +1868,7 @@ export function PlanDialog({
               runs={data.runs}
               doc={doc}
               offenerLauf={offenerLauf}
-              oeffneLauf={(runId) => laufOeffnen(runId)}
+              oeffneLauf={laufOeffnen}
             />
           ) : null}
         </div>
@@ -1954,17 +1967,6 @@ export function PlanDialog({
         />
       ) : null}
 
-      {verlassenFuer ? (
-        <ConfirmDialog
-          titel="Änderungen verwerfen?"
-          text="Die Änderungen an diesem Eintrag gehen verloren."
-          bestaetigenLabel="Verwerfen"
-          abbrechenLabel="Weiter bearbeiten"
-          onConfirm={() => laufOeffnen(verlassenFuer, true)}
-          onClose={() => setVerlassenFuer(null)}
-        />
-      ) : null}
-
       {loeschen && doc ? (
         <EintraegeLoeschenDialog
           ids={[doc.id]}
@@ -1991,6 +1993,9 @@ export function PlanDialog({
           }}
         />
       ) : null}
+
+      {/* Zuletzt – die Rückfrage liegt auch über den Dialogen, die der Eintragsdialog geöffnet hat */}
+      {verwerfen.frage}
     </>
   );
 }

@@ -12,6 +12,10 @@
  * und Fuß jeder Seite), ohne eine Ausgabe oder Änderungen festzuhalten – etwa
  * zur Abstimmung.
  *
+ * Angepasste Texte und Haken gehen nicht still verloren: Schließen und der
+ * Sprung aus der Prüfliste fragen nach (useVerwerfenFrage), und nach einem
+ * Vorabzug bleibt der Dialog dann offen – die Ausgabe folgt ja noch.
+ *
  * Oben steht dieselbe Liste „Vor der Ausgabe prüfen“ wie im Reiter
  * (`PruefListe`); eine Zeile schließt den Dialog und springt zur Stelle.
  * Ausgeben bleibt trotzdem möglich.
@@ -32,6 +36,7 @@ import { bildAlsDatenUrl, druckeHtml } from '../../../../../shared/print';
 import { formatDate, today } from '../../../../../shared/dates';
 import { useToast } from '../../../../../shared/toast';
 import { Modal } from '../../../../../shared/ui';
+import { useAusgangsstand, useVerwerfenFrage } from '../../../components/Verwerfen';
 import { SatzFeld } from './bausteine';
 import { PruefListe } from './Pruefliste';
 
@@ -72,6 +77,8 @@ export function AusgabeDialog({
     [],
   );
   const [eintraege, setEintraege] = useState(vorschlag.map((x) => ({ ...x, an: true })));
+  const { geaendert } = useAusgangsstand(eintraege);
+  const verwerfen = useVerwerfenFrage({ geaendert, text: 'Die angepassten Einträge für den Änderungsindex gehen verloren.', onClose });
   const sofort = !erst && ph.stand !== null && vorschlag.length === 0;
   const erledigt = useRef(false);
 
@@ -114,10 +121,12 @@ export function AusgabeDialog({
     <PruefListe
       punkte={punkte}
       klasse="phe-pruef-dialog"
-      onSpringen={(ziel) => {
-        onClose();
-        onSpringen(ziel);
-      }}
+      onSpringen={(ziel) =>
+        verwerfen.verwerfen(() => {
+          onClose();
+          onSpringen(ziel);
+        })
+      }
     />
   );
 
@@ -125,14 +134,14 @@ export function AusgabeDialog({
     <Modal
       titel={erst ? 'Pflichtenheft ausgeben' : 'Änderungen vermerken'}
       sub={erst ? 'Erste Ausgabe' : `Seit der Ausgabe vom ${formatDate(letzte.datum)}`}
-      onClose={onClose}
+      onClose={verwerfen.schliessen}
       // „Änderungen vermerken“: Ein Klick daneben verwirft Auswahl und angepasste Texte nicht; die
       // erste Ausgabe ist eine Rückfrage ohne Eingabe
       klickDanebenSchliesst={erst}
       wide={!erst}
       footer={
         <>
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" onClick={verwerfen.schliessen}>
             Abbrechen
           </button>
           <button
@@ -141,7 +150,7 @@ export function AusgabeDialog({
             onClick={() => {
               void drucken(data, project, ph, true);
               toast('Vorabzug – nichts vermerkt.');
-              onClose();
+              if (!geaendert) onClose();
             }}
             title="Druckt den aktuellen Stand als Vorabzug (so gekennzeichnet), ohne eine Ausgabe oder Änderungen zu vermerken – etwa zur Abstimmung"
           >
@@ -204,6 +213,7 @@ export function AusgabeDialog({
           </div>
         </div>
       )}
+      {verwerfen.frage}
     </Modal>
   );
 }
