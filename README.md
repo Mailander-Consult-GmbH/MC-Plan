@@ -2161,11 +2161,14 @@ eines Projekts ausgeben. Die Auswahl der Einträge ist wie die Planlaufliste geg
 Planpaket, *Ohne Planpaket* und *Abgebrochen* mit eigenem Haken. Gewählt wird je Planlauf, sodass
 ein abgebrochener Vorgänger und der laufende Lauf eines Eintrags getrennt bleiben; ein Verzeichnis
 wählt die Pläne unter sich mit, ein mitlaufender Plan sein Verzeichnis. Ist im Reiter *Planläufe*
-ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Vier Umfänge (Segmente *Kurzfassung*,
+ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Darüber steht, wie viele Einträge der
+gewählte Umfang ausgibt („Einträge (2 von 27)“; die Terminmatrix zählt ohne abgebrochene
+Planläufe). Vier Umfänge (Segmente *Kurzfassung*,
 *Langfassung* – unter 640 px Breite „Kurz“ und „Lang“ –, *Chronik* und *Terminmatrix*):
 
 * **Kurzfassung** – als PDF die Angaben der Planlaufliste: Aktueller Stand, Nächster
-  Schritt (bei parallelen Zweigen alle anstehenden), Zuständig, Fortschritt und Status, dazu das
+  Schritt (bei parallelen Zweigen alle anstehenden, jeder auf gleicher Höhe mit seinen
+  Zuständigen), Zuständig, Fortschritt und Status, dazu das
   Soll-Datum des nächsten Schritts („Soll 14.01.2027 · in 8 Arbeitstagen“); in Excel
   nach Planpaket, Plancode, Stand und Frist mit denselben Angaben zu Zuständig, Fortschritt und
   Status (siehe unten). Die Bemerkung des Eintrags führt die Kurzfassung nicht. Auf Wunsch –
@@ -2240,8 +2243,13 @@ Programmbibliothek erzeugt) und als **PDF** über den Druckdialog des Browsers (
 als Dateinamen schlägt er den der Excel-Datei vor („Planlauf-Kurzfassung-<Projekt>-<Datum>“,
 „Planlauf-Langfassung-…“, „Planlauf-Chronik-…“). Das PDF der Kurzfassung sieht aus wie die
 Planlaufliste im Programm – ohne Schaltflächen für E-Mail, Erledigt oder Auf-/Zuklappen. Jede Seite
-der PDFs trägt unten rechts ihre Nummer („Seite 2 von 11“). Sind nur einzelne Einträge gewählt,
-gehören Zahl, Fortschritt und Status eines Planpakets im Export zu diesen, nicht zum ganzen Paket.
+der PDFs trägt unten rechts ihre Nummer („Seite 2 von 11“).
+
+Sind **nur einzelne Einträge gewählt**, sagt es der Kopf: „Auswahl: 2 von 27 Einträgen“ – im PDF der
+Kurz- und Langfassung hinter der Zahl der Planläufe, in den Excel-Blättern *Kurzfassung*,
+*Langfassung* und *Terminmatrix* in A2 hinter dem Stand, gezählt wie im Dialog. Ohne Auswahl steht
+dort nichts; die Chronik nennt ihre Filter selbst. Zahl, Fortschritt und Status eines Planpakets
+gehören im Export dann zu den gewählten Einträgen, nicht zum ganzen Paket.
 
 Alle **Excel-Blätter** des Exports – auch Chronik und Terminmatrix – haben Filterpfeile in der
 Kopfzeile; sie bleibt beim Scrollen stehen und wiederholt sich auf jeder Druckseite. Gedruckt wird
