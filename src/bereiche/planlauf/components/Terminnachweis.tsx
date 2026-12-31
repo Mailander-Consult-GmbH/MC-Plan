@@ -35,6 +35,7 @@ import {
   AUSFUEHRUNGS_ART_LABEL,
   KALENDER_LAUF_TEXT,
   KALENDER_ZAEHLUNG_TEXT,
+  kalenderVorBasisAbzug,
   kalenderVorBasisText,
   personMitFirma,
   POSTEN_ART_LABEL,
@@ -128,11 +129,12 @@ interface KalenderAngabe {
  * * „Kalender geändert“: freie Tage, die sich seit dem Basisplan geändert
  *   haben, mit den Zeilen des Änderungsprotokolls;
  * * der Teil von vor seiner Festlegung (`kalenderVorBasis`, nach „Basis neu
- *   festlegen …“): Der Basisplan plant erledigte Schritte mit den heutigen
- *   freien Tagen, ihr Soll kennt nur die von damals – weniger Tage heißen
- *   „Zeitgewinn“. Jene Zeilen stehen hier nur, wenn seither geänderte freie
- *   Tage einen Teil davon aufheben (`kalenderVerrechnet`), mit der Rechnung.
- * Zusammen ergeben sie `kalenderLauf`.
+ *   festlegen …“): Das Soll damals abgeschlossener Schritte kennt nur die
+ *   freien Tage von damals – läge es mit den heutigen später, heißt die Zeile
+ *   „Zeitgewinn“.
+ * Zusammen ergeben sie `kalenderLauf`. Gehen die beiden Teile auseinander,
+ * steht nur der größere da, abzüglich des anderen (`kalenderVerrechnet`) – die
+ * Rechnung ist dann die erste Zeile darunter, vor denen des Protokolls.
  */
 function kalenderAngaben(
   nw: Pick<Terminnachweis, 'kalenderLauf' | 'kalenderVorBasis' | 'kalenderVerrechnet'>,
@@ -144,15 +146,25 @@ function kalenderAngaben(
   };
   const vor = nw.kalenderVorBasis;
   const seit = nw.kalenderLauf - vor;
+  const ab = nw.kalenderVerrechnet;
   const geaendert = kalenderZeilen(run);
-  const ab = Math.abs(nw.kalenderVerrechnet);
-  const verrechnet =
-    ab && geaendert.length > 0
-      ? [`${Math.abs(vor) + ab} ${AT} abzüglich ${ab} ${AT} aus freien Tagen, die sich seit dem Basisplan geändert haben`, ...geaendert]
-      : [];
+  const abgebrochen = run.status === 'abgebrochen';
+  // Mehr Tage seit dem Basisplan bleiben im abgebrochenen Lauf auch in der Rechnung eine Höchstzahl
+  const zahl = (tage: number, hoechstens: boolean) => `${abgebrochen && hoechstens ? 'höchstens ' : ''}${tage} ${AT}`;
   return [
-    ...angabe(POSTEN_ART_LABEL.kalender, KALENDER_LAUF_TEXT, seit, seit > 0 && run.status === 'abgebrochen', geaendert),
-    ...angabe(vor < 0 ? POSTEN_ART_LABEL.zeitgewinn : POSTEN_ART_LABEL.kalender, kalenderVorBasisText(vor), vor, false, verrechnet),
+    ...angabe(POSTEN_ART_LABEL.kalender, KALENDER_LAUF_TEXT, seit, abgebrochen && seit > 0, [
+      ...(ab ? [`${zahl(Math.abs(seit) + ab, seit > 0)} abzüglich ${ab} ${AT}, ${kalenderVorBasisAbzug(seit < 0 ? ab : -ab)}`] : []),
+      ...geaendert,
+    ]),
+    ...angabe(
+      vor < 0 ? POSTEN_ART_LABEL.zeitgewinn : POSTEN_ART_LABEL.kalender,
+      kalenderVorBasisText(vor),
+      vor,
+      false,
+      ab
+        ? [`${Math.abs(vor) + ab} ${AT} abzüglich ${zahl(ab, vor < 0)} aus freien Tagen, die sich seit dem Basisplan geändert haben`, ...geaendert]
+        : [],
+    ),
   ];
 }
 
@@ -745,9 +757,9 @@ function BasisDialog({ run, nw, onClose }: { run: PlanRun; nw: Terminnachweis; o
           Beginn am Eingang Soll des Eintrags (ohne Eingang Soll am Start des Planlaufs), mit den heutigen Schritten,
           Fristen und freien Tagen. Geänderte Fristen, zusätzliche Schritte, ein verschobenes Eingang Soll und geänderte
           freie Tage zählen danach nicht mehr als Verzug. Überschrittene Fristen, Nacharbeit und Soll von Hand bleiben
-          im Terminnachweis. Erledigte Schritte behalten ihr Soll: Plant die neue Basis wegen geänderter freier Tage mehr
-          Zeit für sie, steht das als Zeitgewinn im Nachweis; weniger Zeit zählt zum Auftraggeber. Der Vorgang wird mit
-          Grund protokolliert.
+          im Terminnachweis. Erledigte Schritte behalten ihr Soll: Läge es mit den heutigen freien Tagen insgesamt später,
+          steht der Unterschied als Zeitgewinn im Nachweis; läge es früher, zählt er zum Auftraggeber – in parallelen
+          Blöcken steckt er im Verzug des Blocks. Der Vorgang wird mit Grund protokolliert.
         </Callout>
         {unveraendert ? (
           <p className="small" style={{ margin: 0 }}>

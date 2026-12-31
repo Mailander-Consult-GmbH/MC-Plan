@@ -181,9 +181,23 @@ const ZUSATZ_SCHRITT_TEXT = 'Zusätzlicher Schritt (nicht im Basisplan)';
 /** Text der Zeile „Kalender geändert“ für den Lauf als Ganzes (`Terminnachweis.kalenderLauf`). */
 export const KALENDER_LAUF_TEXT = 'Freie Tage des Projekts seit dem Basisplan geändert';
 
+/**
+ * Wie die Schritte, die bei der Festlegung des Basisplans schon abgeschlossen
+ * waren, in den Texten heißen – ohne Artikel, denn es müssen nicht alle sein.
+ * Verglichen wird ihr festgehaltenes Soll mit dem, das sich mit den heutigen
+ * freien Tagen ergäbe (`kalenderVerschoben`), nicht mit dem Termin im Basisplan.
+ */
+const VOR_BASIS_SCHRITTE = 'von Schritten, die schon vor Festlegung des Basisplans abgeschlossen waren,';
+/** Weniger Tage (negativ) heißt: Ihr Soll ist früher festgehalten, mit den heutigen freien Tagen läge es später. */
+const laegeText = (tage: number) => `insgesamt ${tage < 0 ? 'später' : 'früher'}`;
+
 /** Text des Teils davon, der von vor der Festlegung des Basisplans stammt (`Terminnachweis.kalenderVorBasis`). */
 export const kalenderVorBasisText = (tage: number) =>
-  `Das Soll erledigter Schritte liegt ${tage < 0 ? 'früher' : 'später'}, als der danach festgelegte Basisplan mit den heutigen freien Tagen vorsieht`;
+  `Mit den heutigen freien Tagen läge das Soll ${VOR_BASIS_SCHRITTE} ${laegeText(tage)}`;
+
+/** Derselbe Teil, mit `KALENDER_LAUF_TEXT` verrechnet: „… AT abzüglich … AT, um die …“ (`Terminnachweis.kalenderVerrechnet`). */
+export const kalenderVorBasisAbzug = (tage: number) =>
+  `um ${Math.abs(tage) === 1 ? 'den' : 'die'} das Soll ${VOR_BASIS_SCHRITTE} mit den heutigen freien Tagen ${laegeText(tage)} läge`;
 
 /**
  * Letzte Zeile unter den geänderten freien Tagen: Nicht jeder zählt – ein Tag
@@ -195,16 +209,17 @@ export const KALENDER_ZAEHLUNG_TEXT =
 
 /**
  * Hinweis am Nachweis eines Laufs, der den Stand eines anderen übernahm (Plan
- * aus dem Verzeichnislauf herausgelöst, wieder gebündelt …): Der Verzug bis
- * dahin steht auch in dessen Nachweis und in denen der übrigen Pläne, die ihn
+ * aus dem Verzeichnislauf herausgelöst, wieder gebündelt …): Verzug von davor
+ * steht auch in dessen Nachweis und in denen der übrigen Pläne, die ihn
  * übernahmen („kann“: Mit einem gelöschten Verzeichnis ist sein Lauf fort).
+ * Ob es solchen Verzug gibt, lässt der Satz offen.
  * Leer ohne Übernahme und solange nichts gezählt ist. „Workflow ändern …“ mit
  * erledigten Schritten vermerkt keine Übernahme.
  */
 export function uebernahmeHinweis(run: Pick<PlanRun, 'protokoll'>, nw: Pick<Terminnachweis, 'posten' | 'kalenderLauf'>): string {
   const vermerk = uebernahmeVermerk(run);
   if (!vermerk || (!nw.kalenderLauf && !nw.posten.some((p) => p.gezaehlt > 0))) return '';
-  return `${vermerk.text} (${formatDate(toISO(new Date(vermerk.zeitpunkt)))}). Der Verzug bis dahin stammt von dort und kann auch in anderen Nachweisen stehen – nicht zusammenzählen.`;
+  return `${vermerk.text} (${formatDate(toISO(new Date(vermerk.zeitpunkt)))}). Verzug, der bis dahin entstand, stammt von dort und kann auch in anderen Nachweisen stehen – nicht zusammenzählen.`;
 }
 
 /**
@@ -294,17 +309,19 @@ export interface Terminnachweis {
    */
   kalenderLauf: number;
   /**
-   * Teil von `kalenderLauf` (gleiches Vorzeichen, höchstens dessen Betrag), der
-   * nicht daher kommt, dass sich freie Tage seit dem Basisplan geändert haben:
-   * Ausführungen, die bei seiner Festlegung schon abgeschlossen waren, behalten
-   * ihr Soll mit den freien Tagen von damals – der danach festgelegte Basisplan
-   * („Basis neu festlegen …“) plant sie mit denen, die er kannte.
+   * Teil von `kalenderLauf` (gleiches Vorzeichen, höchstens dessen Betrag) aus
+   * Ausführungen, die bei der Festlegung des Basisplans („Basis neu festlegen
+   * …“) schon abgeschlossen waren: Sie behalten ihr Soll mit den freien Tagen
+   * von damals. Verglichen ist es mit Eingang + Frist bei den heutigen freien
+   * Tagen, nicht mit dem Termin, den der Basisplan für sie vorsieht. Negativ:
+   * Mit den heutigen läge es später.
    */
   kalenderVorBasis: number;
   /**
-   * Tage gleichen Vorzeichens, um die dieser Teil größer wäre, hätten seit dem
-   * Basisplan geänderte freie Tage ihn nicht zum Teil aufgehoben – in
-   * `kalenderLauf` schon verrechnet, sonst 0.
+   * Tage, die sich in `kalenderLauf` aufheben, weil jener Teil und die seit dem
+   * Basisplan geänderten freien Tage in entgegengesetzte Richtungen gehen –
+   * |kalenderLauf| und sie ergeben zusammen den größeren der beiden. Ohne
+   * Verrechnung 0.
    */
   kalenderVerrechnet: number;
   /** Gesamtverzug − (Σ Seiten + Seite fehlt − Zeitgewinn); soll 0 sein. */
@@ -1337,14 +1354,15 @@ export function terminnachweis(
   let kalenderBasis = 0;
   if (basis?.planEnde && !(abgebrochen && !abbruchTag)) {
     // Derselbe Beginn wie beim Festlegen: am Eingang Soll des Basisplans, sonst am Anker
+    const eingangSollBasis = eingangSollDesBasisplans(basis, run);
     const nachgerechnet = (eingefuegteMitFrist0?: boolean) =>
-      basisplanEnde(basis, run, eingangSollDesBasisplans(basis, run), rahmen.feiertage, eingefuegteMitFrist0);
+      basisplanEnde(basis, run, eingangSollBasis, rahmen.feiertage, eingefuegteMitFrist0);
     const heutigeFreieTage = nachgerechnet();
     if (heutigeFreieTage) kalenderBasis = t(basis.planEnde, heutigeFreieTage);
     // Frühere Fassungen verlegten einen Basisplan (basisVerlegen) samt den schon eingefügten Schritten mit Frist 0 – nach
     // einem arbeitsfreien Eingang Soll endet er seither einen Tag zu spät. Das ist kein geänderter freier Tag: Trifft jene
-    // Rechnung sein Ende genau, bleibt der Unterschied „Nicht erklärt“ wie bisher
-    if (kalenderBasis !== 0 && nachgerechnet(true) === basis.planEnde) kalenderBasis = 0;
+    // Rechnung sein Ende genau, bleibt der Unterschied „Nicht erklärt“ wie bisher. Ohne Eingang Soll wurde keiner verlegt
+    if (eingangSollBasis && kalenderBasis !== 0 && nachgerechnet(true) === basis.planEnde) kalenderBasis = 0;
   }
   let kalenderLauf = kalenderBasis + kalenderAusfuehrungen;
   if (abbruchTag && basis?.arbeitstage) {
@@ -1352,14 +1370,15 @@ export function terminnachweis(
     kalenderLauf = Math.max(Math.min(kalenderBasis, neuBisAbbruch) + kalenderAusfuehrungen, Math.min(kalenderLauf, 0));
   }
 
-  // Der Teil aus Ausführungen, die schon vor der Festlegung des Basisplans abgeschlossen waren: nur in derselben Richtung
-  // und höchstens der ganze Betrag. Nennt das Protokoll geänderte freie Tage nur nach der Festlegung, kommt alles von
-  // dort (etwa nach „Workflow ändern …“: Das Soll übernommener Schritte rechnet erst der neue Lauf)
-  const kalenderVorBasis =
-    kalenderVorher * kalenderLauf > 0 && (freieTageVorBasis(run) || freieTageSeitBasis(run).length === 0)
-      ? Math.sign(kalenderLauf) * Math.min(Math.abs(kalenderLauf), Math.abs(kalenderVorher))
-      : 0;
-  const kalenderVerrechnet = kalenderVorBasis ? kalenderVorher - kalenderVorBasis : 0;
+  // Der Teil aus Ausführungen, die schon vor der Festlegung des Basisplans abgeschlossen waren. Nennt das Protokoll
+  // geänderte freie Tage nur nach der Festlegung, kommt alles von dort (etwa nach „Workflow ändern …“: Das Soll
+  // übernommener Schritte rechnet erst der neue Lauf)
+  const davor = freieTageVorBasis(run) || freieTageSeitBasis(run).length === 0 ? kalenderVorher : 0;
+  const seither = kalenderLauf - davor;
+  // Als eigene Zeile nur in der Richtung des ganzen Betrags und höchstens so groß; gehen die beiden Teile
+  // auseinander, hebt der kleinere den größeren zum Teil auf
+  const kalenderVorBasis = davor * kalenderLauf > 0 ? Math.sign(davor) * Math.min(Math.abs(kalenderLauf), Math.abs(davor)) : 0;
+  const kalenderVerrechnet = kalenderLauf !== 0 && davor * seither < 0 ? Math.min(Math.abs(davor), Math.abs(seither)) : 0;
 
   const summen: Record<Seite, number> = { planer: 0, pruefer: 0, auftraggeber: 0, plm: 0 };
   let seiteFehlt = 0;
