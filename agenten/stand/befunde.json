@@ -5657,7 +5657,7 @@
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import der Funktionen: Personen mit derselben Sammel-E-Mail werden still zu einer Person, und ohne E-Mail wird die Firma einer gleichnamigen Person überschrieben",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "fehler",
@@ -5691,6 +5691,14 @@
         "was": "umsetzen",
         "grund": "Personen gehen beim Import still verloren; bestätigt und schwerer als gemeldet.",
         "am": "2026-12-31T00:15:42.155Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0088",
+        "iteration": 5,
+        "begonnenAm": "2026-12-31T04:06:15.555Z",
+        "nachbesserungen": 0,
+        "zusammen": []
       }
     },
     {
