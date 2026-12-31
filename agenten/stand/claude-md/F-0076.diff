@@ -1,0 +1,51 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index c90b326..7a1c830 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -932,7 +932,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     Text sind Platzhalter `{{kapitel.<schluessel>}}` (`KAPITEL_PRAEFIX`, `kapitelVerweise`) –
+     `platzhalterWerte` setzt die aktuelle Nummer ein, ein Verweis auf ein entferntes Kapitel druckt
+     „?“ (`KAPITEL_ENTFALLEN`); vor dem Entfernen fragt die Ansicht `verweiseAuf` und, ob dabei etwas
+-    verloren geht, das „Aus der Vorlage einfügen …“ nicht zurückbringt, `weichtVonVorlageAb`. Alle Texte mit
++    verloren geht, das „Aus der Vorlage einfügen …“ nicht zurückbringt, `weichtVonVorlageAb` (bei einem
++    eigenen Abschnitt der Text und die Auswahl der Funktionen, `entfernenText`). Alle Texte mit
+     Platzhaltern liefert allein `textStellen` (Verweise, Prüfliste) – ein neues Textfeld mit
+     Platzhaltern gehört dorthin. „Aus der Vorlage einfügen …“ (`fehlendeVorlageAbschnitte`,
+     `ausVorlageEinfuegen`) und „Text der Vorlage wiederherstellen“ (`vorlageText`) gehen allein über
+@@ -947,7 +948,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     `Pruefliste.tsx`, Sprungziele `PruefZiel` – für die Kontaktdaten der eigenen Person
+     `angemeldet`, der Dialog „Angemeldet als“; zuerst die Verweise auf entfallene Kapitel, dann
+     Platzhalter, die gedruckt stehen bleiben (`stehenGebliebenePlatzhalter`: unbekannte in den
+-    Texten und alle in den Titeln der Kapitel und Anlagen und im Hinweis der Plancodierung – dort
++    Texten und alle in den Titeln der Kapitel und Anlagen, den Unterschriften, den gedruckten
++    Bezeichnungen der Gewerke und Zeilen, den Kategorien und dem Hinweis der Plancodierung – dort
+     setzt der Druck nichts ein), und Kapitel ohne Titel oder Text (`NEUES_KAPITEL` zählt als ohne Titel);
+     besetzte Funktionen ohne Abschnitt
+     `besetztOhneAbschnitt` – ohne die Funktion Planlaufmanagement und ohne Personen im Abschnitt
+@@ -959,7 +961,12 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     der Kapitel noch im Text die der Anlagen (`ANLAGEN_OHNE_NUMMER`) und der Kapitelverweise; die
+     Reihenfolge zählt über Stelle bzw. Rang, `PflichtenheftStandEintrag.rang`, als „… verschoben“;
+     Stände früherer Fassungen vergleicht `offeneAenderungen` mit den damaligen Nummern,
+-    `FruehereRechnung` –, `aenderungenErmitteln`, Store `pflichtenheftAusgeben` –
++    `FruehereRechnung` –, `aenderungenErmitteln`; zu den Ansprechpartnern `ansprechpartnerAenderungen`:
++    Abschnitt, Bezeichnung und die heutigen Personen mit Firma („… eingetragen“, „…: Angaben
++    aktualisiert – …“, „…: entfallen“), verglichen je Bezeichnung statt je Zeile – der Stand hält nur
++    Bezeichnung und Prüfsumme, wer vorher dort stand, weiß er nicht (im Abschnitt Planlaufmanagement
++    ist die Bezeichnung der Name); Einträge, die nur „Text geändert“ nennen, tragen `textGeaendert`, und der Dialog bittet darunter um einen Satz; die Felder der
++    Einträge sind `SatzFeld` in `bausteine.tsx` und wachsen mit dem Satz –, Store `pflichtenheftAusgeben` –
+     „Zuletzt geändert“ und Änderungsindex entstehen allein daraus, nicht von Hand; nach der ersten
+     Ausgabe braucht jede neue mindestens einen Eintrag im Änderungsindex – ohne Änderung druckt KaPlan
+     die bisherige Ausgabe und vermerkt nichts, mit Änderungen, aber ohne gewählten Eintrag ist der
+@@ -976,7 +983,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     `data:`-Adresse aus `bildAlsDatenUrl` im Seitenrand `@top-right` – `logoImSeitenrand` mit
+     `DRUCK_LOGO` aus `src/shared/print.ts`, ebenso im Terminnachweis als PDF; nur so lässt sich ein Bild
+     dort in der Größe festlegen, und es ist beim Druck schon geladen; die Querformatseiten haben
+-    dafür oben 17 mm Rand; Dateiname `pflichtenheftDateiname`, gesetzt über `druckeHtml` mit
++    dafür oben 17 mm Rand; Inhalts- und Anlagenverzeichnis sind Verknüpfungen auf `kap-<Nummer>` und
++    `anl-<Nummer>`, in der PDF Sprungmarken – Seitenzahlen nennen sie nicht; in der Vorschau
++    rollt `sprungmarkenInVorschau` zur Stelle, weil `#…` dort die Adresse von KaPlan meinte;
++    Tabellenköpfe stehen in `thead` und nie allein am Seitenende; Dateiname `pflichtenheftDateiname`
++    („…_Ausgabe_<Nummer>“, Vorabzug „…_Vorabzug“), gesetzt über `druckeHtml` mit
+     `titelAlsDateiname` – Chrome und Edge nehmen den Titel des Fensters, nicht den des
+     Druckrahmens; Text im Seitenrand braucht eine eigene Schrift, `DRUCK_SCHRIFT`). Welche Stammdaten gelten, sagt
+     `GESCHAEFTSBEREICHE` (`domain/types.ts`) – ein neuer Geschäftsbereich braucht dort einen

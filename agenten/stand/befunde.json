@@ -4691,7 +4691,7 @@
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Chronik: Was erst nach dem Monatsbericht mit einem Tag des Vormonats erfasst wird, steht in keinem verschickten Bericht",
       "ansicht": "Projekt · Planläufe · Export · Chronik",
       "art": "funktion",
@@ -4729,6 +4729,14 @@
         "was": "umsetzen",
         "grund": "Runde 6 (Umsetzungsrunde): das Export-Paket ist übernommen, der Weg ist frei.",
         "am": "2026-12-31T07:28:06.168Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0071",
+        "iteration": 6,
+        "begonnenAm": "2026-12-31T12:16:04.369Z",
+        "nachbesserungen": 0,
+        "zusammen": []
       }
     },
     {
@@ -4991,7 +4999,7 @@
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Änderungsindex sagt nicht, was sich geändert hat: „EEA 50 Hz aktualisiert“, „Text geändert“",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Dialog „Änderungen vermerken“, Anlage „Änderungsindex“ der PDF",
       "art": "verstaendlichkeit",
@@ -5038,15 +5046,69 @@
         "nachbesserungen": 0,
         "zusammen": [
           "F-0077"
-        ]
-      }
+        ],
+        "zusammenfassung": "F-0076: Vorschläge zu Ansprechpartnern nennen Abschnitt, Gewerk bzw. Funktion und die heutigen Personen mit Firma („… eingetragen“, „…: Angaben aktualisiert – …“, „…: entfallen“); unter Einträgen, die nur „Text geändert“ sagen, steht der Hinweis, das Geänderte kurz zu nennen; der Dateiname trägt „_Ausgabe_<n>“, der Vorabzug weiter „_Vorabzug“. F-0077: Köpfe der Ansprechpartner-Tabellen und des Änderungsindex wiederholen sich und stehen nie allein am Seitenende, Inhalts- und Anlagenverzeichnis sind Sprungmarken, das Inhaltsverzeichnis nennt die Anlagen; keine Seitenzahlen. N-135, N-136 und N-138 sind mit gelöst.",
+        "commits": [
+          "5fe736c8a17a9fc93768614a70ba9d3f1331c685",
+          "7c0ef9c4735c25f09c9b4a9f82d8bf47a032acef",
+          "0b28ba8b9378667c40f43eb554084b9b4d301fee"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/pflichtenheft.ts",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/AusgabeDialog.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/Pflichtenheft.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/Pruefliste.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/bausteine.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/pflichtenheft.css",
+          "src/shared/bausteinEditor.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/006/claude-md-F-0076.diff (Vorschlag, nach den 26 vorhandenen anwendbar)"
+        ],
+        "offen": [
+          "Ein gelöschter Abschnitt schlägt neben „Kapitel „…“ entfallen“ auch jede seiner Zeilen als „…: entfallen“ vor – wie bisher, nur mit dem Abschnitt davor.",
+          "Die Spaltenbreiten des Änderungsindex sind unverändert; die längeren Sätze brauchen dort vier bis fünf Zeilen.",
+          "Vorhandener Fehler im Bausteineditor, nicht behoben: Pos1 in einer Zeile, die mit einem Baustein beginnt, danach tippen – der Text geht verloren; Pos1 und Rücktaste löscht den Baustein statt des Zeilenumbruchs.",
+          "Klicks in den Verzeichnissen der Vorschau hätten KaPlan in den Rahmen geladen; dagegen kam sprungmarkenInVorschau hinzu (nicht im Umsetzungshinweis genannt), ebenso SatzFeld, weil die längeren Sätze im einzeiligen Feld abgeschnitten waren."
+        ],
+        "geliefertAm": "2026-12-31T11:08:36.217Z",
+        "zusammengefuehrt": "25f705a",
+        "claudeMd": "agenten/stand/claude-md/F-0076.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.6,
+        "urteil": "uebernehmen",
+        "begruendung": "Der Änderungsindex sagt dem Empfänger eines Pflichtenhefts jetzt, was sich geändert hat: Abschnitt, Gewerk und die heutige Person mit Firma statt nur „Ansprechpartner geändert“. In der PDF führt ein Klick im Inhaltsverzeichnis zur Stelle, die Anlagen stehen mit Nummer darin, und Tabellenköpfe wiederholen sich auf jeder Seite. Geprüft wurden 12.000 zufällige Änderungsfolgen (kein falscher, fehlender oder doppelter Satz), 24 PDFs im Vergleich mit der bisherigen Fassung und vier früher ausgegebene Pflichtenhefte – sie schlagen nichts Neues vor und bleiben unverändert. Der Fehler, dass nach dem Klick auf einen Platzhalter Getipptes verschwand, ist im Pflichtenheft und in den E-Mail-Vorlagen behoben; nur wer mit Pos1 oder Ende unmittelbar an einen Platzhalter springt, tippt wie bisher manchmal ins Leere.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.5,
+          "bedienung": 1.5,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T12:15:36.443Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0076-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0076-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T12:16:04.302Z"
     },
     {
       "id": "F-0077",
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "PDF: Tabellenkopf der Ansprechpartner allein am Seitenende, Inhaltsverzeichnis ohne Seitenzahlen, Sprungmarken und Anlagen",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Druckfassung (PDF)",
       "art": "gestaltung",
@@ -5083,7 +5145,8 @@
         "grund": "Runde 6 (Umsetzungsrunde): mit F-0076, dieselbe Druckfassung.",
         "am": "2026-12-31T07:28:06.132Z"
       },
-      "mitPaket": "F-0076"
+      "mitPaket": "F-0076",
+      "abgeschlossenAm": "2026-12-31T12:16:04.302Z"
     },
     {
       "id": "F-0078",
