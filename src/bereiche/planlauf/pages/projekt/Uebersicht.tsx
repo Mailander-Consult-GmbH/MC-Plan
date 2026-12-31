@@ -4,7 +4,7 @@
  * Die Liste hat eine Mehrfachauswahl (Menge von Zeilenschlüsseln wie im
  * Export: Lauf-ID bzw. ID eines mitlaufenden Plans). Sie wird bei jedem
  * Filterwechsel auf die angezeigten Einträge beschnitten. Solange etwas gewählt
- * ist, bietet eine Aktionsleiste Sammelaktionen an; vor „Schritte erledigen …“,
+ * ist, bietet die Leiste unten im Fenster (AuswahlLeiste) Sammelaktionen an; vor „Schritte erledigen …“,
  * „Erinnern …“ und „Versandmail …“ wird die Auswahl in Planläufe aufgelöst (ohne Dubletten,
  * gewählte mitlaufende Pläne wirken auf den Lauf ihres Verzeichnisses).
  * Die Kacheln „Demnächst fällige Planläufe“ und „Überfällige Planläufe“ zählen

@@ -13,7 +13,7 @@
  * Mehrfachauswahl: Die Kästchen-Spalte wählt Einträge für die Sammelaktionen
  * (Planpaket zuweisen, neues Planpaket, Planverzeichnis zuordnen,
  * Gewerk/Planungsphase, Eingang Soll, neuer Index, Workflow ändern, Planläufe
- * abbrechen, Löschen;
+ * abbrechen, Löschen; Leiste unten im Fenster: AuswahlLeiste.tsx, Dialoge:
  * PlanlisteAktionen.tsx). Das
  * Kästchen eines Planverzeichnisses steht für das Verzeichnis samt seinen
  * Plänen („teilweise“, wenn die Auswahl davon abweicht); Planpaket, „Ohne

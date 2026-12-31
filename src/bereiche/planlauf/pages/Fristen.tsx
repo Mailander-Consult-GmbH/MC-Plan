@@ -12,7 +12,8 @@
  * Kacheln der Übersicht die Liste), Gliederung nach Dringlichkeit, Projekt oder
  * Person/Firma, Filter nach Projekt, Funktion, Person/Firma, Gewerk (in der
  * Schreibweise der Gewerkeliste, gewerkWieInListe – „lst“ eines älteren Eintrags
- * steht unter „LST“), Seite und letzter Erinnerung, dazu die Suche. Mehrfachauswahl: „Erinnern …“ öffnet
+ * steht unter „LST“), Seite und letzter Erinnerung, dazu die Suche. Mehrfachauswahl mit den
+ * Aktionen in der Leiste unten im Fenster (AuswahlLeiste): „Erinnern …“ öffnet
  * SammelErinnern mit den gewählten Schritten, je Person eine E-Mail –
  * nur, wenn alle zu einem Projekt gehören (sonst gesperrt, mit Hinweis; eine
  * E-Mail umfasst nie mehrere Projekte) und nicht alle bei der eigenen Person
