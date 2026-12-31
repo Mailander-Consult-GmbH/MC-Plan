@@ -1,0 +1,53 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -229,6 +229,14 @@
+   die Reiter eines Projekts im Planlaufmanagement (`.pl-projektreiter`) und `ArtReiter` brechen um;
+   `.badge` mit Ton (`green`, `orange`, `red`, `blue`,
+   `purple`, `gelb`); Ampelpunkt `.dot`; Stern der Projektmarkierung `Icon name="stern"` in `.stern`.
++* **Leiste der Sammelaktionen** (`AuswahlLeiste`, Planlaufmanagement; in Planliste, Planläufen und
++  Fristenliste gleich): der Fuß der Karte hinter der Tabelle – Kartengrund, obere Linie, die untere
++  Rundung der Karte –, der mit 16 px Abstand am unteren Rand des Fensters haftet (`position: sticky`;
++  darunter Seitengrund). Anhaken verschiebt so keine Zeile. Zuerst die Anzahl, dahinter „Auswahl
++  aufheben“, dann die Aktionen; ist sie höchstens 800 px breit, bleibt es bei einer Zeile, die quer
++  rollt. Den unteren Abstand des Inhalts nennt `--inhalt-unten` an `.content` (`global.css`) – was
++  dort haftet, zieht ihn ab, weil der Browser ihn beim Haften mitrechnet. Kurzmeldungen stehen über
++  der Leiste (`--auswahl-leiste-oben`), der Hinweis „Neue Fassung“ darunter.
+ * **Funktionslisten** (Einstellungen → Funktionen und die Listen in den Projekten, in
+   Planlaufmanagement und Projektsteuerung gleich): erste Ebene die Art der Funktion über
+   `ArtReiter`, unter „Alle“ `ArtGruppenZeile` (`.gruppe-zeile`), zweite Ebene `GewerkFilter` neben
+@@ -466,7 +474,9 @@
+   `fokus.ts` (`fokusInListeHalten`) hält den Tastaturfokus
+   in einer Liste mit `data-fokus-liste` (etwa an `Card` – sie reicht weitere Attribute durch),
+   wenn die Zeile mit dem Auslöser nach der Aktion verschwindet: nächstes gleichartiges Element,
+-  sonst voriges, sonst die Überschrift der Liste; solange ein Dialog offen ist, wartet er;
++  sonst voriges, sonst die Überschrift der Liste; steht der Auslöser nicht in einer Zeile, nennt
++  der dritte Parameter `ziel` das Element (`AuswahlLeiste` im Planlaufmanagement); er greift auch,
++  wenn der Auslöser stehen bleibt, danach aber gesperrt ist; solange ein Dialog offen ist, wartet er;
+   `zuAbschnitt` (ebenfalls `fokus.ts`) rollt weich zu einem Abschnitt derselben Seite und gibt
+   seiner ersten Überschrift den Fokus (Kacheln der Übersicht im Planlaufmanagement) – solange sie
+   ihn hat, trägt sie `data-sprungziel` und damit den Fokusrahmen auch nach einem Mausklick
+@@ -1306,6 +1316,15 @@
+     übergebene E-Mail. `frage` ist das letzte Element des Dialogs, damit sie über allem liegt, was
+     er geöffnet hat; bleibt der Dialog nach dem Speichern offen, setzt `festhalten` den neuen
+     Ausgangsstand. Dialoge mit wenigen Feldern haben die Rückfrage nicht,
++  * `components/AuswahlLeiste.tsx` die Leiste der Sammelaktionen der drei Listen mit
++    Mehrfachauswahl (Klassen `.pl-auswahl-…` in `components/auswahl.css`): letztes Element der `Card`
++    mit `data-fokus-liste`, die Knöpfe der Liste als `children`, ein Hinweis darunter als `hinweis`.
++    Sie steht auch ohne Auswahl im Dokument, damit Bildschirmleser die Anzahl ansagen
++    (`role="status"`). Den Fokus nach einer Aktion regelt sie für alle ihre Knöpfe – an das zuletzt
++    bediente Kästchen, sonst an das nächste im Bild –, die Listen rufen `fokusInListeHalten` dafür
++    nicht selbst auf. Verschwindet sie am Ende der Liste, hält die Karte ihre Höhe frei, bis man
++    weiterrollt. Neben jedem gesetzten Kästchen steht `AuswahlSprung` („Zu den Aktionen“, nur mit
++    Tastaturfokus zu sehen), am Anfang der Leiste „Zurück zur Liste“,
+   * `lib/router.ts` Hash-Router, `pages/` Ansichten, `components/` fachliche Bausteine. Die
+     Fristenliste `pages/Fristen.tsx` (Menüpunkt „Fristen & Erinnerungen“ unter „Übersicht“) zeigt
+     dieselben Projekte wie Übersicht und Zähler (`sichtbareProjekte`); ihr Statusfilter steht in
+@@ -1348,7 +1367,7 @@
+     nicht zur Wahl und bleibt offen (der Kopf des Laufs nennt es) –, erledigt wird wie dort über
+     `schritteAbschliessen`. Es geht wie „Erinnern …“ nur für Schritte eines Projekts, mit demselben
+     Hinweis – auf das Erledigen kann „E-Mail senden“ folgen. Wurde etwas vermerkt (`onErledigt`),
+-    hebt die Liste ihre Auswahl auf; der Fokus bleibt über `fokusInListeHalten` in der Karte.
++    hebt die Liste ihre Auswahl auf; der Fokus bleibt über `AuswahlLeiste` in der Karte.
+     „Soll vorgeben …“ setzt für die Auswahl ein Soll
+     von Hand (`SollVorgebenDialog`, Store `schritteSollVorgeben`, `sollVorgeben` in
+     `domain/bestand.ts`) oder nimmt es dort zurück – die zweite Möglichkeit „Soll von Hand

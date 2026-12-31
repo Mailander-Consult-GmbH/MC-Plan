@@ -6573,7 +6573,7 @@
       "iteration": 7,
       "tester": "fach",
       "gemeldetAm": "2026-12-31T14:14:31.764Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "In langer Liste ist die Leiste mit den Sammelaktionen nach dem Anhaken nicht zu sehen, und der zweite Haken geht ins Leere",
       "ansicht": "Projekt · Planliste – Auswahl mit Kästchen (ebenso Planläufe und Fristen & Erinnerungen)",
       "art": "bedienung",
@@ -6617,16 +6617,93 @@
         "zweig": "arbeit/F-0095",
         "iteration": 8,
         "begonnenAm": "2026-12-31T20:36:54.814Z",
-        "nachbesserungen": 0,
-        "zusammen": []
-      }
+        "nachbesserungen": 1,
+        "zusammen": [],
+        "zusammenfassung": "In Planliste, Planläufen und „Fristen & Erinnerungen“ steht die Leiste mit den Sammelaktionen jetzt unten im Fenster: Beim Anhaken rückt keine Zeile mehr weg, und Anzahl und Aktionen sind überall in der Liste zu sehen. Auf dem Telefon bleibt sie einzeilig und rollt quer, „Auswahl aufheben“ steht gleich hinter der Anzahl. Nach einer Sammelaktion bleibt der Tastaturfokus in der Liste an der Stelle, an der zuletzt gewählt wurde.",
+        "commits": [
+          "3d5e7b0",
+          "44da106",
+          "de7dd42"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/AuswahlLeiste.tsx",
+          "src/bereiche/planlauf/components/PlanlaufListe.tsx",
+          "src/bereiche/planlauf/components/auswahl.css",
+          "src/bereiche/planlauf/components/planliste.css",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/projekt/Uebersicht.tsx",
+          "src/shared/fokus.ts",
+          "src/shared/global.css"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "Kopfkommentare in Fristen.tsx, Plaene.tsx und Uebersicht.tsx",
+          "agenten/.arbeit/008/claude-md-F-0095.diff"
+        ],
+        "offen": [
+          "Wer mit der Maus eine Zeile ganz am unteren Rand anhakt, hat sie danach unter der Leiste, bis er weiterrollt – sonst müsste sich die Liste doch bewegen. Mit der Tastatur rollt sie ins Bild.",
+          "Fristenliste: Verschwindet ganz am Listenende nur der Hinweis unter den Knöpfen (Auswahl umfasst nicht mehr mehrere Projekte), wird die Leiste eine Zeile niedriger, und die Liste kann um diese Zeile nachrücken. Nicht nachgemessen.",
+          "Mit einem echten Bildschirmleser wurde nicht geprüft, nur Rollen, Namen und Tab-Folge.",
+          "Kartenform der Fristenliste: Der Sprung „Zu den Aktionen“ an „Alle angezeigten Schritte auswählen“ verdeckt dort das Kästchen, solange er den Fokus hat (schon vor der Nachbesserung so, nicht geändert)."
+        ],
+        "geliefertAm": "2026-12-31T22:06:33.855Z",
+        "zusammengefuehrt": "b9afb52",
+        "claudeMd": "agenten/stand/claude-md/F-0095.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.6,
+          "urteil": "nachbessern",
+          "begruendung": "Der Befund ist gelöst: In Planliste, Planläufen und „Fristen & Erinnerungen“ steht die Leiste mit den Sammelaktionen unten im Fenster, sobald etwas gewählt ist, und beim Anhaken mit der Maus rückt keine Zeile mehr weg (vorher 52 bis 295 Pixel) – geprüft mit 179 Einträgen in fünf Fenstergrößen, auch am Ende der Liste, mit Meldungen und dem Hinweis auf eine neue Fassung; die anderen Bereiche sehen unverändert aus. Mit der Tastatur bleibt aber eine Lücke: Wer oben „Alle auswählen“ ankreuzt und mit der Tabulatortaste weitergeht, landet auf dem neuen Sprung „Zu den Aktionen“, sieht ihn aber nicht – er liegt hinter der nächsten Spaltenüberschrift. Außerdem sind auf schmalen oder stark vergrößerten Anzeigen einzelne Knöpfe der Leiste beim Durchgehen mit der Tastatur bis zu zwei Dritteln abgeschnitten. Beides ist mit wenigen Zeilen behoben, danach kann die Änderung übernommen werden.",
+          "kriterien": {
+            "nutzen": 1.5,
+            "umsetzung": 2,
+            "bedienung": 2.8,
+            "regeltreue": 1.8
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": false,
+            "doku": true
+          },
+          "nachbesserung": "1. (nötig) „Zu den Aktionen“ am Kästchen der Überschrift ist mit Fokus unsichtbar. Schritte: Planliste (ebenso Planläufe, Fristen ab der Tabellenform) → Kästchen „Alle sichtbaren Einträge wählen“ fokussieren, Leertaste, Tab. Der Fokus steht auf dem Sprung, zu sehen ist nichts. Ursache: `.table th` ist `position: sticky; z-index: 3` (global.css, um Zeile 873), jede Überschrift ist damit ein eigener Stapel, und die folgende Überschrift liegt über dem Sprung – `z-index: 1` am Sprung hilft nur innerhalb der eigenen Zelle. Gemessen mit elementFromPoint an drei Stellen des Sprungs: 0 von 3 sichtbar in Planliste und Planläufen bei 1440 (hell, dunkel), 960, 844, 720 und 400 px, in Fristen bei 1440 px; in den Zeilen und in der Kartenform der Fristen überall 3 von 3. Abhilfe in auswahl.css bei den Regeln der Sprünge: `.table th:is(.pli-wahl, .pll-wahl):focus-within { z-index: 4; }` – mit einer eingespielten Regel dieser Art am Programm erprobt: dann überall 3 von 3 (bilder/F-0095-gutachten-kopfsprung.jpg, oben ohne, unten mit Regel). Danach die Kopfzeile auch bei stehender (gerollter) Tabelle und dunkel ansehen.\n2. (klein, im selben Zug) In der einzeiligen, quer rollenden Leiste rollt der Browser einen nur teilweise sichtbaren Knopf beim Tabben nicht ganz ins Bild: Planliste bei 400 px 5 von 11 Knöpfen angeschnitten (bis 67 %), bei 720 px (Zoom 200 %) und 844 px je 2 (bis 63 bzw. 70 %); Planläufe und Fristen bei 400 px 2 bzw. 1. Abhilfe in AuswahlLeiste.tsx an `.pl-auswahl-zeile`: bei `onFocus`, nur wenn `e.target.matches(':focus-visible')`, `e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })`. Die Einschränkung auf `:focus-visible` ist wichtig: Sonst wandert ein angeschnittener Knopf beim Anklicken mit der Maus unter dem Zeiger weg. Als Hörer am Programm (ohne die Einschränkung) erprobt: 0 angeschnitten, die Liste bewegt sich dabei nicht.\nREADME, INVENTAR und der Vorschlag für CLAUDE.md passen danach unverändert („zu sehen, solange sie den Fokus haben“).",
+          "am": "2026-12-31T21:58:07.928Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "In Planliste, Planläufen und „Fristen & Erinnerungen“ steht die Leiste mit den Sammelaktionen jetzt unten im Fenster, sobald etwas gewählt ist, und beim Anhaken rückt keine Zeile mehr weg (vorher 52 bis 295 Pixel). Geprüft mit 179 Einträgen in mehreren Fenstergrößen, hell und dunkel, mit Maus, Tastatur und Antippen, auch am Ende der Liste und mit Meldungen; die anderen Bereiche sehen unverändert aus. Die beiden Lücken aus dem ersten Gutachten sind geschlossen: Der Sprung „Zu den Aktionen“ ist auch an der Überschrift zu sehen, und beim Durchgehen mit der Tastatur ist kein Knopf der Leiste mehr abgeschnitten. Es bleiben Kleinigkeiten: Wer bei gewählten Schritten mehrerer Projekte ganz am Ende der Fristenliste bis auf ein Projekt abwählt, sieht die Liste um eine Textzeile nachrücken, und auf dem Telefon verdeckt der Sprung an „Alle angezeigten Schritte auswählen“ kurz das Kästchen.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.8,
+          "bedienung": 1.9,
+          "regeltreue": 1.7
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T22:23:27.774Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0095-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0095-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T22:23:55.320Z"
     },
     {
       "id": "F-0096",
       "iteration": 7,
       "tester": "fach",
       "gemeldetAm": "2026-12-31T14:14:31.764Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Suche in der Planliste findet nichts, sobald man zwei Merkmale eingibt – und nach Gewerk oder Stand filtern kann man dort nicht",
       "ansicht": "Projekt · Planliste – Suche und Filter (Suche ebenso in „Planläufe“)",
       "art": "funktion",
@@ -6663,6 +6740,16 @@
         "was": "umsetzen",
         "grund": "Suche mit mehreren Wörtern einheitlich in allen Listen, G-Nummer in der Projektliste; Filter für Gewerk und Status später (N-177).",
         "am": "2026-12-31T18:33:54.611Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0096",
+        "iteration": 8,
+        "begonnenAm": "2026-12-31T22:23:55.376Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0108"
+        ]
       }
     },
     {
@@ -7241,7 +7328,7 @@
       "iteration": 7,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-31T14:14:31.766Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Suche der Projektliste findet ein Projekt nicht über seine G-Nummer",
       "ansicht": "Planlaufmanagement · Projekte, Suche",
       "art": "bedienung",
@@ -7278,7 +7365,8 @@
         "was": "umsetzen",
         "grund": "Suche mit mehreren Wörtern einheitlich in allen Listen, G-Nummer in der Projektliste; Filter für Gewerk und Status später (N-177).",
         "am": "2026-12-31T18:33:54.647Z"
-      }
+      },
+      "mitPaket": "F-0096"
     },
     {
       "id": "F-0109",
