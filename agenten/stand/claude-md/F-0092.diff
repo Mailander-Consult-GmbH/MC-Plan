@@ -1,0 +1,18 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1161,7 +1161,14 @@
+     `neuerIndexStarten` bzw. `planlaufNeuStarten` wie die Dialoge am Eintrag (der neue Lauf behält
+     den Start des bisherigen; mit „Erledigte Schritte übernehmen“ behält ein wieder anstehender
+     Schritt seinen Eingang, `erledigteUebernehmen`), „Planläufe abbrechen …“ über Store
+-    `laeufeAbbrechen` (ein `mutate`, nur laufende aktuelle Läufe, ersatzlos mit einem Grund für alle); `domain/zustaendigkeitsMeldung.ts` die Kurzmeldung, wer nach einer
++    `laeufeAbbrechen` (ein `mutate`, nur laufende aktuelle Läufe, ersatzlos mit einem Grund für alle);
++    `nachWorkflow` teilt die Läufe nach dem in „Workflow ändern …“ gewählten Workflow (nach der
++    Kennung, nicht dem Namen): Wer schon mit ihm läuft – auch angepasst oder nach einer früheren
++    Fassung –, bleibt, wie er ist, bis das Kästchen „Auch diese neu starten“ ihn mitnimmt, und Liste,
++    Knopf, Hinweise und Meldung zählen nur, was neu beginnt; `mitVerzeichnisGewaehlt` nennt die Pläne,
++    die aus einem ebenfalls gewählten gebündelten Verzeichnis herausgelöst sind (dessen Kästchen wählt
++    sie mit) – „Neuer Index …“ belegt sie nicht vor, „Workflow ändern …“, „Planläufe abbrechen …“ und
++    „Eingang Soll …“ nennen sie eigens; `domain/zustaendigkeitsMeldung.ts` die Kurzmeldung, wer nach einer
+     Änderung offene Schritte hat („2 offene Schritte jetzt bei …“) – gerechnet mit
+     `zustaendigkeitenNachziehen` auf der Probe (`laufVergleiche`; für neue Läufe
+     `zustaendigkeitNeuerLaeufe` mit `besetzteSchritte`), angehängt mit `mitZustaendigkeitsText`,

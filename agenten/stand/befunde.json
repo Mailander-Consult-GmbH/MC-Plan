@@ -6256,7 +6256,7 @@
       "iteration": 7,
       "tester": "fach",
       "gemeldetAm": "2026-12-31T14:14:31.764Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Workflow ändern …“ startet auch Planläufe von vorn, die schon im gewählten Workflow laufen",
       "ansicht": "Projekt · Planliste – Sammelaktion „Workflow ändern …“",
       "art": "bedienung",
@@ -6300,15 +6300,57 @@
         "nachbesserungen": 0,
         "zusammen": [
           "F-0093"
-        ]
-      }
+        ],
+        "zusammenfassung": "„Workflow ändern …“ für die Auswahl startet nur noch die Planläufe neu, die wirklich einen anderen Workflow bekommen. Wer schon mit dem gewählten läuft, behält Lauf und erledigte Schritte; der Dialog nennt ihre Zahl und bietet „Auch diese neu starten“ an. Bei „Neuer Index …“ bleibt ein herausgelöster Plan, der nur über das Kästchen seines Verzeichnisses mitgewählt ist, wie er ist, solange niemand einen neuen Index einträgt – der Eintrag sagt das.",
+        "commits": [
+          "a41a2b8",
+          "86349ff"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/domain/planlisteAktionen.ts"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Eigene Entscheidungen: (1) Die Liste der Planläufe steht jetzt unter der Wahl des Workflows statt darüber (wie in „Planverzeichnis zuordnen“ und „Eingang Soll“), weil sie sich mit der Wahl ändert. Vor der Wahl nennt sie alle laufenden Planläufe, der gesperrte Knopf heißt dann „Neu starten“ ohne Zahl. (2) Heißt der bisherige Workflow wie der gewählte, sagt die Liste dazu „(Projektvariante)“, „(übergreifend)“ oder „(gelöscht)“ – eine Projektvariante behält beim Anlegen den Namen ihres Originals. (3) Das leere Feld in „Neuer Index …“ gilt nur für Pläne aus gebündelten Verzeichnissen; bei „Pläne einzeln“ bleibt die Vorbelegung, dort ist das Kästchen des Verzeichnisses der Weg, alle zu wählen. Es gilt auch, wenn das Verzeichnis selbst keinen aktuellen Planlauf hat. (4) „Planläufe abbrechen …“, „Workflow ändern …“ und „Eingang Soll …“ nennen mitgewählte herausgelöste Pläne in einem Satz; am Verhalten ändert sich dort nichts. „Löschen …“ blieb unverändert (nennt „mit allen n Plänen“ und die Zahl der Planläufe mit Ist-Daten). „Schritte erledigen …“ gibt es in der Planliste nicht; im Reiter „Planläufe“ wählt das Kästchen des Verzeichnisses herausgelöste Pläne ebenso mit, der Dialog zeigt aber jeden Lauf als eigene Zeile. | Worauf achten: Die Eingabetaste im Feld „Grund“ kommt auch bei gesperrtem Knopf an – laufen alle schon mit dem Workflow, meldet eine Kurzmeldung das und der Dialog bleibt offen. Ob ein Plan einzeln oder nur über das Verzeichnis angehakt wurde, weiß die Auswahl nicht: Sind beide gewählt, beginnt das Feld immer leer. | Nebenbefund, nicht behoben (schon vorher so): Nach dem Ausführen einer Sammelaktion wird die Auswahl aufgehoben, die Aktionsleiste samt auslösendem Knopf verschwindet, und der Tastaturfokus geht verloren (body); nach Abbrechen oder Escape kommt er richtig zurück. | Geprüft: agenten/.arbeit/007/prog-F-0092/f92.mjs (72 Prüfungen) und f93.mjs (37), alle bestanden; ui.mjs vier Darstellungen; uebrige.mjs „Löschen …“ und „Schritte erledigen …“. Nicht geprüft: Zusammenspiel mit vollem Speicher, echter Bildschirmleser.",
+        "geliefertAm": "2026-12-31T15:55:00.954Z",
+        "zusammengefuehrt": "374b906",
+        "claudeMd": "agenten/stand/claude-md/F-0092.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.6,
+        "urteil": "uebernehmen",
+        "begruendung": "„Workflow ändern …“ und „Neuer Index …“ in der Planliste treffen jetzt nur noch die Planläufe, die gemeint sind: Wer schon mit dem gewählten Workflow läuft, behält seinen Planlauf samt erledigten Schritten, und ein aus dem Verzeichnis herausgelöster eiliger Plan bleibt bei einer neuen Ausgabe unangetastet, solange niemand einen neuen Index einträgt. Geprüft am gespeicherten Bestand: Ein ganzes Paket mit 55 gewählten Einträgen startete genau die 16 im Knopf genannten Planläufe neu, 31 blieben unverändert (60 erledigte Schritte vorher wie nachher); eine geänderte Fassung für 30 Planläufe zu übernehmen geht weiter über „Auch diese neu starten“. Der herausgelöste Plan behielt seine 6 erledigten Schritte, in der bisherigen Fassung waren es danach 0. Kleiner Schönheitsfehler: Das Kästchen „Auch diese neu starten“ rückt beim Anhaken etwas nach unten, weil darüber die Liste wächst.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.5,
+          "bedienung": 1.9,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T16:04:16.882Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0092-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0092-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T16:04:42.301Z"
     },
     {
       "id": "F-0093",
       "iteration": 7,
       "tester": "fach",
       "gemeldetAm": "2026-12-31T14:14:31.764Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Neuer Index …“ über das Kästchen eines Verzeichnisses belegt auch herausgelöste Pläne mit neuem Index vor und bricht ihre Planläufe ab",
       "ansicht": "Projekt · Planliste – Sammelaktion „Neuer Index …“ mit einem Planverzeichnis, aus dem Pläne herausgelöst sind",
       "art": "bedienung",
@@ -6343,7 +6385,8 @@
         "grund": "Kostet erledigte Arbeit durch einen Klick; leicht zu beheben. Ein Paket.",
         "am": "2026-12-31T14:44:42.578Z"
       },
-      "mitPaket": "F-0092"
+      "mitPaket": "F-0092",
+      "abgeschlossenAm": "2026-12-31T16:04:42.301Z"
     },
     {
       "id": "F-0094",
@@ -6486,7 +6529,7 @@
       "iteration": 7,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-31T14:14:31.765Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Überfälliges in Projekten ohne ★ fehlt in der Fristenliste – sie meldet trotzdem „Nichts überfällig“, und niemand sagt, dass der Stern darüber entscheidet",
       "ansicht": "Fristen & Erinnerungen (Leerzustand, Suche, Unterzeile); Projekte (Hinweis zum ★)",
       "art": "verstaendlichkeit",
@@ -6528,6 +6571,16 @@
         "was": "umsetzen",
         "grund": "Überfälliges bleibt unbemerkt (Nutzen 5). Ein Paket mit N-170 und N-174.",
         "am": "2026-12-31T14:44:42.615Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0097",
+        "iteration": 7,
+        "begonnenAm": "2026-12-31T16:04:42.356Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0103"
+        ]
       }
     },
     {
@@ -6767,7 +6820,7 @@
       "iteration": 7,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-31T14:14:31.766Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Ist kein Projekt markiert, blendet jedes neue, übernommene oder zurückgeholte Projekt alle anderen aus Übersicht, Fristenliste, Zählern und Seitenleiste aus",
       "ansicht": "Planlaufmanagement · Projekte („Neues Projekt“, „Übernehmen in Planlaufmanagement“, „Aus dem Archiv holen“) und Übersicht",
       "art": "fehler",
@@ -6807,7 +6860,8 @@
         "was": "umsetzen",
         "grund": "Überfälliges bleibt unbemerkt (Nutzen 5). Ein Paket mit N-170 und N-174.",
         "am": "2026-12-31T14:44:42.651Z"
-      }
+      },
+      "mitPaket": "F-0097"
     },
     {
       "id": "F-0104",
