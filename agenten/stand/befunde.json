@@ -6285,7 +6285,7 @@
       "iteration": 7,
       "tester": "fach",
       "gemeldetAm": "2026-12-31T14:14:31.764Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Falsche Plancodierung berichtigt – Planlauf, Terminnachweis und Erinnerungsmail nennen weiter die alte Nummer",
       "ansicht": "Projekt · Planliste – „Eintrag bearbeiten“, Feld „Plancodierung“; Planlauf, Terminnachweis als PDF, E-Mail-Vorlage „Freundliche Erinnerung“",
       "art": "fehler",
@@ -6330,8 +6330,57 @@
         "nachbesserungen": 0,
         "zusammen": [
           "F-0094"
-        ]
-      }
+        ],
+        "zusammenfassung": "Wer die Plancodierung eines Eintrags berichtigt (ohne Codierung den Titel), findet die neue Bezeichnung jetzt überall am aktuellen Planlauf: Seitentitel, Terminnachweis, E-Mails und Export; das Protokoll nennt die Berichtigung in einer Zeile, frühere Planläufe behalten ihren Namen. Ein neues Eingang Soll eines Planverzeichnisses übernehmen auch seine mitlaufenden Pläne, die bisher dasselbe Datum trugen – so beginnt ein später herausgelöster Plan mit dem richtigen Tag. Der Dialog „Eingang Soll“ sagt, wie viele Pläne mitgehen, und die Rückfrage „Plan herauslösen?“ nennt das Datum, mit dem der eigene Planlauf beginnt.",
+        "commits": [
+          "d71b5d125a074b2f74a6c4cf90e704f32846d089",
+          "78b98de7f8d3200ffbcd7db260b40de8e06ee629"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/PlanlaufListe.tsx",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/domain/bestand.ts",
+          "src/bereiche/planlauf/domain/planlisteAktionen.ts",
+          "src/bereiche/planlauf/domain/protokoll.ts",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/bereiche/planlauf/store/store.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Nicht geändert: (1) Bringt der Excel-Import eine neue Ausgabe des Verzeichnisses, übernehmen alle mitlaufenden Pläne deren Eingang Soll (neuerIndexStarten, laut Auftrag unverändert) – nennt dieselbe Datei am Plan ein anderes Datum, meldet erst der zweite Import es als Änderung, alt wie neu gleich. (2) Läufe, deren Name schon vor dieser Fassung abwich, und schon auseinandergelaufene Daten werden nicht umgestellt; der Name stimmt nach der nächsten Berichtigung der Codierung oder des Index. (3) Ein Plan ohne eigenes Datum behält nach dem Herauslösen den Basisplan des Verzeichnisses (wie bisher). (4) Die Import-Vorschau nennt die mitgehenden Pläne nicht, auch die Zahl der geänderten Einträge zählt sie nicht. Über den Auftrag hinaus: dieselbe Regel für das Eingang Soll auch bei „Nur berichtigen“ und „Workflow ändern …“ am Verzeichnis; Hinweissatz am Feld „Eingang Soll“ des Verzeichnisses; Codierung und Index zugleich berichtigt ergeben eine gemeinsame Protokollzeile; ohne Codierung heißt sie „Titel berichtigt“; ändert sich die Art Plan/Planverzeichnis, geht „Index“/„Ausgabe“ im Namen mit, ohne Protokollzeile.",
+        "geliefertAm": "2026-12-31T20:17:16.351Z",
+        "zusammengefuehrt": "c71b8c4",
+        "claudeMd": "agenten/stand/claude-md/F-0091.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.7,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer eine Plancodierung berichtigt, findet die neue Nummer jetzt auch im Planlauf, im Terminnachweis, im Export und in den E-Mails; das Änderungsprotokoll hält die Berichtigung in einer Zeile fest. Verschiebt man das Eingang Soll eines Planverzeichnisses, gehen die mitlaufenden Pläne mit demselben Datum mit, und die Rückfrage vor dem Herauslösen nennt den Termin, mit dem der Plan weiterläuft. Ich habe rund 8.900 zufällige Bearbeitungen mit der bisherigen Fassung verglichen: Früher beendete Planläufe behalten ihren Namen, Pläne mit eigenem Datum behalten es, der Terminnachweis geht auf. Der Excel-Import liefert unabhängig von der Reihenfolge der Zeilen dasselbe und ist mit 400 Zeilen so schnell wie zuvor. Etwas gestört hat mich, dass die Import-Vorschau die mitgehenden Pläne nicht nennt; das ist kein Hindernis.",
+        "kriterien": {
+          "nutzen": 1.8,
+          "umsetzung": 1.6,
+          "bedienung": 1.7,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T20:36:29.207Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0091-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0091-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T20:36:54.730Z"
     },
     {
       "id": "F-0092",
@@ -6475,7 +6524,7 @@
       "iteration": 7,
       "tester": "fach",
       "gemeldetAm": "2026-12-31T14:14:31.764Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Verzeichnis verschoben – seine Pläne zeigen weiter das alte Eingang Soll und fallen beim Herauslösen darauf zurück",
       "ansicht": "Projekt · Planliste – „Eingang Soll …“ (Verschieben) bzw. Eingang Soll im Dialog des Planverzeichnisses, Spalte „Eingang Soll“, „Aus dem Verzeichnislauf herauslösen …“",
       "art": "fehler",
@@ -6516,14 +6565,15 @@
         "grund": "Falsche Nummer und falsches Eingang Soll in Planlauf und Unterlagen; der Store ist mit F-0111 bereit. Ein Paket.",
         "am": "2026-12-31T18:33:54.544Z"
       },
-      "mitPaket": "F-0091"
+      "mitPaket": "F-0091",
+      "abgeschlossenAm": "2026-12-31T20:36:54.730Z"
     },
     {
       "id": "F-0095",
       "iteration": 7,
       "tester": "fach",
       "gemeldetAm": "2026-12-31T14:14:31.764Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "In langer Liste ist die Leiste mit den Sammelaktionen nach dem Anhaken nicht zu sehen, und der zweite Haken geht ins Leere",
       "ansicht": "Projekt · Planliste – Auswahl mit Kästchen (ebenso Planläufe und Fristen & Erinnerungen)",
       "art": "bedienung",
@@ -6561,6 +6611,14 @@
         "was": "umsetzen",
         "grund": "Sammelaktionen in langen Listen erreichbar (Nutzen 4), mit N-183 (Fokus nach der Aktion).",
         "am": "2026-12-31T18:33:54.578Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0095",
+        "iteration": 8,
+        "begonnenAm": "2026-12-31T20:36:54.814Z",
+        "nachbesserungen": 0,
+        "zusammen": []
       }
     },
     {

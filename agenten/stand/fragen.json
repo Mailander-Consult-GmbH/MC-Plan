@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 18,
+  "naechsteNummer": 19,
   "fragen": [
     {
       "id": "E-001",
@@ -135,6 +135,14 @@
       "text": "Die mitgelieferten E-Mails an Planer und Prüfer nennen heute den internen Schrittnamen („der Prozessschritt „Eingang PLM“ ist überfällig“), nicht, was zu tun ist. Vorschlag Erinnerung: „im Projekt … steht bei Ihnen noch folgende Aufgabe aus: Aufgabe: Lieferung der Planunterlagen · Plan: LI-KIB-EUE-104 – Lager (Index A) · Gewerk · Ihre Funktion · Soll-Termin. Bitte erledigen Sie sie bis zum genannten Termin. Ist er nicht zu halten, teilen Sie uns bitte kurz mit, bis wann wir damit rechnen können.“ Mahnung: „… ist bei Ihnen folgende Aufgabe überfällig – Verzug: 4 Arbeitstage: … Der weitere Planlauf hängt davon ab. Bitte erledigen Sie sie umgehend oder teilen Sie uns kurz mit, bis wann wir damit rechnen können.“ Sammelerinnerung und Sammelmahnung entsprechend. Umgestellt würden nur unveränderte Vorlagen; selbst geänderte bleiben. Empfehlung: ja.",
       "befund": "F-0098",
       "gestelltAm": "2026-12-31T14:44:43.381Z",
+      "antwort": null
+    },
+    {
+      "id": "E-018",
+      "titel": "Herausgelöster Plan: Verschiebung im Terminnachweis zeigen?",
+      "text": "Ein Planverzeichnis wird um 15 Arbeitstage verschoben, danach wird ein Plan herausgelöst. Das Verzeichnis zeigt im Terminnachweis „Eingang Soll gegenüber dem Basisplan verschoben“ mit 15 Arbeitstagen. Der herausgelöste Plan beginnt dagegen mit einem neuen Basisplan am verschobenen Tag, sein Terminnachweis zeigt 0. Hatte der Plan nie ein eigenes Datum, zeigt er die 15 Tage. Soll ein Plan, der das Datum seines Verzeichnisses trägt, beim Herauslösen auch dessen Basisplan behalten und die Verschiebung damit zeigen? Empfehlung: ja – gleiche Vorgeschichte, gleicher Nachweis; ein Plan mit eigenem, abweichendem Eingang Soll beginnt weiter mit eigenem Basisplan. Bis zur Entscheidung bleibt es, wie es ist.",
+      "befund": null,
+      "gestelltAm": "2026-12-31T20:36:54.764Z",
       "antwort": null
     }
   ]

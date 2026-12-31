@@ -1,0 +1,50 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -693,7 +693,10 @@
+     `termin` bzw. `planlauf`) – die Chronik des Exports liest sie; **ein neuer Eintrag dieser Art
+     trägt sie**, Einträge früherer Fassungen erkennt die Chronik am Anfang des Textes
+     (`TERMIN_TEXTE`, `PLANLAUF_TEXTE` in `domain/chronik.ts`), ebenso der Terminnachweis die Zeilen
+-    zu freien Tagen des Projekts (`FREIE_TAGE_ZEILE`); den Eingang des offenen ersten
++    zu freien Tagen des Projekts (`FREIE_TAGE_ZEILE`); heißt ein Lauf neu, weil die Codierung seines
++    Eintrags (ohne Codierung der Titel) berichtigt wurde, steht das in einer Zeile ohne Art
++    („Plancodierung berichtigt: … → …“, `bezeichnungBerichtigt`), mit einem zugleich berichtigten
++    Index in dessen Zeile; den Eingang des offenen ersten
+     Schritts (`istErsterSchritt`) schreibt es nicht – er folgt Start und Eingang Soll, ist also
+     berechnet,
+   * `domain/pruefbericht.ts` Prüfbericht zur formalen Prüfung – **freiwillig und unabhängig vom
+@@ -775,7 +778,8 @@
+     Eingang Soll und Basisplan eines Plans, der den Lauf seines Verzeichnisses übernimmt
+     (Herauslösen, Einzeln weiterführen, Verzeichnis löschen – mit eigenem Eingang Soll und offenem
+     erstem Schritt beginnt sein Basisplan dort, sonst erhält er das Eingang Soll des
+-    Verzeichnisses); `sollVorgeben` („Soll vorgeben …“ der Fristenliste, Store
++    Verzeichnisses; den Text der Rückfrage „Plan herauslösen?“ mit diesem Datum liefert an allen
++    drei Stellen `herausloesenText`); `sollVorgeben` („Soll vorgeben …“ der Fristenliste, Store
+     `schritteSollVorgeben`, ein `mutate`): dasselbe Soll von Hand für die gewählten offenen Schritte
+     aktueller, laufender Läufe, wie „Soll-Termin manuell vorgeben“; `sollZuruecknehmen` (ebenda
+     „Soll von Hand zurücknehmen“, Store `schritteSollZuruecknehmen`, ein `mutate`) nimmt es an
+@@ -1180,7 +1184,11 @@
+   * `domain/planlisteAktionen.ts` die Sammelaktionen der Planliste als reine Funktionen (Dialoge in
+     `components/PlanlisteAktionen.tsx`, Store `dokumenteEingangSoll`, `dokumenteVerzeichnis`):
+     `eingangSollStand`/`eingangSollAendern` (nur solange der erste Schritt offen ist,
+-    `ersterSchrittOffen` aus `domain/engine.ts`; verschoben in Arbeitstagen mit den freien Tagen des Projekts),
++    `ersterSchrittOffen` aus `domain/engine.ts`; verschoben in Arbeitstagen mit den freien Tagen des Projekts;
++    gesetzt mit `eingangSollSetzen` – ebenso in `updateDocument`, `eintragBerichtigen` und
++    `planlaufNeuStarten` –: Bei einem Verzeichnis übernehmen es seine mitlaufenden Pläne mit demselben
++    bisherigen Datum, `plaeneMitEingangSoll`, ein abweichendes oder leeres bleibt; nennt im
++    Planlisten-Import die Datei am Plan selbst eines, gilt das der Datei, `bleiben` an `updateDocument`),
+     `verzeichnisStand`/`verzeichnisZuordnen` (wie das Feld im Eintragsdialog; ein Plan mit eigenem
+     Lauf behält ihn), `naechsterIndex`, `indexStand` und `neustartStand` (auch für „Planläufe
+     abbrechen …“) – „Neuer Index …“ und „Workflow ändern …“ für die Auswahl laufen über
+@@ -1628,7 +1636,10 @@
+   Lauf übernimmt keine Personen von Hand (`schritteFuerNeuenLauf`), und bei der neuen Ausgabe
+   eines gebündelten Verzeichnisses gehen dessen mitlaufende Pläne im selben `mutate` mit (neues
+   Eingang Soll, neuer Index über `plaene`, Vermerk `ausgabeVermerk` im Protokoll des bisherigen
+-  Laufs) – ebenso für die Auswahl der Planliste und im Planlisten-Import. Ändert sich
++  Laufs) – ebenso für die Auswahl der Planliste und im Planlisten-Import. Ändert sich an einem
++  Eintrag, was `planlaufName` nennt (Codierung, ohne Codierung der Titel), benennt `updateDocument`
++  den aktuellen Lauf im selben `mutate` um, mit dem Index des Laufs; abgebrochene, ersetzte und
++  überführte Läufe behalten ihren Namen. Ändert sich
+   im Eintragsdialog der Index eines Eintrags mit aktuellem eigenem Lauf, fragt `IndexFrage`:
+   „Nur berichtigen“ (`eintragBerichtigen`: Eintrag samt Name und Index des Laufs und dem Vermerk
+   „ersetzt durch …“ seines direkten Vorgängers, ein `mutate`)
