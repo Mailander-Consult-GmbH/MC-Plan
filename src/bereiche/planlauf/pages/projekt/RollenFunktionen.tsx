@@ -83,6 +83,7 @@ import {
 import { artInfo, funktionenVergleich, nachArt } from '../../../../gemeinsam/funktionskatalog';
 import { funktionsSchluessel } from '../../../../gemeinsam/register';
 import { FunktionsMaske, useFunktionsFormular } from '../../components/FunktionsFelder';
+import { useAusgangsstand, useVerwerfenFrage } from '../../components/Verwerfen';
 import { FunktionsZelle, anzahlText, inSchrittenGenannt } from '../../components/FunktionsListe';
 import { FunktionsAuswahl, type FunktionsWahl } from '../../components/FunktionsAuswahl';
 import { RollenImport } from './RollenImport';
@@ -740,8 +741,10 @@ type Rueckfrage =
  *   zusätzlich). „Speichern und weitere Person“ hält den Dialog danach mit
  *   leerem Formular offen.
  *
- * Ein Klick neben den Dialog verwirft nichts; die Eingabetaste in einem
- * einzeiligen Feld speichert.
+ * Ein Klick neben den Dialog verwirft nichts; wer ihn mit geänderten Angaben
+ * schließt, wird gefragt (useVerwerfenFrage – eine nur gewählte Funktion oder
+ * Person ist keine Eingabe). Die Eingabetaste in einem einzeiligen Feld
+ * speichert.
  *
  * Beim Speichern fragt der Dialog nach (domain/besetzung.ts), statt still
  * etwas Ungewolltes zu tun: Sind Name oder E-Mail einer gewählten Person
@@ -805,6 +808,9 @@ function BesetzungsDialog({
         }
       : KEINE_ANGABEN;
   const [form, setForm] = useState(werteVon(bisher));
+  // Verglichen wird mit den Angaben der gewählten Person; für eine neue ist die Anrede allein nur gewählt, nicht eingegeben
+  const { geaendert, festhalten } = useAusgangsstand(personId ? form : { ...form, anrede: '' });
+  const verwerfen = useVerwerfenFrage({ geaendert, text: 'Die Angaben zur Person gehen verloren.', onClose });
 
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -853,8 +859,10 @@ function BesetzungsDialog({
 
   /** Andere Person übernehmen – ihre Angaben füllen das Formular. */
   const personWechseln = (id: string) => {
+    const werte = werteVon(kontakte.find((c) => c.id === id));
     setPersonId(id);
-    setForm(werteVon(kontakte.find((c) => c.id === id)));
+    setForm(werte);
+    festhalten(werte);
   };
 
   const speichern = (ent: Entscheidungen = {}) => {
@@ -940,9 +948,8 @@ function BesetzungsDialog({
     if (zielRolle) onBesetzt?.(zielRolle);
     if (ent.weitere) {
       // Der Dialog bleibt für die nächste Person offen – mit leerem Formular, der Fokus in der Funktion
-      setPersonId('');
+      personWechseln('');
       setRolleId('');
-      setForm(KEINE_ANGABEN);
       funktionsFeld.current?.focus();
       return;
     }
@@ -987,7 +994,7 @@ function BesetzungsDialog({
               ? 'Angaben pflegen und wahlweise einer Funktion zuweisen'
               : 'Funktion wählen und die Person dazu erfassen – oder eine aus dem Projekt übernehmen'
         }
-        onClose={onClose}
+        onClose={verwerfen.schliessen}
         // Ein Klick daneben verwirft die Eingaben nicht
         klickDanebenSchliesst={false}
         footer={
@@ -1009,7 +1016,7 @@ function BesetzungsDialog({
               </button>
             ) : null}
             <span className="spacer" />
-            <button type="button" className="btn" onClick={onClose}>
+            <button type="button" className="btn" onClick={verwerfen.schliessen}>
               Abbrechen
             </button>
             {!rolle && !kontakt ? (
@@ -1236,6 +1243,9 @@ function BesetzungsDialog({
       {loeschen && bisher ? (
         <PersonLoeschenFrage project={project} kontakt={bisher} onGeloescht={onClose} onClose={() => setLoeschen(false)} />
       ) : null}
+
+      {/* Zuletzt – die Rückfrage liegt auch über den Dialogen, die dieser geöffnet hat */}
+      {verwerfen.frage}
     </>
   );
 }

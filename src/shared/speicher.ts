@@ -171,8 +171,11 @@ const ohneFrage = () => {
   ohneFrageBis = performance.now() + 1000;
 };
 
+/** Öffnet sich gerade ein anderes Programm (`programmOeffnen`)? Die Seite bleibt dabei stehen – nichts nachfragen. */
+export const oeffnetProgramm = (): boolean => performance.now() < ohneFrageBis;
+
 function vorDemVerlassen(e: BeforeUnloadEvent) {
-  if (performance.now() >= ohneFrageBis) e.preventDefault();
+  if (!oeffnetProgramm()) e.preventDefault();
 }
 
 /** Eine E-Mail-Adresse auf der Seite öffnet das E-Mail-Programm, die Seite bleibt stehen – wie `programmOeffnen`. */

@@ -6,7 +6,7 @@
 .modal.ab-modal {
   width: min(1100px, 100%);
 }
-.ab-modal .modal-body {
+.ab-modal > .modal-body {
   padding-top: 14px;
 }
 

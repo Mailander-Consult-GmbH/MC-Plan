@@ -63,6 +63,7 @@ import {
 } from '../domain/types';
 import { EXPORT_STIL } from '../domain/export';
 import { useStore } from '../store/store';
+import { useAusgangsstand, useVerwerfenFrage } from './Verwerfen';
 import { useToast } from '../../../shared/toast';
 import { DRUCK_LOGO, bildAlsDatenUrl, druckeHtml, html, logoImSeitenrand } from '../../../shared/print';
 import { formatDate, toISO, today, type ISODate } from '../../../shared/dates';
@@ -554,6 +555,11 @@ function ZuordnenDialog({
     }
     return start;
   });
+  const verwerfen = useVerwerfenFrage({
+    geaendert: useAusgangsstand(werte).geaendert,
+    text: 'Die Angaben zur Zuordnung gehen verloren.',
+    onClose,
+  });
   const zahl = (s: Seite) => Number(werte[s].tage.replace(/\D/g, '')) || 0;
   const summe = SEITEN.reduce((n, s) => n + zahl(s), 0);
   const e = AT;
@@ -587,7 +593,7 @@ function ZuordnenDialog({
     <Modal
       titel="Verzug zuordnen"
       sub={`${ausfuehrungsName(a)} · ${max} ${e} gezählter Verzug`}
-      onClose={onClose}
+      onClose={verwerfen.schliessen}
       // Ein Klick daneben verwirft Tage und Gründe nicht
       klickDanebenSchliesst={false}
       footer={
@@ -597,7 +603,7 @@ function ZuordnenDialog({
               Zuordnung aufheben
             </button>
           ) : null}
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" onClick={verwerfen.schliessen}>
             Abbrechen
           </button>
           <button type="button" className="btn btn-primary" onClick={speichern}>
@@ -643,6 +649,7 @@ function ZuordnenDialog({
           </p>
         ) : null}
       </div>
+      {verwerfen.frage}
     </Modal>
   );
 }

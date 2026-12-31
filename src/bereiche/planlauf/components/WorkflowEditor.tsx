@@ -33,7 +33,8 @@
  * und Wiederholen) und gibt sie erst mit „Speichern“ bzw. „Übernehmen“ zurück.
  * Mit ungespeicherten Änderungen fragt er nach, bevor sie verloren gehen: bei
  * „Abbrechen“, Kreuz, Escape und einem Klick daneben ebenso wie bei „Zurück“
- * des Browsers, einer geänderten Adresse und beim Neuladen (`useUngespeichert`).
+ * des Browsers, einer geänderten Adresse und beim Neuladen (`useUngespeichert`);
+ * hält der Dialog darunter auch Änderungen, fragt nur der Editor.
  * „Drucken / PDF …“ im Kopf druckt diesen Stand – auch ungespeichert
  * (components/WorkflowDruck.tsx).
  * Er wird über ein Portal an `document.body` gehängt, weil er auch aus einem
@@ -230,8 +231,13 @@ export function WorkflowEditor({
   /** Zuletzt mit Maus oder Finger bedient – ein umgesetzter Fokus rollt die Fläche dann nicht. */
   const perZeiger = useRef(false);
 
-  // „Zurück“ des Browsers und eine geänderte Adresse fragen wie „Schließen“, Neuladen fragt der Browser
+  // „Zurück“ des Browsers und eine geänderte Adresse gehen denselben Weg wie „Schließen“, Neuladen fragt der
+  // Browser. Ohne Änderungen schließt der Editor dabei nur, wenn der Dialog darunter welche hält – dann fragt der
   useUngespeichert(geaendert, () => {
+    if (!geaendert) {
+      onClose();
+      return;
+    }
     setMenuOffen(false);
     setVerwerfenFrage(true);
   });

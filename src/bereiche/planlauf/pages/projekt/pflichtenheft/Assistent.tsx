@@ -10,6 +10,11 @@
  * immer selbst ein – das Feld ist leer, auch bei Personenbahnhöfen (kein
  * Kürzel der Betriebsstelle aus Schritt 1). Ohne Code mahnt der letzte Schritt
  * ihn an – ein Beispiel aus dem Muster setzt KaPlan nicht ein.
+ *
+ * Bis zum Erstellen steht alles nur im Dialog: Wer ihn mit eigenen Angaben
+ * schließt, wird gefragt (useVerwerfenFrage) – Blättern und die Vorbelegung
+ * zählen nicht. Fehlende Personen sind kein Grund, ihn zu verlassen; das sagen
+ * die Rückfrage und die Warnung im Schritt „Ansprechpartner“.
  */
 import { useMemo, useState } from 'react';
 import {
@@ -37,6 +42,7 @@ import { useToast } from '../../../../../shared/toast';
 import { Icon } from '../../../../../shared/icons';
 import { Callout, Field, Modal, TextInput } from '../../../../../shared/ui';
 import { StammdatenFelder } from '../Stammdaten';
+import { useAusgangsstand, useVerwerfenFrage } from '../../../components/Verwerfen';
 import { BildWahl, UnterschriftFelder } from './bausteine';
 
 const SCHRITTE = ['Projekt', 'Deckblatt', 'Ansprechpartner', 'Planläufe', 'Plancodierung'] as const;
@@ -75,6 +81,23 @@ export function PflichtenheftAssistent({
   // Ohne Vorbelegung – den Code trägt der Anwender selbst ein
   const [kuerzel, setKuerzel] = useState('');
 
+  const { geaendert } = useAusgangsstand({
+    gNummer,
+    stammdaten,
+    titelbild,
+    aufgestellt,
+    freigegeben,
+    // Ab- und wieder angewählt ist nichts geändert, auch wenn die Reihenfolge jetzt eine andere ist
+    kontaktIds: [...kontaktIds].sort(),
+    workflowIds: [...workflowIds].sort(),
+    kuerzel,
+  });
+  const verwerfen = useVerwerfenFrage({
+    geaendert,
+    text: 'Die Angaben im Assistenten gehen verloren. Personen lassen sich auch nach dem Erstellen im Reiter „Funktion“ eintragen.',
+    onClose,
+  });
+
   const gb = GESCHAEFTSBEREICHE.find((g) => g.id === geschaeftsbereichVon(stammdaten.geschaeftsbereich))!;
   const projektNeu: Project = { ...project, gNummer, stammdaten };
   const ohneCode = !kuerzel.trim();
@@ -99,12 +122,12 @@ export function PflichtenheftAssistent({
     <Modal
       titel="Pflichtenheft erstellen"
       sub={`Schritt ${schritt + 1} von ${SCHRITTE.length}: ${SCHRITTE[schritt]}`}
-      onClose={onClose}
+      onClose={verwerfen.schliessen}
       wide
       klickDanebenSchliesst={false}
       footer={
         <>
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" onClick={verwerfen.schliessen}>
             Abbrechen
           </button>
           {schritt > 0 ? (
@@ -138,8 +161,8 @@ export function PflichtenheftAssistent({
       {schritt === 0 ? (
         <div className="stack">
           <p className="small muted">
-            Die Angaben gelten für das Projekt (Einstellungen › Stammdaten). Der Geschäftsbereich bestimmt die Felder und die Vorlage des
-            Pflichtenhefts.
+            Die Angaben gelten für das Projekt (Einstellungen › Stammdaten) und werden mit dem Erstellen gespeichert. Der
+            Geschäftsbereich bestimmt die Felder und die Vorlage des Pflichtenhefts.
           </p>
           <div className="form-grid">
             <Field label="Projektnummer der DB (G- bzw. E-Nummer)">
@@ -249,6 +272,7 @@ export function PflichtenheftAssistent({
           )}
         </div>
       ) : null}
+      {verwerfen.frage}
     </Modal>
   );
 }
@@ -276,8 +300,7 @@ function AnsprechpartnerSchritt({
   return (
     <div className="stack">
       <p className="small muted">
-        Ansprechpartner kommen aus den Funktionen des Projekts und bleiben im Pflichtenheft stets auf deren Stand. Fehlende Personen
-        lassen sich auch später im Reiter „Funktion“ ergänzen.
+        Ansprechpartner kommen aus den Funktionen des Projekts und bleiben im Pflichtenheft stets auf deren Stand.
       </p>
       <div className="phe-assistent-ap">
         {probe.abschnitte.map((a) => {
@@ -324,7 +347,8 @@ function AnsprechpartnerSchritt({
       </Field>
       {offenAlle.length > 0 ? (
         <Callout icon="!" ton="warn">
-          Ohne Person: {[...new Set(offenAlle)].join(', ')}.
+          Noch ohne Person: {[...new Set(offenAlle)].join(', ')} – das Pflichtenheft lässt sich trotzdem erstellen; die Personen
+          tragen Sie danach im Reiter „Funktion“ ein, sie erscheinen dann von selbst.
         </Callout>
       ) : null}
     </div>

@@ -20,6 +20,7 @@ import { rollenVorlageLaden, planVorlageLaden } from '../domain/importVorlagen';
 import { istVersandVorlage, vorlageVerwendetIn } from '../domain/mailRegeln';
 import { standardVorlagen } from '../domain/seed';
 import { newId, useStore } from '../store/store';
+import { useAusgangsstand, useVerwerfenFrage } from '../components/Verwerfen';
 import { useToast } from '../../../shared/toast';
 import { AufklappMenue } from '../../../shared/menue';
 import {
@@ -369,6 +370,12 @@ Der Soll-Termin ist der {{soll}} ({{frist}}).`,
     },
   );
 
+  const verwerfen = useVerwerfenFrage({
+    geaendert: useAusgangsstand(form).geaendert,
+    text: template ? 'Die Änderungen an dieser Vorlage gehen verloren.' : 'Die neue Vorlage geht verloren.',
+    onClose,
+  });
+
   const einfuegen = (schluessel: string) => {
     (ziel === 'betreff' ? betreffRef : textRef).current?.einfuegen(schluessel);
   };
@@ -393,11 +400,11 @@ Der Soll-Termin ist der {{soll}} ({{frist}}).`,
       }
       wide
       klasse="vl-dialog"
-      onClose={onClose}
+      onClose={verwerfen.schliessen}
       klickDanebenSchliesst={false}
       footer={
         <>
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" onClick={verwerfen.schliessen}>
             Abbrechen
           </button>
           <button type="button" className="btn btn-primary" onClick={speichern}>
@@ -514,6 +521,7 @@ Der Soll-Termin ist der {{soll}} ({{frist}}).`,
           </div>
         </aside>
       </div>
+      {verwerfen.frage}
     </Modal>
   );
 }
