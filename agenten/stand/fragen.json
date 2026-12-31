@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 17,
+  "naechsteNummer": 18,
   "fragen": [
     {
       "id": "E-001",
@@ -127,6 +127,14 @@
       "text": "Ein schon eingegangener Plan ohne eigenes Eingang Soll wird in ein Verzeichnis gebündelt, das eines hat. Der Gesamtverzug bleibt gleich, aber die Verteilung kippt. Beispiel EÜ-002, Gesamtverzug 5 Arbeitstage: beim Plan 4 beim Auftraggeber; mit Eingang Soll 01.12. des Verzeichnisses 25 beim Auftraggeber und 21 Zeitgewinn; mit 03.08. beim Planer 64 statt 0. (a) Der Nachweis bleibt, wie er war: Das Eingang Soll des Verzeichnisses entfällt dabei, und der Dialog sagt es vorher. (b) Das Eingang Soll des Verzeichnisses gilt, wie heute. Empfehlung: (a).",
       "befund": "F-0086",
       "gestelltAm": "2026-12-31T00:15:42.652Z",
+      "antwort": null
+    },
+    {
+      "id": "E-017",
+      "titel": "Dürfen Erinnerung, Mahnung und Sammelerinnerung einen neuen Wortlaut bekommen?",
+      "text": "Die mitgelieferten E-Mails an Planer und Prüfer nennen heute den internen Schrittnamen („der Prozessschritt „Eingang PLM“ ist überfällig“), nicht, was zu tun ist. Vorschlag Erinnerung: „im Projekt … steht bei Ihnen noch folgende Aufgabe aus: Aufgabe: Lieferung der Planunterlagen · Plan: LI-KIB-EUE-104 – Lager (Index A) · Gewerk · Ihre Funktion · Soll-Termin. Bitte erledigen Sie sie bis zum genannten Termin. Ist er nicht zu halten, teilen Sie uns bitte kurz mit, bis wann wir damit rechnen können.“ Mahnung: „… ist bei Ihnen folgende Aufgabe überfällig – Verzug: 4 Arbeitstage: … Der weitere Planlauf hängt davon ab. Bitte erledigen Sie sie umgehend oder teilen Sie uns kurz mit, bis wann wir damit rechnen können.“ Sammelerinnerung und Sammelmahnung entsprechend. Umgestellt würden nur unveränderte Vorlagen; selbst geänderte bleiben. Empfehlung: ja.",
+      "befund": "F-0098",
+      "gestelltAm": "2026-12-31T14:44:43.381Z",
       "antwort": null
     }
   ]
