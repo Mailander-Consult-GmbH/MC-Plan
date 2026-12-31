@@ -136,3 +136,6 @@ stellt sie nach und stuft sie ein. In der Spalte „Stand“ steht dann die F-Nu
 | N-127 | Prüfer B (Iteration 5) | planliste | Nach „Zurück“ oder Neuladen bleibt ein aus dem Dialog „Neuer Eintrag“ heraus angelegtes Planverzeichnis leer im Bestand. | offen – mit F-0087 |
 | N-128 | Prüfer C (Iteration 5) | sicherung | Bestand gepackt speichern (9- bis 18-fach kleiner, rechnerisch rund 2.000 statt 220 Planläufe): eigenes späteres Paket. | wartet auf Antwort zu E-014 |
 | N-129 | Chef (Iteration 5) | allgemein | F-0079 wird nur im Planlaufmanagement umgesetzt. Baubetriebsplanung und Projektsteuerung verhalten sich bei vollem Speicher weiter wie bisher (Leiste, aber Verlust bei Neuladen, Bereichswechsel, zweitem Fenster). | offen – dem Auftraggeber nennen |
+| N-130 | Gutachter F-0079 | sicherung | In den Demodaten nach einem Ladefehler oder bei neuerer Fassung melden die Importe weiter Erfolg (wie bisher; die rote Leiste steht darüber). | offen (Randfall) |
+| N-131 | Gutachter F-0079 | allgemein | Ist auch das Projektregister ungespeichert, stehen zwei Knöpfe „Erneut speichern“ übereinander. | offen (Randfall) |
+| N-132 | Gutachter F-0079 | allgemein | Löscht ein ungespeichertes Fenster ein Projekt, bleibt es bis zum nächsten Laden im Projektregister (wie bisher). | offen (Randfall) |

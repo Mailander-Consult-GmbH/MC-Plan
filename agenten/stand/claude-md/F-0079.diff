@@ -1,0 +1,47 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -491,7 +491,13 @@
+   den Dialog ab, `onKeyDown={beiEnter(…)}` (unterdrückt die Standardaktion – sonst löst dieselbe
+   Taste den Öffner, an den der Fokus zurückgeht, noch einmal aus). Alle drei in `ui.tsx`.
+   `speicher.ts` verwaltet Rohkopien im `localStorage` (`rohkopieVorEinspielen`,
+-  `nachRaeumenSpeichern`). `main.tsx` importiert `global.css` vor der Shell, damit
++  `nachRaeumenSpeichern`), misst den Füllstand (`speicherBelegt`, `speicherFrei` – ohne Rohkopien,
++  `SPEICHER_GRENZE` ist in Chromium gemessen) und hält für einen Store einen Stand, der sich nicht
++  speichern ließ, solange das Fenster offen ist (`ungespeichertHalten`, `ungespeicherterStand`,
++  `ungespeichertVergessen`; so lange fragt der Browser vor dem Verlassen nach, in jedem Bereich, und
++  ein Speichern aus einem anderen Fenster kennzeichnet ihn als `ueberholt`) – genutzt vom
++  Planlaufmanagement; `mailto:`-Adressen öffnet `programmOeffnen`, sonst fragte der Browser auch
++  dort nach. `main.tsx` importiert `global.css` vor der Shell, damit
+   Bereichsregeln gleicher Spezifität gewinnen (alle in `@layer components`) – Reihenfolge nicht
+   umdrehen. Der Ampelpunkt `.dot`
+   ist `inline-block` (hat auch in einer Tabellenzelle eine Größe), der Dialogfuß `.modal-footer`
+@@ -1346,7 +1352,10 @@
+   Einen aus einem anderen Fenster nachgeladenen Stand melden die Stores dagegen mit
+   `nachgeladen()`, nicht mit `ersetzt()`: Bestand und Register kommen dort als zwei getrennte
+   `storage`-Ereignisse an, ein Abgleich dazwischen nähme die Änderungen des anderen Fensters
+-  zurück. Im Store steht der Abgleich-Effekt nach dem Speicher-Effekt.
++  zurück. Im Store steht der Abgleich-Effekt nach dem Speicher-Effekt. Übernimmt im
++  Planlaufmanagement dagegen jemand den gespeicherten Stand ausdrücklich (`gespeichertenStandUebernehmen`,
++  siehe unten), meldet der Store `ersetzt()`: Das entspricht dem Neuladen der Seite, das
++  Register-Ereignis ist dann längst da.
+   `sichtFuerRegister` lässt weg, was nicht geteilt wird (im Planlaufmanagement der eigene Kontakt
+   und die Funktion Planlaufmanagement); `funktionenPassen` sagt, wann die Funktionen einer Person
+   so nah am Register sind, wie der Bereich sie abbilden kann (Projektsteuerung: eine Funktion je
+@@ -1403,6 +1412,16 @@
+   Speicher über `nachRaeumenSpeichern` (`src/shared/speicher.ts`) nach Bedarf diese Kopien – auch
+   die anderer Bereiche; das Register räumt ebenso und meldet sein Ergebnis über
+   `useRegisterSpeicherZustand` (Hinweis in jedem Bereich, `RegisterHinweis`).
++  Im Planlaufmanagement bleibt ein Stand, der sich nicht speichern ließ, im Fenster: `speichereDaten`
++  hält ihn fest, `ladeDaten` liefert ihn nach einem Wechsel des Bereichs zuerst. Speichert inzwischen
++  ein anderes Fenster (`SpeicherZustand` `ueberholt`), lädt der Store nicht nach und schreibt auch
++  nicht mehr, der Registerabgleich ruht, `ersetzeDaten` und `zuruecksetzen` tun nichts – die
++  Hinweisleiste führt über die Sicherung zu `gespeichertenStandUebernehmen` und zum Abgleich. Erfolg
++  großer Änderungen (Importe, Einspielen, Abgleich, neues Projekt, Sammelaktionen mit neuen
++  Planläufen) meldet `useErfolgsmeldung` (`components/useErfolgsmeldung.ts`, Store
++  `nachDemSpeichern`) erst, wenn gespeichert ist. Wie viele Planläufe noch passen, schätzt allein
++  `store/speicherplatz.ts` (Leiste „Der Speicher des Browsers wird knapp.“ ab 80 %, Vorschau des
++  Planlisten-Imports, „Alles ersetzen“) – ein Hinweis, er sperrt nichts.
+ * Der localStorage-Schlüssel `planlauf-management.data.v1` bleibt unverändert. Neue Felder am
+   Datenmodell sind optional oder werden in `migriere()` (`store/storage.ts`) nachgetragen – dann
+   **`DATEN_VERSION`** (`domain/types.ts`) erhöhen: `migriere()` läuft nur, wenn die gespeicherte

@@ -4371,7 +4371,7 @@
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Kurzfassung als PDF nennt nirgends, bis wann etwas fällig ist – nur „in 8 Arbeitstagen“",
       "ansicht": "Projekt · Planläufe · Export · Kurzfassung · PDF",
       "art": "verstaendlichkeit",
@@ -4408,6 +4408,18 @@
         "was": "umsetzen",
         "grund": "Gemeinsames Paket Export: Empfänger verstehen und verwenden die Dateien ohne Rückfrage.",
         "am": "2026-12-31T00:15:41.889Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0067",
+        "iteration": 5,
+        "begonnenAm": "2026-12-31T01:50:01.093Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0069",
+          "F-0070",
+          "F-0072"
+        ]
       }
     },
     {
@@ -4460,7 +4472,7 @@
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Exporte: Soll-Termine und Verzug sind Text – nach Termin sortieren, filtern und lesbar drucken geht nicht",
       "ansicht": "Projekt · Planläufe · Export · Excel (Kurzfassung und Terminmatrix, teils Langfassung und Chronik)",
       "art": "funktion",
@@ -4501,14 +4513,15 @@
         "was": "umsetzen",
         "grund": "Gemeinsames Paket Export: Empfänger verstehen und verwenden die Dateien ohne Rückfrage.",
         "am": "2026-12-31T00:15:41.922Z"
-      }
+      },
+      "mitPaket": "F-0067"
     },
     {
       "id": "F-0070",
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Planpaket · 22 laufende Einträge“ zählt die abgeschlossenen mit – tatsächlich laufen neun",
       "ansicht": "Projekt · Planläufe (Paketzeile) und Export · Kurzfassung · PDF",
       "art": "fehler",
@@ -4546,7 +4559,8 @@
         "was": "umsetzen",
         "grund": "Gemeinsames Paket Export: Empfänger verstehen und verwenden die Dateien ohne Rückfrage.",
         "am": "2026-12-31T00:15:41.957Z"
-      }
+      },
+      "mitPaket": "F-0067"
     },
     {
       "id": "F-0071",
@@ -4598,7 +4612,7 @@
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Kurzfassung für den Bauherrn: „135 Arbeitstage“ Verzug in Rot und daneben Status „Im Plan“",
       "ansicht": "Projekt · Planläufe · Export · Kurzfassung mit „Verzug ggü. Basis“ (PDF und Excel)",
       "art": "verstaendlichkeit",
@@ -4633,7 +4647,8 @@
         "was": "umsetzen",
         "grund": "Gemeinsames Paket Export: Empfänger verstehen und verwenden die Dateien ohne Rückfrage.",
         "am": "2026-12-31T00:15:41.991Z"
-      }
+      },
+      "mitPaket": "F-0067"
     },
     {
       "id": "F-0073",
@@ -4905,7 +4920,7 @@
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Bei rechnerisch rund 350 Planläufen ist der Speicher des Browsers voll – ein großer Import ist nach dem Neuladen ohne Hinweis weg, und die Sicherung passt in keinen Browser mehr",
       "ansicht": "Projekt · Planliste – Excel-Import; Leiste „Nicht gespeichert …“; Seitenleiste – „Sicherung“ und „Einspielen“",
       "art": "fehler",
@@ -4960,9 +4975,105 @@
         "zweig": "arbeit/F-0079",
         "iteration": 5,
         "begonnenAm": "2026-12-31T00:15:42.736Z",
-        "nachbesserungen": 0,
-        "zusammen": []
-      }
+        "nachbesserungen": 1,
+        "zusammen": [],
+        "zusammenfassung": "Ein Stand des Planlaufmanagements, der sich nicht speichern ließ, bleibt im Fenster, auch über einen Bereichswechsel; der Browser fragt vor dem Neuladen und Schließen nach, bis gespeichert ist. Speichert inzwischen ein anderes Fenster, wird weder der eigene noch der fremde Stand still ersetzt: Die Leiste führt über Sicherung, „Gespeicherten Stand übernehmen …“ und Abgleich. Importe, Einspielen, Abgleich, neues Projekt und die Sammelaktionen mit neuen Planläufen melden Erfolg erst nach dem Speichern. Ab 80 % Füllstand warnt eine Leiste mit geschätztem Platz; Importvorschau und „Alles ersetzen“ warnen vorher. Speicherformat, DATEN_VERSION, Schlüssel, nachRaeumenSpeichern, die Regeln des Registers und die beiden anderen Bereiche sind unverändert (in src/gemeinsam/ nur Kommentare).",
+        "commits": [
+          "277a11e Planlaufmanagement: Bei vollem Speicher geht nichts mehr still verloren (F-0079)",
+          "35ebb79 Doku: Voller Speicher im Planlaufmanagement (F-0079)",
+          "36236e9 Kommentare: Registerabgleich nach „Gespeicherten Stand übernehmen …“ (F-0079)",
+          "03faeaf Doku: Mehrere Fenster und Projektregister bei ungespeichertem Stand (F-0079)"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/App.tsx",
+          "src/bereiche/planlauf/components/Abgleich.tsx",
+          "src/bereiche/planlauf/components/EmailDialog.tsx",
+          "src/bereiche/planlauf/components/Hinweisleisten.tsx",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/components/SammelErinnern.tsx",
+          "src/bereiche/planlauf/components/SicherungEinspielen.tsx",
+          "src/bereiche/planlauf/components/abgleich.css",
+          "src/bereiche/planlauf/components/useErfolgsmeldung.ts",
+          "src/bereiche/planlauf/pages/Projekte.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "src/bereiche/planlauf/store/speicherplatz.ts",
+          "src/bereiche/planlauf/store/storage.ts",
+          "src/bereiche/planlauf/store/store.tsx",
+          "src/gemeinsam/abgleich.ts",
+          "src/gemeinsam/useFremdeAenderung.ts",
+          "src/gemeinsam/useRegisterAbgleich.ts",
+          "src/shared/speicher.ts"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/005/claude-md-F-0079.diff (Vorschlag; nach den neunzehn vorhandenen Diffs geprüft anwendbar)"
+        ],
+        "offen": [
+          "Für den Gutachter zuerst: store.tsx. Der gewöhnliche Fremdfall ist Zeile für Zeile wie bisher (nachgeladen vor setData), davor steht nur die Abfrage, ob hier etwas ungespeichert ist.",
+          "Abweichung vom Wortlaut der CLAUDE.md: Das ausdrückliche „Gespeicherten Stand übernehmen“ meldet dem Registerabgleich ersetzt() statt nachgeladen(). Grund: Es entspricht dem Neuladen der Seite; mit nachgeladen() bliebe liegen, was das Register geändert hat, während der Abgleich ruhte (Nachweis 07-register.mjs). Im CLAUDE.md-Vorschlag beschrieben.",
+          "Bekannter Randfall (überlegt, nicht nachgestellt): Eine Änderung an Projekt oder Personen im ungespeicherten Fenster geht weiter ins Register; ein zweites offenes Planlauf-Fenster kann sie übernehmen und speichern. Dann erscheint die Leiste „ein anderes Fenster hat inzwischen gespeichert“, ohne dass dort jemand etwas getan hat. Verloren geht nichts.",
+          "In den anderen Bereichen sagt nur die Rückfrage des Browsers, dass im Planlaufmanagement etwas ungespeichert ist; eine Leiste steht dort nicht.",
+          "Kleine Einzelaktionen (etwa ein einzelner Eintrag) melden weiter ihren Erfolg, auch wenn nicht gespeichert wurde; dort sagt es allein die Leiste. Der Abgleichdialog warnt nicht vorab vor der Größe, nur die Meldung danach.",
+          "Nach dem Öffnen einer E-Mail (mailto) fragt der Browser eine Sekunde lang nicht nach, sonst käme die Rückfrage bei jeder E-Mail.",
+          "Nicht im Browser bei vollem Speicher ausgeführt: „Workflow ändern …“ für eine Auswahl und das Aufteilen eines Verzeichnisses (Planliste, Planlauf) – sie nutzen denselben Helfer wie „Neuer Index …“, der geprüft ist.",
+          "Nur in Chromium geprüft; Firefox und Safari haben andere Grenzen, die Schätzung kann dort danebenliegen. Kein Test mit echtem Bildschirmleser. Die Rückfrage ist am Neuladen geprüft, nicht am Schließen des Fensters (dasselbe Ereignis).",
+          "In 09-bilder.mjs und 11-fokus.mjs ist das Speichern des anderen Fensters durch ein nachgestelltes storage-Ereignis ersetzt; mit echten zwei Fenstern prüfen 03 und 07.",
+          "Prüfskripte unter agenten/.arbeit/005/prog-F-0079/: 10-vorher (Fehler vorher/nachher; Vorher-Stand über KAPLAN_ADRESSE auf eine Kopie des Vergleichszweigs), 02-ein-fenster, 03-zwei-fenster, 04-mailto, 05-frueh, 06-ersetzen, 07-register, 08-alltag, 09-bilder, 11-fokus, 12-sammel-gesperrt; 01-groessen misst die Schätzung. Testdateien erzeugt xlsx.py nach scratchpad/prog-F-0079; 06 und 10 brauchen scratchpad/tester-qualitaet-005/h400.json.",
+          "docs/OPTIMIERUNG.md (R-2 und Liste am Ende) sagt, die Hinweise bei Speicherfehler lauteten in allen drei Bereichen gleich. Seit F-0079 weicht der Text im Planlaufmanagement ab. Nicht geändert, weil die Datei ausdrücklich den Stand vom 12.11.2026 beschreibt."
+        ],
+        "geliefertAm": "2026-12-31T01:47:49.192Z",
+        "zusammengefuehrt": "058a950",
+        "claudeMd": "agenten/stand/claude-md/F-0079.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.1,
+          "urteil": "nachbessern",
+          "begruendung": "Ist der Speicher des Browsers voll, geht im Planlaufmanagement nichts mehr still verloren: Der Stand bleibt im Fenster, der Browser fragt vor dem Schließen nach, KaPlan warnt vorher und meldet einen Erfolg erst, wenn wirklich gespeichert ist. Geprüft ist das mit eigenen Abläufen gegen die bisherige Fassung: Bei genug Platz sind die gespeicherten Daten in allen drei Bereichen Zeichen für Zeichen gleich wie bisher, bei vollem Speicher und mit zwei offenen Fenstern ging in keinem der durchgespielten Fälle etwas still verloren. Am Verhalten ist nichts zu ändern. Zurück geht die Änderung nur, weil einige Sätze der Dokumentation und zwei Kommentare zum Projektregister noch das frühere Verhalten beschreiben – und einer davon warnt sogar vor dem, was die neue Funktion richtigerweise tut.",
+          "kriterien": {
+            "nutzen": 1.3,
+            "umsetzung": 1.6,
+            "bedienung": 1.8,
+            "regeltreue": 2.6
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "Nur Kommentare und Dokumentation – am Code, an den Texten der Oberfläche und an claude-md-F-0079.diff bleibt alles, wie es ist. Zwei Dinge sind neu und stehen an den folgenden Stellen noch anders: (A) `gespeichertenStandUebernehmen` im Planlaufmanagement meldet ebenfalls `ersetzt()` (wie nach dem Neuladen – nachgeprüft, richtig so). (B) Steht im Planlaufmanagement etwas Ungespeichertes, lädt der Store den Stand eines anderen Fensters nicht nach, und der Abgleich mit dem Register ruht (`speicherZustand` `ueberholt`). Zeilen nach dem Stand von arbeit/F-0079.\n(1) src/gemeinsam/useFremdeAenderung.ts, Kopfkommentar Z. 17–18: „Nicht `ersetzt()` melden: Das gilt nur für „Sicherung einspielen“ und „Zurücksetzen““ stimmt nicht mehr. Ergänzen, dass es auch für „Gespeicherten Stand übernehmen …“ gilt (ausdrückliche Wahl, wie Neuladen; das Register-Ereignis ist dann längst da), und dass der Store des Planlaufmanagements hier nicht nachlädt, solange er etwas Ungespeichertes hält. Der Kommentar steht genau dort, wo jemand das `ersetzt()` sonst später für einen Fehler hielte.\n(2) src/gemeinsam/useRegisterAbgleich.ts, nur Kommentare: Z. 5–6 (außer nach „Sicherung einspielen“ bzw. „Zurücksetzen“) und die Beschreibung von `ersetzt` Z. 49 um den dritten Fall ergänzen; letzter Absatz des Kopfs („Der Abgleich ruht, solange der Bereich seinen gespeicherten Stand nicht lesen konnte (`aktiv` = false) …“) um `ueberholt`.\n(3) docs/INVENTAR.md, 9.2: Z. 2349–2351 „alle drei nur bei `ladeZustand === 'ok'`“ – dazu das Planlaufmanagement nicht bei `ueberholt`; Z. 2354–2356 „Nach `ersetzeDaten` und `zuruecksetzen` meldet der Store `ersetzt()`“ – dazu `gespeichertenStandUebernehmen` im Planlaufmanagement; Z. 2364–2367 „Mehrere Fenster: Jeder Store lädt seinen Bestand nach …“ – Ausnahme (B) mit Verweis auf 2.4 (Hinweisleisten).\n(4) README.md, Abschnitt „Projektregister“: Z. 3292–3294 „Speichert ein anderes Fenster denselben Bereich, lädt der Store dessen Stand sofort nach …“ – Ausnahme (B), Verweis auf „Voller Speicher“; Z. 3298–3300 „löst er nur beim ersten Abgleich nach dem Laden und nach Einspielen bzw. Zurücksetzen“ und Z. 3422–3424 „Nach Einspielen … und nach Zurücksetzen gilt … der Stand des Registers“ – jeweils „Gespeicherten Stand übernehmen …“ dazu.\nKommentare im Code und README/INVENTAR in getrennten Commits. Danach genügen typecheck, build und ein Blick auf die genannten Stellen; das Verhalten muss nicht noch einmal geprüft werden, solange sich am Code nichts ändert.",
+          "am": "2026-12-31T01:45:50.197Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.6,
+        "urteil": "uebernehmen",
+        "begruendung": "Ist der Speicher des Browsers voll, geht im Planlaufmanagement nichts mehr still verloren: Der Stand bleibt im Fenster, der Browser fragt vor dem Neuladen oder Schließen nach, KaPlan warnt vorher und meldet einen Erfolg bei Importen und Sammelaktionen erst, wenn wirklich gespeichert ist. Geprüft ist das (nur in Chromium) mit eigenen Abläufen gegen die bisherige Fassung: Bei genug Platz sind die gespeicherten Daten in allen drei Bereichen Zeichen für Zeichen gleich wie bisher, bei vollem Speicher und mit zwei offenen Fenstern ging in keinem der durchgespielten Fälle etwas still verloren. In der ersten Runde fehlten nur einige Sätze der Dokumentation und Kommentare; sie sind nachgezogen, am Programm hat sich dabei nichts geändert. Etwas umständlich bleibt der Weg zurück, wenn bei vollem Speicher ein zweites Fenster speichert – die Leiste führt aber Schritt für Schritt hindurch.",
+        "kriterien": {
+          "nutzen": 1.3,
+          "umsetzung": 1.6,
+          "bedienung": 1.8,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T01:49:07.230Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0079-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0079-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T01:50:01.030Z"
     },
     {
       "id": "F-0080",
