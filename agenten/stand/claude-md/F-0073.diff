@@ -1,0 +1,37 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 7da6bf0..dd38479 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -902,7 +902,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     (`PflichtenheftAbschnitt.schluessel`: der der Vorlage, sonst `eigenerSchluessel`); Verweise im
+     Text sind Platzhalter `{{kapitel.<schluessel>}}` (`KAPITEL_PRAEFIX`, `kapitelVerweise`) –
+     `platzhalterWerte` setzt die aktuelle Nummer ein, ein Verweis auf ein entferntes Kapitel druckt
+-    „?“ (`KAPITEL_ENTFALLEN`); vor dem Entfernen fragt die Ansicht `verweiseAuf`. Alle Texte mit
++    „?“ (`KAPITEL_ENTFALLEN`); vor dem Entfernen fragt die Ansicht `verweiseAuf` und, ob dabei etwas
++    verloren geht, das „Aus der Vorlage einfügen …“ nicht zurückbringt, `weichtVonVorlageAb`. Alle Texte mit
+     Platzhaltern liefert allein `textStellen` (Verweise, Prüfliste) – ein neues Textfeld mit
+     Platzhaltern gehört dorthin. „Aus der Vorlage einfügen …“ (`fehlendeVorlageAbschnitte`,
+     `ausVorlageEinfuegen`) und „Text der Vorlage wiederherstellen“ (`vorlageText`) gehen allein über
+@@ -910,13 +911,19 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     Fassung 20): Schlüssel über `vorlageSchluesselFuer` (Art und Titel), beim Umstieg dazu die
+     Sätze aus `VORLAGE_BERICHTIGUNGEN` – nur, wo sie wörtlich stehen, Verweise nur, wenn es das
+     Kapitel gibt; ein Vorlagentext, den vorhandene Pflichtenhefte bekommen sollen, kommt dort hinein
+-    (mit neuer `DATEN_VERSION`). Was einer Ausgabe fehlt, sagt allein `pflichtenheftPruefen`
++    (mit neuer `DATEN_VERSION`); ein nur in der Vorlage berichtigter Text (zuletzt die Adresse des
++    zentralen SharePoint-Ordners, `{{sharepointZentral}}`, Einzahl und Zeichensetzung) gilt für neue
++    Pflichtenhefte, an vorhandenen ändert er nichts. Was einer Ausgabe fehlt, sagt allein `pflichtenheftPruefen`
+     (Prüfliste „Vor der Ausgabe prüfen“ oben im Reiter und im `AusgabeDialog`, Baustein
+     `Pruefliste.tsx`, Sprungziele `PruefZiel` – für die Kontaktdaten der eigenen Person
+-    `angemeldet`, der Dialog „Angemeldet als“; zuerst die Verweise auf entfallene Kapitel;
++    `angemeldet`, der Dialog „Angemeldet als“; zuerst die Verweise auf entfallene Kapitel, dann
++    Platzhalter, die gedruckt stehen bleiben (`stehenGebliebenePlatzhalter`: unbekannte in den
++    Texten und alle in den Titeln der Kapitel und Anlagen und im Hinweis der Plancodierung – dort
++    setzt der Druck nichts ein), und Kapitel ohne Titel oder Text (`NEUES_KAPITEL` zählt als ohne Titel);
+     besetzte Funktionen ohne Abschnitt
+     `besetztOhneAbschnitt` – ohne die Funktion Planlaufmanagement und ohne Personen im Abschnitt
+-    Planlaufmanagement). Ansprechpartner allein aus den Funktionen des Projekts
++    Planlaufmanagement). Den Ort der Unterschriften liest `ortAus` aus der Anschrift, auch aus einer
++    einzeiligen (ebenso im Prüfbericht). Ansprechpartner allein aus den Funktionen des Projekts
+     (`ansprechpartnerZeilen` – keine Personen im Pflichtenheft speichern), Ausgaben
+     (`pflichtenheftStand` je Stelle über den festen Schlüssel des Abschnitts – ein mit „Aus der
+     Vorlage einfügen …“ zurückgeholter Abschnitt gilt als derselbe –; Nummern zählen nicht, weder die

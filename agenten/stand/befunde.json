@@ -4728,7 +4728,7 @@
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Prüfliste ist leer, trotzdem gehen „{{projekt.name}}“ und leere Kapitel „Neues Kapitel“ in die Ausgabe",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Prüfliste „Vor der Ausgabe prüfen“, Dialog „Pflichtenheft ausgeben“, PDF",
       "art": "fehler",
@@ -4772,12 +4772,79 @@
         "zweig": "arbeit/F-0073",
         "iteration": 5,
         "begonnenAm": "2026-12-31T02:48:31.492Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0075",
           "F-0078"
-        ]
-      }
+        ],
+        "zusammenfassung": "Die Liste „Vor der Ausgabe prüfen“ nennt jetzt auch, was unfertig hinausginge: unbekannte Platzhalter wie „{{projekt.name}}“ (mit dem Baustein, der wohl gemeint ist), Platzhalter in Titeln und im Hinweis der Plancodierung, wo der Druck nichts einsetzt, und Kapitel, die noch „Neues Kapitel“ heißen oder leer sind – jede Zeile führt an die Stelle, auch wenn darüber ein anderes Kapitel offen ist, gesperrt wird nichts. „Abschnitt entfernen?“ sagt, wenn eigener Text verloren geht, statt ihn zurückzuversprechen, und „+ Kapitel“ führt gleich an das neue Kapitel. Neue Pflichtenhefte für Personenbahnhöfe nennen die Adresse des zentralen SharePoint-Ordners, die mitgelieferten Texte sind in Einzahl, Bezeichnung und Zeichensetzung berichtigt, und der Ort der Unterschrift stimmt auch bei einer einzeiligen Anschrift.",
+        "commits": [
+          "720c8f5",
+          "fc1f7dd",
+          "6878127"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/pflichtenheft.ts",
+          "src/bereiche/planlauf/domain/pflichtenheftVorlagen.ts",
+          "src/bereiche/planlauf/pages/projekt/Stammdaten.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/Pflichtenheft.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/PlancodierungEditor.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/Pruefliste.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Bei einzeiliger Anschrift druckt ein schon ausgegebenes Pflichtenheft auf dem Deckblatt nun „Stuttgart“ statt der ganzen Anschrift; eine Änderung für den Änderungsindex schlägt KaPlan deshalb nicht vor. Steht hinter dem Ort in derselben Zeile noch ein Land („Presselstraße 17, 70191 Stuttgart, Deutschland“), bleibt die Zeile wie bisher ganz stehen. In vorhandenen Pflichtenheften gilt ein unberührter Text aus der bisherigen Vorlage als abweichend: „Text der Vorlage wiederherstellen“ erscheint dort, und die Rückfrage beim Entfernen nennt es. Firefox und Safari nicht geprüft, nur Chromium.",
+        "geliefertAm": "2026-12-31T03:29:21.267Z",
+        "zusammengefuehrt": "11417c4",
+        "claudeMd": "agenten/stand/claude-md/F-0073.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.7,
+          "urteil": "nachbessern",
+          "begruendung": "Inhaltlich ist das Paket gut: Die Liste „Vor der Ausgabe prüfen“ nennt jetzt unbekannte Platzhalter und leere Kapitel, die Rückfrage beim Entfernen sagt ehrlich, was verloren geht, „+ Kapitel“ führt an das neue Kapitel, und die Vorlagentexte stimmen. An zwei eigens in der bisherigen Fassung angelegten, je zweimal ausgegebenen Pflichtenheften schlägt KaPlan nichts als geändert vor, und der Druck bleibt gleich – bis auf den gewollten Ort „Stuttgart“ statt der ganzen Anschrift. Eine Sache fehlt noch: Arbeitet man die Liste von oben nach unten ab, führt „Zum Kapitel“ ab der zweiten Zeile am Kapitel vorbei; es liegt dann oberhalb des Bildschirms, und man sieht eine andere Karte. Den Fehler gab es schon vorher, die neuen Zeilen laufen aber regelmäßig hinein. Er ist mit wenigen Zeilen behoben.",
+          "kriterien": {
+            "nutzen": 2,
+            "umsetzung": 2.3,
+            "bedienung": 3,
+            "regeltreue": 1.5
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": true
+          },
+          "nachbesserung": "Ein Punkt, in src/bereiche/planlauf/pages/projekt/pflichtenheft/Pflichtenheft.tsx, Funktion `zuElement`:\n\n„Zum Kapitel“ verfehlt das Kapitel, sobald darüber ein anderes offen ist. Nachstellen: neues Pflichtenheft „Personenbahnhöfe“, in „1 Einleitung“ {{projekt.name}} tippen, dreimal „+ Kapitel“, dann die Prüfliste von oben nach unten anklicken. Zeile 1 (Kapitel 1) stimmt. Zeile 2 (Kapitel 11): Der Kopf des Kapitels steht bei -594 px (1440 × 900) bzw. -1255 px (400 px), das ganze offene Kapitel liegt über dem Bild. Zeilen 3 und 4: -464 px bzw. -916 px. Der Tastaturfokus sitzt dabei auf dem unsichtbaren Kopf. Beleg: agenten/.arbeit/005/bilder/F-0073-fehlsprung.jpg.\nUrsache (gemessen): `setOffen` klappt das obere Kapitel zu, `listenEintrag` (layout: 'position') lässt das Ziel noch an seinen Platz gleiten. Im Moment von `scrollIntoView` trägt es `transform: translateY(632px)`, gerollt wird also um diese Höhe zu weit.\nAbhilfe: die Verschiebung beim Rollen nicht mitrechnen, etwa\n  const gleitet = el.style.transform;\n  el.style.transform = 'none';\n  el.scrollIntoView({ block: 'start', behavior: 'smooth' });\n  el.style.transform = gleitet;\nmit einem kurzen Kommentar, warum. Im Browser überlagert geprüft (agenten/.arbeit/005/gutachter-F-0073/abhilfe.mjs): Alle vier Zeilen landen dann bei 72–79 px, bei 1440 und bei 400 px.\nPrüfen: der Ablauf oben bei 1440 und 400 px, auch aus dem Dialog „Pflichtenheft ausgeben“; „+ Kapitel“, „+ Ansprechpartner“ und „Aus der Vorlage einfügen …“ bei offenem Kapitel darüber bleiben, wie sie sind (dort stimmt die Stelle schon). README, INVENTAR und der Vorschlag für CLAUDE.md brauchen dafür keine Änderung.",
+          "am": "2026-12-31T03:20:41.396Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Beim Pflichtenheft geht nichts Unfertiges mehr unbemerkt hinaus: Die Liste „Vor der Ausgabe prüfen“ nennt jetzt falsch geschriebene Platzhalter (mit dem Baustein, der wohl gemeint ist) und Kapitel ohne Titel oder Text, die Rückfrage beim Entfernen sagt ehrlich, was verloren geht, und „+ Kapitel“ führt gleich an das neue Kapitel. Geprüft wurde die Liste gegen den tatsächlichen Druck, dazu zwei in der bisherigen Fassung angelegte und ausgegebene Pflichtenhefte: KaPlan schlägt dort nichts als geändert vor, und gedruckt steht nur der Ort richtig („Stuttgart“ statt der ganzen Anschrift). Der in der ersten Runde beanstandete Sprung „Zum Kapitel“, der am Kapitel vorbeiführte, trifft nun in allen 114 geprüften Fällen.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 1.7,
+          "bedienung": 1.7,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T03:38:11.504Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0073-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0073-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T03:38:41.174Z"
     },
     {
       "id": "F-0074",
@@ -4828,7 +4895,7 @@
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Karte „Kapitel“: Entfernen verspricht den Abschnitt zurück, der eigene Text ist aber weg – und „+ Kapitel“ legt das neue außerhalb des Bilds an",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Karte „Kapitel“, Rückfrage „Abschnitt entfernen?“",
       "art": "fehler",
@@ -4864,7 +4931,8 @@
         "grund": "Gemeinsames Paket Pflichtenheft: nichts Unfertiges geht unbemerkt hinaus. Die beiden Fachfragen (E-012, E-013) bleiben offen und sind nicht Teil des Pakets.",
         "am": "2026-12-31T00:15:42.058Z"
       },
-      "mitPaket": "F-0073"
+      "mitPaket": "F-0073",
+      "abgeschlossenAm": "2026-12-31T03:38:41.174Z"
     },
     {
       "id": "F-0076",
@@ -4959,7 +5027,7 @@
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Mitgelieferter Text: SharePoint-Adresse wird abgefragt, aber nie gedruckt; Reste aus dem Musterprojekt gehen ohne Hinweis mit hinaus",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Vorlage „Personenbahnhöfe“ (zum Teil auch „Fahrweg“), Plancodierung, PDF",
       "art": "verstaendlichkeit",
@@ -4999,7 +5067,8 @@
         "grund": "Gemeinsames Paket Pflichtenheft: nichts Unfertiges geht unbemerkt hinaus. Die beiden Fachfragen (E-012, E-013) bleiben offen und sind nicht Teil des Pakets.",
         "am": "2026-12-31T00:15:42.091Z"
       },
-      "mitPaket": "F-0073"
+      "mitPaket": "F-0073",
+      "abgeschlossenAm": "2026-12-31T03:38:41.174Z"
     },
     {
       "id": "F-0079",
@@ -5259,7 +5328,7 @@
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Ein Klick auf das kleine Kreuz an einem Feiertag oder Zeitraum verschiebt alle offenen Termine – ohne Vorschau, Rückfrage und Weg zurück",
       "ansicht": "Projekt · Einstellungen – Karte „Fristenrechnung“, „Feiertage und freie Tage“",
       "art": "bedienung",
@@ -5295,6 +5364,14 @@
         "was": "umsetzen",
         "grund": "Ein Klick verschiebt viele Termine ohne Vorschau; die Vorschau gibt es schon, sie fehlt nur beim Entfernen.",
         "am": "2026-12-31T00:15:42.124Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0082",
+        "iteration": 5,
+        "begonnenAm": "2026-12-31T03:38:41.234Z",
+        "nachbesserungen": 0,
+        "zusammen": []
       }
     },
     {
