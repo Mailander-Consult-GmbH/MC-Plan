@@ -1,0 +1,20 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -507,6 +507,17 @@
+   bleibt Tabellenzeile, ihre Knöpfe lösen sie nicht aus). Schließt die Eingabetaste in einem Feld
+   den Dialog ab, `onKeyDown={beiEnter(…)}` (unterdrückt die Standardaktion – sonst löst dieselbe
+   Taste den Öffner, an den der Fokus zurückgeht, noch einmal aus). Alle drei in `ui.tsx`.
++  `suche.ts` (`nachSuche(liste, eingabe, texte)`) ist die Textsuche der Listen: Die Eingabe zerfällt
++  an Leerraum, jedes Wort muss in den Angaben der Zeile vorkommen; eine Zahl oder ein einzelnes
++  Zeichen hängt am Wort davor, wenn beides so nebeneinander in einer Angabe (Titel, Name des
++  Pakets …) einer Zeile steht („Bauabschnitt 1“), sonst zählt es für sich („LST 102“ findet
++  „NK-LST-SP-102“) – deshalb filtert sie die ganze Liste, nicht Zeile für Zeile. `texte` nennt die
++  Angaben einzeln; was zusammengehört, ist eine (Gewerk und Index in der Planliste – „LST b“ –, Vor-
++  und Nachname). Alle Suchen des Planlaufmanagements und `fremdeTreffer`
++  (`src/gemeinsam/ProjektBereiche.tsx`) nutzen sie; `FunktionsAuswahl` teilt die Eingabe selbst,
++  Baubetriebsplanung und Projektsteuerung suchen in ihren eigenen Listen die Eingabe als Ganzes. Die
++  Planliste sucht auch in Planpaket und Planverzeichnis des Eintrags, nicht im Namen des Workflows
++  („STE“ träfe sonst jeden Eintrag mit „VVBau STE“), die Projektliste auch in der G-Nummer.
+   `speicher.ts` verwaltet Rohkopien im `localStorage` (`rohkopieVorEinspielen`,
+   `nachRaeumenSpeichern`), misst den Füllstand (`speicherBelegt`, `speicherFrei` – ohne Rohkopien,
+   `SPEICHER_GRENZE` ist in Chromium gemessen) und hält für einen Store einen Stand, der sich nicht

@@ -6703,7 +6703,7 @@
       "iteration": 7,
       "tester": "fach",
       "gemeldetAm": "2026-12-31T14:14:31.764Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Suche in der Planliste findet nichts, sobald man zwei Merkmale eingibt – und nach Gewerk oder Stand filtern kann man dort nicht",
       "ansicht": "Projekt · Planliste – Suche und Filter (Suche ebenso in „Planläufe“)",
       "art": "funktion",
@@ -6746,11 +6746,83 @@
         "zweig": "arbeit/F-0096",
         "iteration": 8,
         "begonnenAm": "2026-12-31T22:23:55.376Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0108"
-        ]
-      }
+        ],
+        "zusammenfassung": "Mehrere Wörter in der Suche grenzen jetzt ein, gleich in welcher Reihenfolge: „LST Signallageplan“ findet in Planliste, Planläufen und Fristen die 41 Pläne, bisher nichts. „Bauabschnitt 1“ zeigt weiter genau diesen Bauabschnitt, „Bauabschnitt 1 OLA“ nur dessen Oberleitungspläne. In der Planliste findet man Pläne auch über ihr Planverzeichnis, in der Projektliste ein Projekt über seine G-Nummer – auch im Archiv und unter „Projekte aus anderen Bereichen“.",
+        "commits": [
+          "33f2cb3",
+          "133da45",
+          "fd7a151",
+          "917419e"
+        ],
+        "dateien": [
+          "src/shared/suche.ts (neu)",
+          "src/gemeinsam/ProjektBereiche.tsx",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/pages/Funktionen.tsx",
+          "src/bereiche/planlauf/pages/Projekte.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenFunktionen.tsx",
+          "src/bereiche/planlauf/pages/projekt/Uebersicht.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/CodierungsKatalog.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/008/claude-md-F-0096.diff (Vorschlag)"
+        ],
+        "offen": "Reine Wortfolgen aus Wörtern zählen einzeln: „Bereich Nord“ zeigt in „Fristen & Erinnerungen“ 43 statt 2 Zeilen, weil der Projektname „Nordkreuz“ in jeder Zeile steht; in Planliste und Planläufen bleibt es bei 2. Umgekehrt zeigt eine Zahl, die irgendwo in der Liste so neben dem Wort steht, nur diese Stellen (wie bisher). Trifft nur die G-Nummer, sieht man auf der Projektkarte nicht, warum (Karten nicht umgebaut). Filter für Gewerk und Status sind Teil 2.",
+        "geliefertAm": "2026-12-31T23:18:04.471Z",
+        "zusammengefuehrt": "0afe56f",
+        "claudeMd": "agenten/stand/claude-md/F-0096.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.7,
+          "urteil": "nachbessern",
+          "begruendung": "Die Suche mit mehreren Wörtern ist ein echter Gewinn: „LST Signallageplan“ zeigt in Planliste, Planläufen und Fristen jetzt 41 Pläne statt keinen, „Bauabschnitt 1 OLA“ genau die 20 Oberleitungspläne dieses Abschnitts, und die Projektliste findet jedes Projekt über seine G-Nummer. Bisherige Treffer gingen in rund 6.300 Vergleichsabfragen nicht verloren, eine Sammelaktion auf die Trefferliste traf genau die gewählten 20 Einträge. Eine Lücke bleibt: In den Fristen zeigt „Mastfundament 2026-021“ einen Schritt, „2026-021 Mastfundament“ dagegen zwei – der fehlende steht mit beiden Angaben in der Zeile, und nichts weist darauf hin. Da auf die Suche oft „alle wählen“ und „Erinnern“ folgen, soll das vor der Übernahme behoben werden; der Eingriff ist klein und in einer Kopie erprobt.",
+          "kriterien": {
+            "nutzen": 1.7,
+            "umsetzung": 2.9,
+            "bedienung": 2.7,
+            "regeltreue": 1.8
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": true
+          },
+          "nachbesserung": "Ein Punkt: Die Zahlenregel darf nicht über die Grenze zweier Angaben hinweg greifen. nachSuche (src/shared/suche.ts) verkettet alle Texte einer Zeile mit Leerzeichen; „Wort Zahl“ gilt deshalb auch dann als „steht so nebeneinander“, wenn die eine Angabe zufällig mit dem Wort endet und die nächste mit der Zahl oder dem Buchstaben beginnt. Folgen, am Programm nachgestellt: (a) Fristen mit zwei markierten Projekten: „Mastfundament 2026-021“ 1 Schritt, „2026-021 Mastfundament“ 2 – der Titel „Mastfundament“ stößt an die Projektnummer, „Mastfundament Achse 3“ desselben Projekts fehlt; ebenso „Querprofile 2026-021“ 1 statt 2. (b) Planliste, großer Bestand: „BA1 b“ zeigt „PP-BA1 … 0 Einträge“, weil „PP-BA1“ an „Bauabschnitt 1“ stößt; beim Tippen von „BA1 Bewehrungsplan“ oder „Nordkanal Entwässerung“ (auch Demodaten) springt die Liste nach dem ersten Buchstaben des zweiten Worts auf leer und dann zurück.\n\nSo beheben (in einer Kopie erprobt): 1. In suche.ts jede Angabe für sich vereinheitlichen und mit einem Zeichen verbinden, das in keiner Eingabe vorkommen kann, z. B. `text: texte(eintrag).map((t) => vereinheitlichen(t ?? '')).join('\\n')`; der Rest bleibt. 2. In Plaene.tsx Gewerk und Index als eine Angabe übergeben (`${d.gewerk} ${d.index}`), damit „LST b“ und „KIB 02“ weiter nur diesen Index zeigen – mit einem Halbsatz im Kommentar, warum. 3. Wortlaut nachziehen: Kommentar in suche.ts, README (Absatz „Suche mit mehreren Wörtern“), INVENTAR 2.4 und der Vorschlag für CLAUDE.md – statt „so nebeneinander in der Liste“ sinngemäß „so nebeneinander in einer Angabe (Titel, Name des Pakets …) einer Zeile“.\n\nErwartet danach (Planliste, z8.json): unverändert „Bauabschnitt 1“ 58, „Bauabschnitt 1 OLA“ 20, „LST Signallageplan“ 41, „LST b“ 5, „KIB 02“ 3, „LST 102“ 2, „Achse 5 LST“ 4; „BA1 b“ 58 statt 0. Fristen mit agenten/.arbeit/008/gutachter-F-0096/riesig.json: „Mastfundament 2026-021“ in beiden Reihenfolgen 2. Alle Ein-Wort-Eingaben bleiben gleich. Skripte dafür: gutachter-F-0096/reihenfolge.mjs und ui1.mjs. Sonst nichts ändern.",
+          "am": "2026-12-31T23:07:46.267Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Die Suche mit mehreren Wörtern ist ein echter Gewinn: „LST Signallageplan“ zeigt in Planliste, Planläufen und Fristen jetzt 41 Pläne statt keinen, „Bauabschnitt 1 OLA“ genau die 20 Oberleitungspläne dieses Abschnitts, und die Projektliste findet jedes Projekt über seine G-Nummer. Die Lücke aus dem ersten Gutachten ist geschlossen: „Mastfundament 2026-021“ findet in beiden Reihenfolgen dieselben zwei Schritte, und die Liste springt beim Tippen nicht mehr auf leer. Alte und neue Fassung wurden an drei Beständen in sechs Listen verglichen; verloren gingen nur bedeutungslose Zufallstreffer bei Eingaben wie „1 a“. Kleiner Rest: Wer erst alle LST-Pläne anhakt und die Suche dann auf „LST Bereich“ verlängert, behält nur einen Teil der Haken – die Leiste nennt die Zahl, und bisher ging dabei die ganze Auswahl verloren.",
+        "kriterien": {
+          "nutzen": 1.6,
+          "umsetzung": 1.7,
+          "bedienung": 2,
+          "regeltreue": 1.7
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T23:30:14.122Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0096-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0096-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T23:30:44.687Z"
     },
     {
       "id": "F-0097",
@@ -6963,7 +7035,7 @@
       "iteration": 7,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-31T14:14:31.765Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Am Haken verklickt: Die Meldung „„Eingang PLM“: Erledigt“ sagt nicht, welcher Plan es war, und die Liste bietet kein Zurück",
       "ansicht": "Fristen & Erinnerungen – Haken der Zeile, Kurzmeldung (gleich in Übersicht und Planläufe)",
       "art": "bedienung",
@@ -7000,14 +7072,15 @@
         "was": "umsetzen",
         "grund": "Fristenliste: Soll verschieben mit Vorschau, Meldung nennt den Plan. Ein Paket.",
         "am": "2026-12-31T18:33:54.718Z"
-      }
+      },
+      "mitPaket": "F-0101"
     },
     {
       "id": "F-0101",
       "iteration": 7,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-31T14:14:31.765Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Eine Woche Aufschub“: „Soll vorgeben“ zeigt weder Schritt noch bisherigen Termin und kann nicht verschieben, nur auf einen Tag setzen",
       "ansicht": "Fristen & Erinnerungen – Dialog „Soll vorgeben“",
       "art": "bedienung",
@@ -7047,6 +7120,16 @@
         "was": "umsetzen",
         "grund": "Fristenliste: Soll verschieben mit Vorschau, Meldung nennt den Plan. Ein Paket.",
         "am": "2026-12-31T18:33:54.683Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0101",
+        "iteration": 8,
+        "begonnenAm": "2026-12-31T23:30:44.748Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0100"
+        ]
       }
     },
     {
@@ -7328,7 +7411,7 @@
       "iteration": 7,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-31T14:14:31.766Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Suche der Projektliste findet ein Projekt nicht über seine G-Nummer",
       "ansicht": "Planlaufmanagement · Projekte, Suche",
       "art": "bedienung",
@@ -7366,7 +7449,8 @@
         "grund": "Suche mit mehreren Wörtern einheitlich in allen Listen, G-Nummer in der Projektliste; Filter für Gewerk und Status später (N-177).",
         "am": "2026-12-31T18:33:54.647Z"
       },
-      "mitPaket": "F-0096"
+      "mitPaket": "F-0096",
+      "abgeschlossenAm": "2026-12-31T23:30:44.687Z"
     },
     {
       "id": "F-0109",
