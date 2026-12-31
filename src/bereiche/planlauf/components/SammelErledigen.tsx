@@ -32,6 +32,7 @@ import { useToast } from '../../../shared/toast';
 import { Callout, Field, Modal, Segmented, Select, TextInput } from '../../../shared/ui';
 import { mailVorschlaege, type MailEreignis } from '../domain/mailRegeln';
 import { NeuZustaendig, type Vorbereitet } from './NeuZustaendig';
+import { vorEingangText } from './SchrittStatus';
 import './auswahl.css';
 
 type Art = 'erledigt' | 'uebersprungen';
@@ -520,9 +521,7 @@ export function SammelErledigen({
                           {an && (istVorEingang(z) || meldung) ? (
                             <div className="pll-schritt-meldungen">
                               {istVorEingang(z) ? (
-                                <span className="pll-warnung">
-                                  Ist liegt vor dem Eingang ({formatDate(z.step.eingangIst)})
-                                </span>
+                                <span className="pll-warnung">Ist liegt {vorEingangText(z.run, z.step)}</span>
                               ) : null}
                               {meldung ? <span className={meldung.klasse}>{meldung.text}</span> : null}
                             </div>

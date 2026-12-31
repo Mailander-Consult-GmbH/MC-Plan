@@ -43,7 +43,7 @@ import { addDays, formatDate, naechsterArbeitstag, toISO, today } from '../../..
 import { tage, zeitrahmen, type Zeitrahmen } from './zaehlweise';
 import { feiertageMoBisFr } from './feiertage';
 import { aktuelleSchritte, istErledigt, nachfolger, strukturVon, verfolgen, type Struktur } from './ablauf';
-import { kontaktName, seiteFuerSchritt, uebernahmeVermerk } from './engine';
+import { abschlussFuerNachfolger, kontaktName, seiteFuerSchritt, uebernahmeVermerk } from './engine';
 import { freieTageSeitBasis, freieTageVorBasis } from './protokoll';
 import { basisplanEnde, eingangSollDesBasisplans, planEndeImRegelweg, prognose } from './simulation';
 import {
@@ -449,7 +449,7 @@ interface Roh extends NachweisAusfuehrung {
   i: ISODate;
   /** Ende für die Kette (= Ist). */
   ende: ISODate;
-  /** max(Ist, Eingang) – ein Ist vor dem Eingang zählt als Eingang. */
+  /** Ab wann die Nachfolger zählen (`abschlussFuerNachfolger`): Ist, mindestens Eingang – am ersten Schritt das Ist. */
   fertig: ISODate;
   /** Erster Schritt des Laufs im ersten Durchlauf. */
   anfang: boolean;
@@ -476,7 +476,7 @@ interface Folge {
 
 /**
  * Abschlussreihenfolge: die erste Ausführung des Laufs vorn (an ihr hängt der
- * Vergleich mit dem Basisplan), sonst nach Abschluss (Ist, mindestens
+ * Vergleich mit dem Basisplan), sonst nach Abschluss (`fertig`: Ist, mindestens
  * Eingang) und Eingang; bei gleichen Daten der frühere Durchlauf, dann
  * Historie vor laufendem Durchlauf vor Prognose. Die Summe der Posten hängt
  * von der Reihenfolge gleichzeitiger Ausführungen nicht ab.
@@ -561,7 +561,7 @@ export function terminnachweis(
       e,
       i: ist,
       ende: ist,
-      fertig: spaeter(ist, e),
+      fertig: abschlussFuerNachfolger({ istDatum: ist, eingangIst: e }, istAnfang) ?? ist,
       mitEingangSoll,
       anfang: istAnfang,
       pos: 0,
@@ -1051,8 +1051,14 @@ export function terminnachweis(
         : fristSoll(a.e, a.frist, rahmen)
       : (a.soll ?? a.i);
     // Ohne Eingang Soll: Eingang + Frist mit den heutigen freien Tagen – ein davon
-    // abweichendes, beim Erledigen festgehaltenes Soll ist „Kalender geändert“
-    const regelSoll = !a.sollManuell && !a.mitEingangSoll && a.soll ? fristSoll(a.e, a.frist, rahmen) : ohneHand;
+    // abweichendes, beim Erledigen festgehaltenes Soll ist „Kalender geändert“.
+    // Hatte der Eintrag ein Eingang Soll (der Basisplan nennt es) und wurde es
+    // geleert, hält eine frühere Ausführung noch dieses Datum fest – kein freier
+    // Tag hat es verschoben
+    const ausEingangSoll =
+      a.endeGrund !== undefined && eingangSoll === null && basis !== null && eingangSollDesBasisplans(basis, run) !== null;
+    const regelSoll =
+      !a.sollManuell && !a.mitEingangSoll && !ausEingangSoll && a.soll ? fristSoll(a.e, a.frist, rahmen) : ohneHand;
     if (geplant) {
       neuerPosten(
         liste,

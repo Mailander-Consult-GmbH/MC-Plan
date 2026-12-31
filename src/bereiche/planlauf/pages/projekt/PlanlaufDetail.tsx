@@ -33,6 +33,7 @@
 import { useMemo, useState } from 'react';
 import {
   abgeschlossenerVerzeichnislauf,
+  abschlussFuerNachfolger,
   ampelFuerSchritt,
   erledigteUebernehmen,
   fortschritt,
@@ -143,7 +144,7 @@ import { PlanDialog } from './Plaene';
 import { EmailDialog } from '../../components/EmailDialog';
 import { SammelErinnern } from '../../components/SammelErinnern';
 import { anEigenePerson, eigenerVersandschritt, uebergabeRegeln } from '../../domain/mailRegeln';
-import { antwortWeg, useSchrittStatus } from '../../components/SchrittStatus';
+import { antwortWeg, useSchrittStatus, vorEingangText } from '../../components/SchrittStatus';
 import { SollHinweise, SollWochentag, jahrPlausibel, sollHinweise } from '../../components/SollHinweise';
 import { PruefberichtDialog } from '../../components/PruefberichtDialog';
 import { pruefberichtMoeglich } from '../../domain/pruefbericht';
@@ -189,11 +190,6 @@ function alteFassung(run: PlanRun, vorlage: ProcessTemplate | undefined): boolea
   if (run.steps.some((s) => !s.abweichung && !imWorkflow.has(merkmal(s)))) return true;
   const namen = new Set(run.steps.map((s) => norm(s.name)));
   return vorlage.steps.some((s) => !namen.has(norm(s.name)));
-}
-
-/** Abschluss eines Schritts: das spätere von Ist und Eingang (siehe recalcSollDaten). */
-function fertigAm(s: Pick<RunStep, 'istDatum' | 'eingangIst'>): string | null {
-  return [s.istDatum, s.eingangIst].filter((x): x is string => Boolean(x)).sort().pop() ?? null;
 }
 
 export function PlanlaufDetail({
@@ -387,7 +383,11 @@ export function PlanlaufDetail({
     const erledigte = (verlauf.vorgaenger.get(step.id) ?? [])
       .map((id) => run.steps.find((s) => s.id === id))
       .filter((v): v is RunStep => v !== undefined && istErledigt(v));
-    const spaetester = erledigte.map(fertigAm).filter((x): x is string => Boolean(x)).sort().pop();
+    const spaetester = erledigte
+      .map((v) => abschlussFuerNachfolger(v, istErsterSchritt(v, verlauf)))
+      .filter((x): x is string => Boolean(x))
+      .sort()
+      .pop();
     if (spaetester !== step.eingangIst) return null;
     return erledigte.find((v) => v.istDatum === step.eingangIst) ?? null;
   };
@@ -556,7 +556,7 @@ export function PlanlaufDetail({
             </label>
             {istVorEingang ? (
               <span className="pl-ist-warnung">
-                vor dem Eingang ({formatDate(step.eingangIst)})
+                {vorEingangText(run, step)}
                 {vorgaenger
                   ? ` – „${vorgaenger.name}“ wurde am ${formatDate(vorgaenger.istDatum)} ${
                       vorgaenger.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'
@@ -2013,6 +2013,8 @@ function SchrittDialog({
   const eingangKuenftig = (step?.eingangIst ?? '') > today();
   const wieder = step ? wiedereingang(step, verlauf, run.steps) : null;
   const eingangJetzt = form.eingangIst || step?.eingangIst || '';
+  // Am ersten Schritt im ersten Durchlauf zählt für die Nachfolger das Ist, sonst mindestens der Eingang (abschlussFuerNachfolger)
+  const istErster = step !== undefined && verlauf.vorgaenger.has(step.id) && istErsterSchritt(step, verlauf);
   const istVorEingang = erledigt && Boolean(form.istDatum) && Boolean(eingangJetzt) && form.istDatum < eingangJetzt;
   // Was an einem neuen Soll von Hand auffällt (vor heute, weit in der Zukunft, vor dem Eingang, kein Arbeitstag) – nur
   // Hinweis, und erst, wenn der Termin ein anderer ist als der gespeicherte: Ein altes Soll von Hand darf längst
@@ -2038,10 +2040,11 @@ function SchrittDialog({
         )
       : [];
 
-  /** Neuer Eingang eines Nachfolgers: das späteste Ende seiner Vorgänger, mit dem geänderten Schritt. */
-  const neuerEingangFuer = (n: RunStep, ich: Pick<RunStep, 'istDatum' | 'eingangIst'>): string | null =>
+  /** Neuer Eingang eines Nachfolgers: der späteste Abschluss seiner Vorgänger (`abschlussFuerNachfolger`), mit dem geänderten Schritt. */
+  const neuerEingangFuer = (n: RunStep, ich: RunStep): string | null =>
     (verlauf.vorgaenger.get(n.id) ?? [])
-      .map((id) => (id === step?.id ? fertigAm(ich) : fertigAm(run.steps.find((s) => s.id === id) ?? ich)))
+      .map((id) => (id === ich.id ? ich : (run.steps.find((s) => s.id === id) ?? ich)))
+      .map((v) => abschlussFuerNachfolger(v, istErsterSchritt(v, verlauf)))
       .filter((x): x is string => Boolean(x))
       .sort()
       .pop() ?? null;
@@ -2095,7 +2098,7 @@ function SchrittDialog({
     }
     const aenderungen: Aenderung[] = [{ art: 'step', stepId: step.id, patch }];
     if (mitNachfolgern) {
-      const ich = { istDatum: patch.istDatum ?? step.istDatum, eingangIst: patch.eingangIst ?? step.eingangIst };
+      const ich = { ...step, istDatum: patch.istDatum ?? step.istDatum, eingangIst: patch.eingangIst ?? step.eingangIst };
       for (const n of nachfolgerMitAltemIst) {
         const eingang = neuerEingangFuer(n, ich);
         if (eingang && eingang !== n.eingangIst) {
@@ -2483,9 +2486,11 @@ function SchrittDialog({
                 ? `Wiedereingang am ${formatDate(step.eingangIst)} (${wieder === 'ruecksprung' ? 'aus Rücksprung' : 'wieder geöffnet'}) – ab hier zählt die Frist des neuen Durchlaufs.${eingangKuenftig ? '' : ' Höchstens heute.'}`
                 : step.eingangGeschaetzt
                   ? `Bei der Umstellung geschätzt – bitte prüfen. Ab hier zählt die Frist.${eingangKuenftig ? '' : ' Höchstens heute.'}`
-                  : eingangKuenftig
-                    ? 'Tatsächlicher Eingang – ab hier zählt die Frist.'
-                    : 'Tatsächlicher Eingang – höchstens heute; ab hier zählt die Frist.'
+                  : istErster
+                    ? `Geplanter Beginn – ab hier zählt die Frist dieses Schritts.${eingangKuenftig ? '' : ' Höchstens heute.'}`
+                    : eingangKuenftig
+                      ? 'Tatsächlicher Eingang – ab hier zählt die Frist.'
+                      : 'Tatsächlicher Eingang – höchstens heute; ab hier zählt die Frist.'
             }
           >
             <TextInput
@@ -2514,8 +2519,9 @@ function SchrittDialog({
         {istVorEingang ? (
           <div className="full">
             <Callout ton="warn" icon="!">
-              Das Ist ({formatDate(form.istDatum)}) liegt vor dem Eingang ({formatDate(eingangJetzt)}). Für die
-              Nachfolger zählt dann der Eingang als Abschluss.
+              {istErster
+                ? `Das Ist (${formatDate(form.istDatum)}) liegt vor dem geplanten Beginn (${formatDate(eingangJetzt)}). Für die Nachfolger zählt das Ist; ein Eingang, der schon feststeht, ändert sich nicht von selbst.`
+                : `Das Ist (${formatDate(form.istDatum)}) liegt vor dem Eingang (${formatDate(eingangJetzt)}). Für die Nachfolger zählt dann der Eingang als Abschluss.`}
             </Callout>
           </div>
         ) : null}
