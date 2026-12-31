@@ -33,7 +33,10 @@ Frage). Welcher Eintrag einen eigenen Lauf hat, entscheidet allein
 parallelen Blöcken, Ausstiegen und Rücksprüngen – bestimmt allein die
 Ablaufverfolgung in `src/bereiche/planlauf/domain/ablauf.ts` (`nachfolger`,
 `verfolgen`). Die Anwendung rechnet aus den Fristen je Schritt die
-Soll-Termine ab dem tatsächlichen Eingang (`recalcSollDaten` in `engine.ts`),
+Soll-Termine ab dem tatsächlichen Eingang (`recalcSollDaten` in `engine.ts`;
+ab wann die Nachfolger eines Schritts zählen, sagt allein `abschlussFuerNachfolger`
+– sein Ist, mindestens sein Eingang, am ersten Schritt im ersten Durchlauf
+allein das Ist),
 überwacht sie mit einer Ampel (im Plan / fällig / überfällig), zeigt Fristen,
 Verzug und Abstand zum Soll in Arbeitstagen mit ausgeschriebener
 Einheit (`src/bereiche/planlauf/domain/zaehlweise.ts`), schätzt das Ende
@@ -177,7 +180,9 @@ und abgeschnittenen Schritten. Aktionen an jedem anstehenden Schritt
 (`aktuelleSchritte`; ein abgebrochener Lauf hat keine): **Erledigt** – bei einer
 Entscheidung „Erledigt mit „…““ nach der gewählten Antwort, daneben das Feld
 „Ist“ (`.pl-ist-feld`, Vorgabe und Höchstwert heute; liegt es vor dem Eingang,
-steht „vor dem Eingang (…)“ daneben – ist der Eingang das Ist des Vorgängers
+steht „vor dem Eingang (…)“ daneben, am ersten Schritt im ersten Durchlauf „vor dem geplanten
+Beginn (…) – die Fristen danach zählen ab dem Ist“ (`vorEingangText` in
+`src/bereiche/planlauf/components/SchrittStatus.tsx`) – ist der Eingang das Ist des Vorgängers
 (`eingangsVorgaenger` in `PlanlaufDetail.tsx`: der erledigte bzw. übersprungene Vorgänger im
 Verlauf, nach einem parallelen Block der zuletzt abgeschlossene; nicht am ersten Schritt, nicht
 nach einem Rücksprung oder einer erneuten Bearbeitung – „Wieder öffnen …“ mit neuem Durchlauf,
@@ -227,12 +232,16 @@ den Gewerken, dazu „– keine Funktion –“) –, zuständige Person – „
 Funktion –“ –, Frist in Arbeitstagen – `Frist (…)` mit „Arbeitstage“
 aus `tageEinheit` in `src/bereiche/planlauf/domain/zaehlweise.ts` –, Eingang – nicht am offenen
 ersten Schritt, dessen Eingang Start und Eingang Soll folgt (`istErsterSchritt` in `engine.ts`); sonst
-„Tatsächlicher Eingang – höchstens heute; ab hier zählt die Frist.“, am Wiedereingang und an einem
+„Tatsächlicher Eingang – höchstens heute; ab hier zählt die Frist.“, am erledigten ersten Schritt
+„Geplanter Beginn – ab hier zählt die Frist dieses Schritts.“, dort wie am Wiedereingang und an einem
 geschätzten Eingang mit „Höchstens heute.“ am Ende; einen auf einen Tag nach heute geänderten weist das
 Speichern ab: „Der Eingang darf nicht in der Zukunft liegen.“, ein schon gespeicherter künftiger
 Eingang sperrt unverändert nichts, `eingangKuenftig` in `SchrittDialog`) –,
 „Ist-Termin“ nur bei erledigten Schritten („Tag der Erledigung – höchstens heute“; ein Ist nach
-heute weist das Speichern ab: „Das Ist-Datum darf nicht in der Zukunft liegen.“),
+heute weist das Speichern ab: „Das Ist-Datum darf nicht in der Zukunft liegen.“; liegt es vor dem
+Eingang, ein Hinweis: „Für die Nachfolger zählt dann der Eingang als Abschluss.“, am ersten Schritt im
+ersten Durchlauf „Für die Nachfolger zählt das Ist; ein Eingang, der schon feststeht, ändert sich nicht
+von selbst.“),
 „Soll-Termin festsetzen“ – „Überschreibt die Fristenrechnung ab diesem Schritt –
 keine Abweichung vom Workflow.“, dazu „Grund (freiwillig)“ (`sollGrund` in
 `domain/types.ts`; `sollSeite` tragen nur Schritte aus früheren Fassungen, es bleibt, solange das
@@ -490,7 +499,9 @@ Auftraggeber: das Ende des Basisplans mit den heutigen freien Tagen nachgerechne
 `schritteDesBasisplans`; ein eingefügter erster Schritt mit Eingang Soll bleibt mit Frist 0 stehen),
 verrechnet mit dem festgehaltenen Soll erledigter Ausführungen (`kalenderLauf` in
 `Terminnachweis`, `nachweis.ts`; bei einem Lauf aus der Zeit vor Fassung 20 in Kalendertagen
-steckt darin auch der Unterschied der Zählweise). Für den Lauf als Ganzes steht sie vor den
+steckt darin auch der Unterschied der Zählweise). Das festgehaltene Soll einer früheren Ausführung
+des ersten Schritts aus der Zeit, als der Eintrag noch ein Eingang Soll hatte, zählt dort nicht
+(`ausEingangSoll` in `nachweis.ts`). Für den Lauf als Ganzes steht sie vor den
 Ausführungen als „Freie Tage des Projekts seit dem Basisplan geändert“ (`KALENDER_LAUF_TEXT`) mit
 den Tagen – weniger Tage als „… gewonnen“, ein Zeitgewinn ohne Seite – und dem Abzeichen
 „Auftraggeber … AT“ (in Karte, Excel und PDF; „Zuordnen …“ gibt es dafür nicht), in einem
@@ -781,7 +792,9 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   nicht vor dem Eingang liegt) und „Anderes Datum …“, das den Dialog „Schritt erledigen“ bzw.
   „… erfassen“ öffnet: „Antwort“, „Ist“ – „Tag der Erledigung – höchstens heute“ –, ggf. die
   Nachweis-Nr.; „Bitte das Ist-Datum angeben.“, „Das Ist-Datum darf nicht in der Zukunft
-  liegen.“, Hinweis „Das Ist liegt vor dem Eingang (…).“) und „Status ändern“ der
+  liegen.“, Hinweis „Das Ist liegt vor dem Eingang (…).“, am ersten Schritt im ersten Durchlauf
+  „Das Ist liegt vor dem geplanten Beginn (…) – die Fristen danach zählen ab dem Ist.“,
+  `vorEingangText`; ebenso je Zeile in „Schritte erledigen“) und „Status ändern“ der
   Baubetriebsplanung. Das Menü liegt per
   Portal im `body`, öffnet bei Platzmangel nach oben, bleibt im Fenster und scrollt selbst;
   der erste Eintrag erhält den Fokus, Pfeiltasten, Home und End wechseln den Eintrag, Escape

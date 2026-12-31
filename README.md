@@ -1104,7 +1104,8 @@ welcher Antwort?“; je Antwort ihr Weg, etwa „weiter mit „PLM an BVB zur Fr
 zu …“ mit „· Nacharbeit“, die schon vorgemerkte ist hervorgehoben), danach nach dem Tag:
 **Heute**, **Gestern** – liegt gestern kein Arbeitstag: **Letzter Arbeitstag**; nur, wenn er nicht
 vor dem Eingang liegt – oder **Anderes Datum …** (Dialog *Schritt erledigen* mit Antwort und Ist,
-höchstens heute; ein Ist vor dem Eingang zeigt einen Hinweis). Verlangt der Schritt eine Freigabe-
+höchstens heute; ein Ist vor dem Eingang zeigt einen Hinweis – am ersten Schritt „Das Ist liegt vor
+dem geplanten Beginn (…) – die Fristen danach zählen ab dem Ist.“). Verlangt der Schritt eine Freigabe-
 bzw. Prüfbericht-Nr., fragt derselbe Dialog sie mit ab – nur bei der ersten (zustimmenden)
 Antwort. Nach einem Prüfbericht fragt der Haken nie – den erstellt man bei Bedarf im Planlauf
 (siehe *Prüfbericht zur formalen Prüfung*). Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
@@ -1576,13 +1577,21 @@ Der Zustand steht weder in der Adresse noch im Bestand
   Abschluss der Zweige –, beim ersten Schritt das frühere Datum aus Start und *Eingang Soll* des
   Eintrags. Solange der erste Schritt (im ersten Durchlauf) offen ist, folgt sein Eingang diesen
   beiden Daten – auch einem später eingetragenen Eingang Soll – und wird erst mit dem Erledigen
-  fest; *Anpassen* zeigt an ihm deshalb kein Feld *Eingang* (ein Soll von Hand geht). Die
+  fest; *Anpassen* zeigt an ihm deshalb kein Feld *Eingang* (ein Soll von Hand geht). Er ist nur der
+  **geplante Beginn**: Kommt die Unterlage früher, zählt für den nächsten Schritt das Ist des
+  ersten, nicht der Start – Start 11.01.2027, geliefert am 31.12.2026: Die *Formale Prüfung* hat
+  den Eingang 31.12.2026. Wer eine Lieferung erst später einträgt, sieht den nächsten Schritt deshalb
+  womöglich gleich als überfällig. An allen anderen Schritten zählt ein Ist vor dem Eingang für die
+  Nachfolger als Eingang. Die
   Schrittliste des Planlaufs zeigt den Eingang nicht eigens – er ist das Ist des Vorgängers; je
   Schritt stehen dort Frist, Soll und Ist, den Eingang zeigt und ändert *Anpassen*. Er ist der
   tatsächliche Tag und liegt deshalb **höchstens heute**: Ein späterer wird nicht angenommen („Der
   Eingang darf nicht in der Zukunft liegen.“), auch nicht als Eingang des neuen Durchlaufs beim
-  *Wieder öffnen*. Steht schon ein künftiger Eingang am Schritt – etwa weil der erste Schritt vor
-  dem Start des Planlaufs erledigt wurde –, sperrt er nichts, solange man ihn nicht ändert.
+  *Wieder öffnen*. Steht schon ein künftiger Eingang am Schritt – etwa am ersten Schritt, der vor
+  dem Start des Planlaufs erledigt wurde –, sperrt er nichts, solange man ihn nicht ändert. In
+  Planläufen, in denen der nächste Schritt nach einer frühen Lieferung schon mit dem Start als
+  Eingang begonnen hat (so rechnete KaPlan früher), bleibt dieser Eingang stehen; *Anpassen* ändert
+  ihn.
   **Soll = Eingang + Frist** in
   Arbeitstagen (Mo–Fr, ohne die hinterlegten Feiertage und freien Tage des Projekts – siehe
   [Projekteinstellungen](#projekteinstellungen); das Soll fällt mindestens auf den nächsten
@@ -1648,7 +1657,8 @@ Der Zustand steht weder in der Adresse noch im Bestand
   Schritten. Jeder anstehende Schritt – in parallelen Zweigen also mehrere zugleich – bietet die
   Aktionen.
 * **Ist-Termine** dokumentieren die Erledigung; Schritte lassen sich auch **überspringen**. Ein Ist
-  vor dem Eingang wird angezeigt und verlangt beim gesammelten Erledigen eine Bestätigung. Ein Ist
+  vor dem Eingang wird angezeigt und verlangt beim gesammelten Erledigen eine Bestätigung; am ersten
+  Schritt sagt der Hinweis dazu, dass die Fristen danach ab dem Ist zählen. Ein Ist
   nach heute wird nicht angenommen („Das Ist-Datum darf nicht in der Zukunft liegen.“) – weder
   am Erledigt-Haken noch im Feld *Ist* im Planlauf, in *Schritte erledigen …* oder in *Schritt
   anpassen* (Feld **Ist-Termin** eines erledigten Schritts, „Tag der Erledigung – höchstens
@@ -1709,7 +1719,8 @@ Der Zustand steht weder in der Adresse noch im Bestand
   „– „Formale Prüfung“ wurde am 30.12.2026 erledigt.“, und **Vorgänger berichtigen …** öffnet
   dessen *Schritt anpassen*: Wer dort das Ist berichtigt, zieht auf Nachfrage den Eingang mit, und
   die Warnung entfällt; nach einem parallelen Block ist es der zuletzt abgeschlossene Vorgänger.
-  Am ersten Schritt, nach einem Rücksprung oder einer erneuten Bearbeitung (*Wieder öffnen* mit
+  Am ersten Schritt steht „vor dem geplanten Beginn (…) – die Fristen danach zählen ab dem Ist“; nach
+  einem Rücksprung oder einer erneuten Bearbeitung (*Wieder öffnen* mit
   neuem Durchlauf) und bei einem von Hand geänderten Eingang bleibt es bei der Warnung; nach
   *Wieder öffnen* als Korrektur nennt sie den Vorgänger weiter). Verlangt der Schritt eine Freigabe- bzw. Prüfbericht-Nr., fragt danach der
   Dialog *… erfassen* mit diesem Ist; wird er abgebrochen, bleibt das gewählte Ist im Feld stehen –
@@ -1857,7 +1868,9 @@ Prognose bis zum Ende ein, bei abgebrochenen zählt der Stand am Abbruchtag (sie
 Projekts seit dem Basisplan geändert haben: Das Ende des Basisplans wird dafür mit den heutigen
 freien Tagen nachgerechnet (Schritte, die erst danach in den Lauf eingefügt wurden, zählen dabei nicht
 mit) und mit dem beim Erledigen festgehaltenen Soll erledigter Schritte verrechnet – übrig bleibt, was
-die Änderung an offenen Schritten verschiebt. Bei einem Lauf aus der
+die Änderung an offenen Schritten verschiebt. Ein geleertes *Eingang Soll* ist keine Änderung des
+Kalenders: War der erste Schritt schon einmal erledigt und wird erneut durchlaufen, entsteht daraus
+kein solcher Posten. Bei einem Lauf aus der
 Zeit vor Fassung 20, als Fristen noch in Kalendertagen zählten, steckt darin ohne eigenen Text auch
 der Unterschied der Zählweise. Der Posten **zählt zum Auftraggeber**: Für den Lauf als Ganzes steht
 er als eigene Zeile „Kalender geändert“ mit „Freie Tage des Projekts seit dem Basisplan geändert“
