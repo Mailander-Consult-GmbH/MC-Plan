@@ -6,7 +6,9 @@
  * Jede Benutzeraktion ist genau ein `mutate`; gerechnet wird darin mit dem
  * übergebenen Stand, nie mit der Render-Kopie `data` (die Fachlogik dazu steht
  * in domain/bestand.ts). IDs, die die Oberfläche braucht, entstehen vor
- * `mutate` – im StrictMode läuft die Änderungsfunktion doppelt.
+ * `mutate` – im StrictMode läuft die Änderungsfunktion doppelt. Ruft ein Vorgang
+ * viele Methoden nacheinander auf (Planlisten-Import, Sammelaktionen), fasst
+ * `inEinerAenderung` sie zusammen.
  *
  * Projekte und Kontakte gleicht der Store nach jeder Änderung mit dem
  * Projektregister ab (`useRegisterAbgleich`, domain/register.ts) – solange der
@@ -396,6 +398,13 @@ interface StoreValue {
    * ändert sich nichts. Liefert die Kennung des Verzeichnislaufs (sonst null).
    */
   planeBuendeln: (verzeichnisId: ID, planIds: ID[], quelleRunId: ID | null) => ID | null;
+  /* Mehrere Aktionen zusammen */
+  /**
+   * Fasst viele Aktionen eines Vorgangs (Excel-Import, Sammelaktion) zusammen: `tun` ruft die Methoden wie
+   * sonst auf, gerechnet, protokolliert und gestempelt wird danach einmal statt je Aufruf – siehe
+   * `gesammeltAusfuehren`. Liefert, was `tun` zurückgibt.
+   */
+  inEinerAenderung: <T>(tun: Sammlung<T>) => T;
   /* Verwaltung */
   /** Ersetzt den ganzen Bestand (Sicherung einspielen) – ohne Protokoll. */
   ersetzeDaten: (d: AppData) => void;
@@ -437,9 +446,18 @@ export type StoreAktionen = Omit<
   | 'erneutSpeichern'
   | 'gespeichertenStandUebernehmen'
   | 'ladeZustand'
+  | 'inEinerAenderung'
   | 'ersetzeDaten'
   | 'zuruecksetzen'
 >;
+
+/**
+ * Was `inEinerAenderung` ausführt: ruft nur die übergebenen Aktionen auf, nicht die aus `useStore()`, und
+ * alles im selben Zug (kein `await`). `zwischenstand()` schließt ab, was bis dahin gesammelt ist: Es wird für
+ * sich gerechnet und protokolliert, wie mit einem eigenen `mutate`. Der Abgleich mit einer Sicherung fehlt –
+ * er ersetzt den Bestand ohne Protokoll.
+ */
+export type Sammlung<T> = (aktionen: Omit<StoreAktionen, 'datenAbgleichen'>, zwischenstand: () => void) => T;
 
 /** Vorgang für Vorschauen auf dem angezeigten Stand. */
 const vorgangJetzt = (d: AppData): Vorgang => ({ zeitpunkt: new Date().toISOString(), bearbeiter: d.bearbeiter?.name ?? '', heute: today() });
@@ -575,6 +593,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setSpeicherZustand('ok');
       },
       ...storeAktionen(data, mutate),
+      inEinerAenderung: (tun) => gesammeltAusfuehren(data, mutate, tun),
       ersetzeDaten: (d) => {
         // Ein Stand aus einer neueren Fassung oder aus einem anderen Fenster darf nicht überschrieben werden
         if (ladeZustand === 'neuere_fassung' || speicherZustand === 'ueberholt') return;
@@ -594,6 +613,49 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+/**
+ * Führt mehrere Aktionen als eine Änderung aus (`inEinerAenderung`). Einzeln aufgerufen, zieht jede das
+ * Abgeleitete des ganzen Bestands nach (`bestandAendern`: Zuständigkeiten, Termine aller Läufe, Protokoll) –
+ * bei einem Import mit Hunderten Zeilen blockierte das die Seite. Hier sammelt `mutate` die
+ * Änderungsfunktionen nur; danach laufen sie in ihrer Reihenfolge, jede auf dem Ergebnis der vorigen, in
+ * einem `mutate` – mit `zwischenstand()` in einem je Abschnitt, alle in einem Zug (ein Speichern).
+ *
+ * * **Aufeinander aufbauen:** Eine Änderungsfunktion sieht, was die früheren geändert haben, noch nicht aber
+ *   das Nachgezogene (Termine, Personen aus der Besetzung). Was eine Methode schon beim Aufruf nachsieht oder
+ *   zurückgibt, rechnet sie auf `data`, dem Stand vor der Sammlung – wie bei mehreren Aufrufen in einem
+ *   Ereignis: `neuerIndexStarten` etwa kennt einen eben mit `addRun` angelegten Lauf nicht (null). Die Kennung
+ *   eines neuen Objekts darf dagegen jede spätere Aktion nennen.
+ * * **Protokoll:** Verglichen wird der Stand vor dem Abschnitt mit dem danach. Ändert eine Aktion etwas an
+ *   einem Lauf oder seinem Eintrag, das eine frühere derselben Sammlung angelegt oder geändert hat, und soll
+ *   das eigens im Änderungsprotokoll stehen, gehört `zwischenstand()` dazwischen.
+ * * **Ganz oder gar nicht:** Wirft `tun` einen Fehler, ist nichts geändert – ausgeführt wird erst danach.
+ * * **Nicht schachteln:** Die übergebenen Aktionen enthalten `inEinerAenderung` nicht.
+ * * Eine Aktion ohne Protokoll (`protokoll: false`) lässt sich nicht sammeln – die Option gilt für das ganze
+ *   `mutate` –, eine nach dem Ende von `tun` ginge verloren: Beides ist ein Fehler.
+ * * Kennungen entstehen wie sonst vor der Änderungsfunktion (im StrictMode läuft sie doppelt).
+ */
+export function gesammeltAusfuehren<T>(data: AppData, mutate: Mutate, tun: Sammlung<T>): T {
+  const abschnitte: Aenderer[][] = [[]];
+  let offen = true;
+  const sammeln: Mutate = (fn, optionen) => {
+    if (!offen) throw new Error('Aktion nach dem Ende der gesammelten Änderung aufgerufen.');
+    if (optionen?.protokoll === false) throw new Error('Eine Aktion ohne Änderungsprotokoll lässt sich nicht sammeln.');
+    abschnitte[abschnitte.length - 1].push(fn);
+  };
+  let ergebnis: T;
+  try {
+    ergebnis = tun(storeAktionen(data, sammeln), () => {
+      abschnitte.push([]);
+    });
+  } finally {
+    offen = false;
+  }
+  for (const folge of abschnitte) {
+    if (folge.length > 0) mutate((d, v) => folge.reduce((stand, fn) => fn(stand, v), d));
+  }
+  return ergebnis;
 }
 
 /**

@@ -1480,17 +1480,33 @@ export function eigeneKontakteSichern(daten: AppData, neueId: (prefix: string) =
 export function zustaendigkeitenNachziehen(daten: AppData): AppData {
   let geaendert = false;
 
+  // Hunderte Schritte fragen dieselben Funktionen: je Projekt, Funktion und Gewerk einmal suchen
+  const besetzungen = new Map<ID, (roleName: string, gewerk: string) => ID | null>();
+  const besetzungVon = (projectId: ID) => {
+    const kontakte = daten.contacts.filter((c) => c.projectId === projectId);
+    const rollen = daten.roles.filter((r) => r.projectId === projectId);
+    const gefunden = new Map<string, ID | null>();
+    return (roleName: string, gewerk: string) => {
+      const schluessel = JSON.stringify([roleName, gewerk]);
+      const bekannt = gefunden.get(schluessel);
+      if (bekannt !== undefined) return bekannt;
+      const contactId = kontaktFuerRolleUndGewerk(kontakte, rollen, roleName, gewerk);
+      gefunden.set(schluessel, contactId);
+      return contactId;
+    };
+  };
+
   const runs = daten.runs.map((run) => {
     if (run.status !== 'laufend') return run;
-    const kontakte = daten.contacts.filter((c) => c.projectId === run.projectId);
-    const rollen = daten.roles.filter((r) => r.projectId === run.projectId);
+    const besetzung = besetzungen.get(run.projectId) ?? besetzungVon(run.projectId);
+    besetzungen.set(run.projectId, besetzung);
     const gewerk = daten.documents.find((d) => d.id === run.documentId)?.gewerk ?? '';
 
     let laufGeaendert = false;
     const steps = run.steps.map((step) => {
       const vonHand = step.contactManuell && step.contactId !== null;
       if (vonHand || step.status === 'erledigt') return step;
-      const contactId = kontaktFuerRolleUndGewerk(kontakte, rollen, step.roleName, gewerk);
+      const contactId = besetzung(step.roleName, gewerk);
       if (contactId === step.contactId && !step.contactManuell) return step;
       laufGeaendert = true;
       return { ...step, contactId, contactManuell: false };
