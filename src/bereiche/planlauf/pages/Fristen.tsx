@@ -23,9 +23,10 @@
  * gewählt ist, bleibt offen. Wie „Erinnern …“ geht es nur für Schritte eines
  * Projekts (auf das Erledigen kann „E-Mail senden“ folgen, sonst gesperrt mit
  * demselben Hinweis); ist etwas erledigt, ist die Auswahl aufgehoben. „Soll vorgeben …“ setzt
- * für die gewählten Schritte ein Soll von Hand mit freiwilligem Grund in einem Zug
- * (domain/bestand.ts, sollVorgeben) – mit Hinweisen zu einem auffälligen Termin – oder
- * nimmt es dort zurück (sollZuruecknehmen); ein Soll von Hand ist in der Spalte
+ * für die gewählten Schritte ein Soll von Hand – ein Datum für alle oder je Schritt um
+ * Arbeitstage verschoben – mit freiwilligem Grund in einem Zug (domain/bestand.ts,
+ * sollVorgeben), mit Hinweisen zu auffälligen Terminen und dem bisherigen und neuen Soll
+ * je Schritt, oder nimmt es dort zurück (sollZuruecknehmen); ein Soll von Hand ist in der Spalte
  * „Soll-Termin“ gekennzeichnet. Einzeln: „Erinnern“ – nicht an die eigene Person;
  * an einem eigenen Versandschritt „Versandmail …“
  * (mailRegeln.eigenerVersandschritt). Ist bei der Person im Projekt noch mehr
@@ -57,7 +58,9 @@ import {
 import { formatDate } from '../../../shared/dates';
 import { nachSuche } from '../../../shared/suche';
 import { kurzeListe, ohneStern } from '../domain/markierung';
-import { relativText, zeitrahmen } from '../domain/zaehlweise';
+import { relativText, verschiebungText, zeitrahmen } from '../domain/zaehlweise';
+import { sollStand } from '../domain/bestand';
+import type { EingangSollAenderung } from '../domain/planlisteAktionen';
 import { SEITE_LABEL, type Contact, type PlanDocument, type PlanRun, type Project, type RunStep, type Seite } from '../domain/types';
 import { emailArt, emailsVon, erinnerungenVon, versandmailVermerke } from '../domain/email';
 import { personSchluessel } from '../domain/empfaenger';
@@ -72,9 +75,24 @@ import { EmailDialog } from '../components/EmailDialog';
 import { OhneSternHinweis } from '../components/OhneSternHinweis';
 import { SammelErinnern } from '../components/SammelErinnern';
 import { SammelErledigen } from '../components/SammelErledigen';
-import { SollHinweise, SollWochentag, jahrPlausibel, sollHinweise, type SollSchritt } from '../components/SollHinweise';
+import {
+  SollHinweise,
+  SollWochentag,
+  jahrPlausibel,
+  sollHinweise,
+  verschiebeHinweise,
+  type SollHinweisTexte,
+} from '../components/SollHinweise';
+import {
+  AenderungsartWahl,
+  DialogListe,
+  VERSCHIEBEN_EINGABE,
+  VERSCHIEBEN_FELD,
+  tageLesen,
+  type Aenderungsart,
+} from '../components/TerminAenderung';
 import { anEigenePerson, eigenerVersandschritt } from '../domain/mailRegeln';
-import { ErledigtButton, useSchrittStatus } from '../components/SchrittStatus';
+import { ErledigtButton, planVon, useSchrittStatus } from '../components/SchrittStatus';
 import { Icon } from '../../../shared/icons';
 import { fokusInListeHalten } from '../../../shared/fokus';
 import { useArchivierte } from '../../../gemeinsam/ProjektBereiche';
@@ -737,7 +755,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
           <button
             type="button"
             className="btn btn-sm btn-outline"
-            title="Ein Soll-Termin von Hand für alle gewählten Schritte"
+            title="Soll-Termin der gewählten Schritte von Hand setzen oder verschieben"
             onClick={() => setSollWahl(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })))}
           >
             <Icon name="kalender" size={13} /> Soll vorgeben …
@@ -772,20 +790,29 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
 
 /** Warum ein Termin vor heute noch nicht übernommen wird – als Meldung und am gesperrten Knopf. */
 const BESTAETIGUNG_FEHLT = 'Bitte den Soll-Termin in der Vergangenheit bestätigen.';
+const KEINER_OFFEN = 'Von den gewählten Schritten ist keiner mehr offen.';
 
 const schritteText = (n: number, dativ = false) => `${n} ${n === 1 ? 'Schritt' : dativ ? 'Schritten' : 'Schritte'}`;
 
+/** Weiter verschiebt niemand – eine größere Zahl ist ein Tippfehler, und das Zählen dauerte. */
+const TAGE_HOECHSTENS = 999;
+
 /**
- * „Soll vorgeben …“: ein Soll-Termin von Hand für alle gewählten Schritte,
- * freiwillig mit Grund – wie „Soll-Termin manuell vorgeben“ in „Schritt
- * anpassen“, gespeichert in einem Zug (`schritteSollVorgeben`). Ohne Vorschau
- * und ohne Frage nach der Seite – den Verzug ordnet man im Terminnachweis zu.
+ * „Soll vorgeben …“: ein Soll-Termin von Hand für alle gewählten Schritte –
+ * ein Datum für alle oder je Schritt um Arbeitstage verschoben, ab seinem
+ * bisherigen Soll und mit den freien Tagen seines Projekts –, freiwillig mit
+ * Grund, wie „Soll-Termin manuell vorgeben“ in „Schritt anpassen“; gespeichert
+ * in einem Zug (`schritteSollVorgeben`). Bedient wird er wie „Eingang Soll …“ der
+ * Planliste (components/TerminAenderung.tsx): Unter dem Feld steht je Schritt der
+ * Plan mit dem bisherigen und, sobald eine Angabe dasteht, dem neuen Soll
+ * (`sollStand`). Nach der Seite fragt der Dialog nicht – den Verzug ordnet man im
+ * Terminnachweis zu.
  *
- * Neben dem Datumsfeld steht der Wochentag, darunter, was am Termin auffällt
+ * Neben dem Datumsfeld steht der Wochentag, darunter, was an den Terminen auffällt
  * (SollHinweise: vor heute, mehr als ein Jahr in der Zukunft, vor dem Eingang, kein
- * Arbeitstag) – gespeichert wird trotzdem, einen Termin vor heute aber erst nach dem
- * Kästchen „Soll-Termin in der Vergangenheit bestätigen“; bis dahin nennt der
- * gesperrte Knopf den Grund. Trägt einer der gewählten Schritte schon ein
+ * Arbeitstag) – gespeichert wird trotzdem, ein Termin vor heute aber erst nach dem
+ * Kästchen „Soll-Termin in der Vergangenheit bestätigen“. Warum der Hauptknopf
+ * gesperrt ist, nennt er selbst. Trägt einer der gewählten Schritte schon ein
  * Soll von Hand, bietet der Dialog als zweite Möglichkeit, es zurückzunehmen
  * (`schritteSollZuruecknehmen`) – dann wird dort wieder nach der Frist gerechnet.
  */
@@ -800,53 +827,83 @@ function SollVorgebenDialog({
 }) {
   const { data, schritteSollVorgeben, schritteSollZuruecknehmen } = useStore();
   const toast = useToast();
-  /** Was geschehen soll – `null`, solange nichts gewählt wurde (dann gilt „vorgeben“, und das Datumsfeld hat den Fokus). */
-  const [art, setArt] = useState<'vorgeben' | 'zuruecknehmen' | null>(null);
+  const [zuruecknehmenGewaehlt, setZuruecknehmenGewaehlt] = useState(false);
+  const [art, setArt] = useState<Aenderungsart>('datum');
   const [datum, setDatum] = useState('');
+  const [tage, setTage] = useState('');
   const [grund, setGrund] = useState('');
-  /** Der Termin vor heute, den das Kästchen bestätigt hat – ein anderer Termin braucht es erneut. */
+  /** Das Datumsfeld bekommt den Fokus nur beim Öffnen – wer danach umschaltet, bleibt mit ihm bei der Wahl. */
+  const [umgeschaltet, setUmgeschaltet] = useState(false);
+  /** Die Angabe mit einem Termin vor heute, die das Kästchen bestätigt hat – eine andere braucht es erneut. */
   const [bestaetigt, setBestaetigt] = useState('');
 
-  // Die gewählten Schritte, wie sie jetzt im Bestand stehen – je Projekt eine Zählweise (seine freien Tage)
-  const gewaehlt = useMemo(() => {
+  const tageZahl = tageLesen(tage);
+  /** Die Angabe als Text – ändert sich nur mit ihr (Vorschau, Bestätigung). */
+  const angabe = art === 'datum' ? datum : tage;
+  const aenderung = useMemo((): EingangSollAenderung | null => {
+    if (art === 'datum') return jahrPlausibel(datum) ? { art, datum } : null;
+    return tageZahl !== 0 && Math.abs(tageZahl) <= TAGE_HOECHSTENS ? { art, tage: tageZahl } : null;
+  }, [art, datum, tageZahl]);
+  // Die gewählten Schritte, wie sie jetzt im Bestand stehen – ohne die, die inzwischen erledigt sind
+  const stand = useMemo(() => sollStand(data, schritte, aenderung), [data, schritte, aenderung]);
+  const hinweise = useMemo((): SollHinweisTexte => {
+    // Je Projekt eine Zählweise (seine freien Tage)
     const rahmen = new Map(data.projects.map((p) => [p.id, zeitrahmen(p)]));
-    return schritte.flatMap(({ runId, stepId }) => {
-      const run = data.runs.find((r) => r.id === runId);
-      const step = run?.steps.find((s) => s.id === stepId);
-      return run && step ? [{ step, rahmen: rahmen.get(run.projectId) ?? zeitrahmen() }] : [];
-    });
-  }, [data, schritte]);
-  const vonHand = gewaehlt.filter((g) => g.step.sollManuell).length;
-  const hinweise = useMemo(
-    () =>
-      sollHinweise(
-        datum,
-        gewaehlt.map((g): SollSchritt => ({ eingang: g.step.eingangIst ?? null, rahmen: g.rahmen, stand: 'anstehend' })),
-      ),
-    [datum, gewaehlt],
-  );
-  const zuruecknehmen = art === 'zuruecknehmen' && vonHand > 0;
-  const unbestaetigt = !zuruecknehmen && hinweise.vorHeute && bestaetigt !== datum;
+    const pruefen = stand.map(({ run, step, neu }) => ({
+      eingang: step.eingangIst ?? null,
+      rahmen: rahmen.get(run.projectId) ?? zeitrahmen(),
+      stand: 'anstehend' as const,
+      neu,
+    }));
+    if (art === 'datum') return sollHinweise(datum, pruefen);
+    return verschiebeHinweise(pruefen.flatMap((s) => (s.neu ? [{ ...s, neu: s.neu }] : [])));
+  }, [data, stand, art, datum]);
+
+  const vonHand = stand.filter((s) => s.step.sollManuell).length;
+  const nichtOffen = schritte.length - stand.length;
+  const mehrereProjekte = new Set(stand.map((s) => s.run.projectId)).size > 1;
+  const zuruecknehmen = zuruecknehmenGewaehlt && vonHand > 0;
+  const unbestaetigt = hinweise.vorHeute && bestaetigt !== angabe;
+  /** Eine Zahl, mit der sich nicht verschieben lässt, nennt der Dialog gleich – ein leeres Feld erst am Knopf. */
+  const tageFalsch =
+    art !== 'verschieben' || !tage || aenderung
+      ? null
+      : tageZahl === 0 && /^[+-]?0+$/.test(tage.trim())
+        ? 'Mit 0 Arbeitstagen bleibt jeder Termin, wie er ist.'
+        : `Bitte eine ganze Zahl bis ${TAGE_HOECHSTENS} angeben.`;
+  /** Warum „Übernehmen“ noch gesperrt ist – am Knopf und als Meldung nach der Eingabetaste. */
+  const gesperrt = zuruecknehmen
+    ? null
+    : stand.length === 0
+      ? KEINER_OFFEN
+      : art === 'datum' && !aenderung
+        ? datum
+          ? 'Bitte das Jahr des Soll-Termins vollständig angeben.'
+          : 'Bitte den Soll-Termin angeben.'
+        : !aenderung
+          ? (tageFalsch ?? 'Bitte die Zahl der Arbeitstage angeben.')
+          : unbestaetigt
+            ? BESTAETIGUNG_FEHLT
+            : null;
+
+  const wahlAendern = (zurueck: boolean) => {
+    setUmgeschaltet(true);
+    setZuruecknehmenGewaehlt(zurueck);
+  };
 
   const uebernehmen = () => {
     if (zuruecknehmen) {
       const n = schritteSollZuruecknehmen(schritte);
       toast(n > 0 ? `Soll von Hand an ${schritteText(n, true)} zurückgenommen.` : 'Nichts geändert.');
     } else {
-      if (!datum) {
-        toast('Bitte den Soll-Termin angeben.');
+      if (gesperrt || !aenderung) {
+        toast(gesperrt ?? 'Nichts geändert.');
         return;
       }
-      if (!jahrPlausibel(datum)) {
-        toast('Bitte das Jahr des Soll-Termins vollständig angeben.');
-        return;
-      }
-      if (unbestaetigt) {
-        toast(BESTAETIGUNG_FEHLT);
-        return;
-      }
-      const n = schritteSollVorgeben(schritte, datum, grund);
-      toast(n > 0 ? `Soll von ${schritteText(n, true)} auf ${formatDate(datum)} gesetzt.` : 'Nichts geändert.');
+      const n = schritteSollVorgeben(schritte, aenderung, grund);
+      const wie =
+        aenderung.art === 'datum' ? `auf ${formatDate(aenderung.datum)} gesetzt` : `um ${verschiebungText(aenderung.tage)} verschoben`;
+      toast(n > 0 ? `Soll von ${schritteText(n, true)} ${wie}.` : 'Nichts geändert.');
     }
     onFertig();
     onClose();
@@ -867,9 +924,9 @@ function SollVorgebenDialog({
           <button
             type="button"
             className="btn btn-primary"
-            disabled={unbestaetigt}
-            title={unbestaetigt ? BESTAETIGUNG_FEHLT : undefined}
-            aria-describedby={unbestaetigt ? 'soll-bestaetigen' : undefined}
+            disabled={gesperrt !== null}
+            title={gesperrt ?? undefined}
+            aria-describedby={gesperrt === BESTAETIGUNG_FEHLT ? 'soll-bestaetigen' : gesperrt && tageFalsch ? 'soll-tage' : undefined}
             onClick={uebernehmen}
           >
             {zuruecknehmen ? 'Zurücknehmen' : 'Übernehmen'}
@@ -882,11 +939,11 @@ function SollVorgebenDialog({
           <Field label="Was soll geschehen?">
             <div className="stack" style={{ gap: 8 }}>
               <label className="checkbox">
-                <input type="radio" name="soll-art" checked={!zuruecknehmen} onChange={() => setArt('vorgeben')} />
+                <input type="radio" name="soll-art" checked={!zuruecknehmen} onChange={() => wahlAendern(false)} />
                 Soll-Termin vorgeben
               </label>
               <label className="checkbox">
-                <input type="radio" name="soll-art" checked={zuruecknehmen} onChange={() => setArt('zuruecknehmen')} />
+                <input type="radio" name="soll-art" checked={zuruecknehmen} onChange={() => wahlAendern(true)} />
                 Soll von Hand zurücknehmen – wieder nach der Frist rechnen
               </label>
             </div>
@@ -894,45 +951,96 @@ function SollVorgebenDialog({
         ) : null}
         {zuruecknehmen ? (
           <Callout icon="i">
-            {vonHand === gewaehlt.length
+            {vonHand === stand.length
               ? vonHand === 1
                 ? 'Der gewählte Schritt hat ein Soll von Hand.'
                 : `Alle ${vonHand} gewählten Schritte haben ein Soll von Hand.`
-              : `${vonHand} von ${gewaehlt.length} gewählten Schritten ${
+              : `${vonHand} von ${stand.length} gewählten Schritten ${
                   vonHand === 1 ? 'hat ein Soll von Hand – nur er wird' : 'haben ein Soll von Hand – nur sie werden'
                 } geändert.`}{' '}
             Das Soll wird danach wieder aus Eingang und Frist berechnet; ein angegebener Grund entfällt.
           </Callout>
         ) : (
           <>
-            <Field
-              label="Soll-Termin"
-              hint="Gilt für alle gewählten Schritte und überschreibt dort die Fristenrechnung – keine Abweichung vom Workflow."
-            >
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <TextInput
-                  className="input w-auto"
-                  value={datum}
-                  onChange={setDatum}
-                  type="date"
-                  aria-label="Soll-Termin"
-                  // Nur beim Öffnen: Wer mit den Pfeiltasten zwischen den beiden Möglichkeiten wechselt, bleibt dort
-                  autoFocus={art === null}
-                  onKeyDown={beiEnter(uebernehmen)}
-                />
-                <SollWochentag datum={datum} />
-              </div>
-            </Field>
+            <AenderungsartWahl
+              value={art}
+              onChange={(neu) => {
+                setUmgeschaltet(true);
+                setArt(neu);
+              }}
+            />
+            {art === 'datum' ? (
+              <Field label="Soll-Termin">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <TextInput
+                    className="input w-auto"
+                    value={datum}
+                    onChange={setDatum}
+                    type="date"
+                    aria-label="Soll-Termin"
+                    autoFocus={!umgeschaltet}
+                    onKeyDown={beiEnter(uebernehmen)}
+                  />
+                  <SollWochentag datum={datum} />
+                </div>
+              </Field>
+            ) : (
+              <Field {...VERSCHIEBEN_FELD}>
+                <TextInput value={tage} onChange={setTage} {...VERSCHIEBEN_EINGABE} onKeyDown={beiEnter(uebernehmen)} />
+              </Field>
+            )}
+            {tageFalsch ? (
+              <span id="soll-tage" className="pll-warnung">
+                {tageFalsch}
+              </span>
+            ) : null}
             <SollHinweise texte={hinweise.texte} />
             {hinweise.vorHeute ? (
               <label className="checkbox" id="soll-bestaetigen">
                 <input
                   type="checkbox"
-                  checked={bestaetigt === datum}
-                  onChange={(e) => setBestaetigt(e.target.checked ? datum : '')}
+                  checked={bestaetigt === angabe}
+                  onChange={(e) => setBestaetigt(e.target.checked ? angabe : '')}
                 />
                 Soll-Termin in der Vergangenheit bestätigen
               </label>
+            ) : null}
+            <div className="small muted">
+              Der neue Termin ersetzt die gerechnete Frist; die folgenden Schritte rücken mit. Im Terminnachweis stehen
+              zusätzliche Tage bei der Seite der zuständigen Funktion, ein früherer Termin als Zeitgewinn.
+            </div>
+            {stand.length > 0 ? (
+              <div className="stack" style={{ gap: 6 }}>
+                <div className="small">
+                  <strong>{schritteText(stand.length)}</strong>
+                  {!aenderung ? ' mit bisherigem Soll:' : stand.length === 1 ? ' erhält ein neues Soll:' : ' erhalten ein neues Soll:'}
+                </div>
+                <DialogListe
+                  eintraege={stand}
+                  schluessel={({ run, step }) => `${run.id}|${step.id}`}
+                  anzahlText={schritteText}
+                  zeile={({ run, step, neu }) => (
+                    <>
+                      <CodierungText text={planVon(data.documents, run)} /> · {step.name}
+                      {mehrereProjekte ? ` · ${data.projects.find((p) => p.id === run.projectId)?.nummer ?? ''}` : ''}:{' '}
+                      <span className="whitespace-nowrap">
+                        {formatDate(step.sollDatum)}
+                        {step.sollManuell ? ' (von Hand)' : ''}
+                        {neu ? ` → ${formatDate(neu)}` : ''}
+                      </span>
+                    </>
+                  )}
+                />
+              </div>
+            ) : null}
+            {nichtOffen > 0 ? (
+              <span className="pll-warnung">
+                {stand.length === 0
+                  ? KEINER_OFFEN
+                  : `${schritteText(nichtOffen)} der Auswahl ${nichtOffen === 1 ? 'ist' : 'sind'} nicht mehr offen und ${
+                      nichtOffen === 1 ? 'bleibt' : 'bleiben'
+                    } unverändert.`}
+              </span>
             ) : null}
             <Field label="Grund (freiwillig)" hint="steht im Änderungsprotokoll und im Terminnachweis">
               <TextInput

@@ -138,6 +138,51 @@ export function sollHinweise(datum: string, schritte: SollSchritt[], heute: ISOD
   return { vorHeute: anstehend.length + kuenftig.length > 0, texte };
 }
 
+/**
+ * Dieselben Hinweise beim Verschieben um Arbeitstage („Soll vorgeben“), wo jeder
+ * Schritt seinen eigenen neuen Termin `neu` hat – gefragt je Schritt, gesagt für
+ * alle zusammen. Kein Arbeitstag kann hier nicht vorkommen: Gezählt wird bis zu
+ * einem Arbeitstag des Projekts.
+ */
+export function verschiebeHinweise(schritte: (SollSchritt & { neu: ISODate })[], heute: ISODate = today()): SollHinweisTexte {
+  const n = schritte.length;
+  const alle = schritte.map((s) => ({ s, a: sollAuffaelligkeit(s.neu, s.eingang, s.rahmen, heute) }));
+  const texte: string[] = [];
+
+  const vorHeute = alle.filter((x) => x.a.vorHeute);
+  if (vorHeute.length > 0) {
+    const verzug = vorHeute.map((x) => x.a.verzug);
+    const hoechster = Math.max(...verzug);
+    // Liegt zwischen Termin und heute kein Arbeitstag, nennt auch die Liste keine Zahl („überfällig seit …“)
+    const wieLange = hoechster === 0 ? '' : `${Math.min(...verzug) === hoechster ? '' : 'bis zu '}${tageText(hoechster)} `;
+    texte.push(
+      n === 1
+        ? `Der neue Termin liegt in der Vergangenheit – der Schritt ist damit ${wieLange}überfällig.`
+        : `${beiSchritten(vorHeute.length, n)} liegt der neue Termin in der Vergangenheit – ${
+            vorHeute.length === 1 ? 'er ist' : 'sie sind'
+          } damit ${wieLange}überfällig.`,
+    );
+  }
+
+  const weitVoraus = alle.filter((x) => x.a.weitVoraus);
+  if (weitVoraus.length > 0) {
+    texte.push(
+      `${n === 1 ? 'Der neue Termin liegt' : `${beiSchritten(weitVoraus.length, n)} liegt der neue Termin`} mehr als ein Jahr in der Zukunft – bitte die Zahl der Arbeitstage prüfen.`,
+    );
+  }
+
+  const vorEingang = alle.filter((x) => x.a.vorEingang);
+  if (vorEingang.length > 0) {
+    texte.push(
+      n === 1
+        ? `Der neue Termin liegt vor dem Eingang des Schritts (${formatDate(vorEingang[0].s.eingang)}).`
+        : `${beiSchritten(vorEingang.length, n)} liegt der neue Termin vor dem Eingang.`,
+    );
+  }
+
+  return { vorHeute: vorHeute.length > 0, texte };
+}
+
 /** Neben dem Datumsfeld: der Termin mit ausgeschriebenem Wochentag, „Freitag, 15.01.2027“ – leer ohne fertigen Termin. */
 export function SollWochentag({ datum }: { datum: string }) {
   const tag = datum && jahrPlausibel(datum) ? wochentagLang(datum) : '';

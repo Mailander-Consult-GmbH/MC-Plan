@@ -62,16 +62,26 @@ import {
   type EingangSollAenderung,
   type VerzeichnisFolge,
 } from '../domain/planlisteAktionen';
+import { verschiebungText } from '../domain/zaehlweise';
 import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../domain/zustaendigkeitsMeldung';
 import { newId, useStore } from '../store/store';
 import { exportiereDaten } from '../store/storage';
 import { indexWorte } from './NeuerIndexDialog';
 import { GewerkFeld } from './GewerkFeld';
+import {
+  AenderungsartWahl,
+  DialogListe,
+  LISTE_GRENZE,
+  VERSCHIEBEN_EINGABE,
+  VERSCHIEBEN_FELD,
+  tageLesen,
+  type Aenderungsart,
+} from './TerminAenderung';
 import { useErfolgsmeldung } from './useErfolgsmeldung';
 import { workflowOptionen } from './workflowAuswahl';
 import { useToast } from '../../../shared/toast';
 import { formatDate, today } from '../../../shared/dates';
-import { Callout, Field, Modal, Segmented, Select, TextArea, TextInput, beiEnter } from '../../../shared/ui';
+import { Callout, Field, Modal, Select, TextArea, TextInput, beiEnter } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import './planliste.css';
 
@@ -84,9 +94,6 @@ const laeufeText = (n: number) => `${n} ${n === 1 ? 'Planlauf' : 'Planläufe'}`;
 
 /** Name eines Eintrags in den Listen der Dialoge: „Nummer · Titel“. */
 const eintragName = (d: PlanDocument) => (d.nummer ? `${d.nummer} · ${d.titel}` : d.titel);
-
-/** Höchstens so viele Einträge nennen die Listen der Dialoge einzeln. */
-const LISTE_GRENZE = 6;
 
 /**
  * Hinweis in „Workflow ändern …“ und „Auf aktuelle Fassung umstellen …“: Der
@@ -324,12 +331,6 @@ export function EintraegeAendernDialog({
 /* Eingang Soll                                                        */
 /* ------------------------------------------------------------------ */
 
-/** Verschiebung in Worten: „3 Arbeitstage nach hinten“. */
-function verschiebungText(tage: number): string {
-  const n = Math.abs(tage);
-  return `${n} ${n === 1 ? 'Arbeitstag' : 'Arbeitstage'} ${tage > 0 ? 'nach hinten' : 'nach vorn'}`;
-}
-
 /**
  * „Eingang Soll …“: ein Datum für alle gewählten Einträge oder eine
  * Verschiebung um Arbeitstage (mit den freien Tagen des Projekts) – nur,
@@ -351,10 +352,10 @@ export function EingangSollDialog({
 }) {
   const { data, dokumenteEingangSoll } = useStore();
   const toast = useToast();
-  const [art, setArt] = useState<'datum' | 'verschieben'>('datum');
+  const [art, setArt] = useState<Aenderungsart>('datum');
   const [datum, setDatum] = useState('');
   const [tage, setTage] = useState('');
-  const tageZahl = /^[+-]?\d+$/.test(tage.trim()) ? Number(tage.trim()) : 0;
+  const tageZahl = tageLesen(tage);
   const aenderung: EingangSollAenderung | null =
     art === 'datum' ? (datum ? { art: 'datum', datum } : null) : tageZahl !== 0 ? { art: 'verschieben', tage: tageZahl } : null;
   // Ohne Angabe nur die Einträge, die in keinem Fall ein neues Eingang Soll erhalten
@@ -403,14 +404,7 @@ export function EingangSollDialog({
       }
     >
       <div className="stack" style={{ gap: 14 }}>
-        <Segmented
-          value={art}
-          onChange={setArt}
-          options={[
-            { value: 'datum', label: 'Datum setzen' },
-            { value: 'verschieben', label: 'Verschieben' },
-          ]}
-        />
+        <AenderungsartWahl value={art} onChange={setArt} />
         {art === 'datum' ? (
           <Field
             label="Neues Eingang Soll"
@@ -423,16 +417,8 @@ export function EingangSollDialog({
             <TextInput value={datum} onChange={setDatum} type="date" autoFocus onKeyDown={beiEnter(uebernehmen)} />
           </Field>
         ) : (
-          <Field label="Verschieben um Arbeitstage" hint="Positiv: später, negativ: früher – gezählt mit den freien Tagen des Projekts.">
-            <TextInput
-              value={tage}
-              onChange={setTage}
-              type="number"
-              inputMode="numeric"
-              placeholder="z.B. 5 oder -3"
-              autoFocus
-              onKeyDown={beiEnter(uebernehmen)}
-            />
+          <Field {...VERSCHIEBEN_FELD}>
+            <TextInput value={tage} onChange={setTage} {...VERSCHIEBEN_EINGABE} autoFocus onKeyDown={beiEnter(uebernehmen)} />
           </Field>
         )}
         <div className="small muted">
@@ -444,18 +430,20 @@ export function EingangSollDialog({
             <div className="small">
               <strong>{eintraege(neu.length)}</strong> {neu.length === 1 ? 'erhält' : 'erhalten'} ein neues Eingang Soll:
             </div>
-            <ul className="pli-liste">
-              {neu.slice(0, LISTE_GRENZE).map((s) => {
+            <DialogListe
+              eintraege={neu}
+              schluessel={(s) => s.doc.id}
+              anzahlText={eintraege}
+              zeile={(s) => {
                 const n = mitlaufende.get(s.doc.id)?.length ?? 0;
                 return (
-                  <li key={s.doc.id}>
+                  <>
                     {eintragName(s.doc)}: {s.doc.eingangSoll ? formatDate(s.doc.eingangSoll) : 'ohne'} → {formatDate(s.neu)}
                     {n > 0 ? ` – ${n === 1 ? '1 mitlaufender Plan übernimmt es' : `${n} mitlaufende Pläne übernehmen es`}` : ''}
-                  </li>
+                  </>
                 );
-              })}
-              {neu.length > LISTE_GRENZE ? <li>{eintraege(neu.length - LISTE_GRENZE)} mehr</li> : null}
-            </ul>
+              }}
+            />
             <HerausgeloestHinweis
               plaene={herausgeloest}
               folge={(einer) => `auch ${einer ? 'sein' : 'ihr'} Eingang Soll ändert sich. Soll es bleiben`}
@@ -468,14 +456,12 @@ export function EingangSollDialog({
               <strong>{eintraege(bleiben.length)}</strong> {bleiben.length === 1 ? 'behält' : 'behalten'} {bleiben.length === 1 ? 'sein' : 'ihr'}{' '}
               Eingang Soll:
             </div>
-            <ul className="pli-liste">
-              {bleiben.slice(0, LISTE_GRENZE).map((s) => (
-                <li key={s.doc.id}>
-                  {eintragName(s.doc)} – {s.grund ? EINGANG_SOLL_GRUND[s.grund] : ''}
-                </li>
-              ))}
-              {bleiben.length > LISTE_GRENZE ? <li>{eintraege(bleiben.length - LISTE_GRENZE)} mehr</li> : null}
-            </ul>
+            <DialogListe
+              eintraege={bleiben}
+              schluessel={(s) => s.doc.id}
+              anzahlText={eintraege}
+              zeile={(s) => `${eintragName(s.doc)} – ${s.grund ? EINGANG_SOLL_GRUND[s.grund] : ''}`}
+            />
           </div>
         ) : null}
       </div>
@@ -1086,15 +1072,14 @@ export function WorkflowAendernDialog({
                     'Laufende Planläufe der Auswahl:'
                   )}
                 </div>
-                <ul className="pli-liste">
-                  {zuStarten.slice(0, LISTE_GRENZE).map(({ doc, run }) => (
-                    <li key={run.id}>
-                      {eintragName(doc)} – bisher {bisherText(run)} ({run.steps.filter(istErledigt).length} von{' '}
-                      {run.steps.length} Schritten erledigt)
-                    </li>
-                  ))}
-                  {zuStarten.length > LISTE_GRENZE ? <li>{laeufeText(zuStarten.length - LISTE_GRENZE)} mehr</li> : null}
-                </ul>
+                <DialogListe
+                  eintraege={zuStarten}
+                  schluessel={({ run }) => run.id}
+                  anzahlText={laeufeText}
+                  zeile={({ doc, run }) =>
+                    `${eintragName(doc)} – bisher ${bisherText(run)} (${run.steps.filter(istErledigt).length} von ${run.steps.length} Schritten erledigt)`
+                  }
+                />
                 <HerausgeloestHinweis
                   plaene={herausgeloest}
                   folge={(einer) =>
@@ -1240,15 +1225,14 @@ export function LaeufeAbbrechenDialog({
                 ? 'Der Planlauf endet ersatzlos – der Eintrag wird nicht weiterverfolgt. Der Lauf bleibt im Reiter „Planläufe“ ausgegraut sichtbar; in Übersicht und Fristen erscheint er nicht mehr.'
                 : 'Die Planläufe enden ersatzlos – die Einträge werden nicht weiterverfolgt. Die Läufe bleiben im Reiter „Planläufe“ ausgegraut sichtbar; in Übersicht und Fristen erscheinen sie nicht mehr.'}
             </Callout>
-            <ul className="pli-liste">
-              {moeglich.slice(0, LISTE_GRENZE).map(({ doc, run }) => (
-                <li key={run.id}>
-                  {eintragName(doc)} – „{run.name}“ ({run.steps.filter(istErledigt).length} von {run.steps.length}{' '}
-                  Schritten erledigt)
-                </li>
-              ))}
-              {moeglich.length > LISTE_GRENZE ? <li>{laeufeText(moeglich.length - LISTE_GRENZE)} mehr</li> : null}
-            </ul>
+            <DialogListe
+              eintraege={moeglich}
+              schluessel={({ run }) => run.id}
+              anzahlText={laeufeText}
+              zeile={({ doc, run }) =>
+                `${eintragName(doc)} – „${run.name}“ (${run.steps.filter(istErledigt).length} von ${run.steps.length} Schritten erledigt)`
+              }
+            />
             <HerausgeloestHinweis
               plaene={herausgeloest}
               folge={(einer) =>

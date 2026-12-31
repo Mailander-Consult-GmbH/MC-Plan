@@ -5,7 +5,10 @@
  * Ist-Datum und Erfassung der Freigabe- bzw. Prüfbericht-Nummer und bietet nach
  * einem Abschluss den Dialog „E-Mail senden“ an – wenn die E-Mail-Regeln des
  * Workflows dafür E-Mails vorsehen (domain/mailRegeln.ts) und die Nachfrage
- * nicht abgeschaltet ist. Geschrieben wird ausschließlich über den Store
+ * nicht abgeschaltet ist. Die Kurzmeldung nennt vor dem Schritt den Plan
+ * („LI-KIB-EUE-102 · „Eingang PLM“: Erledigt“) – in einer Liste verschwindet die
+ * Zeile oft gleich nach dem Haken, und viele Schritte heißen gleich; im Planlauf,
+ * wo der Plan im Kopf steht, entfällt er. Geschrieben wird ausschließlich über den Store
  * (schritteAbschliessen, wiederOeffnen, aenderungenAnwenden). Die
  * zurückgegebenen Dialoge (`nachweisDialog`) müssen in der jeweiligen Seite
  * gerendert werden.
@@ -31,6 +34,7 @@ import {
   NACHWEIS_LABEL,
   type Antwort,
   type ID,
+  type PlanDocument,
   type PlanRun,
   type RunStep,
   type StepStatus,
@@ -93,8 +97,15 @@ export function antwortWeg(steps: RunStep[], stepId: ID, antwort: Antwort): stri
   return antwort.nacharbeit ? `${weg} · Nacharbeit` : weg;
 }
 
+/** Der Plan eines Laufs in einem Satz bzw. einer Zeile: Nummer des Eintrags, ohne Nummer sein Titel. */
+export function planVon(eintraege: PlanDocument[], run: PlanRun): string {
+  const doc = eintraege.find((d) => d.id === run.documentId);
+  return doc?.nummer || doc?.titel || run.name;
+}
+
 export function useSchrittStatus({
   nachAbschluss,
+  planNennen = true,
 }: {
   /**
    * Nach einem gelungenen Abschluss (erledigt bzw. übersprungen) – auch erst nach
@@ -102,6 +113,8 @@ export function useSchrittStatus({
    * setzt damit ihr Ist-Feld zurück.
    */
   nachAbschluss?: (runId: ID, stepId: ID) => void;
+  /** Nennt die Kurzmeldung den Plan? Aus nur dort, wo er ohnehin im Kopf der Seite steht (Planlauf). */
+  planNennen?: boolean;
 } = {}) {
   const { data, aenderungenAnwenden, schritteAbschliessen, wiederOeffnen } = useStore();
   const toast = useToast();
@@ -123,6 +136,7 @@ export function useSchrittStatus({
     const run = data.runs.find((r) => r.id === runId);
     const step = run?.steps.find((s) => s.id === stepId);
     if (!run || !step) return null;
+    const melden = (text: string) => toast(planNennen ? `${planVon(data.documents, run)} · ${text}` : text);
     const abschluss = status === 'erledigt' || status === 'uebersprungen';
     const antwortId =
       step.typ === 'entscheidung' && step.antworten.some((a) => a.id === wahl.antwortId)
@@ -134,7 +148,7 @@ export function useSchrittStatus({
         schritteAbschliessen([
           { runId, stepId, status, nachweisNummer, antwortId, istDatum: wahl.istDatum, freigabeDatum: wahl.freigabeDatum },
         ])[0]?.ergebnis ?? null;
-      if (!ergebnis) toast(`„${step.name}“ steht nicht an.`);
+      if (!ergebnis) melden(`„${step.name}“ steht nicht an.`);
     } else if (istErledigt(step)) {
       ergebnis = wiederOeffnen(runId, stepId);
     } else {
@@ -146,7 +160,7 @@ export function useSchrittStatus({
       setDialog({ runId, stepId, status, wahl: { ...wahl, antwortId } });
       return ergebnis;
     }
-    toast(ergebnis.meldung);
+    melden(ergebnis.meldung);
     if (abschluss) nachAbschluss?.(runId, stepId);
 
     // Nach einem Abschluss: die E-Mails anbieten, die der Workflow dafür vorsieht
