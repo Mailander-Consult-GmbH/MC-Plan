@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 91,
+  "naechsteNummer": 115,
   "befunde": [
     {
       "id": "F-0001",
@@ -6207,6 +6207,504 @@
         "grund": "Bestätigt, schwer, Nutzen 3 – nach den dringenderen Paketen.",
         "am": "2026-12-31T00:15:42.623Z"
       }
+    },
+    {
+      "id": "F-0091",
+      "iteration": 7,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-31T14:14:31.764Z",
+      "status": "gemeldet",
+      "titel": "Falsche Plancodierung berichtigt – Planlauf, Terminnachweis und Erinnerungsmail nennen weiter die alte Nummer",
+      "ansicht": "Projekt · Planliste – „Eintrag bearbeiten“, Feld „Plancodierung“; Planlauf, Terminnachweis als PDF, E-Mail-Vorlage „Freundliche Erinnerung“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Ich berichtige eine falsch erfasste Codierung im Eintragsdialog. KaPlan meldet „Eintrag aktualisiert.“, der Name des Planlaufs behält aber die alte Codierung. Danach stehen beide Nummern nebeneinander: Der Seitentitel des Planlaufs heißt „Planlauf BA1-KIB-115 Index a“, die Karte darunter „BA1-KIB-215 · Schalplan …“. Die Überschrift im PDF des Terminnachweises lautet „Terminnachweis · Planlauf BA1-KIB-115 Index a“, die Unterzeile nennt BA1-KIB-215. Die mitgelieferten Vorlagen „Freundliche Erinnerung“ und „Versand / Übergabe“ schreiben dem Planer „… für den Planlauf „Planlauf BA1-KIB-115 Index a“ …“ – er sucht dann einen Plan, den es nicht gibt. Laut Code trifft es auch den Terminnachweis als Excel und die Langfassung des Exports (run.name; dort nicht angesehen). Ein Feld, in dem ich den Namen des Planlaufs berichtigen könnte, gibt es nicht. Wird dagegen der Index berichtigt („Nur berichtigen“), zieht KaPlan den Namen nach – bei der Codierung nicht. Zweimal nachgestellt: im großen Bestand und in den Demodaten.",
+      "schritte": [
+        "Demoprojekt 2026-014 → Planliste → Zeile „NK-KIB-EÜ-003 · Lager und Fahrbahnübergänge“ anklicken",
+        "„Plancodierung“ auf NK-KIB-EÜ-013 ändern → „Speichern“ – Meldung „Eintrag aktualisiert.“",
+        "In der Spalte „Planlauf“ auf „Laufend“ klicken: Titel „Planlauf NK-KIB-EÜ-003 Index A“, Karte „NK-KIB-EÜ-013 · Lager und Fahrbahnübergänge (Index A)“",
+        "„Nachweis als PDF“ → „PDF erstellen“: Die Überschrift nennt die alte, die Unterzeile die neue Nummer",
+        "Am anstehenden Schritt (der bei jemand anderem liegt) „Erinnern“, Vorlage „Freundliche Erinnerung“: Der Text nennt die alte Nummer im Planlauf und die neue als Plan"
+      ],
+      "erwartet": "Nach dem Berichtigen steht überall die richtige Codierung – im Planlauf, in den Nachweisen und in jeder E-Mail.",
+      "vorschlag": "Beim Speichern des Eintrags den Namen seines aktuellen Planlaufs mitziehen, wie es eintragBerichtigen beim Index schon tut (planlaufName; betrifft updateDocument) – auch bei geändertem Titel, wenn der Eintrag keine Codierung hat. Abgebrochene und ersetzte Läufe behalten ihren Namen; im Änderungsprotokoll genügt „Plancodierung berichtigt: … → …“.",
+      "bild": "agenten/.arbeit/007/bilder/fach-1.jpg"
+    },
+    {
+      "id": "F-0092",
+      "iteration": 7,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-31T14:14:31.764Z",
+      "status": "gemeldet",
+      "titel": "„Workflow ändern …“ startet auch Planläufe von vorn, die schon im gewählten Workflow laufen",
+      "ansicht": "Projekt · Planliste – Sammelaktion „Workflow ändern …“",
+      "art": "bedienung",
+      "gewicht": "hoch",
+      "beschreibung": "Von 40 Plänen des Pakets „Bauabschnitt 3“ laufen 8 im falschen Workflow („VVBau ohne Prüfstatik“ statt „VVBau STE“). Welche das sind, zeigt die Planliste nicht, und die Suche findet den Workflow nicht („VVBau ohne“ – kein Treffer, auch in „Planläufe“). Also wähle ich das Paket und den richtigen Workflow. Der Knopf heißt dann „40 Planläufe neu starten“, und KaPlan bricht alle 40 ab und beginnt von vorn – auch die 32, die den Workflow schon haben. Der Dialog sagt das nicht: Er nennt sechs Einträge mit ihrem bisherigen Workflow, dann „34 Planläufe mehr“. Da „Erledigte Schritte übernehmen“ nicht angehakt ist, verloren die schon eingegangenen und geprüften Pläne 301 bis 304, 306 und 307 ihren Stand (1 bis 2 erledigte Schritte → 0); 32 überflüssige abgebrochene Planläufe blieben in der Liste. Zurücknehmen lässt sich das nur mit einer Sicherung. Dreimal nachgestellt, auch in den Demodaten: NK-KIB-EÜ-003 und -004 laufen in „VVBau ohne Prüfstatik“ und starten mit demselben Workflow neu (2 erledigte Schritte → 0).",
+      "schritte": [
+        "Demoprojekt 2026-014 → Planliste: NK-LST-SP-102 (VVBau STE), NK-KIB-EÜ-003 und NK-KIB-EÜ-004 (beide VVBau ohne Prüfstatik) anhaken",
+        "„Workflow ändern …“ → Workflow „VVBau ohne Prüfstatik“ wählen",
+        "Der Dialog zeigt „NK-KIB-EÜ-003 … – bisher „VVBau ohne Prüfstatik“ (2 von 17 Schritten erledigt)“, der Knopf heißt „3 Planläufe neu starten“",
+        "Bestätigen: Alle drei Läufe sind abgebrochen und neu begonnen, EÜ-003 und EÜ-004 im selben Workflow wie vorher mit 0 statt 2 erledigten Schritten"
+      ],
+      "erwartet": "„Workflow ändern“ ändert nur, was einen anderen Workflow hat. Die Pläne, die schon richtig laufen, behalten Lauf und Stand, und der Dialog nennt sie.",
+      "vorschlag": "Einträge, deren Lauf schon den gewählten Workflow hat (gleiche Vorlage, ohne eigene Abweichungen), von selbst auslassen und wie in „Eingang Soll …“ nennen: „32 Einträge laufen schon mit „VVBau STE“ – sie bleiben, wie sie sind.“ Der Knopf heißt dann „8 Planläufe neu starten“. In der Liste zuerst die Einträge zeigen, die wechseln, zusammengefasst je bisherigem Workflow. Wer alle neu starten will, bekommt dafür ein Kästchen.",
+      "bild": "agenten/.arbeit/007/bilder/fach-2.jpg"
+    },
+    {
+      "id": "F-0093",
+      "iteration": 7,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-31T14:14:31.764Z",
+      "status": "gemeldet",
+      "titel": "„Neuer Index …“ über das Kästchen eines Verzeichnisses belegt auch herausgelöste Pläne mit neuem Index vor und bricht ihre Planläufe ab",
+      "ansicht": "Projekt · Planliste – Sammelaktion „Neuer Index …“ mit einem Planverzeichnis, aus dem Pläne herausgelöst sind",
+      "art": "bedienung",
+      "gewicht": "hoch",
+      "beschreibung": "Zwei eilige Pläne (BA2-KIB-103 und -104) habe ich aus dem Verzeichnis herausgelöst, sie laufen voraus. Kommt eine neue Ausgabe des Verzeichnisses, hake ich das Verzeichnis an – das wählt alle seine Pläne mit – und nehme „Neuer Index …“. Der Dialog belegt das Verzeichnis mit 03 vor, lässt den mitlaufenden Plänen ihren Index, trägt aber bei den beiden herausgelösten „b“ ein. Der Knopf „3 Planläufe starten“ bricht deren laufende Planläufe ab (2 Schritte erledigt) und beginnt sie als Index b von vorn, obwohl sie keinen neuen Index bekommen haben. Dieselbe Aufgabe über „Neue Ausgabe …“ am Verzeichnis lässt sie unberührt und sagt es auch: „Mit eigenem Planlauf herausgelöst: … Ihren neuen Index erfassen Sie einzeln über „Neuer Index …“.“ Beide Wege sollten dasselbe tun; ausgerechnet die eiligen Pläne verlieren sonst ihren Stand. Zweimal nachgestellt, auch in den Demodaten.",
+      "schritte": [
+        "Demoprojekt 2026-014 → Planliste → NK-KIB-EÜ-001-GR öffnen → „Aus dem Verzeichnislauf herauslösen …“ → „Herauslösen“ → Dialog schließen",
+        "Kästchen des Verzeichnisses „Planverzeichnis Überbau“ (NK-KIB-PLV-001) anhaken → „Neuer Index …“",
+        "Vorbelegt sind NK-KIB-PLV-001 = D und der herausgelöste NK-KIB-EÜ-001-GR = D; der mitlaufende NK-KIB-EÜ-001-SC bleibt leer; Knopf „2 Planläufe starten“",
+        "Anlass eintragen und bestätigen: Der Lauf von NK-KIB-EÜ-001-GR Index C ist abgebrochen (6 erledigte Schritte), Index D beginnt bei 0"
+      ],
+      "erwartet": "Ein herausgelöster Plan, den ich nur über das Kästchen seines Verzeichnisses mitgewählt habe, behält Index und Planlauf, solange ich nichts eintrage.",
+      "vorschlag": "Ist das Verzeichnis eines Plans mitgewählt, das Feld des herausgelösten Plans leer lassen wie bei den mitlaufenden und unter dem Verzeichnis als „Mit eigenem Planlauf herausgelöst“ kennzeichnen; der nächste Index steht höchstens als Vorschlag daneben. Allein gewählte Pläne bleiben vorbelegt wie heute.",
+      "bild": "agenten/.arbeit/007/bilder/fach-3.jpg"
+    },
+    {
+      "id": "F-0094",
+      "iteration": 7,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-31T14:14:31.764Z",
+      "status": "gemeldet",
+      "titel": "Verzeichnis verschoben – seine Pläne zeigen weiter das alte Eingang Soll und fallen beim Herauslösen darauf zurück",
+      "ansicht": "Projekt · Planliste – „Eingang Soll …“ (Verschieben) bzw. Eingang Soll im Dialog des Planverzeichnisses, Spalte „Eingang Soll“, „Aus dem Verzeichnislauf herauslösen …“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Bei einer neuen Ausgabe (Dialog oder Excel-Import) übernehmen die mitlaufenden Pläne das Eingang Soll des Verzeichnisses. Verschiebe ich danach das Verzeichnis, bleiben sie auf dem alten Tag stehen. Beispiel: Paket „Bauabschnitt 2“ um 15 Arbeitstage verschoben – BA2-KIB-PLV-03 steht auf 26.01.2027, seine acht Pläne darunter auf 04.01.2027, obwohl sie genau diesen Lauf mitmachen. Wer die Spalte „Eingang Soll“ überfliegt, liest bei 16 Plänen (Verzeichnisse 02 und 03) einen drei Wochen zu frühen Termin. Folgenschwer wird es beim Herauslösen: BA2-KIB-301 beginnt seinen eigenen Lauf mit Soll 04.01.2027 statt 26.01.2027; formale Prüfung bis 08.01. statt 29.01. Weder Rückfrage noch Kurzmeldung nennen das, und ab dem 05.01. stünde der Planer zu Unrecht als überfällig da. Der Hinweis im Plandialog („Das hier eingetragene Datum gilt, wenn der Plan herausgelöst wird“) hilft nicht: Das Datum hat hier niemand am Plan eingetragen, es kam mit der neuen Ausgabe. Zweimal nachgestellt, auch in den Demodaten (Verzeichnis 01.03.2027, herausgelöster Plan 08.02.2027).",
+      "schritte": [
+        "Demoprojekt 2026-014 → Planliste → „Neuer Eintrag“: Plan NK-VA-001 im Verzeichnis NK-VA-PLV-001 anlegen (Gewerk VA, kein Eingang Soll)",
+        "NK-VA-PLV-001 öffnen → „Neue Ausgabe …“: Ausgabe 03, Eingang Soll 08.02.2027 – der Plan übernimmt 08.02.2027",
+        "Das Verzeichnis anhaken → „Eingang Soll …“ → „Verschieben“ um 15 → „Übernehmen“: Verzeichnis 01.03.2027, Plan weiter 08.02.2027",
+        "NK-VA-001 öffnen → „Aus dem Verzeichnislauf herauslösen …“ → „Herauslösen“: Der neue Lauf hat als Soll des ersten Schritts 08.02.2027"
+      ],
+      "erwartet": "Verschiebt sich ein Verzeichnis, gilt das auch für die Pläne, die in seinem Lauf mitlaufen – in der Liste und beim Herauslösen.",
+      "vorschlag": "Mitlaufende Pläne, deren Eingang Soll gleich dem bisherigen des Verzeichnisses war, beim Ändern mitziehen (Sammelaktion und Eintragsdialog); ein bewusst abweichendes Datum am Plan bleibt. Die Vorschau sagt „die mitlaufenden Pläne übernehmen es“, wie bei der neuen Ausgabe. Dazu in der Rückfrage „Plan herauslösen?“ das Eingang Soll nennen, mit dem der eigene Lauf beginnt.",
+      "bild": "agenten/.arbeit/007/bilder/fach-4.jpg"
+    },
+    {
+      "id": "F-0095",
+      "iteration": 7,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-31T14:14:31.764Z",
+      "status": "gemeldet",
+      "titel": "In langer Liste ist die Leiste mit den Sammelaktionen nach dem Anhaken nicht zu sehen, und der zweite Haken geht ins Leere",
+      "ansicht": "Projekt · Planliste – Auswahl mit Kästchen (ebenso Planläufe und Fristen & Erinnerungen)",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Die Leiste „… ausgewählt“ mit allen Sammelaktionen erscheint am Kopf der Liste und rollt weg, die Spaltenüberschriften dagegen bleiben stehen. Bei 179 Einträgen hake ich weiter unten „Bauabschnitt 3“ an – und sehe nichts als Haken: keine Zahl, keinen Knopf. Die Leiste steht rund zwölf Bildschirme weiter oben (y = −9.886 px bei 900 px Fensterhöhe), bei „Bauabschnitt 4“ rund sechzehn. Nach dem Zurückrollen sehe ich dann nicht mehr, was ich gewählt habe. Oben in der Liste stört dieselbe Leiste anders: Beim ersten Haken schiebt sie sich ein und rückt alle Zeilen um 87 px nach unten; wer zügig den nächsten Plan anhakt, trifft daneben. In „Planläufe“ und „Fristen & Erinnerungen“ ist es genauso (Leiste bei −8.447 bzw. −12.169 px). Je zweimal gemessen.",
+      "schritte": [
+        "Projekt mit vielen Einträgen (im Test 179, per Excel-Import) → Planliste, zu einem Paket weit unten rollen und sein Kästchen anhaken: Es erscheint weder Anzahl noch Aktion",
+        "Demoprojekt → Planliste, Fenster 1440 × 900: Kästchen von „Signallageplan Bereich Nord“ anklicken, dann ohne Verzug an der Stelle klicken, an der das Kästchen von „Widerlager Nord“ gerade noch stand (y 681 → 768)",
+        "Gewählt ist nur der erste Plan"
+      ],
+      "erwartet": "Sobald etwas gewählt ist, sind Anzahl und Aktionen zu sehen, wo immer ich in der Liste stehe, und die Zeilen bleiben beim Anhaken an ihrem Platz.",
+      "vorschlag": "Die Leiste bei Auswahl unten im Fenster stehen lassen (schwebende Leiste mit Anzahl, Aktionen und „Auswahl aufheben“) oder über den stehenden Spaltenköpfen anheften. Unten schwebend verschiebt sie auch keine Zeilen. Derselbe Baustein für Planläufe und Fristenliste.",
+      "bild": "agenten/.arbeit/007/bilder/fach-5.jpg"
+    },
+    {
+      "id": "F-0096",
+      "iteration": 7,
+      "tester": "fach",
+      "gemeldetAm": "2026-12-31T14:14:31.764Z",
+      "status": "gemeldet",
+      "titel": "Suche in der Planliste findet nichts, sobald man zwei Merkmale eingibt – und nach Gewerk oder Stand filtern kann man dort nicht",
+      "ansicht": "Projekt · Planliste – Suche und Filter (Suche ebenso in „Planläufe“)",
+      "art": "funktion",
+      "gewicht": "mittel",
+      "beschreibung": "In 179 Einträgen brauche ich ständig Teilmengen: „LST aus BA3“, „OLA in Bauabschnitt 1“. Die Suche nimmt die Eingabe als ein zusammenhängendes Stück Text. „LST“ zeigt 63 Zeilen, „LST Signallageplan“, „Signallageplan LST“, „BA3 LST“ und „Bauabschnitt 1 OLA“ dagegen „Kein Eintrag passt zur Suche“ – obwohl 40 solche Pläne in der Liste stehen. Das liest sich wie „gibt es nicht“. Ausweichen kann ich nicht: Die Planliste filtert nur nach „Alle / Pläne / Verzeichnisse“. Gewerk, Zuständig und Status gibt es als Spaltenfilter nur in „Planläufe“, die Sammelaktionen für Eingang Soll, Index und Workflow aber nur hier. Für „alle noch nicht eingegangenen LST-Pläne verschieben“ bleibt mir, jede Zeile einzeln anzuhaken – oder eine eigene Excel-Liste.",
+      "schritte": [
+        "Demoprojekt 2026-014 → Planliste, Suche „LST“: NK-LST-SP-102 erscheint",
+        "Suche „Signallageplan“: derselbe Plan erscheint",
+        "Suche „LST Signallageplan“ oder „Signallageplan LST“: „Kein Eintrag passt zur Suche“"
+      ],
+      "erwartet": "Mehrere Wörter grenzen ein: Ein Eintrag passt, wenn jedes Wort irgendwo in ihm vorkommt. Gewerk und Stand lassen sich in der Planliste filtern, bevor ich „alle wählen“ anhake.",
+      "vorschlag": "Die Eingabe an Leerzeichen teilen und jedes Wort einzeln suchen (kleiner Eingriff, auch für „Planläufe“); den Namen des Planverzeichnisses und des Workflows mit durchsuchen. Dazu die vorhandenen Spaltenfilter für Gewerk und Status aus „Planläufe“ auch in die Köpfe „Gewerk“ und „Planlauf“ der Planliste setzen, beim Status mit „vor dem Eingang“.",
+      "bild": "agenten/.arbeit/007/bilder/fach-6.jpg"
+    },
+    {
+      "id": "F-0097",
+      "iteration": 7,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-31T14:14:31.765Z",
+      "status": "gemeldet",
+      "titel": "Überfälliges in Projekten ohne ★ fehlt in der Fristenliste – sie meldet trotzdem „Nichts überfällig“, und niemand sagt, dass der Stern darüber entscheidet",
+      "ansicht": "Fristen & Erinnerungen (Leerzustand, Suche, Unterzeile); Projekte (Hinweis zum ★)",
+      "art": "verstaendlichkeit",
+      "gewicht": "hoch",
+      "beschreibung": "Als Vertretung soll ich „jeden Morgen in die Fristenliste schauen“. Hat ein Projekt keinen Stern, fehlen seine Schritte dort komplett – auch, was seit 20 Arbeitstagen überfällig ist. Dass die Liste nur markierte Projekte zeigt, ist gewollt; das Programm sagt es mir aber nicht so, dass ich es merke: (1) Der einzige Hinweis ist die kleine graue Unterzeile „Anstehende Prozessschritte der markierten Projekte“ – was „markiert“ heißt und dass gerade etwas fehlt, steht nirgends. (2) Der Leerzustand gibt mit Haken-Symbol Entwarnung: „Nichts überfällig – Kein anstehender Schritt hat sein Soll überschritten.“, obwohl in zwei nicht markierten Projekten sieben Schritte überfällig sind. (3) Suche ich gezielt nach dem Projekt („Talweg“, „K2603“), heißt es „Kein Schritt gefunden – Für diese Suche gibt es keinen Treffer.“ (4) Dort, wo man den Stern setzt oder wegnimmt, wird die Fristenliste verschwiegen: Unter „Projekte“ steht „Mit ★ markierte Projekte erscheinen in der Übersicht und in der Seitenleiste.“, am Stern „erscheint in Übersicht und Seitenleiste“. Wer den Stern nur entfernt, um die Seitenleiste aufzuräumen, schaltet ohne Hinweis die Fristenüberwachung des Projekts ab.",
+      "schritte": [
+        "Bestand mit drei Projekten: K2601 (fünf überfällige Schritte, ★), K2602 (★), K2603 „EÜ Talweg“ (zwei überfällige Schritte, ohne ★)",
+        "„Projekte“ öffnen, am Projekt K2601 den Stern anklicken – keine Meldung, der Zähler an „Fristen & Erinnerungen“ fällt von 7 auf 2",
+        "„Fristen & Erinnerungen“, Filter „Überfällig“, die beiden Schritte von K2602 über „Soll vorgeben …“ auf 15.01.2027 legen",
+        "Ergebnis: „Nichts überfällig – Kein anstehender Schritt hat sein Soll überschritten.“, der Zähler im Menü ist weg – in K2601 und K2603 sind weiter sieben Schritte überfällig (Bild)",
+        "Filter „Alle“, in der Suche „Talweg“ eingeben: „Für diese Suche gibt es keinen Treffer.“ (einstieg-3b.jpg)"
+      ],
+      "erwartet": "Die Liste, auf die ich mich morgens verlasse, sagt mir, wenn sie etwas auslässt – vor allem, wenn dort Überfälliges liegt – und wie ich es einblende.",
+      "vorschlag": "Nichts an der Regel ändern, nur sagen: (a) In der Fristenliste, sobald es nicht markierte, nicht archivierte Projekte mit überfälligen Schritten gibt, eine Zeile unter dem Kartenkopf bzw. im Leerzustand: „Nicht enthalten: 2 Projekte ohne ★ mit 7 überfälligen Schritten (K2601, K2603) – unter „Projekte“ markieren.“ mit Sprung dorthin. (b) Leerzustand „Überfällig“ bei nicht markierten Projekten: „… in den markierten Projekten“. (c) Suche ohne Treffer: trifft sie ein Projekt ohne ★, es nennen (wie die Projektlisten bei Treffern im Archiv). (d) Hinweis unter „Projekte“ und title am Stern ergänzen: „… erscheinen in Übersicht, Fristen & Erinnerungen und Seitenleiste“.",
+      "bild": "agenten/.arbeit/007/bilder/einstieg-3.jpg"
+    },
+    {
+      "id": "F-0098",
+      "iteration": 7,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-31T14:14:31.765Z",
+      "status": "gemeldet",
+      "titel": "Erinnerung und Mahnung an den Planer sagen nicht, was er tun soll: „der Prozessschritt „Eingang PLM“ … ist überfällig“",
+      "ansicht": "Fristen & Erinnerungen – „Erinnern“ (Dialog „E-Mail für Outlook vorbereiten“), Vorlagen „Freundliche Erinnerung“, „Mahnung bei Fristüberschreitung“, sinngemäß „Sammelerinnerung“ und „Sammelmahnung“",
+      "art": "verstaendlichkeit",
+      "gewicht": "hoch",
+      "beschreibung": "Der häufigste überfällige Schritt ist der erste, „Eingang PLM“: Der Planer hat seinen Plan noch nicht geliefert. Genau das steht nicht in der E-Mail. Frau Berger, die KaPlan nicht kennt, liest: „der Prozessschritt „Eingang PLM“ im Projekt … ist überfällig“ und „bitten wir um Erledigung“. „PLM“ wird nirgends aufgelöst, und dass sie den Plan an uns liefern soll, muss sie erraten – ich habe es selbst erst beim zweiten Lesen verstanden. In der freundlichen Fassung (Plan heute fällig) wird sie nur um „eine kurze Rückmeldung“ bis zum Termin gebeten, nicht um den Plan. Dazu vier Kleinigkeiten, die beim Empfänger ankommen: Der Index fehlt in der Einzelmail (die Sammelmail nennt ihn); es heißt „für den Planlauf „Planlauf SE-VA-BST-011 Index A“ aus“ (Planlauf doppelt); „Ihre Rolle“, während KaPlan überall „Funktion“ sagt; und „Erledigung bis spätestens Ende dieser Woche“ ist fester Text – am Freitag, 08.01.2027, um 16:30 Uhr geht er genauso hinaus. Wer die Texte nicht vor jedem Versand umschreibt, bekommt Rückfragen statt Pläne.",
+      "schritte": [
+        "Plan mit überfälligem ersten Schritt anlegen (Fachplaner KIB: Katrin Berger, Eingang Soll 24.12.2026)",
+        "„Fristen & Erinnerungen“, in der Zeile „Eingang PLM“ auf „Erinnern“ – vorgewählt ist „Mahnung bei Fristüberschreitung“ (Bild)",
+        "Text aus Sicht der Empfängerin lesen: Betreff „[K2601] Überfällig (8 Arbeitstage Verzug): Eingang PLM – LI-KIB-EUE-101“, kein Wort davon, dass der Plan zu liefern ist",
+        "Dasselbe an einem heute fälligen Schritt: „Freundliche Erinnerung“ mit „für den Planlauf „Planlauf SE-VA-BST-011 Index A““ und der Bitte um „eine kurze Rückmeldung“ (einstieg-2b.jpg)",
+        "Uhr auf Freitag, 08.01.2027, 16:30 Uhr gestellt: unverändert „bis spätestens Ende dieser Woche“"
+      ],
+      "erwartet": "Eine E-Mail, die ohne KaPlan-Kenntnis verständlich ist: welcher Plan mit welchem Index, was der Empfänger tun soll (Plan liefern, prüfen, freigeben), seit wann und bis wann.",
+      "vorschlag": "Mitgelieferte Texte anpassen (Weg nach CLAUDE.md: neue Daten-Fassung, bisheriger Text in die Liste, nur unveränderte Vorlagen umstellen) und einen Platzhalter ergänzen, der den Schritt für Außenstehende ausspricht, etwa {{aufgabe}} – am ersten Schritt „Lieferung des Plans an das Planlaufmanagement“, sonst der Name des Schritts. Mahnung dann: „die Lieferung des Plans … (Index A) an uns war bis zum 24.12.2026 vorgesehen und ist seit 4 Arbeitstagen überfällig. … Bitte liefern Sie den Plan umgehend oder teilen Sie uns kurz mit, bis wann wir damit rechnen können.“ Dabei {{plan.index}} aufnehmen, „Ihre Rolle“ durch „Ihre Funktion“ ersetzen, „für den Planlauf „{{planlauf}}““ streichen und „Ende dieser Woche“ durch „umgehend“. Reicht der Platzhalter zu weit: für den ersten Schritt eigene Sätze in den Vorlagen. Den Wortlaut sollte der Auftraggeber im Tagesbericht sehen.",
+      "bild": "agenten/.arbeit/007/bilder/einstieg-2.jpg"
+    },
+    {
+      "id": "F-0099",
+      "iteration": 7,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-31T14:14:31.765Z",
+      "status": "gemeldet",
+      "titel": "Die Versandmail zählt als Erinnerung: „Noch nie erinnert“ lässt überfällige Freigaben aus, die nie angemahnt wurden – je nachdem, in welcher Reihenfolge man geklickt hat",
+      "ansicht": "Fristen & Erinnerungen – Filter „Zuletzt erinnert“, Vermerk „E-Mail vorbereitet am …“ in der Spalte „Status“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Ich will morgens wissen, wen noch niemand gemahnt hat, und wähle „Überfällig“ und „Noch nie erinnert“. Eine überfällige BVB-Freigabe fehlt dort, obwohl Herr Lindqvist nie erinnert wurde: Als „PLM an BVB zur Freigabe“ erledigt wurde, ging die Versandmail mit den Unterlagen hinaus, und KaPlan führt sie an der BVB-Freigabe als letzte Erinnerung. Unter „In der letzten Woche erinnert“ steht sie aus demselben Grund. Zufällig ist es auch: Erledigt man erst den Haken und nimmt die E-Mail aus „E-Mail senden“, landet der Vermerk an der BVB-Freigabe; bereitet man zuerst „Versandmail …“ vor und setzt dann den Haken, bleibt er am eigenen Schritt, und die BVB-Freigabe gilt als „noch nie erinnert“. Zwei gleich behandelte Pläne stehen so verschieden da – der eine mit „E-Mail vorbereitet am 31.12.2026“, der andere ohne. Auch die Zeile hilft nicht: „E-Mail vorbereitet am …“ sagt nicht, ob es Versand, Erinnerung oder schon die Mahnung war.",
+      "schritte": [
+        "Zwei Pläne mit derselben BVB (Robert Lindqvist) an „PLM an BVB zur Freigabe“, 31.12.2026",
+        "Plan 105: Haken → „Heute“ → im Dialog „E-Mail senden“ „E-Mail …“ → „In Outlook öffnen“ → „Fertig“",
+        "Plan 103: erst „Versandmail …“ → „In Outlook öffnen“ → „Fertig“, dann Haken → „Heute“",
+        "Fristenliste am 20.01.2027 (Uhr des Browsers vorgestellt), „Überfällig“, Funktion „Bauvorlageberechtigter“, K2601: drei BVB-Freigaben, nur 105 mit „E-Mail vorbereitet am 31.12.2026“ (Bild)",
+        "„Zuletzt erinnert“ → „Noch nie erinnert“: 105 fehlt, 103 und 104 stehen da (einstieg-1b.jpg) – erinnert wurde an keinen der drei"
+      ],
+      "erwartet": "„Noch nie erinnert“ zeigt alle Schritte, an die weder eine Erinnerung noch eine Mahnung vorbereitet wurde. Die Versandmail ist etwas anderes und unabhängig vom Klickweg gleich zu sehen.",
+      "vorschlag": "Der Filter „Zuletzt erinnert“ wertet nur Vermerke mit Anlass Erinnerung oder Mahnung aus (der Anlass steht schon an jedem Vermerk, `erinnerungen[].anlass`; ältere ohne Anlass zählen weiter mit) statt `letzteErinnerung`. In der Zeile den Anlass nennen: „Versandmail am 31.12.2026“, „erinnert am …“, „gemahnt am … (2×)“ – im title der Empfänger. Damit sieht auch die Vertretung, wie weit die Kollegin schon war.",
+      "bild": "agenten/.arbeit/007/bilder/einstieg-1.jpg"
+    },
+    {
+      "id": "F-0100",
+      "iteration": 7,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-31T14:14:31.765Z",
+      "status": "gemeldet",
+      "titel": "Am Haken verklickt: Die Meldung „„Eingang PLM“: Erledigt“ sagt nicht, welcher Plan es war, und die Liste bietet kein Zurück",
+      "ansicht": "Fristen & Erinnerungen – Haken der Zeile, Kurzmeldung (gleich in Übersicht und Planläufe)",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Unter „Überfällig“ heißen sechs von sieben Zeilen „Eingang PLM“, die Haken stehen dicht untereinander. Erwische ich beim Telefonat die falsche Zeile und tippe „Heute“, ist der Schritt sofort erledigt. Im Filter „Überfällig“ verschwindet die Zeile, die anderen rücken nach, und unten steht für gut zweieinhalb Sekunden „„Eingang PLM“: Erledigt“ – ohne Plannummer und ohne Tag. Ich weiß dann nicht, welchen Plan ich abgehakt habe; nur wer sich an die sieben Nummern erinnert, findet die fehlende. Ein Rückgängig gibt es nicht, auch keinen Hinweis, wo es ginge. Der Weg zurück ist da, aber gut versteckt: Filter „Alle“, die Zeile suchen, die jetzt anders heißt („Formale Prüfung“, bei mir selbst), Planlauf öffnen, den eingeklappten Schritt 1 aufklappen, „Wieder öffnen …“, „Als Korrektur wieder öffnen“, „Zurück“ – sechs Klicks, wenn man ihn kennt. Merkt man es nicht, gilt ein Plan als eingegangen, der nie kam, und niemand mahnt ihn mehr an.",
+      "schritte": [
+        "„Fristen & Erinnerungen“, Filter „Überfällig (7)“",
+        "An „Eingang PLM“ · LI-KIB-EUE-102 den Haken klicken, „Heute“ wählen (gemeint war die Zeile darüber)",
+        "Die Zeile ist weg, „Überfällig (6)“, Kurzmeldung „„Eingang PLM“: Erledigt“ (Bild) – kein Plan, kein Rückgängig",
+        "Zurück nur über den Planlauf: „Alle“ → Zeile öffnen → „Eingang PLM“ aufklappen → „Wieder öffnen …“ → „Als Korrektur wieder öffnen“ → „Zurück“"
+      ],
+      "erwartet": "Die Meldung nennt den Plan, und ein Irrtum lässt sich an Ort und Stelle zurücknehmen.",
+      "vorschlag": "(1) Sofort und klein: In der Kurzmeldung des Hakens Plan und Tag nennen – „LI-KIB-EUE-102 · „Eingang PLM“ erledigt am 31.12.2026“ (`useSchrittStatus`), auch bei „Heute“. (2) Dazu ein Knopf „Rückgängig“ in dieser Meldung, länger sichtbar (etwa acht Sekunden) und mit der Tastatur erreichbar, der den vorhandenen Weg „Wieder öffnen“ als Korrektur nimmt (`wiederOeffnen`, keine neue Regel) – nicht bei einem Rücksprung oder wenn schon ein Folgeschritt ein Ist hat. Die Kurzmeldung in src/shared kennt bisher keinen Knopf; ist das zu groß, genügt (1) mit dem Zusatz „zurücknehmen im Planlauf unter „Wieder öffnen““.",
+      "bild": "agenten/.arbeit/007/bilder/einstieg-4.jpg"
+    },
+    {
+      "id": "F-0101",
+      "iteration": 7,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-31T14:14:31.765Z",
+      "status": "gemeldet",
+      "titel": "„Eine Woche Aufschub“: „Soll vorgeben“ zeigt weder Schritt noch bisherigen Termin und kann nicht verschieben, nur auf einen Tag setzen",
+      "ansicht": "Fristen & Erinnerungen – Dialog „Soll vorgeben“",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Frau Berger bittet am Telefon um eine Woche Aufschub. Ich kreuze ihre drei überfälligen Pläne an, „Soll vorgeben …“ – und der Dialog sagt nur „3 Schritte ausgewählt“ mit leerem Datumsfeld. Welche Pläne es sind und auf welchem Termin sie stehen, steht nicht da; die Liste dahinter ist unscharf. Ich muss abbrechen, nachsehen, die Woche über Neujahr und Dreikönig im Kopf rechnen. Und weil es nur ein gemeinsames Datum gibt, wird aus „eine Woche“ für jeden Plan etwas anderes: Mit dem 07.01.2027 bekommen die drei Pläne 7, 6 und 5 Arbeitstage, der Terminnachweis schreibt genau diese Tage dem Planer zu. Davon steht im Dialog nichts – nur „überschreibt dort die Fristenrechnung – keine Abweichung vom Workflow“, was ich ohne Einweisung nicht verstanden habe. In der Planliste gibt es für „Eingang Soll“ das Gewünschte schon: „Verschieben um Arbeitstage“. (Anders als F-0003, F-0006 und F-0039: Dort ging es um unplausible Termine, das Kennzeichen und die Rücknahme.)",
+      "schritte": [
+        "„Fristen & Erinnerungen“, „Überfällig“: LI-KIB-EUE-101 (Soll 24.12.), LI-KIB-EUE-102 (28.12.) und SE-VA-BST-010 (29.12.) ankreuzen – alle Katrin Berger",
+        "„Soll vorgeben …“: „3 Schritte ausgewählt“, leeres Datum, keine Pläne, kein bisheriges Soll (Bild)",
+        "07.01.2027 eintragen, „Übernehmen“: „Soll von 3 Schritten auf 07.01.2027 gesetzt.“",
+        "Terminnachweis der drei Planläufe: „Soll von Hand gesetzt (vereinbarte Fristverlängerung) – 7 / 6 / 5 Arbeitstage · Vorgabe Planer“"
+      ],
+      "erwartet": "Ich sehe, was ich verschiebe und von wann, und kann „fünf Arbeitstage später“ eingeben.",
+      "vorschlag": "(1) Im Dialog die gewählten Schritte auflisten: Plan, Schritt, bisheriges Soll → neues Soll (ab etwa fünf gekürzt „… und 7 weitere“). (2) Eine Wahl „auf einen Tag“ / „um … Arbeitstage nach hinten“ wie im Dialog „Eingang Soll“ der Planliste (Baustein und Wortlaut dort: „Verschieben um Arbeitstage“, gezählt mit den freien Tagen des jeweiligen Projekts, ab dem bisherigen Soll); gesetzt wird je Schritt über `sollVorgeben` wie bisher. (3) Den Hinweis übersetzen: „Der neue Termin ersetzt die gerechnete Frist; die folgenden Schritte rücken mit. Im Terminnachweis stehen die zusätzlichen Tage bei der zuständigen Seite.“",
+      "bild": "agenten/.arbeit/007/bilder/einstieg-5.jpg"
+    },
+    {
+      "id": "F-0102",
+      "iteration": 7,
+      "tester": "einstieg",
+      "gemeldetAm": "2026-12-31T14:14:31.765Z",
+      "status": "gemeldet",
+      "titel": "„Erinnern“ in der Zeile führt zu mehreren Mahnungen an dieselbe Person – der Dialog sagt nicht, dass bei ihr noch mehr überfällig ist",
+      "ansicht": "Fristen & Erinnerungen – „Erinnern“ in der Zeile, Dialog „E-Mail für Outlook vorbereiten“",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Der Knopf, den man zuerst sieht, ist „Erinnern“ in der Zeile. Also arbeite ich die Liste von oben ab und schicke Frau Berger für zwei Pläne desselben Projekts zwei fast gleiche Mahnungen im Abstand einer Minute; bei einem Büro mit zehn überfälligen Plänen wären es zehn. Dass KaPlan daraus eine E-Mail mit Liste machen kann, erfährt man nur, wenn man zufällig ein Kästchen ankreuzt – erst dann erscheint die Leiste mit „Erinnern …“ (einziger Unterschied zum Knopf der Zeile sind die drei Punkte). Weder die Zeile noch der Dialog weist darauf hin; in der Gliederung „Person/Firma“, wo die sechs Schritte von Frau Berger beieinanderstehen, gibt es am Gruppenkopf auch keine Möglichkeit. Beim Empfänger wirkt das unprofessionell, und ich mache dieselbe Arbeit mehrfach.",
+      "schritte": [
+        "„Fristen & Erinnerungen“, „Überfällig“: LI-KIB-EUE-101 und LI-KIB-EUE-102 (beide K2601, Katrin Berger)",
+        "„Erinnern“ an 101 → „In Outlook öffnen“; „Erinnern“ an 102 (Bild) → „In Outlook öffnen“",
+        "Im Dialog steht nichts davon, dass bei derselben Person im selben Projekt ein weiterer Schritt überfällig ist bzw. eben schon gemahnt wurde",
+        "Ergebnis: zwei E-Mails „[K2601] Überfällig (4 Arbeitstage Verzug): Eingang PLM – …101“ und „… (3 Arbeitstage Verzug) … – …102“ (Zeilen danach: einstieg-6b.jpg)"
+      ],
+      "erwartet": "KaPlan bietet mir an, alles, was bei dieser Person im Projekt überfällig ist, in einer E-Mail zu schreiben.",
+      "vorschlag": "Im Einzeldialog, wenn bei derselben Person im selben Projekt weitere Schritte überfällig sind, ein Hinweis mit Knopf: „Bei Katrin Berger ist in K2601 noch 1 Schritt überfällig. [Alle in einer E-Mail]“ – öffnet den vorhandenen Dialog „Erinnern“ (`SammelErinnern`) mit diesen Schritten; ein Projekt je E-Mail bleibt. Ergänzend in der Unterzeile der Karte „Für eine gemeinsame E-Mail mehrere Schritte ankreuzen“ statt „Erinnerungen aus den E-Mail-Vorlagen“, und in der Gliederung „Person/Firma“ ein Kästchen am Gruppenkopf.",
+      "bild": "agenten/.arbeit/007/bilder/einstieg-6.jpg"
+    },
+    {
+      "id": "F-0103",
+      "iteration": 7,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-31T14:14:31.766Z",
+      "status": "gemeldet",
+      "titel": "Ist kein Projekt markiert, blendet jedes neue, übernommene oder zurückgeholte Projekt alle anderen aus Übersicht, Fristenliste, Zählern und Seitenleiste aus",
+      "ansicht": "Planlaufmanagement · Projekte („Neues Projekt“, „Übernehmen in Planlaufmanagement“, „Aus dem Archiv holen“) und Übersicht",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Ohne Stern zeigt die Übersicht alle aktiven Projekte. Ein neu angelegtes oder übernommenes Projekt ist aber von selbst markiert – damit gilt ab sofort „nur markierte“, und alle bisherigen Projekte verschwinden, ohne dass jemand einen Stern angefasst hat. Gemessen mit drei Projekten ohne Stern: 18 laufende Planläufe, 9 To-Dos, 8 überfällig, 7 demnächst fällig; nach „Neues Projekt“ (K0103 Neubau Hp Westend) stehen alle vier Kacheln auf 0, die Seitenleiste führt nur noch das leere Projekt, die Fristenliste sagt „Nichts offen“. Die Kurzmeldung lautet nur „Projekt angelegt – die Funktionen wurden übernommen.“ Ebenso nach „Übernehmen in Planlaufmanagement“ (6/3/3/2 → 0/0/0/0) und beim Zurückholen eines markierten Projekts aus dem Archiv. Wer danach auf die Übersicht schaut, hält alles für erledigt; überfällige Freigaben bleiben liegen. Hängt mit dem Befund der Testerin Einstieg zu Projekten ohne Stern zusammen, hat aber eine eigene Ursache: Hier setzt KaPlan den Stern selbst (`markiert: project?.markiert ?? true` in pages/Projekte.tsx, `markiert: true` in `neuesProjekt`, domain/register.ts).",
+      "schritte": [
+        "Demodaten; einmal „Projektsteuerung“ öffnen (damit es Projekte aus anderen Bereichen gibt), dann „Planlaufmanagement“ → „Projekte“",
+        "Stern an „Ausbaustrecke Nordkreuz“ wegnehmen – die Übersicht zeigt weiter 6 laufende Planläufe, 3 To-Dos, 3 überfällig, 2 demnächst fällig",
+        "„Projekte“ → bei „Bf Waldstadt – Bahnsteigverlängerung“ auf „Übernehmen in Planlaufmanagement“ (oder „Neues Projekt“ anlegen)",
+        "„Übersicht“: alle Kacheln 0, Zähler in der Seitenleiste weg, nur noch das neue Projekt; „Fristen & Erinnerungen“: „Nichts offen“",
+        "Gegenprobe Archiv: das neue Projekt archivieren (6/3/3/2 ist wieder da), dann „Aus dem Archiv holen“ – wieder alles 0"
+      ],
+      "erwartet": "Ein neues Projekt kommt zu den bisherigen hinzu; kein überfälliger Schritt verschwindet, weil ich ein Projekt anlege.",
+      "vorschlag": "Neue und übernommene Projekte nur dann markieren, wenn schon ein anderes aktives Projekt markiert ist (sonst zeigt die Übersicht sie ohnehin). Dasselbe beim Zurückholen aus dem Archiv prüfen. Zusätzlich hilfreich: in Übersicht und Fristenliste eine Zeile „n weitere Projekte sind nicht markiert – x überfällige Schritte“.",
+      "bild": "agenten/.arbeit/007/bilder/qualitaet-1.jpg"
+    },
+    {
+      "id": "F-0104",
+      "iteration": 7,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-31T14:14:31.766Z",
+      "status": "gemeldet",
+      "titel": "Projektnummer nachgetragen oder berichtigt: Das Projekt wird nie mit demselben Projekt eines anderen Bereichs verbunden – „Übernehmen in …“ legt es ein zweites Mal mit gleicher Nummer an",
+      "ansicht": "Planlaufmanagement · Projekt → Einstellungen → „Projekt bearbeiten“; Projektliste, „Projekte aus anderen Bereichen“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Beim Anlegen erkennt KaPlan eine Nummer, die ein anderer Bereich schon führt, weist darauf hin und verbindet die Projekte. Fehlt die Nummer beim Anlegen (sie liegt oft noch nicht vor) oder ist sie vertippt und wird später berichtigt, geschieht beides nicht mehr: Der Dialog „Projekt bearbeiten“ schweigt, es erscheint auch keine Warnung zur doppelten Nummer. Das Register führt danach zwei getrennte Projekte P-2026-031, die Projektbeteiligten bleiben getrennt (8 in der Projektsteuerung, keine im Planlaufmanagement). In der Projektliste steht dasselbe Vorhaben oben als eigenes Projekt und unten unter „Projekte aus anderen Bereichen“ mit „Übernehmen in Planlaufmanagement“. Wer das folgerichtig drückt, hat zwei Projekte mit gleicher Nummer im selben Bereich; zusammenführen lassen sie sich nicht, nur eines löschen.",
+      "schritte": [
+        "Einmal „Projektsteuerung“ öffnen (führt „P-2026-031 EÜ Rheinstraße – Ersatzneubau“ mit 8 Beteiligten)",
+        "Planlaufmanagement → „Projekte“ → „Neues Projekt“: Name „Ersatzneubau EÜ Rheinstraße“, Projektnummer leer lassen, anlegen",
+        "Im Projekt „Einstellungen“ → „Bearbeiten“ → Projektnummer P-2026-031 eintragen: kein Hinweis (beim Anlegen käme er) → „Speichern“",
+        "„Projekte“: das Projekt steht ohne „Auch in Projektsteuerung“ da, darunter bietet KaPlan P-2026-031 weiter zum Übernehmen an",
+        "„Übernehmen in Planlaufmanagement“: zwei Projekte P-2026-031 in Liste und Seitenleiste"
+      ],
+      "erwartet": "Sobald die Nummer stimmt, verbindet KaPlan die Projekte wie beim Anlegen – oder fragt mich, ob es dasselbe Projekt ist.",
+      "vorschlag": "Im Dialog „Projekt bearbeiten“ denselben Hinweis wie beim Anlegen zeigen, wenn die Nummer in einem anderen Bereich vorkommt, mit einer ausdrücklichen Wahl „Mit dem Projekt aus … verbinden“ (Beteiligte zusammenführen wie beim Anlegen). Mindestens: „Übernehmen in …“ sperrt bzw. warnt, wenn der Bereich schon ein Projekt mit dieser Nummer führt.",
+      "bild": "agenten/.arbeit/007/bilder/qualitaet-2.jpg"
+    },
+    {
+      "id": "F-0105",
+      "iteration": 7,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-31T14:14:31.766Z",
+      "status": "gemeldet",
+      "titel": "Fenster über Nacht offen: Übersicht, Zähler und To-Dos bleiben auf dem Stand des Vortags – auch nach der Rückkehr ins Fenster",
+      "ansicht": "Planlaufmanagement · Übersicht, Zähler der Seitenleiste",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "KaPlan bleibt als App oder Reiter gern tagelang offen. Die Ampel rechnet zwar mit dem heutigen Tag, gezeichnet wird aber erst beim nächsten Klick neu. Mit gestellter Uhr von Donnerstag 31.12.2026 16:30 auf Montag 04.01.2027 08:00: Die Übersicht zeigt weiter „Überfällige Schritte 3“ und „Formale Prüfung … 31.12.2026 heute fällig“, die Seitenleiste 3 – richtig sind 4 überfällige und „1 Arbeitstag überfällig“. Weder das Zurückkehren in das Fenster noch Warten ändert etwas. Klicke ich die Kachel mit der 3 an, öffnet sich eine Liste mit 4 Schritten. Der erste Blick am Montagmorgen ist genau der, für den die Übersicht da ist. Der Startbildschirm hat für seinen Gruß bereits einen Minutentakt.",
+      "schritte": [
+        "Übersicht am Donnerstag öffnen (Uhr des Browsers auf 31.12.2026 16:30): 3 überfällig, 2 demnächst fällig",
+        "Fenster offen lassen, Uhr auf Montag 04.01.2027 08:00 stellen, ins Fenster zurückkehren",
+        "Übersicht unverändert: 3 überfällig, „Formale Prüfung … heute fällig“",
+        "Kachel „Überfällige Schritte 3“ anklicken: Fristenliste „Überfällig (4)“, Seitenleiste springt auf 4"
+      ],
+      "erwartet": "Ist ein neuer Tag angebrochen, zeigt die Übersicht beim Hinsehen den Stand von heute.",
+      "vorschlag": "In der Hülle oder in der App.tsx des Bereichs den Kalendertag als Zustand halten und bei `visibilitychange`, `focus` und im Minutentakt vergleichen; nur bei neuem Tag neu zeichnen. Offene Dialoge und Eingaben dürfen dabei nicht verloren gehen. Gilt sinngemäß für die Zähler der beiden anderen Bereiche (dort nicht geprüft).",
+      "bild": "agenten/.arbeit/007/bilder/qualitaet-3.jpg"
+    },
+    {
+      "id": "F-0106",
+      "iteration": 7,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-31T14:14:31.766Z",
+      "status": "gemeldet",
+      "titel": "„Projekt löschen?“ sagt nicht, was verloren geht – weder Zahl der Pläne noch laufende Planläufe noch Archivieren als Ausweg",
+      "ansicht": "Planlaufmanagement · Projekt → Einstellungen → „Projekt löschen“",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Die größte Löschung im Programm hat die knappste Rückfrage: „„Ausbaustrecke Nordkreuz“ wird mit allen Plänen, Kontakten und Planläufen gelöscht.“ Es fehlt, dass 6 Planläufe noch laufen, wie viele Pläne betroffen sind, dass es sich nicht zurücknehmen lässt und dass „Archivieren“ für ein abgeschlossenes Projekt genügt. Seit F-0054 nennen „Funktion löschen?“ und „Person löschen?“ dagegen Zahl, Folgen und die bessere Möglichkeit. Verschärft wird es durch den Hinweis bei vollem Speicher („Platz schafft nur Löschen, etwa eines abgeschlossenen Projekts“), der genau hierher führt – ein Verklicken im falschen Projekt kostet den ganzen Bestand, und die Kurzmeldung danach heißt nur „Projekt gelöscht.“ ohne Namen.",
+      "schritte": [
+        "Demoprojekt 2026-014 → „Einstellungen“ → „Projekt löschen“",
+        "Rückfrage lesen: ein Satz, keine Zahl, kein Wort zu den 6 laufenden Planläufen, zu Sicherung oder Archiv",
+        "„Löschen“: Meldung „Projekt gelöscht.“, alle Einträge und Planläufe sind weg"
+      ],
+      "erwartet": "Vor dem Löschen eines ganzen Projekts sehe ich, was darin steckt, ob noch etwas läuft, und welche Möglichkeit ich ohne Verlust habe.",
+      "vorschlag": "Wortlaut etwa: „„2026-014 Ausbaustrecke Nordkreuz“ wird mit 9 Plänen und Planverzeichnissen, 7 Planläufen – davon 6 laufend – und 11 Personen gelöscht. Das lässt sich nicht rückgängig machen. Soll es nur aus Übersicht und Seitenleiste verschwinden, genügt „Archivieren“; vorher sichern: „Sicherung“.“ Kurzmeldung mit Namen: „„Ausbaustrecke Nordkreuz“ gelöscht.“",
+      "bild": "agenten/.arbeit/007/bilder/qualitaet-4.jpg"
+    },
+    {
+      "id": "F-0107",
+      "iteration": 7,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-31T14:14:31.766Z",
+      "status": "gemeldet",
+      "titel": "Übersicht bei 400 px: To-Dos nennen das Projekt nicht, und in der Tabelle „Projekte“ liegen „Demnächst fällig“ und „Überfällig“ außerhalb des Bildes",
+      "ansicht": "Planlaufmanagement · Übersicht, Darstellung 400 px",
+      "art": "gestaltung",
+      "gewicht": "gering",
+      "beschreibung": "(a) In den To-Do-Karten entfällt die Projektspalte ersatzlos (`col-optional`). Mit zwei Projekten ähnlicher Pläne stehen gleich aussehende Karten untereinander („PLM an BVB zur Freigabe · NK-KIB-EÜ-003“ zweimal); zu welchem Projekt sie gehören, erfährt man erst nach dem Öffnen. Die Fristenliste löst das: Dort steht die Projektnummer in der Karte. (b) Die Tabelle „Projekte“ ist 845 px breit in einem Rahmen von 353 px. Zu sehen sind nur Name, „Pläne & Verzeichnisse“ und „Laufende Planläufe“ – die Spalten, derentwegen man die Tabelle ansieht („Umfang und Fristenlage je Projekt“), liegen rechts außerhalb, ohne Hinweis, dass man wischen kann.",
+      "schritte": [
+        "Zwei Projekte mit laufenden Planläufen (Demoprojekt und eine Kopie „K0101 Umbau Bf Süderau“), Fenster 400 × 860",
+        "Übersicht → „Meine To-Dos als Planlaufmanagement“: Karten ohne Projekt",
+        "Weiter zu „Projekte“: letzte sichtbare Spalte „Laufende Plan…“, Fristenlage nicht zu sehen"
+      ],
+      "erwartet": "Auch schmal sehe ich je To-Do das Projekt und je Projekt, ob etwas überfällig ist.",
+      "vorschlag": "(a) Projektnummer in die graue Unterzeile der Karte nehmen wie in der Fristenliste („NK-KIB-EÜ-003 · Lager … · 2026-014“), sobald mehr als ein Projekt sichtbar ist. (b) Schmal „Überfällig“ und „Demnächst fällig“ gleich nach dem Namen zeigen oder die Zeilen wie die anderen Listen als Karten setzen; „Pläne & Verzeichnisse“ darf dort entfallen.",
+      "bild": "agenten/.arbeit/007/bilder/qualitaet-5.jpg"
+    },
+    {
+      "id": "F-0108",
+      "iteration": 7,
+      "tester": "qualitaet",
+      "gemeldetAm": "2026-12-31T14:14:31.766Z",
+      "status": "gemeldet",
+      "titel": "Suche der Projektliste findet ein Projekt nicht über seine G-Nummer",
+      "ansicht": "Planlaufmanagement · Projekte, Suche",
+      "art": "bedienung",
+      "gewicht": "gering",
+      "beschreibung": "Der Dialog „Neues Projekt“ fragt die G-Nummer ab (Kennung des Auftraggebers). Gibt man sie in die Suche „Projekt, Nummer …“ ein, meldet die Liste „Kein Projekt gefunden – Für diese Suche gibt es keinen Treffer.“ Die Projektliste der Baubetriebsplanung findet dieselbe Nummer (dort sucht sie über Name, G-Nummer, Projektnummer und Bemerkung). Der Leerzustand legt nahe, das Projekt gebe es nicht – und lädt dazu ein, es ein zweites Mal anzulegen.",
+      "schritte": [
+        "Demodaten: „Ausbaustrecke Nordkreuz“ trägt die G-Nummer G.011604711 (Einstellungen des Projekts)",
+        "„Projekte“ → Suche „G.011604711“: „Kein Projekt gefunden“",
+        "Gegenprobe: Baubetriebsplanung → „Projekte“ → Suche „G.40001234“: „EÜ Alb – Erneuerung Überbau“ erscheint"
+      ],
+      "erwartet": "Jede Nummer, die ich am Projekt eintrage, führt über die Suche zu ihm – in beiden Bereichen gleich.",
+      "vorschlag": "`gNummer` in die durchsuchten Felder der Projektliste aufnehmen (pages/Projekte.tsx), ebenso im Abschnitt „Archiv“ und bei „Projekte aus anderen Bereichen“ (`RegisterProjekt.gNummer`).",
+      "bild": "agenten/.arbeit/007/bilder/qualitaet-6.jpg"
+    },
+    {
+      "id": "F-0109",
+      "iteration": 7,
+      "tester": "team",
+      "gemeldetAm": "2026-12-31T14:14:31.767Z",
+      "status": "gemeldet",
+      "titel": "Liefert der Planer vor dem eingetragenen Start, rechnet KaPlan alle folgenden Fristen erst ab dem Start",
+      "ansicht": "Planlauf · Karte „Prozessschritte“; Fristen & Erinnerungen; Terminnachweis",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Nebenbefund N-165 (Programmierer und Gutachter F-0066, bestand vorher). Start 11.01.2027, geliefert und formal geprüft am 31.12.2026: „BVB-Freigabe“ liegt seit dem 31.12. beim Bauvorlageberechtigten, bekommt aber Eingang 11.01. und Soll 25.01. statt 18.01. – 5 Arbeitstage zu spät, ebenso die Schritte dazwischen (Formale Prüfung 14.01. statt 07.01.). Ursache: `recalcSollDaten` hält beim Erledigen des ersten Schritts den Beginn als Eingang fest, und Nachfolger beginnen am späteren aus Ist und Eingang. Liegt das Eingang Soll am oder vor dem Tag der Lieferung, tritt es nicht auf. Umgehen lässt es sich nur, indem man den Eingang des nächsten Schritts von Hand setzt.",
+      "schritte": [
+        "Neuer Eintrag mit Workflow „VVBau ohne Prüfstatik“, Start 11.01.2027, ohne Eingang Soll (und einmal mit Eingang Soll nach dem Tag der Lieferung)",
+        "Ersten Schritt mit Ist 31.12.2026 erledigen, „Formale Prüfung“ ebenso",
+        "Eingang und Soll von „BVB-Freigabe“ ansehen und nachrechnen (freie Tage: 01.01., 06.01.)"
+      ],
+      "erwartet": "Die Frist jedes Schritts zählt ab dem Tag, an dem er tatsächlich vorlag – auch bei früher Lieferung.",
+      "vorschlag": "Prüfen, was fachlich gemeint ist: CLAUDE.md sagt „Soll-Termine ab dem tatsächlichen Eingang“ und „der erste Schritt beginnt, solange er offen ist, am früheren Datum aus Start und Eingang Soll“. Möglicher Weg: Eingang des ersten Schritts beim Erledigen höchstens sein Ist. Folgen für vorhandene Läufe (dürfen sich nicht still ändern?), Basisplan, Terminnachweis (Zeitgewinn), E-005 und den Terminrechner nennen; ist eine Entscheidung des Auftraggebers nötig, die Frage in einem Satz mit Zahlenbeispiel formulieren.",
+      "bild": null
+    },
+    {
+      "id": "F-0110",
+      "iteration": 7,
+      "tester": "team",
+      "gemeldetAm": "2026-12-31T14:14:31.767Z",
+      "status": "gemeldet",
+      "titel": "Terminnachweis: „Kalender geändert“ kann in zwei Fällen weiter Tage nennen, die kein freier Tag verursacht hat",
+      "ansicht": "Planlauf · Terminnachweis (Karte, PDF, Excel); „Schritt einfügen“; „Eintrag bearbeiten“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefunde N-148 und N-149, übrig aus F-0085. (a) Eine eingefügte Entscheidung, deren erste Antwort zu einem anderen Schritt springt: Wohin es vor dem Einfügen weiterging, speichert der Lauf nicht; falsche Kalendertage in 172 von 41.307 Zufallsläufen, in 43 wächst „Nicht erklärt“. (b) Das Eingang Soll wird entfernt, nachdem der erste Schritt erledigt ist: falscher Kalenderbetrag auch ohne eingefügten Schritt (95 von 41.307). Der Posten zählt zum Auftraggeber – in einem Beleg. Beides bestand schon vor F-0085. Skripte: agenten/.arbeit/006/prog-F-0085/ und agenten/.arbeit/006/gutachter-F-0085/.",
+      "schritte": [
+        "(a) Planlauf öffnen → „Schritt einfügen“ → Entscheidung, erste Antwort springt zu einem späteren Schritt; freie Tage nicht ändern; Terminnachweis ansehen",
+        "(b) Eintrag mit Eingang Soll, ersten Schritt erledigen, dann Eingang Soll in „Eintrag bearbeiten“ leeren; Terminnachweis ansehen"
+      ],
+      "erwartet": "Ohne geänderte freie Tage steht dort nichts, und kein Tag zählt zum Auftraggeber.",
+      "vorschlag": "(a) Klären, ob ein optionales Feld am Lauf (früherer Anschluss) oder ein Merkmal am eingefügten Schritt genügt und was für vorhandene Läufe gilt. (b) Klären, ob `eingangSollFest` oder das Eingang Soll des Basisplans die Lücke schließt. Aufwand gegen Häufigkeit abwägen; lohnt nur einer der beiden Fälle, das sagen.",
+      "bild": null
+    },
+    {
+      "id": "F-0111",
+      "iteration": 7,
+      "tester": "team",
+      "gemeldetAm": "2026-12-31T14:14:31.767Z",
+      "status": "gemeldet",
+      "titel": "Import der Planliste rechnet je Zeile alle Planläufe neu: 400 Pläne dauern rund 25 Sekunden ohne Lebenszeichen",
+      "ansicht": "Projekt · Planliste – „Excel-Import“, Übernehmen",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefund N-125 (Prüfer C, Iteration 5): Beim Übernehmen läuft je Zeile ein eigenes `mutate` mit Neuberechnung aller Planläufe. Gemessen auf dem Entwicklungsserver: 400 Pläne 25 s, in denen die Seite nicht reagiert; auf einem Büro-PC eher länger. Man hält das Programm für abgestürzt und lädt neu – dann ist ein Teil angelegt, ein Teil nicht.",
+      "schritte": [
+        "Excel-Liste mit 400 Plänen (Workflow und Eingang Soll) erzeugen",
+        "Projekt → Planliste → Excel-Import → Übernehmen",
+        "Zeit messen; Reaktion der Seite beobachten; einmal mitten im Import neu laden"
+      ],
+      "erwartet": "Der Import ist in wenigen Sekunden fertig oder zeigt, dass er arbeitet; ein Abbruch hinterlässt keinen halben Stand.",
+      "vorschlag": "Ein einziges `mutate` für den ganzen Import (CLAUDE.md: „möglichst in einem einzigen mutate“) – Weg und Risiko nennen: neue Einträge, neue Indizes über `neuerIndexStarten`, Kurzmeldung, Änderungsprotokoll, Verhalten bei vollem Speicher (F-0079). Ergebnis muss mit dem heutigen Import bis auf Kennungen und Zeitpunkte gleich sein. Mit dem gebauten Stand (nicht nur dem Entwicklungsserver) messen.",
+      "bild": null
+    },
+    {
+      "id": "F-0112",
+      "iteration": 7,
+      "tester": "team",
+      "gemeldetAm": "2026-12-31T14:14:31.767Z",
+      "status": "gemeldet",
+      "titel": "„Erinnern …“ für mehrere Schritte: Teilen sich mehrere Personen eine E-Mail-Adresse, spricht die eine E-Mail nur eine von ihnen an",
+      "ansicht": "Projekt · Planläufe und Fristen & Erinnerungen – „Erinnern …“ für mehrere Schritte",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefund N-143 (Programmierer F-0088). Seit F-0088 bleiben Personen mit gemeinsamer Adresse beim Import getrennt, Büros mit Sammeladresse kommen also häufiger vor. Die gesammelte Erinnerung bildet je Projekt und Adresse eine E-Mail (`empfaengerSchluessel`) und redet darin nur eine der Personen an; die Schritte der anderen stehen ohne Hinweis darunter, und der Vermerk am Schritt nennt den falschen Namen. Einzeln erinnert stimmt der Empfänger.",
+      "schritte": [
+        "Zwei Personen mit derselben Adresse (planung@example.org) auf zwei Funktionen besetzen, beide mit fälligen Schritten",
+        "Fristenliste nach dem Projekt filtern, beide Schritte wählen → „Erinnern …“",
+        "Anrede, Liste und Vermerk an beiden Schritten ansehen"
+      ],
+      "erwartet": "Jede Person wird richtig angesprochen, oder die E-Mail nennt beide; der Vermerk am Schritt nennt den, der gemeint war.",
+      "vorschlag": "Zwei Wege abwägen: je Person eine E-Mail (auch bei gleicher Adresse) oder eine E-Mail mit gemeinsamer Anrede und dem Namen je Schritt. Auswirkung auf {{liste}}, Anrede-Platzhalter, `erinnerungen` und die Chronik nennen.",
+      "bild": null
+    },
+    {
+      "id": "F-0113",
+      "iteration": 7,
+      "tester": "team",
+      "gemeldetAm": "2026-12-31T14:14:31.767Z",
+      "status": "gemeldet",
+      "titel": "Textfelder mit Platzhaltern: Am Zeilenanfang vor einem Platzhalter geht nach „Pos1“ getippter Text verloren, „Pos1“ und Rücktaste löscht den Platzhalter",
+      "ansicht": "Projekt · Pflichtenheft und Vorlagen – Textfelder mit Platzhaltern (`src/shared/bausteinEditor.tsx`)",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefunde N-156 und N-160 (Programmierer und Gutachter F-0076, bestand vorher). Beginnt eine Zeile mit einem Platzhalter, setzt „Pos1“ die Schreibmarke in ihn hinein; Getipptes kommt nicht an oder landet am Ende der vorigen Zeile, die Rücktaste löscht den Platzhalter statt des Umbruchs. „Ende“ direkt hinter einem Platzhalter teils ebenso. Mehrstufige Eingabemethoden (vermutlich auch Handytastaturen) lassen einen Buchstaben in der Vorzeile. Seit F-0076 ist der Mausklick behoben, der Weg über die Tastatur nicht.",
+      "schritte": [
+        "Einstellungen → Vorlagen → eine Vorlage öffnen; neue Zeile, Platzhalter einfügen, „Pos1“ drücken, „Hallo “ tippen",
+        "Dasselbe mit „Pos1“ und Rücktaste, „Ende“ und Entf, Pfeiltasten über den Platzhalter hinweg",
+        "Ebenso im Pflichtenheft, einzeiliges Feld (Deckblatt › Titel) und mehrzeiliger Absatz"
+      ],
+      "erwartet": "Was man tippt, steht dort, wo die Schreibmarke blinkt; Rücktaste am Zeilenanfang verbindet die Zeilen.",
+      "vorschlag": "Nachstellen, für welche Tasten und Lagen es gilt (Chromium; Firefox nur, wenn vorhanden). Möglich: Nach Pos1, Ende und den Pfeiltasten die Schreibmarke wie beim Klick (`ausBausteinHeraus`) an den Rand setzen, oder Eingaben in einen Platzhalter grundsätzlich an seinen Rand umleiten. Kein Text darf verloren gehen, der heute ankommt.",
+      "bild": null
+    },
+    {
+      "id": "F-0114",
+      "iteration": 7,
+      "tester": "team",
+      "gemeldetAm": "2026-12-31T14:14:31.767Z",
+      "status": "gemeldet",
+      "titel": "Chronik: Nach einem Neustart mit „Erledigte Schritte übernehmen“ steht eine Erledigung aus dem zweiten Durchlauf doppelt",
+      "ansicht": "Projekt · Planläufe · Export · Chronik (auch Nachträge)",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefund N-162 (Programmierer und Gutachter F-0071, bestand vorher). War ein Schritt im 2. Durchlauf, und startet der Planlauf danach über „Workflow ändern …“ mit „Erledigte Schritte übernehmen“ neu, steht dieselbe Erledigung zweimal in der Chronik: „…, 2. Durchlauf“ beim alten Lauf und ohne Zusatz beim neuen. Die Doppelerkennung in `chronikBilden` vergleicht den Text. Der Monatsbericht zählt damit zu viel.",
+      "schritte": [
+        "Planlauf mit Rücksprung („Nein“ an „Formale Prüfung“), Schritte im 2. Durchlauf erledigen",
+        "„Workflow ändern …“ mit „Erledigte Schritte übernehmen“",
+        "Export → Chronik für den Zeitraum: dieselbe Erledigung zweimal"
+      ],
+      "erwartet": "Jede Erledigung steht genau einmal, wie nach einem neuen Index.",
+      "vorschlag": "Doppelerkennung ohne den Zusatz zum Durchlauf bzw. über Schritt, Ist und Zeitpunkt der Erfassung; prüfen, dass zwei echte Erledigungen desselben Schritts am selben Tag weiter beide stehen.",
+      "bild": null
     }
   ]
 }

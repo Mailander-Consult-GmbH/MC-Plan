@@ -158,7 +158,13 @@
       },
       "zahlen": null,
       "notiz": "",
-      "stoerungen": []
+      "stoerungen": [],
+      "eindruecke": {
+        "fach": "Mit 179 Einträgen in sechs Paketen durchgespielt: Import, Lieferung mit neuen Indizes, Verschieben eines Bauabschnitts und Abbruch rechnen richtig, und die Vorschau sagt fast überall genau, was passiert. Heikel wird es, wo ich großzügig auswähle (ganzes Paket, ganzes Verzeichnis): Dann starten auch Planläufe von vorn, die ich nicht gemeint habe. Und eine berichtigte Plancodierung kommt im Planlauf und in dem, was nach außen geht, nicht an.",
+        "einstieg": "Als Vertretung ohne Einweisung bin ich gut hineingekommen: Was dringend ist, sieht man sofort – Rot, Orange, Blau, ausgeschriebene Arbeitstage, das Älteste oben –, und der Haken fragt verständlich nach Antwort und Tag („Anderes Datum …“ für „war schon am Dienstag“). Unsicher wurde ich dort, wo die Liste etwas verschweigt: Projekte ohne Stern, welcher Plan gerade erledigt wurde, ob die E-Mail Versand oder Mahnung war. Die größte Lücke ist die E-Mail selbst – wer KaPlan nicht kennt, erfährt darin nicht, dass er seinen Plan liefern soll.",
+        "qualitaet": "Projektliste und Übersicht sind stabil: 24 Zufallsbestände ohne eine einzige Abweichung zwischen Kacheln, Projekttabelle, Seitenleiste und Fristenliste, 30 Projekte mit 210 Planläufen flüssig, keine Konsolenfehler. Die Schwächen liegen dort, wo KaPlan still etwas anderes zeigt, als man erwartet: Ein neues Projekt blendet alle anderen aus, wenn bisher keines markiert war, dieselbe Projektnummer führt nicht mehr zusammen, sobald sie nachgetragen wird, und ein über Nacht offenes Fenster bleibt auf dem Stand von gestern. In der Nachschau der Runden 5 und 6 fand sich kein Rückschritt.",
+        "team": "Offene Nebenbefunde aus den Rückmeldungen der Runden 5 und 6, vom Chef ausgewählt und zusammengefasst."
+      }
     }
   ],
   "berichte": [
