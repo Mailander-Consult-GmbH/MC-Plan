@@ -159,7 +159,7 @@ import {
 import { codierungGeprueft, codierungSchluessel, codierungsGruppen } from '../../domain/plancodierung';
 import { formatDate, today } from '../../../../shared/dates';
 import { frischeLauflaenge, importPlatz, lauflaenge, platzText } from '../../store/speicherplatz';
-import { newId, useStore } from '../../store/store';
+import { newId, useStore, type Sammlung } from '../../store/store';
 import { Badge, Callout, Field, Modal, Select, alsKnopf } from '../../../../shared/ui';
 import { Icon } from '../../../../shared/icons';
 import { indexWorte } from '../../components/NeuerIndexDialog';
@@ -215,7 +215,7 @@ const FELD_NAMEN = { datum: 'Datum Ausgabe (nur Planverzeichnisse)' };
 const PFLICHT = ['nummer', 'titel'];
 
 export function PlaeneImport({ project, onClose }: { project: Project; onClose: () => void }) {
-  const { data, addDocument, updateDocument, addRun, updateRun, neuerIndexStarten, updateProject } = useStore();
+  const { data, inEinerAenderung } = useStore();
   const melden = useErfolgsmeldung();
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -635,7 +635,18 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     return z.eintrag.eingangSoll ?? (bisher && bisher >= today() ? bisher : null);
   };
 
+  /** Alles in einer Änderung: Je Zeile einzeln zog der Store jedes Mal alle Planläufe nach – das blockierte die Seite. */
   const uebernehmen = () => {
+    const meldung = inEinerAenderung(eintragen);
+    melden(meldung);
+    onClose();
+  };
+
+  /** Überträgt die gewählten Zeilen in den Bestand; liefert die Abschlussmeldung. */
+  const eintragen: Sammlung<string> = (
+    { addDocument, updateDocument, addRun, updateRun, neuerIndexStarten, updateProject },
+    zwischenstand,
+  ) => {
     // Die Zuordnung von Hand merkt sich das Projekt erst jetzt, und nur für die Kopfzeile, die übernommen wird
     const merken = spaltenMerken(project.importSpalten?.plaene ?? {}, gemerkt, kopfDerTabelle);
     if (merken) {
@@ -766,6 +777,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     const neueAusgabe = new Set(mitIndex.map((z) => z.abgleich.vorhanden!.id));
     const planIndexMitAusgabe = new Map<string, Record<string, string>>();
 
+    // Für sich gerechnet: Hat ein neuer Plan oben den Planlauf eines Verzeichnisses gestartet, das die Liste
+    // zugleich ändert, steht das geänderte Eingang Soll als eigene Zeile im Protokoll dieses Laufs
+    zwischenstand();
+
     // Vorhandene Einträge: geänderte Stammdaten übernehmen, einen fehlenden Planlauf starten
     const geaendert = auswahl.filter((z) => z.abgleich.stand === 'aendern');
     for (const z of geaendert) {
@@ -860,8 +875,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             .slice(0, 3)
             .join(', ')}${luecken.length > 3 ? ' …' : ''}.`
         : '';
-    melden(`${teile.join(', ') || 'Nichts übernommen'}.${lueckenText}`);
-    onClose();
+    return `${teile.join(', ') || 'Nichts übernommen'}.${lueckenText}`;
   };
 
   /** Unverändert und ohne Hinweis – erscheint erst mit „Unveränderte Zeilen zeigen“. */

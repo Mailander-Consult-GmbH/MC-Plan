@@ -7,7 +7,8 @@
  * wer danach offene Schritte hat, meldet die Kurzmeldung
  * (`domain/zustaendigkeitsMeldung.ts`). Neuer Index und Workflow ändern laufen
  * je Eintrag über dieselben Store-Aktionen wie am Eintrag bzw. im Planlauf
- * (`neuerIndexStarten`, `planlaufNeuStarten`).
+ * (`neuerIndexStarten`, `planlaufNeuStarten`), für die ganze Auswahl in einer
+ * Änderung (`inEinerAenderung`).
  *
  * Die Rückfragen zum Löschen gelten auch einzeln: `EintraegeLoeschenDialog`
  * mit einer Kennung für „Löschen“ im Eintragsdialog, `LaufLoeschenDialog` für
@@ -646,7 +647,7 @@ export function NeuerIndexSammelDialog({
   onClose: () => void;
   onFertig: () => void;
 }) {
-  const { data, neuerIndexStarten } = useStore();
+  const { data, inEinerAenderung } = useStore();
   const toast = useToast();
   const melden = useErfolgsmeldung();
   const hinweisId = useId();
@@ -709,18 +710,21 @@ export function NeuerIndexSammelDialog({
     );
     const heute = today();
     let n = 0;
-    for (const { doc, run, steps } of neu) {
-      const id = neuerIndexStarten(run.id, {
-        index: neuerIndex(doc),
-        grund,
-        // Ein vergangenes Eingang Soll machte den neuen Lauf sofort überfällig – wie im Dialog am Eintrag
-        eingangSoll: eingangSoll || (doc.eingangSoll && doc.eingangSoll >= heute ? doc.eingangSoll : null),
-        ablauf: { templateId: run.templateId, templateName: run.templateName, steps },
-        // Neue Ausgabe: der Store nimmt nur die mitlaufenden Pläne dieses Verzeichnisses
-        plaene: mitlaufendeVon(doc).length > 0 ? planIndizes : undefined,
-      });
-      if (id) n++;
-    }
+    // Eine Änderung für alle: Einzeln zog der Store je Eintrag sämtliche Planläufe nach
+    inEinerAenderung(({ neuerIndexStarten }) => {
+      for (const { doc, run, steps } of neu) {
+        const id = neuerIndexStarten(run.id, {
+          index: neuerIndex(doc),
+          grund,
+          // Ein vergangenes Eingang Soll machte den neuen Lauf sofort überfällig – wie im Dialog am Eintrag
+          eingangSoll: eingangSoll || (doc.eingangSoll && doc.eingangSoll >= heute ? doc.eingangSoll : null),
+          ablauf: { templateId: run.templateId, templateName: run.templateName, steps },
+          // Neue Ausgabe: der Store nimmt nur die mitlaufenden Pläne dieses Verzeichnisses
+          plaene: mitlaufendeVon(doc).length > 0 ? planIndizes : undefined,
+        });
+        if (id) n++;
+      }
+    });
     melden(
       mitZustaendigkeitsText(
         `${eintraege(n)} mit ${mitAusgabe ? 'neuem Index bzw. neuer Ausgabe' : 'neuem Index'} – ${
@@ -918,7 +922,7 @@ export function WorkflowAendernDialog({
   onClose: () => void;
   onFertig: () => void;
 }) {
-  const { data, planlaufNeuStarten } = useStore();
+  const { data, inEinerAenderung } = useStore();
   const toast = useToast();
   const melden = useErfolgsmeldung();
   const gleicheId = useId();
@@ -995,17 +999,20 @@ export function WorkflowAendernDialog({
     );
     let n = 0;
     let uebernommen = 0;
-    for (const { run, steps } of neu) {
-      const id = planlaufNeuStarten(run.id, {
-        templateId: vorlage.id,
-        templateName: vorlage.name,
-        steps,
-        grund,
-      });
-      if (!id) continue;
-      n++;
-      uebernommen += steps.filter(istErledigt).length;
-    }
+    // Eine Änderung für alle – wie bei „Neuer Index …“
+    inEinerAenderung(({ planlaufNeuStarten }) => {
+      for (const { run, steps } of neu) {
+        const id = planlaufNeuStarten(run.id, {
+          templateId: vorlage.id,
+          templateName: vorlage.name,
+          steps,
+          grund,
+        });
+        if (!id) continue;
+        n++;
+        uebernommen += steps.filter(istErledigt).length;
+      }
+    });
     melden(
       mitZustaendigkeitsText(
         `${laeufeText(n)} mit Workflow „${vorlage.name}“ neu gestartet${

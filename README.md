@@ -1090,6 +1090,13 @@ und mit neuem Index gestartet wurde, und die gestarteten Planläufe mit Schritte
 Meldung nicht mit. Passen die gewählten Zeilen voraussichtlich nicht in den Speicher des Browsers,
 sagt eine Leiste über der Tabelle, für wie viele Planläufe er geschätzt reicht und wie viele neu wären.
 
+Übernommen wird in einem Zug: KaPlan rechnet Termine, Zuständigkeiten und Änderungsprotokoll danach
+für den ganzen Bestand auf einmal, nicht je Zeile (`inEinerAenderung` im Store, `store/store.tsx`) – so
+dauert auch eine Liste mit mehreren Hundert Zeilen nur kurz. Ebenso laufen *Neuer Index …* und
+*Workflow ändern …* für die Auswahl der Planliste. Der Excel-Import der Funktionen rechnet weiter je
+Person: Tauschen zwei Personen ihre Funktionen, nennt das Änderungsprotokoll jeden Schritt des
+Wechsels.
+
 ### Planläufe im Projekt
 Der erste Reiter eines Projekts, **Planläufe**, zeigt Kennzahlen und die Planlaufliste; die Kacheln
 **Demnächst fällige Planläufe** und **Überfällige Planläufe** zählen wie die Liste Planläufe – ein
@@ -3948,7 +3955,8 @@ src/
                      Umbenennen samt Verweisen, Art, Vorlagen, Funktionen der Projekte, Gewerke
         speicherplatz.ts  Schätzung, wie viele Planläufe noch in den Speicher passen (Vorwarnung,
                      Vorschau des Planlisten-Imports, „Alles ersetzen“)
-        store.tsx    Zentraler Zustand, alle Schreibzugriffe, Lade- und Speicherzustand
+        store.tsx    Zentraler Zustand, alle Schreibzugriffe, Lade- und Speicherzustand; viele
+                     Aktionen eines Vorgangs in einer Änderung (inEinerAenderung)
       lib/router.ts  Hash-Adressen unterhalb von #/planlauf (Übersicht unter #/planlauf selbst,
                      Statusfilter der Fristenliste unter #/planlauf/fristen/<filter>;
                      Herkunft eines Planlaufs als …/von/<Herkunft>); wie die Seite erreicht
