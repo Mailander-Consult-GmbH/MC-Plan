@@ -2270,7 +2270,8 @@ Planläufe). Vier Umfänge (Segmente *Kurzfassung*,
   ist eine E-Mail zu einem überfälligen Schritt), *Terminänderungen* (aus dem
   Änderungsprotokoll: Eingang, Soll von Hand, Frist, Basisplan, Start, Eingang Soll, freie Tage)
   und *Start und Ende von Planläufen*. Ein Hinweis zählt vorab, was im Zeitraum steht („7
-  Ereignisse im Zeitraum: 3 Erledigungen, …“); ist es nichts, bleiben PDF und Excel gesperrt.
+  Ereignisse im Zeitraum: 3 Erledigungen, …“); ist es nichts, bleiben PDF und Excel gesperrt –
+  es sei denn, es gibt **Nachträge** (siehe unten).
   Gezählt werden alle Planläufe des Projekts, auch abgeschlossene, abgebrochene und ersetzte; was
   ein neuer Index von seinem Vorgänger übernahm, steht einmal da. Was ein herausgelöster oder
   einzeln weitergeführter Plan (bzw. wieder gebündelte Pläne) mit dem Stand eines anderen Laufs
@@ -2284,6 +2285,25 @@ Planläufe). Vier Umfänge (Segmente *Kurzfassung*,
   geschah, und Person. Dateiname „Planlauf-Chronik-<Projekt>-<von>-bis-<bis>“. Person ist bei
   Erledigungen die beim Abschluss zuständige, bei E-Mails der Empfänger, sonst wer die Änderung
   vorgenommen hat.
+
+  **Nachträge zu früheren Zeiträumen:** Wird am 02.12. eine Erledigung mit dem Ist 30.11. erfasst,
+  steht sie am 30.11. – der Bericht für November ist da schon verschickt, und in den Zeitraum
+  Dezember gehört sie nicht. Gibt es im Zeitraum solche Erledigungen und Nacharbeiten (Ist vor dem
+  Zeitraum, erfasst darin; Planpaket, Gewerk und Art gelten auch für sie), sagt es der Hinweis im
+  Dialog: „2 Ereignisse vor dem 01.12.2026 wurden erst im Zeitraum erfasst: 2 Erledigungen.“ Mit
+  dem Kästchen *Als Nachträge aufnehmen* (vorgewählt) stehen sie in beiden Ausgaben am Ende für
+  sich, mit dem Tag des Ist und *Erfasst am*: in Excel auf einem zweiten Blatt *Nachträge* – so
+  zählen, sortieren und filtern im Blatt *Chronik* nur die Ereignisse des Zeitraums –, im PDF im
+  Abschnitt „Nachträge zu früheren Zeiträumen“. Der Kopf nennt ihre Zahl neben der Summe des
+  Zeitraums, addiert wird nichts. Auch ein Bericht nur mit Nachträgen lässt sich ausgeben; ohne das
+  Kästchen ist die Ausgabe dieselbe wie ohne Nachträge. Wann ein Schritt erledigt wurde, weiß KaPlan
+  im laufenden Durchlauf vom Abschluss selbst; für frühere Durchläufe (vor einem Rücksprung oder
+  dem erneuten Öffnen) liest es den Tag im Änderungsprotokoll – sagt es ihn nicht eindeutig, etwa
+  bei Planläufen früherer Fassungen, steht dort kein Nachtrag. **Grenze:** Welche Berichte
+  verschickt sind, merkt sich KaPlan nicht. Was am 01.12. erfasst wurde, bevor an diesem Tag der
+  Bericht für November entstand, steht dort – und im Bericht für Dezember noch einmal, als Nachtrag
+  gekennzeichnet. Ebenso erscheint als Nachtrag, was erst im Zeitraum wieder geöffnet und mit dem
+  alten Tag neu erledigt wurde.
 * **Terminmatrix** – nur Excel (*PDF* ist gesperrt: „Die Terminmatrix gibt es nur als Excel.“): je
   Plan bzw. Eintrag mit aktuellem Planlauf eine Zeile mit *Planpaket*, *Plancode*, *Index/Ausgabe*,
   *Titel* und *Gewerk*, je Schritt eine Spalte – erledigte Schritte mit dem Ist-Datum, offene mit
@@ -3785,7 +3805,8 @@ src/
                      Freigabe-Nr. und Terminen aus dem Terminnachweis); Gemeinsames aller Excel-Blätter
                      des Exports (blattMitFilter)
         chronik.ts   Umfang „Chronik“ des Exports: Ereignisse eines Zeitraums aus Ausführungen,
-                     E-Mails und Änderungsprotokoll (Art der Einträge), Filter, Excel und PDF
+                     E-Mails und Änderungsprotokoll (Art der Einträge), dazu die Nachträge zu
+                     früheren Zeiträumen (erst im Zeitraum erfasst), Filter, Excel und PDF
         terminmatrix.ts  Umfang „Terminmatrix“ des Exports (nur Excel): je Plan eine Zeile, je
                      Schritt eine Spalte, Ist bzw. Soll
         importVorlagen.ts  Spalten und Schreibweisen der Excel-Vorlagen, Spalten der Funktionenliste
