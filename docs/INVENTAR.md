@@ -479,7 +479,9 @@ Basisplan.“ (nur bei Gesamtverzug 0), bei einem abgebrochenen Lauf „Kein Ver
 sonst „Kein gezählter Posten.“ bzw. „Kein gezählter Posten – Verzug gegenüber Basis: ….“
 (`ohnePostenText`). „Kalender geändert“
 ist die Verschiebung durch seit dem Basisplan geänderte freie Tage des Projekts – sie zählt zum
-Auftraggeber: das Ende des Basisplans mit den heutigen freien Tagen nachgerechnet,
+Auftraggeber: das Ende des Basisplans mit den heutigen freien Tagen nachgerechnet (`basisplanEnde` in
+`src/bereiche/planlauf/domain/simulation.ts` – ohne die Schritte, die der Basisplan nicht kennt,
+`schritteDesBasisplans`; ein eingefügter erster Schritt mit Eingang Soll bleibt mit Frist 0 stehen),
 verrechnet mit dem festgehaltenen Soll erledigter Ausführungen (`kalenderLauf` in
 `Terminnachweis`, `nachweis.ts`; bei einem Lauf aus der Zeit vor Fassung 20 in Kalendertagen
 steckt darin auch der Unterschied der Zählweise). Für den Lauf als Ganzes steht sie vor den
@@ -491,15 +493,28 @@ Auftraggeber. Darunter stehen in Karte, PDF und Excel (Spalte „Beschreibung“
 Änderungsprotokolls, mit denen sich seit der Festlegung des Basisplans die freien Tage des Projekts
 änderten („Geändert am … – 5 freie Tage ergänzt: Zeitraum …“; `freieTageSeitBasis` in
 `src/bereiche/planlauf/domain/protokoll.ts` – nach einem erstmals nachgetragenen Eingang Soll, das den
-Basisplan verlegt, nur die späteren) – unter dem Posten im Block nur, wenn der Lauf als Ganzes keine
-Zeile „Kalender geändert“ hat. „Soll von Hand“ steht mit dem
+Basisplan verlegt, nur die späteren), zuletzt „Gezählt sind nur die Arbeitstage, die sich daraus für
+diesen Planlauf ergeben – nicht jeder geänderte freie Tag.“ (`KALENDER_ZAEHLUNG_TEXT`) – unter dem
+Posten im Block nur, wenn sie nicht schon über den Ausführungen stehen. Der Teil von `kalenderLauf`
+aus Ausführungen, die schon vor der Festlegung des Basisplans abgeschlossen waren (nach „Basis neu
+festlegen …“; `kalenderVorBasis`, höchstens `kalenderLauf`), hat eine eigene Zeile: „Zeitgewinn“ mit
+„Das Soll erledigter Schritte liegt früher, als der danach festgelegte Basisplan mit den heutigen
+freien Tagen vorsieht – … gewonnen“ bzw. „Kalender geändert“ mit „… liegt später, als …“ und
+„Auftraggeber … AT“ (`kalenderVorBasisText`). Heben seither geänderte freie Tage einen Teil davon auf
+(`kalenderVerrechnet`), stehen darunter „… AT abzüglich … AT aus freien Tagen, die sich seit dem
+Basisplan geändert haben“ und die Zeilen des Änderungsprotokolls. Karte, PDF und Excel nehmen beide
+Zeilen aus `kalenderAngaben` (`Terminnachweis.tsx`). Trägt das Protokoll des Laufs einen
+Übernahmevermerk (`uebernahmeVermerk` in `src/bereiche/planlauf/domain/engine.ts`) und ist Verzug
+gezählt, steht unter „Verzug je Ausführung“ in Karte, PDF und Excel „Stand übernommen aus „…“ (…).
+Der Verzug bis dahin stammt von dort und kann auch in anderen Nachweisen stehen – nicht
+zusammenzählen.“ (`uebernahmeHinweis` in `nachweis.ts`). „Soll von Hand“ steht mit dem
 Grund als „Soll von Hand gesetzt – …“, sonst „Soll von Hand gesetzt (vereinbarte
 Fristverlängerung)“, vorbelegt mit der Seite der Funktion – eine Seite „auf Wunsch von“ aus
 einer früheren Fassung geht vor; es gilt im laufenden Durchlauf des Schritts, auch an einem, der
 noch nicht ansteht – die Prognose erledigt ihn an diesem Soll (`sollHandText`, `sollHandSeite` in
 `nachweis.ts`). Je Ausführung „Zuordnen …“ (Dialog „Verzug zuordnen“, Tage je Seite, „Grund (Pflicht)“ – ohne Zuordnung von
-Hand ist dort der Grund eines Solls von Hand für dessen Seite eingetragen; Store
-`verzugZuordnen`); der Grund steht danach in Karte und PDF unter den Posten („Von Hand zugeordnet:
+Hand ist dort der Grund eines Solls von Hand für dessen Seite eingetragen; darunter „Der Grund steht
+im Terminnachweis – auch in PDF und Excel.“; Store `verzugZuordnen`); der Grund steht danach in Karte und PDF unter den Posten („Von Hand zugeordnet:
 … AT – …“, `zuordnungsText`; ein Eintrag früherer Fassungen ohne Grund endet nach den Tagen), in
 Excel im Abschnitt „Zurechnung“ unter „Grund“,
 „Ursache der Nacharbeit“ je Entscheidung (`nacharbeitSeiteSetzen`; Vorgabe „Planer“ – so zählt
@@ -507,9 +522,12 @@ eine nicht festgelegte Ursache, und so heißt sie in Auswahl, Excel und PDF), �
 („Festgelegt am … (…) · Beginn … · geplantes Ende … · Fristen in …“) mit „Basis neu festlegen …“
 (Dialog „Basis neu festlegen“: „Der Basisplan ist der Maßstab des Terminnachweises. …“ – neu
 berechnet mit dem heutigen Stand, Beginn am Eingang Soll des Eintrags, ohne Eingang Soll am Start
-des Planlaufs –, dann „Geplantes Ende: … → …“ und „Verzug gegenüber Basis: … → …“ aus dem
+des Planlaufs; „Erledigte Schritte behalten ihr Soll: Plant die neue Basis wegen geänderter freier
+Tage mehr Zeit für sie, steht das als Zeitgewinn im Nachweis; weniger Zeit zählt zum Auftraggeber.“ –,
+dann „Geplantes Ende: … → …“ und „Verzug gegenüber Basis: … → …“ aus dem
 Terminnachweis mit dem neuen Basisplan, „Bisher festgelegt am … (…).“ und „Grund“ (Platzhalter
-„z.B. Frist im Lauf berichtigt“, Pflicht, `basisNeuFestlegen`, Meldung „Basisplan neu
+„z.B. Frist im Lauf berichtigt“, Pflicht, darunter „Der Grund steht im Terminnachweis – auch in PDF
+und Excel.“, `basisNeuFestlegen`, Meldung „Basisplan neu
 festgelegt.“); bliebe der Basisplan gleich, steht dort „Der Basisplan bliebe unverändert – es
 wird nichts gespeichert.“ mit nur „Schließen“). Hinter dem Namen einer Person steht in
 Ausführungen und Erinnerungen die Firma in Klammern (`personMitFirma` in `nachweis.ts`). „Nachweis
@@ -531,6 +549,9 @@ Schritt des Regelwegs im Basisplan vorbei
 nach vorn), entsteht ein Zeitgewinn in Höhe seiner Frist im Basisplan („Schritt
 „…“ des Basisplans entfällt“), für einen ganz ausgelassenen Block in Höhe
 seiner geplanten Dauer („Paralleler Block des Basisplans entfällt“). Ein
+Schritt, den der Basisplan nicht kennt, ist der Posten „Zusätzlicher Schritt (nicht im Basisplan)“ –
+auch einer, der ohne Eingang Soll des Basisplans ganz vorn eingefügt wurde (`vornEingefuegt` in
+`nachweis.ts`, die Tage ab dem Beginn des Basisplans). Ein
 abgebrochener Lauf (jede Abbruchart) wird mit dem Stand am Abbruchtag gerechnet
 (`abbruchTag` in `terminnachweis`): Der offene Schritt steht mit dem Zustand
 `abbruch` im Nachweis – Abzeichen „beim Abbruch offen“ in Karte und PDF, in Excel
@@ -541,7 +562,7 @@ Fußzeile der PDF sagt „beim Abbruch offene Schritte stehen mit dem Abbruchtag
 statt „Termine künftiger Schritte sind voraussichtlich (grau)“; die Freigabe
 (`freigabeVon`) nimmt einen solchen Schritt nicht. „Kalender geändert“ ist dort eine
 Höchstzahl und heißt „Freie Tage des Projekts seit dem Basisplan geändert – höchstens
-… bis zum Abbruch“ (`kalenderTage` in `Terminnachweis.tsx`; in Karte, PDF und Excel):
+… bis zum Abbruch“ (`kalenderAngaben` in `Terminnachweis.tsx`; in Karte, PDF und Excel):
 höchstens so viele Tage, wie bis zum Abbruchtag freie Tage liegen, die der Basisplan
 noch nicht kannte (`neueFreieTageHoechstens` in `nachweis.ts` – ob er die gesetzlichen
 Feiertage eines Jahres kannte, folgt aus seinem geplanten Ende mit und ohne freie Tage; in dem
