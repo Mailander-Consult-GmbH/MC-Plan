@@ -355,7 +355,10 @@ der DB InfraGO, etwa „Südwest“), Planungsphase, zentraler SharePoint-Ordner
 Strecken (Nummer und Bezeichnung); bei Personenbahnhöfen dazu Bahnhof bzw. Haltepunkt, Kürzel der
 Betriebsstelle (Ril 100), Bahnhofsnummer und Stations-km, bei Fahrweg je Strecke der Abschnitt
 „von km … bis km …“. Sie gelten
-unabhängig vom Pflichtenheft, das sie über Platzhalter einsetzt. Die E-Mail-Texte gelten
+unabhängig vom Pflichtenheft, das sie über Platzhalter einsetzt; unter dem **zentralen
+SharePoint-Ordner** steht, wo es ihn nennt (*Personenbahnhöfe*: „Ein neues Pflichtenheft nennt ihn
+im Kapitel „Abwicklung der Planläufe“.“, *Fahrweg*: „Im Pflichtenheft steht er nur, wo der Baustein
+„SharePoint zentral“ eingefügt ist.“). Die E-Mail-Texte gelten
 projektübergreifend und werden unter **Einstellungen › Vorlagen** in der Seitenleiste gepflegt.
 
 ### Funktionen und Gewerke
@@ -2406,7 +2409,12 @@ ohne die Feiertage in Baden-Württemberg und ohne die freien Tage des Projekts.�
 jedem Ablaufdiagramm endet beim Fahrweg mit „Die Weitergabe der digitalen Unterlagen erfolgt
 innerhalb des Eplass-Systems über eine interne und E-Mail-basierte Mitteilung an die
 Workflow-Teilnehmer.“, bei Personenbahnhöfen mit „… per E-Mail oder über die
-Datenaustauschplattform der Mailänder Consult GmbH.“ Beides bekommen nur neue Pflichtenhefte. Jedes Kapitel trägt einen festen **Schlüssel** (etwa
+Datenaustauschplattform der Mailänder Consult GmbH.“ Beides bekommen nur neue Pflichtenhefte –
+ebenso die Adresse des **zentralen SharePoint-Ordners** aus den Stammdaten, die *Personenbahnhöfe*
+im Kapitel „Abwicklung der Planläufe“ druckt („… auf dem zentralen SharePoint-Ordner … bereit.“;
+ist sie leer, nennt es die Prüfliste, eine lange bricht im Druck um), und die in
+beiden Vorlagen berichtigte Einzahl und Zeichensetzung: Nachgetragen schlüge die nächste Ausgabe jedes betroffene Kapitel als
+geändert vor. Jedes Kapitel trägt einen festen **Schlüssel** (etwa
 `plancodierung`, `planlaeufe`); **Verweise auf Kapitel** sind Platzhalter auf diesen Schlüssel
 (`{{kapitel.plancodierung}}`) und zeigen gedruckt die Nummer, die das Kapitel gerade hat – sie
 passen sich an, wenn Kapitel verschoben, eingefügt oder entfernt werden. Die Vorlagen verweisen so
@@ -2425,7 +2433,15 @@ umgestellter Verweis mit derselben Nummer ändert nichts. Oben wechselt **Bearbe
 **Vor der Ausgabe prüfen** – oben im Reiter und im Dialog der Ausgabe steht eine Liste dessen, was
 der Ausgabe noch fehlt (`pflichtenheftPruefen`); ausgeben lässt sie sich trotzdem („Ausgeben lässt
 sich trotzdem.“). Sie nennt zuerst Verweise auf Kapitel, die es nicht mehr gibt („…: Verweis auf
-ein Kapitel, das es nicht mehr gibt – gedruckt steht „?“ statt der Nummer.“), dann Projekt- und
+ein Kapitel, das es nicht mehr gibt – gedruckt steht „?“ statt der Nummer.“) und **Platzhalter,
+die gedruckt stehen bleiben**: unbekannte im Text, möglichst mit dem gemeinten Baustein („Kapitel 1
+„Einleitung“: Unbekannter Platzhalter „{{projekt.name}}“ – gedruckt steht er so im Text. Gemeint
+ist wohl der Baustein „Projektname“.“ – auch „{{Projektname}}“, denn die Schreibweise zählt), und
+alle an Stellen, an denen der Druck nichts einsetzt: in den Titeln der Kapitel und der Workflows
+der Anlage und im Hinweis der Plancodierung („… wird hier nicht eingesetzt – gedruckt steht er
+so.“). Dann folgen **unfertige Kapitel** („Kapitel 11 „Neues Kapitel“: noch ohne Titel und Text.“ –
+ohne Titel ist auch eines, das noch „Neues Kapitel“ heißt; ein Kapitel mit Unterkapiteln braucht
+keinen Text), Projekt- und
 Stammdaten, die ein Text verwendet, die aber leer sind
 („Stammdaten: „Auftraggeber“ ist leer, wird aber verwendet – Kapitel 1 „Einleitung“, …“; für die
 Projektleitung, wenn niemand die Funktion ausfüllt), Abschnitte, in denen noch niemand benannt ist
@@ -2441,8 +2457,8 @@ Fokus in der Karte), **Zu den Funktionen** (Reiter *Funktion*), **Zu „Angemeld
 eigenen Person Telefon und E-Mail, öffnet es den Dialog *Angemeldet als*; verschwindet die Zeile
 danach, bleibt der Tastaturfokus in der Liste), **Zum Kapitel** (öffnet den
 Abschnitt), **Zum Deckblatt**, **Zu den Planläufen**, **Zur Plancodierung** (wählt die Kategorie
-„Projekt“). Bei einer besetzten Funktion ohne Abschnitt nimmt **Einem Abschnitt hinzufügen …** sie
-gleich in einen Abschnitt *Ansprechpartner* auf oder legt einen neuen an („Neuer Abschnitt „…““);
+„Projekt“ bzw. führt zum Hinweis unter dem Schema). Bei einer besetzten Funktion ohne Abschnitt
+nimmt **Einem Abschnitt hinzufügen …** sie gleich in einen Abschnitt *Ansprechpartner* auf oder legt einen neuen an („Neuer Abschnitt „…““);
 im Dialog der Ausgabe springt die Zeile dorthin (**Zur Stelle**). Mehr als sieben Zeilen kürzt die
 Liste auf sechs („Alle … Punkte zeigen“).
 
@@ -2454,11 +2470,15 @@ Liste auf sechs („Alle … Punkte zeigen“).
   Name. Leere Felder füllt KaPlan vor (als Vorschlag in Schriftfarbe im leeren Feld – wer etwas
   einträgt, ersetzt ihn): aufgestellt vom Planlaufmanagement (eigener
   Kontakt, „PLM, Firma“, Datum der ersten Ausgabe), freigegeben von der Projektleitung („OE,
-  Firma“); der Ort kommt aus der letzten Zeile der Anschrift. **Zuletzt geändert** wird nicht
+  Firma“); der Ort kommt aus der letzten Zeile der Anschrift – was hinter der Postleitzahl steht,
+  auch in einer einzeiligen wie „Presselstraße 17, 70191 Stuttgart“ (`ortAus`, ebenso im
+  Prüfbericht). **Zuletzt geändert** wird nicht
   eingetragen: Die Zeile erscheint ab der zweiten Ausgabe mit dem Datum der jüngsten und der
   Person, die sie ausgegeben hat – auch wenn diese Ausgabe keinen Eintrag im Änderungsindex hat.
 * **Kapitel** – Kapitel und Unterkapitel; die Nummern entstehen aus der Reihenfolge (nach oben,
-  nach unten, entfernen, **+ Kapitel**, **+ Ansprechpartner**). Ein Klick öffnet den Abschnitt: Titel,
+  nach unten, entfernen, **+ Kapitel**, **+ Ansprechpartner**). Ein neuer Abschnitt kommt vor das
+  Anlagenverzeichnis („Kapitel 11 angelegt – vor dem Anlagenverzeichnis.“): Die Seite rollt zu ihm,
+  sein Titel ist zum Überschreiben gewählt. Ein Klick öffnet den Abschnitt: Titel,
   Gliederung (Kapitel/Unterkapitel) und Text. Projekt- und Stammdaten stehen im Text als farbige
   Platzhalter – Projekt blau (Projektnummer DB, Projektnummer, Projektname, Planungsphase), Station
   und Strecke grün (Station, Kürzel, Bahnhofsnummer, Stations-km, Streckennummern, Streckenliste,
@@ -2469,9 +2489,14 @@ Liste auf sechs („Alle … Punkte zeigen“).
   Kapitel als „entfallenes Kapitel“, gedruckt „?“). Eingefügt wird ein Verweis über **Kapitel …**
   in der Zeile *Verweis* (Menü „Verweis auf Kapitel“). Entfernt man ein Kapitel, auf das noch
   verwiesen wird, nennt die Rückfrage die Stellen („Darauf verweisen noch: … Dort stünde danach
-  „Kapitel ?“ – bitte die Verweise anpassen.“). **Aus der Vorlage einfügen …** (im Kopf der Karte,
+  „Kapitel ?“ – bitte die Verweise anpassen.“). Sie sagt auch, was verloren geht: bei einem eigenen
+  Kapitel „Der Text des Abschnitts geht dabei verloren und lässt sich nicht zurückholen.“, bei einem
+  der Vorlage, das von ihr abweicht (Titel, Text, Gliederung, Funktionen, Personen, benannte
+  Zeilen), dass nur der Inhalt der Vorlage zurückkommt. Danach geht der Tastaturfokus an den
+  nächsten Abschnitt. **Aus der Vorlage einfügen …** (im Kopf der Karte,
   solange ein Abschnitt der Vorlage fehlt) holt einen entfernten Abschnitt der mitgelieferten
-  Vorlage an seiner Stelle zurück – mit ihrem Schlüssel, Verweise auf ihn gelten damit wieder;
+  Vorlage an seiner Stelle zurück und führt dorthin – mit ihrem Schlüssel, Verweise auf ihn gelten
+  damit wieder;
   **Text der Vorlage wiederherstellen** (im geöffneten Abschnitt, solange sein Text von dem der
   Vorlage abweicht) setzt den Text nach Rückfrage auf den der Vorlage zurück, Titel, Gliederung und
   Funktionen bleiben. Absätze trennt eine
