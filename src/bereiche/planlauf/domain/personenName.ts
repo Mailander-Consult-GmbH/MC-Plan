@@ -221,10 +221,20 @@ export function namenSchluessel(vorname: string, nachname: string): string {
   return knapp(ohneTitel(`${p.vorname} ${p.nachname}`)) || knapp(`${vorname} ${nachname}`);
 }
 
+/** Nennt der Name keinen Vornamen („Klein“, „Dr. | Klein“)? „– | Klein, Sabine“ nennt einen. */
+export function ohneVorname(vorname: string, nachname: string): boolean {
+  return !ohneTitel((ganzImNachnamen(vorname, nachname) ?? { vorname }).vorname);
+}
+
+/** „herr“ bzw. „frau“, auch aus „Hr.“ oder „Frau Dr.“; ohne Anrede oder anders gefasst leer. */
+export function anredeArt(anrede: string): '' | 'herr' | 'frau' {
+  const treffer = /^\s*(?:(herr|hr)|(frau|fr))/i.exec(anrede);
+  return treffer ? (treffer[1] ? 'herr' : 'frau') : '';
+}
+
 /** „Herr Klein“ und „Frau Klein“ sind zwei Personen. Fehlt eine Anrede oder ist sie anders gefasst, widerspricht nichts. */
 export function anredeWiderspricht(a: string, b: string): boolean {
-  const art = (anrede: string) => /^\s*(?:(herr|hr)|(frau|fr))/i.exec(anrede)?.slice(1).findIndex(Boolean) ?? -1;
-  return art(a) >= 0 && art(b) >= 0 && art(a) !== art(b);
+  return anredeArt(a) !== '' && anredeArt(b) !== '' && anredeArt(a) !== anredeArt(b);
 }
 
 /** „S.“, „Hans P.“ und „Hans“ kürzen „Sabine“ bzw. „Hans Peter“ ab. */

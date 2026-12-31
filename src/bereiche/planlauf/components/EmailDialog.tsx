@@ -28,11 +28,20 @@
  * E-Mail-Regel des Workflows jemand anderen vor (`empfaengerId`, etwa eine
  * Funktion), geht die E-Mail an diese Person; vermerkt wird dann an den mit
  * `vermerk` genannten Schritten.
+ *
+ * Ist bei derselben Person im selben Projekt noch mehr überfällig
+ * (`weitereUeberfaellige`, domain/empfaenger.ts), sagt es ein Hinweis unter dem
+ * Empfänger – sonst bekäme sie zu jedem Schritt eine eigene Mahnung – und bietet
+ * mit „Alle in einer E-Mail …“ die Sammel-E-Mail an. Nur, wo die Ansicht sie
+ * öffnen kann (`onAlle`: Fristenliste, Planlaufliste); der Knopf fehlt, wenn beim
+ * Kontakt keine Adresse steht, denn die Sammel-E-Mail braucht sie.
  */
-import { useId, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { EMAIL_ANLASS_LABEL, type ID, type PlanRun, type Project, type RunStep } from '../domain/types';
 import {
+  emailsVon,
   empfaengerAdressen,
+  erinnerungenVon,
   fehlendeAngaben,
   mailLinks,
   mailVorbereiten,
@@ -41,14 +50,16 @@ import {
   sammelVorlageVorschlagen,
   vorlageVorschlagen,
 } from '../domain/email';
-import { aktuelleSchritte, ampelFuerSchritt, kontaktName } from '../domain/engine';
+import { weitereUeberfaellige } from '../domain/empfaenger';
+import { aktuelleSchritte, ampelFuerSchritt, kontaktName, type FristEintrag } from '../domain/engine';
+import { kurzeListe } from '../domain/markierung';
 import { vorlaufVon } from '../domain/zaehlweise';
 import { useStore } from '../store/store';
 import { programmOeffnen } from '../../../shared/speicher';
 import { useToast } from '../../../shared/toast';
 import { Callout, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
-import { formatDate } from '../../../shared/dates';
+import { formatDate, toISO, today } from '../../../shared/dates';
 import type { MailPosten } from '../domain/mailRegeln';
 import { erinnerungText } from './common';
 import './planlauf.css';
@@ -109,6 +120,26 @@ export function KeineVorlageHinweis({ id }: { id?: string }) {
   );
 }
 
+/**
+ * „noch 2 weitere Schritte überfällig (101, 102) – 1 davon heute schon gemahnt“:
+ * höchstens drei Codierungen, dann „…“; ein Schritt im Planlauf des Dialogs
+ * steht mit seinem Namen da. `auchDieser`: Der Schritt des Dialogs ist selbst
+ * überfällig.
+ */
+function weitereText(weitere: FristEintrag[], runId: ID, auchDieser: boolean, codierung: (run: PlanRun) => string): string {
+  const n = weitere.length;
+  const namen = weitere.map((f) => (f.run.id === runId ? `„${f.step.name}“` : codierung(f.run)));
+  const heute = weitere.flatMap((f) => {
+    const letzte = erinnerungenVon(f.step).pop();
+    return letzte && toISO(new Date(letzte.zeitpunkt)) === today() ? [letzte] : [];
+  });
+  const erinnert = heute.every((e) => e.anlass === 'ueberfaellig') ? 'gemahnt' : 'erinnert';
+  const schon =
+    heute.length === 0 ? '' : ` – ${n === 1 ? '' : heute.length === n ? 'alle ' : `${heute.length} davon `}heute schon ${erinnert}`;
+  const zahl = auchDieser ? `noch ${n} ${n === 1 ? 'weiterer Schritt' : 'weitere Schritte'}` : `${n} ${n === 1 ? 'Schritt' : 'Schritte'}`;
+  return `${zahl} überfällig (${kurzeListe([...new Set(namen)])})${schon}`;
+}
+
 export function EmailDialog({
   project: projectVorgabe,
   run: runVorgabe,
@@ -122,6 +153,7 @@ export function EmailDialog({
   schonVermerkt,
   onClose,
   onVermerkt,
+  onAlle,
 }: {
   /** Ohne Angabe das Projekt des (ersten) Laufs. */
   project?: Project;
@@ -145,6 +177,11 @@ export function EmailDialog({
   onClose: () => void;
   /** Nach dem Vermerken der vorbereiteten E-Mail, mit ihrer Kennung (für `schonVermerkt`). */
   onVermerkt?: (kennung: string) => void;
+  /**
+   * Öffnet statt dieses Dialogs die Sammel-E-Mail über diesen und alle weiteren überfälligen Schritte der Person im
+   * Projekt („Alle in einer E-Mail …“). Ohne Angabe steht der Hinweis darauf nicht da.
+   */
+  onAlle?: (schritte: MailPosten[]) => void;
 }) {
   const { data, erinnerungenVermerken } = useStore();
   const toast = useToast();
@@ -170,6 +207,12 @@ export function EmailDialog({
       ampelFuerSchritt(step, vorlauf, aktuelleSchritte(run).some((s) => s.id === step.id)) === 'ueberfaellig',
   );
   const vorlagen = data.emailVorlagen;
+  /** Was bei der Person im Projekt sonst noch überfällig ist – nur für den Hinweis mit `onAlle`. */
+  const weitere = useMemo(
+    () => (onAlle && erster && !sammel ? weitereUeberfaellige(data, erster.run, erster.step) : []),
+    // `erster` entsteht bei jedem Zeichnen neu, seine Teile stammen aus dem Bestand
+    [data, Boolean(onAlle), sammel, erster?.run, erster?.step],
+  );
 
   const [templateId, setTemplateId] = useState(() => {
     // Die im Workflow hinterlegte Vorlage hat Vorrang; mehrere Schritte nennt eine Sammelvorlage – die
@@ -297,10 +340,8 @@ export function EmailDialog({
     );
   }
 
-  // Bisherige Erinnerungen im laufenden Durchlauf
-  const bisher = sammel
-    ? []
-    : (erster.step.erinnerungen ?? []).filter((e) => e.durchlauf === null || e.durchlauf === erster.step.durchlauf);
+  // Bisherige E-Mails im laufenden Durchlauf
+  const bisher = sammel ? [] : emailsVon(erster.step);
 
   /** Der Kontakt hat keine Adresse – der Dialog sagt es und nennt, wo sie nachzutragen ist. */
   const ohneAdresse = kontakt !== null && !kontakt.email.trim();
@@ -455,6 +496,37 @@ export function EmailDialog({
               )}
             </Field>
           </div>
+          {/* Nach dem Vermerk („Text kopieren“ lässt den Dialog offen) nicht mehr: Dieser Schritt ist dann schon gemahnt */}
+          {onAlle && weitere.length > 0 && vermerkt.length === 0 ? (
+            <div className="full">
+              <Callout icon="i">
+                <div className="row wrap" style={{ gap: '6px 12px' }}>
+                  <span>
+                    Bei {kontaktName(kontakt ?? undefined) || an} {weitere.length === 1 ? 'ist' : 'sind'} in{' '}
+                    {project?.nummer.trim() || `„${project?.name}“`}{' '}
+                    {weitereText(
+                      weitere,
+                      erster.run.id,
+                      ueberfaellig[0],
+                      (r) => data.documents.find((d) => d.id === r.documentId)?.nummer.trim() || r.name,
+                    )}
+                    .
+                  </span>
+                  {empfaengerAdressen(kontakt?.email ?? '') ? (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      onClick={() =>
+                        onAlle([erster, ...weitere].map(({ run, step }) => ({ runId: run.id, stepId: step.id })))
+                      }
+                    >
+                      Alle in einer E-Mail …
+                    </button>
+                  ) : null}
+                </div>
+              </Callout>
+            </div>
+          ) : null}
           <Field label="Betreff" full>
             <TextInput value={betreff} onChange={setBetreff} />
           </Field>
@@ -466,7 +538,7 @@ export function EmailDialog({
         {bisher.length > 0 ? (
           <div className="pl-liste">
             {bisher.slice(-3).map((e) => (
-              <span key={e.zeitpunkt}>{erinnerungText(e)}</span>
+              <span key={e.zeitpunkt}>{erinnerungText(e, erster.run, erster.step)}</span>
             ))}
           </div>
         ) : null}

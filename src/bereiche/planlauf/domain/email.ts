@@ -11,7 +11,9 @@ import {
   VERSAND_ANLIEGEN_LABEL,
   type AppData,
   type Contact,
+  type EmailAnlass,
   type EmailTemplate,
+  type Erinnerung,
   type ID,
   type PlanDocument,
   type PlanRun,
@@ -428,11 +430,12 @@ export function projekteText(project: Pick<Project, 'name' | 'nummer'>): string 
 /**
  * Sammel-E-Mail an eine Person über ihre anstehenden Schritte eines Projekts –
  * eine E-Mail umfasst stets genau ein Projekt mit dessen Absender und Angaben
- * (SammelErinnern bildet je Projekt und E-Mail-Adresse eine; „Erinnern …“ in
- * der Fristenliste geht nur für Schritte eines Projekts). Einzelwerte (Projekt,
- * Plan, Schritt, Soll, Absender …) stammen vom dringlichsten Posten; {{liste}}
- * nennt alle, {{versandliste}} ebenso nach Planpaketen. Enthält die Vorlage
- * keinen der beiden Platzhalter, wird {{liste}} angehängt.
+ * (SammelErinnern bildet je Projekt und Person eine, auch bei gemeinsamer
+ * Adresse; „Erinnern …“ in der Fristenliste geht nur für Schritte eines
+ * Projekts). Einzelwerte (Projekt, Plan, Schritt, Soll, Absender …) stammen
+ * vom dringlichsten Posten; {{liste}} nennt alle, {{versandliste}} ebenso nach
+ * Planpaketen. Enthält die Vorlage keinen der beiden Platzhalter, wird
+ * {{liste}} angehängt.
  */
 export function sammelMailVorbereiten(
   template: EmailTemplate,
@@ -508,6 +511,48 @@ export function sammelVorlageVorschlagen(templates: EmailTemplate[], ueberfaelli
 }
 
 /* ------------------------------------------------------------------ */
+/* Vermerke der vorbereiteten E-Mails                                  */
+/* ------------------------------------------------------------------ */
+
+/** Vermerke des laufenden Durchlaufs, älteste zuerst (`durchlauf` null: Bestände vor Fassung 13). */
+export function emailsVon(step: Pick<RunStep, 'erinnerungen' | 'durchlauf'>): Erinnerung[] {
+  return (step.erinnerungen ?? [])
+    .filter((e) => e.durchlauf === null || e.durchlauf === (step.durchlauf ?? 1))
+    .sort((a, b) => a.zeitpunkt.localeCompare(b.zeitpunkt));
+}
+
+/**
+ * Was an einem Schritt als Erinnerung zählt – die einzige Stelle, die das sagt:
+ * die Vermerke des laufenden Durchlaufs mit Anlass Erinnerung oder Mahnung,
+ * dazu die ohne Anlass (aus Beständen vor Fassung 13, die nur den Tag der
+ * letzten Erinnerung kannten). Versandmail, Rückmeldung, „Freigabe erteilt“
+ * und „Allgemein“ erinnern niemanden. `letzteErinnerung` am Schritt nennt
+ * dagegen den Zeitpunkt der letzten E-Mail, gleich welcher Art.
+ */
+export function erinnerungenVon(step: Pick<RunStep, 'erinnerungen' | 'durchlauf'>): Erinnerung[] {
+  return emailsVon(step).filter((e) => e.anlass === null || e.anlass === 'erinnerung' || e.anlass === 'ueberfaellig');
+}
+
+const EMAIL_ART: Record<EmailAnlass, string> = {
+  erinnerung: 'Erinnerung',
+  ueberfaellig: 'Mahnung',
+  freigabe: 'E-Mail',
+  uebergabe: 'E-Mail zur Übergabe',
+  allgemein: 'E-Mail',
+};
+
+/**
+ * Was eine vermerkte E-Mail war, nach dem Anlass ihrer Vorlage: „Erinnerung“,
+ * „Mahnung“, „E-Mail“ (auch ohne Anlass). Eine zur Übergabe heißt an einem
+ * Versandschritt und an dem Schritt danach „Versandmail“, sonst – etwa die
+ * „Rückmeldung mit Prüfvermerken“ – „E-Mail zur Übergabe“ wie in der Chronik.
+ */
+export function emailArt(e: Pick<Erinnerung, 'anlass'>, run: Pick<PlanRun, 'steps'>, step: Pick<RunStep, 'id' | 'versandAnliegen'>): string {
+  if (e.anlass === 'uebergabe' && (step.versandAnliegen || versandSchrittVor(run, step.id))) return 'Versandmail';
+  return EMAIL_ART[e.anlass ?? 'allgemein'];
+}
+
+/* ------------------------------------------------------------------ */
 /* Versandmail                                                         */
 /* ------------------------------------------------------------------ */
 
@@ -565,9 +610,14 @@ export function versandSchrittVor(run: Pick<PlanRun, 'steps'>, stepId: ID): RunS
  * schlägt eine vorbereitete nicht noch einmal vor (mailVorschlaege).
  */
 export function versandmailVorbereitet(run: Pick<PlanRun, 'steps'>, step: Pick<RunStep, 'id' | 'contactId'>): boolean {
+  return versandmailVermerke(run, step).length > 0;
+}
+
+/** Die Vermerke, die `versandmailVorbereitet` zählt – die Fristenliste nennt den letzten am Schritt danach. */
+export function versandmailVermerke(run: Pick<PlanRun, 'steps'>, step: Pick<RunStep, 'id' | 'contactId'>): Erinnerung[] {
   const versand = versandSchrittVor(run, step.id);
-  if (!versand || !step.contactId || step.contactId === versand.contactId) return false;
-  return (versand.erinnerungen ?? []).some((e) => e.contactId === step.contactId && e.durchlauf === versand.durchlauf);
+  if (!versand || !step.contactId || step.contactId === versand.contactId) return [];
+  return (versand.erinnerungen ?? []).filter((e) => e.contactId === step.contactId && e.durchlauf === versand.durchlauf);
 }
 
 /** Ein Plan in einer Sammel-Versandmail. */

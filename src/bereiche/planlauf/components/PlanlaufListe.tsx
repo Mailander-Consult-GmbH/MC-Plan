@@ -17,7 +17,9 @@
  * Erledigt-Haken fragen dann nach dem Schritt. Der Haken (ErledigtButton) fragt
  * bei Entscheidungen außerdem die Antwort und in jedem Fall den Tag. Erinnert
  * wird nie die eigene Person (mailRegeln.anEigenePerson); an einem eigenen
- * Versandschritt bietet die E-Mail-Schaltfläche die Versandmail an.
+ * Versandschritt bietet die E-Mail-Schaltfläche die Versandmail an. Ist bei der
+ * Person im Projekt noch mehr überfällig, führt „Alle in einer E-Mail …“ im
+ * E-Mail-Dialog zur Sammel-E-Mail (SammelErinnern) mit diesen Schritten.
  *
  * Sortierung und Auf- bzw. Zugeklapptes gehören zum Zustand der Liste im Reiter
  * „Planläufe“, der nach der Rückkehr aus einem Planlauf wieder dasteht
@@ -143,6 +145,8 @@ export function PlanlaufListe({
   const [mail, setMail] = useState<{ run: PlanRun; step: RunStep } | null>(null);
   /** Lauf, für dessen eigenen Versandschritt die Versandmail vorbereitet wird. */
   const [versand, setVersand] = useState<string | null>(null);
+  /** Schritte einer Person für „Alle in einer E-Mail …“ – aus dem E-Mail-Dialog einer Zeile. */
+  const [sammel, setSammel] = useState<{ runId: string; stepId: string }[] | null>(null);
   /**
    * Bietet die E-Mail-Schaltfläche mehreres an (parallele Schritte, Versandmail),
    * fragt ein kleines Menü danach (AufklappMenue am Knopf in `wahlKnopf`); der
@@ -961,8 +965,18 @@ export function PlanlaufListe({
         />
       ) : null}
       {mail ? (
-        <EmailDialog project={project} run={mail.run} step={mail.step} onClose={() => setMail(null)} />
+        <EmailDialog
+          project={project}
+          run={mail.run}
+          step={mail.step}
+          onClose={() => setMail(null)}
+          onAlle={(schritte) => {
+            setMail(null);
+            setSammel(schritte);
+          }}
+        />
       ) : null}
+      {sammel ? <SammelErinnern schritte={sammel} onClose={() => setSammel(null)} /> : null}
       {versand ? <SammelErinnern art="versand" runIds={[versand]} onClose={() => setVersand(null)} /> : null}
       {schrittStatus.nachweisDialog}
       {buendeln ? <BuendelnDialog verzeichnis={buendeln} onClose={() => setBuendeln(null)} /> : null}
