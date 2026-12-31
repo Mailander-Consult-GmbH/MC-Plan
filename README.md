@@ -1961,7 +1961,18 @@ Richtung, Datum, Fristen, ein **Szenario** (Antwort je Entscheidung im ersten Du
 der Standardverlauf) und wahlweise ein **Zielschritt** statt des Endes – dann nennen Datumsfeld,
 Hinweis zur Richtung und Leerzustand ihn („Termin für „…“ → späteste Übergabe des Planers“ bzw.
 „… → spätester Start des Planlaufs“, vorwärts „Eingang der Planung → Abschluss von „…““; „Geben Sie
-den Termin für „…“ ein.“). Die Zwischenergebnisse
+den Termin für „…“ ein.“). Endet der letzte Abschluss des Zielschritts im gewählten Szenario mit
+einer Antwort, die Nacharbeit bedeutet, sagt ein Hinweis unter dem Ergebnis – auch im Druck –, dass
+die Freigabe bzw. Prüfung damit nicht abgeschlossen ist, und nennt den Schritt und den Tag, mit dem es so weit ist: „Mit
+„Nachreichung“ ist „BVB-Freigabe“ am Mo 15.03.2027 noch keine Freigabe – sie folgt mit „Freigabe der
+Nachreichung“ am Mi 31.03.2027.“ Von einer Freigabe spricht er nur bei einem Schritt mit
+Freigabe-Nr. (wie der Terminnachweis), sonst heißt es „Mit „Nachreichung“ führt „Fachprüfung“ am … in
+die Nacharbeit – abgeschlossen ist sie erst mit „Prüfung der Nachreichung – Planprüfer“ am …“. Gibt es
+keinen solchen Folgeschritt, bleibt es beim ersten Halbsatz; läge die Übergabe vor heute, steht der
+Tag bei Übergabe heute („frühestens am …“). Gerechnet wird weiter auf den gewählten Zielschritt; der
+Knopf **Auf „…“ rechnen** im Hinweis stellt ihn auf den Folgeschritt um. Führt die Antwort zu einem
+weiteren Durchlauf des Zielschritts (etwa „Nein“ bei der BVB-Freigabe), steckt der schon im Ergebnis –
+dann erscheint kein Hinweis (`nacharbeitAmZiel` in `domain/terminrechner.ts`). Die Zwischenergebnisse
 nennen je Schritt Eingang und Fristende, auf dem kritischen Weg „spätestens“, für die übrigen den
 Puffer; Schritte in parallelen Zweigen tragen den Zweig samt Namen („Prüfstatik · Zweig 2 von 2“).
 Liegt die Übergabe bzw. der Start vor heute, nennt ein Hinweis das früheste Ende bei Übergabe bzw.
@@ -1977,6 +1988,12 @@ heute die volle Frist bekommt („Bei voller Frist ab heute: Übergabe am …, E
 frühestens am …“; `planerstellungKnapp` in `domain/terminrechner.ts`). Die verbleibende Zeit zählt
 in Arbeitstagen ab heute. Das Ergebnis lässt sich drucken – mit diesen Hinweisen; als Dateinamen
 schlägt der Druckdialog „Terminrechner – <Workflow>“ vor.
+
+Wer den Terminrechner verlässt und zurückkommt – auch aus einem anderen Bereich –, findet seine
+Eingaben samt Szenario wieder, solange KaPlan offen ist; nach einem Neuladen der Seite sind sie weg, in
+den gespeicherten Daten stehen sie nicht. Was es inzwischen nicht mehr gibt (Projekt, Workflow,
+Zielschritt, Antwort), fällt auf die Vorgabe zurück. **Eingaben zurücksetzen** beginnt neu; der Knopf
+erscheint, sobald etwas eingegeben ist.
 
 ### Fristen & Erinnerungen
 Ein eigener Menüpunkt direkt unter **Übersicht** (Symbol Uhr, auch in der eingeklappten
@@ -3795,7 +3812,9 @@ src/
                      wurde (Wechsel: Oberfläche, „Zurück“ im Planlauf, Browser)
       lib/listenZustand.ts  Zustand von Planliste, Reiter „Planläufe“ und Fristenliste für die
                      Dauer der Sitzung (useGemerkt) – steht nach der Rückkehr aus einem Planlauf
-                     wieder da (rueckkehrIn), samt Rollposition und Fokus der geöffneten Zeile
+                     wieder da (rueckkehrIn), samt Rollposition und Fokus der geöffneten Zeile;
+                     ebenso die Eingaben des Terminrechners, dort bei jedem Einstieg
+                     (useImmerGemerkt)
       pages/         Ansichten (Übersicht, Fristen, Projekte, Workflows, Funktionen, Vorlagen,
                      Terminrechner, Projektreiter; projekt/pflichtenheft/ der Reiter
                      „Pflichtenheft“ mit Assistent, Ausgabe-Dialog und Prüfliste (Pruefliste.tsx),
