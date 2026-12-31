@@ -1,0 +1,16 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index dd38479..9fbf181 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -603,7 +603,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     fallen). Die Bausteine stehen in
+     `components/FreieTage.tsx` (`FreieTageFeld`, `FeiertageHinweis`, Dialoge mit **einem**
+     `updateProject`; „Zeitraum hinzufügen“ fragt ab mehr als 30 Arbeitstagen nach,
+-    `LANGER_ZEITRAUM`); das Änderungsprotokoll schreibt je Speichern eine Zeile „Projekt: …“
++    `LANGER_ZEITRAUM`; das Kreuz an einem Eintrag fragt mit derselben Vorschau nach,
++    `EntfernenDialog`, sobald ein offener Schritt dadurch ein anderes Soll bekäme, sonst entfernt es
++    sofort – der Text der Vorschau, `Verschiebungen`, gilt für beide Richtungen); das
++    Änderungsprotokoll schreibt je Speichern eine Zeile „Projekt: …“
+     (`freieTageText` in `domain/protokoll.ts`, mit der Bezeichnung),
+   * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen,
+   * `domain/simulation.ts` Prognose, Basisplan und Rückwärtsrechnung – erledigt die Schritte mit

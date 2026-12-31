@@ -5328,7 +5328,7 @@
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Ein Klick auf das kleine Kreuz an einem Feiertag oder Zeitraum verschiebt alle offenen Termine – ohne Vorschau, Rückfrage und Weg zurück",
       "ansicht": "Projekt · Einstellungen – Karte „Fristenrechnung“, „Feiertage und freie Tage“",
       "art": "bedienung",
@@ -5371,8 +5371,49 @@
         "iteration": 5,
         "begonnenAm": "2026-12-31T03:38:41.234Z",
         "nachbesserungen": 0,
-        "zusammen": []
-      }
+        "zusammen": [],
+        "zusammenfassung": "Wer an einem Feiertag, freien Tag oder Zeitraum auf das Kreuz klickt, sieht jetzt vorher, welche offenen Schritte dadurch ein neues Soll bekommen, und bestätigt mit „Entfernen“ oder bricht ab. Verschiebt sich nichts, geht der Eintrag wie bisher sofort. Danach nennt die Kurzmeldung die Zahl („Zeitraum entfernt – 55 offene Schritte haben ein neues Soll.“). Auf dem Telefon ist das Kreuz an einem Zeitraum mit Bezeichnung wieder erreichbar.",
+        "commits": [
+          "639ae3f",
+          "0e4f4d6"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/FreieTage.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Zwei Texte der gemeinsamen Vorschau gelten jetzt für beide Richtungen und haben sich damit auch in „Feiertage übernehmen“ und „Zeitraum hinzufügen“ geändert: „… bekommen ein neues Soll:“ und der Hinweis zum Terminnachweis – der bisherige Satz („zählt … zum Auftraggeber“) wäre beim Entfernen falsch gewesen, entfallene Tage sind dort Zeitgewinn. Über den Auftrag hinaus: Kennzeichen in der Liste brechen um (drei Tailwind-Klassen), weil das Kreuz an „04.01.2027 – 15.01.2027 frei: Sperrpause Nordkreuz (9 Tage)“ bei 400 px abgeschnitten und nicht zu treffen war. In der Karte ändert kein anderer Weg freie Tage ohne Vorschau (Bearbeiten oder Umbenennen gibt es nicht); „Sicherung abgleichen“ nennt nach dem Code bei abweichenden freien Tagen nur „Einstellungen“ – nicht im Browser geprüft, nicht angefasst. Entfernt ein zweites Fenster denselben Eintrag, während die Rückfrage offen ist, zeigt sie „Kein offener Schritt …“ und wirkt nicht noch einmal; der Tastaturfokus steht danach auf der Seite. Aneinanderstoßende Zeiträume stehen in der Liste als einer und gehen weiter zusammen – der Dialog nennt jetzt beide Bezeichnungen. Nur Chromium geprüft.",
+        "geliefertAm": "2026-12-31T03:56:03.830Z",
+        "zusammengefuehrt": "1a6fe35",
+        "claudeMd": "agenten/stand/claude-md/F-0082.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.5,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer ein Kreuz an einem Feiertag, freien Tag oder Zeitraum anklickt, sieht jetzt vorher jeden Schritt, der dadurch ein neues Soll bekommt, mit altem und neuem Datum – und kann abbrechen; verschiebt sich nichts, geht der Eintrag wie bisher sofort. An einem eigenen Bestand (3 Projekte, 11 Planläufe, darunter Soll von Hand, zwei offene parallele Zweige, abgebrochener und ersetzter Lauf) stimmte die Vorschau bei allen 105 Kreuzen genau mit dem überein, was danach geschah, und der gespeicherte Stand gleicht dem der bisherigen Fassung. Der angepasste Satz zum Terminnachweis ist in beiden Richtungen richtig (zusätzliche freie Tage beim Auftraggeber, entfallene als Zeitgewinn); der alte wäre beim Entfernen falsch gewesen. Nebenbei behoben: Lange Bezeichnungen brechen um, das Kreuz ist auch auf dem Telefon erreichbar.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.5,
+          "bedienung": 1.5,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T04:05:37.651Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0082-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0082-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T04:06:06.055Z"
     },
     {
       "id": "F-0083",
