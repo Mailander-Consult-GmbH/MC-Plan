@@ -79,6 +79,7 @@ import { newId, useStore } from '../../store/store';
 import { LISTE, useGemerkt } from '../../lib/listenZustand';
 import { useToast } from '../../../../shared/toast';
 import { DocKindIcon, RunStatusBadge } from '../../components/common';
+import { AuswahlLeiste, AuswahlSprung } from '../../components/AuswahlLeiste';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { PlaeneImport } from './PlaeneImport';
 import { BUENDELN_ABGESCHLOSSEN, BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDialog';
@@ -347,11 +348,15 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
   /** Inhalt einer Gruppe: ihre Einträge samt den Plänen ihrer Verzeichnisse. */
   const gruppenIds = (oben: PlanDocument[]): ID[] => oben.flatMap(idsVon);
   /** Zelle mit dem Auswahlkästchen – ein Klick darauf öffnet keinen Dialog. */
-  const wahlZelle = (ids: ID[], label: string) => (
-    <td className="pli-wahl" onClick={(e) => e.stopPropagation()}>
-      <Kaestchen zustand={zustandVon(ids)} onChange={() => umschalten(ids)} label={label} disabled={ids.length === 0} />
-    </td>
-  );
+  const wahlZelle = (ids: ID[], label: string) => {
+    const zustand = zustandVon(ids);
+    return (
+      <td className="pli-wahl" onClick={(e) => e.stopPropagation()}>
+        <Kaestchen zustand={zustand} onChange={() => umschalten(ids)} label={label} disabled={ids.length === 0} />
+        {zustand !== 'aus' ? <AuswahlSprung /> : null}
+      </td>
+    );
+  };
 
   /**
    * Gruppen der Liste: je Planpaket seine Einträge, danach die Einträge ohne
@@ -746,7 +751,8 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
         </div>
       </div>
 
-      <Card>
+      {/* data-fokus-liste: Verschwindet die Leiste nach einer Sammelaktion, bleibt der Fokus in der Karte (AuswahlLeiste) */}
+      <Card data-fokus-liste="">
         <CardHeader
           titel="Planliste"
           sub={`${anzahl('paket')} ${anzahl('paket') === 1 ? 'Planpaket' : 'Planpakete'} · ${anzahl('plan')} ${
@@ -759,77 +765,6 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
               : ''
           } · Spaltenüberschrift klicken zum Sortieren`}
         />
-        {gewaehlt.length > 0 ? (
-          <div className="pli-leiste" role="toolbar" aria-label="Aktionen für die Auswahl">
-            <span className="pli-anzahl">{eintraegeText(gewaehlt.length)} ausgewählt</span>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              onClick={() => setSammel({ aktion: 'paket', ids: gewaehlt })}
-            >
-              <Icon name="paket" size={13} /> Planpaket zuweisen …
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              onClick={() => setSammel({ aktion: 'neues-paket', ids: gewaehlt })}
-            >
-              <Icon name="plus" size={13} /> Neues Planpaket aus Auswahl …
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              onClick={() => setSammel({ aktion: 'verzeichnis', ids: gewaehlt })}
-            >
-              <Icon name="verzeichnis" size={13} /> Planverzeichnis zuordnen …
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              onClick={() => setSammel({ aktion: 'aendern', ids: gewaehlt })}
-            >
-              <Icon name="bearbeiten" size={13} /> Gewerk/Planungsphase …
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              onClick={() => setSammel({ aktion: 'eingang', ids: gewaehlt })}
-            >
-              <Icon name="kalender" size={13} /> Eingang Soll …
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              onClick={() => setSammel({ aktion: 'index', ids: gewaehlt })}
-            >
-              <Icon name="plus" size={13} /> Neuer Index …
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              onClick={() => setSammel({ aktion: 'workflow', ids: gewaehlt })}
-            >
-              <Icon name="kette" size={13} /> Workflow ändern …
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              onClick={() => setSammel({ aktion: 'abbrechen', ids: gewaehlt })}
-            >
-              <Icon name="schliessen" size={13} /> Planläufe abbrechen …
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-danger"
-              onClick={() => setSammel({ aktion: 'loeschen', ids: gewaehlt })}
-            >
-              <Icon name="loeschen" size={13} /> Löschen …
-            </button>
-            <button type="button" className="btn btn-sm" onClick={() => setAuswahl([])}>
-              Auswahl aufheben
-            </button>
-          </div>
-        ) : null}
         {alle.length === 0 && pakete.length === 0 ? (
           <EmptyState
             icon="plan"
@@ -855,6 +790,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
                       label="Alle sichtbaren Einträge wählen"
                       disabled={zeilen.length === 0}
                     />
+                    {gewaehlt.length > 0 ? <AuswahlSprung /> : null}
                   </th>
                   {kopf('lfd', 'Nr.')}
                   {kopf('kind', 'Art')}
@@ -902,6 +838,75 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
             </table>
           </div>
         )}
+        <AuswahlLeiste
+          anzahl={gewaehlt.length}
+          text={`${eintraegeText(gewaehlt.length)} ausgewählt`}
+          onAufheben={() => setAuswahl([])}
+        >
+          <button
+            type="button"
+            className="btn btn-sm btn-outline"
+            onClick={() => setSammel({ aktion: 'paket', ids: gewaehlt })}
+          >
+            <Icon name="paket" size={13} /> Planpaket zuweisen …
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline"
+            onClick={() => setSammel({ aktion: 'neues-paket', ids: gewaehlt })}
+          >
+            <Icon name="plus" size={13} /> Neues Planpaket aus Auswahl …
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline"
+            onClick={() => setSammel({ aktion: 'verzeichnis', ids: gewaehlt })}
+          >
+            <Icon name="verzeichnis" size={13} /> Planverzeichnis zuordnen …
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline"
+            onClick={() => setSammel({ aktion: 'aendern', ids: gewaehlt })}
+          >
+            <Icon name="bearbeiten" size={13} /> Gewerk/Planungsphase …
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline"
+            onClick={() => setSammel({ aktion: 'eingang', ids: gewaehlt })}
+          >
+            <Icon name="kalender" size={13} /> Eingang Soll …
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline"
+            onClick={() => setSammel({ aktion: 'index', ids: gewaehlt })}
+          >
+            <Icon name="plus" size={13} /> Neuer Index …
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline"
+            onClick={() => setSammel({ aktion: 'workflow', ids: gewaehlt })}
+          >
+            <Icon name="kette" size={13} /> Workflow ändern …
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline"
+            onClick={() => setSammel({ aktion: 'abbrechen', ids: gewaehlt })}
+          >
+            <Icon name="schliessen" size={13} /> Planläufe abbrechen …
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-danger"
+            onClick={() => setSammel({ aktion: 'loeschen', ids: gewaehlt })}
+          >
+            <Icon name="loeschen" size={13} /> Löschen …
+          </button>
+        </AuswahlLeiste>
       </Card>
 
       {importOffen ? <PlaeneImport project={project} onClose={() => setImportOffen(false)} /> : null}

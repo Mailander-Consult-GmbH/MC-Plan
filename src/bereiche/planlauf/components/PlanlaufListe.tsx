@@ -61,6 +61,7 @@ import './auswahl.css';
 import { useStore } from '../store/store';
 import { LISTE, useGemerkt } from '../lib/listenZustand';
 import { AmpelBadge, AngekuendigtBadge, DocKindIcon, RunStatusBadge } from './common';
+import { AuswahlSprung } from './AuswahlLeiste';
 import { BuendelnDialog } from './BuendelnDialog';
 import { EmailDialog } from './EmailDialog';
 import { SammelErinnern } from './SammelErinnern';
@@ -302,6 +303,7 @@ export function PlanlaufListe({
           }}
           onChange={() => onAuswahl!(ids, !alle)}
         />
+        {alle || einige ? <AuswahlSprung /> : null}
       </td>
     );
   };
@@ -817,6 +819,7 @@ export function PlanlaufListe({
                           }}
                           onChange={() => onAuswahl!(ids, !alle)}
                         />
+                        {alle || einige ? <AuswahlSprung /> : null}
                       </th>
                     );
                   })()

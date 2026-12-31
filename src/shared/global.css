@@ -579,10 +579,12 @@
 /* Der obere Abstand sitzt im Inneren, damit die fixierte Tabellenkopfzeile
    unmittelbar unter der Kopfleiste stehen bleibt. Unten kommt die Höhe des
    Hinweises „Neue Fassung“ hinzu (--neue-fassung-hoehe), damit sich auch die
-   letzten Bedienelemente über ihn hinaus scrollen lassen. */
+   letzten Bedienelemente über ihn hinaus scrollen lassen. --inhalt-unten ist
+   der Abstand ohne ihn – was unten im Inhalt haftet, rechnet damit. */
 .content {
+  --inhalt-unten: 64px;
   flex: 1; overflow-y: auto; scrollbar-gutter: stable;
-  padding: 0 var(--seitenrand) calc(64px + var(--neue-fassung-hoehe, 0px));
+  padding: 0 var(--seitenrand) calc(var(--inhalt-unten) + var(--neue-fassung-hoehe, 0px));
 }
 /* Breite Arbeitsfläche – auf großen Bildschirmen bleibt ein Rand für die Lesbarkeit */
 .content-inner { max-width: var(--arbeitsbreite); margin: 0 auto; padding-top: 16px; }
@@ -1323,9 +1325,12 @@
 /* Kurzmeldungen (src/shared/toast.tsx): so breit wie ihr Text, höchstens
    640 px und mit 16 px Abstand zu den Fensterrändern. Lange Meldungen brechen
    um – der Radius bleibt deshalb fest (einzeilig ergibt er die Pillenform),
-   sonst würde die Fläche zur Ellipse und schnitte den Text an den Ecken ab. */
+   sonst würde die Fläche zur Ellipse und schnitte den Text an den Ecken ab.
+   Sie stehen über dem Hinweis „Neue Fassung“ und über der Leiste der
+   Sammelaktionen (--auswahl-leiste-oben, components/AuswahlLeiste.tsx im
+   Planlaufmanagement – setzt sie den Abstand, zählt sie den Hinweis mit). */
 .toast-wrap {
-  position: fixed; bottom: calc(22px + var(--neue-fassung-hoehe, 0px)); left: 50%; transform: translateX(-50%); z-index: 200;
+  position: fixed; bottom: calc(22px + max(var(--neue-fassung-hoehe, 0px), var(--auswahl-leiste-oben, 0px))); left: 50%; transform: translateX(-50%); z-index: 200;
   display: flex; flex-direction: column; gap: 8px;
   width: max-content; max-width: min(640px, calc(100vw - 32px));
 }
@@ -1475,7 +1480,7 @@
   .segmented button { padding: 5px 8px; }
   .search { width: 100%; }
   .topbar-title h1 { font-size: 18px; }
-  .content { padding-bottom: calc(48px + var(--neue-fassung-hoehe, 0px)); }
+  .content { --inhalt-unten: 48px; }
 }
 
 @media (max-width: 860px) {
@@ -1492,7 +1497,7 @@
   }
   .sidebar.open { transform: none; box-shadow: var(--schatten-dialog); }
   .main { --seitenrand: 16px; }
-  .content { padding-bottom: calc(60px + var(--neue-fassung-hoehe, 0px)); }
+  .content { --inhalt-unten: 60px; }
   .content-inner { padding-top: 12px; }
   .topbar { padding-top: 14px; padding-bottom: 4px; min-height: 64px; }
   .topbar-logo { display: none; }

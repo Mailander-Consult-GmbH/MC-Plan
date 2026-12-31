@@ -35,6 +35,7 @@ import type { ProjektTab } from '../../lib/router';
 import { LISTE, useGemerkt, useWiederhergestellt } from '../../lib/listenZustand';
 import { useStore } from '../../store/store';
 import { Card, CardHeader, EmptyState, Progress, Search, Segmented, Stat } from '../../../../shared/ui';
+import { AuswahlLeiste } from '../../components/AuswahlLeiste';
 import { PlanlaufListe } from '../../components/PlanlaufListe';
 import { SammelErledigen } from '../../components/SammelErledigen';
 import { SammelErinnern } from '../../components/SammelErinnern';
@@ -260,52 +261,6 @@ export function Uebersicht({
             </span>
           }
         />
-        {gewaehlt.size > 0 ? (
-          <div className="pll-leiste" role="toolbar" aria-label="Aktionen für die Auswahl">
-            {/* Gezählt werden die gewählten Zeilen – auch mitlaufende Pläne eines Verzeichnisses –, wie in der Planliste */}
-            <span className="pll-anzahl">
-              {gewaehlt.size === 1 ? '1 Eintrag ausgewählt' : `${gewaehlt.size} Einträge ausgewählt`}
-            </span>
-            <button
-              type="button"
-              className="btn btn-sm btn-primary"
-              disabled={laufendGewaehlt.length === 0}
-              title={laufendGewaehlt.length === 0 ? 'Keiner der gewählten Planläufe läuft noch' : undefined}
-              onClick={() => sammelAktion('erledigen')}
-            >
-              <Icon name="check" size={13} /> Schritte erledigen …
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              disabled={laufendGewaehlt.length === 0}
-              title={laufendGewaehlt.length === 0 ? 'Keiner der gewählten Planläufe läuft noch' : undefined}
-              onClick={() => sammelAktion('erinnern')}
-            >
-              <Icon name="mail" size={13} /> Erinnern …
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              disabled={laufendGewaehlt.length === 0}
-              title={
-                laufendGewaehlt.length === 0
-                  ? 'Keiner der gewählten Planläufe läuft noch'
-                  : 'Versandmail je Empfänger für die Pläne am Versandschritt'
-              }
-              onClick={() => sammelAktion('versand')}
-            >
-              <Icon name="mail" size={13} /> Versandmail …
-            </button>
-            <button type="button" className="btn btn-sm btn-outline" onClick={() => setAktion({ art: 'export' })}>
-              <Icon name="export" size={13} /> Exportieren …
-            </button>
-            <span className="pll-leiste-rest" />
-            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setAuswahl(new Set())}>
-              Auswahl aufheben
-            </button>
-          </div>
-        ) : null}
         {massgeblich.length === 0 ? (
           // Der Weg zum ersten Planlauf führt über die Planliste: In einem neuen Projekt startet er mit dem
           // ersten Eintrag, führt sie schon Pläne oder Verzeichnisse ohne Planlauf, im Eintrag selbst
@@ -358,6 +313,47 @@ export function Uebersicht({
             oeffneLauf={oeffneLauf}
           />
         )}
+        {/* Gezählt werden die gewählten Zeilen – auch mitlaufende Pläne eines Verzeichnisses –, wie in der Planliste */}
+        <AuswahlLeiste
+          anzahl={gewaehlt.size}
+          text={gewaehlt.size === 1 ? '1 Eintrag ausgewählt' : `${gewaehlt.size} Einträge ausgewählt`}
+          onAufheben={() => setAuswahl(new Set())}
+        >
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            disabled={laufendGewaehlt.length === 0}
+            title={laufendGewaehlt.length === 0 ? 'Keiner der gewählten Planläufe läuft noch' : undefined}
+            onClick={() => sammelAktion('erledigen')}
+          >
+            <Icon name="check" size={13} /> Schritte erledigen …
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline"
+            disabled={laufendGewaehlt.length === 0}
+            title={laufendGewaehlt.length === 0 ? 'Keiner der gewählten Planläufe läuft noch' : undefined}
+            onClick={() => sammelAktion('erinnern')}
+          >
+            <Icon name="mail" size={13} /> Erinnern …
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline"
+            disabled={laufendGewaehlt.length === 0}
+            title={
+              laufendGewaehlt.length === 0
+                ? 'Keiner der gewählten Planläufe läuft noch'
+                : 'Versandmail je Empfänger für die Pläne am Versandschritt'
+            }
+            onClick={() => sammelAktion('versand')}
+          >
+            <Icon name="mail" size={13} /> Versandmail …
+          </button>
+          <button type="button" className="btn btn-sm btn-outline" onClick={() => setAktion({ art: 'export' })}>
+            <Icon name="export" size={13} /> Exportieren …
+          </button>
+        </AuswahlLeiste>
       </Card>
       </div>
 

@@ -65,6 +65,7 @@ import { useStore } from '../store/store';
 import { AmpelBadge, AmpelPunkt, CodierungText, zeitpunktTag, zeitpunktText } from '../components/common';
 import { Callout, Card, CardHeader, EmptyState, Field, Modal, Search, Segmented, Select, TextInput, beiEnter } from '../../../shared/ui';
 import { useToast } from '../../../shared/toast';
+import { AuswahlLeiste, AuswahlSprung } from '../components/AuswahlLeiste';
 import { EmailDialog } from '../components/EmailDialog';
 import { OhneSternHinweis } from '../components/OhneSternHinweis';
 import { SammelErinnern } from '../components/SammelErinnern';
@@ -518,65 +519,9 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
             ) : null}
           </div>
         ) : null}
-        {gewaehlt.length > 0 ? (
-          <div className="pll-leiste" role="toolbar" aria-label="Aktionen für die Auswahl">
-            <span className="pll-anzahl">{gewaehlt.length} ausgewählt</span>
-            <button
-              type="button"
-              className="btn btn-sm btn-primary"
-              title={erinnernGesperrt ? undefined : 'Je Person eine E-Mail mit ihren gewählten Schritten'}
-              disabled={erinnernGesperrt !== null}
-              aria-describedby={erinnernGesperrt ? 'fristen-auswahl-hinweis' : undefined}
-              onClick={(e) => {
-                // Unter „Noch nie erinnert“ verlassen die erinnerten Zeilen die Liste und die Leiste verschwindet –
-                // der Fokus geht dann wie bei „Schritte erledigen …“ weiter
-                fokusInListeHalten(e.currentTarget, '.pll-leiste .btn, .pll-wahl input');
-                setSammel(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })));
-              }}
-            >
-              <Icon name="mail" size={13} /> Erinnern …
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              title={mehrereProjekte ? undefined : 'Die gewählten Schritte in einem Zug erledigen – mit gemeinsamem Ist-Datum'}
-              disabled={mehrereProjekte}
-              aria-describedby={mehrereProjekte ? 'fristen-auswahl-hinweis' : undefined}
-              onClick={(e) => {
-                // Mit dem Erledigen hebt sich die Auswahl auf, und die Leiste verschwindet: Der Fokus geht dann an
-                // „Alle angezeigten Schritte auswählen“, in der leeren Liste an die Überschrift der Karte
-                fokusInListeHalten(e.currentTarget, '.pll-leiste .btn, .pll-wahl input');
-                setErledigen(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })));
-              }}
-            >
-              <Icon name="check" size={13} /> Schritte erledigen …
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              title="Ein Soll-Termin von Hand für alle gewählten Schritte"
-              onClick={(e) => {
-                // Auch hier hebt sich die Auswahl danach auf – der Fokus bleibt wie oben in der Liste
-                fokusInListeHalten(e.currentTarget, '.pll-leiste .btn, .pll-wahl input');
-                setSollWahl(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })));
-              }}
-            >
-              <Icon name="kalender" size={13} /> Soll vorgeben …
-            </button>
-            <span className="pll-leiste-rest" />
-            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setAuswahl(new Set())}>
-              Auswahl aufheben
-            </button>
-            {erinnernGesperrt ? (
-              <span id="fristen-auswahl-hinweis" className="pll-warnung" style={{ flexBasis: '100%' }}>
-                {erinnernGesperrt}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
         {/* Überfälliges in Projekten ohne Stern – unter „Demnächst fällig“ und „Im Plan“ geht es nicht darum */}
         {filter === 'alle' || filter === 'ueberfaellig' ? (
-          <OhneSternHinweis navigate={navigate} className={`px-6 pb-3.5 max-sm:px-4 ${gewaehlt.length > 0 ? 'pt-3.5' : ''}`} />
+          <OhneSternHinweis navigate={navigate} className="px-6 pb-3.5 max-sm:px-4" />
         ) : null}
         {zeilen.length === 0 ? (
           <EmptyState
@@ -623,6 +568,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
                       />
                       <span className="pll-alle-text">Alle angezeigten Schritte auswählen</span>
                     </label>
+                    {gewaehlt.length > 0 ? <AuswahlSprung /> : null}
                   </th>
                   <th className="col-optional" style={{ width: 22 }} />
                   <th>Schritt / Planlauf</th>
@@ -660,6 +606,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
                             aria-label={`Auswählen: ${bezeichnung}`}
                             onChange={(e) => auswahlAendern([z.schluessel], e.target.checked)}
                           />
+                          {auswahl.has(z.schluessel) ? <AuswahlSprung /> : null}
                         </td>
                         <td className="col-optional">
                           <AmpelPunkt ampel={z.ampel} />
@@ -758,6 +705,47 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
             </table>
           </div>
         )}
+        <AuswahlLeiste
+          anzahl={gewaehlt.length}
+          text={`${gewaehlt.length} ausgewählt`}
+          onAufheben={() => setAuswahl(new Set())}
+          hinweis={
+            erinnernGesperrt ? (
+              <span id="fristen-auswahl-hinweis" className="pll-warnung">
+                {erinnernGesperrt}
+              </span>
+            ) : null
+          }
+        >
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            title={erinnernGesperrt ? undefined : 'Je Person eine E-Mail mit ihren gewählten Schritten'}
+            disabled={erinnernGesperrt !== null}
+            aria-describedby={erinnernGesperrt ? 'fristen-auswahl-hinweis' : undefined}
+            onClick={() => setSammel(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })))}
+          >
+            <Icon name="mail" size={13} /> Erinnern …
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline"
+            title={mehrereProjekte ? undefined : 'Die gewählten Schritte in einem Zug erledigen – mit gemeinsamem Ist-Datum'}
+            disabled={mehrereProjekte}
+            aria-describedby={mehrereProjekte ? 'fristen-auswahl-hinweis' : undefined}
+            onClick={() => setErledigen(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })))}
+          >
+            <Icon name="check" size={13} /> Schritte erledigen …
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline"
+            title="Ein Soll-Termin von Hand für alle gewählten Schritte"
+            onClick={() => setSollWahl(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })))}
+          >
+            <Icon name="kalender" size={13} /> Soll vorgeben …
+          </button>
+        </AuswahlLeiste>
       </Card>
 
       {mail ? (
