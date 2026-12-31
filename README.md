@@ -1109,11 +1109,12 @@ Wiederholung („2 von 16 Schritten erledigt · nach Fristen gewichtet“; der T
 Gewichtung); ein abgeschlossener Lauf zählt seinen Verlauf („13 von 13 Schritten im Verlauf
 erledigt“).
 Die Liste ist nach Planpaketen gegliedert – die Segmente **Planpakete** und **Pläne & Verzeichnisse**
-in der Kartenzeile zeigen die Pakete allein bzw. mit ihren Einträgen –; Planverzeichnisse lassen sich
-am Pfeil vor Symbol und Titel aufklappen (zunächst zugeklappt). Darunter stehen die Pläne – mitlaufend mit **Herauslösen …**,
+in der Kartenzeile zeigen die Pakete allein bzw. mit ihren Einträgen –; die Zeile eines Pakets zählt
+seine Planläufe wie der Kopf der Karte („Planpaket · 9 laufend · 13 abgeschlossen“).
+Planverzeichnisse lassen sich am Pfeil vor Symbol und Titel aufklappen (zunächst zugeklappt). Darunter stehen die Pläne – mitlaufend mit **Herauslösen …**,
 herausgelöst mit eigenem Schritt und Status. Ein Verzeichnis mit Plänen einzeln erscheint als
-zusammenfassende Zeile mit **Bündeln …**. Abgebrochene Läufe stehen gesammelt am Ende unter einer
-eigenen, zunächst zugeklappten Zeile **Abgebrochen**.
+zusammenfassende Zeile mit derselben Zählung („6 laufend“) und **Bündeln …**. Abgebrochene Läufe
+stehen gesammelt am Ende unter einer eigenen, zunächst zugeklappten Zeile **Abgebrochen**.
 
 **Mehrfachauswahl:** Über die Kästchen-Spalte lassen sich Planläufe wählen – Planpaket, *Ohne
 Planpaket*, Verzeichnis und Kopfzeile wählen ihren Inhalt, abgebrochene Läufe sind nicht wählbar.
@@ -2163,14 +2164,17 @@ wählt die Pläne unter sich mit, ein mitlaufender Plan sein Verzeichnis. Ist im
 ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Vier Umfänge (Segmente *Kurzfassung*,
 *Langfassung* – unter 640 px Breite „Kurz“ und „Lang“ –, *Chronik* und *Terminmatrix*):
 
-* **Kurzfassung** – als PDF genau die Angaben der Planlaufliste: Aktueller Stand, Nächster
-  Schritt (bei parallelen Zweigen alle anstehenden), Zuständig, Fortschritt und Status; in Excel
+* **Kurzfassung** – als PDF die Angaben der Planlaufliste: Aktueller Stand, Nächster
+  Schritt (bei parallelen Zweigen alle anstehenden), Zuständig, Fortschritt und Status, dazu das
+  Soll-Datum des nächsten Schritts („Soll 14.01.2027 · in 8 Arbeitstagen“); in Excel
   nach Planpaket, Plancode, Stand und Frist mit denselben Angaben zu Zuständig, Fortschritt und
   Status (siehe unten). Die Bemerkung des Eintrags führt die Kurzfassung nicht. Auf Wunsch –
   Kästchen unter **Termine** – stehen vor *Status* zusätzlich **Freigabe voraussichtlich** und
   **Verzug ggü. Basis**, je Planlauf aus seinem Terminnachweis wie im Kopf des Planlaufs, und die
   **Freigabe-Nr.** aus dem erledigten Freigabeschritt (`freigabeNummer`, auch an abgebrochenen
-  Läufen), in Excel und im PDF gleich; vorgewählt ist keines.
+  Läufen), in Excel und im PDF gleich; vorgewählt ist keines. Mit dem Verzug heißt die letzte
+  Spalte **Status nächster Schritt**, und ein Satz oben erklärt beide Angaben: Der Status meint die
+  Frist des nächsten Schritts, der Verzug das Ende des Planlaufs gegenüber dem Basisplan.
 * **Langfassung** – in Excel wie die Kurzfassung mit Projektnummer und Namen in A1; je Planlauf
   zusätzlich alle bereits durchlaufenen und alle ausstehenden Schritte mit Verantwortlichen, Durchlauf, Eingang, Soll, Ist, Verzug, Seite
   und *Nachweis* (etwa „Freigabe-Nr. … vom …“); frühere
@@ -2221,34 +2225,45 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Vier Umfänge (Seg
   *Titel* und *Gewerk*, je Schritt eine Spalte – erledigte Schritte mit dem Ist-Datum, offene mit
   dem Soll-Datum und „(Soll)“, übersprungene leer; nach einem Rücksprung (siehe Langfassung) auch der
   weitere Weg mit dem voraussichtlichen Soll. Die Zeilen sind gewählt und gegliedert wie die
-  Kurzfassung, laufende zuerst, abgeschlossene unter **Abgeschlossen (n)**; abgebrochene Planläufe
+  Kurzfassung, laufende zuerst, danach die abgeschlossenen (grün); abgebrochene Planläufe
   fehlen, mitlaufende Pläne zeigen die Termine ihres Verzeichnisses. Die Spalten folgen dem ersten
   Auftreten der Schritte im Verlauf, gleichnamige teilen eine Spalte. Blatt *Terminmatrix* mit dem
-  Projekt in A1 und in A2 „Stand: TT.MM.JJJJ · erledigte Schritte mit Ist-Datum, offene mit
-  Soll-Datum „(Soll)“, übersprungene leer“; Dateiname „Planlauf-Terminmatrix-<Projekt>-<Datum>“
+  Projekt in A1 und in A2 dem Stand, den Zahlen wie in der Kurzfassung und „erledigte Schritte mit
+  Ist-Datum, offene mit Soll-Datum „(Soll)“, übersprungene leer · anstehende: demnächst fällig
+  orange, überfällig rot“. Ist- und Soll-Termine sind echte Excel-Daten – „19.01.2027 (Soll)“ ist nur
+  die Anzeige –, jede Spalte lässt sich also nach dem Tag sortieren und filtern. Dateiname
+  „Planlauf-Terminmatrix-<Projekt>-<Datum>“
   (`domain/terminmatrix.ts`).
 
 Kurzfassung, Langfassung und Chronik jeweils als **Excel** (.xlsx, ohne zusätzliche
 Programmbibliothek erzeugt) und als **PDF** über den Druckdialog des Browsers („Als PDF sichern“);
 als Dateinamen schlägt er den der Excel-Datei vor („Planlauf-Kurzfassung-<Projekt>-<Datum>“,
 „Planlauf-Langfassung-…“, „Planlauf-Chronik-…“). Das PDF der Kurzfassung sieht aus wie die
-Planlaufliste im Programm – ohne Schaltflächen für E-Mail, Erledigt oder Auf-/Zuklappen.
+Planlaufliste im Programm – ohne Schaltflächen für E-Mail, Erledigt oder Auf-/Zuklappen. Jede Seite
+der PDFs trägt unten rechts ihre Nummer („Seite 2 von 11“). Sind nur einzelne Einträge gewählt,
+gehören Zahl, Fortschritt und Status eines Planpakets im Export zu diesen, nicht zum ganzen Paket.
+
+Alle **Excel-Blätter** des Exports – auch Chronik und Terminmatrix – haben Filterpfeile in der
+Kopfzeile; sie bleibt beim Scrollen stehen und wiederholt sich auf jeder Druckseite. Gedruckt wird
+quer auf Seitenbreite mit „Seite 2 von 5“ in der Fußzeile.
 
 Die **Kurzfassung in Excel** nennt in A1 das Projekt mit Projektnummer („Projekt: 2026-014 ·
-Ausbaustrecke Nordkreuz“) und in A2 den Stand („Stand: TT.MM.JJJJ“). Darunter steht je Zeile der
-Planlaufliste eine Zeile mit den Spalten *Planpaket* („ohne Planpaket“, wenn keines) · *Plancode* ·
+Ausbaustrecke Nordkreuz“) und in A2 den Stand und die Zahl der Planläufe („Stand: TT.MM.JJJJ ·
+49 laufend · 47 abgeschlossen (grün) · 2 abgebrochen (grau) · 18 mitlaufende Pläne“). Darunter steht
+je Zeile der Planlaufliste eine Zeile mit den Spalten *Planpaket* („ohne Planpaket“, wenn keines) · *Plancode* ·
 *Index/Ausgabe* · *Titel* · *Gewerk* · *Aktueller Stand* · *Datum* · *Nächster Schritt* · *Frist* ·
 *Zuständig* (je anstehendem Schritt „Person (Funktion)“, ohne Person „keine Person (…)“) ·
 *Fortschritt* (Prozentzahl) · *Status* (wie in der Liste, etwa „Überfällig“). Zuständig,
-Fortschritt und Status stammen aus denselben Zeilenwerten wie das PDF. Laufende Planläufe stehen zuerst; abgeschlossene
-folgen gesondert unter **Abgeschlossen (n)** grün hinterlegt, abgebrochene unter **Abgebrochen (n)**
-grau – jeweils in der Reihenfolge der Liste. Datum und Frist sind echte Excel-Daten; eine fällige
+Fortschritt und Status stammen aus denselben Zeilenwerten wie das PDF. Laufende Planläufe stehen zuerst;
+abgeschlossene folgen grün hinterlegt, abgebrochene grau – jeweils in der Reihenfolge der Liste und ohne
+Zwischenzeilen, sodass sich die ganze Tabelle sortieren und filtern lässt. Lange Planpakete und
+Titel brechen um. Datum und Frist sind echte Excel-Daten; eine fällige
 Frist ist orange, eine überfällige rot hinterlegt. Ein mitlaufender Plan nennt in *Aktueller Stand*
 das Verzeichnis, in dessen Planlauf er mitläuft; ein abgebrochener Lauf trägt sein Abbruchdatum und
-den Zusatz *ersatzlos* bzw. *ersetzt durch Index …*. Die Kopfzeilen bleiben beim Scrollen stehen,
-gedruckt wird quer auf Seitenbreite. Mit den **Terminen** steht die Freigabe als Excel-Datum
+den Zusatz *ersatzlos* bzw. *ersetzt durch Index …*. Mit den **Terminen** steht die Freigabe als Excel-Datum
 vor *Status* – eine voraussichtliche kursiv, das sagt A2 („· Freigabe kursiv: voraussichtlich“) –,
-der Verzug als Text in Arbeitstagen, ein Verzug rot, ein Vorsprung grün; im PDF steht unter einer
+der Verzug als Zahl in der Spalte *Verzug ggü. Basis (Arbeitstage)*: 0 heißt im Plan, eine negative
+Zahl früher; ein Verzug ist rot, ein Vorsprung grün. Im PDF steht unter einer
 erteilten Freigabe „erteilt“. Abgebrochene Läufe haben keine Termine. Die Langfassung in Excel hat je
 Prozessschritt eine Zeile mit Planpaket, Planverzeichnis, Art, Codierung, Index, Titel und Gewerk in
 eigenen Spalten.
@@ -3530,7 +3545,8 @@ src/
                  Verlassen, überholt durch ein anderes Fenster) – genutzt vom Planlaufmanagement
     dates.ts     Fristen- und Datumsrechnung, Osterformel und gesetzliche Feiertage
                  Baden-Württembergs (ostersonntag, feiertageBadenWuerttemberg)
-    xlsx.ts      Erzeugt Excel-Arbeitsmappen ohne externe Abhängigkeit (mit Zellformaten)
+    xlsx.ts      Erzeugt Excel-Arbeitsmappen ohne externe Abhängigkeit (mit Zellformaten, Filterpfeilen,
+                 wiederholten Kopfzeilen und Fußzeile)
     xlsxLesen.ts Liest Excel- und CSV-Listen für die Importe (Zahlenformate aus Nullen wie „00000“
                  behalten führende Nullen; Kopfzeile in den ersten 15 Zeilen – kopfzeileFinden, auf
                  Wunsch mit Pflichtfeldern: dann zählt ein Kopfblock nicht, und ohne erkannte Zeile
@@ -3539,7 +3555,8 @@ src/
                  Spalten samt Zuordnung von Hand – spaltenZuordnen; datumPruefen unterscheidet unlesbare (auch ein
                  dreistelliges Jahr) und ungültige Daten wie den 31.02.; Blätter über ihre Beziehung r:id zugeordnet, nicht
                  über die Nummer im Dateinamen; Zellen ohne Zellbezug folgen auf die vorige)
-    print.ts     Druckausgabe als Grundlage der PDF-Fassung
+    print.ts     Druckausgabe als Grundlage der PDF-Fassung; Seitenzahl im Seitenrand
+                 (SEITENZAHL_IM_RAND)
     pwa.ts       Registrierung des Service Workers (danach „vorhalten“: Programmdateien für den
                  Offline-Start ablegen); Fassung des Builds und Prüfung auf eine neuere
     global.css   Koralle-Design: Tailwind (Theme, Utilities), Schrift Outfit, Design-Tokens für
@@ -3648,7 +3665,8 @@ src/
                      Versandmail (istVersandVorlage, versandVorlageWaehlen)
         uebersicht.ts  Gliederung und Zeilenwerte der Planlaufliste – auch für den Export
         export.ts    Kurz- und Langfassung für Excel und PDF (Kurzfassung auf Wunsch mit
-                     Freigabe-Nr. und Terminen aus dem Terminnachweis)
+                     Freigabe-Nr. und Terminen aus dem Terminnachweis); Gemeinsames aller Excel-Blätter
+                     des Exports (blattMitFilter)
         chronik.ts   Umfang „Chronik“ des Exports: Ereignisse eines Zeitraums aus Ausführungen,
                      E-Mails und Änderungsprotokoll (Art der Einträge), Filter, Excel und PDF
         terminmatrix.ts  Umfang „Terminmatrix“ des Exports (nur Excel): je Plan eine Zeile, je
