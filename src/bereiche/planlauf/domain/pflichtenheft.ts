@@ -20,13 +20,15 @@
  * Änderungsindex, Plancodierung), steht im Pflichtenheft selbst.
  *
  * Die Druckfassung (`pflichtenheftHtml`) ist ein Dokument mit eigener, fester
- * Gestaltung – sie gehört nicht zum Koralle-Design und bleibt hell.
+ * Gestaltung – sie gehört nicht zum Koralle-Design und bleibt hell. Inhalts-
+ * und Anlagenverzeichnis springen zu Kapiteln und Anlagen.
  */
 import { funktionenVergleich } from '../../../gemeinsam/funktionskatalog';
 import { funktionsSchluessel } from '../../../gemeinsam/register';
 import { formatDate } from '../../../shared/dates';
 import { DRUCK_LOGO, DRUCK_SCHRIFT, html, logoImSeitenrand } from '../../../shared/print';
 import { MASSSTAB_MAX, ablaufDiagrammSvg } from './ablaufDiagramm';
+import { personMitFirma } from './nachweis';
 import { MUSTER_PROJEKTCODE, plancodierungHtml, projektCodeFehlt } from './plancodierung';
 import {
   VORLAGE_BERICHTIGUNGEN,
@@ -560,13 +562,16 @@ export interface AnsprechpartnerZeile {
   vorgabe: string;
   label: string;
   kontakte: Contact[];
+  /** Alle Funktionen der Zeile (`funktionsSchluessel`) – die erste steht auch in `schluessel`. */
+  funktionen: string[];
 }
 
 /**
  * Zeilen eines Abschnitts „Ansprechpartner“: je Funktion (in allen Gewerken)
  * die Personen, die sie ausfüllen. Füllen dieselben Personen mehrere der
  * Funktionen aus, stehen sie in einer Zeile („EEA 50 Hz / OLA“). `offen`
- * nennt die Funktionen ohne Person; `mitKopf`, ob die Tabelle die Kopfzeile
+ * nennt die Funktionen ohne Person, `unbesetzt` die Zeilen, die es gäbe, wären
+ * alle Funktionen des Projekts besetzt; `mitKopf`, ob die Tabelle die Kopfzeile
  * „Gewerk | Zuständig“ trägt (nicht bei rein übergreifenden Funktionen).
  */
 export function ansprechpartnerZeilen(
@@ -574,7 +579,7 @@ export function ansprechpartnerZeilen(
   project: Project,
   abschnitt: PflichtenheftAbschnitt,
   ph: Pflichtenheft,
-): { zeilen: AnsprechpartnerZeile[]; offen: string[]; mitKopf: boolean } {
+): { zeilen: AnsprechpartnerZeile[]; offen: string[]; unbesetzt: string[]; mitKopf: boolean } {
   const gesucht = abschnitt.funktionen.map(norm).filter(Boolean);
   const gewerkRang = (g: string | null) => (g === null ? -1 : data.gewerke.indexOf(g) === -1 ? 999 : data.gewerke.indexOf(g));
   const rollen = data.roles
@@ -592,25 +597,30 @@ export function ansprechpartnerZeilen(
     return gewerkName(r.gewerk);
   };
   const zeilen: AnsprechpartnerZeile[] = [];
+  const unbesetzt: string[] = [];
   const besetzt = new Set<string>();
   for (const r of rollen) {
     const kontakte = data.contacts.filter((c) => c.projectId === project.id && c.zuordnungen.some((z) => z.roleId === r.id));
-    if (kontakte.length === 0) continue;
+    if (kontakte.length === 0) {
+      unbesetzt.push(vorgabeVon(r));
+      continue;
+    }
     besetzt.add(norm(r.name));
     const kennung = kontakte.map((c) => c.id).sort().join(',');
     const gleich = zeilen.find((z) => z.kontakte.map((c) => c.id).sort().join(',') === kennung);
     const vorgabe = vorgabeVon(r);
     if (gleich) {
+      gleich.funktionen.push(funktionsSchluessel(r));
       if (!gleich.vorgabe.split(' / ').includes(vorgabe)) gleich.vorgabe = `${gleich.vorgabe} / ${vorgabe}`;
       continue;
     }
-    zeilen.push({ schluessel: `${abschnitt.id}|${funktionsSchluessel(r)}`, vorgabe, label: '', kontakte });
+    zeilen.push({ schluessel: `${abschnitt.id}|${funktionsSchluessel(r)}`, vorgabe, label: '', kontakte, funktionen: [funktionsSchluessel(r)] });
   }
   for (const z of zeilen) z.label = ph.zeilenNamen[z.schluessel]?.trim() || z.vorgabe;
   // Funktionen, die in keinem Gewerk eine Person ausfüllt (oder die es im Projekt nicht gibt) –
   // unbesetzte Gewerke einer sonst besetzten Funktion sind der Regelfall und bleiben ungenannt
   const offen = abschnitt.funktionen.map((f) => f.trim()).filter((f) => f && !besetzt.has(norm(f)));
-  return { zeilen, offen, mitKopf: gesucht.length > 1 || rollen.some((r) => r.gewerk !== null) };
+  return { zeilen, offen, unbesetzt, mitKopf: gesucht.length > 1 || rollen.some((r) => r.gewerk !== null) };
 }
 
 /** Personen des Abschnitts „Planlaufmanagement“: die angemeldete Person und die gewählten Kontakte. */
@@ -669,9 +679,12 @@ export type PruefZiel =
   | { art: 'deckblatt' }
   | { art: 'abschnitt'; id: ID }
   | { art: 'anlagen' }
-  | { art: 'plancodierung' }
+  /** Eine Kategorie der Plancodierung. */
+  | { art: 'plancodierung'; id: ID }
   /** Feld „Hinweis unter dem Schema“ der Plancodierung. */
   | { art: 'codierungshinweis' }
+  /** Ein Feld unter „Bezeichnung der Gewerke“. */
+  | { art: 'gewerk'; name: string }
   | { art: 'luecke'; name: string };
 
 export interface PruefPunkt {
@@ -718,10 +731,14 @@ const KLAMMERN_MUSTER = /\{\{[^{}\n]*\}\}/g;
 /** Was im Text in doppelten geschweiften Klammern steht, je Schreibweise einmal und ohne Leerraum am Rand. */
 const geklammert = (text: string) => [...new Set((text.match(KLAMMERN_MUSTER) ?? []).map((k) => `{{${k.slice(2, -2).trim()}}}`))];
 
-/** Beschriftung des Bausteins, der mit einem unbekannten Platzhalter wohl gemeint ist („{{Projektname}}“, „{{projekt.name}}“ …). */
+/**
+ * Beschriftung des Bausteins, der mit einem unbekannten Platzhalter wohl
+ * gemeint ist („{{Projektname}}“, „{{projekt.name}}“ …) – auch mit dem Namen,
+ * den der Projektname in den E-Mail-Vorlagen hat („{{projekt}}“).
+ */
 function gemeinterBaustein(platzhalter: string): string | undefined {
   const kern = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-  const gesucht = kern(platzhalter);
+  const gesucht = kern(platzhalter) === 'projekt' ? 'projektname' : kern(platzhalter);
   return PFLICHTENHEFT_PLATZHALTER.find((p) => kern(p.schluessel) === gesucht || kern(p.label) === gesucht)?.label;
 }
 
@@ -729,9 +746,11 @@ function gemeinterBaustein(platzhalter: string): string | undefined {
  * Platzhalter, die gedruckt so stehen bleiben, wie sie getippt sind:
  * unbekannte in den Texten (`textStellen`) und alle an Stellen, an denen der
  * Druck nichts einsetzt – Titel der Kapitel und der Workflows der Anlage,
+ * Unterschriften, Bezeichnungen der Gewerke und Zeilen in den
+ * Ansprechpartnern (nur gedruckte: das Gewerk einer Zeile), Kategorien und
  * Hinweis der Plancodierung.
  */
-function stehenGebliebenePlatzhalter(data: AppData, ph: Pflichtenheft, werte: Record<string, string>): PruefPunkt[] {
+function stehenGebliebenePlatzhalter(data: AppData, project: Project, ph: Pflichtenheft, werte: Record<string, string>): PruefPunkt[] {
   const nummern = kapitelNummern(ph.abschnitte);
   const anlage = anlagenNummer(ph.abschnitte);
   const workflows = ph.workflows.filter((w) => data.templates.some((t) => t.id === w.workflowId));
@@ -747,9 +766,29 @@ function stehenGebliebenePlatzhalter(data: AppData, ph: Pflichtenheft, werte: Re
         };
       }),
   );
+  const zeilen = ph.abschnitte
+    .filter((a) => a.art === 'ansprechpartner')
+    .flatMap((a) => ansprechpartnerZeilen(data, project, a, ph).zeilen.map((z) => ({ a, z, eigene: ph.zeilenNamen[z.schluessel]?.trim() ?? '' })));
+  const gewerke = Object.entries(ph.gewerkNamen).filter(([, name]) => name.trim() && zeilen.some(({ z, eigene }) => !eigene && z.vorgabe.includes(name.trim())));
   const ohneEinsetzen: { stelle: string; text: string; ziel: PruefZiel }[] = [
+    ...(['aufgestellt', 'freigegeben'] as const).map((art) => ({
+      stelle: `Unterschrift „${UNTERSCHRIFT_LABEL[art]}“`,
+      text: [ph[art].ort, ph[art].funktion, ph[art].name].join('\n'),
+      ziel: { art: 'deckblatt' } as const,
+    })),
     ...ph.abschnitte.map((a) => ({ stelle: `Titel von Kapitel ${nummern.get(a.id)}`, text: a.titel, ziel: { art: 'abschnitt', id: a.id } as const })),
+    ...zeilen.map(({ a, z, eigene }) => ({
+      stelle: `Kapitel ${nummern.get(a.id)}, Bezeichnung der Zeile „${z.vorgabe}“`,
+      text: eigene,
+      ziel: { art: 'abschnitt', id: a.id } as const,
+    })),
+    ...gewerke.map(([g, name]) => ({ stelle: `Bezeichnung des Gewerks ${g}`, text: name, ziel: { art: 'gewerk', name: g } as const })),
     ...workflows.map((w, i) => ({ stelle: `Titel der Anlage ${anlage}.1.${i + 1}`, text: w.titel, ziel: { art: 'anlagen' } as const })),
+    ...ph.plancodierung.kategorien.map((k, i) => ({
+      stelle: `Kategorie ${i + 1} der Plancodierung`,
+      text: [k.name, k.beispiel, k.eintraege].join('\n'),
+      ziel: { art: 'plancodierung', id: k.id } as const,
+    })),
     { stelle: 'Hinweis der Plancodierung', text: ph.plancodierung.hinweis, ziel: { art: 'codierungshinweis' } },
   ];
   return [
@@ -795,7 +834,7 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
   }
 
   // Platzhalter, die gedruckt so stehen bleiben
-  punkte.push(...stehenGebliebenePlatzhalter(data, ph, werte));
+  punkte.push(...stehenGebliebenePlatzhalter(data, project, ph, werte));
 
   // Unfertige Kapitel: Titel noch der eines neuen Kapitels oder leer, kein Text und keine Unterkapitel
   ph.abschnitte.forEach((a, i) => {
@@ -894,7 +933,7 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
         code.grund === 'muster'
           ? `Plancodierung: Als Code des Projekts steht noch „${MUSTER_PROJEKTCODE}“ aus dem Muster-Pflichtenheft – bitte in der Kategorie „Projekt“ den Code dieses Projekts eintragen.`
           : 'Plancodierung: Der Code des Projekts fehlt (gedruckt steht „…“) – bitte in der Kategorie „Projekt“ als Beispiel und im Katalog eintragen.',
-      ziel: { art: 'plancodierung' },
+      ziel: { art: 'plancodierung', id: code.kategorie.id },
     });
   }
 
@@ -1114,6 +1153,132 @@ export function pflichtenheftStand(
   return stand;
 }
 
+/** Ein vorgeschlagener Eintrag für den Änderungsindex. */
+export interface Aenderung {
+  stelle: string;
+  text: string;
+  /**
+   * Der Eintrag nennt nur, dass ein Text geändert ist – was, weiß allein der
+   * Bearbeiter (der Stand hält nur Prüfsummen). Der Dialog bittet dort, es zu nennen.
+   */
+  textGeaendert?: true;
+}
+
+/** Bezeichnungen einer Zeile der Ansprechpartner – „LST / OLA“ nennt zwei Gewerke mit denselben Personen. */
+const teileDerZeile = (zeile: string) => zeile.split(' / ').map((x) => x.trim());
+
+/** Wo ein Ansprechpartner steht: Abschnitt und Zeile – heißen beide gleich („Projektleitung“), nur einmal. */
+const ansprechpartnerOrt = (abschnitt: string, zeile = '') =>
+  [abschnitt.trim(), norm(zeile) === norm(abschnitt) ? '' : zeile.trim()].filter(Boolean).join(', ') || 'Ansprechpartner';
+
+/**
+ * Einträge für den Änderungsindex zu den Ansprechpartnern eines Abschnitts –
+ * mit Abschnitt, Zeile und den heutigen Personen: „Bauvorlageberechtigte
+ * (BVB), KIB: Vorname Nachname (Firma) eingetragen“, „…: Angaben aktualisiert
+ * – Vorname Nachname (Firma)“, „…: entfallen“. Wer vorher dort stand und ob
+ * nur Kontaktdaten anders sind, weiß der Stand nicht (er hält Bezeichnung und
+ * Prüfsumme) – die Einträge behaupten es auch nicht. Im Abschnitt
+ * Planlaufmanagement ist die Bezeichnung der Name der Person; dort nennt ihn
+ * auch „… entfallen“.
+ *
+ * Verglichen wird je Bezeichnung, nicht je Zeile: Dieselben Personen stehen in
+ * einer Zeile („LST / OLA“); übernimmt eine davon ein weiteres Gewerk oder gibt
+ * sie eines ab, teilen sich die Zeilen neu auf, und der Stand führt sie unter
+ * einer anderen Funktion. Genannt wird dann nur das Gewerk, an dem sich etwas
+ * ändert – ob die Personen der früheren Zeile noch dieselben sind, sagt ihre
+ * Prüfsumme (`gleich`).
+ */
+function ansprechpartnerAenderungen(
+  data: AppData,
+  project: Project,
+  ph: Pflichtenheft,
+  a: PflichtenheftAbschnitt,
+  alt: Record<string, PflichtenheftStandEintrag>,
+  neu: Record<string, PflichtenheftStandEintrag>,
+): Aenderung[] {
+  const praefix = `ap:${a.schluessel}|`;
+  const vorher = Object.entries(alt)
+    .filter(([k]) => k.startsWith(praefix))
+    .map(([k, e]) => ({ funktion: k.slice(praefix.length), titel: e.titel, wert: e.wert, teile: teileDerZeile(e.titel) }));
+  const jetzt = Object.entries(neu).filter(([k]) => k.startsWith(praefix));
+  if (vorher.length === jetzt.length && jetzt.every(([k, e]) => alt[k]?.wert === e.wert)) return [];
+
+  const stelle = neu[`ab:${a.schluessel}`].stelle;
+  const eintraege: Aenderung[] = [];
+  const melden = (zeile: string[], personen: string, wie: 'eingetragen' | 'aktualisiert' | 'entfallen') => {
+    if (zeile.length === 0) return;
+    const wo = ansprechpartnerOrt(a.titel, zeile.join(' / '));
+    eintraege.push({
+      stelle,
+      text:
+        wie === 'entfallen'
+          ? `${wo}: entfallen`
+          : wie === 'eingetragen'
+            ? `${wo}: ${personen || 'Person ohne Namen'} eingetragen`
+            : `${wo}: Angaben aktualisiert${personen ? ` – ${personen}` : ''}`,
+    });
+  };
+  const namen = (kontakte: Contact[]) => kontakte.map((c) => personMitFirma(personName(c), c)).filter(Boolean).join(', ');
+
+  if (a.art === 'plm') {
+    // Je Person ein Eintrag; die Firma „Planlaufmanagement“ steht auch im Kapitel nicht (`plmBlock`)
+    const personen = plmKontakte(data, project, a);
+    for (const c of personen) {
+      const frueher = vorher.find((v) => v.funktion === c.id);
+      if (frueher?.wert === pruefsumme(kontaktInhalt(c))) continue;
+      const name = namen([norm(c.firma) === norm(EIGENE_ROLLE) ? { ...c, firma: '' } : c]);
+      melden([''], name, frueher ? 'aktualisiert' : 'eingetragen');
+    }
+    for (const v of vorher) {
+      if (!personen.some((c) => c.id === v.funktion)) eintraege.push({ stelle, text: `${ansprechpartnerOrt(a.titel)}: ${v.titel.trim() || 'Person ohne Namen'} entfallen` });
+    }
+  } else {
+    const aufstellung = ansprechpartnerZeilen(data, project, a, ph);
+    const unbesetzt = aufstellung.unbesetzt.flatMap(teileDerZeile);
+    const zeilen = aufstellung.zeilen.map((z) => ({
+      ...z,
+      teile: teileDerZeile(z.label),
+      personen: namen(z.kontakte),
+      gleich: (v: (typeof vorher)[number]) => v.wert === pruefsumme(`${v.titel}\n${z.kontakte.map(kontaktInhalt).join('\n')}`),
+      // Die Zeile, die im Stand unter derselben Funktion steht
+      frueher: vorher.find((v) => v.funktion === z.funktionen[0]),
+    }));
+    const gedruckt = new Set(zeilen.flatMap((z) => z.teile));
+    const bekannt = new Set(vorher.flatMap((v) => v.teile));
+    // Eine Bezeichnung, die fehlt, ohne unbesetzt zu sein, während ihre Zeile eine neue trägt: umbenannt
+    const umbenannt = (v: (typeof vorher)[number] | undefined, z: (typeof zeilen)[number] | undefined) =>
+      v && z?.teile.some((t) => !bekannt.has(t)) ? v.teile.filter((t) => !gedruckt.has(t) && !unbesetzt.includes(t)) : [];
+
+    for (const z of zeilen) {
+      const geaendert = z.teile.filter((t) => !vorher.some((v) => v.teile.includes(t) && z.gleich(v)));
+      const eingetragen = umbenannt(z.frueher, z).length > 0 ? [] : geaendert.filter((t) => !bekannt.has(t));
+      melden(eingetragen, z.personen, 'eingetragen');
+      melden(geaendert.filter((t) => !eingetragen.includes(t)), z.personen, 'aktualisiert');
+    }
+    for (const v of vorher) {
+      const dieselbe = zeilen.find((z) => z.frueher === v);
+      const weiter = umbenannt(v, dieselbe);
+      const entfallen: string[] = [];
+      v.teile.forEach((t, i) => {
+        if (gedruckt.has(t) || weiter.includes(t)) return;
+        // Besetzt, nur unter anderer Bezeichnung gedruckt? Eine eigene Bezeichnung der Zeile, ein umbenanntes Gewerk
+        // oder eine andere erste Funktion des Abschnitts (deren Zeilen nennen nur das Gewerk)
+        const heute = unbesetzt.includes(t)
+          ? undefined
+          : zeilen.find((z) => {
+              const vorgaben = teileDerZeile(z.vorgabe);
+              return vorgaben.includes(t) || (z.funktionen.includes(v.funktion) && (i === 0 || !vorgaben.includes(v.teile[0])));
+            });
+        if (!heute) entfallen.push(t);
+        else if (heute !== dieselbe && !heute.gleich(v)) melden([t], heute.personen, 'aktualisiert');
+      });
+      melden(entfallen, '', 'entfallen');
+    }
+  }
+  // Etwas ist anders, ohne dass eine Bezeichnung es zeigt (zwei gleich benannte Zeilen) – verschwiegen wird es nicht
+  return eintraege.length > 0 ? eintraege : [{ stelle, text: `${ansprechpartnerOrt(a.titel)}: Angaben aktualisiert` }];
+}
+
 /**
  * Was sich seit der letzten Ausgabe geändert hat – die Einträge, die die
  * nächste Ausgabe vorschlägt; leer ohne früheren Stand. Stände aus früheren
@@ -1124,7 +1289,7 @@ export function pflichtenheftStand(
  * gespeicherte Wert einem so gerechneten (`FruehereRechnung`), ist die Stelle
  * unverändert (die nächste Ausgabe speichert den Stand neu).
  */
-export function offeneAenderungen(data: AppData, project: Project, ph: Pflichtenheft): { stelle: string; text: string }[] {
+export function offeneAenderungen(data: AppData, project: Project, ph: Pflichtenheft): Aenderung[] {
   const alt = ph.stand;
   if (!alt) return [];
   const neu = pflichtenheftStand(data, project, ph);
@@ -1146,7 +1311,10 @@ export function offeneAenderungen(data: AppData, project: Project, ph: Pflichten
       break;
     }
   }
-  return aenderungenErmitteln(alt, neu);
+  const ansprechpartner = ph.abschnitte
+    .filter((a) => a.art === 'ansprechpartner' || a.art === 'plm')
+    .map((a) => [a.schluessel, ansprechpartnerAenderungen(data, project, ph, a, alt, neu)] as const);
+  return aenderungenErmitteln(alt, neu, Object.fromEntries(ansprechpartner));
 }
 
 /**
@@ -1202,14 +1370,17 @@ function verschobene(
 /**
  * Änderungen zwischen dem Stand der letzten Ausgabe und dem aktuellen, als
  * Einträge für den Änderungsindex – in der Reihenfolge des Dokuments, danach
- * Entfallenes. Ein Kapitel, ein Workflow der Anlage oder eine Kategorie der
- * Plancodierung an anderer Stelle gilt als Änderung („… verschoben“,
- * `verschobene`).
+ * Entfallenes. Was sich an den Ansprechpartnern eines Abschnitts geändert hat
+ * (`ansprechpartner`, je Schlüssel des Abschnitts), folgt auf ihn; mit einem
+ * entfallenen Abschnitt entfallen seine Zeilen. Ein Kapitel, ein Workflow der
+ * Anlage oder eine Kategorie der Plancodierung an anderer Stelle gilt als
+ * Änderung („… verschoben“, `verschobene`).
  */
 export function aenderungenErmitteln(
   alt: Record<string, PflichtenheftStandEintrag>,
   neu: Record<string, PflichtenheftStandEintrag>,
-): { stelle: string; text: string }[] {
+  ansprechpartner: Record<string, Aenderung[]>,
+): Aenderung[] {
   const art = (k: string) => k.split(':')[0];
   const text = (
     k: string,
@@ -1226,8 +1397,6 @@ export function aenderungenErmitteln(
         if (wie === 'entfallen') return `Kapitel „${titel}“ entfallen`;
         if (wie === 'verschoben') return `Kapitel „${titel}“ verschoben`;
         return vorher && vorher.titel !== e.titel ? `„${vorher.titel}“ umbenannt in „${titel}“` : `${titel}: Text geändert`;
-      case 'ap':
-        return wie === 'ergaenzt' ? `${titel} eingetragen` : wie === 'entfallen' ? `${titel} entfallen` : `${titel} aktualisiert`;
       case 'wf':
         return wie === 'ergaenzt'
           ? `Planlauf „${titel}“ aufgenommen`
@@ -1249,18 +1418,28 @@ export function aenderungenErmitteln(
     }
   };
   const verschoben = new Set(['ab:', 'wf:', 'pc:'].flatMap((praefix) => verschobene(alt, neu, praefix)));
-  const ergebnis: { stelle: string; text: string }[] = [];
+  const ergebnis: Aenderung[] = [];
   for (const [k, e] of Object.entries(neu)) {
+    if (art(k) === 'ap') continue;
     const a = alt[k];
-    if (!a) {
-      ergebnis.push({ stelle: e.stelle, text: text(k, e, 'ergaenzt') });
-      continue;
+    if (!a) ergebnis.push({ stelle: e.stelle, text: text(k, e, 'ergaenzt') });
+    else {
+      if (verschoben.has(k)) ergebnis.push({ stelle: e.stelle, text: text(k, e, 'verschoben') });
+      if (a.wert !== e.wert) {
+        const nurText = ['deckblatt', 'wfhinweis', 'pchinweis'].includes(k) || (art(k) === 'ab' && a.titel === e.titel);
+        ergebnis.push({ stelle: e.stelle, text: text(k, e, 'geaendert', a), ...(nurText ? { textGeaendert: true } : {}) });
+      }
     }
-    if (verschoben.has(k)) ergebnis.push({ stelle: e.stelle, text: text(k, e, 'verschoben') });
-    if (a.wert !== e.wert) ergebnis.push({ stelle: e.stelle, text: text(k, e, 'geaendert', a) });
+    if (art(k) === 'ab') ergebnis.push(...(ansprechpartner[k.slice(3)] ?? []));
   }
   for (const [k, a] of Object.entries(alt)) {
-    if (!(k in neu)) ergebnis.push({ stelle: a.stelle, text: text(k, a, 'entfallen') });
+    if (k in neu) continue;
+    if (art(k) !== 'ap') {
+      ergebnis.push({ stelle: a.stelle, text: text(k, a, 'entfallen') });
+      continue;
+    }
+    const abschnitt = `ab:${k.slice(3).split('|', 1)[0]}`;
+    if (!(abschnitt in neu)) ergebnis.push({ stelle: a.stelle, text: `${ansprechpartnerOrt(alt[abschnitt]?.titel ?? '', a.titel)}: entfallen` });
   }
   return ergebnis;
 }
@@ -1307,9 +1486,9 @@ function unterschriftHtml(u: Unterschrift, art: UnterschriftArt): string {
 </div>`;
 }
 
-/** Kopf der Anlagenseiten. */
-function anlagenKopf(nummer: string, titel: string, zeilen: [string, string]): string {
-  return `<div class="ph-anlagenkopf">
+/** Kopf der Anlagenseiten; `sprungziel` nur auf der ersten Seite einer Anlage. */
+function anlagenKopf(nummer: string, titel: string, zeilen: [string, string], sprungziel = true): string {
+  return `<div class="ph-anlagenkopf"${sprungziel ? ` id="anl-${nummer}"` : ''}>
   <div class="ph-anlage-nr">Anlage ${html(nummer)} zum Pflichtenheft Planlauf</div>
   <div class="ph-anlage-projekt"><strong>${html(zeilen[0])}</strong>${zeilen[1] ? `<br>${html(zeilen[1])}` : ''}</div>
   <h2 class="ph-anlage-titel">${html(titel)}</h2>
@@ -1319,13 +1498,17 @@ function anlagenKopf(nummer: string, titel: string, zeilen: [string, string]): s
 /** Logo oben rechts auf jeder Seite (dasselbe wie im Kopf der Protokolle der Projektsteuerung), Datei unter `public/`. */
 export const PFLICHTENHEFT_LOGO = DRUCK_LOGO;
 
-/** Vorgeschlagener Dateiname der PDF: „Pflichtenheft_<Projektname>“, Leerraum als „_“. */
-export function pflichtenheftDateiname(project: Project, vorabzug = false): string {
+/**
+ * Vorgeschlagener Dateiname der PDF: „Pflichtenheft_<Projektname>_Ausgabe_2“
+ * mit der Nummer der gedruckten Ausgabe (die jüngste von `ph`), beim Vorabzug
+ * „…_Vorabzug“ ohne Nummer; Leerraum als „_“.
+ */
+export function pflichtenheftDateiname(project: Project, ph: Pflichtenheft, vorabzug = false): string {
   const name = project.name
     .replace(/[\\/:*?"<>|]+/g, '-')
     .trim()
     .replace(/\s+/g, '_');
-  return `Pflichtenheft${name ? `_${name}` : ''}${vorabzug ? '_Vorabzug' : ''}`;
+  return `Pflichtenheft${name ? `_${name}` : ''}${vorabzug ? '_Vorabzug' : ph.ausgaben.length > 0 ? `_Ausgabe_${ph.ausgaben.length}` : ''}`;
 }
 
 /*
@@ -1366,8 +1549,9 @@ export const PFLICHTENHEFT_STIL = `
   .ph-toc { width: 100%; border-collapse: collapse; }
   .ph-toc td { border: 0; padding: 1mm 0; }
   .ph-toc td.nr { width: 14mm; }
-  .ph-toc tr.ebene2 td { font-size: 10pt; }
+  .ph-toc tr.ebene2 td, .ph-toc tr.ebene3 td { font-size: 10pt; }
   .ph-toc tr.ebene2 td.nr { padding-left: 0; }
+  .ph-toc a, .ph-anlagen a { color: inherit; text-decoration: none; }
   h2.ph-k1 { font-size: 12.5pt; margin: 8mm 0 3mm; }
   h3.ph-k2 { font-size: 11pt; margin: 6mm 0 2mm; break-after: avoid; }
   .ph-k-nr { display: inline-block; min-width: 14mm; }
@@ -1381,6 +1565,8 @@ export const PFLICHTENHEFT_STIL = `
   .ph-anlagen div { margin: 0 0 1.5mm; }
   h2.ph-k1, h3.ph-k2 { break-after: avoid; }
   table.ph-tab tr { break-inside: avoid; }
+  /* Der Kopf wiederholt sich auf jeder Seite (thead) und steht nie allein am Seitenende */
+  table.ph-tab tr:has(> th) { break-after: avoid; }
   .ph-anlagen .ebene3 { padding-left: 10mm; }
   .ph-anlagenkopf { margin: 0 0 4mm; }
   .ph-anlage-nr { text-align: right; font-size: 9pt; color: #6e6e73; }
@@ -1467,9 +1653,23 @@ export function pflichtenheftHtml(
     .join('')}
 </section>`);
 
-  // Inhaltsverzeichnis
-  teile.push(`<section class="ph-umbruch"><h2>Inhaltsverzeichnis</h2><table class="ph-toc">${ph.abschnitte
-    .map((a) => `<tr class="ebene${a.ebene}"><td class="nr">${nummern.get(a.id)}</td><td>${html(a.titel)}</td></tr>`)
+  // Anlagen, wie sie Inhalts- und Anlagenverzeichnis nennen – die Planläufe zusammen und darunter je Workflow
+  const anlagen = [
+    { nr: `${anlage}.1`, titel: 'Planläufe und Ablaufdiagramme', ebene: 2, ziel: workflows.length > 0 ? `${anlage}.1.1` : '' },
+    ...workflows.map(({ w }, i) => ({ nr: `${anlage}.1.${i + 1}`, titel: w.titel, ebene: 3, ziel: `${anlage}.1.${i + 1}` })),
+    { nr: `${anlage}.2`, titel: 'Plancodierung', ebene: 2, ziel: `${anlage}.2` },
+    { nr: `${anlage}.3`, titel: 'Änderungsindex', ebene: 2, ziel: `${anlage}.3` },
+  ];
+  // Verzeichnisse als Verknüpfungen: Chrome und Edge machen daraus Sprungmarken in der PDF. Seitenzahlen
+  // gibt es nicht – `target-counter` drucken sie nicht, und errechnen ließen sie sich nur ungenau
+  const sprung = (ziel: string, inhalt: string) => (ziel ? `<a href="#${ziel}">${inhalt}</a>` : inhalt);
+
+  // Inhaltsverzeichnis: Kapitel, darunter die Anlagen
+  teile.push(`<section class="ph-umbruch"><h2>Inhaltsverzeichnis</h2><table class="ph-toc">${[
+    ...ph.abschnitte.map((a) => ({ nr: nummern.get(a.id)!, titel: a.titel, ebene: a.ebene, ziel: `kap-${nummern.get(a.id)}` })),
+    ...anlagen.map((a) => ({ ...a, ziel: a.ziel && `anl-${a.ziel}` })),
+  ]
+    .map((x) => `<tr class="ebene${x.ebene}"><td class="nr">${x.nr}</td><td>${sprung(x.ziel, html(x.titel))}</td></tr>`)
     .join('')}</table></section>`);
 
   // Kapitel
@@ -1477,21 +1677,21 @@ export function pflichtenheftHtml(
     const nr = nummern.get(a.id)!;
     const kopf =
       a.ebene === 1
-        ? `<h2 class="ph-k1"><span class="ph-k-nr">${nr}</span>${html(a.titel)}</h2>`
-        : `<h3 class="ph-k2"><span class="ph-k-nr">${nr}</span>${html(a.titel)}</h3>`;
+        ? `<h2 class="ph-k1" id="kap-${nr}"><span class="ph-k-nr">${nr}</span>${html(a.titel)}</h2>`
+        : `<h3 class="ph-k2" id="kap-${nr}"><span class="ph-k-nr">${nr}</span>${html(a.titel)}</h3>`;
     let inhalt = a.text.trim() ? textHtml(textEinsetzen(a.text, werte)) : '';
     if (a.art === 'ansprechpartner') {
       const { zeilen, mitKopf } = ansprechpartnerZeilen(data, project, a, ph);
       if (zeilen.length === 0) inhalt += '<p class="grau">Noch nicht benannt.</p>';
       else {
-        inhalt += `<table class="ph-tab">${mitKopf ? '<tr><th>Gewerk</th><th>Zuständig</th></tr>' : ''}${zeilen
+        inhalt += `<table class="ph-tab">${mitKopf ? '<thead><tr><th>Gewerk</th><th>Zuständig</th></tr></thead>' : ''}<tbody>${zeilen
           .map(
             (z) =>
               `<tr><td class="label">${html(z.label)}</td><td>${z.kontakte
                 .map((c) => `<div class="ph-person">${kontaktZelle(c)}</div>`)
                 .join('')}</td></tr>`,
           )
-          .join('')}</table>`;
+          .join('')}</tbody></table>`;
       }
     } else if (a.art === 'plm') {
       const personen = plmKontakte(data, project, a);
@@ -1499,12 +1699,12 @@ export function pflichtenheftHtml(
         inhalt += `<div class="ph-plm-reihe">${personen.slice(i, i + 2).map(plmBlock).join('')}</div>`;
       }
     } else if (a.art === 'anlagen') {
-      inhalt += `<div class="ph-anlagen">
-  <div><span class="ph-k-nr">${anlage}.1</span>Planläufe und Ablaufdiagramme</div>
-  ${workflows.map(({ w }, i) => `<div class="ebene3"><span class="ph-k-nr">${anlage}.1.${i + 1}</span>${html(w.titel)}</div>`).join('')}
-  <div><span class="ph-k-nr">${anlage}.2</span>Plancodierung</div>
-  <div><span class="ph-k-nr">${anlage}.3</span>Änderungsindex</div>
-</div>`;
+      inhalt += `<div class="ph-anlagen">${anlagen
+        .map(
+          (x) =>
+            `<div${x.ebene === 3 ? ' class="ebene3"' : ''}>${sprung(x.ziel && `anl-${x.ziel}`, `<span class="ph-k-nr">${x.nr}</span>${html(x.titel)}`)}</div>`,
+        )
+        .join('')}</div>`;
     }
     return kopf + inhalt;
   });
@@ -1542,7 +1742,7 @@ export function pflichtenheftHtml(
   ${hinweis}
 </section>`);
     teile.push(`<section class="ph-umbruch ph-quer ph-schritte">
-  ${anlagenKopf(`${anlage}.1.${i + 1}`, `${w.titel} – Schritte und Fristen`, kopf)}
+  ${anlagenKopf(`${anlage}.1.${i + 1}`, `${w.titel} – Schritte und Fristen`, kopf, false)}
   ${schrittTabelle(t, { vorlagen: data.emailVorlagen }, null)}
 </section>`);
   });
@@ -1565,12 +1765,12 @@ export function pflichtenheftHtml(
   ${
     aenderungen.length === 0
       ? '<p class="grau">Noch keine Änderungen.</p>'
-      : `<table class="ph-tab ph-index"><tr><th>Ausgabe</th><th>Kapitel / Anlage</th><th>Änderung</th><th>Datum</th></tr>${aenderungen
+      : `<table class="ph-tab ph-index"><thead><tr><th>Ausgabe</th><th>Kapitel / Anlage</th><th>Änderung</th><th>Datum</th></tr></thead><tbody>${aenderungen
           .map(
             (x) =>
               `<tr><td class="ausgabe num">${x.nr}</td><td class="stelle">${html(x.stelle)}</td><td>${html(x.text)}</td><td class="datum num">${html(formatDate(x.datum))}</td></tr>`,
           )
-          .join('')}</table>`
+          .join('')}</tbody></table>`
   }
 </section>`);
 

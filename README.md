@@ -2494,10 +2494,12 @@ sich trotzdem.“). Sie nennt zuerst Verweise auf Kapitel, die es nicht mehr gib
 ein Kapitel, das es nicht mehr gibt – gedruckt steht „?“ statt der Nummer.“) und **Platzhalter,
 die gedruckt stehen bleiben**: unbekannte im Text, möglichst mit dem gemeinten Baustein („Kapitel 1
 „Einleitung“: Unbekannter Platzhalter „{{projekt.name}}“ – gedruckt steht er so im Text. Gemeint
-ist wohl der Baustein „Projektname“.“ – auch „{{Projektname}}“, denn die Schreibweise zählt), und
+ist wohl der Baustein „Projektname“.“ – auch „{{Projektname}}“, denn die Schreibweise zählt, und
+„{{projekt}}“ aus den E-Mail-Vorlagen), und
 alle an Stellen, an denen der Druck nichts einsetzt: in den Titeln der Kapitel und der Workflows
-der Anlage und im Hinweis der Plancodierung („… wird hier nicht eingesetzt – gedruckt steht er
-so.“). Dann folgen **unfertige Kapitel** („Kapitel 11 „Neues Kapitel“: noch ohne Titel und Text.“ –
+der Anlage, in den Unterschriften des Deckblatts, in den Bezeichnungen der Gewerke und der Zeilen
+der Ansprechpartner (soweit sie gedruckt werden), in Name, Beispiel und Einträgen der Kategorien
+der Plancodierung und in ihrem Hinweis („… wird hier nicht eingesetzt – gedruckt steht er so.“). Dann folgen **unfertige Kapitel** („Kapitel 11 „Neues Kapitel“: noch ohne Titel und Text.“ –
 ohne Titel ist auch eines, das noch „Neues Kapitel“ heißt; ein Kapitel mit Unterkapiteln braucht
 keinen Text), Projekt- und
 Stammdaten, die ein Text verwendet, die aber leer sind
@@ -2514,8 +2516,9 @@ Angabe nachträgt: **Zu den Stammdaten** bzw. **Zu den Projektdaten** (Einstellu
 Fokus in der Karte), **Zu den Funktionen** (Reiter *Funktion*), **Zu „Angemeldet als“** (fehlen der
 eigenen Person Telefon und E-Mail, öffnet es den Dialog *Angemeldet als*; verschwindet die Zeile
 danach, bleibt der Tastaturfokus in der Liste), **Zum Kapitel** (öffnet den
-Abschnitt), **Zum Deckblatt**, **Zu den Planläufen**, **Zur Plancodierung** (wählt die Kategorie
-„Projekt“ bzw. führt zum Hinweis unter dem Schema). Bei einer besetzten Funktion ohne Abschnitt
+Abschnitt), **Zu den Gewerken** (Feld unter „Bezeichnung der Gewerke“), **Zum Deckblatt**, **Zu
+den Planläufen**, **Zur Plancodierung** (wählt die betroffene
+Kategorie bzw. führt zum Hinweis unter dem Schema). Bei einer besetzten Funktion ohne Abschnitt
 nimmt **Einem Abschnitt hinzufügen …** sie gleich in einen Abschnitt *Ansprechpartner* auf oder legt einen neuen an („Neuer Abschnitt „…““);
 im Dialog der Ausgabe springt die Zeile dorthin (**Zur Stelle**). Mehr als sieben Zeilen kürzt die
 Liste auf sechs („Alle … Punkte zeigen“).
@@ -2549,6 +2552,8 @@ Liste auf sechs („Alle … Punkte zeigen“).
   verwiesen wird, nennt die Rückfrage die Stellen („Darauf verweisen noch: … Dort stünde danach
   „Kapitel ?“ – bitte die Verweise anpassen.“). Sie sagt auch, was verloren geht: bei einem eigenen
   Kapitel „Der Text des Abschnitts geht dabei verloren und lässt sich nicht zurückholen.“, bei einem
+  eigenen Abschnitt *Ansprechpartner* (auch) die Auswahl der Funktionen („Die Auswahl der Funktionen
+  geht dabei verloren und lässt sich nicht zurückholen.“), bei einem
   der Vorlage, das von ihr abweicht (Titel, Text, Gliederung, Funktionen, Personen, benannte
   Zeilen), dass nur der Inhalt der Vorlage zurückkommt. Danach geht der Tastaturfokus an den
   nächsten Abschnitt. **Aus der Vorlage einfügen …** (im Kopf der Karte,
@@ -2619,9 +2624,17 @@ Liste auf sechs („Alle … Punkte zeigen“).
   nach dem Umstieg schlägt die nächste Ausgabe deshalb jeden Workflow einmal als geändert vor. Der
   Dialog der Ausgabe zeigt oben die Liste *Vor der Ausgabe prüfen*; eine Zeile schließt ihn und
   springt an die Stelle. KaPlan schlägt im
-  Dialog „Änderungen vermerken“ die Einträge vor, etwa
-  „Kap. 5.4 · Prüfstatiker OLA eingetragen“, „Anl. 11.1.2 · Planlauf „…“ geändert“ (änderbar,
-  abwählbar). **Vermerken und ausgeben** hält die Ausgabe fest und druckt; abgewählte Änderungen
+  Dialog „Änderungen vermerken“ die Einträge vor, etwa „Anl. 11.1.2 · Planlauf „…“ geändert“
+  (änderbar, abwählbar; das Feld wächst mit dem Satz). Einträge zu **Ansprechpartnern** nennen
+  Abschnitt, Gewerk bzw. Funktion und die Personen, die heute dort stehen, mit Firma: „Kap. 5.3 ·
+  Bauvorlageberechtigte (BVB), Verkehrsanlagen: Ida Falk (Ingenieurbüro Falk) eingetragen“, „…:
+  Angaben aktualisiert – …“ (andere Person oder andere Kontaktdaten) und „…: entfallen“. Wer vorher
+  dort stand, nennen sie nicht – eine Ausgabe hält die Bezeichnungen der Zeilen und Prüfsummen fest;
+  nur im Abschnitt *Planlaufmanagement* ist die Bezeichnung der Name selbst („…: Lena Roth entfallen“).
+  Gibt eine Person eines ihrer Gewerke ab, die sich eine Zeile teilen, oder übernimmt sie eines dazu,
+  steht nur dieses Gewerk im Vorschlag (`ansprechpartnerAenderungen`). Unter einem Eintrag, der nur
+  „Text geändert“ sagt, bittet der Dialog: „Bitte kurz nennen, was sich geändert hat – der Empfänger
+  sieht nur diesen Satz.“ **Vermerken und ausgeben** hält die Ausgabe fest und druckt; abgewählte Änderungen
   gelten damit als ausgegeben und werden nicht wieder vorgeschlagen. Nach der ersten braucht eine
   neue Ausgabe **mindestens einen Eintrag** im Änderungsindex: Sind alle abgewählt, ist der
   Hauptknopf gesperrt, und darunter steht „Wählen Sie für eine neue Ausgabe mindestens eine
@@ -2646,17 +2659,22 @@ Liste auf sechs („Alle … Punkte zeigen“).
   bleiben am Projekt. Danach steht wieder „Noch kein Pflichtenheft“ mit **Pflichtenheft
   erstellen**.
 
-Die **Druckfassung** hat eine eigene, helle Gestaltung: Deckblatt, Inhaltsverzeichnis und die
+Die **Druckfassung** hat eine eigene, helle Gestaltung: Deckblatt, Inhaltsverzeichnis (Kapitel und
+Anlagen, je Workflow der Titel) und die
 Kapitel im Hochformat mit „Seite x von y“ (in der Schrift des Dokuments), die Ablaufdiagramme
 auf A3 quer, die Tabellen der Schritte und die Plancodierung auf A4 quer, zuletzt der
 Änderungsindex mit den Spalten *Ausgabe*, *Kapitel / Anlage*, *Änderung* und *Datum* (die Einträge
 aller Ausgaben nach der ersten, jüngste Ausgabe zuerst, innerhalb einer Ausgabe in der Reihenfolge
-des Dokuments). Ab der ersten Ausgabe nennen das Deckblatt und der Fuß jeder Seite (links, außer
+des Dokuments). In Inhalts- und Anlagenverzeichnis führt ein Klick auf eine Zeile zum Kapitel bzw.
+zur Anlage – in der PDF wie in der Vorschau; Seitenzahlen nennen sie nicht. Läuft eine Tabelle der
+Ansprechpartner oder der Änderungsindex über mehrere Seiten, wiederholt sich der Tabellenkopf; allein
+am Seitenende steht er nie. Ab der ersten Ausgabe nennen das Deckblatt und der Fuß jeder Seite (links, außer
 auf dem Deckblatt) die Ausgabe – „Ausgabe 2 vom 30.11.2026“ (`ausgabeText`); ein Vorabzug trägt
 stattdessen seinen Vermerk. Oben rechts steht auf jeder Seite, auch auf dem Deckblatt, das
 Logo von Mailänder Consult (dasselbe wie im Kopf der Protokolle der Projektsteuerung). Als
-Dateinamen schlägt der Druckdialog „Pflichtenheft_<Projektname>“ vor (Leerzeichen als „_“, ein
-Vorabzug mit „_Vorabzug“ am Ende). Der Kopf der Anlagen nennt das Projekt, bei Fahrweg darunter den Streckenabschnitt; die
+Dateinamen schlägt der Druckdialog „Pflichtenheft_<Projektname>_Ausgabe_<Nummer>“ vor (Leerzeichen
+als „_“; die Nummer der gedruckten Ausgabe, auch wenn sie unverändert noch einmal gedruckt wird), beim
+Vorabzug „Pflichtenheft_<Projektname>_Vorabzug“. Der Kopf der Anlagen nennt das Projekt, bei Fahrweg darunter den Streckenabschnitt; die
 Station steht bei Personenbahnhöfen in der Regel schon im Projektnamen (auch im Titel der
 Plancodierung: „Plancodierungsschema für das Projekt …“). Den Wechsel zwischen Hoch- und Querformat setzen benannte Druckseiten
 (CSS `page`) – Microsoft Edge und Google Chrome drucken so; kann ein Browser es nicht
@@ -2734,8 +2752,9 @@ Im Editor erscheinen Platzhalter als farbige **Bausteine** mit verständlicher B
 gespeichert wird weiterhin der Text mit `{{schluessel}}`. Farbige Knöpfe unter
 „Platzhalter einfügen“ – je Gruppe eine Farbe: Empfänger blau, Projekt und Plan grün, Termine orange, Versand
 lila, Sonstiges grau – fügen einen Baustein an der Schreibmarke des zuletzt bearbeiteten Felds
-(Betreff oder Text) ein; der Tooltip nennt Beschreibung und Beispielwert. Ein Baustein lässt sich
-nur als Ganzes löschen (Rücktaste/Entf), Eingefügtes kommt als reiner Text an (darin enthaltene
+(Betreff oder Text) ein; der Tooltip nennt Beschreibung und Beispielwert. Ein Klick auf einen
+Baustein setzt die Schreibmarke daneben – vor ihn oder hinter ihn, je nach angeklickter Hälfte. Ein
+Baustein lässt sich nur als Ganzes löschen (Rücktaste/Entf), Eingefügtes kommt als reiner Text an (darin enthaltene
 `{{…}}` werden zu Bausteinen), unbekannte Platzhalter erscheinen grau als „unbekannt: …“. Die
 Bausteine „Auslöser: Schritt“, „Auslöser: Antwort“, „Auslöser: Person“ und „Auslöser: Datum“ nennen
 die Entscheidung, über die der Planlauf an den Schritt kam – die nächste erledigte Entscheidung

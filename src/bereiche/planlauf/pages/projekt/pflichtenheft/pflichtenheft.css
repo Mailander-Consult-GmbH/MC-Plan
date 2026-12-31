@@ -91,9 +91,12 @@
   .phe-ausgabe { border-top: 1px solid var(--separator); padding-top: 12px; }
   .phe-ausgabe-kopf { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
   .phe-aenderungen { display: flex; flex-direction: column; gap: 8px; }
+  /* Ein Satz des Änderungsindex steht ganz da: Das Feld ist so hoch wie sein Text */
+  .phe-aenderungen .textarea { display: block; min-height: 0; resize: none; field-sizing: content; }
   .phe-aenderung { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
   .phe-aenderung-wahl { display: grid; grid-template-columns: auto 110px minmax(0, 1fr); gap: 10px; align-items: center; }
   .phe-aenderung-wahl input[type='checkbox'] { width: 16px; height: 16px; accent-color: var(--accent); }
+  .phe-aenderung-hinweis { grid-column: 3; margin: -4px 0 0 12px; font-size: 12px; color: var(--text-secondary); }
 
   /* Assistent: Schritte als Pillenleiste */
   .phe-schritte { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
@@ -126,7 +129,7 @@
     .phe-aenderung { grid-template-columns: minmax(0, 1fr) auto; }
     .phe-aenderung > .phe-stelle { grid-column: 1 / -1; }
     .phe-aenderung-wahl { grid-template-columns: auto minmax(0, 1fr); }
-    .phe-aenderung-wahl > :nth-child(3) { grid-column: 1 / -1; }
+    .phe-aenderung-wahl > :nth-child(3), .phe-aenderung-hinweis { grid-column: 1 / -1; }
     .phe-assistent-ap-zeile { grid-template-columns: minmax(0, 1fr); gap: 2px; }
     .phe-schritt-text { display: none; }
     .phe-schritte li.aktiv .phe-schritt-text { display: inline; }
