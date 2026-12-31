@@ -14,11 +14,19 @@
  *     setData(neu.daten);              // genau dieses Objekt
  *   });
  *
- * Nicht `ersetzt()` melden: Das gilt nur für „Sicherung einspielen“ und
- * „Zurücksetzen“ und gleicht den Bestand als maßgeblich ab. Ein nachgeladener
- * Stand kann hier aber vor dem Register gerendert werden, das das andere
- * Fenster gleich danach geschrieben hat (eigenes `storage`-Ereignis); ein
- * Abgleich mit dem noch alten Register nähme dessen Änderungen zurück.
+ * Nicht `ersetzt()` melden: Das gleicht den Bestand als maßgeblich ab und gilt
+ * nur, wenn jemand einen Stand ausdrücklich wählt – „Sicherung einspielen“,
+ * „Zurücksetzen“ und im Planlaufmanagement „Gespeicherten Stand übernehmen …“.
+ * Ein nachgeladener Stand kann hier aber vor dem Register gerendert werden, das
+ * das andere Fenster gleich danach geschrieben hat (eigenes
+ * `storage`-Ereignis); ein Abgleich mit dem noch alten Register nähme dessen
+ * Änderungen zurück. Bei „Gespeicherten Stand übernehmen …“ ist dieses Ereignis
+ * längst da: Es wirkt wie ein Neuladen der Seite.
+ *
+ * Hält der Store des Planlaufmanagements einen Stand, der sich nicht speichern
+ * ließ (`ungespeichertHalten` in src/shared/speicher.ts), lädt er hier nicht
+ * nach: Beide Stände bleiben stehen (`speicherZustand` `ueberholt`), bis jemand
+ * den gespeicherten übernimmt.
  *
  * `storage`-Ereignisse kommen nur aus anderen Fenstern desselben Ursprungs;
  * das eigene Speichern löst keines aus, ebenso wenig ein Speichern mit

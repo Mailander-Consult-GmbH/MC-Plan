@@ -99,7 +99,7 @@
  * und hat die Spalte Werte bei Plänen oder Planpaketen, nennt die Vorschau
  * neben der Zeile der Überschriften, bei wie vielen sie nicht übernommen wird.
  */
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   DOCUMENT_KIND_LABEL,
   INDEX_LABEL,
@@ -158,11 +158,12 @@ import {
 } from '../../domain/importTabelle';
 import { codierungGeprueft, codierungSchluessel, codierungsGruppen } from '../../domain/plancodierung';
 import { formatDate, today } from '../../../../shared/dates';
+import { frischeLauflaenge, importPlatz, lauflaenge, platzText } from '../../store/speicherplatz';
 import { newId, useStore } from '../../store/store';
-import { useToast } from '../../../../shared/toast';
 import { Badge, Callout, Field, Modal, Select, alsKnopf } from '../../../../shared/ui';
 import { Icon } from '../../../../shared/icons';
 import { indexWorte } from '../../components/NeuerIndexDialog';
+import { useErfolgsmeldung } from '../../components/useErfolgsmeldung';
 import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
 import { BlattAuswahl, SpaltenZuordnen } from '../../components/SpaltenZuordnen';
 
@@ -215,7 +216,7 @@ const PFLICHT = ['nummer', 'titel'];
 
 export function PlaeneImport({ project, onClose }: { project: Project; onClose: () => void }) {
   const { data, addDocument, updateDocument, addRun, updateRun, neuerIndexStarten, updateProject } = useStore();
-  const toast = useToast();
+  const melden = useErfolgsmeldung();
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [fehler, setFehler] = useState('');
@@ -318,6 +319,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
    */
   const hatLauf = (docId: string) => data.runs.some((r) => r.documentId === docId && belegtEintrag(r));
 
+  /** Startet die Zeile einen Planlauf – neuer Eintrag mit eigenem Lauf, vorhandener ohne Lauf, neuer Index? */
+  const startetLauf = (z: Zeile): boolean =>
+    (z.abgleich.stand === 'neu' && laufArt(z) === 'eigen') || z.abgleich.laufStarten || z.abgleich.stand === 'index' || neustart(z);
+  /** Workflow des neuen Laufs; beim neuen Index ohne anderen Workflow keiner – dann die Schritte des bisherigen. */
+  const laufWorkflow = (z: Zeile): ProcessTemplate | undefined =>
+    z.abgleich.stand === 'index' ? indexWorkflow(z) : neustart(z) ? neustartWorkflow(z) : workflowVon(z);
+
   /**
    * Schritte ohne Person, wenn die Zeile einen Planlauf startet: ein neuer
    * Eintrag mit eigenem Lauf, ein vorhandener ohne Lauf, ein neuer Index.
@@ -327,11 +335,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
    * (schritteFuerNeuenLauf) – auch ihre Schritte folgen der Besetzung.
    */
   const ohnePerson = (z: Zeile) => {
-    const { stand, vorhanden, indexLauf, laufStarten } = z.abgleich;
-    const startet = (stand === 'neu' && laufArt(z) === 'eigen') || laufStarten || stand === 'index' || neustart(z);
-    if (!startet) return null;
-    /** Workflow des neuen Laufs; beim neuen Index ohne anderen Workflow keiner – dann die Schritte des bisherigen. */
-    const workflow = stand === 'index' ? indexWorkflow(z) : neustart(z) ? neustartWorkflow(z) : workflowVon(z);
+    const { stand, vorhanden, indexLauf } = z.abgleich;
+    if (!startetLauf(z)) return null;
+    const workflow = laufWorkflow(z);
     const funktionen =
       stand === 'index' && !workflow
         ? (indexLauf?.steps ?? []).map((s) => s.roleName)
@@ -854,7 +860,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             .slice(0, 3)
             .join(', ')}${luecken.length > 3 ? ' …' : ''}.`
         : '';
-    toast(`${teile.join(', ') || 'Nichts übernommen'}.${lueckenText}`);
+    melden(`${teile.join(', ') || 'Nichts übernommen'}.${lueckenText}`);
     onClose();
   };
 
@@ -884,6 +890,33 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     return o ? [o] : [];
   });
   const unbesetzteFunktionen = [...new Set(unbesetzt.flatMap((o) => o.funktionen))];
+  /**
+   * Passen die gewählten Zeilen voraussichtlich nicht in den Speicher des Browsers: wie viele Planläufe sie
+   * starten – samt denen der Verzeichnisse, die erst der Import anlegt – und für wie viele der Platz reicht.
+   */
+  const zuVoll = useMemo(() => {
+    const zeilen = vorschau.filter((z, i) => z.waehlbar && gewaehlt.has(i));
+    const neue = zeilen.filter((z) => z.abgleich.stand === 'neu');
+    const je = new Map<ProcessTemplate, number>();
+    const nachWorkflow = (w: ProcessTemplate) => {
+      if (!je.has(w)) je.set(w, frischeLauflaenge(w, kontakte, rollen));
+      return je.get(w)!;
+    };
+    const laeufe = zeilen.filter(startetLauf).map((z) => {
+      const workflow = laufWorkflow(z);
+      return workflow ? nachWorkflow(workflow) : z.abgleich.indexLauf ? lauflaenge(z.abgleich.indexLauf) : 0;
+    });
+    const inDerDatei = neue.filter((z) => z.doc.kind === 'verzeichnis');
+    const verzeichnisse = new Set(
+      neue
+        .filter((z) => laufArt(z) === 'mit' && !vorhandenesVerzeichnis(z.parentNummer))
+        .filter((z) => !inDerDatei.some((v) => heisst(v.doc, z.parentNummer)))
+        .map((z) => codierungSchluessel(z.parentNummer)),
+    );
+    if (standard) verzeichnisse.forEach(() => laeufe.push(nachWorkflow(standard)));
+    const platz = importPlatz({ eintraege: neue.length + verzeichnisse.size, laeufe });
+    return platz === null ? null : { platz, laeufe: laeufe.length };
+  }, [vorschau, gewaehlt, ohneNeustart, standardId, data]);
   const waehlbarSichtbar = sichtbar.filter(({ z }) => z.waehlbar).map(({ i }) => i);
   const alleSichtbarenGewaehlt = waehlbarSichtbar.length > 0 && waehlbarSichtbar.every((i) => gewaehlt.has(i));
   /** Das Kopfkästchen wirkt auf die angezeigten Zeilen – mit dem Umschalter sind das nicht alle übernehmbaren. */
@@ -1204,6 +1237,15 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                 {nichtVorgewaehlt > 0
                   ? ` ${nichtVorgewaehlt === 1 ? 'Eine Zeile ist nicht vorgewählt.' : `${nichtVorgewaehlt} Zeilen sind nicht vorgewählt.`}`
                   : null}
+              </Callout>
+            ) : null}
+            {zuVoll ? (
+              <Callout ton="warn" icon="!">
+                Die gewählten Einträge passen voraussichtlich nicht in den Speicher des Browsers – geschätzt ist{' '}
+                {platzText(zuVoll.platz)}
+                {zuVoll.laeufe > 0 ? `, neu wären ${zuVoll.laeufe}` : ''}. Übernehmen Sie weniger Zeilen, oder schaffen Sie
+                vorher Platz: Sicherung herunterladen und aufbewahren, dann abgeschlossene Projekte löschen. Sonst steht das
+                Ergebnis nur in diesem Fenster.
               </Callout>
             ) : null}
             {/* Die Besetzung betrifft meist alle Zeilen gleich: einmal hier statt als Warnung an jeder Zeile */}

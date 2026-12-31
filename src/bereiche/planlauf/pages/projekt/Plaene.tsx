@@ -94,6 +94,7 @@ import { aktuelleSchritte } from '../../domain/ablauf';
 import { beispielCodeFuer, codierungSchluessel, codierungsGruppen, gleicheCodierung, hatSchema } from '../../domain/plancodierung';
 import { aktuellerEigenerLauf, schritteOhnePerson } from '../../domain/planlisteImport';
 import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
+import { useErfolgsmeldung } from '../../components/useErfolgsmeldung';
 import {
   EingangSollDialog,
   EintraegeAendernDialog,
@@ -1108,6 +1109,7 @@ export function PlanDialog({
     verzeichnisAufteilen,
   } = useStore();
   const toast = useToast();
+  const melden = useErfolgsmeldung();
   const [loeschen, setLoeschen] = useState(false);
   /** Lauf, der statt gelöscht zu werden ersatzlos abgebrochen werden soll (Angebot der Löschrückfrage). */
   const [abbruchId, setAbbruchId] = useState<ID | null>(null);
@@ -1944,7 +1946,7 @@ export function PlanDialog({
           bestaetigenLabel="Einzeln weiterführen"
           onConfirm={() => {
             const anzahl = verzeichnisAufteilen(doc.id);
-            toast(
+            melden(
               anzahl === 1 ? 'Ein Plan läuft jetzt einzeln weiter.' : `${anzahl} Pläne laufen jetzt einzeln weiter.`,
             );
           }}

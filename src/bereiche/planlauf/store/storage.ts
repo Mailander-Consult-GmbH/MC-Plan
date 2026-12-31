@@ -54,7 +54,15 @@ import { artAus, umbenannt } from '../../../gemeinsam/funktionskatalog';
 import { eintraegeLesen } from '../domain/plancodierung';
 import { GEWERKE_BIS_FASSUNG6, UEBERGREIFEND_BIS_FASSUNG6, funktionenAufKatalogUmstellen } from './katalogUmstellung';
 import { formatDate, today } from '../../../shared/dates';
-import { nachRaeumenSpeichern, rohkopieVorEinspielen as rohkopieAnlegen, speicherVoll, type RohkopieErgebnis } from '../../../shared/speicher';
+import {
+  nachRaeumenSpeichern,
+  rohkopieVorEinspielen as rohkopieAnlegen,
+  speicherVoll,
+  ungespeichertHalten,
+  ungespeichertVergessen,
+  ungespeicherterStand,
+  type RohkopieErgebnis,
+} from '../../../shared/speicher';
 
 /** Frühere Bezeichnung der eigenen Rolle. */
 const ALTE_EIGENE_ROLLE = 'PLM';
@@ -144,7 +152,15 @@ export interface Geladen {
   zustand: LadeZustand;
 }
 
+/**
+ * Lädt den Bestand. Was sich in diesem Fenster nicht speichern ließ
+ * (`speichereDaten`), gilt vor dem gespeicherten, älteren Stand: So ist es nach
+ * einem Wechsel des Bereichs noch da, und der Store versucht das Speichern
+ * erneut.
+ */
 export function ladeDaten(): Geladen {
+  const gehalten = ungespeicherterStand<AppData>(KEY);
+  if (gehalten) return { daten: gehalten.stand, zustand: 'ok' };
   const demo = (zustand: LadeZustand): Geladen => ({
     daten: durchrechnen(seedData()),
     zustand,
@@ -1444,8 +1460,19 @@ function laeufeFassung13(daten: AppData): AppData {
   };
 }
 
-/** Ergebnis des Speicherns: gespeichert, Speicher voll oder Speicher nicht nutzbar (gesperrt). */
-export type SpeicherZustand = 'ok' | 'voll' | 'gesperrt';
+/**
+ * Ergebnis des Speicherns: gespeichert, Speicher voll, Speicher nicht nutzbar
+ * (gesperrt) – oder `ueberholt`: Der Stand dieses Fensters ließ sich nicht
+ * speichern, und inzwischen hat ein anderes Fenster gespeichert. Dann schreibt
+ * KaPlan ihn auch nicht mehr, wenn wieder Platz ist; er überschriebe jenes.
+ */
+export type SpeicherZustand = 'ok' | 'voll' | 'gesperrt' | 'ueberholt';
+
+/** Zustand vor dem ersten Speichern – `ok`, außer das Fenster hält noch einen nicht gespeicherten Stand. */
+export function speicherZustandBeimLaden(): SpeicherZustand {
+  const gehalten = ungespeicherterStand(KEY);
+  return !gehalten ? 'ok' : gehalten.ueberholt ? 'ueberholt' : 'voll';
+}
 
 /**
  * Speichert den Bestand. Ist der Speicher voll, werden Rohkopien
@@ -1454,9 +1481,18 @@ export type SpeicherZustand = 'ok' | 'voll' | 'gesperrt';
  * anderer Bereiche und des Projektregisters), dann die vor dem Einspielen,
  * gleich welchen Bereichs, die älteste zuerst (`nachRaeumenSpeichern`).
  * Liefert, ob der Bestand gespeichert ist bzw. warum nicht – dann zeigt die
- * Anwendung einen dauerhaften Hinweis.
+ * Anwendung einen dauerhaften Hinweis, und der Stand bleibt im Fenster
+ * festgehalten (`ungespeichertHalten`), bis er gespeichert ist oder jemand
+ * ausdrücklich den gespeicherten übernimmt.
  */
 export function speichereDaten(daten: AppData): SpeicherZustand {
+  const zustand = ungespeicherterStand(KEY)?.ueberholt ? 'ueberholt' : schreiben(daten);
+  if (zustand === 'ok') ungespeichertVergessen(KEY);
+  else ungespeichertHalten(KEY, daten);
+  return zustand;
+}
+
+function schreiben(daten: AppData): Exclude<SpeicherZustand, 'ueberholt'> {
   const text = JSON.stringify(daten);
   try {
     localStorage.setItem(KEY, text);

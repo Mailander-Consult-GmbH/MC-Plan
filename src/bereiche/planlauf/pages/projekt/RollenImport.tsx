@@ -115,11 +115,11 @@ import { GewerkAbzeichen } from '../../../../gemeinsam/FunktionsArten';
 import { artAusText, artInfo, artVon, funktionenVergleich } from '../../../../gemeinsam/funktionskatalog';
 import { seiteAusText } from '../../components/SeiteAuswahl';
 import { useStore } from '../../store/store';
-import { useToast } from '../../../../shared/toast';
 import { Callout, Modal, alsKnopf } from '../../../../shared/ui';
 import { Icon } from '../../../../shared/icons';
 import { BlattAuswahl, SpaltenZuordnen } from '../../components/SpaltenZuordnen';
 import { FunktionsAuswahl, type FunktionsWahl } from '../../components/FunktionsAuswahl';
+import { useErfolgsmeldung } from '../../components/useErfolgsmeldung';
 
 /**
  * Spalten des Imports (darunter optional die Art der Funktion) – dazu optional
@@ -324,7 +324,7 @@ interface Zeile {
 
 export function RollenImport({ project, onClose }: { project: Project; onClose: () => void }) {
   const { data, addGewerk, addRole, updateRole, addContact, updateContact, updateProject } = useStore();
-  const toast = useToast();
+  const melden = useErfolgsmeldung();
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [fehler, setFehler] = useState('');
@@ -848,7 +848,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     if (seitenGeaendert > 0) teile.push(`Seite bei ${seitenGeaendert === 1 ? '1 Funktion' : `${seitenGeaendert} Funktionen`} geändert`);
     if (angelegt > 0) teile.push(`${angelegt === 1 ? '1 Person' : `${angelegt} Personen`} neu`);
     if (ergaenzt > 0) teile.push(`${ergaenzt} aktualisiert`);
-    toast(`${teile.join(', ')}.`);
+    melden(`${teile.join(', ')}.`);
     onClose();
   };
 

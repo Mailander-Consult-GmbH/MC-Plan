@@ -314,8 +314,9 @@ export function uebertragen(bereich: ProjektBereich, alt: Sicht, neu: Sicht, reg
  * kennt, ein und liefert, was der Bereich aus dem Register übernehmen muss.
  * Verändert nichts im Bereich selbst – das erledigt dessen Store mit dem Plan.
  *
- * `vollstaendig`: Der Bestand ist frisch geladen, eingespielt oder
- * zurückgesetzt und gilt als maßgeblich – dann löst der Abgleich
+ * `vollstaendig`: Der Bestand ist frisch geladen, eingespielt, zurückgesetzt
+ * oder im Planlaufmanagement mit „Gespeicherten Stand übernehmen …“ gewählt und
+ * gilt als maßgeblich – dann löst der Abgleich
  * Mitgliedschaften, deren Projekt der Bereich nicht (mehr) führt. Sonst meldet
  * das allein `uebertragen` (alter gegen neuer Stand): Ein zweites Fenster
  * desselben Bereichs mit älterem Bestand soll nicht zurücknehmen, was das erste
@@ -323,9 +324,10 @@ export function uebertragen(bereich: ProjektBereich, alt: Sicht, neu: Sicht, reg
  *
  * Bestand und Register müssen zueinander passen: Mit einem neueren Bestand
  * und einem älteren Register (oder umgekehrt) hielte der Abgleich Änderungen
- * des einen für Rückstände und nähme sie zurück. Einen Bestand, den ein
- * anderes Fenster gespeichert hat, gleicht `useRegisterAbgleich` deshalb erst
- * ab, wenn sich danach auch das Register ändert.
+ * des einen für Rückstände und nähme sie zurück. Einen Bestand, den der Store
+ * nachlädt, weil ein anderes Fenster ihn gespeichert hat, gleicht
+ * `useRegisterAbgleich` deshalb erst ab, wenn sich danach auch das Register
+ * ändert.
  */
 export function abgleichen(
   bereich: ProjektBereich,

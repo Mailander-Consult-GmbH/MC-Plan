@@ -3,8 +3,9 @@
  * des Bestands (und wenn sich das Register ändert) gilt:
  *
  * 1. Was sich im Bereich geändert hat, geht ins Register (`uebertragen`) –
- *    außer nach „Sicherung einspielen“ bzw. „Zurücksetzen“ (`ersetzt()`): Ein
- *    eingespielter Stand ist keine Änderung, die andere Bereiche nachziehen
+ *    außer nach „Sicherung einspielen“, „Zurücksetzen“ und im
+ *    Planlaufmanagement „Gespeicherten Stand übernehmen …“ (`ersetzt()`): Ein
+ *    so gewählter Stand ist keine Änderung, die andere Bereiche nachziehen
  *    sollen; dort gilt das Register.
  * 2. Unbekanntes trägt der Bereich ins Register ein, und was das Register
  *    Neues kennt, übernimmt er über sein eigenes `mutate()` (`abgleichen`,
@@ -29,7 +30,11 @@
  * der danach gespeicherte Bestand wieder hier an.
  *
  * Der Abgleich ruht, solange der Bereich seinen gespeicherten Stand nicht lesen
- * konnte (`aktiv` = false) oder das Register nicht lesbar ist.
+ * konnte (`aktiv` = false) oder das Register nicht lesbar ist – im
+ * Planlaufmanagement auch, solange hier etwas ungespeichert ist und ein anderes
+ * Fenster gespeichert hat (`speicherZustand` `ueberholt`, ebenfalls `aktiv` =
+ * false). Der Store lädt dann nicht nach; übernimmt jemand danach den
+ * gespeicherten Stand, gleicht der Hook ihn wie nach dem Laden ab.
  */
 import { useCallback, useEffect, useRef } from 'react';
 import { abgleichen, planLeer, uebertragen, type Plan, type Sicht } from './abgleich';
@@ -46,10 +51,13 @@ export interface AbgleichOptionen<D> {
 }
 
 export interface RegisterAbgleich<D> {
-  /** Vor dem Einspielen bzw. Zurücksetzen melden: Der neue Stand gilt als maßgeblich und wird nicht übertragen. */
+  /**
+   * Vor dem Einspielen, dem Zurücksetzen bzw. „Gespeicherten Stand übernehmen …“ (Planlaufmanagement)
+   * melden: Der neue Stand gilt als maßgeblich und wird nicht übertragen.
+   */
   ersetzt: () => void;
   /**
-   * Vor dem Übernehmen eines Stands melden, den ein anderes Fenster gespeichert
+   * Vor dem Nachladen eines Stands melden, den ein anderes Fenster gespeichert
    * hat – mit genau dem Objekt, das danach der Bestand wird.
    */
   nachgeladen: (daten: D) => void;

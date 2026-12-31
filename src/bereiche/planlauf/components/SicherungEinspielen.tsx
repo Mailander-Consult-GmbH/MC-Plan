@@ -6,18 +6,23 @@
  * „Alles ersetzen“ ersetzt den gesamten Bestand in diesem Browser („Angemeldet
  * als“ bleibt erhalten, sofern nicht ausdrücklich der Name aus der Sicherung
  * gewählt wird); „Abgleichen und auswählen“ zeigt die Unterschiede und
- * übernimmt nur das Gewählte (components/Abgleich.tsx).
+ * übernimmt nur das Gewählte (components/Abgleich.tsx). Passt der neue Stand
+ * voraussichtlich nicht in den Speicher des Browsers, sagt der Dialog das
+ * vorher – gesperrt wird nichts –, und die Kurzmeldung nennt erst nach dem
+ * Speichern einen Erfolg (useErfolgsmeldung.ts).
  */
 import { benutzerAendern } from '../../../gemeinsam/benutzer';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { STANDARD_BEARBEITER, type AppData, type ISODate } from '../domain/types';
 import { exportiereDaten, rohdatenHerunterladen, rohkopieVorEinspielen, sicherungLesen } from '../store/storage';
+import { passtInDenSpeicher } from '../store/speicherplatz';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { Callout, Modal } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import { toISO } from '../../../shared/dates';
 import { AbgleichDialog } from './Abgleich';
+import { useErfolgsmeldung } from './useErfolgsmeldung';
 
 /** Gelesene Sicherung samt Dateiname und Stand (Änderungsdatum der Datei). */
 export interface Sicherung {
@@ -91,8 +96,9 @@ export function SicherungEinspielenDialog({
   onClose: () => void;
   onEingespielt: () => void;
 }) {
-  const { data, ersetzeDaten, ladeZustand } = useStore();
+  const { data, ersetzeDaten, ladeZustand, speicherZustand } = useStore();
   const toast = useToast();
+  const melden = useErfolgsmeldung();
   // Ohne eingerichteten Namen liegt es nahe, den aus der Sicherung zu nehmen
   const [nameUebernehmen, setNameUebernehmen] = useState(data.bearbeiter.name === STANDARD_BEARBEITER);
   const [abgleichen, setAbgleichen] = useState(false);
@@ -106,6 +112,9 @@ export function SicherungEinspielenDialog({
   // nach einem Ladefehler gibt es keinen Bestand, mit dem sich abgleichen ließe.
   const neuereFassung = ladeZustand === 'neuere_fassung';
   const ohneBestand = ladeZustand !== 'ok';
+  // Hier steht etwas Ungespeichertes, und ein anderes Fenster hat gespeichert – sein Stand würde überschrieben
+  const ueberholt = speicherZustand === 'ueberholt';
+  const zuGross = useMemo(() => !passtInDenSpeicher(sicherung.daten), [sicherung.daten]);
   // Gilt nur, solange der gespeicherte Stand unlesbar bleibt (ein anderes Fenster kann ihn ersetzen)
   const kopieFehlt = ohneKopie && ohneBestand;
 
@@ -116,7 +125,7 @@ export function SicherungEinspielenDialog({
 
   const einspielen = () => {
     const { daten } = sicherung;
-    if (neuereFassung) return;
+    if (neuereFassung || ueberholt) return;
     // Den unlesbaren Stand nicht ohne Kopie überschreiben – er ließe sich vielleicht noch retten.
     // Passt die Kopie nicht in den Speicher, erst darauf hinweisen
     if (ohneBestand && rohkopieVorEinspielen() === 'gescheitert' && !kopieFehlt) {
@@ -136,12 +145,10 @@ export function SicherungEinspielenDialog({
       });
     }
     ersetzeDaten(mitName ? daten : { ...daten, bearbeiter: data.bearbeiter });
-    toast(
-      `Sicherung eingespielt – ${anzahl(daten.projects.length, 'Projekt', 'Projekte')}, ${anzahl(
-        daten.runs.length,
-        'Planlauf',
-        'Planläufe',
-      )}.`,
+    const inhalt = `${anzahl(daten.projects.length, 'Projekt', 'Projekte')}, ${anzahl(daten.runs.length, 'Planlauf', 'Planläufe')}`;
+    melden(
+      `Sicherung eingespielt – ${inhalt}.`,
+      `Nicht gespeichert: Die Sicherung (${inhalt}) steht nur in diesem Fenster. Löschen Sie, was Sie davon nicht brauchen – oder laden Sie die Seite neu, dann gilt wieder der zuletzt gespeicherte Stand.`,
     );
     onClose();
     onEingespielt();
@@ -177,12 +184,12 @@ export function SicherungEinspielenDialog({
           <button
             type="button"
             className="btn btn-primary btn-rot"
-            disabled={neuereFassung}
+            disabled={neuereFassung || ueberholt}
             onClick={einspielen}
           >
             {kopieFehlt ? 'Ohne Kopie ersetzen' : 'Alles ersetzen'}
           </button>
-          <button type="button" className="btn btn-primary" disabled={ohneBestand} onClick={() => setAbgleichen(true)}>
+          <button type="button" className="btn btn-primary" disabled={ohneBestand || ueberholt} onClick={() => setAbgleichen(true)}>
             Abgleichen und auswählen …
           </button>
         </>
@@ -214,6 +221,12 @@ export function SicherungEinspielenDialog({
             Gespeichert ist ein Stand aus einer neueren Fassung von KaPlan. Damit er nicht überschrieben wird, lässt sich
             hier nichts einspielen – bitte zuerst die Seite neu laden.
           </Callout>
+        ) : ueberholt ? (
+          <Callout ton="error" icon="!">
+            Ein anderes Fenster hat inzwischen gespeichert, und der Stand hier ist nicht gespeichert. Damit keiner von
+            beiden überschrieben wird, lässt sich hier nichts einspielen – bitte zuerst in der Leiste oben die Sicherung
+            herunterladen und „Gespeicherten Stand übernehmen …“ wählen.
+          </Callout>
         ) : kopieFehlt ? (
           <Callout key="ohne-kopie" ton="error" icon="!" role="alert">
             Für eine Kopie des gespeicherten Stands reicht der Speicher des Browsers nicht. Wer ihn noch braucht, lädt ihn
@@ -230,6 +243,13 @@ export function SicherungEinspielenDialog({
             „Alles ersetzen“ lässt sich nicht rückgängig machen – wer den jetzigen Bestand noch braucht, sichert ihn vorher.
           </Callout>
         )}
+        {zuGross && !neuereFassung && !ueberholt ? (
+          <Callout ton="warn" icon="!">
+            Die Sicherung passt voraussichtlich nicht in den Speicher des Browsers. Nach „Alles ersetzen“ stünde sie dann
+            nur in diesem Fenster und wäre nach dem Schließen oder Neuladen wieder weg.
+            {ohneBestand ? null : ' Mit „Abgleichen und auswählen“ übernehmen Sie nur die Projekte, die Sie brauchen.'}
+          </Callout>
+        ) : null}
         {fremderName ? (
           <label className="checkbox">
             <input

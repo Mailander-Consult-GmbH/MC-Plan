@@ -44,6 +44,7 @@ import {
 import { aktuelleSchritte, ampelFuerSchritt, kontaktName } from '../domain/engine';
 import { vorlaufVon } from '../domain/zaehlweise';
 import { useStore } from '../store/store';
+import { programmOeffnen } from '../../../shared/speicher';
 import { useToast } from '../../../shared/toast';
 import { Callout, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
@@ -89,7 +90,7 @@ export async function textKopierenUndOeffnen(text: string, mailtoOhneText: strin
   } catch {
     return false;
   }
-  window.location.href = mailtoOhneText;
+  programmOeffnen(mailtoOhneText);
   return true;
 }
 
@@ -240,7 +241,7 @@ export function EmailDialog({
 
   /** Öffnet Outlook auf dem Rechner (Standard-Mailprogramm) – auch erneut, dann ohne neuen Vermerk. */
   const inOutlook = () => {
-    window.location.href = mailto;
+    programmOeffnen(mailto);
     toast(
       merkeVersand('outlook')
         ? 'Outlook wird mit der vorbereiteten E-Mail geöffnet.'
