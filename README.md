@@ -281,6 +281,13 @@ auf die sichtbare Höhe begrenzt (`dvh`), ihr Fuß liegt also nicht unter den Le
 Browser. Eine neue Seite beginnt oben (`useNachObenBeiSeitenwechsel` in `src/shared/scrollen.ts`);
 ein Reiterwechsel innerhalb einer Seite scrollt nicht.
 
+**Suche mit mehreren Wörtern:** In den Listen des Planlaufmanagements grenzen mehrere Wörter ein – eine
+Zeile trifft, wenn jedes Wort irgendwo in ihr vorkommt, gleich in welcher Reihenfolge und ohne Groß- und
+Kleinschreibung („LST Signallageplan“ wie „Signallageplan LST“). Eine Zahl oder ein einzelnes Zeichen
+gehört zum Wort davor, wenn beides so nebeneinander in der Liste steht: „Bauabschnitt 1“ zeigt nur diesen
+und nicht jede Plannummer mit einer 1, „LST 102“ findet auch „NK-LST-SP-102“. Leerzeichen am Rand und
+doppelte zählen nicht (`nachSuche` in `src/shared/suche.ts`).
+
 Aufklappmenüs an Knöpfen – die Haken „Status ändern“ der Baubetriebsplanung und „Erledigt“ des
 Planlaufmanagements, die Schrittwahl und die Spaltenfilter der Planliste, „Schritt hinzufügen“ bzw.
 „Status hinzufügen“ in den Workflow-Editoren – sind ein gemeinsamer
@@ -762,9 +769,11 @@ Pfeil an der Kopfzeile klappt das Paket zu, ein Klick auf die Zeile öffnet es z
 Angelegt werden Pakete über **Neues Planpaket** oder direkt beim Anlegen eines Eintrags. Im Dialog
 des Pakets lassen sich unter **Inhalt** Planverzeichnisse und Pläne ohne Verzeichnis hinzufügen und
 wieder entfernen – das gilt sofort; Pläne eines Verzeichnisses folgen dem Paket ihres Verzeichnisses.
-Wird ein Paket gelöscht, bleiben seine Einträge mit ihren Planläufen erhalten. Die Suche erfasst
-auch Name, Kurzzeichen und Gewerk des Pakets. Frühere Adressen der eigenen Seite *Planpakete*
-führen auf die Planliste.
+Wird ein Paket gelöscht, bleiben seine Einträge mit ihren Planläufen erhalten. Die Suche der
+Planliste geht über Codierung, Titel, Gewerk, Index und Planungsphase eines Eintrags und über Name
+und Kurzzeichen seines Pakets; ein Plan ist auch über Codierung und Titel seines Planverzeichnisses
+zu finden – wer das Verzeichnis sucht, sieht es mit seinen Plänen. Den Namen des Workflows
+durchsucht sie nicht. Frühere Adressen der eigenen Seite *Planpakete* führen auf die Planliste.
 
 **Zu jedem Eintrag mit eigenem Lauf gehört genau ein aktueller Planlauf – er startet immer
 automatisch.** Aktuell ist der laufende bzw. abgeschlossene Lauf, an dessen Stelle weder ein
@@ -3726,7 +3735,9 @@ Angelegt, bearbeitet und gelöscht wird in den Bereichen.
   Seitenleiste.“ mit **Aus dem Archiv holen** – der Knopf *Archivieren* fehlt dann; der
   Tastaturfokus geht dabei vom einen Knopf an den anderen, statt verloren zu gehen. Sind alle
   Projekte eines Bereichs archiviert, sagt die Projektliste „Kein aktives Projekt“ und verweist
-  auf das Archiv darunter. Findet die Suche der Projektliste nichts, heißt es „Kein Projekt
+  auf das Archiv darunter. Die Suche der Projektliste geht im Planlaufmanagement über Projektnummer,
+  Name, G-Nummer und Beschreibung – ebenso im Abschnitt *Archiv* und, in allen drei Bereichen, unter
+  *Projekte aus anderen Bereichen*. Findet sie nichts, heißt es „Kein Projekt
   gefunden“ – ohne den Knopf *Neues Projekt*, den es nur ohne Suchbegriff gibt –, und bei Treffern
   allein im Archiv „Kein aktives Projekt gefunden“. Trifft die Suche nur Projekte unter *Projekte
   aus anderen Bereichen*, heißt es „Kein Projekt in diesem Bereich gefunden“, und der Text verweist
@@ -3853,6 +3864,8 @@ src/
                  mit Rahmen auch nach einem Mausklick: data-sprungziel)
     tabellen.ts  Breite Tabellen scrollen quer (tabellenBreiteBeobachten, Klasse table-scroll-quer)
     scrollen.ts  Eine neue Seite beginnt oben (useNachObenBeiSeitenwechsel)
+    suche.ts     Textsuche der Listen (nachSuche): jedes Wort muss vorkommen, eine Zahl gehört zum
+                 Wort davor – genutzt vom Planlaufmanagement und den „Projekten aus anderen Bereichen“
     seitenleiste.tsx  Seitenleiste: schmal ein Menü, das bei jedem Seitenwechsel schließt, breit
                  einklappbar (useSeitenleiste, SeitenleisteKnopf, SeitenleisteGriff)
     speicher.ts  Rohkopien im localStorage: anlegen vor dem Einspielen, bei vollem Speicher
