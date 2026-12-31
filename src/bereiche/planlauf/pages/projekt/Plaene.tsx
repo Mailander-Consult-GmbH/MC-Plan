@@ -56,6 +56,7 @@ import {
   laufSchritteAusVorlage,
 } from '../../domain/engine';
 import { formatDate, today } from '../../../../shared/dates';
+import { nachSuche } from '../../../../shared/suche';
 import {
   DOCUMENT_KIND_LABEL,
   INDEX_LABEL,
@@ -260,18 +261,28 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
     return id && pakete.some((p) => p.id === id) ? id : null;
   };
 
-  /** Gesucht wird in den Stammdaten des Eintrags und im Namen seines Planpakets. */
-  const passt = (d: PlanDocument) => {
-    const paket = pakete.find((p) => p.id === paketIdVon(d));
-    return (
-      (filter === 'alle' || d.kind === filter) &&
-      (!nurMehrfach || codeHinweise(d).length > 0) &&
-      [d.nummer, d.titel, d.gewerk, d.index, d.planungsphase, paket?.titel, paket?.nummer]
-        .join(' ')
-        .toLowerCase()
-        .includes(suche.toLowerCase())
-    );
-  };
+  /** Übergeordnetes Planverzeichnis eines Plans. */
+  const verzeichnisVon = (d: PlanDocument) =>
+    d.kind === 'plan' && d.parentId ? alle.find((x) => x.id === d.parentId) : undefined;
+
+  /**
+   * Gesucht wird in den Stammdaten des Eintrags und in Codierung und Titel seines
+   * Planpakets und Planverzeichnisses – der Name des Workflows zählt nicht („STE“
+   * träfe sonst jeden Eintrag mit „VVBau STE“). Gewerk und Index sind eine Angabe,
+   * damit „LST b“ nur die LST-Pläne mit Index b zeigt (nachSuche). Planpakete suchen
+   * mit: Ein leeres steht in der Liste, wenn sein Name passt (paketTrifft).
+   */
+  const treffer = new Set(
+    nachSuche(projektDokumente, suche, (d) => {
+      if (d.kind === 'paket') return [d.nummer, d.titel, d.gewerk];
+      const paket = pakete.find((p) => p.id === paketIdVon(d));
+      const verzeichnis = verzeichnisVon(d);
+      const eigene = [d.nummer, d.titel, `${d.gewerk} ${d.index}`, d.planungsphase];
+      return [...eigene, paket?.titel, paket?.nummer, verzeichnis?.nummer, verzeichnis?.titel];
+    }).map((d) => d.id),
+  );
+  const passt = (d: PlanDocument) =>
+    (filter === 'alle' || d.kind === filter) && (!nurMehrfach || codeHinweise(d).length > 0) && treffer.has(d.id);
 
   const gefiltert = alle.filter(passt);
 
@@ -283,8 +294,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
   ]);
 
   /** Name des übergeordneten Planverzeichnisses. */
-  const verzeichnisName = (d: PlanDocument) =>
-    d.kind === 'plan' && d.parentId ? (alle.find((x) => x.id === d.parentId)?.titel ?? '') : '';
+  const verzeichnisName = (d: PlanDocument) => verzeichnisVon(d)?.titel ?? '';
 
   const schluessel = (d: PlanDocument): string => {
     switch (sortFeld) {
@@ -364,8 +374,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
    * sind oder ihr Name zur Suche passt.
    */
   const ohneEinschraenkung = !suche.trim() && filter === 'alle' && !nurMehrfach;
-  const paketTrifft = (p: PlanDocument) =>
-    Boolean(suche.trim()) && [p.nummer, p.titel, p.gewerk].join(' ').toLowerCase().includes(suche.toLowerCase());
+  const paketTrifft = (p: PlanDocument) => Boolean(suche.trim()) && treffer.has(p.id);
   const paketGruppen = pakete
     .map((paket) => ({ paket, oben: obereEbene.filter((d) => paketIdVon(d) === paket.id) }))
     .filter((g) => g.oben.length > 0 || ohneEinschraenkung || paketTrifft(g.paket));

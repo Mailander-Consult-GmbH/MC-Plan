@@ -36,6 +36,7 @@ import {
 import { artInfo, funktionenVergleich, kuerzelFuerGewerk, nachArt } from '../../../gemeinsam/funktionskatalog';
 import { funktionsSchluessel } from '../../../gemeinsam/register';
 import { useStore } from '../store/store';
+import { nachSuche } from '../../../shared/suche';
 import { useToast } from '../../../shared/toast';
 import { Card, CardHeader, ConfirmDialog, EmptyState, Modal, Search, alsKlickZeile } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
@@ -84,10 +85,9 @@ export function Funktionen() {
   const gewerk = gewerkFilter === ALLE_GEWERKE || gewerkFilter === OHNE_GEWERK ? null : gewerkFilter;
 
   const inAuswahl = alle.filter((f) => inArt(f) && gewerkPasst(f.gewerk, gewerkFilter));
-  const gesucht = suche.trim().toLowerCase();
-  const funktionen = inAuswahl
-    .filter((f) => [funktionsName(f), f.kuerzel, f.beschreibung].join(' ').toLowerCase().includes(gesucht))
-    .sort(funktionenVergleich(gewerke));
+  const funktionen = nachSuche(inAuswahl, suche, (f) => [funktionsName(f), f.kuerzel, f.beschreibung]).sort(
+    funktionenVergleich(gewerke),
+  );
   const gruppen = nachArt(funktionen);
 
   // Funktionen anderer Gewerke, die es im gewählten Gewerk noch nicht gibt – je Bezeichnung einmal,
@@ -160,7 +160,7 @@ export function Funktionen() {
           }${gewerkZusatz}`}
         />
         {funktionen.length === 0 ? (
-          gesucht ? (
+          suche.trim() ? (
             // Suche ohne Treffer ist kein leerer Bestand – kein Anlegen-Knopf
             <EmptyState icon="person" titel="Keine Funktion gefunden" text="Für diese Suche gibt es keinen Treffer." />
           ) : (

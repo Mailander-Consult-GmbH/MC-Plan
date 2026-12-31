@@ -34,6 +34,7 @@ import { istAktuellerLauf, type Contact, type DocumentKind, type ID, type Projec
 import type { ProjektTab } from '../../lib/router';
 import { LISTE, useGemerkt, useWiederhergestellt } from '../../lib/listenZustand';
 import { useStore } from '../../store/store';
+import { nachSuche } from '../../../../shared/suche';
 import { Card, CardHeader, EmptyState, Progress, Search, Segmented, Stat } from '../../../../shared/ui';
 import { AuswahlLeiste } from '../../components/AuswahlLeiste';
 import { PlanlaufListe } from '../../components/PlanlaufListe';
@@ -106,23 +107,20 @@ export function Uebersicht({
     statusWerte(r, anstehendeSchritte(r), vorlaufVon(project));
 
   // Suche, Status und Personenauswahl über alle anstehenden Schritte (parallele Zweige)
-  const gefiltert = massgeblich.filter((r) => {
+  const gesucht = nachSuche(massgeblich, suche, (r) => {
     const doc = data.documents.find((d) => d.id === r.documentId);
-    const anstehend = anstehendeSchritte(r);
     // Pläne eines Verzeichnisses gehören zu dessen Paket
     const elternId = doc?.kind === 'plan' ? doc.parentId : null;
     const paketId = (elternId ? dokumente.find((d) => d.id === elternId)?.paketId : undefined) ?? doc?.paketId;
     const paket = paketId ? dokumente.find((d) => d.id === paketId) : undefined;
-    const text = [doc?.nummer, doc?.titel, doc?.index, r.name, ...anstehend.map((s) => s.name), paket?.titel]
-      .join(' ')
-      .toLowerCase();
-    return (
-      (!suche || text.includes(suche.toLowerCase())) &&
-      (!gewerkFilter || (doc?.gewerk ?? '') === gewerkFilter) &&
-      (!statusFilter || (statusVon(r) as string[]).includes(statusFilter)) &&
-      (!personFilter || anstehend.some((s) => s.contactId === personFilter))
-    );
+    return [doc?.nummer, doc?.titel, doc?.index, r.name, ...anstehendeSchritte(r).map((s) => s.name), paket?.titel];
   });
+  const gefiltert = gesucht.filter(
+    (r) =>
+      (!gewerkFilter || (data.documents.find((d) => d.id === r.documentId)?.gewerk ?? '') === gewerkFilter) &&
+      (!statusFilter || (statusVon(r) as string[]).includes(statusFilter)) &&
+      (!personFilter || anstehendeSchritte(r).some((s) => s.contactId === personFilter)),
+  );
 
   // Auswahllisten aus dem Bestand des Projekts
   const gewerke = [...new Set(dokumente.map((d) => d.gewerk).filter(Boolean))].sort((a, b) =>

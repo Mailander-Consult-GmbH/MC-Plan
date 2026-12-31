@@ -24,6 +24,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { eintraegeLesen, eintraegeSchreiben, type CodierungsZeile } from '../../../domain/plancodierung';
 import { Icon } from '../../../../../shared/icons';
 import { listenEintrag } from '../../../../../shared/bewegung';
+import { nachSuche } from '../../../../../shared/suche';
 import { Search } from '../../../../../shared/ui';
 
 /** Ab so vielen Einträgen erscheint die Suche. */
@@ -47,24 +48,16 @@ export function codeZahl(zeilen: readonly CodierungsZeile[]): number {
 
 /** Zeilen, die zur Suche passen – samt der Überschriften ihrer Gruppe; passt eine Überschrift, die ganze Gruppe. */
 function treffer(zeilen: ListenZeile[], suche: string): Set<string> {
-  const s = suche.trim().toLowerCase();
-  const passt = (t: string) => t.toLowerCase().includes(s);
-  const ids = new Set<string>();
-  let gruppe: ListenZeile | null = null;
-  let gruppePasst = false;
-  for (const z of zeilen) {
-    if (z.art === 'gruppe') {
-      gruppe = z;
-      gruppePasst = passt(z.titel);
-      if (gruppePasst) ids.add(z.id);
-      continue;
-    }
-    if (gruppePasst || passt(z.code) || passt(z.bezeichnung)) {
-      ids.add(z.id);
-      if (gruppe) ids.add(gruppe.id);
-    }
-  }
-  return ids;
+  // Je Zeile die Überschrift, unter der sie steht – jeder Eintrag sucht in ihr mit
+  let gruppe: (ListenZeile & { art: 'gruppe' }) | null = null;
+  const mitGruppe = zeilen.map((zeile) => {
+    if (zeile.art === 'gruppe') gruppe = zeile;
+    return { zeile, gruppe };
+  });
+  const passend = nachSuche(mitGruppe, suche, ({ zeile, gruppe }) =>
+    zeile.art === 'gruppe' ? [zeile.titel] : [zeile.code, zeile.bezeichnung, gruppe?.titel],
+  );
+  return new Set(passend.flatMap(({ zeile, gruppe }) => (gruppe ? [gruppe.id, zeile.id] : [zeile.id])));
 }
 
 export function CodierungsKatalog({

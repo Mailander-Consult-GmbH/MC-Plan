@@ -26,6 +26,7 @@ import { useSternUmschalten } from '../components/useSternUmschalten';
 import { useStore } from '../store/store';
 import { nachProjektnummer } from './Dashboard';
 import { today } from '../../../shared/dates';
+import { nachSuche } from '../../../shared/suche';
 import { useToast } from '../../../shared/toast';
 import { Callout, Card, EmptyState, Field, Modal, Search, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
@@ -37,9 +38,9 @@ export function Projekte({ navigate }: { navigate: (r: Route) => void }) {
   const [dialog, setDialog] = useState<{ project?: Project } | null>(null);
 
   // Nach der Projektnummer – wie in Seitenleiste und Übersicht
-  const projekte = data.projects
-    .filter((p) => [p.name, p.nummer, p.beschreibung].join(' ').toLowerCase().includes(suche.toLowerCase()))
-    .sort(nachProjektnummer);
+  const projekte = nachSuche(data.projects, suche, (p) => [p.name, p.nummer, p.gNummer, p.beschreibung]).sort(
+    nachProjektnummer,
+  );
   const archiviert = useArchivierte('planlauf');
   const aktive = projekte.filter((p) => !archiviert.has(p.id));
   const archivierte = projekte.filter((p) => archiviert.has(p.id));
