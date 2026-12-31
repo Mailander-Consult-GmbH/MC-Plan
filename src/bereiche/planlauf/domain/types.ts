@@ -1130,8 +1130,9 @@ export interface RunStep {
   /**
    * Fester, tatsächlicher Eingang: gesetzt, sobald der Schritt ansteht – aus dem
    * Abschluss der Vorgänger bzw. beim Rücksprung aus dem Ist des Auslösers –,
-   * danach nicht mehr automatisch geändert. Nur bei anstehenden und erledigten
-   * Schritten belegt.
+   * danach nicht mehr automatisch geändert. Am ersten Schritt im ersten
+   * Durchlauf der geplante Beginn (das frühere Datum aus Start und Eingang
+   * Soll). Nur bei anstehenden und erledigten Schritten belegt.
    */
   eingangIst: ISODate | null;
   /** Der Eingang wurde bei der Umstellung des Bestands geschätzt. */

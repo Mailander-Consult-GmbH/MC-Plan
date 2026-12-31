@@ -123,6 +123,22 @@ export function istErsterSchritt(
 }
 
 /**
+ * Der Abschluss eines Schritts für seine Nachfolger – der Tag, ab dem ihre
+ * Frist zählt: sein Ist, mindestens sein Eingang. Der erste Schritt im ersten
+ * Durchlauf (`erster`, siehe `istErsterSchritt`) hat keinen tatsächlichen
+ * Eingang, nur einen geplanten Beginn (das frühere Datum aus Start und Eingang
+ * Soll): Für seine Nachfolger zählt das Ist, auch wenn die Unterlage vor diesem
+ * Beginn kam. Ohne Ist gilt der Eingang, null ohne beides.
+ *
+ * Die einzige Stelle dieser Regel – Fristenrechnung und mit ihr Prognose und
+ * Simulation, Terminnachweis und „Schritt anpassen“ (Eingang der Nachfolger)
+ * fragen sie.
+ */
+export function abschlussFuerNachfolger(step: Pick<RunStep, 'istDatum' | 'eingangIst'>, erster: boolean): ISODate | null {
+  return erster && step.istDatum ? step.istDatum : spaetestes([step.istDatum, step.eingangIst]);
+}
+
+/**
  * Der erste Schritt des Laufs ist noch offen: Ein erster Schritt im ersten
  * Durchlauf (`istErsterSchritt`) ist weder erledigt noch übersprungen – nur dann
  * bestimmt das Eingang Soll seinen Termin (siehe `recalcSollDaten`).
@@ -138,13 +154,16 @@ export function ersterSchrittOffen(run: Pick<PlanRun, 'steps'>): boolean {
  * Regeln (in Verlaufsreihenfolge, Vorgänger stehen immer davor):
  * 1. Ein Schritt, der ansteht oder erledigt ist, erhält – falls noch nicht
  *    vorhanden – einen festen Eingang (`eingangIst`): den spätesten Abschluss
- *    seiner Vorgänger (Ist, mindestens deren Eingang), ohne Vorgänger den
- *    Start. Danach ändert er sich nicht mehr von selbst. Ausnahme ist der
+ *    seiner Vorgänger (`abschlussFuerNachfolger`: Ist, mindestens deren
+ *    Eingang – beim ersten Schritt im ersten Durchlauf allein das Ist), ohne
+ *    Vorgänger den Start. Danach ändert er sich nicht mehr von selbst – auch
+ *    nicht, wenn er nach einer früheren Regel entstand. Ausnahme ist der
  *    erste Schritt im ersten Durchlauf (`istErsterSchritt`): Solange er offen
  *    ist, beginnt er bei jedem Nachrechnen am früheren Datum aus Start und
  *    Eingang Soll – so rechnet auch der Basisplan, und das Ergebnis hängt
  *    nicht davon ab, ob das Eingang Soll vor oder nach dem Anlegen des Laufs
- *    eingetragen wurde. Festgehalten wird sein Eingang erst beim Erledigen.
+ *    eingetragen wurde. Festgehalten wird sein Eingang erst beim Erledigen –
+ *    als geplanter Beginn: Er bestimmt sein eigenes Soll, nicht die Nachfolger.
  *    Offene, nicht anstehende Schritte haben keinen festen Eingang.
  * 2. Soll = Eingang + Frist in Arbeitstagen (mindestens der nächste
  *    Arbeitstag). Ein von Hand gesetztes Soll bleibt; der erste Schritt im
@@ -180,7 +199,7 @@ export function recalcSollDaten(
   const anstehend = new Set(anstehendeSchritte(verlauf).map((s) => s.id));
   const berechnet = new Map<ID, RunStep>();
 
-  const fertig = (s: RunStep): ISODate | null => spaetestes([s.istDatum, s.eingangIst]) ?? s.sollDatum;
+  const fertig = (s: RunStep): ISODate | null => abschlussFuerNachfolger(s, istErsterSchritt(s, verlauf)) ?? s.sollDatum;
   const prognoseFertig = (s: RunStep): ISODate | null =>
     istErledigt(s) ? fertig(s) : spaetestes([s.sollDatum, heute]);
 

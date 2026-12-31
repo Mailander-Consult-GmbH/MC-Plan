@@ -23,9 +23,9 @@ import { useRef, useState } from 'react';
 import { addDays, formatDate, today, wochentag, type ISODate } from '../../../shared/dates';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { aenderungenAufLauf, braucheNachweis, schrittStatusSetzen, type Abschluss } from '../domain/abschluss';
-import { istErledigt, massgeblicheAntwort, nachfolger } from '../domain/ablauf';
+import { istErledigt, massgeblicheAntwort, nachfolger, verfolgen } from '../domain/ablauf';
 import { kontextFuer } from '../domain/bestand';
-import { kontaktName } from '../domain/engine';
+import { istErsterSchritt, kontaktName } from '../domain/engine';
 import { mailVorschlaege, type MailEreignis } from '../domain/mailRegeln';
 import {
   NACHWEIS_LABEL,
@@ -61,6 +61,19 @@ interface DialogStand {
   stepId: ID;
   status: StepStatus;
   wahl: ErledigenWahl;
+}
+
+/**
+ * Hinweis, wenn das Ist eines anstehenden Schritts vor seinem Eingang liegt,
+ * passend zu „Das Ist liegt …“. Am ersten Schritt im ersten Durchlauf ist der
+ * Eingang nur der geplante Beginn, und die Fristen danach zählen ab dem Ist
+ * (`abschlussFuerNachfolger`) – das sagt der Hinweis dazu: Bei einer rückwirkend
+ * eingetragenen Lieferung kann der nächste Schritt dadurch sofort überfällig sein.
+ */
+export function vorEingangText(run: Pick<PlanRun, 'steps'>, step: RunStep): string {
+  return istErsterSchritt(step, verfolgen(run.steps))
+    ? `vor dem geplanten Beginn (${formatDate(step.eingangIst)}) – die Fristen danach zählen ab dem Ist`
+    : `vor dem Eingang (${formatDate(step.eingangIst)})`;
 }
 
 /**
@@ -491,7 +504,7 @@ export function ErledigenDialog({
           </Field>
         ) : null}
         {vorEingang ? (
-          <span className="pll-warnung full">Das Ist liegt vor dem Eingang ({formatDate(step.eingangIst)}).</span>
+          <span className="pll-warnung full">Das Ist liegt {vorEingangText(run, step)}.</span>
         ) : null}
       </div>
     </Modal>
