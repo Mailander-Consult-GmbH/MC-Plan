@@ -221,6 +221,24 @@ export function mittlererFortschritt(data: Pick<AppData, 'projects' | 'documents
   return Math.round(gezaehlt.reduce((summe, r) => summe + laufFortschritt(data, r), 0) / gezaehlt.length);
 }
 
+/**
+ * Zahl der Planläufe je Status – „9 laufend · 13 abgeschlossen“, dieselben
+ * Wörter wie im Kopf der Karte „Planläufe“; was es nicht gibt, entfällt. Für
+ * die Zeile eines Planpakets bzw. eines Verzeichnisses mit Plänen einzeln (in
+ * der Liste und im Export) und den Kopf der Excel-Blätter; `zusatz` hängt dort
+ * die Farbe der Zeilen an („13 abgeschlossen (grün)“).
+ */
+export function laufZahlenText(
+  eintraege: Pick<UebersichtEintrag, 'run'>[],
+  zusatz: Partial<Record<RunStatus, string>> = {},
+): string {
+  return (['laufend', 'abgeschlossen', 'abgebrochen'] satisfies RunStatus[])
+    .map((status) => ({ status, anzahl: eintraege.filter((e) => e.run.status === status).length }))
+    .filter(({ anzahl }) => anzahl > 0)
+    .map(({ status, anzahl }) => `${anzahl} ${status}${zusatz[status] ?? ''}`)
+    .join(' · ');
+}
+
 /** Gliederung der Übersicht: Planpakete als Überschriften, abgebrochene Läufe am Ende. */
 export interface Gliederung {
   /** Planpakete mit mindestens einem Eintrag – in der Reihenfolge des Bestands. */

@@ -110,6 +110,11 @@ export function logoImSeitenrand(datenUrl: string, hoeheMm = 8): string {
     background-repeat: no-repeat; background-position: right center; background-size: auto ${hoeheMm}mm; } }`;
 }
 
+/** CSS für die Seitenzahl unten rechts im Rand jeder Druckseite: „Seite 2 von 11“. */
+export const SEITENZAHL_IM_RAND = `
+  @page { @bottom-right { content: "Seite " counter(page) " von " counter(pages); font: 8pt ${DRUCK_SCHRIFT}; color: #6e6e73; } }
+`;
+
 const datenUrls = new Map<string, Promise<string>>();
 
 /**

@@ -2,11 +2,11 @@
  * Export der Planläufe eines Projekts als Excel-Arbeitsmappe oder PDF (über
  * den Druckdialog).
  *
- * Kurzfassung: als PDF genau die Angaben der Übersicht im Reiter „Planläufe“,
- * in Excel ein formatiertes Blatt nach Planpaket, Plancode, Stand und Frist mit
- * Zuständig, Fortschritt und Status; auf Wunsch (drei Kästchen) mit „Freigabe
- * voraussichtlich“, „Verzug ggü. Basis“ und „Freigabe-Nr.“ (domain/export.ts,
- * KURZ_TERMINE).
+ * Kurzfassung: als PDF die Angaben der Übersicht im Reiter „Planläufe“, dazu das
+ * Soll-Datum des nächsten Schritts, in Excel ein formatiertes Blatt nach
+ * Planpaket, Plancode, Stand und Frist mit Zuständig, Fortschritt und Status;
+ * auf Wunsch (drei Kästchen) mit „Freigabe voraussichtlich“, „Verzug ggü.
+ * Basis“ und „Freigabe-Nr.“ (domain/export.ts, KURZ_TERMINE).
  * Langfassung: zusätzlich alle durchlaufenen und ausstehenden Schritte; im PDF
  * jeder Plan bzw. jedes Planverzeichnis auf einer neuen Seite.
  * Die Auswahl der Einträge ist wie die Übersicht nach Planpaketen gegliedert;
@@ -34,7 +34,7 @@ import {
   type KurzTermin,
 } from '../../domain/export';
 import { INDEX_LABEL, type ID, type PlanDocument, type Project } from '../../domain/types';
-import { druckeHtml } from '../../../../shared/print';
+import { SEITENZAHL_IM_RAND, druckeHtml } from '../../../../shared/print';
 import { dateiLaden, xlsxErzeugen } from '../../../../shared/xlsx';
 import { useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
@@ -159,7 +159,7 @@ export function ExportDialog({
       druckeHtml(
         chronikDateiname(project, chronik.zeitraum),
         chronikHtml(data, project, chronik, chronikWahl.filter),
-        EXPORT_STIL + CHRONIK_STIL,
+        EXPORT_STIL + CHRONIK_STIL + SEITENZAHL_IM_RAND,
         { titelAlsDateiname: true },
       );
       toast('Druckdialog geöffnet – dort „Als PDF sichern“ wählen.');
@@ -169,9 +169,12 @@ export function ExportDialog({
       toast('Bitte mindestens einen Eintrag auswählen.');
       return;
     }
-    druckeHtml(exportDateiname(project, umfang), exportHtml(data, project, auswahl, umfang, termine), EXPORT_STIL, {
-      titelAlsDateiname: true,
-    });
+    druckeHtml(
+      exportDateiname(project, umfang),
+      exportHtml(data, project, auswahl, umfang, termine),
+      EXPORT_STIL + SEITENZAHL_IM_RAND,
+      { titelAlsDateiname: true },
+    );
     toast('Druckdialog geöffnet – dort „Als PDF sichern“ wählen.');
   };
 
@@ -265,9 +268,9 @@ export function ExportDialog({
             {umfang === 'chronik'
               ? 'Was im Zeitraum in den Planläufen des Projekts geschah – Erledigungen, Nachreichungen und Rücksprünge, E-Mails und Mahnungen, Terminänderungen sowie Start und Ende von Planläufen –, Tag für Tag, ohne Stand und Verzug. Etwa für den Wochen- oder Monatsbericht.'
               : umfang === 'matrix'
-              ? 'Nur Excel: je Plan bzw. Eintrag mit aktuellem Planlauf eine Zeile mit Planpaket, Plancode, Index/Ausgabe, Titel und Gewerk, je Schritt eine Spalte – erledigte Schritte mit dem Ist-Datum, offene mit dem Soll-Datum „(Soll)“, übersprungene leer. Gleichnamige Schritte teilen eine Spalte; abgebrochene Planläufe fehlen, mitlaufende Pläne zeigen die Termine ihres Verzeichnisses.'
+              ? 'Nur Excel: je Plan bzw. Eintrag mit aktuellem Planlauf eine Zeile mit Planpaket, Plancode, Index/Ausgabe, Titel und Gewerk, je Schritt eine Spalte – erledigte Schritte mit dem Ist-Datum, offene mit dem Soll-Datum „(Soll)“, übersprungene leer; anstehende sind orange, wenn sie demnächst fällig, und rot, wenn sie überfällig sind. Gleichnamige Schritte teilen eine Spalte; abgebrochene Planläufe fehlen, mitlaufende Pläne zeigen die Termine ihres Verzeichnisses.'
               : umfang === 'kurz'
-              ? 'Als PDF genau die Angaben des Reiters „Planläufe“ wie im Programm: Aktueller Stand, Nächster Schritt, Zuständig, Fortschritt und Status. In Excel die Spalten Planpaket, Plancode, Index/Ausgabe, Titel, Gewerk, Aktueller Stand, Datum, Nächster Schritt, Frist, Zuständig, Fortschritt und Status; abgeschlossene Planläufe grün und abgebrochene grau gesondert am Ende.'
+              ? 'Als PDF die Angaben des Reiters „Planläufe“ wie im Programm – Aktueller Stand, Nächster Schritt, Zuständig, Fortschritt und Status –, dazu das Soll-Datum des nächsten Schritts. In Excel die Spalten Planpaket, Plancode, Index/Ausgabe, Titel, Gewerk, Aktueller Stand, Datum, Nächster Schritt, Frist, Zuständig, Fortschritt und Status; abgeschlossene Planläufe grün und abgebrochene grau am Ende, in der Kopfzeile Filterpfeile zum Sortieren und Filtern.'
               : 'Je Planlauf alle bereits durchlaufenen und alle ausstehenden Schritte mit Durchlauf, Verantwortlichen, Seite, Eingang, Soll, Ist und Verzug – frühere Durchläufe als eigene Zeilen, gegliedert nach Planpaketen. Im PDF beginnt jeder Plan bzw. jedes Planverzeichnis auf einer neuen Seite.'}
           </span>
         </Field>

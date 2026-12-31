@@ -5,8 +5,8 @@
  *
  * Zeilen: gegliedert und gefiltert wie die Kurzfassung (`berichtBilden`,
  * domain/export.ts) mit denselben Kennspalten – Planpaket, Plancode,
- * Index/Ausgabe, Titel, Gewerk –, laufende Planläufe zuerst, abgeschlossene
- * gesondert (grün). Abgebrochene Läufe fehlen (`istAktuellerLauf`), ebenso
+ * Index/Ausgabe, Titel, Gewerk –, laufende Planläufe zuerst, danach die
+ * abgeschlossenen (grün). Abgebrochene Läufe fehlen (`istAktuellerLauf`), ebenso
  * Verzeichnisklammern – ihre Pläne stehen mit eigenem Lauf darunter. Ein
  * mitlaufender Plan zeigt die Termine des Planlaufs seines Verzeichnisses.
  *
@@ -16,8 +16,11 @@
  * Schritt, den die Läufe davor nicht kennen, steht hinter dem Schritt, der im
  * Verlauf vor ihm kommt.
  *
- * Zelle: erledigter Schritt = Ist-Datum (Excel-Datum), offener = Soll-Datum mit
- * dem Zusatz „(Soll)“, übersprungen bzw. nicht im Verlauf = leer. Kommt ein
+ * Zelle: erledigter Schritt = Ist-Datum, offener = Soll-Datum mit dem Zusatz
+ * „(Soll)“, übersprungen bzw. nicht im Verlauf = leer. Beides sind Excel-Daten –
+ * „(Soll)“ steht nur im Zahlenformat (`SOLL_FORMAT`) –, die Spalten lassen sich
+ * also nach dem Tag sortieren und filtern. Ein anstehender Schritt ist gefärbt
+ * wie die „Frist“ der Kurzfassung: demnächst fällig orange, überfällig rot. Kommt ein
  * Name in einem Verlauf mehrfach vor, gilt der letzte Schritt mit einem Datum.
  * Endet der Verlauf eines laufenden Laufs in einem Rücksprung (etwa „Nein“ bei
  * der formalen Prüfung), zählt der weitere Weg laut Prognose mit – der nächste
@@ -26,10 +29,11 @@
  */
 import { formatDate, today } from '../../../shared/dates';
 import { spalte, type Blatt, type Stil, type Zelle } from '../../../shared/xlsx';
-import { pfad } from './engine';
+import { aktuelleSchritte, ampelFuerSchritt, pfad, type Ampel } from './engine';
 import { prognoseNachVerlauf, type Ausfuehrung } from './simulation';
-import { EXCEL, berichtBilden, paketDerZeile, projektKopf, type BerichtZeile } from './export';
-import { RUN_STATUS_LABEL, istAktuellerLauf, type AppData, type ID, type PlanRun, type Project, type RunStep } from './types';
+import { EXCEL, berichtBilden, blattMitFilter, blattZahlen, fristStil, paketDerZeile, projektKopf, type BerichtZeile } from './export';
+import { vorlaufVon } from './zaehlweise';
+import { istAktuellerLauf, type AppData, type ID, type PlanRun, type Project, type RunStep } from './types';
 
 /** Kennspalten wie in der Excel-Kurzfassung. */
 const KENN_KOPF = ['Planpaket', 'Plancode', 'Index/Ausgabe', 'Titel', 'Gewerk'];
@@ -52,6 +56,9 @@ export interface Terminmatrix {
   /** Je Planlauf, was nach dem Verlauf noch kommt (nach einem Rücksprung), siehe `prognoseNachVerlauf`. */
   weiter: Map<ID, Ausfuehrung[]>;
 }
+
+/** Ein Soll-Termin bleibt ein Excel-Datum; das Format hängt „(Soll)“ an: „19.01.2027 (Soll)“. */
+const SOLL_FORMAT = 'dd\\.mm\\.yyyy" (Soll)"';
 
 const schrittSchluessel = (name: string) => name.trim().toLocaleLowerCase('de');
 
@@ -113,73 +120,76 @@ export function terminmatrixBilden(data: AppData, project: Project, auswahl?: Se
   return { spalten, zeilen, weiter };
 }
 
-/** Wert eines Schritts: Ist-Datum, sonst „TT.MM.JJJJ (Soll)“; übersprungen bzw. ohne Datum null. */
-function schrittZelle(s: RunStep, stil: Stil): Zelle | null {
+/** Soll-Termin als Excel-Datum mit „(Soll)“. */
+const sollZelle = (soll: string, stil: Stil): Zelle => ({ wert: soll, datum: true, stil: { ...stil, zahlenformat: SOLL_FORMAT } });
+
+/**
+ * Wert eines Schritts: Ist-Datum, sonst „TT.MM.JJJJ (Soll)“ – anstehend in der
+ * Farbe seiner Ampel –; übersprungen bzw. ohne Datum null.
+ */
+function schrittZelle(s: RunStep, stil: Stil, ampel: Ampel): Zelle | null {
   if (s.status === 'uebersprungen') return null;
   if (s.status === 'erledigt') return s.istDatum ? { wert: s.istDatum, datum: true, stil } : null;
-  return s.sollDatum ? { wert: `${formatDate(s.sollDatum)} (Soll)`, stil } : null;
+  return s.sollDatum ? sollZelle(s.sollDatum, fristStil(ampel, stil)) : null;
 }
 
 /**
- * Terminmatrix als Excel-Blatt: in A1 das Projekt mit Nummer, in A2 Stand und
- * Lesart, darunter die Kopfzeile und je Plan bzw. Eintrag eine Zeile;
- * abgeschlossene Planläufe gesondert am Ende (grün, wie in der Kurzfassung).
+ * Terminmatrix als Excel-Blatt: in A1 das Projekt mit Nummer, in A2 Stand,
+ * Zahlen der Planläufe und Lesart, darunter die Kopfzeile und je Plan bzw.
+ * Eintrag eine Zeile; abgeschlossene Planläufe am Ende (grün, wie in der
+ * Kurzfassung ohne Zwischenzeile).
  */
 export function terminmatrixBlatt(data: AppData, project: Project, auswahl?: Set<ID>): Blatt {
   const { spalten, zeilen: inhalt, weiter: weiterVon } = terminmatrixBilden(data, project, auswahl);
   const kopf = [...KENN_KOPF, ...spalten.map((s) => s.titel)];
   const letzte = spalte(kopf.length - 1);
+  const vorlauf = vorlaufVon(project);
 
   const zeileVon = ({ zeile, run }: MatrixZeile): Zelle[] => {
     const grund: Stil = run.status === 'abgeschlossen' ? EXCEL.abgeschlossen : EXCEL.laufend;
     const doc = zeile.art === 'lauf' ? zeile.eintrag.doc : zeile.plan;
     const werte = new Map<string, Zelle>();
+    const anstehend = new Set(run.status === 'laufend' ? aktuelleSchritte(run).map((s) => s.id) : []);
     for (const s of pfad(run.steps)) {
-      const wert = schrittZelle(s, grund);
+      const wert = schrittZelle(s, grund, ampelFuerSchritt(s, vorlauf, anstehend.has(s.id)));
       if (wert) werte.set(schrittSchluessel(s.name), wert);
     }
     // Nach einem Rücksprung: der weitere Weg mit dem voraussichtlichen Soll
-    for (const a of weiterVon.get(run.id) ?? []) werte.set(schrittSchluessel(a.name), { wert: `${formatDate(a.soll)} (Soll)`, stil: grund });
-    const zelle = (wert: string | null | undefined): Zelle => ({ wert, stil: grund });
+    for (const a of weiterVon.get(run.id) ?? []) werte.set(schrittSchluessel(a.name), sollZelle(a.soll, grund));
+    const zelle = (wert: string | null | undefined, stil: Stil = grund): Zelle => ({ wert, stil });
+    const umbruch: Stil = { ...grund, umbruch: true };
     return [
-      zelle(paketDerZeile(data, zeile)?.titel ?? 'ohne Planpaket'),
+      zelle(paketDerZeile(data, zeile)?.titel ?? 'ohne Planpaket', umbruch),
       zelle(doc?.nummer),
       zelle(doc?.index),
-      zelle(doc?.titel ?? run.name),
+      zelle(doc?.titel ?? run.name, umbruch),
       zelle(doc?.gewerk),
       ...spalten.map((s) => werte.get(s.schluessel) ?? zelle('')),
     ];
   };
 
-  const laufende = inhalt.filter((z) => z.run.status === 'laufend');
-  const abgeschlossene = inhalt.filter((z) => z.run.status !== 'laufend');
+  const standZeile = [
+    `Stand: ${formatDate(today())}`,
+    blattZahlen(inhalt.map((z) => z.zeile)),
+    'erledigte Schritte mit Ist-Datum, offene mit Soll-Datum „(Soll)“, übersprungene leer',
+    'anstehende: demnächst fällig orange, überfällig rot',
+  ];
   const zeilen: Zelle[][] = [
     [{ wert: projektKopf(project), stil: EXCEL.titel }],
-    [
-      {
-        wert: `Stand: ${formatDate(today())} · erledigte Schritte mit Ist-Datum, offene mit Soll-Datum „(Soll)“, übersprungene leer`,
-        stil: EXCEL.stand,
-      },
-    ],
+    [{ wert: standZeile.filter(Boolean).join(' · '), stil: EXCEL.stand }],
     [],
-    kopf.map((titel, i) => ({ wert: titel, stil: i < KENN_KOPF.length ? EXCEL.kopf : { ...EXCEL.kopf, umbruch: true } })),
-    ...laufende.map(zeileVon),
+    kopf.map((titel) => ({ wert: titel, stil: EXCEL.kopf })),
+    // Laufende zuerst, danach die abgeschlossenen (`terminmatrixZeilen`)
+    ...inhalt.map(zeileVon),
   ];
-  const zusammenfassen = [`A1:${letzte}1`, `A2:${letzte}2`];
-  if (abgeschlossene.length > 0) {
-    zeilen.push(kopf.map((_, i) => ({ wert: i === 0 ? `${RUN_STATUS_LABEL.abgeschlossen} (${abgeschlossene.length})` : '', stil: EXCEL.gruppeAbgeschlossen })));
-    zusammenfassen.push(`A${zeilen.length}:${letzte}${zeilen.length}`);
-    zeilen.push(...abgeschlossene.map(zeileVon));
-  }
 
   return {
     name: 'Terminmatrix',
     zeilen,
     kopfzeileFett: false,
-    spaltenbreiten: [28, 28, 14, 44, 10, ...spalten.map(() => 18)],
-    zusammenfassen,
-    fixierteZeilen: 4,
-    querformat: true,
+    spaltenbreiten: [28, 28, 17, 44, 11, ...spalten.map(() => 18)],
+    zusammenfassen: [`A1:${letzte}1`, `A2:${letzte}2`],
+    ...blattMitFilter(4, kopf.length, zeilen.length),
   };
 }
 

@@ -37,6 +37,7 @@ import { html } from '../../../shared/print';
 import { spalte, type Blatt, type Stil, type Zelle } from '../../../shared/xlsx';
 import { istErledigt, massgeblicheAntwort } from './ablauf';
 import { kontaktName, UEBERNAHME_VERMERK } from './engine';
+import { blattMitFilter } from './export';
 import {
   INDEX_LABEL,
   nachweisText,
@@ -446,10 +447,9 @@ export function chronikBlatt(data: AppData, project: Project, chronik: Chronik, 
       ]),
     ],
     kopfzeileFett: false,
-    spaltenbreiten: [12, 12, 26, 26, 12, 40, 10, 32, 70, 26],
+    spaltenbreiten: [12, 12, 26, 26, 17, 40, 11, 32, 70, 26],
     zusammenfassen: [`A1:${letzte}1`, `A2:${letzte}2`, `A3:${letzte}3`],
-    fixierteZeilen: 5,
-    querformat: true,
+    ...blattMitFilter(5, KOPF.length, 5 + chronik.ereignisse.length),
   };
 }
 

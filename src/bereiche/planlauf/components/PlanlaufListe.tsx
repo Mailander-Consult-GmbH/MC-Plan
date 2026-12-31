@@ -44,6 +44,7 @@ import {
   knotenBilden,
   laufAmpel,
   laufFortschritt,
+  laufZahlenText,
   letzterAbgeschlossenerSchritt,
   paketStand as paketStandVon,
   paketVon as paketVonIn,
@@ -749,7 +750,7 @@ export function PlanlaufListe({
           </td>
           <td className="small muted">{verzeichnis.gewerk || '–'}</td>
           <td className="small tertiary" colSpan={3}>
-            {kinder.length} {kinder.length === 1 ? 'laufender Plan' : 'laufende Pläne'}
+            {laufZahlenText(kinder)}
           </td>
           <td className="col-optional">
             <span className="row" style={{ gap: 8 }}>
@@ -855,7 +856,7 @@ export function PlanlaufListe({
                     </td>
                     <td className="small muted">{paket.gewerk || '–'}</td>
                     <td className="small tertiary" colSpan={3}>
-                      Planpaket · {inhalt.length} {inhalt.length === 1 ? 'laufender Eintrag' : 'laufende Einträge'}
+                      Planpaket · {laufZahlenText(inhalt)}
                     </td>
                     <td className="col-optional">
                       <span className="row" style={{ gap: 8 }}>
