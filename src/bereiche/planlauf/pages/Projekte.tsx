@@ -3,7 +3,9 @@
  * Projektnummer, Projektname, Beschreibung und die anderen Bereiche des
  * Projekts. Darunter die im Bereich
  * archivierten Projekte und – grau hinterlegt – Projekte aus anderen Bereichen
- * zum Übernehmen (Projektregister, src/gemeinsam/).
+ * zum Übernehmen (Projektregister, src/gemeinsam/). Ob ein neues Projekt den
+ * Stern bekommt, sagt `neuesProjektMarkieren` (domain/markierung.ts);
+ * „Projekt bearbeiten“ ändert ihn nicht.
  */
 import { useState } from 'react';
 import {
@@ -16,9 +18,11 @@ import {
 } from '../../../gemeinsam/ProjektBereiche';
 import { projektTitel } from '../../../gemeinsam/register';
 import { vorgabeFeiertage } from '../domain/feiertage';
+import { neuesProjektMarkieren } from '../domain/markierung';
 import { leereStammdaten, type Project } from '../domain/types';
 import type { Route } from '../lib/router';
 import { useErfolgsmeldung } from '../components/useErfolgsmeldung';
+import { useSternUmschalten } from '../components/useSternUmschalten';
 import { useStore } from '../store/store';
 import { nachProjektnummer } from './Dashboard';
 import { today } from '../../../shared/dates';
@@ -27,7 +31,8 @@ import { Callout, Card, EmptyState, Field, Modal, Search, TextArea, TextInput } 
 import { Icon } from '../../../shared/icons';
 
 export function Projekte({ navigate }: { navigate: (r: Route) => void }) {
-  const { data, toggleMarkiert, ladeZustand } = useStore();
+  const { data, ladeZustand } = useStore();
+  const sternUmschalten = useSternUmschalten();
   const [suche, setSuche] = useState('');
   const [dialog, setDialog] = useState<{ project?: Project } | null>(null);
 
@@ -65,16 +70,18 @@ export function Projekte({ navigate }: { navigate: (r: Route) => void }) {
                 role="button"
                 tabIndex={0}
                 className={`stern ${p.markiert ? 'aktiv' : ''}`}
-                title={p.markiert ? 'Markierung aufheben' : 'Projekt markieren – erscheint in Übersicht und Seitenleiste'}
+                aria-pressed={p.markiert}
+                aria-label="Projekt markieren"
+                title={p.markiert ? 'Markierung aufheben' : 'Projekt markieren – erscheint in Übersicht, Fristen & Erinnerungen und Seitenleiste'}
                 onClick={(e) => {
                   e.stopPropagation();
-                  toggleMarkiert(p.id);
+                  sternUmschalten(p.id);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     e.stopPropagation();
-                    toggleMarkiert(p.id);
+                    sternUmschalten(p.id);
                   }
                 }}
               >
@@ -94,8 +101,8 @@ export function Projekte({ navigate }: { navigate: (r: Route) => void }) {
         <div className="row wrap">
           <Search value={suche} onChange={setSuche} placeholder="Projekt, Nummer …" />
           <span className="small tertiary">
-            Alle Bearbeiter sehen alle Projekte. Mit ★ markierte Projekte erscheinen in der Übersicht und in der
-            Seitenleiste.
+            Alle Bearbeiter sehen alle Projekte. Mit Stern markierte Projekte erscheinen in Übersicht, Fristen & Erinnerungen
+            und Seitenleiste.
           </span>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setDialog({})}>
@@ -149,14 +156,13 @@ export function ProjektDialog({
   onClose: () => void;
   navigate?: (r: Route) => void;
 }) {
-  const { data, addProject, updateProject, addRoles } = useStore();
+  const { data, addProject, updateProject, addRoles, toggleMarkiert } = useStore();
   const toast = useToast();
   const melden = useErfolgsmeldung();
   const [form, setForm] = useState({
     nummer: project?.nummer ?? '',
     gNummer: project?.gNummer ?? '',
     name: project?.name ?? '',
-    markiert: project?.markiert ?? true,
     beschreibung: project?.beschreibung ?? '',
   });
 
@@ -186,8 +192,13 @@ export function ProjektDialog({
       onClose();
       return;
     }
+    // Der Stern nur, wenn er kein anderes Projekt ausblendet. Angelegt wird mit ihm und er erst danach
+    // weggenommen: So entstehen auch ohne Stern der eigene Kontakt und seine Funktion Planlaufmanagement
+    // (eigeneKontakteSichern) – das Projekt steht da wie eines, dessen Stern man selbst weggenommen hat
+    const mitStern = neuesProjektMarkieren(data.projects, archiviert);
     const id = addProject({
       ...werte,
+      markiert: true,
       stammdaten: leereStammdaten(),
       settings: {
         erinnerungVorlaufTage: 5,
@@ -211,6 +222,7 @@ export function ProjektDialog({
         seite: r.seite ?? null,
       })),
     );
+    if (!mitStern) toggleMarkiert(id);
     melden('Projekt angelegt – die Funktionen wurden übernommen.');
     onClose();
     navigate?.({ view: 'projekt', projectId: id, tab: 'uebersicht' });

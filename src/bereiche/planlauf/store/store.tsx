@@ -73,6 +73,7 @@ import {
   type PflichtenheftAngaben,
 } from '../domain/pflichtenheft';
 import { registerPlanAnwenden, sichtFuerRegister } from '../domain/register';
+import { archivierteIds, registerLesen } from '../../../gemeinsam/register';
 import { useRegisterAbgleich } from '../../../gemeinsam/useRegisterAbgleich';
 import { useFremdeAenderung } from '../../../gemeinsam/useFremdeAenderung';
 import { useBenutzerAbgleich } from '../../../gemeinsam/useBenutzerAbgleich';
@@ -521,7 +522,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     daten: data,
     aktiv: ladeZustand === 'ok' && speicherZustand !== 'ueberholt',
     sicht: sichtFuerRegister,
-    anwenden: (plan) => mutate((d, v) => registerPlanAnwenden(d, plan, v, newId)),
+    anwenden: (plan) => {
+      const archiviert = archivierteIds(registerLesen(), 'planlauf');
+      mutate((d, v) => registerPlanAnwenden(d, plan, v, newId, archiviert));
+    },
   });
 
   // Hat ein anderes Fenster den Bestand gespeichert, gilt sein Stand: nachladen,

@@ -147,7 +147,7 @@ export interface Project {
    */
   gNummer: string;
   name: string;
-  /** Markierte Projekte erscheinen in der Übersicht und in der Seitenleiste. */
+  /** Markierte Projekte erscheinen in Übersicht, Fristenliste und Seitenleiste – ohne Markierung alle (domain/markierung.ts). */
   markiert: boolean;
   beschreibung: string;
   /** Angaben zu Station und Strecke, Auftraggeber und Planungsphase (Projektdaten). */

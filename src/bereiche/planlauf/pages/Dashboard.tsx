@@ -1,10 +1,12 @@
 /**
  * Startseite: Kennzahlen, eigene To-Dos und die laufenden Planläufe,
- * nach Projekten gegliedert. Angezeigt werden die markierten Projekte; die
- * Kacheln „Überfällige Schritte“ und „Demnächst fällig“ öffnen die Fristenliste
- * mit dem passenden Filter über dieselben Projekte, „Laufende Planläufe“ und
- * „To-Dos (Planlaufmanagement)“ rollen zur Tabelle „Projekte“ bzw. zur Karte
- * „Meine To-Dos als Planlaufmanagement“ (`zuAbschnitt`). An den
+ * nach Projekten gegliedert. Angezeigt werden die markierten Projekte – ist in
+ * einem ohne Stern etwas überfällig, sagt es eine Zeile unter den Kacheln
+ * (OhneSternHinweis). Die Kacheln „Überfällige Schritte“ und „Demnächst fällig“
+ * öffnen die Fristenliste mit dem passenden Filter über dieselben Projekte,
+ * „Laufende Planläufe“ und „To-Dos (Planlaufmanagement)“ rollen zur Tabelle
+ * „Projekte“ bzw. zur Karte „Meine To-Dos als Planlaufmanagement“
+ * (`zuAbschnitt`). An den
  * eigenen To-Dos gibt es keine Erinnerung an sich selbst; an einem eigenen
  * Versandschritt steht stattdessen „Versandmail …“. In einem schmalen Rahmen
  * werden die To-Dos wie die Fristenliste zu Karten (`.pl-listenrahmen` in
@@ -15,10 +17,12 @@ import { mittlererFortschritt } from '../domain/uebersicht';
 import { formatDate } from '../../../shared/dates';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { useState } from 'react';
+import { nachProjektnummer, ohneStern } from '../domain/markierung';
 import { EIGENE_ROLLE, type Project } from '../domain/types';
 import type { Route } from '../lib/router';
 import { useStore } from '../store/store';
 import { AmpelBadge, AmpelPunkt, CodierungText } from '../components/common';
+import { OhneSternHinweis } from '../components/OhneSternHinweis';
 import { Card, CardHeader, EmptyState, Progress, Stat, alsKlickZeile } from '../../../shared/ui';
 import { SammelErinnern } from '../components/SammelErinnern';
 import { eigenerVersandschritt } from '../domain/mailRegeln';
@@ -27,25 +31,13 @@ import { ErledigtButton, useSchrittStatus } from '../components/SchrittStatus';
 import { useArchivierte } from '../../../gemeinsam/ProjektBereiche';
 import { zuAbschnitt } from '../../../shared/fokus';
 
-/**
- * Reihenfolge der Projekte in Seitenleiste, Übersicht und Projektliste: nach
- * der Projektnummer (Ziffern als Zahl, „P-9“ vor „P-10“), Projekte ohne Nummer
- * danach; bei gleicher Nummer nach dem Namen.
- */
-export function nachProjektnummer(a: Project, b: Project): number {
-  const na = a.nummer.trim();
-  const nb = b.nummer.trim();
-  if (Boolean(na) !== Boolean(nb)) return na ? -1 : 1;
-  return (
-    na.localeCompare(nb, 'de', { numeric: true, sensitivity: 'base' }) ||
-    a.name.localeCompare(b.name, 'de', { numeric: true, sensitivity: 'base' })
-  );
-}
+export { nachProjektnummer };
 
 /**
  * Markierte Projekte; ohne Markierung werden alle angezeigt – nach der
  * Projektnummer geordnet (nachProjektnummer). Archivierte Projekte
- * (Projektregister, im Bereich archiviert) bleiben außen vor.
+ * (Projektregister, im Bereich archiviert) bleiben außen vor. Was dadurch
+ * fehlt, nennt `ohneStern` (domain/markierung.ts).
  */
 export function sichtbareProjekte(projects: Project[], archiviert: Set<string>): Project[] {
   const aktiv = projects.filter((p) => !archiviert.has(p.id));
@@ -112,6 +104,8 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
           einzelne Projekte markieren; dann erscheinen nur diese hier und in der Seitenleiste.
         </p>
       ) : null}
+      {/* Schließt sich mit dem Hinweis darüber aus: Ohne Markierung fehlt nichts */}
+      <OhneSternHinweis navigate={navigate} />
 
       {/* data-fokus-liste: Verschwindet ein erledigtes To-Do, bleibt der Fokus in der Karte (ErledigtButton) */}
       <Card data-fokus-liste="" id={KARTE_TODOS} className="scroll-mt-4">
@@ -120,7 +114,16 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
           sub="Laufende Schritte im eigenen Verantwortungsbereich"
         />
         {todos.length === 0 ? (
-          <EmptyState icon="check" titel="Nichts offen" text="Derzeit liegt kein Schritt bei Ihnen." />
+          <EmptyState
+            icon="check"
+            titel="Nichts offen"
+            // Fehlen Projekte ohne Stern, gilt die Aussage nur für die gezeigten
+            text={
+              ohneStern(data.projects, archiviert).length > 0
+                ? 'In den markierten Projekten liegt derzeit kein Schritt bei Ihnen.'
+                : 'Derzeit liegt kein Schritt bei Ihnen.'
+            }
+          />
         ) : (
           <div className="table-scroll pl-listenrahmen">
             <table className="table table-stack pl-todos">
