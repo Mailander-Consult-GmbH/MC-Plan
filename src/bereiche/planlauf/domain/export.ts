@@ -18,7 +18,9 @@
  * Zuständig, Fortschritt und Status aus denselben Zeilenwerten wie im PDF
  * (`zeilenWerte`). Die Bemerkung eines Eintrags führt die Kurzfassung auf
  * Wunsch nicht. Stehen in parallelen Zweigen
- * mehrere Schritte an, nennt „Nächster Schritt“ alle. Langfassung: je Planlauf
+ * mehrere Schritte an, nennt „Nächster Schritt“ alle – im PDF jeden auf gleicher
+ * Höhe mit seinen Zuständigen (`kurzHtml`). Fehlt durch die Auswahl ein Eintrag,
+ * sagt es der Kopf („Auswahl: 2 von 27 Einträgen“, `auswahlText`). Langfassung: je Planlauf
  * alle durchlaufenen und ausstehenden Schritte mit Durchlauf, Eingang, Soll,
  * Ist, Verzug, Seite und Nachweis; frühere Durchläufe (vor einem Rücksprung
  * bzw. vor dem Wieder öffnen) stehen als eigene Zeilen vor dem laufenden. Eine
@@ -178,6 +180,27 @@ export function zeilenSchluessel(zeile: BerichtZeile): ID | undefined {
   if (zeile.art === 'mitlaufend') return zeile.plan.id;
   return undefined;
 }
+
+/**
+ * Schlüssel der Einträge einer Zeilenfolge, jeder einmal – so zählen Exportdialog
+ * („Einträge (2 von 27)“) und Kopf des Exports (`auswahlText`): Planläufe und
+ * mitlaufende Pläne, nicht die Verzeichnisklammern.
+ */
+export const schluesselVon = (zeilen: BerichtZeile[]): ID[] =>
+  [...new Set(zeilen.map(zeilenSchluessel).filter((id): id is ID => Boolean(id)))];
+
+/**
+ * „Auswahl: 2 von 27 Einträgen“ für den Kopf des Exports – leer, wenn gegenüber
+ * allen Zeilen (`alle`: dieselbe Fassung ohne Auswahl) kein Eintrag fehlt.
+ */
+export function auswahlText(gezeigt: BerichtZeile[], alle: BerichtZeile[]): string {
+  const anzahl = schluesselVon(gezeigt).length;
+  const gesamt = schluesselVon(alle).length;
+  return anzahl < gesamt ? `Auswahl: ${anzahl} von ${gesamt} Einträgen` : '';
+}
+
+/** Alle Zeilen eines Berichts – über seine Gruppen hinweg. */
+export const zeilenDes = (bericht: Bericht): BerichtZeile[] => bericht.gruppen.flatMap((g) => g.zeilen);
 
 /**
  * Baut den Bericht eines Projekts. Ohne Auswahl enthält er alles, was die
@@ -634,7 +657,8 @@ export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>, te
   const letzte = spalte(kopf.length - 1);
   const standZeile = [
     `Stand: ${formatDate(today())}`,
-    blattZahlen(bericht.gruppen.flatMap((g) => g.zeilen)),
+    auswahlText(zeilenDes(bericht), zeilenDes(berichtBilden(data, project))),
+    blattZahlen(zeilenDes(bericht)),
     termine.includes('freigabe') ? 'Freigabe kursiv: voraussichtlich' : '',
   ]
     .filter(Boolean)
@@ -894,9 +918,15 @@ const LANG_EXCEL = {
 export function langBlatt(data: AppData, project: Project, auswahl?: Set<ID>): Blatt {
   const kopf = LANG_KOPF;
   const letzte = spalte(kopf.length - 1);
+  const bericht = berichtBilden(data, project, auswahl);
+  const standZeile = [
+    `Stand: ${formatDate(today())}`,
+    auswahlText(zeilenDes(bericht), zeilenDes(berichtBilden(data, project))),
+    UMFANG_LABEL.lang,
+  ];
   const zeilen: Zelle[][] = [
     [{ wert: projektKopf(project), stil: EXCEL.titel }],
-    [{ wert: `Stand: ${formatDate(today())} · ${UMFANG_LABEL.lang}`, stil: EXCEL.stand }],
+    [{ wert: standZeile.filter(Boolean).join(' · '), stil: EXCEL.stand }],
     [],
     kopf.map((titel) => ({ wert: titel, stil: EXCEL.kopf })),
   ];
@@ -906,7 +936,6 @@ export function langBlatt(data: AppData, project: Project, auswahl?: Set<ID>): B
     stil: prognose ? LANG_EXCEL.prognose : grund,
   });
 
-  const bericht = berichtBilden(data, project, auswahl);
   for (const gruppe of bericht.gruppen) {
     for (const zeile of gruppe.zeilen) {
       if (zeile.art === 'klammer') continue;
@@ -1049,7 +1078,11 @@ export const EXPORT_STIL = `
   section.lang-seite + section.lang-seite { break-before: page; page-break-before: always; }
   h3.unter { margin-left: 6mm; font-size: 9.5pt; }
   .block-unter { margin-left: 6mm; }
-  .schritt + .schritt { margin-top: 1.2mm; }
+  /* Kurzfassung, parallele Zweige: je anstehendem Schritt eine Tabellenzeile, damit seine Zuständigen neben ihm
+     stehen – ohne Linie zwischen den Zeilen eines Eintrags, und am Seitenende bleiben sie beisammen */
+  table.liste tr.geht-weiter td.schritt { vertical-align: top; border-bottom: 0; padding-bottom: 0; }
+  table.liste tr.fortsetzung td.schritt { vertical-align: top; padding-top: 1.2mm; }
+  tr.geht-weiter { break-after: avoid; page-break-after: avoid; }
   .kursiv { font-style: italic; }
   tr.frueher td, tr.entfaellt td { color: #8e8e93; }
   /* Langfassung: „Nachweis“ (Freigabe-Nr. mit Datum) bekommt den Platz der früheren Spalte „Bemerkung“ –
@@ -1109,6 +1142,8 @@ function bezeichnung(w: ZeilenWerte, fett = true): string {
  * dem nächsten Schritt zusätzlich mit dem Soll-Datum (`sollText`); die
  * gewählten `termine` vor „Status“ (an Paket-, Klammer- und mitlaufenden
  * Zeilen leer, an abgebrochenen Läufen „–“ – außer einer erteilten Freigabe-Nr.).
+ * Stehen mehrere Schritte an, bekommt jeder seine eigene Tabellenzeile mit
+ * seinen Zuständigen; die übrigen Zellen des Eintrags reichen über alle.
  */
 function kurzHtml(data: AppData, project: Project, bericht: Bericht, termine: readonly KurzTermin[]): string {
   const terminSpalten = termineGeordnet(termine);
@@ -1176,20 +1211,27 @@ function kurzHtml(data: AppData, project: Project, bericht: Bericht, termine: re
           if (w.abbruch) {
             return `<tr class="${klassen}">${erste}${gewerk}<td class="klein grau" colspan="4"><div>${html(w.abbruch.wann)}</div><span class="klein">${html(w.abbruch.wie)}</span></td>${terminZellen(w)}<td>${badge(w.status)}</td></tr>`;
           }
-          const zweizeilig = (oben: string, unten: string) =>
-            `<td class="klein"><div>${html(oben)}</div><span class="klein grau">${html(unten)}</span></td>`;
-          // Je anstehendem Schritt zwei Zeilen (die untere als HTML) – in parallelen Zweigen mehrere untereinander
-          const mehrzeilig = (paare: string[][]) =>
-            paare.length === 0
-              ? '<td class="klein grau">–</td>'
-              : `<td class="klein">${paare
-                  .map(([oben, unten]) => `<div class="schritt"><div>${html(oben)}</div><span class="klein grau">${unten}</span></div>`)
-                  .join('')}</td>`;
-          return `<tr class="${klassen}">${erste}${gewerk}${
-            w.stand ? zweizeilig(w.stand.name, w.stand.datum || 'ohne Datum') : '<td class="klein grau">–</td>'
-          }${mehrzeilig(w.schritte.map((s) => [s.name, sollText(s, terminSpalten.length > 0)]))}${mehrzeilig(
-            w.schritte.map((s) => [s.funktion || '–', html(s.person || 'keine Person')]),
-          )}<td>${balken(w.pct)}</td>${terminZellen(w)}<td>${badge(w.status)}</td></tr>`;
+          const keine = '<td class="klein grau">–</td>';
+          /** Zelle mit zwei Zeilen, die untere als HTML. */
+          const zweizeilig = (oben: string, unten: string, klasse = 'klein') =>
+            `<td class="${klasse}"><div>${html(oben)}</div><span class="klein grau">${unten}</span></td>`;
+          const vorne = `${erste}${gewerk}${w.stand ? zweizeilig(w.stand.name, html(w.stand.datum || 'ohne Datum')) : keine}`;
+          const hinten = `<td>${balken(w.pct)}</td>${terminZellen(w)}<td>${badge(w.status)}</td>`;
+          // „Nächster Schritt“ und „Zuständig“ – in parallelen Zweigen je Schritt eine Tabellenzeile
+          const teile = w.schritte.map(
+            (s) =>
+              zweizeilig(s.name, sollText(s, terminSpalten.length > 0), 'klein schritt') +
+              zweizeilig(s.funktion || '–', html(s.person || 'keine Person'), 'klein schritt'),
+          );
+          if (teile.length < 2) return `<tr class="${klassen}">${vorne}${teile[0] ?? keine + keine}${hinten}</tr>`;
+          /** Die übrigen Zellen des Eintrags reichen über alle seine Zeilen. */
+          const ueberAlle = (zellen: string) => zellen.replaceAll('<td', `<td rowspan="${teile.length}"`);
+          return teile
+            .map((teil, i) => {
+              const lage = [klassen, i > 0 ? 'fortsetzung' : '', i < teile.length - 1 ? 'geht-weiter' : ''];
+              return `<tr class="${lage.filter(Boolean).join(' ')}">${i === 0 ? ueberAlle(vorne) + teil + ueberAlle(hinten) : teil}</tr>`;
+            })
+            .join('');
         })
         .join('');
       return kopfzeile + inhalt;
@@ -1296,11 +1338,12 @@ export function exportHtml(
 ): string {
   const bericht = berichtBilden(data, project, auswahl);
   const anzahl = bericht.gruppen.reduce((summe, g) => summe + g.laeufe, 0);
+  const teilauswahl = auswahlText(zeilenDes(bericht), zeilenDes(berichtBilden(data, project)));
   const kopf = `<div class="kopf">
     <h1>${html(project.nummer)} · ${html(project.name)}</h1>
     <div class="meta">Planläufe – ${UMFANG_LABEL[umfang]} · Stand: ${formatDate(today())} · ${anzahl} ${
       anzahl === 1 ? 'Planlauf' : 'Planläufe'
-    }</div>${umfang === 'kurz' && termine.includes('verzug') ? `<div class="meta">${html(VERZUG_LESART)}</div>` : ''}
+    }${teilauswahl ? ` · ${teilauswahl}` : ''}</div>${umfang === 'kurz' && termine.includes('verzug') ? `<div class="meta">${html(VERZUG_LESART)}</div>` : ''}
   </div>`;
   // Fristregel: die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts
   // „in Arbeitstagen“ (Dativ; die Spaltenköpfe nennen die Einheit im Nominativ)

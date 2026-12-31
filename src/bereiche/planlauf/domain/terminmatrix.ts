@@ -31,7 +31,17 @@ import { formatDate, today } from '../../../shared/dates';
 import { spalte, type Blatt, type Stil, type Zelle } from '../../../shared/xlsx';
 import { aktuelleSchritte, ampelFuerSchritt, pfad, type Ampel } from './engine';
 import { prognoseNachVerlauf, type Ausfuehrung } from './simulation';
-import { EXCEL, berichtBilden, blattMitFilter, blattZahlen, fristStil, paketDerZeile, projektKopf, type BerichtZeile } from './export';
+import {
+  EXCEL,
+  auswahlText,
+  berichtBilden,
+  blattMitFilter,
+  blattZahlen,
+  fristStil,
+  paketDerZeile,
+  projektKopf,
+  type BerichtZeile,
+} from './export';
 import { vorlaufVon } from './zaehlweise';
 import { istAktuellerLauf, type AppData, type ID, type PlanRun, type Project, type RunStep } from './types';
 
@@ -168,9 +178,12 @@ export function terminmatrixBlatt(data: AppData, project: Project, auswahl?: Set
     ];
   };
 
+  const zeilenDer = (matrix: MatrixZeile[]) => matrix.map((z) => z.zeile);
   const standZeile = [
     `Stand: ${formatDate(today())}`,
-    blattZahlen(inhalt.map((z) => z.zeile)),
+    // Gezählt an den Einträgen mit aktuellem Planlauf – andere führt auch die vollständige Matrix nicht
+    auswahlText(zeilenDer(inhalt), zeilenDer(terminmatrixZeilen(data, project))),
+    blattZahlen(zeilenDer(inhalt)),
     'erledigte Schritte mit Ist-Datum, offene mit Soll-Datum „(Soll)“, übersprungene leer',
     'anstehende: demnächst fällig orange, überfällig rot',
   ];
