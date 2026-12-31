@@ -3,8 +3,8 @@
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
   "laufend": {
-    "nr": 5,
-    "seit": "2026-12-30T23:21:20.552Z"
+    "nr": 6,
+    "seit": "2026-12-31T07:28:05.956Z"
   },
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
@@ -108,14 +108,20 @@
       "nr": 5,
       "art": "test",
       "beginn": "2026-12-30T23:21:20.552Z",
-      "ende": null,
+      "ende": "2026-12-31T07:28:05.927Z",
       "schwerpunkte": {
         "fach": "export+terminrechner",
         "einstieg": "pflichtenheft",
         "qualitaet": "sicherung+einstellungen"
       },
-      "zahlen": null,
-      "notiz": "",
+      "zahlen": {
+        "gemeldet": 24,
+        "bestaetigt": 24,
+        "uebernommen": 10,
+        "verworfen": 0,
+        "zurueckgestellt": 14
+      },
+      "notiz": "24 Befunde, alle bestätigt; fünf Pakete mit 10 Befunden übernommen (1,6 · 1,7 · 1,8 · 1,5 · 2,1): voller Browserspeicher, Export, Pflichtenheft, freie Tage, Import der Funktionen. Vier Pakete gingen zuerst zur Nachbesserung zurück, das letzte zweimal. 14 Befunde zurückgestellt, davon vier schwere.",
       "stoerungen": [],
       "eindruecke": {
         "fach": "Gerechnet wird richtig: 1.707 von 1.708 Soll-Terminen der Langfassung stimmen mit meinem eigenen Kalender überein (der eine Rest folgt der Regel „Eingang Soll am ersten Schritt“), ebenso alle 1.118 Verzugswerte, die November-Chronik und die Rechnungen des Terminrechners für den Standardverlauf. Was mich beim Verschicken stört, ist nicht die Rechnung, sondern was der Empfänger liest: Die Kurzfassung als PDF nennt keinen einzigen Fälligkeitstag, zählt Abgeschlossenes als „laufend“ und schreibt „Im Plan“ neben 135 Arbeitstage Verzug; die Excel-Dateien lassen sich nach den wichtigsten Terminen nicht sortieren. Geprüft mit einem Projekt von 123 Einträgen (49 laufende, 47 abgeschlossene Planläufe), Browserdatum 31.12.2026, die Kurzfassung zusätzlich mit den Demodaten.",
@@ -123,6 +129,16 @@
         "qualitaet": "Der einfache Weg trägt: Sichern, Zurücksetzen und Einspielen liefert den Bestand auf das Zeichen gleich zurück, auch in einem anderen Browser und nach dem Neuladen, und beschädigte oder fremde Dateien weist KaPlan verständlich ab. Der Schutz versagt aber in drei Lagen, in denen man ihn braucht: „Alles ersetzen“ macht Fehler an Personen, Besetzung und Projektname nicht rückgängig, der Abgleich kann eine Funktion doppelt besetzen und eine Person unsichtbar machen, und ab rechnerisch rund 350 Planläufen passt der Bestand nicht mehr in den Browser. In den Einstellungen und in der Nachschau der Runde 4 fand sich kein Rückschritt.",
         "team": "Offene Nebenbefunde aus den Rückmeldungen der Runde 4, vom Chef ausgewählt und zusammengefasst."
       }
+    },
+    {
+      "nr": 6,
+      "art": "umsetzung",
+      "beginn": "2026-12-31T07:28:05.956Z",
+      "ende": null,
+      "schwerpunkte": {},
+      "zahlen": null,
+      "notiz": "",
+      "stoerungen": []
     }
   ],
   "berichte": [

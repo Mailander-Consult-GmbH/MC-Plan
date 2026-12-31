@@ -3298,7 +3298,7 @@
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Prüfbericht zum Planverzeichnis geht widersprüchlich hinaus: „Formal nicht in Ordnung“, aber alle Unterlagen „in Ordnung“",
       "ansicht": "Planlauf · „Prüfbericht erstellen …“ an „Formale Prüfung“ (Planverzeichnis mit Plänen)",
       "art": "bedienung",
@@ -3332,9 +3332,9 @@
         "am": "2026-12-30T17:39:55.380Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Richtig, aber in dieser Runde kein Platz: fünf Pakete mit Fehlern gehen vor. Kommt mit F-0066 als leichtes Paket.",
-        "am": "2026-12-30T17:39:55.968Z"
+        "was": "umsetzen",
+        "grund": "Runde 6 (Umsetzungsrunde): kleine Lücken, zusammen ein leichtes Paket.",
+        "am": "2026-12-31T07:28:06.204Z"
       }
     },
     {
@@ -3662,7 +3662,7 @@
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "„Funktion löschen“ nimmt der Person ihre offenen Schritte, nennt aber weder Person noch Schritte – der Stift ist der einzige sichtbare Knopf der Zeile",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktion bearbeiten“ → „Funktion löschen?“",
       "art": "bedienung",
@@ -3695,9 +3695,9 @@
         "am": "2026-12-30T17:39:55.380Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Kommt mit F-0052 in einem Paket, nach dem Import-Paket dieser Runde.",
-        "am": "2026-12-30T17:39:56.110Z"
+        "was": "umsetzen",
+        "grund": "Runde 6 (Umsetzungsrunde): kleine Lücken, zusammen ein leichtes Paket.",
+        "am": "2026-12-31T07:28:06.241Z"
       }
     },
     {
@@ -4329,7 +4329,7 @@
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Datumsfelder am Schritt: Ein Eingang in der Zukunft lässt sich speichern, und bei geleertem Ist sagt der gesperrte Knopf nicht, was fehlt",
       "ansicht": "Planlauf – „Schritt anpassen“; Reiter „Planläufe“ – „Schritte erledigen …“",
       "art": "fehler",
@@ -4361,9 +4361,9 @@
         "am": "2026-12-30T17:39:55.380Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Richtig, aber in dieser Runde kein Platz. Kommt mit F-0048 als leichtes Paket.",
-        "am": "2026-12-30T17:39:56.001Z"
+        "was": "umsetzen",
+        "grund": "Runde 6 (Umsetzungsrunde): kleine Lücken, zusammen ein leichtes Paket.",
+        "am": "2026-12-31T07:28:06.279Z"
       }
     },
     {
@@ -4497,7 +4497,7 @@
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Terminrechner: Zielschritt „BVB-Freigabe“ mit Szenario „Nachreichung“ nennt einen Übergabetermin, mit dem die Freigabe erst zwei Wochen später vorliegt",
       "ansicht": "Terminrechner · Rückwärts, Zielschritt und Szenario (auch PDF)",
       "art": "fehler",
@@ -4532,9 +4532,9 @@
         "am": "2026-12-31T00:15:18.382Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, leicht – in dieser Runde kein Platz, nächste Umsetzungsrunde mit N-122 (Eingaben des Terminrechners).",
-        "am": "2026-12-31T00:15:42.253Z"
+        "was": "umsetzen",
+        "grund": "Runde 6 (Umsetzungsrunde): führt zu einem falschen Übergabetermin, wenig Aufwand.",
+        "am": "2026-12-31T07:28:06.060Z"
       }
     },
     {
@@ -4639,7 +4639,7 @@
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Chronik: Was erst nach dem Monatsbericht mit einem Tag des Vormonats erfasst wird, steht in keinem verschickten Bericht",
       "ansicht": "Projekt · Planläufe · Export · Chronik",
       "art": "funktion",
@@ -4674,9 +4674,9 @@
         "am": "2026-12-31T00:15:18.382Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, ohne neues Feld lösbar – nach dem Export-Paket, weil beide dieselbe Stelle ändern.",
-        "am": "2026-12-31T00:15:42.286Z"
+        "was": "umsetzen",
+        "grund": "Runde 6 (Umsetzungsrunde): das Export-Paket ist übernommen, der Weg ist frei.",
+        "am": "2026-12-31T07:28:06.168Z"
       }
     },
     {
@@ -4939,7 +4939,7 @@
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Änderungsindex sagt nicht, was sich geändert hat: „EEA 50 Hz aktualisiert“, „Text geändert“",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Dialog „Änderungen vermerken“, Anlage „Änderungsindex“ der PDF",
       "art": "verstaendlichkeit",
@@ -4974,9 +4974,9 @@
         "am": "2026-12-31T00:15:18.382Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt – nach dem Pflichtenheft-Paket dieser Runde, weil beide dieselbe Datei ändern.",
-        "am": "2026-12-31T00:15:42.391Z"
+        "was": "umsetzen",
+        "grund": "Runde 6 (Umsetzungsrunde): der Änderungsindex sagt dem Empfänger sonst nichts.",
+        "am": "2026-12-31T07:28:06.095Z"
       }
     },
     {
@@ -4984,7 +4984,7 @@
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "PDF: Tabellenkopf der Ansprechpartner allein am Seitenende, Inhaltsverzeichnis ohne Seitenzahlen, Sprungmarken und Anlagen",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Druckfassung (PDF)",
       "art": "gestaltung",
@@ -5017,9 +5017,9 @@
         "am": "2026-12-31T00:15:18.382Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, leicht – gemeinsam mit F-0076.",
-        "am": "2026-12-31T00:15:42.421Z"
+        "was": "umsetzen",
+        "grund": "Runde 6 (Umsetzungsrunde): mit F-0076, dieselbe Druckfassung.",
+        "am": "2026-12-31T07:28:06.132Z"
       }
     },
     {
@@ -5517,7 +5517,7 @@
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "Terminnachweis: „Kalender geändert“ zeigt Tage, obwohl sich die freien Tage seit dem Basisplan nicht geändert haben",
       "ansicht": "Planlauf · Terminnachweis (Karte, PDF, Excel); Dialog „Basis neu festlegen …“",
       "art": "fehler",
@@ -5552,9 +5552,19 @@
         "am": "2026-12-31T00:15:18.382Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und Lösung erprobt, aber schwer – je Runde nur ein schweres Paket (F-0079 geht vor). Erstes schweres Paket der nächsten Umsetzungsrunde.",
-        "am": "2026-12-31T00:15:42.188Z"
+        "was": "umsetzen",
+        "grund": "Runde 6 (Umsetzungsrunde): schweres Paket mit F-0089 – im Nachweis steht ein erfundener Tag beim Auftraggeber.",
+        "am": "2026-12-31T07:28:05.985Z"
+      },
+      "umsetzung": {
+        "programmierer": "schwer",
+        "zweig": "arbeit/F-0085",
+        "iteration": 6,
+        "begonnenAm": "2026-12-31T07:28:06.320Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0089"
+        ]
       }
     },
     {
@@ -5657,7 +5667,7 @@
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import der Funktionen: Personen mit derselben Sammel-E-Mail werden still zu einer Person, und ohne E-Mail wird die Firma einer gleichnamigen Person überschrieben",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "fehler",
@@ -5697,16 +5707,100 @@
         "zweig": "arbeit/F-0088",
         "iteration": 5,
         "begonnenAm": "2026-12-31T04:06:15.555Z",
-        "nachbesserungen": 0,
-        "zusammen": []
-      }
+        "nachbesserungen": 2,
+        "zusammen": [],
+        "zusammenfassung": "Stehen in der Excel-Liste mehrere Personen mit derselben Sammel-E-Mail, bleibt jetzt jede eine eigene Person mit ihren Funktionen; bisher blieb still nur die letzte übrig und bekam alle Funktionen. Als dieselbe Person gilt nur, was sicher ist – „Weber“, „T. Weber“, „Weber Thomas“ und „Thomas M. Weber“ für Thomas Weber; im Zweifel entsteht eine weitere Person, und die Zeile sagt es. „Herr Lang“ und „Frau Lang“ unter einer Adresse sind zwei Personen, auch neben einem Otto Lang ohne Anrede. Auch wer in der Datei ohne E-Mail steht, im Projekt aber die gemeinsame hat, bleibt er selbst. Ein zweiter Import derselben Datei legt nichts doppelt an. Ändert der Import die Firma einer vorhandenen Person, steht das mit alter und neuer Firma in der Zeile. Der Satz über der Vorschau nennt nur noch ein Beispiel, das zutrifft.",
+        "commits": [
+          "7c2a75c",
+          "55fc68c",
+          "fa6d56d",
+          "a33107f",
+          "7818721",
+          "f614b5c"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Folge der Regel „im Zweifel getrennt“: „Müller Lüdenscheidt“ ohne Bindestrich neben „Eva Müller-Lüdenscheidt“ und „Ole Brandt KIB“ neben „Ole Brandt“ ergeben zwei Personen – jede Zeile trägt dann den Hinweis. In den Vergleichsdateien weichen deshalb zwei weitere ab (runde2, nb-doppelname). Seltener Rest: In einer von 200.000 Zufallslisten ergab ein zweiter Import eine zusätzliche Person (gedrehter Name, dazu mit Mittelbuchstabe, dazu bloßer Nachname), mit Hinweis. „Otto Lang“ und „Frau Lang“ allein unter einer Adresse bleiben eine Person ohne Hinweis – KaPlan weiß nicht, welche Anrede zu einem Vornamen gehört (wie vor der Änderung). Nicht geändert, aber aufgefallen: (1) Nennt die Datei unter der Adresse der angemeldeten Person nur jemand anderen, geht dieser weiter in deren Kontakt auf (bisherige Regel laut Auftrag); jetzt steht dort immerhin der Firmenwechsel, falls die Zeile eine Firma nennt. (2) „Erinnern …“ für mehrere Schritte fasst Personen gleicher Adresse wie bisher zu einer E-Mail zusammen. (3) Zwei Schreibweisen einer Person in einer Datei („Th. Weber“ und „Thomas Weber“, „Müller-Lüth“ und „Udo Müller-Lüth (Vertretung)“) bleiben eine Person, melden beim zweiten Import aber „Name ändert sich“ hin und zurück – wie vor der Änderung, das kommt aus domain/personenName.ts. Rechenzeit der Vorschau bei 1200 Zeilen mit je vier Personen an einer Adresse rund 3 Sekunden, etwa wie vor F-0088; stehen alle 1200 unter einer Adresse, rund 5 statt 2. Nicht geprüft: andere Browser als Chromium, Abgleich mit einer Sicherung.",
+        "geliefertAm": "2026-12-31T07:13:35.195Z",
+        "zusammengefuehrt": "22110b9",
+        "claudeMd": "agenten/stand/claude-md/F-0088.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.8,
+          "urteil": "nachbessern",
+          "begruendung": "Der gemeldete Fehler ist im Kern behoben: Teilen sich Thomas Weber und Sabine Krüger ein Sammelpostfach, bleiben beide erhalten, jede Person behält ihre Funktionen, und ein zweiter Import derselben Liste ändert nichts; auch der Firmenwechsel steht jetzt in der Zeile. Bei eigenen Listen blieben aber drei Lücken, in denen weiterhin eine Person verschwindet: „Peter Sommer“ neben „Hans-Peter Sommer“, eine Zelle mit zwei Personen („Brandt / Falk“) neben den beiden einzeln, und eine Person, die in der neuen Liste ohne E-Mail steht. In den ersten beiden Fällen sagt die Vorschau kein Wort dazu – genau das sollte die Änderung abstellen. Die Lücken liegen an zwei eng begrenzten Stellen, eine Lösung ist erprobt; danach ist die Änderung gut.",
+          "kriterien": {
+            "nutzen": 2,
+            "umsetzung": 3,
+            "bedienung": 2,
+            "regeltreue": 1.7
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": true
+          },
+          "nachbesserung": "Alles in src/bereiche/planlauf/pages/projekt/RollenImport.tsx. Ein erprobter Vorschlag für Punkt 1 und 2 liegt als agenten/.arbeit/005/gutachter-F-0088/vorschlag-F-0088.diff (anwendbar auf HEAD; nur der Gedanke zählt, Form und Kommentare sind deine Sache).\n\n1. `istKurzform`: Die letzte Ausnahme `|| !ganze.includes(lang.worte[0])` (gedacht für „Müller Lüdenscheidt“ bei Eva) erklärt auch zwei volle Namen zu einer Person, sobald der Rufname des längeren fehlt – entgegen dem eigenen Kommentar („Zwei volle Namen sind zwei Personen“) und README („Jede bleibt eine eigene Person“).\n   Nachgestellt, jeweils in jeder Zeilenfolge, alle Zeilen mit derselben Adresse:\n   a) „Peter Sommer“ (Fachplaner LST) und „Hans-Peter Sommer“ (Fachplaner OLA), ebenso „Maria Falk“/„Anna Maria Falk“, mit und ohne Spalte „Vorname“ → eine Person mit beiden Funktionen, kein Hinweis; „Karl“/„Karl-Heinz“ bleibt dagegen getrennt. Führt das Projekt schon einen der beiden oder stehen Kurzformen („P.“, „H.“) daneben, hängt das Ergebnis in Zufallslisten außerdem von der Zeilenfolge ab, vereinzelt verschob ein zweiter Import eine Funktion.\n   b) „Ole Brandt / Rita Falk“, „Ole Brandt“, „Rita Falk“ → die Funktion der gemeinsamen Zelle landet bei Rita Falk.\n   c) „Brandt / Falk“, „Brandt“, „Falk“ (ebenso „Brandt und Falk“, „Falk“) → eine Person „Falk“ mit allen drei Funktionen, kein Hinweis. Hier greift der Zweig `ganze.length < 2`.\n   Beheben: Die Ausnahme gilt nur, wenn `kurz` ganz im Nachnamen von `lang` steht und `lang` einen Vornamen hat (Nachname in seinen Wörtern mitführen; ein Zusatz in Klammern muss vorher weg, sonst zerfällt „Udo Müller-Lüth (Vertretung)“/„Müller-Lüth“). Eine Zelle, die mehrere nennt („/“, „&“, „+“, „;“, „ und “), hat keine Kurzform – sie ist nur sich selbst gleich. Beim Nachführen in `zuordnen` („Aus „Weber“ wird „Thomas Weber““) den Nachnamen mitziehen.\n   Hinzunehmen: „Müller Lüdenscheidt“ ohne Bindestrich neben „Eva Müller Lüdenscheidt“ wird dann eine eigene Person mit Hinweis (sichtbar). „Müller-Lüth“ neben „Eva Müller-Lüth“ muss eine Person bleiben.\n   Mit dem Vorschlag bleiben deine übrigen Fälle aus 02-faelle.mjs in allen Zeilenfolgen richtig zugeordnet; in 30000 Zufallslisten (herausgelöste Funktionen in Node, Import nachgebildet – nicht im Browser) mit geteilter Adresse verschwanden alle stillen Verschmelzungen, jede Abhängigkeit von der Zeilenfolge und jede Änderung beim zweiten Import, 20000 Listen ohne geteilte Adresse blieben wie vorher.\n\n2. `personenZuordnen`, Aufbau von `jeEmail`: Nennt die Datei die vorhandene Person ohne E-Mail, zählt ihr Name unter der geteilten Adresse nicht. Ole Brandt (planung@…) im Projekt; Datei: „Ole Brandt“ ohne E-Mail (Fachplaner LST) und „Rita Falk“ mit planung@… (Fachplaner OLA) → Ole Brandt geht in Rita Falk auf, sie hat beide Funktionen; an seiner Zeile steht nichts dazu, beim nächsten Import entsteht er ohne E-Mail neu. Die Datei nennt aber beide – das sind zwei Personen. Beheben: Eine Zeile ohne E-Mail, deren Name eine vorhandene Person mit E-Mail trifft, unter deren Adresse mitzählen (im Vorschlag drei Zeilen). „Nur Katrin Neumann unter der Adresse von Katrin Berger“ bleibt dieselbe Person.\n\n3. „Firma ändert sich“: Leerraum nicht mitvergleichen. „Alpha Ingenieure GmbH“ gegen dieselbe Firma mit geschütztem oder doppeltem Leerzeichen oder Zeilenumbruch in der Zelle meldet „Firma ändert sich: „Alpha Ingenieure GmbH“ → „Alpha Ingenieure GmbH““ (auch mit .xlsx nachgestellt). Vor dem Vergleich `\\s+` zu einem Leerzeichen zusammenfassen.\n\nDanach Kommentar von `istKurzform`, README, docs/INVENTAR.md und claude-md-F-0088.diff nur so weit nachziehen, wie sich die Regel dort ändert (Zelle mit mehreren Personen; Zeile ohne E-Mail). Ein Umbau der Namenslogik oder ein Zwischenspeicher für die Rechenzeit ist nicht verlangt.",
+          "am": "2026-12-31T05:12:58.541Z"
+        },
+        {
+          "note": 2.6,
+          "urteil": "nachbessern",
+          "begruendung": "Die drei Lücken der ersten Runde sind geschlossen: Peter und Hans-Peter Sommer, die Zelle „Brandt / Falk“ neben Brandt und Falk und eine Person ohne E-Mail in der Liste bleiben in jeder Zeilenfolge eigene Personen, auch beim zweiten Import; eine nur anders geschriebene Firma meldet keinen Wechsel mehr. Beim Umbau gingen aber zwei Fälle verloren, die in der ersten Runde stimmten: Steht Otto Lang ohne Anrede im Projekt und nennt die Liste „Herr Lang“ und „Frau Lang“ mit derselben E-Mail, bekommt Otto Lang beide Funktionen, während der Hinweis „sie werden getrennt geführt“ das Gegenteil sagt. Und ein neuer Kollege, der als „Weber“ und weiter unten als „Thomas Weber“ in der Liste steht, wird je nach Zeilenfolge einmal oder zweimal angelegt. Beides ist selten und mit wenigen Zeilen behoben, eine Lösung ist erprobt; danach ist die Änderung gut.",
+          "kriterien": {
+            "nutzen": 1.8,
+            "umsetzung": 2.8,
+            "bedienung": 2.2,
+            "regeltreue": 1.8
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": true
+          },
+          "nachbesserung": "Alles in src/bereiche/planlauf/pages/projekt/RollenImport.tsx, `personenZuordnen`. Beide Fälle ordnete der Stand der ersten Runde (55fc68c) richtig zu (in Node nachgerechnet). Ein erprobter Vorschlag liegt als agenten/.arbeit/005/gutachter-F-0088/vorschlag-F-0088-runde2.diff (anwendbar auf HEAD; Form und Kommentare sind deine Sache).\n\n1. „Herr Lang“ und „Frau Lang“ gehen in Otto Lang auf. Im Projekt Otto Lang ohne Anrede (info@lang.example); Datei ohne Spalte „Vorname“: „Herr Lang“ (Fachplaner LST) und „Frau Lang“ (Fachplaner OLA), beide mit dieser E-Mail → beide Zeilen zeigen „Herr Otto Lang“ mit „E-Mail bei mehreren Personen – sie werden getrennt geführt“, übernommen wird eine Person mit beiden Funktionen; der zweite Import legt „Frau Lang“ zusätzlich an und nimmt ihm die Funktion wieder (Bild F-0088-gutachter-frau-lang.jpg). Ebenso – das schon in der ersten Runde –, wenn „Otto Lang“ mit in der Datei steht. Der Kommentar von `istKurzform` verspricht das Gegenteil („Herr Klein“ und „Frau Klein“ sind zwei Personen).\n   Ursache: Regel 3 (`istKurzform(name, b) && !offen()`) fragt nicht mehr, ob die Datei unter der E-Mail zwei Kurzformen von b mit widersprechender Anrede nennt (vorher tat das `eindeutig(b)`).\n   Beheben: Eine Kurzform meint b nicht, wenn eine andere Zeile dieser E-Mail ebenfalls Kurzform von b ist und `anredeWiderspricht`. Ergebnis: „Herr Lang“ und „Frau Lang“ sind eigene Personen, Otto Lang bleibt unberührt. Stehen „Otto Lang“, „Herr Lang“ und „Frau Lang“ allein unter der E-Mail, gilt sie heute nicht einmal als geteilt – alle drei werden ohne Hinweis eine Person (das war schon in der ersten Runde so); zwei widersprechende Anreden unter einer E-Mail heißen: geteilt.\n   Muss bleiben: „Herr Lang“ allein neben Otto Lang ist Otto Lang; „Herr Otto Lang“ + „Herr Lang“ + „Frau Lang“ sind zwei Personen.\n\n2. Von der Zeilenfolge abhängig. Im Projekt führen schon zwei Personen planung@… (Ole Brandt, Rita Falk); die Datei nennt darunter nur eine weitere Person, in zwei Schreibweisen: „Weber“, dann „Thomas Weber“ → zwei Personen (|Weber und Thomas|Weber); umgekehrt → eine. Ebenso „T. Weber“ zuerst und mit Spalte „Vorname“. Mit „Weber“, „T. Weber“, „Thomas Weber“ entstehen je nach Folge vier verschiedene Ergebnisse. README sagt, „Weber“ und „T. Weber“ gelten als Thomas Weber.\n   Ursache: `if (genannte.length > 1) genannte.forEach(zuordnen);` macht die vollen Namen nur bekannt, wenn die Datei mehrere Personen nennt; aufgefangen hat das bisher Regel 4, die jetzt `b.imProjekt` verlangt.\n   Beheben: Bedingung `genannte.length > 1` streichen.\n\nMit dem Vorschlag im Browser: beide Fälle richtig und beim zweiten Import stabil, dazu alle 181 Zeilenfolgen meiner 20 Fälle wie erwartet; in 50000 Zufallslisten (Node) fallen die Abhängigkeiten von der Zeilenfolge von etwa 8,5 auf 1,2 je 10000 Listen, sonst wird nichts schlechter. Die 71 Listen aus 004 fallen im Browser genauso aus wie mit HEAD.\nIn docs/INVENTAR.md genügt ein Halbsatz zu Punkt 1 („nennt die Datei „Herr Lang“ und „Frau Lang“, sind es zwei – auch neben einem Otto Lang ohne Anrede“); README und claude-md-F-0088.diff passen. Mehr ist nicht verlangt – bitte `istKurzform`, `istMoeglich` und `verschiedene` nicht weiter umbauen.",
+          "am": "2026-12-31T06:20:46.713Z"
+        }
+      ],
+      "gutachten": {
+        "note": 2.1,
+        "urteil": "uebernehmen",
+        "begruendung": "Stehen in der Excel-Liste mehrere Personen mit derselben Sammel-E-Mail, bleibt jetzt jede eine eigene Person mit ihren Funktionen; bisher blieb still nur die letzte übrig und bekam alle. Jede solche Zeile sagt es in der Vorschau, ein Firmenwechsel steht mit alter und neuer Firma da, und ein zweiter Import derselben Liste legt niemanden doppelt an. Geprüft habe ich das im Programm mit eigenen Listen in jeder Zeilenfolge, im Vergleich von 71 Listen mit der bisherigen Fassung und mit gut 160.000 Zufallslisten; auch die beiden Fälle der letzten Runde („Herr Lang“ und „Frau Lang“ neben Otto Lang, „Weber“ vor „Thomas Weber“) stimmen. Im Zweifel legt KaPlan eher eine Person zu viel an als eine zu wenig – sichtbar in der Vorschau. Gestört hat mich nur, dass die Regeln zum Erkennen der Namen recht umfangreich geworden sind.",
+        "kriterien": {
+          "nutzen": 1.6,
+          "umsetzung": 2.4,
+          "bedienung": 2,
+          "regeltreue": 1.6
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T07:27:14.694Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0088-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0088-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T07:27:53.565Z"
     },
     {
       "id": "F-0089",
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "Dialog „Verzug zuordnen“ sagt nicht, dass der Grund in der verschickten PDF steht; „Kalender geändert“ erklärt nicht, warum nur ein Teil der freien Tage zählt",
       "ansicht": "Planlauf · Terminnachweis – Dialog „Verzug zuordnen“, Zeile „Kalender geändert“",
       "art": "verstaendlichkeit",
@@ -5739,10 +5833,11 @@
         "am": "2026-12-31T00:15:18.382Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Gehört zu F-0085 (dieselben Zeilen) – nächste Umsetzungsrunde.",
-        "am": "2026-12-31T00:15:42.219Z"
-      }
+        "was": "umsetzen",
+        "grund": "Runde 6 (Umsetzungsrunde): gehört zu F-0085, dieselben Zeilen.",
+        "am": "2026-12-31T07:28:06.024Z"
+      },
+      "mitPaket": "F-0085"
     },
     {
       "id": "F-0090",

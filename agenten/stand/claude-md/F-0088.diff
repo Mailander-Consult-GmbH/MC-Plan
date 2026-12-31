@@ -1,0 +1,20 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 703414d..6a48904 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -788,7 +788,14 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     ist, bleibt ganz im Nachnamen), `namenSchluessel` erkennt eine Person ohne Anrede und Titel
+     wieder, und `nameAbgleichen` sagt, wie eine vorhandene danach heißt – sie behält ihren Namen,
+     solange die Liste denselben nennt, sonst nennt ihn der Hinweis der Zeile (`nameAendertSich`,
+-    auch für Listen mit Spalte „Vorname“, die sonst übernommen werden, wie sie sind),
++    auch für Listen mit Spalte „Vorname“, die sonst übernommen werden, wie sie sind). Welche
++    Person eine Zeile meint, sagt allein `personenZuordnen` (`pages/projekt/RollenImport.tsx`): die
++    mit ihrer E-Mail, ohne E-Mail die eine gleichen Namens. Stehen unter einer E-Mail in der Datei
++    oder im Projekt verschiedene Namen – ein Postfach für mehrere –, entscheidet auch dort der Name:
++    Dieselbe Person ist nur, wen `istKurzform` sicher erkennt (bloßer Nachname, abgekürzte
++    Vornamen, andere Reihenfolge, ein einzelner Buchstabe mehr); im Zweifel ist es eine weitere
++    Person, auch eine Zelle mit mehreren („Brandt / Falk“). Jede dieser Zeilen trägt einen Hinweis,
++    ebenso eine, die die Firma einer vorhandenen Person ändert,
+   * `domain/abgleich.ts` selektiver Abgleich mit einer Sicherung; Verweise zwischen Objekten
+     stehen zentral in `VERWEISFELDER`. Funktionen ordnet er über die Kennung zu, dann über die
+     Kennung ohne angehängtes „~Gewerk“ bei gleichem Gewerk (`kennungOhneGewerk`, auch für
