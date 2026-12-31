@@ -57,6 +57,7 @@ import {
   nachWorkflow,
   naechsterIndex,
   neustartStand,
+  plaeneMitEingangSoll,
   verzeichnisStand,
   type EingangSollAenderung,
   type VerzeichnisFolge,
@@ -333,7 +334,9 @@ function verschiebungText(tage: number): string {
  * „Eingang Soll …“: ein Datum für alle gewählten Einträge oder eine
  * Verschiebung um Arbeitstage (mit den freien Tagen des Projekts) – nur,
  * solange der erste Schritt ihres Planlaufs offen ist. Die Vorschau nennt je
- * Eintrag das neue Datum bzw. warum es bleibt (`eingangSollStand`).
+ * Eintrag das neue Datum bzw. warum es bleibt (`eingangSollStand`), am
+ * Planverzeichnis auch die mitlaufenden Pläne, die es übernehmen
+ * (`plaeneMitEingangSoll`) – sie behalten ihres nicht, auch wenn sie mitgewählt sind.
  */
 export function EingangSollDialog({
   project,
@@ -357,7 +360,10 @@ export function EingangSollDialog({
   // Ohne Angabe nur die Einträge, die in keinem Fall ein neues Eingang Soll erhalten
   const stand = eingangSollStand(data, ids, aenderung ?? { art: 'datum', datum: '' }, project.settings.feiertage);
   const neu = aenderung ? stand.filter((s) => s.neu && s.neu !== s.doc.eingangSoll) : [];
-  const bleiben = stand.filter((s) => s.grund);
+  /** Mitlaufende Pläne je Planverzeichnis, dessen Eingang Soll sich ändern lässt – sie übernehmen das neue. */
+  const mitlaufende = new Map(stand.flatMap((s) => (s.grund ? [] : [[s.doc.id, plaeneMitEingangSoll(data.documents, s.doc)] as const])));
+  const uebernehmenEs = new Set([...mitlaufende.values()].flat().map((d) => d.id));
+  const bleiben = stand.filter((s) => s.grund && !uebernehmenEs.has(s.doc.id));
   const mitgewaehlt = mitVerzeichnisGewaehlt(data, ids);
   const herausgeloest = neu.filter((s) => mitgewaehlt.has(s.doc.id)).map((s) => s.doc);
 
@@ -439,11 +445,15 @@ export function EingangSollDialog({
               <strong>{eintraege(neu.length)}</strong> {neu.length === 1 ? 'erhält' : 'erhalten'} ein neues Eingang Soll:
             </div>
             <ul className="pli-liste">
-              {neu.slice(0, LISTE_GRENZE).map((s) => (
-                <li key={s.doc.id}>
-                  {eintragName(s.doc)}: {s.doc.eingangSoll ? formatDate(s.doc.eingangSoll) : 'ohne'} → {formatDate(s.neu)}
-                </li>
-              ))}
+              {neu.slice(0, LISTE_GRENZE).map((s) => {
+                const n = mitlaufende.get(s.doc.id)?.length ?? 0;
+                return (
+                  <li key={s.doc.id}>
+                    {eintragName(s.doc)}: {s.doc.eingangSoll ? formatDate(s.doc.eingangSoll) : 'ohne'} → {formatDate(s.neu)}
+                    {n > 0 ? ` – ${n === 1 ? '1 mitlaufender Plan übernimmt es' : `${n} mitlaufende Pläne übernehmen es`}` : ''}
+                  </li>
+                );
+              })}
               {neu.length > LISTE_GRENZE ? <li>{eintraege(neu.length - LISTE_GRENZE)} mehr</li> : null}
             </ul>
             <HerausgeloestHinweis

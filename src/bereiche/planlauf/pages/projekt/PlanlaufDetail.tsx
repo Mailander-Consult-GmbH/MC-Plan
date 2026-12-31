@@ -68,6 +68,7 @@ import {
 import { standardAntworten } from '../../domain/workflowGraph';
 import { emailsVon, versandSchrittVor } from '../../domain/email';
 import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
+import { herausloesenText } from '../../domain/bestand';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
 import { prognose } from '../../domain/simulation';
 import {
@@ -1279,7 +1280,7 @@ export function PlanlaufDetail({
       {nachtrag?.art === 'herausloesen' ? (
         <ConfirmDialog
           titel="Plan herauslösen?"
-          text={`„${nachtrag.plan.titel}“ erhält einen eigenen Planlauf und übernimmt dazu den Stand dieses Laufs – erledigte Schritte bleiben erledigt. Dieser Lauf geht für die übrigen Pläne weiter.`}
+          text={herausloesenText(nachtrag.plan, doc, run, true)}
           bestaetigenLabel="Herauslösen"
           onConfirm={() => {
             if (planHerausloesen(nachtrag.plan.id)) toast('Plan herausgelöst – er läuft jetzt einzeln weiter.');

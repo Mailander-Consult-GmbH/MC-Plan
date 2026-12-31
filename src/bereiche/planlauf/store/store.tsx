@@ -63,7 +63,7 @@ import {
   workflowsMitAlterBezeichnung,
 } from '../domain/bestand';
 import { besetzungAufheben, funktionBesetzen, personErsetzen, type Aufhebung, type Besetzung, type Ersetzung } from '../domain/besetzung';
-import { eingangSollAendern, verzeichnisZuordnen, type EingangSollAenderung } from '../domain/planlisteAktionen';
+import { eingangSollAendern, eingangSollSetzen, verzeichnisZuordnen, type EingangSollAenderung } from '../domain/planlisteAktionen';
 import { laufVergleiche, neueZustaendigkeiten, zustaendigkeitsText } from '../domain/zustaendigkeitsMeldung';
 import { basisplanFestlegen } from '../domain/simulation';
 import { laeufeMitAnderenRegeln, mailRegelnUebernehmen } from '../domain/mailRegeln';
@@ -234,11 +234,15 @@ interface StoreValue {
   /* Dokumente */
   addDocument: (d: Omit<PlanDocument, 'id'>) => ID;
   /**
-   * Ändert einen Eintrag. Liefert, wer danach offene Schritte seines Laufs hat,
-   * wenn sich das ändert – etwa mit einem anderen Gewerk („2 offene Schritte
+   * Ändert einen Eintrag. Heißt sein aktueller Planlauf (istAktuellerLauf) danach
+   * anders – andere Codierung, ohne Codierung anderer Titel (planlaufName) –,
+   * geht dessen Name mit; frühere Läufe behalten ihren. Ein neues Eingang Soll
+   * eines Verzeichnisses übernehmen seine mitlaufenden Pläne (eingangSollSetzen),
+   * außer denen in `bleiben`. Liefert, wer danach offene Schritte seines Laufs
+   * hat, wenn sich das ändert – etwa mit einem anderen Gewerk („2 offene Schritte
    * jetzt bei …“, zustaendigkeitsText); sonst einen leeren Text.
    */
-  updateDocument: (id: ID, patch: Partial<PlanDocument>) => string;
+  updateDocument: (id: ID, patch: Partial<PlanDocument>, bleiben?: ReadonlySet<ID>) => string;
   /**
    * Ändert einen Eintrag und berichtigt Name und Index seines aktuellen Planlaufs
    * (istAktuellerLauf) – „Nur berichtigen“ nach einem geänderten Index; der Lauf
@@ -364,7 +368,8 @@ interface StoreValue {
    * Stelle – stets mit dem Start des bisherigen, sein Basisplan mit dem Eingang
    * Soll des Eintrags und den neuen Schritten (`mitBasis`). Das Eingang Soll des
    * Eintrags bleibt; nur ein übergebenes gilt fortan für den Eintrag (es
-   * bestimmt den Termin des ersten Schritts). Liefert die Kennung des neuen Laufs.
+   * bestimmt den Termin des ersten Schritts) und – bei einem Verzeichnis – für
+   * seine mitlaufenden Pläne (eingangSollSetzen). Liefert die Kennung des neuen Laufs.
    */
   planlaufNeuStarten: (
     runId: ID,
@@ -667,6 +672,13 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
   const upd = <T extends { id: ID }>(list: T[], id: ID, patch: Partial<T>) =>
     list.map((x) => (x.id === id ? { ...x, ...patch } : x));
 
+  /** Ändert einen Eintrag; sein Eingang Soll über eingangSollSetzen, damit mitlaufende Pläne eines Verzeichnisses mitgehen. */
+  const eintragAendern = (eintraege: PlanDocument[], id: ID, patch: Partial<PlanDocument>, bleiben?: ReadonlySet<ID>) => {
+    if (!('eingangSoll' in patch)) return upd(eintraege, id, patch);
+    const { eingangSoll, ...rest } = patch;
+    return eingangSollSetzen(upd(eintraege, id, rest), id, eingangSoll ?? null, bleiben);
+  };
+
   /** Rechnet eine Aktion zuerst auf dem angezeigten Stand (Ergebnis für die Oberfläche), dann im Store. */
   const mitErgebnis = <E,>(aktion: (d: AppData, v: Vorgang) => { daten: AppData; ergebnis: E }): E => {
     const { ergebnis } = aktion(data, vorgangJetzt(data));
@@ -906,7 +918,24 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
       mutate((d) => ({ ...d, documents: [...d.documents, { ...doc, id }] }));
       return id;
     },
-    updateDocument: (id, patch) => mitZustaendigkeit((d) => ({ ...d, documents: upd(d.documents, id, patch) })),
+    updateDocument: (id, patch, bleiben) =>
+      mitZustaendigkeit((d) => {
+        const bisher = d.documents.find((x) => x.id === id);
+        if (!bisher) return d;
+        const eintrag = { ...bisher, ...patch };
+        // Der Lauf behält seinen Index – einen anderen setzt nur „Nur berichtigen“ bzw. ein neuer Planlauf
+        const heisstNeu = (r: PlanRun) =>
+          r.documentId === id &&
+          istAktuellerLauf(r) &&
+          planlaufName({ ...bisher, index: r.index }) !== planlaufName({ ...eintrag, index: r.index });
+        return {
+          ...d,
+          documents: eintragAendern(d.documents, id, patch, bleiben),
+          runs: d.runs.some(heisstNeu)
+            ? d.runs.map((r) => (heisstNeu(r) ? { ...r, name: planlaufName({ ...eintrag, index: r.index }) } : r))
+            : d.runs,
+        };
+      }),
     eintragBerichtigen: (id, patch) =>
       mitZustaendigkeit((d) => {
         const bisher = d.documents.find((x) => x.id === id);
@@ -926,7 +955,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
             : null;
         return {
           ...d,
-          documents: d.documents.map((x) => (x.id === id ? eintrag : x)),
+          documents: eintragAendern(d.documents, id, patch),
           runs: d.runs.map((r) => {
             if (r.documentId !== id) return r;
             if (istAktuellerLauf(r)) return { ...r, index: eintrag.index, name: planlaufName(eintrag) };
@@ -1267,10 +1296,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         if (!alt || alt.status !== 'laufend') return d;
         const heute = v.heute ?? today();
         const bisher = d.documents.find((x) => x.id === alt.documentId);
-        const documents =
-          neu.eingangSoll === undefined
-            ? d.documents
-            : d.documents.map((x) => (x.id === alt.documentId ? { ...x, eingangSoll: neu.eingangSoll ?? null } : x));
+        const documents = neu.eingangSoll === undefined ? d.documents : eingangSollSetzen(d.documents, alt.documentId, neu.eingangSoll);
         const eintrag = documents.find((x) => x.id === alt.documentId);
         const lauf: PlanRun = {
           id,

@@ -88,6 +88,8 @@ import { AbbruchDialog } from '../../components/AbbruchDialog';
 import { IndexFrage, NeuerIndexDialog, indexWorte } from '../../components/NeuerIndexDialog';
 import { IndexStaende } from '../../components/IndexStaende';
 import { paketVon } from '../../domain/uebersicht';
+import { herausloesenText } from '../../domain/bestand';
+import { plaeneMitEingangSoll } from '../../domain/planlisteAktionen';
 import { aktuelleSchritte } from '../../domain/ablauf';
 import { beispielCodeFuer, codierungSchluessel, codierungsGruppen, gleicheCodierung, hatSchema } from '../../domain/plancodierung';
 import { aktuellerEigenerLauf, schritteOhnePerson } from '../../domain/planlisteImport';
@@ -1774,7 +1776,11 @@ export function PlanDialog({
                     `Der Plan läuft im Planlauf seines Verzeichnisses mit – maßgeblich ist das Eingang Soll des Verzeichnisses.${
                       elternLauf && ersterSchrittOffen(elternLauf) ? ' Das hier eingetragene Datum gilt, wenn der Plan herausgelöst wird.' : ''
                     }`
-                  : 'Soll-Termin des ersten Schritts (bei „Eingang PLM“ die Übergabe durch den Planer), solange er im ersten Durchlauf ist. Alle weiteren Fristen zählen ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts.'
+                  : `Soll-Termin des ersten Schritts (bei „Eingang PLM“ die Übergabe durch den Planer), solange er im ersten Durchlauf ist. Alle weiteren Fristen zählen ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts.${
+                      doc && plaeneMitEingangSoll(data.documents, doc).length > 0
+                        ? ' Mitlaufende Pläne mit demselben Datum übernehmen eine Änderung.'
+                        : ''
+                    }`
               }
             >
               <TextInput value={form.eingangSoll} onChange={(v) => set('eingangSoll', v)} type="date" />
@@ -1935,7 +1941,7 @@ export function PlanDialog({
       {nachtrag === 'herausloesen' && doc && elternLauf ? (
         <ConfirmDialog
           titel="Plan herauslösen?"
-          text={`„${doc.titel}“ erhält einen eigenen Planlauf und übernimmt dazu den Stand von „${elternLauf.name}“ – erledigte Schritte bleiben erledigt. Der Lauf des Verzeichnisses geht für die übrigen Pläne weiter.`}
+          text={herausloesenText(doc, eltern, elternLauf)}
           bestaetigenLabel="Herauslösen"
           onConfirm={() => {
             if (planHerausloesen(doc.id)) toast('Plan herausgelöst – er läuft jetzt einzeln weiter.');

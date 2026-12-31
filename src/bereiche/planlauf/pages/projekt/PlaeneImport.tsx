@@ -792,6 +792,18 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     // zugleich ändert, steht das geänderte Eingang Soll als eigene Zeile im Protokoll dieses Laufs
     zwischenstand();
 
+    // Nennt die Datei am Plan selbst ein Eingang Soll, gilt dieses: Ändert sie zugleich das seines Verzeichnisses,
+    // geht der Plan nicht mit – sonst stünde er gegen seine Zeile, und der nächste Import meldete eine Änderung.
+    // Eine abgewählte Zeile gilt nur, wenn sie das Datum nennt, das schon am Plan steht.
+    const eigenesEingangSoll = new Set(
+      vorschau.flatMap((z, i) => {
+        const id = z.abgleich.vorhanden?.id ?? ids.get(z);
+        const tag = z.wiederholung ? null : z.eintrag.eingangSoll;
+        const gilt = (z.waehlbar && gewaehlt.has(i)) || z.abgleich.vorhanden?.eingangSoll === tag;
+        return id && tag && gilt ? [id] : [];
+      }),
+    );
+
     // Vorhandene Einträge: geänderte Stammdaten übernehmen, einen fehlenden Planlauf starten
     const geaendert = auswahl.filter((z) => z.abgleich.stand === 'aendern');
     for (const z of geaendert) {
@@ -815,7 +827,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       if (abgebrochen && abgebrochen.eingangSollFest === undefined && 'eingangSoll' in patch) {
         updateRun(abgebrochen.id, { eingangSollFest: doc.eingangSoll ?? null });
       }
-      if (Object.keys(patch).length > 0) updateDocument(doc.id, patch);
+      if (Object.keys(patch).length > 0) updateDocument(doc.id, patch, eigenesEingangSoll);
       if (z.abgleich.laufStarten) laufStarten(doc.id, { ...doc, ...patch }, workflowVon(z));
       if (abgebrochen) {
         const vorher = (doc.index ?? '').trim();

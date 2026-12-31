@@ -4,7 +4,7 @@
  * rechnen auch Sammelaktionen und mehrere Aufrufe hintereinander nie mit einer
  * veralteten Kopie.
  */
-import { today } from '../../../shared/dates';
+import { formatDate, today } from '../../../shared/dates';
 import { aktuelleSchritte, istErledigt } from './ablauf';
 import { aenderungenAufLauf, schrittStatusSetzen, type Abschluss, type Aenderung } from './abschluss';
 import {
@@ -157,6 +157,36 @@ export function herausgeloesterPlan<L extends Pick<PlanRun, 'start' | 'steps' | 
   }
   const eingangSoll = verzeichnis?.eingangSoll ?? null;
   return { plan: plan.eingangSoll === eingangSoll ? plan : { ...plan, eingangSoll }, lauf };
+}
+
+/**
+ * Text der Rückfrage „Plan herauslösen?“ – im Eintragsdialog, in der
+ * Planlaufliste und (mit `hier`) im Planlauf des Verzeichnisses selbst. Solange
+ * der erste Schritt offen ist, nennt er das Eingang Soll, mit dem der eigene
+ * Planlauf beginnt (`herausgeloesterPlan`), und wenn es nicht das des
+ * Verzeichnisses ist, auch dieses.
+ */
+export function herausloesenText(
+  plan: PlanDocument,
+  verzeichnis: Pick<PlanDocument, 'eingangSoll'> | undefined,
+  lauf: PlanRun,
+  hier = false,
+): string {
+  const datum = (d: ISODate | null | undefined) => (d ? formatDate(d) : 'keines');
+  const eingangSoll = ersterSchrittOffen(lauf)
+    ? herausgeloesterPlan(plan, verzeichnis, { ...lauf, basis: null }, []).plan.eingangSoll
+    : null;
+  const abweichend = eingangSoll !== (verzeichnis?.eingangSoll ?? null);
+  const beginn = eingangSoll
+    ? ` Sein Planlauf beginnt mit dem Eingang Soll ${datum(eingangSoll)}${
+        abweichend ? ` aus dem Plan (im Verzeichnis: ${datum(verzeichnis?.eingangSoll)})` : ''
+      }.`
+    : '';
+  return `„${plan.titel}“ erhält einen eigenen Planlauf und übernimmt dazu den Stand ${
+    hier ? 'dieses Laufs' : `von „${lauf.name}“`
+  } – erledigte Schritte bleiben erledigt.${beginn} ${
+    hier ? 'Dieser Lauf' : 'Der Lauf des Verzeichnisses'
+  } geht für die übrigen Pläne weiter.`;
 }
 
 /* ------------------------------------------------------------------ */

@@ -15,6 +15,9 @@
  * * Läufe, deren Protokoll die Aktion selbst geschrieben hat (das Protokoll-
  *   Array wurde ersetzt, z. B. beim Übernehmen eines Laufs), werden nicht
  *   verglichen.
+ * * Heißt ein Lauf neu, weil die Codierung seines Eintrags (ohne Codierung der
+ *   Titel) berichtigt wurde, steht das in einer Zeile; ist zugleich der Index
+ *   berichtigt, nennt dessen Zeile beides.
  * * Änderungen an Arbeitstagen und Feiertagen eines Projekts bzw. am Eingang
  *   Soll eines Eintrags erscheinen an allen laufenden Läufen des Projekts bzw.
  *   des Eintrags – sie verschieben deren Termine. Ergänzte bzw. entfernte freie
@@ -69,8 +72,10 @@ export interface ProtokollRahmen {
   zeitpunkt: string;
   /** Kontakte (für Namen in Zuständigkeitswechseln). */
   kontakte: Contact[];
-  /** Einträge (für „Index“ bzw. „Ausgabe“); ohne Angabe heißt es „Index“. */
-  dokumente?: Pick<PlanDocument, 'id' | 'kind'>[];
+  /** Einträge (für „Index“ bzw. „Ausgabe“ und die Bezeichnung eines umbenannten Laufs); ohne Angabe heißt es „Index“. */
+  dokumente?: Pick<PlanDocument, 'id' | 'kind' | 'nummer' | 'titel'>[];
+  /** Die Einträge vor der Änderung – für die bisherige Bezeichnung eines umbenannten Laufs. */
+  dokumenteVorher?: Pick<PlanDocument, 'id' | 'nummer' | 'titel'>[];
 }
 
 const datum = (d: string | null | undefined) => (d ? formatDate(d) : '–');
@@ -83,6 +88,16 @@ function antwortText(s: RunStep): string | null {
 function anteileText(anteile: VerzugAnteil[]): string {
   if (anteile.length === 0) return 'Zuordnung aufgehoben';
   return anteile.map((a) => `${SEITE_LABEL[a.seite]} ${a.tage}${a.grund ? ` (${a.grund})` : ''}`).join(', ');
+}
+
+/** Welche Angabe des Eintrags den Lauf neu benannt hat (`planlaufName`): die Codierung, ohne Codierung der Titel. */
+function bezeichnungBerichtigt(
+  alt: Pick<PlanDocument, 'nummer' | 'titel'> | undefined,
+  neu: Pick<PlanDocument, 'nummer' | 'titel'> | undefined,
+): string | null {
+  if (!alt || !neu) return null;
+  if (alt.nummer !== neu.nummer) return `Plancodierung berichtigt: ${alt.nummer || '–'} → ${neu.nummer || '–'}`;
+  return !neu.nummer && alt.titel !== neu.titel ? `Titel berichtigt: ${alt.titel || '–'} → ${neu.titel || '–'}` : null;
 }
 
 /**
@@ -269,10 +284,15 @@ export function laufAenderungenProtokollieren(
     );
   }
   if (alt.start !== neu.start) schreibe(`Start des Planlaufs geändert: ${datum(alt.start)} → ${datum(neu.start)}`, null, 'termin');
-  const indexLabel = INDEX_LABEL[rahmen.dokumente?.find((x) => x.id === neu.documentId)?.kind ?? 'plan'];
-  if ((alt.index ?? '') !== (neu.index ?? '')) {
-    schreibe(`${indexLabel} des Planlaufs berichtigt: ${alt.index || '–'} → ${neu.index || '–'}`);
-  }
+  const eintrag = rahmen.dokumente?.find((x) => x.id === neu.documentId);
+  const indexLabel = INDEX_LABEL[eintrag?.kind ?? 'plan'];
+  const berichtigt = [
+    (alt.index ?? '') !== (neu.index ?? '')
+      ? `${indexLabel} des Planlaufs berichtigt: ${alt.index || '–'} → ${neu.index || '–'}`
+      : null,
+    alt.name !== neu.name ? bezeichnungBerichtigt(rahmen.dokumenteVorher?.find((x) => x.id === neu.documentId), eintrag) : null,
+  ].filter(Boolean);
+  if (berichtigt.length > 0) schreibe(berichtigt.join(', '));
   if (!alt.ersetztDurch && neu.ersetztDurch) {
     const grund = neu.ersetztDurch.grund ? ` – ${neu.ersetztDurch.grund}` : '';
     schreibe(`Planlauf ersetzt durch ${indexLabel} ${neu.ersetztDurch.index || '–'} (Planänderung)${grund}`, null, 'planlauf');
@@ -457,6 +477,7 @@ export function protokollNachziehen(alt: AppData, neu: AppData, bearbeiter: stri
     zeitpunkt,
     kontakte: [...neu.contacts, ...alt.contacts],
     dokumente: neu.documents,
+    dokumenteVorher: alt.documents,
   };
   const altLaeufe = new Map(alt.runs.map((r) => [r.id, r]));
   const extra = new Map<ID, string[]>();
