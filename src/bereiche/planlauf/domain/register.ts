@@ -12,7 +12,9 @@
  *   Funktion im `mutate()` des Stores (Löschen mit Löschvermerk über
  *   domain/bestand.ts). Funktionen werden über Bezeichnung und Gewerk erkannt;
  *   fehlt eine im Projekt, wird sie als Projektfunktion angelegt. Eine
- *   Funktion, die bereits eine andere Person ausfüllt, bleibt bei dieser.
+ *   Funktion, die bereits eine andere Person ausfüllt, bleibt bei dieser. Den
+ *   Stern bekommt ein übernommenes Projekt wie ein neu angelegtes
+ *   (`neuesProjektMarkieren`), den eigenen Kontakt auch ohne ihn.
  *
  * Die Art der Funktion geht als Beigabe mit (`FunktionsBezug.art`): Sie gehört
  * nicht zum Schlüssel, und eine Änderung allein an ihr wird nicht übertragen.
@@ -38,7 +40,9 @@ import {
 } from '../../../gemeinsam/register';
 import { today } from '../../../shared/dates';
 import { kontaktLoeschen, projektLoeschen, type Vorgang } from './bestand';
+import { eigeneKontakteSichern } from './engine';
 import { vorgabeFeiertage } from './feiertage';
+import { neuesProjektMarkieren } from './markierung';
 import {
   istEigeneFunktion,
   kuerzelAus,
@@ -142,6 +146,7 @@ function neuesProjekt(
   id: ID,
   werte: { nummer: string; gNummer: string | null; name: string; beschreibung: string },
   heute: ISODate,
+  markiert: boolean,
 ): Project {
   return {
     id,
@@ -149,7 +154,7 @@ function neuesProjekt(
     gNummer: werte.gNummer ?? '',
     stammdaten: leereStammdaten(),
     name: werte.name || 'Ohne Bezeichnung',
-    markiert: true,
+    markiert,
     beschreibung: werte.beschreibung,
     settings: {
       erinnerungVorlaufTage: 5,
@@ -162,16 +167,37 @@ function neuesProjekt(
 }
 
 /**
- * Übernimmt den Plan aus dem Abgleich; ändert er nichts, bleibt der Bestand
- * derselbe. `neueId` vergibt Kennungen neuer Projektfunktionen.
+ * Der eigene Kontakt samt Funktion Planlaufmanagement in einem übernommenen
+ * Projekt ohne Stern: `eigeneKontakteSichern` legt ihn nur in markierten
+ * Projekten an, deshalb hier auf einem Stand mit allein diesem, markierten
+ * Projekt – übernommen werden nur die Kontakte. Danach steht das Projekt da wie
+ * eines, dessen Stern man selbst weggenommen hat.
  */
-export function registerPlanAnwenden(daten: AppData, plan: Plan, vorgang: Vorgang, neueId: (prefix: string) => ID): AppData {
+function mitEigenemKontakt(d: AppData, projekt: Project, neueId: (prefix: string) => ID): AppData {
+  const { contacts } = eigeneKontakteSichern({ ...d, projects: [{ ...projekt, markiert: true }] }, neueId);
+  return { ...d, contacts };
+}
+
+/**
+ * Übernimmt den Plan aus dem Abgleich; ändert er nichts, bleibt der Bestand
+ * derselbe. `neueId` vergibt Kennungen neuer Projektfunktionen, `archiviert`
+ * sind die im Bereich archivierten Projekte (für den Stern der übernommenen).
+ */
+export function registerPlanAnwenden(
+  daten: AppData,
+  plan: Plan,
+  vorgang: Vorgang,
+  neueId: (prefix: string) => ID,
+  archiviert: Set<ID>,
+): AppData {
   let d = daten;
 
   // Gelöschte Projekte – mit Löschvermerk für jedes Element
   for (const id of plan.projekteLoeschen) d = projektLoeschen(d, id, vorgang);
 
-  // Übernommene Projekte samt den projektübergreifenden Funktionen
+  // Übernommene Projekte samt den projektübergreifenden Funktionen. Ob sie den Stern bekommen, steht vor dem
+  // ersten fest – für alle dieses Plans gleich
+  const mitStern = neuesProjektMarkieren(d.projects, archiviert);
   for (const { id, projekt } of plan.projekteAnlegen) {
     if (d.projects.some((p) => p.id === id)) continue;
     const rollen: Role[] = d.standardRollen.map((r) => ({
@@ -185,7 +211,9 @@ export function registerPlanAnwenden(daten: AppData, plan: Plan, vorgang: Vorgan
       gewerk: r.gewerk,
       seite: r.seite ?? null,
     }));
-    d = { ...d, projects: [...d.projects, neuesProjekt(id, projekt, vorgang.heute ?? today())], roles: [...d.roles, ...rollen] };
+    const neu = neuesProjekt(id, projekt, vorgang.heute ?? today(), mitStern);
+    d = { ...d, projects: [...d.projects, neu], roles: [...d.roles, ...rollen] };
+    if (!mitStern) d = mitEigenemKontakt(d, neu, neueId);
   }
 
   // Stammdaten

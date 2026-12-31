@@ -3,7 +3,10 @@
  * anstehendem Schritt eine Zeile – in parallelen Zweigen also mehrere je
  * Planlauf – über die markierten Projekte, ohne Markierung über alle;
  * archivierte nie (sichtbareProjekte – dieselbe Menge wie Übersicht und Zähler
- * der Seitenleiste).
+ * der Seitenleiste). Fehlen Projekte ohne Stern (`ohneStern`), sagen es die
+ * Leerzustände; ist dort etwas überfällig, steht es unter „Alle“ und
+ * „Überfällig“ über der Liste (OhneSternHinweis), und eine Suche ohne Treffer
+ * nennt das gesuchte Projekt.
  *
  * Statusfilter (über die Adresse vorwählbar, `startFilter` – so öffnen die
  * Kacheln der Übersicht die Liste), Gliederung nach Dringlichkeit, Projekt oder
@@ -45,6 +48,7 @@ import {
   type FristEintrag,
 } from '../domain/engine';
 import { formatDate } from '../../../shared/dates';
+import { kurzeListe, ohneStern } from '../domain/markierung';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { SEITE_LABEL, type Contact, type PlanDocument, type PlanRun, type Project, type RunStep, type Seite } from '../domain/types';
 import type { FristFilter, Route } from '../lib/router';
@@ -54,6 +58,7 @@ import { AmpelBadge, AmpelPunkt, CodierungText } from '../components/common';
 import { Callout, Card, CardHeader, EmptyState, Field, Modal, Search, Segmented, Select, TextInput, beiEnter } from '../../../shared/ui';
 import { useToast } from '../../../shared/toast';
 import { EmailDialog } from '../components/EmailDialog';
+import { OhneSternHinweis } from '../components/OhneSternHinweis';
 import { SammelErinnern } from '../components/SammelErinnern';
 import { SammelErledigen } from '../components/SammelErledigen';
 import { SollHinweise, SollWochentag, jahrPlausibel, sollHinweise, type SollSchritt } from '../components/SollHinweise';
@@ -62,6 +67,7 @@ import { ErledigtButton, useSchrittStatus } from '../components/SchrittStatus';
 import { Icon } from '../../../shared/icons';
 import { fokusInListeHalten } from '../../../shared/fokus';
 import { useArchivierte } from '../../../gemeinsam/ProjektBereiche';
+import { projektTitel } from '../../../gemeinsam/register';
 import { sichtbareProjekte } from './Dashboard';
 import '../components/auswahl.css';
 
@@ -161,6 +167,9 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
       };
     });
   }, [data, archiviert]);
+
+  // Aktive Projekte, die hier fehlen, weil ihnen der Stern fehlt – die Leerzustände geben für sie keine Entwarnung
+  const nichtMarkiert = useMemo(() => ohneStern(data.projects, archiviert), [data.projects, archiviert]);
 
   // Auswahllisten aus allen Zeilen der angezeigten Projekte
   const sortiert = (werte: string[]) => [...new Set(werte.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
@@ -321,11 +330,42 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
   })();
 
   const spalten = 8;
-  const statusLeer: Record<Exclude<FristFilter, 'alle'>, { titel: string; text: string }> = {
-    ueberfaellig: { titel: 'Nichts überfällig', text: 'Kein anstehender Schritt hat sein Soll überschritten.' },
-    faellig: { titel: 'Nichts demnächst fällig', text: 'Kein anstehender Schritt ist demnächst fällig.' },
-    geplant: { titel: 'Nichts im Plan', text: 'Kein anstehender Schritt liegt vor seiner Vorlaufzeit „Demnächst fällig“.' },
-  };
+  const statusLeer: Record<Exclude<FristFilter, 'alle'>, { titel: string; text: string }> =
+    nichtMarkiert.length === 0
+      ? {
+          ueberfaellig: { titel: 'Nichts überfällig', text: 'Kein anstehender Schritt hat sein Soll überschritten.' },
+          faellig: { titel: 'Nichts demnächst fällig', text: 'Kein anstehender Schritt ist demnächst fällig.' },
+          geplant: { titel: 'Nichts im Plan', text: 'Kein anstehender Schritt liegt vor seiner Vorlaufzeit „Demnächst fällig“.' },
+        }
+      : {
+          ueberfaellig: {
+            titel: 'Nichts überfällig in den markierten Projekten',
+            text: 'Kein anstehender Schritt hat dort sein Soll überschritten.',
+          },
+          faellig: {
+            titel: 'Nichts demnächst fällig in den markierten Projekten',
+            text: 'Kein anstehender Schritt ist dort demnächst fällig.',
+          },
+          geplant: {
+            titel: 'Nichts im Plan in den markierten Projekten',
+            text: 'Kein anstehender Schritt liegt dort vor seiner Vorlaufzeit „Demnächst fällig“.',
+          },
+        };
+
+  /** Suche bzw. Filter ohne Treffer: für die gezeigten Projekte – und welches gesuchte Projekt hier fehlt. */
+  const keinTreffer = (() => {
+    if (nichtMarkiert.length === 0) {
+      return filterAktiv ? 'Für diese Filter gibt es keinen Treffer.' : 'Für diese Suche gibt es keinen Treffer.';
+    }
+    const satz = filterAktiv
+      ? 'Für diese Filter gibt es in den markierten Projekten keinen Treffer.'
+      : 'Für diese Suche gibt es in den markierten Projekten keinen Treffer.';
+    const gesucht = q ? nichtMarkiert.map(projektTitel).filter((t) => t.toLowerCase().includes(q)) : [];
+    if (gesucht.length === 0) return satz;
+    return gesucht.length === 1
+      ? `${satz} ${gesucht[0]} ist nicht markiert und steht deshalb nicht in dieser Liste.`
+      : `${satz} ${kurzeListe(gesucht)} sind nicht markiert und stehen deshalb nicht in dieser Liste.`;
+  })();
 
   return (
     <div className="stack">
@@ -484,14 +524,26 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
             ) : null}
           </div>
         ) : null}
+        {/* Überfälliges in Projekten ohne Stern – unter „Demnächst fällig“ und „Im Plan“ geht es nicht darum */}
+        {filter === 'alle' || filter === 'ueberfaellig' ? (
+          <OhneSternHinweis navigate={navigate} className={`px-6 pb-3.5 max-sm:px-4 ${gewaehlt.length > 0 ? 'pt-3.5' : ''}`} />
+        ) : null}
         {zeilen.length === 0 ? (
-          <EmptyState icon="check" titel="Nichts offen" text="In den angezeigten Projekten steht kein Prozessschritt an." />
+          <EmptyState
+            icon="check"
+            titel="Nichts offen"
+            text={
+              nichtMarkiert.length > 0
+                ? 'In den markierten Projekten steht kein Prozessschritt an.'
+                : 'In den angezeigten Projekten steht kein Prozessschritt an.'
+            }
+          />
         ) : eintraege.length === 0 ? (
           filterAktiv || q ? (
             <EmptyState
               icon="suche"
               titel="Kein Schritt gefunden"
-              text={filterAktiv ? 'Für diese Filter gibt es keinen Treffer.' : 'Für diese Suche gibt es keinen Treffer.'}
+              text={keinTreffer}
               action={
                 <button type="button" className="btn btn-outline" onClick={filterLoeschen}>
                   Filter zurücksetzen

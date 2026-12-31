@@ -34,6 +34,7 @@ import { Aufspringen, Einblenden, NavAktiv } from '../../shared/bewegung';
 import { BereichWechsel } from '../../shell/BereichWechsel';
 import { SicherungEinspielenDialog, SicherungWaehlen, type Sicherung } from './components/SicherungEinspielen';
 import { Hinweisleisten } from './components/Hinweisleisten';
+import { useSternUmschalten } from './components/useSternUmschalten';
 import { useArchivierte } from '../../gemeinsam/ProjektBereiche';
 import { AngemeldetAls } from '../../gemeinsam/AngemeldetAls';
 import { RegisterHinweis } from '../../gemeinsam/RegisterHinweis';
@@ -54,7 +55,8 @@ const ZURUECK_TITEL: Record<LaufHerkunft | 'uebersicht', string> = {
 const FENSTER_TITEL = 'KaPlan';
 
 export function App() {
-  const { data, zuruecksetzen, ladeZustand, speicherZustand, setBearbeiter, toggleMarkiert } = useStore();
+  const { data, zuruecksetzen, ladeZustand, speicherZustand, setBearbeiter } = useStore();
+  const sternUmschalten = useSternUmschalten();
   const toast = useToast();
   const [route, navigate, wechsel] = useRoute();
   // Eine neue Seite beginnt oben – ein Reiterwechsel nicht (src/shared/scrollen.ts)
@@ -104,7 +106,7 @@ export function App() {
 
   // Ohne Markierung zeigen Übersicht und Fristenliste alle Projekte (sichtbareProjekte)
   const keinesMarkiert = !markierte.some((p) => p.markiert);
-  const kopf = kopfzeile(route, projekt?.name, lauf?.name, keinesMarkiert, projekt?.nummer);
+  const kopf = kopfzeile(route, projekt?.name, lauf?.name, keinesMarkiert, projekt?.nummer, markierte.length === aktiveAnzahl);
 
   // Der Fenstertitel nennt die Ansicht – so lassen sich Registerkarten, Verlauf und Lesezeichen
   // unterscheiden. Gesetzt wird er nur, wenn er sich ändert, nicht bei jedem Zeichnen: Der Druck mit
@@ -263,8 +265,8 @@ export function App() {
                     className={`stern flex-none ${projekt.markiert ? 'aktiv' : ''}`}
                     aria-pressed={projekt.markiert}
                     aria-label="Projekt markieren"
-                    title={projekt.markiert ? 'Markierung aufheben' : 'Projekt markieren – erscheint in Übersicht und Seitenleiste'}
-                    onClick={() => toggleMarkiert(projekt.id)}
+                    title={projekt.markiert ? 'Markierung aufheben' : 'Projekt markieren – erscheint in Übersicht, Fristen & Erinnerungen und Seitenleiste'}
+                    onClick={() => sternUmschalten(projekt.id)}
                   >
                     <Aufspringen wert={projekt.markiert}>
                       <Icon name="stern" size={18} />
@@ -474,10 +476,12 @@ function kopfzeile(
   laufName?: string,
   keinesMarkiert = false,
   projektNummer?: string,
+  /** Zeigt die Übersicht alle aktiven Projekte – oder fehlen welche ohne Stern? */
+  alleGezeigt = true,
 ): { titel: string; sub?: string } {
   switch (route.view) {
     case 'dashboard':
-      return { titel: 'Übersicht', sub: 'Alle Projekte auf einen Blick' };
+      return { titel: 'Übersicht', sub: alleGezeigt ? 'Alle Projekte auf einen Blick' : 'Die markierten Projekte auf einen Blick' };
     case 'fristen':
       return {
         titel: 'Fristen & Erinnerungen',
