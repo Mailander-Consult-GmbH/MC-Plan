@@ -20,6 +20,10 @@
  * Berichtigte Texte der Vorlage trägt `VORLAGE_BERICHTIGUNGEN` in bestehende
  * Pflichtenhefte nach – nur, wo die Stelle noch wörtlich lautet wie früher
  * (Umstellung auf Fassung 20, `pflichtenheftFassung20` in pflichtenheft.ts).
+ * Seither berichtigte Texte (Adresse des zentralen SharePoint-Ordners,
+ * Einzahl, Zeichensetzung) gelten nur für neue Pflichtenhefte: Nachgetragen
+ * schlüge die nächste Ausgabe jedes davon betroffene Kapitel als geändert vor.
+ * In vorhandene holt sie „Text der Vorlage wiederherstellen“.
  */
 import { standardPlancodierung } from './plancodierung';
 import { ROLLE_BVB, ROLLE_PL, ROLLE_PRST, ROLLE_PSV } from './seed';
@@ -56,7 +60,7 @@ const PERSONENBAHNHOEFE: AbschnittRoh[] = [
 
 der {{auftraggeber}} – Geschäftsbereich {{geschaeftsbereich}}.
 
-Es regelt die Planläufe dieser Projekte, sowie den dafür erforderlichen Datenaustausch und trifft formale Festlegungen bezüglich der Projektbezeichnungen, der Plancodierung, der Datenformate, der Schriftfelder, etc. Die Vorgaben dieses Pflichtenheftes sind von allen beteiligten Projektverantwortlichen und deren Mitarbeitern einzuhalten.
+Es regelt die Planläufe dieses Projekts sowie den dafür erforderlichen Datenaustausch und trifft formale Festlegungen bezüglich der Projektbezeichnungen, der Plancodierung, der Datenformate, der Schriftfelder etc. Die Vorgaben dieses Pflichtenheftes sind von allen beteiligten Projektverantwortlichen und deren Mitarbeitern einzuhalten.
 
 Mailänder Consult (MC) ist von der {{auftraggeber}} mit dem Planlaufmanagement (PLM) beauftragt und überwacht damit die terminliche und formale Einhaltung der Vorgaben dieses Pflichtenheftes durch die Projektbeteiligten.`,
   },
@@ -69,7 +73,7 @@ Mailänder Consult (MC) ist von der {{auftraggeber}} mit dem Planlaufmanagement 
 
 Das Planlaufmanagement MC steuert und überwacht die Planläufe (siehe Anlage {{anlagePlanlaeufe}}) in formaler und terminlicher Hinsicht. Verteilungen und Übergaben von Plänen erfolgen in der Regel digital. Das Planlaufmanagement richtet dazu jedem am Planlauf Beteiligten ein SharePoint-Verzeichnis ‚Eingang‘ zum Herunterladen und ein SharePoint-Verzeichnis ‚Ausgang‘ zum Hochladen ein.
 
-Das Planlaufmanagement stellt die genehmigten Unterlagen einschließlich der Prüfberichte und Freigabeschreiben auf einem zentralen SharePoint-Ordner bereit. Alle Projektbeteiligten mit berechtigtem Interesse erhalten Lese-Zugriff auf diesen Ordner.
+Das Planlaufmanagement stellt die genehmigten Unterlagen einschließlich der Prüfberichte und Freigabeschreiben auf dem zentralen SharePoint-Ordner {{sharepointZentral}} bereit. Alle Projektbeteiligten mit berechtigtem Interesse erhalten Lese-Zugriff auf diesen Ordner.
 
 Alle Unterlagen sind mit einem eindeutigen Dateinamen zu kennzeichnen. Siehe dazu Kapitel {{kapitel.plancodierung}}.
 
@@ -96,7 +100,7 @@ Zulässige Zeichen für Dateinamen sind die Buchstaben a – z und A – Z, Ziff
     art: 'text',
     ebene: 1,
     titel: 'Änderungen am Pflichtenheft',
-    text: `Soweit sich aus der Projektabwicklung die Notwendigkeit zu Änderungen an diesem Pflichtenheft ergibt, werden diese von Mailänder Consult in Abstimmung mit der Projektleitung {{auftraggeber}} eingepflegt, und das Pflichtenheft erneut digital an die Beteiligten verteilt.
+    text: `Soweit sich aus der Projektabwicklung die Notwendigkeit zu Änderungen an diesem Pflichtenheft ergibt, werden diese von Mailänder Consult in Abstimmung mit der Projektleitung {{auftraggeber}} eingepflegt und das Pflichtenheft erneut digital an die Beteiligten verteilt.
 Alle Änderungen werden im Änderungsindex (Anlage {{anlageAenderungsindex}}) dargestellt.`,
   },
   { schluessel: 'ansprechpartner', art: 'text', ebene: 1, titel: 'Ansprechpartner' },
@@ -125,19 +129,19 @@ Alle Änderungen werden im Änderungsindex (Anlage {{anlageAenderungsindex}}) da
     titel: 'Verpflichtungen der Planer',
     text: `Die Planer benennen gegenüber dem Planlaufmanagement MC einen verantwortlichen Ansprechpartner (Planungskoordinator AN) zur Abstimmung aller den Planlauf betreffenden Belange. In einzelnen Gewerken kann diese Funktion durch den Qualitätsprüfer des AN wahrgenommen werden.
 
-Dieser Planungskoordinator unterschreibt im Schriftfeld jedes Planes bereits auf dem ersten zur Prüfung vorgelegten Exemplar. Den eingereichten Ausführungsunterlagen ist grundsätzlich der Prüfbericht der internen Qualitätsprüfung beizufügen, dies ist Voraussetzung für die Prüfbarkeit von Unterlagen.
+Dieser Planungskoordinator unterschreibt im Schriftfeld jedes Planes bereits auf dem ersten zur Prüfung vorgelegten Exemplar. Den eingereichten Ausführungsunterlagen ist grundsätzlich der Prüfbericht der internen Qualitätsprüfung beizufügen; dies ist Voraussetzung für die Prüfbarkeit von Unterlagen.
 
 Die Planungskoordinatoren vertreten gegenüber dem Planlaufmanagement MC auch ihre sämtlichen Nachunternehmer.
 Zur vorausschauenden Steuerung erhält das Planlaufmanagement MC vom Planungskoordinator AN eine Planlieferliste, aus der die Planliefertermine des Planers und die Zusammensetzung der einzelnen Planpakete hervorgehen.
 
-Die aktuelle Planlieferliste ist durch den Planungsverantwortlichen des AN zum Beginn jedes Monats unaufgefordert dem Planlaufmanagement MC zu übermitteln.`,
+Die aktuelle Planlieferliste ist durch den Planungskoordinator AN zum Beginn jedes Monats unaufgefordert dem Planlaufmanagement MC zu übermitteln.`,
   },
   {
     schluessel: 'plandaten',
     art: 'text',
     ebene: 1,
     titel: 'Digitale Plandaten',
-    text: `Der Austausch digitaler Pläne und Dokumente im Rahmen des Planlaufmanagements erfolgt grundsätzlich im PDF/A-Format. Die PDF/A-Dateien sind mit einer Auflösung von 300 dpi zu erstellen. Als Dateiname ist ausschließlich die eindeutige Plannummer mit der Namenserweiterung .pdf zu verwenden, die auch im Schriftfeld der Unterlage eingetragen ist.
+    text: `Der Austausch digitaler Pläne und Dokumente im Rahmen des Planlaufmanagements erfolgt grundsätzlich im PDF/A-Format. Die PDF/A-Dateien sind mit einer Auflösung von 300 dpi zu erstellen. Als Dateiname ist ausschließlich die eindeutige Plancodierung mit der Namenserweiterung .pdf zu verwenden, die auch im Schriftfeld der Unterlage eingetragen ist.
 
 Digitale Planprüfungen erfolgen ausschließlich auf der Grundlage von PDF/A-Dateien. Ein eventueller Austausch von bearbeitbaren Daten (DWG, DGN etc.) erfolgt gegebenenfalls in selbständiger Abstimmung zwischen den Planern.`,
   },
@@ -155,11 +159,11 @@ Digitale Planprüfungen erfolgen ausschließlich auf der Grundlage von PDF/A-Dat
     art: 'text',
     ebene: 1,
     titel: 'Streckennummern, Kilometrierung und Lage- und Höhenbezug',
-    text: `Folgende Strecken sind von den Planungen in den Projekten betroffen:
+    text: `Folgende Strecken sind von den Planungen im Projekt betroffen:
 
 {{strecken}}
 
-Trassendaten zur Bestimmung der verbindlichen Kilometrierung, das zugrunde zu legende Lage- und Höhensystem, sowie Festpunkte sind über das Portal IPID zu beziehen beim Datenmanagement {{region}} der {{auftraggeber}}.`,
+Trassendaten zur Bestimmung der verbindlichen Kilometrierung, das zugrunde zu legende Lage- und Höhensystem sowie Festpunkte sind über das Portal IPID zu beziehen beim Datenmanagement {{region}} der {{auftraggeber}}.`,
   },
   { schluessel: 'anlagen', art: 'anlagen', ebene: 1, titel: 'Anlagenverzeichnis' },
 ];
@@ -178,7 +182,7 @@ const FAHRWEG: AbschnittRoh[] = [
 
 der {{auftraggeber}}.
 
-Es regelt die Planläufe dieses Projekts, sowie den dafür erforderlichen Datenaustausch und trifft formale Festlegungen bezüglich der Projektbezeichnungen, der Plancodierung, der Datenformate, der Schriftfelder, etc.
+Es regelt die Planläufe dieses Projekts sowie den dafür erforderlichen Datenaustausch und trifft formale Festlegungen bezüglich der Projektbezeichnungen, der Plancodierung, der Datenformate, der Schriftfelder etc.
 
 Die Vorgaben dieses Pflichtenheftes sind von allen beteiligten Projektverantwortlichen und deren Mitarbeitern einzuhalten.
 
@@ -217,7 +221,7 @@ Alle erfassten Dokumente müssen eine eindeutige Plancodierung erhalten. Über d
     art: 'text',
     ebene: 1,
     titel: 'Änderungen am Pflichtenheft',
-    text: `Soweit sich aus der Projektabwicklung die Notwendigkeit zu Änderungen an diesem Pflichtenheft ergibt, werden diese von Mailänder Consult in Abstimmung mit der Projektleitung {{auftraggeber}} eingepflegt, und das Pflichtenheft erneut digital an die Beteiligten verteilt.
+    text: `Soweit sich aus der Projektabwicklung die Notwendigkeit zu Änderungen an diesem Pflichtenheft ergibt, werden diese von Mailänder Consult in Abstimmung mit der Projektleitung {{auftraggeber}} eingepflegt und das Pflichtenheft erneut digital an die Beteiligten verteilt.
 
 Alle Änderungen werden im Änderungsindex (Anlage {{anlageAenderungsindex}}) dargestellt.`,
   },
@@ -249,7 +253,7 @@ Alle Änderungen werden im Änderungsindex (Anlage {{anlageAenderungsindex}}) da
 
 Dieser Planungskoordinator unterschreibt im Schriftfeld jedes Planes bereits auf dem ersten zur Prüfung vorgelegten Exemplar und bestätigt am Ende des Planlaufs durch seine Unterschrift die ordnungsgemäße Gleichstellung der Pläne.
 
-Den eingereichten Ausführungsunterlagen ist grundsätzlich der Prüfbericht der internen Qualitätsprüfung beizufügen, dies ist Voraussetzung für die Prüfbarkeit von Unterlagen.
+Den eingereichten Ausführungsunterlagen ist grundsätzlich der Prüfbericht der internen Qualitätsprüfung beizufügen; dies ist Voraussetzung für die Prüfbarkeit von Unterlagen.
 
 Die Planungskoordinatoren vertreten gegenüber dem Planlaufmanagement MC auch ihre sämtlichen Nachunternehmer.
 
@@ -291,7 +295,7 @@ Digitale Planprüfungen erfolgen ausschließlich auf der Grundlage von PDF-Datei
 
 {{strecken}}
 
-Trassendaten zur Bestimmung der verbindlichen Kilometrierung, das zugrunde zu legende Lage- und Höhensystem, sowie Festpunkte sind vom Planer über das System IPID zu beziehen bei der {{auftraggeber}}, Datenmanagement {{region}}.`,
+Trassendaten zur Bestimmung der verbindlichen Kilometrierung, das zugrunde zu legende Lage- und Höhensystem sowie Festpunkte sind vom Planer über das System IPID zu beziehen bei der {{auftraggeber}}, Datenmanagement {{region}}.`,
   },
   { schluessel: 'anlagen', art: 'anlagen', ebene: 1, titel: 'Anlagenverzeichnis' },
 ];

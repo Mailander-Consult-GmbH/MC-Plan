@@ -19,6 +19,7 @@ import {
   type ProjektStammdaten,
   type Strecke,
 } from '../../domain/types';
+import { vorlageAbschnitte } from '../../domain/pflichtenheftVorlagen';
 import { useStore } from '../../store/store';
 import { Card, CardHeader, Field, Segmented, TextInput } from '../../../../shared/ui';
 import { Icon } from '../../../../shared/icons';
@@ -38,6 +39,8 @@ export function StammdatenFelder({
   const setzen = (patch: Partial<ProjektStammdaten>) => onChange({ ...s, ...patch });
   const strecke = (i: number, patch: Partial<Strecke>) =>
     setzen({ strecken: s.strecken.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+  // Kapitel, in dem die Vorlage des Geschäftsbereichs den Ordner nennt (Fahrweg: keines – die Unterlagen liegen in Eplass)
+  const kapitelMitOrdner = vorlageAbschnitte(gb.id).find((a) => a.text?.includes('{{sharepointZentral}}'))?.titel;
 
   return (
     <div className="form-grid">
@@ -67,7 +70,14 @@ export function StammdatenFelder({
           ))}
         </datalist>
       </Field>
-      <Field label="Zentraler SharePoint-Ordner" hint="Genehmigte Unterlagen mit Prüfberichten und Freigabeschreiben">
+      <Field
+        label="Zentraler SharePoint-Ordner"
+        hint={`Genehmigte Unterlagen mit Prüfberichten und Freigabeschreiben. ${
+          kapitelMitOrdner
+            ? `Ein neues Pflichtenheft nennt ihn im Kapitel „${kapitelMitOrdner}“.`
+            : 'Im Pflichtenheft steht er nur, wo der Baustein „SharePoint zentral“ eingefügt ist.'
+        }`}
+      >
         <TextInput
           value={s.sharepointZentral}
           onChange={(v) => setzen({ sharepointZentral: v })}
