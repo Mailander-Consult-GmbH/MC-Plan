@@ -4497,7 +4497,7 @@
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Terminrechner: Zielschritt „BVB-Freigabe“ mit Szenario „Nachreichung“ nennt einen Übergabetermin, mit dem die Freigabe erst zwei Wochen später vorliegt",
       "ansicht": "Terminrechner · Rückwärts, Zielschritt und Szenario (auch PDF)",
       "art": "fehler",
@@ -4535,6 +4535,14 @@
         "was": "umsetzen",
         "grund": "Runde 6 (Umsetzungsrunde): führt zu einem falschen Übergabetermin, wenig Aufwand.",
         "am": "2026-12-31T07:28:06.060Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0068",
+        "iteration": 6,
+        "begonnenAm": "2026-12-31T09:43:51.139Z",
+        "nachbesserungen": 0,
+        "zusammen": []
       }
     },
     {
@@ -5517,7 +5525,7 @@
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Terminnachweis: „Kalender geändert“ zeigt Tage, obwohl sich die freien Tage seit dem Basisplan nicht geändert haben",
       "ansicht": "Planlauf · Terminnachweis (Karte, PDF, Excel); Dialog „Basis neu festlegen …“",
       "art": "fehler",
@@ -5561,11 +5569,91 @@
         "zweig": "arbeit/F-0085",
         "iteration": 6,
         "begonnenAm": "2026-12-31T07:28:06.320Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0089"
-        ]
-      }
+        ],
+        "zusammenfassung": "Ein nachträglich eingefügter Schritt erzeugt im Terminnachweis keinen falschen Tag „Kalender geändert“ beim Auftraggeber mehr. Nach „Basis neu festlegen …“ steht für schon vorher abgeschlossene Schritte eine eigene Zeile, die sagt, womit verglichen wird (heutige freie Tage), und bei gegenläufigen Änderungen die Rechnung. Der Dialog sagt vorher, was mit ihnen geschieht. Dazu drei Erklärungen in Karte, PDF und Excel bzw. in den Dialogen: wo der eingetragene Grund erscheint, warum nicht jeder freie Tag zählt und dass übernommener Verzug nicht zusammenzuzählen ist.",
+        "commits": [
+          "4df844fade52925f24acc973fbf70db82d3f995e",
+          "7ebb83f51c7d9f29824c8aaf8290991179b69177",
+          "f02de0026e0f7d645fe039d433eef6c5e053ee97",
+          "34fdaf9164a731414420eb9b3d320cfa0efe2602"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/simulation.ts",
+          "src/bereiche/planlauf/domain/nachweis.ts",
+          "src/bereiche/planlauf/domain/protokoll.ts",
+          "src/bereiche/planlauf/domain/engine.ts",
+          "src/bereiche/planlauf/domain/chronik.ts",
+          "src/bereiche/planlauf/components/Terminnachweis.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/006/claude-md-F-0085.diff (Vorschlag, nach den 24 vorhandenen anwendbar)"
+        ],
+        "offen": [
+          "NICHT ERFÜLLT, eingefügte Entscheidung, deren erste Antwort zu einem anderen Schritt springt: Wohin es vor dem Einfügen weiterging, speichert der Lauf nicht, und ohne neues Datenfeld ist es nicht sicher zu erkennen. Dort bleiben falsche Kalendertage (172 von 41 307 Läufen, vorher 213), und in 43 Läufen wächst „Nicht erklärt“, weil ein falscher Kalenderbetrag wegfällt, der es verdeckt hatte. Der Dialog „Schritt einfügen“ lässt solche Entscheidungen zu. Empfehlung: eigener Befund.",
+          "NICHT ERFÜLLT, Eintrag verliert sein Eingang Soll, nachdem der erste Schritt erledigt ist: falscher Betrag „Kalender geändert“, auch ohne eingefügten Schritt (89 Läufe, etwa Saaten 46 und 328; dazu 6, bei denen danach vorn eingefügt wurde). Bestand schon vorher, nicht angefasst, weil ohne eingefügten Schritt alles zeichengleich bleiben sollte. Einmal (Saat 8334) wächst dadurch „Nicht erklärt“ von 0 auf 1. Empfehlung: eigener Befund.",
+          "Vorhandene Bestände, deren Basisplan eine frühere Fassung nach dem Einfügen auf einen arbeitsfreien Tag verlegt hat, zeigen weiter „Nicht erklärt −1“ (geplantes Ende ist dort einen Tag zu spät gespeichert). Dieselbe Erkennung greift bei einem Basisplan mit Eingang Soll, wenn nach dem Einfügen genau ein freier Tag entfällt: Dann bleibt dieser eine Tag wie bisher „Nicht erklärt“. Ohne Eingang Soll ist das seit der Nachbesserung behoben.",
+          "Eingefügter Schritt mit Frist 0 nach arbeitsfreiem Tag: 1 AT „Übergabelücke“ beim Planer. War schon so; ob der Planer dafür einsteht, ist eine Frage der Zuordnung und nicht Teil des Pakets.",
+          "„Nicht erklärt −1“ ohne diese Ursachen beginnt in allen 29 nachgesehenen Fällen mit einem parallelen Block (ausdrücklich nicht im Umfang).",
+          "Wortlaut weicht vom Prüfer ab: Der Übernahmehinweis sagt „kann auch in anderen Nachweisen stehen“ statt „steht auch in dessen Nachweis“ – nach dem Löschen des Verzeichnisses gibt es dessen Lauf nicht mehr, und Geschwisterpläne tragen denselben Stand.",
+          "Nicht geprüft: Kurzfassung als PDF nicht unmittelbar verglichen (kurzHtml ist nicht exportiert, nimmt dieselben zeilenWerte wie Excel); echte Bestände des Auftraggebers.",
+          "Heben sich beide Teile genau auf, steht keine Zeile da (N-150, nicht im Auftrag; 136 von 60 053 Nachweisen).",
+          "Gutachter bitte besonders ansehen: davor/seither und kalenderVerrechnet (nachweis.ts, nach kalenderLauf), die beiden Rechnungszeilen in kalenderAngaben (Terminnachweis.tsx), der Zusatz zu parallelen Blöcken im Dialog.",
+          "Prüfskripte: agenten/.arbeit/006/prog-F-0085/ (gross.sh, p2.ts bis p12.ts, wahr.ts, ui.mjs, bilder.mjs). p11.ts braucht ALT=/tmp/claude-0/s/783860010613/scratchpad/prog-F-0085/stand1 (Stand 7ebb83f), die übrigen den Vergleichsstand alt daneben."
+        ],
+        "geliefertAm": "2026-12-31T09:19:38.724Z",
+        "zusammengefuehrt": "b257ee1",
+        "claudeMd": "agenten/stand/claude-md/F-0085.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.8,
+          "urteil": "nachbessern",
+          "begruendung": "Die Rechnung stimmt jetzt: Ein nachträglich eingefügter Schritt belastet den Auftraggeber nicht mehr mit einem erfundenen Tag „Kalender geändert“, und „Nicht erklärt“ steht nur noch in einem Viertel der bisherigen Fälle da. Das habe ich an 44.000 Zufallsläufen und zwei von Hand nachgerechneten Planläufen bestätigt; Karte, PDF und Excel nennen dasselbe. Drei der neuen Erklärungen stimmen aber nicht in jedem Fall – in einem Beispiel aus den Demodaten steht „3 Arbeitstage“ und dazu ein Satz, der acht erwarten lässt. Weil der Nachweis als Beleg nach außen geht, müssen diese Sätze vor der Übernahme berichtigt werden; an den Zahlen ändert sich dadurch nichts.",
+          "kriterien": {
+            "nutzen": 2,
+            "umsetzung": 2,
+            "bedienung": 3,
+            "regeltreue": 2.5
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "Der Rechenkern bleibt, wie er ist. Zu berichtigen sind nur Texte und eine fehlende Rechnungszeile – alle Summen bleiben gleich.\n\n1. „Das Soll erledigter Schritte liegt früher|später, als der danach festgelegte Basisplan mit den heutigen freien Tagen vorsieht“ (kalenderVorBasisText, nachweis.ts) ist oft falsch. Verglichen wird im Code das festgehaltene Soll mit Eingang + Frist bei den heutigen freien Tagen, nicht mit dem Termin im Basisplan. Lief der Schritt mit Verzug, plant der Basisplan ihn viel früher.\n   Beispiel: SP-102, Eingang Soll 13.11. statt 27.11.2026, Betriebsruhe 21.–31.12., dann Basis neu: Soll der Fachprüfung 28.12.2026, im neuen Basisplan 10.12.2026 – der Nachweis sagt „liegt früher“ (Skript z5.ts, Bild b-satz-stimmt-nicht.jpg). In 68 von 207 Zufallsläufen mit dieser Zeile stimmt der Satz für keinen der betroffenen Schritte, in 28 nur für einen Teil (v4.ts).\n   Verlangt: ein Satz, der sagt, was gerechnet ist, etwa „Mit den heutigen freien Tagen läge das Soll der Schritte später|früher, die schon vor dem Basisplan erledigt waren – 5 Arbeitstage gewonnen“. Dieser Inhalt stimmt in allen 207 Läufen für den ausgewiesenen Betrag, in 201 für jeden einzelnen Schritt (v8.ts). Achtung, die Richtung im Satz dreht sich um: weniger Tage (negativ) = „läge später“.\n   Ebenso der Satz im Dialog „Basis neu festlegen“: „Plant die neue Basis wegen geänderter freier Tage mehr Zeit für sie …“ trifft im selben Beispiel nicht zu (der neue Basisplan gibt der Fachprüfung keine zusätzliche Zeit, der Zeitgewinn von 5 AT steht trotzdem da). Etwa: „Erledigte Schritte behalten ihr Soll: Läge es mit den heutigen freien Tagen später, steht der Unterschied als Zeitgewinn im Nachweis; läge es früher, zählt er zum Auftraggeber.“\n\n2. Die Rechnungszeile fehlt im Spiegelfall. Überwiegen die freien Tage, die sich seit dem Basisplan geändert haben, den Teil von davor mit anderem Vorzeichen, ist beides still verrechnet, und der neue Satz erklärt die Zahl falsch.\n   Beispiel, Demodaten SP-102: Betriebsruhe 21.–31.12.2026 eintragen, „Basis neu festlegen …“, danach Zeitraum 25.01.–03.02.2027 eintragen. Der Basisplan verschiebt sich um 8 AT (09.02. → 19.02.2027), gezeigt wird „Freie Tage des Projekts seit dem Basisplan geändert – 3 Arbeitstage“, darunter „8 freie Tage ergänzt …“ und „Gezählt sind nur die Arbeitstage, die sich daraus für diesen Planlauf ergeben“. Daraus ergeben sich aber 8; 5 davon sind mit dem Zeitgewinn der früher erledigten Schritte verrechnet (Bild a3-verrechnung-fehlt.jpg; 36 von 718 solcher Zeilen, v9.ts).\n   Verlangt: dieselbe Rechnungszeile wie in der Gegenrichtung, auch in dieser Zeile, vor den Protokollzeilen, etwa „8 AT abzüglich 5 AT, um die das Soll der schon vor dem Basisplan erledigten Schritte mit den heutigen freien Tagen später läge“. Bedingung: Teil von davor (kalenderVorher) ungleich 0, anderes Vorzeichen als kalenderLauf, und das Protokoll nennt geänderte freie Tage vor der Festlegung (freieTageVorBasis). Beträge |kalenderLauf − kalenderVorher| und |kalenderVorher|, in beiden Richtungen, über kalenderAngaben für Karte, PDF und Excel. Summen und Seiten bleiben.\n   Prüfwerte: SP-102 oben 8 − 5 = 3; mit nur 25.–27.01.2027 bleibt „Zeitgewinn … 2“ mit „5 AT abzüglich 3 AT“ wie jetzt.\n\n3. Der Übernahmehinweis (uebernahmeHinweis, nachweis.ts) behauptet einen Verzug, den es nicht geben muss: „Der Verzug bis dahin stammt von dort …“ steht auch da, wenn der Lauf am ersten Tag ohne Verzug aufgeteilt wurde und alle 12 AT erst danach entstanden (z6.ts). Verlangt: bedingt formulieren, etwa „Verzug, der bis dahin entstand, stammt von dort und kann auch in anderen Nachweisen stehen – nicht zusammenzählen.“\n\n4. Dokumentation nachziehen: README (Abschnitt Terminnachweis) mit den neuen Sätzen; dort sind außerdem zwei Aussagen heute nicht richtig: „Plant der neue Basisplan sie … mit mehr Zeit“ (siehe 1) und „Ändern sich danach noch einmal freie Tage in der Gegenrichtung, ist beides verrechnet, und die Zeile nennt die Rechnung“ (stimmt erst mit 2). docs/INVENTAR.md (zitierte Sätze und Dialogtext), die Kommentare an kalenderVorBasis/kalenderVerrechnet (nachweis.ts) und kalenderAngaben (Terminnachweis.tsx) sowie, falls betroffen, der Vorschlag claude-md-F-0085.diff.\n\nDanach bitte prüfen: dieselben drei Beispiele in Karte, PDF und Excel; der Zufallsvergleich muss in allen Summen mit dem jetzigen Stand gleich bleiben. Skripte und Bilder: agenten/.arbeit/006/gutachter-F-0085/.",
+          "am": "2026-12-31T08:47:06.509Z"
+        }
+      ],
+      "gutachten": {
+        "note": 2,
+        "urteil": "uebernehmen",
+        "begruendung": "Ein nachträglich eingefügter Schritt belastet den Auftraggeber nicht mehr mit einem erfundenen Tag „Kalender geändert“, und die Erklärungen im Nachweis sagen jetzt genau, was gerechnet ist; die vier Mängel der ersten Runde sind behoben. Ich habe jeden neuen Satz in 57.241 Nachweisen gegen eine eigene Rechnung gehalten und drei Beispiele in Karte, PDF und Excel verglichen – alle Summen sind gleich geblieben. Nicht richtig ist die Kalenderzeile nur noch in zwei seltenen Fällen, die es schon vorher gab und die vorgemerkt sind: wenn ein Eingang Soll nachträglich gelöscht oder eine Entscheidung mit Sprung eingefügt wurde. Die Sätze und der Hinweis im Dialog „Basis neu festlegen“ sind lang geworden, bleiben aber verständlich.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 1.8,
+          "bedienung": 2.4,
+          "regeltreue": 1.8
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T09:43:16.514Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0085-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0085-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T09:43:51.064Z"
     },
     {
       "id": "F-0086",
@@ -5800,7 +5888,7 @@
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Dialog „Verzug zuordnen“ sagt nicht, dass der Grund in der verschickten PDF steht; „Kalender geändert“ erklärt nicht, warum nur ein Teil der freien Tage zählt",
       "ansicht": "Planlauf · Terminnachweis – Dialog „Verzug zuordnen“, Zeile „Kalender geändert“",
       "art": "verstaendlichkeit",
@@ -5837,7 +5925,8 @@
         "grund": "Runde 6 (Umsetzungsrunde): gehört zu F-0085, dieselben Zeilen.",
         "am": "2026-12-31T07:28:06.024Z"
       },
-      "mitPaket": "F-0085"
+      "mitPaket": "F-0085",
+      "abgeschlossenAm": "2026-12-31T09:43:51.064Z"
     },
     {
       "id": "F-0090",

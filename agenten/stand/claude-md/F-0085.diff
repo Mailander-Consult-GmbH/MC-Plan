@@ -1,0 +1,54 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 6a48904..fb3a986 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -613,7 +613,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     `schrittStatusSetzen` und rechnet mit `recalcSollDaten`, also ohne eigene Regeln; der Basisplan
+     (`basisplanFestlegen`) beginnt am früheren Datum aus Start und Eingang Soll – der erste Schritt
+     endet so genau am Eingang Soll, auch in einem später angelegten Lauf; `eingangSollDesBasisplans`
+-    nennt sein Eingang Soll, `basisplanEnde` rechnet sein Ende mit den heutigen freien Tagen nach,
++    nennt sein Eingang Soll, `basisplanEnde` rechnet sein Ende mit den heutigen freien Tagen nach –
++    ohne die Schritte, die der Basisplan nicht kennt (`schritteDesBasisplans`: später eingefügte sind
++    mit `entfernen` überbrückt; ein eingefügter erster Schritt mit Eingang Soll bleibt mit Frist 0) –,
+     `basisVerlegen` legt ihn auf ein neues Eingang Soll (Fristen, Festlegung und Grund bleiben;
+     lässt sich das Ende nicht nachrechnen, bleibt er unverändert),
+   * `domain/nachweis.ts` Terminnachweis (Verzug gegenüber dem Basisplan je Seite; der Basisplan
+@@ -624,7 +626,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     Vorgabe Auftraggeber; erklärt mit dem Ende des Basisplans, mit den heutigen freien Tagen
+     nachgerechnet (`basisplanEnde`), verrechnet mit dem festgehaltenen Soll erledigter Ausführungen
+     (`sollFest`) – bei Läufen aus der Zeit der Kalendertage steckt darin ohne eigenen Text auch der
+-    Unterschied der Zählweise. Ein Soll von Hand zählt im laufenden Durchlauf des Schritts, auch an
++    Unterschied der Zählweise. Der Teil aus Ausführungen, die schon vor der Festlegung des Basisplans
++    abgeschlossen waren (nach „Basis neu festlegen …“), ist `kalenderVorBasis` – ihr Soll gegen
++    Eingang + Frist mit den heutigen freien Tagen, nicht gegen den Termin im Basisplan: gleiche Summe
++    und Seite, aber eine eigene Zeile (`kalenderVorBasisText`; weniger Tage heißen dort
++    „Zeitgewinn“). Gehen er und die seither geänderten freien Tage auseinander
++    (`kalenderVerrechnet`), steht nur die Zeile des größeren da und darunter zuerst die Rechnung („…
++    AT abzüglich … AT …“). Ein Soll von Hand zählt im laufenden Durchlauf des Schritts, auch an
+     künftigen Schritten und in parallelen Zweigen (Posten „Soll von Hand gesetzt“ mit der Seite der
+     Funktion); „Ursache der Nacharbeit“ ohne festgelegten Wert zählt beim Planer; Personen stehen
+     mit Firma (`personMitFirma` – Firma aus dem heutigen Kontakt, nur bei gleichem Namen).
+@@ -646,8 +654,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     unter den Posten) und `tabellenFrist` (Tabelle der Ausführungen: am ersten Schritt mit Eingang
+     Soll „laut Eintrag“ statt einer Frist, Frist laut Basisplan bei Nacharbeit „–“). Unter „Kalender
+     geändert“ stehen die Zeilen des Änderungsprotokolls zu freien Tagen seit dem Basisplan
+-    (`freieTageSeitBasis` in `domain/protokoll.ts`) – sie erklären, gerechnet wird damit nichts. Der
+-    Nachweis eines Laufs ist je Lauf zwischengespeichert (`terminnachweisGemerkt`;
++    (`freieTageSeitBasis` in `domain/protokoll.ts`) und der Satz, dass nicht jeder freie Tag zählt –
++    sie erklären und entscheiden mit `freieTageVorBasis`, welche der beiden Zeilen gilt; eine Summe
++    wird damit nicht gerechnet. Beide Zeilen liefert für Karte, PDF und Excel `kalenderAngaben`. Am
++    Nachweis eines Laufs mit Übernahmevermerk steht `uebernahmeHinweis` („… nicht zusammenzählen“).
++    Der Nachweis eines Laufs ist je Lauf zwischengespeichert (`terminnachweisGemerkt`;
+     gilt, solange der Lauf dasselbe Objekt ist und sich nichts geändert hat, was der Nachweis liest:
+     freie Tage des Projekts, Eingang Soll und Gewerk des Eintrags, der Tag – `Eingaben`
+     –, Bezeichnung, Gewerk und Seite der Funktionen und Kennung, Name und Firma der Kontakte –
+@@ -1173,7 +1184,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     Ist), vorbereitete E-Mails (`erinnerungen`) und das Änderungsprotokoll mit seiner
+     Art; alle Läufe des Projekts, auch abgebrochene und ersetzte, was ein neuer Index vom Vorgänger
+     übernahm, nur einmal (im selben Lauf zählt jedes Ereignis); was ein Lauf mit `laufUebernehmen`
+-    vom Stand eines anderen Eintrags bekam (Vermerk `UEBERNAHME_VERMERK` in `domain/engine.ts`),
++    vom Stand eines anderen Eintrags bekam (Vermerk `UEBERNAHME_VERMERK` in `domain/engine.ts`, gelesen
++    mit `uebernahmeVermerk` – auch vom Terminnachweis),
+     steht nur bei der Quelle, gibt es sie nicht mehr, einmal beim ersten Plan. Eigene Datei neben
+     `export.ts`, nicht dort hinein,
+   * `domain/terminmatrix.ts` der Umfang „Terminmatrix“ des Exports (`terminmatrixBilden`,
