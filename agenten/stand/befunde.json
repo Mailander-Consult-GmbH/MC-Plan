@@ -6256,7 +6256,7 @@
       "iteration": 7,
       "tester": "fach",
       "gemeldetAm": "2026-12-31T14:14:31.764Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Workflow ändern …“ startet auch Planläufe von vorn, die schon im gewählten Workflow laufen",
       "ansicht": "Projekt · Planliste – Sammelaktion „Workflow ändern …“",
       "art": "bedienung",
@@ -6291,6 +6291,16 @@
         "was": "umsetzen",
         "grund": "Kostet erledigte Arbeit durch einen Klick; leicht zu beheben. Ein Paket.",
         "am": "2026-12-31T14:44:42.541Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0092",
+        "iteration": 7,
+        "begonnenAm": "2026-12-31T15:39:16.542Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0093"
+        ]
       }
     },
     {
@@ -6298,7 +6308,7 @@
       "iteration": 7,
       "tester": "fach",
       "gemeldetAm": "2026-12-31T14:14:31.764Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Neuer Index …“ über das Kästchen eines Verzeichnisses belegt auch herausgelöste Pläne mit neuem Index vor und bricht ihre Planläufe ab",
       "ansicht": "Projekt · Planliste – Sammelaktion „Neuer Index …“ mit einem Planverzeichnis, aus dem Pläne herausgelöst sind",
       "art": "bedienung",
@@ -6332,7 +6342,8 @@
         "was": "umsetzen",
         "grund": "Kostet erledigte Arbeit durch einen Klick; leicht zu beheben. Ein Paket.",
         "am": "2026-12-31T14:44:42.578Z"
-      }
+      },
+      "mitPaket": "F-0092"
     },
     {
       "id": "F-0094",
@@ -7024,7 +7035,7 @@
       "iteration": 7,
       "tester": "team",
       "gemeldetAm": "2026-12-31T14:14:31.767Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Liefert der Planer vor dem eingetragenen Start, rechnet KaPlan alle folgenden Fristen erst ab dem Start",
       "ansicht": "Planlauf · Karte „Prozessschritte“; Fristen & Erinnerungen; Terminnachweis",
       "art": "fehler",
@@ -7069,15 +7080,61 @@
         "nachbesserungen": 0,
         "zusammen": [
           "F-0110"
-        ]
-      }
+        ],
+        "zusammenfassung": "Liefert der Planer vor dem eingetragenen Start, zählen die folgenden Fristen jetzt ab der Lieferung statt erst ab dem Start (Beispiel Start 11.01.2027, geliefert und geprüft am 31.12.2026: Freigabe voraussichtlich 19.01. statt 26.01.2027). Die Hinweise beim Erledigen sagen das am ersten Schritt dazu, damit ein sofort überfälliger nächster Schritt verständlich ist. Im Terminnachweis steht beim Auftraggeber kein Posten „Kalender geändert“ mehr, wenn nur das Eingang Soll geleert wurde.",
+        "commits": [
+          "4d90b1b",
+          "8c6c161"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/engine.ts",
+          "src/bereiche/planlauf/domain/nachweis.ts",
+          "src/bereiche/planlauf/domain/types.ts",
+          "src/bereiche/planlauf/components/SchrittStatus.tsx",
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Prüfskripte in agenten/.arbeit/007/prog-F-0109/ (faelle.ts: 46 feste Fälle; zufall.ts über alle.sh: Zufallsläufe vorher gegen jetzt; saat.ts/dump.ts: eine Saat ansehen; rechner.ts: Terminrechner; ui.mjs: geänderte Texte in vier Darstellungen; bestand.mjs: gespeicherter Lauf, neuer Index, Neustart, Herauslösen, Bündeln, Aufteilen; f109.mjs/f110.mjs: Nachher-Bilder). Der Vergleichsstand liegt unter /tmp/claude-0/s/783860010613/scratchpad/prog-F-0109/alt (git archive von claude/funny-cerf-7avq6p). | Worauf achten: (1) Vorhandene Läufe: kein begonnener Schritt ändert Eingang oder Soll (0 von 15.000). Die reine Vorausschau ändert sich in zwei seltenen Fällen: Beginnt der Workflow mit einem parallelen Block, ist ein Zweig früh fertig und der andere noch offen, rechnet der noch nicht begonnene Schritt danach neu (1 Lauf). Hat der offene erste Schritt ein Soll von Hand vor dem Beginn, folgen Kopfkarte und Terminnachweis jetzt der Schrittliste, die schon vorher so rechnete (2 Läufe). (2) nachweis.ts: Auch die Reihenfolge der Ausführungen nimmt am ersten Schritt das Ist, sonst fände der Nachweis bei früher Lieferung und „Nein“ den Auslöser der Nacharbeit nicht mehr. Folge an vorhandenen Läufen, deren Workflow mit einem parallelen Block beginnt und in denen mehrere Zweige früh fertig waren: andere Reihenfolge der Ausführungen (189 von 15.000) oder der Zeitgewinn des Blocks steht an einem anderen Zweigschritt (117); Summen gleich. Die mitgelieferten Workflows beginnen nicht mit einem Block. (3) F-0110 (b): Wurde das Eingang Soll schon geleert, bevor der erste Schritt zum ersten Mal erledigt war, und ändern sich danach wirklich freie Tage, steht der Unterschied dieser früheren Ausführung als „Termin des ersten Schritts verschoben“ statt „Kalender geändert“ – dieselbe Seite (Auftraggeber), gleicher Gesamtverzug; beobachtet in 1 von 8.000. (4) Ein übersprungener erster Schritt gilt wie ein erledigter: Der Tag des Überspringens zählt. | Nicht geändert: Der Haken in den Listen bietet „Gestern“ am ersten Schritt weiterhin nur an, wenn es nicht vor dem Beginn liegt; „Schritte erledigen“ verlangt für ein frühes Ist weiterhin die Bestätigung. | Nicht geprüft: Export (Excel, PDF) nicht eigens geöffnet; er liest Lauf, Prognose und Nachweis.",
+        "geliefertAm": "2026-12-31T15:10:37.887Z",
+        "zusammengefuehrt": "dc28d95",
+        "claudeMd": "agenten/stand/claude-md/F-0109.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.7,
+        "urteil": "uebernehmen",
+        "begruendung": "Liefert der Planer vor dem eingetragenen Start, zählen die folgenden Fristen jetzt ab dem Tag der Lieferung: Im Beispiel (Start 11.01.2027, geliefert am 31.12.2026) steht die Freigabe eine Woche früher in Aussicht (19.01. statt 26.01.2027), und der Terminnachweis lastet Planer und PLM nicht mehr je 5 Tage an, die es nie gab. Geprüft habe ich das mit einer eigenen Gegenrechnung an 8.000 Planläufen, am Programm in allen vier Darstellungen und in den geöffneten Exporten – Planlauf, Kurz- und Langfassung, Terminmatrix und Terminnachweis nennen dieselben Termine. In 12.000 mit der bisherigen Fassung erzeugten Planläufen verschob sich kein feststehender Eingang und kein Soll; der Terminnachweis nennt nur dort andere Zahlen, wo das Eingang Soll geleert und der erste Schritt erneut bearbeitet wurde (die Tage standen zu Unrecht beim Auftraggeber), und in zwei Ausnahmefällen, die mit den mitgelieferten Workflows kaum vorkommen. Kleinigkeit: Beim gesammelten Erledigen spricht das Bestätigungskästchen noch vom „Eingang“, während die Zeile darüber schon „geplanter Beginn“ sagt.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.5,
+          "bedienung": 2,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T15:38:43.324Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0109-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0109-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T15:39:07.980Z"
     },
     {
       "id": "F-0110",
       "iteration": 7,
       "tester": "team",
       "gemeldetAm": "2026-12-31T14:14:31.767Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Terminnachweis: „Kalender geändert“ kann in zwei Fällen weiter Tage nennen, die kein freier Tag verursacht hat",
       "ansicht": "Planlauf · Terminnachweis (Karte, PDF, Excel); „Schritt einfügen“; „Eintrag bearbeiten“",
       "art": "fehler",
@@ -7110,7 +7167,8 @@
         "grund": "Nur Teil (b) als Beifahrer von F-0109; Teil (a) braucht ein neues Datenfeld bei kaum Gewinn (N-148 bleibt offen).",
         "am": "2026-12-31T14:44:42.503Z"
       },
-      "mitPaket": "F-0109"
+      "mitPaket": "F-0109",
+      "abgeschlossenAm": "2026-12-31T15:39:07.980Z"
     },
     {
       "id": "F-0111",

@@ -1,0 +1,26 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -542,7 +542,11 @@
+     Eingang oder eine geänderte Frist in `aenderungenAufLauf` nehmen es zurück; der erste Schritt
+     im ersten Durchlauf – `istErsterSchritt`, ob er noch offen ist: `ersterSchrittOffen` – beginnt,
+     solange er offen ist, am früheren Datum aus Start und Eingang Soll, wie der Basisplan, und sein
+-    Eingang wird erst beim Erledigen fest; `recalcRun` nimmt das Eingang Soll über
++    Eingang wird erst beim Erledigen fest; ab wann die Nachfolger eines Schritts zählen, sagt allein
++    `abschlussFuerNachfolger` (auch für Terminnachweis und „Schritt anpassen“): sein Ist, mindestens
++    sein Eingang – am ersten Schritt im ersten Durchlauf allein das Ist, auch vor dem geplanten
++    Beginn; ein schon gespeicherter Eingang bleibt, wie er ist; den Hinweis beim Erledigen bildet
++    `vorEingangText` in `components/SchrittStatus.tsx`; `recalcRun` nimmt das Eingang Soll über
+     `eingangSollDesLaufs`), Rücksprung mit Historie, Ampel („Demnächst fällig“ in `AMPEL_LABEL`),
+     Verzug, gewichteter Fortschritt, To-Dos (`eigeneTodos` für „Meine To-Dos“: genau die Schritte
+     bei der eigenen Person nach `anEigenePerson`), Zuständigkeiten
+@@ -625,7 +629,9 @@
+     `KALENDER_LAUF_TEXT`, nicht umzuordnen), im parallelen Block ein Posten der Art `kalender` mit
+     Vorgabe Auftraggeber; erklärt mit dem Ende des Basisplans, mit den heutigen freien Tagen
+     nachgerechnet (`basisplanEnde`), verrechnet mit dem festgehaltenen Soll erledigter Ausführungen
+-    (`sollFest`) – bei Läufen aus der Zeit der Kalendertage steckt darin ohne eigenen Text auch der
++    (`sollFest`; nicht mit dem einer früheren Ausführung des ersten Schritts aus der Zeit vor einem
++    geleerten Eingang Soll, `ausEingangSoll`) – bei Läufen aus der Zeit der Kalendertage steckt darin
++    ohne eigenen Text auch der
+     Unterschied der Zählweise. Der Teil aus Ausführungen, die schon vor der Festlegung des Basisplans
+     abgeschlossen waren (nach „Basis neu festlegen …“), ist `kalenderVorBasis` – ihr Soll gegen
+     Eingang + Frist mit den heutigen freien Tagen, nicht gegen den Termin im Basisplan: gleiche Summe

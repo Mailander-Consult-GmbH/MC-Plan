@@ -185,3 +185,7 @@ stellt sie nach und stuft sie ein. In der Spalte „Stand“ steht dann die F-Nu
 | N-176 | Prüfer B (Iteration 7) | fristen | „Rückgängig“ nach dem Erledigen: Zeile „Zuletzt erledigt … Rückgängig“ über der Liste statt Knopf in der Kurzmeldung (kein Umbau von `src/shared`); fachlich unbedenklich. | offen (Idee, nach F-0100) |
 | N-177 | Prüfer A (Iteration 7) | planliste | Filter nach Gewerk und Status in der Planliste (Teil von F-0096) – eigenes, späteres Paket. | offen |
 | N-178 | Prüfer A (Iteration 7) | pflichtenheft | Neu gefunden zu F-0113: Klick vor einen Platzhalter am Zeilenanfang und Rücktaste löscht einen Buchstaben der Vorzeile. | offen – mit F-0113 |
+| N-179 | Gutachter F-0109 (Iteration 7) | planlaeufe | „Schritte erledigen“: Das Kästchen sagt weiter „Ist-Datum vor dem Eingang … bestätigen“, die Zeile darüber „geplanter Beginn“ (`SammelErledigen.tsx`). | offen (Kleinigkeit) |
+| N-180 | Gutachter F-0109 (Iteration 7) | planlauf | Haken-Menü bietet am ersten Schritt „Gestern“ vor dem geplanten Beginn nicht an und gibt bei „Heute“ keinen Hinweis. | offen (Kleinigkeit) |
+| N-181 | Gutachter F-0109 (Iteration 7) | terminnachweis | Schon vorher: „nicht erklärt“ ≠ 0 bei parallelem Block am Anfang und Eingang Soll an einem arbeitsfreien Tag. | offen (sehr selten) |
+| N-182 | Gutachter F-0109 (Iteration 7) | terminnachweis | Eingang Soll vor dem ersten Abschluss geleert, danach freie Tage geändert: Der Kalenderanteil steht unter „Termin des ersten Schritts verschoben“ (Gesamtverzug gleich, gleiche Seite). | offen (sehr selten) |
