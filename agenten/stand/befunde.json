@@ -4371,7 +4371,7 @@
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Kurzfassung als PDF nennt nirgends, bis wann etwas fällig ist – nur „in 8 Arbeitstagen“",
       "ansicht": "Projekt · Planläufe · Export · Kurzfassung · PDF",
       "art": "verstaendlichkeit",
@@ -4414,13 +4414,83 @@
         "zweig": "arbeit/F-0067",
         "iteration": 5,
         "begonnenAm": "2026-12-31T01:50:01.093Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0069",
           "F-0070",
           "F-0072"
-        ]
-      }
+        ],
+        "zusammenfassung": "Das PDF der Kurzfassung nennt beim nächsten Schritt jetzt das Soll-Datum – bei mehreren parallelen Schritten steht jede Person auf Höhe ihres Schritts –, alle PDFs des Exports haben Seitenzahlen, und Planpakete zählen in Liste und Export „9 laufend · 13 abgeschlossen“ statt alles als laufend. Sind nur einzelne Einträge gewählt, sagt es der Kopf: „Auswahl: 2 von 27 Einträgen“. Mit dem Verzug gegenüber der Basis heißt die letzte Spalte „Status nächster Schritt“, ein Satz oben erklärt den Unterschied. Die Excel-Dateien lassen sich nach Terminen und Verzug sortieren und filtern, überschrittene Termine der Terminmatrix sind rot, und gedruckt steht die Kopfzeile auf jeder Seite.",
+        "commits": [
+          "6744e59",
+          "8d6d5a0",
+          "660e115",
+          "447080b"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/PlanlaufListe.tsx",
+          "src/bereiche/planlauf/domain/chronik.ts",
+          "src/bereiche/planlauf/domain/export.ts",
+          "src/bereiche/planlauf/domain/terminmatrix.ts",
+          "src/bereiche/planlauf/domain/uebersicht.ts",
+          "src/bereiche/planlauf/pages/projekt/ExportDialog.tsx",
+          "src/shared/print.ts",
+          "src/shared/xlsx.ts"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "In Microsoft Excel selbst nicht geprüft, nur in LibreOffice. Die Kurzfassung als PDF wird durch das Soll-Datum bei großen Projekten etwa eine Seite länger (Bestand der Testerin 12 auf 13 Seiten).",
+        "geliefertAm": "2026-12-31T02:41:09.163Z",
+        "zusammengefuehrt": "c6b5470",
+        "claudeMd": "agenten/stand/claude-md/F-0067.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.7,
+          "urteil": "nachbessern",
+          "begruendung": "Der Export ist für den Empfänger deutlich brauchbarer geworden: Das PDF nennt jetzt den Tag, bis zu dem etwas fällig ist, die Excel-Dateien lassen sich als Ganzes nach Terminen sortieren und filtern, und „laufend“ zählt nur noch, was läuft. Nachgerechnet mit eigenen Beständen: 176 Soll-Angaben und alle Zählungen stimmen, über 70 000 Excel-Zellen sind gegenüber vorher unverändert richtig, alle übrigen Excel-Dateien sind bis aufs Byte gleich. Ein Mangel ist aber zu groß für ein Blatt, das nach außen geht: Laufen mehrere Prüfungen gleichzeitig, rutschen Schritt und zuständige Person im PDF gegeneinander – dann steht zum Beispiel die Prüfstatikerin neben dem Termin der Fachprüfung (08.01. statt 13.01.). Außerdem sagt ein Export mit nur ausgewählten Plänen nirgends, dass es eine Auswahl ist, und nennt ein Planpaket „100 % · Abgeschlossen“, in dem noch sechs Pläne laufen. Beides ist klein und mit einem erprobten Weg zu beheben.",
+          "kriterien": {
+            "nutzen": 1.5,
+            "umsetzung": 2.3,
+            "bedienung": 3,
+            "regeltreue": 1.5
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": true
+          },
+          "nachbesserung": "Alles Übrige ist geprüft und bleibt, wie es ist – nur diese zwei Punkte, dazu die Dokumentation.\n\n1) PDF der Kurzfassung: Schritt und Zuständige müssen bei parallelen Schritten auf gleicher Höhe stehen (`kurzHtml` in src/bereiche/planlauf/domain/export.ts, `mehrzeilig`).\nBefund: Die Zellen „Nächster Schritt“ und „Zuständig“ stapeln ihre Blöcke unabhängig voneinander und sind senkrecht mittig. Seit unter dem Schritt mit Terminspalten zwei Zeilen stehen („Soll 08.01.2027 ·“ / „in 4 Arbeitstagen“), unter der Person aber nur eine, wächst der Versatz von höchstens 28 px (vorher) auf 49 px. Bestand der Testerin, alle Terminspalten, WT-AP-LST-102-KA (vier parallele Versandschritte): Person 1 steht neben Schritt 2, Person 4 neben Schritt 3 – vorher kam das dort nicht vor. Zwei Zweige mit langem Schrittnamen: „Prüfstatiker / Dora Lang“ steht neben „Soll 08.01.2027“ der Fachtechnischen Prüfung, ihr Termin ist der 13.01.2027. Bild: agenten/.arbeit/005/bilder/F-0067-gutachten.jpg (oben der Stand, unten der Vorschlag).\nVorschlag, erprobt: Bei zwei und mehr anstehenden Schritten je Schritt eine eigene Tabellenzeile. Die erste trägt alle übrigen Zellen (Bezeichnung, Gewerk, Aktueller Stand, Fortschritt, Terminspalten, Status) mit `rowspan` = Zahl der Schritte, die weiteren nur „Nächster Schritt“ und „Zuständig“, mit derselben Zeilenklasse. Diese beiden Zellen `vertical-align: top`; zwischen den Teilzeilen keine Linie (`border-bottom: 0`, `padding-bottom: 0`), ab der zweiten `padding-top: 1.2mm`; alle Teilzeilen außer der letzten `break-after: avoid`, damit ein Eintrag am Seitenende nicht zerreißt. Als Klassen in `EXPORT_STIL`, nicht inline. Mit einem Schritt bleibt die Zeile, wie sie ist. In einer Kopie gemessen: Versatz 0 bei allen Schritten, Seitenzahl unverändert (4 bzw. 13), 240 Zeilengruppen mit zwei bis vier Schritten über je 10 bis 16 Seiten – keine über einen Umbruch getrennt (agenten/.arbeit/005/gutachter-F-0067/vorschlag.mjs und stress.mjs). Eine andere Lösung ist recht, wenn sie dieselbe Probe besteht. Probe: zwei, drei und vier parallele Schritte, ohne und mit allen drei Terminspalten, langer Schrittname und langer Personenname – die Oberkante von Schritt und Person stimmt jeweils überein. `zeilenWerte`, Excel und die Liste im Programm nicht anfassen.\n\n2) Eine Auswahl muss auf dem Blatt stehen (`exportHtml`, `kurzBlatt`, `langBlatt` in export.ts, `terminmatrixBlatt` in terminmatrix.ts).\nBefund (geklickt, eigener Bestand): In der Planlaufliste nach „G-FERTIG“ gesucht, Export, PDF. Das Blatt zeigt „2 Planläufe“ und die Paketzeile „Planpaket · 2 abgeschlossen · 100 % · Abgeschlossen“ – im Paket laufen sechs weitere Pläne, drei davon überfällig. Dass es eine Auswahl ist, steht nur im Dialog, weder im PDF noch in Excel (A2: „Stand: 31.12.2026 · 2 abgeschlossen (grün)“). Dass Zahl, Fortschritt und Status des Pakets zu den gezeigten Einträgen gehören, ist richtig und soll so bleiben; der Empfänger muss es nur erkennen können.\nVorschlag: Fehlt gegenüber dem vollständigen Bericht mindestens ein Eintrag, im Kopf des PDF (Kurz- und Langfassung) hinter der Zahl der Planläufe und in A2 der Excel-Blätter (Kurz-, Langfassung, Terminmatrix) hinter dem Stand „Auswahl: 2 von 27 Einträgen“ – gezählt wie im Dialog („Einträge (2 von 27)“): Zeilen des Berichts ohne die Klammern einzeln laufender Verzeichnisse, einmal mit und einmal ohne Auswahl aus `berichtBilden` (bei der Matrix aus `terminmatrixZeilen`). Ohne Auswahl bleibt der Kopf, wie er ist. Eine gemeinsame Funktion für alle Stellen. Die Chronik nennt ihren Filter schon selbst und bleibt.\n\n3) Nachziehen: Kommentare an `kurzHtml`/`mehrzeilig` und im Kopf von export.ts, README.md (Export: parallele Schritte je auf gleicher Höhe wie ihre Zuständigen; „Auswahl: … von … Einträgen“ beim Satz „Sind nur einzelne Einträge gewählt …“), docs/INVENTAR.md und der Vorschlag agenten/.arbeit/005/claude-md-F-0067.diff – in eigenem Commit getrennt von der Funktion.",
+          "am": "2026-12-31T02:27:10.161Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.7,
+        "urteil": "uebernehmen",
+        "begruendung": "Der Export ist jetzt für den Empfänger ohne Rückfrage zu lesen: Das PDF nennt den Tag, bis zu dem etwas fällig ist, die Excel-Dateien lassen sich als Ganzes nach Terminen sortieren und filtern, „laufend“ zählt nur noch, was läuft, und jede Seite trägt ihre Nummer. Beide Mängel der ersten Runde sind behoben: Bei gleichzeitig laufenden Prüfungen steht jede Person genau neben ihrem Schritt (über 1 000 gemessene Schritte ohne Versatz, kein Eintrag am Seitenende zerrissen), und ein Export mit nur ausgewählten Plänen sagt im Kopf „Auswahl: 2 von 27 Einträgen“. Nachgerechnet mit eigenen Beständen: Alle Soll-Daten, Zahlen und Excel-Werte stimmen, die Dateien der anderen Bereiche und der Terminnachweis sind unverändert. Das PDF der Kurzfassung wurde durch das Datum in den geprüften Projekten höchstens eine Seite länger; in Microsoft Excel selbst konnte nicht geprüft werden, nur in LibreOffice.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.7,
+          "bedienung": 1.8,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T02:48:05.263Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0067-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0067-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T02:48:31.437Z"
     },
     {
       "id": "F-0068",
@@ -4472,7 +4542,7 @@
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Exporte: Soll-Termine und Verzug sind Text – nach Termin sortieren, filtern und lesbar drucken geht nicht",
       "ansicht": "Projekt · Planläufe · Export · Excel (Kurzfassung und Terminmatrix, teils Langfassung und Chronik)",
       "art": "funktion",
@@ -4514,14 +4584,15 @@
         "grund": "Gemeinsames Paket Export: Empfänger verstehen und verwenden die Dateien ohne Rückfrage.",
         "am": "2026-12-31T00:15:41.922Z"
       },
-      "mitPaket": "F-0067"
+      "mitPaket": "F-0067",
+      "abgeschlossenAm": "2026-12-31T02:48:31.437Z"
     },
     {
       "id": "F-0070",
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Planpaket · 22 laufende Einträge“ zählt die abgeschlossenen mit – tatsächlich laufen neun",
       "ansicht": "Projekt · Planläufe (Paketzeile) und Export · Kurzfassung · PDF",
       "art": "fehler",
@@ -4560,7 +4631,8 @@
         "grund": "Gemeinsames Paket Export: Empfänger verstehen und verwenden die Dateien ohne Rückfrage.",
         "am": "2026-12-31T00:15:41.957Z"
       },
-      "mitPaket": "F-0067"
+      "mitPaket": "F-0067",
+      "abgeschlossenAm": "2026-12-31T02:48:31.437Z"
     },
     {
       "id": "F-0071",
@@ -4612,7 +4684,7 @@
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Kurzfassung für den Bauherrn: „135 Arbeitstage“ Verzug in Rot und daneben Status „Im Plan“",
       "ansicht": "Projekt · Planläufe · Export · Kurzfassung mit „Verzug ggü. Basis“ (PDF und Excel)",
       "art": "verstaendlichkeit",
@@ -4648,14 +4720,15 @@
         "grund": "Gemeinsames Paket Export: Empfänger verstehen und verwenden die Dateien ohne Rückfrage.",
         "am": "2026-12-31T00:15:41.991Z"
       },
-      "mitPaket": "F-0067"
+      "mitPaket": "F-0067",
+      "abgeschlossenAm": "2026-12-31T02:48:31.437Z"
     },
     {
       "id": "F-0073",
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Prüfliste ist leer, trotzdem gehen „{{projekt.name}}“ und leere Kapitel „Neues Kapitel“ in die Ausgabe",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Prüfliste „Vor der Ausgabe prüfen“, Dialog „Pflichtenheft ausgeben“, PDF",
       "art": "fehler",
@@ -4693,6 +4766,17 @@
         "was": "umsetzen",
         "grund": "Gemeinsames Paket Pflichtenheft: nichts Unfertiges geht unbemerkt hinaus. Die beiden Fachfragen (E-012, E-013) bleiben offen und sind nicht Teil des Pakets.",
         "am": "2026-12-31T00:15:42.023Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0073",
+        "iteration": 5,
+        "begonnenAm": "2026-12-31T02:48:31.492Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0075",
+          "F-0078"
+        ]
       }
     },
     {
@@ -4744,7 +4828,7 @@
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Karte „Kapitel“: Entfernen verspricht den Abschnitt zurück, der eigene Text ist aber weg – und „+ Kapitel“ legt das neue außerhalb des Bilds an",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Karte „Kapitel“, Rückfrage „Abschnitt entfernen?“",
       "art": "fehler",
@@ -4779,7 +4863,8 @@
         "was": "umsetzen",
         "grund": "Gemeinsames Paket Pflichtenheft: nichts Unfertiges geht unbemerkt hinaus. Die beiden Fachfragen (E-012, E-013) bleiben offen und sind nicht Teil des Pakets.",
         "am": "2026-12-31T00:15:42.058Z"
-      }
+      },
+      "mitPaket": "F-0073"
     },
     {
       "id": "F-0076",
@@ -4874,7 +4959,7 @@
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Mitgelieferter Text: SharePoint-Adresse wird abgefragt, aber nie gedruckt; Reste aus dem Musterprojekt gehen ohne Hinweis mit hinaus",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Vorlage „Personenbahnhöfe“ (zum Teil auch „Fahrweg“), Plancodierung, PDF",
       "art": "verstaendlichkeit",
@@ -4913,7 +4998,8 @@
         "was": "umsetzen",
         "grund": "Gemeinsames Paket Pflichtenheft: nichts Unfertiges geht unbemerkt hinaus. Die beiden Fachfragen (E-012, E-013) bleiben offen und sind nicht Teil des Pakets.",
         "am": "2026-12-31T00:15:42.091Z"
-      }
+      },
+      "mitPaket": "F-0073"
     },
     {
       "id": "F-0079",

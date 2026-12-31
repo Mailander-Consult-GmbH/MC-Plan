@@ -1,0 +1,42 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 80e8d5a..7da6bf0 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1121,7 +1121,25 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     `paketDerZeile` auch für die Terminmatrix exportiert). Im PDF der Langfassung (`langHtml`)
+     beginnt jeder Plan bzw. jedes Planverzeichnis mit eigenem Planlauf auf einer neuen Seite
+     (`section.lang-seite` in `EXPORT_STIL`); Überschriften ohne eigene Schritte gehen mit dem
+-    ersten Planlauf darunter auf dessen Seite. Eine Spalte „Bemerkung“ führt die Langfassung auf
++    ersten Planlauf darunter auf dessen Seite. Das PDF der Kurzfassung nennt unter dem nächsten
++    Schritt Soll-Datum und Abstand („Soll 14.01.2027 · in 8 Arbeitstagen“, `sollText`); die Liste im
++    Programm zeigt den Abstand allein. Stehen mehrere Schritte an, hat im PDF jeder seine eigene
++    Tabellenzeile mit seinen Zuständigen, die übrigen Zellen des Eintrags reichen über alle
++    (`rowspan`; Klassen `geht-weiter` und `fortsetzung`). Mit „Verzug ggü. Basis“ heißt „Status“ in
++    beiden Fassungen „Status nächster Schritt“ (`statusTitel`), dazu oben ein erklärender Satz
++    (`VERZUG_LESART`); in Excel ist der Verzug eine Zahl (0 im Plan, negativ früher). Planpakete und
++    Verzeichnisse mit Plänen einzeln nennen „9 laufend · 13 abgeschlossen“ – hier wie in der
++    Planlaufliste aus `laufZahlenText` (`domain/uebersicht.ts`); mit einer Auswahl gehören Zahl,
++    Fortschritt und Status zu den gezeigten Einträgen, und der Kopf nennt sie: „Auswahl: 2 von 27
++    Einträgen“ (`auswahlText` – PDF und A2 der Kurz- und Langfassung, A2 der Terminmatrix; ohne
++    Auswahl leer). Dialog und Kopf
++    zählen dasselbe (`schluesselVon`): was der Umfang führt, die Matrix also nur Einträge mit
++    aktuellem Planlauf. Was alle Excel-Blätter des Exports gemeinsam haben – Filterpfeile,
++    fixierte und im Druck wiederholte Kopfzeile, Seitenzahl, quer –, setzt allein `blattMitFilter`,
++    auch für Chronik und Terminmatrix; Kurzfassung und Matrix haben keine Zwischenzeilen, die Zahlen
++    stehen in A2 (`blattZahlen`), Abgeschlossenes und Abgebrochenes erkennt man an der Farbe. „Seite 2
++    von 11“ im PDF hängt der Dialog als `SEITENZAHL_IM_RAND` (`src/shared/print.ts`) an – nicht über
++    `EXPORT_STIL`, auf dem auch der Terminnachweis als PDF aufbaut. Eine Spalte „Bemerkung“ führt die Langfassung auf
+     Wunsch nicht – ihren Platz hat „Nachweis“ (Freigabe-Nr. mit Datum; im PDF `nurAnLeerzeichen`,
+     `table.lang`); die Antwort einer Entscheidung steht im Status (`mitAntwort`), der Abbruchgrund
+     in der Zeile „Planlauf abgebrochen“ – nicht wieder einführen, ohne dass es verlangt wird. Endet
+@@ -1145,7 +1163,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     `terminmatrixBlatt`, `terminmatrixDateiname`; nur Excel): Zeilen wie die Kurzfassung aus
+     `berichtBilden`, nur aktuelle Planläufe; Spalten die Schritte aller Läufe in der Reihenfolge
+     ihres ersten Auftretens im Verlauf (`pfad`), gleichnamige teilen eine Spalte; Zelle Ist-Datum
+-    bzw. Soll-Datum mit „(Soll)“, nach einem Rücksprung auch der weitere Weg aus
++    bzw. Soll-Datum mit „(Soll)“ – beides Excel-Daten, der Zusatz steht im Zahlenformat
++    (`SOLL_FORMAT`) –, ein anstehender Schritt gefärbt wie die Frist der Kurzfassung (`fristStil`);
++    nach einem Rücksprung auch der weitere Weg aus
+     `prognoseNachVerlauf` (ob die Matrix leer ist, fragt der Dialog ohne Prognose über
+     `terminmatrixZeilen`); mitlaufende Pläne mit dem Lauf ihres Verzeichnisses. Eigene Datei
+     neben `export.ts`, nicht dort hinein,

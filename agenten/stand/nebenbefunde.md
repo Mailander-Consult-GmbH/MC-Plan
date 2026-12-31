@@ -139,3 +139,5 @@ stellt sie nach und stuft sie ein. In der Spalte „Stand“ steht dann die F-Nu
 | N-130 | Gutachter F-0079 | sicherung | In den Demodaten nach einem Ladefehler oder bei neuerer Fassung melden die Importe weiter Erfolg (wie bisher; die rote Leiste steht darüber). | offen (Randfall) |
 | N-131 | Gutachter F-0079 | allgemein | Ist auch das Projektregister ungespeichert, stehen zwei Knöpfe „Erneut speichern“ übereinander. | offen (Randfall) |
 | N-132 | Gutachter F-0079 | allgemein | Löscht ein ungespeichertes Fenster ein Projekt, bleibt es bis zum nächsten Laden im Projektregister (wie bisher). | offen (Randfall) |
+| N-133 | Gutachter F-0067 | planliste | Die Excel-Langfassung in den Planlisten-Import geladen: KaPlan liest offenbar die Spalte „Eingang“ als „Eingang Soll“ und bietet 25 Einträge zur Übernahme an – könnte versehentlich Eingangstermine setzen. | offen – Runde 6 prüfen (mit F-0090) |
+| N-134 | Gutachter F-0067 | export | Excel-Kurzfassung: „läuft im Planlauf von … mit“ ragt minimal über die Spalte „Aktueller Stand“ hinaus. | offen (Kleinigkeit) |
