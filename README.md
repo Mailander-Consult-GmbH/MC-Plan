@@ -835,6 +835,12 @@ Index, Datum der Ausgabe und Bemerkung werden geleert, und der Cursor steht wied
 Plancodierung. Ein aus der Auswahl angelegtes Planverzeichnis, das noch kein Eintrag nutzt (etwa
 nach *Neuer Index …*), bleibt dabei gewählt und entfällt erst beim Schließen.
 
+**Codierung berichtigen:** Ändert sich im Eintragsdialog die Codierung – bei einem Eintrag ohne
+Codierung der Titel –, heißt auch sein aktueller Planlauf danach („Planlauf … Index …“): Seitentitel,
+Terminnachweis, E-Mails und Export nennen die neue. Abgebrochene und durch einen neuen Index ersetzte
+Planläufe behalten den Namen, unter dem sie liefen, ebenso die schon geschriebenen Zeilen des
+Protokolls; dort steht eine Zeile dazu („Plancodierung berichtigt: … → …“).
+
 **Doppelte Codierungen:** Die Planliste meldet eine Codierung, die mehrere Pläne bzw.
 Planverzeichnisse tragen („Codierung mehrfach vergeben – auch „…“.“; verglichen wird ohne Groß- und
 Kleinschreibung und „.pdf“ – auch mit Leerzeichen davor –; gesucht wird einmal gruppiert, neu
@@ -874,7 +880,12 @@ Pläne folgen dem Paket ihres Verzeichnisses), **Neues Planpaket aus Auswahl …
   bestimmt nur den Termin des ersten Schritts, solange er offen ist: Der Dialog listet, wer ein
   neues Eingang Soll erhält („… → …“) und wer seines behält – etwa ein Plan, der im Verzeichnis
   mitläuft, ein Lauf, dessen erster Schritt erledigt ist, oder ein abgeschlossener – und warnt vor
-  einem Datum in der Vergangenheit. Bekommt auch ein herausgelöster Plan ein neues Eingang Soll, weil
+  einem Datum in der Vergangenheit. Ein neues Eingang Soll eines Planverzeichnisses **übernehmen
+  seine mitlaufenden Pläne**, die dasselbe Datum tragen wie bisher das Verzeichnis – am Verzeichnis
+  steht, wie viele („… mitlaufende Pläne übernehmen es“); wer ein anderes oder keines hat, behält es.
+  So stimmt der Tag am Plan auch, wenn er später herausgelöst wird. Dasselbe gilt, wenn sich das
+  Datum im Eintragsdialog des Verzeichnisses, mit *Workflow ändern …* oder im Excel-Import ändert.
+  Bekommt auch ein herausgelöster Plan ein neues Eingang Soll, weil
   das Kästchen seines Verzeichnisses ihn mitwählt, nennt der Dialog ihn eigens.
 * **Neuer Index …** startet für jeden gewählten Eintrag mit aktuellem eigenem Planlauf einen neuen
   Index bzw. eine neue Ausgabe – vorgeschlagen ist der nächste („B“ nach „A“, „03“ nach „02“), ein
@@ -958,7 +969,9 @@ Datum (kein Posten „Eingang Soll gegenüber dem Basisplan verschoben“); sons
 Eingang Soll des Verzeichnisses, und der Basisplan läuft unverändert weiter. Der Dialog eines
 mitlaufenden Plans sagt es am Feld: „Der Plan läuft im Planlauf seines Verzeichnisses mit –
 maßgeblich ist das Eingang Soll des Verzeichnisses. Das hier eingetragene Datum gilt, wenn der Plan
-herausgelöst wird.“ (der zweite Satz nur, solange der Eingang offen ist). Wird ein Plan mit
+herausgelöst wird.“ (der zweite Satz nur, solange der Eingang offen ist), und die Rückfrage *Plan
+herauslösen?* nennt das Datum („Sein Planlauf beginnt mit dem Eingang Soll …“, bei einem
+abweichenden dazu das des Verzeichnisses). Wird ein Plan mit
 **Pläne wieder bündeln …** zum neuen Verzeichnislauf, geht sein Eingang Soll an das Verzeichnis;
 hat er keines, behält das Verzeichnis seines. Aufgeteilte bzw. wieder gebündelte Läufe
 gelten nicht als Abbruch. Die Nachträge stehen im Dialog des Verzeichnisses bzw. Plans in der
@@ -1039,7 +1052,9 @@ mit der Planliste abgeglichen (`zeileAbgleichen` in `domain/planlisteImport.ts`)
 *Abgleich* der Vorschau nennt den Stand: **neu** (wird angelegt, sein Planlauf startet),
 **ändert** (Titel, Gewerk, Planungsphase, Eingang Soll oder Datum der Ausgabe weichen ab – je
 Feld „…: … → …“; eine leere Zelle ändert nichts, das Gewerk zählt ohne Groß- und
-Kleinschreibung), **neuer Index** bzw. **neue Ausgabe** (der Eintrag hat einen aktuellen eigenen
+Kleinschreibung; ein geändertes Eingang Soll eines Verzeichnisses geht an seine mitlaufenden Pläne
+wie bei *Eingang Soll …* – nennt die Datei am Plan selbst eines, gilt das der Datei),
+**neuer Index** bzw. **neue Ausgabe** (der Eintrag hat einen aktuellen eigenen
 Planlauf und die Zeile einen anderen Index: neuer Planlauf auf demselben Weg wie *Neuer Index …*,
 mit dem *Eingang Soll* der Zeile – ohne Angabe ab heute; ein laufender Lauf wird abgebrochen, ein
 abgeschlossener bleibt) oder **unverändert** („schon in der Planliste“). Ein Index, den ein
@@ -1811,7 +1826,9 @@ Der Zustand steht weder in der Adresse noch im Bestand
   Index; geänderte freie Tage in einer Zeile je Speichern, bis zu drei Tage mit Datum, mehr
   gegliedert wie die Liste der Einstellungen – etwa „Projekt: 17 freie Tage ergänzt: Feiertage 2026
   und 2027“ oder „… ergänzt: Zeitraum 23.12.2026 bis 08.01.2027, 03.03.2027“, mit Bezeichnung
-  „Zeitraum „Sperrpause“ …“), einen berichtigten Index („Index des Planlaufs berichtigt: A → B“) und die Ablösung
+  „Zeitraum „Sperrpause“ …“), einen berichtigten Index („Index des Planlaufs berichtigt: A → B“) bzw. eine
+  berichtigte Codierung („Plancodierung berichtigt: … → …“, ohne Codierung „Titel berichtigt: … → …“;
+  beides zugleich in einer Zeile) und die Ablösung
   durch einen neuen Index („Planlauf ersetzt durch Index … (Planänderung)“) –, neueste zuerst;
   berechnete Termine erscheinen dort nicht.
 * Ein Lauf kann mit Begründung **abgebrochen** werden – wahlweise **ersatzlos** oder mit **neuem
@@ -3902,7 +3919,8 @@ src/
         bestand.ts   Ablauf von mutate (Basisplan nachtragen: basisNachtragen), Löschen mit
                      Löschvermerk, Sammelaktionen (auch Soll vorgeben und zurücknehmen: sollVorgeben,
                      sollZuruecknehmen), herausgelöster
-                     Plan (herausgeloesterPlan), Funktionen ändern (funktionAendern,
+                     Plan (herausgeloesterPlan, Text der Rückfrage: herausloesenText),
+                     Funktionen ändern (funktionAendern,
                      standardFunktionAendern – Umbenennen zieht Schritte und E-Mail-Regeln mit)
         besetzung.ts Besetzung der Funktionen eines Projekts: Funktion besetzen, Person ersetzen,
                      Besetzung aufheben (besetzungAufheben), Person schon im Projekt, geänderte
@@ -3984,7 +4002,9 @@ src/
                      wenig Angaben in zwei Stufen (auffaelligWenigAngaben: Zwischenüberschriften und
                      Summenzeilen; Zeilen nur mit Plancodierung und Titel)
         planlisteAktionen.ts  Sammelaktionen der Planliste als reine Funktionen: Eingang Soll setzen
-                     bzw. verschieben, Planverzeichnis zuordnen, nächster Index, wer neu startet
+                     bzw. verschieben (eingangSollSetzen – samt den mitlaufenden Plänen eines
+                     Verzeichnisses, auch für Eintragsdialog und Import), Planverzeichnis
+                     zuordnen, nächster Index, wer neu startet
                      (nachWorkflow: wer schon mit dem gewählten Workflow läuft), herausgelöste Pläne,
                      die mit ihrem Verzeichnis gewählt sind (mitVerzeichnisGewaehlt)
         zustaendigkeitsMeldung.ts  Kurzmeldung, wer nach einer Änderung offene Schritte hat
