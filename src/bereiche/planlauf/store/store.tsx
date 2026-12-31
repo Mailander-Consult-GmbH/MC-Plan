@@ -77,7 +77,16 @@ import { useRegisterAbgleich } from '../../../gemeinsam/useRegisterAbgleich';
 import { useFremdeAenderung } from '../../../gemeinsam/useFremdeAenderung';
 import { useBenutzerAbgleich } from '../../../gemeinsam/useBenutzerAbgleich';
 import type { Benutzer } from '../../../gemeinsam/benutzer';
-import { SPEICHER_SCHLUESSEL, ladeDaten, speichereDaten, type LadeZustand, type SpeicherZustand } from './storage';
+import { ungespeichertVergessen, ungespeicherterStand } from '../../../shared/speicher';
+import {
+  SPEICHER_SCHLUESSEL,
+  ladeDaten,
+  speicherZustandBeimLaden,
+  speichereDaten,
+  type LadeZustand,
+  type SpeicherZustand,
+} from './storage';
+import { knapperSpeicher, type KnapperSpeicher } from './speicherplatz';
 import { formatDate, today } from '../../../shared/dates';
 import { funktionsName, hatEigenenPlanlauf, istAktuellerLauf, laufAbgeloest, neuerIndexVon } from '../domain/types';
 import { ausgabeVermerk, laufAenderungenProtokollieren } from '../domain/protokoll';
@@ -116,8 +125,19 @@ export type NeueErinnerung = Omit<Erinnerung, 'zeitpunkt' | 'durchlauf'> & Parti
 
 interface StoreValue {
   data: AppData;
-  /** Außer bei `ok` ließ sich der letzte Stand nicht speichern (Speicher voll bzw. gesperrt) – Hinweisleiste. */
+  /** Außer bei `ok` ließ sich der letzte Stand nicht speichern (Speicher voll bzw. gesperrt, anderes Fenster) – Hinweisleiste. */
   speicherZustand: SpeicherZustand;
+  /** Der Speicher des Browsers wird knapp: Füllstand und geschätzter Platz – `null`, solange genug frei ist. */
+  speicherKnapp: KnapperSpeicher | null;
+  /**
+   * Ruft `melden` auf, sobald die Änderungen davor gespeichert sind bzw. feststeht, dass sie es nicht sind
+   * (`gespeichert`) – für Erfolgsmeldungen großer Änderungen (components/useErfolgsmeldung.ts).
+   */
+  nachDemSpeichern: (melden: (gespeichert: boolean) => void) => void;
+  /** Versucht es noch einmal – etwa, nachdem in einem anderen Bereich Platz frei geworden ist. */
+  erneutSpeichern: () => SpeicherZustand;
+  /** Verwirft den hier nicht gespeicherten Stand und lädt den, den ein anderes Fenster gespeichert hat. */
+  gespeichertenStandUebernehmen: () => void;
   /** Ergebnis des Ladens; außer bei `ok` wird nicht gespeichert (siehe store/storage.ts). */
   ladeZustand: LadeZustand;
   /* Bearbeiter */
@@ -411,6 +431,10 @@ export type StoreAktionen = Omit<
   StoreValue,
   | 'data'
   | 'speicherZustand'
+  | 'speicherKnapp'
+  | 'nachDemSpeichern'
+  | 'erneutSpeichern'
+  | 'gespeichertenStandUebernehmen'
   | 'ladeZustand'
   | 'ersetzeDaten'
   | 'zuruecksetzen'
@@ -431,7 +455,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [geladen] = useState(ladeDaten);
   const [data, setData] = useState<AppData>(geladen.daten);
   const [ladeZustand, setLadeZustand] = useState<LadeZustand>(geladen.zustand);
-  const [speicherZustand, setSpeicherZustand] = useState<SpeicherZustand>('ok');
+  const [speicherZustand, setSpeicherZustand] = useState<SpeicherZustand>(speicherZustandBeimLaden);
+  const [speicherKnapp, setSpeicherKnapp] = useState<KnapperSpeicher | null>(null);
 
   // Nach einem Ladefehler bzw. bei einer neueren Fassung bleibt der gespeicherte Stand unberührt
   // Ein aus einem anderen Fenster nachgeladener Stand steht schon im Speicher – nicht zurückschreiben
@@ -440,6 +465,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (ladeZustand !== 'ok' || data === uebernommen.current) return;
     setSpeicherZustand(speichereDaten(data));
   }, [data, ladeZustand]);
+
+  // Nach dem Speichern (auch dem erneuten): Wird der Platz knapp? Gleiches Ergebnis, gleiches Objekt – dann
+  // zeichnet nichts neu
+  useEffect(() => {
+    const neu = ladeZustand === 'ok' ? knapperSpeicher(data) : null;
+    setSpeicherKnapp((alt) => (alt && neu && alt.stufe === neu.stufe && alt.planlaeufe === neu.planlaeufe ? alt : neu));
+  }, [data, ladeZustand, speicherZustand]);
+
+  // Meldungen, die auf das Speichern warten. `meldungen` stößt den Effekt auch an, wenn die Änderung
+  // davor den Bestand nicht berührt hat; er steht nach dem Speichern und sieht dessen Ergebnis.
+  const wartend = useRef<((gespeichert: boolean) => void)[]>([]);
+  const [meldungen, setMeldungen] = useState(0);
+  useEffect(() => {
+    const gespeichert = ungespeicherterStand(SPEICHER_SCHLUESSEL) === null;
+    for (const melden of wartend.current.splice(0)) melden(gespeichert);
+  }, [meldungen]);
 
   /**
    * Änderung anwenden: danach die eigene Person in ihren Projekten führen
@@ -473,10 +514,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // Projekte und Kontakte mit dem Projektregister abgleichen – solange der gespeicherte Stand gelesen werden konnte.
   // Muss nach dem Speichern stehen: Ein anderes Fenster soll erst den Bestand, dann das Register erhalten.
+  // Hat ein anderes Fenster gespeichert, während hier etwas ungespeichert ist, ruht der Abgleich: Der
+  // Stand hier ist überholt und trüge ins Register zurück, was dort inzwischen gelöscht oder geändert ist.
   const { ersetzt, nachgeladen } = useRegisterAbgleich({
     bereich: 'planlauf',
     daten: data,
-    aktiv: ladeZustand === 'ok',
+    aktiv: ladeZustand === 'ok' && speicherZustand !== 'ueberholt',
     sicht: sichtFuerRegister,
     anwenden: (plan) => mutate((d, v) => registerPlanAnwenden(d, plan, v, newId)),
   });
@@ -486,7 +529,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // ihn schon ins Register übertragen und abgeglichen (`nachgeladen`: hier weder
   // übertragen noch abgleichen, bis sich das Register ändert); er wird nicht
   // zurückgeschrieben (`uebernommen`). Stammt er aus einer neueren Fassung, ruht das Speichern.
+  // Ausnahme: Hier steht etwas, das sich nicht speichern ließ. Dann bleiben beide Stände, wie sie sind –
+  // der eigene im Fenster, der andere gespeichert –, und die Hinweisleiste lässt wählen.
   useFremdeAenderung(SPEICHER_SCHLUESSEL, ladeZustand === 'ok', () => {
+    if (ungespeicherterStand(SPEICHER_SCHLUESSEL)) {
+      setSpeicherZustand('ueberholt');
+      return;
+    }
     const neu = ladeDaten();
     uebernommen.current = neu.daten;
     nachgeladen(neu.daten);
@@ -498,24 +547,46 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       data,
       speicherZustand,
+      speicherKnapp,
       ladeZustand,
+      nachDemSpeichern: (melden) => {
+        wartend.current.push(melden);
+        setMeldungen((n) => n + 1);
+      },
+      erneutSpeichern: () => {
+        const zustand = ladeZustand === 'ok' && speicherZustand !== 'ok' ? speichereDaten(data) : speicherZustand;
+        setSpeicherZustand(zustand);
+        return zustand;
+      },
+      gespeichertenStandUebernehmen: () => {
+        ungespeichertVergessen(SPEICHER_SCHLUESSEL);
+        const neu = ladeDaten();
+        uebernommen.current = neu.daten;
+        // Wie nach dem Neuladen der Seite: Der Stand gilt als maßgeblich und wird nicht übertragen. Das
+        // Register-Ereignis des anderen Fensters ist längst da, und solange der Abgleich ruhte, kann sich
+        // das Register auch aus einem anderen Bereich geändert haben (deshalb nicht `nachgeladen`).
+        ersetzt();
+        setLadeZustand(neu.zustand);
+        setData(neu.daten);
+        setSpeicherZustand('ok');
+      },
       ...storeAktionen(data, mutate),
       ersetzeDaten: (d) => {
-        // Ein Stand aus einer neueren Fassung darf nicht überschrieben werden
-        if (ladeZustand === 'neuere_fassung') return;
+        // Ein Stand aus einer neueren Fassung oder aus einem anderen Fenster darf nicht überschrieben werden
+        if (ladeZustand === 'neuere_fassung' || speicherZustand === 'ueberholt') return;
         ersetzt();
         mutate(() => d, { protokoll: false });
         setLadeZustand('ok');
       },
       zuruecksetzen: () => {
-        if (ladeZustand === 'neuere_fassung') return;
+        if (ladeZustand === 'neuere_fassung' || speicherZustand === 'ueberholt') return;
         ersetzt();
         // Persönliche Einstellungen bleiben erhalten („Angemeldet als“ samt E-Mail-Nachfrage).
         mutate((alt) => ({ ...seedData(), bearbeiter: alt.bearbeiter }), { protokoll: false });
         setLadeZustand('ok');
       },
     }),
-    [data, mutate, speicherZustand, ladeZustand, ersetzt],
+    [data, mutate, speicherZustand, speicherKnapp, ladeZustand, ersetzt],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

@@ -18,6 +18,7 @@ import { projektTitel } from '../../../gemeinsam/register';
 import { vorgabeFeiertage } from '../domain/feiertage';
 import { leereStammdaten, type Project } from '../domain/types';
 import type { Route } from '../lib/router';
+import { useErfolgsmeldung } from '../components/useErfolgsmeldung';
 import { useStore } from '../store/store';
 import { nachProjektnummer } from './Dashboard';
 import { today } from '../../../shared/dates';
@@ -150,6 +151,7 @@ export function ProjektDialog({
 }) {
   const { data, addProject, updateProject, addRoles } = useStore();
   const toast = useToast();
+  const melden = useErfolgsmeldung();
   const [form, setForm] = useState({
     nummer: project?.nummer ?? '',
     gNummer: project?.gNummer ?? '',
@@ -209,7 +211,7 @@ export function ProjektDialog({
         seite: r.seite ?? null,
       })),
     );
-    toast('Projekt angelegt – die Funktionen wurden übernommen.');
+    melden('Projekt angelegt – die Funktionen wurden übernommen.');
     onClose();
     navigate?.({ view: 'projekt', projectId: id, tab: 'uebersicht' });
   };

@@ -54,7 +54,7 @@ const ZURUECK_TITEL: Record<LaufHerkunft | 'uebersicht', string> = {
 const FENSTER_TITEL = 'KaPlan';
 
 export function App() {
-  const { data, zuruecksetzen, ladeZustand, setBearbeiter, toggleMarkiert } = useStore();
+  const { data, zuruecksetzen, ladeZustand, speicherZustand, setBearbeiter, toggleMarkiert } = useStore();
   const toast = useToast();
   const [route, navigate, wechsel] = useRoute();
   // Eine neue Seite beginnt oben – ein Reiterwechsel nicht (src/shared/scrollen.ts)
@@ -230,11 +230,13 @@ export function App() {
               type="button"
               className="btn btn-sm btn-outline"
               onClick={() => setZuruecksetzenDialog(true)}
-              disabled={ladeZustand === 'neuere_fassung'}
+              disabled={ladeZustand === 'neuere_fassung' || speicherZustand === 'ueberholt'}
               title={
                 ladeZustand === 'neuere_fassung'
                   ? 'Gesperrt, damit der Stand aus der neueren Fassung erhalten bleibt'
-                  : undefined
+                  : speicherZustand === 'ueberholt'
+                    ? 'Gesperrt, damit der Stand erhalten bleibt, den ein anderes Fenster gespeichert hat'
+                    : undefined
               }
             >
               Zurücksetzen

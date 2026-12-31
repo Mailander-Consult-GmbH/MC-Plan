@@ -70,6 +70,7 @@ import { anEigenePerson, istVersandVorlage, versandVorlageWaehlen } from '../dom
 import { versandVorlage } from '../domain/seed';
 import { EMAIL_ANLASS_LABEL, VERSAND_ANLIEGEN_LABEL, type Contact, type ID, type VersandAnliegen } from '../domain/types';
 import { useStore } from '../store/store';
+import { programmOeffnen } from '../../../shared/speicher';
 import { useToast } from '../../../shared/toast';
 import { Callout, Field, Modal, Select } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
@@ -338,7 +339,7 @@ export function SammelErinnern({
                   : null;
               const luecken = fehlendeAngaben(mail.text);
               const oeffnen = () => {
-                window.location.href = mail.mailto;
+                programmOeffnen(mail.mailto);
                 toast(
                   vermerken(gruppe, mail.an, mail.betreff, 'outlook')
                     ? 'Outlook wird mit der E-Mail geöffnet.'

@@ -63,6 +63,7 @@ import { newId, useStore } from '../store/store';
 import { exportiereDaten } from '../store/storage';
 import { indexWorte } from './NeuerIndexDialog';
 import { GewerkFeld } from './GewerkFeld';
+import { useErfolgsmeldung } from './useErfolgsmeldung';
 import { workflowOptionen } from './workflowAuswahl';
 import { useToast } from '../../../shared/toast';
 import { formatDate, today } from '../../../shared/dates';
@@ -613,6 +614,7 @@ export function NeuerIndexSammelDialog({
 }) {
   const { data, neuerIndexStarten } = useStore();
   const toast = useToast();
+  const melden = useErfolgsmeldung();
   const { moeglich, ohneLauf } = indexStand(data, ids);
   const [indizes, setIndizes] = useState<Record<ID, string>>(() =>
     Object.fromEntries(moeglich.map(({ doc }) => [doc.id, naechsterIndex(doc.index)])),
@@ -683,7 +685,7 @@ export function NeuerIndexSammelDialog({
       });
       if (id) n++;
     }
-    toast(
+    melden(
       mitZustaendigkeitsText(
         `${eintraege(n)} mit ${mitAusgabe ? 'neuem Index bzw. neuer Ausgabe' : 'neuem Index'} – ${
           n === 1 ? 'neuer Planlauf' : 'je ein neuer Planlauf'
@@ -867,6 +869,7 @@ export function WorkflowAendernDialog({
 }) {
   const { data, planlaufNeuStarten } = useStore();
   const toast = useToast();
+  const melden = useErfolgsmeldung();
   const { moeglich, abgeschlossen, ohneLauf } = neustartStand(data, ids);
   const vorlagen = data.templates.filter((t) => t.projectId === null || t.projectId === project.id);
   const kontakte = data.contacts.filter((c) => c.projectId === project.id);
@@ -924,7 +927,7 @@ export function WorkflowAendernDialog({
       n++;
       uebernommen += steps.filter(istErledigt).length;
     }
-    toast(
+    melden(
       mitZustaendigkeitsText(
         `${laeufeText(n)} mit Workflow „${vorlage.name}“ neu gestartet${
           uebernehmen ? ` – ${uebernommen} erledigte ${uebernommen === 1 ? 'Schritt' : 'Schritte'} übernommen` : ''

@@ -24,10 +24,10 @@ import {
 } from '../domain/abgleich';
 import type { ID } from '../domain/types';
 import { newId, useStore } from '../store/store';
-import { useToast } from '../../../shared/toast';
 import { Callout, EmptyState, Modal } from '../../../shared/ui';
 import { formatDate, today } from '../../../shared/dates';
 import type { Sicherung } from './SicherungEinspielen';
+import { useErfolgsmeldung } from './useErfolgsmeldung';
 import './abgleich.css';
 
 const ZUSTAND_FARBE: Record<AbgleichElement['zustand'], string> = {
@@ -63,7 +63,7 @@ export function AbgleichDialog({
   onUebernommen?: () => void;
 }) {
   const { data, datenAbgleichen } = useStore();
-  const toast = useToast();
+  const melden = useErfolgsmeldung();
   const [getrennt, setGetrennt] = useState<ID[]>([]);
   const [kopien, setKopien] = useState<ID[]>([]);
   const [nurUnterschiede, setNurUnterschiede] = useState(true);
@@ -158,7 +158,7 @@ export function AbgleichDialog({
     if (probe.mitgenommen) teile.push(`${probe.mitgenommen} als Abhängigkeit mitgenommen`);
     if (probe.kopien) teile.push(anzahl(probe.kopien, 'Projekt als Kopie', 'Projekte als Kopie'));
     if (probe.beendet) teile.push(`${anzahl(probe.beendet, 'Planlauf', 'Planläufe')} durch die Sicherung ersetzt`);
-    toast(`Abgleich übernommen – ${teile.join(', ')}.`);
+    melden(`Abgleich übernommen – ${teile.join(', ')}.`);
     onClose();
     onUebernommen?.();
   };

@@ -153,6 +153,7 @@ import { ProtokollKarte } from '../../components/Protokoll';
 import { Icon } from '../../../../shared/icons';
 import { fokusInListeHalten } from '../../../../shared/fokus';
 import { FunktionsAuswahl, type FunktionsWahl } from '../../components/FunktionsAuswahl';
+import { useErfolgsmeldung } from '../../components/useErfolgsmeldung';
 import { artVon, gewerkRang } from '../../../../gemeinsam/funktionskatalog';
 import '../../components/planlauf.css';
 
@@ -218,6 +219,7 @@ export function PlanlaufDetail({
     verzeichnisAufteilen,
   } = useStore();
   const toast = useToast();
+  const melden = useErfolgsmeldung();
   const [mailStepId, setMailStepId] = useState<ID | null>(null);
   /** Versandmail für den eigenen Versandschritt dieses Laufs. */
   const [versandOffen, setVersandOffen] = useState(false);
@@ -1307,7 +1309,7 @@ export function PlanlaufDetail({
           bestaetigenLabel="Einzeln weiterführen"
           onConfirm={() => {
             const anzahl = verzeichnisAufteilen(run.documentId);
-            toast(
+            melden(
               anzahl === 1 ? 'Ein Plan läuft jetzt einzeln weiter.' : `${anzahl} Pläne laufen jetzt einzeln weiter.`,
             );
             setPlaeneOffen(true);
