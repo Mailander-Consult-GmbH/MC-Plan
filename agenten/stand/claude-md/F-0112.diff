@@ -1,0 +1,45 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -818,6 +818,16 @@
+     Vornamen, andere Reihenfolge, ein einzelner Buchstabe mehr); im Zweifel ist es eine weitere
+     Person, auch eine Zelle mit mehreren („Brandt / Falk“). Jede dieser Zeilen trägt einen Hinweis,
+     ebenso eine, die die Firma einer vorhandenen Person ändert,
++  * `domain/empfaenger.ts` wer eine E-Mail bekommt: Ob zwei Kontakte für „Erinnern …“,
++    „Versandmail …“ sowie Gliederung und Filter „Person/Firma“ der Fristenliste dieselbe Person
++    sind, sagt allein `personSchluessel` – gleiche E-Mail-Adresse und gleicher Name
++    (`namenSchluessel`), ohne Vornamen auch gleiche Anrede, ohne Adresse Name und Firma. Mehrere
++    Personen mit gemeinsamer Adresse bekommen so je eine E-Mail mit ihrer Anrede, ein doppelt
++    geführter Kontakt eine. Import (`personenZuordnen`) und Besetzung (`vorhandenePerson`) haben
++    eigene Regeln, denn dort geht es darum, wen das Projekt schon führt. `weitereUeberfaellige`
++    nennt, was bei der Person eines Schritts im selben Projekt sonst noch überfällig ist: der
++    Hinweis im `EmailDialog` mit „Alle in einer E-Mail …“ (`onAlle` – Fristenliste und
++    Planlaufliste öffnen damit `SammelErinnern` mit genau diesen Schritten),
+   * `domain/abgleich.ts` selektiver Abgleich mit einer Sicherung; Verweise zwischen Objekten
+     stehen zentral in `VERWEISFELDER`. Funktionen ordnet er über die Kennung zu, dann über die
+     Kennung ohne angehängtes „~Gewerk“ bei gleichem Gewerk (`kennungOhneGewerk`, auch für
+@@ -929,7 +939,14 @@
+     und öffnet bzw. kopiert ohne
+     neuen Vermerk, und der Weg hinaus heißt „Fertig“ statt „Abbrechen“; eine andere Vorlage, ein
+     anderer Empfänger und ein neu geöffneter Dialog vermerken neu – der Store hängt jeden Vermerk
+-    an und entdoppelt nicht. Solange „ORDNERNAME EINFÜGEN“ (Vorlage „Versand“) im Text steht,
++    an und entdoppelt nicht. Was davon als **Erinnerung** zählt, sagt allein `erinnerungenVon`
++    (`domain/email.ts`): Erinnerung und Mahnung des laufenden Durchlaufs, dazu Vermerke ohne Anlass
++    aus Beständen vor Fassung 13 – für den Filter „Zuletzt erinnert“ und die Zeile unter dem Status
++    der Fristenliste („gemahnt am …“, ohne Erinnerung die letzte andere E-Mail, etwa „Versandmail
++    am …“, auch die am Versandschritt davor vermerkte, `versandmailVermerke`).
++    `RunStep.letzteErinnerung` ist dagegen der Zeitpunkt der letzten E-Mail jeder Art. Wie eine
++    vermerkte E-Mail heißt („Erinnerung“, „Mahnung“, „Versandmail“ …), liefert `emailArt`.
++    Solange „ORDNERNAME EINFÜGEN“ (Vorlage „Versand“) im Text steht,
+     weisen die Dialoge darauf hin (`ordnernameOffen` in `domain/email.ts`); gibt es keine Vorlage,
+     zeigen alle drei denselben Hinweis (`KeineVorlageHinweis`, Verweis auf „Vorlagen ›
+     E-Mail-Texte“),
+@@ -1294,7 +1311,8 @@
+     Schritte eines Projekts – bitte nach Projekt filtern.“; ebenso, wenn alle gewählten Schritte
+     bei der eigenen Person liegen, `anEigenePerson`: „Die gewählten Schritte liegen alle bei Ihnen –
+     an sich selbst wird nicht erinnert.“ – der Hinweis zum Projekt geht vor): Eine E-Mail umfasst stets genau ein
+-    Projekt mit dessen Absender (`empfaengerSchluessel` je Projekt und Adresse); `{{liste}}` nennt
++    Projekt mit dessen Absender (`empfaengerSchluessel` je Projekt und Person, nach
++    `personSchluessel`); `{{liste}}` nennt
+     keine Projektnummer, `{{projekte}}` das eine Projekt. Projektübergreifende E-Mails nicht
+     wieder einführen, ohne dass es verlangt wird. „Schritte erledigen …“ dort ist `SammelErledigen`
+     (`components/SammelErledigen.tsx`, der Dialog des Reiters „Planläufe“) mit `schritte`: Er führt

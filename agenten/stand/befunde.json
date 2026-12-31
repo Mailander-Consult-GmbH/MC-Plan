@@ -6686,7 +6686,7 @@
       "iteration": 7,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-31T14:14:31.765Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Die Versandmail zählt als Erinnerung: „Noch nie erinnert“ lässt überfällige Freigaben aus, die nie angemahnt wurden – je nachdem, in welcher Reihenfolge man geklickt hat",
       "ansicht": "Fristen & Erinnerungen – Filter „Zuletzt erinnert“, Vermerk „E-Mail vorbereitet am …“ in der Spalte „Status“",
       "art": "fehler",
@@ -6727,7 +6727,8 @@
         "grund": "Erinnerungen an Externe: richtige Anrede, keine doppelten Mahnungen, richtiger Filter. Ein Paket.",
         "am": "2026-12-31T14:44:42.767Z"
       },
-      "mitPaket": "F-0112"
+      "mitPaket": "F-0112",
+      "abgeschlossenAm": "2026-12-31T17:26:51.006Z"
     },
     {
       "id": "F-0100",
@@ -6825,7 +6826,7 @@
       "iteration": 7,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-31T14:14:31.765Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Erinnern“ in der Zeile führt zu mehreren Mahnungen an dieselbe Person – der Dialog sagt nicht, dass bei ihr noch mehr überfällig ist",
       "ansicht": "Fristen & Erinnerungen – „Erinnern“ in der Zeile, Dialog „E-Mail für Outlook vorbereiten“",
       "art": "bedienung",
@@ -6865,7 +6866,8 @@
         "grund": "Erinnerungen an Externe: richtige Anrede, keine doppelten Mahnungen, richtiger Filter. Ein Paket.",
         "am": "2026-12-31T14:44:42.727Z"
       },
-      "mitPaket": "F-0112"
+      "mitPaket": "F-0112",
+      "abgeschlossenAm": "2026-12-31T17:26:51.006Z"
     },
     {
       "id": "F-0103",
@@ -7282,7 +7284,7 @@
       "iteration": 7,
       "tester": "team",
       "gemeldetAm": "2026-12-31T14:14:31.767Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Import der Planliste rechnet je Zeile alle Planläufe neu: 400 Pläne dauern rund 25 Sekunden ohne Lebenszeichen",
       "ansicht": "Projekt · Planliste – „Excel-Import“, Übernehmen",
       "art": "bedienung",
@@ -7316,6 +7318,14 @@
         "was": "umsetzen",
         "grund": "Import blockiert die Seite minutenlang; danach folgen F-0091 und F-0094 am selben Store.",
         "am": "2026-12-31T14:44:42.805Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0111",
+        "iteration": 7,
+        "begonnenAm": "2026-12-31T17:26:51.068Z",
+        "nachbesserungen": 0,
+        "zusammen": []
       }
     },
     {
@@ -7323,7 +7333,7 @@
       "iteration": 7,
       "tester": "team",
       "gemeldetAm": "2026-12-31T14:14:31.767Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Erinnern …“ für mehrere Schritte: Teilen sich mehrere Personen eine E-Mail-Adresse, spricht die eine E-Mail nur eine von ihnen an",
       "ansicht": "Projekt · Planläufe und Fristen & Erinnerungen – „Erinnern …“ für mehrere Schritte",
       "art": "fehler",
@@ -7371,8 +7381,57 @@
         "zusammen": [
           "F-0102",
           "F-0099"
-        ]
-      }
+        ],
+        "zusammenfassung": "Teilen sich mehrere Personen eine E-Mail-Adresse, bekommt jetzt jede ihre eigene E-Mail mit ihrer Anrede und nur ihren Schritten; in der Fristenliste stehen sie in Gliederung und Filter einzeln. Wer in einer Zeile „Erinnern“ wählt, liest im Dialog, was bei derselben Person im Projekt sonst noch überfällig ist und ob sie heute schon gemahnt wurde, und fasst mit „Alle in einer E-Mail …“ alles in einer E-Mail zusammen. Unter dem Status steht nun „gemahnt am …“, „erinnert am …“ oder „Versandmail am …“, und der Filter „Zuletzt erinnert“ zählt nur Erinnerungen und Mahnungen.",
+        "commits": [
+          "bd43507",
+          "962b331"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/EmailDialog.tsx",
+          "src/bereiche/planlauf/components/PlanlaufListe.tsx",
+          "src/bereiche/planlauf/components/SammelErinnern.tsx",
+          "src/bereiche/planlauf/components/common.tsx",
+          "src/bereiche/planlauf/domain/email.ts",
+          "src/bereiche/planlauf/domain/empfaenger.ts",
+          "src/bereiche/planlauf/domain/personenName.ts",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Eigene Entscheidungen: (1) „Versandmail“ heißt eine E-Mail zur Übergabe nur am Versandschritt und am Schritt danach, sonst „E-Mail zur Übergabe“ wie in der Chronik – die „Rückmeldung mit Prüfvermerken“ ist keine Versandmail (Prüfer B schlug pauschal „Versandmail“ vor). (2) „(2×)“ zählt nur Vermerke gleicher Art, alle stehen im Tooltip. (3) Die Zeile nennt auch die Versandmail, die noch am Versandschritt davor vermerkt wurde – nur Anzeige, der Ort des Vermerks bleibt; so sehen beide Reihenfolgen gleich aus. (4) versandmailVorbereitet zählt unverändert, die Regel steht nur ausgelagert in versandmailVermerke. (5) Der Hinweis steht auch, wenn der eigene Schritt noch nicht überfällig ist („… ist in K2602 1 Schritt überfällig“). Hat der Kontakt keine gültige Adresse, steht er ohne Knopf da. Nach dem ersten Vermerk im Dialog entfällt er. (6) Nicht verlangt: Verlässt eine Zeile nach dem Erinnern die gefilterte Liste („Noch nie erinnert“), bleibt der Tastaturfokus in der Liste; vorher ging er verloren. Ein Postfach ohne Personennamen steht unter Firma bzw. Adresse statt mit leerem Namen. Die Unterzeile der Karte weist statt auf die E-Mail-Vorlagen auf die Mehrfachauswahl hin. | Grenze: Ein abgekürzter Name unter derselben Adresse („K. Berger“ neben „Katrin Berger“) gilt als eigene Person und bekommt eine eigene E-Mail. | Geprüft (Skripte in agenten/.arbeit/007/prog-F-0112, Entwicklungsserver, Endstand): 1-f0112 20, 2-f0099 15, 3-f0102 25, 4-fokus 7, 5-rueckkehr 3, 7-darstellung 4, 8-rest 8, 9-bild 3 – zusammen 85, alle bestanden. 6-tempo: 30 Projekte, 210 Planläufe, Builds alt gegen neu, je zwei Läufe: Liste öffnen 92/97 gegen 95/101 ms, Filter 17/17 gegen 19/19 ms, Gliederung 53/55 gegen 57/58 ms, „Erinnern“ öffnen 25/24 gegen 29/29 ms (gemessen vor der letzten Änderung, die nur den Umbruch des Hinweises betrifft). typecheck und build laufen durch. In den Demodaten hat keine der drei Zeilen mit „Erinnern“ einen Hinweis, er ist dort also nicht zu sehen. | Nicht geprüft: echtes Outlook (mailto nur mitgelesen), echter Bildschirmleser, Bestände aus alten Fassungen nur mit einem nachgebildeten Vermerk ohne Anlass.",
+        "geliefertAm": "2026-12-31T17:10:59.896Z",
+        "zusammengefuehrt": "9eb8d82",
+        "claudeMd": "agenten/stand/claude-md/F-0112.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.5,
+        "urteil": "uebernehmen",
+        "begruendung": "Teilen sich mehrere Personen eines Büros eine Adresse, bekommt jetzt jede ihre eigene E-Mail mit der richtigen Anrede und nur ihren Plänen. Wer einzeln „Erinnern“ wählt, erfährt im Dialog, was bei derselben Person im Projekt noch überfällig und was davon heute schon gemahnt ist, und fasst es mit einem Klick zusammen. „Noch nie erinnert“ zählt nur noch Erinnerungen und Mahnungen, gleich in welcher Reihenfolge Versandmail und Haken gesetzt wurden. Ich habe 374 gewählte Schritte, 199 mitgelesene E-Mails und 60 Filterstände gegen eigene Zählungen geprüft: Jeder Schritt mit gültiger Adresse stand in genau einer E-Mail an die richtige Person. Kleine Grenze: Ist jemand unter derselben Adresse einmal als „K. Berger“ und einmal als „Katrin Berger“ geführt, entstehen zwei – jeweils richtige – E-Mails.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.5,
+          "bedienung": 1.6,
+          "regeltreue": 1.4
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T17:26:23.719Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0112-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0112-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T17:26:51.006Z"
     },
     {
       "id": "F-0113",
