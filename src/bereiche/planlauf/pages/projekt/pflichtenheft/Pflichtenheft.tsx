@@ -11,18 +11,21 @@
  *
  * Oben steht die Liste „Vor der Ausgabe prüfen“ (`PruefListe`, Punkte aus
  * `pflichtenheftPruefen`): zuerst Verweise auf entfallene Kapitel (gedruckt
- * „?“), dann leere Stammdaten im Text, Abschnitte ohne Person,
- * Ansprechpartner ohne Telefon und E-Mail, entfallene Workflows, der Code des
- * Projekts in der Plancodierung und besetzte Funktionen ohne Abschnitt – jede
- * Zeile springt zur Stelle (`springen`).
+ * „?“) und unbekannte Platzhalter, dann Kapitel ohne Titel oder Text, leere
+ * Stammdaten im Text, Abschnitte ohne Person, Ansprechpartner ohne Telefon und
+ * E-Mail, entfallene Workflows, der Code des Projekts in der Plancodierung und
+ * besetzte Funktionen ohne Abschnitt – jede Zeile springt zur Stelle
+ * (`springen`).
  * Im Abschnitt „Ansprechpartner“ sind die Funktionen nach Art gegliedert,
  * besetzte nennen ihre Personen.
  *
  * Kapitel tragen feste Schlüssel; Verweise auf sie stehen als Platzhalter im
  * Text („Kapitel …“ in der Leiste) und folgen ihrer Nummer. Wer ein Kapitel
- * entfernt, auf das verwiesen wird, erfährt es in der Rückfrage. „Aus der
- * Vorlage einfügen …“ holt einen entfernten Abschnitt der Vorlage zurück,
- * „Text der Vorlage wiederherstellen“ setzt einen überschriebenen Text zurück.
+ * entfernt, auf das verwiesen wird, erfährt es in der Rückfrage – ebenso, dass
+ * sein eigener Text verloren geht. „Aus der Vorlage einfügen …“ holt einen
+ * entfernten Abschnitt der Vorlage zurück, „Text der Vorlage
+ * wiederherstellen“ setzt einen überschriebenen Text zurück. Ein neuer oder
+ * eingefügter Abschnitt rollt ins Bild und nimmt den Fokus (`zuElement`).
  *
  * „Letzte Ausgabe zurücknehmen“ (Karte „Ausgaben und Änderungsindex“, mit
  * Rückfrage) behebt einen abgebrochenen Druck oder einen Fehlklick: Die
@@ -38,6 +41,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  NEUES_KAPITEL,
   PFLICHTENHEFT_LOGO,
   PFLICHTENHEFT_STIL,
   ansprechpartnerZeilen,
@@ -59,6 +63,7 @@ import {
   verwendeteWorkflows,
   vorlageText,
   waehlbareWorkflows,
+  weichtVonVorlageAb,
   type PruefZiel,
 } from '../../../domain/pflichtenheft';
 import { projektCodeFehlt } from '../../../domain/plancodierung';
@@ -81,6 +86,7 @@ import { bildAlsDatenUrl, htmlDokument, querformatImDruck } from '../../../../..
 import { Icon } from '../../../../../shared/icons';
 import { listenEintrag } from '../../../../../shared/bewegung';
 import { formatDate } from '../../../../../shared/dates';
+import { fokusInListeHalten } from '../../../../../shared/fokus';
 import { AufklappMenue } from '../../../../../shared/menue';
 import type { BausteinVerzeichnis } from '../../../../../shared/bausteinEditor';
 import { Badge, Callout, Card, CardHeader, ConfirmDialog, EmptyState, Field, Segmented } from '../../../../../shared/ui';
@@ -182,6 +188,10 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
         return;
       case 'plancodierung':
         zumProjektCode();
+        return;
+      case 'codierungshinweis':
+        setAnsicht('bearbeiten');
+        zuElement('[data-pc-hinweis]', 'textarea');
         return;
       case 'abschnitt':
         setAnsicht('bearbeiten');
@@ -325,17 +335,25 @@ const FOKUSSIERBAR = 'input:not([disabled]), select:not([disabled]), textarea:no
 /**
  * Sprungziel suchen, hinrollen und den Fokus setzen – erst im nächsten Bild
  * (ein Dialog gibt den Fokus beim Schließen noch an seinen Öffner zurück) und
- * bis zu 20 Bilder lang, solange sich die Ansicht noch aufbaut.
+ * bis zu 20 Bilder lang, solange sich die Ansicht noch aufbaut. Mit
+ * `markieren` ist der Inhalt des Felds gewählt – Tippen ersetzt ihn.
  */
-function zuElement(selektor: string, fokus?: string, versuche = 20) {
+function zuElement(selektor: string, fokus?: string, markieren = false, versuche = 20) {
   requestAnimationFrame(() => {
     const el = document.querySelector<HTMLElement>(selektor);
     if (!el) {
-      if (versuche > 0) zuElement(selektor, fokus, versuche - 1);
+      if (versuche > 0) zuElement(selektor, fokus, markieren, versuche - 1);
       return;
     }
+    // Klappt darüber ein Kapitel zu, gleitet das Ziel gerade erst an seinen Platz (`listenEintrag`, `translateY`).
+    // Gerollt wird dorthin, wo es ankommt – mit der Verschiebung läge es danach außerhalb des Bilds.
+    const gleitet = el.style.transform;
+    el.style.transform = 'none';
     el.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    (fokus ? el.querySelector<HTMLElement>(fokus) : el)?.focus({ preventScroll: true });
+    el.style.transform = gleitet;
+    const ziel = fokus ? el.querySelector<HTMLElement>(fokus) : el;
+    ziel?.focus({ preventScroll: true });
+    if (markieren && ziel instanceof HTMLInputElement) ziel.select();
   });
 }
 
@@ -442,6 +460,7 @@ function KapitelKarte({
     const id = newId('phab');
     aendern((p) => ausVorlageEinfuegen(p, gb, schluessel, id));
     setOffen(id);
+    zuElement(`[data-phe-abschnitt="${id}"]`, '.phe-kapitel-titel');
     toast(`„${titel}“ aus der Vorlage eingefügt.`);
   };
 
@@ -463,23 +482,28 @@ function KapitelKarte({
       art,
       ebene: art === 'text' ? 1 : 2,
       schluessel: eigenerSchluessel(id),
-      titel: art === 'text' ? 'Neues Kapitel' : 'Ansprechpartner',
+      titel: art === 'text' ? NEUES_KAPITEL : 'Ansprechpartner',
       text: '',
       funktionen: [],
       kontaktIds: [],
     };
     // Vor das Anlagenverzeichnis, das am Ende bleibt
-    aendern((p) => {
+    const mitNeuem = (p: Pflichtenheft) => {
       const anlagen = p.abschnitte.findIndex((a) => a.art === 'anlagen');
       const liste = [...p.abschnitte];
       liste.splice(anlagen < 0 ? liste.length : anlagen, 0, neu);
       return { ...p, abschnitte: liste };
-    });
+    };
+    aendern(mitNeuem);
     setOffen(id);
+    // Der neue Abschnitt steht weit unten: hinrollen, sein Titel ist gleich zum Überschreiben gewählt
+    zuElement(`[data-phe-abschnitt="${id}"]`, '.phe-abschnitt input', true);
+    const nummer = kapitelNummern(mitNeuem(ph).abschnitte).get(id);
+    toast(`Kapitel ${nummer} angelegt – ${ph.abschnitte.some((a) => a.art === 'anlagen') ? 'vor dem Anlagenverzeichnis' : 'am Ende'}.`);
   };
 
   return (
-    <Card>
+    <Card data-fokus-liste>
       <CardHeader
         titel="Kapitel"
         sub="Nummern entstehen aus der Reihenfolge – Ansprechpartner aus den Funktionen des Projekts"
@@ -556,7 +580,18 @@ function KapitelKarte({
                     >
                       <Icon name="runter" size={14} />
                     </button>
-                    <button type="button" className="btn-icon" onClick={() => setLoeschen(a)} aria-label={`„${a.titel}“ entfernen`} title="Entfernen">
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      data-phe-entfernen
+                      onClick={(e) => {
+                        // Mit dem Abschnitt verschwindet der Knopf – der Fokus geht dann an den des nächsten
+                        fokusInListeHalten(e.currentTarget, '[data-phe-entfernen]');
+                        setLoeschen(a);
+                      }}
+                      aria-label={`„${a.titel}“ entfernen`}
+                      title="Entfernen"
+                    >
                       <Icon name="loeschen" size={14} />
                     </button>
                   </div>
@@ -583,7 +618,8 @@ function KapitelKarte({
       {loeschen ? (
         <ConfirmDialog
           titel="Abschnitt entfernen?"
-          text={entfernenText(ph, loeschen, gb)}
+          // Der Abschnitt, wie er jetzt ist – eben Getipptes speichert der Editor erst nach einer kurzen Pause
+          text={entfernenText(ph, ph.abschnitte.find((x) => x.id === loeschen.id) ?? loeschen, gb)}
           bestaetigenLabel="Entfernen"
           onConfirm={() => aendern((p) => ({ ...p, abschnitte: p.abschnitte.filter((x) => x.id !== loeschen.id) }))}
           onClose={() => setLoeschen(null)}
@@ -595,18 +631,26 @@ function KapitelKarte({
 
 /**
  * Rückfrage beim Entfernen eines Abschnitts: nennt die Stellen, die auf ihn
- * verweisen – dort stünde danach „Kapitel ?“ –, und wie er zurückkommt.
+ * verweisen – dort stünde danach „Kapitel ?“ –, ob dabei eigener Text verloren
+ * geht (`weichtVonVorlageAb`), und wie der Abschnitt zurückkommt.
  */
 function entfernenText(ph: Pflichtenheft, a: PflichtenheftAbschnitt, gb: GeschaeftsbereichId): string {
   const titel = a.titel.trim() || 'Ohne Titel';
   const verweise = verweiseAuf(ph, a.schluessel);
-  const ausVorlage = vorlageText(gb, a) !== null;
+  const verbleib =
+    vorlageText(gb, a) === null
+      ? a.text.trim()
+        ? 'Der Text des Abschnitts geht dabei verloren und lässt sich nicht zurückholen.'
+        : ''
+      : weichtVonVorlageAb(ph, gb, a)
+        ? 'Der Abschnitt weicht von der Vorlage ab; sein jetziger Inhalt geht dabei verloren – „Aus der Vorlage einfügen …“ holt nur den der Vorlage zurück, Verweise gelten dann wieder.'
+        : '„Aus der Vorlage einfügen …“ holt den Abschnitt bei Bedarf zurück; Verweise gelten dann wieder.';
   return [
     `„${titel}“ wird aus dem Pflichtenheft entfernt; die Nummern der folgenden Kapitel rücken auf.`,
     verweise.length > 0
       ? `Darauf verweisen noch: ${verweise.map((v) => v.stelle).join(', ')}. Dort stünde danach „Kapitel ?“ – bitte die Verweise anpassen.`
       : '',
-    ausVorlage ? '„Aus der Vorlage einfügen …“ holt den Abschnitt bei Bedarf zurück; Verweise gelten dann wieder.' : '',
+    verbleib,
   ]
     .filter(Boolean)
     .join(' ');

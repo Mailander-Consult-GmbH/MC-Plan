@@ -30,6 +30,7 @@ const SPRUNG: Record<PruefZiel['art'], string> = {
   abschnitt: 'Zum Kapitel',
   anlagen: 'Zu den Planläufen',
   plancodierung: 'Zur Plancodierung',
+  codierungshinweis: 'Zur Plancodierung',
   luecke: 'Zur Stelle',
 };
 

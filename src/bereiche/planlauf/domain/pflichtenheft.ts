@@ -12,7 +12,8 @@
  * gemeldet von `entfalleneVerweise`). Ansprechpartner
  * entstehen aus den Funktionen des Projekts und den Kontakten, die sie
  * ausfüllen (`ansprechpartnerZeilen`) – sie sind also stets auf dem Stand der
- * Funktionsliste. Was vor einer Ausgabe noch fehlt (leere Stammdaten im Text,
+ * Funktionsliste. Was vor einer Ausgabe noch fehlt (unbekannte Platzhalter,
+ * Kapitel ohne Titel oder Text, leere Stammdaten im Text,
  * Abschnitte ohne Person, Ansprechpartner ohne Telefon und E-Mail, entfallene
  * Workflows, Code des Projekts, besetzte Funktionen ohne Abschnitt), sagt
  * allein `pflichtenheftPruefen`. Was im Projekt nicht gepflegt wird (Texte, Unterschriften,
@@ -234,6 +235,9 @@ export function pflichtenheftAufbereiten(roh: Partial<Pflichtenheft>): Pflichten
   };
 }
 
+/** Titel, mit dem „+ Kapitel“ ein Kapitel anlegt – bleibt er stehen, nennt ihn die Prüfliste (`pflichtenheftPruefen`). */
+export const NEUES_KAPITEL = 'Neues Kapitel';
+
 /** Schlüssel eines selbst angelegten Abschnitts: aus seiner Kennung, nur mit Zeichen, die ein Platzhalter erlaubt. */
 export function eigenerSchluessel(id: ID): string {
   return id.replace(/\W/g, '_');
@@ -369,6 +373,27 @@ export function vorlageText(gb: GeschaeftsbereichId, abschnitt: PflichtenheftAbs
   return v && v.art === abschnitt.art ? (v.text ?? '') : null;
 }
 
+/**
+ * Ob ein Abschnitt aus der Vorlage etwas trägt, das „Aus der Vorlage einfügen
+ * …“ nach dem Entfernen nicht zurückbrächte: anderer Titel oder Text, andere
+ * Gliederung oder Funktionen, gewählte Personen, benannte Zeilen der
+ * Ansprechpartner. Die Rückfrage „Abschnitt entfernen?“ sagt es dann. Auch ein
+ * unberührter Text aus einer früheren Fassung der Vorlage weicht ab.
+ */
+export function weichtVonVorlageAb(ph: Pflichtenheft, gb: GeschaeftsbereichId, abschnitt: PflichtenheftAbschnitt): boolean {
+  const v = vorlageAbschnitt(gb, abschnitt.schluessel);
+  const text = vorlageText(gb, abschnitt);
+  if (!v || text === null) return false;
+  return (
+    abschnitt.text !== text ||
+    abschnitt.titel !== v.titel ||
+    abschnitt.ebene !== v.ebene ||
+    abschnitt.funktionen.join('\n') !== (v.funktionen ?? []).join('\n') ||
+    abschnitt.kontaktIds.length > 0 ||
+    Object.keys(ph.zeilenNamen).some((k) => k.startsWith(`${abschnitt.id}|`))
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Nummern, Werte, Ansprechpartner                                     */
 /* ------------------------------------------------------------------ */
@@ -402,11 +427,17 @@ export function anlagenNummer(abschnitte: PflichtenheftAbschnitt[]): string {
 const personName = (c: Pick<Contact, 'vorname' | 'nachname' | 'firma'>) => `${c.vorname} ${c.nachname}`.trim() || c.firma.trim();
 const norm = (s: string) => s.trim().toLowerCase();
 
-/** Ort aus einer Anschrift: letzte Zeile ohne Länderkennung und Postleitzahl. */
+/**
+ * Ort aus einer Anschrift: was in der letzten Zeile hinter der Postleitzahl
+ * steht – auch bei einzeiliger Anschrift („Presselstraße 17, 70191
+ * Stuttgart“). Ohne eine solche Stelle die letzte Zeile ohne Länderkennung und
+ * Postleitzahl.
+ */
 export function ortAus(anschrift: string): string {
   const zeilen = anschrift.split('\n').map((z) => z.trim()).filter(Boolean);
   const letzte = zeilen[zeilen.length - 1] ?? '';
-  return letzte.replace(/^(?:[A-Z]{1,2}-)?\d{4,5}\s+/, '').trim();
+  const hinterPlz = /(?:^|[\s,;])(?:[A-Z]{1,2}-)?\d{4,5}\s+([^\d\s,;][^,;]+)$/.exec(letzte)?.[1];
+  return (hinterPlz ?? letzte.replace(/^(?:[A-Z]{1,2}-)?\d{4,5}\s+/, '')).trim();
 }
 
 /** Kontakte eines Projekts, die eine Funktion dieser Bezeichnung ausfüllen. */
@@ -639,6 +670,8 @@ export type PruefZiel =
   | { art: 'abschnitt'; id: ID }
   | { art: 'anlagen' }
   | { art: 'plancodierung' }
+  /** Feld „Hinweis unter dem Schema“ der Plancodierung. */
+  | { art: 'codierungshinweis' }
   | { art: 'luecke'; name: string };
 
 export interface PruefPunkt {
@@ -679,12 +712,67 @@ function platzhalterIn(text: string): string[] {
   return [...text.matchAll(PLATZHALTER_MUSTER)].map((m) => m[1]).filter((k) => !k.startsWith(KAPITEL_PRAEFIX));
 }
 
+/** Alles in doppelten geschweiften Klammern – weiter als `PLATZHALTER_MUSTER`, das etwa einen Bindestrich nicht kennt. */
+const KLAMMERN_MUSTER = /\{\{[^{}\n]*\}\}/g;
+
+/** Was im Text in doppelten geschweiften Klammern steht, je Schreibweise einmal und ohne Leerraum am Rand. */
+const geklammert = (text: string) => [...new Set((text.match(KLAMMERN_MUSTER) ?? []).map((k) => `{{${k.slice(2, -2).trim()}}}`))];
+
+/** Beschriftung des Bausteins, der mit einem unbekannten Platzhalter wohl gemeint ist („{{Projektname}}“, „{{projekt.name}}“ …). */
+function gemeinterBaustein(platzhalter: string): string | undefined {
+  const kern = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const gesucht = kern(platzhalter);
+  return PFLICHTENHEFT_PLATZHALTER.find((p) => kern(p.schluessel) === gesucht || kern(p.label) === gesucht)?.label;
+}
+
+/**
+ * Platzhalter, die gedruckt so stehen bleiben, wie sie getippt sind:
+ * unbekannte in den Texten (`textStellen`) und alle an Stellen, an denen der
+ * Druck nichts einsetzt – Titel der Kapitel und der Workflows der Anlage,
+ * Hinweis der Plancodierung.
+ */
+function stehenGebliebenePlatzhalter(data: AppData, ph: Pflichtenheft, werte: Record<string, string>): PruefPunkt[] {
+  const nummern = kapitelNummern(ph.abschnitte);
+  const anlage = anlagenNummer(ph.abschnitte);
+  const workflows = ph.workflows.filter((w) => data.templates.some((t) => t.id === w.workflowId));
+  const imText = textStellen(ph).flatMap((t) =>
+    geklammert(t.text)
+      .filter((k) => textEinsetzen(k, werte) === k)
+      .map((k): PruefPunkt => {
+        const baustein = gemeinterBaustein(k);
+        return {
+          schluessel: `platzhalter:${t.abschnittId ?? t.stelle}:${k}`,
+          text: `${t.stelle}: Unbekannter Platzhalter „${k}“ – gedruckt steht er so im Text.${baustein ? ` Gemeint ist wohl der Baustein „${baustein}“.` : ''}`,
+          ziel: zielDerStelle(t),
+        };
+      }),
+  );
+  const ohneEinsetzen: { stelle: string; text: string; ziel: PruefZiel }[] = [
+    ...ph.abschnitte.map((a) => ({ stelle: `Titel von Kapitel ${nummern.get(a.id)}`, text: a.titel, ziel: { art: 'abschnitt', id: a.id } as const })),
+    ...workflows.map((w, i) => ({ stelle: `Titel der Anlage ${anlage}.1.${i + 1}`, text: w.titel, ziel: { art: 'anlagen' } as const })),
+    { stelle: 'Hinweis der Plancodierung', text: ph.plancodierung.hinweis, ziel: { art: 'codierungshinweis' } },
+  ];
+  return [
+    ...imText,
+    ...ohneEinsetzen.flatMap((t) =>
+      geklammert(t.text).map((k) => ({
+        schluessel: `platzhalter:${t.stelle}:${k}`,
+        text: `${t.stelle}: Der Platzhalter „${k}“ wird hier nicht eingesetzt – gedruckt steht er so.`,
+        ziel: t.ziel,
+      })),
+    ),
+  ];
+}
+
 /**
  * Die Prüfliste „Vor der Ausgabe prüfen“ (oben im Reiter und im Dialog der
  * Ausgabe) – die einzige Stelle, die sagt, was einer Ausgabe noch fehlt. Zuerst
  * steht, was den Druck verfälscht: Verweise auf entfallene Kapitel, gedruckt
- * „?“ (`entfalleneVerweise`); danach leere Projekt- und Stammdaten, die ein
- * Text verwendet; Abschnitte, in denen niemand benannt ist (gedruckt „Noch
+ * „?“ (`entfalleneVerweise`), und Platzhalter, die gedruckt stehen bleiben
+ * (`stehenGebliebenePlatzhalter`); dann Kapitel, die noch „Neues Kapitel“
+ * heißen oder keinen Titel bzw. keinen Text haben (ein Kapitel, das nur seine
+ * Unterkapitel gliedert, braucht keinen); danach leere Projekt- und
+ * Stammdaten, die ein Text verwendet; Abschnitte, in denen niemand benannt ist (gedruckt „Noch
  * nicht benannt.“); Ansprechpartner ohne Telefon und E-Mail; Workflows der
  * Anlage, die es nicht mehr gibt; ein fehlender Code des Projekts in der
  * Plancodierung (`projektCodeFehlt`) und besetzte Funktionen ohne Abschnitt
@@ -705,6 +793,20 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
       ziel: zielDerStelle(t),
     });
   }
+
+  // Platzhalter, die gedruckt so stehen bleiben
+  punkte.push(...stehenGebliebenePlatzhalter(data, ph, werte));
+
+  // Unfertige Kapitel: Titel noch der eines neuen Kapitels oder leer, kein Text und keine Unterkapitel
+  ph.abschnitte.forEach((a, i) => {
+    if (a.art !== 'text') return;
+    const fehlt = [
+      ['', NEUES_KAPITEL].includes(a.titel.trim()) ? 'Titel' : '',
+      !a.text.trim() && !(a.ebene === 1 && ph.abschnitte[i + 1]?.ebene === 2) ? 'Text' : '',
+    ].filter(Boolean);
+    if (fehlt.length === 0) return;
+    punkte.push({ schluessel: `unfertig:${a.id}`, text: `${stelleVon(a)}: noch ohne ${fehlt.join(' und ')}.`, ziel: { art: 'abschnitt', id: a.id } });
+  });
 
   // Leere Werte, die ein Text verwendet – je Feld eine Zeile mit allen Stellen
   const leer = new Map<string, { ziel: PruefZiel; stellen: string[] }>();
@@ -1242,7 +1344,8 @@ export const PFLICHTENHEFT_STIL = `
   @page a3-quer { size: ${SEITE.A3.breite}mm ${SEITE.A3.hoehe}mm; margin: 17mm 12mm 14mm; }
   @page deckblatt { @bottom-right { content: none; } }
   body { font-size: 10.5pt; line-height: 1.45; }
-  p { margin: 0 0 3mm; }
+  /* Eine lange Adresse (SharePoint-Ordner) bricht um, statt am Seitenrand abgeschnitten zu werden */
+  p { margin: 0 0 3mm; overflow-wrap: break-word; }
   th { text-transform: none; letter-spacing: 0; font-size: 9pt; color: #1d1d1f; font-weight: 700; }
   .ph-deckblatt { page: deckblatt; }
   .ph-umbruch { break-before: page; }

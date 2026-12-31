@@ -218,9 +218,12 @@ export function PlancodierungEditor({ wert, onChange }: { wert: Plancodierung; o
         </div>
       )}
 
-      <Field label="Hinweis unter dem Schema" hint="Steht in der Druckfassung unter der Tabelle.">
-        <TextArea value={pc.hinweis} onChange={(v) => aendernPc((p) => ({ ...p, hinweis: v }))} rows={3} />
-      </Field>
+      {/* Ziel des Sprungs aus „Vor der Ausgabe prüfen“ */}
+      <div data-pc-hinweis>
+        <Field label="Hinweis unter dem Schema" hint="Steht in der Druckfassung unter der Tabelle.">
+          <TextArea value={pc.hinweis} onChange={(v) => aendernPc((p) => ({ ...p, hinweis: v }))} rows={3} />
+        </Field>
+      </div>
 
       {loeschen ? (
         <ConfirmDialog
@@ -256,7 +259,8 @@ const CodeKette = memo(function CodeKette({
   onNeu: () => void;
 }) {
   return (
-    <div>
+    // `relative` für den sr-only-Text: Ohne Bezug hier läge er im Rahmen der Anwendung, und ein Sprung auf der Seite rollte den samt Kopfzeile weg
+    <div className="relative">
       <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <span className="text-[12.5px] text-gedaempft">Aufbau des Codes</span>
         <span className="text-[12.5px] text-gedaempft">Kategorie anklicken, um sie zu bearbeiten</span>
