@@ -13,7 +13,9 @@
  * gewählt wird je Planlauf bzw. mitlaufendem Plan. Ein Verzeichnis wählt die
  * Pläne unter sich mit, ein mitlaufender Plan sein Verzeichnis.
  * Chronik: statt der Auswahl der Einträge Zeitraum, Planpaket, Gewerk und Art
- * (ChronikFelder) – was im Zeitraum in den Planläufen geschah (domain/chronik.ts).
+ * (ChronikFelder) – was im Zeitraum in den Planläufen geschah (domain/chronik.ts);
+ * mit dem Kästchen „Als Nachträge aufnehmen“ (vorgewählt) auch die Nachträge zu
+ * früheren Zeiträumen, in Excel auf einem eigenen Blatt, im PDF am Ende.
  * Terminmatrix: nur Excel – je Plan bzw. Eintrag mit aktuellem Planlauf eine
  * Zeile, je Schritt eine Spalte mit Ist- bzw. Soll-Datum (domain/terminmatrix.ts);
  * gewählt wird wie bei der Kurzfassung.
@@ -43,7 +45,7 @@ import { useToast } from '../../../../shared/toast';
 import { Callout, Field, Modal, Segmented } from '../../../../shared/ui';
 import { DocKindIcon } from '../../components/common';
 import { Icon } from '../../../../shared/icons';
-import { CHRONIK_STIL, chronikBilden, chronikBlatt, chronikDateiname, chronikHtml } from '../../domain/chronik';
+import { CHRONIK_STIL, chronikBilden, chronikBlatt, chronikDateiname, chronikHtml, nachtraegeBlatt } from '../../domain/chronik';
 import { ChronikFelder, chronikVorgabe, gewaehlterZeitraum, type ChronikWahl } from './ChronikFelder';
 import { terminmatrixBlatt, terminmatrixDateiname, terminmatrixZeilen } from '../../domain/terminmatrix';
 
@@ -94,9 +96,11 @@ export function ExportDialog({
     setTermine((alt) => (alt.includes(t) ? alt.filter((x) => x !== t) : [...alt, t]));
   const [chronikWahl, setChronikWahl] = useState<ChronikWahl>(() => chronikVorgabe());
   const chronikZeitraum = umfang === 'chronik' ? gewaehlterZeitraum(chronikWahl) : null;
-  const chronik = chronikZeitraum ? chronikBilden(data, project, chronikZeitraum, chronikWahl.filter) : null;
-  /** Chronik: nichts zu exportieren ohne gültigen Zeitraum oder ohne Ereignis. */
-  const chronikLeer = !chronik || chronik.ereignisse.length === 0;
+  const chronikGebildet = chronikZeitraum ? chronikBilden(data, project, chronikZeitraum, chronikWahl.filter) : null;
+  /** Was ausgegeben wird – ohne die Nachträge, wenn ihr Kästchen aus ist. */
+  const chronik = chronikGebildet && !chronikWahl.nachtraege ? { ...chronikGebildet, nachtraege: [] } : chronikGebildet;
+  /** Chronik: nichts zu exportieren ohne gültigen Zeitraum oder ohne Ereignis und Nachtrag. */
+  const chronikLeer = !chronik || chronik.ereignisse.length + chronik.nachtraege.length === 0;
   // Ein vorgewählter mitlaufender Plan bringt den Lauf seines Verzeichnisses mit – wie sein Haken hier und der Export
   const [auswahl, setAuswahl] = useState<Set<ID>>(
     () => new Set(vorauswahl ? schluesselVon(zeilenDes(berichtBilden(data, project, vorauswahl))) : alleIds),
@@ -132,7 +136,9 @@ export function ExportDialog({
   const alsExcel = () => {
     if (umfang === 'chronik') {
       if (chronikLeer) return;
-      dateiLaden(xlsxErzeugen([chronikBlatt(data, project, chronik, chronikWahl.filter)]), `${chronikDateiname(project, chronik.zeitraum)}.xlsx`);
+      const blaetter = [chronikBlatt(data, project, chronik, chronikWahl.filter)];
+      if (chronik.nachtraege.length > 0) blaetter.push(nachtraegeBlatt(data, project, chronik, chronikWahl.filter));
+      dateiLaden(xlsxErzeugen(blaetter), `${chronikDateiname(project, chronik.zeitraum)}.xlsx`);
       toast('Excel-Datei wurde erzeugt.');
       onClose();
       return;
@@ -300,7 +306,7 @@ export function ExportDialog({
         ) : null}
 
         {umfang === 'chronik' ? (
-          <ChronikFelder project={project} wahl={chronikWahl} onChange={setChronikWahl} chronik={chronik} />
+          <ChronikFelder project={project} wahl={chronikWahl} onChange={setChronikWahl} chronik={chronikGebildet} />
         ) : (
           <div>
             <div className="row-between" style={{ marginBottom: 6 }}>

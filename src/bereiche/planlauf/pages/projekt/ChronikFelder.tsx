@@ -2,10 +2,12 @@
  * Felder des Umfangs „Chronik“ im Dialog „Planläufe exportieren“
  * (ExportDialog): Zeitraum („Letzte Woche“, „Letzter Monat“ oder frei
  * „Von–bis“), Planpaket, Gewerk und Art, darunter, was die Chronik mit dieser
- * Wahl enthält. Die Chronik selbst bildet domain/chronik.ts; die Wahl ist
+ * Wahl enthält. Wurden Erledigungen mit einem Ist vor dem Zeitraum erst im
+ * Zeitraum erfasst, sagt ein Satz es dort – mit dem Kästchen, ob sie als
+ * Nachträge mitgehen. Die Chronik selbst bildet domain/chronik.ts; die Wahl ist
  * Zustand des Dialogs.
  */
-import { today, type ISODate } from '../../../../shared/dates';
+import { formatDate, today, type ISODate } from '../../../../shared/dates';
 import { Callout, Field, Segmented, Select, TextInput } from '../../../../shared/ui';
 import { useStore } from '../../store/store';
 import {
@@ -14,6 +16,7 @@ import {
   chronikAuswahl,
   chronikSumme,
   chronikZeitraum,
+  nachtragSumme,
   zeitraumText,
   type Chronik,
   type ChronikFilter,
@@ -28,12 +31,14 @@ export interface ChronikWahl {
   von: ISODate;
   bis: ISODate;
   filter: ChronikFilter;
+  /** Nachträge zu früheren Zeiträumen aufnehmen, wenn es welche gibt. */
+  nachtraege: boolean;
 }
 
-/** Vorgabe: die letzte Woche, alle Planpakete, Gewerke und Arten. */
+/** Vorgabe: die letzte Woche, alle Planpakete, Gewerke und Arten, mit Nachträgen. */
 export function chronikVorgabe(heute: ISODate = today()): ChronikWahl {
   const z = chronikZeitraum('woche', heute);
-  return { zeitraum: 'woche', ...z, filter: { paketId: '', gewerk: '', arten: CHRONIK_ARTEN.map((a) => a.id) } };
+  return { zeitraum: 'woche', ...z, filter: { paketId: '', gewerk: '', arten: CHRONIK_ARTEN.map((a) => a.id) }, nachtraege: true };
 }
 
 /** Der gewählte Zeitraum – null, solange „Von–bis“ unvollständig ist oder „Von“ nach „Bis“ liegt. */
@@ -52,7 +57,7 @@ export function ChronikFelder({
   project: Project;
   wahl: ChronikWahl;
   onChange: (w: ChronikWahl) => void;
-  /** Die Chronik zur Wahl; null ohne gültigen Zeitraum. */
+  /** Die Chronik zur Wahl – mit allen Nachträgen, auch wenn sie nicht mitgehen; null ohne gültigen Zeitraum. */
   chronik: Chronik | null;
 }) {
   const { data } = useStore();
@@ -64,6 +69,10 @@ export function ChronikFelder({
     filtern({
       arten: wahl.filter.arten.includes(id) ? wahl.filter.arten.filter((a) => a !== id) : [...wahl.filter.arten, id],
     });
+
+  const nachtraege = chronik?.nachtraege.length ?? 0;
+  /** Nichts im Zeitraum und nichts aufzunehmen – dann sind PDF und Excel gesperrt. */
+  const nichts = chronik?.ereignisse.length === 0 && !(wahl.nachtraege && nachtraege > 0);
 
   return (
     <>
@@ -131,15 +140,29 @@ export function ChronikFelder({
         </div>
       </div>
       {chronik ? (
-        chronik.ereignisse.length > 0 ? (
-          <Callout icon="i">
-            {`${chronik.ereignisse.length} ${chronik.ereignisse.length === 1 ? 'Ereignis' : 'Ereignisse'} im Zeitraum: ${chronikSumme(chronik)}.`}
-          </Callout>
-        ) : (
-          <Callout icon="!" ton="warn">
-            Im gewählten Zeitraum ist in den Planläufen nichts geschehen, das zu dieser Auswahl passt – es gibt nichts zu exportieren.
-          </Callout>
-        )
+        <Callout icon={nichts ? '!' : 'i'} ton={nichts ? 'warn' : ''}>
+          {chronik.ereignisse.length > 0
+            ? `${chronik.ereignisse.length} ${chronik.ereignisse.length === 1 ? 'Ereignis' : 'Ereignisse'} im Zeitraum: ${chronikSumme(chronik)}.`
+            : nichts
+              ? 'Im gewählten Zeitraum ist in den Planläufen nichts geschehen, das zu dieser Auswahl passt – es gibt nichts zu exportieren.'
+              : 'Im gewählten Zeitraum ist in den Planläufen nichts geschehen, das zu dieser Auswahl passt.'}
+          {nachtraege > 0 ? (
+            <div className="mt-2">
+              <p id="chronik-nachtraege">
+                {`${nachtraege} ${nachtraege === 1 ? 'Ereignis' : 'Ereignisse'} vor dem ${formatDate(chronik.zeitraum.von)} ${nachtraege === 1 ? 'wurde' : 'wurden'} erst im Zeitraum erfasst: ${nachtragSumme(chronik)}.`}
+              </p>
+              <label className="checkbox mt-1.5">
+                <input
+                  type="checkbox"
+                  checked={wahl.nachtraege}
+                  onChange={() => setze({ nachtraege: !wahl.nachtraege })}
+                  aria-describedby="chronik-nachtraege"
+                />
+                Als Nachträge aufnehmen
+              </label>
+            </div>
+          ) : null}
+        </Callout>
       ) : null}
     </>
   );

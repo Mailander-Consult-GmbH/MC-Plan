@@ -85,7 +85,12 @@ function anteileText(anteile: VerzugAnteil[]): string {
   return anteile.map((a) => `${SEITE_LABEL[a.seite]} ${a.tage}${a.grund ? ` (${a.grund})` : ''}`).join(', ');
 }
 
-/** Text zum Abschluss eines Schritts: „„X“ erledigt (Ist …, Antwort „…“, Freigabe-Nr. … vom …)“. */
+/**
+ * Text zum Abschluss eines Schritts: „„X“ erledigt (Ist …, Antwort „…“, Freigabe-Nr. … vom …)“.
+ * Aus dieser Zeile, der einer Ist-Änderung und denen von Rücksprung und „wieder geöffnet“ liest
+ * die Chronik, wann ein früherer Durchlauf erledigt wurde (`erfasstLautProtokoll`,
+ * domain/chronik.ts) – wer ihren Wortlaut ändert, zieht ihn dort nach.
+ */
 export function abschlussText(s: RunStep): string {
   const teile = [`Ist ${datum(s.istDatum)}`];
   const antwort = antwortText(s);

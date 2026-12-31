@@ -30,6 +30,20 @@
  * Verzeichnis – ein späteres Herauslösen ändert die Chronik eines vergangenen
  * Zeitraums nicht. Gibt es die Quelle nicht mehr (Verzeichnis gelöscht), steht
  * das Übernommene einmal beim ersten Plan.
+ *
+ * **Nachträge** (`Chronik.nachtraege`): Weil eine Erledigung am Tag ihres Ist
+ * steht, fehlt im Bericht für Dezember, was am 02.12. mit dem Ist 30.11.
+ * erfasst wurde – und der für November ist da schon verschickt. Deshalb nennt
+ * die Chronik daneben die Erledigungen und die Nacharbeit mit einem Ist vor dem
+ * Zeitraum, die im Zeitraum erfasst wurden – mit denselben Filtern und nur
+ * einmal wie oben. Alles Übrige steht ohnehin am Tag der Erfassung. Wann ein
+ * Schritt erledigt wurde, sagt im laufenden Durchlauf die Momentaufnahme
+ * (`abschlussInfo`), für frühere allein das Änderungsprotokoll
+ * (`erfasstLautProtokoll`); lässt es sich dort nicht eindeutig ablesen, ist es
+ * kein Nachtrag. Die Zählung des Zeitraums bleibt davon unberührt. Verschickte
+ * Berichte merkt sich KaPlan nicht: Was am 01.12. noch vor dem Bericht für
+ * November erfasst wurde, steht dort und im Dezember noch einmal als Nachtrag.
+ *
  * Filter: Zeitraum (von–bis, einschließlich), Planpaket, Gewerk und Art.
  */
 import { formatDate, parseISO, toISO, today, wochentag, type ISODate } from '../../../shared/dates';
@@ -48,6 +62,7 @@ import {
   type PlanDocument,
   type PlanRun,
   type Project,
+  type ProtokollEintrag,
   type RunStep,
 } from './types';
 
@@ -128,11 +143,19 @@ export interface ChronikEreignis {
   person: string;
 }
 
+/** Eine Erledigung mit einem Ist vor dem Zeitraum, die erst im Zeitraum erfasst wurde. */
+export interface ChronikNachtrag extends ChronikEreignis {
+  /** Tag, an dem sie erfasst wurde. */
+  erfasstAm: ISODate;
+}
+
 export interface Chronik {
   zeitraum: ChronikZeitraum;
   ereignisse: ChronikEreignis[];
+  /** Zählt allein die Ereignisse des Zeitraums, ohne die Nachträge – ebenso `mahnungen`. */
   anzahl: Record<ChronikArt, number>;
   mahnungen: number;
+  nachtraege: ChronikNachtrag[];
 }
 
 /** Anfänge der Protokolltexte früherer Fassungen, die Termine verschieben (siehe domain/protokoll.ts). */
@@ -213,15 +236,91 @@ function ausfuehrungText(
  * soweit bekannt). Frühere Durchläufe führen keinen Zeitpunkt des Abschlusses –
  * dort gilt der Tag des Ist (der Zeitpunkt ihres Endes kann nach einer Übernahme
  * liegen, wenn der übernommene Schritt erst danach zurückgesprungen ist).
+ * `erfasstAm`: nur Erledigungen und Nacharbeit, für die Nachträge – wann sie
+ * tatsächlich erfasst wurden, null, wenn es sich nicht feststellen lässt.
  */
-type LaufEreignis = Omit<ChronikEreignis, 'run' | 'doc' | 'paket' | 'index'> & { erfasst: string };
+type LaufEreignis = Omit<ChronikEreignis, 'run' | 'doc' | 'paket' | 'index'> & { erfasst: string; erfasstAm?: string | null };
+
+/*
+ * Zeilen des Änderungsprotokolls, aus denen sich ablesen lässt, wann ein früherer
+ * Durchlauf erledigt wurde – wie `laufAenderungenProtokollieren` und `abschlussText`
+ * (domain/protokoll.ts) sie schreiben.
+ */
+/** „… (3 Schritte zurückgesetzt)“ – Rücksprung bzw. erneute Bearbeitung: Hier endet ein Durchlauf. */
+const ZURUECKGESETZT_ZEILE = / \(\d+ Schritte? zurückgesetzt\)$/;
+/** „„X“ erledigt (Ist 30.11.2026, …)“ mit dem Ist. */
+const ABSCHLUSS_ZEILE = /^„.*?“ (?:erledigt|übersprungen) \(Ist (\d\d\.\d\d\.\d{4})[,)]/;
+/** „Ist von „X“ geändert: 30.11.2026 → 27.11.2026“ mit dem neuen Ist. */
+const IST_ZEILE = /^Ist von „.*“ geändert: .* → (\d\d\.\d\d\.\d{4})$/;
+/** „„X“ wieder geöffnet (Korrektur)“ – was davor erfasst wurde, gilt nicht mehr. */
+const KORREKTUR_ZEILE = /“ wieder geöffnet \(Korrektur\)$/;
+
+/** Stelle der Protokollzeile, mit der ein Durchlauf zu diesem Zeitpunkt endete (die letzte vor `vor`); -1, wenn es keine gibt. */
+function endeImProtokoll(protokoll: ProtokollEintrag[], zeitpunkt: string, vor = protokoll.length): number {
+  for (let i = vor - 1; i >= 0; i--) {
+    if (protokoll[i].zeitpunkt === zeitpunkt && ZURUECKGESETZT_ZEILE.test(protokoll[i].text)) return i;
+  }
+  return -1;
+}
+
+/**
+ * Zeitpunkt, zu dem der `k`-te frühere Durchlauf eines Schritts laut den Zeilen
+ * dieses Schritts erledigt wurde: Zwischen dem Ende des vorigen und dem des
+ * Durchlaufs – nach einer Korrektur erst dahinter – steht genau ein Abschluss,
+ * und das zuletzt genannte Ist ist das des Durchlaufs. Eine Umbenennung stört
+ * nicht, die Zeilen nennen den Schritt über seine Kennung. Null, wenn die Zeilen
+ * nicht dazu passen; undefined, wenn dort kein Abschluss steht.
+ */
+function eigenerAbschluss(run: PlanRun, s: RunStep, k: number): string | null | undefined {
+  const protokoll = run.protokoll ?? [];
+  const h = s.historie[k];
+  const vorher = s.historie[k - 1];
+  const ende = endeImProtokoll(protokoll, h.beendetAm);
+  const beginn = vorher ? endeImProtokoll(protokoll, vorher.beendetAm, ende) : -1;
+  if (ende < 0 || (vorher && beginn < 0)) return null;
+  const zeilen = protokoll.slice(beginn + 1, ende).filter((p) => p.stepId === s.id && !ZURUECKGESETZT_ZEILE.test(p.text));
+  const gueltig = zeilen.slice(zeilen.map((p) => KORREKTUR_ZEILE.test(p.text)).lastIndexOf(true) + 1);
+  const abschluesse = gueltig.filter((p) => ABSCHLUSS_ZEILE.test(p.text));
+  if (abschluesse.length === 0) return undefined;
+  const ist = gueltig.map((p) => (ABSCHLUSS_ZEILE.exec(p.text) ?? IST_ZEILE.exec(p.text))?.[1]).filter(Boolean).pop();
+  return abschluesse.length === 1 && ist === formatDate(h.ist) ? abschluesse[0].zeitpunkt : null;
+}
+
+/**
+ * Wann der `k`-te frühere Durchlauf eines Schritts erledigt wurde – laut
+ * Änderungsprotokoll, denn die Historie hält den Zeitpunkt nicht fest. Löste der
+ * Abschluss selbst den Rücksprung aus, hat er keine eigene Zeile: Dann beginnt
+ * die des Rücksprungs (am Zielschritt) mit ihm – Name, Ergebnis und Ist müssen
+ * passen, und kein gleichnamiger Schritt darf ebenso gemeint sein können. Null,
+ * wenn das Protokoll es nicht eindeutig sagt – geraten wird nicht.
+ */
+function erfasstLautProtokoll(run: PlanRun, s: RunStep, k: number): string | null {
+  const eigener = eigenerAbschluss(run, s, k);
+  if (eigener !== undefined) return eigener;
+  const h = s.historie[k];
+  const protokoll = run.protokoll ?? [];
+  const zeile = protokoll[endeImProtokoll(protokoll, h.beendetAm)];
+  const anfang = `„${h.name}“ ${h.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (Ist ${formatDate(h.ist)}`;
+  if (!zeile?.text.startsWith(anfang)) return null;
+  const gemeint = run.steps.flatMap((x) =>
+    (x.historie ?? []).filter(
+      (y, i) =>
+        y.beendetAm === h.beendetAm &&
+        y.name === h.name &&
+        y.status === h.status &&
+        y.ist === h.ist &&
+        eigenerAbschluss(run, x, i) === undefined,
+    ),
+  );
+  return gemeint.length === 1 ? zeile.zeitpunkt : null;
+}
 
 /** Ereignisse eines Laufs (ohne Zeitraum und Filter). */
 function ereignisseDesLaufs(data: AppData, run: PlanRun): LaufEreignis[] {
   const liste: LaufEreignis[] = [];
   for (const s of run.steps) {
     // Frühere Durchläufe
-    for (const h of s.historie ?? []) {
+    for (const [k, h] of (s.historie ?? []).entries()) {
       if ((h.status !== 'erledigt' && h.status !== 'uebersprungen') || !h.ist) continue;
       const nacharbeit = h.status === 'erledigt' && h.antwortNacharbeit;
       const antwort = s.antworten.find((x) => x.text === h.antwort);
@@ -229,6 +328,7 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): LaufEreignis[] {
         datum: h.ist,
         zeitpunkt: h.ist,
         erfasst: h.ist,
+        erfasstAm: erfasstLautProtokoll(run, s, k),
         art: nacharbeit ? 'nacharbeit' : 'erledigung',
         mahnung: false,
         schritt: h.name,
@@ -244,6 +344,7 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): LaufEreignis[] {
         datum: s.istDatum,
         zeitpunkt: s.abschlussInfo?.zeitpunkt ?? s.istDatum,
         erfasst: s.abschlussInfo?.zeitpunkt ?? s.istDatum,
+        erfasstAm: s.abschlussInfo?.zeitpunkt ?? null,
         art: nacharbeit ? 'nacharbeit' : 'erledigung',
         mahnung: false,
         schritt: s.name,
@@ -302,10 +403,22 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): LaufEreignis[] {
   return liste;
 }
 
-/** Die Chronik eines Projekts im Zeitraum, gefiltert; älteste Ereignisse zuerst. */
-export function chronikBilden(data: AppData, project: Project, zeitraum: ChronikZeitraum, filter: ChronikFilter): Chronik {
+/** Reihenfolge der Chronik: älteste Ereignisse zuerst. */
+const nachTag = (a: ChronikEreignis, b: ChronikEreignis) =>
+  a.datum.localeCompare(b.datum) ||
+  a.zeitpunkt.localeCompare(b.zeitpunkt) ||
+  (a.doc?.nummer ?? '').localeCompare(b.doc?.nummer ?? '', 'de', { numeric: true });
+
+function anzahlJeArt(ereignisse: ChronikEreignis[]): Record<ChronikArt, number> {
   const anzahl: Record<ChronikArt, number> = { erledigung: 0, nacharbeit: 0, email: 0, termin: 0, planlauf: 0 };
+  for (const e of ereignisse) anzahl[e.art]++;
+  return anzahl;
+}
+
+/** Die Chronik eines Projekts im Zeitraum, gefiltert, mit den Nachträgen zu früheren Zeiträumen; älteste Ereignisse zuerst. */
+export function chronikBilden(data: AppData, project: Project, zeitraum: ChronikZeitraum, filter: ChronikFilter): Chronik {
   const ereignisse: ChronikEreignis[] = [];
+  const nachtraege: ChronikNachtrag[] = [];
   const gesehen = new Map<string, ID>();
   const gewerk = filter.gewerk.trim().toLowerCase();
   // Ereignisse aller Läufe des Projekts; übernommen ist, was bis zur Übernahme des Laufs vermerkt wurde
@@ -325,8 +438,8 @@ export function chronikBilden(data: AppData, project: Project, zeitraum: Chronik
     if (filter.paketId === OHNE_PAKET ? paket : filter.paketId && paket?.id !== filter.paketId) continue;
     if (gewerk && (doc?.gewerk ?? '').trim().toLowerCase() !== gewerk) continue;
     for (const { e: ereignis, uebernommen } of liste) {
-      const { erfasst: _erfasst, ...e } = ereignis;
-      if (e.datum < zeitraum.von || e.datum > zeitraum.bis || !filter.arten.includes(e.art)) continue;
+      const { erfasst: _erfasst, erfasstAm, ...e } = ereignis;
+      if (e.datum > zeitraum.bis || !filter.arten.includes(e.art)) continue;
       if (uebernommen) {
         const k = ohneEintrag(ereignis);
         const zuerst = gezeigt.get(k);
@@ -338,21 +451,23 @@ export function chronikBilden(data: AppData, project: Project, zeitraum: Chronik
       const erster = gesehen.get(schluessel);
       if (erster !== undefined && erster !== run.id) continue;
       if (erster === undefined) gesehen.set(schluessel, run.id);
-      ereignisse.push({ ...e, run, doc, paket, index: run.index || doc?.index || '' });
-      anzahl[e.art]++;
+      const eintrag: ChronikEreignis = { ...e, run, doc, paket, index: run.index || doc?.index || '' };
+      if (e.datum >= zeitraum.von) {
+        ereignisse.push(eintrag);
+        continue;
+      }
+      // Vor dem Zeitraum: nur, was erst im Zeitraum erfasst wurde
+      const tag = erfasstAm ? tagVon(erfasstAm) : '';
+      if (tag >= zeitraum.von && tag <= zeitraum.bis) nachtraege.push({ ...eintrag, erfasstAm: tag });
     }
   }
-  ereignisse.sort(
-    (a, b) =>
-      a.datum.localeCompare(b.datum) ||
-      a.zeitpunkt.localeCompare(b.zeitpunkt) ||
-      (a.doc?.nummer ?? '').localeCompare(b.doc?.nummer ?? '', 'de', { numeric: true }),
-  );
-  return { zeitraum, ereignisse, anzahl, mahnungen: ereignisse.filter((e) => e.mahnung).length };
+  ereignisse.sort(nachTag);
+  nachtraege.sort(nachTag);
+  return { zeitraum, ereignisse, anzahl: anzahlJeArt(ereignisse), mahnungen: ereignisse.filter((e) => e.mahnung).length, nachtraege };
 }
 
 /** „12 Erledigungen, 2 Nachreichungen/Rücksprünge, 6 E-Mails (davon 3 Mahnungen), 4 Terminänderungen“. */
-export function chronikSumme(c: Chronik): string {
+export function chronikSumme(c: Pick<Chronik, 'anzahl' | 'mahnungen'>): string {
   const n = (zahl: number, eins: string, mehr: string) => `${zahl} ${zahl === 1 ? eins : mehr}`;
   const teile = [
     c.anzahl.erledigung ? n(c.anzahl.erledigung, 'Erledigung', 'Erledigungen') : '',
@@ -364,6 +479,17 @@ export function chronikSumme(c: Chronik): string {
     c.anzahl.planlauf ? `${c.anzahl.planlauf}× Start bzw. Ende eines Planlaufs` : '',
   ].filter(Boolean);
   return teile.length > 0 ? teile.join(', ') : 'Nichts geschehen';
+}
+
+/** Die Nachträge in Worten wie die Chronik: „2 Erledigungen, 1 Nachreichung/Rücksprung“. */
+export function nachtragSumme(c: Chronik): string {
+  return chronikSumme({ anzahl: anzahlJeArt(c.nachtraege), mahnungen: 0 });
+}
+
+/** Zahl der Nachträge neben der Summe des Zeitraums – leer ohne Nachträge. */
+function nachtragZahl(c: Chronik): string {
+  const n = c.nachtraege.length;
+  return n > 0 ? `dazu ${n} ${n === 1 ? 'Nachtrag' : 'Nachträge'} zu früheren Zeiträumen` : '';
 }
 
 /** Zeitraum in Worten: „02.12.2026 bis 08.12.2026“. */
@@ -394,6 +520,9 @@ function eintragText(e: ChronikEreignis): string {
   return [nr, e.doc?.titel ?? e.run.name].filter(Boolean).join(' – ');
 }
 
+/** Überschrift der Nachträge in Excel und PDF. */
+const NACHTRAEGE_TITEL = 'Nachträge zu früheren Zeiträumen';
+
 /* ------------------------------ Excel ----------------------------- */
 
 const EXCEL = {
@@ -404,43 +533,99 @@ const EXCEL = {
   text: { rahmen: true, umbruch: true },
 } satisfies Record<string, Stil>;
 
-const KOPF = ['Datum', 'Art', 'Planpaket', 'Plancode', 'Index/Ausgabe', 'Titel', 'Gewerk', 'Schritt', 'Was geschah', 'Person'];
+/** Spalten des Blatts „Chronik“; „Nachträge“ führt hinter dem Datum zusätzlich `ERFASST_SPALTE`. */
+const SPALTEN: { titel: string; breite: number }[] = [
+  { titel: 'Datum', breite: 12 },
+  { titel: 'Art', breite: 12 },
+  { titel: 'Planpaket', breite: 26 },
+  { titel: 'Plancode', breite: 26 },
+  { titel: 'Index/Ausgabe', breite: 17 },
+  { titel: 'Titel', breite: 40 },
+  { titel: 'Gewerk', breite: 11 },
+  { titel: 'Schritt', breite: 32 },
+  { titel: 'Was geschah', breite: 70 },
+  { titel: 'Person', breite: 26 },
+];
+const ERFASST_SPALTE = { titel: 'Erfasst am', breite: 14 };
+const NACHTRAEGE_BLATT = 'Nachträge';
+
+const zelle = (wert: string | null | undefined, stil: Stil = EXCEL.zeile, datum = false): Zelle => ({ wert, stil, datum });
+
+/** Ein Ereignis als Excel-Zeile (`SPALTEN`). */
+const blattZeile = (e: ChronikEreignis): Zelle[] => [
+  zelle(e.datum, EXCEL.zeile, true),
+  zelle(e.mahnung ? 'Mahnung' : ART_KURZ[e.art]),
+  zelle(e.paket?.titel ?? 'ohne Planpaket'),
+  zelle(e.doc?.nummer),
+  zelle(e.index),
+  zelle(e.doc?.titel ?? e.run.name),
+  zelle(e.doc?.gewerk),
+  zelle(e.schritt),
+  zelle(e.text, EXCEL.text),
+  zelle(e.person),
+];
+
+/** Gemeinsames der beiden Blätter: Projekt in A1, `angaben` in A2 und A3, Kopfzeile in Zeile 5, darunter die Ereignisse. */
+function ereignisBlatt(name: string, project: Project, angaben: [string, string], spalten: typeof SPALTEN, zeilen: Zelle[][]): Blatt {
+  const letzte = spalte(spalten.length - 1);
+  return {
+    name,
+    zeilen: [
+      [{ wert: `Projekt: ${[project.nummer.trim(), project.name.trim()].filter(Boolean).join(' · ')}`, stil: EXCEL.titel }],
+      ...angaben.map((wert) => [{ wert, stil: EXCEL.stand }]),
+      [],
+      spalten.map(({ titel }) => ({ wert: titel, stil: EXCEL.kopf })),
+      ...zeilen,
+    ],
+    kopfzeileFett: false,
+    spaltenbreiten: spalten.map((s) => s.breite),
+    zusammenfassen: [`A1:${letzte}1`, `A2:${letzte}2`, `A3:${letzte}3`],
+    ...blattMitFilter(5, spalten.length, 5 + zeilen.length),
+  };
+}
 
 /**
  * Chronik als Excel-Blatt: in A1 das Projekt, in A2 Zeitraum und Stand, in A3
  * die Summen (und gesetzte Filter), darunter je Ereignis eine Zeile – das
- * Datum als echtes Excel-Datum.
+ * Datum als echtes Excel-Datum. Nachträge zählt A3 getrennt und nennt ihr Blatt.
  */
 export function chronikBlatt(data: AppData, project: Project, chronik: Chronik, filter: ChronikFilter): Blatt {
-  const letzte = spalte(KOPF.length - 1);
-  const filterAngabe = filterText(data, filter);
-  const zelle = (wert: string | null | undefined, stil: Stil = EXCEL.zeile, datum = false): Zelle => ({ wert, stil, datum });
-  return {
-    name: 'Chronik',
-    zeilen: [
-      [{ wert: `Projekt: ${[project.nummer.trim(), project.name.trim()].filter(Boolean).join(' · ')}`, stil: EXCEL.titel }],
-      [{ wert: `Chronik vom ${zeitraumText(chronik.zeitraum)} · Stand: ${formatDate(today())}`, stil: EXCEL.stand }],
-      [{ wert: `${chronikSumme(chronik)}${filterAngabe ? ` · ${filterAngabe}` : ''}`, stil: EXCEL.stand }],
-      [],
-      KOPF.map((titel) => ({ wert: titel, stil: EXCEL.kopf })),
-      ...chronik.ereignisse.map((e) => [
-        zelle(e.datum, EXCEL.zeile, true),
-        zelle(e.mahnung ? 'Mahnung' : ART_KURZ[e.art]),
-        zelle(e.paket?.titel ?? 'ohne Planpaket'),
-        zelle(e.doc?.nummer),
-        zelle(e.index),
-        zelle(e.doc?.titel ?? e.run.name),
-        zelle(e.doc?.gewerk),
-        zelle(e.schritt),
-        zelle(e.text, EXCEL.text),
-        zelle(e.person),
-      ]),
+  const nachtraege = nachtragZahl(chronik);
+  return ereignisBlatt(
+    'Chronik',
+    project,
+    [
+      `Chronik vom ${zeitraumText(chronik.zeitraum)} · Stand: ${formatDate(today())}`,
+      [chronikSumme(chronik), nachtraege ? `${nachtraege} (Blatt „${NACHTRAEGE_BLATT}“)` : '', filterText(data, filter)]
+        .filter(Boolean)
+        .join(' · '),
     ],
-    kopfzeileFett: false,
-    spaltenbreiten: [12, 12, 26, 26, 17, 40, 11, 32, 70, 26],
-    zusammenfassen: [`A1:${letzte}1`, `A2:${letzte}2`, `A3:${letzte}3`],
-    ...blattMitFilter(5, KOPF.length, 5 + chronik.ereignisse.length),
-  };
+    SPALTEN,
+    chronik.ereignisse.map(blattZeile),
+  );
+}
+
+/**
+ * Nachträge zu früheren Zeiträumen als zweites Excel-Blatt, aufgebaut wie die
+ * Chronik mit der Spalte „Erfasst am“ hinter dem Datum. Ein eigenes Blatt, kein
+ * Abschnitt unter der Tabelle: Ein Excel-Blatt führt nur einen Filter und eine
+ * feste Kopfzeile, und so zählt im Blatt „Chronik“ allein der Zeitraum.
+ */
+export function nachtraegeBlatt(data: AppData, project: Project, chronik: Chronik, filter: ChronikFilter): Blatt {
+  const [datum, ...uebrige] = SPALTEN;
+  return ereignisBlatt(
+    NACHTRAEGE_BLATT,
+    project,
+    [
+      `${NACHTRAEGE_TITEL} – vor dem ${formatDate(chronik.zeitraum.von)} geschehen, erfasst vom ${zeitraumText(chronik.zeitraum)} · Stand: ${formatDate(today())}`,
+      [nachtragSumme(chronik), filterText(data, filter)].filter(Boolean).join(' · '),
+    ],
+    [datum, ERFASST_SPALTE, ...uebrige],
+    chronik.nachtraege.map((n) => {
+      const [tag, ...zellen] = blattZeile(n);
+      return [tag, zelle(n.erfasstAm, EXCEL.zeile, true), ...zellen];
+    }),
+  );
 }
 
 /* ------------------------------- PDF ------------------------------ */
@@ -459,23 +644,15 @@ const BADGE_TON: Record<ChronikArt, string> = {
   planlauf: '',
 };
 
-/**
- * Chronik als HTML für den Druckdialog (hell, wie Kurz- und Langfassung): je
- * Tag eine Zeile, darunter die Ereignisse mit Art, Eintrag, Schritt, was
- * geschah, und Person.
- */
-export function chronikHtml(data: AppData, project: Project, chronik: Chronik, filter: ChronikFilter): string {
-  const filterAngabe = filterText(data, filter);
-  const kopf = `<div class="kopf">
-    <h1>${html(project.nummer)} · ${html(project.name)}</h1>
-    <div class="meta">Planläufe – Chronik vom ${html(zeitraumText(chronik.zeitraum))} · Stand: ${formatDate(today())}</div>
-    <div class="meta">${html(chronikSumme(chronik))}${filterAngabe ? ` · ${html(filterAngabe)}` : ''}</div>
-  </div>`;
+/** Ereignisse als Tabelle: je Tag eine Zeile, darunter seine Ereignisse; Nachträge mit der Spalte „Erfasst am“. */
+function ereignisTabelle(ereignisse: (ChronikEreignis & { erfasstAm?: ISODate })[], mitErfasst = false): string {
   let tag = '';
-  const zeilen = chronik.ereignisse
+  const zeilen = ereignisse
     .map((e) => {
       const tagZeile =
-        e.datum !== tag ? `<tr class="tag"><td colspan="5">${html(wochentag(e.datum))}, ${formatDate(e.datum)}</td></tr>` : '';
+        e.datum !== tag
+          ? `<tr class="tag"><td colspan="${mitErfasst ? 6 : 5}">${html(wochentag(e.datum))}, ${formatDate(e.datum)}</td></tr>`
+          : '';
       tag = e.datum;
       const ton = e.mahnung ? 'red' : BADGE_TON[e.art];
       return `${tagZeile}<tr>
@@ -483,15 +660,41 @@ export function chronikHtml(data: AppData, project: Project, chronik: Chronik, f
         <td>${html(eintragText(e))}${e.paket ? `<div class="klein grau">${html(e.paket.titel)}</div>` : ''}</td>
         <td>${html(e.schritt || '–')}</td>
         <td class="was">${html(e.text)}</td>
-        <td>${html(e.person || '–')}</td>
+        <td>${html(e.person || '–')}</td>${mitErfasst ? `<td>${formatDate(e.erfasstAm)}</td>` : ''}
       </tr>`;
     })
     .join('');
+  return `<table class="liste"><thead><tr><th>Art</th><th>Eintrag</th><th>Schritt</th><th>Was geschah</th><th>Person</th>${
+    mitErfasst ? `<th>${ERFASST_SPALTE.titel}</th>` : ''
+  }</tr></thead><tbody>${zeilen}</tbody></table>`;
+}
+
+/**
+ * Chronik als HTML für den Druckdialog (hell, wie Kurz- und Langfassung): je
+ * Tag eine Zeile, darunter die Ereignisse mit Art, Eintrag, Schritt, was
+ * geschah, und Person. Am Ende als eigener Abschnitt die Nachträge zu früheren
+ * Zeiträumen mit dem Tag, an dem sie erfasst wurden; der Kopf zählt sie getrennt.
+ */
+export function chronikHtml(data: AppData, project: Project, chronik: Chronik, filter: ChronikFilter): string {
+  const angaben = [chronikSumme(chronik), nachtragZahl(chronik), filterText(data, filter)].filter(Boolean).join(' · ');
+  const kopf = `<div class="kopf">
+    <h1>${html(project.nummer)} · ${html(project.name)}</h1>
+    <div class="meta">Planläufe – Chronik vom ${html(zeitraumText(chronik.zeitraum))} · Stand: ${formatDate(today())}</div>
+    <div class="meta">${html(angaben)}</div>
+  </div>`;
   const tabelle = chronik.ereignisse.length
-    ? `<table class="liste"><thead><tr><th>Art</th><th>Eintrag</th><th>Schritt</th><th>Was geschah</th><th>Person</th></tr></thead><tbody>${zeilen}</tbody></table>`
+    ? ereignisTabelle(chronik.ereignisse)
     : '<p class="grau">Im Zeitraum ist in den Planläufen nichts geschehen.</p>';
-  const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Erledigungen und Nacharbeit stehen am Tag ihres Ist, E-Mails, Terminänderungen sowie Start und Ende von Planläufen am Tag der Erfassung. Person: bei Erledigungen die beim Abschluss zuständige, bei E-Mails der Empfänger, sonst wer die Änderung vorgenommen hat.</p>`;
-  return `${kopf}${tabelle}${fuss}`;
+  const mitNachtraegen = chronik.nachtraege.length > 0;
+  const nachtraege = mitNachtraegen
+    ? `<h2>${NACHTRAEGE_TITEL}</h2>
+    <div class="meta">${html(nachtragSumme(chronik))} – vor dem ${formatDate(chronik.zeitraum.von)} geschehen, erst im Zeitraum erfasst</div>
+    ${ereignisTabelle(chronik.nachtraege, true)}`
+    : '';
+  const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Erledigungen und Nacharbeit stehen am Tag ihres Ist, E-Mails, Terminänderungen sowie Start und Ende von Planläufen am Tag der Erfassung. ${
+    mitNachtraegen ? 'Nachträge sind in der Summe des Zeitraums nicht mitgezählt. ' : ''
+  }Person: bei Erledigungen die beim Abschluss zuständige, bei E-Mails der Empfänger, sonst wer die Änderung vorgenommen hat.</p>`;
+  return `${kopf}${tabelle}${nachtraege}${fuss}`;
 }
 
 /** Dateiname ohne Erweiterung. */
