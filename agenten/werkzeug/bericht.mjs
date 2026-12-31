@@ -38,6 +38,14 @@ const esc = (w) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 
+/** Jede Zeile ein Absatz; „**…**“ am Anfang steht fett (Stichwort des Absatzes). */
+const absaetze = (text) =>
+  String(text)
+    .split('\n')
+    .filter((z) => z.trim())
+    .map((z) => `<p style="margin:0 0 12px">${esc(z).replace(/^\*\*(.+?)\*\*/, '<strong>$1</strong>')}</p>`)
+    .join('');
+
 const teile = (d, optionen) =>
   Object.fromEntries(new Intl.DateTimeFormat('de-DE', { timeZone: ZONE, ...optionen }).formatToParts(d).map((p) => [p.type, p.value]));
 
@@ -263,8 +271,8 @@ function bauen({ tag, von, bis, abschluss }) {
   if (notiz.kurzfassung || notiz.ausblick) {
     abschnitte.push(`<section class="karte">
   <h2>Einschätzung des Chef-Agenten</h2>
-  ${notiz.kurzfassung ? `<p>${esc(notiz.kurzfassung).replaceAll('\n', '<br>')}</p>` : ''}
-  ${notiz.ausblick ? `<h4>Als Nächstes</h4><p>${esc(notiz.ausblick).replaceAll('\n', '<br>')}</p>` : ''}
+  ${notiz.kurzfassung ? absaetze(notiz.kurzfassung) : ''}
+  ${notiz.ausblick ? `<h4>Als Nächstes</h4>${absaetze(notiz.ausblick)}` : ''}
 </section>`);
   }
 

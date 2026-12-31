@@ -75,7 +75,7 @@
       },
       "notiz": "Umsetzungsrunde ohne neue Tests: Der Rückstand aus den ersten beiden Runden ist abgearbeitet – fünf Pakete mit 16 Befunden, alle übernommen (Noten 1,7 bis 2,0). Zurückgestellt bleiben nur drei Befunde, die eine Entscheidung brauchen, und einer mit geringem Nutzen. Nebenbei fiel ein Datenfehler beim Bündeln von Plänen auf, der schon vorher bestand; er kommt in Runde 4 zuerst.",
       "stoerungen": [
-        "Am 30.12. gegen 15:09 UTC war die Nutzungsgrenze des bisherigen Modells erreicht; nach dem Wechsel des Modells durch den Auftraggeber lief die Arbeit nach rund 30 Minuten weiter."
+        "Nutzungsgrenze des Kontos: Am 30.12. gegen 16:09 Uhr war die Grenze für das bisherige Modell erreicht, ein Gutachten brach ab. Sie haben die Sitzung um 16:38 Uhr umgestellt; seitdem läuft der Betrieb wieder. Stillstand rund 30 Minuten, es ging nichts verloren."
       ]
     },
     {
@@ -135,6 +135,11 @@
       "datum": "2026-12-30",
       "von": "2026-12-29T22:13:48.107Z",
       "bis": "2026-12-30T04:34:38.264Z"
+    },
+    {
+      "datum": "2026-12-31",
+      "von": "2026-12-30T04:34:38.264Z",
+      "bis": "2026-12-31T04:35:22.747Z"
     }
   ]
 }
