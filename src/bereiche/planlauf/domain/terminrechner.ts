@@ -97,6 +97,12 @@ export function zweigKennung(z: Pick<TerminZeile, 'zweig' | 'zweige' | 'zweigNam
   return `${z.zweigName ? `${z.zweigName} · ` : ''}Zweig ${z.zweig}${z.zweige ? ` von ${z.zweige}` : ''}`;
 }
 
+/** Name eines Schritts; bei gleichnamigen Schritten mit der Funktion ergänzt. */
+export function schrittBezeichnung(s: ProcessTemplateStep, steps: ProcessTemplateStep[]): string {
+  const doppelt = steps.some((x) => x.id !== s.id && x.name === s.name);
+  return doppelt ? `${s.name} – ${s.roleName}` : s.name;
+}
+
 /** Eine Zeile der Zwischenergebnisse – eine Ausführung der Simulation. */
 export interface TerminZeile {
   nr: number;
@@ -160,6 +166,26 @@ export interface TerminrechnerErgebnis {
   } | null;
   /** Vorwärts: das eingegebene Datum liegt vor heute. */
   datumVorHeute: boolean;
+  /**
+   * Der letzte Abschluss des Zielschritts endet im gewählten Szenario mit einer
+   * Antwort, die Nacharbeit bedeutet (`Antwort.nacharbeit`, etwa
+   * „Nachreichung“) – der Termin am Ziel ist dann noch keine Freigabe bzw. kein
+   * Abschluss der Prüfung. Reine Auskunft, die Rechnung bleibt beim gewählten
+   * Zielschritt. null ohne Zielschritt oder wenn er ohne Nacharbeit endet – nach
+   * einem Rücksprung auch, weil er dann noch einmal durchläuft.
+   */
+  nacharbeitAmZiel: {
+    /** Text der Antwort. */
+    antwort: string;
+    /** Der Zielschritt trägt den Nachweis „Freigabe-Nr.“ – nur dann ist von einer Freigabe die Rede. */
+    freigabe: boolean;
+    /**
+     * Der Schritt, mit dem die Nacharbeit abgeschlossen ist
+     * (`abschlussDerNacharbeit`), und sein letzter Abschluss – läge der Anker vor
+     * heute (`vergangenheit`), der bei Übergabe bzw. Start heute.
+     */
+    folge: { stepId: ID; name: string; am: ISODate | null } | null;
+  } | null;
 }
 
 /** Einheit der Fristen in Tabellen: Arbeitstage. */
@@ -262,6 +288,38 @@ function spaetesteAbschluesse(
   return { spaetestens, puffer, kritisch: puffer.map((p) => p !== null && p === kleinster) };
 }
 
+/**
+ * Mit welcher Ausführung die Nacharbeit nach dem Zielschritt abgeschlossen ist:
+ * die nächste, die von ihm aus erreichbar ist (`nachZiel`), ohne Nacharbeit
+ * endet und dasselbe prüft bzw. freigibt – gleicher Nachweis und gleiche
+ * Funktion wie der Zielschritt (die Freigabe der Nachreichung, nach „Nein“ dort
+ * die nächste BVB-Freigabe; nicht die formale Prüfung dazwischen). Ein Schritt
+ * mit Nachweis „Freigabe-Nr.“ gilt ersatzweise auch bei einer anderen Funktion –
+ * wie im Terminnachweis (`freigabeVon`). undefined, wenn es keine gibt.
+ */
+function abschlussDerNacharbeit(
+  ausf: Ausfuehrung[],
+  nachZiel: Set<number>,
+  ziel: ProcessTemplateStep,
+  steps: ProcessTemplateStep[],
+): Ausfuehrung | undefined {
+  const schrittVon = new Map(steps.map((s) => [s.id, s]));
+  const suche = (mitFunktion: boolean) =>
+    ausf.find((a, i) => {
+      const s = schrittVon.get(a.stepId);
+      return (
+        s !== undefined &&
+        nachZiel.has(i) &&
+        !a.antwortNacharbeit &&
+        s.nachweis === ziel.nachweis &&
+        // Ohne Nachweis prüft nur eine Entscheidung – jede Aufgabe der Funktion zählte sonst mit
+        (s.nachweis !== 'keine' || s.typ === 'entscheidung') &&
+        (!mitFunktion || s.roleName === ziel.roleName)
+      );
+    });
+  return suche(true) ?? (ziel.nachweis === 'freigabe' ? suche(false) : undefined);
+}
+
 /** Rechnet den Terminrechner für die Eingaben. */
 export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis {
   const ankerArt = ankerArtVon(e.steps);
@@ -278,6 +336,7 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
     vergangenheit: null,
     planerstellungKnapp: null,
     datumVorHeute: false,
+    nacharbeitAmZiel: null,
   };
   if (e.steps.length === 0) return { ...basis, zustand: 'leer' };
   if (!e.datum) return { ...basis, zustand: 'kein_datum' };
@@ -299,6 +358,8 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
   let ende: ISODate;
   let cpm: ReturnType<typeof spaetesteAbschluesse>;
   let vergangenheit: TerminrechnerErgebnis['vergangenheit'] = null;
+  /** Lauf bei Übergabe bzw. Start heute – nur, wenn der Anker davor läge. */
+  let abHeute: Simulation | null = null;
 
   if (e.richtung === 'rueckwaerts') {
     const r = rueckwaerts(laufSteps, e.datum, {
@@ -314,8 +375,8 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
     cpm = { spaetestens: r.spaetestens, puffer: r.puffer, kritisch: r.kritisch };
     if (anker < heute) {
       const ankerHeute = naechsterArbeitstag(heute, feiertage);
-      const frueh = vorwaertsRechnen(ankerHeute);
-      vergangenheit = { anker: ankerHeute, fruehestesEnde: frueh.fehler ? null : endeAmZiel(frueh, ziel) };
+      abHeute = vorwaertsRechnen(ankerHeute);
+      vergangenheit = { anker: ankerHeute, fruehestesEnde: abHeute.fehler ? null : endeAmZiel(abHeute, ziel) };
     }
   } else {
     anker = e.datum;
@@ -349,6 +410,26 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
       nachZiel.add(i);
       stapel.push(...nachfolger[i]);
     }
+  }
+  // Endet der Zielschritt in Nacharbeit, liegt am Ziel noch nichts vor – womit und wann es so weit ist, sagt der Hinweis
+  let nacharbeitAmZiel: TerminrechnerErgebnis['nacharbeitAmZiel'] = null;
+  const zielSchritt = e.steps.find((s) => s.id === ziel);
+  const letzter = sim.ausfuehrungen[zielIndex];
+  if (zielSchritt && letzter?.antwortNacharbeit) {
+    const folge = abschlussDerNacharbeit(sim.ausfuehrungen, nachZiel, zielSchritt, e.steps);
+    const folgeSchritt = folge && e.steps.find((s) => s.id === folge.stepId);
+    nacharbeitAmZiel = {
+      antwort: letzter.antwort ?? '',
+      freigabe: zielSchritt.nachweis === 'freigabe',
+      folge: folgeSchritt
+        ? {
+            stepId: folgeSchritt.id,
+            name: schrittBezeichnung(folgeSchritt, e.steps),
+            // Wie am Zielschritt gilt der letzte Abschluss – so rechnet auch, wer auf ihn umstellt
+            am: endeAmZiel(abHeute ?? sim, folgeSchritt.id),
+          }
+        : null,
+    };
   }
   const erster = e.steps[0];
   const planerstellung =
@@ -407,7 +488,31 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
     vergangenheit,
     planerstellungKnapp,
     datumVorHeute: e.richtung === 'vorwaerts' && anker < heute,
+    nacharbeitAmZiel,
   };
+}
+
+/**
+ * Hinweis zum Ergebnis, wenn der Zielschritt mit einer Nacharbeit-Antwort endet
+ * (`nacharbeitAmZiel`), als Text – für Seite und Druck. Von einer Freigabe
+ * spricht er nur bei einem Schritt mit Freigabe-Nr.; ohne Folgeschritt bleibt es
+ * beim ersten Halbsatz. Läge die Übergabe bzw. der Start vor heute, heißt das
+ * Datum „frühestens“ – wie das früheste Ende im Hinweis dazu.
+ */
+export function nacharbeitAmZielText(
+  erg: Pick<TerminrechnerErgebnis, 'ende' | 'vergangenheit' | 'nacharbeitAmZiel'>,
+  zielName: string | null,
+): { satz: string; datum: string | null } | null {
+  const n = erg.nacharbeitAmZiel;
+  if (!n) return null;
+  const am = mitWochentag(erg.ende);
+  const satz = n.freigabe
+    ? `Mit „${n.antwort}“ ist „${zielName}“ am ${am} noch keine Freigabe`
+    : `Mit „${n.antwort}“ führt „${zielName}“ am ${am} in die Nacharbeit`;
+  if (!n.folge) return { satz: `${satz}.`, datum: null };
+  const weiter = `${satz} – ${n.freigabe ? 'sie folgt' : 'abgeschlossen ist sie erst'} mit „${n.folge.name}“`;
+  if (!n.folge.am) return { satz: `${weiter}.`, datum: null };
+  return { satz: `${weiter} ${erg.vergangenheit ? 'frühestens am' : 'am'}`, datum: mitWochentag(n.folge.am) };
 }
 
 /**
@@ -522,6 +627,10 @@ export function terminDruckHtml(e: TerminrechnerEingabe, erg: TerminrechnerErgeb
   if (kopf.szenario.length > 0) kennzahlen.push(kennzahl('Szenario', kopf.szenario.join('; ')));
   else kennzahlen.push(kennzahl('Szenario', 'Standardverlauf'));
 
+  const nacharbeit = nacharbeitAmZielText(erg, kopf.zielName);
+  const nacharbeitHinweis = nacharbeit
+    ? `<div class="hinweis">${html(nacharbeit.satz)}${nacharbeit.datum ? ` <strong>${html(nacharbeit.datum)}</strong>.` : ''}</div>`
+    : '';
   const knapp = planerstellungKnappText(erg, kopf.zielName);
   const voll = knapp ? `${html(knapp.voll)} <strong>${html(knapp.ende)}</strong>.` : '';
   const hinweis = erg.vergangenheit
@@ -560,7 +669,7 @@ export function terminDruckHtml(e: TerminrechnerEingabe, erg: TerminrechnerErgeb
     .join('');
 
   return `<div class="kopf"><h1>Terminrechner – ${html(kopf.workflowName)}</h1><div class="meta">${html(meta)}</div></div>
-${hinweis}
+${nacharbeitHinweis}${hinweis}
 <table class="kennzahlen"><tbody>${kennzahlen.join('')}</tbody></table>
 <h2>Zwischenergebnisse</h2>
 <table><thead><tr><th>Nr.</th><th>Schritt</th><th>Funktion</th><th>Frist</th><th>Eingang</th><th>Fristende</th><th>Puffer</th></tr></thead>
