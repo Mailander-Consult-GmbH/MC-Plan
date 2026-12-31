@@ -2,10 +2,7 @@
   "status": "aktiv",
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
-  "laufend": {
-    "nr": 6,
-    "seit": "2026-12-31T07:28:05.956Z"
-  },
+  "laufend": null,
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
   "iterationen": [
@@ -134,10 +131,16 @@
       "nr": 6,
       "art": "umsetzung",
       "beginn": "2026-12-31T07:28:05.956Z",
-      "ende": null,
+      "ende": "2026-12-31T13:51:36.644Z",
       "schwerpunkte": {},
-      "zahlen": null,
-      "notiz": "",
+      "zahlen": {
+        "gemeldet": 0,
+        "bestaetigt": 0,
+        "uebernommen": 9,
+        "verworfen": 0,
+        "zurueckgestellt": 0
+      },
+      "notiz": "Umsetzungsrunde mit neun zurückgestellten Befunden in fünf Paketen, alle übernommen (Noten 1,5 bis 2,0). Der Terminnachweis brauchte eine Nachbesserung: Die Zahlen stimmten, drei neue Sätze trafen nicht in jedem Fall zu. Schwerpunkt waren Aussagen, die nach außen gehen – Terminnachweis, Terminrechner, Pflichtenheft, Chronik und Prüfbericht.",
       "stoerungen": []
     }
   ],

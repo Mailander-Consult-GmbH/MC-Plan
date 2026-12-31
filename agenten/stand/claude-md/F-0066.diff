@@ -1,0 +1,36 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -703,7 +703,10 @@
+     Unterlage „in Ordnung“ oder „mangelhaft“ (`PruefberichtUnterlage.mangelhaft`); bei einer einzigen
+     folgt das Urteil aus den Prüfpunkten – das fragt allein `unterlageMangelhaft`. „Formal nicht in
+     Ordnung“ ist der Bericht bei einem nicht erfüllten Punkt oder einer mangelhaften Unterlage
+-    (`inOrdnung`). Dialog `components/PruefberichtDialog.tsx` („PDF erstellen“ – er bleibt danach
++    (`inOrdnung`). Nicht erfüllte Punkte ohne mangelhafte Unterlage (bei mehreren,
++    `maengelOhneUnterlage`) nennen ein Hinweis neben „PDF erstellen“ und ein Satz im Bericht –
++    der Mangel kann die Einreichung als Ganzes betreffen; gesperrt oder abgeleitet wird nichts.
++    Dialog `components/PruefberichtDialog.tsx` („PDF erstellen“ – er bleibt danach
+     offen); gedruckt über `pruefberichtDrucken` (`pruefberichtHtml` mit `PRUEFBERICHT_STIL`, A4
+     hoch, eigene helle Gestaltung, Logo über `logoImSeitenrand`). Eine Prüfung der Plancodierung
+     gegen das Pflichtenheft gibt es nicht (siehe `domain/plancodierung.ts`) – der Punkt wird von
+@@ -778,7 +781,9 @@
+     E-Mail weist die Rückfrage auf die doppelte Adresse hin, anlegen bleibt möglich; ein neues
+     Feld der Angaben braucht einen Eintrag in `ANGABE_GEHOERT`), `besetzungsWechsel` (welche offenen Schritte laufender Planläufe
+     die Person wechseln – gerechnet mit `zustaendigkeitenNachziehen`, keine eigene
+-    Zuständigkeitsregel) und `anstehendeBehalten`
++    Zuständigkeitsregel; ebenso rechnen „Funktion löschen?“ und „Person löschen?“ im Reiter
++    „Funktion“ an der Probe, `loeschWechsel` in `pages/projekt/RollenFunktionen.tsx`)
++    und `anstehendeBehalten`
+     (anstehende bleiben von Hand bei der bisherigen Person); dazu die **Lücken der Zuständigkeit**:
+     Welche offenen Schritte laufender, aktueller Planläufe niemanden haben, sagt allein
+     `schritteOhneZustaendige` (über `kontaktFuerRolleUndGewerk`; von Hand übernommene und eigene
+@@ -1467,7 +1472,9 @@
+   danach von der Fristenrechnung nicht mehr geändert, nur noch ausdrücklich – außer am ersten
+   Schritt im ersten Durchlauf (`istErsterSchritt`): Solange er offen ist, folgt sein Eingang dem
+   früheren Datum aus Start und Eingang Soll, fest wird er erst beim Erledigen (in „Schritt
+-  anpassen“ hat er kein Feld „Eingang“).
++  anpassen“ hat er kein Feld „Eingang“). Von Hand liegt der Eingang höchstens am heutigen Tag
++  („Schritt anpassen“, „Wieder öffnen“); ein schon gespeicherter künftiger bleibt, solange ihn
++  niemand ändert.
+ * Wer löscht, hinterlässt einen Löschvermerk in `AppData.geloescht` (`loeschvermerk` bzw. die
+   Löschfunktionen in `domain/bestand.ts`) – der Abgleich braucht ihn. Neue Verweisfelder in `VERWEISFELDER`
+   (`domain/abgleich.ts`) eintragen.

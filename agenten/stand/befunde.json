@@ -3298,7 +3298,7 @@
       "iteration": 4,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T17:21:51.339Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Prüfbericht zum Planverzeichnis geht widersprüchlich hinaus: „Formal nicht in Ordnung“, aber alle Unterlagen „in Ordnung“",
       "ansicht": "Planlauf · „Prüfbericht erstellen …“ an „Formale Prüfung“ (Planverzeichnis mit Plänen)",
       "art": "bedienung",
@@ -3336,7 +3336,8 @@
         "grund": "Runde 6 (Umsetzungsrunde): kleine Lücken, zusammen ein leichtes Paket.",
         "am": "2026-12-31T07:28:06.204Z"
       },
-      "mitPaket": "F-0066"
+      "mitPaket": "F-0066",
+      "abgeschlossenAm": "2026-12-31T13:51:24.894Z"
     },
     {
       "id": "F-0049",
@@ -3663,7 +3664,7 @@
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Funktion löschen“ nimmt der Person ihre offenen Schritte, nennt aber weder Person noch Schritte – der Stift ist der einzige sichtbare Knopf der Zeile",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktion bearbeiten“ → „Funktion löschen?“",
       "art": "bedienung",
@@ -3700,7 +3701,8 @@
         "grund": "Runde 6 (Umsetzungsrunde): kleine Lücken, zusammen ein leichtes Paket.",
         "am": "2026-12-31T07:28:06.241Z"
       },
-      "mitPaket": "F-0066"
+      "mitPaket": "F-0066",
+      "abgeschlossenAm": "2026-12-31T13:51:24.894Z"
     },
     {
       "id": "F-0055",
@@ -4331,7 +4333,7 @@
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Datumsfelder am Schritt: Ein Eingang in der Zukunft lässt sich speichern, und bei geleertem Ist sagt der gesperrte Knopf nicht, was fehlt",
       "ansicht": "Planlauf – „Schritt anpassen“; Reiter „Planläufe“ – „Schritte erledigen …“",
       "art": "fehler",
@@ -4376,8 +4378,56 @@
         "zusammen": [
           "F-0048",
           "F-0054"
-        ]
-      }
+        ],
+        "zusammenfassung": "F-0066: Ein Eingang nach heute wird in „Schritt anpassen“ und „Wieder öffnen“ nicht mehr angenommen – das Feld nennt die Grenze, die Meldung den Grund; ein schon gespeicherter künftiger Eingang sperrt nichts, solange er bleibt. „Schritte erledigen“ sagt jetzt, dass das Ist-Datum fehlt. F-0048: Sind Prüfpunkte nicht erfüllt, aber keine von mehreren Unterlagen mangelhaft, steht das neben „PDF erstellen“ mit „Unterlagen zeigen“, und der Bericht sagt, dass die Mängel keiner einzelnen Unterlage zugeordnet sind; „PDF erstellen“ bleibt frei. F-0054: „Funktion löschen?“ und „Person löschen?“ nennen Person, Zahl der offenen Schritte und wer sie bekommt oder dass sie niemanden haben, bei der Funktion den Weg „Besetzung aufheben“; die Kurzmeldung nennt dieselbe Zahl. Dazu N-152, N-153 und N-164.",
+        "commits": [
+          "2c9bda01244c14cb088bf21fc535c43176d14cee",
+          "38814a8ae4ae625c4fa306d37f6e5281d608774f"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/PruefberichtDialog.tsx",
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/domain/pruefbericht.ts",
+          "src/bereiche/planlauf/pages/Terminrechner.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenFunktionen.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/006/claude-md-F-0066.diff (Vorschlag, nach den 28 vorhandenen anwendbar)"
+        ],
+        "offen": "Kurzmeldung mit dem vorhandenen Baustein: „… jetzt ohne Person.“ statt „ohne zuständige Person“ aus dem Umsetzungshinweis. Künftige Eingänge entstehen weiter im Programm selbst (erster Schritt vor dem Start des Laufs erledigt) – die Ursache liegt in der Fristenrechnung und war ausgenommen. Unbesetzte Funktionen und Personen mit Funktion lassen sich über die Oberfläche nicht löschen; diese Fälle sind nur gerechnet geprüft. Der Zufallstest fand einen Fall, den der erste Entwurf verschwieg: Führt ein Projekt eine Funktion im selben Gewerk doppelt (die erste unbesetzt, die zweite besetzt) und ist auch die übergreifende besetzt, verschiebt das Löschen der unbesetzten Schritte (4 von 83850, alle vier Fälle nachgesehen) – der Satz nennt sie jetzt; die Annahme im Test, das komme nie vor, ist entsprechend ersetzt. Die Seite Einstellungen → Funktionen („Funktion löschen?“ für die projektübergreifende Vorlage) ist unverändert, sie betrifft keine Personen und Schritte. Nicht geprüft: echter Druckdialog, Bildschirmleser, Firefox und Safari.",
+        "geliefertAm": "2026-12-31T13:34:06.465Z",
+        "zusammengefuehrt": "3a1add4",
+        "claudeMd": "agenten/stand/claude-md/F-0066.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.5,
+        "urteil": "uebernehmen",
+        "begruendung": "An drei Stellen sagt KaPlan jetzt, was schiefläuft. Ein Eingang nach heute wird beim Anpassen und beim Wieder-Öffnen eines Schritts abgewiesen – vorher ließ sich ein überfälliger Schritt damit auf „Im Plan“ stellen. Der Prüfbericht weist neben „PDF erstellen“ darauf hin, wenn Prüfpunkte nicht erfüllt sind, aber keine Unterlage als mangelhaft gilt, und sagt es auch im PDF. „Funktion löschen?“ und „Person löschen?“ nennen vorher, wer betroffen ist, wie viele offene Schritte wechseln und wer sie bekommt; in über 103 000 nachgerechneten Löschungen und 117 Löschungen am Programm stimmte jede Zahl mit dem Stand danach überein. Zu wissen: Einen künftigen Eingang erzeugt KaPlan weiterhin selbst, wenn der Planer vor dem eingetragenen Start des Planlaufs liefert – das bestand schon und sollte als eigener Punkt angegangen werden.",
+        "kriterien": {
+          "nutzen": 1.8,
+          "umsetzung": 1.4,
+          "bedienung": 1.4,
+          "regeltreue": 1.4
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2026-12-31T13:50:59.288Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0066-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0066-nachher.jpg"
+      },
+      "abgeschlossenAm": "2026-12-31T13:51:24.894Z"
     },
     {
       "id": "F-0067",
