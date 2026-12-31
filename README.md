@@ -2636,14 +2636,21 @@ Christi Himmelfahrt, Pfingstmontag, Fronleichnam, Tag der Deutschen Einheit, All
 Namen („06.01. Heilige Drei Könige“), eingetragene Zeiträume zusammengefasst und blau („23.12.2026 –
 08.01.2027 frei (10 Tage)“, mit Bezeichnung „14.12.2026 – 18.12.2026 frei: Sperrpause (5 Tage)“);
 jeder Eintrag lässt sich mit dem Kreuz entfernen, ein Zeitraum als
-Ganzes (die Feiertage darin bleiben); per Tastatur geht der Fokus danach an das nächste Kreuz.
+Ganzes (die Feiertage darin bleiben). Verschiebt das einen offenen Schritt, fragt KaPlan vorher
+(**Zeitraum entfernen?**, **Feiertag entfernen?** bzw. **Freien Tag entfernen?**): Der Dialog nennt
+den Eintrag und zeigt wie beim Eintragen, **was sich verschiebt** – mit **Entfernen** oder
+**Abbrechen**; bei einem Feiertag steht dabei „Der Tag zählt danach als Arbeitstag.“ Die Kurzmeldung
+danach sagt, wie viele Schritte es betrifft („Zeitraum entfernt – 55 offene Schritte haben ein neues
+Soll.“). Verschiebt sich nichts – etwa bei einem vergangenen Tag –, wird der Eintrag sofort entfernt.
+Per Tastatur geht der Fokus danach an das nächste Kreuz, beim Abbrechen zurück an dasselbe. Lange
+Bezeichnungen brechen in der Liste um, das Kreuz bleibt auch schmal erreichbar.
 * **Feiertage übernehmen …** – Dialog mit den Jahren (laufendes bis drittes folgendes, vorgewählt
   das laufende und das nächste); er zeigt jeden Feiertag mit Wochentag und Stand („wird ergänzt“,
   „schon eingetragen“, „Samstag – zählt ohnehin nicht“) und darunter **Was sich verschiebt**: die
   offenen Schritte laufender Planläufe des Projekts, die damit ein anderes Soll bekommen (bisher →
-  neu); erledigte Schritte behalten ihr Soll. Im Terminnachweis zählt eine solche Verschiebung als
-  „Kalender geändert“ zum Auftraggeber (siehe [Terminnachweis](#terminnachweis)); „Basis neu
-  festlegen …“ braucht es dafür nicht.
+  neu); erledigte Schritte behalten ihr Soll. Im Terminnachweis steht der Unterschied zum Basisplan
+  als „Kalender geändert“: Zusätzliche freie Tage zählen zum Auftraggeber, entfallene als Zeitgewinn
+  (siehe [Terminnachweis](#terminnachweis)); „Basis neu festlegen …“ braucht es dafür nicht.
   Übernehmen ist eine Änderung mit einer Zeile im Protokoll jedes laufenden Planlaufs.
 * **Zeitraum hinzufügen …** – „Von“ und „Bis“ (für einen Tag „Bis“ leer lassen), etwa für eine
   Sperrpause, und eine freiwillige **Bezeichnung** (höchstens 80 Zeichen); eingetragen werden die
@@ -3772,7 +3779,8 @@ src/
                      AbbruchDialog („Planlauf abbrechen“), NeuerIndexDialog
                      („Neuer Index …“ und die Rückfrage „Index geändert“), IndexStaende
                      (Planläufe eines Eintrags je Index), FreieTage (Feiertage und freie Tage
-                     in den Projekteinstellungen, Dialoge, Hinweis), SeiteAuswahl, FunktionsFelder
+                     in den Projekteinstellungen, Dialoge, Rückfrage beim Entfernen, Hinweis),
+                     SeiteAuswahl, FunktionsFelder
                      (Dialog einer Funktion), FunktionsListe (Zelle einer Funktion in den Listen),
                      FunktionsAuswahl (Feld mit Suche für eine Funktion, auch nach
                      gleichbedeutenden Bezeichnungen – „Person hinzufügen“, Funktionen-Import,
