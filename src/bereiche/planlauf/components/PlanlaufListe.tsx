@@ -26,6 +26,7 @@
  * (lib/listenZustand.ts) – wie Suche und Filter in pages/projekt/Uebersicht.tsx.
  */
 import { Fragment, useRef, useState } from 'react';
+import { herausloesenText } from '../domain/bestand';
 import { abbruchHinweis } from '../domain/engine';
 import { formatDate } from '../../../shared/dates';
 import { relativText, vorlaufVon } from '../domain/zaehlweise';
@@ -983,7 +984,11 @@ export function PlanlaufListe({
       {herausloesen ? (
         <ConfirmDialog
           titel="Plan herauslösen?"
-          text={`„${herausloesen.plan.titel}“ erhält einen eigenen Planlauf und übernimmt dazu den Stand von „${herausloesen.lauf.name}“ – erledigte Schritte bleiben erledigt. Der Lauf des Verzeichnisses geht für die übrigen Pläne weiter.`}
+          text={herausloesenText(
+            herausloesen.plan,
+            data.documents.find((d) => d.id === herausloesen.plan.parentId),
+            herausloesen.lauf,
+          )}
           bestaetigenLabel="Herauslösen"
           onConfirm={() => {
             if (planHerausloesen(herausloesen.plan.id)) toast('Plan herausgelöst – er läuft jetzt einzeln weiter.');

@@ -7,6 +7,9 @@
  *   (`eingangSollAendern`) – nur, solange der erste Schritt des aktuellen
  *   Planlaufs offen ist; danach bestimmt das Eingang Soll keinen Termin mehr
  *   (`recalcSollDaten`). Was die Auswahl nicht ändert, sagt `eingangSollStand`.
+ *   Gesetzt wird es mit `eingangSollSetzen` – auch im Eintragsdialog und im
+ *   Import: Die Pläne, die im Lauf eines Verzeichnisses mitlaufen und dasselbe
+ *   Datum tragen, gehen mit (`plaeneMitEingangSoll`).
  * * „Planverzeichnis zuordnen …“: Pläne einem Planverzeichnis unterordnen
  *   oder zu Einzelplänen machen (`verzeichnisZuordnen`) – wie im
  *   Eintragsdialog: Ein Plan mit eigenem aktuellem Planlauf behält ihn, er
@@ -114,9 +117,42 @@ export function eingangSollStand(
 }
 
 /**
+ * Pläne, die im Planlauf des Planverzeichnisses mitlaufen und dessen Eingang
+ * Soll tragen – es kam mit dem Verzeichnis (neue Ausgabe) und geht deshalb mit,
+ * wenn es sich dort ändert. Ein abweichendes oder leeres Datum am Plan bleibt,
+ * ebenso das eines herausgelösten bzw. einzeln laufenden Plans.
+ */
+export function plaeneMitEingangSoll(eintraege: PlanDocument[], doc: PlanDocument): PlanDocument[] {
+  if (doc.kind !== 'verzeichnis' || !doc.eingangSoll) return [];
+  return eintraege.filter(
+    (d) => d.kind === 'plan' && d.parentId === doc.id && d.eingangSoll === doc.eingangSoll && !hatEigenenPlanlauf(d, eintraege),
+  );
+}
+
+/**
+ * Setzt das Eingang Soll eines Eintrags (null = keines) und bei einem
+ * Planverzeichnis das seiner mitlaufenden Pläne (`plaeneMitEingangSoll`) – sonst
+ * stünde an ihnen der alte Tag und gälte beim Herauslösen (`herausgeloesterPlan`).
+ * Pläne in `bleiben` behalten ihres: Der Planlisten-Import nennt so die, deren
+ * Datum in der Datei steht.
+ */
+export function eingangSollSetzen(
+  eintraege: PlanDocument[],
+  id: ID,
+  neu: ISODate | null,
+  bleiben?: ReadonlySet<ID>,
+): PlanDocument[] {
+  const doc = eintraege.find((d) => d.id === id);
+  if (!doc || (doc.eingangSoll ?? null) === neu) return eintraege;
+  const mit = new Set(plaeneMitEingangSoll(eintraege, doc).flatMap((d) => (bleiben?.has(d.id) ? [] : [d.id])));
+  return eintraege.map((d) => (d.id === id || mit.has(d.id) ? { ...d, eingangSoll: neu } : d));
+}
+
+/**
  * Setzt bzw. verschiebt das Eingang Soll der gewählten Einträge (siehe
- * `eingangSollStand`); die Termine ihrer Läufe rechnet der Store danach neu.
- * Liefert den neuen Stand und die Zahl der geänderten Einträge.
+ * `eingangSollStand`, `eingangSollSetzen`); die Termine ihrer Läufe rechnet der
+ * Store danach neu. Liefert den neuen Stand und die Zahl der geänderten
+ * gewählten Einträge.
  */
 export function eingangSollAendern(
   daten: AppData,
@@ -130,7 +166,7 @@ export function eingangSollAendern(
   }
   if (neu.size === 0) return { daten, geaendert: 0 };
   return {
-    daten: { ...daten, documents: daten.documents.map((d) => (neu.has(d.id) ? { ...d, eingangSoll: neu.get(d.id)! } : d)) },
+    daten: { ...daten, documents: [...neu].reduce((liste, [id, tag]) => eingangSollSetzen(liste, id, tag), daten.documents) },
     geaendert: neu.size,
   };
 }
