@@ -1049,7 +1049,8 @@ alle Zeilen. Die Tabelle hat keine feste Höhe – sie nutzt die
 des Dialogs, ihre Kopfzeile bleibt beim Rollen stehen. Die Abschlussmeldung nennt, was angelegt, geändert
 und mit neuem Index gestartet wurde, und die gestarteten Planläufe mit Schritten ohne Person
 („… davon mit Schritten ohne Person: …“). Schritte des Planlaufmanagements zählen in Leiste, Zeile und
-Meldung nicht mit.
+Meldung nicht mit. Passen die gewählten Zeilen voraussichtlich nicht in den Speicher des Browsers,
+sagt eine Leiste über der Tabelle, für wie viele Planläufe er geschätzt reicht und wie viele neu wären.
 
 ### Planläufe im Projekt
 Der erste Reiter eines Projekts, **Planläufe**, zeigt Kennzahlen und die Planlaufliste; die Kacheln
@@ -2318,7 +2319,7 @@ wird nichts übernommen. Dazu merkt sich der Bestand Löschungen (Löschvermerke
 (*Gespeicherten Stand herunterladen* oder mit Demodaten neu beginnen), wenn er aus einer neueren
 Fassung von KaPlan stammt (nur *Seite neu laden*; Einspielen und *Zurücksetzen* sind dann
 gesperrt), wenn nicht gespeichert werden kann – Speicher voll oder vom Browser gesperrt (*Sicherung
-herunterladen*). Eine Umstellung auf eine neue Fassung meldet sich nicht mit einer Leiste – KaPlan
+herunterladen*, siehe unten) – und wenn der Speicher knapp wird. Eine Umstellung auf eine neue Fassung meldet sich nicht mit einer Leiste – KaPlan
 ist nicht offiziell im Einsatz. Bei einem Lade- oder Fassungsfehler zeigt die Anwendung Demodaten und speichert nicht, damit
 der gespeicherte Stand erhalten bleibt. Vor jeder Umstellung auf eine neue Fassung legt sie den
 gespeicherten Text als **Sicherungskopie** im Browser ab (Schlüssel
@@ -2334,6 +2335,28 @@ Einspielen, gleich welchen Bereichs, die älteste zuerst (`nachRaeumenSpeichern`
 `src/shared/speicher.ts`); reicht das nicht, kommen sie zurück.
 Speichert ein anderes Fenster (Tab oder installierte App) den Bestand, lädt die Anwendung dessen
 Stand nach, statt ihn mit dem eigenen älteren zu überschreiben (`useFremdeAenderung`).
+
+**Voller Speicher.** Der Browser gibt KaPlan nur begrenzt Platz – alle Bereiche zusammen, je nach
+Workflow reicht er für einige hundert Planläufe. Im Planlaufmanagement gilt dazu:
+
+* **Vorwarnung:** Ab etwa 80 % (und noch einmal bei 90 und 95 %) nennt eine Leiste, für wie viele
+  weitere Planläufe der Platz geschätzt noch reicht. Platz schafft nur Löschen: Sicherung
+  herunterladen und aufbewahren, dann abgeschlossene Projekte löschen – Archivieren genügt nicht.
+  *Später* blendet sie bis zur nächsten Stufe aus. Die Vorschau des Planlisten-Imports und der Dialog
+  *Sicherung einspielen* sagen vorher, wenn etwas voraussichtlich nicht hineinpasst; gesperrt wird
+  dadurch nichts. Kopien, die KaPlan bei Bedarf selbst räumt, zählen nicht als belegt.
+* **Nicht gespeichert:** Lässt sich ein Stand nicht speichern, bleibt er in diesem Fenster stehen, auch
+  über einen Wechsel des Bereichs. Die Leiste bietet *Sicherung herunterladen* und *Erneut speichern*
+  an, und der Browser fragt vor dem Neuladen und Schließen nach – in jedem Bereich, bis gespeichert
+  ist. Ist wieder Platz, speichert die nächste Änderung alles („Wieder gespeichert.“).
+* **Ein anderes Fenster speichert inzwischen:** Keiner der beiden Stände wird überschrieben, auch wenn
+  wieder Platz ist. Die Leiste führt der Reihe nach durch: Sicherung herunterladen, *Gespeicherten
+  Stand übernehmen …*, dann die eigenen Änderungen über *Einspielen* mit *Abgleichen und auswählen*
+  dazuholen. Bis dahin sind Einspielen und *Zurücksetzen* gesperrt, und der Abgleich mit dem
+  Projektregister ruht.
+* **Erfolg erst nach dem Speichern:** Importe, Einspielen, Abgleich, ein neues Projekt sowie „Neuer
+  Index …“ und „Workflow ändern …“ für eine Auswahl und das Aufteilen eines Verzeichnisses melden sonst
+  „Nicht gespeichert: …“ und sagen, was zu tun ist.
 
 ### Pflichtenheft
 Reiter **Pflichtenheft** im Projekt (zwischen *Workflows* und *Einstellungen*). Ohne Pflichtenheft
@@ -3495,7 +3518,9 @@ src/
     seitenleiste.tsx  Seitenleiste: schmal ein Menü, das bei jedem Seitenwechsel schließt, breit
                  einklappbar (useSeitenleiste, SeitenleisteKnopf, SeitenleisteGriff)
     speicher.ts  Rohkopien im localStorage: anlegen vor dem Einspielen, bei vollem Speicher
-                 einzeln räumen (nachRaeumenSpeichern)
+                 einzeln räumen (nachRaeumenSpeichern); Füllstand (speicherBelegt, speicherFrei) und
+                 der Stand, der sich nicht speichern ließ (ungespeichertHalten: Rückfrage vor dem
+                 Verlassen, überholt durch ein anderes Fenster) – genutzt vom Planlaufmanagement
     dates.ts     Fristen- und Datumsrechnung, Osterformel und gesetzliche Feiertage
                  Baden-Württembergs (ostersonntag, feiertageBadenWuerttemberg)
     xlsx.ts      Erzeugt Excel-Arbeitsmappen ohne externe Abhängigkeit (mit Zellformaten)
@@ -3655,6 +3680,8 @@ src/
         storage.ts   Persistenz (localStorage), Migration, Rohkopie vor der Umstellung, Sicherung
         katalogUmstellung.ts  Umstellung eines Bestands auf den Funktionskatalog (Stammdaten 7):
                      Umbenennen samt Verweisen, Art, Vorlagen, Funktionen der Projekte, Gewerke
+        speicherplatz.ts  Schätzung, wie viele Planläufe noch in den Speicher passen (Vorwarnung,
+                     Vorschau des Planlisten-Imports, „Alles ersetzen“)
         store.tsx    Zentraler Zustand, alle Schreibzugriffe, Lade- und Speicherzustand
       lib/router.ts  Hash-Adressen unterhalb von #/planlauf (Übersicht unter #/planlauf selbst,
                      Statusfilter der Fristenliste unter #/planlauf/fristen/<filter>;
@@ -3675,7 +3702,8 @@ src/
                      GewerkFeld (Feld „Gewerk“ der Planliste mit dem Hinweis auf ein im Projekt
                      unbekanntes Gewerk – Eintragsdialog, Paketdialog, „Gewerk/Planungsphase …“),
                      BuendelnDialog, SicherungEinspielen, Abgleich,
-                     Hinweisleisten, Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
+                     Hinweisleisten, useErfolgsmeldung (Erfolg erst nach dem Speichern melden),
+                     Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
                      SchrittStatus (Erledigt-Haken mit Antwort und Tag, Dialog „Schritt erledigen“),
                      SollHinweise (Wochentag und Hinweise zu einem Soll von Hand in „Soll vorgeben“
                      und „Schritt anpassen“),

@@ -697,20 +697,38 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   Ohne Unterschiede: „Keine Unterschiede“. Übernommen wird über `datenAbgleichen`;
   Läufe gleicher Kennung vereinigen Protokoll, Historie und Erinnerungen.
   Stammt der gespeicherte Stand aus einer neueren Fassung, sind beide Wege
-  gesperrt (auch `ersetzeDaten` im Store ersetzt dann nichts), nach einem
-  Ladefehler das Abgleichen. **Zurücksetzen**: verwirft den
+  gesperrt (auch `ersetzeDaten` im Store ersetzt dann nichts), ebenso, solange
+  hier etwas ungespeichert ist und ein anderes Fenster gespeichert hat
+  (`speicherZustand` `'ueberholt'`); nach einem Ladefehler das Abgleichen. Passt
+  die Sicherung voraussichtlich nicht in den Speicher (`passtInDenSpeicher` in
+  `src/bereiche/planlauf/store/speicherplatz.ts`), sagt der Dialog es vorher,
+  ohne etwas zu sperren. **Zurücksetzen**: verwirft den
   Bestand und lädt die Demodaten – `bearbeiter` („Angemeldet als“ samt
   E-Mail-Nachfrage) bleibt (`zuruecksetzen` in
   `src/bereiche/planlauf/store/store.tsx`); gesperrt, solange der gespeicherte
   Stand aus einer neueren Fassung stammt („Gesperrt, damit der Stand aus der
-  neueren Fassung erhalten bleibt“).
+  neueren Fassung erhalten bleibt“) oder das andere Fenster gespeichert hat
+  („Gesperrt, damit der Stand erhalten bleibt, den ein anderes Fenster
+  gespeichert hat“).
 * **Hinweisleisten** (`src/bereiche/planlauf/components/Hinweisleisten.tsx`,
   zwischen Kopfzeile und Inhalt) nach `ladeZustand` und `speicherZustand` des Stores: „Der gespeicherte
   Stand ließ sich nicht laden.“ mit „Gespeicherten Stand herunterladen“ und „Mit Demodaten neu
   beginnen?“; „Die gespeicherten Daten stammen aus einer neueren Fassung von KaPlan.“ mit „Seite
   neu laden“; „Nicht gespeichert – bitte Sicherung herunterladen.“ samt Grund
   („Der Speicher des Browsers ist voll“ bzw. „Der Browser lässt das Speichern
-  nicht zu (etwa durch Datenschutzeinstellungen)“). Eine Umstellung beim Laden (neue Fassung, neue
+  nicht zu (etwa durch Datenschutzeinstellungen)“) mit „Sicherung herunterladen“ und „Erneut
+  speichern“; „Nicht gespeichert – ein anderes Fenster hat inzwischen gespeichert.“ mit „Sicherung
+  herunterladen“ und „Gespeicherten Stand übernehmen …“ (Rückfrage „Gespeicherten Stand
+  übernehmen?“, danach „Gespeicherten Stand übernommen.“); „Der Speicher des Browsers wird knapp.“
+  mit „Sicherung herunterladen“ und „Später“ – nur, solange gespeichert ist, es steht also stets
+  höchstens eine Leiste zum Speicher. Den nicht gespeicherten Stand hält `ungespeichertHalten`
+  (`src/shared/speicher.ts`) im Arbeitsspeicher des Fensters, auch über einen Wechsel des Bereichs
+  (`ladeDaten` liefert ihn zuerst); solange einer gehalten wird, fragt der Browser vor dem Neuladen
+  und Schließen nach (`beforeunload`) – in jedem Bereich, nicht beim Öffnen einer E-Mail
+  (`programmOeffnen`, Verknüpfungen mit `mailto:`). Gelingt das Speichern wieder: „Wieder
+  gespeichert.“ Die Vorwarnung kommt ab 80, 90 und 95 % Füllstand (`knapperSpeicher` in
+  `src/bereiche/planlauf/store/speicherplatz.ts`, gemessen an `SPEICHER_GRENZE` ohne die Rohkopien);
+  „Später“ gilt bis zur nächsten Stufe, höchstens bis zum Neuladen. Eine Umstellung beim Laden (neue Fassung, neue
   Stammdaten) meldet sich dort nicht – auf Wunsch, KaPlan ist nicht offiziell im Einsatz; das Feld
   `hinweiseNachUmstellung` eines zwischenzeitlichen Stands verwirft `aufbereiten` in
   `src/bereiche/planlauf/store/storage.ts`.
@@ -1084,7 +1102,8 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
    `src/shared/speicher.ts`): zuerst die `…vor-fassung-…` – die eigenen vor
    denen anderer Bereiche und des Projektregisters –, dann die
    `…vor-einspielen-…`, die älteste zuerst. Passt der Bestand auch ohne alle
-   nicht, stellt es die Kopien zurück.
+   nicht, stellt es die Kopien zurück, und der Stand bleibt nur im Fenster
+   (2.4, Hinweisleisten).
 4. **Migrationen**: laufen automatisch beim Laden. `DATEN_VERSION = 23` und
    `STAMMDATEN_VERSION = 8` (`src/bereiche/planlauf/domain/types.ts`) steuern, ob `migriere()`
    einen älteren Bestand auf die aktuelle Struktur hebt und ob neue Stammdaten
@@ -1302,9 +1321,11 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
 | „Die Sicherung stammt aus einer neueren Fassung von KaPlan. Bitte die Seite neu laden (Strg+Umschalt+R) und erneut einspielen.“ | `version` der Sicherung ist größer als `DATEN_VERSION` – die geladene Programmfassung ist älter als die, die gesichert hat. |
 | „Die Sicherung ist unvollständig.“ | Einer Sicherung der aktuellen Fassung fehlt eine der Listen (Projekte, Funktionen, Kontakte, Einträge, Workflows, Planläufe …) oder der Name unter „Angemeldet als“. |
 | „Die Sicherung konnte nicht gelesen werden.“ | Das Anheben auf die aktuelle Fassung schlug fehl. |
-| „Sicherung eingespielt – ….“ | Kein Fehler: Der Bestand wurde ersetzt; die Meldung nennt die Zahl der Projekte und Planläufe. |
+| „Sicherung eingespielt – ….“ | Kein Fehler: Der Bestand wurde ersetzt und gespeichert; die Meldung nennt die Zahl der Projekte und Planläufe. |
+| „Die Sicherung passt voraussichtlich nicht in den Speicher des Browsers. Nach „Alles ersetzen“ stünde sie dann nur in diesem Fenster und wäre nach dem Schließen oder Neuladen wieder weg.“ | Hinweis im Dialog „Sicherung einspielen“ (`passtInDenSpeicher`); er sperrt nichts. |
+| „Nicht gespeichert: Die Sicherung (…) steht nur in diesem Fenster. …“ | „Alles ersetzen“ hat den Bestand ersetzt, er passt aber nicht in den Speicher; gespeichert ist weiter der bisherige Stand. |
 | „Nichts übernommen – der Stand nach dem Abgleich wäre nicht stimmig:“ | „Sicherung abgleichen“: Die Konsistenzprüfung nach `abgleichAnwenden` fand Verstöße, die der Abgleich neu erzeugen würde; die ersten acht werden aufgezählt. |
-| „Abgleich übernommen – ….“ | Kein Fehler: Die gewählten Elemente wurden übernommen (`src/bereiche/planlauf/components/Abgleich.tsx`). |
+| „Abgleich übernommen – ….“ | Kein Fehler: Die gewählten Elemente wurden übernommen und gespeichert (`src/bereiche/planlauf/components/Abgleich.tsx`). |
 | „Keine Unterschiede“ – „Die Sicherung enthält nichts, was vom Bestand in diesem Browser abweicht.“ | Kein Fehler: Sicherung und Bestand stimmen überein. |
 
 ### Laufzeit und Technik
@@ -1314,7 +1335,11 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
 | „Kopieren nicht möglich – bitte Text manuell markieren.“ | `navigator.clipboard.writeText` wurde abgelehnt (fehlende Berechtigung oder unsicherer Kontext), `src/bereiche/planlauf/components/EmailDialog.tsx` und `src/bereiche/planlauf/components/SammelErinnern.tsx`. Bei einer zu langen E-Mail („In Outlook öffnen und Text kopieren“) wird dann auch Outlook nicht geöffnet und nichts vermerkt. |
 | „Druckdialog geöffnet – dort ‚Als PDF sichern‘ wählen.“ | Kein Fehler: Der PDF-Export läuft über den Druckdialog des Browsers (`src/shared/print.ts`); Kurz-, Langfassung und Chronik schlagen dort den Dateinamen der Excel-Datei vor (`titelAlsDateiname`). |
 | Konsole: „Daten konnten nicht lokal gespeichert werden: …“ | `localStorage.setItem` schlug aus einem anderen Grund als vollem Speicher fehl – etwa gesperrt (privates Fenster), `src/bereiche/planlauf/store/storage.ts`; `speichereDaten` liefert dann `gesperrt`. Bei vollem Speicher liefert es ohne diese Meldung `voll`, wenn der Bestand auch nach dem einzelnen Räumen aller Rohkopien (`…vor-fassung-…`, `…vor-einspielen-…`, auch die anderer Bereiche; `nachRaeumenSpeichern` in `src/shared/speicher.ts`) nicht passt – die Kopien werden dann zurückgestellt. |
-| Hinweisleiste „Nicht gespeichert – bitte Sicherung herunterladen.“ | Derselbe Fall in der Oberfläche (`speicherZustand`), mit „Der Speicher des Browsers ist voll“ bzw. „Der Browser lässt das Speichern nicht zu (etwa durch Datenschutzeinstellungen)“ (`src/bereiche/planlauf/components/Hinweisleisten.tsx`). |
+| Hinweisleiste „Nicht gespeichert – bitte Sicherung herunterladen.“ | Derselbe Fall in der Oberfläche (`speicherZustand`), mit „Der Speicher des Browsers ist voll“ bzw. „Der Browser lässt das Speichern nicht zu (etwa durch Datenschutzeinstellungen)“ (`src/bereiche/planlauf/components/Hinweisleisten.tsx`). Der Stand steht nur noch in diesem Fenster; es fragt vor dem Neuladen und Schließen nach. „Der Stand lässt sich weiterhin nicht speichern.“ meldet ein vergebliches „Erneut speichern“. |
+| Hinweisleiste „Nicht gespeichert – ein anderes Fenster hat inzwischen gespeichert.“ | Der Stand hier ließ sich nicht speichern, danach hat ein anderes Fenster gespeichert (`ueberholt`). KaPlan schreibt den eigenen Stand nicht mehr, auch wenn wieder Platz ist; Abhilfe: Sicherung herunterladen, „Gespeicherten Stand übernehmen …“, dann „Einspielen“ mit „Abgleichen und auswählen“. |
+| Hinweisleiste „Der Speicher des Browsers wird knapp.“ | Mindestens 80 % sind belegt (alle Bereiche zusammen, ohne Rohkopien). Die Zahl der Planläufe ist geschätzt (`knapperSpeicher`). |
+| „Nicht gespeichert: … Das steht nur in diesem Fenster – bitte „Sicherung herunterladen“.“ | Ein Import, ein Abgleich, ein neues Projekt, eine Sammelaktion mit neuen Planläufen oder das Aufteilen eines Verzeichnisses ist ausgeführt, ließ sich aber nicht speichern (`src/bereiche/planlauf/components/useErfolgsmeldung.ts`). |
+| „Die gewählten Einträge passen voraussichtlich nicht in den Speicher des Browsers – geschätzt ist …“ | Vorschau des Planlisten-Imports (`importPlatz` in `src/bereiche/planlauf/store/speicherplatz.ts`); sie sperrt nichts. |
 | Hinweisleiste „Der gespeicherte Stand ließ sich nicht laden.“ | `ladeDaten` konnte den gespeicherten Text nicht lesen oder aufbereiten (`ladefehler`). Angezeigt werden Demodaten, gespeichert wird nicht; „Mit Demodaten neu beginnen?“ ersetzt den Stand erst nach Rückfrage. |
 | Hinweisleiste „Die gespeicherten Daten stammen aus einer neueren Fassung von KaPlan.“ | `version` des gespeicherten Stands ist größer als `DATEN_VERSION` (`neuere_fassung`): Demodaten, kein Speichern, Einspielen und Zurücksetzen gesperrt; Abhilfe „Seite neu laden“. |
 | Terminnachweis: „Für diesen Planlauf ist kein Basisplan festgelegt – der Gesamtverzug lässt sich nicht bestimmen.“, „Die Prognose endet nicht (Schleife bzw. zu viele Schritte) – das Ende ist unsicher.“, „Der Planlauf wurde abgebrochen (TT.MM.JJJJ) – er hat kein Ende; die Posten zeigen den Verzug bis zum Abbruch, ein Gesamtverzug lässt sich nicht bestimmen.“, „Frühere Durchläufe einzelner Schritte stammen aus der Zeit vor der Umstellung und sind nicht gespeichert – ihre Zeit erscheint als Übergabelücke, ein Rest ist möglich.“, „Zuordnung von Hand bei „…“ (Durchlauf …) übersteigt den Verzug um …“ | Hinweise der Karte „Terminnachweis“ (`warnungen` aus `terminnachweis` in `src/bereiche/planlauf/domain/nachweis.ts`). |
