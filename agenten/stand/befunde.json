@@ -5027,7 +5027,7 @@
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "Assistent verlassen, um die fehlenden Personen einzutragen: Alle Angaben sind ohne Rückfrage weg",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Assistent „Pflichtenheft erstellen“",
       "art": "bedienung",
@@ -5061,10 +5061,11 @@
         "am": "2026-12-31T00:15:18.382Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Gemeinsames Paket mit F-0087 – schwer, nächste Runden.",
-        "am": "2026-12-31T00:15:42.324Z"
-      }
+        "was": "umsetzen",
+        "grund": "Gleicher Baustein wie F-0087.",
+        "am": "2026-12-31T18:33:54.476Z"
+      },
+      "mitPaket": "F-0087"
     },
     {
       "id": "F-0075",
@@ -5938,7 +5939,7 @@
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "Zurück-Knopf und Neuladen verwerfen auch in „Neuer Eintrag“ und anderen Dialogen mit längerer Eingabe alles ohne Rückfrage",
       "ansicht": "Projekt · Planliste – „Neuer Eintrag“, „Eintrag bearbeiten“; E-Mail-Dialoge; Vorschauen der Importe; weitere Dialoge mit längerer Eingabe",
       "art": "bedienung",
@@ -5979,9 +5980,19 @@
         "am": "2026-12-31T00:15:18.382Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und erprobt, aber schwer – je Runde nur ein schweres Paket.",
-        "am": "2026-12-31T00:15:42.358Z"
+        "was": "umsetzen",
+        "grund": "Eingaben gehen auf sechs Wegen ohne Rückfrage verloren – das schwere Paket der Runde 8, mit F-0074 (Assistent), N-121, N-127 und N-189.",
+        "am": "2026-12-31T18:33:54.441Z"
+      },
+      "umsetzung": {
+        "programmierer": "schwer",
+        "zweig": "arbeit/F-0087",
+        "iteration": 8,
+        "begonnenAm": "2026-12-31T18:33:54.751Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0074"
+        ]
       }
     },
     {
@@ -6213,7 +6224,7 @@
       "iteration": 7,
       "tester": "fach",
       "gemeldetAm": "2026-12-31T14:14:31.764Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Falsche Plancodierung berichtigt – Planlauf, Terminnachweis und Erinnerungsmail nennen weiter die alte Nummer",
       "ansicht": "Projekt · Planliste – „Eintrag bearbeiten“, Feld „Plancodierung“; Planlauf, Terminnachweis als PDF, E-Mail-Vorlage „Freundliche Erinnerung“",
       "art": "fehler",
@@ -6246,9 +6257,9 @@
         "am": "2026-12-31T14:44:42.430Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, für Runde 8 vorgesehen – nach F-0111, das denselben Store umbaut.",
-        "am": "2026-12-31T14:44:42.842Z"
+        "was": "umsetzen",
+        "grund": "Falsche Nummer und falsches Eingang Soll in Planlauf und Unterlagen; der Store ist mit F-0111 bereit. Ein Paket.",
+        "am": "2026-12-31T18:33:54.510Z"
       }
     },
     {
@@ -6393,7 +6404,7 @@
       "iteration": 7,
       "tester": "fach",
       "gemeldetAm": "2026-12-31T14:14:31.764Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Verzeichnis verschoben – seine Pläne zeigen weiter das alte Eingang Soll und fallen beim Herauslösen darauf zurück",
       "ansicht": "Projekt · Planliste – „Eingang Soll …“ (Verschieben) bzw. Eingang Soll im Dialog des Planverzeichnisses, Spalte „Eingang Soll“, „Aus dem Verzeichnislauf herauslösen …“",
       "art": "fehler",
@@ -6430,9 +6441,9 @@
         "am": "2026-12-31T14:44:42.430Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, für Runde 8 vorgesehen – nach F-0111, das denselben Store umbaut.",
-        "am": "2026-12-31T14:44:42.884Z"
+        "was": "umsetzen",
+        "grund": "Falsche Nummer und falsches Eingang Soll in Planlauf und Unterlagen; der Store ist mit F-0111 bereit. Ein Paket.",
+        "am": "2026-12-31T18:33:54.544Z"
       }
     },
     {
@@ -6440,7 +6451,7 @@
       "iteration": 7,
       "tester": "fach",
       "gemeldetAm": "2026-12-31T14:14:31.764Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "In langer Liste ist die Leiste mit den Sammelaktionen nach dem Anhaken nicht zu sehen, und der zweite Haken geht ins Leere",
       "ansicht": "Projekt · Planliste – Auswahl mit Kästchen (ebenso Planläufe und Fristen & Erinnerungen)",
       "art": "bedienung",
@@ -6475,9 +6486,9 @@
         "am": "2026-12-31T14:44:42.430Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, für Runde 8 vorgesehen (Leiste der Sammelaktionen, drei Listen).",
-        "am": "2026-12-31T14:44:42.920Z"
+        "was": "umsetzen",
+        "grund": "Sammelaktionen in langen Listen erreichbar (Nutzen 4), mit N-183 (Fokus nach der Aktion).",
+        "am": "2026-12-31T18:33:54.578Z"
       }
     },
     {
@@ -6485,7 +6496,7 @@
       "iteration": 7,
       "tester": "fach",
       "gemeldetAm": "2026-12-31T14:14:31.764Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Suche in der Planliste findet nichts, sobald man zwei Merkmale eingibt – und nach Gewerk oder Stand filtern kann man dort nicht",
       "ansicht": "Projekt · Planliste – Suche und Filter (Suche ebenso in „Planläufe“)",
       "art": "funktion",
@@ -6519,9 +6530,9 @@
         "am": "2026-12-31T14:44:42.430Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, für Runde 8 vorgesehen: Suche mit mehreren Wörtern einheitlich in allen Listen, mit F-0108 und N-169; Filter für Gewerk und Status später.",
-        "am": "2026-12-31T14:44:42.959Z"
+        "was": "umsetzen",
+        "grund": "Suche mit mehreren Wörtern einheitlich in allen Listen, G-Nummer in der Projektliste; Filter für Gewerk und Status später (N-177).",
+        "am": "2026-12-31T18:33:54.611Z"
       }
     },
     {
@@ -6735,7 +6746,7 @@
       "iteration": 7,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-31T14:14:31.765Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Am Haken verklickt: Die Meldung „„Eingang PLM“: Erledigt“ sagt nicht, welcher Plan es war, und die Liste bietet kein Zurück",
       "ansicht": "Fristen & Erinnerungen – Haken der Zeile, Kurzmeldung (gleich in Übersicht und Planläufe)",
       "art": "bedienung",
@@ -6769,9 +6780,9 @@
         "am": "2026-12-31T14:44:42.430Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, für Runde 8 vorgesehen (Fristenliste, nach F-0097 und F-0112).",
-        "am": "2026-12-31T14:44:43.034Z"
+        "was": "umsetzen",
+        "grund": "Fristenliste: Soll verschieben mit Vorschau, Meldung nennt den Plan. Ein Paket.",
+        "am": "2026-12-31T18:33:54.718Z"
       }
     },
     {
@@ -6779,7 +6790,7 @@
       "iteration": 7,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-31T14:14:31.765Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "„Eine Woche Aufschub“: „Soll vorgeben“ zeigt weder Schritt noch bisherigen Termin und kann nicht verschieben, nur auf einen Tag setzen",
       "ansicht": "Fristen & Erinnerungen – Dialog „Soll vorgeben“",
       "art": "bedienung",
@@ -6816,9 +6827,9 @@
         "am": "2026-12-31T14:44:42.430Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, für Runde 8 vorgesehen (Fristenliste, nach F-0097 und F-0112).",
-        "am": "2026-12-31T14:44:43.069Z"
+        "was": "umsetzen",
+        "grund": "Fristenliste: Soll verschieben mit Vorschau, Meldung nennt den Plan. Ein Paket.",
+        "am": "2026-12-31T18:33:54.683Z"
       }
     },
     {
@@ -7100,7 +7111,7 @@
       "iteration": 7,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-31T14:14:31.766Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Suche der Projektliste findet ein Projekt nicht über seine G-Nummer",
       "ansicht": "Planlaufmanagement · Projekte, Suche",
       "art": "bedienung",
@@ -7134,9 +7145,9 @@
         "am": "2026-12-31T14:44:42.430Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, für Runde 8 vorgesehen: Suche mit mehreren Wörtern einheitlich in allen Listen, mit F-0108 und N-169; Filter für Gewerk und Status später.",
-        "am": "2026-12-31T14:44:43.270Z"
+        "was": "umsetzen",
+        "grund": "Suche mit mehreren Wörtern einheitlich in allen Listen, G-Nummer in der Projektliste; Filter für Gewerk und Status später (N-177).",
+        "am": "2026-12-31T18:33:54.647Z"
       }
     },
     {
