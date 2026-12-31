@@ -6,12 +6,17 @@
  * `pruefberichtVermerken`). Je Prüfpunkt „erfüllt“,
  * „nicht erfüllt“ oder „übersprungen“ (Vorgabe: erfüllt), bei mehreren
  * Unterlagen je Unterlage „in Ordnung“ oder „mangelhaft“; oben steht, ob die
- * Unterlagen danach formal in Ordnung sind. „PDF erstellen“ öffnet den
+ * Unterlagen danach formal in Ordnung sind. Sind Prüfpunkte nicht erfüllt, aber
+ * keine von mehreren Unterlagen mangelhaft (`maengelOhneUnterlage`), steht das
+ * auch im Fuß neben „PDF erstellen“, mit dem Weg zur Liste („Unterlagen
+ * zeigen“) – ein Hinweis, keine Sperre: Ein Mangel kann die Einreichung als
+ * Ganzes betreffen. „PDF erstellen“ öffnet den
  * Druckdialog (`pruefberichtDrucken`); der Dialog bleibt offen, damit sich
  * nach einem abgebrochenen Druck nichts neu eingeben lässt.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { formatDate, today } from '../../../shared/dates';
+import { zuAbschnitt } from '../../../shared/fokus';
 import { DRUCK_LOGO, bildAlsDatenUrl, druckeHtml } from '../../../shared/print';
 import { useToast } from '../../../shared/toast';
 import { Callout, Field, Modal, Segmented, TextArea, TextInput } from '../../../shared/ui';
@@ -22,6 +27,7 @@ import {
   PRUEFPUNKT_GRUPPEN,
   eintragDesLaufs,
   inOrdnung,
+  maengelOhneUnterlage,
   pruefberichtDateiname,
   pruefberichtHtml,
   pruefberichtVorbelegen,
@@ -76,6 +82,8 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
   const zahlen = pruefpunktZahlen(bericht);
   const mehrereUnterlagen = bericht.unterlagen.length > 1;
   const mangelhaft = bericht.unterlagen.filter((u) => u.mangelhaft).length;
+  const ohneUnterlage = maengelOhneUnterlage(bericht);
+  const unterlagenListe = useRef<HTMLElement>(null);
   const datumGueltig = /^\d{4}-\d{2}-\d{2}$/.test(bericht.datum);
   const vorEingang = datumGueltig && Boolean(bericht.eingang) && bericht.datum < (bericht.eingang ?? '');
 
@@ -122,6 +130,24 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
       onClose={onClose}
       footer={
         <>
+          {/* Der Hinweis an der Liste ist beim Setzen der Prüfpunkte aus dem Bild – hier steht er neben dem Knopf, schmal in
+              eigener Zeile. `role="status"` steht schon vorher da, damit Bildschirmleser den Satz beim Erscheinen vorlesen */}
+          {mehrereUnterlagen ? (
+            <div className={`mr-auto flex flex-wrap items-center gap-x-2 ${ohneUnterlage ? 'max-sm:w-full' : ''}`}>
+              <span role="status" className="pll-warnung">
+                {ohneUnterlage ? 'Keine Unterlage als mangelhaft markiert.' : ''}
+              </span>
+              {ohneUnterlage ? (
+                <button
+                  type="button"
+                  className="link-btn py-1 text-[12px] text-marke-text underline underline-offset-2"
+                  onClick={() => zuAbschnitt(unterlagenListe.current)}
+                >
+                  Unterlagen zeigen
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           <button type="button" className="btn" onClick={onClose}>
             Schließen
           </button>
@@ -160,7 +186,7 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
 
         {/* Mehrere Unterlagen (Planverzeichnis mit Plänen): je Unterlage ein Urteil */}
         {mehrereUnterlagen ? (
-          <section aria-label="Eingereichte Unterlagen">
+          <section ref={unterlagenListe} aria-label="Eingereichte Unterlagen" className="scroll-mt-4">
             <h3 className="mb-1 text-[13px] font-semibold text-tinte">Eingereichte Unterlagen</h3>
             {bericht.unterlagen.map((u, i) => (
               <div
@@ -181,7 +207,7 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
                 />
               </div>
             ))}
-            {zahlen.nicht_erfuellt > 0 && mangelhaft === 0 ? (
+            {ohneUnterlage ? (
               <p className="pll-warnung mt-1">Prüfpunkte sind nicht erfüllt – bitte die mangelhaften Unterlagen markieren.</p>
             ) : null}
           </section>

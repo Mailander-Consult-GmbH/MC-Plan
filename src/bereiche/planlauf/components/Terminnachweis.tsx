@@ -753,13 +753,19 @@ function BasisDialog({ run, nw, onClose }: { run: PlanRun; nw: Terminnachweis; o
     >
       <div className="stack" style={{ gap: 12 }}>
         <Callout ton="warn" icon="!">
-          Der Basisplan ist der Maßstab des Terminnachweises. Neu festgelegt, wird er mit dem heutigen Stand berechnet:
-          Beginn am Eingang Soll des Eintrags (ohne Eingang Soll am Start des Planlaufs), mit den heutigen Schritten,
-          Fristen und freien Tagen. Geänderte Fristen, zusätzliche Schritte, ein verschobenes Eingang Soll und geänderte
-          freie Tage zählen danach nicht mehr als Verzug. Überschrittene Fristen, Nacharbeit und Soll von Hand bleiben
-          im Terminnachweis. Erledigte Schritte behalten ihr Soll: Läge es mit den heutigen freien Tagen insgesamt später,
-          steht der Unterschied als Zeitgewinn im Nachweis; läge es früher, zählt er zum Auftraggeber – in parallelen
-          Blöcken steckt er im Verzug des Blocks. Der Vorgang wird mit Grund protokolliert.
+          <p>
+            Der Basisplan ist der Maßstab des Terminnachweises. Neu festgelegt, wird er mit dem heutigen Stand berechnet:
+            Beginn am Eingang Soll des Eintrags (ohne Eingang Soll am Start des Planlaufs), mit den heutigen Schritten,
+            Fristen und freien Tagen. Geänderte Fristen, zusätzliche Schritte, ein verschobenes Eingang Soll und geänderte
+            freie Tage zählen danach nicht mehr als Verzug. Überschrittene Fristen, Nacharbeit und Soll von Hand bleiben
+            im Terminnachweis.
+          </p>
+          <p className="mt-2">
+            Erledigte Schritte behalten ihr Soll: Läge es mit den heutigen freien Tagen insgesamt später, steht der
+            Unterschied als Zeitgewinn im Nachweis; läge es früher, zählt er zum Auftraggeber – in parallelen Blöcken
+            steckt er im Verzug des Blocks.
+          </p>
+          <p className="mt-2">Der Vorgang wird mit Grund protokolliert.</p>
         </Callout>
         {unveraendert ? (
           <p className="small" style={{ margin: 0 }}>

@@ -12,7 +12,11 @@
  * gilt „erfüllt“, „nicht erfüllt“ oder „übersprungen“. Reicht ein
  * Planverzeichnis Pläne mit ein, gilt je Unterlage „in Ordnung“ oder
  * „mangelhaft“ (`PruefberichtUnterlage.mangelhaft`); bei einer einzigen
- * Unterlage folgt das aus den Prüfpunkten (`unterlageMangelhaft`).
+ * Unterlage folgt das aus den Prüfpunkten (`unterlageMangelhaft`). Sind bei
+ * mehreren Prüfpunkte nicht erfüllt und keine Unterlage mangelhaft
+ * (`maengelOhneUnterlage`), weist der Dialog darauf hin, und der Bericht sagt
+ * es: Der Mangel kann die Einreichung als Ganzes betreffen (etwa ein fehlender
+ * Qualitätsprüfbericht) – abgeleitet wird daraus kein Urteil je Unterlage.
  */
 import { formatDate, today, type ISODate } from '../../../shared/dates';
 import { DRUCK_SCHRIFT, html, logoImSeitenrand } from '../../../shared/print';
@@ -143,6 +147,15 @@ export function unterlageMangelhaft(bericht: Pick<Pruefbericht, 'punkte' | 'unte
 /** Formal in Ordnung: kein Prüfpunkt „nicht erfüllt“ und keine Unterlage mangelhaft. */
 export function inOrdnung(bericht: Pick<Pruefbericht, 'punkte' | 'unterlagen'>): boolean {
   return pruefpunktZahlen(bericht).nicht_erfuellt === 0 && !bericht.unterlagen.some((u) => u.mangelhaft);
+}
+
+/** Prüfpunkte „nicht erfüllt“, aber keine von mehreren Unterlagen mangelhaft – für den Hinweis im Dialog und im Bericht. */
+export function maengelOhneUnterlage(bericht: Pick<Pruefbericht, 'punkte' | 'unterlagen'>): boolean {
+  return (
+    bericht.unterlagen.length > 1 &&
+    pruefpunktZahlen(bericht).nicht_erfuellt > 0 &&
+    !bericht.unterlagen.some((u) => u.mangelhaft)
+  );
 }
 
 /** Bietet der Schritt „Prüfbericht erstellen …“ an? Ein Schritt „Formale Prüfung“ (erkannt am Namen). */
@@ -368,14 +381,16 @@ export function pruefberichtHtml(
           .join('')}</tbody>`,
     ).join('')}</table>`;
 
-  // Bei mehreren Unterlagen nennt Abschnitt 3 zuerst die mangelhaften
+  // Bei mehreren Unterlagen nennt Abschnitt 3 zuerst die mangelhaften – oder dass die Mängel keiner einzelnen gelten
   const nachbesserung = ok
     ? ''
     : `<h2 class="pb-abschnitt">3  Zur Nachbesserung vor der erneuten Vorlage</h2>
     ${
       mehrere && mangelhafte.length > 0
         ? `<p class="pb-absatz">Mangelhaft: ${mangelhafte.map((u) => `<b>${html(u.nummer)}</b>`).join(', ')}</p>`
-        : ''
+        : maengelOhneUnterlage(bericht)
+          ? '<p class="pb-absatz">Die Mängel sind keiner einzelnen Unterlage zugeordnet.</p>'
+          : ''
     }
     ${
       maengel.length > 0

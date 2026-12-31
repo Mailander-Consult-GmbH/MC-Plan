@@ -382,7 +382,11 @@ export function SammelErledigen({
             />
           </Field>
         </div>
-        {istKuenftig ? <span className="pll-fehlt">Das Ist-Datum darf nicht in der Zukunft liegen.</span> : null}
+        {!istGueltig ? (
+          <span className="pll-fehlt">Bitte das Ist-Datum angeben.</span>
+        ) : istKuenftig ? (
+          <span className="pll-fehlt">Das Ist-Datum darf nicht in der Zukunft liegen.</span>
+        ) : null}
 
         {zeilen.length === 0 ? (
           <Callout ton="warn" icon="!">
