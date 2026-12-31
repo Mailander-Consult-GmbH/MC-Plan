@@ -58,7 +58,14 @@
  * vorhandene Person wird dann auch an ihrem Namen ohne Anrede und Titel
  * erkannt und behält ihn (`nameAbgleichen`). Listen mit Spalte „Vorname“
  * liest der Import wie sie sind. In beiden Fällen sagt der Hinweis der Zeile,
- * wenn eine vorhandene Person durch den Import anders heißt.
+ * wenn eine vorhandene Person durch den Import anders heißt – ebenso, wenn sich
+ * die Firma ändert: Ohne E-Mail ist eine gleichnamige Person einer anderen
+ * Firma von der vorhandenen nicht zu unterscheiden.
+ *
+ * Eine E-Mail kann ein Postfach für mehrere sein („planung@…“): Nennt die Datei
+ * darunter verschiedene Namen – oder führt das Projekt sie schon bei mehreren
+ * Personen –, entscheidet der Name, wer gemeint ist (`personenZuordnen`), und
+ * jede dieser Zeilen trägt den Hinweis dazu.
  */
 import { useRef, useState } from 'react';
 import {
@@ -185,25 +192,128 @@ const personSchluessel = (p: Pick<Person, 'email' | 'vorname' | 'nachname'>) =>
 
 const nameVon = (p: Pick<Person, 'vorname' | 'nachname'>) => `${p.vorname} ${p.nachname}`.trim().toLowerCase();
 
+/** Ein Name in seinen Wörtern – zum Vergleich der Namen, die sich eine E-Mail teilen. */
+interface NameInWorten {
+  vor: string[];
+  nach: string[];
+  anrede: string;
+}
+
+const UMLAUTE: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' };
+/** Eine Zelle, die mehrere Personen nennt: „Brandt / Falk“, „Kern und Lenz“. */
+const MEHRERE_PERSONEN = /[/&+;\n]|\s(?:und|u\.)\s/i;
+
 /**
- * Kennung je Person des Projekts (Kontakt → `personSchluessel`). `getrennt`: Die
- * Namen der Liste werden getrennt (keine Spalte „Vorname“) – dann bekommt jede
- * Person ihre eigene, auch „Herr Klein“ und „Frau Klein“ ohne E-Mail.
+ * Nennt `kurz` dieselben Vornamen wie `lang` – gleich („Thomas“), abgekürzt
+ * („T.“, „Hans P.“) oder ohne einen einzelnen Buchstaben („Thomas“ für „Thomas M.“)?
+ */
+function gleicheVornamen(kurz: readonly string[], lang: readonly string[]): boolean {
+  const abgekuerzt = (wort: string) => wort.length === 1 || wort.endsWith('.');
+  return (
+    kurz.every((w, i) => w === lang[i] || (abgekuerzt(w) && lang[i]?.startsWith(w.replace('.', '')))) &&
+    (kurz.every(abgekuerzt) || lang.slice(kurz.length).every(abgekuerzt))
+  );
+}
+
+/**
+ * Die Wörter eines Namens, Vor- und Nachname für sich: klein, ohne Titel und
+ * Zusatz in Klammern, „Krüger“ wie „Krueger“, ein Doppelname in Teilen. Auch in
+ * einer Liste mit Spalte „Vorname“ kann der volle Name ganz im Nachnamen stehen
+ * („– | Weber, Thomas“, „T. | Thomas Weber“). Eine Zelle mit mehreren Personen
+ * bleibt ganz Nachname – so kürzt sie niemanden ab und niemand sie.
+ */
+function inWorten(p: PersonenName): NameInWorten {
+  const ohneZusatz = (text: string) => text.replace(/\([^)]*\)/g, ' ').trim();
+  const worte = (text: string) =>
+    namenSchluessel(text, '')
+      .normalize('NFC')
+      .replace(/[äöüß]/g, (zeichen) => UMLAUTE[zeichen])
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .replace(/\./g, '. ')
+      .replace(/[/&+;]/g, ' $& ')
+      .split(/[\s,–-]+/)
+      .filter(Boolean);
+  const eigene = { vorname: ohneZusatz(p.vorname), nachname: ohneZusatz(p.nachname) };
+  const voll = nameTrennen(eigene.nachname);
+  const [a, b] = [worte(eigene.vorname), worte(voll.vorname)];
+  const imNachnamen = voll.getrennt && (!eigene.vorname || gleicheVornamen(a, b) || gleicheVornamen(b, a));
+  const { vorname, nachname } = imNachnamen ? voll : eigene;
+  const alle = worte(`${vorname} ${nachname}`);
+  const ab = MEHRERE_PERSONEN.test(`${vorname} ${nachname}`) ? 0 : Math.max(0, alle.length - worte(nachname).length);
+  return { vor: alle.slice(0, ab), nach: alle.slice(ab), anrede: p.anrede || voll.anrede };
+}
+
+/**
+ * Nennt `kurz` sicher dieselbe Person wie `lang`? Das sind nur der bloße
+ * Nachname („Weber“ für Thomas Weber), abgekürzte Vornamen („T. Weber“, „Hans P.
+ * Sommer“), dieselben Wörter in anderer Reihenfolge („Weber Thomas“) und ein
+ * Buchstabe mehr („Thomas M. Weber“). Alles andere sind zwei Personen, die unter
+ * einer E-Mail getrennt bleiben: Peter und Hans-Peter Sommer, Eva Müller und Eva
+ * Müller-Lüth, „Herr Klein“ und „Frau Klein“.
+ */
+function istKurzform(kurz: NameInWorten, lang: NameInWorten): boolean {
+  if (anredeWiderspricht(kurz.anrede, lang.anrede)) return false;
+  const sortiert = (n: NameInWorten) => [...n.vor, ...n.nach].sort().join(' ');
+  if (sortiert(kurz) === sortiert(lang)) return true;
+  // Der Nachname steht ganz da, hinten oder vorn – was übrig bleibt, sind die Vornamen
+  const alle = [...kurz.vor, ...kurz.nach];
+  const ab = alle.length - lang.nach.length;
+  const hinten = lang.nach.every((wort, i) => alle[ab + i] === wort);
+  if (!hinten && !lang.nach.every((wort, i) => alle[i] === wort)) return false;
+  const vor = hinten ? alle.slice(0, ab) : alle.slice(lang.nach.length);
+  return vor.length === 0 ? kurz.vor.length === 0 : gleicheVornamen(vor, lang.vor);
+}
+
+/**
+ * Könnte `kurz` die Person `lang` meinen – auch, wenn dort der Nachname vorn
+ * steht („Brandt“ neben „Brandt Ole“)? Ohne Komma ist das nicht zu erkennen.
+ */
+function istMoeglich(kurz: NameInWorten, lang: NameInWorten): boolean {
+  const alle = [...lang.vor, ...lang.nach];
+  const nachnameVorn = (i: number) => ({ ...lang, vor: alle.slice(i), nach: alle.slice(0, i) });
+  return istKurzform(kurz, lang) || alle.some((_, i) => i > 0 && istKurzform(kurz, nachnameVorn(i)));
+}
+
+/** Wie viel ein Name nennt: seine Buchstaben, dann die Anrede, dann die Trennung in Vor- und Nachname. */
+const fuelle = ({ vor, nach, anrede }: NameInWorten) =>
+  [...vor, ...nach].join('').replace(/\./g, '').length * 2 + (anrede ? 1 : 0) + (vor.length > 0 ? 1 / (vor.length + 1) : 0);
+
+/** Die verschiedenen Personen unter mehreren Namen – jede mit ihrem vollsten; Kurzformen zählen nicht als weitere. */
+function verschiedene<T extends NameInWorten>(namen: readonly T[], passt = istKurzform): T[] {
+  const text = (n: T) => `${n.vor.join(' ')}|${n.nach.join(' ')}`;
+  const personen: T[] = [];
+  // Unter gleich vollen entscheidet der Name, nicht die Reihenfolge der Zeilen
+  for (const n of [...namen].sort((a, b) => fuelle(b) - fuelle(a) || text(a).localeCompare(text(b)))) {
+    if (!personen.some((p) => passt(n, p))) personen.push(n);
+  }
+  return personen;
+}
+
+/**
+ * Kennung je Person des Projekts (Kontakt → `personSchluessel`). Wer sich eine
+ * E-Mail teilt, bekommt je Person eine eigene; ebenso bei `getrennt` – die Namen
+ * der Liste werden getrennt (keine Spalte „Vorname“) – „Herr Klein“ und „Frau
+ * Klein“ ohne E-Mail.
  */
 function personenKennungen(kontakte: readonly Contact[], getrennt: boolean): Map<ID, string> {
   const kennungen = new Map<ID, string>();
   const vergeben = new Set<string>();
   for (const c of kontakte) {
     const kennung = personSchluessel(c);
-    kennungen.set(c.id, getrennt && vergeben.has(kennung) ? `${kennung}|${c.id}` : kennung);
+    kennungen.set(c.id, (getrennt || c.email.trim()) && vergeben.has(kennung) ? `${kennung}|${c.id}` : kennung);
     vergeben.add(kennung);
   }
   return kennungen;
 }
 
+/** Was eine Zeile zur Person nennt – daran wird sie erkannt. */
+type NameMitEmail = PersonenName & Pick<Person, 'email'>;
+
 /**
  * Ordnet die Zeilen einer Datei Personen zu – vorhandenen des Projekts und
- * anderen Zeilen der Datei. Wer eine E-Mail nennt, ist die Person mit dieser E-Mail.
+ * anderen Zeilen der Datei. Wer eine E-Mail nennt, ist die Person mit dieser
+ * E-Mail – auch unter einem anderen Namen, solange nur einer genannt ist.
  * Fehlt die E-Mail auf einer Seite – in der Zeile (Datei ohne Spalte „Email“,
  * leere Zelle) oder bei der bekannten Person –, entscheidet der Name, wenn er
  * genau eine Person trifft: Eine leere E-Mail-Zelle heißt „keine Angabe“,
@@ -212,7 +322,14 @@ function personenKennungen(kontakte: readonly Contact[], getrennt: boolean): Map
  * mehrere Personen, ist die Zeile nicht zuzuordnen (`mehrdeutig`) und ergibt
  * eine neue Person.
  *
- * Der Aufrufer macht zuerst alle Zeilen mit E-Mail bekannt und ordnet dann
+ * Eine E-Mail mehrerer Personen (`geteilt`): Stehen unter ihr in `zeilen` – den
+ * Zeilen der Datei – oder schon im Projekt verschiedene Namen (`verschiedene`),
+ * entscheidet dort der Name. Eine Kurzform meint die Person, die sie abkürzt;
+ * im Zweifel oder unter anderem Namen ist es eine weitere Person. Sonst bliebe
+ * von allen nur die letzte übrig – mit allen Funktionen. Auch wen die Datei
+ * ohne E-Mail nennt und das Projekt unter dieser führt, zählt dort mit.
+ *
+ * Zuerst werden alle Zeilen mit E-Mail bekannt gemacht, dann ordnet der Aufrufer
  * Zeile für Zeile zu: Eine Zeile ohne E-Mail muss auch die Personen gleichen
  * Namens kennen, die weiter unten in der Datei stehen. Sonst hinge das Ergebnis
  * von der Reihenfolge der Zeilen ab, und ein zweiter Import derselben Datei –
@@ -223,18 +340,35 @@ function personenKennungen(kontakte: readonly Contact[], getrennt: boolean): Map
  * die vorhandene Sabine Klein), verschiedene Anreden bleiben zwei Personen, und
  * von mehreren gilt zuerst, wer genauso heißt.
  */
-function personenZuordnen(kontakte: readonly Contact[], kennungen: ReadonlyMap<ID, string>, getrennt: boolean) {
+function personenZuordnen(
+  kontakte: readonly Contact[],
+  kennungen: ReadonlyMap<ID, string>,
+  getrennt: boolean,
+  zeilen: readonly NameMitEmail[],
+) {
   const schluessel = getrennt ? (p: PersonenName) => namenSchluessel(p.vorname, p.nachname) : nameVon;
   const genau = (p: PersonenName) => `${p.anrede.trim().toLowerCase()} ${nameVon(p)}`;
+  const adresse = (p: Pick<Person, 'email'>) => p.email.trim().toLowerCase();
+  // Jeder Name wird nur einmal zerlegt
+  const zerlegt = new Map<string, NameInWorten>();
+  const worteVon = ({ anrede, vorname, nachname }: PersonenName): NameInWorten => {
+    const name = [anrede, vorname, nachname].join('|');
+    const worte = zerlegt.get(name) ?? inWorten({ anrede, vorname, nachname });
+    zerlegt.set(name, worte);
+    return worte;
+  };
   const bekannte = kontakte.map((c) => ({
     kennung: kennungen.get(c.id) ?? personSchluessel(c),
-    email: c.email.trim().toLowerCase(),
+    imProjekt: true,
+    email: adresse(c),
     name: schluessel(c),
-    anrede: c.anrede,
     genau: genau(c),
+    ...worteVon(c),
   }));
-  return (p: PersonenName & Pick<Person, 'email'>): { kennung: string; mehrdeutig: boolean } => {
-    const email = p.email.trim().toLowerCase();
+  type Bekannte = (typeof bekannte)[number];
+  /** Wen der Name allein meint; trifft er mehrere, ist er `mehrdeutig`. */
+  const nachName = (p: NameMitEmail): { treffer: Bekannte | undefined; mehrdeutig: boolean } => {
+    const email = adresse(p);
     const mitName = bekannte.filter(
       (b) => b.name === schluessel(p) && !(getrennt && anredeWiderspricht(b.anrede, p.anrede)),
     );
@@ -243,28 +377,90 @@ function personenZuordnen(kontakte: readonly Contact[], kennungen: ReadonlyMap<I
     const gleichnamige = getrennt ? moegliche.filter((b) => b.genau === genau(p)) : moegliche;
     if (gleichnamige.length > 0) moegliche = gleichnamige;
     const ohneEmail = moegliche.filter((b) => !b.email);
-    let treffer = email
-      ? bekannte.find((b) => b.email === email)
-      : gleichnamige.length > 0 || ohneEmail.length === 1
-        ? ohneEmail[0]
-        : undefined;
-    let mehrdeutig = false;
-    if (!treffer) {
-      const verschiedene = new Set(moegliche.map((b) => b.kennung));
-      if (verschiedene.size === 1) treffer = moegliche[0];
-      else mehrdeutig = verschiedene.size > 1;
+    if (!email && ohneEmail.length > 0 && (gleichnamige.length > 0 || ohneEmail.length === 1)) {
+      return { treffer: ohneEmail[0], mehrdeutig: false };
     }
+    const kennungenDavon = new Set(moegliche.map((b) => b.kennung)).size;
+    return { treffer: kennungenDavon === 1 ? moegliche[0] : undefined, mehrdeutig: kennungenDavon > 1 };
+  };
+
+  const mitEmail = zeilen.filter(adresse);
+  const jeEmail = new Map<string, (NameMitEmail & NameInWorten)[]>();
+  for (const z of zeilen) {
+    const email = adresse(z) || nachName(z).treffer?.email;
+    if (email) jeEmail.set(email, [...(jeEmail.get(email) ?? []), { ...z, ...worteVon(z) }]);
+  }
+  // E-Mails mehrerer Personen → wen die Datei darunter nennt, jede Person einmal
+  const geteilt = new Map<string, (NameMitEmail & NameInWorten)[]>();
+  for (const [email, namen] of jeEmail) {
+    const genannte = verschiedene(namen);
+    const imProjekt = verschiedene(bekannte.filter((b) => b.email === email));
+    const anrede = namen.find((n) => n.anrede)?.anrede ?? '';
+    const zweiAnreden = namen.some((n) => anredeWiderspricht(n.anrede, anrede));
+    if (genannte.length > 1 || imProjekt.length > 1 || zweiAnreden) geteilt.set(email, genannte);
+  }
+  /**
+   * Wer unter einer geteilten E-Mail gemeint ist: wer genauso heißt, sonst die eine Person mit denselben Wörtern, sonst
+   * die eine, die der Name kürzer oder – im Projekt – voller nennt. Bleibt es offen, niemand: „Weber“ neben Thomas und
+   * Tanja Weber oder neben „Thomas Weber“ und „Weber Thomas“, der Kontakt „Weber“, wenn die Datei beide Weber nennt.
+   */
+  const unterGeteilter = (p: NameMitEmail, genannte: readonly NameInWorten[]) => {
+    const name = worteVon(p);
+    const hier = bekannte.filter((b) => b.email === adresse(p));
+    const zeilenHier = jeEmail.get(adresse(p)) ?? [];
+    // Mit Spalte „Vorname“ steht fest, was der Nachname ist
+    const moeglich = getrennt ? istMoeglich : istKurzform;
+    const gleiche = (a: NameInWorten, b: NameInWorten) => istKurzform(a, b) && istKurzform(b, a);
+    const eindeutig = (b: NameInWorten) => genannte.filter((g) => moeglich(b, g) || istKurzform(g, b)).length < 2;
+    const offen = () =>
+      verschiedene(hier.filter((b) => moeglich(name, b))).length > 1 ||
+      zeilenHier.some((z) => moeglich(name, z) && !istKurzform(name, z));
+    // „Herr Lang“ und „Frau Lang“ sind zwei – keiner von beiden ist dann sicher Otto Lang ohne Anrede, „Herr Otto Lang“ schon
+    const ohneAnrede = { ...name, anrede: '' };
+    const strittig = (b: Bekannte) =>
+      zeilenHier.some((z) => anredeWiderspricht(z.anrede, name.anrede) && istKurzform(z, b) && istKurzform(ohneAnrede, z));
+    const regeln: ((b: Bekannte) => boolean)[] = [
+      (b) => b.genau === genau(p),
+      (b) => gleiche(name, b) && genannte.filter((g) => gleiche(g, b)).length < 2 && !strittig(b),
+      (b) => istKurzform(name, b) && !offen() && !strittig(b),
+      (b) => b.imProjekt && istKurzform(b, name) && eindeutig(b),
+    ];
+    for (const regel of regeln) {
+      const passende = verschiedene(hier.filter(regel), moeglich);
+      if (passende.length > 0) return passende.length === 1 ? passende[0] : undefined;
+    }
+    return undefined;
+  };
+
+  const zuordnen = (p: NameMitEmail): { kennung: string; mehrdeutig: boolean; geteilt: boolean } => {
+    const email = adresse(p);
+    const genannte = geteilt.get(email);
+    let treffer = genannte ? unterGeteilter(p, genannte) : email ? bekannte.find((b) => b.email === email) : undefined;
+    let mehrdeutig = false;
+    if (!treffer) ({ treffer, mehrdeutig } = nachName(p));
     if (!treffer) {
       let kennung = personSchluessel(p);
-      while (getrennt && bekannte.some((b) => b.kennung === kennung)) kennung += '|';
-      treffer = { kennung, email, name: schluessel(p), anrede: p.anrede, genau: genau(p) };
+      while ((getrennt || email) && bekannte.some((b) => b.kennung === kennung)) kennung += '|';
+      treffer = { kennung, imProjekt: false, email, name: schluessel(p), genau: genau(p), ...worteVon(p) };
       bekannte.push(treffer);
     } else if (email && !treffer.email) {
       // Die Zeile liefert die fehlende E-Mail nach – spätere Zeilen finden die Person auch darüber
       treffer.email = email;
     }
-    return { kennung: treffer.kennung, mehrdeutig };
+    if (genannte) {
+      // Aus „Weber“ wird „Thomas Weber“ – „T. Weber“ in einer weiteren Zeile ist dann derselbe
+      const name = worteVon(p);
+      if (istKurzform(treffer, name) && fuelle(name) > fuelle(treffer)) {
+        Object.assign(treffer, { ...name, anrede: name.anrede || treffer.anrede });
+      }
+    }
+    return { kennung: treffer.kennung, mehrdeutig, geteilt: geteilt.has(treffer.email) };
   };
+
+  // Unter einer geteilten E-Mail zuerst die vollen Namen – eine Kurzform weiter oben in der Datei muss sie schon kennen
+  for (const genannte of geteilt.values()) genannte.forEach(zuordnen);
+  mitEmail.forEach(zuordnen);
+  return zuordnen;
 }
 
 /** Wahl in der Vorschau: die Person ohne Funktion hinterlegen. */
@@ -466,21 +662,24 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       const neueFunktionen = new Set<string>();
       // Funktionen, deren Seite die Datei schon nennt – maßgeblich ist die erste Angabe
       const seiteGenannt = new Set<string>();
-      const zuordnen = personenZuordnen(kontakte, kennungen, Boolean(namen));
-      // Erst alle Zeilen mit E-Mail bekannt machen (siehe personenZuordnen)
-      for (const zeile of zeilen) {
-        const p = { email: wert(zeile, 'email'), ...nameDerZeile(zeile) };
-        if (p.nachname && p.email) zuordnen(p);
-      }
+      const mitNamen = zeilen.filter((zeile) => wert(zeile, 'nachname'));
+      const zuordnen = personenZuordnen(
+        kontakte,
+        kennungen,
+        Boolean(namen),
+        mitNamen.map((zeile) => ({ email: wert(zeile, 'email'), ...nameDerZeile(zeile) })),
+      );
       // Wie die Personen heißen, die das Projekt oder eine frühere Zeile der Datei nennt
       const bekannteNamen = new Map<string, PersonenName>();
+      // Ihre Firma laut einer früheren Zeile der Datei
+      const bekannteFirmen = new Map<string, string>();
       // Personen, für die eine frühere Zeile der Datei schon eine vollständige Anschrift nennt
       const anschriftGenannt = new Set<string>();
 
       // Zeilen ohne Namen entfallen – vor der Buchführung über neue Gewerke, Funktionen und Seiten: Nennt eine
       // solche Zeile ein Gewerk oder eine Funktion zuerst, gälte die Zeile mit Namen sonst nicht mehr als erste
       // Nennung, und das Gewerk würde nicht angelegt.
-      const ergebnis: Zeile[] = zeilen.filter((zeile) => wert(zeile, 'nachname')).map((zeile, index) => {
+      const ergebnis: Zeile[] = mitNamen.map((zeile, index) => {
         // Das Gewerk in der Schreibweise der Gewerkeliste bzw. seiner ersten Nennung in der Datei: Gewerke
         // gelten ohne Groß-/Kleinschreibung als dieselben, Funktionen werden aber über das genaue Gewerk
         // gefunden – „kib“ legte sonst neben „Fachplaner KIB“ eine zweite Funktion „Fachplaner kib“ an.
@@ -622,6 +821,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
         if (zuordnung.mehrdeutig) {
           hinweise.push('Name mehrfach im Projekt oder in der Datei – ohne E-Mail nicht zuzuordnen, die Person wird neu angelegt');
         }
+        if (zuordnung.geteilt) hinweise.push('E-Mail bei mehreren Personen – sie werden getrennt geführt');
         const kontakt = findeKontakt(zuordnung.kennung);
         // Eine bekannte Person behält ihren Namen, solange die Zeile denselben nennt (nameAbgleichen). Mit Spalte
         // „Vorname“ gilt, was die Zeile ausfüllt (wie beim Übernehmen) – hier entsteht nur der Hinweis dazu.
@@ -645,6 +845,15 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           bekannteNamen.set(zuordnung.kennung, neu);
         } else {
           bekannteNamen.set(zuordnung.kennung, name);
+        }
+        // Die Firma der Zeile ersetzt die bisherige – ohne E-Mail womöglich die eines anderen gleichen Namens
+        const firmaBisher = (bekannteFirmen.get(zuordnung.kennung) ?? kontakt?.firma ?? '').trim();
+        const knapp = (firma: string) => firma.replace(/\s+/g, ' ');
+        if (person.firma) {
+          if (firmaBisher && !gleich(knapp(firmaBisher), knapp(person.firma))) {
+            hinweise.push(`Firma ändert sich: „${firmaBisher}“ → „${person.firma}“`);
+          }
+          bekannteFirmen.set(zuordnung.kennung, person.firma);
         }
 
         // Teilangabe zur Anschrift: Sie füllt nur eine leere Anschrift (siehe Zeile.anschriftVoll)
@@ -873,10 +1082,11 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   };
 
   const mitHinweis = vorschau.filter((v) => v.hinweis).length;
-  // Beispiel für die Trennung der Namen – möglichst eine Zeile, deren Person danach so heißt
+  // Beispiel für die Trennung der Namen: eine Zeile, deren Person danach so heißt – sonst keines
   const getrennteNamen = vorschau.filter((v) => v.getrennt?.teile.vorname);
-  const beispielName = (
-    getrennteNamen.find((v) => v.getrennt && nameVon(v.getrennt.teile) === nameVon(v.person)) ?? getrennteNamen[0]
+  const beispielName = getrennteNamen.find(
+    ({ getrennt, person }) =>
+      getrennt && gleich(getrennt.teile.vorname, person.vorname) && gleich(getrennt.teile.nachname, person.nachname),
   )?.getrennt;
   const ohneWorkflowZeilen = vorschau.filter((v) => v.ohneWorkflow).length;
   const neuesGewerkZeilen = vorschau.filter((v) => v.neuesGewerk).length;
@@ -1042,11 +1252,16 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
                   : ''}
               </Callout>
             ) : null}
-            {beispielName ? (
+            {getrennteNamen.length > 0 ? (
               <Callout icon="i">
-                Die Spalte „{roh?.namen}“ enthält Vor- und Nachnamen – KaPlan trennt sie, zum Beispiel „{beispielName.text}“ in{' '}
-                {[beispielName.teile.anrede, beispielName.teile.vorname, beispielName.teile.nachname].filter(Boolean).join(' | ')}.
-                In der Vorschau steht der Nachname fett; was sich nicht sicher trennen lässt, bleibt ganz im Nachnamen.
+                Die Spalte „{roh?.namen}“ enthält Vor- und Nachnamen – KaPlan trennt sie
+                {beispielName ? (
+                  <>
+                    , zum Beispiel „{beispielName.text}“ in{' '}
+                    {[beispielName.teile.anrede, beispielName.teile.vorname, beispielName.teile.nachname].filter(Boolean).join(' | ')}
+                  </>
+                ) : null}
+                . In der Vorschau steht der Nachname fett; was sich nicht sicher trennen lässt, bleibt ganz im Nachnamen.
               </Callout>
             ) : null}
             {/* overflow in beide Richtungen: Nur „overflowY“ machte aus dem „clip“ der Karte quer ein „hidden“ –
