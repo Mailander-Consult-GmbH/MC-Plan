@@ -345,7 +345,12 @@ function zuElement(selektor: string, fokus?: string, markieren = false, versuche
       if (versuche > 0) zuElement(selektor, fokus, markieren, versuche - 1);
       return;
     }
+    // Klappt darüber ein Kapitel zu, gleitet das Ziel gerade erst an seinen Platz (`listenEintrag`, `translateY`).
+    // Gerollt wird dorthin, wo es ankommt – mit der Verschiebung läge es danach außerhalb des Bilds.
+    const gleitet = el.style.transform;
+    el.style.transform = 'none';
     el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    el.style.transform = gleitet;
     const ziel = fokus ? el.querySelector<HTMLElement>(fokus) : el;
     ziel?.focus({ preventScroll: true });
     if (markieren && ziel instanceof HTMLInputElement) ziel.select();
