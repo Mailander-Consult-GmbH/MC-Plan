@@ -602,13 +602,17 @@ Reihenfolge die Zeilen stehen; trifft er mehrere, entsteht eine neue Person, und
 sagt es. Teilen sich **mehrere Personen eine E-Mail** („planung@…“) – die Datei nennt unter ihr
 verschiedene Namen, oder das Projekt führt sie schon bei mehreren –, entscheidet auch dort der Name:
 Jede bleibt eine eigene Person mit ihren Funktionen, und der Hinweis jeder dieser Zeilen sagt es
-(„E-Mail bei mehreren Personen – sie werden getrennt geführt“). „T. Weber“ und „Weber“ meinen
-dabei weiter Thomas Weber, solange nicht noch eine andere Person so abzukürzen wäre – etwa Tanja
-Weber; dann entsteht eine weitere Person. Nennt die Datei unter der E-Mail nur einen Namen und
-führt das Projekt sie bei einer Person, ist es diese, auch wenn sie anders heißt (nach einer
-Heirat etwa). Ändert der Import die **Firma** einer vorhandenen Person, nennt der Hinweis beide:
-„Firma ändert sich: „Ingenieurbüro Berger“ → „Alpha Ingenieure GmbH““ – ohne E-Mail könnte ein
-Namensvetter einer anderen Firma gemeint sein. Zeilen ohne Namen entfallen.
+(„E-Mail bei mehreren Personen – sie werden getrennt geführt“). Als Kurzform derselben Person gilt
+dabei nur, was sicher ist – für Thomas Weber „Weber“, „T. Weber“, „Weber Thomas“ und „Thomas M.
+Weber“ –, und auch das nur, solange nicht noch eine andere Person gemeint sein könnte, etwa Tanja
+Weber. Im Zweifel entsteht eine weitere Person: Peter und Hans-Peter Sommer sind zwei, und eine
+Zelle für mehrere („Brandt / Falk“) steht neben Brandt und Falk für sich. Wen die Datei ohne E-Mail
+nennt, das Projekt aber unter der gemeinsamen führt, zählt mit und bleibt ebenso eine eigene Person.
+Nennt die Datei unter der E-Mail nur einen Namen und führt das Projekt sie bei einer Person, ist es
+diese, auch wenn sie anders heißt (nach einer Heirat etwa). Ändert der Import die **Firma** einer
+vorhandenen Person, nennt der Hinweis beide: „Firma ändert sich: „Ingenieurbüro Berger“ → „Alpha
+Ingenieure GmbH““ – ohne E-Mail könnte ein Namensvetter einer anderen Firma gemeint sein; andere
+Groß-/Kleinschreibung oder Leerzeichen sind keine Änderung. Zeilen ohne Namen entfallen.
 
 Hat die Liste **keine Spalte *Vorname***, steht in *Name* meist der volle Name: Der Import trennt
 ihn in Anrede, Vor- und Nachname (`domain/personenName.ts`) – „Berger, Thomas“, „Dr. Sabine Klein“,
