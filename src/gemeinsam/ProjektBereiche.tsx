@@ -18,6 +18,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../shared/icons';
+import { nachSuche } from '../shared/suche';
 import { useToast } from '../shared/toast';
 import { Badge, Callout, Card, CardHeader, EmptyState } from '../shared/ui';
 import { bereichArchivieren, inBereichUebernehmen } from './abgleich';
@@ -227,10 +228,10 @@ export function ArchivAbschnitt({ anzahl, children }: { anzahl: number; children
 
 /** Projekte, die andere Bereiche führen, dieser nicht (ohne überall archivierte) – auf die Suche gefiltert. */
 function fremdeTreffer(register: Register, bereich: ProjektBereich, suche: string): RegisterProjekt[] {
-  const begriff = suche.trim().toLowerCase();
-  return register.projekte
-    .filter((p) => !p.bereiche[bereich] && !Object.values(p.bereiche).every((m) => m?.archiviert))
-    .filter((p) => !begriff || [p.nummer, p.name, p.beschreibung].join(' ').toLowerCase().includes(begriff));
+  const fremde = register.projekte.filter(
+    (p) => !p.bereiche[bereich] && !Object.values(p.bereiche).every((m) => m?.archiviert),
+  );
+  return nachSuche(fremde, suche, (p) => [p.nummer, p.name, p.gNummer, p.beschreibung]);
 }
 
 /**

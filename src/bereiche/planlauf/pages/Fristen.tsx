@@ -55,6 +55,7 @@ import {
   type FristEintrag,
 } from '../domain/engine';
 import { formatDate } from '../../../shared/dates';
+import { nachSuche } from '../../../shared/suche';
 import { kurzeListe, ohneStern } from '../domain/markierung';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { SEITE_LABEL, type Contact, type PlanDocument, type PlanRun, type Project, type RunStep, type Seite } from '../domain/types';
@@ -255,9 +256,23 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
   }
 
   const jetzt = Date.now();
-  const q = suche.trim().toLowerCase();
+  const mitSuche = Boolean(suche.trim());
+  // Gesucht wird in allem, was die Zeile zeigt – auch Projekt- und Plannummer und der Vorname
+  const gesucht = nachSuche(zeilen, suche, (z) => [
+    z.step.name,
+    z.run.name,
+    z.doc?.nummer,
+    z.doc?.titel,
+    z.project.nummer,
+    z.project.name,
+    z.step.roleName,
+    z.gewerk,
+    z.kontakt?.vorname,
+    z.kontakt?.nachname,
+    z.kontakt?.firma,
+  ]);
   // Alle Filter außer dem Status – die Zahlen am Statusfilter zählen, was sie übrig lassen
-  const vorStatus = zeilen.filter((z) => {
+  const vorStatus = gesucht.filter((z) => {
     if (projektFilter && z.project.id !== projektFilter) return false;
     if (funktionFilter && z.step.roleName !== funktionFilter) return false;
     if (gewerkFilter && z.gewerk !== gewerkFilter) return false;
@@ -265,25 +280,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
     if (personFilter === 'ohne' && z.kontakt) return false;
     if (personFilter.startsWith('p:') && z.person !== personFilter.slice(2)) return false;
     if (personFilter.startsWith('f:') && z.firma !== personFilter.slice(2)) return false;
-    if (!erinnertPasst(z.step, erinnertFilter, jetzt)) return false;
-    if (!q) return true;
-    // Gesucht wird in allem, was die Zeile zeigt – auch Projekt- und Plannummer und der Vorname
-    return [
-      z.step.name,
-      z.run.name,
-      z.doc?.nummer ?? '',
-      z.doc?.titel ?? '',
-      z.project.nummer,
-      z.project.name,
-      z.step.roleName,
-      z.gewerk,
-      z.kontakt?.vorname ?? '',
-      z.kontakt?.nachname ?? '',
-      z.kontakt?.firma ?? '',
-    ]
-      .join(' ')
-      .toLowerCase()
-      .includes(q);
+    return erinnertPasst(z.step, erinnertFilter, jetzt);
   });
   const eintraege = vorStatus.filter((z) => filter === 'alle' || z.ampel === filter);
   const zaehler = (a: Ampel) => vorStatus.filter((z) => z.ampel === a).length;
@@ -407,11 +404,11 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
     const satz = filterAktiv
       ? 'Für diese Filter gibt es in den markierten Projekten keinen Treffer.'
       : 'Für diese Suche gibt es in den markierten Projekten keinen Treffer.';
-    const gesucht = q ? nichtMarkiert.map(projektTitel).filter((t) => t.toLowerCase().includes(q)) : [];
-    if (gesucht.length === 0) return satz;
-    return gesucht.length === 1
-      ? `${satz} ${gesucht[0]} ist nicht markiert und steht deshalb nicht in dieser Liste.`
-      : `${satz} ${kurzeListe(gesucht)} sind nicht markiert und stehen deshalb nicht in dieser Liste.`;
+    const fehlend = mitSuche ? nachSuche(nichtMarkiert.map(projektTitel), suche, (t) => [t]) : [];
+    if (fehlend.length === 0) return satz;
+    return fehlend.length === 1
+      ? `${satz} ${fehlend[0]} ist nicht markiert und steht deshalb nicht in dieser Liste.`
+      : `${satz} ${kurzeListe(fehlend)} sind nicht markiert und stehen deshalb nicht in dieser Liste.`;
   })();
 
   return (
@@ -445,7 +442,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
         <CardHeader
           titel="Anstehende Prozessschritte"
           sub={
-            filterAktiv || q || filter !== 'alle'
+            filterAktiv || mitSuche || filter !== 'alle'
               ? `${eintraege.length} von ${zeilen.length} Schritten · Für eine gemeinsame E-Mail mehrere Schritte ankreuzen`
               : 'Bei parallelen Zweigen mehrere je Planlauf · Für eine gemeinsame E-Mail mehrere Schritte ankreuzen'
           }
@@ -535,7 +532,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
             }
           />
         ) : eintraege.length === 0 ? (
-          filterAktiv || q ? (
+          filterAktiv || mitSuche ? (
             <EmptyState
               icon="suche"
               titel="Kein Schritt gefunden"

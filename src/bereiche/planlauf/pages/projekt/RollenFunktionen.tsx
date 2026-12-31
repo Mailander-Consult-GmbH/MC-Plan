@@ -66,6 +66,7 @@ import { mitZustaendigkeitsText, zustaendigkeitsText } from '../../domain/zustae
 import { today } from '../../../../shared/dates';
 import { fokusInListeHalten } from '../../../../shared/fokus';
 import { useStore } from '../../store/store';
+import { nachSuche } from '../../../../shared/suche';
 import { useToast } from '../../../../shared/toast';
 import {
   ALLE_ARTEN,
@@ -178,17 +179,10 @@ export function RollenFunktionen({ project }: { project: Project }) {
   const inAuswahl = gefuehrt.filter(
     (r) => (alleArten || artInfo(r.art).id === art) && gewerkPasst(r.gewerk, gewerkFilter),
   );
-  const gesucht = suche.trim().toLowerCase();
-  const sichtbar = inAuswahl
-    .filter((r) => {
-      if (!gesucht) return true;
-      const c = besetztVon(r);
-      return [funktionsName(r), r.kuerzel, c?.vorname, c?.nachname, c?.firma, c?.email]
-        .join(' ')
-        .toLowerCase()
-        .includes(gesucht);
-    })
-    .sort(funktionenVergleich(gewerke));
+  const sichtbar = nachSuche(inAuswahl, suche, (r) => {
+    const c = besetztVon(r);
+    return [funktionsName(r), r.kuerzel, c?.vorname, c?.nachname, c?.firma, c?.email];
+  }).sort(funktionenVergleich(gewerke));
   const gruppen = nachArt(sichtbar);
 
   // Personen, die (noch) keine der hier geführten Funktionen ausfüllen – etwa
@@ -248,7 +242,7 @@ export function RollenFunktionen({ project }: { project: Project }) {
           }`}
         />
         {sichtbar.length === 0 ? (
-          gesucht ? (
+          suche.trim() ? (
             // Suche ohne Treffer ist kein leerer Bestand – kein Anlegen-Knopf
             <EmptyState icon="person" titel="Keine Funktion gefunden" text="Für diese Suche gibt es keinen Treffer." />
           ) : gefuehrt.length === 0 ? (
