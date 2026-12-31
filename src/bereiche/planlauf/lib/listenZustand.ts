@@ -13,6 +13,10 @@
  * Der Zustand bleibt Zustand der Ansicht: Er steht nicht in der Adresse, nicht
  * im Bestand und nicht im localStorage, sondern in einer Modulvariablen – ein
  * Neuladen der Seite leert ihn.
+ *
+ * Der Terminrechner merkt sich seine Eingaben auf demselben Weg (`TERMINRECHNER`,
+ * `useImmerGemerkt`), ohne die Bedingung der Rückkehr: Ihn öffnet nur sein
+ * Menüpunkt, keine Kachel verspricht dort eine bestimmte Menge.
  */
 import { createContext, useContext, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import type { ID } from '../domain/types';
@@ -24,6 +28,9 @@ export const LISTE = {
   plaene: (projectId: ID) => `plaene/${projectId}`,
   planlaeufe: (projectId: ID) => `planlaeufe/${projectId}`,
 };
+
+/** Schlüssel der Eingaben des Terminrechners – keine Liste, die Rückkehr aus einem Planlauf spielt keine Rolle. */
+export const TERMINRECHNER = 'terminrechner';
 
 /** Die Liste, die eine Adresse zeigt – `null`, wenn es keine der drei ist. */
 export function listeVon(route: Route): string | null {
@@ -77,7 +84,23 @@ export function gemerkterWert<T>(liste: string, feld: string): T | undefined {
  * gibt (Person ohne Schritt, gelöschter Eintrag), prüft die Liste selbst.
  */
 export function useGemerkt<T>(liste: string, feld: string, vorgabe: T | (() => T)): [T, Dispatch<SetStateAction<T>>] {
-  const wiederhergestellt = useWiederhergestellt(liste);
+  return useFeld(liste, feld, vorgabe, useWiederhergestellt(liste));
+}
+
+/**
+ * Wie `useGemerkt`, aufgebaut aber bei jedem Einstieg mit dem gemerkten Wert –
+ * für den Terminrechner (`TERMINRECHNER`).
+ */
+export function useImmerGemerkt<T>(ansicht: string, feld: string, vorgabe: T | (() => T)): [T, Dispatch<SetStateAction<T>>] {
+  return useFeld(ansicht, feld, vorgabe, true);
+}
+
+function useFeld<T>(
+  liste: string,
+  feld: string,
+  vorgabe: T | (() => T),
+  wiederhergestellt: boolean,
+): [T, Dispatch<SetStateAction<T>>] {
   const [wert, setWert] = useState<T>(() => {
     const felder = wiederhergestellt ? gemerkt.get(liste) : undefined;
     if (felder?.has(feld)) return felder.get(feld) as T;

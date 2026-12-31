@@ -8,8 +8,12 @@
  * Tage (in Jahren, für die das Projekt keine Feiertage eingetragen hat, ohne
  * die Baden-Württembergs), ohne Projekt ohne die gesetzlichen Feiertage
  * Baden-Württembergs (`terminrechnerFeiertage`).
+ *
+ * Die Eingaben bleiben für die Dauer der Sitzung gemerkt (`useImmerGemerkt`,
+ * lib/listenZustand.ts) – wer die Seite verlässt und zurückkommt, findet sie
+ * wieder; „Eingaben zurücksetzen“ beginnt neu.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { istArbeitstag, today } from '../../../shared/dates';
 import { druckeHtml } from '../../../shared/print';
 import { Icon } from '../../../shared/icons';
@@ -25,7 +29,9 @@ import {
   hauptLabel,
   kalenderSpanne,
   mitWochentag,
+  nacharbeitAmZielText,
   planerstellungKnappText,
+  schrittBezeichnung,
   terminBerechnen,
   terminDruckHtml,
   terminrechnerFeiertage,
@@ -38,6 +44,7 @@ import {
 import { jahrVon } from '../domain/feiertage';
 import type { ID, ProcessTemplate, ProcessTemplateStep } from '../domain/types';
 import { tageText, tageTextDativ } from '../domain/zaehlweise';
+import { TERMINRECHNER, useImmerGemerkt } from '../lib/listenZustand';
 import { useStore } from '../store/store';
 import '../components/terminrechner.css';
 
@@ -46,12 +53,15 @@ const KEINE_SCHRITTE: ProcessTemplateStep[] = [];
 
 export function Terminrechner() {
   const { data } = useStore();
-  const [projektId, setProjektId] = useState('');
-  const [templateId, setTemplateId] = useState('');
-  const [richtung, setRichtung] = useState<Richtung>('rueckwaerts');
-  const [datum, setDatum] = useState('');
-  const [szenario, setSzenario] = useState<Record<ID, number>>({});
-  const [zielStepId, setZielStepId] = useState('');
+  // Was es bei der Rückkehr nicht mehr gibt (Projekt, Workflow, Schritt, Antwort), fällt unten auf die Vorgabe zurück
+  const [projektId, setProjektId] = useImmerGemerkt(TERMINRECHNER, 'projekt', '');
+  const [templateId, setTemplateId] = useImmerGemerkt(TERMINRECHNER, 'workflow', '');
+  const [richtung, setRichtung] = useImmerGemerkt<Richtung>(TERMINRECHNER, 'richtung', 'rueckwaerts');
+  const [datum, setDatum] = useImmerGemerkt(TERMINRECHNER, 'datum', '');
+  /** Szenario: Entscheidung → gewählte Antwort (Kennungen; ein geänderter Workflow verschiebt die Reihenfolge). */
+  const [antworten, setAntworten] = useImmerGemerkt<Record<ID, ID>>(TERMINRECHNER, 'szenario', {});
+  const [zielStepId, setZielStepId] = useImmerGemerkt(TERMINRECHNER, 'zielschritt', '');
+  const eingabenKarte = useRef<HTMLDivElement>(null);
 
   const projekt = data.projects.find((p) => p.id === projektId);
   const heute = today();
@@ -67,6 +77,14 @@ export function Terminrechner() {
   const template: ProcessTemplate | undefined = workflows.find((t) => t.id === templateId) ?? workflows[0];
   const steps = template?.steps ?? KEINE_SCHRITTE;
   const ziel = steps.find((s) => s.id === zielStepId) ?? null;
+  const szenario = useMemo(() => {
+    const wahl: Record<ID, number> = {};
+    for (const s of steps) {
+      const index = s.antworten.findIndex((a) => a.id === antworten[s.id]);
+      if (index >= 0) wahl[s.id] = index;
+    }
+    return wahl;
+  }, [steps, antworten]);
 
   const eingabe: TerminrechnerEingabe = useMemo(
     () => ({ steps, richtung, datum, feiertage, szenario, zielStepId: ziel?.id ?? null, heute }),
@@ -83,8 +101,24 @@ export function Terminrechner() {
 
   const workflowWaehlen = (id: string) => {
     setTemplateId(id);
-    setSzenario({});
+    setAntworten({});
     setZielStepId('');
+  };
+
+  const veraendert =
+    projekt !== undefined ||
+    template !== workflows[0] ||
+    richtung !== 'rueckwaerts' ||
+    datum !== '' ||
+    ziel !== null ||
+    abweichend.length > 0;
+  const eingabenZuruecksetzen = () => {
+    setProjektId('');
+    workflowWaehlen('');
+    setRichtung('rueckwaerts');
+    setDatum('');
+    // Der Knopf verschwindet mit dem Klick – weiter geht es am ersten Feld
+    eingabenKarte.current?.querySelector('select')?.focus();
   };
 
   const zielName = ziel ? schrittBezeichnung(ziel, steps) : null;
@@ -130,8 +164,17 @@ export function Terminrechner() {
       <div className="tr-oben">
         <div className="stack">
           <Card>
-            <CardHeader titel="Eingaben" />
-            <div className="card-pad stack">
+            <CardHeader
+              titel="Eingaben"
+              actions={
+                veraendert ? (
+                  <button type="button" className="btn btn-sm btn-outline" onClick={eingabenZuruecksetzen}>
+                    Eingaben zurücksetzen
+                  </button>
+                ) : null
+              }
+            />
+            <div className="card-pad stack" ref={eingabenKarte}>
               <div className="form-grid">
                 <Field
                   label="Projekt"
@@ -208,7 +251,7 @@ export function Terminrechner() {
                 sub="Antwort je Entscheidung im ersten Durchlauf; Vorgabe ist der Standardverlauf."
                 actions={
                   abweichend.length > 0 ? (
-                    <button type="button" className="btn btn-sm btn-outline" onClick={() => setSzenario({})}>
+                    <button type="button" className="btn btn-sm btn-outline" onClick={() => setAntworten({})}>
                       Standardverlauf
                     </button>
                   ) : null
@@ -228,7 +271,7 @@ export function Terminrechner() {
                       </div>
                       <Select
                         value={String(szenario[s.id] ?? 0)}
-                        onChange={(v) => setSzenario((alt) => ({ ...alt, [s.id]: Number(v) }))}
+                        onChange={(v) => setAntworten((alt) => ({ ...alt, [s.id]: s.antworten[Number(v)].id }))}
                         options={s.antworten.map((a, i) => ({
                           value: String(i),
                           label: i === 0 ? `${a.text} (Standardverlauf)` : a.text,
@@ -260,6 +303,7 @@ export function Terminrechner() {
               template={template}
               datum={datum}
               zielName={zielName}
+              onZiel={setZielStepId}
             />
           </div>
         </Card>
@@ -282,23 +326,21 @@ export function Terminrechner() {
   );
 }
 
-/** Name eines Schritts; bei gleichnamigen Schritten mit der Funktion ergänzt. */
-function schrittBezeichnung(s: ProcessTemplateStep, steps: ProcessTemplateStep[]): string {
-  const doppelt = steps.some((x) => x.id !== s.id && x.name === s.name);
-  return doppelt ? `${s.name} – ${s.roleName}` : s.name;
-}
-
 function ErgebnisInhalt({
   ergebnis,
   template,
   datum,
   zielName,
+  onZiel,
 }: {
   ergebnis: TerminrechnerErgebnis;
   template: ProcessTemplate | undefined;
   datum: string;
   zielName: string | null;
+  /** Stellt den Zielschritt um – auf den Schritt, mit dem die Nacharbeit abgeschlossen ist. */
+  onZiel: (stepId: ID) => void;
 }) {
+  const hauptFlaeche = useRef<HTMLDivElement>(null);
   if (!template) {
     return <EmptyState icon="kette" titel="Kein Workflow vorhanden" text="Legen Sie unter „Workflows“ einen Workflow an." />;
   }
@@ -350,6 +392,8 @@ function ErgebnisInhalt({
 
   const r = ergebnis;
   const rueck = r.richtung === 'rueckwaerts';
+  const nacharbeit = nacharbeitAmZielText(r, zielName);
+  const folge = r.nacharbeitAmZiel?.folge;
   const knapp = planerstellungKnappText(r, zielName);
   const haupt = rueck ? r.anker : r.ende;
   const zeilen: [string, string][] = [];
@@ -381,10 +425,36 @@ function ErgebnisInhalt({
 
   return (
     <div className="stack">
-      <div className="tr-haupt">
+      <div className="tr-haupt" ref={hauptFlaeche} tabIndex={-1}>
         <div className="tr-haupt-label">{hauptLabel(r, zielName)}</div>
         <div className="tr-haupt-datum">{mitWochentag(haupt)}</div>
       </div>
+      {nacharbeit ? (
+        <Callout ton="warn" icon="!" role="status">
+          {nacharbeit.satz}
+          {nacharbeit.datum ? (
+            <>
+              {' '}
+              <strong className="whitespace-nowrap">{nacharbeit.datum}</strong>.
+            </>
+          ) : null}
+          {folge ? (
+            <div className="mt-2">
+              <button
+                type="button"
+                className="btn btn-sm whitespace-normal text-left"
+                onClick={() => {
+                  onZiel(folge.stepId);
+                  // Hinweis und Knopf verschwinden mit dem Klick – der Fokus geht an das neue Ergebnis
+                  hauptFlaeche.current?.focus();
+                }}
+              >
+                Auf „{folge.name}“ rechnen
+              </button>
+            </div>
+          ) : null}
+        </Callout>
+      ) : null}
       {r.vergangenheit ? (
         <Callout ton="warn" icon="!">
           {ANKER_MIT_ARTIKEL[r.ankerArt]} läge vor heute – der Termin ist mit diesen Fristen nicht mehr zu halten.{' '}
