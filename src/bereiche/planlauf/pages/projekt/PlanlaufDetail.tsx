@@ -67,7 +67,7 @@ import {
   type EinfuegePosition,
 } from '../../domain/ablauf';
 import { standardAntworten } from '../../domain/workflowGraph';
-import { versandSchrittVor } from '../../domain/email';
+import { emailsVon, versandSchrittVor } from '../../domain/email';
 import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
 import { prognose } from '../../domain/simulation';
@@ -413,9 +413,7 @@ export function PlanlaufDetail({
     const kuenftig = !erledigt && !istAktiv;
     const verzugJetzt = istAktiv ? verzugBisHeute(step, rahmen) : 0;
     const abweichung = erledigt && step.sollDatum && step.istDatum ? tage(step.sollDatum, step.istDatum, rahmen) : 0;
-    const erinnerungen = (step.erinnerungen ?? []).filter(
-      (e) => e.durchlauf === null || e.durchlauf === (step.durchlauf ?? 1),
-    );
+    const emails = emailsVon(step);
     const historie = step.historie ?? [];
     const historieOffen = durchlaeufeOffen.includes(step.id);
     // Prüfbericht als PDF – freiwillig und unabhängig vom Erledigen, am anstehenden wie am
@@ -512,11 +510,11 @@ export function PlanlaufDetail({
 
         {step.bemerkung ? <p className="small tertiary">{step.bemerkung}</p> : null}
 
-        {erinnerungen.length > 0 ? (
+        {emails.length > 0 ? (
           <div className="pl-liste">
-            {erinnerungen.length > 3 ? <span>… {erinnerungen.length - 3} frühere Erinnerungen</span> : null}
-            {erinnerungen.slice(-3).map((e, i) => (
-              <span key={`${e.zeitpunkt}-${i}`}>{erinnerungText(e)}</span>
+            {emails.length > 3 ? <span>… {emails.length - 3} frühere E-Mails</span> : null}
+            {emails.slice(-3).map((e, i) => (
+              <span key={`${e.zeitpunkt}-${i}`}>{erinnerungText(e, run, step)}</span>
             ))}
           </div>
         ) : null}
@@ -526,7 +524,7 @@ export function PlanlaufDetail({
             <button type="button" className="pl-link" onClick={() => durchlaeufeKlappen(step.id)}>
               {historieOffen ? 'Frühere Durchläufe ausblenden' : `Frühere Durchläufe (${historie.length})`}
             </button>
-            {historieOffen ? <FruehereDurchlaeufe step={step} rahmen={rahmen} /> : null}
+            {historieOffen ? <FruehereDurchlaeufe run={run} step={step} rahmen={rahmen} /> : null}
           </>
         ) : null}
 
@@ -1368,7 +1366,7 @@ export function PlanlaufDetail({
 /* ------------------------------------------------------------------ */
 
 /** Frühere Durchläufe eines Schritts (Historie), neueste zuerst. */
-function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahmen }) {
+function FruehereDurchlaeufe({ run, step, rahmen }: { run: PlanRun; step: RunStep; rahmen: Zeitrahmen }) {
   return (
     <div className="pl-durchlaeufe">
       {[...(step.historie ?? [])].reverse().map((h, i) => {
@@ -1436,7 +1434,7 @@ function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahm
             {h.bemerkung ? <span className="small tertiary">{h.bemerkung}</span> : null}
             {erinnerungen.map((e, k) => (
               <span className="small muted" key={`${e.zeitpunkt}-${k}`}>
-                {erinnerungText(e)}
+                {erinnerungText(e, run, step)}
               </span>
             ))}
           </div>

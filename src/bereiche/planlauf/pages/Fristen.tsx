@@ -13,7 +13,7 @@
  * Person/Firma, Filter nach Projekt, Funktion, Person/Firma, Gewerk (in der
  * Schreibweise der Gewerkeliste, gewerkWieInListe – „lst“ eines älteren Eintrags
  * steht unter „LST“), Seite und letzter Erinnerung, dazu die Suche. Mehrfachauswahl: „Erinnern …“ öffnet
- * SammelErinnern mit den gewählten Schritten, je E-Mail-Adresse eine E-Mail –
+ * SammelErinnern mit den gewählten Schritten, je Person eine E-Mail –
  * nur, wenn alle zu einem Projekt gehören (sonst gesperrt, mit Hinweis; eine
  * E-Mail umfasst nie mehrere Projekte) und nicht alle bei der eigenen Person
  * liegen (mailRegeln.anEigenePerson; sonst ebenso gesperrt). „Schritte erledigen …“
@@ -27,7 +27,12 @@
  * nimmt es dort zurück (sollZuruecknehmen); ein Soll von Hand ist in der Spalte
  * „Soll-Termin“ gekennzeichnet. Einzeln: „Erinnern“ – nicht an die eigene Person;
  * an einem eigenen Versandschritt „Versandmail …“
- * (mailRegeln.eigenerVersandschritt). Der Haken erledigt den Schritt.
+ * (mailRegeln.eigenerVersandschritt). Ist bei der Person im Projekt noch mehr
+ * überfällig, sagt es der E-Mail-Dialog und bietet „Alle in einer E-Mail …“ an –
+ * SammelErinnern mit diesen Schritten. Der Haken erledigt den Schritt.
+ * Wer dieselbe Person ist, sagt `personSchluessel` (domain/empfaenger.ts), was als
+ * Erinnerung zählt, `erinnerungenVon` (domain/email.ts) – für den Filter „Zuletzt
+ * erinnert“ wie für die Zeile unter dem Status (EmailVermerk).
  * Ist der Rahmen für die Tabelle zu schmal, werden die Zeilen zu Karten
  * (`.pl-listenrahmen` in components/auswahl.css) – Knöpfe und Haken bleiben im Bild.
  * Gliederung, Filter und Auswahl sind Zustand der Ansicht, nicht der Adresse.
@@ -42,6 +47,7 @@ import {
   aktuelleSchritte,
   gewerkWieInListe,
   gewerkeFuerProjekt,
+  kontaktName,
   offeneFristen,
   seiteFuerSchritt,
   type Ampel,
@@ -51,10 +57,12 @@ import { formatDate } from '../../../shared/dates';
 import { kurzeListe, ohneStern } from '../domain/markierung';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { SEITE_LABEL, type Contact, type PlanDocument, type PlanRun, type Project, type RunStep, type Seite } from '../domain/types';
+import { emailArt, emailsVon, erinnerungenVon, versandmailVermerke } from '../domain/email';
+import { personSchluessel } from '../domain/empfaenger';
 import type { FristFilter, Route } from '../lib/router';
 import { LISTE, useGemerkt, useWiederhergestellt } from '../lib/listenZustand';
 import { useStore } from '../store/store';
-import { AmpelBadge, AmpelPunkt, CodierungText } from '../components/common';
+import { AmpelBadge, AmpelPunkt, CodierungText, zeitpunktTag, zeitpunktText } from '../components/common';
 import { Callout, Card, CardHeader, EmptyState, Field, Modal, Search, Segmented, Select, TextInput, beiEnter } from '../../../shared/ui';
 import { useToast } from '../../../shared/toast';
 import { EmailDialog } from '../components/EmailDialog';
@@ -72,7 +80,7 @@ import { sichtbareProjekte } from './Dashboard';
 import '../components/auswahl.css';
 
 type Gliederung = 'dringlichkeit' | 'projekt' | 'person';
-/** Letzte vorbereitete Erinnerung an einem Schritt (`letzteErinnerung`). */
+/** Letzte Erinnerung oder Mahnung zu einem Schritt (`erinnerungenVon`) – die Versandmail zählt nicht. */
 type ErinnertFilter = '' | 'nie' | 'woche' | 'zweiWochen' | 'letzteWoche';
 
 const WOCHE = 7 * 24 * 60 * 60 * 1000;
@@ -84,7 +92,7 @@ interface Zeile extends FristEintrag {
   kontakt: Contact | undefined;
   gewerk: string;
   seite: Seite | null;
-  /** Person über Projekte hinweg: E-Mail-Adresse, sonst Name und Firma; leer ohne Person. */
+  /** Person über Projekte hinweg (`personSchluessel`); leer ohne Person. */
   person: string;
   firma: string;
 }
@@ -103,13 +111,50 @@ function personName(k: Contact): string {
   return `${k.vorname} ${k.nachname}`.trim();
 }
 
+/** Person in Gliederung und Filter – ein Postfach ohne Personennamen steht unter seiner Firma, ohne sie unter der Adresse. */
+function personUndFirma(k: Contact): { name: string; firma: string } {
+  const name = kontaktName(k) || k.email.trim();
+  return { name, firma: name === k.firma.trim() ? '' : k.firma };
+}
+
 function erinnertPasst(step: RunStep, filter: ErinnertFilter, jetzt: number): boolean {
   if (!filter) return true;
-  const zuletzt = step.letzteErinnerung ? new Date(step.letzteErinnerung).getTime() : null;
+  const letzte = erinnerungenVon(step).pop();
+  const zuletzt = letzte ? new Date(letzte.zeitpunkt).getTime() : null;
   if (filter === 'nie') return zuletzt === null;
   if (filter === 'letzteWoche') return zuletzt !== null && jetzt - zuletzt <= WOCHE;
   const frist = filter === 'woche' ? WOCHE : 2 * WOCHE;
   return zuletzt === null || jetzt - zuletzt > frist;
+}
+
+/**
+ * Unter dem Status: die letzte Erinnerung bzw. Mahnung („gemahnt am 31.12.2026 (2×)“ –
+ * gezählt sind die gleicher Art), ohne eine die letzte andere E-Mail („Versandmail
+ * am …“). Die Versandmail steht auch dann da, wenn sie noch am Versandschritt davor
+ * vermerkt wurde („Versandmail …“ vor dem Erledigen, `versandmailVermerke`). Alle mit
+ * Zeitpunkt und Empfänger nennt der Tooltip.
+ */
+function EmailVermerk({ run, step }: { run: PlanRun; step: RunStep }) {
+  const emails = [...versandmailVermerke(run, step), ...emailsVon(step)].sort((a, b) =>
+    a.zeitpunkt.localeCompare(b.zeitpunkt),
+  );
+  if (emails.length === 0) return null;
+  const erinnerungen = erinnerungenVon(step);
+  const letzte = erinnerungen[erinnerungen.length - 1] ?? emails[emails.length - 1];
+  const gemahnt = letzte.anlass === 'ueberfaellig';
+  const anzahl = erinnerungen.filter((e) => (e.anlass === 'ueberfaellig') === gemahnt).length;
+  const art = erinnerungen.length === 0 ? emailArt(letzte, run, step) : gemahnt ? 'gemahnt' : 'erinnert';
+  return (
+    <div
+      className="tertiary small"
+      title={emails
+        .map((e) => `${emailArt(e, run, step)} am ${zeitpunktText(e.zeitpunkt)}${e.kontaktName || e.an ? ` an ${e.kontaktName || e.an}` : ''}`)
+        .join('\n')}
+    >
+      {art} am {zeitpunktTag(letzte.zeitpunkt)}
+      {anzahl > 1 ? ` (${anzahl}×)` : ''}
+    </div>
+  );
 }
 
 export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => void; startFilter?: FristFilter }) {
@@ -134,7 +179,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
   const [mail, setMail] = useState<{ project: Project; run: PlanRun; step: RunStep } | null>(null);
   /** Lauf, für dessen eigenen Versandschritt die Versandmail vorbereitet wird. */
   const [versand, setVersand] = useState<string | null>(null);
-  /** Schritte für „Erinnern …“ – beim Öffnen festgehalten. */
+  /** Schritte für „Erinnern …“ und „Alle in einer E-Mail …“ – beim Öffnen festgehalten. */
   const [sammel, setSammel] = useState<{ runId: string; stepId: string }[] | null>(null);
   /** Schritte für „Schritte erledigen …“ – beim Öffnen festgehalten. */
   const [erledigen, setErledigen] = useState<{ runId: string; stepId: string }[] | null>(null);
@@ -152,9 +197,6 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
       // In der Schreibweise der Gewerkeliste: Ein älterer Eintrag mit „lst“ steht unter „LST“
       const gewerk = gewerkWieInListe(gewerkListen.get(f.project.id) ?? [], doc?.gewerk ?? '');
       const rollen = data.roles.filter((r) => r.projectId === f.project.id);
-      const person = kontakt
-        ? kontakt.email.trim().toLowerCase() || `${personName(kontakt)}|${kontakt.firma}`.toLowerCase()
-        : '';
       return {
         ...f,
         schluessel: `${f.run.id}|${f.step.id}`,
@@ -162,7 +204,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
         kontakt,
         gewerk,
         seite: seiteFuerSchritt(f.step.roleName, rollen, gewerk),
-        person,
+        person: kontakt ? personSchluessel(kontakt) : '',
         firma: kontakt?.firma.trim() ?? '',
       };
     });
@@ -187,10 +229,10 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
     (firma) => new Set(zeilen.filter((z) => z.firma === firma).map((z) => z.person)).size > 1,
   );
   const personOptionen = [
-    ...personen.map(([schluessel, k]) => ({
-      value: `p:${schluessel}`,
-      label: k.firma ? `${personName(k)} (${k.firma})` : personName(k),
-    })),
+    ...personen.map(([schluessel, k]) => {
+      const { name, firma } = personUndFirma(k);
+      return { value: `p:${schluessel}`, label: firma ? `${name} (${firma})` : name };
+    }),
     ...firmen.map((firma) => ({ value: `f:${firma}`, label: `${firma} – alle Personen` })),
     ...(zeilen.some((z) => !z.kontakt) ? [{ value: 'ohne', label: 'Ohne zuständige Person' }] : []),
   ];
@@ -313,16 +355,19 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
       .sort(([, a], [, b]) =>
         `${a.firma}|${a.nachname} ${a.vorname}`.localeCompare(`${b.firma}|${b.nachname} ${b.vorname}`, 'de'),
       )
-      .map(([schluessel, k]) => ({
-        schluessel: `k:${schluessel}`,
-        kopf: (
-          <span>
-            <strong>{personName(k)}</strong>
-            {k.firma ? <span className="muted"> · {k.firma}</span> : null}
-          </span>
-        ),
-        zeilen: eintraege.filter((z) => z.person === schluessel),
-      }));
+      .map(([schluessel, k]) => {
+        const { name, firma } = personUndFirma(k);
+        return {
+          schluessel: `k:${schluessel}`,
+          kopf: (
+            <span>
+              <strong>{name}</strong>
+              {firma ? <span className="muted"> · {firma}</span> : null}
+            </span>
+          ),
+          zeilen: eintraege.filter((z) => z.person === schluessel),
+        };
+      });
     const ohne = eintraege.filter((z) => !z.kontakt);
     return ohne.length > 0
       ? [...nachPerson, { schluessel: 'k:ohne', kopf: <strong>Ohne zuständige Person</strong>, zeilen: ohne }]
@@ -399,8 +444,8 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
           titel="Anstehende Prozessschritte"
           sub={
             filterAktiv || q || filter !== 'alle'
-              ? `${eintraege.length} von ${zeilen.length} Schritten · Erinnerungen aus den E-Mail-Vorlagen`
-              : 'Bei parallelen Zweigen mehrere je Planlauf · Erinnerungen aus den E-Mail-Vorlagen'
+              ? `${eintraege.length} von ${zeilen.length} Schritten · Für eine gemeinsame E-Mail mehrere Schritte ankreuzen`
+              : 'Bei parallelen Zweigen mehrere je Planlauf · Für eine gemeinsame E-Mail mehrere Schritte ankreuzen'
           }
           actions={
             <span className="row wrap" style={{ gap: 8 }}>
@@ -482,7 +527,12 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
               title={erinnernGesperrt ? undefined : 'Je Person eine E-Mail mit ihren gewählten Schritten'}
               disabled={erinnernGesperrt !== null}
               aria-describedby={erinnernGesperrt ? 'fristen-auswahl-hinweis' : undefined}
-              onClick={() => setSammel(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })))}
+              onClick={(e) => {
+                // Unter „Noch nie erinnert“ verlassen die erinnerten Zeilen die Liste und die Leiste verschwindet –
+                // der Fokus geht dann wie bei „Schritte erledigen …“ weiter
+                fokusInListeHalten(e.currentTarget, '.pll-leiste .btn, .pll-wahl input');
+                setSammel(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })));
+              }}
             >
               <Icon name="mail" size={13} /> Erinnern …
             </button>
@@ -666,19 +716,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
                         </td>
                         <td>
                           <AmpelBadge ampel={z.ampel} />
-                          {z.step.letzteErinnerung ? (
-                            <div
-                              className="tertiary small"
-                              title={new Date(z.step.letzteErinnerung).toLocaleString('de-DE')}
-                            >
-                              E-Mail vorbereitet am{' '}
-                              {new Date(z.step.letzteErinnerung).toLocaleDateString('de-DE', {
-                                day: '2-digit',
-                                month: '2-digit',
-                                year: 'numeric',
-                              })}
-                            </div>
-                          ) : null}
+                          <EmailVermerk run={z.run} step={z.step} />
                         </td>
                         <td className="actions">
                           {/* Keine Erinnerung an sich selbst; am eigenen Versandschritt die Versandmail */}
@@ -698,7 +736,12 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
                               <button
                                 type="button"
                                 className="btn btn-sm btn-outline"
-                                onClick={() => setMail({ project: z.project, run: z.run, step: z.step })}
+                                data-erinnern=""
+                                onClick={(e) => {
+                                  // Unter „Noch nie erinnert“ verlässt die Zeile danach die Liste: Fokus an das nächste „Erinnern“
+                                  fokusInListeHalten(e.currentTarget, '[data-erinnern]');
+                                  setMail({ project: z.project, run: z.run, step: z.step });
+                                }}
                                 title="Vorgefertigte E-Mail vorbereiten"
                               >
                                 <Icon name="mail" size={13} /> Erinnern
@@ -718,7 +761,16 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
       </Card>
 
       {mail ? (
-        <EmailDialog project={mail.project} run={mail.run} step={mail.step} onClose={() => setMail(null)} />
+        <EmailDialog
+          project={mail.project}
+          run={mail.run}
+          step={mail.step}
+          onClose={() => setMail(null)}
+          onAlle={(schritte) => {
+            setMail(null);
+            setSammel(schritte);
+          }}
+        />
       ) : null}
       {versand ? <SammelErinnern art="versand" runIds={[versand]} onClose={() => setVersand(null)} /> : null}
       {sammel ? <SammelErinnern schritte={sammel} onClose={() => setSammel(null)} /> : null}

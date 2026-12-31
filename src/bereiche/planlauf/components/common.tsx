@@ -1,5 +1,6 @@
 /** Fachliche Anzeige-Bausteine, die in mehreren Ansichten gebraucht werden. */
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
+import { emailArt } from '../domain/email';
 import { AMPEL_LABEL, type Ampel } from '../domain/engine';
 import {
   DOCUMENT_KIND_LABEL,
@@ -8,11 +9,14 @@ import {
   STEP_TYPE_LABEL,
   type DocumentKind,
   type Erinnerung,
+  type PlanRun,
   type Role,
   type RunStatus,
+  type RunStep,
   type Seite,
   type StepType,
 } from '../domain/types';
+import { formatDate, toISO } from '../../../shared/dates';
 import { Badge } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 
@@ -114,13 +118,16 @@ export function zeitpunktText(iso: string | null | undefined): string {
   return d.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-/** „E-Mail vorbereitet am 12.03.2026 an Erika Muster“. */
-export function erinnerungText(e: Pick<Erinnerung, 'zeitpunkt' | 'kontaktName' | 'an'>): string {
-  const d = new Date(e.zeitpunkt);
-  // zweistellig wie überall (formatDate): „05.03.2026“, nicht „5.3.2026“
-  const datum = Number.isNaN(d.getTime()) ? e.zeitpunkt : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+/** Tag eines Zeitstempels als „TT.MM.JJJJ“ – zweistellig wie überall (formatDate). */
+export function zeitpunktTag(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : formatDate(toISO(d));
+}
+
+/** „Mahnung vorbereitet am 12.03.2026 an Erika Muster“ – was die E-Mail war, sagt `emailArt` (domain/email.ts). */
+export function erinnerungText(e: Erinnerung, run: Pick<PlanRun, 'steps'>, step: Pick<RunStep, 'id' | 'versandAnliegen'>): string {
   const an = e.kontaktName || e.an;
-  return `E-Mail vorbereitet am ${datum}${an ? ` an ${an}` : ''}`;
+  return `${emailArt(e, run, step)} vorbereitet am ${zeitpunktTag(e.zeitpunkt)}${an ? ` an ${an}` : ''}`;
 }
 
 /** Seite, der ein Verzug zugerechnet wird; ohne Seite der Hinweis „Seite fehlt“. */

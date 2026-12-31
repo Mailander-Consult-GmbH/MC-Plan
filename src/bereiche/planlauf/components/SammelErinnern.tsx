@@ -7,9 +7,10 @@
  * Eine E-Mail umfasst stets genau ein Projekt – mit dessen Absender und
  * Angaben: „Erinnern …“ in der Fristenliste geht nur für Schritte eines
  * Projekts, und auch sonst entsteht je Projekt und Person eine eigene E-Mail.
- * „Person“ ist eine E-Mail-Adresse: Zwei Kontakte des Projekts mit derselben
- * Adresse (etwa ein gemeinsames Postfach) erhalten eine E-Mail. Ohne Adresse
- * zählt der Kontakt allein.
+ * Wer dieselbe Person ist, sagt `personSchluessel` (domain/empfaenger.ts):
+ * Mehrere Personen mit einer gemeinsamen Adresse (etwa das Postfach eines
+ * Büros) bekommen je eine E-Mail mit ihrer Anrede und ihren Schritten, ein
+ * doppelt geführter Kontakt eine. Ohne Adresse zählt der Kontakt allein.
  *
  * Je Person eine Zeile mit der Schaltfläche „In Outlook öffnen“, denn ein Browser öffnet je Klick nur eine E-Mail. Vermerkt
  * werden nur die Schritte der angeklickten Person (Erinnerungen, Protokoll) –
@@ -65,6 +66,7 @@ import {
   versandPosten,
   type SammelPosten,
 } from '../domain/email';
+import { personSchluessel } from '../domain/empfaenger';
 import { anstehendeSchritte } from '../domain/uebersicht';
 import { anEigenePerson, istVersandVorlage, versandVorlageWaehlen } from '../domain/mailRegeln';
 import { versandVorlage } from '../domain/seed';
@@ -83,7 +85,7 @@ type Weg = 'outlook' | 'outlookText' | 'kopie';
 /** Ein Schritt, an dem vermerkt wird, mit dem Kontakt, an den die E-Mail dort ging. */
 type Vermerk = SammelPosten & { kontakt: Contact };
 
-/** Eine E-Mail: Person (Adresse) eines Projekts, ihre Pläne und die Schritte, an denen vermerkt wird. */
+/** Eine E-Mail: Person eines Projekts, ihre Pläne und die Schritte, an denen vermerkt wird. */
 interface Gruppe {
   schluessel: string;
   /** Kontakt für Anrede und Anzeige – der des ersten Schritts. */
@@ -94,12 +96,11 @@ interface Gruppe {
 }
 
 /**
- * Wer eine E-Mail bekommt: je Projekt die Adresse (ohne Groß-/Kleinschreibung),
- * ohne Adresse der Kontakt – eine E-Mail umfasst nie mehrere Projekte.
+ * Wer eine E-Mail bekommt: je Projekt die Person (`personSchluessel`), ohne
+ * Adresse der Kontakt – eine E-Mail umfasst nie mehrere Projekte.
  */
 function empfaengerSchluessel(projectId: ID, kontakt: Contact): string {
-  const adresse = kontakt.email.trim().toLowerCase();
-  return `${projectId}|${adresse ? `mail:${adresse}` : `kontakt:${kontakt.id}`}`;
+  return `${projectId}|${kontakt.email.trim() ? `mail:${personSchluessel(kontakt)}` : `kontakt:${kontakt.id}`}`;
 }
 
 const WEG_TEXT: Record<Weg, string> = {
@@ -161,7 +162,7 @@ export function SammelErinnern({
   const vorlauf = (p: SammelPosten) => vorlaufVon(data.projects.find((pr) => pr.id === p.run.projectId));
   const ueberfaellig = (p: SammelPosten) => ampelFuerSchritt(p.step, vorlauf(p), true) === 'ueberfaellig';
 
-  // Je Projekt und Person – E-Mail-Adresse – (bei der Versandmail je Person und Anliegen) ihre Schritte; Schritte ohne (bekannte) Person gesondert
+  // Je Projekt und Person (bei der Versandmail je Person und Anliegen) ihre Schritte; Schritte ohne (bekannte) Person gesondert
   const personen: Gruppe[] = [];
   const ohnePerson: SammelPosten[] = [];
   for (const p of posten) {
@@ -324,6 +325,7 @@ export function SammelErinnern({
           <div className="pll-gruppen">
             {personen.map((gruppe) => {
               const { kontakt, posten: liste } = gruppe;
+              const name = kontaktName(kontakt);
               const mail = sammelMailVorbereiten(vorlage, { contact: kontakt, posten: liste, data });
               const zuSpaet = versand ? 0 : liste.filter(ueberfaellig).length;
               const weg = wege[kennung(gruppe)];
@@ -375,12 +377,11 @@ export function SammelErinnern({
               return (
                 <div key={gruppe.schluessel} className={`pll-person ${weg ? 'pll-vermerkt' : ''}`}>
                   <div className="pll-person-name">
-                    <strong>
-                      {kontakt.vorname} {kontakt.nachname}
-                    </strong>
+                    {/* Ein Postfach ohne Personennamen steht unter seiner Firma, ohne sie unter der Adresse */}
+                    <strong>{name || kontakt.email}</strong>
                     <div className="small tertiary">
                       {[
-                        kontakt.firma,
+                        name === kontakt.firma.trim() ? '' : kontakt.firma,
                         !kontakt.email
                           ? 'keine E-Mail-Adresse'
                           : adressen
