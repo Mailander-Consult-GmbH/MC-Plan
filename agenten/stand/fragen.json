@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 16,
+  "naechsteNummer": 17,
   "fragen": [
     {
       "id": "E-001",
@@ -119,6 +119,14 @@
       "text": "Name, Kontakte und Besetzung eines Projekts teilen sich die Bereiche. Spielt man im Planlaufmanagement eine ältere Sicherung ein, gilt bei geteilten Projekten danach trotzdem der gemeinsame, neuere Stand – so ist es beschrieben, der Dialog sagt es aber nicht. Bei Projekten, die nur das Planlaufmanagement führt, ist dasselbe Verhalten ein Fehler und wird behoben. (a) So lassen und im Dialog sagen. (b) Auch bei geteilten Projekten die Sicherung gelten lassen – dann ändert das Einspielen im Planlaufmanagement auch die Baubetriebsplanung und die Projektsteuerung. Empfehlung: (a).",
       "befund": "F-0080",
       "gestelltAm": "2026-12-31T00:06:24.562Z",
+      "antwort": null
+    },
+    {
+      "id": "E-016",
+      "titel": "Plan ohne eigenes Eingang Soll wieder in ein Planverzeichnis gebündelt: Bleibt der Terminnachweis, wie er beim Plan war?",
+      "text": "Ein schon eingegangener Plan ohne eigenes Eingang Soll wird in ein Verzeichnis gebündelt, das eines hat. Der Gesamtverzug bleibt gleich, aber die Verteilung kippt. Beispiel EÜ-002, Gesamtverzug 5 Arbeitstage: beim Plan 4 beim Auftraggeber; mit Eingang Soll 01.12. des Verzeichnisses 25 beim Auftraggeber und 21 Zeitgewinn; mit 03.08. beim Planer 64 statt 0. (a) Der Nachweis bleibt, wie er war: Das Eingang Soll des Verzeichnisses entfällt dabei, und der Dialog sagt es vorher. (b) Das Eingang Soll des Verzeichnisses gilt, wie heute. Empfehlung: (a).",
+      "befund": "F-0086",
+      "gestelltAm": "2026-12-31T00:15:42.652Z",
       "antwort": null
     }
   ]

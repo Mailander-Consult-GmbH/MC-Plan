@@ -4371,7 +4371,7 @@
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Kurzfassung als PDF nennt nirgends, bis wann etwas fällig ist – nur „in 8 Arbeitstagen“",
       "ansicht": "Projekt · Planläufe · Export · Kurzfassung · PDF",
       "art": "verstaendlichkeit",
@@ -4385,14 +4385,37 @@
       ],
       "erwartet": "Ein Blatt, das nach außen geht, nennt den Tag: der Empfänger soll nichts zurückrechnen.",
       "vorschlag": "Im PDF unter dem Schritt das Soll-Datum zuerst: „bis 14.01.2027 · in 8 Arbeitstagen“ (überfällig: „Soll 21.12.2026 · 5 Arbeitstage überfällig“). Das Datum liegt in den Werten der Zeile schon vor (die Excel-Kurzfassung druckt es). Der Bildschirm kann bleiben, wie er ist.",
-      "bild": "agenten/.arbeit/005/bilder/fach-1.jpg"
+      "bild": "agenten/.arbeit/005/bilder/fach-1.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt mit den Demodaten (PDF der Kurzfassung: „Fachprüfung / 5 Arbeitstage überfällig“, „Nachreichung an Fachprüfer / in 3 Arbeitstagen“) und mit dem Bestand des Testers: In keiner der 49 Zeilen mit anstehendem Schritt steht das Soll-Datum. Ursache: `kurzHtml` (domain/export.ts) druckt in „Nächster Schritt“ nur `s.frist` (`relativText`); das Datum liegt als `s.soll` in denselben `zeilenWerte` schon vor, die Excel-Kurzfassung und die Kopfzeile der Langfassung („(Soll …)“) nennen es. README „das PDF der Kurzfassung sieht aus wie die Planlaufliste“ ist eine Beschreibung, kein „auf Wunsch“ – ein Datum zusätzlich verstößt gegen nichts. „Ende voraussichtlich“ und Bemerkung bleiben draußen. Kein Duplikat.",
+        "umsetzungshinweis": "Nur in `kurzHtml` (domain/export.ts), in der Spalte „Nächster Schritt“: zweite Zeile „Soll 14.01.2027 · in 8 Arbeitstagen“, überfällig „Soll 21.12.2026 · 5 Arbeitstage überfällig“; ohne Soll wie bisher. Überall dasselbe Wort „Soll“ (so auch die Langfassung), nicht „bis“ und „Soll“ gemischt. Datum und Abstand je in `<span class=\"ganz\">`, damit nur am „·“ umgebrochen wird. In der Kopie erprobt: gleiche Seitenzahl (11), passt auch mit allen Terminspalten auf A4 quer (agenten/.arbeit/005/pruefer-a/pek-01.png). Die Liste im Programm (PlanlaufListe.tsx), `zeilenWerte` und Excel nicht anfassen. Kommentar im Kopf von export.ts, Hinweistext der Kurzfassung in ExportDialog.tsx („Als PDF genau die Angaben des Reiters …“) und README/INVENTAR nachziehen („dazu das Soll-Datum“). Prüfen: paralleler Block (zwei Schritte untereinander), heute fällig, überfällig, abgeschlossen („–“), abgebrochen. Im selben Paket N-123 (Seitenzahlen der PDF-Ausgaben): machbar mit vorhandenen Mitteln – `@page { @bottom-right { content: \"Seite \" counter(page) \" von \" counter(pages); font: 8pt … } }` mit `DRUCK_SCHRIFT` wie in pflichtenheft.ts und pruefbericht.ts, als kleiner Baustein in src/shared/print.ts, eingebunden in `EXPORT_STIL` und `CHRONIK_STIL`. Erprobt mit dem Bestand des Testers in Chromium: Kurzfassung 11, Langfassung 161, Chronik 27 Seiten, „Seite 2 von 161“ steht da, Seitenzahl unverändert. `htmlDokument` selbst nicht ändern, das nutzen alle Druckfassungen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/export.ts",
+          "src/bereiche/planlauf/pages/projekt/ExportDialog.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Gemeinsames Paket Export: Empfänger verstehen und verwenden die Dateien ohne Rückfrage.",
+        "am": "2026-12-31T00:15:41.889Z"
+      }
     },
     {
       "id": "F-0068",
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Terminrechner: Zielschritt „BVB-Freigabe“ mit Szenario „Nachreichung“ nennt einen Übergabetermin, mit dem die Freigabe erst zwei Wochen später vorliegt",
       "ansicht": "Terminrechner · Rückwärts, Zielschritt und Szenario (auch PDF)",
       "art": "fehler",
@@ -4407,14 +4430,37 @@
       ],
       "erwartet": "Wähle ich für den Zielschritt eine Nachreichung, steckt ihre Zeit im Ergebnis – oder KaPlan sagt deutlich, dass die Freigabe an dem Tag noch nicht vorliegt.",
       "vorschlag": "Endet der Zielschritt im gewählten Szenario mit einer Nacharbeit-Antwort, einen Hinweis im Ergebnis und im PDF zeigen: „Mit ‚Nachreichung‘ liegt die Freigabe am 15.03.2027 noch nicht vor, sondern erst mit ‚Freigabe der Nachreichung‘ am 31.03.2027“ und daneben „Auf ‚Freigabe der Nachreichung‘ rechnen“. Oder gleich so rechnen, wie es der Terminnachweis bei der Freigabe tut – das müsste fachlich entschieden werden.",
-      "bild": "agenten/.arbeit/005/bilder/fach-2.jpg"
+      "bild": "agenten/.arbeit/005/bilder/fach-2.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Im Programm nachgestellt: „VVBau ohne Prüfstatik“, Ziel „BVB-Freigabe“, 15.03.2027 → Di 23.02.2027, mit „Nachreichung“ unverändert und ohne Hinweis. Von Hand: 10 + 1 + 3 = 14 Arbeitstage vor dem 15.03. = 23.02.; mit Nachreichung (5) und deren Freigabe (5) 24 Arbeitstage = Di 09.02.; ab 23.02. liegt die Freigabe der Nachreichung erst am Mi 31.03. vor (Karfreitag/Ostern mitgezählt). „VVBau mit Prüfstatik“, 15.06.2027: beide Male 14.04. Mit „Nein“ rechnet KaPlan bis zur zweiten BVB-Freigabe (19.01.). Kein Rechenfehler: `rueckwaerts` (simulation.ts) und `endeAmZiel` (terminrechner.ts) nehmen den letzten Abschluss des Zielschritts selbst, und die Nachreichung läuft über einen anderen Schritt. Der Text führt aber in die Irre – und der Ausdruck geht nach außen. Mit dem Hinweis ist der Befund ohne geänderte Rechnung behoben; eine Entscheidung ist dafür nicht nötig.",
+        "umsetzungshinweis": "Rechnung unverändert lassen, Hinweis ergänzen. In `terminBerechnen` (domain/terminrechner.ts) ein Ergebnisfeld, etwa `nacharbeitAmZiel: { antwort, schrittId, schrittName, am } | null`: gesetzt, wenn ein Zielschritt gewählt ist und seine letzte Ausführung in der Simulation mit einer Antwort endet, die `nacharbeit` trägt (Merkmal der Antwort, nicht der Text „Nachreichung“). Folgeschritt = die nächste Ausführung einer Entscheidung danach (über `vorgaengerAusfuehrungen`), deren Antwort keine Nacharbeit ist – hier „Freigabe der Nachreichung“, `am` = ihr Abschluss; gibt es keine, nur der erste Halbsatz. Mit „Nein“ läuft der Zielschritt noch einmal durch, dann kommt kein Hinweis. Oberfläche (pages/Terminrechner.tsx) unter dem Hauptergebnis als `Callout ton=\"warn\"`, gleich im Druck (`DRUCK_STIL`/Druckfassung in domain/terminrechner.ts): „Mit „Nachreichung“ ist „BVB-Freigabe“ am Mo 15.03.2027 noch keine Freigabe – sie folgt mit „Freigabe der Nachreichung“ am Mi 31.03.2027.“ Daneben nur am Bildschirm der Knopf „Auf „Freigabe der Nachreichung“ rechnen“ (setzt `zielStepId`; Fokus nicht verlieren). Der Schrittname über `schrittBezeichnung` (gleichnamige Schritte). Vorwärts gilt dasselbe. `rueckwaerts`, `simulieren` und die Zwischentabelle nicht anfassen. Prüfen: beide VVBau-Workflows, Nein/Ja/Nachreichung an „BVB-Freigabe“ und an „Formale Prüfung“, zweimal Nachreichung, paralleler Block (Fachprüfung), ohne Zielschritt, Druck, 400 px. Falls der Chef die Rechnung selbst zur Wahl stellen will, die Frage in einem Satz: „Soll der Terminrechner beim Zielschritt BVB-Freigabe mit Szenario Nachreichung von selbst bis zur Freigabe der Nachreichung rechnen (späteste Übergabe 09.02.2027 statt 23.02.2027 für den 15.03.2027)?“ – Empfehlung: nein, Hinweis und Knopf genügen; „Zielschritt“ bleibt der gewählte Schritt.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/terminrechner.ts",
+          "src/bereiche/planlauf/pages/Terminrechner.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt, leicht – in dieser Runde kein Platz, nächste Umsetzungsrunde mit N-122 (Eingaben des Terminrechners).",
+        "am": "2026-12-31T00:15:42.253Z"
+      }
     },
     {
       "id": "F-0069",
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Excel-Exporte: Soll-Termine und Verzug sind Text – nach Termin sortieren, filtern und lesbar drucken geht nicht",
       "ansicht": "Projekt · Planläufe · Export · Excel (Kurzfassung und Terminmatrix, teils Langfassung und Chronik)",
       "art": "funktion",
@@ -4429,14 +4475,40 @@
       ],
       "erwartet": "Eine Excel-Datei, in der Datum Datum und Zahl Zahl ist, mit Filterpfeilen in der Kopfzeile und einem Ausdruck, den man in der Besprechung lesen kann.",
       "vorschlag": "In der Reihenfolge des Nutzens: Soll-Termine der Matrix als echtes Datum mit Zahlenformat (TT.MM.JJJJ \"(Soll)\"), überschrittene rot wie in der Kurzfassung; Verzug als Zahl mit Format 0 \"Arbeitstage\"; Kopfzeile auf jeder Seite wiederholen und Seitenzahl in der Fußzeile (beides und eigene Zahlenformate kann src/shared/xlsx.ts schon, der Planlauf-Export nutzt es nicht); Filterpfeile; Titel und Planpaket umbrechen; Terminmatrix auf A3. Statt der verbundenen Zwischenzeilen genügt die Farbe und die Spalte „Status“ – mindestens sollten die Zeilen nicht verbunden sein.",
-      "bild": "agenten/.arbeit/005/bilder/fach-3.jpg"
+      "bild": "agenten/.arbeit/005/bilder/fach-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Mit dem Bestand des Testers nachgestellt: Terminmatrix 586 offene Termine als Text, 9 davon vor heute; in LibreOffice sortiert „BVB-Freigabe“ nicht. Kurzfassung: „Verzug ggü. Basis“ Text; 87 von 118 Planpaketen länger als die Spalte (28), 20 Titel länger als 44. Die verbundenen Zeilen „Abgeschlossen (n)“ sperren das Sortieren (LibreOffice: sortiert erst ohne sie). Keine Filterpfeile, keine wiederholte Kopfzeile, keine Seitenzahl. In Excel selbst nicht prüfbar. Was `src/shared/xlsx.ts` heute kann: echte Datumswerte, Zahlenformate für Zahlen, `wiederholteZeilen`, `fusszeile` („&P von &N“), Umbruch – der Planlauf-Export nutzt davon nichts. Was fehlt: ein eigenes Zahlenformat an einem Datum (`von()` nimmt bei `datum` stets 164) und Filterpfeile. Übertrieben ist der Vorschlag A3: Die Matrix ist 592 Zeichen breit – A4 druckt sie mit rund 3 pt, A3 mit rund 4 pt; das hilft nicht.",
+        "umsetzungshinweis": "Skizze: agenten/.arbeit/005/pruefer-a/probe-export.diff – erprobt sind darin nur (1) und (2) ohne die Farben, dazu (4) und (5) für die Terminmatrix; (3), die Farben und die Übertragung auf Kurz-, Langfassung und Chronik sind Vorschlag. (1) `src/shared/xlsx.ts`, zwei freiwillige Ergänzungen: ein `stil.zahlenformat` gilt auch an einem Datum (sonst weiter 164), und `Blatt.autofilter?: string` schreibt `<autoFilter ref>` vor `<mergeCells>` und den verborgenen Namen `_xlnm._FilterDatabase`. Gemeinsam genutzt von Baubetriebsplanung, Projektsteuerung, Terminnachweis und Importvorlagen – wer beides nicht setzt, bekommt byteweise dieselbe Datei (an zwei Mappen geprüft; heute setzt niemand Zahlenformat und Datum zugleich). (2) domain/terminmatrix.ts: offene Termine als `datum: true` mit Zahlenformat `dd\\.mm\\.yyyy\" (Soll)\"` – die Anzeige „19.01.2027 (Soll)“ bleibt wörtlich, sortieren und filtern geht (geprüft); beide Stellen, `schrittZelle` und der weitere Weg aus `prognoseNachVerlauf`. Überschrittene anstehende Termine färben wie die „Frist“ der Kurzfassung (`ampelFuerSchritt` mit anstehend, `EXCEL.ueberfaellig`/`faellig`), künftige nicht. (3) domain/export.ts `kurzBlatt`: Verzug als Zahl, Kopf „Verzug ggü. Basis (Arbeitstage)“ wie in der Langfassung (`tageEinheit`), 0 = im Plan, negativ = früher (Satz in A2); keine Einheit im Zahlenformat (Einzahl/Mehrzahl und „früher“ gehen dort nicht sauber). Planpaket und Titel mit `umbruch` (wie „Was geschah“ in der Chronik). (4) Kurzfassung und Terminmatrix: die Zwischenzeilen „Abgeschlossen (n)“/„Abgebrochen (n)“ weglassen – Reihenfolge und Farbe bleiben, die Zahlen gehen nach A2 („49 laufend · 47 abgeschlossen (grün) · 2 abgebrochen (grau)“). (5) Kurz, Lang, Matrix, Chronik: `autofilter` von der Kopfzeile bis zur letzten Zeile, `wiederholteZeilen` = `fixierteZeilen`, `fusszeile` rechts „Seite &P von &N“. Nicht machen: Terminmatrix auf A3, neue Spalten Bemerkung oder „Ende voraussichtlich“, Zeilen der Langfassung ändern. Hinweistext im ExportDialog, Kommentare, README („gesondert unter Abgeschlossen (n)“, „der Verzug als Text“) und INVENTAR nachziehen. Prüfen: XML-Reihenfolge im Blatt, Öffnen in LibreOffice (Vorlage agenten/.arbeit/005/pruefer-a/lo.py), Sortieren nach BVB-Freigabe, leere Auswahl und Bereich nur mit Kopfzeile, Export der beiden anderen Bereiche byteweise gleich vor/nach der Änderung.",
+        "betroffeneDateien": [
+          "src/shared/xlsx.ts",
+          "src/bereiche/planlauf/domain/export.ts",
+          "src/bereiche/planlauf/domain/terminmatrix.ts",
+          "src/bereiche/planlauf/domain/chronik.ts",
+          "src/bereiche/planlauf/pages/projekt/ExportDialog.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Gemeinsames Paket Export: Empfänger verstehen und verwenden die Dateien ohne Rückfrage.",
+        "am": "2026-12-31T00:15:41.922Z"
+      }
     },
     {
       "id": "F-0070",
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "„Planpaket · 22 laufende Einträge“ zählt die abgeschlossenen mit – tatsächlich laufen neun",
       "ansicht": "Projekt · Planläufe (Paketzeile) und Export · Kurzfassung · PDF",
       "art": "fehler",
@@ -4449,14 +4521,39 @@
       ],
       "erwartet": "„Laufend“ zählt nur, was läuft; die Paketzeilen ergeben zusammen die Zahl im Kopf der Karte.",
       "vorschlag": "„Planpaket · 9 laufend · 13 abgeschlossen“ (ohne den Teil, der null ist) – am Bildschirm und im PDF aus derselben Zählung wie der Kartenkopf. In der gefilterten Ausgabe Fortschritt und Status der Paketzeile entweder weglassen oder aus den gezeigten Einträgen bilden.",
-      "bild": "agenten/.arbeit/005/bilder/fach-4.jpg"
+      "bild": "agenten/.arbeit/005/bilder/fach-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "In den Demodaten gesehen: „PP-Nordkanal · 5 laufende Einträge“, darunter „Widerlager Nord“ abgeschlossen, 100 %; im PDF dieselbe Zahl. Bestand des Testers: PP-01 22 statt 9, PP-02 18 statt 4, PP-03 23 statt 4, PP-04 21 statt 20; der Kopf der Karte sagt richtig „49 laufend · 47 abgeschlossen“. Ursache: Gezählt werden die aktuellen Läufe (`istAktuellerLauf`, also laufend und abgeschlossen), beschriftet als „laufend“ – an vier Stellen: `PlanlaufListe.tsx` Paketzeile und Verzeichnis mit Plänen einzeln („laufende Pläne“), `export.ts` `kurzHtml` (Paketzeile) und `zeilenWerte` (Klammer; steht auch in der Langfassung). „Ohne Planpaket · n Einträge“, „Abgebrochen“ und die Planliste zählen und heißen richtig. Der gefilterte Export stimmt ebenfalls: Bei einem gewählten Lauf zeigt die Paketzeile 75 % und „Demnächst fällig“ (ganzes Paket), der einzige Lauf darunter 52 % und „Im Plan“.",
+        "umsetzungshinweis": "Eine Funktion in domain/uebersicht.ts, etwa `laufZahlenText(runs)`: „9 laufend · 13 abgeschlossen“, der Teil mit null entfällt – dieselben Wörter wie im Kopf der Karte (`Uebersicht.tsx`, darf sie mitbenutzen). An allen vier Stellen einsetzen: „Planpaket · 9 laufend · 13 abgeschlossen“ und am Verzeichnis „6 laufend“ (in `zeilenWerte` braucht `klammer` dafür die Läufe statt nur `anzahl`). Mitlaufende Pläne zählen wie bisher nicht mit. Gefilterter Export: In `berichtBilden` den Stand der Paket- und Klammerzeile aus den gezeigten Einträgen bilden (`standVon(docs, runs, project)` statt `paketStand`/`verzeichnisStand`) – ohne Auswahl kommt an allen Paketen der drei geprüften Bestände exakt dasselbe heraus. In der Liste am Bildschirm Fortschritt und Status des Pakets lassen, wie sie sind. `istAktuellerLauf` und die Gliederung nicht anfassen. Prüfen: nur Abgeschlossene, nur Laufende, Filter am Bildschirm, 400 px, Langfassung mit einzeln laufendem Verzeichnis.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/uebersicht.ts",
+          "src/bereiche/planlauf/domain/export.ts",
+          "src/bereiche/planlauf/components/PlanlaufListe.tsx",
+          "src/bereiche/planlauf/pages/projekt/Uebersicht.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Gemeinsames Paket Export: Empfänger verstehen und verwenden die Dateien ohne Rückfrage.",
+        "am": "2026-12-31T00:15:41.957Z"
+      }
     },
     {
       "id": "F-0071",
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Chronik: Was erst nach dem Monatsbericht mit einem Tag des Vormonats erfasst wird, steht in keinem verschickten Bericht",
       "ansicht": "Projekt · Planläufe · Export · Chronik",
       "art": "funktion",
@@ -4470,14 +4567,38 @@
       ],
       "erwartet": "Jede Erledigung steht in genau einem der aufeinanderfolgenden Berichte oder KaPlan weist beim zweiten darauf hin, dass zum Vormonat etwas nachgetragen wurde.",
       "vorschlag": "Im Dialog unter der Zahl der Ereignisse: „2 Ereignisse vor dem 01.12.2026 wurden erst im Zeitraum erfasst“ mit dem Kästchen „als Nachtrag aufnehmen“; in Excel und PDF ein eigener Abschnitt „Nachträge zu früheren Zeiträumen“ mit Tag und Erfassungstag. Wann etwas erfasst wurde, steht schon im Änderungsprotokoll des Planlaufs.",
-      "bild": "agenten/.arbeit/005/bilder/fach-5.jpg"
+      "bild": "agenten/.arbeit/005/bilder/fach-5.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Mit den Ständen des Testers vor und nach dem Nachtrag gerechnet (die gestellte Uhr habe ich nicht wiederholt): November 256 → 258 Ereignisse, Dezember beide Male 11, die zwei BVB-Freigaben vom 30.11. fehlen dort. Ursache: `chronikBilden` ordnet Erledigungen allein nach dem Ist; der Zeitpunkt der Erfassung ist bekannt, wird aber nur zum Sortieren und für Übernahmen benutzt. Ohne neues Feld lösbar: im laufenden Durchlauf `abschlussInfo.zeitpunkt`; frühere Durchläufe haben keinen, ihr Abschluss steht aber im Änderungsprotokoll („„X“ erledigt (Ist TT.MM.JJJJ …“) – in den geprüften Beständen für alle früheren Durchläufe auffindbar. Die Regel „Tag vor dem Zeitraum, erfasst im Zeitraum“ findet genau die zwei Nachträge und keinen falschen. Keine Fachfrage: Am Tag des Ist ändert sich nichts, und ob Nachträge mitgehen, entscheidet je Bericht ein Kästchen.",
+        "umsetzungshinweis": "domain/chronik.ts: `Chronik` um `nachtraege: ChronikEreignis[]` (mit `erfasstAm`) ergänzen – nur Arten `erledigung` und `nacharbeit` (alles andere steht ohnehin am Tag der Erfassung), Ist vor `zeitraum.von`, erfasst von `von` bis `bis`, mit denselben Filtern und derselben Doppelerkennung (`uebernommen`, `gesehen`). `erfasst` früherer Durchläufe aus dem Protokoll des Laufs holen (gleicher Schritt, Text beginnt mit „„<Name>“ erledigt/übersprungen“ und nennt dasselbe Ist, zeitlich letzter vor `beendetAm`; ein Rücksprung schreibt „… erledigt (Ist …) – Rücksprung zu …“); findet sich nichts, kein Nachtrag – nie raten. Achtung: `erfasst` entscheidet auch über Übernommenes, dort den heutigen Wert behalten und den neuen als eigenes Feld führen. ChronikFelder.tsx: nur bei Treffern unter der Zählung „2 Erledigungen vor dem 01.12.2026 wurden erst im Zeitraum erfasst.“ mit Kästchen „Als Nachträge aufnehmen“ (vorgewählt). Excel und PDF: am Ende eigener Abschnitt „Nachträge zu früheren Zeiträumen“ mit Tag des Ist und „erfasst am“; die Summe zählt sie getrennt, `chronikLeer` im ExportDialog berücksichtigt sie. Grenze offen sagen: Was am 01. vor dem Erzeugen des Berichts erfasst wird, steht im alten Bericht und noch einmal als Nachtrag – gekennzeichnet, also unschädlich. Kein Merken verschickter Berichte. Prüfen mit agenten/.arbeit/005/tester-fach/bestand-dez2.json (November 258, Dezember 11 + 2). Getrennt vom Excel-Umbau (F-0069) oder danach – beide ändern `chronikBlatt`.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/chronik.ts",
+          "src/bereiche/planlauf/pages/projekt/ChronikFelder.tsx",
+          "src/bereiche/planlauf/pages/projekt/ExportDialog.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt, ohne neues Feld lösbar – nach dem Export-Paket, weil beide dieselbe Stelle ändern.",
+        "am": "2026-12-31T00:15:42.286Z"
+      }
     },
     {
       "id": "F-0072",
       "iteration": 5,
       "tester": "fach",
       "gemeldetAm": "2026-12-30T23:43:40.437Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Kurzfassung für den Bauherrn: „135 Arbeitstage“ Verzug in Rot und daneben Status „Im Plan“",
       "ansicht": "Projekt · Planläufe · Export · Kurzfassung mit „Verzug ggü. Basis“ (PDF und Excel)",
       "art": "verstaendlichkeit",
@@ -4490,14 +4611,36 @@
       ],
       "erwartet": "Ein Leser ohne KaPlan versteht, worauf sich „Im Plan“ bezieht.",
       "vorschlag": "Sobald „Verzug ggü. Basis“ mitgeht, in der Ausgabe klarstellen: Spalte „Status“ als „Status nächster Schritt“ überschreiben und in der Fußzeile ein Satz „Status: Frist des nächsten Schritts. Verzug ggü. Basis: voraussichtliches Ende gegenüber dem bei Start festgelegten Plan.“ Die Kennzeichen selbst können bleiben.",
-      "bild": "agenten/.arbeit/005/bilder/fach-6.jpg"
+      "bild": "agenten/.arbeit/005/bilder/fach-6.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt: Im Bestand des Testers tragen 18 von 49 laufenden Zeilen einen Verzug und zugleich „Im Plan“ (135, 99, 118 Arbeitstage), 11 weitere „Demnächst fällig“; umgekehrt steht WT-AP-LST-103-GL ohne Verzug auf „Überfällig“. In den Demodaten „Demnächst fällig“ bei 12 und 17 Arbeitstagen Verzug. Beide Werte stimmen: `statusAnzeige` meint die Frist des nächsten Schritts, der Verzug das voraussichtliche Ende gegenüber dem Basisplan (`laufTermineImProjekt`). Auf dem Blatt steht das nirgends. Der vorgeschlagene Satz in der Fußzeile reicht allein nicht: Sie steht nur auf der letzten Seite (hier Seite 11).",
+        "umsetzungshinweis": "Nur wenn „Verzug ggü. Basis“ mitgeht, in domain/export.ts: Spaltenkopf „Status nächster Schritt“ statt „Status“ in `kurzHtml` und `kurzBlatt` – der Kopf wiederholt sich im PDF auf jeder Seite; in der Kopie passt er auf A4 quer (agenten/.arbeit/005/pruefer-a/pek-01.png), mit allen drei Terminspalten nachmessen. Dazu ein Satz oben: im PDF unter der Meta-Zeile, in Excel in A2: „Status: Frist des nächsten Schritts · Verzug ggü. Basis: voraussichtliches Ende gegenüber dem Basisplan“. „bei Start festgelegt“ nicht schreiben – der Basisplan kann neu festgelegt sein. In `kurzBlatt` hängt die Position der Terminspalten an `KURZ_KOPF.indexOf('Status')`: erst einsortieren, dann umbenennen. Werte, Farben, Reihenfolge der Spalten und die Ausgabe ohne Verzug bleiben. README/INVENTAR nachziehen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/export.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Gemeinsames Paket Export: Empfänger verstehen und verwenden die Dateien ohne Rückfrage.",
+        "am": "2026-12-31T00:15:41.991Z"
+      }
     },
     {
       "id": "F-0073",
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Prüfliste ist leer, trotzdem gehen „{{projekt.name}}“ und leere Kapitel „Neues Kapitel“ in die Ausgabe",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Prüfliste „Vor der Ausgabe prüfen“, Dialog „Pflichtenheft ausgeben“, PDF",
       "art": "fehler",
@@ -4513,14 +4656,36 @@
       ],
       "erwartet": "Die Prüfliste nennt alles, was in der PDF als Fehler auffällt – ein unbekannter Platzhalter gehört wie der entfallene Verweis an ihre erste Stelle.",
       "vorschlag": "In „pflichtenheftPruefen“ zwei Punkte ergänzen, beide mit „Zum Kapitel“ bzw. „Zum Deckblatt“: (1) „Kapitel 1 „Einleitung“: Unbekannter Platzhalter „{{projekt.name}}“ – gedruckt steht er so im Text. Bitte einen der Bausteine unter dem Textfeld verwenden.“ (über „textStellen“ und „platzhalterIn“, alles, was weder in PFLICHTENHEFT_PLATZHALTER noch ein Kapitelverweis ist); (2) „Kapitel 11 „Neues Kapitel“: noch ohne Titel und Text.“ für Textkapitel mit unverändertem Titel „Neues Kapitel“ oder leerem Titel bzw. ohne Text und ohne Unterkapitel (das mitgelieferte Kapitel „Ansprechpartner“ hat Unterkapitel und bleibt außen vor). Als Zugabe: Tippt jemand den Namen eines Bausteins („{{Projektname}}“), ihn gleich als den richtigen Baustein übernehmen.",
-      "bild": "agenten/.arbeit/005/bilder/einstieg-1.jpg"
+      "bild": "agenten/.arbeit/005/bilder/einstieg-1.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Am Programm nachgestellt (Demoprojekt, Vorlage Fahrweg): {{projekt.name}}, {{Projektname}} und {{projekt-name}} in Kapitel 1 eingetippt, dreimal „+ Kapitel“. Die Prüfliste bleibt unverändert, der Ausgabedialog schweigt; im Druck stehen alle drei Platzhalter wörtlich, das Inhaltsverzeichnis führt „12/13/14 Neues Kapitel“. Zusatz: {{projekt-name}} (mit Bindestrich) kennzeichnet auch der Editor nicht, weil PLATZHALTER_MUSTER nur Wortzeichen und Punkte kennt.\nUrsache: pflichtenheftPruefen überspringt in der Schleife über textStellen/platzhalterIn jeden unbekannten Schlüssel stillschweigend („if (!feld …) continue“); leere Kapitel prüft niemand.\nFehlalarme durchgerechnet (Skript agenten/.arbeit/005/pruefer-b/f73b.mjs): Mit den unten genannten Regeln melden beide mitgelieferten Vorlagen, jeweils im leeren Projekt und im Demoprojekt, 0 Punkte.\nKeine Regel dagegen; Doppeltes gibt es nicht.",
+        "umsetzungshinweis": "Nur src/bereiche/planlauf/domain/pflichtenheft.ts (pflichtenheftPruefen) und eine Konstante in src/bereiche/planlauf/pages/projekt/pflichtenheft/Pflichtenheft.tsx (S = src/bereiche/planlauf). Nichts sperrt: Der Satz „Ausgeben lässt sich trotzdem.“ bleibt richtig.\n1. Unbekannte Platzhalter – neuer Punkt unmittelbar nach den entfallenen Verweisen, vor den leeren Werten (die Liste zeigt zuerst nur die obersten Punkte). Über textStellen(ph) mit eigenem Muster /\\{\\{([^{}\\n]*)\\}\\}/g suchen, nicht mit PLATZHALTER_MUSTER (das sieht Bindestrich und Leerraum nicht). Unbekannt ist, was getrimmt weder ein Schlüssel aus PFLICHTENHEFT_PLATZHALTER ist noch /^kapitel\\.\\w+$/ (Verweise melden schon die entfallenen). Je Stelle und Platzhalter ein Punkt, Sprungziel über zielDerStelle. Text: „Kapitel 1 „Einleitung“: Unbekannter Platzhalter „{{projekt.name}}“ – gedruckt steht er so im Text.“ Stimmt er ohne Groß-/Kleinschreibung mit Schlüssel oder Label eines Bausteins überein, anhängen: „Gemeint ist wohl der Baustein „Projektname“.“ Dieselbe Prüfung für Kapiteltitel, die „{{“ enthalten – Titel werden beim Druck gar nicht eingesetzt.\n2. Leere Kapitel – nur art === 'text': Titel leer oder unverändert „Neues Kapitel“ → „Kapitel 12 „Neues Kapitel“: noch ohne Titel“ (mit leerem Text: „noch ohne Titel und Text“); Text leer und kein Unterkapitel dahinter (nächster Abschnitt mit ebene 2) → „noch ohne Text“. Das Kapitel „Ansprechpartner“ bleibt dadurch außen vor; Ansprechpartner-Abschnitte ohne Person melden die vorhandenen Punkte. „Neues Kapitel“ als Konstante aus der Domäne, die auch hinzufuegen() in Pflichtenheft.tsx verwendet.\nNicht machen: Eingetipptes automatisch in einen Baustein umwandeln (ändert Text ungefragt).\nPrüfen: beide Vorlagen frisch angelegt, leeres Projekt und Demoprojekt – kein neuer Punkt; dann die drei Platzhalter und drei leere Kapitel – Punkte mit „Zum Kapitel“, auch im Ausgabedialog; 400 px. INVENTAR (Prüfliste) und Kopfkommentar von pflichtenheft.ts (Aufzählung „Was vor einer Ausgabe noch fehlt“) nachziehen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/pflichtenheft.ts",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/Pflichtenheft.tsx",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Gemeinsames Paket Pflichtenheft: nichts Unfertiges geht unbemerkt hinaus. Die beiden Fachfragen (E-012, E-013) bleiben offen und sind nicht Teil des Pakets.",
+        "am": "2026-12-31T00:15:42.023Z"
+      }
     },
     {
       "id": "F-0074",
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Assistent verlassen, um die fehlenden Personen einzutragen: Alle Angaben sind ohne Rückfrage weg",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Assistent „Pflichtenheft erstellen“",
       "art": "bedienung",
@@ -4535,14 +4700,36 @@
       ],
       "erwartet": "Entweder bleibt das Eingetragene erhalten, oder KaPlan fragt nach, bevor es verworfen wird.",
       "vorschlag": "Sobald etwas eingetragen ist, bei „Abbrechen“, Kreuz und Escape fragen: „Assistent verlassen? Die Angaben zum Projekt (G-Nummer, Stammdaten) lassen sich behalten.“ mit „Weiter bearbeiten“, „Verwerfen“ und als Hauptknopf „Stammdaten behalten und verlassen“ (sie gehören ohnehin dem Projekt). Dazu in Schritt 3 die Warnung so fassen, dass man weitermachen kann: „Noch ohne Person: … – das Pflichtenheft lässt sich trotzdem erstellen; die Personen tragen Sie danach im Reiter „Funktion“ ein, sie erscheinen dann von selbst.“",
-      "bild": "agenten/.arbeit/005/bilder/einstieg-2.jpg"
+      "bild": "agenten/.arbeit/005/bilder/einstieg-2.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Am Programm nachgestellt: G-Nummer und Auftraggeber im Assistenten geändert, dann Escape, Kreuz, „Abbrechen“, „Zurück“ des Browsers, Neuladen – jedes Mal sofort weg, keine Rückfrage, keine Meldung; beim nächsten Öffnen stehen wieder die Werte des Projekts, im Bestand ist nichts gespeichert. Nur der Klick daneben verwirft nichts.\nUrsache: src/bereiche/planlauf/pages/projekt/pflichtenheft/Assistent.tsx hält alles im Zustand der Komponente und übergibt onClose ungeprüft an Modal und „Abbrechen“; geschrieben wird erst mit pflichtenheftAnlegen. Irreführend dazu: Schritt 1 sagt „Die Angaben gelten für das Projekt (Einstellungen › Stammdaten)“, Schritt 3 warnt „Ohne Person: …“, ohne zu sagen, dass man trotzdem weiter kann.\nDerselbe Mangel wie F-0087; ein Baustein löst beides.",
+        "umsetzungshinweis": "Zusammen mit F-0087 (Baustein und Fallen dort). Im Assistenten:\n1. useVerwerfenFrage mit „geändert“ = aktueller Stand gegen den Stand beim Öffnen (alle Zustände samt Vorbelegung einmal festhalten und vergleichen: gNummer, stammdaten, titelbild, aufgestellt, freigegeben, kontaktIds, workflowIds, kuerzel). Reines Blättern durch die Schritte darf nicht als Änderung zählen. Beim Erstellen vor pflichtenheftAnlegen loslassen.\n2. Text der Rückfrage: „Die Angaben im Assistenten gehen verloren. Personen lassen sich auch nach dem Erstellen im Reiter „Funktion“ eintragen.“ („Verwerfen“ / „Weiter bearbeiten“).\n3. Warnung in Schritt 3: „Noch ohne Person: … – das Pflichtenheft lässt sich trotzdem erstellen; die Personen tragen Sie danach im Reiter „Funktion“ ein, sie erscheinen dann von selbst.“ Schritt 1: Hinweis um „gespeichert mit dem Erstellen“ ergänzen.\nNicht empfohlen: der dritte Knopf „Stammdaten behalten und verlassen“ – ConfirmDialog kennt nur zwei Knöpfe, und mit Punkt 2 und 3 entfällt der Anlass, den Assistenten zu verlassen.\nPrüfen: alle sechs Wege mit und ohne Eingabe; nach „Pflichtenheft erstellen“ keine Rückfrage.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/Assistent.tsx",
+          "src/bereiche/planlauf/components/Verwerfen.tsx (neu, mit F-0087)",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Gemeinsames Paket mit F-0087 – schwer, nächste Runden.",
+        "am": "2026-12-31T00:15:42.324Z"
+      }
     },
     {
       "id": "F-0075",
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Karte „Kapitel“: Entfernen verspricht den Abschnitt zurück, der eigene Text ist aber weg – und „+ Kapitel“ legt das neue außerhalb des Bilds an",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Karte „Kapitel“, Rückfrage „Abschnitt entfernen?“",
       "art": "fehler",
@@ -4556,14 +4743,35 @@
       ],
       "erwartet": "Die Rückfrage sagt, dass meine Änderungen verloren gehen. Nach „+ Kapitel“ sehe ich das neue Kapitel und kann den Titel sofort tippen.",
       "vorschlag": "(a) Weicht der Text von der Vorlage ab (das prüft „vorlageText“ schon für „Text der Vorlage wiederherstellen“), in der Rückfrage: „Ihr angepasster Text geht dabei verloren – „Aus der Vorlage einfügen …“ holt nur den Text der Vorlage zurück.“, bei eigenen Kapiteln mit Text: „Sein Text geht dabei verloren und lässt sich nicht zurückholen.“ Noch besser: Kurzmeldung „Kapitel entfernt.“ mit „Rückgängig“. (b) Nach „+ Kapitel“ und „+ Ansprechpartner“ zum neuen Abschnitt rollen, den Titel „Neues Kapitel“ markiert in den Fokus nehmen und melden: „Kapitel 11 angelegt – vor dem Anlagenverzeichnis.“",
-      "bild": "agenten/.arbeit/005/bilder/einstieg-3.jpg"
+      "bild": "agenten/.arbeit/005/bilder/einstieg-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "(a) Bestätigt: In „1 Einleitung“ einen eigenen Absatz ergänzt, entfernt – die Rückfrage verspricht „„Aus der Vorlage einfügen …“ holt den Abschnitt bei Bedarf zurück“ –, wieder eingefügt: Der eigene Absatz fehlt. entfernenText fragt nur, ob es den Abschnitt in der Vorlage gibt (vorlageText !== null), nicht, ob er abweicht. Bei eigenen Kapiteln steht kein Wort vom Verlust.\n(b) Bestätigt bei 1440 × 900: Das neue Kapitel liegt mit der Oberkante bei 1159, 1205 und 1251 px außerhalb des Bilds, die Seite rollt nicht, der Fokus bleibt auf „Kapitel“, keine Kurzmeldung.\nBeide Teile sind klein und liegen in derselben Datei.",
+        "umsetzungshinweis": "Alles in src/bereiche/planlauf/pages/projekt/pflichtenheft/Pflichtenheft.tsx.\n(a) entfernenText: Abweichung feststellen – vorlageText(gb, a) !== a.text oder anderer Titel als in der Vorlage, bei Ansprechpartner-Abschnitten auch andere Funktionen bzw. Personen (vorlageAbschnitt aus domain/pflichtenheftVorlagen.ts). Weicht er ab: „Ihre Änderungen daran gehen verloren – „Aus der Vorlage einfügen …“ holt nur den Abschnitt der Vorlage zurück.“ statt der heutigen Zusage; unverändert: heutiger Text. Eigenes Kapitel mit Text: „Sein Text geht dabei verloren und lässt sich nicht zurückholen.“, ohne Text kein Zusatz. Der Editor speichert verzögert (450 ms, useEntwurf): prüfen, dass auch ein Absatz zählt, der unmittelbar vor dem Klick auf den Papierkorb getippt wurde.\n(b) hinzufuegen und ausVorlage: nach setOffen(id) den vorhandenen Baustein zuElement verwenden (Selektor [data-phe-abschnitt=\"<id>\"], Fokus auf das Titelfeld; bei „Neues Kapitel“ den Text markieren – zuElement fokussiert nur). Kurzmeldung „Kapitel 12 angelegt – vor dem Anlagenverzeichnis.“ (Nummer aus kapitelNummern der neuen Liste).\nNicht nötig: „Rückgängig“ in der Kurzmeldung (gibt es bisher nirgends).\nPrüfen: Rückfrage in den vier Fällen (unverändert, geändert, eigenes mit und ohne Text), „+ Kapitel“ und „+ Ansprechpartner“ bei 900 px Höhe und bei 400 px Breite.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/Pflichtenheft.tsx",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Gemeinsames Paket Pflichtenheft: nichts Unfertiges geht unbemerkt hinaus. Die beiden Fachfragen (E-012, E-013) bleiben offen und sind nicht Teil des Pakets.",
+        "am": "2026-12-31T00:15:42.058Z"
+      }
     },
     {
       "id": "F-0076",
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Änderungsindex sagt nicht, was sich geändert hat: „EEA 50 Hz aktualisiert“, „Text geändert“",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Dialog „Änderungen vermerken“, Anlage „Änderungsindex“ der PDF",
       "art": "verstaendlichkeit",
@@ -4578,14 +4786,37 @@
       ],
       "erwartet": "Ein Eintrag, den ein Empfänger ohne Rückfrage versteht: „Planprüfer EEA 50 Hz: jetzt Nils Baum (Ingenieurbüro Sommer), bisher Ute Sommer“.",
       "vorschlag": "Bei Ansprechpartnern den Titel des Abschnitts und die heutige Person in den Vorschlag nehmen: „Planprüfer / Prüfingenieure, EEA 50 Hz: jetzt Nils Baum, Ingenieurbüro Sommer“ – das geht ohne neuen Speicher; mit dem bisherigen Namen im Stand der Ausgabe auch „statt Ute Sommer“, bei unveränderter Person „Kontaktdaten von … geändert“. Bei Texten im Dialog einen Hinweis unter dem Feld: „Bitte kurz nennen, was sich geändert hat – der Empfänger sieht nur diesen Satz.“ Dateiname ab der ersten Ausgabe mit Nummer: „Pflichtenheft_<Projektname>_Ausgabe_2“.",
-      "bild": "agenten/.arbeit/005/bilder/einstieg-4.jpg"
+      "bild": "agenten/.arbeit/005/bilder/einstieg-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Über die Oberfläche nachgestellt: Ausgabe 1, dann Bauvorlageberechtigter KIB von Robert Lindqvist auf Sabine Ortmann gewechselt und bei Marlene Hoffstedt nur die Telefonnummer geändert. Vorschläge: „Kap. 5.4 – Konstruktiver Ingenieurbau aktualisiert“ und „Kap. 5.4 – Leit- und Sicherungstechnik / Oberleitungsanlagen aktualisiert“ – Personenwechsel und neue Telefonnummer sehen gleich aus, Funktion und Person fehlen. Dateiname für Ausgabe 1 und 2 derselbe: „Pflichtenheft_Ausbaustrecke_Nordkreuz“.\nUrsache: pflichtenheftStand speichert je Stelle nur Titel (bei ap: das Gewerk) und Prüfsumme; aenderungenErmitteln hat nur diese.\nWas ohne Änderung am Stand geht: der Titel des Abschnitts und die heutige Person (beides aus dem aktuellen Bestand). Was nicht geht: die bisherige Person, ob nur Kontaktdaten geändert sind, und bei Texten, was vorher dort stand – gespeichert ist nur die Prüfsumme. Bereits geschriebene Einträge früherer Ausgaben bleiben unberührt, sie sind reiner Text.",
+        "umsetzungshinweis": "1. src/bereiche/planlauf/domain/pflichtenheft.ts: aenderungenErmitteln(alt, neu, ansprechpartner?) – dritter, freiwilliger Wert: je Schlüssel „ap:<abschnitt>|<funktion>“ Abschnittstitel und heutige Personen. offeneAenderungen füllt ihn über ansprechpartnerZeilen bzw. plmKontakte mit derselben Schlüsselbildung wie pflichtenheftStand. Texte: ergänzt „Bauvorlageberechtigte (BVB), Konstruktiver Ingenieurbau: Sabine Ortmann (Firma) eingetragen“, geändert „…, Konstruktiver Ingenieurbau: Angaben aktualisiert – Sabine Ortmann (Firma)“, entfallen „…: entfallen“ (Abschnitt gelöscht: wie heute nur der Titel). Gleichen sich Abschnitt und Zeile („Projektleitung“), nur einmal nennen. Bewusst nicht „jetzt …“: ohne den alten Stand wäre das bei einer neuen Telefonnummer falsch.\n2. Im AusgabeDialog unter den Feldern von Texten ein Hinweis: „Bitte kurz nennen, was sich geändert hat – der Empfänger sieht nur diesen Satz.“\n3. pflichtenheftDateiname: ab der ersten Ausgabe „Pflichtenheft_<Projektname>_Ausgabe_<n>“, n = ph.ausgaben.length des gedruckten Stands (vermerken druckt schon den neuen; der erneute Druck ohne Änderung nimmt die bisherige Nummer); Vorabzug weiter „_Vorabzug“ ohne Nummer.\nNicht anfassen: titel und wert in pflichtenheftStand (sonst schlägt jedes ausgegebene Pflichtenheft Änderungen vor, die niemand gemacht hat), Schlüssel, frühere Ausgaben.\nZweite Stufe, nicht in diesem Paket: ein freiwilliges Feld personen am Eintrag des Stands (nicht in der Prüfsumme, keine neue DATEN_VERSION) ergäbe ab der übernächsten Ausgabe „jetzt … statt …“ und „Kontaktdaten von … geändert“. CLAUDE.md sagt „keine Personen im Pflichtenheft speichern“ – vorher klären.\nPrüfen: Person wechseln, nur Telefon ändern, Funktion neu besetzen, Besetzung aufheben, Abschnitt löschen; Ausgabe zurücknehmen und erneut öffnen; ein vor der Änderung ausgegebenes Pflichtenheft ohne Änderung darf nichts vorschlagen. README, INVENTAR und Kommentar an drucken() nennen den Dateinamen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/pflichtenheft.ts",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/AusgabeDialog.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt – nach dem Pflichtenheft-Paket dieser Runde, weil beide dieselbe Datei ändern.",
+        "am": "2026-12-31T00:15:42.391Z"
+      }
     },
     {
       "id": "F-0077",
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "PDF: Tabellenkopf der Ansprechpartner allein am Seitenende, Inhaltsverzeichnis ohne Seitenzahlen, Sprungmarken und Anlagen",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Druckfassung (PDF)",
       "art": "gestaltung",
@@ -4600,14 +4831,35 @@
       ],
       "erwartet": "Überschrift, Tabellenkopf und erste Person bleiben zusammen; im Inhaltsverzeichnis finde ich Kapitel und Anlagen mit einem Klick, am liebsten auch mit Seitenzahl.",
       "vorschlag": "(a) Die Kopfzeile von „table.ph-tab“ mit „break-after: avoid“ an die erste Zeile binden – im Versuch mit dem gedruckten HTML genügt „table.ph-tab tr:first-child:has(th) { break-after: avoid }“, 5.3 rückt dann samt Überschrift auf Seite 5. Als „thead“ gesetzt, wiederholt sich der Kopf zudem bei langen Tabellen (auch im Änderungsindex). (b) Die Einträge des Inhaltsverzeichnisses als Verknüpfung auf die Kapitel setzen – Chromium übernimmt solche Sprungmarken in die PDF (ausprobiert) – und die Anlagen 12.1.1 bis 12.3 darunter aufführen. Seitenzahlen kann Chromium über CSS noch nicht einsetzen („target-counter“ ausprobiert, wirkt nicht); wenn sie sich nicht errechnen lassen, sind Verknüpfung und Anlagen schon der größte Teil des Nutzens.",
-      "bild": "agenten/.arbeit/005/bilder/einstieg-5.jpg"
+      "bild": "agenten/.arbeit/005/bilder/einstieg-5.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Mit den gedruckten Fassungen der Testerin selbst als PDF erzeugt (Chromium 159, pruefer-b/f77.mjs und f77b.mjs):\n(a) Bestätigt: Ausgabe 1 und 2 enden auf Seite 4 mit „Gewerk | Zuständig“ ohne Zeile darunter. Nur als thead gesetzt, bleibt der Fehler; mit break-after: avoid an der Kopfzeile ist er weg.\n(b) Bestätigt: Inhaltsverzeichnis ohne Verknüpfungen und ohne Anlagen. Als Links gesetzt, übernimmt Chromium sie in die PDF (19 bzw. 17 Sprungmarken auf Seite 2).\n(c) Seitenzahlen: gehen nicht. target-counter druckt nichts. Achtung beim Nachprüfen: CSS.supports('content', 'target-counter(attr(href url), page)') meldet true, weil attr() erst später ausgewertet wird; mit festem Ziel meldet es false. Eine eigene Rechnung wäre geraten (Schrift, Papier und Rand wählt der Druckdialog) – falsche Seitenzahlen wären schlechter als keine.\nBeide Änderungen zusammen an vier Dokumenten gedruckt: gleiche Seitenzahl wie vorher (20, 20, 19, 19), kein alleinstehender Kopf mehr.",
+        "umsetzungshinweis": "Nur src/bereiche/planlauf/domain/pflichtenheft.ts, Druckfassung.\n1. Kopfzeilen der Ansprechpartner-Tabelle und des Änderungsindex als <thead> (wiederholt sich dann bei langen Tabellen) und in PFLICHTENHEFT_STIL „table.ph-tab tr:has(> th) { break-after: avoid; }“. Beides ist nötig.\n2. Inhaltsverzeichnis: jeder Eintrag als <a href=\"#kap-<schluessel>\">, dieselbe id an h2.ph-k1/h3.ph-k2; darunter die Anlagen wie im Kapitel „Anlagenverzeichnis“ (<n>.1 mit den Workflows <n>.1.1 …, <n>.2, <n>.3) mit id an .ph-anlagenkopf; auch das Anlagenverzeichnis selbst verlinken. Links ohne Unterstreichung in Textfarbe (.ph-toc a { color: inherit; text-decoration: none; }).\n3. Keine Seitenzahlen, keine Behelfslösung.\nDer Stand für den Änderungsindex rechnet mit Texten, nicht mit dem HTML – er ändert sich nicht.\nPrüfen: beide Vorlagen als PDF, Anklicken im PDF, Vorschau im Reiter, Vorabzug; Projekt mit fünf und mehr Workflows (Inhaltsverzeichnis noch auf einer Seite?). Im Druckdialog des Browsers („Als PDF speichern“) einmal von Hand klicken – ich habe nur über page.pdf geprüft; „Microsoft Print to PDF“ verliert Links vermutlich.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/pflichtenheft.ts",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt, leicht – gemeinsam mit F-0076.",
+        "am": "2026-12-31T00:15:42.421Z"
+      }
     },
     {
       "id": "F-0078",
       "iteration": 5,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T23:43:40.438Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Mitgelieferter Text: SharePoint-Adresse wird abgefragt, aber nie gedruckt; Reste aus dem Musterprojekt gehen ohne Hinweis mit hinaus",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Vorlage „Personenbahnhöfe“ (zum Teil auch „Fahrweg“), Plancodierung, PDF",
       "art": "verstaendlichkeit",
@@ -4623,14 +4875,37 @@
       ],
       "erwartet": "Was ich eintrage, steht im Dokument; was aus einem anderen Projekt stammt, sagt mir die Prüfliste, bevor ich es verteile.",
       "vorschlag": "(1) In Kapitel 2 der Vorlage „Personenbahnhöfe“: „… auf dem zentralen SharePoint-Ordner {{sharepointZentral}} bereit.“ – dann meldet die Prüfliste auch, wenn er fehlt (bestehende Pflichtenhefte über VORLAGE_BERICHTIGUNGEN, falls gewünscht). (2) Prüfpunkt „Plancodierung: Unter „Planersteller“ stehen noch die Firmen der Vorlage – bitte die Planer dieses Projekts eintragen.“, solange die Liste unverändert ist, und „Plancodierung: Das Beispiel „PWH“ steht nicht im Katalog von „Planersteller“.“ (3) „dieses Projekts“ und „von den Planungen im Projekt“ wie in der Vorlage „Fahrweg“. (4) Einheitlich „Plancodierung“, Titel von Kapitel 3 wie bei Fahrweg „Plancodierung und Dateibenennung“. (5) Einheitlich „Planungskoordinator AN“. (6) Kommas berichtigen. (7) „ortAus“ auch hinter dem letzten Komma nach Postleitzahl und Ort suchen lassen.",
-      "bild": "agenten/.arbeit/005/bilder/einstieg-6.jpg"
+      "bild": "agenten/.arbeit/005/bilder/einstieg-6.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Je Punkt im Code und im Druck geprüft:\n(1) SharePoint-Adresse – Fehler. Keine der beiden Vorlagen verwendet {{sharepointZentral}}; das Feld wird abgefragt und nie gedruckt. Kapitel 2 „Personenbahnhöfe“ spricht vom Ordner, ohne ihn zu nennen. Umsetzen.\n(2) Planersteller-Firmen – Fachfrage. Die sechs Firmen stehen in PLANERSTELLER (domain/plancodierung.ts) mit dem Zusatz „weitere Firmen nach Abstimmung mit PLM“: Hausliste oder Rest des Musterprojekts, sagt der Code nicht. Nicht umsetzen, bevor es entschieden ist (ein Prüfpunkt träfe sonst jedes neue Pflichtenheft). Beispiel gegen den Katalog prüfen: geringer Nutzen, verwerfen.\n(3) „dieser Projekte“, „in den Projekten“ – Fehler (Vorlage Fahrweg hat die Einzahl). Umsetzen.\n(4) Plancode/Plannummer – teils Fehler: Kapitel 8 nennt den Dateinamen „Plannummer“, Kapitel 3 „Plancodierung“. Diese eine Stelle angleichen; der Titel „Plannummerierung“ ist Geschmack und stammt aus dem Vorbild – lassen (vorlageSchluesselFuer erkennt alte Bestände an ihm).\n(5) Kapitel 7 „Planungsverantwortlichen des AN“ – Fehler; eine Stelle in „Personenbahnhöfe“. Umsetzen.\n(6) Kommas – Fehler, in beiden Vorlagen. Umsetzen.\n(7) Ort bei einzeiliger Anschrift – Fehler, nachgerechnet: ortAus('Presselstraße 17, 70191 Stuttgart') liefert die ganze Anschrift. Betrifft auch den Ort im Prüfbericht. Umsetzen.\nSignaturgesetz: Kapitel 2 beider Vorlagen schreibt „Signaturgesetz (Verordnung (EU) Nr. 910/2014)“. Die Verordnung ist die eIDAS-Verordnung; das Signaturgesetz trat 2017 außer Kraft (Vertrauensdienstegesetz). Vertragstext – Frage an den Auftraggeber, nicht umsetzen.\nVorhandene Pflichtenhefte umstellen: lohnt nicht. Es bräuchte einen eigenen Schritt in migriere mit neuer DATEN_VERSION (VORLAGE_BERICHTIGUNGEN wirkt nur beim Umstieg von vor Fassung 20), und jedes schon ausgegebene Pflichtenheft schlüge danach „Text geändert“ für vier bis sechs Kapitel vor, die niemand angefasst hat. Wer den neuen Text will, nimmt „Text der Vorlage wiederherstellen“ – der Knopf erscheint dann von selbst.",
+        "umsetzungshinweis": "src/bereiche/planlauf/domain/pflichtenheftVorlagen.ts (nur für neu erstellte Pflichtenhefte, kein Eintrag in VORLAGE_BERICHTIGUNGEN, keine neue DATEN_VERSION):\nPersonenbahnhöfe: Kap. 1 „Es regelt die Planläufe dieses Projekts sowie den dafür erforderlichen Datenaustausch … der Datenformate, der Schriftfelder etc.“; Kap. 2 „… auf dem zentralen SharePoint-Ordner {{sharepointZentral}} bereit.“; Kap. 4 „eingepflegt und das Pflichtenheft erneut …“; Kap. 7 „beizufügen; dies ist …“ und „durch den Planungskoordinator AN zum Beginn jedes Monats“; Kap. 8 „die eindeutige Plancodierung mit der Namenserweiterung .pdf“; Kap. 10 „von den Planungen im Projekt betroffen“ und „Lage- und Höhensystem sowie Festpunkte“.\nFahrweg: dieselben Kommas in den Kapiteln 1, 4, 7 und 11. WORKFLOW_HINWEIS_ANFANG und Titel nicht ändern.\nsrc/bereiche/planlauf/domain/pflichtenheft.ts, ortAus: in der letzten Zeile nach /(?:^|[\\s,;])(?:[A-Z]{1,2}-)?\\d{4,5}\\s+([^\\d,;][^,;]*)$/ suchen, ohne Treffer das heutige Ergebnis. Geprüft mit einzeiliger und mehrzeiliger Anschrift, „D-70191“, „Postfach 1234, 70191 Stuttgart“ und „Crailsheim (Jagst)“; „70191 Stuttgart, Deutschland“ bleibt wie heute.\nsrc/bereiche/planlauf/pages/projekt/Stammdaten.tsx: am Feld „Zentraler SharePoint-Ordner“ sagen, wo es erscheint (in der Vorlage „Fahrweg“ kommt es nicht vor; einfügen über den Baustein „SharePoint zentral“).\nPrüfen: neues Pflichtenheft je Geschäftsbereich mit und ohne Adresse (ohne: Prüfliste meldet sie), lange Adresse im Druck (Umbruch); ein vorhandenes ausgegebenes Pflichtenheft schlägt nach dem Laden nichts Neues vor.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/pflichtenheftVorlagen.ts",
+          "src/bereiche/planlauf/domain/pflichtenheft.ts",
+          "src/bereiche/planlauf/pages/projekt/Stammdaten.tsx",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "Zwei Fragen, beide unabhängig vom übrigen Paket:\n1. Pflichtenheft, Kapitel 2 (beide Vorlagen): „… mit fortgeschrittener elektronischer Signatur gemäß Signaturgesetz (Verordnung (EU) Nr. 910/2014)“. Die genannte Verordnung ist die eIDAS-Verordnung; das Signaturgesetz gilt seit 2017 nicht mehr. Soll der Satz lauten: „Unterschriften erfolgen mit fortgeschrittener elektronischer Signatur gemäß der Verordnung (EU) Nr. 910/2014 (eIDAS-Verordnung).“ – oder ist der bisherige Wortlaut vom Auftraggeber vorgegeben? Bis zur Antwort bleibt er stehen.\n2. Plancodierung, „Planersteller“: Jedes neue Pflichtenheft führt BEn Balance Engineering, BBG DB Bahnbau Gruppe, BG Bernard Gruppe, EuC DB Engineering & Consulting, KLO Klostermann und STR Strabag Rail. Ist das die feste Liste des Hauses (dann bleibt sie), oder stammt sie aus dem Muster-Pflichtenheft (dann Vorschlag: Liste behalten, aber die Prüfliste sagt vor der Ausgabe „Unter „Planersteller“ stehen noch die Firmen der Vorlage“, solange sie unverändert ist)?",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Gemeinsames Paket Pflichtenheft: nichts Unfertiges geht unbemerkt hinaus. Die beiden Fachfragen (E-012, E-013) bleiben offen und sind nicht Teil des Pakets.",
+        "am": "2026-12-31T00:15:42.091Z"
+      }
     },
     {
       "id": "F-0079",
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "gemeldet",
+      "status": "in-arbeit",
       "titel": "Bei rechnerisch rund 350 Planläufen ist der Speicher des Browsers voll – ein großer Import ist nach dem Neuladen ohne Hinweis weg, und die Sicherung passt in keinen Browser mehr",
       "ansicht": "Projekt · Planliste – Excel-Import; Leiste „Nicht gespeichert …“; Seitenleiste – „Sicherung“ und „Einspielen“",
       "art": "fehler",
@@ -4645,14 +4920,56 @@
       ],
       "erwartet": "KaPlan sagt rechtzeitig, dass der Platz knapp wird, legt nichts an, was es nicht speichern kann, ohne das deutlich zu sagen, und eine heruntergeladene Sicherung lässt sich wieder einspielen.",
       "vorschlag": "In drei Stufen: (1) Belegung ermitteln und ab etwa 80 % in einer Leiste melden, mit dem Rat, ein Projekt zu sichern und zu löschen oder abgeschlossene Läufe auszulagern. (2) Vor dem Import und vor „Alles ersetzen“ prüfen, ob das Ergebnis passt, sonst vorher nachfragen; die Erfolgsmeldung nicht zeigen, wenn das Speichern scheitert. (3) Planläufe schlanker speichern: Vorgabewerte und leere Felder je Schritt weglassen und in migriere() ergänzen, oder den Bestand gepackt ablegen. Stufe 3 bringt am meisten, ist aber die größte Änderung.",
-      "bild": "agenten/.arbeit/005/bilder/qualitaet-1.jpg"
+      "bild": "agenten/.arbeit/005/bilder/F-0079-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 5,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt und gemessen – und schlimmer als gemeldet.\nGRENZE (Chromium): genau 5.242.880 Zeichen je Ursprung (Schlüssel + Wert, UTF-16-Einheiten; ein „ü“ oder „€“ zählt eins) für alle Bereiche, Register und Rohkopien zusammen.\nEIN PLANLAUF: frisch 13.964 (VVBau ohne Prüfstatik, 17 Schritte), 17.485 (STE, 21), 24.541 (mit Prüfstatik, 28). Fertig ohne E-Mails 18.542 / 22.771 / 30.985, mit E-Mail-Vermerken 21.170 / 26.421 / 35.714, dazu mit einem Rücksprung bis 32.643 / 42.767. Teile eines frischen Laufs: Schritte 13.041, Basisplan 463, Protokoll 221. In den Schritten: Workflow-Momentaufnahme (Antworten 1.185, Parallel-Marker 839, E-Mail-Regeln 598, Name 534, Funktion 526), leere bzw. Vorgabefelder 6.479 (46 %). Was im Lauf der Zeit dazukommt: Protokoll 2.300–7.100, E-Mail-Vermerke 1.500–3.700, Historie eines Rücksprungs 3.500–4.100, Abschluss-Angaben 1.900–2.600.\nPLÄTZE HEUTE (gerechnet): rund 360 frische, rund 220 gemischte, rund 180 fertige (mit E-Mail-Vermerken) Planläufe. Import 200 Pläne: 207 Läufe = 3.064.333 Zeichen, gespeichert. Import 400: nicht gespeichert.\nABLAUF BEIM ÜBERSCHREITEN: `speichereDaten` scheitert, `nachRaeumenSpeichern` entfernt die Rohkopien und stellt sie bei Misserfolg zurück, die Leiste „Nicht gespeichert …“ erscheint und bleibt innerhalb des Planlaufmanagements stehen. Trotzdem meldet der Import „400 Einträge angelegt, 400 Planläufe gestartet.“ und „Alles ersetzen“ mit einer zu großen Datei „Sicherung eingespielt – 1 Projekt, 407 Planläufe.“ Verloren geht der Stand – jedes Mal ohne ein Wort – (1) beim Neuladen (keine Rückfrage), (2) beim WECHSEL DES BEREICHS (der Store wird abgebaut; zurück im Planlaufmanagement wieder 7 Läufe, keine Leiste mehr) und (3) sobald EIN ANDERES FENSTER speichert (`useFremdeAenderung` lädt dessen Stand: 406 → 6 laufende Planläufe). Der Leistentext „gehen beim Schließen der Seite verloren“ ist also falsch.\nEMPFEHLUNG: Teil (1) in dieser Runde, als eigenes Paket, ohne Teil (2). Dem Gedanken, einen Teil von (2) gleich mitzunehmen, widerspreche ich: „Vorgabewerte weglassen“ bringt bei frischen Läufen 46 %, bei fortgeschrittenen nur 30 % (rund 310 statt 220 Plätze), braucht trotzdem eine neue DATEN_VERSION und verschiebt die Grenze nur. Besser ist eine andere Fassung von (2): den ganzen Text packen (siehe Hinweis) – 9- bis 18-fach kleiner, an einer einzigen Stelle, ohne Änderung am Datenmodell. Das gehört in ein eigenes Paket mit Gutachten danach. IndexedDB (3) ist dann vermutlich nicht nötig.",
+        "umsetzungshinweis": "TEIL (1), dieses Paket – im Prototyp erprobt (agenten/.arbeit/005/pruefer-c/prototyp-F-0079-F-0080-F-0084.diff, Teil storage.ts/store.tsx; die Meldung des Planlisten-Imports steht in prototyp-F-0090.diff; dort nur für das Planlaufmanagement; Nachweis 05-voll-fenster.mjs: nach Bereichswechsel alle 200 Zeilen und die Leiste da, Neuladen fragt nach, nach dem Schaffen von Platz gespeichert und keine Rückfrage mehr).\n1. Ungespeicherten Stand festhalten: in `src/shared/speicher.ts` ein kleiner Merker je Schlüssel auf Modulebene (`ungespeichertMerken(schluessel, daten | null)`, `ungespeicherterStand(schluessel)`), der zugleich den `beforeunload`-Hörer an- und abmeldet, solange irgendein Schlüssel ungespeichert ist. `speichereDaten` jedes Bereichs meldet dorthin (Misserfolg: Stand, Erfolg: null), `ladeDaten` liefert zuerst den gemerkten Stand mit Zustand „ok“ – der Speicher-Effekt versucht es dann gleich wieder und zeigt die Leiste. In allen drei Bereichen, denn die Grenze gilt gemeinsam: Ist das Planlaufmanagement voll, scheitern auch die anderen. NICHT `useUngespeichert` (src/shared/ungespeichert.ts) nehmen – es sperrt jeden Seitenwechsel.\n2. Anderes Fenster: im Aufruf von `useFremdeAenderung` nicht still nachladen, solange der eigene Stand ungespeichert ist; der eigene bleibt stehen, und die Leiste sagt es („Ein anderes Fenster hat inzwischen gespeichert – sichern Sie diesen Stand, bevor Sie hier weiterarbeiten.“). Solange dieser Fall besteht, den fremden Stand auch nicht durch das eigene Speichern überschreiben, ohne zu fragen – das ist die heikelste Stelle des Pakets, bitte dem Gutachter nennen.\n3. Meldungen erst nach dem Speichern: Store-Methode `nachDemSpeichern((zustand) => …)` (Liste im Ref, abgearbeitet im Speicher-Effekt gleich nach `speichereDaten`). `PlaeneImport.uebernehmen`, `RollenImport.uebernehmen` und `SicherungEinspielen.einspielen` rufen ihren `toast` darin auf; bei Misserfolg stattdessen „Nicht gespeichert: 200 Einträge … – der Speicher des Browsers reicht nicht. Bitte ‚Sicherung herunterladen‘.“\n4. Leistentext in den drei `Hinweisleisten.tsx`: nicht „beim Schließen der Seite“, sondern „Der Stand steht nur noch in diesem Fenster. Laden Sie die Sicherung herunter, bevor Sie die Seite schließen oder neu laden.“\n5. Früh warnen: `speicherBelegt()` in `src/shared/speicher.ts` (Summe aus Schlüssel- und Wertlänge aller Einträge, ohne die Rohkopien aus `rohkopienZumRaeumen`, Grenze als Konstante 5.242.880; kostet 0,4 ms bei 3,2 Mio. Zeichen). Ab 80 % eine Leiste im Planlaufmanagement mit „Platz für etwa n weitere Planläufe“ (Rest durch mittlere Lauflänge) und dem Weg (Sicherung herunterladen, abgeschlossene Projekte in einer Sicherung ablegen und löschen – Archivieren schafft KEINEN Platz, das nicht versprechen). In der Import-Vorschau dieselbe Schätzung für die gewählten Zeilen (Zahl neuer Läufe × mittlere Länge); reicht es nicht, ein orangener Hinweis, nicht sperren. Vor „Alles ersetzen“ genau rechnen (Länge des neuen Texts statt des bisherigen) und nach dem Muster `kopieFehlt`/„Ohne Kopie ersetzen“ warnen. Die Grenze ist nur für Chromium gemessen; schlägt das Speichern früher fehl, greifen 1. bis 4.\nNicht anfassen: Speicherformat, `DATEN_VERSION`, `nachRaeumenSpeichern`, Schlüssel. Prüfen: 05-voll-fenster.mjs und 06-ersetzen-zu-gross.mjs (Port als Argument), dazu Register voll, zwei Fenster, StrictMode, Baubetriebsplanung und Projektsteuerung bei vollem Speicher.\nTEIL (2), eigenes Paket danach (schwer, Risiko hoch): in `speichereDaten`/`ladeDaten` den Text ab einer Schwelle (Vorschlag 2 Mio. Zeichen – kleine Bestände bleiben, wie sie sind) selbst packen: LZW über die UTF-8-Bytes, 15 Bit je Zeichen, Kennzeichen am Anfang. Gemessen (agenten/.arbeit/005/pruefer-c/15-lzw.mjs, Rundreise zeichengleich): 3.064.333 → 167.275 Zeichen (18-fach, packen 162 ms, entpacken 56 ms), fortgeschrittene Läufe 9-fach. Das reicht rechnerisch für rund 2.000 fortgeschrittene Planläufe (die Testdaten sind gleichförmig – mit echten Daten wird die Packung schlechter, vor der Zusage nachmessen); Grenze ist dann die Rechenzeit je Änderung, nicht mehr der Speicher (Speichern dafür kurz verzögern). Die Sicherungsdatei bleibt lesbares JSON; `rohdatenHerunterladen`, Rohkopien und die Agenten-Skripte müssen den gepackten Text kennen; ein noch offenes Fenster einer älteren Fassung hält ihn für unlesbar (Demodaten mit Hinweisleiste, es überschreibt nichts).\nNEBENBEFUND: Der Import legt je Zeile einen Eintrag und einen Lauf mit eigenem `mutate` an und rechnet jedes Mal alle Läufe neu – 200 Pläne 3,5–7 s, 400 Pläne 25 s (Entwicklungsserver). Ein einziges `mutate` behöbe das; eigener Befund.",
+        "betroffeneDateien": [
+          "src/shared/speicher.ts",
+          "src/bereiche/planlauf/store/storage.ts",
+          "src/bereiche/planlauf/store/store.tsx",
+          "src/bereiche/planlauf/components/Hinweisleisten.tsx",
+          "src/bereiche/planlauf/components/SicherungEinspielen.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "src/bereiche/baubetrieb/store/storage.ts",
+          "src/bereiche/baubetrieb/store/store.tsx",
+          "src/bereiche/baubetrieb/components/Hinweisleisten.tsx",
+          "src/bereiche/projektsteuerung/store/storage.ts",
+          "src/bereiche/projektsteuerung/store/store.tsx",
+          "src/bereiche/projektsteuerung/components/Hinweisleisten.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "Nur für die Zeit nach Teil (1) – dieses Paket wartet nicht darauf: KaPlan speichert laut CLAUDE.md im localStorage; der Browser gibt dafür fest rund 5,2 Mio. Zeichen her. Das reicht heute für etwa 360 frische bzw. 180 bis 220 fortgeschrittene Planläufe über alle Projekte zusammen. Wie viele Planläufe sollen auf einem Gerät Platz haben? (a) Bis etwa 2.000 (an Testdaten gerechnet): Der gespeicherte Text wird gepackt, localStorage bleibt (Empfehlung). (b) Deutlich mehr: Umstieg aller drei Bereiche auf den größeren Browserspeicher IndexedDB – praktisch ohne Grenze, aber ein großer Umbau an Laden, Speichern, Register und dem Abgleich mehrerer Fenster.",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Datenverlust ohne Hinweis, höchster Nutzen der Runde. Umgesetzt wird Teil (1): festhalten, was nicht gespeichert ist, ehrlich melden, früh warnen – im Planlaufmanagement. Das Packen des Bestands (Teil 2) wartet auf die Antwort zu E-014.",
+        "am": "2026-12-31T00:15:41.856Z"
+      },
+      "umsetzung": {
+        "programmierer": "schwer",
+        "zweig": "arbeit/F-0079",
+        "iteration": 5,
+        "begonnenAm": "2026-12-31T00:15:42.736Z",
+        "nachbesserungen": 0,
+        "zusammen": []
+      }
     },
     {
       "id": "F-0080",
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "„Alles ersetzen“ stellt den Stand der Sicherung nicht her: Projektname, Kontaktdaten und Besetzung bleiben, wie sie waren",
       "ansicht": "Seitenleiste – „Einspielen“, Dialog „Sicherung einspielen“, Knopf „Alles ersetzen“",
       "art": "fehler",
@@ -4667,14 +4984,40 @@
       ],
       "erwartet": "Nach „Alles ersetzen“ steht im Planlaufmanagement genau der Stand der Sicherung, oder der Dialog nennt vorher, was davon abweicht.",
       "vorschlag": "Für Projekte und Personen, die nur das Planlaufmanagement führt, den eingespielten Stand gelten lassen und ins Register übertragen. Für Projekte, die auch ein anderer Bereich führt, im Dialog fragen oder nach dem Einspielen nennen, was aus dem Register übernommen wurde (etwa „2 Angaben kommen aus dem Projektregister: …“). Das ändert die dokumentierte Regel „das Register gilt nach dem Einspielen“ – bitte bewusst entscheiden.",
-      "bild": "agenten/.arbeit/005/bilder/qualitaet-2.jpg"
+      "bild": "agenten/.arbeit/005/bilder/qualitaet-2.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 4,
+        "risiko": "hoch",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt: gesichert, Projekt in „Ausbaustrecke FALSCH“ umbenannt, Planprüfer KIB von Yuki Tanaka an Olga Neumann gegeben, „Alles ersetzen“ – danach heißt das Projekt weiter „FALSCH“, Olga Neumann bleibt und hält die Funktion (10 Abweichungen von der Sicherung, auch nach dem Neuladen). Dasselbe in der Projektsteuerung und in der Baubetriebsplanung (Projektname bleibt „FALSCH“).\nURSACHE: `src/gemeinsam/useRegisterAbgleich.ts` – nach `ersetzt()` wird nichts übertragen, danach bringt `abgleichen` (Schritt 2 und 4 b) den eingespielten Bestand auf den Stand des Registers.\nGEWOLLT ODER FEHLER: README („Nach Einspielen … gilt für geteilte Projekte und Personen der Stand des Registers“) und der Kopf des Hooks (ein eingespielter Stand soll in anderen Bereichen nichts ändern) meinen Projekte, die ein anderer Bereich mitführt. Für ein Projekt, das nur dieser Bereich führt, gibt es keinen anderen Stand zu schützen – dort ist es ein Fehler. In den Demodaten und bei jedem, der nur das Planlaufmanagement nutzt, betrifft das alle Projekte.\nKleinster richtiger Weg in der Kopie erprobt: 0 Abweichungen in allen drei Bereichen, auch nach dem Neuladen; ein mit der Projektsteuerung geteiltes Projekt behält wie bisher den Stand des Registers.",
+        "umsetzungshinweis": "Prototyp: agenten/.arbeit/005/pruefer-c/prototyp-F-0079-F-0080-F-0084.diff (Teil src/gemeinsam), Nachweis 07-einspielen.mjs und 14-andere-bereiche.mjs (Port als Argument).\n1. `src/gemeinsam/abgleich.ts`: neue reine Funktion `eingespieltEintragen(bereich, sicht, register, jetzt)`: für jedes Registerprojekt, dessen `bereiche` NUR diesen Bereich nennt und das der eingespielte Stand führt (`sicht.projekte` mit der Kennung der Mitgliedschaft), Nummer, G-Nummer, Bezeichnung und Beschreibung auf den eingespielten Stand setzen und – wenn der Bereich Personen führt (`sicht.personen` nicht null) – die Personen dieses Projekts aus dem Register nehmen; Schritt 4 a von `abgleichen` trägt sie danach aus dem Bestand neu ein. Kennung und Archivstand des Projekts bleiben. Nennt `bereiche` einen zweiten Bereich – auch nur mit `offen` –, nichts anfassen.\n2. `useRegisterAbgleich.ts`: im `registerAendern` bei `eingespielt` `eingespieltEintragen(…)` statt `r` an `abgleichen` geben. Weil alle drei Stores den Hook nutzen, ist der Fehler damit in allen Bereichen behoben – die Stores ändern sich nicht. „Zurücksetzen“ meldet ebenfalls `ersetzt()`; es legt Demodaten mit neuen Kennungen an, die das Register nicht kennt – dort ändert sich nichts (bitte trotzdem prüfen).\n3. Dialog „Sicherung einspielen“ (Planlaufmanagement; ebenso die beiden anderen `components/Sicherung.tsx`): Führt ein anderer Bereich eines der Projekte mit, bei „Alles ersetzen“ sagen: „‚<Projekt>‘ führt auch die Projektsteuerung: Projektname, Beschreibung und Personen bleiben auf dem gemeinsamen Stand.“ (Bereiche über `andereBereiche` aus `ProjektBereiche.tsx`).\n4. README (Abschnitt Projektregister und „Sicherung“), Kopfkommentar des Hooks; für CLAUDE.md dem Chef den Satz vorschlagen: „… ein eingespielter Stand wird nicht übertragen – außer für Projekte, die nur dieser Bereich führt: dort gilt er auch im Register (`eingespieltEintragen`).“\nNicht anfassen: `uebertragen`, `abgleichen`, `nachgeladen()`, `mitgliedschaftLoesen`. Prüfen: geteiltes Projekt (Register gilt weiter, die Projektsteuerung bleibt unverändert), Projekt nur im Register gelöscht bzw. inzwischen gelöscht und mit der Sicherung zurück, zwei Fenster, Person mit Funktionen in zwei Gewerken, eigener Kontakt.",
+        "betroffeneDateien": [
+          "src/gemeinsam/abgleich.ts",
+          "src/gemeinsam/useRegisterAbgleich.ts",
+          "src/bereiche/planlauf/components/SicherungEinspielen.tsx",
+          "src/bereiche/projektsteuerung/components/Sicherung.tsx",
+          "src/bereiche/baubetrieb/components/Sicherung.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "Nur für geteilte Projekte – das Paket wartet nicht darauf: Führt auch ein anderer Bereich das Projekt, gelten nach „Alles ersetzen“ weiter Projektname und Personen des gemeinsamen Registers, nicht die der Sicherung. Soll das so bleiben (Empfehlung: ja, mit Hinweis im Dialog – sonst änderte das Einspielen im Planlaufmanagement still die Personen der Projektsteuerung)?",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt, schwer mit hohem Risiko (Projektregister) – nach F-0079, weil beide dieselben Dateien ändern.",
+        "am": "2026-12-31T00:15:42.453Z"
+      }
     },
     {
       "id": "F-0081",
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Abgleich mit der Vorbelegung besetzt eine Funktion doppelt – die übernommene Person ist danach nirgends zu sehen",
       "ansicht": "Dialog „Sicherung abgleichen“; danach Projekt · Reiter „Funktion“",
       "art": "fehler",
@@ -4689,14 +5032,37 @@
       ],
       "erwartet": "Nach dem Abgleich hat jede Funktion genau eine Person, und was als übernommen gemeldet wird, ist auch zu sehen.",
       "vorschlag": "In abgleichAnwenden die Regel durchsetzen: Bringt eine übernommene Person eine schon besetzte Funktion mit, geht die Besetzung an sie über und die bisherige verliert sie (wie funktionBesetzen). Besser noch zeigt der Dialog es als eine Entscheidung: „Planprüfer KIB: Yuki Tanaka → Olga Neumann“. Doppelbesetzung zusätzlich in konsistenzVerstoesse aufnehmen; Bestände, die schon doppelt besetzt sind, brauchen eine Bereinigung oder einen Hinweis.",
-      "bild": "agenten/.arbeit/005/bilder/qualitaet-3.jpg"
+      "bild": "agenten/.arbeit/005/bilder/qualitaet-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt, in beide Richtungen: (a) Bestand mit Olga Neumann als Planprüfer KIB, Sicherung mit Yuki Tanaka, „Yuki Tanaka“ gewählt und übernommen → beide halten die Funktion, der Reiter „Funktion“ zeigt nur Tanaka. (b) Eine in der Sicherung NEU angelegte Person ist vorgewählt (`vorbelegt` bei „neu“): Es genügt „Übernehmen“ ohne eigenes Zutun. Gerechnet mit den Vorgängen des Testers und drei weiteren zur Besetzung (288 Paare): 14-mal doppelt mit der Vorbelegung, 15-mal mit „alles wählen“; die 195 Paare des Testers allein decken es nicht auf, weil keiner seiner Vorgänge umbesetzt.\nURSACHE: `abgleichAnwenden` (src/bereiche/planlauf/domain/abgleich.ts, Fall „kontakt“) setzt die Person samt Zuordnungen ein, ohne sie der bisherigen zu nehmen – `funktionBesetzen` (domain/besetzung.ts) tut das; `konsistenzVerstoesse` prüft die Regel „eine Funktion hat genau eine Person“ nicht.\nLösung in der Kopie erprobt: in allen 288 Paaren keine Doppelbesetzung mehr, kein neuer Verstoß, kein Rest-Unterschied nach „alles wählen“.\nBestände, die schon doppelt besetzt sind: keine Umstellung nötig – die nächste Besetzung der Funktion räumt auf (`funktionBesetzen`).",
+        "umsetzungshinweis": "Prototyp: agenten/.arbeit/005/pruefer-c/prototyp-F-0081.diff; Nachweis 08-paare.mjs (alle Paare, Port als Argument; „DOPPELT“ darf nicht vorkommen) und 07-einspielen.mjs.\n1. `abgleichAnwenden`: nach `verweiseBereinigen` ein Schritt `einePersonJeFunktion(bestand, d, direktGewaehlteKontakte)`: Hält eine Funktion mehr als eine Person, behält sie die ausdrücklich gewählte Person der Sicherung; ist keine gewählt (die Person kam nur als Abhängigkeit eines Eintrags mit), behält sie die Person des Bestands. Den anderen wird nur diese eine Zuordnung genommen. War die Funktion schon im Bestand doppelt besetzt und nichts davon gewählt, nichts ändern. Die Zuständigkeit offener Schritte zieht danach der Store wie immer nach.\n2. `konsistenzVerstoesse`: „Funktion „…“: mehr als eine Person“ aufnehmen (zählt nur, wenn es neu entsteht – das regelt der Aufruf schon).\n3. Anzeige in `ermitteln`: am Kontakt der Sicherung je Funktion, die im Bestand jemand anderes hält, ein Hinweis (`hinweise`): „übernimmt Planprüfer KIB von Yuki Tanaka“. Nähme eine neue Person jemandem eine Funktion weg, sie NICHT vorwählen (`vorbelegt: false`) – sonst wechselten allein durch die Vorbelegung offene Schritte die Person; „geändert“ ist ja auch nie vorgewählt.\n4. Kurzmeldung „Abgleich übernommen“ um „1 Funktion neu besetzt“ ergänzen.\nNicht anfassen: `projektKopieren`, `verweiseBereinigen`, `VERWEISFELDER`, `zustaendigkeitenNachziehen`. Zusammen mit F-0083 umsetzen (dieselben beiden Dateien).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/abgleich.ts",
+          "src/bereiche/planlauf/components/Abgleich.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und Lösung erprobt, aber schwer – je Runde nur ein schweres Paket.",
+        "am": "2026-12-31T00:15:42.519Z"
+      }
     },
     {
       "id": "F-0082",
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Ein Klick auf das kleine Kreuz an einem Feiertag oder Zeitraum verschiebt alle offenen Termine – ohne Vorschau, Rückfrage und Weg zurück",
       "ansicht": "Projekt · Einstellungen – Karte „Fristenrechnung“, „Feiertage und freie Tage“",
       "art": "bedienung",
@@ -4710,14 +5076,36 @@
       ],
       "erwartet": "Das Entfernen sagt wie das Eintragen, was sich verschiebt, und lässt sich zurücknehmen.",
       "vorschlag": "Verschiebt das Entfernen mindestens ein offenes Soll, vorher mit demselben Baustein „Was sich verschiebt“ nachfragen (verschiebungenDurchFreieTage gibt es schon); verschiebt es nichts, wie bisher sofort entfernen. Mindestens: Kurzmeldung mit Folge und „Rückgängig“, etwa „Zeitraum entfernt – 55 offene Schritte haben ein neues Soll.“",
-      "bild": "agenten/.arbeit/005/bilder/qualitaet-4.jpg"
+      "bild": "agenten/.arbeit/005/bilder/qualitaet-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt: Der Zeitraum 04.01.–15.01.2027 (Sperrpause) verschiebt beim Eintragen 55 offene Schritte in 5 Planläufen und zeigt sie vorher unter „Was sich verschiebt“. Ein Klick auf das Kreuz nimmt sie sofort zurück – kein Dialog, nur „Zeitraum entfernt.“, kein „Rückgängig“. Ebenso das Kreuz an „01.01. Neujahr“ 2027: 55 Schritte, „Feiertag entfernt.“ Eine Fehlbedienung ist leicht (12 px, Kreuz neben Kreuz) und fällt erst an falschen Terminen auf.\nDie Rechnung gibt es schon: `verschiebungenDurchFreieTage` (domain/feiertage.ts) nimmt die ganze neue Liste, geht also ohne Änderung auch für das Entfernen. Gerechnet gegen die Wirkung im Store: Neujahr 2027 Vorhersage 55, Wirkung 55; 06.01.2027 53/53; 25.12.2026 0/0.\nUmfang: eine Datei, ein neuer Dialog aus vorhandenen Bausteinen. Keine Regel spricht dagegen; F-0043 (Terminnachweis abgeschlossener Läufe) bleibt zurückgestellt und wird davon nicht berührt.",
+        "umsetzungshinweis": "Nur `src/bereiche/planlauf/components/FreieTage.tsx`, `FreieTageFeld.entfernen`: vor dem Speichern `verschiebungenDurchFreieTage(data, project.id, uebrigeTage, today())` rechnen.\n– Verschiebt sich nichts (`offen.length === 0`): wie bisher sofort entfernen mit Kurzmeldung.\n– Sonst ein Dialog über `Modal`: Titel „Zeitraum entfernen?“ bzw. „Feiertag entfernen?“/„Freien Tag entfernen?“, darunter welcher (Text wie `entfernenLabel`, mit Bezeichnung), dann der vorhandene Baustein `Verschiebungen` („Was sich verschiebt“ mit Schritt, Soll bisher → neu) und der Satz, wie viele offene Schritte in wie vielen laufenden Planläufen betroffen sind; Knöpfe „Abbrechen“ und „Entfernen“ (`btn-primary btn-rot`). Bei einem gesetzlichen Feiertag dazu: „Der Tag zählt danach als Arbeitstag.“\n– Kurzmeldung danach mit Zahl: „Zeitraum entfernt – 55 offene Schritte haben ein neues Soll.“\nDen Satz in `Verschiebungen` ggf. an beide Richtungen anpassen (er lautet beim Eintragen „bekommen ein späteres oder früheres Soll“). Fokus: `fokusInListeHalten(ausloeser, '[data-freie-tage-fokus]')` erst beim Bestätigen aufrufen (es wartet, solange ein Dialog offen ist); bei „Abbrechen“ geht der Fokus an das Kreuz zurück. Gespeichert wird weiter mit einem `updateProject` samt `namenBereinigen`. Ein „Rückgängig“ in der Kurzmeldung ist nicht nötig.\nNicht anfassen: `domain/feiertage.ts`, Engine, `ZeitraumDialog`, `FeiertageDialog`. Prüfen mit agenten/.arbeit/005/pruefer-c/09-freie-tage.mjs, dazu 400 px, dunkel, Tastatur.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/FreieTage.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Ein Klick verschiebt viele Termine ohne Vorschau; die Vorschau gibt es schon, sie fehlt nur beim Entfernen.",
+        "am": "2026-12-31T00:15:42.124Z"
+      }
     },
     {
       "id": "F-0083",
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Abgleich nennt nur, welches Feld abweicht, nicht den alten und neuen Wert – man wählt blind",
       "ansicht": "Dialog „Sicherung abgleichen“; Dialog „Sicherung einspielen“",
       "art": "verstaendlichkeit",
@@ -4730,14 +5118,39 @@
       ],
       "erwartet": "Vor dem Haken ist zu sehen, was im Bestand steht und was die Sicherung daraus macht.",
       "vorschlag": "Je abweichendem Feld „bisher → Sicherung“ zeigen, bei kurzen Werten unmittelbar in der Zeile („Telefon: +49 40 998877-12 → +49 711 555 99“, „Funktionen: ohne Planprüfer KIB“), bei langen aufklappbar. Statt „unbekannt“ besser „seit dem Anlegen nicht geändert“. Im ersten Dialog den jüngsten Änderungszeitpunkt der Datei und des Bestands nebeneinanderstellen; dafür den Zeitpunkt beim Sichern mit in die Datei schreiben.",
-      "bild": "agenten/.arbeit/005/bilder/qualitaet-5.jpg"
+      "bild": "agenten/.arbeit/005/bilder/qualitaet-5.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt: Am geänderten Projekt steht nur „Name“, an Yuki Tanaka nur „Funktionen“, daneben „zuletzt geändert – Bestand: 31.12.2026, 00:53 · Sicherung: unbekannt“. Welche Namen, welche Funktion, sagt der Dialog nicht. „unbekannt“ steht bei allem, was seit dem Anlegen nicht geändert wurde (`zeitText` in components/Abgleich.tsx) – es bedeutet also etwas anderes, als es sagt.\nURSACHE: `feldUnterschiede` (domain/abgleich.ts) liefert nur Feldnamen (`FELDNAMEN`); `AbgleichElement.unterschiede` ist eine Liste von Texten.\nReine Anzeige, die Auswahl und das Übernehmen ändern sich nicht. Gehört mit F-0081 in ein Paket: dieselben zwei Dateien, und der Hinweis „übernimmt … von …“ beantwortet einen Teil der Frage.",
+        "umsetzungshinweis": "1. `AbgleichElement` um `werte: { feld: string; bestand: string; sicherung: string }[]` erweitern (Name deutsch, gefüllt in `ermitteln` neben `unterschiede`); `unterschiede` bleibt, weil Suche, Zusammenfassung und `laufUnterschiede` es lesen.\n2. Werte nur für kurze Felder mit klarem Text: Projekt (Nummer, G-Nummer, Name), Kontakt (Anrede, Vor-/Nachname, Firma, OE, E-Mail, Telefon, Mobil, Anschrift einzeilig), Funktion (Name, Kürzel, Gewerk, Seite, Art über `artInfo`), Eintrag (Nummer, Titel, Index, Gewerk, Phase, Eingang Soll, Datum über `formatDate`; Verzeichnis und Paket als Codierung). Leer als „–“, länger als etwa 60 Zeichen gekürzt. Beschreibung, Notiz, Einstellungen, Pflichtenheft, Schritte: weiter nur der Feldname.\n3. „Funktionen“ eines Kontakts als Unterschied der Namen (`funktionsName`): „ohne: Planprüfer KIB“ · „dazu: Fachplaner LST“.\n4. Anzeige in `components/Abgleich.tsx` anstelle der bloßen Feldnamen: je Feld eine Zeile „Telefon: 040 1 → 040 2“, davor einmal „Bestand → Sicherung“; bei 400 px untereinander.\n5. `zeitText(null)`: „seit dem Anlegen nicht geändert“ statt „unbekannt“ (bei Läufen steht `laufZuletzt`, dort „ohne Eintrag im Protokoll“).\n6. Im ersten Dialog („Sicherung einspielen“) eine Zeile „Zuletzt geändert – Bestand: … · Sicherung: …“ mit dem jüngsten `geaendertAm` bzw. Protokolleintrag beider Stände, ersatzweise `sicherung.stand` (Änderungsdatum der Datei, wird heute gelesen und nirgends gezeigt).\nPrüfen: Kontakt mit geänderter Funktion, Projekt mit langem Beschreibungstext, Planverzeichnis mit Plänen, 400 px, dunkel; `08-paare.mjs` muss unverändert ohne „NICHT OK“ laufen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/abgleich.ts",
+          "src/bereiche/planlauf/components/Abgleich.tsx",
+          "src/bereiche/planlauf/components/abgleich.css",
+          "src/bereiche/planlauf/components/SicherungEinspielen.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Gemeinsames Paket mit F-0081 (derselbe Dialog).",
+        "am": "2026-12-31T00:15:42.552Z"
+      }
     },
     {
       "id": "F-0084",
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Archivierte Projekte sind nach dem Einspielen wieder aktiv – die Sicherung enthält den Archivstand nicht",
       "ansicht": "Seitenleiste – „Sicherung“ und „Einspielen“; Übersicht, Seitenleiste und Fristenliste",
       "art": "fehler",
@@ -4751,14 +5164,45 @@
       ],
       "erwartet": "Ein archiviertes Projekt ist nach dem Einspielen seiner Sicherung weiter archiviert.",
       "vorschlag": "Beim Sichern die Kennungen der hier archivierten Projekte als eigenes Feld der Datei mitschreiben und beim Einspielen über bereichArchivieren ins Register eintragen; der Bestand selbst bleibt ohne Archivfeld, wie es die Regel verlangt. Im Abgleich gilt es nur für Projekte, die neu hereinkommen. Mindestens: im Dialog „Sicherung einspielen“ darauf hinweisen. Gilt vermutlich auch für die beiden anderen Bereiche (nicht geprüft).",
-      "bild": "agenten/.arbeit/005/bilder/qualitaet-6.jpg"
+      "bild": "agenten/.arbeit/005/bilder/qualitaet-6.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 3,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt: Projekt archiviert, Sicherung heruntergeladen – die Datei enthält kein Feld zum Archivstand; nach „Zurücksetzen“ und Einspielen und ebenso auf einem leeren Gerät ist es wieder aktiv und steht in der Seitenleiste (16-archiv.mjs). Das Register kennt das Projekt dann nicht mehr (`mitgliedschaftLoesen`) und trägt es neu als aktiv ein.\nWIDERSPRUCH ZUR REGEL? „Archivstand und Zugehörigkeit stehen allein im Register, nicht im Bestand der Bereiche“ (CLAUDE.md, Randbedingungen). Das lässt sich einhalten: Der Stand wird nur in die DATEI geschrieben und beim Einspielen ins Register gegeben; in `AppData` und im gespeicherten Bestand steht er nie. In der Kopie erprobt: Datei trägt `archiviert: [„prj-…“]`, danach ist das Projekt in beiden Fällen im Register archiviert, der Bestand hat kein solches Feld.\nZusammen mit F-0080 umsetzen: dieselbe Stelle im Hook, derselbe Dialog; einzeln müssten beide Pakete dieselben Zeilen anfassen.",
+        "umsetzungshinweis": "Prototyp: agenten/.arbeit/005/pruefer-c/prototyp-F-0079-F-0080-F-0084.diff; Nachweis 07-einspielen.mjs und 16-archiv.mjs (Port als Argument).\n1. `exportiereDaten` (store/storage.ts): `{ ...daten, archiviert: [...archivierteIds(registerLesen(), 'planlauf')] }` schreiben – nur in die Datei.\n2. `sicherungLesen`: das Feld herausnehmen, BEVOR `aufbereiten` läuft – sonst bliebe es im Bestand stehen –, und getrennt liefern (etwa `{ daten, archiviert?: ID[] }`, oder eigene Funktion wie im Prototyp). Fehlt es (ältere Sicherung), `undefined`: dann bleibt der Archivstand, wie er ist. Eine ältere Fassung von KaPlan, die eine neue Datei liest, stört sich nicht daran.\n3. `ersetzt(archiviert?)` in `useRegisterAbgleich.ts`: nach `abgleichen` im selben `registerAendern` für jedes Projekt der Sicht `bereichArchivieren(register, bereich, id, archiviert.includes(id))` – beide Richtungen; nur wenn das Feld da war. Der Parameter ist freiwillig, Baubetriebsplanung und Projektsteuerung bleiben ohne Änderung lauffähig. Sie haben dieselbe Lücke: in diesem Paket mit denselben drei Schritten mitnehmen (je `store/storage.ts` und `store/store.tsx`), sonst gilt die Zusage nur in einem Bereich.\n4. Dialog: nennt die Datei archivierte Projekte, im Satz zum Inhalt „…, davon 2 archiviert“. „Abgleichen und auswählen“ ändert den Archivstand nicht; ein dort NEU übernommenes Projekt, das die Datei als archiviert führt, bekommt nur den Hinweis „in der Sicherung archiviert“.\n5. README (Abschnitte Sicherung und Archiv): Der Archivstand steht im Register und geht in der Sicherung mit; Vorschlag für CLAUDE.md an den Chef.\nNicht anfassen: `AppData`, `DATEN_VERSION`, `REGISTER_VERSION`. Prüfen: anderes Gerät (leerer localStorage), nach „Zurücksetzen“, Projekt in der Datei aktiv und jetzt archiviert, Sicherung aus einer früheren Fassung, Datei der Projektsteuerung im Planlaufmanagement (Meldung bleibt).",
+        "betroffeneDateien": [
+          "src/gemeinsam/useRegisterAbgleich.ts",
+          "src/bereiche/planlauf/store/storage.ts",
+          "src/bereiche/planlauf/store/store.tsx",
+          "src/bereiche/planlauf/components/SicherungEinspielen.tsx",
+          "src/bereiche/projektsteuerung/store/storage.ts",
+          "src/bereiche/projektsteuerung/store/store.tsx",
+          "src/bereiche/projektsteuerung/components/Sicherung.tsx",
+          "src/bereiche/baubetrieb/store/storage.ts",
+          "src/bereiche/baubetrieb/store/store.tsx",
+          "src/bereiche/baubetrieb/components/Sicherung.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Gemeinsames Paket mit F-0080.",
+        "am": "2026-12-31T00:15:42.485Z"
+      }
     },
     {
       "id": "F-0085",
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Terminnachweis: „Kalender geändert“ zeigt Tage, obwohl sich die freien Tage seit dem Basisplan nicht geändert haben",
       "ansicht": "Planlauf · Terminnachweis (Karte, PDF, Excel); Dialog „Basis neu festlegen …“",
       "art": "fehler",
@@ -4772,14 +5216,38 @@
       ],
       "erwartet": "Ohne geänderte freie Tage seit der letzten Festlegung des Basisplans steht dort nichts, und kein Tag zählt zum Auftraggeber.",
       "vorschlag": "Ursache in kalenderLauf bzw. basisplanEnde (domain/nachweis.ts, domain/simulation.ts) klären: Mit welchem Anker rechnet die Nachrechnung nach dem Neufestlegen, und wie rundet sie ein Eingang Soll an einem arbeitsfreien Tag bzw. eine Frist 0? Läufe ohne solche Fälle müssen auf die Zahl gleich bleiben. Ist eine fachliche Entscheidung nötig, ausdrücklich sagen. Betrifft es auch Fall N-103 aus agenten/.arbeit/004/prog-F-0044/?",
-      "bild": null
+      "bild": "agenten/.arbeit/005/bilder/F-0085-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Zwei Fälle, beide in der Oberfläche gesehen. (b) Echter Fehler: Eingang Soll an einem Samstag (16.01.2027), Schritt nach „Eingang PLM“ eingefügt, kein freier Tag geändert → „Kalender geändert – 1 Arbeitstag“ beim Auftraggeber und „Nicht erklärt −1“. `basisplanEnde` (simulation.ts) rechnet später eingefügte Schritte mit Frist 0 mit; steht einer direkt nach einem arbeitsfreien Eingang Soll, rollt er auf den nächsten Arbeitstag. `planRundung` (nachweis.ts) überspringt sie dagegen. Die Frist des eingefügten Schritts ist gleichgültig. In 24 000 Zufallsläufen ohne Kalenderänderung gab es 217 solche Fälle an Läufen mit Basisplan, alle mit arbeitsfreiem Eingang Soll und eingefügtem Schritt; „auch ohne eingefügten Schritt“ (N-118) bestätigt sich dort nicht. 60 weitere betreffen Läufe ohne Basisplan (Posten im parallelen Block) – andere Ursache, nicht untersucht. (a) Richtige Zahl, falscher Name: SP-102, Betriebsruhe 21.–31.12., „Basis neu festlegen“ → „Freie Tage … seit dem Basisplan geändert – 5 Arbeitstage gewonnen“, obwohl der Dialog verspricht, geänderte freie Tage zählten nicht mehr. Rechnerisch stimmt der Gewinn: Die erledigte Fachprüfung behält ihr früheres Soll, der neue Basisplan gäbe ihr wegen der Betriebsruhe mehr Zeit. Eine Entscheidung zur Zurechnung ist nicht nötig – bei (a) bleiben alle Zahlen, bei (b) entfällt nur der erfundene Tag.",
+        "umsetzungshinweis": "Erprobt, Skizze: agenten/.arbeit/005/pruefer-a/probe-F-0085.diff. (b) In `basisplanEnde` Schritte ohne Eintrag in `basis.fristen` vor der Simulation mit `entfernen` (domain/workflowGraph.ts, kein Zyklus) überbrücken statt mit Frist 0 mitzuzählen. Wirkt gleich richtig in `basisVerlegen` und `neueFreieTageHoechstens`. Zufallsvergleich alt/neu (6000 Saaten, laufend und abgebrochen, mit und ohne Kalenderänderung): Ohne Kalenderänderung ist das nachgerechnete Ende in 8421 von 8421 Fällen gleich dem festgelegten, die falsche Zeile geht von 107 auf 0; „Nicht erklärt“ 150 → 31, keiner schlechter; ohne eingefügten Schritt alles gleich; geändert haben sich 152 Nachweise, stets nur der Kalendertag −1, Gesamtverzug nie. Beim Vergleich das neue Feld aus (a) ausnehmen (z3b.ts). (a) In `terminnachweis` ein Ergebnisfeld `kalenderVorBasis`: der Teil von `kalenderAusfuehrungen`, der vor `basis.festgelegtAm` erledigt wurde (Historie `beendetAm`, sonst `abschlussInfo.zeitpunkt`), nur bei gleichem Vorzeichen und höchstens `kalenderLauf`. Damit wurden 157 von 157 Fällen richtig als „vor dem Basisplan“ erkannt, 498 von 498 echte Änderungen blieben „seit dem Basisplan“. Die Texte unten sind Vorschläge und in der Oberfläche nicht erprobt. Karte, PDF und Excel (Terminnachweis.tsx) teilen die Zeile über eine gemeinsame Funktion: dieser Teil heißt negativ „Zeitgewinn“ mit „Erledigte Schritte endeten früher, als der neu festgelegte Basisplan mit den heutigen freien Tagen vorsieht – 5 Arbeitstage gewonnen“, positiv „Kalender geändert“ mit „Erledigte Schritte hatten nach früheren freien Tagen mehr Zeit, als der neu festgelegte Basisplan vorsieht – …“ (bleibt beim Auftraggeber); der Rest wie bisher mit `KALENDER_LAUF_TEXT` und den Zeilen aus `freieTageSeitBasis`. `BasisDialog`: „Erledigte Schritte behalten ihr Soll; plant die neue Basis für sie mehr Zeit, steht das als Zeitgewinn im Nachweis.“ Summen, Seiten und „nicht erklärt“ aus (a) nicht verändern, `Eingaben` des Zwischenspeichers prüfen (es kommt nur Lauf-eigenes hinzu). Nicht Teil davon: Rest „Nicht erklärt −1“ bei parallelem Block am Laufanfang (31 von 150), Läufe ohne Basisplan, und nach neuer Basis nochmals geänderte freie Tage mit gegenläufigem Vorzeichen (heute schon verrechnet, exakt erst mit gespeicherten freien Tagen am Basisplan – zu E-008). Prüfen: SP-102 vor/nach Betriebsruhe und neuer Basis, Samstag-Fall mit Frist 0 und 5, abgebrochener Lauf („höchstens …“), Terminmatrix/Kurzfassung unverändert, Zufallslauf wiederholen (Skripte z1.ts, z3b.ts, z4.ts im selben Ordner; `TZ=Europe/Berlin` setzen, die Kopien in bau.sh neu anlegen).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/simulation.ts",
+          "src/bereiche/planlauf/domain/nachweis.ts",
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und Lösung erprobt, aber schwer – je Runde nur ein schweres Paket (F-0079 geht vor). Erstes schweres Paket der nächsten Umsetzungsrunde.",
+        "am": "2026-12-31T00:15:42.188Z"
+      }
     },
     {
       "id": "F-0086",
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Terminnachweis: Ein anderes Eingang Soll verschiebt nachträglich Verzug – beim Bündeln eines Plans und an beendeten Planläufen",
       "ansicht": "Projekt · Planliste – „Pläne wieder bündeln …“, „Eintrag bearbeiten“; Planlauf · Terminnachweis",
       "art": "fehler",
@@ -4792,14 +5260,38 @@
       ],
       "erwartet": "Der Nachweis eines beendeten Planlaufs ändert sich nicht durch eine spätere Angabe am Eintrag; beim Bündeln entsteht kein Verzug, den es nicht gab – oder der Nachweis sagt, woher er kommt.",
       "vorschlag": "(b) eingangSollFest bei jedem Ende eines Laufs festhalten (Abbruch, Bündeln, Aufteilen, Neustart), nicht nur beim neuen Index – dieselbe Regel, kein neues Feld. (a) prüfen, ob der übernommene Lauf seinen Basisplan samt Eingang Soll behalten müsste; das berührt „Eingang Soll des Verzeichnisses gilt“ (so dokumentiert) – ist es eine fachliche Entscheidung, als Frage mit Zahlen formulieren. Verhältnis zu F-0043/E-008 (Nachweis beendeter Läufe bei geänderten freien Tagen) beschreiben.",
-      "bild": null
+      "bild": "agenten/.arbeit/005/bilder/F-0086-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Beide Teile in der Oberfläche gesehen. (b) PLV-001 ersatzlos abgebrochen: Auftraggeber 2; Eingang Soll +14 Tage: Auftraggeber 12, Zeitgewinn 10. Gerechnet ebenso bei Bündeln und Aufteilen und an fünf der sechs laufenden Demoläufe (SP-102: Planer 3 → 2, Auftraggeber 0 → 10); im sechsten ist der erste Schritt noch offen. `eingangSollFest` wird nur bei neuem Index und Neustart gesetzt, nicht bei ersatzlos, aufgeteilt, gebündelt und Beenden durch den Abgleich. Die Regel ist entschieden und steht für den neuen Index in CLAUDE.md – hier fehlt nur ihre Anwendung. (a) Fertiger Plan ohne Eingang Soll (EÜ-002: Auftraggeber 4) in ein Verzeichnis mit Eingang Soll 01.12. gebündelt: Auftraggeber 25, Zeitgewinn 21; mit 03.08.: Planer 0 → 64. Laufender SP-102 mit 10.12.: Planer 11 → 10, Auftraggeber 0 → 10 (diese beiden Werte gerechnet, der erste im Programm gesehen). Der Gesamtverzug bleibt immer gleich, nur die Verteilung kippt. `planeBuendeln` lässt dem Verzeichnis sein Eingang Soll, wenn der Plan keines hat; den Basisplan zieht `basisNachtragen` aber nur nach, solange der erste Schritt offen ist. So dokumentiert (README „hat er keines, behält das Verzeichnis seines“) – deshalb eine Frage. Verhältnis zu F-0043/E-008: dieselbe Frage „bleibt der Nachweis eines beendeten Laufs stehen“, dort für freie Tage (nicht gespeichert, neues Feld nötig), hier für das Eingang Soll (Feld vorhanden). (b) greift E-008 nicht vor. Abgeschlossene, noch aktuelle Läufe ändern sich weiter mit dem Eingang Soll (EÜ-002: Auftraggeber 4 → 14) – das ist die dokumentierte Regel und gehört zu E-008.",
+        "umsetzungshinweis": "Nur (b) jetzt umsetzen. Eine Stelle statt vier: in `bestandAendern` (domain/bestand.ts, vor `eigeneKontakteSichern`, nicht bei `protokoll: false`) eine reine Funktion, etwa `eingangSollFesthalten(alt, neu)`: Ändert sich `eingangSoll` eines Eintrags, bekommen seine abgebrochenen Läufe ohne `eingangSollFest` den bisherigen Wert (auch `null`). Das deckt jede Abbruchart und den vorhandenen Bestand ab – keine neue `DATEN_VERSION`. Erprobt (agenten/.arbeit/005/pruefer-a/probe-F-0086.diff, Teil bestand.ts): in 18 Fällen (sechs Demoläufe mal ersatzlos, gebündelt, aufgeteilt) steht der Nachweis danach unverändert, abgeschlossene bleiben wie heute. Danach ist der Sonderfall in PlaeneImport.tsx (setzt `eingangSollFest` selbst) entbehrlich – nur entfernen, wenn der Import nachweislich dasselbe liefert. `neuerIndexStarten` und `planlaufNeuStarten` nicht anfassen; laufende und abgeschlossene aktuelle Läufe nicht. Wird später ein Abbruch rücknehmbar (E-006), muss das Feld dabei entfallen – im Kommentar vermerken. Prüfen: Eintragsdialog, „Eingang Soll ändern …“ in der Planliste, Import mit geändertem Eingang Soll, zweimal ändern (der erste Wert bleibt), Eingang Soll löschen, danach „Neuer Index“. (a) erst nach der Antwort: eine Zeile in `planeBuendeln` (store.tsx) – hat der Plan kein Eingang Soll und ist sein erster Schritt erledigt (`ersterSchrittOffen` falsch), erhält das Verzeichnis ebenfalls keines; dazu ein Satz im Dialog „Pläne wieder bündeln“ („Das Eingang Soll des Verzeichnisses (01.12.2026) entfällt – der Plan ist schon eingegangen.“). In der Rechnung erprobt (probe-F-0086.diff, Teil store.tsx; ohne Dialog): 4 bleibt 4, 11 bleibt 11, mit offenem erstem Schritt wie bisher. Nicht `eingangSollFest` am laufenden Lauf: `laufUebernehmen` gibt es nicht weiter, Herauslösen brächte den Fehler zurück.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/bestand.ts",
+          "src/bereiche/planlauf/store/store.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "Nur zu Teil (a); Teil (b) braucht keine Antwort. Frage: Wird ein schon eingegangener Plan ohne eigenes Eingang Soll wieder in ein Planverzeichnis gebündelt, das ein Eingang Soll hat – soll der Terminnachweis dann bleiben, wie er beim Plan war? Beispiel NK-KIB-EÜ-002, 5 Arbeitstage Verzug (Auftraggeber 4, PLM 1): Heute zeigt der Verzeichnislauf mit Eingang Soll 01.12.2026 beim Auftraggeber 25 Arbeitstage und 21 Zeitgewinn, mit Eingang Soll 03.08.2026 beim Planer 64 statt 0 – bei gleichem Gesamtverzug. Empfehlung: ja, der Nachweis bleibt bei 4; das Eingang Soll des Verzeichnisses entfällt dabei, und der Dialog sagt es vorher.",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Teil (b) ist ein klarer Fehler und leicht zu beheben – nächste Umsetzungsrunde; Teil (a) wartet auf die Antwort zu E-016.",
+        "am": "2026-12-31T00:15:42.587Z"
+      }
     },
     {
       "id": "F-0087",
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Zurück-Knopf und Neuladen verwerfen auch in „Neuer Eintrag“ und anderen Dialogen mit längerer Eingabe alles ohne Rückfrage",
       "ansicht": "Projekt · Planliste – „Neuer Eintrag“, „Eintrag bearbeiten“; E-Mail-Dialoge; Vorschauen der Importe; weitere Dialoge mit längerer Eingabe",
       "art": "bedienung",
@@ -4812,14 +5304,45 @@
       ],
       "erwartet": "Eingetipptes geht nicht still verloren.",
       "vorschlag": "Die Dialoge aufzählen, in denen ein Verlust weh tut (die mit klickDanebenSchliesst={false} sind die natürliche Liste), und einschätzen, ob `useUngespeichert` je Dialog oder gesammelt an einer Stelle des Bereichs passt; wie „geändert“ dort erkannt wird. Nicht für Dialoge mit ein, zwei Feldern. Zu (b) und (c) genügt vielleicht eine Rückfrage nur dann, wenn wirklich etwas geändert wurde.",
-      "bild": null
+      "bild": "agenten/.arbeit/005/bilder/F-0087-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "(a) Am Programm bestätigt, und zwar weiter als gemeldet: Nicht nur „Zurück“ und Neuladen, auch Escape, Kreuz und „Abbrechen“ verwerfen ohne Rückfrage. 14 Dialoge gefüllt und auf allen sechs Wegen verlassen, einen weiteren auf zweien:\n\nDialog (sichtbare Felder) | Escape, Kreuz, „Abbrechen“ | Klick daneben | „Zurück“ | Neuladen\nNeuer Eintrag (13), Eintrag bearbeiten (11), Person hinzufügen (14), Assistent Pflichtenheft (10 in Schritt 1), E-Mail-Vorlage (4, langer Text), E-Mail vorbereiten (4, langer Text), Schritt anpassen (9), Schritt einfügen (9), Verzug zuordnen (8), Neue Funktion (7), Neue Ausgabe (6), Workflow ändern (4 + angepasste Schritte), Neues Planpaket (4), Neues Projekt (4) | sofort weg | bleibt offen | weg, Seite wechselt | weg, der Browser fragt nicht\nPlanlauf abbrechen (3) | Escape und Kreuz: sofort weg | übrige Wege nicht am Programm geprüft\nWorkflow-Editor | Rückfrage | – | Rückfrage | der Browser fragt (seit F-0055)\nNur im Code gelesen, dort derselbe Aufbau (onClose ohne Rückfrage): Prüfbericht, „E-Mail senden“, Vorschauen der beiden Importe, Sicherung abgleichen, Spalten zuordnen, Schritte erledigen, Änderungen vermerken, Person ersetzen, Zeitraum, Soll vorgeben, Sammelaktionen der Planliste.\n\nDazu gefunden: Ein aus „Neuer Eintrag“ angelegtes Planverzeichnis entfällt beim „Abbrechen“ wieder, bleibt aber nach „Zurück“ und Neuladen als leeres Verzeichnis im Bestand (nachgestellt).\n(b) Bestätigt: Frist im individuellen Workflow geändert, anderen Workflow gewählt und zurück – die Anpassung ist ohne Meldung weg (109 → 35 Arbeitstage).\n(c) Bestätigt: Zusatz im E-Mail-Text, andere Vorlage und zurück – der Zusatz ist weg.\nSchwer nur, weil src/shared/ungespeichert.ts angefasst wird und die Verschachtelung mit dem Workflow-Editor sitzen muss; der Weg ist in einer Kopie am Eintragsdialog samt Workflow-Editor erprobt und lief; die übrigen Dialoge habe ich nicht umgebaut. Modal bleibt unverändert.",
+        "umsetzungshinweis": "Erprobt, Entwurf liegt unter agenten/.arbeit/005/pruefer-b/proto-ungespeichert.ts.txt und proto-Verwerfen.tsx.txt (S = src/bereiche/planlauf).\nWeg: je Dialog ein kleiner Haken, keine zentrale Stelle. Eine zentrale (Eingabe-Ereignisse in .modal) fängt Escape, Kreuz und „Abbrechen“ nur mit einer Änderung an Modal ab und erkennt „geändert“ falsch (Auswahl über Menüs, zurückgenommene Eingaben).\n1. Neu src/bereiche/planlauf/components/Verwerfen.tsx: useVerwerfenFrage(geaendert, onClose, text) → { schliessen, loslassen, frage }. schliessen an Modal onClose und „Abbrechen“; unverändert schließt es sofort, sonst ConfirmDialog „Änderungen verwerfen?“ mit „Verwerfen“/„Weiter bearbeiten“ (Wortlaut wie bei „Planlauf öffnen“). frage als letztes Element rendern. Intern useUngespeichert.\n2. src/shared/ungespeichert.ts: offene Ansichten als Stapel, ein gemeinsamer Hörer. Ist irgendeine geändert, wird die Adresse wiederhergestellt und die zuletzt geöffnete gefragt. Im WorkflowEditor: geändert → Rückfrage, sonst onClose(). Ohne das fragt bei geöffnetem Editor der Eintragsdialog darunter, dessen Rückfrage im gesperrten #root unter dem Editor läge (aus dem Code geschlossen; mit Stapel ausprobiert: „Zurück“ schließt den unveränderten Editor, das nächste fragt).\nFallen (die ersten beiden ausprobiert, die dritte aus dem Code):\n– Nach dem Speichern wechselt der Eintragsdialog in den Planlauf; ohne loslassen() vor onClose/Navigation hält der Haken den Wechsel an und man bleibt in der Planliste.\n– „In Outlook öffnen“ setzt window.location auf mailto: – das löst beforeunload aus, der Browser fragte „Seite verlassen?“. Im EmailDialog vorher loslassen und den übergebenen Text als neue Vergleichsgrundlage nehmen (bei zu langem Text bleibt der Dialog offen).\n– „Weiteren Eintrag anlegen“ und „Speichern und weitere Person“: danach die Vergleichsgrundlage neu setzen, sonst fragt der frische Dialog.\nErstes Paket und „geändert“:\n– PlanDialog (src/bereiche/planlauf/pages/projekt/Plaene.tsx): die Bedingung aus laufOeffnen herausziehen, dazu neuesVerzeichnis !== null (dann räumt „Verwerfen“ das leere Verzeichnis auf; nach bestätigtem Neuladen bliebe es weiter stehen – hinnehmen).\n– MailVorlagenDialog (src/bereiche/planlauf/pages/Vorlagen.tsx, erledigt N-121): form gegen Anfangsstand; prüfen, dass das bloße Öffnen nichts ändert.\n– EmailDialog: Betreff oder Text gegen den vorbereiteten Stand, Empfänger gegen den vorbelegten.\n– Besetzungsdialog (src/bereiche/planlauf/pages/projekt/RollenFunktionen.tsx): Angaben gegen die der gewählten Person; nur Funktion oder Person gewählt zählt nicht.\n– PruefberichtDialog (wird nie gespeichert): gegen den Stand beim Öffnen bzw. beim letzten „PDF erstellen“.\n– Assistent (F-0074).\nZweites Paket: Vorschauen der Importe, Sicherung abgleichen, Schritt anpassen/einfügen, Verzug zuordnen, Änderungen vermerken, Neue Funktion, „E-Mail senden“, „Workflow ändern“ mit angepassten Schritten. Nicht: Dialoge mit wenigen Feldern (Planpaket, Projekt, Abbruch, Zeitraum, Soll vorgeben, Neuer Index) und Rückfragen.\n(b), (c) ohne Rückfrage: die Anpassung je Workflow bzw. Betreff und Text je Vorlage im Dialog merken (Ref), beim Zurückwechseln wieder einsetzen; „Auf Workflow zurücksetzen“ verwirft sie. Gleiche Stelle auch in src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx (LaufSchritte).\nN-122 (Terminrechner): keine Rückfrage, sondern Eingaben für die Sitzung merken – leicht, Nutzen 3, gering. useGemerkt passt nicht (stellt nur bei der Rückkehr aus einem Planlauf wieder her); eine Modulvariable in src/bereiche/planlauf/pages/Terminrechner.tsx mit den sechs Zuständen und ein Knopf „Eingaben zurücksetzen“ genügen. Zu den Terminrechner-Befunden legen, nicht in dieses Paket.\nPrüfen: jeder Dialog auf sechs Wegen, leer und gefüllt (leer nie eine Rückfrage); Editor im Eintragsdialog mit und ohne Änderung; Speichern mit Wechsel in den Lauf; mailto; Workflow-Editor im Menüpunkt „Workflows“ wie bisher; Fokus nach „Weiter bearbeiten“; 400 px. INVENTAR (Dialoge, Vorlagenwechsel), README, CLAUDE.md-Abschnitt zu Modal/useUngespeichert über den Chef.",
+        "betroffeneDateien": [
+          "src/shared/ungespeichert.ts",
+          "src/bereiche/planlauf/components/Verwerfen.tsx (neu)",
+          "src/bereiche/planlauf/components/WorkflowEditor.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/components/EmailDialog.tsx",
+          "src/bereiche/planlauf/pages/Vorlagen.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenFunktionen.tsx",
+          "src/bereiche/planlauf/components/PruefberichtDialog.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/Assistent.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "docs/INVENTAR.md",
+          "README.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und erprobt, aber schwer – je Runde nur ein schweres Paket.",
+        "am": "2026-12-31T00:15:42.358Z"
+      }
     },
     {
       "id": "F-0088",
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Excel-Import der Funktionen: Personen mit derselben Sammel-E-Mail werden still zu einer Person, und ohne E-Mail wird die Firma einer gleichnamigen Person überschrieben",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "fehler",
@@ -4831,14 +5354,36 @@
       ],
       "erwartet": "Die Vorschau sagt es je Zeile, bevor etwas verschmilzt oder überschrieben wird; verschiedene Namen bleiben verschiedene Personen.",
       "vorschlag": "Bei gleicher E-Mail und eindeutig verschiedenem Namen innerhalb der Datei zwei Personen anlegen oder mindestens warnen (Regeln in domain/besetzung.ts, vorhandenePerson, und im Projektregister beachten – dort zählt die E-Mail als Kennung); bei geänderter Firma einen Hinweis „Firma ändert sich: … → …“ wie beim Namen. Skripte: agenten/.arbeit/004/gutachter-F-0049/, prog-F-0049/.",
-      "bild": null
+      "bild": "agenten/.arbeit/005/bilder/F-0088-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "(a) bestätigt und schwerer als beschrieben: Thomas Weber (Fachplaner LST) und Sabine Krüger (Fachplaner OLA) mit derselben Adresse planung@… – nach dem Import gibt es nur Sabine Krüger, sie hält BEIDE Funktionen, Thomas Weber fehlt ganz. Die Vorschau zeigt beide Zeilen ohne ein Wort dazu, die Meldung lautet „3 Zeilen übernommen, 2 Personen neu.“ Ob die Liste eine Spalte „Vorname“ hat, ist gleich. Ein zweiter Import derselben Datei zeigt „Name ändert sich: Sabine Krüger → Thomas Weber“ und in der nächsten Zeile das Umgekehrte. Damit gehen Schritte und E-Mails an die falsche Person.\n(b) bestätigt: Thomas Berger, Alpha Ingenieure GmbH, im Projekt; Liste ohne E-Mail mit „Thomas Berger, Beta Planung AG“ → Firma überschrieben, ohne Hinweis; ebenso „Berger, Thomas“.\n(c) im Code belegt (`beispielName` … `?? getrennteNamen[0]`), im Programm nicht nachgestellt; Kleinigkeit.\nSIND ZWEI PERSONEN MIT EINER ADRESSE ABBILDBAR? Ja. Im Register trägt jede ihre Kennung je Bereich (12-gleiche-mail.mjs): zwei Einträge, und auch die Übernahme in die Projektsteuerung legt zwei Personen an. Auch der Besetzungsdialog lässt es nach Rückfrage zu. Eine Grenze gibt es nur, wenn zwei Bereiche dasselbe Projekt vorher GETRENNT geführt haben und jetzt über die Projektnummer verknüpft werden: `gleichePerson` (src/gemeinsam/abgleich.ts) paart dann nach der Adresse in der Reihenfolge der Listen und kann beide vertauschen. Das besteht schon heute, ist selten und gehört nicht in dieses Paket (eigener Befund: erst Adresse UND Name, dann nur Adresse).\nEin Hinweis allein genügt deshalb nicht: Die Person ginge weiter verloren.",
+        "umsetzungshinweis": "Nur `src/bereiche/planlauf/pages/projekt/RollenImport.tsx`. Prototyp agenten/.arbeit/005/pruefer-c/prototyp-F-0088.diff, Nachweis 13-sammelmail.mjs (Port als Argument; sieben Dateifolgen, jede auch als zweiter Import derselben Datei – danach dieselben Personen, kein „Name ändert sich“).\n(a) `personenZuordnen`: Bei gleicher E-Mail zuerst die bekannte Person mit gleicher E-Mail UND gleichem Namen, dann die mit gleicher E-Mail – aber nicht, wenn die Datei diese Person schon unter einem anderen vollen Namen genannt hat (Merker `genannt` je bekannter Person). „Voll“ heißt: Nachname und ein Vorname mit mehr als einem Buchstaben; „T. Weber“ und „Weber“ bleiben dieselbe Person wie „Thomas Weber“. Kennungen dann eindeutig halten: `personenKennungen` und die `while`-Schleife auch bei gleicher E-Mail (nicht nur bei `getrennt`). Unverändert bleibt die Regel aus `vorhandenePerson`: Steht genau eine Person mit dieser Adresse im Projekt und nennt die Datei nur einen anderen Namen, ist es dieselbe („Name ändert sich: Katrin Berger → Katrin Neumann“).\nHinweis an jeder betroffenen Zeile: „E-Mail bei mehreren Personen – sie werden getrennt geführt“.\n(b) Hinweis „Firma ändert sich: „Alpha Ingenieure GmbH“ → „Beta Planung AG““, wenn die Person schon eine andere Firma hat (im Projekt oder aus einer früheren Zeile der Datei; ohne Groß-/Kleinschreibung). Überschrieben wird weiter – zwei gleichnamige Personen ohne E-Mail kann KaPlan nicht unterscheiden; `angabenFuerNeuePerson` betrifft nur den Besetzungsdialog.\n(c) Rückfall `?? getrennteNamen[0]` streichen: Trifft kein Beispiel, erscheint der Satz ohne Beispiel bzw. nicht.\nNicht anfassen: `domain/besetzung.ts`, `src/gemeinsam/`, „letzte Zeile gilt“ je Funktion. Bezug: F-0051 (Import wechselt Zuständige, zurückgestellt) bleibt offen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Personen gehen beim Import still verloren; bestätigt und schwerer als gemeldet.",
+        "am": "2026-12-31T00:15:42.155Z"
+      }
     },
     {
       "id": "F-0089",
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Dialog „Verzug zuordnen“ sagt nicht, dass der Grund in der verschickten PDF steht; „Kalender geändert“ erklärt nicht, warum nur ein Teil der freien Tage zählt",
       "ansicht": "Planlauf · Terminnachweis – Dialog „Verzug zuordnen“, Zeile „Kalender geändert“",
       "art": "verstaendlichkeit",
@@ -4851,14 +5396,37 @@
       ],
       "erwartet": "Wer etwas einträgt, weiß, wer es zu lesen bekommt; wer den Nachweis liest, versteht jede Zahl ohne Handbuch.",
       "vorschlag": "(a) Hinweis am Feld: „Der Grund steht im Terminnachweis – auch in der PDF.“ (b) Ein Satz unter den Zeilen: „Gezählt sind nur die Arbeitstage, um die sich der Planlauf dadurch verschiebt.“ (c) prüfen, ob ein Satz im Nachweis überführter Läufe nötig ist.",
-      "bild": null
+      "bild": "agenten/.arbeit/005/bilder/F-0089-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Alle drei Teile gesehen. (a) SP-102, „Zuordnen …“ mit „Herr Weber war krank“: Der Dialog sagt nichts, die PDF ohne Kapitel „Protokoll“ druckt „Von Hand zugeordnet: Prüfer 1 AT – Herr Weber war krank“; die Excel-Datei führt den Grund ebenso. (b) „Kalender geändert – 3 Arbeitstage“, darunter „8 freie Tage ergänzt“, keine Erklärung. (c) PLV-001 mit „Alle Pläne einzeln weiterführen“: Der beendete Lauf zeigt Prüfer 5 und Auftraggeber 2, beide Planläufe danach dasselbe mit je 7 Arbeitstagen Gesamtverzug – drei Nachweise für einen Verzug, die Warnung steht nur in der README. Je ein Satz genügt.",
+        "umsetzungshinweis": "Alles in components/Terminnachweis.tsx, (c) mit dem Text aus domain/nachweis.ts. (a) Im Dialog „Verzug zuordnen“ unter dem Raster gedämpft (`small muted`): „Der Grund steht im Terminnachweis – auch in PDF und Excel.“ Kein Platzhalter, er verschwindet beim Tippen. Der Grund von „Basis neu festlegen“ steht ebenfalls im Kapitel „Basisplan“ der PDF; denselben Satz dort anfügen. (b) Der vorgeschlagene Wortlaut stimmt nicht immer: Bei SP-102 zählen 3 Tage, das Ende verschiebt sich um 2, der dritte war vorher Verzug des Prüfers. Stattdessen, richtig auch bei gewonnenen Tagen und „höchstens … bis zum Abbruch“: „Gezählt sind nur die Arbeitstage, die sich daraus für diesen Planlauf ergeben – nicht jeder geänderte freie Tag.“ Als letzte Zeile von `kalenderZeilen` (nur wenn es Zeilen gibt), dann steht sie von selbst in Karte, PDF und Excel – und nicht an der neuen Zeile aus F-0085, die keine Änderung seit dem Basisplan nennt. (c) Der Hinweis gehört an den übernehmenden Lauf, denn dessen PDF wird verschickt: Trägt sein Protokoll den Vermerk `UEBERNAHME_VERMERK` (engine.ts; so liest ihn schon die Chronik), unter „Verzug je Ausführung“ in Karte, PDF und Excel: „Stand übernommen aus „Planlauf NK-KIB-PLV-001 Ausgabe C“ (31.12.2026). Der Verzug bis dahin steht auch in dessen Nachweis – nicht zusammenzählen.“ Nur, wenn Posten gezählt sind; nicht als orange Warnung. „Workflow ändern …“ mit übernommenen Schritten schreibt keinen solchen Vermerk – weglassen, README bleibt. Zahlen nicht anfassen. Zusammen mit F-0085 umsetzen (dieselben Zeilen). Prüfen: Karte, PDF ohne Protokoll, Excel, 400 px, abgebrochener Lauf.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/domain/nachweis.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Gehört zu F-0085 (dieselben Zeilen) – nächste Umsetzungsrunde.",
+        "am": "2026-12-31T00:15:42.219Z"
+      }
     },
     {
       "id": "F-0090",
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Excel-Importe halten ein Deckblatt oder einen Kopfblock für die Überschriften und die laufende „Nummer“ für die Codierung (Rest von F-0063)",
       "ansicht": "Projekt · Import der Planliste und der Funktionen",
       "art": "fehler",
@@ -4871,7 +5439,33 @@
       ],
       "erwartet": "Die echte Kopfzeile und die treffende Spalte werden gelesen; was der Anwender abwählt, bleibt draußen.",
       "vorschlag": "(a) nicht neu durchrechnen – nur prüfen, ob die Regeln nach F-0049/F-0050 noch passen, und den Umfang für das Paket festlegen. (b) bei mehreren passenden Spalten die genauere Bezeichnung bevorzugen, ohne spaltenZuordnen für die anderen Bereiche zu ändern (Muster funktionsSpalten in domain/importVorlagen.ts). (c), (d) mit einschätzen.",
-      "bild": null
+      "bild": "agenten/.arbeit/005/bilder/F-0090-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 3,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Alle vier Teile bestätigt.\n(a) g08 liest „Überschriften aus Zeile 2“ aus dem Kopfblock und bietet „2 Einträge übernehmen“ mit den Plänen „Art“ und „Plan“ an; g09 bei den Funktionen ebenso („Gewerk Vorname“, 4 Zeilen); h01 nimmt das Blatt „Deckblatt“. Die Regeln A und B aus F-0063 passen nach F-0049/F-0050 unverändert – neu gerechnet mit der heutigen Fassung, 217 verschiedene Prüfdateien × beide Importe (11-regeln-alle-dateien.mjs): 417 Ergebnisse gleich, durch Regel A und B ändern sich nur 5, alle heute falsch und danach richtig.\n(b) „Nummer | Plancodierung | Titel“: Pläne heißen „1“, „2“, „3“, „Plancodierung“ steht unter „Nicht erkannte Spalten“. Ursache: `spaltenZuordnen` nimmt die erste passende SPALTE, nicht die treffendste Schreibweise.\n(c) „Plan-Nr.“ auf „– nicht übernehmen –“ gestellt: Im Dialog steht „Codierung“ weiter auf „– nicht übernehmen –“, gelesen wird sie danach trotzdem. Gezeigt ist also etwas anderes, als gilt. Ursache: `SpaltenZuordnen.tsx` zeigt nachrückende Spalten nur bei Importen mit eigener Regel (`eigeneRegel`), nicht bei der Planliste.\n(d) „Str.“, „Hausnr.“, „Straße / Nr.“ und dazu „PLZ / Ort“ werden nicht erkannt; die Anschrift fehlt oder besteht nur aus dem Ort.\nANDERE BEREICHE: `bbpImport`, `pzeImport` und `beteiligteImport` nutzen nur `tabelleLesen`, `datumLesen` und `spaltenZuordnen` – keine davon wird geändert. `kopfzeileErkennen` rufen nur die beiden Importe des Planlaufmanagements auf.",
+        "umsetzungshinweis": "Ein Paket, zwei Commits. Prototyp agenten/.arbeit/005/pruefer-c/prototyp-F-0090.diff (alle Teile, im Programm geprüft mit 10-importe.mjs <Port> nur90).\nCommit 1 (leicht, nur Planlaufmanagement):\n(b) `planSpalten(kopf, felder, gemerkt)` in `domain/importVorlagen.ts` nach dem Muster `funktionsSpalten`: erst `spaltenZuordnen`; ist für `nummer` eine Spalte „Nummer“ oder „Name“ gewählt – die ungenauesten Schreibweisen – und trägt eine andere Spalte eine genauere aus `PLAN_SPALTEN.nummer`, dann diese (in der Reihenfolge der Liste). Eine Zuordnung von Hand geht immer vor. ENGER als der Prototyp: Bei „Plan-Nr. | Codierung“ und „Codierung | Plancodierung“ bleibt es bei der heutigen ersten Spalte – dort ist nicht sicher, welche gemeint ist. In `PlaeneImport.tsx` an beiden Stellen und als `zuordnen={planSpalten}` am Dialog einsetzen.\n(c) `SpaltenZuordnen.tsx`: die Bedingung `eigeneRegel` streichen, der Zweig gilt für beide Importe. Wer „Plan-Nr.“ abwählt, sieht dann sofort „Codierung → Plancodierung / Name“ und kann auch das abwählen; gemerkt wird es in `uebernehmen` schon richtig.\n(d) `ROLLEN_SPALTEN`: Straße um „Str.“, „Straße / Nr.“, „Straße / Hausnr.“, „Straße und Hausnummer“, Hausnummer um „Hausnr.“, „Haus-Nr.“, Ort um „PLZ / Ort“, „PLZ Ort“; in `funktionsSpalten` zählt „Hausnr.“ wie „Hausnummer“ überall, nicht nur rechts von „Straße“. `anschriftBauen` setzt sie ohne Änderung richtig zusammen („Hafenstraße 12, 20359 Hamburg“). Kommentar an „Nr.“ nachziehen.\nCommit 2 (schwer, mit Gutachter):\n(a) Regel A in `kopfzeileErkennen` (src/shared/xlsxLesen.ts): Ist die gefundene Zeile ein Kopfblock (manche, nicht alle gefüllten Zellen enden auf „:“ – Prädikat `kopfblock` aus `kopfzeileVermuten` herausziehen), die erste spätere Zeile der ersten 15 nehmen, die kein Kopfblock ist, ein Pflichtfeld nennt und strikt mehr Spalten erkennt; sonst bleibt es bei der gefundenen. Regel B in `blattVorwahl` (domain/importTabelle.ts): Erkennt das vorgewählte Blatt nur eine Spalte und hat seine Kopfzeile höchstens zwei gefüllte Zellen, das erste spätere Blatt mit mindestens zwei erkannten Spalten.\nNicht anfassen: `spaltenZuordnen`, `kopfzeileFinden` ohne `pflicht`, `tabelleLesen`, die Importe der anderen Bereiche.\nNachweis: 11-regeln-alle-dateien.mjs (vergleicht mit einer Kopie der heutigen Fassung unter src/altfassung/ – nur in einer Kopie außerhalb des Repos anlegen), jede Abweichung einzeln begründen. Pflichtfälle, die gleich bleiben, stehen in agenten/.arbeit/004/pruefung-b.json, F-0063.",
+        "betroffeneDateien": [
+          "src/shared/xlsxLesen.ts (nur `kopfzeileErkennen`)",
+          "src/bereiche/planlauf/domain/importTabelle.ts",
+          "src/bereiche/planlauf/domain/importVorlagen.ts",
+          "src/bereiche/planlauf/components/SpaltenZuordnen.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2026-12-31T00:15:18.382Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt, schwer, Nutzen 3 – nach den dringenderen Paketen.",
+        "am": "2026-12-31T00:15:42.623Z"
+      }
     }
   ]
 }
