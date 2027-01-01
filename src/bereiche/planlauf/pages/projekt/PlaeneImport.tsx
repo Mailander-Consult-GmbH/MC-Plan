@@ -136,7 +136,6 @@ import {
 import {
   datumPruefen,
   nichtZugeordnet,
-  spaltenZuordnen,
   tabelleLesen,
   type GeleseneTabelle,
   type GemerkteSpalten,
@@ -144,6 +143,7 @@ import {
 import {
   PLAN_KOPFZEILE as KOPFZEILE,
   PLAN_SPALTEN as SPALTEN,
+  planSpalten,
   planVorlageLaden,
 } from '../../domain/importVorlagen';
 import {
@@ -568,7 +568,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     try {
       const kopf = t.zeilen[t.kopfIndex] ?? [];
       const zeilen = t.zeilen.slice(t.kopfIndex + 1);
-      const spalten = spaltenZuordnen(kopf, SPALTEN, zuordnung);
+      const spalten = planSpalten(kopf, SPALTEN, zuordnung);
       if (spalten.nummer === undefined && spalten.titel === undefined) {
         setFehler(
           `${t.blatt ? `Auf dem Blatt „${t.blatt}“ weder` : 'Weder'} „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}): ${
@@ -1235,7 +1235,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
   // Spalten der gelesenen Kopfzeile, die kein Feld treffen – die Vorschau nennt sie
   const kopfDerTabelle = tabelle ? (tabelle.zeilen[tabelle.kopfIndex] ?? []) : [];
-  const zugeordnet = tabelle ? spaltenZuordnen(kopfDerTabelle, SPALTEN, gemerkt) : {};
+  const zugeordnet = tabelle ? planSpalten(kopfDerTabelle, SPALTEN, gemerkt) : {};
   const nichtErkannt = tabelle ? nichtZugeordnet(kopfDerTabelle, zugeordnet) : [];
   /**
    * „Datum Ausgabe“ führen nur Planverzeichnisse: Zeilen anderer Art, in denen die Spalte der Datei
@@ -1500,6 +1500,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             felder={SPALTEN}
             feldNamen={FELD_NAMEN}
             gemerkt={gemerkt}
+            zuordnen={planSpalten}
             pflicht={{ felder: PFLICHT, text: 'Ordnen Sie „Plancodierung / Name“ oder „Titel“ einer Spalte zu.' }}
             onUebernehmen={zuordnungUebernehmen}
             onClose={() => setZuordnen(false)}
