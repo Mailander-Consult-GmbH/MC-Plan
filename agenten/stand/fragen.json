@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 22,
+  "naechsteNummer": 26,
   "fragen": [
     {
       "id": "E-001",
@@ -44,7 +44,7 @@
     {
       "id": "E-006",
       "titel": "Soll sich ein ersatzloser Abbruch zurücknehmen lassen?",
-      "text": "Heute ist ein ersatzloser Abbruch endgültig: Weiter geht es nur mit einem neuen Index von vorn oder nach dem Löschen des Laufs. Vorschlag der Testerin: „Abbruch zurücknehmen …“ am abgebrochenen Planlauf, solange der Eintrag keinen neueren Planlauf hat – der Lauf läuft dann mit allen erledigten Schritten weiter. Offen ist dabei, wem der Terminnachweis die Zeit zwischen Abbruch und Rücknahme zurechnet. Das ist eine schwere Änderung mit hohem Risiko (Regel „aktueller Lauf“, Änderungsprotokoll, Terminnachweis).\nEmpfehlung: ja, mit Pflicht-Grund und einer Zeile im Änderungsprotokoll; die Zeit des Stillstands zählt wie jede andere Fristüberschreitung. Ohne Ihre Antwort bleibt der Abbruch endgültig.",
+      "text": "Heute ist ein ersatzloser Abbruch endgültig: Weiter geht es nur mit einem neuen Index von vorn oder nach dem Löschen des Laufs. Vorschlag der Testerin: „Abbruch zurücknehmen …“ am abgebrochenen Planlauf, solange der Eintrag keinen neueren Planlauf hat – der Lauf läuft dann mit allen erledigten Schritten weiter. Offen ist dabei, wem der Terminnachweis die Zeit zwischen Abbruch und Rücknahme zurechnet. Das ist eine schwere Änderung mit hohem Risiko (Regel „aktueller Lauf“, Änderungsprotokoll, Terminnachweis).\nEmpfehlung: ja, mit Pflicht-Grund und einer Zeile im Änderungsprotokoll; die Zeit des Stillstands zählt wie jede andere Fristüberschreitung. Ohne Ihre Antwort bleibt der Abbruch endgültig.\nFrühere Festlegung (OP-15, 10.12.2026): Nach einem ersatzlosen Abbruch geht es mit einem neuen Index weiter, der abgebrochene Lauf bleibt, wie er ist. Ein Ja würde davon abweichen.",
       "befund": "F-0022",
       "gestelltAm": "2026-12-30T04:42:52.000Z",
       "antwort": null
@@ -60,7 +60,7 @@
     {
       "id": "E-008",
       "titel": "Terminnachweis beendeter Planläufe: stehen lassen?",
-      "text": "Soll der Terminnachweis eines beendeten Planlaufs so stehen bleiben, wie er beim Ende war, auch wenn später freie Tage des Projekts eingetragen oder entfernt werden? Beispiel: NK-KIB-EÜ-002 aus den Demodaten, abgeschlossen am 11.12.2026 mit 5 Arbeitstagen Verzug (Auftraggeber 4, PLM 1). Trägt heute jemand den 07. und 08.12. als frei nach, zeigt derselbe Nachweis 3 Arbeitstage (Auftraggeber 4, PLM 0, Zeitgewinn 1) – die schon verschickte PDF stimmt dann nicht mehr.\nEmpfehlung: ja, stehen lassen; für einen vergessenen Feiertag gibt es am Planlauf einen eigenen Knopf zum Neuberechnen mit Zeile im Änderungsprotokoll.",
+      "text": "Soll der Terminnachweis eines beendeten Planlaufs so stehen bleiben, wie er beim Ende war, auch wenn später freie Tage des Projekts eingetragen oder entfernt werden? Beispiel: NK-KIB-EÜ-002 aus den Demodaten, abgeschlossen am 11.12.2026 mit 5 Arbeitstagen Verzug (Auftraggeber 4, PLM 1). Trägt heute jemand den 07. und 08.12. als frei nach, zeigt derselbe Nachweis 3 Arbeitstage (Auftraggeber 4, PLM 0, Zeitgewinn 1) – die schon verschickte PDF stimmt dann nicht mehr.\nEmpfehlung: ja, stehen lassen; für einen vergessenen Feiertag gibt es am Planlauf einen eigenen Knopf zum Neuberechnen mit Zeile im Änderungsprotokoll.\nFrühere Festlegungen: Erledigte Schritte behalten ihr Soll (R-43); geänderte freie Tage rechnet der Nachweis bewusst als „Kalender geändert“ nach (OP-2). Offen ist nur, ob das auch nach dem Ende eines Planlaufs gelten soll.",
       "befund": "F-0043",
       "gestelltAm": "2026-12-30T17:39:56.243Z",
       "antwort": null
@@ -68,7 +68,7 @@
     {
       "id": "E-009",
       "titel": "Vorgezogenes Soll: Verzug des Planers?",
-      "text": "Zählt es dem Planer als Verzug, wenn Sie sein Soll von Hand vorziehen und er zur ursprünglichen Frist liefert? Beispiel: Erneute Vorlage, Frist bis 23.10., auf Wunsch des Auftraggebers auf 16.10. vorgezogen, geliefert am 23.10. Heute stehen für diesen Schritt beim Planer 15 statt 10 Arbeitstage und zugleich 5 Arbeitstage Zeitgewinn; der Gesamtverzug bleibt gleich.\nEmpfehlung: nein – ein vorgezogenes Soll ist ein Wunschtermin, Verzug zählt erst ab der ursprünglichen Frist.",
+      "text": "Zählt es dem Planer als Verzug, wenn Sie sein Soll von Hand vorziehen und er zur ursprünglichen Frist liefert? Beispiel: Erneute Vorlage, Frist bis 23.10., auf Wunsch des Auftraggebers auf 16.10. vorgezogen, geliefert am 23.10. Heute stehen für diesen Schritt beim Planer 15 statt 10 Arbeitstage und zugleich 5 Arbeitstage Zeitgewinn; der Gesamtverzug bleibt gleich.\nEmpfehlung: nein – ein vorgezogenes Soll ist ein Wunschtermin, Verzug zählt erst ab der ursprünglichen Frist.\nFrühere Festlegung (R-25): Ein Soll von Hand zählt auf der Seite der Funktion des Schritts. Ob ein vorgezogenes Soll überhaupt Verzug ergibt, ist dort nicht gesagt.",
       "befund": null,
       "gestelltAm": "2026-12-30T17:39:56.271Z",
       "antwort": null
@@ -124,7 +124,7 @@
     {
       "id": "E-016",
       "titel": "Plan ohne eigenes Eingang Soll wieder in ein Planverzeichnis gebündelt: Bleibt der Terminnachweis, wie er beim Plan war?",
-      "text": "Ein schon eingegangener Plan ohne eigenes Eingang Soll wird in ein Verzeichnis gebündelt, das eines hat. Der Gesamtverzug bleibt gleich, aber die Verteilung kippt. Beispiel EÜ-002, Gesamtverzug 5 Arbeitstage: beim Plan 4 beim Auftraggeber; mit Eingang Soll 01.12. des Verzeichnisses 25 beim Auftraggeber und 21 Zeitgewinn; mit 03.08. beim Planer 64 statt 0. (a) Der Nachweis bleibt, wie er war: Das Eingang Soll des Verzeichnisses entfällt dabei, und der Dialog sagt es vorher. (b) Das Eingang Soll des Verzeichnisses gilt, wie heute. Empfehlung: (a).",
+      "text": "Ein schon eingegangener Plan ohne eigenes Eingang Soll wird in ein Verzeichnis gebündelt, das eines hat. Der Gesamtverzug bleibt gleich, aber die Verteilung kippt. Beispiel EÜ-002, Gesamtverzug 5 Arbeitstage: beim Plan 4 beim Auftraggeber; mit Eingang Soll 01.12. des Verzeichnisses 25 beim Auftraggeber und 21 Zeitgewinn; mit 03.08. beim Planer 64 statt 0. (a) Der Nachweis bleibt, wie er war: Das Eingang Soll des Verzeichnisses entfällt dabei, und der Dialog sagt es vorher. (b) Das Eingang Soll des Verzeichnisses gilt, wie heute. Empfehlung: (a).\nDass heute (b) gilt, hat im Dezember die Umsetzung entschieden, nicht Sie (E-1 in `docs/OPTIMIERUNG.md`, „ihm vorzulegen“).",
       "befund": "F-0086",
       "gestelltAm": "2026-12-31T00:15:42.652Z",
       "antwort": null
@@ -140,7 +140,7 @@
     {
       "id": "E-018",
       "titel": "Herausgelöster Plan: Verschiebung im Terminnachweis zeigen?",
-      "text": "Ein Planverzeichnis wird um 15 Arbeitstage verschoben, danach wird ein Plan herausgelöst. Das Verzeichnis zeigt im Terminnachweis „Eingang Soll gegenüber dem Basisplan verschoben“ mit 15 Arbeitstagen. Der herausgelöste Plan beginnt dagegen mit einem neuen Basisplan am verschobenen Tag, sein Terminnachweis zeigt 0. Hatte der Plan nie ein eigenes Datum, zeigt er die 15 Tage. Soll ein Plan, der das Datum seines Verzeichnisses trägt, beim Herauslösen auch dessen Basisplan behalten und die Verschiebung damit zeigen? Empfehlung: ja – gleiche Vorgeschichte, gleicher Nachweis; ein Plan mit eigenem, abweichendem Eingang Soll beginnt weiter mit eigenem Basisplan. Bis zur Entscheidung bleibt es, wie es ist.",
+      "text": "Ein Planverzeichnis wird um 15 Arbeitstage verschoben, danach wird ein Plan herausgelöst. Das Verzeichnis zeigt im Terminnachweis „Eingang Soll gegenüber dem Basisplan verschoben“ mit 15 Arbeitstagen. Der herausgelöste Plan beginnt dagegen mit einem neuen Basisplan am verschobenen Tag, sein Terminnachweis zeigt 0. Hatte der Plan nie ein eigenes Datum, zeigt er die 15 Tage. Soll ein Plan, der das Datum seines Verzeichnisses trägt, beim Herauslösen auch dessen Basisplan behalten und die Verschiebung damit zeigen? Empfehlung: ja – gleiche Vorgeschichte, gleicher Nachweis; ein Plan mit eigenem, abweichendem Eingang Soll beginnt weiter mit eigenem Basisplan. Bis zur Entscheidung bleibt es, wie es ist.\nFrühere Festlegung (GF-7): Ein herausgelöster Plan mit eigenem Eingang Soll rechnet ab diesem Datum; das bleibt. Offen ist nur der Plan, der bloß das Datum seines Verzeichnisses trägt.",
       "befund": null,
       "gestelltAm": "2026-12-31T20:36:54.764Z",
       "antwort": null
@@ -167,6 +167,38 @@
       "text": "Der Plan liegt seit 18 Arbeitstagen beim Prüfer (Frist 15). Dann verlangt der Auftraggeber einen zusätzlichen Schritt davor, und der Plan geht erst danach wieder zum Prüfer. Heute zählt der Terminnachweis die 18 Tage als „Übergabelücke“ beim Planlaufmanagement – das ist sicher falsch. Soll er sie ganz dem Prüfer zurechnen, oder nur die 3 Tage über seiner Frist dem Prüfer und die übrigen 15 als Planänderung dem Auftraggeber? Empfehlung: 3 beim Prüfer, 15 beim Auftraggeber. Bis zu Ihrer Antwort nennt KaPlan die Zeit richtig beim Namen, zählt sie aber weiter beim Planlaufmanagement; umordnen können Sie sie wie jeden Posten.",
       "befund": "F-0115",
       "gestelltAm": "2027-01-01T00:56:56.706Z",
+      "antwort": null
+    },
+    {
+      "id": "E-022",
+      "titel": "Prüfbericht-Nr. und Grund bei Nacharbeit wieder anbieten?",
+      "text": "Am 08.12.2026 haben Sie „Grund und Bericht-Nr. der Nacharbeit“ zurückbauen lassen. Zwei Testbefunde wünschen Ähnliches zurück: a) die Prüfbericht-Nr. freiwillig auch bei „Nein“ und „Nachreichung“, weil ein ablehnender Bericht ebenfalls eine Nummer hat und sich nach dem Rücksprung nicht mehr nachtragen lässt; dafür öffnet sich bei diesen Antworten ein kleiner Dialog, den die Eingabetaste leer bestätigt. b) ein freiwilliger „Grund“ beim Wieder-Öffnen als „Erneute Bearbeitung“, der im Protokoll und im Terminnachweis steht. Soll eines davon wieder hinein? Empfehlung: a) ja, b) nein. Bis zu Ihrer Antwort bleibt beides draußen, wie Sie es entschieden haben.",
+      "befund": "F-0120",
+      "gestelltAm": "2027-01-01T04:53:17.173Z",
+      "antwort": null
+    },
+    {
+      "id": "E-023",
+      "titel": "„Soll vorgeben …“: Vorschau, Verschieben und Zurücknehmen behalten?",
+      "text": "Am 10.12.2026 entstand „Soll vorgeben …“ in der Fristenliste mit einem Datum für alle gewählten Schritte und ausdrücklich „ohne Vorschau und ohne Frage nach der Seite“ (NF-1). Die Agenten haben den Dialog erweitert: Er zeigt je Schritt bisheriges und neues Soll, kann um Arbeitstage verschieben, fragt bei einem Datum in der Vergangenheit nach und kann ein Soll von Hand zurücknehmen. Eine Frage nach der Seite gibt es weiter nicht. Soll das so bleiben oder wieder einfach werden? Empfehlung: behalten, denn die Vorschau fängt Tippfehler im Datum ab, die sonst mehrere Planläufe zugleich treffen. Ohne Ihre Antwort bleibt es.",
+      "befund": "F-0101",
+      "gestelltAm": "2027-01-01T05:05:20.191Z",
+      "antwort": null
+    },
+    {
+      "id": "E-024",
+      "titel": "Excel-Kurzfassung ohne Zwischenzeilen „Abgeschlossen“ und „Abgebrochen“?",
+      "text": "Die Excel-Kurzfassung entstand im Oktober nach einer Vorlage mit den Zwischenzeilen „Abgeschlossen (n)“ und „Abgebrochen (n)“. Die Agenten haben diese Zeilen in Kurzfassung und Terminmatrix entfernt, weil sich das Blatt damit nicht sortieren und filtern ließ. Reihenfolge und Farben sind gleich geblieben, die Zahlen stehen jetzt in der zweiten Zeile des Blatts. Brauchen Sie die Zwischenzeilen, etwa weil ein Empfänger sie erwartet? Empfehlung: ohne Zwischenzeilen lassen. Ohne Ihre Antwort bleibt es so.",
+      "befund": "F-0069",
+      "gestelltAm": "2027-01-01T05:05:20.217Z",
+      "antwort": null
+    },
+    {
+      "id": "E-025",
+      "titel": "Formular der zweiten Bewertung (Fassung 3, 10.12.2026) bereitstellen?",
+      "text": "In docs/OPTIMIERUNG.md stehen rund 30 Punkte, die Sie am 10.12.2026 abgelehnt haben, nur mit ihren Nummern (etwa FE-2, OP-3, OP-16 bis OP-19, NF-5, NF-8 bis NF-12). Was dahinter steht, ist im Repository nicht zu finden. Damit die Agenten keinen davon versehentlich umsetzen: Können Sie das ausgefüllte Formular hier in die Sitzung laden? Ohne das Formular lässt sich nicht ausschließen, dass eine übernommene Änderung einem dieser Punkte entspricht.",
+      "befund": null,
+      "gestelltAm": "2027-01-01T05:05:20.242Z",
       "antwort": null
     }
   ]

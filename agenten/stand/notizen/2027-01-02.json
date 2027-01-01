@@ -1,0 +1,11 @@
+{
+  "merkpunkte": [
+    "Fehler der Agenten, 01.01. ca. 05:00 UTC vom Chef bemerkt: F-0120 (übernommen 31.12./01.01. mit F-0116, Merge 41a07bf) fragt die Prüfbericht-Nr. freiwillig auch bei „Nein“ und „Nachreichung“ ab. „Grund und Bericht-Nr. der Nacharbeit“ hatte der Auftraggeber am 08.12.2026 zurückbauen lassen (docs/OPTIMIERUNG.md, N-5). Prüfer, Gutachter und Chef haben nur CLAUDE.md gelesen. Folge: Teil F-0120 wird zurückgebaut, Frage E-022, Regel in GRUNDLAGEN.md ergänzt, Abgleich aller übernommenen Befunde mit früheren Entscheidungen läuft. Im Bericht offen nennen – der Bericht vom 01.01. führte F-0120 als Verbesserung.",
+    "F-0117: Feld „Grund“ beim Wieder öffnen aus demselben Grund vor dem Gutachten wieder herausgenommen; „Verursacht durch“ bleibt.",
+    "Abgleich (01.01. 05:04 UTC): 99 übernommene Befunde gegen rund 65 frühere Entscheidungen. Drei Widersprüche: F-0120 (N-5, wird zurückgebaut), Kästchen „Nur Zeilen mit Hinweisen“ im Import (OP-1, wird zurückgebaut), „Soll vorgeben …“ mit Vorschau, Verschieben, Zurücknehmen (NF-1 „ein Datum für alle, ohne Vorschau“, Frage E-023). Grenzfall F-0069 (E-024). Rund 30 am 10.12. abgelehnte Punkte sind nur als Nummern auffindbar (E-025). Im Bericht außerdem nennen: F-0014 (Listen nach „Zurück“ wie verlassen; R-20 sagte „werden nicht wiederhergestellt“), „Verursacht durch“ aus F-0117.",
+    "F-0115+F-0117 übernommen 01.01. ca. 05:30 UTC (Merge c889a5e), Note 2,2 → 1,7 nach einer Nachbesserung (Firma hinter dem Namen nach OP-10, gleiche Durchlauf-Nummer im Protokoll). Beispiel EÜ-104: 20 AT = Auftraggeber 5, PLM 15, jetzt „Unterbrochen: BVB-Freigabe lag vom 12.03. bis 06.04. …“. Die Zuordnung (PLM) ist vorläufig, Frage E-021. Achtung: Wird E-021 anders beantwortet, ändern sich auch Nachweise, die ab jetzt mit „Unterbrochen“ verschickt werden. Läufe ohne die neuen Felder bleiben zeichengleich."
+  ],
+  "kurzfassung": "",
+  "ausblick": "",
+  "stoerungen": []
+}

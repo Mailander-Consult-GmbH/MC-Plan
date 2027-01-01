@@ -7950,7 +7950,7 @@
       "iteration": 9,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T00:36:45.789Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Schritt vor einem laufenden Schritt einfügen: Die Zeit, in der der Plan beim BVB lag, steht danach als „Übergabelücke“ beim PLM – und dass er dort lag, steht nirgends mehr",
       "ansicht": "Planlauf · „Schritt einfügen“ · Karte „Terminnachweis“ und „Protokoll“",
       "art": "fehler",
@@ -7998,11 +7998,85 @@
         "zweig": "arbeit/F-0115",
         "iteration": 9,
         "begonnenAm": "2027-01-01T04:20:25.040Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0117"
-        ]
-      }
+        ],
+        "zusammenfassung": "Wird vor einem anstehenden Schritt ein weiterer eingefügt, nennt der Terminnachweis die Zeit davor beim richtigen Namen: „Unterbrochen: „BVB-Freigabe“ lag vom 12.03.2027 bis 06.04.2027 bei Robert Lindqvist (Bauvorlageberechtigung Nord), Soll 30.03.2027“ statt „Übergabelücke“; der Dialog sagt vorher, dass der Schritt unterbrochen wird, und das Protokoll hält es fest. Beim Wieder öffnen als „Erneute Bearbeitung“ lässt sich „Verursacht durch“ angeben: Die Nacharbeit zählt dann bei dieser Seite; sie steht in Karte, PDF, Excel, Protokoll und unter „Frühere Durchläufe“ und lässt sich im Terminnachweis ändern. Ohne Angabe zählt alles wie bisher, die Summen ändern sich nicht, und vorhandene Nachweise bleiben zeichengleich.",
+        "commits": [
+          "fe7c3acd93c2860d44a4c054b18235f3d71a80c0",
+          "cff8b3f8a400870b2c754451929a68664272015d",
+          "e9d4d7d747c4801b42c2ecce70db26b454090d68",
+          "24de47730a3e142d30dc72dfc95c6929599bb0b2",
+          "3af860b7d0f5cb3266bd187de55e9fe86fe0a59e",
+          "f34e5171fa95a39f1c28a980b228505cec271411",
+          "e65aef66757dbb44640c3b11ec90efd7b9d408ee"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/domain/abgleich.ts",
+          "src/bereiche/planlauf/domain/abschluss.ts",
+          "src/bereiche/planlauf/domain/engine.ts",
+          "src/bereiche/planlauf/domain/nachweis.ts",
+          "src/bereiche/planlauf/domain/protokoll.ts",
+          "src/bereiche/planlauf/domain/types.ts",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/bereiche/planlauf/store/store.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "NACHBESSERUNG NACH DEM GUTACHTEN (Commits f34e517, e65aef6): 1. Der Posten „Unterbrochen“ nennt hinter dem Namen die Firma (unterbrochenText in domain/nachweis.ts über personMitFirma; Kontakt des Projekts mit demselben Namen, nur wenn es genau einen gibt; nichts Neues gespeichert), das Soll danach mit Komma. 2. Die Protokollzeile „Ursache der erneuten Bearbeitung von …“ nennt h.durchlauf + 1, also denselben Durchlauf wie die Zeile beim Öffnen. Dazu der Kommentar an kontaktSignatur berichtigt (Name und Firma). Geprüft: firma.ts (EÜ-104; zwei Kontakte gleichen Namens; gleicher Name in einem anderen Projekt; Kontakt gelöscht, umbenannt, ohne Firma, nur mit Firma; ohne Person; ohne Soll; geschätzter Eingang; gemerkter Nachweis nach geänderter Firma neu, nach geänderter Telefonnummer derselbe; zwei Öffnungen mit geänderter Seite im Protokoll), ui4.mjs (Karte hell und 400 px ohne Querrollen, PDF und Excel, Firma im Besetzungsdialog geändert – die Karte zeigt sie beim Öffnen des Planlaufs ohne Neuladen), 1.500 Zufallswege alt gegen neu (1.907 Läufe, 992 Nachweise mit „Unterbrochen“, 341 mit Öffnung) ohne Abweichung, 285 Läufe ohne die Felder zeichengleich in Karte, PDF und Excel. claude-md-F-0115.diff bleibt unverändert.\n\nNACHBESSERUNG (Commits 24de477, 3af860b): Das Feld „Grund (freiwillig)“ beim Wieder öffnen ist auf Anweisung des Chefs vollständig entfernt (Auftraggeber: N-5 zurückgebaut, Rückfrage läuft). Dialog jetzt nur Datum und „Verursacht durch“, ohne Rückfrage „Änderungen verwerfen?“, Klick daneben schließt (wie vor dem Paket und wie die übrigen Dialoge mit Auswahl). Danach noch einmal geprüft: beide Beispiele, 4.902 Zufallswege alt gegen neu (davon 3.402 eigens mit „Wieder öffnen“; 6.418 Läufe, 3.275 Nachweise mit Öffnung) ohne Abweichung, Protokollzeile Zeichen für Zeichen = bisherige Zeile plus „, verursacht durch …“, Chronik an 400 Wegen gleich, 532 Läufe ohne die Felder zeichengleich, rest.ts, sonder115.ts, sonder117.ts, Browser in vier Darstellungen. Die Zahlen darunter stammen aus der ersten Runde (noch mit Grund).\n\nGEPRÜFT (Skripte in agenten/.arbeit/009/prog-F-0115/, Aufruf ./bau.sh <skript>, mit React VOLL=1 ./bau.sh <skript>; der Ausgangsstand 9e807f6 liegt dafür unter /tmp/claude-0/s/783860010613/scratchpad/prog-F-0115/alt):\n- beispiele.ts: F-0115 (EÜ-104, 06.04.2027) vorher und nachher Gesamtverzug 20, AG 5, PLM 15, Text nachher „Unterbrochen: „BVB-Freigabe“ lag vom 12.03.2027 bis 06.04.2027 bei Robert Lindqvist (Bauvorlageberechtigung Nord), Soll 30.03.2027“. F-0117 (SP-205, 22.04.2027) mit „PLM“: Planer 0, PLM 30, Gesamtverzug 27, Gewinn 3; ohne Angabe Planer 27, PLM 3 wie bisher.\n- zufall.ts: 4.900 Zufallswege alt gegen neu (3.400 laufend mit 4.251 Läufen, 1.500 abgebrochen mit 1.889 Läufen; 3.067 Nachweise mit „Unterbrochen“, 1.111 mit Öffnung, mehr als die Hälfte mit parallelen Blöcken, dazu Soll von Hand, freie Tage, neuer Index, Workflow-Wechsel): Termine, Gesamtverzug, „Nicht erklärt“, Zeitgewinn und Summe der Seiten 0 Abweichungen; verschoben nur zwischen „Übergabelücke“ und „Unterbrochen“ bzw. vom Planer zur gewählten Seite.\n- texte.tsx: 1.290 Läufe ohne die neuen Felder – PDF und Excel zeichengleich, die Karte an 409 davon; Kurz- und Langfassung (Excel, PDF) und Terminmatrix an 1.657 Projektständen gleich, auch mit den Feldern.\n- sonder115.ts (20 Fälle: zweimal davor, am selben Tag, im Zweig, vor dem Block, Eingang von Hand, Vorgänger berichtigt, überspringen, wieder öffnen, Abbruch, Zuordnung von Hand …), sonder117.ts (mehrere Öffnungen, auch am selben Tag, Nachreichung nach der Öffnung, Seite nachträglich; Chronik an 400 Zufallswegen gleich), rest.ts (Sichern/Lesen, selektiver Abgleich, Kopie des Projekts, laufUebernehmen, neuer Index, Workflow-Wechsel).\n- Browser (ui1.mjs, ui2.mjs, ui3.mjs; Entwicklungsserver, StrictMode): beide Abläufe in hell, dunkel, 400 px und eingeklappt ohne Querrollen und ohne Konsolenfehler, Tab-Folge, Fokus zurück am Öffner, PDF, Excel, Sicherung und „Alles ersetzen“.\n\nNICHT GEPRÜFT: der selektive Abgleich nur in der Fachschicht, nicht im Dialog; PDF nur in Chromium; E-Mail-Platzhalter nicht eigens (die neuen Felder liest dort nichts).\n\nWORAUF DER GUTACHTER ACHTEN SOLL:\n1. Entscheidung: Schritte, die schon vor dieser Fassung wieder geöffnet wurden, bekommen KEINE Zeile unter „Ursache der Nacharbeit“ (Befund F-0117 Punkt 3 wollte sie, der Auftrag verlangt vorhandene Nachweise zeichengleich – das ging vor). Ihr Verzug bleibt beim Planer und lässt sich nur mit „Zuordnen …“ ändern.\n2. E-021: Die Vorgabe entsteht allein in unterbrochenPosten (domain/nachweis.ts). Eine andere Antwort änderte dann auch Nachweise, die ab jetzt mit „Unterbrochen · PLM“ verschickt werden.\n3. Zusätzlich zum Entwurf gespeichert: der Tag der Unterbrechung (bis). Stehen mehrere Schritte an (Einfügen vor einem Block), sind alle gespeichert und im Protokoll, im Nachweis steht der mit dem spätesten Soll.\n4. Kein Grund mehr: weder im Bestand (oeffnungGrund, OeffnungAngaben) noch in Dialog, Karte, PDF, Excel, Protokoll, „Frühere Durchläufe“, README, Inventar oder claude-md-F-0115.diff. Übergeben wird allein oeffnungSeite (StatusOptionen, rueckSprungAnwenden, Store wiederOeffnen). Der Befund F-0117 wollte den Grund – das entscheidet der Auftraggeber.\n5. domain/abgleich.ts: Ein Lauf gilt auch dann als geändert, wenn nur der Verursacher einer Öffnung abweicht. Für „Ursache der Nacharbeit“ früherer Durchläufe (nacharbeitSeite) und Zuordnungen dort fehlt das weiterhin (bestand schon).\n6. Zählen zwei Posten einer Ausführung bei derselben Seite, stehen zwei Plaketten („PLM 15 AT“, „PLM 1 AT“) – bestehendes Verhalten, mit „PLM“ als Verursacher jetzt häufiger.\n\nNEBENBEFUNDE (nicht behoben, alle schon im Ausgangsstand):\na) „Neuer Index“ mit denselben Schritten nimmt das Freigabedatum und „Prüfbericht erstellt am“ des alten Laufs in die offenen Schritte des neuen mit (neueLaufFelder in domain/engine.ts setzt freigabeDatum und pruefberichtErstellt nicht zurück; nebenb.ts zeigt es an EÜ-104: offene „BVB-Freigabe“ mit Freigabedatum 25.03.2027).\nb) „Workflow ändern …“ mit einem neu davor eingefügten Schritt zeigt die Zeit des bisher anstehenden weiter als Übergabelücke.\nc) Wird der Vorgänger erneut geöffnet, während der eingefügte Schritt ansteht, zählt dessen Durchlauf ohne Ist nicht; die Zeit steht wie bisher als Übergabelücke da.\n\nN-221 (Prüfbericht-Nr. im Terminnachweis): nicht umgesetzt. Nötig wären ein Feld an NachweisAusfuehrung (aus nachweisNummer und freigabeDatum, auch aus der Historie, über nachweisText) und eine Spalte bzw. Zeile in Tabelle und PDF, Excel und gegebenenfalls Karte – das ändert vorhandene Nachweise und ist mehr als eine Stelle.\n\nVORSCHLAG FÜR CLAUDE.md: agenten/.arbeit/009/claude-md-F-0115.diff (anwendbar nach den dreiundvierzig vorhandenen, in einer Kopie geprüft).",
+        "geliefertAm": "2027-01-01T05:22:53.246Z",
+        "zusammengefuehrt": "c889a5e",
+        "claudeMd": "agenten/stand/claude-md/F-0115.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.2,
+          "urteil": "nachbessern",
+          "begruendung": "Der Terminnachweis sagt jetzt, was wirklich war: Im Beispiel stehen die 15 Arbeitstage nicht mehr als „Übergabelücke“ da, sondern als Zeit, die die BVB-Freigabe vom 12.03. bis 06.04.2027 bei Robert Lindqvist lag; und wer eine erneute Bearbeitung verursacht hat, lässt sich beim Wieder öffnen angeben und später ändern. Beide Beispiele habe ich von Hand nachgerechnet und in 2.600 eigenen Zufallsläufen alt gegen neu verglichen: Kein Termin und kein Gesamtverzug ändert sich, ältere Nachweise bleiben Zeichen für Zeichen gleich. Zwei Kleinigkeiten fehlen noch: In der neuen Zeile steht hinter dem Namen die Firma nicht, obwohl Sie das für den Terminnachweis so festgelegt haben, und das Protokoll nennt für dieselbe erneute Bearbeitung zwei verschiedene Durchlauf-Nummern. Beides sollte vor der Übernahme behoben sein, damit sich der Wortlaut verschickter Nachweise nicht nachträglich ändert.",
+          "kriterien": {
+            "nutzen": 2,
+            "umsetzung": 2,
+            "bedienung": 1.5,
+            "regeltreue": 3
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "Zwei Textstellen, keine Änderung an Rechnung, Datenfeldern oder Dialogen.\n\n1. Firma hinter dem Namen im Posten „Unterbrochen“ (src/bereiche/planlauf/domain/nachweis.ts, unterbrochenText, aufgerufen aus unterbrochenPosten). Die Zeile nennt „bei Robert Lindqvist“, im selben PDF steht unter „Ausführungen“ „Robert Lindqvist (Bauvorlageberechtigung Nord)“. Der Auftraggeber hat die Firma hinter dem Namen im Terminnachweis festgelegt (docs/OPTIMIERUNG.md Zeile 226, OP-10), README.md Zeile 2086 sagt es allgemein („Personen stehen im Nachweis mit ihrer Firma“), ebenso der Kopfkommentar von personMitFirma – mit der neuen Zeile stimmt das nicht mehr (deshalb doku: false). Lösung: unterbrochenText bekommt die Kontakte des Projekts und nimmt personMitFirma(x.kontaktName, kontakt); kontakt ist der Kontakt mit demselben Namen (kontaktName(c) === x.kontaktName), nur wenn es genau einen gibt – kein neues Feld und keine Kennung am gespeicherten Eintrag. Das Soll danach mit Komma statt in einer zweiten Klammer: „„BVB-Freigabe“ lag vom 12.03.2027 bis 06.04.2027 bei Robert Lindqvist (Bauvorlageberechtigung Nord), Soll 30.03.2027“ (ohne Person: „… bis 24.03.2027, Soll 24.03.2027“). Karte, PDF und Excel nehmen denselben Text; der Zwischenspeicher beachtet Name und Firma der Kontakte schon (kontaktSignatur) – kurz bestätigen: Firma am Kontakt ändern, Karte zeigt sie sofort. Protokollzeile und Hinweis im Dialog bleiben, wie sie sind (dort steht auch sonst keine Firma). Nachziehen: das Zitat in README.md (Abschnitt Terminnachweis, „Unterbrochen ist die Zeit …“) und in docs/INVENTAR.md („„…“ lag vom … bis … bei … (Soll …)“).\n\n2. Durchlauf-Nummer im Protokoll (src/bereiche/planlauf/domain/protokoll.ts, Zeile „Ursache der erneuten Bearbeitung von …“). Dieselbe Öffnung heißt beim Öffnen „erneute Bearbeitung, Durchlauf 2“ und beim Ändern der Seite „(Durchlauf 1)“; bei der zweiten Öffnung „Durchlauf 3“ gegen „(Durchlauf 2)“ – im Protokoll des PDF liest sich das als eine andere Bearbeitung. Dort h.durchlauf + 1 schreiben, also den Durchlauf, der mit dem Öffnen begann. Karte, PDF-Kapitel und Excel-Abschnitt bleiben: Sie nennen mit „Wieder geöffnet am …“ den beendeten Durchlauf und sind eindeutig.\n\nBeides habe ich in einer Kopie außerhalb des Repositorys erprobt (Typprüfung ohne Fehler, 120 Zufallsläufe alt gegen neu ohne Abweichung). Funktion und Dokumentation wieder in getrennten Commits; claude-md-F-0115.diff braucht keine Änderung.",
+          "am": "2027-01-01T05:18:18.143Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.7,
+        "urteil": "uebernehmen",
+        "begruendung": "Fügen Sie vor einem laufenden Schritt einen weiteren ein, sagt der Terminnachweis jetzt, wo der Plan lag: im Beispiel 15 Arbeitstage vom 12.03. bis 06.04.2027 bei Robert Lindqvist (Bauvorlageberechtigung Nord), statt sie als „Übergabelücke“ auszuweisen. Beim Wieder öffnen lässt sich angeben, wer die erneute Bearbeitung verursacht hat, und im Terminnachweis später ändern. Beide Beispiele habe ich von Hand nachgerechnet und in rund 2.950 eigenen Zufallsläufen alt gegen neu verglichen: Kein Termin und kein Gesamtverzug ändert sich, ältere Nachweise bleiben gleich. Die Firma hinter dem Namen und die einheitliche Durchlauf-Nummer im Protokoll, die ich zuerst bemängelt hatte, sind nachgebessert; bei welcher Seite die 15 Tage stehen (heute PLM), entscheiden Sie mit Frage E-021.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 1.5,
+          "bedienung": 1.5,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T05:26:38.642Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0115-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0115-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T05:27:39.740Z"
     },
     {
       "id": "F-0116",
@@ -8109,7 +8183,7 @@
       "iteration": 9,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T00:36:45.789Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Falsche Antwort erst später bemerkt: „Schritt wieder öffnen“ fragt nicht nach dem Grund, und die Nacharbeit aus meinem eigenen Klickfehler steht im Terminnachweis beim Planer",
       "ansicht": "Planlauf · „Wieder öffnen …“ (Erneute Bearbeitung) · Karte „Terminnachweis“",
       "art": "funktion",
@@ -8153,7 +8227,8 @@
         "grund": "Geht mit F-0115 (dieselben Stellen im Terminnachweis): Grund und Verursacher beim Wieder-Öffnen angeben können.",
         "am": "2027-01-01T00:56:56.202Z"
       },
-      "mitPaket": "F-0115"
+      "mitPaket": "F-0115",
+      "abgeschlossenAm": "2027-01-01T05:27:39.740Z"
     },
     {
       "id": "F-0118",
@@ -8252,7 +8327,7 @@
       "iteration": 9,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T00:36:45.789Z",
-      "status": "uebernommen",
+      "status": "in-arbeit",
       "titel": "Prüfbericht-Nr. eines ablehnenden Prüfberichts: KaPlan fragt sie bei „Nein“ und „Nachreichung“ nicht ab, und nach dem Rücksprung lässt sie sich nirgends mehr eintragen",
       "ansicht": "Planlauf · Entscheidung mit Nachweis „Prüfbericht-Nr.“ (Fachprüfung), „Frühere Durchläufe“",
       "art": "funktion",
@@ -8293,7 +8368,15 @@
         "am": "2027-01-01T00:56:55.936Z"
       },
       "mitPaket": "F-0116",
-      "abgeschlossenAm": "2027-01-01T02:28:24.128Z"
+      "abgeschlossenAm": "2027-01-01T02:28:24.128Z",
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0120",
+        "iteration": 9,
+        "begonnenAm": "2027-01-01T05:27:39.805Z",
+        "nachbesserungen": 0,
+        "zusammen": []
+      }
     },
     {
       "id": "F-0121",

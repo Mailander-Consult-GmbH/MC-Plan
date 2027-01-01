@@ -1,0 +1,48 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index b8d81b2..e5a16c6 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -646,7 +646,15 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     Antwort); ob sich die Prüfbericht-Nr. bei den übrigen Antworten freiwillig angeben lässt,
+     `nachweisFreiwillig` – auch ein ablehnender Bericht hat eine Nummer, eine Freigabe-Nr. gibt es
+     dort nicht. Haken, Planlauf und „Schritte erledigen“ fragen beide; eine leere Nummer heißt
+-    „gefragt, nicht angegeben“,
++    „gefragt, nicht angegeben“. Welche anstehenden Schritte ein eingefügter unterbricht, sagt allein
++    `unterbrocheneSchritte` (Hinweis im Dialog „Schritt einfügen“); `schrittErgaenzen` hält sie am
++    eingefügten Schritt fest (`RunStep.unterbrochen`: Name, Seite, Person, Eingang, Tag der
++    Unterbrechung, Soll – Texte und Tage, keine Kennungen; eines verdrängten eingefügten Schritts
++    gehen mit). Wieder öffnen als erneute Bearbeitung nimmt den Verursacher mit
++    (`StatusOptionen.oeffnungSeite`, ohne Angabe Planer): `rueckSprungAnwenden` (`domain/engine.ts`)
++    speichert ihn allein am beendeten Durchlauf des geöffneten Schritts
++    (`SchrittDurchlauf.oeffnungSeite`) – nicht in `nacharbeitSeite`, das gehört zur Antwort dieses
++    Durchlaufs,
+   * `domain/simulation.ts` Prognose, Basisplan und Rückwärtsrechnung – erledigt die Schritte mit
+     `schrittStatusSetzen` und rechnet mit `recalcSollDaten`, also ohne eigene Regeln; der Basisplan
+     (`basisplanFestlegen`) beginnt am früheren Datum aus Start und Eingang Soll – der erste Schritt
+@@ -674,7 +682,14 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     (`kalenderVerrechnet`), steht nur die Zeile des größeren da und darunter zuerst die Rechnung („…
+     AT abzüglich … AT …“). Ein Soll von Hand zählt im laufenden Durchlauf des Schritts, auch an
+     künftigen Schritten und in parallelen Zweigen (Posten „Soll von Hand gesetzt“ mit der Seite der
+-    Funktion); „Ursache der Nacharbeit“ ohne festgelegten Wert zählt beim Planer; Personen stehen
++    Funktion); „Ursache der Nacharbeit“ ohne festgelegten Wert zählt beim Planer; nach „Wieder
++    öffnen“ als erneute Bearbeitung nennt sie die Öffnung (`Terminnachweis.oeffnungen`, erkannt am
++    gemeinsamen `beendetAm` der zurückgesetzten Schritte, geändert mit Store `oeffnungSeiteSetzen`) –
++    Durchläufe früherer Fassungen ohne `oeffnungSeite` stehen nicht darin und zählen beim Planer. Die
++    Zeit eines Schritts, vor dem ein weiterer eingefügt wurde, ist der Posten „Unterbrochen“ am
++    eingefügten: der Teil seiner Übergabe, in dem der andere schon lag (`RunStep.unterbrochen`), der
++    Rest bleibt „Übergabelücke“; die Vorgabe ihrer Seite (die des Vorgängers) entsteht allein in
++    `unterbrochenPosten`; Personen stehen
+     mit Firma (`personMitFirma` – Firma aus dem heutigen Kontakt, nur bei gleichem Namen).
+     Gesamtverzug = Seiten + Seite fehlt − Zeitgewinn, ein Rest ist `nichtErklaert`. Einen
+     **abgebrochenen Lauf** (jede Abbruchart, mit `abbruchDatum`) rechnet der Nachweis wie einen
+@@ -723,7 +738,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     zu freien Tagen des Projekts (`FREIE_TAGE_ZEILE`); heißt ein Lauf neu, weil die Codierung seines
+     Eintrags (ohne Codierung der Titel) berichtigt wurde, steht das in einer Zeile ohne Art
+     („Plancodierung berichtigt: … → …“, `bezeichnungBerichtigt`), mit einem zugleich berichtigten
+-    Index in dessen Zeile; den Eingang des offenen ersten
++    Index in dessen Zeile; eine Zeile, mit der ein Durchlauf endet (Rücksprung, erneute
++    Bearbeitung), schließt mit „(… Schritte zurückgesetzt)“ – der Verursacher steht davor, denn die
++    Chronik erkennt sie an diesem Ende (`ZURUECKGESETZT_ZEILE`); den Eingang des offenen ersten
+     Schritts (`istErsterSchritt`) schreibt es nicht – er folgt Start und Eingang Soll, ist also
+     berechnet,
+   * `domain/pruefbericht.ts` Prüfbericht zur formalen Prüfung – **freiwillig und unabhängig vom

@@ -35,6 +35,12 @@ Eine Änderung, die nur anders ist, ist keine Verbesserung.
   Kalendertage, die Ansicht „Chronologie“, gespeicherte Prüfberichte, Outlook im Web). Das wird
   **nicht** als Befund gemeldet und nicht geändert. Wer es trotzdem für falsch hält, schreibt es
   als Frage an den Auftraggeber auf (`brauchtEntscheidung`), nicht als Arbeitsauftrag.
+  **`CLAUDE.md` nennt nicht alles:** Weitere Entscheidungen sammelt
+  `agenten/stand/fruehere-entscheidungen.md`; sie stammen aus den Nachträgen von
+  `docs/OPTIMIERUNG.md` und der Versionsgeschichte. Wer ein Feld, eine Spalte, einen Hinweis oder
+  einen Dialog neu vorschlägt, prüft, baut oder begutachtet, liest vorher dort nach und sucht mit
+  `git log -S`, ob es das schon einmal gab. Leitlinie des Auftraggebers ist „Lieber simpel und gut“:
+  zuerst fragen, ob sich ein vorhandener Text ersetzen lässt, statt einen weiteren hinzuzufügen.
 * **Vorgaben des Auftraggebers** aus der laufenden Arbeit stehen in `agenten/VORGABEN.md` und
   gehen allem anderen vor.
 * **Keine neuen Abhängigkeiten** (weder Laufzeit noch Entwicklung) ohne Entscheidung des
