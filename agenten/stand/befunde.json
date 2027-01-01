@@ -7999,7 +7999,7 @@
       "iteration": 9,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T00:36:45.789Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Schritte erledigen …“: Ein Ist-Datum für alle – das Datum je Zeile sieht wie das Ist aus, ist aber nur das Freigabedatum; gesammelte Rückmeldungen bekommen so ein falsches Ist und einen Verzug, den es nicht gab",
       "ansicht": "Projekt · Reiter „Planläufe“ · „Schritte erledigen …“ (gleich in „Fristen & Erinnerungen“)",
       "art": "funktion",
@@ -8036,6 +8036,16 @@
         "was": "umsetzen",
         "grund": "Im Alltag wichtig: Wer Rückmeldungen gesammelt nachträgt, bekommt heute falsche Ist-Daten und damit Verzug, den es nicht gab.",
         "am": "2027-01-01T00:56:55.899Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0116",
+        "iteration": 9,
+        "begonnenAm": "2027-01-01T01:44:19.034Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0120"
+        ]
       }
     },
     {
@@ -8185,7 +8195,7 @@
       "iteration": 9,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T00:36:45.789Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Prüfbericht-Nr. eines ablehnenden Prüfberichts: KaPlan fragt sie bei „Nein“ und „Nachreichung“ nicht ab, und nach dem Rücksprung lässt sie sich nirgends mehr eintragen",
       "ansicht": "Planlauf · Entscheidung mit Nachweis „Prüfbericht-Nr.“ (Fachprüfung), „Frühere Durchläufe“",
       "art": "funktion",
@@ -8224,14 +8234,15 @@
         "was": "umsetzen",
         "grund": "Geht mit F-0116 (derselbe Dialog): Auch ein ablehnender Prüfbericht hat eine Nummer, sie ist ein freiwilliges Feld.",
         "am": "2027-01-01T00:56:55.936Z"
-      }
+      },
+      "mitPaket": "F-0116"
     },
     {
       "id": "F-0121",
       "iteration": 9,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: Schreibt das Büro den Index nur anders („1“ statt „01“, „A“ statt „a“), bricht KaPlan den laufenden Planlauf ab und beginnt von vorn",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Vorschau, Spalte „Abgleich“, und Übernehmen)",
       "art": "fehler",
@@ -8281,8 +8292,55 @@
         "nachbesserungen": 0,
         "zusammen": [
           "F-0137"
-        ]
-      }
+        ],
+        "zusammenfassung": "Der Excel-Import der Planliste bricht keinen laufenden Planlauf mehr ab, nur weil der Index anders geschrieben ist: „1“ und „01“, „Index a“, „Rev. a“ oder „a)“ und „a“ sind derselbe Stand, der Planlauf läuft weiter, und die Zeile sagt es gedämpft. „A“ und „a“ sowie „0“ und ohne Index gelten ebenfalls als derselbe Stand und stehen dazu einmal über der Tabelle; „entfällt“ legt keinen Index mehr an. Vor einem echten neuen Index sagt die Vorschau, wie weit der abgebrochene Planlauf ist. Bei einer neuen Ausgabe eines Planverzeichnisses gilt das Datum, das die Datei am Plan nennt, schon beim ersten Einlesen, Vorschau und Kurzmeldung nennen die mitgehenden Pläne, und ein Fehler beim Übernehmen wird gemeldet.",
+        "commits": [
+          "1f5924045042f36ce8052383fcacdd142c7f9dc0",
+          "375b18e0d5ae84464f6bdcfd7c1a4e9bfc73ad21"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/NeuerIndexDialog.tsx",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/domain/plancodierung.ts",
+          "src/bereiche/planlauf/domain/planlisteImport.ts",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "src/bereiche/planlauf/store/store.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "GEPRÜFT (Skripte in agenten/.arbeit/009/prog-F-0121/): einheit.mjs – 28 Schreibweisenpaare des Prüfers und 56 eigene in beiden Richtungen; 15.498 geordnete Paare echter Indizes fallen nicht zusammen und vergleichen sich wie vorher. vergleich.mjs – 60 Zufallsdateien mit 524 neuen Indizes, Bestand alt gegen neu: gleich bis auf 71 Pläne in 36 Dateien, deren Eingang Soll jetzt aus der Datei kommt (N-197; alle 71 Tage gegen die Datei geprüft). zweites.mjs – beim zweiten Einlesen ist in keiner der 60 Dateien noch etwas vorgewählt; die Zahl der mitgehenden Pläne stimmt (zwei Abweichungen gegen das Skript von Hand nachgesehen, das Skript zählte dort zu eng). schreibweisen.mjs – 20 Dateien mit durchweg anders geschriebenem Index: kein Planlauf verändert. gross.mjs – 400 Zeilen, Vorschau 330–390 ms (vorher 470–500), am Build gemessen; die Datei bricht jetzt weniger Läufe ab, das Übernehmen ist deshalb nicht vergleichbar. schalter.mjs – mit der einen Zeile in gleicherIndexStand auf null sind „A“ nach „a“ und „0“ nach ohne wieder neue Indizes. csv.mjs und manuell5.mjs – Dialoge „Eintrag bearbeiten“, „Neuer Index“, „Planlauf abbrechen“ und Sammelaktion, „1,0“ aus einer .csv-Datei, Fehler beim Übernehmen in beiden Importen und doppelte Leerzeichen im Browser. EIGENE ENTSCHEIDUNGEN: „1,0“ und „1.0“ gelten sicher als „1“ (der Prüfer hatte das offen gelassen). „-“ und „ohne“ in der Datei zählen wie eine leere Zelle, ohne Hinweis. Bei „01“ zu „1“ bietet die Rückfrage im Eintragsdialog nur „Nur berichtigen“. Tragen zwei Einträge nach der neuen Leerzeichenregel dieselbe Codierung, trifft der Import den genauso geschriebenen. Die Meldung im Import der Funktionen lautet anders, weil dort mehrere Änderungen nacheinander laufen und ein Teil schon übernommen sein kann. Der orange Hinweis an der Zeile einer neuen Ausgabe steht jetzt gedämpft in der Spalte „Abgleich“. NICHT GEPRÜFT: andere Browser als Chromium; die vier Darstellungen nur an der Vorschau des Imports, „Index geändert“ nur hell und dunkel bei 400 px. NICHT GEÄNDERT: „-“ lässt sich im Dialog „Neuer Index“ weiter als neuer Index eintragen; „1 a“ und „1a“, „1.1“ und „1.10“, „V01“ und „1“ bleiben verschiedene Indizes; der Rest zu „entfällt“ gehört zu F-0122. AUFGEFALLEN: Mit 400 Planläufen meldet der Browser „Nicht gespeichert“ (Speicher voll), alt wie neu. Der Vergleich misst nur, was nach dem Import im Bestand steht, nicht die Texte der Vorschau. BITTE BESONDERS ANSEHEN: indexKern (ob eine Schreibweise zu viel zusammenfällt), mitgehend und eigenesEingangSoll in PlaeneImport.tsx bei abgewählten Zeilen, und ob die Hinweise über der Tabelle zu viel werden.",
+        "geliefertAm": "2027-01-01T01:25:57.986Z",
+        "zusammengefuehrt": "f0d7b65",
+        "claudeMd": "agenten/stand/claude-md/F-0121.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.5,
+        "urteil": "uebernehmen",
+        "begruendung": "Schreibt ein Büro in der nächsten Planliste „1“ statt „01“, „Index a“ oder „a)“ statt „a“, läuft der Planlauf jetzt weiter; vorher wurde er ohne Warnung abgebrochen. „A“ statt „a“ nennt KaPlan zusätzlich über der Tabelle, und vor einem echten neuen Index steht, wie viele Schritte des abgebrochenen Planlaufs schon erledigt sind. Geprüft habe ich das mit 50 eigenen Zufallslisten (464 neue Indizes, abgewählte Zeilen, herausgelöste, mitlaufende, abgebrochene und abgeschlossene Planläufe): Der Bestand ist gleich dem der bisherigen Fassung, außer dort, wo jetzt schon beim ersten Einlesen das Datum der Datei am Plan gilt. Unter 1.151 verschiedenen Indizes, jeder gegen jeden verglichen, hält KaPlan keine zwei für denselben, außer bei reiner Groß- und Kleinschreibung. Kleiner Rest: Führt KaPlan einen Plan ohne Index und nennt die Liste „0“, trägt der Import die „0“ nicht nach.",
+        "kriterien": {
+          "nutzen": 1,
+          "umsetzung": 1.5,
+          "bedienung": 1.7,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T01:43:49.317Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0121-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0121-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T01:44:18.968Z"
     },
     {
       "id": "F-0122",
@@ -8964,7 +9022,7 @@
       "iteration": 9,
       "tester": "team",
       "gemeldetAm": "2027-01-01T00:36:45.793Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Import: bricht das Übernehmen mit einem Fehler ab, bleibt der Dialog stumm; neue Ausgabe eines Verzeichnisses überschreibt das Datum am Plan",
       "ansicht": "Projekt · Planliste → „Excel-Import“",
       "art": "fehler",
@@ -9000,7 +9058,8 @@
         "grund": "Geht mit F-0121, dieselben Funktionen: Fehler beim Import melden, das Datum der Datei schon beim ersten Mal übernehmen, mitgehende Pläne nennen.",
         "am": "2027-01-01T00:56:55.861Z"
       },
-      "mitPaket": "F-0121"
+      "mitPaket": "F-0121",
+      "abgeschlossenAm": "2027-01-01T01:44:18.968Z"
     }
   ]
 }

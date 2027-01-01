@@ -1,0 +1,50 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1070,7 +1070,8 @@
+     im Editor – `pruefRegelText` –, Druckfassung; gegen das Schema geprüft wird eine Codierung der
+     Planliste nicht – sein Beispiel ist dort nur Platzhalter, `beispielCodeFuer`; verglichen werden
+     Pläne und Planverzeichnisse, nicht Planpakete, `codierungGeprueft` –, dieselbe Codierung
+-    erkennt `codierungSchluessel`, doppelte nennt `gleicheCodierung` für einen Eintrag
++    erkennt `codierungSchluessel` (mehrfache und geschützte Leerzeichen zählen wie eines), doppelte
++    nennt `gleicheCodierung` für einen Eintrag
+     (Eintragsdialog, Kurzdialog „Neues Planverzeichnis“ – beide mit dem Baustein
+     `CodierungsHinweise` in `Plaene.tsx`) und `codierungsGruppen` für alle auf einmal (Planliste,
+     Import – nicht `gleicheCodierung` je Eintrag über alle, das ist quadratisch): sie fragen nur
+@@ -1149,7 +1150,15 @@
+     zweiter Eintrag; ein niedrigerer Index als in KaPlan ist ein älterer Stand, `aelterStand` über
+     `indexVergleich`; nach einem ersatzlosen Abbruch startet ein neuer Index einen neuen Lauf,
+     `abgebrochenerLauf`; nennt die Datei eine Codierung mehrfach, gilt der höchste Index,
+-    `hoechsterIndex`), `schritteOhnePerson` (über `kontaktFuerRolleUndGewerk`) und
++    `hoechsterIndex`), `gleicherIndexStand` – **die einzige Stelle, die sagt, ob zwei Angaben
++    denselben Index meinen**, verglichen über `indexKern` (ohne „Index“ oder „Rev.“ davor, ohne
++    Klammer und führende Nullen, „1,0“ wie „1“; „-“ und „ohne“ sind leer): `sicher` („01“ und „1“)
++    oder `vermutlich` („a“ und „A“, „0“ und ohne Index – entschieden in einer Zeile). Beides ist
++    kein neuer Index, der Lauf läuft weiter, es bleibt bei der Schreibweise in KaPlan
++    (`schreibweise`, in der Vorschau gedämpft, `vermutlich` dazu einmal über der Tabelle); auch der
++    Dialog „Neuer Index“, die Sammelaktion und `IndexFrage` fragen sie. „entfällt“ in der Spalte
++    „Index“ ist kein Index (`entfaellt`). Dazu `schritteOhnePerson` (über
++    `kontaktFuerRolleUndGewerk`) und
+     `auffaelligWenigAngaben` – **die einzige Stelle, die Zwischenüberschriften, Summen- und
+     Fußzeilen einer Planerliste erkennt**: an der Zahl der gefüllten Zellen je Zeile (alle Spalten
+     der Datei), verglichen mit dem, was die Datei sonst führt – eine Angabe fällt auf, wenn
+@@ -1677,7 +1686,8 @@
+   Soll in `eingangSollFest`, das der Terminnachweis über `eingangSollDesLaufs` liest. Der neue
+   Lauf übernimmt keine Personen von Hand (`schritteFuerNeuenLauf`), und bei der neuen Ausgabe
+   eines gebündelten Verzeichnisses gehen dessen mitlaufende Pläne im selben `mutate` mit (neues
+-  Eingang Soll, neuer Index über `plaene`, Vermerk `ausgabeVermerk` im Protokoll des bisherigen
++  Eingang Soll – außer den Plänen in `NeuerIndex.eigenesEingangSoll`, deren Datum die Datei des
++  Imports nennt –, neuer Index über `plaene`, Vermerk `ausgabeVermerk` im Protokoll des bisherigen
+   Laufs) – ebenso für die Auswahl der Planliste und im Planlisten-Import. Ändert sich an einem
+   Eintrag, was `planlaufName` nennt (Codierung, ohne Codierung der Titel), benennt `updateDocument`
+   den aktuellen Lauf im selben `mutate` um, mit dem Index des Laufs; abgebrochene, ersetzte und
+@@ -1685,7 +1695,9 @@
+   im Eintragsdialog der Index eines Eintrags mit aktuellem eigenem Lauf, fragt `IndexFrage`:
+   „Nur berichtigen“ (`eintragBerichtigen`: Eintrag samt Name und Index des Laufs und dem Vermerk
+   „ersetzt durch …“ seines direkten Vorgängers, ein `mutate`)
+-  oder neuer Index. Ebenso fragt sie bei einem Eintrag, dessen Lauf ersatzlos abgebrochen ist und
++  oder neuer Index; ist er nur anders geschrieben (`gleicherIndexStand`), ist „Nur berichtigen“ der
++  Hauptknopf, bei `sicher` der einzige. Ebenso fragt sie bei einem Eintrag, dessen Lauf ersatzlos
++  abgebrochen ist und
+   der keinen aktuellen hat – diesen Lauf ermittelt allein `ersatzlosAbgebrochenerLauf`
+   (`engine.ts`), auch für den Planlisten-Import –: „Nur berichtigen“ ändert dann nur den Eintrag,
+   ein neuer Index startet über `neuerIndexStarten` einen neuen Lauf, der abgebrochene bleibt, wie
