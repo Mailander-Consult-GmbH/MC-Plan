@@ -116,6 +116,7 @@ import {
 import { tageEinheit, tageText } from '../domain/zaehlweise';
 import { newId, useStore } from '../store/store';
 import { KATALOG_GEWERKE, artVon, gewerkRang, kuerzelDerBezeichnung } from '../../../gemeinsam/funktionskatalog';
+import { FristEingabe } from './FristEingabe';
 import { FunktionsAuswahl, type FunktionsWahl } from './FunktionsAuswahl';
 import { useAusgangsstand } from './Verwerfen';
 import { AufklappMenue } from '../../../shared/menue';
@@ -2299,39 +2300,6 @@ function SchrittDetails({
         </div>
       </section>
     </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Frist-Feld                                                          */
-/* ------------------------------------------------------------------ */
-
-/**
- * Feld für eine Frist in Tagen (0–999): Es darf beim Tippen leer sein, ohne
- * auf „0“ zu springen – der Workflow rechnet dann mit 0, beim Verlassen steht
- * „0“ im Feld. Ändert sich der Wert von außen (Rückgängig, das andere Feld
- * derselben Frist), zeigt das Feld ihn.
- */
-function FristEingabe({ wert, onWert, label }: { wert: number; onWert: (tage: number) => void; label?: string }) {
-  const [text, setText] = useState(String(wert));
-  if (text !== String(wert) && !(text === '' && wert === 0)) setText(String(wert));
-  return (
-    <input
-      className="input"
-      inputMode="numeric"
-      aria-label={label}
-      value={text}
-      onChange={(e) => {
-        const ziffern = e.target.value.replace(/\D/g, '').slice(0, 3);
-        const tage = ziffern === '' ? 0 : Number(ziffern);
-        // Führende Nullen entfallen („07“ → „7“), leer bleibt leer
-        setText(ziffern === '' ? '' : String(tage));
-        if (tage !== wert) onWert(tage);
-      }}
-      onBlur={() => {
-        if (text === '') setText('0');
-      }}
-    />
   );
 }
 

@@ -101,7 +101,7 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
       {keinesMarkiert ? (
         <p className="small tertiary">
           Kein Projekt markiert – es werden alle Projekte angezeigt. Unter <strong>Projekte</strong> lassen sich
-          einzelne Projekte markieren; dann erscheinen nur diese hier und in der Seitenleiste.
+          einzelne Projekte markieren; dann erscheinen nur diese.
         </p>
       ) : null}
       {/* Schließt sich mit dem Hinweis darüber aus: Ohne Markierung fehlt nichts */}
@@ -202,7 +202,11 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
       <Card id={KARTE_PROJEKTE} className="scroll-mt-4">
         <CardHeader titel="Projekte" sub="Umfang und Fristenlage je Projekt" />
         {projekte.length === 0 ? (
-          <EmptyState icon="projekt" titel="Kein Projekt" text="Legen Sie unter „Projekte“ ein Projekt an." />
+          data.projects.length > 0 ? (
+            <EmptyState icon="projekt" titel="Kein aktives Projekt" text="Alle Projekte sind archiviert." />
+          ) : (
+            <EmptyState icon="projekt" titel="Kein Projekt" text="Legen Sie unter „Projekte“ ein Projekt an." />
+          )
         ) : (
           <div className="table-scroll">
             <table className="table">

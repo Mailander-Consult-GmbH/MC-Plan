@@ -92,7 +92,7 @@ import { bildAlsDatenUrl, htmlDokument, querformatImDruck } from '../../../../..
 import { Icon } from '../../../../../shared/icons';
 import { listenEintrag, mitrollen } from '../../../../../shared/bewegung';
 import { formatDate } from '../../../../../shared/dates';
-import { fokusInListeHalten } from '../../../../../shared/fokus';
+import { fokusInListeHalten, zuAbschnitt } from '../../../../../shared/fokus';
 import { AufklappMenue } from '../../../../../shared/menue';
 import type { BausteinVerzeichnis } from '../../../../../shared/bausteinEditor';
 import { Badge, Callout, Card, CardHeader, ConfirmDialog, EmptyState, Field, Segmented } from '../../../../../shared/ui';
@@ -201,6 +201,7 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
         return;
       case 'funktionen':
         gotoTab('rollen');
+        zuElement('#projekt-funktionen');
         return;
       case 'angemeldet':
         angemeldetAlsOeffnen();
@@ -345,7 +346,8 @@ const FOKUSSIERBAR = 'input:not([disabled]), select:not([disabled]), textarea:no
 /**
  * Sprungziel suchen, hinrollen und den Fokus setzen – erst im nächsten Bild
  * (ein Dialog gibt den Fokus beim Schließen noch an seinen Öffner zurück) und
- * bis zu 20 Bilder lang, solange sich die Ansicht noch aufbaut. Mit
+ * bis zu 20 Bilder lang, solange sich die Ansicht noch aufbaut. Ohne `fokus`
+ * erhält ihn die erste Überschrift des Ziels (`zuAbschnitt`). Mit
  * `markieren` ist der Inhalt des Felds gewählt – Tippen ersetzt ihn.
  */
 function zuElement(selektor: string, fokus?: string, markieren = false, versuche = 20) {
@@ -355,13 +357,17 @@ function zuElement(selektor: string, fokus?: string, markieren = false, versuche
       if (versuche > 0) zuElement(selektor, fokus, markieren, versuche - 1);
       return;
     }
+    if (!fokus) {
+      zuAbschnitt(el);
+      return;
+    }
     // Klappt darüber ein Kapitel zu, gleitet das Ziel gerade erst an seinen Platz (`listenEintrag`, `translateY`).
     // Gerollt wird dorthin, wo es ankommt – mit der Verschiebung läge es danach außerhalb des Bilds.
     const gleitet = el.style.transform;
     el.style.transform = 'none';
     el.scrollIntoView({ block: 'start', behavior: 'smooth' });
     el.style.transform = gleitet;
-    const ziel = fokus ? el.querySelector<HTMLElement>(fokus) : el;
+    const ziel = el.querySelector<HTMLElement>(fokus);
     ziel?.focus({ preventScroll: true });
     if (markieren && ziel instanceof HTMLInputElement) ziel.select();
   });
@@ -909,7 +915,14 @@ function AnsprechpartnerVorschau({
       {offen.length > 0 ? (
         <Callout icon="!" ton="warn">
           Ohne Person (erscheinen nicht im Pflichtenheft): {offen.join(', ')}.{' '}
-          <button type="button" className="link-btn phe-link" onClick={() => gotoTab('rollen')}>
+          <button
+            type="button"
+            className="link-btn phe-link"
+            onClick={() => {
+              gotoTab('rollen');
+              zuElement('#projekt-funktionen');
+            }}
+          >
             Zu den Funktionen
           </button>
         </Callout>

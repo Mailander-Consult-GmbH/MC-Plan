@@ -4,7 +4,8 @@
  * Planliste (components/PlanlisteAktionen.tsx) und „Soll vorgeben …“ der
  * Fristenliste (pages/Fristen.tsx) sehen so gleich aus und bedienen sich gleich:
  * die Wahl „Datum setzen | Verschieben“ (`AenderungsartWahl`), das Feld
- * „Verschieben um Arbeitstage“ (`VERSCHIEBEN_FELD`, `VERSCHIEBEN_EINGABE`) und
+ * „Verschieben um Arbeitstage“ (`VERSCHIEBEN_FELD`, `VERSCHIEBEN_EINGABE`, gelesen
+ * mit `tageLesen`; was daran nicht geht, sagt `tageFehler`) und
  * die Aufzählung darunter (`DialogListe` – auch in den übrigen Sammelaktionen der
  * Planliste). Die Verschiebung in Worten liefert `verschiebungText`
  * (domain/zaehlweise.ts).
@@ -30,8 +31,22 @@ export function AenderungsartWahl({ value, onChange }: { value: Aenderungsart; o
   );
 }
 
-/** Zahl der Arbeitstage aus dem Feld – 0, solange keine ganze Zahl dasteht. */
-export const tageLesen = (text: string): number => (/^[+-]?\d+$/.test(text.trim()) ? Number(text.trim()) : 0);
+/** Weiter verschiebt niemand – eine größere Zahl ist ein Tippfehler, und das Zählen dauerte. */
+const TAGE_HOECHSTENS = 999;
+
+/** Zahl der Arbeitstage aus dem Feld – 0, solange keine ganze Zahl bis `TAGE_HOECHSTENS` dasteht. */
+export const tageLesen = (text: string): number => {
+  const tage = /^[+-]?\d+$/.test(text.trim()) ? Number(text.trim()) : 0;
+  return Math.abs(tage) <= TAGE_HOECHSTENS ? tage : 0;
+};
+
+/** Warum sich mit der Angabe nicht verschieben lässt – null, solange es geht oder das Feld leer ist. */
+export const tageFehler = (text: string): string | null =>
+  !text || tageLesen(text) !== 0
+    ? null
+    : /^[+-]?0+$/.test(text.trim())
+      ? 'Mit 0 Arbeitstagen bleibt jeder Termin, wie er ist.'
+      : `Bitte eine ganze Zahl bis ${TAGE_HOECHSTENS} angeben.`;
 
 /**
  * Beschriftung und Eingabe des Felds „Verschieben um Arbeitstage“ (gelesen mit `tageLesen`) – Eigenschaften

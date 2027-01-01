@@ -75,6 +75,7 @@ import {
   LISTE_GRENZE,
   VERSCHIEBEN_EINGABE,
   VERSCHIEBEN_FELD,
+  tageFehler,
   tageLesen,
   type Aenderungsart,
 } from './TerminAenderung';
@@ -260,6 +261,8 @@ export function EintraegeAendernDialog({
     docs.length > 0 && docs.every((d) => d[k] === docs[0][k]) ? docs[0][k] : '';
   const [gewerk, setGewerk] = useState(gemeinsam('gewerk'));
   const [phase, setPhase] = useState(gemeinsam('planungsphase'));
+  /** Ein leeres Feld allein sagt es nicht – leer ist es auch, wenn keiner der Einträge etwas trägt. */
+  const platzhalter = (k: 'gewerk' | 'planungsphase') => (docs.some((d) => d[k] !== docs[0][k]) ? 'unterschiedlich – bleibt' : '');
 
   const speichern = () => {
     const patch: { gewerk?: string; planungsphase?: string } = {};
@@ -304,7 +307,7 @@ export function EintraegeAendernDialog({
             gewerke={gewerkeFuerProjekt(data, project.id)}
             value={gewerk}
             onChange={setGewerk}
-            placeholder={gemeinsam('gewerk') ? '' : 'unterschiedlich – bleibt'}
+            placeholder={platzhalter('gewerk')}
           />
         </Field>
         <Field label="Planungsphase" hint="Leer lassen = unverändert">
@@ -313,7 +316,7 @@ export function EintraegeAendernDialog({
             list="pli-phasen"
             value={phase}
             onChange={(e) => setPhase(e.target.value)}
-            placeholder={gemeinsam('planungsphase') ? '' : 'unterschiedlich – bleibt'}
+            placeholder={platzhalter('planungsphase')}
           />
           <datalist id="pli-phasen">
             {PLANUNGSPHASEN.map((p) => (
@@ -355,6 +358,7 @@ export function EingangSollDialog({
   const [datum, setDatum] = useState('');
   const [tage, setTage] = useState('');
   const tageZahl = tageLesen(tage);
+  const tageFalsch = art === 'verschieben' ? tageFehler(tage) : null;
   const aenderung: EingangSollAenderung | null =
     art === 'datum' ? (datum ? { art: 'datum', datum } : null) : tageZahl !== 0 ? { art: 'verschieben', tage: tageZahl } : null;
   // Ohne Angabe nur die Einträge, die in keinem Fall ein neues Eingang Soll erhalten
@@ -369,7 +373,7 @@ export function EingangSollDialog({
 
   const uebernehmen = () => {
     if (!aenderung) {
-      toast(art === 'datum' ? 'Bitte ein Datum angeben.' : 'Bitte die Zahl der Arbeitstage angeben.');
+      toast(art === 'datum' ? 'Bitte ein Datum angeben.' : (tageFalsch ?? 'Bitte die Zahl der Arbeitstage angeben.'));
       return;
     }
     if (neu.length === 0) {
@@ -420,6 +424,7 @@ export function EingangSollDialog({
             <TextInput value={tage} onChange={setTage} {...VERSCHIEBEN_EINGABE} autoFocus onKeyDown={beiEnter(uebernehmen)} />
           </Field>
         )}
+        {tageFalsch ? <span className="pll-warnung">{tageFalsch}</span> : null}
         <div className="small muted">
           Das Eingang Soll bestimmt nur den Termin des ersten Schritts – solange er offen ist. Die übrigen Termine
           rechnet der Planlauf danach neu.

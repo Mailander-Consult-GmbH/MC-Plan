@@ -150,10 +150,11 @@ import { antwortWeg, useSchrittStatus, vorEingangText } from '../../components/S
 import { SollHinweise, SollWochentag, jahrPlausibel, sollHinweise } from '../../components/SollHinweise';
 import { PruefberichtDialog } from '../../components/PruefberichtDialog';
 import { pruefberichtMoeglich } from '../../domain/pruefbericht';
-import { abweichendeSchritte, folgtFruehererFassung, schrittFehlt } from '../../domain/workflowVergleich';
+import { abweichendeSchritte, fehlendeSchritte, folgtFruehererFassung } from '../../domain/workflowVergleich';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { useAusgangsstand, useVerwerfenFrage } from '../../components/Verwerfen';
 import { useWorkflowWahl } from '../../components/workflowAuswahl';
+import { FristEingabe } from '../../components/FristEingabe';
 import { TerminnachweisKarte } from '../../components/Terminnachweis';
 import { ProtokollKarte } from '../../components/Protokoll';
 import { Icon } from '../../../../shared/icons';
@@ -1079,7 +1080,7 @@ export function PlanlaufDetail({
       </Card>
 
       {doc ? (
-        <IndexStaende runs={data.runs} doc={doc} offenerLauf={run.id} oeffneLauf={(id) => oeffneLauf?.(id)} alsKarte />
+        <IndexStaende doc={doc} offenerLauf={run.id} oeffneLauf={(id) => oeffneLauf?.(id)} alsKarte />
       ) : null}
 
       {plaene.length > 0 && doc ? (
@@ -1217,7 +1218,7 @@ export function PlanlaufDetail({
         {abseitsUebrige.length > 0 ? (
           <div className="pl-abseits">
             <div className="small muted">
-              Nicht im aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:
+              Nicht im aktuellen Verlauf:
             </div>
             <div className="row wrap" style={{ gap: 6 }}>
               {abseitsUebrige.map((s) => (
@@ -1613,8 +1614,17 @@ function NeustartDialog({
 
   const vorlage = vorlagen.find((t) => t.id === templateId);
   const fertig = run.steps.filter(istErledigt).length;
-  // Nur beim selben Workflow: In einem anderen gibt es einen hier entfernten Schritt womöglich gar nicht
-  const anpassungen = vorlage?.id === run.templateId && (abweichendeSchritte(run, vorlage).size > 0 || schrittFehlt(run, vorlage));
+  // Nur beim selben Workflow – ein anderer hat ohnehin andere Schritte; verglichen wird mit denen, die der neue Lauf bekommt
+  const derselbe = vorlage?.id === run.templateId;
+  const fehlend = derselbe ? fehlendeSchritte(run, { steps }).map((s) => s.name) : [];
+  const unterschied = [
+    derselbe && abweichendeSchritte(run, { steps }).size > 0 ? 'übernimmt eigene Anpassungen nicht' : '',
+    fehlend.length === 1 ? `enthält den Schritt ${inWorten(fehlend)}, der im bisherigen fehlt` : '',
+    // Beim Namen genannt werden höchstens drei – ein umgebauter Workflow machte den Satz sonst unlesbar
+    fehlend.length > 1
+      ? `enthält ${fehlend.length > 3 ? `${fehlend.length} Schritte` : `die Schritte ${inWorten(fehlend)}`}, die im bisherigen fehlen`
+      : '',
+  ].filter(Boolean);
   // Die übrigen Angaben sind schnell wieder eingetragen – gefragt wird nur nach angepassten Schritten
   const verwerfen = useVerwerfenFrage({
     geaendert: wahl.ungenutzteAnpassung,
@@ -1684,7 +1694,7 @@ function NeustartDialog({
             : 'Der Planlauf beginnt von vorn – alle Schritte starten neu.'}{' '}
           Der bisherige Lauf mit Workflow „{run.templateName}“ ({fertig} von {run.steps.length} Schritten
           abgeschlossen) bleibt zum Nachschlagen erhalten und ist über den neuen Planlauf erreichbar.{' '}
-          {anpassungen ? 'Eigene Anpassungen dieses Planlaufs gehen nicht mit – auch ein entfernter Schritt ist wieder dabei. ' : ''}
+          {unterschied.length > 0 ? `Der neue Lauf ${unterschied.join(' und ')}. ` : ''}
           {VERZUG_NACH_NEUSTART}
         </Callout>
         <div className="form-grid">
@@ -2558,11 +2568,7 @@ function SchrittDialog({
         </Field>
         {/* Fristen zählen in Arbeitstagen (zaehlweise.ts) */}
         <Field label={`Frist (${tageEinheit()})`} hint="ab dem tatsächlichen Eingang">
-          <TextInput
-            value={String(form.fristTage)}
-            onChange={(v) => set('fristTage', Number(v.replace(/\D/g, '')) || 0)}
-            inputMode="numeric"
-          />
+          <FristEingabe wert={form.fristTage} onWert={(tage) => set('fristTage', tage)} />
         </Field>
         {step && eingangAenderbar ? (
           <Field

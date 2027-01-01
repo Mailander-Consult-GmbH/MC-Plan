@@ -1,6 +1,6 @@
 /**
  * Ein Planlauf gegen seinen Workflow: welche Schritte abweichen
- * (`abweichendeSchritte`, `ohneGegenstueck`), welche ihm fehlen (`schrittFehlt`)
+ * (`abweichendeSchritte`, `ohneGegenstueck`), welche ihm fehlen (`fehlendeSchritte`)
  * und ob der Workflow seit dem Start geändert wurde (`folgtFruehererFassung`).
  * Gespeichert wird dafür nur, wann sich der Ablauf eines Workflows zuletzt
  * geändert hat (`ProcessTemplate.ablaufGeaendertAm`, `ablaufStandNachziehen`).
@@ -56,14 +56,14 @@ export function abweichendeSchritte(run: Pick<PlanRun, 'steps'>, vorlage: Schrit
 }
 
 /**
- * Fehlt dem Lauf ein Schritt seines Workflows – am Lauf entfernt oder im Workflow
- * erst hinzugekommen, das lässt sich nicht unterscheiden? Ein nur umbenannter
- * (sonst gleicher) Schritt fehlt nicht.
+ * Die Schritte des Workflows, die dem Lauf fehlen – am Lauf entfernt oder im
+ * Workflow erst hinzugekommen, das lässt sich nicht unterscheiden. Ein nur
+ * umbenannter (sonst gleicher) Schritt fehlt nicht.
  */
-export function schrittFehlt(run: Pick<PlanRun, 'steps'>, vorlage: Schritte): boolean {
+export function fehlendeSchritte(run: Pick<PlanRun, 'steps'>, vorlage: Schritte): Schritt[] {
   const name = (s: Schritt) => norm(s.name);
   const fehlend = uebrig(vorlage.steps, run.steps, name);
-  return uebrig(fehlend, uebrig(run.steps, vorlage.steps, name), (s) => merkmal({ ...s, name: '' })).length > 0;
+  return uebrig(fehlend, uebrig(run.steps, vorlage.steps, name), (s) => merkmal({ ...s, name: '' }));
 }
 
 /**

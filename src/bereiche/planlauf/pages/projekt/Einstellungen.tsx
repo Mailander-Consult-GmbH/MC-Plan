@@ -11,6 +11,7 @@ import { tageEinheit } from '../../domain/zaehlweise';
 import { useToast } from '../../../../shared/toast';
 import { ProjektDialog } from '../Projekte';
 import { FreieTageFeld } from '../../components/FreieTage';
+import { FristEingabe } from '../../components/FristEingabe';
 import { ExportDialog } from './ExportDialog';
 import { StammdatenKarte } from './Stammdaten';
 import {
@@ -77,10 +78,11 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
               label={`Vorlaufzeit „Demnächst fällig“ (${tageEinheit()})`}
               hint="Ein anstehender Schritt gilt als „demnächst fällig“, sobald bis zu seinem Soll höchstens so viele Arbeitstage bleiben."
             >
-              <TextInput
-                value={String(s.erinnerungVorlaufTage)}
-                onChange={(v) => setSettings({ erinnerungVorlaufTage: Number(v.replace(/\D/g, '')) || 0 })}
-                inputMode="numeric"
+              <FristEingabe
+                wert={s.erinnerungVorlaufTage}
+                onWert={(tage) => setSettings({ erinnerungVorlaufTage: tage })}
+                stellen={2}
+                leerBeimVerlassen
               />
             </Field>
             {/* Feiertage Baden-Württembergs mit Namen, freie Zeiträume zusammengefasst (components/FreieTage.tsx) */}

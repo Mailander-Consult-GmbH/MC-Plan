@@ -69,6 +69,7 @@ import {
   laufAbgeloest,
   neuerIndexVon,
   verzeichnisGebuendelt,
+  type AppData,
   type DocumentKind,
   type ID,
   type PlanDocument,
@@ -91,6 +92,7 @@ import { IndexFrage, NeuerIndexDialog, indexWorte } from '../../components/Neuer
 import { IndexStaende } from '../../components/IndexStaende';
 import { paketVon } from '../../domain/uebersicht';
 import { herausloesenText } from '../../domain/bestand';
+import { laufEnde } from '../../domain/nachweis';
 import { plaeneMitEingangSoll } from '../../domain/planlisteAktionen';
 import { aktuelleSchritte } from '../../domain/ablauf';
 import { beispielCodeFuer, codierungSchluessel, codierungsGruppen, gleicheCodierung, hatSchema } from '../../domain/plancodierung';
@@ -166,14 +168,6 @@ function massgeblicherLauf(runs: PlanRun[], documentId: ID): PlanRun | undefined
     laeufe[0]
   );
 }
-
-/** Tag des letzten Ist-Datums – das Ende eines abgeschlossenen Laufs. */
-const letztesIst = (run: PlanRun): string | null =>
-  run.steps
-    .map((s) => s.istDatum)
-    .filter((x): x is string => Boolean(x))
-    .sort()
-    .pop() ?? null;
 
 /** Kästchen der Auswahl mit Zwischenstand „teilweise“. */
 function Kaestchen({
@@ -1001,10 +995,10 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
  * mitläuft (siehe mitlaufHinweis): Ein ersatzloser Abbruch verfolgt dann das
  * Verzeichnis nicht weiter.
  */
-function laufHinweis(run: PlanRun, kind: DocumentKind, verzeichnisLauf = false): string {
+function laufHinweis(data: AppData, run: PlanRun, kind: DocumentKind, verzeichnisLauf = false): string {
   if (run.status === 'laufend') return `Für diesen Eintrag läuft der Planlauf „${run.name}“. Die Schritte werden dort gepflegt.`;
   if (run.status === 'abgeschlossen') {
-    const ende = letztesIst(run);
+    const ende = laufEnde(data, run);
     const satz = ende
       ? `Der Planlauf „${run.name}“ ist am ${formatDate(ende)} abgeschlossen`
       : `Der Planlauf „${run.name}“ ist abgeschlossen`;
@@ -1023,12 +1017,16 @@ function laufHinweis(run: PlanRun, kind: DocumentKind, verzeichnisLauf = false):
 
 /**
  * Hinweis beim Plan, der im Lauf seines Verzeichnisses mitläuft – ebenso nach
- * dem Status dieses Laufs: läuft er nicht mehr, folgt dessen Stand.
+ * dem Status dieses Laufs: läuft er nicht mehr, folgt dessen Stand. Ein eben
+ * gewähltes Verzeichnis (`gewaehlt`) gilt erst nach dem Speichern.
  */
-function mitlaufHinweis(run: PlanRun | undefined): string {
+function mitlaufHinweis(data: AppData, run: PlanRun | undefined, gewaehlt: boolean): string {
   if (!run) return 'Dieser Plan läuft im Planlauf des Verzeichnisses mit.';
-  if (run.status === 'laufend') return `Dieser Plan läuft im Planlauf des Verzeichnisses mit („${run.name}“).`;
-  return `Dieser Plan lief im Planlauf des Verzeichnisses mit. ${laufHinweis(run, 'verzeichnis', true)}`;
+  if (run.status === 'laufend') {
+    return `${gewaehlt ? 'Nach dem Speichern läuft dieser Plan' : 'Dieser Plan läuft'} im Planlauf des Verzeichnisses mit („${run.name}“).`;
+  }
+  const mit = gewaehlt ? 'Nach dem Speichern gehört dieser Plan zum Planlauf des Verzeichnisses.' : 'Dieser Plan lief im Planlauf des Verzeichnisses mit.';
+  return `${mit} ${laufHinweis(data, run, 'verzeichnis', true)}`;
 }
 
 /** Die Felder des Eintragsdialogs nach dem gespeicherten Eintrag – ohne Eintrag leer. */
@@ -1285,9 +1283,16 @@ export function PlanDialog({
       : undefined;
   /** In den abgeschlossenen Lauf dieses Verzeichnisses lassen sich keine Pläne mehr bündeln – der Satz am Feld nennt den Weg. */
   const buendelnGesperrt = doc?.kind === 'verzeichnis' && abgeschlossenerVerzeichnislauf(doc.id, data.runs) !== undefined;
-  /** Laufender Lauf des Verzeichnisses, aus dem sich dieser Plan herauslösen lässt. */
+  /** Die beiden Knöpfe am Feld „Planlauf“ – sein Satz nennt nur einen Weg, den es gibt. */
+  const buendelbar = doc !== undefined && !buendelnGesperrt && planeMitEigenemLauf(data.documents, data.runs, doc.id).length > 0;
+  const aufteilbar = buendelLauf !== undefined && planIds.length > 0;
+  /**
+   * Laufender Lauf des Verzeichnisses, aus dem sich dieser Plan herauslösen
+   * lässt – nur der des gespeicherten: Dessen Stand übernimmt der Plan
+   * (`planHerausloesen`), ein eben gewähltes gilt erst nach „Speichern“.
+   */
   const elternLauf =
-    doc && laeuftMit && eltern
+    doc && laeuftMit && eltern && eltern.id === doc.parentId
       ? data.runs.find((r) => r.documentId === eltern.id && r.status === 'laufend')
       : undefined;
   /**
@@ -1592,7 +1597,7 @@ export function PlanDialog({
     braucheLauf || verzeichnisEinzeln ? null : laeuftMit ? (
       <Callout icon="i">
         <div className="row-between wrap" style={{ gap: 10 }}>
-          <span>{mitlaufHinweis(verzeichnisLauf)}</span>
+          <span>{mitlaufHinweis(data, verzeichnisLauf, eltern?.id !== doc?.parentId)}</span>
           <span className="row wrap" style={{ gap: 8 }}>
             {elternLauf ? (
               <button type="button" className="btn btn-sm btn-outline" onClick={() => setNachtrag('herausloesen')}>
@@ -1606,7 +1611,7 @@ export function PlanDialog({
     ) : eigenerLauf ? (
       <Callout icon="i">
         <div className="row-between wrap" style={{ gap: 10 }}>
-          <span>{laufHinweis(eigenerLauf, doc?.kind ?? form.kind)}</span>
+          <span>{laufHinweis(data, eigenerLauf, doc?.kind ?? form.kind)}</span>
           <span className="row wrap" style={{ gap: 8 }}>
             {indexLauf ? (
               <button
@@ -1819,9 +1824,11 @@ export function PlanDialog({
                   buendelnGesperrt
                     ? BUENDELN_ABGESCHLOSSEN
                     : modusGesperrt
-                      ? verzeichnisEinzeln
+                      ? verzeichnisEinzeln && buendelbar
                         ? 'Die Pläne laufen bereits einzeln. Über „Pläne wieder bündeln …“ lassen sich ausgewählte Pläne zurückführen.'
-                        : 'Es bestehen bereits Planläufe. Die Pläne lassen sich nur noch nachträglich einzeln weiterführen.'
+                        : `Es bestehen bereits Planläufe.${
+                            !verzeichnisEinzeln && aufteilbar ? ' Die Pläne lassen sich nur noch nachträglich einzeln weiterführen.' : ''
+                          }`
                       : 'Ohne Haken durchläuft das Verzeichnis den Planlauf gebündelt, seine Pläne laufen mit.'
                 }
               >
@@ -1835,12 +1842,12 @@ export function PlanDialog({
                     />
                     Pläne einzeln durch den Planlauf führen
                   </label>
-                  {doc && !buendelnGesperrt && planeMitEigenemLauf(data.documents, data.runs, doc.id).length > 0 ? (
+                  {buendelbar ? (
                     <button type="button" className="btn btn-sm btn-outline" onClick={() => setNachtrag('buendeln')}>
                       Pläne wieder bündeln …
                     </button>
                   ) : null}
-                  {buendelLauf && planIds.length > 0 ? (
+                  {aufteilbar ? (
                     <button type="button" className="btn btn-sm btn-outline" onClick={() => setNachtrag('aufteilen')}>
                       Alle Pläne einzeln weiterführen …
                     </button>
@@ -1892,7 +1899,6 @@ export function PlanDialog({
           {/* Alle Planläufe des Eintrags je Index bzw. Ausgabe – erst ab dem zweiten */}
           {doc ? (
             <IndexStaende
-              runs={data.runs}
               doc={doc}
               offenerLauf={offenerLauf}
               oeffneLauf={laufOeffnen}

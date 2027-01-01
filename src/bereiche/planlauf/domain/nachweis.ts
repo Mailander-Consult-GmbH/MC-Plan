@@ -1800,3 +1800,8 @@ export function laufTermineImProjekt(
     return t;
   };
 }
+
+/** Tag, an dem ein abgeschlossener Lauf endete – das Ende seines Terminnachweises; null ohne ein Ist. */
+export function laufEnde(data: Parameters<typeof laufTermineImProjekt>[0], run: PlanRun): ISODate | null {
+  return laufTermineImProjekt(data, run.projectId)(run).ende;
+}

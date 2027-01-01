@@ -41,6 +41,7 @@ import {
   KALENDER_ZAEHLUNG_TEXT,
   kalenderVorBasisAbzug,
   kalenderVorBasisText,
+  laufEnde,
   personMitFirma,
   POSTEN_ART_LABEL,
   terminnachweis,
@@ -55,7 +56,7 @@ import {
 import { freieTageSeitBasis, protokollText } from '../domain/protokoll';
 import { freieTageGliedern } from '../domain/feiertage';
 import { vorgaengerLauf } from '../domain/engine';
-import { letztesIst } from './IndexStaende';
+import { ganzeTage } from './FristEingabe';
 import { basisVerzugText, tageText } from '../domain/zaehlweise';
 import { basisplanFestlegen, eingangSollDesBasisplans } from '../domain/simulation';
 import {
@@ -65,6 +66,7 @@ import {
   istAktuellerLauf,
   laufAbgeloest,
   neuerIndexVon,
+  type AppData,
   type Basisplan,
   type Contact,
   type Erinnerung,
@@ -340,14 +342,14 @@ function ausfuehrungsName(a: Pick<NachweisAusfuehrung, 'name' | 'durchlauf'>): s
  * abgebrochener nur mit „abgebrochen am …“. Reine Auskunft: Gerechnet wird ab dem eigenen Basisplan. Leer ohne
  * Vorgänger und wenn ihn ein anderer Index ablöste (dessen Lauf gebündelt oder gelöscht ist).
  */
-function vorgaengerText(run: PlanRun, doc: PlanDocument | undefined, runs: readonly PlanRun[]): string {
-  const vor = vorgaengerLauf(run, runs);
+function vorgaengerText(run: PlanRun, doc: PlanDocument | undefined, data: AppData): string {
+  const vor = vorgaengerLauf(run, data.runs);
   if (!vor || istAktuellerLauf(vor) || (neuerIndexVon(vor) || run.index) !== run.index) return '';
   const label = INDEX_LABEL[doc?.kind ?? 'plan'];
   const am = (wort: string, tag: ISODate | null) => `${wort}${tag ? ` am ${formatDate(tag)}` : ''}`;
   const angaben = [
     vor.basis?.planEnde ? `geplantes Ende ${formatDate(vor.basis.planEnde)}` : '',
-    vor.status === 'abgeschlossen' ? am('abgeschlossen', letztesIst(vor)) : '',
+    vor.status === 'abgeschlossen' ? am('abgeschlossen', laufEnde(data, vor)) : '',
     am(laufAbgeloest(vor) ? 'abgelöst' : 'abgebrochen', vor.ersetztDurch?.datum ?? vor.abbruchDatum),
   ];
   return `${vor.index ? `${label} ${vor.index}` : `ohne ${label}`}: ${angaben.filter(Boolean).join(', ')}`;
@@ -415,7 +417,7 @@ export function TerminnachweisKarte({
   const nacharbeit = nacharbeitVon(nw);
   const offenZuordnen = zuordnen ? nw.ausfuehrungen.find((a) => a.schluessel === zuordnen) : undefined;
 
-  const vorgaenger = vorgaengerText(run, doc, data.runs);
+  const vorgaenger = vorgaengerText(run, doc, data);
   // Mit Index bzw. Ausgabe, damit die Nachweise zweier Stände nebeneinander liegen können – der Name des Laufs nennt ihn schon
   const eintrag = doc?.nummer ? `${doc.nummer}${run.index ? ` ${INDEX_LABEL[doc.kind]} ${run.index}` : ''}` : run.name;
   const dateiname = `Terminnachweis ${eintrag} ${today()}`.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ');
@@ -710,7 +712,7 @@ function ZuordnenDialog({
   const [werte, setWerte] = useState(start);
   const e = AT;
   const max = vorgabe.reduce((n, x) => n + x.tage, 0);
-  const tage = jeSeite((s) => Number(werte[s].tage));
+  const tage = jeSeite((s) => Number(ganzeTage(werte[s].tage)));
   const mehr = jeSeite((s) => tage[s] > tageDerSeite(vorgabe, s));
   /** Noch ohne Seite; unter 0 ist zu viel verteilt. */
   const ohneSeite = SEITEN.reduce((n, s) => n - tage[s], max);
@@ -744,7 +746,7 @@ function ZuordnenDialog({
   const fussText = sperrText || (ohneSeite > 0 ? `Seite fehlt: ${ohneSeite} ${e}` : '');
 
   const setze = (s: Seite, feld: 'tage' | 'grund', v: string) =>
-    setWerte((alt) => ({ ...alt, [s]: { ...alt[s], [feld]: feld === 'tage' ? v.replace(/\D/g, '') : v } }));
+    setWerte((alt) => ({ ...alt, [s]: { ...alt[s], [feld]: feld === 'tage' ? v.replace(/[^\d.,]/g, '') : v } }));
 
   const aufheben = () => {
     verzugZuordnen(run.id, a.stepId, a.durchlauf, []);
@@ -856,6 +858,8 @@ function ZuordnenZeile({
         onClick={(e) => {
           if (e.currentTarget.selectionStart === e.currentTarget.selectionEnd) e.currentTarget.select();
         }}
+        // „2,5“ zählt als 2 – so steht es danach auch da
+        onBlur={() => onTage(ganzeTage(tage))}
         inputMode="numeric"
         vorschlag="0"
         aria-label={`Tage ${SEITE_LABEL[seite]}`}

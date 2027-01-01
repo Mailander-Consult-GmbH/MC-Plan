@@ -88,6 +88,7 @@ import {
   DialogListe,
   VERSCHIEBEN_EINGABE,
   VERSCHIEBEN_FELD,
+  tageFehler,
   tageLesen,
   type Aenderungsart,
 } from '../components/TerminAenderung';
@@ -796,9 +797,6 @@ const KEINER_OFFEN = 'Von den gewählten Schritten ist keiner mehr offen.';
 
 const schritteText = (n: number, dativ = false) => `${n} ${n === 1 ? 'Schritt' : dativ ? 'Schritten' : 'Schritte'}`;
 
-/** Weiter verschiebt niemand – eine größere Zahl ist ein Tippfehler, und das Zählen dauerte. */
-const TAGE_HOECHSTENS = 999;
-
 /**
  * „Soll vorgeben …“: ein Soll-Termin von Hand für alle gewählten Schritte –
  * ein Datum für alle oder je Schritt um Arbeitstage verschoben, ab seinem
@@ -844,7 +842,7 @@ function SollVorgebenDialog({
   const angabe = art === 'datum' ? datum : tage;
   const aenderung = useMemo((): EingangSollAenderung | null => {
     if (art === 'datum') return jahrPlausibel(datum) ? { art, datum } : null;
-    return tageZahl !== 0 && Math.abs(tageZahl) <= TAGE_HOECHSTENS ? { art, tage: tageZahl } : null;
+    return tageZahl !== 0 ? { art, tage: tageZahl } : null;
   }, [art, datum, tageZahl]);
   // Die gewählten Schritte, wie sie jetzt im Bestand stehen – ohne die, die inzwischen erledigt sind
   const stand = useMemo(() => sollStand(data, schritte, aenderung), [data, schritte, aenderung]);
@@ -868,12 +866,7 @@ function SollVorgebenDialog({
   const zuruecknehmen = zuruecknehmenGewaehlt && vonHand > 0;
   const unbestaetigt = hinweise.vorHeute && bestaetigt !== angabe;
   /** Eine Zahl, mit der sich nicht verschieben lässt, nennt der Dialog gleich – ein leeres Feld erst am Knopf. */
-  const tageFalsch =
-    art !== 'verschieben' || !tage || aenderung
-      ? null
-      : tageZahl === 0 && /^[+-]?0+$/.test(tage.trim())
-        ? 'Mit 0 Arbeitstagen bleibt jeder Termin, wie er ist.'
-        : `Bitte eine ganze Zahl bis ${TAGE_HOECHSTENS} angeben.`;
+  const tageFalsch = art === 'verschieben' ? tageFehler(tage) : null;
   /** Warum „Übernehmen“ noch gesperrt ist – am Knopf und als Meldung nach der Eingabetaste. */
   const gesperrt = zuruecknehmen
     ? null
