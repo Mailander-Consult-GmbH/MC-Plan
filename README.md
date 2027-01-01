@@ -1042,7 +1042,9 @@ Codierung: steht *Planbezeichnung* allein, ist sie oft selbst die Codierung), f�
 erkannte Spalte, und stehen zwei solche Überschriften für ein Feld da, wählt KaPlan keine aus.
 Mehrdeutige wie „Termin“, „Abgabe“ und „Planname“ kennt es nicht („Datum“ ist das Datum der Ausgabe).
 **Das Eingang Soll bleibt auch leer, wenn eine andere, nicht zugeordnete Überschrift „Termin“,
-„Abgabe“ oder „Soll“ enthält** – dann ordnet man einmal zu (siehe unten). „Nummer“ und „Name“ sind nur der Rückfall für die Codierung:
+„Abgabe“, „Geplant“ oder „Soll“ enthält oder eine Frist für die Lieferung nennt** („Frist“,
+„Lieferfrist“, „Lieferung bis“, „fällig am“ – nicht „Prüffrist“ und „Frist (AT)“) – dann ordnet man
+einmal zu (siehe unten). „Nummer“ und „Name“ sind nur der Rückfall für die Codierung:
 Steht daneben eine Spalte „Plancodierung“ oder „Plan-Nr.“, gilt diese, und die laufende Nummer der
 Liste bleibt draußen. Was von Hand zugeordnet ist, geht immer vor, auch „– nicht übernehmen –“. Die
 Liste darf **auf einem späteren Blatt** der Mappe stehen, etwa hinter einem Deckblatt: Vorgewählt
@@ -1137,7 +1139,9 @@ Spalte *Abgleich* der Vorschau nennt den Stand: **neu** (wird angelegt, sein Pla
 **ändert** (Titel, Gewerk, Planungsphase, Eingang Soll oder Datum der Ausgabe weichen ab – je Feld
 „…: … → …“; eine leere Zelle ändert nichts, das Gewerk zählt ohne Groß- und Kleinschreibung; ein
 geändertes Eingang Soll eines Verzeichnisses geht an seine mitlaufenden Pläne wie bei *Eingang Soll
-…* – nennt die Datei am Plan selbst eines, gilt das der Datei), **neuer Index** bzw. **neue
+…* – nennt die Datei am Plan selbst eines, gilt das der Datei; der **erste Index** eines Plans, der
+noch nicht eingegangen ist, zählt ebenfalls hierher, „Index: ohne → a“: Er wird nachgetragen, der
+Planlauf läuft mit Eingang Soll und Verzug weiter), **neuer Index** bzw. **neue
 Ausgabe** (der Eintrag hat einen aktuellen eigenen Planlauf und die Zeile einen anderen Index: neuer
 Planlauf auf demselben Weg wie *Neuer Index …*, mit dem *Eingang Soll* der Zeile – ohne Angabe ab
 heute; ein laufender Lauf wird abgebrochen – die Zeile sagt, wie viele seiner Schritte erledigt sind
@@ -2140,6 +2144,14 @@ bleibt ersatzlos abgebrochen und zum Nachschlagen erhalten.“). **Zurück** spe
 Berichtigen, ebenso bei demselben, nur anders geschriebenen Index („01“ und „1“). Ist nur die Groß- und
 Kleinschreibung anders oder wird aus „ohne“ eine „0“, ist *Nur berichtigen* der Hauptknopf; der neue
 Index bleibt wählbar.
+
+**Erster Index, bevor der Plan eingegangen ist:** Führt der Eintrag noch keinen Index (bzw. keine
+Ausgabe), läuft sein Planlauf und ist dessen erster Schritt offen, ist der erste Index kein neuer
+Stand: **Speichern** trägt ihn ohne Rückfrage an Eintrag und Planlauf nach, und der Planlauf läuft
+mit Eingang Soll, Basisplan, Soll und Personen von Hand weiter – im Excel-Import ebenso
+(`indexNachtragbar` in `domain/planlisteImport.ts`). Soll trotzdem ein neuer Planlauf beginnen, wählt
+man *Neuer Index …*. Ist der erste Schritt erledigt oder übersprungen oder nach einem Rücksprung
+wieder offen, gilt das Obige.
 
 ### Terminnachweis
 Die Karte **Terminnachweis** im Planlauf zeigt den Verzug gegenüber dem **Basisplan** – dem beim
@@ -4331,7 +4343,8 @@ src/
         planlisteImport.ts  Excel-Import der Planliste: Art lesen, Abgleich einer Zeile mit dem
                      Bestand (neu, ändert, neuer Index, unverändert), Schritte ohne Person,
                      Vergleich von Indizes (indexKern: was ein Index ohne Zutaten der Schreibweise
-                     meint, gleicherIndexStand, indexVergleich, hoechsterIndex, geltendeZeile), was
+                     meint, gleicherIndexStand, indexVergleich, hoechsterIndex, geltendeZeile), ob
+                     der erste Index nachgetragen wird (indexNachtragbar, auch im Eintragsdialog), was
                      die Datei nicht nennt (nichtInDerDatei), Gewerk der Datei (gewerkDerDatei),
                      Zeilen mit auffällig
                      wenig Angaben in zwei Stufen (auffaelligWenigAngaben: Zwischenüberschriften und
