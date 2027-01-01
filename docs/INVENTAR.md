@@ -368,9 +368,11 @@ abbrechen …“). „Workflow
 ändern …“ öffnet „Workflow ändern und neu starten“: oben der Hinweis, was geschieht, mit „Verzug
 aus dem bisherigen Lauf steht danach am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn
 mit „Zuordnen …“ der richtigen Seite zu.“ (`VERZUG_NACH_NEUSTART` aus
-`src/bereiche/planlauf/components/PlanlisteAktionen.tsx`) und, wenn Schritte des Laufs vom Workflow
-abweichen (`abweichendeSchritte`), davor „Die Anpassungen dieses Planlaufs“, in Klammern „ein Schritt“
-bzw. ihre Zahl, „gehen nicht mit.“, dann Workflow, „Erledigte Schritte
+`src/bereiche/planlauf/components/PlanlisteAktionen.tsx`) und, solange der Workflow des Laufs
+gewählt ist und Schritte des Laufs von ihm abweichen (`abweichendeSchritte`) oder dem Lauf einer
+fehlt (`schrittFehlt`, beide in `src/bereiche/planlauf/domain/workflowVergleich.ts` – am Lauf entfernt
+oder im Workflow hinzugekommen; ein nur umbenannter fehlt nicht), davor „Eigene Anpassungen dieses
+Planlaufs gehen nicht mit – auch ein entfernter Schritt ist wieder dabei.“, dann Workflow, „Erledigte Schritte
 übernehmen“ (`erledigteUebernehmen` in `engine.ts` – ein Schritt, der schon im bisherigen Lauf
 anstand, behält dabei seinen festen Eingang, `eingangAnstehenderUebernehmen`), „Eingang Soll“
 (vorbelegt mit dem des Eintrags, auch wenn es zurückliegt – nur ein geändertes Datum wird am
@@ -487,13 +489,19 @@ Hinweis „wurde seit dem Start dieses Planlaufs geändert – der Lauf folgt no
 mit „Auf aktuelle Fassung umstellen
 …“ – derselbe Neustart-Dialog, Grund vorbelegt mit „Auf die aktuelle Fassung des
 Workflows umgestellt“. Gemeldet wird, wenn ein nicht gekennzeichneter Schritt im Workflow kein
-Gegenstück mehr hat (Bezeichnung, Art, Frist, Block; die Funktion zählt hier nicht) oder wenn der
-Workflow nach dem Start geändert wurde (`geaendertAm` gegen den Protokolleintrag „Planlauf
-gestartet“; bei einem neuen Index mit den Schritten des Vorgängers gegen dessen Start) und sich der
-Ablauf unterscheidet (`ablaufForm`: Schritte in ihrer Reihenfolge, Zweig, Nachweis, Antworten und
-Ziele – nicht Hinweise und E-Mail-Regeln). Der Ablauf eines
-angepassten Laufs unterscheidet sich ohnehin; er meldet deshalb jede gespeicherte Änderung am
-Workflow. Gespeichert wird dafür nichts, und
+Gegenstück mehr hat (Bezeichnung, Art, Frist, Block; die Funktion zählt hier nicht) oder wenn sich der
+Ablauf des Workflows nach dem Start geändert hat (`ablaufGeaendertAm`, fehlt es, `geaendertAm`, gegen
+den Protokolleintrag „Planlauf
+gestartet“; bei einem neuen Index mit den Schritten des Vorgängers gegen dessen Start) und er sich
+von dem des Laufs unterscheidet (`ablaufForm`: Schritte in ihrer Reihenfolge, Zweig, Nachweis,
+Antworten und Ziele – nicht Hinweise und E-Mail-Regeln). `ProcessTemplate.ablaufGeaendertAm`
+(freiwillig, `src/bereiche/planlauf/domain/types.ts`) setzt `ablaufStandNachziehen` zusammen mit
+`geaendertAm` (`geaendertAmSetzen` in `src/bereiche/planlauf/domain/bestand.ts`): Hat sich
+`ablaufForm` geändert, ist es der Zeitpunkt der Änderung, sonst bleibt der bisherige – `null`, wenn
+der Workflow noch nie geändert war. Eine im selben Vorgang umbenannte Funktion zählt nicht als
+Änderung. Im Abgleich mit einer Sicherung ist es kein Unterschied; ist der Ablauf eines übernommenen
+Workflows derselbe, bleibt der Zeitpunkt des Bestands (`mitAblaufStand` in
+`src/bereiche/planlauf/domain/abgleich.ts`).
 „Speichern“ im Editor ohne Änderung lässt `geaendertAm` stehen
 (`src/bereiche/planlauf/pages/Workflows.tsx`). Nach dem Erledigen oder Überspringen öffnet sich –
 sofern `mailNachfrage` gesetzt ist und die E-Mail-Regeln der Schritte dafür

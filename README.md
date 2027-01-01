@@ -2079,15 +2079,21 @@ Der Zustand steht weder in der Adresse noch im Bestand
   Prüfberichts; ein Schritt, der im bisherigen
   Lauf anstand und wieder ansteht, behält seinen Eingang. Der Dialog sagt dazu: „Verzug aus dem
   bisherigen Lauf steht danach am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn mit
-  „Zuordnen …“ der richtigen Seite zu.“ Weicht der Planlauf von seinem Workflow ab, nennt der
-  Dialog auch das („Die Anpassungen dieses Planlaufs (2 Schritte) gehen nicht mit.“). Folgt ein
+  „Zuordnen …“ der richtigen Seite zu.“ Hat der Planlauf
+  abweichende Schritte oder fehlt ihm ein Schritt des Workflows, sagt der Dialog beim selben Workflow
+  auch: „Eigene Anpassungen dieses Planlaufs gehen nicht mit – auch ein entfernter Schritt ist wieder
+  dabei.“ (ebenso, wenn der Schritt im Workflow erst hinzugekommen ist – das lässt sich nicht
+  unterscheiden). Folgt ein
   laufender Planlauf noch einer früheren Fassung seines Workflows, weist er darauf hin und bietet **Auf aktuelle
   Fassung umstellen …** (derselbe Workflow, erledigte Schritte übernommen). Er meldet jede
   Änderung am Ablauf des Workflows: Schritte, Bezeichnung, Art, Funktion, Frist, Nachweis, Antworten,
   Ziele, Zweige und Reihenfolge. Was nur an diesem Planlauf geändert wurde, löst den Hinweis nicht
-  aus, ebenso wenig ein Speichern des Workflows ohne Änderung. Ist der Planlauf selbst angepasst,
-  meldet er jede gespeicherte Änderung des Workflows, auch eine nur an Hinweisen oder
-  E-Mail-Regeln. Ein neuer Index *wie bisher* folgt weiter der Fassung seines Vorgängers. Der bisherige Lauf gilt
+  aus, ebenso wenig eine Änderung des Workflows nur an Name, Beschreibung, Hinweisen oder
+  E-Mail-Regeln oder eine umbenannte Funktion. Wann sich der Ablauf zuletzt geändert hat, hält KaPlan
+  am Workflow fest. Für Workflows, die zuletzt mit einer früheren Fassung von KaPlan geändert wurden,
+  ist das nicht bekannt: Dort zählt diese letzte Änderung, gleich welche – ein selbst angepasster
+  Planlauf kann den Hinweis dann ohne Anlass zeigen. Ein neuer Index *wie bisher* folgt weiter der
+  Fassung seines Vorgängers. Der bisherige Lauf gilt
   nicht als Abbruch – er erscheint nicht unter *Abgebrochen*, bleibt aber mit dem Hinweis „Mit
   geändertem Workflow neu gestartet am …“ zum Nachschlagen erhalten. Der neue Lauf vermerkt den
   vorherigen Workflow und führt unter *Frühere Läufe vor dem Neustart* zu ihm.
@@ -4339,8 +4345,9 @@ src/
                      (vorlageVerwendetIn für „Vorlage löschen?“, vorlageFehlt); Vorlage einer
                      Versandmail (istVersandVorlage, versandVorlageWaehlen)
         workflowVergleich.ts  Ein Planlauf gegen seinen Workflow: welche Schritte „Abweichung“
-                     heißen (abweichendeSchritte) und ob der Workflow seit dem Start geändert
-                     wurde (folgtFruehererFassung)
+                     heißen (abweichendeSchritte), ob ihm einer fehlt (schrittFehlt) und ob der
+                     Workflow seit dem Start geändert wurde (folgtFruehererFassung); dafür, wann
+                     sich der Ablauf eines Workflows zuletzt geändert hat (ablaufStandNachziehen)
         uebersicht.ts  Gliederung und Zeilenwerte der Planlaufliste – auch für den Export
         export.ts    Kurz- und Langfassung für Excel und PDF (Kurzfassung auf Wunsch mit
                      Freigabe-Nr. und Terminen aus dem Terminnachweis); Gemeinsames aller Excel-Blätter
