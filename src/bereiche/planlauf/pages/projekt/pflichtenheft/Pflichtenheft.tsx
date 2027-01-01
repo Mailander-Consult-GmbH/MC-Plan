@@ -20,7 +20,8 @@
  * besetzte nennen ihre Personen.
  *
  * Ein Kapitel wandert und entfällt mit seinen Unterkapiteln
- * (`abschnittVerschieben`, `mitUnterkapiteln`). Kapitel tragen feste Schlüssel;
+ * (`abschnittVerschieben`, `mitUnterkapiteln`); der Pfeil bleibt dabei unter
+ * der Maus (`mitrollen`). Kapitel tragen feste Schlüssel;
  * Verweise auf sie stehen als Platzhalter im Text („Kapitel …“ in der Leiste)
  * und folgen ihrer Nummer. Wer ein Kapitel entfernt, erfährt in der Rückfrage,
  * welche Unterkapitel mit ihm entfallen, wo darauf verwiesen wird und ob
@@ -41,7 +42,7 @@
  * Längere Eingaben speichert die Seite verzögert (`useEntwurf`), damit nicht
  * jeder Tastendruck den ganzen Bestand schreibt.
  */
-import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type SyntheticEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   NEUES_KAPITEL,
@@ -89,7 +90,7 @@ import { angemeldetAlsOeffnen } from '../../../../../gemeinsam/AngemeldetAls';
 import { newId, useStore } from '../../../store/store';
 import { bildAlsDatenUrl, htmlDokument, querformatImDruck } from '../../../../../shared/print';
 import { Icon } from '../../../../../shared/icons';
-import { listenEintrag } from '../../../../../shared/bewegung';
+import { listenEintrag, mitrollen } from '../../../../../shared/bewegung';
 import { formatDate } from '../../../../../shared/dates';
 import { fokusInListeHalten } from '../../../../../shared/fokus';
 import { AufklappMenue } from '../../../../../shared/menue';
@@ -354,23 +355,16 @@ function zuElement(selektor: string, fokus?: string, markieren = false, versuche
       if (versuche > 0) zuElement(selektor, fokus, markieren, versuche - 1);
       return;
     }
-    insBild(el, 'start');
+    // Klappt darüber ein Kapitel zu, gleitet das Ziel gerade erst an seinen Platz (`listenEintrag`, `translateY`).
+    // Gerollt wird dorthin, wo es ankommt – mit der Verschiebung läge es danach außerhalb des Bilds.
+    const gleitet = el.style.transform;
+    el.style.transform = 'none';
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    el.style.transform = gleitet;
     const ziel = fokus ? el.querySelector<HTMLElement>(fokus) : el;
     ziel?.focus({ preventScroll: true });
     if (markieren && ziel instanceof HTMLInputElement) ziel.select();
   });
-}
-
-/**
- * Rollt zu einer Zeile (bzw. zu `teil` darin), die gerade erst an ihren Platz gleitet (`listenEintrag`,
- * `translateY`) – etwa, weil darüber ein Kapitel zuklappt. Gerollt wird dorthin, wo sie ankommt – mit der
- * Verschiebung läge sie danach außerhalb des Bilds.
- */
-function insBild(zeile: HTMLElement, block: ScrollLogicalPosition, teil: HTMLElement = zeile) {
-  const gleitet = zeile.style.transform;
-  zeile.style.transform = 'none';
-  teil.scrollIntoView({ block, behavior: 'smooth' });
-  zeile.style.transform = gleitet;
 }
 
 /** Was „Pflichtenheft löschen“ mitnimmt – mit der Zahl der vermerkten Ausgaben, die verloren gehen. */
@@ -482,18 +476,24 @@ function KapitelKarte({
 
   const abschnittAendern = (id: string, patch: Partial<PflichtenheftAbschnitt>) =>
     aendern((p) => ({ ...p, abschnitte: p.abschnitte.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
-  const verschieben = (pfeil: HTMLButtonElement, id: string, richtung: -1 | 1) => {
-    aendern((p) => ({ ...p, abschnitte: abschnittVerschieben(p.abschnitte, id, richtung) }));
-    // Ein Kapitel springt über mehrere Zeilen: im Bild halten. Am Rand sperrt sich der Pfeil – der Fokus
-    // geht dann an den anderen desselben Abschnitts (ist auch der gesperrt, an seine Überschrift).
-    requestAnimationFrame(() => {
-      const zeile = pfeil.closest<HTMLElement>('.phe-kapitel');
-      if (!zeile) return;
-      insBild(zeile, 'nearest', pfeil);
-      if (!pfeil.disabled) return;
-      const ziel = zeile.querySelector<HTMLElement>('[data-phe-pfeil]:not(:disabled)') ?? zeile.querySelector<HTMLElement>('.phe-kapitel-titel');
-      ziel?.focus({ preventScroll: true });
-    });
+  const zuletzt = useRef({ id: '', richtung: 0, x: 0, y: 0, zeit: -Infinity });
+  const verschieben = (e: MouseEvent<HTMLButtonElement>, richtung: -1 | 1) => {
+    // Die Seite rollt mit, der Pfeil bleibt unter der Maus (`mitrollen`). Wo sie nicht weit genug rollen kann,
+    // liegt danach ein anderer Abschnitt dort: Wer weiterklickt, ohne neu zu zielen, meint trotzdem denselben.
+    const z = zuletzt.current;
+    const weiter = e.detail > 0 && z.richtung === richtung && e.timeStamp - z.zeit < 1500 && Math.hypot(e.clientX - z.x, e.clientY - z.y) < 10;
+    const zeile =
+      (weiter ? document.querySelector<HTMLElement>(`[data-phe-abschnitt="${z.id}"]`) : null) ?? e.currentTarget.closest<HTMLElement>('.phe-kapitel')!;
+    const id = zeile.dataset.pheAbschnitt!;
+    const pfeil = zeile.querySelector<HTMLButtonElement>(`[data-phe-pfeil="${richtung}"]`)!;
+    zuletzt.current = { id, richtung, x: e.clientX, y: e.clientY, zeit: e.timeStamp };
+    if (!pfeil.disabled) {
+      mitrollen(pfeil, zeile.closest('.content')!);
+      aendern((p) => ({ ...p, abschnitte: abschnittVerschieben(p.abschnitte, id, richtung) }));
+    }
+    // Am Rand sperrt sich der Pfeil – der Fokus geht an die Überschrift, nicht an den Gegenpfeil: Ein weiteres
+    // Enter schöbe den Abschnitt sonst zurück
+    requestAnimationFrame(() => (pfeil.disabled ? zeile.querySelector<HTMLElement>('.phe-kapitel-titel') : pfeil)?.focus({ preventScroll: true }));
   };
   const fest = (id: string, richtung: -1 | 1) => abschnittVerschieben(ph.abschnitte, id, richtung) === ph.abschnitte;
   const hinzufuegen = (art: PflichtenheftArt) => {
@@ -585,9 +585,9 @@ function KapitelKarte({
                     <button
                       type="button"
                       className="btn-icon"
-                      data-phe-pfeil
+                      data-phe-pfeil={-1}
                       disabled={fest(a.id, -1)}
-                      onClick={(e) => verschieben(e.currentTarget, a.id, -1)}
+                      onClick={(e) => verschieben(e, -1)}
                       aria-label={`„${a.titel}“ nach oben`}
                       title="Nach oben"
                     >
@@ -596,9 +596,9 @@ function KapitelKarte({
                     <button
                       type="button"
                       className="btn-icon"
-                      data-phe-pfeil
+                      data-phe-pfeil={1}
                       disabled={fest(a.id, 1)}
-                      onClick={(e) => verschieben(e.currentTarget, a.id, 1)}
+                      onClick={(e) => verschieben(e, 1)}
                       aria-label={`„${a.titel}“ nach unten`}
                       title="Nach unten"
                     >

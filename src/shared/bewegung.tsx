@@ -5,16 +5,19 @@
  * Fachfrei – hier stehen nur die Bausteine; wer sich bewegt, entscheiden die
  * Ansichten. Dazu Einträge einer Liste, die kommen, gehen und ihren Platz
  * wechseln (`listenEintrag`), ein Symbol, das bei einem Wechsel kurz
- * aufspringt (`Aufspringen`), und Listen, die sich an einem Griff per Ziehen
- * umsortieren lassen (`SortierListe`, `SortierEintrag`). Wer im Betriebssystem „Bewegung reduzieren“ gewählt hat, sieht
- * die Endzustände ohne Bewegung (`MotionConfig reducedMotion="user"` in
- * main.tsx und `useReducedMotion` hier).
+ * aufspringt (`Aufspringen`), ein Knopf, der beim Umordnen unter der Maus bleibt
+ * (`mitrollen`), und Listen, die sich an einem Griff per Ziehen umsortieren
+ * lassen (`SortierListe`, `SortierEintrag`). Wer im Betriebssystem „Bewegung
+ * reduzieren“ gewählt hat, sieht die Endzustände ohne Bewegung (`MotionConfig
+ * reducedMotion="user"` in main.tsx und `useReducedMotion` hier).
  */
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import {
   Reorder,
   animate,
+  cancelFrame,
+  frame,
   motion,
   useAnimate,
   useDragControls,
@@ -112,6 +115,35 @@ export const listenEintrag = {
   exit: { opacity: 0, scale: 0.98, transition: { duration: 0.2, ease: KURVE } },
   transition: { duration: 0.3, ease: KURVE, layout: FEDER_STRAFF },
 } as const;
+
+/** Das laufende `mitrollen` – ein neues löst es ab. */
+let rollt: (() => void) | null = null;
+
+/**
+ * Hält einen Knopf an seiner Stelle im Fenster, während sein Listeneintrag
+ * (`listenEintrag`) an einen neuen Platz gleitet: `rahmen` rollt Bild für Bild
+ * mit, so weit er kann. Der nächste Klick trifft damit wieder denselben Knopf.
+ * Unmittelbar vor der Änderung aufrufen; ein Knopf außerhalb des Bilds kommt
+ * zuerst hinein. Rollt jemand selbst, endet es.
+ */
+export function mitrollen(knopf: HTMLElement, rahmen: Element) {
+  if (rollt) cancelFrame(rollt);
+  knopf.scrollIntoView({ block: 'nearest' });
+  const stelle = knopf.getBoundingClientRect().top;
+  const ende = performance.now() + 800;
+  let stand: number | null = null;
+  // `postRender`: nachdem die Verschiebung dieses Bilds gesetzt ist – sonst hinkte das Rollen ein Bild nach
+  const schritt = () => {
+    if (!knopf.isConnected || performance.now() > ende || (stand !== null && Math.abs(rahmen.scrollTop - stand) > 1)) {
+      cancelFrame(schritt);
+      return;
+    }
+    rahmen.scrollTop += knopf.getBoundingClientRect().top - stelle;
+    stand = rahmen.scrollTop;
+  };
+  rollt = schritt;
+  frame.postRender(schritt, true);
+}
 
 /**
  * Lässt seinen Inhalt kurz aufspringen, sobald `wert` wechselt – etwa einen

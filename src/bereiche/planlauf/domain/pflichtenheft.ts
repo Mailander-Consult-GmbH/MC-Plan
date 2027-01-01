@@ -399,9 +399,10 @@ export function fehlendeVorlageAbschnitte(ph: Pflichtenheft, gb: Geschaeftsberei
  * das danach steht, sonst vor dem Anlagenverzeichnis; ein Unterkapitel in sein
  * Kapitel – fehlt es, kommt es mit. Stehen dort Unterkapitel der Vorlage ohne
  * ihr Kapitel am Ende eines fremden (früher blieben sie beim Verschieben und
- * Entfernen zurück), setzt es sich vor sie. Mit dem Schlüssel
- * der Vorlage – Verweise auf das entfernte Kapitel gelten damit wieder. Steht
- * der Abschnitt schon im Pflichtenheft, bleibt es unverändert.
+ * Entfernen zurück), setzt es sich vor das erste von ihnen – selbst angelegte
+ * Ansprechpartner dazwischen und dahinter kommen mit. Mit dem Schlüssel der
+ * Vorlage – Verweise auf das entfernte Kapitel gelten damit wieder. Steht der
+ * Abschnitt schon im Pflichtenheft, bleibt es unverändert.
  */
 export function ausVorlageEinfuegen(ph: Pflichtenheft, gb: GeschaeftsbereichId, schluessel: string, id: ID): Pflichtenheft {
   const vorlage = vorlageAbschnitte(gb);
@@ -426,14 +427,17 @@ export function ausVorlageEinfuegen(ph: Pflichtenheft, gb: GeschaeftsbereichId, 
     const danach = stellen(vorlage.slice(k + 1))[0] ?? stelleVorAnlagen(liste);
     // Immer zwischen zwei Kapiteln – ein Nachfolger, der jetzt Unterkapitel ist, behält sein Kapitel
     const stelle = davor !== undefined ? kapitelEnde(liste, davor) : liste[danach]?.ebene === 2 ? kapitelEnde(liste, danach) : danach;
-    const vorVerwaisten = (ende: number) => {
-      let p = ende;
-      while (p > 0 && liste[p - 1].ebene === 2 && unter.some((u) => u.schluessel === liste[p - 1].schluessel)) p--;
-      return p;
+    // Erstes zurückgebliebenes Unterkapitel der Vorlage am Ende eines Kapitels – ab dort auch selbst angelegte Ansprechpartner
+    const verwaistAb = (ende: number) => {
+      let ab = -1;
+      for (let p = ende - 1; p >= 0 && liste[p].ebene === 2; p--) {
+        if (unter.some((u) => u.schluessel === liste[p].schluessel)) ab = p;
+        else if (liste[p].art !== 'ansprechpartner') break;
+      }
+      return ab;
     };
-    const naechstes = kapitelEnde(liste, stelle);
-    const verwaist = [stelle, naechstes].find((ende) => vorVerwaisten(ende) < ende);
-    liste.splice(verwaist === undefined ? stelle : vorVerwaisten(verwaist), 0, neu(vorlage[k]));
+    const ab = [stelle, kapitelEnde(liste, stelle)].map(verwaistAb).find((p) => p >= 0);
+    liste.splice(ab ?? stelle, 0, neu(vorlage[k]));
   }
   for (const u of i === k ? unter : [vorlage[i]]) {
     if (stelleVon(u.schluessel) >= 0) continue;
@@ -1451,9 +1455,10 @@ function verschobene(
  * Entfallenes. Was sich an den Ansprechpartnern eines Abschnitts geändert hat
  * (`ansprechpartner`, je Schlüssel des Abschnitts), folgt auf ihn. Mit einem
  * Abschnitt entfallen seine Ansprechpartner, mit einem Kapitel auch seine
- * Unterkapitel – genannt wird dann nur der Abschnitt bzw. das Kapitel. Ein
- * Kapitel, ein Workflow der Anlage oder eine Kategorie der Plancodierung an
- * anderer Stelle gilt als Änderung („… verschoben“, `verschobene`).
+ * Unterkapitel – genannt wird dann nur der Abschnitt bzw. das Kapitel; besteht
+ * eines der Unterkapitel an anderer Stelle weiter, stehen die entfallenen
+ * einzeln da. Ein Kapitel, ein Workflow der Anlage oder eine Kategorie der
+ * Plancodierung an anderer Stelle gilt als Änderung („… verschoben“, `verschobene`).
  */
 export function aenderungenErmitteln(
   alt: Record<string, PflichtenheftStandEintrag>,
@@ -1512,10 +1517,12 @@ export function aenderungenErmitteln(
     if (art(k) === 'ab') ergebnis.push(...(ansprechpartner[k.slice(3)] ?? []));
   }
   const entfallen = Object.entries(alt).filter(([k]) => !(k in neu) && art(k) !== 'ap');
-  const entfalleneKapitel = new Set(entfallen.filter(([k]) => art(k) === 'ab').map(([, a]) => a.stelle));
+  // „Kap. 5.2“ gehört zu „Kap. 5“. Steht ein Unterkapitel jetzt anderswo, werden die entfallenen einzeln genannt
+  const kapitelVon = (stelle: string) => stelle.replace(/\.\d+$/, '');
+  const bleibt = new Set(Object.entries(alt).filter(([k]) => art(k) === 'ab' && k in neu).map(([, a]) => kapitelVon(a.stelle)));
+  const ganzEntfallen = new Set(entfallen.filter(([k, a]) => art(k) === 'ab' && !bleibt.has(a.stelle)).map(([, a]) => a.stelle));
   for (const [k, a] of entfallen) {
-    // „Kap. 5.2“ mit „Kap. 5“
-    if (art(k) === 'ab' && /\.\d+$/.test(a.stelle) && entfalleneKapitel.has(a.stelle.replace(/\.\d+$/, ''))) continue;
+    if (art(k) === 'ab' && a.stelle !== kapitelVon(a.stelle) && ganzEntfallen.has(kapitelVon(a.stelle))) continue;
     ergebnis.push({ stelle: a.stelle, text: text(k, a, 'entfallen') });
   }
   return ergebnis;
