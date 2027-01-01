@@ -13,7 +13,8 @@
  *   Planlaufmanagement übergeht (mitgelieferte Workflows, Umstellung älterer
  *   Bestände).
  * * `mailVorschlaege` – wertet die Regeln nach einem Abschluss aus und nennt
- *   die vorgesehenen E-Mails je Empfänger und Vorlage (Dialog „E-Mail senden“);
+ *   die vorgesehenen E-Mails (Dialog „E-Mail senden“) – zusammengefasst nur, was
+ *   in eine E-Mail gehört;
  *   `vorlageFuerVorschlag` wählt die Vorlage, wenn die Regel keine nennt.
  * * `regelnVon`, `regelAendern`, `regelZeitpunktSetzen` … – Bearbeiten der
  *   Regeln eines Schritts im Workflow-Editor.
@@ -22,7 +23,14 @@
  */
 import { istErledigt, nachfolger, strukturVon, verfolgen, type AblaufSchritt, type Struktur } from './ablauf';
 import { kontaktFuerRolleUndGewerk } from './engine';
-import { istSammelVorlage, versandmailVorbereitet, versandPosten, versandSchrittVor, vorlageVorschlagen } from './email';
+import {
+  istEinzelvorlage,
+  istSammelVorlage,
+  versandmailVorbereitet,
+  versandPosten,
+  versandSchrittVor,
+  vorlageVorschlagen,
+} from './email';
 import {
   EIGENE_ROLLE,
   type Antwort,
@@ -312,7 +320,7 @@ export interface MailEreignis {
   neu: ID[];
 }
 
-/** Eine vorgesehene E-Mail: eine je Empfänger und Vorlage. */
+/** Eine vorgesehene E-Mail – was sie zusammenfasst, steht bei `mailVorschlaege`. */
 export interface MailVorschlag {
   schluessel: string;
   /**
@@ -371,8 +379,17 @@ export function versandVorlageWaehlen<T extends Pick<EmailTemplate, 'text' | 'an
  *   ansteht“ – an seine zuständige Person, an die Zuständigen der Schritte
  *   danach (im Verlauf) bzw. an eine Funktion.
  *
- * Gleicher Empfänger und gleiche Vorlage ergeben eine E-Mail über alle
- * betroffenen Schritte. An die eigene Person (Planlaufmanagement) geht nichts.
+ * Eine E-Mail über mehrere Schritte entsteht nur, wenn sie für alle gilt: gleiche
+ * Art, dasselbe Projekt, derselbe Empfänger (bzw. dieselbe unbesetzte Funktion),
+ * dieselbe Vorlage und dasselbe Anliegen der Versandmail – Unterlagen zur
+ * Freigabe und zur Vorprüfung gehen getrennt hinaus, wie bei „Versandmail …“. Ist
+ * die Vorlage für einen Schritt geschrieben (email.istEinzelvorlage, etwa
+ * „Rückmeldung mit Prüfvermerken“), bekommt jeder Schritt seine eigene: Sonst
+ * nennten Betreff und Text nur einen davon. Nennt die Regel keine Vorlage (oder
+ * eine gelöschte), zählt dafür bei `info` die, die vorlageFuerVorschlag wählt;
+ * wer mit mehreren Schritten an der Reihe ist, bekommt dann die Sammelvorlage.
+ *
+ * An die eigene Person (Planlaufmanagement) geht nichts.
  * Eine Versandmail (Vorlage mit {{versandliste}} oder ohne Vorlage der Regel –
  * dann wählt vorlageFuerVorschlag nach einem Versandschritt die Vorlage
  * „Versand“), die für den Schritt schon vorbereitet ist
@@ -400,7 +417,18 @@ export function mailVorschlaege(
     if (versandSchonVorbereitet(v)) return;
     const kontakt = v.contactId ? data.contacts.find((c) => c.id === v.contactId) : undefined;
     const contactId = kontakt ? kontakt.id : null;
-    const schluessel = `${v.art}|${contactId ?? `ohne:${v.roleName.trim().toLowerCase()}`}|${v.vorlageId ?? ''}`;
+    // Jeder Aufruf bringt genau einen Schritt mit – was ihn von den anderen trennt, steht im Schlüssel
+    const { runId, stepId } = v.posten[0];
+    const run = data.runs.find((r) => r.id === runId);
+    const vorlage = v.art === 'info' ? vorlageFuerVorschlag(data, v) : data.emailVorlagen.find((x) => x.id === v.vorlageId);
+    const schluessel = [
+      v.art,
+      run?.projectId ?? '',
+      contactId ?? `ohne:${v.roleName.trim().toLowerCase()}`,
+      v.vorlageId ?? '',
+      (v.art === 'schritt' && run && versandSchrittVor(run, stepId)?.versandAnliegen) || '',
+      vorlage && istEinzelvorlage(vorlage) ? `${runId}#${stepId}` : '',
+    ].join('|');
     const vorhanden = liste.find((x) => x.schluessel === schluessel);
     if (!vorhanden) {
       liste.push({ ...v, contactId, schluessel });
@@ -475,10 +503,11 @@ export function mailVorschlaege(
 /**
  * Vorlage einer vorgesehenen E-Mail: die der Regel; nennt sie keine (oder gibt
  * es sie nicht mehr), die zur Lage passende – nach einem Versandschritt die
- * Vorlage „Versand“ (Platzhalter {{versandliste}}), bei mehreren Schritten die
- * Sammelerinnerung – die erste Sammelvorlage ({{liste}}, email.istSammelVorlage),
- * die keine Mahnung ist (was neu ansteht, wird nicht gemahnt) –, sonst die
- * erste mit Anlass „Übergabe“ bzw. – für E-Mails an Unbeteiligte – „Allgemein“.
+ * Vorlage „Versand“ (Platzhalter {{versandliste}}), für mehrere Schritte, mit
+ * denen die Person an der Reihe ist, die Sammelerinnerung – die erste
+ * Sammelvorlage ({{liste}}, email.istSammelVorlage), die keine Mahnung ist (was
+ * neu ansteht, wird nicht gemahnt) –, sonst die erste mit Anlass „Übergabe“ bzw.
+ * – für E-Mails an Unbeteiligte, bei denen nichts aussteht – „Allgemein“.
  */
 export function vorlageFuerVorschlag(
   data: Pick<AppData, 'runs' | 'emailVorlagen'>,
@@ -495,7 +524,9 @@ export function vorlageFuerVorschlag(
     });
   const versand = nachVersand ? vorlagen.find(istVersandVorlage) : undefined;
   const sammel =
-    vorschlag.posten.length > 1 ? vorlagen.find((v) => istSammelVorlage(v) && v.anlass !== 'ueberfaellig') : undefined;
+    vorschlag.art === 'schritt' && vorschlag.posten.length > 1
+      ? vorlagen.find((v) => istSammelVorlage(v) && v.anlass !== 'ueberfaellig')
+      : undefined;
   const nachAnlass =
     vorschlag.art === 'schritt'
       ? vorlagen.find((v) => v.anlass === 'uebergabe')

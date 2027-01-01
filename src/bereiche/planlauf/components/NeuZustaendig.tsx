@@ -3,9 +3,12 @@
  * bietet der Dialog die E-Mails an, die die E-Mail-Regeln des Workflows jetzt
  * vorsehen (`mailVorschlaege` in domain/mailRegeln.ts) – nach dem Erledigen
  * des Schritts bzw. mit der gewählten Antwort und für jeden Schritt, der
- * dadurch neu ansteht. Je Empfänger und Vorlage eine Zeile mit dem Anlass, den
- * betroffenen Schritten, der Vorlage und einer E-Mail (bei mehreren Schritten
- * als Sammel-E-Mail); ein Haken zeigt, welche E-Mail schon vorbereitet ist.
+ * dadurch neu ansteht. Je E-Mail eine Zeile mit dem Anlass, den betroffenen
+ * Schritten, der Vorlage und einer E-Mail (bei mehreren Schritten als
+ * Sammel-E-Mail); ein Haken zeigt, welche E-Mail schon vorbereitet ist. Was eine
+ * gemeinsame E-Mail bekommt, sagt allein `mailVorschlaege`: gleiches Projekt,
+ * gleicher Empfänger, gleiche Vorlage, gleiches Anliegen – eine Vorlage für einen
+ * Schritt (etwa „Rückmeldung mit Prüfvermerken“) ergibt je Schritt eine Zeile.
  * Eine Versandmail, die vorher schon über „Versandmail …“ vorbereitet wurde,
  * schlägt er nicht noch einmal vor (email.versandmailVorbereitet).
  * Nennt die Regel keine Vorlage, ist die zur Lage passende vorgewählt – nach
@@ -41,7 +44,7 @@ import { useId, useState, type Dispatch, type SetStateAction } from 'react';
 import { kontaktName } from '../domain/engine';
 import { versandSchrittVor } from '../domain/email';
 import { mailVorschlaege, vorlageFuerVorschlag, type MailEreignis, type MailVorschlag } from '../domain/mailRegeln';
-import { VERSAND_ANLIEGEN_LABEL } from '../domain/types';
+import { VERSAND_ANLIEGEN_LABEL, type PlanRun } from '../domain/types';
 import { useStore } from '../store/store';
 import { formatDate } from '../../../shared/dates';
 import { Modal, Select } from '../../../shared/ui';
@@ -116,6 +119,9 @@ export function NeuZustaendig({
     }));
   };
 
+  /** Der Planlauf in der Zeile – hervorgehoben: Bei mehreren E-Mails an eine Person unterscheidet nur er die Zeilen. */
+  const planlauf = (run: PlanRun) => <b className="inline-block font-medium text-tinte [overflow-wrap:anywhere]">{run.name}</b>;
+
   return (
     <>
       <Modal
@@ -154,8 +160,10 @@ export function NeuZustaendig({
                     <Icon name={fertig ? 'check' : 'mail'} size={16} strokeWidth={fertig ? 2.4 : 1.6} />
                   </span>
                   <div className="pl-zustaendig-person">
-                    <strong>{kontakt ? kontaktName(kontakt) : 'Keine Person zugeordnet'}</strong>
-                    {kontakt ? <span>{kontakt.email || 'keine E-Mail-Adresse'}</span> : null}
+                    <span className="flex flex-wrap items-baseline gap-x-2">
+                      <strong>{kontakt ? kontaktName(kontakt) : 'Keine Person zugeordnet'}</strong>
+                      {kontakt ? <span>{kontakt.email || 'keine E-Mail-Adresse'}</span> : null}
+                    </span>
                     {anliegen ? (
                       <span>
                         Versand zur {VERSAND_ANLIEGEN_LABEL[anliegen]}
@@ -169,11 +177,11 @@ export function NeuZustaendig({
                         {v.art === 'schritt' ? (
                           <>
                             {step.name}
-                            {step.roleName ? ` (${step.roleName})` : ''} · {run.name} · Soll {formatDate(step.sollDatum)}
+                            {step.roleName ? ` (${step.roleName})` : ''} · {planlauf(run)} · Soll {formatDate(step.sollDatum)}
                           </>
                         ) : (
                           <>
-                            Zur Kenntnis{v.roleName ? ` (${v.roleName})` : ''} · {run.name}
+                            Zur Kenntnis{v.roleName ? ` (${v.roleName})` : ''} · {planlauf(run)}
                           </>
                         )}
                       </span>

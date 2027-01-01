@@ -15,7 +15,7 @@ import { DOCUMENT_KIND_LABEL, INDEX_LABEL, type ID, type PlanDocument, type Proj
 import { gewerkWieInListe, gewerkeFuerProjekt } from '../domain/engine';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
-import { DocKindIcon } from './common';
+import { DocKindIcon, eintragName } from './common';
 import { GewerkFeld } from './GewerkFeld';
 import { ConfirmDialog, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
@@ -238,7 +238,7 @@ export function PaketDialog({
                         placeholder="– Plan oder Planverzeichnis –"
                         options={ohnePaket.map((d) => ({
                           value: d.id,
-                          label: `${DOCUMENT_KIND_LABEL[d.kind]} ${d.nummer} · ${d.titel}`,
+                          label: `${DOCUMENT_KIND_LABEL[d.kind]} ${eintragName(d)}`,
                         }))}
                       />
                     </span>

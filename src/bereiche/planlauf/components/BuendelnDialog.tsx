@@ -19,6 +19,7 @@ import { INDEX_LABEL, istAktuellerLauf, type ID, type PlanDocument, type PlanRun
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { Callout, Field, Modal, Select } from '../../../shared/ui';
+import { eintragName } from './common';
 
 /** Statt „Pläne wieder bündeln …“, wenn der Planlauf des Verzeichnisses abgeschlossen ist. */
 export const BUENDELN_ABGESCHLOSSEN =
@@ -94,7 +95,7 @@ export function BuendelnDialog({
   return (
     <Modal
       titel="Pläne wieder bündeln"
-      sub={`${verzeichnis.nummer} · ${verzeichnis.titel}`}
+      sub={eintragName(verzeichnis)}
       onClose={onClose}
       footer={
         <>
