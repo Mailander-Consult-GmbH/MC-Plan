@@ -130,7 +130,9 @@ und über **Einspielen** eine solche Sicherung wieder laden. Vor dem Einspielen 
 Projekte, Pläne und Planläufe der Sicherung und bietet an, den jetzigen Stand vorher zu sichern –
 denn er wird vollständig ersetzt. Sicherungen älterer Fassungen werden dabei auf den aktuellen Stand
 gehoben. *Angemeldet als* bleibt erhalten, es sei denn, der Name aus der Sicherung wird ausdrücklich
-übernommen – er gilt dann in allen Bereichen.
+übernommen – er gilt dann in allen Bereichen. Archivierte Projekte sind danach wieder archiviert; was
+für Projekte gilt, die auch ein anderer Bereich führt, steht unter
+[Sicherung, Abgleich und Hinweise](#sicherung-abgleich-und-hinweise).
 
 ## Veröffentlichen (GitHub Pages)
 
@@ -2748,7 +2750,8 @@ der Anschrift. Name, Kontaktdaten und Farbschema gelten in **allen Bereichen** (
 nur im Planlaufmanagement.
 
 ### Sicherung, Abgleich und Hinweise
-**Sicherung** (Seitenleiste) lädt den gesamten Bestand als JSON herunter. **Einspielen** liest eine
+**Sicherung** (Seitenleiste) lädt den gesamten Bestand als JSON herunter, samt der Angabe, welche
+Projekte archiviert sind. **Einspielen** liest eine
 solche Datei – Sicherungen der anderen Bereiche weist es mit Hinweis ab („… bitte dort
 einspielen.“) – und bietet danach **Alles ersetzen** oder **Abgleichen und auswählen**: Der Abgleich
 vergleicht Sicherung und Bestand je Element – übergreifend Gewerke, Funktionen, E-Mail-Vorlagen und
@@ -2765,6 +2768,18 @@ Eintrag oder einem als Kopie übernommenen Projekt, dessen Funktionen es nennen.
 danach nicht stimmig,
 wird nichts übernommen. Dazu merkt sich der Bestand Löschungen (Löschvermerke) und den
 Änderungszeitpunkt von Projekten, Einträgen, Kontakten, Funktionen und Workflows.
+
+**Alles ersetzen** stellt den Stand der Sicherung her – auch Projektname, Kontaktdaten und Besetzung
+und den Archivstand ihrer Projekte (eine ältere Sicherung nennt ihn nicht; dann bleibt er, wie er
+ist). Ausnahme sind Projekte, die auch ein anderer Bereich führt oder übernehmen soll: Projektname,
+Beschreibung und vorhandene Personen bleiben dort, wie sie jetzt sind. Personen, die nur die Sicherung
+nennt – etwa weil sie inzwischen gelöscht wurden –, kommen dagegen wieder dazu, auch im anderen
+Bereich. Im eingespielten Bereich haben sie wieder ihre damaligen Funktionen; im Planlaufmanagement
+gibt sie dafür ab, wer sie dort inzwischen ausfüllt. Verknüpft erst das Einspielen zwei Projekte gleicher
+Nummer, füllt die Sicherung außerdem leere Angaben, und Abweichendes steht als Vermerk in der
+Beschreibung. Der Dialog nennt diese Projekte vorher und sagt, ob Personen dazukommen.
+Baubetriebsplanung und Projektsteuerung halten es beim **Einspielen** ebenso (die Baubetriebsplanung
+ohne Personen).
 
 **Hinweisleisten** unter der Kopfzeile melden, wenn sich der gespeicherte Stand nicht laden lässt
 (*Gespeicherten Stand herunterladen* oder mit Demodaten neu beginnen), wenn er aus einer neueren
@@ -3458,7 +3473,9 @@ Ampel und Nachhaken; früher die Seite „Einstellungen“, deren Adresse weiter
 
 ### Daten
 Eigener Schlüssel `baubetrieb-planung.data.v1` im `localStorage`, eigene Demodaten,
-**Sicherung**/**Einspielen** (JSON mit dem Kennzeichen `"bereich": "baubetrieb"`; Sicherungen
+**Sicherung**/**Einspielen** (JSON mit dem Kennzeichen `"bereich": "baubetrieb"` und dem Archivstand
+der Projekte; für Projekte, die auch ein anderer Bereich führt, gilt dasselbe wie im
+[Planlaufmanagement](#sicherung-abgleich-und-hinweise); Sicherungen
 der anderen Bereiche werden mit Hinweis abgewiesen – „… bitte dort einspielen.“ –, eine
 beschädigte Datei mit „Die Sicherung konnte nicht gelesen werden.“) und **Zurücksetzen** (lädt Demodaten und
 Standard-Workflows neu). Stände der ersten Entwurfsfassung mit Statusnummern werden beim Laden
@@ -3722,7 +3739,9 @@ mit Projektbeteiligten und zwei Protokollen, darunter Aufgaben der Projektsteuer
 unter „Angemeldet als“ „Lena Roth“ einträgt, findet sie bei der Übernahme in die To-Do-Liste
 vorgewählt –, dazu fünf Aufgaben der
 To-Do-Liste), **Sicherung**/**Einspielen** (JSON mit dem
-Kennzeichen `"bereich": "projektsteuerung"`; Sicherungen der anderen Bereiche und des
+Kennzeichen `"bereich": "projektsteuerung"` und dem Archivstand der Projekte; für Projekte, die auch
+ein anderer Bereich führt, gilt dasselbe wie im
+[Planlaufmanagement](#sicherung-abgleich-und-hinweise); Sicherungen der anderen Bereiche und des
 Protokoll-Tools werden mit Hinweis abgewiesen, eine beschädigte Datei mit „Die Sicherung konnte
 nicht gelesen werden.“) und **Zurücksetzen**. Stände der ersten Fassung
 erhalten beim Laden die mitgelieferten Gewerke; ihre Funktionen gelten als übergreifend. Ältere
@@ -3839,7 +3858,9 @@ Geteilt werden:
   vermeidet Doppelungen. Die Projektsteuerung führt je Person **eine** Funktion (die erste bekannte
   aus dem Register), das Planlaufmanagement mehrere; eine Funktion, die im Planlaufmanagement
   bereits eine andere Person ausfüllt, bleibt bei dieser.
-* **Archivstand** – je Bereich; er steht allein im Register, nicht im Bestand der Bereiche.
+* **Archivstand** – je Bereich; er steht allein im Register, nicht im Bestand der Bereiche. Die
+  Sicherungsdatei eines Bereichs nennt ihn eigens (`archiviert`, `archivFuerSicherung` in
+  `src/gemeinsam/register.ts`).
 * Nicht ins Projektregister geht der eigene Kontakt des Planlaufmanagements (*Angemeldet als*) mit
   der Funktion **Planlaufmanagement** – er gehört zum jeweiligen Arbeitsplatz.
 
@@ -3941,7 +3962,12 @@ Angelegt, bearbeitet und gelöscht wird in den Bereichen.
 * Nach **Einspielen** einer Sicherung (*Alles ersetzen*), nach **Zurücksetzen** und nach
   **Gespeicherten Stand übernehmen …** (Planlaufmanagement) gilt für geteilte
   Projekte und Personen der Stand des Registers; der Abgleich mit Auswahl im Planlaufmanagement
-  zählt dagegen als gewöhnliche Änderung.
+  zählt dagegen als gewöhnliche Änderung. Personen geteilter Projekte, die nur der übernommene Stand
+  nennt, trägt der Abgleich ins Register ein; sie stehen danach auch im anderen Bereich.
+  Führt nur dieser Bereich ein Projekt, bringt das Einspielen
+  es auch im Register auf den Stand der Sicherung, dazu den Archivstand aller eingespielten Projekte
+  (`einspielen` in `src/gemeinsam/abgleich.ts`) – passt die Sicherung nicht in den Speicher, erst,
+  wenn der Bestand gespeichert ist.
 
 Übernahmen und Änderungen an geteilten Projekten und Personen vollziehen die anderen Bereiche beim
 nächsten Öffnen; der Archivstand gilt sofort – er steht im Register, nicht im Bestand des Bereichs.
@@ -4078,7 +4104,8 @@ src/
                  funktionenVergleich, nachArt, kuerzelFuerGewerk, artAusText)
     FunktionsArten.tsx   Reiter je Art, Gruppenzeile, Auswahl der Art, Filter und Abzeichen des
                  Gewerks – für die Funktionslisten beider Bereiche
-    abgleich.ts  Abgleich Bereich ↔ Register als reine Funktionen (uebertragen, abgleichen),
+    abgleich.ts  Abgleich Bereich ↔ Register als reine Funktionen (uebertragen, abgleichen; einspielen
+                 nach „Alles ersetzen“),
                  dazu „Übernehmen in …“ und das Archiv je Bereich (inBereichUebernehmen,
                  bereichArchivieren)
     useRegisterAbgleich.ts  Bindet den Store eines Bereichs an das Register

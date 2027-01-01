@@ -25,7 +25,7 @@ import {
   fehlendeKatalogFunktionen,
   umbenannt,
 } from '../../../gemeinsam/funktionskatalog';
-import { funktionsSchluessel } from '../../../gemeinsam/register';
+import { archivAusSicherung, archivFuerSicherung, funktionsSchluessel } from '../../../gemeinsam/register';
 import { today } from '../../../shared/dates';
 import { nachRaeumenSpeichern, rohkopieVorEinspielen as rohkopieAnlegen, speicherVoll, type RohkopieErgebnis } from '../../../shared/speicher';
 import { teilnehmerNachziehen, zeilenAusAltform } from '../domain/protokoll';
@@ -529,7 +529,7 @@ function herunterladen(inhalt: string, dateiname: string): void {
 
 /** Lädt den gesamten Bestand des Bereichs als JSON-Datei herunter. */
 export function exportiereDaten(daten: ProjektsteuerungDaten): void {
-  const inhalt = { bereich: SICHERUNG_BEREICH, ...daten };
+  const inhalt = { bereich: SICHERUNG_BEREICH, ...daten, ...archivFuerSicherung('projektsteuerung', daten.projekte.map((p) => p.id)) };
   herunterladen(JSON.stringify(inhalt, null, 2), `projektsteuerung-sicherung-${today()}.json`);
 }
 
@@ -551,9 +551,11 @@ export function rohdatenHerunterladen(): boolean {
 
 /**
  * Liest eine Sicherung und hebt sie auf die aktuelle Fassung. Wirft einen
- * Fehler mit verständlicher Meldung, wenn die Datei nicht passt.
+ * Fehler mit verständlicher Meldung, wenn die Datei nicht passt. Der
+ * Archivstand der Projekte kommt getrennt vom Bestand (`archiviert`, fehlt bei
+ * älteren Sicherungen).
  */
-export function sicherungLesen(inhalt: string): ProjektsteuerungDaten {
+export function sicherungLesen(inhalt: string): { daten: ProjektsteuerungDaten; archiviert?: ID[] } {
   let roh: unknown;
   try {
     roh = JSON.parse(inhalt);
@@ -561,7 +563,7 @@ export function sicherungLesen(inhalt: string): ProjektsteuerungDaten {
     throw new Error('Die Datei ist keine gültige JSON-Datei.');
   }
   if (!roh || typeof roh !== 'object') throw new Error('Die Datei enthält keine Sicherung.');
-  const daten = roh as Partial<ProjektsteuerungDaten> & { bereich?: string; projects?: unknown; protocols?: unknown };
+  const daten = roh as Partial<ProjektsteuerungDaten> & { bereich?: string; archiviert?: unknown; projects?: unknown; protocols?: unknown };
   if (Array.isArray(daten.projects)) {
     throw new Error('Die Datei ist eine Sicherung des Planlaufmanagements – bitte dort einspielen.');
   }
@@ -581,7 +583,7 @@ export function sicherungLesen(inhalt: string): ProjektsteuerungDaten {
   }
   // Eine beschädigte Datei (Felder falscher Art) soll keine Technikmeldung zeigen
   try {
-    return migriere(daten);
+    return { daten: migriere(daten), archiviert: archivAusSicherung(daten.archiviert) };
   } catch {
     throw new Error('Die Sicherung konnte nicht gelesen werden.');
   }

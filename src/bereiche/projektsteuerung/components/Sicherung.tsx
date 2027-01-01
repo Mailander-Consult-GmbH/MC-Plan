@@ -4,17 +4,21 @@
  * der anderen Bereiche werden abgewiesen (sicherungLesen in store/storage.ts).
  */
 import { benutzerAendern } from '../../../gemeinsam/benutzer';
-import { useEffect, useRef, useState } from 'react';
+import { useGeteiltHinweis } from '../../../gemeinsam/ProjektBereiche';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../../shared/icons';
 import { useToast } from '../../../shared/toast';
 import { Callout, Modal } from '../../../shared/ui';
-import type { ProjektsteuerungDaten } from '../domain/types';
+import { sichtFuerRegister } from '../domain/register';
+import type { ProjektsteuerungDaten, ID } from '../domain/types';
 import { exportiereDaten, rohdatenHerunterladen, rohkopieVorEinspielen, sicherungLesen } from '../store/storage';
 import { useStore } from '../store/store';
 
 export interface Sicherung {
   datei: string;
   daten: ProjektsteuerungDaten;
+  /** Laut Sicherung archivierte Projekte – fehlt bei älteren Sicherungen. */
+  archiviert?: ID[];
 }
 
 /** Schaltfläche „Einspielen“ in der Seitenleiste: wählt die Datei und liest sie. */
@@ -24,7 +28,7 @@ export function SicherungWaehlen({ onGelesen }: { onGelesen: (s: Sicherung) => v
 
   const lesen = async (datei: File) => {
     try {
-      onGelesen({ datei: datei.name, daten: sicherungLesen(await datei.text()) });
+      onGelesen({ datei: datei.name, ...sicherungLesen(await datei.text()) });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Die Sicherung konnte nicht gelesen werden.');
     }
@@ -59,7 +63,8 @@ const anzahl = (n: number, eins: string, mehr: string) => `${n} ${n === 1 ? eins
 
 /**
  * Rückfrage vor dem Einspielen – „Angemeldet als“ bleibt
- * erhalten. Nach einem Lade- oder Fassungsfehler sichert „Gespeicherten Stand
+ * erhalten; Projekte, die auch ein anderer Bereich führt, nennt sie
+ * (`useGeteiltHinweis`). Nach einem Lade- oder Fassungsfehler sichert „Gespeicherten Stand
  * herunterladen“ den gespeicherten Text unverändert (`rohdatenHerunterladen`);
  * bei einem Stand aus einer neueren Fassung ist „Einspielen“ gesperrt. Vor dem
  * Ersetzen eines unlesbaren Stands bleibt eine Rohkopie im Browser (`rohkopieVorEinspielen`). Passt sie
@@ -82,6 +87,8 @@ export function SicherungEinspielenDialog({
   const [ohneKopie, setOhneKopie] = useState(false);
   const herunterladenKnopf = useRef<HTMLButtonElement>(null);
   const { daten } = sicherung;
+  const sicht = useMemo(() => sichtFuerRegister(daten), [daten]);
+  const geteilt = useGeteiltHinweis('projektsteuerung', sicht, 'Projektname, Beschreibung und vorhandene Personen');
   const umfang = `${anzahl(daten.projekte.length, 'Projekt', 'Projekte')}, ${anzahl(
     daten.beteiligte.length,
     'Projektbeteiligter',
@@ -109,7 +116,7 @@ export function SicherungEinspielenDialog({
     }
     // „Angemeldet als“ gilt in allen Bereichen – aus der Sicherung nur auf ausdrücklichen Wunsch
     if (mitEinstellungen) benutzerAendern({ name: daten.einstellungen.bearbeiter });
-    ersetzeDaten({ ...daten, einstellungen: mitEinstellungen ? daten.einstellungen : data.einstellungen });
+    ersetzeDaten({ ...daten, einstellungen: mitEinstellungen ? daten.einstellungen : data.einstellungen }, sicherung.archiviert);
     toast(`Sicherung eingespielt – ${umfang}.`);
     onClose();
     onEingespielt();
@@ -167,12 +174,12 @@ export function SicherungEinspielenDialog({
           <Callout ton="error" icon="!">
             Der gespeicherte Stand ließ sich nicht laden. Das Einspielen ersetzt ihn; eine unveränderte Kopie bleibt im
             Browser, solange der Speicher reicht. Wer ihn noch braucht, lädt ihn vorher mit „Gespeicherten Stand
-            herunterladen“ herunter.
+            herunterladen“ herunter.{geteilt ? ` ${geteilt}` : ''}
           </Callout>
         ) : (
           <Callout ton="warn" icon="!">
-            Der gesamte jetzige Bestand der Projektsteuerung in diesem Browser wird ersetzt. Die anderen Bereiche bleiben
-            unberührt.
+            Der gesamte jetzige Bestand der Projektsteuerung in diesem Browser wird ersetzt.{' '}
+            {geteilt || 'Die anderen Bereiche bleiben unberührt.'}
           </Callout>
         )}
         <label className="checkbox">

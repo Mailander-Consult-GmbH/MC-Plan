@@ -51,6 +51,7 @@ import { gliedern } from '../domain/workflowGraph';
 import { regelAnNaechste, uebergabeRegeln } from '../domain/mailRegeln';
 import { workflowStandWert } from '../domain/pflichtenheft';
 import { artAus, umbenannt } from '../../../gemeinsam/funktionskatalog';
+import { archivAusSicherung, archivFuerSicherung } from '../../../gemeinsam/register';
 import { eintraegeLesen } from '../domain/plancodierung';
 import { GEWERKE_BIS_FASSUNG6, UEBERGREIFEND_BIS_FASSUNG6, funktionenAufKatalogUmstellen } from './katalogUmstellung';
 import { formatDate, today } from '../../../shared/dates';
@@ -200,10 +201,15 @@ export function ladeDaten(): Geladen {
  * Hebt einen gelesenen Bestand auf die aktuelle Fassung – beim Laden wie beim
  * Einspielen einer Sicherung. Das Feld `hinweiseNachUmstellung` (Hinweisleisten
  * nach einer Umstellung, entfallen auf Wunsch) eines zwischenzeitlichen Stands
- * fällt dabei weg.
+ * fällt dabei weg, ebenso der Archivstand einer Sicherung (`archiviert`): Er
+ * gehört ins Projektregister, nicht in den Bestand (`sicherungLesen`).
  */
 function aufbereiten(roh: AppData): AppData {
-  const { hinweiseNachUmstellung: _entfallen, ...daten } = roh as AppData & { hinweiseNachUmstellung?: unknown };
+  const {
+    hinweiseNachUmstellung: _entfallen,
+    archiviert: _imRegister,
+    ...daten
+  } = roh as AppData & { hinweiseNachUmstellung?: unknown; archiviert?: unknown };
   const gehoben = migriere(daten);
   const stamm = stammdatenAktualisieren({ ...gehoben, geloescht: gehoben.geloescht ?? [] });
   return durchrechnen(zustaendigkeitenNachziehen(eigenerKontakt(stamm)));
@@ -225,12 +231,13 @@ const LISTEN = [
 /**
  * Liest eine Sicherung (die JSON-Datei aus „Sicherung“) und hebt sie wie beim
  * Laden auf die aktuelle Fassung. Ist die Datei keine verwendbare Sicherung,
- * entsteht ein Fehler mit einer Meldung für die Oberfläche.
+ * entsteht ein Fehler mit einer Meldung für die Oberfläche. Der Archivstand der
+ * Projekte kommt getrennt vom Bestand (`archiviert`, fehlt bei älteren Sicherungen).
  */
-export function sicherungLesen(text: string): AppData {
-  let daten: (Partial<AppData> & { bereich?: unknown }) | null;
+export function sicherungLesen(text: string): { daten: AppData; archiviert?: ID[] } {
+  let daten: (Partial<AppData> & { bereich?: unknown; archiviert?: unknown }) | null;
   try {
-    daten = JSON.parse(text) as (Partial<AppData> & { bereich?: unknown }) | null;
+    daten = JSON.parse(text) as typeof daten;
   } catch {
     throw new Error('Die Datei ist keine gültige JSON-Datei.');
   }
@@ -256,7 +263,7 @@ export function sicherungLesen(text: string): AppData {
     throw new Error('Die Sicherung ist unvollständig.');
   }
   try {
-    return aufbereiten(daten as AppData);
+    return { daten: aufbereiten(daten as AppData), archiviert: archivAusSicherung(daten.archiviert) };
   } catch {
     throw new Error('Die Sicherung konnte nicht gelesen werden.');
   }
@@ -1537,8 +1544,10 @@ function herunterladen(text: string, dateiname: string): void {
   URL.revokeObjectURL(url);
 }
 
+/** Lädt den gesamten Bestand als JSON-Datei herunter – mit dem Archivstand seiner Projekte aus dem Projektregister. */
 export function exportiereDaten(daten: AppData): void {
-  herunterladen(JSON.stringify(daten, null, 2), `planlauf-export-${today()}.json`);
+  const inhalt = { ...daten, ...archivFuerSicherung('planlauf', daten.projects.map((p) => p.id)) };
+  herunterladen(JSON.stringify(inhalt, null, 2), `planlauf-export-${today()}.json`);
 }
 
 /**

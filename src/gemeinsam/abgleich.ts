@@ -17,6 +17,10 @@
  *   Personen auf den Stand des Registers bringen. Ein zweiter Aufruf auf dem
  *   so geänderten Bestand liefert einen leeren Plan.
  *
+ * Nach „Alles ersetzen“ mit einer Sicherung tritt `einspielen` an die Stelle
+ * beider: Für Projekte, die nur dieser Bereich führt, gilt die Sicherung auch
+ * im Register; dazu kommt der Archivstand aus der Sicherung.
+ *
  * Personen gelten als dieselben, wenn sie im Register mit ihrer Kennung im
  * Bereich verknüpft sind. Beim ersten Abgleich eines Projekts werden Personen
  * gleicher E-Mail-Adresse bzw. gleichen Namens verknüpft, Projekte gleicher
@@ -314,9 +318,9 @@ export function uebertragen(bereich: ProjektBereich, alt: Sicht, neu: Sicht, reg
  * kennt, ein und liefert, was der Bereich aus dem Register übernehmen muss.
  * Verändert nichts im Bereich selbst – das erledigt dessen Store mit dem Plan.
  *
- * `vollstaendig`: Der Bestand ist frisch geladen, eingespielt, zurückgesetzt
- * oder im Planlaufmanagement mit „Gespeicherten Stand übernehmen …“ gewählt und
- * gilt als maßgeblich – dann löst der Abgleich
+ * `vollstaendig`: Der Bestand ist frisch geladen, eingespielt (`einspielen`),
+ * zurückgesetzt oder im Planlaufmanagement mit „Gespeicherten Stand übernehmen …“
+ * gewählt und gilt als maßgeblich – dann löst der Abgleich
  * Mitgliedschaften, deren Projekt der Bereich nicht (mehr) führt. Sonst meldet
  * das allein `uebertragen` (alter gegen neuer Stand): Ein zweites Fenster
  * desselben Bereichs mit älterem Bestand soll nicht zurücknehmen, was das erste
@@ -430,7 +434,8 @@ export function abgleichen(
 
   // 4. Personen der Projekte, die der Bereich führt bzw. jetzt anlegt.
   if (sicht.personen && lokalePersonen) {
-    const belegt = new Set(sicht.personen.map((x) => x.id));
+    // Vergeben sind auch Kennungen, unter denen der Bereich eine Person erst noch anlegt
+    const belegt = new Set([...sicht.personen.map((x) => x.id), ...r.personen.flatMap((x) => x.ids[bereich] ?? [])]);
     for (const p of r.projekte) {
       const m = p.bereiche[bereich];
       if (!m || projektWeg.has(m.id)) continue;
@@ -477,6 +482,123 @@ export function abgleichen(
   }
 
   return { register: r, plan };
+}
+
+/* ------------------------------------------------------------------ */
+/* „Alles ersetzen“ mit einer Sicherung                                */
+/* ------------------------------------------------------------------ */
+
+/** Setzt Werte eines Registereintrags; der Zeitpunkt zählt nur, wenn sich etwas ändert. */
+function setzen<T extends { geaendertAm: string }>(ziel: T, werte: Partial<T>, jetzt: string): void {
+  const anders = (Object.keys(werte) as (keyof T)[]).some((k) => JSON.stringify(werte[k]) !== JSON.stringify(ziel[k]));
+  if (anders) Object.assign(ziel, werte, { geaendertAm: jetzt });
+}
+
+/**
+ * Bringt die Projekte, die nur dieser Bereich führt, im Register auf den
+ * eingespielten Stand: Stammdaten, Kontaktdaten und Funktionen der Personen;
+ * Personen, die die Sicherung nicht nennt, entfallen (neue trägt `abgleichen`
+ * danach ein). Was der Bereich nicht führt, bleibt stehen. Ein Löschvermerk für
+ * ein solches Projekt bzw. seine Personen gilt dem ersetzten Bestand, nicht
+ * dem eingespielten – sonst entfiele gleich wieder, was die Sicherung enthält.
+ *
+ * In allen Projekten gilt: Gehört die Kennung einer Person in der Sicherung zu
+ * einem anderen Projekt, meint sie nicht die des Registers (ein gelöschtes und
+ * neu übernommenes Projekt bringt seine Personen unter denselben Kennungen mit).
+ */
+function eingespieltEintragen(bereich: ProjektBereich, sicht: Sicht, register: Register, jetzt: string): Register {
+  const r = klon(register);
+  const lokal = new Map(sicht.projekte.map((p) => [p.id, p]));
+  const personen = new Map((sicht.personen ?? []).map((x) => [x.id, x]));
+  /** Kennungen im Bereich: Projekte, die ein anderer Bereich mitführt (auch nur vorgesehen). */
+  const geteilt = new Set<ID>();
+  for (const p of r.projekte) {
+    const m = p.bereiche[bereich];
+    if (!m) continue;
+    if (Object.keys(p.bereiche).length > 1) {
+      geteilt.add(m.id);
+      for (const x of r.personen) {
+        const person = x.projektId === p.id ? personen.get(x.ids[bereich] ?? '') : undefined;
+        if (person && person.projektId !== m.id) delete x.ids[bereich];
+      }
+      continue;
+    }
+    const l = lokal.get(m.id);
+    if (!l) continue;
+    const gNummer = l.gNummer == null ? p.gNummer : l.gNummer.trim() ? l.gNummer : null;
+    setzen(p, { nummer: l.nummer, gNummer, name: l.name, beschreibung: l.beschreibung ?? p.beschreibung }, jetzt);
+    if (!sicht.personen) continue;
+    r.personen = r.personen.filter((x) => {
+      if (x.projektId !== p.id) return true;
+      const person = personen.get(x.ids[bereich] ?? '');
+      if (person?.projektId !== l.id) return false;
+      const felder = Object.fromEntries(PERSON_FELDER.filter((f) => person[f] !== undefined).map((f) => [f, person[f]]));
+      setzen(x, { ...felder, funktionen: [...person.funktionen] }, jetzt);
+      return true;
+    });
+  }
+  for (const g of r.geloescht) {
+    const id = g.offen[bereich];
+    if (!id) continue;
+    const person = personen.get(id);
+    if (g.art === 'projekt' ? lokal.has(id) : person && !geteilt.has(person.projektId)) delete g.offen[bereich];
+  }
+  r.geloescht = r.geloescht.filter((g) => Object.keys(g.offen).length > 0);
+  return r;
+}
+
+/**
+ * Abgleich eines Bestands, der mit „Alles ersetzen“ aus einer Sicherung kommt.
+ * Wer das wählt, will den Stand der Sicherung zurück: Führt nur dieser Bereich
+ * ein Projekt, gilt er auch im Register – sonst brächte `abgleichen` Projektname,
+ * Kontaktdaten und Besetzung gleich wieder auf den Stand vor dem Einspielen.
+ * Führt ein anderer Bereich das Projekt mit (auch nur zur Übernahme vorgesehen,
+ * `offen`), gilt weiter das Register: Projektname, Beschreibung und vorhandene
+ * Personen bleiben, wie sie sind. Personen, die nur die Sicherung nennt – etwa
+ * weil sie inzwischen gelöscht wurden –, trägt `abgleichen` dagegen ein; sie
+ * stehen danach auch im anderen Bereich wieder in der Liste.
+ *
+ * `archiviert`: Kennungen der laut Sicherung im Bereich archivierten Projekte –
+ * danach steht der Archivstand jedes eingespielten Projekts so wie dort. Ohne
+ * Angabe (ältere Sicherungen) bleibt er, wie er ist.
+ */
+export function einspielen(
+  bereich: ProjektBereich,
+  sicht: Sicht,
+  register: Register,
+  jetzt: string,
+  archiviert?: ID[],
+): { register: Register; plan: Plan } {
+  const ergebnis = abgleichen(bereich, sicht, eingespieltEintragen(bereich, sicht, register, jetzt), jetzt);
+  if (archiviert) {
+    const ids = new Set(archiviert);
+    for (const l of sicht.projekte) {
+      const m = projektImBereich(ergebnis.register, bereich, l.id)?.bereiche[bereich];
+      if (m) m.archiviert = ids.has(l.id);
+    }
+  }
+  return ergebnis;
+}
+
+/**
+ * Projekte einer Sicherung, die nach „Alles ersetzen“ auch ein anderer Bereich
+ * führt – für sie gilt weiter das Register. Gerechnet mit `einspielen`: So
+ * zählen auch Projekte, die erst das Einspielen über die Projektnummer verknüpft.
+ * `personenDazu`: Die Sicherung nennt dort jemanden, den das Register in diesem
+ * Projekt nicht kennt – er kommt mit dem Einspielen dazu.
+ */
+export function geteiltNachEinspielen(
+  bereich: ProjektBereich,
+  sicht: Sicht,
+  register: Register,
+): { projekt: RegisterProjekt; personenDazu: boolean }[] {
+  const danach = einspielen(bereich, sicht, register, '').register;
+  const bisher = new Map(register.personen.map((x) => [x.id, x.projektId]));
+  const mitNeuen = new Set(danach.personen.filter((x) => bisher.get(x.id) !== x.projektId).map((x) => x.projektId));
+  return sicht.projekte.flatMap((l) => {
+    const projekt = projektImBereich(danach, bereich, l.id);
+    return projekt && Object.keys(projekt.bereiche).length > 1 ? [{ projekt, personenDazu: mitNeuen.has(projekt.id) }] : [];
+  });
 }
 
 /* ------------------------------------------------------------------ */

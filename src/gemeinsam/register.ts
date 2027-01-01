@@ -15,7 +15,9 @@
  * Register; was das Register Neues kennt, übernimmt der Bereich über sein
  * eigenes `mutate()`. Unmittelbar auf dem Register arbeiten nur „Übernehmen
  * in …“ und das Archivieren je Bereich (`inBereichUebernehmen`,
- * `bereichArchivieren` in abgleich.ts).
+ * `bereichArchivieren` in abgleich.ts). Eine Sicherung bringt „Alles ersetzen“
+ * ins Register (`einspielen` in abgleich.ts) – samt dem Archivstand, den die
+ * Datei eigens nennt (`archivFuerSicherung`).
  *
  * Gespeichert wird unter einem eigenen Schlüssel – nur, wenn sich der
  * gespeicherte Stand lesen ließ (sonst bleibt er unberührt, und die Bereiche
@@ -463,6 +465,26 @@ export function registerZustand(): RegisterZustand {
 
 export function registerSpeicherZustand(): RegisterSpeicherZustand {
   return aktuell().gespeichert;
+}
+
+/**
+ * Archivstand für die Sicherungsdatei eines Bereichs: die Kennungen der dort
+ * archivierten unter seinen Projekten (`projektIds`). Er geht nur in die Datei –
+ * im Bestand der Bereiche steht er nie. Kann das Register nichts dazu sagen
+ * (nicht lesbar, oder es kennt eines der Projekte noch nicht), fehlt die Angabe:
+ * Eine leere Liste hieße „keines archiviert“ und holte beim Einspielen alle aus
+ * dem Archiv.
+ */
+export function archivFuerSicherung(bereich: ProjektBereich, projektIds: ID[]): { archiviert?: ID[] } {
+  const { register, zustand } = aktuell();
+  if (zustand !== 'ok' || projektIds.some((id) => !projektImBereich(register, bereich, id))) return {};
+  const ids = archivierteIds(register, bereich);
+  return { archiviert: projektIds.filter((id) => ids.has(id)) };
+}
+
+/** Archivstand aus einer Sicherungsdatei (Feld `archiviert`) – `undefined`, wenn sie keinen nennt (ältere Sicherungen). */
+export function archivAusSicherung(feld: unknown): ID[] | undefined {
+  return Array.isArray(feld) ? feld.filter((x): x is ID => typeof x === 'string') : undefined;
 }
 
 /**

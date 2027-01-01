@@ -420,8 +420,11 @@ interface StoreValue {
    */
   inEinerAenderung: <T>(tun: Sammlung<T>) => T;
   /* Verwaltung */
-  /** Ersetzt den ganzen Bestand (Sicherung einspielen) – ohne Protokoll. */
-  ersetzeDaten: (d: AppData) => void;
+  /**
+   * Ersetzt den ganzen Bestand (Sicherung einspielen) – ohne Protokoll. `archiviert`: Projekte, die
+   * laut Sicherung archiviert sind (ohne Angabe bleibt der Archivstand, wie er ist).
+   */
+  ersetzeDaten: (d: AppData, archiviert?: ID[]) => void;
   /** Übernimmt das Ergebnis eines Abgleichs mit einer Sicherung – ohne Vergleichsprotokoll. */
   datenAbgleichen: (neu: AppData | ((d: AppData) => AppData)) => void;
   zuruecksetzen: () => void;
@@ -559,6 +562,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     bereich: 'planlauf',
     daten: data,
     aktiv: ladeZustand === 'ok' && speicherZustand !== 'ueberholt',
+    speicherVoll: speicherZustand === 'voll',
     sicht: sichtFuerRegister,
     anwenden: (plan) => {
       const archiviert = archivierteIds(registerLesen(), 'planlauf');
@@ -614,10 +618,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       ...storeAktionen(data, mutate),
       inEinerAenderung: (tun) => gesammeltAusfuehren(data, mutate, tun),
-      ersetzeDaten: (d) => {
+      ersetzeDaten: (d, archiviert) => {
         // Ein Stand aus einer neueren Fassung oder aus einem anderen Fenster darf nicht überschrieben werden
         if (ladeZustand === 'neuere_fassung' || speicherZustand === 'ueberholt') return;
-        ersetzt();
+        ersetzt({ archiviert });
         mutate(() => d, { protokoll: false });
         setLadeZustand('ok');
       },
