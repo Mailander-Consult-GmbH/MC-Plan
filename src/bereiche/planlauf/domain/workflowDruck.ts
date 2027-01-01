@@ -210,6 +210,7 @@ export const SCHRITT_TABELLE_STIL = `
   .wf-tab td.nr { white-space: nowrap; color: #6e6e73; }
   .wf-tab .klein { color: #6e6e73; font-size: 8pt; margin-top: 0.6mm; }
   .wf-tab .regel + .regel { margin-top: 0.8mm; }
+  .wf-tab tr.gruppe { break-after: avoid; break-inside: avoid; }
   .wf-tab tr.gruppe td { background: #f2f2f4; font-weight: 600; }
   .wf-tab tr.summe td { font-weight: 600; border-top: 1px solid #c7c7cc; }
   .wf-tab .hinweis { max-width: 90mm; }

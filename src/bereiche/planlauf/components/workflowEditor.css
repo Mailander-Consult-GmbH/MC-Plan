@@ -119,7 +119,9 @@
   position: relative;
   overflow: auto;
   min-height: 0;
-  padding: 22px 26px 40px;
+  /* Auch der Platz über der stehen bleibenden Kopfzeile der Tabelle (.wf-tabelle th) */
+  --wf-rand-oben: 22px;
+  padding: var(--wf-rand-oben) 26px 40px;
   background-color: var(--bg);
   background-image: radial-gradient(var(--separator-strong) 1px, transparent 1.2px);
   background-size: 20px 20px;
@@ -579,6 +581,8 @@
 
 /* Tabelle „Schritte und Fristen“ (SchrittTabelle) ---------------------- */
 .wf-tabelle-karte { max-width: 1100px; }
+/* Beim Rollen steht die Kopfzeile am Rand der Fläche, nicht unter deren Innenabstand – im Spalt liefen Zeilen durch */
+.wf-tabelle th { top: calc(-1 * var(--wf-rand-oben)); }
 .wf-tabelle td { padding-top: 8px; padding-bottom: 8px; vertical-align: top; }
 /* Die Bezeichnung bekommt den meisten Platz; Frist und Nachweis so breit wie nötig */
 .wf-tabelle td:nth-child(2) { width: 46%; min-width: 220px; }
@@ -804,7 +808,7 @@ button.wf-parallel-kopf:hover .wf-parallel-titel { text-decoration: underline; t
   .wf-werkzeuge { flex: 1; justify-content: flex-start; }
   .wf-zu { position: absolute; top: 8px; right: 8px; }
   .wf-dialog { position: relative; }
-  .wf-flaeche { padding: 16px 14px 32px; }
+  .wf-flaeche { --wf-rand-oben: 16px; padding: var(--wf-rand-oben) 14px 32px; }
 
   .wf-blatt-schatten { position: fixed; inset: 0; z-index: 3; background: var(--schleier); }
   .wf-panel.blatt {
