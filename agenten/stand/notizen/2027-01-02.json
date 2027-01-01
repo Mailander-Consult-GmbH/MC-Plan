@@ -19,7 +19,8 @@
     "F-0141: erstes Gutachten 3,0 – ein unmögliches Datum (31.11.) wurde still durch das gemeinsame ersetzt. Nachbesserung ab 12:05 UTC, mit einfacherer Regel des Chefs: leer = fehlt, erst beim Verlassen unterscheiden.",
     "Runde 11: alle 24 Befunde bestätigt (Prüfer A, B, N). Entschieden für Runde 11: F-0141, F-0142, F-0143+F-0144+F-0145, F-0160, F-0148. Runde 12: F-0154+F-0155+F-0157; F-0156+F-0158+F-0159; F-0146+F-0147; F-0149 bis F-0153; F-0164; F-0161; F-0162; F-0165; F-0163. Neue Fragen E-026 (Verzug des Vorgängers), E-027 (Trennzeichen).",
     "F-0141 übernommen 01.01. ca. 12:52 UTC, Note 3,0 → 1,7. Nach ganzem Löschen eines Datums füllt der erste Klick das Feld, der zweite speichert.",
-    "F-0142 übernommen 01.01. ca. 13:55 UTC, Note 1,8. Gutachter: 516.071 Verteilungen und 1.560 Läufe ohne Abweichung; gespeicherte Zuordnungen behalten ihre Summen. Bleibt: wächst der Verzug nach dem Umlegen weiter, Zuordnung noch einmal durchsehen (N-260)."
+    "F-0142 übernommen 01.01. ca. 13:35 UTC, Note 1,8. Gutachter: 516.071 Verteilungen und 1.560 Läufe ohne Abweichung; gespeicherte Zuordnungen behalten ihre Summen. Bleibt: wächst der Verzug nach dem Umlegen weiter, Zuordnung noch einmal durchsehen (N-260).",
+    "F-0143 mit F-0144 und F-0145 übernommen 01.01. ca. 14:30 UTC, Note 2,9 → 1,7 nach einer Nachbesserung (abgeschlossener Vorgänger, angeklicktes „Nein“, Klick im Dialog, falscher Vorgänger). Der Verzug des Vorgängers fehlt noch bewusst (E-026). Zahlen an 5.000 Läufen unverändert, nur aus dem PDF nachgezählt: 0 Fehler. Einzelne PDFs haben eine Seite mehr."
   ],
   "kurzfassung": "",
   "ausblick": "",

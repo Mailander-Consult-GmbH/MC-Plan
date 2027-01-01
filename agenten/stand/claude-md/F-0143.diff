@@ -1,0 +1,31 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -736,7 +736,18 @@
+     nach der Vorgabe oder einen Grund haben, die übrigen nur, wenn die Rechnung sonst etwas anderes
+     ergäbe als gezeigt (sie zieht die Zuordnung vom letzten Posten her ab); gleich der Vorgabe heißt
+     keine Zuordnung. An künftigen Ausführungen (`prognose`) fehlt der Knopf – dort liest der Nachweis
+-    keine Zuordnung.
++    keine Zuordnung. `NachweisAusfuehrung.antwort` ist an offenen Ausführungen der Weg, den die Prognose
++    annimmt, auch ein gewähltes, noch nicht erledigtes „Nein“: PDF und Excel zeigen sie nur über
++    `antwortSpalte` und `mitUrsache` (Ursache der Nacharbeit) – beide nur, was erledigt bzw. übersprungen
++    ist –, Posten und „ausgelöst durch“ als „(voraussichtlich „Nein“)“ (`angenommen` in `nachweis.ts`). Welche
++    freien Tage man beim Nachzählen auslässt, sagt allein `freieTageText` – die zwischen dem ersten und dem
++    letzten Datum, das der Nachweis nennt (nicht ab `run.start`, der lange vor dem Eingang Soll liegen
++    kann); zeigt der Nachweis ein weiteres Datum, aus dem jemand Arbeitstage zählt, gehört es dort hinein.
++    Den Lauf davor nennt der Kopf von PDF und Excel über `vorgaengerText` (geplantes Ende, Tag des
++    Abschlusses aus `letztesIst` der Indexstände, abgelöst bzw. abgebrochen am; ohne Verzug); welcher das
++    ist, sagt allein `vorgaengerLauf` (`engine.ts`: der Lauf desselben Eintrags davor, überführte –
++    `laufUeberfuehrt` – nicht; auch für „Nur berichtigen“). Nennt er einen anderen Nachfolger
++    (`neuerIndexVon`), entfällt die Zeile. Negative Zahlen schreiben Karte und PDF mit `zahlText`.
+     Der Nachweis eines Laufs ist je Lauf zwischengespeichert (`terminnachweisGemerkt`;
+     gilt, solange der Lauf dasselbe Objekt ist und sich nichts geändert hat, was der Nachweis liest:
+     freie Tage des Projekts, Eingang Soll und Gewerk des Eintrags, der Tag – `Eingaben`
+@@ -1376,7 +1387,7 @@
+     auch für Chronik und Terminmatrix; Kurzfassung und Matrix haben keine Zwischenzeilen, die Zahlen
+     stehen in A2 (`blattZahlen`), Abgeschlossenes und Abgebrochenes erkennt man an der Farbe. „Seite 2
+     von 11“ im PDF hängt der Dialog als `SEITENZAHL_IM_RAND` (`src/shared/print.ts`) an – nicht über
+-    `EXPORT_STIL`, auf dem auch der Terminnachweis als PDF aufbaut. Eine Spalte „Bemerkung“ führt die Langfassung auf
++    `EXPORT_STIL`, auf dem auch der Terminnachweis als PDF aufbaut (er hängt sie selbst an). Eine Spalte „Bemerkung“ führt die Langfassung auf
+     Wunsch nicht – ihren Platz hat „Nachweis“ (Freigabe-Nr. mit Datum; im PDF `nurAnLeerzeichen`,
+     `table.lang`); die Antwort einer Entscheidung steht im Status (`mitAntwort`), der Abbruchgrund
+     in der Zeile „Planlauf abgebrochen“ – nicht wieder einführen, ohne dass es verlangt wird. Endet

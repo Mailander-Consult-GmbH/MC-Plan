@@ -10134,7 +10134,7 @@
       "iteration": 11,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T11:43:37.779Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Terminnachweis als PDF und Excel schreibt an offenen Entscheidungen „Ja“ – auch an der überfälligen BVB-Freigabe, die niemand erteilt hat",
       "ansicht": "Planlauf · „Nachweis als PDF“ / „Nachweis als Excel“, Tabelle „Ausführungen“, Spalte „Antwort“",
       "art": "fehler",
@@ -10175,19 +10175,86 @@
         "zweig": "arbeit/F-0143",
         "iteration": 11,
         "begonnenAm": "2027-01-01T13:35:24.571Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0144",
           "F-0145"
-        ]
-      }
+        ],
+        "zusammenfassung": "Im Terminnachweis als PDF und Excel steht nur noch als Antwort und als Ursache der Nacharbeit, was jemand wirklich geantwortet hat; ein nur angeklicktes „Nein“ ist als „(voraussichtlich „Nein“)“ gekennzeichnet. Die Dateien tragen Index bzw. Ausgabe im Namen, und der Kopf nennt den Vorgänger, bei einem fertigen auch den Tag des Abschlusses („geplantes Ende 12.10.2026, abgeschlossen am 06.10.2026, abgelöst am 11.01.2027“). Unter dem Basisplan stehen die freien Tage, die man beim Nachzählen auslassen muss. In „Verzug zuordnen“ bleibt die Zahl ab dem ersten Klick markiert, das PDF hat Seitenzahlen, und seine Schlusszeile steht nicht mehr allein auf einer Seite. An der Rechnung ändert sich nichts.",
+        "commits": [
+          "240aaf9",
+          "72f0dcd",
+          "ceedd91",
+          "aa16ff2"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/components/IndexStaende.tsx (letztesIst exportiert)",
+          "src/bereiche/planlauf/domain/nachweis.ts (nur Texte: angenommen, nachKlammer, ausgang)",
+          "src/bereiche/planlauf/domain/engine.ts (neu: vorgaengerLauf)",
+          "src/bereiche/planlauf/store/store.tsx (eintragBerichtigen nutzt vorgaengerLauf, gleiches Ergebnis)"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "RUNDE 2, nach dem Gutachten: (1) Abgeschlossener Vorgänger mit „abgeschlossen am …“ aus `letztesIst` (IndexStaende.tsx, exportiert). (2) Excel-Spalte „Ursache der Nacharbeit“ nur bei erledigten und übersprungenen Ausführungen (`mitUrsache`, dieselbe Regel für Karte und PDF); in Posten und „ausgelöst durch“ steht die Antwort einer offenen Entscheidung als „(voraussichtlich „Nein“)“. Die Posten-Texte wertet nichts aus: Sie werden nur angezeigt, Zuordnungen laufen über den Schlüssel, Export und Zwischenspeicher nehmen nur Freigabe, Ende und Verzug, die Chronik liest den Nachweis nicht. (3) N-258: Nicht `onMouseUp` wie vorgeschlagen, sondern die Markierung schon beim Drücken wegnehmen und nach einem Klick ohne Ziehen alles markieren – mit `onMouseUp` lässt sich durch Ziehen kein Teil der Zahl mehr markieren, es bleibt immer alles markiert (17-mouseup.mjs, am einfachen Feld nachgestellt). (4) Zeile entfällt, wenn `neuerIndexVon(vor)` einen anderen Index nennt; nach „Nur berichtigen“ bleibt sie. (5) Schlusszeile über `break-before: avoid` in NACHWEIS_STIL: Die letzte Zeile der Tabelle geht mit auf die Seite; sind es danach nur eine Zeile und die Schlusszeile, bleibt die Seite trotzdem fast leer. ENTSCHEIDUNGEN AUS RUNDE 1: „Workflow ändern …“, Aufteilen und Bündeln ergeben keinen Vorgänger; ersatzlos abgebrochen heißt „abgebrochen am …“; die Zeile steht nur im Kopf von PDF und Excel, ohne Verzug (E-026 käme in die Liste `angaben`); freie Tage vom ersten bis zum letzten genannten Datum, im PDF Teil des Kapitels „Basisplan“. PRÜFUNG (Skripte unter agenten/.arbeit/011/prog-F-0143/): 01-vergleich.ts, 3.000 Zufallsläufe gegen den Stand vor F-0143, 767 davon mit angeklicktem, nicht erledigtem „Nein“: alle Zahlen und Schlüssel gleich, Texte nur wie gewollt verschieden; 5.664 „ausgelöst durch“ und 4.946 Posten an offenen Entscheidungen gekennzeichnet, 1.988 bzw. 1.671 gegebene unverändert, 968 Ursachen in Excel geleert; nachgezählt 2.519 Gesamtverzüge, 41.340 Dauern, 43.943 Abweichungen, 0 Fehler. 09-feld.mjs, im Dialog selbst mit echter Maus: 50 Prüfungen (erster Klick nach dem Öffnen an sechs Stellen und „6“ getippt ergibt „6“, weitere Klicks, Doppel- und Dreifachklick, Ziehen in drei Richtungen, Pfeile, Entf, Rechtsklick), 10-finger.mjs mit Tippen. 03-vorgaenger.mjs an den Beständen des Gutachters (25 Läufe, GU-101, GU-171 und GU-109 wie verlangt), Demodaten NK-KIB-PLV-001 mit „Nein“: Karte, PDF, Excel. 11-seiten.mjs: 45 Nachweise gedruckt, Zahl der Seiten wie vorher, keine Seite mehr nur mit Schlusszeile (vorher 3); NK-LST-SP-102 mit dem HTML des Gutachters nachgestellt. 16-schmal.mjs: hell, dunkel, 400 px hell und dunkel, eingeklappt, kein Querrollen. typecheck und build bestehen, keine Fehler in der Konsole. HINWEIS: „abgeschlossen am“ und das „Ende“ im Nachweis des Vorgängers weichen ab, wenn dort ein Ist vor seinem Eingang eingetragen ist (41 von 583 abgeschlossenen Zufallsläufen) – `letztesIst` nimmt das späteste Ist, der Nachweis das des letzten Schritts; die Karte „Indexstände“ hatte diesen Unterschied schon. NICHT GEPRÜFT: Firefox, Safari, Edge; die Excel-Datei wurde ausgelesen, nicht in Excel geöffnet.",
+        "geliefertAm": "2027-01-01T14:15:44.414Z",
+        "zusammengefuehrt": "ae394ba",
+        "claudeMd": "agenten/stand/claude-md/F-0143.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.9,
+          "urteil": "nachbessern",
+          "begruendung": "Der Ansatz ist richtig: Die Tabelle „Ausführungen“ zeigt kein erfundenes „Ja“ mehr, zwei Nachweise desselben Plans überschreiben sich nicht, und mit den genannten freien Tagen lässt sich jede Zahl am Kalender nachzählen. An 5.000 zufälligen Planläufen und 32 gedruckten Nachweisen hat sich keine Zahl verändert, und beim Nachzählen ging jeder Gesamtverzug auf. Übernehmen kann ich es trotzdem noch nicht, weil der neue Satz zum Vorgänger im häufigsten Fall in die Irre führt: War Index A schon freigegeben (geplant 12.10.2026, fertig am 06.10.2026, also vier Tage früher), steht im Nachweis zu Index B „Vorgänger Index A: geplantes Ende 12.10.2026, abgelöst am 11.01.2027“. Der Auftraggeber liest daraus drei Monate Verzug, den es nicht gab. Außerdem nennt der Nachweis an anderer Stelle weiter eine nur angeklickte, nicht gegebene Antwort „Nein“, und das Markieren der Zahl in „Verzug zuordnen“ klappt beim ersten Klick noch nicht.",
+          "kriterien": {
+            "nutzen": 2,
+            "umsetzung": 3,
+            "bedienung": 2.5,
+            "regeltreue": 2.5
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "PFLICHT (1) Abgeschlossener Vorgänger: `vorgaengerText` (components/Terminnachweis.tsx) nennt bei einem abgeschlossenen, durch einen neuen Index ersetzten Lauf (`vor.status === 'abgeschlossen'`) nur „geplantes Ende …, abgelöst am …“. Nachgestellt mit GU-101: Index A geplant 12.10.2026, abgeschlossen 06.10.2026 (sein eigener Nachweis: −4 AT), Index B am 11.01.2027 → „Vorgänger Index A: geplantes Ende 12.10.2026, abgelöst am 11.01.2027“ (bilder/F-0143-gutachter-1.jpg). Das liest sich wie drei Monate Verzug. Dort muss der Tag des Abschlusses stehen: „geplantes Ende 12.10.2026, abgeschlossen am 06.10.2026, abgelöst am 11.01.2027“. Das Ende sagt schon `letztesIst` in components/IndexStaende.tsx, die Karte „Indexstände“ schreibt ebenfalls „abgeschlossen am … · ersetzt durch …“ – dieselbe Funktion nehmen, nicht nachbauen. README, INVENTAR und der Vorschlag zu CLAUDE.md nennen den Fall mit. PFLICHT (2) Nicht gegebene Antwort: Klickt man an einer offenen Entscheidung „Nein“ an, ohne zu erledigen (Demodaten, NK-KIB-PLV-001, „Fachprüfung“), bleibt die Spalte „Antwort“ jetzt leer, daneben nennt Excel aber „Ursache der Nacharbeit: Planer“, und die Posten schreiben siebenmal „Nacharbeit nach „Fachprüfung“ (Nein)“ und „ausgelöst durch „Fachprüfung“ (Antwort „Nein“)“ (bilder/F-0143-gutachter-2.jpg, dort 41 AT beim Planer). (a) Excel-Spalte „Ursache der Nacharbeit“ nur bei erledigten und übersprungenen Ausführungen, wie `nacharbeitVon` es für Karte und PDF hält. (b) In den Posten- und „ausgelöst durch“-Texten die Antwort einer noch offenen Entscheidung als Annahme kennzeichnen, etwa „(voraussichtlich „Nein“)“; Stellen: `nachKlammer` und `ausgang` in domain/nachweis.ts, neben der vorhandenen Sonderregel für Übersprungenes. Ganz weglassen geht nicht, sonst ist die gezählte Nacharbeit unerklärt. An der Rechnung ändert sich nichts. PFLICHT (3) N-258 ist nicht behoben: Der Dialog öffnet mit markiertem Feld „Planer“ (27). Ein Mausklick hinein hebt die Markierung auf, „6“ getippt ergibt „267“. `onClick={select}` wirkt nur bei jedem zweiten Klick, weil Chromium die Markierung erst nach dem Klick-Ereignis aufhebt; das Prüfskript des Programmierers klickte nur in ein vorher unmarkiertes Feld. Zusätzlich `onMouseUp={(e) => e.preventDefault()}` am Feld – in Chromium an einem einfachen Eingabefeld erprobt, dort bleibt es bei jedem Klick markiert (gutachter-F-0143/11-variante.mjs); im Dialog selbst noch zu prüfen, mit dem ersten Klick nach dem Öffnen. Bis dahin stimmt der Satz im INVENTAR „beim Fokus und bei jedem Klick markiert“ nicht, deshalb ist die Prüfung „doku“ nicht bestanden. KLEIN, bitte mitnehmen (4) Falscher direkter Vorgänger: Hatte ein Plan Index A und B mit eigenem Planlauf, wurde B gebündelt, bekam er mit einer neuen Ausgabe Index C und wird dann herausgelöst, nennt der Nachweis zu C „Vorgänger Index A … abgelöst am 20.10.2026“ – abgelöst hat ihn B. In `vorgaengerText` die Zeile weglassen, wenn `neuerIndexVon(vor)` einen anderen Index nennt als den des Laufs (ohne Angabe wie bisher zeigen). Nach „Workflow ändern …“ und „Nur berichtigen“ passt der Vergleich, `eintragBerichtigen` prüft ebenso.",
+          "am": "2027-01-01T14:04:08.723Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.7,
+        "urteil": "uebernehmen",
+        "begruendung": "Der Terminnachweis nennt in PDF und Excel jetzt nur noch Antworten, die jemand gegeben hat. Er trägt den Index im Dateinamen, führt den Vorgänger auf und nennt die freien Tage, mit denen sich der Verzug am Kalender nachzählen lässt. Alle Punkte aus dem ersten Gutachten sind behoben: Bei einem früher freigegebenen Index steht der Tag des Abschlusses dabei („geplantes Ende 12.10.2026, abgeschlossen am 06.10.2026, abgelöst am 11.01.2027“), ein nur angeklicktes „Nein“ heißt überall „voraussichtlich“, und in „Verzug zuordnen“ ersetzt die erste getippte Ziffer die Zahl. Geprüft habe ich an weiteren 4.500 zufälligen Planläufen und 32 gedruckten Nachweisen: Keine Zahl hat sich verändert, und keine Schlusszeile steht mehr allein auf einer Seite. Klein bleibt: Ist bei einem Vorgänger ein Datum vor dem Eingang eingetragen – KaPlan warnt davor –, kann der Tag des Abschlusses um einige Tage von dessen eigenem Nachweis abweichen.",
+        "kriterien": {
+          "nutzen": 1.7,
+          "umsetzung": 1.7,
+          "bedienung": 1.5,
+          "regeltreue": 1.7
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T14:26:19.466Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0143-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0143-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T14:26:45.114Z"
     },
     {
       "id": "F-0144",
       "iteration": 11,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T11:43:37.779Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Nach einem neuen Index beginnt der Nachweis bei null: „Gesamtverzug 3 AT“, kein Wort vom Vorgänger – und beide Dateien heißen gleich",
       "ansicht": "Planlauf · Terminnachweis, „Nachweis als PDF“ / „Nachweis als Excel“ eines Laufs mit neuem Index",
       "art": "verstaendlichkeit",
@@ -10225,14 +10292,15 @@
         "grund": "Zwei Nachweise desselben Plans dürfen sich nicht überschreiben, und der Leser muss sehen, dass es einen Vorgänger gibt. Dessen Verzug nennt der Nachweis erst nach Ihrer Antwort.",
         "am": "2027-01-01T12:12:32.640Z"
       },
-      "mitPaket": "F-0143"
+      "mitPaket": "F-0143",
+      "abgeschlossenAm": "2027-01-01T14:26:45.114Z"
     },
     {
       "id": "F-0145",
       "iteration": 11,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T11:43:37.779Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Terminnachweis nennt die freien Tage nicht – ein Dritter zählt 21 Arbeitstage, wo 10 stehen",
       "ansicht": "Planlauf · „Nachweis als PDF“ / „Nachweis als Excel“",
       "art": "verstaendlichkeit",
@@ -10269,7 +10337,8 @@
         "grund": "Nur mit den freien Tagen lässt sich der Nachweis nachrechnen.",
         "am": "2027-01-01T12:12:32.681Z"
       },
-      "mitPaket": "F-0143"
+      "mitPaket": "F-0143",
+      "abgeschlossenAm": "2027-01-01T14:26:45.114Z"
     },
     {
       "id": "F-0146",
@@ -10875,7 +10944,7 @@
       "iteration": 11,
       "tester": "team",
       "gemeldetAm": "2027-01-01T11:46:30.287Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Planliste erneut einlesen: Bekommt ein noch nicht eingegangener Plan seinen ersten Index, bricht KaPlan den laufenden Planlauf ab – Eingang Soll und Verzug sind weg",
       "ansicht": "Planliste · „Excel-Import …“",
       "art": "fehler",
@@ -10913,6 +10982,14 @@
         "was": "umsetzen",
         "grund": "Trägt das Büro einem noch nicht eingegangenen Plan den ersten Index nach, darf das keinen laufenden Planlauf abbrechen und kein Eingang Soll löschen. Eine Regel für Import und Eintragsdialog.",
         "am": "2027-01-01T11:57:40.295Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0160",
+        "iteration": 11,
+        "begonnenAm": "2027-01-01T14:27:11.803Z",
+        "nachbesserungen": 0,
+        "zusammen": []
       }
     },
     {
