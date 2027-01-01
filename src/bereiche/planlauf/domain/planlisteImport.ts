@@ -18,8 +18,8 @@
  *   geschriebener Index („1“ statt „01“, „Index a“ statt „a“) ist kein neuer
  *   (`gleicherIndexStand`): Der Planlauf läuft weiter, und es bleibt bei der
  *   Schreibweise in KaPlan (`schreibweise`). „-“ oder „ohne“ zählt wie eine
- *   leere Zelle; „entfällt“ ist kein Index (`entfaellt`, gelesen in
- *   PlaeneImport.tsx).
+ *   leere Zelle; „entfällt“ ist weder ein Index noch ein Datum (`entfaellt`,
+ *   gelesen in PlaeneImport.tsx aus „Index“ und „Eingang Soll“).
  * - `aendern` – Titel, Gewerk, Planungsphase, Eingang Soll oder Datum der
  *   Ausgabe weichen ab (eine leere Zelle ändert nichts; das Gewerk zählt ohne
  *   Groß-/Kleinschreibung), ohne eigenen Lauf auch der Index; oder ein Eintrag
@@ -31,7 +31,14 @@
  *
  * Nennt die Datei eine Codierung mehrfach, gilt die Zeile mit dem höchsten
  * Index (`hoechsterIndex`); lassen sich die Indizes nicht vergleichen, die
- * erste.
+ * erste. Eine Zeile mit „entfällt“ gilt nur, wenn es keine andere gibt
+ * (`geltendeZeile`).
+ *
+ * Was die Datei **nicht** nennt: `nichtInDerDatei` findet die laufenden
+ * Einträge, die in der Liste eines Büros fehlen. KaPlan nennt sie nur –
+ * abgebrochen, gelöscht oder vorgewählt wird nichts. Nennt die Datei kein
+ * Gewerk, kann sie es trotzdem verraten: `gewerkDerDatei` ist das gemeinsame
+ * Gewerk der Einträge, die sie schon in KaPlan trifft.
  *
  * Zwischenüberschriften, Summen- und Fußzeilen einer Planerliste erkennt
  * `auffaelligWenigAngaben` an der Zahl ihrer gefüllten Zellen – in zwei
@@ -47,6 +54,7 @@ import {
   istAktuellerLauf,
   type Contact,
   type DocumentKind,
+  type ID,
   type PlanDocument,
   type PlanRun,
   type Role,
@@ -80,15 +88,20 @@ const OHNE_INDEX = /^(?:[-–—/.]+|(?:ohne|keine?)(?: (?:index|ausgabe))?|k\. 
 /**
  * Was ein Index bzw. eine Ausgabe meint, ohne Zutaten der Schreibweise – nur zum Vergleichen, angezeigt und
  * gespeichert wird der Index, wie er geschrieben ist: ohne das Wort davor („Rev. a“ wie „a“; bleibt nichts
- * übrig, gilt das Wort), ohne Klammer („a)“), ohne führende Nullen („01“ wie „1“, „P02“ wie „P2“; nicht hinter
- * Punkt oder Komma: „1.05“ bleibt), mit Punkt statt Komma und ohne „.0“ („1,0“ aus einer CSV-Datei wie die
- * Zahl 1 derselben Excel-Liste). „-“, „ohne“ und „k. A.“ sind leer.
+ * übrig, gilt das Wort; ebenso „1. Ausgabe“ wie „1“), ohne Klammer („a)“, „[a]“) und Punkt am Ende („1.“), ohne
+ * führende Nullen („01“ wie „1“, „P02“ wie „P2“; nicht hinter Punkt oder Komma: „1.05“ bleibt), ohne Leerzeichen
+ * zwischen Zahl und Buchstabe („P 2“, „1 a“ – nur vor einem einzelnen Buchstaben am Ende, „2 neu“ bleibt), mit
+ * Punkt statt Komma und ohne „.0“ („1,0“ aus einer CSV-Datei wie die Zahl 1 derselben Excel-Liste). „-“, „ohne“
+ * und „k. A.“ sind leer.
  */
 export function indexKern(wert: string): string {
   const text = wert.replace(/\s+/g, ' ').trim();
   const kern = (text.replace(INDEX_WORT, '') || text)
-    .replace(/^\(?([^()]+?) ?\)$/, '$1')
+    .replace(/^(\d+)\. ?(?:index|ausgabe|revision)$/i, '$1')
+    .replace(/^[([]?([^()[\]]+?) ?[)\]]$/, '$1')
+    .replace(/([a-z\d])\.$/i, '$1')
     .replace(/([a-z]) (?=\d)/gi, '$1')
+    .replace(/(\d) (?=[a-z]$)/i, '$1')
     .replace(/(^|[^\d.,])0+(?=\d)/g, '$1')
     .replace(/(\d),(?=\d)/g, '$1.')
     .replace(/^(\d+)\.0+$/, '$1');
@@ -110,7 +123,10 @@ export function gleicherIndexStand(a: string, b: string): 'sicher' | 'vermutlich
   return fraglich ? 'vermutlich' : null;
 }
 
-/** Steht in der Spalte „Index“ statt eines Index, dass der Plan entfällt? */
+/**
+ * Steht in der Spalte „Index“ oder „Eingang Soll“ statt eines Index bzw. Datums, dass der Plan entfällt? Nur die
+ * ganze Zelle zählt – was in Bemerkung und Titel steht („Maßstab entfällt“), wertet KaPlan nicht aus.
+ */
 export function entfaellt(wert: string): boolean {
   return /^(?:entfällt|entfaellt|entfallen|gestrichen|storniert)\.?$/i.test(wert.trim());
 }
@@ -144,6 +160,25 @@ export function hoechsterIndex(indizes: readonly string[]): number | null {
     if ((indexVergleich(indizes[i], indizes[hoechster]) ?? 0) > 0) hoechster = i;
   }
   return hoechster;
+}
+
+/**
+ * Die geltende von mehreren Zeilen der Datei mit derselben Codierung: die mit dem höchsten Index, lassen sich die
+ * Indizes nicht vergleichen, die erste (`nachIndex` falsch).
+ *
+ * Eine Zeile, die den Plan entfallen nennt, tritt hinter jede andere zurück: „entfallen“ ist kein Index, der
+ * höher oder niedriger sein könnte, und in ihr steht nichts, was zu übernehmen wäre. Meist ist sie der abgelöste
+ * Stand („a entfallen“, darunter „b“). Ist doch der Plan gemeint, sagt es der Hinweis an beiden Zeilen – ein
+ * übergangener neuer Index wöge schwerer als ein Planlauf, den man noch abbrechen kann.
+ */
+export function geltendeZeile(
+  zeilen: readonly { index: string; entfaellt: boolean }[],
+): { stelle: number; nachIndex: boolean } {
+  const alle = zeilen.map((z, stelle) => ({ ...z, stelle }));
+  const ohneEntfallene = alle.filter((z) => !z.entfaellt);
+  const inFrage = ohneEntfallene.length > 0 ? ohneEntfallene : alle;
+  const hoechster = hoechsterIndex(inFrage.map((z) => z.index));
+  return { stelle: inFrage[hoechster ?? 0].stelle, nachIndex: hoechster !== null };
 }
 
 /** Was die Erkennung auffällig leerer Zeilen von einer Zeile der Datei braucht. */
@@ -374,6 +409,64 @@ export function zeileAbgleichen(
 
   const stand: ImportStand = indexLauf ? 'index' : aenderungen.length > 0 || laufStarten ? 'aendern' : 'gleich';
   return { stand, vorhanden: doc, aenderungen, indexLauf, laufStarten, aelterStand, schreibweise, abgebrochenerLauf, hinweise };
+}
+
+/** Die Reihe, zu der eine Codierung gehört – ihr Anfang bis vor die letzte Zahl: „S-1004“ → „s-“, „NK-KIB-BW12-003-GR“ → „nk-kib-bw12-“. */
+export function codierungsReihe(nummer: string): string {
+  return codierungSchluessel(nummer).replace(/\d+\D*$/, '');
+}
+
+/**
+ * Laufende Einträge des Projekts, die in der Datei fehlen, obwohl sie zu ihr gehören – in der Reihenfolge der
+ * Planliste. Gezählt werden Pläne und Planverzeichnisse mit Codierung, je Reihe (`codierungsReihe`) und Gewerk:
+ * Genannt werden die fehlenden nur, wenn die Datei von derselben Reihe **mindestens doppelt so viele Einträge
+ * nennt, wie fehlen**. Meist ist eine Datei die Liste eines Büros oder nur eines Bauwerks; „alle Pläne des
+ * Projekts“ oder „dasselbe Gewerk“ nennten dann Hunderte zu Unrecht (an fünfzehn gebauten Listen gemessen – die
+ * Grenze nicht ohne Messung ändern). Als fehlend zählt nur ein Eintrag mit eigenem, aktuellem, laufendem Planlauf
+ * (`aktuellerEigenerLauf`): Abgeschlossenes lassen Büros regelmäßig weg, ein mitlaufender Plan steht mit seinem
+ * Verzeichnis da.
+ *
+ * `genannt`: Kennungen der Einträge, die irgendeine Zeile der Datei meint – auch eine abgewählte oder doppelte.
+ * Tragen mehrere Einträge dieselbe Codierung, sind mit einem alle genannt.
+ */
+export function nichtInDerDatei(
+  genannt: ReadonlySet<ID>,
+  eintraege: readonly PlanDocument[],
+  runs: readonly PlanRun[],
+): PlanDocument[] {
+  const mitCodierung = eintraege.filter((d) => codierungGeprueft(d.kind) && codierungSchluessel(d.nummer));
+  const codierungen = new Set(mitCodierung.filter((d) => genannt.has(d.id)).map((d) => codierungSchluessel(d.nummer)));
+  const reihen = new Map<string, { da: number; fehlt: PlanDocument[] }>();
+  for (const d of mitCodierung) {
+    const schluessel = `${codierungsReihe(d.nummer)}\u0000${d.gewerk.trim().toLowerCase()}`;
+    const reihe = reihen.get(schluessel) ?? { da: 0, fehlt: [] };
+    if (codierungen.has(codierungSchluessel(d.nummer))) reihe.da += 1;
+    else reihe.fehlt.push(d);
+    reihen.set(schluessel, reihe);
+  }
+  const fehlend = new Set<PlanDocument>();
+  for (const { da, fehlt } of reihen.values()) {
+    if (da === 0) continue;
+    const laufend = fehlt.filter((d) => aktuellerEigenerLauf(d, eintraege, runs)?.status === 'laufend');
+    if (da >= 2 * laufend.length) laufend.forEach((d) => fehlend.add(d));
+  }
+  return mitCodierung.filter((d) => fehlend.has(d));
+}
+
+/**
+ * Das Gewerk einer Datei, die keines nennt: das gemeinsame Gewerk der Pläne und Planverzeichnisse, die sie schon
+ * in KaPlan trifft (die Folgeliste eines Büros) – leer, wenn sie nichts trifft, wenn einer von ihnen keines oder
+ * ein anderes hat oder wenn eine neue Zeile ein anderes nennt. Geraten wird nicht, weder aus Dateiname und
+ * Codierung noch aus der Besetzung.
+ */
+export function gewerkDerDatei(zeilen: readonly { eintrag: ZeilenEintrag; abgleich: ZeilenAbgleich }[]): string {
+  const betrachtet = zeilen.filter((z) => (z.abgleich.vorhanden ?? z.eintrag).kind !== 'paket');
+  const treffer = betrachtet.filter((z) => z.abgleich.vorhanden);
+  const gewerkVon = (z: (typeof zeilen)[number]) => z.eintrag.gewerk.trim() || (z.abgleich.vorhanden?.gewerk ?? '').trim();
+  const gewerk = treffer.length > 0 ? gewerkVon(treffer[0]) : '';
+  const passt = (z: (typeof zeilen)[number]) =>
+    gleichesGewerk(gewerkVon(z), gewerk) || (!z.abgleich.vorhanden && !gewerkVon(z));
+  return gewerk && betrachtet.every(passt) ? gewerk : '';
 }
 
 /** Die Änderungen als Teil eines Eintrags (für updateDocument bzw. `eintrag` von neuerIndexStarten). */
