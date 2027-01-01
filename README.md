@@ -2684,10 +2684,12 @@ Planläufe). Vier Umfänge (Segmente *Kurzfassung*,
 * **Langfassung** – in Excel wie die Kurzfassung mit Projektnummer und Namen in A1; je Planlauf
   zusätzlich alle bereits durchlaufenen und alle ausstehenden Schritte mit Verantwortlichen, Durchlauf, Eingang, Soll, Ist, Verzug, Seite
   und *Nachweis* (etwa „Freigabe-Nr. … vom …“); frühere
-  Durchläufe stehen als eigene graue Zeilen, voraussichtliche Termine kursiv. Abgeschlossene
-  Rückläufe lesen sich der Reihe nach: Rückmeldung an den Planer und erneute Vorlage, die im
-  heutigen Verlauf nicht mehr vorkommen, stehen ohne *Nr.* hinter der formalen Prüfung, die sie
-  ausgelöst hat. Der erste Schritt hat bei einem Eintrag mit *Eingang Soll* keine Frist: Dort steht
+  Durchläufe stehen als eigene graue Zeilen, voraussichtliche Termine kursiv. Rückmeldung an den
+  Planer und erneute Vorlage, die im heutigen Verlauf nicht mehr vorkommen, stehen ohne *Nr.* hinter
+  der Entscheidung, die sie ausgelöst hat; Schritte im heutigen Verlauf zeigen weiter je Schritt
+  zuerst ihre früheren Durchläufe. So liest sich ein Rücklauf nach „Nein“ an der formalen Prüfung der
+  Reihe nach; nach „Nein“ an der BVB-Freigabe steht der erneute Durchlauf der formalen
+  Prüfung weiter oben, bei diesem Schritt. Der erste Schritt hat bei einem Eintrag mit *Eingang Soll* keine Frist: Dort steht
   „laut Eintrag“ und kein Eingang, wie im Terminnachweis. Eine Spalte
   *Bemerkung* gibt es nicht mehr – ihren Platz hat der *Nachweis* bekommen (in Excel die Breite
   beider Spalten; im PDF bricht er nur an Leerzeichen um, die Nummer bleibt beisammen). Die Antwort
