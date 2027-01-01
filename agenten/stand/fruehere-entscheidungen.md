@@ -63,7 +63,7 @@ unentschieden. „OPT“ = `docs/OPTIMIERUNG.md`.
 | Neuer Index nach ersatzlosem Abbruch, der abgebrochene bleibt | OP-15 · `07af284` |
 | Neuer Index ohne Personen von Hand; neue Ausgabe nimmt Pläne mit | R-33 · `7835236`; R-4 · `23db6b5` |
 | Import: Neustart, älterer Index, höchster Index gilt; Änderungen zuerst | R-15 bis R-17 · `3c0f35c`; OP-1 |
-| „Zurück“ führt zur Herkunft, Filter werden nicht wiederhergestellt | R-20 · `a354403` |
+| „Zurück“ führt zur Herkunft. Der Zusatz „Filter werden nicht wiederhergestellt“ beschrieb den damaligen Umfang und gilt seit F-0014 nicht mehr | R-20 · `a354403` |
 | Dialoge mit Eingaben schließen nicht durch Klick daneben | FE-7 · `8acd11e` |
 | Überall „Demnächst fällig“ | RB-3 · `8909e73` |
 | Excel-Kurzfassung nach Vorlage, Abschnitte am Ende | 20.10. · `49d0011` |

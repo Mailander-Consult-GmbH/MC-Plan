@@ -3522,7 +3522,7 @@
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Excel-Import wechselt die Zuständigen laufender Planläufe, ohne es zu sagen – von Hand fragt KaPlan an derselben Stelle nach",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "bedienung",
@@ -3559,9 +3559,9 @@
         "am": "2026-12-30T17:39:55.380Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Schwer – je Runde nur ein schweres Paket, und F-0044 geht vor. Baut auf dem Import-Paket dieser Runde auf und ist in der nächsten dran.",
-        "am": "2026-12-30T17:39:56.035Z"
+        "was": "umsetzen",
+        "grund": "Der Import der Funktionen wechselt Zuständige laufender Planläufe, ohne es zu sagen. Durch spätere Änderungen ist die Lösung einfacher geworden (jetzt mittel).",
+        "am": "2027-01-01T06:22:27.873Z"
       }
     },
     {
@@ -5479,7 +5479,7 @@
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "„Alles ersetzen“ stellt den Stand der Sicherung nicht her: Projektname, Kontaktdaten und Besetzung bleiben, wie sie waren",
       "ansicht": "Seitenleiste – „Einspielen“, Dialog „Sicherung einspielen“, Knopf „Alles ersetzen“",
       "art": "fehler",
@@ -5517,9 +5517,9 @@
         "am": "2026-12-31T00:15:18.382Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, schwer mit hohem Risiko (Projektregister) – nach F-0079, weil beide dieselben Dateien ändern.",
-        "am": "2026-12-31T00:15:42.453Z"
+        "was": "umsetzen",
+        "grund": "Wer nach einem Fehler die Sicherung einspielt, bekommt Projektname, Kontaktdaten und Besetzung nicht zurück und merkt es nicht. Für geteilte Projekte bleibt es beim heutigen Verhalten, bis E-015 beantwortet ist.",
+        "am": "2027-01-01T06:22:27.794Z"
       }
     },
     {
@@ -5709,7 +5709,7 @@
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Archivierte Projekte sind nach dem Einspielen wieder aktiv – die Sicherung enthält den Archivstand nicht",
       "ansicht": "Seitenleiste – „Sicherung“ und „Einspielen“; Übersicht, Seitenleiste und Fristenliste",
       "art": "fehler",
@@ -5751,9 +5751,9 @@
         "am": "2026-12-31T00:15:18.382Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Gemeinsames Paket mit F-0080.",
-        "am": "2026-12-31T00:15:42.485Z"
+        "was": "umsetzen",
+        "grund": "Gehört zu F-0080: Die Sicherung nimmt künftig den Archivstand der Projekte mit.",
+        "am": "2027-01-01T06:22:27.835Z"
       }
     },
     {
@@ -6239,7 +6239,7 @@
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Excel-Importe halten ein Deckblatt oder einen Kopfblock für die Überschriften und die laufende „Nummer“ für die Codierung (Rest von F-0063)",
       "ansicht": "Projekt · Import der Planliste und der Funktionen",
       "art": "fehler",
@@ -6275,9 +6275,9 @@
         "am": "2026-12-31T00:15:18.382Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, schwer, Nutzen 3 – nach den dringenderen Paketen.",
-        "am": "2026-12-31T00:15:42.623Z"
+        "was": "umsetzen",
+        "grund": "Nur die leichten Teile (Spalte „Nummer“, gemerkte Zuordnung, Schreibweisen im Import der Funktionen), zusammen mit F-0123. Deckblätter und Kopfblöcke bleiben zurückgestellt.",
+        "am": "2027-01-01T06:22:27.955Z"
       }
     },
     {
@@ -7354,7 +7354,7 @@
       "iteration": 7,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-31T14:14:31.766Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Fenster über Nacht offen: Übersicht, Zähler und To-Dos bleiben auf dem Stand des Vortags – auch nach der Rückkehr ins Fenster",
       "ansicht": "Planlaufmanagement · Übersicht, Zähler der Seitenleiste",
       "art": "fehler",
@@ -7402,8 +7402,57 @@
         "iteration": 10,
         "begonnenAm": "2027-01-01T05:58:20.061Z",
         "nachbesserungen": 0,
-        "zusammen": []
-      }
+        "zusammen": [],
+        "zusammenfassung": "Bleibt KaPlan über Nacht offen, zeigen Übersicht, Zähler der Seitenleiste, To-Dos, Fristen- und Terminlisten und der Planlauf am Morgen von selbst den Stand von heute – bei der Rückkehr ins Fenster sofort, sonst innerhalb einer Minute, in allen drei Bereichen. Offene Dialoge, Eingaben, Auswahl und Filter bleiben stehen; gespeichert wird dabei nichts.",
+        "commits": [
+          "3b20a5404c6100655a274200ca12532ee8e48d64",
+          "a82ee51caecc1cf518259b0c56b7679bab853d0c"
+        ],
+        "dateien": [
+          "src/bereiche/baubetrieb/App.tsx",
+          "src/bereiche/baubetrieb/pages/Termine.tsx",
+          "src/bereiche/planlauf/App.tsx",
+          "src/bereiche/planlauf/components/EmailDialog.tsx",
+          "src/bereiche/planlauf/components/OhneSternHinweis.tsx",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/bereiche/projektsteuerung/App.tsx",
+          "src/shared/tag.ts"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "(1) Gespeicherte Prognose: Im Planlauf bleibt „Soll voraussichtlich …“ künftiger Schritte bis zur nächsten Änderung oder zum Neuladen auf dem Vortag (in den Demodaten bei 4 von 54 geprüften Adressen der einzige Unterschied zum Neuladen, z. B. 04.01. statt 05.01.2027); Terminnachweis und Prognose auf derselben Seite rechnen schon ab heute. Dieselben gespeicherten Termine lesen laut Code Langfassung und Terminmatrix des Exports (nicht eigens im Browser geprüft). (2) Steht der Tastaturfokus in einer Zeile, die mit dem neuen Tag den Statusfilter verlässt (etwa unter „Demnächst fällig“), fällt er auf die Seite zurück; die Tabtaste geht an der Stelle weiter (in Chromium geprüft). Ohne Statusfilter wandert der Fokus mit der Zeile. (3) Vorbelegte Daten offener Dialoge und der vorbereitete Text einer offenen E-Mail bleiben beim Tag des Öffnens. (4) Der Gruß auf der Startseite hatte schon einen Minutentakt, unverändert.",
+        "geliefertAm": "2027-01-01T06:13:40.573Z",
+        "zusammengefuehrt": "426ee08",
+        "claudeMd": "agenten/stand/claude-md/F-0105.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Bleibt KaPlan über Nacht oder übers Wochenende offen, zeigen Übersicht, rote Zähler, To-Dos und Fristenliste am Morgen von selbst den neuen Tag – bisher stand dort bis zum nächsten Klick der Stand von gestern, und fällige Schritte fielen nicht auf. Mit einer eigenen gestellten Uhr habe ich 48 Seiten in allen drei Bereichen an sieben Zeitpunkten (Nacht, Wochenende, Jahreswechsel, Sommer- und Winterzeit, vier Wochen Pause) mit dem Stand nach dem Neuladen verglichen: Zähler, Listen und Ampeln stimmen überall, gespeichert wurde dabei nichts, und in 16 geöffneten Dialogen und Editoren blieben Eingaben und Schreibmarke stehen. Ein Rest bleibt: Im Planlauf hängen die voraussichtlichen Termine künftiger Schritte (ebenso Langfassung und Terminmatrix des Exports) bis zur nächsten Änderung oder bis zum Neuladen um die vergangenen Arbeitstage zurück, während der Kopf desselben Planlaufs schon ab heute rechnet – nach einem Wochenende etwa Freigabe 20.01. oben und 19.01. in der Liste. Das war bisher genauso, sobald man einen Planlauf am Morgen öffnete; es ist also kein Rückschritt, sollte aber als eigenes kleines Paket folgen.",
+        "kriterien": {
+          "nutzen": 1.7,
+          "umsetzung": 1.6,
+          "bedienung": 2.1,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T06:36:56.464Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0105-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0105-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T06:37:26.668Z"
     },
     {
       "id": "F-0106",
@@ -8286,7 +8335,7 @@
       "iteration": 9,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T00:36:45.789Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "„Überspringen“ geht ohne Grund mit einem Klick – und Protokoll, Chronik und Nachweis schreiben dazu eine Antwort „Ja“, die niemand gegeben hat",
       "ansicht": "Planlauf · „Überspringen“ an einer Entscheidung · „Protokoll“, Export „Chronik“, „Nachweis als PDF“",
       "art": "fehler",
@@ -8325,10 +8374,11 @@
         "am": "2027-01-01T00:56:55.781Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt: Protokoll und Chronik dürfen keine Antwort nennen, die niemand gegeben hat. In dieser Runde ist kein Platz mehr, in der nächsten dran (nach F-0115, dieselben Stellen).",
-        "am": "2027-01-01T00:56:56.284Z"
-      }
+        "was": "umsetzen",
+        "grund": "Nur Teil a: Protokoll, Chronik und Nachweis nennen an einem übersprungenen Schritt keine Antwort mehr, die niemand gegeben hat. Ein Grund beim Überspringen bleibt draußen (Entscheidung vom 08.12.2026).",
+        "am": "2027-01-01T06:22:27.750Z"
+      },
+      "mitPaket": "F-0139"
     },
     {
       "id": "F-0120",
@@ -8683,7 +8733,7 @@
       "iteration": 9,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Excel-Import: „Planbezeichnung“, „Benennung“ und „Lieferdatum“ kennt KaPlan nicht – alle Pläne stehen dann ohne Titel und Termin da, gewarnt wird nur klein und grau",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Zeile „Überschriften aus Zeile …“, Vorschau)",
       "art": "bedienung",
@@ -8719,9 +8769,9 @@
         "am": "2027-01-01T00:56:55.782Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt; kommt als Nächstes am Import, zusammen mit F-0090 (Deckblatt, „Nummer“) und der Langfassung als Importdatei.",
-        "am": "2027-01-01T00:56:56.325Z"
+        "was": "umsetzen",
+        "grund": "Häufige Spaltennamen wie „Planbezeichnung“ oder „Lieferdatum“ kennt der Import nicht; die Pläne kommen dann ohne Titel und Termin herein.",
+        "am": "2027-01-01T06:22:27.917Z"
       }
     },
     {
@@ -9431,7 +9481,7 @@
       "iteration": 10,
       "tester": "team",
       "gemeldetAm": "2027-01-01T05:58:19.961Z",
-      "status": "gemeldet",
+      "status": "in-arbeit",
       "titel": "Neuer Index übernimmt Freigabedatum und „Prüfbericht erstellt am“ des alten Index in den neuen Planlauf",
       "ansicht": "Planlauf und Planliste · „Neuer Index …“ (gleicher Workflow) · Schritte „BVB-Freigabe“ und „Formale Prüfung“",
       "art": "fehler",
@@ -9444,14 +9494,35 @@
       ],
       "erwartet": "Ein neuer Index beginnt ohne Angaben des vorigen.",
       "vorschlag": "Beide Felder in `neueLaufFelder` zurücksetzen; „Erledigte Schritte übernehmen“ muss sie weiter mitnehmen. Klären, ob vorhandene Läufe mit falschem Vermerk zu bereinigen sind.",
-      "bild": null
+      "bild": "agenten/.arbeit/010/bilder/F-0138-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt (01-f0138.mjs, 02-f0138b.mjs): abgeschlossener Lauf NK-KIB-EÜ-002 mit Freigabedatum 01.12.2026 von Hand und Prüfbericht vom 20.11.2026, dann „Neuer Index …“ → B. Der neue Lauf trägt beides an offenen Schritten.\nSICHTBAR FALSCH ist der Prüfbericht: An der anstehenden „Formale Prüfung“ steht „Prüfbericht erstellt am: 20.11.2026“, nach dem Erledigen auch in der eingeklappten Zeile. Nur auf der Planlaufseite – kein Export, kein Protokoll nennt den Tag.\nDAS FREIGABEDATUM KOMMT AUF NORMALEM WEG NICHT NACH AUSSEN: „Ja“ verlangt die Nummer, und der Dialog „Erledigen“ wie „Schritte erledigen …“ übergeben das Freigabedatum immer ausdrücklich (leer = wie Ist). Nach „Ja“ war es im Bestand weg; Kopf, {{freigabe.datum}}, Kurzfassung, Terminnachweis und Chronik waren richtig. Nach „Nein“ oder „Übersprungen“ bleibt es am Schritt liegen, wird ohne Nummer aber nirgends gezeigt. Eine Tür bleibt: „Schritt anpassen“ an so einem Schritt zeigt den 01.12.2026 als Vorbelegung – wer dort eine Nummer nachträgt, speichert das alte Datum mit.\nWEGE: alle über `schritteFuerNeuenLauf` – Dialog „Neuer Index“ (auch im Abbruchdialog), Sammelaktion, Planlisten-Import, neue Ausgabe eines Verzeichnisses (laut Code derselbe Weg, am Programm nur der Dialog). NICHT betroffen: „Workflow ändern …“ und ein neuer Index mit anderem Workflow (Schritte aus der Vorlage; `erledigteUebernehmen` nimmt beide Felder ausdrücklich mit) sowie `laufUebernehmen` (übernimmt den ganzen Stand, das ist richtig).\nVORHANDENE LÄUFE: nicht umstellen. Der falsche Tag wäre nur mit einer Regel über den Laufstart erkennbar (am selben Tag erstellte nicht), räumt sich mit dem nächsten „PDF erstellen“ bzw. beim Erledigen selbst, und KaPlan ist nicht offiziell im Einsatz. Eine neue DATEN_VERSION lohnt dafür nicht.",
+        "umsetzungshinweis": "`domain/engine.ts`, `neueLaufFelder` (um Z. 884–935): `freigabeDatum` und `pruefberichtErstellt` in den `Pick<RunStep, …>` aufnehmen und im Objekt auf `undefined` setzen, neben `nachweisNummer: null`; Kommentar der Funktion nachziehen. Das ist alles – erprobt (agenten/.arbeit/010/pruefer/prototyp-teil-a.diff): neuer Index ohne beide Angaben, „Schritt anpassen“ danach leer.\nUnverändert lassen: `erledigteUebernehmen` (setzt beide Felder nach dem Aufräumen aus der Vorlage), `laufUebernehmen`, `rueckSprungAnwenden` (räumt beide schon). Weitere Aufrufer von `neueLaufFelder` (`stepsAusTemplate`, simulation.ts, „Schritt einfügen“ in PlanlaufDetail) haben dort ohnehin nichts stehen.\nPrüfen: neuer Index im Dialog, über die Auswahl der Planliste, im Planlisten-Import und als neue Ausgabe eines Verzeichnisses; „Workflow ändern …“ mit „Erledigte Schritte übernehmen“ behält Prüfbericht-Tag und Freigabedatum. Im selben Paket wie F-0139 (dieselben Felder).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/engine.ts"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T06:22:11.283Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Der neue Index trägt den Vermerk „Prüfbericht erstellt am“ und das Freigabedatum des alten. Dieselben Felder wie in F-0139, deshalb ein Paket.",
+        "am": "2027-01-01T06:22:27.711Z"
+      },
+      "mitPaket": "F-0139"
     },
     {
       "id": "F-0139",
       "iteration": 10,
       "tester": "team",
       "gemeldetAm": "2027-01-01T05:58:19.961Z",
-      "status": "gemeldet",
+      "status": "in-arbeit",
       "titel": "Nach einer Korrektur bleibt die Prüfbericht-Nr. der früheren Antwort am Schritt: Das „Nein“ trägt die Nummer des „Ja“",
       "ansicht": "Planlauf · „Wieder öffnen …“ (Korrektur) und erneutes Erledigen einer Entscheidung mit Nachweis-Nr.",
       "art": "fehler",
@@ -9465,14 +9536,50 @@
       ],
       "erwartet": "Eine zurückgenommene Nummer gehört nicht zu einer anderen Antwort; bei „Ja“ wird die Nummer wieder angeboten.",
       "vorschlag": "Bei der Korrektur bleibt die Nummer als Vorbelegung, gespeichert wird sie nur mit der zustimmenden Antwort, die sie verlangt. Die Entscheidung N-5 (keine Bericht-Nr. bei Nacharbeit abfragen) gilt; Nummern, die jemand über „Schritt anpassen“ einträgt, bleiben.",
-      "bild": null
+      "bild": "agenten/.arbeit/010/bilder/F-0139-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt, und es gilt genauso für Freigabe-Nr. und Freigabedatum (03-f0139.mjs, „BVB-Freigabe“):\n1. „Ja“ mit FG-JA-1 vom 28.12. → Korrektur → „Nein“: ungefragt „Erledigt mit „Nein“ … Freigabe-Nr. FG-JA-1 vom 28.12.2026“ in Planlauf, Protokoll, Chronik und Langfassung, nach dem Rücksprung auch im früheren Durchlauf.\n2. UMGEKEHRT SCHWERER: „Nein“ mit Nummer → Korrektur → „Ja“: keine Frage, die Nummer der Ablehnung wird zur Freigabe-Nr. und geht mit {{freigabe.nr}} an den Empfänger hinaus.\n3. „Ja“ → Korrektur → „Ja“: still übernommen. Wer den Schritt wieder geöffnet hat, um eine falsche Nummer zu berichtigen, bekommt keine Gelegenheit dazu.\n4. „Ja“ → Korrektur → „Überspringen“: „Übersprungen … Freigabe-Nr. FG-JA-1“.\n„Schritte erledigen …“ macht dasselbe (06-rest.mjs, Teil sammel): kein Nummernfeld, „Nein“ mit FG-JA-1 und „Ja“ mit NEIN-NR gespeichert.\nDer Kopf und {{freigabe.nr}} bleiben bei „Nein“ richtig leer. Schwer nur, weil abschluss.ts eine Fachregel ist; der Eingriff selbst sind wenige Zeilen.\nN-5 BLEIBT GEWAHRT: Bei „Nein“ fragt weiter nichts nach einer Nummer, es kommt kein Feld und kein Text hinzu. Nummern über „Schritt anpassen“ bleiben. N-9 (Vorbelegung von „Schritte erledigen …“ zurückgebaut) betraf die Übernahme aus einer eingefügten Liste, nicht die eigene frühere Nummer des Schritts. Einziger Verlust: Wer an einem „Nein“ eine Nummer nachgetragen hat, den Schritt als Korrektur öffnet und wieder „Nein“ wählt, trägt sie neu ein (im Protokoll steht sie noch).\nVORHANDENE EINTRÄGE: nicht umstellen – ein „Nein“ mit Nummer kann auch bewusst über „Schritt anpassen“ entstanden sein.",
+        "umsetzungshinweis": "Erprobt in agenten/.arbeit/010/pruefer/prototyp-teil-a.diff (alle vier Fälle und „Schritte erledigen …“ danach richtig). Grundsatz: Die Nummer bleibt am wieder geöffneten Schritt als VORBELEGUNG, gespeichert wird sie nur mit der Antwort, die sie verlangt.\n1. `domain/abschluss.ts` `braucheNachweis` (Z. 106): die Bedingung `|| step.nachweisNummer` streichen – „Ja“ und Aufgaben mit Nachweis fragen immer. Andere Aufrufer (seed.ts, simulation.ts) übergeben eine Nummer.\n2. `schrittStatusSetzen` (Z. 275–330): Ergebnis von `braucheNachweis` einmal merken; `nachweisNummer: nachweisNummer || null` statt des Rückfalls auf die vorhandene; `freigabeDatum` nur, wenn der Nachweis verlangt und `nachweis === 'freigabe'` ist, sonst `undefined`. Kommentare der Funktion und an `RunStep.nachweisNummer` nachziehen.\n3. `components/SchrittStatus.tsx` `ErledigenDialog`: Nummer und Freigabedatum mit denen des Schritts vorbelegen – die Eingabetaste genügt. Wechselt man im Dialog auf „Nein“, verschwindet das Feld wie heute.\n4. `components/SammelErledigen.tsx`: Nummer und Freigabedatum der Zeile aus der Eingabe, sonst vom Schritt (zwei kleine Helfer, an allen Stellen benutzen, die heute `nachweise[…]`/`freigabeDaten[…]` lesen). Die Verwerfen-Frage zählt nur eigene Eingaben, nicht die Vorbelegung. „für alle gleichen Schritte“ (`nachweisFuerAlle`) gibt die angezeigte Nummer weiter, auch eine vorbelegte.\n5. `pages/projekt/PlanlaufDetail.tsx` Z. 468: Nummer nur am erledigten Schritt zeigen; am offenen steht „Freigabe-Nr. wird beim Erledigen erfasst“.\nUnverändert: `aenderungenAufLauf`/„Schritt anpassen“, `wiederOeffnen`, erneute Bearbeitung (räumt schon), E-Mail-Platzhalter.\nPrüfen: die vier Fälle oben, je mit Prüfbericht-Nr. und Freigabe-Nr.; Aufgabe mit Nachweis (ohne Antworten); Demodaten laden; Prognose und Terminrechner; „Workflow ändern …“ mit übernommenen Schritten; Haken in Fristenliste und Übersicht. README und INVENTAR beschreiben Korrektur und Nachweis – nachziehen.\nREIHENFOLGE: mit F-0138 in ein Paket; danach F-0141 (gleiche Datei SammelErledigen.tsx). F-0119 (a) passt dazu, weil Punkt 2 den Zusatz „Antwort „Ja““ am übersprungenen Schritt stehen lässt.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/abschluss.ts",
+          "src/bereiche/planlauf/components/SchrittStatus.tsx",
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T06:22:11.283Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Nach einer Korrektur kann die Nummer der früheren Antwort stehen bleiben und als falsche Freigabe-Nr. in E-Mail, Protokoll und Export gehen. Das geht allem anderen vor.",
+        "am": "2027-01-01T06:22:27.672Z"
+      },
+      "umsetzung": {
+        "programmierer": "schwer",
+        "zweig": "arbeit/F-0139",
+        "iteration": 10,
+        "begonnenAm": "2027-01-01T06:37:26.744Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0138",
+          "F-0119"
+        ]
+      }
     },
     {
       "id": "F-0140",
       "iteration": 10,
       "tester": "team",
       "gemeldetAm": "2027-01-01T05:58:19.961Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "Eigene E-Mail-Regeln: „Freigabe liegt vor“ geht in einer Sammel-E-Mail weiter auch für Pläne in der Vorprüfung hinaus",
       "ansicht": "Dialog „E-Mail senden“ nach „Schritte erledigen …“; „Erinnern …“ mehrerer Schritte mit eigener Vorlage",
       "art": "fehler",
@@ -9485,14 +9592,38 @@
       ],
       "erwartet": "Eine E-Mail sagt nur, was für alle genannten Pläne stimmt.",
       "vorschlag": "{{rolle}} und {{anliegen}} in `ANGABE_ZU_EINEM_SCHRITT` aufnehmen, das Anliegen auch bei „Zur Kenntnis“ trennen. Mitgelieferte Regeln und Vorlagentexte bleiben unverändert (die Texte hängen an E-017 und E-020).",
-      "bild": null
+      "bild": "agenten/.arbeit/010/bilder/F-0140-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 2,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt (04-f0140.mjs): eigene Vorlage „Zur Kenntnis – Freigabe“ mit {{anliegen}}, als Regel „nach Abschluss“ an eine Funktion, an „BVB-Freigabe“ und „BVB-Freigabe zur fachtechnischen Prüfung“. Beide Schritte über „Schritte erledigen …“ erledigt: EINE E-Mail „zu folgenden Unterlagen liegt die Freigabe vor: … EÜ-003 … EÜ-901“ – für EÜ-901 liegt erst die Freigabe zur Prüfung vor.\n{{rolle}} in „Erinnern …“ für zwei Zweige derselben Person: kein Hinweis, die E-Mail spricht sie nur „als Planprüfer“ an (06-rest.mjs, Teil erinnern).\nN-227 (05-n227.mjs): paralleler Block, Yuki Tanaka in beiden Zweigen, „Versand / Übergabe“ als Vorlage: zwei zeichengleiche E-Mails.\nNutzen 2: trifft nur, wer eigene Regeln mit eigenen Vorlagen anlegt UND mehrere Schritte zusammen erledigt. Mitgelieferte Regeln und Vorlagen sind nicht betroffen.\nDER VORSCHLAG DES BEFUNDS IST NICHT DER RICHTIGE WEG: {{rolle}} und {{anliegen}} in `ANGABE_ZU_EINEM_SCHRITT` aufzunehmen trennte auch zehn Pläne mit demselben Anliegen in zehn E-Mails, und N-227 bliebe.",
+        "umsetzungshinweis": "Nicht fragen „ist die Vorlage für einen Schritt geschrieben?“, sondern „was sagt sie zu diesem Schritt, das für den nächsten anders lautet?“. Erprobt in agenten/.arbeit/010/pruefer/prototyp-teil-a.diff.\n1. `domain/email.ts`: neue reine Funktion `eigeneAngaben(vorlage, run, step)` neben `istEinzelvorlage`, liefert einen Schlüsseltext. Nennt die Vorlage keine Liste aller Schritte (`istEinzelvorlage`): Kennung des Laufs; bei {{schritt}}/{{antwort}}/{{ausloeser.…}} dazu die des Schritts; bei {{soll}}/{{frist}}/{{verzug…}} das Soll. Bei jeder Vorlage: {{rolle}} → Funktion des Schritts, {{anliegen}} → Anliegen des Versandschritts davor (`versandSchrittVor`).\n2. `domain/mailRegeln.ts` `mailVorschlaege` (Schlüssel, Z. 424–431): den Teil `istEinzelvorlage(vorlage) ? runId#stepId : ''` durch `eigeneAngaben(…)` ersetzen. Das Anliegen bei der Art „schritt“ bleibt als eigener Teil stehen (es gilt auch ohne Vorlage). Kommentar darüber nachziehen.\n3. `components/EmailDialog.tsx` `EinzelvorlageHinweis`: statt `mehrere` die Posten je E-Mail bekommen und erscheinen, wenn sich ihre `eigeneAngaben` unterscheiden; Aufrufer EmailDialog (Posten des Dialogs) und `components/SammelErinnern.tsx` (Posten je Person). Der Hinweistext bleibt, wie er ist.\nNachweis in der Kopie: 07-vergleich.mjs – alte und neue Fassung teilen über alle Läufe der Demodaten mit den mitgelieferten Regeln und Vorlagen gleich auf (5.080 Zusammenstellungen, 3.743 Vorschläge, kein Unterschied). Diesen Vergleich nach dem Umbau wiederholen.\nDanach: Freigabe und Vorprüfung zwei E-Mails; zehn Pläne mit gleichem Anliegen weiter eine; N-227 eine E-Mail mit beiden Zweigen in der Liste.\nNicht anfassen: Vorlagentexte, `VORLAGE_NACH_SCHRITT`, `vorlageFuerVorschlag` (E-017, E-020 offen). Der Rest der N-228 („Zur Kenntnis“ ohne Vorlage nimmt „Versand / Übergabe“) gehört dorthin, nicht hierher. README-Satz zu „Einzelvorlagen“ nachziehen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/email.ts",
+          "src/bereiche/planlauf/domain/mailRegeln.ts",
+          "src/bereiche/planlauf/components/EmailDialog.tsx",
+          "src/bereiche/planlauf/components/SammelErinnern.tsx",
+          "README.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T06:22:11.283Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt, betrifft aber nur eigene E-Mail-Regeln mit eigener Vorlage; die mitgelieferten sind in Ordnung. Runde 11.",
+        "am": "2027-01-01T06:22:28.035Z"
+      }
     },
     {
       "id": "F-0141",
       "iteration": 10,
       "tester": "team",
       "gemeldetAm": "2027-01-01T05:58:19.961Z",
-      "status": "gemeldet",
+      "status": "zurueckgestellt",
       "titel": "„Schritte erledigen …“: Das Kästchen, das den gesperrten Knopf freigibt, liegt unter dem sichtbaren Bereich; ein geleertes „Ist“ sperrt, obwohl der Hinweis anderes verspricht",
       "ansicht": "Planläufe, Planliste, Fristen & Erinnerungen · Dialog „Schritte erledigen …“",
       "art": "bedienung",
@@ -9505,7 +9636,30 @@
       ],
       "erwartet": "Wer den Knopf gesperrt sieht, sieht auch, was fehlt.",
       "vorschlag": "Kästchen direkt unter die Liste, vor die Hinweise; leeres Ist gilt wie im Tooltip als „Ist-Datum für alle“. Keine weiteren Texte hinzufügen, eher kürzen.",
-      "bild": null
+      "bild": "agenten/.arbeit/010/bilder/F-0141-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Bestätigt (06-rest.mjs f0141; 08-tippen.mjs). Sechs Schritte gewählt, ein Ist auf 01.10.2026 (vor dem Eingang):\n1366×768: Knopf „3 Schritte erledigen“ gesperrt, das Kästchen liegt bei 889 px, sichtbar ist bis 677 px – nichts deutet darauf hin. Bei vier Schritten und 400 px ebenso; mit sechs Schritten lugt es bei 400 px am unteren Rand hervor.\nGeleertes Ist: „Ist fehlt“ und unten „Bitte bei einem Schritt das Ist in der Zeile angeben.“, Knopf gesperrt; der Tooltip am selben Feld sagt „ohne eigene Angabe das Ist-Datum für alle“. „Freigabe vom“ springt schon beim Löschen des Tages zurück.\n„Kästchen direkt unter die Liste“ (Vorschlag) genügt nicht: Die Liste selbst ist 46 vh hoch, darunter ist bei 768 px kein Platz. Im Fuß neben dem Knopf ist es immer zu sehen (Bild agenten/.arbeit/010/pruefer/probe-F-0141-vorher.jpg).",
+        "umsetzungshinweis": "Nur `components/SammelErledigen.tsx` und eine Zeile in `components/auswahl.css`; erprobt in agenten/.arbeit/010/pruefer/prototyp-teil-a.diff. Nach F-0139 umsetzen.\n1. SPERRGRUND IN DEN FUSS: links neben „Abbrechen“ genau eine Angabe, in dieser Reihenfolge: „Bei … liegt das Ist in der Zukunft.“, „Bei … liegt das Freigabedatum in der Zukunft.“, sonst das vorhandene Kästchen „Ist-Datum vor dem Eingang bei … bestätigen“. Klasse mit `flex: 1 1 260px; align-self: center` – bei 400 px steht sie über den Knöpfen (`.modal-footer` bricht schon um). Kein neuer Baustein.\n2. DAFÜR UNTEN WEG: das Kästchen und die drei Sätze „Bitte bei … das Ist in der Zeile angeben.“, „Bei … liegt das Ist in der Zukunft.“, „Das Freigabedatum darf nicht in der Zukunft liegen.“ – die Zeilen sagen es mit Plan selbst. Der Satz zu fehlenden Nachweis-Nummern („werden ausgelassen“) und die übrigen bleiben; sie sperren nichts.\n3. LEERES IST = KEINE EIGENE ANGABE: `istVon` mit `||` statt `??`, `eigenesIst` = nicht leer. Damit entfallen „Ist fehlt“ und `eigeneOhneIst`. Das Feld zeigt beim Leeren wirklich leer (`istDaten[…] ?? istDatum`) und füllt sich erst beim Verlassen (`onBlur`) wieder mit dem Datum für alle – sonst springt es mitten im Tippen zurück. „Freigabe vom“ genauso.\nIst das „Ist-Datum für alle“ leer, sperrt es wie heute mit dem Hinweis oben.\nPrüfen: Datum tippen Ziffer für Ziffer (Zwischenstände 2027 „in der Zukunft“ sind normal), Leeren und mit Tab weiter, mehrere Zeilen vor dem Eingang, Fokus beim Erscheinen des Kästchens im Fuß, hell, dunkel, 400 px. README (um Z. 1327 „sagt an der Zeile und unten, warum“) und INVENTAR („Ist fehlt“, Liste der Sätze) nachziehen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/components/auswahl.css",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T06:22:11.283Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt: Das Kästchen, das den gesperrten Knopf freigibt, liegt außer Sicht. Ändert dieselbe Datei wie F-0139 und kommt deshalb danach, in Runde 11.",
+        "am": "2027-01-01T06:22:27.995Z"
+      }
     }
   ]
 }

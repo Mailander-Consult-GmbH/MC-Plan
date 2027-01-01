@@ -1,0 +1,17 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -461,7 +461,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   (`menue.tsx`: Portal, bleibt im Fenster, Tastatur; eigene Menüs werden von `.card`/`.table-scroll`
+   abgeschnitten); `tabellen.ts` (`tabellenBreiteBeobachten`, in `main.tsx`) lässt überbreite
+   Tabellen quer scrollen (`table-scroll-quer`); `scrollen.ts` (`useNachObenBeiSeitenwechsel`)
+-  hängt am `.content` jedes Bereichs; `ungespeichert.ts` (`useUngespeichert(aktiv, fragen)`) hält
++  hängt am `.content` jedes Bereichs; `tag.ts` (`useHeute`, aufgerufen in jeder `App.tsx`) lässt den
++  Bereich neu zeichnen, wenn bei offenem Fenster ein neuer Tag beginnt (jede Minute und bei der
++  Rückkehr ins Fenster geprüft). Am Bestand ändert das nichts – gespeicherte Soll-Termine künftiger
++  Schritte folgen mit der nächsten Änderung. Was beim Zeichnen nach `today()` fragt, ist damit auf dem
++  Stand; ein gemerktes Ergebnis (`useMemo`, Zwischenspeicher) führt den Tag bei den Abhängigkeiten
++  (`const heute = today()`);
++  `ungespeichert.ts` (`useUngespeichert(aktiv, fragen)`) hält
+   Ungespeichertes: Solange `aktiv` gilt, bleiben „Zurück“, „Vorwärts“ und eine geänderte Adresse
+   stehen – die Adresse wird bei `popstate` wiederhergestellt, bevor die Router sie beim
+   `hashchange` lesen – und `fragen` zeigt die Rückfrage der Ansicht, beim Neuladen fragt der
