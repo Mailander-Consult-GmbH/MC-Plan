@@ -153,7 +153,11 @@ Workflow einen solchen Schritt hat – `hatFreigabeschritt` – und ob der Lauf 
 Basisplans nicht nachrechnen, „geplantes Ende nicht berechenbar“, ohne Basisplan „ohne
 Basisplan“), „Verzug gegenüber Basis“ (`basisVerzugText` in
 `zaehlweise.ts`: „im Plan“, „… früher“) und dem am stärksten überfälligen Schritt; weichen
-Schritte vom Workflow ab, der Hinweis „Ein Schritt weicht“ bzw. „… Schritte weichen“ „vom
+Schritte vom Workflow ab (`abweichendeSchritte` in
+`src/bereiche/planlauf/domain/workflowVergleich.ts`: gekennzeichnet über `RunStep.abweichung` und ohne
+Gegenstück gleicher Bezeichnung, Art, Frist und Funktion im Workflow, wie er heute ist – im
+parallelen Block und außerhalb getrennt, jeder Schritt des Workflows zählt einmal; ist der Workflow
+gelöscht, gilt die Kennzeichnung), der Hinweis „Ein Schritt weicht“ bzw. „… Schritte weichen“ „vom
 Standard-Workflow ab. Änderungen wirken nur in diesem …“ Planlauf – führt der Planlauf an einem
 abweichenden Schritt vorbei (`abweichendAbseits` in `PlanlaufDetail.tsx`: offen außerhalb des
 Verlaufs, nie erledigt, ohne Historie und in den ausstehenden Ausführungen der `prognose` –
@@ -255,7 +259,8 @@ geschätzten Eingang mit „Höchstens heute.“ am Ende; einen auf einen Tag na
 Speichern ab: „Der Eingang darf nicht in der Zukunft liegen.“, ein schon gespeicherter künftiger
 Eingang sperrt unverändert nichts, `eingangKuenftig` in `SchrittDialog`) –,
 „Ist-Termin“ nur bei erledigten Schritten („Tag der Erledigung – höchstens heute“; ein Ist nach
-heute weist das Speichern ab: „Das Ist-Datum darf nicht in der Zukunft liegen.“; liegt es vor dem
+heute weist das Speichern ab: „Das Ist-Datum darf nicht in der Zukunft liegen.“, ein geändertes mit
+einem Jahr vor 1900 mit „Bitte das Ist-Datum angeben.“; liegt es vor dem
 Eingang, ein Hinweis: „Für die Nachfolger zählt dann der Eingang als Abschluss.“, am ersten Schritt im
 ersten Durchlauf „Für die Nachfolger zählt das Ist; ein Eingang, der schon feststeht, ändert sich nicht
 von selbst.“),
@@ -273,11 +278,14 @@ als ein Jahr in der Zukunft – bitte das Jahr prüfen.“, „Der Termin liegt 
 Termin fällt auf einen … – kein Arbeitstag.“ bzw. „Der Termin fällt auf einen freien Tag des
 Projekts – kein Arbeitstag.“ –, Bemerkung, Nachweis; kein Statusfeld). Unterzeile
 „Änderungen gelten nur für diesen Planlauf“; „ (individuelle Abweichung)“ hängt
-sie erst an, sobald Bezeichnung, Frist, Funktion oder Art vom Schritt abweichen
-(im Dialog „Schritt einfügen“ stets) – nach derselben Prüfung (`weichtAb` in `SchrittDialog`,
-`src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx`), nach der beim
-Speichern `abweichung` gesetzt wird; Person, Nachweis, Bemerkung, Eingang, Ist
-und ein Soll von Hand zählen nicht. Ein Soll von Hand
+sie an, wenn der Schritt mit den Angaben im Formular „Abweichung“ heißt (`abweichendeSchritte`;
+im Dialog „Schritt einfügen“ stets) – entspricht er dem Workflow wieder, entfällt sie. Gekennzeichnet
+(`abweichung`) wird er beim Speichern, wenn sich Bezeichnung, Frist, Funktion oder Art ändert
+(`weichtAb` in `SchrittDialog`,
+`src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx`); Person, Nachweis, Bemerkung, Eingang, Ist
+und ein Soll von Hand zählen nicht. „Schritt einfügen“ kennzeichnet allein den neuen Schritt
+(`schrittImLaufEinfuegen` in `ablauf.ts`), beim Start eines Planlaufs setzt
+`laufSchritteAusVorlage` (`engine.ts`) das Kennzeichen über `ohneGegenstueck`. Ein Soll von Hand
 setzt `abweichung` nicht. Der Grund steht im Änderungsprotokoll („Soll von „…“
 von Hand gesetzt: …“ mit „(Grund: …)“ – bei einer Seite aus einer früheren Fassung auch „auf
 Wunsch von …“ –, geänderte Angaben:
@@ -360,7 +368,9 @@ abbrechen …“). „Workflow
 ändern …“ öffnet „Workflow ändern und neu starten“: oben der Hinweis, was geschieht, mit „Verzug
 aus dem bisherigen Lauf steht danach am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn
 mit „Zuordnen …“ der richtigen Seite zu.“ (`VERZUG_NACH_NEUSTART` aus
-`src/bereiche/planlauf/components/PlanlisteAktionen.tsx`), dann Workflow, „Erledigte Schritte
+`src/bereiche/planlauf/components/PlanlisteAktionen.tsx`) und, wenn Schritte des Laufs vom Workflow
+abweichen (`abweichendeSchritte`), davor „Die Anpassungen dieses Planlaufs“, in Klammern „ein Schritt“
+bzw. ihre Zahl, „gehen nicht mit.“, dann Workflow, „Erledigte Schritte
 übernehmen“ (`erledigteUebernehmen` in `engine.ts` – ein Schritt, der schon im bisherigen Lauf
 anstand, behält dabei seinen festen Eingang, `eingangAnstehenderUebernehmen`), „Eingang Soll“
 (vorbelegt mit dem des Eintrags, auch wenn es zurückliegt – nur ein geändertes Datum wird am
@@ -472,9 +482,20 @@ ohne Nummer sein Titel) – in Übersicht, Fristenliste und Planlaufliste, nicht
 (`planNennen`), wo er im Kopf steht.
 
 Folgt ein laufender Lauf noch einer früheren Fassung seines Workflows
-(`alteFassung`), steht im Kopf der Hinweis mit „Auf aktuelle Fassung umstellen
+(`folgtFruehererFassung` in `src/bereiche/planlauf/domain/workflowVergleich.ts`), steht im Kopf der
+Hinweis „wurde seit dem Start dieses Planlaufs geändert – der Lauf folgt noch der früheren Fassung.“
+mit „Auf aktuelle Fassung umstellen
 …“ – derselbe Neustart-Dialog, Grund vorbelegt mit „Auf die aktuelle Fassung des
-Workflows umgestellt“. Nach dem Erledigen oder Überspringen öffnet sich –
+Workflows umgestellt“. Gemeldet wird, wenn ein nicht gekennzeichneter Schritt im Workflow kein
+Gegenstück mehr hat (Bezeichnung, Art, Frist, Block; die Funktion zählt hier nicht) oder wenn der
+Workflow nach dem Start geändert wurde (`geaendertAm` gegen den Protokolleintrag „Planlauf
+gestartet“; bei einem neuen Index mit den Schritten des Vorgängers gegen dessen Start) und sich der
+Ablauf unterscheidet (`ablaufForm`: Schritte in ihrer Reihenfolge, Zweig, Nachweis, Antworten und
+Ziele – nicht Hinweise und E-Mail-Regeln). Der Ablauf eines
+angepassten Laufs unterscheidet sich ohnehin; er meldet deshalb jede gespeicherte Änderung am
+Workflow. Gespeichert wird dafür nichts, und
+„Speichern“ im Editor ohne Änderung lässt `geaendertAm` stehen
+(`src/bereiche/planlauf/pages/Workflows.tsx`). Nach dem Erledigen oder Überspringen öffnet sich –
 sofern `mailNachfrage` gesetzt ist und die E-Mail-Regeln der Schritte dafür
 E-Mails vorsehen (`mailVorschlaege` in
 `src/bereiche/planlauf/domain/mailRegeln.ts`) – „E-Mail senden“
@@ -1481,8 +1502,8 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
 | „Bitte einen Namen für das Planpaket angeben.“ | `src/bereiche/planlauf/components/PaketDialog.tsx` | Name des Planpakets leer. |
 | „Bitte die … angeben.“ | `src/bereiche/planlauf/components/SchrittStatus.tsx` | Beim Erledigen eines Schritts fehlt die verlangte Nachweisnummer. |
 | „Bitte den Tag der Prüfung angeben.“ / „Der Tag der Prüfung darf nicht in der Zukunft liegen.“ | `src/bereiche/planlauf/components/PruefberichtDialog.tsx` | „Prüfbericht erstellen“ ohne bzw. mit künftigem „Geprüft am“. |
-| „Bitte das Freigabedatum vollständig angeben.“ / „Das Freigabedatum darf nicht in der Zukunft liegen.“ | `src/bereiche/planlauf/components/SchrittStatus.tsx`, `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx`, `src/bereiche/planlauf/components/SammelErledigen.tsx` (dort stattdessen als Hinweis, der das Erledigen sperrt: an der Zeile „Gültiges Freigabedatum fehlt“ bzw. „Freigabedatum liegt in der Zukunft“, im Dialogfuß „… fehlt ein gültiges Freigabedatum.“ bzw. „… liegt das Freigabedatum in der Zukunft.“) | Freigabedatum unvollständig – auch mit einem Jahr vor 1900, `jahrPlausibel` in `src/bereiche/planlauf/components/SollHinweise.tsx` – bzw. nach heute; die erste nicht in „Schritt anpassen“. |
-| „Bitte das Ist-Datum angeben.“ / „Das Ist-Datum darf nicht in der Zukunft liegen.“ | `src/bereiche/planlauf/components/SchrittStatus.tsx`, `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx`, `src/bereiche/planlauf/components/SammelErledigen.tsx` (dort als Hinweis im Dialogfuß, der das Erledigen sperrt; für ein eigenes Ist stattdessen „… fehlt ein gültiges Ist.“ bzw. „… liegt das Ist in der Zukunft.“) | Dialog „Schritt erledigen“ bzw. Feld „Ist“ neben „Erledigt“ und „Schritte erledigen“: Ist leer bzw. nach heute; in den beiden Dialogen gilt auch ein Jahr vor 1900 als fehlend (`jahrPlausibel`). Die zweite auch in „Schritt anpassen“ (Feld „Ist-Termin“ eines erledigten Schritts, beim Speichern). |
+| „Bitte das Freigabedatum vollständig angeben.“ / „Das Freigabedatum darf nicht in der Zukunft liegen.“ | `src/bereiche/planlauf/components/SchrittStatus.tsx`, `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx`, `src/bereiche/planlauf/components/SammelErledigen.tsx` (dort stattdessen als Hinweis, der das Erledigen sperrt: an der Zeile „Gültiges Freigabedatum fehlt“ bzw. „Freigabedatum liegt in der Zukunft“, im Dialogfuß „… fehlt ein gültiges Freigabedatum.“ bzw. „… liegt das Freigabedatum in der Zukunft.“) | Freigabedatum unvollständig – auch mit einem Jahr vor 1900, `jahrPlausibel` in `src/bereiche/planlauf/components/SollHinweise.tsx` – bzw. nach heute; die erste in „Schritt anpassen“ nur bei geändertem Datum, leer gilt dort das Ist. |
+| „Bitte das Ist-Datum angeben.“ / „Das Ist-Datum darf nicht in der Zukunft liegen.“ | `src/bereiche/planlauf/components/SchrittStatus.tsx`, `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx`, `src/bereiche/planlauf/components/SammelErledigen.tsx` (dort als Hinweis im Dialogfuß, der das Erledigen sperrt; für ein eigenes Ist stattdessen „… fehlt ein gültiges Ist.“ bzw. „… liegt das Ist in der Zukunft.“) | Dialog „Schritt erledigen“ bzw. Feld „Ist“ neben „Erledigt“ und „Schritte erledigen“: Ist leer bzw. nach heute; auch ein Jahr vor 1900 gilt als fehlend (`jahrPlausibel`). Beide auch in „Schritt anpassen“ (Feld „Ist-Termin“ eines erledigten Schritts, beim Speichern; die erste dort nur bei einem geänderten Ist mit einem Jahr vor 1900). |
 | „Der Eingang darf nicht in der Zukunft liegen.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt anpassen“ (Feld „Eingang“ geändert) bzw. „Schritt wieder öffnen“ mit „Erneute Bearbeitung“: Eingang nach heute. |
 | „Bitte … angeben.“ | `src/bereiche/planlauf/components/NeuerIndexDialog.tsx` | Beim Abbruch mit neuem Index bzw. neuer Ausgabe oder in „Neuer Index“ fehlt dieser. |
 | „… „…“ gilt schon – bitte den neuen angeben.“ bzw. „… „…“ gilt schon als „…“ – bitte den neuen angeben.“ | `src/bereiche/planlauf/components/NeuerIndexDialog.tsx` | Der neue Index bzw. die neue Ausgabe gleicht dem bisherigen – genau oder nur anders geschrieben („1“ statt „01“, `gleicherIndexStand`). |
