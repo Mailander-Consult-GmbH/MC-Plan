@@ -81,8 +81,11 @@ export function useLoeschHinweis(bereich: ProjektBereich, lokaleId: ID): string 
 /**
  * Satz für „Sicherung einspielen“: Führt auch ein anderer Bereich ein Projekt
  * der Sicherung, gilt für das Gemeinsame weiter das Register (`einspielen` in
- * abgleich.ts) – leer, wenn es kein solches gibt. `was` nennt, was der Bereich
- * mit den anderen teilt, etwa „Projektname, Beschreibung und Personen“.
+ * abgleich.ts) – leer, wenn es kein solches gibt. `was` nennt, was dabei bleibt,
+ * etwa „Projektname, Beschreibung und vorhandene Personen“. Nennt die Sicherung
+ * in einem dieser Projekte jemanden, der dort heute fehlt, sagt ein zweiter Satz,
+ * dass er wieder erscheint – hier mit seinen Funktionen, auch wenn sie inzwischen
+ * jemand anderes ausfüllt (das Planlaufmanagement führt je Funktion eine Person).
  */
 export function useGeteiltHinweis(bereich: ProjektBereich, sicht: Sicht, was: string): string {
   const register = useRegister();
@@ -90,11 +93,17 @@ export function useGeteiltHinweis(bereich: ProjektBereich, sicht: Sicht, was: st
   return useMemo(() => {
     const geteilt = zustand === 'ok' ? geteiltNachEinspielen(bereich, sicht, register) : [];
     if (geteilt.length === 0) return '';
-    const namen = geteilt.map((p) => `„${p.name || 'Ohne Bezeichnung'}“`);
+    const namen = geteilt.map(({ projekt: p }) => `„${p.name || 'Ohne Bezeichnung'}“`);
     const welche = aufzaehlen(namen.length <= 3 ? namen : [...namen.slice(0, 2), `${namen.length - 2} weitere Projekte`]);
-    const wo = aufzaehlen(andereBereicheVon(bereich).filter((b) => geteilt[0].bereiche[b]).map((b) => BEREICH_TITEL[b]));
+    const wo = aufzaehlen(andereBereicheVon(bereich).filter((b) => geteilt[0].projekt.bereiche[b]).map((b) => BEREICH_TITEL[b]));
     const gefuehrt = geteilt.length === 1 ? `wird auch in ${wo} geführt` : 'werden auch in anderen Bereichen geführt';
-    return `${welche} ${gefuehrt}: ${was} bleiben, wie sie jetzt sind.`;
+    const satz = `${welche} ${gefuehrt}: ${was} bleiben, wie sie jetzt sind.`;
+    const dazu = geteilt.filter((g) => g.personenDazu);
+    if (dazu.length === 0) return satz;
+    // Personen führt außer diesem Bereich nur einer – die Baubetriebsplanung kennt keine
+    const dort = andereBereicheVon(bereich).filter((b) => b !== 'baubetrieb' && dazu.some((g) => g.projekt.bereiche[b]));
+    const auchDort = dort.map((b) => ` und stehen danach ${dazu.every((g) => g.projekt.bereiche[b]) ? '' : 'teils '}auch in ${BEREICH_TITEL[b]}`);
+    return `${satz} Personen, die nur die Sicherung nennt, kommen hier mit ihren damaligen Funktionen dazu${auchDort.join('')}.`;
   }, [bereich, sicht, register, zustand, was]);
 }
 

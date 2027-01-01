@@ -553,8 +553,10 @@ function eingespieltEintragen(bereich: ProjektBereich, sicht: Sicht, register: R
  * ein Projekt, gilt er auch im Register – sonst brächte `abgleichen` Projektname,
  * Kontaktdaten und Besetzung gleich wieder auf den Stand vor dem Einspielen.
  * Führt ein anderer Bereich das Projekt mit (auch nur zur Übernahme vorgesehen,
- * `offen`), gilt weiter das Register, und im anderen Bereich ändert das
- * Einspielen nichts.
+ * `offen`), gilt weiter das Register: Projektname, Beschreibung und vorhandene
+ * Personen bleiben, wie sie sind. Personen, die nur die Sicherung nennt – etwa
+ * weil sie inzwischen gelöscht wurden –, trägt `abgleichen` dagegen ein; sie
+ * stehen danach auch im anderen Bereich wieder in der Liste.
  *
  * `archiviert`: Kennungen der laut Sicherung im Bereich archivierten Projekte –
  * danach steht der Archivstand jedes eingespielten Projekts so wie dort. Ohne
@@ -582,12 +584,20 @@ export function einspielen(
  * Projekte einer Sicherung, die nach „Alles ersetzen“ auch ein anderer Bereich
  * führt – für sie gilt weiter das Register. Gerechnet mit `einspielen`: So
  * zählen auch Projekte, die erst das Einspielen über die Projektnummer verknüpft.
+ * `personenDazu`: Die Sicherung nennt dort jemanden, den das Register in diesem
+ * Projekt nicht kennt – er kommt mit dem Einspielen dazu.
  */
-export function geteiltNachEinspielen(bereich: ProjektBereich, sicht: Sicht, register: Register): RegisterProjekt[] {
+export function geteiltNachEinspielen(
+  bereich: ProjektBereich,
+  sicht: Sicht,
+  register: Register,
+): { projekt: RegisterProjekt; personenDazu: boolean }[] {
   const danach = einspielen(bereich, sicht, register, '').register;
+  const bisher = new Map(register.personen.map((x) => [x.id, x.projektId]));
+  const mitNeuen = new Set(danach.personen.filter((x) => bisher.get(x.id) !== x.projektId).map((x) => x.projektId));
   return sicht.projekte.flatMap((l) => {
-    const p = projektImBereich(danach, bereich, l.id);
-    return p && Object.keys(p.bereiche).length > 1 ? [p] : [];
+    const projekt = projektImBereich(danach, bereich, l.id);
+    return projekt && Object.keys(projekt.bereiche).length > 1 ? [{ projekt, personenDazu: mitNeuen.has(projekt.id) }] : [];
   });
 }
 

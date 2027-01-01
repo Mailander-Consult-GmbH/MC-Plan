@@ -88,7 +88,7 @@ export function SicherungEinspielenDialog({
   const herunterladenKnopf = useRef<HTMLButtonElement>(null);
   const { daten } = sicherung;
   const sicht = useMemo(() => sichtFuerRegister(daten), [daten]);
-  const geteilt = useGeteiltHinweis('projektsteuerung', sicht, 'Projektname, Beschreibung und Personen');
+  const geteilt = useGeteiltHinweis('projektsteuerung', sicht, 'Projektname, Beschreibung und vorhandene Personen');
   const umfang = `${anzahl(daten.projekte.length, 'Projekt', 'Projekte')}, ${anzahl(
     daten.beteiligte.length,
     'Projektbeteiligter',

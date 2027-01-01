@@ -121,7 +121,7 @@ export function SicherungEinspielenDialog({
   // Hier steht etwas Ungespeichertes, und ein anderes Fenster hat gespeichert – sein Stand würde überschrieben
   const ueberholt = speicherZustand === 'ueberholt';
   const sicht = useMemo(() => sichtFuerRegister(sicherung.daten), [sicherung.daten]);
-  const geteilt = useGeteiltHinweis('planlauf', sicht, 'Projektname, Beschreibung und Personen');
+  const geteilt = useGeteiltHinweis('planlauf', sicht, 'Projektname, Beschreibung und vorhandene Personen');
   const archiviert = sicherung.daten.projects.filter((p) => sicherung.archiviert?.includes(p.id)).length;
   const zuGross = useMemo(() => !passtInDenSpeicher(sicherung.daten), [sicherung.daten]);
   // Gilt nur, solange der gespeicherte Stand unlesbar bleibt (ein anderes Fenster kann ihn ersetzen)
