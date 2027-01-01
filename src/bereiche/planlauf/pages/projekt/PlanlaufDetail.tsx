@@ -105,6 +105,7 @@ import {
   type ProcessTemplate,
   type Project,
   type RunStep,
+  type Seite,
   type StepType,
   type VersandAnliegen,
 } from '../../domain/types';
@@ -1433,6 +1434,16 @@ function FruehereDurchlaeufe({ run, step, rahmen }: { run: PlanRun; step: RunSte
                   Prüfbericht erstellt am: <b>{formatDate(h.pruefberichtErstellt)}</b>
                 </span>
               ) : null}
+              {h.oeffnungSeite ? (
+                <span>
+                  Erneute Bearbeitung verursacht durch: <b>{SEITE_LABEL[h.oeffnungSeite]}</b>
+                </span>
+              ) : null}
+              {h.oeffnungGrund ? (
+                <span>
+                  Grund: <b>{h.oeffnungGrund}</b>
+                </span>
+              ) : null}
             </div>
             {h.bemerkung ? <span className="small tertiary">{h.bemerkung}</span> : null}
             {erinnerungen.map((e, k) => (
@@ -1452,7 +1463,9 @@ function FruehereDurchlaeufe({ run, step, rahmen }: { run: PlanRun; step: RunSte
 /**
  * Wieder öffnen mit Erklärung der beiden Fälle (abschluss.ts):
  * Korrektur – solange kein Nachfolger ein Ist hat; sonst erneute Bearbeitung
- * mit einem weiteren Durchlauf ab diesem Schritt.
+ * mit einem weiteren Durchlauf ab diesem Schritt – dann mit der Frage, wer sie
+ * verursacht hat (Vorgabe Planer; im Terminnachweis unter „Ursache der
+ * Nacharbeit“ zu ändern), und einem freiwilligen Grund.
  */
 function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: ID; onClose: () => void }) {
   const { wiederOeffnen } = useStore();
@@ -1461,6 +1474,15 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
   const moeglich: WiederOeffnenArt = step ? wiederOeffnenArt(run, step) : 'korrektur';
   const [modus, setModus] = useState<WiederOeffnenArt>(moeglich);
   const [eingang, setEingang] = useState(today());
+  const [seite, setSeite] = useState<Seite>('planer');
+  const [grund, setGrund] = useState('');
+  // Getippt ist nur der Grund, und nur bei erneuter Bearbeitung; Eingang und Seite sind gewählt
+  const { geaendert } = useAusgangsstand(modus === 'erneut' ? grund.trim() : '');
+  const verwerfen = useVerwerfenFrage({
+    geaendert: geaendert && step !== undefined,
+    text: 'Der eingetragene Grund geht verloren.',
+    onClose,
+  });
   if (!step) return null;
 
   const folge = (folgeImVerlauf(verlaufDerKette(run.steps), step.id) ?? []).filter((s) => s.id !== step.id);
@@ -1478,7 +1500,13 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
       toast('Der Eingang darf nicht in der Zukunft liegen.');
       return;
     }
-    const ergebnis = wiederOeffnen(run.id, step.id, modus, modus === 'erneut' ? eingang : undefined);
+    const ergebnis = wiederOeffnen(
+      run.id,
+      step.id,
+      modus,
+      modus === 'erneut' ? eingang : undefined,
+      modus === 'erneut' ? { seite, grund } : undefined,
+    );
     if (ergebnis?.art === 'aenderung') toast(ergebnis.meldung);
     onClose();
   };
@@ -1487,10 +1515,12 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
     <Modal
       titel="Schritt wieder öffnen"
       sub={step.name}
-      onClose={onClose}
+      onClose={verwerfen.schliessen}
+      // Ein Klick daneben verwirft den Grund nicht
+      klickDanebenSchliesst={false}
       footer={
         <>
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" onClick={verwerfen.schliessen}>
             Abbrechen
           </button>
           <button type="button" className="btn btn-primary" onClick={bestaetigen}>
@@ -1537,8 +1567,18 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
             <Field label="Eingang des neuen Durchlaufs" hint="Höchstens heute – ab diesem Tag zählt die Frist des Schritts erneut.">
               <TextInput value={eingang} onChange={setEingang} type="date" max={today()} />
             </Field>
+            <Field
+              label="Verursacht durch"
+              hint="Dieser Seite rechnet der Terminnachweis die erneut durchlaufenen Schritte zu – dort unter „Ursache der Nacharbeit“ änderbar."
+            >
+              <Select value={seite} onChange={(v) => setSeite(v as Seite)} options={Object.entries(SEITE_LABEL).map(([value, label]) => ({ value, label }))} />
+            </Field>
+            <Field label="Grund (freiwillig)" hint="Steht im Änderungsprotokoll und im Terminnachweis – auch in PDF und Excel.">
+              <TextInput value={grund} onChange={setGrund} />
+            </Field>
           </>
         ) : null}
+        {verwerfen.frage}
       </div>
     </Modal>
   );

@@ -102,6 +102,7 @@ import type {
   Erinnerung,
   ID,
   ISODate,
+  OeffnungAngaben,
   PlanDocument,
   Pflichtenheft,
   PlanRun,
@@ -316,8 +317,14 @@ interface StoreValue {
    * wieder aus Eingang und Frist gerechnet. Liefert die Zahl der geänderten Schritte.
    */
   schritteSollZuruecknehmen: (schritte: { runId: ID; stepId: ID }[]) => number;
-  /** Öffnet einen erledigten Schritt wieder (Korrektur bzw. erneute Bearbeitung ab `eingang`). */
-  wiederOeffnen: (runId: ID, stepId: ID, modus?: WiederOeffnenArt, eingang?: ISODate) => Abschluss | null;
+  /** Öffnet einen erledigten Schritt wieder (Korrektur bzw. erneute Bearbeitung ab `eingang`, diese mit Verursacher und Grund). */
+  wiederOeffnen: (
+    runId: ID,
+    stepId: ID,
+    modus?: WiederOeffnenArt,
+    eingang?: ISODate,
+    oeffnung?: OeffnungAngaben,
+  ) => Abschluss | null;
   /** Fügt einen Schritt in den laufenden Lauf ein (ID des neuen Schritts vorher erzeugen). */
   schrittImLaufEinfuegen: (runId: ID, nachId: ID | null, neu: RunStep, position?: EinfuegePosition) => Abschluss | null;
   /**
@@ -333,6 +340,8 @@ interface StoreValue {
   verzugZuordnen: (runId: ID, stepId: ID, durchlauf: number, anteile: Pick<VerzugAnteil, 'seite' | 'tage' | 'grund'>[]) => void;
   /** Ursache der Nacharbeit einer Entscheidung (Schritt + Durchlauf). */
   nacharbeitSeiteSetzen: (runId: ID, stepId: ID, durchlauf: number, seite: Seite | null) => void;
+  /** Wer eine erneute Bearbeitung verursacht hat (der wieder geöffnete Schritt und der Durchlauf, den das Öffnen beendete). */
+  oeffnungSeiteSetzen: (runId: ID, stepId: ID, durchlauf: number, seite: Seite) => void;
   /** Legt den Basisplan neu fest (protokolliert, mit Grund). */
   basisNeuFestlegen: (runId: ID, grund: string) => void;
   /** Bricht einen Lauf mit Begründung ab; er bleibt im Projekt sichtbar. */
@@ -1093,7 +1102,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         return { daten, ergebnis: geaendert };
       }),
 
-    wiederOeffnen: (runId, stepId, modus, eingang) =>
+    wiederOeffnen: (runId, stepId, modus, eingang, oeffnung) =>
       mitErgebnis((d, v) => {
         const run = d.runs.find((r) => r.id === runId);
         const step = run?.steps.find((s) => s.id === stepId);
@@ -1101,6 +1110,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         if (!run || !step || !istAktuellerLauf(run)) return { daten: d, ergebnis: null };
         const ergebnis = laufWiederOeffnen(run, step, modus, {
           eingang,
+          oeffnung,
           kontext: kontextFuer(d, run),
           zeitpunkt: v.zeitpunkt,
           heute: v.heute,
@@ -1161,6 +1171,15 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         durchlauf,
         (s) => ({ ...s, nacharbeitSeite: seite }),
         (h) => ({ ...h, nacharbeitSeite: seite }),
+      ),
+
+    oeffnungSeiteSetzen: (runId, stepId, durchlauf, seite) =>
+      durchlaufAendern(
+        runId,
+        stepId,
+        durchlauf,
+        (s) => s, // ein Durchlauf endet mit dem Öffnen – der laufende hat keines
+        (h) => ({ ...h, oeffnungSeite: seite }),
       ),
 
     basisNeuFestlegen: (runId, grund) =>

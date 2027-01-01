@@ -1269,8 +1269,24 @@ export interface SchrittDurchlauf {
   bemerkung: string;
   verzugZuordnung: VerzugAnteil[];
   grund: 'ruecksprung' | 'wieder_geoeffnet';
+  /**
+   * Wer die erneute Bearbeitung zu vertreten hat – nur am wieder geöffneten
+   * Schritt selbst (`wieder_geoeffnet`), nicht an denen danach, und nur, seit es
+   * das Feld gibt. Der Terminnachweis rechnet dieser Seite die Nacharbeit aller
+   * Schritte zu, die mit demselben `beendetAm` zurückgesetzt wurden. Nicht
+   * `nacharbeitSeite`: Die gehört zur Antwort dieses Durchlaufs.
+   */
+  oeffnungSeite?: Seite;
+  /** Dazu der Grund aus „Schritt wieder öffnen“ (freiwillig, eine Zeile). */
+  oeffnungGrund?: string;
   /** ISO-Zeitstempel, zu dem der Durchlauf endete. */
   beendetAm: string;
+}
+
+/** Angaben beim Wieder öffnen als erneute Bearbeitung (siehe SchrittDurchlauf.oeffnungSeite) – ohne Seite zählt sie beim Planer. */
+export interface OeffnungAngaben {
+  seite?: Seite;
+  grund?: string;
 }
 
 /** Eine vorbereitete Erinnerung bzw. E-Mail zu einem Schritt. */

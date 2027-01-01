@@ -281,6 +281,24 @@ export interface BlockBilanz {
   prognose: boolean;
 }
 
+/**
+ * Ein „Wieder öffnen“ als erneute Bearbeitung: Alles, was deshalb noch einmal
+ * durchlaufen wird, ist Nacharbeit auf Kosten von `seite` (Karte, PDF und
+ * Excel unter „Ursache der Nacharbeit“).
+ */
+export interface NachweisOeffnung {
+  /** Der wieder geöffnete Schritt mit dem Durchlauf, den das Öffnen beendete: `<stepId>#<durchlauf>`. */
+  schluessel: string;
+  stepId: ID;
+  durchlauf: number;
+  name: string;
+  /** ISO-Zeitstempel. */
+  am: string;
+  /** Grund (leer ohne Angabe). */
+  grund: string;
+  seite: Seite;
+}
+
 /** Verteilung der gezählten Tage einer Ausführung auf die Seiten. */
 export interface Verteilung {
   schluessel: string;
@@ -296,6 +314,8 @@ export interface Terminnachweis {
   ausfuehrungen: NachweisAusfuehrung[];
   posten: NachweisPosten[];
   bloecke: BlockBilanz[];
+  /** Erneute Bearbeitungen nach „Wieder öffnen“, älteste zuerst – nur solche mit gespeichertem Verursacher (SchrittDurchlauf.oeffnungSeite). */
+  oeffnungen: NachweisOeffnung[];
   verteilung: Verteilung[];
   /** Gezählte Tage je Seite (nach Zuordnung von Hand; beim Auftraggeber samt `kalenderLauf`). */
   summen: Record<Seite, number>;
@@ -469,6 +489,8 @@ interface Roh extends NachweisAusfuehrung {
   pos: number;
   /** Nur frühere Durchläufe (Historie): wodurch die Ausführung ihre Geltung verlor. */
   endeGrund?: SchrittDurchlauf['grund'];
+  /** Dazu der Zeitpunkt – alle Schritte eines Wieder öffnens tragen denselben (siehe oeffnungVon). */
+  beendetAm?: string;
   /** Abgeschlossen, bevor der Basisplan festgelegt wurde – ihr Soll kennt nur die freien Tage davor (siehe kalenderVorBasis). */
   vorBasisplan?: boolean;
   /** Was anstand, als dieser Schritt davor eingefügt wurde (RunStep.unterbrochen, siehe uebergabePosten). */
@@ -617,6 +639,7 @@ export function terminnachweis(
         verzugZuordnung: h.verzugZuordnung ?? [],
         seq: (Date.parse(h.beendetAm) || 0) / 1000 + k / 1000 - 1e12,
         endeGrund: h.grund,
+        beendetAm: h.beendetAm,
         // Wann erledigt wurde, ist hier nicht gespeichert – spätestens beim Ende des Durchlaufs, sonst entscheidet das Ist
         vorBasisplan: h.beendetAm < festgelegtAm || h.ist < festgelegtTag,
         unterbrochen: h.unterbrochen,
@@ -756,10 +779,32 @@ export function terminnachweis(
     return imZweig ?? gefunden;
   };
   const ursacheVon = (d: Roh | null): Seite => d?.nacharbeitSeite ?? 'planer';
+  const oeffnungen: NachweisOeffnung[] = steps
+    .flatMap((s) =>
+      (s.historie ?? []).flatMap((h): NachweisOeffnung[] =>
+        h.grund === 'wieder_geoeffnet' && h.oeffnungSeite
+          ? [
+              {
+                schluessel: `${s.id}#${h.durchlauf}`,
+                stepId: s.id,
+                durchlauf: h.durchlauf,
+                name: h.name,
+                am: h.beendetAm,
+                grund: h.oeffnungGrund ?? '',
+                seite: h.oeffnungSeite,
+              },
+            ]
+          : [],
+      ),
+    )
+    .sort((a, b) => a.am.localeCompare(b.am));
+  /** Das Wieder öffnen, mit dem eine Ausführung ihre Geltung verlor – null nach einem Rücksprung und ohne gespeicherten Verursacher. */
+  const oeffnungVon = (frueher: Roh | null | undefined): NachweisOeffnung | null =>
+    frueher?.endeGrund === 'wieder_geoeffnet' ? (oeffnungen.find((o) => o.am === frueher.beendetAm) ?? null) : null;
   for (const a of roh) {
     if (a.art !== 'nacharbeit') continue;
     const vorher = vorherVon.get(a);
-    // Erneute Bearbeitung nach „Wieder öffnen“: keine Entscheidung hat sie ausgelöst (Vorgabe Planer)
+    // Erneute Bearbeitung nach „Wieder öffnen“: keine Entscheidung hat sie ausgelöst – die Seite nennt die Öffnung (ohne sie Planer)
     if (vorher?.endeGrund === 'wieder_geoeffnet') continue;
     const d = ausloeserVon(a.pos, a.e, a, vorher ? vorher.fertig : null);
     if (d) a.ausloeser = { schluessel: d.schluessel, name: d.name, antwort: d.antwort };
@@ -1020,15 +1065,16 @@ export function terminnachweis(
         neuerPosten(liste, a, 'planaenderung', zusatz, 'auftraggeber', ZUSATZ_SCHRITT_TEXT);
       } else {
         const ausloeser = a.ausloeser ? nachSchluessel.get(a.ausloeser.schluessel) ?? null : null;
+        const oeffnung = oeffnungVon(vorherVon.get(a));
         neuerPosten(
           liste,
           a,
           'nacharbeit',
           zusatz,
-          ursacheVon(ausloeser),
+          oeffnung?.seite ?? ursacheVon(ausloeser),
           ausloeser
             ? `Nacharbeit nach „${ausloeser.name}“${ausloeser.antwort ? ` (${ausloeser.antwort})` : ''}`
-            : 'Nacharbeit (erneute Bearbeitung)',
+            : `Nacharbeit (erneute Bearbeitung${oeffnung ? ` ab „${oeffnung.name}“` : ''})`,
         );
       }
       if (abw > 0) neuerPosten(liste, a, 'frist', abw, a.seite, 'Frist überschritten');
@@ -1211,14 +1257,17 @@ export function terminnachweis(
       // Wodurch der frühere Durchgang endete: Grund der zuletzt abgeschlossenen Ausführung darin
       const letzte = frueher ? frueher.ausf.reduce((x, a) => (a.pos > x.pos ? a : x), frueher.ausf[0]) : null;
       const ab = frueher ? frueher.ausf.reduce((x, a) => (a.fertig < x ? a.fertig : x), frueher.ausf[0].fertig) : null;
+      const oeffnung = oeffnungVon(letzte);
       const d = letzte?.endeGrund === 'wieder_geoeffnet' ? null : ausloeserVon(ersteAusf.pos, u.e, null, ab);
       neuerPosten(
         blockListe,
         ersteAusf,
         'block_nacharbeit',
         plan.dauer,
-        ursacheVon(d),
-        d ? `Block erneut durchlaufen nach „${d.name}“${d.antwort ? ` (${d.antwort})` : ''}` : 'Block erneut durchlaufen',
+        oeffnung?.seite ?? ursacheVon(d),
+        d
+          ? `Block erneut durchlaufen nach „${d.name}“${d.antwort ? ` (${d.antwort})` : ''}`
+          : `Block erneut durchlaufen${oeffnung ? ` ab „${oeffnung.name}“` : ''}`,
       );
     }
 
@@ -1470,7 +1519,7 @@ export function terminnachweis(
 
   const gezeigt = abbruchTag ? roh.filter((a) => a.zustand !== 'prognose') : roh;
   const ausfuehrungen: NachweisAusfuehrung[] = gezeigt.map((a) => {
-    const { seq: _s, e, i: _i, ende: _en, fertig: _f, anfang: _a, pos: _p, endeGrund: _g, vorBasisplan: _v, unterbrochen: _u, ...rest } = a;
+    const { seq: _s, e, i: _i, ende: _en, fertig: _f, anfang: _a, pos: _p, endeGrund: _g, beendetAm: _b, vorBasisplan: _v, unterbrochen: _u, ...rest } = a;
     if (a.zustand !== 'abbruch' || !abbruchTag) return rest;
     // Die Kette rechnet bis zum Soll weiter – im Nachweis endet der offene Schritt am Abbruchtag
     return { ...rest, ist: abbruchTag, dauer: a.dauer === null ? null : Math.max(0, t(e, abbruchTag)) };
@@ -1480,6 +1529,7 @@ export function terminnachweis(
     ausfuehrungen,
     posten,
     bloecke,
+    oeffnungen,
     verteilung,
     summen,
     seiteFehlt,

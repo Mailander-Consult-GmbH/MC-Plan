@@ -151,7 +151,10 @@ export function laufAenderungenProtokollieren(
   if (zurueckgesetzt.length > 0) {
     const letzter = (s: RunStep) => s.historie[s.historie.length - 1];
     const wieder = zurueckgesetzt.some((s) => letzter(s).grund === 'wieder_geoeffnet');
-    const ziel = zurueckgesetzt.find((s) => s.status === 'laufend') ?? zurueckgesetzt[0];
+    // Beim Wieder öffnen trägt der geöffnete Schritt Verursacher und Grund (rueckSprungAnwenden)
+    const geoeffnet = wieder ? zurueckgesetzt.find((s) => letzter(s).oeffnungSeite) : undefined;
+    const laufend = zurueckgesetzt.find((s) => s.status === 'laufend');
+    const ziel = geoeffnet ?? laufend ?? zurueckgesetzt[0];
     const ausloeser = zurueckgesetzt.find((s) => {
       const a = altSchritte.get(s.id)!;
       const h = letzter(s);
@@ -160,7 +163,13 @@ export function laufAenderungenProtokollieren(
     const n = zurueckgesetzt.length;
     const umfang = `${n} ${n === 1 ? 'Schritt' : 'Schritte'} zurückgesetzt`;
     if (wieder) {
-      schreibe(`„${ziel.name}“ wieder geöffnet – erneute Bearbeitung, Durchlauf ${ziel.durchlauf}, Eingang ${datum(ziel.eingangIst)} (${umfang})`, ziel.id);
+      const { oeffnungSeite: seite, oeffnungGrund: warum } = letzter(ziel);
+      const angaben = `${seite ? `, verursacht durch ${SEITE_LABEL[seite]}` : ''}${warum ? `, Grund: ${warum}` : ''}`;
+      // Der Umfang bleibt am Ende – daran erkennt die Chronik die Zeile (ZURUECKGESETZT_ZEILE in chronik.ts)
+      schreibe(
+        `„${ziel.name}“ wieder geöffnet – erneute Bearbeitung, Durchlauf ${ziel.durchlauf}, Eingang ${datum(ziel.eingangIst ?? laufend?.eingangIst)}${angaben} (${umfang})`,
+        ziel.id,
+      );
     } else {
       const h = ausloeser ? letzter(ausloeser) : null;
       const nachweis = ausloeser && h ? nachweisText(ausloeser.nachweis, h.nachweisNummer, h.freigabeDatum) : '';
@@ -279,6 +288,9 @@ export function laufAenderungenProtokollieren(
         }
         if (ah.nacharbeitSeite !== h.nacharbeitSeite) {
           schreibe(`Ursache der Nacharbeit bei „${s.name}“ (Durchlauf ${h.durchlauf}): ${h.nacharbeitSeite ? SEITE_LABEL[h.nacharbeitSeite] : 'nicht festgelegt'}`, s.id);
+        }
+        if (h.oeffnungSeite && ah.oeffnungSeite !== h.oeffnungSeite) {
+          schreibe(`Ursache der erneuten Bearbeitung von „${s.name}“ (Durchlauf ${h.durchlauf}): ${SEITE_LABEL[h.oeffnungSeite]}`, s.id);
         }
       });
     }

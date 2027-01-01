@@ -28,6 +28,7 @@ import {
   type AbschlussInfo,
   type ID,
   type ISODate,
+  type OeffnungAngaben,
   type PlanRun,
   type RunStep,
   type StepStatus,
@@ -88,6 +89,8 @@ export interface StatusOptionen {
   heute?: ISODate;
   /** Wieder öffnen mit erneuter Bearbeitung: Eingang des neuen Durchlaufs (Vorgabe: heute). */
   eingang?: ISODate;
+  /** Wieder öffnen mit erneuter Bearbeitung: Verursacher und Grund. */
+  oeffnung?: OeffnungAngaben;
   /**
    * Freigabedatum von Hand beim Erledigen (nur Nachweis „Freigabe-Nr.“,
    * RunStep.freigabeDatum); null nimmt ein erfasstes zurück, ohne Angabe
@@ -416,7 +419,8 @@ export function wiederOeffnenArt(run: Pick<PlanRun, 'steps'>, step: Pick<RunStep
  *   Nur zulässig, solange kein Nachfolger ein Ist hat – sonst wird erneut bearbeitet.
  * * **Erneute Bearbeitung**: ab diesem Schritt beginnt ein weiterer Durchlauf
  *   (wie ein Rücksprung mit Grund „wieder geöffnet“), Eingang = heute bzw.
- *   `optionen.eingang`; der bisherige Durchlauf bleibt in der Historie.
+ *   `optionen.eingang`; der bisherige Durchlauf bleibt in der Historie – mit
+ *   Verursacher und Grund aus `optionen.oeffnung`.
  *
  * Ein abgeschlossener Lauf läuft danach wieder.
  */
@@ -461,6 +465,7 @@ export function wiederOeffnen(
     eingang: optionen.eingang ?? heute,
     heute,
     kontext: optionen.kontext,
+    oeffnung: optionen.oeffnung,
   });
   return ergebnis(
     laufend,
