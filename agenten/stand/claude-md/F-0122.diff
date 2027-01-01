@@ -1,0 +1,59 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -837,7 +837,9 @@
+     Welche offenen Schritte laufender, aktueller Planläufe niemanden haben, sagt allein
+     `schritteOhneZustaendige` (über `kontaktFuerRolleUndGewerk`; von Hand übernommene und eigene
+     Schritte nach `anEigenePerson` sind keine Lücke) – die Karte „Lücken der Zuständigkeit“ im
+-    Reiter „Funktion“ (`zustaendigkeitsLuecken`, nach Funktion · Gewerk) fragt sie; für einen
++    Reiter „Funktion“ (`zustaendigkeitsLuecken`, nach Funktion · Gewerk) fragt sie; fehlt den
++    Einträgen nur das Gewerk und führt das Projekt die Funktion in Gewerken (`Luecke.gewerkFehlt`),
++    führt ihr Knopf „Zur Planliste“ statt zu einer neuen übergreifenden Funktion; für einen
+     neuen Lauf zählen Einzelanlegen und Planlisten-Import mit `schritteOhnePerson`
+     (`domain/planlisteImport.ts`, ebenfalls ohne die eigenen). Eine Ansicht aller unbesetzten
+     Funktionen ist das nicht und soll es nicht werden,
+@@ -1171,14 +1173,30 @@
+     zweiter Eintrag; ein niedrigerer Index als in KaPlan ist ein älterer Stand, `aelterStand` über
+     `indexVergleich`; nach einem ersatzlosen Abbruch startet ein neuer Index einen neuen Lauf,
+     `abgebrochenerLauf`; nennt die Datei eine Codierung mehrfach, gilt der höchste Index,
+-    `hoechsterIndex`), `gleicherIndexStand` – **die einzige Stelle, die sagt, ob zwei Angaben
+-    denselben Index meinen**, verglichen über `indexKern` (ohne „Index“ oder „Rev.“ davor, ohne
+-    Klammer und führende Nullen, „1,0“ wie „1“; „-“ und „ohne“ sind leer): `sicher` („01“ und „1“)
++    `hoechsterIndex` – welche Zeile gilt, sagt `geltendeZeile`: eine, die den Plan entfallen nennt,
++    nur ohne andere), `gleicherIndexStand` – **die einzige Stelle, die sagt, ob zwei Angaben
++    denselben Index meinen**, verglichen über `indexKern` (ohne „Index“ oder „Rev.“ davor, „1.
++    Ausgabe“ wie „1“, ohne Klammer, Punkt am Ende und führende Nullen, „1 a“ wie „1a“, „1,0“ wie
++    „1“; „-“ und „ohne“ sind leer): `sicher` („01“ und „1“)
+     oder `vermutlich` („a“ und „A“, „0“ und ohne Index – entschieden in einer Zeile). Beides ist
+     kein neuer Index, der Lauf läuft weiter, es bleibt bei der Schreibweise in KaPlan
+     (`schreibweise`, in der Vorschau gedämpft, `vermutlich` dazu einmal über der Tabelle); auch der
+     Dialog „Neuer Index“, die Sammelaktion und `IndexFrage` fragen sie. „entfällt“ in der Spalte
+-    „Index“ ist kein Index (`entfaellt`). Dazu `schritteOhnePerson` (über
++    „Index“ oder „Eingang Soll“ (ebenso „(entfällt)“, „zurückgezogen“) ist weder Index noch Datum
++    (`entfaellt`), die Zeile ist nicht vorgewählt; Bemerkung und Titel zählen nicht.
++    `nichtInDerDatei` – **die einzige Stelle, die sagt, welche Pläne in der Datei fehlen**: Pläne
++    und Planverzeichnisse mit eigenem, aktuellem, laufendem Planlauf, gezählt je Gewerk und Anfang
++    der Codierung (`codierungsAnfaenge`), genannt nur, wenn die Datei aus der Reihe (Anfang bis vor
++    die letzte Zahl) mindestens doppelt so viele Einträge nennt, wie dort fehlen, oder unter einem
++    kürzeren Anfang achtmal so viele (sechsmal, wenn sie aus einer engeren Gruppe schon etwas
++    nennt) und dabei aus mindestens zwei Zweigen etwas – eine Datei ist meist die Liste eines Büros
++    oder eines Bauwerks. Die Grenzen sind an gebauten Listen gemessen; was die Regel verfehlt und
++    was sie zu Unrecht nennt, steht im Kommentar dort. Das Planverzeichnis eines genannten mitlaufenden Plans gilt als
++    genannt. KaPlan nennt sie und die laut Liste entfallenen nur, über der Tabelle und in der
++    Abschlussmeldung, und lässt ihre Planläufe weiterlaufen. `gewerkDerDatei` ist die
++    Vorwahl im Feld „Gewerk für Einträge ohne Angabe“ (das gemeinsame Gewerk der Einträge, die die
++    Datei schon trifft); welches Gewerk eine neue Zeile bekommt, sagt allein `gewerkVon` in
++    `PlaeneImport.tsx`. Dazu `schritteOhnePerson` (über
+     `kontaktFuerRolleUndGewerk`) und
+     `auffaelligWenigAngaben` – **die einzige Stelle, die Zwischenüberschriften, Summen- und
+     Fußzeilen einer Planerliste erkennt**: an der Zahl der gefüllten Zellen je Zeile (alle Spalten
+@@ -1193,7 +1211,9 @@
+     eine angelegte Summenzeile (auch „Summe | 3 Pläne“ in genau diesen Spalten bleibt so
+     vorgewählt). Eine neue Zeile ohne Plancodierung in einer Datei, die sonst eine führt, bleibt
+     vorgewählt und trägt einen Hinweis. „Schritte ohne Person“ ist dort kein Hinweis der
+-    Zeile: Die unbesetzten Funktionen stehen einmal über der Tabelle (neutraler `Callout`), an der
++    Zeile: Die unbesetzten Funktionen stehen einmal über der Tabelle (dort höchstens zwei Kästen,
++    `Hinweiskasten`: orange, was zu prüfen ist – zuerst die Planläufe mit erledigten Schritten, die
++    ein neuer Index abbricht –, neutral, was man wissen sollte), an der
+     Zeile gedämpft – die orange Leiste und „Unveränderte Zeilen zeigen“ zählen nur Hinweise zur
+     Zeile selbst (`Zeile.hinweise`); die Leiste nennt dazu, wie viele wählbare Zeilen nicht
+     vorgewählt sind. „Nur Zeilen mit Hinweisen zeigen“ zeigt genau die Zeilen mit Hinweisen; das

@@ -8394,7 +8394,7 @@
       "iteration": 9,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: Pläne, die in der neuen Liste fehlen, erwähnt KaPlan mit keinem Wort – entfallene Pläne laufen weiter und werden überfällig",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Vorschau) und Kurzmeldung danach",
       "art": "funktion",
@@ -8437,11 +8437,101 @@
         "zweig": "arbeit/F-0122",
         "iteration": 9,
         "begonnenAm": "2027-01-01T03:00:20.910Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 2,
         "zusammen": [
           "F-0124"
-        ]
-      }
+        ],
+        "zusammenfassung": "Wer eine Planliste noch einmal einliest, erfährt jetzt vor und nach dem Übernehmen, welche Pläne mit laufendem Planlauf in der Datei fehlen oder laut Liste entfallen sind; KaPlan ändert an ihnen nichts. Nennt die Liste kein Gewerk, lässt es sich einmal für alle neuen Einträge wählen, und die Zuständigen stehen gleich am Planlauf. Fehlt das Gewerk schon in der Planliste, führt die Karte „Lücken der Zuständigkeit“ dorthin statt zu einer doppelten Funktion.",
+        "commits": [
+          "2e17cb7",
+          "f88a037",
+          "7f7c036",
+          "d817419",
+          "ec49e28",
+          "4c98af7",
+          "8e9e135"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/planlisteImport.ts",
+          "src/bereiche/planlauf/domain/besetzung.ts",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenFunktionen.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/ProjektDetail.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Zwei Büros mit reinen Zahlen im selben Nummernkreis ohne Gewerk trennt die Regel nicht, sie nennt dort nichts. Eine unvollständige Lieferung (etwa 80 % der Liste) sieht für die Regel aus wie eine mit gestrichenen Plänen, KaPlan nennt dann die fehlenden. Steht das Bauwerk nicht vor der Nummer (NK-KIB-BWP-001, NK-KIB-003-BW12), nennt eine Liste ohne ein Bauwerk meist dessen Pläne mit – wie vor der Nachbesserung. Die Spalte „Gewerk“ zeigt an vorhandenen Einträgen weiter nur die Angabe der Datei („–“).",
+        "geliefertAm": "2027-01-01T04:13:25.870Z",
+        "zusammengefuehrt": "71abcf0",
+        "claudeMd": "agenten/stand/claude-md/F-0122.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.9,
+          "urteil": "nachbessern",
+          "begruendung": "Der Import nennt jetzt laufende Pläne, die das Büro gestrichen hat, und fragt nach einem fehlenden Gewerk. In 40 eigenen Zufallslisten änderte er den Bestand nur dort anders als vorher, wo die Liste selbst „entfällt“ sagt – solche Zeilen wählt er zu Recht nicht mehr vor. Bei Plänen, die nach dem Codierungsschema von KaPlan selbst benannt sind, übersieht er aber rund 35 bis 42 von 100 gestrichenen Plänen, und in etwa jeder fünften Liste erscheint gar kein Hinweis, obwohl der Hilfetext verspricht, dass KaPlan sie nennt. Außerdem steht der nicht rücknehmbare Abbruch laufender Planläufe unauffällig an letzter Stelle. Beides lässt sich mit wenig Aufwand beheben; eine gemessene Lösung für die erste Lücke liegt bei.",
+          "kriterien": {
+            "nutzen": 3,
+            "umsetzung": 2.5,
+            "bedienung": 2.3,
+            "regeltreue": 1.7
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": true
+          },
+          "nachbesserung": "1) Regel „fehlt in der Datei“ erweitern (`nichtInDerDatei`, `src/bereiche/planlauf/domain/planlisteImport.ts`). Heute zählt allein die feinste Reihe (`codierungsReihe`, Codierung bis vor die letzte Zahl). Nach dem von KaPlan selbst mitgelieferten Codierungsschema (`THZ_AP_EuC_KIB_BD_BWP_0001_-`) besteht eine solche Reihe nur aus den Plänen eines Objekts und einer Planart, oft 1 bis 4 Stück; wird dort einer gestrichen, ist „mindestens doppelt so viele genannt wie fehlend“ nicht erfüllt. Gemessen an je 300 vollständigen Bürolisten mit 1 bis 3 gestrichenen Plänen: 58 % genannt (65 % bei doppelt so vielen Objekten), in 70 bzw. 48 von 300 Dateien kein einziger Hinweis; Bauwerk am Ende (`NK-KIB-003-BW12`): 69 % bzw. 90 %. Im Programm nachzustellen mit `agenten/.arbeit/009/gutachter-F-0122/10-schema.mjs` (`dateien/s_basis.xlsx` einlesen, dann `s_folge.xlsx`): 3 von 23 laufenden Plänen fehlen, die Vorschau sagt „20 Zeilen: 20 unverändert“ und nichts weiter (Bild).\nSo beheben: Einen fehlenden laufenden Eintrag auch dann nennen, wenn die Datei bei einem gröberen Anfang seiner Codierung (je Trenner „-“, „_“, „.“, Leerzeichen ein Stück kürzer, nicht leer) im selben Gewerk mindestens achtmal so viele Einträge nennt, wie dort fehlen; die feinste Reihe behält ihre Grenze (doppelt). Eine gemessene Fassung steht in `gutachter-F-0122/variante.mjs` (`variante(8)`): KaPlan-Schema 95 % statt 58 % (100 % statt 65 %), `NK-KIB-003-BW12` 96 % statt 69 %, übrige Codierungen 99 bis 100 %. Der Preis: Enthält die Liste alle Objekte bis auf eines, werden im großen Projekt in 50 bis 62 von 300 Fällen Pläne des fehlenden Objekts mitgenannt (mit Faktor 10 in 24 bis 29, dafür im kleinen Projekt nur 86 % statt 95 %); bei der Liste eines einzelnen Objekts bleibt es wie heute. Die Fälle aus der Prüfung (`04-faelle-des-pruefers.mjs`) bleiben unverändert ohne falsche Nennung. Ein anderer Weg ist recht, wenn er diese Werte erreicht (`05-regel2.mjs` misst sie).\nDabei nötig: Ein Planverzeichnis, von dem die Datei mindestens einen mitlaufenden Plan nennt, gilt als genannt. Sonst nennt die gröbere Stufe Verzeichnisse zu Unrecht, wenn die Liste keine Zeile und keine Spalte für sie hat (`91-variante-verz.mjs`, letzter Fall).\nAbnahme: `s_folge.xlsx` nennt `ABS_AP_EuC_KIB_WL_BWP_0002_-`, `…_FUN_STA_0001_-` und `…_KAP_DET_0001_-`; die Liste eines einzelnen Bauwerks nennt weiterhin keinen Plan der anderen Bauwerke.\n\n2) Hilfetext ehrlich machen (`PlaeneImport.tsx`, „Pläne, die in der Datei fehlen, bleiben unverändert; KaPlan nennt sie.“). Das verspricht mehr, als eine Schätzung halten kann; bleibt der Hinweis aus, liest der Anwender „es fehlt keiner“. Zum Beispiel: „Pläne, die in der Datei fehlen, bleiben unverändert; KaPlan nennt sie, soweit sie erkennbar zu dieser Liste gehören.“\n\n3) Den Abbruch laufender Planläufe nicht verstecken (`PlaeneImport.tsx`, `brichtAb`). Er ist die einzige nicht rücknehmbare Folge des Imports, steht jetzt aber als dritter Punkt ohne Hervorhebung im grauen Kasten (Bild `gutachter-F-0122/w-hell.jpg`), obwohl der README nach der orange Kasten das trägt, was vor dem Übernehmen zu prüfen ist. Den Punkt in den orangen Kasten setzen, die Zahl wie bei den fehlenden Plänen fett, mit dem Abbruch im klaren Satzbau der vorigen Fassung, etwa: „<fett>3 laufende Planläufe mit erledigten Schritten</fett> werden durch den neuen Index abgebrochen. Sie lassen sich danach nur noch nachschlagen.“ Platz kostet das keinen.\n\n4) Nachziehen: README (Regel um Zeile 1112, Kästen um Zeile 1136), `docs/INVENTAR.md`, die Kommentare an `nichtInDerDatei` und `codierungsReihe` und `claude-md-F-0122.diff`. Doku wieder in eigenem Commit.",
+          "am": "2027-01-01T03:40:29.809Z"
+        },
+        {
+          "note": 2.6,
+          "urteil": "nachbessern",
+          "begruendung": "Die Nachbesserung wirkt: KaPlan nennt bei üblichen Codierungen und ab etwa vier Bauwerken jetzt 99 bis 100 von 100 gestrichenen Plänen, der nicht rücknehmbare Abbruch laufender Planläufe steht als Erstes im Hinweis, und Vorschau, Abschlussmeldung und Bestand stimmten in jeder geprüften Auswahl überein. Eine Folge davon stört noch: Arbeiten ein großes und ein kleines Büro im selben Gewerk, nennt KaPlan bei jedem Einlesen der vollständigen großen Liste die Pläne des kleinen Büros als fehlend. Das geht auf meine eigene Empfehlung im ersten Gutachten zurück, nicht auf die Umsetzung; eine kleine, am Programm erprobte Korrektur liegt bei.",
+          "kriterien": {
+            "nutzen": 2,
+            "umsetzung": 2.7,
+            "bedienung": 2,
+            "regeltreue": 1.8
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": true
+          },
+          "nachbesserung": "Ein Punkt ist offen; alles Übrige ist gut und kann bleiben.\n\n1) Kleines Nachbarbüro wird zu Unrecht genannt (`nichtInDerDatei`, `src/bereiche/planlauf/domain/planlisteImport.ts`). Der kürzere Anfang der Codierung reicht bis vor den Planersteller („NBS_AP_“). Haben zwei Büros dasselbe Gewerk und nennt die Liste des großen mindestens achtmal so viele Einträge, wie das kleine laufende Pläne hat, nennt KaPlan bei jedem Einlesen der vollständigen großen Liste alle Pläne des kleinen Büros – gemessen in 300 von 300 Listen (40 zu 3 und 80 zu 8 Pläne; erster Stand: 0 von 300). Das trifft das mitgelieferte Codierungsschema, in dem der Planersteller eigens vor dem Gewerk steht, ebenso `NK-KIB-<Büro>-BW07-003` und `NK-KIB-A017`/`B017`. Im Programm nachzustellen mit `agenten/.arbeit/009/gutachter-F-0122/130-zwei-bueros.mjs` (`dateien/zwei_basis.xlsx`, dann `zwei_folge.xlsx`): Die Liste des Büros BUE ist vollständig, KaPlan nennt vier Pläne des Büros VER und rät zum Abbrechen, sollten sie entfallen sein (Bild). Die Ursache liegt in der Empfehlung des ersten Gutachtens, das diesen Fall nicht gemessen hatte, nicht in der Umsetzung.\nSo beheben: Ein kürzerer Anfang zählt nur, wenn die Datei unter ihm aus mindestens zwei verschiedenen Zweigen etwas nennt (Zweig = der nächstlängere Anfang; ein Eintrag, dessen Reihe der Anfang selbst ist, zählt als eigener Zweig). Nennt sie nur aus einem, zweigt sich dort eine andere Liste ab. Eine erprobte Fassung liegt als `gutachter-F-0122/vorschlag-zweige.diff` bei (rund sechs Zeilen, auf ec49e28 anwendbar, typecheck und build ohne Fehler). Gemessen am echten Code: das kleine Büro 0 statt 300 von 300 in allen drei Codierungen; von 210 weiteren Messreihen zu je rund 300 Listen ändern sich 8, sechs davon zum Besseren, zwei um je eine einzige Liste, die zusätzlich ohne Hinweis bleibt. Abnahmefall `s_folge.xlsx`, die 15 Listen des Prüfers und die Verzeichnisfälle bleiben, wie sie sind.\nAbnahme: `zwei_folge.xlsx` nennt keinen Plan von VER, `zwei_gestrichen.xlsx` weiterhin genau die zwei gestrichenen von BUE, `s_folge.xlsx` weiterhin die drei.\n\n2) Nur mitnehmen, weil dieselben Sätze ohnehin angefasst werden: Kommentar an `nichtInDerDatei`, README (Absatz „Pläne, die in der Datei fehlen“), `docs/INVENTAR.md` und `claude-md-F-0122.diff` um die zwei Zweige ergänzen und dabei zwei Aussagen berichtigen, die zu günstig sind: „Kaum ein gestrichener Plan bleibt ungenannt“ gilt ab etwa vier Bauwerken (99 bis 100 %), bei zwei Bauwerken mit dem KaPlan-Schema findet die Regel gut die Hälfte (55 %), bei einer Codierung mit Zahl im Zusatz (`BW07-SCH-KIB-003_LP5`) je nach Größe 18 bis 82 %; und „manchmal die Pläne eines Bauwerks mit, das die Datei auslässt“ heißt bei vier Bauwerken etwa jede achte, bei zehn etwa vier von fünf Listen. Die Regel selbst soll dort so bleiben. Führen zwei Büros dieselbe Codierung und teilen sich nur die Bauwerke, lässt es sich nicht trennen; auch das gehört in den Satz. Doku wieder in eigenem Commit.",
+          "am": "2027-01-01T04:06:10.107Z"
+        }
+      ],
+      "gutachten": {
+        "note": 2.1,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer eine Planliste erneut einliest, erfährt jetzt, welche Pläne mit laufendem Planlauf das Büro gestrichen hat; bisher blieb das stumm. Bei üblichen Codierungen findet KaPlan ab etwa vier Bauwerken fast jeden gestrichenen Plan, und ein kleines Nachbarbüro wird beim Einlesen der Liste eines großen nicht mehr zu Unrecht genannt. Am Bestand ändert der Import nur dort etwas anderes als bisher, wo die Liste selbst „entfällt“ sagt oder wo Sie ein Gewerk für neue Einträge wählen. Die Regel bleibt eine Schätzung: Lässt eine Liste ein ganzes Bauwerk aus oder fassen zwei große Büros ihre Listen zusammen, kann KaPlan auch nicht gestrichene Pläne nennen – es ändert dann nichts und sagt „Sind sie entfallen, …“.",
+        "kriterien": {
+          "nutzen": 1.8,
+          "umsetzung": 2.1,
+          "bedienung": 2,
+          "regeltreue": 1.7
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T04:18:56.864Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0122-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0122-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T04:19:25.046Z"
     },
     {
       "id": "F-0123",
@@ -8494,7 +8584,7 @@
       "iteration": 9,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import einer Büroliste ohne Spalte „Gewerk“: KaPlan sagt nichts dazu, die Planläufe finden danach keine Person – und der Reiter „Funktion“ schickt einen auf den falschen Weg",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Feld „Workflow für Einträge ohne Angabe“, Vorschau); Reiter „Funktion“ · Karte „Lücken der Zuständigkeit“",
       "art": "bedienung",
@@ -8530,7 +8620,8 @@
         "grund": "Geht mit F-0122 (dieselbe Vorschau): Ohne Gewerk findet KaPlan keine Zuständigen, und der Reiter „Funktion“ rät zum falschen Weg.",
         "am": "2027-01-01T00:56:56.126Z"
       },
-      "mitPaket": "F-0122"
+      "mitPaket": "F-0122",
+      "abgeschlossenAm": "2027-01-01T04:19:25.046Z"
     },
     {
       "id": "F-0125",
