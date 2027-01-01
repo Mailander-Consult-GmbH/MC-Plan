@@ -165,7 +165,7 @@ export interface NachweisAusfuehrung {
   antwortNacharbeit: boolean;
   /** Nur Entscheidungen mit Nacharbeit-Antwort: Ursache der Nacharbeit. */
   nacharbeitSeite: Seite | null;
-  /** Bei Nacharbeit: die auslösende Entscheidung und wie sie ausging („Antwort „Nein““, „übersprungen, weiter wie bei „Nein““). */
+  /** Bei Nacharbeit: die auslösende Entscheidung und wie sie ausging („Antwort „Nein““, „übersprungen, weiter wie bei „Nein““, offen „voraussichtlich „Nein““). */
   ausloeser: { schluessel: string; name: string; ausgang: string } | null;
   verzugZuordnung: VerzugAnteil[];
   /** Liegt auf der terminbestimmenden Kette (im Block: im maßgeblichen Zweig). */
@@ -511,9 +511,16 @@ const spaeter = (a: ISODate, b: ISODate) => (a > b ? a : b);
 const uebersprungen = (a: Pick<NachweisAusfuehrung, 'zustand' | 'antwortAngabe'>): string | null =>
   a.zustand === 'uebersprungen' ? ['übersprungen', a.antwortAngabe].filter(Boolean).join(', ') : null;
 
-/** Wie die auslösende Entscheidung ausging, im Text eines Postens: „ (Nein)“, „ (übersprungen, weiter wie bei „Nein“)“. */
+/** „voraussichtlich „Nein““ – an einer noch offenen Entscheidung ist die Antwort nur der Weg, den die Prognose annimmt; sonst null. */
+const angenommen = (a: Pick<NachweisAusfuehrung, 'zustand' | 'antwort'>): string | null =>
+  a.antwort && (a.zustand === 'laufend' || a.zustand === 'prognose') ? `voraussichtlich „${a.antwort}“` : null;
+
+/**
+ * Wie die auslösende Entscheidung ausging, im Text eines Postens: „ (Nein)“, „ (übersprungen, weiter wie bei „Nein“)“,
+ * noch offen „ (voraussichtlich „Nein“)“.
+ */
 const nachKlammer = (a: Pick<NachweisAusfuehrung, 'zustand' | 'antwortAngabe' | 'antwort'>): string => {
-  const ausgang = uebersprungen(a) ?? a.antwort;
+  const ausgang = uebersprungen(a) ?? angenommen(a) ?? a.antwort;
   return ausgang ? ` (${ausgang})` : '';
 };
 
@@ -827,7 +834,7 @@ export function terminnachweis(
     // Erneute Bearbeitung nach „Wieder öffnen“: keine Entscheidung hat sie ausgelöst – die Seite nennt die Öffnung (ohne sie Planer)
     if (vorher?.endeGrund === 'wieder_geoeffnet') continue;
     const d = ausloeserVon(a.pos, a.e, a, vorher ? vorher.fertig : null);
-    if (d) a.ausloeser = { schluessel: d.schluessel, name: d.name, ausgang: uebersprungen(d) ?? d.antwortAngabe };
+    if (d) a.ausloeser = { schluessel: d.schluessel, name: d.name, ausgang: uebersprungen(d) ?? angenommen(d) ?? d.antwortAngabe };
   }
 
   /* -------- Einheiten: Einzelausführungen und Blockdurchgänge -------- */

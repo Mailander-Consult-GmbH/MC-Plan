@@ -20,7 +20,7 @@ export function indexStaendeVon(runs: PlanRun[], documentId: ID): PlanRun[] {
 }
 
 /** Tag des letzten Ist-Datums – das Ende eines abgeschlossenen Laufs. */
-function letztesIst(run: PlanRun): string | null {
+export function letztesIst(run: PlanRun): string | null {
   return (
     run.steps
       .map((s) => s.istDatum)

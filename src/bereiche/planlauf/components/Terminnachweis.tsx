@@ -55,6 +55,7 @@ import {
 import { freieTageSeitBasis } from '../domain/protokoll';
 import { freieTageGliedern } from '../domain/feiertage';
 import { vorgaengerLauf } from '../domain/engine';
+import { letztesIst } from './IndexStaende';
 import { basisVerzugText, tageText } from '../domain/zaehlweise';
 import { basisplanFestlegen, eingangSollDesBasisplans } from '../domain/simulation';
 import {
@@ -63,6 +64,7 @@ import {
   SEITE_LABEL,
   istAktuellerLauf,
   laufAbgeloest,
+  neuerIndexVon,
   type Basisplan,
   type Contact,
   type Erinnerung,
@@ -334,17 +336,19 @@ function ausfuehrungsName(a: Pick<NachweisAusfuehrung, 'name' | 'durchlauf'>): s
 
 /**
  * Der Lauf vor diesem (`vorgaengerLauf`) in einem Satz für den Kopf von PDF und Excel, hinter „Vorgänger“: „Index A:
- * geplantes Ende 22.12.2026, abgelöst am 09.12.2026“ – ein ersatzlos abgebrochener „abgebrochen am …“. Reine Auskunft:
- * Gerechnet wird ab dem eigenen Basisplan. Leer ohne Vorgänger.
+ * geplantes Ende 22.12.2026, abgelöst am 09.12.2026“, ein abgeschlossener davor mit „abgeschlossen am …“, ein ersatzlos
+ * abgebrochener nur mit „abgebrochen am …“. Reine Auskunft: Gerechnet wird ab dem eigenen Basisplan. Leer ohne
+ * Vorgänger und wenn ihn ein anderer Index ablöste (dessen Lauf gebündelt oder gelöscht ist).
  */
 function vorgaengerText(run: PlanRun, doc: PlanDocument | undefined, runs: readonly PlanRun[]): string {
   const vor = vorgaengerLauf(run, runs);
-  if (!vor || istAktuellerLauf(vor)) return '';
+  if (!vor || istAktuellerLauf(vor) || (neuerIndexVon(vor) || run.index) !== run.index) return '';
   const label = INDEX_LABEL[doc?.kind ?? 'plan'];
-  const am = vor.ersetztDurch?.datum ?? vor.abbruchDatum;
+  const am = (wort: string, tag: ISODate | null) => `${wort}${tag ? ` am ${formatDate(tag)}` : ''}`;
   const angaben = [
     vor.basis?.planEnde ? `geplantes Ende ${formatDate(vor.basis.planEnde)}` : '',
-    `${laufAbgeloest(vor) ? 'abgelöst' : 'abgebrochen'}${am ? ` am ${formatDate(am)}` : ''}`,
+    vor.status === 'abgeschlossen' ? am('abgeschlossen', letztesIst(vor)) : '',
+    am(laufAbgeloest(vor) ? 'abgelöst' : 'abgebrochen', vor.ersetztDurch?.datum ?? vor.abbruchDatum),
   ];
   return `${vor.index ? `${label} ${vor.index}` : `ohne ${label}`}: ${angaben.filter(Boolean).join(', ')}`;
 }
@@ -408,9 +412,7 @@ export function TerminnachweisKarte({
   const { gruppen, gezaehlt } = postenGruppen(nw);
   const sichtbar = alle ? gruppen : gezaehlt;
   const uebernommen = uebernahmeHinweis(run, nw);
-  const nacharbeit = nw.ausfuehrungen.filter(
-    (a) => a.antwortNacharbeit && (a.zustand === 'erledigt' || a.zustand === 'uebersprungen'),
-  );
+  const nacharbeit = nacharbeitVon(nw);
   const offenZuordnen = zuordnen ? nw.ausfuehrungen.find((a) => a.schluessel === zuordnen) : undefined;
 
   const vorgaenger = vorgaengerText(run, doc, data.runs);
@@ -845,9 +847,15 @@ function ZuordnenZeile({
       <TextInput
         value={tage}
         onChange={onTage}
-        // Markiert, auch beim erneuten Klick – lostippen ersetzt die Zahl
+        // Markiert, auch beim erneuten Klick – lostippen ersetzt die Zahl. Der Browser hebt eine Markierung erst nach
+        // dem Klick auf; weggenommen wird sie deshalb schon beim Drücken. Was man durch Ziehen markiert, bleibt.
         onFocus={(e) => e.currentTarget.select()}
-        onClick={(e) => e.currentTarget.select()}
+        onMouseDown={(e) => {
+          if (e.button === 0) e.currentTarget.setSelectionRange(0, 0);
+        }}
+        onClick={(e) => {
+          if (e.currentTarget.selectionStart === e.currentTarget.selectionEnd) e.currentTarget.select();
+        }}
         inputMode="numeric"
         vorschlag="0"
         aria-label={`Tage ${SEITE_LABEL[seite]}`}
@@ -1079,7 +1087,7 @@ export function nachweisBlaetter(
           a.dauer ?? '',
           a.abweichung,
           antwortSpalte(a),
-          a.nacharbeitSeite ? SEITE_LABEL[a.nacharbeitSeite] : '',
+          mitUrsache(a) ? SEITE_LABEL[a.nacharbeitSeite ?? 'planer'] : '',
           a.terminwirksam ? 'ja' : 'nein',
         ];
       }),
@@ -1208,8 +1216,9 @@ const ALLE_KAPITEL: NachweisKapitel[] = ['uebersicht', 'verzug', 'nacharbeit', '
 /** Zuletzt abgewählte Kapitel – gelten für die nächste Ausgabe, solange die Seite offen ist. */
 let abgewaehlt = new Set<NachweisKapitel>();
 
-const nacharbeitVon = (nw: Terminnachweis) =>
-  nw.ausfuehrungen.filter((a) => a.antwortNacharbeit && (a.zustand === 'erledigt' || a.zustand === 'uebersprungen'));
+/** Entscheidungen, die Nacharbeit auslösten – eine offene hat noch keine Ursache, ihre Antwort nimmt nur die Prognose an. */
+const mitUrsache = (a: NachweisAusfuehrung) => a.antwortNacharbeit && (a.zustand === 'erledigt' || a.zustand === 'uebersprungen');
+const nacharbeitVon = (nw: Terminnachweis) => nw.ausfuehrungen.filter(mitUrsache);
 const erinnerungenVon = (run: PlanRun) =>
   run.steps
     .flatMap((s) => (s.erinnerungen ?? []).map((er) => ({ s, er })))
@@ -1370,6 +1379,8 @@ export const NACHWEIS_STIL = `${EXPORT_STIL}
   table.tabelle td.schritt { min-width: 34mm; }
   table.tabelle td.person { min-width: 24mm; }
   tr.prognose td { color: #8e8e93; }
+  /* Die Schlusszeile steht nicht allein auf einer Seite */
+  .fuss { break-before: avoid; page-break-before: avoid; }
 `;
 
 const badgeHtml = (text: string, ton = '') => `<span class="badge ${ton}">${html(text)}</span>`;
