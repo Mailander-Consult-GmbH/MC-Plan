@@ -439,9 +439,9 @@ const GENANNT_JE_ANFANG = { engereGenannt: 6, sonst: 8 };
  *
  * Die Regel: Ein Eintrag gehört zur Datei, wenn sie aus seiner Reihe – gleicher Anfang der Codierung bis vor die
  * letzte Zahl, gleiches Gewerk – mindestens doppelt so viele Einträge nennt, wie dort fehlen. Hat seine Reihe dafür
- * zu wenige („…_BD_BWP_0001“ zählt je Bauwerk und Planart), genügt ein kürzerer Anfang (`codierungsAnfaenge`), unter
- * dem die Datei mindestens achtmal so viele nennt – oder sechsmal so viele, wenn sie aus einer engeren Gruppe des
- * Eintrags, etwa seinem Bauwerk, schon etwas nennt. Die Grenzen sind an gebauten Listen gemessen: Kaum ein
+ * zu wenige (in „…_BD_BWP_0001“ stehen Bauwerk und Planart vor der Nummer), genügt ein kürzerer Anfang
+ * (`codierungsAnfaenge`), unter dem die Datei mindestens achtmal so viele nennt – oder sechsmal so viele, wenn sie aus
+ * einer engeren Gruppe des Eintrags, etwa seinem Bauwerk, schon etwas nennt. Die Grenzen sind an gebauten Listen gemessen: Kaum ein
  * gestrichener Plan bleibt ungenannt; dafür nennt KaPlan manchmal die Pläne eines Bauwerks mit, das die Datei auslässt.
  *
  * Als fehlend zählt nur ein Plan oder Planverzeichnis mit Codierung und eigenem, aktuellem, laufendem Planlauf

@@ -1107,21 +1107,31 @@ gibt (`geltendeZeile`).
 **Pläne, die in der Datei fehlen:** Führt die Liste einen Plan oder ein Planverzeichnis mit laufendem
 Planlauf nicht mehr, steht es über der Tabelle – „In der Datei fehlen … Pläne mit laufendem Planlauf: …“
 mit Codierung und Titel, höchstens fünf, die übrigen über **Alle zeigen** – und in der Abschlussmeldung.
-KaPlan ändert an ihnen nichts; ist ein Plan entfallen, bricht man seinen Planlauf in der Planliste über
+KaPlan lässt sie weiterlaufen; ist ein Plan entfallen, bricht man seinen Planlauf in der Planliste über
 *Planläufe abbrechen …* ab. Meist ist eine Datei die Liste eines Büros oder nur eines Bauwerks, deshalb
-nennt KaPlan nur, was erkennbar zu ihr gehört (`nichtInDerDatei` in `domain/planlisteImport.ts`):
-Gezählt wird je Reihe der Codierung (ihr Anfang bis vor die letzte Zahl: „S-1004“ gehört zu „S-“) und
-Gewerk, und genannt werden die fehlenden, wenn die Datei von derselben Reihe mindestens doppelt so viele
-Einträge nennt, wie fehlen. Eine Liste nur der geänderten Pläne oder die eines anderen Büros nennt so
-nichts. Nicht genannt werden abgeschlossene und abgebrochene Planläufe, mitlaufende Pläne eines
-Verzeichnisses und Einträge ohne Codierung; als genannt zählt jede Zeile der Datei, auch eine
-abgewählte. Zwei Büros mit reinen Zahlen im selben Nummernkreis und ohne Gewerk kann die Regel nicht
-trennen – dann nennt sie eher nichts.
+nennt KaPlan nur, was erkennbar zu ihr gehört (`nichtInDerDatei` in `domain/planlisteImport.ts`), jeweils
+im selben Gewerk:
 
-**„entfällt“ in der Datei:** „entfällt“, „entfallen“, „gestrichen“ und „storniert“ in der Spalte *Index*
-oder *Eingang Soll* sind weder ein Index noch ein Datum. Die Zeile trägt den Hinweis „Laut Liste
-entfallen – …“ und ist nicht vorgewählt; läuft der Planlauf des Eintrags noch, steht er über der Tabelle
-bei den fehlenden. Was in *Bemerkung* oder *Titel* steht („Maßstab entfällt“), wertet KaPlan nicht aus.
+* Die Datei nennt aus der **Reihe** des Plans – dem Anfang seiner Codierung bis vor die letzte Zahl,
+  „S-1004“ gehört zu „S-“ – mindestens doppelt so viele Einträge, wie dort fehlen.
+* Oder sie nennt unter einem **kürzeren Anfang** der Codierung („…_KIB_BD_“, „…_KIB_“) mindestens
+  achtmal so viele – sechsmal genügt, wenn sie aus einer engeren Gruppe, etwa demselben Bauwerk, schon
+  etwas nennt. Das hilft, wo eine Reihe nur wenige Pläne hat, wie im mitgelieferten Codierungsschema:
+  Dort stehen Bauwerk und Planart vor der laufenden Nummer.
+
+Eine Liste nur der geänderten Pläne, die eines anderen Büros oder eines einzelnen Bauwerks nennt so in
+der Regel nichts. Lässt eine große Liste ein ganzes Bauwerk aus, kann KaPlan dessen Pläne mit nennen;
+zwei Büros mit reinen Zahlen im selben Nummernkreis und ohne Gewerk kann die Regel nicht trennen – dann
+nennt sie eher nichts. Nie genannt werden abgeschlossene und abgebrochene Planläufe, mitlaufende Pläne
+eines Verzeichnisses und Einträge ohne Codierung. Als genannt zählt jede Zeile der Datei, auch eine
+abgewählte, und ein Planverzeichnis schon dann, wenn die Datei einen seiner mitlaufenden Pläne nennt.
+
+**„entfällt“ in der Datei:** „entfällt“, „entfallen“, „gestrichen“, „storniert“ und „zurückgezogen“ in
+der Spalte *Index* oder *Eingang Soll* – auch in Klammern oder mit Satzzeichen, „(entfällt)“ – sind weder
+ein Index noch ein Datum. Die Zeile trägt den Hinweis „Laut Liste entfallen – …“ und ist nicht
+vorgewählt; läuft der Planlauf des Eintrags noch, steht er über der Tabelle bei den fehlenden. Wählt man
+eine solche Zeile mit neuem Index trotzdem, steht er dort nicht mehr – der neue Index bricht den
+bisherigen Planlauf ab. Was in *Bemerkung* oder *Titel* steht („Maßstab entfällt“), wertet KaPlan nicht aus.
 
 **Nur anders geschriebener Index:** Verglichen wird, was ein Index meint, nicht wie er geschrieben ist
 (`indexKern` und `gleicherIndexStand` in `domain/planlisteImport.ts`). „1“, „1.“ und „01“, „P2“ und „P02“,
@@ -1133,12 +1143,13 @@ Stand („0“ und ohne Index), nimmt KaPlan ebenfalls denselben Stand an, nennt
 über der Tabelle; ist doch ein neuer Index gemeint, ändert man ihn am Eintrag in der Planliste.
 
 Brechen neue Indizes der gewählten Zeilen **laufende Planläufe mit erledigten Schritten** ab, steht
-über der Tabelle, wie viele („Sie lassen sich danach nur noch nachschlagen.“).
+über der Tabelle an erster Stelle, wie viele („… Sie lassen sich danach nur noch nachschlagen.“) – das
+lässt sich nach dem Übernehmen nicht zurücknehmen.
 
 Über der Tabelle stehen die Hinweise in **höchstens zwei Kästen** – orange, was vor dem Übernehmen zu
-prüfen ist (Zeilen mit Hinweisen, zu wenig Speicher, fehlende und entfallene Pläne), grau, was man
-wissen sollte (Besetzung, nur anders geschriebene Indizes, abgebrochene Planläufe) –, und die
-Ablagefläche ist nach dem Lesen nur noch eine Zeile: So bleibt die Tabelle in Sicht.
+prüfen ist (abgebrochene Planläufe, Zeilen mit Hinweisen, zu wenig Speicher, fehlende und entfallene
+Pläne), grau, was man wissen sollte (Besetzung, nur anders geschriebene Indizes) –, und die Ablagefläche
+ist nach dem Lesen nur noch eine Zeile: So bleibt die Tabelle in Sicht.
 
 **Hinweise je Zeile** stehen unter der Bezeichnung: unbekannte Art („Art „…“ unbekannt – als Plan
 gelesen“), ein Gewerk, das das Projekt nicht führt, ein Datum, das sich nicht lesen lässt oder
