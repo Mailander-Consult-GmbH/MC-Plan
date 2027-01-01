@@ -229,15 +229,14 @@ Freigabe- bzw. Prüfbericht-Nr., mit Freigabedatum „… vom …“) und ab dem
 geöffnet werden?“) mit „Korrektur“ – nur solange kein Nachfolger ein Ist hat
 (`wiederOeffnenArt` in `abschluss.ts`) – oder „Erneute Bearbeitung“ mit
 „Eingang des neuen Durchlaufs“ („Höchstens heute – ab diesem Tag zählt die Frist des Schritts
-erneut.“; ein Tag nach heute: „Der Eingang darf nicht in der Zukunft liegen.“), „Verursacht durch“
+erneut.“; ein Tag nach heute: „Der Eingang darf nicht in der Zukunft liegen.“) und „Verursacht durch“
 (die vier Seiten, Vorgabe „Planer“; „Dieser Seite rechnet der Terminnachweis die erneut durchlaufenen
-Schritte zu – dort unter „Ursache der Nacharbeit“ änderbar.“) und „Grund (freiwillig)“ („Steht im
-Änderungsprotokoll und im Terminnachweis – auch in PDF und Excel.“); Store `wiederOeffnen`. Beides
+Schritte zu – dort unter „Ursache der Nacharbeit“ änderbar.“); Store `wiederOeffnen`. Die Seite
 speichert `rueckSprungAnwenden` (`engine.ts`) am beendeten Durchlauf des geöffneten Schritts
-(`SchrittDurchlauf.oeffnungSeite`, `oeffnungGrund` – der Grund als eine Zeile, leer entfällt er), nicht
-an den mit ihm zurückgesetzten; zu sehen unter „Frühere Durchläufe“ („Erneute Bearbeitung verursacht
-durch:“, „Grund:“, `FruehereDurchlaeufe`) und im Protokoll („… wieder geöffnet – erneute Bearbeitung,
-Durchlauf 2, Eingang …, verursacht durch PLM, Grund: … (5 Schritte zurückgesetzt)“).
+(`SchrittDurchlauf.oeffnungSeite`), nicht an den mit ihm zurückgesetzten; zu sehen unter „Frühere
+Durchläufe“ („Erneute Bearbeitung verursacht durch:“, `FruehereDurchlaeufe`) und im Protokoll („… wieder
+geöffnet – erneute Bearbeitung, Durchlauf 2, Eingang …, verursacht durch PLM (5 Schritte
+zurückgesetzt)“).
 Jede Zeile **Anpassen**
 („Schritt anpassen“: Bezeichnung, Art, Funktion – „Verantwortlicher“ („Prüfer werden hier
 ergänzt (z.B. Erdungsprüfer)“), gewählt in `FunktionsAuswahl`
@@ -583,7 +582,7 @@ im Terminnachweis – auch in PDF und Excel.“; Store `verzugZuordnen`); der Gr
 Excel im Abschnitt „Zurechnung“ unter „Grund“,
 „Ursache der Nacharbeit“ je Entscheidung (`nacharbeitSeiteSetzen`; Vorgabe „Planer“ – so zählt
 eine nicht festgelegte Ursache, und so heißt sie in Auswahl, Excel und PDF) und je erneuter Bearbeitung
-nach „Wieder öffnen …“ („Wieder geöffnet am … · Grund“, `Terminnachweis.oeffnungen` in `nachweis.ts` aus
+nach „Wieder öffnen …“ („Wieder geöffnet am …“, `Terminnachweis.oeffnungen` in `nachweis.ts` aus
 Durchläufen mit `oeffnungSeite`, `oeffnungSeiteSetzen`; im PDF im selben Kapitel, in Excel unter
 „Verzug je Seite“ als „Ursache der erneuten Bearbeitung“; ihre Posten heißen „Nacharbeit (erneute
 Bearbeitung ab „…“)“ bzw. „Block erneut durchlaufen ab „…““; die Zeile im Protokoll: „Ursache der
@@ -902,8 +901,8 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   (`EmailDialog.tsx`), der Eintragsdialog der Planliste (`Plaene.tsx`), die Vorschau beider
   Importe (`PlaeneImport.tsx`, `RollenImport.tsx`), „Neuer Index“ (`NeuerIndexDialog.tsx`), der
   Besetzungsdialog (`RollenFunktionen.tsx`) und der Assistent des Pflichtenhefts (`Assistent.tsx`),
-  dazu im Planlaufmanagement „Schritt anpassen“, „Schritt einfügen“ und „Schritt wieder öffnen“
-  (`PlanlaufDetail.tsx`), „Neues Projekt“ und „Projekt bearbeiten“ (`Projekte.tsx`), „Neue Funktion“ und „Funktion
+  dazu im Planlaufmanagement „Schritt anpassen“ und „Schritt einfügen“ (`PlanlaufDetail.tsx`),
+  „Neues Projekt“ und „Projekt bearbeiten“ (`Projekte.tsx`), „Neue Funktion“ und „Funktion
   bearbeiten“ (`FunktionsFelder.tsx`), der Planpaket-Dialog (`PaketDialog.tsx`) und der Kurzdialog
   „Neues Planverzeichnis“ bzw. „Neues Planpaket“ über dem Eintragsdialog (`Plaene.tsx`), „Neuer
   Index“ und „Planläufe abbrechen“ für die Auswahl der Planliste (`PlanlisteAktionen.tsx`),
@@ -943,8 +942,7 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   auch nach dem Erstellen im Reiter „Funktion“ eintragen.“), „Änderungen vermerken“ („Die angepassten
   Einträge für den Änderungsindex gehen verloren.“), „Schritt anpassen“ und „Schritt einfügen“ („Die
   Änderungen an diesem Schritt gehen verloren.“ bzw. „Die Angaben zum neuen Schritt gehen
-  verloren.“), „Schritt wieder öffnen“ (nur mit einem Grund der erneuten Bearbeitung: „Der eingetragene
-  Grund geht verloren.“), „Verzug zuordnen“ („Die Angaben zur Zuordnung gehen verloren.“), „Workflow ändern und
+  verloren.“), „Verzug zuordnen“ („Die Angaben zur Zuordnung gehen verloren.“), „Workflow ändern und
   neu starten“ (nur nach angepassten Schritten: „Die angepassten Schritte gehen verloren.“), „Schritte
   erledigen“ (nach geändertem Ist, anderer Antwort, Nummer oder abweichendem Freigabedatum, nicht
   nach Auswahl oder Art: „Die Angaben zu diesen Schritten gehen verloren.“), den
