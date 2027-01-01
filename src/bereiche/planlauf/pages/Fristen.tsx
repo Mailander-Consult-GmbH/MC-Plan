@@ -1006,8 +1006,9 @@ function SollVorgebenDialog({
               </label>
             ) : null}
             <div className="small muted">
-              Der neue Termin ersetzt die gerechnete Frist; die folgenden Schritte rücken mit. Im Terminnachweis stehen
-              zusätzliche Tage bei der Seite der zuständigen Funktion, ein früherer Termin als Zeitgewinn.
+              Der neue Termin ersetzt die gerechnete Frist; die folgenden Schritte rücken mit. Im Terminnachweis steht
+              der Unterschied zur gerechneten Frist: Tage danach bei der Seite der zuständigen Funktion, Tage davor als
+              Zeitgewinn. Verzug zählt ab dem neuen Termin.
             </div>
             {stand.length > 0 ? (
               <div className="stack" style={{ gap: 6 }}>
