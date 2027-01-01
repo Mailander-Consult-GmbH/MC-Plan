@@ -1,0 +1,40 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -649,7 +649,12 @@
+     (`freieTageText` in `domain/protokoll.ts`, mit der Bezeichnung),
+   * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen. Ob eine
+     Nachweis-Nr. verlangt wird, sagt allein `braucheNachweis` (bei einer Entscheidung nur die erste
+-    Antwort). Welche anstehenden Schritte ein eingefügter unterbricht, sagt allein
++    Antwort) – auch, wenn nach „Wieder öffnen“ als Korrektur noch eine am Schritt steht: Dort ist sie
++    samt Freigabedatum nur die Vorbelegung der Dialoge (`nachweisVorbelegung`), am offenen Schritt
++    nennt sie keine Anzeige. Gespeichert wird beides allein mit dem Abschluss, der sie verlangt, und
++    so, wie es dabei angegeben ist (`schrittStatusSetzen`); eine dadurch entfallene Nummer, die das
++    Protokoll des Laufs noch nicht nennt, schreibt `entfalleneNummer` (`domain/protokoll.ts`).
++    Welche anstehenden Schritte ein eingefügter unterbricht, sagt allein
+     `unterbrocheneSchritte` (Hinweis im Dialog „Schritt einfügen“); `schrittErgaenzen` hält sie am
+     eingefügten Schritt fest (`RunStep.unterbrochen`: Name, Seite, Person, Eingang, Tag der
+     Unterbrechung, Soll – Texte und Tage, keine Kennungen; eines verdrängten eingefügten Schritts
+@@ -731,7 +736,11 @@
+     Freigabe-Nr. erfasst (`ErledigenDialog`, „Schritte erledigen“, „Schritt anpassen“; gleich dem
+     Ist heißt keine Angabe) und ist reine Angabe – keine Frist, kein Soll und keine Rechnung des
+     Terminnachweises nimmt es; Texte mit Nummer und Datum („Freigabe-Nr. … vom …“) liefert
+-    `nachweisText` (`domain/types.ts`),
++    `nachweisText` (`domain/types.ts`). Was zur Antwort einer Entscheidung dasteht, sagt daneben
++    `antwortAngabe` (Protokoll, Chronik, Terminnachweis, Planlauf): Übersprungen hat niemand
++    geantwortet – `gewaehlteAntwortId` ist dort nur der Weg, dem der Ablauf folgt, und es steht nichts
++    da bzw. bei einem anderen Weg als dem der ersten Antwort „weiter wie bei „Nein““; Auslöser und
++    Ursache der Nacharbeit rechnen mit diesem Weg,
+   * `domain/protokoll.ts` Änderungsprotokoll: `protokollNachziehen` vergleicht in jedem `mutate()`
+     alten und neuen Stand und schreibt je Lauf, was jemand getan hat (nichts Berechnetes);
+     Terminänderungen sowie Start und Ende eines Laufs bekommen die Art (`ProtokollEintrag.art`
+@@ -1750,7 +1759,9 @@
+   Ein laufender Lauf wird abgebrochen (`neuer_index`), ein abgeschlossener bleibt abgeschlossen
+   und erhält `ersetztDurch` – `recalcRun` rechnet ihn nicht mehr nach; beide halten ihr Eingang
+   Soll in `eingangSollFest`, das der Terminnachweis über `eingangSollDesLaufs` liest. Der neue
+-  Lauf übernimmt keine Personen von Hand (`schritteFuerNeuenLauf`), und bei der neuen Ausgabe
++  Lauf übernimmt keine Personen von Hand (`schritteFuerNeuenLauf`) und keine Angaben zur Ausführung
++  (`neueLaufFelder`, auch Freigabedatum und Tag des Prüfberichts – ein neues Feld dieser Art gehört
++  dorthin und in `erledigteUebernehmen`), und bei der neuen Ausgabe
+   eines gebündelten Verzeichnisses gehen dessen mitlaufende Pläne im selben `mutate` mit (neues
+   Eingang Soll – außer den Plänen in `NeuerIndex.eigenesEingangSoll`, deren Datum die Datei des
+   Imports nennt –, neuer Index über `plaene`, Vermerk `ausgabeVermerk` im Protokoll des bisherigen

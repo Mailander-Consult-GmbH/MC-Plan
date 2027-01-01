@@ -5479,7 +5479,7 @@
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Alles ersetzen“ stellt den Stand der Sicherung nicht her: Projektname, Kontaktdaten und Besetzung bleiben, wie sie waren",
       "ansicht": "Seitenleiste – „Einspielen“, Dialog „Sicherung einspielen“, Knopf „Alles ersetzen“",
       "art": "fehler",
@@ -5520,6 +5520,16 @@
         "was": "umsetzen",
         "grund": "Wer nach einem Fehler die Sicherung einspielt, bekommt Projektname, Kontaktdaten und Besetzung nicht zurück und merkt es nicht. Für geteilte Projekte bleibt es beim heutigen Verhalten, bis E-015 beantwortet ist.",
         "am": "2027-01-01T06:22:27.794Z"
+      },
+      "umsetzung": {
+        "programmierer": "schwer",
+        "zweig": "arbeit/F-0080",
+        "iteration": 10,
+        "begonnenAm": "2027-01-01T07:29:50.578Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0084"
+        ]
       }
     },
     {
@@ -5709,7 +5719,7 @@
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Archivierte Projekte sind nach dem Einspielen wieder aktiv – die Sicherung enthält den Archivstand nicht",
       "ansicht": "Seitenleiste – „Sicherung“ und „Einspielen“; Übersicht, Seitenleiste und Fristenliste",
       "art": "fehler",
@@ -5754,7 +5764,8 @@
         "was": "umsetzen",
         "grund": "Gehört zu F-0080: Die Sicherung nimmt künftig den Archivstand der Projekte mit.",
         "am": "2027-01-01T06:22:27.835Z"
-      }
+      },
+      "mitPaket": "F-0080"
     },
     {
       "id": "F-0085",
@@ -8335,7 +8346,7 @@
       "iteration": 9,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T00:36:45.789Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Überspringen“ geht ohne Grund mit einem Klick – und Protokoll, Chronik und Nachweis schreiben dazu eine Antwort „Ja“, die niemand gegeben hat",
       "ansicht": "Planlauf · „Überspringen“ an einer Entscheidung · „Protokoll“, Export „Chronik“, „Nachweis als PDF“",
       "art": "fehler",
@@ -8378,7 +8389,8 @@
         "grund": "Nur Teil a: Protokoll, Chronik und Nachweis nennen an einem übersprungenen Schritt keine Antwort mehr, die niemand gegeben hat. Ein Grund beim Überspringen bleibt draußen (Entscheidung vom 08.12.2026).",
         "am": "2027-01-01T06:22:27.750Z"
       },
-      "mitPaket": "F-0139"
+      "mitPaket": "F-0139",
+      "abgeschlossenAm": "2027-01-01T07:29:16.814Z"
     },
     {
       "id": "F-0120",
@@ -9481,7 +9493,7 @@
       "iteration": 10,
       "tester": "team",
       "gemeldetAm": "2027-01-01T05:58:19.961Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Neuer Index übernimmt Freigabedatum und „Prüfbericht erstellt am“ des alten Index in den neuen Planlauf",
       "ansicht": "Planlauf und Planliste · „Neuer Index …“ (gleicher Workflow) · Schritte „BVB-Freigabe“ und „Formale Prüfung“",
       "art": "fehler",
@@ -9515,14 +9527,15 @@
         "grund": "Der neue Index trägt den Vermerk „Prüfbericht erstellt am“ und das Freigabedatum des alten. Dieselben Felder wie in F-0139, deshalb ein Paket.",
         "am": "2027-01-01T06:22:27.711Z"
       },
-      "mitPaket": "F-0139"
+      "mitPaket": "F-0139",
+      "abgeschlossenAm": "2027-01-01T07:29:16.814Z"
     },
     {
       "id": "F-0139",
       "iteration": 10,
       "tester": "team",
       "gemeldetAm": "2027-01-01T05:58:19.961Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Nach einer Korrektur bleibt die Prüfbericht-Nr. der früheren Antwort am Schritt: Das „Nein“ trägt die Nummer des „Ja“",
       "ansicht": "Planlauf · „Wieder öffnen …“ (Korrektur) und erneutes Erledigen einer Entscheidung mit Nachweis-Nr.",
       "art": "fehler",
@@ -9571,8 +9584,62 @@
         "zusammen": [
           "F-0138",
           "F-0119"
-        ]
-      }
+        ],
+        "zusammenfassung": "Wird eine Freigabe über „Wieder öffnen“ als Korrektur zurückgenommen, sind Freigabe- bzw. Prüfbericht-Nr. und Freigabedatum nur noch vorbelegt: Beim erneuten „Ja“ sieht man sie im Dialog und bestätigt sie mit der Eingabetaste, bei „Nein“, „Nachreichung“ und „Übersprungen“ entfallen sie – im Protokoll bleibt die zurückgenommene Nummer stehen. Ein neuer Index beginnt ohne Freigabedatum und „Prüfbericht erstellt am …“ des alten. An einer übersprungenen Entscheidung nennen Protokoll, Chronik, Terminnachweis, „Frühere Durchläufe“ und {{antwort}} keine Antwort mehr, die niemand gegeben hat; folgt der Ablauf einem anderen Weg, steht dort „weiter wie bei „Nein““.",
+        "commits": [
+          "2354f38",
+          "6596631",
+          "f177a07",
+          "bb1028b"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/abschluss.ts",
+          "src/bereiche/planlauf/domain/types.ts",
+          "src/bereiche/planlauf/domain/engine.ts",
+          "src/bereiche/planlauf/domain/export.ts",
+          "src/bereiche/planlauf/domain/protokoll.ts",
+          "src/bereiche/planlauf/domain/chronik.ts",
+          "src/bereiche/planlauf/domain/nachweis.ts",
+          "src/bereiche/planlauf/domain/email.ts",
+          "src/bereiche/planlauf/components/SchrittStatus.tsx",
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Prüfskripte unter agenten/.arbeit/010/prog-F-0139/: 01-haken.mjs (vier Wege), 02-sammel.mjs, 03-ausgaben.mjs, 04-index.mjs, 05-nachher.mjs, 06-darstellungen.mjs (Browser, Port 5173); bau.sh zufall.ts <Zahl> [ab] (alt gegen neu, GEGENPROBE=1 wendet die Zusicherungen auf den alten Stand an) und bau.sh rechner.ts (Terminrechner, Simulation, Demodaten, ältere Bestände) – beide brauchen die Kopie des alten Stands im Scratchpad. Bitte besonders ansehen: (1) die zusätzliche Protokollzeile „Freigabe-Nr. von „…“ geändert: … → –“ (entfalleneNummer) – sie erscheint nur, wenn das Protokoll des Laufs die entfallene Nummer an diesem Schritt noch nicht nennt, etwa nach „Erledigte Schritte übernehmen“; (2) wer im Dialog eine vorbelegte Nummer ersetzt, behält das vorbelegte Freigabedatum, bis er es ändert – beide Felder stehen sichtbar nebeneinander; (3) „Ursache der Nacharbeit“ und „ausgelöst durch“ im Terminnachweis nennen den übersprungenen Schritt jetzt ebenfalls ohne Antwort. Bewusst nicht geändert: schon gespeicherte falsche Nummern, Freigabedaten und Prüfbericht-Tage vorhandener Läufe (keine Umstellung), schon geschriebene Protokollzeilen, Grund und Rückfrage beim Überspringen (F-0119 Teil b). Nicht geprüft: ausgedruckte PDF-Seiten (nur der HTML-Inhalt des Nachweises), Firefox und Safari, ein echtes Outlook.",
+        "geliefertAm": "2027-01-01T07:17:21.015Z",
+        "zusammengefuehrt": "fc7e4b0",
+        "claudeMd": "agenten/stand/claude-md/F-0139.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer eine irrtümlich erteilte Freigabe zurücknimmt und den Schritt danach mit „Nein“ erledigt oder überspringt, findet die alte Freigabe-Nr. nicht mehr in Planlauf, E-Mail und Export. Bei einem erneuten „Ja“ schlägt KaPlan sie samt Datum zur Bestätigung vor. Außerdem beginnt ein neuer Index ohne Freigabedatum und Prüfbericht-Tag des alten, und ein übersprungener Schritt wird nicht mehr so dargestellt, als hätte jemand „Ja“ geantwortet. Geprüft wurden 288 Abfolgen aus Erledigen, Zurücknehmen und Überspringen im Vergleich mit der bisherigen Fassung sowie die Bedienung in hell, dunkel, schmal und mit eingeklappter Leiste: keine falsche Nummer mehr, Verzug und Termine unverändert. Kleine Einschränkung: Wer die vorgeschlagene Nummer durch eine neue ersetzt, muss das danebenstehende Freigabedatum selbst anpassen.",
+        "kriterien": {
+          "nutzen": 1.7,
+          "umsetzung": 1.7,
+          "bedienung": 2,
+          "regeltreue": 1.6
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T07:28:46.699Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0139-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0139-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T07:29:16.814Z"
     },
     {
       "id": "F-0140",
