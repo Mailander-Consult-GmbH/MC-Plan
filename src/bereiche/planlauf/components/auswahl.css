@@ -176,6 +176,9 @@
 .pll-schritt-nachweis { flex-basis: 100%; }
 .pll-schritt-meldungen { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 12px; padding-left: 24px; }
 
+/* Was „Schritte erledigen“ sperrt: links neben den Knöpfen im Dialogfuß, schmal über ihnen */
+.pll-sperrgrund { margin-right: auto; align-self: center; }
+
 .pll-warnung { color: var(--orange-text); font-size: 12px; }
 .pll-fehlt { color: var(--rot-text); font-size: 12px; }
 .pll-vorschau { color: var(--blau-text); font-size: 12px; }
@@ -314,6 +317,7 @@
 
 @media (max-width: 640px) {
   .pll-kopf-hinweis { min-height: 0; }
+  .pll-sperrgrund { flex-basis: 100%; }
   .pl-fristen-filter { padding: 0 16px 12px; }
   .pl-fristen-filter .select { flex: 1 1 calc(50% - 8px); max-width: none; min-width: 0; }
   /* Gestapelt steht das Kästchen oben rechts in der Karte des Schritts */

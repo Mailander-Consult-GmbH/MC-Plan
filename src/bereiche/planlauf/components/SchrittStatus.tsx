@@ -504,6 +504,8 @@ export function ErledigenDialog({
               onChange={setNummer}
               autoFocus
               placeholder={step.nachweis === 'freigabe' ? 'z.B. FG-2026-0147' : 'z.B. PB-2026-0032'}
+              // Solange die vorbelegte Nummer dasteht: markiert – lostippen ersetzt sie
+              onFocus={(e) => nummer === nachweisVorbelegung(step).nummer && e.currentTarget.select()}
               // beiEnter: Der Öffner ist „Schritt als erledigt vermerken“ – ein zweites
               // Auslösen erledigte gleich den nächsten Schritt mit
               onKeyDown={beiEnter(uebernehmen)}
