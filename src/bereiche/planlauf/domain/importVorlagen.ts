@@ -76,8 +76,8 @@ export const PLAN_SPALTEN: Record<string, string[]> = {
  * Bewusst nicht dabei sind „Termin“ und „Soll-Termin“ (welcher?), „Abgabe“ (Tag
  * der Abgabe, Ja/Nein oder Bearbeiter), „Planname“ (bei manchen Büros der
  * Dateiname) und „Inhalt“. Auch die Namen fürs Eingang Soll sagen nicht, ob der
- * geplante oder der tatsächliche Tag gemeint ist: Nennt eine andere Spalte den
- * Solltermin, gelten sie nicht (`nenntSolltermin`).
+ * geplante oder der tatsächliche Tag gemeint ist: Nennt eine andere Spalte
+ * ebenfalls einen Termin, gelten sie nicht (`nenntTermin`).
  */
 export const PLAN_SPALTEN_WEITERE: Record<string, string[]> = {
   nummer: ['Zeichnungsnummer', 'Zeichnungs-Nr.'],
@@ -88,14 +88,14 @@ export const PLAN_SPALTEN_WEITERE: Record<string, string[]> = {
 };
 
 /**
- * Überschrift, die den Solltermin selbst nennt: „Termin“, „Plantermin“ oder
- * „Soll“ als Wort – auch zusammengeschrieben („Solltermin“), aber nicht
- * „Sollingen“. Zugeordnet wird sie nicht (welcher Termin?); daneben ist
- * „Lieferdatum“ aber oft der Tag der Lieferung und darum nicht das Eingang Soll.
+ * Überschrift, in der „Termin“, „Abgabe“ oder „Soll“ vorkommt – auch in einer
+ * Zusammensetzung („Plantermin“, „Solldatum“), aber nicht „Sollingen“. Steht sie
+ * neben „Lieferdatum“, ist offen, welche der beiden das Eingang Soll meint: Oft
+ * ist die eine der geplante Tag, die andere der Tag der Lieferung.
  */
-const nenntSolltermin = (ueberschrift: string) =>
-  /^(plan)?termin$/.test(ueberschriftSchluessel(ueberschrift)) ||
-  /soll(?=termin|datum|abgabe|liefer|eingang|\P{L}|$)/u.test(ueberschrift.toLowerCase());
+const nenntTermin = (ueberschrift: string) =>
+  /termin|abgabe/.test(ueberschriftSchluessel(ueberschrift)) ||
+  /soll(?=datum|liefer|eingang|\P{L}|$)/u.test(ueberschrift.toLowerCase());
 
 const schluesselVon = (namen: readonly string[]) => new Set(namen.map(ueberschriftSchluessel));
 
@@ -166,8 +166,8 @@ const GENAUE_CODIERUNG = [
  * - Felder, die leer geblieben sind, füllen die weiteren Schreibweisen
  *   (`mitWeiterenSpalten`) – den Titel nur neben einer Spalte mit der
  *   Codierung: Steht „Planbezeichnung“ allein, ist sie oft selbst die Codierung.
- *   Das Eingang Soll nur, wenn keine nicht zugeordnete Spalte den Solltermin
- *   selbst nennt (`nenntSolltermin`) – sonst gälte neben „Soll-Termin“ der Tag
+ *   Das Eingang Soll nur, wenn keine andere, nicht zugeordnete Spalte ebenfalls
+ *   einen Termin nennt (`nenntTermin`) – sonst gälte neben „Soll-Termin“ der Tag
  *   der Lieferung. In einem Export aus KaPlan (`exportAusKaPlan`) gelten sie nicht.
  * Eine Zuordnung von Hand geht immer vor.
  */
@@ -187,8 +187,10 @@ export function planSpalten(
   if (exportAusKaPlan(kopf)) return erkannt;
   const ergaenzt = mitWeiterenSpalten(erkannt, kopf, felder, PLAN_SPALTEN_WEITERE, gemerkt);
   if (ergaenzt.nummer === undefined && erkannt.titel === undefined) delete ergaenzt.titel;
-  if (erkannt.eingangSoll === undefined && kopf.some((name, i) => nenntSolltermin(name) && !vonHand(schluessel[i]))) {
-    delete ergaenzt.eingangSoll;
+  if (erkannt.eingangSoll === undefined && ergaenzt.eingangSoll !== undefined) {
+    const gewaehlt = schluessel[ergaenzt.eingangSoll];
+    const nochEiner = kopf.some((name, i) => schluessel[i] !== gewaehlt && !vonHand(schluessel[i]) && nenntTermin(name));
+    if (nochEiner) delete ergaenzt.eingangSoll;
   }
   return ergaenzt;
 }
