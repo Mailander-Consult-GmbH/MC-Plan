@@ -1,0 +1,54 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -674,6 +674,26 @@
+     speichert ihn allein am beendeten Durchlauf des geöffneten Schritts
+     (`SchrittDurchlauf.oeffnungSeite`) – nicht in `nacharbeitSeite`, das gehört zur Antwort dieses
+     Durchlaufs,
++  * `domain/workflowVergleich.ts` ein Planlauf gegen seinen Workflow – **die einzige Stelle** dafür,
++    welche Schritte „Abweichung“ heißen (`abweichendeSchritte`: gekennzeichnet mit
++    `RunStep.abweichung` und ohne Gegenstück im Workflow, wie er heute ist; bei gelöschtem Workflow
++    gilt das Kennzeichen), ob ihm ein Schritt des Workflows fehlt (`schrittFehlt`) und ob der
++    Workflow seit dem Start geändert wurde (`folgtFruehererFassung`, der Hinweis mit „Auf aktuelle
++    Fassung umstellen …“). Zugeordnet wird
++    über die Merkmale eines Schritts (Bezeichnung, Art, Frist, Funktion, im Block oder nicht), nicht
++    über seine Stelle (`ohneGegenstueck`, auch beim Start in `laufSchritteAusVorlage`). Geändert ist
++    der Workflow, wenn ein nicht gekennzeichneter Schritt dort kein Gegenstück mehr hat (ohne Blick
++    auf die Funktion – eine im Projekt umbenannte zieht der Lauf mit, ein übergreifender Workflow
++    nicht) oder wenn `ProcessTemplate.ablaufGeaendertAm` nach dem Start liegt und sich der Ablauf
++    unterscheidet (`ablaufForm` – ohne Hinweise und E-Mail-Regeln). Der Start ist der
++    Protokolleintrag „Planlauf gestartet“; ein neuer Index „Wie bisher“ hat den Stand seines
++    Vorgängers. `ablaufGeaendertAm` setzt allein `ablaufStandNachziehen` (aus `geaendertAmSetzen` in
++    `domain/bestand.ts`, zusammen mit `geaendertAm`): der Zeitpunkt, zu dem sich `ablaufForm` zuletzt
++    geändert hat – eine im selben `mutate` umbenannte Funktion zählt nicht –, `null`, wenn noch nie;
++    fehlt es (früherer Bestand, neu angelegter Workflow), gilt `geaendertAm`. Im Abgleich ist es kein
++    Unterschied; bei gleichem Ablauf bleibt der Zeitpunkt des Bestands (`mitAblaufStand`). Bekommt der
++    Ablauf ein weiteres Merkmal, gehört es in `ablaufForm`. „Speichern“ im Editor ohne Änderung
++    schreibt nichts (`pages/Workflows.tsx`),
+   * `domain/simulation.ts` Prognose, Basisplan und Rückwärtsrechnung – erledigt die Schritte mit
+     `schrittStatusSetzen` und rechnet mit `recalcSollDaten`, also ohne eigene Regeln; der Basisplan
+     (`basisplanFestlegen`) beginnt am früheren Datum aus Start und Eingang Soll – der erste Schritt
+@@ -1556,8 +1576,8 @@
+     dem Eingang … bestätigen“ in `components/SammelErledigen.tsx`), „Schritt anpassen“ zeigt sie
+     nur für einen geänderten Termin. Ein Jahr, das der Browser beim Tippen unfertig meldet
+     („0202“), gilt als noch nicht eingegeben (`jahrPlausibel`): kein Wochentag, kein Hinweis, und
+-    gespeichert wird es nicht – ebenso Ist und Freigabedatum im `ErledigenDialog` und in „Schritte
+-    erledigen“.
++    gespeichert wird es nicht – ebenso Ist und Freigabedatum im `ErledigenDialog`, in „Schritte
++    erledigen“, im Feld „Ist“ neben „Erledigt“ und, wenn geändert, in „Schritt anpassen“.
+ * `src/bereiche/baubetrieb/` – gleich aufgebaut: `domain/workflow.ts` Standard-Workflows je Phase
+   und Nachschlagen von Status (Anmeldungen verweisen per `statusId` auf einen Status; die
+   Workflows liegen im Bestand und sind bearbeitbar), `domain/workflowPflege.ts` Speichern,
+@@ -1755,9 +1775,10 @@
+   Haken selbst auf); eine neue Liste mit Haken braucht nur das Attribut. Ein Soll von Hand
+   (`sollManuell`, freiwillig mit `sollGrund`; `sollSeite` nur noch aus früheren Fassungen) ist
+   keine Abweichung vom Workflow –
+-  `abweichung` setzt es nicht; was als Abweichung zählt (Bezeichnung, Frist, Funktion, Art),
+-  prüft in „Schritt anpassen“ allein `weichtAb` – für das Kennzeichen wie für die Unterzeile
+-  „(individuelle Abweichung)“. Der feste Eingang `eingangIst` wird beim Anstehen festgeschrieben und
++  `abweichung` setzt es nicht; welche Änderung in „Schritt anpassen“ das Kennzeichen setzt
++  (Bezeichnung, Frist, Funktion, Art), prüft allein `weichtAb`, und „Schritt einfügen“ kennzeichnet
++  nur den neuen Schritt. Die Anzeige – Abzeichen, Hinweis im Kopf und Unterzeile „(individuelle
++  Abweichung)“ – fragt `abweichendeSchritte` (`domain/workflowVergleich.ts`). Der feste Eingang `eingangIst` wird beim Anstehen festgeschrieben und
+   danach von der Fristenrechnung nicht mehr geändert, nur noch ausdrücklich – außer am ersten
+   Schritt im ersten Durchlauf (`istErsterSchritt`): Solange er offen ist, folgt sein Eingang dem
+   früheren Datum aus Start und Eingang Soll, fest wird er erst beim Erledigen (in „Schritt

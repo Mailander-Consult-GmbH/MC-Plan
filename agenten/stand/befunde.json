@@ -10345,7 +10345,7 @@
       "iteration": 11,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T11:43:37.779Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Chronik: Ein nachträglich eingefügter Schritt fehlt ganz, eine Betriebsruhe steht dafür je laufendem Planlauf einmal",
       "ansicht": "Projekt · Planläufe · Export · Chronik (PDF und Excel)",
       "art": "fehler",
@@ -10382,6 +10382,16 @@
         "was": "umsetzen",
         "grund": "Runde 12, Paket 2: Chronik und Langfassung gehen in Besprechungen; fehlende Schritte und falsch gereihte Zeilen führen dort in die Irre.",
         "am": "2027-01-01T16:56:56.388Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0146",
+        "iteration": 12,
+        "begonnenAm": "2027-01-01T18:19:43.054Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0147"
+        ]
       }
     },
     {
@@ -10389,7 +10399,7 @@
       "iteration": 11,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T11:43:37.779Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Langfassung: Rückmeldung und erneute Vorlage stehen grau hinter dem Postversand, und die erste Zeile rechnet nicht auf",
       "ansicht": "Projekt · Planläufe · Export · Langfassung (PDF und Excel)",
       "art": "verstaendlichkeit",
@@ -10425,7 +10435,8 @@
         "was": "umsetzen",
         "grund": "Runde 12, Paket 2: Chronik und Langfassung gehen in Besprechungen; fehlende Schritte und falsch gereihte Zeilen führen dort in die Irre.",
         "am": "2027-01-01T16:56:56.450Z"
-      }
+      },
+      "mitPaket": "F-0146"
     },
     {
       "id": "F-0148",
@@ -10784,7 +10795,7 @@
       "iteration": 11,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T11:43:37.782Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Im Workflow geänderte Fristen und Wege: Laufende Planläufe rechnen mit den alten weiter, ohne es zu sagen – „Auf aktuelle Fassung umstellen …“ fehlt",
       "ansicht": "Workflows → Editor; Planlauf, Kopfkarte; Projekt · Reiter „Workflows“ (Projektvarianten)",
       "art": "fehler",
@@ -10830,19 +10841,91 @@
         "zweig": "arbeit/F-0154",
         "iteration": 12,
         "begonnenAm": "2027-01-01T16:56:57.086Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0155",
           "F-0157"
-        ]
-      }
+        ],
+        "zusammenfassung": "Ein Planlauf meldet einen geänderten Workflow jetzt bei jeder Änderung am Ablauf – auch bei Frist, Art, Nachweis, Antworten, Zielen und Reihenfolge. Er meldet ihn nicht mehr, wenn nur der Planlauf selbst angepasst wurde oder am Workflow nur Name, Beschreibung, Hinweise, E-Mail-Regeln oder der Name einer Funktion geändert sind; das gilt auch für angepasste Planläufe. Dafür hält KaPlan am Workflow fest, wann sich sein Ablauf zuletzt geändert hat. „Abweichung“ heißt nur noch ein Schritt, den es im Workflow so nicht gibt: Wer beim Start einen Schritt einfügt, sieht eine Abweichung statt 18, wer einen entfernt, keine. Vorhandene Planläufe zeigen es sofort richtig. Beim Umstellen auf die aktuelle Fassung sagt der Dialog, dass eigene Anpassungen nicht mitgehen und ein entfernter Schritt wieder dabei ist. Dazu stehen die beiden Hinweise im Kopf nicht mehr aneinander (N-254), und ein Jahr wie 0026 wird im Feld „Ist“ am Schritt und in „Schritt anpassen“ nicht mehr angenommen (N-257).",
+        "commits": [
+          "763e7b1004ca4fe8cb07eb257f70f0e25954cffc",
+          "1e1a54ff047d58069530b6b6e3309c41de01e35c",
+          "52ad186404095ee96e7f70f5b2f520bd0377e97f",
+          "1f7b68580335f1b823e9cd4b3cfdeb1035ee38b4",
+          "77f25c5bc0acc3719608c51e6076ed3ef012d1a3"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/SollHinweise.tsx",
+          "src/bereiche/planlauf/domain/abgleich.ts",
+          "src/bereiche/planlauf/domain/ablauf.ts",
+          "src/bereiche/planlauf/domain/bestand.ts",
+          "src/bereiche/planlauf/domain/engine.ts",
+          "src/bereiche/planlauf/domain/types.ts",
+          "src/bereiche/planlauf/domain/workflowVergleich.ts",
+          "src/bereiche/planlauf/pages/Workflows.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Grenzen: (1) Workflows, die zuletzt mit einer früheren Fassung von KaPlan gespeichert wurden, haben die Angabe noch nicht; dort zählt deren letzte Änderung, gleich welche, und ein angepasster Lauf kann bis zum Umstellen ohne Anlass melden (667 Fälle in 20.000 simulierten Läufen, alle aus der alten Fassung; neu entstehen keine). (2) Selten meldet ein Lauf ohne Anlass: Der Workflow wurde geändert, danach mit ausdrücklich gewähltem Workflow ein neuer Index gestartet und dieser angepasst (22 von 12.624 Läufen), oder der Ablauf wurde geändert und wieder zurückgeändert (17). (3) Der Hinweis kann fehlen, wenn der Vorgängerlauf gelöscht oder der Plan aus einem anderen Eintrag herausgelöst wurde (69 Läufe). 9 davon meldeten in der ersten Fassung nur, weil später zufällig noch ein Hinweis oder eine E-Mail-Regel gespeichert wurde. (4) Gleicht der Workflow nach einer Änderung genau dem angepassten Lauf, schweigt der Hinweis – richtig, es gibt nichts umzustellen. (5) Vorhandene Läufe, in denen eine frühere Fassung alle Schritte kennzeichnete: Wird danach ein Schritt im Workflow geändert, heißt dieser Schritt dort auch „Abweichung“; ist der Workflow gelöscht, bleiben alle gekennzeichnet. (6) Ein am Lauf entfernter Schritt lässt sich nicht von einem im Workflow neu hinzugekommenen unterscheiden: Der Satz im Dialog steht dann auch an einem nicht angepassten Lauf. (7) Ersetzt eine künftige Stammdatenfassung einen Standard-Workflow, werden nur geänderte oder entfallene Schritte gemeldet, nicht allein neue Ziele, Nachweise oder zusätzliche Schritte. (8) Entfernt man beim Start den vorletzten Zweig eines parallelen Blocks, löst sich der Block auf; die übrigen Schritte heißen wie bisher „Abweichung“ (356 von 20.000; steht in der README). Nicht im Auftrag und unverändert: Die Felder „Eingang“ prüfen das Jahr nicht. Löschen des Workflows nicht über die Oberfläche geprüft, sondern über den gespeicherten Bestand; Abgleich, Sicherung, Kopie und neue Stammdaten über die Fachfunktionen, nicht im Browser. Eigene Entscheidungen: Die neue Angabe ist null, solange ein Workflow nie am Ablauf geändert wurde (mitgelieferte haben keinen Änderungszeitpunkt); beim Abgleich mit gleichem Ablauf bleibt der Zeitpunkt des Bestands; der Satz zu den Anpassungen steht auch in „Workflow ändern …“, aber nur, solange derselbe Workflow gewählt ist – in einem anderen gibt es den entfernten Schritt womöglich nicht. Beim Einfügen wird der Schritt davor nicht mehr gekennzeichnet; „Speichern“ im Editor ohne Änderung setzt geaendertAm nicht mehr; die Unterzeile „(individuelle Abweichung)“ entfällt, wenn der Schritt dem Workflow wieder entspricht.",
+        "geliefertAm": "2027-01-01T18:04:57.292Z",
+        "zusammengefuehrt": "8aa4339",
+        "claudeMd": "agenten/stand/claude-md/F-0154.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.7,
+          "urteil": "nachbessern",
+          "begruendung": "Der Ansatz trägt: Ein nicht angepasster Planlauf meldet einen geänderten Workflow jetzt zuverlässig (Frist, Nachweis, neuer oder entfallener Schritt: 6.056 von 6.056 Fällen), und „Abweichung“ steht nur noch am wirklich eingefügten oder geänderten Schritt – 1 statt 18. Termine, Terminnachweis, Fortschritt, Exporte und Änderungsprotokoll blieben an 5.427 zufälligen Planläufen gleich. Zwei Dinge stören noch: Hat ein Planlauf auch nur eine eigene Frist, behauptet er nach jeder kleinen Änderung am Workflow, er folge „noch der früheren Fassung“ – sogar unmittelbar nachdem eine geänderte E-Mail-Regel in ihn übernommen wurde; vorher schwieg er dort richtig. Weg geht der Hinweis nur durch das Umstellen, und das wirft die eigene Anpassung weg. Außerdem sagt der Dialog zum Umstellen nichts, wenn im Planlauf ein Schritt entfernt wurde, und genau dieser Fall war gemeldet (F-0155).",
+          "kriterien": {
+            "nutzen": 1.8,
+            "umsetzung": 2.6,
+            "bedienung": 2.8,
+            "regeltreue": 1.7
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": true
+          },
+          "nachbesserung": "1. Angepasste Planläufe melden zu Unrecht (`folgtFruehererFassung` in `domain/workflowVergleich.ts`, letzte Zeile). Im Browser: Planlauf aus „VVBau ohne Prüfstatik“, Frist eines Schritts auf 9; am nächsten Tag im Workflow nur eine E-Mail-Regel ergänzen, „Speichern“, „Übernehmen“ – die Kurzmeldung sagt „E-Mail-Regeln in 7 Planläufe übernommen.“, der Planlauf zugleich „… wurde seit dem Start dieses Planlaufs geändert – der Lauf folgt noch der früheren Fassung.“ (Bild F-0154-gutachter-NEU-nur-mail.jpg). Auf bad4cc1 schwieg er bei geänderter Frist, und für einen eingefügten Schritt kam dieser Hinweis auch nicht. Systematisch über alle mitgelieferten Workflows, je Schritt eine Anpassung: nach einer Änderung nur an Hinweis, E-Mail-Regel oder Beschreibung 66 von 66 falsch bei Frist, Bezeichnung, Funktion und eingefügtem Schritt (gutachter-F-0154/alltag.ts). Dasselbe nach dem Umbenennen einer Projektfunktion, wenn die Projektvariante mitzieht. Abhilfe ohne neues Feld: vor dem Vergleich der `ablaufForm` das herausrechnen, was als Abweichung bekannt ist – ein abweichender Schritt an der Stelle seines Gegenstücks zählt wie im Workflow, ein eingefügter entfällt und sein Vorgänger führt zu dessen Ziel. Erprobte Skizze: gutachter-F-0154/skizze-angepasste-laeufe.diff (nur als Beleg, nicht als Vorgabe; wer `entfernen` aus workflowGraph.ts nicht einbinden will, lässt `ablaufForm` durch eingefügte Schritte hindurchlaufen). Damit 0 statt 264 falsche Meldungen in diesen vier Fällen; im eigenen Zufallslauf fallen die falsch gemeldeten Planläufe von 845 auf 298 (von 12.624). Preis: Ist derselbe Schritt im Planlauf und danach im Workflow geändert, schweigt der Hinweis (höchstens 124 von 6.056 Fällen) – hinnehmbar, bitte in der README nennen. Bleiben dürfen die Fälle „Schritt beim Start entfernt“ und „Nachweis im Lauf geändert“; dort lässt sich ohne Vergleichsstand nicht mehr sagen. Kommentar an `folgtFruehererFassung`, README („Ist der Planlauf selbst angepasst, meldet er jede gespeicherte Änderung …“), INVENTAR und claude-md-F-0154.diff entsprechend einschränken.\n\n2. Umstellen mit entferntem Schritt (`NeustartDialog`): Ein Planlauf, in dem beim Start „PLM an PL zur Genehmigung“ entfernt wurde, bekommt ihn beim Umstellen zurück, und der Dialog sagt nichts (Bild F-0154-gutachter-NEU-umstellen-entfernt.jpg). Dass sich entfernte von neu hinzugekommenen Schritten nicht unterscheiden lassen, stimmt, ist für den Satz aber nicht nötig: Nennt der Dialog beim selben Workflow die Schritte, die dieser Planlauf nicht hat, stimmt er in beiden Fällen, etwa „Dazu kommt „PLM an PL zur Genehmigung“ – den Schritt hat dieser Planlauf nicht.“ (Aufzählung mit `inWorten`; eine nur geänderte Bezeichnung nicht doppelt nennen). Ein kurzer Satz genügt; README und INVENTAR nachziehen.",
+          "am": "2027-01-01T17:48:39.463Z"
+        }
+      ],
+      "gutachten": {
+        "note": 2,
+        "urteil": "uebernehmen",
+        "begruendung": "Ein Planlauf sagt jetzt zuverlässig, ob sein Workflow seit dem Start geändert wurde, auch bei Frist, Nachweis oder einem neuen Schritt, und „Abweichung“ steht nur noch an dem Schritt, der wirklich anders ist: einer statt 18. Der Mangel aus dem ersten Gutachten ist behoben: Von 12.624 zufällig durchgespielten Planläufen meldeten in der ersten Fassung dieser Änderung 830 ohne Anlass, jetzt noch 35, und nach einer reinen E-Mail-Änderung schweigt der Hinweis auch im Browser. Termine, Terminnachweis und Exporte blieben an 5.427 Planläufen unverändert. Etwas stört noch: Der Satz „Eigene Anpassungen dieses Planlaufs gehen nicht mit“ steht beim Umstellen auch an Planläufen ohne eigene Anpassung, wenn im Workflow nur ein Schritt dazugekommen ist; dort ist er überflüssig, aber nicht falsch.",
+        "kriterien": {
+          "nutzen": 1.8,
+          "umsetzung": 1.9,
+          "bedienung": 2.3,
+          "regeltreue": 1.6
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T18:19:00.768Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0154-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0154-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T18:19:37.861Z"
     },
     {
       "id": "F-0155",
       "iteration": 11,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T11:43:37.782Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Der Workflow … wurde seit dem Start geändert“ steht auch da, wenn niemand ihn geändert hat – „Auf aktuelle Fassung umstellen“ wirft dann die eigene Anpassung weg",
       "ansicht": "Planlauf, Kopfkarte (nach „Individueller Workflow“ in „Neuer Eintrag“ oder „Schritt anpassen“)",
       "art": "fehler",
@@ -10879,7 +10962,8 @@
         "grund": "Runde 12, Paket 1: eine gemeinsame Regel, damit KaPlan einen geänderten Workflow genau dann meldet, wenn er geändert ist, und nur wirklich Abweichendes als Abweichung zeigt.",
         "am": "2027-01-01T16:56:56.241Z"
       },
-      "mitPaket": "F-0154"
+      "mitPaket": "F-0154",
+      "abgeschlossenAm": "2027-01-01T18:19:37.861Z"
     },
     {
       "id": "F-0156",
@@ -10930,7 +11014,7 @@
       "iteration": 11,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T11:43:37.782Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Individueller Workflow“: Ein Schritt eingefügt, und alle 18 Schritte heißen „Abweichung“",
       "ansicht": "Planlauf, Kopfkarte und Prozessschritte (nach „Individueller Workflow“ in „Neuer Eintrag“)",
       "art": "fehler",
@@ -10966,7 +11050,8 @@
         "grund": "Runde 12, Paket 1: eine gemeinsame Regel, damit KaPlan einen geänderten Workflow genau dann meldet, wenn er geändert ist, und nur wirklich Abweichendes als Abweichung zeigt.",
         "am": "2027-01-01T16:56:56.294Z"
       },
-      "mitPaket": "F-0154"
+      "mitPaket": "F-0154",
+      "abgeschlossenAm": "2027-01-01T18:19:37.861Z"
     },
     {
       "id": "F-0158",

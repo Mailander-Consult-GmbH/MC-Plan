@@ -23,7 +23,8 @@
     "F-0143 mit F-0144 und F-0145 übernommen 01.01. ca. 14:30 UTC, Note 2,9 → 1,7 nach einer Nachbesserung (abgeschlossener Vorgänger, angeklicktes „Nein“, Klick im Dialog, falscher Vorgänger). Der Verzug des Vorgängers fehlt noch bewusst (E-026). Zahlen an 5.000 Läufen unverändert, nur aus dem PDF nachgezählt: 0 Fehler. Einzelne PDFs haben eine Seite mehr.",
     "F-0160 mit N-250 übernommen 01.01. ca. 15:24 UTC, Note 2,8 → 1,8 nach einer Nachbesserung (Liefertermin neben Frist). Warnung zu „neuer Index“ im Import damit überholt. Hinweis: Listen mit „Lieferdatum“ und „Frist“ brauchen einmal je Projekt eine Zuordnung von Hand.",
     "F-0148 übernommen 01.01. ca. 16:56 UTC, Note 2,8 → 2,7 → 1,9 nach zwei Nachbesserungen; eine Zusatzregel für schnelle Klicks wieder gestrichen, weil sie Klicks umlenkte. Verrutschte Pflichtenhefte ändern sich nicht von selbst, Weg steht in der README. Rest: sehr hohe Fenster (N-266).",
-    "Neustart der Arbeitsumgebung 01.01. 16:40 UTC, nichts verloren, Testserver neu gestartet."
+    "Neustart der Arbeitsumgebung 01.01. 16:40 UTC, nichts verloren, Testserver neu gestartet.",
+    "F-0154, F-0155, F-0157 übernommen 01.01. ca. 18:19 UTC, Note 2,7 → 2,0 nach einer Nachbesserung. Die erste Fassung meldete an angepassten Planläufen auch nach einer bloßen E-Mail-Regel einen geänderten Workflow; jetzt merkt sich der Workflow, wann sich sein Ablauf zuletzt geändert hat (freiwilliges Feld, keine neue Datenfassung). Grenze: Bei Workflows, die zuletzt mit der bisherigen Fassung gespeichert wurden, kann der Hinweis an angepassten Läufen weiter ohne Anlass stehen. N-254 und N-257 (Jahr 0026) miterledigt."
   ],
   "kurzfassung": "",
   "ausblick": "",
