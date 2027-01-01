@@ -5,16 +5,21 @@
  *
  * Abgleich (`zeileAbgleichen`): Eine Zeile meint einen vorhandenen Eintrag,
  * wenn er dieselbe Codierung trägt (`codierungSchluessel` – ohne Groß-/
- * Kleinschreibung und ohne „.pdf“); ein Planpaket wird an Name oder
- * Kurzzeichen erkannt, eine Zeile ohne Codierung am Titel. Daraus ergibt sich
- * ihr Stand:
+ * Kleinschreibung, mehrfache Leerzeichen und „.pdf“); ein Planpaket wird an
+ * Name oder Kurzzeichen erkannt, eine Zeile ohne Codierung am Titel. Daraus
+ * ergibt sich ihr Stand:
  * - `neu` – kein solcher Eintrag: Er wird angelegt, sein Planlauf startet.
  * - `index` – der Eintrag hat einen aktuellen eigenen Planlauf, die Zeile nennt
  *   einen anderen Index bzw. eine andere Ausgabe: neuer Index, neuer Planlauf
  *   (`neuerIndexStarten`, mit dem Eingang Soll der Zeile). Ein Index, den ein
  *   früherer Planlauf des Eintrags trug, oder ein niedrigerer als der in
  *   KaPlan (`indexVergleich`) ist ein älterer Stand der Liste – er startet
- *   nichts, die Zeile ist nicht vorgewählt (`aelterStand`).
+ *   nichts, die Zeile ist nicht vorgewählt (`aelterStand`). Ein nur anders
+ *   geschriebener Index („1“ statt „01“, „Index a“ statt „a“) ist kein neuer
+ *   (`gleicherIndexStand`): Der Planlauf läuft weiter, und es bleibt bei der
+ *   Schreibweise in KaPlan (`schreibweise`). „-“ oder „ohne“ zählt wie eine
+ *   leere Zelle; „entfällt“ ist kein Index (`entfaellt`, gelesen in
+ *   PlaeneImport.tsx).
  * - `aendern` – Titel, Gewerk, Planungsphase, Eingang Soll oder Datum der
  *   Ausgabe weichen ab (eine leere Zelle ändert nichts; das Gewerk zählt ohne
  *   Groß-/Kleinschreibung), ohne eigenen Lauf auch der Index; oder ein Eintrag
@@ -65,17 +70,62 @@ export function artLesen(wert: string): { kind: DocumentKind; bekannt: boolean }
   return { kind: 'plan', bekannt: ['', 'plan', 'pläne', 'plaene', 'einzelplan'].includes(t) };
 }
 
+/** Wort vor dem eigentlichen Index: „Index a“, „Ind.: 3“, „Rev. B“, „RevA“, „Ausgabe Nr. 1“. */
+const INDEX_WORT =
+  /^(?:index|ind|idx|ausgabe|ausg|revision|rev)(?:[\s.:]+|[-_](?=[a-z\d])|(?=\d|[a-z]$))(?:nr[\s.]*(?=\d))?/i;
+
+/** Angaben, die „ohne Index“ heißen. */
+const OHNE_INDEX = /^(?:[-–—/.]+|(?:ohne|keine?)(?: (?:index|ausgabe))?|k\. ?a\.?)$/i;
+
 /**
- * Vergleicht zwei Indizes bzw. Ausgaben: Buchstaben alphabetisch (ohne
- * Groß-/Kleinschreibung; ein längerer folgt auf einen kürzeren – „AA“ nach
- * „Z“), Zahlen nach ihrer Größe („03“ wie „3“, „10“ nach „9“). Gleiche
- * Angaben sind gleich. Negativ, wenn `a` vor `b` liegt, positiv danach, 0 bei
- * gleichem Stand; null, wenn sich beide nicht vergleichen lassen (Buchstabe
- * gegen Zahl, gemischte oder leere Angaben).
+ * Was ein Index bzw. eine Ausgabe meint, ohne Zutaten der Schreibweise – nur zum Vergleichen, angezeigt und
+ * gespeichert wird der Index, wie er geschrieben ist: ohne das Wort davor („Rev. a“ wie „a“; bleibt nichts
+ * übrig, gilt das Wort), ohne Klammer („a)“), ohne führende Nullen („01“ wie „1“, „P02“ wie „P2“; nicht hinter
+ * Punkt oder Komma: „1.05“ bleibt), mit Punkt statt Komma und ohne „.0“ („1,0“ aus einer CSV-Datei wie die
+ * Zahl 1 derselben Excel-Liste). „-“, „ohne“ und „k. A.“ sind leer.
+ */
+export function indexKern(wert: string): string {
+  const text = wert.replace(/\s+/g, ' ').trim();
+  const kern = (text.replace(INDEX_WORT, '') || text)
+    .replace(/^\(?([^()]+?) ?\)$/, '$1')
+    .replace(/([a-z]) (?=\d)/gi, '$1')
+    .replace(/(^|[^\d.,])0+(?=\d)/g, '$1')
+    .replace(/(\d),(?=\d)/g, '$1.')
+    .replace(/^(\d+)\.0+$/, '$1');
+  return OHNE_INDEX.test(kern) ? '' : kern;
+}
+
+/**
+ * Nennen zwei Angaben denselben Index, nur anders geschrieben? `sicher` – gleich bis auf Zutaten der
+ * Schreibweise (`indexKern`: „01“ und „1“); `vermutlich` – nur groß oder klein geschrieben („a“ und „A“), oder
+ * beides heißt erster Stand („0“ und ohne Index); `null` – ein anderer Index.
+ */
+export function gleicherIndexStand(a: string, b: string): 'sicher' | 'vermutlich' | null {
+  const x = indexKern(a);
+  const y = indexKern(b);
+  if (x === y) return 'sicher';
+  const fraglich = x.toLowerCase() === y.toLowerCase() || [x, y].every((k) => k === '' || k === '0');
+  // Die einzige Stelle, an der das entschieden ist: Soll „A“ nach „a“ (und „0“ nach „ohne“) ein neuer Index
+  // sein, liefert diese Zeile immer null – Import, Rückfrage im Eintragsdialog und älterer Stand folgen ihr
+  return fraglich ? 'vermutlich' : null;
+}
+
+/** Steht in der Spalte „Index“ statt eines Index, dass der Plan entfällt? */
+export function entfaellt(wert: string): boolean {
+  return /^(?:entfällt|entfaellt|entfallen|gestrichen|storniert)\.?$/i.test(wert.trim());
+}
+
+/**
+ * Vergleicht zwei Indizes bzw. Ausgaben nach dem, was sie meinen (`indexKern`):
+ * Buchstaben alphabetisch (ohne Groß-/Kleinschreibung; ein längerer folgt auf
+ * einen kürzeren – „AA“ nach „Z“), Zahlen nach ihrer Größe („03“ wie „3“, „10“
+ * nach „9“). Gleiche Angaben sind gleich. Negativ, wenn `a` vor `b` liegt,
+ * positiv danach, 0 bei gleichem Stand; null, wenn sich beide nicht vergleichen
+ * lassen (Buchstabe gegen Zahl, gemischte oder leere Angaben).
  */
 export function indexVergleich(a: string, b: string): number | null {
-  const x = a.trim().toLowerCase();
-  const y = b.trim().toLowerCase();
+  const x = indexKern(a).toLowerCase();
+  const y = indexKern(b).toLowerCase();
   if (x === y) return 0;
   if (/^[a-z]+$/.test(x) && /^[a-z]+$/.test(y)) return x.length - y.length || (x < y ? -1 : 1);
   if (/^\d+$/.test(x) && /^\d+$/.test(y)) return Math.sign(Number(x) - Number(y));
@@ -199,6 +249,11 @@ export interface ZeilenAbgleich {
    */
   aelterStand: boolean;
   /**
+   * Die Zeile nennt den Index des Eintrags nur anders geschrieben (`gleicherIndexStand`) – kein neuer Index,
+   * keine Änderung: Es bleibt bei der Schreibweise in KaPlan, die Planlauf, E-Mails und abgelegte PDF nennen.
+   */
+  schreibweise?: 'sicher' | 'vermutlich';
+  /**
    * Bei `aendern`: Der Planlauf des Eintrags wurde ersatzlos abgebrochen, die Zeile nennt einen neuen
    * Index – mit ihm startet ein neuer Planlauf (in der Vorschau abwählbar, dann gilt nur der Index).
    */
@@ -212,8 +267,8 @@ const gleicherText = (a: string, b: string) => a.trim().toLowerCase() === b.trim
 /**
  * Der vorhandene Eintrag des Projekts, den eine Zeile meint: ein Planpaket an
  * Name oder Kurzzeichen, ein Plan bzw. Planverzeichnis an der Codierung
- * (derselben Art zuerst), ohne Codierung am Titel eines Eintrags ohne
- * Codierung.
+ * (derselben Art zuerst; tragen mehrere die Codierung, der genauso
+ * geschriebene), ohne Codierung am Titel eines Eintrags ohne Codierung.
  */
 export function vorhandenerEintrag(
   zeile: Pick<ZeilenEintrag, 'kind' | 'nummer' | 'titel'>,
@@ -232,7 +287,8 @@ export function vorhandenerEintrag(
     : zeile.titel.trim()
       ? kandidaten.filter((d) => !d.nummer.trim() && gleicherText(d.titel, zeile.titel))
       : [];
-  return treffer.find((d) => d.kind === zeile.kind) ?? treffer[0];
+  const derArt = treffer.filter((d) => d.kind === zeile.kind);
+  return derArt.find((d) => d.nummer.trim() === zeile.nummer.trim()) ?? derArt[0] ?? treffer[0];
 }
 
 /** Der aktuelle eigene Planlauf eines Eintrags (istAktuellerLauf) – nur für ihn gibt es einen neuen Index. */
@@ -280,14 +336,24 @@ export function zeileAbgleichen(
   // Index bzw. Ausgabe: mit aktuellem eigenem Lauf ein neuer Planlauf, sonst Stammdaten
   let indexLauf: PlanRun | undefined;
   let aelterStand = false;
+  let schreibweise: ZeilenAbgleich['schreibweise'];
   const neuIndex = zeile.index.trim();
   const altIndex = (doc.index ?? '').trim();
-  if (doc.kind !== 'paket' && neuIndex && neuIndex !== altIndex) {
+  // „-“ oder „ohne“ sagt wie eine leere Zelle nichts über einen neuen Stand
+  if (doc.kind !== 'paket' && indexKern(neuIndex) && neuIndex !== altIndex) {
     const label = INDEX_LABEL[doc.kind];
-    const frueher = runs.some((r) => r.documentId === doc.id && !istAktuellerLauf(r) && (r.index ?? '').trim() === neuIndex);
-    if (frueher) {
+    const frueher = runs.find(
+      (r) => r.documentId === doc.id && !istAktuellerLauf(r) && gleicherIndexStand(r.index ?? '', neuIndex) !== null,
+    );
+    schreibweise = gleicherIndexStand(neuIndex, altIndex) ?? undefined;
+    if (schreibweise) {
+      // Nur anders geschrieben: kein neuer Index, der Planlauf läuft weiter
+    } else if (frueher) {
       aelterStand = true;
-      hinweise.push(`${label} ${neuIndex} ist ein früherer Stand – KaPlan führt ${label} ${altIndex || 'ohne'}`);
+      const damals = (frueher.index ?? '').trim();
+      hinweise.push(
+        `${label} ${neuIndex} ist ein früherer Stand${damals === neuIndex ? '' : ` (in KaPlan ${damals || 'ohne'})`} – KaPlan führt ${label} ${altIndex || 'ohne'}`,
+      );
     } else if ((indexVergleich(neuIndex, altIndex) ?? 0) < 0) {
       // Niedriger als in KaPlan: eine ältere Liste – nicht vorgewählt, der Index bleibt
       aelterStand = true;
@@ -307,7 +373,7 @@ export function zeileAbgleichen(
     mitEigenemLauf && aenderungen.some((a) => a.feld === 'index') ? ersatzlosAbgebrochenerLauf(doc.id, runs) : undefined;
 
   const stand: ImportStand = indexLauf ? 'index' : aenderungen.length > 0 || laufStarten ? 'aendern' : 'gleich';
-  return { stand, vorhanden: doc, aenderungen, indexLauf, laufStarten, aelterStand, abgebrochenerLauf, hinweise };
+  return { stand, vorhanden: doc, aenderungen, indexLauf, laufStarten, aelterStand, schreibweise, abgebrochenerLauf, hinweise };
 }
 
 /** Die Änderungen als Teil eines Eintrags (für updateDocument bzw. `eintrag` von neuerIndexStarten). */

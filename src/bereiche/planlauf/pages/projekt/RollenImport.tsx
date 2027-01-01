@@ -523,6 +523,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   const { data, addGewerk, addRole, updateRole, addContact, updateContact, updateProject } = useStore();
   const melden = useErfolgsmeldung();
   const inputRef = useRef<HTMLInputElement>(null);
+  const fehlerRef = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
   const [fehler, setFehler] = useState('');
   const [datei, setDatei] = useState('');
@@ -929,7 +930,26 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   };
   const vorschau = roh ? berechnen(roh.zeilen, roh.spalten, roh.namen) : [];
 
+  /**
+   * Übernimmt die Zeilen. Anders als beim Planlisten-Import sind es mehrere Änderungen nacheinander: Nach einem
+   * unerwarteten Fehler kann ein Teil schon im Projekt stehen – die Meldung sagt es, die Vorschau rechnet mit
+   * dem neuen Stand.
+   */
   const uebernehmen = () => {
+    setFehler('');
+    try {
+      eintragen();
+    } catch (e) {
+      console.error(e);
+      setFehler(
+        'Der Import ist abgebrochen – ein Teil der Zeilen kann schon übernommen sein. Prüfen Sie Funktionen und Personen im Reiter „Funktion“.',
+      );
+      // Die Meldung steht oben, der Knopf unten: bei einer langen Liste wäre sie nicht zu sehen
+      requestAnimationFrame(() => fehlerRef.current?.scrollIntoView({ block: 'center' }));
+    }
+  };
+
+  const eintragen = () => {
     // Die Zuordnung von Hand merkt sich das Projekt erst jetzt, und nur für die Kopfzeile, die übernommen wird
     const merken = spaltenMerken(project.importSpalten?.funktionen ?? {}, gemerkt, kopfDerTabelle);
     if (merken) {
@@ -1185,9 +1205,11 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
         <BlattAuswahl blaetter={blaetter} index={blattIndex} onWahl={(index) => blattLesen(blaetter, index)} />
 
         {fehler ? (
-          <Callout ton="error" icon="!">
-            {fehler}
-          </Callout>
+          <div ref={fehlerRef}>
+            <Callout ton="error" icon="!" role="alert">
+              {fehler}
+            </Callout>
+          </div>
         ) : null}
 
         {tabelle ? (

@@ -357,8 +357,8 @@ interface StoreValue {
    * mit `ablauf` (einem gewählten Workflow), ohne Angabe mit derselben Kette
    * (alle Lauffelder zurückgesetzt); sein Basisplan rechnet schon mit dem neuen
    * Eingang Soll. Bei der neuen Ausgabe eines gebündelten Planverzeichnisses
-   * übernehmen seine mitlaufenden Pläne das neue Eingang Soll und mit `plaene`
-   * einen neuen Index; das Protokoll des bisherigen Laufs nennt die Pläne der
+   * übernehmen seine mitlaufenden Pläne das neue Eingang Soll (außer denen in
+   * `eigenesEingangSoll`) und mit `plaene` einen neuen Index; das Protokoll des bisherigen Laufs nennt die Pläne der
    * Ausgabe mit ihrem Index (`ausgabeVermerk`). Liefert die Kennung des neuen Laufs.
    */
   neuerIndexStarten: (runId: ID, neu: NeuerIndex) => ID | null;
@@ -434,6 +434,12 @@ export interface NeuerIndex {
    * mitlaufendem Plan (Kennung → Index; fehlt oder leer = Index bleibt).
    */
   plaene?: Record<ID, string>;
+  /**
+   * Mitlaufende Pläne, die bei der neuen Ausgabe ihr Eingang Soll behalten, statt das der Ausgabe zu
+   * übernehmen – der Planlisten-Import nennt so die, deren Datum in der Datei steht (wie `bleiben` an
+   * updateDocument).
+   */
+  eigenesEingangSoll?: ReadonlySet<ID>;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -1211,14 +1217,18 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         // Das Eingang Soll gehört zum Index: Es gilt ab jetzt für den neuen Lauf und seinen Basisplan (mitBasis)
         const eintrag: PlanDocument = { ...bisher, ...neu.eintrag, index, eingangSoll: neu.eingangSoll || null };
         // Neue Ausgabe eines Verzeichnisses: Die mitlaufenden Pläne übernehmen sein neues Eingang Soll
-        // und auf Wunsch einen neuen Index; herausgelöste Pläne mit eigenem Planlauf bleiben unberührt
+        // (außer denen mit eigenem aus der Datei) und auf Wunsch einen neuen Index; herausgelöste Pläne mit
+        // eigenem Planlauf bleiben unberührt
         const plaene = bisher.kind === 'verzeichnis' ? d.documents.filter((x) => x.kind === 'plan' && x.parentId === bisher.id) : [];
         const mitlaufend = new Set(plaene.filter((x) => !hatEigenenPlanlauf(x, d.documents)).map((x) => x.id));
         const planIndex = (x: PlanDocument) => (mitlaufend.has(x.id) && neu.plaene?.[x.id]?.trim()) || x.index;
         const documents = d.documents.map((x) => {
           if (x.id === eintrag.id) return eintrag;
           if (!mitlaufend.has(x.id)) return x;
-          const planNeu = { eingangSoll: eintrag.eingangSoll, index: planIndex(x) };
+          const planNeu = {
+            eingangSoll: neu.eigenesEingangSoll?.has(x.id) ? x.eingangSoll : eintrag.eingangSoll,
+            index: planIndex(x),
+          };
           return planNeu.eingangSoll === x.eingangSoll && planNeu.index === x.index ? x : { ...x, ...planNeu };
         });
         const lauf: PlanRun = {

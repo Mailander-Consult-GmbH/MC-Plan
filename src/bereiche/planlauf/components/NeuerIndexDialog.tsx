@@ -31,7 +31,9 @@
  * abgebrochenem, wie im Planlisten-Import –, entscheidet man beim Speichern
  * zwischen „Nur berichtigen“ (Name und Index eines aktuellen Laufs gehen mit,
  * `eintragBerichtigen`; ein abgebrochener bleibt) und „Neuer Index – neuer
- * Planlauf …“ (dieser Dialog).
+ * Planlauf …“ (dieser Dialog). Ist der Index nur anders geschrieben
+ * (`gleicherIndexStand`), ist „Nur berichtigen“ der Hauptknopf – bei „01“ und
+ * „1“ der einzige: Derselbe Index startet keinen neuen Planlauf (`pruefen`).
  */
 import { useRef, useState, type ReactNode } from 'react';
 import {
@@ -48,6 +50,7 @@ import {
   schritteFuerNeuenLauf,
   vorlagenSchritte,
 } from '../domain/engine';
+import { gleicherIndexStand } from '../domain/planlisteImport';
 import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../domain/zustaendigkeitsMeldung';
 import { newId, useStore } from '../store/store';
 import { workflowOptionen } from './workflowAuswahl';
@@ -125,7 +128,9 @@ export function useNeuerIndexFormular(
   const pruefen = () => {
     const neu = index.trim();
     if (!neu) return `Bitte ${worte.label} angeben.`;
-    if (neu === bisherIndex) return `${worte.label} „${neu}“ gilt schon – bitte den neuen angeben.`;
+    if (gleicherIndexStand(neu, bisherIndex) === 'sicher') {
+      return `${worte.label} „${neu}“ gilt schon${neu === bisherIndex ? '' : ` als „${bisherIndex || 'ohne'}“`} – bitte den neuen angeben.`;
+    }
     return null;
   };
 
@@ -364,8 +369,10 @@ export function NeuerIndexDialog({
  * Eintrags mit aktuellem eigenem Planlauf – oder mit ersatzlos abgebrochenem
  * (dieselbe Regel wie im Planlisten-Import) – geändert hat: nur berichtigen
  * (etwa ein Schreibfehler) oder neuer Index mit neuem Planlauf
- * (NeuerIndexDialog). Ohne Index gibt es keinen neuen Planlauf – dann bleibt
- * nur das Berichtigen.
+ * (NeuerIndexDialog). Ohne Index und mit demselben, nur anders geschriebenen
+ * („01“ und „1“) gibt es keinen neuen Planlauf – dann bleibt nur das
+ * Berichtigen. Ist nur groß oder klein geschrieben, ist es der Hauptknopf; der
+ * neue Index bleibt wählbar.
  */
 export function IndexFrage({
   run,
@@ -389,7 +396,15 @@ export function IndexFrage({
   const abgebrochen = run.status === 'abgebrochen';
   const bisher = (doc.index ?? '').trim();
   const neu = eintrag.index.trim();
+  const gleicherStand = gleicherIndexStand(neu, bisher);
+  /** Ein neuer Planlauf kommt in Frage: mit einem Index, der nicht sicher der bisherige ist. */
+  const neuMoeglich = Boolean(neu) && gleicherStand !== 'sicher';
   const neuerName = planlaufName({ ...eintrag, kind: doc.kind, index: neu });
+  const berichtigen = (
+    <button type="button" className={gleicherStand || !neu ? 'btn btn-primary' : 'btn btn-outline'} onClick={onBerichtigen}>
+      Nur berichtigen
+    </button>
+  );
 
   return (
     <Modal
@@ -401,14 +416,14 @@ export function IndexFrage({
           <button type="button" className="btn" onClick={onClose}>
             Zurück
           </button>
-          <button type="button" className={neu ? 'btn btn-outline' : 'btn btn-primary'} onClick={onBerichtigen}>
-            Nur berichtigen
-          </button>
-          {neu ? (
-            <button type="button" className="btn btn-primary" onClick={onNeuerIndex}>
+          {/* Der Hauptknopf steht rechts: „Nur berichtigen“, wenn der Index nur anders geschrieben ist */}
+          {gleicherStand ? null : berichtigen}
+          {neuMoeglich ? (
+            <button type="button" className={gleicherStand ? 'btn btn-outline' : 'btn btn-primary'} onClick={onNeuerIndex}>
               {worte.neu} – neuer Planlauf …
             </button>
           ) : null}
+          {gleicherStand ? berichtigen : null}
         </>
       }
     >
@@ -430,7 +445,7 @@ export function IndexFrage({
                 } und heißt künftig „${neuerName}“.`}
           </div>
         </div>
-        {neu ? (
+        {neuMoeglich ? (
           <div className="rounded-2xl bg-flaeche px-4 py-3">
             <div className="font-semibold">{worte.neu} – neuer Planlauf</div>
             <div className="text-[12.5px] text-zweitrangig">
@@ -444,7 +459,10 @@ export function IndexFrage({
           </div>
         ) : (
           <div className="text-[12.5px] text-gedaempft">
-            Ohne {worte.label} gibt es keinen neuen Planlauf – dafür im Eintrag {worte.label === 'Index' ? 'den neuen' : 'die neue'}{' '}
+            {neu
+              ? `„${neu}“ und „${bisher || 'ohne'}“ sind derselbe Stand, nur anders geschrieben`
+              : `Ohne ${worte.label} gibt es keinen neuen Planlauf`}{' '}
+            – {neu ? 'für einen neuen Planlauf' : 'dafür'} im Eintrag {worte.label === 'Index' ? 'den neuen' : 'die neue'}{' '}
             {worte.label} angeben.
           </div>
         )}
