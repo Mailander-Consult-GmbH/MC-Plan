@@ -747,15 +747,19 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   `eigeneKontakteSichern` (`engine.ts`) trägt sie in den eigenen Kontakt jedes markierten
   Projekts ein.
 * **Sicherung**: lädt den gesamten Bestand als JSON herunter
-  (`exportiereDaten`); nach einem Lade- oder Fassungsfehler stattdessen den
+  (`exportiereDaten`), dazu unter `archiviert` die Kennungen der archivierten Projekte aus dem
+  Projektregister (`archivFuerSicherung` in `src/gemeinsam/register.ts`; die Angabe fehlt, wenn das
+  Register nicht lesbar ist oder eines der Projekte nicht kennt); nach einem Lade- oder Fassungsfehler stattdessen den
   gespeicherten Stand unverändert („Gespeicherten Stand unverändert
   herunterladen“, `rohdatenHerunterladen`). **Einspielen**
   (`src/bereiche/planlauf/components/SicherungEinspielen.tsx`): wählt eine
   solche JSON-Datei, liest sie mit `sicherungLesen`
   (`src/bereiche/planlauf/store/storage.ts`, Anhebung wie beim Laden) und
-  zeigt „Sicherung einspielen“ – mit der Zahl der Projekte, Pläne und
-  Planverzeichnisse und Planläufe, der Warnung, dass der jetzige Bestand
-  ersetzt wird, „Aktuellen Stand sichern“ (Titel „Den jetzigen Bestand vorher
+  zeigt „Sicherung einspielen“ – mit der Zahl der Projekte (und wie viele davon archiviert sind),
+  Pläne und Planverzeichnisse und Planläufe, der Warnung, dass der jetzige Bestand
+  ersetzt wird (führt auch ein anderer Bereich ein Projekt der Sicherung, mit dem Satz „„…“ wird
+  auch in … geführt: Projektname, Beschreibung und Personen bleiben, wie sie jetzt sind.“,
+  `useGeteiltHinweis`, 9.3), „Aktuellen Stand sichern“ (Titel „Den jetzigen Bestand vorher
   als JSON sichern“; nach einem Lade- oder Fassungsfehler stattdessen
   „Gespeicherten Stand herunterladen“, Titel „Gespeicherten Stand unverändert
   herunterladen“, `rohdatenHerunterladen` – ohne gespeicherten Stand „Es ist
@@ -764,7 +768,8 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   der Name `STANDARD_BEARBEITER` ist; mit Haken gelten Name und Kontaktdaten der
   Sicherung – ohne welche leer – danach in allen Bereichen, `benutzerAendern`); ohne gesetzten Haken
   bleiben Name und E-Mail-Nachfrage der Person am Rechner. „Alles ersetzen“ ersetzt den Bestand über
-  `ersetzeDaten` und wechselt zur Übersicht. Nach einem Ladefehler sagt der
+  `ersetzeDaten` und wechselt zur Übersicht; was dabei im Projektregister gilt, steht in 9.2.
+  Nach einem Ladefehler sagt der
   Dialog „Der gespeicherte Stand ließ sich nicht laden; abgleichen ist deshalb
   nicht möglich. „Alles ersetzen“ überschreibt ihn; eine unveränderte Kopie
   bleibt im Browser, solange der Speicher reicht. Wer ihn noch braucht, lädt
@@ -1911,11 +1916,14 @@ die Übersicht.
   `einstellungen.bearbeiter` spiegelt den Namen),
   „Sicherung“, „Einspielen“, „Zurücksetzen“ und „Bereich wechseln“.
 * Sicherung (`exportiereDaten`) lädt `baubetrieb-sicherung-<Datum>.json` mit
-  `"bereich": "baubetrieb"` (Datum nach Ortszeit, `today()` aus
+  `"bereich": "baubetrieb"` und dem Archivstand der Projekte (`archiviert`, `archivFuerSicherung`
+  in `src/gemeinsam/register.ts`; Datum nach Ortszeit, `today()` aus
   `src/shared/dates.ts`). Einspielen
   (`src/bereiche/baubetrieb/components/Sicherung.tsx`) fragt „Sicherung
   einspielen?“ – mit „Der gesamte jetzige Bestand der Baubetriebsplanung in
-  diesem Browser wird ersetzt. Die anderen Bereiche bleiben unberührt.“ –,
+  diesem Browser wird ersetzt. Die anderen Bereiche bleiben unberührt.“ (führt auch ein anderer
+  Bereich ein Projekt der Sicherung, statt des zweiten Satzes „„…“ wird auch in … geführt:
+  Projektnummer, G-Nummer und Projektname bleiben, wie sie jetzt sind.“, `useGeteiltHinweis`, 9.3) –,
   bietet „Aktuellen Stand sichern“ (Titel „Den jetzigen Bestand vorher als
   JSON sichern“) und übernimmt „Angemeldet
   als“ – dann für alle Bereiche – nur mit dem Haken „Auch
@@ -2395,10 +2403,13 @@ bzw. „doppelt in der Liste“. „Vorlage“ lädt `Vorlage_Projektbeteiligte.
   `AMPEL_LABEL`): erledigt, überfällig, demnächst fällig (`VORLAUF_TAGE = 7`
   Tage vorher), im Plan, ohne Termin.
 * Sicherung (`exportiereDaten`) lädt `projektsteuerung-sicherung-<Datum>.json`
-  mit `"bereich": "projektsteuerung"`. Einspielen
+  mit `"bereich": "projektsteuerung"` und dem Archivstand der Projekte (`archiviert`,
+  `archivFuerSicherung` in `src/gemeinsam/register.ts`). Einspielen
   (`src/bereiche/projektsteuerung/components/Sicherung.tsx`) fragt „Sicherung einspielen?“ – mit
   „Der gesamte jetzige Bestand der Projektsteuerung in diesem Browser wird ersetzt. Die anderen
-  Bereiche bleiben unberührt.“ –, bietet
+  Bereiche bleiben unberührt.“ (führt auch ein anderer Bereich ein Projekt der Sicherung, statt des
+  zweiten Satzes „„…“ wird auch in … geführt: Projektname, Beschreibung und Personen bleiben, wie
+  sie jetzt sind.“, `useGeteiltHinweis`, 9.3) –, bietet
   „Aktuellen Stand sichern“ und übernimmt „Angemeldet als“ –
   dann für alle Bereiche – nur mit dem Haken „Auch „Angemeldet als“
   aus der Sicherung übernehmen – gilt dann in allen Bereichen“.
@@ -2559,6 +2570,16 @@ Das einzige, was sich die Bereiche teilen, liegt in `src/gemeinsam/`:
   `gespeichertenStandUebernehmen` („Gespeicherten Stand übernehmen …“, wirkt wie ein
   Neuladen der Seite) – meldet der Store `ersetzt()`: Dann entfällt
   das Übertragen, und für verknüpfte Projekte und Personen gilt das Register.
+* „Alles ersetzen“ bzw. „Einspielen“ meldet `ersetzt({ archiviert })`. Dann tritt `einspielen`
+  (`src/gemeinsam/abgleich.ts`) an die Stelle von `abgleichen`: Zuvor bringt
+  `eingespieltEintragen` die Projekte, die nur dieser Bereich führt, im Register auf den Stand der
+  Sicherung (Stammdaten, Kontaktdaten und Funktionen; Personen, die sie nicht nennt, entfallen,
+  ebenso offene Löschvermerke für Eingespieltes), danach setzt es den Archivstand jedes
+  eingespielten Projekts nach `archiviert` – ohne die Angabe (ältere Sicherungen) bleibt er.
+  Führt ein anderer Bereich das Projekt mit, auch nur als vorgesehene Übernahme (`offen`), gilt das
+  Register. Ist der Bestand nicht gespeichert (`speicherVoll`, `speicherZustand` `'voll'`) oder ruht
+  der Abgleich, wartet die Sicherung (`wartend` in `src/gemeinsam/useRegisterAbgleich.ts`): Nach dem
+  Neuladen stehen dann Bestand und Register wie vorher.
 * Vollständig gleicht `abgleichen` (Parameter `vollstaendig`) nur beim ersten
   Abgleich nach dem Laden (Ref `erstmals` in `useRegisterAbgleich`) und nach
   `ersetzt()` ab: Nur dann löst es Mitgliedschaften von Projekten, die der
@@ -2632,7 +2653,7 @@ Das einzige, was sich die Bereiche teilen, liegt in `src/gemeinsam/`:
   Mitgliedschaft ein, die der Bereich beim nächsten Abgleich anlegt;
   `bereichArchivieren(register, bereich, lokaleId, archiviert)` setzt den
   Archivstand der Mitgliedschaft über die Kennung des Projekts im Bereich und
-  liefert ohne Änderung dasselbe Register zurück.
+  liefert ohne Änderung dasselbe Register zurück. Sonst setzt ihn nur `einspielen` (siehe oben).
 
 ### 9.3 Bedienelemente in den Bereichen
 
@@ -2716,6 +2737,11 @@ Bausteine in `src/gemeinsam/ProjektBereiche.tsx` (Gestaltung in
   archiviert, mit dem Zusatz „(dort archiviert)“ –, dann „Beim Anlegen wird es
   damit verknüpft: Bezeichnung und Projektbeteiligte kommen von dort und gelten
   in allen Bereichen.“
+* „Sicherung einspielen“ nennt in allen drei Bereichen die Projekte der Sicherung, die danach auch
+  ein anderer Bereich führt (`useGeteiltHinweis`, gerechnet mit `geteiltNachEinspielen` in
+  `src/gemeinsam/abgleich.ts` – also auch Projekte, die erst das Einspielen über die Projektnummer
+  verknüpft): eines mit dem Bereich („wird auch in … geführt“), bei mehreren „werden auch in anderen
+  Bereichen geführt“, ab vieren zwei mit Namen und „… weitere Projekte“.
 * Löschdialoge der Projekte ergänzen bei geteilten Projekten „In … bleibt das
   Projekt mit seinen Projektbeteiligten erhalten.“ (`useLoeschHinweis` mit
   `andereBereiche`: die anderen Bereiche, die das Projekt führen, ohne

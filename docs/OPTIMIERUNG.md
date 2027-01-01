@@ -690,9 +690,9 @@ bestätigen oder anders entscheiden.
 ### R-14 · Sicherung nur je Bereich – Projektregister und „Angemeldet als“ sind in keiner Sicherung
 * **Art:** Funktion · **Aufwand:** mittel · **Nutzen:** hoch
 * **Heute:** Für einen Umzug in einen anderen Browser oder auf einen anderen Rechner sind drei
-  Sicherungen und drei Einspielvorgänge nötig. Was nur im Projektregister steht (Archivstand,
-  vorgesehene Übernahmen) und der Name unter „Angemeldet als“ gehen dabei verloren; das Register
-  baut sich nur aus den Beständen neu auf.
+  Sicherungen und drei Einspielvorgänge nötig. Was nur im Projektregister steht (vorgesehene
+  Übernahmen – den Archivstand nimmt die Sicherung des Bereichs mit) und der Name unter „Angemeldet
+  als“ gehen dabei verloren; das Register baut sich nur aus den Beständen neu auf.
 * **Vorschlag:** „Gesamtsicherung“ auf der Startseite: alle KaPlan-Daten des Browsers in einer
   Datei sichern und wieder einspielen. Die Sicherung je Bereich bleibt für gezieltes Einspielen.
 * **Risiko:** mittel – vor dem Überschreiben Kopien anlegen und Fassungen vergleichen.

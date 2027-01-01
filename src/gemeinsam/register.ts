@@ -15,7 +15,9 @@
  * Register; was das Register Neues kennt, übernimmt der Bereich über sein
  * eigenes `mutate()`. Unmittelbar auf dem Register arbeiten nur „Übernehmen
  * in …“ und das Archivieren je Bereich (`inBereichUebernehmen`,
- * `bereichArchivieren` in abgleich.ts).
+ * `bereichArchivieren` in abgleich.ts). Eine Sicherung bringt „Alles ersetzen“
+ * ins Register (`einspielen` in abgleich.ts) – samt dem Archivstand, den die
+ * Datei eigens nennt (`archivFuerSicherung`).
  *
  * Gespeichert wird unter einem eigenen Schlüssel – nur, wenn sich der
  * gespeicherte Stand lesen ließ (sonst bleibt er unberührt, und die Bereiche
