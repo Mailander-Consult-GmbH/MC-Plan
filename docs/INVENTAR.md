@@ -521,7 +521,8 @@ Seiten + Seite fehlt − Zeitgewinn; ein Rest ist „Nicht erklärt“);
 „Verzug je Ausführung“ mit Posten (`POSTEN_ART_LABEL`: Fristüberschreitung,
 Nacharbeit, Planänderung, Soll von Hand, Übergabelücke, Unterbrochen, Erster Termin
 verschoben, Nacharbeit (paralleler Block), Zeitgewinn, Kalender geändert). „Unterbrochen“ („„…“ lag vom
-… bis … bei … (Soll …)“, `unterbrochenText` in `nachweis.ts`) ist der Teil der Übergabe an einen
+… bis … bei … (…), Soll …“, `unterbrochenText` in `nachweis.ts` – in der Klammer die Firma aus dem
+Kontakt des Projekts mit diesem Namen, nur wenn es genau einen gibt) ist der Teil der Übergabe an einen
 eingefügten Schritt, in dem der unterbrochene schon lag (`RunStep.unterbrochen`) – der Rest bleibt
 „Übergabelücke“; die Vorgabe der Seite, die des Vorgängers, entsteht allein in `unterbrochenPosten`.
 In der Vorgabe stehen in
@@ -586,7 +587,7 @@ nach „Wieder öffnen …“ („Wieder geöffnet am …“, `Terminnachweis.oe
 Durchläufen mit `oeffnungSeite`, `oeffnungSeiteSetzen`; im PDF im selben Kapitel, in Excel unter
 „Verzug je Seite“ als „Ursache der erneuten Bearbeitung“; ihre Posten heißen „Nacharbeit (erneute
 Bearbeitung ab „…“)“ bzw. „Block erneut durchlaufen ab „…““; die Zeile im Protokoll: „Ursache der
-erneuten Bearbeitung von „…“ (Durchlauf …): …“), „Basisplan“
+erneuten Bearbeitung von „…“ (Durchlauf …): …“ – der Durchlauf, der mit dem Öffnen begann), „Basisplan“
 („Festgelegt am … (…) · Beginn … · geplantes Ende … · Fristen in …“) mit „Basis neu festlegen …“
 (Dialog „Basis neu festlegen“: „Der Basisplan ist der Maßstab des Terminnachweises. …“ – neu
 berechnet mit dem heutigen Stand, Beginn am Eingang Soll des Eintrags, ohne Eingang Soll am Start

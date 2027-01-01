@@ -2090,7 +2090,8 @@ zu Nacharbeit führt, oder eine erneute Bearbeitung – diese nennt den Schritt,
 wurde: „Nacharbeit (erneute Bearbeitung ab „Fachprüfung“)“), Planänderung, Soll von Hand,
 Übergabelücke, Unterbrochen, erster Termin verschoben und Zeitgewinn, dazu **Kalender geändert**.
 **Unterbrochen** ist die Zeit, die ein Schritt schon lag, als vor ihm ein weiterer eingefügt wurde –
-„„BVB-Freigabe“ lag vom 12.03.2027 bis 06.04.2027 bei Robert Lindqvist (Soll 30.03.2027)“ –; sie steht
+„„BVB-Freigabe“ lag vom 12.03.2027 bis 06.04.2027 bei Robert Lindqvist (Bauvorlageberechtigung
+Nord), Soll 30.03.2027“ – (die Firma aus dem Kontakt dieses Namens, wenn es genau einen gibt); sie steht
 am eingefügten Schritt und zählt wie die Übergabelücke, von der sie ein Teil ist, als Vorgabe bei der
 Seite des Schritts davor (meist PLM) und lässt sich mit *Zuordnen …* verteilen. Bei Schritten, die in
 einer früheren Fassung eingefügt wurden, bleibt es bei der Übergabelücke. Ein paralleler
