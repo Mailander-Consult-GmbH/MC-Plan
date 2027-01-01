@@ -605,9 +605,10 @@ Excel im Abschnitt „Zurechnung“ unter „Grund“,
 eine nicht festgelegte Ursache, und so heißt sie in Auswahl, Excel und PDF; darunter „Antwort „…“
 am …“, an einer übersprungenen „Übersprungen am …, weiter wie bei „…““, `ursacheText` in
 `Terminnachweis.tsx` – ebenso nennen die Posten „Nacharbeit nach „…““ und „ausgelöst durch „…““ dort
-„(übersprungen, weiter wie bei „…“)“, und die Spalte „Antwort“ der Tabelle „Ausführungen“ bleibt
+„(übersprungen, weiter wie bei „…“)“, an einer noch offenen Entscheidung „(voraussichtlich „…“)“
+(`angenommen` in `nachweis.ts`), und die Spalte „Antwort“ der Tabelle „Ausführungen“ bleibt
 ohne anderen Weg leer – ebenso an laufenden und künftigen Schritten und am beim Abbruch offenen,
-`antwortSpalte`) und je erneuter Bearbeitung
+`antwortSpalte`; die Excel-Spalte „Ursache der Nacharbeit“ dort auch, `mitUrsache`) und je erneuter Bearbeitung
 nach „Wieder öffnen …“ („Wieder geöffnet am …“, `Terminnachweis.oeffnungen` in `nachweis.ts` aus
 Durchläufen mit `oeffnungSeite`, `oeffnungSeiteSetzen`; im PDF im selben Kapitel, in Excel unter
 „Verzug je Seite“ als „Ursache der erneuten Bearbeitung“; ihre Posten heißen „Nacharbeit (erneute
@@ -642,9 +643,12 @@ rechts über `logoImSeitenrand` und `DRUCK_LOGO`, Seitenzahl unten rechts über 
 heißen gleich: „Terminnachweis“, Codierung, Index bzw. Ausgabe (fehlt er, ohne diesen Teil) und Datum,
 ohne Codierung nach dem Namen des Laufs. Hat der Lauf einen Vorgänger (`vorgaengerLauf` in
 `src/bereiche/planlauf/domain/engine.ts`: der Lauf desselben Eintrags davor, überführte – `laufUeberfuehrt` – nicht), nennt ihn der Kopf der PDF als
-„Vorgänger …: geplantes Ende …, abgelöst am …“, ersatzlos abgebrochen „… abgebrochen am …“, in Excel
+„Vorgänger …: geplantes Ende …, abgelöst am …“, abgeschlossen „… abgeschlossen am …, abgelöst am …“
+(`letztesIst` in `src/bereiche/planlauf/components/IndexStaende.tsx`), ersatzlos abgebrochen „…
+abgebrochen am …“ – nicht, wenn `neuerIndexVon` einen anderen Index nennt als den des Laufs –, in Excel
 die Zeile „Vorgänger“ im Blatt „Verzug je Seite“ (`vorgaengerText` in `Terminnachweis.tsx`). Negative Zahlen stehen
-in Karte und PDF mit „−“ (`zahlText`), in Excel als Zahl. In der Tabelle „Ausführungen“ von Excel
+in Karte und PDF mit „−“ (`zahlText`), in Excel als Zahl. Die Schlusszeile der PDF bleibt bei der letzten
+Zeile davor (`break-before` in `NACHWEIS_STIL`). In der Tabelle „Ausführungen“ von Excel
 und PDF steht am ersten Schritt mit Eingang Soll (`mitEingangSoll` an `NachweisAusfuehrung`) statt
 einer Frist „laut Eintrag“ und kein Eingang; ebenso als Frist laut Basisplan, wenn dieser mit einem
 Eingang Soll festgelegt ist. Bei Nacharbeit, bei eingefügten Schritten und ohne Basisplan steht als

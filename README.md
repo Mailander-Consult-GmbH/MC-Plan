@@ -2286,8 +2286,11 @@ Projekt, Eintrag und Stand sowie Basisplan (Tag der Festlegung, geplantes Ende),
 und Gesamtverzug („Basisplan vom … · geplantes Ende … · Ende voraussichtlich … · Gesamtverzug …“;
 ohne Basisplan „Ohne Basisplan“). Ging dem Planlauf ein anderer Index bzw. eine andere Ausgabe voraus,
 nennt der Kopf den unmittelbaren Vorgänger: „Vorgänger Index A: geplantes Ende 22.12.2026, abgelöst am
-09.12.2026“ – einen ersatzlos abgebrochenen mit „abgebrochen am …“; in Excel steht er im Blatt *Verzug
-je Seite*. Ein Lauf, der mit *Workflow ändern …*, beim Aufteilen oder Bündeln endete, ist kein Vorgänger.
+09.12.2026“. War er schon abgeschlossen, steht der Tag dabei („geplantes Ende 12.10.2026, abgeschlossen am
+06.10.2026, abgelöst am 11.01.2027“), ein ersatzlos abgebrochener steht mit „abgebrochen am …“ da; in
+Excel steht die Zeile im Blatt *Verzug je Seite*. Ein Lauf, der mit *Workflow ändern …*, beim Aufteilen
+oder Bündeln endete, ist kein Vorgänger. Löste ein anderer Index den Vorgänger ab als der dieses Laufs –
+der Lauf dazwischen ist gebündelt oder gelöscht –, entfällt die Zeile.
 Gerechnet wird weiter allein ab dem eigenen Basisplan. Darunter der Nachweis wie in der Karte –
 *Übersicht* (Kennzahlen, Hinweise),
 *Verzug je Ausführung* mit denselben Zeilen und Abzeichen (Ausführungen ohne gezählte Posten auf
@@ -2300,7 +2303,9 @@ Basisplan nennt sie nur bei Schritten, die im geplanten Ende stecken – bei Nac
 eingefügten Schritten steht „–“. Bei einem abgebrochenen Lauf steht am offenen Schritt unter *Ist
 bzw. voraussichtlich* der Abbruchtag, und die Fußzeile sagt es („beim Abbruch offene Schritte stehen mit dem Abbruchtag“).
 Unter *Antwort* steht nur, was jemand geantwortet hat; an laufenden und künftigen Schritten bleibt die
-Spalte leer.
+Spalte leer, ebenso in Excel *Ursache der Nacharbeit*. Ist an einer offenen Entscheidung „Nein“ gewählt,
+aber noch nicht erledigt, rechnet der Nachweis die Nacharbeit danach mit und kennzeichnet sie als
+Annahme: „Nacharbeit nach „Fachprüfung“ (voraussichtlich „Nein“)“.
 
 Zum **Nachzählen am Kalender** stehen unter *Basisplan* in Karte und PDF die freien Tage des Projekts
 zwischen dem ersten und dem letzten Datum, das der Nachweis nennt („Freie Tage: 21.12.2026 bis 31.12.2026
