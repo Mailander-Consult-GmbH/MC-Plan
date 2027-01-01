@@ -1,0 +1,39 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1238,7 +1238,12 @@
+     oder `vermutlich` („a“ und „A“, „0“ und ohne Index – entschieden in einer Zeile). Beides ist
+     kein neuer Index, der Lauf läuft weiter, es bleibt bei der Schreibweise in KaPlan
+     (`schreibweise`, in der Vorschau gedämpft, `vermutlich` dazu einmal über der Tabelle); auch der
+-    Dialog „Neuer Index“, die Sammelaktion und `IndexFrage` fragen sie. „entfällt“ in der Spalte
++    Dialog „Neuer Index“, die Sammelaktion und `IndexFrage` fragen sie. `indexNachtragbar` – **die
++    einzige Stelle, die sagt, ob der erste Index nachgetragen wird**, für Import und Eintragsdialog:
++    Der Eintrag führt noch keinen Index (`indexKern` leer), sein aktueller eigener Planlauf läuft,
++    und dessen erster Schritt ist offen (`ersterSchrittOffen`). Der Index geht dann über
++    `eintragBerichtigen` an Eintrag und Lauf, der Lauf läuft weiter; im Import ist die Zeile
++    `aendern` („Index: ohne → a“, `indexNachtrag`), nicht `index`. „entfällt“ in der Spalte
+     „Index“ oder „Eingang Soll“ (ebenso „(entfällt)“, „zurückgezogen“) ist weder Index noch Datum
+     (`entfaellt`), die Zeile ist nicht vorgewählt; Bemerkung und Titel zählen nicht.
+     `nichtInDerDatei` – **die einzige Stelle, die sagt, welche Pläne in der Datei fehlen**: Pläne
+@@ -1290,7 +1295,10 @@
+     „Liefertermin“, `ROLLEN_SPALTEN_WEITERE` wie „Ansprechpartner“; `mitWeiterenSpalten`) – nie an
+     einer von Hand zugeordneten Spalte und nicht, wenn mehrere in Frage kommen. Das Eingang Soll bleibt
+     auch leer, wenn eine andere, nicht zugeordnete Überschrift „Termin“, „Abgabe“ oder „Soll“ enthält
+-    (`nenntTermin`) – eine der beiden ist oft der Tag der Lieferung. Eine neue Schreibweise gehört in
++    (`nenntTermin`; neben „Lieferdatum“ und „Abgabedatum“, nicht neben „Liefertermin“ und
++    „Abgabetermin“, ebenso „Geplant“ oder eine Frist für die Lieferung wie „Frist“ und „Lieferung
++    bis“, nicht „Prüffrist“ und „Frist (AT)“) – eine der beiden ist oft der Tag der Lieferung. Eine
++    neue Schreibweise gehört in
+     diese Tabellen, wenn sie eindeutig ist: In `PLAN_SPALTEN` schlüge „Lieferdatum“ links von
+     „Eingang Soll“ die richtige Spalte. „Nummer“ und „Name“ sind bei der Planliste nur der Rückfall
+     für die Codierung (sonst gälte die laufende Nummer); bei den Funktionen ist „Nr.“ nur rechts von
+@@ -1830,7 +1838,9 @@
+   „Nur berichtigen“ (`eintragBerichtigen`: Eintrag samt Name und Index des Laufs und dem Vermerk
+   „ersetzt durch …“ seines direkten Vorgängers, ein `mutate`)
+   oder neuer Index; ist er nur anders geschrieben (`gleicherIndexStand`), ist „Nur berichtigen“ der
+-  Hauptknopf, bei `sicher` der einzige. Ebenso fragt sie bei einem Eintrag, dessen Lauf ersatzlos
++  Hauptknopf, bei `sicher` der einzige. Der erste Index eines noch nicht eingegangenen Plans wird
++  ohne Rückfrage nachgetragen (`indexNachtragbar` in `domain/planlisteImport.ts`); „Neuer Index …“
++  startet auch dort einen neuen Lauf. Ebenso fragt sie bei einem Eintrag, dessen Lauf ersatzlos
+   abgebrochen ist und
+   der keinen aktuellen hat – diesen Lauf ermittelt allein `ersatzlosAbgebrochenerLauf`
+   (`engine.ts`), auch für den Planlisten-Import –: „Nur berichtigen“ ändert dann nur den Eintrag,

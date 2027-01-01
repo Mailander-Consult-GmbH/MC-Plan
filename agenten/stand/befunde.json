@@ -10432,7 +10432,7 @@
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Kapitel verschoben oder entfernt: Die Unterkapitel bleiben zurück – die Ansprechpartner stehen danach unter „Änderungen am Pflichtenheft“",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Karte „Kapitel“ (Pfeile, Rückfrage „Abschnitt entfernen?“), PDF",
       "art": "fehler",
@@ -10470,6 +10470,14 @@
         "was": "umsetzen",
         "grund": "Das Pflichtenheft geht an alle Planungsbüros. Stehen die Ansprechpartner nach dem Verschieben unter einer falschen Überschrift, ist es falsch.",
         "am": "2027-01-01T12:13:43.177Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0148",
+        "iteration": 11,
+        "begonnenAm": "2027-01-01T15:24:38.457Z",
+        "nachbesserungen": 0,
+        "zusammen": []
       }
     },
     {
@@ -10944,7 +10952,7 @@
       "iteration": 11,
       "tester": "team",
       "gemeldetAm": "2027-01-01T11:46:30.287Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Planliste erneut einlesen: Bekommt ein noch nicht eingegangener Plan seinen ersten Index, bricht KaPlan den laufenden Planlauf ab – Eingang Soll und Verzug sind weg",
       "ansicht": "Planliste · „Excel-Import …“",
       "art": "fehler",
@@ -10988,9 +10996,77 @@
         "zweig": "arbeit/F-0160",
         "iteration": 11,
         "begonnenAm": "2027-01-01T14:27:11.803Z",
-        "nachbesserungen": 0,
-        "zusammen": []
-      }
+        "nachbesserungen": 1,
+        "zusammen": [],
+        "zusammenfassung": "Bekommt ein Plan, der noch nicht eingegangen ist, seinen ersten Index (oder ein Planverzeichnis seine erste Ausgabe), trägt KaPlan ihn nach: Der laufende Planlauf läuft mit Eingang Soll, Basisplan, Verzug und allem von Hand Eingetragenen weiter, statt abgebrochen und ohne Termin neu begonnen zu werden. Das gilt beim erneuten Einlesen einer Planliste („ändert – Index: ohne → a“) und im Eintragsdialog, dort ohne Rückfrage. Steht neben „Lieferdatum“ oder „Abgabedatum“ eine Spalte „Frist“, „Lieferfrist“, „Geplant“, „Lieferung bis“ oder „fällig am“, bleibt das Eingang Soll leer, bis man einmal zuordnet (N-250); „Liefertermin“ und „Abgabetermin“ gelten daneben wie bisher.",
+        "commits": [
+          "933da28",
+          "d0fd568",
+          "3d2d81a",
+          "92c66d5"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/planlisteImport.ts",
+          "src/bereiche/planlauf/domain/importVorlagen.ts",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/store/store.tsx",
+          "src/bereiche/planlauf/components/NeuerIndexDialog.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Auch „-“ und „ohne“ im Feld Index zählen als kein Index. Im Dialog entfällt die Rückfrage im Fall der Regel bei jeder Änderung des Felds, auch bei „0“; im Import bleibt „0“ nach „ohne“ unangetastet (E-019). Eine Spalte „Workflow“ der Datei gilt beim Nachtragen nicht, wie bei jeder Zeile „ändert“. Der Hilfetext im Importdialog ist unverändert. Nicht geändert: die Frage „Neuen Index anlegen“, wenn jemand einen vorhandenen Plan als neuen Eintrag anlegt – sie startet weiter einen neuen Planlauf.",
+        "geliefertAm": "2027-01-01T15:20:58.063Z",
+        "zusammengefuehrt": "8e21b23",
+        "claudeMd": "agenten/stand/claude-md/F-0160.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.8,
+          "urteil": "nachbessern",
+          "begruendung": "Der Hauptteil ist gelungen: Trägt ein Büro einem noch nicht eingegangenen Plan den ersten Index nach, läuft der Planlauf jetzt mit Eingang Soll, Verzug und allem von Hand Eingetragenen weiter, im Excel-Import wie im Eintragsdialog – an 42 Zufallsbeständen mit 382 solchen Fällen ging nichts verloren, die 2174 davon nicht berührten Einträge verhalten sich wie bisher. Zurück geht das Paket wegen des kleinen zweiten Teils: Steht neben „Liefertermin“ eine Spalte „Frist“, etwa die Prüfdauer in Tagen, liest KaPlan den Termin nicht mehr ein, obwohl es das bisher richtig tat. Liegen alle Termine der Liste schon zurück, sagt das nur eine kleine graue Zeile, und überfällige Pläne erscheinen nicht mehr als überfällig – genau der Schaden, den das Paket verhindern soll. Die Abhilfe ist eine Zeile und erprobt.",
+          "kriterien": {
+            "nutzen": 1.8,
+            "umsetzung": 2.8,
+            "bedienung": 2,
+            "regeltreue": 1.7
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": true
+          },
+          "nachbesserung": "Nur N-250, alles andere bleibt, wie es ist.\n\n1. `src/bereiche/planlauf/domain/importVorlagen.ts`, `nenntTermin`: Die neu hinzugekommenen Muster (`geplant|^frist$|lieferfrist|lieferungbis|^fallig`) dürfen nur sperren, wenn die gewählte Spalte ein Datum nennt, dessen Bedeutung offen ist („Lieferdatum“, „Abgabedatum“), nicht neben „Liefertermin“ und „Abgabetermin“. Kleinste Form, in einer Kopie an 21 Kopfzeilen erprobt (agenten/.arbeit/011/gutachter-F-0160/spalten.ts und spalten-abhilfe.ts):\n\nconst nenntTermin = (ueberschrift: string, neben: string) =>\n  /termin|abgabe/.test(ueberschriftSchluessel(ueberschrift)) ||\n  /soll(?=datum|liefer|eingang|\\P{L}|$)/u.test(ueberschrift.toLowerCase()) ||\n  (neben.endsWith('datum') && /geplant|^frist$|lieferfrist|lieferungbis|^fallig/.test(ueberschriftSchluessel(ueberschrift)));\n\nund in `planSpalten`: `nenntTermin(name, gewaehlt)`. Danach: „Liefertermin | Frist“, „Liefertermin | Lieferfrist“ und „Abgabetermin | Frist“ wie vor der Änderung, „Lieferdatum | Lieferfrist/Frist/Geplant/fällig am/Lieferung bis“ bleibt gesperrt, „Liefertermin | Lieferdatum“ ebenfalls.\n\n2. Texte nachziehen: Kommentar über `nenntTermin` (und der Satz dazu an `PLAN_SPALTEN_WEITERE` bzw. `planSpalten`, falls er nicht mehr stimmt), README im Absatz „Das Eingang Soll bleibt auch leer, wenn …“, `docs/INVENTAR.md` an derselben Stelle und der Vorschlag `claude-md-F-0160.diff`: „Geplant“ und die Fristen gelten nur neben „Lieferdatum“ und „Abgabedatum“.\n\n3. Prüffall: agenten/.arbeit/011/gutachter-F-0160/folge.mjs – Liste mit „Liefertermin“ (18.12. und 21.12.2026) und „Frist“ (10). Erwartet: Eingang Soll 18.12. und 21.12.2026 wie bisher; heute ist es leer, der erste Schritt erst am 18.01.2027 fällig und kein oranger Hinweis zu sehen. Danach zweite Liste mit Index „a“ und 28.12.2026: „ändert“, derselbe Planlauf.",
+          "am": "2027-01-01T15:16:57.171Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Trägt ein Büro einem noch nicht eingegangenen Plan den ersten Index nach, läuft der Planlauf jetzt mit Eingang Soll, Verzug und allem von Hand Eingetragenen weiter, statt abgebrochen und neu gestartet zu werden – im Excel-Import wie im Eintragsdialog. Geprüft ist das an 42 Zufallsbeständen mit 382 solchen Fällen ohne Abweichung; dieser Teil ist seit dem ersten Gutachten unverändert. Der damals bemängelte zweite Teil ist behoben: „Liefertermin“ und „Abgabetermin“ liest KaPlan auch neben einer Spalte „Frist“ wieder ein wie bisher, während „Lieferdatum“ und „Abgabedatum“ daneben leer bleiben, bis man die Spalte einmal zuordnet (980 Kopfzeilen verglichen, 0 Abweichungen). Bewusst in Kauf genommen: Listen mit „Lieferdatum“ und „Frist“ verlangen diese Zuordnung künftig einmal je Projekt; liegen alle Termine schon zurück, weist nur eine graue Zeile darauf hin.",
+        "kriterien": {
+          "nutzen": 1.8,
+          "umsetzung": 1.7,
+          "bedienung": 2,
+          "regeltreue": 1.7
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T15:24:08.992Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0160-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0160-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T15:24:38.370Z"
     },
     {
       "id": "F-0161",
