@@ -8,7 +8,7 @@
  * immer zusammenpassen.
  */
 import { dateiLaden, xlsxErzeugen } from '../../../shared/xlsx';
-import { spaltenZuordnen, ueberschriftSchluessel, type GemerkteSpalten } from '../../../shared/xlsxLesen';
+import { datumPruefen, spaltenZuordnen, ueberschriftSchluessel, type GemerkteSpalten } from '../../../shared/xlsxLesen';
 
 /* ------------------------------------------------------------------ */
 /* Pläne, Planverzeichnisse und Planpakete                             */
@@ -34,7 +34,9 @@ export const PLAN_KOPFZEILE = [
  * Erkannte Schreibweisen je Feld; die erste ist die der Vorlage. Dazu die
  * Überschriften der Kurz- und Langfassung („Plancode“, „Plancodierung /
  * Codierung“) und üblicher Planlisten („Plan-Nr.“, „Planinhalt“, „Rev.“).
- * Was keine davon trifft, ordnet „Spalten zuordnen …“ im Import von Hand zu.
+ * Weitere, die erst gelten, wo diese ein Feld leer lassen, stehen in
+ * `PLAN_SPALTEN_WEITERE`. Was keine davon trifft, ordnet „Spalten zuordnen …“
+ * im Import von Hand zu.
  */
 export const PLAN_SPALTEN: Record<string, string[]> = {
   art: ['Art', 'Typ'],
@@ -67,18 +69,34 @@ export const PLAN_SPALTEN: Record<string, string[]> = {
   bemerkung: ['Bemerkung', 'Notiz'],
 };
 
+/**
+ * Weitere Schreibweisen aus Planlisten der Büros – nur für Felder, zu denen
+ * `PLAN_SPALTEN` keine Spalte findet (`mitWeiterenSpalten`): In `PLAN_SPALTEN`
+ * selbst schlüge „Abgabe“ links von „Eingang Soll“ die richtige Spalte. Jede
+ * sagt eindeutig, was gemeint ist. Bewusst nicht dabei sind „Termin“, „Datum“
+ * und „Soll-Termin“ (welcher?), „Abgabe Soll“ neben „Abgabe Ist“, „Planname“
+ * (bei manchen Büros der Dateiname) und „Inhalt“.
+ */
+export const PLAN_SPALTEN_WEITERE: Record<string, string[]> = {
+  nummer: ['Zeichnungsnummer', 'Zeichnungs-Nr.'],
+  titel: ['Planbezeichnung', 'Planbenennung', 'Benennung', 'Plantitel'],
+  index: ['Ind.', 'Planindex'],
+  eingangSoll: ['Liefertermin', 'Lieferdatum', 'Abgabetermin', 'Abgabedatum', 'Abgabe'],
+  bemerkung: ['Bemerkungen', 'Anmerkung', 'Anmerkungen'],
+};
+
 const schluesselVon = (namen: readonly string[]) => new Set(namen.map(ueberschriftSchluessel));
 
 /**
  * Ergänzt eine Zuordnung um die weiteren Schreibweisen eines Imports
- * (`ROLLEN_SPALTEN_WEITERE`). Was schon zugeordnet ist, bleibt; gefüllt wird
- * nur ein leer gebliebenes Feld, und nur mit einer Spalte, die nicht von
- * Hand zugeordnet ist (`gemerkt`, auch „– nicht übernehmen –“).
+ * (`PLAN_SPALTEN_WEITERE`, `ROLLEN_SPALTEN_WEITERE`). Was schon zugeordnet ist,
+ * bleibt; gefüllt wird nur ein leer gebliebenes Feld, und nur mit einer Spalte,
+ * die nicht von Hand zugeordnet ist (`gemerkt`, auch „– nicht übernehmen –“).
  * Leer bleibt es auch,
  * - wenn eine Spalte mit einer der ersten Schreibweisen des Feldes von Hand
- *   anders zugeordnet ist: Wer „Ort“ abwählt, will kein „PLZ / Ort“,
- * - wenn mehrere Überschriften in Frage kommen („Str.“ und
- *   „Straße / Nr.“): Welche gemeint ist, entscheidet der Anwender.
+ *   anders zugeordnet ist: Wer „Eingang Soll“ abwählt, will keine „Abgabe“,
+ * - wenn mehrere Überschriften in Frage kommen („Liefertermin“ und
+ *   „Lieferdatum“): Welche gemeint ist, entscheidet der Anwender.
  */
 function mitWeiterenSpalten(
   spalten: Record<string, number>,
@@ -101,21 +119,43 @@ function mitWeiterenSpalten(
   return ergaenzt;
 }
 
+/**
+ * Ist die Kopfzeile die eines Exports aus KaPlan? Die Langfassung führt je
+ * Prozessschritt eine Zeile – als Planliste gelesen, gälte der Eingang eines
+ * Schritts als Eingang Soll des Plans; der Import liest sie nicht. Kurzfassung,
+ * Terminmatrix und Chronik (`kennspalten`) nennen dieselben Spalten am Eintrag
+ * und lassen sich lesen; ihre übrigen Spalten sind Stand und Termine der
+ * Schritte – „Abgabe“ ist dort der Name eines Schritts, kein Eingang Soll.
+ */
+export function exportAusKaPlan(kopf: readonly string[]): 'langfassung' | 'kennspalten' | null {
+  const ueberschriften = new Set(kopf.map(ueberschriftSchluessel));
+  const nennt = (...namen: string[]) => namen.every((name) => ueberschriften.has(ueberschriftSchluessel(name)));
+  if (nennt('Prozessschritt', 'Schrittart')) return 'langfassung';
+  return nennt('Planpaket', 'Plancode', 'Index/Ausgabe', 'Titel', 'Gewerk') ? 'kennspalten' : null;
+}
+
 /** „Nummer“ und „Name“ sagen nicht, wessen – oft zählt die Spalte nur die Zeilen. */
 const UNGENAUE_CODIERUNG = schluesselVon(['Nummer', 'Name']);
 /**
- * Überschriften, die ausdrücklich die Codierung des Plans nennen. „Name PLV“
- * und „Name Planpaket“ gehören nicht dazu: Neben „Nummer“ nennen sie oft das
- * Verzeichnis bzw. Paket des Plans.
+ * Überschriften, die ausdrücklich die Codierung des Plans nennen – zuerst die
+ * bekannten, dann die weiteren. „Name PLV“ und „Name Planpaket“ gehören nicht
+ * dazu: Neben „Nummer“ nennen sie oft das Verzeichnis bzw. Paket des Plans.
  */
-const GENAUE_CODIERUNG = schluesselVon(PLAN_SPALTEN.nummer.filter((name) => !/^(Nummer|Name)/.test(name)));
+const GENAUE_CODIERUNG = [
+  schluesselVon(PLAN_SPALTEN.nummer.filter((name) => !/^(Nummer|Name)/.test(name))),
+  schluesselVon(PLAN_SPALTEN_WEITERE.nummer),
+];
 
 /**
- * Spalten der Planliste – `spaltenZuordnen` mit einer Berichtigung: „Nummer“
- * und „Name“ sind nur der Rückfall für die Codierung. Nennt eine andere Spalte
- * sie ausdrücklich („Nummer · Plancodierung · …“), gilt diese, und die laufende
- * Nummer bleibt eine nicht erkannte Spalte. Eine Zuordnung von Hand geht immer
- * vor.
+ * Spalten der Planliste – `spaltenZuordnen`, dazu:
+ * - „Nummer“ und „Name“ sind nur der Rückfall für die Codierung: Nennt eine
+ *   andere Spalte sie ausdrücklich („Nummer · Plancodierung · …“), gilt diese,
+ *   und die laufende Nummer bleibt eine nicht erkannte Spalte.
+ * - Felder, die leer geblieben sind, füllen die weiteren Schreibweisen
+ *   (`mitWeiterenSpalten`) – den Titel nur neben einer Spalte mit der
+ *   Codierung: Steht „Planbezeichnung“ allein, ist sie oft selbst die Codierung.
+ *   In einem Export aus KaPlan (`exportAusKaPlan`) gelten sie nicht.
+ * Eine Zuordnung von Hand geht immer vor.
  */
 export function planSpalten(
   kopf: string[],
@@ -127,10 +167,55 @@ export function planSpalten(
   const vonHand = (k: string) => Object.hasOwn(gemerkt, k);
   const nummer = erkannt.nummer === undefined ? '' : schluessel[erkannt.nummer];
   if (UNGENAUE_CODIERUNG.has(nummer) && !vonHand(nummer)) {
-    const genauer = schluessel.findIndex((k) => GENAUE_CODIERUNG.has(k) && !vonHand(k));
-    if (genauer >= 0) erkannt.nummer = genauer;
+    const genauer = GENAUE_CODIERUNG.map((namen) => schluessel.findIndex((k) => namen.has(k) && !vonHand(k)));
+    erkannt.nummer = genauer.find((stelle) => stelle >= 0) ?? erkannt.nummer;
   }
-  return erkannt;
+  if (exportAusKaPlan(kopf)) return erkannt;
+  const ergaenzt = mitWeiterenSpalten(erkannt, kopf, felder, PLAN_SPALTEN_WEITERE, gemerkt);
+  if (ergaenzt.nummer === undefined && erkannt.titel === undefined) delete ergaenzt.titel;
+  return ergaenzt;
+}
+
+/** So weit voraus gilt eine Zahl noch als Termin – fünfstellige Nummern liest `datumPruefen` als Excel-Datum. */
+const TERMIN_JAHRE_VORAUS = 10;
+
+/**
+ * Gingen „Titel“ oder „Eingang Soll“ verloren? Ihr Feld hat keine Spalte
+ * (`spalten`), aber eine nicht erkannte sieht danach aus: fürs Eingang Soll
+ * eine mit einem Datum ab heute – Plandatum und Bearbeitungsstand liegen
+ * zurück –, für den Titel eine, die in mehr als der Hälfte der Zeilen ein
+ * eigenes Wort nennt, nicht „1:50“, „A1“, den immer gleichen Bearbeiter oder
+ * eine einzelne Bemerkung. Führt die Liste die Angabe schlicht nicht, geht
+ * nichts verloren. Hat der Anwender eine Spalte dieses Feldes von Hand anders
+ * zugeordnet („– nicht übernehmen –“), weiß er es.
+ */
+export function nichtErkannteAngaben(
+  kopf: string[],
+  zeilen: readonly string[][],
+  spalten: Record<string, number>,
+  gemerkt: GemerkteSpalten,
+  heute: string,
+): ('titel' | 'eingangSoll')[] {
+  if (exportAusKaPlan(kopf)) return [];
+  const schluessel = kopf.map(ueberschriftSchluessel);
+  const vonHand = (k: string) => Object.hasOwn(gemerkt, k);
+  const vergeben = new Set(Object.values(spalten));
+  const offen = schluessel.flatMap((k, i) => (k && !vergeben.has(i) && !vonHand(k) ? [i] : []));
+  const inhalt = zeilen.filter((zeile) => zeile.some((zelle) => zelle.trim()));
+  const bis = `${Number(heute.slice(0, 4)) + TERMIN_JAHRE_VORAUS}${heute.slice(4)}`;
+  const siehtAusWie = {
+    titel: (werte: string[]) => new Set(werte.filter((w) => /\p{L}{4}/u.test(w))).size * 2 > inhalt.length,
+    eingangSoll: (werte: string[]) =>
+      werte.some((w) => {
+        const { datum } = datumPruefen(w);
+        return datum !== null && datum >= heute && datum <= bis;
+      }),
+  };
+  return (['titel', 'eingangSoll'] as const).filter((feld) => {
+    const namen = schluesselVon([...PLAN_SPALTEN[feld], ...PLAN_SPALTEN_WEITERE[feld]]);
+    if (spalten[feld] !== undefined || schluessel.some((k) => namen.has(k) && vonHand(k))) return false;
+    return offen.some((i) => siehtAusWie[feld](inhalt.map((zeile) => (zeile[i] ?? '').trim())));
+  });
 }
 
 export const PLAN_BEISPIELE: string[][] = [
@@ -215,10 +300,20 @@ const STRASSE_MIT_NR = [
   'Straße und Hausnummer',
 ];
 
-/** Weitere Schreibweisen aus Beteiligtenlisten – sie gelten nur für Felder, die mit `ROLLEN_SPALTEN` leer bleiben (`mitWeiterenSpalten`). */
+/**
+ * Weitere Schreibweisen aus Beteiligtenlisten – wie `PLAN_SPALTEN_WEITERE` nur
+ * für leer gebliebene Felder. „Ansprechpartner“ und „Vor- und Nachname“ nennen
+ * den vollen Namen – sie gelten nur ohne eine Spalte „Vorname“. Bewusst nicht
+ * dabei sind „Kontakt“ (Person, Telefon oder E-Mail), „Aufgabe“ und „Titel“.
+ */
 export const ROLLEN_SPALTEN_WEITERE: Record<string, string[]> = {
+  nachname: ['Ansprechpartner', 'Vor- und Nachname'],
+  telefon: ['Telefon-Nr.', 'Tel.-Nr.'],
+  mobil: ['Mobil-Nr.', 'Mobilnummer'],
+  email: ['E-Mail-Adresse'],
   strasse: ['Str.', ...STRASSE_MIT_NR],
   ort: ['PLZ / Ort'],
+  notiz: ['Bemerkungen', 'Anmerkung', 'Anmerkungen'],
 };
 
 const MIT_NR = schluesselVon(STRASSE_MIT_NR);
@@ -247,6 +342,7 @@ export function funktionsSpalten(
 ): Record<string, number> {
   const erkannt = spaltenZuordnen(kopf, felder, gemerkt);
   const { hausnummer, ...uebrige } = mitWeiterenSpalten(erkannt, kopf, felder, ROLLEN_SPALTEN_WEITERE, gemerkt);
+  if (erkannt.nachname === undefined && erkannt.vorname !== undefined) delete uebrige.nachname;
   const schluessel = kopf.map(ueberschriftSchluessel);
   const vonHand = hausnummer !== undefined && Object.hasOwn(gemerkt, schluessel[hausnummer]);
   const ausgeschrieben = vonHand

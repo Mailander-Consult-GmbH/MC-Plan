@@ -623,6 +623,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       alle,
       wahl,
       SPALTEN,
+      funktionsSpalten,
       PFLICHT,
       gemerkt,
       zugeordnetFuer,
