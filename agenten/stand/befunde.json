@@ -7035,7 +7035,7 @@
       "iteration": 7,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-31T14:14:31.765Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Am Haken verklickt: Die Meldung „„Eingang PLM“: Erledigt“ sagt nicht, welcher Plan es war, und die Liste bietet kein Zurück",
       "ansicht": "Fristen & Erinnerungen – Haken der Zeile, Kurzmeldung (gleich in Übersicht und Planläufe)",
       "art": "bedienung",
@@ -7073,14 +7073,15 @@
         "grund": "Fristenliste: Soll verschieben mit Vorschau, Meldung nennt den Plan. Ein Paket.",
         "am": "2026-12-31T18:33:54.718Z"
       },
-      "mitPaket": "F-0101"
+      "mitPaket": "F-0101",
+      "abgeschlossenAm": "2027-01-01T00:17:28.241Z"
     },
     {
       "id": "F-0101",
       "iteration": 7,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-31T14:14:31.765Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Eine Woche Aufschub“: „Soll vorgeben“ zeigt weder Schritt noch bisherigen Termin und kann nicht verschieben, nur auf einen Tag setzen",
       "ansicht": "Fristen & Erinnerungen – Dialog „Soll vorgeben“",
       "art": "bedienung",
@@ -7126,11 +7127,84 @@
         "zweig": "arbeit/F-0101",
         "iteration": 8,
         "begonnenAm": "2026-12-31T23:30:44.748Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0100"
-        ]
-      }
+        ],
+        "zusammenfassung": "„Soll vorgeben …“ in „Fristen & Erinnerungen“ kann jetzt auch verschieben: „5“ gibt jedem gewählten Schritt fünf Arbeitstage mehr, gezählt mit den freien Tagen seines Projekts. Vor dem Übernehmen steht je Schritt Plan, bisheriges und neues Soll da, bei auffälligen Terminen mit einem Hinweis. Die Kurzmeldung nach dem Erledigt-Haken nennt den Plan („LI-KIB-EUE-102 · „Eingang PLM“: Erledigt“), nur im Planlauf selbst nicht.",
+        "commits": [
+          "3c76ed7",
+          "1e0f186",
+          "e9ac51c",
+          "ccc65f3"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/TerminAenderung.tsx (neu)",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/components/SchrittStatus.tsx",
+          "src/bereiche/planlauf/components/SollHinweise.tsx",
+          "src/bereiche/planlauf/domain/bestand.ts",
+          "src/bereiche/planlauf/domain/planlisteAktionen.ts (nur Kommentar)",
+          "src/bereiche/planlauf/domain/zaehlweise.ts",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/bereiche/planlauf/store/store.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/008/claude-md-F-0101.diff (Vorschlag)"
+        ],
+        "offen": "Vorgezogenes Soll: Wird der frühere Termin danach überschritten, zählt der Verzug wie bisher bei der Funktion (E-009, nicht angefasst). Beim Umschalten auf „Verschieben“ bleibt der Fokus auf dem Umschalter, wie in „Eingang Soll …“ – ein Klick bzw. Tab mehr. „Übernehmen“ ist ohne Datum jetzt gesperrt und nennt den Grund im Tooltip; vorher kam erst nach dem Klick eine Meldung. Verschieben geht nur bis 999 Arbeitstage; „Eingang Soll …“ hat keine solche Grenze und rechnet bei sehr großen Zahlen lange (eine Million Arbeitstage rund 0,15 s je Eintrag). Das Zahlenfeld (inputMode numeric, wie in „Eingang Soll …“) zeigt auf manchen Telefontastaturen vermutlich kein Minus – nicht auf einem Gerät geprüft. Die Chronik ist nur über die Fachfunktion geprüft, nicht im Export-Dialog.",
+        "geliefertAm": "2027-01-01T00:13:14.385Z",
+        "zusammengefuehrt": "8f1e242",
+        "claudeMd": "agenten/stand/claude-md/F-0101.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.7,
+          "urteil": "nachbessern",
+          "begruendung": "„Eine Woche Aufschub“ geht jetzt in einem Zug: Der Dialog „Soll vorgeben“ nennt je Plan das bisherige und das neue Soll und verschiebt um Arbeitstage, gezählt mit den freien Tagen des jeweiligen Projekts. Alle nachgerechneten Termine stimmten und standen danach genau so im Bestand. Auch die Meldung nach dem Erledigt-Haken nennt jetzt den Plan. Noch nicht übernommen wird die Änderung wegen eines Satzes im Dialog: Er kündigt für einen früheren Termin einen Zeitgewinn im Terminnachweis an. Wer eine von Hand gewährte Verlängerung um drei Tage kürzt, findet dort aber weiter zusätzliche Tage beim Planer, und wird ein vorgezogener Termin nicht gehalten, stehen neben dem Zeitgewinn auch Verzugstage beim Planer. Ein Wortlaut, der in allen geprüften Fällen stimmt, liegt bei.",
+          "kriterien": {
+            "nutzen": 1.5,
+            "umsetzung": 1.7,
+            "bedienung": 2.2,
+            "regeltreue": 2.3
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "Nur Text, keine Rechnung ändern.\n\n1. Satz zum Terminnachweis in `SollVorgebenDialog` (src/bereiche/planlauf/pages/Fristen.tsx, der `small muted`-Absatz „Der neue Termin ersetzt die gerechnete Frist; …“). Der Terminnachweis vergleicht das Soll von Hand mit der gerechneten Frist, nicht mit dem bisherigen Soll (domain/nachweis.ts, `postenVon` und `postenErster`, Posten `soll_hand`). Der jetzige Satz liest sich nach „Verschieben“ wie ein Vergleich mit dem bisherigen Soll und ist dann falsch:\n   a) Schritt mit Soll von Hand: LI-KIB-EUE-101 (Eingang Soll 24.12.2026, von Hand 15.01.2027) um -3 auf 12.01.2027: Der Terminnachweis zeigt keinen Zeitgewinn, sondern „Soll von Hand gesetzt – 10 Arbeitstage · Vorgabe Planer“ (Bild agenten/.arbeit/008/gutachter-F-0101/tn-LI-KIB-EUE-101.jpg). Gerechnet an zufälligen Beständen: bei Schritten mit Soll von Hand in 291 von 823 Verschiebungen falsch, später wie früher.\n   b) Vorgezogener und nicht gehaltener Termin: LI-KIB-EUE-102 um -3 auf 22.12.2026: Zeitgewinn 3, zugleich steigt der Planer von 3 auf 6 Arbeitstage. Davon sagt der Satz nichts.\n   Die Prüfung in prog-F-0101/logik.mjs konnte a) nicht finden, sie überspringt Schritte mit Soll von Hand (`if (s.sollManuell || !s.eingangIst) continue;`).\n   Vorschlag für den ganzen Absatz: „Der neue Termin ersetzt die gerechnete Frist; die folgenden Schritte rücken mit. Im Terminnachweis steht der Unterschied zur gerechneten Frist: Tage danach bei der Seite der zuständigen Funktion, Tage davor als Zeitgewinn. Verzug zählt ab dem neuen Termin.“ Die beiden neuen Sätze stimmten in 3199 von 3199 Fällen, auch im parallelen Block (gutachter-F-0101/satz.mjs); sie beschreiben den heutigen Stand und greifen E-009 nicht vor.\n\n2. README.md (Abschnitt Fristenliste, „Soll vorgeben …“) und docs/INVENTAR.md (Zeile der Route `#/planlauf/fristen`): dasselbe Zitat nachziehen.\n\n3. README.md, derselbe Absatz: Den Satz „Alle neuen Termine gehen vom jetzigen Stand aus: Sind zwei Schritte desselben Planlaufs hintereinander gewählt, rückt auch der zweite nur einmal um diese Tage.“ streichen. Die Fristenliste führt nur anstehende Schritte, zwei hintereinander lassen sich dort nicht wählen. Als Regel der Funktion `sollStand` ist die Aussage richtig und darf im Kommentar, im INVENTAR und im Vorschlag für CLAUDE.md stehen bleiben.\n\nDanach genügen typecheck, build und ein Blick auf den Dialog bei 400 px.",
+          "am": "2027-01-01T00:08:14.569Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.7,
+        "urteil": "uebernehmen",
+        "begruendung": "„Eine Woche Aufschub“ geht jetzt in einem Zug: Der Dialog „Soll vorgeben“ nennt je Plan das bisherige und das neue Soll und verschiebt um Arbeitstage, gezählt mit den freien Tagen des jeweiligen Projekts. Rund 2500 nachgerechnete Termine stimmten und standen danach genau so im Bestand, „Datum setzen“ und „Zurücknehmen“ arbeiten wie bisher. Die Meldung nach dem Erledigt-Haken nennt jetzt den Plan, sodass ein Verklicken auffällt. Der Satz zum Terminnachweis, der bei schon verlängerten Terminen falsch war, ist berichtigt; er stimmt auch bei parallelen Schritten, deren Tage dort zum Teil nicht zum Gesamtverzug zählen.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.7,
+          "bedienung": 1.8,
+          "regeltreue": 1.6
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T00:16:14.639Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0101-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0101-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T00:17:28.241Z"
     },
     {
       "id": "F-0102",

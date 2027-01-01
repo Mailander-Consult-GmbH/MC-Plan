@@ -1,0 +1,66 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -614,7 +614,8 @@
+     beschriftet** – `tage`, `tageText` („5 Arbeitstage“), `relativText` („in 3 Arbeitstagen“,
+     „heute fällig“), `verzugBisHeute`, `tageEinheit` und
+     die Vorlaufzeit „Demnächst fällig“ (`vorlaufVon`, gezählt in Arbeitstagen; `ampelFuerSchritt`
+-    nimmt sie), dazu der Verzug gegenüber der Basis (`basisVerzugText`: „im Plan“, „… früher“). Jede Anzeige schreibt die Einheit aus; `relativeLabel` in `src/shared/dates.ts`
++    nimmt sie), dazu der Verzug gegenüber der Basis (`basisVerzugText`: „im Plan“, „… früher“) und
++    eine Verschiebung in Worten (`verschiebungText`: „5 Arbeitstage nach hinten“). Jede Anzeige schreibt die Einheit aus; `relativeLabel` in `src/shared/dates.ts`
+     bleibt fachfrei (Kalendertage ohne Einheit) und wird im Planlaufmanagement nicht verwendet.
+     Was an einem Soll von Hand auffällt, sagt `sollAuffaelligkeit` (Termin vor heute mit dem
+     Verzug, den `verzugBisHeute` danach zählt, mehr als ein Jahr nach heute, vor dem Eingang des
+@@ -801,12 +802,17 @@
+     erstem Schritt beginnt sein Basisplan dort, sonst erhält er das Eingang Soll des
+     Verzeichnisses; den Text der Rückfrage „Plan herauslösen?“ mit diesem Datum liefert an allen
+     drei Stellen `herausloesenText`); `sollVorgeben` („Soll vorgeben …“ der Fristenliste, Store
+-    `schritteSollVorgeben`, ein `mutate`): dasselbe Soll von Hand für die gewählten offenen Schritte
+-    aktueller, laufender Läufe, wie „Soll-Termin manuell vorgeben“; `sollZuruecknehmen` (ebenda
++    `schritteSollVorgeben`, ein `mutate`): ein Soll von Hand für die gewählten offenen Schritte
++    aktueller, laufender Läufe, wie „Soll-Termin manuell vorgeben“ – ein Datum für alle oder je
++    Schritt um Arbeitstage verschoben (`EingangSollAenderung` aus `domain/planlisteAktionen.ts`).
++    Welcher Schritt welches neue Soll bekommt, sagt allein `sollStand` (auch für die Liste im
++    Dialog): verschoben ab dem bisherigen Soll, auch einem von Hand, mit den freien Tagen des
++    jeweiligen Projekts, und alle vom Stand vor der Änderung aus – von zwei gewählten Schritten
++    desselben Laufs hintereinander rückt auch der zweite nur einmal; `sollZuruecknehmen` (ebenda
+     „Soll von Hand zurücknehmen“, Store `schritteSollZuruecknehmen`, ein `mutate`) nimmt es an
+     denselben Schritten zurück, wie das Abwählen des Kästchens in „Schritt anpassen“
+     (`sollManuell` aus, `sollGrund` und `sollSeite` entfallen; das Soll rechnet danach `recalcRun`)
+-    – beide über dieselbe Auswahl der Schritte (`sollDerSchritteAendern`),
++    – beide über dieselbe Auswahl der Schritte (`sollAenderbar`),
+   * `domain/besetzung.ts` Besetzung der Funktionen eines Projekts als reine Funktionen: Store-Aktionen
+     `funktionBesetzen`, `personErsetzen` und `besetzungAufheben` (je ein `mutate`; „Person ersetzen“
+     gibt alle Funktionen einer Person weiter, sie bleibt ohne Funktion im Projekt; „Besetzung
+@@ -1381,7 +1387,11 @@
+     hebt die Liste ihre Auswahl auf; der Fokus bleibt über `AuswahlLeiste` in der Karte.
+     „Soll vorgeben …“ setzt für die Auswahl ein Soll
+     von Hand (`SollVorgebenDialog`, Store `schritteSollVorgeben`, `sollVorgeben` in
+-    `domain/bestand.ts`) oder nimmt es dort zurück – die zweite Möglichkeit „Soll von Hand
++    `domain/bestand.ts`) – „Datum setzen“ oder „Verschieben“, darunter je Schritt Plan (`planVon`),
++    bisheriges und neues Soll; diese Teile teilt er mit „Eingang Soll …“ der Planliste
++    (`components/TerminAenderung.tsx`: `AenderungsartWahl`, `VERSCHIEBEN_FELD`/`VERSCHIEBEN_EINGABE`,
++    `tageLesen`, `DialogListe` – die Liste auch in den übrigen Sammelaktionen dort) – oder nimmt es
++    dort zurück – die zweite Möglichkeit „Soll von Hand
+     zurücknehmen – wieder nach der Frist rechnen“ erscheint nur, wenn einer der gewählten Schritte
+     eines trägt (Store `schritteSollZuruecknehmen`); danach bleibt der Fokus ebenso in der Karte. Die Spalte „Soll-Termin“ kennzeichnet ein Soll
+     von Hand mit „(von Hand)“, der Grund steht im Tooltip. **Hinweise zu einem Soll von Hand**
+@@ -1391,7 +1401,8 @@
+     `sollHinweise`; was auffällt, sagt `sollAuffaelligkeit` in `domain/zaehlweise.ts`) – er liegt
+     vor heute, mehr als ein Jahr in der Zukunft (`weitVoraus`, meist ein Zahlendreher im Jahr), vor
+     dem Eingang oder auf keinem Arbeitstag; die freien Tage zählen je Projekt des
+-    Schritts. Die Hinweise sperren nichts; „Soll vorgeben“ lässt einen Termin vor heute mit dem
++    Schritts. Beim Verschieben, wo jeder Schritt seinen eigenen neuen Termin hat, fasst
++    `verschiebeHinweise` sie für alle zusammen. Die Hinweise sperren nichts; „Soll vorgeben“ lässt einen Termin vor heute mit dem
+     Kästchen „Soll-Termin in der Vergangenheit bestätigen“ bestätigen (bis dahin ist „Übernehmen“
+     gesperrt und nennt den Grund im Tooltip; Muster wie „Ist-Datum vor
+     dem Eingang … bestätigen“ in `components/SammelErledigen.tsx`), „Schritt anpassen“ zeigt sie
+@@ -1568,7 +1579,8 @@
+   Momentaufnahme der Person. In der Oberfläche erledigt wird über `useSchrittStatus` und den
+   Haken `ErledigtButton` (`components/SchrittStatus.tsx`, Dialog `ErledigenDialog`) – nicht
+   nachbauen: Er erledigt nie stillschweigend, sondern fragt nach Schritt, Antwort und Tag (Ist
+-  höchstens heute). Dieselbe Grenze gilt im Sammeldialog „Schritte erledigen“
++  höchstens heute). Die Kurzmeldung danach nennt vor dem Schritt den Plan (`planVon`: Nummer, sonst
++  Titel des Eintrags), im Planlauf nicht (`planNennen`), dort steht er im Kopf. Dieselbe Grenze gilt im Sammeldialog „Schritte erledigen“
+   (`components/SammelErledigen.tsx`: Ein Ist nach heute sperrt den Hauptknopf; der nennt aus der
+   Vorschau die Zahl der Schritte, die wirklich vermerkt werden – ohne die ausgelassenen –, und ist
+   gesperrt, wenn es keiner ist) und in „Schritt anpassen“ (Feld „Ist-Termin“ eines erledigten

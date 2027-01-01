@@ -3,8 +3,8 @@
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
   "laufend": {
-    "nr": 8,
-    "seit": "2026-12-31T18:33:24.648Z"
+    "nr": 9,
+    "seit": "2027-01-01T00:17:46.453Z"
   },
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
@@ -176,8 +176,28 @@
       "nr": 8,
       "art": "umsetzung",
       "beginn": "2026-12-31T18:33:24.648Z",
-      "ende": null,
+      "ende": "2027-01-01T00:17:38.807Z",
       "schwerpunkte": {},
+      "zahlen": {
+        "gemeldet": 0,
+        "bestaetigt": 0,
+        "uebernommen": 9,
+        "verworfen": 0,
+        "zurueckgestellt": 0
+      },
+      "notiz": "Umsetzungsrunde: fünf Pakete mit neun Befunden übernommen (Noten 1,8 · 1,7 · 1,8 · 1,8 · 1,7), drei davon nach je einer Nachbesserung. Schutz vor verlorenen Eingaben in 15 Dialogen, Codierung und Herauslösen, haftende Leiste der Sammelaktionen, Suche mit mehreren Wörtern, Soll verschieben.",
+      "stoerungen": []
+    },
+    {
+      "nr": 9,
+      "art": "test",
+      "beginn": "2027-01-01T00:17:46.453Z",
+      "ende": null,
+      "schwerpunkte": {
+        "fach": "planlauf+planlaeufe",
+        "einstieg": "planliste-import",
+        "qualitaet": "e-mail+querschnitt"
+      },
       "zahlen": null,
       "notiz": "",
       "stoerungen": []
