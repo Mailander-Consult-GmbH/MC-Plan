@@ -9,7 +9,9 @@
  * oder „unverändert“. Ein Kästchen je Zeile entscheidet, was übernommen wird;
  * vorgewählt sind Neues und Änderungen, nicht ein älterer Stand (ein Index
  * früherer Planläufe oder ein niedrigerer als in KaPlan) und keine neue Zeile,
- * die vermutlich kein Plan ist (siehe Prüfungen). Wurde der Planlauf
+ * die vermutlich kein Plan ist (siehe Prüfungen). Der erste Index eines Plans,
+ * der noch nicht eingegangen ist, zählt als Änderung („ändert – Index: ohne → a“,
+ * `indexNachtragbar`): Der Planlauf läuft weiter. Wurde der Planlauf
  * eines Eintrags ersatzlos abgebrochen und nennt die Zeile einen neuen Index,
  * startet ein neuer Planlauf – abwählbar, dann gilt nur der Index. Ein nur
  * anders geschriebener Index („1“ statt „01“, `gleicherIndexStand`) ändert
@@ -884,7 +886,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
   /** Überträgt die gewählten Zeilen in den Bestand; liefert die Abschlussmeldung. */
   const eintragen: Sammlung<string> = (
-    { addDocument, updateDocument, addRun, updateRun, neuerIndexStarten, updateProject },
+    { addDocument, updateDocument, eintragBerichtigen, addRun, updateRun, neuerIndexStarten, updateProject },
     zwischenstand,
   ) => {
     // Die Zuordnung von Hand merkt sich das Projekt erst jetzt, und nur für die Kopfzeile, die übernommen wird
@@ -1052,7 +1054,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       if (abgebrochen && abgebrochen.eingangSollFest === undefined && 'eingangSoll' in patch) {
         updateRun(abgebrochen.id, { eingangSollFest: doc.eingangSoll ?? null });
       }
-      if (Object.keys(patch).length > 0) updateDocument(doc.id, patch, bleiben);
+      // Der erste Index geht auch in den laufenden Planlauf – Name und Index wie nach „Nur berichtigen“
+      const aendern = z.abgleich.indexNachtrag ? eintragBerichtigen : updateDocument;
+      if (Object.keys(patch).length > 0) aendern(doc.id, patch, bleiben);
       mitgegangen += mitgehend(z).length;
       if (z.abgleich.laufStarten) laufStarten(doc.id, { ...doc, ...patch }, workflowVon(z));
       if (abgebrochen) {

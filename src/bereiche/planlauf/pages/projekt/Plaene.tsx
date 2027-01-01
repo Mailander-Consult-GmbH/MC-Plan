@@ -94,7 +94,7 @@ import { herausloesenText } from '../../domain/bestand';
 import { plaeneMitEingangSoll } from '../../domain/planlisteAktionen';
 import { aktuelleSchritte } from '../../domain/ablauf';
 import { beispielCodeFuer, codierungSchluessel, codierungsGruppen, gleicheCodierung, hatSchema } from '../../domain/plancodierung';
-import { aktuellerEigenerLauf, schritteOhnePerson } from '../../domain/planlisteImport';
+import { aktuellerEigenerLauf, indexNachtragbar, schritteOhnePerson } from '../../domain/planlisteImport';
 import { useWorkflowWahl, workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
 import { useVerwerfenFrage } from '../../components/Verwerfen';
 import { useErfolgsmeldung } from '../../components/useErfolgsmeldung';
@@ -1096,7 +1096,9 @@ const GETIPPTE_FELDER = [
  * (IndexFrage): „Nur berichtigen“ zieht Name und Index des Laufs nach
  * (eintragBerichtigen), „Neuer Index – neuer Planlauf …“ öffnet den
  * NeuerIndexDialog – ebenso nach einem ersatzlosen Abbruch (dann startet ein
- * neuer Planlauf wie im Planlisten-Import, `ersatzlosAbgebrochenerLauf`). Ab
+ * neuer Planlauf wie im Planlisten-Import, `ersatzlosAbgebrochenerLauf`). Ohne
+ * Rückfrage gilt der erste Index eines Plans, der noch nicht eingegangen ist
+ * (`indexNachtragbar`): Eintrag und Lauf bekommen ihn, der Lauf läuft weiter. Ab
  * dem zweiten Indexstand listet er alle Planläufe des Eintrags (IndexStaende).
  *
  * Neuer Eintrag: Vorgewählt ist der zuletzt im Projekt verwendete Workflow,
@@ -1442,8 +1444,11 @@ export function PlanDialog({
     indexLauf ??
     (doc && hatEigenenPlanlauf(doc, data.documents) ? ersatzlosAbgebrochenerLauf(doc.id, data.runs) : undefined);
   const worte = indexWorte(doc ?? form);
+  const indexAnders = Boolean(doc) && texte.index !== (doc?.index ?? '').trim();
+  /** Der Eintrag hat noch keinen Index, und der Plan ist noch nicht eingegangen: Der erste wird ohne Rückfrage nachgetragen. */
+  const nachtragbar = Boolean(doc && indexNachtragbar(doc, data.documents, data.runs));
   /** Der Index des Eintrags ist im Dialog geändert, und er hat einen solchen Lauf – Rückfrage beim Speichern. */
-  const indexGeaendert = Boolean(doc && frageLauf && texte.index !== (doc.index ?? '').trim());
+  const indexGeaendert = Boolean(frageLauf) && indexAnders && !nachtragbar;
   /** Rückfrage „Index geändert“: nur berichtigen oder neuer Index mit neuem Planlauf. */
   const [indexFrage, setIndexFrage] = useState(false);
 
@@ -1477,7 +1482,9 @@ export function PlanDialog({
    * Speichert den Eintrag. Ist sein Index geändert und hat er einen aktuellen
    * eigenen bzw. ersatzlos abgebrochenen Lauf, fragt der Dialog erst nach
    * (indexFrage); „Nur berichtigen“ speichert dann mit `berichtigen` – Name und
-   * Index eines aktuellen Laufs gehen mit, ein abgebrochener bleibt.
+   * Index eines aktuellen Laufs gehen mit, ein abgebrochener bleibt. Der erste
+   * Index eines Plans, der noch nicht eingegangen ist (`nachtragbar`), geht ohne
+   * Rückfrage ebenso mit.
    */
   const speichern = (berichtigen = false) => {
     if (!texte.titel) {
@@ -1489,8 +1496,8 @@ export function PlanDialog({
       return;
     }
     const werte = werteAusForm();
-    const eintragAendern = (id: ID, w: Partial<PlanDocument>) =>
-      berichtigen ? eintragBerichtigen(id, w) : updateDocument(id, w);
+    const mitLauf = berichtigen || (nachtragbar && indexAnders);
+    const eintragAendern = mitLauf ? eintragBerichtigen : updateDocument;
 
     // Ohne eigenen Planlauf – etwa Pläne eines Verzeichnisses – bleibt es bei
     // den Stammdaten.
@@ -1500,7 +1507,7 @@ export function PlanDialog({
         const zustaendigkeit = eintragAendern(doc.id, werte);
         toast(
           mitZustaendigkeitsText(
-            berichtigen && indexLauf
+            mitLauf && indexLauf
               ? `Eintrag aktualisiert – ${worte.label} des Planlaufs berichtigt (${texte.index || 'ohne'}).`
               : 'Eintrag aktualisiert.',
             zustaendigkeit,
@@ -1750,7 +1757,7 @@ export function PlanDialog({
             <Field
               label={INDEX_LABEL[form.kind]}
               hint={
-                frageLauf
+                frageLauf && !nachtragbar
                   ? 'eine Änderung fragt beim Speichern: nur berichtigen oder neuer Planlauf'
                   : 'bleibt leer, solange nichts vergeben ist'
               }

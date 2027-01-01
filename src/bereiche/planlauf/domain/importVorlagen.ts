@@ -88,13 +88,15 @@ export const PLAN_SPALTEN_WEITERE: Record<string, string[]> = {
 };
 
 /**
- * Überschrift, in der „Termin“, „Abgabe“ oder „Soll“ vorkommt – auch in einer
- * Zusammensetzung („Plantermin“, „Solldatum“), aber nicht „Sollingen“. Steht sie
- * neben „Lieferdatum“, ist offen, welche der beiden das Eingang Soll meint: Oft
- * ist die eine der geplante Tag, die andere der Tag der Lieferung.
+ * Überschrift, in der „Termin“, „Abgabe“, „geplant“ oder „Soll“ vorkommt – auch in
+ * einer Zusammensetzung („Plantermin“, „Solldatum“), aber nicht „Sollingen“ – oder
+ * die eine Frist für die Lieferung nennt („Frist“, „Lieferfrist“, „Lieferung bis“,
+ * „fällig am“; nicht „Prüffrist“ und „Frist (AT)“). Steht sie neben „Lieferdatum“,
+ * ist offen, welche der beiden das Eingang Soll meint: Oft ist die eine der
+ * geplante Tag, die andere der Tag der Lieferung.
  */
 const nenntTermin = (ueberschrift: string) =>
-  /termin|abgabe/.test(ueberschriftSchluessel(ueberschrift)) ||
+  /termin|abgabe|geplant|^frist$|lieferfrist|lieferungbis|^fallig/.test(ueberschriftSchluessel(ueberschrift)) ||
   /soll(?=datum|liefer|eingang|\P{L}|$)/u.test(ueberschrift.toLowerCase());
 
 const schluesselVon = (namen: readonly string[]) => new Set(namen.map(ueberschriftSchluessel));

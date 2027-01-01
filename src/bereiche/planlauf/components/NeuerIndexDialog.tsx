@@ -34,6 +34,8 @@
  * Planlauf …“ (dieser Dialog). Ist der Index nur anders geschrieben
  * (`gleicherIndexStand`), ist „Nur berichtigen“ der Hauptknopf – bei „01“ und
  * „1“ der einzige: Derselbe Index startet keinen neuen Planlauf (`pruefen`).
+ * Der erste Index eines Plans, der noch nicht eingegangen ist, wird ohne
+ * Rückfrage nachgetragen (`indexNachtragbar` in domain/planlisteImport.ts).
  */
 import { useRef, useState, type ReactNode } from 'react';
 import {

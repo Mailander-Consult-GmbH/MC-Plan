@@ -254,9 +254,11 @@ interface StoreValue {
    * (istAktuellerLauf) – „Nur berichtigen“ nach einem geänderten Index; der Lauf
    * selbst bleibt, wie er ist. Trat er an die Stelle eines Vorgängers (neuer
    * Index), geht dessen Vermerk „ersetzt durch …“ mit. Ein Schritt im Store.
-   * Liefert wie updateDocument den Wechsel der Zuständigkeit.
+   * So kommt auch der erste Index an einen Plan, der noch nicht eingegangen ist
+   * (`indexNachtragbar` in domain/planlisteImport.ts). `bleiben` und Ergebnis wie
+   * bei updateDocument.
    */
-  eintragBerichtigen: (id: ID, patch: Partial<PlanDocument>) => string;
+  eintragBerichtigen: (id: ID, patch: Partial<PlanDocument>, bleiben?: ReadonlySet<ID>) => string;
   deleteDocument: (id: ID) => void;
   /**
    * Ordnet Einträge einem Planpaket zu (null = keinem). Pläne eines
@@ -949,7 +951,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const bisher = d.documents.find((x) => x.id === id);
         if (!bisher) return d;
         const eintrag = { ...bisher, ...patch };
-        // Der Lauf behält seinen Index – einen anderen setzt nur „Nur berichtigen“ bzw. ein neuer Planlauf
+        // Der Lauf behält seinen Index – einen anderen setzt nur eintragBerichtigen bzw. ein neuer Planlauf
         const heisstNeu = (r: PlanRun) =>
           r.documentId === id &&
           istAktuellerLauf(r) &&
@@ -962,7 +964,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
             : d.runs,
         };
       }),
-    eintragBerichtigen: (id, patch) =>
+    eintragBerichtigen: (id, patch, bleiben) =>
       mitZustaendigkeit((d) => {
         const bisher = d.documents.find((x) => x.id === id);
         if (!bisher) return d;
@@ -977,7 +979,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
             : null;
         return {
           ...d,
-          documents: eintragAendern(d.documents, id, patch),
+          documents: eintragAendern(d.documents, id, patch, bleiben),
           runs: d.runs.map((r) => {
             if (r.documentId !== id) return r;
             if (istAktuellerLauf(r)) return { ...r, index: eintrag.index, name: planlaufName(eintrag) };
