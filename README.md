@@ -343,6 +343,7 @@ an Outlook fragen nicht. Liegen mehrere Dialoge übereinander, fragt nur der obe
 | *Neuer Eintrag* | getippten Angaben, geändertem Start, angepassten Schritten, einem daraus angelegten Planverzeichnis – nicht nach der bloßen Wahl von Art, Planpaket, Planverzeichnis oder Workflow |
 | *Eintrag bearbeiten*, *Schritt anpassen*, *Funktion bearbeiten* | jeder Änderung |
 | *Schritt einfügen*, *Neue Funktion* | getippten Angaben |
+| *Schritt wieder öffnen* | getipptem Grund der erneuten Bearbeitung |
 | Besetzungsdialog (*Person hinzufügen*, besetzte Funktion, Person ohne Funktion) | geänderten Angaben zur Person – nicht nach einer nur gewählten Funktion oder Person |
 | E-Mail-Vorlage | jeder Änderung |
 | *E-Mail für Outlook vorbereiten* | geändertem Empfänger, Betreff oder Text, solange die E-Mail nicht an Outlook übergeben oder kopiert ist |
@@ -1739,7 +1740,12 @@ ein anderer Zweig desselben parallelen Blocks) und *Nacharbeit*, weitere über *
 Schritts. Der neue Schritt bekommt die **E-Mail-Regel** an die danach Zuständigen wie die
 mitgelieferten Workflows (bei Entscheidungen je Antwort, nur wenn danach eine andere Funktion als
 das Planlaufmanagement übernimmt); der Dialog nennt sie („Nach dem Erledigen wird eine E-Mail an
-die danach Zuständigen vorgeschlagen.“). Die Einfügeposition wird aus dem aktuellen
+die danach Zuständigen vorgeschlagen.“). Steht der Schritt, vor den der neue kommt, schon an, sagt es
+der Dialog: „„BVB-Freigabe“ steht seit 12.03.2027 an und wird unterbrochen – danach beginnt die Frist
+neu.“ (mit einem Soll von Hand: „… und wird unterbrochen – das von Hand gesetzte Soll 30.03.2027
+bleibt.“). Der neue Schritt hält fest, was er unterbrochen hat – Bezeichnung, Seite, Person, Eingang
+und Soll –, das *Protokoll* nennt es, und im Terminnachweis heißt die Zeit *Unterbrochen* (siehe
+[Terminnachweis](#terminnachweis)). Die Einfügeposition wird aus dem aktuellen
 Verlauf gewählt, vorgeschlagen ist die Stelle hinter dem anstehenden Schritt; angeboten werden nur
 Stellen, hinter denen noch nichts erledigt ist – die Stelle *– an den Anfang –* vor dem ersten
 Schritt nur, wenn der Eintrag kein Eingang Soll hat (es gilt für den ersten Schritt; der Hinweis am
@@ -1950,7 +1956,10 @@ Der Zustand steht weder in der Adresse noch im Bestand
   (Fehlbedienung – das Ist entfällt, Nachfolger, die dadurch nicht mehr anstehen, warten wieder;
   nur solange kein Nachfolger ein Ist hat) oder **Erneute Bearbeitung** (ab diesem Schritt beginnt
   ein weiterer Durchlauf, dessen Eingang abgefragt wird – höchstens heute; der bisherige bleibt in
-  der Historie). Er
+  der Historie). Bei erneuter Bearbeitung fragt er außerdem **Verursacht durch** (Planer, Prüfer,
+  Auftraggeber oder PLM; Vorgabe Planer) – dieser Seite rechnet der Terminnachweis alles zu, was
+  deshalb noch einmal durchlaufen wird – und freiwillig den **Grund**. Beides steht im *Protokoll*,
+  unter *Frühere Durchläufe* und im Terminnachweis, wo sich die Seite auch später ändern lässt. Er
   nennt die betroffenen Schritte. Ein abgeschlossener Lauf läuft danach wieder.
 * In der **Kopfzeile** der Seite steht über dem Namen des Planlaufs klein „Projektnummer ·
   Projektname“ (ohne Projektnummer nur der Name). Der **Kopf** des Planlaufs zeigt den Fortschritt,
@@ -2078,9 +2087,15 @@ Basisplan an diesem Datum (ohne Posten); ein später geändertes zählt als „E
 Basisplan verschoben“. Personen stehen im Nachweis mit ihrer Firma („Name (Firma)“ – aus dem
 heutigen Kontakt, nur solange er denselben Namen trägt). Der Gesamtverzug
 zerfällt in Posten je Ausführung: Fristüberschreitung, Nacharbeit (der Weg nach einer Antwort, die
-zu Nacharbeit führt, oder eine erneute Bearbeitung), Planänderung, Soll von Hand, Übergabelücke,
-erster Termin verschoben und Zeitgewinn, dazu **Kalender geändert**. Ein paralleler Block zählt als Ganzes: nur sein Verzug
-gegenüber dem längsten Zweig des Basisplans, verteilt auf genau einen maßgeblichen Zweig; was
+zu Nacharbeit führt, oder eine erneute Bearbeitung – diese nennt den Schritt, ab dem wieder geöffnet
+wurde: „Nacharbeit (erneute Bearbeitung ab „Fachprüfung“)“), Planänderung, Soll von Hand,
+Übergabelücke, Unterbrochen, erster Termin verschoben und Zeitgewinn, dazu **Kalender geändert**.
+**Unterbrochen** ist die Zeit, die ein Schritt schon lag, als vor ihm ein weiterer eingefügt wurde –
+„„BVB-Freigabe“ lag vom 12.03.2027 bis 06.04.2027 bei Robert Lindqvist (Soll 30.03.2027)“ –; sie steht
+am eingefügten Schritt und zählt wie die Übergabelücke, von der sie ein Teil ist, als Vorgabe bei der
+Seite des Schritts davor (meist PLM) und lässt sich mit *Zuordnen …* verteilen. Bei Schritten, die in
+einer früheren Fassung eingefügt wurden, bleibt es bei der Übergabelücke. Ein paralleler
+Block zählt als Ganzes: nur sein Verzug gegenüber dem längsten Zweig des Basisplans, verteilt auf genau einen maßgeblichen Zweig; was
 darüber hinausgeht, hat der Puffer aufgefangen. Beginnt der Workflow mit einem parallelen Block und
 hat der Eintrag ein Eingang Soll, werden die Zweiganfänge – wie sonst der erste Schritt – an ihrem
 geplanten Soll laut Basisplan gemessen, der Block an seinem geplanten Ende. Ein **Soll von Hand**
@@ -2164,7 +2179,10 @@ stammt von dort und kann auch in anderen Nachweisen stehen – nicht zusammenzä
 ändern …* steht dieser Satz nicht da.
 
 Die **Ursache der Nacharbeit** lässt sich je Entscheidung einer Seite zuordnen (ohne Wahl gilt und
-heißt sie „Planer“), mit **Zuordnen …**
+heißt sie „Planer“), ebenso je erneuter Bearbeitung nach *Wieder öffnen …* („Wieder geöffnet am
+22.04.2027, 09:00 · falsche Antwort gewählt“, auch in PDF und im Excel-Blatt *Verzug je Seite*; nicht
+bei Schritten, die in einer früheren Fassung wieder geöffnet wurden – deren Nacharbeit zählt beim
+Planer), mit **Zuordnen …**
 der Verzug einer Ausführung von Hand auf die Seiten verteilen (Grund Pflicht – er steht in Karte und
 PDF unter den Posten der Ausführung, „Von Hand zugeordnet: Auftraggeber 4 AT – …“, in Excel in der
 Spalte *Grund*) und mit **Basis neu festlegen …** der Basisplan erneuern (Grund Pflicht). Beide
@@ -2723,7 +2741,8 @@ vergleicht Sicherung und Bestand je Element – übergreifend Gewerke, Funktione
 Workflows, je Projekt Projektdaten, Funktionen, Kontakte, Projekt-Workflows und Einträge samt Plänen
 und Planläufen – und kennzeichnet sie als neu, geändert, gleich, nur im Bestand oder im Bestand
 gelöscht. Gewählte Elemente werden samt Abhängigkeiten übernommen; bei Läufen gleicher Kennung
-werden Protokoll, frühere Durchläufe und Erinnerungen beider Seiten vereinigt. Einträge gleicher
+werden Protokoll, frühere Durchläufe und Erinnerungen beider Seiten vereinigt (als geändert gilt ein
+Lauf auch, wenn nur der Verursacher einer erneuten Bearbeitung ein anderer ist). Einträge gleicher
 Codierung mit anderer Kennung gelten als „vermutlich dasselbe“, ein Projekt mit gleicher Kennung und
 anderer Projektnummer lässt sich als Kopie übernehmen. Ein Gewerk, das im Bestand gelöscht wurde
 und das Pläne nur noch als Angabe führen, holt der Abgleich nicht von selbst zurück – nur, wenn es
@@ -4121,7 +4140,8 @@ src/
                      (blockbewusst; pruefen meldet auch unbekannte Funktionen,
                      aehnlicheBezeichnung schlägt die gemeinte vor, dazu Nacharbeit, die den
                      Planlauf beendet, wirkungslose Entscheidungen und Schleifen ohne Ausgang)
-        abschluss.ts Statuswechsel, Wieder öffnen, Einfügen eines Schritts samt Nachweis
+        abschluss.ts Statuswechsel, Wieder öffnen (samt Verursacher und Grund), Einfügen eines
+                     Schritts samt Nachweis und den Schritten, die er unterbricht
         empfaenger.ts  Wer ist dieselbe Person (personSchluessel – Sammel-E-Mail, Gliederung und
                      Filter der Fristenliste) und was ist bei ihr im Projekt sonst noch
                      überfällig (weitereUeberfaellige, Hinweis im E-Mail-Dialog)
