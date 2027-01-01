@@ -62,7 +62,7 @@ import {
   type Vorgang,
   workflowsMitAlterBezeichnung,
 } from '../domain/bestand';
-import { besetzungAufheben, funktionBesetzen, personErsetzen, type Aufhebung, type Besetzung, type Ersetzung } from '../domain/besetzung';
+import { anstehendeBehalten, besetzungAufheben, funktionBesetzen, personErsetzen, type Aufhebung, type Besetzung, type Ersetzung } from '../domain/besetzung';
 import { eingangSollAendern, eingangSollSetzen, verzeichnisZuordnen, type EingangSollAenderung } from '../domain/planlisteAktionen';
 import { laufVergleiche, neueZustaendigkeiten, zustaendigkeitsText } from '../domain/zustaendigkeitsMeldung';
 import { basisplanFestlegen } from '../domain/simulation';
@@ -231,6 +231,12 @@ interface StoreValue {
    * neue; die ausscheidende bleibt ohne Funktion im Projekt. Liefert die Kennung der übernehmenden.
    */
   personErsetzen: (e: Omit<Ersetzung, 'neueId'>) => ID;
+  /**
+   * Lässt die anstehenden Schritte des Projekts, die die Aktionen davor an eine andere Person gäben, bei der
+   * bisherigen (`anstehendeBehalten` in domain/besetzung.ts, gegen den Stand vor der Sammlung) – nur als letzte
+   * Aktion in `inEinerAenderung`: Allein aufgerufen, gibt es nichts zu behalten.
+   */
+  anstehendeSchritteBehalten: (projectId: ID) => void;
   /* Dokumente */
   addDocument: (d: Omit<PlanDocument, 'id'>) => ID;
   /**
@@ -931,6 +937,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
       mutate((d) => personErsetzen(d, { ...e, neueId }));
       return e.kontaktId ?? neueId;
     },
+    anstehendeSchritteBehalten: (projectId) => mutate((d) => anstehendeBehalten(data, d, projectId)),
 
     addDocument: (doc) => {
       const id = newId('doc');
