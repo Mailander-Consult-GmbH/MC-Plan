@@ -10,13 +10,15 @@ import { Icon } from '../../../shared/icons';
 import { useToast } from '../../../shared/toast';
 import { Callout, Modal } from '../../../shared/ui';
 import { sichtFuerRegister } from '../domain/register';
-import type { ProjektsteuerungDaten } from '../domain/types';
+import type { ProjektsteuerungDaten, ID } from '../domain/types';
 import { exportiereDaten, rohdatenHerunterladen, rohkopieVorEinspielen, sicherungLesen } from '../store/storage';
 import { useStore } from '../store/store';
 
 export interface Sicherung {
   datei: string;
   daten: ProjektsteuerungDaten;
+  /** Laut Sicherung archivierte Projekte – fehlt bei älteren Sicherungen. */
+  archiviert?: ID[];
 }
 
 /** Schaltfläche „Einspielen“ in der Seitenleiste: wählt die Datei und liest sie. */
@@ -26,7 +28,7 @@ export function SicherungWaehlen({ onGelesen }: { onGelesen: (s: Sicherung) => v
 
   const lesen = async (datei: File) => {
     try {
-      onGelesen({ datei: datei.name, daten: sicherungLesen(await datei.text()) });
+      onGelesen({ datei: datei.name, ...sicherungLesen(await datei.text()) });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Die Sicherung konnte nicht gelesen werden.');
     }
@@ -114,7 +116,7 @@ export function SicherungEinspielenDialog({
     }
     // „Angemeldet als“ gilt in allen Bereichen – aus der Sicherung nur auf ausdrücklichen Wunsch
     if (mitEinstellungen) benutzerAendern({ name: daten.einstellungen.bearbeiter });
-    ersetzeDaten({ ...daten, einstellungen: mitEinstellungen ? daten.einstellungen : data.einstellungen });
+    ersetzeDaten({ ...daten, einstellungen: mitEinstellungen ? daten.einstellungen : data.einstellungen }, sicherung.archiviert);
     toast(`Sicherung eingespielt – ${umfang}.`);
     onClose();
     onEingespielt();

@@ -5,7 +5,7 @@
  * Fassung gehoben (sicherungLesen in store/storage.ts). Danach wählt man:
  * „Alles ersetzen“ ersetzt den gesamten Bestand in diesem Browser („Angemeldet
  * als“ bleibt erhalten, sofern nicht ausdrücklich der Name aus der Sicherung
- * gewählt wird). Für Projekte, die
+ * gewählt wird) und stellt den Archivstand der Projekte her. Für Projekte, die
  * auch ein anderer Bereich führt, gilt dabei weiter das Projektregister – das
  * sagt der Dialog vorher (useGeteiltHinweis); „Abgleichen und auswählen“ zeigt die Unterschiede und
  * übernimmt nur das Gewählte (components/Abgleich.tsx). Passt der neue Stand
@@ -17,7 +17,7 @@ import { benutzerAendern } from '../../../gemeinsam/benutzer';
 import { useGeteiltHinweis } from '../../../gemeinsam/ProjektBereiche';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sichtFuerRegister } from '../domain/register';
-import { STANDARD_BEARBEITER, type AppData, type ISODate } from '../domain/types';
+import { STANDARD_BEARBEITER, type AppData, type ID, type ISODate } from '../domain/types';
 import { exportiereDaten, rohdatenHerunterladen, rohkopieVorEinspielen, sicherungLesen } from '../store/storage';
 import { passtInDenSpeicher } from '../store/speicherplatz';
 import { useStore } from '../store/store';
@@ -32,6 +32,8 @@ import { useErfolgsmeldung } from './useErfolgsmeldung';
 export interface Sicherung {
   datei: string;
   daten: AppData;
+  /** Laut Sicherung archivierte Projekte – fehlt bei älteren Sicherungen. */
+  archiviert?: ID[];
   stand: ISODate | null;
 }
 
@@ -48,7 +50,7 @@ export function SicherungWaehlen({ onGelesen }: { onGelesen: (sicherung: Sicheru
     try {
       onGelesen({
         datei: datei.name,
-        daten: sicherungLesen(await datei.text()),
+        ...sicherungLesen(await datei.text()),
         stand: datei.lastModified ? toISO(new Date(datei.lastModified)) : null,
       });
     } catch (e) {
@@ -120,6 +122,7 @@ export function SicherungEinspielenDialog({
   const ueberholt = speicherZustand === 'ueberholt';
   const sicht = useMemo(() => sichtFuerRegister(sicherung.daten), [sicherung.daten]);
   const geteilt = useGeteiltHinweis('planlauf', sicht, 'Projektname, Beschreibung und Personen');
+  const archiviert = sicherung.daten.projects.filter((p) => sicherung.archiviert?.includes(p.id)).length;
   const zuGross = useMemo(() => !passtInDenSpeicher(sicherung.daten), [sicherung.daten]);
   // Gilt nur, solange der gespeicherte Stand unlesbar bleibt (ein anderes Fenster kann ihn ersetzen)
   const kopieFehlt = ohneKopie && ohneBestand;
@@ -150,7 +153,7 @@ export function SicherungEinspielenDialog({
         anschrift: daten.bearbeiter.anschrift ?? '',
       });
     }
-    ersetzeDaten(mitName ? daten : { ...daten, bearbeiter: data.bearbeiter });
+    ersetzeDaten(mitName ? daten : { ...daten, bearbeiter: data.bearbeiter }, sicherung.archiviert);
     const inhalt = `${anzahl(daten.projects.length, 'Projekt', 'Projekte')}, ${anzahl(daten.runs.length, 'Planlauf', 'Planläufe')}`;
     melden(
       `Sicherung eingespielt – ${inhalt}.`,
@@ -203,7 +206,8 @@ export function SicherungEinspielenDialog({
     >
       <div className="stack" style={{ gap: 14 }}>
         <p>
-          Die Sicherung enthält {anzahl(sicherung.daten.projects.length, 'Projekt', 'Projekte')},{' '}
+          Die Sicherung enthält {anzahl(sicherung.daten.projects.length, 'Projekt', 'Projekte')}
+          {archiviert > 0 ? ` (davon ${archiviert} archiviert)` : ''},{' '}
           {anzahl(
             sicherung.daten.documents.filter((d) => d.kind !== 'paket').length,
             'Plan bzw. Planverzeichnis',

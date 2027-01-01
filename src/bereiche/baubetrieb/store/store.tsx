@@ -109,7 +109,8 @@ interface StoreValue {
    */
   pzeImportieren: (gelesen: PzeGelesen, optionen: PzeOptionen) => void;
   /* Verwaltung */
-  ersetzeDaten: (d: BaubetriebDaten) => void;
+  /** Sicherung einspielen; `archiviert`: Projekte, die laut Sicherung archiviert sind (ohne Angabe bleibt der Archivstand). */
+  ersetzeDaten: (d: BaubetriebDaten, archiviert?: ID[]) => void;
   zuruecksetzen: () => void;
 }
 
@@ -379,10 +380,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         mutate((d) => pzeImportAnwenden(d, gelesen, optionen, ids, { ...kontext, bearbeiter: d.einstellungen.bearbeiter }));
       },
 
-      ersetzeDaten: (d) => {
+      ersetzeDaten: (d, archiviert) => {
         // Ein Stand aus einer neueren Fassung darf nicht überschrieben werden
         if (ladeZustand === 'neuere_fassung') return;
-        ersetzt({});
+        ersetzt({ archiviert });
         mutate(() => d);
         setLadeZustand('ok');
       },

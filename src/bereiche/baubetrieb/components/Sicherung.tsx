@@ -10,13 +10,15 @@ import { Icon } from '../../../shared/icons';
 import { useToast } from '../../../shared/toast';
 import { Callout, Modal } from '../../../shared/ui';
 import { sichtFuerRegister } from '../domain/register';
-import type { BaubetriebDaten } from '../domain/types';
+import type { BaubetriebDaten, ID } from '../domain/types';
 import { exportiereDaten, rohdatenHerunterladen, rohkopieVorEinspielen, sicherungLesen } from '../store/storage';
 import { useStore } from '../store/store';
 
 export interface Sicherung {
   datei: string;
   daten: BaubetriebDaten;
+  /** Laut Sicherung archivierte Projekte – fehlt bei älteren Sicherungen. */
+  archiviert?: ID[];
 }
 
 /** Schaltfläche „Einspielen“ in der Seitenleiste: wählt die Datei und liest sie. */
@@ -26,7 +28,7 @@ export function SicherungWaehlen({ onGelesen }: { onGelesen: (s: Sicherung) => v
 
   const lesen = async (datei: File) => {
     try {
-      onGelesen({ datei: datei.name, daten: sicherungLesen(await datei.text()) });
+      onGelesen({ datei: datei.name, ...sicherungLesen(await datei.text()) });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Die Sicherung konnte nicht gelesen werden.');
     }
@@ -112,7 +114,7 @@ export function SicherungEinspielenDialog({
     const einstellungen = mitEinstellungen
       ? daten.einstellungen
       : { ...daten.einstellungen, bearbeiter: data.einstellungen.bearbeiter };
-    ersetzeDaten({ ...daten, einstellungen });
+    ersetzeDaten({ ...daten, einstellungen }, sicherung.archiviert);
     toast(
       `Sicherung eingespielt – ${anzahl(daten.projekte.length, 'Projekt', 'Projekte')}, ${anzahl(
         daten.anmeldungen.length,

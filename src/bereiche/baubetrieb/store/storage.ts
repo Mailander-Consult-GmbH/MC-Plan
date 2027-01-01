@@ -13,6 +13,7 @@
  * Speichern meldet, ob es gelungen ist (`SpeicherZustand`); ist der Speicher
  * des Browsers voll, zeigt der Bereich einen dauerhaften Hinweis.
  */
+import { archivAusSicherung, archivFuerSicherung } from '../../../gemeinsam/register';
 import { today } from '../../../shared/dates';
 import { nachRaeumenSpeichern, rohkopieVorEinspielen as rohkopieAnlegen, speicherVoll, type RohkopieErgebnis } from '../../../shared/speicher';
 import { fahrplanjahreZwischen } from '../domain/fristen';
@@ -46,6 +47,7 @@ import {
   type Einstellungen,
   type Entscheidung,
   type FristRegel,
+  type ID,
   type Projekt,
   type RilBezug,
   type RilFrist,
@@ -788,15 +790,17 @@ function herunterladen(inhalt: string, dateiname: string): void {
 
 /** Lädt den gesamten Bestand als JSON-Datei herunter. */
 export function exportiereDaten(daten: BaubetriebDaten): void {
-  const inhalt = { bereich: SICHERUNG_BEREICH, ...daten };
+  const inhalt = { bereich: SICHERUNG_BEREICH, ...daten, ...archivFuerSicherung('baubetrieb', daten.projekte.map((p) => p.id)) };
   herunterladen(JSON.stringify(inhalt, null, 2), `baubetrieb-sicherung-${today()}.json`);
 }
 
 /**
  * Liest eine Sicherung und hebt sie auf die aktuelle Fassung. Wirft einen
- * Fehler mit verständlicher Meldung, wenn die Datei nicht passt.
+ * Fehler mit verständlicher Meldung, wenn die Datei nicht passt. Der
+ * Archivstand der Projekte kommt getrennt vom Bestand (`archiviert`, fehlt bei
+ * älteren Sicherungen).
  */
-export function sicherungLesen(inhalt: string): BaubetriebDaten {
+export function sicherungLesen(inhalt: string): { daten: BaubetriebDaten; archiviert?: ID[] } {
   let roh: unknown;
   try {
     roh = JSON.parse(inhalt);
@@ -804,7 +808,7 @@ export function sicherungLesen(inhalt: string): BaubetriebDaten {
     throw new Error('Die Datei ist keine gültige JSON-Datei.');
   }
   if (!roh || typeof roh !== 'object') throw new Error('Die Datei enthält keine Sicherung.');
-  const daten = roh as Partial<BaubetriebDaten> & { bereich?: string; projects?: unknown };
+  const daten = roh as Partial<BaubetriebDaten> & { bereich?: string; archiviert?: unknown; projects?: unknown };
   if (Array.isArray(daten.projects)) {
     throw new Error('Die Datei ist eine Sicherung des Planlaufmanagements – bitte dort einspielen.');
   }
@@ -821,7 +825,7 @@ export function sicherungLesen(inhalt: string): BaubetriebDaten {
   }
   // Eine beschädigte Datei (Felder falscher Art) soll keine Technikmeldung zeigen
   try {
-    return migriere(daten);
+    return { daten: migriere(daten), archiviert: archivAusSicherung(daten.archiviert) };
   } catch {
     throw new Error('Die Sicherung konnte nicht gelesen werden.');
   }

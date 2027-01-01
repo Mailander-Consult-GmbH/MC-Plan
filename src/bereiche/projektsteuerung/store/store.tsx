@@ -125,7 +125,8 @@ interface StoreValue {
   /** Übernimmt Aufgaben aus einem Protokoll in die To-Do-Liste (ans Ende); liefert ihre Zahl. */
   todosAusProtokoll: (aufgaben: Punkt[]) => number;
   /* Verwaltung */
-  ersetzeDaten: (d: ProjektsteuerungDaten) => void;
+  /** Sicherung einspielen; `archiviert`: Projekte, die laut Sicherung archiviert sind (ohne Angabe bleibt der Archivstand). */
+  ersetzeDaten: (d: ProjektsteuerungDaten, archiviert?: ID[]) => void;
   zuruecksetzen: () => void;
 }
 
@@ -356,10 +357,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return neu.length;
       },
 
-      ersetzeDaten: (d) => {
+      ersetzeDaten: (d, archiviert) => {
         // Ein Stand aus einer neueren Fassung darf nicht überschrieben werden
         if (ladeZustand === 'neuere_fassung') return;
-        ersetzt({});
+        ersetzt({ archiviert });
         mutate(() => d);
         setLadeZustand('ok');
       },
