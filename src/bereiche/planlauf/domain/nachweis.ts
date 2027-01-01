@@ -83,11 +83,17 @@ function sollHandText(a: Pick<NachweisAusfuehrung, 'sollGrund'>): string {
     : 'Soll von Hand gesetzt (vereinbarte Fristverlängerung)';
 }
 
-/** Text des Postens „Unterbrochen“: wo der Plan in diesen Tagen lag – nur die gezählten, nicht stets der ganze Aufenthalt. */
-function unterbrochenText(x: Unterbrechung, von: ISODate, bis: ISODate): string {
+/**
+ * Text des Postens „Unterbrochen“: wo der Plan in diesen Tagen lag – nur die
+ * gezählten, nicht stets der ganze Aufenthalt. Festgehalten ist nur der Name
+ * der Person; ihre Firma (personMitFirma) nennt der Kontakt dieses Namens,
+ * wenn es genau einen gibt.
+ */
+function unterbrochenText(x: Unterbrechung, von: ISODate, bis: ISODate, kontakte: Contact[]): string {
   const geschaetzt = x.eingangGeschaetzt && von === x.eingang ? ' (geschätzt)' : '';
-  const bei = x.kontaktName ? ` bei ${x.kontaktName}` : '';
-  return `„${x.name}“ lag vom ${formatDate(von)}${geschaetzt} bis ${formatDate(bis)}${bei}${x.soll ? ` (Soll ${formatDate(x.soll)})` : ''}`;
+  const gleichenNamens = x.kontaktName ? kontakte.filter((c) => kontaktName(c) === x.kontaktName) : [];
+  const bei = x.kontaktName ? ` bei ${personMitFirma(x.kontaktName, gleichenNamens.length === 1 ? gleichenNamens[0] : undefined)}` : '';
+  return `„${x.name}“ lag vom ${formatDate(von)}${geschaetzt} bis ${formatDate(bis)}${bei}${x.soll ? `, Soll ${formatDate(x.soll)}` : ''}`;
 }
 
 /** Soll nach der Fristregel: Eingang + Frist in Arbeitstagen, mindestens der nächste Arbeitstag. */
@@ -990,7 +996,7 @@ export function terminnachweis(
    * dass sich diese Tage auch nach ihnen zurechnen oder teilen ließen.
    */
   const unterbrochenPosten = (liste: NachweisPosten[], a: Roh, x: Unterbrechung, von: ISODate, bis: ISODate, vorSeite: Seite | null) =>
-    neuerPosten(liste, a, 'unterbrochen', t(von, bis), vorSeite, unterbrochenText(x, von, bis));
+    neuerPosten(liste, a, 'unterbrochen', t(von, bis), vorSeite, unterbrochenText(x, von, bis, kontakte));
 
   /**
    * Übergabe vor einer Ausführung: vom Abschluss des Vorgängers (`vorEnde`) bis
@@ -1589,7 +1595,7 @@ function gleicheEingaben(a: Eingaben, b: Eingaben): boolean {
 /**
  * Was der Nachweis von Funktionen und Kontakten liest, als Zeichenkette: je
  * Funktion Bezeichnung, Gewerk und Seite (`seiteFuerSchritt`), je Kontakt
- * Kennung und Name (`kontaktName`). Eine geänderte Telefonnummer oder Notiz
+ * Kennung, Name und Firma (`personMitFirma`). Eine geänderte Telefonnummer oder Notiz
  * rechnet so keinen Nachweis neu. Je Liste einmal gebildet (Listen werden je
  * Aufruf einmal gefiltert und für alle Läufe weitergereicht).
  */

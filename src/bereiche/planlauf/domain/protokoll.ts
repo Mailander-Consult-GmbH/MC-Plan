@@ -290,7 +290,8 @@ export function laufAenderungenProtokollieren(
           schreibe(`Ursache der Nacharbeit bei „${s.name}“ (Durchlauf ${h.durchlauf}): ${h.nacharbeitSeite ? SEITE_LABEL[h.nacharbeitSeite] : 'nicht festgelegt'}`, s.id);
         }
         if (h.oeffnungSeite && ah.oeffnungSeite !== h.oeffnungSeite) {
-          schreibe(`Ursache der erneuten Bearbeitung von „${s.name}“ (Durchlauf ${h.durchlauf}): ${SEITE_LABEL[h.oeffnungSeite]}`, s.id);
+          // Der Durchlauf, der mit dem Öffnen begann – wie in der Zeile „wieder geöffnet – erneute Bearbeitung, Durchlauf …“
+          schreibe(`Ursache der erneuten Bearbeitung von „${s.name}“ (Durchlauf ${h.durchlauf + 1}): ${SEITE_LABEL[h.oeffnungSeite]}`, s.id);
         }
       });
     }
