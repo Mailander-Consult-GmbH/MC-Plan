@@ -37,8 +37,9 @@ export interface SollHinweisTexte {
 }
 
 /**
- * Ein vollständiges Datum mit glaubhaftem Jahr? Gefragt für ein Soll von Hand und,
- * beim Erledigen, für Ist und Freigabedatum (ErledigenDialog, SammelErledigen). Ein
+ * Ein vollständiges Datum mit glaubhaftem Jahr? Gefragt für ein Soll von Hand und
+ * für Ist und Freigabedatum – beim Erledigen (ErledigenDialog, SammelErledigen, Feld
+ * „Ist“ am Schritt) und in „Schritt anpassen“ (PlanlaufDetail). Ein
  * Jahr vor 1900 ist kein Termin: Der Browser meldet es, während das
  * Jahr eines Datumsfelds getippt wird („0002“, „0020“, „0202“ auf dem Weg zu
  * „2027“) oder wenn eine Ziffer fehlt – ebenso wenig eines mit mehr als vier

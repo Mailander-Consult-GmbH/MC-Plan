@@ -1173,7 +1173,10 @@ export interface RunStep {
    */
   blockDurchgang: number;
   status: StepStatus;
-  /** Kennzeichnet vom Standard abweichende Schritte (individuelle Anpassung). */
+  /**
+   * Für diesen Lauf geändert (Bezeichnung, Frist, Funktion oder Art) oder eingefügt. Was davon heute noch vom
+   * Workflow abweicht, sagt `abweichendeSchritte` (domain/workflowVergleich.ts) – danach richtet sich die Anzeige.
+   */
   abweichung: boolean;
   bemerkung: string;
   /** Zeitpunkt der letzten vorbereiteten Erinnerung (ISO-Zeitstempel). */

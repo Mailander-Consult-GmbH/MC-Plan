@@ -830,7 +830,8 @@ export type EinfuegePosition = 'danach' | 'zweigende' | 'nach_block';
  * Schritt sofort; steht er danach an, wird er „laufend“ mit Eingang `heute`.
  * Anstehende Schritte, die nun auf ihn warten, werden wieder „offen“ (wie bei
  * einer Korrektur; ihr Eingang ergibt sich neu aus seinem Abschluss).
- * Ohne `nachId` wird er erster Schritt.
+ * Ohne `nachId` wird er erster Schritt. Als Abweichung zählt allein der neue
+ * Schritt – der davor führt nur zu ihm und bleibt ungekennzeichnet.
  *
  * Zulässig ist das Einfügen nur, wo es nichts Erledigtes überholt (siehe
  * `einfuegenMoeglich`); sonst bleibt die Liste unverändert.
@@ -911,12 +912,11 @@ function einfuegen(
       const angepasst: RunStep = antwort
         ? {
             ...vorgaenger,
-            abweichung: true,
             antworten: vorgaenger.antworten.map((a) =>
               a.id === antwort.id ? { ...a, ziel: eingefuegt.id } : a.ziel === null ? { ...a, ziel: zielFest(steps, i, null, st) } : a,
             ),
           }
-        : { ...vorgaenger, abweichung: true, naechster: eingefuegt.id };
+        : { ...vorgaenger, naechster: eingefuegt.id };
       ergebnis = [...steps.slice(0, i), angepasst, eingefuegt, ...steps.slice(i + 1)];
     } else if (art === 'zweigende') {
       const zweig = lage!.block.zweige[lage!.zweig];
@@ -937,7 +937,7 @@ function einfuegen(
           return ziel === a.ziel ? a : { ...a, ziel };
         });
         const anders = naechster !== s.naechster || antworten.some((a, n) => a !== s.antworten[n]);
-        return anders ? { ...s, naechster, antworten, abweichung: true } : s;
+        return anders ? { ...s, naechster, antworten } : s;
       });
       ergebnis = [...angepasst.slice(0, letzter + 1), eingefuegt, ...angepasst.slice(letzter + 1)];
     } else {

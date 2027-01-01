@@ -235,9 +235,10 @@ export function Workflows({ projectId }: { projectId?: string }) {
           beschreibung={offen?.beschreibung ?? vorlage?.beschreibung ?? ''}
           rollen={rollen}
           speichernLabel="Speichern"
-          onSpeichern={({ steps, name, beschreibung }) => {
+          onSpeichern={({ steps, name, beschreibung, geaendert }) => {
             if (offen) {
-              updateTemplate(offen.id, { name, beschreibung, steps });
+              // Ohne Änderung bleibt auch der Zeitpunkt der letzten – sonst gälte der Workflow als geändert (workflowVergleich.ts)
+              if (geaendert) updateTemplate(offen.id, { name, beschreibung, steps });
               toast('Workflow gespeichert.');
               // Geänderte E-Mail-Regeln: laufende Planläufe aus diesem Workflow arbeiten noch mit den bisherigen
               const laeufe = regelnGeaendert(offen.steps, steps) ? laeufeMitAnderenRegeln(data.runs, { id: offen.id, steps }).length : 0;

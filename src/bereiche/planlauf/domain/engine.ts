@@ -22,6 +22,7 @@ import {
 } from './ablauf';
 import { anEigenePerson } from './mailRegeln';
 import { prognose } from './simulation';
+import { ohneGegenstueck } from './workflowVergleich';
 import { tage, vorlaufVon, type Vorlauf } from './zaehlweise';
 import {
   EIGENE_ROLLE,
@@ -1004,8 +1005,9 @@ export function vorlagenSchritte(
 
 /**
  * Schritte eines neuen Planlaufs aus den für ihn bearbeiteten Workflow-
- * Schritten. Was vom Workflow abweicht – andere Zahl, Bezeichnung, Frist,
- * Funktion oder Art –, wird als Abweichung gekennzeichnet.
+ * Schritten. Was es im Workflow so nicht gibt – eingefügt oder mit anderer
+ * Bezeichnung, Frist, Funktion oder Art –, wird als Abweichung gekennzeichnet
+ * (`ohneGegenstueck` in workflowVergleich.ts).
  */
 export function laufSchritteAusVorlage(
   vorlage: ProcessTemplate | undefined,
@@ -1018,20 +1020,8 @@ export function laufSchritteAusVorlage(
     kontaktFuerRolle,
     neueId,
   );
-  const original = vorlage?.steps ?? [];
-  return schritte.map((s, i) => {
-    const o = original[i];
-    const abweichend =
-      !o ||
-      original.length !== schritte.length ||
-      o.name !== s.name ||
-      o.fristTage !== s.fristTage ||
-      o.roleName !== s.roleName ||
-      o.typ !== s.typ ||
-      (o.parallel?.zweig ?? null) !== (s.parallel?.zweig ?? null) ||
-      Boolean(o.parallel) !== Boolean(s.parallel);
-    return abweichend ? { ...s, abweichung: true } : s;
-  });
+  const ohne = ohneGegenstueck(schritte, { steps: vorlage?.steps ?? [] });
+  return schritte.map((s) => (ohne.has(s.id) ? { ...s, abweichung: true } : s));
 }
 
 /**
