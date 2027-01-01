@@ -3,8 +3,8 @@
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
   "laufend": {
-    "nr": 9,
-    "seit": "2027-01-01T00:17:46.453Z"
+    "nr": 10,
+    "seit": "2027-01-01T05:57:03.245Z"
   },
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
@@ -192,20 +192,39 @@
       "nr": 9,
       "art": "test",
       "beginn": "2027-01-01T00:17:46.453Z",
-      "ende": null,
+      "ende": "2027-01-01T05:57:03.220Z",
       "schwerpunkte": {
         "fach": "planlauf+planlaeufe",
         "einstieg": "planliste-import",
         "qualitaet": "e-mail+querschnitt"
       },
-      "zahlen": null,
-      "notiz": "",
+      "zahlen": {
+        "gemeldet": 23,
+        "bestaetigt": 23,
+        "uebernommen": 10,
+        "verworfen": 0,
+        "zurueckgestellt": 13
+      },
+      "notiz": "Testrunde mit 23 Befunden (F-0115 bis F-0137), alle bestätigt. Fünf Pakete übernommen (F-0121, F-0116, F-0127, F-0122, F-0115; Noten 1,5 bis 2,1). F-0120 nach der Übernahme wieder zurückgebaut, weil es einer Entscheidung des Auftraggebers vom 08.12.2026 widersprach; ebenso das Kästchen „Nur Zeilen mit Hinweisen zeigen“ aus F-0025. Danach alle übernommenen Befunde mit den früheren Entscheidungen abgeglichen, Nachschlageliste und Regel für die Agenten ergänzt.",
       "stoerungen": [],
       "eindruecke": {
         "fach": "Sechs Pläne habe ich von der Lieferung bis zum Ende bzw. bis in den Spätsommer geführt (glatt, zweimal zurück, neuer Index mitten in der Prüfung, Prüferausfall, zusätzlicher Schritt, falsch erledigter Schritt), dazu 15 Rückmeldungen am Monatsende auf einmal. Die Fristenrechnung stimmt an allen Stellen, die ich von Hand nachgerechnet habe, auch über Ostern, Himmelfahrt und Pfingsten; die Summen des Terminnachweises gehen immer auf, und Protokoll, Historie und Chronik passen bei Terminen und Antworten zu dem, was ich getan habe. Wo es abweicht, liegt es an den Ausnahmen: Wird ein Schritt eingefügt, übersprungen oder berichtigt oder werden Rückmeldungen gesammelt nachgetragen, steht der Verzug im Nachweis bei der falschen Seite oder der falschen Ausführung – und der Grund dafür nirgends. Genau diese Fälle muss ich dem Auftraggeber erklären.",
         "einstieg": "Der Weg hinein ist gut: „Excel-Import“ ist sofort gefunden, „Spalten zuordnen …“ mit Beispielwerten versteht man ohne Anleitung, und die Vorschau sagt je Zeile in klaren Worten, was neu ist, sich ändert oder einen neuen Index bekommt. Zwischenüberschriften, Dubletten, ältere Stände und CSV aus Excel sitzen. Unsicher wird es dort, wo KaPlan schweigt: bei Plänen, die in der neuen Liste fehlen, bei ganzen Spalten, die es nicht erkannt hat, beim fehlenden Gewerk – und gefährlich bei einem Index, der nur anders geschrieben ist, denn das kostet laufende Planläufe.",
         "qualitaet": "E-Mails und Erinnerungen lassen sich für den einzelnen Schritt ruhig und verlässlich bedienen: Vermerke, Fokus, Escape und „Zurück“ stimmen, auch im dunklen Schema und bei 400 px. Inhaltlich falsch werden die E-Mails dort, wo mehrere Pläne oder ein anderer Ausgang zusammenkommen – dann steht im Text etwas, das für einen Teil der Pläne oder für den Anlass nicht zutrifft, und der Dialog warnt nicht. Die Pakete der Runden 7 und 8 halten, Rückschritte habe ich nicht gefunden.",
         "team": "Nebenbefunde der Programmierer und Gutachter aus den Runden 7 und 8, vom Chef zusammengestellt."
+      }
+    },
+    {
+      "nr": 10,
+      "art": "umsetzung",
+      "beginn": "2027-01-01T05:57:03.245Z",
+      "ende": null,
+      "schwerpunkte": {},
+      "zahlen": null,
+      "notiz": "",
+      "stoerungen": [],
+      "eindruecke": {
+        "team": "Nebenbefunde der Programmierer und Gutachter aus Runde 9, vom Chef zusammengestellt."
       }
     }
   ],

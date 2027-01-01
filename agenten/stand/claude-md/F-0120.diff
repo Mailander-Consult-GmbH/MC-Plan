@@ -1,0 +1,24 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -643,10 +643,7 @@
+     (`freieTageText` in `domain/protokoll.ts`, mit der Bezeichnung),
+   * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen. Ob eine
+     Nachweis-Nr. verlangt wird, sagt allein `braucheNachweis` (bei einer Entscheidung nur die erste
+-    Antwort); ob sich die Prüfbericht-Nr. bei den übrigen Antworten freiwillig angeben lässt,
+-    `nachweisFreiwillig` – auch ein ablehnender Bericht hat eine Nummer, eine Freigabe-Nr. gibt es
+-    dort nicht. Haken, Planlauf und „Schritte erledigen“ fragen beide; eine leere Nummer heißt
+-    „gefragt, nicht angegeben“. Welche anstehenden Schritte ein eingefügter unterbricht, sagt allein
++    Antwort). Welche anstehenden Schritte ein eingefügter unterbricht, sagt allein
+     `unterbrocheneSchritte` (Hinweis im Dialog „Schritt einfügen“); `schrittErgaenzen` hält sie am
+     eingefügten Schritt fest (`RunStep.unterbrochen`: Name, Seite, Person, Eingang, Tag der
+     Unterbrechung, Soll – Texte und Tage, keine Kennungen; eines verdrängten eingefügten Schritts
+@@ -1233,8 +1230,7 @@
+     ein neuer Index abbricht –, neutral, was man wissen sollte), an der
+     Zeile gedämpft – die orange Leiste und „Unveränderte Zeilen zeigen“ zählen nur Hinweise zur
+     Zeile selbst (`Zeile.hinweise`); die Leiste nennt dazu, wie viele wählbare Zeilen nicht
+-    vorgewählt sind. „Nur Zeilen mit Hinweisen zeigen“ zeigt genau die Zeilen mit Hinweisen; das
+-    Kopfkästchen wirkt auf die angezeigten Zeilen, Knopf und Zählung auf alle. „Datum Ausgabe“
++    vorgewählt sind. „Datum Ausgabe“
+     führen nur Planverzeichnisse: So heißt das Feld in „Spalten zuordnen“ (`FELD_NAMEN` über die
+     Prop `feldNamen`), und die Vorschau nennt, bei wie vielen Plänen die Spalte nicht übernommen
+     wird. Spalten und

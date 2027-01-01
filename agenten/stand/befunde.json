@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 138,
+  "naechsteNummer": 142,
   "befunde": [
     {
       "id": "F-0001",
@@ -7354,7 +7354,7 @@
       "iteration": 7,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-31T14:14:31.766Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "Fenster über Nacht offen: Übersicht, Zähler und To-Dos bleiben auf dem Stand des Vortags – auch nach der Rückkehr ins Fenster",
       "ansicht": "Planlaufmanagement · Übersicht, Zähler der Seitenleiste",
       "art": "fehler",
@@ -7392,9 +7392,17 @@
         "am": "2026-12-31T14:44:42.430Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, für Runde 8 vorgesehen (Tageswechsel).",
-        "am": "2026-12-31T14:44:43.152Z"
+        "was": "umsetzen",
+        "grund": "Bleibt das Fenster über Nacht offen, zeigen Übersicht, Zähler und To-Dos den Stand des Vortags. Wer morgens darauf schaut, übersieht fällige Schritte; die Lösung ist erprobt und klein.",
+        "am": "2027-01-01T05:58:20.021Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0105",
+        "iteration": 10,
+        "begonnenAm": "2027-01-01T05:58:20.061Z",
+        "nachbesserungen": 0,
+        "zusammen": []
       }
     },
     {
@@ -8327,7 +8335,7 @@
       "iteration": 9,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T00:36:45.789Z",
-      "status": "in-arbeit",
+      "status": "zurueckgestellt",
       "titel": "Prüfbericht-Nr. eines ablehnenden Prüfberichts: KaPlan fragt sie bei „Nein“ und „Nachreichung“ nicht ab, und nach dem Rücksprung lässt sie sich nirgends mehr eintragen",
       "ansicht": "Planlauf · Entscheidung mit Nachweis „Prüfbericht-Nr.“ (Fachprüfung), „Frühere Durchläufe“",
       "art": "funktion",
@@ -8363,9 +8371,9 @@
         "am": "2027-01-01T00:56:55.781Z"
       },
       "entscheidung": {
-        "was": "umsetzen",
-        "grund": "Geht mit F-0116 (derselbe Dialog): Auch ein ablehnender Prüfbericht hat eine Nummer, sie ist ein freiwilliges Feld.",
-        "am": "2027-01-01T00:56:55.936Z"
+        "was": "zurueckstellen",
+        "grund": "Am 01.01.2027 übernommen und am selben Tag wieder zurückgebaut (21e291d, Note 1,3): Der Auftraggeber hatte „Grund und Bericht-Nr. der Nacharbeit“ am 08.12.2026 zurückbauen lassen. Wartet auf seine Antwort zu E-022.",
+        "am": "2027-01-01T05:56:40.407Z"
       },
       "mitPaket": "F-0116",
       "abgeschlossenAm": "2027-01-01T02:28:24.128Z",
@@ -8375,7 +8383,50 @@
         "iteration": 9,
         "begonnenAm": "2027-01-01T05:27:39.805Z",
         "nachbesserungen": 0,
-        "zusammen": []
+        "zusammen": [],
+        "zusammenfassung": "Rückbau: Bei „Nein“ und „Nachreichung“ an der Fachprüfung fragt KaPlan nicht mehr nach einer Prüfbericht-Nr. – Haken, Planlauf und „Schritte erledigen …“ verlangen die Nummer wie früher nur bei der zustimmenden Antwort. In der Vorschau des Planlisten-Imports entfällt das Kästchen „Nur Zeilen mit Hinweisen zeigen“; „Unveränderte Zeilen zeigen“ und alle Hinweise bleiben. Eigenes Ist je Zeile, „Freigabe vom“ und die Rückfrage beim Schließen sind unverändert da.",
+        "commits": [
+          "8f86bcfb84a9a2e39477f1fa5c67e322919401a5",
+          "1c40b9a7ebf6be5c871e046d37fd6fa907e1a03a",
+          "79989a19899e6c1bcd545f59bae6a293c2699063"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/components/SchrittStatus.tsx",
+          "src/bereiche/planlauf/domain/abschluss.ts",
+          "src/bereiche/planlauf/domain/protokoll.ts",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "protokoll.ts: Die Nummer in der Zeile eines Rücksprungs ist heraus. Nummern an ablehnenden Antworten gab es auch vorher vereinzelt („Schritt anpassen“ an einem mit „Nein“ erledigten Schritt); sie stehen dort in einer eigenen Protokollzeile und werden am Schritt, in „Frühere Durchläufe“, Chronik und Langfassung weiter gezeigt. Bereits gespeicherte Protokollzeilen und Nummern aus der Zwischenzeit bleiben unverändert, es gibt keine Umstellung. Geblieben ist der behobene Nebenfehler in „Schritte erledigen …“ (eine Nummer, deren Feld nach einem Wechsel der Antwort nicht mehr zu sehen ist, wird nicht gespeichert). Nebenbefund, nicht geändert, bestand schon vor a6959cc: Wird die Fachprüfung mit „Ja“ und Nummer erledigt, über „Wieder öffnen“ als Korrektur zurückgenommen und dann mit „Nein“ erledigt, bleibt die Nummer des „Ja“ am Schritt stehen.",
+        "geliefertAm": "2027-01-01T05:44:51.735Z"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.3,
+        "urteil": "uebernehmen",
+        "begruendung": "Zwei Neuerungen der Agenten widersprachen Ihren Entscheidungen vom Dezember und sind wieder entfernt. Lautet das Ergebnis einer Fachprüfung „Nein“ oder „Nachreichung“, fragt KaPlan nicht mehr nach einer Prüfbericht-Nr., sondern nur noch bei „Ja“. Beim Einlesen einer Planliste aus Excel entfällt das Kästchen „Nur Zeilen mit Hinweisen zeigen“; die Hinweise selbst stehen weiter an den Zeilen und zusammengefasst über der Tabelle. Ich habe das Erledigen auf allen Wegen (Planlaufliste, Fristenliste, Übersicht, Planlauf) mit dem Stand vor der Neuerung verglichen: Abfragen, Meldungen und gespeicherte Angaben stimmen überein. Nummern, die in der Zwischenzeit bei „Nein“ oder „Nachreichung“ eingetragen wurden, gehen nicht verloren und stehen weiter im Planlauf, in der Chronik und in der Langfassung. Die übrigen Verbesserungen an „Schritte erledigen …“ und am Excel-Import funktionieren wie vorher.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 1,
+          "bedienung": 1.3,
+          "regeltreue": 1.2
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T05:56:11.087Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0120-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0120-nachher.jpg"
       }
     },
     {
@@ -9374,6 +9425,87 @@
       },
       "mitPaket": "F-0121",
       "abgeschlossenAm": "2027-01-01T01:44:18.968Z"
+    },
+    {
+      "id": "F-0138",
+      "iteration": 10,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T05:58:19.961Z",
+      "status": "gemeldet",
+      "titel": "Neuer Index übernimmt Freigabedatum und „Prüfbericht erstellt am“ des alten Index in den neuen Planlauf",
+      "ansicht": "Planlauf und Planliste · „Neuer Index …“ (gleicher Workflow) · Schritte „BVB-Freigabe“ und „Formale Prüfung“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefund N-232 (Programmierer F-0115, an der Fachfunktion belegt). Startet „Neuer Index“ einen Planlauf mit denselben Schritten, bleiben an den neuen, offenen Schritten das Freigabedatum (`freigabeDatum`) und der Tag „Prüfbericht erstellt am“ (`pruefberichtErstellt`) des alten Laufs stehen; `neueLaufFelder` in `domain/engine.ts` setzt beide nicht zurück. Der Prüfbericht-Vermerk steht damit an einer Prüfung, die für den neuen Index noch nicht stattfand. Zu klären: ob das alte Freigabedatum beim Erledigen stehen bleibt (Kopf „Freigabe erteilt am“, `{{freigabe.datum}}`, Kurzfassung), wenn der Nutzer kein eigenes angibt, und wie weit „Workflow ändern …“ und der Planlisten-Import betroffen sind.",
+      "schritte": [
+        "Planlauf mit erteilter Freigabe und abweichendem Freigabedatum sowie erstelltem Prüfbericht",
+        "„Neuer Index …“ mit demselben Workflow",
+        "Neuen Planlauf ansehen: „Prüfbericht erstellt am …“ an der offenen „Formalen Prüfung“; Freigabe erledigen und Datum im Kopf und in der E-Mail prüfen"
+      ],
+      "erwartet": "Ein neuer Index beginnt ohne Angaben des vorigen.",
+      "vorschlag": "Beide Felder in `neueLaufFelder` zurücksetzen; „Erledigte Schritte übernehmen“ muss sie weiter mitnehmen. Klären, ob vorhandene Läufe mit falschem Vermerk zu bereinigen sind.",
+      "bild": null
+    },
+    {
+      "id": "F-0139",
+      "iteration": 10,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T05:58:19.961Z",
+      "status": "gemeldet",
+      "titel": "Nach einer Korrektur bleibt die Prüfbericht-Nr. der früheren Antwort am Schritt: Das „Nein“ trägt die Nummer des „Ja“",
+      "ansicht": "Planlauf · „Wieder öffnen …“ (Korrektur) und erneutes Erledigen einer Entscheidung mit Nachweis-Nr.",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefund N-239 (Programmierer und Gutachter F-0120; bestand schon vor der Agentenarbeit). Fachprüfung mit „Ja“ und Prüfbericht-Nr. erledigt, als Korrektur wieder geöffnet, dann „Nein“ gewählt: Die Nummer des „Ja“ bleibt ungefragt am Schritt und erscheint bei der ablehnenden Antwort in Planlauf, Protokoll, Langfassung und Chronik. Umgekehrt (nur im Code gesehen): Steht schon eine Nummer, fragt „Ja“ nicht nach einer neuen. Dasselbe ist für Freigabe-Nr. und Freigabedatum zu prüfen.",
+      "schritte": [
+        "„Fachprüfung“ mit „Ja“ und Nummer „PB-1“ erledigen",
+        "„Wieder öffnen …“, solange die Korrektur möglich ist",
+        "„Nein“ wählen",
+        "Schritt, „Frühere Durchläufe“, Protokoll und Langfassung ansehen: PB-1 steht beim „Nein“"
+      ],
+      "erwartet": "Eine zurückgenommene Nummer gehört nicht zu einer anderen Antwort; bei „Ja“ wird die Nummer wieder angeboten.",
+      "vorschlag": "Bei der Korrektur bleibt die Nummer als Vorbelegung, gespeichert wird sie nur mit der zustimmenden Antwort, die sie verlangt. Die Entscheidung N-5 (keine Bericht-Nr. bei Nacharbeit abfragen) gilt; Nummern, die jemand über „Schritt anpassen“ einträgt, bleiben.",
+      "bild": null
+    },
+    {
+      "id": "F-0140",
+      "iteration": 10,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T05:58:19.961Z",
+      "status": "gemeldet",
+      "titel": "Eigene E-Mail-Regeln: „Freigabe liegt vor“ geht in einer Sammel-E-Mail weiter auch für Pläne in der Vorprüfung hinaus",
+      "ansicht": "Dialog „E-Mail senden“ nach „Schritte erledigen …“; „Erinnern …“ mehrerer Schritte mit eigener Vorlage",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefund N-226 und N-227 (Gutachter F-0127, Rest von F-0127/F-0128/F-0131). Mitgelieferte Regeln sind in Ordnung. Bei eigenen Regeln mit eigener Vorlage trennt `mailVorschlaege` das Anliegen nur bei der Art „schritt“, nicht bei „Zur Kenntnis“, und in `ANGABE_ZU_EINEM_SCHRITT` (`domain/email.ts`) fehlen `{{rolle}}` und `{{anliegen}}`. Folge: Eine gemeinsame E-Mail nennt für alle Pläne das Anliegen bzw. die Funktion des ersten; in „Erinnern …“ fehlt bei solchen Vorlagen der Hinweis, dass die Vorlage nur einen Schritt beschreibt. N-227: Paralleler Block, beide Zweige bei derselben Person, „Versand / Übergabe“ von Hand gewählt: zwei gleiche E-Mails.",
+      "schritte": [
+        "Eigene Regel „Zur Kenntnis“ mit eigener Vorlage, die {{anliegen}} nennt, an „BVB-Freigabe“ und an „Vorprüfung“",
+        "Zwei Pläne, einer je Schritt, zusammen erledigen",
+        "Vorgeschlagene E-Mail lesen: ein Anliegen für beide"
+      ],
+      "erwartet": "Eine E-Mail sagt nur, was für alle genannten Pläne stimmt.",
+      "vorschlag": "{{rolle}} und {{anliegen}} in `ANGABE_ZU_EINEM_SCHRITT` aufnehmen, das Anliegen auch bei „Zur Kenntnis“ trennen. Mitgelieferte Regeln und Vorlagentexte bleiben unverändert (die Texte hängen an E-017 und E-020).",
+      "bild": null
+    },
+    {
+      "id": "F-0141",
+      "iteration": 10,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T05:58:19.961Z",
+      "status": "gemeldet",
+      "titel": "„Schritte erledigen …“: Das Kästchen, das den gesperrten Knopf freigibt, liegt unter dem sichtbaren Bereich; ein geleertes „Ist“ sperrt, obwohl der Hinweis anderes verspricht",
+      "ansicht": "Planläufe, Planliste, Fristen & Erinnerungen · Dialog „Schritte erledigen …“",
+      "art": "bedienung",
+      "gewicht": "gering",
+      "beschreibung": "Nebenbefunde N-222 und N-223 (Gutachter F-0116). Liegt ein Ist vor dem Eingang, ist „erledigen“ gesperrt, bis das Kästchen „Ist-Datum vor dem Eingang … bestätigen“ gesetzt ist – es liegt bei 1366×768 und bei 400 px unterhalb des sichtbaren Bereichs, man sieht nur den gesperrten Knopf. Leert man das „Ist“ einer Zeile, sperrt der Dialog mit „Ist fehlt“, der Tooltip verspricht aber „ohne eigene Angabe das Ist-Datum für alle“; „Freigabe vom“ springt beim Leeren zurück. Die Sätze unten nennen den Plan nicht.",
+      "schritte": [
+        "Mehrere Schritte wählen, „Schritte erledigen …“",
+        "In einer Zeile ein Ist vor dem Eingang eintragen: Knopf gesperrt, Grund nicht zu sehen",
+        "Das Ist einer Zeile leeren: „Ist fehlt“, Tooltip sagt etwas anderes"
+      ],
+      "erwartet": "Wer den Knopf gesperrt sieht, sieht auch, was fehlt.",
+      "vorschlag": "Kästchen direkt unter die Liste, vor die Hinweise; leeres Ist gilt wie im Tooltip als „Ist-Datum für alle“. Keine weiteren Texte hinzufügen, eher kürzen.",
+      "bild": null
     }
   ]
 }
