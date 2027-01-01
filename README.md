@@ -1378,17 +1378,19 @@ mitlaufender Plan wirkt auf den Planlauf seines Verzeichnisses.
 **Tage in *Schritte erledigen …*:** Alle Zeilen folgen dem *Ist-Datum für alle* (vorbelegt mit
 heute). Trägt man in einer Zeile ein anderes **Ist** ein – etwa bei Rückmeldungen, die gesammelt
 nachgetragen werden –, geht es vor und bleibt stehen, auch wenn sich das gemeinsame ändert; der
-Dialog nennt, bei wie vielen Schritten das so ist. Leert man das Feld, folgt die Zeile wieder dem
-gemeinsamen. Steht nur ein Schritt zur Wahl, genügt das eine Feld *Ist-Datum*. Ein späteres Ist als
-heute sperrt den Hauptknopf, ebenso ein leeres *Ist-Datum für alle*, solange ihm eine Zeile folgt.
-Was in den Zeilen den Hauptknopf sperrt, steht links neben ihm und ist so ohne Rollen zu sehen.
+Dialog nennt, bei wie vielen Schritten das so ist. Leert man das Feld ganz und verlässt es, folgt
+die Zeile wieder dem gemeinsamen. Steht nur ein Schritt zur Wahl, genügt das eine Feld *Ist-Datum*.
+Ein späteres Ist als heute sperrt den Hauptknopf, ebenso ein halb getipptes oder unmögliches Datum
+(31.11.), ein Jahr vor 1900 und ein leeres *Ist-Datum für alle*, solange ihm eine Zeile folgt.
+Was den Hauptknopf sperrt, steht links neben ihm und ist so ohne Rollen zu sehen.
 Dort ist auch ein Ist vor dem Eingang zu bestätigen („Ist-Datum vor dem Eingang bei 2 Schritten
 bestätigen“; am ersten Schritt heißt es dort und in der Zeile „geplanter Beginn“ statt „Eingang“) –
-die Bestätigung gilt für genau diese Zeilen mit diesem Tag.
+die Bestätigung gilt für genau diese Zeilen mit diesem Tag; eine Zeile ohne die verlangte Nummer
+wird ausgelassen und zählt dabei nicht mit.
 **Freigabe vom** neben der Freigabe-Nr. ist dagegen das Datum auf der Freigabe: Es zeigt das Ist der
-Zeile, solange nichts anderes eingetragen ist, und ändert keine Frist; weicht es ab, sagt der Dialog
-das („… – die Fristen danach zählen ab dem Ist.“). **für alle gleichen Schritte** überträgt die Nummer
-samt diesem Datum, nicht das Ist. Nach *Wieder öffnen* als Korrektur sind Nummer und *Freigabe vom*
+Zeile, solange nichts anderes eingetragen ist (für ein leeres oder unfertiges Feld gilt dasselbe wie
+beim Ist), und ändert keine Frist; weicht es ab, sagt der Dialog das („… – die Fristen danach zählen
+ab dem Ist.“). **für alle gleichen Schritte** überträgt die Nummer samt diesem Datum, nicht das Ist. Nach *Wieder öffnen* als Korrektur sind Nummer und *Freigabe vom*
 mit den bisherigen vorbelegt (siehe
 [Nachweise](#nachweise-freigabe--und-prüfbericht-nummern)).
 
