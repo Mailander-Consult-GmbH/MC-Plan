@@ -5,7 +5,10 @@
  * - welche Blätter einer Mappe zur Wahl stehen (`blaetterMitListe`) und welches
  *   vorgewählt ist (`blattVorwahl`: das erste, auf dem die Kopfzeile erkannt
  *   wird – `kopfzeileErkennen`, nicht nur vermutet – und darunter Zeilen stehen;
- *   ein Deckblatt vor der Liste wird so übersprungen),
+ *   ein Deckblatt vor der Liste wird so übersprungen). Erst wo die ersten
+ *   Schreibweisen des Imports nichts finden, zählen auch die weiteren
+ *   (`mitWeiterenErkennen`, über die eigene Regel des Imports: `planSpalten`
+ *   bzw. `funktionsSpalten`),
  * - die gelesene Tabelle eines Blatts mit der Stelle ihrer Kopfzeile
  *   (`importTabelle`, über `kopfzeileFinden` mit den Pflichtfeldern des
  *   Imports) und ob diese Zeile nur vermutet ist (`vermutet`): Ohne Rückfrage
@@ -19,11 +22,14 @@
  *   (`spaltenMerken`).
  */
 import {
+  KOPFZEILE_SUCHTIEFE,
   kopfzeileErkennen,
   kopfzeileFinden,
+  kopfzeileVermuten,
   ueberschriftSchluessel,
   type GeleseneTabelle,
   type GemerkteSpalten,
+  type spaltenZuordnen,
 } from '../../../shared/xlsxLesen';
 
 /** Die gelesene Tabelle eines Imports: alle Zeilen eines Blatts, ihre Nummern in der Datei und die Stelle der Kopfzeile. */
@@ -53,43 +59,82 @@ export function blaetterMitListe(tabellen: readonly GeleseneTabelle[]): Gelesene
   return tabellen.filter((t) => t.zeilen.length > 1);
 }
 
+/** Zeile eines Kopfblocks: Beschriftungen mit Doppelpunkt neben ihren Werten (wie in `kopfzeileVermuten`). */
+const istKopfblock = (zeile: readonly string[]): boolean => {
+  const beschriftet = zeile.map((zelle) => zelle.trim()).filter(Boolean).map((zelle) => zelle.endsWith(':'));
+  return beschriftet.includes(true) && beschriftet.includes(false);
+};
+
+/**
+ * Die Kopfzeile einer Liste, die erst an den weiteren Schreibweisen zu
+ * erkennen ist („Zeichnungs-Nr. · Benennung · Liefertermin“), sonst `null`:
+ * die erste mit mindestens zwei zugeordneten Spalten, darunter ein
+ * Pflichtfeld – wie bei `kopfzeileErkennen`, nur mit der Regel des Imports
+ * (`zuordnen`). Angaben über einer Liste („Ansprechpartner: · Sabine Klein ·
+ * Telefon-Nr.: · …“) nennen dieselben Wörter: Ein Kopfblock zählt deshalb
+ * nicht, und die Zeile muss so breit sein, dass sie auch als Vermutung in
+ * Frage käme (`kopfzeileVermuten`).
+ */
+function mitWeiterenErkennen(
+  zeilen: string[][],
+  felder: Record<string, string[]>,
+  zuordnen: typeof spaltenZuordnen,
+  gemerkt: GemerkteSpalten,
+  pflicht: readonly string[],
+): number | null {
+  const stelle = zeilen.slice(0, KOPFZEILE_SUCHTIEFE).findIndex((zeile, i) => {
+    const spalten = zuordnen(zeile, felder, gemerkt);
+    const nenntPflicht = pflicht.some((feld) => spalten[feld] !== undefined);
+    return nenntPflicht && Object.keys(spalten).length >= 2 && !istKopfblock(zeile) && kopfzeileVermuten(zeilen.slice(i)) === 0;
+  });
+  return stelle >= 0 ? stelle : null;
+}
+
 /**
  * Das vorgewählte Blatt: das erste, auf dem die Kopfzeile erkannt ist
  * (`kopfzeileErkennen` – eine nur vermutete Zeile zählt nicht, auch wenn sie
  * ein Pflichtfeld nennt) und darunter Zeilen stehen. Findet sich keines, das
- * erste – wie vor der Blattwahl; die Meldung des Imports nennt dann die
+ * erste, das die weiteren Schreibweisen nennt (`mitWeiterenErkennen`), sonst
+ * das erste – wie vor der Blattwahl; die Meldung des Imports nennt dann die
  * übrigen Blätter.
  */
 export function blattVorwahl(
   blaetter: readonly GeleseneTabelle[],
   felder: Record<string, string[]>,
+  zuordnen: typeof spaltenZuordnen,
   gemerkt: GemerkteSpalten,
   pflicht: readonly string[],
 ): number {
-  const index = blaetter.findIndex((t) => {
-    const kopfIndex = kopfzeileErkennen(t.zeilen, felder, gemerkt, pflicht);
-    return kopfIndex !== null && t.zeilen.length > kopfIndex + 1;
-  });
-  return Math.max(index, 0);
+  const erstes = (erkennen: (zeilen: string[][]) => number | null) =>
+    blaetter.findIndex((t) => {
+      const kopfIndex = erkennen(t.zeilen);
+      return kopfIndex !== null && t.zeilen.length > kopfIndex + 1;
+    });
+  const index = erstes((zeilen) => kopfzeileErkennen(zeilen, felder, gemerkt, pflicht));
+  return index >= 0 ? index : Math.max(erstes((zeilen) => mitWeiterenErkennen(zeilen, felder, zuordnen, gemerkt, pflicht)), 0);
 }
 
 /**
  * Die Tabelle eines Blatts mit der Stelle ihrer Kopfzeile (`kopfzeileFinden` mit den Pflichtfeldern des
- * Imports) und dem Kennzeichen, ob sie nur vermutet ist.
+ * Imports, davor – nur ohne erkannte Kopfzeile – `mitWeiterenErkennen`) und dem Kennzeichen, ob sie nur
+ * vermutet ist.
  */
 export function importTabelle(
   blaetter: readonly GeleseneTabelle[],
   index: number,
   felder: Record<string, string[]>,
+  zuordnen: typeof spaltenZuordnen,
   gemerkt: GemerkteSpalten,
   pflicht: readonly string[],
 ): ImportTabelle {
   const blatt = blaetter[index];
+  const erkannt = kopfzeileErkennen(blatt.zeilen, felder, gemerkt, pflicht) !== null;
+  const anWeiteren = erkannt ? null : mitWeiterenErkennen(blatt.zeilen, felder, zuordnen, gemerkt, pflicht);
   return {
     zeilen: blatt.zeilen,
     nummern: blatt.zeilenNummern,
-    kopfIndex: kopfzeileFinden(blatt.zeilen, felder, gemerkt, pflicht),
-    vermutet: kopfzeileErkennen(blatt.zeilen, felder, gemerkt, pflicht) === null,
+    kopfIndex: anWeiteren ?? kopfzeileFinden(blatt.zeilen, felder, gemerkt, pflicht),
+    vermutet: !erkannt && anWeiteren === null,
     blatt: blaetter.length > 1 ? blatt.name : '',
     andereBlaetter: blaetter.filter((_, i) => i !== index).map((b) => b.name),
   };
@@ -119,14 +164,15 @@ export function blattFuerDialog(
   blaetter: readonly GeleseneTabelle[],
   wahl: number | null,
   felder: Record<string, string[]>,
+  zuordnen: typeof spaltenZuordnen,
   pflicht: readonly string[],
   dialog: GemerkteSpalten,
   zugeordnetFuer: string | null,
   projekt: GemerkteSpalten,
 ): { index: number; tabelle: ImportTabelle; gemerkt: GemerkteSpalten; verworfen: boolean } {
   const lesen = (gemerkt: GemerkteSpalten) => {
-    const index = wahl ?? blattVorwahl(blaetter, felder, gemerkt, pflicht);
-    return { index, tabelle: importTabelle(blaetter, index, felder, gemerkt, pflicht), gemerkt };
+    const index = wahl ?? blattVorwahl(blaetter, felder, zuordnen, gemerkt, pflicht);
+    return { index, tabelle: importTabelle(blaetter, index, felder, zuordnen, gemerkt, pflicht), gemerkt };
   };
   const mitDialog = lesen(dialog);
   const kopf = mitDialog.tabelle.zeilen[mitDialog.tabelle.kopfIndex] ?? [];

@@ -106,9 +106,15 @@
  * vermutete Zeile ein Pflichtfeld nennt (`vermutetText`) –, bis „Zuordnung
  * übernehmen“ in „Spalten zuordnen“ die dort gewählte Zeile bestätigt; das
  * gilt für die gelesene Tabelle, ein anderes Blatt oder eine andere Datei wird
- * neu beurteilt. Nicht erkannte Spalten nennt die Vorschau; über „Spalten
- * zuordnen …“ (`components/SpaltenZuordnen.tsx`) lassen sie sich von Hand
- * zuordnen. Die
+ * neu beurteilt. Welche Spalte welches Feld meint, sagt allein `planSpalten`
+ * (domain/importVorlagen.ts): zuerst die bekannten Überschriften, für leer
+ * gebliebene Felder weitere („Planbezeichnung“, „Liefertermin“); „Nummer“ nur,
+ * wenn keine andere Spalte die Codierung nennt. Nicht erkannte Spalten nennt die
+ * Vorschau in Grau – gingen dabei Titel oder Eingang Soll verloren
+ * (`nichtErkannteAngaben`), stattdessen in einem orangen Kasten an derselben
+ * Stelle; über „Spalten zuordnen …“ (`components/SpaltenZuordnen.tsx`) lassen
+ * sie sich von Hand zuordnen. Die Langfassung eines Exports aus KaPlan ist keine
+ * Planliste (`exportAusKaPlan`): Statt der Vorschau steht ein Satz. Die
  * Zuordnung gilt im Dialog sofort; das Projekt merkt sie sich erst, wenn der
  * Import übernommen wird, und nur für die Überschriften der übernommenen
  * Kopfzeile (`spaltenMerken`, `Project.importSpalten.plaene`) – ein
@@ -136,7 +142,6 @@ import {
 import {
   datumPruefen,
   nichtZugeordnet,
-  spaltenZuordnen,
   tabelleLesen,
   type GeleseneTabelle,
   type GemerkteSpalten,
@@ -144,6 +149,9 @@ import {
 import {
   PLAN_KOPFZEILE as KOPFZEILE,
   PLAN_SPALTEN as SPALTEN,
+  exportAusKaPlan,
+  nichtErkannteAngaben,
+  planSpalten,
   planVorlageLaden,
 } from '../../domain/importVorlagen';
 import {
@@ -348,6 +356,10 @@ const FELD_NAMEN = { datum: 'Datum Ausgabe (nur Planverzeichnisse)' };
 /** Von diesen Feldern braucht die Kopfzeile eines – daran erkennt der Import Blatt und Kopfzeile der Liste. */
 const PFLICHT = ['nummer', 'titel'];
 
+/** Die Langfassung des Exports wird nicht gelesen (`exportAusKaPlan`). */
+const LANGFASSUNG_TEXT =
+  'Diese Datei ist die Langfassung eines Exports aus KaPlan – sie führt je Prozessschritt eine Zeile und ist keine Planliste.';
+
 export function PlaeneImport({ project, onClose }: { project: Project; onClose: () => void }) {
   const { data, inEinerAenderung } = useStore();
   const melden = useErfolgsmeldung();
@@ -543,6 +555,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       alle,
       wahl,
       SPALTEN,
+      planSpalten,
       PFLICHT,
       gemerkt,
       zugeordnetFuer,
@@ -567,8 +580,14 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     setUnveraenderteZeigen(false);
     try {
       const kopf = t.zeilen[t.kopfIndex] ?? [];
+      if (exportAusKaPlan(kopf) === 'langfassung') {
+        // Nur der Satz – ohne Zeile der Überschriften und „Spalten zuordnen …“, die zum Lesen einlüden
+        setTabelle(null);
+        setFehler(LANGFASSUNG_TEXT);
+        return;
+      }
       const zeilen = t.zeilen.slice(t.kopfIndex + 1);
-      const spalten = spaltenZuordnen(kopf, SPALTEN, zuordnung);
+      const spalten = planSpalten(kopf, SPALTEN, zuordnung);
       if (spalten.nummer === undefined && spalten.titel === undefined) {
         setFehler(
           `${t.blatt ? `Auf dem Blatt „${t.blatt}“ weder` : 'Weder'} „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}): ${
@@ -1235,8 +1254,19 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
   // Spalten der gelesenen Kopfzeile, die kein Feld treffen – die Vorschau nennt sie
   const kopfDerTabelle = tabelle ? (tabelle.zeilen[tabelle.kopfIndex] ?? []) : [];
-  const zugeordnet = tabelle ? spaltenZuordnen(kopfDerTabelle, SPALTEN, gemerkt) : {};
+  const zugeordnet = tabelle ? planSpalten(kopfDerTabelle, SPALTEN, gemerkt) : {};
   const nichtErkannt = tabelle ? nichtZugeordnet(kopfDerTabelle, zugeordnet) : [];
+  /** Titel bzw. Eingang Soll, die mit einer nicht erkannten Spalte verloren gingen – dann steht die Zeile der Überschriften im orangen Kasten. */
+  const ohneSpalte = useMemo(
+    () =>
+      tabelle && vorschau.length > 0
+        ? nichtErkannteAngaben(kopfDerTabelle, tabelle.zeilen.slice(tabelle.kopfIndex + 1), zugeordnet, gemerkt, today()).map(
+            (feld) => `„${SPALTEN[feld][0]}“`,
+          )
+        : [],
+    // Kopfzeile und Zuordnung folgen aus der Tabelle und der Zuordnung von Hand
+    [tabelle, vorschau, gemerkt],
+  );
   /**
    * „Datum Ausgabe“ führen nur Planverzeichnisse: Zeilen anderer Art, in denen die Spalte der Datei
    * einen Wert hat – er wird nicht übernommen, und das sagt die Vorschau.
@@ -1269,6 +1299,27 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       auswerten(t, ergebnis.gemerkt);
     }
   };
+
+  /** „Überschriften aus Zeile …“ mit den nicht erkannten Spalten – grau über der Vorschau oder im orangen Kasten (`ohneSpalte`). */
+  const ueberschriftenZeile = (t: Tabelle) => (
+    <>
+      Überschriften aus Zeile {zeilenNummer(t, t.kopfIndex)}
+      {desBlatts(t)}
+      {nichtErkannt.length > 0 ? (
+        <>
+          {' '}
+          · Nicht erkannte Spalten (nicht übernommen): <strong>{nichtErkannt.join(', ')}</strong>
+        </>
+      ) : (
+        ' · alle Spalten erkannt'
+      )}
+      {datumEntfaellt ? (
+        <span className="block">
+          Spalte „{datumSpalte}“: gilt nur für Planverzeichnisse – bei {datumEntfaellt} nicht übernommen.
+        </span>
+      ) : null}
+    </>
+  );
 
   const indexInKaPlan = (z: Zeile) => (z.abgleich.vorhanden?.index ?? '').trim() || 'ohne';
 
@@ -1468,23 +1519,20 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
         {tabelle ? (
           <div className="row-between wrap" style={{ gap: 10 }}>
-            <span className="small muted min-w-0">
-              Überschriften aus Zeile {zeilenNummer(tabelle, tabelle.kopfIndex)}
-              {desBlatts(tabelle)}
-              {nichtErkannt.length > 0 ? (
-                <>
-                  {' '}
-                  · Nicht erkannte Spalten (nicht übernommen): <strong>{nichtErkannt.join(', ')}</strong>
-                </>
-              ) : (
-                ' · alle Spalten erkannt'
-              )}
-              {datumEntfaellt ? (
-                <span className="block">
-                  Spalte „{datumSpalte}“: gilt nur für Planverzeichnisse – bei {datumEntfaellt} nicht übernommen.
-                </span>
-              ) : null}
-            </span>
+            {/* Der Knopf bleibt neben Zeile wie Kasten dasselbe Element – der Fokus kehrt nach „Spalten zuordnen“ zu ihm zurück */}
+            {ohneSpalte.length > 0 ? (
+              <div className="min-w-0 flex-1 basis-[260px]">
+                <Callout ton="warn" icon="!">
+                  <strong>
+                    Für {ohneSpalte.join(' und ')} ist keine Spalte erkannt – {ohneSpalte.length === 1 ? 'diese Angabe wird' : 'diese Angaben werden'} nicht
+                    übernommen.
+                  </strong>
+                  <div>{ueberschriftenZeile(tabelle)}</div>
+                </Callout>
+              </div>
+            ) : (
+              <span className="small muted min-w-0">{ueberschriftenZeile(tabelle)}</span>
+            )}
             <button type="button" className="btn btn-sm" onClick={() => setZuordnen(true)}>
               Spalten zuordnen …
             </button>
@@ -1500,6 +1548,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             felder={SPALTEN}
             feldNamen={FELD_NAMEN}
             gemerkt={gemerkt}
+            zuordnen={planSpalten}
             pflicht={{ felder: PFLICHT, text: 'Ordnen Sie „Plancodierung / Name“ oder „Titel“ einer Spalte zu.' }}
             onUebernehmen={zuordnungUebernehmen}
             onClose={() => setZuordnen(false)}
@@ -1558,7 +1607,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             in der Datei fehlen, bleiben unverändert; KaPlan nennt sie, soweit sie erkennbar zu dieser Liste gehören.
             Fehlt das <em>Gewerk</em>, wählen Sie es nach dem Lesen für alle neuen Einträge. Die
             Liste darf auf einem späteren Blatt der Mappe stehen (etwa hinter einem Deckblatt), die Überschriften
-            unter Titelzeilen; Spalten mit anderen Überschriften ordnen Sie nach dem Lesen über{' '}
+            unter Titelzeilen. Übliche andere Überschriften wie „Planbezeichnung“ oder „Liefertermin“ erkennt KaPlan
+            auch; Spalten mit weiteren Überschriften ordnen Sie nach dem Lesen über{' '}
             <em>Spalten zuordnen …</em> zu – KaPlan merkt sich das für dieses Projekt, sobald Sie übernehmen. Über{' '}
             <em>Vorlage</em> erhalten Sie eine Datei mit genau diesen Spalten.
           </Callout>

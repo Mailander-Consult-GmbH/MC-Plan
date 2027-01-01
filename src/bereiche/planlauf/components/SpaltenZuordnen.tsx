@@ -20,19 +20,19 @@
  * Pflichtfeld zugeordnet ist: Wer unverändert bestätigte, läse sonst die
  * Zeilen eines Deckblatts oder Kopfblocks als Liste.
  *
- * Welche Spalten der Import von selbst erkennt, sagt `spaltenZuordnen` – oder
- * die eigene Regel des Imports (Prop `zuordnen`): Bei den Funktionen ist „Nr.“
- * nur rechts von „Straße“ die Hausnummer (`funktionsSpalten`).
+ * Welche Spalten der Import von selbst erkennt, sagt seine Regel (Prop
+ * `zuordnen`: `planSpalten` bzw. `funktionsSpalten`) – dieselbe, mit der er
+ * liest: Hier steht immer, was der Import übernimmt.
  *
  * Dazu `BlattAuswahl`, das Feld „Tabellenblatt“ beider Importe.
  */
 import { useState } from 'react';
 import {
   KOPFZEILE_SUCHTIEFE,
-  spaltenZuordnen,
   ueberschriftSchluessel,
   type GeleseneTabelle,
   type GemerkteSpalten,
+  type spaltenZuordnen,
 } from '../../../shared/xlsxLesen';
 import { Callout, Field, Modal, Select } from '../../../shared/ui';
 
@@ -113,7 +113,7 @@ export function SpaltenZuordnen({
   felder,
   feldNamen = {},
   gemerkt,
-  zuordnen = spaltenZuordnen,
+  zuordnen,
   pflicht,
   onUebernehmen,
   onClose,
@@ -134,8 +134,8 @@ export function SpaltenZuordnen({
   feldNamen?: Record<string, string>;
   /** Die Zuordnung von Hand, die im Import gerade gilt: die des Projekts samt dem, was dieser Dialog schon geändert hat. */
   gemerkt: GemerkteSpalten;
-  /** Wie der Import die Spalten einer Kopfzeile zuordnet – ohne eigene Regel `spaltenZuordnen`. */
-  zuordnen?: typeof spaltenZuordnen;
+  /** Wie der Import die Spalten einer Kopfzeile zuordnet. */
+  zuordnen: typeof spaltenZuordnen;
   /** Mindestens eines dieser Felder braucht eine Spalte; `text` sagt, welche. */
   pflicht: { felder: string[]; text: string };
   onUebernehmen: (ergebnis: { kopfIndex: number; gemerkt: GemerkteSpalten }) => void;
@@ -179,14 +179,12 @@ export function SpaltenZuordnen({
     return neu;
   };
   const gelesen = zuordnen(kopf, felder, vonHand(wahl));
-  // Mit einer eigenen Regel des Imports hängt eine Spalte an einer anderen: „Nr.“ ist erst die Hausnummer, wenn
-  // „Str.“ von Hand die Straße ist. Ihr Feld steht dann gleich da – übernommen wird, was hier zu sehen ist.
-  const eigeneRegel = zuordnen !== spaltenZuordnen;
+  // Eine Spalte hängt an einer anderen: Wer „Plan-Nr.“ abwählt, bekommt „Codierung“ als Plancodierung, und „Nr.“
+  // ist erst die Hausnummer, wenn eine Spalte von Hand die Straße ist. Das Feld steht dann gleich da – übernommen
+  // wird, was hier zu sehen ist.
   const gezeigt = new Map(wahl);
-  if (eigeneRegel) {
-    const vergeben = [...wahl.values()];
-    for (const [k, feld] of wahlAus(kopf, gelesen)) if (!wahl.has(k) && !vergeben.includes(feld)) gezeigt.set(k, feld);
-  }
+  const vergeben = [...wahl.values()];
+  for (const [k, feld] of wahlAus(kopf, gelesen)) if (!wahl.has(k) && !vergeben.includes(feld)) gezeigt.set(k, feld);
   const spalten = spaltenDerKopfzeile(zeilen, kopfIndex, Object.values(gelesen));
   const name = (feld: string) => feldNamen[feld] ?? felder[feld]?.[0] ?? feld;
   const feldOptionen = [
@@ -207,11 +205,16 @@ export function SpaltenZuordnen({
 
   const uebernehmen = () => {
     const neu = vonHand(wahl);
-    if (eigeneRegel) {
-      for (const { schluessel } of spalten) {
-        const feld = gezeigt.get(schluessel) ?? '';
-        if (feld !== (wahlAus(kopf, gelesen).get(schluessel) ?? '')) neu[schluessel] = feld;
-      }
+    // Was von Hand festgehalten wird, kann die nächste Spalte nachrücken lassen – bis der Import genau das liest,
+    // was hier steht. Jede Runde hält eine weitere Spalte fest, es endet also spätestens mit der letzten.
+    for (;;) {
+      const liest = wahlAus(kopf, zuordnen(kopf, felder, neu));
+      const anders = spalten.find(({ schluessel: k }) => {
+        const feld = gezeigt.get(k) ?? '';
+        return feld !== (liest.get(k) ?? '') && feld !== neu[k];
+      });
+      if (!anders) break;
+      neu[anders.schluessel] = gezeigt.get(anders.schluessel) ?? '';
     }
     onUebernehmen({ kopfIndex, gemerkt: neu });
   };
