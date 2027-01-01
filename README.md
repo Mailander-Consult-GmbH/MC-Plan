@@ -2684,7 +2684,11 @@ Planläufe). Vier Umfänge (Segmente *Kurzfassung*,
 * **Langfassung** – in Excel wie die Kurzfassung mit Projektnummer und Namen in A1; je Planlauf
   zusätzlich alle bereits durchlaufenen und alle ausstehenden Schritte mit Verantwortlichen, Durchlauf, Eingang, Soll, Ist, Verzug, Seite
   und *Nachweis* (etwa „Freigabe-Nr. … vom …“); frühere
-  Durchläufe stehen als eigene graue Zeilen, voraussichtliche Termine kursiv. Eine Spalte
+  Durchläufe stehen als eigene graue Zeilen, voraussichtliche Termine kursiv. Abgeschlossene
+  Rückläufe lesen sich der Reihe nach: Rückmeldung an den Planer und erneute Vorlage, die im
+  heutigen Verlauf nicht mehr vorkommen, stehen ohne *Nr.* hinter der formalen Prüfung, die sie
+  ausgelöst hat. Der erste Schritt hat bei einem Eintrag mit *Eingang Soll* keine Frist: Dort steht
+  „laut Eintrag“ und kein Eingang, wie im Terminnachweis. Eine Spalte
   *Bemerkung* gibt es nicht mehr – ihren Platz hat der *Nachweis* bekommen (in Excel die Breite
   beider Spalten; im PDF bricht er nur an Leerzeichen um, die Nummer bleibt beisammen). Die Antwort
   einer Entscheidung steht im Status: **„Erledigt mit „Nein““**. Führt eine Antwort zurück – etwa
@@ -2710,12 +2714,17 @@ Planläufe). Vier Umfänge (Segmente *Kurzfassung*,
   und den **Arten**: *Erledigungen*, *Nachreichungen und Rücksprünge* (Erledigungen mit einer
   Antwort, die zu Nacharbeit führt), *E-Mails und Mahnungen* (vorbereitete E-Mails, eine Mahnung
   ist eine E-Mail zu einem überfälligen Schritt), *Terminänderungen* (aus dem
-  Änderungsprotokoll: Eingang, Soll von Hand, Frist, Basisplan, Start, Eingang Soll, freie Tage)
+  Änderungsprotokoll: Eingang, Soll von Hand, Frist, Basisplan, Start, Eingang Soll, freie Tage,
+  ergänzte und entfernte Schritte)
   und *Start und Ende von Planläufen*. Ein Hinweis zählt vorab, was im Zeitraum steht („7
   Ereignisse im Zeitraum: 3 Erledigungen, …“); ist es nichts, bleiben PDF und Excel gesperrt –
   es sei denn, es gibt **Nachträge** (siehe unten).
   Gezählt werden alle Planläufe des Projekts, auch abgeschlossene, abgebrochene und ersetzte; was
-  ein neuer Index von seinem Vorgänger übernahm, steht einmal da. Was ein herausgelöster oder
+  ein neuer Index oder ein Neustart (*Erledigte Schritte übernehmen*) vom Vorgänger übernahm, steht
+  einmal da. Eine Änderung am Projekt, etwa eine Betriebsruhe, steht und zählt ebenfalls einmal –
+  statt des Eintrags mit der Zahl der betroffenen Planläufe („6 Planläufe“); mit Filter nach
+  Planpaket oder Gewerk zählen nur dessen Planläufe, betrifft sie nur einen, steht dessen Eintrag
+  da. Was ein herausgelöster oder
   einzeln weitergeführter Plan (bzw. wieder gebündelte Pläne) mit dem Stand eines anderen Laufs
   übernahm, steht nur bei der Quelle, etwa beim Verzeichnis – ein späteres Herauslösen ändert die
   Chronik eines vergangenen Zeitraums nicht; gibt es die Quelle nicht mehr (Verzeichnis gelöscht),
