@@ -1,14 +1,17 @@
 /**
- * Kurze Bestätigungsmeldungen am unteren Bildschirmrand. Bildschirmleser lesen
- * sie vor (`role="status"`), jede neue für sich (`aria-atomic="false"` – sonst
- * läse er bei zwei gleichzeitigen Meldungen die ältere noch einmal).
+ * Kurze Bestätigungsmeldungen am unteren Bildschirmrand – steht beim Erscheinen
+ * ein Dialog offen, am oberen: Unten lägen sie auf seinen Knöpfen. Klicks gehen
+ * durch sie hindurch (`.toast-wrap` in global.css), sie verdecken also nie etwas
+ * Bedienbares. Bildschirmleser lesen sie vor (`role="status"`), jede neue für
+ * sich (`aria-atomic="false"` – sonst läse er bei zwei gleichzeitigen Meldungen
+ * die ältere noch einmal).
  *
  * Die Anzeigezeit beginnt erst, wenn die Meldung zu sehen ist (`Kurzmeldung`:
  * nach dem Zeichnen) – nach einer blockierenden Aktion, etwa einem großen
  * Import, wäre sie sonst schon abgelaufen, bevor die Meldung erscheint. Lange
  * Meldungen stehen länger (`anzeigeDauer`).
  */
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
 const ToastContext = createContext<(text: string) => void>(() => {});
@@ -34,13 +37,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const id = Date.now() + Math.random();
     setItems((alt) => [...alt, { id, text }]);
   }, []);
+  // Der Ort steht mit der ersten Meldung fest und gilt, solange eine dasteht: Öffnet oder schließt
+  // danach ein Dialog, springt keine. Gefragt wird nach dem Einfügen – ein Dialog, den dieselbe
+  // Aktion geschlossen hat, ist dann schon weg
+  const [oben, setOben] = useState(false);
+  const steht = items.length > 0;
+  useLayoutEffect(() => {
+    if (steht) setOben(document.querySelector('.overlay [role="dialog"]') !== null);
+  }, [steht]);
   const entfernen = useCallback((id: number) => setItems((alt) => alt.filter((i) => i.id !== id)), []);
 
   return (
     <ToastContext.Provider value={zeige}>
       {children}
       {/* Bildschirmleser lesen neue Meldungen vor, ohne den Fokus zu verschieben */}
-      <div className="toast-wrap" role="status" aria-atomic="false">
+      <div className={oben ? 'toast-wrap oben' : 'toast-wrap'} role="status" aria-atomic="false">
         {items.map((i) => (
           <Kurzmeldung key={i.id} id={i.id} text={i.text} onEnde={entfernen} />
         ))}

@@ -28,7 +28,7 @@ import { nachProjektnummer } from './Dashboard';
 import { today } from '../../../shared/dates';
 import { nachSuche } from '../../../shared/suche';
 import { useToast } from '../../../shared/toast';
-import { Callout, Card, EmptyState, Field, Modal, Search, TextArea, TextInput } from '../../../shared/ui';
+import { Callout, Card, EmptyState, Field, Modal, Search, TextArea, TextInput, beiEnter } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 
 export function Projekte({ navigate }: { navigate: (r: Route) => void }) {
@@ -249,13 +249,13 @@ export function ProjektDialog({
     >
       <div className="form-grid">
         <Field label="Projektnummer">
-          <TextInput value={form.nummer} onChange={(v) => set('nummer', v)} placeholder="K1234" />
+          <TextInput value={form.nummer} onChange={(v) => set('nummer', v)} placeholder="K1234" onKeyDown={beiEnter(speichern)} />
         </Field>
         <Field label="G-Nummer">
-          <TextInput value={form.gNummer} onChange={(v) => set('gNummer', v)} placeholder="G.011606148" />
+          <TextInput value={form.gNummer} onChange={(v) => set('gNummer', v)} placeholder="G.011606148" onKeyDown={beiEnter(speichern)} />
         </Field>
         <Field label="Projektname" full>
-          <TextInput value={form.name} onChange={(v) => set('name', v)} placeholder="Neubau …" />
+          <TextInput value={form.name} onChange={(v) => set('name', v)} placeholder="Neubau …" onKeyDown={beiEnter(speichern)} />
         </Field>
         <Field label="Beschreibung" full>
           <TextArea value={form.beschreibung} onChange={(v) => set('beschreibung', v)} rows={3} />

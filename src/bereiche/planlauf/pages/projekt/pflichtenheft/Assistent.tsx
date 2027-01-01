@@ -83,7 +83,8 @@ export function PflichtenheftAssistent({
 
   const { geaendert } = useAusgangsstand({
     gNummer,
-    stammdaten,
+    // Ein geleertes Kilometerfeld ist leer, eines ohne Angabe fehlt – beides heißt: nichts eingetragen
+    stammdaten: { ...stammdaten, strecken: stammdaten.strecken.map((s) => [s.nummer, s.bezeichnung, s.kmVon ?? '', s.kmBis ?? '']) },
     titelbild,
     aufgestellt,
     freigegeben,
@@ -191,12 +192,14 @@ export function PflichtenheftAssistent({
             wert={aufgestellt}
             vorgabe={unterschriftVorgabe(data, projektNeu, probe, 'aufgestellt')}
             onChange={(patch) => setAufgestellt((u) => ({ ...u, ...patch }))}
+            sofort
           />
           <UnterschriftFelder
             label={UNTERSCHRIFT_LABEL.freigegeben}
             wert={freigegeben}
             vorgabe={unterschriftVorgabe(data, projektNeu, probe, 'freigegeben')}
             onChange={(patch) => setFreigegeben((u) => ({ ...u, ...patch }))}
+            sofort
           />
         </div>
       ) : null}
