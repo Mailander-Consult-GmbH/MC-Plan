@@ -1,0 +1,41 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1133,7 +1133,9 @@
+     Texten und alle in den Titeln der Kapitel und Anlagen, den Unterschriften, den gedruckten
+     Bezeichnungen der Gewerke und Zeilen, den Kategorien und dem Hinweis der Plancodierung – dort
+     setzt der Druck nichts ein), und Kapitel ohne Titel oder Text (`NEUES_KAPITEL` zählt als ohne Titel);
+-    besetzte Funktionen ohne Abschnitt
++    ein leeres Stationsfeld führt beim Geschäftsbereich ohne Station zum Kapitel, das es nennt
++    (`station` in `PRUEF_FELD`); je Abschnitt die Funktionen ohne Person nur, soweit ein Schritt der
++    beigelegten Workflows sie nennt; besetzte Funktionen ohne Abschnitt
+     `besetztOhneAbschnitt` – ohne die Funktion Planlaufmanagement und ohne Personen im Abschnitt
+     Planlaufmanagement). Den Ort der Unterschriften liest `ortAus` aus der Anschrift, auch aus einer
+     einzeiligen (ebenso im Prüfbericht). Ansprechpartner allein aus den Funktionen des Projekts
+@@ -1146,10 +1148,12 @@
+     `FruehereRechnung` –, `aenderungenErmitteln` – ein entfallenes Kapitel steht dort mit einer Zeile,
+     ohne seine Unterkapitel und Ansprechpartner; besteht eines der Unterkapitel anderswo weiter, stehen
+     die entfallenen einzeln da –; zu den Ansprechpartnern `ansprechpartnerAenderungen`:
+-    Abschnitt, Bezeichnung und die heutigen Personen mit Firma („… eingetragen“, „…: Angaben
+-    aktualisiert – …“, „…: entfallen“), verglichen je Bezeichnung statt je Zeile – der Stand hält nur
+-    Bezeichnung und Prüfsumme, wer vorher dort stand, weiß er nicht (im Abschnitt Planlaufmanagement
+-    ist die Bezeichnung der Name); Einträge, die nur „Text geändert“ nennen, tragen `textGeaendert`, und der Dialog bittet darunter um einen Satz; die Felder der
++    Abschnitt, Bezeichnung und die heutigen Personen mit Firma („… eingetragen“, „…: jetzt …,
++    bisher …“, „…: Angaben aktualisiert – …“, „…: entfallen“), verglichen je Bezeichnung statt je
++    Zeile – der Stand hält nur Bezeichnung und Prüfsumme (im Abschnitt Planlaufmanagement
++    ist die Bezeichnung der Name); „bisher“ nennt `bisherVon` allein, wenn die Prüfsumme zu einer
++    Person passt, die unverändert im Projekt steht und nicht dieselbe sein kann (`vorhandenePerson`,
++    gleicher Name), sonst bleibt es bei „Angaben aktualisiert“; Einträge, die nur „Text geändert“ nennen, tragen `textGeaendert`, und der Dialog bittet darunter um einen Satz; die Felder der
+     Einträge sind `SatzFeld` in `bausteine.tsx` und wachsen mit dem Satz –, Store `pflichtenheftAusgeben` –
+     „Zuletzt geändert“ und Änderungsindex entstehen allein daraus, nicht von Hand; nach der ersten
+     Ausgabe braucht jede neue mindestens einen Eintrag im Änderungsindex – ohne Änderung druckt KaPlan
+@@ -1175,7 +1179,9 @@
+     `titelAlsDateiname` – Chrome und Edge nehmen den Titel des Fensters, nicht den des
+     Druckrahmens; Text im Seitenrand braucht eine eigene Schrift, `DRUCK_SCHRIFT`). Welche Stammdaten gelten, sagt
+     `GESCHAEFTSBEREICHE` (`domain/types.ts`) – ein neuer Geschäftsbereich braucht dort einen
+-    Eintrag und eine Vorlage. Dazu `domain/ablaufDiagramm.ts` (Ablaufdiagramm
++    Eintrag und eine Vorlage; solange es ein Pflichtenheft gibt, ist der eingetragene in der Karte
++    „Stammdaten“ gesperrt (`bereichFest` an `StammdatenFelder`), die Texte stammen aus seiner Vorlage.
++    Dazu `domain/ablaufDiagramm.ts` (Ablaufdiagramm
+     eines Workflows als SVG, allein über `gliedern`; ohne die Optionen `breiteMm`/`hoeheMm`/`massstabMax`
+     ist es auf A4 quer bemessen, die Pflichtenheft-Anlage gibt sie für A3 quer an), `domain/workflowDruck.ts` (die
+     Druckfassung eines Workflows, „Drucken / PDF …“ an der Karte und im Editor, Dialog

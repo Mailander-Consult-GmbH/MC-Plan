@@ -4065,7 +4065,7 @@
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "Druck des Workflows: Die Überschrift „Abweichungen“ steht allein am Fuß der Seite, ihre Schritte folgen auf der nächsten",
       "ansicht": "Workflows – „Drucken / PDF …“ mit „Tabelle der Schritte anfügen“",
       "art": "gestaltung",
@@ -4095,10 +4095,11 @@
         "am": "2026-12-30T17:39:55.381Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Kleinigkeit im Druck, kommt mit F-0058.",
-        "am": "2026-12-30T17:39:56.211Z"
-      }
+        "was": "umsetzen",
+        "grund": "Runde 12, mit dem Workflow-Editor: eine Zeile im Druck.",
+        "am": "2027-01-01T20:30:42.305Z"
+      },
+      "mitPaket": "F-0156"
     },
     {
       "id": "F-0061",
@@ -10655,7 +10656,7 @@
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Geschäftsbereich nachträglich richtiggestellt: Das Pflichtenheft nennt „Fahrweg“, behält aber die Texte für Bahnhöfe – und die Prüfliste führt zu Feldern, die es nicht mehr gibt",
       "ansicht": "Projekt · Einstellungen › „Stammdaten“ (Geschäftsbereich); Reiter „Pflichtenheft“ – Prüfliste „Vor der Ausgabe prüfen“, PDF",
       "art": "verstaendlichkeit",
@@ -10704,15 +10705,60 @@
           "F-0151",
           "F-0152",
           "F-0153"
-        ]
-      }
+        ],
+        "zusammenfassung": "F-0149: Solange es ein Pflichtenheft gibt, ist der Geschäftsbereich in der Karte „Stammdaten“ gesperrt, mit dem Hinweis am Feld, wie man die Vorlage wechselt; nach dem Löschen wieder frei. Ein leeres Stationsfeld beim Fahrweg meldet die Prüfliste als „nicht vorgesehen, wird aber verwendet“ und führt zum Kapitel, das es nennt. F-0150: Löst bei den Ansprechpartnern jemand eine andere Person ab, heißt der Vorschlag „…: jetzt … (…), bisher …“. Gespeichert wird dafür nichts: Die bisherige Person wird an der Prüfsumme des Stands erkannt, solange sie unverändert im Projekt steht und nicht dieselbe sein kann (gleiche E-Mail oder gleicher Name); sonst bleibt der heutige Satz. F-0151: Der Satz im Assistenten heißt jetzt „… Bitte nur die wählen, die für dieses Projekt gelten.“ F-0152: Die Prüfliste nennt je Abschnitt Funktionen ohne Person, wenn ein Schritt der beigelegten Workflows sie nennt; ein Abschnitt ganz ohne Person behält seine bisherige Meldung. F-0153: „Aufbau des Codes – Stellen stets mit „_“ getrennt“. Keine neuen gespeicherten Felder, keine DATEN_VERSION, Stände der Ausgaben unverändert.",
+        "commits": [
+          "e389e215dc9cb2e9aac567aebc73859c476e589b",
+          "34874a17f8e3a295c73a47c6fbef403625ff5ba7"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/pflichtenheft.ts",
+          "src/bereiche/planlauf/pages/projekt/Stammdaten.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/Assistent.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/Pflichtenheft.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/PlancodierungEditor.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "1) Weicht der Geschäftsbereich eines vorhandenen Projekts heute schon von der Vorlage seines Pflichtenhefts ab, ist er ebenfalls gesperrt; zurückstellen geht nur über Löschen und Neuerstellen. 2) Wird dieselbe Person unter neuem Namen und neuer E-Mail ein zweites Mal angelegt und löst den alten Eintrag ab, nennt der Vorschlag „jetzt …, bisher …“ – für KaPlan sind es zwei Personen. 3) Fehlt in einem frühen Bestand der Geschäftsbereich trotz Pflichtenheft, bleibt er wählbar und sperrt nach der Wahl; der Tastaturfokus geht dabei verloren (nicht behandelt). 4) „Übernehmen in …“ und das Einspielen einer Sicherung sind nur am Code geprüft, nicht im Browser. 5) Auswahl des Trennzeichens: E-027. Vorschlag für CLAUDE.md: claude-md-F-0149.diff (nach den 57 vorhandenen anwendbar).",
+        "geliefertAm": "2027-01-01T19:56:16.523Z",
+        "zusammengefuehrt": "b0707e1",
+        "claudeMd": "agenten/stand/claude-md/F-0149.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Das Pflichtenheft sagt jetzt an fünf Stellen, was stimmt: Der Änderungsindex nennt bei einem Wechsel „jetzt Sven Falk (…), bisher Sabine Ortmann“ statt nur „Angaben aktualisiert“, die Prüfliste meldet einen fehlenden Planprüfer, den die beigelegten Planläufe brauchen, und der Geschäftsbereich lässt sich nicht mehr versehentlich unter einem fertigen Pflichtenheft umstellen. Ich habe das im Browser vom neuen Projekt bis zur vierten Ausgabe durchgespielt und an 76.000 Zufallsprojekten mit rund 17.000 solcher Sätze nachgerechnet: Falsch war nur der Fall, dass dieselbe Person mit neuem Namen und ohne gemeinsame E-Mail ein zweites Mal angelegt wurde – das kann KaPlan nicht erkennen. Bestehende Pflichtenhefte aus fünf älteren Fassungen und der bisherigen melden keine zusätzliche Änderung und drucken gleich. Gestört hat mich wenig: Der Hinweis am gesperrten Feld spricht von der „anderen Vorlage“, gemeint ist der andere Geschäftsbereich, und die Erkennung der bisherigen Person ist etwas vorsichtiger gebaut als nötig.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 2.1,
+          "bedienung": 1.7,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T20:29:43.460Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0149-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0149-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T20:30:17.185Z"
     },
     {
       "id": "F-0150",
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Neuer Ansprechpartner im Änderungsindex: „Projektleitung: Angaben aktualisiert – Sven Falk“ – wortgleich wie bei einer neuen Telefonnummer (Rest von F-0076)",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Dialog „Änderungen vermerken“, Anlage „Änderungsindex“ der PDF",
       "art": "verstaendlichkeit",
@@ -10749,14 +10795,15 @@
         "grund": "Runde 12, Paket 3: kleine Verbesserungen am Pflichtenheft, nach F-0148 in derselben Datei.",
         "am": "2027-01-01T16:56:56.606Z"
       },
-      "mitPaket": "F-0149"
+      "mitPaket": "F-0149",
+      "abgeschlossenAm": "2027-01-01T20:30:17.185Z"
     },
     {
       "id": "F-0151",
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Assistent wählt im neuen Projekt alle Workflows vor und behauptet, es seien „die im Projekt verwendeten“",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Assistent „Pflichtenheft erstellen“, Schritt 4 „Planläufe“",
       "art": "fehler",
@@ -10792,14 +10839,15 @@
         "grund": "Runde 12, Paket 3: kleine Verbesserungen am Pflichtenheft, nach F-0148 in derselben Datei.",
         "am": "2027-01-01T16:56:56.700Z"
       },
-      "mitPaket": "F-0149"
+      "mitPaket": "F-0149",
+      "abgeschlossenAm": "2027-01-01T20:30:17.185Z"
     },
     {
       "id": "F-0152",
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Prüfliste ist leer, obwohl das Pflichtenheft für die Fachprüfung niemanden nennt: „Planprüfer“ steht im Ablauf, aber nicht bei den Ansprechpartnern",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Prüfliste „Vor der Ausgabe prüfen“, Kapitel „Planprüfer / Prüfingenieure“, Anlage „Planläufe“",
       "art": "funktion",
@@ -10835,14 +10883,15 @@
         "grund": "Runde 12, Paket 3: kleine Verbesserungen am Pflichtenheft, nach F-0148 in derselben Datei.",
         "am": "2027-01-01T16:56:56.761Z"
       },
-      "mitPaket": "F-0149"
+      "mitPaket": "F-0149",
+      "abgeschlossenAm": "2027-01-01T20:30:17.185Z"
     },
     {
       "id": "F-0153",
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Plancodierung: Der Unterstrich als Trennzeichen lässt sich nicht ändern, und das Programm sagt es nicht – wer den Hinweis umschreibt, druckt einen Widerspruch",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Karte „Plancodierung“, Anlage „Plancodierung“ der PDF",
       "art": "verstaendlichkeit",
@@ -10877,7 +10926,8 @@
         "grund": "Runde 12, Paket 3: kleine Verbesserungen am Pflichtenheft, nach F-0148 in derselben Datei.",
         "am": "2027-01-01T16:56:56.811Z"
       },
-      "mitPaket": "F-0149"
+      "mitPaket": "F-0149",
+      "abgeschlossenAm": "2027-01-01T20:30:17.185Z"
     },
     {
       "id": "F-0154",
@@ -11059,7 +11109,7 @@
       "iteration": 11,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T11:43:37.782Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Workflow-Editor: Für „Nein“ lässt sich kein Schritt anlegen – und der naheliegende Umweg schickt auch jeden Plan mit „Ja“ durch die Nacharbeit, bei „Vollständig“",
       "ansicht": "Workflows → Workflow-Editor, Ablaufbild und „Wie geht es weiter?“",
       "art": "bedienung",
@@ -11096,6 +11146,18 @@
         "was": "umsetzen",
         "grund": "Runde 12, Paket 4: Workflow-Editor.",
         "am": "2027-01-01T16:56:56.866Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0156",
+        "iteration": 12,
+        "begonnenAm": "2027-01-01T20:30:42.358Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0158",
+          "F-0159",
+          "F-0060"
+        ]
       }
     },
     {
@@ -11147,7 +11209,7 @@
       "iteration": 11,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T11:43:37.782Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Schritte und Fristen“: Beim Rollen laufen Zeilen über der Kopfzeile weiter – sie steht 22 px zu tief",
       "ansicht": "Workflow-Editor, Ansicht „Schritte und Fristen“ (hell, dunkel, eingeklappte Seitenleiste)",
       "art": "gestaltung",
@@ -11179,14 +11241,15 @@
         "was": "umsetzen",
         "grund": "Runde 12, Paket 4: Workflow-Editor.",
         "am": "2027-01-01T16:56:56.918Z"
-      }
+      },
+      "mitPaket": "F-0156"
     },
     {
       "id": "F-0159",
       "iteration": 11,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T11:43:37.782Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Workflow-Editor: Ein Klick auf die schon gewählte Art gilt als Änderung – leerer Rückgängig-Schritt und „Änderungen verwerfen?“",
       "ansicht": "Workflow-Editor, Schrittdetails, Feld „Art“",
       "art": "bedienung",
@@ -11219,7 +11282,8 @@
         "was": "umsetzen",
         "grund": "Runde 12, Paket 4: Workflow-Editor.",
         "am": "2027-01-01T16:56:56.977Z"
-      }
+      },
+      "mitPaket": "F-0156"
     },
     {
       "id": "F-0160",

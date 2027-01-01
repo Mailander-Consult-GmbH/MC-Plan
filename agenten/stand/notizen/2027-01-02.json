@@ -25,7 +25,8 @@
     "F-0148 übernommen 01.01. ca. 16:56 UTC, Note 2,8 → 2,7 → 1,9 nach zwei Nachbesserungen; eine Zusatzregel für schnelle Klicks wieder gestrichen, weil sie Klicks umlenkte. Verrutschte Pflichtenhefte ändern sich nicht von selbst, Weg steht in der README. Rest: sehr hohe Fenster (N-266).",
     "Neustart der Arbeitsumgebung 01.01. 16:40 UTC, nichts verloren, Testserver neu gestartet.",
     "F-0154, F-0155, F-0157 übernommen 01.01. ca. 18:19 UTC, Note 2,7 → 2,0 nach einer Nachbesserung. Die erste Fassung meldete an angepassten Planläufen auch nach einer bloßen E-Mail-Regel einen geänderten Workflow; jetzt merkt sich der Workflow, wann sich sein Ablauf zuletzt geändert hat (freiwilliges Feld, keine neue Datenfassung). Grenze: Bei Workflows, die zuletzt mit der bisherigen Fassung gespeichert wurden, kann der Hinweis an angepassten Läufen weiter ohne Anlass stehen. N-254 und N-257 (Jahr 0026) miterledigt.",
-    "F-0146, F-0147, F-0114 übernommen 01.01. ca. 19:36 UTC, Note 2,3 → 1,8 nach einer Nachbesserung (Komma ohne Funktion, Satz in der README). Chronik gegen eine eigene Wahrheit des Gutachters: 3.000 Bestände, doppelt 3.628 → 0, fehlend 765 → 29. Kurzfassung und Terminmatrix gleich."
+    "F-0146, F-0147, F-0114 übernommen 01.01. ca. 19:36 UTC, Note 2,3 → 1,8 nach einer Nachbesserung (Komma ohne Funktion, Satz in der README). Chronik gegen eine eigene Wahrheit des Gutachters: 3.000 Bestände, doppelt 3.628 → 0, fehlend 765 → 29. Kurzfassung und Terminmatrix gleich.",
+    "F-0149 bis F-0153 übernommen 01.01. ca. 20:30 UTC, Note 1,8 im ersten Gutachten. Gutachter: 48 Bestände aus Fassung 17 bis 23 ohne neue Änderung; 76.000 Projekte, 5 von 17.111 Sätzen „jetzt …, bisher …“ falsch (dieselbe Person doppelt angelegt). Folge: Passt der Geschäftsbereich heute schon nicht zum Pflichtenheft, geht es nur über Löschen und Neuerstellen. E-027 (Trennzeichen) bleibt offen."
   ],
   "kurzfassung": "",
   "ausblick": "",
