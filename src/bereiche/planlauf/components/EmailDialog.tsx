@@ -247,8 +247,8 @@ export function EmailDialog({
   /** Was bei der Person im Projekt sonst noch überfällig ist – nur für den Hinweis mit `onAlle`. */
   const weitere = useMemo(
     () => (onAlle && erster && !sammel ? weitereUeberfaellige(data, erster.run, erster.step) : []),
-    // `erster` entsteht bei jedem Zeichnen neu, seine Teile stammen aus dem Bestand
-    [data, Boolean(onAlle), sammel, erster?.run, erster?.step],
+    // `erster` entsteht bei jedem Zeichnen neu, seine Teile stammen aus dem Bestand; überfällig hängt am Tag
+    [data, Boolean(onAlle), sammel, erster?.run, erster?.step, today()],
   );
 
   const [templateId, setTemplateId] = useState(() => {

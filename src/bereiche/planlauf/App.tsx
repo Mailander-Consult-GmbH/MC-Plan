@@ -42,6 +42,7 @@ import { BEREICH_TITEL, projektTitel } from '../../gemeinsam/register';
 import type { IconName } from '../../shared/icons';
 import { useNachObenBeiSeitenwechsel } from '../../shared/scrollen';
 import { SeitenleisteGriff, SeitenleisteKnopf, useSeitenleiste } from '../../shared/seitenleiste';
+import { useHeute } from '../../shared/tag';
 
 /** Wohin „Zurück“ im Planlauf führt – als Tooltip (siehe LaufHerkunft). */
 const ZURUECK_TITEL: Record<LaufHerkunft | 'uebersicht', string> = {
@@ -56,6 +57,8 @@ const FENSTER_TITEL = 'KaPlan';
 
 export function App() {
   const { data, zuruecksetzen, ladeZustand, speicherZustand, setBearbeiter } = useStore();
+  // Bleibt das Fenster über Mitternacht offen, zeichnen Zähler und Ansichten mit dem neuen Tag neu
+  useHeute();
   const sternUmschalten = useSternUmschalten();
   const toast = useToast();
   const [route, navigate, wechsel] = useRoute();

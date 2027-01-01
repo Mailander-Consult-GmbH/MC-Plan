@@ -4,7 +4,7 @@
  * ausstehende Erstanmeldung –, dazu der Anmeldebedarf aus den Projekten.
  */
 import { Fragment, useMemo, useState } from 'react';
-import { formatDate, relativeLabel } from '../../../shared/dates';
+import { formatDate, relativeLabel, today } from '../../../shared/dates';
 import { Icon } from '../../../shared/icons';
 import { Badge, Card, CardHeader, EmptyState, Search, Segmented, alsKlickZeile } from '../../../shared/ui';
 import { AmpelPunkt, NachfolgerAuswahl, NachhakenBadge, StatusBadge, TerminZelle } from '../components/common';
@@ -32,9 +32,11 @@ export function Termine({ navigate }: { navigate: (r: Route) => void }) {
     () => data.projekte.filter((p) => !archiviert.has(p.id)).map((p) => p.id),
     [data.projekte, archiviert],
   );
-  const alle = useMemo(() => offeneTermine(data, ids), [data, ids]);
-  const erst = useMemo(() => ausstehendeErstanmeldungen(data, ids), [data, ids]);
-  const bedarf = useMemo(() => faelligerBedarf(data, ids), [data, ids]);
+  // Ampel und Anmeldebedarf hängen am Tag (useHeute, src/shared/tag.ts)
+  const heute = today();
+  const alle = useMemo(() => offeneTermine(data, ids), [data, ids, heute]);
+  const erst = useMemo(() => ausstehendeErstanmeldungen(data, ids), [data, ids, heute]);
+  const bedarf = useMemo(() => faelligerBedarf(data, ids), [data, ids, heute]);
   const zaehler = (f: Filter) =>
     alle.filter((t) => passt(f, t.ampel, t.frist.nachhaken)).length + erst.filter((e) => passt(f, e.ampel, false)).length;
   const sucheTrifft = (felder: string[]) =>

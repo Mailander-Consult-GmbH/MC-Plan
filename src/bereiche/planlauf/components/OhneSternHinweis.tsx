@@ -8,6 +8,7 @@
  */
 import { useMemo } from 'react';
 import { useArchivierte } from '../../../gemeinsam/ProjektBereiche';
+import { today } from '../../../shared/dates';
 import { kurzeListe, ueberfaelligOhneStern } from '../domain/markierung';
 import type { Route } from '../lib/router';
 import { useStore } from '../store/store';
@@ -16,7 +17,9 @@ import { AmpelPunkt } from './common';
 export function OhneSternHinweis({ navigate, className = '' }: { navigate: (r: Route) => void; className?: string }) {
   const { data } = useStore();
   const archiviert = useArchivierte('planlauf');
-  const fehlend = useMemo(() => ueberfaelligOhneStern(data, archiviert), [data, archiviert]);
+  // Was überfällig ist, hängt am Tag (useHeute, src/shared/tag.ts)
+  const heute = today();
+  const fehlend = useMemo(() => ueberfaelligOhneStern(data, archiviert), [data, archiviert, heute]);
   if (fehlend.length === 0) return null;
   const schritte = fehlend.reduce((n, f) => n + f.schritte, 0);
   const projekte = kurzeListe(fehlend.map((f) => f.project.nummer.trim() || f.project.name));
