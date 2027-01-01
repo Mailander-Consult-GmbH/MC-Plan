@@ -406,7 +406,10 @@ gespeichert. Welche Felder es gibt, bestimmt der **Geschäftsbereich** (Segmente
 der DB InfraGO, etwa „Südwest“), Planungsphase, zentraler SharePoint-Ordner und die betroffenen
 Strecken (Nummer und Bezeichnung); bei Personenbahnhöfen dazu Bahnhof bzw. Haltepunkt, Kürzel der
 Betriebsstelle (Ril 100), Bahnhofsnummer und Stations-km, bei Fahrweg je Strecke der Abschnitt
-„von km … bis km …“. Sie gelten
+„von km … bis km …“. Der Geschäftsbereich wählt auch die Vorlage des Pflichtenhefts: Solange das
+Projekt eines hat, ist er gesperrt („Steht fest, solange es ein Pflichtenheft gibt – für die andere
+Vorlage das Pflichtenheft löschen und neu erstellen.“); ohne Pflichtenheft – auch nach dem Löschen –
+und solange noch keiner eingetragen ist, lässt er sich wählen. Die Stammdaten gelten
 unabhängig vom Pflichtenheft, das sie über Platzhalter einsetzt; unter dem **zentralen
 SharePoint-Ordner** steht, wo es ihn nennt (*Personenbahnhöfe*: „Ein neues Pflichtenheft nennt ihn
 im Kapitel „Abwicklung der Planläufe“.“, *Fahrweg*: „Im Pflichtenheft steht er nur, wo der Baustein
@@ -2957,7 +2960,8 @@ Stammdaten, Geschäftsbereich zuerst; Auftraggeber vorbelegt mit „DB InfraGO A
 den Funktionen im Pflichtenheft steht, weitere Personen des Planlaufmanagements, Hinweis auf
 Funktionen, die in keinem Gewerk besetzt sind – sie halten das Erstellen nicht auf, die Personen
 lassen sich danach im Reiter *Funktion* eintragen), **Planläufe** (Workflows per Haken, vorgewählt die
-im Projekt verwendeten – Varianten des Projekts und Workflows seiner Planläufe) und
+im Projekt verwendeten – Varianten des Projekts und Workflows seiner Planläufe –, ohne solche alle;
+der Schritt bittet: „Bitte nur die wählen, die für dieses Projekt gelten.“) und
 **Plancodierung** (Code des Projekts – ihn trägt der Anwender immer selbst ein; das Feld ist leer,
 auch bei *Personenbahnhöfe*, ein Kürzel der Betriebsstelle setzt KaPlan nicht ein. Ohne Code mahnt
 der Schritt ihn an – „Der Code des Projekts fehlt noch. …“ –, erstellen lässt sich das Pflichtenheft
@@ -3011,8 +3015,15 @@ ohne Titel ist auch eines, das noch „Neues Kapitel“ heißt; ein Kapitel mit 
 keinen Text), Projekt- und
 Stammdaten, die ein Text verwendet, die aber leer sind
 („Stammdaten: „Auftraggeber“ ist leer, wird aber verwendet – Kapitel 1 „Einleitung“, …“; für die
-Projektleitung, wenn niemand die Funktion ausfüllt), Abschnitte, in denen noch niemand benannt ist
-(„… Noch niemand benannt – gedruckt steht „Noch nicht benannt.““), Ansprechpartner ohne Telefon,
+Projektleitung, wenn niemand die Funktion ausfüllt; nennt beim *Fahrweg* ein Text eine Angabe zur
+Station, die es dort nicht gibt: „Stammdaten: „Stations-km“ ist beim Geschäftsbereich „Fahrweg“
+nicht vorgesehen, wird aber verwendet – …“, mit dem Sprung zum Kapitel statt zu den Stammdaten),
+Abschnitte, in denen noch niemand benannt ist
+(„… Noch niemand benannt – gedruckt steht „Noch nicht benannt.““), in den übrigen Abschnitten die
+Funktionen ohne Person, die ein beigelegter Planlauf nennt („Kapitel 5.5 „Planprüfer /
+Prüfingenieure“: Planprüfer noch nicht benannt – die Anlage „Planläufe“ nennt die Funktion.“ –
+besetzt ist eine Funktion, sobald sie in irgendeinem Gewerk eine Person hat; die übrigen nennt nur
+der geöffnete Abschnitt), Ansprechpartner ohne Telefon,
 Mobil und E-Mail, Workflows der Anlage, die es nicht mehr gibt, einen fehlenden Code des Projekts
 in der Plancodierung (`projektCodeFehlt` in `domain/plancodierung.ts`; bei Pflichtenheften aus
 früheren Fassungen auch „THZ“ aus dem Muster), besetzte Funktionen ohne Abschnitt („Besetzt, aber
@@ -3113,7 +3124,7 @@ Liste auf sechs („Alle … Punkte zeigen“).
   `schrittTabelle` in `domain/workflowDruck.ts`).
 * **Plancodierung** – das Schema der Plancodierung (Anlage „Plancodierung“): oben der **Aufbau
   des Codes** als Kette – je Kategorie ein farbiges Glied mit ihrem Beispiel, Nummer und Name,
-  „_“ dazwischen, „.pdf“ am Ende, zuletzt **+ Kategorie**. Ein Klick wählt die Kategorie; darunter
+  „_“ dazwischen (fest: „Stellen stets mit „_“ getrennt“), „.pdf“ am Ende, zuletzt **+ Kategorie**. Ein Klick wählt die Kategorie; darunter
   steht sie in einer grauen Kachel: Name, Beispiel, die Regel der Stelle, nach links/rechts,
   Entfernen (mit Rückfrage, wenn sie Einträge hat), daneben der **Katalog** als Liste – Code und
   Bezeichnung je Zeile, Gruppenüberschriften als abgesetzte Zeilen, **+ Eintrag** und **+ Gruppe**;
@@ -3155,10 +3166,14 @@ Liste auf sechs („Alle … Punkte zeigen“).
   Dialog „Änderungen vermerken“ die Einträge vor, etwa „Anl. 11.1.2 · Planlauf „…“ geändert“
   (änderbar, abwählbar; das Feld wächst mit dem Satz). Einträge zu **Ansprechpartnern** nennen
   Abschnitt, Gewerk bzw. Funktion und die Personen, die heute dort stehen, mit Firma: „Kap. 5.3 ·
-  Bauvorlageberechtigte (BVB), Verkehrsanlagen: Ida Falk (Ingenieurbüro Falk) eingetragen“, „…:
-  Angaben aktualisiert – …“ (andere Person oder andere Kontaktdaten) und „…: entfallen“. Wer vorher
-  dort stand, nennen sie nicht – eine Ausgabe hält die Bezeichnungen der Zeilen und Prüfsummen fest;
-  nur im Abschnitt *Planlaufmanagement* ist die Bezeichnung der Name selbst („…: Lena Roth entfallen“).
+  Bauvorlageberechtigte (BVB), Verkehrsanlagen: Ida Falk (Ingenieurbüro Falk) eingetragen“, löst sie
+  jemanden ab „…: jetzt Ida Falk (Ingenieurbüro Falk), bisher Lena Roth“, sonst „…: Angaben
+  aktualisiert – …“ und „…: entfallen“. Eine Ausgabe hält keine Personen fest, nur die Bezeichnungen
+  der Zeilen und Prüfsummen: Wer bisher dort stand, erkennt KaPlan an der Prüfsumme, solange diese
+  Person unverändert im Projekt steht. Ist sie gelöscht oder wurden ihre Angaben geändert, oder
+  könnte es dieselbe Person sein (gleiche E-Mail oder gleicher Name), bleibt es bei „Angaben
+  aktualisiert“ – dahinter steht dann eine andere Person oder andere Kontaktdaten.
+  Im Abschnitt *Planlaufmanagement* ist die Bezeichnung der Name selbst („…: Lena Roth entfallen“).
   Gibt eine Person eines ihrer Gewerke ab, die sich eine Zeile teilen, oder übernimmt sie eines dazu,
   steht nur dieses Gewerk im Vorschlag (`ansprechpartnerAenderungen`). Unter einem Eintrag, der nur
   „Text geändert“ sagt, bittet der Dialog: „Bitte kurz nennen, was sich geändert hat – der Empfänger
