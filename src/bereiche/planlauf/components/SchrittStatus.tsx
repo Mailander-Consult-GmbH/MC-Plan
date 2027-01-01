@@ -25,7 +25,13 @@
 import { useRef, useState } from 'react';
 import { addDays, formatDate, today, wochentag, type ISODate } from '../../../shared/dates';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
-import { aenderungenAufLauf, braucheNachweis, schrittStatusSetzen, type Abschluss } from '../domain/abschluss';
+import {
+  aenderungenAufLauf,
+  braucheNachweis,
+  nachweisFreiwillig,
+  schrittStatusSetzen,
+  type Abschluss,
+} from '../domain/abschluss';
 import { istErledigt, massgeblicheAntwort, nachfolger, verfolgen } from '../domain/ablauf';
 import { kontextFuer } from '../domain/bestand';
 import { istErsterSchritt, kontaktName } from '../domain/engine';
@@ -124,7 +130,9 @@ export function useSchrittStatus({
   /**
    * Setzt den Status eines Schritts (gelesen frisch aus dem Bestand); Ergebnis
    * wie schrittStatusSetzen. Beim Abschluss gelten Antwort und Ist aus `wahl`;
-   * fehlt eine verlangte Nachweis-Nr., öffnet der Dialog mit derselben Wahl.
+   * fehlt eine verlangte Nachweis-Nr., öffnet der Dialog mit derselben Wahl –
+   * ebenso einmal, wenn sie freiwillig ist (`nachweisFreiwillig`): Ohne Angabe
+   * gibt er '' zurück, das heißt „gefragt“.
    */
   const ausfuehren = (
     runId: ID,
@@ -142,6 +150,10 @@ export function useSchrittStatus({
       step.typ === 'entscheidung' && step.antworten.some((a) => a.id === wahl.antwortId)
         ? wahl.antwortId
         : (step.gewaehlteAntwortId ?? undefined);
+    if (nachweisNummer === undefined && nachweisFreiwillig({ ...step, gewaehlteAntwortId: antwortId ?? null }, status)) {
+      setDialog({ runId, stepId, status, wahl: { ...wahl, antwortId } });
+      return { art: 'nachweis', step };
+    }
     let ergebnis: Abschluss | null;
     if (abschluss) {
       ergebnis =
@@ -386,7 +398,9 @@ export function ErledigtButton({
  * heute) und – verlangt der Schritt mit dieser Antwort einen Nachweis – die
  * Freigabe- bzw. Prüfbericht-Nummer, bei der Freigabe-Nr. dazu das
  * Freigabedatum (Vorgabe das Ist; ein anderes Datum steht als
- * RunStep.freigabeDatum am Schritt, ohne Wirkung auf den Ablauf). Öffnet über
+ * RunStep.freigabeDatum am Schritt, ohne Wirkung auf den Ablauf). Auch ein
+ * ablehnender Prüfbericht hat eine Nummer: Bei den übrigen Antworten ist das
+ * Feld freiwillig, die Eingabetaste erledigt auch leer. Öffnet über
  * „Anderes Datum …“ am Haken und immer dann, wenn beim Erledigen die
  * Nachweis-Nr. fehlt.
  */
@@ -418,6 +432,7 @@ export function ErledigenDialog({
   const [freigabe, setFreigabe] = useState<ISODate | ''>('');
   const antwort = step.antworten.find((a) => a.id === antwortId);
   const nachweisNoetig = braucheNachweis({ ...step, gewaehlteAntwortId: antwortId || null }, status);
+  const freiwillig = nachweisFreiwillig({ ...step, gewaehlteAntwortId: antwortId || null }, status);
   const mitFreigabeDatum = nachweisNoetig && step.nachweis === 'freigabe';
   const bezeichnung = NACHWEIS_LABEL[step.nachweis];
   const istGueltig = /^\d{4}-\d{2}-\d{2}$/.test(ist);
@@ -445,7 +460,8 @@ export function ErledigenDialog({
       return;
     }
     onClose();
-    onErledigen(nachweisNoetig ? nummer.trim() : undefined, {
+    // Freiwillig und leer: '' heißt „gefragt, keine Angabe“ – sonst fragte der Dialog noch einmal
+    onErledigen(nachweisNoetig || freiwillig ? nummer.trim() : undefined, {
       antwortId: entscheidung ? antwortId : undefined,
       istDatum: ist,
       // Gleich dem Ist heißt: keine eigene Angabe
@@ -466,9 +482,9 @@ export function ErledigenDialog({
       titel={nachweisNoetig ? `${bezeichnung} erfassen` : status === 'uebersprungen' ? 'Schritt überspringen' : 'Schritt erledigen'}
       sub={nachweisNoetig ? `${step.name} – wird am Schritt und im Export dokumentiert` : step.name}
       onClose={onClose}
-      // Mit Nachweis: Ein Klick daneben verwirft Nummer und Datum nicht; ohne ist der Dialog eine
+      // Mit Feld für die Nummer: Ein Klick daneben verwirft Nummer und Datum nicht; ohne ist der Dialog eine
       // Rückfrage mit vorbelegtem Tag
-      klickDanebenSchliesst={!nachweisNoetig}
+      klickDanebenSchliesst={!nachweisNoetig && !freiwillig}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>
@@ -493,8 +509,8 @@ export function ErledigenDialog({
         <Field label="Ist" hint="Tag der Erledigung – höchstens heute">
           <TextInput type="date" value={ist} onChange={setIst} max={heute} onKeyDown={beiEnter(uebernehmen)} />
         </Field>
-        {nachweisNoetig ? (
-          <Field label={bezeichnung}>
+        {nachweisNoetig || freiwillig ? (
+          <Field label={freiwillig ? `${bezeichnung} (freiwillig)` : bezeichnung}>
             <TextInput
               value={nummer}
               onChange={setNummer}

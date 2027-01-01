@@ -18,8 +18,8 @@
  * nur, wenn alle zu einem Projekt gehören (sonst gesperrt, mit Hinweis; eine
  * E-Mail umfasst nie mehrere Projekte) und nicht alle bei der eigenen Person
  * liegen (mailRegeln.anEigenePerson; sonst ebenso gesperrt). „Schritte erledigen …“
- * öffnet SammelErledigen mit den gewählten Schritten – gemeinsames Ist, eine Antwort
- * für gleiche Schritte, Vorschau; was im selben Lauf parallel ansteht, aber nicht
+ * öffnet SammelErledigen mit den gewählten Schritten – gemeinsames oder je Schritt eigenes
+ * Ist, eine Antwort für gleiche Schritte, Vorschau; was im selben Lauf parallel ansteht, aber nicht
  * gewählt ist, bleibt offen. Wie „Erinnern …“ geht es nur für Schritte eines
  * Projekts (auf das Erledigen kann „E-Mail senden“ folgen, sonst gesperrt mit
  * demselben Hinweis); ist etwas erledigt, ist die Auswahl aufgehoben. „Soll vorgeben …“ setzt
@@ -745,7 +745,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
           <button
             type="button"
             className="btn btn-sm btn-outline"
-            title={mehrereProjekte ? undefined : 'Die gewählten Schritte in einem Zug erledigen – mit gemeinsamem Ist-Datum'}
+            title={mehrereProjekte ? undefined : 'Die gewählten Schritte in einem Zug erledigen – mit gemeinsamem oder je eigenem Ist-Datum'}
             disabled={mehrereProjekte}
             aria-describedby={mehrereProjekte ? 'fristen-auswahl-hinweis' : undefined}
             onClick={() => setErledigen(gewaehlt.map((z) => ({ runId: z.run.id, stepId: z.step.id })))}

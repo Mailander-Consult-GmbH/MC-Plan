@@ -318,7 +318,7 @@ Dialog des Bereichs, in dem man einen Grund oder mehrere Angaben einträgt oder 
 zuordnet, etwa *Schritt anpassen*, *Neues Projekt*, *Neue Funktion*, der Planpaket-Dialog,
 *Schritte erledigen*, *Planlauf abbrechen*, *Workflow ändern und neu starten* (samt den dort
 angepassten Schritten), *Zeitraum hinzufügen* und *Soll vorgeben*, der Dialog zum Erledigen eines
-Schritts nur, wenn er eine Freigabe- oder Prüfbericht-Nr. erfasst; Rückfragen, Dialoge, in denen man
+Schritts nur, wenn er ein Feld für die Freigabe- oder Prüfbericht-Nr. zeigt; Rückfragen, Dialoge, in denen man
 nur auswählt oder einen einzelnen Wert angibt (etwa *Planpaket zuweisen*, *Gewerk / Planungsphase*
 oder *Eingang Soll*), und die Optionen für Druck und Export schließen dort weiter –, ebenso *E-Mail
 senden* nach dem Erledigen eines Schritts, das sich danach nicht wieder aufrufen lässt
@@ -350,6 +350,7 @@ an Outlook fragen nicht. Liegen mehrere Dialoge übereinander, fragt nur der obe
 | Assistent des Pflichtenhefts, *Verzug zuordnen* | jeder Änderung |
 | *Änderungen vermerken* (Pflichtenheft) | geänderter Wahl oder geändertem Text der Einträge |
 | *Workflow ändern und neu starten* | angepassten Schritten |
+| *Schritte erledigen* | geändertem Ist (oben oder in einer Zeile), anderer Antwort, eingetragener Nummer, abweichendem Freigabedatum – nicht nach der bloßen Auswahl der Schritte oder *Erledigt*/*Übersprungen* |
 | Vorschauen der Excel-Importe | anders gewählten Zeilen bzw. Funktionen und von Hand zugeordneten Spalten |
 | *Sicherung abgleichen* | einer anderen Auswahl als der vorbelegten |
 
@@ -1212,8 +1213,10 @@ zu …“ mit „· Nacharbeit“, die schon vorgemerkte ist hervorgehoben), dan
 vor dem Eingang liegt – oder **Anderes Datum …** (Dialog *Schritt erledigen* mit Antwort und Ist,
 höchstens heute; ein Ist vor dem Eingang zeigt einen Hinweis – am ersten Schritt „Das Ist liegt vor
 dem geplanten Beginn (…) – die Fristen danach zählen ab dem Ist.“). Verlangt der Schritt eine Freigabe-
-bzw. Prüfbericht-Nr., fragt derselbe Dialog sie mit ab – nur bei der ersten (zustimmenden)
-Antwort. Nach einem Prüfbericht fragt der Haken nie – den erstellt man bei Bedarf im Planlauf
+bzw. Prüfbericht-Nr., fragt derselbe Dialog sie mit ab; verlangt wird sie nur bei der ersten
+(zustimmenden) Antwort. Auch ein ablehnender Prüfbericht hat eine Nummer: Bei den übrigen Antworten
+einer solchen Prüfung (etwa „Nein“ oder „Nachreichung“ an der Fachprüfung) öffnet sich der Dialog
+ebenfalls, mit dem Feld „Prüfbericht-Nr. (freiwillig)“ – die Eingabetaste erledigt auch leer. Nach einem Prüfbericht fragt der Haken nie – den erstellt man bei Bedarf im Planlauf
 (siehe *Prüfbericht zur formalen Prüfung*). Die Kurzmeldung nennt den Plan (seine Nummer, ohne
 Nummer den Titel), den Schritt, die Antwort und ein Ist, das nicht heute ist
 („LI-KIB-EUE-102 · „Formale Prüfung“: Erledigt mit „Nein“ am 02.12.2026“) – auch, wenn der Schritt
@@ -1250,11 +1253,10 @@ stehen gesammelt am Ende unter einer eigenen, zunächst zugeklappten Zeile **Abg
 Planpaket*, Verzeichnis und Kopfzeile wählen ihren Inhalt, abgebrochene Läufe sind nicht wählbar.
 Die [Aktionsleiste](#aktionsleiste-der-listen) unten im Fenster nennt die Zahl der gewählten Zeilen
 („5 Einträge ausgewählt“ – wie in der Planliste; mitlaufende Pläne eines Verzeichnisses zählen mit) und
-bietet **Schritte erledigen …** (Ist-Datum – höchstens heute; ein späteres und ein leeres sperren den
-Hauptknopf, und der Dialog sagt, warum –,
-erledigt oder übersprungen, je Lauf
-die anstehenden Schritte; gleichnamige Schritte lassen sich gemeinsam beantworten und mit einer
-Nachweis-Nr. versehen; eine Vorschau nennt Rücksprünge und Abschlüsse, und der Hauptknopf nennt die
+bietet **Schritte erledigen …** (*Ist-Datum für alle* – höchstens heute –, erledigt oder
+übersprungen, je Lauf die anstehenden Schritte; was an einem anderen Tag kam, bekommt in seiner
+Zeile ein eigenes **Ist**, siehe unten; gleichnamige Schritte lassen sich gemeinsam beantworten und
+mit einer Nachweis-Nr. versehen; eine Vorschau nennt Rücksprünge und Abschlüsse, und der Hauptknopf nennt die
 Zahl der Schritte, die wirklich erledigt werden – ohne die, die ausgelassen werden, etwa weil die
 Nachweis-Nr. fehlt (würde keiner erledigt, ist er gesperrt); danach folgen das Ergebnis
 und auf Wunsch **E-Mail senden** – denselben Dialog gibt es für gewählte Schritte unter
@@ -1265,6 +1267,19 @@ ohne Schritte bei Ihnen selbst, ein Hinweis nennt ihre Zahl),
 **Versandmail …** (siehe *Versandmail*),
 **Exportieren …** (Export mit der Auswahl vorgewählt) und **Auswahl aufheben**. Ein gewählter
 mitlaufender Plan wirkt auf den Planlauf seines Verzeichnisses.
+
+**Tage in *Schritte erledigen …*:** Alle Zeilen folgen dem *Ist-Datum für alle* (vorbelegt mit
+heute). Trägt man in einer Zeile ein anderes **Ist** ein – etwa bei Rückmeldungen, die gesammelt
+nachgetragen werden –, geht es vor und bleibt stehen, auch wenn sich das gemeinsame ändert; der
+Dialog nennt, bei wie vielen Schritten das so ist. Steht nur ein Schritt zur Wahl, genügt das eine
+Feld *Ist-Datum*. Ein späteres Ist als heute und ein leeres sperren den Hauptknopf, und der Dialog
+sagt an der Zeile und unten, warum. Liegt ein Ist vor dem Eingang, ist es zu bestätigen („Ist-Datum
+vor dem Eingang bei 2 Schritten bestätigen“; am ersten Schritt heißt es dort und in der Zeile
+„geplanter Beginn“ statt „Eingang“) – die Bestätigung gilt für genau diese Zeilen mit diesem Tag.
+**Freigabe vom** neben der Freigabe-Nr. ist dagegen das Datum auf der Freigabe: Es zeigt das Ist der
+Zeile, solange nichts anderes eingetragen ist, und ändert keine Frist; weicht es ab, sagt der Dialog
+das („… – die Fristen danach zählen ab dem Ist.“). **für alle gleichen Schritte** überträgt die Nummer
+samt diesem Datum, nicht das Ist.
 
 Die Planlaufliste lässt sich über die Spaltenüberschriften **sortieren** – nach Bezeichnung, Gewerk,
 Datum des aktuellen Stands, Soll-Termin des nächsten Schritts, Zuständigkeit, Fortschritt oder Status
@@ -1578,8 +1593,11 @@ Je Schritt lässt sich hinterlegen, welcher Nachweis bei erfolgreichem Abschluss
 * **Prüfbericht-Nr.** – hinterlegt an den Fachprüfungen; bei Schritten mit prüfender Rolle
   (Erdungs-, Vermessungsprüfer …) wird sie automatisch vorgeschlagen.
 
-Beim Erledigen fragt die Anwendung die Nummer ab – bei Entscheidungen nur, wenn die erste
-(zustimmende) Antwort gewählt ist. Zur **Freigabe-Nr.** gehört das **Freigabedatum**: vorbelegt mit
+Beim Erledigen fragt die Anwendung die Nummer ab – bei Entscheidungen verlangt sie sie nur, wenn die
+erste (zustimmende) Antwort gewählt ist. Die **Prüfbericht-Nr.** lässt sich bei den übrigen Antworten
+freiwillig angeben (`nachweisFreiwillig` in `domain/abschluss.ts`), denn auch ein ablehnender Bericht
+hat eine Nummer; sie bleibt nach dem Rücksprung unter *Frühere Durchläufe* und steht in
+Änderungsprotokoll, Chronik und Langfassung. Eine Freigabe-Nr. gibt es ohne Zustimmung nicht. Zur **Freigabe-Nr.** gehört das **Freigabedatum**: vorbelegt mit
 dem Ist, änderbar, wenn die Freigabe ein anderes Datum trägt als der Tag, an dem sie eingeht (etwa
 Freigabe vom 20.11., übermittelt am 21.11.). Es ist eine reine Angabe ohne Wirkung auf Fristen und
 Ablauf (`RunStep.freigabeDatum`, auch in *Schritte erledigen …* und an einem erledigten Schritt in
@@ -1853,7 +1871,8 @@ Der Zustand steht weder in der Adresse noch im Bestand
   einem Rücksprung oder einer erneuten Bearbeitung (*Wieder öffnen* mit
   neuem Durchlauf) und bei einem von Hand geänderten Eingang bleibt es bei der Warnung; nach
   *Wieder öffnen* als Korrektur nennt sie den Vorgänger weiter). Verlangt der Schritt eine Freigabe- bzw. Prüfbericht-Nr., fragt danach der
-  Dialog *… erfassen* mit diesem Ist; wird er abgebrochen, bleibt das gewählte Ist im Feld stehen –
+  Dialog *… erfassen* mit diesem Ist, bei einer freiwilligen Prüfbericht-Nr. der Dialog *Schritt
+  erledigen*; wird er abgebrochen, bleibt das gewählte Ist im Feld stehen –
   zurück auf heute geht es erst, wenn der Schritt erledigt ist. Bei einer Entscheidung heißt der
   Knopf nach der gewählten Antwort („Erledigt mit „Ja““); die Antworten zeigen ihren Weg als
   Tooltip. An eigenen Schritten fehlt *Erinnern*, an einem eigenen Versandschritt steht
@@ -2239,7 +2258,7 @@ Auswahl und Stelle (siehe [Planläufe](#planläufe-soll-ist-termine), *Zurück*)
   Schritte liegen alle bei Ihnen – an sich selbst wird nicht erinnert.“ – der Hinweis zu mehreren
   Projekten geht vor). **Schritte erledigen …** erledigt die gewählten Schritte in einem Zug – im
   selben Dialog wie im Reiter *Planläufe* eines Projekts (siehe
-  [Planläufe im Projekt](#planläufe-im-projekt), *Mehrfachauswahl*): ein Ist-Datum für alle (höchstens heute), erledigt
+  [Planläufe im Projekt](#planläufe-im-projekt), *Mehrfachauswahl*): ein Ist-Datum für alle (höchstens heute) oder je Zeile ein eigenes, erledigt
   oder übersprungen, gleichnamige Schritte gemeinsam beantworten (etwa sechsmal „Formale Prüfung“
   mit einer Antwort) und mit einer Nachweis-Nr. versehen, Vorschau der Rücksprünge und Abschlüsse,
   danach das Ergebnis und auf Wunsch **E-Mail senden**. Der Dialog führt hier genau die gewählten
