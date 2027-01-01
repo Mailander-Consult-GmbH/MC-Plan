@@ -53,6 +53,9 @@ export function quelleText(sicherung: Sicherung): string {
   return sicherung.stand ? `Sicherung vom ${formatDate(sicherung.stand)}` : `Sicherung „${sicherung.datei}“`;
 }
 
+/** Was „alle wählen“ erfasst: nicht, wo der Bestand weiter ist als die Sicherung – das wählt man einzeln. */
+const mitAllen = (e: AbgleichElement) => e.waehlbar && !e.zurueck;
+
 const anzahl = (n: number, eins: string, mehr: string) => `${n} ${n === 1 ? eins : mehr}`;
 
 export function AbgleichDialog({
@@ -93,6 +96,7 @@ export function AbgleichDialog({
   }, [abgleich, gewaehlt, kopien]);
   const direkt = [...alle].filter((k) => gewaehlt.has(k)).length;
   const mitgenommen = alle.size - direkt;
+  const mitWarnung = [...alle].filter((k) => abgleich.elemente[k].warnungen.length > 0).length;
 
   const sichtbar = (e: AbgleichElement) => !nurUnterschiede || e.waehlbar;
   const gruppeSichtbar = (g: AbgleichGruppe) => g.elemente.some(sichtbar);
@@ -115,9 +119,8 @@ export function AbgleichDialog({
     setGewaehlt((alt) => {
       const neu = new Set(alt);
       for (const e of g.elemente) {
-        if (!e.waehlbar) continue;
-        if (an) neu.add(e.schluessel);
-        else neu.delete(e.schluessel);
+        if (!an) neu.delete(e.schluessel);
+        else if (mitAllen(e)) neu.add(e.schluessel);
       }
       return neu;
     });
@@ -167,6 +170,7 @@ export function AbgleichDialog({
     const teile = [anzahl(probe.uebernommen, 'Element übernommen', 'Elemente übernommen')];
     if (probe.mitgenommen) teile.push(`${probe.mitgenommen} als Abhängigkeit mitgenommen`);
     if (probe.kopien) teile.push(anzahl(probe.kopien, 'Projekt als Kopie', 'Projekte als Kopie'));
+    if (probe.neuBesetzt) teile.push(`${anzahl(probe.neuBesetzt, 'Funktion', 'Funktionen')} neu besetzt`);
     if (probe.beendet) teile.push(`${anzahl(probe.beendet, 'Planlauf', 'Planläufe')} durch die Sicherung ersetzt`);
     melden(`Abgleich übernommen – ${teile.join(', ')}.`);
     onClose();
@@ -201,12 +205,18 @@ export function AbgleichDialog({
               ? `im Bestand gelöscht am ${formatDate(e.geloescht.am.slice(0, 10))}`
               : ZUSTAND_LABEL[e.zustand]}
           </span>
+          {e.zurueck ? (
+            <span className="badge" title="„alle wählen“ lässt diese Zeile aus.">
+              {e.art === 'eintrag' ? 'im Bestand weiter' : 'im Bestand später geändert'}
+            </span>
+          ) : null}
           {nurMitgenommen && !gesperrt ? <span className="badge purple">wird mitgenommen</span> : null}
           {v ? <span className="badge gelb">vermutlich dasselbe</span> : null}
         </span>
         {e.zustand !== 'gleich' || e.unterschiede.length || e.hinweise.length || v ? (
           <div className="ab-details">
-            <div>zuletzt geändert – {zuletzt.join(' · ')}</div>
+            {/* Das Pflichtenheft trägt keinen eigenen Zeitpunkt */}
+            {e.art !== 'pflichtenheft' ? <div>zuletzt geändert – {zuletzt.join(' · ')}</div> : null}
             {e.zustand === 'geloescht' && e.geloescht ? (
               <div className="ab-hinweis">
                 Im Bestand von {e.geloescht.bearbeiter || 'unbekannt'} gelöscht ({zeitText(e.geloescht.am)}) – nur auf
@@ -215,6 +225,11 @@ export function AbgleichDialog({
             ) : null}
             {e.zustand === 'nur_bestand' ? <div>Bleibt unverändert.</div> : null}
             {e.unterschiede.length ? <div className="ab-unterschiede">{e.unterschiede.join(' · ')}</div> : null}
+            {e.warnungen.map((w) => (
+              <div className={`ab-hinweis${imErgebnis && !gesperrt ? ' text-rot-text' : ''}`} key={w}>
+                {w}
+              </div>
+            ))}
             {e.hinweise.map((h) => (
               <div className="ab-hinweis" key={h}>
                 {h}
@@ -240,7 +255,7 @@ export function AbgleichDialog({
   const gruppe = (g: AbgleichGruppe, schluessel: string, gesperrt = false) => {
     const elemente = g.elemente.filter(sichtbar);
     if (elemente.length === 0) return null;
-    const waehlbar = g.elemente.filter((e) => e.waehlbar);
+    const waehlbar = g.elemente.filter(mitAllen);
     const alleAn = waehlbar.length > 0 && waehlbar.every((e) => alle.has(e.schluessel));
     return (
       <div className="ab-gruppe" key={schluessel}>
@@ -302,10 +317,11 @@ export function AbgleichDialog({
       klickDanebenSchliesst={false}
       footer={
         <>
-          <span className="ab-zahl">
+          <span className="ab-zahl max-sm:basis-full">
             {anzahl(direkt, 'Element', 'Elemente')} gewählt
             {mitgenommen ? `, ${mitgenommen} mitgenommen` : ''}
             {kopien.length ? `, ${anzahl(kopien.length, 'Projekt', 'Projekte')} als Kopie` : ''}
+            {mitWarnung ? <span className="text-rot-text">{`, ${mitWarnung} mit Warnung`}</span> : null}
           </span>
           <span className="spacer" />
           <button type="button" className="btn" onClick={verwerfen.schliessen}>
