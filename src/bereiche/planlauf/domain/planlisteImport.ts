@@ -22,7 +22,9 @@
  *   gelesen in PlaeneImport.tsx aus „Index“ und „Eingang Soll“).
  * - `aendern` – Titel, Gewerk, Planungsphase, Eingang Soll oder Datum der
  *   Ausgabe weichen ab (eine leere Zelle ändert nichts; das Gewerk zählt ohne
- *   Groß-/Kleinschreibung), ohne eigenen Lauf auch der Index; oder ein Eintrag
+ *   Groß-/Kleinschreibung), ohne eigenen Lauf auch der Index; ebenso der erste
+ *   Index eines Plans, der noch nicht eingegangen ist (`indexNachtragbar`) –
+ *   er wird nachgetragen, der Planlauf läuft weiter; oder ein Eintrag
  *   mit eigenem Planlauf hatte noch keinen (`laufStarten`). Wurde sein Lauf
  *   ersatzlos abgebrochen und nennt die Zeile einen neuen Index, startet ein
  *   neuer Planlauf (`abgebrochenerLauf`; in der Vorschau abwählbar – dann
@@ -59,7 +61,13 @@ import {
   type PlanRun,
   type Role,
 } from './types';
-import { belegtEintrag, ersatzlosAbgebrochenerLauf, gleichesGewerk, kontaktFuerRolleUndGewerk } from './engine';
+import {
+  belegtEintrag,
+  ersatzlosAbgebrochenerLauf,
+  ersterSchrittOffen,
+  gleichesGewerk,
+  kontaktFuerRolleUndGewerk,
+} from './engine';
 import { anEigenePerson } from './mailRegeln';
 import { formatDate } from '../../../shared/dates';
 
@@ -278,6 +286,8 @@ export interface ZeilenAbgleich {
   aenderungen: FeldAenderung[];
   /** Bei `index`: der aktuelle eigene Lauf, an dessen Stelle der neue tritt. */
   indexLauf?: PlanRun;
+  /** Bei `aendern`: Der Index ist der erste des Eintrags (`indexNachtragbar`) – er geht auch in den laufenden Planlauf (`eintragBerichtigen`). */
+  indexNachtrag?: boolean;
   /** Ein Eintrag mit eigenem Planlauf, der noch keinen hatte: Der Lauf startet. */
   laufStarten: boolean;
   /**
@@ -339,6 +349,24 @@ export function aktuellerEigenerLauf(
   return laeufe.find((r) => r.status === 'laufend') ?? laeufe[0];
 }
 
+/**
+ * Lässt sich der Index (die Ausgabe) eines Eintrags nachtragen? Er führt noch keinen, und im ersten Schritt seines
+ * laufenden eigenen Planlaufs ist noch nichts eingegangen (`ersterSchrittOffen`). Der erste Index ist dann kein neuer
+ * Stand, der den Planlauf ablöst, sondern die fehlende Angabe dazu: Er kommt ohne Rückfrage an Eintrag und Planlauf
+ * (`eintragBerichtigen`), der mit Eingang Soll, Basisplan und Verzug weiterläuft. Dieselbe Regel gilt im
+ * Planlisten-Import und für das Feld „Index“ im Eintragsdialog, nicht für „Neuer Index …“ – wer das wählt, will einen
+ * neuen Planlauf. „-“ und „ohne“ sind auch in KaPlan kein Index (`indexKern`).
+ */
+export function indexNachtragbar(
+  doc: PlanDocument,
+  eintraege: readonly PlanDocument[],
+  runs: readonly PlanRun[],
+): boolean {
+  if (indexKern(doc.index ?? '')) return false;
+  const lauf = aktuellerEigenerLauf(doc, eintraege, runs);
+  return lauf?.status === 'laufend' && ersterSchrittOffen(lauf);
+}
+
 /** Gleicht eine Zeile mit dem Bestand ab (siehe Kopf der Datei). */
 export function zeileAbgleichen(
   zeile: ZeilenEintrag,
@@ -372,6 +400,7 @@ export function zeileAbgleichen(
 
   // Index bzw. Ausgabe: mit aktuellem eigenem Lauf ein neuer Planlauf, sonst Stammdaten
   let indexLauf: PlanRun | undefined;
+  let indexNachtrag = false;
   let aelterStand = false;
   let schreibweise: ZeilenAbgleich['schreibweise'];
   const neuIndex = zeile.index.trim();
@@ -396,7 +425,8 @@ export function zeileAbgleichen(
       aelterStand = true;
       hinweise.push(`${label} ${neuIndex} ist niedriger als ${label} ${altIndex} – ein älterer Stand der Liste`);
     } else {
-      indexLauf = aktuellerEigenerLauf(doc, eintraege, runs);
+      indexNachtrag = indexNachtragbar(doc, eintraege, runs);
+      if (!indexNachtrag) indexLauf = aktuellerEigenerLauf(doc, eintraege, runs);
       if (!indexLauf) aenderungen.push({ feld: 'index', label, alt: altIndex || 'ohne', neu: neuIndex });
     }
   }
@@ -410,7 +440,18 @@ export function zeileAbgleichen(
     mitEigenemLauf && aenderungen.some((a) => a.feld === 'index') ? ersatzlosAbgebrochenerLauf(doc.id, runs) : undefined;
 
   const stand: ImportStand = indexLauf ? 'index' : aenderungen.length > 0 || laufStarten ? 'aendern' : 'gleich';
-  return { stand, vorhanden: doc, aenderungen, indexLauf, laufStarten, aelterStand, schreibweise, abgebrochenerLauf, hinweise };
+  return {
+    stand,
+    vorhanden: doc,
+    aenderungen,
+    indexLauf,
+    indexNachtrag,
+    laufStarten,
+    aelterStand,
+    schreibweise,
+    abgebrochenerLauf,
+    hinweise,
+  };
 }
 
 /**
@@ -535,7 +576,7 @@ export function gewerkDerDatei(zeilen: readonly { eintrag: ZeilenEintrag; abglei
   return gewerk && betrachtet.every(passt) ? gewerk : '';
 }
 
-/** Die Änderungen als Teil eines Eintrags (für updateDocument bzw. `eintrag` von neuerIndexStarten). */
+/** Die Änderungen als Teil eines Eintrags (für updateDocument, eintragBerichtigen bzw. `eintrag` von neuerIndexStarten). */
 export function aenderungenAlsEintrag(aenderungen: readonly FeldAenderung[], zeile: ZeilenEintrag): Partial<PlanDocument> {
   const patch: Partial<PlanDocument> = {};
   for (const a of aenderungen) {

@@ -88,14 +88,21 @@ export const PLAN_SPALTEN_WEITERE: Record<string, string[]> = {
 };
 
 /**
- * Überschrift, in der „Termin“, „Abgabe“ oder „Soll“ vorkommt – auch in einer
- * Zusammensetzung („Plantermin“, „Solldatum“), aber nicht „Sollingen“. Steht sie
- * neben „Lieferdatum“, ist offen, welche der beiden das Eingang Soll meint: Oft
- * ist die eine der geplante Tag, die andere der Tag der Lieferung.
+ * Lässt eine andere Überschrift offen, ob die gewählte Spalte (`gewaehlt`, als
+ * Schlüssel) das Eingang Soll meint? So jede, in der „Termin“, „Abgabe“ oder „Soll“
+ * vorkommt – auch in einer Zusammensetzung („Plantermin“, „Solldatum“), aber nicht
+ * „Sollingen“: Oft ist die eine der geplante Tag, die andere der Tag der Lieferung.
+ * Neben „Lieferdatum“ und „Abgabedatum“, die auch den Tag der Lieferung meinen
+ * können, ebenso eine, die „geplant“ oder eine Frist für die Lieferung nennt
+ * („Frist“, „Lieferfrist“, „Lieferung bis“, „fällig am“; nicht „Prüffrist“ und
+ * „Frist (AT)“). „Liefertermin“ und „Abgabetermin“ gelten daneben weiter: Sie
+ * nennen in der Regel den geplanten Tag.
  */
-const nenntTermin = (ueberschrift: string) =>
+const nenntTermin = (ueberschrift: string, gewaehlt: string) =>
   /termin|abgabe/.test(ueberschriftSchluessel(ueberschrift)) ||
-  /soll(?=datum|liefer|eingang|\P{L}|$)/u.test(ueberschrift.toLowerCase());
+  /soll(?=datum|liefer|eingang|\P{L}|$)/u.test(ueberschrift.toLowerCase()) ||
+  (gewaehlt.endsWith('datum') &&
+    /geplant|^frist$|lieferfrist|lieferungbis|^fallig/.test(ueberschriftSchluessel(ueberschrift)));
 
 const schluesselVon = (namen: readonly string[]) => new Set(namen.map(ueberschriftSchluessel));
 
@@ -189,7 +196,9 @@ export function planSpalten(
   if (ergaenzt.nummer === undefined && erkannt.titel === undefined) delete ergaenzt.titel;
   if (erkannt.eingangSoll === undefined && ergaenzt.eingangSoll !== undefined) {
     const gewaehlt = schluessel[ergaenzt.eingangSoll];
-    const nochEiner = kopf.some((name, i) => schluessel[i] !== gewaehlt && !vonHand(schluessel[i]) && nenntTermin(name));
+    const nochEiner = kopf.some(
+      (name, i) => schluessel[i] !== gewaehlt && !vonHand(schluessel[i]) && nenntTermin(name, gewaehlt),
+    );
     if (nochEiner) delete ergaenzt.eingangSoll;
   }
   return ergaenzt;
