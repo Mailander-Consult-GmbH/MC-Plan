@@ -3,8 +3,8 @@
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
   "laufend": {
-    "nr": 10,
-    "seit": "2027-01-01T05:57:03.245Z"
+    "nr": 11,
+    "seit": "2027-01-01T11:15:30.013Z"
   },
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
@@ -218,14 +218,34 @@
       "nr": 10,
       "art": "umsetzung",
       "beginn": "2027-01-01T05:57:03.245Z",
-      "ende": null,
+      "ende": "2027-01-01T11:15:12.969Z",
       "schwerpunkte": {},
-      "zahlen": null,
-      "notiz": "",
+      "zahlen": {
+        "gemeldet": 4,
+        "bestaetigt": 4,
+        "uebernommen": 9,
+        "verworfen": 0,
+        "zurueckgestellt": 2
+      },
+      "notiz": "Umsetzungsrunde: fünf Pakete übernommen (F-0105; F-0139 mit F-0138 und F-0119a; F-0080 mit F-0084; F-0051; F-0123 mit Teilen von F-0090 und N-133), Noten 1,5 bis 1,9, zwei nach einer Nachbesserung. Schwerpunkt: falsche Angaben, die still stehen bleiben oder hereinkommen.",
       "stoerungen": [],
       "eindruecke": {
         "team": "Nebenbefunde der Programmierer und Gutachter aus Runde 9, vom Chef zusammengestellt."
       }
+    },
+    {
+      "nr": 11,
+      "art": "test",
+      "beginn": "2027-01-01T11:15:30.013Z",
+      "ende": null,
+      "schwerpunkte": {
+        "fach": "terminnachweis+export",
+        "einstieg": "pflichtenheft",
+        "qualitaet": "workflows"
+      },
+      "zahlen": null,
+      "notiz": "",
+      "stoerungen": []
     }
   ],
   "berichte": [

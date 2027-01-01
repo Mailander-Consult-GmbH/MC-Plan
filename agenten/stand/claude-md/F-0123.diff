@@ -1,0 +1,42 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1258,18 +1258,34 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     Prop `feldNamen`), und die Vorschau nennt, bei wie vielen Plänen die Spalte nicht übernommen
+     wird. Spalten und
+     Kopfzeile beider Importe (auch `pages/projekt/RollenImport.tsx`) über `kopfzeileFinden` und
+-    `spaltenZuordnen` mit der Zuordnung von Hand des Projekts (`Project.importSpalten`, Dialog
++    die Regel des Imports mit der Zuordnung von Hand des Projekts (`Project.importSpalten`, Dialog
+     „Spalten zuordnen“ in `components/SpaltenZuordnen.tsx` – gemerkt wird nur, was von der
+     erkannten Zuordnung abweicht; an einer nur vermuteten Kopfzeile sagt er es, Prop `vermutet`).
+     Übernommen werden alle Zeilen mit `inEinerAenderung` (`eintragen` in `PlaeneImport.tsx`).
+-    Der Funktionen-Import ordnet mit `funktionsSpalten` zu (`domain/importVorlagen.ts`, im Dialog
+-    über die Prop `zuordnen`): `spaltenZuordnen`, aber „Nr.“ ist nur rechts von „Straße“ die
+-    Hausnummer, sonst eine nicht erkannte Spalte,
++    **Welche Spalte welches Feld meint, sagt je Import eine Regel** (`domain/importVorlagen.ts`, im
++    Dialog über die Prop `zuordnen` – so zeigt „Spalten zuordnen“ immer, was der Import liest):
++    `planSpalten` für die Planliste, `funktionsSpalten` für die Funktionen. Beide nehmen zuerst
++    `spaltenZuordnen` mit den bekannten Schreibweisen (`PLAN_SPALTEN`, `ROLLEN_SPALTEN`) und füllen
++    nur leer gebliebene Felder mit weiteren (`PLAN_SPALTEN_WEITERE` wie „Planbezeichnung“,
++    „Liefertermin“, `ROLLEN_SPALTEN_WEITERE` wie „Ansprechpartner“; `mitWeiterenSpalten`) – nie an
++    einer von Hand zugeordneten Spalte und nicht, wenn mehrere in Frage kommen. Das Eingang Soll bleibt
++    auch leer, wenn eine andere, nicht zugeordnete Überschrift „Termin“, „Abgabe“ oder „Soll“ enthält
++    (`nenntTermin`) – eine der beiden ist oft der Tag der Lieferung. Eine neue Schreibweise gehört in
++    diese Tabellen, wenn sie eindeutig ist: In `PLAN_SPALTEN` schlüge „Lieferdatum“ links von
++    „Eingang Soll“ die richtige Spalte. „Nummer“ und „Name“ sind bei der Planliste nur der Rückfall
++    für die Codierung (sonst gälte die laufende Nummer); bei den Funktionen ist „Nr.“ nur rechts von
++    „Straße“ die Hausnummer, sonst eine nicht erkannte Spalte, und „PLZ“ zählt neben „PLZ / Ort“ nicht
++    noch einmal. Gingen Titel oder Eingang Soll mit
++    einer nicht erkannten Spalte verloren (`nichtErkannteAngaben`), steht die Zeile „Überschriften
++    aus Zeile …“ im orangen Kasten statt in Grau – führt die Liste die Angabe nicht, bleibt sie grau.
++    Die Langfassung des Exports ist keine Planliste (`exportAusKaPlan`, erkannt an „Prozessschritt“
++    und „Schrittart“): Der Import liest sie nicht, sondern sagt es,
+   * `domain/importTabelle.ts` Blatt und Kopfzeile beider Excel-Importe als reine Funktionen: Zur
+     Wahl stehen die Blätter einer Mappe mit mehr als einer Zeile (`blaetterMitListe`; bei mehreren
+     zeigt der Dialog das Feld „Tabellenblatt“, `BlattAuswahl` in `components/SpaltenZuordnen.tsx`);
+     vorgewählt ist das erste, auf dem die Kopfzeile erkannt ist (`kopfzeileErkennen` – eine nur
+-    vermutete zählt nicht) und darunter Zeilen stehen, sonst das erste (`blattVorwahl` –
++    vermutete zählt nicht) und darunter Zeilen stehen, danach das erste, dessen Kopfzeile erst an den
++    weiteren Schreibweisen zu erkennen ist (`mitWeiterenErkennen`), sonst das erste (`blattVorwahl` –
+     Pflichtfelder der Planliste: Plancodierung oder Titel, der Funktionen: Name; `kopfzeileFinden`
+     mit diesen Pflichtfeldern, `importTabelle`). **Ohne Rückfrage gelesen wird nur eine erkannte
+     Kopfzeile:** Ist sie nur vermutet (`ImportTabelle.vermutet`), zeigt der Import die Meldung und

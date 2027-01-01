@@ -6389,7 +6389,7 @@
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Importe halten ein Deckblatt oder einen Kopfblock für die Überschriften und die laufende „Nummer“ für die Codierung (Rest von F-0063)",
       "ansicht": "Projekt · Import der Planliste und der Funktionen",
       "art": "fehler",
@@ -6429,7 +6429,8 @@
         "grund": "Nur die leichten Teile (Spalte „Nummer“, gemerkte Zuordnung, Schreibweisen im Import der Funktionen), zusammen mit F-0123. Deckblätter und Kopfblöcke bleiben zurückgestellt.",
         "am": "2027-01-01T06:22:27.955Z"
       },
-      "mitPaket": "F-0123"
+      "mitPaket": "F-0123",
+      "abgeschlossenAm": "2027-01-01T11:14:56.233Z"
     },
     {
       "id": "F-0091",
@@ -8885,7 +8886,7 @@
       "iteration": 9,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: „Planbezeichnung“, „Benennung“ und „Lieferdatum“ kennt KaPlan nicht – alle Pläne stehen dann ohne Titel und Termin da, gewarnt wird nur klein und grau",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Zeile „Überschriften aus Zeile …“, Vorschau)",
       "art": "bedienung",
@@ -8930,11 +8931,93 @@
         "zweig": "arbeit/F-0123",
         "iteration": 10,
         "begonnenAm": "2027-01-01T10:11:13.008Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0090"
-        ]
-      }
+        ],
+        "zusammenfassung": "Die Excel-Importe verstehen jetzt übliche Überschriften wie „Planbezeichnung“, „Liefertermin“ oder „Ansprechpartner“, aber nur für Angaben, die sonst leer blieben. Steht neben der laufenden „Nummer“ eine Spalte mit der Plancodierung, gilt diese. Gingen Titel oder Eingang Soll verloren, steht das in einem orangen Kasten statt in der grauen Zeile. Die Langfassung eines KaPlan-Exports wird nicht mehr als Planliste gelesen, sondern benannt. Nachbesserung: Nennt eine andere Spalte den Solltermin selbst („Termin“, „Soll-Termin“), nimmt KaPlan nicht mehr still den Tag der Lieferung daneben, sondern lässt das Eingang Soll leer und zeigt den Kasten.",
+        "commits": [
+          "561a0bd",
+          "528615e",
+          "c00605c",
+          "6fe03e6",
+          "11eabdb",
+          "c33fe4c",
+          "8c946b0"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/importVorlagen.ts",
+          "src/bereiche/planlauf/domain/importTabelle.ts",
+          "src/bereiche/planlauf/components/SpaltenZuordnen.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx, RollenImport.tsx (Kopfkommentar, Hilfetext der erwarteten Spalten)",
+          "agenten/.arbeit/010/claude-md-F-0123.diff (Vorschlag, anwendbar nach den 49 vorhandenen)"
+        ],
+        "offen": [
+          "Der Kasten erscheint nicht schon bei jeder nicht erkannten Spalte (so der Umsetzungshinweis), sondern nur, wenn eine danach aussieht: für das Eingang Soll ein Datum ab heute, für den Titel in mehr als der Hälfte der Zeilen ein eigenes Wort. Liegen alle Termine einer Spalte „Termin“ in der Vergangenheit, bleibt es bei der grauen Zeile.",
+          "„Spalten zuordnen“ hatte durch Teil (c) zunächst einen eigenen Fehler: Nach zwei nachrückenden Spalten wurde anderes gelesen als gezeigt. Gefunden mit dem Zufallstest, behoben vor dem ersten Commit.",
+          "„Zeichnungs-Nr.“ und „Zeichnungsnummer“ verdrängen auch „Nummer“ und „Name“ als Codierung, „Name PLV“ und „Name Planpaket“ nicht (sie nennen oft das übergeordnete Verzeichnis).",
+          "Ein Kopfblock ohne Doppelpunkte, der nur neue Namen nennt und so breit ist wie die Liste, könnte als Kopfzeile gelten (gehört zu F-0090 a).",
+          "Gibt man eine Funktionenliste in den Planlisten-Import, steht jetzt meist der orange Kasten zum Titel; gelesen wird sie wie bisher.",
+          "Listen mit „Abgabe“ als einzigem Termin (03 Brandl des Testers) brauchen einmal „Spalten zuordnen …“; der Kasten weist darauf hin.",
+          "„Liefertermin“ neben „Liefertermin Ist“, „Prüftermin“ oder „Freigabetermin“ bleibt jetzt leer, obwohl der Termin dort eindeutig wäre (das Gutachten wollte „Liefertermin | Liefertermin Ist“ weiter gelesen haben). Unter den vorhandenen Dateien gibt es keine solche Liste.",
+          "Der Kasten setzt ein Datum ab heute voraus: Liegen alle Termine der Liste zurück, nennt nur die graue Zeile die Spalten.",
+          "„Geplant“ oder „Plan“ allein neben „Lieferdatum“ sperren nicht – dort gilt weiter „Lieferdatum“."
+        ],
+        "geliefertAm": "2027-01-01T11:08:35.506Z",
+        "zusammengefuehrt": "04ace04",
+        "claudeMd": "agenten/stand/claude-md/F-0123.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.7,
+          "urteil": "nachbessern",
+          "begruendung": "KaPlan liest jetzt auch Planlisten, deren Spalten „Planbezeichnung“, „Benennung“ oder „Liefertermin“ heißen, und nimmt die Plancodierung statt der laufenden Nummer. Bleiben Titel oder Termin trotzdem offen, sagt es ein deutlicher Kasten. Geprüft mit 37 eigenen Listen und im Vergleich mit der bisherigen Fassung: Was bisher sicher erkannt wurde und was jemand von Hand zugeordnet hat, bleibt. Ein Fall ist aber noch falsch: Stehen in einer Liste „Soll-Termin“ und „Abgabe“ nebeneinander, also geplanter Tag und Tag der Lieferung, übernimmt KaPlan ohne Warnung die Abgabe als Solltermin. Drei längst gelieferte Pläne standen danach als überfällig zum Erinnern in der Fristenliste; das wird vor der Übernahme behoben.",
+          "kriterien": {
+            "nutzen": 1.7,
+            "umsetzung": 3,
+            "bedienung": 1.7,
+            "regeltreue": 1.5
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": true
+          },
+          "nachbesserung": "Ein Punkt, klein, in `mitWeiterenSpalten`/`planSpalten` (src/bereiche/planlauf/domain/importVorlagen.ts):\n\nFEHLER: „Abgabe“, „Abgabedatum“ oder „Lieferdatum“ gilt auch dann als Eingang Soll, wenn daneben eine nicht erkannte Spalte den Solltermin selbst nennt – „Termin | Abgabe“, „Soll-Termin | Abgabe“, „Abgabe Soll | Abgabe“, „Termin | Lieferdatum“, „Termin Soll | Abgabedatum“. Gelesen wird der Tag der Lieferung (Ist), der Solltermin steht nur in der grauen Zeile, und der orange Kasten fehlt, weil das Feld als zugeordnet gilt. Nach dem Übernehmen: gelieferte Pläne „21 Arbeitstage überfällig“ mit „Erinnern“, offene „in 10 Arbeitstagen“ statt März (10-folge.mjs; Bild F-0123-gutachter-soll-ist.jpg). In der bisherigen Fassung blieb das Feld leer, hier ist es also schlechter als vorher. Die Regel „mehrere in Frage kommende Überschriften → keine“ greift nicht, weil sie nur die Namen aus PLAN_SPALTEN_WEITERE zählt, nicht die bewusst weggelassenen.\n\nBEHEBEN: Das Eingang Soll aus den weiteren Schreibweisen bleibt leer, wenn eine andere, nicht zugeordnete und nicht von Hand festgelegte Überschrift „Termin“ oder „Plantermin“ heißt oder „Soll“ enthält (am Schlüssel etwa /^(plan)?termin$|soll/). Diese Namen werden dadurch nicht erkannt, sie verhindern nur die falsche Wahl; der orange Kasten erscheint dann von selbst und nennt beide Spalten. Nur für das Eingang Soll, nicht für die übrigen Felder.\n\nMUSS SO BLEIBEN: „Liefertermin | geliefert am“ und „Liefertermin“ neben einer Ist-Spalte („Liefertermin Ist“) lesen weiter den Liefertermin; wer „Termin“ von Hand auf „– nicht übernehmen –“ stellt, bekommt „Abgabe“ wieder (im Dialog gleich zu sehen). An den vorhandenen Prüfdateien ändert die Regel nichts: Von 48 Kopfzeilen mit genau einem weiteren Terminnamen trifft sie nur meine fünf neuen (11-gegenregel.py).\n\nPRÜFEN mit agenten/.arbeit/010/gutachter-F-0123/dateien/: r1, r2, r3, r5, r7 → oranger Kasten „Für „Eingang Soll“ ist keine Spalte erkannt …“, Spalte „Eingang Soll“ „–“; r4, r6, p01, p02, p18 und 02, 03, 05 des Testers unverändert gegenüber heute.\n\nDOKU dazu: Kommentar an PLAN_SPALTEN_WEITERE bzw. mitWeiterenSpalten, der Satz „stehen zwei solche Überschriften für ein Feld da …“ in README.md, die Stelle „nur, wenn eine einzige Überschrift in Frage kommt“ in docs/INVENTAR.md und „nicht, wenn mehrere in Frage kommen“ in claude-md-F-0123.diff.",
+          "am": "2027-01-01T10:55:01.782Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.9,
+        "urteil": "uebernehmen",
+        "begruendung": "KaPlan liest jetzt auch Planlisten, deren Spalten „Planbezeichnung“, „Benennung“ oder „Liefertermin“ heißen, und nimmt die Plancodierung statt der laufenden Nummer. Beim ersten Gutachten fehlte noch etwas: Standen geplanter Tag und Tag der Lieferung nebeneinander, etwa „Soll-Termin“ und „Abgabe“, galt still die Lieferung als Solltermin. Das ist behoben: In solchen Listen bleibt der Termin leer, ein oranger Kasten sagt es, und nach einmaligem Zuordnen stimmt er und wird für das Projekt gemerkt. Mit Listen verschiedener Büros und im Vergleich mit der bisherigen Fassung geprüft: Was vorher sicher erkannt wurde, bleibt. Zwei seltene Lücken sind noch offen: „Lieferfrist“ oder „Geplant“ neben „Lieferdatum“ erkennt KaPlan nicht als zweiten Termin, und liegen alle Termine einer Liste zurück, steht der Hinweis nur klein und grau da.",
+        "kriterien": {
+          "nutzen": 1.7,
+          "umsetzung": 2,
+          "bedienung": 1.9,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T11:14:28.350Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0123-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0123-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T11:14:56.233Z"
     },
     {
       "id": "F-0124",
@@ -9840,7 +9923,7 @@
       "iteration": 10,
       "tester": "team",
       "gemeldetAm": "2027-01-01T05:58:19.961Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "„Schritte erledigen …“: Das Kästchen, das den gesperrten Knopf freigibt, liegt unter dem sichtbaren Bereich; ein geleertes „Ist“ sperrt, obwohl der Hinweis anderes verspricht",
       "ansicht": "Planläufe, Planliste, Fristen & Erinnerungen · Dialog „Schritte erledigen …“",
       "art": "bedienung",
@@ -9873,9 +9956,17 @@
         "am": "2027-01-01T06:22:11.283Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt: Das Kästchen, das den gesperrten Knopf freigibt, liegt außer Sicht. Ändert dieselbe Datei wie F-0139 und kommt deshalb danach, in Runde 11.",
-        "am": "2027-01-01T06:22:27.995Z"
+        "was": "umsetzen",
+        "grund": "Der Knopf „erledigen“ ist gesperrt, und das Kästchen, das ihn freigibt, liegt außer Sicht. Dazu zwei kleine Reste aus F-0139: Die vorgeschlagene Nummer soll beim Hineinklicken markiert sein.",
+        "am": "2027-01-01T11:15:30.049Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0141",
+        "iteration": 11,
+        "begonnenAm": "2027-01-01T11:15:30.089Z",
+        "nachbesserungen": 0,
+        "zusammen": []
       }
     }
   ]
