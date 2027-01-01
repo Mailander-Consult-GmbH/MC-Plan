@@ -1180,7 +1180,11 @@ export interface RunStep {
   letzteErinnerung: string | null;
   /** Antwortmöglichkeiten bei Entscheidungen. */
   antworten: Antwort[];
-  /** Gewählte Antwort; ohne Auswahl gilt die erste Möglichkeit. */
+  /**
+   * Gewählte Antwort; ohne Auswahl gilt die erste Möglichkeit. An einem
+   * übersprungenen Schritt nur der Weg, dem der Ablauf folgt – gegeben hat sie
+   * niemand, angezeigt wird sie über `antwortAngabe`.
+   */
   gewaehlteAntwortId: ID | null;
   /** Nachfolger bei Aufgaben (siehe ProcessTemplateStep). */
   naechster: ID | 'ende' | null;
@@ -1276,10 +1280,11 @@ export interface SchrittDurchlauf {
   ist: ISODate | null;
   status: StepStatus;
   fristTage: number;
-  /** Text der gewählten Antwort (Entscheidungen). */
+  /** Text der gewählten Antwort (Entscheidungen) – übersprungen nur der Weg, siehe RunStep.gewaehlteAntwortId. */
   antwort: string | null;
   antwortNacharbeit: boolean;
   nacharbeitSeite: Seite | null;
+  /** Nur die des abgeschlossenen Durchlaufs, siehe RunStep.nachweisNummer. */
   nachweisNummer: string | null;
   /** Siehe RunStep.freigabeDatum. */
   freigabeDatum?: ISODate;

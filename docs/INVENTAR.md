@@ -224,7 +224,11 @@ am: …“). Eine erledigte Zeile nennt eingeklappt außerdem, wie der Schritt a
 Entscheidung „Antwort „…““ (`massgeblicheAntwort` in `src/bereiche/planlauf/domain/ablauf.ts`),
 mit erfasstem Nachweis dessen Text aus `nachweisText` (`src/bereiche/planlauf/domain/types.ts`,
 Freigabe- bzw. Prüfbericht-Nr., mit Freigabedatum „… vom …“) und ab dem zweiten Durchlauf
-„…. Durchlauf“; eine übersprungene nennt weder Antwort noch Nachweis. Abgeschlossene Schritte bieten **Wieder
+„…. Durchlauf“; eine übersprungene nennt weder Antwort noch Nachweis. Aufgeklappt ist an einer
+übersprungenen Entscheidung keine Antwort gewählt; folgt der Ablauf nicht dem Weg der ersten, steht
+dort wie unter „Frühere Durchläufe“ „weiter wie bei „…““ (`antwortAngabe` in
+`src/bereiche/planlauf/domain/types.ts`, auch für Protokoll, Chronik und Terminnachweis; am
+erledigten Schritt liefert sie „Antwort „…““). Abgeschlossene Schritte bieten **Wieder
 öffnen …**: Dialog „Schritt wieder öffnen“ („Wie soll der Schritt wieder
 geöffnet werden?“) mit „Korrektur“ – nur solange kein Nachfolger ein Ist hat
 (`wiederOeffnenArt` in `abschluss.ts`) – oder „Erneute Bearbeitung“ mit
@@ -396,7 +400,10 @@ Anlass) – `recalcRun` rechnet ihn nicht mehr nach; beide halten ihr Eingang
 Soll fest (`eingangSollFest`), damit der Terminnachweis des alten Laufs nicht
 mit dem des neuen Index rechnet. Der neue Lauf vermerkt „Nachfolger von „…““.
 Von Hand gesetzte Personen gehen nicht in den neuen Lauf mit (`schritteFuerNeuenLauf` in
-`engine.ts` setzt Person und „von Hand“ zurück, `zustaendigkeitenNachziehen` besetzt nach).
+`engine.ts` setzt Person und „von Hand“ zurück, `zustaendigkeitenNachziehen` besetzt nach);
+ebenso wenig Nachweis-Nr., Freigabedatum und der Tag des Prüfberichts (`neueLaufFelder` in
+`engine.ts`; „Erledigte Schritte übernehmen“ behält sie an den übernommenen Schritten,
+`erledigteUebernehmen`).
 Bei der neuen Ausgabe eines gebündelten Planverzeichnisses listet der Dialog dessen
 mitlaufende Pläne unter „Pläne der Ausgabe (…)“ („Sie laufen im Planlauf des Verzeichnisses
 mit. Neuer Index leer: Der Index des Plans bleibt.“) mit je einem Feld „Neuer Index“; sie
@@ -428,7 +435,15 @@ Eintrag („Plancodierung berichtigt: … → …“, ohne Codierung „Titel be
 Verlangt ein Schritt einen Nachweis (`Freigabe-Nr.` oder `Prüfbericht-Nr.`), wird die Nummer beim
 Erledigen abgefragt – im Dialog „… erfassen“ zusammen mit Antwort und „Ist“ (`ErledigenDialog` in
 `src/bereiche/planlauf/components/SchrittStatus.tsx`), bei einer Entscheidung nur zur ersten
-Antwort (`braucheNachweis`). Zur Freigabe-Nr. steht dort das Feld „Freigabedatum“ („Datum auf der
+Antwort (`braucheNachweis`). Steht nach „Wieder öffnen“ als Korrektur noch eine Nummer am Schritt,
+fragt der Dialog ebenso und ist mit ihr und ihrem Freigabedatum vorbelegt (`nachweisVorbelegung` in
+`src/bereiche/planlauf/domain/abschluss.ts`, ebenso die Zeilen in „Schritte erledigen“); gespeichert
+wird beides nur mit einem Abschluss, der die Nummer verlangt, sonst entfällt es
+(`schrittStatusSetzen`). Am offenen Schritt zeigt der Planlauf die Nummer nicht („… wird beim
+Erledigen erfasst“). Steht eine entfallene Nummer nicht schon im Protokoll des Laufs, schreibt es
+„Freigabe-Nr. von „…“ geändert: … → –“ (`entfalleneNummer` in
+`src/bereiche/planlauf/domain/protokoll.ts`; bei einer neuen Nummer diese statt „–“). Zur
+Freigabe-Nr. steht dort das Feld „Freigabedatum“ („Datum auf der
 Freigabe – ohne Angabe das Ist; ändert nichts am Ablauf“; zeigt das Ist, solange nichts anderes
 eingetragen ist; „Bitte das Freigabedatum vollständig angeben.“, „Das Freigabedatum darf nicht in
 der Zukunft liegen.“). Ein vom Ist abweichendes Datum steht als `RunStep.freigabeDatum` am Schritt
@@ -576,7 +591,11 @@ im Terminnachweis – auch in PDF und Excel.“; Store `verzugZuordnen`); der Gr
 … AT – …“, `zuordnungsText`; ein Eintrag früherer Fassungen ohne Grund endet nach den Tagen), in
 Excel im Abschnitt „Zurechnung“ unter „Grund“,
 „Ursache der Nacharbeit“ je Entscheidung (`nacharbeitSeiteSetzen`; Vorgabe „Planer“ – so zählt
-eine nicht festgelegte Ursache, und so heißt sie in Auswahl, Excel und PDF) und je erneuter Bearbeitung
+eine nicht festgelegte Ursache, und so heißt sie in Auswahl, Excel und PDF; darunter „Antwort „…“
+am …“, an einer übersprungenen „Übersprungen am …, weiter wie bei „…““, `ursacheText` in
+`Terminnachweis.tsx` – ebenso nennen die Posten „Nacharbeit nach „…““ und „ausgelöst durch „…““ dort
+„(übersprungen, weiter wie bei „…“)“, und die Spalte „Antwort“ der Tabelle „Ausführungen“ bleibt
+ohne anderen Weg leer) und je erneuter Bearbeitung
 nach „Wieder öffnen …“ („Wieder geöffnet am …“, `Terminnachweis.oeffnungen` in `nachweis.ts` aus
 Durchläufen mit `oeffnungSeite`, `oeffnungSeiteSetzen`; im PDF im selben Kapitel, in Excel unter
 „Verzug je Seite“ als „Ursache der erneuten Bearbeitung“; ihre Posten heißen „Nacharbeit (erneute
@@ -832,7 +851,8 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   „„…“ mit „…“ erledigt am …“ mit „Heute“, „Gestern“ bzw. „Letzter Arbeitstag“ (nur, wenn er
   nicht vor dem Eingang liegt) und „Anderes Datum …“, das den Dialog „Schritt erledigen“ bzw.
   „… erfassen“ öffnet: „Antwort“, „Ist“ – „Tag der Erledigung – höchstens heute“ –, ggf. die
-  Nachweis-Nr.; „Bitte das Ist-Datum angeben.“, „Das Ist-Datum darf nicht in der Zukunft
+  Nachweis-Nr. (nach „Wieder öffnen“ als Korrektur mit der bisherigen vorbelegt); „Bitte das
+  Ist-Datum angeben.“, „Das Ist-Datum darf nicht in der Zukunft
   liegen.“, Hinweis „Das Ist liegt vor dem Eingang (…).“, am ersten Schritt im ersten Durchlauf
   „Das Ist liegt vor dem geplanten Beginn (…) – die Fristen danach zählen ab dem Ist.“,
   `vorEingangText`; ebenso je Zeile in „Schritte erledigen“) und „Status ändern“ der
@@ -938,8 +958,8 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   Änderungen an diesem Schritt gehen verloren.“ bzw. „Die Angaben zum neuen Schritt gehen
   verloren.“), „Verzug zuordnen“ („Die Angaben zur Zuordnung gehen verloren.“), „Workflow ändern und
   neu starten“ (nur nach angepassten Schritten: „Die angepassten Schritte gehen verloren.“), „Schritte
-  erledigen“ (nach geändertem Ist, anderer Antwort, Nummer oder abweichendem Freigabedatum, nicht
-  nach Auswahl oder Art: „Die Angaben zu diesen Schritten gehen verloren.“), den
+  erledigen“ (nach geändertem Ist, anderer Antwort, Nummer oder abweichendem Freigabedatum – gemessen an
+  der Vorbelegung –, nicht nach Auswahl oder Art: „Die Angaben zu diesen Schritten gehen verloren.“), den
   Vorschauen beider Importe („Die Auswahl der Zeilen und die Zuordnung der Spalten gehen verloren.“
   bzw. „Die Zuordnung der Spalten und die gewählten Funktionen gehen verloren.“) und „Sicherung
   abgleichen“ („Die Auswahl der Elemente geht verloren.“). Sind mehrere Ansichten offen, führt
@@ -1109,8 +1129,8 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   gültige E-Mail-Adresse beim Kontakt steht der Hinweis ohne Knopf da.
   Empfänger ist die für den Schritt zuständige Person; aus „E-Mail senden“ die
   Person, die die E-Mail-Regel nennt (`empfaengerId`, vermerkt an `vermerk`). Der
-  Platzhalter `{{antwort}}` nennt die gewählte Antwort einer Entscheidung
-  (`antwortText` in `email.ts`).
+  Platzhalter `{{antwort}}` nennt die gewählte Antwort einer Entscheidung, übersprungen ist er
+  leer (`antwortText` in `email.ts`).
 * **Vorlage „Rückmeldung mit Prüfvermerken“** (`rueckmeldungVorlage` in `seed.ts`, ID
   `mail-rueckmeldung`, Anlass Übergabe): Betreff „[{{projekt.nummer}}] Überarbeitung
   erforderlich: {{plan.nummer}} – {{plan}}“, im Text die Platzhalter
