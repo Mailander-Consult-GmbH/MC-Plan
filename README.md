@@ -1834,9 +1834,10 @@ Bezeichnung, Art, Funktion oder Frist und ein eingefügter Schritt; nur dann nen
 *Schritt anpassen* die Änderung „(individuelle Abweichung)“. Ein Soll von Hand samt Grund,
 Person, Nachweis, Bemerkung oder Ist sind keine Abweichung. Verglichen wird Schritt für Schritt mit
 dem Workflow, wie er heute ist, nicht nach der Stelle: Ein eingefügter Schritt ist allein die
-Abweichung, ein entfernter macht keinen anderen dazu, und ein Schritt, der dem Workflow wieder
-entspricht, trägt das Kennzeichen nicht mehr. Ist der Workflow gelöscht, bleiben die Kennzeichen
-stehen.
+Abweichung, ein entfernter macht keinen anderen dazu (außer er löst einen parallelen Block auf – dann
+laufen die übrigen Schritte des Blocks nacheinander und zählen mit), und ein Schritt, der dem
+Workflow wieder entspricht, trägt das Kennzeichen nicht mehr. Ist der Workflow gelöscht, bleiben die
+Kennzeichen stehen.
 
 **Zurück** oben im Planlauf führt dorthin, woher er geöffnet wurde – zur Planliste, zu *Fristen &
 Erinnerungen* oder zur Übersicht (der Tooltip sagt, wohin) –, sonst in den Reiter *Planläufe*. Die
