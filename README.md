@@ -2771,10 +2771,15 @@ wird nichts übernommen. Dazu merkt sich der Bestand Löschungen (Löschvermerke
 
 **Alles ersetzen** stellt den Stand der Sicherung her – auch Projektname, Kontaktdaten und Besetzung
 und den Archivstand ihrer Projekte (eine ältere Sicherung nennt ihn nicht; dann bleibt er, wie er
-ist). Ausnahme sind Projekte, die auch ein anderer Bereich führt oder übernehmen soll: Was sich die
-Bereiche teilen, bleibt dort, wie es ist, damit das Einspielen im anderen Bereich nichts ändert. Der
-Dialog nennt diese Projekte vorher. Baubetriebsplanung und Projektsteuerung halten es beim
-**Einspielen** ebenso.
+ist). Ausnahme sind Projekte, die auch ein anderer Bereich führt oder übernehmen soll: Projektname,
+Beschreibung und vorhandene Personen bleiben dort, wie sie jetzt sind. Personen, die nur die Sicherung
+nennt – etwa weil sie inzwischen gelöscht wurden –, kommen dagegen wieder dazu, auch im anderen
+Bereich. Im eingespielten Bereich haben sie wieder ihre damaligen Funktionen; im Planlaufmanagement
+gibt sie dafür ab, wer sie dort inzwischen ausfüllt. Verknüpft erst das Einspielen zwei Projekte gleicher
+Nummer, füllt die Sicherung außerdem leere Angaben, und Abweichendes steht als Vermerk in der
+Beschreibung. Der Dialog nennt diese Projekte vorher und sagt, ob Personen dazukommen.
+Baubetriebsplanung und Projektsteuerung halten es beim **Einspielen** ebenso (die Baubetriebsplanung
+ohne Personen).
 
 **Hinweisleisten** unter der Kopfzeile melden, wenn sich der gespeicherte Stand nicht laden lässt
 (*Gespeicherten Stand herunterladen* oder mit Demodaten neu beginnen), wenn er aus einer neueren
@@ -3957,7 +3962,9 @@ Angelegt, bearbeitet und gelöscht wird in den Bereichen.
 * Nach **Einspielen** einer Sicherung (*Alles ersetzen*), nach **Zurücksetzen** und nach
   **Gespeicherten Stand übernehmen …** (Planlaufmanagement) gilt für geteilte
   Projekte und Personen der Stand des Registers; der Abgleich mit Auswahl im Planlaufmanagement
-  zählt dagegen als gewöhnliche Änderung. Führt nur dieser Bereich ein Projekt, bringt das Einspielen
+  zählt dagegen als gewöhnliche Änderung. Personen geteilter Projekte, die nur der übernommene Stand
+  nennt, trägt der Abgleich ins Register ein; sie stehen danach auch im anderen Bereich.
+  Führt nur dieser Bereich ein Projekt, bringt das Einspielen
   es auch im Register auf den Stand der Sicherung, dazu den Archivstand aller eingespielten Projekte
   (`einspielen` in `src/gemeinsam/abgleich.ts`) – passt die Sicherung nicht in den Speicher, erst,
   wenn der Bestand gespeichert ist.

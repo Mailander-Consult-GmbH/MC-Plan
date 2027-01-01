@@ -758,8 +758,8 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   zeigt „Sicherung einspielen“ – mit der Zahl der Projekte (und wie viele davon archiviert sind),
   Pläne und Planverzeichnisse und Planläufe, der Warnung, dass der jetzige Bestand
   ersetzt wird (führt auch ein anderer Bereich ein Projekt der Sicherung, mit dem Satz „„…“ wird
-  auch in … geführt: Projektname, Beschreibung und Personen bleiben, wie sie jetzt sind.“,
-  `useGeteiltHinweis`, 9.3), „Aktuellen Stand sichern“ (Titel „Den jetzigen Bestand vorher
+  auch in … geführt: Projektname, Beschreibung und vorhandene Personen bleiben, wie sie jetzt
+  sind.“, `useGeteiltHinweis`, dort auch der zweite Satz zu den Personen, 9.3), „Aktuellen Stand sichern“ (Titel „Den jetzigen Bestand vorher
   als JSON sichern“; nach einem Lade- oder Fassungsfehler stattdessen
   „Gespeicherten Stand herunterladen“, Titel „Gespeicherten Stand unverändert
   herunterladen“, `rohdatenHerunterladen` – ohne gespeicherten Stand „Es ist
@@ -2408,8 +2408,9 @@ bzw. „doppelt in der Liste“. „Vorlage“ lädt `Vorlage_Projektbeteiligte.
   (`src/bereiche/projektsteuerung/components/Sicherung.tsx`) fragt „Sicherung einspielen?“ – mit
   „Der gesamte jetzige Bestand der Projektsteuerung in diesem Browser wird ersetzt. Die anderen
   Bereiche bleiben unberührt.“ (führt auch ein anderer Bereich ein Projekt der Sicherung, statt des
-  zweiten Satzes „„…“ wird auch in … geführt: Projektname, Beschreibung und Personen bleiben, wie
-  sie jetzt sind.“, `useGeteiltHinweis`, 9.3) –, bietet
+  zweiten Satzes „„…“ wird auch in … geführt: Projektname, Beschreibung und vorhandene Personen
+  bleiben, wie sie jetzt sind.“, `useGeteiltHinweis`, dort auch der zweite Satz zu den Personen,
+  9.3) –, bietet
   „Aktuellen Stand sichern“ und übernimmt „Angemeldet als“ –
   dann für alle Bereiche – nur mit dem Haken „Auch „Angemeldet als“
   aus der Sicherung übernehmen – gilt dann in allen Bereichen“.
@@ -2576,8 +2577,9 @@ Das einzige, was sich die Bereiche teilen, liegt in `src/gemeinsam/`:
   Sicherung (Stammdaten, Kontaktdaten und Funktionen; Personen, die sie nicht nennt, entfallen,
   ebenso offene Löschvermerke für Eingespieltes), danach setzt es den Archivstand jedes
   eingespielten Projekts nach `archiviert` – ohne die Angabe (ältere Sicherungen) bleibt er.
-  Führt ein anderer Bereich das Projekt mit, auch nur als vorgesehene Übernahme (`offen`), gilt das
-  Register. Ist der Bestand nicht gespeichert (`speicherVoll`, `speicherZustand` `'voll'`) oder ruht
+  Führt ein anderer Bereich das Projekt mit, auch nur als vorgesehene Übernahme (`offen`), gilt für
+  Stammdaten und vorhandene Personen das Register; Personen, die nur die Sicherung nennt, trägt
+  `abgleichen` ein – sie kommen damit auch im anderen Bereich dazu. Ist der Bestand nicht gespeichert (`speicherVoll`, `speicherZustand` `'voll'`) oder ruht
   der Abgleich, wartet die Sicherung (`wartend` in `src/gemeinsam/useRegisterAbgleich.ts`): Nach dem
   Neuladen stehen dann Bestand und Register wie vorher.
 * Vollständig gleicht `abgleichen` (Parameter `vollstaendig`) nur beim ersten
@@ -2741,7 +2743,11 @@ Bausteine in `src/gemeinsam/ProjektBereiche.tsx` (Gestaltung in
   ein anderer Bereich führt (`useGeteiltHinweis`, gerechnet mit `geteiltNachEinspielen` in
   `src/gemeinsam/abgleich.ts` – also auch Projekte, die erst das Einspielen über die Projektnummer
   verknüpft): eines mit dem Bereich („wird auch in … geführt“), bei mehreren „werden auch in anderen
-  Bereichen geführt“, ab vieren zwei mit Namen und „… weitere Projekte“.
+  Bereichen geführt“, ab vieren zwei mit Namen und „… weitere Projekte“. Nennt die Sicherung in einem
+  dieser Projekte jemanden, den das Register dort nicht kennt (`personenDazu`), folgt „Personen, die
+  nur die Sicherung nennt, kommen hier mit ihren damaligen Funktionen dazu und stehen danach auch in
+  ….“ – „teils auch in …“, wenn der andere Bereich nicht alle diese Projekte führt; ohne den Zusatz,
+  wenn es nur die Baubetriebsplanung ist.
 * Löschdialoge der Projekte ergänzen bei geteilten Projekten „In … bleibt das
   Projekt mit seinen Projektbeteiligten erhalten.“ (`useLoeschHinweis` mit
   `andereBereiche`: die anderen Bereiche, die das Projekt führen, ohne
