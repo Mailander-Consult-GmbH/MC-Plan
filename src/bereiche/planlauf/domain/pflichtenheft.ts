@@ -16,8 +16,9 @@
  * ausfüllen (`ansprechpartnerZeilen`) – sie sind also stets auf dem Stand der
  * Funktionsliste. Was vor einer Ausgabe noch fehlt (unbekannte Platzhalter,
  * Kapitel ohne Titel oder Text, leere Stammdaten im Text,
- * Abschnitte ohne Person, Ansprechpartner ohne Telefon und E-Mail, entfallene
- * Workflows, Code des Projekts, besetzte Funktionen ohne Abschnitt), sagt
+ * Abschnitte ohne Person, Funktionen der beigelegten Planläufe ohne Person,
+ * Ansprechpartner ohne Telefon und E-Mail, entfallene Workflows, Code des
+ * Projekts, besetzte Funktionen ohne Abschnitt), sagt
  * allein `pflichtenheftPruefen`. Was im Projekt nicht gepflegt wird (Texte, Unterschriften,
  * Änderungsindex, Plancodierung), steht im Pflichtenheft selbst.
  *
@@ -30,6 +31,7 @@ import { funktionsSchluessel } from '../../../gemeinsam/register';
 import { formatDate } from '../../../shared/dates';
 import { DRUCK_LOGO, DRUCK_SCHRIFT, html, logoImSeitenrand } from '../../../shared/print';
 import { MASSSTAB_MAX, ablaufDiagrammSvg } from './ablaufDiagramm';
+import { vorhandenePerson } from './besetzung';
 import { personMitFirma } from './nachweis';
 import { MUSTER_PROJEKTCODE, plancodierungHtml, projektCodeFehlt } from './plancodierung';
 import {
@@ -646,6 +648,8 @@ export interface AnsprechpartnerZeile {
   kontakte: Contact[];
   /** Alle Funktionen der Zeile (`funktionsSchluessel`) – die erste steht auch in `schluessel`. */
   funktionen: string[];
+  /** Je Funktion ihre Bezeichnung in `vorgabe`, in der Reihenfolge von `funktionen`. */
+  teilVorgaben: string[];
 }
 
 /**
@@ -693,10 +697,18 @@ export function ansprechpartnerZeilen(
     const vorgabe = vorgabeVon(r);
     if (gleich) {
       gleich.funktionen.push(funktionsSchluessel(r));
+      gleich.teilVorgaben.push(vorgabe);
       if (!gleich.vorgabe.split(' / ').includes(vorgabe)) gleich.vorgabe = `${gleich.vorgabe} / ${vorgabe}`;
       continue;
     }
-    zeilen.push({ schluessel: `${abschnitt.id}|${funktionsSchluessel(r)}`, vorgabe, label: '', kontakte, funktionen: [funktionsSchluessel(r)] });
+    zeilen.push({
+      schluessel: `${abschnitt.id}|${funktionsSchluessel(r)}`,
+      vorgabe,
+      label: '',
+      kontakte,
+      funktionen: [funktionsSchluessel(r)],
+      teilVorgaben: [vorgabe],
+    });
   }
   for (const z of zeilen) z.label = ph.zeilenNamen[z.schluessel]?.trim() || z.vorgabe;
   // Funktionen, die in keinem Gewerk eine Person ausfüllt (oder die es im Projekt nicht gibt) –
@@ -776,16 +788,19 @@ export interface PruefPunkt {
   ziel: PruefZiel;
 }
 
-/** Wo die Werte der Platzhalter gepflegt werden – für die Zeilen „… ist leer, wird aber verwendet“. */
-const PRUEF_FELD: Record<string, { feld: string; ziel: 'stammdaten' | 'projektdaten' | 'funktionen' }> = {
+/**
+ * Wo die Werte der Platzhalter gepflegt werden – für die Zeilen „… ist leer, wird aber verwendet“.
+ * `station`: Das Feld führen die Stammdaten nur bei einem Geschäftsbereich mit Station (`GESCHAEFTSBEREICHE`).
+ */
+const PRUEF_FELD: Record<string, { feld: string; ziel: 'stammdaten' | 'projektdaten' | 'funktionen'; station?: true }> = {
   gNummer: { feld: 'G-Nummer', ziel: 'projektdaten' },
   projektnummer: { feld: 'Projektnummer', ziel: 'projektdaten' },
   projektname: { feld: 'Projektname', ziel: 'projektdaten' },
   planungsphase: { feld: 'Planungsphase', ziel: 'stammdaten' },
-  station: { feld: 'Bahnhof bzw. Haltepunkt', ziel: 'stammdaten' },
-  stationKuerzel: { feld: 'Kürzel der Betriebsstelle (Ril 100)', ziel: 'stammdaten' },
-  bahnhofsNummer: { feld: 'Bahnhofsnummer', ziel: 'stammdaten' },
-  stationsKm: { feld: 'Stations-km', ziel: 'stammdaten' },
+  station: { feld: 'Bahnhof bzw. Haltepunkt', ziel: 'stammdaten', station: true },
+  stationKuerzel: { feld: 'Kürzel der Betriebsstelle (Ril 100)', ziel: 'stammdaten', station: true },
+  bahnhofsNummer: { feld: 'Bahnhofsnummer', ziel: 'stammdaten', station: true },
+  stationsKm: { feld: 'Stations-km', ziel: 'stammdaten', station: true },
   streckenNummern: { feld: 'Betroffene Strecken', ziel: 'stammdaten' },
   strecken: { feld: 'Betroffene Strecken', ziel: 'stammdaten' },
   streckenabschnitte: { feld: 'Betroffene Strecken', ziel: 'stammdaten' },
@@ -894,7 +909,9 @@ function stehenGebliebenePlatzhalter(data: AppData, project: Project, ph: Pflich
  * heißen oder keinen Titel bzw. keinen Text haben (ein Kapitel, das nur seine
  * Unterkapitel gliedert, braucht keinen); danach leere Projekt- und
  * Stammdaten, die ein Text verwendet; Abschnitte, in denen niemand benannt ist (gedruckt „Noch
- * nicht benannt.“); Ansprechpartner ohne Telefon und E-Mail; Workflows der
+ * nicht benannt.“), sonst die Funktionen eines Abschnitts ohne Person, die ein
+ * beigelegter Planlauf nennt (die übrigen sagt nur der Abschnitt selbst);
+ * Ansprechpartner ohne Telefon und E-Mail; Workflows der
  * Anlage, die es nicht mehr gibt; ein fehlender Code des Projekts in der
  * Plancodierung (`projektCodeFehlt`) und besetzte Funktionen ohne Abschnitt
  * (`besetztOhneAbschnitt`). Jede Zeile nennt ihr Sprungziel; ausgeben lässt
@@ -929,13 +946,15 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
     punkte.push({ schluessel: `unfertig:${a.id}`, text: `${stelleVon(a)}: noch ohne ${fehlt.join(' und ')}.`, ziel: { art: 'abschnitt', id: a.id } });
   });
 
-  // Leere Werte, die ein Text verwendet – je Feld eine Zeile mit allen Stellen
+  // Leere Werte, die ein Text verwendet – je Feld eine Zeile mit allen Stellen. Führen die Stammdaten das Feld beim
+  // Geschäftsbereich nicht, geht es an die erste Stelle, die es nennt: Dort gehört der Baustein heraus.
+  const gb = GESCHAEFTSBEREICHE.find((g) => g.id === geschaeftsbereichVon(project.stammdaten?.geschaeftsbereich ?? ''))!;
   const leer = new Map<string, { ziel: PruefZiel; stellen: string[] }>();
   for (const t of textStellen(ph)) {
     for (const k of new Set(platzhalterIn(t.text))) {
       const feld = PRUEF_FELD[k];
       if (!feld || werte[k]?.trim()) continue;
-      const eintrag = leer.get(feld.feld) ?? { ziel: { art: feld.ziel }, stellen: [] };
+      const eintrag = leer.get(feld.feld) ?? { ziel: feld.station && !gb.station ? zielDerStelle(t) : { art: feld.ziel }, stellen: [] };
       if (!eintrag.stellen.includes(t.stelle)) eintrag.stellen.push(t.stelle);
       leer.set(feld.feld, eintrag);
     }
@@ -947,17 +966,26 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
       text:
         e.ziel.art === 'funktionen'
           ? `Projektleitung: Niemand füllt die Funktion „${ROLLE_PL}“ aus, verwendet wird sie in ${wo}.`
-          : `${e.ziel.art === 'projektdaten' ? 'Projektdaten' : 'Stammdaten'}: „${feld}“ ist leer, wird aber verwendet – ${wo}.`,
+          : e.ziel.art === 'projektdaten' || e.ziel.art === 'stammdaten'
+            ? `${e.ziel.art === 'projektdaten' ? 'Projektdaten' : 'Stammdaten'}: „${feld}“ ist leer, wird aber verwendet – ${wo}.`
+            : `Stammdaten: „${feld}“ ist beim Geschäftsbereich „${gb.label}“ nicht vorgesehen, wird aber verwendet – ${wo}.`,
       ziel: e.ziel,
     });
   }
 
-  // Abschnitte ohne Person
+  // Abschnitte ohne Person – und in den übrigen die Funktionen ohne Person, die ein beigelegter Planlauf nennt
+  const imPlanlauf = new Set(ph.workflows.flatMap((w) => data.templates.find((t) => t.id === w.workflowId)?.steps ?? []).map((x) => norm(x.roleName)));
   for (const a of ph.abschnitte) {
-    const niemand =
-      a.art === 'ansprechpartner'
-        ? ansprechpartnerZeilen(data, project, a, ph).zeilen.length === 0
-        : a.art === 'plm' && plmKontakte(data, project, a).length === 0;
+    const aufstellung = a.art === 'ansprechpartner' ? ansprechpartnerZeilen(data, project, a, ph) : null;
+    const niemand = aufstellung ? aufstellung.zeilen.length === 0 : a.art === 'plm' && plmKontakte(data, project, a).length === 0;
+    const offen = aufstellung?.offen.filter((f) => imPlanlauf.has(norm(f)) && norm(f) !== norm(EIGENE_ROLLE)) ?? [];
+    if (!niemand && offen.length > 0) {
+      punkte.push({
+        schluessel: `offen:${a.id}`,
+        text: `${stelleVon(a)}: ${offen.join(', ')} noch nicht benannt – die Anlage „Planläufe“ nennt ${offen.length === 1 ? 'die Funktion' : 'die Funktionen'}.`,
+        ziel: { art: 'funktionen' },
+      });
+    }
     if (niemand) {
       punkte.push({
         schluessel: `niemand:${a.id}`,
@@ -1256,10 +1284,15 @@ const ansprechpartnerOrt = (abschnitt: string, zeile = '') =>
 /**
  * Einträge für den Änderungsindex zu den Ansprechpartnern eines Abschnitts –
  * mit Abschnitt, Zeile und den heutigen Personen: „Bauvorlageberechtigte
- * (BVB), KIB: Vorname Nachname (Firma) eingetragen“, „…: Angaben aktualisiert
- * – Vorname Nachname (Firma)“, „…: entfallen“. Wer vorher dort stand und ob
- * nur Kontaktdaten anders sind, weiß der Stand nicht (er hält Bezeichnung und
- * Prüfsumme) – die Einträge behaupten es auch nicht. Im Abschnitt
+ * (BVB), KIB: Vorname Nachname (Firma) eingetragen“, „…: jetzt Vorname
+ * Nachname (Firma), bisher Vorname Nachname“, „…: Angaben aktualisiert –
+ * Vorname Nachname (Firma)“, „…: entfallen“. Wer vorher dort stand, hält der
+ * Stand nicht fest (nur Bezeichnung und Prüfsumme); erkannt wird die Person an
+ * der Prüfsumme, solange sie unverändert im Projekt steht (`bisherVon`). Ist
+ * es nicht sicher – sie ist gelöscht oder geändert, es könnte dieselbe Person
+ * sein (`vorhandenePerson`), oder ihre Zeile lässt sich der Funktion nicht
+ * eindeutig zuordnen (`frueherVon`) –, bleibt es bei „Angaben aktualisiert“;
+ * das sagt nicht, ob nur Kontaktdaten anders sind. Im Abschnitt
  * Planlaufmanagement ist die Bezeichnung der Name der Person; dort nennt ihn
  * auch „… entfallen“.
  *
@@ -1287,7 +1320,7 @@ function ansprechpartnerAenderungen(
 
   const stelle = neu[`ab:${a.schluessel}`].stelle;
   const eintraege: Aenderung[] = [];
-  const melden = (zeile: string[], personen: string, wie: 'eingetragen' | 'aktualisiert' | 'entfallen') => {
+  const melden = (zeile: string[], personen: string, wie: 'eingetragen' | 'aktualisiert' | 'entfallen', bisher = '') => {
     if (zeile.length === 0) return;
     const wo = ansprechpartnerOrt(a.titel, zeile.join(' / '));
     eintraege.push({
@@ -1297,7 +1330,9 @@ function ansprechpartnerAenderungen(
           ? `${wo}: entfallen`
           : wie === 'eingetragen'
             ? `${wo}: ${personen || 'Person ohne Namen'} eingetragen`
-            : `${wo}: Angaben aktualisiert${personen ? ` – ${personen}` : ''}`,
+            : personen && bisher
+              ? `${wo}: jetzt ${personen}, bisher ${bisher}`
+              : `${wo}: Angaben aktualisiert${personen ? ` – ${personen}` : ''}`,
     });
   };
   const namen = (kontakte: Contact[]) => kontakte.map((c) => personMitFirma(personName(c), c)).filter(Boolean).join(', ');
@@ -1331,11 +1366,45 @@ function ansprechpartnerAenderungen(
     const umbenannt = (v: (typeof vorher)[number] | undefined, z: (typeof zeilen)[number] | undefined) =>
       v && z?.teile.some((t) => !bekannt.has(t)) ? v.teile.filter((t) => !gedruckt.has(t) && !unbesetzt.includes(t)) : [];
 
+    /**
+     * Zeile des Stands, in der die `i`-te Funktion der Zeile stand: die unter ihrem Schlüssel, sonst die, in der ihre
+     * Bezeichnung weiter hinten steht („LST / OLA“) – nur, wenn diese heute keine andere Funktion nennt und auch damals
+     * keine andere meinte (ein bloßes Gewerk gehört zur Bezeichnung, mit der die Zeile beginnt).
+     */
+    const frueherVon = (z: (typeof zeilen)[number], i: number) => {
+      const t = z.teilVorgaben[i];
+      const bezeichnung = (funktion: string) => funktion.slice(0, funktion.lastIndexOf('|'));
+      const eigene = bezeichnung(z.funktionen[i]);
+      const direkt = vorher.find((v) => v.funktion === z.funktionen[i]);
+      if (direkt || unbesetzt.includes(t) || zeilen.some((x) => x !== z && x.teile.includes(t))) return direkt;
+      return vorher.find((v) => v.teile.indexOf(t) > 0 && (norm(t).startsWith(eigene) || bezeichnung(v.funktion) === eigene));
+    };
+    /** Wen die Personen der Zeile bei diesen Funktionen abgelöst haben – '', wenn es nicht bei allen sicher dieselbe andere Person ist. */
+    const bisherVon = (z: (typeof zeilen)[number], stellen: number[]) => {
+      const bisherige = stellen.map((i) => {
+        const v = frueherVon(z, i);
+        const c = v && data.contacts.find((x) => x.projectId === project.id && v.wert === pruefsumme(`${v.titel}\n${kontaktInhalt(x)}`));
+        const dieselbe = c && (vorhandenePerson(z.kontakte, c) || z.kontakte.some((x) => norm(personName(x)) === norm(personName(c))));
+        return c && !dieselbe ? personName(c) : '';
+      });
+      return new Set(bisherige).size === 1 ? bisherige[0] : '';
+    };
+    /** „jetzt …, bisher …“ bzw. „Angaben aktualisiert“ – je bisheriger Person ein Eintrag. */
+    const aktualisiert = (teile: string[], z: (typeof zeilen)[number]) => {
+      const alle = z.funktionen.map((_, i) => i);
+      const bisher = teile.map((t) => {
+        const stellen = alle.filter((i) => z.teilVorgaben[i] === t);
+        // Eine eigene Bezeichnung steht für alle Funktionen der Zeile
+        return bisherVon(z, stellen.length > 0 ? stellen : alle);
+      });
+      for (const person of new Set(bisher)) melden(teile.filter((_, i) => bisher[i] === person), z.personen, 'aktualisiert', person);
+    };
+
     for (const z of zeilen) {
       const geaendert = z.teile.filter((t) => !vorher.some((v) => v.teile.includes(t) && z.gleich(v)));
       const eingetragen = umbenannt(z.frueher, z).length > 0 ? [] : geaendert.filter((t) => !bekannt.has(t));
       melden(eingetragen, z.personen, 'eingetragen');
-      melden(geaendert.filter((t) => !eingetragen.includes(t)), z.personen, 'aktualisiert');
+      aktualisiert(geaendert.filter((t) => !eingetragen.includes(t)), z);
     }
     for (const v of vorher) {
       const dieselbe = zeilen.find((z) => z.frueher === v);
@@ -1352,7 +1421,7 @@ function ansprechpartnerAenderungen(
               return vorgaben.includes(t) || (z.funktionen.includes(v.funktion) && (i === 0 || !vorgaben.includes(v.teile[0])));
             });
         if (!heute) entfallen.push(t);
-        else if (heute !== dieselbe && !heute.gleich(v)) melden([t], heute.personen, 'aktualisiert');
+        else if (heute !== dieselbe && !heute.gleich(v)) aktualisiert([t], heute);
       });
       melden(entfallen, '', 'entfallen');
     }

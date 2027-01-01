@@ -5,9 +5,11 @@
  * (Personenbahnhöfe) bzw. die Streckenabschnitte in km (Fahrweg), siehe
  * `GESCHAEFTSBEREICHE` in domain/types.ts. Sie gelten unabhängig vom
  * Pflichtenheft; das Pflichtenheft setzt sie über Platzhalter ein
- * (domain/pflichtenheft.ts). In der Karte wird jede Eingabe sofort
- * gespeichert – wie die Fristen; der Assistent des Pflichtenhefts nutzt
- * dieselben Felder (`StammdatenFelder`).
+ * (domain/pflichtenheft.ts). Der Geschäftsbereich wählt dessen Vorlage:
+ * Solange es ein Pflichtenheft gibt, ist er gesperrt – seine Texte stammen aus
+ * der Vorlage und gingen mit einem Wechsel nicht mit. In der Karte wird jede
+ * Eingabe sofort gespeichert – wie die Fristen; der Assistent des
+ * Pflichtenhefts nutzt dieselben Felder (`StammdatenFelder`).
  */
 import {
   GESCHAEFTSBEREICHE,
@@ -29,10 +31,13 @@ export function StammdatenFelder({
   wert,
   onChange,
   idPraefix = 'stammdaten',
+  bereichFest = false,
 }: {
   wert: ProjektStammdaten;
   onChange: (s: ProjektStammdaten) => void;
   idPraefix?: string;
+  /** Der Geschäftsbereich steht fest – das Projekt hat ein Pflichtenheft aus seiner Vorlage. */
+  bereichFest?: boolean;
 }) {
   const s: ProjektStammdaten = { ...leereStammdaten(), ...wert };
   const gb = GESCHAEFTSBEREICHE.find((g) => g.id === geschaeftsbereichVon(s.geschaeftsbereich))!;
@@ -44,12 +49,20 @@ export function StammdatenFelder({
 
   return (
     <div className="form-grid">
-      <Field label="Geschäftsbereich" full>
-        <Segmented<string>
-          value={gb.id}
-          onChange={(v) => setzen({ geschaeftsbereich: GESCHAEFTSBEREICHE.find((g) => g.id === v)!.label })}
-          options={GESCHAEFTSBEREICHE.map((g) => ({ value: g.id, label: g.label }))}
-        />
+      <Field
+        label="Geschäftsbereich"
+        full
+        hint={bereichFest ? 'Steht fest, solange es ein Pflichtenheft gibt – für die andere Vorlage das Pflichtenheft löschen und neu erstellen.' : undefined}
+      >
+        {bereichFest ? (
+          <TextInput value={s.geschaeftsbereich} onChange={() => undefined} disabled />
+        ) : (
+          <Segmented<string>
+            value={gb.id}
+            onChange={(v) => setzen({ geschaeftsbereich: GESCHAEFTSBEREICHE.find((g) => g.id === v)!.label })}
+            options={GESCHAEFTSBEREICHE.map((g) => ({ value: g.id, label: g.label }))}
+          />
+        )}
       </Field>
       <Field label="Auftraggeber">
         <TextInput value={s.auftraggeber} onChange={(v) => setzen({ auftraggeber: v })} placeholder={STANDARD_AUFTRAGGEBER} />
@@ -179,7 +192,12 @@ export function StammdatenKarte({ project }: { project: Project }) {
     <Card id="projekt-stammdaten">
       <CardHeader titel="Stammdaten" sub="Geschäftsbereich, Station bzw. Strecke und Auftraggeber – Grundlage des Pflichtenhefts" />
       <div className="card-pad">
-        <StammdatenFelder wert={project.stammdaten} onChange={(s) => updateProject(project.id, { stammdaten: s })} />
+        <StammdatenFelder
+          wert={project.stammdaten}
+          onChange={(s) => updateProject(project.id, { stammdaten: s })}
+          // Ohne eingetragenen Geschäftsbereich (älterer Bestand) bleibt er wählbar – die Prüfliste schickt hierher
+          bereichFest={!!project.pflichtenheft && !!project.stammdaten?.geschaeftsbereich.trim()}
+        />
       </div>
     </Card>
   );
