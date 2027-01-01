@@ -3017,17 +3017,19 @@ Liste auf sechs („Alle … Punkte zeigen“).
 * **Kapitel** – Kapitel und Unterkapitel; die Nummern entstehen aus der Reihenfolge (nach oben,
   nach unten, entfernen, **+ Kapitel**, **+ Ansprechpartner**). Ein Kapitel wandert **mit seinen
   Unterkapiteln** über das ganze Nachbarkapitel, ein Unterkapitel um eine Zeile, am Rand seines
-  Kapitels in das benachbarte. Die Zeile bleibt dabei im Bild und der Tastaturfokus am Pfeil; sperrt
-  er sich am Rand der Liste, geht der Fokus an den anderen Pfeil des Abschnitts. Ein neues Kapitel
+  Kapitels in das benachbarte. Die Seite rollt dabei mit, der Pfeil bleibt unter der Maus: Mehrere
+  Klicks hintereinander schieben dasselbe Kapitel weiter – auch wo die Seite nicht weit genug rollen
+  kann, solange man kurz danach und ohne neu zu zielen klickt. Der Tastaturfokus bleibt am Pfeil;
+  sperrt er sich am Rand der Liste, geht er an die Überschrift des Abschnitts. Ein neues Kapitel
   kommt vor das Anlagenverzeichnis („Kapitel 11 angelegt – vor dem Anlagenverzeichnis.“), ein neuer
   Abschnitt *Ansprechpartner* als Unterkapitel hinter die übrigen („Kapitel 5.6 angelegt.“): Die
   Seite rollt zu ihm, sein Titel ist zum Überschreiben gewählt. Ein Klick öffnet den Abschnitt: Titel,
   Gliederung (Kapitel/Unterkapitel; nicht am ersten Kapitel, es hat keines über sich) und Text.
   Projekt- und Stammdaten stehen im Text als farbige Platzhalter – Projekt blau (Projektnummer DB,
-  Projektnummer, Projektname, Planungsphase), Station und Strecke grün (Station, Kürzel, Bahnhofsnummer, Stations-km, Streckennummern, Streckenliste,
-  Streckenabschnitte), Auftraggeber lila (Auftraggeber, Geschäftsbereich, Region, Projektleitung,
-  SharePoint zentral), Anlagen
-  orange (Nummern der drei Anlagen, sie folgen dem Anlagenverzeichnis), Verweise auf Kapitel grau
+  Projektnummer, Projektname, Planungsphase), Station und Strecke grün (Station, Kürzel,
+  Bahnhofsnummer, Stations-km, Streckennummern, Streckenliste, Streckenabschnitte), Auftraggeber
+  lila (Auftraggeber, Geschäftsbereich, Region, Projektleitung, SharePoint zentral), Anlagen orange
+  (Nummern der drei Anlagen, sie folgen dem Anlagenverzeichnis), Verweise auf Kapitel grau
   mit der aktuellen Nummer und dem Titel (etwa „8 Planläufe“, ein Verweis auf ein entferntes
   Kapitel als „entfallenes Kapitel“, gedruckt „?“). Eingefügt wird ein Verweis über **Kapitel …**
   in der Zeile *Verweis* (Menü „Verweis auf Kapitel“). Ein Kapitel wird **mit seinen
@@ -3036,10 +3038,11 @@ Liste auf sechs („Alle … Punkte zeigen“).
   von „Projektleitung“ geht dabei verloren – …“). Entfernt man ein Kapitel, auf das oder auf dessen
   Unterkapitel noch verwiesen wird, nennt die Rückfrage die Stellen („Darauf verweisen noch: … Dort
   stünde danach „Kapitel ?“ – bitte die Verweise anpassen.“). Auch beim Entfernen eines einzelnen
-  Abschnitts sagt sie, was verloren geht: bei einem eigenen Kapitel „Der Text des Abschnitts geht dabei verloren und lässt sich nicht zurückholen.“, bei einem
-  eigenen Abschnitt *Ansprechpartner* (auch) die Auswahl der Funktionen („Die Auswahl der Funktionen
-  geht dabei verloren und lässt sich nicht zurückholen.“), bei einem
-  der Vorlage, das von ihr abweicht (Titel, Text, Gliederung, Funktionen, Personen, benannte
+  Abschnitts sagt sie, was verloren geht: bei einem eigenen Kapitel „Der Text des Abschnitts geht
+  dabei verloren und lässt sich nicht zurückholen.“, bei einem eigenen Abschnitt *Ansprechpartner*
+  (auch) die Auswahl der Funktionen („Die Auswahl der Funktionen geht dabei verloren und lässt sich
+  nicht zurückholen.“), bei einem der Vorlage, das von ihr abweicht (Titel, Text, Gliederung,
+  Funktionen, Personen, benannte
   Zeilen), dass nur der Inhalt der Vorlage zurückkommt. Danach geht der Tastaturfokus an den
   nächsten Abschnitt. **Aus der Vorlage einfügen …** (im Kopf der Karte,
   solange ein Abschnitt der Vorlage fehlt) holt einen entfernten Abschnitt der mitgelieferten
@@ -3048,10 +3051,12 @@ Liste auf sechs („Alle … Punkte zeigen“).
   Kapitel (fehlt es, mit ihm). In früheren Fassungen blieben Unterkapitel beim Verschieben und
   Entfernen zurück und stehen seitdem unter einem anderen Kapitel. Ein solches Pflichtenheft bleibt,
   wie es ist; in Ordnung bringt man es, indem man das Kapitel *Ansprechpartner* entfernt und aus der
-  Vorlage wieder einfügt: Es nimmt die zurückgebliebenen Unterkapitel mit ihrem Inhalt wieder auf.
-  Was noch in ihm steht, kommt mit dem Inhalt der Vorlage zurück – die Rückfrage nennt, wessen
-  eigener Inhalt dabei verloren ginge. Stehen die Unterkapitel nach mehrmaligem Verschieben in
-  verschiedenen Kapiteln, holt man die übrigen mit ihren Pfeilen zurück;
+  Vorlage wieder einfügt: Es nimmt die zurückgebliebenen Unterkapitel mit ihrem Inhalt wieder auf,
+  auch selbst angelegte Abschnitte *Ansprechpartner*, die zwischen oder hinter denen der Vorlage
+  stehen. Was noch in ihm steht, kommt mit dem Inhalt der Vorlage zurück – die Rückfrage nennt,
+  wessen eigener Inhalt dabei verloren ginge. Stehen die Unterkapitel nach mehrmaligem Verschieben
+  in verschiedenen Kapiteln oder blieb ein selbst angelegter Abschnitt allein unter einem fremden
+  Kapitel, holt man die übrigen mit ihren Pfeilen zurück;
   **Text der Vorlage wiederherstellen** (im geöffneten Abschnitt, solange sein Text von dem der
   Vorlage abweicht) setzt den Text nach Rückfrage auf den der Vorlage zurück, Titel, Gliederung und
   Funktionen bleiben. Absätze trennt eine
@@ -3108,10 +3113,12 @@ Liste auf sechs („Alle … Punkte zeigen“).
   ein Kapitel hinzu, rücken Anlagen und Verweise nach, ohne dass die Kapitel, die sie nennen, als
   geändert gelten – ein eingefügtes, verschobenes oder entferntes Kapitel steht nur selbst im
   Änderungsindex, ein entferntes auch ohne eigene Zeilen für seine Unterkapitel und
-  Ansprechpartner: „Kap. 5 · Kapitel „Ansprechpartner“ entfallen“; ein Stand aus einer früheren
-  Fassung wird mit den damaligen Kapitel- und Anlagennummern verglichen, `offeneAenderungen`). Die
-  **Reihenfolge** zählt: Ein Kapitel, ein Workflow der Anlage oder eine Kategorie der Plancodierung an anderer Stelle schlägt „Kapitel „…“
-  verschoben“, „Planlauf „…“ verschoben“ bzw. „Plancodierung: … verschoben“ vor – eingefügte oder
+  Ansprechpartner: „Kap. 5 · Kapitel „Ansprechpartner“ entfallen“. Steht eines seiner Unterkapitel
+  jetzt in einem anderen Kapitel, sind die entfallenen dagegen einzeln genannt; ein Stand aus einer
+  früheren Fassung wird mit den damaligen Kapitel- und Anlagennummern verglichen,
+  `offeneAenderungen`). Die **Reihenfolge** zählt: Ein Kapitel, ein Workflow der Anlage oder eine
+  Kategorie der Plancodierung an anderer Stelle schlägt „Kapitel „…“ verschoben“, „Planlauf „…“
+  verschoben“ bzw. „Plancodierung: … verschoben“ vor – eingefügte oder
   entfallene Einträge verschieben die übrigen nicht; ein bloßer Wechsel zwischen Kapitel und
   Unterkapitel zählt nicht. Seit Fassung 20 gehört zu jedem Workflow auch die Tabelle der Schritte –
   nach dem Umstieg schlägt die nächste Ausgabe deshalb jeden Workflow einmal als geändert vor. Der
@@ -4154,6 +4161,7 @@ src/
                  eigenen Strichzeichnungen für die Druckfassungen
     bewegung.tsx Bewegungen (framer-motion): hoverLift, Zaehler, NavAktiv, BalkenFuellung,
                  Einblenden, listenEintrag (Listen: kommen, gehen, gleiten), Aufspringen,
+                 mitrollen (ein Knopf bleibt beim Umordnen unter der Maus),
                  SortierListe/SortierEintrag (Umordnen per Ziehen, etwa am Kartenkopf)
     logos.tsx    Logo KaPlan („Planebenen“, als SVG gezeichnet, vier Zustände) und Wortmarke Mailänder Consult
     toast.tsx    Kurzmeldungen (role="status", aria-atomic="false"); Anzeigedauer nach der
@@ -4529,7 +4537,8 @@ Menüleiste, die selbst eine Karte ist:
   „Planläufe“ zu „Pflichtenheft“) gleitet zur neuen Wahl, Ansichten blenden ein.
   Einträge einer Liste blenden ein und aus und gleiten an ihren neuen Platz, ein Haken oder Stern
   springt beim Umschalten kurz auf, und Karten lassen sich am Kopf per Ziehen umordnen (bisher in
-  den To-Do-Listen der Projektsteuerung). Wer
+  den To-Do-Listen der Projektsteuerung). Wandert ein Kapitel des Pflichtenhefts über seine Pfeile,
+  rollt die Seite mit, und der Pfeil bleibt unter der Maus. Wer
   im Betriebssystem „Bewegung reduzieren“ gewählt hat, sieht die Endzustände ohne Verschiebung.
 * **Hell und dunkel:** Die Vorgabe „Automatisch“ folgt wie in der Vorlage der Einstellung des
   Geräts; unter „Angemeldet als“ lässt sich das **Farbschema** fest auf „Hell“ oder „Dunkel“
