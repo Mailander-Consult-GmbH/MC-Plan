@@ -677,7 +677,7 @@ function LueckenKarte({
                 </div>
                 <div className="small tertiary">
                   {namen.slice(0, 3).join(', ')}
-                  {namen.length > 3 ? ` und ${namen.length - 3} weitere` : ''}
+                  {namen.length > 3 ? ` und ${namen.length - 3} ${namen.length === 4 ? 'weiterer' : 'weitere'}` : ''}
                 </div>
                 {!l.roleName ? (
                   <div className="small tertiary">Die Funktion wird im Planlauf unter „Schritt anpassen“ gewählt.</div>

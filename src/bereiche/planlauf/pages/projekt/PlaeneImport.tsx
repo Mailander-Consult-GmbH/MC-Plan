@@ -28,8 +28,10 @@
  * Was die Datei nicht nennt: Pläne und Planverzeichnisse mit laufendem Planlauf,
  * die in der Liste fehlen, obwohl sie zu ihr gehören (`nichtInDerDatei`), und
  * die, die sie mit „entfällt“ nennt, stehen über der Tabelle und in der
- * Abschlussmeldung. KaPlan ändert an ihnen nichts und wählt nichts vor –
- * abgebrochen wird in der Planliste über „Planläufe abbrechen …“.
+ * Abschlussmeldung. KaPlan bricht ihre Planläufe nicht ab und wählt nichts vor –
+ * abgebrochen wird in der Planliste über „Planläufe abbrechen …“. Wählt jemand
+ * eine Zeile mit „entfällt“ und neuem Index von Hand, steht ihr Plan dort nicht
+ * mehr: Der neue Index ersetzt den Planlauf.
  *
  * Gewerk: Nennt eine neue Zeile keines, steht neben dem Workflow das Feld
  * „Gewerk für Einträge ohne Angabe“. Vorgewählt ist es nur, wenn die Datei
@@ -60,8 +62,9 @@
  *   – beim nächsten Einlesen nur am Titel wiedererkannt“; die Zeile bleibt
  *   vorgewählt.
  * Über der Tabelle stehen höchstens zwei Kästen (`Hinweiskasten`), damit sie in
- * Sicht bleibt: orange, was vor dem Übernehmen zu prüfen ist, grau, was man
- * wissen sollte.
+ * Sicht bleibt: orange, was vor dem Übernehmen zu prüfen ist – zuerst die
+ * Planläufe, die ein neuer Index abbricht, das lässt sich nicht zurücknehmen –,
+ * grau, was man wissen sollte.
  * Die Hinweise stehen unter der Bezeichnung der Zeile. Die orange Leiste zählt
  * die Zeilen mit Hinweisen und nennt, wie viele wählbare Zeilen nicht
  * vorgewählt sind („… Zeilen sind nicht vorgewählt.“ – die Vorauswahl, nicht
@@ -277,6 +280,14 @@ function mitLaufendemText(docs: PlanDocument[]): string {
   return `${docs.length} ${docs.length === 1 ? wort[0] : wort[1]} mit laufendem Planlauf`;
 }
 
+/** „ und 1 weiterer“, „ und 3 weitere“ – wie viele hinter den ersten `genannt` ungenannt bleiben; sonst nichts. */
+function undWeitere(docs: readonly { kind: DocumentKind }[], genannt: number): string {
+  const rest = docs.length - genannt;
+  if (rest <= 0) return '';
+  const einer = docs.every((d) => d.kind === 'verzeichnis') ? 'weiteres' : 'weiterer';
+  return ` und ${rest} ${rest === 1 ? einer : 'weitere'}`;
+}
+
 /** Der Hinweis auf die Einträge, die die Liste nicht mehr führt – über der Tabelle. */
 function NichtMehrGefuehrtHinweis({ fehlend, entfallen }: NichtMehrGefuehrt) {
   const [alle, setAlle] = useState(false);
@@ -309,13 +320,13 @@ function NichtMehrGefuehrtHinweis({ fehlend, entfallen }: NichtMehrGefuehrt) {
       ))}
       {docs.length > NAMEN_GRENZE ? (
         <>
-          {alle ? ' – ' : ` und ${docs.length - NAMEN_GRENZE} weitere – `}
+          {alle ? '' : undWeitere(docs, NAMEN_GRENZE)} –{' '}
           <button type="button" className="link-btn text-marke-text underline" aria-expanded={alle} onClick={() => setAlle((a) => !a)}>
             {alle ? 'Weniger zeigen' : 'Alle zeigen'}
           </button>
         </>
       ) : null}
-      . KaPlan ändert daran nichts.{' '}
+      . KaPlan lässt {ihn} weiterlaufen.{' '}
       {fehlend.length > 0 ? `${sind} ${er} entfallen, kreuzen` : 'Kreuzen'} Sie {ihn} in der Planliste an und wählen Sie
       „Planläufe abbrechen …“.
     </>
@@ -334,8 +345,7 @@ function nichtMehrGefuehrtMeldung({ fehlend, entfallen }: NichtMehrGefuehrt): st
         ? `${einer ? 'entfällt' : 'entfallen'} laut Liste`
         : 'fehlten in der Datei oder entfallen laut Liste';
   const namen = docs.slice(0, NAMEN_GRENZE).map((d) => d.nummer.trim() || d.titel);
-  const weitere = docs.length - namen.length;
-  return ` ${mitLaufendemText(docs)} ${was}: ${namen.join(', ')}${weitere > 0 ? ` und ${weitere} weitere` : ''}.`;
+  return ` ${mitLaufendemText(docs)} ${was}: ${namen.join(', ')}${undWeitere(docs, NAMEN_GRENZE)}.`;
 }
 
 /** Abweichende Namen der Felder in „Spalten zuordnen“: Das Datum der Ausgabe führen nur Planverzeichnisse. */
@@ -1119,7 +1129,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
    * Einträge mit laufendem Planlauf, die die Liste nicht mehr führt. Als genannt zählt jeder Eintrag, den eine
    * Zeile meint – auch eine abgewählte oder doppelte –, und jedes Planverzeichnis, das die gleichnamige Spalte nennt.
    */
-  const nichtMehrGefuehrt = useMemo<NichtMehrGefuehrt>(() => {
+  const lautDatei = useMemo<NichtMehrGefuehrt>(() => {
     const genannt = new Set<ID>();
     const entfallen = new Set<PlanDocument>();
     for (const z of vorschau) {
@@ -1134,6 +1144,12 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     }
     return { fehlend: nichtInDerDatei(genannt, vorhandene, data.runs), entfallen: [...entfallen] };
   }, [vorschau, data]);
+  /** Einträge, für die eine gewählte Zeile einen neuen Index startet – ihr bisheriger Planlauf läuft nicht weiter. */
+  const mitNeuemIndex = new Set(
+    vorschau.filter((z, i) => z.waehlbar && gewaehlt.has(i) && z.abgleich.indexLauf).map((z) => z.abgleich.vorhanden),
+  );
+  /** Was nach dem Übernehmen gilt: ohne die, deren Zeile jemand trotz „entfällt“ mit neuem Index gewählt hat. */
+  const nichtMehrGefuehrt = { ...lautDatei, entfallen: lautDatei.entfallen.filter((d) => !mitNeuemIndex.has(d)) };
 
   /** Unverändert und ohne Hinweis – erscheint erst mit „Unveränderte Zeilen zeigen“. */
   const ruhig = (z: Zeile) => z.abgleich.stand === 'gleich' && z.hinweise.length === 0;
@@ -1559,8 +1575,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             Eine fortgeschriebene Planliste lässt sich erneut
             einlesen: Einträge, die es schon gibt (gleiche Codierung), werden abgeglichen – geänderte Angaben
             übernommen, ein neuer <em>Index</em> startet einen neuen Planlauf, nichts wird doppelt angelegt. Pläne, die
-            in der Datei fehlen, bleiben unverändert; KaPlan nennt sie. Fehlt das <em>Gewerk</em>, wählen Sie es nach dem
-            Lesen für alle neuen Einträge. Die
+            in der Datei fehlen, bleiben unverändert; KaPlan nennt sie, soweit sie erkennbar zu dieser Liste gehören.
+            Fehlt das <em>Gewerk</em>, wählen Sie es nach dem Lesen für alle neuen Einträge. Die
             Liste darf auf einem späteren Blatt der Mappe stehen (etwa hinter einem Deckblatt), die Überschriften
             unter Titelzeilen; Spalten mit anderen Überschriften ordnen Sie nach dem Lesen über{' '}
             <em>Spalten zuordnen …</em> zu – KaPlan merkt sich das für dieses Projekt, sobald Sie übernehmen. Über{' '}
@@ -1575,6 +1591,18 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
               ton="warn"
               icon="!"
               hinweise={[
+                // Zuerst das Einzige, was sich nach dem Übernehmen nicht zurücknehmen lässt
+                brichtAb.length > 0 ? (
+                  <>
+                    <strong>
+                      {brichtAb.length === 1 ? '1 laufender Planlauf' : `${brichtAb.length} laufende Planläufe`} mit erledigten
+                      Schritten
+                    </strong>{' '}
+                    {brichtAb.length === 1 ? 'wird' : 'werden'} durch{' '}
+                    {nachArt(brichtAb, 'den neuen Index', 'die neue Ausgabe')} abgebrochen.{' '}
+                    {brichtAb.length === 1 ? 'Er lässt' : 'Sie lassen'} sich danach nur noch nachschlagen.
+                  </>
+                ) : null,
                 mitHinweis > 0 ? (
                   <>
                     {mitHinweis === 1 ? 'Eine Zeile' : `${mitHinweis} Zeilen`} mit Hinweisen – bitte vor dem Übernehmen prüfen.
@@ -1620,18 +1648,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                         .map((z) => `${z.doc.nummer || z.doc.titel} (${z.eintrag.index.trim()}, in KaPlan ${indexInKaPlan(z)})`)
                         .join(', ')}
                     </strong>
-                    {vermutlichGleich.length > 3 ? ` und ${vermutlichGleich.length - 3} weitere` : ''}. Ein laufender Planlauf läuft
-                    weiter. Ist {nachArt(vermutlichGleich, 'ein neuer Index', 'eine neue Ausgabe')} gemeint, ändern Sie{' '}
+                    {undWeitere(vermutlichGleich.map((z) => z.doc), 3)}. Ein laufender Planlauf läuft weiter. Ist{' '}
+                    {nachArt(vermutlichGleich, 'ein neuer Index', 'eine neue Ausgabe')} gemeint, ändern Sie{' '}
                     {nachArt(vermutlichGleich, 'den Index', 'die Ausgabe')} am Eintrag in der Planliste.
-                  </>
-                ) : null,
-                brichtAb.length > 0 ? (
-                  <>
-                    {brichtAb.length === 1
-                      ? 'Einen laufenden Planlauf mit erledigten Schritten'
-                      : `${brichtAb.length} laufende Planläufe mit erledigten Schritten`}{' '}
-                    bricht {nachArt(brichtAb, 'der neue Index', 'die neue Ausgabe')} ab.{' '}
-                    {brichtAb.length === 1 ? 'Er lässt' : 'Sie lassen'} sich danach nur noch nachschlagen.
                   </>
                 ) : null,
               ]}

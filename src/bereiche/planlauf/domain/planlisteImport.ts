@@ -124,11 +124,13 @@ export function gleicherIndexStand(a: string, b: string): 'sicher' | 'vermutlich
 }
 
 /**
- * Steht in der Spalte „Index“ oder „Eingang Soll“ statt eines Index bzw. Datums, dass der Plan entfällt? Nur die
- * ganze Zelle zählt – was in Bemerkung und Titel steht („Maßstab entfällt“), wertet KaPlan nicht aus.
+ * Steht in der Spalte „Index“ oder „Eingang Soll“ statt eines Index bzw. Datums, dass der Plan entfällt – auch in
+ * Klammern oder mit Satzzeichen („(entfällt)“, „entfällt!“)? Nur die ganze Zelle zählt – was in Bemerkung und Titel
+ * steht („Maßstab entfällt“), wertet KaPlan nicht aus.
  */
 export function entfaellt(wert: string): boolean {
-  return /^(?:entfällt|entfaellt|entfallen|gestrichen|storniert)\.?$/i.test(wert.trim());
+  const wort = wert.replace(/^[\s([]+|[\s.!)\]]+$/g, '');
+  return /^(?:entfällt|entfaellt|entfallen|gestrichen|storniert|zurückgezogen|zurueckgezogen)$/i.test(wort);
 }
 
 /**
@@ -411,46 +413,85 @@ export function zeileAbgleichen(
   return { stand, vorhanden: doc, aenderungen, indexLauf, laufStarten, aelterStand, schreibweise, abgebrochenerLauf, hinweise };
 }
 
-/** Die Reihe, zu der eine Codierung gehört – ihr Anfang bis vor die letzte Zahl: „S-1004“ → „s-“, „NK-KIB-BW12-003-GR“ → „nk-kib-bw12-“. */
-export function codierungsReihe(nummer: string): string {
-  return codierungSchluessel(nummer).replace(/\d+\D*$/, '');
+/**
+ * Die Anfänge einer Codierung, vom feinsten zum gröbsten: bis vor die letzte Zahl, danach je Trenner („-“, „_“, „.“,
+ * Leerzeichen) ein Stück kürzer, nie leer gekürzt – „NK-KIB-BW12-003“ → „nk-kib-bw12-“, „nk-kib-“, „nk-“.
+ */
+export function codierungsAnfaenge(nummer: string): string[] {
+  const anfaenge = [codierungSchluessel(nummer).replace(/\d+\D*$/, '')];
+  for (;;) {
+    const letzter = anfaenge[anfaenge.length - 1];
+    const kuerzer = letzter.replace(/[^-_. ]+[-_. ]*$/, '');
+    if (!kuerzer || kuerzer === letzter) return anfaenge;
+    anfaenge.push(kuerzer);
+  }
 }
+
+/** So viele Einträge muss die Datei je fehlendem nennen: aus derselben Reihe … */
+const GENANNT_JE_REIHE = 2;
+/** … und unter einem kürzeren Anfang der Codierung – je nachdem, ob sie aus einer engeren Gruppe schon etwas nennt. */
+const GENANNT_JE_ANFANG = { engereGenannt: 6, sonst: 8 };
 
 /**
  * Laufende Einträge des Projekts, die in der Datei fehlen, obwohl sie zu ihr gehören – in der Reihenfolge der
- * Planliste. Gezählt werden Pläne und Planverzeichnisse mit Codierung, je Reihe (`codierungsReihe`) und Gewerk:
- * Genannt werden die fehlenden nur, wenn die Datei von derselben Reihe **mindestens doppelt so viele Einträge
- * nennt, wie fehlen**. Meist ist eine Datei die Liste eines Büros oder nur eines Bauwerks; „alle Pläne des
- * Projekts“ oder „dasselbe Gewerk“ nennten dann Hunderte zu Unrecht (an fünfzehn gebauten Listen gemessen – die
- * Grenze nicht ohne Messung ändern). Als fehlend zählt nur ein Eintrag mit eigenem, aktuellem, laufendem Planlauf
- * (`aktuellerEigenerLauf`): Abgeschlossenes lassen Büros regelmäßig weg, ein mitlaufender Plan steht mit seinem
- * Verzeichnis da.
+ * Planliste. Meist ist eine Datei nur die Liste eines Büros oder Bauwerks; „alle Pläne des Projekts“ oder „dasselbe
+ * Gewerk“ nennten dann Hunderte zu Unrecht.
+ *
+ * Die Regel: Ein Eintrag gehört zur Datei, wenn sie aus seiner Reihe – gleicher Anfang der Codierung bis vor die
+ * letzte Zahl, gleiches Gewerk – mindestens doppelt so viele Einträge nennt, wie dort fehlen. Hat seine Reihe dafür
+ * zu wenige („…_BD_BWP_0001“ zählt je Bauwerk und Planart), genügt ein kürzerer Anfang (`codierungsAnfaenge`), unter
+ * dem die Datei mindestens achtmal so viele nennt – oder sechsmal so viele, wenn sie aus einer engeren Gruppe des
+ * Eintrags, etwa seinem Bauwerk, schon etwas nennt. Die Grenzen sind an gebauten Listen gemessen: Kaum ein
+ * gestrichener Plan bleibt ungenannt; dafür nennt KaPlan manchmal die Pläne eines Bauwerks mit, das die Datei auslässt.
+ *
+ * Als fehlend zählt nur ein Plan oder Planverzeichnis mit Codierung und eigenem, aktuellem, laufendem Planlauf
+ * (`aktuellerEigenerLauf`): Abgeschlossenes lassen Büros regelmäßig weg.
  *
  * `genannt`: Kennungen der Einträge, die irgendeine Zeile der Datei meint – auch eine abgewählte oder doppelte.
- * Tragen mehrere Einträge dieselbe Codierung, sind mit einem alle genannt.
+ * Mit ihnen gilt als genannt, wer dieselbe Codierung trägt, und das Planverzeichnis eines genannten mitlaufenden
+ * Plans: Viele Listen führen die Pläne ohne eine Zeile für ihr Verzeichnis.
  */
 export function nichtInDerDatei(
   genannt: ReadonlySet<ID>,
   eintraege: readonly PlanDocument[],
   runs: readonly PlanRun[],
 ): PlanDocument[] {
-  const mitCodierung = eintraege.filter((d) => codierungGeprueft(d.kind) && codierungSchluessel(d.nummer));
-  const codierungen = new Set(mitCodierung.filter((d) => genannt.has(d.id)).map((d) => codierungSchluessel(d.nummer)));
-  const reihen = new Map<string, { da: number; fehlt: PlanDocument[] }>();
-  for (const d of mitCodierung) {
-    const schluessel = `${codierungsReihe(d.nummer)}\u0000${d.gewerk.trim().toLowerCase()}`;
-    const reihe = reihen.get(schluessel) ?? { da: 0, fehlt: [] };
-    if (codierungen.has(codierungSchluessel(d.nummer))) reihe.da += 1;
-    else reihe.fehlt.push(d);
-    reihen.set(schluessel, reihe);
-  }
-  const fehlend = new Set<PlanDocument>();
-  for (const { da, fehlt } of reihen.values()) {
-    if (da === 0) continue;
-    const laufend = fehlt.filter((d) => aktuellerEigenerLauf(d, eintraege, runs)?.status === 'laufend');
-    if (da >= 2 * laufend.length) laufend.forEach((d) => fehlend.add(d));
-  }
-  return mitCodierung.filter((d) => fehlend.has(d));
+  const alle = [...eintraege];
+  const mitCodierung = alle.filter((d) => codierungGeprueft(d.kind) && codierungSchluessel(d.nummer));
+  const genannteVerzeichnisse = new Set(
+    alle.filter((d) => genannt.has(d.id) && d.parentId && !hatEigenenPlanlauf(d, alle)).map((d) => d.parentId),
+  );
+  const codierungen = new Set(
+    mitCodierung
+      .filter((d) => genannt.has(d.id) || genannteVerzeichnisse.has(d.id))
+      .map((d) => codierungSchluessel(d.nummer)),
+  );
+  const istGenannt = (d: PlanDocument) => codierungen.has(codierungSchluessel(d.nummer));
+  const fehlend = mitCodierung.filter((d) => !istGenannt(d) && aktuellerEigenerLauf(d, alle, runs)?.status === 'laufend');
+
+  /** Die Gruppen eines Eintrags, von der engsten zur weitesten: seine Reihe, dann die Anfänge seiner Codierung. */
+  const gruppen = (d: PlanDocument) => {
+    const anfaenge = codierungsAnfaenge(d.nummer);
+    const gewerk = d.gewerk.trim().toLowerCase();
+    return [`reihe\u0000${anfaenge[0]}\u0000${gewerk}`, ...anfaenge.filter(Boolean).map((a) => `anfang\u0000${a}\u0000${gewerk}`)];
+  };
+  const zaehlen = (docs: readonly PlanDocument[]) => {
+    const anzahl = new Map<string, number>();
+    for (const d of docs) for (const g of gruppen(d)) anzahl.set(g, (anzahl.get(g) ?? 0) + 1);
+    return anzahl;
+  };
+  const inDatei = zaehlen(mitCodierung.filter(istGenannt));
+  const nichtInDatei = zaehlen(fehlend);
+  return fehlend.filter((d) => {
+    /** So viele nennt die Datei aus der engsten Gruppe, aus der sie überhaupt etwas nennt. */
+    let engere = 0;
+    return gruppen(d).some((g, i) => {
+      const da = inDatei.get(g) ?? 0;
+      const jeAnfang = engere > 0 && engere < da ? GENANNT_JE_ANFANG.engereGenannt : GENANNT_JE_ANFANG.sonst;
+      engere ||= da;
+      return da >= (i === 0 ? GENANNT_JE_REIHE : jeAnfang) * (nichtInDatei.get(g) ?? 0);
+    });
+  });
 }
 
 /**
