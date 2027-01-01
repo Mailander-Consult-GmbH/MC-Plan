@@ -9,8 +9,9 @@
  * Kennzahlen, Verzug je Ausführung und Ursache der Nacharbeit wie in der
  * Karte, dazu die Tabellen der Ausführungen, Erinnerungen und des Protokolls –
  * Gestaltung wie der Export der Planläufe, `EXPORT_STIL`, mit dem Logo von
- * Mailänder Consult oben rechts). Welche Kapitel die PDF enthält, kreuzt man
- * vorher im Dialog an (`NachweisPdfDialog`). „Kalender geändert“ (geänderte
+ * Mailänder Consult oben rechts und der Seitenzahl unten rechts). Welche Kapitel
+ * die PDF enthält, kreuzt man vorher im Dialog an (`NachweisPdfDialog`). PDF und
+ * Excel nennen im Kopf den Lauf davor (`vorgaengerText`). „Kalender geändert“ (geänderte
  * freie Tage) zählt zum Auftraggeber und steht in Karte, Excel und PDF als
  * Erklärung: als eigene Zeile über den Ausführungen mit der Seite
  * Auftraggeber (`kalenderLauf`, ein negativer Wert als Zeitgewinn) und
@@ -25,8 +26,9 @@
  * Der Nachweis soll sich nachrechnen lassen: Welche Ausführungen Karte und PDF
  * in der Vorgabe zeigen, sagt allein `postenGruppen`, wie eine gezählte und
  * eine nicht gezählte Zeile aussieht, `postenTage`, was in der Tabelle der
- * Ausführungen als Frist steht, `tabellenFrist`; der Grund einer Zuordnung von
- * Hand steht unter den Posten (`zuordnungsText`). Was „Verzug zuordnen“ speichert,
+ * Ausführungen als Frist steht, `tabellenFrist`; welche freien Tage beim Zählen
+ * ausfallen, steht im Kapitel „Basisplan“ und in Excel (`freieTageText`); der
+ * Grund einer Zuordnung von Hand steht unter den Posten (`zuordnungsText`). Was „Verzug zuordnen“ speichert,
  * sagt `zuordnungAus`.
  *
  * Dialoge merken sich nur Schlüssel bzw. IDs und lesen nach jedem Store-Update
@@ -51,25 +53,30 @@ import {
   type Verteilung,
 } from '../domain/nachweis';
 import { freieTageSeitBasis } from '../domain/protokoll';
+import { freieTageGliedern } from '../domain/feiertage';
+import { vorgaengerLauf } from '../domain/engine';
 import { basisVerzugText, tageText } from '../domain/zaehlweise';
 import { basisplanFestlegen, eingangSollDesBasisplans } from '../domain/simulation';
 import {
   EMAIL_ANLASS_LABEL,
+  INDEX_LABEL,
   SEITE_LABEL,
   istAktuellerLauf,
+  laufAbgeloest,
   type Basisplan,
   type Contact,
   type Erinnerung,
   type PlanDocument,
   type PlanRun,
+  type Project,
   type Seite,
 } from '../domain/types';
 import { EXPORT_STIL } from '../domain/export';
 import { useStore } from '../store/store';
 import { useAusgangsstand, useVerwerfenFrage } from './Verwerfen';
 import { useToast } from '../../../shared/toast';
-import { DRUCK_LOGO, bildAlsDatenUrl, druckeHtml, html, logoImSeitenrand } from '../../../shared/print';
-import { formatDate, toISO, today, type ISODate } from '../../../shared/dates';
+import { DRUCK_LOGO, SEITENZAHL_IM_RAND, bildAlsDatenUrl, druckeHtml, html, logoImSeitenrand } from '../../../shared/print';
+import { formatDate, istWochenende, toISO, today, type ISODate } from '../../../shared/dates';
 import { dateiLaden, xlsxErzeugen, type Blatt, type Zelle } from '../../../shared/xlsx';
 import { Badge, Callout, Card, CardHeader, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
@@ -101,6 +108,9 @@ function offenAbzeichen(a: Pick<NachweisAusfuehrung, 'zustand'>): string {
 
 /** Kurzform der Einheit: Arbeitstage. */
 const AT = 'AT';
+
+/** Eine Zahl in Karte und PDF, negativ mit Minuszeichen statt Bindestrich – in Excel bleibt sie eine Zahl. */
+const zahlText = (n: number): string => (n < 0 ? `−${-n}` : String(n));
 
 /** Zusatz einer Posten-Zeile: Vorgabe der Seite. */
 function seitenZusatz(p: NachweisPosten): string {
@@ -309,11 +319,68 @@ function ursacheText(a: NachweisAusfuehrung): string {
     : `Antwort „${a.antwort ?? '–'}“${am}`;
 }
 
-/** Spalte „Antwort“ der Ausführungen in Excel und PDF – übersprungen leer bzw. „weiter wie bei „Nein““. */
-const antwortSpalte = (a: NachweisAusfuehrung): string => (a.zustand === 'uebersprungen' ? a.antwortAngabe : (a.antwort ?? ''));
+/**
+ * Spalte „Antwort“ der Ausführungen in Excel und PDF – nur, was jemand geantwortet hat: übersprungen leer bzw. „weiter
+ * wie bei „Nein““, offen leer (`antwort` ist dort der Weg, den die Prognose annimmt).
+ */
+function antwortSpalte(a: NachweisAusfuehrung): string {
+  if (a.zustand === 'uebersprungen') return a.antwortAngabe;
+  return a.zustand === 'erledigt' ? (a.antwort ?? '') : '';
+}
 
 function ausfuehrungsName(a: Pick<NachweisAusfuehrung, 'name' | 'durchlauf'>): string {
   return a.durchlauf > 1 ? `${a.name} (${a.durchlauf}. Durchlauf)` : a.name;
+}
+
+/**
+ * Der Lauf vor diesem (`vorgaengerLauf`) in einem Satz für den Kopf von PDF und Excel, hinter „Vorgänger“: „Index A:
+ * geplantes Ende 22.12.2026, abgelöst am 09.12.2026“ – ein ersatzlos abgebrochener „abgebrochen am …“. Reine Auskunft:
+ * Gerechnet wird ab dem eigenen Basisplan. Leer ohne Vorgänger.
+ */
+function vorgaengerText(run: PlanRun, doc: PlanDocument | undefined, runs: readonly PlanRun[]): string {
+  const vor = vorgaengerLauf(run, runs);
+  if (!vor || istAktuellerLauf(vor)) return '';
+  const label = INDEX_LABEL[doc?.kind ?? 'plan'];
+  const am = vor.ersetztDurch?.datum ?? vor.abbruchDatum;
+  const angaben = [
+    vor.basis?.planEnde ? `geplantes Ende ${formatDate(vor.basis.planEnde)}` : '',
+    `${laufAbgeloest(vor) ? 'abgelöst' : 'abgebrochen'}${am ? ` am ${formatDate(am)}` : ''}`,
+  ];
+  return `${vor.index ? `${label} ${vor.index}` : `ohne ${label}`}: ${angaben.filter(Boolean).join(', ')}`;
+}
+
+/**
+ * Die freien Tage des Projekts, ohne die sich der Nachweis nicht am Kalender nachzählen lässt: die zwischen dem ersten
+ * und dem letzten Datum, das er nennt (Basisplan, Ende und Tabelle „Ausführungen“). Gegliedert wie in den Einstellungen,
+ * ein Feiertag innerhalb eines Zeitraums nicht noch einmal. Leer, wenn keiner dazwischen liegt.
+ */
+function freieTageText({ settings }: Pick<Project, 'settings'>, run: PlanRun, nw: Terminnachweis): string {
+  const daten = [run.basis?.anker, nw.basisEnde, nw.ende, ...nw.ausfuehrungen.flatMap((a) => [tabellenFrist(a, run).eingang, a.soll, a.ist])]
+    .filter((d): d is ISODate => Boolean(d))
+    .sort();
+  // Erst gliedern, dann beschneiden – die Bezeichnung eines Zeitraums steht an seinem ersten Tag
+  const eintraege = freieTageGliedern(settings.feiertage, settings.freieTageNamen).flatMap((x) => {
+    const tage = x.tage.filter((d) => d >= daten[0] && d <= daten[daten.length - 1] && !istWochenende(d));
+    return tage.length > 0 ? [{ von: tage[0], bis: tage[tage.length - 1], name: x.art === 'feiertag' ? x.name : x.bezeichnung }] : [];
+  });
+  return eintraege
+    .filter((x) => !eintraege.some((z) => z.von < x.von && x.bis < z.bis))
+    .map((x) => `${formatDate(x.von)}${x.bis > x.von ? ` bis ${formatDate(x.bis)}` : ''}${x.name ? ` (${x.name})` : ''}`)
+    .join(', ');
+}
+
+/** Das Kapitel „Basisplan“ in Karte und PDF: wann festgelegt, Beginn und geplantes Ende, darunter die freien Tage. */
+function basisplanZeilen(project: Project, run: PlanRun, nw: Terminnachweis): string[] {
+  const { basis } = run;
+  const freieTage = freieTageText(project, run, nw);
+  return [
+    basis
+      ? `Festgelegt am ${zeitpunktText(basis.festgelegtAm)} (${basis.grund || 'ohne Grund'}) · Beginn ${formatDate(
+          basis.anker,
+        )} · geplantes Ende ${formatDate(basis.planEnde)} · Fristen in ${basis.arbeitstage ? 'Arbeitstagen' : 'Kalendertagen'}`
+      : 'Für diesen Planlauf ist noch kein Basisplan festgelegt.',
+    ...(freieTage ? [`Freie Tage: ${freieTage}`] : []),
+  ];
 }
 
 export function TerminnachweisKarte({
@@ -323,14 +390,14 @@ export function TerminnachweisKarte({
   nw,
   kontakte,
 }: {
-  project: { name: string; nummer?: string };
+  project: Project;
   run: PlanRun;
   doc: PlanDocument | undefined;
   nw: Terminnachweis;
   /** Kontakte des Projekts – für die Firma hinter dem Namen in den Erinnerungen. */
   kontakte: Contact[];
 }) {
-  const { nacharbeitSeiteSetzen, oeffnungSeiteSetzen } = useStore();
+  const { data, nacharbeitSeiteSetzen, oeffnungSeiteSetzen } = useStore();
   const toast = useToast();
   const [zuordnen, setZuordnen] = useState<string | null>(null);
   const [basis, setBasis] = useState(false);
@@ -346,9 +413,12 @@ export function TerminnachweisKarte({
   );
   const offenZuordnen = zuordnen ? nw.ausfuehrungen.find((a) => a.schluessel === zuordnen) : undefined;
 
-  const dateiname = `Terminnachweis ${doc?.nummer || run.name} ${today()}`.replace(/[\\/:*?"<>|]/g, '-');
+  const vorgaenger = vorgaengerText(run, doc, data.runs);
+  // Mit Index bzw. Ausgabe, damit die Nachweise zweier Stände nebeneinander liegen können – der Name des Laufs nennt ihn schon
+  const eintrag = doc?.nummer ? `${doc.nummer}${run.index ? ` ${INDEX_LABEL[doc.kind]} ${run.index}` : ''}` : run.name;
+  const dateiname = `Terminnachweis ${eintrag} ${today()}`.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ');
   const excel = () => {
-    const blob = xlsxErzeugen(nachweisBlaetter(project, run, doc, nw, kontakte));
+    const blob = xlsxErzeugen(nachweisBlaetter(project, run, doc, nw, kontakte, vorgaenger));
     dateiLaden(blob, `${dateiname}.xlsx`);
     toast('Terminnachweis als Excel-Datei erstellt.');
   };
@@ -385,7 +455,7 @@ export function TerminnachweisKarte({
           />
           <Kennzahl
             label="Gesamtverzug"
-            wert={nw.gesamtverzug === null ? '–' : `${nw.gesamtverzug} ${e}`}
+            wert={nw.gesamtverzug === null ? '–' : `${zahlText(nw.gesamtverzug)} ${e}`}
             ton={nw.gesamtverzug !== null && nw.gesamtverzug > 0 ? 'rot' : nw.gesamtverzug !== null && nw.gesamtverzug < 0 ? 'gruen' : ''}
           />
           {SEITEN.map((s) => (
@@ -393,7 +463,7 @@ export function TerminnachweisKarte({
           ))}
           {nw.seiteFehlt > 0 ? <Kennzahl label="Seite fehlt" wert={`${nw.seiteFehlt} ${e}`} ton="orange" /> : null}
           {nw.zeitgewinn > 0 ? <Kennzahl label="Zeitgewinn" wert={`−${nw.zeitgewinn} ${e}`} ton="gruen" /> : null}
-          {nw.nichtErklaert ? <Kennzahl label="Nicht erklärt" wert={`${nw.nichtErklaert} ${e}`} ton="orange" /> : null}
+          {nw.nichtErklaert ? <Kennzahl label="Nicht erklärt" wert={`${zahlText(nw.nichtErklaert)} ${e}`} ton="orange" /> : null}
         </div>
         {nw.warnungen.length > 0 ? (
           <Callout ton="warn" icon="!">
@@ -542,17 +612,11 @@ export function TerminnachweisKarte({
 
       <div className="pl-nachweis-abschnitt">
         <h4>Basisplan</h4>
-        {run.basis ? (
-          <p className="small muted" style={{ margin: 0 }}>
-            Festgelegt am {zeitpunktText(run.basis.festgelegtAm)} ({run.basis.grund || 'ohne Grund'}) · Beginn{' '}
-            {formatDate(run.basis.anker)} · geplantes Ende {formatDate(run.basis.planEnde)} · Fristen in{' '}
-            {run.basis.arbeitstage ? 'Arbeitstagen' : 'Kalendertagen'}
+        {basisplanZeilen(project, run, nw).map((z) => (
+          <p key={z} className="small muted wrap-anywhere" style={{ margin: 0 }}>
+            {z}
           </p>
-        ) : (
-          <p className="small muted" style={{ margin: 0 }}>
-            Für diesen Planlauf ist noch kein Basisplan festgelegt.
-          </p>
-        )}
+        ))}
       </div>
 
       {offenZuordnen ? (
@@ -572,6 +636,7 @@ export function TerminnachweisKarte({
           doc={doc}
           nw={nw}
           kontakte={kontakte}
+          vorgaenger={vorgaenger}
           dateiname={dateiname}
           alleVorgabe={alle}
           onClose={() => setPdfDialog(false)}
@@ -780,8 +845,9 @@ function ZuordnenZeile({
       <TextInput
         value={tage}
         onChange={onTage}
-        // Markiert – lostippen ersetzt die Zahl
+        // Markiert, auch beim erneuten Klick – lostippen ersetzt die Zahl
         onFocus={(e) => e.currentTarget.select()}
+        onClick={(e) => e.currentTarget.select()}
         inputMode="numeric"
         vorschlag="0"
         aria-label={`Tage ${SEITE_LABEL[seite]}`}
@@ -952,13 +1018,14 @@ function tabellenFrist(
   return { eingang: null, frist: 'laut Eintrag', basis: basisLautEintrag ? 'laut Eintrag' : basisFrist };
 }
 
-/** Die Blätter des Terminnachweises: Ausführungen, Verzug je Seite, Erinnerungen, Protokoll. */
+/** Die Blätter des Terminnachweises: Ausführungen, Verzug je Seite, Erinnerungen, Protokoll. `vorgaenger`: `vorgaengerText`. */
 export function nachweisBlaetter(
-  project: { name: string; nummer?: string },
+  project: Project,
   run: PlanRun,
   doc: PlanDocument | undefined,
   nw: Terminnachweis,
   kontakte: Contact[],
+  vorgaenger = '',
 ): Blatt[] {
   const e = AT;
   const nameVon = (schluessel: string) => {
@@ -1020,6 +1087,7 @@ export function nachweisBlaetter(
   };
 
   const uebernommen = uebernahmeHinweis(run, nw);
+  const freieTage = freieTageText(project, run, nw);
   const verzug: Blatt = {
     name: 'Verzug je Seite',
     kopfzeileFett: false,
@@ -1027,10 +1095,12 @@ export function nachweisBlaetter(
       [fett('Terminnachweis'), run.name],
       ['Projekt', [project.nummer, project.name].filter(Boolean).join(' · ')],
       ['Eintrag', doc ? [doc.nummer, doc.titel].filter(Boolean).join(' · ') : ''],
+      ...(vorgaenger ? [['Vorgänger', vorgaenger]] : []),
       ['Stand', datum(today())],
       ['Geplantes Ende (Basis)', datum(nw.basisEnde)],
       [nw.endeIstPrognose ? 'Ende voraussichtlich' : 'Ende', datum(nw.ende)],
       [`Gesamtverzug (${e})`, nw.gesamtverzug ?? ''],
+      ...(freieTage ? [['Freie Tage', { wert: freieTage, stil: { umbruch: true } }] as Zelle[]] : []),
       [],
       [fett('Seite'), fett(`Tage (${e})`)],
       ...SEITEN.map((s): Zelle[] => [SEITE_LABEL[s], nw.summen[s]]),
@@ -1152,15 +1222,17 @@ function NachweisPdfDialog({
   doc,
   nw,
   kontakte,
+  vorgaenger,
   dateiname,
   alleVorgabe,
   onClose,
 }: {
-  project: { name: string; nummer?: string };
+  project: Project;
   run: PlanRun;
   doc: PlanDocument | undefined;
   nw: Terminnachweis;
   kontakte: Contact[];
+  vorgaenger: string;
   dateiname: string;
   /** Ausführungen ohne gezählte Posten – vorgewählt, wenn sie in der Karte aufgeklappt sind. */
   alleVorgabe: boolean;
@@ -1207,9 +1279,8 @@ function NachweisPdfDialog({
 
   const drucken = () => {
     abgewaehlt = new Set(verfuegbar.filter((k) => !wahl.has(k)));
-    druckeHtml(dateiname, nachweisHtml(project, run, doc, nw, { kapitel: wahl, alle, logo, kontakte }), NACHWEIS_STIL, {
-      titelAlsDateiname: true,
-    });
+    const inhalt = nachweisHtml(project, run, doc, nw, { kapitel: wahl, alle, logo, kontakte, vorgaenger });
+    druckeHtml(dateiname, inhalt, NACHWEIS_STIL + SEITENZAHL_IM_RAND, { titelAlsDateiname: true });
     toast('Druckdialog geöffnet – dort „Als PDF sichern“ wählen.');
     onClose();
   };
@@ -1322,10 +1393,11 @@ function postenHtml(p: NachweisPosten, a: NachweisAusfuehrung): string {
  * Protokoll). `kapitel`: die gewählten (ohne Angabe alle); `alle`: auch
  * Ausführungen ohne gezählte Posten; `logo`: Logo oben rechts auf jeder
  * Seite als `data:`-Adresse (`bildAlsDatenUrl(DRUCK_LOGO)`); `kontakte`: die
- * des Projekts, für die Firma hinter dem Namen in den Erinnerungen.
+ * des Projekts, für die Firma hinter dem Namen in den Erinnerungen;
+ * `vorgaenger`: der Lauf davor für den Kopf (`vorgaengerText`).
  */
 export function nachweisHtml(
-  project: { name: string; nummer?: string },
+  project: Project,
   run: PlanRun,
   doc: PlanDocument | undefined,
   nw: Terminnachweis,
@@ -1334,7 +1406,8 @@ export function nachweisHtml(
     alle = false,
     logo = '',
     kontakte = [],
-  }: { kapitel?: Set<NachweisKapitel>; alle?: boolean; logo?: string; kontakte?: Contact[] } = {},
+    vorgaenger = '',
+  }: { kapitel?: Set<NachweisKapitel>; alle?: boolean; logo?: string; kontakte?: Contact[]; vorgaenger?: string } = {},
 ): string {
   const mit = (k: NachweisKapitel) => !kapitel || kapitel.has(k);
   const e = AT;
@@ -1353,9 +1426,9 @@ export function nachweisHtml(
     } · Stand: ${formatDate(today())}</div>
     <div class="meta">${html(
       `${basisZeile} · ${nw.endeIstPrognose ? 'Ende voraussichtlich' : 'Ende'} ${datumHtml(nw.ende)}${
-        nw.gesamtverzug === null ? '' : ` · Gesamtverzug ${nw.gesamtverzug} ${e}`
+        nw.gesamtverzug === null ? '' : ` · Gesamtverzug ${zahlText(nw.gesamtverzug)} ${e}`
       }`,
-    )}</div>
+    )}</div>${vorgaenger ? `<div class="meta">Vorgänger ${html(vorgaenger)}</div>` : ''}
   </div>`;
 
   const summen = `<div class="kennzahlen">${[
@@ -1363,13 +1436,13 @@ export function nachweisHtml(
     kennzahl(nw.endeIstPrognose ? 'Ende voraussichtlich' : 'Ende', datumHtml(nw.ende)),
     kennzahl(
       'Gesamtverzug',
-      nw.gesamtverzug === null ? '–' : `${nw.gesamtverzug} ${e}`,
+      nw.gesamtverzug === null ? '–' : `${zahlText(nw.gesamtverzug)} ${e}`,
       nw.gesamtverzug !== null && nw.gesamtverzug > 0 ? 'rot' : nw.gesamtverzug !== null && nw.gesamtverzug < 0 ? 'gruen' : '',
     ),
     ...SEITEN.map((s) => kennzahl(SEITE_LABEL[s], `${nw.summen[s]} ${e}`)),
     nw.seiteFehlt > 0 ? kennzahl('Seite fehlt', `${nw.seiteFehlt} ${e}`, 'orange') : '',
     nw.zeitgewinn > 0 ? kennzahl('Zeitgewinn', `−${nw.zeitgewinn} ${e}`, 'gruen') : '',
-    nw.nichtErklaert ? kennzahl('Nicht erklärt', `${nw.nichtErklaert} ${e}`, 'orange') : '',
+    nw.nichtErklaert ? kennzahl('Nicht erklärt', `${zahlText(nw.nichtErklaert)} ${e}`, 'orange') : '',
   ].join('')}</div>${
     nw.warnungen.length > 0 ? `<div class="hinweise">${nw.warnungen.map((w) => `<div>${html(w)}</div>`).join('')}</div>` : ''
   }`;
@@ -1427,15 +1500,7 @@ export function nachweisHtml(
           .map((a) => ursacheZeile(a, ursacheText(a), a.nacharbeitSeite ?? 'planer'))
           .join('')}${nw.oeffnungen.map((o) => ursacheZeile(o, oeffnungText(o), o.seite)).join('')}`;
 
-  const basis = `<h2 class="abschnitt">Basisplan</h2><p class="mittel">${
-    run.basis
-      ? html(
-          `Festgelegt am ${zeitpunktText(run.basis.festgelegtAm)} (${run.basis.grund || 'ohne Grund'}) · Beginn ${formatDate(
-            run.basis.anker,
-          )} · geplantes Ende ${formatDate(run.basis.planEnde)} · Fristen in ${run.basis.arbeitstage ? 'Arbeitstagen' : 'Kalendertagen'}`,
-        )
-      : 'Für diesen Planlauf ist noch kein Basisplan festgelegt.'
-  }</p>`;
+  const basis = `<h2 class="abschnitt">Basisplan</h2><p class="mittel">${basisplanZeilen(project, run, nw).map(html).join('<br>')}</p>`;
 
   const ausfuehrungen = `<h2 class="abschnitt">Ausführungen</h2><table class="tabelle"><thead><tr>
     <th>Schritt</th><th title="Durchlauf">Dl.</th><th>Art</th><th>Zustand</th><th>Funktion</th><th>Person</th><th>Seite</th>
@@ -1450,8 +1515,8 @@ export function nachweisHtml(
         <td class="zahl">${datumHtml(eingang)}${eingang && a.eingangGeschaetzt ? ' <span class="grau">(geschätzt)</span>' : ''}</td>
         <td class="zahl">${html(frist)}</td><td class="zahl">${html(basisFrist)}</td>
         <td class="zahl">${datumHtml(a.soll)}${a.sollManuell ? ' <span class="grau">(von Hand)</span>' : ''}</td>
-        <td class="zahl">${datumHtml(a.ist)}</td><td class="zahl">${a.dauer ?? '–'}</td>
-        <td class="zahl${a.abweichung > 0 ? ' ueberfaellig' : a.abweichung < 0 ? ' erledigt' : ''}">${a.abweichung}</td>
+        <td class="zahl">${datumHtml(a.ist)}</td><td class="zahl">${a.dauer === null ? '–' : zahlText(a.dauer)}</td>
+        <td class="zahl${a.abweichung > 0 ? ' ueberfaellig' : a.abweichung < 0 ? ' erledigt' : ''}">${zahlText(a.abweichung)}</td>
         <td>${html(antwortSpalte(a))}</td></tr>`;
     })
     .join('')}</tbody></table>`;
