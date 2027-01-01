@@ -19,7 +19,9 @@
  * Erledigen) und greift erst, wenn der Dialog geschlossen ist. Bleibt der
  * Auslöser stehen, tut er nichts – außer er ist danach gesperrt und verlor so
  * den Fokus. Er endet, sobald der Fokus außerhalb von
- * Menüs und Dialogen an ein anderes Element geht, bei einem Klick außerhalb,
+ * Menüs und Dialogen an ein anderes Element geht, bei einem Klick außerhalb
+ * (die Fläche neben einem offenen Dialog gehört zu ihm – er bleibt offen oder
+ * schließt damit, und der Fokus gehört danach an den nächsten Haken),
  * nach dem Umsetzen des Fokus und mit dem nächsten Aufruf. Ohne Liste
  * (`data-fokus-liste`) tut er nichts.
  */
@@ -27,9 +29,9 @@
 /** Beendet die laufende Beobachtung (höchstens eine zugleich). */
 let laufend: (() => void) | null = null;
 
-/** In einem Menü oder Dialog – dorthin darf der Fokus wandern, ohne dass die Beobachtung endet. */
+/** In einem Menü oder Dialog, auch auf der Fläche neben ihm (`.overlay`) – dort endet die Beobachtung nicht. */
 function inMenueOderDialog(ziel: EventTarget | null): boolean {
-  return ziel instanceof Element && ziel.closest('[role="menu"], [role="dialog"]') !== null;
+  return ziel instanceof Element && ziel.closest('[role="menu"], [role="dialog"], .overlay') !== null;
 }
 
 function sichtbar(el: HTMLElement): boolean {

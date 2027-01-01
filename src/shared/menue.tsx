@@ -15,6 +15,10 @@
  * tut das Menü es selbst, sofern niemand sonst ihn übernommen hat – öffnet die
  * Wahl einen Dialog, bleibt er dort (und kehrt nach dem Schließen zum Knopf
  * zurück, `fokusVorDemOeffnen` in ui.tsx).
+ *
+ * Ein Doppelklick auf einen Eintrag wählt ihn einmal: Der zweite Klick träfe,
+ * was nach der Wahl unter dem Zeiger liegt, und bleibt deshalb ohne Wirkung
+ * (`folgeklickSchlucken`).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject } from 'react';
@@ -33,6 +37,26 @@ export interface MenueEintrag {
 /** Abstand zum Knopf und zum Fensterrand in Pixeln. */
 const ABSTAND = 4;
 const RAND = 8;
+
+/**
+ * Nach der Wahl eines Eintrags bleibt der nächste Klick ohne Wirkung, wenn er zum selben Doppelklick gehört
+ * (`detail` über 1 – so zählt der Browser nach der Einstellung des Geräts). Sonst träfe er den Haken einer anderen
+ * Zeile, die nächste Stufe des Menüs oder die Fläche neben dem eben geöffneten Dialog – der schließt schon beim
+ * Drücken, darum auch `mousedown`. Jeder eigene Klick (`detail` 1) wirkt und beendet das; die Tastatur (0) ist außen vor.
+ */
+function folgeklickSchlucken() {
+  const pruefen = (e: MouseEvent) => {
+    if (e.detail > 1) {
+      e.preventDefault();
+      e.stopPropagation();
+    } else if (e.type === 'mousedown') {
+      window.removeEventListener('mousedown', pruefen, true);
+      window.removeEventListener('click', pruefen, true);
+    }
+  };
+  window.addEventListener('mousedown', pruefen, true);
+  window.addEventListener('click', pruefen, true);
+}
 
 export function AufklappMenue({
   anker,
@@ -128,6 +152,7 @@ export function AufklappMenue({
   // Dialog übernommen – der setzt ihn schon im Effekt –, gehört er an den Knopf, sofern
   // es den noch gibt; sonst begänne der nächste Tab am Seitenanfang.
   const waehlen = (eintrag: MenueEintrag) => {
+    folgeklickSchlucken();
     eintrag.onWaehle();
     requestAnimationFrame(() => {
       const aktiv = document.activeElement;

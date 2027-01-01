@@ -408,6 +408,8 @@ export function SammelErledigen({
         titel={ergebnis.art === 'erledigt' ? 'Schritte erledigt' : 'Schritte übersprungen'}
         sub={istTage.length > 0 ? `Ist-Datum ${istTage.map((d) => formatDate(d)).join(' bis ')}` : undefined}
         onClose={onClose}
+        // „E-Mail senden …“ gibt es danach nicht mehr – ein Klick daneben nimmt es nicht weg
+        klickDanebenSchliesst={vorgesehen === 0}
         footer={
           <>
             {vorgesehen > 0 ? (

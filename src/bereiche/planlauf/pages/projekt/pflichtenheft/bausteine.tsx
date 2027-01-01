@@ -356,17 +356,32 @@ export function UnterschriftFelder({
   wert,
   vorgabe,
   onChange,
+  sofort = false,
 }: {
   label: string;
   wert: Unterschrift;
   vorgabe: Unterschrift;
   onChange: (patch: Partial<Unterschrift>) => void;
+  /**
+   * Jede Eingabe gleich melden (Assistent: Dort geht sie nur in den Dialog, und wer ihn gleich danach schließt,
+   * wird gefragt) – sonst mit `useEntwurf` verzögert, weil die Seite den ganzen Bestand speichert.
+   */
+  sofort?: boolean;
 }) {
+  const feld = (k: 'ort' | 'funktion' | 'name', bezeichnung: string) => {
+    const rest = { vorschlag: vorgabe[k], placeholder: bezeichnung, 'aria-label': `${label}: ${bezeichnung}` };
+    const aendern = (v: string) => onChange({ [k]: v });
+    return sofort ? (
+      <TextInput value={wert[k]} onChange={aendern} {...rest} />
+    ) : (
+      <EntwurfFeld wert={wert[k]} onChange={aendern} {...rest} />
+    );
+  };
   return (
     <div className="phe-unterschrift">
       <div className="phe-unterschrift-titel">{label}</div>
       <div className="phe-unterschrift-felder">
-        <EntwurfFeld wert={wert.ort} onChange={(v) => onChange({ ort: v })} vorschlag={vorgabe.ort} placeholder="Ort" aria-label={`${label}: Ort`} />
+        {feld('ort', 'Ort')}
         <TextInput
           type="date"
           value={wert.datum ?? ''}
@@ -374,14 +389,8 @@ export function UnterschriftFelder({
           aria-label={`${label}: Datum`}
           title={!wert.datum && vorgabe.datum ? 'Leer: Datum der ersten Ausgabe' : undefined}
         />
-        <EntwurfFeld
-          wert={wert.funktion}
-          onChange={(v) => onChange({ funktion: v })}
-          vorschlag={vorgabe.funktion}
-          placeholder="Funktion (OE)"
-          aria-label={`${label}: Funktion (OE)`}
-        />
-        <EntwurfFeld wert={wert.name} onChange={(v) => onChange({ name: v })} vorschlag={vorgabe.name} placeholder="Name" aria-label={`${label}: Name`} />
+        {feld('funktion', 'Funktion (OE)')}
+        {feld('name', 'Name')}
       </div>
     </div>
   );

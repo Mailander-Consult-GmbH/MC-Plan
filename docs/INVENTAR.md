@@ -927,6 +927,9 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   der erste Eintrag erhält den Fokus, Pfeiltasten, Home und End wechseln den Eintrag, Escape
   schließt und gibt den Fokus an den Knopf zurück; Tab, ein Klick oder Tippen daneben,
   Scrollen und eine Größenänderung schließen es ebenfalls.
+  Nach einer Wahl bleibt der zweite Klick desselben Doppelklicks ohne Wirkung (`folgeklickSchlucken`:
+  `mousedown` und `click` mit `detail` über 1, bis zum nächsten eigenen Klick) – er wählt weder in der
+  nächsten Stufe des Hakens noch schließt er den eben geöffneten Dialog.
   Nach einer Wahl setzt das Menü den Fokus im nächsten Bild (`requestAnimationFrame`) auf den
   Knopf, wenn der Fokus auf `body` gefallen ist und der Knopf noch im Dokument steht; ein Dialog, den
   die Wahl öffnet, behält ihn. Der Erledigt-Haken einer Zeile der Planlaufliste
@@ -942,7 +945,8 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   Fokusring über `:is(h1, h2, h3)[tabindex='-1']` in `src/shared/global.css`). Die Karte trägt
   dafür `data-fokus-liste` (`Card` in `src/shared/ui.tsx` reicht weitere Attribute durch).
   Öffnet der Abschluss einen Dialog – etwa „E-Mail senden“ –, greift das erst, wenn er
-  geschlossen ist, ob mit Escape oder „Schließen“.
+  geschlossen ist, ob mit Escape oder „Schließen“; ein Klick auf die Fläche neben dem Dialog
+  (`.overlay`) beendet das nicht.
 * **Aktionsleiste** (`AuswahlLeiste` in `src/bereiche/planlauf/components/AuswahlLeiste.tsx`,
   Klassen `.pl-auswahl-…` in `src/bereiche/planlauf/components/auswahl.css`; Planliste, Planläufe
   und Fristenliste): letztes Element der Karte mit `data-fokus-liste`, `position: sticky` am unteren
@@ -1001,7 +1005,9 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   zuweisen“, „Gewerk / Planungsphase“ und „Eingang Soll“), die Optionen für Druck und Export und
   reine Anzeigen schließen im Planlaufmanagement weiter beim Klick daneben;
   außerdem „E-Mail senden“ (`NeuZustaendig.tsx`) – der Dialog lässt sich nach dem Schließen nicht
-  wieder aufrufen.
+  wieder aufrufen – und das Ergebnis von „Schritte erledigen …“ („Schritte erledigt“ bzw. „Schritte
+  übersprungen“, `SammelErledigen.tsx`), wenn es „E-Mail senden …“ anbietet; ohne schließt es beim
+  Klick daneben.
   Löst er den Dialog „Sicherung einspielen“ ab, erhält er selbst den Fokus (er hat kein
   Eingabefeld), nicht sein Knopf „Schließen“; nach dem Schließen geht der Fokus an das Element
   zurück, von dem „Sicherung einspielen“ kam („Einspielen“).
@@ -1010,7 +1016,12 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   bearbeiten“): Mit ungespeicherten Eingaben erscheint sie bei Escape, Kreuz und „Abbrechen“ sowie
   bei „Zurück“, „Vorwärts“ und einer geänderten Adresse; beim Neuladen fragt der Browser
   (`useUngespeichert`). Ohne Änderung schließt der Dialog sofort, „Zurück“ verlässt dann die Seite.
-  Meist entscheidet der Vergleich mit dem Stand beim Öffnen (`useAusgangsstand`). Sie steht in: Eintragsdialog
+  Meist entscheidet der Vergleich mit dem Stand beim Öffnen (`useAusgangsstand`); eine Person, die in
+  „Schritt anpassen“ gewählt und wieder auf „– laut Funktion –“ gestellt ist, zählt dabei nicht,
+  ebenso wenig ein geleertes Kilometerfeld im Assistenten. Die Felder „Ort“, „Funktion (OE)“ und
+  „Name“ des Deckblatts gelten im Assistenten mit jedem Zeichen (`UnterschriftFelder` mit `sofort`,
+  `src/bereiche/planlauf/pages/projekt/pflichtenheft/bausteine.tsx`), auf der Seite des Pflichtenhefts
+  verzögert (`EntwurfFeld`). Sie steht in: Eintragsdialog
   („Die Angaben zu diesem Eintrag gehen verloren.“ bzw. „Die Änderungen an diesem Eintrag gehen
   verloren.“), E-Mail-Vorlage („Die neue Vorlage geht verloren.“ bzw. „Die Änderungen an dieser
   Vorlage gehen verloren.“), „E-Mail für Outlook vorbereiten“ („Die Änderungen an dieser E-Mail
@@ -1042,7 +1053,9 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   erscheinen). Kurzmeldungen (`ToastProvider` in `src/shared/toast.tsx`; die Anzeigezeit beginnt,
   sobald die Meldung zu sehen ist, und wächst mit ihrer Länge – `anzeigeDauer`, höchstens zehn
   Sekunden) stehen in `.toast-wrap`
-  – über dem Hinweis „Neue Fassung“ und der Aktionsleiste der Listen –
+  – über dem Hinweis „Neue Fassung“ und der Aktionsleiste der Listen; ist beim Erscheinen der ersten
+  ein Dialog offen (`.overlay [role="dialog"]`), am oberen Rand des Fensters (`.toast-wrap.oben`),
+  und zwar so lange, wie eine Meldung dasteht; Klicks gehen hindurch (`pointer-events: none`) –
   mit `role="status"` und `aria-atomic="false"` – Bildschirmleser lesen jede neue Meldung für sich
   vor, auch wenn eine ältere noch steht, ohne dass der Fokus wandert. `.toast-wrap` ist so breit
   wie die längste Meldung, höchstens `min(640px, calc(100vw - 32px))`; `.toast` hat einen festen
@@ -1065,7 +1078,8 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   den Dialog abschließt, nutzen `beiEnter` (`src/shared/ui.tsx`): Die Aktion läuft, die
   Standardaktion der Taste entfällt – sonst gäbe `Modal` den Fokus an den Öffner zurück und
   dieselbe Taste löste ihn noch einmal aus („Neues Gewerk“ in Planlaufmanagement und
-  Projektsteuerung, „Angemeldet als“, Freigabe- bzw. Prüfbericht-Nr. in `SchrittStatus.tsx`,
+  Projektsteuerung, „Angemeldet als“, Projektnummer, G-Nummer und Projektname in „Neues Projekt“
+  und „Projekt bearbeiten“ des Planlaufmanagements, Freigabe- bzw. Prüfbericht-Nr. in `SchrittStatus.tsx`,
   „Neues Planverzeichnis“ und „Neues Planpaket“ aus der Auswahl im Eintragsdialog).
 * **Fenstertitel** (nur Planlaufmanagement; `fensterTitel` und der Effekt auf `document.title` in
   `src/bereiche/planlauf/App.tsx`): im Projekt `projektTitel` (Projektnummer und Name, in allen

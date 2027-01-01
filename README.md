@@ -308,8 +308,10 @@ erhält den Fokus, Pfeiltasten sowie Pos1/Ende wechseln den Eintrag; Escape schl
 gibt den Fokus an den Knopf zurück. Tab, ein Klick oder Tippen daneben, Scrollen, eine
 Größenänderung des Fensters und ein zweiter Klick auf den Knopf schließen es ebenfalls. Nach einer
 Wahl kehrt der Fokus an den Knopf zurück, sofern es ihn noch gibt – öffnet die Wahl einen
-Dialog, steht er dort und kehrt erst nach dessen Schließen zurück. Verschwindet der Knopf mit
-seiner Zeile (ein erledigter Schritt verlässt die Liste), hält `fokusInListeHalten`
+Dialog, steht er dort und kehrt erst nach dessen Schließen zurück. Ein Doppelklick auf einen Eintrag
+wählt ihn einmal: Der zweite Klick löst nichts aus, was danach unter dem Zeiger liegt; ein eigener
+Klick gleich nach der Wahl wirkt. Verschwindet der Knopf mit seiner Zeile (ein erledigter Schritt
+verlässt die Liste), hält `fokusInListeHalten`
 (`src/shared/fokus.ts`) den Fokus in der Liste – siehe *Erledigt-Haken*. Der Erledigt-Haken
 einer Zeile der Planlaufliste bleibt dabei derselbe Knopf, auch wenn nach der Wahl nur noch ein
 Schritt ansteht (dann fragt er gleich nach Antwort bzw. Tag).
@@ -331,7 +333,8 @@ angepassten Schritten), *Zeitraum hinzufügen* und *Soll vorgeben*, der Dialog z
 Schritts nur, wenn er eine Freigabe- oder Prüfbericht-Nr. erfasst; Rückfragen, Dialoge, in denen man
 nur auswählt oder einen einzelnen Wert angibt (etwa *Planpaket zuweisen*, *Gewerk / Planungsphase*
 oder *Eingang Soll*), und die Optionen für Druck und Export schließen dort weiter –, ebenso *E-Mail
-senden* nach dem Erledigen eines Schritts, das sich danach nicht wieder aufrufen lässt
+senden* nach dem Erledigen eines Schritts, das sich danach nicht wieder aufrufen lässt, und das
+Ergebnis von *Schritte erledigen …*, solange es *E-Mail senden …* anbietet
 (`klickDanebenSchliesst={false}`); der Fokus bleibt dabei im Dialog. Verschwindet
 das fokussierte Element, bleibt der Fokus im Dialog. Nach dem Schließen – auch per Klick daneben –
 geht er an das Element zurück, von dem der Dialog kam, bzw. an den Knopf des Aufklappmenüs, sofern es
@@ -376,15 +379,18 @@ Funktionen, Projektbeteiligte, BBPNeo) sind per Tab erreichbar; Enter oder Leert
 Personen, in der Baubetriebsplanung die Anmeldungen des Projekts, die Zeilen der Übersicht und der
 Anmeldebedarf unter *Termine & Nachhaken*; Knöpfe und Kästchen in der Zeile lösen weiter nur sich
 selbst aus. Schließt die Eingabetaste in einem Feld den Dialog ab (*Neues Gewerk*, *Angemeldet
-als*, Freigabe- bzw. Prüfbericht-Nr.), löst sie den Knopf, an den der Fokus zurückgeht, nicht noch
-einmal aus (`beiEnter`). Die Dateifelder der Importe werden nach dem Lesen geleert – eine
-berichtigte Datei gleichen Namens lässt sich über *Andere Datei wählen* erneut lesen.
+als*, *Neues Projekt* und *Projekt bearbeiten* des Planlaufmanagements – in der Beschreibung
+beginnt sie eine neue Zeile –, Freigabe- bzw. Prüfbericht-Nr.), löst sie den Knopf, an den der
+Fokus zurückgeht, nicht noch einmal aus (`beiEnter`). Die Dateifelder der Importe werden nach dem
+Lesen geleert – eine berichtigte Datei gleichen Namens lässt sich über *Andere Datei wählen* erneut lesen.
 Kurzmeldungen am unteren Rand (`src/shared/toast.tsx`) lesen
 Bildschirmleser vor, jede neue für sich, auch wenn eine ältere noch steht (`role="status"`,
 `aria-atomic="false"`); lange brechen um und bleiben auch auf schmalen Bildschirmen ganz lesbar.
 Wie lange eine Meldung steht, richtet sich nach ihrer Länge (`anzeigeDauer`: 2,6 Sekunden bis 40
 Zeichen, je weiteres Zeichen 60 ms mehr, höchstens 10 Sekunden); die Zeit läuft erst, wenn die
-Meldung gezeichnet ist.
+Meldung gezeichnet ist. Steht beim Erscheinen ein Dialog offen, erscheint sie am oberen Rand des
+Fensters statt auf seinen Knöpfen; dort bleibt sie, auch wenn der Dialog inzwischen schließt, und
+eine unten stehende bleibt unten, wenn ein Dialog öffnet. Klicks gehen durch eine Meldung hindurch.
 
 ## Funktionsumfang
 
@@ -4233,11 +4239,12 @@ src/
                  SortierListe/SortierEintrag (Umordnen per Ziehen, etwa am Kartenkopf)
     logos.tsx    Logo KaPlan („Planebenen“, als SVG gezeichnet, vier Zustände) und Wortmarke Mailänder Consult
     toast.tsx    Kurzmeldungen (role="status", aria-atomic="false"); Anzeigedauer nach der
-                 Länge des Textes (anzeigeDauer)
+                 Länge des Textes (anzeigeDauer); bei offenem Dialog oben, Klicks gehen hindurch
     bausteine.ts Platzhalter {{schluessel}} zerlegen, zusammensetzen, aus der Ansicht lesen
     bausteinEditor.tsx  Eingabefeld mit farbigen, nicht teilbaren Bausteinen (BausteinEditor,
                  BausteinText; Gestaltung bausteinEditor.css, Präfix bst-)
-    menue.tsx    Aufklappmenü an einem Knopf (AufklappMenue): Portal, bleibt im Fenster, Tastatur
+    menue.tsx    Aufklappmenü an einem Knopf (AufklappMenue): Portal, bleibt im Fenster, Tastatur;
+                 der zweite Klick eines Doppelklicks auf einen Eintrag bleibt ohne Wirkung
     ungespeichert.ts  Ungespeichertes halten: „Zurück“, „Vorwärts“ und eine geänderte Adresse bleiben
                  stehen und fragen, Neuladen fragt der Browser (useUngespeichert); von mehreren
                  offenen Ansichten fragt nur die oberste mit Änderungen

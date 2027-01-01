@@ -1978,11 +1978,17 @@ function SchrittDialog({
     const { vorgabe } = rueckZiele(run, verlauf, orte.find((o) => o.wert === ortWert));
     return standardAntworten(newId).map((a, n) => ({ id: a.id, text: a.text, nacharbeit: a.nacharbeit, ziel: n > 0 ? vorgabe : null }));
   });
-  // Angepasst: jede Änderung gegenüber dem Schritt (ein Soll von Hand nur, solange es gilt). Eingefügt: was getippt ist –
-  // Art, Funktion, Person und Stelle sind nur gewählt
+  // Angepasst: jede Änderung gegenüber dem Schritt (Soll und Person von Hand nur, solange sie gelten – „– laut Funktion –“
+  // ist keine Person, auch wenn vorher die der Funktion dastand). Eingefügt: was getippt ist – Art, Funktion, Person und
+  // Stelle sind nur gewählt
   const { geaendert } = useAusgangsstand(
     stepId
-      ? { ...form, sollDatum: form.sollManuell && form.sollDatum, sollGrund: form.sollManuell && form.sollGrund }
+      ? {
+          ...form,
+          contactId: form.contactManuell && form.contactId,
+          sollDatum: form.sollManuell && form.sollDatum,
+          sollGrund: form.sollManuell && form.sollGrund,
+        }
       : { name: form.name, bemerkung: form.bemerkung, fristTage: form.fristTage, antworten: antworten.map((a) => a.text) },
   );
   const verwerfen = useVerwerfenFrage({
