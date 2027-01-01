@@ -1606,7 +1606,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                   <>
                     In {unbesetzt.length === 1 ? 'einem neuen Planlauf' : `${unbesetzt.length} neuen Planläufen`}{' '}
                     fehlt noch die Person für: <strong>{unbesetzteFunktionen.join(', ')}</strong>.{' '}
-                    Sie können trotzdem übernehmen und danach im Reiter „Funktion“ besetzen.
+                    Sie können trotzdem übernehmen und die Funktionen danach im Reiter „Funktion“ besetzen.
                     {unbesetzt.some((o) => o.ohneGewerk) ? ' Ohne Gewerk findet KaPlan nur übergreifend besetzte Funktionen.' : ''}
                   </>
                 ) : null,
