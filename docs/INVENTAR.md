@@ -2744,10 +2744,10 @@ Bausteine in `src/gemeinsam/ProjektBereiche.tsx` (Gestaltung in
   `src/gemeinsam/abgleich.ts` – also auch Projekte, die erst das Einspielen über die Projektnummer
   verknüpft): eines mit dem Bereich („wird auch in … geführt“), bei mehreren „werden auch in anderen
   Bereichen geführt“, ab vieren zwei mit Namen und „… weitere Projekte“. Nennt die Sicherung in einem
-  dieser Projekte jemanden, den das Register dort nicht kennt (`personenDazu`), folgt „Personen, die
-  nur die Sicherung nennt, kommen hier mit ihren damaligen Funktionen dazu und stehen danach auch in
-  ….“ – „teils auch in …“, wenn der andere Bereich nicht alle diese Projekte führt; ohne den Zusatz,
-  wenn es nur die Baubetriebsplanung ist.
+  dieser Projekte jemanden, den das Register dort nicht kennt (`personenDazu`), folgt „Fehlende
+  Personen kommen mit ihren Funktionen aus der Sicherung dazu, auch in ….“ – „teils auch in …“, wenn
+  der andere Bereich nicht alle diese Projekte führt; ohne den Zusatz, wenn es nur die
+  Baubetriebsplanung ist.
 * Löschdialoge der Projekte ergänzen bei geteilten Projekten „In … bleibt das
   Projekt mit seinen Projektbeteiligten erhalten.“ (`useLoeschHinweis` mit
   `andereBereiche`: die anderen Bereiche, die das Projekt führen, ohne
