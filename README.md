@@ -2250,10 +2250,22 @@ Die **Ursache der Nacharbeit** lässt sich je Entscheidung einer Seite zuordnen 
 heißt sie „Planer“), ebenso je erneuter Bearbeitung nach *Wieder öffnen …* („Wieder geöffnet am
 22.04.2027, 09:00“, auch in PDF und im Excel-Blatt *Verzug je Seite*; nicht bei Schritten, die in
 einer früheren Fassung wieder geöffnet wurden – deren Nacharbeit zählt beim Planer), mit **Zuordnen …**
-der Verzug einer Ausführung von Hand auf die Seiten verteilen (Grund Pflicht – er steht in Karte und
-PDF unter den Posten der Ausführung, „Von Hand zugeordnet: Auftraggeber 4 AT – …“, in Excel in der
-Spalte *Grund*) und mit **Basis neu festlegen …** der Basisplan erneuern (Grund Pflicht). Beide
-Dialoge sagen am Grund, wer ihn zu lesen bekommt: „Der Grund steht im Terminnachweis – auch in PDF
+der Verzug einer Ausführung von Hand auf die Seiten verteilen und mit **Basis neu festlegen …** der
+Basisplan erneuern (Grund Pflicht).
+
+*Zuordnen …* steht an jeder Ausführung mit gezähltem Verzug, an künftigen Schritten erst, wenn sie
+anstehen. Die Felder zeigen, wie viele Arbeitstage jede Seite gerade trägt; wer eine Zahl ändert, gibt
+immer an, was die Seite **insgesamt** tragen soll. Zusammen ergeben die Seiten den gezählten Verzug –
+sonst ist *Speichern* gesperrt und der Grund steht daneben („7 AT zu viel verteilt.“, „Noch 2 AT zu
+verteilen.“). Einen Grund braucht jede Seite, die mehr trägt als nach der Vorgabe; er steht in Karte und
+PDF unter den Posten der Ausführung („Von Hand zugeordnet: Auftraggeber 14 AT – …“), in Excel in der
+Spalte *Grund*. Als von Hand zugeordnet gilt nur, was von der Vorgabe abweicht; die übrigen Seiten
+bleiben möglichst bei ihr. Tage ohne Seite dürfen stehen bleiben („Seite fehlt: 2 AT“), solange sich die
+übrigen ohne sie verteilen lassen. Stellt man die Tage auf die Vorgabe zurück, entfällt die Zuordnung,
+ebenso mit *Zuordnung aufheben*. Wird der Verzug eines laufenden Schritts später kleiner als das
+Zugeordnete, sagt es der Nachweis; der Dialog zeigt dann, was gilt, und *Speichern* hält es so fest.
+
+Beide Dialoge sagen am Grund, wer ihn zu lesen bekommt: „Der Grund steht im Terminnachweis – auch in PDF
 und Excel.“ „Basis neu festlegen“ sagt vorher, was das bewirkt: Der
 neue Basisplan wird mit dem heutigen Stand berechnet – Beginn am Eingang Soll des Eintrags (ohne
 Eingang Soll am Start), mit den heutigen Schritten, Fristen und freien Tagen –, erledigte Schritte
