@@ -870,6 +870,11 @@ export interface ProcessTemplate {
   steps: ProcessTemplateStep[];
   /** Zeitpunkt der letzten Änderung (ISO-Zeitstempel), vom Store gesetzt. */
   geaendertAm?: string;
+  /**
+   * Wann sich der Ablauf zuletzt geändert hat, vom Store gesetzt (`ablaufStandNachziehen` in
+   * domain/workflowVergleich.ts) – `null`: nicht, seit es den Workflow gibt. Fehlt die Angabe, gilt `geaendertAm`.
+   */
+  ablaufGeaendertAm?: string | null;
 }
 
 /** Anliegen eines Versandschritts – worum die Versandmail die nächste Person bittet. */

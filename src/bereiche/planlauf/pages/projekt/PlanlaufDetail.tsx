@@ -150,7 +150,7 @@ import { antwortWeg, useSchrittStatus, vorEingangText } from '../../components/S
 import { SollHinweise, SollWochentag, jahrPlausibel, sollHinweise } from '../../components/SollHinweise';
 import { PruefberichtDialog } from '../../components/PruefberichtDialog';
 import { pruefberichtMoeglich } from '../../domain/pruefbericht';
-import { abweichendeSchritte, folgtFruehererFassung } from '../../domain/workflowVergleich';
+import { abweichendeSchritte, folgtFruehererFassung, schrittFehlt } from '../../domain/workflowVergleich';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { useAusgangsstand, useVerwerfenFrage } from '../../components/Verwerfen';
 import { useWorkflowWahl } from '../../components/workflowAuswahl';
@@ -1613,7 +1613,8 @@ function NeustartDialog({
 
   const vorlage = vorlagen.find((t) => t.id === templateId);
   const fertig = run.steps.filter(istErledigt).length;
-  const angepasst = abweichendeSchritte(run, data.templates.find((t) => t.id === run.templateId)).size;
+  // Nur beim selben Workflow: In einem anderen gibt es einen hier entfernten Schritt womöglich gar nicht
+  const anpassungen = vorlage?.id === run.templateId && (abweichendeSchritte(run, vorlage).size > 0 || schrittFehlt(run, vorlage));
   // Die übrigen Angaben sind schnell wieder eingetragen – gefragt wird nur nach angepassten Schritten
   const verwerfen = useVerwerfenFrage({
     geaendert: wahl.ungenutzteAnpassung,
@@ -1683,7 +1684,7 @@ function NeustartDialog({
             : 'Der Planlauf beginnt von vorn – alle Schritte starten neu.'}{' '}
           Der bisherige Lauf mit Workflow „{run.templateName}“ ({fertig} von {run.steps.length} Schritten
           abgeschlossen) bleibt zum Nachschlagen erhalten und ist über den neuen Planlauf erreichbar.{' '}
-          {angepasst > 0 ? `Die Anpassungen dieses Planlaufs (${angepasst === 1 ? 'ein Schritt' : `${angepasst} Schritte`}) gehen nicht mit. ` : ''}
+          {anpassungen ? 'Eigene Anpassungen dieses Planlaufs gehen nicht mit – auch ein entfernter Schritt ist wieder dabei. ' : ''}
           {VERZUG_NACH_NEUSTART}
         </Callout>
         <div className="form-grid">

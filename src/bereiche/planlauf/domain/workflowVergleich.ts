@@ -1,7 +1,9 @@
 /**
  * Ein Planlauf gegen seinen Workflow: welche Schritte abweichen
- * (`abweichendeSchritte`, `ohneGegenstueck`) und ob der Workflow seit dem Start
- * geändert wurde (`folgtFruehererFassung`). Gespeichert wird dafür nichts.
+ * (`abweichendeSchritte`, `ohneGegenstueck`), welche ihm fehlen (`schrittFehlt`)
+ * und ob der Workflow seit dem Start geändert wurde (`folgtFruehererFassung`).
+ * Gespeichert wird dafür nur, wann sich der Ablauf eines Workflows zuletzt
+ * geändert hat (`ProcessTemplate.ablaufGeaendertAm`, `ablaufStandNachziehen`).
  *
  * Zugeordnet wird über die Merkmale eines Schritts, nicht über seine Stelle –
  * ein eingefügter oder entfernter Schritt macht die übrigen nicht zu
@@ -9,15 +11,27 @@
  * gleich heißen.
  */
 import { nachfolger, strukturVon } from './ablauf';
-import type { ID, PlanRun, ProcessTemplate, ProcessTemplateStep, RunStep } from './types';
+import type { AppData, ID, PlanRun, ProcessTemplate, ProcessTemplateStep, RunStep } from './types';
 
-type Schritte = { steps: (ProcessTemplateStep | RunStep)[] };
+type Schritt = ProcessTemplateStep | RunStep;
+type Schritte = { steps: Schritt[] };
 
 const norm = (text: string) => text.trim().toLowerCase();
 
 /** Bezeichnung, Art, Frist, ob im parallelen Block – und die Funktion, außer wo sie nicht zählt (`mitFunktion`). */
-const merkmal = (s: ProcessTemplateStep | RunStep, mitFunktion = true) =>
+const merkmal = (s: Schritt, mitFunktion = true) =>
   [norm(s.name), s.typ, s.fristTage, s.parallel ? 'parallel' : '', mitFunktion ? norm(s.roleName) : ''].join('|');
+
+/** Was von `liste` in `andere` kein Gegenstück nach `schluessel` hat – der Reihe nach, jedes Gegenstück zählt einmal. */
+function uebrig<S extends Schritt>(liste: S[], andere: Schritt[], schluessel: (s: Schritt) => string): S[] {
+  const frei = new Map<string, number>();
+  for (const s of andere) frei.set(schluessel(s), (frei.get(schluessel(s)) ?? 0) + 1);
+  return liste.filter((s) => {
+    const n = frei.get(schluessel(s)) ?? 0;
+    if (n > 0) frei.set(schluessel(s), n - 1);
+    return n === 0;
+  });
+}
 
 /**
  * Die Schritte eines Laufs, die es im Workflow so nicht gibt. Als Abweichung
@@ -25,19 +39,8 @@ const merkmal = (s: ProcessTemplateStep | RunStep, mitFunktion = true) =>
  * einer des Workflows, bleibt er derjenige ohne Gegenstück.
  */
 export function ohneGegenstueck(steps: RunStep[], vorlage: Schritte, mitFunktion = true): Set<ID> {
-  const frei = new Map<string, number>();
-  for (const s of vorlage.steps) {
-    const m = merkmal(s, mitFunktion);
-    frei.set(m, (frei.get(m) ?? 0) + 1);
-  }
-  const ohne = new Set<ID>();
-  for (const s of [...steps.filter((x) => !x.abweichung), ...steps.filter((x) => x.abweichung)]) {
-    const m = merkmal(s, mitFunktion);
-    const n = frei.get(m) ?? 0;
-    if (n > 0) frei.set(m, n - 1);
-    else ohne.add(s.id);
-  }
-  return ohne;
+  const reihe = [...steps.filter((s) => !s.abweichung), ...steps.filter((s) => s.abweichung)];
+  return new Set(uebrig(reihe, vorlage.steps, (s) => merkmal(s, mitFunktion)).map((s) => s.id));
 }
 
 /**
@@ -53,11 +56,22 @@ export function abweichendeSchritte(run: Pick<PlanRun, 'steps'>, vorlage: Schrit
 }
 
 /**
+ * Fehlt dem Lauf ein Schritt seines Workflows – am Lauf entfernt oder im Workflow
+ * erst hinzugekommen, das lässt sich nicht unterscheiden? Ein nur umbenannter
+ * (sonst gleicher) Schritt fehlt nicht.
+ */
+export function schrittFehlt(run: Pick<PlanRun, 'steps'>, vorlage: Schritte): boolean {
+  const name = (s: Schritt) => norm(s.name);
+  const fehlend = uebrig(vorlage.steps, run.steps, name);
+  return uebrig(fehlend, uebrig(run.steps, vorlage.steps, name), (s) => merkmal({ ...s, name: '' })).length > 0;
+}
+
+/**
  * Der Ablauf als Text, zum Vergleichen: je Schritt Merkmale, Zweig, Nachweis und
  * wohin jede Antwort bzw. „weiter mit“ führt – über die Stelle in der Liste, ohne
  * Kennungen. Hinweise und E-Mail-Regeln gehören nicht dazu.
  */
-function ablaufForm(steps: (ProcessTemplateStep | RunStep)[]): string {
+function ablaufForm(steps: Schritt[]): string {
   const struktur = strukturVon(steps);
   return JSON.stringify(
     steps.map((s, i) => {
@@ -72,6 +86,44 @@ function ablaufForm(steps: (ProcessTemplateStep | RunStep)[]): string {
       return [merkmal(s), s.parallel?.zweig, s.nachweis, wege];
     }),
   );
+}
+
+/** Wann sich der Ablauf eines Workflows zuletzt geändert hat; `null`: nicht, seit es ihn gibt. */
+const ablaufStand = (t: ProcessTemplate) => (t.ablaufGeaendertAm === undefined ? (t.geaendertAm ?? null) : t.ablaufGeaendertAm);
+
+/** `neu` mit dem Stand des Ablaufs: Ist er wie in `alt`, gilt dessen Stand weiter, sonst `sonst`. */
+export function mitAblaufStand(alt: ProcessTemplate, neu: ProcessTemplate, sonst: string | null | undefined): ProcessTemplate {
+  const stand = ablaufForm(alt.steps) === ablaufForm(neu.steps) ? ablaufStand(alt) : sonst;
+  return stand === neu.ablaufGeaendertAm ? neu : { ...neu, ablaufGeaendertAm: stand };
+}
+
+/**
+ * Hält an den geänderten Workflows fest, wann sich ihr Ablauf zuletzt geändert
+ * hat – Name, Beschreibung, Hinweise und E-Mail-Regeln zählen nicht
+ * (`ablaufForm`). Ebenso wenig eine umbenannte Funktion: Workflow und laufende
+ * Planläufe ziehen gemeinsam mit.
+ */
+export function ablaufStandNachziehen(alt: AppData, neu: AppData, zeitpunkt: string): ProcessTemplate[] {
+  if (alt.templates === neu.templates) return neu.templates;
+  const umbenannt = new Map<string, string>();
+  for (const [vorher, nachher] of [
+    [alt.standardRollen, neu.standardRollen],
+    [alt.roles, neu.roles],
+  ]) {
+    if (vorher === nachher) continue;
+    const namen = new Map(vorher.map((r) => [r.id, r.name]));
+    for (const r of nachher) {
+      const bisher = namen.get(r.id);
+      if (bisher !== undefined && bisher !== r.name) umbenannt.set(norm(bisher), r.name);
+    }
+  }
+  const vorher = new Map(alt.templates.map((t) => [t.id, t]));
+  return neu.templates.map((t) => {
+    const v = vorher.get(t.id);
+    if (!v || v === t) return t;
+    const steps = v.steps.map((s) => ({ ...s, roleName: umbenannt.get(norm(s.roleName)) ?? s.roleName }));
+    return mitAblaufStand({ ...v, steps }, t, zeitpunkt);
+  });
 }
 
 /**
@@ -97,17 +149,14 @@ function standDerSchritte(run: PlanRun, laeufe: PlanRun[]): string {
  *   nicht: Wird sie im Projekt umbenannt, geht der Lauf mit, ein übergreifender
  *   Workflow nicht.
  * * Jeder andere Unterschied – dem Lauf fehlt ein Schritt, der Ablauf führt
- *   anders weiter – kann auch am Lauf liegen. Er zählt nur, wenn der Workflow
- *   nach dem Stand des Laufs geändert wurde.
- *
- * Ohne Vergleichsstand lässt sich an einem angepassten Lauf nicht sagen, was am
- * Workflow geändert wurde: Er meldet jede Änderung, auch eine nur an Hinweisen
- * oder E-Mail-Regeln.
+ *   anders weiter – kann auch am Lauf liegen. Er zählt nur, wenn sich der Ablauf
+ *   des Workflows nach dem Stand des Laufs geändert hat (`ablaufStand`).
  */
 export function folgtFruehererFassung(run: PlanRun, vorlage: ProcessTemplate | undefined, laeufe: PlanRun[]): boolean {
   if (!vorlage || run.status !== 'laufend' || vorlage.steps.length === 0) return false;
   const ohne = ohneGegenstueck(run.steps, vorlage, false);
   if (run.steps.some((s) => !s.abweichung && ohne.has(s.id))) return true;
-  if (!vorlage.geaendertAm || vorlage.geaendertAm <= standDerSchritte(run, laeufe)) return false;
+  const geaendert = ablaufStand(vorlage);
+  if (!geaendert || geaendert <= standDerSchritte(run, laeufe)) return false;
   return ablaufForm(run.steps) !== ablaufForm(vorlage.steps);
 }
