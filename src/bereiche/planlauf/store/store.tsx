@@ -305,10 +305,11 @@ interface StoreValue {
   schritteAbschliessen: (eintraege: SchrittAbschluss[]) => AbschlussErgebnis[];
   /**
    * „Soll vorgeben …“ der Fristenliste: ein Soll von Hand (freiwillig mit Grund)
-   * für mehrere offene Schritte in einem Schritt (`sollVorgeben`). Liefert die
-   * Zahl der geänderten Schritte.
+   * für mehrere offene Schritte in einem Schritt – ein Datum für alle oder je
+   * Schritt um Arbeitstage verschoben (`sollVorgeben`). Liefert die Zahl der
+   * geänderten Schritte.
    */
-  schritteSollVorgeben: (schritte: { runId: ID; stepId: ID }[], datum: ISODate, grund: string) => number;
+  schritteSollVorgeben: (schritte: { runId: ID; stepId: ID }[], aenderung: EingangSollAenderung, grund: string) => number;
   /**
    * „Soll vorgeben …“ der Fristenliste, zweite Möglichkeit: nimmt an den gewählten
    * offenen Schritten das Soll von Hand zurück (`sollZuruecknehmen`) – es wird
@@ -1074,9 +1075,9 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         return { daten, ergebnis: ergebnisse };
       }),
 
-    schritteSollVorgeben: (schritte, datum, grund) =>
+    schritteSollVorgeben: (schritte, aenderung, grund) =>
       mitErgebnis((d) => {
-        const { daten, geaendert } = sollVorgeben(d, schritte, datum, grund);
+        const { daten, geaendert } = sollVorgeben(d, schritte, aenderung, grund);
         return { daten, ergebnis: geaendert };
       }),
 

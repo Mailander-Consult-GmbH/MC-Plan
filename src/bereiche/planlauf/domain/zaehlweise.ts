@@ -51,6 +51,11 @@ export function tageEinheit(anzahl = 2): string {
   return Math.abs(anzahl) === 1 ? 'Arbeitstag' : 'Arbeitstage';
 }
 
+/** Verschiebung in Worten, nach „um“: „3 Arbeitstage nach hinten“, „1 Arbeitstag nach vorn“. */
+export function verschiebungText(anzahl: number): string {
+  return `${tageText(Math.abs(anzahl))} ${anzahl > 0 ? 'nach hinten' : 'nach vorn'}`;
+}
+
 /**
  * Verzug gegenüber dem Basisplan zum Anzeigen: „5 Arbeitstage“, „3
  * Arbeitstage früher“, „im Plan“, ohne Wert „–“ (Kopf des Laufs, Termine der

@@ -1192,9 +1192,11 @@ höchstens heute; ein Ist vor dem Eingang zeigt einen Hinweis – am ersten Schr
 dem geplanten Beginn (…) – die Fristen danach zählen ab dem Ist.“). Verlangt der Schritt eine Freigabe-
 bzw. Prüfbericht-Nr., fragt derselbe Dialog sie mit ab – nur bei der ersten (zustimmenden)
 Antwort. Nach einem Prüfbericht fragt der Haken nie – den erstellt man bei Bedarf im Planlauf
-(siehe *Prüfbericht zur formalen Prüfung*). Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
-Erledigt mit „Nein“ am 02.12.2026“) – auch, wenn der Schritt den Planlauf abschließt (dann mit
-„– alle Schritte erledigt, Planlauf abgeschlossen.“). Verschwindet die Zeile danach aus der Liste
+(siehe *Prüfbericht zur formalen Prüfung*). Die Kurzmeldung nennt den Plan (seine Nummer, ohne
+Nummer den Titel), den Schritt, die Antwort und ein Ist, das nicht heute ist
+(„LI-KIB-EUE-102 · „Formale Prüfung“: Erledigt mit „Nein“ am 02.12.2026“) – auch, wenn der Schritt
+den Planlauf abschließt (dann mit „– alle Schritte erledigt, Planlauf abgeschlossen.“). Im Planlauf
+selbst entfällt der Plan, dort steht er im Kopf. Verschwindet die Zeile danach aus der Liste
 – in der Fristenliste, unter *Meine To-Dos* oder in den Planläufen eines Projekts, wenn der Lauf
 endet oder aus dem Filter fällt –, bleibt der Tastaturfokus in der Liste: am Haken der nächsten
 Zeile, sonst der vorigen, sonst an der Überschrift der Karte; folgt noch der Dialog *E-Mail senden*
@@ -2222,23 +2224,35 @@ Auswahl und Stelle (siehe [Planläufe](#planläufe-soll-ist-termine), *Zurück*)
   folgen, und eine E-Mail umfasst genau ein Projekt. Der Hauptknopf nennt die Zahl der Schritte,
   die wirklich erledigt werden; würde keiner erledigt (etwa ohne Nachweis-Nr.), ist er gesperrt.
   Ist etwas erledigt, ist die Auswahl aufgehoben.
-  **Soll vorgeben …** setzt für alle
-  gewählten Schritte ein Soll von Hand (Dialog *Soll vorgeben*: **Soll-Termin** – „Gilt für alle
-  gewählten Schritte und überschreibt dort die Fristenrechnung – keine Abweichung vom Workflow.“ –
-  und freiwillig ein **Grund**, der im Änderungsprotokoll und im Terminnachweis steht); es wirkt nur
-  an offenen Schritten aktueller, laufender Planläufe, wie *Soll-Termin manuell vorgeben* in
-  *Anpassen*, ohne Vorschau und ohne Frage nach der Seite („Soll von 3 Schritten auf TT.MM.JJJJ
-  gesetzt.“).
+  **Soll vorgeben …** gibt den gewählten Schritten ein Soll von Hand (Dialog *Soll vorgeben*) – mit
+  **Datum setzen** dasselbe Datum für alle, mit **Verschieben** jedem Schritt sein bisheriges Soll,
+  um Arbeitstage später oder früher (positiv später, negativ früher; auch ein Soll, das schon von
+  Hand gesetzt war). Gezählt wird mit den freien Tagen des Projekts, zu dem der Schritt gehört: Fünf
+  Arbeitstage über Neujahr enden in zwei Projekten mit verschiedenen freien Tagen an verschiedenen
+  Tagen. Der Dialog listet je Schritt Plan, Schritt (bei mehreren Projekten auch die Projektnummer)
+  und bisheriges Soll, „(von Hand)“, wenn es so gesetzt war – und, sobald eine Angabe dasteht, das
+  neue („24.12.2026 → 04.01.2027“); über sechs Schritte hinaus nennt er die Zahl der übrigen. Darüber
+  steht, was die Vorgabe bewirkt: „Der neue Termin ersetzt die gerechnete Frist; die folgenden
+  Schritte rücken mit. Im Terminnachweis steht der Unterschied zur gerechneten Frist: Tage danach bei
+  der Seite der zuständigen Funktion, Tage davor als Zeitgewinn. Verzug zählt ab dem neuen Termin.“
+  Der freiwillige **Grund** steht im Änderungsprotokoll und im Terminnachweis. Wie
+  *Soll-Termin manuell vorgeben* in *Anpassen* wirkt es nur an offenen Schritten aktueller,
+  laufender Planläufe, ohne Frage nach der Seite; ist ein gewählter Schritt inzwischen erledigt, sagt
+  es der Dialog. Danach meldet KaPlan „Soll von 3 Schritten auf TT.MM.JJJJ gesetzt.“ bzw. „Soll von
+  3 Schritten um 5 Arbeitstage nach hinten verschoben.“. Fehlt eine Angabe, ist **Übernehmen**
+  gesperrt, und sein Tooltip nennt den Grund.
   Neben dem Datumsfeld steht der Termin mit ausgeschriebenem Wochentag, und der Dialog sagt vor dem
   Übernehmen, wenn der Termin auffällt – dieselben Hinweise wie in *Anpassen*, für mehrere Schritte
   zusammengefasst: „Der Termin liegt in der Vergangenheit – beide Schritte sind damit sofort
   242 Arbeitstage überfällig.“, „Der Termin liegt mehr als ein Jahr in der Zukunft – bitte das Jahr
   prüfen.“ (etwa 2072 statt 2027), „Bei 2 von 5 Schritten liegt der Termin vor dem Eingang.“, „Der
   Termin fällt auf einen Samstag – kein Arbeitstag.“ (die freien Tage zählen je Projekt des
-  Schritts). Übernehmen bleibt möglich; einen Termin vor heute erst nach dem Kästchen
-  **Soll-Termin in der Vergangenheit bestätigen** – bis dahin ist **Übernehmen** gesperrt, und sein
-  Tooltip nennt den Grund („Bitte den Soll-Termin in der Vergangenheit bestätigen.“). Nach dem
-  Übernehmen ist die Auswahl aufgehoben, und der Tastaturfokus bleibt in der Liste.
+  Schritts). Beim Verschieben prüft er den neuen Termin jedes Schritts und fasst ebenso zusammen, etwa
+  „Bei 2 von 3 Schritten liegt der neue Termin in der Vergangenheit – sie sind damit bis zu
+  7 Arbeitstage überfällig.“. Übernehmen bleibt möglich; einen Termin vor heute erst nach dem Kästchen
+  **Soll-Termin in der Vergangenheit bestätigen** („Bitte den Soll-Termin in der Vergangenheit
+  bestätigen.“). Nach dem Übernehmen ist die Auswahl aufgehoben, und der Tastaturfokus bleibt in der
+  Liste.
   Trägt einer der gewählten Schritte schon ein Soll von Hand, fragt der Dialog zuerst „Was soll
   geschehen?“: *Soll-Termin vorgeben* oder **Soll von Hand zurücknehmen – wieder nach der Frist
   rechnen**. Das Zurücknehmen (Knopf **Zurücknehmen**) wirkt wie das Abwählen von *Soll-Termin
@@ -3930,7 +3944,8 @@ src/
                      Einfügestellen
         zaehlweise.ts  Zählweise der Fristen (stets Arbeitstage): Zählen,
                      Texte mit Einheit („5 Arbeitstage überfällig“), Vorlaufzeit „Demnächst fällig“,
-                     Verzug gegenüber der Basis (basisVerzugText), was an einem Soll von Hand
+                     Verzug gegenüber der Basis (basisVerzugText), Verschiebung in Worten
+                     (verschiebungText), was an einem Soll von Hand
                      auffällt (sollAuffaelligkeit – nur für die Hinweise der Dialoge)
         feiertage.ts Freie Tage eines Projekts: Vorgabe für neue Projekte, Zeiträume, Anzeige,
                      Hinweis bei fehlenden Feiertagen (feiertageEingetragen), Vorschau der
@@ -3956,8 +3971,8 @@ src/
                      (maengelOhneUnterlage), Ergebnis, Vorbelegung,
                      Druckfassung (pruefberichtHtml, PRUEFBERICHT_STIL)
         bestand.ts   Ablauf von mutate (Basisplan nachtragen: basisNachtragen), Löschen mit
-                     Löschvermerk, Sammelaktionen (auch Soll vorgeben und zurücknehmen: sollVorgeben,
-                     sollZuruecknehmen), herausgelöster
+                     Löschvermerk, Sammelaktionen (auch Soll vorgeben – Datum oder Verschiebung –
+                     und zurücknehmen: sollStand, sollVorgeben, sollZuruecknehmen), herausgelöster
                      Plan (herausgeloesterPlan, Text der Rückfrage: herausloesenText),
                      Funktionen ändern (funktionAendern,
                      standardFunktionAendern – Umbenennen zieht Schritte und E-Mail-Regeln mit)
@@ -4085,7 +4100,9 @@ src/
                      Terminnachweis, Protokoll, NeuZustaendig („E-Mail senden“), SammelErledigen,
                      SchrittStatus (Erledigt-Haken mit Antwort und Tag, Dialog „Schritt erledigen“),
                      SollHinweise (Wochentag und Hinweise zu einem Soll von Hand in „Soll vorgeben“
-                     und „Schritt anpassen“),
+                     und „Schritt anpassen“), TerminAenderung („Datum setzen | Verschieben“, das Feld
+                     „Verschieben um Arbeitstage“ und die Liste darunter – „Soll vorgeben“ und
+                     „Eingang Soll …“),
                      PruefberichtDialog („Prüfbericht erstellen“ im Planlauf, Druck: pruefberichtDrucken),
                      SammelErinnern,
                      PlanlisteAktionen (Sammelaktionen samt „Planläufe abbrechen“ und die

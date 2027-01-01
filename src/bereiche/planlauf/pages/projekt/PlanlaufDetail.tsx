@@ -238,6 +238,7 @@ export function PlanlaufDetail({
    */
   const [istWahl, setIstWahl] = useState<Record<ID, string>>({});
   const { setzeStatus, nachweisDialog } = useSchrittStatus({
+    planNennen: false,
     nachAbschluss: (_runId, stepId) =>
       setIstWahl((alt) => {
         if (!(stepId in alt)) return alt;

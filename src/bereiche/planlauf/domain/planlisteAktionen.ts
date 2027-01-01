@@ -74,7 +74,10 @@ export function mitVerzeichnisGewaehlt(daten: AppData, ids: readonly ID[]): Set<
 /* Eingang Soll                                                        */
 /* ------------------------------------------------------------------ */
 
-/** Neues Eingang Soll: ein Datum oder eine Verschiebung um Arbeitstage (negativ = früher). */
+/**
+ * Neues Eingang Soll: ein Datum oder eine Verschiebung um Arbeitstage (negativ = früher) – in dieser Form auch
+ * das Soll von Hand in „Soll vorgeben …“ der Fristenliste (`sollStand` in domain/bestand.ts).
+ */
 export type EingangSollAenderung = { art: 'datum'; datum: ISODate } | { art: 'verschieben'; tage: number };
 
 /** Warum ein gewählter Eintrag sein Eingang Soll behält. */
