@@ -34,7 +34,7 @@
   .phe-kapitel { border-top: 1px solid var(--separator); }
   .phe-kapitel:first-child { border-top: 0; }
   /* Gleitet beim Verschieben ein anderes Kapitel vorbei, bleibt der Pfeil unter der Maus darüber */
-  .phe-kapitel:hover { position: relative; z-index: 1; }
+  .phe-kapitel:has(> .phe-kapitel-kopf:hover) { z-index: 1; }
   .phe-kapitel.offen { background: var(--bg-subtle); border-radius: var(--rund-l); border-top-color: transparent; margin: 4px 0; }
   .phe-kapitel.offen + .phe-kapitel { border-top-color: transparent; }
   .phe-kapitel-kopf { display: flex; align-items: center; gap: 8px; padding: 6px 8px; }

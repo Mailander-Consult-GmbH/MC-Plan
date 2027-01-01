@@ -42,7 +42,7 @@
  * Längere Eingaben speichert die Seite verzögert (`useEntwurf`), damit nicht
  * jeder Tastendruck den ganzen Bestand schreibt.
  */
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type SyntheticEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   NEUES_KAPITEL,
@@ -476,24 +476,15 @@ function KapitelKarte({
 
   const abschnittAendern = (id: string, patch: Partial<PflichtenheftAbschnitt>) =>
     aendern((p) => ({ ...p, abschnitte: p.abschnitte.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
-  const zuletzt = useRef({ id: '', richtung: 0, x: 0, y: 0, zeit: -Infinity });
-  const verschieben = (e: MouseEvent<HTMLButtonElement>, richtung: -1 | 1) => {
-    // Die Seite rollt mit, der Pfeil bleibt unter der Maus (`mitrollen`). Wo sie nicht weit genug rollen kann,
-    // liegt danach ein anderer Abschnitt dort: Wer weiterklickt, ohne neu zu zielen, meint trotzdem denselben.
-    const z = zuletzt.current;
-    const weiter = e.detail > 0 && z.richtung === richtung && e.timeStamp - z.zeit < 1500 && Math.hypot(e.clientX - z.x, e.clientY - z.y) < 10;
-    const zeile =
-      (weiter ? document.querySelector<HTMLElement>(`[data-phe-abschnitt="${z.id}"]`) : null) ?? e.currentTarget.closest<HTMLElement>('.phe-kapitel')!;
-    const id = zeile.dataset.pheAbschnitt!;
-    const pfeil = zeile.querySelector<HTMLButtonElement>(`[data-phe-pfeil="${richtung}"]`)!;
-    zuletzt.current = { id, richtung, x: e.clientX, y: e.clientY, zeit: e.timeStamp };
-    if (!pfeil.disabled) {
-      mitrollen(pfeil, zeile.closest('.content')!);
-      aendern((p) => ({ ...p, abschnitte: abschnittVerschieben(p.abschnitte, id, richtung) }));
-    }
+  const verschieben = (pfeil: HTMLButtonElement, id: string, richtung: -1 | 1) => {
+    // Die Seite rollt mit, der Pfeil bleibt unter der Maus: Der nächste Klick gilt wieder demselben Abschnitt
+    mitrollen(pfeil, pfeil.closest('.content')!);
+    aendern((p) => ({ ...p, abschnitte: abschnittVerschieben(p.abschnitte, id, richtung) }));
     // Am Rand sperrt sich der Pfeil – der Fokus geht an die Überschrift, nicht an den Gegenpfeil: Ein weiteres
     // Enter schöbe den Abschnitt sonst zurück
-    requestAnimationFrame(() => (pfeil.disabled ? zeile.querySelector<HTMLElement>('.phe-kapitel-titel') : pfeil)?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      if (pfeil.disabled) pfeil.closest('.phe-kapitel')?.querySelector<HTMLElement>('.phe-kapitel-titel')?.focus({ preventScroll: true });
+    });
   };
   const fest = (id: string, richtung: -1 | 1) => abschnittVerschieben(ph.abschnitte, id, richtung) === ph.abschnitte;
   const hinzufuegen = (art: PflichtenheftArt) => {
@@ -585,9 +576,8 @@ function KapitelKarte({
                     <button
                       type="button"
                       className="btn-icon"
-                      data-phe-pfeil={-1}
                       disabled={fest(a.id, -1)}
-                      onClick={(e) => verschieben(e, -1)}
+                      onClick={(e) => verschieben(e.currentTarget, a.id, -1)}
                       aria-label={`„${a.titel}“ nach oben`}
                       title="Nach oben"
                     >
@@ -596,9 +586,8 @@ function KapitelKarte({
                     <button
                       type="button"
                       className="btn-icon"
-                      data-phe-pfeil={1}
                       disabled={fest(a.id, 1)}
-                      onClick={(e) => verschieben(e, 1)}
+                      onClick={(e) => verschieben(e.currentTarget, a.id, 1)}
                       aria-label={`„${a.titel}“ nach unten`}
                       title="Nach unten"
                     >
