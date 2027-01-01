@@ -310,7 +310,8 @@ Größenänderung des Fensters und ein zweiter Klick auf den Knopf schließen es
 Wahl kehrt der Fokus an den Knopf zurück, sofern es ihn noch gibt – öffnet die Wahl einen
 Dialog, steht er dort und kehrt erst nach dessen Schließen zurück. Ein Doppelklick auf einen Eintrag
 wählt ihn einmal: Der zweite Klick löst nichts aus, was danach unter dem Zeiger liegt; ein eigener
-Klick gleich nach der Wahl wirkt. Verschwindet der Knopf mit seiner Zeile (ein erledigter Schritt verlässt die Liste), hält `fokusInListeHalten`
+Klick gleich nach der Wahl wirkt. Verschwindet der Knopf mit seiner Zeile (ein erledigter Schritt
+verlässt die Liste), hält `fokusInListeHalten`
 (`src/shared/fokus.ts`) den Fokus in der Liste – siehe *Erledigt-Haken*. Der Erledigt-Haken
 einer Zeile der Planlaufliste bleibt dabei derselbe Knopf, auch wenn nach der Wahl nur noch ein
 Schritt ansteht (dann fragt er gleich nach Antwort bzw. Tag).
@@ -379,9 +380,9 @@ Personen, in der Baubetriebsplanung die Anmeldungen des Projekts, die Zeilen der
 Anmeldebedarf unter *Termine & Nachhaken*; Knöpfe und Kästchen in der Zeile lösen weiter nur sich
 selbst aus. Schließt die Eingabetaste in einem Feld den Dialog ab (*Neues Gewerk*, *Angemeldet
 als*, *Neues Projekt* und *Projekt bearbeiten* des Planlaufmanagements – in der Beschreibung
-beginnt sie eine neue Zeile –, Freigabe- bzw. Prüfbericht-Nr.), löst sie den Knopf, an den der Fokus zurückgeht, nicht noch
-einmal aus (`beiEnter`). Die Dateifelder der Importe werden nach dem Lesen geleert – eine
-berichtigte Datei gleichen Namens lässt sich über *Andere Datei wählen* erneut lesen.
+beginnt sie eine neue Zeile –, Freigabe- bzw. Prüfbericht-Nr.), löst sie den Knopf, an den der
+Fokus zurückgeht, nicht noch einmal aus (`beiEnter`). Die Dateifelder der Importe werden nach dem
+Lesen geleert – eine berichtigte Datei gleichen Namens lässt sich über *Andere Datei wählen* erneut lesen.
 Kurzmeldungen am unteren Rand (`src/shared/toast.tsx`) lesen
 Bildschirmleser vor, jede neue für sich, auch wenn eine ältere noch steht (`role="status"`,
 `aria-atomic="false"`); lange brechen um und bleiben auch auf schmalen Bildschirmen ganz lesbar.
