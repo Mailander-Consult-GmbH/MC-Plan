@@ -1042,10 +1042,11 @@ Codierung: steht *Planbezeichnung* allein, ist sie oft selbst die Codierung), f�
 erkannte Spalte, und stehen zwei solche Überschriften für ein Feld da, wählt KaPlan keine aus.
 Mehrdeutige wie „Termin“, „Abgabe“ und „Planname“ kennt es nicht („Datum“ ist das Datum der Ausgabe).
 **Das Eingang Soll bleibt auch leer, wenn eine andere, nicht zugeordnete Überschrift „Termin“,
-„Abgabe“, „Geplant“ oder „Soll“ enthält oder eine Frist für die Lieferung nennt** („Frist“,
-„Lieferfrist“, „Lieferung bis“, „fällig am“ – nicht „Prüffrist“ und „Frist (AT)“) – dann ordnet man
-einmal zu (siehe unten). „Nummer“ und „Name“ sind nur der Rückfall für die Codierung:
-Steht daneben eine Spalte „Plancodierung“ oder „Plan-Nr.“, gilt diese, und die laufende Nummer der
+„Abgabe“ oder „Soll“ enthält** – dann ordnet man einmal zu (siehe unten). Neben *Lieferdatum* und
+*Abgabedatum*, die auch den Tag der Lieferung meinen können, genügt dafür „Geplant“ oder eine Frist für
+die Lieferung („Frist“, „Lieferfrist“, „Lieferung bis“, „fällig am“ – nicht „Prüffrist“ und „Frist
+(AT)“); *Liefertermin* und *Abgabetermin* gelten daneben weiter. „Nummer“ und „Name“ sind nur der
+Rückfall für die Codierung: Steht daneben eine Spalte „Plancodierung“ oder „Plan-Nr.“, gilt diese, und die laufende Nummer der
 Liste bleibt draußen. Was von Hand zugeordnet ist, geht immer vor, auch „– nicht übernehmen –“. Die
 Liste darf **auf einem späteren Blatt** der Mappe stehen, etwa hinter einem Deckblatt: Vorgewählt
 ist das erste Blatt, auf dem KaPlan die Kopfzeile an *Plancodierung* oder *Titel* erkennt (eine

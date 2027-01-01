@@ -95,7 +95,8 @@ export const PLAN_SPALTEN_WEITERE: Record<string, string[]> = {
  * Neben „Lieferdatum“ und „Abgabedatum“, die auch den Tag der Lieferung meinen
  * können, ebenso eine, die „geplant“ oder eine Frist für die Lieferung nennt
  * („Frist“, „Lieferfrist“, „Lieferung bis“, „fällig am“; nicht „Prüffrist“ und
- * „Frist (AT)“). „Liefertermin“ und „Abgabetermin“ sind selbst der geplante Tag.
+ * „Frist (AT)“). „Liefertermin“ und „Abgabetermin“ gelten daneben weiter: Sie
+ * nennen in der Regel den geplanten Tag.
  */
 const nenntTermin = (ueberschrift: string, gewaehlt: string) =>
   /termin|abgabe/.test(ueberschriftSchluessel(ueberschrift)) ||
