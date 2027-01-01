@@ -10040,7 +10040,7 @@
       "iteration": 11,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T11:43:37.779Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Verzug zuordnen“: 7 AT vom PLM zum Auftraggeber umgelegt – gespeichert, aber die Summen ändern sich nicht",
       "ansicht": "Planlauf · Terminnachweis · „Zuordnen …“ (Dialog „Verzug zuordnen“)",
       "art": "fehler",
@@ -10084,15 +10084,57 @@
         "iteration": 11,
         "begonnenAm": "2027-01-01T12:48:32.527Z",
         "nachbesserungen": 0,
-        "zusammen": []
-      }
+        "zusammen": [],
+        "zusammenfassung": "„Verzug zuordnen“ zeigt jetzt, wie viele Arbeitstage jede Seite gerade trägt, und eine Zahl heißt immer „insgesamt“. Wer 7 AT vom PLM zum Auftraggeber legt, trägt dort 14 und beim PLM 0 ein – danach stehen in Karte, PDF und Excel genau diese Tage. Ergeben die Seiten zusammen nicht den gezählten Verzug oder fehlt ein Grund, ist „Speichern“ gesperrt und der Grund steht daneben. Der erklärende Satz ist entfallen. An künftigen Schritten gibt es „Zuordnen …“ nicht mehr, dort hat es nie etwas bewirkt.",
+        "commits": [
+          "a252344",
+          "f137f5a"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/components/auswahl.css (nur Kommentar)"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "ABWEICHUNG VOM UMSETZUNGSHINWEIS (mit dem Chef abgestimmt): Gespeichert wird nicht die ganze Verteilung, sondern nur, was von der Vorgabe abweicht – Seiten, die mehr tragen als nach ihr oder einen Grund haben, mit allen ihren Tagen; die übrigen nur, wenn die Rechnung sonst etwas anderes ergäbe als gezeigt. Die eine Stelle dafür ist die reine Funktion `zuordnungAus` in Terminnachweis.tsx. Beim Speichern ergeben beide Formen dasselbe (6.557 Zuordnungen an 2.500 Läufen, 0 falsch). Ändert sich der Verzug danach, ist sie besser: bei später eingetragenen freien Tagen (3.559 Fälle) 2.095 statt 4.128 Tage auf der falschen Seite; läuft der Schritt weiter (952 Fälle) 1.206 statt 1.800 Tage falsch, in 288 statt 335 Fällen; bei entfallenen freien Tagen (777 Fälle) 404 statt 518 Tage. Die Warnung „übersteigt den Verzug“ kam bei ganzer Verteilung in 3.541 von 3.559 Fällen, in der Form ohne begründete Seiten (Zwischenfassung) in 1.282; für die endgültige Form ist sie nicht einzeln gezählt. EIGENE ENTSCHEIDUNGEN: (1) „Seite fehlt“: Tage ohne Seite dürfen stehen bleiben, soweit die Rechnung das zulässt; im Fuß steht dann neutral „Seite fehlt: 2 AT“, „Speichern“ ist frei. Lässt sie es nicht zu (sie zieht vom letzten Posten her ab), ist gesperrt mit „Noch 2 AT zu verteilen.“ – in 372 gemischten Fällen beim Umlegen anderer Seiten 216-mal. Ohne Änderung an nachweis.ts oder am Datenmodell geht es nicht anders. (2) Übersteigt die gespeicherte Zuordnung den inzwischen kleineren Verzug, zeigt der Dialog, was gilt; „Speichern“ hält es ohne weitere Eingabe fest (Summen gleich, Warnung weg, eine Protokollzeile). Das ist die einzige Ausnahme von „unverändert speichern ändert nichts“. (3) Unverändert speichern schließt ohne Kurzmeldung. Auf die Vorgabe zurückgestellt: Zuordnung entfällt, auch wenn der alte Grund noch im Feld steht. (4) Ein Grund ohne verschobene Tage wird gespeichert; der vom Soll von Hand vorgeschlagene zählt erst, wenn die Seite mehr trägt. (5) „Grund (Pflicht)“ nur an Seiten, die mehr tragen als nach der Vorgabe (bisher an jeder mit Tagen). (6) Die Zeile „Vorgabe: …“ steht nur bei vorhandener Zuordnung; in der Kurzmeldung nach dem Aufheben heißt es „Vorgabe“ statt „Vorbelegung“, wie in der Karte. (7) Das Feld „Tage“ ist beim Hineinklicken markiert. BLEIBT: Wächst der Verzug eines laufenden Schritts nach dem Zuordnen, geht der Zuwachs rechnerisch an den vordersten Posten – in 288 von 952 Fällen nicht an die Seite, die ihn verursacht. Der Dialog zeigt es, ändern ließe es sich nur in nachweis.ts. PRÜFUNG (Skripte unter agenten/.arbeit/011/prog-F-0142/): 02-zuordnung.ts, 3.900 Läufe mit 4.898 vorhandenen Zuordnungen: Nachweis ohne Eingriff alt gleich neu, 28.553 gespeicherte Zuordnungen gelten genau wie eingegeben, Summe gleich Gesamtverzug, 13.891-mal Vorgabe ergibt keine Zuordnung, 0 Abweichungen. 06-ausgaben.ts: 600 Läufe, PDF und Excel ohne Eingriff alt gleich neu, 591 Zuordnungen richtig gedruckt. 07-kalender.ts: Posten „Kalender geändert“ kam nur 13-mal vor, alle richtig. Im Browser (StrictMode): 03-bedienung.mjs 44, 05-sonder.mjs 18, 10-rest.mjs 16 Prüfungen; 09-browser.mjs 296 zufällige Eingaben an 45 Läufen (173 gespeichert, 55 unverändert, 68 gesperrt), 0 Abweichungen. 04-bilder.mjs und 10-rest.mjs: hell, dunkel, 400 px, eingeklappte Seitenleiste. typecheck und build bestehen. NICHT GEPRÜFT: Firefox, Safari, ein echtes Telefon; die Excel-Datei wurde ausgelesen, nicht in Excel geöffnet.",
+        "geliefertAm": "2027-01-01T13:16:06.982Z",
+        "zusammengefuehrt": "458a705",
+        "claudeMd": "agenten/stand/claude-md/F-0142.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "„Verzug zuordnen“ zeigt jetzt, wie viele Arbeitstage jede Seite gerade trägt, und was Sie dort eintragen, steht danach genau so in Karte, PDF, Excel und Änderungsprotokoll. Im gemeldeten Fall ergeben Auftraggeber 14 und PLM 0 nach dem Speichern 33 und 0 AT statt wie bisher unverändert 26 und 7. Geprüft an rund 8.250 zufälligen Zuordnungen und 160 Eingaben im Dialog, ohne Abweichung; die Nachweise vorhandener Planläufe ändern sich nicht. Kleiner Schönheitsfehler: Klickt man nach dem Öffnen ins erste Feld (Planer), wird die Zahl beim Tippen ergänzt statt ersetzt – der Dialog meldet es und sperrt das Speichern.",
+        "kriterien": {
+          "nutzen": 1.3,
+          "umsetzung": 1.8,
+          "bedienung": 2.2,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T13:34:56.824Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0142-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0142-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T13:35:24.508Z"
     },
     {
       "id": "F-0143",
       "iteration": 11,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T11:43:37.779Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Terminnachweis als PDF und Excel schreibt an offenen Entscheidungen „Ja“ – auch an der überfälligen BVB-Freigabe, die niemand erteilt hat",
       "ansicht": "Planlauf · „Nachweis als PDF“ / „Nachweis als Excel“, Tabelle „Ausführungen“, Spalte „Antwort“",
       "art": "fehler",
@@ -10127,6 +10169,17 @@
         "was": "umsetzen",
         "grund": "Der Nachweis darf kein „Ja“ zeigen, das niemand gegeben hat.",
         "am": "2027-01-01T12:12:32.595Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0143",
+        "iteration": 11,
+        "begonnenAm": "2027-01-01T13:35:24.571Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0144",
+          "F-0145"
+        ]
       }
     },
     {
@@ -10134,7 +10187,7 @@
       "iteration": 11,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T11:43:37.779Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Nach einem neuen Index beginnt der Nachweis bei null: „Gesamtverzug 3 AT“, kein Wort vom Vorgänger – und beide Dateien heißen gleich",
       "ansicht": "Planlauf · Terminnachweis, „Nachweis als PDF“ / „Nachweis als Excel“ eines Laufs mit neuem Index",
       "art": "verstaendlichkeit",
@@ -10171,14 +10224,15 @@
         "was": "umsetzen",
         "grund": "Zwei Nachweise desselben Plans dürfen sich nicht überschreiben, und der Leser muss sehen, dass es einen Vorgänger gibt. Dessen Verzug nennt der Nachweis erst nach Ihrer Antwort.",
         "am": "2027-01-01T12:12:32.640Z"
-      }
+      },
+      "mitPaket": "F-0143"
     },
     {
       "id": "F-0145",
       "iteration": 11,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T11:43:37.779Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Terminnachweis nennt die freien Tage nicht – ein Dritter zählt 21 Arbeitstage, wo 10 stehen",
       "ansicht": "Planlauf · „Nachweis als PDF“ / „Nachweis als Excel“",
       "art": "verstaendlichkeit",
@@ -10214,7 +10268,8 @@
         "was": "umsetzen",
         "grund": "Nur mit den freien Tagen lässt sich der Nachweis nachrechnen.",
         "am": "2027-01-01T12:12:32.681Z"
-      }
+      },
+      "mitPaket": "F-0143"
     },
     {
       "id": "F-0146",

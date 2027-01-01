@@ -1,0 +1,17 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -729,6 +729,14 @@
+     sie erklären und entscheiden mit `freieTageVorBasis`, welche der beiden Zeilen gilt; eine Summe
+     wird damit nicht gerechnet. Beide Zeilen liefert für Karte, PDF und Excel `kalenderAngaben`. Am
+     Nachweis eines Laufs mit Übernahmevermerk steht `uebernahmeHinweis` („… nicht zusammenzählen“).
++    „Verzug zuordnen“ (`ZuordnenDialog`) zeigt je Seite die Tage, die sie derzeit insgesamt trägt
++    (`Terminnachweis.verteilung`, nicht die gespeicherte Zuordnung – sie kann den Verzug inzwischen
++    übersteigen); zusammen ergeben sie den gezählten Verzug, sonst ist „Speichern“ gesperrt. Was davon
++    als `verzugZuordnung` gespeichert wird, sagt allein `zuordnungAus`: die Seiten, die mehr tragen als
++    nach der Vorgabe oder einen Grund haben, die übrigen nur, wenn die Rechnung sonst etwas anderes
++    ergäbe als gezeigt (sie zieht die Zuordnung vom letzten Posten her ab); gleich der Vorgabe heißt
++    keine Zuordnung. An künftigen Ausführungen (`prognose`) fehlt der Knopf – dort liest der Nachweis
++    keine Zuordnung.
+     Der Nachweis eines Laufs ist je Lauf zwischengespeichert (`terminnachweisGemerkt`;
+     gilt, solange der Lauf dasselbe Objekt ist und sich nichts geändert hat, was der Nachweis liest:
+     freie Tage des Projekts, Eingang Soll und Gewerk des Eintrags, der Tag – `Eingaben`
