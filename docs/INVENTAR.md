@@ -849,8 +849,8 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   Logik `abgleichErmitteln`/`abgleichAnwenden` in
   `src/bereiche/planlauf/domain/abgleich.ts`): ein Baum mit Kästchen –
   „Übergreifend“ (Gewerke, Funktionen, E-Mail-Vorlagen, Workflows) und
-  „Projekte“ (Projektdaten, Funktionen, Kontakte, Projekt-Workflows,
-  Eintragseinheiten) –, je Element neu, geändert, gleich, nur im Bestand oder
+  „Projekte“ (Projektdaten, Pflichtenheft, Funktionen, Kontakte,
+  Projekt-Workflows, Eintragseinheiten) –, je Element neu, geändert, gleich, nur im Bestand oder
   im Bestand gelöscht (Löschvermerke `AppData.geloescht`), „vermutlich dasselbe“
   bei gleicher Codierung mit anderer Kennung, Projekt bei abweichender
   Projektnummer „als Kopie“; Abhängigkeiten aus `VERWEISFELDER` werden „mitgenommen“.
@@ -866,8 +866,35 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   (`gewerkNennungen`: was vorher niemand mit dieser Kennung nannte – eine
   gewählte Funktion, ein neuer Eintrag oder ein als Kopie übernommenes Projekt,
   dessen Funktionen das Gewerk führen; es steht dann wieder in der Gewerkeliste).
+  Welcher Stand eines Eintrags gilt, entscheidet `eintraegeVergleichen`
+  (`src/bereiche/planlauf/domain/abgleichEintraege.ts`): je Eintrag die Planläufe
+  der Seite, die daran gearbeitet hat (`arbeitAmLauf` in
+  `src/bereiche/planlauf/domain/protokoll.ts`, abgelesen am Änderungsprotokoll),
+  bei Arbeit auf beiden Seiten die der Sicherung; Angaben des Eintrags vom
+  jüngeren Stand (`geaendertAm`). Warnungen stehen an der Zeile (`warnungen`):
+  „Nimmt zurück, was hier eingetragen wurde: …“ (die jüngsten drei Zeilen des
+  Protokolls, „und … weitere Einträge“), „Ersetzt, was hier später geändert
+  wurde: …“, „… anders als hier – wer das geändert hat, hält das
+  Änderungsprotokoll nicht fest.“ (Art, Antworten, Nachfolger, paralleler Block,
+  Nachweis, Versandmail und E-Mail-Regeln eines Schritts), „Ersetzt das
+  Pflichtenheft des Bestands samt der Ausgabe vom ….“ und an den Projektdaten
+  „1 freier Tag entfernt (…) – verschiebt offene Termine.“; gewählt erscheinen
+  sie rot, der Fuß nennt „… mit Warnung“. Bringt die Sicherung zu einem Eintrag
+  nichts Neues, trägt die Zeile „im Bestand weiter“, ein hier jüngerer Kontakt,
+  eine solche Funktion oder ein solcher Workflow „im Bestand später geändert“
+  (`zurueck`); „alle wählen“ lässt sie aus. Vorgewählt sind neue Elemente –
+  nicht bei abweichender Projektnummer, mit Warnung, wenn der Bestand Pläne
+  davon schon führt („Enthält … der Bestand schon führt.“), oder wenn eine
+  Person jemandem die Funktion abnimmt („übernimmt … von …“). Hier gelöschte
+  Pläne und Planläufe, deren Verzeichnis bzw. Eintrag noch steht, haben eine
+  eigene Zeile. Das Pflichtenheft hat eine eigene Zeile, wenn beide Seiten das
+  Projekt führen; „Projektdaten“ lässt Pflichtenheft, Markierung und gemerkte
+  Spalten (`importSpalten`) des Bestands stehen. Nach dem Übernehmen hat jede
+  Funktion höchstens eine Person (`einePersonJeFunktion`): die ausdrücklich
+  gewählte, sonst die des Bestands; der eigene Kontakt behält seine.
   Ohne Unterschiede: „Keine Unterschiede“. Übernommen wird über `datenAbgleichen`;
-  Läufe gleicher Kennung vereinigen Protokoll, Historie und Erinnerungen.
+  Läufe gleicher Kennung vereinigen Protokoll, Historie und Erinnerungen
+  (`laufVereinigen`), „Prüfbericht erstellt am …“ behält den jüngeren Tag.
   Stammt der gespeicherte Stand aus einer neueren Fassung, sind beide Wege
   gesperrt (auch `ersetzeDaten` im Store ersetzt dann nichts), ebenso, solange
   hier etwas ungespeichert ist und ein anderes Fenster gespeichert hat
@@ -1612,7 +1639,7 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
 | „Die Sicherung passt voraussichtlich nicht in den Speicher des Browsers. Nach „Alles ersetzen“ stünde sie dann nur in diesem Fenster und wäre nach dem Schließen oder Neuladen wieder weg.“ | Hinweis im Dialog „Sicherung einspielen“ (`passtInDenSpeicher`); er sperrt nichts. |
 | „Nicht gespeichert: Die Sicherung (…) steht nur in diesem Fenster. …“ | „Alles ersetzen“ hat den Bestand ersetzt, er passt aber nicht in den Speicher; gespeichert ist weiter der bisherige Stand. |
 | „Nichts übernommen – der Stand nach dem Abgleich wäre nicht stimmig:“ | „Sicherung abgleichen“: Die Konsistenzprüfung nach `abgleichAnwenden` fand Verstöße, die der Abgleich neu erzeugen würde; die ersten acht werden aufgezählt. |
-| „Abgleich übernommen – ….“ | Kein Fehler: Die gewählten Elemente wurden übernommen und gespeichert (`src/bereiche/planlauf/components/Abgleich.tsx`). |
+| „Abgleich übernommen – ….“ | Kein Fehler: Die gewählten Elemente wurden übernommen und gespeichert (`src/bereiche/planlauf/components/Abgleich.tsx`); dazu gegebenenfalls „… als Abhängigkeit mitgenommen“, „1 Funktion neu besetzt“ bzw. „… Funktionen neu besetzt“ und „… durch die Sicherung ersetzt“. |
 | „Keine Unterschiede“ – „Die Sicherung enthält nichts, was vom Bestand in diesem Browser abweicht.“ | Kein Fehler: Sicherung und Bestand stimmen überein. |
 
 ### Laufzeit und Technik
