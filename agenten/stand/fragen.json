@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 19,
+  "naechsteNummer": 21,
   "fragen": [
     {
       "id": "E-001",
@@ -143,6 +143,22 @@
       "text": "Ein Planverzeichnis wird um 15 Arbeitstage verschoben, danach wird ein Plan herausgelöst. Das Verzeichnis zeigt im Terminnachweis „Eingang Soll gegenüber dem Basisplan verschoben“ mit 15 Arbeitstagen. Der herausgelöste Plan beginnt dagegen mit einem neuen Basisplan am verschobenen Tag, sein Terminnachweis zeigt 0. Hatte der Plan nie ein eigenes Datum, zeigt er die 15 Tage. Soll ein Plan, der das Datum seines Verzeichnisses trägt, beim Herauslösen auch dessen Basisplan behalten und die Verschiebung damit zeigen? Empfehlung: ja – gleiche Vorgeschichte, gleicher Nachweis; ein Plan mit eigenem, abweichendem Eingang Soll beginnt weiter mit eigenem Basisplan. Bis zur Entscheidung bleibt es, wie es ist.",
       "befund": null,
       "gestelltAm": "2026-12-31T20:36:54.764Z",
+      "antwort": null
+    },
+    {
+      "id": "E-019",
+      "titel": "Ist Index „A“ nach „a“ ein neuer Index?",
+      "text": "KaPlan führt den Plan OLA 003 mit Index „a“, das Planungsbüro liefert in der neuen Liste Index „A“ – oder „0“, wo bisher gar kein Index stand. Ist das fachlich ein neuer Index (neuer Planlauf, der laufende wird abgebrochen) oder derselbe Stand, nur anders geschrieben? Empfehlung: derselbe Stand. Der Excel-Import nennt die Zeile dann mit einem Hinweis, und der Planlauf läuft weiter; einen wirklich neuen Index starten Sie in der Planliste über „Neuer Index …“. So wird es vorerst gebaut, denn ein zu Unrecht abgebrochener Planlauf lässt sich nicht zurückholen. Führende Nullen und Leerzeichen („01“ und „1“) gelten in jedem Fall als derselbe Index.",
+      "befund": "F-0121",
+      "gestelltAm": "2027-01-01T00:55:11.625Z",
+      "antwort": null
+    },
+    {
+      "id": "E-020",
+      "titel": "E-Mail nach der Antwort „Nachreichung“",
+      "text": "Antwortet der Bauvorlageberechtigte „Nachreichung“, schlägt KaPlan dem Planer heute die E-Mail „anbei erhalten Sie den Plan …“ vor – dass er etwas nachreichen soll, steht nicht darin. Soll stattdessen eine neue Vorlage „Nachreichung anfordern“ vorgeschlagen werden? Kern des Textes: „… fehlen für die Prüfung des folgenden Plans noch Unterlagen oder Angaben: (Plan, Gewerk). Nachzureichen sind: UNTERLAGEN EINFÜGEN. Bitte reichen Sie sie bis zum (Soll-Datum) nach.“ Die Stelle UNTERLAGEN EINFÜGEN füllen Sie vor dem Senden aus, KaPlan hebt sie rot hervor. Empfehlung: ja. Den Text können Sie unter Einstellungen → E-Mail-Vorlagen jederzeit ändern.",
+      "befund": "F-0129",
+      "gestelltAm": "2027-01-01T00:56:19.285Z",
       "antwort": null
     }
   ]
