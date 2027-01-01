@@ -19,7 +19,8 @@
  * „Schritt einfügen“ nennt hinter einer Entscheidung mit mehreren Antworten
  * die Antwort, an der der neue Schritt hängt (haengtAn); liegt ein abweichender
  * Schritt außerhalb des Verlaufs und erreicht ihn auch die Prognose nicht mehr,
- * sagt es der Hinweis zu den Abweichungen. Im Kopf
+ * sagt es der Hinweis zu den Abweichungen. Was „Abweichung“ heißt und ob der
+ * Workflow seit dem Start geändert wurde, sagt domain/workflowVergleich.ts. Im Kopf
  * „Eintrag bearbeiten …“ (der Eintragsdialog der Planliste, PlanDialog),
  * „Neuer Index …“ bzw. „Neue Ausgabe …“ für den aktuellen Lauf – laufend wie
  * abgeschlossen (NeuerIndexDialog) –, „Planlauf abbrechen“ (AbbruchDialog) und
@@ -103,7 +104,6 @@ import {
   type Nachweis,
   type PlanDocument,
   type PlanRun,
-  type ProcessTemplate,
   type Project,
   type RunStep,
   type Seite,
@@ -150,6 +150,7 @@ import { antwortWeg, useSchrittStatus, vorEingangText } from '../../components/S
 import { SollHinweise, SollWochentag, jahrPlausibel, sollHinweise } from '../../components/SollHinweise';
 import { PruefberichtDialog } from '../../components/PruefberichtDialog';
 import { pruefberichtMoeglich } from '../../domain/pruefbericht';
+import { abweichendeSchritte, folgtFruehererFassung, schrittFehlt } from '../../domain/workflowVergleich';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { useAusgangsstand, useVerwerfenFrage } from '../../components/Verwerfen';
 import { useWorkflowWahl } from '../../components/workflowAuswahl';
@@ -178,22 +179,6 @@ function wiedereingang(
   const vor = verlauf.vorgaenger.get(step.id) ?? [];
   const neu = vor.every((id) => (steps.find((s) => s.id === id)?.durchlauf ?? 1) < (step.durchlauf ?? 1));
   return neu ? historie[historie.length - 1].grund : null;
-}
-
-/**
- * Folgt ein laufender Lauf noch einer früheren Fassung seines Workflows?
- * Verglichen werden Bezeichnung, Funktion und Zugehörigkeit zu einem
- * parallelen Block; im Lauf geänderte Schritte (Abweichung) zählen nicht.
- */
-function alteFassung(run: PlanRun, vorlage: ProcessTemplate | undefined): boolean {
-  if (!vorlage || run.status !== 'laufend' || vorlage.steps.length === 0) return false;
-  const norm = (t: string) => t.trim().toLowerCase();
-  const merkmal = (s: { name: string; roleName: string; parallel?: unknown }) =>
-    `${norm(s.name)}|${norm(s.roleName)}|${s.parallel ? 'parallel' : ''}`;
-  const imWorkflow = new Set(vorlage.steps.map(merkmal));
-  if (run.steps.some((s) => !s.abweichung && !imWorkflow.has(merkmal(s)))) return true;
-  const namen = new Set(run.steps.map((s) => norm(s.name)));
-  return vorlage.steps.some((s) => !namen.has(norm(s.name)));
 }
 
 export function PlanlaufDetail({
@@ -290,7 +275,10 @@ export function PlanlaufDetail({
   const anstehendeListe = run.status === 'laufend' ? aktuelleSchritte(run) : [];
   const anstehend = new Set(anstehendeListe.map((s) => s.id));
   const vorlauf = vorlaufVon(project);
-  const abweichungen = run.steps.filter((s) => s.abweichung).length;
+  const vorlage = data.templates.find((t) => t.id === run.templateId);
+  /** Was hier „Abweichung“ heißt und ob der Workflow seit dem Start geändert wurde (domain/workflowVergleich.ts). */
+  const abweichend = abweichendeSchritte(run, vorlage);
+  const veraltet = folgtFruehererFassung(run, vorlage, data.runs);
   const beendet = run.status !== 'laufend';
   // Nachweis und Prognose rechnen Ausstehendes ab heute (useHeute, src/shared/tag.ts)
   const heute = today();
@@ -313,8 +301,6 @@ export function PlanlaufDetail({
   const nachFristen = ausstehend
     ? verlauf.schritte.filter(istErledigt).reduce((summe, s) => summe + s.fristTage, 0) + ausstehend.verbleibendeFristen > 0
     : false;
-  const vorlage = data.templates.find((t) => t.id === run.templateId);
-  const veraltet = alteFassung(run, vorlage);
   // Größter aktueller Verzug unter den anstehenden Schritten
   let ueberfaellig: { step: RunStep; tage: number } | null = null;
   for (const s of anstehendeListe) {
@@ -366,7 +352,8 @@ export function PlanlaufDetail({
   const abschliessen = (step: RunStep, status: 'erledigt' | 'uebersprungen', ausloeser: HTMLElement) => {
     const heute = today();
     const ist = istWahl[step.id] ?? heute;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(ist)) {
+    // Auch ein Jahr mit führenden Nullen („0026“) – wie in den Dialogen zum Erledigen
+    if (!jahrPlausibel(ist)) {
       toast('Bitte das Ist-Datum angeben.');
       return;
     }
@@ -408,7 +395,8 @@ export function PlanlaufDetail({
     const erledigt = istErledigt(step);
     const dauerhaftOffen = istAktiv && !beendet;
     // Ist vor dem Eingang: Die Warnung am Feld nennt den Vorgänger, an dem sich das berichtigen lässt
-    const istVorEingang = dauerhaftOffen && step.eingangIst ? (istWahl[step.id] ?? today()) < step.eingangIst : false;
+    const ist = istWahl[step.id] ?? today();
+    const istVorEingang = dauerhaftOffen && step.eingangIst && jahrPlausibel(ist) ? ist < step.eingangIst : false;
     const vorgaenger = istVorEingang ? eingangsVorgaenger(step) : null;
     const kontakt = data.contacts.find((c) => c.id === step.contactId);
     // Abgeschlossene Schritte zeigen die Momentaufnahme beim Abschluss
@@ -721,7 +709,7 @@ export function PlanlaufDetail({
               <>
                 <StepTypBadge typ={step.typ} />
                 {step.status === 'uebersprungen' ? <Badge>Übersprungen</Badge> : <AmpelBadge ampel={ampel} />}
-                {step.abweichung ? <Badge ton="orange">Abweichung</Badge> : null}
+                {abweichend.has(step.id) ? <Badge ton="orange">Abweichung</Badge> : null}
                 {(step.durchlauf ?? 1) > 1 ? <Badge ton="purple">{step.durchlauf}. Durchlauf</Badge> : null}
               </>
             ) : (
@@ -841,7 +829,7 @@ export function PlanlaufDetail({
   // Ein abgeschlossener Lauf hat keine Prognose: Dort zählt allein der Verlauf.
   const nochErreicht = new Set(ausstehend?.ausfuehrungen.map((a) => a.stepId));
   const abweichendAbseits = abseits.filter(
-    (s) => s.abweichung && !istErledigt(s) && (s.historie ?? []).length === 0 && !nochErreicht.has(s.id),
+    (s) => abweichend.has(s.id) && !istErledigt(s) && (s.historie ?? []).length === 0 && !nochErreicht.has(s.id),
   );
 
   return (
@@ -1028,7 +1016,7 @@ export function PlanlaufDetail({
             }
           />
         </div>
-        {abweichungen > 0 || run.bemerkung || bemerkung || vorherige.length > 0 || veraltet ? (
+        {abweichend.size > 0 || run.bemerkung || bemerkung || vorherige.length > 0 || veraltet ? (
           <div className="card-pad" style={{ borderTop: '1px solid var(--separator)' }}>
             {veraltet && vorlage ? (
               <Callout icon="i">
@@ -1043,23 +1031,25 @@ export function PlanlaufDetail({
                 </div>
               </Callout>
             ) : null}
-            {abweichungen > 0 ? (
-              <Callout ton="warn" icon="!">
-                {abweichungen === 1 ? 'Ein Schritt weicht' : `${abweichungen} Schritte weichen`} vom Standard-Workflow ab. Änderungen wirken nur in diesem
-                Planlauf.
-                {abweichendAbseits.length > 0 ? (
-                  <div>
-                    {inWorten(abweichendAbseits.map((s) => s.name))}{' '}
-                    {beendet
-                      ? abweichendAbseits.length === 1
-                        ? 'lag nicht im Verlauf – der Schritt wurde nicht durchlaufen.'
-                        : 'lagen nicht im Verlauf – die Schritte wurden nicht durchlaufen.'
-                      : abweichendAbseits.length === 1
-                        ? 'liegt nicht im aktuellen Verlauf – auf dem gewählten Weg wird der Schritt nicht durchlaufen.'
-                        : 'liegen nicht im aktuellen Verlauf – auf dem gewählten Weg werden die Schritte nicht durchlaufen.'}
-                  </div>
-                ) : null}
-              </Callout>
+            {abweichend.size > 0 ? (
+              <div className="mt-2.5 first:mt-0">
+                <Callout ton="warn" icon="!">
+                  {abweichend.size === 1 ? 'Ein Schritt weicht' : `${abweichend.size} Schritte weichen`} vom Standard-Workflow ab. Änderungen wirken nur in diesem
+                  Planlauf.
+                  {abweichendAbseits.length > 0 ? (
+                    <div>
+                      {inWorten(abweichendAbseits.map((s) => s.name))}{' '}
+                      {beendet
+                        ? abweichendAbseits.length === 1
+                          ? 'lag nicht im Verlauf – der Schritt wurde nicht durchlaufen.'
+                          : 'lagen nicht im Verlauf – die Schritte wurden nicht durchlaufen.'
+                        : abweichendAbseits.length === 1
+                          ? 'liegt nicht im aktuellen Verlauf – auf dem gewählten Weg wird der Schritt nicht durchlaufen.'
+                          : 'liegen nicht im aktuellen Verlauf – auf dem gewählten Weg werden die Schritte nicht durchlaufen.'}
+                    </div>
+                  ) : null}
+                </Callout>
+              </div>
             ) : null}
             {bemerkung ? (
               <div className="mt-2.5 first:mt-0">
@@ -1237,7 +1227,7 @@ export function PlanlaufDetail({
                     {s.name}
                     {s.roleName ? ` · ${s.roleName}` : ''}
                   </span>
-                  {s.abweichung ? <Badge ton="orange">Abweichung</Badge> : null}
+                  {abweichend.has(s.id) ? <Badge ton="orange">Abweichung</Badge> : null}
                 </span>
               ))}
             </div>
@@ -1623,6 +1613,8 @@ function NeustartDialog({
 
   const vorlage = vorlagen.find((t) => t.id === templateId);
   const fertig = run.steps.filter(istErledigt).length;
+  // Nur beim selben Workflow: In einem anderen gibt es einen hier entfernten Schritt womöglich gar nicht
+  const anpassungen = vorlage?.id === run.templateId && (abweichendeSchritte(run, vorlage).size > 0 || schrittFehlt(run, vorlage));
   // Die übrigen Angaben sind schnell wieder eingetragen – gefragt wird nur nach angepassten Schritten
   const verwerfen = useVerwerfenFrage({
     geaendert: wahl.ungenutzteAnpassung,
@@ -1691,7 +1683,9 @@ function NeustartDialog({
             ? `Der Planlauf beginnt mit dem gewählten Workflow neu; erledigte Schritte gleicher Bezeichnung und Funktion werden übernommen (${uebernommen} von ${fertig}) – ab dem ersten Schritt ohne Gegenstück geht es weiter.`
             : 'Der Planlauf beginnt von vorn – alle Schritte starten neu.'}{' '}
           Der bisherige Lauf mit Workflow „{run.templateName}“ ({fertig} von {run.steps.length} Schritten
-          abgeschlossen) bleibt zum Nachschlagen erhalten und ist über den neuen Planlauf erreichbar. {VERZUG_NACH_NEUSTART}
+          abgeschlossen) bleibt zum Nachschlagen erhalten und ist über den neuen Planlauf erreichbar.{' '}
+          {anpassungen ? 'Eigene Anpassungen dieses Planlaufs gehen nicht mit – auch ein entfernter Schritt ist wieder dabei. ' : ''}
+          {VERZUG_NACH_NEUSTART}
         </Callout>
         <div className="form-grid">
           <Field label="Workflow" full hint={vorlage?.beschreibung}>
@@ -2062,7 +2056,7 @@ function SchrittDialog({
   const eingangJetzt = form.eingangIst || step?.eingangIst || '';
   // Am ersten Schritt im ersten Durchlauf zählt für die Nachfolger das Ist, sonst mindestens der Eingang (abschlussFuerNachfolger)
   const istErster = step !== undefined && verlauf.vorgaenger.has(step.id) && istErsterSchritt(step, verlauf);
-  const istVorEingang = erledigt && Boolean(form.istDatum) && Boolean(eingangJetzt) && form.istDatum < eingangJetzt;
+  const istVorEingang = erledigt && jahrPlausibel(form.istDatum) && Boolean(eingangJetzt) && form.istDatum < eingangJetzt;
   // Was an einem neuen Soll von Hand auffällt (vor heute, weit in der Zukunft, vor dem Eingang, kein Arbeitstag) – nur
   // Hinweis, und erst, wenn der Termin ein anderer ist als der gespeicherte: Ein altes Soll von Hand darf längst
   // überschritten sein
@@ -2102,11 +2096,10 @@ function SchrittDialog({
       .pop() ?? null;
 
   /**
-   * Ob die Änderung vom Workflow abweicht: Bezeichnung, Frist, Funktion oder Art –
+   * Ob die Änderung den Schritt selbst betrifft: Bezeichnung, Frist, Funktion oder Art –
    * ein eingefügter Schritt stets. Ein Soll von Hand (samt Grund) ist keine
-   * Abweichung, ebenso wenig Person, Nachweis, Bemerkung oder Ist. Danach richten sich
-   * das Kennzeichen `abweichung` und die Unterzeile „(individuelle Abweichung)“.
-   * Die Bezeichnung zählt wie gespeichert (ohne Leerzeichen am Rand).
+   * Abweichung, ebenso wenig Person, Nachweis, Bemerkung oder Ist. Danach richtet sich
+   * das Kennzeichen `abweichung`. Die Bezeichnung zählt wie gespeichert (ohne Leerzeichen am Rand).
    */
   const weichtAb =
     !step ||
@@ -2114,6 +2107,19 @@ function SchrittDialog({
     form.fristTage !== step.fristTage ||
     form.roleName !== step.roleName ||
     form.typ !== step.typ;
+  /** Heißt der Schritt nach dem Speichern „Abweichung“ (Unterzeile)? Nicht, wenn er wieder dem Workflow entspricht. */
+  const abweichend =
+    !step ||
+    abweichendeSchritte(
+      {
+        steps: run.steps.map((s) =>
+          s.id === step.id
+            ? { ...s, name: form.name, fristTage: form.fristTage, roleName: form.roleName, typ: form.typ, abweichung: s.abweichung || weichtAb }
+            : s,
+        ),
+      },
+      data.templates.find((t) => t.id === run.templateId),
+    ).has(step.id);
 
   const anwenden = (mitNachfolgern: boolean) => {
     if (!step) return;
@@ -2282,9 +2288,24 @@ function SchrittDialog({
       toast('Bitte ein Ist-Datum angeben – zum Zurücknehmen „Wieder öffnen“ verwenden.');
       return;
     }
+    // Unfertiges Jahr wie beim Erledigen – geprüft nur, was geändert wurde: Ein Altbestand sperrt nichts
+    if (erledigt && form.istDatum !== step.istDatum && !jahrPlausibel(form.istDatum)) {
+      toast('Bitte das Ist-Datum angeben.');
+      return;
+    }
     // Ist höchstens heute, wie beim Erledigen – `max` am Feld hält nur den Kalender zurück, nicht das Tippen
     if (erledigt && form.istDatum > today()) {
       toast('Das Ist-Datum darf nicht in der Zukunft liegen.');
+      return;
+    }
+    if (
+      erledigt &&
+      step.nachweis === 'freigabe' &&
+      form.freigabeDatum &&
+      form.freigabeDatum !== step.freigabeDatum &&
+      !jahrPlausibel(form.freigabeDatum)
+    ) {
+      toast('Bitte das Freigabedatum vollständig angeben.');
       return;
     }
     if (erledigt && step.nachweis === 'freigabe' && form.freigabeDatum > today()) {
@@ -2341,7 +2362,7 @@ function SchrittDialog({
   return (
     <Modal
       titel={step ? 'Schritt anpassen' : 'Schritt einfügen'}
-      sub={`Änderungen gelten nur für diesen Planlauf${weichtAb ? ' (individuelle Abweichung)' : ''}`}
+      sub={`Änderungen gelten nur für diesen Planlauf${abweichend ? ' (individuelle Abweichung)' : ''}`}
       onClose={verwerfen.schliessen}
       // Ein Klick daneben verwirft die Eingaben nicht
       klickDanebenSchliesst={false}

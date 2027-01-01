@@ -50,6 +50,7 @@ import {
   type SchrittDurchlauf,
   type StandardRolle,
 } from './types';
+import { mitAblaufStand } from './workflowVergleich';
 
 /* ------------------------------------------------------------------ */
 /* Ergebnis des Abgleichs                                              */
@@ -519,7 +520,7 @@ const formKontakt = (c: Contact) => ({
   ...ohne(c, 'geaendertAm'),
   zuordnungen: c.zuordnungen.map(stabil).sort(),
 });
-const formWorkflow = (t: ProcessTemplate) => ohne(t, 'geaendertAm');
+const formWorkflow = (t: ProcessTemplate) => ohne(t, 'geaendertAm', 'ablaufGeaendertAm');
 const formVorlage = (t: EmailTemplate) => ohne(t);
 const formEintrag = (d: PlanDocument) => ({
   ...ohne(d, 'geaendertAm', 'planlaufModus', 'eigenerLauf'),
@@ -1384,9 +1385,13 @@ export function abgleichAnwenden(
       case 'emailVorlage':
         d = { ...d, emailVorlagen: einsetzen(d.emailVorlagen, finde(s.emailVorlagen, e.id)) };
         break;
-      case 'workflow':
-        d = { ...d, templates: einsetzen(d.templates, finde(s.templates, e.id)) };
+      case 'workflow': {
+        // Gleicher Ablauf: Der Bestand weiß, seit wann – eine ältere Sicherung kennt nur `geaendertAm`
+        const alt = d.templates.find((t) => t.id === e.id);
+        const neu = finde(s.templates, e.id).map((t) => (alt ? mitAblaufStand(alt, t, t.ablaufGeaendertAm) : t));
+        d = { ...d, templates: einsetzen(d.templates, neu) };
         break;
+      }
       case 'projekt': {
         // Die Markierung („meine Projekte“) bleibt eine Sache dieses Browsers
         const alt = bestand.projects.find((p) => p.id === e.id);

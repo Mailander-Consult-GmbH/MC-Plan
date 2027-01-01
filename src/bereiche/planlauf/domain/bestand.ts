@@ -22,6 +22,7 @@ import {
 import type { EingangSollAenderung } from './planlisteAktionen';
 import { protokollNachziehen } from './protokoll';
 import { basisVerlegen, eingangSollDesBasisplans } from './simulation';
+import { ablaufStandNachziehen } from './workflowVergleich';
 import {
   funktionsName,
   hatEigenenPlanlauf,
@@ -209,7 +210,8 @@ function stempeln<T extends { id: ID; geaendertAm?: string }>(alt: T[], neu: T[]
 /**
  * Setzt `geaendertAm` an Projekten, Einträgen, Kontakten, Funktionen und
  * Workflows, deren Objekt sich gegenüber `alt` geändert hat (Vergleich der
- * Referenz – unveränderte Objekte behalten ihre Referenz).
+ * Referenz – unveränderte Objekte behalten ihre Referenz); an Workflows dazu,
+ * wann sich ihr Ablauf zuletzt geändert hat (`ablaufStandNachziehen`).
  */
 export function geaendertAmSetzen(alt: AppData, neu: AppData, zeitpunkt: string): AppData {
   if (alt === neu) return neu;
@@ -217,7 +219,7 @@ export function geaendertAmSetzen(alt: AppData, neu: AppData, zeitpunkt: string)
   const documents = stempeln(alt.documents, neu.documents, zeitpunkt);
   const contacts = stempeln(alt.contacts, neu.contacts, zeitpunkt);
   const roles = stempeln(alt.roles, neu.roles, zeitpunkt);
-  const templates = stempeln(alt.templates, neu.templates, zeitpunkt);
+  const templates = ablaufStandNachziehen(alt, { ...neu, templates: stempeln(alt.templates, neu.templates, zeitpunkt) }, zeitpunkt);
   if (
     projects === neu.projects &&
     documents === neu.documents &&

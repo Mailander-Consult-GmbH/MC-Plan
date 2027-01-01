@@ -1662,8 +1662,8 @@ Diese Ketten kamen mit Stammdatenfassung 5, das Anliegen mit Fassung 6. Ein vorh
 übernimmt sie beim Laden; wer einen mitgelieferten Workflow der Fassung 4 bzw. 5 selbst geändert
 hatte, behält diesen als eigene Kopie „… (eigene Fassung)“.
 Vorhandene Workflow-Kopien, Projektvarianten und Planläufe erhalten das Anliegen über den
-Schrittnamen. Laufende Planläufe behalten ihre Schritte;
-der Planlauf bietet dann **Auf aktuelle Fassung umstellen …**.
+Schrittnamen. Laufende Planläufe behalten ihre Schritte; unterscheidet sich der Ablauf,
+bietet der Planlauf **Auf aktuelle Fassung umstellen …**.
 
 Stammdatenfassung 7 bringt den Funktionskatalog (siehe [Funktionen und
 Gewerke](#funktionen-und-gewerke)) und ersetzt die Workflows **nicht**: In vorhandenen Beständen
@@ -1832,7 +1832,12 @@ noch ergänzen, ändern oder entfernen – **individuelle Abweichungen** wirken 
 jeweiligen Lauf und sind als solche gekennzeichnet. Als Abweichung zählen eine geänderte
 Bezeichnung, Art, Funktion oder Frist und ein eingefügter Schritt; nur dann nennt der Dialog
 *Schritt anpassen* die Änderung „(individuelle Abweichung)“. Ein Soll von Hand samt Grund,
-Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
+Person, Nachweis, Bemerkung oder Ist sind keine Abweichung. Verglichen wird Schritt für Schritt mit
+dem Workflow, wie er heute ist, nicht nach der Stelle: Ein eingefügter Schritt ist allein die
+Abweichung, ein entfernter macht keinen anderen dazu (außer er löst einen parallelen Block auf – dann
+laufen die übrigen Schritte des Blocks nacheinander und zählen mit), und ein Schritt, der dem
+Workflow wieder entspricht, trägt das Kennzeichen nicht mehr. Ist der Workflow gelöscht, bleiben die
+Kennzeichen stehen.
 
 **Zurück** oben im Planlauf führt dorthin, woher er geöffnet wurde – zur Planliste, zu *Fristen &
 Erinnerungen* oder zur Übersicht (der Tooltip sagt, wohin) –, sonst in den Reiter *Planläufe*. Die
@@ -1943,7 +1948,8 @@ Der Zustand steht weder in der Adresse noch im Bestand
   nach heute wird nicht angenommen („Das Ist-Datum darf nicht in der Zukunft liegen.“) – weder
   am Erledigt-Haken noch im Feld *Ist* im Planlauf, in *Schritte erledigen …* oder in *Schritt
   anpassen* (Feld **Ist-Termin** eines erledigten Schritts, „Tag der Erledigung – höchstens
-  heute“). Mit dem
+  heute“). Ein Jahr wie 0026 gilt an all diesen Stellen als unvollständig, ebenso beim
+  Freigabedatum. Mit dem
   Abschluss hält der Schritt die zuständige Person fest. Die folgenden Schritte werden automatisch
   aktiv, der Lauf schließt sich, wenn alle Schritte des Verlaufs erledigt sind.
 * Nach dem Erledigen oder Überspringen zeigt **E-Mail senden** die E-Mails, die die
@@ -2073,9 +2079,21 @@ Der Zustand steht weder in der Adresse noch im Bestand
   Prüfberichts; ein Schritt, der im bisherigen
   Lauf anstand und wieder ansteht, behält seinen Eingang. Der Dialog sagt dazu: „Verzug aus dem
   bisherigen Lauf steht danach am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn mit
-  „Zuordnen …“ der richtigen Seite zu.“ Folgt ein laufender Planlauf
-  noch einer früheren Fassung seines Workflows, weist er darauf hin und bietet **Auf aktuelle
-  Fassung umstellen …** (derselbe Workflow, erledigte Schritte übernommen). Der bisherige Lauf gilt
+  „Zuordnen …“ der richtigen Seite zu.“ Hat der Planlauf
+  abweichende Schritte oder fehlt ihm ein Schritt des Workflows, sagt der Dialog beim selben Workflow
+  auch: „Eigene Anpassungen dieses Planlaufs gehen nicht mit – auch ein entfernter Schritt ist wieder
+  dabei.“ (ebenso, wenn der Schritt im Workflow erst hinzugekommen ist – das lässt sich nicht
+  unterscheiden). Folgt ein
+  laufender Planlauf noch einer früheren Fassung seines Workflows, weist er darauf hin und bietet **Auf aktuelle
+  Fassung umstellen …** (derselbe Workflow, erledigte Schritte übernommen). Er meldet jede
+  Änderung am Ablauf des Workflows: Schritte, Bezeichnung, Art, Funktion, Frist, Nachweis, Antworten,
+  Ziele, Zweige und Reihenfolge. Was nur an diesem Planlauf geändert wurde, löst den Hinweis nicht
+  aus, ebenso wenig eine Änderung des Workflows nur an Name, Beschreibung, Hinweisen oder
+  E-Mail-Regeln oder eine umbenannte Funktion. Wann sich der Ablauf zuletzt geändert hat, hält KaPlan
+  am Workflow fest. Für Workflows, die zuletzt mit einer früheren Fassung von KaPlan geändert wurden,
+  ist das nicht bekannt: Dort zählt diese letzte Änderung, gleich welche – ein selbst angepasster
+  Planlauf kann den Hinweis dann ohne Anlass zeigen. Ein neuer Index *wie bisher* folgt weiter der
+  Fassung seines Vorgängers. Der bisherige Lauf gilt
   nicht als Abbruch – er erscheint nicht unter *Abgebrochen*, bleibt aber mit dem Hinweis „Mit
   geändertem Workflow neu gestartet am …“ zum Nachschlagen erhalten. Der neue Lauf vermerkt den
   vorherigen Workflow und führt unter *Frühere Läufe vor dem Neustart* zu ihm.
@@ -4326,6 +4344,10 @@ src/
                      (anEigenePerson, eigenerVersandschritt); fest gewählte Vorlagen
                      (vorlageVerwendetIn für „Vorlage löschen?“, vorlageFehlt); Vorlage einer
                      Versandmail (istVersandVorlage, versandVorlageWaehlen)
+        workflowVergleich.ts  Ein Planlauf gegen seinen Workflow: welche Schritte „Abweichung“
+                     heißen (abweichendeSchritte), ob ihm einer fehlt (schrittFehlt) und ob der
+                     Workflow seit dem Start geändert wurde (folgtFruehererFassung); dafür, wann
+                     sich der Ablauf eines Workflows zuletzt geändert hat (ablaufStandNachziehen)
         uebersicht.ts  Gliederung und Zeilenwerte der Planlaufliste – auch für den Export
         export.ts    Kurz- und Langfassung für Excel und PDF (Kurzfassung auf Wunsch mit
                      Freigabe-Nr. und Terminen aus dem Terminnachweis); Gemeinsames aller Excel-Blätter
