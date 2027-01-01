@@ -586,9 +586,19 @@ Grund als „Soll von Hand gesetzt – …“, sonst „Soll von Hand gesetzt (v
 Fristverlängerung)“, vorbelegt mit der Seite der Funktion – eine Seite „auf Wunsch von“ aus
 einer früheren Fassung geht vor; es gilt im laufenden Durchlauf des Schritts, auch an einem, der
 noch nicht ansteht – die Prognose erledigt ihn an diesem Soll (`sollHandText`, `sollHandSeite` in
-`nachweis.ts`). Je Ausführung „Zuordnen …“ (Dialog „Verzug zuordnen“, Tage je Seite, „Grund (Pflicht)“ – ohne Zuordnung von
-Hand ist dort der Grund eines Solls von Hand für dessen Seite eingetragen; darunter „Der Grund steht
-im Terminnachweis – auch in PDF und Excel.“; Store `verzugZuordnen`); der Grund steht danach in Karte und PDF unter den Posten („Von Hand zugeordnet:
+`nachweis.ts`). Je Ausführung mit gezähltem Verzug „Zuordnen …“, nicht an künftigen (`zustand`
+`prognose`). Dialog „Verzug zuordnen“: Die Felder zeigen die Tage, die jede Seite derzeit trägt, beim
+Fokus markiert; alle Seiten zusammen ergeben den gezählten Verzug. „Grund (Pflicht)“ steht an einer
+Seite, die mehr trägt als nach der Vorgabe, sonst „Grund“ – ohne Zuordnung von Hand ist dort der Grund
+eines Solls von Hand für dessen Seite eingetragen; darunter „Der Grund steht im Terminnachweis – auch in
+PDF und Excel.“, bei vorhandener Zuordnung oben „Vorgabe: …“ und im Fuß „Zuordnung aufheben“. Was
+„Speichern“ sperrt, steht daneben: „… AT zu viel verteilt.“, „Noch … AT zu verteilen.“, „Bitte einen
+Grund für … angeben.“; dürfen Tage ohne Seite stehen bleiben, steht dort „Seite fehlt: … AT“.
+Gespeichert wird, was `zuordnungAus` (`Terminnachweis.tsx`) liefert – die Seiten, die von der Vorgabe
+abweichen, die übrigen nur, wenn sonst eine andere Verteilung herauskäme (Store `verzugZuordnen`,
+„Zuordnung gespeichert.“); gleich der Vorgabe entfällt die Zuordnung („Zuordnung von Hand aufgehoben – es
+gilt wieder die Vorgabe.“), unverändert schließt der Dialog ohne zu speichern – außer, die Zuordnung
+übersteigt den inzwischen kleineren Verzug. Der Grund steht danach in Karte und PDF unter den Posten („Von Hand zugeordnet:
 … AT – …“, `zuordnungsText`; ein Eintrag früherer Fassungen ohne Grund endet nach den Tagen), in
 Excel im Abschnitt „Zurechnung“ unter „Grund“,
 „Ursache der Nacharbeit“ je Entscheidung (`nacharbeitSeiteSetzen`; Vorgabe „Planer“ – so zählt
@@ -1477,7 +1487,8 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
 | „Schritt …: Funktion „…“ gibt es nicht – meinten Sie „…“?“ / „… – im Planlauf hätte der Schritt keine zuständige Person.“ | `src/bereiche/planlauf/domain/workflowGraph.ts` (`pruefen`) | Workflow-Editor: verantwortliche Funktion unbekannt; Hinweis in Fußzeile, Schrittdetails und Tabelle, sperrt das Speichern nicht. |
 | „Bitte jeden Schritt des Workflows benennen.“ | `src/bereiche/planlauf/pages/projekt/Plaene.tsx`, `PlanlaufDetail.tsx` | Beim Start bzw. Neustart eines Planlaufs ist ein Schritt unbenannt. |
 | „Bitte einen Grund angeben.“ | `src/bereiche/planlauf/components/AbbruchDialog.tsx`, `src/bereiche/planlauf/components/Terminnachweis.tsx` | Abbruch bzw. „Basis neu festlegen“ ohne Begründung. |
-| „Bitte einen Grund für … angeben.“ | `src/bereiche/planlauf/components/Terminnachweis.tsx` | „Verzug zuordnen“: Tage für eine Seite ohne Grund. |
+| „Bitte einen Grund für … angeben.“ | `src/bereiche/planlauf/components/Terminnachweis.tsx` | „Verzug zuordnen“: Eine Seite trägt mehr als nach der Vorgabe und hat keinen Grund – steht im Dialogfuß neben dem gesperrten „Speichern“. |
+| „… AT zu viel verteilt.“ / „Noch … AT zu verteilen.“ | `src/bereiche/planlauf/components/Terminnachweis.tsx` | „Verzug zuordnen“: Die Tage der Seiten ergeben zusammen nicht den gezählten Verzug – ebenfalls im Dialogfuß, „Speichern“ ist gesperrt. |
 | „Bitte den Eingang des neuen Durchlaufs angeben.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Wieder öffnen …“ als erneute Bearbeitung ohne Eingang. |
 | „Bitte ein Ist-Datum angeben – zum Zurücknehmen „Wieder öffnen“ verwenden.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt anpassen“: Ist eines erledigten Schritts geleert. |
 | „Bitte den Soll-Termin angeben.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx`, `src/bereiche/planlauf/pages/Fristen.tsx` | „Soll-Termin festsetzen“ bzw. „Soll vorgeben“ ohne Datum. |
