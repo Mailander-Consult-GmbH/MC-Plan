@@ -23,7 +23,9 @@
  * sagt es der Kopf („Auswahl: 2 von 27 Einträgen“, `auswahlText`). Langfassung: je Planlauf
  * alle durchlaufenen und ausstehenden Schritte mit Durchlauf, Eingang, Soll,
  * Ist, Verzug, Seite und Nachweis; frühere Durchläufe (vor einem Rücksprung
- * bzw. vor dem Wieder öffnen) stehen als eigene Zeilen vor dem laufenden. Eine
+ * bzw. vor dem Wieder öffnen) stehen als eigene Zeilen vor dem laufenden, solche
+ * abseits des heutigen Verlaufs hinter der Ausführung, auf die sie folgten. Der
+ * erste Schritt mit Eingang Soll zeigt „laut Eintrag“ statt der Frist. Eine
  * Spalte „Bemerkung“ führt sie auf Wunsch nicht – ihren Platz hat „Nachweis“
  * (Freigabe-Nr. mit Datum), die Antwort einer Entscheidung steht im Status
  * („Erledigt mit „Nein““), der Abbruchgrund hinter „Planlauf abgebrochen“. Die offenen
@@ -46,13 +48,13 @@ import { formatDate, today, type ISODate } from '../../../shared/dates';
 import { iconSvg } from '../../../shared/icons';
 import { html } from '../../../shared/print';
 import { spalte, type Blatt, type Stil, type Zelle } from '../../../shared/xlsx';
-import { istErledigt } from './ablauf';
+import { istErledigt, verfolgen, type Verlauf } from './ablauf';
 import {
   AMPEL_LABEL,
   abbruchHinweis,
   aktuelleSchritte,
   ampelFuerSchritt,
-  pfad,
+  istErsterSchritt,
   seiteFuerSchritt,
   type Ampel,
 } from './engine';
@@ -68,6 +70,7 @@ import {
   SEITE_LABEL,
   STEP_STATUS_LABEL,
   STEP_TYPE_LABEL,
+  eingangSollDesLaufs,
   hatEigenenPlanlauf,
   istAktuellerLauf,
   type AppData,
@@ -78,6 +81,7 @@ import {
   type Project,
   type RunStatus,
   type RunStep,
+  type SchrittDurchlauf,
   type Seite,
 } from './types';
 import {
@@ -727,7 +731,8 @@ interface LangSchritt {
   funktion: string;
   seite: string;
   person: string;
-  frist: number;
+  /** Arbeitstage; der erste Schritt mit Eingang Soll hat keine Frist („laut Eintrag“) und keinen Eingang. */
+  frist: number | string;
   eingang: ISODate | null;
   /** Eingang bzw. Soll sind noch nicht fest, sondern voraussichtlich. */
   eingangPrognose: boolean;
@@ -745,6 +750,58 @@ interface LangSchritt {
 
 const seiteText = (seite: Seite | null | undefined) => (seite ? SEITE_LABEL[seite] : '');
 
+const nachDurchlauf = (historie: SchrittDurchlauf[]) => [...historie].sort((a, b) => a.durchlauf - b.durchlauf);
+
+/** Kennung einer Ausführung: Schritt und Durchlauf. */
+const ausfuehrungsKennung = (id: ID, durchlauf: number) => `${id}#${durchlauf}`;
+
+/**
+ * Frühere Durchläufe der Schritte außerhalb des heutigen Verlaufs, je Kennung der
+ * Ausführung im Verlauf, hinter der sie stehen ('' = keine gefunden).
+ *
+ * Jede Runde – Durchläufe mit demselben `beendetAm` – wird dafür noch einmal
+ * verfolgt, wie der Lauf kurz vor ihrem Ende stand: Auf dem damaligen Weg folgt
+ * die Ausführung ihrem letzten Vorgänger, der noch im Verlauf ist. Lag sie auch
+ * damals nicht auf dem Weg (etwa nach einer geänderten Antwort), steht sie hinter
+ * der letzten Ausführung derselben Runde.
+ */
+function abseitsDesVerlaufs(steps: RunStep[], verlauf: Verlauf<RunStep>): Map<string, { step: RunStep; h: SchrittDurchlauf }[]> {
+  const imVerlauf = new Set(verlauf.schritte.map((s) => s.id));
+  const nach = new Map<string, { step: RunStep; h: SchrittDurchlauf }[]>();
+  const abseits = steps.filter((s) => !imVerlauf.has(s.id) && s.historie.length > 0);
+  for (const am of [...new Set(abseits.flatMap((s) => s.historie.map((h) => h.beendetAm)))].sort()) {
+    const offen = new Map(abseits.map((step) => [step.id, nachDurchlauf(step.historie).filter((h) => h.beendetAm === am)]));
+    const einreihen = (step: RunStep, hinter: string) => {
+      const neu = (offen.get(step.id) ?? []).map((h) => ({ step, h }));
+      nach.set(hinter, [...(nach.get(hinter) ?? []), ...neu]);
+      offen.delete(step.id);
+    };
+    const damals = verfolgen(
+      steps.map((s): RunStep => {
+        const h = nachDurchlauf(s.historie).find((x) => x.beendetAm >= am);
+        if (!h) return s;
+        const antwort = s.antworten.find((a) => a.text === h.antwort);
+        return { ...s, status: h.status, istDatum: h.ist, durchlauf: h.durchlauf, gewaehlteAntwortId: antwort?.id ?? null };
+      }),
+    );
+    const anker = new Map<ID, string>();
+    for (const s of damals.schritte) {
+      const a = imVerlauf.has(s.id)
+        ? ausfuehrungsKennung(s.id, s.durchlauf ?? 1)
+        : (damals.vorgaenger.get(s.id) ?? []).map((id) => anker.get(id)).filter(Boolean).pop();
+      if (!a) continue;
+      anker.set(s.id, a);
+      einreihen(s, a);
+    }
+    const letzte = verlauf.schritte
+      .flatMap((s) => nachDurchlauf(s.historie).map((h) => (h.beendetAm === am ? ausfuehrungsKennung(s.id, h.durchlauf) : '')))
+      .filter(Boolean)
+      .pop();
+    for (const s of abseits) einreihen(s, letzte ?? '');
+  }
+  return nach;
+}
+
 /**
  * Alle Ausführungen eines Laufs für die Langfassung – in der Reihenfolge des
  * Verlaufs, je Schritt zuerst die früheren Durchläufe, dann der laufende.
@@ -753,8 +810,12 @@ const seiteText = (seite: Seite | null | undefined) => (seite ? SEITE_LABEL[seit
  * Durchlauf und der Standardprozess danach (`prognoseNachVerlauf`), „Im Plan“
  * mit voraussichtlichen Terminen und weiterlaufender Nr.; im Planlauf selbst
  * stehen diese Schritte unter „Nicht im aktuellen Verlauf“. Frühere Durchläufe
- * von Schritten, die der aktuelle Verlauf nicht mehr berührt, folgen am Ende
- * (ohne Nr.).
+ * von Schritten, die der aktuelle Verlauf nicht mehr berührt (etwa die
+ * Rückmeldung an den Planer nach „Nein“), stehen ohne Nr. hinter der Ausführung,
+ * auf die sie folgten (`abseitsDesVerlaufs`).
+ *
+ * Der erste Schritt mit Eingang Soll hat wie im Terminnachweis keine Frist
+ * („laut Eintrag“) und keinen Eingang: Sein Termin ist das Eingang Soll.
  */
 function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDocument | undefined): LangSchritt[] {
   const vorlauf = vorlaufVon(project);
@@ -763,36 +824,37 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
   const rollen = data.roles.filter((r) => r.projectId === run.projectId);
   const gewerk = doc?.gewerk ?? '';
   const anstehend = new Set(run.status === 'laufend' ? aktuelleSchritte(run).map((s) => s.id) : []);
-  const verlauf = pfad(run.steps);
-  const imVerlauf = new Set(verlauf.map((s) => s.id));
+  const verlauf = verfolgen(run.steps);
+  const mitEingangSoll = eingangSollDesLaufs(run, doc) !== null;
+  /** Eingang und Frist einer Ausführung – dieselbe Regel wie im Terminnachweis (`mitEingangSoll` in domain/nachweis.ts). */
+  const termin = (step: RunStep, a: Pick<RunStep, 'durchlauf' | 'blockDurchgang'>, eingang: ISODate | null, frist: number) =>
+    mitEingangSoll && verlauf.vorgaenger.has(step.id) && istErsterSchritt({ id: step.id, ...a }, verlauf)
+      ? { eingang: null, frist: 'laut Eintrag' }
+      : { eingang, frist };
 
-  const frueher = (step: RunStep, nr: number | null): LangSchritt[] =>
-    [...step.historie]
-      .sort((a, b) => a.durchlauf - b.durchlauf)
-      .map((h) => ({
-        nr,
-        name: h.name,
-        typ: STEP_TYPE_LABEL[step.typ],
-        durchlauf: h.durchlauf,
-        frueher: true,
-        entfaellt: false,
-        status: `${mitAntwort(STEP_STATUS_LABEL[h.status], h.status === 'erledigt' ? h.antwort : null)} · ${
-          h.grund === 'ruecksprung' ? 'Rücksprung' : 'wieder geöffnet'
-        }`,
-        erledigt: h.status === 'erledigt' || h.status === 'uebersprungen',
-        ueberfaellig: false,
-        funktion: h.roleName,
-        seite: seiteText(h.seite),
-        person: h.kontaktName,
-        frist: h.fristTage,
-        eingang: h.eingang,
-        eingangPrognose: false,
-        soll: h.soll,
-        sollPrognose: false,
-        ist: h.ist,
-        verzug: h.soll && h.ist ? tage(h.soll, h.ist, rahmen) : null,
-        nachweis: h.nachweisNummer ? nachweisText(step.nachweis, h.nachweisNummer, h.freigabeDatum) || h.nachweisNummer : '',
-      }));
+  const frueher = (step: RunStep, h: SchrittDurchlauf, nr: number | null): LangSchritt => ({
+    nr,
+    name: h.name,
+    typ: STEP_TYPE_LABEL[step.typ],
+    durchlauf: h.durchlauf,
+    frueher: true,
+    entfaellt: false,
+    status: `${mitAntwort(STEP_STATUS_LABEL[h.status], h.status === 'erledigt' ? h.antwort : null)} · ${
+      h.grund === 'ruecksprung' ? 'Rücksprung' : 'wieder geöffnet'
+    }`,
+    erledigt: h.status === 'erledigt' || h.status === 'uebersprungen',
+    ueberfaellig: false,
+    funktion: h.roleName,
+    seite: seiteText(h.seite),
+    person: h.kontaktName,
+    ...termin(step, { durchlauf: h.durchlauf, blockDurchgang: h.blockDurchgang }, h.eingang, h.fristTage),
+    eingangPrognose: false,
+    soll: h.soll,
+    sollPrognose: false,
+    ist: h.ist,
+    verzug: h.soll && h.ist ? tage(h.soll, h.ist, rahmen) : null,
+    nachweis: h.nachweisNummer ? nachweisText(step.nachweis, h.nachweisNummer, h.freigabeDatum) || h.nachweisNummer : '',
+  });
 
   const aktuell = (step: RunStep, nr: number): LangSchritt => {
     const erledigt = istErledigt(step);
@@ -821,8 +883,12 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
       funktion: info?.roleName || step.roleName,
       seite: seiteText(info ? info.seite : seiteFuerSchritt(step.roleName, rollen, gewerk)),
       person: info?.kontaktName || personText(data, step),
-      frist: step.fristTage,
-      eingang: entfaellt && !step.eingangIst ? null : step.eingangDatum,
+      ...termin(
+        step,
+        { durchlauf: step.durchlauf, blockDurchgang: step.blockDurchgang },
+        entfaellt && !step.eingangIst ? null : step.eingangDatum,
+        step.fristTage,
+      ),
       eingangPrognose: !entfaellt && !step.eingangIst && step.eingangDatum !== null,
       soll: entfaellt && !sollFest ? null : step.sollDatum,
       sollPrognose: !entfaellt && !erledigt && !steht && !step.sollManuell && step.sollDatum !== null,
@@ -843,7 +909,7 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
   const weiter = prognoseNachVerlauf(run, project, doc, heute).map((a, k): LangSchritt => {
     const step = schrittVon.get(a.stepId);
     return {
-      nr: verlauf.length + k + 1,
+      nr: verlauf.schritte.length + k + 1,
       name: a.name,
       typ: step ? STEP_TYPE_LABEL[step.typ] : '',
       durchlauf: a.durchlauf,
@@ -866,13 +932,16 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
     };
   });
 
+  const abseits = abseitsDesVerlaufs(run.steps, verlauf);
+  const dahinter = (kennung: string) => (abseits.get(kennung) ?? []).map(({ step, h }) => frueher(step, h, null));
   const zeilen: LangSchritt[] = [];
-  verlauf.forEach((step, i) => zeilen.push(...frueher(step, i + 1), aktuell(step, i + 1)));
-  zeilen.push(...weiter);
-  for (const step of run.steps) {
-    if (!imVerlauf.has(step.id) && step.historie.length > 0) zeilen.push(...frueher(step, null));
-  }
-  return zeilen;
+  verlauf.schritte.forEach((step, i) => {
+    for (const h of nachDurchlauf(step.historie)) {
+      zeilen.push(frueher(step, h, i + 1), ...dahinter(ausfuehrungsKennung(step.id, h.durchlauf)));
+    }
+    zeilen.push(aktuell(step, i + 1), ...dahinter(ausfuehrungsKennung(step.id, step.durchlauf ?? 1)));
+  });
+  return [...zeilen, ...dahinter(''), ...weiter];
 }
 
 /** Spaltenköpfe der Langfassung – Fristen und Abweichungen in Arbeitstagen. */
@@ -1305,7 +1374,7 @@ function langHtml(data: AppData, project: Project, bericht: Bericht): string {
             <td>${html(s.funktion)}</td>
             <td>${html(s.seite || '–')}</td>
             <td>${html(s.person)}</td>
-            <td class="num">${s.frist}</td>
+            <td class="num">${html(String(s.frist))}</td>
             ${datum(s.eingang, s.eingangPrognose)}
             ${datum(s.soll, s.sollPrognose)}
             ${datum(s.ist, false)}

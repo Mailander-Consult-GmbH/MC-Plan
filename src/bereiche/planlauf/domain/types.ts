@@ -1349,8 +1349,8 @@ export interface VerzugAnteil {
 /**
  * Art eines Protokolleintrags, soweit die Chronik des Exports sie braucht
  * (domain/chronik.ts): eine Terminänderung (Eingang, Soll von Hand, Frist,
- * Start, Basis, freie Tage des Projekts, Eingang Soll des Eintrags) bzw.
- * Start und Ende des Planlaufs.
+ * Start, Basis, freie Tage des Projekts, Eingang Soll des Eintrags, ergänzter
+ * oder entfernter Schritt) bzw. Start und Ende des Planlaufs.
  */
 export type ProtokollArt = 'termin' | 'planlauf';
 
