@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 26,
+  "naechsteNummer": 28,
   "fragen": [
     {
       "id": "E-001",
@@ -199,6 +199,22 @@
       "text": "In docs/OPTIMIERUNG.md stehen rund 30 Punkte, die Sie am 10.12.2026 abgelehnt haben, nur mit ihren Nummern (etwa FE-2, OP-3, OP-16 bis OP-19, NF-5, NF-8 bis NF-12). Was dahinter steht, ist im Repository nicht zu finden. Damit die Agenten keinen davon versehentlich umsetzen: Können Sie das ausgefüllte Formular hier in die Sitzung laden? Ohne das Formular lässt sich nicht ausschließen, dass eine übernommene Änderung einem dieser Punkte entspricht.",
       "befund": null,
       "gestelltAm": "2027-01-01T05:05:20.242Z",
+      "antwort": null
+    },
+    {
+      "id": "E-026",
+      "titel": "Verzug des Vorgängers im Nachweis nennen?",
+      "text": "Nach einem neuen Index beginnt der Terminnachweis neu. Beispiel: Index B zeigt 3 Arbeitstage beim Planer; Index A lag bis zur Ablösung 13 Arbeitstage beim Prüfer, davon steht im Nachweis zu B nichts. Soll der Kopf des Nachweises den Verzug des Vorgängers nennen? Empfehlung: ja, als ein Satz („… Verzug bis dahin Prüfer 13 AT, hier nicht mitgezählt“), nie in den Summen. Ohne Antwort nennt KaPlan nur den Vorgänger mit geplantem Ende und Tag der Ablösung.",
+      "befund": "F-0144",
+      "gestelltAm": "2027-01-01T12:12:32.932Z",
+      "antwort": null
+    },
+    {
+      "id": "E-027",
+      "titel": "Trennzeichen der Plancodierung",
+      "text": "Trennt in allen Ihren Projekten der Unterstrich die Stellen der Plancodierung, oder soll das Trennzeichen je Pflichtenheft wählbar sein („_“, „-“, „.“)? Empfehlung: beim Unterstrich bleiben, bis ein Projekt ein anderes verlangt. Ohne Antwort schreibt KaPlan nur dazu, dass der Unterstrich fest ist.",
+      "befund": "F-0153",
+      "gestelltAm": "2027-01-01T12:13:43.748Z",
       "antwort": null
     }
   ]

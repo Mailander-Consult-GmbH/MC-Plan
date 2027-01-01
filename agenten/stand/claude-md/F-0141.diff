@@ -1,0 +1,39 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -657,7 +657,8 @@
+   * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen. Ob eine
+     Nachweis-Nr. verlangt wird, sagt allein `braucheNachweis` (bei einer Entscheidung nur die erste
+     Antwort) – auch, wenn nach „Wieder öffnen“ als Korrektur noch eine am Schritt steht: Dort ist sie
+-    samt Freigabedatum nur die Vorbelegung der Dialoge (`nachweisVorbelegung`), am offenen Schritt
++    samt Freigabedatum nur die Vorbelegung der Dialoge (`nachweisVorbelegung`; beim Fokus ist sie
++    markiert, solange sie unverändert dasteht), am offenen Schritt
+     nennt sie keine Anzeige. Gespeichert wird beides allein mit dem Abschluss, der sie verlangt, und
+     so, wie es dabei angegeben ist (`schrittStatusSetzen`); eine dadurch entfallene Nummer, die das
+     Protokoll des Laufs noch nicht nennt, schreibt `entfalleneNummer` (`domain/protokoll.ts`).
+@@ -1513,7 +1514,8 @@
+     dem Eingang … bestätigen“ in `components/SammelErledigen.tsx`), „Schritt anpassen“ zeigt sie
+     nur für einen geänderten Termin. Ein Jahr, das der Browser beim Tippen unfertig meldet
+     („0202“), gilt als noch nicht eingegeben (`jahrPlausibel`): kein Wochentag, kein Hinweis, und
+-    gespeichert wird es nicht.
++    gespeichert wird es nicht – ebenso Ist und Freigabedatum im `ErledigenDialog` und in „Schritte
++    erledigen“.
+ * `src/bereiche/baubetrieb/` – gleich aufgebaut: `domain/workflow.ts` Standard-Workflows je Phase
+   und Nachschlagen von Status (Anmeldungen verweisen per `statusId` auf einen Status; die
+   Workflows liegen im Bestand und sind bearbeitbar), `domain/workflowPflege.ts` Speichern,
+@@ -1694,9 +1696,14 @@
+   höchstens heute). Die Kurzmeldung danach nennt vor dem Schritt den Plan (`planVon`: Nummer, sonst
+   Titel des Eintrags), im Planlauf nicht (`planNennen`), dort steht er im Kopf. Dieselbe Grenze gilt im Sammeldialog „Schritte erledigen“
+   (`components/SammelErledigen.tsx`: Jede Zeile hat ihr eigenes Ist – das Ist einer Zeile liefert dort
+-  allein `istVon`: das eigene, sonst das „Ist-Datum für alle“ –; „Freigabe vom“ bei der Freigabe-Nr. ist
++  allein `istVon`: das eigene, sonst das „Ist-Datum für alle“. Leer, halb getippt und unmöglich (31.11.)
++  liefert der Browser denselben leeren Wert: Er fehlt und sperrt; erst beim Verlassen des Felds entfällt
++  bei einem ganz geleerten die eigene Angabe, bei `badInput` bleibt das Getippte stehen –
++  `ohneDatumVerlassen`, ebenso „Freigabe vom“ und das Freigabedatum im `ErledigenDialog` –; „Freigabe vom“ bei der Freigabe-Nr. ist
+   `freigabeDatum` und steht nicht neben dem Ist; ein Ist vor dem Eingang wird je Zeile und Tag
+-  bestätigt. Ein Ist nach heute sperrt den Hauptknopf; der nennt aus der
++  bestätigt. Ein Ist nach heute sperrt den Hauptknopf; was ihn sperrt, steht als eine
++  Angabe neben ihm im Dialogfuß (`sperrText`), auch das Kästchen zum Bestätigen – es zählt nur Zeilen,
++  die vermerkt werden. Der Knopf nennt aus der
+   Vorschau die Zahl der Schritte, die wirklich vermerkt werden – ohne die ausgelassenen –, und ist
+   gesperrt, wenn es keiner ist) und in „Schritt anpassen“ (Feld „Ist-Termin“ eines erledigten
+   Schritts, beim Speichern). Geprüft wird sie in den Dialogen; die Fachschicht (`domain/`) prüft

@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 142,
+  "naechsteNummer": 166,
   "befunde": [
     {
       "id": "F-0001",
@@ -9923,7 +9923,7 @@
       "iteration": 10,
       "tester": "team",
       "gemeldetAm": "2027-01-01T05:58:19.961Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Schritte erledigen …“: Das Kästchen, das den gesperrten Knopf freigibt, liegt unter dem sichtbaren Bereich; ein geleertes „Ist“ sperrt, obwohl der Hinweis anderes verspricht",
       "ansicht": "Planläufe, Planliste, Fristen & Erinnerungen · Dialog „Schritte erledigen …“",
       "art": "bedienung",
@@ -9965,8 +9965,1117 @@
         "zweig": "arbeit/F-0141",
         "iteration": 11,
         "begonnenAm": "2027-01-01T11:15:30.089Z",
+        "nachbesserungen": 1,
+        "zusammen": [],
+        "zusammenfassung": "Ist in „Schritte erledigen …“ der Hauptknopf gesperrt, steht jetzt direkt neben ihm, was fehlt – auch das Kästchen, das ein Ist vor dem Eingang bestätigt; vorher lag es unter der langen Liste außer Sicht. Wer das Ist einer Zeile ganz leert und das Feld verlässt, bekommt dort wieder das „Ist-Datum für alle“; ein unmögliches oder halb getipptes Datum (31.11., „14.12.“ ohne Jahr, Jahr 0026) bleibt stehen und sperrt, bis es berichtigt ist. Steht nach einer Korrektur die bisherige Freigabe- bzw. Prüfbericht-Nr. schon im Feld, ist sie beim Hineinklicken markiert: Lostippen ersetzt sie, die Eingabetaste bestätigt sie. Im Dialog „… erfassen“ lässt sich das Freigabedatum jetzt leeren und neu tippen.",
+        "commits": [
+          "7be4523",
+          "a816c6f",
+          "f2074e2",
+          "78e3531"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/components/SchrittStatus.tsx",
+          "src/bereiche/planlauf/components/SollHinweise.tsx (nur Kommentar)",
+          "src/bereiche/planlauf/components/auswahl.css"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Nachbesserung (f2074e2, 78e3531): `geleert` ist entfallen, ein Merkmal „unfertig“ gibt es nicht. Ist der Zeile: '' = fehlt, kein Eintrag = folgt dem gemeinsamen. „Freigabe vom“ und das Freigabedatum im Dialog „… erfassen“: null = wie das Ist, '' = fehlt (derselbe Zustand, ein Wert mehr). Eigene Entscheidungen: (1) Das Feld füllt sich erst nach dem Fokuswechsel (setTimeout in ohneDatumVerlassen) – sonst holt `Modal` den Fokus zu sich, weil beim Verlassen die Meldung der Zeile entfällt, und das angeklickte nächste Feld bekäme ihn nicht. (2) Der gesperrte Hauptknopf nimmt keinen Klick an (disabled:pointer-events-none): Sonst gäbe ihn das Verlassen eines leeren Felds beim Drücken frei, und derselbe Klick speicherte; jetzt füllt der erste Klick das Feld, der nächste speichert. Im Dialog „… erfassen“ ist der Knopf nie gesperrt, dort speichert ein Klick nach dem Leeren gleich mit dem Ist als Freigabedatum. (3) Wortlaut „Gültiges Ist fehlt“ statt früher „Ist fehlt“, weil im Feld etwas steht. (4) Jahr 0026: jahrPlausibel (SollHinweise.tsx, ab 1900) gilt jetzt für Ist und Freigabedatum in beiden Dialogen. (5) „für alle gleichen Schritte“ ist gesperrt, solange das Freigabedatum der Zeile unfertig ist. Prüfskripte unter agenten/.arbeit/011/prog-F-0141/: 09-unvollstaendig.mjs (140), 10-sehen.mjs (Zufallsfolgen mit unfertigen Daten, gespeichert = zuletzt gezeigt, 170), 05-zufall.mjs (alt gegen neu, 200), 03-bedienung.mjs (59), 12-ziffern.mjs (8), 11-bilder.mjs (24, 1366/700/400 px hell und dunkel), 04-bilder.mjs (12), 06-wege.mjs (13), 08-erfassen.mjs. Aus der ersten Fassung: Das Kästchen wächst im Fuß nicht mit (margin-right: auto), bis 640 px steht die Angabe über den Knöpfen; markiert wird nur, solange die vorbelegte Nummer unverändert dasteht; N-242: nichts geändert. Nicht geändert (außerhalb des Auftrags): Im Planlauf nehmen das Feld „Ist“ neben „Erledigt“ und „Schritt anpassen“ (Ist-Termin, Freigabedatum) ein Jahr wie 0026 weiter an. Nicht geprüft: Firefox, Safari, ein echtes Telefon mit eigener Datumsauswahl.",
+        "geliefertAm": "2027-01-01T12:31:45.081Z",
+        "zusammengefuehrt": "d31da5b",
+        "claudeMd": "agenten/stand/claude-md/F-0141.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 3,
+          "urteil": "nachbessern",
+          "begruendung": "In „Schritte erledigen …“ steht jetzt neben dem gesperrten Knopf, was fehlt, auch das Kästchen für ein Ist vor dem Eingang; drei Sätze unter der Liste entfallen. Eine vorbelegte Nachweis-Nr. ist beim Hineinklicken markiert. Beides funktioniert, der Dialog ist einfacher geworden, und in 306 zufälligen Auswahlen speichert die neue Fassung dasselbe wie die alte. Ein Fehler ist aber neu: Trägt man im „Ist“ einer Zeile einen Tag ein, den es nicht gibt (etwa 31.11.2026), oder lässt man das Jahr weg, sperrte der Dialog bisher mit „Ist fehlt“. Jetzt bleibt der Knopf frei, und KaPlan speichert ohne Hinweis das „Ist-Datum für alle“, meist den heutigen Tag. Das Ist steht im Terminnachweis, deshalb muss das vor der Übernahme behoben werden; die Behebung ist klein und in einer Probe bestätigt.",
+          "kriterien": {
+            "nutzen": 2,
+            "umsetzung": 3.3,
+            "bedienung": 2.5,
+            "regeltreue": 1.7
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": true
+          },
+          "nachbesserung": "1. PFLICHT – ein unvollständiges oder unmögliches Datum ist kein geleertes (SammelErledigen.tsx, Felder „Ist“ und „Freigabe vom“ der Zeile). Der Browser meldet für „31.11.2026“ und für „14.12.“ ohne Jahr denselben leeren Wert wie für ein geleertes Feld; `istSetzen` und `onBlur` setzen dann still das gemeinsame Ist ein. Nachstellen: im Ist einer Zeile 31.11.2026 tippen. (a) Direkt auf „… Schritte erledigen“ klicken: gespeichert wird 01.01.2027. (b) Mit Tab weiter: Das Feld springt ohne Hinweis auf 01.01.2027. Bei „Freigabe vom“ ebenso auf das Ist. Arbeitszweig zum Vergleich: gesperrt mit „Ist fehlt“. Bild: agenten/.arbeit/011/bilder/F-0141-gutachter-1.jpg (links alt, rechts neu).\nZu beheben: Leer heißt nur, wenn das Feld wirklich leer ist (`validity.badInput` ist falsch) – dann wie jetzt. Ist `validity.badInput` wahr, bleibt das Getippte stehen, auch nach dem Verlassen; die Zeile sagt es, der Hauptknopf ist gesperrt, und im Fuß steht es als Sperrgrund (etwa „Bei einem Schritt ist ein Datum unvollständig.“). Nötig ist das Merkmal je Feld, nicht nur für eines zugleich wie bei `geleert`, und es ist bei `onInput` und bei `onBlur` zu lesen: Wer ein ganz leeres Feld nur halb ausfüllt, löst kein `onInput` aus. „für alle gleichen Schritte“ muss das Merkmal an den überschriebenen Feldern zurücknehmen. Eine Probe liegt unter agenten/.arbeit/011/gutachter-F-0141/prototyp-unvollstaendig.diff (Fuß und Sperre; die Meldung an der Zeile und „für alle gleichen“ fehlen darin); nachgeprüft mit 10-probe.mjs: 31.11. und „14.12.“ werden nicht mehr gespeichert, ganz geleert füllt sich wie jetzt, 31.10.2026 lässt sich durchtippen.\n2. IM SELBEN ZUG – der Grund am „Ist-Datum für alle“. Ist es leer oder in der Zukunft und rollt man zur Liste, ist der Knopf gesperrt („10 Schritte erledigen“), und nichts Sichtbares sagt warum (geprüft bei 1440, 1366 und 400 px). Liegt zugleich ein eigenes Ist vor dem Eingang, steht im Fuß nur das Kästchen; gesetzt bleibt der Knopf trotzdem gesperrt (Bild agenten/.arbeit/011/bilder/F-0141-gutachter-2.jpg). Die beiden vorhandenen Sätze „Bitte das Ist-Datum angeben.“ und „Das Ist-Datum darf nicht in der Zukunft liegen.“ als erste Fälle in `sperrgrund` verschieben, nicht verdoppeln.\n3. EMPFOHLEN, nicht Bedingung – das Kästchen zählt auch Schritte, die mangels Nachweis-Nr. ohnehin ausgelassen werden. Man bestätigt dann etwas, das nicht gespeichert wird; sind alle Schritte ohne Nummer, bewirkt das Kästchen gar nichts („0 Schritte erledigen“ bleibt gesperrt). Das war vorher so, steht jetzt aber neben dem Knopf. Abhilfe: `vorEingang` ohne die Zeilen aus `ohneNachweis` (von mir nicht erprobt).\nDanach README, INVENTAR, Dateikopf und claude-md-F-0141.diff an den Stellen zum geleerten Feld und zum „Ist-Datum für alle“ nachziehen.",
+          "am": "2027-01-01T12:05:01.573Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.7,
+        "urteil": "uebernehmen",
+        "begruendung": "Ist in „Schritte erledigen …“ der Hauptknopf gesperrt, steht der Grund jetzt neben ihm, auch das Kästchen für ein Ist vor dem Eingang; vorher lag er unter der Liste außer Sicht. Beim ersten Mal fehlte der Schutz vor unfertigen Daten: Ein Tag wie der 31.11. oder ein fehlendes Jahr wurde ohne Hinweis durch das gemeinsame Datum ersetzt. Das ist behoben: Solche Eingaben bleiben stehen und sperren, auch beim Freigabedatum im Dialog „… erfassen“, das vorher mitten im Tippen umsprang. In 200 zufälligen Durchgängen mit unfertigen Eingaben wurde nie etwas anderes gespeichert, als im Feld stand; in 200 weiteren speichert die neue Fassung dasselbe wie die alte. Kleiner Rest: Wer das Freigabedatum im Dialog „… erfassen“ leert, kann mit dem Knopf abschließen, mit der Eingabetaste wird er erst nach dem Datum gefragt.",
+        "kriterien": {
+          "nutzen": 1.8,
+          "umsetzung": 1.8,
+          "bedienung": 1.7,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T12:48:04.298Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0141-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0141-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T12:48:32.461Z"
+    },
+    {
+      "id": "F-0142",
+      "iteration": 11,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T11:43:37.779Z",
+      "status": "in-arbeit",
+      "titel": "„Verzug zuordnen“: 7 AT vom PLM zum Auftraggeber umgelegt – gespeichert, aber die Summen ändern sich nicht",
+      "ansicht": "Planlauf · Terminnachweis · „Zuordnen …“ (Dialog „Verzug zuordnen“)",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Bei TH-OLA-107 hat die Projektleitung vor der BVB-Freigabe eine Abstimmung zur Sperrpause verlangt. An der Ausführung „Abstimmung Sperrpause“ stehen 14 AT: PLM 7 (Unterbrochen), Auftraggeber 5 (zusätzlicher Schritt) und Auftraggeber 2 (Frist überschritten). Die 7 AT des PLM will ich dem Auftraggeber zuordnen und trage dort „7“ mit Grund ein. KaPlan meldet „Zuordnung gespeichert.“, die Karte zeigt „Auftraggeber 7 AT · von Hand“ – oben steht aber unverändert Auftraggeber 25 AT, PLM 7 AT. Meine 7 Tage haben die 5 + 2 Tage ersetzt, die schon beim Auftraggeber standen. Richtig wäre „14“ gewesen, das sagt der Dialog nirgends. Umgekehrt zählt eine Eingabe dazu: „2“ beim PLM macht aus PLM 7 AT 9 AT und aus Auftraggeber 25 AT 23 AT. Die Zahl im Feld bedeutet also einmal „insgesamt“, einmal „zusätzlich“, je nachdem, welcher Posten zuletzt steht (ersetzt wird von hinten). Öffne ich den Dialog wieder, steht unter „Vorbelegt“ nur noch der Rest („PLM 7 AT“), die ursprüngliche Verteilung ist weg. So geht der Nachweis mit 7 AT zu meinen Lasten hinaus, und darunter steht der Grund, warum sie der Auftraggeber trägt. Betroffen ist jede Ausführung mit Posten verschiedener Seiten: eingefügter Schritt, Nacharbeit mit überschrittener Frist, Unterbrechung.",
+      "schritte": [
+        "Planlauf „VVBau ohne Prüfstatik“, Eingang Soll 19.10.2026, pünktlich bis „PLM an BVB zur Freigabe“ am 23.10.2026 erledigen.",
+        "Am 03.11.2026 vor „BVB-Freigabe“ einen Schritt „Abstimmung Sperrpause“ einfügen (Projektleitung, 5 Arbeitstage) und am 12.11.2026 erledigen; „BVB-Freigabe“ am 26.11.2026 und „PLM an PL zur Genehmigung“ am 27.11.2026 erledigen, die Genehmigung offen lassen. Stand 14.01.2027: Auftraggeber 25 AT, PLM 7 AT.",
+        "Terminnachweis, „Abstimmung Sperrpause“, „Zuordnen …“: Auftraggeber 7, Grund „Abstimmung auf Wunsch der Projektleitung“, „Speichern“.",
+        "Kopfzahlen lesen: Auftraggeber 25 AT, PLM 7 AT – unverändert. Erwartet hatte ich 32 und 0.",
+        "Gegenprobe ohne Zuordnung: nur PLM 2 eintragen, „Speichern“: PLM 9 AT, Auftraggeber 23 AT."
+      ],
+      "erwartet": "Der Dialog zeigt vor dem Speichern, was danach gilt, und eine Zahl bedeutet immer dasselbe. Eine Zuordnung ohne Wirkung wird nicht stillschweigend gespeichert.",
+      "vorschlag": "Je Seite die heutigen Tage neben dem Feld zeigen und darunter das Ergebnis mitrechnen: „Danach: Auftraggeber 7 AT, PLM 7 AT – an den Summen ändert sich nichts.“ Am klarsten wären Felder, die schon mit der geltenden Verteilung gefüllt sind (Auftraggeber 7, PLM 7) und zusammen 14 ergeben müssen; ich schreibe dann 14 und 0. Gespeicherte Zuordnungen behalten ihre Bedeutung, die Zurechnungsregeln bleiben unberührt. „Vorbelegt“ sollte immer die ursprüngliche Verteilung nennen, auch beim zweiten Öffnen.",
+      "bild": "agenten/.arbeit/011/bilder/fach-1.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 5,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt an TH-OLA-107, „Abstimmung Sperrpause“ (14 AT: Auftraggeber 7, PLM 7; Summen des Laufs Auftraggeber 25, PLM 7). Eingabe „Auftraggeber 7“: gespeichert wird genau das, die Summen bleiben 25/7. „PLM 2“ macht aus PLM 7 sogar PLM 9. „PLM 7“ ergibt 18/14, „Auftraggeber 14“ ergibt 32/0. Die Rechnung ist in sich stimmig; der Dialog sagt nicht, was die Zahl bedeutet. Er beginnt leer, und abgezogen wird vom letzten Posten her. Liegt dort die genannte Seite, ersetzt die Zahl deren Tage („insgesamt“, keine Wirkung), liegt dort die andere, kommt sie hinzu („zusätzlich“). In beiden Reihenfolgen gezeigt: Posten PLM 5, Planer 2 und Eingabe „Planer 2“ ergibt weiter Planer 2, PLM 5; Posten Planer 5, PLM 6 und Eingabe „Planer 5“ ergibt Planer 10, PLM 1. Zufallsvergleich über 4000 Läufe: Bei 2059 Ausführungen mit mehreren Seiten trägt die Seite nach der Eingabe nur in 858 Fällen die eingegebenen Tage, in 332 ändert sich nichts, in 293 geht es in die Gegenrichtung. Der Nachweis geht an den Auftraggeber, deshalb Nutzen 5.",
+        "umsetzungshinweis": "Entwurf: agenten/.arbeit/011/pruefer-a/F-0142.diff, dazu F-0142-b.diff. Nur der Dialog ändert sich, `domain/nachweis.ts` bleibt. Die Felder zeigen, was jede Seite derzeit trägt (hier Auftraggeber 7, PLM 7); eine Zahl heißt immer „insgesamt“. Alle Seiten zusammen müssen den gezählten Verzug ergeben, sonst steht dort „Verteilt sind 21 AT – 7 AT zu viel.“, und gespeichert wird nicht. Gespeichert wird stets die ganze Verteilung – dann spielt die Reihenfolge der Posten keine Rolle. Ein Grund ist nur Pflicht, wo eine Seite mehr trägt als nach der Vorgabe; gleich der Vorgabe heißt keine Zuordnung. Schon gespeicherte Zuordnungen: Ihre Summen ändern sich nicht (4000 Läufe, davon 2787 mit Zuordnung, Nachweis alt und neu gleich). Der Dialog zeigt beim Öffnen, was heute wirklich gilt; unverändert speichern ändert nichts (0 von 14337). Umlegen wirkt immer genau um die eingegebenen Tage (0 Abweichungen). Keine Meldung und keine Umstellung nötig. Dabei gefunden (F-0142-b.diff): „Zuordnen …“ steht auch an künftigen Ausführungen („Prognose“). Dort wird gespeichert und protokolliert, der Nachweis liest es aber nicht (3054 Fälle, nie mit Wirkung) – dort den Knopf weglassen. Bleibt wie bisher: Wächst der Verzug eines laufenden Schritts nach der Zuordnung weiter, geht der Zuwachs nach der Vorgabe. README 2159 und 2247 nachziehen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.135Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Der Nachweis geht an den Auftraggeber. Wer Verzug umlegt, muss sich darauf verlassen können, dass die eingetragenen Tage genau so zählen.",
+        "am": "2027-01-01T12:12:32.552Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0142",
+        "iteration": 11,
+        "begonnenAm": "2027-01-01T12:48:32.527Z",
         "nachbesserungen": 0,
         "zusammen": []
+      }
+    },
+    {
+      "id": "F-0143",
+      "iteration": 11,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T11:43:37.779Z",
+      "status": "geprueft",
+      "titel": "Terminnachweis als PDF und Excel schreibt an offenen Entscheidungen „Ja“ – auch an der überfälligen BVB-Freigabe, die niemand erteilt hat",
+      "ansicht": "Planlauf · „Nachweis als PDF“ / „Nachweis als Excel“, Tabelle „Ausführungen“, Spalte „Antwort“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Die BVB-Freigabe des Verzeichnisses TH-KIB-PLV-201 ist am 14.01.2027 seit 6 AT überfällig und offen. In der Tabelle „Ausführungen“ steht in dieser Zeile „läuft – Ende voraussichtlich · Soll 05.01.2027 · 14.01.2027 · Abweichung 6 · Antwort Ja“. Beim Kabellageplan TH-LST-109 Index B steht „Ja“ an der laufenden Fachprüfung und sogar an der BVB-Freigabe, die erst im Februar ansteht. Es ist nur der Weg, den die Prognose annimmt. Der Planlauf sagt das richtig („(Vorschau: erste Möglichkeit)“), die Langfassung lässt es weg. Im Nachweis liest es sich wie eine erteilte Freigabe – in der Unterlage, mit der ich dem Auftraggeber sage, dass seine Freigabe fehlt. Für übersprungene Schritte wurde das schon bereinigt (F-0119), für offene nicht.",
+      "schritte": [
+        "Planlauf mit „VVBau ohne Prüfstatik“ bis „PLM an BVB zur Freigabe“ erledigen, „BVB-Freigabe“ offen lassen und keine Antwort anklicken.",
+        "Im Planlauf lesen: „Ja“ mit dem Zusatz „(Vorschau: erste Möglichkeit)“.",
+        "„Nachweis als PDF“, Kapitel „Ausführungen“: Zeile „BVB-Freigabe“, Zustand „läuft – Ende voraussichtlich“, Antwort „Ja“.",
+        "„Nachweis als Excel“, Blatt „Ausführungen“, Spalte „Antwort“: ebenfalls „Ja“.",
+        "Ebenso mit „VVBau STE“, Fachprüfung offen: „Ja“ an „Fachprüfung“ (läuft) und an „BVB-Freigabe“ (Prognose)."
+      ],
+      "erwartet": "Eine Antwort steht nur dort, wo jemand geantwortet hat.",
+      "vorschlag": "In `antwortSpalte` (components/Terminnachweis.tsx, für PDF und Excel dieselbe Funktion) bei laufenden und künftigen Ausführungen leer lassen. Eine schon vorgemerkte, aber noch nicht erledigte Antwort gehört auch nicht hinein. Im Fuß genügt der Satz „Die Prognose nimmt an offenen Entscheidungen den Regelweg an.“",
+      "bild": "agenten/.arbeit/011/bilder/fach-2.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt an TH-LST-109 Index B und TH-KIB-PLV-201: „Nachweis als PDF“ und „als Excel“ nennen für die offene Fachprüfung und die künftige BVB-Freigabe die Antwort „Ja“. Sie stammt aus der Prognose (`massgeblicheAntwort`, ohne Wahl die erste Antwort) und gelangt von dort in die Tabelle „Ausführungen“. Der Auftraggeber liest eine Freigabe, die niemand erteilt hat. Die übrigen Stellen sind in Ordnung: Langfassung nur bei „Erledigt“, Chronik nur Erledigtes, Terminmatrix ohne Antworten, E-Mail-Platzhalter nur aus erledigten Schritten; im Planlauf steht „(Vorschau: erste Möglichkeit)“.",
+        "umsetzungshinweis": "Entwurf: agenten/.arbeit/011/pruefer-a/F-0143-0144-0145.diff. `antwortSpalte` in `components/Terminnachweis.tsx` (für PDF und Excel dieselbe) nennt die Antwort nur bei einer erledigten Ausführung; Übersprungenes wie bisher (F-0119), sonst leer. Damit entfällt auch eine nur vorgemerkte Antwort – so hält es die Langfassung. Die Rechnung bleibt.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/Terminnachweis.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.135Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Der Nachweis darf kein „Ja“ zeigen, das niemand gegeben hat.",
+        "am": "2027-01-01T12:12:32.595Z"
+      }
+    },
+    {
+      "id": "F-0144",
+      "iteration": 11,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T11:43:37.779Z",
+      "status": "geprueft",
+      "titel": "Nach einem neuen Index beginnt der Nachweis bei null: „Gesamtverzug 3 AT“, kein Wort vom Vorgänger – und beide Dateien heißen gleich",
+      "ansicht": "Planlauf · Terminnachweis, „Nachweis als PDF“ / „Nachweis als Excel“ eines Laufs mit neuem Index",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Der Kabellageplan TH-LST-109 sollte laut Basisplan am 22.12.2026 fertig sein. Die Fachprüfung war 13 AT überfällig, als am 09.12.2026 wegen der verlegten Kabeltrasse Index B kam. Der Nachweis zu Index B sagt: „Basisplan vom 09.12.2026 · geplantes Ende 26.02.2027 · Ende voraussichtlich 03.03.2027 · Gesamtverzug 3 AT“. Dass es einen Index A gab, steht weder oben noch im Protokoll, und die Kurzfassung nennt ebenfalls 3 (Index A führt sie weiter unten als „ersetzt durch Index B“, ohne geplantes Ende und ohne Verzug). Der Auftraggeber weiß aber, dass der Plan vor Weihnachten kommen sollte; vom 22.12.2026 bis 03.03.2027 sind es 42 AT. In der Besprechung wirkt der Nachweis dann geschönt, und ich muss den Zusammenhang mündlich erklären. Im Programm ist er bekannt („Nachfolger von „Planlauf TH-LST-109 Index A“ (Kabeltrasse verlegt – neuer Index)“), nur geht das nicht mit hinaus. Will ich deshalb beide Nachweise mitschicken, heißen sie in PDF und Excel gleich („Terminnachweis TH-LST-109 2027-01-14“); der zweite überschreibt den ersten oder heißt „(1)“. Der Satz zum Vorgänger war in F-0044 schon vorgeschlagen und dort abgetrennt („getrennt, erst danach“), danach ist er nirgends weitergeführt.",
+      "schritte": [
+        "Planlauf „VVBau STE“, Eingang Soll 26.10.2026, bis „PLM an Planprüfer“ (30.10.2026) erledigen, Fachprüfung offen lassen (Soll 20.11.2026).",
+        "Am 09.12.2026 „Neuer Index …“: B, Eingang Soll 16.12.2026, Grund „Kabeltrasse verlegt“; am 04.01.2027 „Eingang PLM“ erledigen.",
+        "Lauf von Index B, „Nachweis als PDF“: Gesamtverzug 3 AT, kein Hinweis auf Index A, sein geplantes Ende oder die 13 AT der Prüfstelle.",
+        "Im Druckdialog den vorgeschlagenen Dateinamen lesen; dasselbe beim Lauf von Index A und mit „Nachweis als Excel“: viermal derselbe Name."
+      ],
+      "erwartet": "Der Nachweis eines neuen Index nennt seinen Vorgänger, und zwei Nachweise desselben Plans lassen sich nebeneinander ablegen.",
+      "vorschlag": "Eine Zeile unter dem Kopf in Karte, PDF und Excel, aus Angaben, die schon da sind, und ausdrücklich ohne Einfluss auf die Summen: „Vorgänger Index A: geplantes Ende 22.12.2026, beendet am 09.12.2026 (Kabeltrasse verlegt – neuer Index), Verzug bis dahin Prüfer 13 AT – hier nicht mitgezählt.“ Im Dateinamen den Index ergänzen: „Terminnachweis TH-LST-109 Index B 2027-01-14“.",
+      "bild": "agenten/.arbeit/011/bilder/fach-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Die Nachweise zu TH-LST-109 Index A und Index B heißen beide „Terminnachweis TH-LST-109 2027-01-14“, der zweite überschreibt den ersten. Im Nachweis zu Index B (Gesamtverzug 3 AT, Planer) steht kein Wort von Index A (geplantes Ende 22.12.2026, abgelöst am 09.12.2026, Prüfer 13 AT). Frühere Entscheidungen: F-0044 (Iteration 4, übernommen) enthielt den Satz zum Vorgänger schon als Vorschlag; umgesetzt wurde damals nur die Rechnung des abgebrochenen Laufs. Keine Entscheidung verbietet ihn. Dass ein neuer Index einen eigenen Basisplan hat, bleibt.",
+        "umsetzungshinweis": "Entwurf: agenten/.arbeit/011/pruefer-a/F-0143-0144-0145.diff. (1) Dateiname mit Index bzw. Ausgabe: „Terminnachweis TH-LST-109 Index B 2027-01-14“, über `INDEX_LABEL`. (2) Eine Zeile im Kopf des PDF, in Excel die Zeile „Vorgänger“: „Vorgänger Index A: geplantes Ende 22.12.2026, abgelöst am 09.12.2026“ – der letzte frühere Lauf desselben Eintrags mit `laufAbgeloest`. Keine Rechnung, keine Summe ändert sich. Beides geht ohne Entscheidung. Den Verzug des Vorgängers erst nach der Antwort ergänzen; die Zahlen liefert `terminnachweisGemerkt` des Vorgängers.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "Nur für die Verzugszahl, Dateiname und Satz gehen ohne: Soll der Nachweis eines neuen Index im Kopf auch den Verzug seines Vorgängers nennen? Beispiel: TH-LST-109 Index B zeigt 3 AT beim Planer; Index A lag bis zur Ablösung 13 AT beim Prüfer. Der Satz hieße dann „Vorgänger Index A: geplantes Ende 22.12.2026, abgelöst am 09.12.2026, Verzug bis dahin Prüfer 13 AT (hier nicht mitgezählt)“. Empfehlung: ja, nur als Satz und nie in den Summen.",
+        "am": "2027-01-01T12:13:43.135Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Zwei Nachweise desselben Plans dürfen sich nicht überschreiben, und der Leser muss sehen, dass es einen Vorgänger gibt. Dessen Verzug nennt der Nachweis erst nach Ihrer Antwort.",
+        "am": "2027-01-01T12:12:32.640Z"
+      }
+    },
+    {
+      "id": "F-0145",
+      "iteration": 11,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T11:43:37.779Z",
+      "status": "geprueft",
+      "titel": "Terminnachweis nennt die freien Tage nicht – ein Dritter zählt 21 Arbeitstage, wo 10 stehen",
+      "ansicht": "Planlauf · „Nachweis als PDF“ / „Nachweis als Excel“",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Bei TH-KIB-105 steht für die zweite BVB-Freigabe „Eingang 09.12.2026 · Ist 07.01.2027 · Dauer 10“. Wer am Kalender nachzählt, kommt von Montag bis Freitag auf 21 Tage. Die 10 stimmen: 21.–31.12. ruht der Betrieb bzw. ist Weihnachten, dazu 01.01. und 06.01. Im Nachweis steht das nicht. Er sagt nur „Fristen in Arbeitstagen“. Feiertage kommen nirgends vor, die Betriebsruhe nur als Zeile im Kapitel „Protokoll“, das ich wegen der internen Einträge abwähle. Jeder Nachweis über den Jahreswechsel, Ostern oder die Mai-Feiertage löst so dieselbe Rückfrage aus. Dazu kommen Wörter, die nur KaPlan-Nutzer kennen: „· Vorgabe PLM“ hinter jedem Posten (gelesen als „hat der PLM vorgegeben“, gemeint ist „zählt ohne andere Zuordnung beim PLM“), „AT“, „Dl.“, „Basis (AT)“ – ohne jede Erklärung.",
+      "schritte": [
+        "Projekt mit Feiertagen Baden-Württemberg und Zeitraum „Betriebsruhe DB“ 21.12.–31.12.2026.",
+        "Planlauf, dessen „BVB-Freigabe“ am 09.12.2026 eingeht und am 07.01.2027 erledigt wird.",
+        "„Nachweis als PDF“, Kapitel „Protokoll“ abwählen, „PDF erstellen“.",
+        "Zeile „BVB-Freigabe“ nachzählen: Mo–Fr ab 10.12.2026 sind 21 Tage, angegeben sind 10. Nach „Feiertag“, „Betriebsruhe“ oder „freie Tage“ suchen: kein Treffer. Im Excel-Nachweis ebenso außerhalb des Blatts „Protokoll“."
+      ],
+      "erwartet": "Wer KaPlan nicht kennt, kann jede Zahl mit einem Kalender nachzählen.",
+      "vorschlag": "Im Kapitel „Basisplan“ eine Zeile mit den freien Tagen zwischen Beginn und Ende des Laufs, zusammengefasst wie in den Einstellungen: „Nicht gezählt: Samstag, Sonntag und die freien Tage des Projekts – 21.12.–31.12.2026 (Betriebsruhe DB), 01.01. und 06.01.2027.“ In die Fußzeile eine kurze Erklärung: „AT = Arbeitstage, Dl. = Durchlauf, Basis = Frist laut Basisplan, PLM = Planlaufmanagement“. „Vorgabe PLM“ nur noch zeigen, wenn von Hand anders zugeordnet ist, sonst steht die Seite ohnehin rechts daneben.",
+      "bild": "agenten/.arbeit/011/bilder/fach-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt an TH-KIB-105: Die BVB-Freigabe lief vom 09.12.2026 bis 07.01.2027, der Nachweis nennt 10 AT; von Montag bis Freitag gezählt sind es 21. Betriebsruhe und Feiertage nennt weder PDF noch Excel. Der Empfänger kann nicht nachrechnen.",
+        "umsetzungshinweis": "Entwurf: agenten/.arbeit/011/pruefer-a/F-0143-0144-0145.diff. Die Zeile „Basisplan“ bekommt am Ende „· Freie Tage: 21.12.2026 bis 31.12.2026 (Betriebsruhe DB), 01.01.2027 (Neujahr), 06.01.2027 (Heilige Drei Könige)“ – nur Tage zwischen Beginn und Ende des Laufs, zusammengefasst mit `freieTageGliedern` wie in den Einstellungen; Feiertage innerhalb eines Zeitraums nicht doppelt. Karte und PDF nutzen denselben Text, Excel bekommt eine Zeile „Freie Tage“ im Blatt „Verzug je Seite“. Platz: höchstens eine Zeile mehr, die Seitenzahl blieb bei allen fünf geprüften Nachweisen gleich (2 bis 4). Ohne freie Tage im Zeitraum entfällt der Zusatz. „Vorgabe PLM“ stehen lassen: Sie sagt, welcher Seite der Posten zugerechnet ist.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.135Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Nur mit den freien Tagen lässt sich der Nachweis nachrechnen.",
+        "am": "2027-01-01T12:12:32.681Z"
+      }
+    },
+    {
+      "id": "F-0146",
+      "iteration": 11,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T11:43:37.779Z",
+      "status": "zurueckgestellt",
+      "titel": "Chronik: Ein nachträglich eingefügter Schritt fehlt ganz, eine Betriebsruhe steht dafür je laufendem Planlauf einmal",
+      "ansicht": "Projekt · Planläufe · Export · Chronik (PDF und Excel)",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Die Chronik ist mein Wochenbericht. In KW 45 habe ich bei TH-OLA-107 auf Verlangen der Projektleitung die „Abstimmung Sperrpause“ eingefügt und damit die laufende BVB-Freigabe unterbrochen; das kostet 14 AT und ist das wichtigste Ereignis der Woche. Der Bericht für KW 45 (Gewerk OLA) enthält dazu nichts, nur „2 Erledigungen“ an einem anderen Plan. Im Änderungsprotokoll steht die Zeile („Schritt „Abstimmung Sperrpause“ ergänzt …“), sie trägt aber keine Art und fällt deshalb heraus. Ein geänderter Tag Frist wird berichtet, ein ganzer zusätzlicher Schritt nicht; aus dem Code gelesen gilt das auch für „Schritt … entfernt“. Umgekehrt in KW 47: Ein einziger Eintrag „Betriebsruhe DB“ in den Einstellungen ergibt neun gleichlautende Zeilen, und die Kopfzeile zählt „9 Terminänderungen“. Mit meinen hundert laufenden Plänen wären es hundert Zeilen; die zwei Rücksprünge der Woche gehen darin unter.",
+      "schritte": [
+        "In einem laufenden Planlauf am 03.11.2026 vor der anstehenden „BVB-Freigabe“ einen Schritt einfügen.",
+        "Am 09.11.2026 Projekt, „Planläufe“, „Exportieren …“, „Chronik“, „Letzte Woche“ (02.11.–08.11.2026), alle Arten angehakt: Das Ereignis wird nicht gezählt und steht weder im PDF noch in Excel.",
+        "Projekt mit neun laufenden Planläufen: am 20.11.2026 in den Einstellungen den Zeitraum „Betriebsruhe DB“ 21.12.–31.12.2026 hinzufügen.",
+        "Am 23.11.2026 Chronik „Letzte Woche“: „18 Ereignisse im Zeitraum: … 9 Terminänderungen“, neunmal derselbe Text."
+      ],
+      "erwartet": "Der Wochenbericht nennt jeden eingefügten oder entfernten Schritt und eine Änderung am Projekt einmal.",
+      "vorschlag": "Den Protokollzeilen „Schritt … ergänzt“ und „Schritt … entfernt“ die Art `termin` geben; frühere Einträge wie die übrigen am Textanfang erkennen. Zeilen „Projekt: …“ vom selben Zeitpunkt in der Chronik zu einer zusammenfassen: „Projekt: 8 freie Tage ergänzt: Zeitraum „Betriebsruhe DB“ 21.12.2026 bis 31.12.2026 (9 Planläufe)“, und so zählen. Mit Filter nach Gewerk oder Planpaket zählen nur dessen Planläufe.",
+      "bild": "agenten/.arbeit/011/bilder/fach-5.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt. KW 45: 7 Ereignisse, der am 03.11. bei TH-OLA-107 eingefügte Schritt fehlt – der Protokolleintrag „Schritt „Abstimmung Sperrpause“ ergänzt …“ trägt keine Art, und die Chronik liest nur Einträge mit Art. Ebenso „Schritt „…“ entfernt“. KW 47: 18 Ereignisse, davon neunmal dieselbe Betriebsruhe, weil jeder laufende Planlauf die Zeile „Projekt: …“ bekommt.",
+        "umsetzungshinweis": "Entwurf: agenten/.arbeit/011/pruefer-a/F-0146-0147.diff. (1) `domain/protokoll.ts` gibt „Schritt … ergänzt“ und „… entfernt“ die Art `termin`. Schon geschriebene Einträge erkennt `domain/chronik.ts` am Text, neben `TERMIN_TEXTE`; im Testbestand sind es solche, und sie erscheinen. (2) `projektEinmal` fasst gleichlautende „Projekt: …“-Zeilen (Zeitpunkt, Text, Person) zu einer zusammen, unter Eintrag steht „9 Planläufe“. Zusammengefasst wird erst nach den Filtern, deshalb geht mit Planpaket oder Gewerk nichts verloren: mit Gewerk LST bleibt genau eine Zeile (2 Planläufe). Das Protokoll am Planlauf bleibt, wie es ist. Ergebnis: KW 45 8 Ereignisse, KW 47 10. Über den ganzen Zeitraum kam nur der eingefügte Schritt hinzu, und nur die acht Wiederholungen fielen weg.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/protokoll.ts",
+          "src/bereiche/planlauf/domain/chronik.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:12:23.751Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12, zusammen mit dem anderen Befund zum Export. Diese Runde ist mit den Paketen zum Nachweis voll.",
+        "am": "2027-01-01T12:12:32.853Z"
+      }
+    },
+    {
+      "id": "F-0147",
+      "iteration": 11,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T11:43:37.779Z",
+      "status": "zurueckgestellt",
+      "titel": "Langfassung: Rückmeldung und erneute Vorlage stehen grau hinter dem Postversand, und die erste Zeile rechnet nicht auf",
+      "ansicht": "Projekt · Planläufe · Export · Langfassung (PDF und Excel)",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Die Langfassung ist die Unterlage, mit der ich je Plan den Weg zeige. (a) Nach einem „Nein“ bei der formalen Prüfung springt sie von „Formale Prüfung, 1. Durchlauf, Ist 16.11.2026“ zu „Formale Prüfung, 2. Durchlauf, Eingang 02.12.2026“. Was dazwischen lag – Rückmeldung an den Planer und seine verspätete erneute Vorlage –, steht ohne Nummer, blass und mit ungefärbtem Verzug ganz am Ende hinter „13 Postversand an BÜW“, im PDF auf der nächsten Seite. Bei TH-KIB-105 mit zwei Rückläufen sind es vier solche Zeilen, und genau die zwei mit dem Verzug des Planers (3 und 5 AT) sind darunter. Wer die Liste von oben liest, sieht zwei Lücken von je rund drei Wochen und sucht die Schuld bei uns. (b) Die erste Zeile jedes Plans lautet „Frist 10 · Eingang 01.09.2026 · Soll 09.11.2026“; 10 Arbeitstage ab 01.09. enden am 15.09. Der Terminnachweis schreibt dort seit F-0047 „laut Eintrag“ und keinen Eingang, die Langfassung ist stehen geblieben.",
+      "schritte": [
+        "Planlauf „VVBau ohne Prüfstatik“, Start 01.09.2026, Eingang Soll 09.11.2026; „Eingang PLM“ am 11.11.2026, „Formale Prüfung“ am 16.11.2026 mit „Nein“, „Rückmeldung an Planer“ am 17.11.2026, „Erneute Vorlage von Planer“ am 02.12.2026, „Formale Prüfung“ am 07.12.2026 mit „Ja“ erledigen.",
+        "Projekt, „Planläufe“, „Exportieren …“, „Langfassung“, PDF und Excel.",
+        "(a) Von oben lesen: Auf den 1. Durchlauf der formalen Prüfung folgt der 2.; die beiden Zeilen dazwischen stehen hinter „Postversand an BÜW“.",
+        "(b) Erste Zeile „Eingang PLM“ nachrechnen und mit derselben Zeile im „Nachweis als PDF“ vergleichen („laut Eintrag“, Eingang „–“)."
+      ],
+      "erwartet": "Die Langfassung liest sich von oben nach unten in der Reihenfolge, in der es geschah, und nennt am ersten Schritt dasselbe wie der Terminnachweis.",
+      "vorschlag": "(a) Durchlaufene Schritte außerhalb des heutigen Verlaufs hinter die Ausführung setzen, die sie ausgelöst hat (nach „Formale Prüfung, 1. Durchlauf“), wie in der Tabelle „Ausführungen“ des Nachweises; ihren Verzug wie sonst rot. (b) Am ersten Schritt mit Eingang Soll „laut Eintrag“ statt der Frist und keinen Eingang, mit derselben Regel wie `tabellenFrist`.",
+      "bild": "agenten/.arbeit/011/bilder/fach-6.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt an TH-KIB-PLV-201 und TH-KIB-105: „Rückmeldung an Planer“ und „Erneute Vorlage von Planer“ stehen grau hinter dem Postversand, obwohl sie im Oktober und November liegen; in der Folge der Zeilen klafft eine Lücke (TH-KIB-105: 01.10. bis 21.10.). Zeile 1 nennt Frist 10 und Eingang 01.09.2026, das Soll ist aber das Eingang Soll – die Rechnung geht nicht auf. Der Terminnachweis schreibt dort seit F-0047 „laut Eintrag“. Kein Widerspruch zur Regel „weiterer Weg laut Prognose“: Verschoben wird nur Vergangenes vor die Prognose, der weitere Weg bleibt am Ende.",
+        "umsetzungshinweis": "Entwurf: agenten/.arbeit/011/pruefer-a/F-0146-0147.diff, nur `langSchritte` in `domain/export.ts`. Ein früherer Durchlauf abseits des Verlaufs steht hinter der Ausführung, die derselbe Rücksprung beendet hat; sonst bleibt die Reihenfolge, wie sie ist. Der erste Schritt mit Eingang Soll zeigt „laut Eintrag“ und keinen Eingang. Geprüft an der ganzen Langfassung: 207 Zeilen vorher und nachher, kein Inhalt verloren, anders sind nur die 13 ersten Zeilen und die Reihenfolge; 25 statt 26 Seiten. Die Terminmatrix ist nicht betroffen (je Schrittname eine Spalte) und blieb Zeichen für Zeichen gleich. Ganz nach Datum sortieren wäre falsch: Parallele Zweige gerieten durcheinander. Der Entwurf färbt zusätzlich den Verzug früherer Durchläufe rot – das darf entfallen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/export.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:12:23.751Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12, zusammen mit dem anderen Befund zum Export. Diese Runde ist mit den Paketen zum Nachweis voll.",
+        "am": "2027-01-01T12:12:32.896Z"
+      }
+    },
+    {
+      "id": "F-0148",
+      "iteration": 11,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T11:43:37.780Z",
+      "status": "geprueft",
+      "titel": "Kapitel verschoben oder entfernt: Die Unterkapitel bleiben zurück – die Ansprechpartner stehen danach unter „Änderungen am Pflichtenheft“",
+      "ansicht": "Projekt · Reiter „Pflichtenheft“ – Karte „Kapitel“ (Pfeile, Rückfrage „Abschnitt entfernen?“), PDF",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Ich wollte das Kapitel „Ansprechpartner“ nach vorn holen. Der Pfeil bewegt nur die eine Zeile: „3 Ansprechpartner“ steht danach leer da, und 5.1 Planlaufmanagement, 5.2 Projektleitung, 5.3 BVB, 5.4 Planprüfer hängen unter „5 Änderungen am Pflichtenheft“. So wird es auch gedruckt: eine Überschrift ohne Inhalt und die Kontakte in einem Kapitel, in dem sie kein Planer sucht. Es trifft auch, wer das Kapitel gar nicht anfasst: „Änderungen am Pflichtenheft“ einmal nach unten rutscht zwischen „Ansprechpartner“ und 5.1 und übernimmt alle Unterkapitel; beim zweiten Klick ist der Abschnitt geteilt (4.1 hier, 5.1–5.4 dort). Ebenso beim Entfernen: Die Rückfrage zu „Ansprechpartner“ spricht nur von „den Nummern der folgenden Kapitel“, danach heißen die fünf Abschnitte 4.1 bis 4.5 unter „Änderungen am Pflichtenheft“. Gewarnt wird nicht. Nach dem Verschieben meldet die Prüfliste nur „Kapitel 3 „Ansprechpartner“: noch ohne Text.“ – das schickt in die falsche Richtung (man schreibt dann einen Text), nach dem Entfernen meldet sie dazu nichts. Ist schon ausgegeben, schlägt der Änderungsindex nur „Kapitel „Änderungen am Pflichtenheft“ verschoben“ vor. Wer es richtig machen will, klickt jedes der sechs Glieder einzeln nach oben.",
+      "schritte": [
+        "Pflichtenheft mit der Vorlage „Fahrweg“ erstellen (ebenso im Demoprojekt nachgestellt)",
+        "Karte „Kapitel“: bei „5 Ansprechpartner“ zweimal „Nach oben“",
+        "Liste und PDF: „3 Ansprechpartner“ ist leer, 5.1 ff. stehen unter „5 Änderungen am Pflichtenheft“",
+        "Gegenprobe mit frischem Stand: „4 Änderungen am Pflichtenheft“ einmal „Nach unten“ – gleiches Ergebnis; ein zweites Mal – die Unterkapitel sind auf zwei Kapitel verteilt",
+        "Gegenprobe: „5 Ansprechpartner“ entfernen – die Rückfrage nennt die fünf Unterkapitel nicht, sie hängen danach als 4.1–4.5 unter „Änderungen am Pflichtenheft“"
+      ],
+      "erwartet": "Ein Kapitel wandert mit seinen Unterkapiteln, und ein anderes Kapitel springt über den ganzen Block hinweg. Beim Entfernen erfahre ich, was mit den Unterkapiteln geschieht.",
+      "vorschlag": "„Nach oben“/„Nach unten“ an einem Kapitel verschiebt den Block aus Kapitel und folgenden Unterkapiteln an den Anfang bzw. das Ende des Nachbarblocks; an einem Unterkapitel bleibt es beim Tausch der Zeilen. Rückfrage beim Entfernen ergänzen: „Die 5 Unterkapitel („Planlaufmanagement und Pflichtenheft“, „Projektleitung“, …) bleiben und stehen danach unter „Änderungen am Pflichtenheft“.“ – oder anbieten, sie mit zu entfernen. Kein neuer Schalter nötig.",
+      "bild": "agenten/.arbeit/011/bilder/einstieg-1.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt im Demoprojekt (Vorlage Fahrweg): „Ansprechpartner“ zweimal nach oben – Kapitel 3 steht leer, 5.1 bis 5.5 (Planlaufmanagement, Projektleitung, BVB …) hängen unter „Änderungen am Pflichtenheft“. Ebenso, wenn man das Nachbarkapitel nach unten schiebt: der erste Klick nimmt ihm alle fünf Unterkapitel ab, jeder weitere gibt eines zurück. „Ansprechpartner“ entfernen: Die Rückfrage nennt die fünf Unterkapitel nicht, sie landen unter Kapitel 4; „Aus der Vorlage einfügen …“ holt danach nur die leere Überschrift als Kapitel 5. Die Prüfliste meldet nach dem Verschieben nur „Kapitel 3 „Ansprechpartner“: noch ohne Text“, nach dem Entfernen nichts.\nUrsache: `verschieben` in der KapitelKarte tauscht zwei Nachbarzeilen, das Entfernen filtert eine Zeile, `ausVorlageEinfuegen` setzt eine Zeile ein – keine der drei Stellen kennt den Block „Kapitel mit seinen Unterkapiteln“. Dieselbe Ursache, zusätzlich gefunden: „+ Ansprechpartner“ legt das Unterkapitel unter das letzte fremde Kapitel (11.1 unter „Streckennummern …“), und ein Unterkapitel vor dem ersten Kapitel bekommt die Nummer „0.1“.\nZufallsprüfung (`agenten/.arbeit/011/pruefer-b/zufall-f0148.mjs`): heute in 51.399 Schritten 5.591-mal ein Unterkapitel unter fremdem Kapitel (Verschieben 4.573, Entfernen 695, Einfügen 323), in langen Folgen dazu Nummern „0.x“; mit dem Prototyp 0 in 167.000 Schritten – Nummern lückenlos, Verweise richtig, keine doppelten Schlüssel, hin und zurück ergibt denselben Stand. Keine frühere Entscheidung steht entgegen, kein übernommener Befund wird aufgehoben.",
+        "umsetzungshinweis": "Prototyp: `agenten/.arbeit/011/pruefer-b/prototyp-F-0148.diff` (typecheck sauber, in vier Darstellungen angesehen).\n1. Verschieben: reine Funktion `abschnittVerschieben(abschnitte, id, richtung)` in `domain/pflichtenheft.ts`. Ein Kapitel (Ebene 1) wandert mit seinen Unterkapiteln über das ganze Nachbarkapitel; ein Unterkapitel wie heute um eine Zeile, am Rand in das Nachbarkapitel (das ist der Weg, eines bewusst umzuhängen), nie vor das erste Kapitel. Geht nichts, kommt dieselbe Liste zurück – danach richten sich die gesperrten Knöpfe.\n2. Entfernen: das Kapitel mit seinen Unterkapiteln; die vorhandene Rückfrage nennt sie, Verweise und Verlust werden über alle geprüft (`verweiseAuf` mit mehreren Abschnitten). Nicht hochstufen: Das ergäbe ungewollte Hauptkapitel und ein zweites Verhalten. Wer Unterkapitel behalten will, schiebt sie vorher weg.\n3. „Aus der Vorlage einfügen …“: Ein Kapitel bringt seine fehlenden Unterkapitel mit, ein Unterkapitel sein fehlendes Kapitel; gesucht wird nur im eigenen Kapitel. Das Kapitel setzt sich vor eigene verwaiste Unterkapitel – so heilt ein schon verrutschtes Pflichtenheft: leeres Kapitel entfernen, aus der Vorlage einfügen.\n4. „+ Ansprechpartner“ hinter den letzten Ansprechpartner (wie `aufnehmen` in der Prüfliste, gemeinsame Hilfe). Am ersten Abschnitt das Feld „Gliederung“ weglassen.\n5. Kapitelverweise brauchen nichts (sie laufen über den Schlüssel). Der gespeicherte Stand der Ausgaben bleibt in Format und Prüfsummen unverändert – geprüft: unveränderte Pflichtenhefte schlagen nichts vor, entfernt und zurückgeholt auch nichts.\n6. Vorschläge im Änderungsindex: Ein entferntes Kapitel ergäbe 12 bis 13 Zeilen „entfallen“ – nur das Kapitel nennen (erledigt zugleich N-157). In `verschobene` zählt ein Kapitel mehr als seine Unterkapitel, damit „Ansprechpartner“ über sechs Kapitel eine Zeile ergibt statt sechs. Dieser zweite Teil ist weglassbar, wenn es eng wird: Er wirkt nur bei weiten Wegen; über 3.000 gemischte Folgen kurzer Verschiebungen sind es kaum weniger Zeilen als heute (7.089 statt 7.209), in 15 davon sogar mehr (`agenten/.arbeit/011/pruefer-b/vergleich-f0148.mjs`).\nNicht anfassen: `pflichtenheftStand`, Schlüssel, Umstellung Fassung 20. README (Abschnitt zu Kapiteln, ab Zeile 2985) und INVENTAR nachziehen. Der Prototyp-Text `entfernenText` darf kürzer werden.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/pflichtenheft.ts",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/Pflichtenheft.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.137Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Das Pflichtenheft geht an alle Planungsbüros. Stehen die Ansprechpartner nach dem Verschieben unter einer falschen Überschrift, ist es falsch.",
+        "am": "2027-01-01T12:13:43.177Z"
+      }
+    },
+    {
+      "id": "F-0149",
+      "iteration": 11,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T11:43:37.780Z",
+      "status": "zurueckgestellt",
+      "titel": "Geschäftsbereich nachträglich richtiggestellt: Das Pflichtenheft nennt „Fahrweg“, behält aber die Texte für Bahnhöfe – und die Prüfliste führt zu Feldern, die es nicht mehr gibt",
+      "ansicht": "Projekt · Einstellungen › „Stammdaten“ (Geschäftsbereich); Reiter „Pflichtenheft“ – Prüfliste „Vor der Ausgabe prüfen“, PDF",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Im ersten Schritt des Assistenten ist „Personenbahnhöfe“ vorgewählt; für meine Brücke übersieht man das leicht. Danach stelle ich es dort um, wo der Assistent es selbst verortet („Einstellungen › Stammdaten“, Untertitel „Grundlage des Pflichtenhefts“): „Fahrweg“. Es kommt kein Hinweis. Im Pflichtenheft steht nun in Kapitel 1 „… der DB InfraGO AG – Geschäftsbereich Fahrweg“, alles andere ist weiter die Vorlage für Bahnhöfe: SharePoint-Ordner statt Eplass, Plannummerierung mit „_BVB1“, Schriftfeld mit Bahnhof, Bahnhofs-Nr. und Stations-km, kein Abschnitt „EG-Prüfung“, kein Kapitel „Planläufe“. Die Prüfliste mahnt weiter „„Bahnhof bzw. Haltepunkt“ ist leer“, „Kürzel der Betriebsstelle“, „Stations-km“, „Bahnhofsnummer“ – „Zu den Stammdaten“ führt aber auf eine Seite, auf der diese vier Felder seit dem Umstellen fehlen. Eine Sackgasse: Der Punkt lässt sich dort nicht lösen. Dass man das Pflichtenheft löschen und neu erstellen muss (oder jedes Kapitel einzeln mit „Text der Vorlage wiederherstellen“ umstellt – der Knopf erscheint, sagt aber nicht, dass er jetzt den Fahrweg-Text bringt), steht nirgends.",
+      "schritte": [
+        "Neues Projekt, Pflichtenheft mit dem Assistenten erstellen, „Personenbahnhöfe“ stehen lassen",
+        "Einstellungen › Stammdaten: Geschäftsbereich „Fahrweg“ wählen",
+        "Reiter „Pflichtenheft“: in der Prüfliste bei „„Bahnhof bzw. Haltepunkt“ ist leer …“ auf „Zu den Stammdaten“ – das Feld gibt es dort nicht",
+        "„Als Vorabzug drucken“: Kapitel 1 „Geschäftsbereich Fahrweg“, Kapitel 2, 3 und 9 aus der Vorlage für Personenbahnhöfe"
+      ],
+      "erwartet": "Beim Umstellen ein Satz, dass das vorhandene Pflichtenheft seine Texte behält und was zu tun ist; in der Prüfliste ein Punkt, der die Ursache nennt, statt vier Punkten, die man nicht lösen kann.",
+      "vorschlag": "Weicht der Geschäftsbereich des Projekts von dem ab, mit dem das Pflichtenheft erstellt wurde, an die Spitze der Prüfliste: „Texte und Plancodierung stammen aus der Vorlage „Personenbahnhöfe“, das Projekt gehört zu „Fahrweg“.“ mit „Zu den Stammdaten“ (Versehen zurücknehmen) und dem Satz „Für die andere Vorlage das Pflichtenheft löschen und neu erstellen.“ – anstelle der Punkte zu Feldern, die der Geschäftsbereich nicht kennt. Dasselbe als kurzer Hinweis unter dem Umschalter in den Stammdaten, solange es ein Pflichtenheft gibt.",
+      "bild": "agenten/.arbeit/011/bilder/einstieg-2.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Pflichtenheft mit „Personenbahnhöfe“ erstellt, unter Einstellungen › Stammdaten auf „Fahrweg“ gestellt – kein Hinweis, alle Texte bleiben, nur der Platzhalter Geschäftsbereich ändert sich. „Aus der Vorlage einfügen …“ bietet jetzt Abschnitte der anderen Vorlage an („EG-Prüfung“, „Planläufe“). Sind die Stationsfelder leer, mahnt die Prüfliste vier davon an und führt zu den Stammdaten, wo es sie nicht mehr gibt.\nUrsache: Der Reiter nimmt den Geschäftsbereich laufend aus den Stammdaten, das Pflichtenheft merkt sich seinen nicht; `StammdatenFelder` blendet die Stationsfelder bei Fahrweg aus, `pflichtenheftPruefen` fragt den Geschäftsbereich nicht. Die Sackgasse gibt es auch ohne Wechsel: Der Baustein „Stations-km“ lässt sich in jedes Fahrweg-Pflichtenheft einfügen.\nEin Umstellen der Texte beim Wechsel scheidet aus: Es kostete eigene Texte und widerspräche der Regel, dass Vorlagen nur neue Pflichtenhefte prägen. Nach dem Erstellen hat der Wechsel damit keinen sinnvollen Zweck mehr.",
+        "umsetzungshinweis": "Kleinster Weg (im Prototyp `agenten/.arbeit/011/pruefer-b/prototyp-F-0149-0151-0152-0153.diff`): 1. In der StammdatenKarte das Feld gesperrt zeigen, solange `project.pflichtenheft` besteht – gewöhnliches `<input className=\"input\" disabled>` mit dem Hinweis „Vorlage des Pflichtenhefts – zum Wechseln das Pflichtenheft löschen und neu erstellen.“ (`Segmented` bleibt unberührt, im Assistenten ist das Feld frei wie heute; nach dem Löschen bleiben die Stammdaten, der Assistent fragt den Geschäftsbereich im ersten Schritt). 2. In `pflichtenheftPruefen` führt ein leeres Stationsfeld bei einem Geschäftsbereich ohne Station zum Kapitel, das es nennt (`zielDerStelle`), nicht zu den Stammdaten – das hilft auch schon abweichenden Beständen; dort bringt „Text der Vorlage wiederherstellen“ den passenden Text.\nDer vom Tester gewünschte Vergleich „erstellt mit / gehört zu“ bräuchte ein gespeichertes Feld und entfällt damit. Folge, die man kennen muss: Wer heute schon abweicht, kann den Geschäftsbereich danach nicht mehr zurückstellen, nur neu erstellen – vertretbar, KaPlan ist noch nicht offiziell im Einsatz.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/Stammdaten.tsx",
+          "src/bereiche/planlauf/domain/pflichtenheft.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.137Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12: ein gemeinsames kleines Paket zum Pflichtenheft, nach F-0148, weil dieselbe Datei betroffen ist.",
+        "am": "2027-01-01T12:13:43.342Z"
+      }
+    },
+    {
+      "id": "F-0150",
+      "iteration": 11,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T11:43:37.780Z",
+      "status": "zurueckgestellt",
+      "titel": "Neuer Ansprechpartner im Änderungsindex: „Projektleitung: Angaben aktualisiert – Sven Falk“ – wortgleich wie bei einer neuen Telefonnummer (Rest von F-0076)",
+      "ansicht": "Projekt · Reiter „Pflichtenheft“ – Dialog „Änderungen vermerken“, Anlage „Änderungsindex“ der PDF",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Zwei Wochen nach der ersten Ausgabe löst Sven Falk die Projektleiterin Karin Albers ab. KaPlan weiß das genau (Kurzmeldung im Reiter „Funktion“: „Projektleitung besetzt: Sven Falk (bisher Karin Albers).“), schlägt im Änderungsindex aber „Projektleitung: Angaben aktualisiert – Sven Falk (DB InfraGO AG)“ vor. Ändere ich nur die Telefonnummer von Karin Albers, heißt der Satz „Projektleitung: Angaben aktualisiert – Karin Albers (DB InfraGO AG)“. Das Planungsbüro liest beide Male dasselbe und überliest den Wechsel – dabei ist ein neuer Ansprechpartner der häufigste Grund für eine neue Ausgabe. F-0076 hat Abschnitt und Person in den Satz gebracht (das hilft); der Wechsel selbst blieb damals offen, weil der Stand der Ausgabe keine Namen festhält. Bei Textänderungen steht im Dialog ein Hinweis, das Geänderte kurz zu nennen, beim Personenwechsel nicht. Andere Firma oder Auswahl einer vorhandenen Person ändert daran nichts; der Bauvorlageberechtigte verhält sich gleich.",
+      "schritte": [
+        "Pflichtenheft ausgeben (Ausgabe 1)",
+        "Reiter „Funktion“: „Projektleitung“ mit einer neuen Person besetzen; zwei Funktionen für OLA besetzen",
+        "Reiter „Pflichtenheft“ › „Als PDF ausgeben“: „Projektleitung: Angaben aktualisiert – Sven Falk (DB InfraGO AG)“",
+        "Gegenprobe: nur die Telefonnummer der bisherigen Projektleitung ändern – derselbe Satz mit ihrem Namen"
+      ],
+      "erwartet": "Der Empfänger erkennt am Satz, ob jemand Neues zuständig ist: „Projektleitung: jetzt Sven Falk (DB InfraGO AG), bisher Karin Albers“.",
+      "vorschlag": "Die bei F-0076 genannte zweite Stufe umsetzen: Je Zeile der Ansprechpartner die gedruckten Namen freiwillig im Stand der Ausgabe festhalten (ohne Prüfsummen und Schlüssel anzufassen) und daraus bilden: andere Person → „Projektleitung: jetzt Sven Falk (DB InfraGO AG), bisher Karin Albers“, gleiche Person → „Projektleitung: Kontaktdaten von Karin Albers geändert“. Für Stände ohne Namen bleibt der heutige Satz; dort könnte derselbe Hinweis stehen wie bei Texten.",
+      "bild": "agenten/.arbeit/011/bilder/einstieg-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Nach Ausgabe 1 die Projektleitung neu besetzt und bei einer BVB nur die Telefonnummer geändert – beide Vorschläge lauten „… Angaben aktualisiert – Name (Firma)“.\nF-0076 ließ das offen, weil der Stand der Ausgabe keine Namen hält und CLAUDE.md „keine Personen im Pflichtenheft speichern“ sagt. Das Speichern ist aber gar nicht nötig: KaPlan lässt die abgelöste Person im Projekt stehen („Person ersetzen“, „Funktion besetzen“), und der Stand hält die Prüfsumme ihrer gedruckten Angaben. Passt die Prüfsumme auf eine andere, noch vorhandene Person, ist der Wechsel sicher erkannt und der bisherige Name bekannt. Das gilt auch für schon ausgegebene Stände.\nZufallsprüfung (`agenten/.arbeit/011/pruefer-b/zufall-f0150.mjs`): 6.000 Folgen aus Besetzen, Umbesetzen, Telefon ändern, Löschen – 2.377-mal „jetzt …, bisher …“, keiner davon falsch; die übrigen Vorschläge wie bisher. Einmal teilt sich eine Zeile richtig auf, weil zwei Gewerke verschiedene Vorgänger hatten.",
+        "umsetzungshinweis": "Prototyp: `agenten/.arbeit/011/pruefer-b/prototyp-F-0150.diff` – nur `ansprechpartnerAenderungen` in `domain/pflichtenheft.ts` (rund 15 Zeilen), nichts am Stand, an Schlüsseln, Prüfsummen oder `DATEN_VERSION`. Ergebnis: „Projektleitung: jetzt Sven Falk (DB InfraGO AG), bisher Sabine Ortmann“. Ist die abgelöste Person gelöscht oder inzwischen selbst geändert, bleibt der heutige Satz „Angaben aktualisiert – …“ – er behauptet weiter nichts Falsches. Deshalb auch nicht „Kontaktdaten von … geändert“ schreiben: Dass es dieselbe Person ist, lässt sich nicht beweisen. Kommentar über der Funktion und README (ab Zeile 3060, „Wer vorher …“) anpassen; die Regel „keine Personen speichern“ bleibt. Die zweite Stufe aus F-0076 (Feld `personen` im Stand) entfällt.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/pflichtenheft.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.137Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12: ein gemeinsames kleines Paket zum Pflichtenheft, nach F-0148, weil dieselbe Datei betroffen ist.",
+        "am": "2027-01-01T12:13:43.382Z"
+      }
+    },
+    {
+      "id": "F-0151",
+      "iteration": 11,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T11:43:37.780Z",
+      "status": "zurueckgestellt",
+      "titel": "Assistent wählt im neuen Projekt alle Workflows vor und behauptet, es seien „die im Projekt verwendeten“",
+      "ansicht": "Projekt · Reiter „Pflichtenheft“ – Assistent „Pflichtenheft erstellen“, Schritt 4 „Planläufe“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Das Pflichtenheft schreibt man am Anfang, bevor es einen Planlauf gibt. Genau dann ist noch kein Workflow verwendet, und KaPlan hakt alle drei an – der Satz darüber sagt aber: „Vorgewählt sind die im Projekt verwendeten.“ Ich habe ihm geglaubt und weitergeklickt. Gedruckt liegen danach drei Abläufe bei (10 von 19 Seiten), darunter „VVBau STE“ für ein reines Brückenprojekt, und Kapitel 8 nennt sie „die verbindlich festgelegten Planläufe“. Das Planungsbüro fragt zurück, welcher Ablauf für seine Pläne gilt. Im Demoprojekt, wo Planläufe laufen, steht an den Zeilen zusätzlich „im Projekt verwendet“; im neuen Projekt fehlt dieser Vermerk, ohne dass es auffällt.",
+      "schritte": [
+        "Neues Projekt ohne Planläufe anlegen, Reiter „Pflichtenheft“ › „Pflichtenheft erstellen“",
+        "Bis Schritt 4 „Planläufe“ weiter: alle drei Haken gesetzt, Satz „Vorgewählt sind die im Projekt verwendeten.“",
+        "Erstellen und als Vorabzug drucken: Anlagen 12.1.1 bis 12.1.3 mit „VVBau STE“"
+      ],
+      "erwartet": "Eine Auswahl, die ich bewusst treffe – oder ein Satz, der stimmt.",
+      "vorschlag": "Den Satz dem Zustand anpassen, statt einen weiteren hinzuzufügen. Ohne verwendete Workflows: „Im Projekt läuft noch kein Planlauf, deshalb sind alle vorgewählt – bitte nur die lassen, die für dieses Projekt gelten.“ Mit verwendeten: wie heute.",
+      "bild": "agenten/.arbeit/011/bilder/einstieg-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt in einem neuen Projekt ohne Planläufe: alle drei Workflows angehakt, darüber „Vorgewählt sind die im Projekt verwendeten.“ – der Satz ist dort falsch. Ursache: `Assistent.tsx` wählt ohne verwendete Workflows alle wählbaren vor, der Satz ist fest.\nNichts vorzuwählen wäre schlechter: Wer weiterklickt, bekommt dann ein Pflichtenheft, das „die verbindlich festgelegten Planläufe sind in Anlage 11.1 dargestellt“ druckt und dort keinen zeigt – die Prüfliste meldet das nicht (nachgestellt). Das bräuchte einen weiteren Prüfpunkt und wäre aufwendiger als der Fehler.",
+        "umsetzungshinweis": "Nur den zweiten Satz tauschen, ohne Fallunterscheidung: „… Bitte nur die wählen, die für dieses Projekt gelten.“ Er stimmt immer und sagt, was zu tun ist; welche im Projekt laufen, steht schon an jeder Zeile („im Projekt verwendet“). Vorwahl und `neuesPflichtenheft` bleiben. Kein neuer Schritt. README Zeile 2885 prüfen („vorgewählt die …“).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/Assistent.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.137Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12: ein gemeinsames kleines Paket zum Pflichtenheft, nach F-0148, weil dieselbe Datei betroffen ist.",
+        "am": "2027-01-01T12:13:43.423Z"
+      }
+    },
+    {
+      "id": "F-0152",
+      "iteration": 11,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T11:43:37.780Z",
+      "status": "zurueckgestellt",
+      "titel": "Prüfliste ist leer, obwohl das Pflichtenheft für die Fachprüfung niemanden nennt: „Planprüfer“ steht im Ablauf, aber nicht bei den Ansprechpartnern",
+      "ansicht": "Projekt · Reiter „Pflichtenheft“ – Prüfliste „Vor der Ausgabe prüfen“, Kapitel „Planprüfer / Prüfingenieure“, Anlage „Planläufe“",
+      "art": "funktion",
+      "gewicht": "mittel",
+      "beschreibung": "Der Assistent warnt noch in Schritt 3: „Noch ohne Person: … Planprüfer …“. Nach dem Erstellen ist davon nichts mehr zu sehen. Ich habe die Prüfliste Punkt für Punkt abgearbeitet, bis sie ganz verschwand, und ausgegeben. Im gedruckten Heft prüft laut Ablaufdiagramm der „Planprüfer“ 15 Arbeitstage lang („Planprüfer: Fachprüfung“, „Nachreichung an Fachprüfer“), Kapitel 5.4 „Planprüfer / Prüfingenieure“ nennt aber nur Prüfstatiker und Fachspezialist. Der Planer weiß nicht, wer die Fachprüfung macht, und ich wusste nicht, dass es fehlt. Die Prüfliste meldet nur Abschnitte ganz ohne Person; sobald einer im Abschnitt steht, schweigt sie. Der Hinweis „Ohne Person (erscheinen nicht im Pflichtenheft): Planprüfer, …“ steht erst ganz unten, wenn man das Kapitel aufklappt – wozu es keinen Anlass gibt.",
+      "schritte": [
+        "Projekt mit Projektleitung, BVB KIB, Prüfstatiker KIB, Fachplaner KIB und Fachspezialist EEA besetzen, „Planprüfer“ nicht",
+        "Pflichtenheft „Fahrweg“ erstellen, Abschnitt „EG-Prüfung“ entfernen, alle Punkte der Prüfliste erledigen – die Liste verschwindet",
+        "Ausgeben: Anlage 13.1.1 und 13.1.2 mit „Planprüfer: Fachprüfung“, Kapitel 5.4 ohne Planprüfer"
+      ],
+      "erwartet": "Die Prüfliste sagt mir vor der Ausgabe, dass ein beigelegter Ablauf eine Funktion nennt, die niemand ausfüllt.",
+      "vorschlag": "Ein Prüfpunkt für Funktionen, die die gewählten Workflows nennen und die im Projekt in keinem Gewerk besetzt sind: „Planprüfer: steht in den beigelegten Planläufen, im Projekt ist niemand eingetragen – im Pflichtenheft fehlt der Ansprechpartner.“ mit „Zu den Funktionen“. Nur diese Funktionen, in einer Zeile zusammengefasst – keine Liste aller unbesetzten (die ist auf Wunsch nicht vorgesehen), und fehlende Gewerke einer sonst besetzten Funktion bleiben wie bisher ungenannt.",
+      "bild": "agenten/.arbeit/011/bilder/einstieg-5.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: „Planprüfer“ unbesetzt, Prüfstatiker besetzt – die Prüfliste sagt nichts, der Hinweis „Ohne Person (erscheinen nicht im Pflichtenheft): Planprüfer, …“ steht nur im aufgeklappten Kapitel. Ist im Abschnitt niemand, meldet die Prüfliste ihn; einer genügt, und sie schweigt.\nVerhältnis zu früheren Entscheidungen: Abgelehnt sind die Ansicht aller unbesetzten Funktionen im Projekt (27.11.) und der Hinweis „im Projekt nicht besetzt“ im Workflow-Editor (R-18). Beides ist das hier nicht, solange der Punkt am Kapitel hängt: Gemeldet wird nur eine Funktion, die der Anwender selbst in einen Abschnitt aufgenommen hat und die ein beigefügter Planlauf nennt. `besetztOhneAbschnitt` ist die Gegenrichtung (besetzt, aber ohne Abschnitt) und bleibt. Es kommt höchstens eine Zeile je Abschnitt dazu; gesperrt wird nichts.",
+        "umsetzungshinweis": "Nicht wie vom Tester vorgeschlagen eine eigene Zeile über alle Funktionen der Workflows, sondern die vorhandene Prüfung „Abschnitte ohne Person“ erweitern: `ansprechpartnerZeilen(…).offen` liegt schon vor, geschnitten mit den Funktionen der Schritte aus `ph.workflows`. Text im Prototyp: „Kapitel 5.5 „Planprüfer / Prüfingenieure“: Planprüfer noch nicht benannt – die Planläufe der Anlage nennen die Funktion. Zu den Funktionen“. Fehlende Gewerke einer sonst besetzten Funktion bleiben ungenannt (macht `offen` schon so), ebenso Geotechnischer Prüfer und andere, die kein Planlauf nennt. Prototyp: `agenten/.arbeit/011/pruefer-b/prototyp-F-0149-0151-0152-0153.diff`.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/pflichtenheft.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.137Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12: ein gemeinsames kleines Paket zum Pflichtenheft, nach F-0148, weil dieselbe Datei betroffen ist.",
+        "am": "2027-01-01T12:13:43.465Z"
+      }
+    },
+    {
+      "id": "F-0153",
+      "iteration": 11,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T11:43:37.780Z",
+      "status": "zurueckgestellt",
+      "titel": "Plancodierung: Der Unterstrich als Trennzeichen lässt sich nicht ändern, und das Programm sagt es nicht – wer den Hinweis umschreibt, druckt einen Widerspruch",
+      "ansicht": "Projekt · Reiter „Pflichtenheft“ – Karte „Plancodierung“, Anlage „Plancodierung“ der PDF",
+      "art": "verstaendlichkeit",
+      "gewicht": "gering",
+      "beschreibung": "Stellen, Reihenfolge, Namen und Kataloge ließen sich leicht an das Schema meines früheren Projekts anpassen (Zeilen aus Excel einfügen klappt sofort). Dort wurden die Stellen mit Bindestrichen getrennt. Die Unterstriche zwischen den Kacheln reagieren nicht auf einen Klick, ein Feld dafür gibt es nicht, und nirgends steht, dass „_“ fest ist. Das einzige, was ich fand, ist der Satz im Feld „Hinweis unter dem Schema“ („… immer mit Unterstrichen getrennt“). Ich habe ihn auf „mit Bindestrichen“ geändert und dachte, das sei die Einstellung. Gedruckt steht danach das Beispiel „TBW_AP_EuC_BW12_KIB_BWP_0001_-.pdf“ und darunter „Die einzelnen Kategorien werden mit Bindestrichen getrennt.“ – der Planer weiß nicht, was gilt, und Dateinamen sind laut Kapitel 3 genau nach dieser Anlage zu bilden. Die Prüfliste meldet nichts.",
+      "schritte": [
+        "Karte „Plancodierung“: auf einen Unterstrich zwischen zwei Kacheln klicken – nichts",
+        "„Hinweis unter dem Schema“ auf „Die einzelnen Kategorien werden mit Bindestrichen getrennt.“ ändern",
+        "„Als Vorabzug drucken“: Beispiel mit Unterstrichen, Hinweis mit Bindestrichen"
+      ],
+      "erwartet": "Entweder wähle ich das Trennzeichen, oder ich erfahre an der Stelle, dass es der Unterstrich ist und bleibt.",
+      "vorschlag": "Kleinste Lösung: Im Kopf der Karte neben „Aufbau des Codes“ „Stellen getrennt mit „_““ zeigen – dann sucht niemand weiter. Ob das Trennzeichen je Projekt wählbar sein soll („_“, „-“, „.“; Beispiel, mitgelieferter Hinweis und Regel „Gliederung mit „-“ dahinter zulässig“ müssten folgen), entscheidet der Auftraggeber: Gibt es Projekte mit anderem Trennzeichen?",
+      "bild": "agenten/.arbeit/011/bilder/einstieg-6.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 2,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt (Hinweis auf „Bindestriche“ geändert – die Vorschau druckt darunter weiter „NK_AP_EuC_…“): „_“ steht fest in `beispielCode` und `beispielCodeFuer`, in der Kette und in der Druckfassung; nirgends steht, dass es fest ist. Das einzige änderbare Feld dazu ist der „Hinweis unter dem Schema“, der nur Text ist – ein geänderter Hinweis widerspricht dem gedruckten Beispiel. Eine Prüfung des Hinweises gegen das Schema käme nicht in Frage (Prüfungen der Plancodierung sind auf Wunsch entfallen, R-38/39).",
+        "umsetzungshinweis": "Ohne Antwort des Auftraggebers sinnvoll und genug: die vorhandene Beschriftung der Kette ergänzen – „Aufbau des Codes – Stellen stets mit „_“ getrennt“ (`PlancodierungEditor.tsx`, eine Zeile, im Prototyp `agenten/.arbeit/011/pruefer-b/prototyp-F-0149-0151-0152-0153.diff`; bei 400 px bricht sie um). Kein weiteres Feld, keine Warnung. Ein wählbares Trennzeichen erst nach der Antwort: ein freiwilliges Feld an `Plancodierung`, `join` an zwei Stellen, Kette, Druck, mitgelieferter Hinweis und der Regeltext „Gliederung mit „-“ dahinter zulässig“ – mittel, weil „-“ als Trennzeichen mit der Gliederung innerhalb der Stellen und mit dem Index „-“ zusammenstößt.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/PlancodierungEditor.tsx",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "Trennt in allen Projekten der Unterstrich die Stellen der Plancodierung, oder soll das Trennzeichen je Pflichtenheft wählbar sein („_“, „-“, „.“)? Empfehlung: beim Unterstrich bleiben, bis ein Projekt nachweislich ein anderes Zeichen verlangt. (Der Textteil hängt nicht an der Antwort.)",
+        "am": "2027-01-01T12:13:43.137Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12: ein gemeinsames kleines Paket zum Pflichtenheft, nach F-0148, weil dieselbe Datei betroffen ist.",
+        "am": "2027-01-01T12:13:43.507Z"
+      }
+    },
+    {
+      "id": "F-0154",
+      "iteration": 11,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-01T11:43:37.782Z",
+      "status": "zurueckgestellt",
+      "titel": "Im Workflow geänderte Fristen und Wege: Laufende Planläufe rechnen mit den alten weiter, ohne es zu sagen – „Auf aktuelle Fassung umstellen …“ fehlt",
+      "ansicht": "Workflows → Editor; Planlauf, Kopfkarte; Projekt · Reiter „Workflows“ (Projektvarianten)",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Ändert man an einem Workflow nur Fristen, Antworten, „Weiter mit“, Nachweis, Art oder Reihenfolge, zeigt ein laufender Planlauf danach nichts davon an: Der Hinweis „… der Lauf folgt noch der früheren Fassung“ und der Knopf „Auf aktuelle Fassung umstellen …“ erscheinen nicht. README und INVENTAR sagen zu, dass der Lauf darauf hinweist. Die Frist ist die häufigste Änderung; die Termine im Planlauf und der neue Workflow gehen dann unbemerkt auseinander. Nur wenn zugleich eine Bezeichnung, Funktion oder Blockzugehörigkeit geändert wird, kommt der Hinweis (Gegenprobe: ein Schritt umbenannt, Hinweis da). Bei einer Projektvariante kommt dazu, dass auch der Editor nichts sagt: Der Kasten „laufende Planläufe bleiben unverändert …“ steht nur bei projektübergreifenden Workflows, nach „Speichern“ heißt es nur „Workflow gespeichert.“. Das Umstellen selbst funktioniert und übernimmt die neue Frist (geprüft mitten in einem Block mit zwei Rücksprüngen), es wird nur nicht angeboten. Zweimal nachgestellt: übergreifender „VVBau mit Prüfstatik“ mit dem Demolauf NK-KIB-PLV-001 und eine Projektvariante mit neuem Planlauf, dort zusätzlich „Nein“ an „BVB-Freigabe“ auf einen anderen Schritt gelegt.",
+      "schritte": [
+        "Demodaten, Workflows → „VVBau mit Prüfstatik“ → „Öffnen“ → „Schritte und Fristen“",
+        "Fristen der Schritte 01 bis 05 auf 20 stellen, „Speichern“",
+        "Projekt „Ausbaustrecke Nordkreuz“ → Planlauf NK-KIB-PLV-001 öffnen: kein Hinweis, kein Knopf",
+        "Gegenprobe: im selben Workflow zusätzlich eine Bezeichnung ändern – jetzt erscheint der Hinweis",
+        "Projektvariante: „Für dieses Projekt anpassen …“, Planlauf damit starten, Variante öffnen (kein Kasten zu laufenden Planläufen), Frist und Ziel von „Nein“ ändern, „Speichern“, Planlauf ansehen: nichts"
+      ],
+      "erwartet": "Ein laufender Planlauf sagt es, sobald sein Workflow in Frist, Weg, Antworten, Art oder Nachweis von dem abweicht, mit dem er gestartet ist, und bietet das Umstellen an. Der Editor einer Projektvariante sagt wie der übergreifende, dass laufende Planläufe unverändert bleiben.",
+      "vorschlag": "`alteFassung` in pages/projekt/PlanlaufDetail.tsx vergleicht nur Bezeichnung, Funktion und Blockzugehörigkeit. Dort auch Frist, Art, Nachweis, Antworten und Ziele (über die Bezeichnung des Zielschritts) vergleichen oder beim Start einen Fingerabdruck des Workflows am Lauf festhalten, der auch den nächsten Befund löst. Im Editor einer Projektvariante den Kasten in kurzer Form zeigen; nach dem Speichern die Zahl betroffener Planläufe nennen („3 laufende Planläufe folgen weiter der bisherigen Fassung.“).",
+      "bild": "agenten/.arbeit/011/bilder/qualitaet-1.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Im mitgelieferten Workflow „VVBau ohne Prüfstatik“ die Frist der BVB-Freigabe von 10 auf 20 gestellt – der laufende Planlauf schweigt. `alteFassung` in `PlanlaufDetail.tsx` vergleicht nur Bezeichnung, Funktion und „parallel“. Im Zufallsvergleich (20000 Läufe) meldet KaPlan eine geänderte Frist, einen Nachweis, eine Antwort, ein Ziel oder die Reihenfolge nur dann, wenn der Lauf ohnehin falsch gemeldet wird (F-0155).",
+        "umsetzungshinweis": "Gehört mit F-0155 und F-0157 zusammen. Entwurf für alle drei: agenten/.arbeit/011/pruefer-a/F-0154-0155-0157.diff, neue Datei `domain/workflowVergleich.ts`. Gemeinsame Regel: Jeder Schritt des Laufs sucht im Workflow sein Gegenstück – gleiche Bezeichnung, Art, Funktion, Frist, parallel. Ohne Gegenstück und von jemandem am Lauf geändert (`abweichung`): Abweichung. Ohne Gegenstück und unberührt: Der Workflow hat sich geändert, also melden. Was nur der Workflow hat (neuer Schritt, anderer Weg, Nachweis oder Antwort), zählt nur, wenn er nach dem Start des Laufs geändert wurde (`geaendertAm` gegen die Zeile „Planlauf gestartet“, ersatzweise Basisplan oder Start). Keine neuen Felder, keine `DATEN_VERSION`; laufende Planläufe bleiben, wie sie sind: Soll und Nachweis hängen nicht an dem Kennzeichen (400 Läufe mit umgedrehtem Kennzeichen gleich). Zufallsvergleich: unveränderter Workflow bisher 6509 von 20000 falsch gemeldet, neu 0; jede Änderung am Ablauf (Frist, Antwort, Ziel, Nachweis, Reihenfolge, Schritt) an unberührten Läufen gemeldet (1766 von 1766), eine reine Beschreibung nicht (0 von 224). Grenzen: Wurde im Lauf ein Schritt eingefügt und genau der Schritt davor im Workflow geändert, schweigt der Hinweis (43 von 778 solchen Läufen). Hat ein Workflow kein `geaendertAm` (mitgeliefert und nie geändert oder mit neuen Stammdaten ersetzt), bleiben reine Zugänge ungemeldet; geänderte Schritte meldet es auch dann. An einem angepassten Lauf meldet es jede Änderung am Workflow, auch nur an einer Beschreibung – dann stimmt der Satz „wurde seit dem Start geändert“. Der Dialog „Auf aktuelle Fassung umstellen“ sagt im Entwurf in einem Satz, dass Abweichungen des Laufs nicht mitgehen. Den Hinweis im Editor der Projektvariante weglassen: Der Lauf sagt es jetzt selbst. README 1657 und 2066 nachziehen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/workflowVergleich.ts",
+          "src/bereiche/planlauf/domain/engine.ts",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "README.md",
+          "docs/INVENTAR.md",
+          "CLAUDE.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:12:23.751Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12: eine gemeinsame Regel für F-0154, F-0155 und F-0157, damit KaPlan nur dann einen geänderten Workflow meldet, wenn er wirklich geändert ist.",
+        "am": "2027-01-01T12:12:32.728Z"
+      }
+    },
+    {
+      "id": "F-0155",
+      "iteration": 11,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-01T11:43:37.782Z",
+      "status": "zurueckgestellt",
+      "titel": "„Der Workflow … wurde seit dem Start geändert“ steht auch da, wenn niemand ihn geändert hat – „Auf aktuelle Fassung umstellen“ wirft dann die eigene Anpassung weg",
+      "ansicht": "Planlauf, Kopfkarte (nach „Individueller Workflow“ in „Neuer Eintrag“ oder „Schritt anpassen“)",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Wer beim Anlegen über „Individueller Workflow“ einen Schritt entfernt, sieht schon in der Sekunde des Starts: „Der Workflow „VVBau ohne Prüfstatik“ wurde seit dem Start dieses Planlaufs geändert – der Lauf folgt noch der früheren Fassung.“ Der Workflow ist unverändert, abgewichen ist allein der Planlauf, und das mit Absicht. Dasselbe passiert, wenn man im Lauf über „Schritt anpassen“ nur eine Bezeichnung ändert. Folgt man dem Hinweis, wird der Lauf abgebrochen und mit dem Workflow neu gestartet: Der entfernte Schritt ist wieder da, die eigene Frist (25) steht wieder auf 10. Der Dialog sagt nicht, dass die Anpassungen verloren gehen. Mehrfach nachgestellt: GA-032 und GA-033 mit entferntem Schritt, NK-KIB-PLV-001 und NK-KIB-EÜ-003 mit umbenanntem Schritt.",
+      "schritte": [
+        "Planliste → „Neuer Eintrag“, Plancodierung GA-033, Workflow „VVBau ohne Prüfstatik“, „Individueller Workflow“",
+        "Schritt „PLM an PL zur Genehmigung“ entfernen, Frist von Schritt 01 auf 25, „Übernehmen“, „Anlegen und Planlauf starten“",
+        "Der Planlauf zeigt sofort den Hinweis, der Workflow sei geändert worden",
+        "„Auf aktuelle Fassung umstellen …“ → „Neu starten“: neuer Lauf mit 17 Schritten, Frist wieder 10, der bisherige ist abgebrochen",
+        "Zweiter Weg: in einem laufenden Planlauf „Schritt anpassen“, nur die Bezeichnung ergänzen („… (Eilfall)“), speichern – derselbe Hinweis"
+      ],
+      "erwartet": "Der Hinweis erscheint nur, wenn der Workflow selbst geändert wurde. Beim Umstellen sagt der Dialog, welche Anpassungen dieses Planlaufs dabei entfallen.",
+      "vorschlag": "In `alteFassung` meldet die letzte Zeile jeden Workflow-Schritt, dessen Name im Lauf fehlt, auch wenn er hier entfernt oder umbenannt wurde. Hilfreich wäre ein Vergleichsstand am Lauf, etwa `geaendertAm` bzw. ein Fingerabdruck des Workflows beim Start; ohne den nicht behaupten, der Workflow sei geändert. Im Dialog bei Läufen mit Abweichungen eine Zeile „n Anpassungen dieses Planlaufs werden nicht übernommen.“",
+      "bild": "agenten/.arbeit/011/bilder/qualitaet-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Planlauf mit „Individueller Workflow“ gestartet, einen Schritt entfernt, am Workflow nichts geändert – der Lauf meldet „Der Workflow … wurde seit dem Start dieses Planlaufs geändert“ und bietet das Umstellen an. Dasselbe, wenn jemand im Lauf einen Schritt umbenennt. Ursache: `alteFassung` hält jeden Schritt des Workflows, den der Lauf nicht führt, für neu. Wer umstellt, verliert seine Anpassung.",
+        "umsetzungshinweis": "Mit F-0154 und F-0157 in einem Paket, Regel und Entwurf siehe dort. Im Programm geprüft: entfernter, eingefügter und umbenannter Schritt melden nichts mehr; wird danach die Frist im Workflow geändert, melden alle drei Läufe; nach dem Umstellen ist der Hinweis weg. In 20000 zufälligen Läufen mit unverändertem Workflow kein falscher Hinweis, auch nicht an schon gespeicherten Läufen mit dem alten Kennzeichen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/workflowVergleich.ts",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:12:23.751Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12: eine gemeinsame Regel für F-0154, F-0155 und F-0157, damit KaPlan nur dann einen geänderten Workflow meldet, wenn er wirklich geändert ist.",
+        "am": "2027-01-01T12:12:32.772Z"
+      }
+    },
+    {
+      "id": "F-0156",
+      "iteration": 11,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-01T11:43:37.782Z",
+      "status": "zurueckgestellt",
+      "titel": "Workflow-Editor: Für „Nein“ lässt sich kein Schritt anlegen – und der naheliegende Umweg schickt auch jeden Plan mit „Ja“ durch die Nacharbeit, bei „Vollständig“",
+      "ansicht": "Workflows → Workflow-Editor, Ablaufbild und „Wie geht es weiter?“",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Ein „+“ gibt es nur im Standardverlauf und in den Zweigen, nicht an der Kante „Nein“; „Weiter mit“ bietet nur vorhandene Schritte. Wer eine Nacharbeit anlegen will, muss den Schritt hinten an den Standardverlauf hängen und dann „Nein“ darauf richten. Hört er hier auf, was naheliegt, geht ein Plan mit „Ja“ über „Versand“ ebenfalls zu „Rückmeldung an Planer“. Der Editor zeigt dazu „Vollständig“ und daneben „Keine Schritte abseits des Standardverlaufs“, ohne zu sagen, was fehlt. Richtig wird es erst mit zwei weiteren Änderungen an anderen Schritten: „Versand“ auf „Planlauf beenden“ und die Rückmeldung zurück auf „Prüfung“. Weitere Schritte dahinter gehen dann nur über „Schritt hinzufügen“ bei gewählter Abweichung; ein „+“ hat die Spalte „Abweichungen“ nie. Im Ablauf mit 30 Schritten waren es für drei Nacharbeitsschritte sieben Zieländerungen. Zweimal nachgestellt (ohne und mit Funktionen).",
+      "schritte": [
+        "Workflows → „Neuer Workflow“: Eingang, dann über „Schritt hinzufügen“ Entscheidung „Prüfung“, Aufgabe „Versand“, Aufgabe „Rückmeldung an Planer“, je mit Funktion",
+        "„Prüfung“ wählen, bei „Nein“ unter „Weiter mit“ „04 · Rückmeldung an Planer“",
+        "Unten steht „Vollständig“, 1 Entscheidung, 0 Abweichungen; „Speichern“ geht durch",
+        "Im gespeicherten Ablauf folgt auf „Versand“ die „Rückmeldung an Planer“, auch nach „Ja“"
+      ],
+      "erwartet": "Ein Schritt lässt sich dort anlegen, wo er hingehört: an der Antwort. Führt eine Antwort mit Nacharbeit auf einen Schritt, der auch im Standardverlauf liegt und hinter dem der Ablauf endet, weist die Ablaufprüfung darauf hin.",
+      "vorschlag": "Im Feld „Weiter mit“ einer Antwort den Eintrag „Neuer Schritt …“ und ein „+“ an der Kante der Antwort: Der Schritt entsteht gleich in der Spalte „Abweichungen“; bei „führt zu Nacharbeit“ geht es danach zurück zur Entscheidung. Dazu ein Hinweis der Ablaufprüfung, der nicht sperrt: „„Rückmeldung an Planer“ wird auch nach „Ja“ durchlaufen – soll der Weg vorher enden?“ Im leeren Feld „Abweichungen“ sagen, wie man einen solchen Schritt anlegt.",
+      "bild": "agenten/.arbeit/011/bilder/qualitaet-2.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt mit „Eingang – Prüfung – Versand“: Das „+“ im Bild sitzt nur am Standardverlauf, „Schritt hinzufügen“ fügt hinter dem gewählten Schritt in dessen erste Antwort ein, „Weiter mit“ bei „Nein“ bietet nur vorhandene Schritte. Für eine Nacharbeit muss man einen Schritt hinten anhängen, „Nein“ darauf richten, „Versand“ auf „Planlauf beenden“ und die Rückmeldung zurück auf „Prüfung“ stellen – vier Eingriffe an drei Schritten. Wer nach dem zweiten aufhört, schickt jeden Plan auch nach „Ja“ durch die Rückmeldung (20 statt 15 Arbeitstage), und die Ablaufprüfung sagt dazu nichts („Vollständig“).\nDie Fachlogik kann es längst (`einfuegenAn` mit beliebiger Antwort), nur die Oberfläche bietet es nicht an. Verwandt mit F-0056 (übernommen: Hinweise zu Antworten, die anders enden als gedacht) – ergänzt ihn, hebt nichts auf.",
+        "umsetzungshinweis": "Prototyp: `agenten/.arbeit/011/pruefer-b/prototyp-F-0156-0158-0159.diff`, Bild `agenten/.arbeit/011/bilder/F-0156-probe.jpg` (Nachher), in vier Darstellungen bedient.\n1. In der vorhandenen Auswahl „Weiter mit“ an zweiter Stelle der Eintrag „+ Neuer Schritt“ (wie „+ Neue Funktion anlegen …“) – bei Antworten und Aufgaben, in Zweigen ebenso. Er legt eine Aufgabe in diesen Übergang und öffnet sie, der Fokus steht in „Bezeichnung“.\n2. Wohin sie führt, entscheidet eine reine Funktion `neuerSchrittNach` in `workflowGraph.ts`: zum bisherigen Ziel; hat eine Antwort mit „führt zu Nacharbeit“ noch keinen eigenen Weg (sie endet oder geht wie der Standardverlauf), zurück zur Entscheidung. Nicht nur auf `ziel === null` prüfen: `vereinfachen` macht aus dem Verweis auf den nächsten Schritt wieder null, und ein zweiter „+ Neuer Schritt“ hängte den ersten ab.\n3. Ablaufprüfung, nicht sperrend: „Entscheidung 02: „Nein“ bedeutet Nacharbeit, führt aber zu Schritt 04 im Standardverlauf – den durchläuft jeder Plan auch nach „Ja“.“ In den drei mitgelieferten Workflows keine Falschmeldung.\n4. Leertext der Spalte „Abweichungen“ um „– anlegen unter „Weiter mit“ der Antwort“ ergänzen. Ein „+“ an der orangen Linie im Bild braucht es dann nicht.\nGeprüft (`agenten/.arbeit/011/pruefer-b/hinweise-f0156.mjs`): an jeder Antwort und jedem „Weiter mit“ der mitgelieferten Workflows, 145 Proben, kein anderer Übergang ändert sich, nichts wird unerreichbar. IDs vor `aendern` erzeugen (StrictMode).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/WorkflowEditor.tsx",
+          "src/bereiche/planlauf/domain/workflowGraph.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.138Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12: ein gemeinsames Paket zum Workflow-Editor (F-0156, F-0158, F-0159).",
+        "am": "2027-01-01T12:13:43.218Z"
+      }
+    },
+    {
+      "id": "F-0157",
+      "iteration": 11,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-01T11:43:37.782Z",
+      "status": "zurueckgestellt",
+      "titel": "„Individueller Workflow“: Ein Schritt eingefügt, und alle 18 Schritte heißen „Abweichung“",
+      "ansicht": "Planlauf, Kopfkarte und Prozessschritte (nach „Individueller Workflow“ in „Neuer Eintrag“)",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Fügt man beim Anlegen über „Individueller Workflow“ einen einzigen Schritt ein oder entfernt einen, kennzeichnet KaPlan jeden Schritt des Planlaufs als Abweichung: „18 Schritte weichen vom Standard-Workflow ab.“, auch an „Eingang PLM“ mit unveränderter Frist steht orange „Abweichung“. Was tatsächlich anders ist, lässt sich so nicht mehr erkennen. Zusätzlich warnt der Kasten, „Rückmeldung an Planer“, „Nachreichung an BVB“ und andere lägen „nicht im aktuellen Verlauf“, obwohl das die gewöhnlichen Wege bei „Nein“ sind. Laut README zählen nur geänderte Bezeichnung, Art, Funktion oder Frist und ein eingefügter Schritt. Wird nur eine Frist geändert, stimmt die Kennzeichnung (1 Schritt). Nachgestellt mit einem eingefügten Schritt (18 von 18) und zweimal mit einem entfernten (16 von 16).",
+      "schritte": [
+        "Planliste → „Neuer Eintrag“, Workflow „VVBau ohne Prüfstatik“, „Individueller Workflow“",
+        "Hinter „Formale Prüfung“ über das „+“ eine Aufgabe „Prüfung Erdung“ einfügen, „Übernehmen“",
+        "„Anlegen und Planlauf starten“: oben „18 Schritte weichen vom Standard-Workflow ab.“, „Eingang PLM“ trägt „Abweichung“"
+      ],
+      "erwartet": "Gekennzeichnet ist nur der eingefügte Schritt: „Ein Schritt weicht vom Standard-Workflow ab.“ Ein entfernter Schritt macht die übrigen nicht zu Abweichungen.",
+      "vorschlag": "`laufSchritteAusVorlage` (domain/engine.ts) vergleicht Schritt für Schritt nach der Stelle in der Liste und wertet jede andere Anzahl als Abweichung aller Schritte. Stattdessen die Herkunft mitführen: Die Schritte im Editor stammen aus `vorlagenSchritte` mit bekannter Zuordnung der Kennungen; ersatzweise über Bezeichnung und Block zuordnen.",
+      "bild": "agenten/.arbeit/011/bilder/qualitaet-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Im individuellen Workflow einen Schritt entfernt – „16 Schritte weichen vom Standard-Workflow ab“, 16 von 16 gekennzeichnet; einen Schritt eingefügt – 18 von 18. Ursache: `laufSchritteAusVorlage` (`domain/engine.ts`) vergleicht die Listen nach der Stelle; bei anderer Länge gilt jeder Schritt als abweichend. Das Kennzeichen sagt dann nichts mehr, und der Hinweis aus F-0154 schweigt an solchen Läufen ganz.",
+        "umsetzungshinweis": "Mit F-0154 und F-0155 in einem Paket. `laufSchritteAusVorlage` nutzt dasselbe `ohneGegenstueck`; gekennzeichnet ist danach nur der eingefügte oder geänderte Schritt (im Programm: entfernt 0, eingefügt 1). Auch schon gestartete Läufe zeigen es richtig, denn die Ansicht zählt `abweichendeSchritte` statt des gespeicherten Kennzeichens – nichts wird umgestellt. Zufallsvergleich: bisher bei 6539 von 20000 Läufen falsche Zahl, neu bei 356; dort löste das Entfernen einen parallelen Block auf, die übrigen Schritte laufen nun wirklich anders. Nebenwirkung, in Ordnung: Der Schritt vor einem im Lauf eingefügten zählt nicht mehr als Abweichung (TH-OLA-107: 1 statt 2). Ein nur entfernter Schritt steht nicht als Abweichung da; das war bisher auch nicht ausgesprochen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/workflowVergleich.ts",
+          "src/bereiche/planlauf/domain/engine.ts",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:12:23.751Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12: eine gemeinsame Regel für F-0154, F-0155 und F-0157, damit KaPlan nur dann einen geänderten Workflow meldet, wenn er wirklich geändert ist.",
+        "am": "2027-01-01T12:12:32.812Z"
+      }
+    },
+    {
+      "id": "F-0158",
+      "iteration": 11,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-01T11:43:37.782Z",
+      "status": "zurueckgestellt",
+      "titel": "„Schritte und Fristen“: Beim Rollen laufen Zeilen über der Kopfzeile weiter – sie steht 22 px zu tief",
+      "ansicht": "Workflow-Editor, Ansicht „Schritte und Fristen“ (hell, dunkel, eingeklappte Seitenleiste)",
+      "art": "gestaltung",
+      "gewicht": "gering",
+      "beschreibung": "Rollt man die Tabelle, bleibt die Kopfzeile „Nr., Bezeichnung, Funktion, Frist (Arbeitstage), Nachweis“ nicht am oberen Rand stehen, sondern 22 px darunter. Im Spalt darüber ziehen angeschnittene Zeilen samt Eingabefeldern durch, sodass etwa Schritt 05 über und Schritt 09 unter den Überschriften steht. Alle mitgelieferten Workflows sind länger als das Fenster, es ist also bei jeder Benutzung zu sehen. Gemessen in hell, dunkel und eingeklappt (je 22 px); bei 400 px tritt es nicht auf.",
+      "schritte": [
+        "Workflows → „VVBau mit Prüfstatik“ → „Öffnen“ → „Schritte und Fristen“ (1440 × 900)",
+        "Die Tabelle etwa bis Schritt 09 nach unten rollen und auf die Kopfzeile sehen"
+      ],
+      "erwartet": "Die Kopfzeile schließt bündig an den Kopf des Editors an, darüber ist nichts zu sehen, wie in den übrigen Tabellen.",
+      "vorschlag": "Ursache ist der obere Innenabstand des Rollbereichs (`.wf-flaeche`, 22 px) bei `.table th { top: 0 }`. In der breiten Ansicht für `.wf-tabelle th` `top: -22px` setzen, am besten über eine gemeinsame Variable mit dem Innenabstand.",
+      "bild": "agenten/.arbeit/011/bilder/qualitaet-5.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgemessen: hell, dunkel und eingeklappt je 22 px Spalt über der Kopfzeile, in dem Zeilen mit Eingabefeldern durchlaufen; bei 400 px rollt die Kopfzeile mit der quer rollenden Tabelle weg, dort kein Spalt. Ursache: `.table th` klebt mit `top: 0` am Inhaltsrand der rollenden Fläche, und `.wf-flaeche` hat 22 px Innenabstand oben.",
+        "umsetzungshinweis": "Zwei Zeilen in `workflowEditor.css`: `.wf-tabelle th { top: -22px; }`, im Abschnitt bis 820 px `-16px` (dort ist der Innenabstand 16 px). Nachgemessen: Spalt 0 in allen drei breiten Darstellungen. `global.css` nicht anfassen. Im selben Paket wie F-0156 und F-0159 (`agenten/.arbeit/011/pruefer-b/prototyp-F-0156-0158-0159.diff`).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/workflowEditor.css"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.138Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12: ein gemeinsames Paket zum Workflow-Editor (F-0156, F-0158, F-0159).",
+        "am": "2027-01-01T12:13:43.259Z"
+      }
+    },
+    {
+      "id": "F-0159",
+      "iteration": 11,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-01T11:43:37.782Z",
+      "status": "zurueckgestellt",
+      "titel": "Workflow-Editor: Ein Klick auf die schon gewählte Art gilt als Änderung – leerer Rückgängig-Schritt und „Änderungen verwerfen?“",
+      "ansicht": "Workflow-Editor, Schrittdetails, Feld „Art“",
+      "art": "bedienung",
+      "gewicht": "gering",
+      "beschreibung": "Klickt man an einer Aufgabe auf „Aufgabe“ (oder an einer Entscheidung auf „Entscheidung“), ändert sich nichts, KaPlan legt aber je Klick einen Rückgängig-Schritt an. „Rückgängig“ tut danach sichtbar nichts, und beim Schließen fragt KaPlan „Änderungen verwerfen?“, obwohl nichts geändert ist. Wer nur nachgesehen hat, überlegt dann, was er verstellt hat. Zweimal nachgestellt (hell an einer Entscheidung, dunkel an einer Aufgabe: zwei Klicks, zwei leere Schritte).",
+      "schritte": [
+        "Workflows → „VVBau mit Prüfstatik“ → „Öffnen“, ersten Schritt anklicken; „Rückgängig“ ist gesperrt",
+        "Unter „Art“ auf das schon gewählte „Aufgabe“ klicken; „Rückgängig“ ist jetzt frei",
+        "„Abbrechen“: „Änderungen verwerfen? Die Änderungen an diesem Workflow gehen verloren.“"
+      ],
+      "erwartet": "Ein Klick auf die gewählte Art tut nichts.",
+      "vorschlag": "In `aendern` (components/WorkflowEditor.tsx) nichts aufnehmen, wenn der neue Stand dem bisherigen gleicht, oder bei „Art“ vorher vergleichen.",
+      "bild": "agenten/.arbeit/011/bilder/qualitaet-6.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 2,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Workflow öffnen, Schritt wählen, auf die schon gewählte Art klicken – „Rückgängig“ wird bedienbar, Escape fragt „Änderungen verwerfen?“, obwohl nichts geändert ist. Ursache: `aendern` nimmt jeden Aufruf in den Verlauf auf, auch ohne Unterschied; `geaendert` ist die Länge dieses Verlaufs. Ebenso nachgestellt, wenn man dieselbe verantwortliche Funktion noch einmal wählt (`funktionSetzen` liefert ein neues Objekt).",
+        "umsetzungshinweis": "An der Ursache, eine Zeile in `aendern` (`WorkflowEditor.tsx`): gleicht der neue Stand dem bisherigen (Vergleich über `JSON.stringify`), den Verlauf unverändert zurückgeben – hilft für Art, Funktion und jede künftige Auswahl. Nicht nur den Klick auf die Art abfangen. Im Prototyp geprüft für den Klick auf die Art: „Rückgängig“ bleibt gesperrt, Escape schließt ohne Frage; die Funktion läuft über dieselbe Zeile, im Prototyp nicht einzeln angeklickt. Im selben Paket wie F-0156.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/WorkflowEditor.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.138Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12: ein gemeinsames Paket zum Workflow-Editor (F-0156, F-0158, F-0159).",
+        "am": "2027-01-01T12:13:43.301Z"
+      }
+    },
+    {
+      "id": "F-0160",
+      "iteration": 11,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T11:46:30.287Z",
+      "status": "geprueft",
+      "titel": "Planliste erneut einlesen: Bekommt ein noch nicht eingegangener Plan seinen ersten Index, bricht KaPlan den laufenden Planlauf ab – Eingang Soll und Verzug sind weg",
+      "ansicht": "Planliste · „Excel-Import …“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Nebenbefunde N-43 und N-250. Viele Büros schicken zuerst eine Liste ohne Index und tragen ihn bei der Lieferung nach. Mit vier Plänen nachgestellt: Eingang Soll 18.12.2026, noch nicht eingegangen, also überfällig. Die zweite Liste nennt nur zusätzlich den Index „a“. KaPlan hält das für einen neuen Index, bricht alle vier Planläufe ab und startet neue. Danach ist das Eingang Soll leer, der erste Schritt ist erst am 18.01.2027 fällig, der Verzug ist verschwunden. Der Abbruch lässt sich nicht zurücknehmen. Die Vorschau sagt es zwar, hat die Zeilen aber vorgewählt. Dazu N-250: Steht neben „Lieferdatum“ eine Spalte „Lieferfrist“ oder „Geplant“, wird still der Tag der Lieferung zum Eingang Soll.",
+      "schritte": [
+        "Liste mit Plancodierung, Titel, Gewerk und Eingang Soll 18.12.2026 einlesen, ohne Index (Dateien: agenten/.arbeit/011/pruefer-n/lief1.xlsx, lief2.xlsx)",
+        "Dieselbe Liste mit Index „a“ und ohne Eingang Soll noch einmal einlesen",
+        "Vorschau: „neuer Index“, alle Zeilen vorgewählt; übernehmen",
+        "Planliste ansehen: Eingang Soll leer, neuer Planlauf ab heute, der alte abgebrochen"
+      ],
+      "erwartet": "Solange der Plan nicht eingegangen ist und KaPlan keinen Index führt, wird der Index nachgetragen. Der Planlauf läuft mit Eingang Soll und Verzug weiter.",
+      "vorschlag": "In der Vorschau „ändert – Index: ohne → a“ statt „neuer Index“, übernommen wie „Nur berichtigen“ im Eintragsdialog. Ist der erste Schritt schon erledigt, bleibt es beim neuen Planlauf. Erprobt in einer Kopie.",
+      "bild": "agenten/.arbeit/011/bilder/team-2.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Vier überfällige Pläne ohne Index bekommen in der zweiten Liste „a“ – alle vier Planläufe werden abgebrochen, das Eingang Soll ist leer, der erste Schritt statt am 18.12.2026 erst am 18.01.2027 fällig. Ebenso das Planverzeichnis ohne Ausgabe („1“ nachgetragen) und ein Plan mit Soll von Hand. Ursache: `zeileAbgleichen` kennt für einen leeren Index in KaPlan nur den Zweig „neuer Index“. Im Eintragsdialog geht nichts verloren, aber dieselbe Lücke ist da: Wer dort den ersten Index einträgt, wird gefragt, und der blaue Knopf ist „Neuer Index – neuer Planlauf …“. Er bräche den Lauf eines Plans ab, der noch gar nicht eingegangen ist. Das gehört zusammen. N-250 ebenfalls bestätigt: Neben „Lieferfrist“, „Frist“, „Geplant“, „fällig am“ oder „Lieferung bis“ wird still „Lieferdatum“ zum Eingang Soll.",
+        "umsetzungshinweis": "Eine Regel für beide Wege: Hat der Eintrag keinen Index, läuft sein aktueller Planlauf und ist dessen erster Schritt offen (`ersterSchrittOffen`), wird der Index nachgetragen – ohne Rückfrage, über `eintragBerichtigen`. Die Bedingung einmal als Funktion anlegen, etwa in `domain/planlisteImport.ts` neben `aktuellerEigenerLauf`. Entwürfe: prototyp-N-43.diff (Import) und der Plaene.tsx-Teil von prototyp-nachtrag.diff (Eintragsdialog, samt Hinweis am Feld), beide in agenten/.arbeit/011/pruefer-n/. Im Import braucht `eintragBerichtigen` den dritten Parameter `bleiben`. Im Dialog nur dann `eintragBerichtigen`, wenn der Index wirklich eingetragen wurde, sonst benennt ein geänderter Titel den Lauf mit um (diese Einschränkung steht im Entwurf, ist aber nur typgeprüft). Geprüft im Entwurf (j1.mjs, j6.mjs): Verzeichnis ohne Ausgabe – Lauf, Eingang Soll und Basisplan bleiben, die mitlaufenden Pläne bekommen ihren Index; neues Eingang Soll und Index zugleich – beides gilt, der Basisplan bleibt beim alten Datum, die Verschiebung steht also wie vorgesehen im Nachweis; nach ersatzlosem Abbruch unverändert ein neuer Lauf auf Wunsch; Soll von Hand bleibt. Im Änderungsprotokoll steht von selbst „Index des Planlaufs berichtigt: – → a“. Erster Schritt erledigt: weiter neuer Index bzw. Rückfrage. N-250: in `nenntTermin` auf `ueberschriftSchluessel` das Muster /termin|abgabe|^frist$|lieferfrist|lieferungbis|geplant|^fallig/ – der Schlüssel schreibt ä als a; „Prüffrist“ und „Frist (AT)“ sperren damit nicht. Nicht anfassen: „0“ nach „ohne“, „A“ nach „a“ (E-019). CLAUDE.md beschreibt `IndexFrage` und den Import, Vorschlag als Diff. Ausführlich mit Prüffällen: agenten/.arbeit/011/team-hinweise.md, Abschnitt 1.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/planlisteImport.ts",
+          "src/bereiche/planlauf/domain/importVorlagen.ts",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/store/store.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.138Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Trägt das Büro einem noch nicht eingegangenen Plan den ersten Index nach, darf das keinen laufenden Planlauf abbrechen und kein Eingang Soll löschen. Eine Regel für Import und Eintragsdialog.",
+        "am": "2027-01-01T11:57:40.295Z"
+      }
+    },
+    {
+      "id": "F-0161",
+      "iteration": 11,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T11:46:30.287Z",
+      "status": "zurueckgestellt",
+      "titel": "Bleibt das Fenster über Nacht offen, stehen „Soll voraussichtlich“, Langfassung und Terminmatrix auf dem Stand von gestern oder früher",
+      "ansicht": "Planlauf · Prozessschritte; Export · Langfassung und Terminmatrix",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefund N-240. Die Termine künftiger Schritte zählen ab heute. Ein offenes Fenster rechnet sie aber erst mit der nächsten Änderung neu. Fenster seit dem 18.12.2026 offen, angesehen am 11.01.2027: „PLM an BVB zur Freigabe – Soll voraussichtlich 21.12.2026“, also ein Termin in der Vergangenheit; nach dem Neuladen steht dort der 12.01.2027. Im Kopf desselben Planlaufs ist „Freigabe voraussichtlich“ schon ab heute gerechnet. Das geht auch nach außen: Am Montag aus einem seit Donnerstag offenen Fenster exportiert, sind 42 von 110 Zeilen der Langfassung und 6 von 14 der Terminmatrix falsch.",
+      "schritte": [
+        "KaPlan am Abend offen lassen (als App am Rechner üblich)",
+        "Am nächsten Arbeitstag einen Planlauf öffnen, ohne vorher etwas zu ändern: „Soll voraussichtlich“ der künftigen Schritte merken",
+        "Export · Langfassung als Excel speichern",
+        "Seite neu laden und beides vergleichen"
+      ],
+      "erwartet": "Anzeige und Export zeigen in einem offenen Fenster dasselbe wie nach dem Neuladen.",
+      "vorschlag": "Der Store gibt den Ansichten die Planläufe mit Terminen ab heute, gerechnet nur nach einem Tageswechsel. Gespeichert wird nichts. Erprobt in einer Kopie: danach keine Abweichung, kein Schreibzugriff.",
+      "bild": "agenten/.arbeit/011/bilder/team-1.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt mit gestellter Uhr: Fenster vom 18.12.2026, angesehen am 11.01.2027. 42 von 110 Zeilen der Langfassung und 6 von 14 der Terminmatrix weichen vom neu geladenen Stand ab, im Planlauf steht „Soll voraussichtlich“ in der Vergangenheit. Ursache: Gerechnet wird nur beim Laden und in `mutate`; `useHeute` zeichnet nach Mitternacht nur neu. Fristenliste, Übersicht und Kurzfassung stimmen schon heute, denn anstehende Schritte haben einen festen Eingang.",
+        "umsetzungshinweis": "Im `StoreProvider` nach einem Tageswechsel den Ansichten einen für heute gerechneten Bestand geben (`useHeute`, `useMemo`, `termineAb` in `domain/bestand.ts`); nur `data` im `value`, alles andere bleibt am gespeicherten Stand. Entwurf: agenten/.arbeit/011/pruefer-n/prototyp-N-240.diff (zwei Messzeilen entfallen). Gemessen: 0 Abweichungen, kein Schreibzugriff, 59 ms bei 257 Planläufen, einmal je Tag. Falle: `ladeDaten` gibt einen nicht speicherbaren Stand ungerechnet zurück, seinen Tag nicht auf heute setzen. Noch nicht geprüft: offener Dialog „Schritt anpassen“ über den Tageswechsel, StrictMode im Entwicklungsserver. README, INVENTAR, Kopf von src/shared/tag.ts und der Vorschlag claude-md/F-0105.diff sagen heute das Gegenteil. Ausführlich mit Prüffällen: agenten/.arbeit/011/team-hinweise.md, Abschnitt 2.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/store/store.tsx",
+          "src/bereiche/planlauf/domain/bestand.ts",
+          "src/shared/tag.ts"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.138Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12, sobald die Pakete dieser Runde übernommen sind.",
+        "am": "2027-01-01T12:13:43.549Z"
+      }
+    },
+    {
+      "id": "F-0162",
+      "iteration": 11,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T11:46:30.287Z",
+      "status": "zurueckgestellt",
+      "titel": "Acht Stellen, an denen KaPlan etwas Falsches sagt – darunter die Rückfrage „Plan herauslösen?“ mit dem falschen Planlauf",
+      "ansicht": "Planliste, Planlauf, Übersicht, Einstellungen, Terminnachweis",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefunde N-96, N-119, N-208, N-172, N-187, N-97, N-35, N-14, dazu N-114 und der Rest von N-123. Das Wichtigste: Wählt man im Eintragsdialog ein anderes Planverzeichnis und klickt dann „Aus dem Verzeichnislauf herauslösen …“, fragt KaPlan „übernimmt den Stand von Planlauf NK-VA-PLV-001“. Übernommen wird aber der Stand von NK-KIB-PLV-001 mit sechs erledigten Schritten. Weiter: Die Vorlaufzeit macht aus „2,5“ still 25 und nimmt 99999 an. „Eingang Soll … verschieben“ um 9999999 Tage blockiert die Seite mehrere Sekunden. Sind alle Projekte archiviert, fordert die Übersicht auf, ein Projekt anzulegen. Drei Sätze treffen nicht immer zu („dann erscheinen nur diese hier und in der Seitenleiste“, „lassen sich nur noch nachträglich einzeln weiterführen“, „werden bei anderer Entscheidung durchlaufen“). „unterschiedlich – bleibt“ steht auch, wenn alle gewählten Pläne leer sind.",
+      "schritte": [
+        "Planliste: einen mitlaufenden Plan öffnen, im Feld „Planverzeichnis“ ein anderes wählen, nicht speichern",
+        "„Aus dem Verzeichnislauf herauslösen …“: Die Rückfrage nennt den Planlauf des neu gewählten Verzeichnisses",
+        "„Herauslösen“ und den neuen Planlauf ansehen: Stand des bisherigen Verzeichnisses",
+        "Einstellungen des Projekts: in „Vorlaufzeit“ 2,5 tippen – es steht 25 da"
+      ],
+      "erwartet": "Rückfrage und Ergebnis stimmen überein; Hinweise stehen nur da, wo sie zutreffen.",
+      "vorschlag": "Herauslösen nur aus dem gespeicherten Verzeichnis anbieten; die unzutreffenden Satzteile streichen statt ergänzen; Zahlenfelder begrenzen.",
+      "bild": "agenten/.arbeit/011/bilder/team-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Alle Teile bis auf die Seitenzahl am Programm gesehen. N-96: Nur der Satz ist falsch, nicht das Ergebnis. Die Rückfrage nennt „Planlauf NK-VA-PLV-001 Ausgabe 02“ und dessen Eingang Soll; übernommen wird richtig der Stand des gespeicherten Verzeichnisses NK-KIB-PLV-001 (6 erledigte Schritte). Speichert man danach, zieht der Plan mit diesem Stand ins neue Verzeichnis um – auch das stimmt. N-97: Ist der Verzeichnislauf ersatzlos abgebrochen, steht „lassen sich nur noch nachträglich einzeln weiterführen“, der Knopf dazu fehlt. N-187: Mit einem markierten von zwei Projekten zeigt auch die Fristenliste nur noch 9 statt 15 Zeilen und der Zähler 4 statt 8; der Satz nennt nur „hier und in der Seitenleiste“. N-114: Gesamtverzug „-58 AT“ mit Bindestrich neben Zeitgewinn „−58 AT“. N-119, N-208, N-172, N-14, N-35 wie gemeldet. Die Seitenzahl fehlt nur noch in der PDF des Terminnachweises (im Code gelesen).",
+        "umsetzungshinweis": "Streichen statt ergänzen. N-96: `elternLauf` in Plaene.tsx nur, wenn `eltern.id === doc.parentId`, wie `buendelVerzeichnis` darunter; der Hinweis am Eingang Soll liest ihn mit, das passt. N-97: zweiter Satz nur mit `buendelLauf`. N-187: Satz nach „dann erscheinen nur diese“ beenden. N-35: „Nicht im aktuellen Verlauf:“ (CLAUDE.md nennt den alten Wortlaut, Diff). N-14: Platzhalter „unterschiedlich – bleibt“ nur bei wirklich verschiedenen Werten. N-119: eigener Entwurf im Feld, Ziffern vor dem Komma, höchstens zwei Stellen; Leeren speichert beim Tippen nicht 0. N-208: höchstens 999 Arbeitstage wie `TAGE_HOECHSTENS` in Fristen.tsx. N-172: „Kein aktives Projekt“ wie `nurArchivierte` in Projekte.tsx. N-114: „−“ an drei Stellen, in Excel bleibt es eine Zahl. `SEITENZAHL_IM_RAND` in die PDF des Terminnachweises. Achtung: F-0142 bis F-0145 ändern ebenfalls Terminnachweis.tsx, nicht gleichzeitig vergeben. Ausführlich mit Prüffällen: agenten/.arbeit/011/team-hinweise.md, Abschnitt 3.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/projekt/Einstellungen.tsx",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/pages/Dashboard.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/bereiche/planlauf/components/Terminnachweis.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.138Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12, sobald die Pakete dieser Runde übernommen sind.",
+        "am": "2027-01-01T12:13:43.592Z"
+      }
+    },
+    {
+      "id": "F-0163",
+      "iteration": 11,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T11:46:30.287Z",
+      "status": "zurueckgestellt",
+      "titel": "E-Mail-Adressen: „tanaka“ lässt sich speichern, der Vermerk nennt die falsche Person, eine eingetippte Adresse ist beim nächsten Mal weg",
+      "ansicht": "Projekt · Reiter „Funktion“; „E-Mail für Outlook vorbereiten“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefunde N-65, N-63, N-168. Die Personenmaske nimmt „tanaka“ als E-Mail-Adresse an und meldet „Angaben von Yuki Tanaka berichtigt“. Erst der E-Mail-Dialog sagt, dass es keine Adresse ist. Trägt man dort eine ein, hier die einer Vertretung, steht im Planlauf trotzdem „Mahnung vorbereitet am 01.01.2027 an Yuki Tanaka“. Wer später nachweisen will, wen er gemahnt hat, liest das Falsche. Und beim nächsten Erinnern steht wieder die alte oder keine Adresse da.",
+      "schritte": [
+        "Reiter „Funktion“, Planprüfer KIB öffnen, E-Mail „tanaka“ eintragen, speichern, „Angaben berichtigen“",
+        "Planlauf mit anstehendem Schritt dieser Person: „Erinnern“",
+        "Als Empfänger vertretung@pruefbuero.example eintragen, in Outlook öffnen",
+        "Vermerk am Schritt lesen, „Erinnern“ noch einmal öffnen"
+      ],
+      "erwartet": "Eine ungültige Adresse fällt beim Eintragen auf, der Vermerk nennt den tatsächlichen Empfänger, und eine fehlende Adresse trägt man nur einmal ein.",
+      "vorschlag": "In der Personenmaske derselbe Satz wie im E-Mail-Dialog; im Vermerk die Adresse, wenn es nicht die der Person ist; fehlt bei der Person eine gültige Adresse, ein Kästchen „Bei Yuki Tanaka speichern“.",
+      "bild": "agenten/.arbeit/011/bilder/team-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Die Personenmaske speichert „tanaka“ ohne ein Wort. Im E-Mail-Dialog eine Vertretung eingetragen und in Outlook geöffnet: gespeichert ist `an: vertretung@pruefbuero.example`, am Schritt steht „Mahnung vorbereitet … an Yuki Tanaka“, denn die Anzeige nimmt den Namen vor der Adresse. Das sind zwei echte Fehler. Den dritten Teil, das Kästchen „Bei … speichern“, empfehle ich nicht: Keine frühere Entscheidung spricht ausdrücklich dagegen, aber es wäre ein weiteres Bedienelement in einem vollen Dialog. Der Dialog nennt den Weg bei fehlender Adresse schon („bitte im Projekt unter „Funktion“ bei der Person ergänzen oder hier eintragen“), und mit der Prüfung in der Maske fällt eine falsche Adresse dort auf, wo sie hingehört.",
+        "umsetzungshinweis": "Nur N-65 und N-63 umsetzen, N-168 mit dieser Begründung schließen. N-65: in beiden Personenmasken (RollenFunktionen.tsx, Z. 1119 und 1683) unter dem Feld derselbe Satz wie in EmailDialog.tsx, wenn etwas dasteht und `empfaengerAdressen` nichts liefert; „Speichern“ nur sperren, wenn die Adresse in diesem Dialog geändert wurde – sonst kommt man an einer Person mit alter falscher Adresse nicht weiter. N-63: in `merkeVersand` bei einer anderen als der Adresse der Person `contactId: null`, `kontaktName: ''`; die Anzeige am Schritt nennt dann von selbst die Adresse. Im Terminnachweis bliebe die Spalte der Person leer, die Adresse steht dort schon daneben – genügt. Chronik und Protokoll mitprüfen. Vorhandene Vermerke bleiben. Ausführlich mit Prüffällen: agenten/.arbeit/011/team-hinweise.md, Abschnitt 4.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/RollenFunktionen.tsx",
+          "src/bereiche/planlauf/components/EmailDialog.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.138Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12, sobald die Pakete dieser Runde übernommen sind.",
+        "am": "2027-01-01T12:13:43.631Z"
+      }
+    },
+    {
+      "id": "F-0164",
+      "iteration": 11,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T11:46:30.287Z",
+      "status": "zurueckgestellt",
+      "titel": "Kurzmeldung liegt auf den Knöpfen des Dialogs, Doppelklick auf „Heute“ öffnet einen fremden E-Mail-Dialog, ein Klick daneben nimmt „E-Mail senden …“ weg",
+      "ansicht": "alle Dialoge · Erledigt-Haken in Fristenliste, Planläufen und Planlauf",
+      "art": "bedienung",
+      "gewicht": "hoch",
+      "beschreibung": "Nebenbefunde N-11, N-89 (Teil), N-167, N-228, N-58, N-59, N-54, N-78, N-73, N-173 (Teil). Viermal unabhängig gemeldet: Die schwarze Kurzmeldung steht unten in der Mitte, genau auf dem Fuß der Dialoge. Nach „Speichern und weitere Person“ deckt sie bei 1440 px „Abbrechen“ und „Speichern und weitere Person“ zu, bei 400 px „Speichern“, und fängt die Klicks dort mindestens 2,6 Sekunden ab. Wer mehrere Personen nacheinander einträgt, wartet jedes Mal. Dazu: Ein Doppelklick auf „Heute“ am Erledigt-Haken trifft mit dem zweiten Klick, was darunter liegt; bei 1440 px Breite öffnete sich in 4 von 20 Fällen „E-Mail für Outlook vorbereiten“ zu einem anderen Schritt. Ein Klick neben „Schritte erledigt“ schließt den Dialog, „E-Mail senden …“ gibt es danach nicht mehr. Nach einem Klick neben „E-Mail senden“ findet die Tastatur den nächsten Haken nicht mehr. In „Neues Projekt“ bewirkt die Eingabetaste nichts.",
+      "schritte": [
+        "Reiter „Funktion“ · „Person hinzufügen“: Namen eintragen, „Speichern und weitere Person“, gleich den nächsten Knopf suchen",
+        "Fristenliste bei 1440 × 700 px: am untersten Haken „Heute“ doppelt klicken",
+        "Reiter „Planläufe“: alle wählen, „Schritte erledigen …“, im Ergebnis neben den Dialog klicken"
+      ],
+      "erwartet": "Die Kurzmeldung verdeckt nichts, was man gerade braucht; ein Klick zu viel bleibt ohne Folgen.",
+      "vorschlag": "Ist ein Dialog offen, steht die Kurzmeldung oben, und sie lässt Klicks durch. Das Menü schluckt den zweiten Klick eines Doppelklicks. „Schritte erledigt“ schließt nicht beim Klick daneben. Die drei gemeinsamen Teile sind in einer Kopie erprobt.",
+      "bild": "agenten/.arbeit/011/bilder/team-5.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Nach „Speichern und weitere Person“ liegt die Kurzmeldung bei 1440 und 1280 px auf „Abbrechen“ und „Speichern und weitere Person“, bei 400 px auf „Speichern“, und fängt Klicks ab. Doppelklick auf „Heute“: in 4 von 20 Fällen öffnete sich ein fremder E-Mail-Dialog. Klick neben „Schritte erledigt“ nimmt „E-Mail senden …“ weg, Klick neben „E-Mail senden“ verliert den Fokus. Zur Kurzmeldung oben: Das erste Feld (dort steht der Fokus) bleibt bei allen Breiten frei, auch mit vier Zeilen bei 400 px. Verdeckt ist der Titel, das Kreuz erst ab etwa 570 px Breite bzw. zwei Zeilen; anklickbar bleibt es. Mein erster Entwurf (`body:has(.overlay)`) springt aber: beim Schließen des Dialogs von oben nach unten, beim Öffnen von unten nach oben.",
+        "umsetzungshinweis": "Den Ort beim Erscheinen festlegen statt über `:has`: im `ToastProvider` ein `useLayoutEffect`, der beim ersten Eintrag nach einem offenen `.overlay` schaut und die Klasse `oben` setzt; sie gilt, solange Meldungen stehen. Entwurf: toast.tsx und global.css in agenten/.arbeit/011/pruefer-n/prototyp-nachtrag.diff. Gemessen (j5.mjs, j6.mjs): kein Sprung in beiden Richtungen; schließt „Speichern“ den Dialog, steht die Meldung wie bisher unten. Öffnet man gleich darauf einen Dialog, bleibt sie unten, lässt aber Klicks durch. `pointer-events: none` ist der wichtigste Teil. Die Abhängigkeit von neueren Firefox-Fassungen entfällt. Übrige Teile aus prototyp-N-58.diff: `folgeklickSchlucken` in menue.tsx, `.overlay` in `inMenueOderDialog` (fokus.ts). Dazu `klickDanebenSchliesst={false}` in SammelErledigen.tsx, wenn es „E-Mail senden …“ gibt, und `beiEnter` in Projekte.tsx (`ProjektDialog`). Gilt in allen drei Bereichen: je ein Menü und ein Dialog dort ansehen, zwei Dialoge übereinander, „Neue Fassung“. Erst nach F-0141, der SammelErledigen.tsx ändert. Ausführlich mit Prüffällen: agenten/.arbeit/011/team-hinweise.md, Abschnitt 5.",
+        "betroffeneDateien": [
+          "src/shared/toast.tsx",
+          "src/shared/global.css",
+          "src/shared/menue.tsx",
+          "src/shared/fokus.ts",
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/pages/Projekte.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.138Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12, sobald die Pakete dieser Runde übernommen sind.",
+        "am": "2027-01-01T12:13:43.671Z"
+      }
+    },
+    {
+      "id": "F-0165",
+      "iteration": 11,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T11:46:30.287Z",
+      "status": "zurueckgestellt",
+      "titel": "Excel-Import: Zwölf Zeilen Hilfetext am Stück, bevor man eine Datei wählt – kaum jemand liest sie, das Wichtige geht unter",
+      "ansicht": "Planliste · „Excel-Import …“, Reiter „Funktion“ · „Excel-Import …“, leere Planliste",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefunde N-89 (Teil), N-08, N-231 (Teil). Beide Import-Dialoge beginnen mit einem Textblock: Der für Pläne hat zwölf Zeilen, der für Funktionen ist ähnlich lang. Fast alles darin sagt die Vorschau danach an der betroffenen Zeile: neuer Index, fehlendes Gewerk, fehlende Pläne, Spalten zuordnen. Vor dem Lesen braucht man nur, welche Spalten es gibt, was Pflicht ist und dass es eine Vorlage gibt. Dazu zeigt die leere Planliste den blauen Knopf „Neuer Eintrag“ zweimal.",
+      "schritte": [
+        "Planliste · „Excel-Import …“ öffnen: grauer Kasten unten",
+        "Reiter „Funktion“ · „Excel-Import …“ öffnen: ebenso",
+        "Planliste eines neuen Projekts öffnen: „Neuer Eintrag“ oben und in der Mitte"
+      ],
+      "erwartet": "Zwei bis drei Sätze, der Rest dort, wo er gebraucht wird; ein Hauptknopf.",
+      "vorschlag": "Kasten auf die Spalten, die Pflichtangabe und „Vorlage“ kürzen. Nichts Neues hinzufügen. Im Leerzustand der Planliste ein weißer Knopf.",
+      "bild": "agenten/.arbeit/011/bilder/team-6.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Der graue Kasten im Planlisten-Import hat bei 1440 px zwölf Zeilen, der im Funktionen-Import ist ähnlich lang. Neuer Index, fehlendes Gewerk, fehlende Pläne und nicht erkannte Spalten sagt die Vorschau danach an der betroffenen Zeile. Die leere Planliste zeigt „Neuer Eintrag“ zweimal als blauen Hauptknopf; die Designregeln sehen einen je Ansicht vor.",
+        "umsetzungshinweis": "PlaeneImport.tsx (Z. 1596) und RollenImport.tsx (Z. 1304): kürzen auf Spalten, Pflichtangabe (Pläne: Codierung oder Titel, `PFLICHT`; Funktionen: Name), „Vorlage“ und einen Satz zur Vorschau. Nichts Aufklappbares, kein Ersatztext an anderer Stelle im Dialog. Was entfällt, muss in der README stehen; dort nur Fehlendes ergänzen. Plaene.tsx, Leerzustand: `.btn` statt `.btn-primary`. INVENTAR zitiert Teile wörtlich. Nach F-0160, gleiche Datei. Ausführlich mit Prüffällen: agenten/.arbeit/011/team-hinweise.md, Abschnitt 6.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T12:13:43.138Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt und vorgesehen für Runde 12, sobald die Pakete dieser Runde übernommen sind.",
+        "am": "2027-01-01T12:13:43.715Z"
       }
     }
   ]
