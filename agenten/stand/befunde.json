@@ -3522,7 +3522,7 @@
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import wechselt die Zuständigen laufender Planläufe, ohne es zu sagen – von Hand fragt KaPlan an derselben Stelle nach",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "bedienung",
@@ -3562,6 +3562,14 @@
         "was": "umsetzen",
         "grund": "Der Import der Funktionen wechselt Zuständige laufender Planläufe, ohne es zu sagen. Durch spätere Änderungen ist die Lösung einfacher geworden (jetzt mittel).",
         "am": "2027-01-01T06:22:27.873Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0051",
+        "iteration": 10,
+        "begonnenAm": "2027-01-01T09:34:51.369Z",
+        "nachbesserungen": 0,
+        "zusammen": []
       }
     },
     {
@@ -5479,7 +5487,7 @@
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Alles ersetzen“ stellt den Stand der Sicherung nicht her: Projektname, Kontaktdaten und Besetzung bleiben, wie sie waren",
       "ansicht": "Seitenleiste – „Einspielen“, Dialog „Sicherung einspielen“, Knopf „Alles ersetzen“",
       "art": "fehler",
@@ -5526,11 +5534,90 @@
         "zweig": "arbeit/F-0080",
         "iteration": 10,
         "begonnenAm": "2027-01-01T07:29:50.578Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0084"
-        ]
-      }
+        ],
+        "zusammenfassung": "„Alles ersetzen“ stellt jetzt den Stand der Sicherung her: Projektname, Kontaktdaten, Besetzung und archivierte Projekte sind danach wie in der Datei. In Projekten, die auch ein anderer Bereich führt, bleiben die gemeinsamen Angaben und die vorhandenen Personen, wie sie jetzt sind; der Dialog nennt diese Projekte vorher und sagt dazu, wenn Personen aus der Sicherung wieder dazukommen. Das gilt in allen drei Bereichen; ältere Sicherungen lassen sich weiter einspielen und lassen den Archivstand, wie er ist.",
+        "commits": [
+          "ba46d93",
+          "df63eaf",
+          "92175be",
+          "7ab9ef6",
+          "6a3430f"
+        ],
+        "dateien": [
+          "src/gemeinsam/abgleich.ts",
+          "src/gemeinsam/register.ts",
+          "src/gemeinsam/useRegisterAbgleich.ts",
+          "src/gemeinsam/ProjektBereiche.tsx",
+          "src/bereiche/planlauf/components/SicherungEinspielen.tsx",
+          "src/bereiche/planlauf/store/store.tsx",
+          "src/bereiche/planlauf/store/storage.ts",
+          "src/bereiche/projektsteuerung/components/Sicherung.tsx",
+          "src/bereiche/projektsteuerung/store/store.tsx",
+          "src/bereiche/projektsteuerung/store/storage.ts",
+          "src/bereiche/baubetrieb/components/Sicherung.tsx",
+          "src/bereiche/baubetrieb/store/store.tsx",
+          "src/bereiche/baubetrieb/store/storage.ts"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "docs/OPTIMIERUNG.md",
+          "src/gemeinsam/register.ts (Kopfkommentar)",
+          "agenten/.arbeit/010/claude-md-F-0080.diff (Vorschlag)"
+        ],
+        "offen": "NACHBESSERUNG, bitte ansehen: (a) Beim Nachmessen fiel auf, dass „vorhandene Personen bleiben“ im Planlaufmanagement für die Besetzung nicht immer gilt: Hat dort inzwischen jemand anderes die Funktion der gelöschten Person, bekommt die zurückgekehrte sie wieder, und der andere verliert sie im Planlaufmanagement (eine Person je Funktion; in der Projektsteuerung behalten sie beide). Deshalb steht „mit ihren damaligen Funktionen“ im Satz; die README sagt es ausdrücklich. Gehört zur Frage E-015. (b) Der Satz bleibt in drei Randfällen ungenau, alle bisheriges Verhalten: Verknüpft erst das Einspielen zwei Projekte gleicher Nummer, füllt die Sicherung leere Angaben, Funktionen kommen dazu und Abweichendes steht als Vermerk in der Beschreibung (steht in der README, nicht im Dialog). Führen im Register mehrere Personen dieselbe Funktion, zeigt das Planlaufmanagement nur eine davon, nach dem Einspielen womöglich eine andere. Nennt das Register für eine Person mehrere Funktionen, zeigt die Projektsteuerung nur eine davon, womöglich eine andere. Das Skript zählt diese Fälle getrennt und lässt nur sie zu. AUS DEM ERSTEN DURCHGANG: (1) src/gemeinsam/abgleich.ts, Schritt 4 von `abgleichen`: `belegt` zählt jetzt auch die Kennungen, die das Register für diesen Bereich schon vergeben hat. Das ist die einzige Änderung, die auch ohne Einspielen wirkt. Sie behebt einen vorhandenen Fehler, den die Schleife aufgedeckt hat (zwei Personen des Registers bekamen dieselbe Kennung, eine überschrieb die andere, auch im anderen Bereich). Der Vergleich alt gegen neu (06) fand keinen Unterschied, deckt diesen Kollisionsfall aber nicht ab. (2) src/gemeinsam/useRegisterAbgleich.ts: `wartend` und `speicherVoll` – bei vollem Speicher geht die Sicherung erst ins Register, wenn der Bestand gespeichert ist. NICHT GEPRÜFT ODER BEWUSST SO: Lässt sich nur das Register nicht speichern, der Bestand aber schon, gilt nach dem Neuladen wieder das alte Register; der vorhandene Hinweis „Projektregister nicht gespeichert.“ warnt davor, durchgespielt habe ich den Fall nicht. Führt ein anderer Bereich ein Projekt mit derselben Projektnummer, verknüpft erst das Einspielen beide: Es gilt das Register, abweichende Angaben der Sicherung stehen als Vermerk in der Beschreibung (bisheriges Verhalten). Passt die Sicherung nur knapp in den Speicher, kann sie selbst gespeichert sein, während das aus geteilten Projekten Ergänzte nicht mehr passt (einmal in der Schleife, Samen 77 des alten Generators; Bestand und Register stimmten mit der Sicherung überein). Die Regel für geteilte Projekte ist das heutige Verhalten; die Frage E-015 bleibt offen. ZU DEN PRÜFSKRIPTEN: Der erste Zufallsgenerator von 03 und 06 wiederholte sich zu früh; ich habe ihn ersetzt und beide neu laufen lassen, nur diese Zahlen stehen oben. Mit dem alten meldete 03 zwei Ausreißer: Samen 77 war voller Speicher (oben), Samen 80 eine vom Skript doppelt vergebene Kennung, kein Fehler des Programms. 06 enthält kein Einspielen. Skripte: agenten/.arbeit/010/prog-F-0080/; die eigenen Server sind beendet, zum Nachstellen neu-bauen.sh und die Ports in lib.mjs (5382 neu, 5384 alt) bzw. 5380/5381/5383 (Builds alt, main, neu).",
+        "geliefertAm": "2027-01-01T09:24:27.702Z",
+        "zusammengefuehrt": "3e774bb",
+        "claudeMd": "agenten/stand/claude-md/F-0080.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.7,
+          "urteil": "nachbessern",
+          "begruendung": "Wer nach einem Fehler seine Sicherung mit „Alles ersetzen“ einspielt, bekommt jetzt wirklich den gesicherten Stand zurück: Projektname, Kontaktdaten, Besetzung und archivierte Projekte sind danach wie in der Datei, in allen drei Bereichen und auch nach dem Neuladen. Das habe ich an der Oberfläche und an rund 4.200 zufällig erzeugten Ständen nachgerechnet, mit 0 Abweichungen (die bisherige Fassung: in 1.000 davon 499 abweichende Projekte). Zurück geht das Paket wegen eines Satzes: Für Projekte, die auch ein anderer Bereich führt, verspricht der Dialog neu, dass die Personen „bleiben, wie sie jetzt sind“. Wurde seit der Sicherung eine Person gelöscht, stimmt das nicht: Sie ist danach in beiden Bereichen wieder da, ohne Hinweis. Das war schon bisher so, aber niemand hat das Gegenteil zugesagt. Satz und Beschreibung müssen sagen, was geschieht; am Rechenweg ist nichts zu ändern.",
+          "kriterien": {
+            "nutzen": 1.5,
+            "umsetzung": 1.8,
+            "bedienung": 3,
+            "regeltreue": 2.7
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "1) Der Satz im Dialog ist falsch, wenn die Sicherung eine Person nennt, die im geteilten Projekt inzwischen fehlt (`useGeteiltHinweis` in src/gemeinsam/ProjektBereiche.tsx; Planlaufmanagement und Projektsteuerung).\nNachstellen: Demoprojekt in die Projektsteuerung übernehmen, im Planlaufmanagement „Sicherung“, in der Projektsteuerung Yuki Tanaka löschen (sie verschwindet auch im Planlaufmanagement), dann „Einspielen“. Der Dialog sagt „„Ausbaustrecke Nordkreuz“ wird auch in Projektsteuerung geführt: Projektname, Beschreibung und Personen bleiben, wie sie jetzt sind.“ Nach „Alles ersetzen“ steht Yuki Tanaka im Planlaufmanagement UND in der Projektsteuerung wieder in der Liste (Bilder F-0080-gutachter-geteilt.jpg und -danach.jpg; Skript gutachter-F-0080/d-geteilt.mjs). Ursache: `abgleichen`, Schritt 4 a, trägt Personen, die das Register nicht kennt, auch in geteilte Projekte ein; der andere Bereich übernimmt sie beim nächsten Öffnen.\nDas VERHALTEN bitte so lassen (Entscheidung zum Befund: bei geteilten Projekten bleibt es beim heutigen, bis E-015 beantwortet ist; außerdem braucht es das erste Verknüpfen auf einem neuen Gerät). Zu berichtigen ist der Satz, etwa: „…: Projektname, Beschreibung und vorhandene Personen bleiben, wie sie jetzt sind. Personen, die nur die Sicherung nennt, kommen dort dazu.“ Der zweite Teil muss für beide Seiten verständlich sein (die Person erscheint hier und im anderen Bereich) und entfällt in der Baubetriebsplanung, die keine Personen führt. Kein zusätzlicher Kasten; danach bei 400 px noch einmal ansehen, auch mit mehreren Projekten.\n2) Dieselbe Zusage steht an weiteren Stellen und ist dort mitzuziehen: README.md, Abschnitt „Sicherung, Abgleich und Hinweise“ („Was sich die Bereiche teilen, bleibt dort, wie es ist, damit das Einspielen im anderen Bereich nichts ändert.“); Kommentar über `einspielen` in src/gemeinsam/abgleich.ts („im anderen Bereich ändert das Einspielen nichts“); docs/INVENTAR.md (die beiden zitierten Sätze mit „Personen bleiben“ bei Planlaufmanagement und Projektsteuerung und der Absatz zu `einspielen` in 9.2: „gilt das Register“); Vorschlag claude-md-F-0080.diff („für geteilte – auch `offen` – gilt das Register“) um „Personen, die nur die Sicherung nennt, kommen auch dort dazu“ ergänzen.\n3) In die eigene Prüfung einen Fall „Person im geteilten Projekt seit der Sicherung gelöscht“ aufnehmen, und den anderen Bereich dabei ÖFFNEN, bevor verglichen wird: 03-schleife.mjs vergleicht nur seinen gespeicherten Bestand vor dem Öffnen und sieht es deshalb nicht.",
+          "am": "2027-01-01T09:04:18.107Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.9,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer nach einem Fehler seine Sicherung mit „Alles ersetzen“ einspielt, bekommt jetzt wirklich den gesicherten Stand zurück: Projektname, Kontaktdaten, Besetzung und archivierte Projekte sind danach wie in der Datei, in allen drei Bereichen. Beim ersten Mal ging die Änderung zurück, weil der Dialog für Projekte, die auch ein anderer Bereich führt, zu viel versprach: Inzwischen gelöschte Personen kamen wieder, ohne dass er es sagte. Das sagt er jetzt, und nur dann, wenn wirklich jemand dazukommt; ich habe es an der Oberfläche und an 3.600 zufällig erzeugten Ständen geprüft, ohne einen Widerspruch. Ein Rest bleibt: Hat im Planlaufmanagement schon jemand anderes die Funktion der gelöschten Person, verliert er sie dort wieder; das war bisher auch so, steht in der Beschreibung und gehört zur offenen Frage E-015.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.8,
+          "bedienung": 2.3,
+          "regeltreue": 1.8
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T09:33:48.214Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0080-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0080-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T09:34:51.299Z"
     },
     {
       "id": "F-0081",
@@ -5719,7 +5806,7 @@
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Archivierte Projekte sind nach dem Einspielen wieder aktiv – die Sicherung enthält den Archivstand nicht",
       "ansicht": "Seitenleiste – „Sicherung“ und „Einspielen“; Übersicht, Seitenleiste und Fristenliste",
       "art": "fehler",
@@ -5765,7 +5852,8 @@
         "grund": "Gehört zu F-0080: Die Sicherung nimmt künftig den Archivstand der Projekte mit.",
         "am": "2027-01-01T06:22:27.835Z"
       },
-      "mitPaket": "F-0080"
+      "mitPaket": "F-0080",
+      "abgeschlossenAm": "2027-01-01T09:34:51.299Z"
     },
     {
       "id": "F-0085",

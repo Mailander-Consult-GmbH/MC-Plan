@@ -1,0 +1,42 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 27822d6..f4643e2 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -372,7 +372,12 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   Ruhe; führt kein Bereich ein Projekt mehr, entfällt es im Register, `mitgliedschaftLoesen`;
+   Stammdaten gleicher Nummer
+   führt `stammdatenZusammenfuehren` zusammen – das Register gilt, Abweichungen des Bereichs stehen
+-  als Vermerk in der Beschreibung) und die beiden Aktionen unmittelbar auf dem Register,
++  als Vermerk in der Beschreibung), `einspielen` (an Stelle beider nach „Alles ersetzen“ mit einer
++  Sicherung: Projekte, die nur dieser Bereich führt, samt Personen auf den Stand der Sicherung, für
++  geteilte – auch `offen` – gilt das Register; Personen, die nur die Sicherung nennt, kommen auch dort
++  dazu, also auch im anderen Bereich; dazu der Archivstand aus der Datei; `geteiltNachEinspielen`
++  nennt die geteilten und mit `personenDazu`, ob Personen dazukommen) und die beiden Aktionen
++  unmittelbar auf dem Register,
+   `inBereichUebernehmen` („Übernehmen in …“; mit `stammdaten`, wenn der Bereich das Projekt in
+   seiner eigenen Maske selbst anlegt – Baubetriebsplanung) und `bereichArchivieren` (Archiv je Bereich, über die
+   Kennung im Bereich); `useRegisterAbgleich.ts`
+@@ -389,7 +394,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   `VerknuepfungsHinweis` (nennt ein überall archiviertes Projekt „(dort archiviert)“),
+   `useSucheOhneTreffer` (Leerzustand der Projektlisten bei einer Suche ohne aktiven Treffer – nennt
+   Treffer im Archiv und unter „Projekte aus anderen Bereichen“, statt „keinen Treffer“ über einen
+-  zu schreiben), `useLoeschHinweis`, Beteiligte)
++  zu schreiben), `useLoeschHinweis`, `useGeteiltHinweis` (Satz im Dialog „Sicherung einspielen“ aller
++  drei Bereiche über Projekte, die auch ein anderer Bereich führt; der Teil zu den Personen nur, wenn
++  welche dazukommen), Beteiligte)
+   und das **Archiv in den Bereichen**: `ArchivKnopf` („Archivieren“ mit Kurzmeldung, ohne
+   Rückfrage – im Planlaufmanagement in `pages/projekt/Einstellungen.tsx`, Karte „Projekt
+   archivieren“, in Baubetriebsplanung und Projektsteuerung in `pages/ProjektDetail.tsx` im
+@@ -1626,7 +1633,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   Zugehörigkeit stehen allein im Register, nicht im Bestand der Bereiche – archiviert und
+   zurückgeholt wird je Bereich über `ArchivKnopf`/`ArchivHinweis` (`bereichArchivieren`), nicht
+   über eigene Knöpfe oder Felder im Bereich. `ersetzeDaten` und
+-  `zuruecksetzen` melden vorher `ersetzt()` – ein eingespielter Stand wird nicht übertragen.
++  `zuruecksetzen` melden vorher `ersetzt()` – ein eingespielter Stand wird nicht übertragen;
++  `ersetzeDaten` gibt dabei den Archivstand der Sicherung mit (`ersetzt({ archiviert })`), dann
++  gleicht `einspielen` ab – passt der Bestand nicht in den Speicher (`speicherVoll`), erst, wenn er
++  gespeichert ist. Die Sicherungsdatei nennt den Archivstand eigens (`archiviert`,
++  `archivFuerSicherung` in `register.ts`; `sicherungLesen` liefert ihn neben `daten`).
+   Einen aus einem anderen Fenster nachgeladenen Stand melden die Stores dagegen mit
+   `nachgeladen()`, nicht mit `ersetzt()`: Bestand und Register kommen dort als zwei getrennte
+   `storage`-Ereignisse an, ein Abgleich dazwischen nähme die Änderungen des anderen Fensters

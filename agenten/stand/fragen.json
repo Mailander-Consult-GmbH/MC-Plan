@@ -116,7 +116,7 @@
     {
       "id": "E-015",
       "titel": "„Alles ersetzen“ beim Einspielen: Soll bei Projekten, die mehrere Bereiche führen, weiter der gemeinsame Stand gelten?",
-      "text": "Name, Kontakte und Besetzung eines Projekts teilen sich die Bereiche. Spielt man im Planlaufmanagement eine ältere Sicherung ein, gilt bei geteilten Projekten danach trotzdem der gemeinsame, neuere Stand – so ist es beschrieben, der Dialog sagt es aber nicht. Bei Projekten, die nur das Planlaufmanagement führt, ist dasselbe Verhalten ein Fehler und wird behoben. (a) So lassen und im Dialog sagen. (b) Auch bei geteilten Projekten die Sicherung gelten lassen – dann ändert das Einspielen im Planlaufmanagement auch die Baubetriebsplanung und die Projektsteuerung. Empfehlung: (a).",
+      "text": "Name, Kontakte und Besetzung eines Projekts teilen sich die Bereiche. Spielt man im Planlaufmanagement eine ältere Sicherung ein, gilt bei geteilten Projekten danach trotzdem der gemeinsame, neuere Stand – so ist es beschrieben, der Dialog sagt es aber nicht. Bei Projekten, die nur das Planlaufmanagement führt, ist dasselbe Verhalten ein Fehler und wird behoben. (a) So lassen und im Dialog sagen. (b) Auch bei geteilten Projekten die Sicherung gelten lassen – dann ändert das Einspielen im Planlaufmanagement auch die Baubetriebsplanung und die Projektsteuerung. Empfehlung: (a). Stand 01.01.: (a) ist umgesetzt, der Dialog sagt es vorher. Eine Ausnahme gibt es: Personen, die seit der Sicherung gelöscht wurden, kommen in allen Bereichen mit ihren damaligen Funktionen wieder dazu; wer im Planlaufmanagement inzwischen diese Funktion hat, verliert sie dort.",
       "befund": "F-0080",
       "gestelltAm": "2026-12-31T00:06:24.562Z",
       "antwort": null
