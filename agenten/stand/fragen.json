@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 21,
+  "naechsteNummer": 22,
   "fragen": [
     {
       "id": "E-001",
@@ -159,6 +159,14 @@
       "text": "Antwortet der Bauvorlageberechtigte „Nachreichung“, schlägt KaPlan dem Planer heute die E-Mail „anbei erhalten Sie den Plan …“ vor – dass er etwas nachreichen soll, steht nicht darin. Soll stattdessen eine neue Vorlage „Nachreichung anfordern“ vorgeschlagen werden? Kern des Textes: „… fehlen für die Prüfung des folgenden Plans noch Unterlagen oder Angaben: (Plan, Gewerk). Nachzureichen sind: UNTERLAGEN EINFÜGEN. Bitte reichen Sie sie bis zum (Soll-Datum) nach.“ Die Stelle UNTERLAGEN EINFÜGEN füllen Sie vor dem Senden aus, KaPlan hebt sie rot hervor. Empfehlung: ja. Den Text können Sie unter Einstellungen → E-Mail-Vorlagen jederzeit ändern.",
       "befund": "F-0129",
       "gestelltAm": "2027-01-01T00:56:19.285Z",
+      "antwort": null
+    },
+    {
+      "id": "E-021",
+      "titel": "Schritt eingefügt, während ein anderer läuft: Wem zählt die Zeit davor?",
+      "text": "Der Plan liegt seit 18 Arbeitstagen beim Prüfer (Frist 15). Dann verlangt der Auftraggeber einen zusätzlichen Schritt davor, und der Plan geht erst danach wieder zum Prüfer. Heute zählt der Terminnachweis die 18 Tage als „Übergabelücke“ beim Planlaufmanagement – das ist sicher falsch. Soll er sie ganz dem Prüfer zurechnen, oder nur die 3 Tage über seiner Frist dem Prüfer und die übrigen 15 als Planänderung dem Auftraggeber? Empfehlung: 3 beim Prüfer, 15 beim Auftraggeber. Bis zu Ihrer Antwort nennt KaPlan die Zeit richtig beim Namen, zählt sie aber weiter beim Planlaufmanagement; umordnen können Sie sie wie jeden Posten.",
+      "befund": "F-0115",
+      "gestelltAm": "2027-01-01T00:56:56.706Z",
       "antwort": null
     }
   ]
