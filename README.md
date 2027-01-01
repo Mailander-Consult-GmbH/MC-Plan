@@ -740,8 +740,8 @@ Zeile nicht Straße und Ort nennt, und ersetzt dann wie diese eine vorhandene). 
 leer, gelten weitere Überschriften üblicher Beteiligtenlisten: *Ansprechpartner* und *Vor- und
 Nachname* (nur ohne eine Spalte *Vorname*), *Telefon-Nr.*, *Tel.-Nr.*, *Mobil-Nr.*, *Mobilnummer*,
 *E-Mail-Adresse*, *Str.*, *Straße / Nr.* (auch *Straße / Hausnr.*, *Straße und Hausnummer*),
-*PLZ / Ort*, *Bemerkungen* und *Anmerkung*. „Kontakt“, „Aufgabe“ und „Titel“ sind mehrdeutig und bleiben
-nicht erkannte Spalten.
+*PLZ / Ort* (eine eigene Spalte *PLZ* zählt daneben nicht noch einmal), *Bemerkungen* und *Anmerkung*.
+„Kontakt“, „Aufgabe“ und „Titel“ sind mehrdeutig und bleiben nicht erkannte Spalten.
 
 Gehen mit dem Import **offene Schritte laufender Planläufe an eine andere Person**, sagt es ein Kasten
 über der Vorschau, wie beim Besetzen von Hand: „Mit diesem Import gehen 8 offene Schritte in 1 laufenden
@@ -1036,14 +1036,17 @@ Planverzeichnis · Eingang Soll · Datum Ausgabe · Workflow · Bemerkung* (frü
 Feld damit leer**, gelten weitere Überschriften aus den Listen der Büros – für den Titel
 *Planbezeichnung*, *Planbenennung*, *Benennung* und *Plantitel* (nur neben einer Spalte mit der
 Codierung: steht *Planbezeichnung* allein, ist sie oft selbst die Codierung), für das Eingang Soll
-*Liefertermin*, *Lieferdatum*, *Abgabetermin*, *Abgabedatum* und *Abgabe*, für die Codierung
+*Liefertermin*, *Lieferdatum*, *Abgabetermin* und *Abgabedatum*, für die Codierung
 *Zeichnungsnummer* und *Zeichnungs-Nr.*, für den Index *Ind.* und *Planindex*, für die Bemerkung
-*Bemerkungen*, *Anmerkung* und *Anmerkungen*. Neben „Eingang Soll“ bleibt „Abgabe“ also eine nicht
+*Bemerkungen*, *Anmerkung* und *Anmerkungen*. Neben „Eingang Soll“ bleibt „Lieferdatum“ also eine nicht
 erkannte Spalte, und stehen zwei solche Überschriften für ein Feld da („Liefertermin“ und
-„Lieferdatum“), wählt KaPlan keine aus. Mehrdeutige wie „Termin“, „Abgabe Soll“ und „Planname“ kennt
-es nicht („Datum“ ist das Datum der Ausgabe). „Nummer“ und „Name“ sind nur der Rückfall für die Codierung: Steht daneben eine Spalte
-„Plancodierung“ oder „Plan-Nr.“, gilt diese, und die laufende Nummer der Liste bleibt draußen. Was von
-Hand zugeordnet ist, geht immer vor, auch „– nicht übernehmen –“. Die
+„Lieferdatum“), wählt KaPlan keine aus. Mehrdeutige wie „Termin“, „Soll-Termin“, „Abgabe“ und
+„Planname“ kennt es nicht („Datum“ ist das Datum der Ausgabe). **Heißt eine nicht zugeordnete Spalte
+„Termin“ oder „Plantermin“ oder nennt sie „Soll“ als Wort, bleibt das Eingang Soll leer**: Neben
+„Soll-Termin“ ist „Abgabedatum“ meist der Tag der Lieferung. Welche Spalte gilt, wählt man dann über
+**Spalten zuordnen …** (siehe unten). „Nummer“ und „Name“ sind nur der Rückfall für die Codierung:
+Steht daneben eine Spalte „Plancodierung“ oder „Plan-Nr.“, gilt diese, und die laufende Nummer der
+Liste bleibt draußen. Was von Hand zugeordnet ist, geht immer vor, auch „– nicht übernehmen –“. Die
 Liste darf **auf einem späteren Blatt** der Mappe stehen, etwa hinter einem Deckblatt: Vorgewählt
 ist das erste Blatt, auf dem KaPlan die Kopfzeile an *Plancodierung* oder *Titel* erkennt (eine
 nur vermutete Zeile zählt nicht, siehe unten) und darunter Zeilen stehen – sonst das erste. Hat
