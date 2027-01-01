@@ -469,27 +469,43 @@ export function nichtInDerDatei(
   const istGenannt = (d: PlanDocument) => codierungen.has(codierungSchluessel(d.nummer));
   const fehlend = mitCodierung.filter((d) => !istGenannt(d) && aktuellerEigenerLauf(d, alle, runs)?.status === 'laufend');
 
-  /** Die Gruppen eines Eintrags, von der engsten zur weitesten: seine Reihe, dann die Anfänge seiner Codierung. */
-  const gruppen = (d: PlanDocument) => {
+  /**
+   * Die Gruppen eines Eintrags, von der engsten zur weitesten: seine Reihe, dann die Anfänge seiner Codierung.
+   * `zweig` ist der nächstlängere Anfang – über ihn gehört der Eintrag zur Gruppe; beim ersten gibt es keinen.
+   */
+  const gruppenVon = (d: PlanDocument) => {
     const anfaenge = codierungsAnfaenge(d.nummer);
     const gewerk = d.gewerk.trim().toLowerCase();
-    return [`reihe\u0000${anfaenge[0]}\u0000${gewerk}`, ...anfaenge.filter(Boolean).map((a) => `anfang\u0000${a}\u0000${gewerk}`)];
+    return [
+      { schluessel: `reihe\u0000${anfaenge[0]}\u0000${gewerk}`, zweig: '' },
+      ...anfaenge
+        .filter(Boolean)
+        .map((anfang, i) => ({ schluessel: `anfang\u0000${anfang}\u0000${gewerk}`, zweig: i > 0 ? anfaenge[i - 1] : '' })),
+    ];
   };
-  const zaehlen = (docs: readonly PlanDocument[]) => {
-    const anzahl = new Map<string, number>();
-    for (const d of docs) for (const g of gruppen(d)) anzahl.set(g, (anzahl.get(g) ?? 0) + 1);
-    return anzahl;
+  /** Je Gruppe: wie viele die Datei nennt, aus welchen Zweigen sie etwas nennt und wie viele fehlen. */
+  const gruppen = new Map<string, { da: number; zweige: Set<string>; fehlt: number }>();
+  const gruppe = (schluessel: string) => {
+    if (!gruppen.has(schluessel)) gruppen.set(schluessel, { da: 0, zweige: new Set(), fehlt: 0 });
+    return gruppen.get(schluessel)!;
   };
-  const inDatei = zaehlen(mitCodierung.filter(istGenannt));
-  const nichtInDatei = zaehlen(fehlend);
+  for (const d of mitCodierung.filter(istGenannt)) {
+    for (const { schluessel, zweig } of gruppenVon(d)) {
+      gruppe(schluessel).da += 1;
+      gruppe(schluessel).zweige.add(zweig);
+    }
+  }
+  for (const d of fehlend) for (const { schluessel } of gruppenVon(d)) gruppe(schluessel).fehlt += 1;
+
   return fehlend.filter((d) => {
+    const [reihe, ...anfaenge] = gruppenVon(d).map(({ schluessel }) => gruppe(schluessel));
+    if (reihe.da >= GENANNT_JE_REIHE * reihe.fehlt) return true;
     /** So viele nennt die Datei aus der engsten Gruppe, aus der sie überhaupt etwas nennt. */
-    let engere = 0;
-    return gruppen(d).some((g, i) => {
-      const da = inDatei.get(g) ?? 0;
-      const jeAnfang = engere > 0 && engere < da ? GENANNT_JE_ANFANG.engereGenannt : GENANNT_JE_ANFANG.sonst;
+    let engere = reihe.da;
+    return anfaenge.some(({ da, zweige, fehlt }) => {
+      const grenze = engere > 0 && engere < da ? GENANNT_JE_ANFANG.engereGenannt : GENANNT_JE_ANFANG.sonst;
       engere ||= da;
-      return da >= (i === 0 ? GENANNT_JE_REIHE : jeAnfang) * (nichtInDatei.get(g) ?? 0);
+      return zweige.size >= 2 && da >= grenze * fehlt;
     });
   });
 }
