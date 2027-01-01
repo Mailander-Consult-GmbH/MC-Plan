@@ -2233,10 +2233,9 @@ Auswahl und Stelle (siehe [Planläufe](#planläufe-soll-ist-termine), *Zurück*)
   und bisheriges Soll, „(von Hand)“, wenn es so gesetzt war – und, sobald eine Angabe dasteht, das
   neue („24.12.2026 → 04.01.2027“); über sechs Schritte hinaus nennt er die Zahl der übrigen. Darüber
   steht, was die Vorgabe bewirkt: „Der neue Termin ersetzt die gerechnete Frist; die folgenden
-  Schritte rücken mit. Im Terminnachweis stehen zusätzliche Tage bei der Seite der zuständigen
-  Funktion, ein früherer Termin als Zeitgewinn.“ Alle neuen Termine gehen vom jetzigen Stand aus: Sind
-  zwei Schritte desselben Planlaufs hintereinander gewählt, rückt auch der zweite nur einmal um diese
-  Tage. Der freiwillige **Grund** steht im Änderungsprotokoll und im Terminnachweis. Wie
+  Schritte rücken mit. Im Terminnachweis steht der Unterschied zur gerechneten Frist: Tage danach bei
+  der Seite der zuständigen Funktion, Tage davor als Zeitgewinn. Verzug zählt ab dem neuen Termin.“
+  Der freiwillige **Grund** steht im Änderungsprotokoll und im Terminnachweis. Wie
   *Soll-Termin manuell vorgeben* in *Anpassen* wirkt es nur an offenen Schritten aktueller,
   laufender Planläufe, ohne Frage nach der Seite; ist ein gewählter Schritt inzwischen erledigt, sagt
   es der Dialog. Danach meldet KaPlan „Soll von 3 Schritten auf TT.MM.JJJJ gesetzt.“ bzw. „Soll von
