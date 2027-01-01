@@ -13,6 +13,7 @@ import { useToast } from '../../shared/toast';
 import { Card, ConfirmDialog, EmptyState } from '../../shared/ui';
 import { useNachObenBeiSeitenwechsel } from '../../shared/scrollen';
 import { SeitenleisteGriff, SeitenleisteKnopf, useSeitenleiste } from '../../shared/seitenleiste';
+import { useHeute } from '../../shared/tag';
 import { BereichWechsel } from '../../shell/BereichWechsel';
 import { Hinweisleisten } from './components/Hinweisleisten';
 import { SicherungEinspielenDialog, SicherungWaehlen, type Sicherung } from './components/Sicherung';
@@ -35,6 +36,8 @@ import { RegisterHinweis } from '../../gemeinsam/RegisterHinweis';
 
 export function App() {
   const { data, ladeZustand, zuruecksetzen } = useStore();
+  // Bleibt das Fenster über Mitternacht offen, zeichnen Zähler und Ansichten mit dem neuen Tag neu
+  useHeute();
   // Ein Stand aus einer neueren Fassung darf weder ersetzt noch zurückgesetzt werden
   const gesperrt = ladeZustand === 'neuere_fassung';
   const gesperrtTitel = 'Gesperrt, damit der Stand aus der neueren Fassung erhalten bleibt';

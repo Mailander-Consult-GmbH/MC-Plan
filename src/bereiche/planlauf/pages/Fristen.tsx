@@ -55,7 +55,7 @@ import {
   type Ampel,
   type FristEintrag,
 } from '../domain/engine';
-import { formatDate } from '../../../shared/dates';
+import { formatDate, today } from '../../../shared/dates';
 import { nachSuche } from '../../../shared/suche';
 import { kurzeListe, ohneStern } from '../domain/markierung';
 import { relativText, verschiebungText, zeitrahmen } from '../domain/zaehlweise';
@@ -209,6 +209,8 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
 
   // Dieselben Projekte wie Übersicht und Zähler der Seitenleiste: markierte, sonst alle; archivierte nie
   const archiviert = useArchivierte('planlauf');
+  // Die Ampel einer Zeile hängt am Tag (useHeute, src/shared/tag.ts)
+  const heute = today();
   const zeilen = useMemo((): Zeile[] => {
     const ids = sichtbareProjekte(data.projects, archiviert).map((p) => p.id);
     const gewerkListen = new Map(ids.map((id) => [id, gewerkeFuerProjekt(data, id)]));
@@ -229,7 +231,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
         firma: kontakt?.firma.trim() ?? '',
       };
     });
-  }, [data, archiviert]);
+  }, [data, archiviert, heute]);
 
   // Aktive Projekte, die hier fehlen, weil ihnen der Stern fehlt – die Leerzustände geben für sie keine Entwarnung
   const nichtMarkiert = useMemo(() => ohneStern(data.projects, archiviert), [data.projects, archiviert]);
@@ -846,6 +848,7 @@ function SollVorgebenDialog({
   }, [art, datum, tageZahl]);
   // Die gewählten Schritte, wie sie jetzt im Bestand stehen – ohne die, die inzwischen erledigt sind
   const stand = useMemo(() => sollStand(data, schritte, aenderung), [data, schritte, aenderung]);
+  const heute = today();
   const hinweise = useMemo((): SollHinweisTexte => {
     // Je Projekt eine Zählweise (seine freien Tage)
     const rahmen = new Map(data.projects.map((p) => [p.id, zeitrahmen(p)]));
@@ -855,9 +858,9 @@ function SollVorgebenDialog({
       stand: 'anstehend' as const,
       neu,
     }));
-    if (art === 'datum') return sollHinweise(datum, pruefen);
-    return verschiebeHinweise(pruefen.flatMap((s) => (s.neu ? [{ ...s, neu: s.neu }] : [])));
-  }, [data, stand, art, datum]);
+    if (art === 'datum') return sollHinweise(datum, pruefen, heute);
+    return verschiebeHinweise(pruefen.flatMap((s) => (s.neu ? [{ ...s, neu: s.neu }] : [])), heute);
+  }, [data, stand, art, datum, heute]);
 
   const vonHand = stand.filter((s) => s.step.sollManuell).length;
   const nichtOffen = schritte.length - stand.length;

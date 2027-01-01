@@ -291,7 +291,12 @@ export function PlanlaufDetail({
   const vorlauf = vorlaufVon(project);
   const abweichungen = run.steps.filter((s) => s.abweichung).length;
   const beendet = run.status !== 'laufend';
-  const nw = useMemo(() => terminnachweis(run, project, rollen, kontakte, doc), [run, project, rollen, kontakte, doc]);
+  // Nachweis und Prognose rechnen Ausstehendes ab heute (useHeute, src/shared/tag.ts)
+  const heute = today();
+  const nw = useMemo(
+    () => terminnachweis(run, project, rollen, kontakte, doc, heute),
+    [run, project, rollen, kontakte, doc, heute],
+  );
   const fortschrittWert = fortschritt(run, project, doc);
   const erledigtImVerlauf = verlauf.schritte.filter(istErledigt).length;
   /**
@@ -300,8 +305,8 @@ export function PlanlaufDetail({
    * abgeschlossener Lauf hat 100 % und zählt seinen Verlauf.
    */
   const ausstehend = useMemo(
-    () => (run.status === 'abgeschlossen' ? null : prognose(run, project, doc)),
-    [run, project, doc],
+    () => (run.status === 'abgeschlossen' ? null : prognose(run, project, doc, heute)),
+    [run, project, doc, heute],
   );
   /** Gewichtet wird nach Fristen – ohne jede Frist zählen die Schritte (wie in `fortschritt`). */
   const nachFristen = ausstehend
@@ -2054,18 +2059,23 @@ function SchrittDialog({
   // Was an einem neuen Soll von Hand auffällt (vor heute, weit in der Zukunft, vor dem Eingang, kein Arbeitstag) – nur
   // Hinweis, und erst, wenn der Termin ein anderer ist als der gespeicherte: Ein altes Soll von Hand darf längst
   // überschritten sein
+  const heute = today();
   const sollAuffaellig = useMemo(
     () =>
       step && form.sollManuell && form.sollDatum !== step.sollDatum
-        ? sollHinweise(form.sollDatum, [
-            {
-              eingang: eingangJetzt || null,
-              rahmen: zeitrahmen(project),
-              stand: erledigt ? 'erledigt' : aktuelleSchritte(run).some((s) => s.id === step.id) ? 'anstehend' : 'kuenftig',
-            },
-          ]).texte
+        ? sollHinweise(
+            form.sollDatum,
+            [
+              {
+                eingang: eingangJetzt || null,
+                rahmen: zeitrahmen(project),
+                stand: erledigt ? 'erledigt' : aktuelleSchritte(run).some((s) => s.id === step.id) ? 'anstehend' : 'kuenftig',
+              },
+            ],
+            heute,
+          ).texte
         : [],
-    [step, form.sollManuell, form.sollDatum, eingangJetzt, erledigt, run, project],
+    [step, form.sollManuell, form.sollDatum, eingangJetzt, erledigt, run, project, heute],
   );
   // Nachfolger, deren Eingang dem bisherigen Ist entsprach (Rückfrage beim Ändern des Ist)
   const nachfolgerMitAltemIst =
