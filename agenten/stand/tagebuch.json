@@ -3,8 +3,8 @@
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
   "laufend": {
-    "nr": 11,
-    "seit": "2027-01-01T11:15:30.013Z"
+    "nr": 12,
+    "seit": "2027-01-01T16:56:56.140Z"
   },
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
@@ -237,21 +237,39 @@
       "nr": 11,
       "art": "test",
       "beginn": "2027-01-01T11:15:30.013Z",
-      "ende": null,
+      "ende": "2027-01-01T16:56:40.663Z",
       "schwerpunkte": {
         "fach": "terminnachweis+export",
         "einstieg": "pflichtenheft",
         "qualitaet": "workflows"
       },
-      "zahlen": null,
-      "notiz": "",
-      "stoerungen": [],
+      "zahlen": {
+        "gemeldet": 24,
+        "bestaetigt": 24,
+        "uebernommen": 7,
+        "verworfen": 0,
+        "zurueckgestellt": 18
+      },
+      "notiz": "Testrunde: 24 Befunde, alle bestätigt; fünf Pakete übernommen (Noten 1,7 bis 1,9), die übrigen 16 für Runde 12 vorgemerkt. Nebenbefunde gesichtet.",
+      "stoerungen": [
+        "Arbeitsumgebung am 01.01. um 16:40 UTC neu gestartet, Testserver wieder gestartet; nichts verloren."
+      ],
       "eindruecke": {
         "fach": "Die Rechnung des Terminnachweises trägt: Alle zehn von Hand nachgerechneten Planläufe stimmen auf den Tag, „nicht erklärt“ steht nirgends, und Nachweis, Kurzfassung, Langfassung und Terminmatrix nennen dieselben Termine (174 Ausführungen und 155 Matrixfelder verglichen). Allein auf den Tisch des Auftraggebers legen würde ich die Ausgaben noch nicht: An einer offenen, überfälligen Freigabe steht „Ja“, ein Zuordnen von Hand läuft ins Leere, die Vorgeschichte eines neuen Index fehlt, und wer KaPlan nicht kennt, kann die Arbeitstage nicht nachzählen. Der Prüfbericht ist dagegen so, dass ich ihn dem Planer sofort schicken würde.",
         "einstieg": "In gut einer halben Stunde stand ein vorzeigbares Pflichtenheft – der Assistent fragt wenig und Verständliches, und die Liste „Vor der Ausgabe prüfen“ führt fast immer genau dorthin, wo man den Punkt löst. Unsicher wird es, sobald man vom vorbereiteten Weg abweicht: Ein verschobenes Kapitel lässt seine Unterkapitel stehen, ein zu spät richtiggestellter Geschäftsbereich ändert nur die Felder, nicht den Text, und eine leere Prüfliste heißt nicht, dass der Planer alles findet. Was als neue Ausgabe hinausgeht, erkennt KaPlan zuverlässig; beim Wechsel einer Person sagt der Änderungsindex aber nicht, dass es ein Wechsel ist.",
         "qualitaet": "Der Workflow-Editor ist stabil: 360 Zufallsfolgen zu 20 Schritten in der Oberfläche (je 90 hell, dunkel, 400 px, eingeklappt) und 9.000 Folgen in den Fachfunktionen ohne Absturz, ohne Ziel ins Leere und mit exaktem Rückgängig. Ein von Hand gebauter Ablauf mit 30 Schritten, drei Entscheidungen und zwei Blöcken lief als Planlauf genau wie im Bild. Schwach ist das Zusammenspiel mit laufenden Planläufen: Ob ein Lauf einer früheren Fassung folgt, meldet KaPlan mal nicht, obwohl es stimmt, und mal, obwohl es nicht stimmt. In der Nachschau der Runden 9 und 10 fand sich kein Rückschritt.",
         "team": "Sichtung der 143 offenen Nebenbefunde aus den Runden 1 bis 10 durch den Prüfer: N-240 und fünf Bündel, alle am laufenden Programm nachgestellt. Reihenfolge: zuerst falsche Angaben und stille Verluste, dann was im Alltag stört, zuletzt weniger Text."
       }
+    },
+    {
+      "nr": 12,
+      "art": "umsetzung",
+      "beginn": "2027-01-01T16:56:56.140Z",
+      "ende": null,
+      "schwerpunkte": {},
+      "zahlen": null,
+      "notiz": "",
+      "stoerungen": []
     }
   ],
   "berichte": [

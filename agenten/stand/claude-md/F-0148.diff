@@ -1,0 +1,51 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -110,7 +110,7 @@
+   für die Druckfassungen da.
+ * **Bewegung** mit `framer-motion`, nur über die Bausteine in `src/shared/bewegung.tsx`
+   (`hoverLift`, `Zaehler`, `NavAktiv`, `BalkenFuellung`, `Einblenden`, `listenEintrag`,
+-  `Aufspringen`, `SortierListe`/`SortierEintrag`, dazu `KURVE`, `FEDER`, `FEDER_STRAFF`). `main.tsx` setzt `MotionConfig reducedMotion="user"`.
++  `Aufspringen`, `mitrollen`, `SortierListe`/`SortierEintrag`, dazu `KURVE`, `FEDER`, `FEDER_STRAFF`). `main.tsx` setzt `MotionConfig reducedMotion="user"`.
+ 
+ ### Farben
+ 
+@@ -290,6 +290,9 @@
+   einem `motion.tr`/`motion.div` in `AnimatePresence initial={false}` – nur die Lage gleitet
+   (`position`), beim Gehen keine Verschiebung zur Seite (schmal scrollen Tabellen quer). Ein Haken
+   oder Stern **springt** beim Umschalten kurz auf (`Aufspringen`, nicht beim ersten Zeichnen).
++* Ordnet man einen Eintrag über Pfeile um (Kapitel des Pflichtenhefts), bleibt der Pfeil **unter der
++  Maus**: `mitrollen(knopf, rahmen)`, unmittelbar vor der Änderung aufgerufen, rollt den Rahmen Bild
++  für Bild um den Weg des Eintrags mit – der nächste Klick trifft wieder denselben Knopf.
+ * Einträge, die man selbst ordnet, **zieht** man: `SortierListe` mit `SortierEintrag`
+   (framer-motion `Reorder`, gezogen wird nur an der Stelle, die `onPointerDown` des Eintrags
+   bekommt – in der To-Do-Liste der ganze Kartenkopf außer seinen Knöpfen, mit
+@@ -1079,7 +1082,17 @@
+     `platzhalterWerte` setzt die aktuelle Nummer ein, ein Verweis auf ein entferntes Kapitel druckt
+     „?“ (`KAPITEL_ENTFALLEN`); vor dem Entfernen fragt die Ansicht `verweiseAuf` und, ob dabei etwas
+     verloren geht, das „Aus der Vorlage einfügen …“ nicht zurückbringt, `weichtVonVorlageAb` (bei einem
+-    eigenen Abschnitt der Text und die Auswahl der Funktionen, `entfernenText`). Alle Texte mit
++    eigenen Abschnitt der Text und die Auswahl der Funktionen, `entfernenText`). Die Abschnitte sind
++    eine **flache Liste** mit `ebene`; zu einem Kapitel gehören die Unterkapitel, die ihm folgen. Was
++    miteinander wandert und entfällt, sagt allein `mitUnterkapiteln`; verschoben wird über
++    `abschnittVerschieben` (ein Kapitel mit seinen Unterkapiteln über das ganze Nachbarkapitel, ein
++    Unterkapitel um eine Zeile, nicht vor das erste Kapitel; dieselbe Liste zurück heißt: der Pfeil
++    ist gesperrt), eingefügt über `abschnittEinfuegen` und `ausVorlageEinfuegen` (ein Kapitel mit
++    seinen fehlenden Unterkapiteln, ein Unterkapitel in seinem Kapitel; Unterkapitel, die frühere
++    Fassungen unter einem benachbarten Kapitel zurückließen, nimmt das Kapitel dabei wieder auf, samt
++    selbst angelegten Ansprechpartnern dazwischen und dahinter). Sperrt sich der Pfeil am Rand, geht der
++    Fokus an die Überschrift des Abschnitts.
++    Alle Texte mit
+     Platzhaltern liefert allein `textStellen` (Verweise, Prüfliste) – ein neues Textfeld mit
+     Platzhaltern gehört dorthin. „Aus der Vorlage einfügen …“ (`fehlendeVorlageAbschnitte`,
+     `ausVorlageEinfuegen`) und „Text der Vorlage wiederherstellen“ (`vorlageText`) gehen allein über
+@@ -1107,7 +1120,9 @@
+     der Kapitel noch im Text die der Anlagen (`ANLAGEN_OHNE_NUMMER`) und der Kapitelverweise; die
+     Reihenfolge zählt über Stelle bzw. Rang, `PflichtenheftStandEintrag.rang`, als „… verschoben“;
+     Stände früherer Fassungen vergleicht `offeneAenderungen` mit den damaligen Nummern,
+-    `FruehereRechnung` –, `aenderungenErmitteln`; zu den Ansprechpartnern `ansprechpartnerAenderungen`:
++    `FruehereRechnung` –, `aenderungenErmitteln` – ein entfallenes Kapitel steht dort mit einer Zeile,
++    ohne seine Unterkapitel und Ansprechpartner; besteht eines der Unterkapitel anderswo weiter, stehen
++    die entfallenen einzeln da –; zu den Ansprechpartnern `ansprechpartnerAenderungen`:
+     Abschnitt, Bezeichnung und die heutigen Personen mit Firma („… eingetragen“, „…: Angaben
+     aktualisiert – …“, „…: entfallen“), verglichen je Bezeichnung statt je Zeile – der Stand hält nur
+     Bezeichnung und Prüfsumme, wer vorher dort stand, weiß er nicht (im Abschnitt Planlaufmanagement

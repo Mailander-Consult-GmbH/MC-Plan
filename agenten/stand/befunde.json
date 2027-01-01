@@ -10345,7 +10345,7 @@
       "iteration": 11,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T11:43:37.779Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Chronik: Ein nachträglich eingefügter Schritt fehlt ganz, eine Betriebsruhe steht dafür je laufendem Planlauf einmal",
       "ansicht": "Projekt · Planläufe · Export · Chronik (PDF und Excel)",
       "art": "fehler",
@@ -10379,9 +10379,9 @@
         "am": "2027-01-01T12:12:23.751Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und vorgesehen für Runde 12, zusammen mit dem anderen Befund zum Export. Diese Runde ist mit den Paketen zum Nachweis voll.",
-        "am": "2027-01-01T12:12:32.853Z"
+        "was": "umsetzen",
+        "grund": "Runde 12, Paket 2: Chronik und Langfassung gehen in Besprechungen; fehlende Schritte und falsch gereihte Zeilen führen dort in die Irre.",
+        "am": "2027-01-01T16:56:56.388Z"
       }
     },
     {
@@ -10389,7 +10389,7 @@
       "iteration": 11,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T11:43:37.779Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Langfassung: Rückmeldung und erneute Vorlage stehen grau hinter dem Postversand, und die erste Zeile rechnet nicht auf",
       "ansicht": "Projekt · Planläufe · Export · Langfassung (PDF und Excel)",
       "art": "verstaendlichkeit",
@@ -10422,9 +10422,9 @@
         "am": "2027-01-01T12:12:23.751Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und vorgesehen für Runde 12, zusammen mit dem anderen Befund zum Export. Diese Runde ist mit den Paketen zum Nachweis voll.",
-        "am": "2027-01-01T12:12:32.896Z"
+        "was": "umsetzen",
+        "grund": "Runde 12, Paket 2: Chronik und Langfassung gehen in Besprechungen; fehlende Schritte und falsch gereihte Zeilen führen dort in die Irre.",
+        "am": "2027-01-01T16:56:56.450Z"
       }
     },
     {
@@ -10432,7 +10432,7 @@
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Kapitel verschoben oder entfernt: Die Unterkapitel bleiben zurück – die Ansprechpartner stehen danach unter „Änderungen am Pflichtenheft“",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Karte „Kapitel“ (Pfeile, Rückfrage „Abschnitt entfernen?“), PDF",
       "art": "fehler",
@@ -10476,16 +10476,103 @@
         "zweig": "arbeit/F-0148",
         "iteration": 11,
         "begonnenAm": "2027-01-01T15:24:38.457Z",
-        "nachbesserungen": 0,
-        "zusammen": []
-      }
+        "nachbesserungen": 2,
+        "zusammen": [],
+        "zusammenfassung": "Im Pflichtenheft wandert ein Kapitel jetzt mit seinen Unterkapiteln und wird mit ihnen entfernt: „Ansprechpartner“ behält seine Abschnitte, statt sie unter einem fremden Kapitel zurückzulassen. Beim Verschieben rollt die Seite mit, sodass der Pfeil unter der Maus bleibt und mehrere Klicks dasselbe Kapitel weiterschieben. Die Rückfrage beim Entfernen nennt die Unterkapitel, die Verweise auf sie und wessen eigener Inhalt verloren geht; „Aus der Vorlage einfügen …“ holt ein Kapitel vollständig zurück und nimmt früher zurückgebliebene Unterkapitel wieder auf. Im Änderungsindex steht ein entferntes Kapitel mit einer Zeile statt mit vielen.",
+        "commits": [
+          "e65f59489443889e3261ff749a213f824734d4ad",
+          "75cc97a6f4e59df0b55a2268260a6cab4d55b09a",
+          "049cb10b0af428d241c1e93da86ec8ccc0c26864",
+          "df1ff8c1390fea24f9decf92a674c62bac02dbc4",
+          "a254cf1f25b5b84dd175fab9fbfdd817eb7778a0",
+          "209e7c982c93528f6bc0ab90d752a23127933f44"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/pflichtenheft.ts",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/Pflichtenheft.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/pflichtenheft.css",
+          "src/shared/bewegung.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Nicht gemacht (Vorgabe): Gewichtung in verschobene – wandert „Ansprechpartner“ über zwei Kapitel, schlägt der Änderungsindex weiter diese beiden als verschoben vor. Mehrere Klicks hintereinander: Der Pfeil bleibt unter der Maus, solange die Seite mitrollen kann. In sehr hohen Fenstern (etwa 1200×1800 oder 3840×2050), wenn die Seite noch ganz oben steht, kann sie es nicht weit genug; dort schiebt ein zweiter Klick ohne Mausbewegung ein Unterkapitel ins Nachbarkapitel (vom Chef hingenommen). Heilen verrutschter Pflichtenhefte über Entfernen und „Aus der Vorlage einfügen …“, gemessen an zufällig verschobenen: ein Kapitel verschoben 100 %, mit einem selbst angelegten Ansprechpartner 84 %, mit zweien 72 %; zwei bis vier Kapitel verschoben 83 bis 59 %, mit eigenen Abschnitten bis 48 %. Den Rest holt man mit den Pfeilen zurück (so in der README). Unterkapitel vor dem ersten Kapitel (0.1) kommen mit dem Pfeil ins erste Kapitel, aber nicht wieder davor; rückt das erste Kapitel nach oben, nimmt es sie auf. Stellt man ein Kapitel über „Gliederung“ auf Unterkapitel um, gehören seine Unterkapitel wie bisher dem Kapitel davor. Kommt ein Kapitel zurück, das im letzten ausgegebenen Stand fehlte, schlägt der Änderungsindex wie bisher je Abschnitt und Ansprechpartner eine Zeile vor. Neuer Baustein mitrollen in src/shared/bewegung.tsx (fachfrei, framer-motion) – im Vorschlag für CLAUDE.md genannt. Eigene Entscheidungen: das Feld „Gliederung“ fehlt am ersten Kapitel; die Rückfrage für ein Kapitel mit Unterkapiteln lässt den Satz zum Aufrücken der Nummern weg; zeigt die Maus auf den Kopf einer Zeile, liegt diese beim Gleiten über den anderen.",
+        "geliefertAm": "2027-01-01T16:51:41.391Z",
+        "zusammengefuehrt": "5547ec1",
+        "claudeMd": "agenten/stand/claude-md/F-0148.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.8,
+          "urteil": "nachbessern",
+          "begruendung": "Der Kern ist gelöst und sauber gebaut: Ein Kapitel des Pflichtenhefts wandert mit seinen Unterkapiteln und wird mit ihnen entfernt, die Rückfrage nennt sie, und der Druck stimmt danach mit Verzeichnis und Verweisen überein. Vorhandene Pflichtenhefte bleiben beim Öffnen unverändert, und eine Ausgabe lässt sich sauber zurücknehmen. Drei Stellen passen noch nicht: Wer zweimal „Nach oben“ klickt, ohne die Maus zu bewegen, schiebt beim zweiten Klick unbemerkt das erste Unterkapitel in ein fremdes Kapitel. Ein früher verrutschtes Pflichtenheft lässt sich nach der Anleitung meist nicht in Ordnung bringen, sobald es einen selbst aufgenommenen Ansprechpartner-Abschnitt enthält. Und der Änderungsindex verschweigt einen entfallenen Abschnitt, wenn die übrigen Abschnitte seines Kapitels anderswo weiterstehen.",
+          "kriterien": {
+            "nutzen": 1.5,
+            "umsetzung": 2.5,
+            "bedienung": 3,
+            "regeltreue": 2.5
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "Drei Punkte, alle klein. Ein geprüfter Entwurf für alle drei liegt unter agenten/.arbeit/011/gutachter-F-0148/vorschlag.diff (typecheck und build sauber) – gern anders lösen, das Ergebnis zählt.\n\n1. ZWEITER KLICK TRIFFT DAS UNTERKAPITEL (Pflichtenheft.tsx, `verschieben` in der KapitelKarte). Nachstellen: Vorlage Fahrweg, bei „5 Ansprechpartner“ zweimal „Nach oben“ klicken, ohne die Maus zu bewegen (05-doppelklick.mjs). Nach dem ersten Klick steht „4.1 Planlaufmanagement und Pflichtenheft“ unter der Maus, der zweite schiebt es als 3.1 unter „Plancodierung und Dateibenennung“ – bei 150, 300, 600 und 1200 ms Abstand jedes Mal. In der bisherigen Fassung nahm der zweite Klick den ersten nur zurück. Das ist genau der Fehler, den der Befund meldet, nur mit einem Unterkapitel. Abhilfe ohne neuen Schalter: Statt `insBild(zeile, 'nearest', pfeil)` rollt `.content` um den Weg der Zeile mit, sodass der Pfeil unter der Maus bleibt (Lage des Pfeils vor der Änderung merken, danach ohne die Verschiebung `translateY` messen, `scrollBy` um die Differenz). Mit dem Entwurf stehen nach zwei Klicks „3 Ansprechpartner“ mit allen Unterkapiteln; die Zeile bleibt damit auch im Bild. Bitte mit Maus, Tastatur, 400 px und reducedMotion nachprüfen.\n\n2. HEILEN SCHEITERT MIT EINEM EIGENEN ANSPRECHPARTNER-ABSCHNITT (pflichtenheft.ts, `ausVorlageEinfuegen`). Nachstellen (03-eigener.mjs): in der älteren Fassung in der Prüfliste „Einem Abschnitt hinzufügen …“ → „Neuer Abschnitt „Fachplaner““ (das Demoprojekt schlägt das viermal vor), dann „Ansprechpartner“ zweimal nach oben; im Zweig nach der README entfernen und aus der Vorlage einfügen. Ergebnis: „5 Ansprechpartner“ leer, 4.1 bis 4.6 weiter unter „Änderungen am Pflichtenheft“. Grund: `vorVerwaisten` geht vom Ende des Kapitels zurück und bricht schon am eigenen Abschnitt ab, weil dessen Schlüssel nicht in der Vorlage steht. Gemessen (heilquote.ts, je 3000 Fälle, ein Kapitel verschoben): ohne eigenen Abschnitt 100 % geheilt, mit einem 17 %, mit zweien 18 %. Die README verspricht es ohne diese Einschränkung – deshalb ist die Pflichtprüfung Doku nicht bestanden. Abhilfe: beim Zurückgehen Unterkapitel der Art `ansprechpartner` überspringen und ab dem ersten Unterkapitel der Vorlage einsetzen; eigene Abschnitte allein lösen nichts aus. Mit dem Entwurf 84 bzw. 72 %, ohne eigene Abschnitte in 8140 Einfügungen dasselbe Ergebnis wie jetzt. Die Form im Entwurf (ein `find` über die beiden Kapitelenden, `ab ?? stelle`) ist zugleich etwas einfacher als die jetzige mit doppeltem Aufruf von `vorVerwaisten`.\n\n3. ÄNDERUNGSINDEX VERSCHWEIGT EINEN ENTFALLENEN ABSCHNITT (pflichtenheft.ts, `aenderungenErmitteln`). Nachstellen (bewusst.ts): nach einer Ausgabe 5.1 bis 5.4 in ein eigenes Kapitel „Kontakte im Projekt“ schieben, „Ansprechpartner“ mit dem letzten Unterkapitel „Fachspezialisten“ entfernen. Bisher stand „Kap. 5.5 · Kapitel „Fachspezialisten“ entfallen“ im Vorschlag, jetzt nur „Ansprechpartner entfallen“ – dabei gibt es vier der fünf Abschnitte noch, und niemand erfährt, dass der fünfte weg ist. Im Zufallslauf 268 verschwiegene Zeilen in 4000 Folgen. Abhilfe: Unterkapitel nur dann mit dem Kapitel zusammenfassen, wenn keines seiner Unterkapitel im neuen Stand weiterbesteht, sonst einzeln nennen wie bisher. Mit dem Entwurf 0 verschwiegen; der Normalfall bleibt bei einer Zeile.\n\nDanach Kommentar an `ausVorlageEinfuegen` und `aenderungenErmitteln`, README (Abschnitte „Kapitel“ und „Änderungsindex“), INVENTAR und den Vorschlag claude-md-F-0148.diff nachziehen (dort steht „ein entfallenes Kapitel steht dort mit einer Zeile, ohne seine Unterkapitel“). Die README nennt als Ausnahme vom Heilen bisher nur mehrmaliges Verschieben; der Rest nach dem Entwurf (ein eigener Abschnitt allein unter einem fremden Kapitel) gehört in denselben Satz. Bei der Gelegenheit zwei überlange Zeilen der README umbrechen (Platzhalter „Projektnummer, Projektname, …“ und „Abschnitts sagt sie, was verloren geht …“).\n\nNicht verlangt: Länge der Rückfrage (Standardfall vier Zeilen, mit zwölf Unterkapiteln 950 Zeichen, bei 400 px 576 px hoch ohne Rollen – lesbar) und der Fall, dass ein bewusst unter „Weitere Projektbeteiligte“ geschobenes Unterkapitel der Vorlage beim Entfernen und Wiedereinfügen von „Ansprechpartner“ dorthin zurückkehrt – er lässt sich vom Zurückgebliebenen nicht unterscheiden und ist sofort zu sehen.",
+          "am": "2027-01-01T16:04:12.551Z"
+        },
+        {
+          "note": 2.7,
+          "urteil": "nachbessern",
+          "begruendung": "Die drei Mängel der ersten Runde sind behoben: Mehrere Klicks auf „Nach oben“ schieben dasselbe Kapitel weiter, ein früher verrutschtes Pflichtenheft lässt sich auch mit eigenen Ansprechpartner-Abschnitten in Ordnung bringen, und der Änderungsindex nennt wieder jeden entfallenen Abschnitt. Die Seite rollt dabei ruhig mit. Beim Beheben ist aber ein neuer Fehler entstanden: Wer ein Kapitel verschiebt, mit dem Mausrad weiterrollt und innerhalb von anderthalb Sekunden den Pfeil eines anderen Kapitels klickt, bewegt noch einmal das erste. Außerdem liegt der Griff der Seitenleiste jetzt hell über der Rückfrage „Text der Vorlage wiederherstellen?“. Beides ist mit wenigen Zeilen behoben, das erste durch Weglassen.",
+          "kriterien": {
+            "nutzen": 1.5,
+            "umsetzung": 2.8,
+            "bedienung": 3,
+            "regeltreue": 2
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": false,
+            "doku": true
+          },
+          "nachbesserung": "Zwei Punkte. Entwurf: agenten/.arbeit/011/gutachter-F-0148/vorschlag-2.diff (typecheck und build sauber, am gebauten Stand geprüft).\n\n1. DIE 1,5-SEKUNDEN-REGEL LENKT KLICKS UM (Pflichtenheft.tsx, `verschieben` mit `zuletzt`): ersatzlos streichen, `mitrollen` allein genügt. Nachstellen (13-umlenken.mjs): „Schriftfeld“ nach oben klicken, mit stehender Maus zwei Zeilen weiterrollen, den Pfeil „Streckennummern … nach oben“ klicken. Bei 800, 1100 und 1400 ms Abstand wandert jedes Mal „Schriftfeld“ statt des angeklickten Kapitels, erst bei 1700 ms das richtige. Ist das vorige Kapitel schon aus dem Bild, springt die Seite dazu noch weg (einmal 1140 px). Im Zufallslauf über die Oberfläche (01-oberflaeche.mjs 11 75 Fahrweg) trafen 4 von 46 Verschiebungen das falsche Kapitel, ohne die Regel 0. Gebraucht wird sie bei üblichen Fenstern nie: 160 Folgen von je drei Klicks (1440×900, 1920×950, 2560×1300, 400×860; Abstand 90 bis 800 ms; Pfeil in der Mitte und am unteren Rand) gehen mit und ohne Regel alle richtig. Sie hilft nur in sehr hohen Fenstern (gemessen 1200×1800 und 3840×2050), wenn die Seite noch ganz oben steht und der Pfeil am unteren Rand liegt; dort schiebt der zweite Klick ohne sie ein Unterkapitel ins Nachbarkapitel. Dieser Rest ist hinnehmbar und gehört in „offen“. Wer ihn abdecken will, darf nur umlenken, wenn die Seite wirklich nicht weiterrollen konnte und seither niemand gerollt hat – das wäre mehr Code für einen seltenen Fall. Mit der Regel entfallen `zuletzt`, `data-phe-pfeil` und der Import `MouseEvent`. Der Fokus am Rand an die Überschrift bleibt.\n\n2. GRIFF DER SEITENLEISTE ÜBER DER RÜCKFRAGE (pflichtenheft.css): `.phe-kapitel:hover { position: relative; z-index: 1; }` macht die Zeile zum eigenen Stapel. Die Rückfrage „Text der Vorlage wiederherstellen?“ steht im geöffneten Kapitel und damit in dieser Zeile; ihr z-index 100 gilt dann nur noch darin, und der Griff (z-index 5) liegt hell und klickbar über dem Schleier (09-dialog.mjs, Bild F-0148-gutachter-griff-ueber-dialog.jpg). Vorher war er verdeckt. Abhilfe: nur, solange die Maus über dem Zeilenkopf steht – `.phe-kapitel:has(> .phe-kapitel-kopf:hover) { z-index: 1; }` (`position` ist nicht nötig, die Zeilen sind Flex-Kinder). Damit ist der Griff wieder verdeckt, und die 160 Klickfolgen bleiben richtig.\n\nDanach die Sätze zur Regel aus README („auch wo die Seite nicht weit genug rollen kann, solange man kurz danach und ohne neu zu zielen klickt“), INVENTAR („ein weiterer Klick derselben Richtung binnen 1,5 Sekunden …“) und claude-md-F-0148.diff („Klickt man an derselben Stelle gleich weiter …“) nehmen. Sonst nichts ändern.",
+          "am": "2027-01-01T16:45:36.359Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.9,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer im Pflichtenheft ein Kapitel verschiebt oder entfernt, nimmt jetzt seine Unterkapitel mit; bisher blieben sie zurück und hingen danach unter einem fremden Kapitel. Mehrere Klicks auf den Pfeil schieben dasselbe Kapitel weiter, weil die Seite mitrollt, und ein früher verrutschtes Pflichtenheft lässt sich meist mit wenigen Klicks in Ordnung bringen. Die beiden Mängel der zweiten Prüfung sind behoben: Jeder Klick gilt wieder dem angeklickten Kapitel, und über der Rückfrage liegt nichts mehr. Geprüft habe ich mit Zufallsläufen, Maus und Tastatur, in hell, dunkel, schmal und mit eingeklappter Leiste; es bleibt nur eine Kleinigkeit in sehr hohen Fenstern, wo ein zweiter schneller Klick danebengehen kann.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.9,
+          "bedienung": 1.9,
+          "regeltreue": 1.7
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T16:56:04.826Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0148-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0148-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T16:56:40.247Z"
     },
     {
       "id": "F-0149",
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Geschäftsbereich nachträglich richtiggestellt: Das Pflichtenheft nennt „Fahrweg“, behält aber die Texte für Bahnhöfe – und die Prüfliste führt zu Feldern, die es nicht mehr gibt",
       "ansicht": "Projekt · Einstellungen › „Stammdaten“ (Geschäftsbereich); Reiter „Pflichtenheft“ – Prüfliste „Vor der Ausgabe prüfen“, PDF",
       "art": "verstaendlichkeit",
@@ -10519,9 +10606,9 @@
         "am": "2027-01-01T12:13:43.137Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und vorgesehen für Runde 12: ein gemeinsames kleines Paket zum Pflichtenheft, nach F-0148, weil dieselbe Datei betroffen ist.",
-        "am": "2027-01-01T12:13:43.342Z"
+        "was": "umsetzen",
+        "grund": "Runde 12, Paket 3: kleine Verbesserungen am Pflichtenheft, nach F-0148 in derselben Datei.",
+        "am": "2027-01-01T16:56:56.540Z"
       }
     },
     {
@@ -10529,7 +10616,7 @@
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Neuer Ansprechpartner im Änderungsindex: „Projektleitung: Angaben aktualisiert – Sven Falk“ – wortgleich wie bei einer neuen Telefonnummer (Rest von F-0076)",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Dialog „Änderungen vermerken“, Anlage „Änderungsindex“ der PDF",
       "art": "verstaendlichkeit",
@@ -10562,9 +10649,9 @@
         "am": "2027-01-01T12:13:43.137Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und vorgesehen für Runde 12: ein gemeinsames kleines Paket zum Pflichtenheft, nach F-0148, weil dieselbe Datei betroffen ist.",
-        "am": "2027-01-01T12:13:43.382Z"
+        "was": "umsetzen",
+        "grund": "Runde 12, Paket 3: kleine Verbesserungen am Pflichtenheft, nach F-0148 in derselben Datei.",
+        "am": "2027-01-01T16:56:56.606Z"
       }
     },
     {
@@ -10572,7 +10659,7 @@
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Assistent wählt im neuen Projekt alle Workflows vor und behauptet, es seien „die im Projekt verwendeten“",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Assistent „Pflichtenheft erstellen“, Schritt 4 „Planläufe“",
       "art": "fehler",
@@ -10604,9 +10691,9 @@
         "am": "2027-01-01T12:13:43.137Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und vorgesehen für Runde 12: ein gemeinsames kleines Paket zum Pflichtenheft, nach F-0148, weil dieselbe Datei betroffen ist.",
-        "am": "2027-01-01T12:13:43.423Z"
+        "was": "umsetzen",
+        "grund": "Runde 12, Paket 3: kleine Verbesserungen am Pflichtenheft, nach F-0148 in derselben Datei.",
+        "am": "2027-01-01T16:56:56.700Z"
       }
     },
     {
@@ -10614,7 +10701,7 @@
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Prüfliste ist leer, obwohl das Pflichtenheft für die Fachprüfung niemanden nennt: „Planprüfer“ steht im Ablauf, aber nicht bei den Ansprechpartnern",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Prüfliste „Vor der Ausgabe prüfen“, Kapitel „Planprüfer / Prüfingenieure“, Anlage „Planläufe“",
       "art": "funktion",
@@ -10646,9 +10733,9 @@
         "am": "2027-01-01T12:13:43.137Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und vorgesehen für Runde 12: ein gemeinsames kleines Paket zum Pflichtenheft, nach F-0148, weil dieselbe Datei betroffen ist.",
-        "am": "2027-01-01T12:13:43.465Z"
+        "was": "umsetzen",
+        "grund": "Runde 12, Paket 3: kleine Verbesserungen am Pflichtenheft, nach F-0148 in derselben Datei.",
+        "am": "2027-01-01T16:56:56.761Z"
       }
     },
     {
@@ -10656,7 +10743,7 @@
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Plancodierung: Der Unterstrich als Trennzeichen lässt sich nicht ändern, und das Programm sagt es nicht – wer den Hinweis umschreibt, druckt einen Widerspruch",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Karte „Plancodierung“, Anlage „Plancodierung“ der PDF",
       "art": "verstaendlichkeit",
@@ -10687,9 +10774,9 @@
         "am": "2027-01-01T12:13:43.137Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und vorgesehen für Runde 12: ein gemeinsames kleines Paket zum Pflichtenheft, nach F-0148, weil dieselbe Datei betroffen ist.",
-        "am": "2027-01-01T12:13:43.507Z"
+        "was": "umsetzen",
+        "grund": "Runde 12, Paket 3: kleine Verbesserungen am Pflichtenheft, nach F-0148 in derselben Datei.",
+        "am": "2027-01-01T16:56:56.811Z"
       }
     },
     {
@@ -10697,7 +10784,7 @@
       "iteration": 11,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T11:43:37.782Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "Im Workflow geänderte Fristen und Wege: Laufende Planläufe rechnen mit den alten weiter, ohne es zu sagen – „Auf aktuelle Fassung umstellen …“ fehlt",
       "ansicht": "Workflows → Editor; Planlauf, Kopfkarte; Projekt · Reiter „Workflows“ (Projektvarianten)",
       "art": "fehler",
@@ -10734,9 +10821,20 @@
         "am": "2027-01-01T12:12:23.751Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und vorgesehen für Runde 12: eine gemeinsame Regel für F-0154, F-0155 und F-0157, damit KaPlan nur dann einen geänderten Workflow meldet, wenn er wirklich geändert ist.",
-        "am": "2027-01-01T12:12:32.728Z"
+        "was": "umsetzen",
+        "grund": "Runde 12, Paket 1: eine gemeinsame Regel, damit KaPlan einen geänderten Workflow genau dann meldet, wenn er geändert ist, und nur wirklich Abweichendes als Abweichung zeigt.",
+        "am": "2027-01-01T16:56:56.187Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0154",
+        "iteration": 12,
+        "begonnenAm": "2027-01-01T16:56:57.086Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0155",
+          "F-0157"
+        ]
       }
     },
     {
@@ -10744,7 +10842,7 @@
       "iteration": 11,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T11:43:37.782Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "„Der Workflow … wurde seit dem Start geändert“ steht auch da, wenn niemand ihn geändert hat – „Auf aktuelle Fassung umstellen“ wirft dann die eigene Anpassung weg",
       "ansicht": "Planlauf, Kopfkarte (nach „Individueller Workflow“ in „Neuer Eintrag“ oder „Schritt anpassen“)",
       "art": "fehler",
@@ -10777,17 +10875,18 @@
         "am": "2027-01-01T12:12:23.751Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und vorgesehen für Runde 12: eine gemeinsame Regel für F-0154, F-0155 und F-0157, damit KaPlan nur dann einen geänderten Workflow meldet, wenn er wirklich geändert ist.",
-        "am": "2027-01-01T12:12:32.772Z"
-      }
+        "was": "umsetzen",
+        "grund": "Runde 12, Paket 1: eine gemeinsame Regel, damit KaPlan einen geänderten Workflow genau dann meldet, wenn er geändert ist, und nur wirklich Abweichendes als Abweichung zeigt.",
+        "am": "2027-01-01T16:56:56.241Z"
+      },
+      "mitPaket": "F-0154"
     },
     {
       "id": "F-0156",
       "iteration": 11,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T11:43:37.782Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Workflow-Editor: Für „Nein“ lässt sich kein Schritt anlegen – und der naheliegende Umweg schickt auch jeden Plan mit „Ja“ durch die Nacharbeit, bei „Vollständig“",
       "ansicht": "Workflows → Workflow-Editor, Ablaufbild und „Wie geht es weiter?“",
       "art": "bedienung",
@@ -10821,9 +10920,9 @@
         "am": "2027-01-01T12:13:43.138Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und vorgesehen für Runde 12: ein gemeinsames Paket zum Workflow-Editor (F-0156, F-0158, F-0159).",
-        "am": "2027-01-01T12:13:43.218Z"
+        "was": "umsetzen",
+        "grund": "Runde 12, Paket 4: Workflow-Editor.",
+        "am": "2027-01-01T16:56:56.866Z"
       }
     },
     {
@@ -10831,7 +10930,7 @@
       "iteration": 11,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T11:43:37.782Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "„Individueller Workflow“: Ein Schritt eingefügt, und alle 18 Schritte heißen „Abweichung“",
       "ansicht": "Planlauf, Kopfkarte und Prozessschritte (nach „Individueller Workflow“ in „Neuer Eintrag“)",
       "art": "fehler",
@@ -10863,17 +10962,18 @@
         "am": "2027-01-01T12:12:23.751Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und vorgesehen für Runde 12: eine gemeinsame Regel für F-0154, F-0155 und F-0157, damit KaPlan nur dann einen geänderten Workflow meldet, wenn er wirklich geändert ist.",
-        "am": "2027-01-01T12:12:32.812Z"
-      }
+        "was": "umsetzen",
+        "grund": "Runde 12, Paket 1: eine gemeinsame Regel, damit KaPlan einen geänderten Workflow genau dann meldet, wenn er geändert ist, und nur wirklich Abweichendes als Abweichung zeigt.",
+        "am": "2027-01-01T16:56:56.294Z"
+      },
+      "mitPaket": "F-0154"
     },
     {
       "id": "F-0158",
       "iteration": 11,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T11:43:37.782Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "„Schritte und Fristen“: Beim Rollen laufen Zeilen über der Kopfzeile weiter – sie steht 22 px zu tief",
       "ansicht": "Workflow-Editor, Ansicht „Schritte und Fristen“ (hell, dunkel, eingeklappte Seitenleiste)",
       "art": "gestaltung",
@@ -10902,9 +11002,9 @@
         "am": "2027-01-01T12:13:43.138Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und vorgesehen für Runde 12: ein gemeinsames Paket zum Workflow-Editor (F-0156, F-0158, F-0159).",
-        "am": "2027-01-01T12:13:43.259Z"
+        "was": "umsetzen",
+        "grund": "Runde 12, Paket 4: Workflow-Editor.",
+        "am": "2027-01-01T16:56:56.918Z"
       }
     },
     {
@@ -10912,7 +11012,7 @@
       "iteration": 11,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T11:43:37.782Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Workflow-Editor: Ein Klick auf die schon gewählte Art gilt als Änderung – leerer Rückgängig-Schritt und „Änderungen verwerfen?“",
       "ansicht": "Workflow-Editor, Schrittdetails, Feld „Art“",
       "art": "bedienung",
@@ -10942,9 +11042,9 @@
         "am": "2027-01-01T12:13:43.138Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und vorgesehen für Runde 12: ein gemeinsames Paket zum Workflow-Editor (F-0156, F-0158, F-0159).",
-        "am": "2027-01-01T12:13:43.301Z"
+        "was": "umsetzen",
+        "grund": "Runde 12, Paket 4: Workflow-Editor.",
+        "am": "2027-01-01T16:56:56.977Z"
       }
     },
     {
@@ -11116,7 +11216,7 @@
       "iteration": 11,
       "tester": "team",
       "gemeldetAm": "2027-01-01T11:46:30.287Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Acht Stellen, an denen KaPlan etwas Falsches sagt – darunter die Rückfrage „Plan herauslösen?“ mit dem falschen Planlauf",
       "ansicht": "Planliste, Planlauf, Übersicht, Einstellungen, Terminnachweis",
       "art": "fehler",
@@ -11152,9 +11252,9 @@
         "am": "2027-01-01T12:13:43.138Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und vorgesehen für Runde 12, sobald die Pakete dieser Runde übernommen sind.",
-        "am": "2027-01-01T12:13:43.592Z"
+        "was": "umsetzen",
+        "grund": "Runde 12, Paket 5: falsche Angaben berichtigen; N-114 und N-123 sind mit F-0143 schon erledigt.",
+        "am": "2027-01-01T16:56:57.033Z"
       }
     },
     {
