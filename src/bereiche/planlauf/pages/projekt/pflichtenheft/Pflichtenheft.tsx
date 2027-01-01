@@ -19,11 +19,13 @@
  * Im Abschnitt „Ansprechpartner“ sind die Funktionen nach Art gegliedert,
  * besetzte nennen ihre Personen.
  *
- * Kapitel tragen feste Schlüssel; Verweise auf sie stehen als Platzhalter im
- * Text („Kapitel …“ in der Leiste) und folgen ihrer Nummer. Wer ein Kapitel
- * entfernt, auf das verwiesen wird, erfährt es in der Rückfrage – ebenso, dass
- * sein eigener Text oder die Auswahl der Funktionen verloren geht. „Aus der
- * Vorlage einfügen …“ holt einen entfernten Abschnitt der Vorlage zurück,
+ * Ein Kapitel wandert und entfällt mit seinen Unterkapiteln
+ * (`abschnittVerschieben`, `mitUnterkapiteln`). Kapitel tragen feste Schlüssel;
+ * Verweise auf sie stehen als Platzhalter im Text („Kapitel …“ in der Leiste)
+ * und folgen ihrer Nummer. Wer ein Kapitel entfernt, erfährt in der Rückfrage,
+ * welche Unterkapitel mit ihm entfallen, wo darauf verwiesen wird und ob
+ * eigener Text oder die Auswahl der Funktionen verloren geht. „Aus der Vorlage
+ * einfügen …“ holt einen entfernten Abschnitt der Vorlage zurück,
  * „Text der Vorlage wiederherstellen“ setzt einen überschriebenen Text zurück.
  * Ein neuer oder eingefügter Abschnitt rollt ins Bild und nimmt den Fokus
  * (`zuElement`).
@@ -45,6 +47,8 @@ import {
   NEUES_KAPITEL,
   PFLICHTENHEFT_LOGO,
   PFLICHTENHEFT_STIL,
+  abschnittEinfuegen,
+  abschnittVerschieben,
   ansprechpartnerZeilen,
   ausVorlageEinfuegen,
   eigenerKontakt,
@@ -52,6 +56,7 @@ import {
   fehlendeVorlageAbschnitte,
   kapitelNummern,
   letzteAenderung,
+  mitUnterkapiteln,
   offeneAenderungen,
   pflichtenheftAufbereiten,
   pflichtenheftHtml,
@@ -240,23 +245,9 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
       return;
     }
     const id = newId('phab');
-    aendern((p) => {
-      const liste = [...p.abschnitte];
-      const letzter = liste.reduce((l, a, i) => (a.art === 'ansprechpartner' || a.art === 'plm' ? i : l), -1);
-      const anlagen = liste.findIndex((a) => a.art === 'anlagen');
-      const neu: PflichtenheftAbschnitt = {
-        id,
-        schluessel: eigenerSchluessel(id),
-        art: 'ansprechpartner',
-        ebene: letzter < 0 ? 1 : 2,
-        titel: name,
-        text: '',
-        funktionen: [name],
-        kontaktIds: [],
-      };
-      liste.splice(letzter >= 0 ? letzter + 1 : anlagen < 0 ? liste.length : anlagen, 0, neu);
-      return { ...p, abschnitte: liste };
-    });
+    aendern((p) =>
+      abschnittEinfuegen(p, { id, schluessel: eigenerSchluessel(id), art: 'ansprechpartner', titel: name, text: '', funktionen: [name], kontaktIds: [] }),
+    );
     toast(`Abschnitt „${name}“ angelegt.`);
   };
   const nummern = kapitelNummern(ph.abschnitte);
@@ -363,16 +354,23 @@ function zuElement(selektor: string, fokus?: string, markieren = false, versuche
       if (versuche > 0) zuElement(selektor, fokus, markieren, versuche - 1);
       return;
     }
-    // Klappt darüber ein Kapitel zu, gleitet das Ziel gerade erst an seinen Platz (`listenEintrag`, `translateY`).
-    // Gerollt wird dorthin, wo es ankommt – mit der Verschiebung läge es danach außerhalb des Bilds.
-    const gleitet = el.style.transform;
-    el.style.transform = 'none';
-    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    el.style.transform = gleitet;
+    insBild(el, 'start');
     const ziel = fokus ? el.querySelector<HTMLElement>(fokus) : el;
     ziel?.focus({ preventScroll: true });
     if (markieren && ziel instanceof HTMLInputElement) ziel.select();
   });
+}
+
+/**
+ * Rollt zu einer Zeile (bzw. zu `teil` darin), die gerade erst an ihren Platz gleitet (`listenEintrag`,
+ * `translateY`) – etwa, weil darüber ein Kapitel zuklappt. Gerollt wird dorthin, wo sie ankommt – mit der
+ * Verschiebung läge sie danach außerhalb des Bilds.
+ */
+function insBild(zeile: HTMLElement, block: ScrollLogicalPosition, teil: HTMLElement = zeile) {
+  const gleitet = zeile.style.transform;
+  zeile.style.transform = 'none';
+  teil.scrollIntoView({ block, behavior: 'smooth' });
+  zeile.style.transform = gleitet;
 }
 
 /** Was „Pflichtenheft löschen“ mitnimmt – mit der Zahl der vermerkten Ausgaben, die verloren gehen. */
@@ -484,40 +482,39 @@ function KapitelKarte({
 
   const abschnittAendern = (id: string, patch: Partial<PflichtenheftAbschnitt>) =>
     aendern((p) => ({ ...p, abschnitte: p.abschnitte.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
-  const verschieben = (id: string, richtung: -1 | 1) =>
-    aendern((p) => {
-      const i = p.abschnitte.findIndex((a) => a.id === id);
-      const j = i + richtung;
-      if (i < 0 || j < 0 || j >= p.abschnitte.length) return p;
-      const liste = [...p.abschnitte];
-      [liste[i], liste[j]] = [liste[j], liste[i]];
-      return { ...p, abschnitte: liste };
+  const verschieben = (pfeil: HTMLButtonElement, id: string, richtung: -1 | 1) => {
+    aendern((p) => ({ ...p, abschnitte: abschnittVerschieben(p.abschnitte, id, richtung) }));
+    // Ein Kapitel springt über mehrere Zeilen: im Bild halten. Am Rand sperrt sich der Pfeil – der Fokus
+    // geht dann an den anderen desselben Abschnitts (ist auch der gesperrt, an seine Überschrift).
+    requestAnimationFrame(() => {
+      const zeile = pfeil.closest<HTMLElement>('.phe-kapitel');
+      if (!zeile) return;
+      insBild(zeile, 'nearest', pfeil);
+      if (!pfeil.disabled) return;
+      const ziel = zeile.querySelector<HTMLElement>('[data-phe-pfeil]:not(:disabled)') ?? zeile.querySelector<HTMLElement>('.phe-kapitel-titel');
+      ziel?.focus({ preventScroll: true });
     });
+  };
+  const fest = (id: string, richtung: -1 | 1) => abschnittVerschieben(ph.abschnitte, id, richtung) === ph.abschnitte;
   const hinzufuegen = (art: PflichtenheftArt) => {
     const id = newId('phab');
-    const neu: PflichtenheftAbschnitt = {
+    const neu = {
       id,
       art,
-      ebene: art === 'text' ? 1 : 2,
       schluessel: eigenerSchluessel(id),
       titel: art === 'text' ? NEUES_KAPITEL : 'Ansprechpartner',
       text: '',
       funktionen: [],
       kontaktIds: [],
     };
-    // Vor das Anlagenverzeichnis, das am Ende bleibt
-    const mitNeuem = (p: Pflichtenheft) => {
-      const anlagen = p.abschnitte.findIndex((a) => a.art === 'anlagen');
-      const liste = [...p.abschnitte];
-      liste.splice(anlagen < 0 ? liste.length : anlagen, 0, neu);
-      return { ...p, abschnitte: liste };
-    };
-    aendern(mitNeuem);
+    aendern((p) => abschnittEinfuegen(p, neu));
     setOffen(id);
-    // Der neue Abschnitt steht weit unten: hinrollen, sein Titel ist gleich zum Überschreiben gewählt
+    // Der neue Abschnitt steht oft außerhalb des Bilds: hinrollen, sein Titel ist gleich zum Überschreiben gewählt
     zuElement(`[data-phe-abschnitt="${id}"]`, '.phe-abschnitt input', true);
-    const nummer = kapitelNummern(mitNeuem(ph).abschnitte).get(id);
-    toast(`Kapitel ${nummer} angelegt – ${ph.abschnitte.some((a) => a.art === 'anlagen') ? 'vor dem Anlagenverzeichnis' : 'am Ende'}.`);
+    const danach = abschnittEinfuegen(ph, neu).abschnitte;
+    const abschnitt = danach.find((a) => a.id === id)!;
+    const stelle = abschnitt.ebene === 2 ? '' : danach.at(-1) === abschnitt ? ' – am Ende' : ' – vor dem Anlagenverzeichnis';
+    toast(`Kapitel ${kapitelNummern(danach).get(id)} angelegt${stelle}.`);
   };
 
   return (
@@ -569,7 +566,7 @@ function KapitelKarte({
       />
       <div className="phe-kapitel-liste">
         <AnimatePresence initial={false}>
-          {ph.abschnitte.map((a, i) => {
+          {ph.abschnitte.map((a) => {
             const ist = offen === a.id;
             return (
               <motion.div key={a.id} {...listenEintrag} className={`phe-kapitel ${ist ? 'offen' : ''} ebene${a.ebene}`} data-phe-abschnitt={a.id}>
@@ -585,14 +582,23 @@ function KapitelKarte({
                     {a.art !== 'text' ? <Badge ton="blue">{ART_LABEL[a.art]}</Badge> : null}
                   </button>
                   <div className="row" style={{ gap: 2 }}>
-                    <button type="button" className="btn-icon" disabled={i === 0} onClick={() => verschieben(a.id, -1)} aria-label={`„${a.titel}“ nach oben`} title="Nach oben">
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      data-phe-pfeil
+                      disabled={fest(a.id, -1)}
+                      onClick={(e) => verschieben(e.currentTarget, a.id, -1)}
+                      aria-label={`„${a.titel}“ nach oben`}
+                      title="Nach oben"
+                    >
                       <Icon name="hoch" size={14} />
                     </button>
                     <button
                       type="button"
                       className="btn-icon"
-                      disabled={i === ph.abschnitte.length - 1}
-                      onClick={() => verschieben(a.id, 1)}
+                      data-phe-pfeil
+                      disabled={fest(a.id, 1)}
+                      onClick={(e) => verschieben(e.currentTarget, a.id, 1)}
                       aria-label={`„${a.titel}“ nach unten`}
                       title="Nach unten"
                     >
@@ -639,7 +645,12 @@ function KapitelKarte({
           // Der Abschnitt, wie er jetzt ist – eben Getipptes speichert der Editor erst nach einer kurzen Pause
           text={entfernenText(ph, ph.abschnitte.find((x) => x.id === loeschen.id) ?? loeschen, gb)}
           bestaetigenLabel="Entfernen"
-          onConfirm={() => aendern((p) => ({ ...p, abschnitte: p.abschnitte.filter((x) => x.id !== loeschen.id) }))}
+          onConfirm={() =>
+            aendern((p) => {
+              const weg = mitUnterkapiteln(p.abschnitte, loeschen.id);
+              return { ...p, abschnitte: p.abschnitte.filter((x) => !weg.includes(x)) };
+            })
+          }
           onClose={() => setLoeschen(null)}
         />
       ) : null}
@@ -648,28 +659,35 @@ function KapitelKarte({
 }
 
 /**
- * Rückfrage beim Entfernen eines Abschnitts: nennt die Stellen, die auf ihn
- * verweisen – dort stünde danach „Kapitel ?“ –, ob dabei Eigenes verloren geht
+ * Rückfrage beim Entfernen eines Abschnitts: nennt die Unterkapitel, die mit
+ * dem Kapitel entfallen, die Stellen, die auf ihn oder sie verweisen – dort
+ * stünde danach „Kapitel ?“ –, ob dabei Eigenes verloren geht
  * (`weichtVonVorlageAb`; bei einem eigenen Abschnitt sein Text und die Auswahl
  * der Funktionen), und wie der Abschnitt zurückkommt.
  */
 function entfernenText(ph: Pflichtenheft, a: PflichtenheftAbschnitt, gb: GeschaeftsbereichId): string {
-  const titel = a.titel.trim() || 'Ohne Titel';
-  const verweise = verweiseAuf(ph, a.schluessel);
+  const name = (x: PflichtenheftAbschnitt) => `„${x.titel.trim() || 'Ohne Titel'}“`;
+  const weg = mitUnterkapiteln(ph.abschnitte, a.id);
+  const unter = weg.slice(1).map(name);
+  const verweise = verweiseAuf(ph, weg);
   const verbleib =
-    vorlageText(gb, a) === null
-      ? a.text.trim() && a.funktionen.length > 0
-        ? 'Der Text und die Auswahl der Funktionen gehen dabei verloren und lassen sich nicht zurückholen.'
-        : a.text.trim()
-          ? 'Der Text des Abschnitts geht dabei verloren und lässt sich nicht zurückholen.'
-          : a.funktionen.length > 0
-            ? 'Die Auswahl der Funktionen geht dabei verloren und lässt sich nicht zurückholen.'
-            : ''
-      : weichtVonVorlageAb(ph, gb, a)
-        ? 'Der Abschnitt weicht von der Vorlage ab; sein jetziger Inhalt geht dabei verloren – „Aus der Vorlage einfügen …“ holt nur den der Vorlage zurück, Verweise gelten dann wieder.'
-        : '„Aus der Vorlage einfügen …“ holt den Abschnitt bei Bedarf zurück; Verweise gelten dann wieder.';
+    unter.length > 0
+      ? verbleibMitUnterkapiteln(ph, weg, gb, name)
+      : vorlageText(gb, a) === null
+        ? a.text.trim() && a.funktionen.length > 0
+          ? 'Der Text und die Auswahl der Funktionen gehen dabei verloren und lassen sich nicht zurückholen.'
+          : a.text.trim()
+            ? 'Der Text des Abschnitts geht dabei verloren und lässt sich nicht zurückholen.'
+            : a.funktionen.length > 0
+              ? 'Die Auswahl der Funktionen geht dabei verloren und lässt sich nicht zurückholen.'
+              : ''
+        : weichtVonVorlageAb(ph, gb, a)
+          ? 'Der Abschnitt weicht von der Vorlage ab; sein jetziger Inhalt geht dabei verloren – „Aus der Vorlage einfügen …“ holt nur den der Vorlage zurück, Verweise gelten dann wieder.'
+          : '„Aus der Vorlage einfügen …“ holt den Abschnitt bei Bedarf zurück; Verweise gelten dann wieder.';
   return [
-    `„${titel}“ wird aus dem Pflichtenheft entfernt; die Nummern der folgenden Kapitel rücken auf.`,
+    unter.length > 0
+      ? `${name(a)} wird mit ${unter.length === 1 ? 'dem Unterkapitel' : 'den Unterkapiteln'} ${unter.join(', ')} aus dem Pflichtenheft entfernt.`
+      : `${name(a)} wird aus dem Pflichtenheft entfernt; die Nummern der folgenden Kapitel rücken auf.`,
     verweise.length > 0
       ? `Darauf verweisen noch: ${verweise.map((v) => v.stelle).join(', ')}. Dort stünde danach „Kapitel ?“ – bitte die Verweise anpassen.`
       : '',
@@ -677,6 +695,24 @@ function entfernenText(ph: Pflichtenheft, a: PflichtenheftAbschnitt, gb: Geschae
   ]
     .filter(Boolean)
     .join(' ');
+}
+
+/** Für ein Kapitel mit Unterkapiteln: Die Rückfrage nennt die Abschnitte, deren eigener Inhalt verloren geht. */
+function verbleibMitUnterkapiteln(
+  ph: Pflichtenheft,
+  weg: PflichtenheftAbschnitt[],
+  gb: GeschaeftsbereichId,
+  name: (x: PflichtenheftAbschnitt) => string,
+): string {
+  const ausVorlage = (x: PflichtenheftAbschnitt) => vorlageText(gb, x) !== null;
+  const verloren = weg
+    .filter((x) => (ausVorlage(x) ? weichtVonVorlageAb(ph, gb, x) : x.text.trim() || x.funktionen.length > 0))
+    .map(name)
+    .join(', ');
+  if (!weg.some(ausVorlage)) return verloren ? `Der Inhalt von ${verloren} geht dabei verloren und lässt sich nicht zurückholen.` : '';
+  return verloren
+    ? `Der jetzige Inhalt von ${verloren} geht dabei verloren – „Aus der Vorlage einfügen …“ holt nur den der Vorlage zurück, Verweise gelten dann wieder.`
+    : '„Aus der Vorlage einfügen …“ holt die Abschnitte der Vorlage bei Bedarf zurück; Verweise gelten dann wieder.';
 }
 
 function AbschnittEditor({
@@ -726,16 +762,19 @@ function AbschnittEditor({
         <Field label="Titel">
           <EntwurfFeld wert={a.titel} onChange={(v) => aendern({ titel: v })} />
         </Field>
-        <Field label="Gliederung">
-          <Segmented<'1' | '2'>
-            value={String(a.ebene) as '1' | '2'}
-            onChange={(v) => aendern({ ebene: v === '2' ? 2 : 1 })}
-            options={[
-              { value: '1', label: 'Kapitel' },
-              { value: '2', label: 'Unterkapitel' },
-            ]}
-          />
-        </Field>
+        {/* Das erste Kapitel hat keines über sich, zu dem es als Unterkapitel gehören könnte */}
+        {ph.abschnitte.find((x) => x.ebene === 1)?.id !== a.id ? (
+          <Field label="Gliederung">
+            <Segmented<'1' | '2'>
+              value={String(a.ebene) as '1' | '2'}
+              onChange={(v) => aendern({ ebene: v === '2' ? 2 : 1 })}
+              options={[
+                { value: '1', label: 'Kapitel' },
+                { value: '2', label: 'Unterkapitel' },
+              ]}
+            />
+          </Field>
+        ) : null}
       </div>
 
       <Field label={a.art === 'text' ? 'Text' : 'Text vor der Aufstellung (optional)'} full>
