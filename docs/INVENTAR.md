@@ -1007,6 +1007,15 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   eine Größe hat. Eine neue Seite beginnt oben
   (`useNachObenBeiSeitenwechsel` in `src/shared/scrollen.ts`, am Inhaltsbereich jedes
   Bereichs; ein Reiterwechsel scrollt nicht). Dialoge sind auf `100dvh` begrenzt.
+* **Tageswechsel** (alle Bereiche): `useHeute` (`src/shared/tag.ts`, aufgerufen in `App()` jeder
+  `App.tsx`) vergleicht jede Minute sowie bei `visibilitychange` und `focus` den Kalendertag und lässt den
+  Bereich nur bei einem neuen Tag neu zeichnen. Der Bestand wird dabei weder geändert noch gespeichert;
+  offene Dialoge und ihre Vorbelegungen, Auswahl und Filter sind Zustand der Ansicht und bleiben. Hängt ein
+  mit `useMemo` gemerktes Ergebnis am Tag, steht er bei den Abhängigkeiten – etwa in
+  `src/bereiche/planlauf/pages/Fristen.tsx`, `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` und
+  `src/bereiche/baubetrieb/pages/Termine.tsx`. Im Planlauf ist „Soll voraussichtlich …“ künftiger Schritte
+  gespeichert (`RunStep.sollDatum`) und folgt erst mit der nächsten Änderung oder dem Neuladen. Der Gruß
+  des Startbildschirms hat seinen eigenen Minutentakt (`src/shell/Start.tsx`).
 * **Suche in Listen** (`nachSuche` in `src/shared/suche.ts`): Die Eingabe zerfällt an Leerraum – auch
   geschütztem – in Wörter; eine Zeile trifft, wenn jedes in ihren Texten vorkommt, ohne Reihenfolge und
   ohne Groß-/Kleinschreibung, ohne Eingabe treffen alle. Ein Wort, das mit einer Ziffer beginnt oder nur

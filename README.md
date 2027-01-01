@@ -281,6 +281,14 @@ auf die sichtbare Höhe begrenzt (`dvh`), ihr Fuß liegt also nicht unter den Le
 Browser. Eine neue Seite beginnt oben (`useNachObenBeiSeitenwechsel` in `src/shared/scrollen.ts`);
 ein Reiterwechsel innerhalb einer Seite scrollt nicht.
 
+**Fenster über Nacht offen:** Hat ein neuer Tag begonnen, zeichnen Übersicht, Zähler der Seitenleiste,
+Listen und Planlauf in allen drei Bereichen von selbst neu – bei der Rückkehr ins Fenster sofort, sonst
+innerhalb einer Minute (`useHeute` in `src/shared/tag.ts`, aufgerufen in der `App.tsx` jedes Bereichs).
+Offene Dialoge, Eingaben, Auswahl, Filter und die Stelle der Liste bleiben dabei stehen, auch ein mit
+„heute“ vorbelegtes Datum in einem offenen Dialog. Gespeichert wird nichts: Im Planlauf und in der
+Langfassung und der Terminmatrix des Exports stehen die voraussichtlichen Soll-Termine künftiger Schritte
+deshalb bis zur nächsten Änderung oder bis zum Neuladen auf dem Stand des Vortags – sie gehören zum Bestand.
+
 **Suche mit mehreren Wörtern:** In den Listen des Planlaufmanagements grenzen mehrere Wörter ein – eine
 Zeile trifft, wenn jedes Wort irgendwo in ihr vorkommt, gleich in welcher Reihenfolge und ohne Groß- und
 Kleinschreibung („LST Signallageplan“ wie „Signallageplan LST“). Eine Zahl oder ein einzelnes Zeichen
@@ -4020,6 +4028,8 @@ src/
                  Verlassen, überholt durch ein anderes Fenster) – genutzt vom Planlaufmanagement
     dates.ts     Fristen- und Datumsrechnung, Osterformel und gesetzliche Feiertage
                  Baden-Württembergs (ostersonntag, feiertageBadenWuerttemberg)
+    tag.ts       Der heutige Tag für die Anzeige (useHeute): Nach Mitternacht zeichnet ein offenes
+                 Fenster neu, ohne zu speichern
     xlsx.ts      Erzeugt Excel-Arbeitsmappen ohne externe Abhängigkeit (mit Zellformaten, Filterpfeilen,
                  wiederholten Kopfzeilen und Fußzeile)
     xlsxLesen.ts Liest Excel- und CSV-Listen für die Importe (Zahlenformate aus Nullen wie „00000“
