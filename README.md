@@ -1378,11 +1378,13 @@ mitlaufender Plan wirkt auf den Planlauf seines Verzeichnisses.
 **Tage in *Schritte erledigen …*:** Alle Zeilen folgen dem *Ist-Datum für alle* (vorbelegt mit
 heute). Trägt man in einer Zeile ein anderes **Ist** ein – etwa bei Rückmeldungen, die gesammelt
 nachgetragen werden –, geht es vor und bleibt stehen, auch wenn sich das gemeinsame ändert; der
-Dialog nennt, bei wie vielen Schritten das so ist. Steht nur ein Schritt zur Wahl, genügt das eine
-Feld *Ist-Datum*. Ein späteres Ist als heute und ein leeres sperren den Hauptknopf, und der Dialog
-sagt an der Zeile und unten, warum. Liegt ein Ist vor dem Eingang, ist es zu bestätigen („Ist-Datum
-vor dem Eingang bei 2 Schritten bestätigen“; am ersten Schritt heißt es dort und in der Zeile
-„geplanter Beginn“ statt „Eingang“) – die Bestätigung gilt für genau diese Zeilen mit diesem Tag.
+Dialog nennt, bei wie vielen Schritten das so ist. Leert man das Feld, folgt die Zeile wieder dem
+gemeinsamen. Steht nur ein Schritt zur Wahl, genügt das eine Feld *Ist-Datum*. Ein späteres Ist als
+heute sperrt den Hauptknopf, ebenso ein leeres *Ist-Datum für alle*, solange ihm eine Zeile folgt.
+Was in den Zeilen den Hauptknopf sperrt, steht links neben ihm und ist so ohne Rollen zu sehen.
+Dort ist auch ein Ist vor dem Eingang zu bestätigen („Ist-Datum vor dem Eingang bei 2 Schritten
+bestätigen“; am ersten Schritt heißt es dort und in der Zeile „geplanter Beginn“ statt „Eingang“) –
+die Bestätigung gilt für genau diese Zeilen mit diesem Tag.
 **Freigabe vom** neben der Freigabe-Nr. ist dagegen das Datum auf der Freigabe: Es zeigt das Ist der
 Zeile, solange nichts anderes eingetragen ist, und ändert keine Frist; weicht es ab, sagt der Dialog
 das („… – die Fristen danach zählen ab dem Ist.“). **für alle gleichen Schritte** überträgt die Nummer
@@ -1716,7 +1718,8 @@ und in der Chronik steht „Freigabe-Nr. … vom …“ (`nachweisText` in `doma
 
 Nummer und Freigabedatum gehören zu dem Abschluss, bei dem sie angegeben wurden. Nach **Wieder
 öffnen** als Korrektur sind sie nur noch Vorbelegung: Der Dialog *… erfassen* fragt beim erneuten
-Erledigen wieder danach, zeigt die bisherigen Werte, und die Eingabetaste bestätigt sie. Wird der
+Erledigen wieder danach, zeigt die bisherigen Werte, und die Eingabetaste bestätigt sie; die Nummer
+ist markiert, lostippen ersetzt sie (ebenso in *Schritte erledigen …*). Wird der
 Schritt stattdessen mit einer anderen Antwort erledigt oder übersprungen, entfallen beide; im
 *Protokoll* bleibt die zurückgenommene Nummer stehen (fehlt sie dort, etwa nach *Erledigte Schritte
 übernehmen*, vermerkt es sie als geändert: „Freigabe-Nr. von „…“ geändert: … → –“). Nach einer
