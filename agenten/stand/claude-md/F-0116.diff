@@ -1,0 +1,39 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -641,7 +641,12 @@
+     sofort – der Text der Vorschau, `Verschiebungen`, gilt für beide Richtungen); das
+     Änderungsprotokoll schreibt je Speichern eine Zeile „Projekt: …“
+     (`freieTageText` in `domain/protokoll.ts`, mit der Bezeichnung),
+-  * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen,
++  * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen. Ob eine
++    Nachweis-Nr. verlangt wird, sagt allein `braucheNachweis` (bei einer Entscheidung nur die erste
++    Antwort); ob sich die Prüfbericht-Nr. bei den übrigen Antworten freiwillig angeben lässt,
++    `nachweisFreiwillig` – auch ein ablehnender Bericht hat eine Nummer, eine Freigabe-Nr. gibt es
++    dort nicht. Haken, Planlauf und „Schritte erledigen“ fragen beide; eine leere Nummer heißt
++    „gefragt, nicht angegeben“,
+   * `domain/simulation.ts` Prognose, Basisplan und Rückwärtsrechnung – erledigt die Schritte mit
+     `schrittStatusSetzen` und rechnet mit `recalcSollDaten`, also ohne eigene Regeln; der Basisplan
+     (`basisplanFestlegen`) beginnt am früheren Datum aus Start und Eingang Soll – der erste Schritt
+@@ -1341,7 +1346,9 @@
+     Auswahl beim Anlegen und eine zurückgenommene Eingabe zählen nicht, ebenso wenig eine an Outlook
+     übergebene E-Mail. `frage` ist das letzte Element des Dialogs, damit sie über allem liegt, was
+     er geöffnet hat; bleibt der Dialog nach dem Speichern offen, setzt `festhalten` den neuen
+-    Ausgangsstand. Dialoge mit wenigen Feldern haben die Rückfrage nicht,
++    Ausgangsstand. Dialoge mit wenigen Feldern haben die Rückfrage nicht; „Schritte erledigen“ fragt
++    nach geändertem Ist, anderer Antwort, Nummer und abweichendem Freigabedatum, nicht nach Auswahl
++    oder Art,
+   * `components/AuswahlLeiste.tsx` die Leiste der Sammelaktionen der drei Listen mit
+     Mehrfachauswahl (Klassen `.pl-auswahl-…` in `components/auswahl.css`): letztes Element der `Card`
+     mit `data-fokus-liste`, die Knöpfe der Liste als `children`, ein Hinweis darunter als `hinweis`.
+@@ -1590,7 +1597,10 @@
+   nachbauen: Er erledigt nie stillschweigend, sondern fragt nach Schritt, Antwort und Tag (Ist
+   höchstens heute). Die Kurzmeldung danach nennt vor dem Schritt den Plan (`planVon`: Nummer, sonst
+   Titel des Eintrags), im Planlauf nicht (`planNennen`), dort steht er im Kopf. Dieselbe Grenze gilt im Sammeldialog „Schritte erledigen“
+-  (`components/SammelErledigen.tsx`: Ein Ist nach heute sperrt den Hauptknopf; der nennt aus der
++  (`components/SammelErledigen.tsx`: Jede Zeile hat ihr eigenes Ist – das Ist einer Zeile liefert dort
++  allein `istVon`: das eigene, sonst das „Ist-Datum für alle“ –; „Freigabe vom“ bei der Freigabe-Nr. ist
++  `freigabeDatum` und steht nicht neben dem Ist; ein Ist vor dem Eingang wird je Zeile und Tag
++  bestätigt. Ein Ist nach heute sperrt den Hauptknopf; der nennt aus der
+   Vorschau die Zahl der Schritte, die wirklich vermerkt werden – ohne die ausgelassenen –, und ist
+   gesperrt, wenn es keiner ist) und in „Schritt anpassen“ (Feld „Ist-Termin“ eines erledigten
+   Schritts, beim Speichern). Geprüft wird sie in den Dialogen; die Fachschicht (`domain/`) prüft

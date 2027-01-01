@@ -7999,7 +7999,7 @@
       "iteration": 9,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T00:36:45.789Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Schritte erledigen …“: Ein Ist-Datum für alle – das Datum je Zeile sieht wie das Ist aus, ist aber nur das Freigabedatum; gesammelte Rückmeldungen bekommen so ein falsches Ist und einen Verzug, den es nicht gab",
       "ansicht": "Projekt · Reiter „Planläufe“ · „Schritte erledigen …“ (gleich in „Fristen & Erinnerungen“)",
       "art": "funktion",
@@ -8045,8 +8045,54 @@
         "nachbesserungen": 0,
         "zusammen": [
           "F-0120"
-        ]
-      }
+        ],
+        "zusammenfassung": "Im Dialog „Schritte erledigen …“ hat jede Zeile ein eigenes Ist: Wer gesammelte Rückmeldungen nachträgt, gibt je Plan den richtigen Tag an, ohne den Dialog mehrmals zu öffnen. Ohne eigene Angabe gilt das „Ist-Datum für alle“ – alles heute erledigt bleibt ein Klick. „Freigabe vom“ steht beschriftet bei der Freigabe-Nr. und nicht mehr neben dem Ist; weicht es ab, sagt der Dialog, dass die Fristen ab dem Ist zählen. An der Fachprüfung lässt sich die Prüfbericht-Nr. auch bei „Nein“ und „Nachreichung“ angeben, freiwillig; sie bleibt beim Durchlauf stehen, zu dem sie gehört. Beim Schließen fragt „Schritte erledigen …“ nach, wenn etwas eingetragen ist.",
+        "commits": [
+          "a6959ccc221e8d21133cc83843c71d5476096852",
+          "dcbec86dc974171e5d854989a19d05b79b32bb80"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/components/SchrittStatus.tsx",
+          "src/bereiche/planlauf/components/auswahl.css",
+          "src/bereiche/planlauf/domain/abschluss.ts",
+          "src/bereiche/planlauf/domain/protokoll.ts",
+          "src/bereiche/planlauf/pages/Fristen.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "GEPRÜFT (Skripte in agenten/.arbeit/009/prog-F-0116/):\n- gleich.ts, Fachschicht, Zufallsfälle alt gegen neu: 11.997 Sammelabschlüsse mit 155.690 Laufvergleichen, 0 Abweichungen – ein Zug mit eigenem Ist je Zeile (neu) gegen dieselben Abschlüsse einzeln nacheinander (alt), 2.960 Züge davon alle heute. Beim Vergleich ausgenommen: die Nummer, die nun in der Protokollzeile eines Rücksprungs steht, und die Reihenfolge der Protokollzeilen.\n- ui-gleich.mjs, Oberfläche alte Fassung (Build vor dem Paket) gegen neue, gleiche Uhr: 30 Fälle „ein Tag für alle“ und 14 Fälle „eigenes Ist je Zeile“ gegen einzelne Haken mit „Anderes Datum …“ (192 Zeilen), gespeicherter Bestand 44-mal gleich (außer der freiwilligen Nummer, die die alte Fassung nicht kennt).\n- ablauf.mjs 36, mehr.mjs 25, nummer.mjs 17, tippen.mjs 2, mail.mjs 4 Einzelprüfungen: Ist leer, in der Zukunft, vor dem Eingang (Bestätigung je Zeile und Tag), gemeinsames Datum nach eigener Angabe, Ja/Nein/Nachreichung gemischt, Übersprungen, vier parallele Schritte, erster Schritt vor dem Start, Ergebnis, E-Mail senden, Nummer leer/mit Leerzeichen/228 Zeichen, Eingabetaste, Escape, Zurück des Browsers, Fokus danach. In mehr.mjs steht ein FALSCH – Fehler des Skripts (Jahresteil nach der Rücktaste), mit tippen.mjs richtig nachgeprüft.\n- Protokoll, Chronik, „Frühere Durchläufe“, Langfassung (Excel und PDF) nennen die Nummer. Hell, dunkel, 400 px, eingeklappte Seitenleiste mit 15 Zeilen angesehen, kein Querrollen. typecheck und build laufen. Entwicklungsserver = StrictMode, keine Konsolenfehler.\nNICHT WIE IM AUFTRAG:\n- „Schritte mehrerer Projekte aus der Fristenliste“ lässt sich nicht auslösen: „Schritte erledigen …“ ist dort seit F-0004 bei mehreren Projekten gesperrt. Geprüft ist die Sperre und ein Projekt mit 30 gewählten Schritten.\n- Der Terminnachweis nennt keine Nummer – auch bei „Ja“ nicht, er führt das Feld nirgends. Ist und Zuordnung stimmen dort. Nicht ergänzt, weil der Befund es nicht verlangt.\nEIGENE ENTSCHEIDUNGEN:\n- Steht nur ein Schritt zur Wahl, bleibt es bei einem Feld „Ist-Datum“.\n- Ein geändertes „Ist-Datum für alle“ zählt für die Rückfrage als Eingabe (der Prüfer schlug vor, es nicht zu zählen); Auswahl und Erledigt/Übersprungen zählen nicht.\n- Nebenfehler mit behoben: Eine getippte Nummer wurde bisher still gespeichert, wenn die Zeile danach auf „Nein“ oder „Übersprungen“ stand (alt: FG-2 gespeichert, neu: nichts).\n- „für alle gleichen Schritte“ überträgt das gezeigte Freigabedatum mit, nicht das Ist.\n- Tooltip von „Schritte erledigen …“ in der Fristenliste nennt das eigene Ist.\nBITTE BESONDERS ANSEHEN: die Bestätigung „vor dem Eingang“ bei mehreren Zeilen; ob der eine zusätzliche Tastendruck bei „Nein“ an der Fachprüfung stört; die Zeile bei 400 px (Antwort, Ist, Nummer, Freigabe vom untereinander).",
+        "geliefertAm": "2027-01-01T02:11:05.834Z",
+        "zusammengefuehrt": "41a07bf",
+        "claudeMd": "agenten/stand/claude-md/F-0116.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.6,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer Rückmeldungen gesammelt nachträgt, gibt in „Schritte erledigen …“ jetzt je Plan den richtigen Tag an: Aus einem pünktlichen Bauvorlageberechtigten wird kein säumiger mehr, und die eigene Überfälligkeit wird sichtbar. „Freigabe vom“ ist beschriftet und steht bei der Freigabe-Nr., getrennt vom Ist. Auch ein ablehnender Prüfbericht bekommt auf Wunsch seine Nummer, und beim Schließen fragt der Dialog nach, wenn etwas eingetragen ist. Geprüft wurde, dass ein Zug mit verschiedenen Tagen genau dasselbe speichert wie die Abschlüsse einzeln in der bisherigen Fassung (123 Schritte, keine Abweichung), und dass „alle heute“ unverändert mit einem Klick geht. Kleiner Rest: Auf niedrigen Fenstern liegt die Bestätigung „vor dem Eingang“ – wie schon bisher – erst nach dem Rollen im Blick.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.5,
+          "bedienung": 2,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T02:27:52.451Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0116-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0116-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T02:28:24.128Z"
     },
     {
       "id": "F-0117",
@@ -8195,7 +8241,7 @@
       "iteration": 9,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T00:36:45.789Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Prüfbericht-Nr. eines ablehnenden Prüfberichts: KaPlan fragt sie bei „Nein“ und „Nachreichung“ nicht ab, und nach dem Rücksprung lässt sie sich nirgends mehr eintragen",
       "ansicht": "Planlauf · Entscheidung mit Nachweis „Prüfbericht-Nr.“ (Fachprüfung), „Frühere Durchläufe“",
       "art": "funktion",
@@ -8235,7 +8281,8 @@
         "grund": "Geht mit F-0116 (derselbe Dialog): Auch ein ablehnender Prüfbericht hat eine Nummer, sie ist ein freiwilliges Feld.",
         "am": "2027-01-01T00:56:55.936Z"
       },
-      "mitPaket": "F-0116"
+      "mitPaket": "F-0116",
+      "abgeschlossenAm": "2027-01-01T02:28:24.128Z"
     },
     {
       "id": "F-0121",
@@ -8563,7 +8610,7 @@
       "iteration": 9,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„E-Mail senden“ nach „Schritte erledigen“ wirft Freigabe und Vorprüfung in eine E-Mail – der BVB wird für beide Pläne um „Freigabe“ gebeten",
       "ansicht": "Fristen & Erinnerungen – „Schritte erledigen …“ → „E-Mail senden …“ (ebenso überall, wo mehrere Schritte zugleich erledigt werden)",
       "art": "fehler",
@@ -8601,6 +8648,17 @@
         "was": "umsetzen",
         "grund": "E-Mails nach außen müssen stimmen: Freigabe und Vorprüfung gehören nicht in eine E-Mail.",
         "am": "2027-01-01T00:56:55.975Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0127",
+        "iteration": 9,
+        "begonnenAm": "2027-01-01T02:28:24.197Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0128",
+          "F-0131"
+        ]
       }
     },
     {
@@ -8608,7 +8666,7 @@
       "iteration": 9,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Zwei beanstandete Pläne an denselben Planer: Die E-Mail „Rückmeldung mit Prüfvermerken“ nennt Ergebnis, Prüfer und Datum nur für einen davon",
       "ansicht": "Dialog „Sammel-E-Mail für Outlook vorbereiten“ aus „E-Mail senden“ nach „Schritte erledigen“",
       "art": "fehler",
@@ -8646,7 +8704,8 @@
         "was": "umsetzen",
         "grund": "Gleiche Ursache wie F-0127: Jede Rückmeldung nennt ihren eigenen Plan, Prüfer und ihr Ergebnis.",
         "am": "2027-01-01T00:56:56.015Z"
-      }
+      },
+      "mitPaket": "F-0127"
     },
     {
       "id": "F-0129",
@@ -8752,7 +8811,7 @@
       "iteration": 9,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Projekt ohne Projektnummer, Plan ohne Plancodierung: Erinnerung und Mahnung gehen mit Lücken hinaus – „[] Überfällig …: Eingang PLM – “",
       "ansicht": "Dialog „E-Mail für Outlook vorbereiten“ und „Erinnern“; dazu die Zeile in „Fristen & Erinnerungen“",
       "art": "fehler",
@@ -8796,7 +8855,8 @@
         "was": "umsetzen",
         "grund": "Kleine Ergänzung an derselben Stelle: keine leeren Klammern und losen Striche in E-Mails.",
         "am": "2027-01-01T00:56:56.053Z"
-      }
+      },
+      "mitPaket": "F-0127"
     },
     {
       "id": "F-0132",
