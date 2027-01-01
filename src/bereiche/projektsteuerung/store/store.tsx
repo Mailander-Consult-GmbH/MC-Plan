@@ -169,6 +169,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     bereich: 'projektsteuerung',
     daten: data,
     aktiv: ladeZustand === 'ok',
+    speicherVoll: speicherZustand === 'voll',
     sicht: sichtFuerRegister,
     anwenden: (plan) => mutate((d) => registerPlanAnwenden(d, plan)),
   });
@@ -358,7 +359,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ersetzeDaten: (d) => {
         // Ein Stand aus einer neueren Fassung darf nicht überschrieben werden
         if (ladeZustand === 'neuere_fassung') return;
-        ersetzt();
+        ersetzt({});
         mutate(() => d);
         setLadeZustand('ok');
       },

@@ -9,6 +9,8 @@
  * * `useSucheOhneTreffer` – Leerzustand der Projektlisten bei einer Suche ohne
  *   aktiven Treffer (nennt Treffer im Archiv und in anderen Bereichen),
  * * `andereBereiche`, `useLoeschHinweis` – für Löschdialoge,
+ * * `useGeteiltHinweis` – für „Sicherung einspielen“: welche Projekte der
+ *   Sicherung auf dem gemeinsamen Stand bleiben,
  * * `ArchivKnopf`, `useArchivierbar`, `ArchivHinweis`, `ArchivAbschnitt`, `useArchivierte` – das
  *   Archiv je Bereich: Archiviert wird im Projekt („Archivieren“), zurückgeholt
  *   im archivierten Projekt („Aus dem Archiv holen“); der Archivstand steht
@@ -21,7 +23,7 @@ import { Icon } from '../shared/icons';
 import { nachSuche } from '../shared/suche';
 import { useToast } from '../shared/toast';
 import { Badge, Callout, Card, CardHeader, EmptyState } from '../shared/ui';
-import { bereichArchivieren, inBereichUebernehmen } from './abgleich';
+import { bereichArchivieren, geteiltNachEinspielen, inBereichUebernehmen, type Sicht } from './abgleich';
 import {
   BEREICH_TITEL,
   PROJEKT_BEREICHE,
@@ -34,6 +36,7 @@ import {
   projektTitel,
   registerAendern,
   useRegister,
+  useRegisterZustand,
   type ID,
   type ProjektBereich,
   type Register,
@@ -59,15 +62,40 @@ function bereicheMitStand(register: Register, bereich: ProjektBereich, lokaleId:
   const p = projektImBereich(register, bereich, lokaleId);
   if (!p) return '';
   const andere = andereBereicheVon(bereich);
-  const titel = PROJEKT_BEREICHE.filter((b) => andere.includes(b.id) && p.bereiche[b.id] && p.bereiche[b.id]!.offen === offen).map((b) => b.titel);
-  return titel.length <= 1 ? (titel[0] ?? '') : `${titel.slice(0, -1).join(', ')} und ${titel[titel.length - 1]}`;
+  return aufzaehlen(
+    PROJEKT_BEREICHE.filter((b) => andere.includes(b.id) && p.bereiche[b.id] && p.bereiche[b.id]!.offen === offen).map((b) => b.titel),
+  );
 }
+
+/** „A“, „A und B“, „A, B und C“. */
+const aufzaehlen = (teile: string[]): string =>
+  teile.length <= 1 ? (teile[0] ?? '') : `${teile.slice(0, -1).join(', ')} und ${teile[teile.length - 1]}`;
 
 /** Hinweis für Löschdialoge: Was in den anderen Bereichen bleibt. */
 export function useLoeschHinweis(bereich: ProjektBereich, lokaleId: ID): string {
   const register = useRegister();
   const andere = andereBereiche(register, bereich, lokaleId);
   return andere ? ` In ${andere} bleibt das Projekt mit seinen Projektbeteiligten erhalten.` : '';
+}
+
+/**
+ * Satz für „Sicherung einspielen“: Führt auch ein anderer Bereich ein Projekt
+ * der Sicherung, gilt für das Gemeinsame weiter das Register (`einspielen` in
+ * abgleich.ts) – leer, wenn es kein solches gibt. `was` nennt, was der Bereich
+ * mit den anderen teilt, etwa „Projektname, Beschreibung und Personen“.
+ */
+export function useGeteiltHinweis(bereich: ProjektBereich, sicht: Sicht, was: string): string {
+  const register = useRegister();
+  const zustand = useRegisterZustand();
+  return useMemo(() => {
+    const geteilt = zustand === 'ok' ? geteiltNachEinspielen(bereich, sicht, register) : [];
+    if (geteilt.length === 0) return '';
+    const namen = geteilt.map((p) => `„${p.name || 'Ohne Bezeichnung'}“`);
+    const welche = aufzaehlen(namen.length <= 3 ? namen : [...namen.slice(0, 2), `${namen.length - 2} weitere Projekte`]);
+    const wo = aufzaehlen(andereBereicheVon(bereich).filter((b) => geteilt[0].bereiche[b]).map((b) => BEREICH_TITEL[b]));
+    const gefuehrt = geteilt.length === 1 ? `wird auch in ${wo} geführt` : 'werden auch in anderen Bereichen geführt';
+    return `${welche} ${gefuehrt}: ${was} bleiben, wie sie jetzt sind.`;
+  }, [bereich, sicht, register, zustand, was]);
 }
 
 /** Marken der Bereiche eines Registerprojekts – aus Sicht des Bereichs `aus`, dessen eigene Marke entfällt. */

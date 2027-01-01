@@ -5,14 +5,18 @@
  * Fassung gehoben (sicherungLesen in store/storage.ts). Danach wählt man:
  * „Alles ersetzen“ ersetzt den gesamten Bestand in diesem Browser („Angemeldet
  * als“ bleibt erhalten, sofern nicht ausdrücklich der Name aus der Sicherung
- * gewählt wird); „Abgleichen und auswählen“ zeigt die Unterschiede und
+ * gewählt wird). Für Projekte, die
+ * auch ein anderer Bereich führt, gilt dabei weiter das Projektregister – das
+ * sagt der Dialog vorher (useGeteiltHinweis); „Abgleichen und auswählen“ zeigt die Unterschiede und
  * übernimmt nur das Gewählte (components/Abgleich.tsx). Passt der neue Stand
  * voraussichtlich nicht in den Speicher des Browsers, sagt der Dialog das
  * vorher – gesperrt wird nichts –, und die Kurzmeldung nennt erst nach dem
  * Speichern einen Erfolg (useErfolgsmeldung.ts).
  */
 import { benutzerAendern } from '../../../gemeinsam/benutzer';
+import { useGeteiltHinweis } from '../../../gemeinsam/ProjektBereiche';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { sichtFuerRegister } from '../domain/register';
 import { STANDARD_BEARBEITER, type AppData, type ISODate } from '../domain/types';
 import { exportiereDaten, rohdatenHerunterladen, rohkopieVorEinspielen, sicherungLesen } from '../store/storage';
 import { passtInDenSpeicher } from '../store/speicherplatz';
@@ -114,6 +118,8 @@ export function SicherungEinspielenDialog({
   const ohneBestand = ladeZustand !== 'ok';
   // Hier steht etwas Ungespeichertes, und ein anderes Fenster hat gespeichert – sein Stand würde überschrieben
   const ueberholt = speicherZustand === 'ueberholt';
+  const sicht = useMemo(() => sichtFuerRegister(sicherung.daten), [sicherung.daten]);
+  const geteilt = useGeteiltHinweis('planlauf', sicht, 'Projektname, Beschreibung und Personen');
   const zuGross = useMemo(() => !passtInDenSpeicher(sicherung.daten), [sicherung.daten]);
   // Gilt nur, solange der gespeicherte Stand unlesbar bleibt (ein anderes Fenster kann ihn ersetzen)
   const kopieFehlt = ohneKopie && ohneBestand;
@@ -213,7 +219,9 @@ export function SicherungEinspielenDialog({
           </div>
           <div className="ab-wahl-option">
             <strong>Alles ersetzen</strong>
-            Der gesamte jetzige Bestand in diesem Browser wird durch die Sicherung ersetzt.
+            {geteilt
+              ? `Der jetzige Bestand in diesem Browser wird durch die Sicherung ersetzt. ${geteilt}`
+              : 'Der gesamte jetzige Bestand in diesem Browser wird durch die Sicherung ersetzt.'}
           </div>
         </div>
         {neuereFassung ? (

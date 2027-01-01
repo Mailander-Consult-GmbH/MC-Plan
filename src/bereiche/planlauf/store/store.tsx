@@ -559,6 +559,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     bereich: 'planlauf',
     daten: data,
     aktiv: ladeZustand === 'ok' && speicherZustand !== 'ueberholt',
+    speicherVoll: speicherZustand === 'voll',
     sicht: sichtFuerRegister,
     anwenden: (plan) => {
       const archiviert = archivierteIds(registerLesen(), 'planlauf');
@@ -617,7 +618,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ersetzeDaten: (d) => {
         // Ein Stand aus einer neueren Fassung oder aus einem anderen Fenster darf nicht überschrieben werden
         if (ladeZustand === 'neuere_fassung' || speicherZustand === 'ueberholt') return;
-        ersetzt();
+        ersetzt({});
         mutate(() => d, { protokoll: false });
         setLadeZustand('ok');
       },
