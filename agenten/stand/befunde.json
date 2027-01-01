@@ -8394,7 +8394,7 @@
       "iteration": 9,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import: Pläne, die in der neuen Liste fehlen, erwähnt KaPlan mit keinem Wort – entfallene Pläne laufen weiter und werden überfällig",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Vorschau) und Kurzmeldung danach",
       "art": "funktion",
@@ -8431,6 +8431,16 @@
         "was": "umsetzen",
         "grund": "Entfallene Pläne laufen heute unbemerkt weiter; der Import nennt sie, ändert aber nichts an ihnen.",
         "am": "2027-01-01T00:56:56.088Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0122",
+        "iteration": 9,
+        "begonnenAm": "2027-01-01T03:00:20.910Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0124"
+        ]
       }
     },
     {
@@ -8484,7 +8494,7 @@
       "iteration": 9,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import einer Büroliste ohne Spalte „Gewerk“: KaPlan sagt nichts dazu, die Planläufe finden danach keine Person – und der Reiter „Funktion“ schickt einen auf den falschen Weg",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Feld „Workflow für Einträge ohne Angabe“, Vorschau); Reiter „Funktion“ · Karte „Lücken der Zuständigkeit“",
       "art": "bedienung",
@@ -8519,7 +8529,8 @@
         "was": "umsetzen",
         "grund": "Geht mit F-0122 (dieselbe Vorschau): Ohne Gewerk findet KaPlan keine Zuständigen, und der Reiter „Funktion“ rät zum falschen Weg.",
         "am": "2027-01-01T00:56:56.126Z"
-      }
+      },
+      "mitPaket": "F-0122"
     },
     {
       "id": "F-0125",
@@ -8610,7 +8621,7 @@
       "iteration": 9,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„E-Mail senden“ nach „Schritte erledigen“ wirft Freigabe und Vorprüfung in eine E-Mail – der BVB wird für beide Pläne um „Freigabe“ gebeten",
       "ansicht": "Fristen & Erinnerungen – „Schritte erledigen …“ → „E-Mail senden …“ (ebenso überall, wo mehrere Schritte zugleich erledigt werden)",
       "art": "fehler",
@@ -8658,15 +8669,71 @@
         "zusammen": [
           "F-0128",
           "F-0131"
-        ]
-      }
+        ],
+        "zusammenfassung": "„E-Mail senden“ wirft nach „Schritte erledigen …“ nichts mehr zusammen, was nicht zusammengehört: Unterlagen zur Freigabe und zur Vorprüfung gehen getrennt hinaus, und jeder zurückgewiesene Plan bekommt seine eigene Rückmeldung mit dem richtigen Prüfschritt und Prüfer. Gleiches Anliegen an dieselbe Person im selben Projekt bleibt eine E-Mail. Fehlt eine Projekt- oder Plannummer, stehen in E-Mails keine leeren Klammern und losen Striche mehr, und der Betreff nennt den Titel des Plans.",
+        "commits": [
+          "97e27f8",
+          "f4db3e8"
+        ],
+        "dateien": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "src/bereiche/planlauf/components/BuendelnDialog.tsx",
+          "src/bereiche/planlauf/components/EmailDialog.tsx",
+          "src/bereiche/planlauf/components/NeuZustaendig.tsx",
+          "src/bereiche/planlauf/components/PaketDialog.tsx",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/components/SammelErinnern.tsx",
+          "src/bereiche/planlauf/components/common.tsx",
+          "src/bereiche/planlauf/domain/email.ts",
+          "src/bereiche/planlauf/domain/mailRegeln.ts",
+          "src/bereiche/planlauf/pages/Dashboard.tsx",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/pages/projekt/ExportDialog.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "Abweichung vom Hinweis: Eine Regel „Zur Kenntnis“ ohne (oder mit gelöschter) Vorlage wird je Plan getrennt, wenn KaPlan dafür „Versand / Übergabe“ wählt – zusammengefasst nennte die E-Mail nur einen Plan. Mit einer eigenen allgemeinen Vorlage ohne Einzelangaben bleibt es eine E-Mail. Der Hinweis auf eine Einzelvorlage erscheint in „Erinnern …“ nicht mehr bei einer eigenen Vorlage, die gar keine Angabe zu einem Schritt macht (dort war er falsch). Zusätzlich im Dialog „E-Mail senden“: Adresse neben dem Namen, Planlauf hervorgehoben – sonst sähen zehn Zeilen an denselben Planer gleich aus. Zehn abgelehnte Pläne eines Planers heißen zehnmal „E-Mail …“ und „In Outlook öffnen“: bei 1440 px mit wenig Rollen erträglich, bei 400 px fast drei Bildschirmhöhen und mühsam. Eine Sammel-Rückmeldung mit Prüfschritt und Prüfer je Plan wäre der nächste Schritt (neue Vorlage und neuer Platzhalter – nicht in diesem Paket). Fehlt an „Rückmeldung an Planer“ die Vorlage (gelöscht), bleibt es wie bisher eine Sammelerinnerung. Nicht angefasst: „Plan-Nr.: “ vor einem leeren Platzhalter in eigenen Vorlagen; ein Bindestrich mit Leerzeichen statt des Gedankenstrichs; eine Nummer aus reinen Leerzeichen hinterlässt außerhalb von Klammer und Strich ihren Leerraum wie bisher. Gesehen, nicht geändert: ein loser Strich bei leerer Plannummer in den Hinweisen von „Erinnern …“/„Versandmail …“ zu ausgelassenen Schritten (SammelErinnern.tsx, nur im Code gesehen) und ein loser Punkt bei einem Projekt ohne Nummer in „Soll vorgeben …“ (Fristen.tsx, nur im Code gesehen).",
+        "geliefertAm": "2027-01-01T02:45:47.276Z",
+        "zusammengefuehrt": "ba531da",
+        "claudeMd": "agenten/stand/claude-md/F-0127.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Nach „Schritte erledigen …“ gehen Unterlagen zur Freigabe und zur Vorprüfung jetzt getrennt hinaus, und jeder zurückgewiesene Plan bekommt seine eigene Rückmeldung mit dem richtigen Prüfschritt, Prüfer und Datum; gleiches Anliegen an dieselbe Person bleibt eine E-Mail. Fehlt eine Projekt- oder Plannummer, stehen keine leeren Klammern und losen Striche mehr in der E-Mail, und der Betreff nennt den Titel des Plans. Geprüft am Programm und in 6.632 nachgestellten Abläufen: Kein vorgesehener Empfänger fiel weg, die mitgelieferten Vorlagen lauten mit Nummern wie bisher, und jede E-Mail ist am richtigen Planlauf vermerkt. Mühsam, aber richtig: Zehn abgelehnte Pläne eines Planers sind zehn einzelne E-Mails; kleine Lücken bleiben nur bei selbst geschriebenen Vorlagen und Regeln (siehe Nebenbefunde).",
+        "kriterien": {
+          "nutzen": 1.7,
+          "umsetzung": 1.9,
+          "bedienung": 2,
+          "regeltreue": 1.7
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T02:59:49.822Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0127-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0127-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T03:00:20.848Z"
     },
     {
       "id": "F-0128",
       "iteration": 9,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Zwei beanstandete Pläne an denselben Planer: Die E-Mail „Rückmeldung mit Prüfvermerken“ nennt Ergebnis, Prüfer und Datum nur für einen davon",
       "ansicht": "Dialog „Sammel-E-Mail für Outlook vorbereiten“ aus „E-Mail senden“ nach „Schritte erledigen“",
       "art": "fehler",
@@ -8705,7 +8772,8 @@
         "grund": "Gleiche Ursache wie F-0127: Jede Rückmeldung nennt ihren eigenen Plan, Prüfer und ihr Ergebnis.",
         "am": "2027-01-01T00:56:56.015Z"
       },
-      "mitPaket": "F-0127"
+      "mitPaket": "F-0127",
+      "abgeschlossenAm": "2027-01-01T03:00:20.848Z"
     },
     {
       "id": "F-0129",
@@ -8811,7 +8879,7 @@
       "iteration": 9,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Projekt ohne Projektnummer, Plan ohne Plancodierung: Erinnerung und Mahnung gehen mit Lücken hinaus – „[] Überfällig …: Eingang PLM – “",
       "ansicht": "Dialog „E-Mail für Outlook vorbereiten“ und „Erinnern“; dazu die Zeile in „Fristen & Erinnerungen“",
       "art": "fehler",
@@ -8856,7 +8924,8 @@
         "grund": "Kleine Ergänzung an derselben Stelle: keine leeren Klammern und losen Striche in E-Mails.",
         "am": "2027-01-01T00:56:56.053Z"
       },
-      "mitPaket": "F-0127"
+      "mitPaket": "F-0127",
+      "abgeschlossenAm": "2027-01-01T03:00:20.848Z"
     },
     {
       "id": "F-0132",

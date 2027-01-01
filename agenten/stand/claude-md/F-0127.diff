@@ -1,0 +1,52 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -898,7 +898,15 @@
+     Antwort steht im `MailEreignis`, weil ein Rücksprung den Schritt sofort zurücksetzt; eine Regel
+     mit Versand-Vorlage oder ohne gültige Vorlage schlägt es nicht noch einmal vor, wenn alle ihre
+     Empfänger die Versandmail schon haben – `versandmailVorbereitet` in `domain/email.ts` –, und
+-    ohne verbleibenden Vorschlag erscheint der Dialog nicht). Der Dialog erscheint nur unmittelbar
++    ohne verbleibenden Vorschlag erscheint der Dialog nicht). Was in eine gemeinsame E-Mail gehört,
++    sagt allein der `schluessel` dort: gleiche Art (`schritt` oder `info`), dasselbe Projekt,
++    dieselbe Person bzw. unbesetzte Funktion, dieselbe Vorlage und dasselbe Anliegen des
++    Versandschritts davor (Freigabe und Vorprüfung getrennt, wie „Versandmail …“); mit einer
++    Einzelvorlage bekommt jeder Schritt seine eigene E-Mail. Was eine Einzelvorlage ist, sagt allein
++    `istEinzelvorlage` (`domain/email.ts`: Betreff oder Text nennen Plan, Schritt, Termin, Freigabe
++    oder Auslöser, der Text weder `{{liste}}` noch `{{versandliste}}` – ein neuer Platzhalter, der nur
++    für einen Schritt gilt, gehört in `ANGABE_ZU_EINEM_SCHRITT`); nennt eine Regel „Zur Kenntnis“
++    keine Vorlage, zählt dafür die aus `vorlageFuerVorschlag`. Der Dialog erscheint nur unmittelbar
+     nach dem Abschluss und lässt sich danach nicht wieder aufrufen: Ein Klick daneben schließt
+     ihn nicht (`klickDanebenSchliesst={false}`), sein Fußknopf ist „Schließen“ als gewöhnlicher
+     Knopf, solange eine vorgesehene E-Mail noch nicht vorbereitet ist (Hauptknopf ist dann
+@@ -932,10 +940,18 @@
+     gelöscht ist – die „Sammelerinnerung“), beide in `domain/email.ts`; eine Sammelvorlage erkennen
+     sie am Platzhalter `{{liste}}` (`istSammelVorlage`) und am Anlass, nicht an der Kennung.
+     `vorlageFuerVorschlag` („E-Mail senden“) nimmt für mehrere Schritte die erste Sammelvorlage, die
+-    keine Mahnung ist. „Erinnern …“ (`SammelErinnern`) bietet die Vorlagen der Anlässe Erinnerung
+-    und Mahnung an (gibt es keine, alle), zählt in der Kopfzeile die Schritte der aufgeführten
+-    Personen und sagt es, wenn die gewählte Vorlage keine Sammelvorlage ist und eine Person mehrere
+-    Schritte hat; „Versandmail …“ bietet weiter alle an.
++    keine Mahnung ist – nicht für `info`, dort steht für die Person nichts aus. „Erinnern …“
++    (`SammelErinnern`) bietet die Vorlagen der Anlässe Erinnerung
++    und Mahnung an (gibt es keine, alle) und zählt in der Kopfzeile die Schritte der aufgeführten
++    Personen; „Versandmail …“ bietet weiter alle an. Ist für mehrere Schritte einer Person eine
++    Einzelvorlage gewählt, sagen es „Erinnern …“ und die Sammel-E-Mail des `EmailDialog` mit
++    demselben Baustein (`EinzelvorlageHinweis` in `components/EmailDialog.tsx`).
++    Projektnummer und Plancodierung sind freiwillig: `fuelleVorlage` (`domain/email.ts`, für alle
++    Vorlagen, auch eigene) nimmt mit einem leeren Platzhalter die Klammer weg, in der nur er steht,
++    und neben einer leeren `{{plan.nummer}}` oder `{{projekt.nummer}}` den Gedankenstrich
++    (`NUMMERN`) – geändert wird an der Vorlage, bevor die Werte darin stehen; übriger Text bleibt. Im
++    Betreff steht statt einer fehlenden Plannummer der Titel (`fuelleBetreff`), wenn er den Plan
++    sonst nicht nennt.
+     Die mitgelieferten Vorlagen enden **ohne Grußformel und ohne `{{absender}}`** (Outlook hängt
+     die Signatur an); ein **geänderter Text** einer mitgelieferten Vorlage braucht eine neue
+     `DATEN_VERSION` und den bisherigen Text in einer Liste wie `VORLAGENTEXTE_BIS_FASSUNG19` bzw.
+@@ -1371,7 +1387,8 @@
+     stapelt sie wie andere Listen `.table-stack` aus `global.css` – wer die eine Kartenform ändert,
+     sieht nach der anderen. In beiden bleibt vom Tabellenkopf der Fristenliste „Alle angezeigten
+     Schritte auswählen“ mit sichtbarem Text (`.pll-alle`). `CodierungText` (`components/common.tsx`)
+-    gibt langen Codierungen Umbruchstellen hinter den Unterstrichen. **Zustand der Listen nach der Rückkehr aus einem Planlauf**
++    gibt langen Codierungen Umbruchstellen hinter den Unterstrichen; „Nummer · Titel“ eines Eintrags
++    liefert `eintragName` (ebenda – ohne Nummer nur der Titel). **Zustand der Listen nach der Rückkehr aus einem Planlauf**
+     (`lib/listenZustand.ts`): Planliste, Reiter „Planläufe“ (samt `PlanlaufListe`) und Fristenliste
+     halten Suche, Filter, Gliederung, Sortierung, Auf- und Zugeklapptes und Auswahl mit `useGemerkt`
+     statt `useState` – gemerkt in einer Modulvariablen für die Dauer der Sitzung, nicht in Adresse,
