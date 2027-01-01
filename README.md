@@ -483,7 +483,10 @@ Planlauf, 3 offene Schritte (davon 1 anstehender)“), darunter die Planläufe. 
 die Besetzung der Funktion, die die Schritte meinen (die des Gewerks, sonst die übergreifende);
 führt das Projekt sie weder für das Gewerk noch übergreifend (in anderen Gewerken kann es sie
 geben), legt **Funktion anlegen …** sie an (Bezeichnung und Gewerk vorbelegt) und öffnet danach
-gleich die Besetzung. Offen ist jeder Schritt, der weder
+gleich die Besetzung. Fehlt den Einträgen selbst das Gewerk und führt das Projekt die Funktion nur in
+Gewerken, steht dort „Diese Einträge haben kein Gewerk. …“ und **Zur Planliste** statt *Funktion
+anlegen …*: Mit dem Gewerk am Eintrag (Auswahl ankreuzen, *Gewerk/Planungsphase …*) gilt die Besetzung
+des Gewerks – eine neue übergreifende Funktion gäbe es doppelt. Offen ist jeder Schritt, der weder
 erledigt noch übersprungen ist – auch einer, der erst nach einer anderen Antwort an die Reihe käme;
 von Hand übernommene Schritte und die des Planlaufmanagements sind keine Lücke. Die Karte
 verschwindet, sobald alle Schritte jemanden haben; eine Liste der unbesetzten Funktionen gibt es
@@ -1060,6 +1063,17 @@ Planverzeichnis und ein vorhandenes gebündeltes Verzeichnis, das noch nie einen
 dem in *Workflow* genannten Workflow, sonst nach dem im Dialog unter *Workflow für Einträge ohne
 Angabe* gewählten (vorgewählt ist der zuletzt im Projekt verwendete).
 
+**Gewerk:** Nennt eine neue Zeile kein Gewerk – weil die Spalte fehlt oder die Zelle leer ist –, steht
+neben dem Workflow das Feld **Gewerk für Einträge ohne Angabe** mit den Gewerken des Projekts. Was dort
+gewählt ist, bekommen alle neuen Einträge ohne Gewerk samt den Planpaketen und Planverzeichnissen, die
+mit ihnen entstehen; die Tabelle zeigt es als „… (gewählt)“, und die Zuständigen sind gleich die des
+Gewerks. Vorgewählt ist es nur, wenn die Datei es selbst verrät (`gewerkDerDatei` in
+`domain/planlisteImport.ts`): Alle Einträge, die sie schon in der Planliste trifft, haben dasselbe
+Gewerk – die Folgeliste eines Büros –, und keine neue Zeile nennt ein anderes. Aus Dateiname, Codierung
+oder Besetzung wird nichts geraten. An vorhandenen Einträgen ändert ein leeres Gewerk nichts, und ohne
+neue Zeile ohne Gewerk gibt es das Feld nicht. Bleibt es leer, sagt der Hinweis zur Besetzung: „Ohne
+Gewerk findet KaPlan nur übergreifend besetzte Funktionen.“
+
 Eine **fortgeschriebene Planliste lässt sich erneut einlesen**: Jede Zeile wird über die Codierung
 (ohne Groß- und Kleinschreibung, mehrfache Leerzeichen und „.pdf“; ein Planpaket über Name oder
 Kurzzeichen) mit der Planliste abgeglichen (`zeileAbgleichen` in `domain/planlisteImport.ts`). Die
@@ -1083,25 +1097,70 @@ einen neuen Index, den die Datei für sie nennt, erhalten sie mit der Ausgabe (s
 neuer Index*). Wie viele mitlaufende Pläne mit ihrem Verzeichnis ein anderes Eingang Soll bekommen,
 steht an dessen Zeile („3 mitlaufende Pläne übernehmen das neue Eingang Soll“) und in der
 Abschlussmeldung. Ein Kästchen je Zeile entscheidet, was übernommen wird; vorgewählt sind Neues und
-Änderungen – nicht ein älterer Stand und keine neue Zeile, die vermutlich kein Plan ist (siehe
-unten) –, Unverändertes lässt sich nicht wählen. Nennt die Datei eine Codierung mehrfach, gilt die
-Zeile mit dem höchsten Index; lassen sich die Indizes nicht vergleichen (etwa Buchstabe gegen Zahl),
-die erste – nichts wird doppelt angelegt, und die Hinweise der Zeilen nennen die geltende.
+Änderungen – nicht ein älterer Stand, kein Plan, den die Liste entfallen nennt, und keine neue Zeile,
+die vermutlich kein Plan ist (siehe unten) –, Unverändertes lässt sich nicht wählen. Nennt die Datei
+eine Codierung mehrfach, gilt die Zeile mit dem höchsten Index; lassen sich die Indizes nicht
+vergleichen (etwa Buchstabe gegen Zahl), die erste – nichts wird doppelt angelegt, und die Hinweise der
+Zeilen nennen die geltende. Eine Zeile, die den Plan entfallen nennt, gilt nur, wenn es keine andere
+gibt (`geltendeZeile`).
+
+**Pläne, die in der Datei fehlen:** Führt die Liste einen Plan oder ein Planverzeichnis mit laufendem
+Planlauf nicht mehr, steht es über der Tabelle – „In der Datei fehlen … Pläne mit laufendem Planlauf: …“
+mit Codierung und Titel, höchstens fünf, die übrigen über **Alle zeigen** – und in der Abschlussmeldung.
+KaPlan lässt sie weiterlaufen; ist ein Plan entfallen, bricht man seinen Planlauf in der Planliste über
+*Planläufe abbrechen …* ab. Meist ist eine Datei die Liste eines Büros oder nur eines Bauwerks, deshalb
+nennt KaPlan nur, was erkennbar zu ihr gehört (`nichtInDerDatei` in `domain/planlisteImport.ts`), jeweils
+im selben Gewerk:
+
+* Die Datei nennt aus der **Reihe** des Plans – dem Anfang seiner Codierung bis vor die letzte Zahl,
+  „S-1004“ gehört zu „S-“ – mindestens doppelt so viele Einträge, wie dort fehlen.
+* Oder sie nennt unter einem **kürzeren Anfang** der Codierung („…_KIB_BD_“, „…_KIB_“) mindestens
+  achtmal so viele – sechsmal genügt, wenn sie aus einer engeren Gruppe, etwa demselben Bauwerk, schon
+  etwas nennt. Das hilft, wo eine Reihe nur wenige Pläne hat, wie im mitgelieferten Codierungsschema:
+  Dort stehen Bauwerk und Planart vor der laufenden Nummer. Der kürzere Anfang zählt nur, wenn die Datei
+  darunter aus mindestens zwei Zweigen etwas nennt, etwa aus zwei Bauwerken – sonst nennte die lange
+  Liste eines Büros die Pläne eines kleinen Nachbarbüros mit.
+
+Die Regel schätzt. Ab etwa vier Bauwerken nennt sie fast jeden gestrichenen Plan, bei zweien mit dem
+mitgelieferten Codierungsschema nur gut die Hälfte; steht hinter der laufenden Nummer noch eine Zahl
+(„…-003_LP5“), entgehen ihr deutlich mehr. Umgekehrt nennt sie auch Pläne, die nicht entfallen sind:
+
+* Lässt die Liste ein ganzes Bauwerk aus, nennt KaPlan dessen Pläne mit – je mehr Bauwerke, desto öfter,
+  bei zehn meistens.
+* Führt die Liste nur einen Teil der Pläne, etwa eine Teillieferung, sehen einzelne der übrigen aus wie
+  gestrichen.
+* Manche Büros lassen sich nicht trennen: solche mit derselben Codierung, die sich nur die Bauwerke
+  teilen, solche mit reinen Zahlen ohne Gewerk oder im selben und ein kleines neben der gemeinsamen Liste
+  mehrerer großer. Ist die Liste lang genug, nennt KaPlan die Pläne des anderen mit.
+
+Nie genannt werden abgeschlossene und abgebrochene Planläufe, mitlaufende Pläne eines Verzeichnisses und
+Einträge ohne Codierung. Als genannt zählt jede Zeile der Datei, auch eine abgewählte, und ein
+Planverzeichnis schon dann, wenn die Datei einen seiner mitlaufenden Pläne nennt.
+
+**„entfällt“ in der Datei:** „entfällt“, „entfallen“, „gestrichen“, „storniert“ und „zurückgezogen“ in
+der Spalte *Index* oder *Eingang Soll* – auch in Klammern oder mit Satzzeichen, „(entfällt)“ – sind weder
+ein Index noch ein Datum. Die Zeile trägt den Hinweis „Laut Liste entfallen – …“ und ist nicht
+vorgewählt; läuft der Planlauf des Eintrags noch, steht er über der Tabelle bei den fehlenden. Wählt man
+eine solche Zeile mit neuem Index trotzdem, steht er dort nicht mehr – der neue Index bricht den
+bisherigen Planlauf ab. Was in *Bemerkung* oder *Titel* steht („Maßstab entfällt“), wertet KaPlan nicht aus.
 
 **Nur anders geschriebener Index:** Verglichen wird, was ein Index meint, nicht wie er geschrieben ist
-(`indexKern` und `gleicherIndexStand` in `domain/planlisteImport.ts`). „1“ und „01“, „P2“ und „P02“,
-„Index a“, „Rev. a“ oder „a)“ und „a“, „1,0“ und „1“ sind derselbe Stand: Der Planlauf läuft weiter, in
-KaPlan bleibt die bisherige Schreibweise, und die Zeile sagt es gedämpft („Index 1 – in KaPlan 01,
-derselbe Stand“). „-“, „ohne“ oder „k. A.“ zählen wie eine leere Zelle. Sind zwei Angaben **nur groß
-oder klein** geschrieben („A“ und „a“) oder heißt beides erster Stand („0“ und ohne Index), nimmt KaPlan
-ebenfalls denselben Stand an, nennt diese Zeilen aber einmal über der Tabelle; ist doch ein neuer Index
-gemeint, ändert man ihn am Eintrag in der Planliste. „entfällt“, „entfallen“, „gestrichen“ und
-„storniert“ in der Spalte *Index* sind kein Index: Die Angabe wird nicht übernommen („… – nicht
-übernommen; einen laufenden Planlauf beendet der Import nicht“), und eine neue Zeile ist nicht
-vorgewählt.
+(`indexKern` und `gleicherIndexStand` in `domain/planlisteImport.ts`). „1“, „1.“ und „01“, „P2“ und „P02“,
+„Index a“, „Rev. a“, „a)“ oder „[a]“ und „a“, „1. Ausgabe“, „1,0“ und „1“, „1 a“ und „1a“ sind derselbe
+Stand: Der Planlauf läuft weiter, in KaPlan bleibt die bisherige Schreibweise, und die Zeile sagt es
+gedämpft („Index 1 – in KaPlan 01, derselbe Stand“). „-“, „ohne“ oder „k. A.“ zählen wie eine leere
+Zelle. Sind zwei Angaben **nur groß oder klein** geschrieben („A“ und „a“) oder heißt beides erster
+Stand („0“ und ohne Index), nimmt KaPlan ebenfalls denselben Stand an, nennt diese Zeilen aber einmal
+über der Tabelle; ist doch ein neuer Index gemeint, ändert man ihn am Eintrag in der Planliste.
 
 Brechen neue Indizes der gewählten Zeilen **laufende Planläufe mit erledigten Schritten** ab, steht
-über der Tabelle, wie viele („Sie bleiben zum Nachschlagen, lassen sich aber nicht weiterführen.“).
+über der Tabelle an erster Stelle, wie viele („… Sie lassen sich danach nur noch nachschlagen.“) – das
+lässt sich nach dem Übernehmen nicht zurücknehmen.
+
+Über der Tabelle stehen die Hinweise in **höchstens zwei Kästen** – orange, was vor dem Übernehmen zu
+prüfen ist (abgebrochene Planläufe, Zeilen mit Hinweisen, zu wenig Speicher, fehlende und entfallene
+Pläne), grau, was man wissen sollte (Besetzung, nur anders geschriebene Indizes) –, und die Ablagefläche
+ist nach dem Lesen nur noch eine Zeile: So bleibt die Tabelle in Sicht.
 
 **Hinweise je Zeile** stehen unter der Bezeichnung: unbekannte Art („Art „…“ unbekannt – als Plan
 gelesen“), ein Gewerk, das das Projekt nicht führt, ein Datum, das sich nicht lesen lässt oder
@@ -1109,8 +1168,8 @@ nicht gibt („31.02.2027“ – es wird nicht übernommen) und eine Codierung, 
 KaPlan mehrfach vorkommt. Die orange Leiste über der Tabelle zählt die Zeilen mit solchen Hinweisen
 („… mit Hinweisen – bitte vor dem Übernehmen prüfen.“) und nennt dahinter, wie viele wählbare Zeilen
 die Vorschau nicht vorgewählt hat („Eine Zeile ist nicht vorgewählt.“ bzw. „… Zeilen sind nicht
-vorgewählt.“ – auffällig wenig Angaben oder ein älterer Stand; der Satz nennt die Vorauswahl und
-zählt nicht mit, wenn jemand Haken setzt).
+vorgewählt.“ – auffällig wenig Angaben, ein älterer Stand oder „entfällt“; der Satz nennt die Vorauswahl
+und zählt nicht mit, wenn jemand Haken setzt).
 
 **Zwischenüberschriften, Summen- und Fußzeilen** einer Planerliste (eine Zeile, in der nur der Name
 eines Abschnitts oder eine Summe steht) legt der Import nicht von sich aus als Pläne mit
@@ -1166,7 +1225,8 @@ Zeilen wählen“), die Auswahl der übrigen bleibt; Knopf, Zählzeile und Leist
 alle Zeilen. Die Tabelle hat keine feste Höhe – sie nutzt die
 des Dialogs, ihre Kopfzeile bleibt beim Rollen stehen. Die Abschlussmeldung nennt, was angelegt,
 geändert und mit neuem Index gestartet wurde, wie viele laufende Planläufe dabei abgebrochen wurden,
-und die gestarteten Planläufe mit Schritten ohne Person („… davon mit Schritten ohne Person: …“).
+die gestarteten Planläufe mit Schritten ohne Person („… davon mit Schritten ohne Person: …“) und die
+Einträge mit laufendem Planlauf, die in der Datei fehlten oder laut Liste entfallen.
 Ein unerwarteter Fehler beim Übernehmen ändert nichts: Der Dialog bleibt mit Datei und Auswahl offen
 und meldet „Die Zeilen ließen sich nicht übernehmen – die Planliste ist unverändert.“ Schritte des
 Planlaufmanagements zählen in Leiste, Zeile und Meldung nicht mit. Passen die gewählten Zeilen
@@ -4121,7 +4181,9 @@ src/
         planlisteImport.ts  Excel-Import der Planliste: Art lesen, Abgleich einer Zeile mit dem
                      Bestand (neu, ändert, neuer Index, unverändert), Schritte ohne Person,
                      Vergleich von Indizes (indexKern: was ein Index ohne Zutaten der Schreibweise
-                     meint, gleicherIndexStand, indexVergleich, hoechsterIndex), Zeilen mit auffällig
+                     meint, gleicherIndexStand, indexVergleich, hoechsterIndex, geltendeZeile), was
+                     die Datei nicht nennt (nichtInDerDatei), Gewerk der Datei (gewerkDerDatei),
+                     Zeilen mit auffällig
                      wenig Angaben in zwei Stufen (auffaelligWenigAngaben: Zwischenüberschriften und
                      Summenzeilen; Zeilen nur mit Plancodierung und Titel)
         planlisteAktionen.ts  Sammelaktionen der Planliste als reine Funktionen: Eingang Soll setzen

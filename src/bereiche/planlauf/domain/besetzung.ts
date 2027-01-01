@@ -408,6 +408,11 @@ export interface Luecke {
    * keine Funktion dieses Namens führt.
    */
   rolle: Role | undefined;
+  /**
+   * Den Einträgen fehlt das Gewerk, und die Funktion führt das Projekt nur in Gewerken: Die Lücke schließt das
+   * Gewerk am Eintrag – eine neue übergreifende Funktion gäbe es dann doppelt.
+   */
+  gewerkFehlt: boolean;
   /** Betroffene Planläufe. */
   laeufe: ID[];
   /** Offene Schritte ohne Person … */
@@ -435,10 +440,12 @@ export function zustaendigkeitsLuecken(
       const schluessel = `${normal(step.roleName)}\u0000${normal(gewerk)}`;
       let luecke = gruppen.get(schluessel);
       if (!luecke) {
+        const rolle = step.roleName.trim() ? rolleFuerSchritt(rollen, step.roleName, gewerk) : undefined;
         luecke = {
           roleName: step.roleName.trim(),
           gewerk: gewerk.trim(),
-          rolle: step.roleName.trim() ? rolleFuerSchritt(rollen, step.roleName, gewerk) : undefined,
+          rolle,
+          gewerkFehlt: !gewerk.trim() && !rolle && rollen.some((r) => normal(r.name) === normal(step.roleName)),
           laeufe: [],
           schritte: 0,
           anstehend: 0,

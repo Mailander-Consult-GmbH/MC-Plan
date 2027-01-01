@@ -15,14 +15,30 @@
  * anders geschriebener Index („1“ statt „01“, `gleicherIndexStand`) ändert
  * nichts: Die Spalte „Abgleich“ nennt gedämpft beide Schreibweisen; ist es nur
  * vermutlich derselbe („A“ und „a“), steht es dazu einmal über der Tabelle.
- * „entfällt“ statt eines Index wird nicht übernommen (`entfaellt`), eine neue
- * Zeile damit nicht vorgewählt. Die Vorschau sagt auch, was ein neuer Index
+ * „entfällt“ statt eines Index oder als Eingang Soll (`entfaellt`) wird nicht
+ * übernommen und die Zeile nicht vorgewählt. Die Vorschau sagt auch, was ein neuer Index
  * kostet – Planläufe mit erledigten Schritten, die er abbricht –, und wie viele
  * mitlaufende Pläne mit ihrem Verzeichnis ein neues Eingang Soll bekommen
  * (`mitgehend`; nicht die, deren Datum in der Datei steht, `eigenesEingangSoll`).
  * Eine Codierung, die die Datei mehrfach nennt, wird nur einmal übernommen – aus der
- * Zeile mit dem höchsten Index (`hoechsterIndex`; lassen sich die Indizes nicht
- * vergleichen, aus der ersten); nichts wird doppelt angelegt.
+ * Zeile mit dem höchsten Index (`geltendeZeile`; lassen sich die Indizes nicht
+ * vergleichen, aus der ersten; eine Zeile mit „entfällt“ gilt nur, wenn es keine
+ * andere gibt); nichts wird doppelt angelegt.
+ *
+ * Was die Datei nicht nennt: Pläne und Planverzeichnisse mit laufendem Planlauf,
+ * die in der Liste fehlen, obwohl sie zu ihr gehören (`nichtInDerDatei`), und
+ * die, die sie mit „entfällt“ nennt, stehen über der Tabelle und in der
+ * Abschlussmeldung. KaPlan bricht ihre Planläufe nicht ab und wählt nichts vor –
+ * abgebrochen wird in der Planliste über „Planläufe abbrechen …“. Wählt jemand
+ * eine Zeile mit „entfällt“ und neuem Index von Hand, steht ihr Plan dort nicht
+ * mehr: Der neue Index ersetzt den Planlauf.
+ *
+ * Gewerk: Nennt eine neue Zeile keines, steht neben dem Workflow das Feld
+ * „Gewerk für Einträge ohne Angabe“. Vorgewählt ist es nur, wenn die Datei
+ * selbst es verrät (`gewerkDerDatei`). Welches Gewerk eine Zeile bekommt, sagt
+ * allein `gewerkVon` – Vorschau, Schritte ohne Person, Eintrag, Planlauf und
+ * die dabei angelegten Pakete und Verzeichnisse fragen danach. An vorhandenen
+ * Einträgen ändert ein leeres Gewerk nichts.
  *
  * Prüfungen je Zeile: unbekannte Art, unbekanntes Gewerk, unlesbares oder
  * ungültiges Datum und eine Codierung, die mehrfach vorkommt. Dazu bei Zeilen,
@@ -45,6 +61,10 @@
  * - Keine Plancodierung, obwohl die Datei sonst eine führt: „Ohne Plancodierung
  *   – beim nächsten Einlesen nur am Titel wiedererkannt“; die Zeile bleibt
  *   vorgewählt.
+ * Über der Tabelle stehen höchstens zwei Kästen (`Hinweiskasten`), damit sie in
+ * Sicht bleibt: orange, was vor dem Übernehmen zu prüfen ist – zuerst die
+ * Planläufe, die ein neuer Index abbricht, das lässt sich nicht zurücknehmen –,
+ * grau, was man wissen sollte.
  * Die Hinweise stehen unter der Bezeichnung der Zeile. Die orange Leiste zählt
  * die Zeilen mit Hinweisen und nennt, wie viele wählbare Zeilen nicht
  * vorgewählt sind („… Zeilen sind nicht vorgewählt.“ – die Vorauswahl, nicht
@@ -107,7 +127,7 @@
  * und hat die Spalte Werte bei Plänen oder Planpaketen, nennt die Vorschau
  * neben der Zeile der Überschriften, bei wie vielen sie nicht übernommen wird.
  */
-import { useMemo, useRef, useState } from 'react';
+import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   DOCUMENT_KIND_LABEL,
   INDEX_LABEL,
@@ -148,8 +168,11 @@ import {
   aenderungenAlsEintrag,
   artLesen,
   auffaelligWenigAngaben,
+  aktuellerEigenerLauf,
   entfaellt,
-  hoechsterIndex,
+  geltendeZeile,
+  gewerkDerDatei,
+  nichtInDerDatei,
   schritteOhnePerson,
   zeileAbgleichen,
   type WenigAngaben,
@@ -213,6 +236,8 @@ interface Zeile {
    * der Form nach ein Plan, vorgewählt und nur mit Hinweis. Sonst `null`.
    */
   wenigAngaben: WenigAngaben | null;
+  /** Die Liste nennt den Plan entfallen („entfällt“ als Index oder Eingang Soll, `entfaellt`) – nicht vorgewählt. */
+  entfallen: boolean;
   /** Neue Zeile ohne Plancodierung in einer Datei, die sonst eine führt – sie bleibt vorgewählt. */
   ohneCodierung: boolean;
   /** Die Zeile hat einen Wert in der Spalte „Datum Ausgabe“, ist aber kein Planverzeichnis – er wird nicht übernommen. */
@@ -220,6 +245,108 @@ interface Zeile {
 }
 
 const eintraege = (n: number) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`;
+
+/** Gleichartige Hinweise in einem Kasten, je Hinweis ein Punkt – ohne Hinweis kein Kasten. */
+function Hinweiskasten({ ton, icon, hinweise }: { ton?: 'warn'; icon: string; hinweise: ReactNode[] }) {
+  const punkte = hinweise.filter(Boolean);
+  if (punkte.length === 0) return null;
+  return (
+    <Callout ton={ton} icon={icon}>
+      <ul className="grid gap-1.5">
+        {punkte.map((p, i) => (
+          <li key={i}>{p}</li>
+        ))}
+      </ul>
+    </Callout>
+  );
+}
+
+/**
+ * Einträge mit laufendem Planlauf, mit denen die Liste nicht mehr rechnet: Sie fehlen in der Datei
+ * (`nichtInDerDatei`) oder stehen dort als entfallen. KaPlan nennt sie nur.
+ */
+interface NichtMehrGefuehrt {
+  fehlend: PlanDocument[];
+  entfallen: PlanDocument[];
+}
+
+/** So viele nennt der Hinweis beim Namen, bevor „Alle zeigen“ die übrigen zeigt; die Abschlussmeldung nennt nur sie. */
+const NAMEN_GRENZE = 5;
+
+/** „2 Pläne mit laufendem Planlauf“ – je nachdem, welche Arten darunter sind. */
+function mitLaufendemText(docs: PlanDocument[]): string {
+  const art = (kind: DocumentKind) => docs.every((d) => d.kind === kind);
+  const wort = art('plan') ? ['Plan', 'Pläne'] : art('verzeichnis') ? ['Planverzeichnis', 'Planverzeichnisse'] : ['', 'Einträge'];
+  return `${docs.length} ${docs.length === 1 ? wort[0] : wort[1]} mit laufendem Planlauf`;
+}
+
+/** „ und 1 weiterer“, „ und 3 weitere“ – wie viele hinter den ersten `genannt` ungenannt bleiben; sonst nichts. */
+function undWeitere(docs: readonly { kind: DocumentKind }[], genannt: number): string {
+  const rest = docs.length - genannt;
+  if (rest <= 0) return '';
+  const einer = docs.every((d) => d.kind === 'verzeichnis') ? 'weiteres' : 'weiterer';
+  return ` und ${rest} ${rest === 1 ? einer : 'weitere'}`;
+}
+
+/** Der Hinweis auf die Einträge, die die Liste nicht mehr führt – über der Tabelle. */
+function NichtMehrGefuehrtHinweis({ fehlend, entfallen }: NichtMehrGefuehrt) {
+  const [alle, setAlle] = useState(false);
+  const docs = [...fehlend, ...entfallen];
+  const einer = docs.length === 1;
+  const [er, ihn, sind] = !einer ? ['sie', 'sie', 'Sind'] : docs[0].kind === 'verzeichnis' ? ['es', 'es', 'Ist'] : ['er', 'ihn', 'Ist'];
+  const gezeigt = alle ? docs : docs.slice(0, NAMEN_GRENZE);
+  const zusatz = (d: PlanDocument) =>
+    [
+      d.nummer.trim() && d.titel.trim() !== d.nummer.trim() ? d.titel.trim() : '',
+      fehlend.length > 0 && entfallen.includes(d) ? 'laut Liste entfallen' : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+  return (
+    <>
+      {entfallen.length === 0
+        ? `In der Datei ${einer ? 'fehlt' : 'fehlen'} `
+        : fehlend.length === 0
+          ? `Laut Liste ${einer ? 'entfällt' : 'entfallen'} `
+          : 'In der Datei fehlen oder entfallen '}
+      <strong>{mitLaufendemText(docs)}</strong>:{' '}
+      {gezeigt.map((d, i) => (
+        <Fragment key={d.id}>
+          {i > 0 ? ', ' : null}
+          {/* Die Codierung bleibt am Stück – sonst trennte der Umbruch sie am Bindestrich */}
+          <span className="inline-block max-w-full">{d.nummer.trim() || d.titel}</span>
+          {zusatz(d) ? ` (${zusatz(d)})` : null}
+        </Fragment>
+      ))}
+      {docs.length > NAMEN_GRENZE ? (
+        <>
+          {alle ? '' : undWeitere(docs, NAMEN_GRENZE)} –{' '}
+          <button type="button" className="link-btn text-marke-text underline" aria-expanded={alle} onClick={() => setAlle((a) => !a)}>
+            {alle ? 'Weniger zeigen' : 'Alle zeigen'}
+          </button>
+        </>
+      ) : null}
+      . KaPlan lässt {ihn} weiterlaufen.{' '}
+      {fehlend.length > 0 ? `${sind} ${er} entfallen, kreuzen` : 'Kreuzen'} Sie {ihn} in der Planliste an und wählen Sie
+      „Planläufe abbrechen …“.
+    </>
+  );
+}
+
+/** Derselbe Hinweis für die Abschlussmeldung – der Dialog ist dann zu, ohne ihn wäre die Auskunft weg. */
+function nichtMehrGefuehrtMeldung({ fehlend, entfallen }: NichtMehrGefuehrt): string {
+  const docs = [...fehlend, ...entfallen];
+  if (docs.length === 0) return '';
+  const einer = docs.length === 1;
+  const was =
+    entfallen.length === 0
+      ? `${einer ? 'fehlte' : 'fehlten'} in der Datei`
+      : fehlend.length === 0
+        ? `${einer ? 'entfällt' : 'entfallen'} laut Liste`
+        : 'fehlten in der Datei oder entfallen laut Liste';
+  const namen = docs.slice(0, NAMEN_GRENZE).map((d) => d.nummer.trim() || d.titel);
+  return ` ${mitLaufendemText(docs)} ${was}: ${namen.join(', ')}${undWeitere(docs, NAMEN_GRENZE)}.`;
+}
 
 /** Abweichende Namen der Felder in „Spalten zuordnen“: Das Datum der Ausgabe führen nur Planverzeichnisse. */
 const FELD_NAMEN = { datum: 'Datum Ausgabe (nur Planverzeichnisse)' };
@@ -296,6 +423,22 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     return wf && wf.id !== z.abgleich.indexLauf?.templateId ? wf : undefined;
   };
 
+  /**
+   * Gewerk für neue Einträge, deren Zeile keines nennt: das im Dialog gewählte, solange nichts gewählt ist
+   * (`null`) das der Datei (`gewerkDerDatei`). Die Wahl gilt für das gelesene Blatt.
+   */
+  const [gewerkWahl, setGewerkWahl] = useState<string | null>(null);
+  const gewerkVorwahl = gewerkWieInListe(gewerke, gewerkDerDatei(vorschau));
+  /** Neue Zeile ohne Gewerk – für sie gilt das Feld. */
+  const gewerkFehlt = (z: Zeile) => z.abgleich.stand === 'neu' && !z.wiederholung && !z.doc.gewerk;
+  /** Gefragt wird nach dem Gewerk nur für Pläne und Planverzeichnisse, die der Import anlegen soll – ein Planpaket braucht keines. */
+  const gewerkGefragt = vorschau.some(
+    (z, i) => gewerkFehlt(z) && z.doc.kind !== 'paket' && (z.vorgewaehlt || gewaehlt.has(i)),
+  );
+  const standardGewerk = gewerkGefragt ? (gewerkWahl ?? gewerkVorwahl) : '';
+  /** Das Gewerk, das mit einer Zeile gilt: das der Zeile, sonst – nur für neue Einträge – das im Dialog gewählte. */
+  const gewerkVon = (z: Zeile): string => (gewerkFehlt(z) ? standardGewerk : z.doc.gewerk);
+
   /** Startet die Zeile nach einem ersatzlosen Abbruch einen neuen Planlauf (nicht abgewählt)? */
   const neustart = (z: Zeile) => Boolean(z.abgleich.abgebrochenerLauf) && !ohneNeustart.has(z);
   /**
@@ -366,9 +509,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       stand === 'index' && !workflow
         ? (indexLauf?.steps ?? []).map((s) => s.roleName)
         : (workflow?.steps ?? []).map((s) => s.roleName);
-    const gewerk = vorhanden && !z.abgleich.aenderungen.some((a) => a.feld === 'gewerk') ? vorhanden.gewerk : z.doc.gewerk;
+    const gewerk = vorhanden && !z.abgleich.aenderungen.some((a) => a.feld === 'gewerk') ? vorhanden.gewerk : gewerkVon(z);
     const ergebnis = schritteOhnePerson(funktionen, gewerk, kontakte, rollen);
-    return ergebnis.anzahl > 0 ? ergebnis : null;
+    return ergebnis.anzahl > 0 ? { ...ergebnis, ohneGewerk: !gewerk.trim() } : null;
   };
   const ohnePersonText = (o: { anzahl: number; funktionen: string[] }) =>
     `${o.anzahl} ${o.anzahl === 1 ? 'Schritt' : 'Schritte'} ohne Person (${o.funktionen.join(', ')})`;
@@ -418,6 +561,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       setGemerkt(gelesen.gemerkt);
       setZugeordnetFuer(null);
     }
+    setGewerkWahl(null);
     setBlattIndex(gelesen.index);
     setTabelle(gelesen.tabelle);
     auswerten(gelesen.tabelle, gelesen.gemerkt);
@@ -472,18 +616,24 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         `${e.kind === 'paket' ? 'paket' : 'eintrag'}:${codierungSchluessel(e.nummer) || `titel:${e.titel.trim().toLowerCase()}`}`;
       /**
        * Nennt die Datei eine Codierung mehrfach, gilt die Zeile mit dem höchsten Index
-       * (hoechsterIndex); lassen sich die Indizes nicht vergleichen, die erste.
+       * (geltendeZeile); lassen sich die Indizes nicht vergleichen, die erste.
        */
       const zeilenJeSchluessel = new Map<string, number[]>();
       inDatei.forEach((e, i) => {
         const k = dateiSchluessel(e);
         zeilenJeSchluessel.set(k, [...(zeilenJeSchluessel.get(k) ?? []), i]);
       });
-      const geltend = new Map<string, { stelle: number; nachIndex: boolean }>();
+      const geltend = new Map<string, { stelle: number; nachIndex: boolean; auchEntfallen: boolean }>();
       for (const [k, stellen] of zeilenJeSchluessel) {
         if (stellen.length < 2) continue;
-        const hoechster = hoechsterIndex(stellen.map((i) => wert(mitInhalt[i], 'index')));
-        geltend.set(k, hoechster === null ? { stelle: stellen[0], nachIndex: false } : { stelle: stellen[hoechster], nachIndex: true });
+        const angaben = stellen.map((i) => {
+          const index = wert(mitInhalt[i], 'index');
+          return { index, entfaellt: entfaellt(index) || entfaellt(wert(mitInhalt[i], 'eingangSoll')) };
+        });
+        const { stelle, nachIndex } = geltendeZeile(angaben);
+        // Die geltende Zeile nennt den Plan, eine andere nennt ihn entfallen
+        const auchEntfallen = !angaben[stelle].entfaellt && angaben.some((a) => a.entfaellt);
+        geltend.set(k, { stelle: stellen[stelle], nachIndex, auchEntfallen });
       }
       // Mehrfach vergebene Codierungen im Bestand: einmal gruppiert statt je Zeile über alle Einträge
       const gleicheCodierungVon = codierungsGruppen(vorhandene);
@@ -526,20 +676,22 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           }
           return gelesen.datum;
         };
-        const eingangSoll = datum('eingangSoll', 'Eingang Soll');
+        // „entfällt“ statt eines Index oder Datums ist weder das eine noch das andere – als Index bräche es den
+        // Planlauf ab und begänne einen neuen
+        const indexRoh = wert(zeile, 'index');
+        const sollEntfaellt = entfaellt(wert(zeile, 'eingangSoll'));
+        const planEntfaellt = entfaellt(indexRoh) || sollEntfaellt;
+        const eingangSoll = sollEntfaellt ? null : datum('eingangSoll', 'Eingang Soll');
         // „Datum Ausgabe“ führen nur Planverzeichnisse – bei Plänen und Paketen bleibt die Zelle ungelesen;
         // die Vorschau nennt über der Tabelle, bei wie vielen
         const ausgabe = art === 'verzeichnis' ? datum('datum', 'Datum Ausgabe') : null;
         const datumEntfaellt = art !== 'verzeichnis' && Boolean(wert(zeile, 'datum'));
-        // „entfällt“ in der Spalte „Index“ ist kein Index – sonst bräche es den Planlauf ab und begänne einen neuen
-        const indexRoh = wert(zeile, 'index');
-        const planEntfaellt = entfaellt(indexRoh);
 
         const eintrag: ZeilenEintrag = {
           kind: art,
           nummer,
           titel: wert(zeile, 'titel'),
-          index: planEntfaellt ? '' : indexRoh,
+          index: entfaellt(indexRoh) ? '' : indexRoh,
           // In der Schreibweise der Gewerkeliste: „lst“ wird „LST“
           gewerk: gewerkWieInListe(gewerke, gewerkRoh),
           planungsphase: wert(zeile, 'planungsphase'),
@@ -547,11 +699,18 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           datum: ausgabe,
         };
         const abgleich = zeileAbgleichen(eintrag, vorhandene, data.runs);
+        // Eine Codierung, die die Datei mehrfach nennt, wird nur aus der geltenden Zeile übernommen
+        const mehrfach = geltend.get(dateiSchluessel(inDatei[i]));
+        const wiederholt = Boolean(mehrfach && mehrfach.stelle !== i);
         if (planEntfaellt) {
+          const laeuft =
+            abgleich.vorhanden && aktuellerEigenerLauf(abgleich.vorhanden, vorhandene, data.runs)?.status === 'laufend';
           hinweise.push(
-            `${INDEX_LABEL[art]} „${indexRoh}“ – nicht übernommen; ${
-              abgleich.stand === 'neu' ? 'nicht vorgewählt' : 'einen laufenden Planlauf beendet der Import nicht'
-            }`,
+            wiederholt
+              ? 'Laut Liste entfallen'
+              : `Laut Liste entfallen – ${abgleich.stand === 'gleich' ? 'KaPlan ändert nichts' : 'nicht vorgewählt'}${
+                  laeuft ? '; den Planlauf brechen Sie in der Planliste ab' : ''
+                }`,
           );
         }
         hinweise.push(...abgleich.hinweise);
@@ -574,10 +733,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           hinweise.push(`Codierung in KaPlan mehrfach vergeben – abgeglichen mit „${abgleich.vorhanden.titel}“`);
         }
 
-        // Eine Codierung, die die Datei mehrfach nennt, wird nur aus der geltenden Zeile übernommen
-        const mehrfach = geltend.get(dateiSchluessel(inDatei[i]));
-        const wiederholt = Boolean(mehrfach && mehrfach.stelle !== i);
-        const geltendeZeile = mehrfach
+        const geltendeAngabe = mehrfach
           ? mehrfach.nachIndex
             ? `die Zeile mit dem höchsten ${INDEX_LABEL[art]} (${wert(mitInhalt[mehrfach.stelle], 'index') || 'ohne'})`
             : 'die erste Zeile – die Angaben zu Index bzw. Ausgabe lassen sich nicht vergleichen'
@@ -585,8 +741,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         if (mehrfach) {
           hinweise.push(
             wiederholt
-              ? `Codierung kommt in der Datei mehrfach vor – übernommen wird ${geltendeZeile}`
-              : `Codierung kommt in der Datei mehrfach vor – diese Zeile gilt (${mehrfach.nachIndex ? `höchster ${INDEX_LABEL[art]}` : 'die erste'})`,
+              ? `Codierung kommt in der Datei mehrfach vor – übernommen wird ${geltendeAngabe}`
+              : `Codierung kommt in der Datei mehrfach vor – diese Zeile gilt (${mehrfach.nachIndex ? `höchster ${INDEX_LABEL[art]}` : 'die erste'})${
+                  mehrfach.auchEntfallen ? ', eine andere nennt den Plan entfallen' : ''
+                }`,
           );
         }
 
@@ -612,7 +770,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
         const waehlbar = abgleich.stand !== 'gleich' && !wiederholt;
         return {
-          wiederholung: wiederholt ? `Wiederholung in der Datei – übernommen wird ${geltendeZeile}` : null,
+          wiederholung: wiederholt ? `Wiederholung in der Datei – übernommen wird ${geltendeAngabe}` : null,
           doc: {
             projectId: project.id,
             kind: art,
@@ -633,9 +791,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           hinweise,
           abgleich,
           waehlbar,
-          vorgewaehlt:
-            waehlbar && !abgleich.aelterStand && wenigAngaben !== 'keinPlan' && !(planEntfaellt && abgleich.stand === 'neu'),
+          vorgewaehlt: waehlbar && !abgleich.aelterStand && wenigAngaben !== 'keinPlan' && !planEntfaellt,
           wenigAngaben,
+          entfallen: planEntfaellt,
           ohneCodierung,
           datumEntfaellt,
         };
@@ -737,7 +895,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     const neue: { id: string; kind: DocumentKind; nummer: string; titel: string }[] = [];
 
     for (const z of reihenfolge) {
-      const id = addDocument({ ...z.doc, parentId: null, paketId: null });
+      const id = addDocument({ ...z.doc, gewerk: gewerkVon(z), parentId: null, paketId: null });
       ids.set(z, id);
       neue.push({ id, kind: z.doc.kind, nummer: z.doc.nummer, titel: z.doc.titel });
     }
@@ -824,9 +982,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
       // Zuordnungen nachziehen; fehlende Pakete und Verzeichnisse entstehen dabei
       const parentId = z.parentNummer
-        ? findenOderAnlegen(z.parentNummer, 'verzeichnis', z.doc.gewerk, workflowVon(z))
+        ? findenOderAnlegen(z.parentNummer, 'verzeichnis', gewerkVon(z), workflowVon(z))
         : null;
-      const paketId = z.paketName ? findenOderAnlegen(z.paketName, 'paket', z.doc.gewerk, undefined) : null;
+      const paketId = z.paketName ? findenOderAnlegen(z.paketName, 'paket', gewerkVon(z), undefined) : null;
       if (parentId || paketId) updateDocument(eigeneId, { parentId, paketId });
 
       // Ein vorhandenes gebündeltes Verzeichnis ohne Planlauf startet ihn jetzt –
@@ -840,7 +998,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       // angelegtes Verzeichnis ist gebündelt; ein vorhandenes kann seine Pläne
       // einzeln führen – dann erhält auch dieser Plan einen Lauf.
       if (!hatEigenenPlanlauf({ kind: z.doc.kind, parentId }, data.documents)) continue;
-      laufStarten(eigeneId, z.doc, workflowVon(z));
+      laufStarten(eigeneId, { ...z.doc, gewerk: gewerkVon(z) }, workflowVon(z));
     }
 
     // Neuer Index bzw. neue Ausgabe (unten): Ein neuer Index mitlaufender Pläne eines
@@ -964,8 +1122,34 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             .slice(0, 3)
             .join(', ')}${luecken.length > 3 ? ' …' : ''}.`
         : '';
-    return `${teile.join(', ') || 'Nichts übernommen'}.${lueckenText}`;
+    return `${teile.join(', ') || 'Nichts übernommen'}.${lueckenText}${nichtMehrGefuehrtMeldung(nichtMehrGefuehrt)}`;
   };
+
+  /**
+   * Einträge mit laufendem Planlauf, die die Liste nicht mehr führt. Als genannt zählt jeder Eintrag, den eine
+   * Zeile meint – auch eine abgewählte oder doppelte –, und jedes Planverzeichnis, das die gleichnamige Spalte nennt.
+   */
+  const lautDatei = useMemo<NichtMehrGefuehrt>(() => {
+    const genannt = new Set<ID>();
+    const entfallen = new Set<PlanDocument>();
+    for (const z of vorschau) {
+      const { vorhanden } = z.abgleich;
+      const eltern = z.parentNummer ? vorhandenesVerzeichnis(z.parentNummer) : undefined;
+      if (eltern) genannt.add(eltern.id);
+      if (!vorhanden) continue;
+      genannt.add(vorhanden.id);
+      if (z.entfallen && !z.wiederholung && aktuellerEigenerLauf(vorhanden, vorhandene, data.runs)?.status === 'laufend') {
+        entfallen.add(vorhanden);
+      }
+    }
+    return { fehlend: nichtInDerDatei(genannt, vorhandene, data.runs), entfallen: [...entfallen] };
+  }, [vorschau, data]);
+  /** Einträge, für die eine gewählte Zeile einen neuen Index startet – ihr bisheriger Planlauf läuft nicht weiter. */
+  const mitNeuemIndex = new Set(
+    vorschau.filter((z, i) => z.waehlbar && gewaehlt.has(i) && z.abgleich.indexLauf).map((z) => z.abgleich.vorhanden),
+  );
+  /** Was nach dem Übernehmen gilt: ohne die, deren Zeile jemand trotz „entfällt“ mit neuem Index gewählt hat. */
+  const nichtMehrGefuehrt = { ...lautDatei, entfallen: lautDatei.entfallen.filter((d) => !mitNeuemIndex.has(d)) };
 
   /** Unverändert und ohne Hinweis – erscheint erst mit „Unveränderte Zeilen zeigen“. */
   const ruhig = (z: Zeile) => z.abgleich.stand === 'gleich' && z.hinweise.length === 0;
@@ -1002,6 +1186,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     const o = z.waehlbar && gewaehlt.has(i) ? ohnePerson(z) : null;
     return o ? [o] : [];
   });
+  /** Neue Einträge der Auswahl, für die das Feld „Gewerk für Einträge ohne Angabe“ gilt. */
+  const anzahlGewerkFehlt = vorschau.filter((z, i) => gewaehlt.has(i) && gewerkFehlt(z)).length;
   const unbesetzteFunktionen = [...new Set(unbesetzt.flatMap((o) => o.funktionen))];
   /**
    * Passen die gewählten Zeilen voraussichtlich nicht in den Speicher des Browsers: wie viele Planläufe sie
@@ -1245,7 +1431,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     >
       <div className="stack" style={{ gap: 14 }}>
         <div
-          className={`drop-zone ${over ? 'over' : ''}`}
+          // Ist eine Datei gelesen, eine Zeile statt der großen Fläche – sonst läge die Tabelle außer Sicht
+          className={`drop-zone ${over ? 'over' : ''} ${datei ? 'flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 py-3' : ''}`}
           {...alsKnopf(() => inputRef.current?.click())}
           onDragOver={(e) => {
             e.preventDefault();
@@ -1259,16 +1446,17 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             if (f) void lies(f);
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
-            <Icon name="importieren" size={26} strokeWidth={1.4} />
-          </div>
           {datei ? (
             <>
-              <strong>{datei}</strong>
-              <div className="small">Andere Datei wählen</div>
+              <Icon name="importieren" size={18} strokeWidth={1.6} />
+              <strong className="min-w-0 [overflow-wrap:anywhere]">{datei}</strong>
+              <span className="small">Andere Datei wählen</span>
             </>
           ) : (
             <>
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
+                <Icon name="importieren" size={26} strokeWidth={1.4} />
+              </div>
               <strong>Excel- oder CSV-Datei hierher ziehen</strong>
               <div className="small">oder klicken, um eine Datei auszuwählen</div>
             </>
@@ -1338,12 +1526,42 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           />
         ) : null}
 
-        <Field
-          label="Workflow für Einträge ohne Angabe"
-          hint="Jeder neue Plan und jedes neue Planverzeichnis mit eigenem Planlauf startet ihn beim Import – nach dem Workflow aus der Spalte „Workflow“, sonst nach diesem. Vorgewählt ist der zuletzt im Projekt verwendete."
-        >
-          <Select value={standardId} onChange={setStandardId} options={workflowOptionen(vorlagen)} />
-        </Field>
+        <div className="form-grid">
+          <Field
+            label="Workflow für Einträge ohne Angabe"
+            hint="Nach ihm startet der Planlauf neuer Einträge, deren Zeile keinen Workflow nennt. Vorgewählt ist der zuletzt im Projekt verwendete."
+          >
+            <Select
+              value={standardId}
+              onChange={setStandardId}
+              options={workflowOptionen(vorlagen)}
+              aria-label="Workflow für Einträge ohne Angabe"
+            />
+          </Field>
+          {gewerkGefragt ? (
+            <Field
+              label="Gewerk für Einträge ohne Angabe"
+              hint={`Gilt für ${
+                anzahlGewerkFehlt === 0 ? 'neue Einträge' : anzahlGewerkFehlt === 1 ? '1 neuen Eintrag' : `${anzahlGewerkFehlt} neue Einträge`
+              } ohne Gewerk. ${
+                gewerkVorwahl && standardGewerk === gewerkVorwahl
+                  ? 'Vorgewählt ist das Gewerk der Einträge, die KaPlan aus dieser Datei schon führt.'
+                  : 'Nach dem Gewerk findet KaPlan die zuständigen Personen.'
+              }`}
+            >
+              <Select
+                value={standardGewerk}
+                onChange={setGewerkWahl}
+                options={[
+                  { value: '', label: '– ohne Gewerk –' },
+                  // Das Gewerk der Datei darf eines sein, das das Projekt nicht führt
+                  ...[...new Set([...gewerke, gewerkVorwahl])].filter(Boolean).map((g) => ({ value: g, label: g })),
+                ]}
+                aria-label="Gewerk für Einträge ohne Angabe"
+              />
+            </Field>
+          ) : null}
+        </div>
 
         {vorschau.length === 0 && !fehler ? (
           <Callout icon="i">
@@ -1356,7 +1574,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             gilt nur für Planverzeichnisse – bei Plänen wird die Spalte nicht übernommen.{' '}
             Eine fortgeschriebene Planliste lässt sich erneut
             einlesen: Einträge, die es schon gibt (gleiche Codierung), werden abgeglichen – geänderte Angaben
-            übernommen, ein neuer <em>Index</em> startet einen neuen Planlauf, nichts wird doppelt angelegt. Die
+            übernommen, ein neuer <em>Index</em> startet einen neuen Planlauf, nichts wird doppelt angelegt. Pläne, die
+            in der Datei fehlen, bleiben unverändert; KaPlan nennt sie, soweit sie erkennbar zu dieser Liste gehören.
+            Fehlt das <em>Gewerk</em>, wählen Sie es nach dem Lesen für alle neuen Einträge. Die
             Liste darf auf einem späteren Blatt der Mappe stehen (etwa hinter einem Deckblatt), die Überschriften
             unter Titelzeilen; Spalten mit anderen Überschriften ordnen Sie nach dem Lesen über{' '}
             <em>Spalten zuordnen …</em> zu – KaPlan merkt sich das für dieses Projekt, sobald Sie übernehmen. Über{' '}
@@ -1366,58 +1586,75 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
         {vorschau.length > 0 ? (
           <>
-            {mitHinweis > 0 ? (
-              <Callout ton="warn" icon="!">
-                {mitHinweis === 1 ? 'Eine Zeile' : `${mitHinweis} Zeilen`} mit Hinweisen – bitte vor dem Übernehmen prüfen.
-                {/* Die Vorauswahl: Der Satz zählt nicht mit, wenn jemand Haken setzt */}
-                {nichtVorgewaehlt > 0
-                  ? ` ${nichtVorgewaehlt === 1 ? 'Eine Zeile ist nicht vorgewählt.' : `${nichtVorgewaehlt} Zeilen sind nicht vorgewählt.`}`
-                  : null}
-              </Callout>
-            ) : null}
-            {zuVoll ? (
-              <Callout ton="warn" icon="!">
-                Die gewählten Einträge passen voraussichtlich nicht in den Speicher des Browsers – geschätzt ist{' '}
-                {platzText(zuVoll.platz)}
-                {zuVoll.laeufe > 0 ? `, neu wären ${zuVoll.laeufe}` : ''}. Übernehmen Sie weniger Zeilen, oder schaffen Sie
-                vorher Platz: Sicherung herunterladen und aufbewahren, dann abgeschlossene Projekte löschen. Sonst steht das
-                Ergebnis nur in diesem Fenster.
-              </Callout>
-            ) : null}
-            {/* Die Besetzung betrifft meist alle Zeilen gleich: einmal hier statt als Warnung an jeder Zeile */}
-            {unbesetzt.length > 0 ? (
-              <Callout icon="i">
-                In {unbesetzt.length === 1 ? 'einem neuen Planlauf' : `${unbesetzt.length} neuen Planläufen`}{' '}
-                fehlt noch die Person für: <strong>{unbesetzteFunktionen.join(', ')}</strong>.{' '}
-                Sie können trotzdem übernehmen und die Funktionen danach im Reiter „Funktion“ besetzen.
-              </Callout>
-            ) : null}
-            {vermutlichGleich.length > 0 ? (
-              <Callout icon="i">
-                In {vermutlichGleich.length === 1 ? 'einer Zeile' : `${vermutlichGleich.length} Zeilen`} gilt{' '}
-                {nachArt(vermutlichGleich, 'der Index', 'die Ausgabe')} als derselbe Stand wie in KaPlan:{' '}
-                <strong>
-                  {vermutlichGleich
-                    .slice(0, 3)
-                    .map((z) => `${z.doc.nummer || z.doc.titel} (${z.eintrag.index.trim()}, in KaPlan ${indexInKaPlan(z)})`)
-                    .join(', ')}
-                </strong>
-                {vermutlichGleich.length > 3 ? ` und ${vermutlichGleich.length - 3} weitere` : ''}. Ein laufender Planlauf läuft
-                weiter. Ist {nachArt(vermutlichGleich, 'ein neuer Index', 'eine neue Ausgabe')} gemeint, ändern Sie{' '}
-                {nachArt(vermutlichGleich, 'den Index', 'die Ausgabe')} am Eintrag in der Planliste.
-              </Callout>
-            ) : null}
-            {brichtAb.length > 0 ? (
-              <Callout icon="i">
-                {brichtAb.length === 1
-                  ? 'Ein laufender Planlauf mit erledigten Schritten wird'
-                  : `${brichtAb.length} laufende Planläufe mit erledigten Schritten werden`}{' '}
-                durch {nachArt(brichtAb, 'den neuen Index', 'die neue Ausgabe')} abgebrochen.{' '}
-                {brichtAb.length === 1
-                  ? 'Er bleibt zum Nachschlagen, lässt sich aber nicht weiterführen.'
-                  : 'Sie bleiben zum Nachschlagen, lassen sich aber nicht weiterführen.'}
-              </Callout>
-            ) : null}
+            {/* Zwei Kästen statt eines je Hinweis – sonst läge die Tabelle bei 900 px Höhe außer Sicht */}
+            <Hinweiskasten
+              ton="warn"
+              icon="!"
+              hinweise={[
+                // Zuerst das Einzige, was sich nach dem Übernehmen nicht zurücknehmen lässt
+                brichtAb.length > 0 ? (
+                  <>
+                    <strong>
+                      {brichtAb.length === 1 ? '1 laufender Planlauf' : `${brichtAb.length} laufende Planläufe`} mit erledigten
+                      Schritten
+                    </strong>{' '}
+                    {brichtAb.length === 1 ? 'wird' : 'werden'} durch{' '}
+                    {nachArt(brichtAb, 'den neuen Index', 'die neue Ausgabe')} abgebrochen.{' '}
+                    {brichtAb.length === 1 ? 'Er lässt' : 'Sie lassen'} sich danach nur noch nachschlagen.
+                  </>
+                ) : null,
+                mitHinweis > 0 ? (
+                  <>
+                    {mitHinweis === 1 ? 'Eine Zeile' : `${mitHinweis} Zeilen`} mit Hinweisen – bitte vor dem Übernehmen prüfen.
+                    {/* Die Vorauswahl: Der Satz zählt nicht mit, wenn jemand Haken setzt */}
+                    {nichtVorgewaehlt > 0
+                      ? ` ${nichtVorgewaehlt === 1 ? 'Eine Zeile ist nicht vorgewählt.' : `${nichtVorgewaehlt} Zeilen sind nicht vorgewählt.`}`
+                      : null}
+                  </>
+                ) : null,
+                zuVoll ? (
+                  <>
+                    Die gewählten Einträge passen voraussichtlich nicht in den Speicher des Browsers – geschätzt ist{' '}
+                    {platzText(zuVoll.platz)}
+                    {zuVoll.laeufe > 0 ? `, neu wären ${zuVoll.laeufe}` : ''}. Übernehmen Sie weniger Zeilen, oder schaffen Sie
+                    vorher Platz: Sicherung herunterladen und aufbewahren, dann abgeschlossene Projekte löschen. Sonst steht das
+                    Ergebnis nur in diesem Fenster.
+                  </>
+                ) : null,
+                nichtMehrGefuehrt.fehlend.length + nichtMehrGefuehrt.entfallen.length > 0 ? (
+                  <NichtMehrGefuehrtHinweis {...nichtMehrGefuehrt} />
+                ) : null,
+              ]}
+            />
+            <Hinweiskasten
+              icon="i"
+              hinweise={[
+                // Die Besetzung betrifft meist alle Zeilen gleich: einmal hier statt als Warnung an jeder Zeile
+                unbesetzt.length > 0 ? (
+                  <>
+                    In {unbesetzt.length === 1 ? 'einem neuen Planlauf' : `${unbesetzt.length} neuen Planläufen`}{' '}
+                    fehlt noch die Person für: <strong>{unbesetzteFunktionen.join(', ')}</strong>.{' '}
+                    Sie können trotzdem übernehmen und die Funktionen danach im Reiter „Funktion“ besetzen.
+                    {unbesetzt.some((o) => o.ohneGewerk) ? ' Ohne Gewerk findet KaPlan nur übergreifend besetzte Funktionen.' : ''}
+                  </>
+                ) : null,
+                vermutlichGleich.length > 0 ? (
+                  <>
+                    In {vermutlichGleich.length === 1 ? 'einer Zeile' : `${vermutlichGleich.length} Zeilen`} gilt{' '}
+                    {nachArt(vermutlichGleich, 'der Index', 'die Ausgabe')} als derselbe Stand wie in KaPlan:{' '}
+                    <strong>
+                      {vermutlichGleich
+                        .slice(0, 3)
+                        .map((z) => `${z.doc.nummer || z.doc.titel} (${z.eintrag.index.trim()}, in KaPlan ${indexInKaPlan(z)})`)
+                        .join(', ')}
+                    </strong>
+                    {undWeitere(vermutlichGleich.map((z) => z.doc), 3)}. Ein laufender Planlauf läuft weiter. Ist{' '}
+                    {nachArt(vermutlichGleich, 'ein neuer Index', 'eine neue Ausgabe')} gemeint, ändern Sie{' '}
+                    {nachArt(vermutlichGleich, 'den Index', 'die Ausgabe')} am Eintrag in der Planliste.
+                  </>
+                ) : null,
+              ]}
+            />
             <div className="row-between wrap" style={{ gap: 10 }}>
               <span className="small muted">
                 {vorschau.length === 1 ? '1 Zeile' : `${vorschau.length} Zeilen`}: {stands.map((s) => `${s.n} ${s.text}`).join(' · ')}
@@ -1534,7 +1771,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                           {/* Gedämpft: Die Besetzung ist kein Fehler der Zeile – sie steht einmal über der Tabelle */}
                           {besetzung ? <div className="tertiary small mt-1">{ohnePersonText(besetzung)}</div> : null}
                         </td>
-                        <td className="small muted">{z.doc.gewerk || '–'}</td>
+                        <td className="small muted">
+                          {gewerkVon(z) || '–'}
+                          {gewerkFehlt(z) && standardGewerk ? <span className="tertiary"> (gewählt)</span> : null}
+                        </td>
                         <td className="small">{z.doc.eingangSoll ? formatDate(z.doc.eingangSoll) : '–'}</td>
                         <td>{abgleichZelle(z)}</td>
                         <td className="small muted">{workflowZelle(z)}</td>

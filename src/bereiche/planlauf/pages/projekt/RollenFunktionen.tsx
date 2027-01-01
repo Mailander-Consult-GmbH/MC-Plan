@@ -65,6 +65,7 @@ import {
 import { mitZustaendigkeitsText, zustaendigkeitsText } from '../../domain/zustaendigkeitsMeldung';
 import { today } from '../../../../shared/dates';
 import { fokusInListeHalten } from '../../../../shared/fokus';
+import type { ProjektTab } from '../../lib/router';
 import { useStore } from '../../store/store';
 import { nachSuche } from '../../../../shared/suche';
 import { useToast } from '../../../../shared/toast';
@@ -110,7 +111,7 @@ import '../../components/funktionen.css';
 /** Spalten der Funktionstabelle – die Gruppenzeile je Art geht über alle. */
 const SPALTEN = 5;
 
-export function RollenFunktionen({ project }: { project: Project }) {
+export function RollenFunktionen({ project, gotoTab }: { project: Project; gotoTab: (tab: ProjektTab) => void }) {
   const { data } = useStore();
   const [artWahl, setArtWahl] = useState(ALLE_ARTEN);
   const [gewerkWahl, setGewerkWahl] = useState(ALLE_GEWERKE);
@@ -205,7 +206,14 @@ export function RollenFunktionen({ project }: { project: Project }) {
   return (
     // Liste für den Fokus: Schließt eine Besetzung die letzte Lücke, geht er an die nächste Überschrift
     <div className="stack" data-fokus-liste>
-      {luecken.length > 0 ? <LueckenKarte luecken={luecken} runs={data.runs} onSchliessen={lueckeSchliessen} /> : null}
+      {luecken.length > 0 ? (
+        <LueckenKarte
+          luecken={luecken}
+          runs={data.runs}
+          onSchliessen={lueckeSchliessen}
+          onPlanliste={() => gotoTab('plaene')}
+        />
+      ) : null}
 
       <ArtReiter
         arten={gefuehrt.map((r) => r.art)}
@@ -630,16 +638,20 @@ function PersonLoeschenFrage({
 /**
  * Karte „Lücken der Zuständigkeit“: je Funktion · Gewerk, wie viele offene
  * Schritte laufender Planläufe niemanden haben („Fachplaner · VA – 1 Planlauf,
- * 3 offene Schritte“), mit dem Weg zur Besetzung.
+ * 3 offene Schritte“), mit dem Weg zur Besetzung. Fehlt den Einträgen nur das
+ * Gewerk (`Luecke.gewerkFehlt`), führt er in die Planliste statt zu einer neuen
+ * Funktion.
  */
 function LueckenKarte({
   luecken,
   runs,
   onSchliessen,
+  onPlanliste,
 }: {
   luecken: Luecke[];
   runs: AppData['runs'];
   onSchliessen: (l: Luecke, ausloeser: HTMLElement | null) => void;
+  onPlanliste: () => void;
 }) {
   const schritteGesamt = luecken.reduce((n, l) => n + l.schritte, 0);
   return (
@@ -665,10 +677,16 @@ function LueckenKarte({
                 </div>
                 <div className="small tertiary">
                   {namen.slice(0, 3).join(', ')}
-                  {namen.length > 3 ? ` und ${namen.length - 3} weitere` : ''}
+                  {namen.length > 3 ? ` und ${namen.length - 3} ${namen.length === 4 ? 'weiterer' : 'weitere'}` : ''}
                 </div>
                 {!l.roleName ? (
                   <div className="small tertiary">Die Funktion wird im Planlauf unter „Schritt anpassen“ gewählt.</div>
+                ) : l.gewerkFehlt ? (
+                  <div className="small tertiary">
+                    {l.laeufe.length === 1 ? 'Dieser Eintrag hat kein Gewerk. Kreuzen Sie ihn' : 'Diese Einträge haben kein Gewerk. Kreuzen Sie sie'}{' '}
+                    in der Planliste an und tragen Sie es über „Gewerk/Planungsphase …“ nach – dann gilt die Besetzung des
+                    Gewerks.
+                  </div>
                 ) : !l.rolle ? (
                   // Gemeint ist die Funktion des Gewerks oder die übergreifende – in anderen Gewerken kann es sie geben
                   <div className="small tertiary">
@@ -680,7 +698,11 @@ function LueckenKarte({
                   <div className="small tertiary">Besetzt wird die übergreifende Funktion – sie gilt in allen Gewerken.</div>
                 ) : null}
               </div>
-              {l.roleName ? (
+              {l.gewerkFehlt ? (
+                <button type="button" className="btn btn-sm" onClick={onPlanliste}>
+                  Zur Planliste
+                </button>
+              ) : l.roleName ? (
                 <button type="button" className="btn btn-sm pl-luecke-knopf" onClick={(e) => onSchliessen(l, e.currentTarget)}>
                   {l.rolle ? 'Besetzen …' : 'Funktion anlegen …'}
                 </button>

@@ -46,7 +46,7 @@ export function ProjektDetail({
 
       {tab === 'uebersicht' ? <Uebersicht project={project} gotoTab={gotoTab} oeffneLauf={oeffneLauf} /> : null}
       {tab === 'plaene' ? <Plaene project={project} oeffneLauf={oeffneLauf} /> : null}
-      {tab === 'rollen' ? <RollenFunktionen project={project} /> : null}
+      {tab === 'rollen' ? <RollenFunktionen project={project} gotoTab={gotoTab} /> : null}
       {tab === 'ketten' ? <Workflows projectId={project.id} /> : null}
       {tab === 'pflichtenheft' ? <PflichtenheftSeite key={project.id} project={project} gotoTab={gotoTab} /> : null}
       {tab === 'einstellungen' ? <Einstellungen project={project} navigate={navigate} /> : null}
