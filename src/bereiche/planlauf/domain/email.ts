@@ -58,7 +58,7 @@ export const PLATZHALTER: Platzhalter[] = [
   P('empfaenger.anschrift', 'Anschrift', 'empfaenger', 'Anschrift des Empfängers (einzeilig)', 'Billstraße 88, 20539 Hamburg'),
   P('rolle', 'Funktion', 'empfaenger', 'Funktion im Prozessschritt', 'Fachplaner'),
   P('projekt', 'Projekt', 'plan', 'Projektname', 'Ausbaustrecke Nordkreuz'),
-  P('projekt.nummer', 'Projektnummer', 'plan', 'Projektnummer', '2026-014'),
+  P('projekt.nummer', 'Projektnummer', 'plan', 'Projektnummer (ohne Nummer entfällt auch die Klammer darum)', '2026-014'),
   P(
     'projekte',
     'Projekt mit Nummer',
@@ -67,7 +67,13 @@ export const PLATZHALTER: Platzhalter[] = [
     'im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)',
   ),
   P('plan', 'Plantitel', 'plan', 'Titel von Plan / Paket / Verzeichnis', 'Planverzeichnis Überbau'),
-  P('plan.nummer', 'Plannummer', 'plan', 'Plannummer', 'NK-KIB-PLV-001'),
+  P(
+    'plan.nummer',
+    'Plannummer',
+    'plan',
+    'Plannummer (ohne Nummer entfällt auch der Gedankenstrich zum Plantitel; im Betreff steht ersatzweise der Titel)',
+    'NK-KIB-PLV-001',
+  ),
   P('plan.index', 'Planindex', 'plan', 'Planindex', 'C'),
   P('plan.gewerk', 'Gewerk', 'plan', 'Gewerk des Plans', 'KIB'),
   P('plan.phase', 'Planungsphase', 'plan', 'Planungsphase', 'Ausführungsplanung'),
@@ -319,8 +325,78 @@ function anredeZeile(contact: Contact | null): string {
   return `Guten Tag ${contact.vorname} ${name},`.replace(/\s+/g, ' ');
 }
 
+/** Freiwillige Nummern: Ohne sie entfällt auch der Gedankenstrich daneben („{{plan.nummer}} – {{plan}}“). */
+const NUMMERN = new Set(['plan.nummer', 'projekt.nummer']);
+
+// Muster für das Umfeld eines Platzhalters (fuelleVorlage)
+const PLATZHALTER_RE = String.raw`\{\{\s*[\w.]+\s*\}\}`;
+const STRICH_RE = String.raw`[ \t]+–[ \t]+`;
+const TRENNER_RE = String.raw`[ \t]*[,;/·–-]?[ \t]*`;
+const INHALT_RE = String.raw`[ \t]*${PLATZHALTER_RE}(?:${TRENNER_RE}${PLATZHALTER_RE})*[ \t]*`;
+/** Platzhalter, mit Gedankenstrichen verbunden. */
+const STRICH_KETTE = new RegExp(`${PLATZHALTER_RE}(?:${STRICH_RE}${PLATZHALTER_RE})+`, 'g');
+/** Klammer, in der nur Platzhalter stehen, mit den Leerzeichen davor und danach. */
+const PLATZHALTER_KLAMMER = new RegExp(String.raw`([ \t]*)(?:\[(${INHALT_RE})\]|\((${INHALT_RE})\))([ \t]*)`, 'g');
+
+/**
+ * Füllt die Platzhalter einer Vorlage ({{schluessel}}); ein unbekannter bleibt
+ * stehen. Ein leerer Wert – Projektnummer und Plancodierung sind freiwillig –
+ * nimmt sein Umfeld mit, damit keine leere Klammer und kein loser Strich
+ * hinausgeht:
+ *
+ * * Eine Klammer, in der nur leere Platzhalter stehen, entfällt samt ihrem
+ *   Abstand („[{{projekt.nummer}}] “, „ ({{projekt.nummer}})“); sind nur einige
+ *   leer, entfallen diese („({{ausloeser.person}}, {{ausloeser.datum}})“).
+ * * „{{plan.nummer}} – {{plan}}“: Fehlt die Nummer, steht die andere Seite
+ *   allein – nur bei NUMMERN, sonst bliebe etwa von „Nummer/Index – Titel“ ohne
+ *   Index „Nummer/Titel“.
+ *
+ * Mehr nicht: Anderes um einen leeren Wert bleibt („Plan-Nr.: “), Zeilen werden
+ * nicht gestrichen, und „[… fehlt]“ ist ein Wert. Geändert wird an der Vorlage,
+ * bevor die Werte darin stehen – ein Titel mit Klammern oder Strich bleibt, wie
+ * er ist.
+ */
 export function fuelleVorlage(text: string, werte: Record<string, string>): string {
-  return text.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, key: string) => werte[key] ?? `{{${key}}}`);
+  const name = (platzhalter: string) => platzhalter.replace(/[{}\s]/g, '');
+  /** Bekannt, aber ohne Zeichen – ein unbekannter Platzhalter ist nicht leer. */
+  const leer = (platzhalter: string) => /^\s*$/.test(werte[name(platzhalter)] ?? platzhalter);
+
+  const ketteKuerzen = (kette: string): string => {
+    const alle = kette.split(new RegExp(STRICH_RE));
+    const bleibt = alle.filter((p) => !(leer(p) && NUMMERN.has(name(p))));
+    if (bleibt.length === alle.length) return kette;
+    // Fehlen alle, bleibt ein (leerer) Platzhalter – steht er in einer Klammer, entfällt sie mit ihm
+    return bleibt.length > 0 ? bleibt.join(' – ') : alle[0];
+  };
+
+  const klammerKuerzen = (ganz: string, davor: string, eckig: string | undefined, rund: string | undefined, danach: string, stelle: number): string => {
+    const alle = [...(eckig ?? rund ?? '').matchAll(new RegExp(`(${TRENNER_RE})(${PLATZHALTER_RE})`, 'g'))];
+    const bleibt = alle.filter(([, , p]) => !leer(p));
+    if (bleibt.length === alle.length) return ganz;
+    if (bleibt.length > 0) {
+      const liste = bleibt.map(([, trenner, p], i) => (i === 0 ? p : trenner + p)).join('');
+      return `${davor}${eckig === undefined ? `(${liste})` : `[${liste}]`}${danach}`;
+    }
+    // Zwischen zwei Wörtern bleibt ein Abstand, am Zeilenanfang und vor einem Satzzeichen keiner
+    if (davor && danach) return davor;
+    if (davor) return /[\p{L}\p{N}{„]/u.test(gekuerzt.charAt(stelle + ganz.length)) ? davor : '';
+    return /[^\s„‚(]/.test(gekuerzt.charAt(stelle - 1)) ? danach : '';
+  };
+
+  const gekuerzt = text.replace(STRICH_KETTE, ketteKuerzen);
+  return gekuerzt
+    .replace(PLATZHALTER_KLAMMER, klammerKuerzen)
+    .replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, key: string) => werte[key] ?? `{{${key}}}`);
+}
+
+/**
+ * Der Betreff einer E-Mail: wie fuelleVorlage. Nennt er den Plan nur mit der
+ * Nummer, und die fehlt, steht dort der Titel – sonst sagte „Erinnerung:
+ * Eingang PLM“ nicht, um welchen Plan es geht.
+ */
+function fuelleBetreff(betreff: string, werte: Record<string, string>): string {
+  const ohnePlan = !werte['plan.nummer']?.trim() && !/\{\{\s*(?:plan|planlauf)\s*\}\}/.test(betreff);
+  return fuelleVorlage(betreff, ohnePlan && werte.plan ? { ...werte, 'plan.nummer': werte.plan } : werte);
 }
 
 export interface VorbereiteteMail {
@@ -337,7 +413,7 @@ export interface VorbereiteteMail {
 
 export function mailVorbereiten(template: EmailTemplate, ctx: MailKontext): VorbereiteteMail {
   const werte = werteFuerKontext(ctx);
-  const betreff = fuelleVorlage(template.betreff, werte);
+  const betreff = fuelleBetreff(template.betreff, werte);
   const text = fuelleVorlage(template.text, werte);
   const an = ctx.contact?.email ?? '';
   return { an, betreff, text, ...mailLinks(an, betreff, text) };
@@ -401,7 +477,7 @@ function listenZeile(
   verzug?: number,
 ): string {
   const { step, doc } = posten;
-  const plan = doc ? [doc.nummer, doc.titel].filter(Boolean).join(' – ') + (doc.index ? ` (Index ${doc.index})` : '') : '';
+  const plan = doc ? [doc.nummer.trim(), doc.titel].filter(Boolean).join(' – ') + (doc.index ? ` (Index ${doc.index})` : '') : '';
   const ueber = verzug && verzug > 0 ? ` (${tageText(verzug)} überfällig)` : '';
   return `• ${plan ? `${plan}: ` : ''}${step.name}, Soll ${formatDate(step.sollDatum)}${ueber}`;
 }
@@ -424,7 +500,7 @@ export function sammelListe(posten: SammelPosten[], data: Pick<AppData, 'documen
 
 /** {{projekte}}: „im Projekt „Name“ (Nummer)“ – ohne Nummer nur mit dem Namen. */
 export function projekteText(project: Pick<Project, 'name' | 'nummer'>): string {
-  return `im Projekt „${project.name}“${project.nummer ? ` (${project.nummer})` : ''}`;
+  return `im Projekt „${project.name}“${project.nummer.trim() ? ` (${project.nummer})` : ''}`;
 }
 
 /**
@@ -457,11 +533,9 @@ export function sammelMailVorbereiten(
       ctx.data.documents,
     ),
   };
-  const betreff = fuelleVorlage(template.betreff, alle);
+  const betreff = fuelleBetreff(template.betreff, alle);
   // Die Versandmail bringt mit {{versandliste}} ihre eigene Liste mit
-  const mitListe = /\{\{\s*(?:liste|versandliste)\s*\}\}/.test(template.text)
-    ? template.text
-    : `${template.text}\n\n{{liste}}`;
+  const mitListe = nenntAlleSchritte(template) ? template.text : `${template.text}\n\n{{liste}}`;
   const text = fuelleVorlage(mitListe, alle);
   const an = ctx.contact?.email ?? '';
   return { an, betreff, text, ...mailLinks(an, betreff, text) };
@@ -473,6 +547,25 @@ export function sammelMailVorbereiten(
  * „Sammelerinnerung“ und „Sammelmahnung“. Die einzige Stelle, die das sagt.
  */
 export const istSammelVorlage = (v: Pick<EmailTemplate, 'text'>) => /\{\{\s*liste\s*\}\}/.test(v.text);
+
+/** Nennt der Text selbst alle Schritte – als Planliste ({{liste}}) oder Versandliste ({{versandliste}})? */
+const nenntAlleSchritte = (v: Pick<EmailTemplate, 'text'>) => /\{\{\s*(?:liste|versandliste)\s*\}\}/.test(v.text);
+
+/** Platzhalter, die in einer Sammel-E-Mail nur für den dringlichsten Schritt stehen. */
+const ANGABE_ZU_EINEM_SCHRITT =
+  /\{\{\s*(?:plan|planlauf|schritt|antwort|soll|frist|verzug|(?:plan|freigabe|ausloeser|verzug)\.\w+)\s*\}\}/;
+
+/**
+ * Eine Einzelvorlage ist für genau einen Schritt geschrieben: Betreff oder Text
+ * nennen dessen Plan, Schritt, Termin, Freigabe oder Auslöser, und der Text
+ * führt keine Liste – wie „Rückmeldung mit Prüfvermerken“, „Freigabe erteilt“
+ * oder die Mahnung für einen Schritt. Die einzige Stelle, die das sagt: Nach ihr
+ * schlägt „E-Mail senden“ je Schritt eine eigene E-Mail vor (mailVorschlaege),
+ * und die Dialoge warnen, wenn sie für mehrere Schritte gewählt ist
+ * (EinzelvorlageHinweis).
+ */
+export const istEinzelvorlage = (v: Pick<EmailTemplate, 'betreff' | 'text'>) =>
+  !nenntAlleSchritte(v) && ANGABE_ZU_EINEM_SCHRITT.test(`${v.betreff}\n${v.text}`);
 
 /**
  * Wählt die zum Ampelstatus passende Vorlage für die E-Mail zu einem Schritt

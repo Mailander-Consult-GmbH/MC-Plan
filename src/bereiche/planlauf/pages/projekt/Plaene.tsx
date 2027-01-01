@@ -79,7 +79,7 @@ import {
 import { newId, useStore } from '../../store/store';
 import { LISTE, useGemerkt } from '../../lib/listenZustand';
 import { useToast } from '../../../../shared/toast';
-import { DocKindIcon, RunStatusBadge } from '../../components/common';
+import { DocKindIcon, eintragName, RunStatusBadge } from '../../components/common';
 import { AuswahlLeiste, AuswahlSprung } from '../../components/AuswahlLeiste';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { PlaeneImport } from './PlaeneImport';
@@ -1703,7 +1703,7 @@ export function PlanDialog({
                   onChange={(v) => (v === NEU ? setSchnell('verzeichnis') : set('parentId', v || null))}
                   placeholder="– Einzelplan –"
                   options={[
-                    ...moeglicheEltern.map((d) => ({ value: d.id, label: `${d.nummer} · ${d.titel}` })),
+                    ...moeglicheEltern.map((d) => ({ value: d.id, label: eintragName(d) })),
                     { value: NEU, label: '+ Neues Planverzeichnis anlegen …' },
                   ]}
                 />

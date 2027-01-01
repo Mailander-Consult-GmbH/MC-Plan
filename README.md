@@ -1510,8 +1510,9 @@ eine E-Mail **an wen** vorschlägt – im Abschnitt *E-Mails* der Schrittdetails
   stehen oben in der Liste.
 * **Vorlage:** eine der E-Mail-Vorlagen oder *Vorlage automatisch wählen* – dann nach der Lage:
   nach einem Versandschritt **Versand**, bei mehreren Schritten die **Sammelerinnerung**, sonst
-  die erste Vorlage mit Anlass *Übergabe* (für E-Mails an eine Funktion bzw. an die Person des
-  erledigten Schritts: *Allgemein*).
+  die erste Vorlage mit Anlass *Übergabe*. Für E-Mails an eine Funktion bzw. an die Person des
+  erledigten Schritts ist es die erste mit Anlass *Allgemein* (fehlt sie, *Übergabe*) – auch bei
+  mehreren Schritten keine Sammelerinnerung, denn für diese Personen steht nichts aus.
 
 Ein Schritt ohne Regel schlägt keine E-Mail vor. Verschickt wird nie selbsttätig: Nach dem
 Abschluss eines Schritts bietet **E-Mail senden** die vorgesehenen E-Mails an (siehe *Planlauf*).
@@ -1814,13 +1815,20 @@ Der Zustand steht weder in der Adresse noch im Bestand
   Abschluss hält der Schritt die zuständige Person fest. Die folgenden Schritte werden automatisch
   aktiv, der Lauf schließt sich, wenn alle Schritte des Verlaufs erledigt sind.
 * Nach dem Erledigen oder Überspringen zeigt **E-Mail senden** die E-Mails, die die
-  *E-Mail-Regeln* des Workflows jetzt vorsehen – je Empfänger und Vorlage eine Zeile mit Anlass
-  („„BVB-Freigabe“: Nein“), betroffenen Schritten, Vorlage und E-Mail-Schaltfläche –, sofern unter
-  *Angemeldet als* die Nachfrage zugelassen ist. Sieht der Workflow nichts vor, erscheint der
-  Dialog nicht. Nach dem Überspringen gelten nur die E-Mails an die nächsten Zuständigen. Steht
-  die Person nach einem Versandschritt an, ist die Vorlage **Versand** vorgewählt („Versand zur
-  Freigabe“ usw.). Eine E-Mail an eine Funktion („Zur Kenntnis“) wird am erledigten Schritt
-  vermerkt. Der Dialog erscheint nur unmittelbar nach dem Abschluss und lässt sich danach nicht
+  *E-Mail-Regeln* des Workflows jetzt vorsehen – je E-Mail eine Zeile mit Empfänger, Anlass
+  („„BVB-Freigabe“: Nein“), betroffenen Schritten (der Planlauf hervorgehoben), Vorlage und
+  E-Mail-Schaltfläche –, sofern unter *Angemeldet als* die Nachfrage zugelassen ist. Mehrere
+  Schritte – nach *Schritte erledigen …* oder am Beginn eines parallelen Blocks – fasst der Dialog
+  zu **einer** E-Mail zusammen, wenn sie für alle gilt: dasselbe Projekt, derselbe Empfänger (bzw.
+  dieselbe unbesetzte Funktion), dieselbe Vorlage und dasselbe Anliegen – Unterlagen zur Freigabe
+  und zur Vorprüfung gehen also auch an dieselbe Person in zwei E-Mails. Eine Vorlage, die nur
+  einen Schritt nennt – etwa *Rückmeldung mit Prüfvermerken* oder *Freigabe erteilt* –, ergibt
+  **je Schritt eine** E-Mail: Nach zehn abgelehnten Plänen eines Planers stehen zehn Zeilen da,
+  jede mit ihrem Plan, und jede E-Mail nennt Prüfschritt und Prüfer ihres Plans. Sieht der
+  Workflow nichts vor, erscheint der Dialog nicht. Nach dem Überspringen gelten nur die E-Mails an
+  die nächsten Zuständigen. Steht die Person nach einem Versandschritt an, ist die Vorlage
+  **Versand** vorgewählt („Versand zur Freigabe“ usw.). Eine E-Mail an eine Funktion („Zur
+  Kenntnis“) wird am erledigten Schritt vermerkt. Der Dialog erscheint nur unmittelbar nach dem Abschluss und lässt sich danach nicht
   wieder aufrufen – ein Klick daneben schließt ihn deshalb nicht (auch nicht der zweite Klick
   eines Doppelklicks auf *Heute* am Erledigt-Haken); geschlossen wird mit Escape, dem Kreuz oder
   dem Knopf im Fuß. Der heißt **Schließen** und ist ein gewöhnlicher Knopf, solange eine
@@ -2346,7 +2354,8 @@ Stehen bei einer Person mehrere Schritte an, entsteht eine **Sammel-E-Mail** (Vo
 stets ein Projekt: Projektname und -nummer stehen im Satz und im Betreff („[2026-014] Offene
 Prozessschritte (2)“), nicht vor jeder Zeile von `{{liste}}`; `{{projekte}}` bleibt für eigene
 Vorlagen gültig und lautet „im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)“. Plan, Schritt und
-übrige Einzelwerte kommen vom dringlichsten Schritt.
+übrige Einzelwerte kommen vom dringlichsten Schritt – ist für mehrere Schritte eine Vorlage gewählt,
+die für einen geschrieben ist, weist der Dialog darauf hin (Wortlaut siehe unten).
 
 Der Dialog **Erinnern** für mehrere Schritte (*Erinnern …* in der Fristenliste und in der
 Planlaufliste) nennt in der Kopfzeile die Personen und ihre Schritte – „1 Person · 1 anstehender
@@ -2370,8 +2379,10 @@ im Projekt „{{projekt}}“ ({{projekt.nummer}}) sind bei Ihnen folgende Prozes
 Da der weitere Planlauf hiervon abhängt, bitten wir um Erledigung bis spätestens Ende dieser Woche oder um eine kurze Information, bis wann wir damit rechnen können.
 ```
 
-Ist eine Vorlage ohne den Baustein *Planliste* (`{{liste}}`) gewählt und hat eine Person mehrere
-Schritte, sagt es der Dialog: „Die gewählte Vorlage ist für einen einzelnen Schritt gedacht:
+Ist eine Vorlage gewählt, die für einen einzelnen Schritt geschrieben ist – sie nennt dessen Plan,
+Schritt oder Termin und führt weder die *Planliste* (`{{liste}}`) noch die *Versandliste* –, und hat
+eine Person mehrere Schritte, sagen es dieser Dialog und *Sammel-E-Mail für Outlook vorbereiten*
+(aus *E-Mail senden*): „Die gewählte Vorlage ist für einen einzelnen Schritt gedacht:
 Betreff und Text nennen nur den dringlichsten Schritt, die Liste aller Schritte hängt KaPlan am
 Ende an. Für mehrere Schritte je Person passt eine Vorlage mit dem Baustein „Planliste“.“
 
@@ -2420,11 +2431,12 @@ Ausgelöst wird die Versandmail auf zwei Wegen: nach dem Erledigen eines Versand
 **E-Mail senden** – wenn der Workflow dort eine E-Mail an die nächsten Zuständigen vorsieht (siehe
 *E-Mail-Regeln*; in den mitgelieferten Workflows ist das so) – und gesammelt über **Versandmail …**
 in der Planlaufliste; für einen einzelnen Planlauf auch über **Versandmail …** an seinem eigenen
-anstehenden Versandschritt (Übersicht, Fristenliste, Planlaufliste, Planlauf). Dort gilt je
-gewähltem Planlauf: Steht ein Versandschritt an (etwa „PLM an BVB zur Freigabe“), ist Empfänger
+anstehenden Versandschritt (Übersicht, Fristenliste, Planlaufliste, Planlauf). Für **Versandmail …**
+gilt je gewähltem Planlauf: Steht ein Versandschritt an (etwa „PLM an BVB zur Freigabe“), ist Empfänger
 die Person des Schritts danach (bei einem parallelen Block jedes Zweigs); steht der Schritt direkt
 nach einem erledigten Versandschritt an, dessen Person. Je Empfänger und Anliegen entsteht **eine**
-Mail mit allen betroffenen Plänen; vermerkt wird wie bei Erinnerungen am anstehenden Schritt.
+Mail mit allen betroffenen Plänen – auf beiden Wegen; vermerkt wird wie bei Erinnerungen am
+anstehenden Schritt.
 Planläufe ohne Versandschritt nennt ein Hinweis. Ist die Versandmail an eine Person schon über
 **Versandmail …** vorbereitet (vermerkt am Versandschritt davor, im selben Durchlauf), schlägt
 **E-Mail senden** sie nach dem Erledigen nicht noch einmal vor (`versandmailVorbereitet` in
@@ -3027,9 +3039,18 @@ Antwort, die Person, die sie bearbeitet hat (ohne Person die Funktion), und ihr 
 mehrere in Frage – nach dem parallelen Prüfblock etwa Fachprüfung und Prüfstatik –, zählt die, deren
 Antwort zu dem Schritt führt: Lehnt die Prüfstatik ab und erledigt die Fachprüfung danach mit „Ja“,
 nennt die E-Mail die Prüfstatik. Ohne
-solche Entscheidung steht „[Auslöser fehlt]“ im Text, und der E-Mail-Dialog weist darauf hin. Daneben
-zeigt eine Vorschau Betreff und Text mit Beispielwerten (Links anklickbar, „ORDNERNAME EINFÜGEN“
-rot und fett); auf schmalen Bildschirmen wechselt man zwischen „Bearbeiten“ und „Vorschau“. Die
+solche Entscheidung steht „[Auslöser fehlt]“ im Text, und der E-Mail-Dialog weist darauf hin.
+
+Projektnummer und Plancodierung sind freiwillig. Fehlt eine, entfällt beim Vorbereiten der E-Mail mit
+dem leeren Platzhalter auch, was nur um ihn herum stand: die Klammer („[2026-014] “, „ (2026-014)“)
+und der Gedankenstrich zwischen Plannummer und Plantitel. Nennt der **Betreff** den Plan nur mit der
+Nummer, steht dort ersatzweise der Titel („Erinnerung: Eingang PLM – Planverzeichnis Überbau (fällig
+08.12.2026)“). In einer Klammer mit mehreren Platzhaltern entfallen nur die leeren. Das gilt auch für
+selbst geschriebene Vorlagen; anderer Text um einen leeren Platzhalter („Plan-Nr.: “) bleibt stehen.
+
+Neben dem Editor zeigt eine Vorschau Betreff und Text mit Beispielwerten (Links anklickbar,
+„ORDNERNAME EINFÜGEN“ rot und fett); auf schmalen Bildschirmen wechselt man zwischen
+„Bearbeiten“ und „Vorschau“. Die
 Vorlagenliste zeigt je Vorlage nur den Namen und den Anlass als farbiges Abzeichen – ohne Anriss
 von Betreff und Text.
 
@@ -4055,8 +4076,11 @@ src/
                      mailtoOhneText) und nur an E-Mail-Adressen (empfaengerAdressen); offener
                      Ordnername der Versandmail (ordnernameOffen); Vorwahl der Vorlage einer
                      Erinnerung (vorlageVorschlagen für einen Schritt,
-                     sammelVorlageVorschlagen für mehrere; istSammelVorlage: mit {{liste}})
-        mailRegeln.ts  E-Mail-Regeln der Workflows: Vorbelegung, Auswertung nach einem Abschluss,
+                     sammelVorlageVorschlagen für mehrere; istSammelVorlage: mit {{liste}};
+                     istEinzelvorlage: für genau einen Schritt geschrieben); Füllen der Platzhalter
+                     samt Klammer bzw. Strich um eine fehlende Nummer (fuelleVorlage)
+        mailRegeln.ts  E-Mail-Regeln der Workflows: Vorbelegung, Auswertung nach einem Abschluss
+                     (mailVorschlaege – auch, was in eine gemeinsame E-Mail gehört),
                      Bearbeiten im Editor, Übernahme in laufende Planläufe; eigene Schritte
                      (anEigenePerson, eigenerVersandschritt); fest gewählte Vorlagen
                      (vorlageVerwendetIn für „Vorlage löschen?“, vorlageFehlt); Vorlage einer

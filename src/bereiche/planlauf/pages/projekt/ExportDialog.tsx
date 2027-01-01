@@ -43,7 +43,7 @@ import { dateiLaden, xlsxErzeugen } from '../../../../shared/xlsx';
 import { useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
 import { Callout, Field, Modal, Segmented } from '../../../../shared/ui';
-import { DocKindIcon } from '../../components/common';
+import { DocKindIcon, eintragName } from '../../components/common';
 import { Icon } from '../../../../shared/icons';
 import { CHRONIK_STIL, chronikBilden, chronikBlatt, chronikDateiname, chronikHtml, nachtraegeBlatt } from '../../domain/chronik';
 import { ChronikFelder, chronikVorgabe, gewaehlterZeitraum, type ChronikWahl } from './ChronikFelder';
@@ -224,7 +224,7 @@ export function ExportDialog({
   return (
     <Modal
       titel="Planläufe exportieren"
-      sub={`${project.nummer} · ${project.name}`}
+      sub={eintragName({ nummer: project.nummer, titel: project.name })}
       wide
       onClose={onClose}
       footer={

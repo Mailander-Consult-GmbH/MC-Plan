@@ -84,6 +84,7 @@ import { useToast } from '../../../shared/toast';
 import { formatDate, today } from '../../../shared/dates';
 import { Callout, Field, Modal, Select, TextArea, TextInput, beiEnter } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
+import { eintragName } from './common';
 import './planliste.css';
 
 /** Sonderwert der Paketwahl: keinem Paket zuordnen. */
@@ -92,9 +93,6 @@ const KEIN_PAKET = '__kein-paket__';
 const eintraege = (n: number) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`;
 const plaeneText = (n: number) => `${n} ${n === 1 ? 'Plan' : 'Pläne'}`;
 const laeufeText = (n: number) => `${n} ${n === 1 ? 'Planlauf' : 'Planläufe'}`;
-
-/** Name eines Eintrags in den Listen der Dialoge: „Nummer · Titel“. */
-const eintragName = (d: PlanDocument) => (d.nummer ? `${d.nummer} · ${d.titel}` : d.titel);
 
 /**
  * Hinweis in „Workflow ändern …“ und „Auf aktuelle Fassung umstellen …“: Der

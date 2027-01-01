@@ -9,6 +9,7 @@ import {
   STEP_TYPE_LABEL,
   type DocumentKind,
   type Erinnerung,
+  type PlanDocument,
   type PlanRun,
   type Role,
   type RunStatus,
@@ -39,6 +40,15 @@ export function AngekuendigtBadge() {
 
 export function AmpelPunkt({ ampel }: { ampel: Ampel }) {
   return <span className={`dot ${AMPEL_TON[ampel] || ''}`} title={AMPEL_LABEL[ampel]} />;
+}
+
+/**
+ * Name eines Eintrags in Listen, Überschriften und Auswahlfeldern: „Nummer ·
+ * Titel“ – ohne Plancodierung (sie ist freiwillig) nur der Titel, ohne losen
+ * Punkt davor.
+ */
+export function eintragName(eintrag: Pick<PlanDocument, 'nummer' | 'titel'>): string {
+  return [eintrag.nummer.trim(), eintrag.titel].filter(Boolean).join(' · ');
 }
 
 /**

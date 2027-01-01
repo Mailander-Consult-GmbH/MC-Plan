@@ -21,7 +21,7 @@ import { nachProjektnummer, ohneStern } from '../domain/markierung';
 import { EIGENE_ROLLE, type Project } from '../domain/types';
 import type { Route } from '../lib/router';
 import { useStore } from '../store/store';
-import { AmpelBadge, AmpelPunkt, CodierungText } from '../components/common';
+import { AmpelBadge, AmpelPunkt, CodierungText, eintragName } from '../components/common';
 import { OhneSternHinweis } from '../components/OhneSternHinweis';
 import { Card, CardHeader, EmptyState, Progress, Stat, alsKlickZeile } from '../../../shared/ui';
 import { SammelErinnern } from '../components/SammelErinnern';
@@ -154,7 +154,7 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                       <div className="small tertiary">
                         {(() => {
                           const doc = data.documents.find((d) => d.id === f.run.documentId);
-                          return <CodierungText text={doc ? `${doc.nummer} · ${doc.titel}` : f.run.name} />;
+                          return <CodierungText text={doc ? eintragName(doc) : f.run.name} />;
                         })()}
                       </div>
                     </td>

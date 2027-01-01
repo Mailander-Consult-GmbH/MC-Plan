@@ -32,10 +32,11 @@
  * (gibt es keine, alle). Vorgewählt ist die „Sammelmahnung“, wenn alle Schritte
  * der aufgeführten Personen überfällig sind, sonst – auch wenn sie gelöscht
  * ist – die „Sammelerinnerung“ (email.sammelVorlageVorschlagen). Ist die
- * gewählte keine Sammelvorlage (email.istSammelVorlage, Platzhalter {{liste}})
- * und hat eine Person mehrere Schritte, sagt der Dialog, dass Betreff und Text
- * nur einen nennen. Die Kopfzeile zählt die Schritte der aufgeführten Personen
- * – Schritte ohne zuständige Person stehen gesondert darunter.
+ * gewählte für einen einzelnen Schritt geschrieben (email.istEinzelvorlage) und
+ * hat eine Person mehrere, sagt der Dialog, dass Betreff und Text nur einen
+ * nennen (EinzelvorlageHinweis). Die Kopfzeile zählt die Schritte der
+ * aufgeführten Personen – Schritte ohne zuständige Person stehen gesondert
+ * darunter.
  *
  * Als Versandmail (`art="versand"`, „Versandmail …“): je Empfänger und
  * Anliegen eine E-Mail mit der Vorlage „Versand“ über alle gewählten Pläne, die
@@ -59,7 +60,6 @@ import { vorlaufVon } from '../domain/zaehlweise';
 import {
   empfaengerAdressen,
   fehlendeAngaben,
-  istSammelVorlage,
   ordnernameOffen,
   sammelMailVorbereiten,
   sammelVorlageVorschlagen,
@@ -76,7 +76,7 @@ import { programmOeffnen } from '../../../shared/speicher';
 import { useToast } from '../../../shared/toast';
 import { Callout, Field, Modal, Select } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
-import { KeineVorlageHinweis, textKopierenUndOeffnen, useVermerkt } from './EmailDialog';
+import { EinzelvorlageHinweis, KeineVorlageHinweis, textKopierenUndOeffnen, useVermerkt } from './EmailDialog';
 import './auswahl.css';
 
 /** Wie eine E-Mail zuletzt vorbereitet wurde – `outlookText`: Outlook mit Empfänger und Betreff, der Text über die Zwischenablage. */
@@ -301,13 +301,7 @@ export function SammelErinnern({
           </Callout>
         ) : null}
         {/* Vorlage für einen Schritt, aber mehrere Schritte je Person: Betreff und Text nennen nur einen */}
-        {!versand && !istSammelVorlage(vorlage) && !istVersandVorlage(vorlage) && personen.some((g) => g.posten.length > 1) ? (
-          <Callout ton="warn" icon="!">
-            Die gewählte Vorlage ist für einen einzelnen Schritt gedacht: Betreff und Text nennen nur den dringlichsten
-            Schritt, die Liste aller Schritte hängt KaPlan am Ende an. Für mehrere Schritte je Person passt eine Vorlage
-            mit dem Baustein „Planliste“.
-          </Callout>
-        ) : null}
+        {versand ? null : <EinzelvorlageHinweis vorlage={vorlage} mehrere={personen.some((g) => g.posten.length > 1)} />}
 
         {personen.length === 0 ? (
           <Callout ton="warn" icon="!">

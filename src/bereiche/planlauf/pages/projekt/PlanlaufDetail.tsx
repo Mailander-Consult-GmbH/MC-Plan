@@ -117,6 +117,7 @@ import {
   RunStatusBadge,
   SeiteBadge,
   StepTypBadge,
+  eintragName,
   erinnerungText,
   zeitpunktText,
 } from '../../components/common';
@@ -962,7 +963,7 @@ export function PlanlaufDetail({
           /* Ein abgelöster bzw. abgebrochener Lauf nennt seinen eigenen Index – der Eintrag führt schon den neuen */
           titel={
             doc
-              ? `${doc.nummer} · ${doc.titel}${anzeigeIndex ? ` (${INDEX_LABEL[doc.kind]} ${anzeigeIndex})` : ''}`
+              ? `${eintragName(doc)}${anzeigeIndex ? ` (${INDEX_LABEL[doc.kind]} ${anzeigeIndex})` : ''}`
               : run.name
           }
           sub={`${doc ? '' : 'ohne Plan · '}Start: ${formatDate(run.start)} · Vorlage: ${run.templateName}`}

@@ -44,12 +44,13 @@
  * übergeben ist (`uebergeben`).
  */
 import { useId, useMemo, useRef, useState } from 'react';
-import { EMAIL_ANLASS_LABEL, type ID, type PlanRun, type Project, type RunStep } from '../domain/types';
+import { EMAIL_ANLASS_LABEL, type EmailTemplate, type ID, type PlanRun, type Project, type RunStep } from '../domain/types';
 import {
   emailsVon,
   empfaengerAdressen,
   erinnerungenVon,
   fehlendeAngaben,
+  istEinzelvorlage,
   mailLinks,
   mailVorbereiten,
   ordnernameOffen,
@@ -125,6 +126,22 @@ export function KeineVorlageHinweis({ id }: { id?: string }) {
         Es ist noch keine E-Mail-Vorlage hinterlegt. Legen Sie unter <strong>Vorlagen › E-Mail-Texte</strong> eine Vorlage an.
       </Callout>
     </div>
+  );
+}
+
+/**
+ * Hinweis der E-Mail-Dialoge, wenn für mehrere Schritte (`mehrere`) eine Vorlage
+ * gewählt ist, die nur einen nennt (email.istEinzelvorlage) – sonst nichts. In
+ * „Sammel-E-Mail für Outlook vorbereiten“ und „Erinnern“ (SammelErinnern).
+ */
+export function EinzelvorlageHinweis({ vorlage, mehrere }: { vorlage: EmailTemplate; mehrere: boolean }) {
+  if (!mehrere || !istEinzelvorlage(vorlage)) return null;
+  return (
+    <Callout ton="warn" icon="!">
+      Die gewählte Vorlage ist für einen einzelnen Schritt gedacht: Betreff und Text nennen nur den dringlichsten
+      Schritt, die Liste aller Schritte hängt KaPlan am Ende an. Für mehrere Schritte je Person passt eine Vorlage
+      mit dem Baustein „Planliste“.
+    </Callout>
   );
 }
 
@@ -457,6 +474,7 @@ export function EmailDialog({
             </Callout>
           </div>
         ) : null}
+        <EinzelvorlageHinweis vorlage={template} mehrere={sammel} />
         {luecken.length > 0 ? (
           <Callout ton="warn" icon="!">
             Im Text fehlen Angaben: {luecken.join(', ')}. Bitte bei der Person unter „Funktion“ ergänzen bzw. im
