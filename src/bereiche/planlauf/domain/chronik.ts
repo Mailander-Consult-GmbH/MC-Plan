@@ -53,6 +53,7 @@ import { istErledigt, massgeblicheAntwort } from './ablauf';
 import { kontaktName, uebernahmeVermerk } from './engine';
 import { blattMitFilter } from './export';
 import {
+  antwortAngabe,
   INDEX_LABEL,
   nachweisText,
   type AppData,
@@ -208,7 +209,10 @@ function zielName(run: PlanRun, antwort: Pick<Antwort, 'ziel'> | undefined): str
   return ziel && ziel !== 'ende' ? (run.steps.find((s) => s.id === ziel)?.name ?? '') : '';
 }
 
-/** Text einer Ausführung: „„X“ erledigt, 2. Durchlauf – Antwort „Ja“, Freigabe-Nr. 4711 vom 20.11.2026“. */
+/**
+ * Text einer Ausführung: „„X“ erledigt, 2. Durchlauf – Antwort „Ja“, Freigabe-Nr. 4711 vom 20.11.2026“;
+ * übersprungen ohne Antwort („„X“ übersprungen“ bzw. „… – weiter wie bei „Nein““, `antwortAngabe`).
+ */
 function ausfuehrungText(
   s: RunStep,
   a: {
@@ -223,8 +227,9 @@ function ausfuehrungText(
   weiter: string,
 ): string {
   const kopf = `„${a.name}“ ${a.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'}${a.durchlauf > 1 ? `, ${a.durchlauf}. Durchlauf` : ''}`;
+  const antwort = antwortAngabe(a.status === 'uebersprungen', a.antwort, s.antworten);
   const teile = [
-    a.antwort ? `Antwort „${a.antwort}“${nacharbeit ? ' führt zu Nacharbeit' : ''}` : '',
+    antwort ? `${antwort}${nacharbeit ? ' führt zu Nacharbeit' : ''}` : '',
     nacharbeit && weiter ? `weiter mit „${weiter}“` : '',
     nachweisText(s.nachweis, a.nachweisNummer, a.freigabeDatum),
   ].filter(Boolean);

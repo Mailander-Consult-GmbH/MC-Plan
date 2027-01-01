@@ -92,21 +92,37 @@ export interface StatusOptionen {
   /** Wieder öffnen mit erneuter Bearbeitung: wer sie verursacht hat (ohne Angabe der Planer). */
   oeffnungSeite?: Seite;
   /**
-   * Freigabedatum von Hand beim Erledigen (nur Nachweis „Freigabe-Nr.“,
-   * RunStep.freigabeDatum); null nimmt ein erfasstes zurück, ohne Angabe
-   * bleibt es, wie es ist. Ohne Wirkung auf den Ablauf.
+   * Freigabedatum von Hand beim Erledigen mit Freigabe-Nr. (RunStep.freigabeDatum);
+   * null und ohne Angabe heißt: wie das Ist. Ein Datum, das vom letzten Abschluss
+   * noch am Schritt steht, gilt nie von selbst weiter – die Dialoge zeigen es als
+   * Vorbelegung (nachweisVorbelegung) und geben es mit. Ohne Wirkung auf den Ablauf.
    */
   freigabeDatum?: ISODate | null;
 }
 
 /**
  * Ein Nachweis wird verlangt, wenn der Schritt erfolgreich abgeschlossen
- * wird: bei Entscheidungen nur bei der ersten (zustimmenden) Antwort.
+ * wird: bei Entscheidungen nur bei der ersten (zustimmenden) Antwort. Eine
+ * Nummer, die nach „Wieder öffnen“ (Korrektur) noch am Schritt steht, erspart
+ * die Frage nicht – sie ist nur die Vorbelegung (nachweisVorbelegung).
  */
 export function braucheNachweis(step: RunStep, status: StepStatus): boolean {
-  if (status !== 'erledigt' || step.nachweis === 'keine' || step.nachweisNummer) return false;
+  if (status !== 'erledigt' || step.nachweis === 'keine') return false;
   if (step.typ !== 'entscheidung') return true;
   return massgeblicheAntwort(step)?.id === step.antworten[0]?.id;
+}
+
+/**
+ * Womit die Dialoge die Felder für Nachweis-Nr. und Freigabedatum vorbelegen:
+ * mit dem, was nach „Wieder öffnen“ (Korrektur) noch am Schritt steht. Das
+ * Datum gehört zur Nummer – ohne sie wird es nicht vorbelegt. Leer: nichts
+ * vorzubelegen bzw. Freigabedatum wie das Ist.
+ */
+export function nachweisVorbelegung(
+  step: Pick<RunStep, 'nachweis' | 'nachweisNummer' | 'freigabeDatum'>,
+): { nummer: string; freigabeDatum: ISODate | '' } {
+  const nummer = step.nachweis === 'keine' ? '' : (step.nachweisNummer?.trim() ?? '');
+  return { nummer, freigabeDatum: nummer && step.nachweis === 'freigabe' ? (step.freigabeDatum ?? '') : '' };
 }
 
 /**
@@ -256,7 +272,10 @@ function ergebnis(
  * Beim Erledigen bzw. Überspringen: Ist = `optionen.istDatum`, sonst ein schon
  * erfasstes Ist, sonst heute; dazu die Momentaufnahme (Funktion, Seite, Person,
  * Bearbeiter, Zeitpunkt). Eine Entscheidung mit Nacharbeit-Antwort erhält die
- * Ursache „Planer“ als Vorbelegung. Danach wird – nur für den Zweig bzw. den
+ * Ursache „Planer“ als Vorbelegung. Nachweis-Nr. und Freigabedatum stehen nur
+ * nach einem Abschluss am Schritt, der sie verlangt (braucheNachweis), und nur
+ * so, wie sie dabei angegeben wurden; sonst entfallen sie – auch die eines
+ * vorher zurückgenommenen Abschlusses. Danach wird – nur für den Zweig bzw. den
  * Verlauf des abgeschlossenen Schritts – geprüft:
  * * Zweig-Rücksprung, wenn der Zweig zurückführt und alle seine Schritte erledigt
  *   sind – Wiedereingang ist das Ist des Schritts;
@@ -280,7 +299,8 @@ export function schrittStatusSetzen(
   optionen: StatusOptionen = {},
 ): Abschluss {
   const aktuell = run.steps.find((s) => s.id === step.id) ?? step;
-  if (braucheNachweis(aktuell, status) && nachweisNummer === undefined) {
+  const mitNachweis = braucheNachweis(aktuell, status);
+  if (mitNachweis && nachweisNummer === undefined) {
     return { art: 'nachweis', step: aktuell };
   }
   const heute = optionen.heute ?? today();
@@ -304,11 +324,8 @@ export function schrittStatusSetzen(
     ...aktuell,
     status,
     istDatum: ist,
-    nachweisNummer: nachweisNummer !== undefined ? nachweisNummer : aktuell.nachweisNummer,
-    freigabeDatum:
-      aktuell.nachweis === 'freigabe' && optionen.freigabeDatum !== undefined
-        ? (optionen.freigabeDatum ?? undefined)
-        : aktuell.freigabeDatum,
+    nachweisNummer: mitNachweis ? nachweisNummer || null : null,
+    freigabeDatum: mitNachweis && aktuell.nachweis === 'freigabe' ? (optionen.freigabeDatum ?? undefined) : undefined,
     gewaehlteAntwortId: antwort ? antwort.id : aktuell.gewaehlteAntwortId,
     abschlussInfo: abschlussInfoVon(aktuell, optionen.kontext, zeitpunkt),
     nacharbeitSeite: antwort?.nacharbeit ? (aktuell.nacharbeitSeite ?? 'planer') : null,
@@ -399,6 +416,7 @@ export function wiederOeffnenArt(run: Pick<PlanRun, 'steps'>, step: Pick<RunStep
  *
  * * **Korrektur**: Ist leeren, Schritt „laufend“; Nachfolger, die dadurch nicht
  *   mehr anstehen, warten wieder (ihr fester Eingang entfällt beim Neuberechnen).
+ *   Nachweis-Nr. und Freigabedatum bleiben als Vorbelegung stehen (nachweisVorbelegung).
  *   Nur zulässig, solange kein Nachfolger ein Ist hat – sonst wird erneut bearbeitet.
  * * **Erneute Bearbeitung**: ab diesem Schritt beginnt ein weiterer Durchlauf
  *   (wie ein Rücksprung mit Grund „wieder geöffnet“), Eingang = heute bzw.

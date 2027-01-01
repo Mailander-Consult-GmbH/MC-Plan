@@ -358,7 +358,7 @@ an Outlook fragen nicht. Liegen mehrere Dialoge übereinander, fragt nur der obe
 | Assistent des Pflichtenhefts, *Verzug zuordnen* | jeder Änderung |
 | *Änderungen vermerken* (Pflichtenheft) | geänderter Wahl oder geändertem Text der Einträge |
 | *Workflow ändern und neu starten* | angepassten Schritten |
-| *Schritte erledigen* | geändertem Ist (oben oder in einer Zeile), anderer Antwort, eingetragener Nummer, abweichendem Freigabedatum – nicht nach der bloßen Auswahl der Schritte oder *Erledigt*/*Übersprungen* |
+| *Schritte erledigen* | geändertem Ist (oben oder in einer Zeile), anderer Antwort, eingetragener Nummer, abweichendem Freigabedatum (eine vorbelegte Nummer samt Datum zählt erst, wenn man sie ändert) – nicht nach der bloßen Auswahl der Schritte oder *Erledigt*/*Übersprungen* |
 | Vorschauen der Excel-Importe | anders gewählten Zeilen bzw. Funktionen und von Hand zugeordneten Spalten |
 | *Sicherung abgleichen* | einer anderen Auswahl als der vorbelegten |
 
@@ -1338,7 +1338,9 @@ vor dem Eingang bei 2 Schritten bestätigen“; am ersten Schritt heißt es dort
 **Freigabe vom** neben der Freigabe-Nr. ist dagegen das Datum auf der Freigabe: Es zeigt das Ist der
 Zeile, solange nichts anderes eingetragen ist, und ändert keine Frist; weicht es ab, sagt der Dialog
 das („… – die Fristen danach zählen ab dem Ist.“). **für alle gleichen Schritte** überträgt die Nummer
-samt diesem Datum, nicht das Ist.
+samt diesem Datum, nicht das Ist. Nach *Wieder öffnen* als Korrektur sind Nummer und *Freigabe vom*
+mit den bisherigen vorbelegt (siehe
+[Nachweise](#nachweise-freigabe--und-prüfbericht-nummern)).
 
 Die Planlaufliste lässt sich über die Spaltenüberschriften **sortieren** – nach Bezeichnung, Gewerk,
 Datum des aktuellen Stands, Soll-Termin des nächsten Schritts, Zuständigkeit, Fortschritt oder Status
@@ -1662,7 +1664,17 @@ Ablauf (`RunStep.freigabeDatum`, auch in *Schritte erledigen …* und an einem e
 des Planlaufs (darunter „Ist …“, wenn es abweicht), *Freigabe voraussichtlich* in der Kurzfassung des
 Exports und `{{freigabe.datum}}` nennen es; am Schritt, in der Langfassung, im Änderungsprotokoll
 und in der Chronik steht „Freigabe-Nr. … vom …“ (`nachweisText` in `domain/types.ts`), eine
-Änderung vermerkt das Protokoll („Freigabedatum von „…“ geändert: … → …“). Die Nummer steht
+Änderung vermerkt das Protokoll („Freigabedatum von „…“ geändert: … → …“).
+
+Nummer und Freigabedatum gehören zu dem Abschluss, bei dem sie angegeben wurden. Nach **Wieder
+öffnen** als Korrektur sind sie nur noch Vorbelegung: Der Dialog *… erfassen* fragt beim erneuten
+Erledigen wieder danach, zeigt die bisherigen Werte, und die Eingabetaste bestätigt sie. Wird der
+Schritt stattdessen mit einer anderen Antwort erledigt oder übersprungen, entfallen beide; im
+*Protokoll* bleibt die zurückgenommene Nummer stehen (fehlt sie dort, etwa nach *Erledigte Schritte
+übernehmen*, vermerkt es sie als geändert: „Freigabe-Nr. von „…“ geändert: … → –“). Nach einer
+erneuten Bearbeitung und in einem neuen Index ist nichts vorbelegt.
+
+Die Nummer steht
 anschließend am Schritt und in beiden Exportfassungen; die Kurzfassung des Exports führt sie auf Wunsch als eigene Spalte (Kästchen
 *Freigabe-Nr.*, siehe *Export je Projekt*). In E-Mail-Vorlagen setzt `{{freigabe.nr}}` die
 Freigabe-Nr. des Planlaufs ein (die zuletzt erfasste); fehlt sie, steht dort „[Freigabe-Nr. fehlt]“.
@@ -1684,7 +1696,8 @@ Schritt bzw. am Erledigt-Haken, und weder der Haken in den Listen noch das Erled
 einem Bericht. **Gespeichert wird der Bericht nicht** – er entsteht nur als PDF; am Schritt merkt
 sich KaPlan allein den Tag, an dem zuletzt ein PDF entstand: **Prüfbericht erstellt am …** (in der
 eingeklappten Zeile, in den Details und bei früheren Durchläufen – ein Rücksprung legt den Tag mit
-dem Durchlauf in die Historie, der neue Durchlauf beginnt ohne).
+dem Durchlauf in die Historie, der neue Durchlauf beginnt ohne; ebenso der Planlauf eines neuen
+Index).
 
 Der Dialog **Prüfbericht erstellen** fragt die 16 Prüfpunkte in vier Gruppen ab (*Schriftfeld und
 Unterschriften*, *Bezeichnung und Codierung*, *Planinhalt*, *Begleitunterlagen und Übergabe* –
@@ -1928,7 +1941,11 @@ Der Zustand steht weder in der Adresse noch im Bestand
   Entscheidung ihre Antwort, ein Schritt mit Nachweis die erfasste Nummer und ab dem zweiten
   Durchlauf den Durchlauf („Ist 24.11.2026 · Antwort „Ja“ · Freigabe-Nr. FG-2026-0001“, „Ist
   30.12.2026 · Antwort „Nein“ · 2. Durchlauf“) – ein übersprungener nennt weder Antwort noch
-  Nachweis.
+  Nachweis. Eine **übersprungene Entscheidung** hat niemand beantwortet: Der Ablauf geht weiter wie
+  bei der ersten bzw. der vorgemerkten Antwort, aufgeklappt ist aber keine gewählt, und *Protokoll*,
+  *Frühere Durchläufe*, Chronik und Terminnachweis nennen keine; folgt der Ablauf einem anderen Weg
+  als dem der ersten, steht dort „weiter wie bei „Nein““ (`antwortAngabe` in `domain/types.ts`).
+  Protokollzeilen aus früheren Fassungen bleiben, wie sie sind.
 * Im Planlauf sind die Schaltflächen (Erledigt, Überspringen, Erinnern) nur an **anstehenden
   Schritten** sichtbar; *Anpassen* steht als Stiftsymbol rechts an jeder Zeile. Neben **Erledigt**
   steht das Feld **Ist** (Vorgabe heute, höchstens heute; liegt es vor dem Eingang, steht „vor dem
@@ -1947,8 +1964,8 @@ Der Zustand steht weder in der Adresse noch im Bestand
   **Versandmail …**. Nach dem Erledigen steht der Tastaturfokus auf dem Knopf des nun anstehenden
   Schritts, auch nach einem Rücksprung.
 * Abgeschlossene Schritte bieten **Wieder öffnen …**. Der Dialog fragt nach der Art: **Korrektur**
-  (Fehlbedienung – das Ist entfällt, Nachfolger, die dadurch nicht mehr anstehen, warten wieder;
-  nur solange kein Nachfolger ein Ist hat) oder **Erneute Bearbeitung** (ab diesem Schritt beginnt
+  (Fehlbedienung – das Ist entfällt, eine Nachweis-Nr. ist nur noch vorbelegt, Nachfolger, die
+  dadurch nicht mehr anstehen, warten wieder; nur solange kein Nachfolger ein Ist hat) oder **Erneute Bearbeitung** (ab diesem Schritt beginnt
   ein weiterer Durchlauf, dessen Eingang abgefragt wird – höchstens heute; der bisherige bleibt in
   der Historie). Bei erneuter Bearbeitung fragt er außerdem **Verursacht durch** (Planer, Prüfer,
   Auftraggeber oder PLM; Vorgabe Planer) – dieser Seite rechnet der Terminnachweis alles zu, was
@@ -1994,7 +2011,8 @@ Der Zustand steht weder in der Adresse noch im Bestand
   vorn und liegt das Datum zurück, sagt der Hinweis am Feld „Das Datum liegt in der Vergangenheit –
   der erste Schritt wäre sofort überfällig.“ Mit **Erledigte Schritte
   übernehmen** behält der neue Lauf entlang seines Ablaufs ab Beginn die erledigten Schritte gleicher
-  Bezeichnung und Funktion – mit Ist, Eingang, Antwort und Nachweis; ein Schritt, der im bisherigen
+  Bezeichnung und Funktion – mit Ist, Eingang, Antwort, Nachweis samt Freigabedatum und dem Tag des
+  Prüfberichts; ein Schritt, der im bisherigen
   Lauf anstand und wieder ansteht, behält seinen Eingang. Der Dialog sagt dazu: „Verzug aus dem
   bisherigen Lauf steht danach am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn mit
   „Zuordnen …“ der richtigen Seite zu.“ Folgt ein laufender Planlauf
@@ -2036,6 +2054,8 @@ neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index 
   Schritte bei … lassen*: Alle seine Schritte folgen der aktuellen Besetzung. Die Kurzmeldung nennt,
   wer darin offene Schritte hat, soweit sich das gegenüber dem bisherigen Lauf ändert („… – 3 offene
   Schritte jetzt bei …“) – ebenso nach *Workflow ändern …* und beim Abbruch mit neuem Index.
+  Ebenso beginnt er **ohne Nachweis-Nr., Freigabedatum und „Prüfbericht erstellt am …“** des
+  bisherigen.
 * **Neue Ausgabe eines gebündelten Planverzeichnisses:** Seine mitlaufenden Pläne übernehmen das
   neue Eingang Soll des Verzeichnisses. Der Dialog listet sie unter *Pläne der Ausgabe* mit je einem
   Feld *Neuer Index* (leer: Der Index des Plans bleibt); herausgelöste Pläne mit eigenem Planlauf
@@ -4136,8 +4156,10 @@ src/
                      (blockbewusst; pruefen meldet auch unbekannte Funktionen,
                      aehnlicheBezeichnung schlägt die gemeinte vor, dazu Nacharbeit, die den
                      Planlauf beendet, wirkungslose Entscheidungen und Schleifen ohne Ausgang)
-        abschluss.ts Statuswechsel, Wieder öffnen (samt Verursacher), Einfügen eines
-                     Schritts samt Nachweis und den Schritten, die er unterbricht
+        abschluss.ts Statuswechsel, Wieder öffnen (samt Verursacher), ob eine Nachweis-Nr.
+                     verlangt wird und womit die Dialoge sie vorbelegen (braucheNachweis,
+                     nachweisVorbelegung), Einfügen eines Schritts samt Nachweis und den
+                     Schritten, die er unterbricht
         empfaenger.ts  Wer ist dieselbe Person (personSchluessel – Sammel-E-Mail, Gliederung und
                      Filter der Fristenliste) und was ist bei ihr im Projekt sonst noch
                      überfällig (weitereUeberfaellige, Hinweis im E-Mail-Dialog)

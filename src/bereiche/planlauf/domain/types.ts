@@ -818,6 +818,22 @@ export function nachweisText(art: Nachweis, nummer: string | null | undefined, f
   return `${NACHWEIS_LABEL[art]} ${nummer}${art === 'freigabe' && freigabeDatum ? ` vom ${formatDate(freigabeDatum)}` : ''}`;
 }
 
+/**
+ * Antwort einer Entscheidung in Worten: „Antwort „Ja““. An einem übersprungenen
+ * Schritt hat niemand geantwortet – die eingetragene Antwort ist dort nur der Weg,
+ * dem der Ablauf folgt: leer beim Weg der ersten Antwort, sonst „weiter wie bei
+ * „Nein““. Für Protokoll, Chronik, Terminnachweis und Planlauf.
+ */
+export function antwortAngabe(
+  uebersprungen: boolean,
+  antwort: string | null | undefined,
+  antworten: Pick<Antwort, 'text'>[],
+): string {
+  if (!antwort) return '';
+  if (!uebersprungen) return `Antwort „${antwort}“`;
+  return antwort === antworten[0]?.text ? '' : `weiter wie bei „${antwort}“`;
+}
+
 /** Prüfende Rollen verlangen regelmäßig einen Prüfbericht. */
 export function istPrueferRolle(roleName: string): boolean {
   return /prüf|pruef/i.test(roleName);
@@ -1164,7 +1180,11 @@ export interface RunStep {
   letzteErinnerung: string | null;
   /** Antwortmöglichkeiten bei Entscheidungen. */
   antworten: Antwort[];
-  /** Gewählte Antwort; ohne Auswahl gilt die erste Möglichkeit. */
+  /**
+   * Gewählte Antwort; ohne Auswahl gilt die erste Möglichkeit. An einem
+   * übersprungenen Schritt nur der Weg, dem der Ablauf folgt – gegeben hat sie
+   * niemand, angezeigt wird sie über `antwortAngabe`.
+   */
   gewaehlteAntwortId: ID | null;
   /** Nachfolger bei Aufgaben (siehe ProcessTemplateStep). */
   naechster: ID | 'ende' | null;
@@ -1172,7 +1192,12 @@ export interface RunStep {
   durchlauf: number;
   /** Bei erfolgreichem Abschluss zu erfassender Nachweis. */
   nachweis: Nachweis;
-  /** Erfasste Freigabe- bzw. Prüfbericht-Nummer. */
+  /**
+   * Erfasste Freigabe- bzw. Prüfbericht-Nummer. An einem offenen Schritt (nach
+   * „Wieder öffnen“ als Korrektur) ist sie samt Freigabedatum nur die Vorbelegung
+   * für den nächsten Abschluss (`nachweisVorbelegung` in domain/abschluss.ts) –
+   * sie gilt nicht und wird nirgends als Nachweis genannt.
+   */
   nachweisNummer: string | null;
   /**
    * Datum der Freigabe von Hand (nur Nachweis „Freigabe-Nr.“) – etwa das
@@ -1255,10 +1280,11 @@ export interface SchrittDurchlauf {
   ist: ISODate | null;
   status: StepStatus;
   fristTage: number;
-  /** Text der gewählten Antwort (Entscheidungen). */
+  /** Text der gewählten Antwort (Entscheidungen) – übersprungen nur der Weg, siehe RunStep.gewaehlteAntwortId. */
   antwort: string | null;
   antwortNacharbeit: boolean;
   nacharbeitSeite: Seite | null;
+  /** Nur die des abgeschlossenen Durchlaufs, siehe RunStep.nachweisNummer. */
   nachweisNummer: string | null;
   /** Siehe RunStep.freigabeDatum. */
   freigabeDatum?: ISODate;

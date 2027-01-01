@@ -35,6 +35,7 @@ import { eintragBeginn, freieTageGliedern, jahrVon } from './feiertage';
 import { tageText } from './zaehlweise';
 import {
   ABBRUCH_ART_LABEL,
+  antwortAngabe,
   INDEX_LABEL,
   NACHWEIS_LABEL,
   nachweisText,
@@ -101,18 +102,36 @@ function bezeichnungBerichtigt(
 }
 
 /**
- * Text zum Abschluss eines Schritts: „„X“ erledigt (Ist …, Antwort „…“, Freigabe-Nr. … vom …)“.
+ * Text zum Abschluss eines Schritts: „„X“ erledigt (Ist …, Antwort „…“, Freigabe-Nr. … vom …)“,
+ * übersprungen ohne Antwort, die niemand gegeben hat (`antwortAngabe`).
  * Aus dieser Zeile, der einer Ist-Änderung und denen von Rücksprung und „wieder geöffnet“ liest
  * die Chronik, wann ein früherer Durchlauf erledigt wurde (`erfasstLautProtokoll`,
  * domain/chronik.ts) – wer ihren Wortlaut ändert, zieht ihn dort nach.
  */
 export function abschlussText(s: RunStep): string {
   const teile = [`Ist ${datum(s.istDatum)}`];
-  const antwort = antwortText(s);
-  if (antwort) teile.push(`Antwort „${antwort}“`);
+  const antwort = antwortAngabe(s.status === 'uebersprungen', antwortText(s), s.antworten);
+  if (antwort) teile.push(antwort);
   const nachweis = nachweisText(s.nachweis, s.nachweisNummer, s.freigabeDatum);
   if (nachweis) teile.push(nachweis);
   return `„${s.name}“ ${s.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (${teile.join(', ')})`;
+}
+
+/**
+ * Zeile zu einer Nachweis-Nr. am Schritt (`a`), die nicht mehr gilt – nach „Wieder öffnen“ als Korrektur ist
+ * sie nur noch Vorbelegung, mit dem nächsten Abschluss gilt `danach` (null: keine). Null, wenn sie bleibt oder
+ * wenn das Protokoll des Laufs sie an diesem Schritt schon nennt (`bisher`: im Abschluss bzw. als geänderte
+ * Nummer) – dort fehlt sie etwa, wenn der Lauf den erledigten Schritt von einem anderen übernommen hat.
+ */
+function entfalleneNummer(a: RunStep, danach: string | null, bisher: ProtokollEintrag[]): string | null {
+  const nummer = a.nachweisNummer?.trim();
+  if (!nummer || nummer === danach?.trim()) return null;
+  const genannt = (text: string) =>
+    [`-Nr. ${nummer})`, `-Nr. ${nummer} vom `, ` geändert: ${nummer} → `, ` geändert: ${nummer} vom `].some((x) => text.includes(x)) ||
+    text.endsWith(` → ${nummer}`);
+  if (bisher.some((e) => e.stepId === a.id && genannt(e.text))) return null;
+  const vom = a.nachweis === 'freigabe' && a.freigabeDatum ? ` vom ${datum(a.freigabeDatum)}` : '';
+  return `${a.nachweis === 'keine' ? 'Nachweis-Nr.' : NACHWEIS_LABEL[a.nachweis]} von „${a.name}“ geändert: ${nummer}${vom} → ${danach || '–'}`;
 }
 
 /**
@@ -148,8 +167,19 @@ export function laufAenderungenProtokollieren(
     return a && (s.historie ?? []).length > (a.historie ?? []).length;
   });
   const unterdrueckt = new Set(zurueckgesetzt.map((s) => s.id));
+  const letzter = (s: RunStep) => s.historie[s.historie.length - 1];
+
+  // Eine Nummer, die nicht mehr gilt, steht danach an keiner anderen Stelle mehr
+  for (const s of neu.steps) {
+    const a = altSchritte.get(s.id);
+    const zurueck = unterdrueckt.has(s.id);
+    if (!a || (!zurueck && istErledigt(a) === istErledigt(s))) continue;
+    const danach = zurueck ? letzter(s).nachweisNummer : istErledigt(s) ? s.nachweisNummer : null;
+    const entfallen = entfalleneNummer(a, danach, alt.protokoll ?? []);
+    if (entfallen) schreibe(entfallen, s.id);
+  }
+
   if (zurueckgesetzt.length > 0) {
-    const letzter = (s: RunStep) => s.historie[s.historie.length - 1];
     const wieder = zurueckgesetzt.some((s) => letzter(s).grund === 'wieder_geoeffnet');
     // Beim Wieder öffnen trägt der geöffnete Schritt den Verursacher (rueckSprungAnwenden)
     const geoeffnet = wieder ? zurueckgesetzt.find((s) => letzter(s).oeffnungSeite) : undefined;
@@ -172,8 +202,9 @@ export function laufAenderungenProtokollieren(
       );
     } else {
       const h = ausloeser ? letzter(ausloeser) : null;
+      const antwort = ausloeser && h ? antwortAngabe(h.status === 'uebersprungen', h.antwort, ausloeser.antworten) : '';
       const vorher = ausloeser && h
-        ? `„${ausloeser.name}“ ${h.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (Ist ${datum(h.ist)}${h.antwort ? `, Antwort „${h.antwort}“` : ''}) – `
+        ? `„${ausloeser.name}“ ${h.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (Ist ${datum(h.ist)}${antwort ? `, ${antwort}` : ''}) – `
         : '';
       schreibe(`${vorher}Rücksprung zu „${ziel.name}“, Durchlauf ${ziel.durchlauf}, Wiedereingang ${datum(ziel.eingangIst)} (${umfang})`, ziel.id);
     }

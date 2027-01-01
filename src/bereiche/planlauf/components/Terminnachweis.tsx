@@ -253,6 +253,20 @@ function kapazitaet(nw: Terminnachweis, schluessel: string): number {
 /** Zeile unter „Ursache der Nacharbeit“ für eine erneute Bearbeitung – in Karte, PDF und Excel dieselbe. */
 const oeffnungText = (o: Pick<NachweisOeffnung, 'am'>): string => `Wieder geöffnet am ${zeitpunktText(o.am)}`;
 
+/**
+ * Zeile unter „Ursache der Nacharbeit“ für eine Entscheidung – in Karte und PDF dieselbe: „Antwort „Nein“ am
+ * 12.03.2027“; übersprungen hat niemand geantwortet: „Übersprungen am 12.03.2027, weiter wie bei „Nein““.
+ */
+function ursacheText(a: NachweisAusfuehrung): string {
+  const am = a.ist ? ` am ${formatDate(a.ist)}` : '';
+  return a.zustand === 'uebersprungen'
+    ? [`Übersprungen${am}`, a.antwortAngabe].filter(Boolean).join(', ')
+    : `Antwort „${a.antwort ?? '–'}“${am}`;
+}
+
+/** Spalte „Antwort“ der Ausführungen in Excel und PDF – übersprungen leer bzw. „weiter wie bei „Nein““. */
+const antwortSpalte = (a: NachweisAusfuehrung): string => (a.zustand === 'uebersprungen' ? a.antwortAngabe : (a.antwort ?? ''));
+
 function ausfuehrungsName(a: Pick<NachweisAusfuehrung, 'name' | 'durchlauf'>): string {
   return a.durchlauf > 1 ? `${a.name} (${a.durchlauf}. Durchlauf)` : a.name;
 }
@@ -404,7 +418,7 @@ export function TerminnachweisKarte({
                     ))}
                     {a.ausloeser ? (
                       <span>
-                        ausgelöst durch „{a.ausloeser.name}“{a.ausloeser.antwort ? ` (Antwort „${a.ausloeser.antwort}“)` : ''}
+                        ausgelöst durch „{a.ausloeser.name}“{a.ausloeser.ausgang ? ` (${a.ausloeser.ausgang})` : ''}
                       </span>
                     ) : null}
                     {verteilt
@@ -453,9 +467,7 @@ export function TerminnachweisKarte({
             <div className="pl-posten-zeile" key={a.schluessel}>
               <div className="pl-posten-text">
                 <strong>{ausfuehrungsName(a)}</strong>
-                <span>
-                  Antwort „{a.antwort ?? '–'}“{a.ist ? ` am ${formatDate(a.ist)}` : ''}
-                </span>
+                <span>{ursacheText(a)}</span>
               </div>
               {/* Nicht festgelegt zählt als Planer und heißt so (siehe domain/nachweis.ts) */}
               <Select
@@ -919,7 +931,7 @@ export function nachweisBlaetter(
           datum(a.ist),
           a.dauer ?? '',
           a.abweichung,
-          a.antwort ?? '',
+          antwortSpalte(a),
           a.nacharbeitSeite ? SEITE_LABEL[a.nacharbeitSeite] : '',
           a.terminwirksam ? 'ja' : 'nein',
         ];
@@ -1317,7 +1329,7 @@ export function nachweisHtml(
               ${posten.map((p) => postenHtml(p, a) + zeilenHtml(kalenderZeilenAmPosten(p, nw, run))).join('')}
               ${
                 a.ausloeser
-                  ? `<span>ausgelöst durch „${html(a.ausloeser.name)}“${a.ausloeser.antwort ? ` (Antwort „${html(a.ausloeser.antwort)}“)` : ''}</span>`
+                  ? `<span>ausgelöst durch „${html(a.ausloeser.name)}“${a.ausloeser.ausgang ? ` (${html(a.ausloeser.ausgang)})` : ''}</span>`
                   : ''
               }
               ${zeilenHtml(verteilt.filter((v) => v.hand).map(zuordnungsText))}
@@ -1332,7 +1344,7 @@ export function nachweisHtml(
     nacharbeit.length + nw.oeffnungen.length === 0
       ? ''
       : `<h2 class="abschnitt">Ursache der Nacharbeit</h2>${nacharbeit
-          .map((a) => ursacheZeile(a, `Antwort „${a.antwort ?? '–'}“${a.ist ? ` am ${formatDate(a.ist)}` : ''}`, a.nacharbeitSeite ?? 'planer'))
+          .map((a) => ursacheZeile(a, ursacheText(a), a.nacharbeitSeite ?? 'planer'))
           .join('')}${nw.oeffnungen.map((o) => ursacheZeile(o, oeffnungText(o), o.seite)).join('')}`;
 
   const basis = `<h2 class="abschnitt">Basisplan</h2><p class="mittel">${
@@ -1360,7 +1372,7 @@ export function nachweisHtml(
         <td class="zahl">${datumHtml(a.soll)}${a.sollManuell ? ' <span class="grau">(von Hand)</span>' : ''}</td>
         <td class="zahl">${datumHtml(a.ist)}</td><td class="zahl">${a.dauer ?? '–'}</td>
         <td class="zahl${a.abweichung > 0 ? ' ueberfaellig' : a.abweichung < 0 ? ' erledigt' : ''}">${a.abweichung}</td>
-        <td>${html(a.antwort ?? '')}</td></tr>`;
+        <td>${html(antwortSpalte(a))}</td></tr>`;
     })
     .join('')}</tbody></table>`;
 
