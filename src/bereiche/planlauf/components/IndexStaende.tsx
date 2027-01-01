@@ -9,7 +9,9 @@
  * erst, wenn der Eintrag mehr als einen Indexstand hat.
  */
 import { abbruchHinweis, laufUeberfuehrt } from '../domain/engine';
-import { INDEX_LABEL, istAktuellerLauf, type ID, type PlanDocument, type PlanRun } from '../domain/types';
+import { laufEnde } from '../domain/nachweis';
+import { INDEX_LABEL, istAktuellerLauf, type AppData, type ID, type PlanDocument, type PlanRun } from '../domain/types';
+import { useStore } from '../store/store';
 import { formatDate } from '../../../shared/dates';
 import { Card, CardHeader } from '../../../shared/ui';
 import { RunStatusBadge } from './common';
@@ -19,39 +21,25 @@ export function indexStaendeVon(runs: PlanRun[], documentId: ID): PlanRun[] {
   return runs.filter((r) => r.documentId === documentId && !laufUeberfuehrt(r));
 }
 
-/** Tag des letzten Ist-Datums – das Ende eines abgeschlossenen Laufs. */
-export function letztesIst(run: PlanRun): string | null {
-  return (
-    run.steps
-      .map((s) => s.istDatum)
-      .filter((x): x is string => Boolean(x))
-      .sort()
-      .pop() ?? null
-  );
-}
-
 /** Was aus dem Lauf wurde – in Worten. */
-function verbleib(run: PlanRun, doc: PlanDocument): string {
+function verbleib(data: AppData, run: PlanRun, doc: PlanDocument): string {
   const label = INDEX_LABEL[doc.kind];
   if (run.status === 'abgebrochen') {
     return `${abbruchHinweis(run, doc.kind)}${run.abbruchDatum ? ` am ${formatDate(run.abbruchDatum)}` : ''}`;
   }
   if (run.status === 'laufend') return `aktuell · seit ${formatDate(run.start)}`;
-  const ende = letztesIst(run);
+  const ende = laufEnde(data, run);
   const abgeschlossen = ende ? `abgeschlossen am ${formatDate(ende)}` : 'abgeschlossen';
   if (!run.ersetztDurch) return `aktuell · ${abgeschlossen}`;
   return `${abgeschlossen} · ersetzt durch ${label} ${run.ersetztDurch.index || '–'} am ${formatDate(run.ersetztDurch.datum)}`;
 }
 
 export function IndexStaende({
-  runs,
   doc,
   offenerLauf,
   oeffneLauf,
   alsKarte = false,
 }: {
-  /** Alle Läufe des Bestands (gefiltert wird hier). */
-  runs: PlanRun[];
   doc: PlanDocument;
   /** Der Lauf, der schon offen ist – ohne „Öffnen“. */
   offenerLauf?: ID;
@@ -59,7 +47,8 @@ export function IndexStaende({
   /** Als Karte (Kopf des Planlaufs) statt als graue Kachel (Eintragsdialog). */
   alsKarte?: boolean;
 }) {
-  const staende = indexStaendeVon(runs, doc.id);
+  const { data } = useStore();
+  const staende = indexStaendeVon(data.runs, doc.id);
   if (staende.length < 2) return null;
   const label = INDEX_LABEL[doc.kind];
 
@@ -77,7 +66,7 @@ export function IndexStaende({
         </span>
         <RunStatusBadge status={run.status} />
         {/* Mindestbreite: Schmal rückt der Text unter Index und Status, statt zu einer Wortspalte zu schrumpfen */}
-        <span className="min-w-[10rem] flex-1 text-[12.5px] text-zweitrangig">{verbleib(run, doc)}</span>
+        <span className="min-w-[10rem] flex-1 text-[12.5px] text-zweitrangig">{verbleib(data, run, doc)}</span>
         {run.id === offenerLauf ? (
           <span className="text-[12.5px] text-gedaempft">geöffnet</span>
         ) : (

@@ -407,8 +407,8 @@ der DB InfraGO, etwa „Südwest“), Planungsphase, zentraler SharePoint-Ordner
 Strecken (Nummer und Bezeichnung); bei Personenbahnhöfen dazu Bahnhof bzw. Haltepunkt, Kürzel der
 Betriebsstelle (Ril 100), Bahnhofsnummer und Stations-km, bei Fahrweg je Strecke der Abschnitt
 „von km … bis km …“. Der Geschäftsbereich wählt auch die Vorlage des Pflichtenhefts: Solange das
-Projekt eines hat, ist er gesperrt („Steht fest, solange es ein Pflichtenheft gibt – für die andere
-Vorlage das Pflichtenheft löschen und neu erstellen.“); ohne Pflichtenheft – auch nach dem Löschen –
+Projekt eines hat, ist er gesperrt („Steht fest, solange es ein Pflichtenheft gibt – für einen
+anderen Geschäftsbereich das Pflichtenheft löschen und neu erstellen.“); ohne Pflichtenheft – auch nach dem Löschen –
 und solange noch keiner eingetragen ist, lässt er sich wählen. Die Stammdaten gelten
 unabhängig vom Pflichtenheft, das sie über Platzhalter einsetzt; unter dem **zentralen
 SharePoint-Ordner** steht, wo es ihn nennt (*Personenbahnhöfe*: „Ein neues Pflichtenheft nennt ihn
@@ -925,7 +925,7 @@ Pläne folgen dem Paket ihres Verzeichnisses), **Neues Planpaket aus Auswahl …
   Planlauf eines gebündelten Verzeichnisses mit (sobald er startet); wer danach keinen Planlauf hat – als Einzelplan oder in einem Verzeichnis mit Plänen
   einzeln –, startet ihn im Eintrag. Planverzeichnisse der Auswahl bleiben unverändert.
 * **Eingang Soll …** setzt für die gewählten Einträge ein Datum oder verschiebt ihr Eingang Soll um
-  Arbeitstage (gezählt mit den freien Tagen des Projekts; positiv später, negativ früher). Es
+  Arbeitstage (höchstens 999, gezählt mit den freien Tagen des Projekts; positiv später, negativ früher). Es
   bestimmt nur den Termin des ersten Schritts, solange er offen ist: Der Dialog listet, wer ein
   neues Eingang Soll erhält („… → …“) und wer seines behält – etwa ein Plan, der im Verzeichnis
   mitläuft, ein Lauf, dessen erster Schritt erledigt ist, oder ein abgeschlossener – und warnt vor
@@ -1018,7 +1018,10 @@ Datum (kein Posten „Eingang Soll gegenüber dem Basisplan verschoben“); sons
 Eingang Soll des Verzeichnisses, und der Basisplan läuft unverändert weiter. Der Dialog eines
 mitlaufenden Plans sagt es am Feld: „Der Plan läuft im Planlauf seines Verzeichnisses mit –
 maßgeblich ist das Eingang Soll des Verzeichnisses. Das hier eingetragene Datum gilt, wenn der Plan
-herausgelöst wird.“ (der zweite Satz nur, solange der Eingang offen ist), und die Rückfrage *Plan
+herausgelöst wird.“ (der zweite Satz nur, solange der Eingang offen ist). Herauslösen lässt sich der
+Plan aus dem Lauf des **gespeicherten** Verzeichnisses; ist im Dialog ein anderes gewählt, heißt es
+„Nach dem Speichern läuft dieser Plan im Planlauf des Verzeichnisses mit …“, und der Knopf folgt nach
+dem Speichern. Die Rückfrage *Plan
 herauslösen?* nennt das Datum („Sein Planlauf beginnt mit dem Eingang Soll …“, bei einem
 abweichenden dazu das des Verzeichnisses). Wird ein Plan mit
 **Pläne wieder bündeln …** zum neuen Verzeichnislauf, geht sein Eingang Soll an das Verzeichnis;
@@ -1586,7 +1589,8 @@ Zug –, mit denselben Rückgängig-Schritten wie in den Schrittdetails; ein Kli
 Schritt in den Schrittdetails, Schritte in parallelen Blöcken nennen Block und Zweig. Unter dem
 Standardverlauf steht seine Summe („Summe im Standardverlauf – je Block der längste Zweig“). Ein
 Fristfeld darf beim Tippen leer sein, ohne auf „0“ zu springen; gerechnet wird dann mit 0, beim
-Verlassen steht „0“ im Feld (0 bis 999, wie in den Schrittdetails). Auf schmalen Bildschirmen stehen die
+Verlassen steht „0“ im Feld (0 bis 999, wie in den Schrittdetails und in *Schritt anpassen*). Gezählt
+werden ganze Tage: „2,5“ sind 2. Auf schmalen Bildschirmen stehen die
 Schrittdetails in einem Blatt von unten, bei mittlerer Breite in einer Schublade; Escape schließt
 dann zuerst Blatt bzw. Schublade, erst danach den Editor. Unter 1280 px Fensterbreite entfallen die
 Kennzahlen im Kopf (Schritte, Blöcke, Dauer im Standardverlauf – sie stehen auch in der *Übersicht*);
@@ -2006,8 +2010,8 @@ Der Zustand steht weder in der Adresse noch im Bestand
 * Bei **Entscheidungen** wird die Antwort im Lauf gewählt. Der angezeigte Verlauf folgt dieser
   Antwort; ohne Auswahl der ersten Möglichkeit. Unterhalb der Liste stehen Schritte außerhalb des
   aktuellen Verlaufs getrennt: **Früher durchlaufen (vor dem Rücksprung)** – solche, die schon
-  einmal begonnen oder erledigt wurden – und **Nicht im aktuellen Verlauf – werden bei anderer
-  Entscheidung durchlaufen** – solche, die nie durchlaufen wurden. Ein abweichender Schritt (etwa
+  einmal begonnen oder erledigt wurden – und **Nicht im aktuellen Verlauf** – solche, die nie
+  durchlaufen wurden. Ein abweichender Schritt (etwa
   ein eingefügter) trägt dort das Kennzeichen **Abweichung**. Führt der Planlauf an einem solchen
   Schritt vorbei – er liegt offen außerhalb des Verlaufs, wurde nie erledigt, und auch die Prognose
   erreicht ihn nicht mehr –, nennt ihn der Hinweis zu den Abweichungen im Kopf beim Namen
@@ -2102,9 +2106,9 @@ Der Zustand steht weder in der Adresse noch im Bestand
   bisherigen Lauf steht danach am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn mit
   „Zuordnen …“ der richtigen Seite zu.“ Hat der Planlauf
   abweichende Schritte oder fehlt ihm ein Schritt des Workflows, sagt der Dialog beim selben Workflow
-  auch: „Eigene Anpassungen dieses Planlaufs gehen nicht mit – auch ein entfernter Schritt ist wieder
-  dabei.“ (ebenso, wenn der Schritt im Workflow erst hinzugekommen ist – das lässt sich nicht
-  unterscheiden). Folgt ein
+  auch das, etwa: „Der neue Lauf übernimmt eigene Anpassungen nicht und enthält den Schritt „…“, der
+  im bisherigen fehlt.“ – gleich, ob er am Planlauf entfernt wurde oder im Workflow hinzugekommen ist;
+  ab vier Schritten steht ihre Zahl statt der Namen. Folgt ein
   laufender Planlauf noch einer früheren Fassung seines Workflows, weist er darauf hin und bietet **Auf aktuelle
   Fassung umstellen …** (derselbe Workflow, erledigte Schritte übernommen). Er meldet jede
   Änderung am Ablauf des Workflows: Schritte, Bezeichnung, Art, Funktion, Frist, Nachweis, Antworten,
@@ -2309,7 +2313,7 @@ Basisplan erneuern (Grund Pflicht).
 anstehen. Die Felder zeigen, wie viele Arbeitstage jede Seite gerade trägt; wer eine Zahl ändert, gibt
 immer an, was die Seite **insgesamt** tragen soll. Zusammen ergeben die Seiten den gezählten Verzug –
 sonst ist *Speichern* gesperrt und der Grund steht daneben („7 AT zu viel verteilt.“, „Noch 2 AT zu
-verteilen.“). Einen Grund braucht jede Seite, die mehr trägt als nach der Vorgabe; er steht in Karte und
+verteilen.“); „2,5“ zählt als 2. Einen Grund braucht jede Seite, die mehr trägt als nach der Vorgabe; er steht in Karte und
 PDF unter den Posten der Ausführung („Von Hand zugeordnet: Auftraggeber 14 AT – …“), in Excel in der
 Spalte *Grund*. Als von Hand zugeordnet gilt nur, was von der Vorgabe abweicht; die übrigen Seiten
 bleiben möglichst bei ihr. Tage ohne Seite dürfen stehen bleiben („Seite fehlt: 2 AT“), solange sich die
@@ -2848,7 +2852,8 @@ zuletzt). Im Projekt steht der ★ der Markierung in der Kopfzeile hinter dem
 Namen; wer in der Seitenleiste von Projekt zu Projekt wechselt, bleibt im gewählten Reiter. Lange
 Namen in der Kopfzeile und Beschreibungen der Projektkacheln stehen ganz im Tooltip. Der Hinweis
 „Kein Projekt markiert“ erscheint nach derselben Regel – wenn es nicht archivierte Projekte gibt und
-keines davon markiert ist; das gilt ebenso in den Übersichten der anderen Bereiche.
+keines davon markiert ist; das gilt ebenso in den Übersichten der anderen Bereiche. Sind alle Projekte
+archiviert, sagt die Karte *Projekte* „Kein aktives Projekt“.
 
 Was die Markierung ausblendet, verschweigt das Planlaufmanagement nicht: Ist in einem aktiven Projekt
 ohne Stern etwas **überfällig**, nennt eine Zeile unter den Kacheln der Übersicht – und in der
@@ -3049,7 +3054,8 @@ in keinem Abschnitt: Erdungsprüfer (Tobias Reinhold)“, `besetztOhneAbschnitt`
 Planlaufmanagement und Personen, die im Abschnitt *Planlaufmanagement* stehen, zählen nicht). Jede
 Zeile springt an die Stelle, an der man die
 Angabe nachträgt: **Zu den Stammdaten** bzw. **Zu den Projektdaten** (Einstellungen des Projekts,
-Fokus in der Karte), **Zu den Funktionen** (Reiter *Funktion*), **Zu „Angemeldet als“** (fehlen der
+Fokus in der Karte), **Zu den Funktionen** (Reiter *Funktion*, Fokus an dessen
+erster Überschrift), **Zu „Angemeldet als“** (fehlen der
 eigenen Person Telefon und E-Mail, öffnet es den Dialog *Angemeldet als*; verschwindet die Zeile
 danach, bleibt der Tastaturfokus in der Liste), **Zum Kapitel** (öffnet den
 Abschnitt), **Zu den Gewerken** (Feld unter „Bezeichnung der Gewerke“), **Zum Deckblatt**, **Zu
@@ -3249,7 +3255,8 @@ schmalen Fenster verkleinert sie die Blätter.
 [Projekte](#projekte)), die Karte **Fristenrechnung** (Grundlage der Soll-Termine und der Ampel:
 Fristen zählen stets in Arbeitstagen – Mo–Fr ohne Feiertage und freie Tage –, *Vorlaufzeit
 „Demnächst fällig“ (Arbeitstage)* – „Ein anstehender Schritt gilt als „demnächst fällig“, sobald bis
-zu seinem Soll höchstens so viele Arbeitstage bleiben.“ – und *Feiertage und freie Tage*, siehe unten), die Karte **E-Mails** mit den Absenderangaben und
+zu seinem Soll höchstens so viele Arbeitstage bleiben.“; ganze Tage, höchstens 99, ein geleertes Feld
+gilt beim Verlassen als 0 – und *Feiertage und freie Tage*, siehe unten), die Karte **E-Mails** mit den Absenderangaben und
 dem Verweis auf die Vorlagen (Absendername und Absender-E-Mail gelten für `{{absender}}` und
 `{{absender.email}}` in selbst angelegten Vorlagen – die mitgelieferten verwenden den Absender nicht
 mehr, Ihre Signatur hängt Outlook an) sowie – wie im Reiter *Planläufe* – der **Export**. Unten stehen die Karten **Projekt archivieren** (mit **Archivieren**;
@@ -4327,7 +4334,8 @@ src/
                      geändert“ beim Auftraggeber, Person mit Firma: personMitFirma; ein
                      abgebrochener Lauf mit dem Stand am Abbruchtag); je Lauf
                      zwischengespeichert, daraus Freigabe, Ende und Verzug der Planlaufliste
-                     (freigabeVon, laufTermineImProjekt)
+                     (freigabeVon, laufTermineImProjekt) und der Tag, an dem ein
+                     abgeschlossener Lauf endete (laufEnde)
         protokoll.ts Änderungsprotokoll der Planläufe (protokollNachziehen); Änderungen der freien
                      Tage seit dem Basisplan für den Terminnachweis (freieTageSeitBasis)
         pruefbericht.ts  Prüfbericht zur formalen Prüfung (freiwillig, unabhängig vom Schritt,
@@ -4389,7 +4397,7 @@ src/
                      (vorlageVerwendetIn für „Vorlage löschen?“, vorlageFehlt); Vorlage einer
                      Versandmail (istVersandVorlage, versandVorlageWaehlen)
         workflowVergleich.ts  Ein Planlauf gegen seinen Workflow: welche Schritte „Abweichung“
-                     heißen (abweichendeSchritte), ob ihm einer fehlt (schrittFehlt) und ob der
+                     heißen (abweichendeSchritte), welche ihm fehlen (fehlendeSchritte) und ob der
                      Workflow seit dem Start geändert wurde (folgtFruehererFassung); dafür, wann
                      sich der Ablauf eines Workflows zuletzt geändert hat (ablaufStandNachziehen)
         uebersicht.ts  Gliederung und Zeilenwerte der Planlaufliste – auch für den Export
@@ -4486,7 +4494,8 @@ src/
                      SollHinweise (Wochentag und Hinweise zu einem Soll von Hand in „Soll vorgeben“
                      und „Schritt anpassen“), TerminAenderung („Datum setzen | Verschieben“, das Feld
                      „Verschieben um Arbeitstage“ und die Liste darunter – „Soll vorgeben“ und
-                     „Eingang Soll …“),
+                     „Eingang Soll …“), FristEingabe (Feld für ganze Tage: Frist eines Schritts,
+                     Vorlaufzeit „Demnächst fällig“),
                      PruefberichtDialog („Prüfbericht erstellen“ im Planlauf, Druck: pruefberichtDrucken),
                      SammelErinnern,
                      PlanlisteAktionen (Sammelaktionen samt „Planläufe abbrechen“ und die

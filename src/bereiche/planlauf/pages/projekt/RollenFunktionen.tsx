@@ -204,8 +204,9 @@ export function RollenFunktionen({ project, gotoTab }: { project: Project; gotoT
   const eigeneFehlt = (alleArten || art === 'ps-plm') && gewerkPasst(null, gewerkFilter);
 
   return (
-    // Liste für den Fokus: Schließt eine Besetzung die letzte Lücke, geht er an die nächste Überschrift
-    <div className="stack" data-fokus-liste>
+    // Liste für den Fokus: Schließt eine Besetzung die letzte Lücke, geht er an die nächste Überschrift.
+    // id: Ziel von „Zu den Funktionen“ im Reiter „Pflichtenheft“ – mit Abstand, damit die Reiter darüber stehen bleiben
+    <div className="stack scroll-mt-24" id="projekt-funktionen" data-fokus-liste>
       {luecken.length > 0 ? (
         <LueckenKarte
           luecken={luecken}

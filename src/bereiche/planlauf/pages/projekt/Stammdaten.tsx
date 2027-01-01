@@ -52,7 +52,7 @@ export function StammdatenFelder({
       <Field
         label="Geschäftsbereich"
         full
-        hint={bereichFest ? 'Steht fest, solange es ein Pflichtenheft gibt – für die andere Vorlage das Pflichtenheft löschen und neu erstellen.' : undefined}
+        hint={bereichFest ? 'Steht fest, solange es ein Pflichtenheft gibt – für einen anderen Geschäftsbereich das Pflichtenheft löschen und neu erstellen.' : undefined}
       >
         {bereichFest ? (
           <TextInput value={s.geschaeftsbereich} onChange={() => undefined} disabled />
