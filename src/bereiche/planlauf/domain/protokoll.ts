@@ -185,10 +185,20 @@ export function laufAenderungenProtokollieren(
     if (a && a.roleName !== s.roleName) wechselZahl.set(funktionswechsel(a, s), (wechselZahl.get(funktionswechsel(a, s)) ?? 0) + 1);
   }
 
+  // Was ein eingefügter Schritt unterbricht – nur Neues: Angaben eines verdrängten eingefügten Schritts
+  // übernimmt er unverändert (unterbrechungFesthalten in abschluss.ts), sie stehen schon bei jenem
+  const schonVermerkt = new Set(alt.steps.flatMap((s) => s.unterbrochen ?? []));
+  const unterbrechungText = (s: RunStep) => {
+    const neue = (s.unterbrochen ?? []).filter((u) => !schonVermerkt.has(u));
+    return neue.length === 0
+      ? ''
+      : ` – ${neue.map((u) => `„${u.name}“ unterbrochen, lag seit ${datum(u.eingang)}${u.kontaktName ? ` bei ${u.kontaktName}` : ''}`).join('; ')}`;
+  };
+
   for (const s of neu.steps) {
     const a = altSchritte.get(s.id);
     if (!a) {
-      schreibe(`Schritt „${s.name}“ ergänzt (${s.roleName}, Frist ${frist(s.fristTage)})`, s.id);
+      schreibe(`Schritt „${s.name}“ ergänzt (${s.roleName}, Frist ${frist(s.fristTage)})${unterbrechungText(s)}`, s.id);
       continue;
     }
     if (unterdrueckt.has(s.id) || a === s) continue;

@@ -879,7 +879,7 @@ export function stepsAusTemplate(
 /**
  * Die Felder eines Laufschritts, die zu Beginn eines Laufs leer sind –
  * Termine (samt Grund und Seite eines Solls von Hand), Ist, Antwort,
- * Durchlauf, Historie, Erinnerungen, Nachweis.
+ * Durchlauf, Historie, Erinnerungen, Nachweis, unterbrochene Schritte.
  */
 export function neueLaufFelder(): Pick<
   RunStep,
@@ -903,6 +903,7 @@ export function neueLaufFelder(): Pick<
   | 'verzugZuordnung'
   | 'nacharbeitSeite'
   | 'blockDurchgang'
+  | 'unterbrochen'
 > {
   return {
     sollDatum: null,
@@ -925,6 +926,7 @@ export function neueLaufFelder(): Pick<
     verzugZuordnung: [],
     nacharbeitSeite: null,
     blockDurchgang: 1,
+    unterbrochen: undefined,
   };
 }
 
@@ -1017,8 +1019,8 @@ export function laufSchritteAusVorlage(
  * Entlang des neuen Verlaufs ab Beginn erhält jeder anstehende Schritt den
  * Stand des erledigten (bzw. übersprungenen) Schritts gleicher Bezeichnung und
  * Funktion aus dem laufenden Durchlauf des alten Laufs – Status, Ist, Eingang,
- * Antwort (über ihren Text), Nachweis-Nr., Momentaufnahme und Nacharbeit-
- * Ursache. Beim ersten anstehenden Schritt ohne Gegenstück (in einem Block:
+ * Antwort (über ihren Text), Nachweis-Nr., Momentaufnahme, Nacharbeit-
+ * Ursache und was er unterbrach (`unterbrochen`). Beim ersten anstehenden Schritt ohne Gegenstück (in einem Block:
  * sobald kein anstehender mehr eines hat) endet die Übernahme; ebenso, bevor
  * eine übernommene Antwort einen Rücksprung auslösen würde. Jeder alte
  * Schritt wird höchstens einmal verwendet. Danach behält jeder anstehende
@@ -1056,6 +1058,7 @@ export function erledigteUebernehmen(alt: RunStep[], neu: RunStep[]): RunStep[] 
               nachweisNummer: vorlage.nachweisNummer,
               freigabeDatum: vorlage.freigabeDatum,
               pruefberichtErstellt: vorlage.pruefberichtErstellt,
+              unterbrochen: vorlage.unterbrochen,
               abschlussInfo: vorlage.abschlussInfo,
               nacharbeitSeite: vorlage.nacharbeitSeite,
             }
@@ -1080,7 +1083,7 @@ export function erledigteUebernehmen(alt: RunStep[], neu: RunStep[]): RunStep[] 
  * Ein Schritt, der im alten Lauf ansteht und im neuen Lauf wieder ansteht
  * (gleiche Bezeichnung und Funktion, jeder alte höchstens einmal), behält
  * seinen festen Eingang – die Fristenrechnung (`recalcSollDaten`) setzt einen
- * vorhandenen Eingang nicht neu.
+ * vorhandenen Eingang nicht neu – und was er beim Einfügen unterbrach.
  */
 function eingangAnstehenderUebernehmen(alt: RunStep[], neu: RunStep[]): RunStep[] {
   const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -1097,7 +1100,7 @@ function eingangAnstehenderUebernehmen(alt: RunStep[], neu: RunStep[]): RunStep[
   if (eingang.size === 0) return neu;
   return neu.map((s) => {
     const a = eingang.get(s.id);
-    return a ? { ...s, eingangIst: a.eingangIst, eingangGeschaetzt: a.eingangGeschaetzt } : s;
+    return a ? { ...s, eingangIst: a.eingangIst, eingangGeschaetzt: a.eingangGeschaetzt, unterbrochen: a.unterbrochen } : s;
   });
 }
 
@@ -1145,6 +1148,7 @@ export function durchlaufFesthalten(
     nachweisNummer: s.nachweisNummer,
     ...(s.freigabeDatum ? { freigabeDatum: s.freigabeDatum } : {}),
     ...(s.pruefberichtErstellt ? { pruefberichtErstellt: s.pruefberichtErstellt } : {}),
+    ...(s.unterbrochen ? { unterbrochen: s.unterbrochen } : {}),
     bemerkung: s.bemerkung,
     verzugZuordnung: s.verzugZuordnung ?? [],
     grund,
@@ -1194,7 +1198,7 @@ function erreichbarVon(steps: RunStep[], i: number): Set<number> {
  * Rest seines Zweigs und alles nach dem Block. Dazu begonnene Schritte
  * außerhalb des Verlaufs, die vom Ziel aus erreichbar sind. Jeder dieser
  * Schritte erhält einen Historieneintrag und wird zurückgesetzt (offen, ohne
- * Ist, Antwort, Nachweis, festes Soll, Zuordnung; Durchlauf + 1). Die Schritte,
+ * Ist, Antwort, Nachweis, festes Soll, Zuordnung, `unterbrochen`; Durchlauf + 1). Die Schritte,
  * mit denen es weitergeht (das Ziel bzw. bei einem Block alle Zweiganfänge),
  * werden „laufend“ mit Eingang = Ist des Auslösers (bzw. `optionen.eingang`).
  * Wird ein Block erneut ganz betreten, zählt sein Blockdurchgang hoch.
@@ -1278,6 +1282,7 @@ export function rueckSprungAnwenden(
       nachweisNummer: null,
       freigabeDatum: undefined,
       pruefberichtErstellt: undefined,
+      unterbrochen: undefined,
       sollManuell: false,
       sollGrund: undefined,
       sollSeite: undefined,

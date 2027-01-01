@@ -67,7 +67,7 @@ import {
 } from '../../domain/ablauf';
 import { standardAntworten } from '../../domain/workflowGraph';
 import { emailsVon, versandSchrittVor } from '../../domain/email';
-import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
+import { unterbrocheneSchritte, wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
 import { herausloesenText } from '../../domain/bestand';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
 import { prognose } from '../../domain/simulation';
@@ -1867,6 +1867,7 @@ type SchrittForm = {
  * weit in der Zukunft, vor dem Eingang, kein Arbeitstag), sagt es ein Hinweis
  * (components/SollHinweise.tsx) – gespeichert wird trotzdem. Beim Einfügen:
  * Antworten einer Entscheidung („Ja“ weiter, „Nein“ zurück mit Nacharbeit),
+ * Hinweis, wenn ein anstehender Schritt unterbrochen wird (`unterbrocheneSchritte`),
  * Hinweis hinter einem Versandschritt und E-Mail-Regeln wie `uebergabeRegeln`.
  * Alles in einem Schritt über `aenderungenAnwenden` bzw. `schrittImLaufEinfuegen`.
  */
@@ -2150,6 +2151,8 @@ function SchrittDialog({
   /** Die Schritte mit dem eingefügten – Grundlage für Wege, E-Mail-Regeln und den Hinweis zum Versand. */
   const probe = !step && ort ? mitEingefuegtem(run.steps, ort.nachId, entwurf, ort.position) : run.steps;
   const imProbe = probe.find((s) => s.id === neuId);
+  /** Was schon ansteht und nun auf den neuen Schritt wartet (Hinweis am Feld „Einfügen“). */
+  const unterbrochen = imProbe ? unterbrocheneSchritte(run.steps, probe, neuId).filter((s) => s.eingangIst && s.eingangIst <= today()) : [];
   /**
    * E-Mail-Regel wie bei den mitgelieferten Workflows (uebergabeRegeln): an die
    * danach Zuständigen, wenn die Arbeit an eine andere Funktion als das
@@ -2377,6 +2380,22 @@ function SchrittDialog({
               {istErledigt(nachEntscheidung)
                 ? ` „${nachEntscheidung.name}“ ist schon abgeschlossen; das zählt erst, wenn die Entscheidung noch einmal ansteht.`
                 : ''}
+            </Callout>
+          </div>
+        ) : null}
+        {unterbrochen.length > 0 ? (
+          <div className="full">
+            <Callout ton="warn" icon="!">
+              {unterbrochen
+                .map(
+                  (s) =>
+                    `„${s.name}“ steht seit ${formatDate(s.eingangIst)} an und wird unterbrochen – ${
+                      s.sollManuell && s.sollDatum
+                        ? `das von Hand gesetzte Soll ${formatDate(s.sollDatum)} bleibt.`
+                        : 'danach beginnt die Frist neu.'
+                    }`,
+                )
+                .join(' ')}
             </Callout>
           </div>
         ) : null}

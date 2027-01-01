@@ -1188,10 +1188,38 @@ export interface RunStep {
    * Angabe ohne Wirkung auf den Ablauf.
    */
   pruefberichtErstellt?: ISODate;
+  /**
+   * Nur an einem im laufenden Planlauf eingefügten Schritt: was anstand, als er
+   * davor eingefügt wurde (`schrittErgaenzen` in domain/abschluss.ts). Der
+   * unterbrochene Schritt selbst wartet wieder und verliert seinen Eingang –
+   * der Terminnachweis nennt die Zeit, die er schon lag, mit diesen Angaben
+   * statt als „Übergabelücke“. Wirkt nicht auf Fristen und Ablauf.
+   */
+  unterbrochen?: Unterbrechung[];
   /** E-Mail-Regeln (siehe ProcessTemplateStep); beim Start aus dem Workflow übernommen. */
   mails: MailRegel[];
   /** Anliegen der Versandmail (siehe ProcessTemplateStep). */
   versandAnliegen: VersandAnliegen | null;
+}
+
+/**
+ * Ein Schritt, der anstand, als davor ein anderer eingefügt wurde –
+ * Momentaufnahme mit Texten und Tagen, ohne Kennungen.
+ */
+export interface Unterbrechung {
+  name: string;
+  /** Seite seiner Funktion an diesem Tag. */
+  seite: Seite | null;
+  /** Name der zuständigen Person an diesem Tag (leer ohne). */
+  kontaktName: string;
+  /** Sein Eingang, mit der Unterbrechung verloren – danach beginnt die Frist neu. */
+  eingang: ISODate;
+  /** Nur, wenn dieser Eingang bei der Umstellung des Bestands geschätzt wurde. */
+  eingangGeschaetzt?: true;
+  /** Tag der Unterbrechung – zugleich der Eingang des eingefügten Schritts. */
+  bis: ISODate;
+  /** Sein Soll an diesem Tag. */
+  soll: ISODate | null;
 }
 
 /** Momentaufnahme beim Erledigen bzw. Überspringen eines Schritts. */
@@ -1236,6 +1264,8 @@ export interface SchrittDurchlauf {
   freigabeDatum?: ISODate;
   /** Siehe RunStep.pruefberichtErstellt. */
   pruefberichtErstellt?: ISODate;
+  /** Siehe RunStep.unterbrochen. */
+  unterbrochen?: Unterbrechung[];
   bemerkung: string;
   verzugZuordnung: VerzugAnteil[];
   grund: 'ruecksprung' | 'wieder_geoeffnet';
