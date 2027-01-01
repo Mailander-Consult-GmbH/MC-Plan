@@ -1,0 +1,26 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -867,7 +867,8 @@
+     Feld der Angaben braucht einen Eintrag in `ANGABE_GEHOERT`), `besetzungsWechsel` (welche offenen Schritte laufender Planläufe
+     die Person wechseln – gerechnet mit `zustaendigkeitenNachziehen`, keine eigene
+     Zuständigkeitsregel; ebenso rechnen „Funktion löschen?“ und „Person löschen?“ im Reiter
+-    „Funktion“ an der Probe, `loeschWechsel` in `pages/projekt/RollenFunktionen.tsx`)
++    „Funktion“ an der Probe, `loeschWechsel` in `pages/projekt/RollenFunktionen.tsx`, und die
++    Vorschau des Funktionen-Imports, `wechsel` in `pages/projekt/RollenImport.tsx`)
+     und `anstehendeBehalten`
+     (anstehende bleiben von Hand bei der bisherigen Person); dazu die **Lücken der Zuständigkeit**:
+     Welche offenen Schritte laufender, aktueller Planläufe niemanden haben, sagt allein
+@@ -1664,8 +1665,11 @@
+   `mutate` ausgeführt; was eine Methode schon beim Aufruf nachsieht, liest sie auf dem Stand davor,
+   und das Protokoll vergleicht Anfang und Ende. Soll eine Änderung an einem Lauf, den dieselbe
+   Sammlung angelegt hat, eigens im Protokoll stehen, trennt `zwischenstand()` (im Import vor den
+-  geänderten Einträgen). Der Funktionen-Import läuft einzeln: Tauschen zwei Personen ihre
+-  Funktionen, nennt das Protokoll beide Schritte des Wechsels.
++  geänderten Einträgen). Auch der Funktionen-Import läuft so. Seine Vorschau führt dieselbe Funktion
++  `eintragen` mit `gesammeltAusfuehren` auf einer Probe aus und nennt daraus die offenen Schritte, die
++  die Person wechseln; mit dem Haken „Anstehende Schritte bei der bisherigen Person lassen“ ist
++  `anstehendeSchritteBehalten` die letzte Aktion der Sammlung (verglichen wird mit dem Stand davor).
++  Tauschen zwei Personen ihre Funktionen, nennt das Protokoll den Wechsel ohne Zwischenstand.
+ * Status und Ist eines Schritts nur über `domain/abschluss.ts` ändern (`schrittStatusSetzen`,
+   `wiederOeffnen`, `aenderungenAufLauf`) – dort entstehen Historie, Rücksprung und die
+   Momentaufnahme der Person. In der Oberfläche erledigt wird über `useSchrittStatus` und den

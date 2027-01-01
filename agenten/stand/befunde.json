@@ -3522,7 +3522,7 @@
       "iteration": 4,
       "tester": "einstieg",
       "gemeldetAm": "2026-12-30T17:21:51.340Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import wechselt die Zuständigen laufender Planläufe, ohne es zu sagen – von Hand fragt KaPlan an derselben Stelle nach",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "bedienung",
@@ -3569,8 +3569,59 @@
         "iteration": 10,
         "begonnenAm": "2027-01-01T09:34:51.369Z",
         "nachbesserungen": 0,
-        "zusammen": []
-      }
+        "zusammen": [],
+        "zusammenfassung": "Der Excel-Import der Funktionen sagt jetzt in der Vorschau, wie viele offene Schritte laufender Planläufe durch die Liste an eine andere Person gehen und wie viele davon gerade anstehen. Mit einem Kästchen bleiben die anstehenden bei der bisherigen Person, wie beim Besetzen von Hand. Wechselt nichts, steht dort nichts. Die Kurzmeldung nennt danach die übergebenen Schritte. Scheitert das Übernehmen, ist nichts geändert, und die Meldung sagt es. Dazu ein kürzerer Satz im Dialog „Sicherung einspielen“ (N-244).",
+        "commits": [
+          "d964557",
+          "11c33e5",
+          "aaca123",
+          "23a30d3"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "src/bereiche/planlauf/store/store.tsx",
+          "src/gemeinsam/ProjektBereiche.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx (Kopfkommentar)",
+          "src/bereiche/planlauf/store/store.tsx (Kopfkommentar)",
+          "agenten/.arbeit/010/claude-md-F-0051.diff (Vorschlag, anwendbar nach den 48 vorhandenen)"
+        ],
+        "offen": [
+          "Änderungsprotokoll: Nicht in jedem Fall gleich wie vorher. Bisher konnten je nach Reihenfolge der Zeilen zwei Einträge entstehen („A → –“ und „– → B“), wenn die Person an einem anstehenden Schritt wechselt; in einer Änderung ist es einer („A → B“). F-0111 hatte den Import deshalb einzeln gelassen; der Vorschlag für CLAUDE.md ersetzt den Satz dazu.",
+          "„Zeilen mit Hinweisen“ zählt Zeilen, deren Hinweis nur nennt, wen sie ersetzen, nicht mit, sobald der neue Kasten steht. Die Zahl kann dann kleiner sein als die der Zeilen mit Hinweistext."
+        ],
+        "geliefertAm": "2027-01-01T09:59:19.575Z",
+        "zusammengefuehrt": "e7f687b",
+        "claudeMd": "agenten/stand/claude-md/F-0051.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.5,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer eine neue Beteiligtenliste aus Excel einliest, erfährt jetzt vor dem Übernehmen, was das für laufende Planläufe bedeutet, zum Beispiel: „Mit diesem Import gehen 8 offene Schritte in 1 laufenden Planlauf an eine andere Person – 1 davon steht gerade an.“ Mit einem Haken bleibt der gerade anstehende Schritt bei der bisherigen Person; bisher wechselte alles, ohne dass es jemand sagte. Ich habe 168 eigene Listen mit der bisherigen Fassung verglichen: Was der Hinweis ankündigt, trat jedes Mal genau so ein, und Personen, Funktionen und Zuständigkeiten waren danach dieselben wie bisher. Im einzeln verglichenen Fall kam auch dasselbe heraus wie beim Besetzen von Hand, mit und ohne Haken. Geht beim Übernehmen etwas schief, ist nichts halb übernommen. Kleiner Schönheitsfehler: Steht der neue Hinweis da, zählt der orange Kasten darunter („… Zeilen mit Hinweisen“) die Zeilen „ersetzt …“ nicht mehr mit und nennt deshalb manchmal weniger Zeilen, als in der Spalte „Hinweis“ etwas haben.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.3,
+          "bedienung": 1.8,
+          "regeltreue": 1.4
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T10:10:43.686Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0051-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0051-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T10:11:12.934Z"
     },
     {
       "id": "F-0052",
@@ -6338,7 +6389,7 @@
       "iteration": 5,
       "tester": "team",
       "gemeldetAm": "2026-12-30T23:43:40.440Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Importe halten ein Deckblatt oder einen Kopfblock für die Überschriften und die laufende „Nummer“ für die Codierung (Rest von F-0063)",
       "ansicht": "Projekt · Import der Planliste und der Funktionen",
       "art": "fehler",
@@ -6377,7 +6428,8 @@
         "was": "umsetzen",
         "grund": "Nur die leichten Teile (Spalte „Nummer“, gemerkte Zuordnung, Schreibweisen im Import der Funktionen), zusammen mit F-0123. Deckblätter und Kopfblöcke bleiben zurückgestellt.",
         "am": "2027-01-01T06:22:27.955Z"
-      }
+      },
+      "mitPaket": "F-0123"
     },
     {
       "id": "F-0091",
@@ -8833,7 +8885,7 @@
       "iteration": 9,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import: „Planbezeichnung“, „Benennung“ und „Lieferdatum“ kennt KaPlan nicht – alle Pläne stehen dann ohne Titel und Termin da, gewarnt wird nur klein und grau",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Zeile „Überschriften aus Zeile …“, Vorschau)",
       "art": "bedienung",
@@ -8872,6 +8924,16 @@
         "was": "umsetzen",
         "grund": "Häufige Spaltennamen wie „Planbezeichnung“ oder „Lieferdatum“ kennt der Import nicht; die Pläne kommen dann ohne Titel und Termin herein.",
         "am": "2027-01-01T06:22:27.917Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0123",
+        "iteration": 10,
+        "begonnenAm": "2027-01-01T10:11:13.008Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0090"
+        ]
       }
     },
     {
