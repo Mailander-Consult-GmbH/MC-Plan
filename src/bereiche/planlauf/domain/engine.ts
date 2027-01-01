@@ -879,7 +879,8 @@ export function stepsAusTemplate(
 /**
  * Die Felder eines Laufschritts, die zu Beginn eines Laufs leer sind –
  * Termine (samt Grund und Seite eines Solls von Hand), Ist, Antwort,
- * Durchlauf, Historie, Erinnerungen, Nachweis, unterbrochene Schritte.
+ * Durchlauf, Historie, Erinnerungen, Nachweis-Nr. mit Freigabedatum, der Tag
+ * des Prüfberichts, unterbrochene Schritte.
  */
 export function neueLaufFelder(): Pick<
   RunStep,
@@ -894,6 +895,8 @@ export function neueLaufFelder(): Pick<
   | 'gewaehlteAntwortId'
   | 'durchlauf'
   | 'nachweisNummer'
+  | 'freigabeDatum'
+  | 'pruefberichtErstellt'
   | 'eingangIst'
   | 'eingangGeschaetzt'
   | 'eingangDatum'
@@ -917,6 +920,8 @@ export function neueLaufFelder(): Pick<
     gewaehlteAntwortId: null,
     durchlauf: 1,
     nachweisNummer: null,
+    freigabeDatum: undefined,
+    pruefberichtErstellt: undefined,
     eingangIst: null,
     eingangGeschaetzt: false,
     eingangDatum: null,
@@ -1019,8 +1024,9 @@ export function laufSchritteAusVorlage(
  * Entlang des neuen Verlaufs ab Beginn erhält jeder anstehende Schritt den
  * Stand des erledigten (bzw. übersprungenen) Schritts gleicher Bezeichnung und
  * Funktion aus dem laufenden Durchlauf des alten Laufs – Status, Ist, Eingang,
- * Antwort (über ihren Text), Nachweis-Nr., Momentaufnahme, Nacharbeit-
- * Ursache und was er unterbrach (`unterbrochen`). Beim ersten anstehenden Schritt ohne Gegenstück (in einem Block:
+ * Antwort (über ihren Text), Nachweis-Nr. mit Freigabedatum, Tag des
+ * Prüfberichts, Momentaufnahme, Nacharbeit-Ursache und was er unterbrach
+ * (`unterbrochen`). Beim ersten anstehenden Schritt ohne Gegenstück (in einem Block:
  * sobald kein anstehender mehr eines hat) endet die Übernahme; ebenso, bevor
  * eine übernommene Antwort einen Rücksprung auslösen würde. Jeder alte
  * Schritt wird höchstens einmal verwendet. Danach behält jeder anstehende
