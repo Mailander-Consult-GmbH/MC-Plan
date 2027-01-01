@@ -22,7 +22,7 @@
  * (`codierungGeprueft`) – in der Planliste (Zahl, Filter „Codierung mehrfach
  * vergeben“), live im Eintragsdialog und in der Vorschau des Excel-Imports.
  * Dieselbe Codierung erkennt `codierungSchluessel` (ohne
- * Groß-/Kleinschreibung und „.pdf“); `gleicheCodierung` nennt die Einträge,
+ * Groß-/Kleinschreibung, mehrfache Leerzeichen und „.pdf“); `gleicheCodierung` nennt die Einträge,
  * die sie schon tragen – für einen Eintrag (Eintragsdialog, Kurzdialog „Neues
  * Planverzeichnis“); `codierungsGruppen` beantwortet dieselbe Frage für alle
  * Einträge der Planliste bzw. alle Zeilen des Imports mit einmal gruppierten
@@ -221,12 +221,14 @@ export function hatSchema(pc: Plancodierung | undefined): pc is Plancodierung {
 }
 
 /**
- * Schlüssel einer Codierung für den Vergleich: ohne Leerzeichen am Rand, ohne
- * „.pdf“ (samt Leerzeichen davor – „NK-KIB-PLV-001 .PDF“ ist „nk-kib-plv-001“),
- * ohne Groß-/Kleinschreibung.
+ * Schlüssel einer Codierung für den Vergleich: ohne Leerzeichen am Rand,
+ * mehrere Leerzeichen und geschützte (beides bringt Excel beim Kopieren mit)
+ * wie eines, ohne „.pdf“ (samt Leerzeichen davor – „NK-KIB-PLV-001 .PDF“ ist
+ * „nk-kib-plv-001“), ohne Groß-/Kleinschreibung. „OLA 004“ und „OLA-004“
+ * bleiben zwei Codierungen.
  */
 export function codierungSchluessel(nummer: string): string {
-  return nummer.trim().replace(/\s*\.pdf$/i, '').toLowerCase();
+  return nummer.replace(/\s+/g, ' ').trim().replace(/\s*\.pdf$/i, '').toLowerCase();
 }
 
 /**

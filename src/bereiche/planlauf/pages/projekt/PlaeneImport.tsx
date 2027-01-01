@@ -11,8 +11,16 @@
  * früherer Planläufe oder ein niedrigerer als in KaPlan) und keine neue Zeile,
  * die vermutlich kein Plan ist (siehe Prüfungen). Wurde der Planlauf
  * eines Eintrags ersatzlos abgebrochen und nennt die Zeile einen neuen Index,
- * startet ein neuer Planlauf – abwählbar, dann gilt nur der Index. Eine
- * Codierung, die die Datei mehrfach nennt, wird nur einmal übernommen – aus der
+ * startet ein neuer Planlauf – abwählbar, dann gilt nur der Index. Ein nur
+ * anders geschriebener Index („1“ statt „01“, `gleicherIndexStand`) ändert
+ * nichts: Die Spalte „Abgleich“ nennt gedämpft beide Schreibweisen; ist es nur
+ * vermutlich derselbe („A“ und „a“), steht es dazu einmal über der Tabelle.
+ * „entfällt“ statt eines Index wird nicht übernommen (`entfaellt`), eine neue
+ * Zeile damit nicht vorgewählt. Die Vorschau sagt auch, was ein neuer Index
+ * kostet – Planläufe mit erledigten Schritten, die er abbricht –, und wie viele
+ * mitlaufende Pläne mit ihrem Verzeichnis ein neues Eingang Soll bekommen
+ * (`mitgehend`; nicht die, deren Datum in der Datei steht, `eigenesEingangSoll`).
+ * Eine Codierung, die die Datei mehrfach nennt, wird nur einmal übernommen – aus der
  * Zeile mit dem höchsten Index (`hoechsterIndex`; lassen sich die Indizes nicht
  * vergleichen, aus der ersten); nichts wird doppelt angelegt.
  *
@@ -106,6 +114,7 @@ import {
   hatEigenenPlanlauf,
   verzeichnisGebuendelt,
   type DocumentKind,
+  type ID,
   type PlanDocument,
   type ProcessTemplate,
   type Project,
@@ -133,10 +142,13 @@ import {
   planlaufAusWorkflow,
   vorlagenSchritte,
 } from '../../domain/engine';
+import { istErledigt } from '../../domain/ablauf';
+import { plaeneMitEingangSoll } from '../../domain/planlisteAktionen';
 import {
   aenderungenAlsEintrag,
   artLesen,
   auffaelligWenigAngaben,
+  entfaellt,
   hoechsterIndex,
   schritteOhnePerson,
   zeileAbgleichen,
@@ -219,6 +231,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const { data, inEinerAenderung } = useStore();
   const melden = useErfolgsmeldung();
   const inputRef = useRef<HTMLInputElement>(null);
+  const fehlerRef = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
   const [fehler, setFehler] = useState('');
   const [datei, setDatei] = useState('');
@@ -518,12 +531,15 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         // die Vorschau nennt über der Tabelle, bei wie vielen
         const ausgabe = art === 'verzeichnis' ? datum('datum', 'Datum Ausgabe') : null;
         const datumEntfaellt = art !== 'verzeichnis' && Boolean(wert(zeile, 'datum'));
+        // „entfällt“ in der Spalte „Index“ ist kein Index – sonst bräche es den Planlauf ab und begänne einen neuen
+        const indexRoh = wert(zeile, 'index');
+        const planEntfaellt = entfaellt(indexRoh);
 
         const eintrag: ZeilenEintrag = {
           kind: art,
           nummer,
           titel: wert(zeile, 'titel'),
-          index: wert(zeile, 'index'),
+          index: planEntfaellt ? '' : indexRoh,
           // In der Schreibweise der Gewerkeliste: „lst“ wird „LST“
           gewerk: gewerkWieInListe(gewerke, gewerkRoh),
           planungsphase: wert(zeile, 'planungsphase'),
@@ -531,6 +547,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           datum: ausgabe,
         };
         const abgleich = zeileAbgleichen(eintrag, vorhandene, data.runs);
+        if (planEntfaellt) {
+          hinweise.push(
+            `${INDEX_LABEL[art]} „${indexRoh}“ – nicht übernommen; ${
+              abgleich.stand === 'neu' ? 'nicht vorgewählt' : 'einen laufenden Planlauf beendet der Import nicht'
+            }`,
+          );
+        }
         hinweise.push(...abgleich.hinweise);
         // Nur für Zeilen, die einen Eintrag anlegen würden: Was KaPlan schon führt, hat der Anwender übernommen
         const wenigAngaben = abgleich.stand === 'neu' ? wenig[i] : null;
@@ -547,18 +570,6 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           );
         }
         if (ohneCodierung) hinweise.push('Ohne Plancodierung – beim nächsten Einlesen nur am Titel wiedererkannt');
-        // Neue Ausgabe eines gebündelten Verzeichnisses: Seine mitlaufenden Pläne gehen mit (wie im Dialog „Neue Ausgabe“)
-        if (abgleich.stand === 'index' && abgleich.vorhanden?.kind === 'verzeichnis') {
-          const verzeichnisId = abgleich.vorhanden.id;
-          const n = vorhandene.filter(
-            (d) => d.kind === 'plan' && d.parentId === verzeichnisId && !hatEigenenPlanlauf(d, vorhandene),
-          ).length;
-          if (n > 0) {
-            hinweise.push(
-              `${n === 1 ? '1 mitlaufender Plan übernimmt' : `${n} mitlaufende Pläne übernehmen`} das Eingang Soll der neuen Ausgabe`,
-            );
-          }
-        }
         if (abgleich.vorhanden && gleicheCodierungVon(abgleich.vorhanden).length > 0) {
           hinweise.push(`Codierung in KaPlan mehrfach vergeben – abgeglichen mit „${abgleich.vorhanden.titel}“`);
         }
@@ -622,7 +633,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           hinweise,
           abgleich,
           waehlbar,
-          vorgewaehlt: waehlbar && !abgleich.aelterStand && wenigAngaben !== 'keinPlan',
+          vorgewaehlt:
+            waehlbar && !abgleich.aelterStand && wenigAngaben !== 'keinPlan' && !(planEntfaellt && abgleich.stand === 'neu'),
           wenigAngaben,
           ohneCodierung,
           datumEntfaellt,
@@ -646,9 +658,59 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     return z.eintrag.eingangSoll ?? (bisher && bisher >= today() ? bisher : null);
   };
 
-  /** Alles in einer Änderung: Je Zeile einzeln zog der Store jedes Mal alle Planläufe nach – das blockierte die Seite. */
+  /**
+   * Vorhandene Einträge, deren Eingang Soll in der Datei steht – es gilt: Ändert sie zugleich das ihres
+   * Verzeichnisses oder nennt für dieses eine neue Ausgabe, geht der Plan nicht mit. Sonst stünde er gegen seine
+   * Zeile, und der nächste Import meldete eine Änderung. Eine abgewählte Zeile gilt nur, wenn sie das Datum
+   * nennt, das schon am Plan steht.
+   */
+  const eigenesEingangSoll = new Set<ID>(
+    vorschau.flatMap((z, i) => {
+      const { vorhanden } = z.abgleich;
+      const tag = z.wiederholung ? null : z.eintrag.eingangSoll;
+      const gilt = (z.waehlbar && gewaehlt.has(i)) || vorhanden?.eingangSoll === tag;
+      return vorhanden && tag && gilt ? [vorhanden.id] : [];
+    }),
+  );
+  /**
+   * Mitlaufende Pläne eines gebündelten Verzeichnisses, deren Eingang Soll sich mit der Zeile ändert, ohne dass
+   * die Datei eines für sie nennt: bei der neuen Ausgabe alle (neuerIndexStarten), sonst die mit dem bisherigen
+   * Datum des Verzeichnisses (updateDocument, `plaeneMitEingangSoll`). Vorschau und Kurzmeldung nennen ihre Zahl.
+   */
+  const mitgehend = (z: Zeile): PlanDocument[] => {
+    const { stand, vorhanden, aenderungen } = z.abgleich;
+    if (vorhanden?.kind !== 'verzeichnis') return [];
+    const ausgabe = stand === 'index';
+    if (!ausgabe && !aenderungen.some((a) => a.feld === 'eingangSoll')) return [];
+    const neu = ausgabe ? neuerIndexEingang(z) : z.eintrag.eingangSoll;
+    const plaene = ausgabe
+      ? vorhandene.filter((d) => d.kind === 'plan' && d.parentId === vorhanden.id && !hatEigenenPlanlauf(d, vorhandene))
+      : plaeneMitEingangSoll(vorhandene, vorhanden);
+    return plaene.filter((d) => !eigenesEingangSoll.has(d.id) && (d.eingangSoll ?? null) !== neu);
+  };
+  /** „neuer Index“ bzw. „neue Ausgabe“ in der Form, die der Satz braucht – je nachdem, welche Arten die Zeilen treffen. */
+  const nachArt = (zeilen: Zeile[], index: string, ausgabe: string) => {
+    const verzeichnisse = zeilen.filter((z) => z.abgleich.vorhanden?.kind === 'verzeichnis').length;
+    return verzeichnisse === 0 ? index : verzeichnisse === zeilen.length ? ausgabe : `${index} bzw. ${ausgabe}`;
+  };
+
+  /**
+   * Alles in einer Änderung: Je Zeile einzeln zog der Store jedes Mal alle Planläufe nach – das blockierte die
+   * Seite. Ein unerwarteter Fehler ändert deshalb nichts (`inEinerAenderung`: ganz oder gar nicht); der Dialog
+   * bleibt mit Datei und Auswahl offen und meldet ihn.
+   */
   const uebernehmen = () => {
-    const meldung = inEinerAenderung(eintragen);
+    setFehler('');
+    let meldung: string;
+    try {
+      meldung = inEinerAenderung(eintragen);
+    } catch (e) {
+      console.error(e);
+      setFehler('Die Zeilen ließen sich nicht übernehmen – die Planliste ist unverändert.');
+      // Die Meldung steht oben, der Knopf unten: bei einer langen Liste wäre sie nicht zu sehen
+      requestAnimationFrame(() => fehlerRef.current?.scrollIntoView({ block: 'center' }));
+      return;
+    }
     melden(meldung);
     onClose();
   };
@@ -792,17 +854,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     // zugleich ändert, steht das geänderte Eingang Soll als eigene Zeile im Protokoll dieses Laufs
     zwischenstand();
 
-    // Nennt die Datei am Plan selbst ein Eingang Soll, gilt dieses: Ändert sie zugleich das seines Verzeichnisses,
-    // geht der Plan nicht mit – sonst stünde er gegen seine Zeile, und der nächste Import meldete eine Änderung.
-    // Eine abgewählte Zeile gilt nur, wenn sie das Datum nennt, das schon am Plan steht.
-    const eigenesEingangSoll = new Set(
-      vorschau.flatMap((z, i) => {
-        const id = z.abgleich.vorhanden?.id ?? ids.get(z);
-        const tag = z.wiederholung ? null : z.eintrag.eingangSoll;
-        const gilt = (z.waehlbar && gewaehlt.has(i)) || z.abgleich.vorhanden?.eingangSoll === tag;
-        return id && tag && gilt ? [id] : [];
-      }),
-    );
+    // Eingang Soll aus der Datei gilt am Plan selbst (`eigenesEingangSoll`) – ebenso an den eben angelegten
+    const bleiben = new Set([
+      ...eigenesEingangSoll,
+      ...neueZeilen.flatMap((z) => (z.eintrag.eingangSoll ? [ids.get(z)!] : [])),
+    ]);
+    /** Pläne, deren Eingang Soll mit ihrem Verzeichnis gegangen ist – für die Abschlussmeldung. */
+    let mitgegangen = 0;
 
     // Vorhandene Einträge: geänderte Stammdaten übernehmen, einen fehlenden Planlauf starten
     const geaendert = auswahl.filter((z) => z.abgleich.stand === 'aendern');
@@ -827,7 +885,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       if (abgebrochen && abgebrochen.eingangSollFest === undefined && 'eingangSoll' in patch) {
         updateRun(abgebrochen.id, { eingangSollFest: doc.eingangSoll ?? null });
       }
-      if (Object.keys(patch).length > 0) updateDocument(doc.id, patch, eigenesEingangSoll);
+      if (Object.keys(patch).length > 0) updateDocument(doc.id, patch, bleiben);
+      mitgegangen += mitgehend(z).length;
       if (z.abgleich.laufStarten) laufStarten(doc.id, { ...doc, ...patch }, workflowVon(z));
       if (abgebrochen) {
         const vorher = (doc.index ?? '').trim();
@@ -844,6 +903,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
     // Neuer Index bzw. neue Ausgabe: neuer Planlauf wie über „Neuer Index …“
     let indexGestartet = 0;
+    let abgebrochene = 0;
     for (const z of mitIndex) {
       const doc = z.abgleich.vorhanden!;
       const run = z.abgleich.indexLauf!;
@@ -872,9 +932,12 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         ablauf,
         eintrag: patch,
         plaene: planIndexMitAusgabe.get(doc.id),
+        eigenesEingangSoll: bleiben,
       });
       if (!id) continue;
       indexGestartet += 1;
+      if (run.status === 'laufend') abgebrochene += 1;
+      mitgegangen += mitgehend(z).length;
       if (ohnePerson(z)) luecken.push(doc.nummer || doc.titel);
     }
 
@@ -882,12 +945,15 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     if (neueZeilen.length > 0) teile.push(`${eintraege(neueZeilen.length)} angelegt`);
     if (geaendert.length > 0) teile.push(`${geaendert.length} geändert`);
     if (indexGestartet > 0) {
-      const art = new Set(mitIndex.map((z) => z.abgleich.vorhanden!.kind));
+      const laufende = abgebrochene === 1 ? '1 laufender Planlauf' : `${abgebrochene} laufende Planläufe`;
       teile.push(
-        `${indexGestartet} mit ${
-          art.size > 1 ? 'neuem Index bzw. neuer Ausgabe' : art.has('verzeichnis') ? 'neuer Ausgabe' : 'neuem Index'
+        `${indexGestartet} mit ${nachArt(mitIndex, 'neuem Index', 'neuer Ausgabe')}${
+          abgebrochene > 0 ? ` (${laufende} abgebrochen)` : ''
         }`,
       );
+    }
+    if (mitgegangen > 0) {
+      teile.push(`${mitgegangen === 1 ? '1 mitlaufender Plan' : `${mitgegangen} mitlaufende Pläne`} mit geändertem Eingang Soll`);
     }
     if (ergaenzt > 0) teile.push(`${ergaenzt === 1 ? '1 Paket bzw. Verzeichnis' : `${ergaenzt} Pakete bzw. Verzeichnisse`} ergänzt`);
     const laeufe = gestartet.size + indexGestartet;
@@ -918,6 +984,16 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const hinweisFilterAn = nurHinweise && hinweisFilterBietet;
   const sichtbar = hinweisFilterAn ? ohneHinweisFilter.filter(({ z }) => z.hinweise.length > 0) : ohneHinweisFilter;
   const anzahlGewaehlt = vorschau.filter((z, i) => z.waehlbar && gewaehlt.has(i)).length;
+  /** Zeilen, deren Index nur vermutlich derselbe ist wie in KaPlan (`gleicherIndexStand`: „A“ und „a“) – einmal über der Tabelle genannt. */
+  const vermutlichGleich = vorschau.filter((z) => z.abgleich.schreibweise === 'vermutlich' && !z.wiederholung);
+  /** Gewählte Zeilen, deren neuer Index einen laufenden Planlauf mit erledigten Schritten abbricht – das lässt sich nicht zurücknehmen. */
+  const brichtAb = vorschau.filter(
+    (z, i) =>
+      z.waehlbar &&
+      gewaehlt.has(i) &&
+      z.abgleich.indexLauf?.status === 'laufend' &&
+      z.abgleich.indexLauf.steps.some(istErledigt),
+  );
   /**
    * Besetzung: Planläufe der gewählten Zeilen, die Schritte ohne Person hätten, und die Funktionen,
    * die dafür noch zu besetzen sind – gezählt je Zeile mit `ohnePerson` (schritteOhnePerson).
@@ -1028,20 +1104,31 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     }
   };
 
+  const indexInKaPlan = (z: Zeile) => (z.abgleich.vorhanden?.index ?? '').trim() || 'ohne';
+
   /** Zelle „Abgleich“: Stand der Zeile und was sich ändert. */
   const abgleichZelle = (z: Zeile) => {
-    const { stand, vorhanden, aenderungen, indexLauf, laufStarten } = z.abgleich;
+    const { stand, vorhanden, aenderungen, indexLauf, laufStarten, schreibweise } = z.abgleich;
+    // Gedämpft, kein Hinweis der Zeile: Eine umgestellte Liste hätte sonst an jeder Zeile eine Warnung
+    const gleicherIndex =
+      schreibweise && vorhanden ? (
+        <div className="tertiary small">
+          {INDEX_LABEL[vorhanden.kind]} {z.eintrag.index.trim()} – in KaPlan {indexInKaPlan(z)},{' '}
+          {schreibweise === 'vermutlich' ? 'gilt als derselbe Stand' : 'derselbe Stand'}
+        </div>
+      ) : null;
     if (stand === 'neu') return <Badge ton="blue">neu</Badge>;
     if (stand === 'gleich') {
       return (
         <>
           <Badge>unverändert</Badge>
-          {vorhanden ? <div className="tertiary small">schon in der Planliste</div> : null}
+          {gleicherIndex ?? (vorhanden ? <div className="tertiary small">schon in der Planliste</div> : null)}
         </>
       );
     }
     const label = vorhanden ? INDEX_LABEL[vorhanden.kind] : 'Index';
     const eingang = neuerIndexEingang(z);
+    const mitlaufende = mitgehend(z).length;
     const abgebrochen = z.abgleich.abgebrochenerLauf;
     return (
       <>
@@ -1052,8 +1139,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         <div className="small" style={{ marginTop: 4 }}>
           {stand === 'index' ? (
             <div>
-              {label} {(vorhanden?.index ?? '').trim() || 'ohne'} → {z.eintrag.index.trim()} – neuer Planlauf
-              {indexLauf?.status === 'laufend' ? ', der laufende wird abgebrochen' : ', der bisherige bleibt abgeschlossen'}
+              {label} {indexInKaPlan(z)} → {z.eintrag.index.trim()} – neuer Planlauf
+              {indexLauf?.status === 'laufend'
+                ? `, der laufende (${indexLauf.steps.filter(istErledigt).length} von ${indexLauf.steps.length} Schritten erledigt) wird abgebrochen`
+                : ', der bisherige bleibt abgeschlossen'}
             </div>
           ) : null}
           {aenderungen
@@ -1066,8 +1155,16 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           {stand === 'index' ? (
             <div>Eingang Soll des neuen Planlaufs: {eingang ? formatDate(eingang) : 'ohne – Termine ab heute'}</div>
           ) : null}
+          {mitlaufende > 0 ? (
+            <div className="tertiary">
+              {eingang
+                ? `${mitlaufende === 1 ? '1 mitlaufender Plan übernimmt' : `${mitlaufende} mitlaufende Pläne übernehmen`} das neue Eingang Soll`
+                : `${mitlaufende === 1 ? '1 mitlaufender Plan verliert' : `${mitlaufende} mitlaufende Pläne verlieren`} das bisherige Eingang Soll`}
+            </div>
+          ) : null}
           {laufStarten ? <div>Planlauf startet</div> : null}
         </div>
+        {gleicherIndex}
         {abgebrochen ? (
           <label className="checkbox small" style={{ marginTop: 4 }}>
             <input
@@ -1194,9 +1291,11 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         <BlattAuswahl blaetter={blaetter} index={blattIndex} onWahl={(index) => blattLesen(blaetter, index)} />
 
         {fehler ? (
-          <Callout ton="error" icon="!">
-            {fehler}
-          </Callout>
+          <div ref={fehlerRef}>
+            <Callout ton="error" icon="!" role="alert">
+              {fehler}
+            </Callout>
+          </div>
         ) : null}
 
         {tabelle ? (
@@ -1291,6 +1390,32 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                 In {unbesetzt.length === 1 ? 'einem neuen Planlauf' : `${unbesetzt.length} neuen Planläufen`}{' '}
                 fehlt noch die Person für: <strong>{unbesetzteFunktionen.join(', ')}</strong>.{' '}
                 Sie können trotzdem übernehmen und die Funktionen danach im Reiter „Funktion“ besetzen.
+              </Callout>
+            ) : null}
+            {vermutlichGleich.length > 0 ? (
+              <Callout icon="i">
+                In {vermutlichGleich.length === 1 ? 'einer Zeile' : `${vermutlichGleich.length} Zeilen`} gilt{' '}
+                {nachArt(vermutlichGleich, 'der Index', 'die Ausgabe')} als derselbe Stand wie in KaPlan:{' '}
+                <strong>
+                  {vermutlichGleich
+                    .slice(0, 3)
+                    .map((z) => `${z.doc.nummer || z.doc.titel} (${z.eintrag.index.trim()}, in KaPlan ${indexInKaPlan(z)})`)
+                    .join(', ')}
+                </strong>
+                {vermutlichGleich.length > 3 ? ` und ${vermutlichGleich.length - 3} weitere` : ''}. Ein laufender Planlauf läuft
+                weiter. Ist {nachArt(vermutlichGleich, 'ein neuer Index', 'eine neue Ausgabe')} gemeint, ändern Sie{' '}
+                {nachArt(vermutlichGleich, 'den Index', 'die Ausgabe')} am Eintrag in der Planliste.
+              </Callout>
+            ) : null}
+            {brichtAb.length > 0 ? (
+              <Callout icon="i">
+                {brichtAb.length === 1
+                  ? 'Ein laufender Planlauf mit erledigten Schritten wird'
+                  : `${brichtAb.length} laufende Planläufe mit erledigten Schritten werden`}{' '}
+                durch {nachArt(brichtAb, 'den neuen Index', 'die neue Ausgabe')} abgebrochen.{' '}
+                {brichtAb.length === 1
+                  ? 'Er bleibt zum Nachschlagen, lässt sich aber nicht weiterführen.'
+                  : 'Sie bleiben zum Nachschlagen, lassen sich aber nicht weiterführen.'}
               </Callout>
             ) : null}
             <div className="row-between wrap" style={{ gap: 10 }}>

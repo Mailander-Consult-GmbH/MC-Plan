@@ -62,6 +62,7 @@ import {
   type EingangSollAenderung,
   type VerzeichnisFolge,
 } from '../domain/planlisteAktionen';
+import { gleicherIndexStand } from '../domain/planlisteImport';
 import { verschiebungText } from '../domain/zaehlweise';
 import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../domain/zustaendigkeitsMeldung';
 import { newId, useStore } from '../store/store';
@@ -687,10 +688,13 @@ export function NeuerIndexSammelDialog({
       toast('Bitte mindestens einen neuen Index angeben.');
       return;
     }
-    const gleich = zuStarten.find(({ doc }) => neuerIndex(doc) === doc.index.trim());
+    const gleich = zuStarten.find(({ doc }) => gleicherIndexStand(neuerIndex(doc), doc.index) === 'sicher');
     if (gleich) {
+      const bisher = gleich.doc.index.trim();
       toast(
-        `${indexWorte(gleich.doc).label} „${neuerIndex(gleich.doc)}“ gilt für „${eintragName(gleich.doc)}“ schon – bitte den neuen angeben.`,
+        `${indexWorte(gleich.doc).label} „${neuerIndex(gleich.doc)}“ gilt für „${eintragName(gleich.doc)}“ schon${
+          neuerIndex(gleich.doc) === bisher ? '' : ` als „${bisher || 'ohne'}“`
+        } – bitte den neuen angeben.`,
       );
       return;
     }

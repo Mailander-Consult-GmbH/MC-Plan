@@ -721,7 +721,8 @@ nennt (etwa „Name“ neben dem Namen des Projekts auf einem Deckblatt), „Die
 sind nicht sicher erkannt. KaPlan vermutet sie in Zeile …“ –, bis **Zuordnung übernehmen** in
 **Spalten zuordnen …** die dort gewählte Zeile bestätigt. Erkannt
 werden auch „Firma / Büro“ und eine Spalte *Anschrift* mit der ganzen Anschrift (sie gilt, wenn die
-Zeile nicht Straße und Ort nennt, und ersetzt dann wie diese eine vorhandene).
+Zeile nicht Straße und Ort nennt, und ersetzt dann wie diese eine vorhandene). Bricht das Übernehmen
+mit einem unerwarteten Fehler ab, sagt der Dialog, dass ein Teil der Zeilen schon übernommen sein kann.
 
 ### Planliste
 Planbestand aus Plänen, Planpaketen und Planverzeichnissen im Reiter **Planliste**. Je Eintrag
@@ -854,8 +855,9 @@ Protokolls; dort steht eine Zeile dazu („Plancodierung berichtigt: … → …
 
 **Doppelte Codierungen:** Die Planliste meldet eine Codierung, die mehrere Pläne bzw.
 Planverzeichnisse tragen („Codierung mehrfach vergeben – auch „…“.“; verglichen wird ohne Groß- und
-Kleinschreibung und „.pdf“ – auch mit Leerzeichen davor –; gesucht wird einmal gruppiert, neu
-gerechnet nur, wenn sich die Einträge ändern – die Suche bleibt auch bei langen Listen flüssig).
+Kleinschreibung, mehrfache oder geschützte Leerzeichen und „.pdf“ – auch mit Leerzeichen davor –;
+gesucht wird einmal gruppiert, neu gerechnet nur, wenn sich die Einträge ändern – die Suche bleibt
+auch bei langen Listen flüssig).
 Solche Einträge tragen ein oranges Warnzeichen mit dem Hinweis im Tooltip; die Unterzeile der Karte
 zählt die mehrfach vergebenen Codierungen („… Codierungen mehrfach vergeben“), und das Kästchen
 **Codierung mehrfach vergeben (n)** neben der Suche zeigt nur diese Einträge. Gegen das Schema der
@@ -1050,38 +1052,55 @@ Planverzeichnisse – bei … nicht übernommen.“). In *Art* steht Plan (auch 
 oder Planverzeichnis („Verzeichnis“, „PLV“, „PV“, „VZ“, „Plan VZ“). Genannte, aber noch nicht vorhandene
 Planpakete und Planverzeichnisse entstehen beim Import; ein neues Verzeichnis übernimmt das
 früheste *Eingang Soll* seiner Pläne. Verweise auf Pakete und Verzeichnisse gelten über Codierung
-bzw. Kurzzeichen oder Titel – wie der Abgleich ohne Groß- und Kleinschreibung und „.pdf“ –, auch
-auf Einträge derselben Datei. **Jeder neue Eintrag mit eigenem
+bzw. Kurzzeichen oder Titel – wie der Abgleich ohne Groß- und Kleinschreibung, mehrfache Leerzeichen
+und „.pdf“ –, auch auf Einträge derselben Datei. **Jeder neue Eintrag mit eigenem
 Planlauf startet ihn beim Import** – auch Zeilen ohne Codierung, ein dabei neu angelegtes
 Planverzeichnis und ein vorhandenes gebündeltes Verzeichnis, das noch nie einen Lauf hatte: nach
 dem in *Workflow* genannten Workflow, sonst nach dem im Dialog unter *Workflow für Einträge ohne
 Angabe* gewählten (vorgewählt ist der zuletzt im Projekt verwendete).
 
-Eine **fortgeschriebene Planliste lässt sich erneut einlesen**: Jede Zeile wird über die
-Codierung (ohne Groß- und Kleinschreibung und „.pdf“; ein Planpaket über Name oder Kurzzeichen)
-mit der Planliste abgeglichen (`zeileAbgleichen` in `domain/planlisteImport.ts`). Die Spalte
-*Abgleich* der Vorschau nennt den Stand: **neu** (wird angelegt, sein Planlauf startet),
-**ändert** (Titel, Gewerk, Planungsphase, Eingang Soll oder Datum der Ausgabe weichen ab – je
-Feld „…: … → …“; eine leere Zelle ändert nichts, das Gewerk zählt ohne Groß- und
-Kleinschreibung; ein geändertes Eingang Soll eines Verzeichnisses geht an seine mitlaufenden Pläne
-wie bei *Eingang Soll …* – nennt die Datei am Plan selbst eines, gilt das der Datei),
-**neuer Index** bzw. **neue Ausgabe** (der Eintrag hat einen aktuellen eigenen
-Planlauf und die Zeile einen anderen Index: neuer Planlauf auf demselben Weg wie *Neuer Index …*,
-mit dem *Eingang Soll* der Zeile – ohne Angabe ab heute; ein laufender Lauf wird abgebrochen, ein
-abgeschlossener bleibt) oder **unverändert** („schon in der Planliste“). Ein Index, den ein
+Eine **fortgeschriebene Planliste lässt sich erneut einlesen**: Jede Zeile wird über die Codierung
+(ohne Groß- und Kleinschreibung, mehrfache Leerzeichen und „.pdf“; ein Planpaket über Name oder
+Kurzzeichen) mit der Planliste abgeglichen (`zeileAbgleichen` in `domain/planlisteImport.ts`). Die
+Spalte *Abgleich* der Vorschau nennt den Stand: **neu** (wird angelegt, sein Planlauf startet),
+**ändert** (Titel, Gewerk, Planungsphase, Eingang Soll oder Datum der Ausgabe weichen ab – je Feld
+„…: … → …“; eine leere Zelle ändert nichts, das Gewerk zählt ohne Groß- und Kleinschreibung; ein
+geändertes Eingang Soll eines Verzeichnisses geht an seine mitlaufenden Pläne wie bei *Eingang Soll
+…* – nennt die Datei am Plan selbst eines, gilt das der Datei), **neuer Index** bzw. **neue
+Ausgabe** (der Eintrag hat einen aktuellen eigenen Planlauf und die Zeile einen anderen Index: neuer
+Planlauf auf demselben Weg wie *Neuer Index …*, mit dem *Eingang Soll* der Zeile – ohne Angabe ab
+heute; ein laufender Lauf wird abgebrochen – die Zeile sagt, wie viele seiner Schritte erledigt sind
+–, ein abgeschlossener bleibt) oder **unverändert** („schon in der Planliste“). Ein Index, den ein
 früherer Planlauf des Eintrags trug, oder ein niedrigerer als der in KaPlan („A“, wo „B“ steht –
 Buchstaben alphabetisch, Zahlen nach ihrer Größe) gilt als älterer Stand der Liste: Die Zeile ist
-nicht vorgewählt und startet nichts. Wurde der Planlauf eines Eintrags **ersatzlos abgebrochen**
-und nennt die Zeile einen neuen Index, startet mit ihm ein neuer Planlauf – nach dem Workflow der
-Zeile, sonst dem des abgebrochenen Laufs; ohne den Haken **Neuen Planlauf starten** an der Zeile
-gilt nur der Index. Bei der **neuen Ausgabe** eines gebündelten Verzeichnisses übernehmen seine
-mitlaufenden Pläne das neue Eingang Soll; einen neuen Index, den die Datei für sie nennt, erhalten
-sie mit der Ausgabe (siehe *Planänderung: neuer Index*). Ein Kästchen je Zeile entscheidet, was
-übernommen wird; vorgewählt sind Neues und Änderungen – nicht ein älterer Stand und keine neue
-Zeile, die vermutlich kein Plan ist (siehe unten) –, Unverändertes lässt sich nicht wählen. Nennt
-die Datei eine Codierung mehrfach, gilt die Zeile mit dem höchsten Index; lassen sich die Indizes
-nicht vergleichen (etwa Buchstabe gegen Zahl), die erste – nichts wird doppelt angelegt, und die
-Hinweise der Zeilen nennen die geltende.
+nicht vorgewählt und startet nichts. Wurde der Planlauf eines Eintrags **ersatzlos abgebrochen** und
+nennt die Zeile einen neuen Index, startet mit ihm ein neuer Planlauf – nach dem Workflow der Zeile,
+sonst dem des abgebrochenen Laufs; ohne den Haken **Neuen Planlauf starten** an der Zeile gilt nur
+der Index. Bei der **neuen Ausgabe** eines gebündelten Verzeichnisses übernehmen seine mitlaufenden
+Pläne das neue Eingang Soll – nennt die Datei am Plan selbst eines, gilt auch hier das der Datei;
+einen neuen Index, den die Datei für sie nennt, erhalten sie mit der Ausgabe (siehe *Planänderung:
+neuer Index*). Wie viele mitlaufende Pläne mit ihrem Verzeichnis ein anderes Eingang Soll bekommen,
+steht an dessen Zeile („3 mitlaufende Pläne übernehmen das neue Eingang Soll“) und in der
+Abschlussmeldung. Ein Kästchen je Zeile entscheidet, was übernommen wird; vorgewählt sind Neues und
+Änderungen – nicht ein älterer Stand und keine neue Zeile, die vermutlich kein Plan ist (siehe
+unten) –, Unverändertes lässt sich nicht wählen. Nennt die Datei eine Codierung mehrfach, gilt die
+Zeile mit dem höchsten Index; lassen sich die Indizes nicht vergleichen (etwa Buchstabe gegen Zahl),
+die erste – nichts wird doppelt angelegt, und die Hinweise der Zeilen nennen die geltende.
+
+**Nur anders geschriebener Index:** Verglichen wird, was ein Index meint, nicht wie er geschrieben ist
+(`indexKern` und `gleicherIndexStand` in `domain/planlisteImport.ts`). „1“ und „01“, „P2“ und „P02“,
+„Index a“, „Rev. a“ oder „a)“ und „a“, „1,0“ und „1“ sind derselbe Stand: Der Planlauf läuft weiter, in
+KaPlan bleibt die bisherige Schreibweise, und die Zeile sagt es gedämpft („Index 1 – in KaPlan 01,
+derselbe Stand“). „-“, „ohne“ oder „k. A.“ zählen wie eine leere Zelle. Sind zwei Angaben **nur groß
+oder klein** geschrieben („A“ und „a“) oder heißt beides erster Stand („0“ und ohne Index), nimmt KaPlan
+ebenfalls denselben Stand an, nennt diese Zeilen aber einmal über der Tabelle; ist doch ein neuer Index
+gemeint, ändert man ihn am Eintrag in der Planliste. „entfällt“, „entfallen“, „gestrichen“ und
+„storniert“ in der Spalte *Index* sind kein Index: Die Angabe wird nicht übernommen („… – nicht
+übernommen; einen laufenden Planlauf beendet der Import nicht“), und eine neue Zeile ist nicht
+vorgewählt.
+
+Brechen neue Indizes der gewählten Zeilen **laufende Planläufe mit erledigten Schritten** ab, steht
+über der Tabelle, wie viele („Sie bleiben zum Nachschlagen, lassen sich aber nicht weiterführen.“).
 
 **Hinweise je Zeile** stehen unter der Bezeichnung: unbekannte Art („Art „…“ unbekannt – als Plan
 gelesen“), ein Gewerk, das das Projekt nicht führt, ein Datum, das sich nicht lesen lässt oder
@@ -1144,11 +1163,14 @@ Zeilen zeigen“). Das Kästchen in der Kopfzeile der Tabelle wirkt auf die ange
 dem Umschalter wählt bzw. leert es nur die Zeilen mit Hinweisen („Alle angezeigten übernehmbaren
 Zeilen wählen“), die Auswahl der übrigen bleibt; Knopf, Zählzeile und Leisten zählen weiter über
 alle Zeilen. Die Tabelle hat keine feste Höhe – sie nutzt die
-des Dialogs, ihre Kopfzeile bleibt beim Rollen stehen. Die Abschlussmeldung nennt, was angelegt, geändert
-und mit neuem Index gestartet wurde, und die gestarteten Planläufe mit Schritten ohne Person
-(„… davon mit Schritten ohne Person: …“). Schritte des Planlaufmanagements zählen in Leiste, Zeile und
-Meldung nicht mit. Passen die gewählten Zeilen voraussichtlich nicht in den Speicher des Browsers,
-sagt eine Leiste über der Tabelle, für wie viele Planläufe er geschätzt reicht und wie viele neu wären.
+des Dialogs, ihre Kopfzeile bleibt beim Rollen stehen. Die Abschlussmeldung nennt, was angelegt,
+geändert und mit neuem Index gestartet wurde, wie viele laufende Planläufe dabei abgebrochen wurden,
+und die gestarteten Planläufe mit Schritten ohne Person („… davon mit Schritten ohne Person: …“).
+Ein unerwarteter Fehler beim Übernehmen ändert nichts: Der Dialog bleibt mit Datei und Auswahl offen
+und meldet „Die Zeilen ließen sich nicht übernehmen – die Planliste ist unverändert.“ Schritte des
+Planlaufmanagements zählen in Leiste, Zeile und Meldung nicht mit. Passen die gewählten Zeilen
+voraussichtlich nicht in den Speicher des Browsers, sagt eine Leiste über der Tabelle, für wie viele
+Planläufe er geschätzt reicht und wie viele neu wären.
 
 Übernommen wird in einem Zug: KaPlan rechnet Termine, Zuständigkeiten und Änderungsprotokoll danach
 für den ganzen Bestand auf einmal, nicht je Zeile (`inEinerAenderung` im Store, `store/store.tsx`) – so
@@ -1910,7 +1932,8 @@ Workflow – vorgewählt ist „Wie bisher: …“ mit denselben Schritten wie i
 ist jeder Workflow des Projekts. Beim laufenden Lauf ist der **Grund des Abbruchs** Pflicht, beim
 abgeschlossenen ist der **Anlass der Änderung** freiwillig; **Neuen Planlauf starten** öffnet den
 neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index – ebenso, wenn er dort
-über *Planlauf abbrechen …* entsteht.
+über *Planlauf abbrechen …* entsteht. Derselbe, nur anders geschriebene Index ist kein neuer („Index
+„1“ gilt schon als „01“ – bitte den neuen angeben.“) – ebenso bei *Neuer Index …* für die Auswahl.
 
 * Ein **laufender** Lauf endet als *abgebrochen (neuer Index)* – wie beim Abbruch mit neuem Index.
 * Ein **abgeschlossener** Lauf bleibt abgeschlossen – mit seinem Ist, seinen Soll-Terminen und
@@ -1951,7 +1974,9 @@ Nach einem **ersatzlosen Abbruch** ändert *Nur berichtigen* nur den Eintrag (�
 Schreibfehler: Nur der Eintrag ändert sich, der abgebrochene Planlauf bleibt, wie er ist.“), und
 *Neuer Index – neuer Planlauf …* startet wie im Excel-Import einen neuen Planlauf („Der Planlauf „…“
 bleibt ersatzlos abgebrochen und zum Nachschlagen erhalten.“). **Zurück** speichert nichts. Ohne Index gibt es keinen neuen Planlauf – dann bleibt nur das
-Berichtigen.
+Berichtigen, ebenso bei demselben, nur anders geschriebenen Index („01“ und „1“). Ist nur die Groß- und
+Kleinschreibung anders oder wird aus „ohne“ eine „0“, ist *Nur berichtigen* der Hauptknopf; der neue
+Index bleibt wählbar.
 
 ### Terminnachweis
 Die Karte **Terminnachweis** im Planlauf zeigt den Verzug gegenüber dem **Basisplan** – dem beim
@@ -4052,7 +4077,8 @@ src/
                      alle Einträge einmal gruppiert), Druckfassung
         planlisteImport.ts  Excel-Import der Planliste: Art lesen, Abgleich einer Zeile mit dem
                      Bestand (neu, ändert, neuer Index, unverändert), Schritte ohne Person,
-                     Vergleich von Indizes (indexVergleich, hoechsterIndex), Zeilen mit auffällig
+                     Vergleich von Indizes (indexKern: was ein Index ohne Zutaten der Schreibweise
+                     meint, gleicherIndexStand, indexVergleich, hoechsterIndex), Zeilen mit auffällig
                      wenig Angaben in zwei Stufen (auffaelligWenigAngaben: Zwischenüberschriften und
                      Summenzeilen; Zeilen nur mit Plancodierung und Titel)
         planlisteAktionen.ts  Sammelaktionen der Planliste als reine Funktionen: Eingang Soll setzen
