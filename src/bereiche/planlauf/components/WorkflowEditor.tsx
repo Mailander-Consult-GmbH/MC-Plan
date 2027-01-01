@@ -21,7 +21,9 @@
  * Übersicht listet die E-Mails des ganzen Workflows. Die Funktion eines
  * Schritts wird in Schrittdetails und Tabelle aus einer Liste mit Suche
  * gewählt (`FunktionsAuswahl`, nach Art gegliedert, mit Gewerk), ebenso der
- * Empfänger einer E-Mail-Regel. Die
+ * Empfänger einer E-Mail-Regel. „+ Neuer Schritt“ in der Auswahl „Weiter mit“
+ * legt eine Aufgabe genau in den Übergang einer Antwort bzw. Aufgabe
+ * (`neuerSchrittNach`). Die
  * Ablaufprüfung (`pruefen` in domain/workflowGraph.ts) meldet auch Funktionen,
  * die es nicht gibt (mit Vorschlag – etwa aus älteren Beständen), und
  * E-Mail-Regeln mit gelöschter Vorlage – ohne das Speichern zu sperren; ob
@@ -31,6 +33,8 @@
  *
  * Der Editor arbeitet auf einer eigenen Kopie der Schritte (mit Rückgängig
  * und Wiederholen) und gibt sie erst mit „Speichern“ bzw. „Übernehmen“ zurück.
+ * Was eine Änderung ist, sagt der Vergleich mit dem Stand beim Öffnen
+ * (`useAusgangsstand`) – was nichts ändert oder zurückgenommen ist, zählt nicht.
  * Mit ungespeicherten Änderungen fragt er nach, bevor sie verloren gehen: bei
  * „Abbrechen“, Kreuz, Escape und einem Klick daneben ebenso wie bei „Zurück“
  * des Browsers, einer geänderten Adresse und beim Neuladen (`useUngespeichert`);
