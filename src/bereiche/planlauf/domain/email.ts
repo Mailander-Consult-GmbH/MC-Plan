@@ -305,13 +305,13 @@ function ausloeserWerte(run: Pick<PlanRun, 'steps'>, stepId: ID, contacts: Conta
 /**
  * Gewählte Antwort einer Entscheidung ({{antwort}}): die des erledigten
  * Schritts; ist er nach einem Rücksprung schon wieder offen, die des letzten
- * früheren Durchlaufs. Sonst leer.
+ * früheren Durchlaufs. Sonst leer – auch übersprungen: Dort hat niemand geantwortet.
  */
 function antwortText(step: RunStep): string {
   if (step.typ !== 'entscheidung') return '';
-  if (istErledigt(step)) return massgeblicheAntwort(step)?.text ?? '';
-  const frueher = step.historie ?? [];
-  return frueher[frueher.length - 1]?.antwort ?? '';
+  if (istErledigt(step)) return step.status === 'uebersprungen' ? '' : (massgeblicheAntwort(step)?.text ?? '');
+  const letzter = (step.historie ?? []).at(-1);
+  return letzter && letzter.status !== 'uebersprungen' ? (letzter.antwort ?? '') : '';
 }
 
 /** Bildet die Anredezeile aus der bei der Person hinterlegten Anrede. */

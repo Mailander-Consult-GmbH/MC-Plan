@@ -90,6 +90,7 @@ import {
   STEP_STATUS_LABEL,
   STEP_TYPE_LABEL,
   ANLIEGEN_OPTIONEN,
+  antwortAngabe,
   eingangSollDesLaufs,
   hatEigenenPlanlauf,
   istAktuellerLauf,
@@ -425,6 +426,9 @@ export function PlanlaufDetail({
     const emails = emailsVon(step);
     const historie = step.historie ?? [];
     const historieOffen = durchlaeufeOffen.includes(step.id);
+    // Übersprungen hat niemand geantwortet: kein Antwort-Knopf ist gewählt, ein anderer Weg als der der ersten steht dabei
+    const uebersprungen = step.status === 'uebersprungen';
+    const weg = uebersprungen ? antwortAngabe(true, massgeblicheAntwort(step)?.text, step.antworten) : '';
     // Prüfbericht als PDF – freiwillig und unabhängig vom Erledigen, am anstehenden wie am
     // erledigten Schritt; gespeichert wird nur der Tag (RunStep.pruefberichtErstellt)
     const berichtKnopf = pruefberichtMoeglich(step) ? (
@@ -494,8 +498,8 @@ export function PlanlaufDetail({
           <div className="row wrap" style={{ gap: 6 }}>
             <span className="small muted">Antwort:</span>
             {step.antworten.map((a) => {
-              const gewaehlt = massgeblicheAntwort(step)?.id === a.id;
-              const gesetzt = step.gewaehlteAntwortId === a.id;
+              const gewaehlt = !uebersprungen && massgeblicheAntwort(step)?.id === a.id;
+              const gesetzt = !uebersprungen && step.gewaehlteAntwortId === a.id;
               return (
                 <button
                   key={a.id}
@@ -514,6 +518,7 @@ export function PlanlaufDetail({
             {dauerhaftOffen && !step.gewaehlteAntwortId ? (
               <span className="small tertiary">(Vorschau: erste Möglichkeit)</span>
             ) : null}
+            {weg ? <span className="small tertiary">{weg}</span> : null}
           </div>
         ) : null}
 
@@ -1381,6 +1386,7 @@ function FruehereDurchlaeufe({ run, step, rahmen }: { run: PlanRun; step: RunSte
       {[...(step.historie ?? [])].reverse().map((h, i) => {
         const erinnerungen = (step.erinnerungen ?? []).filter((e) => e.durchlauf === h.durchlauf);
         const abw = h.soll && h.ist ? tage(h.soll, h.ist, rahmen) : 0;
+        const weg = h.status === 'uebersprungen' ? antwortAngabe(true, h.antwort, step.antworten) : '';
         return (
           <div className="pl-durchlauf" key={`${h.durchlauf}-${i}`}>
             <div className="pl-durchlauf-titel">
@@ -1417,7 +1423,8 @@ function FruehereDurchlaeufe({ run, step, rahmen }: { run: PlanRun; step: RunSte
               {abw > 0 ? (
                 <span className="pl-verzug">{tageText(abw)} nach dem Soll</span>
               ) : null}
-              {h.antwort ? (
+              {weg ? <span>{weg}</span> : null}
+              {h.antwort && h.status !== 'uebersprungen' ? (
                 <span>
                   Antwort: <b>{h.antwort}</b>
                   {h.antwortNacharbeit ? ' (führt zu Nacharbeit)' : ''}

@@ -35,6 +35,7 @@ import { eintragBeginn, freieTageGliedern, jahrVon } from './feiertage';
 import { tageText } from './zaehlweise';
 import {
   ABBRUCH_ART_LABEL,
+  antwortAngabe,
   INDEX_LABEL,
   NACHWEIS_LABEL,
   nachweisText,
@@ -101,15 +102,16 @@ function bezeichnungBerichtigt(
 }
 
 /**
- * Text zum Abschluss eines Schritts: „„X“ erledigt (Ist …, Antwort „…“, Freigabe-Nr. … vom …)“.
+ * Text zum Abschluss eines Schritts: „„X“ erledigt (Ist …, Antwort „…“, Freigabe-Nr. … vom …)“,
+ * übersprungen ohne Antwort, die niemand gegeben hat (`antwortAngabe`).
  * Aus dieser Zeile, der einer Ist-Änderung und denen von Rücksprung und „wieder geöffnet“ liest
  * die Chronik, wann ein früherer Durchlauf erledigt wurde (`erfasstLautProtokoll`,
  * domain/chronik.ts) – wer ihren Wortlaut ändert, zieht ihn dort nach.
  */
 export function abschlussText(s: RunStep): string {
   const teile = [`Ist ${datum(s.istDatum)}`];
-  const antwort = antwortText(s);
-  if (antwort) teile.push(`Antwort „${antwort}“`);
+  const antwort = antwortAngabe(s.status === 'uebersprungen', antwortText(s), s.antworten);
+  if (antwort) teile.push(antwort);
   const nachweis = nachweisText(s.nachweis, s.nachweisNummer, s.freigabeDatum);
   if (nachweis) teile.push(nachweis);
   return `„${s.name}“ ${s.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (${teile.join(', ')})`;
@@ -200,8 +202,9 @@ export function laufAenderungenProtokollieren(
       );
     } else {
       const h = ausloeser ? letzter(ausloeser) : null;
+      const antwort = ausloeser && h ? antwortAngabe(h.status === 'uebersprungen', h.antwort, ausloeser.antworten) : '';
       const vorher = ausloeser && h
-        ? `„${ausloeser.name}“ ${h.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (Ist ${datum(h.ist)}${h.antwort ? `, Antwort „${h.antwort}“` : ''}) – `
+        ? `„${ausloeser.name}“ ${h.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (Ist ${datum(h.ist)}${antwort ? `, ${antwort}` : ''}) – `
         : '';
       schreibe(`${vorher}Rücksprung zu „${ziel.name}“, Durchlauf ${ziel.durchlauf}, Wiedereingang ${datum(ziel.eingangIst)} (${umfang})`, ziel.id);
     }

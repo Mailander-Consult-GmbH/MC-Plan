@@ -818,6 +818,22 @@ export function nachweisText(art: Nachweis, nummer: string | null | undefined, f
   return `${NACHWEIS_LABEL[art]} ${nummer}${art === 'freigabe' && freigabeDatum ? ` vom ${formatDate(freigabeDatum)}` : ''}`;
 }
 
+/**
+ * Antwort einer Entscheidung in Worten: „Antwort „Ja““. An einem übersprungenen
+ * Schritt hat niemand geantwortet – die eingetragene Antwort ist dort nur der Weg,
+ * dem der Ablauf folgt: leer beim Weg der ersten Antwort, sonst „weiter wie bei
+ * „Nein““. Für Protokoll, Chronik, Terminnachweis und Planlauf.
+ */
+export function antwortAngabe(
+  uebersprungen: boolean,
+  antwort: string | null | undefined,
+  antworten: Pick<Antwort, 'text'>[],
+): string {
+  if (!antwort) return '';
+  if (!uebersprungen) return `Antwort „${antwort}“`;
+  return antwort === antworten[0]?.text ? '' : `weiter wie bei „${antwort}“`;
+}
+
 /** Prüfende Rollen verlangen regelmäßig einen Prüfbericht. */
 export function istPrueferRolle(roleName: string): boolean {
   return /prüf|pruef/i.test(roleName);

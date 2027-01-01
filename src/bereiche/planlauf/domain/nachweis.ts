@@ -49,6 +49,7 @@ import { abschlussFuerNachfolger, kontaktName, seiteFuerSchritt, uebernahmeVerme
 import { freieTageSeitBasis, freieTageVorBasis } from './protokoll';
 import { basisplanEnde, eingangSollDesBasisplans, planEndeImRegelweg, prognose } from './simulation';
 import {
+  antwortAngabe,
   eingangSollDesLaufs,
   SEITE_LABEL,
   type AppData,
@@ -157,12 +158,15 @@ export interface NachweisAusfuehrung {
   /** tage(Soll, Ist) – bei laufenden und beim Abbruch offenen Ausführungen nur ein Überschreiten. */
   abweichung: number;
   art: AusfuehrungsArt;
+  /** Antwort, der der Ablauf folgt – an einem übersprungenen Schritt hat sie niemand gegeben (angezeigt wird `antwortAngabe`). */
   antwort: string | null;
+  /** Die Antwort für die Anzeige: „Antwort „Nein““, übersprungen leer bzw. „weiter wie bei „Nein““ (`antwortAngabe` in types.ts). */
+  antwortAngabe: string;
   antwortNacharbeit: boolean;
   /** Nur Entscheidungen mit Nacharbeit-Antwort: Ursache der Nacharbeit. */
   nacharbeitSeite: Seite | null;
-  /** Bei Nacharbeit: die auslösende Entscheidung. */
-  ausloeser: { schluessel: string; name: string; antwort: string | null } | null;
+  /** Bei Nacharbeit: die auslösende Entscheidung und wie sie ausging („Antwort „Nein““, „übersprungen, weiter wie bei „Nein““). */
+  ausloeser: { schluessel: string; name: string; ausgang: string } | null;
   verzugZuordnung: VerzugAnteil[];
   /** Liegt auf der terminbestimmenden Kette (im Block: im maßgeblichen Zweig). */
   terminwirksam: boolean;
@@ -503,6 +507,16 @@ interface Roh extends NachweisAusfuehrung {
 
 const spaeter = (a: ISODate, b: ISODate) => (a > b ? a : b);
 
+/** „übersprungen“ bzw. „übersprungen, weiter wie bei „Nein““ – null, wenn die Ausführung nicht übersprungen ist. */
+const uebersprungen = (a: Pick<NachweisAusfuehrung, 'zustand' | 'antwortAngabe'>): string | null =>
+  a.zustand === 'uebersprungen' ? ['übersprungen', a.antwortAngabe].filter(Boolean).join(', ') : null;
+
+/** Wie die auslösende Entscheidung ausging, im Text eines Postens: „ (Nein)“, „ (übersprungen, weiter wie bei „Nein“)“. */
+const nachKlammer = (a: Pick<NachweisAusfuehrung, 'zustand' | 'antwortAngabe' | 'antwort'>): string => {
+  const ausgang = uebersprungen(a) ?? a.antwort;
+  return ausgang ? ` (${ausgang})` : '';
+};
+
 /** Sortierschlüssel der Abschlussreihenfolge. */
 interface Folge {
   fertig: ISODate;
@@ -637,6 +651,7 @@ export function terminnachweis(
         ist: h.ist,
         frist: h.fristTage,
         antwort: h.antwort,
+        antwortAngabe: antwortAngabe(h.status === 'uebersprungen', h.antwort, s.antworten),
         antwortNacharbeit: h.antwortNacharbeit,
         // Nicht festgelegt zählt (und heißt) Planer, wie in ursacheVon
         nacharbeitSeite: h.antwortNacharbeit ? (h.nacharbeitSeite ?? 'planer') : null,
@@ -673,6 +688,7 @@ export function terminnachweis(
       ist: s.istDatum,
       frist: s.fristTage,
       antwort: antwort?.text ?? null,
+      antwortAngabe: antwortAngabe(s.status === 'uebersprungen', antwort?.text, s.antworten),
       antwortNacharbeit: antwort?.nacharbeit ?? false,
       nacharbeitSeite: antwort?.nacharbeit ? (s.nacharbeitSeite ?? 'planer') : null,
       verzugZuordnung: s.verzugZuordnung ?? [],
@@ -722,6 +738,7 @@ export function terminnachweis(
         ist: a.ist,
         frist: a.frist,
         antwort: offenGeblieben ? null : a.antwort,
+        antwortAngabe: antwortAngabe(false, offenGeblieben ? null : a.antwort, s?.antworten ?? []),
         antwortNacharbeit: a.antwortNacharbeit && !offenGeblieben,
         nacharbeitSeite: a.antwortNacharbeit && !offenGeblieben ? 'planer' : null,
         verzugZuordnung: jetzt ? (s?.verzugZuordnung ?? []) : [],
@@ -810,7 +827,7 @@ export function terminnachweis(
     // Erneute Bearbeitung nach „Wieder öffnen“: keine Entscheidung hat sie ausgelöst – die Seite nennt die Öffnung (ohne sie Planer)
     if (vorher?.endeGrund === 'wieder_geoeffnet') continue;
     const d = ausloeserVon(a.pos, a.e, a, vorher ? vorher.fertig : null);
-    if (d) a.ausloeser = { schluessel: d.schluessel, name: d.name, antwort: d.antwort };
+    if (d) a.ausloeser = { schluessel: d.schluessel, name: d.name, ausgang: uebersprungen(d) ?? d.antwortAngabe };
   }
 
   /* -------- Einheiten: Einzelausführungen und Blockdurchgänge -------- */
@@ -1076,7 +1093,7 @@ export function terminnachweis(
           zusatz,
           oeffnung?.seite ?? ursacheVon(ausloeser),
           ausloeser
-            ? `Nacharbeit nach „${ausloeser.name}“${ausloeser.antwort ? ` (${ausloeser.antwort})` : ''}`
+            ? `Nacharbeit nach „${ausloeser.name}“${nachKlammer(ausloeser)}`
             : `Nacharbeit (erneute Bearbeitung${oeffnung ? ` ab „${oeffnung.name}“` : ''})`,
         );
       }
@@ -1269,7 +1286,7 @@ export function terminnachweis(
         plan.dauer,
         oeffnung?.seite ?? ursacheVon(d),
         d
-          ? `Block erneut durchlaufen nach „${d.name}“${d.antwort ? ` (${d.antwort})` : ''}`
+          ? `Block erneut durchlaufen nach „${d.name}“${nachKlammer(d)}`
           : `Block erneut durchlaufen${oeffnung ? ` ab „${oeffnung.name}“` : ''}`,
       );
     }
