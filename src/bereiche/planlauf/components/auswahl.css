@@ -176,7 +176,7 @@
 .pll-schritt-nachweis { flex-basis: 100%; }
 .pll-schritt-meldungen { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 12px; padding-left: 24px; }
 
-/* Was „Schritte erledigen“ sperrt: links neben den Knöpfen im Dialogfuß, schmal über ihnen */
+/* Was „Schritte erledigen“ und „Verzug zuordnen“ sperrt: links neben den Knöpfen im Dialogfuß, schmal über ihnen */
 .pll-sperrgrund { margin-right: auto; align-self: center; }
 
 .pll-warnung { color: var(--orange-text); font-size: 12px; }
