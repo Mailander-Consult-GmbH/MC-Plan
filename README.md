@@ -3015,21 +3015,28 @@ Liste auf sechs („Alle … Punkte zeigen“).
   eingetragen: Die Zeile erscheint ab der zweiten Ausgabe mit dem Datum der jüngsten und der
   Person, die sie ausgegeben hat – auch wenn diese Ausgabe keinen Eintrag im Änderungsindex hat.
 * **Kapitel** – Kapitel und Unterkapitel; die Nummern entstehen aus der Reihenfolge (nach oben,
-  nach unten, entfernen, **+ Kapitel**, **+ Ansprechpartner**). Ein neuer Abschnitt kommt vor das
-  Anlagenverzeichnis („Kapitel 11 angelegt – vor dem Anlagenverzeichnis.“): Die Seite rollt zu ihm,
-  sein Titel ist zum Überschreiben gewählt. Ein Klick öffnet den Abschnitt: Titel,
-  Gliederung (Kapitel/Unterkapitel) und Text. Projekt- und Stammdaten stehen im Text als farbige
-  Platzhalter – Projekt blau (Projektnummer DB, Projektnummer, Projektname, Planungsphase), Station
-  und Strecke grün (Station, Kürzel, Bahnhofsnummer, Stations-km, Streckennummern, Streckenliste,
+  nach unten, entfernen, **+ Kapitel**, **+ Ansprechpartner**). Ein Kapitel wandert **mit seinen
+  Unterkapiteln** über das ganze Nachbarkapitel, ein Unterkapitel um eine Zeile, am Rand seines
+  Kapitels in das benachbarte. Die Zeile bleibt dabei im Bild und der Tastaturfokus am Pfeil; sperrt
+  er sich am Rand der Liste, geht der Fokus an den anderen Pfeil des Abschnitts. Ein neues Kapitel
+  kommt vor das Anlagenverzeichnis („Kapitel 11 angelegt – vor dem Anlagenverzeichnis.“), ein neuer
+  Abschnitt *Ansprechpartner* als Unterkapitel hinter die übrigen („Kapitel 5.6 angelegt.“): Die
+  Seite rollt zu ihm, sein Titel ist zum Überschreiben gewählt. Ein Klick öffnet den Abschnitt: Titel,
+  Gliederung (Kapitel/Unterkapitel; nicht am ersten Kapitel, es hat keines über sich) und Text.
+  Projekt- und Stammdaten stehen im Text als farbige Platzhalter – Projekt blau (Projektnummer DB,
+  Projektnummer, Projektname, Planungsphase), Station und Strecke grün (Station, Kürzel, Bahnhofsnummer, Stations-km, Streckennummern, Streckenliste,
   Streckenabschnitte), Auftraggeber lila (Auftraggeber, Geschäftsbereich, Region, Projektleitung,
   SharePoint zentral), Anlagen
   orange (Nummern der drei Anlagen, sie folgen dem Anlagenverzeichnis), Verweise auf Kapitel grau
   mit der aktuellen Nummer und dem Titel (etwa „8 Planläufe“, ein Verweis auf ein entferntes
   Kapitel als „entfallenes Kapitel“, gedruckt „?“). Eingefügt wird ein Verweis über **Kapitel …**
-  in der Zeile *Verweis* (Menü „Verweis auf Kapitel“). Entfernt man ein Kapitel, auf das noch
-  verwiesen wird, nennt die Rückfrage die Stellen („Darauf verweisen noch: … Dort stünde danach
-  „Kapitel ?“ – bitte die Verweise anpassen.“). Sie sagt auch, was verloren geht: bei einem eigenen
-  Kapitel „Der Text des Abschnitts geht dabei verloren und lässt sich nicht zurückholen.“, bei einem
+  in der Zeile *Verweis* (Menü „Verweis auf Kapitel“). Ein Kapitel wird **mit seinen
+  Unterkapiteln** entfernt; die Rückfrage nennt sie („„Ansprechpartner“ wird mit den Unterkapiteln …
+  aus dem Pflichtenheft entfernt.“) und sagt, wessen eigener Inhalt verloren geht („Der jetzige Inhalt
+  von „Projektleitung“ geht dabei verloren – …“). Entfernt man ein Kapitel, auf das oder auf dessen
+  Unterkapitel noch verwiesen wird, nennt die Rückfrage die Stellen („Darauf verweisen noch: … Dort
+  stünde danach „Kapitel ?“ – bitte die Verweise anpassen.“). Auch beim Entfernen eines einzelnen
+  Abschnitts sagt sie, was verloren geht: bei einem eigenen Kapitel „Der Text des Abschnitts geht dabei verloren und lässt sich nicht zurückholen.“, bei einem
   eigenen Abschnitt *Ansprechpartner* (auch) die Auswahl der Funktionen („Die Auswahl der Funktionen
   geht dabei verloren und lässt sich nicht zurückholen.“), bei einem
   der Vorlage, das von ihr abweicht (Titel, Text, Gliederung, Funktionen, Personen, benannte
@@ -3037,7 +3044,14 @@ Liste auf sechs („Alle … Punkte zeigen“).
   nächsten Abschnitt. **Aus der Vorlage einfügen …** (im Kopf der Karte,
   solange ein Abschnitt der Vorlage fehlt) holt einen entfernten Abschnitt der mitgelieferten
   Vorlage an seiner Stelle zurück und führt dorthin – mit ihrem Schlüssel, Verweise auf ihn gelten
-  damit wieder;
+  damit wieder; ein Kapitel kommt mit seinen fehlenden Unterkapiteln, ein Unterkapitel in sein
+  Kapitel (fehlt es, mit ihm). In früheren Fassungen blieben Unterkapitel beim Verschieben und
+  Entfernen zurück und stehen seitdem unter einem anderen Kapitel. Ein solches Pflichtenheft bleibt,
+  wie es ist; in Ordnung bringt man es, indem man das Kapitel *Ansprechpartner* entfernt und aus der
+  Vorlage wieder einfügt: Es nimmt die zurückgebliebenen Unterkapitel mit ihrem Inhalt wieder auf.
+  Was noch in ihm steht, kommt mit dem Inhalt der Vorlage zurück – die Rückfrage nennt, wessen
+  eigener Inhalt dabei verloren ginge. Stehen die Unterkapitel nach mehrmaligem Verschieben in
+  verschiedenen Kapiteln, holt man die übrigen mit ihren Pfeilen zurück;
   **Text der Vorlage wiederherstellen** (im geöffneten Abschnitt, solange sein Text von dem der
   Vorlage abweicht) setzt den Text nach Rückfrage auf den der Vorlage zurück, Titel, Gliederung und
   Funktionen bleiben. Absätze trennt eine
@@ -3093,9 +3107,10 @@ Liste auf sechs („Alle … Punkte zeigen“).
   Kapitelnummern und die Nummern der Anlagen und der Kapitelverweise im Text zählen nicht (kommt
   ein Kapitel hinzu, rücken Anlagen und Verweise nach, ohne dass die Kapitel, die sie nennen, als
   geändert gelten – ein eingefügtes, verschobenes oder entferntes Kapitel steht nur selbst im
-  Änderungsindex; ein Stand aus einer früheren Fassung wird mit den damaligen Kapitel- und
-  Anlagennummern verglichen, `offeneAenderungen`). Die **Reihenfolge** zählt: Ein Kapitel, ein
-  Workflow der Anlage oder eine Kategorie der Plancodierung an anderer Stelle schlägt „Kapitel „…“
+  Änderungsindex, ein entferntes auch ohne eigene Zeilen für seine Unterkapitel und
+  Ansprechpartner: „Kap. 5 · Kapitel „Ansprechpartner“ entfallen“; ein Stand aus einer früheren
+  Fassung wird mit den damaligen Kapitel- und Anlagennummern verglichen, `offeneAenderungen`). Die
+  **Reihenfolge** zählt: Ein Kapitel, ein Workflow der Anlage oder eine Kategorie der Plancodierung an anderer Stelle schlägt „Kapitel „…“
   verschoben“, „Planlauf „…“ verschoben“ bzw. „Plancodierung: … verschoben“ vor – eingefügte oder
   entfallene Einträge verschieben die übrigen nicht; ein bloßer Wechsel zwischen Kapitel und
   Unterkapitel zählt nicht. Seit Fassung 20 gehört zu jedem Workflow auch die Tabelle der Schritte –
@@ -4330,7 +4345,8 @@ src/
                      (neuesProjektMarkieren); Reihenfolge der Projekte (nachProjektnummer)
         seed.ts      Funktionen aus dem Funktionskatalog, Standard-Prozessketten und Demodaten
         register.ts  Sicht für das Projektregister und Übernahme von dort
-        pflichtenheft.ts  Pflichtenheft: Platzhalter, Kapitelschlüssel und -verweise, Ansprechpartner,
+        pflichtenheft.ts  Pflichtenheft: Platzhalter, Kapitelschlüssel und -verweise, Kapitel mit
+                     ihren Unterkapiteln verschieben und einfügen, Ansprechpartner,
                      Unterschriften, Prüfliste „Vor der Ausgabe prüfen“, Ausgaben (Stand und
                      Änderungen), Druckfassung, Umstellung auf Fassung 20
         pflichtenheftVorlagen.ts  Mitgelieferte Vorlagen je Geschäftsbereich (mit Schlüsseln der
