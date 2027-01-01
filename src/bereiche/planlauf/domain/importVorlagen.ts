@@ -72,18 +72,30 @@ export const PLAN_SPALTEN: Record<string, string[]> = {
 /**
  * Weitere Schreibweisen aus Planlisten der Büros – nur für Felder, zu denen
  * `PLAN_SPALTEN` keine Spalte findet (`mitWeiterenSpalten`): In `PLAN_SPALTEN`
- * selbst schlüge „Abgabe“ links von „Eingang Soll“ die richtige Spalte. Jede
- * sagt eindeutig, was gemeint ist. Bewusst nicht dabei sind „Termin“ und
- * „Soll-Termin“ (welcher?), „Abgabe Soll“ neben „Abgabe Ist“, „Planname“ (bei
- * manchen Büros der Dateiname) und „Inhalt“.
+ * selbst schlüge „Lieferdatum“ links von „Eingang Soll“ die richtige Spalte.
+ * Bewusst nicht dabei sind „Termin“ und „Soll-Termin“ (welcher?), „Abgabe“ (Tag
+ * der Abgabe, Ja/Nein oder Bearbeiter), „Planname“ (bei manchen Büros der
+ * Dateiname) und „Inhalt“. Auch die Namen fürs Eingang Soll sagen nicht, ob der
+ * geplante oder der tatsächliche Tag gemeint ist: Nennt eine andere Spalte den
+ * Solltermin, gelten sie nicht (`nenntSolltermin`).
  */
 export const PLAN_SPALTEN_WEITERE: Record<string, string[]> = {
   nummer: ['Zeichnungsnummer', 'Zeichnungs-Nr.'],
   titel: ['Planbezeichnung', 'Planbenennung', 'Benennung', 'Plantitel'],
   index: ['Ind.', 'Planindex'],
-  eingangSoll: ['Liefertermin', 'Lieferdatum', 'Abgabetermin', 'Abgabedatum', 'Abgabe'],
+  eingangSoll: ['Liefertermin', 'Lieferdatum', 'Abgabetermin', 'Abgabedatum'],
   bemerkung: ['Bemerkungen', 'Anmerkung', 'Anmerkungen'],
 };
+
+/**
+ * Überschrift, die den Solltermin selbst nennt: „Termin“, „Plantermin“ oder
+ * „Soll“ als Wort – auch zusammengeschrieben („Solltermin“), aber nicht
+ * „Sollingen“. Zugeordnet wird sie nicht (welcher Termin?); daneben ist
+ * „Lieferdatum“ aber oft der Tag der Lieferung und darum nicht das Eingang Soll.
+ */
+const nenntSolltermin = (ueberschrift: string) =>
+  /^(plan)?termin$/.test(ueberschriftSchluessel(ueberschrift)) ||
+  /soll(?=termin|datum|abgabe|liefer|eingang|\P{L}|$)/u.test(ueberschrift.toLowerCase());
 
 const schluesselVon = (namen: readonly string[]) => new Set(namen.map(ueberschriftSchluessel));
 
@@ -94,7 +106,7 @@ const schluesselVon = (namen: readonly string[]) => new Set(namen.map(ueberschri
  * die nicht von Hand zugeordnet ist (`gemerkt`, auch „– nicht übernehmen –“).
  * Leer bleibt es auch,
  * - wenn eine Spalte mit einer der ersten Schreibweisen des Feldes von Hand
- *   anders zugeordnet ist: Wer „Eingang Soll“ abwählt, will keine „Abgabe“,
+ *   anders zugeordnet ist: Wer „Eingang Soll“ abwählt, will kein „Lieferdatum“,
  * - wenn mehrere Überschriften in Frage kommen („Liefertermin“ und
  *   „Lieferdatum“): Welche gemeint ist, entscheidet der Anwender.
  */
@@ -125,7 +137,7 @@ function mitWeiterenSpalten(
  * Schritts als Eingang Soll des Plans; der Import liest sie nicht. Kurzfassung,
  * Terminmatrix und Chronik (`kennspalten`) nennen dieselben Spalten am Eintrag
  * und lassen sich lesen; ihre übrigen Spalten sind Stand und Termine der
- * Schritte – „Abgabe“ ist dort der Name eines Schritts, kein Eingang Soll.
+ * Schritte – auch ein Schritt „Abgabetermin“ ist dort kein Eingang Soll.
  */
 export function exportAusKaPlan(kopf: readonly string[]): 'langfassung' | 'kennspalten' | null {
   const ueberschriften = new Set(kopf.map(ueberschriftSchluessel));
@@ -154,7 +166,9 @@ const GENAUE_CODIERUNG = [
  * - Felder, die leer geblieben sind, füllen die weiteren Schreibweisen
  *   (`mitWeiterenSpalten`) – den Titel nur neben einer Spalte mit der
  *   Codierung: Steht „Planbezeichnung“ allein, ist sie oft selbst die Codierung.
- *   In einem Export aus KaPlan (`exportAusKaPlan`) gelten sie nicht.
+ *   Das Eingang Soll nur, wenn keine nicht zugeordnete Spalte den Solltermin
+ *   selbst nennt (`nenntSolltermin`) – sonst gälte neben „Soll-Termin“ der Tag
+ *   der Lieferung. In einem Export aus KaPlan (`exportAusKaPlan`) gelten sie nicht.
  * Eine Zuordnung von Hand geht immer vor.
  */
 export function planSpalten(
@@ -173,6 +187,9 @@ export function planSpalten(
   if (exportAusKaPlan(kopf)) return erkannt;
   const ergaenzt = mitWeiterenSpalten(erkannt, kopf, felder, PLAN_SPALTEN_WEITERE, gemerkt);
   if (ergaenzt.nummer === undefined && erkannt.titel === undefined) delete ergaenzt.titel;
+  if (erkannt.eingangSoll === undefined && kopf.some((name, i) => nenntSolltermin(name) && !vonHand(schluessel[i]))) {
+    delete ergaenzt.eingangSoll;
+  }
   return ergaenzt;
 }
 
@@ -317,6 +334,7 @@ export const ROLLEN_SPALTEN_WEITERE: Record<string, string[]> = {
 };
 
 const MIT_NR = schluesselVon(STRASSE_MIT_NR);
+const PLZ_UND_ORT = ueberschriftSchluessel('PLZ / Ort');
 /** Anders als „Nr.“ gelten sie überall, die erste vor der zweiten. */
 const HAUSNUMMER_AUSGESCHRIEBEN = ['Hausnummer', 'Hausnr.'].map(ueberschriftSchluessel);
 
@@ -331,6 +349,8 @@ const HAUSNUMMER_AUSGESCHRIEBEN = ['Hausnummer', 'Hausnr.'].map(ueberschriftSchl
  * die Hausnummer schon dabeisteht. Eine Spalte „Hausnummer“ oder „Hausnr.“ gilt
  * immer, eine Zuordnung von Hand (`gemerkt`) auch: Von mehreren Spalten dieser
  * Überschrift nimmt sie ebenso die rechts von „Straße“, sonst die erste.
+ * Steht „PLZ / Ort“ für den Ort, zählt eine eigene Spalte „PLZ“ nicht noch
+ * einmal – außer von Hand.
  *
  * Die Schreibweise „Nr.“ bleibt in `ROLLEN_SPALTEN`: An ihr erkennt der Import
  * auch die Kopfzeile („Nr. · Name · …“ – mindestens zwei erkannte Spalten).
@@ -344,6 +364,9 @@ export function funktionsSpalten(
   const { hausnummer, ...uebrige } = mitWeiterenSpalten(erkannt, kopf, felder, ROLLEN_SPALTEN_WEITERE, gemerkt);
   if (erkannt.nachname === undefined && erkannt.vorname !== undefined) delete uebrige.nachname;
   const schluessel = kopf.map(ueberschriftSchluessel);
+  const { plz, ort } = uebrige;
+  const ortMitPlz = ort !== undefined && schluessel[ort] === PLZ_UND_ORT;
+  if (ortMitPlz && plz !== undefined && !Object.hasOwn(gemerkt, schluessel[plz])) delete uebrige.plz;
   const vonHand = hausnummer !== undefined && Object.hasOwn(gemerkt, schluessel[hausnummer]);
   const ausgeschrieben = vonHand
     ? undefined
