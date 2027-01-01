@@ -1,0 +1,57 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -793,10 +793,11 @@
+     Ursache der Nacharbeit rechnen mit diesem Weg,
+   * `domain/protokoll.ts` Änderungsprotokoll: `protokollNachziehen` vergleicht in jedem `mutate()`
+     alten und neuen Stand und schreibt je Lauf, was jemand getan hat (nichts Berechnetes);
+-    Terminänderungen sowie Start und Ende eines Laufs bekommen die Art (`ProtokollEintrag.art`
++    Terminänderungen – auch ergänzte und entfernte Schritte – sowie Start und Ende eines Laufs
++    bekommen die Art (`ProtokollEintrag.art`
+     `termin` bzw. `planlauf`) – die Chronik des Exports liest sie; **ein neuer Eintrag dieser Art
+-    trägt sie**, Einträge früherer Fassungen erkennt die Chronik am Anfang des Textes
+-    (`TERMIN_TEXTE`, `PLANLAUF_TEXTE` in `domain/chronik.ts`), ebenso der Terminnachweis die Zeilen
++    trägt sie**, Einträge früherer Fassungen erkennt die Chronik am Text
++    (`TERMIN_TEXTE`, `SCHRITT_ZEILE`, `PLANLAUF_TEXTE` in `domain/chronik.ts`), ebenso der Terminnachweis die Zeilen
+     zu freien Tagen des Projekts (`FREIE_TAGE_ZEILE`); heißt ein Lauf neu, weil die Codierung seines
+     Eintrags (ohne Codierung der Titel) berichtigt wurde, steht das in einer Zeile ohne Art
+     („Plancodierung berichtigt: … → …“, `bezeichnungBerichtigt`), mit einem zugleich berichtigten
+@@ -804,7 +805,9 @@
+     Bearbeitung), schließt mit „(… Schritte zurückgesetzt)“ – der Verursacher steht davor, denn die
+     Chronik erkennt sie an diesem Ende (`ZURUECKGESETZT_ZEILE`); den Eingang des offenen ersten
+     Schritts (`istErsterSchritt`) schreibt es nicht – er folgt Start und Eingang Soll, ist also
+-    berechnet,
++    berechnet. Den Text eines Eintrags zeigen Karte „Protokoll“, Terminnachweis und Chronik über
++    `protokollText` (früher gespeicherte Zeilen zu einem Schritt ohne Funktion ohne das überzählige
++    Komma; der Bestand bleibt),
+   * `domain/pruefbericht.ts` Prüfbericht zur formalen Prüfung – **freiwillig und unabhängig vom
+     Schritt**: allein über den Knopf „Prüfbericht erstellen …“ im Planlauf an einem Schritt „Formale
+     Prüfung“ (`pruefberichtMoeglich` – erkannt am Namen, ein eigenes Kennzeichen gibt es nicht;
+@@ -1438,15 +1441,25 @@
+     führt sie den weiteren Weg laut Prognose mit – den nächsten Durchlauf und den Standardprozess
+     danach, „Im Plan“ mit voraussichtlichen Terminen; was das ist, sagt allein
+     `prognoseNachVerlauf` (`domain/simulation.ts`, auch für die Terminmatrix), im Planlauf selbst
+-    bleibt der Verlauf beim Rücksprung stehen,
++    bleibt der Verlauf beim Rücksprung stehen. Frühere Durchläufe von Schritten, die der heutige
++    Verlauf nicht mehr berührt (Rückmeldung an den Planer, erneute Vorlage), stehen ohne Nr. hinter
++    der Ausführung, auf die sie folgten – wo, ermittelt allein `abseitsDesVerlaufs`, das jede Runde
++    (gleiches `beendetAm`) mit `verfolgen` nachspielt. Der erste Schritt mit Eingang Soll zeigt
++    „laut Eintrag“ statt der Frist und keinen Eingang, nach derselben Regel wie `mitEingangSoll` im
++    Terminnachweis,
+   * `domain/chronik.ts` der Umfang „Chronik“ des Exports (`pages/projekt/ExportDialog.tsx`
+     mit `ChronikFelder.tsx`): was in einem Zeitraum in den Planläufen eines Projekts geschah –
+     **die einzige Stelle dafür** (`chronikBilden`; Zeitraum `chronikZeitraum`, Filter nach
+     Planpaket, Gewerk und Art `CHRONIK_ARTEN`; Excel `chronikBlatt`, PDF `chronikHtml` mit
+     `CHRONIK_STIL`). Quellen sind allein Ausführungen (Historie und aktuelle Schritte, am Tag des
+     Ist), vorbereitete E-Mails (`erinnerungen`) und das Änderungsprotokoll mit seiner
+-    Art; alle Läufe des Projekts, auch abgebrochene und ersetzte, was ein neuer Index vom Vorgänger
+-    übernahm, nur einmal (im selben Lauf zählt jedes Ereignis); was ein Lauf mit `laufUebernehmen`
++    Art; eine Änderung am Projekt („Projekt: …“, sie steht im Protokoll jedes laufenden Laufs) fasst
++    erst die Chronik zusammen, nach den Filtern: eine Zeile mit der Zahl der Planläufe
++    (`projektEinmal`, `ChronikEreignis.laeufe`), im Protokoll der Läufe bleibt sie je Lauf; alle
++    Läufe des Projekts, auch abgebrochene und ersetzte, was ein neuer Index oder ein Neustart vom
++    Vorgänger übernahm, nur einmal (im selben Lauf zählt jedes Ereignis) – erkannt an `kennung`
++    (Text ohne Durchlauf und weiteren Weg, Tag, Person) und daran, dass es zur selben Zeit erfasst
++    wurde oder die Zeit auf einer Seite nicht bekannt ist (`Fundstellen`); was ein Lauf mit `laufUebernehmen`
+     vom Stand eines anderen Eintrags bekam (Vermerk `UEBERNAHME_VERMERK` in `domain/engine.ts`, gelesen
+     mit `uebernahmeVermerk` – auch vom Terminnachweis),
+     steht nur bei der Quelle, gibt es sie nicht mehr, einmal beim ersten Plan. Dazu die

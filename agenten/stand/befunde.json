@@ -8119,7 +8119,7 @@
       "iteration": 7,
       "tester": "team",
       "gemeldetAm": "2026-12-31T14:14:31.767Z",
-      "status": "zurueckgestellt",
+      "status": "uebernommen",
       "titel": "Chronik: Nach einem Neustart mit „Erledigte Schritte übernehmen“ steht eine Erledigung aus dem zweiten Durchlauf doppelt",
       "ansicht": "Projekt · Planläufe · Export · Chronik (auch Nachträge)",
       "art": "fehler",
@@ -8149,10 +8149,12 @@
         "am": "2026-12-31T14:44:42.430Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, für Runde 8 vorgesehen (Chronik).",
-        "am": "2026-12-31T14:44:43.345Z"
-      }
+        "was": "umsetzen",
+        "grund": "Runde 12, mit F-0146: dieselbe Datei, und der Monatsbericht zählt sonst eine Erledigung doppelt.",
+        "am": "2027-01-01T18:20:08.840Z"
+      },
+      "mitPaket": "F-0146",
+      "abgeschlossenAm": "2027-01-01T19:36:27.591Z"
     },
     {
       "id": "F-0115",
@@ -10345,7 +10347,7 @@
       "iteration": 11,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T11:43:37.779Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Chronik: Ein nachträglich eingefügter Schritt fehlt ganz, eine Betriebsruhe steht dafür je laufendem Planlauf einmal",
       "ansicht": "Projekt · Planläufe · Export · Chronik (PDF und Excel)",
       "art": "fehler",
@@ -10387,19 +10389,88 @@
         "programmierer": "standard",
         "zweig": "arbeit/F-0146",
         "iteration": 12,
-        "begonnenAm": "2027-01-01T18:19:43.054Z",
-        "nachbesserungen": 0,
+        "begonnenAm": "2027-01-01T18:20:08.896Z",
+        "nachbesserungen": 1,
         "zusammen": [
-          "F-0147"
-        ]
-      }
+          "F-0147",
+          "F-0114"
+        ],
+        "zusammenfassung": "Chronik: Ein ergänzter oder entfernter Schritt steht als Terminänderung darin, auch aus gespeicherten Einträgen ohne Art (am Text erkannt). Eine Änderung am Projekt steht und zählt einmal, mit der Zahl der betroffenen Planläufe („6 Planläufe“); mit Filter zählen nur dessen Planläufe, bei genau einem steht dessen Eintrag da. Nach einem Neustart mit „Erledigte Schritte übernehmen“ steht keine Erledigung doppelt: verglichen wird ohne Durchlauf und weiteren Weg, dafür mit dem Zeitpunkt der Erfassung – zu verschiedenen Zeiten Erfasstes bleibt verschieden. Langfassung: Frühere Durchläufe abseits des heutigen Verlaufs (Rückmeldung an Planer, Erneute Vorlage) stehen hinter der Ausführung, auf die sie folgten; der erste Schritt mit Eingang Soll zeigt „laut Eintrag“ statt der Frist und keinen Eingang, wie im Terminnachweis. Änderungsprotokoll am Planlauf, Kurzfassung und Terminmatrix unverändert; keine Rotfärbung früherer Durchläufe, weil gleichartige Zeilen im Verlauf ebenfalls nur grau sind. Nachbesserung 1: „Schritt „…“ ergänzt (Frist …)“ ohne Funktion ohne Komma, auch bei schon gespeicherten Zeilen (beim Lesen geglättet: Chronik, Karte „Protokoll“, Terminnachweis; der Bestand bleibt); ein Funktionswechsel nennt eine fehlende Funktion mit „–“. N-270: im PDF der Langfassung „Verantwortlich“ und „Person“ ohne Angabe „–“, ebenso „Funktion“ im PDF des Terminnachweises. README: Satz zur Reihenfolge der Rückläufe eingeschränkt.",
+        "commits": [
+          "c623fda17fdebb1051d55a87b11c6a4360febfff",
+          "f0899138984ab6af7916ab452c516bb81493a632",
+          "d3bf54285c5e9e6476cc6bc9656b471a59a9f73f",
+          "b4369d310468f1e89bf81fee0fcc99fdd05d773a"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/Protokoll.tsx",
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/domain/chronik.ts",
+          "src/bereiche/planlauf/domain/export.ts",
+          "src/bereiche/planlauf/domain/protokoll.ts",
+          "src/bereiche/planlauf/domain/types.ts"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "1) Ist der Erfassungszeitpunkt auf einer Seite nicht bekannt (frühere Durchläufe, ältere Bestände), entscheidet weiter allein der Text: Wird derselbe Schritt mit demselben Ist im Vorgänger und im neu gestarteten Lauf je einmal erledigt, kann dann eine der beiden fehlen (Zufallsläufe: 8 von rund 47.000 neu betroffen, 97 bisher fehlende stehen jetzt da). 2) Neu sichtbar: Zwei „Planlauf gestartet“ desselben Eintrags am selben Tag zu verschiedenen Zeiten stehen beide da (bisher verschluckt). 3) Läuft gerade ein weiterer Rücklauf, liegen Rückmeldung und Erneute Vorlage wieder im Verlauf; ihre früheren Durchläufe stehen dann wie bisher unter ihrem Schritt („je Schritt zuerst die früheren“). 4) Wurde die Antwort der Entscheidung nachträglich geändert, steht ein früherer Durchlauf ohne auffindbaren Auslöser hinter der letzten Ausführung derselben Runde, sonst vor der Prognose. 5) „Schritt … entfernt“ ist nur an der Fachlogik geprüft – im Planlauf gibt es keinen Knopf dafür. 6) Schon gespeicherte Zeilen „Funktion von „…“ geändert:  → …“ (vorher ohne Funktion) bleiben, wie sie sind; neue nennen „–“.",
+        "geliefertAm": "2027-01-01T19:31:42.562Z",
+        "zusammengefuehrt": "329ab53",
+        "claudeMd": "agenten/stand/claude-md/F-0146.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.3,
+          "urteil": "nachbessern",
+          "begruendung": "Chronik und Langfassung sind deutlich verlässlicher geworden: Ein eingefügter Schritt steht im Wochenbericht, eine Betriebsruhe nur noch einmal statt je Planlauf, und Rückmeldung und erneute Vorlage stehen dort, wo sie geschahen, statt hinter dem Postversand. In 3.000 zufällig durchgespielten Projekten mit 191.602 Ereignissen steht keines mehr doppelt (vorher 3.628) und es fehlen 29 statt 765; Kurzfassung und Terminmatrix blieben unverändert. Übernommen wird noch nicht, weil ein eingefügter Schritt ohne Funktion im Bericht an Dritte als „Schritt „Abstimmung Sperrpause“ ergänzt (, Frist 5 Arbeitstage)“ erscheint, und das ist der einfachste Weg, einen Schritt einzufügen. Dazu beschreibt ein Satz der README die neue Reihenfolge nicht für alle Rückläufe richtig; beides ist schnell behoben.",
+          "kriterien": {
+            "nutzen": 1.6,
+            "umsetzung": 2,
+            "bedienung": 2.8,
+            "regeltreue": 2.2
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "1) Leere Funktion im Text. In der Oberfläche nachgestellt: Planlauf, „Schritt einfügen“, nur die Bezeichnung eintragen, „Speichern“. Chronik (PDF und Excel) zeigt „Schritt „Abstimmung Sperrpause“ ergänzt (, Frist 5 Arbeitstage)“. Soll: „… ergänzt (Frist 5 Arbeitstage)“. (a) `domain/protokoll.ts`, Zeile 240: die Funktion samt Komma nur nennen, wenn sie eingetragen ist, etwa `(${s.roleName ? `${s.roleName}, ` : ''}Frist …)`. (b) Schon gespeicherte Zeilen, die die Chronik mit dieser Änderung erstmals zeigt, beim Lesen ebenso glätten: `domain/chronik.ts`, in der Schleife über `run.protokoll` bei `text: p.text` nur für Zeilen nach `SCHRITT_ZEILE` „“ ergänzt (, “ durch „“ ergänzt (“ ersetzen; der gespeicherte Eintrag bleibt, wie er ist. `SCHRITT_ZEILE` erkennt den neuen Text weiterhin. Beides in einer Kopie erprobt: 300 Zufallsbestände, 173 solche Zeilen vorher, 0 danach, sonst kein Unterschied. 2) README, Absatz „Langfassung“: „Abgeschlossene Rückläufe lesen sich der Reihe nach: … hinter der formalen Prüfung, die sie ausgelöst hat“ gilt nur für das „Nein“ an der formalen Prüfung. Nach „Nein“ an der „BVB-Freigabe“ stehen Rückmeldung und erneute Vorlage hinter der BVB-Freigabe, und die 3. Ausführung der formalen Prüfung (23.11.) steht über der erneuten Vorlage (20.11.), weil Schritte im Verlauf weiter zuerst ihre früheren Durchläufe zeigen. Den Satz darauf einschränken: hinter der Entscheidung, die sie ausgelöst hat; Schritte im heutigen Verlauf zeigen weiter je Schritt zuerst die früheren Durchläufe. Am Code der Reihenfolge ist nichts zu ändern.",
+          "am": "2027-01-01T19:22:02.333Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Der Wochenbericht ist jetzt vollständig und zählt richtig: Ein eingefügter Schritt steht darin, eine Betriebsruhe nur noch einmal statt je Planlauf, und die Langfassung zeigt Rückmeldung und erneute Vorlage dort, wo sie geschahen, statt hinter dem Postversand. In 3.000 zufällig durchgespielten Projekten mit 191.602 Ereignissen stand keines mehr doppelt (vorher 3.628), und es fehlten 29 statt 765. Der Mangel aus dem ersten Gutachten ist behoben: Ohne Funktion heißt die Zeile „ergänzt (Frist 5 Arbeitstage)“, auch bei schon gespeicherten Einträgen. Eine Grenze bleibt: Führt ein „Nein“ an der BVB-Freigabe über mehrere Schritte zurück, steht die Langfassung nicht streng nach Datum; die README sagt das jetzt so.",
+        "kriterien": {
+          "nutzen": 1.6,
+          "umsetzung": 1.8,
+          "bedienung": 1.9,
+          "regeltreue": 1.7
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T19:35:53.778Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0146-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0146-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T19:36:27.591Z"
     },
     {
       "id": "F-0147",
       "iteration": 11,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T11:43:37.779Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Langfassung: Rückmeldung und erneute Vorlage stehen grau hinter dem Postversand, und die erste Zeile rechnet nicht auf",
       "ansicht": "Projekt · Planläufe · Export · Langfassung (PDF und Excel)",
       "art": "verstaendlichkeit",
@@ -10436,7 +10507,8 @@
         "grund": "Runde 12, Paket 2: Chronik und Langfassung gehen in Besprechungen; fehlende Schritte und falsch gereihte Zeilen führen dort in die Irre.",
         "am": "2027-01-01T16:56:56.450Z"
       },
-      "mitPaket": "F-0146"
+      "mitPaket": "F-0146",
+      "abgeschlossenAm": "2027-01-01T19:36:27.591Z"
     },
     {
       "id": "F-0148",
@@ -10583,7 +10655,7 @@
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Geschäftsbereich nachträglich richtiggestellt: Das Pflichtenheft nennt „Fahrweg“, behält aber die Texte für Bahnhöfe – und die Prüfliste führt zu Feldern, die es nicht mehr gibt",
       "ansicht": "Projekt · Einstellungen › „Stammdaten“ (Geschäftsbereich); Reiter „Pflichtenheft“ – Prüfliste „Vor der Ausgabe prüfen“, PDF",
       "art": "verstaendlichkeit",
@@ -10620,6 +10692,19 @@
         "was": "umsetzen",
         "grund": "Runde 12, Paket 3: kleine Verbesserungen am Pflichtenheft, nach F-0148 in derselben Datei.",
         "am": "2027-01-01T16:56:56.540Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0149",
+        "iteration": 12,
+        "begonnenAm": "2027-01-01T19:36:34.152Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0150",
+          "F-0151",
+          "F-0152",
+          "F-0153"
+        ]
       }
     },
     {
@@ -10627,7 +10712,7 @@
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Neuer Ansprechpartner im Änderungsindex: „Projektleitung: Angaben aktualisiert – Sven Falk“ – wortgleich wie bei einer neuen Telefonnummer (Rest von F-0076)",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Dialog „Änderungen vermerken“, Anlage „Änderungsindex“ der PDF",
       "art": "verstaendlichkeit",
@@ -10663,14 +10748,15 @@
         "was": "umsetzen",
         "grund": "Runde 12, Paket 3: kleine Verbesserungen am Pflichtenheft, nach F-0148 in derselben Datei.",
         "am": "2027-01-01T16:56:56.606Z"
-      }
+      },
+      "mitPaket": "F-0149"
     },
     {
       "id": "F-0151",
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Assistent wählt im neuen Projekt alle Workflows vor und behauptet, es seien „die im Projekt verwendeten“",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Assistent „Pflichtenheft erstellen“, Schritt 4 „Planläufe“",
       "art": "fehler",
@@ -10705,14 +10791,15 @@
         "was": "umsetzen",
         "grund": "Runde 12, Paket 3: kleine Verbesserungen am Pflichtenheft, nach F-0148 in derselben Datei.",
         "am": "2027-01-01T16:56:56.700Z"
-      }
+      },
+      "mitPaket": "F-0149"
     },
     {
       "id": "F-0152",
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Prüfliste ist leer, obwohl das Pflichtenheft für die Fachprüfung niemanden nennt: „Planprüfer“ steht im Ablauf, aber nicht bei den Ansprechpartnern",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Prüfliste „Vor der Ausgabe prüfen“, Kapitel „Planprüfer / Prüfingenieure“, Anlage „Planläufe“",
       "art": "funktion",
@@ -10747,14 +10834,15 @@
         "was": "umsetzen",
         "grund": "Runde 12, Paket 3: kleine Verbesserungen am Pflichtenheft, nach F-0148 in derselben Datei.",
         "am": "2027-01-01T16:56:56.761Z"
-      }
+      },
+      "mitPaket": "F-0149"
     },
     {
       "id": "F-0153",
       "iteration": 11,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T11:43:37.780Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Plancodierung: Der Unterstrich als Trennzeichen lässt sich nicht ändern, und das Programm sagt es nicht – wer den Hinweis umschreibt, druckt einen Widerspruch",
       "ansicht": "Projekt · Reiter „Pflichtenheft“ – Karte „Plancodierung“, Anlage „Plancodierung“ der PDF",
       "art": "verstaendlichkeit",
@@ -10788,7 +10876,8 @@
         "was": "umsetzen",
         "grund": "Runde 12, Paket 3: kleine Verbesserungen am Pflichtenheft, nach F-0148 in derselben Datei.",
         "am": "2027-01-01T16:56:56.811Z"
-      }
+      },
+      "mitPaket": "F-0149"
     },
     {
       "id": "F-0154",
