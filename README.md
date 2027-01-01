@@ -3018,9 +3018,8 @@ Liste auf sechs („Alle … Punkte zeigen“).
   nach unten, entfernen, **+ Kapitel**, **+ Ansprechpartner**). Ein Kapitel wandert **mit seinen
   Unterkapiteln** über das ganze Nachbarkapitel, ein Unterkapitel um eine Zeile, am Rand seines
   Kapitels in das benachbarte. Die Seite rollt dabei mit, der Pfeil bleibt unter der Maus: Mehrere
-  Klicks hintereinander schieben dasselbe Kapitel weiter – auch wo die Seite nicht weit genug rollen
-  kann, solange man kurz danach und ohne neu zu zielen klickt. Der Tastaturfokus bleibt am Pfeil;
-  sperrt er sich am Rand der Liste, geht er an die Überschrift des Abschnitts. Ein neues Kapitel
+  Klicks hintereinander schieben dasselbe Kapitel weiter. Der Tastaturfokus bleibt am Pfeil; sperrt
+  er sich am Rand der Liste, geht er an die Überschrift des Abschnitts. Ein neues Kapitel
   kommt vor das Anlagenverzeichnis („Kapitel 11 angelegt – vor dem Anlagenverzeichnis.“), ein neuer
   Abschnitt *Ansprechpartner* als Unterkapitel hinter die übrigen („Kapitel 5.6 angelegt.“): Die
   Seite rollt zu ihm, sein Titel ist zum Überschreiben gewählt. Ein Klick öffnet den Abschnitt: Titel,
