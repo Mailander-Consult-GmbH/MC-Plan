@@ -1,0 +1,37 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1167,7 +1167,8 @@
+     (`pflichtenheftHtml`, eigene helle Gestaltung; Anlage „Planläufe“ je Workflow das Ablaufdiagramm
+     auf A3 quer – `@page a3-quer` mit den Maßen aus `SEITE`, immer A3, das übrige Pflichtenheft A4 –,
+     danach auf A4 quer die Tabelle der Schritte aus `schrittTabelle` mit `SCHRITT_TABELLE_STIL`
+-    (`domain/workflowDruck.ts`, dieselbe wie im Workflow-Druck); das Logo oben rechts auf jeder Seite steht als
++    (`domain/workflowDruck.ts`, dieselbe wie im Workflow-Druck; eine Gruppenzeile wie „Abweichungen“
++    steht dort nie allein am Seitenende); das Logo oben rechts auf jeder Seite steht als
+     `data:`-Adresse aus `bildAlsDatenUrl` im Seitenrand `@top-right` – `logoImSeitenrand` mit
+     `DRUCK_LOGO` aus `src/shared/print.ts`, ebenso im Terminnachweis als PDF; nur so lässt sich ein Bild
+     dort in der Größe festlegen, und es ist beim Druck schon geladen; die Querformatseiten haben
+@@ -1243,7 +1244,13 @@
+   * `components/WorkflowEditor.tsx` Workflow-Editor (projektübergreifend, Projektvariante,
+     einzelner Planlauf): Ablaufbild und Tabelle „Schritte und Fristen“ (`SchrittTabelle`, in der
+     Reihenfolge `bildFolge` aus `domain/workflowGraph.ts` – dieselbe im Druck) ändern denselben
+-    Stand mit denselben Rückgängig-Schritten (`aendern` mit `feld`); Fristfelder nur über `FristEingabe` (darf beim Tippen leer sein, 0 bis 999).
++    Stand mit denselben Rückgängig-Schritten (`aendern` mit `feld`; was nichts ändert oder im selben
++    Feld zurückgetippt ist, hinterlässt keinen, und ob es Änderungen gibt, sagt `useAusgangsstand`
++    aus `components/Verwerfen.tsx`). „+ Neuer Schritt“ in jeder Auswahl „Weiter mit“ legt eine
++    Aufgabe genau in diesen Übergang; wohin sie führt, sagt allein `neuerSchrittNach`
++    (`domain/workflowGraph.ts`): nach einer Antwort mit „führt zu Nacharbeit“ ohne eigenen Weg zurück
++    zur Entscheidung, sonst zum bisherigen Ziel – alle übrigen Übergänge bleiben. Pfeil- und
++    Bildtasten öffnen die Auswahl (`showPicker`), statt zugeklappt schon zu wählen. Fristfelder nur über `FristEingabe` (darf beim Tippen leer sein, 0 bis 999).
+     Die Funktion eines Schritts wählt man in Schrittdetails und Tabelle aus `FunktionsAuswahl`
+     (`components/FunktionsAuswahl.tsx`, Liste mit Suche, nach Art gegliedert, mit den Gewerken –
+     Einträge `funktionsWahl` aus Prop `rollen`), ebenso den Empfänger „An“ einer E-Mail-Regel (feste
+@@ -1254,7 +1261,8 @@
+     Funktionen (Vorschlag aus `aehnlicheBezeichnung`; eine unbekannte Bezeichnung eines älteren
+     Bestands steht weiter im Feld; die Besetzung im Projekt prüft sie nicht) und Regeln mit
+     gelöschter Vorlage (`vorlageFehlt`) – als Hinweis, der das Speichern nicht sperrt –, ebenso
+-    Antworten mit „führt zu Nacharbeit“, die den Planlauf oder ihren Zweig beenden, Entscheidungen,
++    Antworten mit „führt zu Nacharbeit“, die den Planlauf oder ihren Zweig beenden oder – ab der
++    zweiten Antwort – auf einen späteren Schritt des Standardverlaufs führen, Entscheidungen,
+     deren Antworten alle dasselbe Ziel haben (eine Antwort mit eigenen E-Mail-Regeln zählt als
+     Wirkung), und Schleifen ohne Ausgang (`sackgassen`, je Schleife ein Hinweis; endet schon der
+     Standardverlauf bzw. der Standardweg des Zweigs in ihr, steht nur dessen Hinweis); die

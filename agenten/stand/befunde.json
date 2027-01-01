@@ -4065,7 +4065,7 @@
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Druck des Workflows: Die Überschrift „Abweichungen“ steht allein am Fuß der Seite, ihre Schritte folgen auf der nächsten",
       "ansicht": "Workflows – „Drucken / PDF …“ mit „Tabelle der Schritte anfügen“",
       "art": "gestaltung",
@@ -4099,7 +4099,8 @@
         "grund": "Runde 12, mit dem Workflow-Editor: eine Zeile im Druck.",
         "am": "2027-01-01T20:30:42.305Z"
       },
-      "mitPaket": "F-0156"
+      "mitPaket": "F-0156",
+      "abgeschlossenAm": "2027-01-01T21:19:15.476Z"
     },
     {
       "id": "F-0061",
@@ -11109,7 +11110,7 @@
       "iteration": 11,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T11:43:37.782Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Workflow-Editor: Für „Nein“ lässt sich kein Schritt anlegen – und der naheliegende Umweg schickt auch jeden Plan mit „Ja“ durch die Nacharbeit, bei „Vollständig“",
       "ansicht": "Workflows → Workflow-Editor, Ablaufbild und „Wie geht es weiter?“",
       "art": "bedienung",
@@ -11157,8 +11158,52 @@
           "F-0158",
           "F-0159",
           "F-0060"
-        ]
-      }
+        ],
+        "zusammenfassung": "F-0156: Jede Auswahl „Weiter mit“ im Workflow-Editor bietet „+ Neuer Schritt“. Er legt eine Aufgabe genau in diesen Übergang, öffnet sie, der Fokus steht in „Bezeichnung“. Nach einer Antwort mit „führt zu Nacharbeit“ ohne eigenen Weg führt er zurück zur Entscheidung, sonst zum bisherigen Ziel (neuerSchrittNach in domain/workflowGraph.ts). Die Ablaufprüfung meldet, ohne zu sperren, wenn eine spätere Antwort Nacharbeit bedeutet, aber auf einen späteren Schritt des Standardverlaufs führt. Der Leertext der Spalte „Abweichungen“ nennt den Weg zum neuen Schritt. Pfeil- und Bildtasten öffnen die Auswahl, statt zugeklappt schon zu wählen. F-0158: Die Kopfzeile der Tabelle „Schritte und Fristen“ steht beim Rollen bündig am oberen Rand. F-0159: Was nichts ändert oder im selben Feld zurückgetippt ist, legt keinen Rückgängig-Schritt an; beim Schließen fragt der Editor nur, wenn der Stand vom Ausgangsstand abweicht. F-0060: Die Zeile „Abweichungen“ steht im Druck nie allein am Seitenende, auch nicht in der Anlage „Planläufe“.",
+        "commits": [
+          "c71ab23a7018dd4ff589bb6d66e9e00e26cb632a",
+          "71bd61e5fba9778746491de8a212e7759bcb5151"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/WorkflowEditor.tsx",
+          "src/bereiche/planlauf/components/workflowEditor.css",
+          "src/bereiche/planlauf/domain/workflowDruck.ts",
+          "src/bereiche/planlauf/domain/workflowGraph.ts"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "1) Springt schon die erste Antwort zurück und beendet erst die zweite den Planlauf („Mängel?“ Ja zurück, Nein Ende), führt „+ Neuer Schritt“ trotz „führt zu Nacharbeit“ zum Ende, sonst gäbe es keinen Weg hinaus. 2) Führt „Nein“ bereits auf einen späteren Standardschritt, gilt das als eigener Weg: Der neue Schritt führt dorthin, der neue Hinweis nennt es. 3) Der neue Hinweis schlägt auch an, wenn „Nein“ nur Schritte überspringt und der Haken „führt zu Nacharbeit“ (Vorgabe) noch gesetzt ist; er nennt dann das Abwählen. Die mitgelieferten Workflows haben keinen Hinweis. 4) In Chromium übernimmt Escape oder Tab bei offener Auswahl den markierten Eintrag (Verhalten des Browsers); steht er auf „+ Neuer Schritt“, entsteht der Schritt, „Rückgängig“ nimmt ihn zurück. 5) Passt die Tabelle nicht in die Breite (400 und 760 px), rollt die Kopfzeile wie bisher mit. 6) Geprüft nur in Chromium, nicht in Firefox oder Safari. Vorschlag für CLAUDE.md: claude-md-F-0156.diff (nach den 58 vorhandenen anwendbar).",
+        "geliefertAm": "2027-01-01T21:00:28.833Z",
+        "zusammengefuehrt": "36e97c5",
+        "claudeMd": "agenten/stand/claude-md/F-0156.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 2,
+        "urteil": "uebernehmen",
+        "begruendung": "Ein Schritt für die Nacharbeit lässt sich jetzt dort anlegen, wo er hingehört: an der Antwort „Nein“ unter „Weiter mit“ mit „+ Neuer Schritt“. Er führt von selbst zurück zur Prüfung, vorher brauchte es dafür vier Eingriffe an drei Schritten. An rund 24.000 zufällig gebauten und den drei mitgelieferten Workflows änderte sich dabei kein anderer Übergang; ein gespeicherter Ablauf lief im Browser mit „Nein“, wieder „Nein“ und „Ja“ richtig bis zum Abschluss. Auch die drei Kleinigkeiten sind erledigt: Die Kopfzeile der Tabelle steht beim Rollen bündig, ein Klick ohne Wirkung zählt nicht mehr als Änderung, und „Abweichungen“ steht im Druck nicht mehr allein am Seitenende. Gestört hat mich: Wer „Nein“ schon auf einen Schritt am Ende des Ablaufs gelegt hat und erst danach „+ Neuer Schritt“ wählt, bekommt den Schritt davor eingefügt; der neue Hinweis verschwindet dann, obwohl der Ablauf noch nicht stimmt.",
+        "kriterien": {
+          "nutzen": 1.7,
+          "umsetzung": 2.1,
+          "bedienung": 2.2,
+          "regeltreue": 1.6
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T21:18:39.740Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0156-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0156-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T21:19:15.476Z"
     },
     {
       "id": "F-0157",
@@ -11209,7 +11254,7 @@
       "iteration": 11,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T11:43:37.782Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Schritte und Fristen“: Beim Rollen laufen Zeilen über der Kopfzeile weiter – sie steht 22 px zu tief",
       "ansicht": "Workflow-Editor, Ansicht „Schritte und Fristen“ (hell, dunkel, eingeklappte Seitenleiste)",
       "art": "gestaltung",
@@ -11242,14 +11287,15 @@
         "grund": "Runde 12, Paket 4: Workflow-Editor.",
         "am": "2027-01-01T16:56:56.918Z"
       },
-      "mitPaket": "F-0156"
+      "mitPaket": "F-0156",
+      "abgeschlossenAm": "2027-01-01T21:19:15.476Z"
     },
     {
       "id": "F-0159",
       "iteration": 11,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T11:43:37.782Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Workflow-Editor: Ein Klick auf die schon gewählte Art gilt als Änderung – leerer Rückgängig-Schritt und „Änderungen verwerfen?“",
       "ansicht": "Workflow-Editor, Schrittdetails, Feld „Art“",
       "art": "bedienung",
@@ -11283,7 +11329,8 @@
         "grund": "Runde 12, Paket 4: Workflow-Editor.",
         "am": "2027-01-01T16:56:56.977Z"
       },
-      "mitPaket": "F-0156"
+      "mitPaket": "F-0156",
+      "abgeschlossenAm": "2027-01-01T21:19:15.476Z"
     },
     {
       "id": "F-0160",
@@ -11454,7 +11501,7 @@
       "iteration": 11,
       "tester": "team",
       "gemeldetAm": "2027-01-01T11:46:30.287Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Acht Stellen, an denen KaPlan etwas Falsches sagt – darunter die Rückfrage „Plan herauslösen?“ mit dem falschen Planlauf",
       "ansicht": "Planliste, Planlauf, Übersicht, Einstellungen, Terminnachweis",
       "art": "fehler",
@@ -11493,6 +11540,14 @@
         "was": "umsetzen",
         "grund": "Runde 12, Paket 5: falsche Angaben berichtigen; N-114 und N-123 sind mit F-0143 schon erledigt.",
         "am": "2027-01-01T16:56:57.033Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0162",
+        "iteration": 12,
+        "begonnenAm": "2027-01-01T21:19:21.843Z",
+        "nachbesserungen": 0,
+        "zusammen": []
       }
     },
     {
