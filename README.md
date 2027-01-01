@@ -318,7 +318,7 @@ Dialog des Bereichs, in dem man einen Grund oder mehrere Angaben einträgt oder 
 zuordnet, etwa *Schritt anpassen*, *Neues Projekt*, *Neue Funktion*, der Planpaket-Dialog,
 *Schritte erledigen*, *Planlauf abbrechen*, *Workflow ändern und neu starten* (samt den dort
 angepassten Schritten), *Zeitraum hinzufügen* und *Soll vorgeben*, der Dialog zum Erledigen eines
-Schritts nur, wenn er ein Feld für die Freigabe- oder Prüfbericht-Nr. zeigt; Rückfragen, Dialoge, in denen man
+Schritts nur, wenn er eine Freigabe- oder Prüfbericht-Nr. erfasst; Rückfragen, Dialoge, in denen man
 nur auswählt oder einen einzelnen Wert angibt (etwa *Planpaket zuweisen*, *Gewerk / Planungsphase*
 oder *Eingang Soll*), und die Optionen für Druck und Export schließen dort weiter –, ebenso *E-Mail
 senden* nach dem Erledigen eines Schritts, das sich danach nicht wieder aufrufen lässt
@@ -1215,14 +1215,7 @@ wenig Angaben für sich („… mit auffällig wenig Angaben (nicht vorgewählt)
 und die nur mit Plancodierung und Titel als Teil der neuen („neu“ mit „, davon … ohne
 Plancodierung“, „… nur mit Plancodierung und Titel“). Sie zeigt zuerst nur Zeilen, die etwas
 ändern oder einen Hinweis haben; **Unveränderte Zeilen zeigen (n)** blendet die übrigen dazu (ändert
-keine Zeile etwas: „Keine Zeile ändert etwas.“). **Nur Zeilen mit Hinweisen zeigen (n)** daneben
-zeigt genau die Zeilen mit Hinweisen, gleich welchen Stands – so sieht man in einer langen Liste auf
-einen Blick, was die Vorschau anmerkt und was sie nicht vorgewählt hat (der Umschalter erscheint,
-wenn sonst auch Zeilen ohne Hinweis in der Tabelle stünden; solange er an ist, ruht „Unveränderte
-Zeilen zeigen“). Das Kästchen in der Kopfzeile der Tabelle wirkt auf die angezeigten Zeilen: Mit
-dem Umschalter wählt bzw. leert es nur die Zeilen mit Hinweisen („Alle angezeigten übernehmbaren
-Zeilen wählen“), die Auswahl der übrigen bleibt; Knopf, Zählzeile und Leisten zählen weiter über
-alle Zeilen. Die Tabelle hat keine feste Höhe – sie nutzt die
+keine Zeile etwas: „Keine Zeile ändert etwas.“). Die Tabelle hat keine feste Höhe – sie nutzt die
 des Dialogs, ihre Kopfzeile bleibt beim Rollen stehen. Die Abschlussmeldung nennt, was angelegt,
 geändert und mit neuem Index gestartet wurde, wie viele laufende Planläufe dabei abgebrochen wurden,
 die gestarteten Planläufe mit Schritten ohne Person („… davon mit Schritten ohne Person: …“) und die
@@ -1273,10 +1266,8 @@ zu …“ mit „· Nacharbeit“, die schon vorgemerkte ist hervorgehoben), dan
 vor dem Eingang liegt – oder **Anderes Datum …** (Dialog *Schritt erledigen* mit Antwort und Ist,
 höchstens heute; ein Ist vor dem Eingang zeigt einen Hinweis – am ersten Schritt „Das Ist liegt vor
 dem geplanten Beginn (…) – die Fristen danach zählen ab dem Ist.“). Verlangt der Schritt eine Freigabe-
-bzw. Prüfbericht-Nr., fragt derselbe Dialog sie mit ab; verlangt wird sie nur bei der ersten
-(zustimmenden) Antwort. Auch ein ablehnender Prüfbericht hat eine Nummer: Bei den übrigen Antworten
-einer solchen Prüfung (etwa „Nein“ oder „Nachreichung“ an der Fachprüfung) öffnet sich der Dialog
-ebenfalls, mit dem Feld „Prüfbericht-Nr. (freiwillig)“ – die Eingabetaste erledigt auch leer. Nach einem Prüfbericht fragt der Haken nie – den erstellt man bei Bedarf im Planlauf
+bzw. Prüfbericht-Nr., fragt derselbe Dialog sie mit ab – nur bei der ersten (zustimmenden)
+Antwort. Nach einem Prüfbericht fragt der Haken nie – den erstellt man bei Bedarf im Planlauf
 (siehe *Prüfbericht zur formalen Prüfung*). Die Kurzmeldung nennt den Plan (seine Nummer, ohne
 Nummer den Titel), den Schritt, die Antwort und ein Ist, das nicht heute ist
 („LI-KIB-EUE-102 · „Formale Prüfung“: Erledigt mit „Nein“ am 02.12.2026“) – auch, wenn der Schritt
@@ -1654,11 +1645,8 @@ Je Schritt lässt sich hinterlegen, welcher Nachweis bei erfolgreichem Abschluss
 * **Prüfbericht-Nr.** – hinterlegt an den Fachprüfungen; bei Schritten mit prüfender Rolle
   (Erdungs-, Vermessungsprüfer …) wird sie automatisch vorgeschlagen.
 
-Beim Erledigen fragt die Anwendung die Nummer ab – bei Entscheidungen verlangt sie sie nur, wenn die
-erste (zustimmende) Antwort gewählt ist. Die **Prüfbericht-Nr.** lässt sich bei den übrigen Antworten
-freiwillig angeben (`nachweisFreiwillig` in `domain/abschluss.ts`), denn auch ein ablehnender Bericht
-hat eine Nummer; sie bleibt nach dem Rücksprung unter *Frühere Durchläufe* und steht in
-Änderungsprotokoll, Chronik und Langfassung. Eine Freigabe-Nr. gibt es ohne Zustimmung nicht. Zur **Freigabe-Nr.** gehört das **Freigabedatum**: vorbelegt mit
+Beim Erledigen fragt die Anwendung die Nummer ab – bei Entscheidungen nur, wenn die erste
+(zustimmende) Antwort gewählt ist. Zur **Freigabe-Nr.** gehört das **Freigabedatum**: vorbelegt mit
 dem Ist, änderbar, wenn die Freigabe ein anderes Datum trägt als der Tag, an dem sie eingeht (etwa
 Freigabe vom 20.11., übermittelt am 21.11.). Es ist eine reine Angabe ohne Wirkung auf Fristen und
 Ablauf (`RunStep.freigabeDatum`, auch in *Schritte erledigen …* und an einem erledigten Schritt in
@@ -1944,8 +1932,7 @@ Der Zustand steht weder in der Adresse noch im Bestand
   einem Rücksprung oder einer erneuten Bearbeitung (*Wieder öffnen* mit
   neuem Durchlauf) und bei einem von Hand geänderten Eingang bleibt es bei der Warnung; nach
   *Wieder öffnen* als Korrektur nennt sie den Vorgänger weiter). Verlangt der Schritt eine Freigabe- bzw. Prüfbericht-Nr., fragt danach der
-  Dialog *… erfassen* mit diesem Ist, bei einer freiwilligen Prüfbericht-Nr. der Dialog *Schritt
-  erledigen*; wird er abgebrochen, bleibt das gewählte Ist im Feld stehen –
+  Dialog *… erfassen* mit diesem Ist; wird er abgebrochen, bleibt das gewählte Ist im Feld stehen –
   zurück auf heute geht es erst, wenn der Schritt erledigt ist. Bei einer Entscheidung heißt der
   Knopf nach der gewählten Antwort („Erledigt mit „Ja““); die Antworten zeigen ihren Weg als
   Tooltip. An eigenen Schritten fehlt *Erinnern*, an einem eigenen Versandschritt steht

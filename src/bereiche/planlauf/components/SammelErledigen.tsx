@@ -14,9 +14,8 @@
  * Was in einem Lauf parallel dazu ansteht, aber nicht gewählt wurde, steht nicht
  * zur Wahl und bleibt offen.
  * Gleichnamige Schritte lassen sich zusammen wählen und mit derselben Antwort
- * versehen; die Freigabe- bzw. Prüfbericht-Nr. wird je Zeile erfasst – bei einem
- * ablehnenden Prüfbericht freiwillig (`nachweisFreiwillig`) – und lässt sich auf
- * alle gleichen Schritte übertragen, nicht aber das Ist. „Freigabe vom“ ist das
+ * versehen; die Freigabe- bzw. Prüfbericht-Nr. wird je Zeile erfasst und lässt
+ * sich auf alle gleichen Schritte übertragen, nicht aber das Ist. „Freigabe vom“ ist das
  * Datum auf der Freigabe (ohne Angabe das Ist der Zeile) und ändert keine Frist:
  * Weicht es vom Ist ab, sagt der Dialog es. Ein Ist vor dem Eingang ist nur
  * nach ausdrücklicher Bestätigung möglich – sie gilt für genau diese Zeilen mit
@@ -34,7 +33,7 @@
 import { useMemo, useState } from 'react';
 import { formatDate, today, type ISODate } from '../../../shared/dates';
 import { verfolgen } from '../domain/ablauf';
-import { braucheNachweis, nachweisFreiwillig } from '../domain/abschluss';
+import { braucheNachweis } from '../domain/abschluss';
 import { abschluesseAnwenden, type AbschlussErgebnis, type SchrittAbschluss } from '../domain/bestand';
 import { istErsterSchritt } from '../domain/engine';
 import { anstehendeSchritte } from '../domain/uebersicht';
@@ -146,9 +145,6 @@ export function SammelErledigen({
   /** Verlangt der Schritt beim Erledigen eine Freigabe- bzw. Prüfbericht-Nr.? */
   const nachweisNoetig = (z: Zeile) =>
     art === 'erledigt' && braucheNachweis({ ...z.step, gewaehlteAntwortId: antwortVon(z) }, 'erledigt');
-  /** Lässt sich bei dieser Antwort eine Prüfbericht-Nr. angeben, ohne dass sie verlangt wird? */
-  const nachweisMoeglich = (z: Zeile) =>
-    art === 'erledigt' && nachweisFreiwillig({ ...z.step, gewaehlteAntwortId: antwortVon(z) }, 'erledigt');
 
   /** Steht nur ein Schritt zur Wahl, ist das gemeinsame Ist seines – ein Feld genügt. */
   const istJeZeile = zeilen.length > 1 || Object.keys(istDaten).length > 0;
@@ -165,7 +161,7 @@ export function SammelErledigen({
 
   const eintraege: SchrittAbschluss[] = zeilen.filter(gewaehlt).map((z) => {
     // Nur, was die Zeile zeigt: Bei einer anderen Antwort bzw. „Übersprungen“ zählt eine vorher getippte Nummer nicht mit
-    const nummer = nachweisNoetig(z) || nachweisMoeglich(z) ? (nachweise[z.schluessel] ?? '').trim() : '';
+    const nummer = nachweisNoetig(z) ? (nachweise[z.schluessel] ?? '').trim() : '';
     const freigabe = nachweisNoetig(z) && z.step.nachweis === 'freigabe' ? (freigabeDaten[z.schluessel] ?? '') : '';
     return {
       runId: z.run.id,
@@ -539,8 +535,6 @@ export function SammelErledigen({
                       const an = gewaehlt(z);
                       const kontakt = data.contacts.find((c) => c.id === z.step.contactId);
                       const meldung = vorschauText(z);
-                      const freiwillig = nachweisMoeglich(z);
-                      const nachweisName = `${NACHWEIS_LABEL[z.step.nachweis]}${freiwillig ? ' (freiwillig)' : ''}`;
                       const mitEntscheidung = z.step.typ === 'entscheidung';
                       // Der Grund steht an der Zeile, wenn er an ihren Feldern liegt – sonst am gemeinsamen Ist
                       const fehler = [
@@ -590,14 +584,14 @@ export function SammelErledigen({
                               ) : null}
                             </div>
                           ) : null}
-                          {an && (nachweisNoetig(z) || freiwillig) ? (
+                          {an && nachweisNoetig(z) ? (
                             // Eigene Zeile: „Freigabe vom“ steht bei der Freigabe-Nr., nicht neben dem Ist
                             <div className="pll-schritt-felder pll-schritt-nachweis">
                               <TextInput
                                 value={nachweise[z.schluessel] ?? ''}
                                 onChange={(v) => setNachweise((alt) => ({ ...alt, [z.schluessel]: v }))}
-                                placeholder={nachweisName}
-                                aria-label={nachweisName}
+                                placeholder={NACHWEIS_LABEL[z.step.nachweis]}
+                                aria-label={NACHWEIS_LABEL[z.step.nachweis]}
                               />
                               {z.step.nachweis === 'freigabe' ? (
                                 // Leer zeigt das Feld das Ist der Zeile – ohne Wirkung auf den Ablauf
