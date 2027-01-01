@@ -1117,14 +1117,25 @@ im selben Gewerk:
 * Oder sie nennt unter einem **kürzeren Anfang** der Codierung („…_KIB_BD_“, „…_KIB_“) mindestens
   achtmal so viele – sechsmal genügt, wenn sie aus einer engeren Gruppe, etwa demselben Bauwerk, schon
   etwas nennt. Das hilft, wo eine Reihe nur wenige Pläne hat, wie im mitgelieferten Codierungsschema:
-  Dort stehen Bauwerk und Planart vor der laufenden Nummer.
+  Dort stehen Bauwerk und Planart vor der laufenden Nummer. Der kürzere Anfang zählt nur, wenn die Datei
+  darunter aus mindestens zwei Zweigen etwas nennt, etwa aus zwei Bauwerken – sonst nennte die lange
+  Liste eines Büros die Pläne eines kleinen Nachbarbüros mit.
 
-Eine Liste nur der geänderten Pläne, die eines anderen Büros oder eines einzelnen Bauwerks nennt so in
-der Regel nichts. Lässt eine große Liste ein ganzes Bauwerk aus, kann KaPlan dessen Pläne mit nennen;
-zwei Büros mit reinen Zahlen im selben Nummernkreis und ohne Gewerk kann die Regel nicht trennen – dann
-nennt sie eher nichts. Nie genannt werden abgeschlossene und abgebrochene Planläufe, mitlaufende Pläne
-eines Verzeichnisses und Einträge ohne Codierung. Als genannt zählt jede Zeile der Datei, auch eine
-abgewählte, und ein Planverzeichnis schon dann, wenn die Datei einen seiner mitlaufenden Pläne nennt.
+Die Regel schätzt. Ab etwa vier Bauwerken nennt sie fast jeden gestrichenen Plan, bei zweien mit dem
+mitgelieferten Codierungsschema nur gut die Hälfte; steht hinter der laufenden Nummer noch eine Zahl
+(„…-003_LP5“), entgehen ihr deutlich mehr. Umgekehrt nennt sie auch Pläne, die nicht entfallen sind:
+
+* Lässt die Liste ein ganzes Bauwerk aus, nennt KaPlan dessen Pläne mit – je mehr Bauwerke, desto öfter,
+  bei zehn meistens.
+* Führt die Liste nur einen Teil der Pläne, etwa eine Teillieferung, sehen einzelne der übrigen aus wie
+  gestrichen.
+* Manche Büros lassen sich nicht trennen: solche mit derselben Codierung, die sich nur die Bauwerke
+  teilen, solche mit reinen Zahlen ohne Gewerk oder im selben und ein kleines neben der gemeinsamen Liste
+  mehrerer großer. Ist die Liste lang genug, nennt KaPlan die Pläne des anderen mit.
+
+Nie genannt werden abgeschlossene und abgebrochene Planläufe, mitlaufende Pläne eines Verzeichnisses und
+Einträge ohne Codierung. Als genannt zählt jede Zeile der Datei, auch eine abgewählte, und ein
+Planverzeichnis schon dann, wenn die Datei einen seiner mitlaufenden Pläne nennt.
 
 **„entfällt“ in der Datei:** „entfällt“, „entfallen“, „gestrichen“, „storniert“ und „zurückgezogen“ in
 der Spalte *Index* oder *Eingang Soll* – auch in Klammern oder mit Satzzeichen, „(entfällt)“ – sind weder

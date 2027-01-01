@@ -441,8 +441,17 @@ const GENANNT_JE_ANFANG = { engereGenannt: 6, sonst: 8 };
  * letzte Zahl, gleiches Gewerk – mindestens doppelt so viele Einträge nennt, wie dort fehlen. Hat seine Reihe dafür
  * zu wenige (in „…_BD_BWP_0001“ stehen Bauwerk und Planart vor der Nummer), genügt ein kürzerer Anfang
  * (`codierungsAnfaenge`), unter dem die Datei mindestens achtmal so viele nennt – oder sechsmal so viele, wenn sie aus
- * einer engeren Gruppe des Eintrags, etwa seinem Bauwerk, schon etwas nennt. Die Grenzen sind an gebauten Listen gemessen: Kaum ein
- * gestrichener Plan bleibt ungenannt; dafür nennt KaPlan manchmal die Pläne eines Bauwerks mit, das die Datei auslässt.
+ * einer engeren Gruppe des Eintrags, etwa seinem Bauwerk, schon etwas nennt. Ein kürzerer Anfang zählt nur, wenn die
+ * Datei darunter aus mindestens zwei Zweigen (nächstlängeren Anfängen) etwas nennt: Nennt sie nur aus einem, ist sie
+ * eher die Liste eines Büros, und die übrigen Zweige gehören anderen.
+ *
+ * Was die Grenzen leisten, gemessen an gebauten Listen: Ab etwa vier Bauwerken nennt KaPlan fast jeden gestrichenen
+ * Plan, bei zweien mit dem mitgelieferten Codierungsschema nur gut die Hälfte; steht hinter der laufenden Nummer noch
+ * eine Zahl („…-003_LP5“), entgehen deutlich mehr. Lässt die Datei ein ganzes Bauwerk aus, nennt KaPlan dessen Pläne
+ * mit – je mehr Bauwerke, desto öfter, bei zehn meistens –, bei einer Teillieferung einzelne der übrigen. Nicht zu
+ * trennen sind Büros mit derselben Codierung, die sich nur die Bauwerke teilen, Büros mit reinen Zahlen ohne Gewerk
+ * oder im selben und ein kleines Büro neben der gemeinsamen Liste mehrerer großer: Ist die Liste lang genug, nennt
+ * KaPlan die Pläne des anderen mit.
  *
  * Als fehlend zählt nur ein Plan oder Planverzeichnis mit Codierung und eigenem, aktuellem, laufendem Planlauf
  * (`aktuellerEigenerLauf`): Abgeschlossenes lassen Büros regelmäßig weg.
