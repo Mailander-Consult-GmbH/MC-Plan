@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 115,
+  "naechsteNummer": 138,
   "befunde": [
     {
       "id": "F-0001",
@@ -7944,6 +7944,486 @@
         "grund": "Bestätigt, für Runde 8 vorgesehen (Chronik).",
         "am": "2026-12-31T14:44:43.345Z"
       }
+    },
+    {
+      "id": "F-0115",
+      "iteration": 9,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T00:36:45.789Z",
+      "status": "gemeldet",
+      "titel": "Schritt vor einem laufenden Schritt einfügen: Die Zeit, in der der Plan beim BVB lag, steht danach als „Übergabelücke“ beim PLM – und dass er dort lag, steht nirgends mehr",
+      "ansicht": "Planlauf · „Schritt einfügen“ · Karte „Terminnachweis“ und „Protokoll“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Fordert ein Dritter mitten in der Freigabe eine Stellungnahme, füge ich sie vor dem laufenden Schritt ein. Beispiel: „BVB-Freigabe“ läuft seit 12.03.2027, Soll 30.03. Am 06.04. ist sie 5 AT überfällig; der Terminnachweis sagt richtig: Gesamtverzug 5 AT, Auftraggeber 5 AT. Nach dem Einfügen von „Stellungnahme Naturschutz“ (Frist 5) sagt er: Gesamtverzug 20 AT, Auftraggeber 5 AT (nur der neue Schritt), PLM 15 AT – „Übergabelücke: Eingang später als der Abschluss des Vorgängers – 15 Arbeitstage · Vorgabe PLM“. Nachgerechnet: 12.03. bis 06.04. sind ohne Karfreitag und Ostermontag genau 15 AT – in dieser Zeit lag der Plan beim BVB, nicht beim PLM. Die 5 AT Überschreitung des BVB sind verschwunden. Die Gesamtzahl 20 stimmt, die Zurechnung nicht. Der Aufenthalt beim BVB seit 12.03. ist auch sonst weg: Die „BVB-Freigabe“ hat wieder nur ein voraussichtliches Soll, unter „Frühere Durchläufe“ steht nichts, das Protokoll sagt nur „Schritt „Stellungnahme Naturschutz“ ergänzt“. Der Dialog weist nicht darauf hin. Dasselbe am 17.03. eingefügt: 3 AT beim PLM. (Fügt man vor einem Schritt ein, der noch nicht ansteht, ist alles richtig: 8 AT Auftraggeber.) Mit diesem Nachweis bezichtige ich mich gegenüber dem Auftraggeber selbst.",
+      "schritte": [
+        "Im Demoprojekt „Ausbaustrecke Nordkreuz“ einen Plan (Gewerk KIB, Workflow „VVBau ohne Prüfstatik“) mit Start und Eingang Soll etwa fünf Wochen zurück anlegen und den Planlauf starten.",
+        "Im Planlauf „Eingang PLM“, „Formale Prüfung“ (Ja) und „PLM an BVB zur Freigabe“ mit Ist etwa drei Wochen zurück erledigen; „BVB-Freigabe“ steht jetzt an und ist überfällig.",
+        "Karte „Terminnachweis“ ansehen: Die Überschreitung steht beim Auftraggeber.",
+        "„Schritt einfügen“: Bezeichnung „Stellungnahme Naturschutz“, Verantwortlicher „Umweltfachliche Bauüberwachung Naturschutz“, Einfügen „nach 3. PLM an BVB zur Freigabe“, Frist 5, „Speichern“.",
+        "Terminnachweis erneut ansehen: Alle Arbeitstage seit dem Versand an den BVB stehen als „Übergabelücke“ beim PLM, der Posten an der „BVB-Freigabe“ ist weg. Im Protokoll und am Schritt „BVB-Freigabe“ nach dem bisherigen Eingang suchen – er steht nicht mehr da."
+      ],
+      "erwartet": "Die Arbeitstage, die der Plan vor dem Einfügen bei der „BVB-Freigabe“ lag, bleiben bei dieser Seite (oder werden offen zugeordnet), und man sieht weiter, dass der Schritt am 12.03. begonnen und am 06.04. unterbrochen wurde.",
+      "vorschlag": "Beim Einfügen vor einem anstehenden Schritt dessen bisherigen Eingang festhalten: im Protokoll („„BVB-Freigabe“ unterbrochen – lag seit 12.03.2027 bei …“) und im Terminnachweis als eigenen Posten statt der „Übergabelücke“, etwa „Unterbrochen: „BVB-Freigabe“ seit 12.03.2027 – 15 Arbeitstage“, mit der Seite des unterbrochenen Schritts als Vorgabe und wie gewohnt mit „Zuordnen …“ änderbar. Mindestens ein Satz im Dialog „Schritt einfügen“, dass ein laufender Schritt unterbrochen wird.",
+      "bild": "agenten/.arbeit/009/bilder/fach-1.jpg"
+    },
+    {
+      "id": "F-0116",
+      "iteration": 9,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T00:36:45.789Z",
+      "status": "gemeldet",
+      "titel": "„Schritte erledigen …“: Ein Ist-Datum für alle – das Datum je Zeile sieht wie das Ist aus, ist aber nur das Freigabedatum; gesammelte Rückmeldungen bekommen so ein falsches Ist und einen Verzug, den es nicht gab",
+      "ansicht": "Projekt · Reiter „Planläufe“ · „Schritte erledigen …“ (gleich in „Fristen & Erinnerungen“)",
+      "art": "funktion",
+      "gewicht": "hoch",
+      "beschreibung": "Am 30.04.2027 trage ich 15 Rückmeldungen des BVB nach, die zwischen dem 22. und 29.04. kamen. Im Dialog gibt es oben ein „Ist-Datum“ (vorbelegt mit heute) für alle 15. In jeder Zeile steht neben der Freigabe-Nr. ein Datumsfeld ohne sichtbare Beschriftung; dort trage ich den Tag der Rückmeldung ein – es ist aber das Freigabedatum (nur im Tooltip zu lesen) und ändert keine Frist. Ergebnis für NK-OLA-MA-301 (Rückmeldung 22.04., Soll 29.04.): Ist 30.04., Terminnachweis „BVB-Freigabe – Fristüberschreitung 1 Arbeitstag · Auftraggeber“, nächster Schritt fällig 03.05. Einzeln mit Ist 22.04. erledigt: keine Überschreitung, 1 AT früher als geplant, und „PLM an PL zur Genehmigung“ ist bereits 5 Arbeitstage überfällig. Die Sammelerledigung macht also aus einem pünktlichen BVB einen säumigen und verdeckt, dass ich selbst überfällig bin. Bei „Nein“ und „Nachreichung“ gibt es je Zeile gar kein Datum. Richtig geht es nur in so vielen Durchgängen, wie es verschiedene Tage gibt (hier sechs, jeweils Auswahl, Dialog, Datum, Ergebnis schließen) – oder mit nachträglichem Berichtigen an jedem Plan. Der Rest des Dialogs ist sehr gut: gemischte Antworten, eigene Freigabe-Nr. je Zeile, Hinweis bei fehlender Nummer, Ergebnis mit Zahlen.",
+      "schritte": [
+        "Im Demoprojekt zwei Pläne (Workflow „VVBau ohne Prüfstatik“, Start etwa vier Wochen zurück) anlegen und mit „Schritte erledigen …“ gemeinsam bis „BVB-Freigabe“ bringen, letzter Ist-Tag etwa zwei Wochen zurück (Soll der „BVB-Freigabe“ gestern).",
+        "Reiter „Planläufe“, beide auswählen, „Schritte erledigen …“. Das „Ist-Datum“ oben steht auf heute.",
+        "In beiden Zeilen „Antwort: Ja“, eine Freigabe-Nr. und im Datumsfeld daneben einen Tag vor dem Soll eintragen, „2 Schritte erledigen“.",
+        "Einen der Planläufe öffnen: „BVB-Freigabe“ hat Ist heute, im Terminnachweis steht eine Fristüberschreitung des Auftraggebers; in der Kopfkarte steht daneben „Freigabe erteilt am“ mit dem früheren Tag."
+      ],
+      "erwartet": "Ich kann je Zeile den Tag der Rückmeldung als Ist angeben, und ein Datumsfeld in der Zeile sagt sichtbar, was es ist.",
+      "vorschlag": "Je Zeile ein Feld „Ist“, vorbelegt mit dem gemeinsamen Ist-Datum oben (das oben heißt dann „Ist-Datum für alle“; ein anderes in der Zeile geht vor). Das Freigabedatum daneben sichtbar mit „Freigabe vom“ beschriften; ohne Angabe folgt es wie bisher dem Ist der Zeile. Das Ergebnis nennt dann „15 erledigt, Ist 22.04.–29.04.2027“.",
+      "bild": "agenten/.arbeit/009/bilder/fach-2.jpg"
+    },
+    {
+      "id": "F-0117",
+      "iteration": 9,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T00:36:45.789Z",
+      "status": "gemeldet",
+      "titel": "Falsche Antwort erst später bemerkt: „Schritt wieder öffnen“ fragt nicht nach dem Grund, und die Nacharbeit aus meinem eigenen Klickfehler steht im Terminnachweis beim Planer",
+      "ansicht": "Planlauf · „Wieder öffnen …“ (Erneute Bearbeitung) · Karte „Terminnachweis“",
+      "art": "funktion",
+      "gewicht": "hoch",
+      "beschreibung": "An NK-LST-SP-205 habe ich die Fachprüfung mit „Ja“ statt „Nachreichung“ erledigt und merke es drei Schritte später. Das falsche Ist-Datum lässt sich über „Schritt anpassen“ sauber berichtigen (die Nachfolger ziehen mit, gut). Die falsche Antwort nicht: Es bleibt nur „Wieder öffnen …“ als „Erneute Bearbeitung“. Der Dialog hat ein einziges Feld, „Eingang des neuen Durchlaufs“ – kein Grund, keine Frage, wer es verursacht hat. Im Terminnachweis stehen danach „PLM an BVB zur Freigabe (2. Durchlauf)“ 1 AT, „BVB-Freigabe (2. Durchlauf)“ 10 AT und „PLM an PL zur Genehmigung (2. Durchlauf)“ 1 AT als „Nacharbeit (erneute Bearbeitung) · Vorgabe Planer“ – zusammen mit der Nachreichung Planer 22 AT, Gesamtverzug 22 AT. Unter „Ursache der Nacharbeit“ steht nur die Antwort „Nachreichung“, nicht das Wiederöffnen; die 12 AT kann ich nur einzeln über dreimal „Zuordnen …“ umhängen, und vor der neuen Antwort steht sogar alles (27 AT) beim Planer, ohne dass der Abschnitt „Ursache der Nacharbeit“ überhaupt erscheint. Das Protokoll sagt „wieder geöffnet – erneute Bearbeitung, Durchlauf 2“, aber nicht, dass es ein Erfassungsfehler war. Den Grund muss ich nebenher notieren.",
+      "schritte": [
+        "Planlauf mit Workflow „VVBau STE“ (Gewerk LST) bis „Fachprüfung“ führen, dort „Ja“ mit einer Prüfbericht-Nr. wählen, danach „PLM an BVB zur Freigabe“, „BVB-Freigabe“ und „PLM an PL zur Genehmigung“ erledigen.",
+        "„Fachprüfung“ aufklappen, „Wieder öffnen …“: Der Dialog sagt „Erneute Bearbeitung. Eine Korrektur ist nicht mehr möglich …“ und hat nur das Datumsfeld.",
+        "„Erneut bearbeiten“, dann Karte „Terminnachweis“: Die erneut zu durchlaufenden Schritte stehen als „Nacharbeit (erneute Bearbeitung) · Vorgabe Planer“; einen Eintrag unter „Ursache der Nacharbeit“ gibt es dafür nicht.",
+        "„Fachprüfung“ mit „Nachreichung“ erledigen: Unter „Ursache der Nacharbeit“ steht nur diese Antwort; die Schritte danach bleiben beim Planer."
+      ],
+      "erwartet": "Beim Wiederöffnen halte ich fest, warum – und wer die erneute Bearbeitung zu vertreten hat; der Nachweis übernimmt das für alle erneut durchlaufenen Schritte auf einmal.",
+      "vorschlag": "Im Dialog „Schritt wieder öffnen“ bei „Erneute Bearbeitung“ zwei Felder: „Grund (freiwillig)“ und „Verursacht durch“ (Planer, Prüfer, Auftraggeber, PLM). Der Grund steht in der Protokollzeile und unter „Frühere Durchläufe“; die Seite steht unter „Ursache der Nacharbeit“ als eigene Zeile „„Fachprüfung“ wieder geöffnet am …“ und lässt sich dort wie bei einer Antwort ändern. Ohne Angabe kann es beim Planer bleiben – dann aber sichtbar und mit einem Griff änderbar.",
+      "bild": "agenten/.arbeit/009/bilder/fach-3.jpg"
+    },
+    {
+      "id": "F-0118",
+      "iteration": 9,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T00:36:45.789Z",
+      "status": "gemeldet",
+      "titel": "Terminnachweis nach einem Rücklauf: Die 15 Arbeitstage Nacharbeit stehen an der übersprungenen „Prüfstatik“ statt an der „Fachprüfung“, die tatsächlich noch einmal gelaufen ist",
+      "ansicht": "Planlauf · Karte „Terminnachweis“, „Nachweis als PDF“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Die Fachprüfung lehnt ab, die Prüfstatik hat zugestimmt – der Alltagsfall. Im zweiten Durchlauf überspringe ich die Prüfstatik deshalb, nur die Fachprüfung läuft noch einmal. Der Terminnachweis schreibt dann: „Prüfstatik (2. Durchlauf): Nacharbeit (paralleler Block): Block erneut durchlaufen nach „Fachprüfung“ (Nein) – 15 Arbeitstage · Vorgabe Planer“ und gleich darunter „Zeitgewinn: Vor dem Soll erledigt – 15 Arbeitstage gewonnen (im parallelen Block – nicht gezählt)“. Die „Fachprüfung (2. Durchlauf)“, die vom 19.05. bis 09.06.2027 wirklich lief, kommt in der Liste nicht vor; man findet sie nur unter „Auch Ausführungen ohne gezählte Posten“. Beim dritten Durchlauf wieder so; dort trägt die Fachprüfung nur ihre 3 AT Überschreitung. Die Summen stimmen (63 AT = Planer 61 + Prüfer 3 − Zeitgewinn 1, nachgerechnet), aber der Auftraggeber liest in meinem PDF, dass eine Prüfung, die gar nicht stattgefunden hat, 15 Arbeitstage gekostet und zugleich 15 gewonnen hat.",
+      "schritte": [
+        "Planlauf mit Workflow „VVBau mit Prüfstatik“ bis zum parallelen Block führen; „Prüfstatik“ mit „Ja“, „Fachprüfung“ mit „Nein“ erledigen.",
+        "„Rückmeldung an Planer“, „Erneute Vorlage von Planer“, „Formale Prüfung“ (Ja) und die Schritte bis zum Block erneut erledigen.",
+        "Im zweiten Durchlauf „Prüfstatik“ mit „Überspringen“ abschließen, „Fachprüfung“ offen lassen oder später erledigen.",
+        "Karte „Terminnachweis“ bzw. „Nachweis als PDF“: Die 15 AT Nacharbeit stehen bei „Prüfstatik (2. Durchlauf)“, die „Fachprüfung (2. Durchlauf)“ fehlt unter „Verzug je Ausführung“."
+      ],
+      "erwartet": "Die Nacharbeit des Blocks steht an der Ausführung, die ihn aufgehalten hat – hier „Fachprüfung (2. Durchlauf)“; eine übersprungene Ausführung trägt weder Nacharbeit noch Zeitgewinn.",
+      "vorschlag": "Den Posten „Nacharbeit (paralleler Block)“ an die Ausführung hängen, die im Block zuletzt fertig wird und nicht übersprungen ist; sind alle übersprungen, am Block als Ganzem. Den durchgestrichenen Zeitgewinn bei einer übersprungenen Ausführung weglassen. Summen und Seiten bleiben unverändert.",
+      "bild": "agenten/.arbeit/009/bilder/fach-4.jpg"
+    },
+    {
+      "id": "F-0119",
+      "iteration": 9,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T00:36:45.789Z",
+      "status": "gemeldet",
+      "titel": "„Überspringen“ geht ohne Grund mit einem Klick – und Protokoll, Chronik und Nachweis schreiben dazu eine Antwort „Ja“, die niemand gegeben hat",
+      "ansicht": "Planlauf · „Überspringen“ an einer Entscheidung · „Protokoll“, Export „Chronik“, „Nachweis als PDF“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nach dem zweiten Rücklauf verzichtet der BVB auf eine erneute Freigabe zur fachtechnischen Prüfung; ich überspringe den Schritt. Ein Klick genügt, gefragt wird nichts. Im Protokoll steht danach „„BVB-Freigabe zur fachtechnischen Prüfung“ übersprungen (Ist 28.06.2027, Antwort „Ja“)“, ebenso „„Prüfstatik“ übersprungen (…, Antwort „Ja“)“. In der Chronik: „„BVB-Freigabe zur fachtechnischen Prüfung“ übersprungen, 3. Durchlauf – Antwort „Ja““, im Terminnachweis als PDF in der Spalte „Antwort“ ebenfalls „Ja“. Die Antwort ist nur der Weg, den der Ablauf weiter nimmt. Nach außen liest es sich, als habe der BVB bzw. der Prüfstatiker zugestimmt – bei einer Freigabe ist das die falsche Aussage. Die Langfassung macht es richtig („Übersprungen“). Und warum übersprungen wurde und wer das entschieden hat, steht nirgends; ein halbes Jahr später weiß ich es nur aus meinen Notizen.",
+      "schritte": [
+        "Einen Planlauf bis zu einer Entscheidung führen (etwa „BVB-Freigabe zur fachtechnischen Prüfung“ im Workflow „VVBau mit Prüfstatik“).",
+        "Am Schritt keine Antwort wählen, „Überspringen“ klicken – der Schritt ist sofort abgeschlossen, ohne Rückfrage.",
+        "Karte „Protokoll“ ansehen: „… übersprungen (Ist …, Antwort „Ja“)“.",
+        "„Nachweis als PDF“ bzw. Export „Chronik“ für den Zeitraum ansehen: dieselbe Antwort „Ja“."
+      ],
+      "erwartet": "Ein übersprungener Schritt trägt keine Antwort einer Person; der Grund lässt sich gleich mit angeben und steht im Protokoll.",
+      "vorschlag": "In Protokoll, Chronik und Terminnachweis (Karte, PDF, Excel) bei „übersprungen“ die Antwort weglassen; weicht der Weg vom ersten ab, „weiter wie bei „Nein““. Dazu ein kleiner Dialog beim Überspringen mit Ist und „Grund (freiwillig)“, Eingabetaste bestätigt; der Grund steht in der Protokollzeile und eingeklappt am Schritt („Übersprungen am 28.06.2027 · BVB verzichtet“).",
+      "bild": "agenten/.arbeit/009/bilder/fach-5.jpg"
+    },
+    {
+      "id": "F-0120",
+      "iteration": 9,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T00:36:45.789Z",
+      "status": "gemeldet",
+      "titel": "Prüfbericht-Nr. eines ablehnenden Prüfberichts: KaPlan fragt sie bei „Nein“ und „Nachreichung“ nicht ab, und nach dem Rücksprung lässt sie sich nirgends mehr eintragen",
+      "ansicht": "Planlauf · Entscheidung mit Nachweis „Prüfbericht-Nr.“ (Fachprüfung), „Frühere Durchläufe“",
+      "art": "funktion",
+      "gewicht": "mittel",
+      "beschreibung": "Am Schritt „Fachprüfung“ steht „Prüfbericht-Nr. wird beim Erledigen erfasst“. Bei „Ja“ kommt der Dialog, bei „Nein“ und „Nachreichung“ nicht – der Schritt ist sofort erledigt, und die Nummer fehlt ohne Hinweis. Gerade der ablehnende Bericht hat aber eine Nummer, auf die sich die Rückmeldung an den Planer bezieht und die ich bei einem Streit über die Nacharbeit brauche. Solange der Ablauf noch nicht zurückgesprungen ist, geht es nachträglich über „Schritt anpassen“; nach „Erneute Vorlage von Planer“ nicht mehr: Unter „Frühere Durchläufe“ steht beim 1. Durchlauf nur „Antwort: Nein (führt zu Nacharbeit)“, und „Schritt anpassen“ gilt schon für den 2. Durchlauf. Bei NK-KIB-EÜ-101 mit zwei Rückläufen habe ich so drei Prüfberichte erhalten und finde in KaPlan nur die Nummer des letzten.",
+      "schritte": [
+        "Planlauf mit Workflow „VVBau STE“ bis „Fachprüfung“ führen; am Schritt steht „Prüfbericht-Nr. wird beim Erledigen erfasst“.",
+        "„Nein“ wählen und „Erledigt mit „Nein““ klicken: kein Feld für die Nummer.",
+        "„Rückmeldung an Planer“ und „Erneute Vorlage von Planer“ erledigen (Rücksprung zu „Formale Prüfung“).",
+        "„Fachprüfung“ aufklappen, „Frühere Durchläufe (1)“: keine Prüfbericht-Nr., kein Feld zum Nachtragen; „Schritt anpassen“ bietet keines für den 1. Durchlauf."
+      ],
+      "erwartet": "Die Nummer lässt sich bei jeder Antwort eintragen – bei „Ja“ verlangt, bei „Nein“ und „Nachreichung“ freiwillig – und steht danach beim Durchlauf, zu dem sie gehört.",
+      "vorschlag": "Bei Schritten mit Nachweis „Prüfbericht-Nr.“ den Dialog auch bei den übrigen Antworten zeigen, Feld „Prüfbericht-Nr. (freiwillig)“, leer erledigbar; ebenso das Feld in der Zeile von „Schritte erledigen …“. In „Frühere Durchläufe“, Protokoll, Chronik und Langfassung erscheint sie dann von selbst über denselben Nachweistext. Für „Freigabe-Nr.“ bleibt alles wie heute – bei „Nein“ gibt es keine Freigabe.",
+      "bild": "agenten/.arbeit/009/bilder/fach-6.jpg"
+    },
+    {
+      "id": "F-0121",
+      "iteration": 9,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T00:36:45.791Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import: Schreibt das Büro den Index nur anders („1“ statt „01“, „A“ statt „a“), bricht KaPlan den laufenden Planlauf ab und beginnt von vorn",
+      "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Vorschau, Spalte „Abgleich“, und Übernehmen)",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Excel macht aus einem eingetippten „01“ von selbst eine 1 – dieselbe Planliste kommt deshalb regelmäßig einmal mit „01“ und einmal mit „1“, und Büros wechseln zwischen „a“ und „A“. KaPlan hält das für einen neuen Index: „Index 01 → 1 – neuer Planlauf, der laufende wird abgebrochen“, vorgewählt und ohne orangen Hinweis. Im Test war der Plan OLA 003 schon freigegeben (4 von 13 Schritten, Freigabe-Nr. erfasst); nach dem Import steht er wieder auf 0 von 13, der freigegebene Planlauf auf „Abgebrochen“. Einen Weg zurück habe ich nicht gefunden. In einer Liste mit 80 Plänen träfe es alle 80 auf einmal, und die Zählzeile „80 mit neuem Index“ sieht nach einer normalen Lieferung aus. Weder Vorschau noch Kurzmeldung sagen, wie weit die abgebrochenen Planläufe waren. Von Hand ist es anders: Ändere ich den Index im Dialog „Eintrag bearbeiten“, fragt KaPlan „Nur berichtigen“ oder „Neuer Index“. Die Regel dafür gibt es schon: `indexVergleich` (domain/planlisteImport.ts) nennt „03“ und „3“ sowie „a“ und „A“ ausdrücklich gleichen Stand; `zeileAbgleichen` prüft aber nur, ob der neue Index niedriger ist, und behandelt Gleichstand wie einen neuen Index. Ebenso beim Planverzeichnis („Ausgabe a → A“): dort gehen die mitlaufenden Pläne mit.",
+      "schritte": [
+        "Neues Projekt anlegen, Reiter „Planliste“ → „Excel-Import“.",
+        "agenten/.arbeit/009/tester-einstieg/dateien/04_Planliste_Kettner_OLA.xlsx einlesen und übernehmen (OLA 003 hat dort den Index „01“, OLA-004 „00“).",
+        "Den Planlauf OLA 003 öffnen und die ersten vier Schritte erledigen, bei „BVB-Freigabe“ mit Freigabe-Nr.",
+        "agenten/.arbeit/009/tester-einstieg/dateien/04c_Kettner_Index_ohne_Null.xlsx einlesen – dieselben zwei Pläne, gleicher Titel, gleiches Datum, Index als Zahl 1 bzw. 0.",
+        "Vorschau: „2 mit neuem Index“, beide vorgewählt, kein Hinweis (Bild). „2 Einträge übernehmen“.",
+        "OLA 003 öffnen: 0 von 13 Schritten, „Index 01 – Abgebrochen“.",
+        "Gegenprobe von Hand: „Eintrag bearbeiten“, Index 01 → 1, Speichern – KaPlan fragt „Index geändert“ und schlägt „Nur berichtigen“ vor.",
+        "Ebenso mit agenten/.arbeit/009/tester-einstieg/dateien/11_PLV_gross.xlsx (Planverzeichnis, Ausgabe a → A)."
+      ],
+      "erwartet": "Gleicher Stand in anderer Schreibweise ist „unverändert“, der Planlauf läuft weiter. Wird ein Planlauf abgebrochen, sehe ich vorher, wie weit er war.",
+      "vorschlag": "In `zeileAbgleichen` einen Index mit `indexVergleich(...) === 0` wie denselben behandeln: kein neuer Planlauf, Hinweis an der Zeile „Index 1 – in KaPlan als 01 geführt, gilt als derselbe Stand“. Ist ein Wechsel von „a“ auf „A“ bei der DB fachlich ein neuer Stand, die Zeile wenigstens nicht vorwählen und fragen. Dazu bei jedem echten neuen Index den Stand nennen: „Index A → B – neuer Planlauf, der laufende (4 von 13 Schritten erledigt) wird abgebrochen“, und in der Kurzmeldung „3 mit neuem Index (bisherige Planläufe abgebrochen)“.",
+      "bild": "agenten/.arbeit/009/bilder/einstieg-1.jpg"
+    },
+    {
+      "id": "F-0122",
+      "iteration": 9,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T00:36:45.791Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import: Pläne, die in der neuen Liste fehlen, erwähnt KaPlan mit keinem Wort – entfallene Pläne laufen weiter und werden überfällig",
+      "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Vorschau) und Kurzmeldung danach",
+      "art": "funktion",
+      "gewicht": "hoch",
+      "beschreibung": "Drei Wochen später kommt die Planliste desselben Büros noch einmal, zwei Pläne sind weggefallen. Die Vorschau zählt säuberlich „1 neu · 3 ändern · 3 mit neuem Index · 2 unverändert“, aber dass S-1004 und S-3002 in KaPlan laufen und in der Datei nicht mehr vorkommen, steht nirgends: nicht in der Vorschau, nicht in der Kurzmeldung, nicht im Hilfetext vor dem Einlesen. Weil der Hilfetext verspricht, eine fortgeschriebene Liste werde „abgeglichen“, habe ich angenommen, darum sei gekümmert. Beide Planläufe bleiben „Laufend“, werden mit dem Eingang Soll überfällig, und ich mahne das Büro wegen eines Plans an, den es gestrichen hat. Finden kann ich sie nur, indem ich Datei und Planliste Zeile für Zeile nebeneinanderlege. Steht der Plan noch in der Liste, mit „entfällt“ in der Terminspalte, heißt es nur „Eingang Soll „entfällt“ nicht lesbar – nicht übernommen“; ein noch unbekannter Plan mit „entfällt“ ist sogar zum Anlegen samt Planlauf vorgewählt.",
+      "schritte": [
+        "Neues Projekt anlegen, Reiter „Planliste“ → „Excel-Import“.",
+        "agenten/.arbeit/009/tester-einstieg/dateien/02_Planliste_Seidel_2027-01-04.xlsx einlesen, unter „Spalten zuordnen …“ „Benennung“ → „Titel“ und „Lieferdatum“ → „Eingang Soll“, übernehmen (10 Pläne).",
+        "agenten/.arbeit/009/tester-einstieg/dateien/05_Planliste_Seidel_2027-01-25.xlsx einlesen – S-1004 und S-3002 fehlen darin.",
+        "Vorschau und Zählzeile lesen (Bild): kein Wort zu den beiden.",
+        "Übernehmen: „1 Eintrag angelegt, 3 geändert, 3 mit neuem Index, 4 Planläufe gestartet …“; in der Planliste stehen S-1004 und S-3002 unverändert als „Laufend“.",
+        "Zusatz: agenten/.arbeit/009/tester-einstieg/dateien/12_Seidel_entfaellt.xlsx einlesen – S-3005 mit „entfällt“ als Termin ist als neuer Plan vorgewählt."
+      ],
+      "erwartet": "Vor dem Übernehmen sehen, welche Pläne des Projekts in der Datei nicht vorkommen – als Auskunft, ohne dass KaPlan von sich aus etwas abbricht oder löscht.",
+      "vorschlag": "Unter der Zählzeile eine aufklappbare Zeile, sobald die Datei mindestens einen vorhandenen Plan trifft: „2 laufende Pläne des Projekts stehen nicht in dieser Datei: S-1004, S-3002 – KaPlan ändert an ihnen nichts. Entfallene Pläne beenden Sie in der Planliste über „Planläufe abbrechen …“.“ Da eine Datei meist nur ein Büro betrifft, zuerst die Pläne nennen, die nach Planpaket, Gewerk oder Anfang der Codierung zu denen der Datei gehören, die übrigen nur als Zahl („… und 7 weitere Pläne anderer Pakete“). Einen Satz dazu in den Hilfetext: „Pläne, die in der Datei fehlen, bleiben unverändert.“ Steht in Termin, Index oder Bemerkung „entfällt“ bzw. „entfallen“, eigener Hinweis und eine neue Zeile nicht vorwählen.",
+      "bild": "agenten/.arbeit/009/bilder/einstieg-2.jpg"
+    },
+    {
+      "id": "F-0123",
+      "iteration": 9,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T00:36:45.791Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import: „Planbezeichnung“, „Benennung“ und „Lieferdatum“ kennt KaPlan nicht – alle Pläne stehen dann ohne Titel und Termin da, gewarnt wird nur klein und grau",
+      "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Zeile „Überschriften aus Zeile …“, Vorschau)",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Bei zwei der drei nachgebauten Bürolisten fehlten in der Vorschau alle Titel und alle Termine. KaPlan kennt für den Titel nur „Titel“, „Bezeichnung“ und „Planinhalt“, für den Termin nur „Eingang Soll“, „Eingang“ und „Soll“. Nicht erkannt werden unter anderem Planbezeichnung, Benennung, Plantitel, Planname, Lieferdatum, Liefertermin, Abgabe, Abgabetermin, Soll-Termin, Termin – und „Bemerkungen“ in der Mehrzahl, obwohl „Bemerkung“ erkannt wird. Das steht zwar da, aber in der kleinen grauen Zeile „Nicht erkannte Spalten (nicht übernommen): …“, in der bei jeder Liste auch Belangloses wie Maßstab und Format steht. Der orange Kasten darunter sagt stattdessen „Eine Zeile mit Hinweisen“ und meint etwas anderes; an den Zeilen steht nichts, obwohl der Titel nur die wiederholte Nummer ist („LST-01 / LST-01“). Der blaue Knopf „9 Einträge übernehmen“ ist frei. Wer ihn drückt, hat neun Planläufe ohne Titel, und KaPlan rechnet den Eingang mit der Frist des Workflows ab heute: Im Reiter „Planläufe“ steht „Eingang PLM – in 10 Arbeitstagen“, also 18.01.2027, auch für Pläne, die laut Büro erst im März kommen. Ab dem 19.01. sind sie überfällig und stehen zum Anmahnen an. (Wer es merkt, kann dieselbe Datei mit „Spalten zuordnen …“ noch einmal einlesen; das trägt Titel und Termine sauber nach.)",
+      "schritte": [
+        "Neues Projekt anlegen, Reiter „Planliste“ → „Excel-Import“.",
+        "agenten/.arbeit/009/tester-einstieg/dateien/03_Planliste_Brandl_LST.xlsx einlesen (Überschriften: Plannummer, Planbezeichnung, Index, Gewerk, Abgabe, Bemerkungen).",
+        "Vorschau (Bild): Titel gleich Nummer, „Eingang Soll“ überall „–“, oranger Kasten „Eine Zeile mit Hinweisen“ (betrifft nur ein Gewerk).",
+        "„9 Einträge übernehmen“: „9 Einträge angelegt, 9 Planläufe gestartet …“ – von fehlenden Titeln und Terminen kein Wort; im Reiter „Planläufe“ steht bei allen neun „Eingang PLM · in 10 Arbeitstagen“.",
+        "Ebenso mit agenten/.arbeit/009/tester-einstieg/dateien/02_Planliste_Seidel_2027-01-04.xlsx („Benennung“, „Lieferdatum“)."
+      ],
+      "erwartet": "KaPlan erkennt die üblichen Überschriften; fehlt ihm Titel oder Termin für die ganze Liste, sagt es das deutlich und führt mich zu „Spalten zuordnen …“.",
+      "vorschlag": "(a) `PLAN_SPALTEN` ergänzen: Titel um Planbezeichnung, Benennung, Planbenennung, Plantitel, Planname; Eingang Soll um Lieferdatum, Liefertermin, Abgabe, Abgabetermin, Abgabedatum, Soll-Termin; Index um „Ind.“; Bemerkung um Bemerkungen, Anmerkung; Nummer um Zeichnungsnummer, Zeichnungs-Nr. (b) Ist für Titel oder Eingang Soll keine Spalte zugeordnet und gibt es nicht erkannte Spalten, im orangen Kasten zuerst: „Keine Spalte für Titel und Eingang Soll erkannt – die Pläne bekommen ihre Nummer als Titel, und der Eingang wird ab heute mit der Frist des Workflows gerechnet (18.01.2027). Stehen die Angaben in „Planbezeichnung“ oder „Abgabe“? → Spalten zuordnen …“.",
+      "bild": "agenten/.arbeit/009/bilder/einstieg-3.jpg"
+    },
+    {
+      "id": "F-0124",
+      "iteration": 9,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T00:36:45.791Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import einer Büroliste ohne Spalte „Gewerk“: KaPlan sagt nichts dazu, die Planläufe finden danach keine Person – und der Reiter „Funktion“ schickt einen auf den falschen Weg",
+      "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Feld „Workflow für Einträge ohne Angabe“, Vorschau); Reiter „Funktion“ · Karte „Lücken der Zuständigkeit“",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Ein Büro schreibt sein eigenes Gewerk nicht in seine Planliste – es ist ja immer dasselbe. Für den fehlenden Workflow hat der Dialog ein Feld („Workflow für Einträge ohne Angabe“), für das fehlende Gewerk nicht, und auch keinen Hinweis: In der Spalte steht nur „–“. Im Test war „Fachplaner · KIB“ schon mit Maria Seidel besetzt. Trotzdem heißt es „In 10 neuen Planläufen fehlt noch die Person für: Fachplaner, … Sie können … die Funktionen danach im Reiter „Funktion“ besetzen.“ Dort steht dann „Fachplaner – 10 Planläufe – Das Projekt führt keine übergreifende Funktion „Fachplaner““ mit dem Knopf „Funktion anlegen …“. Als Neuling lege ich also eine übergreifende Funktion „Fachplaner“ an und trage Frau Seidel ein zweites Mal ein. Die wirkliche Ursache – den Plänen fehlt das Gewerk – nennt keine der Stellen. Mit „Gewerk/Planungsphase …“ → KIB in der Planliste war es mit einem Schlag gut („30 offene Schritte jetzt bei Maria Seidel“), nur musste ich darauf erst kommen; bei jeder weiteren Lieferung sind die neuen Pläne wieder ohne Gewerk.",
+      "schritte": [
+        "Neues Projekt, agenten/.arbeit/009/tester-einstieg/dateien/01b_Planliste_Hofmann_Vorlage_bereinigt.xlsx einlesen und übernehmen; im Reiter „Funktion“ bei „Fachplaner · KIB“ über „Besetzen …“ Maria Seidel eintragen.",
+        "agenten/.arbeit/009/tester-einstieg/dateien/02_Planliste_Seidel_2027-01-04.xlsx einlesen („Benennung“ → „Titel“, „Lieferdatum“ → „Eingang Soll“) – keine Spalte „Gewerk“, kein Hinweis darauf; „In 10 neuen Planläufen fehlt noch die Person für: Fachplaner …“.",
+        "Übernehmen, Reiter „Funktion“ öffnen: „Fachplaner · 10 Planläufe … Das Projekt führt keine übergreifende Funktion „Fachplaner“. Funktion anlegen …“ (Bild).",
+        "Gegenprobe: Planliste, Suche „S-“, alle ankreuzen, „Gewerk/Planungsphase …“ → KIB: „30 offene Schritte jetzt bei Maria Seidel.“"
+      ],
+      "erwartet": "Das Gewerk einmal für die ganze Datei angeben können – und wenn es fehlt, erfahren, dass genau daran die Zuständigkeit hängt.",
+      "vorschlag": "Neben „Workflow für Einträge ohne Angabe“ ein zweites Feld „Gewerk für Einträge ohne Angabe“ (Vorgabe leer, Gewerke des Projekts), sichtbar, sobald die Datei neue Zeilen ohne Gewerk hat; Vorschau und „fehlt noch die Person“ rechnen damit. Bleibt es leer, dazu: „10 neue Pläne ohne Gewerk – KaPlan findet dann nur übergreifende Funktionen.“ In der Karte „Lücken der Zuständigkeit“ bei Planläufen ohne Gewerk ergänzen: „Diese Planläufe haben kein Gewerk – in der Planliste über „Gewerk/Planungsphase …“ nachtragen.“",
+      "bild": "agenten/.arbeit/009/bilder/einstieg-4.jpg"
+    },
+    {
+      "id": "F-0125",
+      "iteration": 9,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T00:36:45.791Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import: Was KaPlan nicht lesen kann, sagt es – nicht aber, was stattdessen in der Datei stehen muss („KW 12“, „Ende März“, altes .xls)",
+      "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Hinweise an der Zeile, Meldung zur Datei)",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Kalenderwochen sind in Terminlisten der Büros üblich. KaPlan meldet dazu „Eingang Soll „KW 12“ nicht lesbar – nicht übernommen“, ebenso bei „12. KW 2027“, „Ende März“, „n. Abstimmung“ und sogar bei „29/03/2027“ (während „15.3.27“ und „2027-03-29“ gehen). Welche Schreibweise es braucht, steht weder an der Zeile noch im Hilfetext – der erklärt „Datum Ausgabe“ ausführlich, „Eingang Soll“ und das Datumsformat gar nicht. Offen bleibt auch, ob „nicht übernommen“ nur das Datum meint oder den ganzen Plan; die Zeile ist jedenfalls vorgewählt. Nach dem Übernehmen ist die Angabe „KW 12“ ganz weg, auch nicht in der Bemerkung, und die Kurzmeldung verschweigt, dass sechs der neun Pläne keinen Termin haben. Schlimmer: KaPlan rechnet für sie still einen eigenen – Importtag plus Frist des Workflows. Der Plan für „KW 12“ (Ende März) gilt ab dem 19.01.2027 als überfällig, und ich mahne das Büro zwei Monate zu früh. Ein altes .xls wird mit „Die Datei ist keine gültige Excel-Datei (ZIP-Ende fehlt).“ abgewiesen: Für mich ist es eine gültige Excel-Datei, und dass „Speichern unter → .xlsx“ genügt, erfahre ich nicht.",
+      "schritte": [
+        "Neues Projekt anlegen, Reiter „Planliste“ → „Excel-Import“.",
+        "agenten/.arbeit/009/tester-einstieg/dateien/03_Planliste_Brandl_LST.xlsx einlesen, unter „Spalten zuordnen …“ „Planbezeichnung“ → „Titel“, „Abgabe“ → „Eingang Soll“, „Bemerkungen“ → „Bemerkung“.",
+        "Hinweise an LST-01, -03, -04, -05, -07, -09 lesen (Bild); übernehmen: „9 Einträge angelegt, 9 Planläufe gestartet …“ ohne Wort zu den fehlenden Terminen; Eintrag LST-01 öffnen: Eingang Soll leer, „KW 12“ nirgends; im Reiter „Planläufe“ bei LST-01 „Eingang PLM · in 10 Arbeitstagen“ (Soll 18.01.2027; mit vorgestellter Uhr am 20.04.2027: „64 Arbeitstage überfällig“).",
+        "Im Import agenten/.arbeit/009/tester-einstieg/dateien/07_alt.xls wählen (Datei mit der Kennung des alten Excel-Formats): „Die Datei ist keine gültige Excel-Datei (ZIP-Ende fehlt).“"
+      ],
+      "erwartet": "Jede Ablehnung nennt, was ich in der Datei ändern muss und was sonst mit der Zeile geschieht.",
+      "vorschlag": "Hinweis an der Zeile: „Eingang Soll „KW 12“ ist kein Datum – ohne Angabe rechnet KaPlan den Eingang ab heute (18.01.2027). In der Datei als Tag eintragen, etwa 26.03.2027.“ Den ursprünglichen Text an die Bemerkung hängen („Eingang Soll laut Liste: KW 12“), damit er nicht verloren geht. „29/03/2027“ wie „29.03.2027“ lesen. Kurzmeldung ergänzen: „6 ohne Eingang Soll“. Im Hilfetext ein Satz: „Eingang Soll ist der Tag, an dem der Plan beim Planlaufmanagement eingehen soll (TT.MM.JJJJ).“ Beim alten Format (Kennung D0 CF 11 E0 am Dateianfang) und sonst: „Das alte Excel-Format .xls kann KaPlan nicht lesen – bitte in Excel als .xlsx speichern.“ bzw. „Das ist keine Excel-Datei (.xlsx) und keine CSV-Datei.“",
+      "bild": "agenten/.arbeit/009/bilder/einstieg-5.jpg"
+    },
+    {
+      "id": "F-0126",
+      "iteration": 9,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T00:36:45.791Z",
+      "status": "gemeldet",
+      "titel": "Vorlage der Planliste: Die vier Beispielzeilen von KaPlan werden beim Einlesen als echte Pläne angelegt und sind sofort überfällig",
+      "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ · „Vorlage“ und Vorschau; Fristen & Erinnerungen",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Ich lade die Vorlage herunter, schicke sie ans Büro, das Büro trägt seine Pläne unter die vorhandenen Zeilen ein und schickt sie zurück. Dass die vier Zeilen nur Beispiele sind und gelöscht werden müssen, steht weder in der Datei noch im Dialog. Beim Einlesen behandelt KaPlan seine eigenen Beispiele wie echte Pläne: „neu“, vorgewählt, ohne Hinweis. Nach dem Übernehmen gibt es im Projekt eine „Eisenbahnüberführung Nordkanal“, ein Planpaket „Bahnübergang Süd“ und zwei Planläufe, die – weil die Beispieltermine im Oktober 2026 liegen – im selben Moment 56 und 44 Arbeitstage überfällig sind und oben in „Fristen & Erinnerungen“ stehen. In einer Liste mit 60 Zeilen fällt das erst dort auf. Die Beispieltermine sind fest und werden mit jedem Monat älter.",
+      "schritte": [
+        "Neues Projekt anlegen, Reiter „Planliste“ → „Excel-Import“. „Vorlage“ herunterladen und öffnen: vier Zeilen unter den Überschriften, ohne Kennzeichnung als Beispiel.",
+        "Eigene Zeilen darunter eintragen (agenten/.arbeit/009/tester-einstieg/dateien/01_Planliste_Hofmann_Vorlage.xlsx) und einlesen: „11 Zeilen: 11 neu“, auch die vier Beispiele vorgewählt; der Hinweis „2 Zeilen mit Hinweisen“ betrifft andere Punkte.",
+        "Übernehmen und „Fristen & Erinnerungen“ → „Überfällig“ öffnen: NK-KIB-PLV-001 „56 Arbeitstage überfällig“, NK-LST-SP-102 „44 Arbeitstage überfällig“ (Bild, die beiden obersten Zeilen, Projekt P-4711)."
+      ],
+      "erwartet": "KaPlan erkennt seine eigenen Beispielzeilen, oder sie sind in der Datei unübersehbar als Beispiel gekennzeichnet.",
+      "vorschlag": "Beim Einlesen Zeilen, die in Codierung und Titel einer aus `PLAN_BEISPIELE` gleichen, nicht vorwählen, mit dem Hinweis „Beispielzeile der Vorlage – nicht vorgewählt“ (wie bei den Zwischenüberschriften). Dazu in der Vorlage in der Spalte „Bemerkung“ jeder Beispielzeile „Beispiel – bitte löschen“ und im Hilfetext: „Die Beispielzeilen der Vorlage vorher löschen.“ Die Beispieltermine beim Herunterladen vom heutigen Tag aus berechnen. Die Vorlage für die Funktionen ebenso prüfen (nicht nachgestellt).",
+      "bild": "agenten/.arbeit/009/bilder/einstieg-6.jpg"
+    },
+    {
+      "id": "F-0127",
+      "iteration": 9,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-01T00:36:45.791Z",
+      "status": "gemeldet",
+      "titel": "„E-Mail senden“ nach „Schritte erledigen“ wirft Freigabe und Vorprüfung in eine E-Mail – der BVB wird für beide Pläne um „Freigabe“ gebeten",
+      "ansicht": "Fristen & Erinnerungen – „Schritte erledigen …“ → „E-Mail senden …“ (ebenso überall, wo mehrere Schritte zugleich erledigt werden)",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Erledigt man in einem Zug zwei Versandschritte mit verschiedenem Anliegen – Plan A „PLM an BVB zur Freigabe“, Plan B „PLM an BVB zur Freigabe zur fachtechnischen Prüfung“ (Anliegen Vorprüfung) –, schlägt KaPlan an denselben BVB eine einzige E-Mail vor. Betreff und Text lauten für beide „Unterlagen zur Freigabe … bitten um Freigabe … nach Ihrer Freigabe“. Der BVB soll Plan B also abschließend freigeben, obwohl die Fachprüfung noch aussteht. Der Dialog nennt die beiden Schritte zwar klein darüber, weist aber nicht auf den falschen Text hin. Auf dem anderen Weg stimmt es: „Versandmail …“ im Reiter „Planläufe“ macht für genau dieselben zwei Pläne zwei E-Mails („Freigabe · 1 Plan“ und „Vorprüfung · 1 Plan“) und sagt ausdrücklich „Je Empfänger und Anliegen eine E-Mail“; so steht es auch in der README. Ursache nach dem Code: `mailVorschlaege` (domain/mailRegeln.ts) fasst nach Empfänger und Vorlage zusammen, nicht nach Anliegen. Darstellung hell, 1440 px; die Darstellung spielt keine Rolle.",
+      "schritte": [
+        "Demodaten; NK-KIB-EÜ-003 steht an „PLM an BVB zur Freigabe“ (Workflow „VVBau ohne Prüfstatik“)",
+        "Zweiter Plan NK-KIB-EÜ-011, Gewerk KIB, Workflow „VVBau mit Prüfstatik“, „Eingang PLM“ und „Formale Prüfung“ (Ja) erledigt – er steht an „PLM an BVB zur Freigabe zur fachtechnischen Prüfung“",
+        "Fristen & Erinnerungen: beide ankreuzen, „Schritte erledigen …“, „2 Schritte erledigen“, „E-Mail senden …“ – eine Zeile „Robert Lindqvist, Versand zur Freigabe“ für beide Pläne",
+        "„E-Mail …“: Betreff „[2026-014] Unterlagen zur Freigabe – Ausbaustrecke Nordkreuz“, Text „… bitten um Freigabe.“, darunter beide Pläne (Bild)",
+        "Gegenprobe ohne zu erledigen: Reiter „Planläufe“, dieselben beiden Pläne ankreuzen, „Versandmail …“ – zwei E-Mails, „Freigabe · 1 Plan“ und „Vorprüfung · 1 Plan“"
+      ],
+      "erwartet": "Wie bei „Versandmail …“: je Empfänger und Anliegen eine eigene E-Mail, jede mit dem richtigen Anliegen im Betreff und im Text.",
+      "vorschlag": "In `mailVorschlaege` das Anliegen des vorangehenden Versandschritts in den Schlüssel des Vorschlags aufnehmen (dieselbe Gruppierung wie im Dialog „Versandmail“). In „E-Mail senden“ stehen dann zwei Zeilen, „Versand zur Freigabe“ und „Versand zur Vorprüfung“.",
+      "bild": "agenten/.arbeit/009/bilder/qualitaet-1.jpg"
+    },
+    {
+      "id": "F-0128",
+      "iteration": 9,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-01T00:36:45.791Z",
+      "status": "gemeldet",
+      "titel": "Zwei beanstandete Pläne an denselben Planer: Die E-Mail „Rückmeldung mit Prüfvermerken“ nennt Ergebnis, Prüfer und Datum nur für einen davon",
+      "ansicht": "Dialog „Sammel-E-Mail für Outlook vorbereiten“ aus „E-Mail senden“ nach „Schritte erledigen“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Erledigt man „Rückmeldung an Planer“ für mehrere Pläne desselben Planers in einem Zug, wählt KaPlan für die gemeinsame E-Mail die Vorlage „Rückmeldung mit Prüfvermerken“. Sie ist für einen Plan geschrieben: Betreff „Überarbeitung erforderlich: NK-KIB-EÜ-003 …“, Text „hat der Prozessschritt „BVB-Freigabe“ für den Plan NK-KIB-EÜ-003 … das Ergebnis „Nein“ ergeben (Robert Lindqvist, 30.12.2026) … legen Sie den überarbeiteten Plan … erneut vor“. Der zweite Plan, der an der formalen Prüfung gescheitert ist, steht nur unten in der angehängten Liste – ohne ein Wort, dass, woran und durch wen er beanstandet wurde. Die Planerin liest eine Rückmeldung zu einem Plan und übersieht den zweiten. Der Dialog schweigt dazu, obwohl KaPlan die Lage kennt: Im Dialog „Erinnern“ steht bei so einer Vorlage der Hinweis „Die gewählte Vorlage ist für einen einzelnen Schritt gedacht: Betreff und Text nennen nur den dringlichsten …“, hier fehlt er – und hier hat nicht der Anwender die Vorlage gewählt, sondern KaPlan.",
+      "schritte": [
+        "NK-KIB-EÜ-003: „BVB-Freigabe“ am 30.12.2026 mit „Nein“; NK-KIB-EÜ-011 (Gewerk KIB): „Formale Prüfung“ am 30.12.2026 mit „Nein“ – beide stehen an „Rückmeldung an Planer“",
+        "Fristen & Erinnerungen: beide ankreuzen, „Schritte erledigen …“, „2 Schritte erledigen“, „E-Mail senden …“",
+        "Zeile Katrin Berger, vorgewählt „Rückmeldung mit Prüfvermerken“, „E-Mail …“ – Betreff und Text nennen nur NK-KIB-EÜ-003, kein Hinweis im Dialog (Bild)"
+      ],
+      "erwartet": "Entweder je Plan eine eigene Rückmeldung oder eine gemeinsame, die für jeden Plan Schritt, Ergebnis, Prüfer und Datum nennt. Mindestens der Hinweis, den „Erinnern“ schon hat.",
+      "vorschlag": "Vorlagen, die Angaben zu genau einem Plan nennen ({{ausloeser.…}}, {{plan.…}}, {{freigabe.…}}), in „E-Mail senden“ nicht zusammenfassen, sondern je Plan eine Zeile vorschlagen. Kleinere Lösung: den Hinweis aus SammelErinnern.tsx auch in EmailDialog.tsx zeigen, sobald mehrere Schritte in einer solchen Vorlage stehen.",
+      "bild": "agenten/.arbeit/009/bilder/qualitaet-2.jpg"
+    },
+    {
+      "id": "F-0129",
+      "iteration": 9,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-01T00:36:45.791Z",
+      "status": "gemeldet",
+      "titel": "Antwort „Nachreichung“: Die vorgeschlagene E-Mail an den Planer sagt nicht, dass er etwas nachreichen soll – sie schickt ihm „anbei“ seinen eigenen Plan",
+      "ansicht": "Dialog „E-Mail senden“ nach „BVB-Freigabe“ mit der Antwort „Nachreichung“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Antwortet der BVB mit „Nachreichung“, liegt der nächste Schritt „Nachreichung an BVB“ beim Planer, und KaPlan schlägt eine E-Mail an ihn vor. Vorgewählt ist „Versand / Übergabe“: Betreff „Planversand: NK-KIB-EÜ-003 …“, Text „anbei erhalten Sie den Plan … zur weiteren Bearbeitung. Wir bitten um Rückmeldung bis zum 11.01.2027.“ Weder die BVB-Freigabe noch das Wort Nachreichung kommen vor, und angehängt ist nichts. Wer den Vorschlag ohne Umschreiben sendet, lässt den Planer im Unklaren, während dessen Frist läuft. Im Dialog selbst steht der Anlass richtig („„BVB-Freigabe“: Nachreichung“), er kommt nur nicht im Text an. Beim Ausgang „Nein“ gibt es dafür eine passende Vorlage, bei „Nachreichung“ nicht. Nachgestellt an „BVB-Freigabe“; die übrigen Entscheidungen mit „Nachreichung“ (Fachprüfung, Prüfstatik) habe ich nicht einzeln durchgespielt.",
+      "schritte": [
+        "NK-KIB-EÜ-003: „PLM an BVB zur Freigabe“ erledigen, sodass „BVB-Freigabe“ ansteht",
+        "Fristen & Erinnerungen: Haken an „BVB-Freigabe“ → „Nachreichung“ → „Heute“",
+        "Dialog „E-Mail senden“: Katrin Berger, Anlass „„BVB-Freigabe“: Nachreichung“, Vorlage „Versand / Übergabe“",
+        "„E-Mail …“ – Betreff „[2026-014] Planversand: …“, Text „anbei erhalten Sie den Plan … zur weiteren Bearbeitung“ (Bild)"
+      ],
+      "erwartet": "Eine E-Mail, die sagt, was los ist: Die BVB-Freigabe vom … verlangt eine Nachreichung zum Plan …, bitte bis zum 11.01.2027.",
+      "vorschlag": "Eine mitgelieferte Vorlage „Nachreichung anfordern“ mit {{ausloeser.schritt}}, Person und Datum des Auslösers und dem Soll; die Vorbelegung an der Antwort „Nachreichung“ der Standard-Workflows nennt sie fest, so wie „Rückmeldung an Planer“ ihre Vorlage hat. Bestehende Platzhalter reichen dafür.",
+      "bild": "agenten/.arbeit/009/bilder/qualitaet-3.jpg"
+    },
+    {
+      "id": "F-0130",
+      "iteration": 9,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-01T00:36:45.791Z",
+      "status": "gemeldet",
+      "titel": "Plan im zweiten Fenster gelöscht: „Plan bearbeiten“ im ersten bietet still „Planlauf starten“ an und legt einen Planlauf ohne Plan an",
+      "ansicht": "Planliste – Dialog „Plan bearbeiten“, zwei Fenster",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Ist ein Plan in Fenster A zum Bearbeiten offen und wird er in Fenster B gelöscht, bleibt der Dialog in A ohne jeden Hinweis stehen. Nur der Hauptknopf wechselt von „Speichern“ auf „Planlauf starten“, die Unterzeile auf „Planlauf noch nicht gestartet“. Wer dort wie gewohnt den blauen Knopf drückt, liest „Planlauf gestartet.“ und steht in einem neuen Planlauf von vorn mit dem Vermerk „ohne Plan“. Die eingetragene Bemerkung ist nirgends gespeichert, der Plan bleibt gelöscht, der Planlauf aber ist da: Er zählt in „Laufende Planläufe“, steht in der Fristenliste und im Reiter „Planläufe“ (Schritt ohne Person), in der Planliste gibt es ihn nicht. Dasselbe passiert, wenn über dem Eintragsdialog gerade „Neuer Index“ offen ist. „Soll vorgeben“, „Workflow ändern“ und „Schritt anpassen“ verhalten sich in derselben Lage richtig, sie sperren oder schließen.",
+      "schritte": [
+        "Planliste in zwei Fenstern desselben Browsers; in beiden „Stammdaten bearbeiten“ an NK-KIB-EÜ-003",
+        "Fenster A: Bemerkung „Abgestimmt am 30.12. mit Büro Berger“ eintragen, nicht speichern",
+        "Fenster B: „Löschen“, Rückfrage mit „Löschen“ bestätigen",
+        "Fenster A: kein Hinweis, der Hauptknopf heißt jetzt „Planlauf starten“ – klicken",
+        "„Planlauf gestartet.“, Planlauf NK-KIB-EÜ-003 Index A „ohne Plan“, 0 % (Bild); im Bestand gibt es den Eintrag und die Bemerkung nicht, der Lauf verweist auf einen fehlenden Eintrag"
+      ],
+      "erwartet": "Der Dialog merkt, dass es den Eintrag nicht mehr gibt, sagt es und speichert nichts. Ein Planlauf ohne Eintrag entsteht nie.",
+      "vorschlag": "Führt `data.documents` den bearbeiteten Eintrag nicht mehr, im Dialog den Hinweis „Dieser Eintrag wurde in einem anderen Fenster gelöscht.“ zeigen und den Hauptknopf sperren; die Eingaben bleiben zum Kopieren stehen. Zusätzlich im Store absichern: `addRun` legt keinen Lauf an, dessen `documentId` es nicht gibt.",
+      "bild": "agenten/.arbeit/009/bilder/qualitaet-4.jpg"
+    },
+    {
+      "id": "F-0131",
+      "iteration": 9,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-01T00:36:45.791Z",
+      "status": "gemeldet",
+      "titel": "Projekt ohne Projektnummer, Plan ohne Plancodierung: Erinnerung und Mahnung gehen mit Lücken hinaus – „[] Überfällig …: Eingang PLM – “",
+      "ansicht": "Dialog „E-Mail für Outlook vorbereiten“ und „Erinnern“; dazu die Zeile in „Fristen & Erinnerungen“",
+      "art": "fehler",
+      "gewicht": "gering",
+      "beschreibung": "Projektnummer und Plancodierung sind freiwillig. Fehlen sie, setzen die mitgelieferten Vorlagen trotzdem ihre Klammern und Striche: Der Betreff der Mahnung lautet „[] Überfällig (17 Arbeitstage Verzug): Eingang PLM – “ und nennt damit weder Projekt noch Plan. Im Text steht „im Projekt „Umbau …“ () ist überfällig“ und „Plan:  – Schnitt A–A …“, bei „Freigabe erteilt“ „der Plan  – Schnitt A–A …“. Für andere fehlende Angaben gibt es einen Hinweis („[Freigabe-Nr. fehlt]“, „Im Text fehlen …“), hier nicht; die E-Mail geht so an Firmen außerhalb. Die Liste in den Sammelvorlagen macht es richtig und nennt ohne Codierung nur den Titel. In der Fristenliste beginnt die Zeile eines solchen Plans ebenfalls mit einem losen Punkt: „· Schnitt A–A … · Umbau …“.",
+      "schritte": [
+        "„Neues Projekt“ nur mit Projektnamen anlegen (Umbau \"Süd\" & Co), Fachplaner KIB besetzen (im Test direkt im Bestand eingetragen)",
+        "Plan ohne Plancodierung, Titel „Schnitt A–A \"Nord\" & Süd“, Gewerk KIB, Eingang Soll 08.12.2026",
+        "Fristen & Erinnerungen: Zeile „· Schnitt A–A …“, „Erinnern“ – vorgewählt „Mahnung bei Fristüberschreitung“",
+        "Betreff „[] Überfällig (17 Arbeitstage Verzug): Eingang PLM – “, Text „im Projekt „…“ ()“ und „Plan:  – Schnitt …“ (Bild); alle acht Vorlagen zeigen das leere „[]“ im Betreff"
+      ],
+      "erwartet": "Ohne Nummer entfallen Klammern und Strich; im Betreff steht ersatzweise der Projektname bzw. der Titel des Plans.",
+      "vorschlag": "Beim Füllen einer Vorlage das Umfeld eines leeren Werts mitnehmen: „[{{projekt.nummer}}] “ und „ ({{projekt.nummer}})“ entfallen ohne Nummer, „{{plan.nummer}} – {{plan}}“ wird zum Titel, und {{plan.nummer}} allein (Betreff) nimmt ersatzweise den Titel, wie es `planlaufName` schon tut. In der Fristenliste die leere Codierung samt Trennpunkt weglassen.",
+      "bild": "agenten/.arbeit/009/bilder/qualitaet-5.jpg"
+    },
+    {
+      "id": "F-0132",
+      "iteration": 9,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T00:36:45.793Z",
+      "status": "gemeldet",
+      "titel": "Eigene Kontaktdaten aus „Angemeldet als“ kommen in Projekten ohne Stern nicht an – das Pflichtenheft druckt fehlende oder veraltete Angaben",
+      "ansicht": "„Angemeldet als“; Projekt · Reiter „Pflichtenheft“ (Kapitel Planlaufmanagement, Prüfliste „Vor der Ausgabe prüfen“)",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefund N-186 (Programmierer F-0097, am Programm nachgestellt; bestand vorher, betrifft seit F-0103 auch neue Projekte ohne Stern). Die Kontaktdaten der angemeldeten Person werden nur in die markierten Projekte (Stern) getragen. In einem Projekt ohne Stern meldet die Prüfliste des Pflichtenhefts fehlende Kontaktdaten und schickt zu „Angemeldet als“ – der Eintrag dort hilft nicht, und nichts sagt, warum. Ausweg bisher: Stern an und wieder aus.",
+      "schritte": [
+        "Projekt ohne Stern öffnen (oder Stern entfernen)",
+        "Unter „Angemeldet als“ Telefon und Anschrift ändern",
+        "Im Projekt Reiter „Pflichtenheft“: Prüfliste und Vorabzug ansehen – alte oder fehlende Angaben"
+      ],
+      "erwartet": "Die eigenen Kontaktdaten stimmen in jedem Projekt, das die angemeldete Person selbst führt.",
+      "vorschlag": "Prüfen, warum `eigeneKontakteSichern` auf markierte Projekte beschränkt ist, und einen sicheren Weg finden. Achtung: Der eigene Kontakt eines Projekts kann aus der Sicherung eines Kollegen stammen und darf dann nicht still überschrieben werden. Denkbar: in allen Projekten nachziehen, in denen der eigene Kontakt schon diese Person nennt (gleicher Name oder gleiche bisherige E-Mail), sonst wie bisher. Das Projektregister und der Abgleich dürfen nicht unruhig werden.",
+      "bild": null
+    },
+    {
+      "id": "F-0133",
+      "iteration": 9,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T00:36:45.793Z",
+      "status": "gemeldet",
+      "titel": "„Änderungen verwerfen?“ fragt manchmal ohne Grund, und im Assistenten des Pflichtenhefts geht ein eben getipptes Feld noch verloren",
+      "ansicht": "„Schritt anpassen“; Assistent „Pflichtenheft erstellen“; „Schritte erledigen“ (mehrere Planläufe)",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Nachzug zu F-0087, vier Stellen (N-193 bis N-196, Gutachter Runde 8): (1) „Schritt anpassen“: Person wählen und zurück auf „– laut Funktion –“ fragt trotzdem nach. (2) Assistent: Kilometer einer Strecke tippen und wieder leeren fragt trotzdem nach. (3) Assistent, Schritt „Deckblatt“: Schließen oder „Zurück“ binnen 450 ms nach dem Tippen verliert dieses eine Feld ohne Frage. (4) „Schritte erledigen“ für mehrere Planläufe fragt gar nicht nach, nimmt aber je Zeile Antwort, Nummer und Freigabedatum auf.",
+      "schritte": [
+        "Je Stelle: öffnen, wie beschrieben ändern, mit Escape bzw. „Zurück“ schließen"
+      ],
+      "erwartet": "Gefragt wird genau dann, wenn beim Schließen etwas verloren ginge.",
+      "vorschlag": "(1) `contactId` nur vergleichen, solange `contactManuell` gilt. (2) `undefined` und leeren Text gleich behandeln. (3) Im Assistenten ohne Verzögerung melden (`useEntwurf`). (4) `useVerwerfenFrage` auch dort; README nennt als Ausnahme nur „Dialoge mit wenigen Feldern“.",
+      "bild": null
+    },
+    {
+      "id": "F-0134",
+      "iteration": 9,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T00:36:45.793Z",
+      "status": "gemeldet",
+      "titel": "Reiter „Planläufe“ zeigt Person, Funktion und Gewerk, findet sie über die Suche aber nicht; Planliste nennt bei einer Suche keine Trefferzahl",
+      "ansicht": "Projekt · Reiter „Planläufe“ und „Planliste“, Suche",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "N-205 und N-204 (Gutachter F-0096): In „Planläufe“ stehen Zuständige, Funktion und Gewerk in der Zeile, die Suche durchsucht sie nicht – „Kern“ oder „Prüfstatiker“ findet nichts, obwohl es sichtbar dasteht. In der Fristenliste geht es. „Index b“ steht so in der Zeile, die Suche danach findet nichts. Und die Planliste sagt bei einer Suche nicht, wie viele Einträge passen.",
+      "schritte": [
+        "Projekt öffnen, Reiter „Planläufe“, Namen einer angezeigten zuständigen Person in die Suche tippen",
+        "Reiter „Planliste“: „Index b“ suchen; Trefferzahl suchen"
+      ],
+      "erwartet": "Was in der Zeile steht, lässt sich suchen; die Liste nennt die Zahl der Treffer.",
+      "vorschlag": "Person, Funktion und Gewerk in die Texte von `nachSuche` (`src/shared/suche.ts`) der Planlaufliste aufnehmen – messen, ob die Treffer dadurch zu breit werden (Erfahrung F-0096: der Workflowname machte die Suche unbrauchbar). Trefferzahl wie in den anderen Listen.",
+      "bild": null
+    },
+    {
+      "id": "F-0135",
+      "iteration": 9,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T00:36:45.793Z",
+      "status": "gemeldet",
+      "titel": "Planliste lässt sich nicht nach Gewerk oder Stand filtern",
+      "ansicht": "Projekt · Reiter „Planliste“",
+      "art": "funktion",
+      "gewicht": "mittel",
+      "beschreibung": "Zweiter Teil von F-0096 (N-177): In einer Liste mit 200 Einträgen fehlen Filter für Gewerk und Stand des Planlaufs (nicht begonnen, läuft, freigegeben, abgebrochen, ohne Planlauf). „Alle LST-Pläne, die noch nicht begonnen sind“ geht nur über die Suche und von Hand – die Sammelaktionen („Eingang Soll …“, „Workflow ändern …“) brauchen aber genau solche Auswahlen. Die Liste „Planläufe“ hat solche Filter im Spaltenkopf.",
+      "schritte": [
+        "Projekt mit vielen Einträgen öffnen, Reiter „Planliste“",
+        "Alle noch nicht begonnenen Pläne eines Gewerks auswählen wollen"
+      ],
+      "erwartet": "Filter wie in „Planläufe“, mit „Alle auswählen“ für die gefilterte Menge.",
+      "vorschlag": "Umsetzungshinweis in der Prüfung von F-0096 (Teil 2): Kopf mit Filter steckt als innere Funktion `kopf` in PlanlaufListe.tsx und müsste eigener Baustein werden; bei 400 px braucht es eine sichtbare Stelle über der Liste; gemerkter Listenzustand (F-0014) und `ohneEinschraenkung` mitführen.",
+      "bild": null
+    },
+    {
+      "id": "F-0136",
+      "iteration": 9,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T00:36:45.793Z",
+      "status": "gemeldet",
+      "titel": "Abgleich mit einer Sicherung übernimmt den Stern neuer Projekte – danach fehlen andere Projekte in Übersicht, Zähler und Fristenliste",
+      "ansicht": "Seitenleiste „Sicherung“ → „Sicherung abgleichen“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "N-185 (Programmierer und Gutachter F-0097, im Browser bestätigt): Ist kein Projekt markiert, zeigt das Programm alle. Bringt der Abgleich ein neues Projekt mit Stern aus der Sicherung eines Kollegen mit, ist plötzlich nur noch dieses zu sehen (9/2/7/2 wird zu 6/0/2/2). Für „Neues Projekt“, „Übernehmen in …“ und „Aus dem Archiv holen“ ist dieselbe Falle mit F-0103 behoben. Seit F-0097 nennt zwar ein Hinweis das ausgeblendete Überfällige, die Ursache bleibt.",
+      "schritte": [
+        "Kein Projekt markiert, Zahlen der Übersicht merken",
+        "Sicherung mit einem weiteren, markierten Projekt abgleichen und dieses übernehmen",
+        "Übersicht, Seitenleiste und Fristenliste ansehen"
+      ],
+      "erwartet": "Ein übernommenes Projekt blendet keine anderen aus.",
+      "vorschlag": "Dieselbe Regel wie bei F-0103 (Stern nur mitnehmen, wenn schon Projekte markiert sind); der Stern ist eine persönliche Angabe und gehört nicht in den Abgleich mit Fremden. Mit F-0081/F-0083 abstimmen (derselbe Dialog).",
+      "bild": null
+    },
+    {
+      "id": "F-0137",
+      "iteration": 9,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T00:36:45.793Z",
+      "status": "gemeldet",
+      "titel": "Import: bricht das Übernehmen mit einem Fehler ab, bleibt der Dialog stumm; neue Ausgabe eines Verzeichnisses überschreibt das Datum am Plan",
+      "ansicht": "Projekt · Planliste → „Excel-Import“",
+      "art": "fehler",
+      "gewicht": "gering",
+      "beschreibung": "Drei Beobachtungen zum Import: N-191 (Gutachter F-0111): Ein unerwarteter Fehler beim Übernehmen lässt den Dialog ohne jede Meldung offen. N-197 (Programmierer F-0091): Bringt die Datei eine neue Ausgabe eines Verzeichnisses und nennt am mitlaufenden Plan ein anderes Eingang Soll, gilt zuerst das der Ausgabe, das Datum der Datei trägt erst ein zweiter Import ein. N-200 (Gutachter F-0091): Die Vorschau nennt die mit dem Verzeichnis mitgehenden Pläne nicht, die Kurzmeldung zählt sie nicht mit („20 geändert“ bei 380 mitgegangenen).",
+      "schritte": [
+        "Gebündeltes Verzeichnis mit Plänen; Datei mit neuem Index des Verzeichnisses und einem abweichenden Eingang Soll an einem seiner Pläne importieren",
+        "Vorschau, Kurzmeldung und Eingang Soll des Plans danach vergleichen; dieselbe Datei noch einmal importieren"
+      ],
+      "erwartet": "Ein Import bringt beim ersten Mal den Stand der Datei, Vorschau und Meldung nennen alles, was sich ändert, und ein Fehler wird gemeldet.",
+      "vorschlag": "Mit den Befunden des Testers Einsteiger zum Import zusammen bewerten (gleiches Gebiet).",
+      "bild": null
     }
   ]
 }
