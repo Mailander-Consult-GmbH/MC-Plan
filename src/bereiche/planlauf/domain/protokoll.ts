@@ -151,7 +151,7 @@ export function laufAenderungenProtokollieren(
   if (zurueckgesetzt.length > 0) {
     const letzter = (s: RunStep) => s.historie[s.historie.length - 1];
     const wieder = zurueckgesetzt.some((s) => letzter(s).grund === 'wieder_geoeffnet');
-    // Beim Wieder öffnen trägt der geöffnete Schritt Verursacher und Grund (rueckSprungAnwenden)
+    // Beim Wieder öffnen trägt der geöffnete Schritt den Verursacher (rueckSprungAnwenden)
     const geoeffnet = wieder ? zurueckgesetzt.find((s) => letzter(s).oeffnungSeite) : undefined;
     const laufend = zurueckgesetzt.find((s) => s.status === 'laufend');
     const ziel = geoeffnet ?? laufend ?? zurueckgesetzt[0];
@@ -163,11 +163,11 @@ export function laufAenderungenProtokollieren(
     const n = zurueckgesetzt.length;
     const umfang = `${n} ${n === 1 ? 'Schritt' : 'Schritte'} zurückgesetzt`;
     if (wieder) {
-      const { oeffnungSeite: seite, oeffnungGrund: warum } = letzter(ziel);
-      const angaben = `${seite ? `, verursacht durch ${SEITE_LABEL[seite]}` : ''}${warum ? `, Grund: ${warum}` : ''}`;
+      const seite = letzter(ziel).oeffnungSeite;
+      const verursacht = seite ? `, verursacht durch ${SEITE_LABEL[seite]}` : '';
       // Der Umfang bleibt am Ende – daran erkennt die Chronik die Zeile (ZURUECKGESETZT_ZEILE in chronik.ts)
       schreibe(
-        `„${ziel.name}“ wieder geöffnet – erneute Bearbeitung, Durchlauf ${ziel.durchlauf}, Eingang ${datum(ziel.eingangIst ?? laufend?.eingangIst)}${angaben} (${umfang})`,
+        `„${ziel.name}“ wieder geöffnet – erneute Bearbeitung, Durchlauf ${ziel.durchlauf}, Eingang ${datum(ziel.eingangIst ?? laufend?.eingangIst)}${verursacht} (${umfang})`,
         ziel.id,
       );
     } else {

@@ -1439,11 +1439,6 @@ function FruehereDurchlaeufe({ run, step, rahmen }: { run: PlanRun; step: RunSte
                   Erneute Bearbeitung verursacht durch: <b>{SEITE_LABEL[h.oeffnungSeite]}</b>
                 </span>
               ) : null}
-              {h.oeffnungGrund ? (
-                <span>
-                  Grund: <b>{h.oeffnungGrund}</b>
-                </span>
-              ) : null}
             </div>
             {h.bemerkung ? <span className="small tertiary">{h.bemerkung}</span> : null}
             {erinnerungen.map((e, k) => (
@@ -1465,7 +1460,7 @@ function FruehereDurchlaeufe({ run, step, rahmen }: { run: PlanRun; step: RunSte
  * Korrektur – solange kein Nachfolger ein Ist hat; sonst erneute Bearbeitung
  * mit einem weiteren Durchlauf ab diesem Schritt – dann mit der Frage, wer sie
  * verursacht hat (Vorgabe Planer; im Terminnachweis unter „Ursache der
- * Nacharbeit“ zu ändern), und einem freiwilligen Grund.
+ * Nacharbeit“ zu ändern).
  */
 function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: ID; onClose: () => void }) {
   const { wiederOeffnen } = useStore();
@@ -1475,14 +1470,6 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
   const [modus, setModus] = useState<WiederOeffnenArt>(moeglich);
   const [eingang, setEingang] = useState(today());
   const [seite, setSeite] = useState<Seite>('planer');
-  const [grund, setGrund] = useState('');
-  // Getippt ist nur der Grund, und nur bei erneuter Bearbeitung; Eingang und Seite sind gewählt
-  const { geaendert } = useAusgangsstand(modus === 'erneut' ? grund.trim() : '');
-  const verwerfen = useVerwerfenFrage({
-    geaendert: geaendert && step !== undefined,
-    text: 'Der eingetragene Grund geht verloren.',
-    onClose,
-  });
   if (!step) return null;
 
   const folge = (folgeImVerlauf(verlaufDerKette(run.steps), step.id) ?? []).filter((s) => s.id !== step.id);
@@ -1505,7 +1492,7 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
       step.id,
       modus,
       modus === 'erneut' ? eingang : undefined,
-      modus === 'erneut' ? { seite, grund } : undefined,
+      modus === 'erneut' ? seite : undefined,
     );
     if (ergebnis?.art === 'aenderung') toast(ergebnis.meldung);
     onClose();
@@ -1515,12 +1502,10 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
     <Modal
       titel="Schritt wieder öffnen"
       sub={step.name}
-      onClose={verwerfen.schliessen}
-      // Ein Klick daneben verwirft den Grund nicht
-      klickDanebenSchliesst={false}
+      onClose={onClose}
       footer={
         <>
-          <button type="button" className="btn" onClick={verwerfen.schliessen}>
+          <button type="button" className="btn" onClick={onClose}>
             Abbrechen
           </button>
           <button type="button" className="btn btn-primary" onClick={bestaetigen}>
@@ -1573,12 +1558,8 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
             >
               <Select value={seite} onChange={(v) => setSeite(v as Seite)} options={Object.entries(SEITE_LABEL).map(([value, label]) => ({ value, label }))} />
             </Field>
-            <Field label="Grund (freiwillig)" hint="Steht im Änderungsprotokoll und im Terminnachweis – auch in PDF und Excel.">
-              <TextInput value={grund} onChange={setGrund} />
-            </Field>
           </>
         ) : null}
-        {verwerfen.frage}
       </div>
     </Modal>
   );

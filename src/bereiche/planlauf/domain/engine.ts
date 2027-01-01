@@ -38,7 +38,6 @@ import {
   type Role,
   type ID,
   type ISODate,
-  type OeffnungAngaben,
   type PlanDocument,
   type PlanRun,
   type ProcessTemplate,
@@ -1204,7 +1203,7 @@ function erreichbarVon(steps: RunStep[], i: number): Set<number> {
  * werden „laufend“ mit Eingang = Ist des Auslösers (bzw. `optionen.eingang`).
  * Wird ein Block erneut ganz betreten, zählt sein Blockdurchgang hoch.
  * Bei einem wieder geöffneten Schritt hält sein Historieneintrag fest, wer die
- * erneute Bearbeitung verursacht hat (ohne Angabe der Planer) und den Grund.
+ * erneute Bearbeitung verursacht hat (ohne Angabe der Planer).
  */
 export function rueckSprungAnwenden(
   steps: RunStep[],
@@ -1212,7 +1211,7 @@ export function rueckSprungAnwenden(
   ausloeser: Pick<RunStep, 'id' | 'istDatum'> | null,
   grund: SchrittDurchlauf['grund'],
   zeitpunkt: string,
-  optionen: { eingang?: ISODate; heute?: ISODate; kontext?: AbschlussKontext; oeffnung?: OeffnungAngaben } = {},
+  optionen: { eingang?: ISODate; heute?: ISODate; kontext?: AbschlussKontext; oeffnungSeite?: Seite } = {},
 ): RunStep[] {
   const zielIndex = steps.findIndex((s) => s.id === zielId);
   if (zielIndex < 0) return steps;
@@ -1271,10 +1270,7 @@ export function rueckSprungAnwenden(
     if (s.parallel && bereich.has(s.id) && !nurZweig.has(s.parallel.block)) bloeckeWieder.add(s.parallel.block);
   }
 
-  // Der Grund in einer Zeile – so steht er in Protokoll, Terminnachweis und Excel
-  const oeffnungGrund = optionen.oeffnung?.grund?.replace(/\s+/g, ' ').trim();
-  const oeffnung =
-    grund === 'wieder_geoeffnet' ? { oeffnungSeite: optionen.oeffnung?.seite ?? 'planer', ...(oeffnungGrund ? { oeffnungGrund } : {}) } : {};
+  const oeffnung = grund === 'wieder_geoeffnet' ? { oeffnungSeite: optionen.oeffnungSeite ?? 'planer' } : {};
   const zurueckgesetzt = steps.map((s): RunStep => {
     const imBlock = s.parallel ? bloeckeWieder.has(s.parallel.block) : false;
     const blockDurchgang = (s.blockDurchgang ?? 1) + (imBlock ? 1 : 0);

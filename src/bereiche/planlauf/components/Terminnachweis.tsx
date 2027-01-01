@@ -3,7 +3,7 @@
  * dem Basisplan, je Ausführung aufgeschlüsselt und den Seiten zugerechnet.
  * Dazu die Zuordnung von Hand (Tage je Seite mit Grund), die Ursache der
  * Nacharbeit je Entscheidung und je „Wieder öffnen“ als erneute Bearbeitung
- * (`Terminnachweis.oeffnungen`, mit dem Grund), „Basis neu festlegen …“ und der Nachweis als
+ * (`Terminnachweis.oeffnungen`), „Basis neu festlegen …“ und der Nachweis als
  * Excel-Datei (Blätter Ausführungen, Verzug je Seite, Erinnerungen, Protokoll)
  * oder als PDF über den Druckdialog (`nachweisHtml`:
  * Kennzahlen, Verzug je Ausführung und Ursache der Nacharbeit wie in der
@@ -251,8 +251,7 @@ function kapazitaet(nw: Terminnachweis, schluessel: string): number {
 }
 
 /** Zeile unter „Ursache der Nacharbeit“ für eine erneute Bearbeitung – in Karte, PDF und Excel dieselbe. */
-const oeffnungText = (o: Pick<NachweisOeffnung, 'am' | 'grund'>): string =>
-  `Wieder geöffnet am ${zeitpunktText(o.am)}${o.grund ? ` · ${o.grund}` : ''}`;
+const oeffnungText = (o: Pick<NachweisOeffnung, 'am'>): string => `Wieder geöffnet am ${zeitpunktText(o.am)}`;
 
 function ausfuehrungsName(a: Pick<NachweisAusfuehrung, 'name' | 'durchlauf'>): string {
   return a.durchlauf > 1 ? `${a.name} (${a.durchlauf}. Durchlauf)` : a.name;
@@ -990,7 +989,7 @@ export function nachweisBlaetter(
             [],
             [fett('Ursache der erneuten Bearbeitung')],
             [fett('Schritt'), fett('Durchlauf'), fett('Seite'), fett('Anlass')],
-            ...nw.oeffnungen.map((o): Zelle[] => [o.name, o.durchlauf, SEITE_LABEL[o.seite], { wert: oeffnungText(o), stil: { umbruch: true } }]),
+            ...nw.oeffnungen.map((o): Zelle[] => [o.name, o.durchlauf, SEITE_LABEL[o.seite], oeffnungText(o)]),
           ]
         : []),
       ...(nw.warnungen.length > 0 ? [[], [fett('Hinweise')], ...nw.warnungen.map((w): Zelle[] => [w])] : []),

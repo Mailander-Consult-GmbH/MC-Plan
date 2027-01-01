@@ -294,8 +294,6 @@ export interface NachweisOeffnung {
   name: string;
   /** ISO-Zeitstempel. */
   am: string;
-  /** Grund (leer ohne Angabe). */
-  grund: string;
   seite: Seite;
 }
 
@@ -790,7 +788,6 @@ export function terminnachweis(
                 durchlauf: h.durchlauf,
                 name: h.name,
                 am: h.beendetAm,
-                grund: h.oeffnungGrund ?? '',
                 seite: h.oeffnungSeite,
               },
             ]

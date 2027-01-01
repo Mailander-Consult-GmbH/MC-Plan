@@ -102,7 +102,6 @@ import type {
   Erinnerung,
   ID,
   ISODate,
-  OeffnungAngaben,
   PlanDocument,
   Pflichtenheft,
   PlanRun,
@@ -317,13 +316,13 @@ interface StoreValue {
    * wieder aus Eingang und Frist gerechnet. Liefert die Zahl der geänderten Schritte.
    */
   schritteSollZuruecknehmen: (schritte: { runId: ID; stepId: ID }[]) => number;
-  /** Öffnet einen erledigten Schritt wieder (Korrektur bzw. erneute Bearbeitung ab `eingang`, diese mit Verursacher und Grund). */
+  /** Öffnet einen erledigten Schritt wieder (Korrektur bzw. erneute Bearbeitung ab `eingang`, verursacht durch `oeffnungSeite`). */
   wiederOeffnen: (
     runId: ID,
     stepId: ID,
     modus?: WiederOeffnenArt,
     eingang?: ISODate,
-    oeffnung?: OeffnungAngaben,
+    oeffnungSeite?: Seite,
   ) => Abschluss | null;
   /** Fügt einen Schritt in den laufenden Lauf ein (ID des neuen Schritts vorher erzeugen). */
   schrittImLaufEinfuegen: (runId: ID, nachId: ID | null, neu: RunStep, position?: EinfuegePosition) => Abschluss | null;
@@ -1102,7 +1101,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         return { daten, ergebnis: geaendert };
       }),
 
-    wiederOeffnen: (runId, stepId, modus, eingang, oeffnung) =>
+    wiederOeffnen: (runId, stepId, modus, eingang, oeffnungSeite) =>
       mitErgebnis((d, v) => {
         const run = d.runs.find((r) => r.id === runId);
         const step = run?.steps.find((s) => s.id === stepId);
@@ -1110,7 +1109,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         if (!run || !step || !istAktuellerLauf(run)) return { daten: d, ergebnis: null };
         const ergebnis = laufWiederOeffnen(run, step, modus, {
           eingang,
-          oeffnung,
+          oeffnungSeite,
           kontext: kontextFuer(d, run),
           zeitpunkt: v.zeitpunkt,
           heute: v.heute,

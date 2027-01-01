@@ -1277,16 +1277,8 @@ export interface SchrittDurchlauf {
    * `nacharbeitSeite`: Die gehört zur Antwort dieses Durchlaufs.
    */
   oeffnungSeite?: Seite;
-  /** Dazu der Grund aus „Schritt wieder öffnen“ (freiwillig, eine Zeile). */
-  oeffnungGrund?: string;
   /** ISO-Zeitstempel, zu dem der Durchlauf endete. */
   beendetAm: string;
-}
-
-/** Angaben beim Wieder öffnen als erneute Bearbeitung (siehe SchrittDurchlauf.oeffnungSeite) – ohne Seite zählt sie beim Planer. */
-export interface OeffnungAngaben {
-  seite?: Seite;
-  grund?: string;
 }
 
 /** Eine vorbereitete Erinnerung bzw. E-Mail zu einem Schritt. */
