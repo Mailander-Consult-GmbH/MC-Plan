@@ -7950,7 +7950,7 @@
       "iteration": 9,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T00:36:45.789Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Schritt vor einem laufenden Schritt einfügen: Die Zeit, in der der Plan beim BVB lag, steht danach als „Übergabelücke“ beim PLM – und dass er dort lag, steht nirgends mehr",
       "ansicht": "Planlauf · „Schritt einfügen“ · Karte „Terminnachweis“ und „Protokoll“",
       "art": "fehler",
@@ -7992,6 +7992,16 @@
         "was": "umsetzen",
         "grund": "Das schwere Paket der Runde: Die Zeit beim unterbrochenen Schritt steht im Terminnachweis bei der falschen Seite. Was ohne die Antwort auf E-021 geht, wird gebaut.",
         "am": "2027-01-01T00:56:56.163Z"
+      },
+      "umsetzung": {
+        "programmierer": "schwer",
+        "zweig": "arbeit/F-0115",
+        "iteration": 9,
+        "begonnenAm": "2027-01-01T04:20:25.040Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0117"
+        ]
       }
     },
     {
@@ -8099,7 +8109,7 @@
       "iteration": 9,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T00:36:45.789Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Falsche Antwort erst später bemerkt: „Schritt wieder öffnen“ fragt nicht nach dem Grund, und die Nacharbeit aus meinem eigenen Klickfehler steht im Terminnachweis beim Planer",
       "ansicht": "Planlauf · „Wieder öffnen …“ (Erneute Bearbeitung) · Karte „Terminnachweis“",
       "art": "funktion",
@@ -8142,7 +8152,8 @@
         "was": "umsetzen",
         "grund": "Geht mit F-0115 (dieselben Stellen im Terminnachweis): Grund und Verursacher beim Wieder-Öffnen angeben können.",
         "am": "2027-01-01T00:56:56.202Z"
-      }
+      },
+      "mitPaket": "F-0115"
     },
     {
       "id": "F-0118",
