@@ -120,6 +120,8 @@
   gap: 12px 18px;
 }
 .pll-kopf .field { margin: 0; min-width: 160px; }
+/* Rechts neben den Feldern auf deren Höhe – eine Zeile, die beim Eintragen nichts verschiebt */
+.pll-kopf-hinweis { flex: 1 1 220px; min-height: 38px; display: flex; align-items: center; color: var(--text-tertiary); font-size: 12px; }
 
 .pll-gruppen {
   border: 1px solid var(--separator);
@@ -163,9 +165,15 @@
 .pll-schritt.pll-aus { opacity: 0.55; }
 .pll-schritt-info { flex: 1 1 200px; min-width: 0; display: flex; align-items: flex-start; gap: 9px; }
 .pll-schritt-info .pll-kaestchen { margin-top: 2px; flex: none; }
-.pll-schritt-felder { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+/* Der linke Rand hält die Felder unter dem Namen, wo sie schmal unter ihn umbrechen */
+.pll-schritt-felder { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-left: 24px; }
 .pll-schritt-felder .select,
 .pll-schritt-felder .input { width: auto; min-width: 130px; padding-top: 4px; padding-bottom: 4px; }
+/* Beschriftung vor einem Datumsfeld der Zeile; gedämpft ist nur sie, der Wert behält die Schriftfarbe */
+.pll-feld { display: inline-flex; align-items: center; gap: 6px; }
+.pll-feld > span { color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+/* Nummer und Freigabedatum in einer eigenen Zeile unter dem Namen – das Ist steht in jeder Zeile rechts oben */
+.pll-schritt-nachweis { flex-basis: 100%; }
 .pll-schritt-meldungen { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 12px; padding-left: 24px; }
 
 .pll-warnung { color: var(--orange-text); font-size: 12px; }
@@ -305,6 +313,7 @@
 .pll-anker { scroll-margin-top: 16px; }
 
 @media (max-width: 640px) {
+  .pll-kopf-hinweis { min-height: 0; }
   .pl-fristen-filter { padding: 0 16px 12px; }
   .pl-fristen-filter .select { flex: 1 1 calc(50% - 8px); max-width: none; min-width: 0; }
   /* Gestapelt steht das Kästchen oben rechts in der Karte des Schritts */

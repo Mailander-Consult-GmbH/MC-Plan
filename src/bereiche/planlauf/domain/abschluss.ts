@@ -106,6 +106,22 @@ export function braucheNachweis(step: RunStep, status: StepStatus): boolean {
 }
 
 /**
+ * Lässt sich die Nummer angeben, obwohl sie nicht verlangt wird? Auch ein
+ * ablehnender Prüfbericht hat eine – bei den übrigen Antworten einer
+ * Entscheidung fragt die Oberfläche die Prüfbericht-Nr. deshalb freiwillig ab.
+ * Eine Freigabe-Nr. gibt es dort nicht: Ohne Zustimmung gibt es keine Freigabe.
+ */
+export function nachweisFreiwillig(step: RunStep, status: StepStatus): boolean {
+  return (
+    status === 'erledigt' &&
+    step.nachweis === 'pruefbericht' &&
+    !step.nachweisNummer &&
+    step.typ === 'entscheidung' &&
+    !braucheNachweis(step, status)
+  );
+}
+
+/**
  * Wendet Änderungen auf einen Lauf an (ohne Neuberechnung der Termine).
  * Ändert sich Eingang oder Frist eines Schritts, entfällt sein festgehaltenes
  * Soll (`sollFest`) – die nächste Rechnung hält das neue fest.
@@ -300,7 +316,8 @@ export function schrittStatusSetzen(
     ...aktuell,
     status,
     istDatum: ist,
-    nachweisNummer: nachweisNummer !== undefined ? nachweisNummer : aktuell.nachweisNummer,
+    // Leer heißt: gefragt, aber nicht angegeben (nachweisFreiwillig)
+    nachweisNummer: nachweisNummer !== undefined ? nachweisNummer || null : aktuell.nachweisNummer,
     freigabeDatum:
       aktuell.nachweis === 'freigabe' && optionen.freigabeDatum !== undefined
         ? (optionen.freigabeDatum ?? undefined)

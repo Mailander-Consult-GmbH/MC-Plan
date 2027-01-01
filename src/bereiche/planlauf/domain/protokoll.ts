@@ -163,8 +163,9 @@ export function laufAenderungenProtokollieren(
       schreibe(`„${ziel.name}“ wieder geöffnet – erneute Bearbeitung, Durchlauf ${ziel.durchlauf}, Eingang ${datum(ziel.eingangIst)} (${umfang})`, ziel.id);
     } else {
       const h = ausloeser ? letzter(ausloeser) : null;
+      const nachweis = ausloeser && h ? nachweisText(ausloeser.nachweis, h.nachweisNummer, h.freigabeDatum) : '';
       const vorher = ausloeser && h
-        ? `„${ausloeser.name}“ ${h.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (Ist ${datum(h.ist)}${h.antwort ? `, Antwort „${h.antwort}“` : ''}) – `
+        ? `„${ausloeser.name}“ ${h.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (Ist ${datum(h.ist)}${h.antwort ? `, Antwort „${h.antwort}“` : ''}${nachweis ? `, ${nachweis}` : ''}) – `
         : '';
       schreibe(`${vorher}Rücksprung zu „${ziel.name}“, Durchlauf ${ziel.durchlauf}, Wiedereingang ${datum(ziel.eingangIst)} (${umfang})`, ziel.id);
     }
