@@ -7,7 +7,9 @@
  * festgehalten) entsteht der Gesamtverzug = tage(Basis-Ende, Ende). Er wird in
  * Posten zerlegt – Fristüberschreitung, Nacharbeit, Planänderung, Soll von
  * Hand, Übergabelücke, Zeitgewinn –, jeder mit einer vorbelegten Seite, die
- * sich von Hand umordnen lässt (`verzugZuordnung`).
+ * sich von Hand umordnen lässt (`verzugZuordnung`). Wurde ein Schritt vor einem
+ * anstehenden eingefügt, ist die Zeit, die jener schon lag, keine Lücke: Sie
+ * steht als Posten „Unterbrochen“ vor dem eingefügten (RunStep.unterbrochen).
  *
  * Gezählt wird entlang der terminbestimmenden Kette: die Ausführungen in der
  * Reihenfolge ihrer Abschlüsse, jede vom Abschluss der vorigen bis zu ihrem
@@ -62,6 +64,7 @@ import {
   type RunStep,
   type SchrittDurchlauf,
   type Seite,
+  type Unterbrechung,
   type VerzugAnteil,
 } from './types';
 
@@ -78,6 +81,19 @@ function sollHandText(a: Pick<NachweisAusfuehrung, 'sollGrund'>): string {
   return a.sollGrund.trim()
     ? `Soll von Hand gesetzt – ${a.sollGrund.trim()}`
     : 'Soll von Hand gesetzt (vereinbarte Fristverlängerung)';
+}
+
+/**
+ * Text des Postens „Unterbrochen“: wo der Plan in diesen Tagen lag – nur die
+ * gezählten, nicht stets der ganze Aufenthalt. Festgehalten ist nur der Name
+ * der Person; ihre Firma (personMitFirma) nennt der Kontakt dieses Namens,
+ * wenn es genau einen gibt.
+ */
+function unterbrochenText(x: Unterbrechung, von: ISODate, bis: ISODate, kontakte: Contact[]): string {
+  const geschaetzt = x.eingangGeschaetzt && von === x.eingang ? ' (geschätzt)' : '';
+  const gleichenNamens = x.kontaktName ? kontakte.filter((c) => kontaktName(c) === x.kontaktName) : [];
+  const bei = x.kontaktName ? ` bei ${personMitFirma(x.kontaktName, gleichenNamens.length === 1 ? gleichenNamens[0] : undefined)}` : '';
+  return `„${x.name}“ lag vom ${formatDate(von)}${geschaetzt} bis ${formatDate(bis)}${bei}${x.soll ? `, Soll ${formatDate(x.soll)}` : ''}`;
 }
 
 /** Soll nach der Fristregel: Eingang + Frist in Arbeitstagen, mindestens der nächste Arbeitstag. */
@@ -158,6 +174,7 @@ export type PostenArt =
   | 'planaenderung'
   | 'soll_hand'
   | 'uebergabe'
+  | 'unterbrochen'
   | 'erster_termin'
   | 'block_nacharbeit'
   | 'zeitgewinn'
@@ -169,6 +186,7 @@ export const POSTEN_ART_LABEL: Record<PostenArt, string> = {
   planaenderung: 'Planänderung',
   soll_hand: 'Soll von Hand',
   uebergabe: 'Übergabelücke',
+  unterbrochen: 'Unterbrochen',
   erster_termin: 'Erster Termin verschoben',
   block_nacharbeit: 'Nacharbeit (paralleler Block)',
   zeitgewinn: 'Zeitgewinn',
@@ -269,6 +287,22 @@ export interface BlockBilanz {
   prognose: boolean;
 }
 
+/**
+ * Ein „Wieder öffnen“ als erneute Bearbeitung: Alles, was deshalb noch einmal
+ * durchlaufen wird, ist Nacharbeit auf Kosten von `seite` (Karte, PDF und
+ * Excel unter „Ursache der Nacharbeit“).
+ */
+export interface NachweisOeffnung {
+  /** Der wieder geöffnete Schritt mit dem Durchlauf, den das Öffnen beendete: `<stepId>#<durchlauf>`. */
+  schluessel: string;
+  stepId: ID;
+  durchlauf: number;
+  name: string;
+  /** ISO-Zeitstempel. */
+  am: string;
+  seite: Seite;
+}
+
 /** Verteilung der gezählten Tage einer Ausführung auf die Seiten. */
 export interface Verteilung {
   schluessel: string;
@@ -284,6 +318,8 @@ export interface Terminnachweis {
   ausfuehrungen: NachweisAusfuehrung[];
   posten: NachweisPosten[];
   bloecke: BlockBilanz[];
+  /** Erneute Bearbeitungen nach „Wieder öffnen“, älteste zuerst – nur solche mit gespeichertem Verursacher (SchrittDurchlauf.oeffnungSeite). */
+  oeffnungen: NachweisOeffnung[];
   verteilung: Verteilung[];
   /** Gezählte Tage je Seite (nach Zuordnung von Hand; beim Auftraggeber samt `kalenderLauf`). */
   summen: Record<Seite, number>;
@@ -457,8 +493,12 @@ interface Roh extends NachweisAusfuehrung {
   pos: number;
   /** Nur frühere Durchläufe (Historie): wodurch die Ausführung ihre Geltung verlor. */
   endeGrund?: SchrittDurchlauf['grund'];
+  /** Dazu der Zeitpunkt – alle Schritte eines Wieder öffnens tragen denselben (siehe oeffnungVon). */
+  beendetAm?: string;
   /** Abgeschlossen, bevor der Basisplan festgelegt wurde – ihr Soll kennt nur die freien Tage davor (siehe kalenderVorBasis). */
   vorBasisplan?: boolean;
+  /** Was anstand, als dieser Schritt davor eingefügt wurde (RunStep.unterbrochen, siehe uebergabePosten). */
+  unterbrochen?: Unterbrechung[];
 }
 
 const spaeter = (a: ISODate, b: ISODate) => (a > b ? a : b);
@@ -603,8 +643,10 @@ export function terminnachweis(
         verzugZuordnung: h.verzugZuordnung ?? [],
         seq: (Date.parse(h.beendetAm) || 0) / 1000 + k / 1000 - 1e12,
         endeGrund: h.grund,
+        beendetAm: h.beendetAm,
         // Wann erledigt wurde, ist hier nicht gespeichert – spätestens beim Ende des Durchlaufs, sonst entscheidet das Ist
         vorBasisplan: h.beendetAm < festgelegtAm || h.ist < festgelegtTag,
+        unterbrochen: h.unterbrochen,
       });
     }
   });
@@ -636,6 +678,7 @@ export function terminnachweis(
       verzugZuordnung: s.verzugZuordnung ?? [],
       seq: (verlaufIndex.get(s.id) ?? steps.length + k) + 1e6,
       vorBasisplan: s.abschlussInfo ? s.abschlussInfo.zeitpunkt < festgelegtAm : s.istDatum < festgelegtTag,
+      unterbrochen: s.unterbrochen,
     });
   });
   // Laufende und künftige Ausführungen laut Prognose – bei einem abgebrochenen Lauf vom Abbruchtag aus: Was dort
@@ -683,6 +726,7 @@ export function terminnachweis(
         nacharbeitSeite: a.antwortNacharbeit && !offenGeblieben ? 'planer' : null,
         verzugZuordnung: jetzt ? (s?.verzugZuordnung ?? []) : [],
         seq: k + 2e6,
+        unterbrochen: jetzt ? s?.unterbrochen : undefined,
       });
     });
   }
@@ -739,10 +783,31 @@ export function terminnachweis(
     return imZweig ?? gefunden;
   };
   const ursacheVon = (d: Roh | null): Seite => d?.nacharbeitSeite ?? 'planer';
+  const oeffnungen: NachweisOeffnung[] = steps
+    .flatMap((s) =>
+      (s.historie ?? []).flatMap((h): NachweisOeffnung[] =>
+        h.grund === 'wieder_geoeffnet' && h.oeffnungSeite
+          ? [
+              {
+                schluessel: `${s.id}#${h.durchlauf}`,
+                stepId: s.id,
+                durchlauf: h.durchlauf,
+                name: h.name,
+                am: h.beendetAm,
+                seite: h.oeffnungSeite,
+              },
+            ]
+          : [],
+      ),
+    )
+    .sort((a, b) => a.am.localeCompare(b.am));
+  /** Das Wieder öffnen, mit dem eine Ausführung ihre Geltung verlor – null nach einem Rücksprung und ohne gespeicherten Verursacher. */
+  const oeffnungVon = (frueher: Roh | null | undefined): NachweisOeffnung | null =>
+    frueher?.endeGrund === 'wieder_geoeffnet' ? (oeffnungen.find((o) => o.am === frueher.beendetAm) ?? null) : null;
   for (const a of roh) {
     if (a.art !== 'nacharbeit') continue;
     const vorher = vorherVon.get(a);
-    // Erneute Bearbeitung nach „Wieder öffnen“: keine Entscheidung hat sie ausgelöst (Vorgabe Planer)
+    // Erneute Bearbeitung nach „Wieder öffnen“: keine Entscheidung hat sie ausgelöst – die Seite nennt die Öffnung (ohne sie Planer)
     if (vorher?.endeGrund === 'wieder_geoeffnet') continue;
     const d = ausloeserVon(a.pos, a.e, a, vorher ? vorher.fertig : null);
     if (d) a.ausloeser = { schluessel: d.schluessel, name: d.name, antwort: d.antwort };
@@ -924,24 +989,67 @@ export function terminnachweis(
   };
 
   /**
-   * Posten einer Ausführung samt der Übergabe davor: Soll von Hand bzw.
-   * verschobenes Soll, und – je nachdem, ob ihre Frist geplant war (`geplant`)
+   * Posten der Tage `von` bis `bis`, die ein unterbrochener Schritt schon lag.
+   * **Allein hier entsteht ihre vorbelegte Seite:** die des Vorgängers wie bei
+   * der Übergabelücke, umzuordnen mit „Zuordnen …“. Seite und Soll des
+   * unterbrochenen Schritts (`x.seite`, `x.soll`) sind dafür mitgespeichert,
+   * dass sich diese Tage auch nach ihnen zurechnen oder teilen ließen.
+   */
+  const unterbrochenPosten = (liste: NachweisPosten[], a: Roh, x: Unterbrechung, von: ISODate, bis: ISODate, vorSeite: Seite | null) =>
+    neuerPosten(liste, a, 'unterbrochen', t(von, bis), vorSeite, unterbrochenText(x, von, bis, kontakte));
+
+  /**
+   * Übergabe vor einer Ausführung: vom Abschluss des Vorgängers (`vorEnde`) bis
+   * zum Eingang (`eingang`), dazu `zusatz` Tage Rundung. Lag in dieser Zeit ein
+   * Schritt, den der eingefügte `a` unterbrach, gehören die gemeinsamen Tage
+   * ihm – von hinten, jeder Tag einmal; was übrig bleibt, ist die
+   * Übergabelücke. Gezählt ist stets die Überschneidung: So stimmt die Summe
+   * auch, wenn Eingang oder Vorgänger danach geändert wurden.
+   */
+  const uebergabePosten = (
+    liste: NachweisPosten[],
+    a: Roh,
+    vorEnde: ISODate,
+    eingang: ISODate,
+    zusatz: number,
+    seite: Seite | null,
+    vorSeite: Seite | null,
+    text: string,
+  ) => {
+    const teile: { x: Unterbrechung; von: ISODate; bis: ISODate }[] = [];
+    let zeiger = eingang;
+    for (const x of [...(a.unterbrochen ?? [])].reverse()) {
+      const von = spaeter(x.eingang, vorEnde);
+      const bis = x.bis < zeiger ? x.bis : zeiger;
+      if (von >= bis) continue;
+      teile.unshift({ x, von, bis });
+      zeiger = von;
+    }
+    const gelegen = teile.reduce((s, teil) => s + t(teil.von, teil.bis), 0);
+    neuerPosten(liste, a, 'uebergabe', t(vorEnde, eingang) + zusatz - gelegen, seite, text);
+    for (const teil of teile) unterbrochenPosten(liste, a, teil.x, teil.von, teil.bis, vorSeite);
+  };
+
+  /**
+   * Posten einer Ausführung samt der Übergabe davor (ab `vorEnde`, dem Ende des
+   * Vorgängers): Soll von Hand bzw. verschobenes Soll, und – je nachdem, ob ihre Frist geplant war (`geplant`)
    * – Friständerung + Abweichung oder Nacharbeit/Planänderung + Überschreitung.
    */
-  const postenVon = (a: Roh, geplant: boolean, uebergabe: number, vorSeite: Seite | null, imBlock: boolean): NachweisPosten[] => {
+  const postenVon = (a: Roh, geplant: boolean, vorEnde: ISODate, vorSeite: Seite | null, imBlock: boolean): NachweisPosten[] => {
     const davor: NachweisPosten[] = [];
     const liste: NachweisPosten[] = [];
     const fs = fristSoll(a.e, a.frist, rahmen);
     const rundung = t(a.e, fs) - a.frist; // Frist 0 an einem arbeitsfreien Tag
     // Beim Abbruch offen: Lag der Abbruch noch in der arbeitsfreien Zeit, ist dieser Tag nicht angefallen
     const nichtAngefallen = a.zustand === 'abbruch' && abbruchTag ? Math.max(0, rundung - Math.max(0, t(a.e, abbruchTag))) : 0;
-    const ueb = uebergabe + rundung - nichtAngefallen;
-    neuerPosten(
+    uebergabePosten(
       davor,
       a,
-      'uebergabe',
-      ueb,
+      vorEnde,
+      a.e,
+      rundung - nichtAngefallen,
       a.eingangGeschaetzt ? null : vorSeite,
+      vorSeite,
       a.eingangGeschaetzt
         ? 'Eingang bei der Umstellung geschätzt (Altbestand) – Zeit seit dem Vorgänger'
         : 'Eingang später als der Abschluss des Vorgängers',
@@ -960,15 +1068,16 @@ export function terminnachweis(
         neuerPosten(liste, a, 'planaenderung', zusatz, 'auftraggeber', ZUSATZ_SCHRITT_TEXT);
       } else {
         const ausloeser = a.ausloeser ? nachSchluessel.get(a.ausloeser.schluessel) ?? null : null;
+        const oeffnung = oeffnungVon(vorherVon.get(a));
         neuerPosten(
           liste,
           a,
           'nacharbeit',
           zusatz,
-          ursacheVon(ausloeser),
+          oeffnung?.seite ?? ursacheVon(ausloeser),
           ausloeser
             ? `Nacharbeit nach „${ausloeser.name}“${ausloeser.antwort ? ` (${ausloeser.antwort})` : ''}`
-            : 'Nacharbeit (erneute Bearbeitung)',
+            : `Nacharbeit (erneute Bearbeitung${oeffnung ? ` ab „${oeffnung.name}“` : ''})`,
         );
       }
       if (abw > 0) neuerPosten(liste, a, 'frist', abw, a.seite, 'Frist überschritten');
@@ -1090,7 +1199,7 @@ export function terminnachweis(
     const pred = vorige;
     vorige = u;
     const istErste = einheiten[0] === u;
-    const uebergabe = pred ? t(vorgaengerEnde(pred.ende), u.e) : 0;
+    const vorEnde = pred ? vorgaengerEnde(pred.ende) : u.e;
     const vorSeite = seiteNach(pred);
 
     if (u.art === 'einzel') {
@@ -1106,7 +1215,7 @@ export function terminnachweis(
         }
         liste = bisZumAbbruch(liste, a);
       } else {
-        liste = postenVon(a, a.art === 'regel', uebergabe, vorSeite, false);
+        liste = postenVon(a, a.art === 'regel', vorEnde, vorSeite, false);
       }
       zaehlen(liste);
       posten.push(...liste);
@@ -1137,19 +1246,31 @@ export function terminnachweis(
     if (istErste && basis && !anfangMitEingangSoll) {
       neuerPosten(blockListe, ersteAusf, 'erster_termin', t(basis.anker, u.e), 'auftraggeber', 'Beginn gegenüber dem Basisplan verschoben');
     }
-    neuerPosten(blockListe, ersteAusf, 'uebergabe', uebergabe, ersteAusf.eingangGeschaetzt ? null : vorSeite, 'Eingang des Blocks später als der Abschluss des Vorgängers');
+    uebergabePosten(
+      blockListe,
+      ersteAusf,
+      vorEnde,
+      u.e,
+      0,
+      ersteAusf.eingangGeschaetzt ? null : vorSeite,
+      vorSeite,
+      'Eingang des Blocks später als der Abschluss des Vorgängers',
+    );
     if (blockArt === 'nacharbeit') {
       // Wodurch der frühere Durchgang endete: Grund der zuletzt abgeschlossenen Ausführung darin
       const letzte = frueher ? frueher.ausf.reduce((x, a) => (a.pos > x.pos ? a : x), frueher.ausf[0]) : null;
       const ab = frueher ? frueher.ausf.reduce((x, a) => (a.fertig < x ? a.fertig : x), frueher.ausf[0].fertig) : null;
+      const oeffnung = oeffnungVon(letzte);
       const d = letzte?.endeGrund === 'wieder_geoeffnet' ? null : ausloeserVon(ersteAusf.pos, u.e, null, ab);
       neuerPosten(
         blockListe,
         ersteAusf,
         'block_nacharbeit',
         plan.dauer,
-        ursacheVon(d),
-        d ? `Block erneut durchlaufen nach „${d.name}“${d.antwort ? ` (${d.antwort})` : ''}` : 'Block erneut durchlaufen',
+        oeffnung?.seite ?? ursacheVon(d),
+        d
+          ? `Block erneut durchlaufen nach „${d.name}“${d.antwort ? ` (${d.antwort})` : ''}`
+          : `Block erneut durchlaufen${oeffnung ? ` ab „${oeffnung.name}“` : ''}`,
       );
     }
 
@@ -1166,8 +1287,8 @@ export function terminnachweis(
         if (anfangMitEingangSoll && a.mitEingangSoll) liste.push(...bisZumAbbruch(postenErster(a, true), a));
         else {
           // Künftige Ausführungen schließen lückenlos an – ihre Tage nach dem Abbruch stehen schon am offenen Schritt
-          const vorEnde = !vor ? u.e : a.zustand === 'prognose' ? vor.i : vorgaengerEnde(vor.i);
-          liste.push(...postenVon(a, grund, t(vorEnde, a.e), vor ? vor.seite : vorSeite, true));
+          const ab = !vor ? u.e : a.zustand === 'prognose' ? vor.i : vorgaengerEnde(vor.i);
+          liste.push(...postenVon(a, grund, ab, vor ? vor.seite : vorSeite, true));
         }
         vor = a;
       }
@@ -1401,7 +1522,7 @@ export function terminnachweis(
 
   const gezeigt = abbruchTag ? roh.filter((a) => a.zustand !== 'prognose') : roh;
   const ausfuehrungen: NachweisAusfuehrung[] = gezeigt.map((a) => {
-    const { seq: _s, e, i: _i, ende: _en, fertig: _f, anfang: _a, pos: _p, endeGrund: _g, vorBasisplan: _v, ...rest } = a;
+    const { seq: _s, e, i: _i, ende: _en, fertig: _f, anfang: _a, pos: _p, endeGrund: _g, beendetAm: _b, vorBasisplan: _v, unterbrochen: _u, ...rest } = a;
     if (a.zustand !== 'abbruch' || !abbruchTag) return rest;
     // Die Kette rechnet bis zum Soll weiter – im Nachweis endet der offene Schritt am Abbruchtag
     return { ...rest, ist: abbruchTag, dauer: a.dauer === null ? null : Math.max(0, t(e, abbruchTag)) };
@@ -1411,6 +1532,7 @@ export function terminnachweis(
     ausfuehrungen,
     posten,
     bloecke,
+    oeffnungen,
     verteilung,
     summen,
     seiteFehlt,
@@ -1436,7 +1558,9 @@ export function terminnachweis(
  * ob ein gemerkter Nachweis noch gilt: die freien Tage des Projekts
  * (`zeitrahmen`, auch in der Prognose), Eingang Soll und Gewerk des
  * Eintrags und der Tag. Andere Einstellungen (Absender, Vorlaufzeit) und
- * andere Felder des Eintrags (Bemerkung, Titel) rechnen ihn nicht neu.
+ * andere Felder des Eintrags (Bemerkung, Titel) rechnen ihn nicht neu. Was er
+ * am Lauf selbst liest – Schritte mit Historie, `unterbrochen`, Basisplan –,
+ * steht hier nicht: Jede Änderung daran ergibt ein neues Lauf-Objekt.
  */
 interface Eingaben {
   /** Das Feld selbst (nicht zeitrahmen, das ohne Feld eine neue leere Liste liefert). */
@@ -1471,7 +1595,7 @@ function gleicheEingaben(a: Eingaben, b: Eingaben): boolean {
 /**
  * Was der Nachweis von Funktionen und Kontakten liest, als Zeichenkette: je
  * Funktion Bezeichnung, Gewerk und Seite (`seiteFuerSchritt`), je Kontakt
- * Kennung und Name (`kontaktName`). Eine geänderte Telefonnummer oder Notiz
+ * Kennung, Name und Firma (`personMitFirma`). Eine geänderte Telefonnummer oder Notiz
  * rechnet so keinen Nachweis neu. Je Liste einmal gebildet (Listen werden je
  * Aufruf einmal gefiltert und für alle Läufe weitergereicht).
  */

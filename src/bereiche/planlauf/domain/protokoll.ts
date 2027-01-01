@@ -151,7 +151,10 @@ export function laufAenderungenProtokollieren(
   if (zurueckgesetzt.length > 0) {
     const letzter = (s: RunStep) => s.historie[s.historie.length - 1];
     const wieder = zurueckgesetzt.some((s) => letzter(s).grund === 'wieder_geoeffnet');
-    const ziel = zurueckgesetzt.find((s) => s.status === 'laufend') ?? zurueckgesetzt[0];
+    // Beim Wieder öffnen trägt der geöffnete Schritt den Verursacher (rueckSprungAnwenden)
+    const geoeffnet = wieder ? zurueckgesetzt.find((s) => letzter(s).oeffnungSeite) : undefined;
+    const laufend = zurueckgesetzt.find((s) => s.status === 'laufend');
+    const ziel = geoeffnet ?? laufend ?? zurueckgesetzt[0];
     const ausloeser = zurueckgesetzt.find((s) => {
       const a = altSchritte.get(s.id)!;
       const h = letzter(s);
@@ -160,7 +163,13 @@ export function laufAenderungenProtokollieren(
     const n = zurueckgesetzt.length;
     const umfang = `${n} ${n === 1 ? 'Schritt' : 'Schritte'} zurückgesetzt`;
     if (wieder) {
-      schreibe(`„${ziel.name}“ wieder geöffnet – erneute Bearbeitung, Durchlauf ${ziel.durchlauf}, Eingang ${datum(ziel.eingangIst)} (${umfang})`, ziel.id);
+      const seite = letzter(ziel).oeffnungSeite;
+      const verursacht = seite ? `, verursacht durch ${SEITE_LABEL[seite]}` : '';
+      // Der Umfang bleibt am Ende – daran erkennt die Chronik die Zeile (ZURUECKGESETZT_ZEILE in chronik.ts)
+      schreibe(
+        `„${ziel.name}“ wieder geöffnet – erneute Bearbeitung, Durchlauf ${ziel.durchlauf}, Eingang ${datum(ziel.eingangIst ?? laufend?.eingangIst)}${verursacht} (${umfang})`,
+        ziel.id,
+      );
     } else {
       const h = ausloeser ? letzter(ausloeser) : null;
       const nachweis = ausloeser && h ? nachweisText(ausloeser.nachweis, h.nachweisNummer, h.freigabeDatum) : '';
@@ -185,10 +194,20 @@ export function laufAenderungenProtokollieren(
     if (a && a.roleName !== s.roleName) wechselZahl.set(funktionswechsel(a, s), (wechselZahl.get(funktionswechsel(a, s)) ?? 0) + 1);
   }
 
+  // Was ein eingefügter Schritt unterbricht – nur Neues: Angaben eines verdrängten eingefügten Schritts
+  // übernimmt er unverändert (unterbrechungFesthalten in abschluss.ts), sie stehen schon bei jenem
+  const schonVermerkt = new Set(alt.steps.flatMap((s) => s.unterbrochen ?? []));
+  const unterbrechungText = (s: RunStep) => {
+    const neue = (s.unterbrochen ?? []).filter((u) => !schonVermerkt.has(u));
+    return neue.length === 0
+      ? ''
+      : ` – ${neue.map((u) => `„${u.name}“ unterbrochen, lag seit ${datum(u.eingang)}${u.kontaktName ? ` bei ${u.kontaktName}` : ''}`).join('; ')}`;
+  };
+
   for (const s of neu.steps) {
     const a = altSchritte.get(s.id);
     if (!a) {
-      schreibe(`Schritt „${s.name}“ ergänzt (${s.roleName}, Frist ${frist(s.fristTage)})`, s.id);
+      schreibe(`Schritt „${s.name}“ ergänzt (${s.roleName}, Frist ${frist(s.fristTage)})${unterbrechungText(s)}`, s.id);
       continue;
     }
     if (unterdrueckt.has(s.id) || a === s) continue;
@@ -269,6 +288,10 @@ export function laufAenderungenProtokollieren(
         }
         if (ah.nacharbeitSeite !== h.nacharbeitSeite) {
           schreibe(`Ursache der Nacharbeit bei „${s.name}“ (Durchlauf ${h.durchlauf}): ${h.nacharbeitSeite ? SEITE_LABEL[h.nacharbeitSeite] : 'nicht festgelegt'}`, s.id);
+        }
+        if (h.oeffnungSeite && ah.oeffnungSeite !== h.oeffnungSeite) {
+          // Der Durchlauf, der mit dem Öffnen begann – wie in der Zeile „wieder geöffnet – erneute Bearbeitung, Durchlauf …“
+          schreibe(`Ursache der erneuten Bearbeitung von „${s.name}“ (Durchlauf ${h.durchlauf + 1}): ${SEITE_LABEL[h.oeffnungSeite]}`, s.id);
         }
       });
     }

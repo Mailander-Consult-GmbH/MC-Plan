@@ -67,7 +67,7 @@ import {
 } from '../../domain/ablauf';
 import { standardAntworten } from '../../domain/workflowGraph';
 import { emailsVon, versandSchrittVor } from '../../domain/email';
-import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
+import { unterbrocheneSchritte, wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
 import { herausloesenText } from '../../domain/bestand';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
 import { prognose } from '../../domain/simulation';
@@ -105,6 +105,7 @@ import {
   type ProcessTemplate,
   type Project,
   type RunStep,
+  type Seite,
   type StepType,
   type VersandAnliegen,
 } from '../../domain/types';
@@ -1433,6 +1434,11 @@ function FruehereDurchlaeufe({ run, step, rahmen }: { run: PlanRun; step: RunSte
                   Prüfbericht erstellt am: <b>{formatDate(h.pruefberichtErstellt)}</b>
                 </span>
               ) : null}
+              {h.oeffnungSeite ? (
+                <span>
+                  Erneute Bearbeitung verursacht durch: <b>{SEITE_LABEL[h.oeffnungSeite]}</b>
+                </span>
+              ) : null}
             </div>
             {h.bemerkung ? <span className="small tertiary">{h.bemerkung}</span> : null}
             {erinnerungen.map((e, k) => (
@@ -1452,7 +1458,9 @@ function FruehereDurchlaeufe({ run, step, rahmen }: { run: PlanRun; step: RunSte
 /**
  * Wieder öffnen mit Erklärung der beiden Fälle (abschluss.ts):
  * Korrektur – solange kein Nachfolger ein Ist hat; sonst erneute Bearbeitung
- * mit einem weiteren Durchlauf ab diesem Schritt.
+ * mit einem weiteren Durchlauf ab diesem Schritt – dann mit der Frage, wer sie
+ * verursacht hat (Vorgabe Planer; im Terminnachweis unter „Ursache der
+ * Nacharbeit“ zu ändern).
  */
 function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: ID; onClose: () => void }) {
   const { wiederOeffnen } = useStore();
@@ -1461,6 +1469,7 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
   const moeglich: WiederOeffnenArt = step ? wiederOeffnenArt(run, step) : 'korrektur';
   const [modus, setModus] = useState<WiederOeffnenArt>(moeglich);
   const [eingang, setEingang] = useState(today());
+  const [seite, setSeite] = useState<Seite>('planer');
   if (!step) return null;
 
   const folge = (folgeImVerlauf(verlaufDerKette(run.steps), step.id) ?? []).filter((s) => s.id !== step.id);
@@ -1478,7 +1487,13 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
       toast('Der Eingang darf nicht in der Zukunft liegen.');
       return;
     }
-    const ergebnis = wiederOeffnen(run.id, step.id, modus, modus === 'erneut' ? eingang : undefined);
+    const ergebnis = wiederOeffnen(
+      run.id,
+      step.id,
+      modus,
+      modus === 'erneut' ? eingang : undefined,
+      modus === 'erneut' ? seite : undefined,
+    );
     if (ergebnis?.art === 'aenderung') toast(ergebnis.meldung);
     onClose();
   };
@@ -1536,6 +1551,12 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
             ) : null}
             <Field label="Eingang des neuen Durchlaufs" hint="Höchstens heute – ab diesem Tag zählt die Frist des Schritts erneut.">
               <TextInput value={eingang} onChange={setEingang} type="date" max={today()} />
+            </Field>
+            <Field
+              label="Verursacht durch"
+              hint="Dieser Seite rechnet der Terminnachweis die erneut durchlaufenen Schritte zu – dort unter „Ursache der Nacharbeit“ änderbar."
+            >
+              <Select value={seite} onChange={(v) => setSeite(v as Seite)} options={Object.entries(SEITE_LABEL).map(([value, label]) => ({ value, label }))} />
             </Field>
           </>
         ) : null}
@@ -1867,6 +1888,7 @@ type SchrittForm = {
  * weit in der Zukunft, vor dem Eingang, kein Arbeitstag), sagt es ein Hinweis
  * (components/SollHinweise.tsx) – gespeichert wird trotzdem. Beim Einfügen:
  * Antworten einer Entscheidung („Ja“ weiter, „Nein“ zurück mit Nacharbeit),
+ * Hinweis, wenn ein anstehender Schritt unterbrochen wird (`unterbrocheneSchritte`),
  * Hinweis hinter einem Versandschritt und E-Mail-Regeln wie `uebergabeRegeln`.
  * Alles in einem Schritt über `aenderungenAnwenden` bzw. `schrittImLaufEinfuegen`.
  */
@@ -2150,6 +2172,8 @@ function SchrittDialog({
   /** Die Schritte mit dem eingefügten – Grundlage für Wege, E-Mail-Regeln und den Hinweis zum Versand. */
   const probe = !step && ort ? mitEingefuegtem(run.steps, ort.nachId, entwurf, ort.position) : run.steps;
   const imProbe = probe.find((s) => s.id === neuId);
+  /** Was schon ansteht und nun auf den neuen Schritt wartet (Hinweis am Feld „Einfügen“). */
+  const unterbrochen = imProbe ? unterbrocheneSchritte(run.steps, probe, neuId).filter((s) => s.eingangIst && s.eingangIst <= today()) : [];
   /**
    * E-Mail-Regel wie bei den mitgelieferten Workflows (uebergabeRegeln): an die
    * danach Zuständigen, wenn die Arbeit an eine andere Funktion als das
@@ -2377,6 +2401,22 @@ function SchrittDialog({
               {istErledigt(nachEntscheidung)
                 ? ` „${nachEntscheidung.name}“ ist schon abgeschlossen; das zählt erst, wenn die Entscheidung noch einmal ansteht.`
                 : ''}
+            </Callout>
+          </div>
+        ) : null}
+        {unterbrochen.length > 0 ? (
+          <div className="full">
+            <Callout ton="warn" icon="!">
+              {unterbrochen
+                .map(
+                  (s) =>
+                    `„${s.name}“ steht seit ${formatDate(s.eingangIst)} an und wird unterbrochen – ${
+                      s.sollManuell && s.sollDatum
+                        ? `das von Hand gesetzte Soll ${formatDate(s.sollDatum)} bleibt.`
+                        : 'danach beginnt die Frist neu.'
+                    }`,
+                )
+                .join(' ')}
             </Callout>
           </div>
         ) : null}

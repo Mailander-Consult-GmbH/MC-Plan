@@ -21,7 +21,7 @@ import {
   type EinfuegePosition,
   type Verlauf,
 } from './ablauf';
-import { kontaktName, rueckSprungAnwenden, seiteFuerSchritt, type AbschlussKontext } from './engine';
+import { istErsterSchritt, kontaktName, rueckSprungAnwenden, seiteFuerSchritt, type AbschlussKontext } from './engine';
 import {
   STEP_STATUS_LABEL,
   seiteAusFunktion,
@@ -30,7 +30,9 @@ import {
   type ISODate,
   type PlanRun,
   type RunStep,
+  type Seite,
   type StepStatus,
+  type Unterbrechung,
 } from './types';
 
 /** Eine auszuführende Änderung am Lauf bzw. an einem Schritt. */
@@ -87,6 +89,8 @@ export interface StatusOptionen {
   heute?: ISODate;
   /** Wieder öffnen mit erneuter Bearbeitung: Eingang des neuen Durchlaufs (Vorgabe: heute). */
   eingang?: ISODate;
+  /** Wieder öffnen mit erneuter Bearbeitung: wer sie verursacht hat (ohne Angabe der Planer). */
+  oeffnungSeite?: Seite;
   /**
    * Freigabedatum von Hand beim Erledigen (nur Nachweis „Freigabe-Nr.“,
    * RunStep.freigabeDatum); null nimmt ein erfasstes zurück, ohne Angabe
@@ -415,7 +419,8 @@ export function wiederOeffnenArt(run: Pick<PlanRun, 'steps'>, step: Pick<RunStep
  *   Nur zulässig, solange kein Nachfolger ein Ist hat – sonst wird erneut bearbeitet.
  * * **Erneute Bearbeitung**: ab diesem Schritt beginnt ein weiterer Durchlauf
  *   (wie ein Rücksprung mit Grund „wieder geöffnet“), Eingang = heute bzw.
- *   `optionen.eingang`; der bisherige Durchlauf bleibt in der Historie.
+ *   `optionen.eingang`; der bisherige Durchlauf bleibt in der Historie – mit
+ *   dem Verursacher aus `optionen.oeffnungSeite`.
  *
  * Ein abgeschlossener Lauf läuft danach wieder.
  */
@@ -460,6 +465,7 @@ export function wiederOeffnen(
     eingang: optionen.eingang ?? heute,
     heute,
     kontext: optionen.kontext,
+    oeffnungSeite: optionen.oeffnungSeite,
   });
   return ergebnis(
     laufend,
@@ -473,8 +479,63 @@ export function wiederOeffnen(
 }
 
 /**
+ * Die Schritte, die ein eingefügter Schritt (`neuId`) unterbricht: Sie standen
+ * vorher an und warten jetzt auf ihn – ihr Eingang entfällt, danach beginnt
+ * ihre Frist neu. Der erste Schritt im ersten Durchlauf gehört nicht dazu:
+ * Sein Eingang ist nur der geplante Beginn, er lag noch bei niemandem.
+ */
+export function unterbrocheneSchritte(vorher: RunStep[], nachher: RunStep[], neuId: ID): RunStep[] {
+  const jetzt = new Set(aktuelleSchritte({ steps: nachher }).map((s) => s.id));
+  if (!jetzt.has(neuId)) return [];
+  const verlauf = verfolgen(vorher);
+  return anstehendeSchritte(verlauf).filter((s) => !jetzt.has(s.id) && !istErsterSchritt(s, verlauf));
+}
+
+/**
+ * Hält am eingefügten Schritt fest, was er unterbricht (RunStep.unterbrochen):
+ * Bezeichnung, Seite, Person, Eingang und Soll jedes Schritts, der schon vor
+ * heute anstand – bei mehreren (Einfügen vor einem parallelen Block) der mit dem
+ * spätesten Soll zuletzt, ihm gibt der Terminnachweis die gemeinsamen Tage. Ist
+ * der unterbrochene Schritt selbst eingefügt, gehen seine Angaben mit, auch wenn
+ * er erst heute begann: Die Zeit davor stünde sonst doch als Übergabelücke da.
+ */
+function unterbrechungFesthalten(
+  vorher: RunStep[],
+  nachher: RunStep[],
+  neuId: ID,
+  heute: ISODate,
+  kontext?: AbschlussKontext,
+): RunStep[] {
+  const betroffen = unterbrocheneSchritte(vorher, nachher, neuId);
+  const angaben = betroffen
+    .flatMap((s): Unterbrechung[] =>
+      s.eingangIst && s.eingangIst < heute
+        ? [
+            {
+              name: s.name,
+              seite: kontext ? seiteFuerSchritt(s.roleName, kontext.rollen, kontext.gewerk) : seiteAusFunktion(s.roleName),
+              kontaktName: kontext ? kontaktName(kontext.kontakte.find((c) => c.id === s.contactId)) : '',
+              eingang: s.eingangIst,
+              ...(s.eingangGeschaetzt ? { eingangGeschaetzt: true as const } : {}),
+              bis: heute,
+              soll: s.sollDatum,
+            },
+          ]
+        : [],
+    )
+    .sort((a, b) => (a.soll ?? '').localeCompare(b.soll ?? ''));
+  const unterbrochen = [...betroffen.flatMap((s) => s.unterbrochen ?? []), ...angaben];
+  if (unterbrochen.length === 0) return nachher;
+  const uebergeben = new Set(betroffen.filter((s) => s.unterbrochen).map((s) => s.id));
+  return nachher.map((s) =>
+    s.id === neuId ? { ...s, unterbrochen } : uebergeben.has(s.id) ? { ...s, unterbrochen: undefined } : s,
+  );
+}
+
+/**
  * Ergänzt einen Schritt im laufenden Lauf (Einfügen siehe
- * `schrittImLaufEinfuegen` in ablauf.ts) und rückt den Lauf weiter wie jeder
+ * `schrittImLaufEinfuegen` in ablauf.ts), hält fest, was er unterbricht
+ * (`unterbrechungFesthalten`), und rückt den Lauf weiter wie jeder
  * Statuswechsel: Übernimmt der neue Schritt etwa den Ausstieg aus einem Block,
  * laufen die übrigen Zweige wieder weiter – ein dort entfallener Rücksprung
  * wird dann jetzt fällig und gleich ausgeführt (siehe ausstehendeRuecksprunge).
@@ -501,6 +562,7 @@ export function schrittErgaenzen(
     };
   }
   const vorher = new Set(aktuelleSchritte(run).map((s) => s.id));
-  const steps = schrittImLaufEinfuegen(run.steps, nachId, neu, position, heute);
+  const eingefuegt = schrittImLaufEinfuegen(run.steps, nachId, neu, position, heute);
+  const steps = unterbrechungFesthalten(run.steps, eingefuegt, neu.id, heute, optionen.kontext);
   return ergebnis(run, vorher, steps, `„${neu.name}“ eingefügt.`, null, { zeitpunkt, heute, kontext: optionen.kontext });
 }

@@ -2,7 +2,8 @@
  * Karte „Terminnachweis“ eines Planlaufs (domain/nachweis.ts): Verzug gegenüber
  * dem Basisplan, je Ausführung aufgeschlüsselt und den Seiten zugerechnet.
  * Dazu die Zuordnung von Hand (Tage je Seite mit Grund), die Ursache der
- * Nacharbeit je Entscheidung, „Basis neu festlegen …“ und der Nachweis als
+ * Nacharbeit je Entscheidung und je „Wieder öffnen“ als erneute Bearbeitung
+ * (`Terminnachweis.oeffnungen`), „Basis neu festlegen …“ und der Nachweis als
  * Excel-Datei (Blätter Ausführungen, Verzug je Seite, Erinnerungen, Protokoll)
  * oder als PDF über den Druckdialog (`nachweisHtml`:
  * Kennzahlen, Verzug je Ausführung und Ursache der Nacharbeit wie in der
@@ -43,6 +44,7 @@ import {
   uebernahmeHinweis,
   type AusfuehrungsZustand,
   type NachweisAusfuehrung,
+  type NachweisOeffnung,
   type NachweisPosten,
   type Terminnachweis,
   type Verteilung,
@@ -248,6 +250,9 @@ function kapazitaet(nw: Terminnachweis, schluessel: string): number {
     .reduce((s, p) => s + p.gezaehlt, 0);
 }
 
+/** Zeile unter „Ursache der Nacharbeit“ für eine erneute Bearbeitung – in Karte, PDF und Excel dieselbe. */
+const oeffnungText = (o: Pick<NachweisOeffnung, 'am'>): string => `Wieder geöffnet am ${zeitpunktText(o.am)}`;
+
 function ausfuehrungsName(a: Pick<NachweisAusfuehrung, 'name' | 'durchlauf'>): string {
   return a.durchlauf > 1 ? `${a.name} (${a.durchlauf}. Durchlauf)` : a.name;
 }
@@ -266,7 +271,7 @@ export function TerminnachweisKarte({
   /** Kontakte des Projekts – für die Firma hinter dem Namen in den Erinnerungen. */
   kontakte: Contact[];
 }) {
-  const { nacharbeitSeiteSetzen } = useStore();
+  const { nacharbeitSeiteSetzen, oeffnungSeiteSetzen } = useStore();
   const toast = useToast();
   const [zuordnen, setZuordnen] = useState<string | null>(null);
   const [basis, setBasis] = useState(false);
@@ -436,11 +441,13 @@ export function TerminnachweisKarte({
         )}
       </div>
 
-      {nacharbeit.length > 0 ? (
+      {nacharbeit.length + nw.oeffnungen.length > 0 ? (
         <div className="pl-nachweis-abschnitt">
           <h4>Ursache der Nacharbeit</h4>
           <p className="small muted" style={{ margin: 0 }}>
-            Wer die Nacharbeit nach einer Entscheidung verursacht hat – ihr Verzug wird dieser Seite zugerechnet.
+            {nw.oeffnungen.length > 0
+              ? 'Wer die Nacharbeit nach einer Entscheidung bzw. nach „Wieder öffnen“ verursacht hat – ihr Verzug wird dieser Seite zugerechnet.'
+              : 'Wer die Nacharbeit nach einer Entscheidung verursacht hat – ihr Verzug wird dieser Seite zugerechnet.'}
           </p>
           {nacharbeit.map((a) => (
             <div className="pl-posten-zeile" key={a.schluessel}>
@@ -454,6 +461,20 @@ export function TerminnachweisKarte({
               <Select
                 value={a.nacharbeitSeite ?? 'planer'}
                 onChange={(v) => nacharbeitSeiteSetzen(run.id, a.stepId, a.durchlauf, v as Seite)}
+                options={SEITEN.map((s) => ({ value: s, label: SEITE_LABEL[s] }))}
+              />
+            </div>
+          ))}
+          {nw.oeffnungen.map((o) => (
+            <div className="pl-posten-zeile" key={`${o.schluessel}-geoeffnet`}>
+              <div className="pl-posten-text">
+                <strong>{ausfuehrungsName(o)}</strong>
+                <span>{oeffnungText(o)}</span>
+              </div>
+              <Select
+                value={o.seite}
+                onChange={(v) => oeffnungSeiteSetzen(run.id, o.stepId, o.durchlauf, v as Seite)}
+                aria-label={`Ursache der erneuten Bearbeitung ab „${o.name}“`}
                 options={SEITEN.map((s) => ({ value: s, label: SEITE_LABEL[s] }))}
               />
             </div>
@@ -962,6 +983,15 @@ export function nachweisBlaetter(
         v.hand ? 'ja' : '',
         v.grund ?? '',
       ]),
+      // Die Ursache nach einer Antwort steht im Blatt „Ausführungen“, die nach „Wieder öffnen“ gehört zu keiner
+      ...(nw.oeffnungen.length > 0
+        ? [
+            [],
+            [fett('Ursache der erneuten Bearbeitung')],
+            [fett('Schritt'), fett('Durchlauf'), fett('Seite'), fett('Anlass')],
+            ...nw.oeffnungen.map((o): Zelle[] => [o.name, o.durchlauf, SEITE_LABEL[o.seite], oeffnungText(o)]),
+          ]
+        : []),
       ...(nw.warnungen.length > 0 ? [[], [fett('Hinweise')], ...nw.warnungen.map((w): Zelle[] => [w])] : []),
     ],
   };
@@ -1047,7 +1077,7 @@ function NachweisPdfDialog({
   const toast = useToast();
   const { gruppen, gezaehlt } = postenGruppen(nw);
   const anzahl: Partial<Record<NachweisKapitel, number>> = {
-    nacharbeit: nacharbeitVon(nw).length,
+    nacharbeit: nacharbeitVon(nw).length + nw.oeffnungen.length,
     ausfuehrungen: nw.ausfuehrungen.length,
     erinnerungen: erinnerungenVon(run).length,
     protokoll: (run.protokoll ?? []).length,
@@ -1068,7 +1098,7 @@ function NachweisPdfDialog({
   const KAPITEL: { id: NachweisKapitel; label: string; hinweis: string }[] = [
     { id: 'uebersicht', label: 'Übersicht', hinweis: 'Geplantes Ende, Ende, Gesamtverzug, Verzug je Seite und Hinweise' },
     { id: 'verzug', label: 'Verzug je Ausführung', hinweis: 'Posten mit Seiten und Tagen' },
-    { id: 'nacharbeit', label: 'Ursache der Nacharbeit', hinweis: 'Seite je Entscheidung' },
+    { id: 'nacharbeit', label: 'Ursache der Nacharbeit', hinweis: nw.oeffnungen.length > 0 ? 'Seite je Entscheidung und je „Wieder öffnen“' : 'Seite je Entscheidung' },
     { id: 'basis', label: 'Basisplan', hinweis: 'Festgelegt am, Beginn, geplantes Ende' },
     { id: 'ausfuehrungen', label: 'Ausführungen', hinweis: 'Tabelle aller Schritte und Durchläufe' },
     { id: 'erinnerungen', label: 'Erinnerungen', hinweis: 'Vorbereitete E-Mails' },
@@ -1296,18 +1326,14 @@ export function nachweisHtml(
           .join('');
 
   const nacharbeit = nacharbeitVon(nw);
+  const ursacheZeile = (a: Pick<NachweisAusfuehrung, 'name' | 'durchlauf'>, text: string, seite: Seite) =>
+    `<div class="posten"><div class="posten-text"><strong>${html(ausfuehrungsName(a))}</strong><span>${html(text)}</span></div><div class="seiten">${badgeHtml(SEITE_LABEL[seite])}</div></div>`;
   const ursache =
-    nacharbeit.length === 0
+    nacharbeit.length + nw.oeffnungen.length === 0
       ? ''
       : `<h2 class="abschnitt">Ursache der Nacharbeit</h2>${nacharbeit
-          .map(
-            (a) => `<div class="posten"><div class="posten-text"><strong>${html(ausfuehrungsName(a))}</strong><span>Antwort „${html(
-              a.antwort ?? '–',
-            )}“${a.ist ? ` am ${formatDate(a.ist)}` : ''}</span></div><div class="seiten">${badgeHtml(
-              SEITE_LABEL[a.nacharbeitSeite ?? 'planer'],
-            )}</div></div>`,
-          )
-          .join('')}`;
+          .map((a) => ursacheZeile(a, `Antwort „${a.antwort ?? '–'}“${a.ist ? ` am ${formatDate(a.ist)}` : ''}`, a.nacharbeitSeite ?? 'planer'))
+          .join('')}${nw.oeffnungen.map((o) => ursacheZeile(o, oeffnungText(o), o.seite)).join('')}`;
 
   const basis = `<h2 class="abschnitt">Basisplan</h2><p class="mittel">${
     run.basis

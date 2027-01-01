@@ -47,6 +47,7 @@ import {
   type Project,
   type ProtokollEintrag,
   type Role,
+  type SchrittDurchlauf,
   type StandardRolle,
 } from './types';
 
@@ -544,8 +545,9 @@ const formLauf = (r: PlanRun) => ({
   })),
 });
 
-const historieSchluessel = (h: { durchlauf: number; blockDurchgang: number; beendetAm: string }) =>
-  `${h.durchlauf}|${h.blockDurchgang}|${h.beendetAm}`;
+/** Ein früherer Durchlauf im Vergleich – auch, wer die erneute Bearbeitung verursacht hat: Das lässt sich nachträglich ändern. */
+const historieSchluessel = (h: Pick<SchrittDurchlauf, 'durchlauf' | 'blockDurchgang' | 'beendetAm' | 'oeffnungSeite'>) =>
+  `${h.durchlauf}|${h.blockDurchgang}|${h.beendetAm}|${h.oeffnungSeite ?? ''}`;
 const erinnerungSchluessel = (e: { zeitpunkt: string; an: string; betreff: string }) => `${e.zeitpunkt}|${e.an}|${e.betreff}`;
 
 /** Was die Sicherung an einem Lauf gegenüber dem Bestand ändern würde. */

@@ -229,8 +229,15 @@ Freigabe- bzw. Prüfbericht-Nr., mit Freigabedatum „… vom …“) und ab dem
 geöffnet werden?“) mit „Korrektur“ – nur solange kein Nachfolger ein Ist hat
 (`wiederOeffnenArt` in `abschluss.ts`) – oder „Erneute Bearbeitung“ mit
 „Eingang des neuen Durchlaufs“ („Höchstens heute – ab diesem Tag zählt die Frist des Schritts
-erneut.“; ein Tag nach heute: „Der Eingang darf nicht in der Zukunft liegen.“); Store
-`wiederOeffnen`. Jede Zeile **Anpassen**
+erneut.“; ein Tag nach heute: „Der Eingang darf nicht in der Zukunft liegen.“) und „Verursacht durch“
+(die vier Seiten, Vorgabe „Planer“; „Dieser Seite rechnet der Terminnachweis die erneut durchlaufenen
+Schritte zu – dort unter „Ursache der Nacharbeit“ änderbar.“); Store `wiederOeffnen`. Die Seite
+speichert `rueckSprungAnwenden` (`engine.ts`) am beendeten Durchlauf des geöffneten Schritts
+(`SchrittDurchlauf.oeffnungSeite`), nicht an den mit ihm zurückgesetzten; zu sehen unter „Frühere
+Durchläufe“ („Erneute Bearbeitung verursacht durch:“, `FruehereDurchlaeufe`) und im Protokoll („… wieder
+geöffnet – erneute Bearbeitung, Durchlauf 2, Eingang …, verursacht durch PLM (5 Schritte
+zurückgesetzt)“).
+Jede Zeile **Anpassen**
 („Schritt anpassen“: Bezeichnung, Art, Funktion – „Verantwortlicher“ („Prüfer werden hier
 ergänzt (z.B. Erdungsprüfer)“), gewählt in `FunktionsAuswahl`
 (`src/bereiche/planlauf/components/FunktionsAuswahl.tsx`: Liste mit Suche, nach Art gegliedert, mit
@@ -317,7 +324,13 @@ beenden“), „Nacharbeit“,
 „Antwort … entfernen“ (mindestens zwei) und „Antwort“; steht der neue Schritt
 hinter einem Versandschritt (`versandSchrittVor` in `email.ts`), warnt „„…“ ist
 ein Versandschritt: Seine Versandmail geht dann an die Zuständigen des neuen
-Schritts …“; der neue Schritt bekommt die E-Mail-Regeln aus `uebergabeRegeln`
+Schritts …“; steht der Schritt, vor den der neue kommt, schon an, warnt „„…“ steht seit … an und wird
+unterbrochen – danach beginnt die Frist neu.“ (mit Soll von Hand statt des letzten Satzteils „das von
+Hand gesetzte Soll … bleibt.“; `unterbrocheneSchritte` in `abschluss.ts` an der Probe, nicht am ersten Schritt im ersten Durchlauf) – `schrittErgaenzen` (`abschluss.ts`) hält ihn am neuen Schritt fest
+(`RunStep.unterbrochen`: Bezeichnung, Seite, Person, Eingang, Tag der Unterbrechung, Soll; wird vor
+einem eingefügten noch einer eingefügt, gehen dessen Angaben mit), und die Protokollzeile
+„Schritt „…“ ergänzt (…)“ nennt ihn („– „…“ unterbrochen, lag seit … bei …“);
+der neue Schritt bekommt die E-Mail-Regeln aus `uebergabeRegeln`
 (`mailRegeln.ts`), der Dialog nennt sie („Nach dem Erledigen wird eine E-Mail an
 die danach Zuständigen vorgeschlagen.“ bzw. je Antwort), Kurzmeldung „Schritt
 eingefügt – als Abweichung markiert, mit E-Mail an die danach Zuständigen.“
@@ -506,8 +519,13 @@ und welcher Seite er zuzurechnen ist“, „Geplantes Ende (Basis)“, „Gesamt
 Summen je Seite, „Seite fehlt“, „Zeitgewinn“, „Nicht erklärt“ und Warnungen (Gesamtverzug =
 Seiten + Seite fehlt − Zeitgewinn; ein Rest ist „Nicht erklärt“);
 „Verzug je Ausführung“ mit Posten (`POSTEN_ART_LABEL`: Fristüberschreitung,
-Nacharbeit, Planänderung, Soll von Hand, Übergabelücke, Erster Termin
-verschoben, Nacharbeit (paralleler Block), Zeitgewinn, Kalender geändert). In der Vorgabe stehen in
+Nacharbeit, Planänderung, Soll von Hand, Übergabelücke, Unterbrochen, Erster Termin
+verschoben, Nacharbeit (paralleler Block), Zeitgewinn, Kalender geändert). „Unterbrochen“ („„…“ lag vom
+… bis … bei … (…), Soll …“, `unterbrochenText` in `nachweis.ts` – in der Klammer die Firma aus dem
+Kontakt des Projekts mit diesem Namen, nur wenn es genau einen gibt) ist der Teil der Übergabe an einen
+eingefügten Schritt, in dem der unterbrochene schon lag (`RunStep.unterbrochen`) – der Rest bleibt
+„Übergabelücke“; die Vorgabe der Seite, die des Vorgängers, entsteht allein in `unterbrochenPosten`.
+In der Vorgabe stehen in
 Karte und PDF die Ausführungen mit mindestens einem gezählten Posten, auch einem Zeitgewinn
 (`postenGruppen` in `Terminnachweis.tsx`) – ihre gezählten Zeilen ergeben mit „Kalender geändert“
 des Laufs Seiten + Seite fehlt − Zeitgewinn; der Umschalter „Auch Ausführungen ohne gezählte
@@ -564,7 +582,12 @@ im Terminnachweis – auch in PDF und Excel.“; Store `verzugZuordnen`); der Gr
 … AT – …“, `zuordnungsText`; ein Eintrag früherer Fassungen ohne Grund endet nach den Tagen), in
 Excel im Abschnitt „Zurechnung“ unter „Grund“,
 „Ursache der Nacharbeit“ je Entscheidung (`nacharbeitSeiteSetzen`; Vorgabe „Planer“ – so zählt
-eine nicht festgelegte Ursache, und so heißt sie in Auswahl, Excel und PDF), „Basisplan“
+eine nicht festgelegte Ursache, und so heißt sie in Auswahl, Excel und PDF) und je erneuter Bearbeitung
+nach „Wieder öffnen …“ („Wieder geöffnet am …“, `Terminnachweis.oeffnungen` in `nachweis.ts` aus
+Durchläufen mit `oeffnungSeite`, `oeffnungSeiteSetzen`; im PDF im selben Kapitel, in Excel unter
+„Verzug je Seite“ als „Ursache der erneuten Bearbeitung“; ihre Posten heißen „Nacharbeit (erneute
+Bearbeitung ab „…“)“ bzw. „Block erneut durchlaufen ab „…““; die Zeile im Protokoll: „Ursache der
+erneuten Bearbeitung von „…“ (Durchlauf …): …“ – der Durchlauf, der mit dem Öffnen begann), „Basisplan“
 („Festgelegt am … (…) · Beginn … · geplantes Ende … · Fristen in …“) mit „Basis neu festlegen …“
 (Dialog „Basis neu festlegen“: „Der Basisplan ist der Maßstab des Terminnachweises. …“ – neu
 berechnet mit dem heutigen Stand, Beginn am Eingang Soll des Eintrags, ohne Eingang Soll am Start
