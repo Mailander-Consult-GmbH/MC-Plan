@@ -73,9 +73,9 @@ export const PLAN_SPALTEN: Record<string, string[]> = {
  * Weitere Schreibweisen aus Planlisten der Büros – nur für Felder, zu denen
  * `PLAN_SPALTEN` keine Spalte findet (`mitWeiterenSpalten`): In `PLAN_SPALTEN`
  * selbst schlüge „Abgabe“ links von „Eingang Soll“ die richtige Spalte. Jede
- * sagt eindeutig, was gemeint ist. Bewusst nicht dabei sind „Termin“, „Datum“
- * und „Soll-Termin“ (welcher?), „Abgabe Soll“ neben „Abgabe Ist“, „Planname“
- * (bei manchen Büros der Dateiname) und „Inhalt“.
+ * sagt eindeutig, was gemeint ist. Bewusst nicht dabei sind „Termin“ und
+ * „Soll-Termin“ (welcher?), „Abgabe Soll“ neben „Abgabe Ist“, „Planname“ (bei
+ * manchen Büros der Dateiname) und „Inhalt“.
  */
 export const PLAN_SPALTEN_WEITERE: Record<string, string[]> = {
   nummer: ['Zeichnungsnummer', 'Zeichnungs-Nr.'],

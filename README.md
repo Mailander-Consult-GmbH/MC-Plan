@@ -698,9 +698,10 @@ Aufteilung in Vor- und Nachname.
 
 Die **Anschrift** entsteht aus Straße, Nr., PLZ und Ort: Eine vorhandene Anschrift ersetzt
 nur eine Zeile, die Straße und Ort nennt; eine Teilangabe (etwa nur der Ort) füllt eine leere
-Anschrift, sonst bleibt die bisherige. **„Nr.“ ist nur rechts von *Straße* die Hausnummer** – sonst
-zählt die Spalte meist die Zeilen durch und steht unter „Nicht erkannte Spalten“; „Hausnummer“ gilt
-überall, und über **Spalten zuordnen …** lässt sich auch eine andere „Nr.“ als Hausnummer wählen. Eine
+Anschrift, sonst bleibt die bisherige. **„Nr.“ ist nur rechts von *Straße* (oder *Str.*) die
+Hausnummer** – sonst zählt die Spalte meist die Zeilen durch und steht unter „Nicht erkannte Spalten“,
+ebenso neben einer Spalte *Straße / Nr.*, die die Hausnummer schon nennt; „Hausnummer“ und „Hausnr.“
+gelten überall, und über **Spalten zuordnen …** lässt sich auch eine andere „Nr.“ als Hausnummer wählen. Eine
 Hausnummer allein ergibt keine Anschrift. Eine Funktion, die die
 Datei vergibt, verliert ihre bisherige Besetzung – auch wenn die bisherige Person selbst in der
 Datei steht. Nennt die Datei dieselbe Funktion in mehreren Zeilen mit verschiedenen Personen, gilt
@@ -735,7 +736,12 @@ nennt (etwa „Name“ neben dem Namen des Projekts auf einem Deckblatt), „Die
 sind nicht sicher erkannt. KaPlan vermutet sie in Zeile …“ –, bis **Zuordnung übernehmen** in
 **Spalten zuordnen …** die dort gewählte Zeile bestätigt. Erkannt
 werden auch „Firma / Büro“ und eine Spalte *Anschrift* mit der ganzen Anschrift (sie gilt, wenn die
-Zeile nicht Straße und Ort nennt, und ersetzt dann wie diese eine vorhandene).
+Zeile nicht Straße und Ort nennt, und ersetzt dann wie diese eine vorhandene). Bleibt ein Feld damit
+leer, gelten weitere Überschriften üblicher Beteiligtenlisten: *Ansprechpartner* und *Vor- und
+Nachname* (nur ohne eine Spalte *Vorname*), *Telefon-Nr.*, *Tel.-Nr.*, *Mobil-Nr.*, *Mobilnummer*,
+*E-Mail-Adresse*, *Str.*, *Straße / Nr.* (auch *Straße / Hausnr.*, *Straße und Hausnummer*),
+*PLZ / Ort*, *Bemerkungen* und *Anmerkung*. „Kontakt“, „Aufgabe“ und „Titel“ sind mehrdeutig und bleiben
+nicht erkannte Spalten.
 
 Gehen mit dem Import **offene Schritte laufender Planläufe an eine andere Person**, sagt es ein Kasten
 über der Vorschau, wie beim Besetzen von Hand: „Mit diesem Import gehen 8 offene Schritte in 1 laufenden
@@ -1026,7 +1032,18 @@ Planlauf weiter – mit derselben Regel für Eingang Soll und Basisplan wie beim
 *Art · Plancodierung / Name · Index/Ausgabe · Titel · Gewerk · Planungsphase · Planpaket ·
 Planverzeichnis · Eingang Soll · Datum Ausgabe · Workflow · Bemerkung* (frühere Schreibweisen wie
 *Name PlanVZ* werden weiter erkannt, ebenso die Überschriften der Kurz- und Langfassung wie
-*Plancode* und üblicher Planlisten wie *Plan-Nr.*, *Plannummer*, *Planinhalt* und *Rev.*). Die
+*Plancode* und üblicher Planlisten wie *Plan-Nr.*, *Plannummer*, *Planinhalt* und *Rev.*). **Bleibt ein
+Feld damit leer**, gelten weitere Überschriften aus den Listen der Büros – für den Titel
+*Planbezeichnung*, *Planbenennung*, *Benennung* und *Plantitel* (nur neben einer Spalte mit der
+Codierung: steht *Planbezeichnung* allein, ist sie oft selbst die Codierung), für das Eingang Soll
+*Liefertermin*, *Lieferdatum*, *Abgabetermin*, *Abgabedatum* und *Abgabe*, für die Codierung
+*Zeichnungsnummer* und *Zeichnungs-Nr.*, für den Index *Ind.* und *Planindex*, für die Bemerkung
+*Bemerkungen*, *Anmerkung* und *Anmerkungen*. Neben „Eingang Soll“ bleibt „Abgabe“ also eine nicht
+erkannte Spalte, und stehen zwei solche Überschriften für ein Feld da („Liefertermin“ und
+„Lieferdatum“), wählt KaPlan keine aus. Mehrdeutige wie „Termin“, „Abgabe Soll“ und „Planname“ kennt
+es nicht („Datum“ ist das Datum der Ausgabe). „Nummer“ und „Name“ sind nur der Rückfall für die Codierung: Steht daneben eine Spalte
+„Plancodierung“ oder „Plan-Nr.“, gilt diese, und die laufende Nummer der Liste bleibt draußen. Was von
+Hand zugeordnet ist, geht immer vor, auch „– nicht übernehmen –“. Die
 Liste darf **auf einem späteren Blatt** der Mappe stehen, etwa hinter einem Deckblatt: Vorgewählt
 ist das erste Blatt, auf dem KaPlan die Kopfzeile an *Plancodierung* oder *Titel* erkennt (eine
 nur vermutete Zeile zählt nicht, siehe unten) und darunter Zeilen stehen – sonst das erste. Hat
@@ -1040,7 +1057,10 @@ der ersten 15 Zeilen, in der mindestens zwei Spalten erkannt werden, wenn darunt
 oder *Titel* ist (hat keine Zeile zwei erkannte Spalten, die erste Zeile der Tabelle, wenn sie
 *Plancodierung* oder *Titel* nennt) – ein Kopfblock („Datum: … Index: …“), in dem zwei Zellen wie
 Spalten heißen, gilt deshalb nicht, sondern die erste Zeile darunter mit zwei erkannten Spalten
-samt Plancodierung oder Titel. Erkennt KaPlan keine solche Zeile, **vermutet** es die Überschriften
+samt Plancodierung oder Titel. Findet sich so auf keinem Blatt eine Kopfzeile, sucht KaPlan sie noch
+einmal auch an den weiteren Überschriften („Zeichnungs-Nr. · Benennung · Liefertermin“) – dann nur in
+einer Zeile, die annähernd so breit ist wie die Liste darunter und kein Kopfblock. Erkennt KaPlan keine
+solche Zeile, **vermutet** es die Überschriften
 in der ersten Zeile, unter der noch Zeilen folgen und die annähernd so viele gefüllte Zellen hat
 wie die breiteste (mindestens drei Viertel; Zeilen eines Kopfblocks mit Beschriftungen wie
 „Projekt:“ neben ihren Werten zählen nicht). Eine nur vermutete Zeile liest KaPlan nicht ohne
@@ -1055,7 +1075,12 @@ die anderen). **Zuordnung übernehmen** in **Spalten zuordnen …** bestätigt d
 gilt für die gelesene Tabelle: Ein anderes Blatt oder eine andere Datei beurteilt KaPlan neu, und
 gespeichert wird sie nicht. Die
 Vorschau nennt die Zeile der Überschriften und die nicht erkannten
-Spalten („Nicht erkannte Spalten (nicht übernommen): …“); **Spalten zuordnen …** ordnet sie von
+Spalten („Nicht erkannte Spalten (nicht übernommen): …“). Ginge dabei der Titel oder das Eingang Soll
+verloren, steht dieselbe Angabe statt in Grau in einem **orangen Kasten**: „Für „Titel“ und „Eingang
+Soll“ ist keine Spalte erkannt – diese Angaben werden nicht übernommen.“ Er erscheint nur, wenn eine
+nicht erkannte Spalte danach aussieht – eine mit einem Datum ab heute bzw. eine, die in den meisten
+Zeilen einen eigenen Text nennt –, nicht, wenn die Liste die Angabe schlicht nicht führt, und nicht, wenn
+jemand die Spalte von Hand abgewählt hat. **Spalten zuordnen …** ordnet die Spalten von
 Hand einem Feld zu – je Feld eine Spalte, auch die Zeile der Überschriften ist dort wählbar
 („Überschriften in“; solange das Pflichtfeld fehlt oder die Zeile nur vermutet ist, weist der
 Hinweis darauf hin: „Stehen unter „Spalte der Datei“ nicht Ihre Spaltenüberschriften? Dann wählen
@@ -1070,7 +1095,9 @@ abgebrochener Import hinterlässt nichts. Bis dahin gehört die Zuordnung zu der
 gewählt wurde: Wer im selben Dialog ein anderes Blatt oder eine andere Datei wählt, behält sie nur,
 wenn deren Kopfzeile dieselben Überschriften hat (dieselbe Liste in berichtigter Fassung); sonst
 liest KaPlan wieder mit dem, was das Projekt gemerkt hat. Gemerkte Zuordnungen
-gelten beim nächsten Import mit denselben Überschriften. *Datum Ausgabe* führen nur
+gelten beim nächsten Import mit denselben Überschriften. Der Dialog zeigt immer, was der Import liest:
+Wer „Plan-Nr.“ abwählt, sieht gleich, dass nun „Codierung“ die Plancodierung wäre, und kann auch sie
+abwählen. *Datum Ausgabe* führen nur
 Planverzeichnisse: In **Spalten zuordnen …** heißt das Feld „Datum Ausgabe (nur Planverzeichnisse)“,
 der Erklärtext des Dialogs sagt es („gilt nur für Planverzeichnisse – bei Plänen wird die Spalte
 nicht übernommen.“), und hat die Spalte Werte bei Plänen oder Planpaketen, nennt die Vorschau unter
@@ -1085,6 +1112,11 @@ Planlauf startet ihn beim Import** – auch Zeilen ohne Codierung, ein dabei neu
 Planverzeichnis und ein vorhandenes gebündeltes Verzeichnis, das noch nie einen Lauf hatte: nach
 dem in *Workflow* genannten Workflow, sonst nach dem im Dialog unter *Workflow für Einträge ohne
 Angabe* gewählten (vorgewählt ist der zuletzt im Projekt verwendete).
+
+Die **Langfassung eines Exports aus KaPlan** liest der Import nicht: „Diese Datei ist die Langfassung
+eines Exports aus KaPlan – sie führt je Prozessschritt eine Zeile und ist keine Planliste.“ – sonst gälte
+der Eingang einzelner Schritte als Eingang Soll der Pläne. Kurzfassung und Terminmatrix führen je Plan
+eine Zeile und lassen sich einlesen.
 
 **Gewerk:** Nennt eine neue Zeile kein Gewerk – weil die Spalte fehlt oder die Zelle leer ist –, steht
 neben dem Workflow das Feld **Gewerk für Einträge ohne Angabe** mit den Gewerken des Projekts. Was dort
@@ -4232,10 +4264,14 @@ src/
                      früheren Zeiträumen (erst im Zeitraum erfasst), Filter, Excel und PDF
         terminmatrix.ts  Umfang „Terminmatrix“ des Exports (nur Excel): je Plan eine Zeile, je
                      Schritt eine Spalte, Ist bzw. Soll
-        importVorlagen.ts  Spalten und Schreibweisen der Excel-Vorlagen, Spalten der Funktionenliste
-                     (funktionsSpalten: „Nr.“ nur rechts von „Straße“ als Hausnummer)
+        importVorlagen.ts  Spalten und Schreibweisen der Excel-Vorlagen und die Regeln, nach denen beide
+                     Importe lesen: planSpalten (weitere Schreibweisen nur für leere Felder, „Nummer“
+                     nur als Rückfall) und funktionsSpalten („Nr.“ nur rechts von „Straße“ als
+                     Hausnummer); dazu exportAusKaPlan (Langfassung ist keine Planliste) und
+                     nichtErkannteAngaben (Titel oder Eingang Soll gingen verloren)
         importTabelle.ts  Blatt und Kopfzeile beider Excel-Importe: Blätter zur Wahl und Vorwahl
-                     (blaetterMitListe, blattVorwahl), Tabelle eines Blatts (importTabelle – mit dem
+                     (blaetterMitListe, blattVorwahl), Kopfzeile erst an den weiteren Schreibweisen
+                     erkannt (mitWeiterenErkennen), Tabelle eines Blatts (importTabelle – mit dem
                      Kennzeichen vermutet: eine nur vermutete Kopfzeile liest der Import erst nach
                      der Bestätigung in „Spalten zuordnen“, Meldung vermutetText), mit
                      welcher Zuordnung von Hand der Dialog ein Blatt liest (blattFuerDialog) und was

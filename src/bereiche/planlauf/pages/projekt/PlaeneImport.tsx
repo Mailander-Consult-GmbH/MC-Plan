@@ -106,9 +106,15 @@
  * vermutete Zeile ein Pflichtfeld nennt (`vermutetText`) –, bis „Zuordnung
  * übernehmen“ in „Spalten zuordnen“ die dort gewählte Zeile bestätigt; das
  * gilt für die gelesene Tabelle, ein anderes Blatt oder eine andere Datei wird
- * neu beurteilt. Nicht erkannte Spalten nennt die Vorschau; über „Spalten
- * zuordnen …“ (`components/SpaltenZuordnen.tsx`) lassen sie sich von Hand
- * zuordnen. Die
+ * neu beurteilt. Welche Spalte welches Feld meint, sagt allein `planSpalten`
+ * (domain/importVorlagen.ts): zuerst die bekannten Überschriften, für leer
+ * gebliebene Felder weitere („Planbezeichnung“, „Liefertermin“); „Nummer“ nur,
+ * wenn keine andere Spalte die Codierung nennt. Nicht erkannte Spalten nennt die
+ * Vorschau in Grau – gingen dabei Titel oder Eingang Soll verloren
+ * (`nichtErkannteAngaben`), stattdessen in einem orangen Kasten an derselben
+ * Stelle; über „Spalten zuordnen …“ (`components/SpaltenZuordnen.tsx`) lassen
+ * sie sich von Hand zuordnen. Die Langfassung eines Exports aus KaPlan ist keine
+ * Planliste (`exportAusKaPlan`): Statt der Vorschau steht ein Satz. Die
  * Zuordnung gilt im Dialog sofort; das Projekt merkt sie sich erst, wenn der
  * Import übernommen wird, und nur für die Überschriften der übernommenen
  * Kopfzeile (`spaltenMerken`, `Project.importSpalten.plaene`) – ein
@@ -1601,7 +1607,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             in der Datei fehlen, bleiben unverändert; KaPlan nennt sie, soweit sie erkennbar zu dieser Liste gehören.
             Fehlt das <em>Gewerk</em>, wählen Sie es nach dem Lesen für alle neuen Einträge. Die
             Liste darf auf einem späteren Blatt der Mappe stehen (etwa hinter einem Deckblatt), die Überschriften
-            unter Titelzeilen; Spalten mit anderen Überschriften ordnen Sie nach dem Lesen über{' '}
+            unter Titelzeilen. Übliche andere Überschriften wie „Planbezeichnung“ oder „Liefertermin“ erkennt KaPlan
+            auch; Spalten mit weiteren Überschriften ordnen Sie nach dem Lesen über{' '}
             <em>Spalten zuordnen …</em> zu – KaPlan merkt sich das für dieses Projekt, sobald Sie übernehmen. Über{' '}
             <em>Vorlage</em> erhalten Sie eine Datei mit genau diesen Spalten.
           </Callout>

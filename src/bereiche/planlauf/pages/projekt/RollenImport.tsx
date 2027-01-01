@@ -47,9 +47,11 @@
  * `Project.importSpalten.funktionen`); für ein anderes Blatt oder eine andere
  * Datei im selben Dialog gilt sie nur bei denselben Überschriften weiter
  * (`blattFuerDialog`). Die Anschrift darf statt in Straße,
- * Nr., PLZ und Ort auch ganz in einer Spalte „Anschrift“ stehen. „Nr.“ ist nur
- * rechts von „Straße“ die Hausnummer (`funktionsSpalten`) – die laufende Nummer
- * der Liste bleibt eine nicht erkannte Spalte.
+ * Nr., PLZ und Ort auch ganz in einer Spalte „Anschrift“ stehen. Welche Spalte
+ * welches Feld meint, sagt allein `funktionsSpalten`: Für leer gebliebene Felder
+ * gelten weitere Überschriften („Ansprechpartner“, „Telefon-Nr.“, „PLZ / Ort“),
+ * und „Nr.“ ist nur rechts von „Straße“ die Hausnummer – die laufende Nummer der
+ * Liste bleibt eine nicht erkannte Spalte.
  *
  * Hat die Liste keine Spalte „Vorname“, steht in „Name“ meist der volle Name:
  * Er wird je Zeile einmal in Anrede, Vor- und Nachname getrennt
@@ -1313,7 +1315,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
             lassen ihre vorhandenen Angaben stehen, und eine vorhandene Anschrift wird nur ersetzt, wenn die Zeile
             Straße und Ort nennt (oder die ganze Anschrift in einer Spalte <strong>Anschrift</strong>). Die
             Liste darf auf einem späteren Blatt der Mappe stehen (etwa hinter einem Deckblatt), die Überschriften
-            unter Titelzeilen; Spalten mit anderen Überschriften ordnen Sie nach dem Lesen über{' '}
+            unter Titelzeilen. Übliche andere Überschriften wie „Ansprechpartner“ oder „Telefon-Nr.“ erkennt KaPlan
+            auch; Spalten mit weiteren Überschriften ordnen Sie nach dem Lesen über{' '}
             <em>Spalten zuordnen …</em> zu – KaPlan merkt sich das für dieses Projekt, sobald Sie übernehmen. Über{' '}
             <em>Vorlage</em> erhalten Sie eine Datei mit genau diesen Spalten.
           </Callout>
