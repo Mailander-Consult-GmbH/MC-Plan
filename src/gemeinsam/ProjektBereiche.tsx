@@ -102,8 +102,8 @@ export function useGeteiltHinweis(bereich: ProjektBereich, sicht: Sicht, was: st
     if (dazu.length === 0) return satz;
     // Personen führt außer diesem Bereich nur einer – die Baubetriebsplanung kennt keine
     const dort = andereBereicheVon(bereich).filter((b) => b !== 'baubetrieb' && dazu.some((g) => g.projekt.bereiche[b]));
-    const auchDort = dort.map((b) => ` und stehen danach ${dazu.every((g) => g.projekt.bereiche[b]) ? '' : 'teils '}auch in ${BEREICH_TITEL[b]}`);
-    return `${satz} Personen, die nur die Sicherung nennt, kommen hier mit ihren damaligen Funktionen dazu${auchDort.join('')}.`;
+    const auchDort = dort.map((b) => `, ${dazu.every((g) => g.projekt.bereiche[b]) ? '' : 'teils '}auch in ${BEREICH_TITEL[b]}`);
+    return `${satz} Fehlende Personen kommen mit ihren Funktionen aus der Sicherung dazu${auchDort.join('')}.`;
   }, [bereich, sicht, register, zustand, was]);
 }
 

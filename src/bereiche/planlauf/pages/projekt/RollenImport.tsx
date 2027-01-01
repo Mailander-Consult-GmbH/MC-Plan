@@ -66,8 +66,14 @@
  * darunter verschiedene Namen – oder führt das Projekt sie schon bei mehreren
  * Personen –, entscheidet der Name, wer gemeint ist (`personenZuordnen`), und
  * jede dieser Zeilen trägt den Hinweis dazu.
+ *
+ * Gehen mit dem Import offene Schritte laufender Planläufe an eine andere
+ * Person, sagt es ein Kasten über der Vorschau, mit demselben Kästchen für die
+ * anstehenden wie beim Besetzen von Hand. Gerechnet wird nicht eigens: Die
+ * Vorschau führt `eintragen` auf einer Probe aus und fragt `besetzungsWechsel`
+ * (domain/besetzung.ts). Übernommen wird in einer Änderung (`inEinerAenderung`).
  */
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   EIGENE_ROLLE,
   SEITE_LABEL,
@@ -92,6 +98,8 @@ import {
   namenSchluessel,
   type PersonenName,
 } from '../../domain/personenName';
+import { besetzungsWechsel, wechselZahlen, type Wechsel } from '../../domain/besetzung';
+import { zustaendigkeitenNachziehen } from '../../domain/engine';
 import { inSchrittenGenannt } from '../../components/FunktionsListe';
 import {
   nichtZugeordnet,
@@ -121,7 +129,8 @@ import {
 import { GewerkAbzeichen } from '../../../../gemeinsam/FunktionsArten';
 import { artAusText, artInfo, artVon, funktionenVergleich } from '../../../../gemeinsam/funktionskatalog';
 import { seiteAusText } from '../../components/SeiteAuswahl';
-import { useStore } from '../../store/store';
+import { gesammeltAusfuehren, useStore, type Sammlung } from '../../store/store';
+import { today } from '../../../../shared/dates';
 import { Callout, Modal, alsKnopf } from '../../../../shared/ui';
 import { Icon } from '../../../../shared/icons';
 import { BlattAuswahl, SpaltenZuordnen } from '../../components/SpaltenZuordnen';
@@ -151,6 +160,8 @@ const FELD_NAMEN: Record<string, string> = {
 
 /** Dieses Feld braucht die Kopfzeile – daran erkennt der Import Blatt und Kopfzeile der Liste. */
 const PFLICHT = ['nachname'];
+
+const offeneSchritte = (n: number) => (n === 1 ? '1 offener Schritt' : `${n} offene Schritte`);
 
 /** Setzt die Anschrift aus Straße, Hausnummer, PLZ und Ort zusammen – eine Hausnummer allein ist keine Anschrift. */
 function anschriftBauen(strasse: string, nr: string, plz: string, ort: string): string {
@@ -517,10 +528,12 @@ interface Zeile {
    */
   ueberholt: boolean;
   hinweis: string;
+  /** Der Hinweis sagt nur, wen die Zeile in der Funktion ersetzt. */
+  nurErsetzt: boolean;
 }
 
 export function RollenImport({ project, onClose }: { project: Project; onClose: () => void }) {
-  const { data, addGewerk, addRole, updateRole, addContact, updateContact, updateProject } = useStore();
+  const { data, inEinerAenderung } = useStore();
   const melden = useErfolgsmeldung();
   const inputRef = useRef<HTMLInputElement>(null);
   const fehlerRef = useRef<HTMLDivElement>(null);
@@ -532,6 +545,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   const [roh, setRoh] = useState<{ zeilen: string[][]; spalten: Record<string, number>; namen: string } | null>(null);
   /** Je Zeile der Vorschau (Index): Kennung der gewählten Funktion bzw. OHNE_FUNKTION; fehlt = wie erkannt. */
   const [wahl, setWahl] = useState<Record<number, string>>({});
+  /** „Anstehende Schritte bei der bisherigen Person lassen“ – ohne Haken vorbelegt wie im Besetzungsdialog. */
+  const [behalten, setBehalten] = useState(false);
   /** Blätter der Datei, die eine Liste enthalten können – bei mehreren steht das Feld „Tabellenblatt“. */
   const [blaetter, setBlaetter] = useState<GeleseneTabelle[]>([]);
   const [blattIndex, setBlattIndex] = useState(0);
@@ -627,6 +642,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     setFehler('');
     setRoh(null);
     setWahl({});
+    setBehalten(false);
     const kopf = t.zeilen[t.kopfIndex] ?? [];
     const zeilen = t.zeilen.slice(t.kopfIndex + 1);
     const spalten = funktionsSpalten(kopf, SPALTEN, zuordnung);
@@ -891,6 +907,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           artUnbekannt,
           ueberholt: false,
           hinweis: hinweise.join('; '),
+          nurErsetzt: false,
         };
       });
 
@@ -922,34 +939,44 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           const bisher = vorhandeneRolle
             ? kontakte.find((c) => c.zuordnungen.some((x) => x.roleId === vorhandeneRolle.id))
             : undefined;
-          if (bisher && kennungen.get(bisher.id) !== z.personKennung) {
-            hinweise.push(`ersetzt ${bisher.vorname} ${bisher.nachname} in dieser Funktion`);
-          }
-          return { ...z, hinweis: hinweise.join('; ') };
+          const ersetzt = bisher !== undefined && kennungen.get(bisher.id) !== z.personKennung;
+          if (ersetzt) hinweise.push(`ersetzt ${bisher.vorname} ${bisher.nachname} in dieser Funktion`);
+          return { ...z, hinweis: hinweise.join('; '), nurErsetzt: ersetzt && hinweise.length === 1 };
         });
   };
   const vorschau = roh ? berechnen(roh.zeilen, roh.spalten, roh.namen) : [];
 
   /**
-   * Übernimmt die Zeilen. Anders als beim Planlisten-Import sind es mehrere Änderungen nacheinander: Nach einem
-   * unerwarteten Fehler kann ein Teil schon im Projekt stehen – die Meldung sagt es, die Vorschau rechnet mit
-   * dem neuen Stand.
+   * Alles in einer Änderung, wie beim Planlisten-Import: Ein unerwarteter Fehler ändert nichts
+   * (`inEinerAenderung`: ganz oder gar nicht); der Dialog bleibt mit Datei und Wahl offen und meldet ihn.
    */
   const uebernehmen = () => {
     setFehler('');
+    let teile: string[];
     try {
-      eintragen();
+      teile = inEinerAenderung((aktionen, zwischenstand) => {
+        const ergebnis = eintragen(aktionen, zwischenstand);
+        if (bleiben > 0) aktionen.anstehendeSchritteBehalten(project.id);
+        return ergebnis;
+      });
     } catch (e) {
       console.error(e);
-      setFehler(
-        'Der Import ist abgebrochen – ein Teil der Zeilen kann schon übernommen sein. Prüfen Sie Funktionen und Personen im Reiter „Funktion“.',
-      );
+      setFehler('Die Zeilen ließen sich nicht übernehmen – Funktionen und Personen sind unverändert.');
       // Die Meldung steht oben, der Knopf unten: bei einer langen Liste wäre sie nicht zu sehen
       requestAnimationFrame(() => fehlerRef.current?.scrollIntoView({ block: 'center' }));
+      return;
     }
+    const uebergeben = zahlen.offen - bleiben;
+    if (uebergeben > 0) teile.push(`${offeneSchritte(uebergeben)} übergeben`);
+    melden(`${teile.join(', ')}.`);
+    onClose();
   };
 
-  const eintragen = () => {
+  /**
+   * Überträgt die Zeilen in den Bestand; liefert die Teile der Abschlussmeldung. Die Vorschau führt dieselbe
+   * Funktion auf einer Probe aus (`wechsel`) – was sie ankündigt, kann so nicht von dem abweichen, was geschieht.
+   */
+  const eintragen: Sammlung<string[]> = ({ addGewerk, addRole, updateRole, addContact, updateContact, updateProject }) => {
     // Die Zuordnung von Hand merkt sich das Projekt erst jetzt, und nur für die Kopfzeile, die übernommen wird
     const merken = spaltenMerken(project.importSpalten?.funktionen ?? {}, gemerkt, kopfDerTabelle);
     if (merken) {
@@ -1040,7 +1067,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     for (const [schluessel, eintrag] of gruppen) {
       const vorhanden = findeKontakt(schluessel);
       if (vorhanden) {
-        const behalten = vorhanden.zuordnungen.filter((z) => !vergeben.has(z.roleId));
+        const bleibende = vorhanden.zuordnungen.filter((z) => !vergeben.has(z.roleId));
         // Nur ausgefüllte Angaben überschreiben die vorhandenen (siehe ausgefuellt) – die Anschrift
         // nur, wenn die Datei sie vollständig nennt oder die Person noch keine hat
         const { anschrift, ...angaben } = ausgefuellt(eintrag.person);
@@ -1053,7 +1080,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
         updateContact(vorhanden.id, {
           ...angaben,
           ...(anschriftUebernehmen ? { anschrift } : {}),
-          zuordnungen: [...behalten, ...eintrag.zuordnungen],
+          zuordnungen: [...bleibende, ...eintrag.zuordnungen],
         });
         ergaenzt += 1;
       } else {
@@ -1085,13 +1112,34 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     if (seitenGeaendert > 0) teile.push(`Seite bei ${seitenGeaendert === 1 ? '1 Funktion' : `${seitenGeaendert} Funktionen`} geändert`);
     if (angelegt > 0) teile.push(`${angelegt === 1 ? '1 Person' : `${angelegt} Personen`} neu`);
     if (ergaenzt > 0) teile.push(`${ergaenzt} aktualisiert`);
-    melden(`${teile.join(', ')}.`);
-    onClose();
+    return teile;
   };
 
   // Spalten der gelesenen Kopfzeile, die kein Feld treffen – die Vorschau nennt sie
   const kopfDerTabelle = tabelle ? (tabelle.zeilen[tabelle.kopfIndex] ?? []) : [];
   const nichtErkannt = tabelle ? nichtZugeordnet(kopfDerTabelle, funktionsSpalten(kopfDerTabelle, SPALTEN, gemerkt)) : [];
+
+  /**
+   * Die offenen Schritte laufender Planläufe, die mit dem Import an eine andere Person gehen – gerechnet wie im
+   * Besetzungsdialog (`besetzungsWechsel`), auf einer Probe mit genau dem, was `uebernehmen` einträgt. Scheitert
+   * sie, sagt die Vorschau nichts: Derselbe Fehler meldet sich beim Übernehmen.
+   */
+  const wechsel = useMemo<Wechsel[]>(() => {
+    if (vorschau.length === 0) return [];
+    const vorgang = { zeitpunkt: '', heute: today(), bearbeiter: '' };
+    let probe = data;
+    try {
+      gesammeltAusfuehren(data, (fn) => (probe = fn(probe, vorgang)), eintragen);
+    } catch {
+      return [];
+    }
+    return besetzungsWechsel(data, zustaendigkeitenNachziehen(probe), project.id);
+    // Die Vorschau hängt allein an diesen dreien – sie entsteht bei jedem Zeichnen neu, die Probe nur mit ihnen
+  }, [data, roh, wahl]);
+  const zahlen = wechselZahlen(wechsel);
+  /** So viele anstehende Schritte bleiben mit dem Haken bei der bisherigen Person. */
+  const bleiben = behalten ? zahlen.anstehend : 0;
+
   /**
    * „Spalten zuordnen“ übernommen: Die Zuordnung gilt in diesem Dialog sofort, die Vorschau entsteht neu.
    * Das Projekt merkt sie sich erst, wenn der Import übernommen wird (siehe `uebernehmen`).
@@ -1109,7 +1157,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     }
   };
 
-  const mitHinweis = vorschau.filter((v) => v.hinweis).length;
+  // Nennt der Kasten zur Zuständigkeit den Wechsel, zählen Zeilen, die nur jemanden ersetzen, hier nicht noch einmal
+  const mitHinweis = vorschau.filter((v) => v.hinweis && !(v.nurErsetzt && zahlen.offen > 0)).length;
   // Beispiel für die Trennung der Namen: eine Zeile, deren Person danach so heißt – sonst keines
   const getrennteNamen = vorschau.filter((v) => v.getrennt?.teile.vorname);
   const beispielName = getrennteNamen.find(
@@ -1271,6 +1320,24 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
 
         {vorschau.length > 0 ? (
           <>
+            {zahlen.offen > 0 ? (
+              <Callout icon="i">
+                Mit diesem Import {zahlen.offen === 1 ? 'geht' : 'gehen'} <strong>{offeneSchritte(zahlen.offen)}</strong> in{' '}
+                {zahlen.laeufe === 1 ? '1 laufenden Planlauf' : `${zahlen.laeufe} laufenden Planläufen`} an eine andere Person
+                {zahlen.anstehend > 0
+                  ? ` – ${zahlen.anstehend === 1 ? '1 davon steht' : `${zahlen.anstehend} davon stehen`} gerade an`
+                  : ''}
+                .
+                {zahlen.anstehend > 0 ? (
+                  <div style={{ marginTop: 8 }}>
+                    <label className="checkbox">
+                      <input type="checkbox" checked={behalten} onChange={(e) => setBehalten(e.target.checked)} />
+                      {zahlen.anstehend === 1 ? 'Anstehenden Schritt' : 'Anstehende Schritte'} bei der bisherigen Person lassen
+                    </label>
+                  </div>
+                ) : null}
+              </Callout>
+            ) : null}
             {mitHinweis > 0 ? (
               <Callout ton="warn" icon="!">
                 {mitHinweis === 1 ? 'Eine Zeile mit Hinweis – sie wird' : `${mitHinweis} Zeilen mit Hinweisen – sie werden`} trotzdem übernommen.

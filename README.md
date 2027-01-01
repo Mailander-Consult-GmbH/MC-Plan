@@ -735,8 +735,21 @@ nennt (etwa „Name“ neben dem Namen des Projekts auf einem Deckblatt), „Die
 sind nicht sicher erkannt. KaPlan vermutet sie in Zeile …“ –, bis **Zuordnung übernehmen** in
 **Spalten zuordnen …** die dort gewählte Zeile bestätigt. Erkannt
 werden auch „Firma / Büro“ und eine Spalte *Anschrift* mit der ganzen Anschrift (sie gilt, wenn die
-Zeile nicht Straße und Ort nennt, und ersetzt dann wie diese eine vorhandene). Bricht das Übernehmen
-mit einem unerwarteten Fehler ab, sagt der Dialog, dass ein Teil der Zeilen schon übernommen sein kann.
+Zeile nicht Straße und Ort nennt, und ersetzt dann wie diese eine vorhandene).
+
+Gehen mit dem Import **offene Schritte laufender Planläufe an eine andere Person**, sagt es ein Kasten
+über der Vorschau, wie beim Besetzen von Hand: „Mit diesem Import gehen 8 offene Schritte in 1 laufenden
+Planlauf an eine andere Person – 1 davon steht gerade an.“ Mit dem Haken *Anstehende Schritte bei der
+bisherigen Person lassen* (ohne Haken vorbelegt; nur, wenn einer der Schritte ansteht) bleibt die
+bisherige Person an den anstehenden von Hand eingetragen, die übrigen gehen an die neue. Gezählt wird für
+die ganze Liste, nicht je Zeile, und nach jeder Wahl in der Spalte *Funktion* neu; wechselt kein
+Schritt, gibt es keinen Kasten. Zeilen, deren Hinweis nur sagt, wen sie ersetzen, zählt der Hinweis
+„… Zeilen mit Hinweisen“ daneben nicht noch einmal. Die Kurzmeldung nennt die übergebenen Schritte
+(„…, 8 offene Schritte übergeben.“).
+
+Übernommen wird alles in einer Änderung. Ein unerwarteter Fehler ändert nichts: Der Dialog bleibt mit
+Datei und Auswahl offen und meldet „Die Zeilen ließen sich nicht übernehmen – Funktionen und Personen sind
+unverändert.“
 
 ### Planliste
 Planbestand aus Plänen, Planpaketen und Planverzeichnissen im Reiter **Planliste**. Je Eintrag
@@ -1239,9 +1252,9 @@ Planläufe er geschätzt reicht und wie viele neu wären.
 Übernommen wird in einem Zug: KaPlan rechnet Termine, Zuständigkeiten und Änderungsprotokoll danach
 für den ganzen Bestand auf einmal, nicht je Zeile (`inEinerAenderung` im Store, `store/store.tsx`) – so
 dauert auch eine Liste mit mehreren Hundert Zeilen nur kurz. Ebenso laufen *Neuer Index …* und
-*Workflow ändern …* für die Auswahl der Planliste. Der Excel-Import der Funktionen rechnet weiter je
-Person: Tauschen zwei Personen ihre Funktionen, nennt das Änderungsprotokoll jeden Schritt des
-Wechsels.
+*Workflow ändern …* für die Auswahl der Planliste und der Excel-Import der Funktionen. Wechselt dadurch
+die Person an einem anstehenden Schritt, nennt das Änderungsprotokoll nur, wer vorher und wer danach
+zuständig ist, keinen Zwischenstand – auch wenn zwei Personen ihre Funktionen tauschen.
 
 ### Planläufe im Projekt
 Der erste Reiter eines Projekts, **Planläufe**, zeigt Kennzahlen und die Planlaufliste; die Kacheln
