@@ -12,10 +12,10 @@
  * Oben steht die Liste „Vor der Ausgabe prüfen“ (`PruefListe`, Punkte aus
  * `pflichtenheftPruefen`): zuerst Verweise auf entfallene Kapitel (gedruckt
  * „?“) und stehen bleibende Platzhalter, dann Kapitel ohne Titel oder Text, leere
- * Stammdaten im Text, Abschnitte ohne Person, Ansprechpartner ohne Telefon und
- * E-Mail, entfallene Workflows, der Code des Projekts in der Plancodierung und
- * besetzte Funktionen ohne Abschnitt – jede Zeile springt zur Stelle
- * (`springen`).
+ * Stammdaten im Text, Abschnitte ohne Person, Funktionen der beigelegten
+ * Planläufe ohne Person, Ansprechpartner ohne Telefon und E-Mail, entfallene
+ * Workflows, der Code des Projekts in der Plancodierung und besetzte Funktionen
+ * ohne Abschnitt – jede Zeile springt zur Stelle (`springen`).
  * Im Abschnitt „Ansprechpartner“ sind die Funktionen nach Art gegliedert,
  * besetzte nennen ihre Personen.
  *

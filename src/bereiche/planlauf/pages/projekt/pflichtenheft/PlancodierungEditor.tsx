@@ -2,7 +2,7 @@
  * Bearbeitung der Plancodierung eines Pflichtenhefts.
  *
  * Oben steht der Aufbau des Codes als Kette: je Kategorie ein farbiges Glied
- * mit ihrem Beispiel, dazwischen „_“, am Ende „.pdf“. Ein Klick wählt die
+ * mit ihrem Beispiel, dazwischen das feste „_“, am Ende „.pdf“. Ein Klick wählt die
  * Kategorie; darunter steht sie in einer grauen Kachel – Name, Beispiel, die
  * Regel der Stelle (`pruefRegelText`), Verschieben und Entfernen – mit
  * ihrem Katalog als Liste (`CodierungsKatalog`) oder, zum Einfügen aus Excel,
@@ -262,7 +262,7 @@ const CodeKette = memo(function CodeKette({
     // `relative` für den sr-only-Text: Ohne Bezug hier läge er im Rahmen der Anwendung, und ein Sprung auf der Seite rollte den samt Kopfzeile weg
     <div className="relative">
       <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="text-[12.5px] text-gedaempft">Aufbau des Codes</span>
+        <span className="text-[12.5px] text-gedaempft">Aufbau des Codes – Stellen stets mit „_“ getrennt</span>
         <span className="text-[12.5px] text-gedaempft">Kategorie anklicken, um sie zu bearbeiten</span>
       </div>
       <p className="sr-only">Beispiel: {beispielCode({ kategorien: glieder.map((g) => ({ ...g, eintraege: '' })), hinweis: '' })}</p>
