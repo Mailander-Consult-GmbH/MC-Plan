@@ -3,8 +3,8 @@
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
   "laufend": {
-    "nr": 12,
-    "seit": "2027-01-01T16:56:56.140Z"
+    "nr": 13,
+    "seit": "2027-01-01T22:06:29.708Z"
   },
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
@@ -265,8 +265,28 @@
       "nr": 12,
       "art": "umsetzung",
       "beginn": "2027-01-01T16:56:56.140Z",
-      "ende": null,
+      "ende": "2027-01-01T22:06:29.673Z",
       "schwerpunkte": {},
+      "zahlen": {
+        "gemeldet": 0,
+        "bestaetigt": 0,
+        "uebernommen": 16,
+        "verworfen": 0,
+        "zurueckgestellt": 0
+      },
+      "notiz": "Umsetzungsrunde: fünf Pakete mit 16 Befunden aus Runde 4, 7 und 11 übernommen (Noten 1,8 bis 2,0), zwei davon nach einer Nachbesserung.",
+      "stoerungen": []
+    },
+    {
+      "nr": 13,
+      "art": "test",
+      "beginn": "2027-01-01T22:06:29.708Z",
+      "ende": null,
+      "schwerpunkte": {
+        "fach": "funktionen-projekt",
+        "einstieg": "einstellungen",
+        "qualitaet": "sicherung"
+      },
       "zahlen": null,
       "notiz": "",
       "stoerungen": []

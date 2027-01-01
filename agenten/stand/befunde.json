@@ -11501,7 +11501,7 @@
       "iteration": 11,
       "tester": "team",
       "gemeldetAm": "2027-01-01T11:46:30.287Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Acht Stellen, an denen KaPlan etwas Falsches sagt – darunter die Rückfrage „Plan herauslösen?“ mit dem falschen Planlauf",
       "ansicht": "Planliste, Planlauf, Übersicht, Einstellungen, Terminnachweis",
       "art": "fehler",
@@ -11547,8 +11547,65 @@
         "iteration": 12,
         "begonnenAm": "2027-01-01T21:19:21.843Z",
         "nachbesserungen": 0,
-        "zusammen": []
-      }
+        "zusammen": [],
+        "zusammenfassung": "Stellen, an denen KaPlan etwas Falsches sagte, stimmen jetzt. Herauslösen gibt es nur noch aus dem gespeicherten Verzeichnis, die Rückfrage nennt so immer den Planlauf, dessen Stand der Plan übernimmt; ein eben gewähltes Verzeichnis heißt „Nach dem Speichern …“. „2,5“ Tage sind in den Tagesfeldern 2 statt 25, die Vorlaufzeit hat höchstens zwei Stellen und wird beim Leeren nicht sofort 0. „Eingang Soll …“ verschiebt um höchstens 999 Arbeitstage (größere Zahlen blockierten das Fenster). Fehlt einem Planlauf ein Schritt des Workflows, nennt „Workflow ändern“ bzw. „Auf aktuelle Fassung umstellen“ ihn beim Namen. Die Übersicht sagt „Kein aktives Projekt“, wenn alle archiviert sind. Das Ende eines Planlaufs ist überall derselbe Tag. Drei Sätze sind kürzer, Hinweise nennen nur Wege, für die es den Knopf gibt.",
+        "commits": [
+          "22e7b3ceeccd62db7cf84b775ff2c10d0ccb4f23",
+          "1ac279942da9c6ea21523e9e0ef3b0699b22a744"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/FristEingabe.tsx",
+          "src/bereiche/planlauf/components/IndexStaende.tsx",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/components/TerminAenderung.tsx",
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/components/WorkflowEditor.tsx",
+          "src/bereiche/planlauf/domain/nachweis.ts",
+          "src/bereiche/planlauf/domain/workflowVergleich.ts",
+          "src/bereiche/planlauf/pages/Dashboard.tsx",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/pages/projekt/Einstellungen.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenFunktionen.tsx",
+          "src/bereiche/planlauf/pages/projekt/Stammdaten.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/Pflichtenheft.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "docs/OPTIMIERUNG.md"
+        ],
+        "offen": "1) N-114 und N-123 nachgesehen: beide mit F-0143 erledigt (zahlText schreibt „−“, SEITENZAHL_IM_RAND in der PDF), nichts geändert. 2) Eigene Entscheidungen: Eine eingefügte „100“ wird in der Vorlaufzeit zu 10 (abgeschnitten nach zwei Ziffern), „1.000“ zu 1 (Punkt gilt wie Komma). Ein gespeicherter Wert über 99 bleibt beim Besuch stehen und wird erst bei einer Eingabe gekürzt. Leeren und verlassen speichert 0. Ab vier fehlenden Schritten nennt der Dialog ihre Zahl statt der Namen. „Der neue Lauf …“ ersetzt den Satz „Eigene Anpassungen … gehen nicht mit“, damit ein Satz reicht. 3) Zusätzlich mit derselben Regel behoben: Frist in „Schritt anpassen“/„Schritt einfügen“ und im Workflow-Editor, Tage in „Verzug zuordnen“; der Satz „Die Pläne laufen bereits einzeln. Über „Pläne wieder bündeln …“ …“ erscheint nur noch mit dem Knopf. 4) Nicht angefasst, nur genannt: Frist im Workflow-Editor der Baubetriebsplanung (src/bereiche/baubetrieb/components/WorkflowEditor.tsx) macht aus „2,5“ ebenfalls 25; die Übersichten von Baubetriebsplanung und Projektsteuerung sagen bei lauter archivierten Projekten laut Code weiter „Kein Projekt“ und „… nur diese hier und in der Seitenleiste“; der Rest von N-119 (freier Tag im Jahr 0027, gleichnamige Vorlagen, Fokus nach dem Löschen). 5) PDF und Excel des Terminnachweises nicht neu erzeugt; geändert ist dort nur die Quelle für „abgeschlossen am“ in der Zeile „Vorgänger“.",
+        "geliefertAm": "2027-01-01T21:45:03.476Z",
+        "zusammengefuehrt": "2ef04f1",
+        "claudeMd": "agenten/stand/claude-md/F-0162.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 2,
+        "urteil": "uebernehmen",
+        "begruendung": "An einem Dutzend Stellen sagt KaPlan jetzt, was stimmt: Wer einem Plan ein anderes Verzeichnis gibt, liest „Nach dem Speichern läuft dieser Plan …“ und bekommt keinen Knopf mehr, der sich auf das falsche Verzeichnis bezog, und aus „2,5“ Tagen werden 2 statt 25. Beim Ändern des Workflows nennt der Dialog die Schritte, die im bisherigen Planlauf fehlen; vorher sprach er in sechs von achtzehn geprüften Fällen von eigenen Anpassungen, die es gar nicht gab. Ich habe jede Stelle im früheren und im neuen Stand durchgespielt, dazu 2.300 Planläufe nachgerechnet und die Zeiten bei 2.010 Planläufen gemessen: nichts wurde langsamer oder falsch. Etwas stört noch: Legt man einen neuen Plan in einem Verzeichnis an, dessen Planlauf schon beendet ist, steht dort weiter „Dieser Plan läuft … mit“; das war vorher schon so.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 2,
+          "bedienung": 1.9,
+          "regeltreue": 1.7
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T22:05:37.777Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0162-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0162-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T22:06:16.536Z"
     },
     {
       "id": "F-0163",

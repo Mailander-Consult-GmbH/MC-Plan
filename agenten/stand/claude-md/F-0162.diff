@@ -1,0 +1,60 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -677,7 +677,7 @@
+   * `domain/workflowVergleich.ts` ein Planlauf gegen seinen Workflow – **die einzige Stelle** dafür,
+     welche Schritte „Abweichung“ heißen (`abweichendeSchritte`: gekennzeichnet mit
+     `RunStep.abweichung` und ohne Gegenstück im Workflow, wie er heute ist; bei gelöschtem Workflow
+-    gilt das Kennzeichen), ob ihm ein Schritt des Workflows fehlt (`schrittFehlt`) und ob der
++    gilt das Kennzeichen), welche Schritte des Workflows ihm fehlen (`fehlendeSchritte`) und ob der
+     Workflow seit dem Start geändert wurde (`folgtFruehererFassung`, der Hinweis mit „Auf aktuelle
+     Fassung umstellen …“). Zugeordnet wird
+     über die Merkmale eines Schritts (Bezeichnung, Art, Frist, Funktion, im Block oder nicht), nicht
+@@ -767,7 +767,7 @@
+     letzten Datum, das der Nachweis nennt (nicht ab `run.start`, der lange vor dem Eingang Soll liegen
+     kann); zeigt der Nachweis ein weiteres Datum, aus dem jemand Arbeitstage zählt, gehört es dort hinein.
+     Den Lauf davor nennt der Kopf von PDF und Excel über `vorgaengerText` (geplantes Ende, Tag des
+-    Abschlusses aus `letztesIst` der Indexstände, abgelöst bzw. abgebrochen am; ohne Verzug); welcher das
++    Abschlusses aus `laufEnde`, abgelöst bzw. abgebrochen am; ohne Verzug); welcher das
+     ist, sagt allein `vorgaengerLauf` (`engine.ts`: der Lauf desselben Eintrags davor, überführte –
+     `laufUeberfuehrt` – nicht; auch für „Nur berichtigen“). Nennt er einen anderen Nachfolger
+     (`neuerIndexVon`), entfällt die Zeile. Negative Zahlen schreiben Karte und PDF mit `zahlText`.
+@@ -777,7 +777,9 @@
+     –, Bezeichnung, Gewerk und Seite der Funktionen und Kennung, Name und Firma der Kontakte –
+     `rollenSignatur`, `kontaktSignatur`; liest der Nachweis ein weiteres Feld, gehört es dorthin);
+     daraus liefert `laufTermineImProjekt` Freigabe und Verzug ggü. Basis für die Termine
+-    der Export-Kurzfassung (unabhängig von Funktionen und Kontakten zwischengespeichert). Welcher Schritt
++    der Export-Kurzfassung (unabhängig von Funktionen und Kontakten zwischengespeichert) und
++    `laufEnde` den Tag, an dem ein abgeschlossener Lauf endete (Eintragsdialog, `IndexStaende`,
++    Vorgänger im Nachweis). Welcher Schritt
+     die Freigabe ist, sagt allein `freigabeVon` (ob es einen Kandidaten gibt: `hatFreigabeschritt`)
+     – die letzte Ausführung eines Schritts mit Nachweis „Freigabe-Nr.“, nicht übersprungen, ohne
+     Nacharbeit-Antwort; ein eigenes Kennzeichen gibt es nicht. Ihr Tag ist das **Freigabedatum**
+@@ -862,7 +864,7 @@
+     Auswahl und als Hinweis am Feld (`haengtAn` über `massgeblicheAntwort`: gewählt, sonst die
+     erste; die Einfügeregel selbst bleibt `schrittImLaufEinfuegen`). Unter dem Ablauf trennt
+     sie Schritte außerhalb des Verlaufs in „Früher durchlaufen (vor dem Rücksprung):“ (Historie oder
+-    begonnen) und „Nicht im aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:“ – ein
++    begonnen) und „Nicht im aktuellen Verlauf:“ (nie durchlaufen) – ein
+     abweichender Schritt (`abweichung`, etwa ein eingefügter) trägt dort „Abweichung“. Führt der
+     Planlauf an ihm vorbei, nennt ihn der Hinweis zu den Abweichungen in der Kopfkarte beim Namen
+     (`abweichendAbseits`: offen außerhalb des Verlaufs, nie erledigt, ohne Historie und von der
+@@ -1250,7 +1252,9 @@
+     Aufgabe genau in diesen Übergang; wohin sie führt, sagt allein `neuerSchrittNach`
+     (`domain/workflowGraph.ts`): nach einer Antwort mit „führt zu Nacharbeit“ ohne eigenen Weg zurück
+     zur Entscheidung, sonst zum bisherigen Ziel – alle übrigen Übergänge bleiben. Pfeil- und
+-    Bildtasten öffnen die Auswahl (`showPicker`), statt zugeklappt schon zu wählen. Fristfelder nur über `FristEingabe` (darf beim Tippen leer sein, 0 bis 999).
++    Bildtasten öffnen die Auswahl (`showPicker`), statt zugeklappt schon zu wählen. Fristfelder nur über `FristEingabe`
++    (`components/FristEingabe.tsx`: darf beim Tippen leer sein, 0 bis 999; ganze Tage nach `ganzeTage` – „2,5“
++    sind 2, nicht 25 –, ebenso in „Schritt anpassen“ und mit zwei Stellen für die Vorlaufzeit „Demnächst fällig“).
+     Die Funktion eines Schritts wählt man in Schrittdetails und Tabelle aus `FunktionsAuswahl`
+     (`components/FunktionsAuswahl.tsx`, Liste mit Suche, nach Art gegliedert, mit den Gewerken –
+     Einträge `funktionsWahl` aus Prop `rollen`), ebenso den Empfänger „An“ einer E-Mail-Regel (feste
+@@ -1585,7 +1589,7 @@
+     `domain/bestand.ts`) – „Datum setzen“ oder „Verschieben“, darunter je Schritt Plan (`planVon`),
+     bisheriges und neues Soll; diese Teile teilt er mit „Eingang Soll …“ der Planliste
+     (`components/TerminAenderung.tsx`: `AenderungsartWahl`, `VERSCHIEBEN_FELD`/`VERSCHIEBEN_EINGABE`,
+-    `tageLesen`, `DialogListe` – die Liste auch in den übrigen Sammelaktionen dort) – oder nimmt es
++    `tageLesen` – höchstens 999 Arbeitstage –, `tageFehler`, `DialogListe` – die Liste auch in den übrigen Sammelaktionen dort) – oder nimmt es
+     dort zurück – die zweite Möglichkeit „Soll von Hand
+     zurücknehmen – wieder nach der Frist rechnen“ erscheint nur, wenn einer der gewählten Schritte
+     eines trägt (Store `schritteSollZuruecknehmen`); danach bleibt der Fokus ebenso in der Karte. Die Spalte „Soll-Termin“ kennzeichnet ein Soll
