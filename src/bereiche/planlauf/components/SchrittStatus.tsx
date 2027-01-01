@@ -25,7 +25,7 @@
 import { useRef, useState } from 'react';
 import { addDays, formatDate, today, wochentag, type ISODate } from '../../../shared/dates';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
-import { aenderungenAufLauf, braucheNachweis, schrittStatusSetzen, type Abschluss } from '../domain/abschluss';
+import { aenderungenAufLauf, braucheNachweis, nachweisVorbelegung, schrittStatusSetzen, type Abschluss } from '../domain/abschluss';
 import { istErledigt, massgeblicheAntwort, nachfolger, verfolgen } from '../domain/ablauf';
 import { kontextFuer } from '../domain/bestand';
 import { istErsterSchritt, kontaktName } from '../domain/engine';
@@ -124,7 +124,8 @@ export function useSchrittStatus({
   /**
    * Setzt den Status eines Schritts (gelesen frisch aus dem Bestand); Ergebnis
    * wie schrittStatusSetzen. Beim Abschluss gelten Antwort und Ist aus `wahl`;
-   * fehlt eine verlangte Nachweis-Nr., öffnet der Dialog mit derselben Wahl.
+   * verlangt der Schritt eine Nachweis-Nr. und ist keine angegeben, öffnet der
+   * Dialog mit derselben Wahl.
    */
   const ausfuehren = (
     runId: ID,
@@ -386,9 +387,11 @@ export function ErledigtButton({
  * heute) und – verlangt der Schritt mit dieser Antwort einen Nachweis – die
  * Freigabe- bzw. Prüfbericht-Nummer, bei der Freigabe-Nr. dazu das
  * Freigabedatum (Vorgabe das Ist; ein anderes Datum steht als
- * RunStep.freigabeDatum am Schritt, ohne Wirkung auf den Ablauf). Öffnet über
- * „Anderes Datum …“ am Haken und immer dann, wenn beim Erledigen die
- * Nachweis-Nr. fehlt.
+ * RunStep.freigabeDatum am Schritt, ohne Wirkung auf den Ablauf). Nach „Wieder
+ * öffnen“ als Korrektur sind Nummer und Freigabedatum mit den bisherigen
+ * vorbelegt (`nachweisVorbelegung`) – die Eingabetaste bestätigt sie. Öffnet über
+ * „Anderes Datum …“ am Haken und immer dann, wenn das Erledigen eine
+ * Nachweis-Nr. verlangt.
  */
 export function ErledigenDialog({
   run,
@@ -413,9 +416,10 @@ export function ErledigenDialog({
       (step.antworten.some((a) => a.id === wahl.antwortId) ? wahl.antwortId : massgeblicheAntwort(step)?.id) ?? '',
   );
   const [ist, setIst] = useState<ISODate>(wahl.istDatum ?? heute);
-  const [nummer, setNummer] = useState('');
+  // Nach „Wieder öffnen“ (Korrektur) steht beides noch am Schritt – hier sieht man es, bevor es wieder gilt
+  const [nummer, setNummer] = useState(() => nachweisVorbelegung(step).nummer);
   /** Freigabedatum von Hand – leer: wie das Ist (das Feld zeigt dann das Ist). */
-  const [freigabe, setFreigabe] = useState<ISODate | ''>('');
+  const [freigabe, setFreigabe] = useState<ISODate | ''>(() => nachweisVorbelegung(step).freigabeDatum);
   const antwort = step.antworten.find((a) => a.id === antwortId);
   const nachweisNoetig = braucheNachweis({ ...step, gewaehlteAntwortId: antwortId || null }, status);
   const mitFreigabeDatum = nachweisNoetig && step.nachweis === 'freigabe';

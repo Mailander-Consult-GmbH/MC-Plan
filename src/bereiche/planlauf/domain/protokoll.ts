@@ -116,6 +116,23 @@ export function abschlussText(s: RunStep): string {
 }
 
 /**
+ * Zeile zu einer Nachweis-Nr. am Schritt (`a`), die nicht mehr gilt – nach „Wieder öffnen“ als Korrektur ist
+ * sie nur noch Vorbelegung, mit dem nächsten Abschluss gilt `danach` (null: keine). Null, wenn sie bleibt oder
+ * wenn das Protokoll des Laufs sie an diesem Schritt schon nennt (`bisher`: im Abschluss bzw. als geänderte
+ * Nummer) – dort fehlt sie etwa, wenn der Lauf den erledigten Schritt von einem anderen übernommen hat.
+ */
+function entfalleneNummer(a: RunStep, danach: string | null, bisher: ProtokollEintrag[]): string | null {
+  const nummer = a.nachweisNummer?.trim();
+  if (!nummer || nummer === danach?.trim()) return null;
+  const genannt = (text: string) =>
+    [`-Nr. ${nummer})`, `-Nr. ${nummer} vom `, ` geändert: ${nummer} → `, ` geändert: ${nummer} vom `].some((x) => text.includes(x)) ||
+    text.endsWith(` → ${nummer}`);
+  if (bisher.some((e) => e.stepId === a.id && genannt(e.text))) return null;
+  const vom = a.nachweis === 'freigabe' && a.freigabeDatum ? ` vom ${datum(a.freigabeDatum)}` : '';
+  return `${a.nachweis === 'keine' ? 'Nachweis-Nr.' : NACHWEIS_LABEL[a.nachweis]} von „${a.name}“ geändert: ${nummer}${vom} → ${danach || '–'}`;
+}
+
+/**
  * Protokolleinträge zu den Änderungen an einem Lauf (`alt` fehlt bei einem
  * neuen Lauf). Liefert eine leere Liste, wenn nichts zu protokollieren ist.
  */
@@ -148,8 +165,19 @@ export function laufAenderungenProtokollieren(
     return a && (s.historie ?? []).length > (a.historie ?? []).length;
   });
   const unterdrueckt = new Set(zurueckgesetzt.map((s) => s.id));
+  const letzter = (s: RunStep) => s.historie[s.historie.length - 1];
+
+  // Eine Nummer, die nicht mehr gilt, steht danach an keiner anderen Stelle mehr
+  for (const s of neu.steps) {
+    const a = altSchritte.get(s.id);
+    const zurueck = unterdrueckt.has(s.id);
+    if (!a || (!zurueck && istErledigt(a) === istErledigt(s))) continue;
+    const danach = zurueck ? letzter(s).nachweisNummer : istErledigt(s) ? s.nachweisNummer : null;
+    const entfallen = entfalleneNummer(a, danach, alt.protokoll ?? []);
+    if (entfallen) schreibe(entfallen, s.id);
+  }
+
   if (zurueckgesetzt.length > 0) {
-    const letzter = (s: RunStep) => s.historie[s.historie.length - 1];
     const wieder = zurueckgesetzt.some((s) => letzter(s).grund === 'wieder_geoeffnet');
     // Beim Wieder öffnen trägt der geöffnete Schritt den Verursacher (rueckSprungAnwenden)
     const geoeffnet = wieder ? zurueckgesetzt.find((s) => letzter(s).oeffnungSeite) : undefined;

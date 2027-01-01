@@ -1111,7 +1111,11 @@ function antwortVon(s: RunStep): { text: string | null; nacharbeit: boolean } {
   return { text: a?.text ?? null, nacharbeit: a?.nacharbeit ?? false };
 }
 
-/** Hält den laufenden Durchlauf eines Schritts als Historieneintrag fest. */
+/**
+ * Hält den laufenden Durchlauf eines Schritts als Historieneintrag fest –
+ * Nachweis-Nr. und Freigabedatum nur, wenn er abgeschlossen war: An einem
+ * offenen Schritt sind sie nur die Vorbelegung (RunStep.nachweisNummer).
+ */
 export function durchlaufFesthalten(
   s: RunStep,
   grund: SchrittDurchlauf['grund'],
@@ -1145,8 +1149,8 @@ export function durchlaufFesthalten(
     antwort: antwort.text,
     antwortNacharbeit: antwort.nacharbeit,
     nacharbeitSeite: s.nacharbeitSeite ?? null,
-    nachweisNummer: s.nachweisNummer,
-    ...(s.freigabeDatum ? { freigabeDatum: s.freigabeDatum } : {}),
+    nachweisNummer: istErledigt(s) ? s.nachweisNummer : null,
+    ...(istErledigt(s) && s.freigabeDatum ? { freigabeDatum: s.freigabeDatum } : {}),
     ...(s.pruefberichtErstellt ? { pruefberichtErstellt: s.pruefberichtErstellt } : {}),
     ...(s.unterbrochen ? { unterbrochen: s.unterbrochen } : {}),
     bemerkung: s.bemerkung,

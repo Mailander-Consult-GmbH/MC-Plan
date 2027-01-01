@@ -33,7 +33,7 @@
 import { useMemo, useState } from 'react';
 import { formatDate, today, type ISODate } from '../../../shared/dates';
 import { verfolgen } from '../domain/ablauf';
-import { braucheNachweis } from '../domain/abschluss';
+import { braucheNachweis, nachweisVorbelegung } from '../domain/abschluss';
 import { abschluesseAnwenden, type AbschlussErgebnis, type SchrittAbschluss } from '../domain/bestand';
 import { istErsterSchritt } from '../domain/engine';
 import { anstehendeSchritte } from '../domain/uebersicht';
@@ -110,9 +110,9 @@ export function SammelErledigen({
   const [aus, setAus] = useState<Set<string>>(() => new Set());
   /** Gewählte Antwort je Entscheidung (Antwort-ID). */
   const [antworten, setAntworten] = useState<Record<string, ID>>({});
-  /** Freigabe- bzw. Prüfbericht-Nr. je Schritt. */
+  /** Hier eingetragene Freigabe- bzw. Prüfbericht-Nr. je Schritt – gelesen wird `nummerVon`. */
   const [nachweise, setNachweise] = useState<Record<string, string>>({});
-  /** Freigabedatum von Hand je Schritt mit Freigabe-Nr. – leer: wie das Ist. */
+  /** Hier eingetragenes Freigabedatum je Schritt mit Freigabe-Nr. – leer: wie das Ist; gelesen wird `freigabeVon`. */
   const [freigabeDaten, setFreigabeDaten] = useState<Record<string, string>>({});
   /** Bestätigtes Ist vor dem Eingang: genau diese Zeilen mit diesem Ist (`bestaetigung`). */
   const [bestaetigt, setBestaetigt] = useState<Set<string>>(() => new Set());
@@ -145,6 +145,10 @@ export function SammelErledigen({
   /** Verlangt der Schritt beim Erledigen eine Freigabe- bzw. Prüfbericht-Nr.? */
   const nachweisNoetig = (z: Zeile) =>
     art === 'erledigt' && braucheNachweis({ ...z.step, gewaehlteAntwortId: antwortVon(z) }, 'erledigt');
+  /** Nummer einer Zeile: die eingetragene, sonst die Vorbelegung (nach „Wieder öffnen“ als Korrektur steht sie am Schritt). */
+  const nummerVon = (z: Zeile) => nachweise[z.schluessel] ?? nachweisVorbelegung(z.step).nummer;
+  /** Freigabedatum einer Zeile ebenso – leer: wie das Ist. */
+  const freigabeVon = (z: Zeile) => freigabeDaten[z.schluessel] ?? nachweisVorbelegung(z.step).freigabeDatum;
 
   /** Steht nur ein Schritt zur Wahl, ist das gemeinsame Ist seines – ein Feld genügt. */
   const istJeZeile = zeilen.length > 1 || Object.keys(istDaten).length > 0;
@@ -161,8 +165,8 @@ export function SammelErledigen({
 
   const eintraege: SchrittAbschluss[] = zeilen.filter(gewaehlt).map((z) => {
     // Nur, was die Zeile zeigt: Bei einer anderen Antwort bzw. „Übersprungen“ zählt eine vorher getippte Nummer nicht mit
-    const nummer = nachweisNoetig(z) ? (nachweise[z.schluessel] ?? '').trim() : '';
-    const freigabe = nachweisNoetig(z) && z.step.nachweis === 'freigabe' ? (freigabeDaten[z.schluessel] ?? '') : '';
+    const nummer = nachweisNoetig(z) ? nummerVon(z).trim() : '';
+    const freigabe = nachweisNoetig(z) && z.step.nachweis === 'freigabe' ? freigabeVon(z) : '';
     return {
       runId: z.run.id,
       stepId: z.step.id,
@@ -246,8 +250,8 @@ export function SammelErledigen({
 
   /** Überträgt die Nachweis-Nr. einer Zeile – samt dem gezeigten Freigabedatum, nicht ihr Ist – auf alle gleichnamigen Schritte. */
   const nachweisFuerAlle = (z: Zeile) => {
-    const wert = nachweise[z.schluessel] ?? '';
-    const datum = freigabeDaten[z.schluessel] || istVon(z);
+    const wert = nummerVon(z);
+    const datum = freigabeVon(z) || istVon(z);
     const gleiche = zeilen.filter((y) => y.step.name === z.step.name);
     setNachweise((alt) => {
       const neu = { ...alt };
@@ -276,9 +280,9 @@ export function SammelErledigen({
   const mitAnderemIst = aktiv.filter((z) => istVon(z) !== istDatum).length;
   const eigeneOhneIst = ohneIst.filter(eigenesIst).length;
   const eigeneKuenftig = istKuenftig.filter(eigenesIst).length;
-  const ohneNachweis = aktiv.filter((z) => nachweisNoetig(z) && !(nachweise[z.schluessel] ?? '').trim());
+  const ohneNachweis = aktiv.filter((z) => nachweisNoetig(z) && !nummerVon(z).trim());
   /** Freigabedatum in der Zukunft – gesperrt, bis es berichtigt ist. */
-  const freigabeKuenftig = aktiv.filter((z) => nachweisNoetig(z) && (freigabeDaten[z.schluessel] ?? '') > heute);
+  const freigabeKuenftig = aktiv.filter((z) => nachweisNoetig(z) && z.step.nachweis === 'freigabe' && freigabeVon(z) > heute);
   const freigabeAbweichend = eintraege.filter((e) => e.freigabeDatum && e.istDatum).length;
   /**
    * Was der Abschluss wirklich vermerkt – laut Vorschau, also ohne Schritte, denen die Nachweis-Nr. fehlt oder die
@@ -298,8 +302,9 @@ export function SammelErledigen({
           (z) =>
             eigenesIst(z) ||
             antwortVon(z) !== vorbelegteAntwort(z) ||
-            Boolean((nachweise[z.schluessel] ?? '').trim()) ||
-            Boolean(freigabeDaten[z.schluessel] && freigabeDaten[z.schluessel] !== istVon(z)),
+            // Was vom letzten Abschluss vorbelegt ist, hat hier niemand eingetragen
+            nummerVon(z).trim() !== nachweisVorbelegung(z.step).nummer ||
+            (freigabeVon(z) || istVon(z)) !== (nachweisVorbelegung(z.step).freigabeDatum || istVon(z)),
         )),
     text: 'Die Angaben zu diesen Schritten gehen verloren.',
     onClose,
@@ -588,7 +593,7 @@ export function SammelErledigen({
                             // Eigene Zeile: „Freigabe vom“ steht bei der Freigabe-Nr., nicht neben dem Ist
                             <div className="pll-schritt-felder pll-schritt-nachweis">
                               <TextInput
-                                value={nachweise[z.schluessel] ?? ''}
+                                value={nummerVon(z)}
                                 onChange={(v) => setNachweise((alt) => ({ ...alt, [z.schluessel]: v }))}
                                 placeholder={NACHWEIS_LABEL[z.step.nachweis]}
                                 aria-label={NACHWEIS_LABEL[z.step.nachweis]}
@@ -599,7 +604,7 @@ export function SammelErledigen({
                                   <span>Freigabe vom</span>
                                   <TextInput
                                     type="date"
-                                    value={freigabeDaten[z.schluessel] || istVon(z)}
+                                    value={freigabeVon(z) || istVon(z)}
                                     max={heute}
                                     onChange={(v) => setFreigabeDaten((alt) => ({ ...alt, [z.schluessel]: v }))}
                                     title="Datum auf der Freigabe – ohne Angabe das Ist; ändert nichts am Ablauf"
@@ -610,7 +615,7 @@ export function SammelErledigen({
                                 <button
                                   type="button"
                                   className="btn btn-sm btn-ghost"
-                                  disabled={!(nachweise[z.schluessel] ?? '').trim()}
+                                  disabled={!nummerVon(z).trim()}
                                   onClick={() => nachweisFuerAlle(z)}
                                   title={`Diese ${NACHWEIS_LABEL[z.step.nachweis]}${
                                     z.step.nachweis === 'freigabe' ? ' samt Freigabedatum' : ''

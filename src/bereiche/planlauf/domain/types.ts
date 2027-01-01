@@ -1172,7 +1172,12 @@ export interface RunStep {
   durchlauf: number;
   /** Bei erfolgreichem Abschluss zu erfassender Nachweis. */
   nachweis: Nachweis;
-  /** Erfasste Freigabe- bzw. Prüfbericht-Nummer. */
+  /**
+   * Erfasste Freigabe- bzw. Prüfbericht-Nummer. An einem offenen Schritt (nach
+   * „Wieder öffnen“ als Korrektur) ist sie samt Freigabedatum nur die Vorbelegung
+   * für den nächsten Abschluss (`nachweisVorbelegung` in domain/abschluss.ts) –
+   * sie gilt nicht und wird nirgends als Nachweis genannt.
+   */
   nachweisNummer: string | null;
   /**
    * Datum der Freigabe von Hand (nur Nachweis „Freigabe-Nr.“) – etwa das

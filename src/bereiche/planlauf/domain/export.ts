@@ -834,7 +834,8 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
         : steht
           ? verzugBisHeute(step, rahmen, heute)
           : null,
-      nachweis: step.nachweisNummer ? nachweisText(step.nachweis, step.nachweisNummer, step.freigabeDatum) || step.nachweisNummer : '',
+      // An einem wieder geöffneten Schritt ist die Nummer nur Vorbelegung (RunStep.nachweisNummer)
+      nachweis: erledigt && step.nachweisNummer ? nachweisText(step.nachweis, step.nachweisNummer, step.freigabeDatum) || step.nachweisNummer : '',
     };
   };
 

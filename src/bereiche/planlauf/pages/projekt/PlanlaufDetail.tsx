@@ -470,7 +470,7 @@ export function PlanlaufDetail({
           ) : abweichung < 0 ? (
             <span className="pl-frueher">{tageText(-abweichung)} vor dem Soll</span>
           ) : null}
-          {step.nachweisNummer ? (
+          {erledigt && step.nachweisNummer ? (
             <span>
               {NACHWEIS_LABEL[step.nachweis]} <b>{step.nachweisNummer}</b>
               {step.nachweis === 'freigabe' && step.freigabeDatum ? (
