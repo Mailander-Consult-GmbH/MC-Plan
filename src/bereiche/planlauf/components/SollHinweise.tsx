@@ -37,7 +37,9 @@ export interface SollHinweisTexte {
 }
 
 /**
- * Ein Jahr vor 1900 ist kein Soll-Termin: Der Browser meldet es, während das
+ * Ein vollständiges Datum mit glaubhaftem Jahr? Gefragt für ein Soll von Hand und,
+ * beim Erledigen, für Ist und Freigabedatum (ErledigenDialog, SammelErledigen). Ein
+ * Jahr vor 1900 ist kein Termin: Der Browser meldet es, während das
  * Jahr eines Datumsfelds getippt wird („0002“, „0020“, „0202“ auf dem Weg zu
  * „2027“) oder wenn eine Ziffer fehlt – ebenso wenig eines mit mehr als vier
  * Stellen. Bis dahin zeigen die Dialoge weder Wochentag noch Hinweis – sie

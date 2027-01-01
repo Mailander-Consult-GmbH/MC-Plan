@@ -43,6 +43,7 @@ import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { Field, Modal, Select, TextInput, beiEnter } from '../../../shared/ui';
 import { NeuZustaendig } from './NeuZustaendig';
+import { jahrPlausibel } from './SollHinweise';
 import { Icon } from '../../../shared/icons';
 import { AufklappMenue, type MenueEintrag } from '../../../shared/menue';
 import { fokusInListeHalten } from '../../../shared/fokus';
@@ -418,13 +419,13 @@ export function ErledigenDialog({
   const [ist, setIst] = useState<ISODate>(wahl.istDatum ?? heute);
   // Nach „Wieder öffnen“ (Korrektur) steht beides noch am Schritt – hier sieht man es, bevor es wieder gilt
   const [nummer, setNummer] = useState(() => nachweisVorbelegung(step).nummer);
-  /** Freigabedatum von Hand – leer: wie das Ist (das Feld zeigt dann das Ist). */
-  const [freigabe, setFreigabe] = useState<ISODate | ''>(() => nachweisVorbelegung(step).freigabeDatum);
+  /** Freigabedatum von Hand – null: wie das Ist (das Feld zeigt dann das Ist), '': im Feld steht kein gültiges. */
+  const [freigabe, setFreigabe] = useState<ISODate | '' | null>(() => nachweisVorbelegung(step).freigabeDatum || null);
   const antwort = step.antworten.find((a) => a.id === antwortId);
   const nachweisNoetig = braucheNachweis({ ...step, gewaehlteAntwortId: antwortId || null }, status);
   const mitFreigabeDatum = nachweisNoetig && step.nachweis === 'freigabe';
   const bezeichnung = NACHWEIS_LABEL[step.nachweis];
-  const istGueltig = /^\d{4}-\d{2}-\d{2}$/.test(ist);
+  const istGueltig = jahrPlausibel(ist);
   const vorEingang = istGueltig && Boolean(step.eingangIst) && ist < (step.eingangIst ?? '');
 
   const uebernehmen = () => {
@@ -440,11 +441,11 @@ export function ErledigenDialog({
       toast(`Bitte die ${bezeichnung} angeben.`);
       return;
     }
-    if (mitFreigabeDatum && freigabe && !/^\d{4}-\d{2}-\d{2}$/.test(freigabe)) {
+    if (mitFreigabeDatum && !jahrPlausibel(freigabe ?? ist)) {
       toast('Bitte das Freigabedatum vollständig angeben.');
       return;
     }
-    if (mitFreigabeDatum && freigabe > heute) {
+    if (mitFreigabeDatum && (freigabe ?? ist) > heute) {
       toast('Das Freigabedatum darf nicht in der Zukunft liegen.');
       return;
     }
@@ -504,6 +505,8 @@ export function ErledigenDialog({
               onChange={setNummer}
               autoFocus
               placeholder={step.nachweis === 'freigabe' ? 'z.B. FG-2026-0147' : 'z.B. PB-2026-0032'}
+              // Solange die vorbelegte Nummer dasteht: markiert – lostippen ersetzt sie
+              onFocus={(e) => nummer === nachweisVorbelegung(step).nummer && e.currentTarget.select()}
               // beiEnter: Der Öffner ist „Schritt als erledigt vermerken“ – ein zweites
               // Auslösen erledigte gleich den nächsten Schritt mit
               onKeyDown={beiEnter(uebernehmen)}
@@ -514,9 +517,11 @@ export function ErledigenDialog({
           <Field label="Freigabedatum" hint="Datum auf der Freigabe – ohne Angabe das Ist; ändert nichts am Ablauf">
             <TextInput
               type="date"
-              value={freigabe || ist}
+              value={freigabe ?? ist}
               max={heute}
-              onChange={(v) => setFreigabe(v)}
+              onChange={setFreigabe}
+              // Ganz geleert: wieder das Ist. Halb getippt oder unmöglich (badInput): bleibt stehen und fehlt
+              onBlur={({ currentTarget: f }) => !f.value && setFreigabe(f.validity.badInput ? '' : null)}
               onKeyDown={beiEnter(uebernehmen)}
             />
           </Field>

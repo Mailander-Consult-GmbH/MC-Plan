@@ -7,8 +7,11 @@
  * Gemeinsam gelten Ist-Datum und Art (erledigt bzw. übersprungen). Kam etwas
  * an einem anderen Tag – etwa gesammelt nachgetragene Rückmeldungen –, hat jede
  * Zeile ihr eigenes Ist: Ohne Angabe folgt es dem gemeinsamen, ein anderes geht
- * vor und bleibt stehen, wenn sich das gemeinsame ändert (`istVon`). Steht nur
- * ein Schritt zur Wahl, genügt das Feld oben. Je Lauf
+ * vor und bleibt stehen, wenn sich das gemeinsame ändert (`istVon`). Solange das
+ * Feld einer Zeile leer, halb getippt oder unmöglich ist (31.11.), fehlt ihr Ist,
+ * und der Hauptknopf ist gesperrt; wer es ganz leert und verlässt, folgt wieder dem
+ * gemeinsamen („Freigabe vom“ ebenso dem Ist der Zeile). Steht nur ein Schritt zur
+ * Wahl, genügt das Feld oben. Je Lauf
  * stehen seine anstehenden Schritte zur Wahl – in parallelen Zweigen mehrere.
  * Mit `schritte` (Fristenliste) führt der Dialog nur die dort gewählten Schritte:
  * Was in einem Lauf parallel dazu ansteht, aber nicht gewählt wurde, steht nicht
@@ -19,9 +22,10 @@
  * Datum auf der Freigabe (ohne Angabe das Ist der Zeile) und ändert keine Frist:
  * Weicht es vom Ist ab, sagt der Dialog es. Ein Ist vor dem Eingang ist nur
  * nach ausdrücklicher Bestätigung möglich – sie gilt für genau diese Zeilen mit
- * diesem Ist –, ein Ist nach heute gar nicht, wie
- * beim einzelnen Erledigt-Haken (ErledigenDialog). Die Vorschau rechnet den Abschluss
- * auf dem aktuellen Stand durch („führt zurück zu …“, „schließt Planlauf ab“);
+ * diesem Ist –, ein Ist nach heute gar nicht, wie beim einzelnen Erledigt-Haken
+ * (ErledigenDialog). Was den Hauptknopf sperrt, steht neben ihm im Fuß
+ * (`sperrText`), auch die Bestätigung – dort ist es bei jeder Länge der Liste zu
+ * sehen. Die Vorschau rechnet den Abschluss auf dem aktuellen Stand durch („führt zurück zu …“, „schließt Planlauf ab“);
  * aus ihr nennt der Hauptknopf die Zahl der Schritte, die wirklich vermerkt
  * werden – ohne die ausgelassenen; wird keiner vermerkt, ist er gesperrt.
  * Danach meldet der Dialog das Ergebnis mit Zahlen und bietet den Dialog
@@ -30,7 +34,7 @@
  * Tage, Antworten oder Nummern eingetragen sind (Verwerfen.tsx) – nicht nach der
  * bloßen Auswahl der Schritte oder der Art.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FocusEvent } from 'react';
 import { formatDate, today, type ISODate } from '../../../shared/dates';
 import { verfolgen } from '../domain/ablauf';
 import { braucheNachweis, nachweisVorbelegung } from '../domain/abschluss';
@@ -44,6 +48,7 @@ import { Callout, Field, Modal, Segmented, Select, TextInput } from '../../../sh
 import { mailVorschlaege, type MailEreignis } from '../domain/mailRegeln';
 import { NeuZustaendig, type Vorbereitet } from './NeuZustaendig';
 import { vorEingangText } from './SchrittStatus';
+import { jahrPlausibel } from './SollHinweise';
 import { useAusgangsstand, useVerwerfenFrage } from './Verwerfen';
 import './auswahl.css';
 
@@ -57,9 +62,6 @@ interface Zeile {
   doc: PlanDocument | undefined;
   step: RunStep;
 }
-
-/** Vollständiges Datum? Ein geleertes oder halb getipptes Feld ist leer. */
-const istDatumGueltig = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
 
 /** „einem Schritt“ bzw. „3 Schritten“ – nach „bei“. */
 const beiSchritten = (n: number) => (n === 1 ? 'einem Schritt' : `${n} Schritten`);
@@ -103,7 +105,7 @@ export function SammelErledigen({
   const heute = today();
   /** Gemeinsames Ist – es gilt für jede Zeile ohne eigenes. */
   const [istDatum, setIstDatum] = useState<ISODate>(heute);
-  /** Eigenes Ist je Schritt, wo es vom gemeinsamen abweicht; '' = im Feld der Zeile geleert. */
+  /** Eigenes Ist je Schritt, wo es vom gemeinsamen abweicht; '' = im Feld der Zeile steht kein gültiges. */
   const [istDaten, setIstDaten] = useState<Record<string, string>>({});
   const [art, setArt] = useState<Art>('erledigt');
   /** Abgewählte Schritte – zunächst sind alle anstehenden gewählt. */
@@ -112,8 +114,11 @@ export function SammelErledigen({
   const [antworten, setAntworten] = useState<Record<string, ID>>({});
   /** Hier eingetragene Freigabe- bzw. Prüfbericht-Nr. je Schritt – gelesen wird `nummerVon`. */
   const [nachweise, setNachweise] = useState<Record<string, string>>({});
-  /** Hier eingetragenes Freigabedatum je Schritt mit Freigabe-Nr. – leer: wie das Ist; gelesen wird `freigabeVon`. */
-  const [freigabeDaten, setFreigabeDaten] = useState<Record<string, string>>({});
+  /**
+   * Hier eingetragenes Freigabedatum je Schritt mit Freigabe-Nr. – null: wie das Ist, '': im Feld steht kein
+   * gültiges; gelesen wird `freigabeVon`.
+   */
+  const [freigabeDaten, setFreigabeDaten] = useState<Record<string, string | null>>({});
   /** Bestätigtes Ist vor dem Eingang: genau diese Zeilen mit diesem Ist (`bestaetigung`). */
   const [bestaetigt, setBestaetigt] = useState<Set<string>>(() => new Set());
   const [ergebnis, setErgebnis] = useState<Zahlen | null>(null);
@@ -147,35 +152,54 @@ export function SammelErledigen({
     art === 'erledigt' && braucheNachweis({ ...z.step, gewaehlteAntwortId: antwortVon(z) }, 'erledigt');
   /** Nummer einer Zeile: die eingetragene, sonst die Vorbelegung (nach „Wieder öffnen“ als Korrektur steht sie am Schritt). */
   const nummerVon = (z: Zeile) => nachweise[z.schluessel] ?? nachweisVorbelegung(z.step).nummer;
-  /** Freigabedatum einer Zeile ebenso – leer: wie das Ist. */
-  const freigabeVon = (z: Zeile) => freigabeDaten[z.schluessel] ?? nachweisVorbelegung(z.step).freigabeDatum;
+  /** Hat die Zeile „Freigabe vom“? */
+  const mitFreigabe = (z: Zeile) => nachweisNoetig(z) && z.step.nachweis === 'freigabe';
+  /** Freigabedatum einer Zeile ebenso – null: wie das Ist. */
+  const freigabeVon = (z: Zeile) => {
+    const eigenes = freigabeDaten[z.schluessel];
+    return eigenes === undefined ? nachweisVorbelegung(z.step).freigabeDatum || null : eigenes;
+  };
 
   /** Steht nur ein Schritt zur Wahl, ist das gemeinsame Ist seines – ein Feld genügt. */
   const istJeZeile = zeilen.length > 1 || Object.keys(istDaten).length > 0;
   const eigenesIst = (z: Zeile) => istDaten[z.schluessel] !== undefined;
   /** Ist einer Zeile: das eigene, sonst das gemeinsame. */
   const istVon = (z: Zeile) => istDaten[z.schluessel] ?? istDatum;
-  /** Gleich dem gemeinsamen heißt: keine eigene Angabe – die Zeile folgt dann wieder dem Feld oben. */
-  const istSetzen = (z: Zeile, wert: string) =>
-    setIstDaten(({ [z.schluessel]: _bisher, ...rest }) => (wert === istDatum ? rest : { ...rest, [z.schluessel]: wert }));
+  /** null oder gleich dem gemeinsamen heißt: keine eigene Angabe – die Zeile folgt dann wieder dem Feld oben. */
+  const istSetzen = (z: Zeile, wert: string | null) =>
+    setIstDaten(({ [z.schluessel]: _bisher, ...rest }) =>
+      wert === null || (wert && wert === istDatum) ? rest : { ...rest, [z.schluessel]: wert },
+    );
+  const freigabeSetzen = (z: Zeile, wert: string | null) => setFreigabeDaten((alt) => ({ ...alt, [z.schluessel]: wert }));
+  /**
+   * Datumsfeld einer Zeile ohne gültiges Datum verlassen: Ganz geleert entfällt die eigene Angabe; halb getippt oder
+   * unmöglich (`badInput` – auch dann meldet der Browser einen leeren Wert) bleibt es stehen und fehlt. Erst nach dem
+   * Fokuswechsel, denn die Meldung an der Zeile kommt oder geht dabei: Entfällt etwas im Dialog, solange kein Feld den
+   * Fokus hat, holt `Modal` ihn zu sich, und das angeklickte Feld bekäme ihn nicht.
+   */
+  const ohneDatumVerlassen = ({ currentTarget: f }: FocusEvent<HTMLInputElement>, setzen: (wert: string | null) => void) => {
+    if (f.value) return;
+    const wert = f.validity.badInput ? '' : null;
+    setTimeout(() => setzen(wert));
+  };
   const istVorEingang = (z: Zeile) =>
-    Boolean(istDatumGueltig(istVon(z)) && z.step.eingangIst && istVon(z) < z.step.eingangIst);
+    Boolean(jahrPlausibel(istVon(z)) && z.step.eingangIst && istVon(z) < z.step.eingangIst);
   /** Am ersten Schritt im ersten Durchlauf ist der Eingang nur der geplante Beginn (wie `vorEingangText`). */
   const geplanterBeginn = (z: Zeile) => istErsterSchritt(z.step, verfolgen(z.run.steps));
 
   const eintraege: SchrittAbschluss[] = zeilen.filter(gewaehlt).map((z) => {
     // Nur, was die Zeile zeigt: Bei einer anderen Antwort bzw. „Übersprungen“ zählt eine vorher getippte Nummer nicht mit
     const nummer = nachweisNoetig(z) ? nummerVon(z).trim() : '';
-    const freigabe = nachweisNoetig(z) && z.step.nachweis === 'freigabe' ? freigabeVon(z) : '';
+    const freigabe = mitFreigabe(z) ? freigabeVon(z) : null;
     return {
       runId: z.run.id,
       stepId: z.step.id,
       status: art,
-      istDatum: istDatumGueltig(istVon(z)) ? istVon(z) : undefined,
+      istDatum: jahrPlausibel(istVon(z)) ? istVon(z) : undefined,
       nachweisNummer: nummer || undefined,
       antwortId: antwortVon(z) ?? undefined,
       // Gleich dem Ist heißt: keine eigene Angabe
-      ...(freigabe ? { freigabeDatum: freigabe !== istVon(z) ? freigabe : null } : {}),
+      ...(freigabe && jahrPlausibel(freigabe) ? { freigabeDatum: freigabe !== istVon(z) ? freigabe : null } : {}),
     };
   });
 
@@ -251,7 +275,7 @@ export function SammelErledigen({
   /** Überträgt die Nachweis-Nr. einer Zeile – samt dem gezeigten Freigabedatum, nicht ihr Ist – auf alle gleichnamigen Schritte. */
   const nachweisFuerAlle = (z: Zeile) => {
     const wert = nummerVon(z);
-    const datum = freigabeVon(z) || istVon(z);
+    const datum = freigabeVon(z) ?? istVon(z);
     const gleiche = zeilen.filter((y) => y.step.name === z.step.name);
     setNachweise((alt) => {
       const neu = { ...alt };
@@ -261,36 +285,49 @@ export function SammelErledigen({
     if (z.step.nachweis === 'freigabe') {
       setFreigabeDaten((alt) => {
         const neu = { ...alt };
-        for (const x of gleiche) if (x.step.nachweis === 'freigabe') neu[x.schluessel] = datum === istVon(x) ? '' : datum;
+        for (const x of gleiche) if (x.step.nachweis === 'freigabe') neu[x.schluessel] = datum === istVon(x) ? null : datum;
         return neu;
       });
     }
   };
 
   const aktiv = zeilen.filter(gewaehlt);
-  const vorEingang = aktiv.filter(istVorEingang);
-  const bestaetigung = (z: Zeile) => `${z.schluessel}@${istVon(z)}`;
-  const alleBestaetigt = vorEingang.every((z) => bestaetigt.has(bestaetigung(z)));
-  const ersteVorBeginn = vorEingang.filter(geplanterBeginn).length;
-  const ohneIst = aktiv.filter((z) => !istDatumGueltig(istVon(z)));
-  /** Ist nach heute – gesperrt wie beim einzelnen Haken; `max` am Feld hält nur den Kalender zurück, nicht das Tippen. */
-  const istKuenftig = aktiv.filter((z) => istDatumGueltig(istVon(z)) && istVon(z) > heute);
-  // Was am gemeinsamen Feld liegt, steht dort – es zählt nur, solange eine Zeile ihm folgt
-  const gemeinsamesGilt = aktiv.length === 0 || aktiv.some((z) => !eigenesIst(z));
-  const mitAnderemIst = aktiv.filter((z) => istVon(z) !== istDatum).length;
-  const eigeneOhneIst = ohneIst.filter(eigenesIst).length;
-  const eigeneKuenftig = istKuenftig.filter(eigenesIst).length;
-  const ohneNachweis = aktiv.filter((z) => nachweisNoetig(z) && !nummerVon(z).trim());
-  /** Freigabedatum in der Zukunft – gesperrt, bis es berichtigt ist. */
-  const freigabeKuenftig = aktiv.filter((z) => nachweisNoetig(z) && z.step.nachweis === 'freigabe' && freigabeVon(z) > heute);
-  const freigabeAbweichend = eintraege.filter((e) => e.freigabeDatum && e.istDatum).length;
   /**
    * Was der Abschluss wirklich vermerkt – laut Vorschau, also ohne Schritte, denen die Nachweis-Nr. fehlt oder die
    * nach einem früheren Abschluss nicht mehr anstehen (dieselbe Zählung wie `erledigt` im Ergebnis).
    */
-  const wirksam = aktiv.filter((z) => vorschau.get(z.schluessel)?.ergebnis?.art === 'aenderung').length;
-  const sperre =
-    wirksam === 0 || ohneIst.length > 0 || istKuenftig.length > 0 || !alleBestaetigt || freigabeKuenftig.length > 0;
+  const wirksam = aktiv.filter((z) => vorschau.get(z.schluessel)?.ergebnis?.art === 'aenderung');
+  /** Zu bestätigen ist nur, was auch vermerkt wird. */
+  const vorEingang = wirksam.filter(istVorEingang);
+  const bestaetigung = (z: Zeile) => `${z.schluessel}@${istVon(z)}`;
+  const alleBestaetigt = vorEingang.every((z) => bestaetigt.has(bestaetigung(z)));
+  const ersteVorBeginn = vorEingang.filter(geplanterBeginn).length;
+  // Was am gemeinsamen Feld liegt, zählt nur, solange eine Zeile ihm folgt
+  const gemeinsamesGilt = aktiv.length === 0 || aktiv.some((z) => !eigenesIst(z));
+  const mitAnderemIst = aktiv.filter((z) => istVon(z) !== istDatum).length;
+  const eigenesFehlt = aktiv.filter((z) => eigenesIst(z) && !jahrPlausibel(istVon(z)));
+  /** Ist nach heute – gesperrt wie beim einzelnen Haken; `max` am Feld hält nur den Kalender zurück, nicht das Tippen. */
+  const eigenesKuenftig = aktiv.filter((z) => eigenesIst(z) && istVon(z) > heute);
+  const ohneNachweis = aktiv.filter((z) => nachweisNoetig(z) && !nummerVon(z).trim());
+  const freigabeFehlt = aktiv.filter((z) => mitFreigabe(z) && !jahrPlausibel(freigabeVon(z) ?? heute));
+  const freigabeKuenftig = aktiv.filter((z) => mitFreigabe(z) && (freigabeVon(z) ?? '') > heute);
+  const freigabeAbweichend = eintraege.filter((e) => e.freigabeDatum && e.istDatum).length;
+  /** Was den Hauptknopf sperrt, bis es berichtigt ist: das Erste davon – neben ihm im Fuß. */
+  const sperrText =
+    gemeinsamesGilt && !jahrPlausibel(istDatum)
+      ? 'Bitte das Ist-Datum angeben.'
+      : gemeinsamesGilt && istDatum > heute
+        ? 'Das Ist-Datum darf nicht in der Zukunft liegen.'
+        : eigenesFehlt.length > 0
+          ? `Bei ${beiSchritten(eigenesFehlt.length)} fehlt ein gültiges Ist.`
+          : eigenesKuenftig.length > 0
+            ? `Bei ${beiSchritten(eigenesKuenftig.length)} liegt das Ist in der Zukunft.`
+            : freigabeFehlt.length > 0
+              ? `Bei ${beiSchritten(freigabeFehlt.length)} fehlt ein gültiges Freigabedatum.`
+              : freigabeKuenftig.length > 0
+                ? `Bei ${beiSchritten(freigabeKuenftig.length)} liegt das Freigabedatum in der Zukunft.`
+                : '';
+  const sperre = wirksam.length === 0 || sperrText !== '' || !alleBestaetigt;
 
   // Gefragt wird nach Eingetragenem – Auswahl und Art sind mit einem Klick wiederholt
   const { geaendert: gemeinsamesGeaendert } = useAusgangsstand(istDatum);
@@ -304,7 +341,7 @@ export function SammelErledigen({
             antwortVon(z) !== vorbelegteAntwort(z) ||
             // Was vom letzten Abschluss vorbelegt ist, hat hier niemand eingetragen
             nummerVon(z).trim() !== nachweisVorbelegung(z.step).nummer ||
-            (freigabeVon(z) || istVon(z)) !== (nachweisVorbelegung(z.step).freigabeDatum || istVon(z)),
+            (freigabeVon(z) ?? istVon(z)) !== (nachweisVorbelegung(z.step).freigabeDatum || istVon(z)),
         )),
     text: 'Die Angaben zu diesen Schritten gehen verloren.',
     onClose,
@@ -423,11 +460,30 @@ export function SammelErledigen({
       klickDanebenSchliesst={false}
       footer={
         <>
+          {sperrText ? (
+            <span className="pll-fehlt pll-sperrgrund">{sperrText}</span>
+          ) : vorEingang.length > 0 ? (
+            <label className="checkbox pll-sperrgrund">
+              <input
+                type="checkbox"
+                checked={alleBestaetigt}
+                onChange={(e) => setBestaetigt(new Set(e.target.checked ? [...bestaetigt, ...vorEingang.map(bestaetigung)] : []))}
+              />
+              Ist-Datum vor dem{' '}
+              {ersteVorBeginn === 0
+                ? 'Eingang'
+                : ersteVorBeginn === vorEingang.length
+                  ? 'geplanten Beginn'
+                  : 'Eingang bzw. dem geplanten Beginn'}{' '}
+              bei {beiSchritten(vorEingang.length)} bestätigen
+            </label>
+          ) : null}
           <button type="button" className="btn" onClick={verwerfen.schliessen}>
             Abbrechen
           </button>
-          <button type="button" className="btn btn-primary" onClick={ausfuehren} disabled={sperre}>
-            {wirksam === 1 ? '1 Schritt' : `${wirksam} Schritte`} {art === 'erledigt' ? 'erledigen' : 'überspringen'}
+          {/* Gesperrt nimmt er keinen Klick an: Füllt sich beim Drücken erst ein geleertes Feld, gilt der nächste */}
+          <button type="button" className="btn btn-primary disabled:pointer-events-none" onClick={ausfuehren} disabled={sperre}>
+            {wirksam.length === 1 ? '1 Schritt' : `${wirksam.length} Schritte`} {art === 'erledigt' ? 'erledigen' : 'überspringen'}
           </button>
         </>
       }
@@ -467,11 +523,6 @@ export function SammelErledigen({
             </p>
           ) : null}
         </div>
-        {!gemeinsamesGilt ? null : !istDatumGueltig(istDatum) ? (
-          <span className="pll-fehlt">Bitte das Ist-Datum angeben.</span>
-        ) : istDatum > heute ? (
-          <span className="pll-fehlt">Das Ist-Datum darf nicht in der Zukunft liegen.</span>
-        ) : null}
 
         {zeilen.length === 0 ? (
           <Callout ton="warn" icon="!">
@@ -541,10 +592,11 @@ export function SammelErledigen({
                       const kontakt = data.contacts.find((c) => c.id === z.step.contactId);
                       const meldung = vorschauText(z);
                       const mitEntscheidung = z.step.typ === 'entscheidung';
-                      // Der Grund steht an der Zeile, wenn er an ihren Feldern liegt – sonst am gemeinsamen Ist
+                      // Der Grund steht auch an der Zeile, wenn er an ihren Feldern liegt
                       const fehler = [
-                        eigenesIst(z) && !istDatumGueltig(istVon(z)) ? 'Ist fehlt' : '',
-                        eigenesIst(z) && istVon(z) > heute ? 'Ist liegt in der Zukunft' : '',
+                        eigenesFehlt.includes(z) ? 'Gültiges Ist fehlt' : '',
+                        eigenesKuenftig.includes(z) ? 'Ist liegt in der Zukunft' : '',
+                        freigabeFehlt.includes(z) ? 'Gültiges Freigabedatum fehlt' : '',
                         freigabeKuenftig.includes(z) ? 'Freigabedatum liegt in der Zukunft' : '',
                       ].filter(Boolean);
                       return (
@@ -583,6 +635,7 @@ export function SammelErledigen({
                                     value={istVon(z)}
                                     max={heute}
                                     onChange={(v) => istSetzen(z, v)}
+                                    onBlur={(e) => ohneDatumVerlassen(e, (wert) => istSetzen(z, wert))}
                                     title="Tag der Erledigung – ohne eigene Angabe das Ist-Datum für alle"
                                   />
                                 </label>
@@ -597,6 +650,8 @@ export function SammelErledigen({
                                 onChange={(v) => setNachweise((alt) => ({ ...alt, [z.schluessel]: v }))}
                                 placeholder={NACHWEIS_LABEL[z.step.nachweis]}
                                 aria-label={NACHWEIS_LABEL[z.step.nachweis]}
+                                // Solange die vorbelegte Nummer dasteht: markiert – lostippen ersetzt sie
+                                onFocus={(e) => nummerVon(z) === nachweisVorbelegung(z.step).nummer && e.currentTarget.select()}
                               />
                               {z.step.nachweis === 'freigabe' ? (
                                 // Leer zeigt das Feld das Ist der Zeile – ohne Wirkung auf den Ablauf
@@ -604,9 +659,10 @@ export function SammelErledigen({
                                   <span>Freigabe vom</span>
                                   <TextInput
                                     type="date"
-                                    value={freigabeVon(z) || istVon(z)}
+                                    value={freigabeVon(z) ?? istVon(z)}
                                     max={heute}
-                                    onChange={(v) => setFreigabeDaten((alt) => ({ ...alt, [z.schluessel]: v }))}
+                                    onChange={(v) => freigabeSetzen(z, v)}
+                                    onBlur={(e) => ohneDatumVerlassen(e, (wert) => freigabeSetzen(z, wert))}
                                     title="Datum auf der Freigabe – ohne Angabe das Ist; ändert nichts am Ablauf"
                                   />
                                 </label>
@@ -615,7 +671,7 @@ export function SammelErledigen({
                                 <button
                                   type="button"
                                   className="btn btn-sm btn-ghost"
-                                  disabled={!nummerVon(z).trim()}
+                                  disabled={!nummerVon(z).trim() || (mitFreigabe(z) && !jahrPlausibel(freigabeVon(z) ?? istVon(z)))}
                                   onClick={() => nachweisFuerAlle(z)}
                                   title={`Diese ${NACHWEIS_LABEL[z.step.nachweis]}${
                                     z.step.nachweis === 'freigabe' ? ' samt Freigabedatum' : ''
@@ -653,34 +709,10 @@ export function SammelErledigen({
                 Nachweis-Nr. – {ohneNachweis.length === 1 ? 'er wird' : 'sie werden'} ausgelassen.
               </span>
             ) : null}
-            {eigeneOhneIst > 0 ? (
-              <span className="pll-fehlt">Bitte bei {beiSchritten(eigeneOhneIst)} das Ist in der Zeile angeben.</span>
-            ) : null}
-            {eigeneKuenftig > 0 ? (
-              <span className="pll-fehlt">Bei {beiSchritten(eigeneKuenftig)} liegt das Ist in der Zukunft.</span>
-            ) : null}
-            {freigabeKuenftig.length > 0 ? (
-              <span className="pll-fehlt">Das Freigabedatum darf nicht in der Zukunft liegen.</span>
-            ) : freigabeAbweichend > 0 ? (
+            {freigabeKuenftig.length === 0 && freigabeAbweichend > 0 ? (
               <span className="pll-vorschau">
                 Bei {beiSchritten(freigabeAbweichend)} weicht das Freigabedatum vom Ist ab – die Fristen danach zählen ab dem Ist.
               </span>
-            ) : null}
-            {vorEingang.length > 0 ? (
-              <label className="checkbox">
-                <input
-                  type="checkbox"
-                  checked={alleBestaetigt}
-                  onChange={(e) => setBestaetigt(new Set(e.target.checked ? [...bestaetigt, ...vorEingang.map(bestaetigung)] : []))}
-                />
-                Ist-Datum vor dem{' '}
-                {ersteVorBeginn === 0
-                  ? 'Eingang'
-                  : ersteVorBeginn === vorEingang.length
-                    ? 'geplanten Beginn'
-                    : 'Eingang bzw. dem geplanten Beginn'}{' '}
-                bei {beiSchritten(vorEingang.length)} bestätigen
-              </label>
             ) : null}
           </>
         )}
