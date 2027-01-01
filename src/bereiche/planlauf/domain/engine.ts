@@ -673,6 +673,21 @@ export function laufUeberfuehrt(run: Pick<PlanRun, 'status' | 'abbruchArt'>): bo
 }
 
 /**
+ * Der direkte Vorgänger eines Laufs: der Lauf desselben Eintrags davor, an
+ * dessen Stelle dieser mit seinem Index bzw. seiner Ausgabe trat. Überführte
+ * Läufe zählen nicht – nach „Workflow ändern …“ ist es der Vorgänger des
+ * bisherigen Laufs. Neue Läufe werden stets angehängt, die Reihenfolge im
+ * Bestand ist also die zeitliche.
+ */
+export function vorgaengerLauf(run: Pick<PlanRun, 'id' | 'documentId'>, runs: readonly PlanRun[]): PlanRun | undefined {
+  const position = runs.findIndex((r) => r.id === run.id);
+  return runs
+    .slice(0, Math.max(position, 0))
+    .filter((r) => r.documentId === run.documentId && !laufUeberfuehrt(r))
+    .at(-1);
+}
+
+/**
  * Der Lauf belegt seinen Eintrag – solange es ihn gibt, startet der
  * Eintragsdialog keinen neuen: der aktuelle Lauf (istAktuellerLauf) und ein
  * ersatzlos abgebrochener (der Eintrag wird nicht weiterverfolgt). Überführte

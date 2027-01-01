@@ -2279,11 +2279,20 @@ gespeichert.“ und bietet nur **Schließen**. **Nachweis als Excel** gibt die B
 zuerst im Dialog *Terminnachweis als PDF*, welche Kapitel hinein sollen (leere stehen nicht zur
 Wahl; abgewählte bleiben abgewählt, solange die Seite offen ist; das Kapitel *Übersicht* umfasst
 „Geplantes Ende, Ende, Gesamtverzug, Verzug je Seite und Hinweise“), und öffnet mit **PDF erstellen**
-den Druckdialog (A4 quer, Dateiname wie die Excel-Datei, oben rechts auf jeder Seite das Logo von
-Mailänder Consult). Im Kopf stehen immer – auch ohne das Kapitel *Übersicht* – Projekt, Eintrag
-und Stand sowie Basisplan (Tag der Festlegung, geplantes Ende), Ende bzw. voraussichtliches Ende
+den Druckdialog (A4 quer, auf jeder Seite oben rechts das Logo von Mailänder Consult und unten rechts
+„Seite x von y“). Beide Dateien heißen gleich und nennen den Index bzw. die Ausgabe („Terminnachweis
+TH-LST-109 Index B 2027-01-14“). Im Kopf der PDF stehen immer – auch ohne das Kapitel *Übersicht* –
+Projekt, Eintrag und Stand sowie Basisplan (Tag der Festlegung, geplantes Ende), Ende bzw. voraussichtliches Ende
 und Gesamtverzug („Basisplan vom … · geplantes Ende … · Ende voraussichtlich … · Gesamtverzug …“;
-ohne Basisplan „Ohne Basisplan“). Darunter der Nachweis wie in der Karte – *Übersicht* (Kennzahlen, Hinweise),
+ohne Basisplan „Ohne Basisplan“). Ging dem Planlauf ein anderer Index bzw. eine andere Ausgabe voraus,
+nennt der Kopf den unmittelbaren Vorgänger: „Vorgänger Index A: geplantes Ende 22.12.2026, abgelöst am
+09.12.2026“. War er schon abgeschlossen, steht der Tag dabei („geplantes Ende 12.10.2026, abgeschlossen am
+06.10.2026, abgelöst am 11.01.2027“), ein ersatzlos abgebrochener steht mit „abgebrochen am …“ da; in
+Excel steht die Zeile im Blatt *Verzug je Seite*. Ein Lauf, der mit *Workflow ändern …*, beim Aufteilen
+oder Bündeln endete, ist kein Vorgänger. Löste ein anderer Index den Vorgänger ab als der dieses Laufs –
+der Lauf dazwischen ist gebündelt oder gelöscht –, entfällt die Zeile.
+Gerechnet wird weiter allein ab dem eigenen Basisplan. Darunter der Nachweis wie in der Karte –
+*Übersicht* (Kennzahlen, Hinweise),
 *Verzug je Ausführung* mit denselben Zeilen und Abzeichen (Ausführungen ohne gezählte Posten auf
 Wunsch, vorgewählt, wenn sie in der Karte aufgeklappt sind; fehlen sie, sagt es die Fußzeile),
 *Ursache der Nacharbeit* und *Basisplan* –, darunter die Tabellen *Ausführungen*, *Erinnerungen* und *Protokoll*; gestaltet wie der PDF-Export
@@ -2293,6 +2302,15 @@ Basisplans, wenn dieser mit einem Eingang Soll festgelegt ist, und kein Eingang.
 Basisplan nennt sie nur bei Schritten, die im geplanten Ende stecken – bei Nacharbeit und
 eingefügten Schritten steht „–“. Bei einem abgebrochenen Lauf steht am offenen Schritt unter *Ist
 bzw. voraussichtlich* der Abbruchtag, und die Fußzeile sagt es („beim Abbruch offene Schritte stehen mit dem Abbruchtag“).
+Unter *Antwort* steht nur, was jemand geantwortet hat; an laufenden und künftigen Schritten bleibt die
+Spalte leer, ebenso in Excel *Ursache der Nacharbeit*. Ist an einer offenen Entscheidung „Nein“ gewählt,
+aber noch nicht erledigt, rechnet der Nachweis die Nacharbeit danach mit und kennzeichnet sie als
+Annahme: „Nacharbeit nach „Fachprüfung“ (voraussichtlich „Nein“)“.
+
+Zum **Nachzählen am Kalender** stehen unter *Basisplan* in Karte und PDF die freien Tage des Projekts
+zwischen dem ersten und dem letzten Datum, das der Nachweis nennt („Freie Tage: 21.12.2026 bis 31.12.2026
+(Betriebsruhe DB), 01.01.2027 (Neujahr)“), in Excel in der Zeile *Freie Tage* im Blatt *Verzug je Seite*.
+Zählt man die Arbeitstage vom geplanten Ende bis zum Ende ohne diese Tage, kommt der Gesamtverzug heraus.
 
 ### Terminrechner
 Der **Terminrechner** (Seitenleiste, unter *Projekte*) rechnet mit den Regeln des Planlaufs –

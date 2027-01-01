@@ -22,9 +22,9 @@ import {
   abgeschlossenerVerzeichnislauf,
   ersatzlosAbgebrochenerLauf,
   laufUebernehmen,
-  laufUeberfuehrt,
   planlaufName,
   schritteFuerNeuenLauf,
+  vorgaengerLauf,
   zustaendigkeitenNachziehen,
 } from '../domain/engine';
 import {
@@ -967,14 +967,10 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const bisher = d.documents.find((x) => x.id === id);
         if (!bisher) return d;
         const eintrag = { ...bisher, ...patch };
-        // Der direkte Vorgänger des aktuellen Laufs (überführte zählen nicht) nennt dessen Index
-        // als „ersetzt durch …“ – berichtigt wird er nur, wenn er genau diesen Index nennt.
+        // Der direkte Vorgänger des aktuellen Laufs nennt dessen Index als „ersetzt durch …“ –
+        // berichtigt wird er nur, wenn er genau diesen Index nennt.
         const aktuell = d.runs.find((r) => r.documentId === id && istAktuellerLauf(r));
-        const position = aktuell ? d.runs.indexOf(aktuell) : -1;
-        const vorgaenger = d.runs
-          .slice(0, Math.max(position, 0))
-          .reverse()
-          .find((r) => r.documentId === id && !laufUeberfuehrt(r));
+        const vorgaenger = aktuell ? vorgaengerLauf(aktuell, d.runs) : undefined;
         const vorgaengerId =
           aktuell && vorgaenger && laufAbgeloest(vorgaenger) && (neuerIndexVon(vorgaenger) ?? '') === (aktuell.index ?? '')
             ? vorgaenger.id

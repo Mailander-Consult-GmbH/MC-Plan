@@ -588,8 +588,8 @@ einer früheren Fassung geht vor; es gilt im laufenden Durchlauf des Schritts, a
 noch nicht ansteht – die Prognose erledigt ihn an diesem Soll (`sollHandText`, `sollHandSeite` in
 `nachweis.ts`). Je Ausführung mit gezähltem Verzug „Zuordnen …“, nicht an künftigen (`zustand`
 `prognose`). Dialog „Verzug zuordnen“: Die Felder zeigen die Tage, die jede Seite derzeit trägt, beim
-Fokus markiert; alle Seiten zusammen ergeben den gezählten Verzug. „Grund (Pflicht)“ steht an einer
-Seite, die mehr trägt als nach der Vorgabe, sonst „Grund“ – ohne Zuordnung von Hand ist dort der Grund
+Fokus und bei jedem Klick markiert; alle Seiten zusammen ergeben den gezählten Verzug. „Grund
+(Pflicht)“ steht an einer Seite, die mehr trägt als nach der Vorgabe, sonst „Grund“ – ohne Zuordnung von Hand ist dort der Grund
 eines Solls von Hand für dessen Seite eingetragen; darunter „Der Grund steht im Terminnachweis – auch in
 PDF und Excel.“, bei vorhandener Zuordnung oben „Vorgabe: …“ und im Fuß „Zuordnung aufheben“. Was
 „Speichern“ sperrt, steht daneben: „… AT zu viel verteilt.“, „Noch … AT zu verteilen.“, „Bitte einen
@@ -605,14 +605,20 @@ Excel im Abschnitt „Zurechnung“ unter „Grund“,
 eine nicht festgelegte Ursache, und so heißt sie in Auswahl, Excel und PDF; darunter „Antwort „…“
 am …“, an einer übersprungenen „Übersprungen am …, weiter wie bei „…““, `ursacheText` in
 `Terminnachweis.tsx` – ebenso nennen die Posten „Nacharbeit nach „…““ und „ausgelöst durch „…““ dort
-„(übersprungen, weiter wie bei „…“)“, und die Spalte „Antwort“ der Tabelle „Ausführungen“ bleibt
-ohne anderen Weg leer) und je erneuter Bearbeitung
+„(übersprungen, weiter wie bei „…“)“, an einer noch offenen Entscheidung „(voraussichtlich „…“)“
+(`angenommen` in `nachweis.ts`), und die Spalte „Antwort“ der Tabelle „Ausführungen“ bleibt
+ohne anderen Weg leer – ebenso an laufenden und künftigen Schritten und am beim Abbruch offenen,
+`antwortSpalte`; die Excel-Spalte „Ursache der Nacharbeit“ dort auch, `mitUrsache`) und je erneuter Bearbeitung
 nach „Wieder öffnen …“ („Wieder geöffnet am …“, `Terminnachweis.oeffnungen` in `nachweis.ts` aus
 Durchläufen mit `oeffnungSeite`, `oeffnungSeiteSetzen`; im PDF im selben Kapitel, in Excel unter
 „Verzug je Seite“ als „Ursache der erneuten Bearbeitung“; ihre Posten heißen „Nacharbeit (erneute
 Bearbeitung ab „…“)“ bzw. „Block erneut durchlaufen ab „…““; die Zeile im Protokoll: „Ursache der
 erneuten Bearbeitung von „…“ (Durchlauf …): …“ – der Durchlauf, der mit dem Öffnen begann), „Basisplan“
-(„Festgelegt am … (…) · Beginn … · geplantes Ende … · Fristen in …“) mit „Basis neu festlegen …“
+(„Festgelegt am … (…) · Beginn … · geplantes Ende … · Fristen in …“, darunter in Karte und PDF „Freie
+Tage: …“, in Excel die Zeile „Freie Tage“ im Blatt „Verzug je Seite“: die freien Tage des Projekts
+zwischen dem ersten und dem letzten Datum, das der Nachweis nennt, Zeiträume mit ihrer Bezeichnung,
+`freieTageText` und `basisplanZeilen` in `Terminnachweis.tsx`; ohne solche Tage entfällt die Zeile) mit
+„Basis neu festlegen …“
 (Dialog „Basis neu festlegen“: „Der Basisplan ist der Maßstab des Terminnachweises. …“ – neu
 berechnet mit dem heutigen Stand, Beginn am Eingang Soll des Eintrags, ohne Eingang Soll am Start
 des Planlaufs; „Erledigte Schritte behalten ihr Soll: Läge es mit den heutigen freien Tagen insgesamt
@@ -632,8 +638,17 @@ Ausführungen ohne gezählte Posten (…)“, ohne diesen Haken sagt die Fußzei
 Ausführung“ stehen nur Ausführungen mit gezählten Posten.“ –, „Ursache der Nacharbeit“, „Basisplan“,
 „Ausführungen“, „Erinnerungen“ (Unterzeile „Vorbereitete E-Mails“), „Protokoll“; leere Kapitel fehlen, Abgewähltes merkt sich die
 Seite; „Welche Kapitel soll die PDF enthalten? Der Kopf mit Projekt, Stand, Basisplan, Ende und Gesamtverzug steht immer darin.“ – der Kopf nennt „Basisplan vom … · geplantes Ende …“ bzw. „Ohne Basisplan“, „Ende“ bzw. „Ende voraussichtlich“ und „Gesamtverzug …“), dann „PDF erstellen“ (`nachweisHtml` mit `NACHWEIS_STIL` über `druckeHtml`, Logo oben
-rechts über `logoImSeitenrand` und `DRUCK_LOGO` aus `src/shared/print.ts`; Meldung
-„Druckdialog geöffnet – dort „Als PDF sichern“ wählen.“). In der Tabelle „Ausführungen“ von Excel
+rechts über `logoImSeitenrand` und `DRUCK_LOGO`, Seitenzahl unten rechts über `SEITENZAHL_IM_RAND` aus
+`src/shared/print.ts`; Meldung „Druckdialog geöffnet – dort „Als PDF sichern“ wählen.“). Beide Dateien
+heißen gleich: „Terminnachweis“, Codierung, Index bzw. Ausgabe (fehlt er, ohne diesen Teil) und Datum,
+ohne Codierung nach dem Namen des Laufs. Hat der Lauf einen Vorgänger (`vorgaengerLauf` in
+`src/bereiche/planlauf/domain/engine.ts`: der Lauf desselben Eintrags davor, überführte – `laufUeberfuehrt` – nicht), nennt ihn der Kopf der PDF als
+„Vorgänger …: geplantes Ende …, abgelöst am …“, abgeschlossen „… abgeschlossen am …, abgelöst am …“
+(`letztesIst` in `src/bereiche/planlauf/components/IndexStaende.tsx`), ersatzlos abgebrochen „…
+abgebrochen am …“ – nicht, wenn `neuerIndexVon` einen anderen Index nennt als den des Laufs –, in Excel
+die Zeile „Vorgänger“ im Blatt „Verzug je Seite“ (`vorgaengerText` in `Terminnachweis.tsx`). Negative Zahlen stehen
+in Karte und PDF mit „−“ (`zahlText`), in Excel als Zahl. Die Schlusszeile der PDF bleibt bei der letzten
+Zeile davor (`break-before` in `NACHWEIS_STIL`). In der Tabelle „Ausführungen“ von Excel
 und PDF steht am ersten Schritt mit Eingang Soll (`mitEingangSoll` an `NachweisAusfuehrung`) statt
 einer Frist „laut Eintrag“ und kein Eingang; ebenso als Frist laut Basisplan, wenn dieser mit einem
 Eingang Soll festgelegt ist. Bei Nacharbeit, bei eingefügten Schritten und ohne Basisplan steht als
@@ -1555,7 +1570,7 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
 | Meldung | Ursache |
 | --- | --- |
 | „Kopieren nicht möglich – bitte Text manuell markieren.“ | `navigator.clipboard.writeText` wurde abgelehnt (fehlende Berechtigung oder unsicherer Kontext), `src/bereiche/planlauf/components/EmailDialog.tsx` und `src/bereiche/planlauf/components/SammelErinnern.tsx`. Bei einer zu langen E-Mail („In Outlook öffnen und Text kopieren“) wird dann auch Outlook nicht geöffnet und nichts vermerkt. |
-| „Druckdialog geöffnet – dort ‚Als PDF sichern‘ wählen.“ | Kein Fehler: Der PDF-Export läuft über den Druckdialog des Browsers (`src/shared/print.ts`); Kurz-, Langfassung und Chronik schlagen dort den Dateinamen der Excel-Datei vor (`titelAlsDateiname`) und tragen auf jeder Seite ihre Nummer (`SEITENZAHL_IM_RAND`). |
+| „Druckdialog geöffnet – dort ‚Als PDF sichern‘ wählen.“ | Kein Fehler: Der PDF-Export läuft über den Druckdialog des Browsers (`src/shared/print.ts`); Kurz-, Langfassung, Chronik und Terminnachweis schlagen dort den Dateinamen der Excel-Datei vor (`titelAlsDateiname`) und tragen auf jeder Seite ihre Nummer (`SEITENZAHL_IM_RAND`). |
 | Konsole: „Daten konnten nicht lokal gespeichert werden: …“ | `localStorage.setItem` schlug aus einem anderen Grund als vollem Speicher fehl – etwa gesperrt (privates Fenster), `src/bereiche/planlauf/store/storage.ts`; `speichereDaten` liefert dann `gesperrt`. Bei vollem Speicher liefert es ohne diese Meldung `voll`, wenn der Bestand auch nach dem einzelnen Räumen aller Rohkopien (`…vor-fassung-…`, `…vor-einspielen-…`, auch die anderer Bereiche; `nachRaeumenSpeichern` in `src/shared/speicher.ts`) nicht passt – die Kopien werden dann zurückgestellt. |
 | Hinweisleiste „Nicht gespeichert – bitte Sicherung herunterladen.“ | Derselbe Fall in der Oberfläche (`speicherZustand`), mit „Der Speicher des Browsers ist voll“ bzw. „Der Browser lässt das Speichern nicht zu (etwa durch Datenschutzeinstellungen)“ (`src/bereiche/planlauf/components/Hinweisleisten.tsx`). Der Stand steht nur noch in diesem Fenster; es fragt vor dem Neuladen und Schließen nach. „Der Stand lässt sich weiterhin nicht speichern.“ meldet ein vergebliches „Erneut speichern“. |
 | Hinweisleiste „Nicht gespeichert – ein anderes Fenster hat inzwischen gespeichert.“ | Der Stand hier ließ sich nicht speichern, danach hat ein anderes Fenster gespeichert (`ueberholt`). KaPlan schreibt den eigenen Stand nicht mehr, auch wenn wieder Platz ist; Abhilfe: Sicherung herunterladen, „Gespeicherten Stand übernehmen …“, dann „Einspielen“ mit „Abgleichen und auswählen“. |
