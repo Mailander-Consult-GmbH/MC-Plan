@@ -1511,23 +1511,39 @@ Schrittdetails mit *Name des Blocks* und *Name des Zweigs*; ein Klick auf den Ko
 Containerkarte wählt den ersten Schritt des Blocks und setzt den Cursor in *Name des Blocks*. Die
 Karte heißt dann etwa „Versand · parallel, 4 Zweige“, die Zweigköpfe tragen ihren Namen statt
 „Zweig 1“ usw. Neue Schritte im Block bzw. Zweig übernehmen die Namen, ein neuer Block beginnt ohne;
-Planläufe übernehmen sie mit dem Workflow. Änderungen lassen sich rückgängig machen (Strg+Z / Strg+Y); die Fußzeile meldet
+Planläufe übernehmen sie mit dem Workflow. Änderungen lassen sich rückgängig machen (Strg+Z / Strg+Y) – was nichts ändert
+(dieselbe Funktion noch einmal gewählt, im selben Feld zurückgetippt), zählt nicht mit; die Fußzeile meldet
 Unvollständiges (fehlende Bezeichnung, Entscheidung ohne Antwort, nie erreichte Schritte) und
 Abläufe, die anders enden als gedacht (nächster Absatz), und
 erst *Speichern* bzw. *Übernehmen* schreibt den Stand.
+
+**Nacharbeit anlegen.** In jeder Auswahl „Weiter mit“ – an der Antwort einer Entscheidung wie an einer
+Aufgabe – steht **+ Neuer Schritt**: Er legt eine Aufgabe genau in diesen Übergang und öffnet sie,
+der Cursor steht in *Bezeichnung*. Alle anderen Übergänge bleiben, wie sie sind. Trägt die Antwort
+„führt zu Nacharbeit“ und hat noch keinen eigenen Weg (sie geht weiter wie die erste Antwort oder
+beendet nur den Planlauf bzw. den Zweig), führt der neue Schritt zurück zur Entscheidung, sonst zum
+bisherigen Ziel. So entsteht etwa nach „Nein“ der Weg „Rückmeldung an Planer“ – „Erneute Vorlage“ –
+zurück zur Prüfung: am neuen Schritt noch einmal „Weiter mit“ → *+ Neuer Schritt*. Solange es keine
+Abweichungen gibt, steht dieser Weg in ihrer leeren Spalte. Pfeil- und Bildtasten öffnen die Auswahl,
+gewählt wird mit der Eingabetaste.
 
 Mit ungespeicherten Änderungen **fragt der Editor nach**, bevor sie verloren gehen – „Änderungen
 verwerfen?“ mit *Weiter bearbeiten* und *Verwerfen*. Das gilt für *Abbrechen*, das Kreuz, Escape und
 einen Klick daneben ebenso wie für „Zurück“ und „Vorwärts“ des Browsers und eine von Hand geänderte
 Adresse: Die Seite bleibt stehen, bis die Rückfrage beantwortet ist, und *Verwerfen* schließt nur
 den Editor. Beim Neuladen und beim Schließen des Fensters fragt der Browser mit seinem eigenen
-Hinweis. Ohne Änderungen führt „Zurück“ wie sonst auf die vorige Seite.
+Hinweis. Ohne Änderungen – auch, wenn alle zurückgenommen sind – führt „Zurück“ wie sonst auf die
+vorige Seite.
 
 Die **Ablaufprüfung** in der Fußzeile sieht auch, wohin die Antworten führen. Diese Hinweise sperren
 das Speichern nicht: Eine Antwort, die als Nacharbeit gekennzeichnet ist und doch den Planlauf oder
 ihren Zweig beendet – etwa „Nein“, wenn hinter einer neuen Entscheidung weitere Schritte angehängt
 wurden –, meldet sie mit „Entscheidung …: „…“ bedeutet Nacharbeit, beendet aber den Planlauf – er
-gälte als abgeschlossen. Bitte „Weiter mit“ wählen oder „führt zu Nacharbeit“ abwählen.“ Führen alle
+gälte als abgeschlossen. Bitte „Weiter mit“ wählen oder „führt zu Nacharbeit“ abwählen.“ Führt eine
+spätere Antwort mit Nacharbeit auf einen Schritt, der im Standardverlauf erst noch kommt – etwa
+„Nein“ auf „Rückmeldung an Planer“ am Ende der Liste –, steht dort „Entscheidung …: „…“ bedeutet
+Nacharbeit, führt aber zu Schritt … im Standardverlauf – den durchläuft ein Plan auch nach „…“.“ mit
+derselben Bitte. Führen alle
 Antworten zum selben Ziel, steht dort „Entscheidung …: Alle Antworten führen zu Schritt … – die
 Entscheidung ändert am Ablauf nichts.“ (nicht, wenn eine Antwort eigene E-Mails hat). Und kommt ein
 Planlauf ab einem Schritt bei keiner Antwort mehr zum Ende – eine Schleife ohne Ausgang –, meldet
@@ -1539,7 +1555,7 @@ Pfeiltasten bedienen; Escape schließt nur das Menü. Hinter einem Schritt in ei
 steht *Parallele Zweige* mit dem Grund, warum es dort nicht geht. Der **Tastaturfokus** bleibt im
 Editor: Schließen sich die Schrittdetails, steht er an der Karte des Schritts, nach *Entfernen* an
 der nächsten (sonst der vorigen) Karte und ohne Schritte an *Schritt hinzufügen*; nach *Duplizieren*
-ist die Bezeichnung der Kopie markiert.
+ist die Bezeichnung der Kopie markiert, nach *+ Neuer Schritt* steht er in der des neuen Schritts.
 
 Die **verantwortliche Funktion** eines Schritts wird in den Schrittdetails und in der Tabelle
 *Schritte und Fristen* aus einer **Liste mit Suche** gewählt, in allen drei Editoren gleich
@@ -1563,7 +1579,8 @@ die es nicht mehr gibt – bitte eine Vorlage wählen.“ – im Feld *Vorlage* 
 Oben schaltet **Ablaufbild / Schritte und Fristen** auf eine **Tabelle** aller Schritte in der
 Reihenfolge des Ablaufbilds – gegliedert in *Standardverlauf*, *Abweichungen* und *Nicht
 erreichbar* – mit den Spalten *Nr.*, *Bezeichnung*, *Funktion*, *Frist* (die Überschrift nennt die
-Einheit: Arbeitstage) und *Nachweis*.
+Einheit: Arbeitstage) und *Nachweis*. Beim Rollen bleibt die Kopfzeile am oberen Rand stehen; wo die
+Tabelle nicht in die Breite passt (Telefon), rollt sie quer und die Kopfzeile mit.
 Bezeichnung, Funktion, Frist und Nachweis lassen sich dort direkt ändern – Fristen etwa in einem
 Zug –, mit denselben Rückgängig-Schritten wie in den Schrittdetails; ein Klick auf *Nr.* öffnet den
 Schritt in den Schrittdetails, Schritte in parallelen Blöcken nennen Block und Zweig. Unter dem
@@ -1594,7 +1611,8 @@ Format, auf dem sie gut lesbar ist („… Gut lesbar ist sie ab A3 quer.“). D
 *Schritte und Fristen* – mit *Nr.*, *Bezeichnung* (dazu Block und Zweig, bei Entscheidungen die
 Antworten), *Funktion*, *Frist* mit ausgeschriebener Einheit, *Nachweis*, *E-Mail-Regeln* (kurz,
 etwa „Erledigt: E-Mail an die Zuständigen danach“; nennt eine Regel eine gelöschte Vorlage: „E-Mail
-(Vorlage fehlt)“) und *Hinweis zum Schritt*, ohne Termine. Die
+(Vorlage fehlt)“) und *Hinweis zum Schritt*, ohne Termine. Die Zeile *Abweichungen* steht nie allein
+am Seitenende. Die
 Einheit ist überall Arbeitstage (im Bild „AT“) – im Projekt wie projektübergreifend.
 Das Papierformat gibt KaPlan dem Druckdialog vor; „Als PDF sichern“ übernimmt es.
 
@@ -3120,8 +3138,8 @@ Liste auf sechs („Alle … Punkte zeigen“).
   Hinweis auf einer Seite **A3 quer** (immer, das übrige Pflichtenheft bleibt A4); lange Workflows
   werden kleiner, nicht höher. Auf der folgenden Seite (A4 quer, „… – Schritte und Fristen“) steht
   die **Tabelle der Schritte** wie im Druck eines Workflows (*Nr.*, *Bezeichnung*, *Funktion*,
-  *Frist* in Arbeitstagen, *Nachweis*, *E-Mail-Regeln*, *Hinweis zum Schritt*,
-  `schrittTabelle` in `domain/workflowDruck.ts`).
+  *Frist* in Arbeitstagen, *Nachweis*, *E-Mail-Regeln*, *Hinweis zum Schritt*; auch hier steht
+  *Abweichungen* nie allein am Seitenende, `schrittTabelle` in `domain/workflowDruck.ts`).
 * **Plancodierung** – das Schema der Plancodierung (Anlage „Plancodierung“): oben der **Aufbau
   des Codes** als Kette – je Kategorie ein farbiges Glied mit ihrem Beispiel, Nummer und Name,
   „_“ dazwischen (fest: „Stellen stets mit „_“ getrennt“), „.pdf“ am Ende, zuletzt **+ Kategorie**. Ein Klick wählt die Kategorie; darunter

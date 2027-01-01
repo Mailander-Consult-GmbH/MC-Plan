@@ -161,6 +161,17 @@ export function standardKante(steps: ProcessTemplateStep[], index: number): Omit
   return kantenVon(steps, index)[0];
 }
 
+/**
+ * Wo ein Übergang von `von` nach `ziel` eintritt: Ein Block wird als Ganzes
+ * betreten – gleich, auf welchen seiner Schritte das Ziel zeigt. Ein Schritt in
+ * einem anderen Block steht deshalb für dessen ersten.
+ */
+function eintrittVon(steps: ProcessTemplateStep[], st: Struktur, von: ID, ziel: Ziel): Ziel {
+  const blockVon = (id: ID) => st.lage[st.index.get(id) ?? -1]?.block ?? null;
+  const block = ziel === 'ende' ? null : blockVon(ziel);
+  return block && block !== blockVon(von) ? steps[block.start].id : ziel;
+}
+
 /* ------------------------------------------------------------------ */
 /* Gliederung für das Ablaufbild                                       */
 /* ------------------------------------------------------------------ */
@@ -632,6 +643,57 @@ export function einfuegenAn(steps: ProcessTemplateStep[], stelle: Einfuegestelle
   if (stelle.art === 'nachBlock') return einfuegenNachBlock(steps, stelle.block, neu);
   if (stelle.art === 'zweiganfang') return einfuegenAmZweiganfang(steps, stelle.block, stelle.zweig, neu, true);
   return einfuegen(steps, stelle.vonId, stelle.antwortId, neu, true);
+}
+
+/** Kommt ein Planlauf, der ab `von` stets die erste Antwort gibt, ans Ende – im Zweig ans Ende des Zweigs? */
+function ersteAntwortenEnden(steps: ProcessTemplateStep[], von: ID): boolean {
+  const g = gliedern(steps);
+  const blockVon = new Map<Ziel, ID | null>(steps.map((s) => [s.id, s.parallel?.block ?? null]));
+  const imZweig = blockVon.get(von) !== null;
+  const gesehen = new Set<ID>();
+  let stelle: Ziel = von;
+  while (stelle !== 'ende' && !gesehen.has(stelle)) {
+    gesehen.add(stelle);
+    const block: BlockGliederung | undefined = imZweig ? undefined : g.bloecke[blockVon.get(stelle) ?? ''];
+    if (block) {
+      // Ein Block auf dem Weg: weiter am Ausstieg eines Zweigs, sonst am Anschluss
+      const ausstieg = block.zweige.flatMap((z) => (z.schluss.art === 'ausstieg' ? [z.schluss.nach] : []))[0];
+      stelle = ausstieg ?? block.anschluss;
+      continue;
+    }
+    const k: Kante = g.kanten.find((x) => x.von === stelle)!;
+    if (imZweig && k.art !== 'schritt') return k.art === 'zweigende';
+    stelle = k.nach;
+  }
+  return stelle === 'ende';
+}
+
+/**
+ * „+ Neuer Schritt“ unter „Weiter mit“: legt die Aufgabe `neu` in den Übergang
+ * einer Antwort bzw. einer Aufgabe (`antwortId` null). Sie führt zum bisherigen
+ * Ziel – zurück zur Entscheidung aber, wenn die Antwort zu Nacharbeit führt und
+ * noch keinen eigenen Weg hat: Sie geht weiter wie die erste Antwort oder endet
+ * einfach. Kommt die erste Antwort selbst nicht ans Ende (sie springt zurück),
+ * ist dieses Ende der Weg hinaus und bleibt.
+ */
+export function neuerSchrittNach(
+  steps: ProcessTemplateStep[],
+  vonId: ID,
+  antwortId: ID | null,
+  neu: ProcessTemplateStep,
+): ProcessTemplateStep[] {
+  const eingefuegt = einfuegenAn(steps, { art: 'uebergang', vonId, antwortId }, neu);
+  const i = steps.findIndex((s) => s.id === vonId);
+  const st = strukturVon(steps);
+  const wege = i < 0 ? [] : kantenVon(steps, i, st);
+  const n = wege.findIndex((k) => k.antwortId === antwortId);
+  // Die erste Antwort bildet den Standardverlauf – sie führt immer weiter
+  if (n < 1 || !steps[i].antworten[n].nacharbeit) return eingefuegt;
+  const { art, nach } = wege[n];
+  const eintritt = (z: Ziel) => eintrittVon(steps, st, vonId, z);
+  const ohneEigenenWeg =
+    eintritt(nach) === eintritt(wege[0].nach) || ((art === 'ende' || art === 'zweigende') && ersteAntwortenEnden(steps, vonId));
+  return ohneEigenenWeg ? zielSetzen(eingefuegt, neu.id, null, vonId) : eingefuegt;
 }
 
 /**
@@ -1230,7 +1292,9 @@ function sackgassen(g: Gliederung, steps: ProcessTemplateStep[]): Sackgasse[] {
  * (ebenfalls ohne zu sperren).
  * Am Ablauf meldet sie – auch das ohne zu sperren –, was im Planlauf anders
  * endete als gedacht: eine Antwort, die zu Nacharbeit führt und doch den
- * Planlauf oder ihren Zweig beendet (der Planlauf gälte als abgeschlossen),
+ * Planlauf oder ihren Zweig beendet (der Planlauf gälte als abgeschlossen)
+ * oder auf einen späteren Schritt des Standardverlaufs führt (den durchläuft ein
+ * Plan auch nach der ersten Antwort),
  * eine Entscheidung, deren Antworten alle dasselbe Ziel haben, Schleifen ohne
  * Ausgang (`sackgassen`), einen Standardverlauf in einer Schleife und nicht
  * erreichbare Schritte.
@@ -1304,6 +1368,15 @@ export function pruefen(
 
   // Entscheidungen, deren Antworten nicht wirken wie gemeint – nicht erreichbare Schritte haben ihren eigenen Hinweis
   const unerreichbar = new Set(g.unerreichbar);
+  const haupt = g.hauptAnzeige.map((e) => (istBlockAnzeige(e) ? g.bloecke[e.block].erster : e));
+  /** Der Übergang führt auf eine spätere Stelle des Standardverlaufs – im Zweig auf eine seines Standardwegs. */
+  const spaeterImStandard = (k: Kante): boolean => {
+    const block = blockVon(k.von);
+    const zweig = block ? g.bloecke[block.id].zweige.find((z) => z.standard.includes(k.von)) : undefined;
+    if (block && !zweig) return false;
+    const [weg, von] = zweig && k.art === 'schritt' ? [zweig.standard, k.von] : [haupt, block ? steps[block.start].id : k.von];
+    return weg.includes(von) && weg.indexOf(eintrittVon(steps, st, k.von, k.nach) as ID) > weg.indexOf(von);
+  };
   for (const s of steps) {
     if (s.typ !== 'entscheidung' || unerreichbar.has(s.id)) continue;
     const wege = s.antworten.map((a, i) => ({ a, i, k: g.kanten.find((k) => k.von === s.id && k.antwortId === a.id)! }));
@@ -1317,19 +1390,31 @@ export function pruefen(
         sperrt: false,
       });
     }
-    // Eine Antwort mit eigenen E-Mails wirkt auch dann, wenn alle denselben Weg nehmen
-    if (beendet.length > 0 || wege.length < 2 || wege.some(({ a, k }) => k.unzulaessig || (a.mails ?? []).length > 0)) continue;
+    if (wege.length < 2) continue;
     const { art, nach } = wege[0].k;
-    // Ein Block wird als Ganzes betreten – gleich, auf welchen seiner Schritte die Antwort zeigt
-    const eintritt = (z: Ziel) => (z === 'ende' || art === 'zweigende' || blockVon(z) === blockVon(s.id) ? z : steps[blockVon(z)?.start ?? st.index.get(z)!].id);
-    if (wege.some(({ k }) => k.art !== art || eintritt(k.nach) !== eintritt(nach))) continue;
-    const wohin =
-      art === 'ende' ? 'beenden den Planlauf' : art === 'zweigende' ? 'beenden den Zweig' : `führen zu Schritt ${nr(eintritt(nach))}`;
-    hinweise.push({
-      stepId: s.id,
-      text: `Entscheidung ${nr(s.id)}: Alle Antworten ${wohin} – die Entscheidung ändert am Ablauf nichts.`,
-      sperrt: false,
-    });
+    const eintritt = (z: Ziel) => eintrittVon(steps, st, s.id, z);
+    const wieErste = (k: Kante) => k.art === art && eintritt(k.nach) === eintritt(nach);
+    // Eine Antwort mit eigenen E-Mails wirkt auch dann, wenn alle denselben Weg nehmen
+    const eigeneMails = wege.some(({ a }) => (a.mails ?? []).length > 0);
+    if (beendet.length === 0 && !eigeneMails && wege.every(({ k }) => !k.unzulaessig && wieErste(k))) {
+      const wohin =
+        art === 'ende' ? 'beenden den Planlauf' : art === 'zweigende' ? 'beenden den Zweig' : `führen zu Schritt ${nr(eintritt(nach))}`;
+      hinweise.push({
+        stepId: s.id,
+        text: `Entscheidung ${nr(s.id)}: Alle Antworten ${wohin} – die Entscheidung ändert am Ablauf nichts.`,
+        sperrt: false,
+      });
+      continue;
+    }
+    for (const { a, i, k } of wege) {
+      if (i === 0 || !a.nacharbeit || (k.art !== 'schritt' && k.art !== 'ausstieg') || !spaeterImStandard(k)) continue;
+      if (eigeneMails && wieErste(k)) continue;
+      hinweise.push({
+        stepId: s.id,
+        text: `Entscheidung ${nr(s.id)}: „${antwortText(a, i)}“ bedeutet Nacharbeit, führt aber zu Schritt ${nr(eintritt(k.nach))} im Standardverlauf – den durchläuft ein Plan auch nach „${antwortText(s.antworten[0], 0)}“. Bitte „Weiter mit“ wählen oder „führt zu Nacharbeit“ abwählen.`,
+        sperrt: false,
+      });
+    }
   }
 
   if (g.rueckSprungZu) {

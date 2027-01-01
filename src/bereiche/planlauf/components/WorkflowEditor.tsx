@@ -21,7 +21,9 @@
  * Übersicht listet die E-Mails des ganzen Workflows. Die Funktion eines
  * Schritts wird in Schrittdetails und Tabelle aus einer Liste mit Suche
  * gewählt (`FunktionsAuswahl`, nach Art gegliedert, mit Gewerk), ebenso der
- * Empfänger einer E-Mail-Regel. Die
+ * Empfänger einer E-Mail-Regel. „+ Neuer Schritt“ in der Auswahl „Weiter mit“
+ * legt eine Aufgabe genau in den Übergang einer Antwort bzw. Aufgabe
+ * (`neuerSchrittNach`). Die
  * Ablaufprüfung (`pruefen` in domain/workflowGraph.ts) meldet auch Funktionen,
  * die es nicht gibt (mit Vorschlag – etwa aus älteren Beständen), und
  * E-Mail-Regeln mit gelöschter Vorlage – ohne das Speichern zu sperren; ob
@@ -31,6 +33,8 @@
  *
  * Der Editor arbeitet auf einer eigenen Kopie der Schritte (mit Rückgängig
  * und Wiederholen) und gibt sie erst mit „Speichern“ bzw. „Übernehmen“ zurück.
+ * Was eine Änderung ist, sagt der Vergleich mit dem Stand beim Öffnen
+ * (`useAusgangsstand`) – was nichts ändert oder zurückgenommen ist, zählt nicht.
  * Mit ungespeicherten Änderungen fragt er nach, bevor sie verloren gehen: bei
  * „Abbrechen“, Kreuz, Escape und einem Klick daneben ebenso wie bei „Zurück“
  * des Browsers, einer geänderten Adresse und beim Neuladen (`useUngespeichert`);
@@ -77,6 +81,7 @@ import {
   imVerlaufVerschieben,
   istBlockAnzeige,
   neuerSchritt,
+  neuerSchrittNach,
   parallelBlockEinfuegen,
   parallelDazu,
   pruefen,
@@ -112,6 +117,7 @@ import { tageEinheit, tageText } from '../domain/zaehlweise';
 import { newId, useStore } from '../store/store';
 import { KATALOG_GEWERKE, artVon, gewerkRang, kuerzelDerBezeichnung } from '../../../gemeinsam/funktionskatalog';
 import { FunktionsAuswahl, type FunktionsWahl } from './FunktionsAuswahl';
+import { useAusgangsstand } from './Verwerfen';
 import { AufklappMenue } from '../../../shared/menue';
 import { useToast } from '../../../shared/toast';
 import { ConfirmDialog, Segmented } from '../../../shared/ui';
@@ -209,7 +215,7 @@ export function WorkflowEditor({
     feld: null,
   }));
   const { steps, name, beschreibung } = verlauf.jetzt;
-  const geaendert = verlauf.vorher.length > 0;
+  const { geaendert } = useAusgangsstand(verlauf.jetzt);
 
   /** Auswahl: ein Schritt, die Übersicht oder (nur schmal) nichts. */
   const [auswahl, setAuswahl] = useState<ID | 'uebersicht' | null>(() =>
@@ -254,11 +260,17 @@ export function WorkflowEditor({
     };
   }, []);
 
-  /** Übernimmt eine Änderung in den Verlauf; `feld` fasst Tippen zusammen. */
+  /**
+   * Übernimmt eine Änderung in den Verlauf; `feld` fasst Tippen zusammen. Was nichts ändert – dieselbe Art oder Funktion
+   * noch einmal gewählt, im Feld zurückgetippt –, hinterlässt keinen Rückgängig-Schritt.
+   */
   const aendern = useCallback((f: (s: Stand) => Stand, feld: string | null = null) => {
     setVerlauf((v) => {
       const neu = f(v.jetzt);
-      if (feld !== null && feld === v.feld) return { ...v, jetzt: neu };
+      const weiter = feld !== null && feld === v.feld;
+      const davor = weiter ? v.vorher[v.vorher.length - 1] : v.jetzt;
+      if (JSON.stringify(neu) === JSON.stringify(davor)) return weiter ? { ...v, vorher: v.vorher.slice(0, -1), jetzt: davor, feld: null } : v;
+      if (weiter) return { ...v, jetzt: neu };
       return { vorher: [...v.vorher, v.jetzt].slice(-150), jetzt: neu, nachher: [], feld };
     });
   }, []);
@@ -386,6 +398,14 @@ export function WorkflowEditor({
     return istBlockAnzeige(letzte) ? { art: 'nachBlock', block: letzte.block } : nachSchritt(letzte);
   };
 
+  /** „+ Neuer Schritt“ unter „Weiter mit“: eine Aufgabe in den Übergang der Antwort bzw. der Aufgabe (`antwortId` null). */
+  const neuInUebergang = (vonId: ID, antwortId: ID | null) => {
+    const neu = neuerSchritt('aufgabe', newId);
+    aendernSchritte((alle) => neuerSchrittNach(alle, vonId, antwortId, neu));
+    setAuswahl(neu.id);
+    setFeldFokus('name');
+  };
+
   const hinzufuegen = (typ: StepType) => einfuegenIn(steps.length === 0 ? { art: 'anfang' } : hinzufuegeStelle(), typ);
 
   const parallelGesperrt = Boolean(gewaehlt?.parallel);
@@ -510,7 +530,7 @@ export function WorkflowEditor({
 
   /**
    * Feld der Schrittdetails, das nach dem Wählen den Fokus bekommt: „Name des Blocks“ nach einem Klick auf den Kopf
-   * einer Containerkarte, „Bezeichnung“ der Kopie nach „Duplizieren“.
+   * einer Containerkarte, „Bezeichnung“ nach „Duplizieren“ (der Kopie) und „+ Neuer Schritt“.
    */
   const [feldFokus, setFeldFokus] = useState<'block' | 'name' | null>(null);
   const blockBenennenWaehlen = (blockId: ID) => {
@@ -534,6 +554,7 @@ export function WorkflowEditor({
         onAuswahl={setAuswahl}
         onSchrittAendern={schrittAendern}
         onSchritteAendern={aendernSchritte}
+        onNeuerSchritt={neuInUebergang}
         onBearbeitung={bearbeitungUebernehmen}
         onEntfernen={entfernenMitMeldung}
         onDupliziert={(id) => {
@@ -1284,7 +1305,7 @@ function Ablaufbild({
         <div className="wf-abw-leer" style={{ gridColumn: 3, gridRow: 3 }}>
           {gliederung.abweichungenGesamt > 0
             ? 'Abweichungen gibt es nur innerhalb paralleler Zweige – sie stehen gestrichelt unter ihrem Zweig.'
-            : 'Keine Schritte abseits des Standardverlaufs. Schritte, die nur über eine andere Antwort erreicht werden, erscheinen hier.'}
+            : 'Keine Schritte abseits des Standardverlaufs. Schritte, die nur über eine andere Antwort erreicht werden, erscheinen hier – anlegen an der Antwort: „Weiter mit“ → „+ Neuer Schritt“.'}
         </div>
       ) : null}
       {[...abwNachAnker.entries()].map(([anker, ids]) => (
@@ -1594,6 +1615,7 @@ function SchrittDetails({
   onAuswahl,
   onSchrittAendern,
   onSchritteAendern,
+  onNeuerSchritt,
   onBearbeitung,
   onEntfernen,
   onDupliziert,
@@ -1613,6 +1635,8 @@ function SchrittDetails({
   onAuswahl: (id: ID | 'uebersicht' | null) => void;
   onSchrittAendern: (id: ID, f: (s: ProcessTemplateStep) => ProcessTemplateStep, feld?: string | null) => void;
   onSchritteAendern: (f: (s: ProcessTemplateStep[]) => ProcessTemplateStep[], feld?: string | null) => void;
+  /** „+ Neuer Schritt“ unter „Weiter mit“ dieser Antwort; null = der Aufgabe. */
+  onNeuerSchritt: (vonId: ID, antwortId: ID | null) => void;
   /** Bearbeitung mit möglichem Hinweis übernehmen (siehe bearbeitungUebernehmen). */
   onBearbeitung: (e: Bearbeitung, neueAuswahl?: ID | null, meldung?: string) => void;
   onEntfernen: (id: ID) => void;
@@ -1682,14 +1706,17 @@ function SchrittDetails({
   const folge = i >= 0 ? nachfolger(steps, i, null, struktur) : null;
   const titel = (k: number) => `${nr(k)} · ${steps[k].name || 'ohne Bezeichnung'}`;
   const ZWEIG_BEENDET = 'Zweig beendet – weiter nach dem Block';
+  const NEUER_SCHRITT = '+';
 
   /**
-   * Auswahl „weiter mit“. Außerhalb von Blöcken: nächster Schritt der Liste,
-   * jeder andere Schritt (ein Block über seinen ersten Schritt), Ende. Im
-   * Zweig: Schritte des eigenen Zweigs, „Zweig beendet“ und Ausstiege aus dem
-   * Block; andere Zweige desselben Blocks sind nicht wählbar.
+   * Auswahl „weiter mit“ einer Antwort bzw. der Aufgabe (`antwortId` null).
+   * Außerhalb von Blöcken: nächster Schritt der Liste, jeder andere Schritt
+   * (ein Block über seinen ersten Schritt), Ende. Im Zweig: Schritte des
+   * eigenen Zweigs, „Zweig beendet“ und Ausstiege aus dem Block; andere Zweige
+   * desselben Blocks sind nicht wählbar. „+ Neuer Schritt“ legt eine Aufgabe in
+   * den Übergang.
    */
-  const zielAuswahl = (wert: ID | 'ende' | null, setzen: (z: ID | 'ende' | null) => void, beschriftung: string) => {
+  const zielAuswahl = (wert: ID | 'ende' | null, antwortId: ID | null, beschriftung: string) => {
     const wertIndex = wert !== null && wert !== 'ende' ? struktur.index.get(wert) : undefined;
     const wertLage = wertIndex === undefined ? null : (struktur.lage[wertIndex] ?? null);
     /** Ziele außerhalb des eigenen Blocks: Einzelschritte und je Block sein erster Schritt. */
@@ -1711,11 +1738,22 @@ function SchrittDetails({
         className="select"
         aria-label={beschriftung}
         value={wert ?? ''}
-        onChange={(e) => setzen(e.target.value === '' ? null : (e.target.value as ID | 'ende'))}
+        onKeyDown={(e) => {
+          // Zugeklappt wählen Pfeil- und Bildtasten sofort – beim Blättern entstünde ein Schritt. Hier öffnen sie die Liste
+          if (e.altKey || !/^(Arrow|Page)/.test(e.key) || !('showPicker' in e.currentTarget)) return;
+          e.preventDefault();
+          e.currentTarget.showPicker();
+        }}
+        onChange={(e) => {
+          const ziel = e.target.value as ID | 'ende' | '';
+          if (ziel === NEUER_SCHRITT) onNeuerSchritt(step.id, antwortId);
+          else onSchritteAendern((alle) => zielSetzen(alle, step.id, antwortId, ziel || null));
+        }}
       >
         {lage ? (
           <>
             <option value="">{folge?.art === 'schritt' ? `Nächster Schritt im Zweig: ${titel(folge.index)}` : ZWEIG_BEENDET}</option>
+            <option value={NEUER_SCHRITT}>+ Neuer Schritt</option>
             {folge?.art === 'schritt' || wert === 'ende' ? <option value="ende">{ZWEIG_BEENDET}</option> : null}
             <optgroup label={`Im eigenen Zweig (${zweigTitel(lage.block.zweigNamen[lage.zweig] ?? '', lage.zweig)})`}>
               {lage.block.zweige[lage.zweig]
@@ -1741,6 +1779,7 @@ function SchrittDetails({
                 ? `Nächster Schritt: ${aussenText(folge.index, struktur.lage[folge.index])}`
                 : 'Nächster Schritt (Planlauf endet)'}
             </option>
+            <option value={NEUER_SCHRITT}>+ Neuer Schritt</option>
             {aussen.map(({ z, n, l }) => (
               <option key={z.id} value={z.id}>
                 {aussenText(n, l)}
@@ -1962,7 +2001,7 @@ function SchrittDetails({
                   </div>
                   <div className="wf-weiter">
                     <span>→ Weiter mit</span>
-                    {zielAuswahl(a.ziel, (z) => onSchritteAendern((alle) => zielSetzen(alle, step.id, a.id, z)), `Weiter mit nach „${a.text}“`)}
+                    {zielAuswahl(a.ziel, a.id, `Weiter mit nach „${a.text}“`)}
                   </div>
                   <label className="checkbox wf-parallel-nacharbeit" title="Wird diese Antwort gewählt, zählt der Weg danach als Nacharbeit – Ursache für Verzug.">
                     <input
@@ -2006,7 +2045,7 @@ function SchrittDetails({
         ) : (
           <label className="wf-feld">
             <span>Weiter mit</span>
-            {zielAuswahl(step.naechster, (z) => onSchritteAendern((alle) => zielSetzen(alle, step.id, null, z)), 'Weiter mit')}
+            {zielAuswahl(step.naechster, null, 'Weiter mit')}
           </label>
         )}
       </section>
