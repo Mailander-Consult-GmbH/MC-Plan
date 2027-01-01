@@ -7,7 +7,7 @@
  * übergebenen Stand, nie mit der Render-Kopie `data` (die Fachlogik dazu steht
  * in domain/bestand.ts). IDs, die die Oberfläche braucht, entstehen vor
  * `mutate` – im StrictMode läuft die Änderungsfunktion doppelt. Ruft ein Vorgang
- * viele Methoden nacheinander auf (Planlisten-Import, Sammelaktionen), fasst
+ * viele Methoden nacheinander auf (Excel-Importe, Sammelaktionen), fasst
  * `inEinerAenderung` sie zusammen.
  *
  * Projekte und Kontakte gleicht der Store nach jeder Änderung mit dem

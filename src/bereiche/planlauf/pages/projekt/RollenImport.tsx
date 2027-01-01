@@ -66,6 +66,12 @@
  * darunter verschiedene Namen – oder führt das Projekt sie schon bei mehreren
  * Personen –, entscheidet der Name, wer gemeint ist (`personenZuordnen`), und
  * jede dieser Zeilen trägt den Hinweis dazu.
+ *
+ * Gehen mit dem Import offene Schritte laufender Planläufe an eine andere
+ * Person, sagt es ein Kasten über der Vorschau, mit demselben Kästchen für die
+ * anstehenden wie beim Besetzen von Hand. Gerechnet wird nicht eigens: Die
+ * Vorschau führt `eintragen` auf einer Probe aus und fragt `besetzungsWechsel`
+ * (domain/besetzung.ts). Übernommen wird in einer Änderung (`inEinerAenderung`).
  */
 import { useMemo, useRef, useState } from 'react';
 import {
