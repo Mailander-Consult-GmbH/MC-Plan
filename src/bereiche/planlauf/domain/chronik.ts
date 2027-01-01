@@ -15,21 +15,26 @@
  * * E-Mails und Mahnungen: die vorbereiteten E-Mails am Schritt
  *   (`RunStep.erinnerungen`) am Tag der Erfassung; eine Mahnung ist eine
  *   E-Mail mit dem Anlass „überfällig“. Person ist der Empfänger.
- * * Terminänderungen und Start/Ende von Planläufen: das Änderungsprotokoll
- *   (`run.protokoll`, Feld `art`; Einträge früherer Fassungen ohne `art` am
- *   Anfang ihres Textes erkannt, `TERMIN_TEXTE`/`PLANLAUF_TEXTE`) am Tag der
- *   Erfassung; Person ist, wer die Änderung vorgenommen hat.
+ * * Terminänderungen – auch ergänzte und entfernte Schritte – und Start/Ende von
+ *   Planläufen: das Änderungsprotokoll (`run.protokoll`, Feld `art`; Einträge
+ *   früherer Fassungen ohne `art` am Text erkannt, `TERMIN_TEXTE`,
+ *   `SCHRITT_ZEILE`, `PLANLAUF_TEXTE`) am Tag der Erfassung; Person ist, wer die
+ *   Änderung vorgenommen hat. Eine Änderung am Projekt (freie Tage) steht im
+ *   Protokoll jedes laufenden Planlaufs, hier einmal mit der Zahl der Planläufe
+ *   (`projektEinmal`).
  *
  * Alle Planläufe des Projekts zählen, auch abgeschlossene, abgebrochene und
  * ersetzte. Was ein neu gestarteter Lauf von seinem Vorgänger übernahm (gleicher
- * Eintrag, gleiche Art, gleicher Tag, gleicher Text, aus einem anderen Lauf),
- * steht nur einmal da; im selben Lauf zählt jedes Ereignis. Ebenso, was ein
- * Lauf mit dem Stand eines anderen Eintrags übernahm (`laufUebernehmen` – ein
- * herausgelöster bzw. einzeln weitergeführter Plan, wieder gebündelte Pläne):
- * Ereignisse vor der Übernahme stehen nur bei der Quelle, etwa beim
- * Verzeichnis – ein späteres Herauslösen ändert die Chronik eines vergangenen
- * Zeitraums nicht. Gibt es die Quelle nicht mehr (Verzeichnis gelöscht), steht
- * das Übernommene einmal beim ersten Plan.
+ * Eintrag, anderer Lauf, gleiches Ereignis nach `kennung`), steht nur einmal da
+ * – auch ein 2. Durchlauf, den er als ersten weiterführt; im selben Lauf zählt
+ * jedes Ereignis, und was zu einer anderen Zeit erfasst wurde, ist ein eigenes
+ * (`Fundstellen`). Ebenso, was ein Lauf mit dem Stand eines anderen Eintrags
+ * übernahm (`laufUebernehmen` – ein herausgelöster bzw. einzeln weitergeführter
+ * Plan, wieder gebündelte Pläne): Ereignisse vor der Übernahme stehen nur bei
+ * der Quelle, etwa beim Verzeichnis – ein späteres Herauslösen ändert die
+ * Chronik eines vergangenen Zeitraums nicht –, auch nach einem Neustart dieses
+ * Plans. Gibt es die Quelle nicht mehr (Verzeichnis gelöscht), steht das
+ * Übernommene einmal beim ersten Plan.
  *
  * **Nachträge** (`Chronik.nachtraege`): Weil eine Erledigung am Tag ihres Ist
  * steht, fehlt im Bericht für Dezember, was am 02.12. mit dem Ist 30.11.
@@ -52,6 +57,7 @@ import { spalte, type Blatt, type Stil, type Zelle } from '../../../shared/xlsx'
 import { istErledigt, massgeblicheAntwort } from './ablauf';
 import { kontaktName, uebernahmeVermerk } from './engine';
 import { blattMitFilter } from './export';
+import { protokollText } from './protokoll';
 import {
   antwortAngabe,
   INDEX_LABEL,
@@ -142,6 +148,8 @@ export interface ChronikEreignis {
   schritt: string;
   text: string;
   person: string;
+  /** Nur eine Änderung am Projekt, die mehrere Planläufe betraf: ihre Zahl – statt des Eintrags (`projektEinmal`). */
+  laeufe?: number;
 }
 
 /** Eine Erledigung mit einem Ist vor dem Zeitraum, die erst im Zeitraum erfasst wurde. */
@@ -159,9 +167,11 @@ export interface Chronik {
   nachtraege: ChronikNachtrag[];
 }
 
+/** Anfang der Protokolltexte zu einer Änderung am Projekt (`projektAenderungen` in domain/protokoll.ts). */
+const PROJEKT_ZEILE = 'Projekt: ';
 /** Anfänge der Protokolltexte früherer Fassungen, die Termine verschieben (siehe domain/protokoll.ts). */
 const TERMIN_TEXTE = [
-  'Projekt: ',
+  PROJEKT_ZEILE,
   'Eingang Soll des Eintrags geändert',
   'Eingang von „',
   'Soll von „',
@@ -170,9 +180,12 @@ const TERMIN_TEXTE = [
   'Basis neu festgelegt',
   'Start des Planlaufs geändert',
 ];
+/** „Schritt „X“ ergänzt (…)“ und „Schritt „X“ entfernt“ – verschieben ebenso Termine; früher ohne Art. */
+const SCHRITT_ZEILE = /^Schritt „.*“ (?:ergänzt \(|entfernt$)/;
+const START_TEXT = 'Planlauf gestartet';
 /** Anfänge der Protokolltexte früherer Fassungen zu Start und Ende eines Laufs. */
 const PLANLAUF_TEXTE = [
-  'Planlauf gestartet',
+  START_TEXT,
   'Planlauf abgeschlossen',
   'Planlauf läuft wieder',
   'Planlauf abgebrochen',
@@ -243,8 +256,21 @@ function ausfuehrungText(
  * liegen, wenn der übernommene Schritt erst danach zurückgesprungen ist).
  * `erfasstAm`: nur Erledigungen und Nacharbeit, für die Nachträge – wann sie
  * tatsächlich erfasst wurden, null, wenn es sich nicht feststellen lässt.
+ * `gleich`: nur dort – der Text ohne das, was vom Lauf abhängt und nicht von der
+ * Erledigung (Durchlauf, weiterer Weg), für die Doppelerkennung (`kennung`).
  */
-type LaufEreignis = Omit<ChronikEreignis, 'run' | 'doc' | 'paket' | 'index'> & { erfasst: string; erfasstAm?: string | null };
+type LaufEreignis = Omit<ChronikEreignis, 'run' | 'doc' | 'paket' | 'index' | 'laeufe'> & {
+  erfasst: string;
+  erfasstAm?: string | null;
+  gleich?: string;
+};
+
+/**
+ * Woran dasselbe Ereignis in einem anderen Lauf zu erkennen ist. Der Schritt
+ * steht im Text, wie er damals hieß – im anderen Lauf kann er inzwischen
+ * umbenannt oder entfernt sein.
+ */
+const kennung = (e: LaufEreignis) => [e.gleich ?? `${e.art}: ${e.text}`, e.datum, e.person].join('\u0000');
 
 /*
  * Zeilen des Änderungsprotokolls, aus denen sich ablesen lässt, wann ein früherer
@@ -338,6 +364,7 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): LaufEreignis[] {
         mahnung: false,
         schritt: h.name,
         text: ausfuehrungText(s, h, nacharbeit, zielName(run, antwort)),
+        gleich: ausfuehrungText(s, { ...h, durchlauf: 1 }, false, ''),
         person: h.kontaktName,
       });
     }
@@ -345,6 +372,14 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): LaufEreignis[] {
     if (istErledigt(s) && s.istDatum) {
       const antwort = s.typ === 'entscheidung' ? massgeblicheAntwort(s) : undefined;
       const nacharbeit = s.status === 'erledigt' && Boolean(antwort?.nacharbeit);
+      const ausfuehrung = {
+        name: s.name,
+        status: s.status,
+        durchlauf: s.durchlauf ?? 1,
+        antwort: antwort?.text ?? null,
+        nachweisNummer: s.nachweisNummer,
+        freigabeDatum: s.freigabeDatum,
+      };
       liste.push({
         datum: s.istDatum,
         zeitpunkt: s.abschlussInfo?.zeitpunkt ?? s.istDatum,
@@ -353,19 +388,8 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): LaufEreignis[] {
         art: nacharbeit ? 'nacharbeit' : 'erledigung',
         mahnung: false,
         schritt: s.name,
-        text: ausfuehrungText(
-          s,
-          {
-            name: s.name,
-            status: s.status,
-            durchlauf: s.durchlauf ?? 1,
-            antwort: antwort?.text ?? null,
-            nachweisNummer: s.nachweisNummer,
-            freigabeDatum: s.freigabeDatum,
-          },
-          nacharbeit,
-          zielName(run, antwort),
-        ),
+        text: ausfuehrungText(s, ausfuehrung, nacharbeit, zielName(run, antwort)),
+        gleich: ausfuehrungText(s, { ...ausfuehrung, durchlauf: 1 }, false, ''),
         person: s.abschlussInfo?.kontaktName ?? kontaktName(data.contacts.find((c) => c.id === s.contactId)),
       });
     }
@@ -388,7 +412,7 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): LaufEreignis[] {
   for (const p of run.protokoll ?? []) {
     const art =
       p.art ??
-      (TERMIN_TEXTE.some((t) => p.text.startsWith(t))
+      (TERMIN_TEXTE.some((t) => p.text.startsWith(t)) || SCHRITT_ZEILE.test(p.text)
         ? 'termin'
         : PLANLAUF_TEXTE.some((t) => p.text.startsWith(t))
           ? 'planlauf'
@@ -401,7 +425,7 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): LaufEreignis[] {
       art,
       mahnung: false,
       schritt: p.stepId ? (run.steps.find((s) => s.id === p.stepId)?.name ?? '') : '',
-      text: p.text,
+      text: protokollText(p),
       person: p.bearbeiter,
     });
   }
@@ -420,45 +444,92 @@ function anzahlJeArt(ereignisse: ChronikEreignis[]): Record<ChronikArt, number> 
   return anzahl;
 }
 
+/**
+ * Wo ein Ereignis steht, je Kennung. Dasselbe in einem anderen Lauf ist es nur,
+ * wenn es auch zur selben Zeit erfasst wurde; ist die Zeit auf einer Seite nicht
+ * bekannt (null), entscheidet die Kennung allein.
+ */
+class Fundstellen {
+  private stellen = new Map<string, { lauf: ID; am: string | null }[]>();
+  merken(k: string, lauf: ID, am: string | null): void {
+    const bisher = this.stellen.get(k);
+    if (bisher) bisher.push({ lauf, am });
+    else this.stellen.set(k, [{ lauf, am }]);
+  }
+  inAnderemLauf(k: string, lauf: ID, am: string | null): boolean {
+    return (this.stellen.get(k) ?? []).some((x) => x.lauf !== lauf && (x.am === null || am === null || x.am === am));
+  }
+}
+
+/**
+ * Eine Änderung am Projekt ist ein Ereignis, auch wenn sie im Protokoll jedes
+ * laufenden Planlaufs steht: gleiche Zeilen desselben Speicherns einmal, statt
+ * des Eintrags mit ihrer Zahl. Erst nach den Filtern – dann zählen nur deren
+ * Planläufe; betrifft sie nur einen, bleibt dessen Eintrag stehen.
+ */
+function projektEinmal(ereignisse: ChronikEreignis[]): ChronikEreignis[] {
+  const einmal = new Map<string | ChronikEreignis, ChronikEreignis>();
+  for (const e of ereignisse) {
+    const k = e.art === 'termin' && e.text.startsWith(PROJEKT_ZEILE) ? [e.zeitpunkt, e.text, e.person].join('\u0000') : e;
+    const bisher = einmal.get(k);
+    einmal.set(k, bisher ? { ...bisher, doc: undefined, paket: undefined, index: '', laeufe: (bisher.laeufe ?? 1) + 1 } : e);
+  }
+  return [...einmal.values()];
+}
+
 /** Die Chronik eines Projekts im Zeitraum, gefiltert, mit den Nachträgen zu früheren Zeiträumen; älteste Ereignisse zuerst. */
 export function chronikBilden(data: AppData, project: Project, zeitraum: ChronikZeitraum, filter: ChronikFilter): Chronik {
-  const ereignisse: ChronikEreignis[] = [];
+  const imZeitraum: ChronikEreignis[] = [];
   const nachtraege: ChronikNachtrag[] = [];
-  const gesehen = new Map<string, ID>();
   const gewerk = filter.gewerk.trim().toLowerCase();
-  // Ereignisse aller Läufe des Projekts; übernommen ist, was bis zur Übernahme des Laufs vermerkt wurde
+  // Ereignisse aller Läufe des Projekts; übernommen ist, was bis zur Übernahme des Laufs vermerkt wurde …
   const laeufe = data.runs
     .filter((run) => run.projectId === project.id)
     .map((run) => {
-      const am = uebernahmeVermerk(run)?.zeitpunkt ?? null;
-      return { run, liste: ereignisseDesLaufs(data, run).map((e) => ({ e, uebernommen: am !== null && e.erfasst <= am })) };
+      const seit = uebernahmeVermerk(run)?.zeitpunkt ?? null;
+      const liste = ereignisseDesLaufs(data, run).map((e) => ({
+        e,
+        k: kennung(e),
+        am: e.erfasstAm === undefined ? e.erfasst : e.erfasstAm,
+        uebernommen: seit !== null && e.erfasst <= seit,
+      }));
+      return { run, liste, seit };
     });
-  // Dasselbe Ereignis unabhängig vom Eintrag: Übernommenes steht bei seiner Quelle (ohne Filter gesucht), sonst einmal
-  const ohneEintrag = (e: LaufEreignis) => [e.art, e.datum, e.schritt, e.text, e.person].join('\u0000');
-  const quellen = new Set(laeufe.flatMap(({ liste }) => liste.filter((x) => !x.uebernommen).map((x) => ohneEintrag(x.e))));
-  const gezeigt = new Map<string, ID>();
+  const amEintrag = (run: PlanRun, k: string) => `${run.documentId}\u0000${k}`;
+  // … und was ein Neustart davon in den nächsten Lauf des Eintrags mitnahm – dort ohne Vermerk, aber vor seinem Start erfasst
+  const mitgebracht = new Fundstellen();
+  for (const { run, liste } of laeufe) for (const x of liste) if (x.uebernommen) mitgebracht.merken(amEintrag(run, x.k), run.id, x.am);
+  for (const { run, liste, seit } of laeufe) {
+    if (seit !== null) continue;
+    const start = run.protokoll?.find((p) => p.text.startsWith(START_TEXT))?.zeitpunkt ?? null;
+    for (const x of liste) {
+      const eigenes = start !== null && x.am !== null && x.am >= start;
+      x.uebernommen = !eigenes && mitgebracht.inAnderemLauf(amEintrag(run, x.k), run.id, x.am);
+    }
+  }
+  // Übernommenes steht bei seiner Quelle (ohne Filter gesucht), gibt es sie nicht mehr, einmal beim ersten Lauf
+  const quellen = new Fundstellen();
+  for (const { run, liste } of laeufe) for (const x of liste) if (!x.uebernommen) quellen.merken(x.k, run.id, x.am);
+  const gezeigt = new Fundstellen();
+  const gesehen = new Fundstellen();
   for (const { run, liste } of laeufe) {
     const doc = data.documents.find((d) => d.id === run.documentId);
     const paket = paketVon(data, doc);
     if (filter.paketId === OHNE_PAKET ? paket : filter.paketId && paket?.id !== filter.paketId) continue;
     if (gewerk && (doc?.gewerk ?? '').trim().toLowerCase() !== gewerk) continue;
-    for (const { e: ereignis, uebernommen } of liste) {
-      const { erfasst: _erfasst, erfasstAm, ...e } = ereignis;
+    for (const { e: ereignis, k, am, uebernommen } of liste) {
+      const { erfasst: _erfasst, erfasstAm, gleich: _gleich, ...e } = ereignis;
       if (e.datum > zeitraum.bis || !filter.arten.includes(e.art)) continue;
       if (uebernommen) {
-        const k = ohneEintrag(ereignis);
-        const zuerst = gezeigt.get(k);
-        if (quellen.has(k) || (zuerst !== undefined && zuerst !== run.id)) continue;
-        gezeigt.set(k, run.id);
+        if (quellen.inAnderemLauf(k, run.id, am) || gezeigt.inAnderemLauf(k, run.id, am)) continue;
+        gezeigt.merken(k, run.id, am);
       }
-      // Gleiches aus einem anderen Lauf desselben Eintrags (vom Vorgänger übernommen) nur einmal – im selben Lauf zählt jedes Ereignis
-      const schluessel = [run.documentId, e.art, e.datum, e.schritt, e.text, e.person].join('\u0000');
-      const erster = gesehen.get(schluessel);
-      if (erster !== undefined && erster !== run.id) continue;
-      if (erster === undefined) gesehen.set(schluessel, run.id);
+      // Was ein Lauf von seinem Vorgänger am selben Eintrag übernahm, nur einmal – im selben Lauf zählt jedes Ereignis
+      if (gesehen.inAnderemLauf(amEintrag(run, k), run.id, am)) continue;
+      gesehen.merken(amEintrag(run, k), run.id, am);
       const eintrag: ChronikEreignis = { ...e, run, doc, paket, index: run.index || doc?.index || '' };
       if (e.datum >= zeitraum.von) {
-        ereignisse.push(eintrag);
+        imZeitraum.push(eintrag);
         continue;
       }
       // Vor dem Zeitraum: nur, was erst im Zeitraum erfasst wurde
@@ -466,7 +537,7 @@ export function chronikBilden(data: AppData, project: Project, zeitraum: Chronik
       if (tag >= zeitraum.von && tag <= zeitraum.bis) nachtraege.push({ ...eintrag, erfasstAm: tag });
     }
   }
-  ereignisse.sort(nachTag);
+  const ereignisse = projektEinmal(imZeitraum).sort(nachTag);
   nachtraege.sort(nachTag);
   return { zeitraum, ereignisse, anzahl: anzahlJeArt(ereignisse), mahnungen: ereignisse.filter((e) => e.mahnung).length, nachtraege };
 }
@@ -519,8 +590,9 @@ function filterText(data: AppData, filter: ChronikFilter): string {
   return [paket, filter.gewerk ? `Gewerk ${filter.gewerk}` : '', arten].filter(Boolean).join(' · ');
 }
 
-/** Bezeichnung des Eintrags: Nummer, Index bzw. Ausgabe und Titel. */
+/** Bezeichnung des Eintrags: Nummer, Index bzw. Ausgabe und Titel – bei einer Änderung am Projekt „9 Planläufe“. */
 function eintragText(e: ChronikEreignis): string {
+  if (e.laeufe) return `${e.laeufe} Planläufe`;
   const nr = [e.doc?.nummer, e.index ? `${INDEX_LABEL[e.doc?.kind ?? 'plan']} ${e.index}` : ''].filter(Boolean).join(' · ');
   return [nr, e.doc?.titel ?? e.run.name].filter(Boolean).join(' – ');
 }
@@ -560,10 +632,10 @@ const zelle = (wert: string | null | undefined, stil: Stil = EXCEL.zeile, datum 
 const blattZeile = (e: ChronikEreignis): Zelle[] => [
   zelle(e.datum, EXCEL.zeile, true),
   zelle(e.mahnung ? 'Mahnung' : ART_KURZ[e.art]),
-  zelle(e.paket?.titel ?? 'ohne Planpaket'),
+  zelle(e.laeufe ? '' : (e.paket?.titel ?? 'ohne Planpaket')),
   zelle(e.doc?.nummer),
   zelle(e.index),
-  zelle(e.doc?.titel ?? e.run.name),
+  zelle(e.laeufe ? eintragText(e) : (e.doc?.titel ?? e.run.name)),
   zelle(e.doc?.gewerk),
   zelle(e.schritt),
   zelle(e.text, EXCEL.text),

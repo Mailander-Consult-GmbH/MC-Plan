@@ -81,6 +81,14 @@ export interface ProtokollRahmen {
 
 const datum = (d: string | null | undefined) => (d ? formatDate(d) : '–');
 
+/**
+ * Text eines Eintrags für die Anzeige (Karte „Protokoll“, Terminnachweis, Chronik). Früher gespeicherte
+ * Einträge zu einem Schritt ohne Funktion heißen „Schritt „X“ ergänzt (, Frist …)“ – hier ohne das
+ * Komma, der gespeicherte Eintrag bleibt.
+ */
+export const protokollText = (p: Pick<ProtokollEintrag, 'text'>): string =>
+  p.text.replace(/^(Schritt „.*“ ergänzt \(), /, '$1');
+
 function antwortText(s: RunStep): string | null {
   if (s.typ !== 'entscheidung' || s.antworten.length === 0) return null;
   return (s.antworten.find((a) => a.id === s.gewaehlteAntwortId) ?? s.antworten[0])?.text ?? null;
@@ -144,7 +152,7 @@ export function laufAenderungenProtokollieren(
   rahmen: ProtokollRahmen,
 ): ProtokollEintrag[] {
   const eintraege: ProtokollEintrag[] = [];
-  // `art`: nur Terminänderungen und Start/Ende des Laufs (für die Chronik, domain/chronik.ts)
+  // `art`: nur Terminänderungen – auch ergänzte und entfernte Schritte – und Start/Ende des Laufs (für die Chronik, domain/chronik.ts)
   const schreibe = (text: string, stepId: ID | null = null, art?: ProtokollArt) =>
     eintraege.push({ zeitpunkt: rahmen.zeitpunkt, bearbeiter: rahmen.bearbeiter, stepId, text, ...(art ? { art } : {}) });
   const person = (id: ID | null) => (id ? kontaktName(rahmen.kontakte.find((c) => c.id === id)) || 'unbekannt' : '–');
@@ -217,7 +225,7 @@ export function laufAenderungenProtokollieren(
 
   // Derselbe Funktionswechsel an mehreren Schritten (eine Funktion wurde
   // umbenannt): ein Eintrag je Lauf statt eines je Schritt
-  const funktionswechsel = (a: RunStep, s: RunStep) => `${a.roleName} → ${s.roleName}`;
+  const funktionswechsel = (a: RunStep, s: RunStep) => `${a.roleName || '–'} → ${s.roleName || '–'}`;
   const wechselZahl = new Map<string, number>();
   for (const s of neu.steps) {
     const a = altSchritte.get(s.id);
@@ -237,7 +245,7 @@ export function laufAenderungenProtokollieren(
   for (const s of neu.steps) {
     const a = altSchritte.get(s.id);
     if (!a) {
-      schreibe(`Schritt „${s.name}“ ergänzt (${s.roleName}, Frist ${frist(s.fristTage)})${unterbrechungText(s)}`, s.id);
+      schreibe(`Schritt „${s.name}“ ergänzt (${s.roleName ? `${s.roleName}, ` : ''}Frist ${frist(s.fristTage)})${unterbrechungText(s)}`, s.id, 'termin');
       continue;
     }
     if (unterdrueckt.has(s.id) || a === s) continue;
@@ -326,7 +334,7 @@ export function laufAenderungenProtokollieren(
       });
     }
   }
-  for (const a of alt.steps) if (!neuIds.has(a.id)) schreibe(`Schritt „${a.name}“ entfernt`, null);
+  for (const a of alt.steps) if (!neuIds.has(a.id)) schreibe(`Schritt „${a.name}“ entfernt`, null, 'termin');
   if (besetzung.length > 0) schreibe(`Zuständigkeit nach der Besetzung geändert: ${besetzung.join('; ')}`);
 
   // Lauf

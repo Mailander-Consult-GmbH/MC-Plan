@@ -52,7 +52,7 @@ import {
   type Terminnachweis,
   type Verteilung,
 } from '../domain/nachweis';
-import { freieTageSeitBasis } from '../domain/protokoll';
+import { freieTageSeitBasis, protokollText } from '../domain/protokoll';
 import { freieTageGliedern } from '../domain/feiertage';
 import { vorgaengerLauf } from '../domain/engine';
 import { letztesIst } from './IndexStaende';
@@ -1196,7 +1196,7 @@ export function nachweisBlaetter(
         zeitpunktText(p.zeitpunkt),
         p.bearbeiter,
         p.stepId ? (run.steps.find((s) => s.id === p.stepId)?.name ?? '') : '',
-        p.text,
+        protokollText(p),
       ]),
     ],
   };
@@ -1521,7 +1521,7 @@ export function nachweisHtml(
       const { eingang, frist, basis: basisFrist } = tabellenFrist(a, run);
       return `<tr${a.zustand === 'prognose' ? ' class="prognose"' : ''}>
         <td class="schritt">${html(a.name)}</td><td class="zahl">${a.durchlauf}</td><td>${html(AUSFUEHRUNGS_ART_LABEL[a.art])}</td>
-        <td>${html(ZUSTAND_LABEL[a.zustand])}</td><td>${html(a.roleName)}</td><td class="person">${html(a.kontaktName || '–')}</td>
+        <td>${html(ZUSTAND_LABEL[a.zustand])}</td><td>${html(a.roleName || '–')}</td><td class="person">${html(a.kontaktName || '–')}</td>
         <td>${a.seite ? html(SEITE_LABEL[a.seite]) : badgeHtml('Seite fehlt', 'gelb')}</td>
         <td class="zahl">${datumHtml(eingang)}${eingang && a.eingangGeschaetzt ? ' <span class="grau">(geschätzt)</span>' : ''}</td>
         <td class="zahl">${html(frist)}</td><td class="zahl">${html(basisFrist)}</td>
@@ -1556,7 +1556,7 @@ export function nachweisHtml(
           .map(
             (p) => `<tr><td style="white-space:nowrap">${html(zeitpunktText(p.zeitpunkt))}</td><td>${html(p.bearbeiter)}</td><td>${html(
               p.stepId ? (run.steps.find((s) => s.id === p.stepId)?.name ?? '') : '',
-            )}</td><td>${html(p.text)}</td></tr>`,
+            )}</td><td>${html(protokollText(p))}</td></tr>`,
           )
           .join('')}</tbody></table>`;
 
