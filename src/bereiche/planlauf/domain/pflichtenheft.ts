@@ -3,8 +3,10 @@
  * Tabellen der Ansprechpartner und das Druckdokument.
  *
  * Das Pflichtenheft besteht aus Abschnitten (Kapitel und Unterkapitel), deren
- * Nummern aus der Reihenfolge entstehen (`kapitelNummern`). Textabschnitte
- * enthalten Platzhalter wie `{{gNummer}}`, die beim Ausgeben aus den Projekt-
+ * Nummern aus der Reihenfolge entstehen (`kapitelNummern`). Die Liste ist
+ * flach: Zu einem Kapitel gehören die Unterkapitel, die ihm folgen – verschoben
+ * und entfernt wird es mit ihnen (`abschnittVerschieben`, `mitUnterkapiteln`).
+ * Textabschnitte enthalten Platzhalter wie `{{gNummer}}`, die beim Ausgeben aus den Projekt-
  * und Stammdaten gefüllt werden (`platzhalterWerte`). Verweise auf Kapitel
  * sind ebenfalls Platzhalter – `{{kapitel.<schluessel>}}` über den festen
  * Schlüssel des Abschnitts – und setzen dessen aktuelle Nummer ein; ein
@@ -319,6 +321,68 @@ export function pflichtenheftFassung20(ph: Pflichtenheft, berichtigen: boolean):
 }
 
 /* ------------------------------------------------------------------ */
+/* Kapitel mit ihren Unterkapiteln                                     */
+/* ------------------------------------------------------------------ */
+
+/** Ende (ausschließlich) des Kapitels, in dem Stelle `i` liegt: das nächste Kapitel, sonst das Ende der Liste. */
+function kapitelEnde(abschnitte: readonly Pick<PflichtenheftAbschnitt, 'ebene'>[], i: number): number {
+  const naechstes = abschnitte.findIndex((a, j) => j > i && a.ebene === 1);
+  return naechstes < 0 ? abschnitte.length : naechstes;
+}
+
+/** Was miteinander verschoben und entfernt wird: ein Kapitel mit seinen Unterkapiteln, ein Unterkapitel allein. */
+export function mitUnterkapiteln(abschnitte: PflichtenheftAbschnitt[], id: ID): PflichtenheftAbschnitt[] {
+  const i = abschnitte.findIndex((a) => a.id === id);
+  return i < 0 ? [] : abschnitte.slice(i, abschnitte[i].ebene === 1 ? kapitelEnde(abschnitte, i) : i + 1);
+}
+
+/**
+ * Verschiebt einen Abschnitt um eine Stelle: ein Kapitel mit seinen
+ * Unterkapiteln über das ganze Nachbarkapitel hinweg, ein Unterkapitel um eine
+ * Zeile – am Rand seines Kapitels in das benachbarte, aber nicht vor das erste
+ * Kapitel. Geht es nicht weiter, kommt dieselbe Liste zurück (der Knopf ist
+ * dann gesperrt).
+ */
+export function abschnittVerschieben(abschnitte: PflichtenheftAbschnitt[], id: ID, richtung: -1 | 1): PflichtenheftAbschnitt[] {
+  const block = mitUnterkapiteln(abschnitte, id);
+  if (block.length === 0) return abschnitte;
+  const i = abschnitte.indexOf(block[0]);
+  const uebrige = abschnitte.filter((a) => !block.includes(a));
+  let ziel = i + richtung;
+  if (ziel < 0 || ziel > uebrige.length) return abschnitte;
+  if (block[0].ebene === 1) {
+    if (richtung > 0) ziel = kapitelEnde(uebrige, i);
+    else while (ziel > 0 && uebrige[ziel].ebene === 2) ziel--;
+  } else if (richtung < 0 && uebrige[ziel].ebene === 1 && !uebrige.slice(0, ziel).some((a) => a.ebene === 1)) {
+    return abschnitte;
+  }
+  return [...uebrige.slice(0, ziel), ...block, ...uebrige.slice(ziel)];
+}
+
+/** Stelle des Anlagenverzeichnisses, das am Ende bleibt: Neue Kapitel kommen davor. Ohne dieses das Ende der Liste. */
+function stelleVorAnlagen(abschnitte: PflichtenheftAbschnitt[]): number {
+  const anlagen = abschnitte.findIndex((a) => a.art === 'anlagen' && a.ebene === 1);
+  return anlagen < 0 ? abschnitte.length : anlagen;
+}
+
+/**
+ * Fügt einen neuen Abschnitt ein: einen Abschnitt „Ansprechpartner“ als
+ * Unterkapitel hinter den übrigen (ohne solche im Kapitel „Ansprechpartner“ der
+ * Vorlage, ohne auch dieses als eigenes Kapitel), ein Kapitel vor dem
+ * Anlagenverzeichnis.
+ */
+export function abschnittEinfuegen(ph: Pflichtenheft, neu: Omit<PflichtenheftAbschnitt, 'ebene'>): Pflichtenheft {
+  const liste = [...ph.abschnitte];
+  let davor = -1;
+  if (neu.art === 'ansprechpartner') {
+    davor = liste.reduce((l, a, i) => (a.art === 'ansprechpartner' || a.art === 'plm' ? i : l), -1);
+    if (davor < 0) davor = liste.findIndex((a) => a.schluessel === 'ansprechpartner');
+  }
+  liste.splice(davor < 0 ? stelleVorAnlagen(liste) : davor + 1, 0, { ...neu, ebene: davor < 0 ? 1 : 2 });
+  return { ...ph, abschnitte: liste };
+}
+
+/* ------------------------------------------------------------------ */
 /* Aus der Vorlage                                                     */
 /* ------------------------------------------------------------------ */
 
@@ -330,42 +394,58 @@ export function fehlendeVorlageAbschnitte(ph: Pflichtenheft, gb: Geschaeftsberei
 
 /**
  * Fügt einen Abschnitt der Vorlage mit Kennung `id` wieder ein, an seiner
- * Stelle: hinter dem nächsten vorhandenen Vorgänger der Vorlage (ein Kapitel
- * hinter dessen Unterkapiteln), sonst vor dem nächsten vorhandenen Nachfolger,
- * sonst vor dem Anlagenverzeichnis. Mit dem Schlüssel der Vorlage – Verweise
- * auf das entfernte Kapitel gelten damit wieder. Steht der Abschnitt schon
- * im Pflichtenheft, bleibt es unverändert.
+ * Stelle: ein Kapitel mit seinen fehlenden Unterkapiteln hinter dem nächsten
+ * vorhandenen Kapitel, das in der Vorlage davor steht, sonst vor dem nächsten,
+ * das danach steht, sonst vor dem Anlagenverzeichnis; ein Unterkapitel in sein
+ * Kapitel – fehlt es, kommt es mit. Stehen dort Unterkapitel der Vorlage ohne
+ * ihr Kapitel am Ende eines fremden (früher blieben sie beim Verschieben und
+ * Entfernen zurück), setzt es sich vor das erste von ihnen – selbst angelegte
+ * Ansprechpartner dazwischen und dahinter kommen mit. Mit dem Schlüssel der
+ * Vorlage – Verweise auf das entfernte Kapitel gelten damit wieder. Steht der
+ * Abschnitt schon im Pflichtenheft, bleibt es unverändert.
  */
 export function ausVorlageEinfuegen(ph: Pflichtenheft, gb: GeschaeftsbereichId, schluessel: string, id: ID): Pflichtenheft {
   const vorlage = vorlageAbschnitte(gb);
   const i = vorlage.findIndex((a) => a.schluessel === schluessel);
   if (i < 0 || ph.abschnitte.some((a) => a.schluessel === schluessel)) return ph;
-  const v = vorlage[i];
-  const neu: PflichtenheftAbschnitt = {
+  const neu = (v: (typeof vorlage)[number]): PflichtenheftAbschnitt => ({
     ...v,
-    id,
+    id: v === vorlage[i] ? id : `${id}-${v.schluessel}`,
     text: v.text ?? '',
     funktionen: [...(v.funktionen ?? [])],
     kontaktIds: [],
-  };
+  });
+  let k = i;
+  while (vorlage[k].ebene === 2) k--;
+  const unter = vorlage.slice(k + 1, kapitelEnde(vorlage, k));
   const liste = [...ph.abschnitte];
-  const stelleVon = (k: string) => liste.findIndex((a) => a.schluessel === k);
-  let pos = -1;
-  for (let j = i - 1; j >= 0 && pos < 0; j--) {
-    const k = stelleVon(vorlage[j].schluessel);
-    if (k < 0) continue;
-    pos = k + 1;
-    if (neu.ebene === 1) while (pos < liste.length && liste[pos].ebene === 2) pos++;
+  const stelleVon = (s: string) => liste.findIndex((a) => a.schluessel === s);
+
+  if (stelleVon(vorlage[k].schluessel) < 0) {
+    const stellen = (teil: typeof vorlage) => teil.filter((v) => v.ebene === 1).map((v) => stelleVon(v.schluessel)).filter((s) => s >= 0);
+    const davor = stellen(vorlage.slice(0, k)).at(-1);
+    const danach = stellen(vorlage.slice(k + 1))[0] ?? stelleVorAnlagen(liste);
+    // Immer zwischen zwei Kapiteln – ein Nachfolger, der jetzt Unterkapitel ist, behält sein Kapitel
+    const stelle = davor !== undefined ? kapitelEnde(liste, davor) : liste[danach]?.ebene === 2 ? kapitelEnde(liste, danach) : danach;
+    // Erstes zurückgebliebenes Unterkapitel der Vorlage am Ende eines Kapitels – ab dort auch selbst angelegte Ansprechpartner
+    const verwaistAb = (ende: number) => {
+      let ab = -1;
+      for (let p = ende - 1; p >= 0 && liste[p].ebene === 2; p--) {
+        if (unter.some((u) => u.schluessel === liste[p].schluessel)) ab = p;
+        else if (liste[p].art !== 'ansprechpartner') break;
+      }
+      return ab;
+    };
+    const ab = [stelle, kapitelEnde(liste, stelle)].map(verwaistAb).find((p) => p >= 0);
+    liste.splice(ab ?? stelle, 0, neu(vorlage[k]));
   }
-  for (let j = i + 1; j < vorlage.length && pos < 0; j++) {
-    const k = stelleVon(vorlage[j].schluessel);
-    if (k >= 0) pos = k;
+  for (const u of i === k ? unter : [vorlage[i]]) {
+    if (stelleVon(u.schluessel) >= 0) continue;
+    const kapitel = stelleVon(vorlage[k].schluessel);
+    const ende = kapitelEnde(liste, kapitel);
+    const davor = unter.slice(0, unter.indexOf(u)).map((v) => stelleVon(v.schluessel)).filter((s) => s > kapitel && s < ende);
+    liste.splice((davor.at(-1) ?? kapitel) + 1, 0, neu(u));
   }
-  if (pos < 0) {
-    const anlagen = liste.findIndex((a) => a.art === 'anlagen');
-    pos = anlagen < 0 ? liste.length : anlagen;
-  }
-  liste.splice(pos, 0, neu);
   return { ...ph, abschnitte: liste };
 }
 
@@ -543,10 +623,12 @@ function textStellen(ph: Pflichtenheft): TextStelle[] {
   ];
 }
 
-/** Stellen, die auf das Kapitel mit diesem Schlüssel verweisen (ohne das Kapitel selbst) – die Warnung beim Entfernen. */
-export function verweiseAuf(ph: Pflichtenheft, schluessel: string): TextStelle[] {
-  const selbst = ph.abschnitte.find((a) => a.schluessel === schluessel)?.id;
-  return textStellen(ph).filter((t) => (selbst === undefined || t.abschnittId !== selbst) && kapitelVerweise(t.text).includes(schluessel));
+/** Stellen, die auf einen dieser Abschnitte verweisen (ohne die Abschnitte selbst) – die Warnung beim Entfernen. */
+export function verweiseAuf(ph: Pflichtenheft, abschnitte: PflichtenheftAbschnitt[]): TextStelle[] {
+  const schluessel = new Set(abschnitte.map((a) => a.schluessel));
+  return textStellen(ph).filter(
+    (t) => !abschnitte.some((a) => a.id === t.abschnittId) && kapitelVerweise(t.text).some((k) => schluessel.has(k)),
+  );
 }
 
 /** Stellen mit einem Verweis auf ein Kapitel, das es nicht mehr gibt – je Stelle einmal; gedruckt steht dort „?“. */
@@ -1371,10 +1453,12 @@ function verschobene(
  * Änderungen zwischen dem Stand der letzten Ausgabe und dem aktuellen, als
  * Einträge für den Änderungsindex – in der Reihenfolge des Dokuments, danach
  * Entfallenes. Was sich an den Ansprechpartnern eines Abschnitts geändert hat
- * (`ansprechpartner`, je Schlüssel des Abschnitts), folgt auf ihn; mit einem
- * entfallenen Abschnitt entfallen seine Zeilen. Ein Kapitel, ein Workflow der
- * Anlage oder eine Kategorie der Plancodierung an anderer Stelle gilt als
- * Änderung („… verschoben“, `verschobene`).
+ * (`ansprechpartner`, je Schlüssel des Abschnitts), folgt auf ihn. Mit einem
+ * Abschnitt entfallen seine Ansprechpartner, mit einem Kapitel auch seine
+ * Unterkapitel – genannt wird dann nur der Abschnitt bzw. das Kapitel; besteht
+ * eines der Unterkapitel an anderer Stelle weiter, stehen die entfallenen
+ * einzeln da. Ein Kapitel, ein Workflow der Anlage oder eine Kategorie der
+ * Plancodierung an anderer Stelle gilt als Änderung („… verschoben“, `verschobene`).
  */
 export function aenderungenErmitteln(
   alt: Record<string, PflichtenheftStandEintrag>,
@@ -1432,14 +1516,14 @@ export function aenderungenErmitteln(
     }
     if (art(k) === 'ab') ergebnis.push(...(ansprechpartner[k.slice(3)] ?? []));
   }
-  for (const [k, a] of Object.entries(alt)) {
-    if (k in neu) continue;
-    if (art(k) !== 'ap') {
-      ergebnis.push({ stelle: a.stelle, text: text(k, a, 'entfallen') });
-      continue;
-    }
-    const abschnitt = `ab:${k.slice(3).split('|', 1)[0]}`;
-    if (!(abschnitt in neu)) ergebnis.push({ stelle: a.stelle, text: `${ansprechpartnerOrt(alt[abschnitt]?.titel ?? '', a.titel)}: entfallen` });
+  const entfallen = Object.entries(alt).filter(([k]) => !(k in neu) && art(k) !== 'ap');
+  // „Kap. 5.2“ gehört zu „Kap. 5“. Steht ein Unterkapitel jetzt anderswo, werden die entfallenen einzeln genannt
+  const kapitelVon = (stelle: string) => stelle.replace(/\.\d+$/, '');
+  const bleibt = new Set(Object.entries(alt).filter(([k]) => art(k) === 'ab' && k in neu).map(([, a]) => kapitelVon(a.stelle)));
+  const ganzEntfallen = new Set(entfallen.filter(([k, a]) => art(k) === 'ab' && !bleibt.has(a.stelle)).map(([, a]) => a.stelle));
+  for (const [k, a] of entfallen) {
+    if (art(k) === 'ab' && a.stelle !== kapitelVon(a.stelle) && ganzEntfallen.has(kapitelVon(a.stelle))) continue;
+    ergebnis.push({ stelle: a.stelle, text: text(k, a, 'entfallen') });
   }
   return ergebnis;
 }
