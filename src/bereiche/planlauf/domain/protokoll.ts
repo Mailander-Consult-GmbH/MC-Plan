@@ -81,6 +81,14 @@ export interface ProtokollRahmen {
 
 const datum = (d: string | null | undefined) => (d ? formatDate(d) : '–');
 
+/**
+ * Text eines Eintrags für die Anzeige (Karte „Protokoll“, Terminnachweis, Chronik). Früher gespeicherte
+ * Einträge zu einem Schritt ohne Funktion heißen „Schritt „X“ ergänzt (, Frist …)“ – hier ohne das
+ * Komma, der gespeicherte Eintrag bleibt.
+ */
+export const protokollText = (p: Pick<ProtokollEintrag, 'text'>): string =>
+  p.text.replace(/^(Schritt „.*“ ergänzt \(), /, '$1');
+
 function antwortText(s: RunStep): string | null {
   if (s.typ !== 'entscheidung' || s.antworten.length === 0) return null;
   return (s.antworten.find((a) => a.id === s.gewaehlteAntwortId) ?? s.antworten[0])?.text ?? null;
@@ -217,7 +225,7 @@ export function laufAenderungenProtokollieren(
 
   // Derselbe Funktionswechsel an mehreren Schritten (eine Funktion wurde
   // umbenannt): ein Eintrag je Lauf statt eines je Schritt
-  const funktionswechsel = (a: RunStep, s: RunStep) => `${a.roleName} → ${s.roleName}`;
+  const funktionswechsel = (a: RunStep, s: RunStep) => `${a.roleName || '–'} → ${s.roleName || '–'}`;
   const wechselZahl = new Map<string, number>();
   for (const s of neu.steps) {
     const a = altSchritte.get(s.id);
@@ -237,7 +245,7 @@ export function laufAenderungenProtokollieren(
   for (const s of neu.steps) {
     const a = altSchritte.get(s.id);
     if (!a) {
-      schreibe(`Schritt „${s.name}“ ergänzt (${s.roleName}, Frist ${frist(s.fristTage)})${unterbrechungText(s)}`, s.id, 'termin');
+      schreibe(`Schritt „${s.name}“ ergänzt (${s.roleName ? `${s.roleName}, ` : ''}Frist ${frist(s.fristTage)})${unterbrechungText(s)}`, s.id, 'termin');
       continue;
     }
     if (unterdrueckt.has(s.id) || a === s) continue;

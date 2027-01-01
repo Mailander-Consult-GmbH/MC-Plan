@@ -1371,9 +1371,9 @@ function langHtml(data: AppData, project: Project, bericht: Bericht): string {
             <td>${html(s.name)}</td>
             <td class="num">${s.durchlauf}</td>
             <td class="${s.frueher ? '' : s.erledigt ? 'erledigt' : s.ueberfaellig ? 'ueberfaellig' : ''}">${html(s.status)}</td>
-            <td>${html(s.funktion)}</td>
+            <td>${html(s.funktion || '–')}</td>
             <td>${html(s.seite || '–')}</td>
-            <td>${html(s.person)}</td>
+            <td>${html(s.person || '–')}</td>
             <td class="num">${html(String(s.frist))}</td>
             ${datum(s.eingang, s.eingangPrognose)}
             ${datum(s.soll, s.sollPrognose)}

@@ -3,6 +3,7 @@
  * (domain/protokoll.ts), neueste zuerst – zunächst die letzten 20, auf Wunsch alle.
  */
 import { useState } from 'react';
+import { protokollText } from '../domain/protokoll';
 import type { PlanRun } from '../domain/types';
 import { Badge, Card, CardHeader } from '../../../shared/ui';
 import { zeitpunktText } from './common';
@@ -42,7 +43,7 @@ export function ProtokollKarte({ run }: { run: PlanRun }) {
             {e.bearbeiter ? <div>{e.bearbeiter}</div> : null}
           </div>
           <div>
-            {e.text}
+            {protokollText(e)}
             {e.quelle === 'import' ? (
               <>
                 {' '}

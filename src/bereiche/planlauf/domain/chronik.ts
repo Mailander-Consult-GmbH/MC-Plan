@@ -57,6 +57,7 @@ import { spalte, type Blatt, type Stil, type Zelle } from '../../../shared/xlsx'
 import { istErledigt, massgeblicheAntwort } from './ablauf';
 import { kontaktName, uebernahmeVermerk } from './engine';
 import { blattMitFilter } from './export';
+import { protokollText } from './protokoll';
 import {
   antwortAngabe,
   INDEX_LABEL,
@@ -424,7 +425,7 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): LaufEreignis[] {
       art,
       mahnung: false,
       schritt: p.stepId ? (run.steps.find((s) => s.id === p.stepId)?.name ?? '') : '',
-      text: p.text,
+      text: protokollText(p),
       person: p.bearbeiter,
     });
   }
