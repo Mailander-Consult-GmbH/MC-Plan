@@ -1,0 +1,53 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -236,7 +236,9 @@
+   aufheben“, dann die Aktionen; ist sie höchstens 800 px breit, bleibt es bei einer Zeile, die quer
+   rollt. Den unteren Abstand des Inhalts nennt `--inhalt-unten` an `.content` (`global.css`) – was
+   dort haftet, zieht ihn ab, weil der Browser ihn beim Haften mitrechnet. Kurzmeldungen stehen über
+-  der Leiste (`--auswahl-leiste-oben`), der Hinweis „Neue Fassung“ darunter.
++  der Leiste (`--auswahl-leiste-oben`), der Hinweis „Neue Fassung“ darunter. Erscheint eine bei
++  offenem `Modal`, steht sie oben (`.toast-wrap.oben`; der Ort bleibt, solange eine dasteht); Klicks
++  gehen stets durch sie hindurch – ein Knopf in einer Meldung wäre nicht zu bedienen.
+ * **Funktionslisten** (Einstellungen → Funktionen und die Listen in den Projekten, in
+   Planlaufmanagement und Projektsteuerung gleich): erste Ebene die Art der Funktion über
+   `ArtReiter`, unter „Alle“ `ArtGruppenZeile` (`.gruppe-zeile`), zweite Ebene `GewerkFilter` neben
+@@ -468,7 +470,8 @@
+ * `src/shared/` – fachfreie Bausteine (UI, Symbole `icons.tsx`, Bewegung `bewegung.tsx`, Marken
+   `logos.tsx`, Datumsrechnung, Excel lesen/schreiben, Druck, PWA, `global.css` mit Tailwind, den
+   Design-Tokens und den Bausteinklassen). Aufklappmenüs an Knöpfen immer über `AufklappMenue`
+-  (`menue.tsx`: Portal, bleibt im Fenster, Tastatur; eigene Menüs werden von `.card`/`.table-scroll`
++  (`menue.tsx`: Portal, bleibt im Fenster, Tastatur; der zweite Klick eines Doppelklicks auf einen
++  Eintrag bleibt ohne Wirkung, `folgeklickSchlucken`; eigene Menüs werden von `.card`/`.table-scroll`
+   abgeschnitten); `tabellen.ts` (`tabellenBreiteBeobachten`, in `main.tsx`) lässt überbreite
+   Tabellen quer scrollen (`table-scroll-quer`); `scrollen.ts` (`useNachObenBeiSeitenwechsel`)
+   hängt am `.content` jedes Bereichs; `tag.ts` (`useHeute`, aufgerufen in jeder `App.tsx`) lässt den
+@@ -492,7 +495,8 @@
+   wenn die Zeile mit dem Auslöser nach der Aktion verschwindet: nächstes gleichartiges Element,
+   sonst voriges, sonst die Überschrift der Liste; steht der Auslöser nicht in einer Zeile, nennt
+   der dritte Parameter `ziel` das Element (`AuswahlLeiste` im Planlaufmanagement); er greift auch,
+-  wenn der Auslöser stehen bleibt, danach aber gesperrt ist; solange ein Dialog offen ist, wartet er;
++  wenn der Auslöser stehen bleibt, danach aber gesperrt ist; solange ein Dialog offen ist, wartet er,
++  auch bei einem Klick auf die Fläche neben dem Dialog (`.overlay`);
+   `zuAbschnitt` (ebenfalls `fokus.ts`) rollt weich zu einem Abschnitt derselben Seite und gibt
+   seiner ersten Überschrift den Fokus (Kacheln der Übersicht im Planlaufmanagement) – solange sie
+   ihn hat, trägt sie `data-sprungziel` und damit den Fokusrahmen auch nach einem Mausklick
+@@ -513,7 +517,7 @@
+   übrigen mit getipptem Grund, mehreren Feldern oder Eingaben je Zeile (Rückfragen und Dialoge
+   mit einer einzigen Auswahl oder einem einzelnen Wert schließen dort weiter), und Dialoge, die
+   sich nach dem Schließen nicht wieder aufrufen lassen („E-Mail senden“ nach dem Erledigen eines
+-  Schritts) –,
++  Schritts, das Ergebnis von „Schritte erledigen …“, solange es „E-Mail senden …“ anbietet) –,
+   `klickDanebenSchliesst={false}`, kein eigenes Overlay; die Rückfrage „Änderungen verwerfen?“ der
+   Dialoge mit längerer Eingabe im Planlaufmanagement steht in `components/Verwerfen.tsx`, nicht in
+   `Modal`); Elemente,
+@@ -1524,7 +1528,9 @@
+     Eingabe: `useVerwerfenFrage` steht im Dialog selbst und fragt bei Escape, Kreuz, „Abbrechen“
+     (`schliessen`), „Zurück“ und vor einer Aktion, die die Eingabe aufgibt (`verwerfen`), beim
+     Neuladen fragt der Browser. Gefragt wird nur, wenn etwas verloren ginge (`geaendert`, meist aus
+-    `useAusgangsstand`, dem Vergleich mit dem Stand beim Öffnen): Vorbelegtes, Blättern, eine bloße
++    `useAusgangsstand`, dem Vergleich mit dem Stand beim Öffnen – ein Feld im Dialog meldet deshalb
++    jede Eingabe sofort, `UnterschriftFelder` im Assistenten des Pflichtenhefts mit `sofort`, nicht
++    verzögert wie `EntwurfFeld`): Vorbelegtes, Blättern, eine bloße
+     Auswahl beim Anlegen und eine zurückgenommene Eingabe zählen nicht, ebenso wenig eine an Outlook
+     übergebene E-Mail. `frage` ist das letzte Element des Dialogs, damit sie über allem liegt, was
+     er geöffnet hat; bleibt der Dialog nach dem Speichern offen, setzt `festhalten` den neuen

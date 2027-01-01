@@ -29,7 +29,9 @@
     "F-0149 bis F-0153 übernommen 01.01. ca. 20:30 UTC, Note 1,8 im ersten Gutachten. Gutachter: 48 Bestände aus Fassung 17 bis 23 ohne neue Änderung; 76.000 Projekte, 5 von 17.111 Sätzen „jetzt …, bisher …“ falsch (dieselbe Person doppelt angelegt). Folge: Passt der Geschäftsbereich heute schon nicht zum Pflichtenheft, geht es nur über Löschen und Neuerstellen. E-027 (Trennzeichen) bleibt offen.",
     "F-0156, F-0158, F-0159, F-0060 übernommen 01.01. ca. 21:19 UTC, Note 2,0 im ersten Gutachten. Gutachter: 24.000 Workflows, 379.979 Übergänge, kein anderer Übergang ändert sich. Rest: Der Hinweis der Ablaufprüfung sieht nur das erste Ziel einer Antwort (N-274), eine Linie liegt auf der anderen (N-275); Escape in der mit der Tastatur geöffneten Auswahl übernimmt in Chromium den markierten Eintrag, „Rückgängig“ hilft.",
     "F-0162 übernommen 01.01. ca. 22:06 UTC, Note 2,0 im ersten Gutachten; N-262, N-268, N-272, N-273 miterledigt. Dialog beim Umstellen nennt den fehlenden Schritt jetzt beim Namen. Dieselben Stellen in Baubetriebsplanung und Projektsteuerung sind nicht angefasst (N-279).",
-    "Runde 12 beendet: fünf Pakete, 16 Befunde, Noten 1,8 bis 2,0."
+    "Runde 12 beendet: fünf Pakete, 16 Befunde, Noten 1,8 bis 2,0.",
+    "Runde 13 (Testrunde): 18 Befunde, kein Rückschritt aus Runde 11 und 12. Schwerpunkt: Abgleich zweier Sicherungen verliert eigene Arbeit (F-0178, F-0179), Excel-Import der Funktionen (F-0167, F-0168). Dem Nutzer bis dahin geraten: nur abgleichen, wenn nicht beide am selben Projekt gearbeitet haben, vorher eigene Sicherung.",
+    "F-0164 mit F-0133 übernommen 01.01. ca. 23:03 UTC, Note 1,6. Doppelklick im Menü: vorher 53 von 108 mit anderer Wirkung, jetzt 0; „Ja“/„Nein“ an der formalen Prüfung erledigten vorher ohne Frage nach dem Tag. Wirkt in allen drei Bereichen."
   ],
   "kurzfassung": "",
   "ausblick": "",

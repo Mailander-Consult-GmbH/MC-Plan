@@ -289,7 +289,13 @@
       },
       "zahlen": null,
       "notiz": "",
-      "stoerungen": []
+      "stoerungen": [],
+      "eindruecke": {
+        "fach": "Von Hand ist der Wechsel der Mannschaft gut gelöst: Die Rückfragen nennen Personen, Schritte und was gerade ansteht, und danach stimmten alle 19 anstehenden Schritte in Besetzung, Planlauf, Planlaufliste und Fristenliste überein; auch die Projektsteuerung zog nach. Schwach ist der Weg, den ich in der Praxis meistens gehe – die neue Beteiligtenliste als Excel: Vertretungen, neue E-Mail-Adressen und fehlende Zeilen führen still oder ohne Wahl zu falschen Zuständigen. Am schwersten wiegt, dass der Terminnachweis nach einem Bürowechsel den alten Verzug beim neuen Büro nennt.",
+        "einstieg": "Die Einstellungen sind gut zu finden, und die meisten Dialoge erklären sich selbst: Der Vorlageneditor mit Live-Vorschau, „Zeitraum hinzufügen“ mit der Liste „Was sich verschiebt“ und „Mitgelieferte Vorlage wiederherstellen“ haben auf Anhieb funktioniert. Der Terminrechner hat meine beiden Fragen beantwortet; die Ergebnisse habe ich von Hand nachgerechnet, sie stimmen. Gestolpert bin ich dort, wo eine Änderung in den Einstellungen an anderer Stelle wirkt oder eben nicht wirkt und das Programm dazu schweigt (Funktion umbenennen, Archivieren, Zielschritt), und an drei Sätzen, die so nicht zutreffen.",
+        "qualitaet": "Technisch ist der Abgleich stabil: 760 zufällige Bestandspaare (1520 Abgleiche) und 130 mal vier Wochen ohne Absturz, ohne neue Verweise ins Leere und nie mit zwei aktuellen Planläufen für einen Eintrag. Für zwei Kolleginnen, die wöchentlich abgleichen, trägt er aber nicht: Er übernimmt ganze Projektdaten und ganze Planverzeichnisse und nimmt dabei ohne Warnung zurück, was man selbst getan hat – bis zum vollständigen Pflichtenheft samt Ausgaben –, und Löschungen der anderen Seite meldet er als „Keine Unterschiede“. In der Nachschau der Runden 11 und 12 fand sich kein Rückschritt.",
+        "team": "Zwei offene Punkte aus den Gutachten der letzten Runden, die nicht in ein laufendes Paket passten."
+      }
     }
   ],
   "berichte": [

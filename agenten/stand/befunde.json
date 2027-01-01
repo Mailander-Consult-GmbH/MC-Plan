@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 166,
+  "naechsteNummer": 184,
   "befunde": [
     {
       "id": "F-0001",
@@ -4308,7 +4308,7 @@
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Vorlagen: Am Feld „Anlass“ steht nicht, dass „Erinnern …“ nur noch Vorlagen mit Anlass Erinnerung und Mahnung anbietet",
       "ansicht": "Einstellungen · Vorlagen – „Vorlage bearbeiten“; Dialog „Erinnern“ mehrerer Schritte",
       "art": "verstaendlichkeit",
@@ -4339,9 +4339,9 @@
         "am": "2026-12-30T17:39:55.380Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Kleiner Satz am Feld „Anlass“; kommt mit F-0052 und F-0054.",
-        "am": "2026-12-30T17:39:56.144Z"
+        "was": "umsetzen",
+        "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
+        "am": "2027-01-01T23:04:13.449Z"
       }
     },
     {
@@ -5677,7 +5677,7 @@
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "Abgleich mit der Vorbelegung besetzt eine Funktion doppelt – die übernommene Person ist danach nirgends zu sehen",
       "ansicht": "Dialog „Sicherung abgleichen“; danach Projekt · Reiter „Funktion“",
       "art": "fehler",
@@ -5712,10 +5712,11 @@
         "am": "2026-12-31T00:15:18.382Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und Lösung erprobt, aber schwer – je Runde nur ein schweres Paket.",
-        "am": "2026-12-31T00:15:42.519Z"
-      }
+        "was": "umsetzen",
+        "grund": "Wichtigstes der Runde: Beim Abgleich darf niemand mehr ohne Warnung eigene Arbeit verlieren. Ein Paket, Entwurf des Prüfers liegt vor.",
+        "am": "2027-01-01T23:04:12.587Z"
+      },
+      "mitPaket": "F-0178"
     },
     {
       "id": "F-0082",
@@ -9515,7 +9516,7 @@
       "iteration": 9,
       "tester": "team",
       "gemeldetAm": "2027-01-01T00:36:45.793Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Änderungen verwerfen?“ fragt manchmal ohne Grund, und im Assistenten des Pflichtenhefts geht ein eben getipptes Feld noch verloren",
       "ansicht": "„Schritt anpassen“; Assistent „Pflichtenheft erstellen“; „Schritte erledigen“ (mehrere Planläufe)",
       "art": "bedienung",
@@ -9552,7 +9553,8 @@
         "grund": "Ändert mit SammelErledigen.tsx dieselbe Datei wie F-0164, deshalb im selben Paket.",
         "am": "2027-01-01T22:08:29.492Z"
       },
-      "mitPaket": "F-0164"
+      "mitPaket": "F-0164",
+      "abgeschlossenAm": "2027-01-01T23:03:53.823Z"
     },
     {
       "id": "F-0134",
@@ -11655,7 +11657,7 @@
       "iteration": 11,
       "tester": "team",
       "gemeldetAm": "2027-01-01T11:46:30.287Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Kurzmeldung liegt auf den Knöpfen des Dialogs, Doppelklick auf „Heute“ öffnet einen fremden E-Mail-Dialog, ein Klick daneben nimmt „E-Mail senden …“ weg",
       "ansicht": "alle Dialoge · Erledigt-Haken in Fristenliste, Planläufen und Planlauf",
       "art": "bedienung",
@@ -11702,8 +11704,58 @@
         "nachbesserungen": 0,
         "zusammen": [
           "F-0133"
-        ]
-      }
+        ],
+        "zusammenfassung": "Kurzmeldungen lassen Klicks durch und erscheinen bei offenem Dialog am oberen Rand statt auf seinen Knöpfen; der Ort bleibt, solange eine dasteht. Der zweite Klick eines Doppelklicks auf einen Eintrag eines Aufklappmenüs bleibt ohne Wirkung, ein eigener Klick danach wirkt. Nach einem Klick neben einen Dialog geht der Tastaturfokus an den nächsten Haken. Das Ergebnis von „Schritte erledigen …“ bleibt beim Klick daneben offen, solange es „E-Mail senden …“ anbietet. In „Neues Projekt“ (und „Projekt bearbeiten“) schließt die Eingabetaste ab. „Schritt anpassen“ und die Strecken im Assistenten fragen nicht mehr ohne Änderung, Eingaben im Deckblatt des Assistenten gehen nicht mehr still verloren.",
+        "commits": [
+          "acbdd127d6928c7e15ae7124f01d2bdca3dde71f",
+          "4ec8e69469ac0ad782f24fd2d00558496478e6eb",
+          "4c2ae7d06ce67f423db86b162b7aff6569e49f05"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/SammelErledigen.tsx",
+          "src/bereiche/planlauf/pages/Projekte.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/Assistent.tsx",
+          "src/bereiche/planlauf/pages/projekt/pflichtenheft/bausteine.tsx",
+          "src/shared/fokus.ts",
+          "src/shared/global.css",
+          "src/shared/menue.tsx",
+          "src/shared/toast.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "1) F-0133, vierte Stelle („Schritte erledigen“ fragt bei Nummer, Freigabedatum, Antwort): mit F-0141 (a6959cc) schon erfüllt, nachgeprüft, nichts geändert – deshalb auch kein neuer Text. 2) Eigene Entscheidungen: Im Menü wird auch das Drücken (mousedown) des zweiten Klicks geschluckt, weil Modal schon darauf schließt; ohne Zeitlimit, der nächste eigene Klick beendet es. Der Workflow-Editor (kein .overlay, Werkzeuge im Kopf) behält die Meldung unten. Die Eingabetaste gilt auch in „Projekt bearbeiten“. 3) Bleibt: Eine lange Meldung verdeckt oben Titel und Kreuz des Dialogs (beide klickbar); eine schon unten stehende bleibt beim Öffnen eines Dialogs unten (Klicks gehen durch); der Text einer Meldung lässt sich nicht mehr markieren, und einen Knopf in einer Meldung gibt es nicht. 4) Nicht geprüft: Firefox, Safari, Touch-Gerät, Bildschirmleser. 5) Die Dokumentation hat zwei Commits, der zweite ändert nur Zeilenumbrüche. 6) CLAUDE.md: Vorschlag claude-md-F-0164.diff, anwendbar nach den sechzig vorhandenen. Nebenbefunde N-11, N-58 und N-59 sind damit behoben.",
+        "geliefertAm": "2027-01-01T22:34:29.620Z",
+        "zusammengefuehrt": "c76468b",
+        "claudeMd": "agenten/stand/claude-md/F-0164.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.6,
+        "urteil": "uebernehmen",
+        "begruendung": "Die schwarze Kurzmeldung liegt nicht mehr auf den Knöpfen eines Dialogs: Ist einer offen, erscheint sie oben, und Klicks gehen durch sie hindurch – nachgemessen am großen Bildschirm und bei 400 px in allen drei Bereichen. Ein Doppelklick im Aufklappmenü hat keine Folgen mehr; bisher konnte ein Doppelklick auf „Ja“ am Erledigt-Haken einen Schritt ohne Frage nach dem Tag erledigen, und in der Baubetriebsplanung schloss er „Status ändern“ jedes Mal sofort wieder (16 von 16 Fällen, jetzt 0). „E-Mail senden …“ geht durch einen Klick neben das Ergebnis nicht mehr verloren, die Eingabetaste legt ein Projekt an, und „Änderungen verwerfen?“ erscheint in „Schritt anpassen“ und im Assistenten des Pflichtenhefts genau dann, wenn etwas verloren ginge. Kleine Einschränkungen: Oben verdeckt die Meldung kurz einen Teil des Dialogtitels, und ihr Text lässt sich nicht mehr markieren.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.7,
+          "bedienung": 1.7,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-01T23:03:04.522Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0164-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0164-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-01T23:03:53.823Z"
     },
     {
       "id": "F-0165",
@@ -11745,6 +11797,813 @@
         "was": "zurueckstellen",
         "grund": "Bestätigt und vorgesehen für Runde 12, sobald die Pakete dieser Runde übernommen sind.",
         "am": "2027-01-01T12:13:43.715Z"
+      }
+    },
+    {
+      "id": "F-0166",
+      "iteration": 13,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T22:31:02.272Z",
+      "status": "zurueckgestellt",
+      "titel": "Terminnachweis: Wechselt eine Planerin das Büro, steht ihr alter Verzug danach beim neuen Büro",
+      "ansicht": "Projekt · Reiter „Funktion“ (Angaben einer Person) → Planlauf · „Nachweis als PDF“, Tabelle „Ausführungen“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Der abgeschlossene Planlauf BT-KIB-102 hat 11 Arbeitstage Verzug, 8 davon beim Planer, weil „Eingang PLM“ am 08.10. statt am 28.09. kam. Im Nachweis steht dazu „Maria Seidel (Hofmann & Partner Ingenieure)“. Im Januar wechselt Frau Seidel zu Signalplan Süd. Ich trage Firma, E-Mail und Telefon ein und wähle „Angaben berichtigen“. Erstelle ich den Nachweis danach noch einmal, steht an derselben Ausführung vom Oktober „Maria Seidel (Signalplan Süd GmbH)“. Die 8 Tage sind damit einem Büro zugeschrieben, das den Plan nie hatte, und der Nachweis widerspricht dem, den ich im November verschickt habe. Ändere ich nur die Firma (nachgestellt mit Jonas Wirth, BT-OLA-201), fragt KaPlan gar nicht und sagt nur „Angaben von Jonas Wirth gespeichert.“. Bei einer Namensänderung ist es umgekehrt: Aus „Petra Lang (DB InfraGO AG)“ wird an der erledigten Genehmigung „Petra Lang“ ohne Firma, sobald sie Lang-Seidel heißt. Der Name ist also festgehalten, die Firma nicht. README beschreibt das so („aus dem heutigen Kontakt“), als Wunsch des Auftraggebers ist es nirgends vermerkt. Falls es gewollt ist, bitte als Frage behandeln.",
+      "schritte": [
+        "Projekt mit abgeschlossenem Planlauf, erster Schritt verspätet, Fachplaner KIB = Maria Seidel, Hofmann & Partner Ingenieure",
+        "Planlauf → „Nachweis als PDF“ → „PDF erstellen“: Zeile „Eingang PLM“ nennt „Maria Seidel (Hofmann & Partner Ingenieure)“",
+        "Reiter „Funktion“ → „Fachplaner KIB“ → Firma „Signalplan Süd GmbH“, neue E-Mail → „Speichern“ → „Angaben berichtigen“",
+        "Denselben Nachweis noch einmal erstellen: „Maria Seidel (Signalplan Süd GmbH)“, 8 Tage Abweichung",
+        "Gegenprobe Namensänderung: Projektleitung Petra Lang → Lang-Seidel, „Angaben berichtigen“: An „Genehmigung zur Bauausführung“ steht „Petra Lang“ ohne Firma"
+      ],
+      "erwartet": "Eine erledigte Ausführung nennt die Firma, bei der die Person damals war, so wie sie auch den damaligen Namen nennt.",
+      "vorschlag": "Beim Erledigen neben dem Namen auch die Firma festhalten (dieselbe Momentaufnahme, auch in der Historie) und im Nachweis diese zeigen. Ausführungen ohne festgehaltene Firma bekommen sie einmalig aus dem heutigen Kontakt. Offene Schritte folgen weiter dem Kontakt. Für einen bloßen Tippfehler in der Firma genügt eine Wahl beim Speichern, wenn die Person schon Schritte erledigt hat: „Firma auch an erledigten Schritten berichtigen“.",
+      "bild": "agenten/.arbeit/013/bilder/fach-1.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 3,
+        "risiko": "mittel",
+        "empfehlung": "zurueckstellen",
+        "begruendung": "Am Programm gesehen (BT-OLA-201): Nachweis vorher „Jonas Wirth (Signalplan Süd GmbH)“, nach der geänderten Firma steht an derselben Ausführung vom 21.09.2026 „Jonas Wirth (Hofmann & Partner Ingenieure)“; KaPlan fragt nicht und meldet nur „Angaben von Jonas Wirth gespeichert.“. Ursache: `abschlussInfo` und Historie halten nur den Namen fest (`kontaktName`), die Firma setzt `personMitFirma` (nachweis.ts) aus dem heutigen Kontakt ein. Herkunft: Dass die Firma hinter dem Namen steht, hat der Auftraggeber entschieden (OP-10, docs/OPTIMIERUNG.md). „Aus dem heutigen Kontakt“ kam mit Commit a53e003 als Wahl der Umsetzung dazu und ist nirgends als Wunsch belegt, steht aber als Regel in README und CLAUDE.md. Darum Frage statt Umsetzung. Verwandt mit E-008 (Nachweis beendeter Planläufe stehen lassen): Ein Ja dort deckt nur beendete Planläufe ab, nicht erledigte Schritte laufender.",
+        "umsetzungshinweis": "Bei Ja: freiwilliges Feld `firma` in `AbschlussInfo` und `SchrittDurchlauf`, geschrieben in `abschlussInfoVon`, an der zweiten Stelle in abschluss.ts (Zeile 518) und in `durchlaufFesthalten`; `personMitFirma` nimmt die festgehaltene Firma, ohne Feld wie bisher den heutigen Kontakt. So braucht es keine Umstellung und keine neue DATEN_VERSION, hilft aber erst ab dem nächsten Erledigen. Wer den heutigen Stand sichern will, trägt die Firma einmal in `migriere` nach (dann neue Fassung). Eine leere festgehaltene Firma wie keine behandeln. Den Zusatz „Firma auch an erledigten Schritten berichtigen“ weglassen: Den Namen berichtigt KaPlan dort auch nicht. Vorbereitete E-Mails (`Erinnerung.kontaktName`) gehen denselben Weg. Nicht erprobt.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/nachweis.ts",
+          "src/bereiche/planlauf/domain/abschluss.ts",
+          "src/bereiche/planlauf/domain/engine.ts",
+          "src/bereiche/planlauf/domain/types.ts"
+        ],
+        "brauchtEntscheidung": "Soll der Terminnachweis an einer erledigten Ausführung die Firma nennen, bei der die Person damals war, statt wie heute die aktuelle? Empfehlung: ja, so wie er schon den damaligen Namen nennt; am besten zusammen mit E-008 beantworten.",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Wartet auf die Antwort des Auftraggebers (Firma im Terminnachweis).",
+        "am": "2027-01-01T23:04:13.784Z"
+      }
+    },
+    {
+      "id": "F-0167",
+      "iteration": 13,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T22:31:02.272Z",
+      "status": "geprueft",
+      "titel": "Excel-Import: Hat eine Person eine neue E-Mail-Adresse, legt KaPlan sie ein zweites Mal an („ersetzt Maria Seidel“) und verliert Anrede, Anschrift und SharePoint-Links",
+      "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Das Büro stellt seine Adressen um: aus m.seidel@hofmann… wird m.seidel@hp-ingenieure…. Name, Firma, Funktion, Telefon und Mobilnummer in der neuen Liste sind unverändert. Die Vorschau sagt „ersetzt Maria Seidel in dieser Funktion“ und „25 offene Schritte … an eine andere Person“. Nach dem Übernehmen gibt es Maria Seidel zweimal. Die neue hat keine Anrede, keine Anschrift und keine SharePoint-Links, die alte steht mit allem unter „Personen ohne Funktion“, auch in der Projektsteuerung. Die Erinnerung beginnt statt mit „Sehr geehrte Frau Seidel,“ mit „Guten Tag Maria Seidel,“. Setze ich den Haken „Anstehende Schritte bei der bisherigen Person lassen“, bleiben die drei anstehenden Schritte sogar an der alten Adresse, und dorthin gehen dann die Erinnerungen. Dasselbe passierte mit Claudia Brenner, die das Büro wechselt und ihre Mobilnummer behält. Von Hand fragt KaPlan genau hier nach („Name oder E-Mail geändert“: „Angaben berichtigen“ oder „Neue Person anlegen“). Der Import entscheidet allein und wählt das im Alltag Seltenere.",
+      "schritte": [
+        "Fachplaner KIB = Frau Maria Seidel, m.seidel@hofmann.example.org, mit Anschrift und beiden SharePoint-Links, 25 offene Schritte",
+        "Excel: Funktion · Gewerk · Name · Firma · Telefon · Mobil · E-Mail mit „Fachplaner · KIB · Maria Seidel · Hofmann & Partner Ingenieure · +49 711 300-21 · +49 171 3000021 · m.seidel@hp-ingenieure.example.org“",
+        "Reiter „Funktion“ → „Excel-Import“ → Datei wählen: Hinweis „ersetzt Maria Seidel in dieser Funktion“, Kasten „25 offene Schritte in 7 laufenden Planläufen an eine andere Person“",
+        "„4 Zeilen übernehmen“: „2 Personen neu“. Unter „Personen ohne Funktion“ steht Maria Seidel mit der alten Adresse",
+        "Am Schritt „Erneute Vorlage von Planer“ (BT-KIB-106) „Erinnern“ öffnen: „Guten Tag Maria Seidel,“"
+      ],
+      "erwartet": "KaPlan erkennt, dass wahrscheinlich dieselbe Person gemeint ist, und lässt mich das in der Vorschau entscheiden.",
+      "vorschlag": "Trägt genau eine Person des Projekts denselben Vor- und Nachnamen und hat sie dieselbe Funktion, dieselbe Firma oder dieselbe Mobilnummer, in der Zeile eine kleine Wahl zeigen: „Dieselbe Person – E-Mail ändert sich: … → …“ (vorgewählt) oder „Neue Person“. Bei „dieselbe“ werden nur die Angaben geändert und kein Schritt übergeben. Derselbe Wortlaut wie im Dialog „Name oder E-Mail geändert“.",
+      "bild": "agenten/.arbeit/013/bilder/fach-2.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 5,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Am Programm gesehen: Die Liste mit neuer Adresse legt Maria Seidel und Claudia Brenner ein zweites Mal an („2 Personen neu, 2 aktualisiert“), ohne Anrede, Anschrift und SharePoint-Link; 25 offene Schritte in 7 Planläufen „wechseln“ zur selben Person, 3 davon stehen an, und die Erinnerung beginnt mit „Guten Tag Maria Seidel,“. Register und Projektsteuerung führen beide danach ebenfalls doppelt. Ursache: `personenZuordnen` in RollenImport.tsx lässt für eine Zeile mit E-Mail nur Personen ohne E-Mail zu. Von Hand gilt die umgekehrte Erwartung: `identitaetGeaendert` fragt bei geänderter E-Mail „berichtigen oder neue Person“, der Import der Projektsteuerung erkennt am Namen allein. Keine frühere Entscheidung steht dagegen; F-0088 (Sammel-E-Mail) bleibt unberührt. Prototyp: 34 zufällige Listen mit 67 Personenfällen alle richtig, Listen ohne neue Adresse ergeben dasselbe wie heute, ein zweiter Import ändert nichts, die Reihenfolge der Zeilen spielt keine Rolle, Register und Projektsteuerung führen jede Person einmal.",
+        "umsetzungshinweis": "Ohne Frage zuordnen und in der Zeile sagen, wie „Firma ändert sich“: „E-Mail ändert sich: „alt“ → „neu““. Dieselbe Person ist es, wenn im Projekt genau eine Person diesen vollen Namen trägt (mit Vornamen, nicht der eigene Kontakt, Anrede widerspricht nicht), die Liste bei dem Namen genau eine Adresse und nicht mehr die alte nennt und dazu Funktion, Mobilnummer oder Firma gleich ist. Funktion und Mobilnummer sind sicher; bei der Firma bleibt der seltene Fall zweier Gleichnamiger im selben Büro, von denen einer nicht in der Liste steht. Sonst bleibt es wie heute eine neue Person (beide Adressen in der Datei, zwei Gleichnamige im Projekt, nichts außer dem Namen gleich). Kleinster Eingriff: `personenZuordnen` bekommt die Kontakte schon mit der neuen Adresse, seine Regeln bleiben. Diff (52 Zeilen, eine Datei): agenten/.arbeit/013/pruefer-a/prototyp-F-0167.diff, Prüfung: agenten/.arbeit/013/pruefer-a/a2-zufall-167.mjs und a3-ps.mjs. `vorhandenePerson` nicht ändern.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Die neue Beteiligtenliste eines Büros ist Alltag; kleinster Weg ohne neues Bedienelement.",
+        "am": "2027-01-01T23:04:12.668Z"
+      }
+    },
+    {
+      "id": "F-0168",
+      "iteration": 13,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T22:31:02.272Z",
+      "status": "geprueft",
+      "titel": "Excel-Import: Steht die Vertretung unter der Hauptperson, bekommt sie die Funktion und alle offenen Schritte – wählen lässt sich das nicht",
+      "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“, Vorschau",
+      "art": "bedienung",
+      "gewicht": "hoch",
+      "beschreibung": "In Beteiligtenlisten steht die Vertretung fast immer direkt unter der Hauptperson, mit derselben Funktion. KaPlan nimmt die letzte Zeile. In meiner Liste mit Seidel/Hartwig und Vogt/Neuss gingen dadurch 36 offene Schritte in 13 Planläufen an die Vertretungen, 6 davon stehen gerade an. Seidel und Vogt landen ohne Funktion unten in der Liste, obwohl sie weiter zuständig sind. Der Hinweis „Funktion steht weiter unten mit einer anderen Person – es gilt die letzte Zeile“ sagt es zwar, aber ich kann nichts tun: Die Zeile hat kein einziges Bedienelement, weder „diese nehmen“ noch „Zeile auslassen“. Ich muss abbrechen, die Excel-Datei des Büros umbauen und neu einlesen, bei jedem neuen Stand wieder. Dass eine Funktion genau eine Person hat, ist in Ordnung. Nur welche, möchte ich bestimmen.",
+      "schritte": [
+        "Projekt mit laufenden Planläufen, Fachplaner KIB = Maria Seidel, Planprüfer OLA = Henrik Vogt",
+        "Excel mit vier Zeilen: Fachplaner KIB Maria Seidel, Fachplaner KIB Tim Hartwig, Planprüfer OLA Dr.-Ing. Henrik Vogt, Planprüfer OLA Clara Neuss (Vertretung)",
+        "„Excel-Import“ → Datei wählen: Kasten „36 offene Schritte in 13 laufenden Planläufen an eine andere Person – 6 davon stehen gerade an“",
+        "In den vier Zeilen nach einer Wahl suchen: keine vorhanden",
+        "„4 Zeilen übernehmen“: Hartwig hat 25, Neuss 11 offene Schritte, Seidel und Vogt stehen unter „Personen ohne Funktion“"
+      ],
+      "erwartet": "Ich lege in der Vorschau fest, wer die Funktion bekommt. Ist eine der Personen schon besetzt, bleibt sie es, bis ich etwas anderes sage.",
+      "vorschlag": "Bei mehrfach genannter Funktion je Zeile ein Optionsfeld „übernimmt die Funktion“. Vorgewählt ist die Person, die die Funktion heute hat, wenn sie in der Liste steht, sonst die erste ohne „Vertretung“/„stv.“ in Name oder Bemerkung. Die andere wird als Person ohne Funktion hinterlegt. Der Hinweis lautet dann „2 Personen für Fachplaner KIB – bitte wählen“, und der Kasten zählt nach der Wahl neu, wie er es bei der Spalte „Funktion“ schon tut.",
+      "bild": "agenten/.arbeit/013/bilder/fach-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Am Programm gesehen (v4.xlsx, je Funktion Hauptperson und darunter Vertretung): 36 offene Schritte in 13 Planläufen gehen an die Vertretungen, 6 davon stehen an; Seidel und Vogt sind danach ohne Funktion, und die Zeile hat kein Bedienelement. Ursache: `letztePerson` in `berechnen`. Die Regel „es gilt die letzte Zeile“ stammt aus Commit 448319f (Behebung einer Doppelbesetzung) und ist eine Entscheidung der Umsetzung, kein Wunsch des Auftraggebers.",
+        "umsetzungshinweis": "Kein neues Bedienelement: Steht die Person, die die Funktion heute hat, in der Liste bei dieser Funktion, behält sie sie; sonst gilt die erste Zeile. Der Hinweis nennt, wer sie hat („die Funktion hat in dieser Liste Maria Seidel – die Person wird ohne Funktion hinterlegt“). Mit dem Prototyp wechselt bei v4.xlsx kein Schritt mehr. Die Vertretung bekommt die Funktion, wenn man sie im Reiter „Funktion“ besetzt. README Zeile 711 und INVENTAR nachziehen. Diff: agenten/.arbeit/013/pruefer-a/prototyp-F-0168-0170-0171.diff (erster Teil).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Die neue Beteiligtenliste eines Büros ist Alltag; kleinster Weg ohne neues Bedienelement.",
+        "am": "2027-01-01T23:04:12.746Z"
+      }
+    },
+    {
+      "id": "F-0169",
+      "iteration": 13,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T22:31:02.272Z",
+      "status": "zurueckgestellt",
+      "titel": "„Anstehende Schritte bei … lassen“: Nach einem Rücksprung liegt auch der neue Durchlauf wieder bei der ausgeschiedenen Person – samt E-Mail-Vorschlag an sie",
+      "ansicht": "Projekt · Reiter „Funktion“ · „Zuständigkeit wechselt“ → Planlauf, Dialog „E-Mail senden“, Karte „Personen ohne Funktion“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Henrik Vogt (Prüfer OLA) geht in Elternzeit, Clara Neuss übernimmt. Seine drei begonnenen Fachprüfungen soll er noch abschließen, also setze ich den Haken. Das klappt: 8 Schritte gehen an Neuss, 3 bleiben bei Vogt. Dann antwortet er bei BT-OLA-205 am 18.01. mit „Nein“. Der Plan geht zum Planer zurück und kommt am 03.02. zur zweiten Fachprüfung. Die liegt wieder bei Vogt, und KaPlan schlägt die Versandmail an h.vogt@prn.example.org vor. Der neue Durchlauf hat mit dem begonnenen nichts mehr zu tun, die Frist von 15 Arbeitstagen läuft bei jemandem, der nicht da ist. Zu sehen ist das nirgends: Am Schritt steht nur „Person: Henrik Vogt“, ohne Hinweis, dass er von Hand eingetragen ist und die Funktion inzwischen Clara Neuss hat. Unter „Personen ohne Funktion“ steht Vogt genauso wie Marlene Hoffstedt, obwohl er noch offene Schritte hat und sie keine. Nachgestellt an BT-OLA-204 und BT-OLA-205.",
+      "schritte": [
+        "Planprüfer OLA = Henrik Vogt, „Fachprüfung“ steht bei ihm an (BT-OLA-205)",
+        "Reiter „Funktion“ → „Planprüfer OLA“ → Clara Neuss erfassen → „Speichern“ → Haken „Anstehende Schritte bei Henrik Vogt lassen“ → „Besetzung wechseln“",
+        "„Fachprüfung“ mit „Nein“ erledigen, dann „Rückmeldung an Planer“, „Erneute Vorlage von Planer“, „Formale Prüfung“ mit „Ja“",
+        "„PLM an Planprüfer“ erledigen: Der Dialog „E-Mail senden“ schlägt Henrik Vogt vor, „Fachprüfung“ (2. Durchlauf) steht bei ihm",
+        "Reiter „Funktion“, Karte „Personen ohne Funktion“: kein Hinweis auf seine offenen Schritte"
+      ],
+      "erwartet": "Der Haken gilt für die Schritte, die beim Wechsel anstanden. Ein neuer Durchlauf geht an die Person, die die Funktion dann hat.",
+      "vorschlag": "Kam „von Hand“ durch diesen Haken zustande, nimmt der Rücksprung es zurück, und der neue Durchlauf folgt der Besetzung (eine in „Schritt anpassen“ gewählte Person bleibt wie bisher). Dazu in „Personen ohne Funktion“ klein unter dem Namen „noch 3 offene Schritte, 3 stehen an“ – dann weiß ich auch, wann ich Vogt löschen kann.",
+      "bild": "agenten/.arbeit/013/bilder/fach-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 3,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Am Programm gesehen (BT-OLA-205): Nach „Nein“, Rückmeldung, erneuter Vorlage und formaler Prüfung schlägt KaPlan die Versandmail an h.vogt@… vor, die Fachprüfung (2. Durchlauf) liegt wieder bei Henrik Vogt, obwohl Clara Neuss die Funktion hat. Ursache: `anstehendeBehalten` setzt `contactManuell`, und `rueckSprungAnwenden` nimmt beim neuen Durchlauf Soll, Nachweis und Ist zurück, die Person aber nicht. Der neue Index macht es schon richtig (`schritteFuerNeuenLauf`, README: „auch nicht die aus Anstehende Schritte bei … lassen“). Ohne eigenes Feld lassen sich Haken und „von Hand gewählt“ nicht unterscheiden; nur der Text im Änderungsprotokoll verrät es, und darauf sollte keine Regel bauen.",
+        "umsetzungshinweis": "Freiwilliges Feld am Schritt (im Prototyp `contactNurDurchlauf`), gesetzt nur in `anstehendeBehalten`, zurückgenommen in `rueckSprungAnwenden` samt `contactManuell`; die Besetzung zieht `zustaendigkeitenNachziehen` danach selbst nach. „Schritt anpassen“ behält es nur bei unveränderter Person. Keine neue DATEN_VERSION. Führt der Rücksprung in den Schritt selbst, gilt dasselbe: neuer Durchlauf, aktuelle Besetzung. Erprobt: BT-OLA-205 mit Kennzeichen geht an Clara Neuss samt E-Mail-Vorschlag, BT-OLA-204 ohne Kennzeichen bleibt bei Henrik Vogt. Grenze: Was vor der neuen Fassung mit dem Haken stehen blieb, trägt das Feld nicht. Den Zusatz in „Personen ohne Funktion“ weglassen: „Person löschen?“ nennt die offenen Schritte schon. Alternative ohne Feld: beim Rücksprung jede von Hand gesetzte Person zurücknehmen wie das Soll von Hand; sie nähme aber auch eine bewusst gewählte Person weg. Diff: agenten/.arbeit/013/pruefer-a/prototyp-F-0169.diff.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/engine.ts",
+          "src/bereiche/planlauf/domain/besetzung.ts",
+          "src/bereiche/planlauf/domain/types.ts",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt; ändert die Zuständigkeitsregel, allein in der nächsten Runde.",
+        "am": "2027-01-01T23:04:13.589Z"
+      }
+    },
+    {
+      "id": "F-0170",
+      "iteration": 13,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T22:31:02.272Z",
+      "status": "geprueft",
+      "titel": "Excel-Import: Wer in der neuen Beteiligtenliste fehlt, bleibt ohne ein Wort besetzt – die überfällige BVB-Freigabe liegt weiter bei der Ausgeschiedenen",
+      "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
+      "art": "funktion",
+      "gewicht": "mittel",
+      "beschreibung": "Marlene Hoffstedt war Bauvorlageberechtigte für OLA, LST und TK und ist ausgeschieden. Die neue Liste nennt für OLA Robert Lindqvist und für LST Thea Bergmann, TK hat das Büro vergessen. Nach dem Import steht Frau Hoffstedt weiter bei BVB TK, mit vier offenen Schritten, darunter die seit dem 30.12.2026 überfällige BVB-Freigabe von BT-TK-402. Ich erinnere also jemanden, der nicht mehr da ist. Weder die Vorschau noch die Kurzmeldung noch die Karte „Lücken der Zuständigkeit“ erwähnt es. Aus KaPlans Sicht ist die Funktion ja besetzt. Gefunden habe ich es nur, weil ich die Liste Zeile für Zeile daneben gelegt habe. Im Import der Planliste nennt KaPlan inzwischen die Pläne, die in der neuen Liste fehlen (F-0122). Hier fehlt das Gegenstück.",
+      "schritte": [
+        "Projekt mit Marlene Hoffstedt als Bauvorlageberechtigte OLA, LST und TK, „BVB-Freigabe“ von BT-TK-402 überfällig",
+        "Neue Beteiligtenliste ohne Frau Hoffstedt: BVB OLA = Lindqvist, BVB LST = Bergmann, keine Zeile für BVB TK",
+        "„Excel-Import“: Die Vorschau nennt sie nur als Ersetzte bei OLA und LST, zu TK steht nichts",
+        "Übernehmen und Reiter „Funktion“ ansehen: Bauvorlageberechtigter TK = Marlene Hoffstedt"
+      ],
+      "erwartet": "KaPlan nennt mir vor dem Übernehmen die besetzten Funktionen, die in der Liste nicht vorkommen.",
+      "vorschlag": "Unter der Vorschau ein Abschnitt wie im Planlisten-Import: „Besetzt, aber nicht in der Liste: Bauvorlageberechtigter TK (Marlene Hoffstedt, 4 offene Schritte, 1 steht an), …“, zuerst die Personen, die in der ganzen Datei nicht vorkommen. Nur zur Kenntnis, es wird nichts aufgehoben. Erst bei einer Liste mit mehreren Funktionen zeigen, damit eine Teilliste mit ein, zwei Zeilen nicht alles aufzählt.",
+      "bild": "agenten/.arbeit/013/bilder/fach-5.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Am Programm gesehen: In der Vorschau der Büroliste kommt Marlene Hoffstedt nicht vor; sie verliert zwei Funktionen und behält Bauvorlageberechtigter TK. `eintragen` hebt nur die Besetzung der vergebenen Funktionen auf. Das Gegenstück im Planlisten-Import gibt es seit F-0122. Eine Liste aller besetzten, nicht genannten Funktionen wäre bei Teillisten Lärm und käme der auf Wunsch entfernten Ansicht der Funktionen nahe.",
+        "umsetzungshinweis": "Ein Satz im vorhandenen Kasten „Mit diesem Import gehen …“, nur für Personen, die nicht in der Datei stehen, dort in mindestens einer Funktion ersetzt werden und mindestens eine behalten: „Ersetzt, aber nicht in der Liste: Marlene Hoffstedt (bleibt Bauvorlageberechtigter TK).“ Erprobt: erscheint bei v2.xlsx, nicht bei der Teilliste v4.xlsx. Grenzen: Wer in der Liste fehlt und nirgends ersetzt wird, steht nicht da; ohne wechselnde offene Schritte fehlt der Kasten und damit der Satz. Diff: agenten/.arbeit/013/pruefer-a/prototyp-F-0168-0170-0171.diff (zweiter Teil).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Die neue Beteiligtenliste eines Büros ist Alltag; kleinster Weg ohne neues Bedienelement.",
+        "am": "2027-01-01T23:04:12.816Z"
+      }
+    },
+    {
+      "id": "F-0171",
+      "iteration": 13,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-01T22:31:02.272Z",
+      "status": "geprueft",
+      "titel": "Excel-Import merkt sich nicht, dass „Planer OLA“ bei diesem Büro „Fachplaner OLA“ heißt – jede neue Liste muss von Hand neu zugeordnet werden",
+      "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“, Spalte „Funktion“",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Von 22 Zeilen der Büroliste trafen zehn keine Funktion, die ein Workflow nennt („Planer OLA“, „Prüfer OLA“, „Prüfstatik“, „Bauüberwachung“, „Planungskoordination“ …). Die Vorschau sagt es deutlich und schlägt meist das Richtige vor („meinten Sie „Fachplaner OLA“?“). Den Vorschlag kann ich aber nicht anklicken, sondern öffne die Auswahl, tippe und wähle, sechs Mal. Danach stimmt es. Lese ich dieselbe Liste noch einmal ein (das Büro schickt sie jeden Monat), sind alle sechs Zuordnungen vergessen. Dort steht wieder „Neue Funktion anlegen“, und wer es übersieht, hat zusätzlich eine Funktion „Prüfer OLA“, an die kein Schritt geht. Die Zuordnung der Spalten merkt sich KaPlan je Projekt, die der Funktionen nicht. Und eine einmal versehentlich angelegte Funktion meldet der nächste Import gar nicht mehr: Bei „Planer LST / TK“ steht dann nur „–“, ohne Hinweis und ohne Auswahl (im Bild die untere Zeile).",
+      "schritte": [
+        "Liste mit Funktion „Planer OLA“ (Jonas Wirth), „Prüfer OLA“, „Planer LST / TK“, „Bauüberwachung“, Spalte „Gewerk“ dort leer",
+        "„Excel-Import“, in der Spalte „Funktion“ für „Planer OLA“ → „Fachplaner OLA“ wählen, für „Prüfer OLA“ → „Planprüfer OLA“ usw., „Planer LST / TK“ stehen lassen, übernehmen",
+        "Dieselbe Datei noch einmal einlesen: „Planer OLA“, „Prüfer OLA“, „Prüfstatik“, „Bauüberwachung“ und „Planungskoordination“ stehen wieder auf „Neue Funktion anlegen“",
+        "Zeile „Planer LST / TK“: Hinweis „–“, keine Auswahl mehr"
+      ],
+      "erwartet": "Was ich einmal zugeordnet habe, gilt beim nächsten Stand derselben Liste wieder, sichtbar und änderbar.",
+      "vorschlag": "Die Wahl je Bezeichnung und Gewerk der Datei am Projekt merken, wie die Spalten, und beim nächsten Import vorwählen: „„Planer OLA“ wie beim letzten Import als „Fachplaner OLA““. Dazu den Vorschlag „meinten Sie …?“ in der Zeile als Knopf, der ihn mit einem Klick übernimmt. Die Auswahl auch bei vorhandenen Funktionen anbieten, die kein Workflow nennt.",
+      "bild": "agenten/.arbeit/013/bilder/fach-6.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Am Programm gesehen: Nach sechs Zuordnungen und „Übernehmen“ steht beim zweiten Einlesen derselben Datei wieder „6 Zeilen legen eine Funktion an, die kein Workflow nennt“. Die Wahl (`wahl` in RollenImport.tsx) gehört nur zum Dialog, die Spalten merkt sich das Projekt (`importSpalten`). „Meinten Sie …“ steht beim Öffnen der Auswahl schon ganz oben, das sind zwei Klicks; ein eigener Knopf lohnt nicht, und er übernähme auch falsche Vorschläge („Planungskoordination“ → „Baubetriebsplanung“).",
+        "umsetzungshinweis": "Nur merken: freiwilliges Feld neben den gemerkten Spalten (im Prototyp `importSpalten.funktionsNamen`: Funktion und Gewerk der Datei → Name der Funktion), geschrieben erst mit „Übernehmen“, beim nächsten Import vorgewählt; der Hinweis „„Planer OLA“ übernommen als „Fachplaner OLA““ steht schon da. Der Abgleich nennt das Feld bereits, `VERWEISFELDER` bleibt, weil keine Kennung gespeichert wird. Da es einen Funktionsnamen speichert, gehört es laut CLAUDE.md in `katalogUmstellung.ts`; findet sich der Name nicht mehr, fragt der Import wie heute. Auswahl auch bei vorhandenen Funktionen ohne Workflow weglassen: Sie erschiene an vielen richtigen Zeilen; wer „Planer LST / TK“ im Projekt löscht, wird beim nächsten Import wieder gefragt. Erprobt mit v2.xlsx. Diff: agenten/.arbeit/013/pruefer-a/prototyp-F-0168-0170-0171.diff (dritter Teil).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "src/bereiche/planlauf/domain/types.ts",
+          "src/bereiche/planlauf/store/katalogUmstellung.ts"
+        ],
+        "brauchtEntscheidung": "Meinen Büros mit „Planer“ immer den Fachplaner, mit „Prüfer“ immer den Planprüfer und mit „Prüfstatik“ immer den Prüfstatiker? Empfehlung: ja, dann erkennt KaPlan sie in jedem Projekt von selbst (`FUNKTIONS_SYNONYME`). Das Merken geht auch ohne Antwort.",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Nach dem Paket F-0167, gleiche Dateien.",
+        "am": "2027-01-01T23:04:12.986Z"
+      }
+    },
+    {
+      "id": "F-0172",
+      "iteration": 13,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T22:31:02.275Z",
+      "status": "zurueckgestellt",
+      "titel": "Funktion in einem Gewerk umbenannt: Workflows suchen weiter den alten Namen, die Meldung sagt nur „Funktion gespeichert.“",
+      "ansicht": "Planlaufmanagement · Einstellungen → Funktionen, Dialog der Funktion; Folge im Projekt · Reiter „Funktion“, Karte „Lücken der Zuständigkeit“",
+      "art": "bedienung",
+      "gewicht": "hoch",
+      "beschreibung": "„Bauvorlageberechtigter“ und „Planprüfer“ stehen neunmal in der Liste, je Gewerk einmal. Ich habe nur die Zeile KIB umbenannt, die ich brauche. KaPlan meldet „Funktion gespeichert.“, also hielt ich das für erledigt. Die mitgelieferten Workflows nennen aber weiter den alten Namen. In jedem neuen Projekt gibt es danach „BVB-Ingenieur KIB“, und obwohl die Funktion besetzt ist, startet der Planlauf ohne Person für diese Schritte. Die Karte „Lücken der Zuständigkeit“ meldet: „Das Projekt führt die Funktion „Bauvorlageberechtigter“ weder für KIB noch übergreifend.“ und bietet „Funktion anlegen …“ an. Wer dem folgt, hat dieselbe Funktion doppelt. Erst wenn auch die neunte und letzte Zeile umbenannt ist, zieht KaPlan Workflows und Projekte mit und sagt es. Die Regel steht in der README („sobald keine übergreifende Funktion mehr die alte trägt“), im Programm steht sie nirgends. Im Projekt selbst gibt es für denselben Fall schon eine passende Meldung („… Workflows nennen weiter „…“; neue Planläufe daraus haben für diese Schritte keine zuständige Person.“), in den Einstellungen fehlt sie.",
+      "schritte": [
+        "Einstellungen → Funktionen, nach „Bauvorlageberechtigter“ suchen: neun Zeilen.",
+        "Zeile KIB öffnen, Bezeichnung in „BVB-Ingenieur“ ändern, „Speichern“. Meldung: „Funktion gespeichert.“",
+        "Projekte → „Neues Projekt“ anlegen (K4713, Testprojekt Süd).",
+        "Im Projekt · Funktion → „Person hinzufügen“: „BVB-Ingenieur KIB“ mit Erika Beispiel besetzen.",
+        "Planliste → „Neuer Eintrag“: TS-KIB-001, Gewerk KIB, „Anlegen und Planlauf starten“. Meldung: „… 6 Schritte noch ohne Person.“",
+        "Reiter „Funktion“: Die Karte „Lücken der Zuständigkeit“ führt „Bauvorlageberechtigter · KIB“ mit „Funktion anlegen …“, darunter steht „BVB-Ingenieur KIB“ als besetzt.",
+        "Zweites Mal nachgestellt mit „Planprüfer KIB“ → „Prüfsachverständiger“: dasselbe Ergebnis."
+      ],
+      "erwartet": "Eine umbenannte Funktion heißt danach überall so, oder das Programm sagt mir beim Speichern, wo sie noch den alten Namen trägt.",
+      "vorschlag": "Am einfachsten für mich wäre, dass der Dialog beim Ändern der Bezeichnung ein vorgewähltes Kästchen zeigt: „Auch in den übrigen 8 Gewerken umbenennen“. Dann ziehen Workflows und Projekte mit wie heute nach der letzten Zeile. Die kleine Lösung ist die Meldung, die es im Projekt schon gibt: „Funktion gespeichert – 3 Workflows nennen weiter „Bauvorlageberechtigter“. Sie ziehen mit, sobald die Funktion in allen Gewerken umbenannt ist.“",
+      "bild": "agenten/.arbeit/013/bilder/einstieg-1.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Am Programm gesehen: „Bauvorlageberechtigter KIB“ → „BVB-Ingenieur“ meldet „Funktion gespeichert.“; im neuen Projekt steht danach „6 Schritte noch ohne Person“, die Karte sagt „Das Projekt führt die Funktion „Bauvorlageberechtigter“ weder für KIB noch übergreifend.“. Wer „Funktion anlegen …“ folgt, kann den Schritt besetzen, hat aber „BVB-Ingenieur“ und „Bauvorlageberechtigter“ für KIB nebeneinander. Dass die Workflows erst mit dem letzten Gewerk mitziehen, ist gewollt (`standardFunktionAendern`), es fehlt nur der Hinweis. Im Projekt gibt es ihn.",
+        "umsetzungshinweis": "Nur die Kurzmeldung in pages/Funktionen.tsx: „Funktion gespeichert – 3 Workflows nennen weiter „Bauvorlageberechtigter“ und ziehen erst mit, wenn die Funktion in allen Gewerken umbenannt ist.“ Sie sagt auch den Ausweg, den die Meldung im Projekt nicht kennt. Bei Funktionen, die kein Workflow nennt, bleibt es bei „Funktion gespeichert.“ (erprobt). Das vorgewählte Kästchen „in allen Gewerken“ wäre ein neues Bedienelement für einen seltenen Vorgang, vorerst weglassen. Diff (10 Zeilen): agenten/.arbeit/013/pruefer-a/prototyp-F-0172.diff.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/Funktionen.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt; in dieser Runde kein Platz, nächste Runde.",
+        "am": "2027-01-01T23:04:13.721Z"
+      }
+    },
+    {
+      "id": "F-0173",
+      "iteration": 13,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T22:31:02.275Z",
+      "status": "geprueft",
+      "titel": "„Projekt archivieren“ verschweigt, dass auch die überfälligen Schritte aus „Fristen & Erinnerungen“ verschwinden",
+      "ansicht": "Planlaufmanagement · Projekt → Einstellungen, Karte „Projekt archivieren“; Hinweis im archivierten Projekt; Fristen & Erinnerungen",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Die Karte sagt: „Nimmt das Projekt aus Übersicht und Seitenleiste – es bleibt erhalten und lässt sich zurückholen“. Im Demoprojekt laufen Planläufe, vier Schritte sind überfällig. Ein Klick ohne Rückfrage, und „Fristen & Erinnerungen“ zeigt „Nichts offen“ mit einem Haken, der rote Zähler ist weg. Die Kurzmeldung nennt nur die Projektliste. Dass archivierte Projekte dort fehlen, ist so gewollt; es steht nur an keiner der beiden Stellen, auch nicht im Hinweis des archivierten Projekts („Es erscheint nicht in Übersicht und Seitenleiste.“). Beim Wegnehmen des Sterns, das weniger bewirkt, sagt KaPlan es dagegen: „… 4 überfällige Schritte stehen nicht mehr in Übersicht und Fristen & Erinnerungen.“",
+      "schritte": [
+        "Frisches Profil: Seitenleiste zeigt an „Fristen & Erinnerungen“ die rote 4.",
+        "Ausbaustrecke Nordkreuz → Einstellungen → Karte „Projekt archivieren“ lesen, „Archivieren“ klicken.",
+        "Kurzmeldung: „„Ausbaustrecke Nordkreuz“ archiviert – es steht in der Projektliste unter „Archiv“.“",
+        "„Fristen & Erinnerungen“ öffnen: Alle (0), „Nichts offen“.",
+        "Zweimal in getrennten Profilen nachgestellt."
+      ],
+      "erwartet": "Vor dem Klick lese ich, dass auch die Fristen verschwinden, und danach, wie viele überfällige Schritte das betrifft.",
+      "vorschlag": "Den Satz der Karte ersetzen: „Nimmt das Projekt mit seinen Fristen aus Übersicht, Fristen & Erinnerungen und Seitenleiste – es lässt sich zurückholen“, ebenso im Hinweis des archivierten Projekts: „Es erscheint nicht in Übersicht, Fristen & Erinnerungen und Seitenleiste.“ Den Hinweis teilen sich alle drei Bereiche, der Zusatz gilt so nur im Planlaufmanagement. Die Kurzmeldung bei überfälligen Schritten wie beim Stern: „… archiviert – 4 überfällige Schritte stehen nicht mehr in Fristen & Erinnerungen.“ Eine Rückfrage braucht es nicht.",
+      "bild": "agenten/.arbeit/013/bilder/einstieg-2.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt (5190): Karte „Projekt archivieren“, Tooltip, Kurzmeldung und der Hinweis im archivierten Projekt nennen nur Übersicht und Seitenleiste. Danach ist „Fristen & Erinnerungen“ leer („Nichts offen“), obwohl Schritte überfällig sind. Das Verhalten selbst ist gewollt (CLAUDE.md: archivierte Projekte fehlen in den bereichsweiten Fristenlisten, im Projekt bleiben die Fristen sichtbar) – falsch ist nur der unvollständige Satz. Keine Rückfrage: das ist so entschieden.",
+        "umsetzungshinweis": "Nur Texte: Unterzeile der Karte (pages/projekt/Einstellungen.tsx, Z. 143) „Nimmt das Projekt aus Übersicht, Fristen & Erinnerungen und Seitenleiste – es bleibt erhalten und lässt sich zurückholen“. In src/gemeinsam/ProjektBereiche.tsx der Tooltip von `ArchivKnopf` (Z. 216) und der Satz in `ArchivHinweis` (Z. 239) ebenso; dort gilt der Baustein für alle drei Bereiche, deshalb den Teil mit den Fristen nur für das Planlaufmanagement einsetzen (die Baubetriebsplanung nennt ihre Liste anders und ist hier nicht zu ändern). Keine Zahl offener Schritte in der Kurzmeldung, keine Rückfrage. (Vorschlag aus dem Code abgeleitet, nicht als Prototyp erprobt.)",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/Einstellungen.tsx",
+          "src/gemeinsam/ProjektBereiche.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
+        "am": "2027-01-01T23:04:13.062Z"
+      }
+    },
+    {
+      "id": "F-0174",
+      "iteration": 13,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T22:31:02.275Z",
+      "status": "geprueft",
+      "titel": "Gruß mit dem Baustein „Absender“: In der Vorschau steht der Name, in der E-Mail eines neuen Projekts fehlt er ohne Hinweis",
+      "ansicht": "Einstellungen → Vorlagen → „Bearbeiten“; Projekt → Einstellungen, Karte „E-Mails“; Dialog „E-Mail für Outlook vorbereiten“",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Ich wollte die Erinnerung freundlicher machen und habe am Ende „Viele Grüße“ und den Baustein „Absender“ ergänzt. Die Vorschau zeigt „Planlaufmanagement Nordkreuz“, also war ich zufrieden. In einem neu angelegten Projekt endet die E-Mail mit „Viele Grüße“ und einer leeren Zeile, denn der Absendername ist dort leer, und niemand weist darauf hin. Dass Outlook die Signatur selbst anhängt und ich gar keinen Gruß brauche, steht im Editor nicht sichtbar, nur im Tooltip des Bausteins und in einer Karte in den Einstellungen jedes Projekts. Diese Karte „E-Mails“ erklärt dafür zweimal dasselbe in einer Schreibweise, die ich nirgends sonst gesehen habe („für {{absender}} in selbst angelegten Vorlagen – die mitgelieferten Vorlagen verwenden den Absender nicht mehr“). Im Editor heißt der Baustein schlicht „Absender“, und „nicht mehr“ sagt mir als Neuem nichts. Dass die mitgelieferten Vorlagen ohne Gruß enden, ist gewollt und nicht gemeint.",
+      "schritte": [
+        "Einstellungen → Vorlagen → „Freundliche Erinnerung“ → „Bearbeiten“.",
+        "Ans Ende des Textes „Viele Grüße“ schreiben, neue Zeile, Baustein „Absender“ einfügen: Die Vorschau zeigt „Viele Grüße / Planlaufmanagement Nordkreuz“. „Speichern“.",
+        "Neues Projekt K4714 anlegen, Fachplaner KIB mit Erika Beispiel besetzen, Plan WA-KIB-001 anlegen und Planlauf starten.",
+        "Fristen & Erinnerungen → „Erinnern“ an diesem Schritt: Die Nachricht endet mit „Viele Grüße“ und einer leeren Zeile, kein Hinweis.",
+        "Projekt → Einstellungen → Karte „E-Mails“: „Absendername“ ist leer.",
+        "Zweimal in getrennten Profilen nachgestellt."
+      ],
+      "erwartet": "Entweder steht im Editor, dass ich keinen Gruß brauche, oder der Absender ist auch in einem neuen Projekt gefüllt.",
+      "vorschlag": "Die Unterzeile des Editors ersetzen: statt „Platzhalter werden beim Vorbereiten der E-Mail automatisch befüllt“ der Satz „Gruß und Signatur hängt Outlook an – der Text endet ohne“. In der Karte „E-Mails“ beide Hinweise unter den Feldern streichen und die Unterzeile kürzen auf „Für den Platzhalter „Absender“ in eigenen Vorlagen“. Absendername und Absender-E-Mail mit den Angaben aus „Angemeldet als“ vorbelegen (als `vorschlag`), dann bleibt die Stelle nicht leer.",
+      "bild": "agenten/.arbeit/013/bilder/einstieg-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt (5190, dazu Code): In einem neu angelegten Projekt ist der Absender leer (pages/Projekte.tsx Z. 209, domain/register.ts Z. 163); eine eigene Vorlage mit {{absender}} ergibt eine E-Mail mit leerer Stelle, ohne Warnung – anders als bei Freigabe-Nr. oder SharePoint-Link, für die „[… fehlt]“ steht. Die Karte „E-Mails“ erklärt den Absender dreimal (zwei Feldhinweise, ein Hinweiskasten). Der frühere Beschluss G-2e betrifft nur die mitgelieferten Vorlagen (ohne Grußformel und ohne {{absender}}) – für eigene Vorlagen blieb der Platzhalter bewusst bestehen; der Vorschlag widerspricht dem nicht.",
+        "umsetzungshinweis": "domain/email.ts, `werteFuerKontext` (Z. 194 f.): `absenderName.trim()`, sonst Name unter „Angemeldet als“ (`data.bearbeiter`), E-Mail ebenso. Solange dort noch der Vorgabename steht (`STANDARD_BEARBEITER`, „Max Mustermann“), stattdessen „[Absender fehlt]“ nach dem Muster der übrigen `FEHLT_…` – dann warnt der E-Mail-Dialog von selbst (`fehlendeAngaben`). In der Karte beide Felder mit `vorschlag` (Name und E-Mail der angemeldeten Person), eine Unterzeile, dafür beide Feldhinweise und den Hinweiskasten streichen. Keine Umstellung gespeicherter Daten. Die mitgelieferten Vorlagen nicht anfassen. (Vorschlag aus dem Code abgeleitet, nicht als Prototyp erprobt.)",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/email.ts",
+          "src/bereiche/planlauf/pages/projekt/Einstellungen.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
+        "am": "2027-01-01T23:04:13.136Z"
+      }
+    },
+    {
+      "id": "F-0175",
+      "iteration": 13,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T22:31:02.275Z",
+      "status": "geprueft",
+      "titel": "Projekte: „Alle Bearbeiter sehen alle Projekte.“ trifft nicht zu",
+      "ansicht": "Planlaufmanagement · Projekte, Hinweis neben der Suche",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Nach diesem Satz bin ich davon ausgegangen, dass meine Kollegin das eben angelegte Projekt an ihrem Rechner sieht. Auf derselben Seite steht links unten klein: „Daten werden lokal im Browser gespeichert.“ Beides zusammen passt nicht; zutreffend ist der zweite Satz, die Kollegin sieht erst etwas, wenn ich ihr eine Sicherung gebe. Ein Neuer kann dadurch die Weitergabe oder die Sicherung unterlassen.",
+      "schritte": [
+        "Planlaufmanagement → Projekte.",
+        "Hinweis neben der Suche lesen: „Alle Bearbeiter sehen alle Projekte. Mit Stern markierte Projekte erscheinen in Übersicht, Fristen & Erinnerungen und Seitenleiste.“",
+        "Seitenleiste unten lesen: „Daten werden lokal im Browser gespeichert.“",
+        "In einem zweiten Browserprofil dieselbe Seite öffnen: Das im ersten Profil angelegte Projekt ist dort nicht zu sehen."
+      ],
+      "erwartet": "Der Hinweis macht keine Zusage über andere Personen, die das Programm nicht einhält.",
+      "vorschlag": "Den ersten Satz ersatzlos streichen. Es bleibt: „Mit Stern markierte Projekte erscheinen in Übersicht, Fristen & Erinnerungen und Seitenleiste.“ (`src/bereiche/planlauf/pages/Projekte.tsx`; derselbe Wortlaut in README und INVENTAR)",
+      "bild": "agenten/.arbeit/013/bilder/einstieg-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 2,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Gesehen (5190): Die Projektliste beginnt mit „Alle Bearbeiter sehen alle Projekte.“ KaPlan hat keinen Server, jeder Browser hat seinen eigenen Bestand – der Satz ist falsch und weckt die Erwartung, die Kollegin sähe die Änderungen. Er stammt aus dem ersten Entwurf, keine Entscheidung dahinter.",
+        "umsetzungshinweis": "Den ersten Satz ersatzlos streichen (pages/Projekte.tsx Z. 105), der Rest zum Stern bleibt; ebenso README Z. 2846, docs/INVENTAR.md Z. 84 und der Kommentar an `markiert` in domain/types.ts Z. 84. Erst nach F-0164 (gleiche Datei). Nur zur Kenntnis, hier nicht ändern: Die Projektsteuerung hat denselben Satz („Alle sehen alle Projekte.“, pages/Projekte.tsx Z. 103), die Baubetriebsplanung nicht. (Vorschlag aus dem Code abgeleitet, nicht als Prototyp erprobt.)",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/Projekte.tsx",
+          "src/bereiche/planlauf/domain/types.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
+        "am": "2027-01-01T23:04:13.199Z"
+      }
+    },
+    {
+      "id": "F-0176",
+      "iteration": 13,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T22:31:02.275Z",
+      "status": "geprueft",
+      "titel": "Terminrechner: Wer den Workflow wechselt, verliert still den Zielschritt und vergleicht dann zwei verschiedene Termine",
+      "ansicht": "Planlaufmanagement · Terminrechner, Felder „Workflow“ und „Zielschritt“",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Die Frage war: Wann habe ich die Freigabe, ohne und mit Prüfstatik? Ich habe „BVB-Freigabe“ als Zielschritt gewählt (Fr 19.03.2027) und dann nur den Workflow auf „VVBau mit Prüfstatik“ gestellt. Jetzt steht da Di 18.05.2027. Das ist aber das Ende des Planlaufs, die Freigabe wäre am Do 29.04.2027. Der Zielschritt ist ohne Meldung auf „Ende des Planlaufs“ zurückgefallen, obwohl es „BVB-Freigabe“ auch im neuen Workflow gibt. Die Überschrift im blauen Feld ändert sich mit, ich habe es trotzdem erst beim zweiten Hinsehen bemerkt, weil ich auf das Datum geschaut habe. Beim Wechsel der Richtung bleibt der Zielschritt dagegen stehen.",
+      "schritte": [
+        "Terminrechner, „Ohne Projekt“, Workflow „VVBau ohne Prüfstatik“, Richtung „Vorwärts“, Eingang der Planung 01.03.2027.",
+        "Zielschritt „BVB-Freigabe“ wählen: Ergebnis „Abschluss von „BVB-Freigabe““ Fr 19.03.2027.",
+        "Nur den Workflow auf „VVBau mit Prüfstatik“ stellen: Ergebnis „Ende des Planlaufs“ Di 18.05.2027, Zielschritt steht auf „Ende des Planlaufs“.",
+        "Zielschritt wieder auf „BVB-Freigabe“ stellen: Do 29.04.2027.",
+        "Ebenso beim Wechsel auf „VVBau STE“; zweimal in getrennten Profilen nachgestellt."
+      ],
+      "erwartet": "Der Zielschritt bleibt, wenn der neue Workflow einen Schritt mit diesem Namen hat.",
+      "vorschlag": "Beim Wechsel des Workflows den Schritt gleichen Namens wieder wählen und nur, wenn es keinen gibt, auf „Ende des Planlaufs“ zurückfallen (`workflowWaehlen` in `src/bereiche/planlauf/pages/Terminrechner.tsx`). Kein zusätzlicher Text nötig.",
+      "bild": "agenten/.arbeit/013/bilder/einstieg-5.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt (5190): Rückwärts zum Ziel „BVB-Freigabe“ gerechnet ergibt 19.03.2027; nach dem Wechsel des Workflows steht das Ziel wieder auf „Ende des Planlaufs“ und der Start auf 18.05.2027, ohne Hinweis – mit dem gleichnamigen Schritt wären es 29.04.2027. Ebenso geht die gewählte Antwort im Szenario verloren. Ursache: `workflowWaehlen` in pages/Terminrechner.tsx leert beides.",
+        "umsetzungshinweis": "In `workflowWaehlen` den Zielschritt im neuen Workflow über `schrittBezeichnung` (domain/terminrechner.ts) wiederfinden, sonst über den Namen, wenn es ihn dort genau einmal gibt; nur wenn er fehlt, „Ende des Planlaufs“. Die gewählten Antworten ebenso über Schrittname und Antworttext mitnehmen (gleiche Stelle, gleicher Handgriff). „Eingaben zurücksetzen“ ruft dieselbe Funktion mit '' – dort weiter leeren. Keine Meldung: Das Feld steht sichtbar daneben. (Vorschlag aus dem Code abgeleitet, nicht als Prototyp erprobt.)",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/Terminrechner.tsx",
+          "src/bereiche/planlauf/domain/terminrechner.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
+        "am": "2027-01-01T23:04:13.279Z"
+      }
+    },
+    {
+      "id": "F-0177",
+      "iteration": 13,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-01T22:31:02.275Z",
+      "status": "geprueft",
+      "titel": "Vorlagen: „Anlass“ verspricht, die Vorlage werde automatisch vorgeschlagen – für eine eigene Vorlage geschieht das nie",
+      "ansicht": "Einstellungen → Vorlagen → „Neue Vorlage“, Feld „Anlass“; Fristen & Erinnerungen → „Erinnern“",
+      "art": "verstaendlichkeit",
+      "gewicht": "gering",
+      "beschreibung": "Unter „Anlass“ steht: „Bestimmt, welche Vorlage automatisch vorgeschlagen wird.“ Ich habe „Unsere Erinnerung“ mit dem Anlass „Erinnerung (Frist läuft)“ angelegt und erwartet, dass sie bei „Erinnern“ vorgewählt ist. Vorgewählt bleibt „Freundliche Erinnerung“, meine steht ganz unten in der Auswahl. KaPlan nimmt die erste Vorlage des Anlasses in der Liste, und eine eigene steht immer am Ende; umordnen lässt sich die Liste nicht. Der Weg wäre, die mitgelieferte zu ändern oder zu löschen, das sagt aber niemand. Gleiches Feld wie F-0064, dort geht es jedoch um die Auswahl bei mehreren Schritten.",
+      "schritte": [
+        "Einstellungen → Vorlagen → „Neue Vorlage“: Name „Unsere Erinnerung“, der Anlass „Erinnerung (Frist läuft)“ ist schon vorgewählt, „Speichern“.",
+        "Fristen & Erinnerungen → „Erinnern“ an einem Schritt, der nicht überfällig ist.",
+        "Feld „Vorlage“: „Freundliche Erinnerung · Erinnerung (Frist läuft)“; „Unsere Erinnerung“ steht an letzter Stelle.",
+        "An einem zweiten Schritt ebenso; zweimal in getrennten Profilen nachgestellt."
+      ],
+      "erwartet": "Lege ich zu einem Anlass eine eigene Vorlage an, schlägt KaPlan sie vor.",
+      "vorschlag": "Eine selbst angelegte Vorlage des Anlasses vor der mitgelieferten vorschlagen (`vorlageVorschlagen` in `src/bereiche/planlauf/domain/email.ts`), dann stimmt der Satz. Soll es beim heutigen Verhalten bleiben, den Satz ersetzen: „Vorgeschlagen wird die erste Vorlage des Anlasses in der Liste.“",
+      "bild": "agenten/.arbeit/013/bilder/einstieg-6.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 2,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt (5190): Eine eigene Vorlage mit Anlass „Erinnerung“ steht an letzter Stelle der Liste, vorgewählt bleibt „Freundliche Erinnerung“. Der Hinweis am Feld „Anlass“ sagt dagegen „Bestimmt, welche Vorlage automatisch vorgeschlagen wird.“ – `vorlageVorschlagen` (domain/email.ts) nimmt die erste des Anlasses ohne {{liste}}, neue Vorlagen kommen immer ans Ende, umordnen kann man sie nicht.",
+        "umsetzungshinweis": "Nur den Hinweis berichtigen, das Vorschlagen nicht ändern: Nähme KaPlan die jüngste oder eigene Vorlage, stünde jede Spezialvorlage überall vorn, auch in den E-Mail-Regeln (domain/mailRegeln.ts nutzt dieselbe Funktion). Zusammen mit F-0064 ein Satz am Feld „Anlass“ (pages/Vorlagen.tsx, Z. 433), etwa: „Vorgewählt wird die oberste Vorlage mit diesem Anlass; „Erinnern …“ für mehrere Schritte bietet nur Erinnerungen und Mahnungen an.“ Damit ist F-0064 miterledigt. Kein Sortieren der Vorlagen und kein Feld „Standard“ einführen – das wäre eine zweite Bedienweise für wenig Gewinn. (Vorschlag aus dem Code abgeleitet, nicht als Prototyp erprobt.)",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/Vorlagen.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
+        "am": "2027-01-01T23:04:13.347Z"
+      }
+    },
+    {
+      "id": "F-0178",
+      "iteration": 13,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-01T22:31:02.276Z",
+      "status": "in-arbeit",
+      "titel": "Abgleich löscht das Pflichtenheft samt Ausgaben, wenn man die Projektdaten der Kollegin übernimmt",
+      "ansicht": "Seitenleiste „Einspielen“ → „Abgleichen und auswählen …“, Dialog „Sicherung abgleichen“, Zeile „Projektdaten“; danach Projekt · Reiter „Pflichtenheft“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Das Pflichtenheft gehört im Abgleich zu den „Projektdaten“ und ist nur mit ihnen zusammen wählbar. Hat die Kollegin im selben Projekt nur die Beschreibung geändert und kennt das Pflichtenheft nicht, entfernt „Übernehmen“ das ganze Pflichtenheft des Bestands: 17 Abschnitte und die vermerkte Ausgabe sind weg, der Reiter zeigt „Noch kein Pflichtenheft“. Der Dialog nennt vorher nur „Beschreibung · Pflichtenheft“ – nicht, dass es in der Sicherung fehlt –, und die Zeile „zuletzt geändert – Bestand: 08.03.2027 · Sicherung: 10.03.2027“ legt die Sicherung sogar als den neueren Stand nahe. Die Kurzmeldung sagt „Abgleich übernommen – 1 Element übernommen.“ Haben beide das Pflichtenheft, fällt es auf den älteren Stand zurück: Nach Annas zweiter Ausgabe (08.03. und 09.03.2027) und einer Beschreibungsänderung der Kollegin bleiben nur die Ausgabe vom 08.03. und der alte Deckblatttitel, die Ausgabe vom 09.03. und der neue Titel sind weg. Zum Vergleich: Wer das Pflichtenheft von Hand löscht, erfährt laut README vorher, welche Ausgaben verloren gehen. Rückgängig geht es nur mit einer eigenen Sicherung, und die bietet dieser Weg nicht an. Nicht dasselbe wie F-0083: Dort fehlen die Werte in der Anzeige, hier geht Arbeit verloren, auch wenn man die Zeile richtig liest. Zweimal nachgestellt, dazu die Variante mit zwei Ausgaben. Hell geprüft; die Darstellung ändert nichts daran.",
+      "schritte": [
+        "Zwei Browserprofile (Anna Beispiel, Berta Muster) mit demselben Demobestand: bei Anna „Sicherung“, bei Berta „Einspielen“ → „Alles ersetzen“",
+        "Anna, 08.03.: Projekt „Ausbaustrecke Nordkreuz“ → Reiter „Pflichtenheft“ → „Pflichtenheft erstellen“ (Assistent durchklicken) → „Als PDF ausgeben“, erste Ausgabe vermerken",
+        "Berta, 10.03.: Projekt → „Einstellungen“ → „Bearbeiten“ → Beschreibung „Mit Lärmschutzwand Süd.“ → „Speichern“; „Sicherung“ herunterladen",
+        "Anna, 12.03.: „Einspielen“ → Bertas Datei → „Abgleichen und auswählen …“; Zeile „2026-014 Ausbaustrecke Nordkreuz · Projektdaten“ (geändert: „Beschreibung · Pflichtenheft“) ankreuzen → „Übernehmen“",
+        "Reiter „Pflichtenheft“: „Noch kein Pflichtenheft“ (Bild qualitaet-1b.jpg)"
+      ],
+      "erwartet": "Die Beschreibung der Kollegin lässt sich übernehmen, ohne das eigene Pflichtenheft zu verlieren. Ein Pflichtenheft, das die Sicherung nicht hat, bleibt stehen, und keine vermerkte Ausgabe verschwindet ohne ausdrückliche Rückfrage.",
+      "vorschlag": "Das Pflichtenheft als eigene Zeile im Projekt führen („Pflichtenheft · 17 Abschnitte, 1 Ausgabe“), getrennt von den Projektdaten wählbar. Fehlt es in der Sicherung, heißt die Zeile „nur im Bestand – bleibt unverändert“, und die Übernahme der Projektdaten fasst es nicht an. Haben beide eines und ginge eine Ausgabe verloren, sagt die Zeile das mit Datum, bevor man sie wählt. Stufe davor mit wenig Aufwand: in `abgleichAnwenden` beim Projekt `pflichtenheft` des Bestands behalten, wenn die Sicherung keines hat.",
+      "bild": "agenten/.arbeit/013/pruefer-b/bild-4c.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 5,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt (5190): Anna erstellt ein Pflichtenheft (17 Abschnitte, 1 Ausgabe), Berta ändert in ihrem Stand nur die Beschreibung. Im Abgleich steht „Beschreibung · Pflichtenheft“ ohne Warnung; nach dem Übernehmen zeigt der Reiter „Noch kein Pflichtenheft“, auch die Ausgabe ist weg. In 400 Zufallspaaren (800 Abgleiche, „alles gewählt“) ging das Pflichtenheft in 61 von 116 Fällen verloren – immer, wenn die andere Seite keines hatte. Ursache: abgleichAnwenden, case 'projekt', ersetzt das ganze Projekt-Objekt bis auf `markiert`. Alle Felder mit demselben Muster: `pflichtenheft` (Verlust, ganzes Dokument samt Ausgaben und Änderungsindex – auch, wenn beide eines haben); `importSpalten` (die gemerkte Spaltenzuordnung fällt weg, wenn die Sicherung keine hat); `settings.feiertage` und `settings.freieTageNamen` (freie Tage des Bestands werden ersetzt, die Zeile sagt nur „Einstellungen“, Termine verschieben sich – N-139); `settings.erinnerungVorlaufTage`, `absenderName`, `absenderEmail` (ebenfalls nur „Einstellungen“); `stammdaten`, `beschreibung`, `name`, `nummer`, `gNummer` (Feldname steht da, der Wert nicht – F-0083). `markiert` bleibt schon heute. NICHT betroffen: Planpakete (eigene Zeilen unter „Einträge“) und Gewerke (eigene Zeilen). Keine frühere Entscheidung dagegen (fruehere-entscheidungen.md, OPTIMIERUNG.md, offene Fragen geprüft).",
+        "umsetzungshinweis": "„Behalten, wenn die Sicherung keines hat“ genügt nicht: Haben beide eines, ersetzt die Zeile „Projektdaten“ weiter das ganze Dokument, und wer die freien Tage übernehmen will, bekommt das Pflichtenheft ungewollt mit. Kleinster vollständiger Weg (Prototyp agenten/.arbeit/013/pruefer-b/prototyp-abgleich.diff, im Programm und mit Zufallsbeständen geprüft): (1) `pflichtenheft` aus formProjekt nehmen und als eigenes Element der Art 'pflichtenheft' führen – eine Gruppe mit einer Zeile unter den Projektdaten, die Anzeige entsteht ohne neuen Baustein. Nur im Bestand: bleibt. Nur in der Sicherung: „neu“, vorgewählt wie jedes neue Element. Beide verschieden: „geändert“, nie vorgewählt, mit der Warnung „Ersetzt das Pflichtenheft des Bestands samt der Ausgabe vom …“ (Ausgaben, deren Kennung die Sicherung nicht führt). Nicht „das jüngere“ wählen: Das Pflichtenheft hat keinen Änderungszeitpunkt, der des Projekts gilt für etwas anderes. Zusammenführen auf Abschnittsebene lohnt nicht. (2) `importSpalten`: aus dem Vergleich nehmen, beim Übernehmen `p.importSpalten ?? alt.importSpalten`. (3) Freie Tage: den vorhandenen Text aus `projektAenderungen` (domain/protokoll.ts) als Warnung an die Zeile – löst N-139 mit einer Zeile. Achtung: In abgleichAnwenden den Vorstand aus `d.projects`, nicht aus `bestand` nehmen, sonst hebt die Zeile „Projektdaten“ ein eben übernommenes Pflichtenheft wieder auf (im Prototyp passiert und behoben). Deutsche Feldnamen für die Teile des Pflichtenhefts in FELDNAMEN ergänzen (im Prototyp steht noch „ausgaben“). Kein Datenmodell, keine DATEN_VERSION.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/abgleich.ts",
+          "src/bereiche/planlauf/components/Abgleich.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Wichtigstes der Runde: Beim Abgleich darf niemand mehr ohne Warnung eigene Arbeit verlieren. Ein Paket, Entwurf des Prüfers liegt vor.",
+        "am": "2027-01-01T23:04:12.351Z"
+      },
+      "umsetzung": {
+        "programmierer": "schwer",
+        "zweig": "arbeit/F-0178",
+        "iteration": 13,
+        "begonnenAm": "2027-01-01T23:04:13.932Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0179",
+          "F-0181",
+          "F-0081"
+        ]
+      }
+    },
+    {
+      "id": "F-0179",
+      "iteration": 13,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-01T22:31:02.276Z",
+      "status": "in-arbeit",
+      "titel": "Abgleich macht eigene erledigte Schritte wieder offen – ein Planverzeichnis ist nur als Ganzes wählbar",
+      "ansicht": "Dialog „Sicherung abgleichen“, Zeilen der Einträge; danach Planlauf und Export „Chronik“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Arbeiten zwei Kolleginnen in einer Woche am selben Eintrag, gibt es beim Abgleich nur „alles von ihr“ oder „nichts von ihr“. Am härtesten trifft es ein Planverzeichnis, dessen Pläne einzeln laufen: Anna erledigt an Plan …-GR zwei Schritte, Berta an Plan …-SC einen. Der Dialog zeigt dafür eine einzige Zeile „Planverzeichnis NK-KIB-PLV-001 · 2 Pläne, 3 Planläufe“ mit einem Kästchen. Wählt Anna es, um Bertas Plan zu bekommen, ist ihr eigener Plan zurückgesetzt: „Fachprüfung“ (Ist 02.02.2027, Prüfbericht-Nr.) und „PLM an BVB zur Freigabe“ (Ist 03.02.2027) sind wieder offen, die Kopfkarte meldet „„Fachprüfung“ 9 Arbeitstage überfällig“. Die Chronik vom 01. bis 05.02.2027 nennt danach nur noch Bertas eine Erledigung, Annas zwei fehlen. Es genügt sogar, dass die Kollegin nur die Bemerkung eines Einzelplans ändert: Am Plan NK-KIB-EÜ-004 waren danach beide von Anna erledigten Schritte wieder offen. Der Dialog nennt nur „Schritte“; wessen Schritte weiter sind, steht nirgends, und „zuletzt geändert“ weist auf die Sicherung als neueren Stand. Die Kurzmeldung sagt nichts vom Verlust. Das Protokoll im Bestand behält den Satz „„Fachprüfung“ erledigt (Ist 02.02.2027 …)“, obwohl der Schritt offen ist. Wer stattdessen nichts wählt, bekommt Bertas Arbeit nicht. Beide Stände zusammen bekommt man nur, indem man die Schritte von Hand nachträgt. Über F-0083 (Werte fehlen in der Anzeige) hinaus: Hier fehlt die Möglichkeit, richtig zu wählen. Im Browser mehrfach nachgestellt (Verzeichnis dreimal, Einzelplan zweimal), hell.",
+      "schritte": [
+        "Zwei Browserprofile (Anna Beispiel, Berta Muster). Anna: Planliste → NK-KIB-PLV-001 → „Alle Pläne einzeln weiterführen …“ → „Einzeln weiterführen“; „Sicherung“, bei Berta mit „Alles ersetzen“ einspielen",
+        "Anna, 02. und 03.02.: im Planlauf NK-KIB-EÜ-001-GR „Fachprüfung“ (Ja) und „PLM an BVB zur Freigabe“ erledigen",
+        "Berta, 04.02.: im Planlauf NK-KIB-EÜ-001-SC „Fachprüfung“ (Ja) erledigen; „Sicherung“ herunterladen",
+        "Anna, 05.02.: „Einspielen“ → „Abgleichen und auswählen …“: eine Zeile „Planverzeichnis NK-KIB-PLV-001“, geändert, „Planlauf …-GR: Schritte · Planlauf …-SC: Schritte“ – ankreuzen, „Übernehmen“",
+        "Planlauf NK-KIB-EÜ-001-GR öffnen: „Fachprüfung“ ist wieder offen und überfällig (Bild qualitaet-2b.jpg); Export → „Chronik“ → Von–bis 01.02.–05.02.2027: 1 Erledigung (Bertas), davor waren es 2 (Annas)",
+        "Variante: Berta ändert an NK-KIB-EÜ-004 nur die Bemerkung, Anna hat dort zwei Schritte erledigt – nach dem Übernehmen sind beide wieder offen"
+      ],
+      "erwartet": "Nach dem Abgleich haben beide die Arbeit beider: Annas Schritte am einen Plan und Bertas Schritte am anderen. Wo wirklich beide denselben Planlauf weitergeführt haben, sagt der Dialog das vor der Wahl und nennt, was verloren geht.",
+      "vorschlag": "Pläne eines Verzeichnisses mit eigenem Planlauf als eigene, einzeln wählbare Zeilen unter dem Verzeichnis führen; Angaben des Eintrags (Bemerkung, Titel …) und seinen Planlauf getrennt. Je Planlauf am Protokoll ablesen, wer weiter ist: Enthält die eine Seite alle Zeilen der anderen, ist sie die Fortsetzung („nur in der Sicherung weitergearbeitet“ – vorwählbar; „nur im Bestand weitergearbeitet“ – nichts zu tun). Nur wenn beide eigene Zeilen haben, ist es ein Widerspruch: mit Warnung „Nimmt 2 erledigte Schritte des Bestands zurück: Fachprüfung (Ist 02.02.2027), …“. Die Warnung allein wäre schon eine brauchbare erste Stufe.",
+      "bild": "agenten/.arbeit/013/pruefer-b/s2-gewaehlt.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 5,
+        "risiko": "hoch",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt (5190), zwei Fälle: (a) Zwei Pläne eines Verzeichnisses laufen einzeln, Anna erledigt zwei Schritte am einen, Berta einen am anderen: eine Zeile für das Verzeichnis, nach dem Übernehmen sind Annas Schritte wieder offen. (b) Berta ändert nur die Bemerkung eines Einzelplans: Annas zwei erledigte Schritte sind wieder offen. Ursache: einheitUebernehmen/laufVereinigen nehmen stets den Schrittstand der Sicherung, das Protokoll beider Seiten wird vereint – dort steht danach „erledigt“, im Ablauf ist der Schritt offen. Gemessen (400 Paare aus echten Store-Aktionen, 800 Abgleiche, alles gewählt): 708 von 2.268 selbst erledigten Schritten verloren, keiner mit Warnung; dazu 105 selbst gestartete Planläufe beendet. In 477 Fällen hatte die Gegenseite an diesem Planlauf gar nichts getan. Woran man die Fortsetzung erkennt: am Änderungsprotokoll des Laufs. 1.507 einseitig oder beidseitig geänderte Läufe gegen die Wahrheit (gemeinsamer Ausgang) geprüft: kein einziges Mal die falsche Seite oder ein erfundener Widerspruch, wenn man vier Zeilenarten weglässt, die nichts am Lauf selbst sagen („Projekt: …“, „Eingang Soll des Eintrags geändert“, „Zuständigkeit nach der Besetzung geändert“, „E-Mail zu …“; ohne diesen Filter in 70 Fällen falsch). Lücke: In 32 Fällen sagt das Protokoll nichts von einer Änderung. In 31 davon ist es allein der Tag „Prüfbericht erstellt am …“ (`pruefberichtVermerken` schreibt kein Protokoll); ein Fall (Zufallspaar 115) blieb ungeklärt. `geaendertAm` taugt für die Angaben des Eintrags (516 einseitig geänderte, einmal falsch; 10 beidseitig geänderte kann es nicht erkennen), nicht für den Lauf – der trägt keines. Die Historie allein zeigt nur Rücksprünge. Zur Trennung der einzeln laufenden Pläne: Von 119 solchen Verlusten einer kleineren Stichprobe (90 Paare) brachte die Sicherung in 115 an dieser Zeile überhaupt nichts Neues, 2 lagen an einem anderen Plan desselben Verzeichnisses, 2 an bloßen Angaben. In den Testbeständen sind Verzeichnisse allerdings klein; mit vielen einzeln laufenden Plänen ist Fall (a) der Alltag.",
+        "umsetzungshinweis": "Warnung als erste Stufe ist richtig, genügt aber allein nicht: Bei Fall (a) bliebe nur die Wahl zwischen zwei Verlusten. Prototyp agenten/.arbeit/013/pruefer-b/prototyp-abgleich.diff (Funktion `weiterfuehren`, rein, rund 130 Zeilen; die Zeilen bleiben, wie sie sind, keine feinere Auswahl nötig): Vor dem Vergleich wird die Sicherung je EINTRAG (Plan bzw. Verzeichnis, nicht Verzeichnis samt Plänen) um das weitergeführt, was nur der Bestand weiß. Planläufe: hat nur hier jemand gearbeitet, bleibt der Stand des Bestands; nur dort, gilt die Sicherung; beide, gilt wie heute die Sicherung mit der Warnung „Nimmt … zurück – Plan …: „Fachprüfung“ erledigt (Ist …)“. Angaben des Eintrags: der jüngere Stand, Index, Verzeichnis und „eigener Planlauf“ aber stets von der Seite, deren Läufe gelten. Ergäbe das einen unstimmigen Stand (hier gebündelt, dort einzeln weitergeführt), gilt für die Einheit die Sicherung mit Warnung. Bringt die Sicherung nichts Neues, heißt die Zeile „im Bestand weiter“, bleibt wählbar (Zurückholen aus einer älteren eigenen Sicherung geht also weiter) und „alle wählen“ lässt sie aus. Eine Zeile mit Warnung wird nie vorgewählt. Ergebnis der Zufallsprüfung (800 Paare, 1.600 Abgleiche, in jeder Gruppe „alle wählen“): von 4.697 selbst erledigten Schritten bleiben 4.340, 357 gehen mit Warnung zurück, keiner ohne; keiner an einem Lauf, an dem die Gegenseite nichts tat; 41 selbst gestartete Läufe enden, alle mit Warnung; keine neuen Verstöße (Verweise, höchstens ein aktueller Lauf), nie abgelehnt. Mit der Vorbelegung bleiben alle 4.697. Beim zweiten Abgleich derselben Sicherung bleibt neben „im Bestand weiter“ und nicht gewählten Löschungen in 2 Fällen ein Basisplan. Was die Prüfung NICHT abdeckt: Gezählt sind erledigte Schritte, gestartete Läufe, Löschungen und Pflichtenheft; Soll von Hand, Fristen, Bemerkungen am Schritt laufen über dieselbe Regel, sind aber nicht einzeln gezählt. Angaben eines Eintrags, die BEIDE geändert haben, gelten nach dem jüngeren Stand – dort zeigt die Zeile wie heute nur die Feldnamen, erst F-0083 zeigt die Werte. Den Vermerk „Prüfbericht erstellt“ habe ich aus dieser Prüfung genommen, weil er kein Protokoll schreibt; er kann ohne Warnung zurückfallen – beim Zusammenführen den jüngeren der beiden Tage nehmen. Werden auch Löschungen gewählt, bleiben in 5 von 800 Abgleichen E-Mail-Regeln auf eine gelöschte Vorlage stehen, wie nach dem Löschen im Programm selbst. Dauer: Das Ermitteln braucht im Prototyp etwa doppelt so lange (120 Planläufe: 0,7 statt 0,4 s auf der ausgelasteten Testmaschine) – die Suche nach der Einheit in `weiterfuehren` auf eine Map umstellen. Beim Umsetzen: den Vergleichstext neben `protokollNachziehen` (domain/protokoll.ts) halten – wer dort eine Zeilenart umbenennt, muss sie mitziehen; in der Warnung „Nimmt zurück, was hier erledigt wurde“ statt „Ihre Arbeit“ (das Protokoll kann auch andere nennen); nach einem übernommenen Widerspruch stehen überholte eigene Zeilen im Protokoll, das gibt später höchstens eine Warnung zu viel, nie eine zu wenig; `laufGleich` muss das Protokoll nicht vereinen. F-0081 gehört dazu (Prototyp agenten/.arbeit/005/pruefer-c/prototyp-F-0081.diff lässt sich unverändert anwenden und steckt im neuen Diff; doppelte Besetzung vorher 62, danach 0).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/abgleich.ts",
+          "src/bereiche/planlauf/components/Abgleich.tsx",
+          "src/bereiche/planlauf/domain/protokoll.ts",
+          "README.md",
+          "docs/INVENTAR.md",
+          "CLAUDE.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Wichtigstes der Runde: Beim Abgleich darf niemand mehr ohne Warnung eigene Arbeit verlieren. Ein Paket, Entwurf des Prüfers liegt vor.",
+        "am": "2027-01-01T23:04:12.419Z"
+      },
+      "mitPaket": "F-0178"
+    },
+    {
+      "id": "F-0180",
+      "iteration": 13,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-01T22:31:02.276Z",
+      "status": "zurueckgestellt",
+      "titel": "„Keine Unterschiede“, obwohl die Kollegin Pläne und Vorlagen gelöscht hat – Löschungen kommen beim Abgleich nie an",
+      "ansicht": "Dialog „Sicherung abgleichen“ (Vorgabe „Nur Unterschiede“)",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Löscht Anna einen Plan mit laufendem Planlauf und eine E-Mail-Vorlage und schickt ihre Sicherung, sieht Berta einen Haken und „Keine Unterschiede – Die Sicherung enthält nichts, was vom Bestand in diesem Browser abweicht.“ Das stimmt nicht: Die Datei führt die Löschungen mit Datum und Namen mit (Löschvermerke), und der Plan steht bei Berta weiter mit Fristen in Übersicht, Fristenliste und Export. Erst ohne das Häkchen „Nur Unterschiede“ steht irgendwo in der langen Liste „nur im Bestand – Bleibt unverändert.“ Auch dort fehlt, dass die Kollegin ihn gelöscht hat, und das Kästchen ist gesperrt – nachvollziehen lässt sich die Löschung dort nicht. In der Gegenrichtung zeigt derselbe Dialog es richtig („im Bestand gelöscht am 04.02.2027 … Im Bestand von Berta Muster gelöscht“). Folge: Die Stände laufen dauerhaft auseinander, niemand erfährt davon, und Berta mahnt weiter zu einem entfallenen Plan. Gerechnet über 100 mal vier Wochen (800 Abgleiche) stand 131-mal ein gelöschter Eintrag so da, 53-mal eine Person und 311-mal eine Funktion (dieselbe zählt jede Woche wieder). Zweimal nachgestellt, hell und dunkel.",
+      "schritte": [
+        "Zwei Browserprofile (Anna Beispiel, Berta Muster) mit demselben Demobestand",
+        "Anna: Planliste → NK-OLA-FL-210 → „Löschen“ → bestätigen; Einstellungen → Vorlagen → „Freundliche Erinnerung“ löschen; „Sicherung“ herunterladen",
+        "Berta: „Einspielen“ → Annas Datei → „Abgleichen und auswählen …“: „Keine Unterschiede“ (Bild)",
+        "„Nur Unterschiede“ abwählen: „Plan NK-OLA-FL-210 … nur im Bestand … Bleibt unverändert.“ – ohne Hinweis auf die Löschung, Kästchen gesperrt (Bild qualitaet-3b.jpg)"
+      ],
+      "erwartet": "Der Dialog zählt die Löschung als Unterschied, nennt sie („von Anna Beispiel gelöscht am 02.03.2027“) und lässt sie auf Wunsch nachvollziehen. „Keine Unterschiede“ steht nur da, wenn beide Stände gleich sind.",
+      "vorschlag": "In `abgleichErmitteln` auch `sicherung.geloescht` lesen: Was im Bestand steht und in der Sicherung einen Löschvermerk hat, bekommt den Zustand „in der Sicherung gelöscht“, zählt unter „Nur Unterschiede“ mit und ist wählbar, aber nie vorgewählt („Im Bestand ebenfalls löschen“ mit der Angabe, welche Planläufe mitgehen). Was ohne Vermerk nur im Bestand steht, wenigstens im Leerzustand nennen: „3 Elemente stehen nur im Bestand.“",
+      "bild": "agenten/.arbeit/013/bilder/qualitaet-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt (5190): Anna löscht einen Plan und eine E-Mail-Vorlage, Bertas Abgleich sagt „Keine Unterschiede – Die Sicherung enthält nichts, was vom Bestand in diesem Browser abweicht.“ Ohne „Nur Unterschiede“ steht an beiden „nur im Bestand … Bleibt unverändert.“ Der Satz ist falsch, und mit Bertas nächster Sicherung kommt bei Anna alles als „im Bestand gelöscht“ wieder zur Wahl. Ursache: `ermitteln` liest nur `bestand.geloescht`, nie `sicherung.geloescht`, obwohl jede Sicherung die Vermerke samt Name und Zeitpunkt enthält. In 800 Zufallsabgleichen traf das 449 Löschungen (298 Funktionen, 76 Einträge, 31 Kontakte, 29 Vorlagen, 15 Workflows); 20 davon – Pläne in einem Verzeichnis – waren nirgends zu sehen. Es geht keine Arbeit verloren, aber die Stände kommen nie zusammen.",
+        "umsetzungshinweis": "Im Prototyp agenten/.arbeit/013/pruefer-b/prototyp-abgleich.diff enthalten und im Programm gesehen: neuer Zustand „in der Sicherung gelöscht“ für alles, was im Bestand steht, in der Sicherung fehlt und dort einen Vermerk hat; zählt als Unterschied (damit stimmt der Leerzustand von selbst), nie vorgewählt, „alle wählen“ lässt es aus; mit Haken wird es auch hier gelöscht – über die vorhandenen reinen Funktionen aus domain/bestand.ts (`eintraegeLoeschen`, `kontaktLoeschen`, `funktionLoeschen`, `projektLoeschen`), mit Name und Zeitpunkt des fremden Vermerks. Die Zeile sagt „Löscht 1 laufenden Planlauf mit.“ und, falls zutreffend, „Hier nach dem Löschen noch geändert.“. Gefahren geprüft: Ein Verzeichnis und seine Pläne in EINEM Aufruf von eintraegeLoeschen löschen, sonst werden die Pläne Einzelpläne mit eigenem Lauf; mitlaufende Pläne, die nur hier stehen, führen den Lauf danach selbst weiter (vorhandenes Verhalten, gut). Kontakte: erledigte Schritte behalten den Verweis, offene folgen der Besetzung. Funktionen auch über die Kennung ohne „~Gewerk“ suchen (`gleicheKennung`) – so passen Vermerke früherer Fassungen. Gewerke nur, wenn danach keine Funktion sie mehr nennt (P-18), nicht über `gewerkLoeschen`. Gelöscht und neu angelegt: läuft über „vermutlich dasselbe“, dann keine Löschzeile. Einen Vermerk, den die Gegenseite selbst aufgehoben hat, gibt es in ihrer Sicherung nicht mehr. Will man kleiner anfangen: nur anzeigen, ohne Haken – behebt den falschen Satz, die Stände kommen dann aber nur von Hand zusammen; der Aufwand für den Haken sind rund 30 Zeilen. In einem Zug mit F-0083 (alter → neuer Wert statt nur des Feldnamens) und „unbekannt“ → „seit dem Anlegen nicht geändert“ (P-11), weil beide dieselbe Zeile ändern. Löschdatum mit `formatDate` aus der Ortszeit, nicht per slice (P-11).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/abgleich.ts",
+          "src/bereiche/planlauf/components/Abgleich.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt; zweite Stufe des Abgleichs, nächste Runde mit F-0083 und F-0136.",
+        "am": "2027-01-01T23:04:13.518Z"
+      }
+    },
+    {
+      "id": "F-0181",
+      "iteration": 13,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-01T22:31:02.276Z",
+      "status": "in-arbeit",
+      "titel": "Gelöschter Plan kommt zurück, sobald man das Planverzeichnis der Kollegin übernimmt",
+      "ansicht": "Dialog „Sicherung abgleichen“, Zeile eines Planverzeichnisses; danach Planliste",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Ein einzelner gelöschter Plan ist im Abgleich geschützt: eigene Zeile, nicht vorgewählt, „nur auf ausdrücklichen Wunsch wieder übernehmen“. Liegt der Plan in einem Planverzeichnis, gilt das nicht. Hat Anna NK-KIB-EÜ-001-GR gelöscht und Berta am Verzeichnis nur die Bemerkung geändert, holt das Übernehmen des Verzeichnisses den gelöschten Plan mit zurück, und sein Löschvermerk ist weg. Der Dialog nennt es zwar im Kleingedruckten („Plan NK-KIB-EÜ-001-GR … nur in der Sicherung (im Bestand gelöscht am 02.03.2027)“), sagt aber nicht, dass er wieder angelegt wird, und lässt keine Wahl: Die Bemerkung oder den Fortschritt des gebündelten Laufs gibt es nur zusammen mit dem gelöschten Plan. Übernimmt Anna das Verzeichnis nicht, steht es jede Woche wieder als geändert da. Daneben nennt die Zeile „zuletzt geändert – Bestand: 29.01.2027“, obwohl Anna am 02.03. darin gelöscht hat. Zweimal nachgestellt (einmal mit erledigtem Schritt, einmal mit geänderter Bemerkung), hell.",
+      "schritte": [
+        "Zwei Browserprofile (Anna Beispiel, Berta Muster) mit demselben Demobestand",
+        "Anna, 02.03.: Planliste → NK-KIB-EÜ-001-GR (im Verzeichnis NK-KIB-PLV-001) → „Löschen“",
+        "Berta, 03.03.: Planverzeichnis NK-KIB-PLV-001 → Bemerkung „Prüfexemplar an Bauüberwachung“ → „Speichern“; „Sicherung“ herunterladen",
+        "Anna, 05.03.: „Einspielen“ → „Abgleichen und auswählen …“ → Zeile NK-KIB-PLV-001 ankreuzen → „Übernehmen“",
+        "Planliste: NK-KIB-EÜ-001-GR steht wieder im Verzeichnis"
+      ],
+      "erwartet": "Gelöschtes kommt nur auf ausdrücklichen Wunsch zurück – auch ein Plan im Verzeichnis.",
+      "vorschlag": "Beim Übernehmen eines Verzeichnisses Pläne (und Planläufe) mit Löschvermerk im Bestand auslassen und das in der Zeile sagen („… bleibt gelöscht“); wieder holen über eine eigene, nicht vorgewählte Zeile wie bei Einzelplänen. Gehört in ein Paket mit dem Befund zu den einzeln wählbaren Plänen eines Verzeichnisses. Für „zuletzt geändert“ am Verzeichnis den jüngsten Löschvermerk seiner Pläne mitzählen.",
+      "bild": "agenten/.arbeit/013/bilder/qualitaet-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "schwer",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt (5190): Anna löscht einen Plan aus einem Verzeichnis, Berta ändert nur die Bemerkung des Verzeichnisses. Annas Abgleich führt eine Zeile, ihr Übernehmen bringt den gelöschten Plan zurück und entfernt den Löschvermerk. Der Hinweis „nur in der Sicherung (im Bestand gelöscht am …)“ steht zwar im Kleingedruckten, abwählen lässt es sich nicht. Ursache: einheitUebernehmen setzt alle Einträge der Einheit ein. In 800 Zufallsabgleichen 31-mal.",
+        "umsetzungshinweis": "Im Prototyp enthalten: Ein Plan mit Löschvermerk im Bestand, dessen Verzeichnis hier noch steht, bildet eine eigene Zeile „Plan … im Bestand gelöscht am …“ (derselbe Zustand und Text wie bei Einzelplänen, nicht vorgewählt) und geht nicht mehr mit dem Verzeichnis mit – eine Bedingung in `einheitenVon`, keine neue Bedienung. Umgekehrt bekommt ein dort gelöschter Plan seine eigene Zeile (F-0180). Dasselbe für einen hier gelöschten Planlauf: Hat die Gegenseite daran nichts getan, bleibt er gelöscht, sonst Warnung. Danach noch 5-mal in 1.600 Abgleichen; in allen fünf war das Verzeichnis selbst hier gelöscht und wurde ausdrücklich wieder geholt – dann kommt es als Ganzes, das halte ich für richtig. Mit F-0179 zusammen umsetzen, es ist dieselbe Stelle.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/abgleich.ts",
+          "src/bereiche/planlauf/components/Abgleich.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T23:04:12.273Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Wichtigstes der Runde: Beim Abgleich darf niemand mehr ohne Warnung eigene Arbeit verlieren. Ein Paket, Entwurf des Prüfers liegt vor.",
+        "am": "2027-01-01T23:04:12.492Z"
+      },
+      "mitPaket": "F-0178"
+    },
+    {
+      "id": "F-0182",
+      "iteration": 13,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T22:31:02.277Z",
+      "status": "zurueckgestellt",
+      "titel": "Ablaufprüfung sagt „Vollständig“, obwohl der Planlauf nach der Nacharbeit vorzeitig als abgeschlossen endet",
+      "ansicht": "Workflow-Editor · Ablaufbild, Entscheidung mit Antwort „Nein“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefunde N-274 und N-275 (Gutachter zu F-0156). Die Prüfung sieht bei einer Antwort nur das erste Ziel an. Führt „Nein“ über einen neuen Schritt weiter, verschwindet der Hinweis, und im Kopf steht „Vollständig“. Löscht man danach den Schritt, zu dem der neue führte, endet der Planlauf nach der Nacharbeit als abgeschlossen – ohne Freigabe und ohne Hinweis im Editor. Dazu das Bild: Bei genau einem Nacharbeitsschritt liegt die violette Rücklinie auf der orangen Linie „Nein“; man sieht nicht, dass der Schritt zurückführt. Seit F-0156 ist das der häufigste erste Aufbau.",
+      "schritte": [
+        "Workflow duplizieren und im Editor öffnen, an einer Entscheidung bei „Nein“ unter „Weiter mit“ „+ Neuer Schritt“ wählen",
+        "Den neuen Schritt benennen und weiterführen lassen; Ablaufprüfung ansehen: „Vollständig“",
+        "Den Schritt löschen, zu dem der neue führt; Ablaufprüfung ansehen",
+        "Workflow speichern, Planlauf damit starten, „Nein“ antworten und den Nacharbeitsschritt erledigen",
+        "Ablaufbild bei einem einzigen Nacharbeitsschritt ansehen: Linien übereinander"
+      ],
+      "erwartet": "Endet ein Weg ohne die übrigen Schritte des Standardverlaufs, sagt es die Ablaufprüfung – gleich, wie viele Schritte dazwischen liegen. Hin- und Rückweg sind im Bild zu unterscheiden.",
+      "vorschlag": "Den Weg jeder Antwort bis zum Ende verfolgen (`verfolgen` in domain/ablauf.ts) statt nur das erste Ziel. Ein bewusst vorzeitiges Ende bleibt erlaubt (Hinweis, keine Sperre). Skripte: agenten/.arbeit/012/gutachter-F-0156/3-ablauf.mjs, 4-lauf.mjs, 11-linie.mjs.",
+      "bild": "agenten/.arbeit/013/bilder/F-0182-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "(1) Ablaufprüfung, am Programm gesehen: „Nein“ → „Nacharbeit Planer“ → Ende zeigt „Vollständig“; der Planlauf gilt nach Nein und Nacharbeit als abgeschlossen. `pruefen` sieht nur das erste Ziel der Antwort an. Seit F-0156 führt „+ Neuer Schritt“ von selbst zur Entscheidung zurück, der Fall entsteht also erst, wenn man „Weiter mit“ ändert und den Folgeschritt löscht; auf der Karte steht dann immerhin „→ Planlauf endet“. (2) Linien im Bild, gesondert: bestätigt, leicht, Nutzen 2. Bei genau einem Nacharbeitsschritt liegt die violette Linie auf der orangen.",
+        "umsetzungshinweis": "(1) Den Weg ab der Nacharbeit-Antwort verfolgen, solange nur Aufgaben kommen; an einer Entscheidung, im Standardverlauf oder vor einem Block aufhören. Endet er, gilt der vorhandene Hinweis mit „nach Schritt 03“. Kein Hinweis bei „Nein → Nacharbeit → späterer Schritt des Standardverlaufs“: Das ist ein bewusst kurzer Weg. Geprüft: die drei mitgelieferten Workflows ohne neuen Hinweis, 20000 Zufallsworkflows mit 49023 Nacharbeit-Antworten ohne Widerspruch zu einer eigenen Verfolgung über `kantenVon`. Im Prototyp noch zu ändern: Der Hinweis „Alle Antworten führen zu …“ soll nur bei einer unmittelbar endenden Antwort entfallen, sonst verschwindet er in 160 der 20000 Fälle. (2) Eine Zeile in den Linien des Editors: Ausgänge links 16 px tiefer als Eingänge, wie rechts schon umgekehrt; das Bild von „VVBau mit Prüfstatik“ bleibt sonst gleich. Der Druck zeichnet mit eigenem Code (ablaufDiagramm.ts) und ist nicht geprüft. Diff: agenten/.arbeit/013/pruefer-a/prototyp-F-0182.diff, Bild: agenten/.arbeit/013/pruefer-a/linie-kurz.jpg.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/workflowGraph.ts",
+          "src/bereiche/planlauf/components/WorkflowEditor.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "zurueckstellen",
+        "grund": "Bestätigt; in dieser Runde kein Platz, nächste Runde.",
+        "am": "2027-01-01T23:04:13.661Z"
+      }
+    },
+    {
+      "id": "F-0183",
+      "iteration": 13,
+      "tester": "team",
+      "gemeldetAm": "2027-01-01T22:31:02.277Z",
+      "status": "geprueft",
+      "titel": "Planliste mit verbundenen Zellen: Nur der erste Plan bekommt Gewerk und Eingang Soll, die übrigen gehen ohne Hinweis leer aus",
+      "ansicht": "Planliste · „Excel-Import …“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefund N-38. Büros verbinden in ihren Listen gern die Zellen gleicher Angaben, etwa ein Gewerk oder ein Lieferdatum über vier Pläne. KaPlan liest den Wert nur in der ersten Zeile des Blocks. Vier Pläne mit verbundenem „Eingang Soll“: Nur der erste hat danach ein Datum, die drei anderen haben keins, die Vorschau sagt nichts dazu. Die Pläne stehen dann ohne Liefertermin in KaPlan und fehlen in den Fristen.",
+      "schritte": [
+        "Excel-Liste mit vier Plänen anlegen, „Gewerk“ und „Eingang Soll“ je über vier Zeilen senkrecht verbinden (Datei: agenten/.arbeit/011/pruefer-n/n38.xlsx)",
+        "Planliste · „Excel-Import …“, Datei wählen, Vorschau ansehen",
+        "Übernehmen und „Eingang Soll“ der vier Pläne ansehen"
+      ],
+      "erwartet": "Ein senkrecht verbundener Wert gilt für alle Zeilen des Blocks, wie man ihn in Excel liest.",
+      "vorschlag": "Beim Lesen der Mappe die verbundenen Bereiche (mergeCells) auflösen. Betrifft den gemeinsamen Excel-Leser – klären, welche Importe der anderen Bereiche sich ändern, und ob waagerecht verbundene Überschriften davon unberührt bleiben.",
+      "bild": "agenten/.arbeit/013/bilder/F-0183-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Am Programm gesehen (n38.xlsx): Von vier Plänen bekommt nur der erste Gewerk OLA und Eingang Soll 15.02.2027. Für das Gewerk fragt der Dialog inzwischen, für das Datum sagt er nichts. Ebenso im Funktionen-Import: Ist der Name über zwei Funktionen verbunden, fehlt die zweite Zeile ganz. `xlsxLesen` liest `mergeCells` nicht.",
+        "umsetzungshinweis": "Der gemeinsame Leser soll die senkrecht verbundenen Bereiche nur zusätzlich nennen (freiwilliges Feld an `GeleseneTabelle`), nicht selbst füllen. Gefüllt wird in importTabelle.ts für die beiden Importe des Planlaufmanagements, nur unter der Kopfzeile; in der Planliste nicht für Plancodierung und Titel (ein Plan über zwei Zeilen ist ein Plan). BBPNeo, PzE und die Beteiligten der Projektsteuerung lesen damit genau wie heute. Erprobt: n38.xlsx, zweizeilige Überschrift, waagerecht verbundene Titel-, Zwischen- und Fußzeilen, Block über zwei Spalten, verbundene Codierung, verbundener Name im Funktionen-Import. Kein neuer Text. Die Zeile des Werts über eine Map suchen statt je Zelle über alle Zeilen. Diff: agenten/.arbeit/013/pruefer-a/prototyp-F-0183.diff, Mappen: agenten/.arbeit/013/pruefer-a/xlsx-bauen.py.",
+        "betroffeneDateien": [
+          "src/shared/xlsxLesen.ts",
+          "src/bereiche/planlauf/domain/importTabelle.ts",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-01T23:04:12.272Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Nach dem Paket F-0167, gleiche Dateien.",
+        "am": "2027-01-01T23:04:12.883Z"
       }
     }
   ]

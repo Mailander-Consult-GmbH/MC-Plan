@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 28,
+  "naechsteNummer": 30,
   "fragen": [
     {
       "id": "E-001",
@@ -215,6 +215,22 @@
       "text": "Trennt in allen Ihren Projekten der Unterstrich die Stellen der Plancodierung, oder soll das Trennzeichen je Pflichtenheft wählbar sein („_“, „-“, „.“)? Empfehlung: beim Unterstrich bleiben, bis ein Projekt ein anderes verlangt. Ohne Antwort schreibt KaPlan nur dazu, dass der Unterstrich fest ist.",
       "befund": "F-0153",
       "gestelltAm": "2027-01-01T12:13:43.748Z",
+      "antwort": null
+    },
+    {
+      "id": "E-028",
+      "titel": "Terminnachweis nach einem Bürowechsel: damalige oder heutige Firma?",
+      "text": "Wechselt eine Planerin das Büro, nennt ein neu erstellter Terminnachweis an ihren früheren Schritten die neue Firma; der alte Verzug steht damit beim neuen Büro. Soll der Nachweis an erledigten Schritten die damalige Firma nennen? Empfehlung: ja. Gehört zu E-008 (Nachweise beendeter Planläufe).",
+      "befund": "F-0166",
+      "gestelltAm": "2027-01-01T23:04:13.840Z",
+      "antwort": null
+    },
+    {
+      "id": "E-029",
+      "titel": "Meinen „Planer“, „Prüfer“ und „Prüfstatik“ in Listen der Büros immer dieselben Funktionen?",
+      "text": "Viele Listen nennen „Planer OLA“, „Prüfer OLA“ oder „Prüfstatik“. KaPlan kennt Fachplaner, Planprüfer und Prüfstatiker. Darf KaPlan die Bezeichnungen in jedem Projekt gleichsetzen? Empfehlung: ja. Ohne Antwort merkt sich KaPlan die Zuordnung je Projekt (F-0171).",
+      "befund": "F-0171",
+      "gestelltAm": "2027-01-01T23:04:13.880Z",
       "antwort": null
     }
   ]
