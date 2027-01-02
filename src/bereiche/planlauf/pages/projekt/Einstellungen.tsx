@@ -4,6 +4,7 @@
  */
 import { useState } from 'react';
 import { ArchivKnopf, useArchivierbar, useLoeschHinweis } from '../../../../gemeinsam/ProjektBereiche';
+import { absenderVorgabe } from '../../domain/email';
 import { type Project } from '../../domain/types';
 import type { Route } from '../../lib/router';
 import { useStore } from '../../store/store';
@@ -15,7 +16,6 @@ import { FristEingabe } from '../../components/FristEingabe';
 import { ExportDialog } from './ExportDialog';
 import { StammdatenKarte } from './Stammdaten';
 import {
-  Callout,
   Card,
   CardHeader,
   ConfirmDialog,
@@ -25,7 +25,7 @@ import {
 import { Icon } from '../../../../shared/icons';
 
 export function Einstellungen({ project, navigate }: { project: Project; navigate: (r: Route) => void }) {
-  const { updateProject, deleteProject } = useStore();
+  const { data, updateProject, deleteProject } = useStore();
   const toast = useToast();
   const [projektDialog, setProjektDialog] = useState(false);
   const [loeschen, setLoeschen] = useState(false);
@@ -35,6 +35,8 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
   const archivierbar = useArchivierbar('planlauf', project.id);
 
   const s = project.settings;
+  // Ohne eigenen Absender gilt die Person unter „Angemeldet als“ – sie steht als Vorschlag in den Feldern
+  const absender = absenderVorgabe(data.bearbeiter);
   const setSettings = (patch: Partial<typeof s>) => updateProject(project.id, { settings: { ...s, ...patch } });
 
   return (
@@ -94,28 +96,26 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
       </Card>
 
       <Card>
-        <CardHeader titel="E-Mails" sub="Absender in diesem Projekt; die Texte stehen projektübergreifend unter „Vorlagen“" />
-        <div className="card-pad stack">
+        {/* Die mitgelieferten Vorlagen enden ohne Gruß und Absender (domain/seed.ts) */}
+        <CardHeader titel="E-Mails" sub="Für den Platzhalter „Absender“ in den Texten unter „Vorlagen“ – die Signatur hängt Outlook an" />
+        <div className="card-pad">
           <div className="form-grid">
-            {/* Die mitgelieferten Vorlagen enden ohne Gruß und Absender – Outlook hängt die Signatur an (domain/seed.ts) */}
-            <Field
-              label="Absendername"
-              hint="für {{absender}} in selbst angelegten Vorlagen – die mitgelieferten Vorlagen verwenden den Absender nicht mehr"
-            >
-              <TextInput value={s.absenderName} onChange={(v) => setSettings({ absenderName: v })} />
+            <Field label="Absendername">
+              <TextInput
+                value={s.absenderName}
+                vorschlag={absender.name}
+                onChange={(v) => setSettings({ absenderName: v })}
+              />
             </Field>
-            <Field
-              label="Absender-E-Mail"
-              hint="für {{absender.email}} in selbst angelegten Vorlagen – die mitgelieferten Vorlagen verwenden den Absender nicht mehr"
-            >
-              <TextInput value={s.absenderEmail} onChange={(v) => setSettings({ absenderEmail: v })} type="email" />
+            <Field label="Absender-E-Mail">
+              <TextInput
+                value={s.absenderEmail}
+                vorschlag={absender.email}
+                onChange={(v) => setSettings({ absenderEmail: v })}
+                type="email"
+              />
             </Field>
           </div>
-          <Callout icon="i">
-            Die Standardtexte der E-Mails stehen unter <strong>Vorlagen</strong> in der Seitenleiste. Sie gelten
-            für alle Projekte; Absender und Fristenrechnung bleiben projektbezogen. Ihre Signatur hängt Outlook beim
-            Öffnen der E-Mail selbst an.
-          </Callout>
         </div>
       </Card>
 
@@ -140,7 +140,7 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
         <Card>
           <CardHeader
             titel="Projekt archivieren"
-            sub="Nimmt das Projekt aus Übersicht und Seitenleiste – es bleibt erhalten und lässt sich zurückholen"
+            sub="Nimmt das Projekt aus Übersicht, Fristen & Erinnerungen und Seitenleiste – es lässt sich zurückholen"
           />
           <div className="card-pad">
             <ArchivKnopf bereich="planlauf" lokaleId={project.id} />

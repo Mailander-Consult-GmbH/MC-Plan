@@ -8,8 +8,10 @@ import { aktuelleSchritte, istErledigt, massgeblicheAntwort, nachfolger, struktu
 import { kontaktName } from './engine';
 import { mitlaufendePlaene, paketVon } from './uebersicht';
 import {
+  STANDARD_BEARBEITER,
   VERSAND_ANLIEGEN_LABEL,
   type AppData,
+  type Bearbeiter,
   type Contact,
   type EmailAnlass,
   type EmailTemplate,
@@ -18,6 +20,7 @@ import {
   type PlanDocument,
   type PlanRun,
   type Project,
+  type ProjectSettings,
   type RunStep,
   type VersandAnliegen,
 } from './types';
@@ -137,13 +140,19 @@ export const PLATZHALTER: Platzhalter[] = [
     'absender',
     'Absender',
     'sonstiges',
-    'Absendername aus den Projekteinstellungen – für eigene Vorlagen; die mitgelieferten verwenden ihn nicht, Outlook hängt die Signatur an',
+    'Absendername aus den Projekteinstellungen, sonst „Angemeldet als“ – Outlook hängt die Signatur an',
     'Planlaufmanagement Nordkreuz',
   ),
-  P('absender.email', 'Absender-E-Mail', 'sonstiges', 'Absender-E-Mail aus den Projekteinstellungen', 'planlauf@example.de'),
+  P(
+    'absender.email',
+    'Absender-E-Mail',
+    'sonstiges',
+    'Absender-E-Mail aus den Projekteinstellungen, sonst „Angemeldet als“',
+    'planlauf@example.de',
+  ),
 ];
 
-/** Beispielwerte aller Platzhalter – für die Vorschau im Vorlagen-Editor. */
+/** Beispielwerte aller Platzhalter – für die Vorschau im Vorlagen-Editor (den Absender setzt dort `absenderWerte`). */
 export const BEISPIEL_WERTE: Record<string, string> = Object.fromEntries(PLATZHALTER.map((p) => [p.schluessel, p.beispiel]));
 
 export interface MailKontext {
@@ -191,8 +200,36 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
     'sharepoint.ausgang': contact?.sharepointAusgang?.trim() || FEHLT_AUSGANG,
     versandliste: versandListe([run.documentId], data.documents),
     heute: formatDate(today()),
-    absender: project.settings.absenderName,
-    'absender.email': project.settings.absenderEmail,
+    ...absenderWerte(data.bearbeiter, project.settings),
+  };
+}
+
+/**
+ * Absender, der ohne eigenen Absender des Projekts gilt: Name und E-Mail unter
+ * „Angemeldet als“ – leer, solange dort nichts eingetragen ist (der Vorgabename
+ * zählt nicht). Die Karte „E-Mails“ der Projekteinstellungen zeigt ihn als
+ * Vorschlag ihrer Felder.
+ */
+export function absenderVorgabe(bearbeiter: Bearbeiter): { name: string; email: string } {
+  const name = bearbeiter.name.trim();
+  return { name: name === STANDARD_BEARBEITER ? '' : name, email: bearbeiter.email?.trim() ?? '' };
+}
+
+/**
+ * Werte der Platzhalter {{absender}} und {{absender.email}}: je Feld die Angabe
+ * des Projekts, sonst die unter „Angemeldet als“ (`absenderVorgabe`); gibt es
+ * beides nicht, „[Absender fehlt]“ bzw. „[Absender-E-Mail fehlt]“. Ohne Projekt
+ * (Vorschau im Vorlagen-Editor) wie in einem Projekt ohne eigenen Absender.
+ */
+export function absenderWerte(
+  bearbeiter: Bearbeiter,
+  projekt?: Pick<ProjectSettings, 'absenderName' | 'absenderEmail'>,
+): Record<'absender' | 'absender.email', string> {
+  const vorgabe = absenderVorgabe(bearbeiter);
+  const wert = (eigener: string | undefined, sonst: string) => (eigener?.trim() ? eigener : sonst);
+  return {
+    absender: wert(projekt?.absenderName, vorgabe.name || FEHLT_ABSENDER),
+    'absender.email': wert(projekt?.absenderEmail, vorgabe.email || FEHLT_ABSENDER_EMAIL),
   };
 }
 
@@ -660,10 +697,18 @@ export const FEHLT_AUSLOESER = '[Auslöser fehlt]';
 export const FEHLT_FREIGABE = '[Freigabe-Nr. fehlt]';
 /** {{freigabe.datum}}, wenn es keinen Schritt mit Freigabe-Nr. gibt (siehe freigabeDatum). */
 export const FEHLT_FREIGABEDATUM = '[Freigabedatum fehlt]';
+/** {{absender}} und {{absender.email}}, wenn sie weder am Projekt noch unter „Angemeldet als“ stehen (siehe absenderWerte). */
+export const FEHLT_ABSENDER = '[Absender fehlt]';
+export const FEHLT_ABSENDER_EMAIL = '[Absender-E-Mail fehlt]';
 
 /** Lücken im Text („[… fehlt]“) – der Dialog weist darauf hin. */
 export function fehlendeAngaben(text: string): string[] {
   return [...new Set(text.match(/\[[^\]\n]+ fehlt\]/g) ?? [])];
+}
+
+/** Fehlt allein der Absender? Ihn ergänzt man unter „Angemeldet als“, nicht bei der Person, an die die E-Mail geht. */
+export function nurAbsenderFehlt(luecken: string[]): boolean {
+  return luecken.every((l) => l === FEHLT_ABSENDER || l === FEHLT_ABSENDER_EMAIL);
 }
 
 /**

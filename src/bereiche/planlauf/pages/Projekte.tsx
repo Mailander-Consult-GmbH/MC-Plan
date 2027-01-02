@@ -102,8 +102,7 @@ export function Projekte({ navigate }: { navigate: (r: Route) => void }) {
         <div className="row wrap">
           <Search value={suche} onChange={setSuche} placeholder="Projekt, Nummer …" />
           <span className="small tertiary">
-            Alle Bearbeiter sehen alle Projekte. Mit Stern markierte Projekte erscheinen in Übersicht, Fristen & Erinnerungen
-            und Seitenleiste.
+            Mit Stern markierte Projekte erscheinen in Übersicht, Fristen & Erinnerungen und Seitenleiste.
           </span>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setDialog({})}>

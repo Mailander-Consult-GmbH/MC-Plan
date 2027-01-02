@@ -12,6 +12,7 @@ import {
   BEISPIEL_WERTE,
   PLATZHALTER,
   PLATZHALTER_KATEGORIEN,
+  absenderWerte,
   fuelleVorlage,
   mailHtml,
   type PlatzhalterKategorie,
@@ -349,7 +350,10 @@ function MailVorlagenDialog({
   onSpeichern: (t: EmailTemplate) => void;
   onClose: () => void;
 }) {
+  const { data } = useStore();
   const toast = useToast();
+  // Vorschau: Beispielwerte, der Absender wie in einer E-Mail (absenderWerte)
+  const werte = { ...BEISPIEL_WERTE, ...absenderWerte(data.bearbeiter) };
   const betreffRef = useRef<BausteinEditorGriff>(null);
   const textRef = useRef<BausteinEditorGriff>(null);
   // Zuletzt bearbeitetes Feld – dort fügen die Knöpfe ein
@@ -431,7 +435,10 @@ Der Soll-Termin ist der {{soll}} ({{frist}}).`,
               <Field label="Name der Vorlage">
                 <TextInput value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
               </Field>
-              <Field label="Anlass" hint="Bestimmt, welche Vorlage automatisch vorgeschlagen wird.">
+              <Field
+                label="Anlass"
+                hint="Vorgewählt wird die oberste passende Vorlage; beim Erinnern mehrerer Schritte stehen nur Erinnerungen und Mahnungen zur Wahl."
+              >
                 <Select
                   value={form.anlass}
                   onChange={(v) => setForm({ ...form, anlass: v as EmailAnlass })}
@@ -513,11 +520,11 @@ Der Soll-Termin ist der {{soll}} ({{frist}}).`,
               <dd>{BEISPIEL_WERTE.empfaenger}</dd>
               <dt>Betreff</dt>
               <dd>
-                <strong>{fuelleVorlage(form.betreff, BEISPIEL_WERTE)}</strong>
+                <strong>{fuelleVorlage(form.betreff, werte)}</strong>
               </dd>
             </dl>
             {/* mailHtml maskiert den Text selbst */}
-            <div className="vl-mail-text" dangerouslySetInnerHTML={{ __html: mailHtml(fuelleVorlage(form.text, BEISPIEL_WERTE)) }} />
+            <div className="vl-mail-text" dangerouslySetInnerHTML={{ __html: mailHtml(fuelleVorlage(form.text, werte)) }} />
           </div>
         </aside>
       </div>

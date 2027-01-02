@@ -81,8 +81,8 @@ export const STAMMDATEN_VERSION = 8;
 /* ------------------------------------------------------------------ */
 
 /**
- * Angemeldete Person. Alle Bearbeiter sehen alle Projekte; in ihren
- * markierten Projekten füllt sie die Funktion Planlaufmanagement aus. Eigene
+ * Angemeldete Person. In ihren markierten Projekten füllt sie die Funktion
+ * Planlaufmanagement aus. Eigene
  * To-Dos sind die anstehenden Schritte, die bei ihr liegen (`anEigenePerson` in
  * domain/mailRegeln.ts): am eigenen Kontakt, ohne Person die der Funktion
  * Planlaufmanagement.
@@ -420,7 +420,7 @@ export interface ProjectSettings {
    * Bezeichnung; der Abgleich mit einer Sicherung führt es mit den Einstellungen.
    */
   freieTageNamen?: Record<ISODate, string>;
-  /** Absender, der in der Vorlage als {{absender}} eingesetzt wird. */
+  /** Absender der Platzhalter {{absender}} und {{absender.email}}; leer: die Person unter „Angemeldet als“ (`absenderVorgabe` in domain/email.ts). */
   absenderName: string;
   absenderEmail: string;
 }
