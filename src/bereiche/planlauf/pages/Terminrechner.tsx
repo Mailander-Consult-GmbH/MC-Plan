@@ -11,7 +11,8 @@
  *
  * Die Eingaben bleiben für die Dauer der Sitzung gemerkt (`useImmerGemerkt`,
  * lib/listenZustand.ts) – wer die Seite verlässt und zurückkommt, findet sie
- * wieder; „Eingaben zurücksetzen“ beginnt neu.
+ * wieder; „Eingaben zurücksetzen“ beginnt neu. Wer den Workflow wechselt,
+ * behält Zielschritt und Antworten, soweit es sie dort gibt (`wahlUebertragen`).
  */
 import { useMemo, useRef } from 'react';
 import { istArbeitstag, today } from '../../../shared/dates';
@@ -35,6 +36,7 @@ import {
   terminBerechnen,
   terminDruckHtml,
   terminrechnerFeiertage,
+  wahlUebertragen,
   zweigKennung,
   type Richtung,
   type TerminZeile,
@@ -42,7 +44,7 @@ import {
   type TerminrechnerErgebnis,
 } from '../domain/terminrechner';
 import { jahrVon } from '../domain/feiertage';
-import type { ID, ProcessTemplate, ProcessTemplateStep } from '../domain/types';
+import type { ID, ProcessTemplate, ProcessTemplateStep, Project } from '../domain/types';
 import { tageText, tageTextDativ } from '../domain/zaehlweise';
 import { TERMINRECHNER, useImmerGemerkt } from '../lib/listenZustand';
 import { useStore } from '../store/store';
@@ -50,6 +52,10 @@ import '../components/terminrechner.css';
 
 /** Feste leere Liste, damit die Berechnungen nicht bei jedem Zeichnen neu laufen. */
 const KEINE_SCHRITTE: ProcessTemplateStep[] = [];
+
+/** Der gewählte Workflow – gibt es ihn in der Auswahl nicht, der erste. */
+const workflowAus = (workflows: ProcessTemplate[], id: ID): ProcessTemplate | undefined =>
+  workflows.find((t) => t.id === id) ?? workflows[0];
 
 export function Terminrechner() {
   const { data } = useStore();
@@ -74,8 +80,10 @@ export function Terminrechner() {
   const bisJahr = Math.min(Math.max(jahrHeute, jahrDatum) + 2, jahrDatum + 10);
   const projektTage = projekt ? projekt.settings.feiertage : null;
   const feiertage = useMemo(() => terminrechnerFeiertage(projektTage, vonJahr, bisJahr), [projektTage, vonJahr, bisJahr]);
-  const workflows = data.templates.filter((t) => t.projectId === null || (projekt && t.projectId === projekt.id));
-  const template: ProcessTemplate | undefined = workflows.find((t) => t.id === templateId) ?? workflows[0];
+  const workflowsFuer = (p: Project | undefined) =>
+    data.templates.filter((t) => t.projectId === null || (p && t.projectId === p.id));
+  const workflows = workflowsFuer(projekt);
+  const template = workflowAus(workflows, templateId);
   const steps = template?.steps ?? KEINE_SCHRITTE;
   const ziel = steps.find((s) => s.id === zielStepId) ?? null;
   const szenario = useMemo(() => {
@@ -100,10 +108,21 @@ export function Terminrechner() {
   const ankerArt = ergebnis.ankerArt;
   const abweichend = entscheidungen.filter((s) => (szenario[s.id] ?? 0) > 0);
 
+  /** Zielschritt und Antworten in den Workflow mitnehmen, mit dem als Nächstes gerechnet wird. */
+  const mitnehmen = (neu: ProcessTemplate | undefined) => {
+    if (neu === template) return;
+    const wahl = wahlUebertragen(steps, neu?.steps ?? KEINE_SCHRITTE, ziel?.id ?? null, szenario);
+    setAntworten(wahl.antworten);
+    setZielStepId(wahl.zielStepId);
+  };
   const workflowWaehlen = (id: string) => {
     setTemplateId(id);
-    setAntworten({});
-    setZielStepId('');
+    mitnehmen(workflowAus(workflows, id));
+  };
+  /** Ein Workflow, den es nur im bisherigen Projekt gibt, wechselt mit. */
+  const projektWaehlen = (id: string) => {
+    setProjektId(id);
+    mitnehmen(workflowAus(workflowsFuer(data.projects.find((p) => p.id === id)), templateId));
   };
 
   const veraendert =
@@ -115,7 +134,9 @@ export function Terminrechner() {
     abweichend.length > 0;
   const eingabenZuruecksetzen = () => {
     setProjektId('');
-    workflowWaehlen('');
+    setTemplateId('');
+    setAntworten({});
+    setZielStepId('');
     setRichtung('rueckwaerts');
     setDatum('');
     // Der Knopf verschwindet mit dem Klick – weiter geht es am ersten Feld
@@ -195,7 +216,7 @@ export function Terminrechner() {
                 >
                   <Select
                     value={projekt?.id ?? ''}
-                    onChange={setProjektId}
+                    onChange={projektWaehlen}
                     placeholder="Ohne Projekt"
                     options={data.projects.map((p) => ({ value: p.id, label: p.nummer ? `${p.nummer} ${p.name}` : p.name }))}
                   />

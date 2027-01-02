@@ -103,6 +103,47 @@ export function schrittBezeichnung(s: ProcessTemplateStep, steps: ProcessTemplat
   return doppelt ? `${s.name} – ${s.roleName}` : s.name;
 }
 
+/**
+ * Derselbe Schritt in einem anderen Workflow: der gleichen Namens; führt ihn
+ * einer der beiden mehrfach, zählt wie in `schrittBezeichnung` auch die
+ * Funktion. Nur ein eindeutiger Treffer, sonst undefined.
+ */
+function gleicherSchritt(
+  s: ProcessTemplateStep,
+  von: ProcessTemplateStep[],
+  nach: ProcessTemplateStep[],
+): ProcessTemplateStep | undefined {
+  const namen = (steps: ProcessTemplateStep[]) => steps.filter((x) => x.name === s.name);
+  const mehrfach = namen(von).length > 1 || namen(nach).length > 1;
+  const passend = (steps: ProcessTemplateStep[]) => namen(steps).filter((x) => !mehrfach || x.roleName === s.roleName);
+  const treffer = passend(nach);
+  return passend(von).length === 1 && treffer.length === 1 ? treffer[0] : undefined;
+}
+
+/**
+ * Zielschritt und vom Standardverlauf abweichende Antworten beim Wechsel des
+ * Workflows (`von` → `nach`): Was es im neuen eindeutig gibt
+ * (`gleicherSchritt`, die Antwort gleichen Textes), bleibt gewählt – sonst
+ * vergliche man zwei verschiedene Termine. Alles andere fällt auf „Ende des
+ * Planlaufs“ ('') bzw. den Standardverlauf zurück.
+ */
+export function wahlUebertragen(
+  von: ProcessTemplateStep[],
+  nach: ProcessTemplateStep[],
+  zielStepId: ID | null,
+  szenario: Record<ID, number>,
+): { zielStepId: ID; antworten: Record<ID, ID> } {
+  const ziel = von.find((s) => s.id === zielStepId);
+  const antworten: Record<ID, ID> = {};
+  for (const s of entscheidungenVon(von)) {
+    const gewaehlt = szenario[s.id] ? s.antworten[szenario[s.id]] : undefined;
+    const neu = gewaehlt && gleicherSchritt(s, von, nach);
+    const gleiche = neu ? neu.antworten.filter((a) => a.text === gewaehlt.text) : [];
+    if (neu && gleiche.length === 1) antworten[neu.id] = gleiche[0].id;
+  }
+  return { zielStepId: (ziel && gleicherSchritt(ziel, von, nach)?.id) ?? '', antworten };
+}
+
 /** Eine Zeile der Zwischenergebnisse – eine Ausführung der Simulation. */
 export interface TerminZeile {
   nr: number;
