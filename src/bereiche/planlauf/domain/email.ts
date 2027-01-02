@@ -751,7 +751,7 @@ export function versandmailVorbereitet(run: Pick<PlanRun, 'steps'>, step: Pick<R
   return versandmailVermerke(run, step).length > 0;
 }
 
-/** Die Vermerke, die `versandmailVorbereitet` zählt – die Fristenliste nennt den letzten am Schritt danach. */
+/** Die Vermerke, die `versandmailVorbereitet` zählt – Fristenliste und Übersicht nennen den letzten am Schritt danach (EmailVermerk). */
 export function versandmailVermerke(run: Pick<PlanRun, 'steps'>, step: Pick<RunStep, 'id' | 'contactId'>): Erinnerung[] {
   const versand = versandSchrittVor(run, step.id);
   if (!versand || !step.contactId || step.contactId === versand.contactId) return [];

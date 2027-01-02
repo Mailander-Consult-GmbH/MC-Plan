@@ -8,7 +8,9 @@
  * „Projekte“ bzw. zur Karte „Meine To-Dos als Planlaufmanagement“
  * (`zuAbschnitt`). An den
  * eigenen To-Dos gibt es keine Erinnerung an sich selbst; an einem eigenen
- * Versandschritt steht stattdessen „Versandmail …“. In einem schmalen Rahmen
+ * Versandschritt steht stattdessen „Versandmail …“, und ist sie schon
+ * vorbereitet, sagt es der Vermerk unter dem Status (EmailVermerk, derselbe wie
+ * in der Fristenliste). In einem schmalen Rahmen
  * werden die To-Dos wie die Fristenliste zu Karten (`.pl-listenrahmen` in
  * components/auswahl.css).
  */
@@ -21,7 +23,7 @@ import { nachProjektnummer, ohneStern } from '../domain/markierung';
 import { EIGENE_ROLLE, type Project } from '../domain/types';
 import type { Route } from '../lib/router';
 import { useStore } from '../store/store';
-import { AmpelBadge, AmpelPunkt, CodierungText, eintragName } from '../components/common';
+import { AmpelBadge, AmpelPunkt, CodierungText, EmailVermerk, eintragName } from '../components/common';
 import { OhneSternHinweis } from '../components/OhneSternHinweis';
 import { Card, CardHeader, EmptyState, Progress, Stat, alsKlickZeile } from '../../../shared/ui';
 import { SammelErinnern } from '../components/SammelErinnern';
@@ -170,6 +172,7 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                     </td>
                     <td>
                       <AmpelBadge ampel={f.ampel} />
+                      <EmailVermerk run={f.run} step={f.step} />
                     </td>
                     <td className="actions">
                       {/* Die To-Dos liegen bei der eigenen Person (eigeneTodos) – keine Erinnerung an sich
