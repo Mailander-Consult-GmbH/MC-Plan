@@ -271,7 +271,7 @@ export function loeschungenErmitteln(bestand: AppData, s: AppData, vermerke: Ver
   return { zeilen, mitGewerk, laeufe };
 }
 
-/** Löscht das Gewählte auch im Bestand. Der Löschvermerk hält fest, was beiden Seiten bekannt war – hier wie dort. */
+/** Löscht das Gewählte auch im Bestand. Als bekannt hält der Löschvermerk fest, was eine der beiden Seiten kannte. */
 export function loeschungenUebernehmen(
   daten: AppData,
   gewaehlt: Loeschung[],
