@@ -296,8 +296,8 @@ Zeile trifft, wenn jedes Wort irgendwo in ihr vorkommt, gleich in welcher Reihen
 Kleinschreibung („LST Signallageplan“ wie „Signallageplan LST“). Eine Zahl oder ein einzelnes Zeichen
 gehört zum Wort davor, wenn beides so nebeneinander in einer Angabe einer Zeile steht (Titel, Name des
 Pakets …): „Bauabschnitt 1“ zeigt nur diesen und nicht jede Plannummer mit einer 1, „LST 102“ findet auch
-„NK-LST-SP-102“. In der Planliste sind Gewerk und Index eine Angabe – „LST b“ zeigt die LST-Pläne mit
-Index b. Leerzeichen am Rand und doppelte zählen nicht (`nachSuche` in `src/shared/suche.ts`).
+„NK-LST-SP-102“. In Planliste und *Planläufe* sind Gewerk und Index eine Angabe – „LST b“ zeigt die
+LST-Pläne mit Index b. Leerzeichen am Rand und doppelte zählen nicht (`nachSuche` in `src/shared/suche.ts`).
 
 Aufklappmenüs an Knöpfen – die Haken „Status ändern“ der Baubetriebsplanung und „Erledigt“ des
 Planlaufmanagements, die Schrittwahl und die Spaltenfilter der Planliste, „Schritt hinzufügen“ bzw.
@@ -834,8 +834,8 @@ Angelegt werden Pakete über **Neues Planpaket** oder direkt beim Anlegen eines 
 des Pakets lassen sich unter **Inhalt** Planverzeichnisse und Pläne ohne Verzeichnis hinzufügen und
 wieder entfernen – das gilt sofort; Pläne eines Verzeichnisses folgen dem Paket ihres Verzeichnisses.
 Wird ein Paket gelöscht, bleiben seine Einträge mit ihren Planläufen erhalten. Die Suche der
-Planliste geht über Codierung, Titel, Gewerk, Index und Planungsphase eines Eintrags und über Name
-und Kurzzeichen seines Pakets; ein Plan ist auch über Codierung und Titel seines Planverzeichnisses
+Planliste geht über Codierung, Titel, Gewerk, Index (auch als „Index b“ bzw. „Ausgabe 02“, wie er in
+der Zeile steht) und Planungsphase eines Eintrags und über Name und Kurzzeichen seines Pakets; ein Plan ist auch über Codierung und Titel seines Planverzeichnisses
 zu finden – wer das Verzeichnis sucht, sieht es mit seinen Plänen. Den Namen des Workflows
 durchsucht sie nicht. Frühere Adressen der eigenen Seite *Planpakete* führen auf die Planliste.
 
@@ -864,17 +864,19 @@ lässt sich über die Spaltenüberschriften sortieren; den Stand der Abläufe ze
 **Planläufe**. Ein Klick auf die Zeile öffnet den Eintrag.
 
 **Planliste und Planlauf sind verknüpft:** Die Spalte **Planlauf** zeigt den Status des
-maßgeblichen Laufs (der aktuelle – *Laufend* oder *Abgeschlossen* –, sonst *Abgebrochen*) als Verweis – ein Klick
+maßgeblichen Laufs (der aktuelle – *Angekündigt*, solange der Eingang beim Planlaufmanagement aussteht,
+danach *Laufend*, schließlich *Abgeschlossen* –, sonst *Abgebrochen*) als Verweis – ein Klick
 öffnet den Lauf, bei Plänen, die im Verzeichnis mitlaufen, den des Verzeichnisses (*im
-Verzeichnis*); ohne Lauf steht *nicht gestartet*. Der Dialog eines Eintrags nennt oben, wo er im
+Verzeichnis*, auch wenn der Plan früher einen eigenen hatte); ohne Lauf steht *nicht gestartet*. Der Dialog eines Eintrags nennt oben, wo er im
 Planlauf steht – „Für diesen Eintrag läuft der Planlauf …“, „… ist am … abgeschlossen.“ bzw. „…
 wurde am … ersatzlos abgebrochen …“ samt Grund; beim Plan, der im Verzeichnis mitläuft, ebenso nach
 dem Stand des Verzeichnislaufs („Dieser Plan lief im Planlauf des Verzeichnisses mit.“, sobald der
-nicht mehr läuft) – und bietet **Planlauf öffnen**, beim aktuellen eigenen Lauf zudem **Neuer
+nicht mehr läuft; beim neuen Plan, zu welchem Lauf er nach dem Speichern gehört) – und bietet **Planlauf öffnen**, beim aktuellen eigenen Lauf zudem **Neuer
 Index …** bzw. **Neue Ausgabe …**, solange er läuft auch **Planlauf abbrechen …** (derselbe Dialog
 wie im Planlauf), und bei einem Plan, dessen Verzeichnis gebündelt läuft, **Im Verzeichnis
 bündeln …** (siehe *Planverzeichnisse: gebündelt oder Pläne einzeln*). Ab dem zweiten Planlauf eines
-Eintrags listet der Dialog unter *Indexstände* alle seine Planläufe. Umgekehrt öffnet **Eintrag bearbeiten …** im Kopf des
+Eintrags listet der Dialog unter *Indexstände* alle seine Planläufe; bei einem Plan, der im Verzeichnis
+mitläuft, schon ab dem ersten – so bleibt sein früherer eigener Planlauf erreichbar. Umgekehrt öffnet **Eintrag bearbeiten …** im Kopf des
 Planlaufs denselben Dialog.
 
 Was im Dialog geändert, aber noch nicht gespeichert ist, geht mit diesen Knöpfen nicht verloren:
@@ -929,9 +931,21 @@ Platzhalter im Feld der Codierung.
 **Farbige Bezeichnungen:** Steht in einem Planlauf noch der Schritt **Eingang PLM** aus, ist der
 Plan angekündigt, aber noch nicht eingegangen – seine Bezeichnung steht in Planliste und
 Planlaufliste **gelb**, in der Planlaufliste trägt er den Status **Angekündigt** (nach ihm lässt sich
-auch filtern und sortieren), in der Planliste das Kennzeichen *Angekündigt*. Ist der Eingang
-überfällig, lautet der Status **Überfällig**; die Bezeichnung bleibt gelb. Abgeschlossene
+auch filtern und sortieren), in der Planliste das Kennzeichen *Angekündigt* am Titel und in der Spalte
+*Planlauf*. Ist der Eingang überfällig, lautet der Status in der Planlaufliste **Überfällig**, in der
+Planliste bleibt es bei *Angekündigt*; die Bezeichnung bleibt gelb. Abgeschlossene
 Planläufe stehen in **Grün**, abgebrochene grau.
+
+**Filtern:** Unter dem Kartenkopf der Planliste steht dieselbe Filterzeile wie in *Fristen &
+Erinnerungen*: **Alle Gewerke** und **Planlauf: alle** mit den Ständen *Angekündigt*, *Laufend* (ohne
+die angekündigten), *Abgeschlossen*, *Abgebrochen* und *Nicht gestartet*. Ein Plan, der im Verzeichnis
+mitläuft, zählt mit dessen Lauf; ein Verzeichnis, dessen Pläne einzeln laufen, hat keinen eigenen
+Planlauf („–“) und steht unter keinem Stand. Passt ein Plan, sein Verzeichnis aber nicht, steht er für
+sich in der Liste. Mit Suche oder Filter nennt die Unterzeile der Karte die Treffer („9 von 169
+Einträgen“); **Filter zurücksetzen** hebt alles auf, was die Liste einschränkt. So ist „alle LST-Pläne
+vor dem Eingang“ mit dem Kästchen in der Kopfzeile gewählt und bereit für eine Sammelaktion. Führt kein
+Eintrag das gewählte Gewerk mehr, zeigt die Liste wieder alle. Verlässt eine Zeile nach dem Speichern
+ihres Dialogs den Filter, geht der Tastaturfokus an die nächste.
 
 **Mehrfachauswahl:** Über die Kästchen-Spalte lassen sich Einträge wählen. Das Kästchen eines
 Verzeichnisses wählt es samt seinen sichtbaren Plänen; Paketzeile, *Ohne Planpaket* und Kopfzeile
@@ -1454,8 +1468,10 @@ langen Listen sichtbar sind – solange die Tabelle in ihre Karte passt; eine br
 **Filtern** geschieht in derselben Überschrift: Der Trichter neben *Gewerk*, *Zuständig* und *Status*
 öffnet die Auswahl der vorhandenen Werte (der gewählte ist im Menü hervorgehoben, „Alle“ hebt den
 Filter auf); der gewählte Wert steht anschließend in der Überschrift.
-Die **Suche** über Nummer, Titel und Schritt steht oben in der Kartenzeile neben der Gliederung,
-daneben erscheint bei gesetzten Filtern *Filter zurücksetzen*.
+Die **Suche** findet, was die Zeile zeigt – Nummer, Titel, Gewerk und Index, Planpaket, dazu Schritt,
+Funktion und Person aller anstehenden Schritte, nicht den zuletzt erledigten („Freigabe“ zeigt die
+Planläufe, in denen sie ansteht). Sie steht oben in der Kartenzeile neben der Gliederung, daneben
+erscheint bei gesetzten Filtern *Filter zurücksetzen*.
 
 ### Aktionsleiste der Listen
 Planliste, *Planläufe* und *Fristen & Erinnerungen* zeigen ihre Sammelaktionen in derselben Leiste
@@ -2166,7 +2182,8 @@ Der Zustand steht weder in der Adresse noch im Bestand
   Zusatz *ersatzlos abgebrochen* bzw. *ersetzt durch Index C*. Er lässt
   sich weiterhin zum Nachschlagen öffnen, bietet dort aber keine Aktionen mehr und erscheint nicht
   in der Fristenliste. In der **Planliste** trägt der Eintrag den entsprechenden Zusatz
-  (`Index B → C` bzw. `abgebrochen`).
+  (`Index B → C` bzw. `abgebrochen` – dieser nicht bei einem Plan, der inzwischen im Planlauf seines
+  Verzeichnisses mitläuft).
 
 ### Planänderung: neuer Index
 Ein neuer Index bzw. eine neue Ausgabe lässt sich auch **nach dem Abschluss** eines Planlaufs
@@ -2207,7 +2224,8 @@ neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index 
   *Abgebrochen*. Wird der neue Lauf gelöscht, lässt sich der Eintrag wieder mit einem Planlauf
   starten.
 * Die Karte **Indexstände** im Planlauf – und dieselbe Liste im Eintragsdialog – zeigt ab dem
-  zweiten Planlauf eines Eintrags alle seine Läufe je Index, den neuesten oben: Status, „aktuell ·
+  zweiten Planlauf eines Eintrags – bei einem Plan, der im Verzeichnis mitläuft, ab dem ersten, sofern
+  der nicht gerade geöffnet ist – alle seine Läufe je Index, den neuesten oben: Status, „aktuell ·
   seit …“ bzw. „abgeschlossen am … · ersetzt durch Index … am …“ oder den Abbruch, und **Planlauf
   öffnen**. Überführte Läufe (aufgeteilt, gebündelt, neu gestartet) stehen dort nicht.
 
@@ -4492,7 +4510,8 @@ src/
                      heißen (abweichendeSchritte), welche ihm fehlen (fehlendeSchritte) und ob der
                      Workflow seit dem Start geändert wurde (folgtFruehererFassung); dafür, wann
                      sich der Ablauf eines Workflows zuletzt geändert hat (ablaufStandNachziehen)
-        uebersicht.ts  Gliederung und Zeilenwerte der Planlaufliste – auch für den Export
+        uebersicht.ts  Gliederung und Zeilenwerte der Planlaufliste – auch für den Export; Planlauf
+                     und Stand je Eintrag der Planliste (planlaufZeilen)
         export.ts    Kurz- und Langfassung für Excel und PDF (Kurzfassung auf Wunsch mit
                      Freigabe-Nr. und Terminen aus dem Terminnachweis); Gemeinsames aller Excel-Blätter
                      des Exports (blattMitFilter)

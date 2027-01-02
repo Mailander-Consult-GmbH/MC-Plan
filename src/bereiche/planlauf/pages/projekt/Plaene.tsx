@@ -6,7 +6,9 @@
  * ohne Paket. Die Liste führt die Stammdaten – Art, Bezeichnung, Gewerk,
  * Zugehörigkeit und den Soll-Termin des Eingangs. Der Stand der Planläufe
  * steht im Reiter „Planläufe“; die Spalte „Planlauf“ nennt nur den Status des
- * maßgeblichen Laufs und öffnet ihn (massgeblicherLauf). Der Eintragsdialog
+ * maßgeblichen Laufs und öffnet ihn (massgeblicherLauf). Nach Gewerk und Stand
+ * des Planlaufs filtert die Zeile unter dem Kartenkopf – der Stand kommt für
+ * Spalte, Kennzeichen, Farbe und Filter aus planlaufZeilen. Der Eintragsdialog
  * (PlanDialog) steht auch im Kopf des Planlaufs („Eintrag bearbeiten …“).
  * Planpakete werden hier angelegt und gepflegt.
  *
@@ -56,6 +58,7 @@ import {
   laufSchritteAusVorlage,
 } from '../../domain/engine';
 import { formatDate, today } from '../../../../shared/dates';
+import { fokusInListeHalten } from '../../../../shared/fokus';
 import { nachSuche } from '../../../../shared/suche';
 import {
   DOCUMENT_KIND_LABEL,
@@ -65,7 +68,6 @@ import {
   SCHRITT_EINGANG,
   hatEigenenPlanlauf,
   istAktuellerLauf,
-  istEingangPLM,
   laufAbgeloest,
   neuerIndexVon,
   verzeichnisGebuendelt,
@@ -80,7 +82,7 @@ import {
 import { newId, useStore } from '../../store/store';
 import { LISTE, useGemerkt } from '../../lib/listenZustand';
 import { useToast } from '../../../../shared/toast';
-import { DocKindIcon, eintragName, RunStatusBadge } from '../../components/common';
+import { AngekuendigtBadge, DocKindIcon, eintragName, RunStatusBadge } from '../../components/common';
 import { AuswahlLeiste, AuswahlSprung } from '../../components/AuswahlLeiste';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { PlaeneImport } from './PlaeneImport';
@@ -90,11 +92,17 @@ import { GewerkFeld } from '../../components/GewerkFeld';
 import { AbbruchDialog } from '../../components/AbbruchDialog';
 import { IndexFrage, NeuerIndexDialog, indexWorte } from '../../components/NeuerIndexDialog';
 import { IndexStaende } from '../../components/IndexStaende';
-import { paketVon } from '../../domain/uebersicht';
+import {
+  PLANLAUF_STAENDE,
+  massgeblicherLauf,
+  paketVon,
+  planlaufZeilen,
+  type PlanlaufStand,
+  type PlanlaufZeile,
+} from '../../domain/uebersicht';
 import { herausloesenText } from '../../domain/bestand';
 import { laufEnde } from '../../domain/nachweis';
 import { plaeneMitEingangSoll } from '../../domain/planlisteAktionen';
-import { aktuelleSchritte } from '../../domain/ablauf';
 import { beispielCodeFuer, codierungSchluessel, codierungsGruppen, gleicheCodierung, hatSchema } from '../../domain/plancodierung';
 import { aktuellerEigenerLauf, indexNachtragbar, schritteOhnePerson } from '../../domain/planlisteImport';
 import { useWorkflowWahl, workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
@@ -129,6 +137,7 @@ import {
   beiEnter,
 } from '../../../../shared/ui';
 import { Icon } from '../../../../shared/icons';
+import { useWahlNachziehen } from '../../../../gemeinsam/FunktionsArten';
 
 type Filter = 'alle' | 'plan' | 'verzeichnis';
 
@@ -150,24 +159,6 @@ type Sammelaktion =
   | 'workflow'
   | 'abbrechen'
   | 'loeschen';
-
-/**
- * Maßgeblicher Planlauf eines Eintrags: der aktuelle (istAktuellerLauf –
- * laufend, sonst abgeschlossen), sonst der zuletzt abgebrochene, sonst der
- * zuletzt durch einen neuen Index ersetzte (dessen Nachfolger gelöscht wurde).
- * Überführte Läufe (aufgeteilt, gebündelt, neu gestartet, aus einer Sicherung)
- * zählen nicht – an ihre Stelle ist ein anderer Lauf getreten. Neue Läufe
- * werden stets angehängt; die Reihenfolge im Bestand ist die zeitliche.
- */
-function massgeblicherLauf(runs: PlanRun[], documentId: ID): PlanRun | undefined {
-  const laeufe = runs.filter((r) => r.documentId === documentId && !laufUeberfuehrt(r)).reverse();
-  return (
-    laeufe.find((r) => istAktuellerLauf(r) && r.status === 'laufend') ??
-    laeufe.find(istAktuellerLauf) ??
-    laeufe.find((r) => r.status === 'abgebrochen') ??
-    laeufe[0]
-  );
-}
 
 /** Kästchen der Auswahl mit Zwischenstand „teilweise“. */
 function Kaestchen({
@@ -249,6 +240,29 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
   /** Filter „Codierung mehrfach vergeben“: nur Einträge, deren Codierung ein anderer trägt. */
   const [nurMehrfach, setNurMehrfach] = useGemerkt(liste, 'nurMehrfach', false);
 
+  /*
+   * Filter nach Gewerk und Stand des Planlaufs, in der Zeile unter dem Kartenkopf.
+   * Das Gewerk gilt in der Schreibweise der Gewerkeliste (gewerkWieInListe) und
+   * fällt auf „Alle Gewerke“ zurück, sobald kein Eintrag es mehr trägt – nach
+   * „Gewerk/Planungsphase …“ für die gefilterte Auswahl wie nach der Rückkehr aus
+   * einem Planlauf. Die Stände sind stets dieselben fünf.
+   */
+  const [gewerkWahl, setGewerkWahl] = useGemerkt(liste, 'gewerk', '');
+  const [standFilter, setStandFilter] = useGemerkt<PlanlaufStand | ''>(liste, 'stand', '');
+  const gewerkeListe = gewerkeFuerProjekt(data, project.id);
+  const gewerkVon = (d: PlanDocument) => gewerkWieInListe(gewerkeListe, d.gewerk);
+  const gewerke = [...new Set(alle.map(gewerkVon).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+  const gewerkFilter = gewerke.includes(gewerkWahl) ? gewerkWahl : '';
+  useWahlNachziehen(gewerkWahl, gewerkFilter, setGewerkWahl);
+
+  /** Planlauf und Stand je Eintrag – neu bestimmt nur, wenn sich Einträge oder Läufe ändern. */
+  const laufZeilen = useMemo(
+    () => planlaufZeilen(data.documents, data.runs, project.id),
+    [data.documents, data.runs, project.id],
+  );
+  const laufVon = (d: PlanDocument): PlanlaufZeile =>
+    laufZeilen.get(d.id) ?? { run: undefined, mitlaufend: false, stand: null };
+
   /** Planpaket eines Eintrags – Pläne eines Verzeichnisses tragen dessen Paket. */
   const paketIdVon = (d: PlanDocument): ID | null => {
     const id = paketVon(data.documents, d);
@@ -263,7 +277,8 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
    * Gesucht wird in den Stammdaten des Eintrags und in Codierung und Titel seines
    * Planpakets und Planverzeichnisses – der Name des Workflows zählt nicht („STE“
    * träfe sonst jeden Eintrag mit „VVBau STE“). Gewerk und Index sind eine Angabe,
-   * damit „LST b“ nur die LST-Pläne mit Index b zeigt (nachSuche). Planpakete suchen
+   * damit „LST b“ nur die LST-Pläne mit Index b zeigt (nachSuche), dazu der Index,
+   * wie er in der Zeile steht („Index b“, „Ausgabe 02“). Planpakete suchen
    * mit: Ein leeres steht in der Liste, wenn sein Name passt (paketTrifft).
    */
   const treffer = new Set(
@@ -271,12 +286,17 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
       if (d.kind === 'paket') return [d.nummer, d.titel, d.gewerk];
       const paket = pakete.find((p) => p.id === paketIdVon(d));
       const verzeichnis = verzeichnisVon(d);
-      const eigene = [d.nummer, d.titel, `${d.gewerk} ${d.index}`, d.planungsphase];
+      const index = d.index && `${INDEX_LABEL[d.kind]} ${d.index}`;
+      const eigene = [d.nummer, d.titel, `${d.gewerk} ${d.index}`, index, d.planungsphase];
       return [...eigene, paket?.titel, paket?.nummer, verzeichnis?.nummer, verzeichnis?.titel];
     }).map((d) => d.id),
   );
   const passt = (d: PlanDocument) =>
-    (filter === 'alle' || d.kind === filter) && (!nurMehrfach || codeHinweise(d).length > 0) && treffer.has(d.id);
+    (filter === 'alle' || d.kind === filter) &&
+    (!nurMehrfach || codeHinweise(d).length > 0) &&
+    (!gewerkFilter || gewerkVon(d) === gewerkFilter) &&
+    (!standFilter || laufVon(d).stand === standFilter) &&
+    treffer.has(d.id);
 
   const gefiltert = alle.filter(passt);
 
@@ -365,10 +385,20 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
   /**
    * Gruppen der Liste: je Planpaket seine Einträge, danach die Einträge ohne
    * Paket. Leere Pakete erscheinen, solange weder Suche noch Filter gesetzt
-   * sind oder ihr Name zur Suche passt.
+   * sind oder ihr Name zur Suche passt – nicht unter einem Filter nach Gewerk
+   * oder Stand, dort geht es um die Einträge.
    */
-  const ohneEinschraenkung = !suche.trim() && filter === 'alle' && !nurMehrfach;
-  const paketTrifft = (p: PlanDocument) => Boolean(suche.trim()) && treffer.has(p.id);
+  const mitFilterzeile = Boolean(gewerkFilter || standFilter);
+  const ohneEinschraenkung = !suche.trim() && filter === 'alle' && !nurMehrfach && !mitFilterzeile;
+  const paketTrifft = (p: PlanDocument) => Boolean(suche.trim()) && !mitFilterzeile && treffer.has(p.id);
+  /** Setzt alles zurück, was die Liste einschränkt – auch Suche, Art und „Codierung mehrfach vergeben“. */
+  const filterLoeschen = () => {
+    setSuche('');
+    setFilter('alle');
+    setNurMehrfach(false);
+    setGewerkWahl('');
+    setStandFilter('');
+  };
   const paketGruppen = pakete
     .map((paket) => ({ paket, oben: obereEbene.filter((d) => paketIdVon(d) === paket.id) }))
     .filter((g) => g.oben.length > 0 || ohneEinschraenkung || paketTrifft(g.paket));
@@ -405,40 +435,13 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
   const anzahl = (art: DocumentKind) => projektDokumente.filter((d) => d.kind === art).length;
 
   /**
-   * Aktueller Lauf eines Eintrags (istAktuellerLauf): der laufende, sonst der
-   * abgeschlossene. Pläne eines gebündelten Verzeichnisses zeigen den Lauf des
-   * Verzeichnisses.
+   * Zelle „Planlauf“: der Stand, nach dem auch gefiltert wird, als Verweis auf den
+   * Lauf – ein Klick darauf öffnet keinen Dialog.
    */
-  const laufVon = (d: PlanDocument) => {
-    const id = hatEigenenPlanlauf(d, data.documents) ? d.id : (d.parentId ?? d.id);
-    const laeufe = data.runs.filter((r) => r.documentId === id && istAktuellerLauf(r));
-    return laeufe.find((r) => r.status === 'laufend') ?? laeufe[0];
-  };
-
-  /**
-   * Planlauf, auf den die Spalte „Planlauf“ verweist: der maßgebliche eigene
-   * Lauf des Eintrags, bei einem Plan, der im Verzeichnis mitläuft, der des
-   * Verzeichnisses (`mitlaufend`).
-   */
-  const laufVerweis = (d: PlanDocument): { run: PlanRun; mitlaufend: boolean } | null => {
-    const eigener = massgeblicherLauf(data.runs, d.id);
-    if (eigener) return { run: eigener, mitlaufend: false };
-    if (d.kind !== 'plan' || !d.parentId || hatEigenenPlanlauf(d, data.documents)) return null;
-    const imVerzeichnis = massgeblicherLauf(data.runs, d.parentId);
-    return imVerzeichnis ? { run: imVerzeichnis, mitlaufend: true } : null;
-  };
-
-  /** Zelle „Planlauf“: der Status als Verweis auf den Lauf – ein Klick darauf öffnet keinen Dialog. */
   const laufZelle = (d: PlanDocument) => {
-    const verweis = laufVerweis(d);
-    if (!verweis) {
-      return (
-        <td className="small tertiary">{hatEigenenPlanlauf(d, data.documents) ? 'nicht gestartet' : '–'}</td>
-      );
-    }
-    const titel = verweis.mitlaufend
-      ? `Planlauf des Verzeichnisses „${verweis.run.name}“ öffnen`
-      : `Planlauf „${verweis.run.name}“ öffnen`;
+    const { run, mitlaufend, stand } = laufVon(d);
+    if (!run) return <td className="small tertiary">{stand === 'ohne' ? 'nicht gestartet' : '–'}</td>;
+    const titel = mitlaufend ? `Planlauf des Verzeichnisses „${run.name}“ öffnen` : `Planlauf „${run.name}“ öffnen`;
     return (
       <td>
         {/* data-lauf-oeffner: Nach „Zurück“ aus dem Planlauf geht der Fokus wieder hierher (lib/listenZustand.ts) */}
@@ -450,11 +453,11 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
           data-lauf-oeffner={d.id}
           onClick={(e) => {
             e.stopPropagation();
-            oeffneLauf(verweis.run.id);
+            oeffneLauf(run.id);
           }}
         >
-          <RunStatusBadge status={verweis.run.status} />
-          {verweis.mitlaufend ? <span className="small tertiary">im Verzeichnis</span> : null}
+          {stand === 'angekuendigt' ? <AngekuendigtBadge /> : <RunStatusBadge status={run.status} />}
+          {mitlaufend ? <span className="small tertiary">im Verzeichnis</span> : null}
           <Icon name="chevron" size={12} />
         </button>
       </td>
@@ -465,21 +468,21 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
    * Der Eingang beim Planlaufmanagement steht noch aus: Der Plan ist
    * angekündigt, aber noch nicht eingegangen – die Zeile wird gelb hinterlegt.
    */
-  const wartetAufEingang = (d: PlanDocument) => {
-    const lauf = laufVon(d);
-    // Bei parallelen Zweigen können mehrere Schritte zugleich anstehen
-    return lauf?.status === 'laufend' && aktuelleSchritte(lauf).some((s) => istEingangPLM(s.name));
-  };
+  const wartetAufEingang = (d: PlanDocument) => laufVon(d).stand === 'angekuendigt';
   const anzahlEingang = alle.filter(wartetAufEingang).length;
 
-  /** Der maßgebliche Planlauf ist abgeschlossen – die Zeile wird grün hinterlegt. */
-  const abgeschlossen = (d: PlanDocument) => laufVon(d)?.status === 'abgeschlossen';
+  /** Der aktuelle Planlauf ist abgeschlossen – die Zeile wird grün hinterlegt (nicht bei einem ersetzten ohne Nachfolger). */
+  const abgeschlossen = (d: PlanDocument) => {
+    const { run } = laufVon(d);
+    return run?.status === 'abgeschlossen' && istAktuellerLauf(run);
+  };
 
   /**
    * Abgelöste und abgebrochene Läufe eines Eintrags. Trat ein neuer Index an
    * die Stelle eines Laufs – nach einem Abbruch oder nach dem Abschluss
    * (Planänderung) –, steht das als Zusatz in der Liste; ebenso ein
-   * ersatzloser Abbruch, solange kein weiterer Lauf gestartet wurde.
+   * ersatzloser Abbruch, solange kein weiterer Lauf gestartet wurde und der Plan
+   * nicht in einem Verzeichnis mitläuft.
    */
   const abbruchZusatz = (d: PlanDocument) => {
     // Aufgeteilte bzw. wieder gebündelte Läufe sind kein Abbruch des Eintrags
@@ -500,7 +503,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
       };
     }
     // Nur noch abgebrochene Läufe: der Eintrag wird nicht weiterverfolgt
-    if (laeufe.length > 0 && laeufe.every((r) => r.status === 'abgebrochen')) {
+    if (laeufe.length > 0 && laeufe.every((r) => r.status === 'abgebrochen') && !laufVon(d).mitlaufend) {
       const letzter = laeufe[laeufe.length - 1];
       return {
         text: 'abgebrochen',
@@ -510,6 +513,18 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
       };
     }
     return null;
+  };
+
+  /**
+   * Öffnet den Dialog eines Eintrags. Verlässt seine Zeile danach die Liste – anderes
+   * Gewerk unter einem Filter, gestarteter Planlauf, gelöscht –, geht der Fokus an die
+   * nächste Zeile bzw. deren Knopf (`gleichartige`).
+   */
+  const eintragOeffnen = (doc: PlanDocument, gleichartige: string) => {
+    // Dasselbe Element, an das der Dialog den Fokus sonst zurückgibt
+    const oeffner = document.activeElement;
+    if (oeffner instanceof HTMLElement) fokusInListeHalten(oeffner, gleichartige);
+    setDialog({ doc });
   };
 
   /**
@@ -527,7 +542,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
         className={`clickable ${eingerueckt ? 'unterzeile' : ''} ${
           abgeschlossen(doc) ? 'zeile-fertig' : wartetAufEingang(doc) ? 'zeile-eingang' : ''
         } ${gewaehltMenge.has(doc.id) ? 'pli-gewaehlt' : ''}`}
-        {...alsKlickZeile(() => setDialog({ doc }))}
+        {...alsKlickZeile(() => eintragOeffnen(doc, 'tr.clickable'))}
         title={
           abgeschlossen(doc)
             ? 'Planlauf abgeschlossen'
@@ -634,7 +649,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
             title="Stammdaten bearbeiten"
             onClick={(e) => {
               e.stopPropagation();
-              setDialog({ doc });
+              eintragOeffnen(doc, 'td.actions .btn-icon');
             }}
           >
             <Icon name="bearbeiten" size={15} />
@@ -719,6 +734,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
   };
 
   const keineZeilen = paketGruppen.length === 0 && ohnePaket.length === 0;
+  const nurSuche = filter === 'alle' && !nurMehrfach && !mitFilterzeile;
 
   return (
     <div className="stack">
@@ -758,16 +774,46 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
       <Card data-fokus-liste="">
         <CardHeader
           titel="Planliste"
-          sub={`${anzahl('paket')} ${anzahl('paket') === 1 ? 'Planpaket' : 'Planpakete'} · ${anzahl('plan')} ${
-            anzahl('plan') === 1 ? 'Plan' : 'Pläne'
-          } · ${anzahl('verzeichnis')} ${anzahl('verzeichnis') === 1 ? 'Planverzeichnis' : 'Planverzeichnisse'}${
-            anzahlEingang > 0 ? ` · ${anzahlEingang} vor dem Eingang beim PLM` : ''
-          }${
-            mehrfachCodierungen > 0
-              ? ` · ${mehrfachCodierungen} ${mehrfachCodierungen === 1 ? 'Codierung' : 'Codierungen'} mehrfach vergeben`
-              : ''
-          } · Spaltenüberschrift klicken zum Sortieren`}
+          sub={
+            ohneEinschraenkung
+              ? `${anzahl('paket')} ${anzahl('paket') === 1 ? 'Planpaket' : 'Planpakete'} · ${anzahl('plan')} ${
+                  anzahl('plan') === 1 ? 'Plan' : 'Pläne'
+                } · ${anzahl('verzeichnis')} ${anzahl('verzeichnis') === 1 ? 'Planverzeichnis' : 'Planverzeichnisse'}${
+                  anzahlEingang > 0 ? ` · ${anzahlEingang} vor dem Eingang beim PLM` : ''
+                }${
+                  mehrfachCodierungen > 0
+                    ? ` · ${mehrfachCodierungen} ${mehrfachCodierungen === 1 ? 'Codierung' : 'Codierungen'} mehrfach vergeben`
+                    : ''
+                } · Spaltenüberschrift klicken zum Sortieren`
+              : `${gefiltert.length} von ${alle.length} ${alle.length === 1 ? 'Eintrag' : 'Einträgen'} · Spaltenüberschrift klicken zum Sortieren`
+          }
         />
+        {alle.length > 0 ? (
+          <div className="pl-filterzeile" role="group" aria-label="Filter">
+            <Icon name="filter" size={14} />
+            {gewerke.length > 0 ? (
+              <Select
+                value={gewerkFilter}
+                onChange={setGewerkWahl}
+                placeholder="Alle Gewerke"
+                aria-label="Gewerk"
+                options={gewerke.map((g) => ({ value: g, label: g }))}
+              />
+            ) : null}
+            <Select
+              value={standFilter}
+              onChange={(v) => setStandFilter(v as PlanlaufStand | '')}
+              placeholder="Planlauf: alle"
+              aria-label="Planlauf"
+              options={PLANLAUF_STAENDE}
+            />
+            {mitFilterzeile ? (
+              <button type="button" className="btn btn-sm btn-ghost" onClick={filterLoeschen}>
+                Filter zurücksetzen
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         {alle.length === 0 && pakete.length === 0 ? (
           <EmptyState
             icon="plan"
@@ -780,7 +826,16 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
             }
           />
         ) : keineZeilen ? (
-          <EmptyState icon="suche" titel="Kein Eintrag passt zur Suche" text="Passen Sie Suche oder Filter an." />
+          <EmptyState
+            icon="suche"
+            titel={nurSuche ? 'Kein Eintrag passt zur Suche' : 'Kein Eintrag passt zum Filter'}
+            text="Passen Sie Suche oder Filter an."
+            action={
+              <button type="button" className="btn btn-outline" onClick={filterLoeschen}>
+                Filter zurücksetzen
+              </button>
+            }
+          />
         ) : (
           <div className="table-scroll">
             <table className="table">
@@ -1097,7 +1152,8 @@ const GETIPPTE_FELDER = [
  * neuer Planlauf wie im Planlisten-Import, `ersatzlosAbgebrochenerLauf`). Ohne
  * Rückfrage gilt der erste Index eines Plans, der noch nicht eingegangen ist
  * (`indexNachtragbar`): Eintrag und Lauf bekommen ihn, der Lauf läuft weiter. Ab
- * dem zweiten Indexstand listet er alle Planläufe des Eintrags (IndexStaende).
+ * dem zweiten Indexstand – beim Plan, der im Verzeichnis mitläuft, ab dem ersten –
+ * listet er alle Planläufe des Eintrags (IndexStaende).
  *
  * Neuer Eintrag: Vorgewählt ist der zuletzt im Projekt verwendete Workflow,
  * Projektvarianten stehen zuerst (workflowAuswahl.ts). Platzhalter der
@@ -1313,8 +1369,8 @@ export function PlanDialog({
     data.runs.some((r) => r.documentId === eltern.id && r.status === 'laufend')
       ? eltern
       : undefined;
-  /** Lauf des Verzeichnisses, in dem der Plan mitläuft – für „Planlauf öffnen“. */
-  const verzeichnisLauf = doc && laeuftMit && eltern ? massgeblicherLauf(data.runs, eltern.id) : undefined;
+  /** Lauf des Verzeichnisses, in dem der Plan mitläuft bzw. ein neuer nach dem Speichern – sein Stand steht im Hinweis. */
+  const verzeichnisLauf = laeuftMit && eltern ? massgeblicherLauf(data.runs, eltern.id) : undefined;
 
   /** Schließt den Dialog und öffnet den Lauf – mit ungespeicherten Änderungen erst nach Rückfrage. */
   const laufOeffnen = (runId: ID) =>
@@ -1521,7 +1577,7 @@ export function PlanDialog({
       } else {
         addDocument({ ...werte, projectId: project.id });
         toast(
-          laeuftMit
+          verzeichnisLauf?.status === 'laufend'
             ? 'Plan angelegt – er läuft im Planlauf des Verzeichnisses mit.'
             : verzeichnisEinzeln
               ? 'Planverzeichnis angelegt – seine Pläne erhalten ihre Planläufe einzeln.'
@@ -1604,7 +1660,7 @@ export function PlanDialog({
                 Aus dem Verzeichnislauf herauslösen …
               </button>
             ) : null}
-            {oeffnenKnopf(verzeichnisLauf)}
+            {doc ? oeffnenKnopf(verzeichnisLauf) : null}
           </span>
         </div>
       </Callout>

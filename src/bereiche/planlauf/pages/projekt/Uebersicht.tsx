@@ -106,14 +106,23 @@ export function Uebersicht({
   const statusVon = (r: (typeof laeufe)[number]) =>
     statusWerte(r, anstehendeSchritte(r), vorlaufVon(project));
 
-  // Suche, Status und Personenauswahl über alle anstehenden Schritte (parallele Zweige)
+  // Suche, Status und Personenauswahl über alle anstehenden Schritte (parallele Zweige). Gesucht wird in dem,
+  // was die Zeile zeigt; Gewerk und Index sind eine Angabe wie in der Planliste („LST b“), ebenso Vor- und
+  // Nachname. Nicht gesucht wird im Namen des Workflows und in „Aktueller Stand“ – „Freigabe“ träfe sonst
+  // auch jeden Lauf, der sie schon hinter sich hat.
   const gesucht = nachSuche(massgeblich, suche, (r) => {
     const doc = data.documents.find((d) => d.id === r.documentId);
     // Pläne eines Verzeichnisses gehören zu dessen Paket
     const elternId = doc?.kind === 'plan' ? doc.parentId : null;
     const paketId = (elternId ? dokumente.find((d) => d.id === elternId)?.paketId : undefined) ?? doc?.paketId;
     const paket = paketId ? dokumente.find((d) => d.id === paketId) : undefined;
-    return [doc?.nummer, doc?.titel, doc?.index, r.name, ...anstehendeSchritte(r).map((s) => s.name), paket?.titel];
+    // Ein abgebrochener Lauf zeigt seinen eigenen Index, der Eintrag steht längst auf dem nächsten
+    const index = r.status === 'abgebrochen' ? r.index : doc?.index;
+    const schritte = anstehendeSchritte(r).flatMap((s) => {
+      const person = data.contacts.find((c) => c.id === s.contactId);
+      return [s.name, s.roleName, person ? `${person.vorname} ${person.nachname}` : ''];
+    });
+    return [doc?.nummer, doc?.titel, `${doc?.gewerk ?? ''} ${index ?? ''}`, r.name, ...schritte, paket?.titel];
   });
   const gefiltert = gesucht.filter(
     (r) =>
@@ -238,7 +247,7 @@ export function Uebersicht({
           }
           actions={
             <span className="row wrap" style={{ gap: 10 }}>
-              <Search value={suche} onChange={setSuche} placeholder="Nummer, Titel, Schritt …" />
+              <Search value={suche} onChange={setSuche} placeholder="Nummer, Titel, Person …" />
               <Segmented<'1' | '2'>
                 value={ebene}
                 onChange={setEbene}
