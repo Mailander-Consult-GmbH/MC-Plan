@@ -280,11 +280,14 @@ export function istPlanBeispiel(nummer: string, titel: string): boolean {
   return PLAN_BEISPIELE.has(planSchluessel(nummer, titel));
 }
 
-/** Bemerkung bzw. Notiz einer Zeile – leer, wenn beim Überschreiben der Zeile der Vermerk der Vorlage stehen blieb. */
+/**
+ * Bemerkung bzw. Notiz einer Zeile ohne den Vermerk der Vorlage, der beim Überschreiben stehen blieb: Die unveränderte
+ * Zelle ist leer, aus einer ergänzten oder gekürzten geht nur der Vermerk heraus.
+ */
 export function ohneBeispielVermerk(text: string): string {
-  const vermerk =
-    text.startsWith(BEISPIEL_VERMERK) && [...planBeispiele(today()), ...ROLLEN_BEISPIELE].some((zeile) => zeile.includes(text));
-  return vermerk ? '' : text;
+  if (!text.includes(BEISPIEL_VERMERK)) return text;
+  const unveraendert = [...planBeispiele(today()), ...ROLLEN_BEISPIELE].some((zeile) => zeile.includes(text));
+  return unveraendert ? '' : text.replace(new RegExp(`${BEISPIEL_VERMERK}\\.? *`, 'g'), '').trim();
 }
 
 export function planVorlageLaden(): void {

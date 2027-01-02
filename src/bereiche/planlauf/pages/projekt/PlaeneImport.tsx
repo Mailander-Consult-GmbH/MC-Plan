@@ -50,11 +50,11 @@
  *
  * Prüfungen je Zeile: unbekannte Art, unbekanntes Gewerk, unlesbares oder
  * ungültiges Datum und eine Codierung, die mehrfach vorkommt. Zu einem solchen
- * Datum sagt der Hinweis, was nötig ist, die orange Leiste einmal, was ohne
- * Eingang Soll gilt. Gedeutet wird „KW 12“ nicht: Am neuen Eintrag steht es im
- * Wortlaut in der Bemerkung („Eingang Soll laut Liste: KW 12“), wenn sie es nicht
- * schon nennt. Dazu bei Zeilen,
- * die einen Eintrag anlegen würden („neu“):
+ * Datum sagt der Hinweis, was nötig ist, die orange Leiste einmal, was für neue
+ * Einträge ohne Eingang Soll gilt (`terminAbHeute`). Gedeutet wird „KW 12“ nicht:
+ * Am neuen Eintrag steht es im Wortlaut in der Bemerkung („Eingang Soll laut
+ * Liste: KW 12“), wenn sie es nicht schon nennt. Dazu bei Zeilen, die einen
+ * Eintrag anlegen würden („neu“):
  * - Auffällig wenig Angaben (`auffaelligWenigAngaben` in
  *   domain/planlisteImport.ts – gezählt werden die gefüllten Zellen der Zeile,
  *   alle Spalten der Datei, verglichen mit dem, was die Datei sonst führt), in
@@ -274,7 +274,10 @@ interface Zeile {
   ohneCodierung: boolean;
   /** Die Zeile hat einen Wert in der Spalte „Datum Ausgabe“, ist aber kein Planverzeichnis – er wird nicht übernommen. */
   datumEntfaellt: boolean;
-  /** Neuer Eintrag mit eigenem Planlauf, dessen Eingang Soll kein Datum ist („KW 12“) – KaPlan rechnet seine Termine ab heute. */
+  /**
+   * Das Eingang Soll einer neuen Zeile ist kein Datum („KW 12“), und der Planlauf rechnet deshalb ab heute – ihr eigener
+   * oder der ihres Planverzeichnisses, wenn erst der Import es anlegt und keiner seiner Pläne ein Datum nennt.
+   */
   terminAbHeute: boolean;
 }
 
@@ -712,6 +715,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       // Führt die Datei sonst eine Plancodierung? Nur dann ist eine Zeile ohne eine Auskunft wert
       const fuehrtCodierung = inDatei.some((e, i) => codierungGeprueft(e.kind) && Boolean(e.nummer) && !wenig[i] && !e.beispiel);
 
+      /** Planverzeichnisse, für die ein Plan der Datei ein Eingang Soll nennt – ein neu angelegtes übernimmt das früheste. */
+      const verzeichnisseMitTermin = new Set(
+        mitInhalt
+          .filter((zeile) => datumPruefen(wert(zeile, 'eingangSoll')).datum)
+          .map((zeile) => codierungSchluessel(wert(zeile, 'parent'))),
+      );
+
       const ergebnis: Zeile[] = mitInhalt.map((zeile, i) => {
         const artRoh = wert(zeile, 'art');
         const { kind: art, bekannt: artBekannt } = artLesen(artRoh);
@@ -846,6 +856,12 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           .filter(({ roh }) => /[\p{L}\d]/u.test(roh) && !bemerkung.toLowerCase().includes(roh.toLowerCase()))
           .map(({ label, roh }) => `${label} laut Liste: ${roh}`);
 
+        const lauf = laufArt({ doc: { kind: art }, parentNummer });
+        const neuesVerzeichnisOhneTermin =
+          lauf === 'mit' &&
+          !bekannt('verzeichnis', parentNummer) &&
+          !verzeichnisseMitTermin.has(codierungSchluessel(parentNummer));
+
         const waehlbar = abgleich.stand !== 'gleich' && !wiederholt;
         const beispiel = inDatei[i].beispiel && abgleich.stand !== 'index';
         return {
@@ -880,7 +896,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           terminAbHeute:
             abgleich.stand === 'neu' &&
             keinDatum.some(({ label }) => label === 'Eingang Soll') &&
-            laufArt({ doc: { kind: art }, parentNummer }) === 'eigen',
+            (lauf === 'eigen' || neuesVerzeichnisOhneTermin),
         };
       });
 
@@ -1712,7 +1728,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                 mitHinweis > 0 ? (
                   <>
                     {mitHinweis === 1 ? 'Eine Zeile' : `${mitHinweis} Zeilen`} mit Hinweisen – bitte vor dem Übernehmen prüfen.
-                    {vorschau.some((z) => z.terminAbHeute && z.waehlbar) ? ' Ohne gültiges Eingang Soll gelten Termine ab heute.' : null}
+                    {vorschau.some((z) => z.terminAbHeute && z.waehlbar) ? ' Für neue Einträge ohne gültiges Eingang Soll gelten Termine ab heute.' : null}
                     {/* Die Vorauswahl: Der Satz zählt nicht mit, wenn jemand Haken setzt */}
                     {nichtVorgewaehlt > 0
                       ? ` ${nichtVorgewaehlt === 1 ? 'Eine Zeile ist nicht vorgewählt.' : `${nichtVorgewaehlt} Zeilen sind nicht vorgewählt.`}`
