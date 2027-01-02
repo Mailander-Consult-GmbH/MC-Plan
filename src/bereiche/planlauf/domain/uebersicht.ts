@@ -344,22 +344,22 @@ export function laufAmpel(schritte: RunStep[], vorlauf: Vorlauf): Ampel {
 /**
  * Status einer Zeile als Wert für Filter und Sortierung: abgeschlossen bzw.
  * abgebrochen, sonst die Ampel eines anstehenden Schritts – solange der
- * Eingang beim Planlaufmanagement aussteht „angekündigt“, ein überfälliger
- * Eingang zählt aber als überfällig.
+ * Eingang beim Planlaufmanagement aussteht „angekündigt“; ist er demnächst
+ * fällig oder überfällig, zählt aber die Frist, wie in Übersicht und
+ * Fristenliste.
  */
 export type StatusWert = Ampel | 'angekuendigt' | 'abgeschlossen' | 'abgebrochen';
 
-function schrittStatusWert(step: RunStep, vorlauf: Vorlauf): StatusWert {
-  const ampel = ampelFuerSchritt(step, vorlauf, true);
-  if (ampel !== 'ueberfaellig' && istEingangPLM(step.name)) return 'angekuendigt';
-  return ampel;
-}
-
-/** Maßgeblicher Status einer Zeile – der dringlichste ihrer anstehenden Schritte. */
+/**
+ * Maßgeblicher Status einer Zeile – der dringlichste ihrer anstehenden
+ * Schritte. Die einzige Stelle, die „angekündigt“ gegen die Frist abwägt:
+ * Kacheln, Filter, Sortierung und Kennzeichen der Planlaufliste wie der Status
+ * der Kurzfassung (`statusAnzeige`) fragen sie.
+ */
 export function statusWert(run: PlanRun, schritte: RunStep[], vorlauf: Vorlauf): StatusWert {
   if (run.status !== 'laufend') return run.status;
   const ampel = laufAmpel(schritte, vorlauf);
-  if (ampel === 'ueberfaellig') return ampel;
+  if (ampel === 'ueberfaellig' || ampel === 'faellig') return ampel;
   if (schritte.some((s) => istEingangPLM(s.name))) return 'angekuendigt';
   return schritte.length ? ampel : 'neutral';
 }
@@ -371,7 +371,7 @@ export function statusWert(run: PlanRun, schritte: RunStep[], vorlauf: Vorlauf):
 export function statusWerte(run: PlanRun, schritte: RunStep[], vorlauf: Vorlauf): StatusWert[] {
   if (run.status !== 'laufend') return [run.status];
   if (schritte.length === 0) return ['neutral'];
-  return [...new Set(schritte.map((s) => schrittStatusWert(s, vorlauf)))];
+  return [...new Set(schritte.map((s) => statusWert(run, [s], vorlauf)))];
 }
 
 /** Stand eines Planpakets aus seinen Einträgen mit eigenem Lauf. */
@@ -423,7 +423,7 @@ export function wartetAufEingang(run: PlanRun, schritte: RunStep[]): boolean {
 /**
  * Statusangabe einer Zeile, wie sie die Übersicht zeigt: abgeschlossen bzw.
  * abgebrochen, sonst „Angekündigt“ oder die dringlichste Ampel der anstehenden
- * Schritte. Ein überfälliger Eingang zählt als überfällig.
+ * Schritte (`statusWert`).
  */
 export function statusAnzeige(
   run: PlanRun,
@@ -431,8 +431,8 @@ export function statusAnzeige(
   vorlauf: Vorlauf,
 ): { text: string; ton: StatusTon } {
   if (run.status !== 'laufend') return { text: RUN_STATUS_LABEL[run.status], ton: RUN_STATUS_TON[run.status] };
+  if (statusWert(run, schritte, vorlauf) === 'angekuendigt') return { text: 'Angekündigt', ton: 'gelb' };
   const ampel = laufAmpel(schritte, vorlauf);
-  if (wartetAufEingang(run, schritte) && ampel !== 'ueberfaellig') return { text: 'Angekündigt', ton: 'gelb' };
   return { text: AMPEL_LABEL[ampel], ton: AMPEL_TON[ampel] };
 }
 

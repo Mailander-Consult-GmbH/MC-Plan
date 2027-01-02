@@ -237,8 +237,8 @@ export function PlanlaufListe({
       case 'fortschritt':
         return laufFortschritt(data, e.run);
       case 'status':
-        // Der dringlichste anstehende Schritt zählt; ein angekündigter Eintrag,
-        // dessen Eingang überfällig ist, zählt als überfällig.
+        // Der dringlichste anstehende Schritt zählt; ein angekündigter Eintrag, dessen
+        // Eingang demnächst fällig oder überfällig ist, zählt als solcher.
         return STATUS_RANG[statusWert(e.run, e.schritte, vorlauf)] ?? 9;
       default:
         return `${e.doc?.nummer ?? ''} ${e.doc?.titel ?? e.run.name}`.toLowerCase();
@@ -624,11 +624,11 @@ export function PlanlaufListe({
         <td>
           {run.status !== 'laufend' ? (
             <RunStatusBadge status={run.status} />
-          ) : wartetAufEingang && ampel !== 'ueberfaellig' ? (
+          ) : statusWert(run, schritte, vorlauf) === 'angekuendigt' ? (
             <AngekuendigtBadge />
           ) : (
-            // Ist der Eingang überfällig, zählt die Frist – die Bezeichnung
-            // der Zeile bleibt gelb und weist den Eintrag als angekündigt aus.
+            // Ist der Eingang demnächst fällig oder überfällig, zählt die Frist – die
+            // Bezeichnung der Zeile bleibt gelb und weist den Eintrag als angekündigt aus.
             <AmpelBadge ampel={ampel} />
           )}
         </td>
