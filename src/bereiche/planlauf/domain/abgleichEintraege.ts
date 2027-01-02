@@ -21,8 +21,9 @@
  *
  * Grenze: Haben beide Seiten Angaben desselben Eintrags geändert (Titel, Bemerkung …), gilt der
  * jüngere Stand ohne Warnung – der gemeinsame Ausgangsstand, an dem das zu erkennen wäre, ist nicht
- * gespeichert. Die Zeile nennt die Felder. Ebenso ohne Warnung: Ein Soll von Hand oder eine Bemerkung geht
- * verloren, weil eine dritte Person danach an demselben Schritt etwas anderes eingetragen hat.
+ * gespeichert. Die Zeile nennt die Felder. Ebenso ohne Warnung: Haben drei Personen am selben Schritt
+ * gearbeitet und hat eine zwischen den beiden anderen entschieden, gilt die neue Zeile der dritten als
+ * Erklärung (`erklaert` in `ohneNeueEintragung`) – auch für ein anderes Feld desselben Schritts.
  *
  * Alle Funktionen sind rein.
  */
