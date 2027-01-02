@@ -1,7 +1,7 @@
 /**
  * Feld für eine Zahl von Tagen: die Frist eines Schritts (Workflow-Editor,
- * „Schritt anpassen“ und „Schritt einfügen“) und die Vorlaufzeit „Demnächst
- * fällig“ (Einstellungen des Projekts).
+ * „Schritt anpassen“ und „Schritt einfügen“, Terminrechner) und die Vorlaufzeit
+ * „Demnächst fällig“ (Einstellungen des Projekts).
  */
 import { useState } from 'react';
 
