@@ -1,0 +1,17 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 86dd3a8..0ca97f7 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -951,7 +951,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     Dieselbe Person ist nur, wen `istKurzform` sicher erkennt (bloßer Nachname, abgekürzte
+     Vornamen, andere Reihenfolge, ein einzelner Buchstabe mehr); im Zweifel ist es eine weitere
+     Person, auch eine Zelle mit mehreren („Brandt / Falk“). Jede dieser Zeilen trägt einen Hinweis,
+-    ebenso eine, die die Firma einer vorhandenen Person ändert,
++    ebenso eine, die die Firma einer vorhandenen Person ändert. Ob eine Person unter einer neuen
++    E-Mail dieselbe ist, sagt allein `neueAdressen` (voller Name nur einmal im Projekt, in der Liste
++    eine Adresse und die bisherige nicht mehr, dazu Funktion, Mobilnummer oder Firma gleich).
++    Nennt die Liste eine Funktion mit mehreren Personen, behält sie die bisherige, wenn sie bei ihr
++    steht, sonst gilt die erste Zeile (`inhaber`); die übrigen Zeilen nennen, wer sie hat,
+   * `domain/empfaenger.ts` wer eine E-Mail bekommt: Ob zwei Kontakte für „Erinnern …“,
+     „Versandmail …“ sowie Gliederung und Filter „Person/Firma“ der Fristenliste dieselbe Person
+     sind, sagt allein `personSchluessel` – gleiche E-Mail-Adresse und gleicher Name

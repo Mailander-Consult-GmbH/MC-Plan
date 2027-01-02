@@ -11850,7 +11850,7 @@
       "iteration": 13,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T22:31:02.272Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: Hat eine Person eine neue E-Mail-Adresse, legt KaPlan sie ein zweites Mal an („ersetzt Maria Seidel“) und verliert Anrede, Anschrift und SharePoint-Links",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "fehler",
@@ -11895,15 +11895,57 @@
         "zusammen": [
           "F-0168",
           "F-0170"
-        ]
-      }
+        ],
+        "zusammenfassung": "Wer die neue Beteiligtenliste eines Büros einliest, bekommt niemanden mehr doppelt, nur weil das Büro seine E-Mail-Adressen umgestellt hat: Die Person bleibt dieselbe und behält Anrede, Anschrift und SharePoint-Links, kein Schritt wechselt, und die Zeile sagt „E-Mail ändert sich: „alt“ → „neu““. Steht eine Vertretung unter der Hauptperson, behält die Hauptperson Funktion und Schritte („Funktion bleibt bei …“). Der vorhandene Kasten nennt, wen die Liste in einer Funktion ersetzt, sonst aber vergessen hat. Keine neuen Dialoge, Knöpfe oder Felder.",
+        "commits": [
+          "33c9b3d",
+          "d7c2aa2"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/013/claude-md-F-0167.diff (Vorschlag, anwendbar nach den 62 in REIHENFOLGE.txt)"
+        ],
+        "offen": "(1) Steht niemand von der Liste heute in der mehrfach genannten Funktion, gilt jetzt die erste statt der letzten Zeile (Auftrag). (2) Die Firma genügt als Beleg: Zwei verschiedene Personen gleichen vollen Namens im selben Büro, von denen das Projekt eine kennt und die Liste nur die andere nennt, gälten als eine; der Hinweis nennt beide Adressen. (3) Neuer Nachname und neue Adresse zugleich (Petra Lang → Petra Lang-Seidel) bleibt wie bisher eine neue Person, ebenso „M. Seidel“ mit neuer Adresse. (4) Der Satz zu F-0170 steht im Kasten und fehlt deshalb, wenn kein offener Schritt wechselt; wer in keiner Funktion ersetzt wird, steht nicht dort. (5) Enger als beschrieben, nach Lesen des Entwurfs: „–“ oder „folgt“ ersetzt keine Adresse; steht die bisherige Adresse in der Liste noch bei einer Kurzform des Namens, bleibt es bei zwei Personen; der Satz zu F-0170 nennt niemanden, den die Datei unter gleichem Namen als neue Person führt. (6) N-144 (fremder Name unter der eigenen Adresse) ist für Personen erledigt, die das Projekt schon kennt und bei denen ein Beleg stimmt; für Unbekannte bleibt es. Nicht angefasst: N-89, N-94, N-145, N-146, N-147, N-190, F-0171. Bitte besonders ansehen: neueAdressen(), inhaber und nichtInDerDatei in RollenImport.tsx. Prüfskripte: agenten/.arbeit/013/prog-F-0167/ (geschirr.mjs rechnet alt und neu ohne Browser; es braucht die alte Fassung im Scratchpad, prog-F-0167/alt).",
+        "geliefertAm": "2027-01-02T02:40:00.708Z",
+        "zusammengefuehrt": "23ffecd",
+        "claudeMd": "agenten/stand/claude-md/F-0167.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.7,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer die neue Beteiligtenliste eines Büros einliest, bekommt eine Person nicht mehr doppelt, nur weil ihre E-Mail-Adresse umgestellt wurde – sofern der volle Name und dazu Funktion, Mobilnummer oder Firma stimmen –, und die Hauptperson verliert Funktion und Schritte nicht mehr an ihre Vertretung, die in der Liste daneben steht. Geprüft mit den vier Listen des Testers, einer eigenen Liste mit 60 Zeilen, 42 eigenen Sonderfällen und rund 12.700 Zufallslisten: Die angekündigten Zahlen stimmten immer mit dem Ergebnis überein, und Projektregister, Projektsteuerung und die Anrede in der Erinnerung passen. Bei meiner Liste wechseln 20 statt bisher 104 offene Schritte die Person, und sechs Personen entstehen nicht mehr doppelt. Hingenommen ist ein sehr seltener Fall: Tragen zwei Personen im selben Büro denselben vollen Namen und kennt das Projekt nur die eine, die Liste nur die andere, hält KaPlan sie für dieselbe – die Vorschau nennt dann beide Adressen.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.8,
+          "bedienung": 1.6,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-02T02:55:58.537Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0167-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0167-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-02T02:56:34.012Z"
     },
     {
       "id": "F-0168",
       "iteration": 13,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T22:31:02.272Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: Steht die Vertretung unter der Hauptperson, bekommt sie die Funktion und alle offenen Schritte – wählen lässt sich das nicht",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“, Vorschau",
       "art": "bedienung",
@@ -11939,7 +11981,8 @@
         "grund": "Die neue Beteiligtenliste eines Büros ist Alltag; kleinster Weg ohne neues Bedienelement.",
         "am": "2027-01-01T23:04:12.746Z"
       },
-      "mitPaket": "F-0167"
+      "mitPaket": "F-0167",
+      "abgeschlossenAm": "2027-01-02T02:56:34.012Z"
     },
     {
       "id": "F-0169",
@@ -11991,7 +12034,7 @@
       "iteration": 13,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T22:31:02.272Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: Wer in der neuen Beteiligtenliste fehlt, bleibt ohne ein Wort besetzt – die überfällige BVB-Freigabe liegt weiter bei der Ausgeschiedenen",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "funktion",
@@ -12026,14 +12069,15 @@
         "grund": "Die neue Beteiligtenliste eines Büros ist Alltag; kleinster Weg ohne neues Bedienelement.",
         "am": "2027-01-01T23:04:12.816Z"
       },
-      "mitPaket": "F-0167"
+      "mitPaket": "F-0167",
+      "abgeschlossenAm": "2027-01-02T02:56:34.012Z"
     },
     {
       "id": "F-0171",
       "iteration": 13,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T22:31:02.272Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import merkt sich nicht, dass „Planer OLA“ bei diesem Büro „Fachplaner OLA“ heißt – jede neue Liste muss von Hand neu zugeordnet werden",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“, Spalte „Funktion“",
       "art": "bedienung",
@@ -12069,7 +12113,8 @@
         "was": "umsetzen",
         "grund": "Nach dem Paket F-0167, gleiche Dateien.",
         "am": "2027-01-01T23:04:12.986Z"
-      }
+      },
+      "mitPaket": "F-0183"
     },
     {
       "id": "F-0172",
@@ -12673,7 +12718,7 @@
       "iteration": 13,
       "tester": "team",
       "gemeldetAm": "2027-01-01T22:31:02.277Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Planliste mit verbundenen Zellen: Nur der erste Plan bekommt Gewerk und Eingang Soll, die übrigen gehen ohne Hinweis leer aus",
       "ansicht": "Planliste · „Excel-Import …“",
       "art": "fehler",
@@ -12709,6 +12754,16 @@
         "was": "umsetzen",
         "grund": "Nach dem Paket F-0167, gleiche Dateien.",
         "am": "2027-01-01T23:04:12.883Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0183",
+        "iteration": 13,
+        "begonnenAm": "2027-01-02T02:57:00.653Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0171"
+        ]
       }
     }
   ]
