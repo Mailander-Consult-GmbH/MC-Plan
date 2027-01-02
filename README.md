@@ -2495,7 +2495,9 @@ Mit Zielschritt stehen dort nur die Schritte, die zu ihm führen – nichts dana
 **Was wäre, wenn die Fachprüfung nur 3 Arbeitstage braucht?** In den Zwischenergebnissen ist die
 **Frist** jedes Schritts ein Feld (0 bis 999 Arbeitstage, leer verlassen heißt 0). Eine geänderte Frist
 gilt nur für diese Rechnung und für alle Durchläufe des Schritts – weitere Durchläufe zeigen sie ohne
-Feld –, der Workflow bleibt, wie er ist; unter dem Feld steht, was er vorgibt („statt 15“). Weicht eine
+Feld –, der Workflow bleibt, wie er ist; unter dem Feld steht, was er vorgibt („statt 15“). Sie zählt
+nur, solange die Zeile ihres Schritts zu sehen ist, und bleibt sonst gemerkt – etwa bei einem früheren
+Zielschritt; ist die Zeile wieder da, zählt sie wieder (`terminMitFristen`). Weicht eine
 Antwort oder eine Frist ab, zeigt das Ergebnis daneben das Datum **Im Standardverlauf** mit dem Abstand:
 „Fr 09.07.2027 · 12 Arbeitstage früher“ (`imStandardverlauf`), und der Knopf *Standardverlauf* stellt
 Antworten und Fristen zurück (in der Karte *Szenario*, ohne Entscheidung im Verlauf über den
@@ -4541,7 +4543,7 @@ src/
         abgleichLoeschungen.ts  Was die Sicherung gelöscht hat und der Bestand noch führt: Zeilen,
                      Folgen, Löschen auch hier
         terminrechner.ts  Späteste Übergabe bzw. Ende des Planlaufs aus einem Workflow (freie
-                     Tage: terminrechnerFeiertage, für die Rechnung geänderte Fristen: mitFristen,
+                     Tage: terminrechnerFeiertage, für die Rechnung geänderte Fristen: terminMitFristen,
                      Vergleich: imStandardverlauf)
         workflowGraph.ts  Gliederung, Bearbeitung und Prüfung eines Workflows für den Editor,
                      Reihenfolge des Ablaufbilds (bildFolge)
