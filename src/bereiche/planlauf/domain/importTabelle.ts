@@ -192,21 +192,25 @@ export const zeilenNummer = (t: ImportTabelle, i: number) => t.nummern?.[i] ?? i
 /**
  * Die Zeilen unter der Kopfzeile. Ein senkrecht verbundener Wert gilt für alle
  * Zeilen seines Blocks: Die Datei führt ihn nur in der obersten, hier steht er
- * auch in den übrigen – außer in den Spalten `ohne`. Gefüllt werden nur leere
- * Zellen vorhandener Zeilen: Ganz leere Zeilen entstehen nicht, auch wenn der
- * Block bis ans Ende des Blatts reicht, und `t.zeilen` bleibt, wie gelesen. Ein
- * Block, der schon in oder über der Kopfzeile beginnt, ist eine Überschrift.
+ * auch in den übrigen – soweit er dort `gilt` (Spalte, Zeile; fehlt = immer).
+ * Gefüllt werden nur leere Zellen vorhandener Zeilen: Ganz leere Zeilen
+ * entstehen nicht, auch wenn der Block bis ans Ende des Blatts reicht, und
+ * `t.zeilen` bleibt, wie gelesen. Ein Block, der schon in oder über der
+ * Kopfzeile beginnt, ist eine Überschrift.
  */
-export function datenZeilen(t: ImportTabelle, ohne: readonly (number | undefined)[] = []): string[][] {
+export function datenZeilen(
+  t: ImportTabelle,
+  gilt: (spalte: number, zeile: readonly string[]) => boolean = () => true,
+): string[][] {
   const ab = t.kopfIndex + 1;
   const zeilen = t.zeilen.slice(ab);
   const stellen = new Map(zeilen.map((_, i) => [zeilenNummer(t, ab + i), i]));
   for (const { spalte, von, bis } of t.verbunden ?? []) {
     const oben = stellen.get(von);
-    const wert = oben === undefined || ohne.includes(spalte) ? '' : zeilen[oben][spalte];
+    const wert = oben === undefined ? '' : zeilen[oben][spalte];
     if (oben === undefined || !wert) continue;
     for (let i = oben + 1; i < zeilen.length && zeilenNummer(t, ab + i) <= bis; i++) {
-      if (zeilen[i][spalte]) continue;
+      if (zeilen[i][spalte] || !gilt(spalte, zeilen[i])) continue;
       // Kurze Zeilen enden vor der Spalte – ohne Lücken auffüllen
       zeilen[i] = Array.from({ length: Math.max(zeilen[i].length, spalte + 1) }, (_, s) => (s === spalte ? wert : (zeilen[i][s] ?? '')));
     }
