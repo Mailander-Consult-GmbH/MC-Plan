@@ -682,6 +682,14 @@ vorhandenen Person, nennt der Hinweis beide: „Firma ändert sich: „Ingenieur
 Ingenieure GmbH““ – ohne E-Mail könnte ein Namensvetter einer anderen Firma gemeint sein; andere
 Groß-/Kleinschreibung oder Leerzeichen sind keine Änderung. Zeilen ohne Namen entfallen.
 
+Stellt ein Büro seine **E-Mail-Adressen** um, bleibt die Person trotzdem dieselbe: Sie behält
+Anrede, Anschrift und SharePoint-Links, kein Schritt wechselt, und der Hinweis nennt beide Adressen
+(„E-Mail ändert sich: „m.berger@alpha.example“ → „m.berger@beta.example““). Dafür muss außer dem
+vollen Namen auch eine ihrer Funktionen, die Mobilnummer oder die Firma stimmen, im Projekt darf
+niemand sonst so heißen, und die Liste darf bei dem Namen nur eine Adresse nennen und die bisherige
+nicht mehr. Sonst ist eine andere E-Mail eine andere Person – auch bei abgekürztem Vornamen
+(„M. Berger“), widersprechender Anrede und beim eigenen Kontakt.
+
 Hat die Liste **keine Spalte *Vorname***, steht in *Name* meist der volle Name: Der Import trennt
 ihn in Anrede, Vor- und Nachname (`domain/personenName.ts`) – „Berger, Thomas“, „Dr. Sabine Klein“,
 „Frau Petra Lang“, „Anna von der Heide“; ein Titel gehört zum Vornamen. Über der Vorschau steht es
@@ -713,8 +721,10 @@ ebenso neben einer Spalte *Straße / Nr.*, die die Hausnummer schon nennt; „Ha
 gelten überall, und über **Spalten zuordnen …** lässt sich auch eine andere „Nr.“ als Hausnummer wählen. Eine
 Hausnummer allein ergibt keine Anschrift. Eine Funktion, die die
 Datei vergibt, verliert ihre bisherige Besetzung – auch wenn die bisherige Person selbst in der
-Datei steht. Nennt die Datei dieselbe Funktion in mehreren Zeilen mit verschiedenen Personen, gilt
-die letzte Zeile; die Personen der früheren Zeilen werden ohne diese Funktion hinterlegt. Eine
+Datei steht. Nennt die Datei dieselbe Funktion in mehreren Zeilen mit verschiedenen Personen – etwa
+die Vertretung unter der Hauptperson –, behält sie, wer sie heute hat; steht er bei dieser Funktion
+nicht dabei, gilt die erste Zeile. Die Personen der übrigen Zeilen vergeben sie nicht, und der
+Hinweis sagt, wer sie hat („Funktion bleibt bei …“ bzw. „Funktion geht an …“). Eine
 Postleitzahl im Excel-Format „Postleitzahl“
 (Zahlenformat aus Nullen) behält ihre führende Null. Gewerke und Funktionen, die es noch nicht gibt, werden
 beim Import angelegt – ein Gewerk nur für eine Zeile mit Funktion. Weil ein neues Gewerk für alle
@@ -754,7 +764,10 @@ Nachname* (nur ohne eine Spalte *Vorname*), *Telefon-Nr.*, *Tel.-Nr.*, *Mobil-Nr
 
 Gehen mit dem Import **offene Schritte laufender Planläufe an eine andere Person**, sagt es ein Kasten
 über der Vorschau, wie beim Besetzen von Hand: „Mit diesem Import gehen 8 offene Schritte in 1 laufenden
-Planlauf an eine andere Person – 1 davon steht gerade an.“ Mit dem Haken *Anstehende Schritte bei der
+Planlauf an eine andere Person – 1 davon steht gerade an.“ Wen die Liste in einer Funktion ersetzt, sonst
+aber nicht nennt, obwohl ihm noch Funktionen bleiben, führt der Kasten mit auf („Ersetzt, aber nicht in der
+Liste: Petra Lang (bleibt Fachplaner TK).“) – oft ist er ausgeschieden, und die Liste hat eine davon
+vergessen. Mit dem Haken *Anstehende Schritte bei der
 bisherigen Person lassen* (ohne Haken vorbelegt; nur, wenn einer der Schritte ansteht) bleibt die
 bisherige Person an den anstehenden von Hand eingetragen, die übrigen gehen an die neue. Gezählt wird für
 die ganze Liste, nicht je Zeile, und nach jeder Wahl in der Spalte *Funktion* neu; wechselt kein
