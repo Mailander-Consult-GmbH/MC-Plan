@@ -687,7 +687,12 @@ Nennt die Datei unter der E-Mail nur einen Namen und führt das Projekt sie bei 
 diese, auch wenn sie anders heißt (nach einer Heirat etwa). Ändert der Import die **Firma** einer
 vorhandenen Person, nennt der Hinweis beide: „Firma ändert sich: „Ingenieurbüro Berger“ → „Alpha
 Ingenieure GmbH““ – ohne E-Mail könnte ein Namensvetter einer anderen Firma gemeint sein; andere
-Groß-/Kleinschreibung oder Leerzeichen sind keine Änderung. Zeilen ohne Namen entfallen.
+Groß-/Kleinschreibung oder Leerzeichen sind keine Änderung. Zeilen ohne Namen entfallen. Die
+erfundenen Personen der **Vorlage** übernimmt der Import nicht („4 Beispielzeilen der Vorlage werden
+nicht übernommen.“), auch nicht aus einer früher heruntergeladenen – erkannt an Name und E-Mail
+zugleich (`istFunktionsBeispiel` in `domain/importVorlagen.ts`); wer eines davon ändert, hat eine eigene
+Zeile. Führt die Datei nur sie, steht statt der Vorschau „Die Datei enthält nur die Beispielzeilen der
+Vorlage.“
 
 Stellt ein Büro seine **E-Mail-Adressen** um, bleibt die Person trotzdem dieselbe: Sie behält
 Anrede, Anschrift und SharePoint-Links, kein Schritt wechselt, und der Hinweis nennt beide Adressen
@@ -1149,8 +1154,7 @@ gelten beim nächsten Import mit denselben Überschriften. Der Dialog zeigt imme
 Wer „Plan-Nr.“ abwählt, sieht gleich, dass nun „Codierung“ die Plancodierung wäre, und kann auch sie
 abwählen. *Datum Ausgabe* führen nur
 Planverzeichnisse: In **Spalten zuordnen …** heißt das Feld „Datum Ausgabe (nur Planverzeichnisse)“,
-der Erklärtext des Dialogs sagt es („gilt nur für Planverzeichnisse – bei Plänen wird die Spalte
-nicht übernommen.“), und hat die Spalte Werte bei Plänen oder Planpaketen, nennt die Vorschau unter
+und hat die Spalte Werte bei Plänen oder Planpaketen, nennt die Vorschau unter
 der Zeile der Überschriften, bei wie vielen sie nicht übernommen wird („Spalte „…“: gilt nur für
 Planverzeichnisse – bei … nicht übernommen.“). In *Art* steht Plan (auch leer), Planpaket („Paket“, „PP“)
 oder Planverzeichnis („Verzeichnis“, „PLV“, „PV“, „VZ“, „Plan VZ“). Genannte, aber noch nicht vorhandene
@@ -1281,11 +1285,25 @@ prüfen ist (abgebrochene Planläufe, Zeilen mit Hinweisen, zu wenig Speicher, f
 Pläne), grau, was man wissen sollte (Besetzung, nur anders geschriebene Indizes) –, und die Ablagefläche
 ist nach dem Lesen nur noch eine Zeile: So bleibt die Tabelle in Sicht.
 
+**Beispielzeilen der Vorlage** legt der Import nicht versehentlich mit an: Wer seine Pläne unter die
+vier Beispiele schreibt, findet sie in der Vorschau nicht vorgewählt und in der Spalte „Abgleich“ als
+„Beispielzeile der Vorlage“ benannt; zum Ausprobieren lassen sie sich wählen. Erkannt werden sie an
+Codierung und Titel zugleich (`istPlanBeispiel` in `domain/importVorlagen.ts`), auch aus früher
+heruntergeladenen Vorlagen – wer beim Überschreiben eines davon ändert, hat eine eigene Zeile wie jede
+andere. Ändert jemand an schon angelegten Beispielen den Index, gilt auch das als eigene Angabe
+(neuer Index, vorgewählt). Ein Beispiel trägt keine Hinweise und zählt nicht mit, wenn KaPlan die Datei
+beurteilt. *Alle übernehmbaren Zeilen wählen* nimmt es nur, wenn die Datei nichts anderes führt, und
+den Vermerk „Beispielzeile – bitte ersetzen oder löschen“ übernimmt KaPlan nicht als Bemerkung. Die
+Termine der Beispiele liegen zwei und vier Wochen nach dem Tag des Herunterladens.
+
 **Hinweise je Zeile** stehen unter der Bezeichnung: unbekannte Art („Art „…“ unbekannt – als Plan
-gelesen“), ein Gewerk, das das Projekt nicht führt, ein Datum, das sich nicht lesen lässt oder
-nicht gibt („31.02.2027“ – es wird nicht übernommen) und eine Codierung, die in der Datei oder in
-KaPlan mehrfach vorkommt. Die orange Leiste über der Tabelle zählt die Zeilen mit solchen Hinweisen
-(„… mit Hinweisen – bitte vor dem Übernehmen prüfen.“) und nennt dahinter, wie viele wählbare Zeilen
+gelesen“), ein Gewerk, das das Projekt nicht führt, ein Datum, das sich nicht lesen lässt („Eingang
+Soll „KW 12“ nicht lesbar – nötig ist TT.MM.JJJJ“) oder das es nicht gibt („31.02.2027“), und eine
+Codierung, die in der Datei oder in KaPlan mehrfach vorkommt. Ein solches Datum wird nicht übernommen und nicht
+gedeutet; damit es nicht verloren geht, steht es am neuen Eintrag in der Bemerkung („Eingang Soll laut
+Liste: KW 12“), wenn sie es nicht schon nennt. Die orange Leiste über der Tabelle zählt die Zeilen mit
+solchen Hinweisen („… mit Hinweisen – bitte vor dem Übernehmen prüfen.“), sagt, was für neue Planläufe
+daraus folgt („Ohne gültiges Eingang Soll gelten Termine ab heute.“), und nennt dahinter, wie viele wählbare Zeilen
 die Vorschau nicht vorgewählt hat („Eine Zeile ist nicht vorgewählt.“ bzw. „… Zeilen sind nicht
 vorgewählt.“ – auffällig wenig Angaben, ein älterer Stand oder „entfällt“; der Satz nennt die Vorauswahl
 und zählt nicht mit, wenn jemand Haken setzt).
@@ -1330,7 +1348,8 @@ Schritte – eine im bisherigen Lauf von Hand gesetzte Person geht nicht in den 
 voll besetzten Projekt entfällt beides.
 
 Oberhalb der Tabelle zählt die Vorschau die Zeilen je Stand – die nicht vorgewählten mit auffällig
-wenig Angaben für sich („… mit auffällig wenig Angaben (nicht vorgewählt)“), die ohne Plancodierung
+wenig Angaben für sich („… mit auffällig wenig Angaben (nicht vorgewählt)“), ebenso die Beispiele
+(„… Beispielzeilen der Vorlage (nicht vorgewählt)“), die ohne Plancodierung
 und die nur mit Plancodierung und Titel als Teil der neuen („neu“ mit „, davon … ohne
 Plancodierung“, „… nur mit Plancodierung und Titel“). Sie zeigt zuerst nur Zeilen, die etwas
 ändern oder einen Hinweis haben; **Unveränderte Zeilen zeigen (n)** blendet die übrigen dazu (ändert
@@ -3065,7 +3084,9 @@ Stand nach, statt ihn mit dem eigenen älteren zu überschreiben (`useFremdeAend
 steht noch etwas, das sich nicht speichern ließ (siehe „Voller Speicher“). Ist dabei weggefallen, was hier
 gerade in einem Dialog offen ist – ein Plan, Planverzeichnis oder Planpaket, ein Workflow, eine Funktion –,
 steht über seinen Knöpfen „Dieser Eintrag wurde in einem anderen Fenster gelöscht und lässt sich nicht mehr
-speichern.“; *Speichern* ist gesperrt, die Eingaben bleiben zum Kopieren stehen.
+speichern.“; *Speichern* ist gesperrt, die Eingaben bleiben zum Kopieren stehen. Ist nur das im
+Eintragsdialog gewählte Planverzeichnis oder Planpaket weggefallen, speichert er, was das Feld dann zeigt:
+einen Einzelplan mit eigenem Planlauf bzw. einen Eintrag ohne Planpaket.
 
 **Voller Speicher.** Der Browser gibt KaPlan nur begrenzt Platz – alle Bereiche zusammen, je nach
 Workflow reicht er für einige hundert Planläufe. Im Planlaufmanagement gilt dazu:
@@ -4542,8 +4563,10 @@ src/
         importVorlagen.ts  Spalten und Schreibweisen der Excel-Vorlagen und die Regeln, nach denen beide
                      Importe lesen: planSpalten (weitere Schreibweisen nur für leere Felder, „Nummer“
                      nur als Rückfall) und funktionsSpalten („Nr.“ nur rechts von „Straße“ als
-                     Hausnummer); dazu exportAusKaPlan (Langfassung ist keine Planliste) und
-                     nichtErkannteAngaben (Titel oder Eingang Soll gingen verloren)
+                     Hausnummer); dazu exportAusKaPlan (Langfassung ist keine Planliste),
+                     nichtErkannteAngaben (Titel oder Eingang Soll gingen verloren) und die
+                     Beispielzeilen der Vorlagen samt ihrer Erkennung (istPlanBeispiel,
+                     istFunktionsBeispiel, ohneBeispielVermerk)
         importTabelle.ts  Blatt und Kopfzeile beider Excel-Importe: Blätter zur Wahl und Vorwahl
                      (blaetterMitListe, blattVorwahl), Kopfzeile erst an den weiteren Schreibweisen
                      erkannt (mitWeiterenErkennen), Tabelle eines Blatts (importTabelle – mit dem
