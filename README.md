@@ -2930,13 +2930,16 @@ Was hier an Planläufen eingetragen ist, nimmt der Abgleich nicht ohne Warnung z
   Planverzeichnisses, dessen Pläne einzeln laufen. Haben beide gearbeitet, gilt die Sicherung, und die
   Zeile nennt, was sie zurücknimmt („Nimmt zurück, was hier eingetragen wurde: „Fachprüfung“ erledigt
   (Ist 02.02.2027)“). Wer gearbeitet hat, steht im Änderungsprotokoll der Planläufe. Von „Prüfbericht
-  erstellt am …“ bleibt der jüngere Tag. Ausnahme: Hat eine dritte Person danach am selben Schritt etwas
-  anderes eingetragen, kann ein Soll von Hand oder eine Bemerkung ohne Warnung entfallen.
+  erstellt am …“ bleibt der jüngere Tag. Ausnahme: Haben drei Personen am selben Schritt gearbeitet,
+  liest die Warnung, wer die Sicherungen der beiden anderen übernimmt. Bei der Person, deren Eintrag
+  dabei weicht, kann er danach ohne Warnung entfallen – eine Freigabe-Nr. oder ein Ist ebenso wie ein
+  Soll oder eine Bemerkung.
 * **Gleichzeitig getauscht:** Haben zwei am selben Planlauf gearbeitet und übernimmt danach jede die
   Sicherung der anderen, sind ihre Stände vertauscht. Beim nächsten Abgleich gilt für beide der zuletzt
   übernommene; wer seinen dafür aufgibt, liest an der Zeile, was das ersetzt („Ersetzt, was hier gilt:
-  „Fachprüfung“ (erledigt)“). Danach haben beide denselben Stand; tauschen drei Personen, braucht es
-  einige Abgleiche mehr.
+  „Fachprüfung“ (erledigt)“). Danach haben beide denselben Stand. Zu dritt geht es nacheinander am
+  schnellsten: Eine übernimmt die Sicherungen der beiden anderen und gibt danach ihre weiter – tauschen
+  alle gleichzeitig, können solche Zeilen mit Warnung immer wiederkehren.
 * **Angaben der Einträge** (Titel, Bemerkung, Planpaket …): Es gilt der jüngere Stand. Haben beide
   denselben Eintrag geändert, sagt das nur die Zeile mit den Feldnamen, keine Warnung.
 * **„im Bestand weiter“** heißt: Die Sicherung bringt zu diesem Eintrag nichts Neues; ihre Warnung
