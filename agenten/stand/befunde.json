@@ -13317,7 +13317,7 @@
       "iteration": 15,
       "tester": "fach",
       "gemeldetAm": "2027-01-02T12:04:35.532Z",
-      "status": "gemeldet",
+      "status": "in-arbeit",
       "titel": "Terminrechner: „Was, wenn der Prüfer nur drei Arbeitstage braucht?“ lässt sich nicht rechnen – nur über eine dauerhaft angelegte Projektvariante",
       "ansicht": "Terminrechner",
       "art": "funktion",
@@ -13331,14 +13331,51 @@
       ],
       "erwartet": "Die Frist eines Schritts lässt sich im Terminrechner nur für diese Rechnung ändern, ohne einen Workflow anzulegen oder zu verändern.",
       "vorschlag": "In „Zwischenergebnisse“ die Zahl in der Spalte „Frist“ zum Eingabefeld machen (wie in „Schritte und Fristen“ des Workflow-Editors) – gilt nur für die Rechnung, kein neuer Dialog, keine neue Karte. Der vorhandene Knopf „Standardverlauf“ (bzw. „Eingaben zurücksetzen“) stellt auch die Fristen zurück; im Druck steht eine geänderte Frist in der Zeile „Szenario“, etwa „Fachprüfung: 3 statt 15 Arbeitstage“.",
-      "bild": "agenten/.arbeit/015/bilder/fach-1.jpg"
+      "bild": "agenten/.arbeit/015/bilder/F-0184-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt (5190, K2601, „VVBau STE“, rückwärts 20.08.2027, Ziel „BVB-Freigabe“): Fr 09.07.2027, in „Zwischenergebnisse“ kein Eingabefeld; die Frist 15 der Fachprüfung ist nur lesbar. Code: `Terminrechner.tsx` reicht `template.steps` unverändert an `terminBerechnen`. Keine frühere Entscheidung steht entgegen (fruehere-entscheidungen.md, OPTIMIERUNG.md samt P-9 und Nachträgen, fragen.json, VORGABEN.md; `git log -S` zeigt kein früheres Fristfeld – entfallen sind am 10.12. nur die Kästchen „Fristen in Arbeitstagen“ und „Feiertage“, G-4c). README und Inventar führen „Fristen“ sogar schon als Eingabe auf, was heute nicht stimmt. Wie oft braucht man es: nicht täglich, aber fast jedes Mal, wenn das Ergebnis nicht passt. Das Programm stellt die Frage selbst („… der Termin ist mit diesen Fristen nicht mehr zu halten“) und lässt sie offen; der einzige Ausweg, eine Projektvariante, bleibt danach als erste Wahl für echte Planläufe stehen. Das Überschreiben in der Zeile genügt. Prototyp gerechnet: Fachprüfung 3 statt 15 → Di 27.07.2027, wie der Umweg des Testers. Bei „VVBau mit Prüfstatik“ bringt dieselbe Änderung nichts, weil die Prüfstatik daneben 15 Arbeitstage braucht; auch das liest man sofort („Im Standardverlauf Do 24.06.2027 · derselbe Tag“).",
+        "umsetzungshinweis": "Prototyp als Diff: agenten/.arbeit/015/pruefer-b/prototyp.diff (alle fünf Befunde, typecheck und build bestanden, auf den heutigen Stand anwendbar; Einrückungen noch glätten). `simulieren`/`rueckwaerts` bleiben unberührt: `mitFristen(steps, fristen)` ersetzt vor der Rechnung nur `fristTage`; damit stimmen Planerstellung, kritischer Weg, Puffer und Hinweise von selbst. Zustand `fristen` (Schritt → Tage) mit `useImmerGemerkt(TERMINRECHNER, …)` wie das Szenario, nichts im Bestand. In der Spalte „Frist“ der vorhandene Baustein `FristEingabe` mit `leerBeimVerlassen` (ohne das rechnet jedes Leeren kurz mit 0) und Name „Frist von „Fachprüfung“ in Arbeitstagen“, darunter nur bei Abweichung „statt 15“. WIEDERHOLUNG: Die Frist gilt je Schritt, also für alle Durchläufe (so kennt es KaPlan überall); das Feld steht nur in der ersten Zeile des Schritts, der 2. Durchlauf zeigt die Zahl als Text. ACHTUNG FOKUS: Der Zeilenschlüssel ist heute die Nummer (`key={z.nr}`). Mit der Frist wechselt die Reihenfolge in parallelen Zweigen schon beim Tippen („12“ statt 15 bei der Prüfstatik schiebt sie vor die Fachprüfung) – die zweite Ziffer landete sonst im Feld des anderen Schritts. Schlüssel `stepId#durchlauf` (in 6.000 Fällen eindeutig), im Browser geprüft: Fokus bleibt. ZURÜCKSETZEN ohne neuen Knopf: alte Zahl eintippen, oder der vorhandene Knopf „Standardverlauf“ (setzt Antworten und Fristen), oder „Eingaben zurücksetzen“. WECHSEL: Richtung, Projekt und Zielschritt lassen die Frist stehen; beim Workflow geht sie wie Zielschritt und Antworten an den gleichen Schritt mit (`wahlUebertragen`, F-0176), sonst entfällt sie. Eine Frist, deren Schritt nicht mehr in der Tabelle steht, wirkt auch nicht (2.764 Fälle, 0 Ausnahmen) – deshalb gilt sie nur als Abweichung, wenn ihr Schritt eine Zeile hat. DRUCK: muss die Abweichung nennen, in der vorhandenen Zeile „Szenario“: „Fachprüfung: 3 statt 15 Arbeitstage“; die Fußzeile „Gerechnet mit den Fristen des Workflows; …“ wäre dann falsch – diesen Halbsatz streichen. Unterzeile der Karte ersetzen, nicht ergänzen: „In Abschlussreihenfolge. Eine geänderte Frist gilt nur für diese Rechnung, nicht im Workflow.“ 400 px: dem Feld dort den negativen Außenabstand nehmen, sonst überdeckt es die Beschriftung (im Diff enthalten). Bekannte Schwäche: Bei 1440 × 900 ist die Karte „Ergebnis“ aus dem Blick, während man in der Tabelle tippt; die erste (rückwärts) bzw. letzte Zeile (vorwärts) zeigt aber dasselbe Datum. Dafür nichts Neues bauen. Leer verlassen heißt 0, wie im Workflow-Editor. Gerechnet: 7 bis 12 ms, „alles Nein“ 58 ms, mit dem Vergleich das Doppelte – beim Tippen nicht zu merken.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/Terminrechner.tsx",
+          "src/bereiche/planlauf/domain/terminrechner.ts",
+          "src/bereiche/planlauf/components/terminrechner.css",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:18:12.088Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Die Frage „Was, wenn der Prüfer schneller ist?“ stellt sich fast immer, wenn ein Termin nicht passt; die Frist lässt sich direkt in der Zeile ändern, ohne neuen Dialog und ohne Änderung am Workflow.",
+        "am": "2027-01-02T12:18:40.674Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0184",
+        "iteration": 15,
+        "begonnenAm": "2027-01-02T12:18:40.972Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0185",
+          "F-0186",
+          "F-0187",
+          "F-0188"
+        ]
+      }
     },
     {
       "id": "F-0185",
       "iteration": 15,
       "tester": "fach",
       "gemeldetAm": "2027-01-02T12:04:35.532Z",
-      "status": "gemeldet",
+      "status": "in-arbeit",
       "titel": "Terminrechner: Mit Zielschritt führen Tabelle und Ausdruck den ganzen Rest des Planlaufs mit – der Druck wird drei Seiten lang, die Hälfte gehört nicht zur Frage",
       "ansicht": "Terminrechner · „Zwischenergebnisse“ und „Drucken“",
       "art": "bedienung",
@@ -13351,14 +13388,39 @@
       ],
       "erwartet": "Tabelle und Druck enden mit dem gewählten Zielschritt.",
       "vorschlag": "Zeilen „nach dem Zielschritt“ weglassen, am Bildschirm wie im Druck – reine Streichung samt dem Text „nach dem Zielschritt“. Wer den Rest sehen will, wählt „Ende des Planlaufs“.",
-      "bild": "agenten/.arbeit/015/bilder/fach-2.jpg"
+      "bild": "agenten/.arbeit/015/bilder/F-0185-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt (ohne Projekt, rückwärts 20.08.2027, Ziel „BVB-Freigabe“): „nach dem Zielschritt“ stehen 9 von 13, 9 von 18 und 9 von 15 Zeilen; Druck 2, 3 und 2 Seiten, bei „mit Prüfstatik“ die dritte nur mit der Fußzeile. Das ist seit dem ersten Entwurf so, kein Wunsch des Auftraggebers; E-5 betrifft nur den Leerzustand, F-0068 nur den Hinweis. Im Prototyp: 4, 9 und 6 Zeilen, Druck 1, 2 und 1 Seite. Verloren geht nichts Gebrauchtes: Endet das Ziel in einer Nachreichung, nennt der Hinweis aus F-0068 Schritt und Tag danach weiterhin und rechnet auf Knopfdruck um; den ganzen Rest zeigt „Ende des Planlaufs“. In 6.000 Zufallsfällen sind alle Ergebnisse und alle verbleibenden Zeilen gleich.",
+        "umsetzungshinweis": "Bildschirm UND Druck, sonst zeigen beide Verschiedenes. Nicht nur „nach dem Zielschritt“ streichen, sondern auch „ohne Einfluss“ (Ziel in einem Zweig, etwa „Fachprüfung“: dann entfällt die Zeile „Prüfstatik“). Eine Regel statt zweier Texte: Die Tabelle zeigt, was zum Zielschritt führt. Ohne Zielschritt entfällt keine Zeile. Löst außerdem ein Problem von F-0184: Sonst stünden in diesen Zeilen Fristfelder ohne Wirkung. Ansatz: in `terminBerechnen` Zeilen ohne `spaetestens` weglassen; Feld `ohneBelang`, beide Texte, `.tr-ohne-belang` und `.ohne-belang` entfallen, `spaetestens`/`puffer` sind danach nie null. `nachZiel` bleibt, der Hinweis aus F-0068 braucht es. Nummern nach dem Weglassen neu zählen. Im Inventar kommt keiner der beiden Texte zum Terminrechner vor.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/Terminrechner.tsx",
+          "src/bereiche/planlauf/domain/terminrechner.ts",
+          "src/bereiche/planlauf/components/terminrechner.css",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:18:12.088Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Zeilen nach dem Zielschritt beantworten die gestellte Frage nicht; ohne sie ist die Seite ein Drittel kürzer und der Druck eine Seite kürzer.",
+        "am": "2027-01-02T12:18:40.732Z"
+      },
+      "mitPaket": "F-0184"
     },
     {
       "id": "F-0186",
       "iteration": 15,
       "tester": "fach",
       "gemeldetAm": "2027-01-02T12:04:35.532Z",
-      "status": "gemeldet",
+      "status": "in-arbeit",
       "titel": "Terminrechner: Das Ergebnis eines Szenarios steht ohne Bezug da – der Termin im Standardverlauf ist weg, sobald man eine Antwort ändert",
       "ansicht": "Terminrechner · Karte „Ergebnis“",
       "art": "bedienung",
@@ -13371,14 +13433,39 @@
       ],
       "erwartet": "Bei abweichendem Szenario steht im Ergebnis auch der Termin des Standardverlaufs.",
       "vorschlag": "Nur bei abweichendem Szenario eine Zeile unter den vorhandenen Angaben: „Im Standardverlauf: Do 24.06.2027 (41 Arbeitstage später)“, dieselbe Zeile im Druck unter „Szenario“. Kein Vergleichsmodus, keine zweite Tabelle. Passt als ein Paket zu Befund 1 – bei geänderter Frist gilt dieselbe Zeile.",
-      "bild": "agenten/.arbeit/015/bilder/fach-3.jpg"
+      "bild": "agenten/.arbeit/015/bilder/fach-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: „Fachprüfung: Nein“ macht aus Do 24.06.2027 (41 Arbeitstage) Fr 23.04.2027 (82 Arbeitstage), der vorige Termin steht weder im Ergebnis noch im Druck als Vergleich (der 24.06. kommt im Druck nur zufällig als Zwischentermin vor). Ohne diese Zeile ließe sich auch F-0184 nicht ablesen: Was die kürzere Frist bringt, sagt erst der Unterschied.",
+        "umsetzungshinweis": "Eine Zeile in den vorhandenen Kennzahlen, nur wenn Antworten oder Fristen abweichen: „Im Standardverlauf: Do 24.06.2027 · 41 Arbeitstage später“, bei gleichem Ergebnis „… · derselbe Tag“. Datum UND Abstand, nicht nur „41 Arbeitstage früher“ – das Datum ist, was heute verloren geht, und mit ihm ist die Richtung unmissverständlich. Eine Bezeichnung für Antworten und Fristen: „Standardverlauf“ heißt schon der Knopf, und der Workflow-Editor nennt die Summe der Fristen „Arbeitstage im Standardverlauf“. `terminBerechnen` ein zweites Mal mit den Schritten des Workflows und leerem Szenario; Abstand mit `diffArbeitstage` und `tageText` zwischen den beiden gefragten Daten (rückwärts Anker, vorwärts Ende; `standardverlaufText` im Diff). Erreicht der Standardverlauf den Zielschritt nicht (Ziel „Prüfung der Nachreichung“), entfällt die Zeile. Dieselbe Zeile im Druck unter „Szenario“.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/Terminrechner.tsx",
+          "src/bereiche/planlauf/domain/terminrechner.ts",
+          "src/bereiche/planlauf/components/terminrechner.css",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:18:12.088Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Eine Zeile nennt den Termin im Standardverlauf und den Abstand; sie dient zugleich der geänderten Frist (F-0184).",
+        "am": "2027-01-02T12:18:40.789Z"
+      },
+      "mitPaket": "F-0184"
     },
     {
       "id": "F-0187",
       "iteration": 15,
       "tester": "fach",
       "gemeldetAm": "2027-01-02T12:04:35.532Z",
-      "status": "gemeldet",
+      "status": "in-arbeit",
       "titel": "Terminrechner: Der Ausdruck zu einem Projekt verschweigt dessen freie Tage – der Empfänger kommt beim Nachzählen auf ein anderes Datum",
       "ansicht": "Terminrechner · „Drucken“ mit gewähltem Projekt",
       "art": "verstaendlichkeit",
@@ -13391,14 +13478,40 @@
       ],
       "erwartet": "Das Blatt sagt, welche freien Tage im gerechneten Zeitraum übersprungen sind.",
       "vorschlag": "Im Druck mit Projekt eine Zeile wie im Terminnachweis mit den freien Tagen zwischen erstem und letztem Datum, hier „Freie Tage: 24.12.2026–05.01.2027, 06.01.2027“ – mit derselben Zusammenfassung zu Zeiträumen, die es dort schon gibt. Am Bildschirm nichts ändern.",
-      "bild": "agenten/.arbeit/015/bilder/fach-4.jpg"
+      "bild": "agenten/.arbeit/015/bilder/fach-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt (Tag 10.12.2026, K2601, „VVBau STE“, vorwärts ab 10.12.2026, Ziel „BVB-Freigabe“): Do 04.02.2027, 30 Arbeitstage; der Druck nennt weder Betriebsruhe noch freie Tage, obwohl derselbe Kopf ohne Projekt „Feiertage Baden-Württemberg arbeitsfrei“ sagt. Dieselbe Lücke hat F-0145 im Terminnachweis geschlossen.",
+        "umsetzungshinweis": "Im Druck mit Projekt eine Zeile in den Kennzahlen unter „Szenario“: „Freie Tage: 24.12.2026 bis 05.01.2027 (Betriebsruhe), 06.01.2027 (Heilige Drei Könige)“ – Zeitraum vom frühesten Eingang bis zum spätesten Fristende der gedruckten Zeilen; keine dazwischen, keine Zeile. Die Textbildung nicht nachbauen: den Kern von `freieTageText` in Terminnachweis.tsx als `freieTageZwischen(feiertage, namen, von, bis)` nach domain/feiertage.ts ziehen und an beiden Stellen nehmen (die Zeile im Terminnachweis ist danach in 25 Läufen gleich). Übergeben werden die Tage, mit denen gerechnet wird (`eingabe.feiertage` aus `terminrechnerFeiertage`), nicht die des Projekts – sonst fehlten ergänzte Jahre. MENGE: über ein Jahr an Startterminen und alle drei Workflows im Mittel 2 bis 3 Einträge, höchstens 5 (141 Zeichen), eine Zeile. 30 einzelne freie Tage im Zeitraum ergeben 33 Einträge und 514 Zeichen, das sind einige Zeilen; kein Sonderfall, nicht kürzen – gerade dann braucht der Empfänger sie. Nicht stattdessen pauschal „Feiertage Baden-Württemberg und …“ schreiben: Ein Projekt kann Feiertage entfernt haben. Bildschirm und Druck ohne Projekt unverändert.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/terminrechner.ts",
+          "src/bereiche/planlauf/domain/feiertage.ts",
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/pages/Terminrechner.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:18:12.088Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Eine Zeile „Freie Tage“ im Druck, damit der Empfänger das Datum nachzählen kann.",
+        "am": "2027-01-02T12:18:40.846Z"
+      },
+      "mitPaket": "F-0184"
     },
     {
       "id": "F-0188",
       "iteration": 15,
       "tester": "fach",
       "gemeldetAm": "2027-01-02T12:04:35.532Z",
-      "status": "gemeldet",
+      "status": "in-arbeit",
       "titel": "Terminrechner: Fast die Hälfte der Fragen unter „Szenario“ ist ohne Wirkung und schiebt die Zwischenergebnisse aus dem Blick",
       "ansicht": "Terminrechner · Karte „Szenario“",
       "art": "bedienung",
@@ -13411,7 +13524,32 @@
       ],
       "erwartet": "Gefragt wird nur, was im gewählten Verlauf vorkommt.",
       "vorschlag": "Nicht erreichte Entscheidungen weglassen; „Prüfung der Nachreichung“ erscheint, sobald davor „Nachreichung“ gewählt ist. Der Zusatz „im gewählten Verlauf nicht erreicht“ entfällt damit ganz.",
-      "bild": "agenten/.arbeit/015/bilder/fach-5.jpg"
+      "bild": "agenten/.arbeit/015/bilder/fach-5.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 2,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: „VVBau mit Prüfstatik“ zeigt 9 Entscheidungen, 4 „im gewählten Verlauf nicht erreicht“; alle vier auf „Nein“ lassen das Ergebnis bei Mi 09.06.2027, aber der Knopf „Standardverlauf“ erscheint. „STE“ 2 von 5, „ohne Prüfstatik“ 1 von 3. Über 590 Szenarien geprüft: 1.415 nicht erreichte Fragen, keine hat eine Wirkung; 3.139 erreichte Fragen, jede hat eine. Die Trennung stimmt also genau.",
+        "umsetzungshinweis": "Ausblenden, nicht sperren: Ein gesperrtes Feld nähme denselben Platz ein. `entscheidungenVon(steps).filter((s) => erreicht.has(s.id))`; Zusatz „ · im gewählten Verlauf nicht erreicht“ und `.tr-nicht-erreicht` entfallen; bleibt keine Frage, entfällt die Karte. FRÜHER GEWÄHLTE ANTWORT: bleibt gemerkt und gilt wieder, sobald die Frage wieder erscheint – das ist ungefährlich, weil eine Antwort genau dann zählt, wenn ihre Zeile zu sehen ist (geprüft: Nachreichung → Prüfung „Nein“ → Fr 09.04.2027; zurück auf „Ja“ → 5 Zeilen, Do 24.06.2027; wieder „Nachreichung“ → „Nein“ steht sichtbar da). Nichts löschen. Folge: `abweichend` nur noch aus den gezeigten Fragen, sonst stünde der Knopf „Standardverlauf“ da, ohne dass etwas Sichtbares abweicht; der Filter im Druck fällt weg. `erreichteSchritte` mit den geänderten Fristen aufrufen (F-0184).",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/Terminrechner.tsx",
+          "src/bereiche/planlauf/domain/terminrechner.ts",
+          "src/bereiche/planlauf/components/terminrechner.css",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:18:12.088Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Fragen ohne Wirkung werden ausgeblendet – weniger Text, geprüft an 1.415 Fragen, dass keine das Ergebnis ändert.",
+        "am": "2027-01-02T12:18:40.910Z"
+      },
+      "mitPaket": "F-0184"
     },
     {
       "id": "F-0189",
