@@ -407,8 +407,8 @@ export function abbruchHinweis(run: PlanRun, kind: DocumentKind = 'plan'): strin
   if (run.abbruchArt === 'neu_gestartet') return 'mit geändertem Workflow neu gestartet';
   if (run.abbruchArt === 'aus_sicherung') return 'durch den Stand einer Sicherung ersetzt';
   if (run.abbruchArt !== 'neuer_index') return 'ersatzlos abgebrochen';
-  const label = INDEX_LABEL[kind];
-  return run.abbruchNeuerIndex ? `ersetzt durch ${label} ${run.abbruchNeuerIndex}` : `ersetzt durch neuen ${label}`;
+  if (run.abbruchNeuerIndex) return `ersetzt durch ${INDEX_LABEL[kind]} ${run.abbruchNeuerIndex}`;
+  return kind === 'verzeichnis' ? 'ersetzt durch neue Ausgabe' : 'ersetzt durch neuen Index';
 }
 
 /**

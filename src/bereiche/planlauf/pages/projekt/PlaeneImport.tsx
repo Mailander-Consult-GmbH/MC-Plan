@@ -773,14 +773,16 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
         const geltendeAngabe = mehrfach
           ? mehrfach.nachIndex
-            ? `die Zeile mit dem höchsten ${INDEX_LABEL[art]} (${wert(mitInhalt[mehrfach.stelle], 'index') || 'ohne'})`
+            ? `die Zeile mit ${art === 'verzeichnis' ? 'der höchsten Ausgabe' : 'dem höchsten Index'} (${wert(mitInhalt[mehrfach.stelle], 'index') || 'ohne'})`
             : 'die erste Zeile – die Angaben zu Index bzw. Ausgabe lassen sich nicht vergleichen'
           : '';
         if (mehrfach) {
           hinweise.push(
             wiederholt
               ? `Codierung kommt in der Datei mehrfach vor – übernommen wird ${geltendeAngabe}`
-              : `Codierung kommt in der Datei mehrfach vor – diese Zeile gilt (${mehrfach.nachIndex ? `höchster ${INDEX_LABEL[art]}` : 'die erste'})${
+              : `Codierung kommt in der Datei mehrfach vor – diese Zeile gilt (${
+                  !mehrfach.nachIndex ? 'die erste' : art === 'verzeichnis' ? 'höchste Ausgabe' : 'höchster Index'
+                })${
                   mehrfach.auchEntfallen ? ', eine andere nennt den Plan entfallen' : ''
                 }`,
           );
@@ -1539,7 +1541,11 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             />
             <span>
               Neuen Planlauf starten
-              <span className="tertiary"> – der bisherige wurde ersatzlos abgebrochen; ohne Haken gilt nur der {label}</span>
+              <span className="tertiary">
+                {' '}
+                – der bisherige wurde ersatzlos abgebrochen; ohne Haken gilt nur{' '}
+                {vorhanden?.kind === 'verzeichnis' ? 'die Ausgabe' : 'der Index'}
+              </span>
             </span>
           </label>
         ) : null}

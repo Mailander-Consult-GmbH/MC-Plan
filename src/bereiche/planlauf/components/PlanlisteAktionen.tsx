@@ -699,7 +699,7 @@ export function NeuerIndexSammelDialog({
       toast(
         `${indexWorte(gleich.doc).label} „${neuerIndex(gleich.doc)}“ gilt für „${eintragName(gleich.doc)}“ schon${
           neuerIndex(gleich.doc) === bisher ? '' : ` als „${bisher || 'ohne'}“`
-        } – bitte den neuen angeben.`,
+        } – bitte ${indexWorte(gleich.doc).denNeuen} angeben.`,
       );
       return;
     }
