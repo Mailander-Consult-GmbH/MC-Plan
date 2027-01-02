@@ -1156,10 +1156,15 @@ eine Zeile und lassen sich einlesen.
 
 **Verbundene Zellen:** Führt die Liste ein Gewerk, ein Datum oder ein Planverzeichnis in einer über
 mehrere Zeilen verbundenen Zelle, gilt der Wert für jeden Plan dieser Zeilen, wie man ihn in Excel liest
-(`datenZeilen` in `domain/importTabelle.ts`) – nicht so *Plancodierung* und *Titel*, sie benennen den
-einzelnen Plan. Eine Zwischenüberschrift mitten im Block bleibt eine, und ein verbundener *Index* bricht
+(`datenZeilen` in `domain/importTabelle.ts`). Ein verbundener *Titel* gilt in den Zeilen, die eine eigene
+Plancodierung nennen („Querprofile“ über drei Plänen), eine *Plancodierung* nie für weitere Zeilen. Ob eine
+Zeile als Zwischenüberschrift gilt, sagen ihre eigenen Zellen: „Los 2“ mitten in einem verbundenen Gewerk
+bleibt eine, und kein Plan gilt als eine, nur weil die übrigen Zeilen verbundene Werte bekommen. Ein verbundener *Index* bricht
 an einem Plan, den KaPlan ohne Index führt, keinen Planlauf ab. Wer eine solche Liste mit einer früheren
-Fassung eingelesen hat, liest sie noch einmal ein: Die Vorschau zeigt dann nur die nachgetragenen Angaben.
+Fassung eingelesen hat, kann sie noch einmal einlesen: Die Vorschau zeigt dann, was an den vorhandenen
+Plänen nachgetragen wird – Titel, Gewerk, Planungsphase, Eingang Soll und, solange der Plan nicht
+eingegangen ist, der Index. Planverzeichnis, Planpaket und Bemerkung trägt ein Import nur an neuen Plänen
+ein; an vorhandenen holt man sie in der Planliste nach.
 
 **Gewerk:** Nennt eine neue Zeile kein Gewerk – weil die Spalte fehlt oder die Zelle leer ist –, steht
 neben dem Workflow das Feld **Gewerk für Einträge ohne Angabe** mit den Gewerken des Projekts. Was dort
