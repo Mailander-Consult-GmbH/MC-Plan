@@ -5818,7 +5818,7 @@
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Abgleich nennt nur, welches Feld abweicht, nicht den alten und neuen Wert – man wählt blind",
       "ansicht": "Dialog „Sicherung abgleichen“; Dialog „Sicherung einspielen“",
       "art": "verstaendlichkeit",
@@ -5853,9 +5853,9 @@
         "am": "2026-12-31T00:15:18.382Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Gemeinsames Paket mit F-0081 (derselbe Dialog).",
-        "am": "2026-12-31T00:15:42.552Z"
+        "was": "umsetzen",
+        "grund": "Runde 14, Paket 2, mit F-0180: alte und neue Werte nennen.",
+        "am": "2027-01-02T04:43:10.142Z"
       }
     },
     {
@@ -9076,7 +9076,7 @@
       "iteration": 9,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Excel-Import: Was KaPlan nicht lesen kann, sagt es – nicht aber, was stattdessen in der Datei stehen muss („KW 12“, „Ende März“, altes .xls)",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Hinweise an der Zeile, Meldung zur Datei)",
       "art": "verstaendlichkeit",
@@ -9108,9 +9108,9 @@
         "am": "2027-01-01T00:56:55.782Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Leicht, kommt mit F-0126 nach den größeren Importpaketen.",
-        "am": "2027-01-01T00:56:56.363Z"
+        "was": "umsetzen",
+        "grund": "Runde 14, Paket 4, mit F-0165: sagen, was in der Datei stehen muss.",
+        "am": "2027-01-02T04:43:10.429Z"
       }
     },
     {
@@ -9118,7 +9118,7 @@
       "iteration": 9,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Vorlage der Planliste: Die vier Beispielzeilen von KaPlan werden beim Einlesen als echte Pläne angelegt und sind sofort überfällig",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ · „Vorlage“ und Vorschau; Fristen & Erinnerungen",
       "art": "bedienung",
@@ -9150,9 +9150,9 @@
         "am": "2027-01-01T00:56:55.782Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Kommt mit F-0125 nach den größeren Importpaketen.",
-        "am": "2027-01-01T00:56:56.401Z"
+        "was": "umsetzen",
+        "grund": "Runde 14, Paket 4, mit F-0165: Beispielzeilen nicht als Pläne anlegen.",
+        "am": "2027-01-02T04:43:10.485Z"
       }
     },
     {
@@ -9367,7 +9367,7 @@
       "iteration": 9,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Plan im zweiten Fenster gelöscht: „Plan bearbeiten“ im ersten bietet still „Planlauf starten“ an und legt einen Planlauf ohne Plan an",
       "ansicht": "Planliste – Dialog „Plan bearbeiten“, zwei Fenster",
       "art": "fehler",
@@ -9408,9 +9408,9 @@
         "am": "2027-01-01T00:56:55.782Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, in der nächsten Runde zusammen mit F-0133 (derselbe Baustein).",
-        "am": "2027-01-01T00:56:56.481Z"
+        "was": "umsetzen",
+        "grund": "Runde 14, Paket 3: Änderungen aus einem zweiten Fenster.",
+        "am": "2027-01-02T04:43:10.314Z"
       }
     },
     {
@@ -9564,7 +9564,7 @@
       "iteration": 9,
       "tester": "team",
       "gemeldetAm": "2027-01-01T00:36:45.793Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "Reiter „Planläufe“ zeigt Person, Funktion und Gewerk, findet sie über die Suche aber nicht; Planliste nennt bei einer Suche keine Trefferzahl",
       "ansicht": "Projekt · Reiter „Planläufe“ und „Planliste“, Suche",
       "art": "bedienung",
@@ -9596,17 +9596,18 @@
         "am": "2027-01-01T00:56:55.782Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Leicht, in der nächsten Runde mit dem Filter der Planliste (F-0135).",
-        "am": "2027-01-01T00:56:56.597Z"
-      }
+        "was": "umsetzen",
+        "grund": "Runde 14, Paket 1, mit F-0135.",
+        "am": "2027-01-02T04:43:10.034Z"
+      },
+      "mitPaket": "F-0135"
     },
     {
       "id": "F-0135",
       "iteration": 9,
       "tester": "team",
       "gemeldetAm": "2027-01-01T00:36:45.793Z",
-      "status": "zurueckgestellt",
+      "status": "in-arbeit",
       "titel": "Planliste lässt sich nicht nach Gewerk oder Stand filtern",
       "ansicht": "Projekt · Reiter „Planliste“",
       "art": "funktion",
@@ -9640,9 +9641,19 @@
         "am": "2027-01-01T00:56:55.782Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und kleiner als gedacht; in der nächsten Runde mit F-0134.",
-        "am": "2027-01-01T00:56:56.635Z"
+        "was": "umsetzen",
+        "grund": "Runde 14, Paket 1: Filter und Suche der Planliste – häufigster Handgriff bei großen Projekten.",
+        "am": "2027-01-02T04:43:09.976Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0135",
+        "iteration": 14,
+        "begonnenAm": "2027-01-02T04:43:10.649Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0134"
+        ]
       }
     },
     {
@@ -9650,7 +9661,7 @@
       "iteration": 9,
       "tester": "team",
       "gemeldetAm": "2027-01-01T00:36:45.793Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Abgleich mit einer Sicherung übernimmt den Stern neuer Projekte – danach fehlen andere Projekte in Übersicht, Zähler und Fristenliste",
       "ansicht": "Seitenleiste „Sicherung“ → „Sicherung abgleichen“",
       "art": "fehler",
@@ -9682,9 +9693,9 @@
         "am": "2027-01-01T00:56:55.782Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Leicht und unabhängig, in der nächsten Runde.",
-        "am": "2027-01-01T00:56:56.673Z"
+        "was": "umsetzen",
+        "grund": "Runde 14, Paket 2, mit F-0180.",
+        "am": "2027-01-02T04:43:10.201Z"
       }
     },
     {
@@ -11464,7 +11475,7 @@
       "iteration": 11,
       "tester": "team",
       "gemeldetAm": "2027-01-01T11:46:30.287Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Bleibt das Fenster über Nacht offen, stehen „Soll voraussichtlich“, Langfassung und Terminmatrix auf dem Stand von gestern oder früher",
       "ansicht": "Planlauf · Prozessschritte; Export · Langfassung und Terminmatrix",
       "art": "fehler",
@@ -11497,9 +11508,9 @@
         "am": "2027-01-01T12:13:43.138Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und vorgesehen für Runde 12, sobald die Pakete dieser Runde übernommen sind.",
-        "am": "2027-01-01T12:13:43.549Z"
+        "was": "umsetzen",
+        "grund": "Runde 14, Paket 3: Tageswechsel bei offenem Fenster; falsche Daten im Export.",
+        "am": "2027-01-02T04:43:10.257Z"
       }
     },
     {
@@ -11765,7 +11776,7 @@
       "iteration": 11,
       "tester": "team",
       "gemeldetAm": "2027-01-01T11:46:30.287Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Excel-Import: Zwölf Zeilen Hilfetext am Stück, bevor man eine Datei wählt – kaum jemand liest sie, das Wichtige geht unter",
       "ansicht": "Planliste · „Excel-Import …“, Reiter „Funktion“ · „Excel-Import …“, leere Planliste",
       "art": "verstaendlichkeit",
@@ -11797,9 +11808,9 @@
         "am": "2027-01-01T12:13:43.138Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt und vorgesehen für Runde 12, sobald die Pakete dieser Runde übernommen sind.",
-        "am": "2027-01-01T12:13:43.715Z"
+        "was": "umsetzen",
+        "grund": "Runde 14, Paket 4: Hilfetext der Importe kürzen.",
+        "am": "2027-01-02T04:43:10.370Z"
       }
     },
     {
@@ -12124,7 +12135,7 @@
       "iteration": 13,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T22:31:02.275Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Funktion in einem Gewerk umbenannt: Workflows suchen weiter den alten Namen, die Meldung sagt nur „Funktion gespeichert.“",
       "ansicht": "Planlaufmanagement · Einstellungen → Funktionen, Dialog der Funktion; Folge im Projekt · Reiter „Funktion“, Karte „Lücken der Zuständigkeit“",
       "art": "bedienung",
@@ -12158,9 +12169,9 @@
         "am": "2027-01-01T23:04:12.272Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt; in dieser Runde kein Platz, nächste Runde.",
-        "am": "2027-01-01T23:04:13.721Z"
+        "was": "umsetzen",
+        "grund": "Runde 14, Paket 5, mit F-0182: Kurzmeldung beim Umbenennen.",
+        "am": "2027-01-02T04:43:10.596Z"
       }
     },
     {
@@ -12663,7 +12674,7 @@
       "iteration": 13,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T22:31:02.276Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "„Keine Unterschiede“, obwohl die Kollegin Pläne und Vorlagen gelöscht hat – Löschungen kommen beim Abgleich nie an",
       "ansicht": "Dialog „Sicherung abgleichen“ (Vorgabe „Nur Unterschiede“)",
       "art": "fehler",
@@ -12697,9 +12708,9 @@
         "am": "2027-01-01T23:04:12.272Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt; zweite Stufe des Abgleichs, nächste Runde mit F-0083 und F-0136.",
-        "am": "2027-01-01T23:04:13.518Z"
+        "was": "umsetzen",
+        "grund": "Runde 14, Paket 2: zweite Stufe des Abgleichs, baut auf F-0178 auf.",
+        "am": "2027-01-02T04:43:10.088Z"
       }
     },
     {
@@ -12754,7 +12765,7 @@
       "iteration": 13,
       "tester": "team",
       "gemeldetAm": "2027-01-01T22:31:02.277Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Ablaufprüfung sagt „Vollständig“, obwohl der Planlauf nach der Nacharbeit vorzeitig als abgeschlossen endet",
       "ansicht": "Workflow-Editor · Ablaufbild, Entscheidung mit Antwort „Nein“",
       "art": "fehler",
@@ -12787,9 +12798,9 @@
         "am": "2027-01-01T23:04:12.272Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt; in dieser Runde kein Platz, nächste Runde.",
-        "am": "2027-01-01T23:04:13.661Z"
+        "was": "umsetzen",
+        "grund": "Runde 14, Paket 5: Ablaufprüfung.",
+        "am": "2027-01-02T04:43:10.542Z"
       }
     },
     {

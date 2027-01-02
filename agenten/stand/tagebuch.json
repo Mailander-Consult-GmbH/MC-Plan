@@ -2,7 +2,10 @@
   "status": "aktiv",
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
-  "laufend": null,
+  "laufend": {
+    "nr": 14,
+    "seit": "2027-01-02T04:43:09.927Z"
+  },
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
   "iterationen": [
@@ -299,6 +302,16 @@
         "qualitaet": "Technisch ist der Abgleich stabil: 760 zufällige Bestandspaare (1520 Abgleiche) und 130 mal vier Wochen ohne Absturz, ohne neue Verweise ins Leere und nie mit zwei aktuellen Planläufen für einen Eintrag. Für zwei Kolleginnen, die wöchentlich abgleichen, trägt er aber nicht: Er übernimmt ganze Projektdaten und ganze Planverzeichnisse und nimmt dabei ohne Warnung zurück, was man selbst getan hat – bis zum vollständigen Pflichtenheft samt Ausgaben –, und Löschungen der anderen Seite meldet er als „Keine Unterschiede“. In der Nachschau der Runden 11 und 12 fand sich kein Rückschritt.",
         "team": "Zwei offene Punkte aus den Gutachten der letzten Runden, die nicht in ein laufendes Paket passten."
       }
+    },
+    {
+      "nr": 14,
+      "art": "umsetzung",
+      "beginn": "2027-01-02T04:43:09.927Z",
+      "ende": null,
+      "schwerpunkte": {},
+      "zahlen": null,
+      "notiz": "",
+      "stoerungen": []
     }
   ],
   "berichte": [
