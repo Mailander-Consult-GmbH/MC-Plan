@@ -314,6 +314,15 @@
   }
 }
 
+/* Tabelle „Projekte“ der Übersicht (pages/Dashboard.tsx): Auf dem Telefon bleiben drei Spalten, und sie kommt
+   ohne Querrollen aus – ohne die Mindestbreite der Tabellen (global.css), Nummer und Name brechen um, wo nötig
+   im Wort (wie .pl-funktionstabelle in funktionen.css). */
+@media (max-width: 640px) {
+  .table-scroll .table.pl-projekttabelle { min-width: 0; }
+  .table.pl-projekttabelle :is(th, .num) { white-space: normal; }
+  .table.pl-projekttabelle td:first-child { overflow-wrap: anywhere; hyphens: auto; }
+}
+
 /* Planlaufliste im Reiter „Planläufe“: Ziel der Kacheln „Demnächst fällige Planläufe“ und „Überfällige Planläufe“ */
 .pll-anker { scroll-margin-top: 16px; }
 

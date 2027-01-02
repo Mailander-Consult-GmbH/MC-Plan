@@ -12,7 +12,8 @@
  * vorbereitet, sagt es der Vermerk unter dem Status (EmailVermerk, derselbe wie
  * in der Fristenliste). In einem schmalen Rahmen
  * werden die To-Dos wie die Fristenliste zu Karten (`.pl-listenrahmen` in
- * components/auswahl.css).
+ * components/auswahl.css); auf dem Telefon steht das Projekt in ihrer
+ * Unterzeile, und die Tabelle „Projekte“ zeigt allein die Fristenlage.
  */
 import { eigeneTodos, eigenstaendigeLaeufe, istAktiv, offeneFristen } from '../domain/engine';
 import { mittlererFortschritt } from '../domain/uebersicht';
@@ -155,6 +156,10 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                           const doc = data.documents.find((d) => d.id === f.run.documentId);
                           return <CodierungText text={doc ? eintragName(doc) : f.run.name} />;
                         })()}
+                        {/* Wo schmal die Spalte „Projekt“ entfällt (col-optional), steht es hier – wie in der Fristenliste */}
+                        {projekte.length > 1 ? (
+                          <span className="min-[641px]:hidden"> · {f.project.nummer || f.project.name}</span>
+                        ) : null}
                       </div>
                     </td>
                     <td className="small muted">
@@ -209,16 +214,18 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
           )
         ) : (
           <div className="table-scroll">
-            <table className="table">
+            {/* Auf dem Telefon bleiben Projekt, „Demnächst fällig“ und „Überfällig“ (.pl-projekttabelle in
+                components/auswahl.css); das Projekt öffnet die Zeile selbst */}
+            <table className="table pl-projekttabelle">
               <thead>
                 <tr>
                   <th>Projekt</th>
-                  <th className="zahl">Pläne &amp; Verzeichnisse</th>
-                  <th className="zahl">Laufende Planläufe</th>
+                  <th className="zahl col-optional">Pläne &amp; Verzeichnisse</th>
+                  <th className="zahl col-optional">Laufende Planläufe</th>
                   <th className="zahl">Demnächst fällig</th>
                   <th className="zahl">Überfällig</th>
-                  <th style={{ width: 170 }}>Fortschritt</th>
-                  <th className="actions" />
+                  <th className="col-optional" style={{ width: 170 }}>Fortschritt</th>
+                  <th className="actions col-optional" />
                 </tr>
               </thead>
               <tbody>
@@ -247,21 +254,21 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                           <strong>{project.name}</strong>
                         </div>
                       </td>
-                      <td className={`zahl ${eintraege.length ? '' : 'leer'}`}>{eintraege.length}</td>
-                      <td className={`zahl ${laufendeLaeufe.length ? '' : 'leer'}`}>{laufendeLaeufe.length}</td>
+                      <td className={`zahl col-optional ${eintraege.length ? '' : 'leer'}`}>{eintraege.length}</td>
+                      <td className={`zahl col-optional ${laufendeLaeufe.length ? '' : 'leer'}`}>{laufendeLaeufe.length}</td>
                       <td className={`zahl ${bald ? '' : 'leer'}`} style={{ color: bald ? 'var(--orange-text)' : undefined }}>
                         {bald}
                       </td>
                       <td className={`zahl ${spaet ? '' : 'leer'}`} style={{ color: spaet ? 'var(--rot-text)' : undefined }}>
                         {spaet}
                       </td>
-                      <td>
+                      <td className="col-optional">
                         <span className="row" style={{ gap: 8 }}>
                           <Progress wert={pct} />
                           <span className="small tertiary">{pct}%</span>
                         </span>
                       </td>
-                      <td className="actions">
+                      <td className="actions col-optional">
                         <button
                           type="button"
                           className="btn btn-ghost btn-sm"
