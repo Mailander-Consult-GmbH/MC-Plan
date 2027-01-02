@@ -867,7 +867,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     const dazu = new Map<Zeile, typeof einordnung>();
     const einordnungVon = (z: Zeile) => {
       if (gewaehlt.has(z.stelle) || z.abgleich.stand === 'gleich') return einordnung;
-      if (!dazu.has(z)) dazu.set(z, einordnen([...gewaehlte, z].sort((a, b) => a.stelle - b.stelle)));
+      if (!dazu.has(z)) dazu.set(z, einordnen([...einordnung.betrifft(z), z].sort((a, b) => a.stelle - b.stelle)));
       return dazu.get(z)!;
     };
     return { einordnung, einordnungVon };

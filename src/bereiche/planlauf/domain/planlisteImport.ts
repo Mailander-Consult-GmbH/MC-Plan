@@ -699,8 +699,10 @@ export function importEinordnung<Z extends ImportZeile>(
   heute: string,
 ) {
   const neue = auswahl.filter((z) => z.abgleich.stand === 'neu');
+  /** Die neuen Pakete und Verzeichnisse – eine Zeile kann sie nennen. */
+  const neueZiele = neue.filter((z) => z.eintrag.kind !== 'plan');
   const ziele = (kind: 'verzeichnis' | 'paket') => {
-    const inDatei = namensSuche(neue.filter((z) => z.eintrag.kind === kind), (z) => z.eintrag);
+    const inDatei = namensSuche(neueZiele.filter((z) => z.eintrag.kind === kind), (z) => z.eintrag);
     const alle = new Map<Z | PlanDocument | string, ImportZiel<Z>>();
     const ziel = (schluessel: Z | PlanDocument | string, neu: ImportZiel<Z>) => {
       if (!alle.has(schluessel)) alle.set(schluessel, neu);
@@ -794,6 +796,21 @@ export function importEinordnung<Z extends ImportZeile>(
     return verzeichnisVon(z)?.lauf === 'einzeln' || verzeichnisBeendet(z) ? 'eigen' : 'mit';
   };
   return {
+    /**
+     * Die gewählten Zeilen, von denen abhängt, was für eine weitere gälte, nähme man sie dazu: bei einem Plan die
+     * übrigen seines Planverzeichnisses, dazu die neuen Pakete und Verzeichnisse, die er nennen kann. So rechnet die
+     * Vorschau eine nicht gewählte Zeile nicht jedes Mal mit der ganzen Datei.
+     */
+    betrifft: (z: Z): readonly Z[] => {
+      if (z.abgleich.stand === 'neu' && z.eintrag.kind === 'verzeichnis') return auswahl;
+      const ziel = zielVon(z);
+      const startzeile = ziel && startzeilen.get(ziel);
+      return [
+        ...neueZiele,
+        ...((ziel && plaeneJe.get(ziel)) ?? []),
+        ...(startzeile ? [startzeile] : []),
+      ];
+    },
     verzeichnisse: [...eingeordnet.values()],
     /** Das Planverzeichnis, das ein neuer Plan nennt, bzw. das der Zeile selbst. */
     verzeichnisVon,
