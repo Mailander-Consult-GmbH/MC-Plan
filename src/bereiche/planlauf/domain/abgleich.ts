@@ -7,8 +7,10 @@
  *  - je Projekt: Projektdaten, Pflichtenheft, Funktionen, Kontakte,
  *    Projekt-Workflows und Eintragseinheiten (Einzelplan samt Läufen;
  *    Planverzeichnis samt Plänen und allen Läufen; Planpaket).
- * Zustände: neu, geändert, gleich, nur im Bestand (bleibt) und „im Bestand
- * gelöscht am …“ (Löschvermerk in `AppData.geloescht`). Verglichen werden nur
+ * Zustände: neu, geändert, gleich, nur im Bestand (bleibt), „im Bestand
+ * gelöscht am …“ (Löschvermerk in `AppData.geloescht`) und „in der Sicherung
+ * gelöscht am …“ (ihr Löschvermerk, domain/abgleichLoeschungen.ts – gewählt
+ * wird es auch hier gelöscht). Verglichen werden nur
  * Eingabefelder – berechnete Termine, automatisch gesetzte Zuständigkeiten und
  * das Protokoll nicht. Fachliche Zuordnung: Funktionen über Projekt, Name und
  * Gewerk; eigene Kontakte (`eigen`) der Sicherung werden nie übernommen, ihre
@@ -40,6 +42,7 @@ import {
   eintragName,
   feldUnterschiede,
   anzahl,
+  klartextAus,
   laufName,
   laufZurueckholen,
   laufZuletzt,
@@ -50,9 +53,13 @@ import {
   type EintragsZeile,
   type Vermerk,
 } from './abgleichEintraege';
+import { loeschungenErmitteln, loeschungenUebernehmen, type Loeschungen, type Vermerke } from './abgleichLoeschungen';
+import { istErledigt } from './ablauf';
 import { kontaktName } from './engine';
 import { regelnVon } from './mailRegeln';
+import { neuesProjektMarkieren } from './markierung';
 import { freieTageAenderung } from './protokoll';
+import { mitEigenemKontakt } from './register';
 import {
   funktionsName,
   hatEigenenPlanlauf,
@@ -65,6 +72,7 @@ import {
   type ISODate,
   type Loeschvermerk,
   type MailRegel,
+  type Pflichtenheft,
   type PlanDocument,
   type PlanRun,
   type ProcessTemplate,
@@ -79,7 +87,7 @@ import { formatDate } from '../../../shared/dates';
 /* Ergebnis des Abgleichs                                              */
 /* ------------------------------------------------------------------ */
 
-export type AbgleichZustand = 'neu' | 'geaendert' | 'gleich' | 'nur_bestand' | 'geloescht';
+export type AbgleichZustand = 'neu' | 'geaendert' | 'gleich' | 'nur_bestand' | 'geloescht' | 'sicherung_geloescht';
 
 export const ZUSTAND_LABEL: Record<AbgleichZustand, string> = {
   neu: 'neu',
@@ -87,6 +95,7 @@ export const ZUSTAND_LABEL: Record<AbgleichZustand, string> = {
   gleich: 'gleich',
   nur_bestand: 'nur im Bestand',
   geloescht: 'im Bestand gelöscht',
+  sicherung_geloescht: 'in der Sicherung gelöscht',
 };
 
 export type ElementArt =
@@ -99,7 +108,7 @@ export type ElementArt =
   | 'funktion'
   | 'kontakt'
   | 'eintrag'
-  /** Planlauf der Sicherung, den der Bestand gelöscht hat, während sein Eintrag blieb. */
+  /** Planlauf, den eine Seite gelöscht hat, während sein Eintrag blieb. */
   | 'lauf';
 
 /** Einträge gleicher Codierung mit verschiedener Kennung. */
@@ -125,16 +134,18 @@ export interface AbgleichElement {
   /** Kurze Angabe zum Inhalt, z. B. „3 Pläne, 2 Planläufe“. */
   zusatz: string;
   zustand: AbgleichZustand;
-  /** Löschvermerk im Bestand (Zustand `geloescht`). */
+  /** Löschvermerk im Bestand (Zustand `geloescht`) bzw. in der Sicherung (`sicherung_geloescht`). */
   geloescht: Loeschvermerk | null;
+  /** Zustand `sicherung_geloescht`: laufende Planläufe, die mit gelöscht werden. */
+  laufend: number;
   /** Zuletzt geändert (ISO-Zeitstempel) – null: unbekannt. */
   zuletztBestand: string | null;
   zuletztSicherung: string | null;
-  /** Abweichungen der Sicherung gegenüber dem Bestand (Feldnamen bzw. kurze Sätze). */
+  /** Abweichungen der Sicherung gegenüber dem Bestand („Telefon: 040 1 → 040 2“, Feldnamen bzw. kurze Sätze). */
   unterschiede: string[];
   /** Hinweise zur Übernahme (Zuordnung, Folgen). */
   hinweise: string[];
-  /** Was eine Übernahme zurücknimmt, das hier eingetragen wurde – leer: nichts. */
+  /** Was eine Übernahme zurücknimmt oder löscht, das hier eingetragen wurde – leer: nichts. */
   warnungen: string[];
   /**
    * Eine Übernahme setzt zurück, „alle wählen“ lässt die Zeile aus: `weiter` – die Sicherung bringt zu dem Eintrag
@@ -142,7 +153,7 @@ export interface AbgleichElement {
    */
   zurueck: 'weiter' | 'geaendert' | null;
   vermutlichDasselbe: VermutlichDasselbe | null;
-  /** Lässt sich übernehmen (neu, geändert, im Bestand gelöscht). */
+  /** Lässt sich übernehmen (neu, geändert, im Bestand oder in der Sicherung gelöscht). */
   waehlbar: boolean;
   /** Vorbelegung der Auswahl. */
   vorbelegt: boolean;
@@ -169,8 +180,10 @@ export interface Abgleich {
   global: AbgleichGruppe[];
   projekte: AbgleichProjekt[];
   elemente: Record<string, AbgleichElement>;
-  /** Anzahl der Elemente mit Unterschied (neu, geändert, im Bestand gelöscht). */
+  /** Anzahl der wählbaren Elemente (neu, geändert, auf einer Seite gelöscht). */
   unterschiede: number;
+  /** Anzahl der Elemente, die nur im Bestand stehen – ohne dass die Sicherung sie gelöscht hätte. */
+  nurBestand: number;
 }
 
 /** Was übernommen wird. */
@@ -192,8 +205,10 @@ export type AbgleichErgebnis =
   | {
       ok: true;
       daten: AppData;
-      /** Ausdrücklich gewählte Elemente. */
+      /** Ausdrücklich gewählte Elemente – ohne die gelöschten. */
       uebernommen: number;
+      /** Auch hier gelöschte Elemente (in der Sicherung gelöscht). */
+      geloescht: number;
       /** Als Abhängigkeit mitgenommene Elemente. */
       mitgenommen: number;
       /** Als Kopie übernommene Projekte. */
@@ -212,7 +227,9 @@ export type AbgleichErgebnis =
 export type VerweisZiel = 'projekt' | 'funktion' | 'kontakt' | 'eintrag' | 'workflow' | 'emailVorlage' | 'gewerk';
 
 /**
- * pflicht: Ziel wird mitgenommen, auch wenn es im Bestand gelöscht wurde.
+ * pflicht: Ziel wird mitgenommen. Was im Bestand gelöscht wurde, kommt so nur zurück, wenn auch das gelöscht war, was
+ *   es nennt, oder als Gewerk, das hier neu genannt wird – sonst holte jede Übernahme eines Planlaufs die gelöschte
+ *   Person zurück. Der Verweis bleibt dann ohne Ziel wie nach dem Löschen von Hand (`verweiseBereinigen`).
  * mitnehmen: Ziel wird mitgenommen, wenn es neu ist; sonst wird der Verweis geleert.
  * leeren: fehlt das Ziel, wird der Verweis geleert (null).
  */
@@ -444,7 +461,7 @@ const formProjekt = (p: Project) => ohne(p, 'geaendertAm', 'markiert', 'pflichte
 const formFunktion = (r: Role | StandardRolle) => ohne(r, 'id', 'geaendertAm');
 const formKontakt = (c: Contact) => ({
   ...ohne(c, 'geaendertAm'),
-  zuordnungen: c.zuordnungen.map(stabil).sort(),
+  zuordnungen: [...c.zuordnungen].sort((a, b) => stabil(a).localeCompare(stabil(b))),
 });
 const formWorkflow = (t: ProcessTemplate) => ohne(t, 'geaendertAm', 'ablaufGeaendertAm');
 const formVorlage = (t: EmailTemplate) => ohne(t);
@@ -500,61 +517,164 @@ interface Vorlage {
 interface Ermittelt {
   abgleich: Abgleich;
   sicherung: AppData;
+  /** Dieselbe, bevor `verweiseAngleichen` sie an den Bestand angleicht. */
+  abgebildet: AppData;
   /** Zeilen der Einträge nach der Kennung ihres obersten Eintrags. */
   eintraege: Map<ID, EintragsZeile>;
+  /** Was die Sicherung gelöscht hat und der Bestand noch führt, samt ihren Löschvermerken. */
+  loeschungen: Loeschungen;
+  dortGeloescht: Vermerke;
+}
+
+/**
+ * Die Löschvermerke einer Seite nach `<Art>:<Kennung>`, je Kennung der jüngste. `anders` ist die andere Seite: Eine
+ * gelöschte Funktion, die sie unter einer um „~Gewerk“ kürzeren oder längeren Kennung führt (siehe
+ * `kennungOhneGewerk`), gilt auch unter dieser als gelöscht.
+ */
+function vermerkeVon(daten: AppData, anders: Pick<AppData, 'roles' | 'standardRollen'>): Vermerke {
+  const vermerke = new Map<string, Loeschvermerk>();
+  const liste = [...(daten.geloescht ?? [])].sort((a, b) => (a.am < b.am ? -1 : a.am > b.am ? 1 : 0));
+  for (const v of liste) vermerke.set(`${v.art}:${v.id}`, v);
+  const funktionen = [...anders.standardRollen.map((r) => ({ ...r, projectId: null })), ...anders.roles];
+  const kennungen = new Set(funktionen.map((r) => r.id));
+  const lose = liste.filter((v) => v.art === 'funktion' && !kennungen.has(v.id)).reverse();
+  if (lose.length === 0) return vermerke;
+  for (const r of funktionen) {
+    if (vermerke.has(`funktion:${r.id}`)) continue;
+    const vermerk = lose.find((v) => v.projectId === r.projectId && gleicheKennung({ id: v.id, gewerk: r.gewerk }, r));
+    if (vermerk) vermerke.set(`funktion:${r.id}`, vermerk);
+  }
+  return vermerke;
+}
+
+/** Wendet `fn` auf die Vorlage jeder E-Mail-Regel an; ein Schritt ohne Änderung bleibt derselbe. */
+function vorlagenAendern<T extends { mails: MailRegel[]; antworten: Antwort[] }>(s: T, fn: (r: MailRegel) => ID | null): T {
+  const regeln = (mails: MailRegel[]) =>
+    mails.some((r) => fn(r) !== r.vorlageId) ? mails.map((r) => (fn(r) !== r.vorlageId ? { ...r, vorlageId: fn(r) } : r)) : mails;
+  if (regelnVon(s).every(({ regel }) => fn(regel) === regel.vorlageId)) return s;
+  return { ...s, mails: regeln(s.mails), antworten: s.antworten.map((a) => ({ ...a, mails: regeln(a.mails) })) };
+}
+
+/**
+ * Eine Löschung ist ein Unterschied, nicht viele: Was nur davon kommt, dass eine Seite das Ziel eines Verweises
+ * gelöscht hat, schreibt der Vergleich wie der Bestand – wer eine Funktion ausfüllt, in welchem Planpaket ein
+ * Eintrag liegt, wer von Hand an einem offenen Schritt steht. Darüber entscheidet die Zeile des Gelöschten.
+ * Ebenso Verweise auf gelöschte Workflows und E-Mail-Vorlagen: Von Hand gelöscht bleiben sie stehen, eine
+ * Übernahme leert sie (`verweiseBereinigen`). Unverändertes bleibt dasselbe Objekt.
+ */
+function verweiseAngleichen(bestand: AppData, s: AppData, hierGeloescht: Vermerke, dortGeloescht: Vermerke): AppData {
+  /** Wo es das Ziel eines Verweises gibt: „da“, auf einer Seite gelöscht oder nirgends. */
+  const lage = (art: Loeschvermerk['art'], hier: { id: ID }[], dort: { id: ID }[]) => {
+    const [b, d] = [new Set(hier.map((x) => x.id)), new Set(dort.map((x) => x.id))];
+    return (id: ID | null): 'da' | 'hier geloescht' | 'dort geloescht' | 'nirgends' => {
+      if (id === null || (!b.has(id) && !d.has(id))) return 'nirgends';
+      if (!b.has(id) && hierGeloescht.has(`${art}:${id}`)) return 'hier geloescht';
+      return !d.has(id) && dortGeloescht.has(`${art}:${id}`) ? 'dort geloescht' : 'da';
+    };
+  };
+  const vorlage = lage('emailVorlage', bestand.emailVorlagen, s.emailVorlagen);
+  const workflow = lage('workflow', bestand.templates, s.templates);
+  const funktion = lage('funktion', bestand.roles, s.roles);
+  const kontakt = lage('kontakt', bestand.contacts, s.contacts);
+  const paket = lage('eintrag', bestand.documents, s.documents);
+
+  const regeln = <T extends { id: ID; mails: MailRegel[]; antworten: Antwort[] }>(steps: T[], hier: T[]): T[] => {
+    const vorlagen = new Map(hier.flatMap((x) => regelnVon(x).map(({ regel }) => [`${x.id}|${regel.id}`, regel.vorlageId] as const)));
+    return gleicheListe(steps, (x) =>
+      vorlagenAendern(x, (r) => {
+        const alt = vorlagen.get(`${x.id}|${r.id}`);
+        return alt !== undefined && vorlage(r.vorlageId) !== 'da' && vorlage(alt) !== 'da' ? alt : r.vorlageId;
+      }),
+    );
+  };
+  const personen = (steps: PlanRun['steps'], hier: PlanRun['steps']): PlanRun['steps'] => {
+    const schritte = new Map(hier.map((x) => [x.id, x]));
+    return gleicheListe(steps, (x) => {
+      const b = schritte.get(x.id);
+      if (!b || b.contactManuell === x.contactManuell || istErledigt(b) || istErledigt(x)) return x;
+      const entfallen = b.contactManuell ? kontakt(b.contactId) === 'dort geloescht' : kontakt(x.contactId) === 'hier geloescht';
+      return entfallen ? { ...x, contactId: b.contactId, contactManuell: b.contactManuell } : x;
+    });
+  };
+  const mitGegenstueck = <T extends { id: ID }>(dort: T[], hier: T[], fn: (x: T, b: T) => T): T[] => {
+    const nach = new Map(hier.map((x) => [x.id, x]));
+    return gleicheListe(dort, (x) => (nach.has(x.id) ? fn(x, nach.get(x.id)!) : x));
+  };
+  return {
+    ...s,
+    templates: mitGegenstueck(s.templates, bestand.templates, (t, b) => {
+      const steps = regeln(t.steps, b.steps);
+      return steps === t.steps ? t : { ...t, steps };
+    }),
+    contacts: mitGegenstueck(s.contacts, bestand.contacts, (c, b) => {
+      const bleiben = c.zuordnungen.filter((z) => funktion(z.roleId) !== 'hier geloescht');
+      const dazu = b.zuordnungen.filter((z) => funktion(z.roleId) === 'dort geloescht' && !c.zuordnungen.some((x) => x.roleId === z.roleId));
+      return dazu.length || bleiben.length < c.zuordnungen.length ? { ...c, zuordnungen: [...bleiben, ...dazu] } : c;
+    }),
+    documents: mitGegenstueck(s.documents, bestand.documents, (x, b) => {
+      const entfallen = x.paketId === null ? paket(b.paketId) === 'dort geloescht' : b.paketId === null && paket(x.paketId) === 'hier geloescht';
+      return entfallen ? { ...x, paketId: b.paketId } : x;
+    }),
+    runs: mitGegenstueck(s.runs, bestand.runs, (r, b) => {
+      const steps = personen(regeln(r.steps, b.steps), b.steps);
+      const templateId = workflow(r.templateId) !== 'da' && workflow(b.templateId) !== 'da' ? b.templateId : r.templateId;
+      return steps === r.steps && templateId === r.templateId ? r : { ...r, steps, templateId };
+    }),
+  };
+}
+
+/** Wie `map` – ändert `fn` nichts, bleibt es dieselbe Liste. */
+function gleicheListe<T>(liste: T[], fn: (x: T) => T): T[] {
+  const neu = liste.map(fn);
+  return neu.some((x, i) => x !== liste[i]) ? neu : liste;
 }
 
 function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySet<ID>): Ermittelt {
   const z = zuordnen(bestand, sicherungRoh, getrennt);
-  const s = abbilden(sicherungRoh, z);
-  const vermerke = new Map<string, Loeschvermerk>();
-  for (const v of bestand.geloescht ?? []) vermerke.set(`${v.art}:${v.id}`, v);
-  // Im Bestand gelöschte Funktionen, die die Sicherung unter einer um „~Gewerk“
-  // kürzeren oder längeren Kennung führt (siehe kennungOhneGewerk), bleiben „gelöscht“
-  const funktionsVermerke = (bestand.geloescht ?? []).filter((v) => v.art === 'funktion');
-  if (funktionsVermerke.length > 0) {
-    const funktionen: { id: ID; gewerk: string | null; projectId: ID | null }[] = [
-      ...s.standardRollen.map((r) => ({ id: r.id, gewerk: r.gewerk, projectId: null })),
-      ...s.roles,
-    ];
-    for (const r of funktionen) {
-      if (vermerke.has(`funktion:${r.id}`)) continue;
-      const vermerk = funktionsVermerke.find(
-        (v) => v.projectId === r.projectId && gleicheKennung({ id: v.id, gewerk: r.gewerk }, r),
-      );
-      if (vermerk) vermerke.set(`funktion:${r.id}`, vermerk);
-    }
-  }
+  const abgebildet = abbilden(sicherungRoh, z);
+  const vermerke = vermerkeVon(bestand, abgebildet);
+  const dortGeloescht = vermerkeVon(sicherungRoh, bestand);
+  const s = verweiseAngleichen(bestand, abgebildet, vermerke, dortGeloescht);
+  const loeschungen = loeschungenErmitteln(bestand, s, dortGeloescht);
+  const klartext = klartextAus(bestand, s);
 
   const elemente: Record<string, AbgleichElement> = {};
+  const projekteHier = new Set(bestand.projects.map((p) => p.id));
+  /** Der Löschvermerk im Bestand – in einem hier gelöschten Projekt gilt seiner auch für das, was dort danach dazukam. */
+  const hierGeloescht = (v: Vorlage) =>
+    vermerke.get(`${LOESCH_ART[v.art]}:${v.id}`) ?? (v.projectId && !projekteHier.has(v.projectId) ? vermerke.get(`projekt:${v.projectId}`) : undefined);
   const element = (v: Vorlage, andereNummer = false): AbgleichElement => {
-    const vermerk = !v.bestand && v.sicherung ? (vermerke.get(`${LOESCH_ART[v.art]}:${v.id}`) ?? null) : null;
+    const loeschung = v.bestand && !v.sicherung ? loeschungen.zeilen.get(schluessel(v.art, v.id)) : undefined;
+    const vermerk = (!v.bestand && v.sicherung ? hierGeloescht(v) : loeschung?.vermerk) ?? null;
     const zustand: AbgleichZustand = !v.bestand
       ? vermerk
         ? 'geloescht'
         : 'neu'
       : !v.sicherung
-        ? 'nur_bestand'
+        ? loeschung
+          ? 'sicherung_geloescht'
+          : 'nur_bestand'
         : v.unterschiede.length
           ? 'geaendert'
           : 'gleich';
     const juenger = (v.zuletztBestand ?? '') > (v.zuletztSicherung ?? '');
     const zurueck = v.zurueck === undefined && juenger ? 'geaendert' : (v.zurueck ?? null);
-    const waehlbar = zustand === 'neu' || zustand === 'geaendert' || zustand === 'geloescht';
+    const waehlbar = zustand !== 'gleich' && zustand !== 'nur_bestand';
     const e: AbgleichElement = {
       schluessel: schluessel(v.art, v.id),
       art: v.art,
       id: v.id,
       projectId: v.projectId,
       bezeichnung: v.bezeichnung,
-      zusatz: v.zusatz ?? '',
+      zusatz: loeschung?.zusatz ?? v.zusatz ?? '',
       zustand,
       geloescht: vermerk,
-      zuletztBestand: v.zuletztBestand,
+      laufend: loeschung?.laufend ?? 0,
+      zuletztBestand: loeschung ? loeschung.zuletzt : v.zuletztBestand,
       zuletztSicherung: v.zuletztSicherung,
       unterschiede: v.unterschiede,
-      hinweise: [],
-      warnungen: v.warnungen ?? [],
+      hinweise: [...(loeschung?.hinweise ?? [])],
+      warnungen: loeschung?.warnungen ?? v.warnungen ?? [],
       zurueck: zustand === 'geaendert' ? zurueck : null,
       vermutlichDasselbe: null,
       waehlbar,
@@ -593,7 +713,7 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
             bezeichnung: name(x),
             bestand: !!alt,
             sicherung: !!neu,
-            unterschiede: alt && neu ? feldUnterschiede(form(alt), form(neu)) : [],
+            unterschiede: alt && neu ? feldUnterschiede(form(alt), form(neu), klartext) : [],
             zuletztBestand: alt ? zuletzt(alt) : null,
             zuletztSicherung: neu ? zuletzt(neu) : null,
           },
@@ -687,13 +807,29 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
   };
 
   // Je Projekt
-  const { zeilen, geloeschteLaeufe } = eintraegeVergleichen(bestand, s, (art, id) => vermerke.has(`${art}:${id}`));
+  const { zeilen, geloeschteLaeufe } = eintraegeVergleichen(bestand, s, (art, id) => vermerke.has(`${art}:${id}`), loeschungen.laeufe);
   const eintraege = new Map(zeilen.map((x) => [x.id, x]));
   const zeilenVon = new Map<ID, EintragsZeile[]>();
   for (const x of zeilen) {
     const pid = (x.sicherung ?? x.bestand)!.oben.projectId;
     zeilenVon.set(pid, [...(zeilenVon.get(pid) ?? []), x]);
   }
+  /** Was die Sicherung gelöscht hat und sonst keine Zeile hätte: Pläne eines Verzeichnisses, das beide führen, und Planläufe. */
+  const dortGeloeschtes = (pid: ID, andere: boolean): AbgleichElement[] => {
+    const docs = new Map(bestand.documents.map((d) => [d.id, d]));
+    const runs = new Map(bestand.runs.map((r) => [r.id, r]));
+    return [...loeschungen.zeilen.values()].flatMap(({ art, id }) => {
+      const x = art === 'lauf' ? runs.get(id) : art === 'eintrag' && !eintraege.has(id) ? docs.get(id) : undefined;
+      if (x?.projectId !== pid) return [];
+      const bezeichnung = 'steps' in x ? laufName(x) : eintragName(x);
+      return [
+        element(
+          { art, id, projectId: pid, bezeichnung, bestand: true, sicherung: false, unterschiede: [], zuletztBestand: null, zuletztSicherung: null },
+          andere,
+        ),
+      ];
+    });
+  };
   /** Wer im Bestand welche Funktion ausfüllt. */
   const besetzt = new Map(bestand.contacts.flatMap((c) => c.zuordnungen.map((zu) => [zu.roleId, c] as const)));
   const projektIds = [...new Set([...bestand.projects.map((p) => p.id), ...s.projects.map((p) => p.id)])];
@@ -713,7 +849,7 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
         zusatz: 'Projektdaten',
         bestand: !!bp,
         sicherung: !!sp,
-        unterschiede: bp && sp ? feldUnterschiede(formProjekt(bp), formProjekt(sp)) : [],
+        unterschiede: bp && sp ? feldUnterschiede(formProjekt(bp), formProjekt(sp), klartext) : [],
         zuletztBestand: bp?.geaendertAm ?? null,
         zuletztSicherung: sp?.geaendertAm ?? null,
         warnungen: freieTage ? [`${freieTage} – verschiebt offene Termine.`] : [],
@@ -851,6 +987,7 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
             }
             return e;
           }),
+        dortGeloeschtes(pid, andere),
       )
       .sort((a, c) => a.bezeichnung.localeCompare(c.bezeichnung, 'de'));
 
@@ -868,7 +1005,8 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
   for (const x of zeilen) for (const d of x.sicherung?.docs ?? []) sEinheitVonDoc.set(d.id, x.id);
   const zielSchluessel = (ziel: VerweisZiel, id: ID) =>
     schluessel(ZIEL_ART[ziel], ziel === 'eintrag' ? (sEinheitVonDoc.get(id) ?? id) : id);
-  function verweise<T>(e: AbgleichElement, felder: Verweisfeld<T>[], objekte: T[]) {
+  const genannt = gewerkNennungen(bestand);
+  function verweise<T extends { id: ID }>(e: AbgleichElement, felder: Verweisfeld<T>[], objekte: T[]) {
     for (const o of objekte) {
       for (const f of felder) {
         // „leeren“: fehlt das Ziel, wird der Verweis geleert – keine Abhängigkeit
@@ -878,15 +1016,26 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
           const k = zielSchluessel(f.ziel, wert);
           const ziel = elemente[k];
           if (!ziel || ziel === e) continue;
-          if (ziel.zustand === 'neu' || (ziel.zustand === 'geloescht' && f.regel === 'pflicht')) {
-            if (!e.abhaengigkeiten.includes(k)) e.abhaengigkeiten.push(k);
-          }
+          const zurueck =
+            ziel.zustand === 'geloescht' &&
+            f.regel === 'pflicht' &&
+            (e.zustand === 'geloescht' || (f.ziel === 'gewerk' && !genannt.has(`${o.id}|${wert}`)));
+          if ((ziel.zustand === 'neu' || zurueck) && !e.abhaengigkeiten.includes(k)) e.abhaengigkeiten.push(k);
         }
       }
     }
   }
   for (const e of Object.values(elemente)) {
     if (e.zustand === 'nur_bestand' || e.zustand === 'gleich') continue;
+    if (e.zustand === 'sicherung_geloescht') {
+      // Pläne, die das gelöschte Verzeichnis dort überlebt haben, tragen ihren eigenen Planlauf – sonst bekämen sie hier einen anderen
+      if (e.art !== 'eintrag') continue;
+      for (const d of bestand.documents) {
+        const k = schluessel('eintrag', d.id);
+        if (d.parentId === e.id && elemente[k]?.zustand === 'geaendert' && !hatEigenenPlanlauf(d, bestand.documents)) e.abhaengigkeiten.push(k);
+      }
+      continue;
+    }
     if (e.art === 'standardFunktion')
       verweise(
         e,
@@ -931,11 +1080,25 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
     }
   }
 
-  const unterschiede = Object.values(elemente).filter((e) => e.waehlbar).length;
+  for (const [id, gewerk] of loeschungen.mitGewerk) {
+    const e = elemente[schluessel('funktion', id)] ?? elemente[schluessel('standardFunktion', id)];
+    e?.hinweise.push(`Gehört zum Gewerk ${gewerk}, das in der Sicherung gelöscht ist.`);
+  }
+
+  const alle = Object.values(elemente);
   return {
-    abgleich: { global, projekte, elemente, unterschiede },
+    abgleich: {
+      global,
+      projekte,
+      elemente,
+      unterschiede: alle.filter((e) => e.waehlbar).length,
+      nurBestand: alle.filter((e) => e.zustand === 'nur_bestand').length,
+    },
     sicherung: s,
+    abgebildet,
     eintraege,
+    loeschungen,
+    dortGeloescht,
   };
 }
 
@@ -972,6 +1135,22 @@ export function mitAbhaengigkeiten(abgleich: Abgleich, gewaehlt: Iterable<string
 /* ------------------------------------------------------------------ */
 /* Übernehmen                                                          */
 /* ------------------------------------------------------------------ */
+
+/** Das Pflichtenheft eines kopierten Projekts – Workflows und Kontakte unter ihren neuen Kennungen, auch im Stand der Ausgaben. */
+function pflichtenheftKopieren(ph: Pflichtenheft, ids: ReadonlyMap<ID, ID>): Pflichtenheft {
+  const neu = (id: ID) => ids.get(id) ?? id;
+  // `wf:<Workflow>` und `ap:<Abschnitt>|<Kontakt>` (`pflichtenheftStand`) – steht dort eine Funktion, bleibt sie
+  const schluesselNeu = (k: string) => k.replace(/^(wf:|ap:.*\|)(.+)$/, (_, vorn: string, id: string) => vorn + neu(id));
+  const stand = <S extends Pflichtenheft['stand'] | undefined>(x: S): S =>
+    x ? (Object.fromEntries(Object.entries(x).map(([k, w]) => [schluesselNeu(k), w])) as S) : x;
+  return {
+    ...ph,
+    workflows: ph.workflows.map((w) => ({ ...w, workflowId: neu(w.workflowId) })),
+    abschnitte: ph.abschnitte.map((a) => (a.kontaktIds.length ? { ...a, kontaktIds: a.kontaktIds.map(neu) } : a)),
+    stand: stand(ph.stand),
+    ausgaben: ph.ausgaben.map((a) => (a.standVorher ? { ...a, standVorher: stand(a.standVorher) } : a)),
+  };
+}
 
 /** Übernimmt ein Projekt der Sicherung samt Inhalt mit neuen Kennungen. */
 function projektKopieren(d: AppData, sicherung: AppData, pid: ID, neueId: (prefix: string) => ID, v: Vermerk): AppData {
@@ -1018,7 +1197,7 @@ function projektKopieren(d: AppData, sicherung: AppData, pid: ID, neueId: (prefi
   }));
   return {
     ...d,
-    projects: [...d.projects, { ...p, id: projektId }],
+    projects: [...d.projects, { ...p, id: projektId, ...(p.pflichtenheft ? { pflichtenheft: pflichtenheftKopieren(p.pflichtenheft, ids) } : {}) }],
     roles: [...d.roles, ...roles],
     contacts: [...d.contacts, ...contacts],
     templates: [...d.templates, ...templates],
@@ -1052,21 +1231,18 @@ function gewerkNennungen(d: Pick<AppData, 'roles' | 'standardRollen' | 'contacts
  * wohl aber, wenn etwas Hereingekommenes es nennt: Ein als Kopie übernommenes
  * Projekt bringt Funktionen und Einträge mit diesem Gewerk mit, und eine
  * Funktion mit einem Gewerk außerhalb der Liste lässt sich nicht pflegen.
+ * Führt auch die Sicherung (`dort`) das Gewerk nicht, ist es an einem Eintrag
+ * nur noch eine Angabe und kommt mit ihm nicht wieder.
  */
-function verweiseBereinigen(d: AppData, beruehrteLaeufe: ReadonlySet<ID>, vorher: AppData): AppData {
+function verweiseBereinigen(d: AppData, beruehrteLaeufe: ReadonlySet<ID>, vorher: AppData, dort: Pick<AppData, 'gewerke'>): AppData {
   const vorlagen = new Set(d.emailVorlagen.map((x) => x.id));
   const workflows = new Set(d.templates.map((x) => x.id));
   const docs = new Set(d.documents.map((x) => x.id));
   const kontakte = new Set(d.contacts.map((x) => x.id));
   const rollen = new Set(d.roles.map((x) => x.id));
   // E-Mail-Regeln ohne ihre Vorlage: fortan mit der zur Lage passenden Vorlage
-  const ohneZiel = (regeln: MailRegel[]) => regeln.some((r) => r.vorlageId && !vorlagen.has(r.vorlageId));
-  const regelnLeeren = (regeln: MailRegel[]) =>
-    ohneZiel(regeln) ? regeln.map((r) => (r.vorlageId && !vorlagen.has(r.vorlageId) ? { ...r, vorlageId: null } : r)) : regeln;
   const mail = <T extends { mails: MailRegel[]; antworten: Antwort[] }>(s: T): T =>
-    ohneZiel(regelnVon(s).map((o) => o.regel))
-      ? { ...s, mails: regelnLeeren(s.mails), antworten: s.antworten.map((a) => (ohneZiel(a.mails) ? { ...a, mails: regelnLeeren(a.mails) } : a)) }
-      : s;
+    vorlagenAendern(s, (r) => (r.vorlageId && !vorlagen.has(r.vorlageId) ? null : r.vorlageId));
 
   const templates = d.templates.map((t) => {
     const steps = t.steps.map(mail);
@@ -1095,8 +1271,9 @@ function verweiseBereinigen(d: AppData, beruehrteLaeufe: ReadonlySet<ID>, vorher
   const jetzt = gewerkNennungen({ roles: d.roles, standardRollen: d.standardRollen, contacts, documents });
   // Hereingekommen ist, was vorher niemand mit dieser Kennung nannte (neue Kennung oder neu gesetztes Gewerk)
   const hereingekommen = new Set([...jetzt].filter(([nennung]) => !frueher.has(nennung)).map(([, g]) => g));
+  const gefuehrt = new Set([...dort.gewerke, ...[...d.roles, ...d.standardRollen].map((r) => r.gewerk)]);
   const fehlend = [...new Set(jetzt.values())].filter(
-    (g) => !d.gewerke.includes(g) && (!schonOhne.has(g) || hereingekommen.has(g)),
+    (g) => !d.gewerke.includes(g) && gefuehrt.has(g) && (!schonOhne.has(g) || hereingekommen.has(g)),
   );
   return {
     ...d,
@@ -1105,6 +1282,26 @@ function verweiseBereinigen(d: AppData, beruehrteLaeufe: ReadonlySet<ID>, vorher
     documents,
     contacts,
     gewerke: fehlend.length ? [...d.gewerke, ...fehlend] : d.gewerke,
+  };
+}
+
+/** Eine zurückgeholte Funktion kommt mit ihrer Person, ein Planpaket mit seinen Einträgen – beides zeigt der Vergleich nicht eigens (`verweiseAngleichen`). */
+function mitZurueckgeholten(d: AppData, dort: AppData, zurueck: ReadonlySet<string>): AppData {
+  if (zurueck.size === 0) return d;
+  const contacts = new Map(dort.contacts.map((c) => [c.id, c]));
+  const documents = new Map(dort.documents.map((x) => [x.id, x]));
+  return {
+    ...d,
+    contacts: gleicheListe(d.contacts, (c) => {
+      const dazu = (contacts.get(c.id)?.zuordnungen ?? []).filter(
+        (z) => zurueck.has(`funktion:${z.roleId}`) && !c.zuordnungen.some((x) => x.roleId === z.roleId),
+      );
+      return dazu.length ? { ...c, zuordnungen: [...c.zuordnungen, ...dazu] } : c;
+    }),
+    documents: gleicheListe(d.documents, (x) => {
+      const paketId = documents.get(x.id)?.paketId;
+      return x.paketId === null && paketId && zurueck.has(`eintrag:${paketId}`) ? { ...x, paketId } : x;
+    }),
   };
 }
 
@@ -1200,16 +1397,24 @@ export function konsistenzVerstoesse(d: AppData): string[] {
 /**
  * Übernimmt die gewählten Elemente der Sicherung in den Bestand. Liefert bei
  * einem Verstoß gegen die Konsistenz (nur neue Verstöße zählen) nichts
- * Übernommenes, sondern die Meldungen.
+ * Übernommenes, sondern die Meldungen. `archiviert` sind die im Bereich
+ * archivierten Projekte: Ob neue und kopierte Projekte ihren Stern behalten,
+ * richtet sich nach dem Bestand vorher (`neuesProjektMarkieren`) – sonst
+ * blendete er die übrigen aus.
  */
 export function abgleichAnwenden(
   bestand: AppData,
   sicherungRoh: AppData,
   auswahl: AbgleichAuswahl,
   neueId: (prefix: string) => ID,
+  archiviert: Set<ID>,
 ): AbgleichErgebnis {
   const kopien = new Set(auswahl.kopien ?? []);
-  const { abgleich, sicherung: s, eintraege } = ermitteln(bestand, sicherungRoh, new Set(auswahl.getrennt ?? []));
+  const { abgleich, sicherung: s, abgebildet, eintraege, loeschungen, dortGeloescht } = ermitteln(
+    bestand,
+    sicherungRoh,
+    new Set(auswahl.getrennt ?? []),
+  );
   const v: Vermerk = {
     zeitpunkt: auswahl.zeitpunkt,
     bearbeiter: auswahl.bearbeiter,
@@ -1229,6 +1434,7 @@ export function abgleichAnwenden(
   const beruehrteLaeufe = new Set<ID>();
   for (const k of gewaehlt) {
     const e = abgleich.elemente[k];
+    if (e.zustand === 'sicherung_geloescht') continue;
     switch (e.art) {
       case 'gewerk':
         if (!d.gewerke.includes(e.id)) d = { ...d, gewerke: [...d.gewerke, e.id] };
@@ -1277,7 +1483,7 @@ export function abgleichAnwenden(
       case 'eintrag': {
         const { bestand: be, sicherung: se } = eintraege.get(e.id) ?? {};
         if (!se) break;
-        const r = einheitUebernehmen(d, be, se, v);
+        const r = einheitUebernehmen(d, be, se, v, loeschungen.laeufe);
         d = r.daten;
         beendet += r.beendet;
         for (const run of se.runs) beruehrteLaeufe.add(run.id);
@@ -1290,22 +1496,36 @@ export function abgleichAnwenden(
   // Gelöschte Planläufe zuletzt: Ob ihr Eintrag inzwischen einen anderen hat, steht erst jetzt fest
   for (const k of gewaehlt) {
     const e = abgleich.elemente[k];
-    if (e.art !== 'lauf') continue;
+    if (e.art !== 'lauf' || e.zustand !== 'geloescht') continue;
     for (const lauf of finde(s.runs, e.id)) d = laufZurueckholen(d, lauf, v);
     beruehrteLaeufe.add(e.id);
   }
+  d = mitZurueckgeholten(d, abgebildet, new Set(gewaehlt.filter((k) => abgleich.elemente[k].zustand === 'geloescht')));
   for (const pid of kopien) {
     const vorher = new Set(d.runs.map((r) => r.id));
     d = projektKopieren(d, sicherungRoh, pid, neueId, v);
     for (const r of d.runs) if (!vorher.has(r.id)) beruehrteLaeufe.add(r.id);
   }
-  d = verweiseBereinigen(d, beruehrteLaeufe, bestand);
+  // Der Stern der mitgebrachten Projekte; ohne ihn bekommen sie den eigenen Kontakt wie beim Übernehmen aus dem Register
+  if (!neuesProjektMarkieren(bestand.projects, archiviert)) {
+    const vorher = new Set(bestand.projects.map((p) => p.id));
+    for (const p of d.projects) {
+      if (!p.markiert || vorher.has(p.id)) continue;
+      const ohneStern = { ...p, markiert: false };
+      d = mitEigenemKontakt({ ...d, projects: d.projects.map((x) => (x === p ? ohneStern : x)) }, ohneStern, neueId);
+    }
+  }
+  d = verweiseBereinigen(d, beruehrteLaeufe, bestand, s);
   const besetzung = einePersonJeFunktion(
     bestand,
     d,
     new Set([...direkt].flatMap((k) => (abgleich.elemente[k].art === 'kontakt' ? [abgleich.elemente[k].id] : []))),
   );
   d = besetzung.daten;
+
+  // Dort Gelöschtes zuletzt – was von dort kommt, ist dann schon da (etwa die neue Person vor der gelöschten)
+  const zuLoeschen = gewaehlt.flatMap((k) => (abgleich.elemente[k].zustand === 'sicherung_geloescht' ? [loeschungen.zeilen.get(k)!] : []));
+  d = loeschungenUebernehmen(d, zuLoeschen, dortGeloescht, neueId, auswahl);
 
   // Wieder vorhandene Elemente verlieren ihren Löschvermerk
   const vorhanden = new Set<string>([
@@ -1330,7 +1550,8 @@ export function abgleichAnwenden(
   return {
     ok: true,
     daten: d,
-    uebernommen: gewaehlt.filter((k) => direkt.has(k)).length,
+    uebernommen: gewaehlt.filter((k) => direkt.has(k)).length - zuLoeschen.length,
+    geloescht: zuLoeschen.length,
     mitgenommen: gewaehlt.filter((k) => !direkt.has(k)).length,
     kopien: [...kopien].filter((pid) => sicherungRoh.projects.some((p) => p.id === pid)).length,
     beendet,

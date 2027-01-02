@@ -2967,8 +2967,10 @@ solche Datei – Sicherungen der anderen Bereiche weist es mit Hinweis ab („�
 einspielen.“) – und bietet danach **Alles ersetzen** oder **Abgleichen und auswählen**: Der Abgleich
 vergleicht Sicherung und Bestand je Element – übergreifend Gewerke, Funktionen, E-Mail-Vorlagen und
 Workflows, je Projekt Projektdaten, Pflichtenheft, Funktionen, Kontakte, Projekt-Workflows und
-Einträge samt Plänen und Planläufen – und kennzeichnet sie als neu, geändert, gleich, nur im Bestand
-oder im Bestand gelöscht. Gewählte Elemente werden samt Abhängigkeiten übernommen; bei Läufen gleicher Kennung
+Einträge samt Plänen und Planläufen – und kennzeichnet sie als neu, geändert, gleich, nur im Bestand,
+im Bestand gelöscht oder in der Sicherung gelöscht. An geänderten steht, was anders ist, bei kurzen Angaben mit
+beiden Werten („Telefon: 040 1 → 040 2“: links hier, rechts die Sicherung). Gewählte Elemente werden
+samt Abhängigkeiten übernommen; bei Läufen gleicher Kennung
 werden Protokoll, frühere Durchläufe und Erinnerungen beider Seiten vereinigt (als geändert gilt ein
 Lauf auch, wenn nur der Verursacher einer erneuten Bearbeitung ein anderer ist). Einträge gleicher
 Codierung mit anderer Kennung gelten als „vermutlich dasselbe“, ein Projekt mit gleicher Kennung und
@@ -2986,10 +2988,10 @@ Was hier an Planläufen eingetragen ist, nimmt der Abgleich nicht ohne Warnung z
   Planverzeichnisses, dessen Pläne einzeln laufen. Haben beide gearbeitet, gilt die Sicherung, und die
   Zeile nennt, was sie zurücknimmt („Nimmt zurück, was hier eingetragen wurde: „Fachprüfung“ erledigt
   (Ist 02.02.2027)“). Wer gearbeitet hat, steht im Änderungsprotokoll der Planläufe. Von „Prüfbericht
-  erstellt am …“ bleibt der jüngere Tag. Ausnahme: Haben drei Personen am selben Schritt gearbeitet,
-  liest die Warnung, wer die Sicherungen der beiden anderen übernimmt. Bei der Person, deren Eintrag
-  dabei weicht, kann er danach ohne Warnung entfallen – eine Freigabe-Nr. oder ein Ist ebenso wie ein
-  Soll oder eine Bemerkung.
+  erstellt am …“ bleibt der jüngere Tag. Ausnahme: Haben drei Personen dieselbe Angabe eines Schritts
+  geändert, liest die Warnung, wer die Sicherungen der beiden anderen übernimmt. Bei der Person, deren
+  Eintrag dabei weicht, kann er danach ohne Warnung entfallen – eine Freigabe-Nr. oder ein Ist ebenso wie
+  ein Soll oder eine Bemerkung.
 * **Gleichzeitig getauscht:** Haben zwei am selben Planlauf gearbeitet und übernimmt danach jede die
   Sicherung der anderen, sind ihre Stände vertauscht. Beim nächsten Abgleich gilt für beide der zuletzt
   übernommene; wer seinen dafür aufgibt, liest an der Zeile, was das ersetzt („Ersetzt, was hier gilt:
@@ -2997,19 +2999,30 @@ Was hier an Planläufen eingetragen ist, nimmt der Abgleich nicht ohne Warnung z
   schnellsten: Eine übernimmt die Sicherungen der beiden anderen und gibt danach ihre weiter – tauschen
   alle gleichzeitig, können solche Zeilen mit Warnung immer wiederkehren.
 * **Angaben der Einträge** (Titel, Bemerkung, Planpaket …): Es gilt der jüngere Stand. Haben beide
-  denselben Eintrag geändert, sagt das nur die Zeile mit den Feldnamen, keine Warnung.
+  denselben Eintrag geändert, zeigt das nur die Zeile mit den Werten, keine Warnung.
 * **„im Bestand weiter“** heißt: Die Sicherung bringt zu diesem Eintrag nichts Neues; ihre Warnung
   steht gedämpft, solange die Zeile nicht gewählt ist.
 * **„im Bestand später geändert“** heißt: Der Stand hier ist jünger, die Sicherung hat in den genannten
   Feldern aber etwas anderes, etwa eine Bemerkung der Kollegin – bitte ansehen. Das gibt es bei
   Einträgen, Kontakten, Funktionen und Workflows.
-* **„alle wählen“** lässt beide aus, ebenso hier Gelöschtes. Einzeln gewählt, stellen diese Zeilen den
-  Stand der Sicherung her, etwa aus einer älteren eigenen.
+* **„alle wählen“** lässt beide aus, ebenso, was hier oder in der Sicherung gelöscht ist. Einzeln gewählt,
+  stellen diese Zeilen den Stand der Sicherung her, etwa aus einer älteren eigenen.
 * **Pflichtenheft:** Es hat eine eigene Zeile. Wer nur die Projektdaten übernimmt, behält das eigene;
   die Warnung nennt die Ausgaben, die mit dem Ersetzen verloren gingen. Was sich das
   Projekt von den Importen merkt, bleibt, geänderte freie Tage nennt die Zeile der Projektdaten beim Namen.
-* **Gelöschtes:** Ein hier gelöschter Plan oder Planlauf kommt nicht mit seinem Verzeichnis oder
-  Eintrag zurück, sondern steht in einer eigenen Zeile.
+* **Hier Gelöschtes** kommt nur zurück, wenn man es wählt – auch ein Plan oder Planlauf nicht mit seinem
+  Verzeichnis oder Eintrag, eine Person nicht mit einem Planlauf.
+* **In der Sicherung Gelöschtes** steht mit Tag und Namen als eigene Zeile da („Von Anna Beispiel gelöscht –
+  mit Haken auch hier, samt 1 laufendem Planlauf.“) und ist nie vorgewählt. Mit Haken wird es hier gelöscht
+  wie von Hand, ohne Haken bleibt es, und die Zeile steht beim nächsten Abgleich wieder da. Ein Projekt ist
+  eine Zeile samt Inhalt, ein Planverzeichnis eine mit den dort ebenfalls gelöschten Plänen, ein Gewerk eine mit
+  seinen Funktionen. Was hier eingetragen wurde und beim Löschen dort nicht bekannt war, steht als Warnung daran
+  („Hier eingetragen, dort nicht bekannt: …“) – dafür hält KaPlan beim Löschen fest, was es kannte; bei
+  Löschungen aus früheren Fassungen warnt nur, was danach geschah. Dazu steht, wofür es hier noch gebraucht
+  wird („Hier noch zuständig für 2 offene Schritte.“, „Hier besetzt mit Yuki Tanaka.“).
+* **★:** Ein mitgebrachtes Projekt behält seinen Stern, wenn ihn hier auch ein neues bekäme (siehe
+  [Übersicht und Markierung von Projekten](#übersicht-und-markierung-von-projekten)) – in einem leeren
+  KaPlan auf einem zweiten Gerät also immer.
 * **Personen:** Eine Funktion hat auch nach dem Abgleich genau eine Person. Nimmt eine Person der
   Sicherung jemandem eine Funktion ab, steht es an ihrer Zeile („übernimmt Planprüfer KIB von Yuki
   Tanaka“), sie ist nicht vorgewählt, und die Kurzmeldung zählt die neu besetzten Funktionen.
@@ -4471,7 +4484,9 @@ src/
                      Namen (namenSchluessel) auch für empfaenger.ts
         abgleich.ts  Selektiver Abgleich mit einer Sicherung: Elemente, Vorbelegung, Übernehmen
         abgleichEintraege.ts  Einträge und Planläufe darin: welche Seite gilt, Warnungen, „im
-                     Bestand weiter“
+                     Bestand weiter“, Unterschiede mit ihren Werten
+        abgleichLoeschungen.ts  Was die Sicherung gelöscht hat und der Bestand noch führt: Zeilen,
+                     Folgen, Löschen auch hier
         terminrechner.ts  Späteste Übergabe bzw. Ende des Planlaufs aus einem Workflow (freie
                      Tage: terminrechnerFeiertage)
         workflowGraph.ts  Gliederung, Bearbeitung und Prüfung eines Workflows für den Editor,

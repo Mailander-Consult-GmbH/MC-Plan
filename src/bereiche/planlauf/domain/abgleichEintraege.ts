@@ -21,20 +21,25 @@
  *
  * Grenze: Haben beide Seiten Angaben desselben Eintrags geändert (Titel, Bemerkung …), gilt der
  * jüngere Stand ohne Warnung – der gemeinsame Ausgangsstand, an dem das zu erkennen wäre, ist nicht
- * gespeichert. Die Zeile nennt die Felder. Ebenso ohne Warnung: Haben drei Personen am selben Schritt
- * gearbeitet und hat eine zwischen den beiden anderen entschieden, gilt die neue Zeile der dritten als
- * Erklärung (`erklaert` in `ohneNeueEintragung`) – auch für ein anderes Feld desselben Schritts.
+ * gespeichert. Die Zeile nennt die Felder, kurze mit beiden Werten (`klartextAus`). Ebenso ohne Warnung:
+ * Haben drei Personen dieselbe Angabe eines Schritts geändert und hat eine zwischen den beiden anderen
+ * entschieden, gilt die neue Zeile der dritten als Erklärung (`erklaert` in `ohneNeueEintragung`).
  *
  * Alle Funktionen sind rein.
  */
+import { artInfo } from '../../../gemeinsam/funktionskatalog';
+import { formatDate } from '../../../shared/dates';
 import { istErledigt } from './ablauf';
 import { regelnVon } from './mailRegeln';
+import { pruefsumme } from './pflichtenheft';
 import { arbeitAmLauf, FUNKTIONEN_ZEILE, protokollText, RUECKSPRUNG_ZEILE, schrittEntfernt, STATUS_ZEILE } from './protokoll';
 import {
   DOCUMENT_KIND_LABEL,
+  funktionsName,
   hatEigenenPlanlauf,
   istAktuellerLauf,
   RUN_STATUS_LABEL,
+  SEITE_LABEL,
   STEP_STATUS_LABEL,
   type AppData,
   type ID,
@@ -44,6 +49,8 @@ import {
   type ProtokollEintrag,
   type RunStep,
   type SchrittDurchlauf,
+  type Seite,
+  type Zuordnung,
 } from './types';
 
 /* ------------------------------------------------------------------ */
@@ -136,10 +143,54 @@ const FELDNAMEN: Record<string, string> = {
   stand: 'Stand der letzten Ausgabe',
 };
 
-export function feldUnterschiede(a: Record<string, unknown>, b: Record<string, unknown>): string[] {
+/** Eine Angabe in Worten; null: lässt sich nicht kurz sagen. */
+export type Klartext = (feld: string, wert: unknown) => string | null;
+
+/** Längster Wert, den der Abgleich neben dem Feldnamen nennt. */
+const WERT_LAENGE = 40;
+
+/** Angaben, die als Text gespeichert sind und für sich verständlich bleiben. */
+const TEXTFELDER: ReadonlySet<string> = new Set([
+  ...['nummer', 'name', 'titel', 'index', 'gNummer', 'kuerzel', 'gewerk', 'planungsphase', 'betreff'],
+  ...['anrede', 'vorname', 'nachname', 'firma', 'email', 'telefon', 'mobil', 'oe', 'anschrift'],
+  ...['bemerkung', 'notiz', 'beschreibung', 'text'],
+]);
+
+/** Liest Angaben im Klartext, `staende`: wo Einträge und Funktionen nachgeschlagen werden. */
+export function klartextAus(...staende: Pick<AppData, 'documents' | 'roles'>[]): Klartext {
+  const eintraege = new Map(staende.flatMap((d) => d.documents.map((x) => [x.id, x.nummer || x.titel] as const)));
+  const funktionen = new Map(staende.flatMap((d) => d.roles.map((r) => [r.id, funktionsName(r)] as const)));
+  const text = (feld: string, wert: unknown): string | null => {
+    if (feld === 'zuordnungen') {
+      const namen = (wert as Zuordnung[]).map((z) => funktionen.get(z.roleId));
+      return namen.includes(undefined) ? null : namen.sort().join(', ');
+    }
+    if (feld === 'gewerk' && wert === null) return 'übergreifend';
+    if (wert === null || wert === undefined) return '';
+    if (feld === 'parentId' || feld === 'paketId') return eintraege.get(wert as ID) || null;
+    if (feld === 'eingangSoll' || feld === 'datum') return formatDate(wert as ISODate);
+    if (feld === 'kind') return DOCUMENT_KIND_LABEL[wert as PlanDocument['kind']];
+    if (feld === 'seite') return SEITE_LABEL[wert as Seite];
+    if (feld === 'art') return artInfo(wert as string).name;
+    return TEXTFELDER.has(feld) ? (wert as string) : null;
+  };
+  return (feld, wert) => {
+    const t = text(feld, wert)?.trim();
+    return t === undefined || t.length > WERT_LAENGE || t.includes('\n') ? null : t || 'leer';
+  };
+}
+
+/** Die Felder, in denen sich zwei Stände unterscheiden – mit `klartext`, wo er kurz ist, „Telefon: 040 1 → 040 2“. */
+export function feldUnterschiede(a: Record<string, unknown>, b: Record<string, unknown>, klartext?: Klartext): string[] {
   const felder = new Set([...Object.keys(a), ...Object.keys(b)]);
-  const namen = [...felder].filter((k) => stabil(a[k]) !== stabil(b[k])).map((k) => FELDNAMEN[k] ?? k);
-  return [...new Set(namen)];
+  const angaben = [...felder]
+    .filter((k) => stabil(a[k]) !== stabil(b[k]))
+    .map((k) => {
+      const name = FELDNAMEN[k] ?? k;
+      const [alt, neu] = [klartext?.(k, a[k]), klartext?.(k, b[k])];
+      return alt && neu && alt !== neu ? `${name}: ${alt} → ${neu}` : name;
+    });
+  return [...new Set(angaben)];
 }
 
 export const juengster = (werte: (string | null | undefined)[]): string | null =>
@@ -192,6 +243,9 @@ const formLauf = (r: PlanRun) => ({
   basis: r.basis ? ohne(r.basis, 'festgelegtAm') : r.basis,
   steps: r.steps.map(formSchritt),
 });
+
+/** Der Stand eines Laufs als Prüfsumme – gleich heißt: Beide Seiten stehen gleich da, auch wenn jede auf eigenem Weg dorthin kam. */
+export const laufStand = (r: PlanRun): string => pruefsumme(stabil(formLauf(r)));
 
 /** Ein früherer Durchlauf im Vergleich – auch, wer die erneute Bearbeitung verursacht hat: Das lässt sich nachträglich ändern. */
 const historieSchluessel = (h: Pick<SchrittDurchlauf, 'durchlauf' | 'blockDurchgang' | 'beendetAm' | 'oeffnungSeite'>) =>
@@ -263,12 +317,12 @@ export function einheitenVon(daten: AppData, fuerSich: (d: PlanDocument) => bool
   return einheiten;
 }
 
-export function einheitZusatz(e: Einheit): string {
+export function einheitZusatz(e: Einheit, mitLaufenden = true): string {
   const teile: string[] = [];
   const plaene = e.docs.filter((d) => d.id !== e.oben.id).length;
   if (e.oben.kind === 'verzeichnis') teile.push(anzahl(plaene, 'Plan', 'Pläne'));
   if (e.oben.kind !== 'paket') {
-    const laufend = e.runs.filter((r) => r.status === 'laufend').length;
+    const laufend = mitLaufenden ? e.runs.filter((r) => r.status === 'laufend').length : 0;
     teile.push(`${anzahl(e.runs.length, 'Planlauf', 'Planläufe')}${laufend ? ` (${laufend} laufend)` : ''}`);
   }
   return teile.join(', ');
@@ -295,8 +349,8 @@ function endendeLaeufe(b: Einheit, s: Einheit): PlanRun[] {
   });
 }
 
-/** Was die Übernahme der Einheit am Bestand ändern würde. */
-function einheitUnterschiede(b: Einheit, s: Einheit): string[] {
+/** Was die Übernahme der Einheit am Bestand ändern würde – die Angaben des obersten Eintrags zuerst, ohne seinen Namen. */
+function einheitUnterschiede(b: Einheit, s: Einheit, klartext: Klartext): string[] {
   const u: string[] = [];
   const bDocs = new Map(b.docs.map((d) => [d.id, d]));
   for (const d of s.docs) {
@@ -304,8 +358,9 @@ function einheitUnterschiede(b: Einheit, s: Einheit): string[] {
     if (alt === d) continue;
     if (!alt) u.push(`${eintragName(d)} nur in der Sicherung`);
     else {
-      const felder = feldUnterschiede(formEintrag(alt), formEintrag(d));
-      if (felder.length) u.push(`${d.id === s.oben.id ? DOCUMENT_KIND_LABEL[d.kind] : eintragName(d)}: ${felder.join(', ')}`);
+      const felder = feldUnterschiede(formEintrag(alt), formEintrag(d), klartext);
+      if (d.id === s.oben.id) u.unshift(...felder);
+      else if (felder.length) u.push(`${eintragName(d)} (${felder.join(', ')})`);
     }
   }
   const bRuns = new Map(b.runs.map((r) => [r.id, r]));
@@ -555,21 +610,32 @@ const OHNE_PROTOKOLL: [keyof RunStep, string][] = [
 /** Davon ändern sich diese auch mit einem eingefügten oder entfernten Schritt – und den nennt das Protokoll. */
 const MIT_DEN_SCHRITTEN: ReadonlySet<keyof RunStep> = new Set<keyof RunStep>(['antworten', 'naechster', 'parallel']);
 
-/** Felder eines Schritts neben dem Status, deren Änderung das Protokoll festhält – mit dem Namen in der Warnung. */
-const MIT_PROTOKOLL: [(keyof RunStep)[], string][] = [
-  [['durchlauf'], 'Durchlauf'],
-  [['istDatum'], 'Ist'],
-  [['gewaehlteAntwortId'], 'Antwort'],
-  [['nachweisNummer'], 'Nummer'],
-  [['freigabeDatum'], 'Freigabedatum'],
-  [['fristTage'], 'Frist'],
-  [['sollDatum', 'sollManuell', 'sollGrund'], 'Soll'],
-  [['contactId', 'contactManuell'], 'zuständige Person'],
-  [['roleName'], 'Funktion'],
-  [['name'], 'Bezeichnung'],
-  [['bemerkung'], 'Bemerkung'],
-  [['verzugZuordnung', 'nacharbeitSeite'], 'Verzug'],
+/** Ein Feld eines Schritts neben dem Status, dessen Änderung das Protokoll festhält. */
+interface ProtokollFeld {
+  felder: (keyof RunStep)[];
+  /** Name in der Warnung. */
+  name: string;
+  /** Anfang der Zeilen, die es festhalten (`laufAenderungenProtokollieren` in domain/protokoll.ts). */
+  zeile: RegExp;
+  /** Steht auch in der Zeile, die den Schritt erledigt, öffnet oder zurücksetzt. */
+  mitStatus?: boolean;
+}
+const MIT_PROTOKOLL: ProtokollFeld[] = [
+  { felder: ['durchlauf'], name: 'Durchlauf', zeile: RUECKSPRUNG_ZEILE, mitStatus: true },
+  { felder: ['istDatum'], name: 'Ist', zeile: /^Ist von /, mitStatus: true },
+  { felder: ['gewaehlteAntwortId'], name: 'Antwort', zeile: /^Antwort /, mitStatus: true },
+  { felder: ['nachweisNummer'], name: 'Nummer', zeile: /^\S+-Nr\. von /, mitStatus: true },
+  { felder: ['freigabeDatum'], name: 'Freigabedatum', zeile: /^Freigabedatum von /, mitStatus: true },
+  { felder: ['fristTage'], name: 'Frist', zeile: /^Frist von / },
+  { felder: ['sollDatum', 'sollManuell', 'sollGrund'], name: 'Soll', zeile: /^(?:Soll von|Angaben zum Soll von) / },
+  { felder: ['contactId', 'contactManuell'], name: 'zuständige Person', zeile: /^Zuständig(?:keit)? für / },
+  { felder: ['roleName'], name: 'Funktion', zeile: /^Funktion von / },
+  { felder: ['name'], name: 'Bezeichnung', zeile: /^Bezeichnung geändert: / },
+  { felder: ['bemerkung'], name: 'Bemerkung', zeile: /^Bemerkung zu / },
+  { felder: ['verzugZuordnung', 'nacharbeitSeite'], name: 'Verzug', zeile: /^(?:Verzug von|Ursache der Nacharbeit bei) / },
 ];
+/** Mit dieser Zeile kommt ein eingefügter Schritt samt allen Feldern. */
+const SCHRITT_ERGAENZT = /^Schritt „.*“ ergänzt /;
 
 /**
  * Was hier gilt und an `nach` anders ist, ohne dass neue Eintragungen es erklären: Dort gilt der Stand einer
@@ -581,16 +647,21 @@ function ohneNeueEintragung(lauf: PlanRun, nach: PlanRun): string[] {
   // Ob ein Schritt offen oder laufend ist, folgt dem Verlauf
   const stand = (x: RunStep) => (istErledigt(x) ? x.status : 'offen');
   /**
-   * Neues von dort zu einem Schritt erklärt den Unterschied – einen anderen Status nur eine Zeile darüber, und
-   * nicht, wenn hier Jüngeres gilt, das dort nicht gilt.
+   * Neues von dort zu einem Schritt erklärt den Unterschied, wenn seine Zeile das Feld nennt – einen anderen Status
+   * nur eine Zeile darüber –, und nicht, wenn hier Jüngeres dazu gilt, das dort nicht gilt. Eigenes dazu nennt schon
+   * die Warnung „Nimmt zurück …“.
    */
-  const erklaert = (s: RunStep, n: RunStep | undefined) => {
-    if (hier.some((p) => p.stepId === s.id)) return true;
-    const andererStatus = n !== undefined && stand(s) !== stand(n);
-    const zuletzt = juengster(
-      dort.filter((p) => p.stepId === s.id && (!andererStatus || STATUS_ZEILE.test(p.text))).map((p) => p.zeitpunkt),
-    );
-    return zuletzt !== null && !lauf.protokoll.some((p) => p.stepId === s.id && p.zeitpunkt > zuletzt && arbeitAmLauf(p, lauf) && !arbeitAmLauf(p, nach));
+  const erklaert = (s: RunStep, n: RunStep | undefined, feld?: ProtokollFeld) => {
+    const nurStatus = n !== undefined && stand(s) !== stand(n);
+    const zum = (p: ProtokollEintrag) =>
+      p.stepId === s.id &&
+      (!feld ||
+        feld.zeile.test(p.text) ||
+        SCHRITT_ERGAENZT.test(p.text) ||
+        (feld.mitStatus === true && (STATUS_ZEILE.test(p.text) || RUECKSPRUNG_ZEILE.test(p.text))));
+    if (hier.some(zum)) return true;
+    const zuletzt = juengster(dort.filter((p) => zum(p) && (!nurStatus || STATUS_ZEILE.test(p.text))).map((p) => p.zeitpunkt));
+    return zuletzt !== null && !lauf.protokoll.some((p) => zum(p) && p.zeitpunkt > zuletzt && arbeitAmLauf(p, lauf) && !arbeitAmLauf(p, nach));
   };
   const ruecksprung = neu.some((p) => RUECKSPRUNG_ZEILE.test(p.text));
   // Eine umbenannte Funktion schreibt eine Zeile für mehrere Schritte
@@ -600,18 +671,18 @@ function ohneNeueEintragung(lauf: PlanRun, nach: PlanRun): string[] {
   const status = ende(lauf) !== ende(nach) && !neu.some((p) => p.art === 'planlauf') ? [`${laufName(lauf)} (${RUN_STATUS_LABEL[lauf.status].toLowerCase()})`] : [];
   const schritte = lauf.steps.flatMap((s) => {
     const n = danach.get(s.id);
-    if (erklaert(s, n)) return [];
+    const andererStatus = n !== undefined && stand(s) !== stand(n);
+    if ((!n || andererStatus) && erklaert(s, n)) return [];
     if (!n) return dort.some((p) => p.text === schrittEntfernt(s.name)) ? [] : [`„${s.name}“ (eingefügt)`];
     if (ruecksprung && s.durchlauf !== n.durchlauf) return [];
     const [alt, anders] = [formSchritt(s), formSchritt(n)] as Record<string, unknown>[];
-    const andererStatus = stand(s) !== stand(n);
     // „Erledigt“ und „offen“ sagen schon, dass es ein Ist bzw. keine Nummer gibt
     const genannt = (f: (keyof RunStep)[]) => andererStatus && (f.includes('istDatum') || f.every((k) => !alt[k]));
     const felder = [
       ...(andererStatus ? [STEP_STATUS_LABEL[stand(s)].toLowerCase()] : []),
-      ...MIT_PROTOKOLL.filter(([f]) => f.some((k) => stabil(alt[k]) !== stabil(anders[k])))
-        .filter(([f]) => !genannt(f) && !(funktionen && f.includes('roleName')))
-        .map(([, name]) => name),
+      ...MIT_PROTOKOLL.filter(({ felder: f }) => f.some((k) => stabil(alt[k]) !== stabil(anders[k])))
+        .filter((x) => !genannt(x.felder) && !(funktionen && x.felder.includes('roleName')) && (andererStatus || !erklaert(s, n, x)))
+        .map((x) => x.name),
     ];
     if (neu.length === 0) {
       // Beides folgt sonst aus einer neuen Eintragung an anderer Stelle
@@ -622,6 +693,15 @@ function ohneNeueEintragung(lauf: PlanRun, nach: PlanRun): string[] {
     return felder.length ? [`„${s.name}“ (${felder.join(', ')})`] : [];
   });
   return [...status, ...schritte];
+}
+
+/** Die jüngsten Eintragungen des Änderungsprotokolls in Worten: „…; …; … und 4 weitere Einträge“. */
+export function eintragungenText(zeilen: Pick<ProtokollEintrag, 'zeitpunkt' | 'text'>[]): string {
+  const sortiert = [...zeilen].sort((a, b) => (a.zeitpunkt < b.zeitpunkt ? -1 : a.zeitpunkt > b.zeitpunkt ? 1 : 0));
+  // Läufe zweier Indizes tragen dieselbe Zeile, wenn beide betroffen waren
+  const texte = [...new Map(sortiert.map((z) => [`${z.zeitpunkt}|${z.text}`, protokollText(z)])).values()];
+  const mehr = texte.length - 3;
+  return `${texte.slice(-3).join('; ')}${mehr > 0 ? ` und ${anzahl(mehr, 'weiterer Eintrag', 'weitere Einträge')}` : ''}`;
 }
 
 /** Warnungen zu einem Eintrag: was die Übernahme von `ziel` (Eintrag und Planläufe) hier zurücknimmt. */
@@ -647,17 +727,7 @@ function warnungenZu(p: Paar, ziel: PlanDocument, zielLaeufe: Map<ID, PlanRun>, 
       return !alt || !neu || verschieden(formSchritt(alt), formSchritt(neu));
     });
   });
-  if (zurueck.length) {
-    zurueck.sort((a, b) => (a.zeitpunkt < b.zeitpunkt ? -1 : a.zeitpunkt > b.zeitpunkt ? 1 : 0));
-    // Läufe zweier Indizes tragen dieselbe Zeile, wenn beide betroffen waren
-    const texte = [...new Map(zurueck.map((z) => [`${z.zeitpunkt}|${z.text}`, protokollText(z)])).values()];
-    const mehr = texte.length - 3;
-    warnungen.push(
-      `Nimmt zurück, was hier eingetragen wurde${wo}: ${texte.slice(-3).join('; ')}${
-        mehr > 0 ? ` und ${anzahl(mehr, 'weiterer Eintrag', 'weitere Einträge')}` : ''
-      }.`,
-    );
-  }
+  if (zurueck.length) warnungen.push(`Nimmt zurück, was hier eingetragen wurde${wo}: ${eintragungenText(zurueck)}.`);
 
   const stand = p.bLaeufe.flatMap((lauf) => {
     const nach = zielLaeufe.get(lauf.id);
@@ -728,13 +798,17 @@ export interface EintragsZeile {
 /**
  * Vergleicht die Einträge samt Planläufen. `s` ist die Sicherung in den Kennungen des Bestands, `geloescht`
  * sagt, ob der Bestand einen Eintrag bzw. Planlauf gelöscht hat. Gelöschte Planläufe, deren Eintrag der
- * Bestand noch führt, stehen nicht in den Zeilen, sondern in `geloeschteLaeufe`.
+ * Bestand noch führt, stehen nicht in den Zeilen, sondern in `geloeschteLaeufe`. Umgekehrt sind `ohneLaeufe` die
+ * Planläufe des Bestands, die die Sicherung gelöscht hat: Über sie entscheidet ihre eigene Zeile.
  */
 export function eintraegeVergleichen(
-  bestand: AppData,
+  bestandRoh: AppData,
   sRoh: AppData,
   geloescht: (art: 'eintrag' | 'lauf', id: ID) => boolean,
+  ohneLaeufe: ReadonlySet<ID>,
 ): { zeilen: EintragsZeile[]; geloeschteLaeufe: PlanRun[] } {
+  const bestand = ohneLaeufe.size ? { ...bestandRoh, runs: bestandRoh.runs.filter((r) => !ohneLaeufe.has(r.id)) } : bestandRoh;
+  const klartext = klartextAus(bestand, sRoh);
   const bDocs = new Map(bestand.documents.map((d) => [d.id, d]));
   const bLaeufe = new Map(bestand.runs.map((r) => [r.id, r]));
   const geloeschteLaeufe = sRoh.runs.filter((r) => bDocs.has(r.documentId) && !bLaeufe.has(r.id) && geloescht('lauf', r.id));
@@ -788,7 +862,7 @@ export function eintraegeVergleichen(
       const be = gegenstueck(id, se) ?? b;
       // Fehlt dem Bestand der oberste Eintrag, zählt nur, was er davon führt
       const teil = bDocs.has(id) ? se : { ...se, docs: se.docs.filter((d) => bDocs.has(d.id)), runs: se.runs.filter((r) => bDocs.has(r.documentId)) };
-      return { be, unterschiede: einheitUnterschiede(be, teil) };
+      return { be, unterschiede: einheitUnterschiede(be, teil, klartext) };
     };
     let se = weitergefuehrt;
     let { be, unterschiede } = vergleich(se);
@@ -906,8 +980,17 @@ function laufBeenden(r: PlanRun, v: Vermerk): PlanRun {
   };
 }
 
-/** Übernimmt eine Eintragseinheit samt ihrer Läufe aus der (abgebildeten) Sicherung. */
-export function einheitUebernehmen(d: AppData, b: Einheit | undefined, s: Einheit, v: Vermerk): { daten: AppData; beendet: number } {
+/**
+ * Übernimmt eine Eintragseinheit samt ihrer Läufe aus der (abgebildeten) Sicherung. `ohneLaeufe`: Planläufe, die
+ * eine eigene Zeile haben (`eintraegeVergleichen`) – sie bleiben, solange sie neben dem Übernommenen Platz haben.
+ */
+export function einheitUebernehmen(
+  d: AppData,
+  b: Einheit | undefined,
+  s: Einheit,
+  v: Vermerk,
+  ohneLaeufe: ReadonlySet<ID>,
+): { daten: AppData; beendet: number } {
   const sDocIds = new Set(s.docs.map((x) => x.id));
   const laeuft = new Set(s.runs.filter((r) => r.status === 'laufend').map((r) => r.documentId));
   const verzeichnisse = new Map(d.documents.filter((x) => x.kind === 'verzeichnis').map((x) => [x.id, x]));
@@ -932,8 +1015,8 @@ export function einheitUebernehmen(d: AppData, b: Einheit | undefined, s: Einhei
   let beendet = 0;
   runs = runs.map((r) => {
     if (sRunIds.has(r.id) || !einheitDocs.has(r.documentId) || !istAktuellerLauf(r)) return r;
-    if (!sDocIds.has(r.documentId)) {
-      // Eintrag nur im Bestand: der Lauf bleibt, solange er der einzige eigenständige ist
+    if (!sDocIds.has(r.documentId) || ohneLaeufe.has(r.id)) {
+      // Eintrag nur im Bestand bzw. Lauf mit eigener Zeile: Er bleibt, solange er der einzige eigenständige ist
       const doc = documents.find((x) => x.id === r.documentId);
       const allein = !runs.some((x) => x.id !== r.id && x.documentId === r.documentId && istAktuellerLauf(x));
       if (doc && hatEigenenPlanlauf(doc, documents) && allein) return r;

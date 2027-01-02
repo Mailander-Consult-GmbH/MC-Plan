@@ -1122,7 +1122,7 @@ export function unterschriftWert(data: AppData, project: Project, ph: Pflichtenh
 /* ------------------------------------------------------------------ */
 
 /** Kurze Prüfsumme eines Texts (FNV-1a samt Länge). */
-function pruefsumme(text: string): string {
+export function pruefsumme(text: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
   return `${(h >>> 0).toString(36)}-${text.length.toString(36)}`;

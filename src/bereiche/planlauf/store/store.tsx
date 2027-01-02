@@ -41,6 +41,7 @@ import {
   bestandAendern,
   eintraegeAendern,
   eintraegeLoeschen,
+  emailVorlageLoeschen,
   funktionAendern,
   funktionLoeschen,
   gewerkLoeschen,
@@ -49,17 +50,18 @@ import {
   kontextFuer,
   laufAendern,
   laufLoeschen,
-  loeschvermerk,
   paketAnlegen,
   paketZuweisen,
   projektLoeschen,
   sollVorgeben,
   sollZuruecknehmen,
   standardFunktionAendern,
+  standardFunktionLoeschen,
   type AbschlussErgebnis,
   type EintragsPatch,
   type SchrittAbschluss,
   type Vorgang,
+  workflowLoeschen,
   workflowsMitAlterBezeichnung,
 } from '../domain/bestand';
 import { anstehendeBehalten, besetzungAufheben, funktionBesetzen, personErsetzen, type Aufhebung, type Besetzung, type Ersetzung } from '../domain/besetzung';
@@ -91,7 +93,7 @@ import {
 } from './storage';
 import { knapperSpeicher, type KnapperSpeicher } from './speicherplatz';
 import { formatDate, today } from '../../../shared/dates';
-import { funktionsName, hatEigenenPlanlauf, istAktuellerLauf, laufAbgeloest, neuerIndexVon } from '../domain/types';
+import { hatEigenenPlanlauf, istAktuellerLauf, laufAbgeloest, neuerIndexVon } from '../domain/types';
 import { ausgabeVermerk, laufAenderungenProtokollieren } from '../domain/protokoll';
 import type {
   AbbruchArt,
@@ -887,16 +889,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
           },
         };
       }),
-    deleteStandardRolle: (id) =>
-      mutate((d, v) => {
-        const rolle = d.standardRollen.find((r) => r.id === id);
-        if (!rolle) return d;
-        return {
-          ...d,
-          standardRollen: d.standardRollen.filter((r) => r.id !== id),
-          geloescht: [...(d.geloescht ?? []), loeschvermerk('funktion', id, null, funktionsName(rolle), v)],
-        };
-      }),
+    deleteStandardRolle: (id) => mutate((d, v) => standardFunktionLoeschen(d, id, v)),
 
     addRole: (r) => {
       const id = newId('rol');
@@ -1024,16 +1017,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
           : [...d.emailVorlagen, t],
       })),
 
-    deleteEmailVorlage: (id) =>
-      mutate((d, v) => {
-        const vorlage = d.emailVorlagen.find((x) => x.id === id);
-        if (!vorlage) return d;
-        return {
-          ...d,
-          emailVorlagen: d.emailVorlagen.filter((x) => x.id !== id),
-          geloescht: [...(d.geloescht ?? []), loeschvermerk('emailVorlage', id, null, vorlage.name, v)],
-        };
-      }),
+    deleteEmailVorlage: (id) => mutate((d, v) => emailVorlageLoeschen(d, id, v)),
 
     // Der Löschvermerk entfällt – sonst gälte die Vorlage beim Abgleich mit einer
     // Sicherung weiter als gelöscht
@@ -1054,16 +1038,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
       return id;
     },
     updateTemplate: (id, patch) => mutate((d) => ({ ...d, templates: upd(d.templates, id, patch) })),
-    deleteTemplate: (id) =>
-      mutate((d, v) => {
-        const vorlage = d.templates.find((t) => t.id === id);
-        if (!vorlage) return d;
-        return {
-          ...d,
-          templates: d.templates.filter((t) => t.id !== id),
-          geloescht: [...(d.geloescht ?? []), loeschvermerk('workflow', id, vorlage.projectId, vorlage.name, v)],
-        };
-      }),
+    deleteTemplate: (id) => mutate((d, v) => workflowLoeschen(d, id, v)),
 
     mailRegelnInLaeufeUebernehmen: (templateId) =>
       mitErgebnis((d) => {

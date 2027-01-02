@@ -136,6 +136,9 @@
   line-height: 1.45;
   color: var(--text-secondary);
 }
+.ab-details:empty {
+  display: none;
+}
 .ab-details > div + div {
   margin-top: 2px;
 }

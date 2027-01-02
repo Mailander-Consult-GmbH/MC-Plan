@@ -173,7 +173,7 @@ function neuesProjekt(
  * Projekt – übernommen werden nur die Kontakte. Danach steht das Projekt da wie
  * eines, dessen Stern man selbst weggenommen hat.
  */
-function mitEigenemKontakt(d: AppData, projekt: Project, neueId: (prefix: string) => ID): AppData {
+export function mitEigenemKontakt(d: AppData, projekt: Project, neueId: (prefix: string) => ID): AppData {
   const { contacts } = eigeneKontakteSichern({ ...d, projects: [{ ...projekt, markiert: true }] }, neueId);
   return { ...d, contacts };
 }
