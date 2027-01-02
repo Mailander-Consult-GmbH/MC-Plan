@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 31,
+  "naechsteNummer": 32,
   "fragen": [
     {
       "id": "E-001",
@@ -239,6 +239,14 @@
       "text": "Beispiel: Das Planverzeichnis ist seit März freigegeben, im Mai kommt ein neuer Plan dazu. Heute gilt er sofort als „Abgeschlossen“, ohne dass ihn jemand geprüft hat. Soll er einen eigenen Planlauf bekommen? Empfehlung: ja. Im Excel-Import wird es in Runde 15 so gebaut (mit Hinweis an der Zeile); mit Ihrer Zustimmung gilt es auch für „Neuer Eintrag“ und „Planverzeichnis zuordnen …“. Kommt das Planverzeichnis selbst mit einer neuen Ausgabe, läuft der Plan wie bisher in dessen Planlauf mit.",
       "befund": "F-0197",
       "gestelltAm": "2027-01-02T12:23:07.960Z",
+      "antwort": null
+    },
+    {
+      "id": "E-031",
+      "titel": "Steht am Ende Ihrer Plancodierungen auch eine Zahl als Index?",
+      "text": "Der Excel-Import erkennt künftig einen neuen Index auch am Ende der Plancodierung, wenn dort ein Buchstabe oder „-“ steht (…_0001_a, dann …_0001_b). Steht dort eine Zahl (…_01, dann …_02), kann es auch eine Blatt- oder laufende Nummer sein; dann bleibt die Zeile „neu“ und trägt den Hinweis „Vermutlich der neue Index von …“. Soll KaPlan auch Zahlen als Index behandeln? Empfehlung: nur, wenn Ihre Büros den Index so führen.",
+      "befund": "F-0199",
+      "gestelltAm": "2027-01-02T16:51:34.832Z",
       "antwort": null
     }
   ]

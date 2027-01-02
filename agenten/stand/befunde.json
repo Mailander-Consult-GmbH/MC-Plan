@@ -7663,7 +7663,7 @@
       "iteration": 7,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-31T14:14:31.766Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Übersicht bei 400 px: To-Dos nennen das Projekt nicht, und in der Tabelle „Projekte“ liegen „Demnächst fällig“ und „Überfällig“ außerhalb des Bildes",
       "ansicht": "Planlaufmanagement · Übersicht, Darstellung 400 px",
       "art": "gestaltung",
@@ -7697,7 +7697,8 @@
         "was": "umsetzen",
         "grund": "Passt in das Paket zur Übersicht (dieselbe Datei): Bei 400 px nennen die To-Dos das Projekt, und „Demnächst fällig“ und „Überfällig“ stehen im Bild.",
         "am": "2027-01-02T12:19:45.858Z"
-      }
+      },
+      "mitPaket": "F-0189"
     },
     {
       "id": "F-0108",
@@ -13630,7 +13631,7 @@
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Versandmail aus der Übersicht verschickt – das To-Do steht danach unverändert da, niemand sieht, dass sie schon hinaus ist",
       "ansicht": "Planlaufmanagement · Übersicht, „Meine To-Dos als Planlaufmanagement“, Knopf „Versandmail …“",
       "art": "verstaendlichkeit",
@@ -13668,6 +13669,18 @@
         "was": "umsetzen",
         "grund": "Der Vermerk „Versandmail am …“ steht schon in der Fristenliste; am To-Do fehlt er, und eine Versandmail könnte doppelt hinausgehen.",
         "am": "2027-01-02T12:19:42.763Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0189",
+        "iteration": 15,
+        "begonnenAm": "2027-01-02T18:24:23.134Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0190",
+          "F-0191",
+          "F-0107"
+        ]
       }
     },
     {
@@ -13675,7 +13688,7 @@
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Demnächst fällig“: Die Übersicht zählt 3, im Projekt sind es 1 – Eingänge, die morgen fällig sind, heißen dort „Angekündigt“",
       "ansicht": "Planlaufmanagement · Übersicht, Kachel und Tabelle „Projekte“; Projekt · Reiter „Planläufe“, Kachel „Demnächst fällige Planläufe“ und Spalte „Status“",
       "art": "verstaendlichkeit",
@@ -13712,14 +13725,15 @@
         "was": "umsetzen",
         "grund": "Die Übersicht und das Projekt sollen dieselbe Zahl nennen: Ein Eingang, der demnächst fällig ist, heißt überall „Demnächst fällig“ – so wie ein überfälliger schon heute überall „Überfällig“ heißt. Fristen und Verzug ändern sich nicht, wohl aber dieses Wort in der Kurzfassung des Exports.",
         "am": "2027-01-02T12:19:42.822Z"
-      }
+      },
+      "mitPaket": "F-0189"
     },
     {
       "id": "F-0191",
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Nichts offen“, obwohl ein Schritt bei mir liegt: Eigene To-Dos in Projekten ohne Stern meldet die Übersicht erst, wenn sie überfällig sind",
       "ansicht": "Planlaufmanagement · Übersicht, „Meine To-Dos als Planlaufmanagement“ und Hinweiszeile „Nicht enthalten: …“",
       "art": "verstaendlichkeit",
@@ -13755,7 +13769,8 @@
         "was": "umsetzen",
         "grund": "Nur der Titel ändert sich: „Nichts offen in den markierten Projekten“. Welche Projekte die Übersicht zeigt, bleibt wie entschieden (F-0097).",
         "am": "2027-01-02T12:19:42.878Z"
-      }
+      },
+      "mitPaket": "F-0189"
     },
     {
       "id": "F-0192",
@@ -14135,7 +14150,7 @@
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: Steht der Index am Ende der Plancodierung, legt jede Fortschreibung die ganze Liste noch einmal an – ohne Hinweis",
       "ansicht": "Projekt · Planliste, Excel-Import",
       "art": "bedienung",
@@ -14177,18 +14192,106 @@
         "zweig": "arbeit/F-0199",
         "iteration": 15,
         "begonnenAm": "2027-01-02T15:49:36.789Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0200"
-        ]
-      }
+        ],
+        "zusammenfassung": "Excel-Import der Planliste, zweiter Teil. F-0199: Führt die Liste den Index am Ende der Plancodierung mit („ST-101_a“, dann „ST-101_b“), ist die Zeile ein neuer Index des vorhandenen Plans, und die Codierung geht als Änderung mit (indexAmEnde in domain/planlisteImport.ts). Nach der Rückmeldung vereinfacht auf vier Merkmale je Zeile: Buchstabe oder „-“ hinter einer Zahl am Ende; genau ein passender Eintrag derselben Art; gleicher Titel; die Liste nennt den Plan nicht auch mit einem anderen Index, außer sie führt alle Stände ab „-“ – dann gilt der höchste. Zahlen am Ende zählen nie. Bleibt eine Zeile neu, obwohl KaPlan schon Einträge führt, die bis auf den Index am Ende gleich heißen, trägt sie den Hinweis „Vermutlich ein anderer Index von … – bitte prüfen“ (Nachbesserung 1). Die Spalte „Planverzeichnis“ folgt derselben Regel (verzeichnisseMitAndererAusgabe). F-0200: Ein anderes Planverzeichnis steht als Hinweis an der Zeile, Planpaket und Bemerkung einmal in Grau unter „Überschriften aus Zeile …“, mit den ersten drei Codierungen (nurFuerNeue); übernommen wird nichts. N-313: Sätze mit „Ausgabe“ berichtigt.",
+        "commits": [
+          "369cf359cb8c825efc944b3a336a62ea2bdc3891",
+          "7017e56bdb3ea16c40e5c6e3f5c85a45adaccda8",
+          "922788511da80236d51137133065a4f930755878",
+          "814be6709e1cf44a405ebe949761c1e746d40aab",
+          "e635a488a0e37c48e3e4a093196cc4d15f66b35a",
+          "959d21d7d2eec442808b5f04a013d5bf0c5914bd",
+          "9c7753086766ce0f8598817eadf03a2233597005",
+          "db8852bca1c2581b965c2ee54fcffdbcb594bece",
+          "cd7fb8a297d24c32065690dfbc1ef5692e15d5db",
+          "cb6ddcf6a130d87e2e3b2f1b19c2c9ff49aa1d1b",
+          "2b2703b4ff8189f90589ce3187900a59e74a3e18"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/planlisteImport.ts",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/domain/engine.ts (abbruchHinweis, N-313)",
+          "src/bereiche/planlauf/components/NeuerIndexDialog.tsx (N-313)",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx (N-313)"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/015/claude-md-F-0199.diff (Vorschlag; nach allen Diffs der REIHENFOLGE.txt einschließlich F-0202 anwendbar, geprüft)"
+        ],
+        "offen": [
+          "NACHBESSERUNG 1 (cd7fb8a, cb6ddcf, 2b2703b), geprüft am Endstand: die sechs Fälle (a) bis (f) des Gutachtens (befunde.mjs 26 bis 31) tragen den Hinweis, Blätter und neue Bauteile nebeneinander nicht (32), Planverzeichnisse (33); beide Nachstellungen und das Pflichtenheft-Beispiel; fuenfWochen.mjs rein und gemischt; zweiFenster.mjs; loeschen.mjs (dreifach da, _a und _b gelöscht, _d und _e erkannt); grau.mjs (graue Zeile mit 28 Zeichen langen Codierungen: 940 px zweizeilig, 400 px bis fünf Zeilen); bilder.mjs in vier Darstellungen. Konsole leer.",
+          "GEGEN db8852b: dieselben 400 Folgen mit 1.995 verschiedenen Listen (Startwert 950001 gemischt, 960001 nur Bauteile) auf beiden Ständen – Vorschau ohne den Hinweis, zweites Einlesen, Einträge und Planläufe sind je Folge gleich (ABDRUCK in wochen.mjs), kein Verstoß.",
+          "HINWEIS ZU UNRECHT: in 1.295 gemischten Listen 4 von 349 Hinweisen (2.612 neue Zeilen), in 700 Listen nur aus Bauteilen 12 von 42 (1.904 neue Zeilen, 0,6 %) – immer ein Bauteilbuchstabe, der zufällig dem Index gleicht, neben einem vorhandenen, bei dem es ebenso ist. Ohne Hinweis doppelt bleiben „a1“ und „Rev1“ am Ende sowie Zahlen, wenn die Liste zwei nebeneinander nennt oder der Titel fehlt oder abweicht.",
+          "GEPRÜFT am Stand 9c77530, vor der Nachbesserung (Skripte unter agenten/.arbeit/015/prog-F-0199/): befunde.mjs – 25 Fälle mit echten .xlsx am Entwicklungsserver (StrictMode), darunter die Nachstellschritte beider Befunde und „NKT_AP_EuC_KIB_BD_BWP_0001_-“; fuenfWochen.mjs – fünf Wochenlisten und die Listen 1 bis 4 noch einmal, auch mit „gemischt“ (Pläne, deren Codierung nicht auf ihren Index endet: jeder Plan bleibt einmal); ansichten.mjs – eingegangener, laufender, abgeschlossener und ersatzlos abgebrochener Planlauf; zweiFenster.mjs; ausgabe.mjs (N-313); gross.mjs; bilder.mjs (hell, dunkel, 400 px, eingeklappt). Keine Konsolenfehler.",
+          "ZUFALLSLISTEN am Stand 9c77530: wochen.mjs – 4.985 verschiedene fortgeschriebene Listen in 1.000 Folgen (Startwerte 840001 und 860001 nur Bauteile, 850001 mit Planverzeichnissen „…-A“/„…-B“, 870001 und 900001 gemischt, 880001 mit Ausreißern). In höchstens sechs Folgen trat der nächste Punkt ein, sonst kein Verstoß gegen „Vorschau = Ergebnis“, „zweites Einlesen ändert nichts“, „nie zwei Pläne zu einem, nie ein fremder überschrieben“. Er wird in wochenZusicherung.mjs seit Startwert 860001 gezählt statt beklagt („NICHT ZU TRENNEN“). zufall.mjs: 400 Listen ohne Index am Ende (Startwert 920001) alt = neu, 250 weitere (930001) ohne Verstoß.",
+          "NICHT ZU TRENNEN, hier legt die Regel zwei verschiedene Pläne zusammen (befunde.mjs Fall 23): KaPlan führt Bauteil „NK-100-A“ mit Index A, die Liste nennt nur das neue Bauteil „NK-100-B“ mit Index B und gleichem Titel. Das ist Zeichen für Zeichen der gewünschte Fall „ST-101_a“ → „ST-101_b“: Der Planlauf von A wird abgebrochen, der Plan heißt danach B. Umgekehrt (KaPlan „…-C“ mit Index C, Liste nur „…-A“ mit Index A) gilt A als älterer Stand und wird nicht angelegt. Nötig sind drei Zufälle: Bauteilbuchstabe = Index, gleicher Titel, das andere Bauteil fehlt in der Liste. Die Vorschau zeigt „Plancodierung: NK-100-A → NK-100-B“, die Zeile lässt sich abwählen. Der frühere Vergleich über die ganze Liste fing die meisten dieser Fälle ab, dafür scheiterte er am Ausreißer.",
+          "ZWEI STELLEN ENGER ALS IM AUFTRAG, damit die Zeile „neu“ bleibt: (1) Mehrere Buchstaben nebeneinander gelten nur als Stände eines Plans, wenn „-“ dabei ist (in der Liste oder in KaPlan). Ohne das wurden Bauteile „NK-100-A“ (Index A) und „NK-100-B“ (Index B) ein Plan – in 20 von 100 eigens gebauten Folgen fehlte danach einer. Folge: Eine Liste, die alle Stände ab „_a“ führt, legt „_b“ weiter neu an, seit der Nachbesserung mit Hinweis (Fall 25). (2) Steht das Planverzeichnis nur in der Spalte, muss ein Plan der Liste in KaPlan schon darin stehen. Die Spalte nennt keine Ausgabe; ohne das kämen die Pläne von Bauteil B in das Verzeichnis „NK-PLV-001-A“ mit Ausgabe A (Fall 24). Es genügt ein Plan, ausgezählt wird nichts.",
+          "WAS NEU BLEIBT: Zahlen am Ende; „a1“, „Rev1“ und zwei Buchstaben am Ende (ohne Hinweis); Pläne ohne Titel; Pläne, die schon mehrfach in KaPlan stehen, bis die älteren Einträge gelöscht sind; „ST-101_a | entfällt“ neben „ST-101_b“. Ein Planverzeichnis, das nur in der Spalte steht und dessen Ausgabe KaPlan nicht kennt, wird wie bisher angelegt, mit Hinweis an den vorhandenen Plänen – außer es endet in KaPlan auf „-“. Zeilen mit „Vermutlich …“ bleiben vorgewählt.",
+          "RECHENZEIT: 400 Zeilen gegen 2.000 vorhandene Einträge, Build gegen Build (gross.mjs): Vorschau 626 ms vorher, 557 ms nachher, mit Index am Ende 651 ms (Streuung 530 bis 750 ms); ein Haken 126, 127 und 123 ms.",
+          "WAS DIE ANSICHTEN NACH EINEM NEUEN INDEX ZEIGEN: Der abgelöste Planlauf behält in seinem Namen die frühere Codierung („Planlauf ST-101_a Index a“); „Ersetzt durch Index b“, Indexstände und Protokoll nennen nur den Index. Wo eine Ansicht die Codierung am Eintrag liest, steht auch am abgelösten Lauf die neue neben dem alten Index („ST-101_b · Schaltplan 1 (Index a)“): Kopfkarte des Planlaufs, Chronik, Terminnachweis, Dateiname des Prüfberichts, E-Mail-Platzhalter {{plan.nummer}}. Gesehen habe ich es an der Kopfkarte, für die übrigen steht es so im Code. Das war schon nach jeder Umbenennung so, kommt jetzt aber mit jedem Index vor; eine Codierung je Planlauf wäre ein neues Feld – nicht geändert, eigener Befund wert.",
+          "Ein Verzeichnis ohne eigene Zeile behält in KaPlan seine bisherige Codierung („…_a“), auch wenn die Liste „…_b“ nennt – die Spalte sagt nichts über seinen Planlauf.",
+          "NICHT GEPRÜFT: Safari und Firefox; `npm run build` im Repository (stattdessen `tsc -b` und `vite build` in einen Ordner außerhalb); Chronik, Terminnachweis-Ausdruck und E-Mail nach einem neuen Index nicht im Browser geöffnet."
+        ],
+        "geliefertAm": "2027-01-02T18:04:37.907Z",
+        "zusammengefuehrt": "711d8ad",
+        "claudeMd": "agenten/stand/claude-md/F-0199.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.7,
+          "urteil": "nachbessern",
+          "begruendung": "Schreibt ein Planungsbüro den Index ans Ende der Plancodierung („ST-101_a“, in der nächsten Liste „ST-101_b“), erkennt KaPlan den Plan jetzt wieder, statt die ganze Liste doppelt anzulegen. In sechs aufeinanderfolgenden Wochenlisten und 1.093 verschiedenen Zufallslisten am Programm stand jeder Plan richtig da, kein Plan wurde mit einem anderen vermengt, und Listen ohne diese Besonderheit verhalten sich genau wie vorher. Es fehlt noch der Hinweis für die Fälle, die KaPlan nicht selbst entscheidet: Steht ein Plan schon zweimal da, endet die Codierung auf eine Zahl oder nennt die Liste den alten Stand noch mit, legt KaPlan ab der nächsten Liste wieder jede Woche einen weiteren Eintrag an, ohne etwas zu sagen – genau das hatte der Befund beanstandet. Die Nachbesserung ist klein, die Erkennung selbst bleibt, wie sie ist.",
+          "kriterien": {
+            "nutzen": 2,
+            "umsetzung": 2.3,
+            "bedienung": 3.2,
+            "regeltreue": 1.7
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": true
+          },
+          "nachbesserung": "PFLICHT 1 – Der Hinweis verschwindet, sobald er am nötigsten ist (indexAmEnde in src/bereiche/planlauf/domain/planlisteImport.ts). Heute steht „Vermutlich der neue Index von …“ nur, wenn in KaPlan genau EIN Eintrag mit diesem Anfang steht und die Liste nur EINEN Index nennt. Nachgestellt (Skripte zahl.mjs, still.mjs, falsch.mjs unter agenten/.arbeit/015/gutachter-F-0199/):\n(a) „ST-101_01“, dann „_02“, „_03“, „_04“ (Index 01 bis 04, gleicher Titel): Liste 2 hat den Hinweis, Liste 3 und 4 melden „3 neu“ ohne ein Wort (Bild F-0199-gutachter-dritte-woche.jpg). Für Zahlen ist der Hinweis die einzige Hilfe.\n(b) Aus der Zeit vor der Änderung stehen „NK-1_a“ und „NK-1_b“ doppelt in KaPlan, die Liste nennt „NK-1_c“: neu, ohne Hinweis – so auch jede weitere Woche.\n(c) Die Liste führt alle Stände ab „_a“: „NK-1_b“ neben „NK-1_a“, danach „_c“: neu, ohne Hinweis.\n(d) Eine Woche lang bleibt der alte Stand stehen („NK-1_b“ und „NK-1_c“, in KaPlan „NK-1_b“): „_c“ wird still ein zweiter Plan, danach auch „_d“ und jeder weitere.\n(e) „NK-1_a | entfällt“ neben „NK-1_b | b“: „_b“ neu, ohne Hinweis.\n(f) In KaPlan „NK-1_b“ (früher „_a“, der abgelöste Planlauf steht am Eintrag), die Liste nennt „_a“ und „_b“: „NK-1_a“ wird neu angelegt und startet einen Planlauf, ohne Hinweis.\nNötig: Jede Zeile, die neu bleibt und deren Codierung auf ihren Index endet, trägt den Hinweis, wenn in KaPlan mindestens ein Eintrag derselben Art mit demselben Anfang steht, der ebenfalls auf seinen Index (einen früheren oder „-“) endet – gleich, ob es mehrere sind, ob der Titel abweicht und ob die Liste weitere Indizes nennt. Nicht, wenn KaPlan genau diese Codierung schon führt. Bei einer Zahl am Ende wie bisher nur bei gleichem Titel und wenn die Liste nur eine Zahl nennt (Blatt 1, 2, 3 bleiben ohne Hinweis), aber auch bei mehreren Einträgen. Genannt wird der mit dem höchsten Index. Weil (f) ein früherer Stand ist, ein Satz für beide Richtungen: „Vermutlich ein anderer Index von NK-1_b – bitte prüfen“ bzw. „Vermutlich eine andere Ausgabe von … – bitte prüfen“; die Bedingung „höher“ entfällt. Die Zeile bleibt vorgewählt. An der Erkennung selbst (vier Merkmale) nichts ändern. Ein Prototyp liegt in gutachter-F-0199/hinweis-prototyp.diff (rund zehn Zeilen mehr): (a) bis (f) tragen den Hinweis, in 207 Zufallslisten ist sonst alles gleich.\n\nPFLICHT 2 – README „Index am Ende der Plancodierung“ an die neue Hinweisregel anpassen und sagen, wie man herauskommt, wenn ein Plan schon mehrfach dasteht: in der Planliste die älteren Einträge löschen, danach erkennt KaPlan ihn bei einem Buchstaben am Ende wieder (geprüft: „_b“ und „_c“ gelöscht, „_d“ → „_e“ erkannt). Den Satz ebenso in docs/INVENTAR.md (zwei Stellen), im Kommentar an indexAmEnde und in claude-md-F-0199.diff nachziehen.\n\nEMPFOHLEN, keine Bedingung – die graue Zeile nennt die ersten drei Pläne beim Namen („… – bei 5 vorhandenen weicht die Liste ab: FS-2, FS-3, FS-4 und 2 weitere.“, Helfer undWeitere ist da). In einer Liste mit 400 Zeilen findet man die drei Bemerkungen sonst nicht.",
+          "am": "2027-01-02T17:53:49.340Z"
+        }
+      ],
+      "gutachten": {
+        "note": 2,
+        "urteil": "uebernehmen",
+        "begruendung": "Schreibt ein Planungsbüro den Index ans Ende der Plancodierung („ST-101_a“, in der nächsten Liste „ST-101_b“), erkennt KaPlan den Plan jetzt wieder: Der neue Index startet am vorhandenen Plan, statt dass die ganze Liste jede Woche doppelt angelegt wird. Wo KaPlan es nicht sicher entscheiden kann, etwa bei Zahlen am Ende oder wenn ein Plan schon mehrfach dasteht, sagt nun jede betroffene Zeile „Vermutlich ein anderer Index von … – bitte prüfen“; das fehlte beim ersten Gutachten ab der dritten Woche. Ich habe alle sechs beanstandeten Fälle, aufeinanderfolgende Wochenlisten und 354 weitere Zufallslisten am Programm nachgespielt: Der Hinweis stand überall, wo er hingehört, kaum je zu Unrecht, und am Ergebnis des Imports hat die Nachbesserung nichts verändert. Außerdem sagt die Vorschau jetzt, bei welchen vorhandenen Plänen die Liste ein anderes Planverzeichnis, Planpaket oder eine andere Bemerkung nennt, die der Import nicht übernimmt.",
+        "kriterien": {
+          "nutzen": 1.8,
+          "umsetzung": 2,
+          "bedienung": 2.1,
+          "regeltreue": 1.7
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-02T18:23:20.388Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0199-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0199-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-02T18:24:00.858Z"
     },
     {
       "id": "F-0200",
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import sagt „unverändert“, obwohl die Liste Planverzeichnis, Planpaket oder Bemerkung geändert hat",
       "ansicht": "Projekt · Planliste, Excel-Import",
       "art": "verstaendlichkeit",
@@ -14224,7 +14327,8 @@
         "grund": "„Unverändert“ stimmt nicht, wenn die Liste ein anderes Planverzeichnis nennt; KaPlan sagt es, übernimmt es aber nicht ungefragt.",
         "am": "2027-01-02T12:23:07.805Z"
       },
-      "mitPaket": "F-0199"
+      "mitPaket": "F-0199",
+      "abgeschlossenAm": "2027-01-02T18:24:00.858Z"
     },
     {
       "id": "F-0201",

@@ -1,0 +1,26 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 91ad883..db1b732 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1432,6 +1432,21 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     abgeschlossen oder ersatzlos abgebrochen und startet ihm keine gewählte Zeile einen neuen, bekommt ein
+     neuer Plan einen eigenen (`verzeichnisBeendet`, mit `eigenerLauf`) – nur im Import; Eintragsdialog und
+     „Planverzeichnis zuordnen …“ lassen ihn mitlaufen.
++    `indexAmEnde` – **die einzige Stelle, die einen Index am Ende der Plancodierung erkennt** („ST-101_a“,
++    in der nächsten Liste „ST-101_b“): Sie nennt je Zeile den Eintrag, den sie dann meint (`zeileAbgleichen`,
++    vierter Wert – die Codierung geht als Änderung `nummer` mit) und fasst die Zeilen zusammen, die alle
++    Stände eines Plans ab „-“ führen (`gruppe`; es gilt der höchste, `geltendeZeile`). Das gilt je Zeile, wenn
++    ihre Codierung hinter einer Ziffer und einem Trenner auf ihren Index endet (Buchstabe oder „-“, nie eine
++    Zahl), genau ein Eintrag derselben Art davor gleich heißt (`eintraegeJeStamm`), die Titel gleich sind und die
++    Liste den Plan nicht auch mit einem anderen Index nennt; sonst bleibt sie neu. Führt KaPlan dann schon
++    einen Eintrag, der davor gleich heißt und auf seinen Index endet, trägt sie den Hinweis „Vermutlich ein
++    anderer Index von …“ (bei einer Zahl nur mit gleichem Titel und ohne eine zweite in der Liste).
++    `verzeichnisseMitAndererAusgabe` findet das Planverzeichnis, das die Spalte mit einer anderen Ausgabe am
++    Ende nennt (`importBestand`, dritter Wert).
++    `nurFuerNeue` – **die einzige Stelle, die sagt, was die Liste an vorhandenen Einträgen anders nennt, ohne
++    dass der Import es übernimmt**: das Planverzeichnis an der Zeile, Planpaket und Bemerkung einmal in Grau
++    unter „Überschriften aus Zeile …“ mit den ersten drei Codierungen; was an die Bemerkung angehängt wurde,
++    zählt nicht.
+     **Welche Spalte welches Feld meint, sagt je Import eine Regel** (`domain/importVorlagen.ts`, im
+     Dialog über die Prop `zuordnen` – so zeigt „Spalten zuordnen“ immer, was der Import liest):
+     `planSpalten` für die Planliste, `funktionsSpalten` für die Funktionen. Beide nehmen zuerst
