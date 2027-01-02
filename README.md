@@ -2471,10 +2471,10 @@ eingetragen: „Fristen in Arbeitstagen (Mo–Fr); das Projekt hat keine Feierta
 Feiertage Baden-Württemberg arbeitsfrei.“; ohne Projekt Mo–Fr ohne die gesetzlichen Feiertage
 Baden-Württembergs – „Ohne Projekt: Fristen in Arbeitstagen (Mo–Fr), Feiertage Baden-Württemberg
 arbeitsfrei“, auch im Druck benannt), Workflow (übergreifend und Projektvarianten),
-Richtung, Datum, Fristen, ein **Szenario** (Antwort je Entscheidung im ersten Durchlauf, Vorgabe
-der Standardverlauf; der Knopf *Standardverlauf* stellt sie wieder her, der Tastaturfokus geht an die
-erste Entscheidung) und wahlweise ein **Zielschritt** statt des Endes – dann nennen Datumsfeld,
-Hinweis zur Richtung und Leerzustand ihn („Termin für „…“ → späteste Übergabe des Planers“ bzw.
+Richtung, Datum, ein **Szenario** (Antwort je Entscheidung, die der gewählte Verlauf erreicht, im
+ersten Durchlauf, Vorgabe der Standardverlauf; eine nicht mehr erreichte Frage verschwindet, ihre
+Antwort zählt wieder, sobald sie wieder erreicht wird), geänderte **Fristen** (siehe unten) und wahlweise
+ein **Zielschritt** statt des Endes – dann nennen Datumsfeld, Hinweis zur Richtung und Leerzustand ihn („Termin für „…“ → späteste Übergabe des Planers“ bzw.
 „… → spätester Start des Planlaufs“, vorwärts „Eingang der Planung → Abschluss von „…““; „Geben Sie
 den Termin für „…“ ein.“). Endet der letzte Abschluss des Zielschritts im gewählten Szenario mit
 einer Antwort, die Nacharbeit bedeutet, sagt ein Hinweis unter dem Ergebnis – auch im Druck –, dass
@@ -2490,6 +2490,18 @@ weiteren Durchlauf des Zielschritts (etwa „Nein“ bei der BVB-Freigabe), stec
 dann erscheint kein Hinweis (`nacharbeitAmZiel` in `domain/terminrechner.ts`). Die Zwischenergebnisse
 nennen je Schritt Eingang und Fristende, auf dem kritischen Weg „spätestens“, für die übrigen den
 Puffer; Schritte in parallelen Zweigen tragen den Zweig samt Namen („Prüfstatik · Zweig 2 von 2“).
+Mit Zielschritt stehen dort nur die Schritte, die zu ihm führen – nichts danach und kein Nachbarzweig.
+
+**Was wäre, wenn die Fachprüfung nur 3 Arbeitstage braucht?** In den Zwischenergebnissen ist die
+**Frist** jedes Schritts ein Feld (0 bis 999 Arbeitstage, leer verlassen heißt 0). Eine geänderte Frist
+gilt nur für diese Rechnung und für alle Durchläufe des Schritts – weitere Durchläufe zeigen sie ohne
+Feld –, der Workflow bleibt, wie er ist; unter dem Feld steht, was er vorgibt („statt 15“). Weicht eine
+Antwort oder eine Frist ab, zeigt das Ergebnis daneben das Datum **Im Standardverlauf** mit dem Abstand:
+„Fr 09.07.2027 · 12 Arbeitstage früher“ (`imStandardverlauf`), und der Knopf *Standardverlauf* stellt
+Antworten und Fristen zurück (in der Karte *Szenario*, ohne Entscheidung im Verlauf über den
+Zwischenergebnissen; der Tastaturfokus geht an die erste Entscheidung bzw. das erste Fristfeld). Gerechnet
+wird mit denselben Regeln: `mitFristen` setzt die Fristen vorher in die Schritte ein.
+
 Liegt die Übergabe bzw. der Start vor heute, nennt ein Hinweis das früheste Ende bei Übergabe bzw.
 Start heute. Beginnt der Workflow mit *Eingang PLM*, steht im Ergebnis auch der **Beginn der
 Planerstellung** (Übergabe abzüglich der Frist dieses Schritts); liegt er vor heute, warnt der
@@ -2501,20 +2513,22 @@ vorwärts ohne „späteste“; liegen bis zur eingegebenen Übergabe nur noch W
 einmal 1 Arbeitstag.“) – und nennt Übergabe und frühestes Ende, wenn der Planer ab
 heute die volle Frist bekommt („Bei voller Frist ab heute: Übergabe am …, Ende des Planlaufs
 frühestens am …“; `planerstellungKnapp` in `domain/terminrechner.ts`). Die verbleibende Zeit zählt
-in Arbeitstagen ab heute. Das Ergebnis lässt sich drucken – mit diesen Hinweisen; als Dateinamen
-schlägt der Druckdialog „Terminrechner – <Workflow>“ vor.
+in Arbeitstagen ab heute. Das Ergebnis lässt sich drucken – mit diesen Hinweisen, abweichenden Antworten
+und Fristen unter *Szenario* („Fachprüfung: 3 statt 15 Arbeitstage“), dem Datum im Standardverlauf und
+mit Projekt dessen freien Tagen zwischen dem ersten und dem letzten Datum auf dem Blatt (*Freie Tage*, wie
+im Terminnachweis); als Dateinamen schlägt der Druckdialog „Terminrechner – <Workflow>“ vor.
 
 Wer den Terminrechner verlässt und zurückkommt – auch aus einem anderen Bereich –, findet seine
-Eingaben samt Szenario wieder, solange KaPlan offen ist; nach einem Neuladen der Seite sind sie weg, in
+Eingaben samt Szenario und geänderten Fristen wieder, solange KaPlan offen ist; nach einem Neuladen der Seite sind sie weg, in
 den gespeicherten Daten stehen sie nicht. Was es inzwischen nicht mehr gibt (Projekt, Workflow,
 Zielschritt, Antwort), fällt auf die Vorgabe zurück. **Eingaben zurücksetzen** beginnt neu; der Knopf
 erscheint, sobald etwas eingegeben ist.
 
-Wer den **Workflow wechselt**, um zwei Termine zu vergleichen, behält Zielschritt und gewählte Antworten,
-wenn es sie im neuen Workflow eindeutig gibt: einen Schritt gleichen Namens – führt ihn einer der beiden
-mehrfach, auch mit gleicher Funktion – und darin die Antwort gleichen Textes. Sonst gelten „Ende des
-Planlaufs“ und der Standardverlauf (`wahlUebertragen` in `domain/terminrechner.ts`). Ebenso, wenn eine
-Projektvariante mit dem Wechsel des Projekts entfällt.
+Wer den **Workflow wechselt**, um zwei Termine zu vergleichen, behält Zielschritt, gewählte Antworten und
+geänderte Fristen, wenn es sie im neuen Workflow eindeutig gibt: einen Schritt gleichen Namens – führt ihn
+einer der beiden mehrfach, auch mit gleicher Funktion – und darin die Antwort gleichen Textes. Sonst gelten
+„Ende des Planlaufs“, der Standardverlauf und die Frist des Workflows (`wahlUebertragen` in
+`domain/terminrechner.ts`). Ebenso, wenn eine Projektvariante mit dem Wechsel des Projekts entfällt.
 
 ### Fristen & Erinnerungen
 Ein eigener Menüpunkt direkt unter **Übersicht** (Symbol Uhr, auch in der eingeklappten
@@ -4480,7 +4494,7 @@ src/
                      auffällt (sollAuffaelligkeit – nur für die Hinweise der Dialoge)
         feiertage.ts Freie Tage eines Projekts: Vorgabe für neue Projekte, Zeiträume, Anzeige,
                      Hinweis bei fehlenden Feiertagen (feiertageEingetragen), Vorschau der
-                     Verschiebungen
+                     Verschiebungen, freie Tage eines Zeitraums als Text (freieTageZwischen)
         engine.ts    Fristenrechnung ab dem tatsächlichen Eingang, Rücksprung mit Historie,
                      Ampel, Verzug, gewichteter Fortschritt, To-Dos (eigene nach anEigenePerson),
                      Zuständigkeiten (zustaendigeRolle, kontaktFuerRolleUndGewerk; rolleFuerSchritt
@@ -4527,7 +4541,8 @@ src/
         abgleichLoeschungen.ts  Was die Sicherung gelöscht hat und der Bestand noch führt: Zeilen,
                      Folgen, Löschen auch hier
         terminrechner.ts  Späteste Übergabe bzw. Ende des Planlaufs aus einem Workflow (freie
-                     Tage: terminrechnerFeiertage)
+                     Tage: terminrechnerFeiertage, für die Rechnung geänderte Fristen: mitFristen,
+                     Vergleich: imStandardverlauf)
         workflowGraph.ts  Gliederung, Bearbeitung und Prüfung eines Workflows für den Editor,
                      Reihenfolge des Ablaufbilds (bildFolge)
                      (blockbewusst; pruefen meldet auch unbekannte Funktionen,
@@ -4663,8 +4678,8 @@ src/
                      SollHinweise (Wochentag und Hinweise zu einem Soll von Hand in „Soll vorgeben“
                      und „Schritt anpassen“), TerminAenderung („Datum setzen | Verschieben“, das Feld
                      „Verschieben um Arbeitstage“ und die Liste darunter – „Soll vorgeben“ und
-                     „Eingang Soll …“), FristEingabe (Feld für ganze Tage: Frist eines Schritts,
-                     Vorlaufzeit „Demnächst fällig“),
+                     „Eingang Soll …“), FristEingabe (Feld für ganze Tage: Frist eines Schritts
+                     auch im Terminrechner, Vorlaufzeit „Demnächst fällig“),
                      PruefberichtDialog („Prüfbericht erstellen“ im Planlauf, Druck: pruefberichtDrucken),
                      SammelErinnern,
                      PlanlisteAktionen (Sammelaktionen samt „Planläufe abbrechen“ und die
