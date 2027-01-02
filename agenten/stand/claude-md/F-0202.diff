@@ -1,0 +1,54 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 66bf3d1..91ad883 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -390,7 +390,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   anderes Fenster seinen Schlüssel (`SPEICHER_SCHLUESSEL` aus `store/storage.ts`) speichert –
+   jeder der drei Stores nutzt ihn (`nachgeladen(daten)` aus `useRegisterAbgleich` vor
+   `setData(daten)` – derselbe Stand wird weder übertragen noch abgeglichen, bis sich das Register
+-  ändert; nicht zurückschreiben; nicht `ersetzt()`);
++  ändert; nicht zurückschreiben; nicht `ersetzt()`; das Planlaufmanagement zeichnet ihn sofort,
++  `flushSync` – ein Klick im selben Augenblick träfe sonst noch die Ansicht des alten Stands);
+   `ProjektBereiche.tsx` Bausteine der Projektlisten und Projekte („Auch in“, „Projekte aus anderen
+   Bereichen“ mit „Übernehmen in …“ – ohne Projekte, die in allen ihren Bereichen archiviert sind,
+   `FremdeProjekte`; mit `onUebernehmen` zeigt der Bereich stattdessen seine Maske für ein neues
+@@ -1419,6 +1420,18 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     „Spalten zuordnen“ in `components/SpaltenZuordnen.tsx` – gemerkt wird nur, was von der
+     erkannten Zuordnung abweicht; an einer nur vermuteten Kopfzeile sagt er es, Prop `vermutet`).
+     Übernommen werden alle Zeilen mit `inEinerAenderung` (`eintragen` in `PlaeneImport.tsx`).
++    Die Vorschau ist aus der gelesenen Tabelle und dem aktuellen Bestand gerechnet (`auswertung`), nicht
++    festgehalten – sie folgt auch einem anderen Fenster; gemerkt sind nur Haken, die von der Vorwahl
++    abweichen (`vonHand`, je Stelle). `importEinordnung` – **die einzige Stelle, die sagt, was für die
++    neuen Einträge der gewählten Zeilen gilt**: Planverzeichnis, Planpaket, Eingang Soll, eigener
++    Planlauf; Vorschau und `eintragen` lesen sie, mit jedem Haken neu. Ein neues Planverzeichnis übernimmt
++    das zuerst genannte Planpaket und das früheste Eingang Soll seiner gewählten neuen Pläne, solange
++    seine Zeile nichts Gültiges nennt; ein vorhandenes bleibt, wo es ist, und erhält das Datum nur, wenn
++    es keines hat und der Import seinen ersten Planlauf startet. Ein Plan steht im Planpaket seines
++    Verzeichnisses – ein anderes, das seine Zeile nennt, entsteht nicht. Ist der Planlauf des Verzeichnisses
++    abgeschlossen oder ersatzlos abgebrochen und startet ihm keine gewählte Zeile einen neuen, bekommt ein
++    neuer Plan einen eigenen (`verzeichnisBeendet`, mit `eigenerLauf`) – nur im Import; Eintragsdialog und
++    „Planverzeichnis zuordnen …“ lassen ihn mitlaufen.
+     **Welche Spalte welches Feld meint, sagt je Import eine Regel** (`domain/importVorlagen.ts`, im
+     Dialog über die Prop `zuordnen` – so zeigt „Spalten zuordnen“ immer, was der Import liest):
+     `planSpalten` für die Planliste, `funktionsSpalten` für die Funktionen. Beide nehmen zuerst
+@@ -1619,6 +1632,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     dem Tag der letzten Änderung; `zuletztVerwendeterWorkflow`: der des jüngsten Planlaufs im Projekt) –
+     Eintragsdialog, „Neuer Index“, „Workflow ändern …“ und Import nutzen sie; die freien Namen für
+     „Duplizieren“ und „Für dieses Projekt anpassen …“ liefern `nameDerKopie` und `nameDerVariante`;
++    welchen Workflow eine Liste beim Namen meint, sagt `workflowNachName` (volle Beschriftung, sonst der
++    Name, erst unter den Projektvarianten, dann unter den übergreifenden; mehrere derselben Gruppe:
++    keiner), wie er in einer Zeile heißt, `workflowAnzeige`;
+     `useWorkflowWahl` hält im Eintragsdialog und in „Workflow ändern …“ den gewählten Workflow mit
+     seinen Schritten und merkt sich angepasste je Workflow, bis der Dialog schließt,
+   * `components/Verwerfen.tsx` die Rückfrage „Änderungen verwerfen?“ der Dialoge mit längerer
+@@ -1994,7 +2010,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   lehnt `planeBuendeln` ab, und die Ansichten zeigen statt „Pläne wieder bündeln …“ den Satz
+   `BUENDELN_ABGESCHLOSSEN` (`components/BuendelnDialog.tsx`) mit dem Weg über „Neue Ausgabe …“.
+   Ohne laufenden Lauf entsteht beim Bündeln ein neuer mit Stand und Status der Quelle; läuft ein
+-  angekreuzter Plan noch, stehen nur laufende als Quelle zur Wahl.
++  angekreuzter Plan noch, stehen nur laufende als Quelle zur Wahl. Wie es um den gemeinsamen Planlauf
++  eines Verzeichnisses steht (laufend, abgeschlossen, abgebrochen, keiner), in das ein Plan neu kommt,
++  sagt `verzeichnislaufStand` (`domain/engine.ts`) – für den Planlisten-Import und `verzeichnisStand`.
+ * Welcher Lauf eines Eintrags **aktuell** ist, entscheidet allein `istAktuellerLauf`
+   (`domain/types.ts`): nicht abgebrochen und nicht durch einen neuen Index ersetzt
+   (`ersetztDurch`) – je Eintrag höchstens einer. Listen, Zähler, Fristen, Export, Übersicht,

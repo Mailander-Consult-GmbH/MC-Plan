@@ -13998,7 +13998,7 @@
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import mit Planverzeichnis und Planpaket: Die Planpakete entstehen leer, alle Pläne stehen „Ohne Planpaket“ – die Vorschau verspricht das Gegenteil",
       "ansicht": "Projekt · Planliste, Excel-Import",
       "art": "fehler",
@@ -14036,14 +14036,15 @@
         "grund": "Die Vorschau verspricht Planpakete, die leer bleiben; ein neues Planverzeichnis übernimmt das Planpaket seiner Pläne.",
         "am": "2027-01-02T12:23:07.576Z"
       },
-      "mitPaket": "F-0202"
+      "mitPaket": "F-0202",
+      "abgeschlossenAm": "2027-01-02T15:49:36.667Z"
     },
     {
       "id": "F-0197",
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: Ein neuer Plan in einem abgeschlossenen Planverzeichnis gilt sofort als „Abgeschlossen“ – die Vorschau sagt „läuft im Verzeichnis mit“",
       "ansicht": "Projekt · Planliste, Excel-Import",
       "art": "fehler",
@@ -14081,14 +14082,15 @@
         "grund": "Ein neuer Plan darf nicht ungeprüft als abgeschlossen gelten. Der Import gibt ihm einen eigenen Planlauf und sagt es an der Zeile; die Regel für die übrigen Wege entscheidet der Auftraggeber (E-030).",
         "am": "2027-01-02T12:23:07.629Z"
       },
-      "mitPaket": "F-0202"
+      "mitPaket": "F-0202",
+      "abgeschlossenAm": "2027-01-02T15:49:36.667Z"
     },
     {
       "id": "F-0198",
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import, Spalte „Workflow“: Gibt es den Namen auch als Projektvariante, startet still der übergreifende Workflow mit den falschen Fristen",
       "ansicht": "Projekt · Planliste, Excel-Import",
       "art": "fehler",
@@ -14125,14 +14127,15 @@
         "grund": "Gleichnamiger Workflow: Die Projektvariante geht vor wie in der Auswahl, und KaPlan wählt nie still einen, der nicht gemeint ist.",
         "am": "2027-01-02T12:23:07.688Z"
       },
-      "mitPaket": "F-0202"
+      "mitPaket": "F-0202",
+      "abgeschlossenAm": "2027-01-02T15:49:36.667Z"
     },
     {
       "id": "F-0199",
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import: Steht der Index am Ende der Plancodierung, legt jede Fortschreibung die ganze Liste noch einmal an – ohne Hinweis",
       "ansicht": "Projekt · Planliste, Excel-Import",
       "art": "bedienung",
@@ -14168,6 +14171,16 @@
         "was": "umsetzen",
         "grund": "Trifft die mitgelieferte Plancodierung mit Index am Ende: Jede neue Planliste legte alle Pläne doppelt an. Der Fall ist sicher erkennbar.",
         "am": "2027-01-02T12:23:07.744Z"
+      },
+      "umsetzung": {
+        "programmierer": "schwer",
+        "zweig": "arbeit/F-0199",
+        "iteration": 15,
+        "begonnenAm": "2027-01-02T15:49:36.789Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0200"
+        ]
       }
     },
     {
@@ -14175,7 +14188,7 @@
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import sagt „unverändert“, obwohl die Liste Planverzeichnis, Planpaket oder Bemerkung geändert hat",
       "ansicht": "Projekt · Planliste, Excel-Import",
       "art": "verstaendlichkeit",
@@ -14210,14 +14223,15 @@
         "was": "umsetzen",
         "grund": "„Unverändert“ stimmt nicht, wenn die Liste ein anderes Planverzeichnis nennt; KaPlan sagt es, übernimmt es aber nicht ungefragt.",
         "am": "2027-01-02T12:23:07.805Z"
-      }
+      },
+      "mitPaket": "F-0199"
     },
     {
       "id": "F-0201",
       "iteration": 15,
       "tester": "team",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Import: Planverzeichnis ohne „Eingang Soll“ startet ab heute, obwohl seine Pläne in derselben Datei ein Datum nennen",
       "ansicht": "Planliste · „Excel-Import …“",
       "art": "fehler",
@@ -14253,14 +14267,15 @@
         "grund": "Dieselbe Regel wie für Verzeichnisse, die nicht in der Datei stehen: das früheste Eingang Soll der Pläne.",
         "am": "2027-01-02T12:23:07.862Z"
       },
-      "mitPaket": "F-0202"
+      "mitPaket": "F-0202",
+      "abgeschlossenAm": "2027-01-02T15:49:36.667Z"
     },
     {
       "id": "F-0202",
       "iteration": 15,
       "tester": "team",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Import-Vorschau bei zwei Fenstern: Sie bleibt auf dem alten Stand – „1 geändert.“, obwohl nichts ankommt, und dieselbe Liste legt Pläne doppelt an",
       "ansicht": "Planliste · „Excel-Import …“, Vorschau",
       "art": "fehler",
@@ -14305,8 +14320,70 @@
           "F-0201",
           "F-0197",
           "F-0198"
-        ]
-      }
+        ],
+        "zusammenfassung": "Excel-Import der Planliste: Die Vorschau wird aus der gelesenen Tabelle und dem aktuellen Bestand gerechnet und folgt damit auch einem zweiten Fenster; von Hand gesetzte Haken bleiben (F-0202). Was für neue Einträge gilt – Planverzeichnis, Planpaket, Eingang Soll, eigener Planlauf –, sagt für Vorschau und Übernehmen allein `importEinordnung` (domain/planlisteImport.ts): Ein neues Planverzeichnis übernimmt das zuerst genannte Planpaket und das früheste Eingang Soll seiner gewählten Pläne, ein vorhandenes wird nicht verschoben, leere Planpakete entstehen nicht (F-0196, F-0201). Ein Nachtrag zu einem Verzeichnis, dessen Planlauf abgeschlossen oder abgebrochen ist, bekommt im Import einen eigenen Planlauf; „Planverzeichnis zuordnen …“ sagt jetzt nur richtig, was geschieht (F-0197). Ein genannter Workflow meint zuerst die Projektvariante, die volle Beschriftung wird erkannt, bei Mehrdeutigkeit wird nicht geraten (F-0198). Dazu N-302 (README) und P-6 (OPTIMIERUNG).",
+        "commits": [
+          "a0175eefee6ab86369c9e84ff19c2e7f2169d93e",
+          "69f5358aaef47741050efca1a8ceec4b8967b962",
+          "5252c2b7045f4d37814defe836a527b7289c91a7",
+          "41b94a337013eeebdfa5f01f6dc2a6eb43f95790",
+          "3af6870dad5c85a686117d42047fef9bc32561f6",
+          "753f311f896d0eb4e9dcbf9fcd68003b0508b577",
+          "e144c9f788e8261d5af8ea5f47ae7a4af5f63194"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/domain/planlisteImport.ts",
+          "src/bereiche/planlauf/domain/planlisteAktionen.ts",
+          "src/bereiche/planlauf/domain/engine.ts",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/components/workflowAuswahl.ts",
+          "src/bereiche/planlauf/store/store.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "docs/OPTIMIERUNG.md (P-6 erledigt)",
+          "agenten/.arbeit/015/claude-md-F-0202.diff (Vorschlag; nach allen Diffs der REIHENFOLGE.txt einschließlich F-0195 anwendbar, geprüft)"
+        ],
+        "offen": [
+          "GEPRÜFT (Skripte unter agenten/.arbeit/015/prog-F-0202/, KAPLAN_ADRESSE=http://localhost:5190/ zeigt den alten Stand): zufall.mjs – 2200 verschiedene Zufallslisten (Startwerte 710001 und 910001; die letzten 400 am Endstand, die 1800 davor vor dem Rechenzeit-Commit e144c9f), 0 mit Verstoß gegen „Vorschau = Ergebnis“, „zweites Einlesen ändert nichts“, „kein leeres Planpaket“ (alter Stand: 1803); 800 Listen ohne die fünf Fälle (… ruhig): Vorschau und Ergebnis alt = neu; 400 weitere mit umgeschalteten Haken, kleingeschriebenen Verzeichnissen und mehrfachen Codierungen (… ergebnis): Ergebnis alt = neu; befunde.mjs (echte .xlsx, alle fünf Befunde), zweiFenster.mjs, register.mjs (Nachbarfall: Register und offene Eingaben bei zwei Fenstern), zuordnen.mjs, betrifft.ts, gross.mjs, bilder.mjs (hell, dunkel, 400 px, eingeklappte Leiste): alles in Ordnung, Konsole leer. Ab- und Anwählen mit der Leertaste ist in befunde.mjs ab enthalten.",
+          "400 Zeilen, Build gegen Build (5190 gegen eigenen Build): Vorschau rund 340 ms vorher wie nachher, ein Haken rund 45 ms vorher wie nachher, Übernehmen rund 450 ms vorher wie nachher; sind alle Zeilen abgewählt, kostet ein Haken rund 80 statt 35 ms, weil jede nicht gewählte Zeile zeigt, was mit ihr gälte. Der Entwicklungsserver auf 5173 ist ungefähr doppelt so langsam – nicht mit dem Build auf 5190 vergleichen.",
+          "GUTACHTER, BITTE ANSEHEN: (1) `flushSync` im Store (store/store.tsx), wenn ein anderes Fenster speichert – ohne das legte ein Klick im selben Augenblick die Pläne doppelt an (zweiFenster.mjs zeigt es). (2) Der neue Plan zu einem beendeten Verzeichnis trägt `eigenerLauf`; er steht weiter unter seinem Verzeichnis. (3) `verzeichnislaufStand` ist auch für ein Verzeichnis gefragt, dessen neue Ausgabe in derselben Liste steht, aber abgewählt ist.",
+          "BEWUSSTE ABWEICHUNGEN DER VORSCHAU VOM ALTEN STAND auch außerhalb der fünf Fälle (das Ergebnis ist gleich, zufall.mjs … ergebnis): An einer Wiederholung in der Datei steht kein „wird angelegt“ mehr (sie wird nicht übernommen); „wird angelegt“ folgt den Haken – wählt man die Zeile des Verzeichnisses ab, steht es an seinen Plänen; der Hinweis nennt ein neues Verzeichnis in der Schreibweise, in der es entsteht; ein Plan ohne Datum zeigt schon in der Vorschau das Eingang Soll der neuen Ausgabe seines Verzeichnisses. Bei einer nicht gewählten Zeile steht ein neues Paket in der Schreibweise dieser Zeile (betrifft.ts: nur Groß-/Kleinschreibung).",
+          "NEUER INDEX MIT GENANNTEM WORKFLOW: Lief der bisherige Planlauf nach dem übergreifenden und gibt es inzwischen eine gleichnamige Projektvariante, startet der neue Index nach der Variante, wenn die Liste den Namen nennt. Das folgt aus „Projektvariante zuerst“; die Vorschau zeigt es.",
+          "NEBENBEFUNDE, nicht geändert: „ohne Haken gilt nur der Ausgabe“ (Grammatik am Kästchen „Neuen Planlauf starten“ eines Planverzeichnisses); „In … neuen Planläufen fehlt noch die Person“ zählt die Planläufe der beim Import ergänzten Verzeichnisse nicht mit; nennt ein mitlaufender Plan einen Workflow und steht sein Verzeichnis als eigene Zeile in der Liste, gilt der Workflow des Plans nicht, ohne Hinweis; ändert die Zeile eines Verzeichnisses dessen Titel und verweisen Pläne über den neuen Titel darauf, entsteht ein zweites Verzeichnis (der Hinweis „wird angelegt“ sagt es).",
+          "NICHT GEPRÜFT: Safari und Firefox; `npm run build` im Repository (stattdessen `tsc --noEmit` und `vite build` in einen Ordner außerhalb); Zeiten auf einem langsamen Rechner. F-0199/F-0200 sind nicht enthalten."
+        ],
+        "geliefertAm": "2027-01-02T15:06:11.430Z",
+        "zusammengefuehrt": "5306ffb",
+        "claudeMd": "agenten/stand/claude-md/F-0202.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.7,
+        "urteil": "uebernehmen",
+        "begruendung": "Beim Einlesen einer Planliste stimmt jetzt überein, was die Vorschau sagt und was danach in KaPlan steht: Ein neues Planverzeichnis bekommt Planpaket und Termin seiner Pläne, ein Nachtrag zu einem fertigen Verzeichnis gilt nicht mehr ungeprüft als abgeschlossen, und wer dieselbe Liste in zwei Fenstern offen hat, legt nichts mehr doppelt an. Geprüft habe ich das am Programm mit 30 eigenen Excel-Listen und 1.170 verschiedenen Zufallslisten: kein einziger Widerspruch zwischen Vorschau und Ergebnis, ein zweites Einlesen ändert nichts; Listen, die keinen der fünf Fehler berühren, ergeben genau dasselbe wie vorher. Bei einem neuen Index, für den die Liste den Workflow nennt, gilt jetzt die gleichnamige Projektvariante – das ist richtig, steht aber nur in der Spalte „Workflow“. Ein fremdes Speichern bei offener langer Vorschau kostet etwas mehr Rechenzeit, was man bei der Arbeit nicht merkt.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 2,
+          "bedienung": 1.7,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-02T15:48:58.636Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0202-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0202-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-02T15:49:36.667Z"
     }
   ]
 }
