@@ -42,10 +42,10 @@ import {
   versandVorlage,
   workflowFingerabdruck,
 } from '../domain/seed';
-import { eigeneKontakteSichern, recalcRun, zustaendigkeitenNachziehen } from '../domain/engine';
+import { eigeneKontakteSichern, zustaendigkeitenNachziehen } from '../domain/engine';
 import { anstehendeSchritte, istErledigt, statusAbgleichen, verfolgen } from '../domain/ablauf';
 import { basisplanFestlegen, basisVerlegen, eingangSollDesBasisplans } from '../domain/simulation';
-import { basisNachtragen } from '../domain/bestand';
+import { basisNachtragen, gerechnetFuer, laufRechnen } from '../domain/bestand';
 import { pflichtenheftFassung20 } from '../domain/pflichtenheft';
 import { UMSTELLUNG_FASSUNG13 } from '../domain/protokoll';
 import { gliedern } from '../domain/workflowGraph';
@@ -279,16 +279,8 @@ export function sicherungLesen(text: string): { daten: AppData; archiviert?: ID[
  * sonst verlegte ihn erst die nächste, beliebige Änderung.
  */
 function durchrechnen(daten: AppData): AppData {
-  return {
-    ...daten,
-    runs: daten.runs.map((r) =>
-      recalcRun(
-        basisNachtragen(daten, r),
-        daten.projects.find((p) => p.id === r.projectId),
-        daten.documents.find((d) => d.id === r.documentId),
-      ),
-    ),
-  };
+  const heute = today();
+  return gerechnetFuer({ ...daten, runs: daten.runs.map((r) => laufRechnen(daten, basisNachtragen(daten, r), heute)) }, heute);
 }
 
 const neueId = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 10)}`;

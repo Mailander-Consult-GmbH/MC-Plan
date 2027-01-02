@@ -57,6 +57,7 @@ import {
   sollZuruecknehmen,
   standardFunktionAendern,
   standardFunktionLoeschen,
+  termineAb,
   type AbschlussErgebnis,
   type EintragsPatch,
   type SchrittAbschluss,
@@ -93,6 +94,7 @@ import {
 } from './storage';
 import { knapperSpeicher, type KnapperSpeicher } from './speicherplatz';
 import { formatDate, today } from '../../../shared/dates';
+import { useHeute } from '../../../shared/tag';
 import { hatEigenenPlanlauf, istAktuellerLauf, laufAbgeloest, neuerIndexVon } from '../domain/types';
 import { ausgabeVermerk, laufAenderungenProtokollieren } from '../domain/protokoll';
 import type {
@@ -599,9 +601,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setData(neu.daten);
   });
 
+  // Was die Ansichten sehen: derselbe Bestand mit den Terminen ab heute, auch in einem Fenster, das über Nacht offen
+  // blieb. Nur Anzeige – gespeichert, geändert und mit dem Register abgeglichen wird `data`
+  const heute = useHeute();
+  const anzeige = useMemo(() => termineAb(data, heute), [data, heute]);
+
   const value = useMemo<StoreValue>(
     () => ({
-      data,
+      data: anzeige,
       speicherZustand,
       speicherKnapp,
       ladeZustand,
@@ -643,7 +650,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setLadeZustand('ok');
       },
     }),
-    [data, mutate, speicherZustand, speicherKnapp, ladeZustand, ersetzt],
+    [data, anzeige, mutate, speicherZustand, speicherKnapp, ladeZustand, ersetzt],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
