@@ -13832,7 +13832,7 @@
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Einen Plan finden, ohne das Projekt zu kennen, geht nicht: Nummer eingegeben – „Kein Projekt gefunden“ bzw. „Kein Schritt gefunden“",
       "ansicht": "Planlaufmanagement · Projekte, Suche „Projekt, Nummer …“; Fristen & Erinnerungen, Suche",
       "art": "funktion",
@@ -13870,14 +13870,15 @@
         "grund": "Die vorhandene Projektsuche findet auch Pläne, wenn kein Projekt passt – keine neue Seite, kein neues Suchfeld.",
         "am": "2027-01-02T12:19:42.938Z"
       },
-      "mitPaket": "F-0193"
+      "mitPaket": "F-0193",
+      "abgeschlossenAm": "2027-01-02T19:59:41.135Z"
     },
     {
       "id": "F-0193",
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Erster Tag: Nichts sagt, dass „Ausbaustrecke Nordkreuz“ ein Beispiel ist – und „Zurücksetzen“ löscht die eigenen Projekte und holt das Beispiel zurück",
       "ansicht": "Planlaufmanagement · Übersicht und Projekte beim ersten Öffnen; Seitenleiste „Zurücksetzen“, Rückfrage „Daten zurücksetzen?“",
       "art": "verstaendlichkeit",
@@ -13923,15 +13924,68 @@
         "zusammen": [
           "F-0192",
           "F-0194"
-        ]
-      }
+        ],
+        "zusammenfassung": "Das mitgelieferte Projekt heißt „Beispielprojekt Nordkreuz“, und die Rückfrage von „Zurücksetzen“ sagt, was gelöscht wird und wie man vorher sichert. Die Suche unter „Projekte“ findet jetzt auch Pläne und Planverzeichnisse über Codierung oder Titel: Die Kachel nennt den gefundenen Plan, ein Klick öffnet die Planliste mit derselben Suche. Solange niemand seinen Namen eingetragen hat, steht unten in der Seitenleiste „Namen eintragen“ statt „Max Mustermann“. Auf dem Telefon trennt die Zeile unter dem To-Do die Projektnummer nicht mehr am Bindestrich (N-320).",
+        "commits": [
+          "408e89894f39ffdce2a11ccad839a326b17a5af0",
+          "cb6639ea2ddaefc8b7340d73d8c1459810f1a585",
+          "5eac0b4fd87579cf24709d7543dd79c10d939eb7",
+          "603f9c35144b1f68c45eb1cd0fcd70e612f6d573",
+          "adc2b2929344f28dcfc3abd3ad45861319ee89f9"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/seed.ts",
+          "src/bereiche/planlauf/App.tsx",
+          "src/bereiche/planlauf/components/common.tsx",
+          "src/bereiche/planlauf/pages/Dashboard.tsx",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/pages/Projekte.tsx",
+          "src/bereiche/planlauf/lib/listenZustand.ts",
+          "src/gemeinsam/AngemeldetAls.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "docs/OPTIMIERUNG.md (R-6, Stand 02.01.2027)",
+          "agenten/.arbeit/015/claude-md-F-0193.diff (Vorschlag, nach allen 75 Diffs der REIHENFOLGE.txt anwendbar)"
+        ],
+        "offen": "1. Führt ein anderer Bereich das Projekt 2026-014 schon unter dem alten Namen, gilt nach „Zurücksetzen“ das Projektregister: Das Projekt heißt weiter „Ausbaustrecke Nordkreuz“, und in der Beschreibung steht einmal „Bezeichnung in Planlaufmanagement vor der Zusammenführung: …“. Kein doppeltes Projekt; bestehende Registerregel, kein Sonderfall gebaut. 2. Der Text der Rückfrage weicht vom Entwurf ab, weil mitgelieferte Workflows, Funktionen und Vorlagen danach wieder da sind. 3. Die Projektliste vergisst ihre Suche beim Zurück aus der Planliste – wie bisher bei jeder Kachel. 4. Findet die Suche kein eigenes Projekt, aber Pläne und zugleich ein Projekt eines anderen Bereichs, stehen beide da. 5. Das Beispiel der E-Mail-Platzhalter (domain/email.ts) heißt weiter „Ausbaustrecke Nordkreuz“. 6. Baubetriebsplanung und Projektsteuerung behalten ihre Rückfragen zu „Zurücksetzen“. 7. Der Tooltip von „Angemeldet als“ ist unverändert und nennt eingeklappt „Name, Kontaktdaten und Farbschema …“, nicht „Namen eintragen“; Vorlesehilfen hören „Angemeldet als: Namen eintragen“.",
+        "geliefertAm": "2027-01-02T19:36:00.596Z",
+        "zusammengefuehrt": "23ef402",
+        "claudeMd": "agenten/stand/claude-md/F-0193.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer KaPlan zum ersten Mal öffnet, sieht jetzt schon am Namen, dass das mitgelieferte Projekt ein Beispiel ist, und die Rückfrage von „Zurücksetzen“ sagt, dass auch die eigenen Projekte, Workflows, Funktionen und Vorlagen gelöscht werden und wie man sie vorher sichert; sie stimmt Satz für Satz und ist auf dem Telefon mit fünf Zeilen gut lesbar. Ein Plan ist jetzt auch ohne Kenntnis des Projekts zu finden: In 3.000 verschiedenen Sucheingaben blieb alles wie vorher, wo ein Projekt passt, und wo nur Pläne passen, stimmten Projekte, genannter Plan und Zahl ausnahmslos; ein Klick zeigt den Plan in der Planliste, sofern man nach Codierung oder Titel sucht. Solange kein Name eingetragen ist, steht in allen drei Bereichen „Namen eintragen“; gespeichert wird dabei nichts anderes als bisher. Kleine Abstriche: Bei der Suche nach Gewerk und Index („KIB 02“) zeigt die Planliste oft andere Pläne, als die Kachel nennt, und nach dem Zurück aus der Planliste ist das Suchfeld unter „Projekte“ wieder leer.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 1.6,
+          "bedienung": 2,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-02T19:59:02.673Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0193-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0193-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-02T19:59:41.135Z"
     },
     {
       "id": "F-0194",
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "KaPlan führt mich als „Max Mustermann“ und schreibt diesen Namen dauerhaft ins Änderungsprotokoll, ohne je nach meinem zu fragen",
       "ansicht": "Planlaufmanagement · Seitenleiste „Angemeldet als“; Planlauf, Karte „Protokoll“",
       "art": "verstaendlichkeit",
@@ -13967,7 +14021,8 @@
         "grund": "„Namen eintragen“ statt „Max Mustermann“. Der Baustein ist allen drei Bereichen gemeinsam, deshalb ein eigener Commit, der sich einzeln zurücknehmen lässt.",
         "am": "2027-01-02T12:19:43.056Z"
       },
-      "mitPaket": "F-0193"
+      "mitPaket": "F-0193",
+      "abgeschlossenAm": "2027-01-02T19:59:41.135Z"
     },
     {
       "id": "F-0195",

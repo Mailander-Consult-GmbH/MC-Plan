@@ -1,0 +1,36 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 1bb5184..44f75ff 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -464,7 +464,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   `benutzer.ts` (Name, freiwillig Kontaktdaten – E-Mail, Telefon, Anschrift – und Farbschema,
+   Schlüssel `kaplan-benutzer.v1`, `useBenutzer`, `benutzerAendern` – ein anderer Name ohne
+   mitgegebene Kontaktdaten leert sie –, `istDunkel`), `AngemeldetAls.tsx` (Knopf und Dialog in jeder
+-  Seitenleiste; eine eigene Einstellung eines Bereichs kommt als `zusatz` hinein, die Felder der
++  Seitenleiste – beim Vorgabenamen `STANDARD_NAME` zeigt der Knopf „Namen eintragen“ mit dem Symbol
++  `person`, und das Feld „Name“ ist leer, gespeichert bleibt der Vorgabename; eine eigene Einstellung eines Bereichs kommt als `zusatz` hinein, die Felder der
+   Kontaktdaten zeigt er nur mit `kontaktHinweis` – allein im Planlaufmanagement; von anderer Stelle
+   öffnet ihn `angemeldetAlsOeffnen`) und `useBenutzerAbgleich.ts`.
+ * `src/bereiche/<bereich>/` – in sich geschlossene Bereiche mit eigenem Store, eigenem
+@@ -1698,7 +1699,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     „Projekte“ der Übersicht behält nur die Spalten der Fristenlage (`.pl-projekttabelle`). In beiden
+     Kartenformen bleibt vom Tabellenkopf der Fristenliste „Alle angezeigten Schritte auswählen“ mit sichtbarem Text (`.pll-alle`). `CodierungText` (`components/common.tsx`)
+     gibt langen Codierungen Umbruchstellen hinter den Unterstrichen; „Nummer · Titel“ eines Eintrags
+-    liefert `eintragName` (ebenda – ohne Nummer nur der Titel). **Zustand der Listen nach der Rückkehr aus einem Planlauf**
++    liefert `eintragName` (ebenda – ohne Nummer nur der Titel), das Projekt in der Unterzeile einer
++    Liste `ProjektKurz` (ebenda – Nummer ohne Trennung am Bindestrich, sonst der Name). **Zustand der Listen nach der Rückkehr aus einem Planlauf**
+     (`lib/listenZustand.ts`): Planliste, Reiter „Planläufe“ (samt `PlanlaufListe`) und Fristenliste
+     halten Suche, Filter, Gliederung, Sortierung, Auf- und Zugeklapptes und Auswahl mit `useGemerkt`
+     statt `useState` – gemerkt in einer Modulvariablen für die Dauer der Sitzung, nicht in Adresse,
+@@ -1706,7 +1708,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     der aus dieser Liste geöffnet wurde – „Zurück“ im Planlauf oder Zurück des Browsers
+     (`rueckkehrIn` aus `Wechsel` von `useRoute`; `App.tsx` reicht sie über `ListenRueckkehr`
+     herunter); jeder andere Einstieg (Menü, Reiter, Kachel) beginnt mit der Vorgabe – sonst
+-    stimmten die Zahlen der Kacheln nicht mehr mit der Liste überein, die sie öffnen. Ein neues
++    stimmten die Zahlen der Kacheln nicht mehr mit der Liste überein, die sie öffnen. Ausnahme ist die
++    Projektliste (`pages/Projekte.tsx`): Passt zu ihrer Suche kein Projekt, sucht sie in Codierung und
++    Titel der Pläne und Planverzeichnisse, und die Kachel öffnet die Planliste mit derselben Suche
++    (`planlisteMitSuche`, erkannt in `rueckkehrIn`). Ein neues
+     Feld im Zustand einer dieser Listen nimmt
+     `useGemerkt`; ein gemerkter Filter, den die Auswahlliste nicht mehr führt, fällt beim Aufbau
+     auf „alle“ zurück (`filterPruefen` in `pages/Fristen.tsx` und `pages/projekt/Uebersicht.tsx`;

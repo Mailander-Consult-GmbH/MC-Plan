@@ -2,10 +2,7 @@
   "status": "aktiv",
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
-  "laufend": {
-    "nr": 15,
-    "seit": "2027-01-02T11:34:56.329Z"
-  },
+  "laufend": null,
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
   "iterationen": [
@@ -323,14 +320,20 @@
       "nr": 15,
       "art": "test",
       "beginn": "2027-01-02T11:34:56.329Z",
-      "ende": null,
+      "ende": "2027-01-02T20:00:00.366Z",
       "schwerpunkte": {
         "fach": "terminrechner+fristen",
         "einstieg": "projekte+uebersicht",
         "qualitaet": "planliste+planliste-import"
       },
-      "zahlen": null,
-      "notiz": "",
+      "zahlen": {
+        "gemeldet": 19,
+        "bestaetigt": 19,
+        "uebernommen": 20,
+        "verworfen": 0,
+        "zurueckgestellt": 0
+      },
+      "notiz": "Terminrechner, Fristen, Projekte, Übersicht und Excel-Import der Planliste geprüft: 19 neue und ein älterer Befund, alle in sechs Paketen übernommen (Noten 1,6 bis 2,0). Am wichtigsten: Der Import erkennt den Index am Ende der Plancodierung und legt Pläne nicht mehr doppelt an, unsichtbare Planläufe gibt es nicht mehr, der Terminrechner rechnet mit geänderten Fristen.",
       "stoerungen": [],
       "eindruecke": {
         "fach": "Beide Seiten tragen einen echten Montagmorgen: In der Fristenliste (40 laufende Planläufe, 46 anstehende Schritte, 3 Projekte) stimmten Reiter, Seitenleiste, Kacheln und Planlauf nach Sammelmahnung, zweiter Mahnung, 16 erledigten Schritten und 5 verschobenen Terminen mit meiner eigenen Zählung überein; Auswahl, Filter und Stelle in der Liste gehen nicht verloren, die E-Mails sind inhaltlich richtig. Der Terminrechner rechnet richtig: 21 von 22 Ergebnissen stimmen auf den Tag mit meiner Gegenrechnung überein, beim letzten (Nachreichung und Nein zugleich in zwei parallelen Zweigen) erklärt die bekannte Blockregel (P-9) den Unterschied; ein Ergebnis gleicht dem dafür angelegten Planlauf in allen 18 Schritten. Seine Schwäche ist nicht die Rechnung, sondern die Auskunft: Eine der drei Fragen des Auftraggebers (kürzere Prüffrist) kann er nicht beantworten, den Vergleich muss man sich merken, und der Ausdruck enthält mehr als gefragt und an einer Stelle zu wenig.",
