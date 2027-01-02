@@ -864,7 +864,8 @@ lässt sich über die Spaltenüberschriften sortieren; den Stand der Abläufe ze
 **Planläufe**. Ein Klick auf die Zeile öffnet den Eintrag.
 
 **Planliste und Planlauf sind verknüpft:** Die Spalte **Planlauf** zeigt den Status des
-maßgeblichen Laufs (der aktuelle – *Laufend* oder *Abgeschlossen* –, sonst *Abgebrochen*) als Verweis – ein Klick
+maßgeblichen Laufs (der aktuelle – *Angekündigt*, solange der Eingang beim Planlaufmanagement aussteht,
+danach *Laufend*, schließlich *Abgeschlossen* –, sonst *Abgebrochen*) als Verweis – ein Klick
 öffnet den Lauf, bei Plänen, die im Verzeichnis mitlaufen, den des Verzeichnisses (*im
 Verzeichnis*, auch wenn der Plan früher einen eigenen hatte); ohne Lauf steht *nicht gestartet*. Der Dialog eines Eintrags nennt oben, wo er im
 Planlauf steht – „Für diesen Eintrag läuft der Planlauf …“, „… ist am … abgeschlossen.“ bzw. „…
@@ -874,7 +875,8 @@ nicht mehr läuft; beim neuen Plan, zu welchem Lauf er nach dem Speichern gehör
 Index …** bzw. **Neue Ausgabe …**, solange er läuft auch **Planlauf abbrechen …** (derselbe Dialog
 wie im Planlauf), und bei einem Plan, dessen Verzeichnis gebündelt läuft, **Im Verzeichnis
 bündeln …** (siehe *Planverzeichnisse: gebündelt oder Pläne einzeln*). Ab dem zweiten Planlauf eines
-Eintrags listet der Dialog unter *Indexstände* alle seine Planläufe. Umgekehrt öffnet **Eintrag bearbeiten …** im Kopf des
+Eintrags listet der Dialog unter *Indexstände* alle seine Planläufe; bei einem Plan, der im Verzeichnis
+mitläuft, schon ab dem ersten – so bleibt sein früherer eigener Planlauf erreichbar. Umgekehrt öffnet **Eintrag bearbeiten …** im Kopf des
 Planlaufs denselben Dialog.
 
 Was im Dialog geändert, aber noch nicht gespeichert ist, geht mit diesen Knöpfen nicht verloren:
@@ -929,8 +931,9 @@ Platzhalter im Feld der Codierung.
 **Farbige Bezeichnungen:** Steht in einem Planlauf noch der Schritt **Eingang PLM** aus, ist der
 Plan angekündigt, aber noch nicht eingegangen – seine Bezeichnung steht in Planliste und
 Planlaufliste **gelb**, in der Planlaufliste trägt er den Status **Angekündigt** (nach ihm lässt sich
-auch filtern und sortieren), in der Planliste das Kennzeichen *Angekündigt*. Ist der Eingang
-überfällig, lautet der Status **Überfällig**; die Bezeichnung bleibt gelb. Abgeschlossene
+auch filtern und sortieren), in der Planliste das Kennzeichen *Angekündigt* am Titel und in der Spalte
+*Planlauf*. Ist der Eingang überfällig, lautet der Status in der Planlaufliste **Überfällig**, in der
+Planliste bleibt es bei *Angekündigt*; die Bezeichnung bleibt gelb. Abgeschlossene
 Planläufe stehen in **Grün**, abgebrochene grau.
 
 **Filtern:** Unter dem Kartenkopf der Planliste steht dieselbe Filterzeile wie in *Fristen &
@@ -2179,7 +2182,8 @@ Der Zustand steht weder in der Adresse noch im Bestand
   Zusatz *ersatzlos abgebrochen* bzw. *ersetzt durch Index C*. Er lässt
   sich weiterhin zum Nachschlagen öffnen, bietet dort aber keine Aktionen mehr und erscheint nicht
   in der Fristenliste. In der **Planliste** trägt der Eintrag den entsprechenden Zusatz
-  (`Index B → C` bzw. `abgebrochen`).
+  (`Index B → C` bzw. `abgebrochen` – dieser nicht bei einem Plan, der inzwischen im Planlauf seines
+  Verzeichnisses mitläuft).
 
 ### Planänderung: neuer Index
 Ein neuer Index bzw. eine neue Ausgabe lässt sich auch **nach dem Abschluss** eines Planlaufs
@@ -2220,7 +2224,8 @@ neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index 
   *Abgebrochen*. Wird der neue Lauf gelöscht, lässt sich der Eintrag wieder mit einem Planlauf
   starten.
 * Die Karte **Indexstände** im Planlauf – und dieselbe Liste im Eintragsdialog – zeigt ab dem
-  zweiten Planlauf eines Eintrags alle seine Läufe je Index, den neuesten oben: Status, „aktuell ·
+  zweiten Planlauf eines Eintrags – bei einem Plan, der im Verzeichnis mitläuft, ab dem ersten, sofern
+  der nicht gerade geöffnet ist – alle seine Läufe je Index, den neuesten oben: Status, „aktuell ·
   seit …“ bzw. „abgeschlossen am … · ersetzt durch Index … am …“ oder den Abbruch, und **Planlauf
   öffnen**. Überführte Läufe (aufgeteilt, gebündelt, neu gestartet) stehen dort nicht.
 
