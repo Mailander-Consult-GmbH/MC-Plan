@@ -819,8 +819,9 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
             icon="plan"
             titel="Noch keine Einträge"
             text="Legen Sie einen Eintrag an oder lesen Sie eine Planliste über „Excel-Import“ ein – mit jedem neuen Eintrag startet zugleich sein Planlauf."
+            // Ein Hauptknopf je Ansicht – der steht über der Karte
             action={
-              <button type="button" className="btn btn-primary" onClick={() => setDialog({})}>
+              <button type="button" className="btn" onClick={() => setDialog({})}>
                 <Icon name="plus" size={14} /> Neuer Eintrag
               </button>
             }

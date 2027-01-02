@@ -1523,23 +1523,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
 
         {vorschau.length === 0 && !fehler ? (
           <Callout icon="i">
-            Erwartete Spalten: <strong>{KOPFZEILE.join(' · ')}</strong>. Zwingend ist nur <strong>Name</strong> – ohne
-            Spalte <strong>Vorname</strong> trennt KaPlan volle Namen wie „Berger, Thomas“ oder „Dr. Sabine Klein“.{' '}
-            <strong>Art</strong> ist die Art der Funktion (Kurzzeichen oder Name, etwa „PSV“ oder „Prüfer“); ohne
-            Angabe bekommt eine neue Funktion die Art des Funktionskatalogs.
-            Optional ist <strong>Seite</strong> – die Seite der Funktion für den Verzug (Planer, Prüfer, Auftraggeber,
-            PLM oder „nicht festgelegt“); ohne Angabe wird sie bei neuen Funktionen aus Art und Bezeichnung vorbelegt.
-            Eine Funktion wird auch über die volle Bezeichnung mit Gewerk („Planprüfer TK“), ein eindeutiges Kürzel
-            („PSV KIB“) und gleichbedeutende Bezeichnungen („Prüfsachverständiger“, „BVB“) erkannt.
-            Gewerke und Funktionen, die es noch nicht gibt, werden beim Import angelegt; „Übergreifend“ steht für
-            Funktionen ohne Gewerkbezug. Personen, die es im Projekt schon gibt, werden aktualisiert; leere Zellen
-            lassen ihre vorhandenen Angaben stehen, und eine vorhandene Anschrift wird nur ersetzt, wenn die Zeile
-            Straße und Ort nennt (oder die ganze Anschrift in einer Spalte <strong>Anschrift</strong>). Die
-            Liste darf auf einem späteren Blatt der Mappe stehen (etwa hinter einem Deckblatt), die Überschriften
-            unter Titelzeilen. Übliche andere Überschriften wie „Ansprechpartner“ oder „Telefon-Nr.“ erkennt KaPlan
-            auch; Spalten mit weiteren Überschriften ordnen Sie nach dem Lesen über{' '}
-            <em>Spalten zuordnen …</em> zu – KaPlan merkt sich das für dieses Projekt, sobald Sie übernehmen. Über{' '}
-            <em>Vorlage</em> erhalten Sie eine Datei mit genau diesen Spalten.
+            Spalten: <strong>{KOPFZEILE.join(' · ')}</strong>. Pflicht ist nur der Name. Die <em>Vorlage</em> enthält
+            genau diese Spalten. Was übernommen wird, zeigt danach die Vorschau.
           </Callout>
         ) : null}
 

@@ -1685,23 +1685,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
         {vorschau.length === 0 && !fehler ? (
           <Callout icon="i">
-            Erwartete Spalten: <strong>{KOPFZEILE.join(' · ')}</strong>. In <em>Art</em> steht Plan, Planpaket
-            oder Planverzeichnis (auch „PLV“). Der Planlauf startet beim Import immer – nach dem in <em>Workflow</em>{' '}
-            genannten Workflow, sonst nach dem oben gewählten. <em>Planpaket</em> ordnet den Eintrag einem Paket zu (reines
-            Ordnungsmerkmal), <em>Planverzeichnis</em> ordnet einen Plan einem Verzeichnis unter – solche Pläne
-            laufen im Planlauf des Verzeichnisses mit und erhalten keinen eigenen. Noch nicht angelegte Pakete
-            und Verzeichnisse entstehen beim Import automatisch. <em>Datum Ausgabe</em>{' '}
-            gilt nur für Planverzeichnisse – bei Plänen wird die Spalte nicht übernommen.{' '}
-            Eine fortgeschriebene Planliste lässt sich erneut
-            einlesen: Einträge, die es schon gibt (gleiche Codierung), werden abgeglichen – geänderte Angaben
-            übernommen, ein neuer <em>Index</em> startet einen neuen Planlauf, nichts wird doppelt angelegt. Pläne, die
-            in der Datei fehlen, bleiben unverändert; KaPlan nennt sie, soweit sie erkennbar zu dieser Liste gehören.
-            Fehlt das <em>Gewerk</em>, wählen Sie es nach dem Lesen für alle neuen Einträge. Die
-            Liste darf auf einem späteren Blatt der Mappe stehen (etwa hinter einem Deckblatt), die Überschriften
-            unter Titelzeilen. Übliche andere Überschriften wie „Planbezeichnung“ oder „Liefertermin“ erkennt KaPlan
-            auch; Spalten mit weiteren Überschriften ordnen Sie nach dem Lesen über{' '}
-            <em>Spalten zuordnen …</em> zu – KaPlan merkt sich das für dieses Projekt, sobald Sie übernehmen. Über{' '}
-            <em>Vorlage</em> erhalten Sie eine Datei mit genau diesen Spalten.
+            Spalten: <strong>{KOPFZEILE.join(' · ')}</strong>. Pflicht ist nur die Plancodierung oder der Titel. Die{' '}
+            <em>Vorlage</em> enthält genau diese Spalten. Was übernommen wird, zeigt danach die Vorschau.
           </Callout>
         ) : null}
 
