@@ -4308,7 +4308,7 @@
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Vorlagen: Am Feld „Anlass“ steht nicht, dass „Erinnern …“ nur noch Vorlagen mit Anlass Erinnerung und Mahnung anbietet",
       "ansicht": "Einstellungen · Vorlagen – „Vorlage bearbeiten“; Dialog „Erinnern“ mehrerer Schritte",
       "art": "verstaendlichkeit",
@@ -4342,7 +4342,8 @@
         "was": "umsetzen",
         "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
         "am": "2027-01-01T23:04:13.449Z"
-      }
+      },
+      "mitPaket": "F-0173"
     },
     {
       "id": "F-0065",
@@ -12077,7 +12078,7 @@
       "iteration": 13,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T22:31:02.272Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import merkt sich nicht, dass „Planer OLA“ bei diesem Büro „Fachplaner OLA“ heißt – jede neue Liste muss von Hand neu zugeordnet werden",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“, Spalte „Funktion“",
       "art": "bedienung",
@@ -12114,7 +12115,8 @@
         "grund": "Nach dem Paket F-0167, gleiche Dateien.",
         "am": "2027-01-01T23:04:12.986Z"
       },
-      "mitPaket": "F-0183"
+      "mitPaket": "F-0183",
+      "abgeschlossenAm": "2027-01-02T04:16:04.128Z"
     },
     {
       "id": "F-0172",
@@ -12165,7 +12167,7 @@
       "iteration": 13,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T22:31:02.275Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Projekt archivieren“ verschweigt, dass auch die überfälligen Schritte aus „Fristen & Erinnerungen“ verschwinden",
       "ansicht": "Planlaufmanagement · Projekt → Einstellungen, Karte „Projekt archivieren“; Hinweis im archivierten Projekt; Fristen & Erinnerungen",
       "art": "verstaendlichkeit",
@@ -12203,6 +12205,20 @@
         "was": "umsetzen",
         "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
         "am": "2027-01-01T23:04:13.062Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0173",
+        "iteration": 13,
+        "begonnenAm": "2027-01-02T04:16:50.771Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0174",
+          "F-0175",
+          "F-0176",
+          "F-0177",
+          "F-0064"
+        ]
       }
     },
     {
@@ -12210,7 +12226,7 @@
       "iteration": 13,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T22:31:02.275Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Gruß mit dem Baustein „Absender“: In der Vorschau steht der Name, in der E-Mail eines neuen Projekts fehlt er ohne Hinweis",
       "ansicht": "Einstellungen → Vorlagen → „Bearbeiten“; Projekt → Einstellungen, Karte „E-Mails“; Dialog „E-Mail für Outlook vorbereiten“",
       "art": "verstaendlichkeit",
@@ -12249,14 +12265,15 @@
         "was": "umsetzen",
         "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
         "am": "2027-01-01T23:04:13.136Z"
-      }
+      },
+      "mitPaket": "F-0173"
     },
     {
       "id": "F-0175",
       "iteration": 13,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T22:31:02.275Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Projekte: „Alle Bearbeiter sehen alle Projekte.“ trifft nicht zu",
       "ansicht": "Planlaufmanagement · Projekte, Hinweis neben der Suche",
       "art": "verstaendlichkeit",
@@ -12293,14 +12310,15 @@
         "was": "umsetzen",
         "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
         "am": "2027-01-01T23:04:13.199Z"
-      }
+      },
+      "mitPaket": "F-0173"
     },
     {
       "id": "F-0176",
       "iteration": 13,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T22:31:02.275Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Terminrechner: Wer den Workflow wechselt, verliert still den Zielschritt und vergleicht dann zwei verschiedene Termine",
       "ansicht": "Planlaufmanagement · Terminrechner, Felder „Workflow“ und „Zielschritt“",
       "art": "bedienung",
@@ -12338,14 +12356,15 @@
         "was": "umsetzen",
         "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
         "am": "2027-01-01T23:04:13.279Z"
-      }
+      },
+      "mitPaket": "F-0173"
     },
     {
       "id": "F-0177",
       "iteration": 13,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T22:31:02.275Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Vorlagen: „Anlass“ verspricht, die Vorlage werde automatisch vorgeschlagen – für eine eigene Vorlage geschieht das nie",
       "ansicht": "Einstellungen → Vorlagen → „Neue Vorlage“, Feld „Anlass“; Fristen & Erinnerungen → „Erinnern“",
       "art": "verstaendlichkeit",
@@ -12381,7 +12400,8 @@
         "was": "umsetzen",
         "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
         "am": "2027-01-01T23:04:13.347Z"
-      }
+      },
+      "mitPaket": "F-0173"
     },
     {
       "id": "F-0178",
@@ -12718,7 +12738,7 @@
       "iteration": 13,
       "tester": "team",
       "gemeldetAm": "2027-01-01T22:31:02.277Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Planliste mit verbundenen Zellen: Nur der erste Plan bekommt Gewerk und Eingang Soll, die übrigen gehen ohne Hinweis leer aus",
       "ansicht": "Planliste · „Excel-Import …“",
       "art": "fehler",
@@ -12760,11 +12780,80 @@
         "zweig": "arbeit/F-0183",
         "iteration": 13,
         "begonnenAm": "2027-01-02T02:57:00.653Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0171"
-        ]
-      }
+        ],
+        "zusammenfassung": "Wer eine Planliste oder Beteiligtenliste mit verbundenen Zellen einliest, bekommt Gewerk, Datum oder Firma jetzt an jeder Zeile des Blocks, wie man es in Excel liest; bisher bekam sie nur die erste, ohne Hinweis. Ein verbundener Titel gilt für jeden Plan des Blocks mit eigener Plancodierung. Welche Funktion man im Funktionen-Import von Hand gewählt hat, ist beim nächsten Einlesen derselben Liste schon gewählt und weiter zu ändern. Keine neuen Texte, Knöpfe oder Dialoge.",
+        "commits": [
+          "47d67d1",
+          "01b3e47",
+          "f708c01",
+          "8c575a8"
+        ],
+        "dateien": [
+          "src/shared/xlsxLesen.ts",
+          "src/bereiche/planlauf/domain/importTabelle.ts",
+          "src/bereiche/planlauf/domain/types.ts",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "src/bereiche/planlauf/store/katalogUmstellung.ts"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/013/claude-md-F-0183.diff (Vorschlag, angewendet nach den 63 in REIHENFOLGE.txt)"
+        ],
+        "offen": "(1) N-287 ist nicht umgesetzt, die eigene Probe bestätigt es nicht (5-n287.mjs, n287.log; Regel in n287-regel.diff). Ändert niemand seine Nummer, stimmt das Ergebnis des Gutachters: 73 statt 94 falsche Verschmelzungen in 2.485 Listen, keine Erkennung verloren. Sobald einige mit der Adresse auch die Nummer wechseln, kostet es mehr, als es bringt: bei 2 % geänderten Nummern und 100 möglichen Namen 1 falsche weniger, aber 18 richtige Erkennungen verloren; bei 10 % 1 gegen 89. Nur bei sehr vielen Gleichnamigen (9 mögliche Namen) und 2 % überwiegt der Nutzen noch (14 gegen 11). Die verlorene Person stünde ohne Hinweis doppelt im Projekt, die falsche Verschmelzung nennt dagegen beide Adressen. Die Anteile sind angenommen, nicht gemessen. (2) „Los 2“ in der Spalte Plancodierung mitten in einem verbundenen Titel ist jetzt vorgewählt, ebenso mitten in einem verbundenen Gewerk, wenn die Liste nur eine der Spalten Plancodierung und Titel führt; sonst bleibt es abgewählt. (3) Planverzeichnis und Planpaket wirken wie bisher nur an neuen Einträgen; früher ohne Verzeichnis angelegte Pläne ordnet das zweite Einlesen nicht nach. (4) Von einem Block über mehrere Spalten gilt der Wert nur in der ersten. (5) Ein verbundener Index an einem Plan, den KaPlan ohne Index führt und der schon in Bearbeitung, abgeschlossen oder abgebrochen ist, wird ohne Hinweis nicht übernommen (wie bisher; ein Hinweis wäre neuer Text). Steht derselbe Index in jeder Zelle, startet er wie bisher einen neuen Planlauf. (6) Steht „Los 5“ selbst in der verbundenen Zelle der Spalte Index oder Gewerk, gilt es für die Zeilen des Blocks. (7) Wird die gewählte Funktion umbenannt, folgt die gemerkte Wahl nicht, der Import fragt wieder. Nicht mitgenommen: N-288 (braucht eine eigene Regel). Bitte besonders ansehen: datenZeilen (importTabelle.ts), gilt, wenig mit mitVerbundenen und die Ausnahme für den Index (PlaeneImport.tsx), zeilenDerListe, vorwahlVon und wahlMerken (RollenImport.tsx), importWahlUmstellen (katalogUmstellung.ts). Die Prüfskripte brauchen die alte Fassung im Scratchpad (prog-F-0183/alt).",
+        "geliefertAm": "2027-01-02T04:03:13.492Z",
+        "zusammengefuehrt": "cb6cca3",
+        "claudeMd": "agenten/stand/claude-md/F-0183.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 3,
+          "urteil": "nachbessern",
+          "begruendung": "Verbundene Zellen gelten jetzt wie in Excel für jede Zeile, und das Projekt merkt sich die im Funktionen-Import gewählten Funktionen; beides habe ich mit eigenen Listen geprüft, und Listen ohne verbundene Zellen ergeben dasselbe wie vorher. Es gibt aber einen neuen Schaden: Sind neben Gewerk und Datum auch gleiche Titel verbunden (etwa „Querprofile“ über drei Pläne) oder nennt eine Zeile nur Titel und laufende Nummer, wählt die Vorschau diese Pläne nicht mehr vor und hält sie für Zwischenüberschriften. Bisher waren sie vorgewählt; wer einfach auf „Übernehmen“ klickt, dem fehlen sie jetzt. Die Vorschau zeigt die Zeilen und den Grund, der Grund stimmt aber nicht. Der Ansatz ist richtig, die Korrektur ist klein und an einer Stelle zu machen.",
+          "kriterien": {
+            "nutzen": 2.5,
+            "umsetzung": 3,
+            "bedienung": 3,
+            "regeltreue": 2
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "(1) Pflicht – keine Zeile abwählen, die ohne das Füllen vorgewählt wäre. Stelle: `gezaehlt` in `src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx`. Ursache: Die übrigen Zeilen zählen die verbundenen Werte mit, damit hat die Mehrheit der Liste vier oder mehr Angaben; eine Zeile ohne eigenen Titel oder ohne eigene Plancodierung zählt dagegen nur ihre eigenen Zellen, kommt auf zwei und wird `keinPlan`. Nachstellen: `agenten/.arbeit/013/gutachter-F-0183/verbundener-titel.xlsx` (Skript `14-mangel.mjs`; Spalten Lfd. Nr., Plancodierung, Titel, Gewerk, Eingang Soll; Titel über Zeile 2–4, Gewerk und Datum über Zeile 2–7 verbunden). Alt: 6 von 6 Plänen vorgewählt. Neu: NK-102, NK-103 und „Kabelplan (angekündigt)“ nicht vorgewählt mit „Nur zwei Angaben, deutlich weniger als in der Datei üblich …“, obwohl die Zeile Gewerk und Datum zeigt. Bilder: `F-0183-gutachter-mangel-alt.jpg` und `F-0183-gutachter-mangel-neu.jpg`. Die Aussage unter „offen“ (2), der zweite Plan unter einem verbundenen Titel bleibe „wie bisher nicht vorgewählt“, gilt nur, wenn die Zeile eine einzige eigene Angabe hat. Die eigene Zufallsprobe konnte das nicht zeigen: `aufloesen(l, ['nummer', 'titel'])` lässt den verbundenen Titel auch in der Vergleichsliste leer. (2) Empfohlen, braucht das Einverständnis des Chefs, weil der Auftrag den Titel ausdrücklich ausnimmt: Einen verbundenen Titel in Zeilen mit eigener Plancodierung gelten lassen (Plancodierung selbst weiter nie füllen; Zeilen ohne eigene Codierung bekommen keinen geerbten Titel). Sonst heißt NK-102 weiter „NK-102“ statt „Querprofile“. Erprobt außerhalb des Repos, nur als Anhalt: `agenten/.arbeit/013/gutachter-F-0183/vorschlag.diff` – in dieser Fassung 120 Zufallslisten mit 0 gegenüber alt neu abgewählten Plänen und 0 falschen Titeln. Preis: „Summe | 3 Pläne“ mitten in einem Block ist dann wieder vorgewählt wie vor der Änderung; eine Zwischenzeile mit nur einer Angabe („Los 2“) bleibt erkannt. (3) README, Abschnitt „Verbundene Zellen“: Er nennt das Planverzeichnis als verbundenen Wert und rät, eine früher eingelesene Liste noch einmal einzulesen, „die Vorschau zeigt dann nur die nachgetragenen Angaben“. Planverzeichnis, Planpaket und Bemerkung trägt das zweite Einlesen an vorhandenen Plänen aber nicht nach und sagt es auch nicht – den Satz auf Gewerk, Eingang Soll, Planungsphase und Index (solange der erste Schritt offen ist) beschränken und nennen, was im Eintrag nachzutragen ist. (4) Zu (1) und (2) nachziehen: Kommentare an `datenZeilen` und `gezaehlt`, README („nicht so Plancodierung und Titel“), INVENTAR (Planlisten-Import) und `claude-md-F-0183.diff`. (5) Die Zufallsprobe um verbundene Titel und um Zeilen nur mit Titel erweitern und gegen alt vergleichen: Kein Plan, der bisher vorgewählt war, darf es nicht mehr sein.",
+          "am": "2027-01-02T03:53:50.543Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Verbindet eine Excel-Liste Gewerk, Datum, Firma oder Titel über mehrere Zeilen, gilt der Wert jetzt für jede davon – bisher bekam ihn nur die erste, ohne Hinweis. Außerdem merkt sich das Projekt, welche Funktion man im Funktionen-Import von Hand gewählt hat. Der Mangel aus dem Erstgutachten ist behoben: In 240 eigenen Zufallslisten mit 2.328 Plänen verliert kein Plan mehr seine Vorwahl (vorher 86) und kein Titel ist falsch, und Listen ohne verbundene Zellen ergeben dasselbe wie bisher. Zeilen, in denen nur ein Titel steht, bleiben wie bisher abgewählt und sind in der Vorschau begründet; Planverzeichnis und Planpaket trägt ein zweites Einlesen nicht nach, das sagt die README jetzt richtig.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 1.5,
+          "bedienung": 2,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-02T04:15:24.016Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0183-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0183-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-02T04:16:04.128Z"
     }
   ]
 }

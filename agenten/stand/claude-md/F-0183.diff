@@ -1,0 +1,53 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 0ca97f7..64736bc 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -553,7 +553,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   (`padding: 0`, stehen so in einer Flucht mit nicht anklickbaren) – alles in `global.css`, nicht
+   je Bereich per Inline-Style nachbessern. `xlsxLesen.ts` ordnet die Blätter einer Mappe über
+   ihre Beziehung `r:id` (`xl/_rels/workbook.xml.rels`) zu, nicht über die Nummer im Dateinamen
+-  (nur als Rückfall); Zellen ohne Zellbezug folgen auf die vorige. Ein Datum liest `datumLesen`;
++  (nur als Rückfall); Zellen ohne Zellbezug folgen auf die vorige. Senkrecht verbundene Zellen
++  nennt er nur (`GeleseneTabelle.verbunden`), ihr Wert steht allein in der obersten Zeile – gefüllt
++  wird in den Importen des Planlaufmanagements (`datenZeilen`). Ein Datum liest `datumLesen`;
+   wer melden will, warum eines fehlt, nimmt `datumPruefen` (`unlesbar` oder `ungueltig` wie der
+   31.02.). Die Kopfzeile einer Tabelle sucht `kopfzeileFinden` in den ersten 15 Zeilen
+   (`KOPFZEILE_SUCHTIEFE`; die erste mit mindestens zwei erkannten Spalten, ohne Treffer die erste
+@@ -955,7 +957,12 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     E-Mail dieselbe ist, sagt allein `neueAdressen` (voller Name nur einmal im Projekt, in der Liste
+     eine Adresse und die bisherige nicht mehr, dazu Funktion, Mobilnummer oder Firma gleich).
+     Nennt die Liste eine Funktion mit mehreren Personen, behält sie die bisherige, wenn sie bei ihr
+-    steht, sonst gilt die erste Zeile (`inhaber`); die übrigen Zeilen nennen, wer sie hat,
++    steht, sonst gilt die erste Zeile (`inhaber`); die übrigen Zeilen nennen, wer sie hat. Ein
++    verbundener Name ist eine Person mit mehreren Funktionen (`zeilenDerListe`). Was in der Spalte
++    „Funktion“ der Vorschau von Hand gewählt ist, merkt sich das Projekt beim Übernehmen
++    (`wahlMerken`, `Project.importSpalten.funktionsWahl`: Funktion und Gewerk der Liste → Funktion
++    des Projekts, beides als `funktionsSchluessel`, leer = ohne Funktion) und wählt es beim nächsten
++    Import vor; gibt es die gewählte unter Bezeichnung und Gewerk nicht mehr, fragt der Import wieder,
+   * `domain/empfaenger.ts` wer eine E-Mail bekommt: Ob zwei Kontakte für „Erinnern …“,
+     „Versandmail …“ sowie Gliederung und Filter „Person/Firma“ der Fristenliste dieselbe Person
+     sind, sagt allein `personSchluessel` – gleiche E-Mail-Adresse und gleicher Name
+@@ -1250,7 +1257,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     `store/katalogUmstellung.ts` die Umstellung eines Bestands auf den Funktionskatalog
+     (`funktionenAufKatalogUmstellen`, aus `stammdatenAktualisieren`): benennt Funktionen und alle
+     Stellen um, die eine Funktion nur beim Namen nennen (Schritte, E-Mail-Regeln und
+-    Momentaufnahmen der Workflows und Planläufe, Pflichtenhefte und ihre Vorlagen – **eine neue
++    Momentaufnahmen der Workflows und Planläufe, Pflichtenhefte und ihre Vorlagen, die gemerkte Wahl
++    des Funktionen-Imports – **eine neue
+     Stelle, die einen Funktionsnamen speichert, dort nachtragen**), setzt die Art, ersetzt die
+     Vorlagen durch Katalog + selbst Angelegtes und ergänzt in jedem Projekt die fehlenden
+     Funktionen des Katalogs; nur beim Umstieg von einem Stand vor Stammdaten 7 entfallen dabei
+@@ -1419,7 +1427,12 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     einen Kopfblock gewählte Zuordnung wirkt so nicht auf die nächste Datei. Wählt man in
+     „Spalten zuordnen“ eine andere Zeile als die gefundene, entfällt, was den Zellen der
+     gefundenen von Hand zugeordnet war (`ausgangsZuordnung`) – eine irrtümlich zugeordnete Zeile
+-    eines Kopfblocks gälte sonst beim nächsten Lesen wieder als Kopfzeile,
++    eines Kopfblocks gälte sonst beim nächsten Lesen wieder als Kopfzeile. Die Zeilen unter der
++    Kopfzeile liefert `datenZeilen`: Ein senkrecht verbundener Wert steht dort in jeder Zeile seines
++    Blocks – in der Planliste nie die Plancodierung, der Titel nur neben einer eigenen Plancodierung,
++    und ein verbundener Index bricht an einem Eintrag ohne Index keinen Planlauf ab. Ob eine Zeile
++    auffällig wenig Angaben hat (`auffaelligWenigAngaben`), sagen dort ihre eigenen Zellen; verbundene
++    Werte nehmen den Verdacht nur von Zeilen mit Plancodierung und Titel, sie wecken keinen,
+   * `domain/planlisteAktionen.ts` die Sammelaktionen der Planliste als reine Funktionen (Dialoge in
+     `components/PlanlisteAktionen.tsx`, Store `dokumenteEingangSoll`, `dokumenteVerzeichnis`):
+     `eingangSollStand`/`eingangSollAendern` (nur solange der erste Schritt offen ist,
