@@ -68,6 +68,7 @@ import {
   type ISODate,
   type Loeschvermerk,
   type MailRegel,
+  type Pflichtenheft,
   type PlanDocument,
   type PlanRun,
   type ProcessTemplate,
@@ -977,6 +978,20 @@ export function mitAbhaengigkeiten(abgleich: Abgleich, gewaehlt: Iterable<string
 /* Übernehmen                                                          */
 /* ------------------------------------------------------------------ */
 
+/** Das Pflichtenheft eines kopierten Projekts – Workflows und Kontakte unter ihren neuen Kennungen, auch im Stand der Ausgaben. */
+function pflichtenheftKopieren(ph: Pflichtenheft, ids: ReadonlyMap<ID, ID>): Pflichtenheft {
+  const neu = (id: ID) => ids.get(id) ?? id;
+  const stand = <S extends Pflichtenheft['stand'] | undefined>(x: S): S =>
+    x ? (Object.fromEntries(Object.entries(x).map(([k, w]) => [k.startsWith('wf:') ? `wf:${neu(k.slice(3))}` : k, w])) as S) : x;
+  return {
+    ...ph,
+    workflows: ph.workflows.map((w) => ({ ...w, workflowId: neu(w.workflowId) })),
+    abschnitte: ph.abschnitte.map((a) => (a.kontaktIds.length ? { ...a, kontaktIds: a.kontaktIds.map(neu) } : a)),
+    stand: stand(ph.stand),
+    ausgaben: ph.ausgaben.map((a) => (a.standVorher ? { ...a, standVorher: stand(a.standVorher) } : a)),
+  };
+}
+
 /** Übernimmt ein Projekt der Sicherung samt Inhalt mit neuen Kennungen. */
 function projektKopieren(d: AppData, sicherung: AppData, pid: ID, neueId: (prefix: string) => ID, v: Vermerk): AppData {
   const p = sicherung.projects.find((x) => x.id === pid);
@@ -1022,7 +1037,7 @@ function projektKopieren(d: AppData, sicherung: AppData, pid: ID, neueId: (prefi
   }));
   return {
     ...d,
-    projects: [...d.projects, { ...p, id: projektId }],
+    projects: [...d.projects, { ...p, id: projektId, ...(p.pflichtenheft ? { pflichtenheft: pflichtenheftKopieren(p.pflichtenheft, ids) } : {}) }],
     roles: [...d.roles, ...roles],
     contacts: [...d.contacts, ...contacts],
     templates: [...d.templates, ...templates],
