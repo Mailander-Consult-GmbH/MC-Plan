@@ -53,7 +53,9 @@ import {
 } from './abgleichEintraege';
 import { kontaktName } from './engine';
 import { regelnVon } from './mailRegeln';
+import { neuesProjektMarkieren } from './markierung';
 import { freieTageAenderung } from './protokoll';
+import { mitEigenemKontakt } from './register';
 import {
   funktionsName,
   hatEigenenPlanlauf,
@@ -1202,13 +1204,17 @@ export function konsistenzVerstoesse(d: AppData): string[] {
 /**
  * Übernimmt die gewählten Elemente der Sicherung in den Bestand. Liefert bei
  * einem Verstoß gegen die Konsistenz (nur neue Verstöße zählen) nichts
- * Übernommenes, sondern die Meldungen.
+ * Übernommenes, sondern die Meldungen. `archiviert` sind die im Bereich
+ * archivierten Projekte: Ob neue und kopierte Projekte ihren Stern behalten,
+ * richtet sich nach dem Bestand vorher (`neuesProjektMarkieren`) – sonst
+ * blendete er die übrigen aus.
  */
 export function abgleichAnwenden(
   bestand: AppData,
   sicherungRoh: AppData,
   auswahl: AbgleichAuswahl,
   neueId: (prefix: string) => ID,
+  archiviert: Set<ID>,
 ): AbgleichErgebnis {
   const kopien = new Set(auswahl.kopien ?? []);
   const { abgleich, sicherung: s, eintraege } = ermitteln(bestand, sicherungRoh, new Set(auswahl.getrennt ?? []));
@@ -1300,6 +1306,15 @@ export function abgleichAnwenden(
     const vorher = new Set(d.runs.map((r) => r.id));
     d = projektKopieren(d, sicherungRoh, pid, neueId, v);
     for (const r of d.runs) if (!vorher.has(r.id)) beruehrteLaeufe.add(r.id);
+  }
+  // Der Stern der mitgebrachten Projekte; ohne ihn bekommen sie den eigenen Kontakt wie beim Übernehmen aus dem Register
+  if (!neuesProjektMarkieren(bestand.projects, archiviert)) {
+    const vorher = new Set(bestand.projects.map((p) => p.id));
+    for (const p of d.projects) {
+      if (!p.markiert || vorher.has(p.id)) continue;
+      const ohneStern = { ...p, markiert: false };
+      d = mitEigenemKontakt({ ...d, projects: d.projects.map((x) => (x === p ? ohneStern : x)) }, ohneStern, neueId);
+    }
   }
   d = verweiseBereinigen(d, beruehrteLaeufe, bestand);
   const besetzung = einePersonJeFunktion(

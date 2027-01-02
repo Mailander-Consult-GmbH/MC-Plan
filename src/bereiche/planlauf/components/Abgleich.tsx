@@ -27,6 +27,7 @@ import type { ID } from '../domain/types';
 import { newId, useStore } from '../store/store';
 import { Callout, EmptyState, Modal } from '../../../shared/ui';
 import { formatDate, today } from '../../../shared/dates';
+import { archivierteIds, registerLesen } from '../../../gemeinsam/register';
 import type { Sicherung } from './SicherungEinspielen';
 import { useErfolgsmeldung } from './useErfolgsmeldung';
 import { useAusgangsstand, useVerwerfenFrage } from './Verwerfen';
@@ -169,14 +170,15 @@ export function AbgleichDialog({
       bearbeiter: data.bearbeiter.name,
       heute: today(),
     };
+    const archiviert = archivierteIds(registerLesen(), 'planlauf');
     // Erst auf dem angezeigten Stand prüfen – bei einem Verstoß wird nichts übernommen
-    const probe = abgleichAnwenden(data, sicherung.daten, auswahl, newId);
+    const probe = abgleichAnwenden(data, sicherung.daten, auswahl, newId, archiviert);
     if (!probe.ok) {
       setFehler(probe.fehler);
       return;
     }
     datenAbgleichen((d) => {
-      const ergebnis = abgleichAnwenden(d, sicherung.daten, auswahl, newId);
+      const ergebnis = abgleichAnwenden(d, sicherung.daten, auswahl, newId, archiviert);
       return ergebnis.ok ? ergebnis.daten : d;
     });
     const teile = [anzahl(probe.uebernommen, 'Element übernommen', 'Elemente übernommen')];
