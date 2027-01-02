@@ -21,9 +21,9 @@
  *
  * Grenze: Haben beide Seiten Angaben desselben Eintrags geändert (Titel, Bemerkung …), gilt der
  * jüngere Stand ohne Warnung – der gemeinsame Ausgangsstand, an dem das zu erkennen wäre, ist nicht
- * gespeichert. Die Zeile nennt die Felder. Ebenso ohne Warnung: Haben drei Personen am selben Schritt
- * gearbeitet und hat eine zwischen den beiden anderen entschieden, gilt die neue Zeile der dritten als
- * Erklärung (`erklaert` in `ohneNeueEintragung`) – auch für ein anderes Feld desselben Schritts.
+ * gespeichert. Die Zeile nennt die Felder, kurze mit beiden Werten (`klartextAus`). Ebenso ohne Warnung:
+ * Haben drei Personen dieselbe Angabe eines Schritts geändert und hat eine zwischen den beiden anderen
+ * entschieden, gilt die neue Zeile der dritten als Erklärung (`erklaert` in `ohneNeueEintragung`).
  *
  * Alle Funktionen sind rein.
  */
@@ -606,21 +606,32 @@ const OHNE_PROTOKOLL: [keyof RunStep, string][] = [
 /** Davon ändern sich diese auch mit einem eingefügten oder entfernten Schritt – und den nennt das Protokoll. */
 const MIT_DEN_SCHRITTEN: ReadonlySet<keyof RunStep> = new Set<keyof RunStep>(['antworten', 'naechster', 'parallel']);
 
-/** Felder eines Schritts neben dem Status, deren Änderung das Protokoll festhält – mit dem Namen in der Warnung. */
-const MIT_PROTOKOLL: [(keyof RunStep)[], string][] = [
-  [['durchlauf'], 'Durchlauf'],
-  [['istDatum'], 'Ist'],
-  [['gewaehlteAntwortId'], 'Antwort'],
-  [['nachweisNummer'], 'Nummer'],
-  [['freigabeDatum'], 'Freigabedatum'],
-  [['fristTage'], 'Frist'],
-  [['sollDatum', 'sollManuell', 'sollGrund'], 'Soll'],
-  [['contactId', 'contactManuell'], 'zuständige Person'],
-  [['roleName'], 'Funktion'],
-  [['name'], 'Bezeichnung'],
-  [['bemerkung'], 'Bemerkung'],
-  [['verzugZuordnung', 'nacharbeitSeite'], 'Verzug'],
+/** Ein Feld eines Schritts neben dem Status, dessen Änderung das Protokoll festhält. */
+interface ProtokollFeld {
+  felder: (keyof RunStep)[];
+  /** Name in der Warnung. */
+  name: string;
+  /** Anfang der Zeilen, die es festhalten (`laufAenderungenProtokollieren` in domain/protokoll.ts). */
+  zeile: RegExp;
+  /** Steht auch in der Zeile, die den Schritt erledigt, öffnet oder zurücksetzt. */
+  mitStatus?: boolean;
+}
+const MIT_PROTOKOLL: ProtokollFeld[] = [
+  { felder: ['durchlauf'], name: 'Durchlauf', zeile: RUECKSPRUNG_ZEILE, mitStatus: true },
+  { felder: ['istDatum'], name: 'Ist', zeile: /^Ist von /, mitStatus: true },
+  { felder: ['gewaehlteAntwortId'], name: 'Antwort', zeile: /^Antwort /, mitStatus: true },
+  { felder: ['nachweisNummer'], name: 'Nummer', zeile: /^\S+-Nr\. von /, mitStatus: true },
+  { felder: ['freigabeDatum'], name: 'Freigabedatum', zeile: /^Freigabedatum von /, mitStatus: true },
+  { felder: ['fristTage'], name: 'Frist', zeile: /^Frist von / },
+  { felder: ['sollDatum', 'sollManuell', 'sollGrund'], name: 'Soll', zeile: /^(?:Soll von|Angaben zum Soll von) / },
+  { felder: ['contactId', 'contactManuell'], name: 'zuständige Person', zeile: /^Zuständig(?:keit)? für / },
+  { felder: ['roleName'], name: 'Funktion', zeile: /^Funktion von / },
+  { felder: ['name'], name: 'Bezeichnung', zeile: /^Bezeichnung geändert: / },
+  { felder: ['bemerkung'], name: 'Bemerkung', zeile: /^Bemerkung zu / },
+  { felder: ['verzugZuordnung', 'nacharbeitSeite'], name: 'Verzug', zeile: /^(?:Verzug von|Ursache der Nacharbeit bei) / },
 ];
+/** Mit dieser Zeile kommt ein eingefügter Schritt samt allen Feldern. */
+const SCHRITT_ERGAENZT = /^Schritt „.*“ ergänzt /;
 
 /**
  * Was hier gilt und an `nach` anders ist, ohne dass neue Eintragungen es erklären: Dort gilt der Stand einer
@@ -632,16 +643,21 @@ function ohneNeueEintragung(lauf: PlanRun, nach: PlanRun): string[] {
   // Ob ein Schritt offen oder laufend ist, folgt dem Verlauf
   const stand = (x: RunStep) => (istErledigt(x) ? x.status : 'offen');
   /**
-   * Neues von dort zu einem Schritt erklärt den Unterschied – einen anderen Status nur eine Zeile darüber, und
-   * nicht, wenn hier Jüngeres gilt, das dort nicht gilt.
+   * Neues von dort zu einem Schritt erklärt den Unterschied, wenn seine Zeile das Feld nennt – einen anderen Status
+   * nur eine Zeile darüber –, und nicht, wenn hier Jüngeres dazu gilt, das dort nicht gilt. Eigenes dazu nennt schon
+   * die Warnung „Nimmt zurück …“.
    */
-  const erklaert = (s: RunStep, n: RunStep | undefined) => {
-    if (hier.some((p) => p.stepId === s.id)) return true;
-    const andererStatus = n !== undefined && stand(s) !== stand(n);
-    const zuletzt = juengster(
-      dort.filter((p) => p.stepId === s.id && (!andererStatus || STATUS_ZEILE.test(p.text))).map((p) => p.zeitpunkt),
-    );
-    return zuletzt !== null && !lauf.protokoll.some((p) => p.stepId === s.id && p.zeitpunkt > zuletzt && arbeitAmLauf(p, lauf) && !arbeitAmLauf(p, nach));
+  const erklaert = (s: RunStep, n: RunStep | undefined, feld?: ProtokollFeld) => {
+    const nurStatus = n !== undefined && stand(s) !== stand(n);
+    const zum = (p: ProtokollEintrag) =>
+      p.stepId === s.id &&
+      (!feld ||
+        feld.zeile.test(p.text) ||
+        SCHRITT_ERGAENZT.test(p.text) ||
+        (feld.mitStatus === true && (STATUS_ZEILE.test(p.text) || RUECKSPRUNG_ZEILE.test(p.text))));
+    if (hier.some(zum)) return true;
+    const zuletzt = juengster(dort.filter((p) => zum(p) && (!nurStatus || STATUS_ZEILE.test(p.text))).map((p) => p.zeitpunkt));
+    return zuletzt !== null && !lauf.protokoll.some((p) => zum(p) && p.zeitpunkt > zuletzt && arbeitAmLauf(p, lauf) && !arbeitAmLauf(p, nach));
   };
   const ruecksprung = neu.some((p) => RUECKSPRUNG_ZEILE.test(p.text));
   // Eine umbenannte Funktion schreibt eine Zeile für mehrere Schritte
@@ -651,18 +667,18 @@ function ohneNeueEintragung(lauf: PlanRun, nach: PlanRun): string[] {
   const status = ende(lauf) !== ende(nach) && !neu.some((p) => p.art === 'planlauf') ? [`${laufName(lauf)} (${RUN_STATUS_LABEL[lauf.status].toLowerCase()})`] : [];
   const schritte = lauf.steps.flatMap((s) => {
     const n = danach.get(s.id);
-    if (erklaert(s, n)) return [];
+    const andererStatus = n !== undefined && stand(s) !== stand(n);
+    if ((!n || andererStatus) && erklaert(s, n)) return [];
     if (!n) return dort.some((p) => p.text === schrittEntfernt(s.name)) ? [] : [`„${s.name}“ (eingefügt)`];
     if (ruecksprung && s.durchlauf !== n.durchlauf) return [];
     const [alt, anders] = [formSchritt(s), formSchritt(n)] as Record<string, unknown>[];
-    const andererStatus = stand(s) !== stand(n);
     // „Erledigt“ und „offen“ sagen schon, dass es ein Ist bzw. keine Nummer gibt
     const genannt = (f: (keyof RunStep)[]) => andererStatus && (f.includes('istDatum') || f.every((k) => !alt[k]));
     const felder = [
       ...(andererStatus ? [STEP_STATUS_LABEL[stand(s)].toLowerCase()] : []),
-      ...MIT_PROTOKOLL.filter(([f]) => f.some((k) => stabil(alt[k]) !== stabil(anders[k])))
-        .filter(([f]) => !genannt(f) && !(funktionen && f.includes('roleName')))
-        .map(([, name]) => name),
+      ...MIT_PROTOKOLL.filter(({ felder: f }) => f.some((k) => stabil(alt[k]) !== stabil(anders[k])))
+        .filter((x) => !genannt(x.felder) && !(funktionen && x.felder.includes('roleName')) && (andererStatus || !erklaert(s, n, x)))
+        .map((x) => x.name),
     ];
     if (neu.length === 0) {
       // Beides folgt sonst aus einer neuen Eintragung an anderer Stelle
