@@ -29,7 +29,12 @@ gebündelten Verzeichnisses lassen sich nachträglich herauslösen
 nicht, solange das Verzeichnis einen abgeschlossenen aktuellen Lauf führt
 (`abgeschlossenerVerzeichnislauf` in `engine.ts`, die einzige Stelle für diese
 Frage). Welcher Eintrag einen eigenen Lauf hat, entscheidet allein
-`hatEigenenPlanlauf` in `types.ts`. Den Weg durch einen Workflow – samt
+`hatEigenenPlanlauf` in `types.ts`. Läuft zu einem Plan eines gebündelten
+Verzeichnisses ein Planlauf, setzt `eigeneLaeufeNachziehen`
+(`src/bereiche/planlauf/domain/bestand.ts`) `eigenerLauf` – nach jeder Änderung
+(`bestandAendern`) und beim Laden bzw. Einspielen (`aufbereiten` in
+`src/bereiche/planlauf/store/storage.ts`), ohne Protokolleintrag und ohne neues
+`geaendertAm`; ein abgeschlossener Lauf setzt es nicht. Den Weg durch einen Workflow – samt
 parallelen Blöcken, Ausstiegen und Rücksprüngen – bestimmt allein die
 Ablaufverfolgung in `src/bereiche/planlauf/domain/ablauf.ts` (`nachfolger`,
 `verfolgen`). Die Anwendung rechnet aus den Fristen je Schritt die
