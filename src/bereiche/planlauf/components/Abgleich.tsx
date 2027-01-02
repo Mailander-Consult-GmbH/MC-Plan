@@ -53,8 +53,20 @@ export function quelleText(sicherung: Sicherung): string {
   return sicherung.stand ? `Sicherung vom ${formatDate(sicherung.stand)}` : `Sicherung „${sicherung.datei}“`;
 }
 
-/** Was „alle wählen“ erfasst: nicht, wo der Bestand weiter ist als die Sicherung – das wählt man einzeln. */
-const mitAllen = (e: AbgleichElement) => e.waehlbar && !e.zurueck;
+/** Was „alle wählen“ erfasst: nicht, was hier gelöscht ist oder wo der Bestand weiter ist als die Sicherung – das wählt man einzeln. */
+const mitAllen = (e: AbgleichElement) => e.waehlbar && !e.zurueck && e.zustand !== 'geloescht';
+
+/** Kennzeichen einer Zeile, deren Übernahme nur zurücksetzt. */
+const ZURUECK: Record<NonNullable<AbgleichElement['zurueck']>, { text: string; titel: string }> = {
+  weiter: {
+    text: 'im Bestand weiter',
+    titel: 'Die Sicherung bringt hier nichts Neues. „alle wählen“ lässt diese Zeile aus.',
+  },
+  geaendert: {
+    text: 'im Bestand später geändert',
+    titel: 'Die Sicherung hat in den genannten Feldern etwas anderes – bitte ansehen. „alle wählen“ lässt diese Zeile aus.',
+  },
+};
 
 const anzahl = (n: number, eins: string, mehr: string) => `${n} ${n === 1 ? eins : mehr}`;
 
@@ -206,8 +218,8 @@ export function AbgleichDialog({
               : ZUSTAND_LABEL[e.zustand]}
           </span>
           {e.zurueck ? (
-            <span className="badge" title="„alle wählen“ lässt diese Zeile aus.">
-              {e.art === 'eintrag' ? 'im Bestand weiter' : 'im Bestand später geändert'}
+            <span className="badge" title={ZURUECK[e.zurueck].titel}>
+              {ZURUECK[e.zurueck].text}
             </span>
           ) : null}
           {nurMitgenommen && !gesperrt ? <span className="badge purple">wird mitgenommen</span> : null}
@@ -225,8 +237,9 @@ export function AbgleichDialog({
             ) : null}
             {e.zustand === 'nur_bestand' ? <div>Bleibt unverändert.</div> : null}
             {e.unterschiede.length ? <div className="ab-unterschiede">{e.unterschiede.join(' · ')}</div> : null}
+            {/* Gedämpft, solange „im Bestand weiter“ nicht gewählt ist: Da ist nichts zu tun */}
             {e.warnungen.map((w) => (
-              <div className={`ab-hinweis${imErgebnis && !gesperrt ? ' text-rot-text' : ''}`} key={w}>
+              <div className={imErgebnis && !gesperrt ? 'ab-hinweis text-rot-text' : e.zurueck === 'weiter' ? undefined : 'ab-hinweis'} key={w}>
                 {w}
               </div>
             ))}

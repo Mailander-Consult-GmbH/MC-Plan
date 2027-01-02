@@ -136,8 +136,11 @@ export interface AbgleichElement {
   hinweise: string[];
   /** Was eine Übernahme zurücknimmt, das hier eingetragen wurde – leer: nichts. */
   warnungen: string[];
-  /** Der Bestand ist weiter als die Sicherung: Eine Übernahme setzt zurück – „alle wählen“ lässt die Zeile aus. */
-  zurueck: boolean;
+  /**
+   * Eine Übernahme setzt zurück, „alle wählen“ lässt die Zeile aus: `weiter` – die Sicherung bringt zu dem Eintrag
+   * nichts Neues; `geaendert` – der Bestand ist jünger, die Sicherung hat aber etwas anderes.
+   */
+  zurueck: 'weiter' | 'geaendert' | null;
   vermutlichDasselbe: VermutlichDasselbe | null;
   /** Lässt sich übernehmen (neu, geändert, im Bestand gelöscht). */
   waehlbar: boolean;
@@ -488,7 +491,7 @@ interface Vorlage {
   zuletztSicherung: string | null;
   warnungen?: string[];
   /** Ohne Angabe: geändert, und der Bestand trägt den jüngeren Zeitpunkt. */
-  zurueck?: boolean;
+  zurueck?: AbgleichElement['zurueck'];
   /** false: auch als neues Element nicht vorwählen. */
   vorwaehlen?: boolean;
 }
@@ -535,6 +538,8 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
         : v.unterschiede.length
           ? 'geaendert'
           : 'gleich';
+    const juenger = (v.zuletztBestand ?? '') > (v.zuletztSicherung ?? '');
+    const zurueck = v.zurueck === undefined && juenger ? 'geaendert' : (v.zurueck ?? null);
     const waehlbar = zustand === 'neu' || zustand === 'geaendert' || zustand === 'geloescht';
     const e: AbgleichElement = {
       schluessel: schluessel(v.art, v.id),
@@ -550,7 +555,7 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
       unterschiede: v.unterschiede,
       hinweise: [],
       warnungen: v.warnungen ?? [],
-      zurueck: zustand === 'geaendert' && (v.zurueck ?? (v.zuletztBestand ?? '') > (v.zuletztSicherung ?? '')),
+      zurueck: zustand === 'geaendert' ? zurueck : null,
       vermutlichDasselbe: null,
       waehlbar,
       // Neue Elemente sind vorbelegt – außer in einem Projekt, das vermutlich ein anderes ist, oder wenn sie hier etwas zurücknähmen
@@ -713,7 +718,7 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
         zuletztSicherung: sp?.geaendertAm ?? null,
         warnungen: freieTage ? [`${freieTage} – verschiebt offene Termine.`] : [],
         // Den Zeitpunkt setzt auch das Pflichtenheft – er sagt nicht, wessen Projektdaten jünger sind
-        zurueck: false,
+        zurueck: null,
       },
       andere,
     );

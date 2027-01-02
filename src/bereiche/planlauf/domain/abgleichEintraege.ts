@@ -6,29 +6,35 @@
  * weiß – je Eintrag, auch innerhalb eines Verzeichnisses:
  *  - Planläufe: Es gilt die Seite, die daran gearbeitet hat (abgelesen am Änderungsprotokoll,
  *    `arbeitAmLauf` in domain/protokoll.ts); haben beide, gilt die Sicherung – mit der Warnung, was
- *    sie zurücknimmt.
+ *    sie zurücknimmt. Kennen beide dieselben Eintragungen und führen den Lauf doch verschieden (nach einem
+ *    gleichzeitigen Tausch der Sicherungen), gilt der zuletzt übernommene Stand – ebenso mit Warnung.
  *  - Angaben des Eintrags: der jüngere Stand (`geaendertAm`). Index und Codierung, nach denen der
  *    Planlauf heißt, kommen von der Seite, deren Läufe gelten.
  *  - Ergäbe das keinen stimmigen Stand (etwa hier gebündelt, dort einzeln weitergeführt), folgt auch
  *    die Lage im Verzeichnis den Läufen, notfalls gilt das Verzeichnis samt Plänen wie in der
  *    Sicherung – ebenfalls mit Warnung.
  * Bringt die Sicherung danach nichts Neues, vergleicht die Zeile mit ihr, wie sie ist, und heißt „im
- * Bestand weiter“ (`zurueck`): So lässt sich ein Stand aus einer älteren eigenen Sicherung weiter
- * zurückholen. Was der Bestand gelöscht hat, kommt nicht mit dem Verzeichnis zurück: Gelöschte Pläne
- * und Planläufe bilden eigene Zeilen.
+ * Bestand weiter“ (`zurueck`) – „im Bestand später geändert“, wenn sie in Angaben des Eintrags doch etwas
+ * anderes hat: So lässt sich ein Stand aus einer älteren eigenen Sicherung weiter zurückholen. Was der
+ * Bestand gelöscht hat, kommt nicht mit dem Verzeichnis zurück: Gelöschte Pläne und Planläufe bilden
+ * eigene Zeilen.
  *
  * Grenze: Haben beide Seiten Angaben desselben Eintrags geändert (Titel, Bemerkung …), gilt der
  * jüngere Stand ohne Warnung – der gemeinsame Ausgangsstand, an dem das zu erkennen wäre, ist nicht
- * gespeichert. Die Zeile nennt die Felder.
+ * gespeichert. Die Zeile nennt die Felder. Ebenso ohne Warnung: Ein Soll von Hand oder eine Bemerkung geht
+ * verloren, weil eine dritte Person danach an demselben Schritt etwas anderes eingetragen hat.
  *
  * Alle Funktionen sind rein.
  */
+import { istErledigt } from './ablauf';
 import { regelnVon } from './mailRegeln';
-import { arbeitAmLauf, protokollText } from './protokoll';
+import { arbeitAmLauf, FUNKTIONEN_ZEILE, protokollText, RUECKSPRUNG_ZEILE, schrittEntfernt, STATUS_ZEILE } from './protokoll';
 import {
   DOCUMENT_KIND_LABEL,
   hatEigenenPlanlauf,
   istAktuellerLauf,
+  RUN_STATUS_LABEL,
+  STEP_STATUS_LABEL,
   type AppData,
   type ID,
   type ISODate,
@@ -337,8 +343,27 @@ interface Paar {
   sLaeufe: PlanRun[];
   /** Was nur der Bestand über seine Planläufe weiß – je Lauf; ohne Zeilen: ein Lauf, den die Sicherung nicht führt. */
   arbeit: { lauf: PlanRun; zeilen: ProtokollEintrag[] }[];
-  /** Wer an den Planläufen gearbeitet hat; null: niemand. */
+  /** Wer an den Planläufen gearbeitet hat – sonst, wer ihren Stand zuletzt übernommen hat; null: niemand. */
   seite: 'hier' | 'dort' | 'beide' | null;
+}
+
+/** Wann jemand diesen Lauf zuletzt aus einer Sicherung übernommen hat – leer: noch nie. */
+const uebernommenAm = (r: PlanRun): string => juengster(r.protokoll.filter((p) => p.quelle === 'import').map((p) => p.zeitpunkt)) ?? '';
+
+/**
+ * Beide Seiten kennen dieselben Eintragungen und führen einen Lauf doch verschieden: Sie haben ihre Sicherungen
+ * am selben Tag getauscht, und jede nahm den Stand der anderen – oder eine hat einen älteren zurückgeholt. Dann
+ * gilt der zuletzt übernommene Stand, auf beiden Seiten derselbe; sonst wechselte er bei jedem Abgleich. null:
+ * kein solcher Lauf, oder es lässt sich nicht sagen.
+ */
+function zuletztUebernommen(bLaeufe: PlanRun[], sNach: Map<ID, PlanRun>): 'hier' | 'dort' | null {
+  const verschieden = bLaeufe.flatMap((b) => {
+    const s = sNach.get(b.id);
+    return s && !laufGleich(b, s) && !nurAbgeleitet(b, s) ? [[uebernommenAm(b), uebernommenAm(s)]] : [];
+  });
+  const hier = juengster(verschieden.map(([b]) => b)) ?? '';
+  const dort = juengster(verschieden.map(([, s]) => s)) ?? '';
+  return hier === dort ? null : hier > dort ? 'hier' : 'dort';
 }
 
 function paarBilden(b: PlanDocument, s: PlanDocument, bLaeufe: PlanRun[], sLaeufe: PlanRun[]): Paar {
@@ -349,10 +374,15 @@ function paarBilden(b: PlanDocument, s: PlanDocument, bLaeufe: PlanRun[], sLaeuf
     const anders = sNach.get(lauf.id);
     // Ein früherer Lauf, den nur der Bestand führt, bleibt bei jeder Übernahme stehen
     if (!anders && !istAktuellerLauf(lauf)) continue;
+    // Stehen beide Seiten gleich da, ist nichts zu entscheiden – auch wenn jede auf eigenem Weg dorthin kam
+    if (anders && laufGleich(lauf, anders)) continue;
     const zeilen = arbeitOhne(lauf, anders);
     if (zeilen.length > 0 || !anders) arbeit.push({ lauf, zeilen });
   }
-  const dort = sLaeufe.some((r) => !bNach.has(r.id) || arbeitOhne(r, bNach.get(r.id)).length > 0);
+  const dort = sLaeufe.some((r) => {
+    const hier = bNach.get(r.id);
+    return !hier || (!laufGleich(hier, r) && arbeitOhne(r, hier).length > 0);
+  });
   return {
     b,
     s,
@@ -360,19 +390,23 @@ function paarBilden(b: PlanDocument, s: PlanDocument, bLaeufe: PlanRun[], sLaeuf
     bLaeufe,
     sLaeufe,
     arbeit,
-    seite: arbeit.length > 0 ? (dort ? 'beide' : 'hier') : dort ? 'dort' : null,
+    seite: arbeit.length > 0 ? (dort ? 'beide' : 'hier') : dort ? 'dort' : zuletztUebernommen(bLaeufe, sNach),
   };
 }
 
-/** Der Eintrag der Seite, deren Planläufe gelten – ohne Arbeit an den Läufen der jüngere Stand. */
+/** Der Eintrag der Seite, deren Planläufe gelten – gilt keine, der jüngere Stand. */
 const seiteDerLaeufe = (p: Paar): PlanDocument => (p.seite === 'hier' ? p.b : p.seite ? p.s : p.juenger);
 
-/** Unterscheiden sich zwei Stände eines Laufs nur in dem, was aus dem Eingang Soll seines Eintrags folgt (Basisplan, Eingang des offenen ersten Schritts)? */
+/** Unterscheiden sich zwei Stände eines Laufs nur in dem, was aus dem Eingang Soll seines Eintrags folgt (Basisplan, Eingang des offenen ersten Schritts im ersten Durchlauf)? */
 function nurAbgeleitet(b: PlanRun, s: PlanRun): boolean {
   const form = (r: PlanRun) => ({
     ...formLauf(r),
     basis: null,
-    steps: r.steps.map((x) => ({ ...formSchritt(x), ...(x.istDatum ? {} : { eingangIst: null }) })),
+    steps: r.steps.map((x) => ({
+      ...formSchritt(x),
+      ...(x.istDatum || x.durchlauf > 1 ? {} : { eingangIst: null }),
+      historie: x.historie.map(historieSchluessel),
+    })),
   });
   return stabil(form(b)) === stabil(form(s));
 }
@@ -410,6 +444,17 @@ function angabenVon(p: Paar, verzeichnis: Paar | undefined, mitLage: boolean): P
     titel: lauf.nummer ? p.juenger.titel : lauf.titel,
     ...(mitLage ? { parentId: lauf.parentId, planlaufModus: lauf.planlaufModus, eigenerLauf: lauf.eigenerLauf } : {}),
   };
+}
+
+/** Angaben, die den Planläufen folgen, wenn hier an ihnen gearbeitet wurde. */
+const MIT_DEN_LAEUFEN: (keyof PlanDocument)[] = ['index', 'nummer', 'eingangSoll', 'parentId', 'planlaufModus', 'eigenerLauf'];
+
+/** Hat die Sicherung eigene Angaben zu einem Eintrag, dessen jüngerer Stand hier gilt? Dann bringt sie womöglich doch etwas Neues. */
+function andereAngaben(p: Paar | undefined, paare: Map<ID, Paar>): boolean {
+  if (!p) return false;
+  const gearbeitet = p.seite === 'hier' || (p.b.parentId !== null && paare.get(p.b.parentId)?.seite === 'hier');
+  const form = (d: PlanDocument) => ohne(formEintrag(d), ...(gearbeitet ? MIT_DEN_LAEUFEN : []));
+  return stabil(form(p.b)) !== stabil(form(p.s));
 }
 
 const jeEintrag = (runs: PlanRun[]) => {
@@ -509,6 +554,75 @@ const OHNE_PROTOKOLL: [keyof RunStep, string][] = [
 /** Davon ändern sich diese auch mit einem eingefügten oder entfernten Schritt – und den nennt das Protokoll. */
 const MIT_DEN_SCHRITTEN: ReadonlySet<keyof RunStep> = new Set<keyof RunStep>(['antworten', 'naechster', 'parallel']);
 
+/** Felder eines Schritts neben dem Status, deren Änderung das Protokoll festhält – mit dem Namen in der Warnung. */
+const MIT_PROTOKOLL: [(keyof RunStep)[], string][] = [
+  [['durchlauf'], 'Durchlauf'],
+  [['istDatum'], 'Ist'],
+  [['gewaehlteAntwortId'], 'Antwort'],
+  [['nachweisNummer'], 'Nummer'],
+  [['freigabeDatum'], 'Freigabedatum'],
+  [['fristTage'], 'Frist'],
+  [['sollDatum', 'sollManuell', 'sollGrund'], 'Soll'],
+  [['contactId', 'contactManuell'], 'zuständige Person'],
+  [['roleName'], 'Funktion'],
+  [['name'], 'Bezeichnung'],
+  [['bemerkung'], 'Bemerkung'],
+  [['verzugZuordnung', 'nacharbeitSeite'], 'Verzug'],
+];
+
+/**
+ * Was hier gilt und an `nach` anders ist, ohne dass neue Eintragungen es erklären: Dort gilt der Stand einer
+ * anderen Übernahme (siehe `zuletztUebernommen`). Je Schritt mit dem hiesigen Status: „„Freigabe“ (erledigt, Nummer)“.
+ */
+function ohneNeueEintragung(lauf: PlanRun, nach: PlanRun): string[] {
+  const [hier, dort] = [arbeitOhne(lauf, nach), arbeitOhne(nach, lauf)];
+  const neu = [...hier, ...dort];
+  // Ob ein Schritt offen oder laufend ist, folgt dem Verlauf
+  const stand = (x: RunStep) => (istErledigt(x) ? x.status : 'offen');
+  /**
+   * Neues von dort zu einem Schritt erklärt den Unterschied – einen anderen Status nur eine Zeile darüber, und
+   * nicht, wenn hier Jüngeres gilt, das dort nicht gilt.
+   */
+  const erklaert = (s: RunStep, n: RunStep | undefined) => {
+    if (hier.some((p) => p.stepId === s.id)) return true;
+    const andererStatus = n !== undefined && stand(s) !== stand(n);
+    const zuletzt = juengster(
+      dort.filter((p) => p.stepId === s.id && (!andererStatus || STATUS_ZEILE.test(p.text))).map((p) => p.zeitpunkt),
+    );
+    return zuletzt !== null && !lauf.protokoll.some((p) => p.stepId === s.id && p.zeitpunkt > zuletzt && arbeitAmLauf(p, lauf) && !arbeitAmLauf(p, nach));
+  };
+  const ruecksprung = neu.some((p) => RUECKSPRUNG_ZEILE.test(p.text));
+  // Eine umbenannte Funktion schreibt eine Zeile für mehrere Schritte
+  const funktionen = neu.some((p) => FUNKTIONEN_ZEILE.test(p.text));
+  const danach = new Map(nach.steps.map((s) => [s.id, s]));
+  const ende = (r: PlanRun) => `${r.status === 'abgebrochen'}|${Boolean(r.ersetztDurch)}`;
+  const status = ende(lauf) !== ende(nach) && !neu.some((p) => p.art === 'planlauf') ? [`${laufName(lauf)} (${RUN_STATUS_LABEL[lauf.status].toLowerCase()})`] : [];
+  const schritte = lauf.steps.flatMap((s) => {
+    const n = danach.get(s.id);
+    if (erklaert(s, n)) return [];
+    if (!n) return dort.some((p) => p.text === schrittEntfernt(s.name)) ? [] : [`„${s.name}“ (eingefügt)`];
+    if (ruecksprung && s.durchlauf !== n.durchlauf) return [];
+    const [alt, anders] = [formSchritt(s), formSchritt(n)] as Record<string, unknown>[];
+    const andererStatus = stand(s) !== stand(n);
+    // „Erledigt“ und „offen“ sagen schon, dass es ein Ist bzw. keine Nummer gibt
+    const genannt = (f: (keyof RunStep)[]) => andererStatus && (f.includes('istDatum') || f.every((k) => !alt[k]));
+    const felder = [
+      ...(andererStatus ? [STEP_STATUS_LABEL[stand(s)].toLowerCase()] : []),
+      ...MIT_PROTOKOLL.filter(([f]) => f.some((k) => stabil(alt[k]) !== stabil(anders[k])))
+        .filter(([f]) => !genannt(f) && !(funktionen && f.includes('roleName')))
+        .map(([, name]) => name),
+    ];
+    if (neu.length === 0) {
+      // Beides folgt sonst aus einer neuen Eintragung an anderer Stelle
+      if (alt.eingangIst && alt.eingangIst !== anders.eingangIst && s.durchlauf > 1) felder.push('Eingang');
+      const frueher = new Set(n.historie.map(historieSchluessel));
+      if (s.historie.some((h) => !frueher.has(historieSchluessel(h)))) felder.push('frühere Durchläufe');
+    }
+    return felder.length ? [`„${s.name}“ (${felder.join(', ')})`] : [];
+  });
+  return [...status, ...schritte];
+}
+
 /** Warnungen zu einem Eintrag: was die Übernahme von `ziel` (Eintrag und Planläufe) hier zurücknimmt. */
 function warnungenZu(p: Paar, ziel: PlanDocument, zielLaeufe: Map<ID, PlanRun>, vorlagen: ReadonlySet<ID>, istOben: boolean): string[] {
   const wo = istOben ? '' : ` – ${eintragName(p.b)}`;
@@ -520,7 +634,9 @@ function warnungenZu(p: Paar, ziel: PlanDocument, zielLaeufe: Map<ID, PlanRun>, 
     if (!nach) return zeilen.length ? zeilen : [{ zeitpunkt: '', text: laufName(lauf) }];
     if (laufGleich(lauf, nach)) return [];
     // Zeilen zu einem Schritt zählen nur, wenn die Übernahme ihn ändert – die zum Ende des Laufs ebenso
-    const gleichesEnde = lauf.status === nach.status && Boolean(lauf.ersetztDurch) === Boolean(nach.ersetztDurch);
+    const ersatzlos = (r: PlanRun) => r.status === 'abgebrochen' && r.abbruchArt === 'ersatzlos';
+    const gleichesEnde =
+      lauf.status === nach.status && Boolean(lauf.ersetztDurch) === Boolean(nach.ersetztDurch) && ersatzlos(lauf) === ersatzlos(nach);
     const davor = new Map(lauf.steps.map((s) => [s.id, s]));
     const danach = new Map(nach.steps.map((s) => [s.id, s]));
     return zeilen.filter((z) => {
@@ -539,6 +655,17 @@ function warnungenZu(p: Paar, ziel: PlanDocument, zielLaeufe: Map<ID, PlanRun>, 
       `Nimmt zurück, was hier eingetragen wurde${wo}: ${texte.slice(-3).join('; ')}${
         mehr > 0 ? ` und ${anzahl(mehr, 'weiterer Eintrag', 'weitere Einträge')}` : ''
       }.`,
+    );
+  }
+
+  const stand = p.bLaeufe.flatMap((lauf) => {
+    const nach = zielLaeufe.get(lauf.id);
+    return nach && !laufGleich(lauf, nach) ? ohneNeueEintragung(lauf, nach) : [];
+  });
+  if (stand.length) {
+    const mehr = stand.length - 3;
+    warnungen.push(
+      `Ersetzt, was hier gilt${wo}: ${stand.slice(0, 3).join('; ')}${mehr > 0 ? ` und ${anzahl(mehr, 'weiterer Schritt', 'weitere Schritte')}` : ''}.`,
     );
   }
 
@@ -589,8 +716,8 @@ export interface EintragsZeile {
   unterschiede: string[];
   /** Was die Übernahme hier zurücknimmt. */
   warnungen: string[];
-  /** Die Sicherung bringt nichts Neues, sie setzt zurück („im Bestand weiter“). */
-  zurueck: boolean;
+  /** Die Übernahme setzt nur zurück – siehe `AbgleichElement.zurueck`. */
+  zurueck: 'weiter' | 'geaendert' | null;
   /** Planläufe des Bestands, die bei der Übernahme enden. */
   enden: number;
   /** Pläne, die der Bestand schon führt, obwohl ihm der oberste Eintrag fehlt. */
@@ -649,7 +776,7 @@ export function eintraegeVergleichen(
 
   const zeile = (id: ID): EintragsZeile => {
     const weitergefuehrt = standEinheiten.get(id);
-    const leer = { unterschiede: [], warnungen: [], zurueck: false, enden: 0, schonHier: 0 };
+    const leer = { unterschiede: [], warnungen: [], zurueck: null, enden: 0, schonHier: 0 };
     if (!weitergefuehrt) return { id, bestand: bEinheiten.get(id), sicherung: undefined, zuletztSicherung: null, ...leer };
     const roh = rohEinheiten.get(id);
     const zuletztSicherung = einheitZuletzt(roh ?? weitergefuehrt);
@@ -664,13 +791,13 @@ export function eintraegeVergleichen(
     };
     let se = weitergefuehrt;
     let { be, unterschiede } = vergleich(se);
-    let zurueck = false;
+    let zurueck: EintragsZeile['zurueck'] = null;
     if (unterschiede.length === 0 && roh && bDocs.has(id)) {
       const ohneWeiteres = vergleich(roh);
       if (ohneWeiteres.unterschiede.length) {
         ({ be, unterschiede } = ohneWeiteres);
         se = roh;
-        zurueck = true;
+        zurueck = roh.docs.some((d) => andereAngaben(paare.get(d.id), paare)) ? 'geaendert' : 'weiter';
       }
     }
     const enden = endendeLaeufe(be, se);

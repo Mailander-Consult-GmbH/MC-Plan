@@ -103,6 +103,8 @@ export const UMSTELLUNG_FASSUNG13 = 'KaPlan (Umstellung auf Fassung 13)';
 export const protokollText = (p: Pick<ProtokollEintrag, 'text'>): string =>
   p.text.replace(/^(Schritt „.*“ ergänzt \(), /, '$1');
 
+export const schrittEntfernt = (name: string): string => `Schritt „${name}“ entfernt`;
+
 function antwortText(s: RunStep): string | null {
   if (s.typ !== 'entscheidung' || s.antworten.length === 0) return null;
   return (s.antworten.find((a) => a.id === s.gewaehlteAntwortId) ?? s.antworten[0])?.text ?? null;
@@ -348,7 +350,7 @@ export function laufAenderungenProtokollieren(
       });
     }
   }
-  for (const a of alt.steps) if (!neuIds.has(a.id)) schreibe(`Schritt „${a.name}“ entfernt`, null, 'termin');
+  for (const a of alt.steps) if (!neuIds.has(a.id)) schreibe(schrittEntfernt(a.name), null, 'termin');
   if (besetzung.length > 0) schreibe(`${BESETZUNG_ZEILE}${besetzung.join('; ')}`);
 
   // Lauf
@@ -454,6 +456,13 @@ export function freieTageVorBasis({ basis, protokoll }: Pick<PlanRun, 'basis' | 
   return Boolean(basis && (protokoll ?? []).some((p) => p.zeitpunkt < basis.festgelegtAm && FREIE_TAGE_ZEILE.test(p.text)));
 }
 
+/** Eine umbenannte oder ersetzte Funktion – eine Zeile für mehrere Schritte. */
+export const FUNKTIONEN_ZEILE = /^Funktion von \d+ Schritten geändert: /;
+/** Ein Schritt ist erledigt, übersprungen oder wieder offen – nur solche Zeilen ändern seinen Status. */
+export const STATUS_ZEILE = /^„.*“ (?:erledigt|übersprungen|jetzt (?:erledigt|übersprungen)|wieder geöffnet)/;
+/** Ein Rücksprung oder eine erneute Bearbeitung – eine Zeile, die auch andere Schritte zurücksetzt. */
+export const RUECKSPRUNG_ZEILE = /(?:Rücksprung zu „.*?“|erneute Bearbeitung), Durchlauf (\d+), /;
+
 /**
  * Was eine Zeile über den Stand ihres Schritts sagt – und ob er noch so ist. Nach einem Abgleich, der
  * den Stand der Sicherung nahm, stehen die eigenen Zeilen weiter im Protokoll, gelten aber nicht mehr:
@@ -462,7 +471,7 @@ export function freieTageVorBasis({ basis, protokoll }: Pick<PlanRun, 'basis' | 
  * keines, gilt die Zeile – schlimmstenfalls warnt der Abgleich einmal zu viel.
  */
 const STAND_ZEILEN: [RegExp, (s: RunStep, wert: string) => boolean][] = [
-  [/(?:Rücksprung zu „.*?“|erneute Bearbeitung), Durchlauf (\d+), /, (s, durchlauf) => s.durchlauf >= Number(durchlauf)],
+  [RUECKSPRUNG_ZEILE, (s, durchlauf) => s.durchlauf >= Number(durchlauf)],
   [
     /^„.*?“ (?:erledigt|übersprungen) \(Ist (\d\d\.\d\d\.\d{4})[,)]/,
     (s, ist) => (istErledigt(s) && datum(s.istDatum) === ist) || s.historie.some((h) => datum(h.ist) === ist),
