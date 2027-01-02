@@ -71,6 +71,30 @@ export function laufRechnen(daten: AppData, run: PlanRun, heute?: ISODate): Plan
   );
 }
 
+/** Der Tag, für den die Termine eines Bestands gerechnet sind – gemerkt am Bestand selbst, nie gespeichert. */
+const rechentag = new WeakMap<AppData, ISODate>();
+
+/** Merkt, dass alle Läufe dieses Bestands eben für `heute` gerechnet wurden (`termineAb`). */
+export function gerechnetFuer(daten: AppData, heute: ISODate): AppData {
+  rechentag.set(daten, heute);
+  return daten;
+}
+
+/**
+ * Der Bestand mit den Terminen ab `heute`, nur für die Anzeige: Das Soll
+ * künftiger Schritte zählt frühestens ab heute, steht aber so am Schritt, wie
+ * es beim Laden bzw. mit der letzten Änderung gerechnet wurde. Blieb das
+ * Fenster seither über Mitternacht offen, zeigten Planlauf, Langfassung und
+ * Terminmatrix sonst andere Termine als nach dem Neuladen. Gerechnet wird nur,
+ * wenn der Bestand nicht schon für diesen Tag gerechnet ist; ändert sich kein
+ * Lauf, kommt derselbe Bestand zurück.
+ */
+export function termineAb(daten: AppData, heute: ISODate): AppData {
+  if (rechentag.get(daten) === heute) return daten;
+  const runs = daten.runs.map((r) => laufRechnen(daten, r, heute));
+  return runs.some((r, i) => r !== daten.runs[i]) ? { ...daten, runs } : daten;
+}
+
 /** Ersetzt einen Lauf (Rückgabe von `fn`); unbekannte Läufe bleiben, wie sie sind. */
 export function laufAendern(daten: AppData, runId: ID, fn: (run: PlanRun) => PlanRun): AppData {
   let geaendert = false;
@@ -107,9 +131,9 @@ export function bestandAendern(
   if (roh === alt) return alt;
   const neu = zustaendigkeitenNachziehen(eigeneKontakteSichern(roh, neueId));
   const gerechnet: AppData = { ...neu, runs: neu.runs.map((r) => laufRechnen(neu, basisNachtragen(neu, r), heute)) };
-  if (optionen.protokoll === false) return gerechnet;
+  if (optionen.protokoll === false) return gerechnetFuer(gerechnet, heute);
   const mitProtokoll = protokollNachziehen(alt, gerechnet, gerechnet.bearbeiter?.name ?? '', zeitpunkt);
-  return geaendertAmSetzen(alt, mitProtokoll, zeitpunkt);
+  return gerechnetFuer(geaendertAmSetzen(alt, mitProtokoll, zeitpunkt), heute);
 }
 
 /* ------------------------------------------------------------------ */

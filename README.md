@@ -287,9 +287,9 @@ ein Reiterwechsel innerhalb einer Seite scrollt nicht.
 Listen und Planlauf in allen drei Bereichen von selbst neu – bei der Rückkehr ins Fenster sofort, sonst
 innerhalb einer Minute (`useHeute` in `src/shared/tag.ts`, aufgerufen in der `App.tsx` jedes Bereichs).
 Offene Dialoge, Eingaben, Auswahl, Filter und die Stelle der Liste bleiben dabei stehen, auch ein mit
-„heute“ vorbelegtes Datum in einem offenen Dialog. Gespeichert wird nichts: Im Planlauf und in der
-Langfassung und der Terminmatrix des Exports stehen die voraussichtlichen Soll-Termine künftiger Schritte
-deshalb bis zur nächsten Änderung oder bis zum Neuladen auf dem Stand des Vortags – sie gehören zum Bestand.
+„heute“ vorbelegtes Datum in einem offenen Dialog. Die voraussichtlichen Soll-Termine künftiger Schritte –
+im Planlauf, in der Langfassung und der Terminmatrix des Exports – rechnet das Planlaufmanagement dabei ab
+dem neuen Tag, wie nach einem Neuladen (`termineAb` in `domain/bestand.ts`). Gespeichert wird dadurch nichts.
 
 **Suche mit mehreren Wörtern:** In den Listen des Planlaufmanagements grenzen mehrere Wörter ein – eine
 Zeile trifft, wenn jedes Wort irgendwo in ihr vorkommt, gleich in welcher Reihenfolge und ohne Groß- und
@@ -3062,7 +3062,10 @@ Einspielen, gleich welchen Bereichs, die älteste zuerst (`nachRaeumenSpeichern`
 `src/shared/speicher.ts`); reicht das nicht, kommen sie zurück.
 Speichert ein anderes Fenster (Tab oder installierte App) den Bestand, lädt die Anwendung dessen
 Stand nach, statt ihn mit dem eigenen älteren zu überschreiben (`useFremdeAenderung`) – außer, hier
-steht noch etwas, das sich nicht speichern ließ (siehe „Voller Speicher“).
+steht noch etwas, das sich nicht speichern ließ (siehe „Voller Speicher“). Ist dabei weggefallen, was hier
+gerade in einem Dialog offen ist – ein Plan, Planverzeichnis oder Planpaket, ein Workflow, eine Funktion –,
+steht über seinen Knöpfen „Dieser Eintrag wurde in einem anderen Fenster gelöscht und lässt sich nicht mehr
+speichern.“; *Speichern* ist gesperrt, die Eingaben bleiben zum Kopieren stehen.
 
 **Voller Speicher.** Der Browser gibt KaPlan nur begrenzt Platz – alle Bereiche zusammen, je nach
 Workflow reicht er für einige hundert Planläufe. Im Planlaufmanagement gilt dazu:
@@ -4380,7 +4383,7 @@ src/
     dates.ts     Fristen- und Datumsrechnung, Osterformel und gesetzliche Feiertage
                  Baden-Württembergs (ostersonntag, feiertageBadenWuerttemberg)
     tag.ts       Der heutige Tag für die Anzeige (useHeute): Nach Mitternacht zeichnet ein offenes
-                 Fenster neu, ohne zu speichern
+                 Fenster neu, ohne zu speichern (auch im Store des Planlaufmanagements)
     xlsx.ts      Erzeugt Excel-Arbeitsmappen ohne externe Abhängigkeit (mit Zellformaten, Filterpfeilen,
                  wiederholten Kopfzeilen und Fußzeile)
     xlsxLesen.ts Liest Excel- und CSV-Listen für die Importe (Zahlenformate aus Nullen wie „00000“
@@ -4464,7 +4467,8 @@ src/
                      Prüfpunkte, Urteil je Unterlage, Mängel ohne mangelhafte Unterlage
                      (maengelOhneUnterlage), Ergebnis, Vorbelegung,
                      Druckfassung (pruefberichtHtml, PRUEFBERICHT_STIL)
-        bestand.ts   Ablauf von mutate (Basisplan nachtragen: basisNachtragen), Löschen mit
+        bestand.ts   Ablauf von mutate (Basisplan nachtragen: basisNachtragen), Termine ab heute
+                     für die Anzeige eines offen gebliebenen Fensters (termineAb), Löschen mit
                      Löschvermerk, Sammelaktionen (auch Soll vorgeben – Datum oder Verschiebung –
                      und zurücknehmen: sollStand, sollVorgeben, sollZuruecknehmen), herausgelöster
                      Plan (herausgeloesterPlan, Text der Rückfrage: herausloesenText),
@@ -4641,7 +4645,7 @@ src/
                      workflowAuswahl.ts (Workflow-Auswahl: Projektvarianten zuerst, zuletzt
                      verwendeter vorgewählt; angepasste Schritte je Workflow gemerkt),
                      Verwerfen (Rückfrage „Änderungen verwerfen?“ der Dialoge mit längerer
-                     Eingabe) …)
+                     Eingabe; GeloeschtHinweis: in einem anderen Fenster gelöscht) …)
     baubetrieb/  Bereich „Baubetriebsplanung“ (erster Entwurf)
       index.tsx  Einstiegspunkt samt Datenbestand des Bereichs
       App.tsx    Seitenleiste, Kopfzeile und Auswahl der Ansicht

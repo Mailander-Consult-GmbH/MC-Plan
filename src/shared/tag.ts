@@ -9,8 +9,10 @@
  * Ergebnis merkt (`useMemo`, Zwischenspeicher), führt den Tag bei den
  * Abhängigkeiten auf – sonst bliebe dort der Vortag stehen.
  *
- * Es ändert sich nur die Anzeige: Am Bestand wird nichts gerechnet und nichts
- * gespeichert, und was offen ist – Dialoge, Eingaben, Auswahl –, bleibt stehen.
+ * Es ändert sich nur die Anzeige: Gespeichert wird nichts, und was offen ist –
+ * Dialoge, Eingaben, Auswahl –, bleibt stehen. Hängt schon am Bestand etwas vom
+ * Tag ab, rechnet der Store des Bereichs es für die Anzeige nach (im
+ * Planlaufmanagement das Soll künftiger Schritte).
  */
 import { useSyncExternalStore } from 'react';
 import { today, type ISODate } from './dates';

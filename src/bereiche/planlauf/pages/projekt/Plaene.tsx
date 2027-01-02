@@ -106,7 +106,7 @@ import { plaeneMitEingangSoll } from '../../domain/planlisteAktionen';
 import { beispielCodeFuer, codierungSchluessel, codierungsGruppen, gleicheCodierung, hatSchema } from '../../domain/plancodierung';
 import { aktuellerEigenerLauf, indexNachtragbar, schritteOhnePerson } from '../../domain/planlisteImport';
 import { useWorkflowWahl, workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
-import { useVerwerfenFrage } from '../../components/Verwerfen';
+import { GeloeschtHinweis, useVerwerfenFrage } from '../../components/Verwerfen';
 import { useErfolgsmeldung } from '../../components/useErfolgsmeldung';
 import {
   EingangSollDialog,
@@ -1260,7 +1260,10 @@ export function PlanDialog({
     !data.runs.some((r) => r.documentId === eltern.id && belegtEintrag(r))
       ? eltern
       : undefined;
-  const braucheLauf = Boolean(verzeichnisOhneLauf) || (!vorhandenerLauf && !laeuftMit && !verzeichnisEinzeln);
+  /** In einem anderen Fenster gelöscht – der Dialog lässt sich dann nicht mehr speichern (GeloeschtHinweis). */
+  const geloescht = doc !== undefined && !data.documents.some((d) => d.id === doc.id);
+  const braucheLauf =
+    !geloescht && (Boolean(verzeichnisOhneLauf) || (!vorhandenerLauf && !laeuftMit && !verzeichnisEinzeln));
   /**
    * Die Textangaben ohne Leerzeichen am Rand (etwa aus einer Tabelle kopiert) –
    * so gehen sie in den Bestand, in den Namen des Planlaufs und in die Suche
@@ -1715,8 +1718,9 @@ export function PlanDialog({
         klickDanebenSchliesst={false}
         footer={
           <>
+            {geloescht ? <GeloeschtHinweis was="Dieser Eintrag" /> : null}
             {doc ? (
-              <button type="button" className="btn btn-danger" onClick={() => setLoeschen(true)}>
+              <button type="button" className="btn btn-danger" onClick={() => setLoeschen(true)} disabled={geloescht}>
                 <Icon name="loeschen" size={14} /> Löschen
               </button>
             ) : (
@@ -1729,7 +1733,7 @@ export function PlanDialog({
             <button type="button" className="btn" onClick={verwerfen.schliessen}>
               Abbrechen
             </button>
-            <button type="button" className="btn btn-primary" onClick={() => speichern()}>
+            <button type="button" className="btn btn-primary" onClick={() => speichern()} disabled={geloescht}>
               {braucheLauf ? (doc ? 'Planlauf starten' : 'Anlegen und Planlauf starten') : 'Speichern'}
             </button>
           </>
@@ -1737,7 +1741,7 @@ export function PlanDialog({
       >
         <div className="stack" style={{ gap: 16 }}>
           {/* Wo ein vorhandener Eintrag im Planlauf steht, steht oben – mit „Planlauf öffnen“ */}
-          {doc ? laufStand : null}
+          {doc && !geloescht ? laufStand : null}
           <div className="form-grid">
             <Field label="Art">
               <Select
@@ -2056,7 +2060,7 @@ export function PlanDialog({
         />
       ) : null}
 
-      {loeschen && doc ? (
+      {loeschen && doc && !geloescht ? (
         <EintraegeLoeschenDialog
           ids={[doc.id]}
           onClose={() => setLoeschen(false)}
