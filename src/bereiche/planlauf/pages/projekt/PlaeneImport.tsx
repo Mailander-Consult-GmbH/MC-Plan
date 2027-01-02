@@ -27,6 +27,13 @@
  * vergleichen, aus der ersten; eine Zeile mit „entfällt“ gilt nur, wenn es keine
  * andere gibt); nichts wird doppelt angelegt.
  *
+ * Die Vorschau folgt dem Bestand: Sie wird aus der gelesenen Tabelle und dem
+ * aktuellen Stand gerechnet (`auswertung`), auch wenn ein anderes Fenster ihn
+ * ändert, während der Dialog offen ist – sonst legte „übernehmen“ an, was es
+ * inzwischen gibt. Festgehalten ist nur, was jemand von Hand gewählt hat, je
+ * Stelle in der Vorschau: die Haken, die von der Vorwahl abweichen (`vonHand`),
+ * und „Neuen Planlauf starten“ (`ohneNeustart`).
+ *
  * Was die Datei nicht nennt: Pläne und Planverzeichnisse mit laufendem Planlauf,
  * die in der Liste fehlen, obwohl sie zu ihr gehören (`nichtInDerDatei`), und
  * die, die sie mit „entfällt“ nennt, stehen über der Tabelle und in der
@@ -231,6 +238,8 @@ import { BlattAuswahl, SpaltenZuordnen } from '../../components/SpaltenZuordnen'
 import { useAusgangsstand, useVerwerfenFrage } from '../../components/Verwerfen';
 
 interface Zeile {
+  /** Stelle in der Vorschau – sie bleibt, wenn sich der Bestand ändert; an ihr hängt, was von Hand gewählt ist. */
+  stelle: number;
   doc: Omit<PlanDocument, 'id' | 'parentId' | 'paketId'>;
   /** Die Angaben der Zeile, wie sie gelesen wurden – Grundlage des Abgleichs. */
   eintrag: ZeilenEintrag;
@@ -401,19 +410,23 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const inputRef = useRef<HTMLInputElement>(null);
   const fehlerRef = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
-  const [fehler, setFehler] = useState('');
+  /** Meldung des Lesens bzw. Übernehmens – was die Auswertung der Tabelle meldet, steht in `auswertung`. */
+  const [meldung, setMeldung] = useState('');
   const [datei, setDatei] = useState('');
-  const [vorschau, setVorschau] = useState<Zeile[]>([]);
-  /** Gewählte Zeilen (Stelle in der Vorschau). */
-  const [gewaehlt, setGewaehlt] = useState<Set<number>>(new Set());
+  /**
+   * Haken der Person, je Stelle in der Vorschau – nur, wo sie von der Vorwahl abweichen. So bleiben sie stehen, wenn
+   * sich der Bestand ändert, und alle übrigen Zeilen folgen ihrer neuen Vorwahl.
+   */
+  const [vonHand, setVonHand] = useState<ReadonlyMap<number, boolean>>(new Map());
   /** Auch die unveränderten Zeilen ohne Hinweis zeigen – sonst stehen nur Änderungen und Hinweise in der Vorschau. */
   const [unveraenderteZeigen, setUnveraenderteZeigen] = useState(false);
-  /** Zeilen mit ersatzlos abgebrochenem Planlauf, die keinen neuen starten – nur der Index wird übernommen. */
-  const [ohneNeustart, setOhneNeustart] = useState<Set<Zeile>>(new Set());
+  /** Zeilen (ihre Stelle) mit ersatzlos abgebrochenem Planlauf, die keinen neuen starten – nur der Index wird übernommen. */
+  const [ohneNeustart, setOhneNeustart] = useState<ReadonlySet<number>>(new Set());
   /** Blätter der Datei, die eine Liste enthalten können – bei mehreren steht das Feld „Tabellenblatt“. */
   const [blaetter, setBlaetter] = useState<GeleseneTabelle[]>([]);
   const [blattIndex, setBlattIndex] = useState(0);
-  const [tabelle, setTabelle] = useState<Tabelle | null>(null);
+  /** Das gelesene Blatt mit seiner Kopfzeile – gezeigt als `tabelle`, wenn es eine Planliste sein kann. */
+  const [gelesen, setGelesen] = useState<Tabelle | null>(null);
   /**
    * Von Hand zugeordnete Spalten: die des Projekts samt dem, was „Spalten zuordnen“ in diesem Dialog geändert
    * hat. Das Projekt merkt sie sich erst mit dem Übernehmen (`spaltenMerken`) – ein abgebrochener Import
@@ -428,16 +441,6 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const [zugeordnetFuer, setZugeordnetFuer] = useState<string | null>(null);
   const [zuordnen, setZuordnen] = useState(false);
 
-  // Eine gelesene Datei allein ist schnell wieder gewählt – gefragt wird nach dem, was an der Vorschau von Hand gemacht ist:
-  // andere Haken als die vorgewählten (alle abgewählt ist keine Auswahl) und zugeordnete Spalten
-  const andereZeilen =
-    gewaehlt.size > 0 && (ohneNeustart.size > 0 || vorschau.some((z, i) => gewaehlt.has(i) !== z.vorgewaehlt));
-  const verwerfen = useVerwerfenFrage({
-    geaendert: useAusgangsstand(gemerkt).geaendert || andereZeilen,
-    text: 'Die Auswahl der Zeilen und die Zuordnung der Spalten gehen verloren.',
-    onClose,
-  });
-
   const vorhandene = data.documents.filter((d) => d.projectId === project.id);
   const vorlagen = data.templates.filter((t) => t.projectId === null || t.projectId === project.id);
   const rollen = data.roles.filter((r) => r.projectId === project.id);
@@ -448,7 +451,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
   /** Workflow für Einträge, deren Zeile keinen (hinterlegten) Workflow nennt – vorgewählt der zuletzt verwendete. */
   const [standardId, setStandardId] = useState(() => zuletztVerwendeterWorkflow(data, project.id, vorlagen)?.id ?? '');
-  const standard = vorlagen.find((t) => t.id === standardId);
+  // Löscht ein anderes Fenster den gewählten, gilt wieder die Vorwahl
+  const standard = vorlagen.find((t) => t.id === standardId) ?? zuletztVerwendeterWorkflow(data, project.id, vorlagen);
   /** Der Workflow, nach dem der Planlauf einer Zeile startet. */
   const workflowVon = (z: Pick<Zeile, 'workflowId'>): ProcessTemplate | undefined =>
     vorlagen.find((t) => t.id === z.workflowId) ?? standard;
@@ -462,24 +466,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     return wf && wf.id !== z.abgleich.indexLauf?.templateId ? wf : undefined;
   };
 
-  /**
-   * Gewerk für neue Einträge, deren Zeile keines nennt: das im Dialog gewählte, solange nichts gewählt ist
-   * (`null`) das der Datei (`gewerkDerDatei`). Die Wahl gilt für das gelesene Blatt.
-   */
-  const [gewerkWahl, setGewerkWahl] = useState<string | null>(null);
-  const gewerkVorwahl = gewerkWieInListe(gewerke, gewerkDerDatei(vorschau.filter((z) => !z.beispiel)));
-  /** Neue Zeile ohne Gewerk – für sie gilt das Feld. */
-  const gewerkFehlt = (z: Zeile) => z.abgleich.stand === 'neu' && !z.wiederholung && !z.doc.gewerk;
-  /** Gefragt wird nach dem Gewerk nur für Pläne und Planverzeichnisse, die der Import anlegen soll – ein Planpaket braucht keines. */
-  const gewerkGefragt = vorschau.some(
-    (z, i) => gewerkFehlt(z) && z.doc.kind !== 'paket' && (z.vorgewaehlt || gewaehlt.has(i)),
-  );
-  const standardGewerk = gewerkGefragt ? (gewerkWahl ?? gewerkVorwahl) : '';
-  /** Das Gewerk, das mit einer Zeile gilt: das der Zeile, sonst – nur für neue Einträge – das im Dialog gewählte. */
-  const gewerkVon = (z: Zeile): string => (gewerkFehlt(z) ? standardGewerk : z.doc.gewerk);
-
   /** Startet die Zeile nach einem ersatzlosen Abbruch einen neuen Planlauf (nicht abgewählt)? */
-  const neustart = (z: Zeile) => Boolean(z.abgleich.abgebrochenerLauf) && !ohneNeustart.has(z);
+  const neustart = (z: Zeile) => Boolean(z.abgleich.abgebrochenerLauf) && !ohneNeustart.has(z.stelle);
   /**
    * Workflow des neuen Planlaufs nach einem ersatzlosen Abbruch: der in der
    * Zeile genannte, sonst der des abgebrochenen Laufs (wie beim neuen Index),
@@ -555,27 +543,31 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const ohnePersonText = (o: { anzahl: number; funktionen: string[] }) =>
     `${o.anzahl} ${o.anzahl === 1 ? 'Schritt' : 'Schritte'} ohne Person (${o.funktionen.join(', ')})`;
 
-  const lies = async (f: File) => {
-    setFehler('');
-    setVorschau([]);
-    setGewaehlt(new Set());
+  /** Auswahl und Umschalter beginnen neu – nach dem Lesen einer Datei oder eines Blatts und nach „Spalten zuordnen“. */
+  const neuBeginnen = () => {
+    setMeldung('');
+    setVonHand(new Map());
     setOhneNeustart(new Set());
     setUnveraenderteZeigen(false);
-    setTabelle(null);
+  };
+
+  const lies = async (f: File) => {
+    neuBeginnen();
+    setGelesen(null);
     setBlaetter([]);
     setBlattIndex(0);
     setDatei(f.name);
     try {
       const mitListe = blaetterMitListe(await tabelleLesen(f));
       if (mitListe.length === 0) {
-        setFehler('Die Datei enthält keine Datenzeilen.');
+        setMeldung('Die Datei enthält keine Datenzeilen.');
         return;
       }
       setBlaetter(mitListe);
       // Vorgewählt ist das erste Blatt mit erkannter Kopfzeile – ein Deckblatt vor der Liste wird übersprungen
       blattLesen(mitListe, null);
     } catch (e) {
-      setFehler(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
+      setMeldung(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
     }
   };
 
@@ -586,7 +578,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
    * Überschriften hat – sonst gilt wieder die Zuordnung des Projekts (`blattFuerDialog`).
    */
   const blattLesen = (alle: GeleseneTabelle[], wahl: number | null) => {
-    const gelesen = blattFuerDialog(
+    const blatt = blattFuerDialog(
       alle,
       wahl,
       SPALTEN,
@@ -596,30 +588,23 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       zugeordnetFuer,
       project.importSpalten?.plaene ?? {},
     );
-    if (gelesen.verworfen) {
-      setGemerkt(gelesen.gemerkt);
+    if (blatt.verworfen) {
+      setGemerkt(blatt.gemerkt);
       setZugeordnetFuer(null);
     }
     setGewerkWahl(null);
-    setBlattIndex(gelesen.index);
-    setTabelle(gelesen.tabelle);
-    auswerten(gelesen.tabelle, gelesen.gemerkt);
+    setBlattIndex(blatt.index);
+    setGelesen(blatt.tabelle);
+    neuBeginnen();
   };
 
-  /** Die Vorschau aus der gelesenen Tabelle – nach dem Lesen und nach „Spalten zuordnen“. */
-  const auswerten = (t: Tabelle, zuordnung: GemerkteSpalten) => {
-    setFehler('');
-    setVorschau([]);
-    setGewaehlt(new Set());
-    setOhneNeustart(new Set());
-    setUnveraenderteZeigen(false);
+  /** Die Zeilen der Vorschau aus der gelesenen Tabelle – oder warum es keine gibt. */
+  const auswerten = (t: Tabelle, zuordnung: GemerkteSpalten): { zeilen: Zeile[]; fehler?: string; keineListe?: boolean } => {
     try {
       const kopf = t.zeilen[t.kopfIndex] ?? [];
       if (exportAusKaPlan(kopf) === 'langfassung') {
         // Nur der Satz – ohne Zeile der Überschriften und „Spalten zuordnen …“, die zum Lesen einlüden
-        setTabelle(null);
-        setFehler(LANGFASSUNG_TEXT);
-        return;
+        return { zeilen: [], fehler: LANGFASSUNG_TEXT, keineListe: true };
       }
       const spalten = planSpalten(kopf, SPALTEN, zuordnung);
       // Verbundene Zellen gelten für jede Zeile ihres Blocks – nie die Plancodierung, der Titel nur neben einer eigenen
@@ -628,21 +613,19 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       const eigene = new Map(datenZeilen(t, gilt).map((zeile, i) => [zeile, t.zeilen[t.kopfIndex + 1 + i]]));
       const zeilen = [...eigene.keys()];
       if (spalten.nummer === undefined && spalten.titel === undefined) {
-        setFehler(
-          `${t.blatt ? `Auf dem Blatt „${t.blatt}“ weder` : 'Weder'} „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}): ${
+        return {
+          zeilen: [],
+          fehler: `${t.blatt ? `Auf dem Blatt „${t.blatt}“ weder` : 'Weder'} „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}): ${
             kopf.filter((k) => k.trim()).join(', ') || '(keine)'
           }${meldungsSchluss(t)}`,
-        );
-        return;
+        };
       }
       // Eine nur vermutete Kopfzeile liest der Import nicht ohne Rückfrage – auch wenn sie ein Pflichtfeld nennt
       if (t.vermutet) {
-        setFehler(vermutetText(t));
-        return;
+        return { zeilen: [], fehler: vermutetText(t) };
       }
       if (zeilen.length === 0) {
-        setFehler(keineDatenzeilenText(t));
-        return;
+        return { zeilen: [], fehler: keineDatenzeilenText(t) };
       }
 
       const wert = (zeile: string[], feld: string) =>
@@ -865,6 +848,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         const waehlbar = abgleich.stand !== 'gleich' && !wiederholt;
         const beispiel = inDatei[i].beispiel && abgleich.stand !== 'index';
         return {
+          stelle: i,
           wiederholung: wiederholt ? `Wiederholung in der Datei – übernommen wird ${geltendeAngabe}` : null,
           doc: {
             projectId: project.id,
@@ -900,12 +884,51 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         };
       });
 
-      setVorschau(ergebnis);
-      setGewaehlt(new Set(ergebnis.flatMap((z, i) => (z.vorgewaehlt ? [i] : []))));
+      return { zeilen: ergebnis };
     } catch (e) {
-      setFehler(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
+      return { zeilen: [], fehler: e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.' };
     }
   };
+
+  /**
+   * Die Vorschau folgt dem aktuellen Bestand – auch dem, den ein anderes Fenster speichert, während der Dialog offen
+   * ist. Festgehalten legte „übernehmen“ sonst an, was es inzwischen gibt, und änderte, was es nicht mehr gibt.
+   */
+  const auswertung = useMemo(() => (gelesen ? auswerten(gelesen, gemerkt) : null), [gelesen, gemerkt, data]);
+  const vorschau = useMemo(() => auswertung?.zeilen ?? [], [auswertung]);
+  const tabelle = auswertung?.keineListe ? null : gelesen;
+  const fehler = meldung || (auswertung?.fehler ?? '');
+  /** Gewählte Zeilen (Stelle in der Vorschau): die vorgewählten, soweit niemand sie umgeschaltet hat. */
+  const gewaehlt = useMemo(
+    () => new Set(vorschau.flatMap((z, i) => (z.waehlbar && (vonHand.get(i) ?? z.vorgewaehlt) ? [i] : []))),
+    [vorschau, vonHand],
+  );
+
+  // Eine gelesene Datei allein ist schnell wieder gewählt – gefragt wird nach dem, was an der Vorschau von Hand gemacht ist:
+  // andere Haken als die vorgewählten (alle abgewählt ist keine Auswahl) und zugeordnete Spalten
+  const andereZeilen =
+    gewaehlt.size > 0 && (ohneNeustart.size > 0 || vorschau.some((z, i) => gewaehlt.has(i) !== z.vorgewaehlt));
+  const verwerfen = useVerwerfenFrage({
+    geaendert: useAusgangsstand(gemerkt).geaendert || andereZeilen,
+    text: 'Die Auswahl der Zeilen und die Zuordnung der Spalten gehen verloren.',
+    onClose,
+  });
+
+  /**
+   * Gewerk für neue Einträge, deren Zeile keines nennt: das im Dialog gewählte, solange nichts gewählt ist
+   * (`null`) das der Datei (`gewerkDerDatei`). Die Wahl gilt für das gelesene Blatt.
+   */
+  const [gewerkWahl, setGewerkWahl] = useState<string | null>(null);
+  const gewerkVorwahl = gewerkWieInListe(gewerke, gewerkDerDatei(vorschau.filter((z) => !z.beispiel)));
+  /** Neue Zeile ohne Gewerk – für sie gilt das Feld. */
+  const gewerkFehlt = (z: Zeile) => z.abgleich.stand === 'neu' && !z.wiederholung && !z.doc.gewerk;
+  /** Gefragt wird nach dem Gewerk nur für Pläne und Planverzeichnisse, die der Import anlegen soll – ein Planpaket braucht keines. */
+  const gewerkGefragt = vorschau.some(
+    (z, i) => gewerkFehlt(z) && z.doc.kind !== 'paket' && (z.vorgewaehlt || gewaehlt.has(i)),
+  );
+  const standardGewerk = gewerkGefragt ? (gewerkWahl ?? gewerkVorwahl) : '';
+  /** Das Gewerk, das mit einer Zeile gilt: das der Zeile, sonst – nur für neue Einträge – das im Dialog gewählte. */
+  const gewerkVon = (z: Zeile): string => (gewerkFehlt(z) ? standardGewerk : z.doc.gewerk);
 
   /**
    * Eingang Soll des neuen Index: das der Zeile; ohne Angabe das bisherige,
@@ -959,18 +982,18 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
    * bleibt mit Datei und Auswahl offen und meldet ihn.
    */
   const uebernehmen = () => {
-    setFehler('');
-    let meldung: string;
+    setMeldung('');
+    let ergebnis: string;
     try {
-      meldung = inEinerAenderung(eintragen);
+      ergebnis = inEinerAenderung(eintragen);
     } catch (e) {
       console.error(e);
-      setFehler('Die Zeilen ließen sich nicht übernehmen – die Planliste ist unverändert.');
+      setMeldung('Die Zeilen ließen sich nicht übernehmen – die Planliste ist unverändert.');
       // Die Meldung steht oben, der Knopf unten: bei einer langen Liste wäre sie nicht zu sehen
       requestAnimationFrame(() => fehlerRef.current?.scrollIntoView({ block: 'center' }));
       return;
     }
-    melden(meldung);
+    melden(ergebnis);
     onClose();
   };
 
@@ -1317,11 +1340,11 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const alle = eigene.length > 0 ? eigene : waehlbarSichtbar;
   const alleSichtbarenGewaehlt = alle.length > 0 && alle.every((i) => gewaehlt.has(i));
   const umschalten = (stellen: number[], an: boolean) =>
-    setGewaehlt((alt) => {
-      const neu = new Set(alt);
+    setVonHand((alt) => {
+      const neu = new Map(alt);
       for (const i of stellen) {
-        if (an) neu.add(i);
-        else neu.delete(i);
+        if (an === vorschau[i].vorgewaehlt) neu.delete(i);
+        else neu.set(i, an);
       }
       return neu;
     });
@@ -1389,13 +1412,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const zuordnungUebernehmen = (ergebnis: { kopfIndex: number; gemerkt: GemerkteSpalten }) => {
     setZuordnen(false);
     setGemerkt(ergebnis.gemerkt);
+    neuBeginnen();
     if (tabelle) {
       // „Zuordnung übernehmen“ bestätigt die gewählte Zeile – auch eine, die der Import nur vermutet hat
       const t = { ...tabelle, kopfIndex: ergebnis.kopfIndex, vermutet: false };
       // Die Zuordnung gehört zu dieser Kopfzeile – für andere Überschriften gilt sie nicht weiter
       setZugeordnetFuer(kopfSignatur(t.zeilen[t.kopfIndex] ?? []));
-      setTabelle(t);
-      auswerten(t, ergebnis.gemerkt);
+      setGelesen(t);
     }
   };
 
@@ -1497,8 +1520,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
               onChange={(e) =>
                 setOhneNeustart((alt) => {
                   const neu = new Set(alt);
-                  if (e.target.checked) neu.delete(z);
-                  else neu.add(z);
+                  if (e.target.checked) neu.delete(z.stelle);
+                  else neu.add(z.stelle);
                   return neu;
                 })
               }
@@ -1668,7 +1691,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             hint="Nach ihm startet der Planlauf neuer Einträge, deren Zeile keinen Workflow nennt. Vorgewählt ist der zuletzt im Projekt verwendete."
           >
             <Select
-              value={standardId}
+              value={standard?.id ?? ''}
               onChange={setStandardId}
               options={workflowOptionen(vorlagen)}
               aria-label="Workflow für Einträge ohne Angabe"

@@ -18,6 +18,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import {
   abgeschlossenerVerzeichnislauf,
   ersatzlosAbgebrochenerLauf,
@@ -601,8 +602,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const neu = ladeDaten();
     uebernommen.current = neu.daten;
     nachgeladen(neu.daten);
-    setLadeZustand(neu.zustand);
-    setData(neu.daten);
+    // Sofort zeichnen: Sonst träfe ein Klick im selben Augenblick noch die Ansicht des alten Stands – „übernehmen“ im
+    // Excel-Import legte an, was das andere Fenster gerade angelegt hat
+    flushSync(() => {
+      setLadeZustand(neu.zustand);
+      setData(neu.daten);
+    });
   });
 
   // Was die Ansichten sehen: derselbe Bestand mit den Terminen ab heute, auch in einem Fenster, das über Nacht offen
