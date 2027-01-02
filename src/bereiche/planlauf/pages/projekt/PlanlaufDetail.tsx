@@ -154,7 +154,7 @@ import { pruefberichtMoeglich } from '../../domain/pruefbericht';
 import { abweichendeSchritte, fehlendeSchritte, folgtFruehererFassung } from '../../domain/workflowVergleich';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { useAusgangsstand, useVerwerfenFrage } from '../../components/Verwerfen';
-import { useWorkflowWahl } from '../../components/workflowAuswahl';
+import { useWorkflowWahl, workflowOptionen } from '../../components/workflowAuswahl';
 import { FristEingabe } from '../../components/FristEingabe';
 import { TerminnachweisKarte } from '../../components/Terminnachweis';
 import { ProtokollKarte } from '../../components/Protokoll';
@@ -1703,7 +1703,7 @@ function NeustartDialog({
             <Select
               value={templateId}
               onChange={wahl.wechseln}
-              options={vorlagen.map((t) => ({ value: t.id, label: `${t.name} (${t.steps.length} Schritte)` }))}
+              options={workflowOptionen(vorlagen)}
             />
           </Field>
           <Field

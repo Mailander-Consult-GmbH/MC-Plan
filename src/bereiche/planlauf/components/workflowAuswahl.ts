@@ -1,7 +1,8 @@
 /**
  * Auswahl des Workflows für neue Planläufe – im Eintragsdialog der Planliste,
- * im Dialog „Neuer Index“ (nach „wie bisher“) und im Excel-Import (Workflow
- * für Einträge ohne Angabe).
+ * in den Dialogen „Workflow ändern …“ und „Neuer Index“ (nach „wie bisher“) und
+ * im Excel-Import (Workflow für Einträge ohne Angabe). Dazu die freien Namen für
+ * Kopien (`nameDerKopie`, `nameDerVariante`), damit dort nicht zwei gleich heißen.
  *
  * Projektvarianten stehen zuerst und sind gekennzeichnet („Projektvariante“,
  * eigene Gruppe in der Auswahl), danach die übergreifenden Workflows.
@@ -15,22 +16,63 @@
 import { useState } from 'react';
 import type { AppData, ID, ProcessTemplate, ProcessTemplateStep } from '../domain/types';
 import { vorlagenSchritte } from '../domain/engine';
+import { dauerImStandardverlauf } from '../domain/workflowGraph';
+import { tageText } from '../domain/zaehlweise';
 import { newId } from '../store/store';
+import { formatDate } from '../../../shared/dates';
 
-/** Optionen der Auswahl: Projektvarianten zuerst und gekennzeichnet. */
+/** Namen vergleichen: ohne Groß-/Kleinschreibung und Leerzeichen am Rand. */
+const schluessel = (name: string) => name.trim().toLowerCase();
+
+/**
+ * Optionen der Auswahl: Projektvarianten zuerst und gekennzeichnet. Lauten zwei
+ * gleich, stehen daran auch die Arbeitstage im Standardverlauf (wie auf der
+ * Karte des Workflows), sind auch sie gleich, der Tag der letzten Änderung.
+ */
 export function workflowOptionen(vorlagen: readonly ProcessTemplate[]): { value: string; label: string; gruppe?: string }[] {
-  const varianten = vorlagen.filter((t) => t.projectId !== null);
-  const uebergreifend = vorlagen.filter((t) => t.projectId === null);
-  const option = (t: ProcessTemplate, gruppe?: string) => ({
-    value: t.id,
-    label: t.projectId ? `${t.name} (Projektvariante, ${t.steps.length} Schritte)` : `${t.name} (${t.steps.length} Schritte)`,
-    gruppe,
-  });
-  if (varianten.length === 0) return uebergreifend.map((t) => option(t));
-  return [
-    ...varianten.map((t) => option(t, 'Projektvarianten')),
-    ...uebergreifend.map((t) => option(t, 'Übergreifende Workflows')),
-  ];
+  const eintraege = vorlagen.map((t) => ({
+    t,
+    angaben: [...(t.projectId ? ['Projektvariante'] : []), `${t.steps.length} Schritte`],
+  }));
+  const text = ({ t, angaben }: (typeof eintraege)[number]) => `${t.name.trim()} (${angaben.join(', ')})`;
+  for (const angabe of [
+    (t: ProcessTemplate) => tageText(dauerImStandardverlauf(t.steps)),
+    (t: ProcessTemplate) => (t.geaendertAm ? `geändert am ${formatDate(t.geaendertAm)}` : null),
+  ]) {
+    const texte = eintraege.map((e) => schluessel(text(e)));
+    eintraege.forEach((e, i) => {
+      const zusatz = texte.indexOf(texte[i]) !== texte.lastIndexOf(texte[i]) ? angabe(e.t) : null;
+      if (zusatz) e.angaben.push(zusatz);
+    });
+  }
+  const varianten = eintraege.filter((e) => e.t.projectId !== null);
+  const uebergreifend = eintraege.filter((e) => e.t.projectId === null);
+  const option = (gruppe?: string) => (e: (typeof eintraege)[number]) => ({ value: e.t.id, label: text(e), gruppe });
+  if (varianten.length === 0) return uebergreifend.map(option());
+  return [...varianten.map(option('Projektvarianten')), ...uebergreifend.map(option('Übergreifende Workflows'))];
+}
+
+/**
+ * Der erste Name der Folge `nameNr(1)`, `nameNr(2)` …, den noch kein Workflow
+ * desselben Projekts führt (`projectId` null: kein übergreifender). Eine
+ * Projektvariante darf heißen wie ein übergreifender – sie ist gekennzeichnet.
+ */
+function freierName(alle: readonly ProcessTemplate[], projectId: ID | null, nameNr: (n: number) => string): string {
+  const vergeben = new Set(alle.filter((t) => t.projectId === projectId).map((t) => schluessel(t.name)));
+  let n = 1;
+  while (vergeben.has(schluessel(nameNr(n)))) n++;
+  return nameNr(n);
+}
+
+/** Name für „Duplizieren“: „… (Kopie)“, „… (Kopie 2)“ – die Kopie einer Kopie zählt weiter. */
+export function nameDerKopie(alle: readonly ProcessTemplate[], projectId: ID | null, name: string): string {
+  const stamm = name.trim().replace(/ \(Kopie(?: \d{1,2})?\)$/i, '');
+  return freierName(alle, projectId, (n) => `${stamm} (${n > 1 ? `Kopie ${n}` : 'Kopie'})`);
+}
+
+/** Name für „Für dieses Projekt anpassen …“: der des Workflows, für jede weitere Variante „… (2)“. */
+export function nameDerVariante(alle: readonly ProcessTemplate[], projectId: ID, name: string): string {
+  return freierName(alle, projectId, (n) => (n > 1 ? `${name.trim()} (${n})` : name.trim()));
 }
 
 /**

@@ -24,6 +24,7 @@ import { useToast } from '../../../shared/toast';
 import { Badge, Card, CardHeader, ConfirmDialog, EmptyState } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import { AblaufVorschau, ablaufZahlen } from '../components/AblaufVorschau';
+import { nameDerKopie, nameDerVariante } from '../components/workflowAuswahl';
 import { tageEinheit } from '../domain/zaehlweise';
 import { WorkflowEditor } from '../components/WorkflowEditor';
 import { WorkflowDruckDialog } from '../components/WorkflowDruck';
@@ -59,7 +60,7 @@ export function Workflows({ projectId }: { projectId?: string }) {
   const duplizieren = (t: ProcessTemplate) => {
     addTemplate({
       projectId: projectId ?? null,
-      name: `${t.name} (Kopie)`,
+      name: nameDerKopie(data.templates, projectId ?? null, t.name),
       beschreibung: t.beschreibung,
       herkunft: 'manuell',
       // Neue IDs; „weiter mit“ und Antwortziele zeigen auf die Kopien
@@ -136,7 +137,8 @@ export function Workflows({ projectId }: { projectId?: string }) {
           <button type="button" className="btn btn-sm btn-primary" onClick={oeffnen}>
             <Icon name="bearbeiten" size={13} /> {anpassen ? 'Für dieses Projekt anpassen …' : 'Öffnen'}
           </button>
-          <button type="button" className="btn btn-sm" onClick={() => duplizieren(t)}>
+          {/* Der zweite Klick eines Doppelklicks (`detail` über 1) legt keine weitere Kopie an */}
+          <button type="button" className="btn btn-sm" onClick={(e) => (e.detail > 1 ? undefined : duplizieren(t))}>
             <Icon name="kopieren" size={13} /> Duplizieren
           </button>
           <button type="button" className="btn btn-sm" onClick={() => setDruck(t)}>
@@ -232,7 +234,7 @@ export function Workflows({ projectId }: { projectId?: string }) {
           geloescht={offen !== undefined && !data.templates.some((t) => t.id === offen.id)}
           steps={editor.steps}
           druck={offen ? druckKopf(offen) : { art: projectId ? `Projektvariante · ${projektName(projectId)}` : 'Projektübergreifender Workflow' }}
-          name={offen?.name ?? vorlage?.name ?? ''}
+          name={offen?.name ?? (vorlage && projectId ? nameDerVariante(data.templates, projectId, vorlage.name) : '')}
           beschreibung={offen?.beschreibung ?? vorlage?.beschreibung ?? ''}
           rollen={rollen}
           speichernLabel="Speichern"
