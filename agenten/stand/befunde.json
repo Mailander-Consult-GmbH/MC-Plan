@@ -7663,7 +7663,7 @@
       "iteration": 7,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-31T14:14:31.766Z",
-      "status": "zurueckgestellt",
+      "status": "geprueft",
       "titel": "Übersicht bei 400 px: To-Dos nennen das Projekt nicht, und in der Tabelle „Projekte“ liegen „Demnächst fällig“ und „Überfällig“ außerhalb des Bildes",
       "ansicht": "Planlaufmanagement · Übersicht, Darstellung 400 px",
       "art": "gestaltung",
@@ -7694,9 +7694,9 @@
         "am": "2026-12-31T14:44:42.430Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Bestätigt, leicht – für Runde 8 vorgesehen.",
-        "am": "2026-12-31T14:44:43.232Z"
+        "was": "umsetzen",
+        "grund": "Passt in das Paket zur Übersicht (dieselbe Datei): Bei 400 px nennen die To-Dos das Projekt, und „Demnächst fällig“ und „Überfällig“ stehen im Bild.",
+        "am": "2027-01-02T12:19:45.858Z"
       }
     },
     {
@@ -13317,7 +13317,7 @@
       "iteration": 15,
       "tester": "fach",
       "gemeldetAm": "2027-01-02T12:04:35.532Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Terminrechner: „Was, wenn der Prüfer nur drei Arbeitstage braucht?“ lässt sich nicht rechnen – nur über eine dauerhaft angelegte Projektvariante",
       "ansicht": "Terminrechner",
       "art": "funktion",
@@ -13361,21 +13361,91 @@
         "zweig": "arbeit/F-0184",
         "iteration": 15,
         "begonnenAm": "2027-01-02T12:18:40.972Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0185",
           "F-0186",
           "F-0187",
           "F-0188"
-        ]
-      }
+        ],
+        "zusammenfassung": "Im Terminrechner lässt sich in den Zwischenergebnissen die Frist jedes Schritts ändern („Was, wenn die Fachprüfung nur 3 Arbeitstage braucht?“) – nur für diese Rechnung, der Workflow bleibt. Das Ergebnis nennt daneben das Datum im Standardverlauf mit dem Abstand in Arbeitstagen. Mit Zielschritt zeigen Tabelle und Druck nur noch die Schritte bis dahin, das Szenario fragt nur nach Entscheidungen, die der Verlauf erreicht, und der Druck nennt geänderte Fristen und die freien Tage des Projekts.",
+        "commits": [
+          "293b9ac46717db18dac4502aa6e5e4fd98497203",
+          "3d2ee1c575ec4a3b42d6de6fe9ad9c57d2161592",
+          "7280a23356b41b8ba04529241d9f1fe3e9b65837",
+          "799205c8ace5197f400a18b33f867d381fde0e29",
+          "6ea0b9ccfae3ad6295b0af11f654c8f05026817e"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/pages/Terminrechner.tsx",
+          "src/bereiche/planlauf/domain/terminrechner.ts",
+          "src/bereiche/planlauf/domain/feiertage.ts",
+          "src/bereiche/planlauf/components/Terminnachweis.tsx",
+          "src/bereiche/planlauf/components/terminrechner.css",
+          "src/bereiche/planlauf/components/FristEingabe.tsx (nur Kommentar)"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/015/claude-md-F-0184.diff (Vorschlag, nach F-0182 anwendbar)"
+        ],
+        "offen": "1. „Ergebnis“ bleibt beim Rollen nicht stehen: Die Tabelle braucht die volle Breite (rund 1.050 px) und liegt unter den beiden Spalten; in die linke Spalte (rund 600 px) passt sie nicht. Bei VVBau mit Prüfstatik ist das Hauptergebnis beim Tippen in der letzten Zeile aus dem Bild (1440 × 900). 2. Einen Aufruf des Terminrechners aus einem Workflow mit vorgewähltem Zielschritt gibt es im Programm nicht, geprüft ist der Wechsel des Workflows (F-0176). 3. Überholt ein Schritt beim Tippen den Nachbarzweig, wandert seine Zeile; der Fokus bleibt im Feld, Tab geht von der neuen Stelle weiter. 4. In eigenen Workflows mit Ausstieg aus einem parallelen Zweig kann eine sehr lange Frist dazu führen, dass der Zielschritt nicht mehr erreicht wird (44 von 12.120 Eingaben, in den mitgelieferten 0 von 3.028) – dann erscheint die vorhandene Meldung, „Standardverlauf“ bleibt bedienbar. 5. Die Auswahlfelder unter „Szenario“ haben wie bisher keinen zugänglichen Namen (nicht angefasst). 6. Mitbehoben: Die Feiertage Baden-Württembergs reichten nur zwei Jahre um heute und das Datum, mit langen Fristen wäre die Rechnung darüber hinausgelaufen. 7. Nähme eine Frist sich die eigene Zeile (nur eigene Workflows mit solchem Ausstieg, 18 von 34.028 Rechnungen), bleibt die Zeile stehen, obwohl sie nicht zum Zielschritt führt – mit Puffer „–“. Sonst verschwände das Feld beim Tippen oder spränge auf die Frist des Workflows zurück.",
+        "geliefertAm": "2027-01-02T13:12:23.623Z",
+        "zusammengefuehrt": "20375a6",
+        "claudeMd": "agenten/stand/claude-md/F-0184.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.7,
+          "urteil": "nachbessern",
+          "begruendung": "Die Frage „Was, wenn der Prüfer nur 3 Arbeitstage braucht?“ lässt sich jetzt direkt in der Zeile beantworten; der Termin im Standardverlauf steht daneben, Seite und Ausdruck sind kürzer, und der Ausdruck nennt die freien Tage des Projekts. Nachgerechnet habe ich 18 Fälle mit eigener Kalenderrechnung, alle stimmen; ohne geänderte Frist ist das Ergebnis in 6.000 Zufallsfällen und 22 Fällen an der Oberfläche dasselbe wie vorher. Ein Fehler bleibt: Wer die Frist der Nachreichung ändert und danach wieder auf die BVB-Freigabe rechnet, bekommt im Hinweis und auf dem Ausdruck ein Datum („sie folgt … am Fr 01.10.2027“ statt 03.09.2027), dessen geänderte Frist nirgends mehr steht. Ein Blatt, das hinausgeht, darf kein Datum enthalten, das niemand nachvollziehen kann; die Korrektur ist klein, danach ist die Änderung gut.",
+          "kriterien": {
+            "nutzen": 1.5,
+            "umsetzung": 2.9,
+            "bedienung": 1.8,
+            "regeltreue": 1.8
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": true
+          },
+          "nachbesserung": "EIN Mangel: Eine geänderte Frist zählt weiter, obwohl ihre Zeile nicht mehr zu sehen ist – entgegen dem Kommentar in src/bereiche/planlauf/pages/Terminrechner.tsx, Zeile 116 („Eine Antwort bzw. Frist zählt, solange ihre Frage bzw. Zeile zu sehen ist“).\n\nNachstellen: ohne Projekt, „VVBau STE“, rückwärts, 20.08.2027, Zielschritt „BVB-Freigabe“, Szenario „BVB-Freigabe“ auf „Nachreichung“ → Hinweis „sie folgt mit „Freigabe der Nachreichung“ am Fr 03.09.2027“. Knopf „Auf „Freigabe der Nachreichung“ rechnen“, Frist von „Nachreichung an BVB“ auf 25, Zielschritt wieder „BVB-Freigabe“ → Hinweis und Druck nennen Fr 01.10.2027. Weder Tabelle noch „Szenario“ noch Druck nennen „25 statt 5“ (Bild agenten/.arbeit/015/bilder/F-0184-gutachter-hinweis.jpg). Ursache: `gerechnet` setzt alle gemerkten `fristen` ein; `nacharbeitAmZiel.folge.am` in terminrechner.ts rechnet mit Schritten nach dem Zielschritt, und deren Zeilen entfallen seit F-0185. Seltener dasselbe beim Hauptergebnis in eigenen Workflows mit Ausstieg aus einem parallelen Zweig (12 von rund 3.800 Zufallsfällen); dort steht dann auch kein Knopf „Standardverlauf“.\n\nBeheben: In die Rechnung gehen nur Fristen ein, deren Schritt eine Zeile hat; gemerkt bleiben alle. Also zuerst mit allen gemerkten Fristen rechnen, bei `zustand === 'ok'` die Fristen auf die `stepId` der Zeilen beschränken und mit ihnen `eingabe` bilden; ohne Ergebnis wie heute alle. `gerechnet` (für `erreichteSchritte`), `ergebnis`, `andereFristen`, `vergleich` und der Druck nehmen diese wirksamen Fristen; der Filter in `andereFristen` wird damit überflüssig. Probe dazu, als Vorlage, nicht geglättet: agenten/.arbeit/015/gutachter-F-0184/nachbesserung-probe.diff (typecheck und build laufen, der Ablauf oben ergibt danach 03.09.2027, das Hauptergebnis der drei mitgelieferten Workflows bleibt in 1.389 Fällen gleich).\n\nDanach prüfen: (1) Ablauf oben am Bildschirm und im Druck; (2) ein Klick auf „Auf „Freigabe der Nachreichung“ rechnen“ zeigt die 25 mit „statt 5“ wieder; (3) Zielschritt „Formale Prüfung“ und zurück: „Fachprüfung 3 statt 15“ steht wieder da; (4) Tippen in parallelen Zweigen unverändert.\n\nDokumentation mitziehen: README (Absatz „Was wäre, wenn die Fachprüfung nur 3 Arbeitstage braucht?“), docs/INVENTAR.md (Terminrechner) und claude-md-F-0184.diff um den Halbsatz ergänzen, dass eine geänderte Frist nur zählt, solange die Zeile ihres Schritts zu sehen ist, und gemerkt bleibt. Eigener Commit für die Dokumentation.",
+          "am": "2027-01-02T12:53:47.233Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.9,
+        "urteil": "uebernehmen",
+        "begruendung": "Die Frage „Was, wenn der Prüfer nur 3 Arbeitstage braucht?“ lässt sich jetzt direkt in der Zeile beantworten, ohne den Workflow zu ändern; der Termin im Standardverlauf steht daneben, Seite und Ausdruck sind kürzer, und der Ausdruck nennt die freien Tage des Projekts. Der Fehler aus dem ersten Gutachten ist behoben: Im Hinweis und auf dem Ausdruck steht kein Datum mehr, dessen geänderte Frist niemand sieht – nachgeprüft am gemeldeten Ablauf und in rund 7.900 Zufallsfällen ohne eine Abweichung. 18 selbst nachgerechnete Termine stimmen, und ohne geänderte Frist rechnet das Programm wie vorher. Für einen sehr seltenen Sonderfall in eigenen Workflows ist etwas mehr Code entstanden, als nötig wäre; das schadet dem Anwender nicht.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 2.2,
+          "bedienung": 1.8,
+          "regeltreue": 1.8
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-02T13:22:45.660Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0184-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0184-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-02T13:23:26.028Z"
     },
     {
       "id": "F-0185",
       "iteration": 15,
       "tester": "fach",
       "gemeldetAm": "2027-01-02T12:04:35.532Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Terminrechner: Mit Zielschritt führen Tabelle und Ausdruck den ganzen Rest des Planlaufs mit – der Druck wird drei Seiten lang, die Hälfte gehört nicht zur Frage",
       "ansicht": "Terminrechner · „Zwischenergebnisse“ und „Drucken“",
       "art": "bedienung",
@@ -13413,14 +13483,15 @@
         "grund": "Zeilen nach dem Zielschritt beantworten die gestellte Frage nicht; ohne sie ist die Seite ein Drittel kürzer und der Druck eine Seite kürzer.",
         "am": "2027-01-02T12:18:40.732Z"
       },
-      "mitPaket": "F-0184"
+      "mitPaket": "F-0184",
+      "abgeschlossenAm": "2027-01-02T13:23:26.028Z"
     },
     {
       "id": "F-0186",
       "iteration": 15,
       "tester": "fach",
       "gemeldetAm": "2027-01-02T12:04:35.532Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Terminrechner: Das Ergebnis eines Szenarios steht ohne Bezug da – der Termin im Standardverlauf ist weg, sobald man eine Antwort ändert",
       "ansicht": "Terminrechner · Karte „Ergebnis“",
       "art": "bedienung",
@@ -13458,14 +13529,15 @@
         "grund": "Eine Zeile nennt den Termin im Standardverlauf und den Abstand; sie dient zugleich der geänderten Frist (F-0184).",
         "am": "2027-01-02T12:18:40.789Z"
       },
-      "mitPaket": "F-0184"
+      "mitPaket": "F-0184",
+      "abgeschlossenAm": "2027-01-02T13:23:26.028Z"
     },
     {
       "id": "F-0187",
       "iteration": 15,
       "tester": "fach",
       "gemeldetAm": "2027-01-02T12:04:35.532Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Terminrechner: Der Ausdruck zu einem Projekt verschweigt dessen freie Tage – der Empfänger kommt beim Nachzählen auf ein anderes Datum",
       "ansicht": "Terminrechner · „Drucken“ mit gewähltem Projekt",
       "art": "verstaendlichkeit",
@@ -13504,14 +13576,15 @@
         "grund": "Eine Zeile „Freie Tage“ im Druck, damit der Empfänger das Datum nachzählen kann.",
         "am": "2027-01-02T12:18:40.846Z"
       },
-      "mitPaket": "F-0184"
+      "mitPaket": "F-0184",
+      "abgeschlossenAm": "2027-01-02T13:23:26.028Z"
     },
     {
       "id": "F-0188",
       "iteration": 15,
       "tester": "fach",
       "gemeldetAm": "2027-01-02T12:04:35.532Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Terminrechner: Fast die Hälfte der Fragen unter „Szenario“ ist ohne Wirkung und schiebt die Zwischenergebnisse aus dem Blick",
       "ansicht": "Terminrechner · Karte „Szenario“",
       "art": "bedienung",
@@ -13549,14 +13622,15 @@
         "grund": "Fragen ohne Wirkung werden ausgeblendet – weniger Text, geprüft an 1.415 Fragen, dass keine das Ergebnis ändert.",
         "am": "2027-01-02T12:18:40.910Z"
       },
-      "mitPaket": "F-0184"
+      "mitPaket": "F-0184",
+      "abgeschlossenAm": "2027-01-02T13:23:26.028Z"
     },
     {
       "id": "F-0189",
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Versandmail aus der Übersicht verschickt – das To-Do steht danach unverändert da, niemand sieht, dass sie schon hinaus ist",
       "ansicht": "Planlaufmanagement · Übersicht, „Meine To-Dos als Planlaufmanagement“, Knopf „Versandmail …“",
       "art": "verstaendlichkeit",
@@ -13570,14 +13644,38 @@
       ],
       "erwartet": "Dort, wo ich die E-Mail verschickt habe, sehe ich, dass sie hinaus ist und nur noch der Haken fehlt.",
       "vorschlag": "Denselben Vermerk, den die Fristenliste in der Spalte „Status“ zeigt („Versandmail am …“, mit Empfänger im Tooltip), auch in der To-Do-Tabelle der Übersicht unter das Kennzeichen setzen – dieselbe Stelle im Code für beide, kein neuer Text. Das genügt; der Haken steht gleich daneben. Kein Erledigen ohne Nachfrage.",
-      "bild": "agenten/.arbeit/015/bilder/einstieg-1.jpg"
+      "bild": "agenten/.arbeit/015/bilder/einstieg-1.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt mit den Demodaten: „Versandmail …“ → „In Outlook öffnen“ → „Fertig“; die Zeile NK-KIB-EÜ-003 in der Übersicht ist danach Zeichen für Zeichen dieselbe wie vorher, auch kein Tooltip. Der Dialog sagt beim zweiten Öffnen ebenfalls nichts. Die Fristenliste zeigt am selben Schritt „Versandmail am 02.01.2027“ mit Empfänger und Uhrzeit im Tooltip, der Planlauf „Versandmail vorbereitet am … an …“ und eine Zeile im Protokoll. Ohne Vermerk bleiben die To-Dos und die Planlaufliste im Projekt. Der Vermerk ist heute kein gemeinsamer Baustein, sondern steht als nicht exportierte Funktion „EmailVermerk“ in Fristen.tsx (seit F-0099). Keine frühere Entscheidung dagegen; der Knopf „Versandmail …“ selbst ist eine Entscheidung des Auftraggebers (F-10) und bleibt, wie er ist.",
+        "umsetzungshinweis": "Derselbe Vermerk genügt; der Knopf soll nicht zurücktreten (eine zweite E-Mail kann gewollt sein, der Haken steht direkt daneben). „EmailVermerk“ unverändert aus pages/Fristen.tsx nach components/common.tsx ziehen und exportieren, in Fristen.tsx einbinden, in Dashboard.tsx eine Zeile unter <AmpelBadge ampel={f.ampel} /> ergänzen. Erprobt (typecheck ohne Fehler; hell, dunkel, 400 px, 1100 px, eingeklappt angesehen), Diff: agenten/.arbeit/015/pruefer-c/F-0189-prototyp.diff. Bei 1440 px wird die Spalte „Status“ etwas breiter, lange Titel und Projektnamen brechen dann in eine zweite Zeile – hinnehmbar. Planlaufliste im Projekt und Versandmail-Dialog nicht anfassen: dort hat es niemand vermisst, die Liste ist schon breit.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/components/common.tsx",
+          "src/bereiche/planlauf/pages/Dashboard.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:22:56.390Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Der Vermerk „Versandmail am …“ steht schon in der Fristenliste; am To-Do fehlt er, und eine Versandmail könnte doppelt hinausgehen.",
+        "am": "2027-01-02T12:19:42.763Z"
+      }
     },
     {
       "id": "F-0190",
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "„Demnächst fällig“: Die Übersicht zählt 3, im Projekt sind es 1 – Eingänge, die morgen fällig sind, heißen dort „Angekündigt“",
       "ansicht": "Planlaufmanagement · Übersicht, Kachel und Tabelle „Projekte“; Projekt · Reiter „Planläufe“, Kachel „Demnächst fällige Planläufe“ und Spalte „Status“",
       "art": "verstaendlichkeit",
@@ -13591,14 +13689,37 @@
       ],
       "erwartet": "Dieselbe Beschriftung zählt überall dasselbe; was morgen fällig ist, heißt überall „Demnächst fällig“.",
       "vorschlag": "Die Ausnahme streichen: Ein ausstehender „Eingang PLM“ innerhalb der Vorlaufzeit gilt im Reiter „Planläufe“ (Status, Filter, Kachel) als „Demnächst fällig“ – so, wie ein überfälliger Eingang dort schon heute „Überfällig“ heißt. „Angekündigt“ bleibt für Eingänge, die noch weiter weg sind; die gelbe Bezeichnung zeigt weiterhin jeden Plan, der noch nicht da ist.",
-      "bild": "agenten/.arbeit/015/bilder/einstieg-2.jpg"
+      "bild": "agenten/.arbeit/015/bilder/einstieg-2.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: „Eingang PLM“ des Planverzeichnisses NK-VA-PLV-001 in 2 Arbeitstagen fällig – Übersicht 2, Tabelle „Projekte“ 2, Fristenliste 2 Zeilen, Projektkachel 1, Zeile „Angekündigt“ neben „in 2 Arbeitstagen“. Die Planlaufliste widerspricht sich dabei selbst: Liegt der Plan in einem Planpaket, steht an der Paketzeile „Demnächst fällig“ und an seiner einzigen Zeile darunter „Angekündigt“. Der Status der Excel-Kurzfassung sagt „Angekündigt“ (PDF nimmt laut Code dieselbe Funktion). Ursache: „Angekündigt“ war von Anfang an der Status des ausstehenden Eingangs; der Commit bc6030a nahm davon ausdrücklich nur den überfälligen aus, „demnächst fällig“ kam nicht zur Sprache. Die README beschreibt es so („gilt, solange er nicht überfällig ist, als „Angekündigt““) – dokumentiert, aber weder „auf Wunsch“ noch eine Regel in CLAUDE.md. Es ist auch keine Fachregel: Keine Frist, kein Soll, kein Verzug ändert sich, nur welches von zwei Wörtern vorgeht. Deshalb aus meiner Sicht keine Frage an den Auftraggeber, sondern umsetzen und im Bericht nennen.",
+        "umsetzungshinweis": "Die Ausnahme für „überfällig“ auf „demnächst fällig“ ausdehnen: in domain/uebersicht.ts eine Hilfsfunktion (überfällig oder fällig), benutzt in schrittStatusWert, statusWert und statusAnzeige, dazu die Bedingung am Kennzeichen in components/PlanlaufListe.tsx (Zeile 627). Damit stimmen Kachel, Filter, Kennzeichen, Sortierung und Status der Excel-/PDF-Kurzfassung zusammen; erprobt: Übersicht 2 = Projekt 2, Filter zeigt beide, Excel „Demnächst fällig“. Diff: agenten/.arbeit/015/pruefer-c/F-0190-variante-A.diff. Unverändert lassen: gelbe Bezeichnung, „Angekündigt“ für Eingänge jenseits der Vorlaufzeit, Kennzeichen und Filter der Planliste (eigener Stand ohne Frist, F-0135 – dort bleibt es heute schon auch bei einem überfälligen Eingang). Nicht empfohlen: nur Zahl und Filter zu ändern (F-0190-variante-B.diff) – dann zeigt der Filter „Demnächst fällig“ Zeilen mit „Angekündigt“. Bleibender Unterschied: Die Übersicht zählt Schritte, das Projekt Planläufe; stehen in parallelen Zweigen zwei fällige Schritte an, ist es 2 gegen 1 (bewusst, R-30). README, Abschnitte „Planläufe im Projekt“ und „Farbige Bezeichnungen“, nachziehen. Falls der Chef doch fragen will: „Ein Plan soll morgen eingehen. Übersicht und Fristenliste nennen ihn „Demnächst fällig“, die Planläufe im Projekt und die Excel-Kurzfassung „Angekündigt“. Soll es überall „Demnächst fällig“ heißen und „Angekündigt“ nur noch für spätere Eingänge? Empfehlung: ja.“",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/uebersicht.ts",
+          "src/bereiche/planlauf/components/PlanlaufListe.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:22:56.390Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Die Übersicht und das Projekt sollen dieselbe Zahl nennen: Ein Eingang, der demnächst fällig ist, heißt überall „Demnächst fällig“ – so wie ein überfälliger schon heute überall „Überfällig“ heißt. Fristen und Verzug ändern sich nicht, wohl aber dieses Wort in der Kurzfassung des Exports.",
+        "am": "2027-01-02T12:19:42.822Z"
+      }
     },
     {
       "id": "F-0191",
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "„Nichts offen“, obwohl ein Schritt bei mir liegt: Eigene To-Dos in Projekten ohne Stern meldet die Übersicht erst, wenn sie überfällig sind",
       "ansicht": "Planlaufmanagement · Übersicht, „Meine To-Dos als Planlaufmanagement“ und Hinweiszeile „Nicht enthalten: …“",
       "art": "verstaendlichkeit",
@@ -13612,14 +13733,36 @@
       ],
       "erwartet": "Liegt etwas bei mir, sagt die Übersicht es vor der Frist, nicht danach.",
       "vorschlag": "Die vorhandene Zeile „Nicht enthalten: …“ auch zeigen, wenn in einem Projekt ohne Stern ein Schritt bei der angemeldeten Person ansteht – dann z. B. „Nicht enthalten: 1 eigener Schritt in einem Projekt ohne Stern (P-2026-031).“ Fremde Projekte stören dabei nicht, solange dort jemand anderes das Planlaufmanagement ausfüllt. Und die Projektnummer in der Zeile anklickbar machen (führt ins Projekt); der Knopf „Projekte öffnen“ kann dafür entfallen.",
-      "bild": "agenten/.arbeit/015/bilder/einstieg-3.jpg"
+      "bild": "agenten/.arbeit/015/bilder/einstieg-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 2,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: eigener Schritt „Formale Prüfung“ (in 3 Arbeitstagen) in einem Projekt ohne Stern – Übersicht „To-Dos 0“, „Nichts offen“, kein Hinweis. Das Verhalten stimmt mit F-0097 überein („Ohne überfällige Schritte erscheint nichts – sonst lärmt er“). Umsetzen nur den Titel, nicht den Vorschlag des Testers. Gegen das Verschieben der Grenze spricht: (1) „Eigener Schritt“ ist in KaPlan keine verlässliche Aussage über fremde Projekte. Gegenprobe: Sicherung einer erfundenen Kollegin über „Abgleichen und auswählen“ übernommen – alle drei Planlaufmanagement-Schritte ihres Projekts stehen danach bei mir, auch nachdem ich den Stern weggenommen habe. Die Zeile meldete also dauerhaft fremde Arbeit als eigene. (2) Der Stern ist die Aussage „mein Projekt“; wer ihn wegnimmt, hat sich entschieden. (3) Es käme wieder ein Satz in die Übersicht. Irreführend ist allein der fette Titel „Nichts offen“ mit Haken; die Einschränkung steht nur klein darunter. Auch die klickbare Projektnummer statt „Projekte öffnen“ bringt zu wenig.",
+        "umsetzungshinweis": "In Dashboard.tsx den Leerzustand wie in der Fristenliste schreiben („Nichts überfällig in den markierten Projekten“): Gibt es Projekte ohne Stern, Titel „Nichts offen in den markierten Projekten“, Text „Dort liegt derzeit kein Schritt bei Ihnen.“; sonst wie bisher. Kein zusätzlicher Satz. Erprobt hell und 400 px, Diff: agenten/.arbeit/015/pruefer-c/F-0191-prototyp.diff. An der Zeile „Nicht enthalten: …“ (domain/markierung.ts) nichts ändern.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/Dashboard.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:22:56.390Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Nur der Titel ändert sich: „Nichts offen in den markierten Projekten“. Welche Projekte die Übersicht zeigt, bleibt wie entschieden (F-0097).",
+        "am": "2027-01-02T12:19:42.878Z"
+      }
     },
     {
       "id": "F-0192",
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Einen Plan finden, ohne das Projekt zu kennen, geht nicht: Nummer eingegeben – „Kein Projekt gefunden“ bzw. „Kein Schritt gefunden“",
       "ansicht": "Planlaufmanagement · Projekte, Suche „Projekt, Nummer …“; Fristen & Erinnerungen, Suche",
       "art": "funktion",
@@ -13633,14 +13776,37 @@
       ],
       "erwartet": "Die Plannummer führt mich zum Projekt, egal ob der Plan noch läuft und ob das Projekt einen Stern hat.",
       "vorschlag": "Kein neues Suchfeld: Die Suche der Projektliste findet ein Projekt auch über Codierung und Titel seiner Pläne und Planverzeichnisse. Die Kachel nennt dann statt der Beschreibung den Treffer („NK-KIB-EÜ-002 · Widerlager Nord“, bei mehreren „+ 2 weitere“); ein Klick öffnet die Planliste mit derselben Suche. Platzhalter: „Projekt, Plan, Nummer …“.",
-      "bild": "agenten/.arbeit/015/bilder/einstieg-4.jpg"
+      "bild": "agenten/.arbeit/015/bilder/einstieg-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: „NK-KIB-EÜ-002“, „Widerlager Nord“ und jede andere Codierung ergeben unter „Projekte“ „Kein Projekt gefunden“. Die Projektsuche sieht nur Name, Nummer, G-Nummer und Beschreibung; die Fristenliste findet nur anstehende Schritte markierter Projekte – für diesen Zweck weniger, nicht mehr. Erst die Planliste im richtigen Projekt findet den Plan, auch ohne Planlauf. Kein Doppel, keine Entscheidung dagegen (zurückgebaut wurden Kennzahlen auf den Projektkacheln, nicht Suchtreffer).",
+        "umsetzungshinweis": "Kleinster Weg, erprobt: Erst wenn die Suche kein Projekt selbst trifft, sucht sie in Codierung und Titel der Pläne und Planverzeichnisse (je Eintrag zwei Angaben, nicht alle Pläne eines Projekts in einem Text – sonst träfen mehrere Wörter über verschiedene Pläne hinweg). So bleibt die Projektsuche, wie sie ist: „EÜ“ zeigt weiter die zwei EÜ-Projekte und nicht alle sechs. Die Kachel nennt statt der Beschreibung den ersten Treffer und die Zahl der übrigen, der Klick öffnet die Planliste mit derselben Suche, Platzhalter „Projekt, Plan, Nummer …“. Keine neue Seite, kein neues Feld. Gemessen mit sechs Projekten zu je 400 Plänen: volle Codierung 1 Kachel, „EÜ-002“ 6, „KIB“ 6 Kacheln mit „+ 405 weitere“, 15–30 ms je Eingabe – nie mehr Kacheln als Projekte. Pläne ohne Planlauf werden gefunden; ein Plan in einem archivierten Projekt führt zu „Kein aktives Projekt gefunden … im Archiv“ (der Abschnitt bleibt zugeklappt, N-306, hier nicht mit anfassen). Die Vorbelegung der Planliste läuft über lib/listenZustand.ts (gemerkte Suche setzen, rueckkehrIn um den Weg Projektliste → Planliste ergänzen), ohne neue Adresse; ein anderer Einstieg beginnt weiter ohne Suche (geprüft). Diff: agenten/.arbeit/015/pruefer-c/F-0192-prototyp.diff. Beim Umsetzen: Einzahl sauber schreiben („+ 1 weiterer“), bei 400 px wird der Zusatz abgeschnitten (Zahl nach vorn oder der Titel gekürzt). Der Leerzustand der gemeinsamen useSucheOhneTreffer bleibt unverändert, also nichts an src/gemeinsam/. An der Fristenliste nichts ändern.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/Projekte.tsx",
+          "src/bereiche/planlauf/lib/listenZustand.ts",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:22:56.390Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Die vorhandene Projektsuche findet auch Pläne, wenn kein Projekt passt – keine neue Seite, kein neues Suchfeld.",
+        "am": "2027-01-02T12:19:42.938Z"
+      }
     },
     {
       "id": "F-0193",
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Erster Tag: Nichts sagt, dass „Ausbaustrecke Nordkreuz“ ein Beispiel ist – und „Zurücksetzen“ löscht die eigenen Projekte und holt das Beispiel zurück",
       "ansicht": "Planlaufmanagement · Übersicht und Projekte beim ersten Öffnen; Seitenleiste „Zurücksetzen“, Rückfrage „Daten zurücksetzen?“",
       "art": "verstaendlichkeit",
@@ -13653,14 +13819,37 @@
       ],
       "erwartet": "Beim ersten Blick erkenne ich das Beispiel und weiß, dass ich es löschen darf; die Rückfrage nennt beim Namen, was verloren geht.",
       "vorschlag": "Zwei Textänderungen, nichts Neues: (a) Beschreibung des Demoprojekts wie in der Projektsteuerung mit „(Beispielprojekt)“ beenden. (b) Rückfrage: „Alle Projekte des Planlaufmanagements in diesem Browser werden gelöscht, auch die selbst angelegten. Danach steht nur noch das Beispielprojekt da.“ (Dass die Rückfrage keine Sicherung anbietet, ist als N-120 schon notiert – zusammen erledigen.)",
-      "bild": "agenten/.arbeit/015/bilder/einstieg-5.jpg"
+      "bild": "agenten/.arbeit/015/bilder/einstieg-5.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Beim ersten Öffnen nennt weder Übersicht noch Seitenleiste noch Projektkachel ein Beispiel. „Zurücksetzen“ löscht ein eigenes Projekt, einen eigenen Workflow und eine eigene E-Mail-Vorlage; es bleibt nur das Demoprojekt. „Angemeldet als“ bleibt. Die anderen Bereiche bleiben unberührt (geprüft mit einem gemeinsam geführten Projekt: Projekte, Beteiligte und Protokolle der Projektsteuerung unverändert, das Register löst nur die Zugehörigkeit). Die Rückfrage spricht nur von „Änderungen“. Derselbe Punkt steht in docs/OPTIMIERUNG.md als R-6 (Rückfragetexte, keine Sicherung angeboten) noch offen, ebenso N-120; eine Entscheidung dagegen gibt es nicht. Die Projektsteuerung nennt den Umfang und „Die anderen Bereiche bleiben unberührt.“ schon.",
+        "umsetzungshinweis": "(a) Der Zusatz in der Beschreibung genügt nicht: Sie steht nur auf der Projektkachel, nicht in der Übersicht, wo der neue Anwender die roten Zahlen zuerst sieht. Besser der Name des Demoprojekts: „Beispielprojekt Nordkreuz“ statt „Ausbaustrecke Nordkreuz“ (domain/seed.ts) – das Wort vorn, weil die Seitenleiste nach gut 20 Zeichen kürzt („Beispielprojekt Nordk…“). Kein neues Feld, keine Umstellung: vorhandene Bestände behalten ihren Namen, erst ein leerer Browser oder „Zurücksetzen“ bringt den neuen. (b) Text der Rückfrage in App.tsx, mit N-120 in einem Satz statt eines neuen Knopfs: „Alle Projekte, Workflows, Funktionen und Vorlagen des Planlaufmanagements werden gelöscht, auch die selbst angelegten. Danach steht nur noch das Beispielprojekt da. Die anderen Bereiche bleiben unberührt. Was Sie behalten möchten, sichern Sie vorher über „Sicherung“.“ Erprobt hell und 400 px, Diff: agenten/.arbeit/015/pruefer-c/F-0193-prototyp.diff. Die README nennt „Ausbaustrecke Nordkreuz“ an drei Stellen als Beispiel (Fenstertitel, E-Mail-Platzhalter, A1 der Kurzfassung) – die Stellen prüfen; das Beispiel der Platzhalter in domain/email.ts kann bleiben. Skripte der Agenten, die den Projektnamen suchen, brechen danach.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/seed.ts",
+          "src/bereiche/planlauf/App.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:22:56.390Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Der Name des Demoprojekts sagt, dass es ein Beispiel ist, und die Rückfrage von „Zurücksetzen“, dass auch die eigenen Projekte verloren gehen – ohne neue Hinweise.",
+        "am": "2027-01-02T12:19:42.996Z"
+      }
     },
     {
       "id": "F-0194",
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "KaPlan führt mich als „Max Mustermann“ und schreibt diesen Namen dauerhaft ins Änderungsprotokoll, ohne je nach meinem zu fragen",
       "ansicht": "Planlaufmanagement · Seitenleiste „Angemeldet als“; Planlauf, Karte „Protokoll“",
       "art": "verstaendlichkeit",
@@ -13673,14 +13862,36 @@
       ],
       "erwartet": "Ich sehe am ersten Tag, dass mein Name noch fehlt.",
       "vorschlag": "Solange der Vorgabename gilt, steht an derselben Stelle der Seitenleiste statt „Max Mustermann“ die Aufforderung „Namen eintragen“ (ein Klick öffnet wie bisher den Dialog). Keine zusätzliche Zeile, kein Dialog beim Start. Der Baustein ist allen drei Bereichen gemeinsam, die Änderung wirkt also überall. Der Startbildschirm behandelt den Vorgabenamen schon heute als „kein Name“.",
-      "bild": "agenten/.arbeit/015/bilder/einstieg-6.jpg"
+      "bild": "agenten/.arbeit/015/bilder/einstieg-6.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 2,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: In allen drei Bereichen steht beim ersten Öffnen „Angemeldet als Max Mustermann“ mit den Initialen „MM“, der Dialog ist damit vorbelegt. Nach dem Eintragen des eigenen Namens zieht der eigene Kontakt mit, die Einträge im Änderungsprotokoll behalten „Max Mustermann“ (so gewollt: Es hält fest, wer damals eingetragen war). Startbildschirm und Absender der E-Mails behandeln den Vorgabenamen schon als „kein Name“, nur die Seitenleiste nicht. Keine frühere Entscheidung dagegen.",
+        "umsetzungshinweis": "Eigener Punkt, weil nur in src/gemeinsam/ möglich (CLAUDE.md: keine eigenen „Angemeldet als“ je Bereich) – wirkt also in allen drei Bereichen gleich, ohne dort Daten oder Code zu ändern. Nur AngemeldetAls.tsx: Gilt STANDARD_NAME, zeigt der Knopf „Namen eintragen“ und statt „MM“ das Personensymbol, das Feld „Name“ im Dialog beginnt leer (Platzhalter „Vor- und Nachname“ ist schon da). Den gespeicherten Vorgabenamen nicht ändern – er steht als Spiegel in Kontakten, Protokoll und benutzer.ts (FRUEHER). Keine Umstellung: Wer einen Namen hat, sieht keinen Unterschied; wer den Dialog leer übernimmt, bleibt beim Vorgabenamen (geprüft). Erprobt hell, dunkel, 400 px, eingeklappt (dort sagt es nur das Symbol), Diff: agenten/.arbeit/015/pruefer-c/F-0194-prototyp.diff. Der Name „Max Mustermann“ steht weiter als Zuständiger in den Listen, bis einer eingetragen ist. Als eigener Commit, damit er sich allein zurücknehmen lässt.",
+        "betroffeneDateien": [
+          "src/gemeinsam/AngemeldetAls.tsx",
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:22:56.390Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "„Namen eintragen“ statt „Max Mustermann“. Der Baustein ist allen drei Bereichen gemeinsam, deshalb ein eigener Commit, der sich einzeln zurücknehmen lässt.",
+        "am": "2027-01-02T12:19:43.056Z"
+      }
     },
     {
       "id": "F-0195",
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "gemeldet",
+      "status": "in-arbeit",
       "titel": "Zurückgestellter Plan mit neuem Index in ein Planverzeichnis: Der neue Planlauf läuft, fehlt aber in Fristen, Übersicht, Planläufen und Zählern",
       "ansicht": "Projekt · Planliste, Dialog „Plan bearbeiten“",
       "art": "fehler",
@@ -13695,14 +13906,44 @@
       ],
       "erwartet": "Ein laufender Planlauf steht in Fristen, Übersicht, Planläufen und Export. Entweder behält der Plan hier seinen eigenen Planlauf (wie bei einem laufenden oder abgeschlossenen), oder es entsteht gar keiner.",
       "vorschlag": "In Plaene.tsx hängt „eigenerLauf“ nur am aktuellen Planlauf des Plans (eigenerAktiverLauf); ein ersatzlos abgebrochener zählt nicht. Startet „Neuer Index – neuer Planlauf …“ einen Lauf für einen Plan in einem gebündelten Verzeichnis, muss eigenerLauf gesetzt werden – am sichersten in neuerIndexStarten selbst. Vorhandene verwaiste Läufe beim Laden erkennen (aktueller Lauf an einem Plan ohne hatEigenenPlanlauf).",
-      "bild": "agenten/.arbeit/015/bilder/qualitaet-1.jpg"
+      "bild": "agenten/.arbeit/015/bilder/qualitaet-1.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt (NK-KIB-EÜ-003): Planlauf ersatzlos abgebrochen, dann im Dialog „Plan bearbeiten“ in einem Zug Planverzeichnis NK-VA-PLV-001 gewählt, Index A → B, „Neuer Index – neuer Planlauf …“. Meldung „Neuer Planlauf mit Index B gestartet.“, danach fehlt der laufende Planlauf in „Fristen & Erinnerungen“, auch nach dem Neuladen; im Reiter „Planläufe“ steht er.\nUrsache: Ein Plan in einem gebündelten Verzeichnis hat nur mit dem Kennzeichen eigenerLauf einen eigenen Planlauf (hatEigenenPlanlauf). Der Dialog setzt es nur bei einem aktuellen Lauf, neuerIndexStarten hängt den neuen Lauf an, ohne es zu setzen.\nAndere Wege am Programm geprüft, ohne diesen Fehler: erst zuordnen und dann den Index ändern, „Planverzeichnis zuordnen …“, „Neuer Index …“ für die Auswahl (gesperrt), Excel-Import, derselbe Dialog bei laufendem Planlauf. Nur im Code geprüft: Abgleich mit einer Sicherung (setzt das Kennzeichen selbst und meldet den Zustand sonst als Verstoß), Bündeln, Aufteilen, Herauslösen, Verzeichnis löschen.\nDer Weg ist selten, die Folge schwer: ein Planlauf, den niemand verfolgt.",
+        "umsetzungshinweis": "Eine Zusicherung statt eines weiteren Einzelfalls: „Ein Plan mit aktuellem Lauf hat eigenerLauf.“ Erprobt, Diff in agenten/.arbeit/015/pruefer-a/F-0195-prototyp.diff (rund 20 Zeilen, Typprüfung und Build sauber).\n– Neue Funktion eigeneLaeufeNachziehen in domain/bestand.ts, aufgerufen in bestandAendern (also nach jeder Änderung) und am Anfang von durchrechnen in store/storage.ts (Laden, Sicherung einspielen) – dasselbe Muster wie basisNachtragen.\n– Vorhandene Bestände heilen damit beim Laden, ohne neue DATEN_VERSION. Erprobt: ein Bestand mit verstecktem Planlauf zeigt ihn nach dem Laden in den Fristen; danach lässt er sich normal bündeln (Lauf endet als „gebündelt“, Kennzeichen wieder weg).\n– Nichts zusätzlich in neuerIndexStarten oder im Dialog ändern.\n– Kommentar an eigenstaendigeLaeufe in domain/engine.ts ist überholt („bleiben erhalten, gelten aber nicht als eigenständig“) – mitziehen.\nNoch zu prüfen: Einspielen und Abgleich einer Sicherung, die den Zustand enthält.\nKein neuer Text nötig.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/bestand.ts",
+          "src/bereiche/planlauf/store/storage.ts",
+          "src/bereiche/planlauf/domain/engine.ts"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:22:56.386Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Ein laufender Planlauf, den keine Liste zeigt, ist der schwerste Fehler der Runde; eine Zusicherung nach jeder Änderung schließt ihn für alle Wege aus und heilt vorhandene Bestände.",
+        "am": "2027-01-02T12:23:07.520Z"
+      },
+      "umsetzung": {
+        "programmierer": "schwer",
+        "zweig": "arbeit/F-0195",
+        "iteration": 15,
+        "begonnenAm": "2027-01-02T13:23:26.120Z",
+        "nachbesserungen": 0,
+        "zusammen": []
+      }
     },
     {
       "id": "F-0196",
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Excel-Import mit Planverzeichnis und Planpaket: Die Planpakete entstehen leer, alle Pläne stehen „Ohne Planpaket“ – die Vorschau verspricht das Gegenteil",
       "ansicht": "Projekt · Planliste, Excel-Import",
       "art": "fehler",
@@ -13717,14 +13958,36 @@
       ],
       "erwartet": "BN-PLV-1 mit seinen Plänen steht unter „Brücke Nord“, BN-PLV-2 unter „Brücke Süd“.",
       "vorschlag": "Legt der Import ein Planverzeichnis an, erhält es das Planpaket seiner Pläne (findenOderAnlegen in PlaeneImport.tsx setzt paketId: null; gesetzt wird das Paket nur am Plan, der es aber vom Verzeichnis nimmt). Nennen die Pläne eines Verzeichnisses verschiedene Pakete oder gehört ein vorhandenes schon zu einem anderen, in der Vorschau sagen, welches gilt, statt eines anzulegen, das leer bleibt.",
-      "bild": "agenten/.arbeit/015/bilder/qualitaet-2.jpg"
+      "bild": "agenten/.arbeit/015/bilder/qualitaet-2.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Drei neue Pläne mit Planverzeichnis und Planpaket. Ergebnis „Brücke Nord · noch nichts zugeordnet“, „Brücke Süd · noch nichts zugeordnet“, alle fünf Einträge unter „Ohne Planpaket“. Ein zweites Einlesen sagt „3 unverändert“, der Fehler bleibt also. Ebenso bei einem vorhandenen Verzeichnis ohne Paket: Das genannte Paket entsteht leer.\nUrsache: Ein Plan folgt dem Paket seines Verzeichnisses (paketVon). findenOderAnlegen in PlaeneImport.tsx legt das Verzeichnis mit paketId: null an und setzt das Paket nur am Plan, wo es nicht zählt.\nVerwandt mit P-6 in docs/OPTIMIERUNG.md (dort unentschieden: „Das Paket nicht anlegen und in der Vorschau vermerken“). Das ist die richtige Lösung nur für den Rest, in dem das Verzeichnis schon feststeht.",
+        "umsetzungshinweis": "Gemeinsam mit F-0201 lösen, es ist dieselbe Regel: Ein neues Verzeichnis übernimmt, was seine gewählten Pläne nennen – das früheste Eingang Soll und das Planpaket –, solange seine eigene Zeile nichts nennt. Erprobt in agenten/.arbeit/015/pruefer-a/import-prototyp.diff (lautPlaenen, paketNameVon, paketHinweis).\n– Ein Plan mit Planverzeichnis legt nie selbst ein Planpaket an.\n– Nennen die Pläne verschiedene Pakete oder gibt es das Verzeichnis schon, gilt das Paket des Verzeichnisses; an der Zeile steht ein Satz, etwa „Planpaket „Brücke West“ gilt nicht – der Plan folgt seinem Planverzeichnis („Brücke Süd“)“. Ein leeres Paket entsteht nicht.\n– Ein vorhandenes Verzeichnis nicht still in ein Paket verschieben.\nP-6 in docs/OPTIMIERUNG.md danach abhaken.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "README.md",
+          "docs/OPTIMIERUNG.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:22:56.387Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Die Vorschau verspricht Planpakete, die leer bleiben; ein neues Planverzeichnis übernimmt das Planpaket seiner Pläne.",
+        "am": "2027-01-02T12:23:07.576Z"
+      }
     },
     {
       "id": "F-0197",
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Excel-Import: Ein neuer Plan in einem abgeschlossenen Planverzeichnis gilt sofort als „Abgeschlossen“ – die Vorschau sagt „läuft im Verzeichnis mit“",
       "ansicht": "Projekt · Planliste, Excel-Import",
       "art": "fehler",
@@ -13738,14 +14001,37 @@
       ],
       "erwartet": "Die Vorschau sagt, dass der Planlauf des Verzeichnisses schon abgeschlossen (bzw. abgebrochen) ist und der neue Plan keinen Planlauf bekommt – oder der Plan erhält einen eigenen.",
       "vorschlag": "Mindestens ein Hinweis an der Zeile (Satz aus mitlaufHinweis). Besser: Der Plan bekommt bei einem nicht mehr laufenden Verzeichnis einen eigenen Planlauf (eigenerLauf), die Spalte „Workflow“ sagt es, und er ist abwählbar.",
-      "bild": "agenten/.arbeit/015/bilder/qualitaet-3.jpg"
+      "bild": "agenten/.arbeit/015/bilder/qualitaet-3.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 4,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt mit abgeschlossenem und mit ersatzlos abgebrochenem Planlauf des Verzeichnisses: Der neue Plan AV-3 (Eingang Soll 01.03.2027) steht sofort als „Abgeschlossen“ bzw. „Abgebrochen“ in der Planliste, ohne dass ihn jemand geprüft hat. Die Vorschau sagt „läuft im Verzeichnis mit“, die Abschlussmeldung nichts.\nVergleich: „Neuer Eintrag“ kommt zum selben Ergebnis, sagt es aber vorher („… Der Planlauf „Planlauf AV-PLV-1“ ist am … abgeschlossen.“). „Planverzeichnis zuordnen …“ sagt wie der Import „1 Plan läuft im Planlauf des Verzeichnisses mit“, auch wenn dieser abgeschlossen ist – ebenfalls falsch.\nUrsache: laufArt in PlaeneImport.tsx fragt nur, ob das Verzeichnis gebündelt ist, nicht, ob sein Planlauf noch läuft. Der Import kennt die passende Regel schon: Ein Verzeichnis ohne Planlauf startet ihn, „sonst liefe der Plan nirgends mit“.",
+        "umsetzungshinweis": "Empfohlene Regel: Läuft der Planlauf des Verzeichnisses nicht mehr und startet diese Liste ihm keinen neuen, bekommt der neue Plan einen eigenen. Nennt dieselbe Liste eine neue Ausgabe des Verzeichnisses, läuft er in deren Planlauf mit. Beides erprobt (import-prototyp.diff: verzeichnisBeendet, laufArt, laufHinweis).\n– Satz an der Zeile: „Der Planlauf von „AV-PLV-1“ ist abgeschlossen – der Plan bekommt einen eigenen“; die Spalte „Workflow“ nennt dann den Workflow. Abwählbar wie jede Zeile.\n– Für die Prüfung in eintragen dieselbe Funktion laufArt nehmen, nicht ein zweites Mal hatEigenenPlanlauf.\n– Im selben Zug den Text in „Planverzeichnis zuordnen …“ berichtigen (FOLGE_TEXT in PlanlisteAktionen.tsx, verzeichnisStand): bei abgeschlossenem Planlauf nicht „läuft mit“. Das Verhalten dort und in „Neuer Eintrag“ erst nach der Antwort ändern.\nOhne Zustimmung zur Regel bleibt als kleinste Lösung der Hinweis an der Zeile.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/components/PlanlisteAktionen.tsx",
+          "src/bereiche/planlauf/domain/planlisteAktionen.ts",
+          "README.md"
+        ],
+        "brauchtEntscheidung": "Neuer Plan in einem Planverzeichnis, dessen Planlauf schon abgeschlossen ist: bekommt er einen eigenen Planlauf?\nBeispiel: Das Verzeichnis AV-PLV-1 mit zwei Plänen ist freigegeben, sein Planlauf abgeschlossen. Das Büro schickt die Liste neu, mit einem dritten Plan AV-3, Eingang Soll 01.03.2027, ohne neue Ausgabe des Verzeichnisses. Heute gilt AV-3 sofort als „Abgeschlossen“, obwohl ihn niemand geprüft hat.\n(a) AV-3 bekommt einen eigenen Planlauf und steht mit dem 01.03.2027 in den Fristen. Nennt die Liste eine neue Ausgabe des Verzeichnisses, läuft er in deren Planlauf mit.\n(b) Es bleibt dabei, KaPlan sagt es nur vorher.\nEmpfehlung: (a), im Excel-Import, in „Neuer Eintrag“ und in „Planverzeichnis zuordnen …“ gleich. Vorerst wird (a) nur im Import gebaut: Ein überflüssiger Planlauf lässt sich abbrechen, ein vergessener Plan fällt niemandem auf.",
+        "am": "2027-01-02T12:22:56.387Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Ein neuer Plan darf nicht ungeprüft als abgeschlossen gelten. Der Import gibt ihm einen eigenen Planlauf und sagt es an der Zeile; die Regel für die übrigen Wege entscheidet der Auftraggeber (E-030).",
+        "am": "2027-01-02T12:23:07.629Z"
+      }
     },
     {
       "id": "F-0198",
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Excel-Import, Spalte „Workflow“: Gibt es den Namen auch als Projektvariante, startet still der übergreifende Workflow mit den falschen Fristen",
       "ansicht": "Projekt · Planliste, Excel-Import",
       "art": "fehler",
@@ -13759,14 +14045,36 @@
       ],
       "erwartet": "Im Projekt gilt die Projektvariante, wenn ihr Name genannt ist; die Vorschau sagt, welcher der beiden gemeint ist.",
       "vorschlag": "Den Namen zuerst unter den Projektvarianten suchen, dann unter den übergreifenden (heute vorlagen.find über alle, PlaeneImport.tsx), und in der Vorschau die Beschriftung aus workflowOptionen zeigen, wenn zwei gleich heißen.",
-      "bild": "agenten/.arbeit/015/bilder/qualitaet-4.jpg"
+      "bild": "agenten/.arbeit/015/bilder/qualitaet-4.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Projektvariante „VVBau STE“ mit 25 statt 10 Arbeitstagen im ersten Schritt neben dem übergreifenden Workflow gleichen Namens. Die Liste nennt „VVBau STE“, gestartet wird der übergreifende mit 10 Arbeitstagen; die Vorschau zeigt nur „VVBau STE“. Nennt die Liste die Beschriftung der Auswahl („VVBau STE (Projektvariante, 21 Schritte)“), heißt es „ist nicht hinterlegt“.\nUrsache: PlaeneImport.tsx sucht mit vorlagen.find über alle Workflows, die übergreifenden stehen zuerst. Überall sonst stehen Projektvarianten zuerst und sind gekennzeichnet (workflowOptionen, A-10). Gleichnamige sind der Normalfall: „Für dieses Projekt anpassen …“ behält den Namen (F-0058).",
+        "umsetzungshinweis": "Erprobt (import-prototyp.diff: workflowNachName in components/workflowAuswahl.ts). Reihenfolge: volle Beschriftung der Auswahl, dann Name unter den Projektvarianten, dann unter den übergreifenden. Tragen ihn mehrere derselben Gruppe, keinen wählen, sondern den Hinweis zeigen.\n– In der Spalte „Workflow“ die Beschriftung aus workflowOptionen, wenn es den Namen zweimal gibt, sonst wie bisher nur den Namen.\n– Den Hinweis bei Mehrdeutigkeit anders fassen als „ist nicht hinterlegt“.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/components/workflowAuswahl.ts",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "README.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:22:56.387Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Gleichnamiger Workflow: Die Projektvariante geht vor wie in der Auswahl, und KaPlan wählt nie still einen, der nicht gemeint ist.",
+        "am": "2027-01-02T12:23:07.688Z"
+      }
     },
     {
       "id": "F-0199",
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Excel-Import: Steht der Index am Ende der Plancodierung, legt jede Fortschreibung die ganze Liste noch einmal an – ohne Hinweis",
       "ansicht": "Projekt · Planliste, Excel-Import",
       "art": "bedienung",
@@ -13780,14 +14088,36 @@
       ],
       "erwartet": "KaPlan erkennt den Zusammenhang oder weist in der Vorschau darauf hin, bevor die Liste doppelt entsteht.",
       "vorschlag": "Endet die Codierung einer Zeile auf ihren eigenen Index („_b“, „-b“) und gibt es in KaPlan einen Plan mit gleichem Anfang, der auf seinen Index endet, als neuen Index anbieten – sonst wenigstens ein Hinweis an der Zeile („vermutlich neuer Index von ST-101_a“), nicht vorgewählt. Dasselbe Muster auch für „fehlt in der Datei“ nutzen (verwandt: N-230).",
-      "bild": "agenten/.arbeit/015/bilder/qualitaet-5.jpg"
+      "bild": "agenten/.arbeit/015/bilder/F-0199-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 5,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt und schwerer als gemeldet: Es trifft KaPlans eigene Plancodierung. Die mitgelieferte Codierung des Pflichtenhefts endet auf die Stelle „Index“, „-“ zunächst, „a, b, c …“ bei Änderungen (standardPlancodierung). Liste mit „NKT_AP_EuC_KIB_BD_BWP_0001_-“ eingelesen, in der nächsten Liste steht „…_0001_a“ mit Index a: Die Zeile gilt als „neu“, es entsteht ein zweiter Plan mit zweitem Planlauf, der alte läuft weiter. Auch der Hinweis auf fehlende Pläne kommt nicht.\nUrsache: vorhandenerEintrag in domain/planlisteImport.ts vergleicht die ganze Codierung.",
+        "umsetzungshinweis": "Sicher erkennbar, ohne Codierungen zu zerlegen. Erprobt in import-prototyp.diff (codierungOhneIndex, fuehrtIndexAmEnde, eintragMitAnderemIndex). Alle vier Merkmale müssen zutreffen:\n1. In der ganzen Liste endet jede Codierung mit Index auf Trennzeichen + diesen Index.\n2. Die Codierung in KaPlan endet auf den Index des Plans, einen früheren oder „-“.\n3. Der Rest davor ist gleich.\n4. Art und Titel sind gleich, und genau ein Eintrag passt.\nDann ist es ein neuer Index wie sonst (neuer Planlauf; erster Index nachtragen; älterer Stand bleibt älterer Stand), und die Plancodierung geht als Änderung mit: neues ImportFeld „nummer“.\nGegenproben bestanden: „NK-01“/Index 01 neben „NK-02“/Index 02, „-001_LP5“ neben „-001_LP6“ (beides bleiben zwei Pläne), ältere Liste, zweites Einlesen („4 unverändert“).\nIm Prototyp noch offen:\n– Führt eine Liste alle Stände desselben Plans („_-“, „_a“, „_b“), gewinnt „-“ statt des höchsten Index: „-“ muss als niedrigster zählen.\n– Stimmt nur der Titel nicht, bleibt die Zeile „neu“: dort wenigstens der Hinweis „vermutlich neuer Index von …“.\n– Die Abschlussmeldung nennt noch die alte Codierung.\nOhne Spalte „Index“ rät KaPlan nichts; das bleibt so. Der Teil „_LP5“ aus N-230 bleibt offen.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/planlisteImport.ts",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "README.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:22:56.387Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Trifft die mitgelieferte Plancodierung mit Index am Ende: Jede neue Planliste legte alle Pläne doppelt an. Der Fall ist sicher erkennbar.",
+        "am": "2027-01-02T12:23:07.744Z"
+      }
     },
     {
       "id": "F-0200",
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Excel-Import sagt „unverändert“, obwohl die Liste Planverzeichnis, Planpaket oder Bemerkung geändert hat",
       "ansicht": "Projekt · Planliste, Excel-Import",
       "art": "verstaendlichkeit",
@@ -13800,14 +14130,36 @@
       ],
       "erwartet": "Die Zeile nennt die Abweichung, auch wenn der Import sie nicht übernimmt, etwa „Planverzeichnis in der Datei: FS-PLV-2 (in KaPlan FS-PLV-1) – wird nicht übernommen“.",
       "vorschlag": "An der Zeile einen Hinweis zeigen und sie nicht unter „unverändert“ verstecken, oben zusammengefasst („2 Pläne stehen in der Datei in einem anderen Planverzeichnis“). Eine reine Bemerkung könnte als Änderung zum Ankreuzen angeboten werden. Den Wechsel des Verzeichnisses nicht automatisch vollziehen; er betrifft den Planlauf.",
-      "bild": "agenten/.arbeit/015/bilder/qualitaet-6.jpg"
+      "bild": "agenten/.arbeit/015/bilder/qualitaet-6.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Die neue Liste nennt für FS-2 das Verzeichnis FS-PLV-2 statt FS-PLV-1, dazu ein anderes Planpaket und neue Bemerkungen. Die Vorschau zeigt „4 Zeilen: 4 unverändert“ und „Keine Zeile ändert etwas.“.\nUrsache: zeileAbgleichen vergleicht Planverzeichnis, Planpaket und Bemerkung nicht.\nBewusst entschieden ist es nicht: Der Satz in der README („… trägt ein Import nur an neuen Plänen ein …“) beschreibt den Ist-Zustand und stammt aus der Doku zu F-0183, nicht vom Auftraggeber. Nicht zu übernehmen bleibt richtig, denn ein Wechsel des Verzeichnisses betrifft den Planlauf, und eine Bemerkung überschriebe eigene Notizen. Falsch ist das Wort „unverändert“.",
+        "umsetzungshinweis": "Sagen, nicht übernehmen, in zwei Stufen:\n– Planverzeichnis: Hinweis an der Zeile, sie wird dadurch von selbst sichtbar (ruhig). Erprobt: „Planverzeichnis laut Liste: FS-PLV-2, in KaPlan: FS-PLV-1 – bleibt; ändern in der Planliste über „Planverzeichnis zuordnen …““.\n– Planpaket und Bemerkung: nur eine graue Zeile unter „Überschriften aus Zeile …“, wie es sie für „Datum Ausgabe“ gibt (datumEntfaellt), etwa „Planpaket und Bemerkung gelten nur für neue Einträge – bei 3 Plänen weicht die Liste ab.“ Nicht an jeder Zeile: Wer in KaPlan eigene Notizen führt, sähe sonst jede Woche dieselben Hinweise (F-0028, OP-1). Dieser Teil ist nicht erprobt.\n– Eine leere Zelle ist wie bisher keine Aussage. Bei einem Plan im Verzeichnis zählt nur das Paket des Verzeichnisses.\nEin Kästchen zum Übernehmen erst bauen, wenn es jemand verlangt.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/domain/planlisteImport.ts",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "README.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:22:56.387Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "„Unverändert“ stimmt nicht, wenn die Liste ein anderes Planverzeichnis nennt; KaPlan sagt es, übernimmt es aber nicht ungefragt.",
+        "am": "2027-01-02T12:23:07.805Z"
+      }
     },
     {
       "id": "F-0201",
       "iteration": 15,
       "tester": "team",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Import: Planverzeichnis ohne „Eingang Soll“ startet ab heute, obwohl seine Pläne in derselben Datei ein Datum nennen",
       "ansicht": "Planliste · „Excel-Import …“",
       "art": "fehler",
@@ -13821,14 +14173,35 @@
       ],
       "erwartet": "Das Verzeichnis übernimmt in beiden Fällen das früheste Eingang Soll seiner Pläne, und die Vorschau zeigt das Datum an seiner Zeile.",
       "vorschlag": "Dieselbe Regel (`eingangVon` in PlaeneImport.tsx) auch für neue Verzeichnisse verwenden, die in der Datei stehen und kein Eingang Soll nennen; das Datum schon in der Vorschau zeigen. Kein neuer Text. Zu klären: was gilt, wenn das Verzeichnis eine unlesbare Angabe nennt („KW 12“), und bei Plänen, die nicht übernommen werden.",
-      "bild": null
+      "bild": "agenten/.arbeit/015/bilder/F-0201-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "leicht",
+        "nutzen": 3,
+        "risiko": "gering",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt: Zeile „Planverzeichnis OE-PLV-1“ ohne Eingang Soll, drei Pläne mit 26.03. und 30.03.2027. Das Verzeichnis bleibt ohne Eingang Soll, sein erster Schritt ist am 18.01.2027 fällig, zehn Arbeitstage ab heute. Fehlt die Verzeichniszeile in der Liste, gilt richtig der 26.03.2027.\nMit „KW 12“ am Verzeichnis dasselbe; dort warnt die Vorschau immerhin „gelten Termine ab heute“.\nUrsache: eingangVon in PlaeneImport.tsx gilt nur für Verzeichnisse, die der Import selbst ergänzt. Entspricht dem Nebenbefund N-301.",
+        "umsetzungshinweis": "Eine Regel mit F-0196 (lautPlaenen), erprobt in import-prototyp.diff:\n– Nennt ein neues Verzeichnis kein gültiges Eingang Soll, gilt das früheste seiner gewählten Pläne; die Vorschau zeigt es schon an seiner Zeile.\n– Zu „KW 12“: Das Datum der Pläne gilt auch dann. Der Hinweis „nicht lesbar“ bleibt an der Zeile, „Eingang Soll laut Liste: KW 12“ bleibt in der Bemerkung, der Satz „gelten Termine ab heute“ entfällt.\n– Abgewählte Pläne zählen nicht.\nMit ansehen: ein vorhandenes Verzeichnis ohne Planlauf und ohne Eingang Soll, dessen Lauf der Import startet – im Eintragsdialog übernimmt es das Datum des Plans, im Import laut Code nicht.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "README.md"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:22:56.387Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Dieselbe Regel wie für Verzeichnisse, die nicht in der Datei stehen: das früheste Eingang Soll der Pläne.",
+        "am": "2027-01-02T12:23:07.862Z"
+      }
     },
     {
       "id": "F-0202",
       "iteration": 15,
       "tester": "team",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "gemeldet",
+      "status": "geprueft",
       "titel": "Import-Vorschau bei zwei Fenstern: Sie bleibt auf dem alten Stand – „1 geändert.“, obwohl nichts ankommt, und dieselbe Liste legt Pläne doppelt an",
       "ansicht": "Planliste · „Excel-Import …“, Vorschau",
       "art": "fehler",
@@ -13841,7 +14214,27 @@
       ],
       "erwartet": "Die Vorschau folgt dem Bestand wie die übrigen Dialoge (F-0130); übernommen und gemeldet wird, was beim Klick gilt.",
       "vorschlag": "Den Abgleich je Zeile aus der gelesenen Datei und dem aktuellen Bestand ableiten statt einmal festzuhalten; die Haken der Person bleiben. Kein neuer Dialog.",
-      "bild": null
+      "bild": "agenten/.arbeit/015/bilder/F-0202-vorher.jpg",
+      "pruefung": {
+        "bestaetigt": true,
+        "doppeltVon": null,
+        "schwierigkeit": "mittel",
+        "nutzen": 3,
+        "risiko": "mittel",
+        "empfehlung": "umsetzen",
+        "begruendung": "Nachgestellt mit zwei Fenstern: Vorschau in A offen, B liest dieselbe Liste ein. A zeigt weiter „2 neu · 2 ändern“; „3 Einträge übernehmen“ legt ZF-3 ein zweites Mal an, samt zweitem Planlauf. Löscht B den Plan, meldet A „1 geändert.“, obwohl es ihn nicht mehr gibt.\nUrsache: auswerten berechnet den Abgleich einmal beim Lesen und hält ihn im Zustand vorschau fest. Entspricht dem Nebenbefund N-252.\nMit zwei Fenstern selten, aber dieselbe Liste kommt regelmäßig, und doppelte Pläne räumt man von Hand auf.",
+        "umsetzungshinweis": "Ableiten statt festhalten, erprobt in import-prototyp.diff:\n– auswerten wird eine Funktion ohne Zustände (Zeilen und Fehler als Ergebnis), aufgerufen in useMemo mit Tabelle, Zuordnung und data.\n– Die Haken der Person stehen als Abweichung von der Vorwahl je Stelle der Zeile in der Datei (vonHand), „Neuen Planlauf starten“ ebenso. So bleiben sie, wenn sich der Bestand ändert.\nErgebnis: A zeigt danach „4 unverändert“, der Knopf ist gesperrt, nichts doppelt. Kein Hinweis und kein neuer Dialog nötig, anders als bei F-0130, wo der Gegenstand des Dialogs verschwindet.\nTempo bei 400 Zeilen: Vorschau 968 statt 944 ms, ein Haken 306 statt 229 ms (je eine Messung).\nAls Erstes im Importpaket umsetzen: F-0196, F-0197 und F-0201 hängen an der Auswahl und werden danach einfacher.",
+        "betroffeneDateien": [
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx"
+        ],
+        "brauchtEntscheidung": "",
+        "am": "2027-01-02T12:22:56.387Z"
+      },
+      "entscheidung": {
+        "was": "umsetzen",
+        "grund": "Die Vorschau folgt dem aktuellen Bestand wie die übrigen Dialoge.",
+        "am": "2027-01-02T12:23:07.919Z"
+      }
     }
   ]
 }

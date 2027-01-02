@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 30,
+  "naechsteNummer": 31,
   "fragen": [
     {
       "id": "E-001",
@@ -231,6 +231,14 @@
       "text": "Viele Listen nennen „Planer OLA“, „Prüfer OLA“ oder „Prüfstatik“. KaPlan kennt Fachplaner, Planprüfer und Prüfstatiker. Darf KaPlan die Bezeichnungen in jedem Projekt gleichsetzen? Empfehlung: ja. Ohne Antwort merkt sich KaPlan die Zuordnung je Projekt (F-0171).",
       "befund": "F-0171",
       "gestelltAm": "2027-01-01T23:04:13.880Z",
+      "antwort": null
+    },
+    {
+      "id": "E-030",
+      "titel": "Neuer Plan in einem abgeschlossenen Planverzeichnis",
+      "text": "Beispiel: Das Planverzeichnis ist seit März freigegeben, im Mai kommt ein neuer Plan dazu. Heute gilt er sofort als „Abgeschlossen“, ohne dass ihn jemand geprüft hat. Soll er einen eigenen Planlauf bekommen? Empfehlung: ja. Im Excel-Import wird es in Runde 15 so gebaut (mit Hinweis an der Zeile); mit Ihrer Zustimmung gilt es auch für „Neuer Eintrag“ und „Planverzeichnis zuordnen …“. Kommt das Planverzeichnis selbst mit einer neuen Ausgabe, läuft der Plan wie bisher in dessen Planlauf mit.",
+      "befund": "F-0197",
+      "gestelltAm": "2027-01-02T12:23:07.960Z",
       "antwort": null
     }
   ]

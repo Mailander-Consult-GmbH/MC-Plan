@@ -1,0 +1,38 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 3344fea..ed55c2f 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -658,7 +658,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     behalten ihr Soll). Einen Zeitraum als Datensatz gibt es nicht – die Anzeige fasst die Tage
+     zusammen (`freieTageGliedern`); nur seine freiwillige Bezeichnung steht am ersten Tag in
+     `settings.freieTageNamen` (Tag → Bezeichnung, `namenBereinigen` lässt die fehlender Tage
+-    fallen). Die Bausteine stehen in
++    fallen). Die freien Tage zwischen zwei Daten als Text („Freie Tage“ im Terminnachweis und im Druck
++    des Terminrechners) schreibt `freieTageZwischen`. Die Bausteine stehen in
+     `components/FreieTage.tsx` (`FreieTageFeld`, `FeiertageHinweis`, Dialoge mit **einem**
+     `updateProject`; „Zeitraum hinzufügen“ fragt ab mehr als 30 Arbeitstagen nach,
+     `LANGER_ZEITRAUM`; das Kreuz an einem Eintrag fragt mit derselben Vorschau nach,
+@@ -1025,13 +1026,21 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     freien Tage liefert allein `terminrechnerFeiertage`: ohne Projekt die Feiertage
+     Baden-Württembergs, mit Projekt dessen freie Tage und für jedes Jahr des Rechenzeitraums, in dem
+     es sie nicht eingetragen hat – `feiertageEingetragen` –, die Baden-Württembergs; am Projekt
+-    ändert sich nichts). Gerechnet wird stets auf den gewählten Zielschritt; endet dessen letzte
++    ändert sich nichts). Eine in den Zwischenergebnissen geänderte Frist gilt nur für die Rechnung und
++    für alle Durchläufe des Schritts – `mitFristen` setzt sie vorher in die Schritte ein, der Workflow
++    bleibt. Welche der gemerkten Fristen zählen, sagt allein `terminMitFristen`: nur die, deren Zeile zu
++    sehen ist; die übrigen bleiben gemerkt (nähme eine Frist sich über einen Ausstieg aus einem parallelen
++    Zweig die eigene Zeile, bleibt die Zeile stehen, `mitZeile`). Das Datum mit den Antworten und
++    Fristen des Workflows daneben („Im Standardverlauf“) liefert `imStandardverlauf`. Mit Zielschritt
++    nennen die Zwischenergebnisse nur, was zu ihm führt. Geschlüsselt sind ihre Zeilen nach Schritt und
++    Durchlauf – in parallelen Zweigen wechselt die Reihenfolge schon beim Tippen einer Frist. Gerechnet wird stets auf
++    den gewählten Zielschritt; endet dessen letzte
+     Ausführung mit einer Nacharbeit-Antwort (Merkmal `Antwort.nacharbeit`, nicht ihr Text), sagt
+     `nacharbeitAmZiel` nur dazu, dass am Ziel noch nichts vorliegt und mit welchem Schritt es wann so
+     weit ist (`abschlussDerNacharbeit`: gleicher Nachweis und gleiche Funktion; Text für Seite und
+     Druck aus `nacharbeitAmZielText` – „noch keine Freigabe“ nur bei Nachweis „Freigabe-Nr.“, wie
+     `freigabeVon`); umstellen lässt er sich mit dem Knopf „Auf „…“ rechnen“ im Hinweis. Was ein
+-    Wechsel des Workflows von Zielschritt und Antworten mitnimmt, sagt allein `wahlUebertragen`
++    Wechsel des Workflows von Zielschritt, Antworten und Fristen mitnimmt, sagt allein `wahlUebertragen`
+     (eindeutig gleicher Name, bei gleichnamigen Schritten auch gleiche Funktion; sonst die Vorgabe). Die
+     Eingaben der Seite hält `useImmerGemerkt` (`lib/listenZustand.ts`) – anders als bei den Listen
+     stehen sie bei jedem Einstieg wieder da, bis die Seite neu geladen wird; eine neue Eingabe dort
