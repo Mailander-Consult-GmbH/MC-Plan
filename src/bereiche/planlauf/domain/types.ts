@@ -420,7 +420,7 @@ export interface ProjectSettings {
    * Bezeichnung; der Abgleich mit einer Sicherung führt es mit den Einstellungen.
    */
   freieTageNamen?: Record<ISODate, string>;
-  /** Absender, der in der Vorlage als {{absender}} eingesetzt wird. */
+  /** Absender der Platzhalter {{absender}} und {{absender.email}}; leer: die Person unter „Angemeldet als“ (`absenderVorgabe` in domain/email.ts). */
   absenderName: string;
   absenderEmail: string;
 }

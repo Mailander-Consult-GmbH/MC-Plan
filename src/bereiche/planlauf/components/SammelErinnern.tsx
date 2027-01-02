@@ -60,6 +60,7 @@ import { vorlaufVon } from '../domain/zaehlweise';
 import {
   empfaengerAdressen,
   fehlendeAngaben,
+  nurAbsenderFehlt,
   ordnernameOffen,
   sammelMailVorbereiten,
   sammelVorlageVorschlagen,
@@ -435,7 +436,8 @@ export function SammelErinnern({
                   </div>
                   {luecken.length > 0 ? (
                     <span className="pll-warnung" style={{ flexBasis: '100%' }}>
-                      Im Text fehlen Angaben: {luecken.join(', ')} – bitte bei der Person ergänzen bzw. von Hand eintragen.
+                      Im Text fehlen Angaben: {luecken.join(', ')} – bitte{' '}
+                      {nurAbsenderFehlt(luecken) ? 'unter „Angemeldet als“' : 'bei der Person'} ergänzen bzw. von Hand eintragen.
                     </span>
                   ) : null}
                   {ordnernameOffen(mail.text) ? (

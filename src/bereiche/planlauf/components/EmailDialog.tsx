@@ -53,6 +53,7 @@ import {
   istEinzelvorlage,
   mailLinks,
   mailVorbereiten,
+  nurAbsenderFehlt,
   ordnernameOffen,
   sammelMailVorbereiten,
   sammelVorlageVorschlagen,
@@ -477,7 +478,8 @@ export function EmailDialog({
         <EinzelvorlageHinweis vorlage={template} mehrere={sammel} />
         {luecken.length > 0 ? (
           <Callout ton="warn" icon="!">
-            Im Text fehlen Angaben: {luecken.join(', ')}. Bitte bei der Person unter „Funktion“ ergänzen bzw. im
+            Im Text fehlen Angaben: {luecken.join(', ')}. Bitte{' '}
+            {nurAbsenderFehlt(luecken) ? 'unter „Angemeldet als“' : 'bei der Person unter „Funktion“'} ergänzen bzw. im
             Text von Hand eintragen.
           </Callout>
         ) : null}
