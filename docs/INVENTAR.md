@@ -870,19 +870,27 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   (`src/bereiche/planlauf/domain/abgleichEintraege.ts`): je Eintrag die Planläufe
   der Seite, die daran gearbeitet hat (`arbeitAmLauf` in
   `src/bereiche/planlauf/domain/protokoll.ts`, abgelesen am Änderungsprotokoll),
-  bei Arbeit auf beiden Seiten die der Sicherung; Angaben des Eintrags vom
-  jüngeren Stand (`geaendertAm`). Warnungen stehen an der Zeile (`warnungen`):
+  bei Arbeit auf beiden Seiten die der Sicherung; kennen beide dieselben
+  Eintragungen und führen einen Lauf doch verschieden, die des zuletzt
+  übernommenen Stands (`zuletztUebernommen`, aus den Zeilen des Protokolls mit
+  `quelle` `'import'`); Angaben des Eintrags vom jüngeren Stand
+  (`geaendertAm`). Warnungen stehen an der Zeile (`warnungen`):
   „Nimmt zurück, was hier eingetragen wurde: …“ (die jüngsten drei Zeilen des
-  Protokolls, „und … weitere Einträge“), „Ersetzt, was hier später geändert
+  Protokolls, „und … weitere Einträge“), „Ersetzt, was hier gilt: …“ (Schritte
+  mit hiesigem Status und Feldern, die in der Sicherung anders sind, ohne dass
+  eine neue Eintragung es erklärt), „Ersetzt, was hier später geändert
   wurde: …“, „… anders als hier – wer das geändert hat, hält das
   Änderungsprotokoll nicht fest.“ (Art, Antworten, Nachfolger, paralleler Block,
   Nachweis, Versandmail und E-Mail-Regeln eines Schritts), „Ersetzt das
   Pflichtenheft des Bestands samt der Ausgabe vom ….“ und an den Projektdaten
   „1 freier Tag entfernt (…) – verschiebt offene Termine.“; gewählt erscheinen
   sie rot, der Fuß nennt „… mit Warnung“. Bringt die Sicherung zu einem Eintrag
-  nichts Neues, trägt die Zeile „im Bestand weiter“, ein hier jüngerer Kontakt,
-  eine solche Funktion oder ein solcher Workflow „im Bestand später geändert“
-  (`zurueck`); „alle wählen“ lässt sie aus. Vorgewählt sind neue Elemente –
+  nichts Neues, trägt die Zeile „im Bestand weiter“ (`zurueck` `'weiter'`; die
+  Warnung gedämpft, solange sie nicht gewählt ist). Hat sie in Angaben, die nicht
+  den Planläufen folgen, etwas anderes und ist der Bestand jünger, trägt die
+  Zeile „im Bestand später geändert“ (`'geaendert'`) – ebenso ein hier jüngerer
+  Kontakt, eine solche Funktion oder ein solcher Workflow. „alle wählen“ lässt
+  beide aus, ebenso im Bestand Gelöschtes. Vorgewählt sind neue Elemente –
   nicht bei abweichender Projektnummer, mit Warnung, wenn der Bestand Pläne
   davon schon führt („Enthält … der Bestand schon führt.“), oder wenn eine
   Person jemandem die Funktion abnimmt („übernimmt … von …“). Hier gelöschte

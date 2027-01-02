@@ -2924,18 +2924,28 @@ danach nicht stimmig,
 wird nichts übernommen. Dazu merkt sich der Bestand Löschungen (Löschvermerke) und den
 Änderungszeitpunkt von Projekten, Einträgen, Kontakten, Funktionen und Workflows.
 
-Der Abgleich nimmt niemandem ohne Warnung, was er hier eingetragen hat:
+Was hier an Planläufen eingetragen ist, nimmt der Abgleich nicht ohne Warnung zurück:
 
 * **Planläufe:** Je Plan gilt die Seite, die an seinem Planlauf gearbeitet hat – auch innerhalb eines
   Planverzeichnisses, dessen Pläne einzeln laufen. Haben beide gearbeitet, gilt die Sicherung, und die
   Zeile nennt, was sie zurücknimmt („Nimmt zurück, was hier eingetragen wurde: „Fachprüfung“ erledigt
   (Ist 02.02.2027)“). Wer gearbeitet hat, steht im Änderungsprotokoll der Planläufe. Von „Prüfbericht
-  erstellt am …“ bleibt der jüngere Tag.
+  erstellt am …“ bleibt der jüngere Tag. Ausnahme: Hat eine dritte Person danach am selben Schritt etwas
+  anderes eingetragen, kann ein Soll von Hand oder eine Bemerkung ohne Warnung entfallen.
+* **Gleichzeitig getauscht:** Haben zwei am selben Planlauf gearbeitet und übernimmt danach jede die
+  Sicherung der anderen, sind ihre Stände vertauscht. Beim nächsten Abgleich gilt für beide der zuletzt
+  übernommene; wer seinen dafür aufgibt, liest an der Zeile, was das ersetzt („Ersetzt, was hier gilt:
+  „Fachprüfung“ (erledigt)“). Danach haben beide denselben Stand; tauschen drei Personen, braucht es
+  einige Abgleiche mehr.
 * **Angaben der Einträge** (Titel, Bemerkung, Planpaket …): Es gilt der jüngere Stand. Haben beide
   denselben Eintrag geändert, sagt das nur die Zeile mit den Feldnamen, keine Warnung.
-* **„im Bestand weiter“** heißt: Die Sicherung bringt zu diesem Eintrag nichts Neues. Einzeln gewählt,
-  stellt die Zeile den früheren Stand der Sicherung her, etwa aus einer älteren eigenen; „alle wählen“
-  lässt sie aus – ebenso Kontakte, Funktionen und Workflows, die „im Bestand später geändert“ sind.
+* **„im Bestand weiter“** heißt: Die Sicherung bringt zu diesem Eintrag nichts Neues; ihre Warnung
+  steht gedämpft, solange die Zeile nicht gewählt ist.
+* **„im Bestand später geändert“** heißt: Der Stand hier ist jünger, die Sicherung hat in den genannten
+  Feldern aber etwas anderes, etwa eine Bemerkung der Kollegin – bitte ansehen. Das gibt es bei
+  Einträgen, Kontakten, Funktionen und Workflows.
+* **„alle wählen“** lässt beide aus, ebenso hier Gelöschtes. Einzeln gewählt, stellen diese Zeilen den
+  Stand der Sicherung her, etwa aus einer älteren eigenen.
 * **Pflichtenheft:** Es hat eine eigene Zeile. Wer nur die Projektdaten übernimmt, behält das eigene;
   die Warnung nennt die Ausgaben, die mit dem Ersetzen verloren gingen. Die gemerkten Spalten der
   Importe bleiben, geänderte freie Tage nennt die Zeile der Projektdaten beim Namen.
