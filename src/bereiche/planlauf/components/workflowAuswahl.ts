@@ -10,6 +10,10 @@
  * jüngsten Planlaufs (neue Läufe werden stets angehängt) –, ohne Planlauf die
  * erste Projektvariante, sonst der erste Workflow.
  *
+ * Nennt eine Liste einen Workflow beim Namen (Spalte „Workflow“ im Excel-Import),
+ * findet ihn `workflowNachName` – Projektvarianten ebenso zuerst; wie er in einer
+ * Zeile heißt, sagt `workflowAnzeige`.
+ *
  * Den gewählten Workflow mit seinen Schritten hält `useWorkflowWahl` – im
  * Eintragsdialog und in „Workflow ändern …“ des Planlaufs.
  */
@@ -50,6 +54,36 @@ export function workflowOptionen(vorlagen: readonly ProcessTemplate[]): { value:
   const option = (gruppe?: string) => (e: (typeof eintraege)[number]) => ({ value: e.t.id, label: text(e), gruppe });
   if (varianten.length === 0) return uebergreifend.map(option());
   return [...varianten.map(option('Projektvarianten')), ...uebergreifend.map(option('Übergreifende Workflows'))];
+}
+
+/**
+ * Sucht den Workflow, den eine Liste nennt: an der vollen Beschriftung der Auswahl („… (Projektvariante, 21 Schritte)“),
+ * sonst am Namen, erst unter den Projektvarianten, dann unter den übergreifenden. Tragen ihn mehrere derselben Gruppe,
+ * ist er `mehrdeutig` – geraten wird nicht.
+ */
+export function workflowNachName(
+  vorlagen: readonly ProcessTemplate[],
+): (name: string) => { vorlage?: ProcessTemplate; mehrdeutig: boolean } {
+  const beschriftet = new Map(workflowOptionen(vorlagen).map((o) => [o.value, schluessel(o.label)]));
+  return (name) => {
+    const gesucht = schluessel(name);
+    const mitNamen = vorlagen.filter((t) => schluessel(t.name) === gesucht);
+    const treffer = [
+      vorlagen.filter((t) => beschriftet.get(t.id) === gesucht),
+      mitNamen.filter((t) => t.projectId !== null),
+      mitNamen.filter((t) => t.projectId === null),
+    ].find((gruppe) => gruppe.length > 0);
+    return { vorlage: treffer?.length === 1 ? treffer[0] : undefined, mehrdeutig: (treffer?.length ?? 0) > 1 };
+  };
+}
+
+/** Wie ein Workflow in einer Zeile heißt: sein Name – führen ihn mehrere, die Beschriftung der Auswahl. */
+export function workflowAnzeige(vorlagen: readonly ProcessTemplate[]): (vorlage: ProcessTemplate) => string {
+  const beschriftung = new Map(workflowOptionen(vorlagen).map((o) => [o.value, o.label]));
+  return (vorlage) =>
+    vorlagen.some((t) => t.id !== vorlage.id && schluessel(t.name) === schluessel(vorlage.name))
+      ? (beschriftung.get(vorlage.id) ?? vorlage.name)
+      : vorlage.name;
 }
 
 /**

@@ -110,7 +110,8 @@
  * Vorschau zeigt es, `eintragen` setzt es um. Ein neues Verzeichnis übernimmt
  * Planpaket und frühestes Eingang Soll seiner Pläne. Jeder neue Eintrag mit
  * eigenem Planlauf startet ihn beim Import – nach dem in der Datei genannten
- * Workflow, sonst nach dem im Dialog gewählten. Pläne eines gebündelten
+ * Workflow (`workflowNachName`: Projektvarianten zuerst, bei mehreren gleichen
+ * Namens keiner), sonst nach dem im Dialog gewählten. Pläne eines gebündelten
  * Verzeichnisses laufen in dessen Lauf mit; ein neues Verzeichnis startet seinen
  * Lauf ebenso. Läuft der Lauf eines vorhandenen Verzeichnisses nicht mehr und
  * startet die Liste ihm keinen neuen, bekommt ein neuer Plan einen eigenen
@@ -242,7 +243,12 @@ import { Badge, Callout, Field, Modal, Select, alsKnopf } from '../../../../shar
 import { Icon } from '../../../../shared/icons';
 import { indexWorte } from '../../components/NeuerIndexDialog';
 import { useErfolgsmeldung } from '../../components/useErfolgsmeldung';
-import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
+import {
+  workflowAnzeige,
+  workflowNachName,
+  workflowOptionen,
+  zuletztVerwendeterWorkflow,
+} from '../../components/workflowAuswahl';
 import { BlattAuswahl, SpaltenZuordnen } from '../../components/SpaltenZuordnen';
 import { useAusgangsstand, useVerwerfenFrage } from '../../components/Verwerfen';
 
@@ -259,9 +265,11 @@ interface Zeile {
   workflow: string;
   /** In der Liste genannter, hinterlegter Workflow; null = der im Dialog gewählte. */
   workflowId: string | null;
+  /** Der genannte Workflow lässt sich nicht zuordnen: nicht hinterlegt, oder mehrere heißen so. */
+  workflowUnklar: 'ist nicht hinterlegt' | 'gibt es mehrfach' | null;
   /**
    * Hinweise zur Zeile selbst (Lesefehler, doppelte Codierung, auffällig wenig Angaben …). Was an der Auswahl
-   * hängt – Planpaket und Planverzeichnis –, kommt in `hinweiseVon` dazu. „Schritte ohne Person“ gehört nicht
+   * hängt – Planpaket, Planverzeichnis, Workflow –, kommt in `hinweiseVon` dazu. „Schritte ohne Person“ gehört nicht
    * dazu: Es hängt an Besetzung und gewähltem Workflow, steht einmal über der Tabelle und an der Zeile gedämpft
    * (`ohnePerson`).
    */
@@ -455,6 +463,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const gewerke = gewerkeFuerProjekt(data, project.id);
 
   const vorlage = planVorlageLaden;
+
+  /** Der Workflow, den eine Zeile nennt, und wie ein Workflow in der Vorschau heißt – Namen können doppelt sein. */
+  const genannterWorkflow = workflowNachName(vorlagen);
+  const workflowName = workflowAnzeige(vorlagen);
 
   /** Workflow für Einträge, deren Zeile keinen (hinterlegten) Workflow nennt – vorgewählt der zuletzt verwendete. */
   const [standardId, setStandardId] = useState(() => zuletztVerwendeterWorkflow(data, project.id, vorlagen)?.id ?? '');
@@ -778,12 +790,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           hinweise.push('nur Pläne können einem Planverzeichnis zugeordnet werden');
         }
 
-        const vorlage = workflow
-          ? vorlagen.find((t) => t.name.trim().toLowerCase() === workflow.toLowerCase())
-          : undefined;
-        if (workflow && !vorlage && abgleich.stand !== 'gleich') {
-          hinweise.push(`Workflow „${workflow}“ ist nicht hinterlegt – es gilt der im Dialog gewählte`);
-        }
+        const { vorlage, mehrdeutig } = workflow ? genannterWorkflow(workflow) : { vorlage: undefined, mehrdeutig: false };
 
         // „KW 12“ ginge am neuen Eintrag sonst verloren (die Bemerkung geht nur in neue Einträge)
         const bemerkung = ohneBeispielVermerk(wert(zeile, 'bemerkung'));
@@ -813,6 +820,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           paketName: art === 'paket' ? '' : paketName,
           workflow,
           workflowId: vorlage?.id ?? null,
+          workflowUnklar: !workflow || vorlage ? null : mehrdeutig ? 'gibt es mehrfach' : 'ist nicht hinterlegt',
           // An einem Beispiel ist nichts zu prüfen
           hinweise: beispiel ? [] : hinweise,
           abgleich,
@@ -869,10 +877,23 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const eingangSollVonPlaenen = (z: Zeile) =>
     z.abgleich.stand === 'aendern' && !z.eintrag.eingangSoll ? eingangSollVon(z) : null;
 
-  /** Alle Hinweise einer Zeile: die zur Zeile selbst und was mit Planpaket und Planverzeichnis geschieht. */
+  /** Startet mit der Zeile ein Planlauf nach dem im Dialog gewählten Workflow – ihr eigener oder der ihres Verzeichnisses? */
+  const startetNachDialog = (z: Zeile): boolean => {
+    if (!standard || !z.waehlbar) return false;
+    if (startetLauf(z)) return laufWorkflow(z) === standard;
+    const verzeichnis = z.abgleich.stand === 'neu' ? einordnungVon(z).verzeichnisVon(z) : undefined;
+    return verzeichnis?.lauf === 'erster' && !verzeichnis.zeile && !verzeichnis.startzeile && verzeichnis.plaene[0] === z;
+  };
+
+  /** Alle Hinweise einer Zeile: die zur Zeile selbst und was mit Workflow, Planpaket und Planverzeichnis geschieht. */
   const hinweiseVon = (z: Zeile): string[] => {
-    // An einem Beispiel ist nichts zu prüfen, und was nicht übernommen wird, legt nichts an
-    if (z.beispiel || !z.waehlbar || z.abgleich.stand !== 'neu') return z.hinweise;
+    // An einem Beispiel ist nichts zu prüfen
+    if (z.beispiel || z.abgleich.stand === 'gleich') return z.hinweise;
+    const workflow = z.workflowUnklar
+      ? [`Workflow „${z.workflow}“ ${z.workflowUnklar}${startetNachDialog(z) ? ' – es gilt der im Dialog gewählte' : ''}`]
+      : [];
+    // Was nicht übernommen wird, legt nichts an
+    if (!z.waehlbar || z.abgleich.stand !== 'neu') return [...z.hinweise, ...workflow];
     const gilt = einordnungVon(z);
     const verzeichnis = gilt.verzeichnisVon(z);
     const genannt = gilt.genanntesPaket(z);
@@ -899,7 +920,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       const beendet = gilt.verzeichnisBeendet(z);
       if (beendet) hinweise.push(`Der Planlauf von „${z.parentNummer}“ ist ${beendet} – der Plan bekommt einen eigenen`);
     }
-    return hinweise;
+    return [...hinweise, ...workflow];
   };
   /** Die Hinweise je Stelle in der Vorschau. */
   const hinweise = vorschau.map(hinweiseVon);
@@ -1531,9 +1552,11 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     const { stand, indexLauf, laufStarten } = z.abgleich;
     if (stand === 'index') {
       const wf = indexWorkflow(z);
-      return wf ? wf.name : `wie bisher: ${indexLauf?.templateName ?? '–'}`;
+      return wf ? workflowName(wf) : `wie bisher: ${indexLauf?.templateName ?? '–'}`;
     }
-    if (neustart(z)) return neustartWorkflow(z)?.name ?? '–';
+    const workflow = laufWorkflow(z);
+    const name = workflow ? workflowName(workflow) : '–';
+    if (neustart(z)) return name;
     const startet = stand === 'neu' ? einordnungVon(z).laufArt(z) : laufStarten ? 'eigen' : 'kein';
     if (stand === 'neu' && startet === 'mit') {
       return (
@@ -1546,7 +1569,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     if (startet !== 'eigen') return '–';
     return (
       <>
-        {workflowVon(z)?.name ?? '–'}
+        {name}
         {!vorlagen.some((t) => t.id === z.workflowId) ? <span className="tertiary small"> (gewählter Workflow)</span> : null}
         {z.parentNummer ? <div className="tertiary small">untergeordnet: {z.parentNummer}</div> : null}
       </>
