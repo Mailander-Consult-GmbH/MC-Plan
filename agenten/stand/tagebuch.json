@@ -2,7 +2,10 @@
   "status": "aktiv",
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
-  "laufend": null,
+  "laufend": {
+    "nr": 16,
+    "seit": "2027-01-02T20:00:21.242Z"
+  },
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
   "iterationen": [
@@ -341,6 +344,20 @@
         "qualitaet": "Die Planliste ist stabil und schnell: 430 zufällige Folgen ohne Absturz und ohne zweiten aktuellen Planlauf, bei rund 490 Einträgen im Bestand antwortet sie in höchstens 0,21 Sekunden. Was nicht stimmt, ist still: Ein eben gestarteter Planlauf fehlt in Fristen, Übersicht und Export, und der Excel-Import verspricht oder verschweigt an fünf Stellen etwas, was im Bestand anders ankommt. Kein Rückschritt in den Paketen der Runden 13 und 14 gefunden.",
         "team": "Ein offener Punkt aus den Gutachten der Runde 14, der nicht in das laufende Paket passte, dazu kleine Lücken in der README."
       }
+    },
+    {
+      "nr": 16,
+      "art": "test",
+      "beginn": "2027-01-02T20:00:21.242Z",
+      "ende": null,
+      "schwerpunkte": {
+        "fach": "planlaeufe+planlauf",
+        "einstieg": "e-mail",
+        "qualitaet": "querschnitt"
+      },
+      "zahlen": null,
+      "notiz": "",
+      "stoerungen": []
     }
   ],
   "berichte": [
