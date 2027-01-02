@@ -1,0 +1,44 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -981,13 +981,24 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     Kennung ohne angehängtes „~Gewerk“ bei gleichem Gewerk (`kennungOhneGewerk`, auch für
+     Löschvermerke), zuletzt über Projekt, Name und Gewerk; fehlende Gewerke ergänzt er nur, wenn
+     sie mit dem Übernommenen hereinkommen (`verweiseBereinigen` – dann auch ein vorher gelöschtes,
+-    etwa mit einem als Kopie übernommenen Projekt). Was eine Übernahme hier zurücknähme, steht als
++    etwa mit einem als Kopie übernommenen Projekt; eines, das auch die Sicherung nicht führt, nur mit
++    einer Funktion). Sonst kommt hier Gelöschtes nur auf eigene Wahl zurück. Was eine Übernahme hier
++    zurücknähme, steht als
+     Warnung an der Zeile (`warnungen`; dann nicht vorgewählt). „alle wählen“ (`mitAllen` in
+-    `components/Abgleich.tsx`) lässt hier Gelöschtes aus und Zeilen, die nur zurücksetzen (`zurueck`):
++    `components/Abgleich.tsx`) lässt aus, was eine Seite gelöscht hat, und Zeilen, die nur
++    zurücksetzen (`zurueck`):
+     `weiter` („im Bestand weiter“) – die Sicherung bringt nichts Neues; `geaendert` („im Bestand später
+     geändert“) – der Bestand ist jünger, die Sicherung hat aber etwas anderes. Das Pflichtenheft ist ein
+     eigenes Element (`pflichtenheft`), „Projektdaten“ lässt es samt `markiert` und `importSpalten` stehen;
+-    je Funktion bleibt genau eine Person (`einePersonJeFunktion`),
++    je Funktion bleibt genau eine Person (`einePersonJeFunktion`); den Stern neuer und kopierter
++    Projekte bestimmt `neuesProjektMarkieren` (`domain/markierung.ts`),
++  * `domain/abgleichLoeschungen.ts` was die Sicherung gelöscht hat und der Bestand noch führt
++    (`sicherung_geloescht`, nie vorgewählt): `loeschungenErmitteln` nennt je Löschung eine Zeile mit ihren
++    Folgen – ein Projekt samt Inhalt, ein Eintrag samt Planläufen und dort ebenfalls gelöschten Plänen, ein
++    Gewerk samt Funktionen –, `loeschungenUebernehmen` löscht das Gewählte über `domain/bestand.ts`, der
++    Löschvermerk behält Zeitpunkt und Person der Sicherung. Was hier eingetragen ist und beim Löschen dort
++    nicht bekannt war, warnt: Das hält `Loeschvermerk.bekannt` fest (`loeschvermerk` in `domain/bestand.ts`;
++    am Planlauf die Zeitpunkte seiner Protokollzeilen und `laufStand`, sonst `geaendertAm`; fehlt das Feld,
++    zählt der Zeitpunkt des Löschens). Damit eine Löschung eine Zeile bleibt, schreibt
++    `verweiseAngleichen` (`domain/abgleich.ts`) Verweise auf Gelöschtes vor dem Vergleich wie im Bestand –
++    ein neuer Verweis auf eine löschbare Art gehört dorthin,
+   * `domain/abgleichEintraege.ts` die Einträge mit ihren Planläufen darin (`eintraegeVergleichen`):
+     **die einzige Stelle, die sagt, welche Seite gilt** – je Eintrag die, die an seinen Läufen
+     gearbeitet hat, bei beiden die Sicherung mit Warnung; kennen beide dieselben Eintragungen und führen
+@@ -998,7 +1009,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     die nichts am Lauf sagen (`NICHT_AM_LAUF`), und solche, die nicht mehr gelten (`STAND_ZEILEN`,
+     `LAUF_ENDE`), zählen nicht – wer den Wortlaut einer solchen Zeile oder einer zum Status eines
+     Schritts (`STATUS_ZEILE`) ändert, zieht Konstante bzw. Muster mit; ein Feld des Schritts gehört in
+-    `MIT_PROTOKOLL`, ohne Protokollzeile in `OHNE_PROTOKOLL`. Hier gelöschte Pläne und Planläufe haben
++    `MIT_PROTOKOLL` (`zeile`: Muster seiner Protokollzeile), ohne Protokollzeile in `OHNE_PROTOKOLL`.
++    Werte neben dem Feldnamen („Telefon: 040 1 → 040 2“) liefert `klartextAus`.
++    Hier gelöschte Pläne und Planläufe haben
+     eigene Zeilen (Element `lauf`), statt mit Verzeichnis oder Eintrag zurückzukommen,
+   * `domain/terminrechner.ts` Terminrechner über `simulieren`/`rueckwaerts` (in Arbeitstagen; die
+     freien Tage liefert allein `terminrechnerFeiertage`: ohne Projekt die Feiertage

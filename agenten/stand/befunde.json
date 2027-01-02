@@ -5818,7 +5818,7 @@
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Abgleich nennt nur, welches Feld abweicht, nicht den alten und neuen Wert – man wählt blind",
       "ansicht": "Dialog „Sicherung abgleichen“; Dialog „Sicherung einspielen“",
       "art": "verstaendlichkeit",
@@ -5857,7 +5857,8 @@
         "grund": "Runde 14, Paket 2, mit F-0180: alte und neue Werte nennen.",
         "am": "2027-01-02T04:43:10.142Z"
       },
-      "mitPaket": "F-0180"
+      "mitPaket": "F-0180",
+      "abgeschlossenAm": "2027-01-02T08:12:39.717Z"
     },
     {
       "id": "F-0084",
@@ -9368,7 +9369,7 @@
       "iteration": 9,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Plan im zweiten Fenster gelöscht: „Plan bearbeiten“ im ersten bietet still „Planlauf starten“ an und legt einen Planlauf ohne Plan an",
       "ansicht": "Planliste – Dialog „Plan bearbeiten“, zwei Fenster",
       "art": "fehler",
@@ -9412,7 +9413,8 @@
         "was": "umsetzen",
         "grund": "Runde 14, Paket 3: Änderungen aus einem zweiten Fenster.",
         "am": "2027-01-02T04:43:10.314Z"
-      }
+      },
+      "mitPaket": "F-0161"
     },
     {
       "id": "F-0131",
@@ -9734,7 +9736,7 @@
       "iteration": 9,
       "tester": "team",
       "gemeldetAm": "2027-01-01T00:36:45.793Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Abgleich mit einer Sicherung übernimmt den Stern neuer Projekte – danach fehlen andere Projekte in Übersicht, Zähler und Fristenliste",
       "ansicht": "Seitenleiste „Sicherung“ → „Sicherung abgleichen“",
       "art": "fehler",
@@ -9770,7 +9772,8 @@
         "grund": "Runde 14, Paket 2, mit F-0180.",
         "am": "2027-01-02T04:43:10.201Z"
       },
-      "mitPaket": "F-0180"
+      "mitPaket": "F-0180",
+      "abgeschlossenAm": "2027-01-02T08:12:39.717Z"
     },
     {
       "id": "F-0137",
@@ -11549,7 +11552,7 @@
       "iteration": 11,
       "tester": "team",
       "gemeldetAm": "2027-01-01T11:46:30.287Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Bleibt das Fenster über Nacht offen, stehen „Soll voraussichtlich“, Langfassung und Terminmatrix auf dem Stand von gestern oder früher",
       "ansicht": "Planlauf · Prozessschritte; Export · Langfassung und Terminmatrix",
       "art": "fehler",
@@ -11585,6 +11588,16 @@
         "was": "umsetzen",
         "grund": "Runde 14, Paket 3: Tageswechsel bei offenem Fenster; falsche Daten im Export.",
         "am": "2027-01-02T04:43:10.257Z"
+      },
+      "umsetzung": {
+        "programmierer": "schwer",
+        "zweig": "arbeit/F-0161",
+        "iteration": 14,
+        "begonnenAm": "2027-01-02T08:12:39.806Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0130"
+        ]
       }
     },
     {
@@ -12748,7 +12761,7 @@
       "iteration": 13,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T22:31:02.276Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Keine Unterschiede“, obwohl die Kollegin Pläne und Vorlagen gelöscht hat – Löschungen kommen beim Abgleich nie an",
       "ansicht": "Dialog „Sicherung abgleichen“ (Vorgabe „Nur Unterschiede“)",
       "art": "fehler",
@@ -12791,12 +12804,93 @@
         "zweig": "arbeit/F-0180",
         "iteration": 14,
         "begonnenAm": "2027-01-02T05:43:51.159Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0083",
           "F-0136"
-        ]
-      }
+        ],
+        "zusammenfassung": "Löscht eine Kollegin etwas und gibt ihre Sicherung weiter, steht das im Abgleich jetzt als eigene Zeile „in der Sicherung gelöscht am …“ – nie vorgewählt, mit Haken wird es auch hier gelöscht, und danach kommt es auf keiner Seite wieder. Die Zeile nennt laufende Planläufe, die mitgehen, und was hier eingetragen wurde, ohne dass die Kollegin es beim Löschen kannte. Bei geänderten Angaben stehen alter und neuer Wert da („Telefon: 040 1 → 040 2“). Ein mitgebrachtes Projekt blendet mit seinem Stern die vorhandenen nicht mehr aus.",
+        "commits": [
+          "950ad99",
+          "905520d",
+          "186071c",
+          "d4e5922",
+          "46980b2",
+          "b20a12a",
+          "e779671",
+          "77c700b",
+          "c547e3b",
+          "ae9c115",
+          "8052291",
+          "ebbe6db"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/abgleichLoeschungen.ts (neu)",
+          "src/bereiche/planlauf/domain/abgleich.ts",
+          "src/bereiche/planlauf/domain/abgleichEintraege.ts",
+          "src/bereiche/planlauf/domain/bestand.ts",
+          "src/bereiche/planlauf/domain/register.ts",
+          "src/bereiche/planlauf/store/store.tsx",
+          "src/bereiche/planlauf/components/Abgleich.tsx",
+          "src/bereiche/planlauf/components/abgleich.css",
+          "src/bereiche/planlauf/domain/types.ts",
+          "src/bereiche/planlauf/domain/pflichtenheft.ts (nur `pruefsumme` exportiert)"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/014/claude-md-F-0180.diff (Vorschlag, anwendbar nach allen in REIHENFOLGE.txt)"
+        ],
+        "offen": "1. Ein dort gelöschtes Gewerk ist eine Zeile samt seinen Funktionen (sonst 17 bis 34 Zeilen) – nur, wenn dort alle hiesigen Funktionen des Gewerks gelöscht sind, sonst stehen die Funktionen einzeln da. In der Gegenrichtung (hier gelöscht, dort noch da) zeigt der Abgleich wie bisher je Funktion eine Zeile. 2. Ein hier gelöschtes Gewerk kommt weiter mit einem neuen Eintrag zurück, der es nennt – schon bisher so beschrieben, in der Zeile als „wird mitgenommen“ zu sehen. Andere gelöschte Dinge kommen nur noch auf eigene Wahl zurück: Das ist neu (bisher holte jeder übernommene Planlauf die hier gelöschte Person mit). 3. Warnung an Löschungen: Bei Löschvermerken aus früheren Fassungen zählt weiter der Zeitpunkt des Löschens. An Einträgen, Kontakten, Funktionen und Workflows zählt `geaendertAm`: War dort eine andere Änderung jünger, bleibt eine ältere von hier ungenannt; bei gleichem Inhalt mit jüngerem Zeitpunkt warnt es selten unnötig. Hat Anna den Planlauf nach dem letzten Abgleich weitergeführt, kann die Warnung auch Zeilen nennen, die hier schon aufgegeben waren. 4. Kommt eine hier gelöschte Person zurück, kommen ihre Zuweisungen von Hand nicht still mit, sondern stehen danach als Unterschied. 5. Werte nur bis 40 Zeichen je Seite; zusammengesetzte Angaben (Schritte, Einstellungen) weiter nur mit dem Namen. 6. Drei Personen an derselben Angabe desselben Schritts: kann weiter ohne Warnung entfallen (README nennt es). Die Zeilen zu Planverzeichnissen, die hier gebündelt und dort einzeln laufen (zweiter Satz von N-286), sind nicht angefasst. 7. Gelöschte E-Mail-Vorlagen und Workflows hinterlassen Verweise wie beim Löschen von Hand; die Zeile nennt bei Vorlagen, wo sie gewählt sind, bei Workflows das Pflichtenheft. Gutachter bitte besonders: `unbekannteArbeit` und `unbekanntGeaendert` in abgleichLoeschungen.ts, verweiseAngleichen und die Abhängigkeitsregel in abgleich.ts, eintraege/mitGewerk in abgleichLoeschungen.ts, erklaert in abgleichEintraege.ts. Nicht geprüft: Safari und Firefox, Vorlesen mit einem Screenreader. Skripte in agenten/.arbeit/014/prog-F-0180/: eigenefaelle.mjs, echt.mjs, g-drei.mjs, g-dritte.mjs, g-grenze3.mjs, ruhigweg.mjs, groesse2.mjs, faelle.mjs, loesch.mjs, reihe.sh mit vergleich.py, zufall.mjs, dauer.mjs, ablauf.mjs, seite.mjs, register.mjs, offen.mjs, worte.mjs; kern-neu.mjs ist der Endstand (baue.mjs), kern-alt.mjs die erste Stufe.",
+        "geliefertAm": "2027-01-02T07:59:21.699Z",
+        "zusammengefuehrt": "7682549",
+        "claudeMd": "agenten/stand/claude-md/F-0180.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.6,
+          "urteil": "nachbessern",
+          "begruendung": "Der Abgleich zeigt jetzt, was die Kollegin gelöscht hat, nennt bei Änderungen den alten und den neuen Wert und blendet mit dem Stern neuer Projekte nichts mehr aus. In 6.400 eigenen Abgleichen wurde nie etwas gelöscht, das nicht angehakt war, und die Folgen stimmen mit dem Löschen von Hand überein. Eine Lücke bleibt: Hat man selbst am Dienstag eine Freigabe-Nr. eingetragen und die Kollegin löscht den Plan am Mittwoch, ohne davon zu wissen, steht an der Zeile keine Warnung – mit dem Haken geht der Nachweis unbemerkt verloren, obwohl die Anleitung das Gegenteil zusagt. Im simulierten wöchentlichen Tausch betraf das die Hälfte der Löschzeilen mit solcher Arbeit; es lässt sich mit wenigen Zeilen beheben.",
+          "kriterien": {
+            "nutzen": 1.5,
+            "umsetzung": 2.7,
+            "bedienung": 2,
+            "regeltreue": 2.3
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "1. (Pflicht) Warnung an der Löschzeile auch für Arbeit, die die andere Seite beim Löschen nicht kannte. Heute zählt in `merken` (`src/bereiche/planlauf/domain/abgleichLoeschungen.ts`, Zeile 89) nur, was nach `vermerk.am` eingetragen wurde. Nachstellen in der Oberfläche: Berta erledigt „Formale Prüfung“ an NK-OLA-FL-210, Anna löscht den Plan danach, Berta gleicht mit Annas Sicherung ab – die Zeile sagt nur „samt 1 laufendem Planlauf“. Geprüfter Weg (`agenten/.arbeit/014/gutachter-F-0180/prototyp-warnung.diff`): Der Löschvermerk eines Planlaufs merkt sich je Person den Zeitpunkt ihrer jüngsten Protokollzeile (freiwilliges Feld an `Loeschvermerk`, gesetzt in `laufVermerke` in `domain/bestand.ts`; keine neue `DATEN_VERSION` nötig); gewarnt wird, was im Lauf hier je Person jünger ist. Hat die Sicherung zu einem Planlauf gar keinen Vermerk, kannte sie ihn nicht – dann zählt alles daran. Vermerke ohne das Feld (ältere Sicherungen) bleiben beim bisherigen Vergleich mit `am`. Gemessen mit 1.252 Löschzeilen: ohne Warnung 370 → 15 von 736, unnötige Warnungen unverändert 3; die 82 Fälle aus `faelle.mjs` bestehen weiter, auch der Weg über eine dritte Person stimmt (`dritte.mjs`). Ein anderer Weg ist recht, wenn er die drei Fälle aus `grenze2.mjs` (Freigabe-Nr. vor dem Löschen, neuer Index vor dem Löschen, dort unbekannte Pläne im gelöschten Projekt) warnen lässt.\n2. (Pflicht) Wortlaut dazu: „Hier danach noch eingetragen: …“ stimmt dann nicht mehr, weil auch Früheres gemeint ist – etwa „Hier eingetragen, der Sicherung nicht bekannt: …“. Mitziehen: README, Punkt „In der Sicherung Gelöschtes“ („Was hier nach dem Löschen noch geschah …“); `docs/INVENTAR.md`, Abschnitt zum Abgleich („Hier danach noch eingetragen: …“); Kopfkommentar von `abgleichLoeschungen.ts`; Kommentar an `warnungen`; den Vorschlag `claude-md-F-0180.diff` um das Feld am Löschvermerk. Erst damit stimmt der README-Satz „Was hier an Planläufen eingetragen ist, nimmt der Abgleich nicht ohne Warnung zurück“ – deshalb gilt die Doku-Prüfung jetzt als nicht bestanden.\n3. (klein, selbe Runde) `pflichtenheftKopieren` (`domain/abgleich.ts`) stellt im Stand der Ausgaben nur `wf:`-Schlüssel um, nicht `ap:<Abschnitt>|<Kontakt>`, obwohl der Kommentar Kontakte nennt. Folge: Nach „Als Kopie übernehmen“ schlägt der Änderungsindex dieselbe Person als „eingetragen“ und „entfallen“ vor. Den Teil nach dem letzten „|“ ebenfalls über `neu` führen (im Diff enthalten, geprüft mit `kopieph.mjs`).\n4. (klein, selbe Runde) `components/Abgleich.tsx`: `loeschId` enthält die Kennung ungeändert; bei einem Gewerk mit Leerzeichen („Bau Nord“) findet `aria-describedby` den Text nicht, und Vorleseprogramme sagen nicht, dass der Haken löscht. Leerzeichen in der Kennung ersetzen.",
+          "am": "2027-01-02T07:24:05.841Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Der Abgleich mit einer Sicherung zeigt jetzt, was die Kollegin gelöscht hat, nennt bei Änderungen den alten und den neuen Wert und blendet mit dem Stern neuer Projekte nichts mehr aus. Gelöscht wird nur mit Haken: In zusammen 8.920 eigenen Abgleichen verschwand nie etwas ungewählt. Die Lücke aus dem ersten Gutachten ist geschlossen – hat man selbst eine Freigabe-Nr. eingetragen, von der die Kollegin beim Löschen nichts wusste, steht das jetzt in der Zeile. Eine Grenze bleibt: Ganz selten (3 von 776 Löschungen mit solcher Arbeit) geht eine vorbereitete E-Mail oder ein früherer Durchlauf mit, ohne genannt zu werden.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.9,
+          "bedienung": 1.8,
+          "regeltreue": 1.8
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-02T08:11:59.178Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0180-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0180-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-02T08:12:39.717Z"
     },
     {
       "id": "F-0181",
