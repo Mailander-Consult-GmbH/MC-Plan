@@ -1,0 +1,54 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -477,10 +477,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   Tabellen quer scrollen (`table-scroll-quer`); `scrollen.ts` (`useNachObenBeiSeitenwechsel`)
+   hängt am `.content` jedes Bereichs; `tag.ts` (`useHeute`, aufgerufen in jeder `App.tsx`) lässt den
+   Bereich neu zeichnen, wenn bei offenem Fenster ein neuer Tag beginnt (jede Minute und bei der
+-  Rückkehr ins Fenster geprüft). Am Bestand ändert das nichts – gespeicherte Soll-Termine künftiger
+-  Schritte folgen mit der nächsten Änderung. Was beim Zeichnen nach `today()` fragt, ist damit auf dem
+-  Stand; ein gemerktes Ergebnis (`useMemo`, Zwischenspeicher) führt den Tag bei den Abhängigkeiten
+-  (`const heute = today()`);
++  Rückkehr ins Fenster geprüft). Gespeichert wird dadurch nichts; die Soll-Termine künftiger Schritte
++  rechnet im Planlaufmanagement der Store für die Anzeige nach (`termineAb`). Was beim Zeichnen nach
++  `today()` fragt, ist damit auf dem Stand; ein gemerktes Ergebnis (`useMemo`, Zwischenspeicher)
++  führt den Tag bei den Abhängigkeiten (`const heute = today()`);
+   `ungespeichert.ts` (`useUngespeichert(aktiv, fragen)`) hält
+   Ungespeichertes: Solange `aktiv` gilt, bleiben „Zurück“, „Vorwärts“ und eine geänderte Adresse
+   stehen – die Adresse wird bei `popstate` wiederhergestellt, bevor die Router sie beim
+@@ -883,7 +883,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   * `domain/bestand.ts` Ablauf von `mutate()` (`bestandAendern`; darin `basisNachtragen`: Ein
+     erstmals eingetragenes Eingang Soll legt den Basisplan eines aktuellen Laufs dorthin, solange
+     dessen erster Schritt offen ist – `basisVerlegen`, kein Posten; jede spätere Änderung steht im
+-    Terminnachweis als „Eingang Soll gegenüber dem Basisplan verschoben“), Löschen mit Löschvermerk
++    Terminnachweis als „Eingang Soll gegenüber dem Basisplan verschoben“), `termineAb` – derselbe
++    Bestand mit den Terminen ab heute, nur für die Anzeige: Das Soll künftiger Schritte zählt frühestens
++    ab heute und steht am Schritt, wie es beim Laden oder mit der letzten Änderung gerechnet wurde;
++    für welchen Tag ein Bestand gerechnet ist, merkt `gerechnetFuer` (nicht gespeichert) –, Löschen
++    mit Löschvermerk
+     (`kontaktLoeschen` nimmt an offenen Schritten Person und „von Hand“ zurück), Sammelaktionen als
+     reine Funktionen; `funktionAendern` (hinter `updateRole`): Ein Gewerkwechsel zieht
+     `zuordnungen[].gewerk` der Personen mit, eine Umbenennung `roleName` und `MailRegel.roleName` in
+@@ -1270,7 +1274,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     Standard-Workflows (nennen Funktionen über die Konstanten `ROLLE_…`), E-Mail-Vorlagen,
+     Demodaten (Läufe über die Engine, zufällige IDs; Funktionen über Bezeichnung + Gewerk gesucht),
+   * `store/store.tsx` alle Schreibzugriffe (ein neues Projekt legt seine Funktionen mit **einem**
+-    `addRoles` an, nicht je Funktion ein `mutate`), `store/storage.ts` Laden, Speichern, Migration
++    `addRoles` an, nicht je Funktion ein `mutate`); `data` aus `useStore()` ist der Bestand mit den
++    Terminen ab heute (`termineAb`), gespeichert, geändert und mit dem Register abgeglichen wird der
++    Bestand selbst; `addRun` legt keinen Lauf zu einem Eintrag an, den es nicht gibt (geprüft am Stand in
++    `mutate`), `store/storage.ts` Laden, Speichern, Migration
+     (Fassung 20: `gewerkeWieInListeFassung20`, `planverzeichnisPlvFassung20` – „PLV“ statt „PV“ im
+     Katalog „Planart“ der Pflichtenhefte, Codierungen vorhandener Pläne bleiben; Fassung 21:
+     `basisplanAbEingangSollFassung21` – Basispläne mit Eingang Soll vor dem Start einmal ab dort
+@@ -1607,7 +1614,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     er geöffnet hat; bleibt der Dialog nach dem Speichern offen, setzt `festhalten` den neuen
+     Ausgangsstand. Dialoge mit wenigen Feldern haben die Rückfrage nicht; „Schritte erledigen“ fragt
+     nach geändertem Ist, anderer Antwort, Nummer und abweichendem Freigabedatum, nicht nach Auswahl
+-    oder Art,
++    oder Art. Dazu `GeloeschtHinweis` für Dialoge, deren Gegenstand ein anderes Fenster inzwischen
++    gelöscht hat (Eintrag, Planpaket, Funktion samt Besetzung, Workflow): im Fuß über den Knöpfen,
++    „Speichern“ ist dann gesperrt, die Eingaben bleiben; ob es so ist, liest der Dialog beim Zeichnen
++    am Bestand ab (kein Zustand),
+   * `components/AuswahlLeiste.tsx` die Leiste der Sammelaktionen der drei Listen mit
+     Mehrfachauswahl (Klassen `.pl-auswahl-…` in `components/auswahl.css`): letztes Element der `Card`
+     mit `data-fokus-liste`, die Knöpfe der Liste als `children`, ein Hinweis darunter als `hinweis`.

@@ -9078,7 +9078,7 @@
       "iteration": 9,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import: Was KaPlan nicht lesen kann, sagt es – nicht aber, was stattdessen in der Datei stehen muss („KW 12“, „Ende März“, altes .xls)",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Hinweise an der Zeile, Meldung zur Datei)",
       "art": "verstaendlichkeit",
@@ -9113,14 +9113,15 @@
         "was": "umsetzen",
         "grund": "Runde 14, Paket 4, mit F-0165: sagen, was in der Datei stehen muss.",
         "am": "2027-01-02T04:43:10.429Z"
-      }
+      },
+      "mitPaket": "F-0126"
     },
     {
       "id": "F-0126",
       "iteration": 9,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Vorlage der Planliste: Die vier Beispielzeilen von KaPlan werden beim Einlesen als echte Pläne angelegt und sind sofort überfällig",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ · „Vorlage“ und Vorschau; Fristen & Erinnerungen",
       "art": "bedienung",
@@ -9155,6 +9156,17 @@
         "was": "umsetzen",
         "grund": "Runde 14, Paket 4, mit F-0165: Beispielzeilen nicht als Pläne anlegen.",
         "am": "2027-01-02T04:43:10.485Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0126",
+        "iteration": 14,
+        "begonnenAm": "2027-01-02T09:32:01.617Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0125",
+          "F-0165"
+        ]
       }
     },
     {
@@ -9369,7 +9381,7 @@
       "iteration": 9,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Plan im zweiten Fenster gelöscht: „Plan bearbeiten“ im ersten bietet still „Planlauf starten“ an und legt einen Planlauf ohne Plan an",
       "ansicht": "Planliste – Dialog „Plan bearbeiten“, zwei Fenster",
       "art": "fehler",
@@ -9414,7 +9426,8 @@
         "grund": "Runde 14, Paket 3: Änderungen aus einem zweiten Fenster.",
         "am": "2027-01-02T04:43:10.314Z"
       },
-      "mitPaket": "F-0161"
+      "mitPaket": "F-0161",
+      "abgeschlossenAm": "2027-01-02T09:32:01.539Z"
     },
     {
       "id": "F-0131",
@@ -11552,7 +11565,7 @@
       "iteration": 11,
       "tester": "team",
       "gemeldetAm": "2027-01-01T11:46:30.287Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Bleibt das Fenster über Nacht offen, stehen „Soll voraussichtlich“, Langfassung und Terminmatrix auf dem Stand von gestern oder früher",
       "ansicht": "Planlauf · Prozessschritte; Export · Langfassung und Terminmatrix",
       "art": "fehler",
@@ -11597,8 +11610,62 @@
         "nachbesserungen": 0,
         "zusammen": [
           "F-0130"
-        ]
-      }
+        ],
+        "zusammenfassung": "Bleibt KaPlan über Nacht offen, stehen die voraussichtlichen Soll-Termine in Planlauf, Langfassung und Terminmatrix am Morgen richtig da, wie nach einem Neuladen. Wurde ein Plan, ein Planpaket, ein Workflow oder eine Funktion in einem anderen Fenster gelöscht, während der Dialog hier offen ist, steht dort ein Satz dazu und „Speichern“ ist gesperrt; die Eingaben bleiben stehen. Ein Planlauf ohne Plan entsteht nicht mehr.",
+        "commits": [
+          "10c1883",
+          "4a70f8b",
+          "3990f21"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/bestand.ts",
+          "src/bereiche/planlauf/store/storage.ts",
+          "src/bereiche/planlauf/store/store.tsx",
+          "src/shared/tag.ts (nur Kommentar)",
+          "src/bereiche/planlauf/components/Verwerfen.tsx",
+          "src/bereiche/planlauf/components/PaketDialog.tsx",
+          "src/bereiche/planlauf/components/FunktionsFelder.tsx",
+          "src/bereiche/planlauf/components/WorkflowEditor.tsx",
+          "src/bereiche/planlauf/pages/Workflows.tsx",
+          "src/bereiche/planlauf/pages/Funktionen.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenFunktionen.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/014/claude-md-F-0161.diff (Vorschlag, anwendbar nach allen in REIHENFOLGE.txt)"
+        ],
+        "offen": "1. Ist das ganze Projekt oder der Planlauf gelöscht, zeigt die Seite weiter „Nicht gefunden“ und der offene Dialog („Projekt bearbeiten“, „Schritt anpassen“) verschwindet samt Eingabe; ihn zu halten, wäre ein Umbau der App.tsx. 2. Abweichung vom Vorschlag: Der Hinweis steht im Fuß über den Knöpfen statt oben – so ist er auch im langen Dialog und im Workflow-Editor neben dem gesperrten Knopf zu sehen. Die Besetzung habe ich ergänzt: Sie meldete laut Code „… besetzt: …“ für eine gelöschte Funktion (den alten Zustand habe ich dort nicht im Browser nachgestellt). 3. Wer „Schritt anpassen“ vor Mitternacht öffnet und danach „Soll-Termin manuell vorgeben“ ankreuzt, bekommt das Datum vom Öffnen vorbelegt (sichtbar, änderbar). 4. Nebenbefund, nicht behoben, in der alten Fassung ebenso: Wechselt der Rechner bei offenem Fenster in eine östlichere Zeitzone, zeigen alle Daten bis zum Neuladen einen Tag zu früh – `DATUM_FORMAT` in src/shared/dates.ts merkt sich die Zeitzone vom Start. Betrifft alle drei Bereiche, gerechnet und gespeichert wird richtig. Der Abgleich „wie neu geladen“ ist in diesem einen Fall deshalb nicht erfüllt. 5. Nebenbefund, nicht behoben: Wird das im Dialog „Neuer Eintrag“ gewählte Planverzeichnis in einem anderen Fenster gelöscht, entsteht der Plan mit Verweis auf dieses Verzeichnis und ohne Planlauf (er steht in der Planliste). 6. N-240 ist mit F-0161 erledigt, N-90 (falsche Meldung „Workflow gespeichert.“) mit F-0130; N-252 (Importvorschau bei „Alles ersetzen“ im zweiten Fenster) ist nicht angefasst, es liegt an anderer Stelle. 7. Vorhandene Planläufe ohne Plan bleiben, wie sie sind. Nicht geprüft: echter Ruhezustand und echte Mitternacht (nur gestellte Uhr), Safari und Firefox, Vorlesen mit einem Screenreader, Druck auf Papier. Gutachter bitte besonders: `gerechnetFuer`/`termineAb` in domain/bestand.ts (die Marke hängt am Objekt: wer künftig einen Bestand ohne bestandAendern oder Laden in den Store setzt, bekommt ihn für die Anzeige nachgerechnet, nicht falsch) und dass `data` aus useStore() dadurch nicht mehr immer dasselbe Objekt wie im Store ist. Prüfskripte in agenten/.arbeit/014/prog-F-0161/: tageswechsel.mjs, randfaelle.mjs, dialoge-tag.mjs, istfeld.mjs, f0130.mjs, f0130b.mjs, f0130c.mjs, f0130-import.mjs, bilder.mjs, nachher.mjs (uhr.mjs stellt die Uhr).",
+        "geliefertAm": "2027-01-02T08:58:54.439Z",
+        "zusammengefuehrt": "0289c80",
+        "claudeMd": "agenten/stand/claude-md/F-0161.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.6,
+        "urteil": "uebernehmen",
+        "begruendung": "Bleibt KaPlan über Nacht oder übers Wochenende offen, zeigen Planlauf, Langfassung und Terminmatrix am Morgen dieselben Termine wie nach einem Neuladen. Bisher standen dort Termine, die schon vergangen waren, auch in den Exporten. Ich habe das mit eigenen Beständen und gestellter Uhr in allen Ansichten des Planlaufmanagements sowie in Kurzfassung, Langfassung und Terminmatrix verglichen: keine Abweichung, und gespeichert wird dabei nichts. Wurde ein Plan, ein Planpaket, eine Funktion oder ein Workflow in einem zweiten Fenster gelöscht, sagt der offene Dialog das jetzt und sperrt „Speichern“; ein Planlauf ohne Plan entsteht nicht mehr. Ein älterer Fehler bleibt als eigener Nebenbefund: Wird das gewählte Planverzeichnis währenddessen woanders gelöscht, entsteht ein neuer Plan ohne Planlauf.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 1.4,
+          "bedienung": 1.6,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-02T09:31:26.517Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0161-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0161-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-02T09:32:01.539Z"
     },
     {
       "id": "F-0162",
@@ -11863,7 +11930,7 @@
       "iteration": 11,
       "tester": "team",
       "gemeldetAm": "2027-01-01T11:46:30.287Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import: Zwölf Zeilen Hilfetext am Stück, bevor man eine Datei wählt – kaum jemand liest sie, das Wichtige geht unter",
       "ansicht": "Planliste · „Excel-Import …“, Reiter „Funktion“ · „Excel-Import …“, leere Planliste",
       "art": "verstaendlichkeit",
@@ -11898,7 +11965,8 @@
         "was": "umsetzen",
         "grund": "Runde 14, Paket 4: Hilfetext der Importe kürzen.",
         "am": "2027-01-02T04:43:10.370Z"
-      }
+      },
+      "mitPaket": "F-0126"
     },
     {
       "id": "F-0166",
