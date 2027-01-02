@@ -25,7 +25,8 @@
  * „Neuer Index …“ bzw. „Neue Ausgabe …“ für den aktuellen Lauf – laufend wie
  * abgeschlossen (NeuerIndexDialog) –, „Planlauf abbrechen“ (AbbruchDialog) und
  * „Lauf löschen“ (LaufLoeschenDialog). Hat der Eintrag mehr als einen
- * Indexstand, folgt dem Kopf die Karte „Indexstände“ (IndexStaende). Ein
+ * Indexstand – ein Plan, der im Verzeichnis mitläuft, einen weiteren als den
+ * geöffneten –, folgt dem Kopf die Karte „Indexstände“ (IndexStaende). Ein
  * ersetzter Indexstand bleibt abgeschlossen und lässt sich nicht wieder öffnen.
  *
  * Dialoge merken sich nur IDs und lesen Lauf und Schritt nach jedem

@@ -6,11 +6,21 @@
  * stehen nicht dabei – an ihre Stelle trat ein Lauf desselben Index.
  *
  * Als Karte im Kopf des Planlaufs, als graue Kachel im Eintragsdialog; beide
- * erst, wenn der Eintrag mehr als einen Indexstand hat.
+ * erst, wenn der Eintrag mehr als einen Indexstand hat. Ein Plan, der im
+ * Verzeichnis mitläuft, zeigt sie schon ab dem ersten: Die Planliste nennt zu
+ * ihm den Lauf des Verzeichnisses, sein früherer eigener ist nur hier zu finden.
  */
 import { abbruchHinweis, laufUeberfuehrt } from '../domain/engine';
 import { laufEnde } from '../domain/nachweis';
-import { INDEX_LABEL, istAktuellerLauf, type AppData, type ID, type PlanDocument, type PlanRun } from '../domain/types';
+import {
+  INDEX_LABEL,
+  hatEigenenPlanlauf,
+  istAktuellerLauf,
+  type AppData,
+  type ID,
+  type PlanDocument,
+  type PlanRun,
+} from '../domain/types';
 import { useStore } from '../store/store';
 import { formatDate } from '../../../shared/dates';
 import { Card, CardHeader } from '../../../shared/ui';
@@ -49,7 +59,10 @@ export function IndexStaende({
 }) {
   const { data } = useStore();
   const staende = indexStaendeVon(data.runs, doc.id);
-  if (staende.length < 2) return null;
+  const mitlaufend = doc.kind === 'plan' && !hatEigenenPlanlauf(doc, data.documents);
+  if (staende.length < (mitlaufend ? 1 : 2)) return null;
+  // Der einzige Stand ist schon offen – die Liste führte nirgends hin
+  if (staende.length === 1 && staende[0].id === offenerLauf) return null;
   const label = INDEX_LABEL[doc.kind];
 
   const zeilen = [...staende].reverse().map((run) => {
@@ -83,7 +96,11 @@ export function IndexStaende({
       <Card>
         <CardHeader
           titel="Indexstände"
-          sub={`${staende.length} Planläufe dieses Eintrags – je ${label}, der neueste oben`}
+          sub={
+            staende.length === 1
+              ? '1 Planlauf dieses Eintrags'
+              : `${staende.length} Planläufe dieses Eintrags – je ${label}, der neueste oben`
+          }
         />
         <div className="pb-2">{zeilen}</div>
       </Card>
@@ -92,7 +109,10 @@ export function IndexStaende({
   return (
     <div>
       <div className="mb-1.5 text-[12.5px] text-gedaempft">
-        Indexstände – {staende.length} Planläufe dieses Eintrags, der neueste oben
+        Indexstände –{' '}
+        {staende.length === 1
+          ? '1 Planlauf dieses Eintrags'
+          : `${staende.length} Planläufe dieses Eintrags, der neueste oben`}
       </div>
       <div className="rounded-2xl bg-flaeche">{zeilen}</div>
     </div>

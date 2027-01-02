@@ -82,7 +82,7 @@ import {
 import { newId, useStore } from '../../store/store';
 import { LISTE, useGemerkt } from '../../lib/listenZustand';
 import { useToast } from '../../../../shared/toast';
-import { DocKindIcon, eintragName, RunStatusBadge } from '../../components/common';
+import { AngekuendigtBadge, DocKindIcon, eintragName, RunStatusBadge } from '../../components/common';
 import { AuswahlLeiste, AuswahlSprung } from '../../components/AuswahlLeiste';
 import { LaufSchritte } from '../../components/AblaufVorschau';
 import { PlaeneImport } from './PlaeneImport';
@@ -434,7 +434,10 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
 
   const anzahl = (art: DocumentKind) => projektDokumente.filter((d) => d.kind === art).length;
 
-  /** Zelle „Planlauf“: der Status als Verweis auf den Lauf – ein Klick darauf öffnet keinen Dialog. */
+  /**
+   * Zelle „Planlauf“: der Stand, nach dem auch gefiltert wird, als Verweis auf den
+   * Lauf – ein Klick darauf öffnet keinen Dialog.
+   */
   const laufZelle = (d: PlanDocument) => {
     const { run, mitlaufend, stand } = laufVon(d);
     if (!run) return <td className="small tertiary">{stand === 'ohne' ? 'nicht gestartet' : '–'}</td>;
@@ -453,7 +456,7 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
             oeffneLauf(run.id);
           }}
         >
-          <RunStatusBadge status={run.status} />
+          {stand === 'angekuendigt' ? <AngekuendigtBadge /> : <RunStatusBadge status={run.status} />}
           {mitlaufend ? <span className="small tertiary">im Verzeichnis</span> : null}
           <Icon name="chevron" size={12} />
         </button>
@@ -1149,7 +1152,8 @@ const GETIPPTE_FELDER = [
  * neuer Planlauf wie im Planlisten-Import, `ersatzlosAbgebrochenerLauf`). Ohne
  * Rückfrage gilt der erste Index eines Plans, der noch nicht eingegangen ist
  * (`indexNachtragbar`): Eintrag und Lauf bekommen ihn, der Lauf läuft weiter. Ab
- * dem zweiten Indexstand listet er alle Planläufe des Eintrags (IndexStaende).
+ * dem zweiten Indexstand – beim Plan, der im Verzeichnis mitläuft, ab dem ersten –
+ * listet er alle Planläufe des Eintrags (IndexStaende).
  *
  * Neuer Eintrag: Vorgewählt ist der zuletzt im Projekt verwendete Workflow,
  * Projektvarianten stehen zuerst (workflowAuswahl.ts). Platzhalter der
@@ -1573,7 +1577,7 @@ export function PlanDialog({
       } else {
         addDocument({ ...werte, projectId: project.id });
         toast(
-          laeuftMit
+          verzeichnisLauf?.status === 'laufend'
             ? 'Plan angelegt – er läuft im Planlauf des Verzeichnisses mit.'
             : verzeichnisEinzeln
               ? 'Planverzeichnis angelegt – seine Pläne erhalten ihre Planläufe einzeln.'
