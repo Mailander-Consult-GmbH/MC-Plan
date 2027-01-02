@@ -17,7 +17,7 @@
  * und den Dialog „Feiertage übernehmen …“, der vorher zeigt, welche offenen
  * Schritte sich verschieben (`verschiebungenDurchFreieTage`).
  */
-import { addDays, feiertageBadenWuerttemberg, istWochenende, parseISO, type Feiertag } from '../../../shared/dates';
+import { addDays, feiertageBadenWuerttemberg, formatDate, istWochenende, parseISO, type Feiertag } from '../../../shared/dates';
 import { aktuelleSchritte, istErledigt } from './ablauf';
 import { recalcRun } from './engine';
 import { istAktuellerLauf, type AppData, type ID, type ISODate, type Project } from './types';
@@ -153,6 +153,30 @@ export function freieTageGliedern(feiertage: ISODate[], bezeichnungVon?: Record<
   }
   abschliessen();
   return eintraege.sort((x, y) => (eintragBeginn(x) < eintragBeginn(y) ? -1 : eintragBeginn(x) > eintragBeginn(y) ? 1 : 0));
+}
+
+/**
+ * Die freien Tage zwischen zwei Daten (einschließlich) als Text, zum Nachzählen
+ * am Kalender (Terminnachweis, Druck des Terminrechners): „24.12.2026 bis
+ * 05.01.2027 (Betriebsruhe), 06.01.2027 (Heilige Drei Könige)“ – gegliedert wie
+ * in den Einstellungen (`freieTageGliedern`), ein Feiertag innerhalb eines
+ * Zeitraums nicht noch einmal. Leer, wenn keiner dazwischen liegt.
+ */
+export function freieTageZwischen(
+  feiertage: ISODate[],
+  bezeichnungVon: Record<ISODate, string> | undefined,
+  von: ISODate,
+  bis: ISODate,
+): string {
+  // Erst gliedern, dann beschneiden – die Bezeichnung eines Zeitraums steht an seinem ersten Tag
+  const eintraege = freieTageGliedern(feiertage, bezeichnungVon).flatMap((x) => {
+    const tage = x.tage.filter((d) => d >= von && d <= bis && !istWochenende(d));
+    return tage.length > 0 ? [{ von: tage[0], bis: tage[tage.length - 1], name: x.art === 'feiertag' ? x.name : x.bezeichnung }] : [];
+  });
+  return eintraege
+    .filter((x) => !eintraege.some((z) => z.von < x.von && x.bis < z.bis))
+    .map((x) => `${formatDate(x.von)}${x.bis > x.von ? ` bis ${formatDate(x.bis)}` : ''}${x.name ? ` (${x.name})` : ''}`)
+    .join(', ');
 }
 
 /**

@@ -54,7 +54,7 @@ import {
   type Verteilung,
 } from '../domain/nachweis';
 import { freieTageSeitBasis, protokollText } from '../domain/protokoll';
-import { freieTageGliedern } from '../domain/feiertage';
+import { freieTageZwischen } from '../domain/feiertage';
 import { vorgaengerLauf } from '../domain/engine';
 import { ganzeTage } from './FristEingabe';
 import { basisVerzugText, tageText } from '../domain/zaehlweise';
@@ -80,7 +80,7 @@ import { useStore } from '../store/store';
 import { useAusgangsstand, useVerwerfenFrage } from './Verwerfen';
 import { useToast } from '../../../shared/toast';
 import { DRUCK_LOGO, SEITENZAHL_IM_RAND, bildAlsDatenUrl, druckeHtml, html, logoImSeitenrand } from '../../../shared/print';
-import { formatDate, istWochenende, toISO, today, type ISODate } from '../../../shared/dates';
+import { formatDate, toISO, today, type ISODate } from '../../../shared/dates';
 import { dateiLaden, xlsxErzeugen, type Blatt, type Zelle } from '../../../shared/xlsx';
 import { Badge, Callout, Card, CardHeader, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
@@ -357,22 +357,14 @@ function vorgaengerText(run: PlanRun, doc: PlanDocument | undefined, data: AppDa
 
 /**
  * Die freien Tage des Projekts, ohne die sich der Nachweis nicht am Kalender nachzählen lässt: die zwischen dem ersten
- * und dem letzten Datum, das er nennt (Basisplan, Ende und Tabelle „Ausführungen“). Gegliedert wie in den Einstellungen,
- * ein Feiertag innerhalb eines Zeitraums nicht noch einmal. Leer, wenn keiner dazwischen liegt.
+ * und dem letzten Datum, das er nennt (Basisplan, Ende und Tabelle „Ausführungen“), als Text von `freieTageZwischen`.
+ * Leer, wenn keiner dazwischen liegt.
  */
 function freieTageText({ settings }: Pick<Project, 'settings'>, run: PlanRun, nw: Terminnachweis): string {
   const daten = [run.basis?.anker, nw.basisEnde, nw.ende, ...nw.ausfuehrungen.flatMap((a) => [tabellenFrist(a, run).eingang, a.soll, a.ist])]
     .filter((d): d is ISODate => Boolean(d))
     .sort();
-  // Erst gliedern, dann beschneiden – die Bezeichnung eines Zeitraums steht an seinem ersten Tag
-  const eintraege = freieTageGliedern(settings.feiertage, settings.freieTageNamen).flatMap((x) => {
-    const tage = x.tage.filter((d) => d >= daten[0] && d <= daten[daten.length - 1] && !istWochenende(d));
-    return tage.length > 0 ? [{ von: tage[0], bis: tage[tage.length - 1], name: x.art === 'feiertag' ? x.name : x.bezeichnung }] : [];
-  });
-  return eintraege
-    .filter((x) => !eintraege.some((z) => z.von < x.von && x.bis < z.bis))
-    .map((x) => `${formatDate(x.von)}${x.bis > x.von ? ` bis ${formatDate(x.bis)}` : ''}${x.name ? ` (${x.name})` : ''}`)
-    .join(', ');
+  return freieTageZwischen(settings.feiertage, settings.freieTageNamen, daten[0], daten[daten.length - 1]);
 }
 
 /** Das Kapitel „Basisplan“ in Karte und PDF: wann festgelegt, Beginn und geplantes Ende, darunter die freien Tage. */
