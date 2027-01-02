@@ -33,6 +33,11 @@
  * sichtbar und änderbar, solange das Projekt die Funktion, wie die Liste sie
  * nennt, selbst nicht führt, die gewählte aber schon.
  *
+ * Die erfundenen Personen der Vorlage (`istFunktionsBeispiel`) übernimmt der
+ * Import nicht – einen Haken je Zeile gibt es hier nicht. Wie viele es sind,
+ * steht einmal über der Vorschau; führt die Datei nur sie, statt der Vorschau
+ * ein Satz.
+ *
  * Eine Zeile ohne Gewerk legt bzw. besetzt die übergreifende Funktion – die
  * Vorschau sagt es, wo die Bezeichnung im Projekt auch je Gewerk vorkommt oder
  * neu ist (etwa „Planprüfer“ ohne Gewerk): Dann ist es oft ein Versehen.
@@ -145,6 +150,8 @@ import {
   ROLLEN_KOPFZEILE as KOPFZEILE,
   ROLLEN_SPALTEN,
   funktionsSpalten,
+  istFunktionsBeispiel,
+  ohneBeispielVermerk,
   rollenVorlageLaden,
 } from '../../domain/importVorlagen';
 import { GewerkAbzeichen } from '../../../../gemeinsam/FunktionsArten';
@@ -648,7 +655,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   const [datei, setDatei] = useState('');
   // Die gelesene Datei (Datenzeilen und Spalten) und die Wahl je Zeile; die Vorschau entsteht daraus bei jedem Zeichnen
   // `namen`: die Überschrift der Spalte mit den vollen Namen, wenn die Liste keine Spalte „Vorname“ hat – sonst leer
-  const [roh, setRoh] = useState<{ zeilen: string[][]; spalten: Record<string, number>; namen: string } | null>(null);
+  // `beispiele`: so viele Beispielzeilen der Vorlage sind schon herausgenommen (`istFunktionsBeispiel`)
+  const [roh, setRoh] = useState<{ zeilen: string[][]; spalten: Record<string, number>; namen: string; beispiele: number } | null>(null);
   /**
    * Je Zeile der Vorschau (Index) die Wahl in diesem Dialog: Kennung der Funktion, OHNE_FUNKTION oder leer (neue
    * Funktion anlegen). Fehlt = die gemerkte Wahl (`Zeile.vorwahl`), sonst wie erkannt.
@@ -776,12 +784,26 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       setFehler(vermutetText(t));
       return;
     }
-    const zeilen = zeilenDerListe(t, spalten);
-    if (zeilen.length === 0) {
+    const alle = zeilenDerListe(t, spalten);
+    if (alle.length === 0) {
       setFehler(keineDatenzeilenText(t));
       return;
     }
-    setRoh({ zeilen, spalten, namen: spalten.vorname === undefined ? kopf[spalten.nachname].trim() : '' });
+    // Je Zeile gibt es hier keinen Haken: Die erfundenen Personen der Vorlage bleiben draußen, und das steht einmal da
+    const zeilen = alle.filter((zeile) => {
+      const wert = (feld: string) => zeile[spalten[feld]] ?? '';
+      return !istFunktionsBeispiel(`${wert('vorname')} ${wert('nachname')}`, wert('email'));
+    });
+    if (!zeilen.some((zeile) => zeile[spalten.nachname]?.trim()) && zeilen.length < alle.length) {
+      setFehler('Die Datei enthält nur die Beispielzeilen der Vorlage.');
+      return;
+    }
+    setRoh({
+      zeilen,
+      spalten,
+      namen: spalten.vorname === undefined ? kopf[spalten.nachname].trim() : '',
+      beispiele: alle.length - zeilen.length,
+    });
   };
 
   /** Die Vorschau aus den Zeilen der Datei und der Wahl je Zeile; `namen`: Überschrift der Spalte, deren volle Namen getrennt werden. */
@@ -982,7 +1004,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           anschrift:
             anschriftZelle ||
             anschriftBauen(wert(zeile, 'strasse'), wert(zeile, 'hausnummer'), wert(zeile, 'plz'), wert(zeile, 'ort')),
-          notiz: wert(zeile, 'notiz'),
+          notiz: ohneBeispielVermerk(wert(zeile, 'notiz')),
           ...(wert(zeile, 'sharepointEingang') ? { sharepointEingang: wert(zeile, 'sharepointEingang') } : {}),
           ...(wert(zeile, 'sharepointAusgang') ? { sharepointAusgang: wert(zeile, 'sharepointAusgang') } : {}),
         };
@@ -1469,6 +1491,13 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
               ) : (
                 ' · alle Spalten erkannt'
               )}
+              {roh?.beispiele ? (
+                <span className="block">
+                  {roh.beispiele === 1
+                    ? 'Eine Beispielzeile der Vorlage wird nicht übernommen.'
+                    : `${roh.beispiele} Beispielzeilen der Vorlage werden nicht übernommen.`}
+                </span>
+              ) : null}
             </span>
             <button type="button" className="btn btn-sm" onClick={() => setZuordnen(true)}>
               Spalten zuordnen …
@@ -1494,23 +1523,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
 
         {vorschau.length === 0 && !fehler ? (
           <Callout icon="i">
-            Erwartete Spalten: <strong>{KOPFZEILE.join(' · ')}</strong>. Zwingend ist nur <strong>Name</strong> – ohne
-            Spalte <strong>Vorname</strong> trennt KaPlan volle Namen wie „Berger, Thomas“ oder „Dr. Sabine Klein“.{' '}
-            <strong>Art</strong> ist die Art der Funktion (Kurzzeichen oder Name, etwa „PSV“ oder „Prüfer“); ohne
-            Angabe bekommt eine neue Funktion die Art des Funktionskatalogs.
-            Optional ist <strong>Seite</strong> – die Seite der Funktion für den Verzug (Planer, Prüfer, Auftraggeber,
-            PLM oder „nicht festgelegt“); ohne Angabe wird sie bei neuen Funktionen aus Art und Bezeichnung vorbelegt.
-            Eine Funktion wird auch über die volle Bezeichnung mit Gewerk („Planprüfer TK“), ein eindeutiges Kürzel
-            („PSV KIB“) und gleichbedeutende Bezeichnungen („Prüfsachverständiger“, „BVB“) erkannt.
-            Gewerke und Funktionen, die es noch nicht gibt, werden beim Import angelegt; „Übergreifend“ steht für
-            Funktionen ohne Gewerkbezug. Personen, die es im Projekt schon gibt, werden aktualisiert; leere Zellen
-            lassen ihre vorhandenen Angaben stehen, und eine vorhandene Anschrift wird nur ersetzt, wenn die Zeile
-            Straße und Ort nennt (oder die ganze Anschrift in einer Spalte <strong>Anschrift</strong>). Die
-            Liste darf auf einem späteren Blatt der Mappe stehen (etwa hinter einem Deckblatt), die Überschriften
-            unter Titelzeilen. Übliche andere Überschriften wie „Ansprechpartner“ oder „Telefon-Nr.“ erkennt KaPlan
-            auch; Spalten mit weiteren Überschriften ordnen Sie nach dem Lesen über{' '}
-            <em>Spalten zuordnen …</em> zu – KaPlan merkt sich das für dieses Projekt, sobald Sie übernehmen. Über{' '}
-            <em>Vorlage</em> erhalten Sie eine Datei mit genau diesen Spalten.
+            Spalten: <strong>{KOPFZEILE.join(' · ')}</strong>. Pflicht ist nur der Name. Die <em>Vorlage</em> enthält
+            genau diese Spalten. Was übernommen wird, zeigt danach die Vorschau.
           </Callout>
         ) : null}
 

@@ -6,9 +6,20 @@
  * Beispielzeilen. Sowohl die Import-Dialoge als auch die Seite „Vorlagen“
  * greifen darauf zu, damit heruntergeladene Vorlage und eingelesene Datei
  * immer zusammenpassen.
+ *
+ * An denselben Zeilen erkennt der Import die Beispiele der Vorlage wieder –
+ * auch die früher heruntergeladener Vorlagen: einen Plan an Codierung und Titel
+ * zugleich (`istPlanBeispiel`), eine Funktion an Name und E-Mail der Person
+ * zugleich (`istFunktionsBeispiel`). Wer eine Beispielzeile überschreibt, ändert
+ * mindestens eines davon; Termine und Bemerkung sagen nichts.
  */
+import { addDays, formatDate, today, type ISODate } from '../../../shared/dates';
 import { dateiLaden, xlsxErzeugen } from '../../../shared/xlsx';
 import { datumPruefen, spaltenZuordnen, ueberschriftSchluessel, type GemerkteSpalten } from '../../../shared/xlsxLesen';
+import { codierungSchluessel } from './plancodierung';
+
+/** So beginnt die Bemerkung bzw. Notiz jeder Beispielzeile. */
+const BEISPIEL_VERMERK = 'Beispielzeile – bitte ersetzen oder löschen';
 
 /* ------------------------------------------------------------------ */
 /* Pläne, Planverzeichnisse und Planpakete                             */
@@ -246,16 +257,42 @@ export function nichtErkannteAngaben(
   });
 }
 
-export const PLAN_BEISPIELE: string[][] = [
-  ['Planpaket', 'PP-Nordkanal', 'Eisenbahnüberführung Nordkanal', '', 'KIB', '', '', '', '', '', '', 'Bündelt die Unterlagen zum Bauwerk'],
-  ['Planverzeichnis', 'NK-KIB-PLV-001', 'Planverzeichnis Überbau', 'C', 'KIB', 'Ausführungsplanung', 'Eisenbahnüberführung Nordkanal', '', '14.10.2026', '01.10.2026', 'VVBau mit Prüfstatik', ''],
-  ['Plan', 'NK-KIB-EÜ-001-GR', 'Grundriss Überbau', 'C', 'KIB', 'Ausführungsplanung', '', 'NK-KIB-PLV-001', '14.10.2026', '', '', 'läuft im Verzeichnis mit'],
-  ['Plan', 'NK-LST-SP-102', 'Signallageplan Bereich Nord', 'B', 'LST', 'Ausführungsplanung', 'Bahnübergang Süd', '', '30.10.2026', '', 'VVBau STE', 'Einzelplan mit eigenem Planlauf'],
-];
+/** Die Beispielzeilen der Vorlage – Ausgabe am Tag `heute`, Eingang Soll zwei und vier Wochen später. */
+function planBeispiele(heute: ISODate): string[][] {
+  const tag = (arbeitstage: number) => formatDate(addDays(heute, arbeitstage, true));
+  return [
+    ['Planpaket', 'PP-Nordkanal', 'Eisenbahnüberführung Nordkanal', '', 'KIB', '', '', '', '', '', '', `${BEISPIEL_VERMERK}. Bündelt die Unterlagen zum Bauwerk.`],
+    ['Planverzeichnis', 'NK-KIB-PLV-001', 'Planverzeichnis Überbau', 'C', 'KIB', 'Ausführungsplanung', 'Eisenbahnüberführung Nordkanal', '', tag(10), tag(0), 'VVBau mit Prüfstatik', `${BEISPIEL_VERMERK}.`],
+    ['Plan', 'NK-KIB-EÜ-001-GR', 'Grundriss Überbau', 'C', 'KIB', 'Ausführungsplanung', '', 'NK-KIB-PLV-001', tag(10), '', '', `${BEISPIEL_VERMERK}. Läuft im Verzeichnis mit.`],
+    ['Plan', 'NK-LST-SP-102', 'Signallageplan Bereich Nord', 'B', 'LST', 'Ausführungsplanung', 'Bahnübergang Süd', '', tag(20), '', 'VVBau STE', `${BEISPIEL_VERMERK}. Einzelplan mit eigenem Planlauf.`],
+  ];
+}
+
+const planSchluessel = (nummer: string, titel: string) => `${codierungSchluessel(nummer)}|${titel.trim()}`;
+const PLAN_BEISPIELE = new Set([
+  ...planBeispiele(today()).map(([, nummer, titel]) => planSchluessel(nummer, titel)),
+  // So hieß das Planverzeichnis in früheren Vorlagen
+  planSchluessel('NK-KIB-PV-001', 'Planverzeichnis Überbau'),
+]);
+
+/** Ist die Zeile eine unveränderte Beispielzeile der Vorlage? Erkannt an Codierung und Titel zugleich. */
+export function istPlanBeispiel(nummer: string, titel: string): boolean {
+  return PLAN_BEISPIELE.has(planSchluessel(nummer, titel));
+}
+
+/**
+ * Bemerkung bzw. Notiz einer Zeile ohne den Vermerk der Vorlage, der beim Überschreiben stehen blieb: Die unveränderte
+ * Zelle ist leer, aus einer ergänzten oder gekürzten geht nur der Vermerk heraus.
+ */
+export function ohneBeispielVermerk(text: string): string {
+  if (!text.includes(BEISPIEL_VERMERK)) return text;
+  const unveraendert = [...planBeispiele(today()), ...ROLLEN_BEISPIELE].some((zeile) => zeile.includes(text));
+  return unveraendert ? '' : text.replace(new RegExp(`${BEISPIEL_VERMERK}\\.? *`, 'g'), '').trim();
+}
 
 export function planVorlageLaden(): void {
   dateiLaden(
-    xlsxErzeugen([{ name: 'Pläne', zeilen: [PLAN_KOPFZEILE, ...PLAN_BEISPIELE] }]),
+    xlsxErzeugen([{ name: 'Pläne', zeilen: [PLAN_KOPFZEILE, ...planBeispiele(today())] }]),
     'Vorlage-Planliste.xlsx',
   );
 }
@@ -393,12 +430,26 @@ export function funktionsSpalten(
   return vonHand ? { ...uebrige, hausnummer } : uebrige;
 }
 
-export const ROLLEN_BEISPIELE: string[][] = [
-  ['AP', 'KIB', 'Fachplaner', 'FP', 'Frau', 'Katrin', 'Berger', 'Ingenieurbüro Berger', '', '+49 40 998877-12', '+49 171 2233445', 'k.berger@example.de', 'Billstraße', '88', '20539', 'Hamburg', 'Fachplanung Ingenieurbau', 'https://example.sharepoint.com/sites/Nordkreuz-KIB/Eingang', 'https://example.sharepoint.com/sites/Nordkreuz-KIB/Ausgang'],
-  ['PSV', 'LST', 'Planprüfer', 'PSV LST', 'Herr', 'Dietmar', 'Krause', 'Prüfstelle Krause', '', '+49 4131 309-0', '', 'd.krause@example.de', 'Am Ochsenmarkt', '1', '21335', 'Lüneburg', '', '', ''],
-  ['AG', 'Übergreifend', 'Projektleitung', 'PL', 'Frau', 'Sabine', 'Ortmann', 'Projektleitung', 'I.IV-N-2', '+49 40 123456-01', '', 's.ortmann@example.de', 'Hafenstraße', '12', '20359', 'Hamburg', '', '', ''],
-  ['', 'BÜ', 'Fachplaner', 'FP', 'Herr', 'Jens', 'Harms', 'Harms Planung', '', '+49 40 556677-3', '', 'j.harms@example.de', 'Deichweg', '4', '21079', 'Hamburg', 'Gewerk und Funktion werden beim Import angelegt; ohne Art gilt die des Funktionskatalogs', '', ''],
+const ROLLEN_BEISPIELE: string[][] = [
+  ['AP', 'KIB', 'Fachplaner', 'FP', 'Frau', 'Katrin', 'Berger', 'Ingenieurbüro Berger', '', '+49 40 998877-12', '+49 171 2233445', 'k.berger@example.de', 'Billstraße', '88', '20539', 'Hamburg', `${BEISPIEL_VERMERK}.`, 'https://example.sharepoint.com/sites/Nordkreuz-KIB/Eingang', 'https://example.sharepoint.com/sites/Nordkreuz-KIB/Ausgang'],
+  ['PSV', 'LST', 'Planprüfer', 'PSV LST', 'Herr', 'Dietmar', 'Krause', 'Prüfstelle Krause', '', '+49 4131 309-0', '', 'd.krause@example.de', 'Am Ochsenmarkt', '1', '21335', 'Lüneburg', `${BEISPIEL_VERMERK}.`, '', ''],
+  ['AG', 'Übergreifend', 'Projektleitung', 'PL', 'Frau', 'Sabine', 'Ortmann', 'Projektleitung', 'I.IV-N-2', '+49 40 123456-01', '', 's.ortmann@example.de', 'Hafenstraße', '12', '20359', 'Hamburg', `${BEISPIEL_VERMERK}.`, '', ''],
+  ['', 'BÜ', 'Fachplaner', 'FP', 'Herr', 'Jens', 'Harms', 'Harms Planung', '', '+49 40 556677-3', '', 'j.harms@example.de', 'Deichweg', '4', '21079', 'Hamburg', `${BEISPIEL_VERMERK}. Gewerk und Funktion werden beim Import angelegt; ohne Art gilt die des Funktionskatalogs.`, '', ''],
 ];
+
+const personSchluessel = (name: string, email: string) =>
+  `${name.replace(/\s+/g, ' ').trim()}|${email.trim()}`.toLowerCase();
+const PERSON_BEISPIELE = new Set(
+  ROLLEN_BEISPIELE.map((zeile) => {
+    const wert = (spalte: string) => zeile[ROLLEN_KOPFZEILE.indexOf(spalte)];
+    return personSchluessel(`${wert('Vorname')} ${wert('Name')}`, wert('Email'));
+  }),
+);
+
+/** Nennt die Zeile eine erfundene Person der Vorlage? Erkannt an Vor- und Nachname und E-Mail zugleich. */
+export function istFunktionsBeispiel(name: string, email: string): boolean {
+  return PERSON_BEISPIELE.has(personSchluessel(name, email));
+}
 
 export function rollenVorlageLaden(): void {
   dateiLaden(

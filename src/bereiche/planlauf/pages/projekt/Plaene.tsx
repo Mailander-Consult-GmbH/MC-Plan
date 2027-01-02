@@ -819,8 +819,9 @@ export function Plaene({ project, oeffneLauf }: { project: Project; oeffneLauf: 
             icon="plan"
             titel="Noch keine Einträge"
             text="Legen Sie einen Eintrag an oder lesen Sie eine Planliste über „Excel-Import“ ein – mit jedem neuen Eintrag startet zugleich sein Planlauf."
+            // Ein Hauptknopf je Ansicht – der steht über der Karte
             action={
-              <button type="button" className="btn btn-primary" onClick={() => setDialog({})}>
+              <button type="button" className="btn" onClick={() => setDialog({})}>
                 <Icon name="plus" size={14} /> Neuer Eintrag
               </button>
             }
@@ -1234,18 +1235,16 @@ export function PlanDialog({
     (d) => d.projectId === project.id && d.id !== doc?.id && d.kind === 'verzeichnis',
   );
 
-  // Plan eines Verzeichnisses: gehört automatisch zu dessen Planpaket
-  const untergeordnet = form.kind === 'plan' && form.parentId !== null;
+  // Plan eines Verzeichnisses: gehört automatisch zu dessen Planpaket. Wurde das gewählte in einem anderen Fenster
+  // gelöscht, steht im Feld „– Einzelplan –“ – und so gilt der Plan auch: eigener Planlauf, kein Verweis
   const eltern = moeglicheEltern.find((d) => d.id === form.parentId);
+  const untergeordnet = form.kind === 'plan' && eltern !== undefined;
   /** Eigener aktueller Lauf (istAktuellerLauf) – den behält ein Plan auch beim Verschieben. */
   const eigenerAktiverLauf = doc ? data.runs.find((r) => r.documentId === doc.id && istAktuellerLauf(r)) : undefined;
   // Ein Plan läuft im Lauf seines Verzeichnisses mit, wenn dieses gebündelt ist
   // und der Plan nicht herausgelöst wurde.
   const laeuftMit =
-    untergeordnet &&
-    !eigenerAktiverLauf &&
-    !doc?.eigenerLauf &&
-    (eltern ? verzeichnisGebuendelt(eltern) : true);
+    untergeordnet && !eigenerAktiverLauf && !doc?.eigenerLauf && verzeichnisGebuendelt(eltern);
   // Ein Verzeichnis mit einzeln laufenden Plänen ordnet nur – ohne eigenen Lauf.
   const verzeichnisEinzeln = form.kind === 'verzeichnis' && form.planlaufModus === 'einzeln';
   /**
@@ -1393,8 +1392,10 @@ export function PlanDialog({
   const pakete = data.documents.filter((d) => d.projectId === project.id && d.kind === 'paket');
 
   // Pläne eines Verzeichnisses gehören automatisch zu dessen Planpaket
-  const elternPaket = moeglicheEltern.find((d) => d.id === form.parentId)?.paketId ?? null;
-  const wirksamesPaket = untergeordnet ? elternPaket : form.paketId;
+  const elternPaket = eltern?.paketId ?? null;
+  /** Das gewählte Planpaket – ein in einem anderen Fenster gelöschtes zählt nicht, wie das Feld es zeigt. */
+  const gewaehltesPaket = pakete.find((p) => p.id === form.paketId)?.id ?? null;
+  const wirksamesPaket = untergeordnet ? elternPaket : gewaehltesPaket;
 
   /** Anlage eines Planverzeichnisses bzw. Planpakets direkt aus der Auswahl. */
   const [schnell, setSchnell] = useState<'verzeichnis' | 'paket' | null>(null);
@@ -1418,7 +1419,7 @@ export function PlanDialog({
       projectId: project.id,
       kind: art,
       parentId: null,
-      paketId: art === 'verzeichnis' ? form.paketId : null,
+      paketId: art === 'verzeichnis' ? gewaehltesPaket : null,
       nummer,
       titel,
       index: '',
@@ -1477,15 +1478,12 @@ export function PlanDialog({
     ...texte,
     eingangSoll: form.eingangSoll || null,
     datum: form.kind === 'verzeichnis' ? form.datum || null : null,
-    parentId: form.kind === 'plan' ? form.parentId : null,
+    parentId: untergeordnet ? eltern.id : null,
     paketId: wirksamesPaket,
     planlaufModus: form.kind === 'verzeichnis' ? form.planlaufModus : undefined,
     // Ein Plan, der schon einen eigenen Lauf hat, behält ihn – auch wenn er
     // in ein gebündeltes Verzeichnis verschoben wird.
-    eigenerLauf:
-      form.kind === 'plan' && form.parentId !== null && (doc?.eigenerLauf || Boolean(eigenerAktiverLauf))
-        ? true
-        : undefined,
+    eigenerLauf: untergeordnet && (doc?.eigenerLauf || Boolean(eigenerAktiverLauf)) ? true : undefined,
   });
 
   /** „Neuer Index …“ bzw. „Neue Ausgabe …“: der Dialog dazu, vorbelegt aus dem Eintragsdialog. */
@@ -1771,7 +1769,7 @@ export function PlanDialog({
                 hint="Ob die Pläne im Lauf des Verzeichnisses mitlaufen oder einzeln, legt das Verzeichnis fest; ohne Verzeichnis erhält der Plan einen eigenen Lauf."
               >
                 <Select
-                  value={form.parentId ?? ''}
+                  value={eltern?.id ?? ''}
                   onChange={(v) => (v === NEU ? setSchnell('verzeichnis') : set('parentId', v || null))}
                   placeholder="– Einzelplan –"
                   options={[
@@ -1797,7 +1795,7 @@ export function PlanDialog({
                 />
               ) : (
                 <Select
-                  value={form.paketId ?? ''}
+                  value={gewaehltesPaket ?? ''}
                   onChange={(v) => (v === NEU ? setSchnell('paket') : set('paketId', v || null))}
                   placeholder="– keinem Paket zugeordnet –"
                   options={[
