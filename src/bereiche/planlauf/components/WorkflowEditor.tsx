@@ -118,7 +118,7 @@ import { newId, useStore } from '../store/store';
 import { KATALOG_GEWERKE, artVon, gewerkRang, kuerzelDerBezeichnung } from '../../../gemeinsam/funktionskatalog';
 import { FristEingabe } from './FristEingabe';
 import { FunktionsAuswahl, type FunktionsWahl } from './FunktionsAuswahl';
-import { useAusgangsstand } from './Verwerfen';
+import { GeloeschtHinweis, useAusgangsstand } from './Verwerfen';
 import { AufklappMenue } from '../../../shared/menue';
 import { useToast } from '../../../shared/toast';
 import { ConfirmDialog, Segmented } from '../../../shared/ui';
@@ -174,6 +174,7 @@ export function WorkflowEditor({
   titel,
   untertitel,
   hinweis,
+  geloescht = false,
   steps: anfangsSchritte,
   name: anfangsName,
   beschreibung: anfangsBeschreibung = '',
@@ -187,6 +188,8 @@ export function WorkflowEditor({
   untertitel?: ReactNode;
   /** Hinweis über der Arbeitsfläche, etwa bei Standard-Workflows. */
   hinweis?: ReactNode;
+  /** Den bearbeiteten Workflow gibt es nicht mehr (GeloeschtHinweis). */
+  geloescht?: boolean;
   steps: ProcessTemplateStep[];
   /** Mit Namen bearbeitet der Editor einen Workflow samt Name und Beschreibung. */
   name?: string;
@@ -811,7 +814,8 @@ export function WorkflowEditor({
           ) : null}
         </div>
 
-        <footer className="wf-fuss">
+        <footer className={`wf-fuss ${geloescht ? 'flex-wrap' : ''}`}>
+          {geloescht ? <GeloeschtHinweis was="Dieser Workflow" /> : null}
           <span className="wf-fuss-info">
             {hinweise.length > 0 ? (
               <button
@@ -841,7 +845,7 @@ export function WorkflowEditor({
           <button type="button" className="btn" onClick={schliessen}>
             Abbrechen
           </button>
-          <button type="button" className="btn btn-primary" onClick={speichern}>
+          <button type="button" className="btn btn-primary" onClick={speichern} disabled={geloescht}>
             {speichernLabel}
           </button>
         </footer>

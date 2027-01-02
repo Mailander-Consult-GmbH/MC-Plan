@@ -17,6 +17,7 @@ import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { DocKindIcon, eintragName } from './common';
 import { GewerkFeld } from './GewerkFeld';
+import { GeloeschtHinweis } from './Verwerfen';
 import { ConfirmDialog, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import { plaeneOhneVerzeichnis } from './PlanlisteAktionen';
@@ -48,6 +49,7 @@ export function PaketDialog({
   });
 
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const geloescht = paket !== undefined && !data.documents.some((d) => d.id === paket.id);
 
   // Zuordnen lassen sich Planverzeichnisse und Pläne ohne Verzeichnis – Pläne
   // eines Verzeichnisses gehören zum Paket ihres Verzeichnisses.
@@ -127,8 +129,9 @@ export function PaketDialog({
         klickDanebenSchliesst={false}
         footer={
           <>
+            {geloescht ? <GeloeschtHinweis was="Dieses Planpaket" /> : null}
             {paket ? (
-              <button type="button" className="btn btn-danger" onClick={() => setLoeschen(true)}>
+              <button type="button" className="btn btn-danger" onClick={() => setLoeschen(true)} disabled={geloescht}>
                 <Icon name="loeschen" size={14} /> Löschen
               </button>
             ) : null}
@@ -140,7 +143,7 @@ export function PaketDialog({
               type="button"
               className="btn btn-primary"
               onClick={speichern}
-              disabled={ausAuswahl && zuzuordnen <= 0}
+              disabled={geloescht || (ausAuswahl && zuzuordnen <= 0)}
             >
               {ausAuswahl ? 'Anlegen' : 'Speichern'}
             </button>
@@ -190,7 +193,7 @@ export function PaketDialog({
             )}
           </div>
 
-          {paket ? (
+          {paket && !geloescht ? (
             <div>
               <div className="row-between" style={{ marginBottom: 6 }}>
                 <h3>Inhalt</h3>

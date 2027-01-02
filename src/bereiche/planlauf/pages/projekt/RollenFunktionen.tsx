@@ -85,7 +85,7 @@ import {
 import { artInfo, funktionenVergleich, nachArt } from '../../../../gemeinsam/funktionskatalog';
 import { funktionsSchluessel } from '../../../../gemeinsam/register';
 import { FunktionsMaske, useFunktionsFormular } from '../../components/FunktionsFelder';
-import { useAusgangsstand, useVerwerfenFrage } from '../../components/Verwerfen';
+import { GeloeschtHinweis, useAusgangsstand, useVerwerfenFrage } from '../../components/Verwerfen';
 import { FunktionsZelle, anzahlText, inSchrittenGenannt } from '../../components/FunktionsListe';
 import { FunktionsAuswahl, type FunktionsWahl } from '../../components/FunktionsAuswahl';
 import { RollenImport } from './RollenImport';
@@ -873,6 +873,7 @@ function BesetzungsDialog({
     : undefined;
   // Funktion: entweder die Zeile, aus der der Dialog kommt, oder die Auswahl
   const zielRolle = rolle ?? gewaehlteRolle;
+  const geloescht = rolle !== null && !rollen.some((r) => r.id === rolle.id);
 
   /** Andere Person übernehmen – ihre Angaben füllen das Formular. */
   const personWechseln = (id: string) => {
@@ -883,6 +884,8 @@ function BesetzungsDialog({
   };
 
   const speichern = (ent: Entscheidungen = {}) => {
+    // Auch die Eingabetaste und eine noch offene Rückfrage kommen hierher
+    if (geloescht) return;
     if (!form.nachname.trim()) {
       toast('Bitte einen Nachnamen angeben.');
       return;
@@ -1016,6 +1019,7 @@ function BesetzungsDialog({
         klickDanebenSchliesst={false}
         footer={
           <>
+            {geloescht ? <GeloeschtHinweis was="Diese Funktion" /> : null}
             {rolle && bisher ? (
               <button type="button" className="btn btn-danger" onClick={() => freigeben()}>
                 Besetzung aufheben
@@ -1041,7 +1045,7 @@ function BesetzungsDialog({
                 Speichern und weitere Person
               </button>
             ) : null}
-            <button type="button" className="btn btn-primary" onClick={() => speichern()}>
+            <button type="button" className="btn btn-primary" onClick={() => speichern()} disabled={geloescht}>
               Speichern
             </button>
           </>
@@ -1815,6 +1819,7 @@ function FunktionsDialog({
   return (
     <FunktionsMaske
       neu={!rolle}
+      geloescht={rolle !== undefined && !data.roles.some((r) => r.id === rolle.id)}
       sub="Gilt in diesem Projekt"
       formular={formular}
       gewerke={gewerke}

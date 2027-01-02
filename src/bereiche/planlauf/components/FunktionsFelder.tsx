@@ -33,7 +33,7 @@ import { Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { UEBERGREIFEND, seiteAusArt, type Seite } from '../domain/types';
 import { GewerkDialog } from './GewerkDialog';
 import { SeiteFeld } from './SeiteAuswahl';
-import { useAusgangsstand, useVerwerfenFrage } from './Verwerfen';
+import { GeloeschtHinweis, useAusgangsstand, useVerwerfenFrage } from './Verwerfen';
 import './funktionen.css';
 
 /** Die Angaben einer Funktion, wie der Dialog sie führt (projektübergreifend wie im Projekt). */
@@ -127,6 +127,7 @@ export type FunktionsFormular = ReturnType<typeof useFunktionsFormular>;
 /** Der Dialog „Neue Funktion“ bzw. „Funktion bearbeiten“ samt „Neues Gewerk“. */
 export function FunktionsMaske({
   neu,
+  geloescht,
   sub,
   formular,
   gewerke,
@@ -136,6 +137,8 @@ export function FunktionsMaske({
 }: {
   /** Neue Funktion (sonst wird eine vorhandene bearbeitet). */
   neu: boolean;
+  /** Die bearbeitete Funktion gibt es nicht mehr (GeloeschtHinweis). */
+  geloescht: boolean;
   /** Unterzeile: wo die Funktion gilt. */
   sub: string;
   formular: FunktionsFormular;
@@ -162,9 +165,10 @@ export function FunktionsMaske({
         klickDanebenSchliesst={false}
         footer={
           <>
+            {geloescht ? <GeloeschtHinweis was="Diese Funktion" /> : null}
             {onLoeschen ? (
               <>
-                <button type="button" className="btn btn-danger" onClick={onLoeschen}>
+                <button type="button" className="btn btn-danger" onClick={onLoeschen} disabled={geloescht}>
                   <Icon name="loeschen" size={14} /> Funktion löschen
                 </button>
                 <span className="spacer" />
@@ -173,7 +177,7 @@ export function FunktionsMaske({
             <button type="button" className="btn" onClick={verwerfen.schliessen}>
               Abbrechen
             </button>
-            <button type="button" className="btn btn-primary" onClick={onSpeichern}>
+            <button type="button" className="btn btn-primary" onClick={onSpeichern} disabled={geloescht}>
               Speichern
             </button>
           </>

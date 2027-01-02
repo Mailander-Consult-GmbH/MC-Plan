@@ -390,6 +390,7 @@ function FunktionsDialog({
   return (
     <FunktionsMaske
       neu={!funktion}
+      geloescht={funktion !== undefined && !data.standardRollen.some((r) => r.id === funktion.id)}
       sub="Gilt projektübergreifend"
       formular={formular}
       gewerke={gewerke}

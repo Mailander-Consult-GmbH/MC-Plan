@@ -21,10 +21,14 @@
  * sagt der Dialog: Vorbelegtes, Blättern, bloßes Auswählen und eine
  * zurückgenommene Eingabe sind keine. Meist genügt der Vergleich mit dem Stand
  * beim Öffnen (`useAusgangsstand`). Dialoge mit wenigen Feldern fragen nicht.
+ *
+ * `GeloeschtHinweis` steht in Dialogen, deren Gegenstand ein anderes Fenster
+ * inzwischen löschen kann: Sie lassen sich dann nicht mehr speichern, was
+ * eingegeben ist, bleibt zum Kopieren stehen.
  */
 import { useState, type ReactNode } from 'react';
 import { useUngespeichert } from '../../../shared/ungespeichert';
-import { ConfirmDialog } from '../../../shared/ui';
+import { Callout, ConfirmDialog } from '../../../shared/ui';
 
 export function useVerwerfenFrage({
   geaendert,
@@ -81,4 +85,21 @@ export function useAusgangsstand<T>(stand: T): { geaendert: boolean; festhalten:
     geaendert: JSON.stringify(stand) !== ausgang,
     festhalten: (neu) => setAusgang(JSON.stringify(neu)),
   };
+}
+
+/**
+ * Hinweis über den Knöpfen eines Dialogs, dessen Gegenstand es nicht mehr gibt
+ * – im Fuß, damit er auch in einem langen Dialog zu sehen ist. Der Dialog zeigt
+ * ihn, solange der Bestand den Gegenstand nicht führt (kein Zustand: eine
+ * eingespielte Sicherung kann ihn zurückbringen), und sperrt dann „Speichern“.
+ * Wer im eigenen Fenster löscht, sieht ihn nicht – der Dialog schließt dabei.
+ */
+export function GeloeschtHinweis({ was }: { /** „Dieser Eintrag“, „Diese Funktion“ … */ was: string }) {
+  return (
+    <div className="basis-full">
+      <Callout ton="warn" icon="!" role="alert">
+        {was} wurde in einem anderen Fenster gelöscht und lässt sich nicht mehr speichern.
+      </Callout>
+    </div>
+  );
 }

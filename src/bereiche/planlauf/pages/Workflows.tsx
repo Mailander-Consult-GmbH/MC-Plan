@@ -229,6 +229,7 @@ export function Workflows({ projectId }: { projectId?: string }) {
                 }`
               : undefined
           }
+          geloescht={offen !== undefined && !data.templates.some((t) => t.id === offen.id)}
           steps={editor.steps}
           druck={offen ? druckKopf(offen) : { art: projectId ? `Projektvariante · ${projektName(projectId)}` : 'Projektübergreifender Workflow' }}
           name={offen?.name ?? vorlage?.name ?? ''}

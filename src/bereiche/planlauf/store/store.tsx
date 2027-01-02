@@ -1060,7 +1060,10 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
 
     addRun: (r) => {
       const id = newId('run');
-      mutate((d, v) => ({ ...d, runs: [...d.runs, mitBasis(d, { ...r, id }, v)] }));
+      // Keinen Planlauf ohne Eintrag – geprüft am Stand der Änderung: Ein Import legt den Eintrag in derselben Sammlung an
+      mutate((d, v) =>
+        d.documents.some((x) => x.id === r.documentId) ? { ...d, runs: [...d.runs, mitBasis(d, { ...r, id }, v)] } : d,
+      );
       return id;
     },
     updateRun: (id, patch) => mutate((d) => ({ ...d, runs: upd(d.runs, id, patch) })),
