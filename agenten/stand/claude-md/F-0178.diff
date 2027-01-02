@@ -1,0 +1,29 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -967,7 +967,25 @@
+     Kennung ohne angehängtes „~Gewerk“ bei gleichem Gewerk (`kennungOhneGewerk`, auch für
+     Löschvermerke), zuletzt über Projekt, Name und Gewerk; fehlende Gewerke ergänzt er nur, wenn
+     sie mit dem Übernommenen hereinkommen (`verweiseBereinigen` – dann auch ein vorher gelöschtes,
+-    etwa mit einem als Kopie übernommenen Projekt),
++    etwa mit einem als Kopie übernommenen Projekt). Was eine Übernahme hier zurücknähme, steht als
++    Warnung an der Zeile (`warnungen`; dann nicht vorgewählt). „alle wählen“ (`mitAllen` in
++    `components/Abgleich.tsx`) lässt hier Gelöschtes aus und Zeilen, die nur zurücksetzen (`zurueck`):
++    `weiter` („im Bestand weiter“) – die Sicherung bringt nichts Neues; `geaendert` („im Bestand später
++    geändert“) – der Bestand ist jünger, die Sicherung hat aber etwas anderes. Das Pflichtenheft ist ein
++    eigenes Element (`pflichtenheft`), „Projektdaten“ lässt es samt `markiert` und `importSpalten` stehen;
++    je Funktion bleibt genau eine Person (`einePersonJeFunktion`),
++  * `domain/abgleichEintraege.ts` die Einträge mit ihren Planläufen darin (`eintraegeVergleichen`):
++    **die einzige Stelle, die sagt, welche Seite gilt** – je Eintrag die, die an seinen Läufen
++    gearbeitet hat, bei beiden die Sicherung mit Warnung; kennen beide dieselben Eintragungen und führen
++    einen Lauf doch verschieden (nach einem gleichzeitigen Tausch der Sicherungen), der zuletzt übernommene
++    Stand (`zuletztUebernommen`, aus den Protokollzeilen mit `quelle: 'import'`) – auf beiden Seiten
++    derselbe, sonst wechselte er bei jedem Abgleich; Angaben des Eintrags vom jüngeren Stand.
++    Wer gearbeitet hat, liest `arbeitAmLauf` (`domain/protokoll.ts`) am Änderungsprotokoll ab: Zeilen,
++    die nichts am Lauf sagen (`NICHT_AM_LAUF`), und solche, die nicht mehr gelten (`STAND_ZEILEN`,
++    `LAUF_ENDE`), zählen nicht – wer den Wortlaut einer solchen Zeile oder einer zum Status eines
++    Schritts (`STATUS_ZEILE`) ändert, zieht Konstante bzw. Muster mit; ein Feld des Schritts gehört in
++    `MIT_PROTOKOLL`, ohne Protokollzeile in `OHNE_PROTOKOLL`. Hier gelöschte Pläne und Planläufe haben
++    eigene Zeilen (Element `lauf`), statt mit Verzeichnis oder Eintrag zurückzukommen,
+   * `domain/terminrechner.ts` Terminrechner über `simulieren`/`rueckwaerts` (in Arbeitstagen; die
+     freien Tage liefert allein `terminrechnerFeiertage`: ohne Projekt die Feiertage
+     Baden-Württembergs, mit Projekt dessen freie Tage und für jedes Jahr des Rechenzeitraums, in dem

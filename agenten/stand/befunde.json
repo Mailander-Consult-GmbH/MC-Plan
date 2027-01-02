@@ -5677,7 +5677,7 @@
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Abgleich mit der Vorbelegung besetzt eine Funktion doppelt – die übernommene Person ist danach nirgends zu sehen",
       "ansicht": "Dialog „Sicherung abgleichen“; danach Projekt · Reiter „Funktion“",
       "art": "fehler",
@@ -5716,7 +5716,8 @@
         "grund": "Wichtigstes der Runde: Beim Abgleich darf niemand mehr ohne Warnung eigene Arbeit verlieren. Ein Paket, Entwurf des Prüfers liegt vor.",
         "am": "2027-01-01T23:04:12.587Z"
       },
-      "mitPaket": "F-0178"
+      "mitPaket": "F-0178",
+      "abgeschlossenAm": "2027-01-02T02:15:29.116Z"
     },
     {
       "id": "F-0082",
@@ -11849,7 +11850,7 @@
       "iteration": 13,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T22:31:02.272Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import: Hat eine Person eine neue E-Mail-Adresse, legt KaPlan sie ein zweites Mal an („ersetzt Maria Seidel“) und verliert Anrede, Anschrift und SharePoint-Links",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "fehler",
@@ -11884,6 +11885,17 @@
         "was": "umsetzen",
         "grund": "Die neue Beteiligtenliste eines Büros ist Alltag; kleinster Weg ohne neues Bedienelement.",
         "am": "2027-01-01T23:04:12.668Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0167",
+        "iteration": 13,
+        "begonnenAm": "2027-01-02T02:15:29.221Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0168",
+          "F-0170"
+        ]
       }
     },
     {
@@ -11891,7 +11903,7 @@
       "iteration": 13,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T22:31:02.272Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import: Steht die Vertretung unter der Hauptperson, bekommt sie die Funktion und alle offenen Schritte – wählen lässt sich das nicht",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“, Vorschau",
       "art": "bedienung",
@@ -11926,7 +11938,8 @@
         "was": "umsetzen",
         "grund": "Die neue Beteiligtenliste eines Büros ist Alltag; kleinster Weg ohne neues Bedienelement.",
         "am": "2027-01-01T23:04:12.746Z"
-      }
+      },
+      "mitPaket": "F-0167"
     },
     {
       "id": "F-0169",
@@ -11978,7 +11991,7 @@
       "iteration": 13,
       "tester": "fach",
       "gemeldetAm": "2027-01-01T22:31:02.272Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import: Wer in der neuen Beteiligtenliste fehlt, bleibt ohne ein Wort besetzt – die überfällige BVB-Freigabe liegt weiter bei der Ausgeschiedenen",
       "ansicht": "Projekt · Reiter „Funktion“ · Dialog „Funktionen aus Excel einlesen“",
       "art": "funktion",
@@ -12012,7 +12025,8 @@
         "was": "umsetzen",
         "grund": "Die neue Beteiligtenliste eines Büros ist Alltag; kleinster Weg ohne neues Bedienelement.",
         "am": "2027-01-01T23:04:12.816Z"
-      }
+      },
+      "mitPaket": "F-0167"
     },
     {
       "id": "F-0171",
@@ -12329,7 +12343,7 @@
       "iteration": 13,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T22:31:02.276Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Abgleich löscht das Pflichtenheft samt Ausgaben, wenn man die Projektdaten der Kollegin übernimmt",
       "ansicht": "Seitenleiste „Einspielen“ → „Abgleichen und auswählen …“, Dialog „Sicherung abgleichen“, Zeile „Projektdaten“; danach Projekt · Reiter „Pflichtenheft“",
       "art": "fehler",
@@ -12373,20 +12387,109 @@
         "zweig": "arbeit/F-0178",
         "iteration": 13,
         "begonnenAm": "2027-01-01T23:04:13.932Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 2,
         "zusammen": [
           "F-0179",
           "F-0181",
           "F-0081"
-        ]
-      }
+        ],
+        "zusammenfassung": "Wer eine Sicherung der Kollegin abgleicht, verliert seine eigenen Eintragungen nicht mehr stillschweigend. Je Plan gilt die Seite, die daran gearbeitet hat; haben beide gearbeitet, nennt die Zeile Plan, Schritt und Tag, die verloren gingen. Das Pflichtenheft hat eine eigene Zeile und bleibt beim Übernehmen der Projektdaten stehen, hier gelöschte Pläne und Planläufe kommen nicht mehr mit ihrem Verzeichnis zurück, und jede Funktion behält genau eine Person. Geänderte freie Tage stehen als Warnung an den Projektdaten (N-139). Nachbesserung: Tauschen zwei gleichzeitig ihre Sicherungen, gilt beim nächsten Abgleich auf beiden Seiten der zuletzt übernommene Stand, und die Zeile nennt, was er hier ersetzt („Ersetzt, was hier gilt: …“). „alle wählen“ lässt hier Gelöschtes aus. Hat die Sicherung zu einem Eintrag andere Angaben, heißt die Zeile „im Bestand später geändert“ statt „im Bestand weiter“.",
+        "commits": [
+          "e93765d",
+          "63584dd",
+          "656dd3b",
+          "4921d73",
+          "a729775",
+          "087aab8"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/abgleichEintraege.ts (neu)",
+          "src/bereiche/planlauf/domain/abgleich.ts",
+          "src/bereiche/planlauf/domain/protokoll.ts",
+          "src/bereiche/planlauf/store/storage.ts",
+          "src/bereiche/planlauf/components/Abgleich.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/013/claude-md-F-0178.diff (Vorschlag, anwendbar nach den 61 vorhandenen)"
+        ],
+        "offen": "Nachbesserung: (1) Tauschen drei Personen gleichzeitig im Ring, sind die meisten Unterschiede nach etwa sechs Wochen weg, einzelne kommen aber nie zur Ruhe (Gutachter: in 80 Paaren noch nach 16 Wochen 14 Zeilen je Woche, stets mit Warnung; Planverzeichnis hier gebündelt, dort einzeln). Nacheinander ist nach einer Runde alles gleich. (2) Haben drei Personen am selben Schritt gearbeitet, kann bei der, deren Eintrag weicht, jede Angabe des Schritts ohne Warnung entfallen, auch Freigabe-Nr. und Ist, unabhängig von der Reihenfolge (Ursache: `erklaert` in ohneNeueEintragung() wertet je Schritt, nicht je Feld; wird ein eigener Befund). Ein erledigter Schritt kommt ohne Warnung nur über ein protokolliertes Wieder öffnen oder einen Rücksprung als offen an; sein Ist und seine Nummer stehen dann nicht in jedem Fall in der Historie (Gutachter, Paar 110). Steht in README und im Kopf der Datei. (3) Bei gleichem oder fehlendem Zeitpunkt der Übernahme gilt einmal wie bisher die Sicherung, mit Warnung; ab dem nächsten Abgleich entscheidet der dann verschiedene Zeitpunkt. (4) Der Zeitpunkt kommt von der Uhr des Geräts; mit fünf Stunden Versatz kam es nach zwei Ruhewochen zur Ruhe. (5) Warnungen, obwohl die Sicherung alles kennt, was hier gilt: 40 in 2.240 Abgleichen (kreuz), 23 in 2.240 (nacheinander). Bitte besonders ansehen: zuletztUebernommen() und ohneNeueEintragung() in domain/abgleichEintraege.ts sowie STATUS_ZEILE in domain/protokoll.ts (hängt am Wortlaut). Prüfskripte dazu unter prog-F-0178/g/: wochen.mjs, tausch.mjs, fest.mjs, browser2.mjs, browser3.mjs. – Aus dem ersten Durchgang: Grenze, bewusst: Haben beide Seiten Angaben desselben Eintrags geändert (Titel, Bemerkung, Planpaket …), gilt der jüngere Stand ohne Warnung – der gemeinsame Ausgangsstand ist nicht gespeichert, und neue Felder waren ausgeschlossen. In der Zufallsprüfung 18 von 1.427 eigenen Angaben; die Zeile nennt die Felder. Gleiches gilt für Kontakte, Funktionen und Workflows (F-0083). Einmal in 1.600 Abgleichen ging ein Vermerk „Prüfbericht erstellt am …“ ohne Warnung verloren (Paar 759: Die Kollegin hatte den Schritt inzwischen neu begonnen, der Vermerk gehörte zum früheren Durchlauf). Felder eines Schritts, die das Änderungsprotokoll nicht festhält (Nachweis, Art, Antworten, Nachfolger, E-Mail-Regeln), warnen bei jeder Abweichung, ohne zu sagen, wer sie geändert hat. F-0180 ist weggelassen. Nicht geprüft: Inhalt der Chronik nach dem Übernehmen (nur, dass sie sich bilden lässt); der Dialog bei eingeklappter Leiste ist von dort nicht zu öffnen, weil „Einspielen“ dann fehlt. Nebenbefund, nur im Code gelesen, nicht behoben: „Als Kopie übernehmen“ übernimmt das Pflichtenheft mit den alten Kennungen der Projekt-Workflows und Ansprechpartner. Bitte besonders ansehen: weiterfuehren() in domain/abgleichEintraege.ts (Stufen bei gebündelt hier, einzeln dort) und STAND_ZEILEN/LAUF_ENDE in domain/protokoll.ts (hängen am Wortlaut; passt ein Muster nicht mehr, zählt die Zeile als Arbeit, es warnt also zu viel). Prüfskripte unter agenten/.arbeit/013/prog-F-0178/: zufall.mjs, wochen.mjs, neben.mjs, dauer.mjs (Kern über baue.mjs, Auswertung summe.py, Ausgaben in aus/), befunde.mjs, dialog.mjs, register.mjs (Browser).",
+        "geliefertAm": "2027-01-02T02:13:17.986Z",
+        "zusammengefuehrt": "962a63c",
+        "claudeMd": "agenten/stand/claude-md/F-0178.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.7,
+          "urteil": "nachbessern",
+          "begruendung": "Der Abgleich mit der Sicherung einer Kollegin ist ein großer Schritt besser: Das Pflichtenheft bleibt stehen, erledigte Schritte bleiben erledigt, jede Funktion behält eine Person, und was verloren ginge, steht vorher in Rot an der Zeile. In 800 eigenen Zufallsabgleichen gingen früher rund 9.600 eigene Angaben still verloren, jetzt noch 3 (dazu 23-mal die Beschreibung des Projekts, wie bisher). Geschickt zurück geht es wegen eines alltäglichen Falls: Tauschen zwei Kolleginnen ihre Sicherungen gleichzeitig und haben beide am selben Planlauf gearbeitet, springt der Stand ab der zweiten Woche bei jedem Abgleich ohne Warnung hin und her – ein erledigter Schritt ist wieder offen, in der Woche darauf wieder erledigt. Außerdem holt „alle wählen“ einen gelöschten Plan zurück, und „im Bestand weiter“ steht auch an Zeilen, zu denen die Kollegin etwas Neues eingetragen hat.",
+          "kriterien": {
+            "nutzen": 1.5,
+            "umsetzung": 2.7,
+            "bedienung": 2.5,
+            "regeltreue": 2.5
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "1. Gleichzeitiger Tausch (Pflicht, src/bereiche/planlauf/domain/abgleichEintraege.ts). Nachstellen im Programm mit dem Demobestand (gutachter-F-0178/browser2.mjs; im Kern fest.mjs, Beispiele 1 und 3): Anna erledigt an NK-KIB-EÜ-003 den anstehenden Schritt, Berta trägt an einem späteren Schritt desselben Laufs eine Bemerkung ein. Beide laden ihre Sicherung herunter und übernehmen dann die der anderen (beide mit Warnung, richtig). In Woche 2 wieder beide Sicherungen tauschen, ohne gearbeitet zu haben: Beide sehen „geändert · Schritte“ OHNE Warnung, nach dem Übernehmen sind die Stände vertauscht, in Woche 3 wieder zurück, ohne Ende. Ebenso ohne Warnung: Anna stellt über „im Bestand weiter“ eine ältere eigene Sicherung her, Berta übernimmt danach Annas Stand und verliert ihren selbst erledigten Schritt. Bilder: agenten/.arbeit/013/bilder/F-0178-gutachter-kreuz-w1-B.jpg (mit Warnung) und …-w2-B.jpg (ohne). Ursache: paarBilden fragt nur, ob die andere Seite die Protokollzeile KENNT, nicht, ob sie dort noch GILT; nach dem Tausch kennen beide alles, `seite` ist null, die Zeitpunkte sind gleich und die Sicherung gewinnt still. Lösungsweg (erprobt: gutachter-F-0178/prototyp-kreuztausch.diff, 15 Zeilen): Haben beide keine eigenen Zeilen und unterscheidet sich ein Lauf trotzdem (nicht laufGleich, nicht nurAbgeleitet), gilt der Stand mit der jüngsten Zeile `quelle: 'import'`; ist das die Sicherung, steht eine Warnung mit den Zeilen an der Zeile, die hier gelten und dort nicht (arbeitAmLauf(p, hier) und nicht arbeitAmLauf(p, dort)); gibt es keine solche, eine verständliche allgemeine (den Wortlaut im Prototyp bitte verbessern). Nachweis: `bash wo.sh <name> TAUSCH=kreuz` in gutachter-F-0178 (FASSUNG auf einen Kern des neuen Stands): in der dritten Woche ohne Arbeit 4 statt über 400 Zeilen „geändert“; `TAUSCH=nacheinander` muss unverändert bleiben (Ruhewochen ohne Zeile „geändert“).\n\n2. „alle wählen“ und Gelöschtes (Pflicht, components/Abgleich.tsx, `mitAllen`): F-0181 tritt über „Einträge: alle wählen“ weiter auf – der hier gelöschte Plan NK-KIB-EÜ-001-GR steht danach wieder da, obwohl seine Zeile „nur auf ausdrücklichen Wunsch wieder übernehmen“ sagt. `zustand === 'geloescht'` ebenfalls auslassen, einzeln bleibt die Zeile wählbar. Dagegen spricht nichts: Was eine gewählte Zeile zwingend braucht, nimmt mitAbhaengigkeiten weiterhin mit.\n\n3. Kennzeichen „im Bestand weiter“ (Pflicht, abgleichEintraege.ts `zeile` und Abgleich.tsx Z. 207–212): Berta ändert am Montag an NK-OLA-FL-210 die Bemerkung, Anna am Dienstag die Planungsphase. Bei Anna heißt die Zeile „im Bestand weiter“, „alle wählen“ lässt sie aus – Bertas Bemerkung kommt nie an, und wenn Berta Annas Sicherung übernimmt, ist sie auch bei ihr weg. Dass der jüngere Stand gilt, ist als Grenze in Ordnung (wer was geändert hat, hält niemand fest); das Kennzeichen darf aber nicht sagen, die Sicherung bringe nichts Neues. Unterscheiden sich Angaben des Eintrags, die nicht den Läufen folgen (also ohne Index, Codierung, Eingang Soll, Verzeichnis, Laufart, wenn hier gearbeitet wurde), soll dort wie bei Kontakten „im Bestand später geändert“ stehen; der title sagt, dass die Sicherung an diesen Feldern etwas anderes hat und man die Zeile ansehen soll.\n\n4. Dokumentation (Pflicht): README, Abschnitt zum Abgleich – der Satz „Der Abgleich nimmt niemandem ohne Warnung, was er hier eingetragen hat“ stimmt für Angaben der Einträge und die Projektdaten nicht; auf die Planläufe eingrenzen. „„im Bestand weiter“ heißt: Die Sicherung bringt zu diesem Eintrag nichts Neues“ und der gleiche Satz in docs/INVENTAR.md nach Punkt 3 berichtigen. Beide und claude-md-F-0178.diff um Punkt 1 (welcher Stand gilt, wenn beide dasselbe kennen) und Punkt 2 (Gelöschtes nicht mit „alle wählen“) ergänzen.\n\nEmpfehlung, keine Bedingung: In Zeilen „im Bestand weiter“ ist nichts zu tun, sie tragen aber dieselbe orange Warnung wie die echten Widersprüche – in meiner Probe mit 24 Zeilen 7 von 10. Gedämpfte Schrift, solange die Zeile nicht gewählt ist, ließe die drei wichtigen hervortreten.",
+          "am": "2027-01-02T00:37:01.930Z"
+        },
+        {
+          "note": 2,
+          "urteil": "nachbessern",
+          "begruendung": "Das Programm selbst ist jetzt gut: Tauschen zwei Kolleginnen gleichzeitig ihre Sicherungen, steht an der Zeile in Rot, was das ersetzt, und beim nächsten Mal haben beide denselben Stand; „alle wählen“ lässt Gelöschtes liegen. In 5.600 eigenen Abgleichen zwischen zwei Personen ging an den Schritten nichts mehr ohne Warnung verloren, bei drei Personen noch 60 eigene Angaben gegenüber rund 5.200 im bisherigen Programm. Zurück geht es nur wegen zweier Sätze in der Anleitung und eines Kommentars: Sie versprechen für drei Personen mehr, als das Programm hält – dort kann auch eine Freigabe-Nummer oder ein Ist-Datum ohne Warnung entfallen, nicht nur ein Soll oder eine Bemerkung. Am Programm muss nichts mehr geändert werden.",
+          "kriterien": {
+            "nutzen": 1.5,
+            "umsetzung": 1.8,
+            "bedienung": 1.9,
+            "regeltreue": 2.5
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "Nur Text, keine Änderung am Verhalten. Nachweis: `FASSUNG=neu2 node drei.mjs` in agenten/.arbeit/013/gutachter-F-0178.\n\n1. README.md, Liste unter „Was hier an Planläufen eingetragen ist …“, Punkt „Planläufe“, letzter Satz („Ausnahme: Hat eine dritte Person danach am selben Schritt etwas anderes eingetragen, kann ein Soll von Hand oder eine Bemerkung ohne Warnung entfallen.“). Er stimmt in zwei Punkten nicht: (a) Es trifft nicht nur Soll und Bemerkung. Beispiel: Carla trägt an „BVB-Freigabe“ eine Bemerkung ein, Berta die Freigabe-Nr. FG-2026-77; Anna übernimmt erst Bertas, dann Carlas Sicherung (mit Warnung „Nimmt zurück …“), danach übernimmt Berta die von Anna: Ihre Freigabe-Nr. ist weg, die Zeile sagt nur „Schritte“, keine Warnung. Ebenso mit Ist und Freigabedatum; im Zufallslauf auch ein erledigter Schritt, den ein Rücksprung der dritten Person zurücksetzt (Paar 110, sein Ist und seine Nummer stehen dort nicht in der Historie). (b) „danach“ stimmt nicht: Es geschieht auch, wenn Carla zuerst eingetragen hat. Vorschlag: „Ausnahme: Haben drei Personen am selben Schritt gearbeitet, liest die Warnung, wer die Sicherungen der beiden anderen übernimmt. Bei der Person, deren Eintrag dabei weicht, kann er danach ohne Warnung entfallen – eine Freigabe-Nr. oder ein Ist ebenso wie ein Soll oder eine Bemerkung.“\n\n2. README.md, Punkt „Gleichzeitig getauscht“, letzter Satz („Danach haben beide denselben Stand; tauschen drei Personen, braucht es einige Abgleiche mehr.“). Tauschen drei Personen jede Woche gleichzeitig im Ring, kommt es in einzelnen Fällen nie zur Ruhe (Planverzeichnis, das bei einer gebündelt und bei einer anderen einzeln läuft: in 80 Paaren noch nach 16 Wochen 14 Zeilen je Woche, stets mit Warnung). Übernimmt eine Person nacheinander beide Sicherungen und gibt danach ihre weiter, ist nach einer Runde alles gleich. Vorschlag: „Danach haben beide denselben Stand. Zu dritt geht es nacheinander am schnellsten: Eine übernimmt die Sicherungen der beiden anderen und gibt danach ihre weiter – tauschen alle gleichzeitig, können solche Zeilen mit Warnung immer wiederkehren.“\n\n3. src/bereiche/planlauf/domain/abgleichEintraege.ts, Kopfkommentar „Grenze“, letzter Satz („Ebenso ohne Warnung: Ein Soll von Hand oder eine Bemerkung geht verloren, weil eine dritte Person danach …“) entsprechend berichtigen. Vorschlag: „Ebenso ohne Warnung: Haben drei Personen am selben Schritt gearbeitet und hat eine zwischen den beiden anderen entschieden, gilt die neue Zeile der dritten als Erklärung (`erklaert` in `ohneNeueEintragung`) – auch für ein anderes Feld desselben Schritts.“\n\nKommentar und README getrennt committen. Danach genügt ein Blick auf den Diff; Programm, Darstellungen, Rechenzeit, docs/INVENTAR.md und claude-md-F-0178.diff sind geprüft und in Ordnung.",
+          "am": "2027-01-02T02:11:40.499Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.9,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer die Sicherung einer Kollegin abgleicht, verliert seine eigene Arbeit an den Planläufen nicht mehr unbemerkt: An der Zeile steht in Rot, was zurückgenommen oder ersetzt würde, „alle wählen“ lässt Gelöschtes liegen, und nach gleichzeitigem Tausch haben zwei Personen beim nächsten Abgleich denselben Stand. Geprüft habe ich das am Programm in allen vier Darstellungen und mit 5.600 eigenen Abgleichen zwischen zwei Personen – an den Schritten ging dabei nichts ohne Warnung verloren. Eine Grenze bleibt: Arbeiten drei Personen am selben Schritt, kann in seltenen Fällen noch eine Angabe ohne Warnung entfallen (in 4.480 Abgleichen 60 statt bisher rund 5.200). Die Anleitung sagt das jetzt richtig und empfiehlt, zu dritt nacheinander abzugleichen.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.8,
+          "bedienung": 1.9,
+          "regeltreue": 1.8
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-02T02:14:40.257Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0178-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0178-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-02T02:15:29.116Z"
     },
     {
       "id": "F-0179",
       "iteration": 13,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T22:31:02.276Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Abgleich macht eigene erledigte Schritte wieder offen – ein Planverzeichnis ist nur als Ganzes wählbar",
       "ansicht": "Dialog „Sicherung abgleichen“, Zeilen der Einträge; danach Planlauf und Export „Chronik“",
       "art": "fehler",
@@ -12428,7 +12531,8 @@
         "grund": "Wichtigstes der Runde: Beim Abgleich darf niemand mehr ohne Warnung eigene Arbeit verlieren. Ein Paket, Entwurf des Prüfers liegt vor.",
         "am": "2027-01-01T23:04:12.419Z"
       },
-      "mitPaket": "F-0178"
+      "mitPaket": "F-0178",
+      "abgeschlossenAm": "2027-01-02T02:15:29.116Z"
     },
     {
       "id": "F-0180",
@@ -12479,7 +12583,7 @@
       "iteration": 13,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T22:31:02.276Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Gelöschter Plan kommt zurück, sobald man das Planverzeichnis der Kollegin übernimmt",
       "ansicht": "Dialog „Sicherung abgleichen“, Zeile eines Planverzeichnisses; danach Planliste",
       "art": "fehler",
@@ -12518,7 +12622,8 @@
         "grund": "Wichtigstes der Runde: Beim Abgleich darf niemand mehr ohne Warnung eigene Arbeit verlieren. Ein Paket, Entwurf des Prüfers liegt vor.",
         "am": "2027-01-01T23:04:12.492Z"
       },
-      "mitPaket": "F-0178"
+      "mitPaket": "F-0178",
+      "abgeschlossenAm": "2027-01-02T02:15:29.116Z"
     },
     {
       "id": "F-0182",

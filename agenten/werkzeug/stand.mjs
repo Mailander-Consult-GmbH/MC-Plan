@@ -513,6 +513,9 @@ const befehle = {
       mkdirSync(join(STAND, 'claude-md'), { recursive: true });
       copyFileSync(vorschlag, join(STAND, 'claude-md', `${id}.diff`));
       b.umsetzung.claudeMd = `agenten/stand/claude-md/${id}.diff`;
+      const reihe = join(STAND, 'claude-md', 'REIHENFOLGE.txt');
+      const schon = existsSync(reihe) ? readFileSync(reihe, 'utf8') : '';
+      if (!schon.split('\n').includes(id)) writeFileSync(reihe, `${schon.replace(/\n*$/, '\n')}${id}\n`);
       console.log(`Vorschlag zu CLAUDE.md abgelegt: ${b.umsetzung.claudeMd}`);
     }
     b.abgeschlossenAm = jetzt();
