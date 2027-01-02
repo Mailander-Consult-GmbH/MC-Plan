@@ -7,8 +7,10 @@
  * Abgleich (`zeileAbgleichen`): Eine Zeile meint einen vorhandenen Eintrag,
  * wenn er dieselbe Codierung trägt (`codierungSchluessel` – ohne Groß-/
  * Kleinschreibung, mehrfache Leerzeichen und „.pdf“); ein Planpaket wird an
- * Name oder Kurzzeichen erkannt, eine Zeile ohne Codierung am Titel. Daraus
- * ergibt sich ihr Stand:
+ * Name oder Kurzzeichen erkannt, eine Zeile ohne Codierung am Titel. Steht der
+ * Index am Ende der Codierung („ST-101_a“, in der nächsten Liste „ST-101_b“),
+ * meint sie auch den Eintrag, der dort einen anderen trägt (`indexAmEnde`); die
+ * Codierung geht dann als Änderung mit. Daraus ergibt sich ihr Stand:
  * - `neu` – kein solcher Eintrag: Er wird angelegt, sein Planlauf startet.
  * - `index` – der Eintrag hat einen aktuellen eigenen Planlauf, die Zeile nennt
  *   einen anderen Index bzw. eine andere Ausgabe: neuer Index, neuer Planlauf
@@ -35,7 +37,8 @@
  * Nennt die Datei eine Codierung mehrfach, gilt die Zeile mit dem höchsten
  * Index (`hoechsterIndex`); lassen sich die Indizes nicht vergleichen, die
  * erste. Eine Zeile mit „entfällt“ gilt nur, wenn es keine andere gibt
- * (`geltendeZeile`).
+ * (`geltendeZeile`). Ebenso, wenn sie alle Stände eines Plans mit dem Index am
+ * Ende der Codierung führt („_-“, „_a“, „_b“).
  *
  * Was die Datei **nicht** nennt: `nichtInDerDatei` findet die laufenden
  * Einträge, die in der Liste eines Büros fehlen. KaPlan nennt sie nur –
@@ -50,9 +53,10 @@
  * (`nurNummerUndTitel`), ist der Form nach ein Plan – sie bleibt vorgewählt
  * und trägt nur einen Hinweis.
  */
-import { codierungGeprueft, codierungSchluessel } from './plancodierung';
+import { codierungGeprueft, codierungSchluessel, codierungsGruppen } from './plancodierung';
 import {
   INDEX_LABEL,
+  NUMMER_LABEL,
   hatEigenenPlanlauf,
   istAktuellerLauf,
   verzeichnisGebuendelt,
@@ -183,13 +187,18 @@ export function hoechsterIndex(indizes: readonly string[]): number | null {
  * höher oder niedriger sein könnte, und in ihr steht nichts, was zu übernehmen wäre. Meist ist sie der abgelöste
  * Stand („a entfallen“, darunter „b“). Ist doch der Plan gemeint, sagt es der Hinweis an beiden Zeilen – ein
  * übergangener neuer Index wöge schwerer als ein Planlauf, den man noch abbrechen kann.
+ *
+ * `amEnde`: Die Zeilen nennen denselben Plan mit verschiedenen Indizes am Ende der Codierung (`indexAmEnde`) – „…_-“
+ * ist dann der erste Stand und liegt unter jedem Index. Sonst sagt eine Zeile ohne Index nichts über den Stand.
  */
 export function geltendeZeile(
   zeilen: readonly { index: string; entfaellt: boolean }[],
+  amEnde = false,
 ): { stelle: number; nachIndex: boolean } {
   const alle = zeilen.map((z, stelle) => ({ ...z, stelle }));
   const ohneEntfallene = alle.filter((z) => !z.entfaellt);
-  const inFrage = ohneEntfallene.length > 0 ? ohneEntfallene : alle;
+  const mitIndex = amEnde ? ohneEntfallene.filter((z) => indexKern(z.index)) : [];
+  const inFrage = [mitIndex, ohneEntfallene, alle].find((l) => l.length > 0)!;
   const hoechster = hoechsterIndex(inFrage.map((z) => z.index));
   return { stelle: inFrage[hoechster ?? 0].stelle, nachIndex: hoechster !== null };
 }
@@ -257,7 +266,7 @@ export function auffaelligWenigAngaben(zeilen: readonly ZeilenUmfang[]): (WenigA
 export type ImportStand = 'neu' | 'aendern' | 'index' | 'gleich';
 
 /** Felder, die eine Zeile an einem vorhandenen Eintrag ändern kann. */
-export type ImportFeld = 'titel' | 'gewerk' | 'planungsphase' | 'eingangSoll' | 'datum' | 'index';
+export type ImportFeld = 'nummer' | 'titel' | 'gewerk' | 'planungsphase' | 'eingangSoll' | 'datum' | 'index';
 
 /** Eine Änderung an einem vorhandenen Eintrag – Werte als Text für die Vorschau. */
 export interface FeldAenderung {
@@ -314,6 +323,9 @@ export interface ZeilenAbgleich {
 
 const gleicherText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+const aelterText = (label: string, neu: string, alt: string) =>
+  `${label} ${neu} ist niedriger als ${label} ${alt} – ein älterer Stand der Liste`;
+
 /**
  * Der vorhandene Eintrag des Projekts, den eine Zeile meint: ein Planpaket an
  * Name oder Kurzzeichen, ein Plan bzw. Planverzeichnis an der Codierung
@@ -339,6 +351,293 @@ export function vorhandenerEintrag(
       : [];
   const derArt = treffer.filter((d) => d.kind === zeile.kind);
   return derArt.find((d) => d.nummer.trim() === zeile.nummer.trim()) ?? derArt[0] ?? treffer[0];
+}
+
+/* ------------------------------------------------------------------ */
+/* Index am Ende der Plancodierung                                     */
+/* ------------------------------------------------------------------ */
+
+/** Eine Codierung, die auf einen Index endet: was davor steht, samt Trenner („st-101_“), und der Index selbst. */
+interface IndexEnde {
+  stamm: string;
+  ende: string;
+}
+
+/** Trennt das letzte Stück einer Codierung ab – hinter „-“, „_“, „.“ oder Leerzeichen; „…_0001_-“ endet auf „-“. */
+function letztesStueck(nummer: string): IndexEnde | null {
+  const teile = /^(.*[^-_. ][-_. ])([^-_. ]+|-)$/.exec(codierungSchluessel(nummer));
+  return teile && { stamm: teile[1], ende: teile[2] };
+}
+
+/** Endet die Codierung auf einen der Indizes? Auch anders geschrieben („_01“ mit Index 1, „_A“ mit Index a). */
+function indexEnde(nummer: string, indizes: readonly string[]): IndexEnde | null {
+  const schluessel = codierungSchluessel(nummer);
+  // Ein Index darf selbst einen Trenner enthalten („1.0“)
+  for (const index of indizes) {
+    const ende = index.trim().toLowerCase();
+    const stamm = ende && schluessel.endsWith(ende) ? schluessel.slice(0, -ende.length) : '';
+    if (/[^-_. ][-_. ]$/.test(stamm)) return { stamm, ende };
+  }
+  const teile = letztesStueck(nummer);
+  return teile && indizes.some((i) => gleicherIndexStand(teile.ende, i.toLowerCase()) === 'sicher') ? teile : null;
+}
+
+/** Was der Form nach ein Index sein kann, wo keiner danebensteht, der es bestätigt. */
+const KURZES_ENDE = /^(?:-|[a-z]{1,2}|\d{1,2})$/;
+
+const istZahl = (ende: string) => /^\d+$/.test(ende);
+
+/**
+ * Nennt der Teil vor dem Index schon einen bestimmten Plan? Ohne Ziffer davor ist das Ende die laufende Nummer
+ * („NK-01“); steht dort eine Zahl, muss unmittelbar davor eine zweite stehen („ST-101_01“, nicht „BW12-KIB-01“).
+ */
+const nenntPlan = ({ stamm, ende }: IndexEnde) => (istZahl(ende) ? /\d[^-_. ]*[-_. ]$/ : /\d/).test(stamm);
+
+/** Ohne eigenen Titel: leer oder gleich der Codierung (so legt der Import einen Eintrag ohne Titel an). */
+const ohneTitel = (e: Pick<PlanDocument, 'nummer' | 'titel'>) =>
+  !e.titel.trim() || codierungSchluessel(e.titel) === codierungSchluessel(e.nummer);
+
+/** Die Indizes aller Planläufe je Eintrag. */
+function laufIndizes(runs: readonly PlanRun[]): (d: PlanDocument) => string[] {
+  const je = new Map<ID, string[]>();
+  for (const r of runs) {
+    if (!r.documentId) continue;
+    const bisher = je.get(r.documentId);
+    if (bisher) bisher.push(r.index ?? '');
+    else je.set(r.documentId, [r.index ?? '']);
+  }
+  return (d) => je.get(d.id) ?? [];
+}
+
+/** Auf diese Indizes kann die Codierung eines Eintrags enden: sein heutiger, ein früherer oder noch keiner („-“). */
+const moeglicheIndizes = (d: PlanDocument, indizesVon: (d: PlanDocument) => string[]) => [d.index ?? '', '-', ...indizesVon(d)];
+
+function gruppiert<K, T>(werte: Iterable<T>, schluessel: (w: T) => K): Map<K, T[]> {
+  const gruppen = new Map<K, T[]>();
+  for (const w of werte) {
+    const k = schluessel(w);
+    const gruppe = gruppen.get(k);
+    if (gruppe) gruppe.push(w);
+    else gruppen.set(k, [w]);
+  }
+  return gruppen;
+}
+
+/** Was der Index am Ende ihrer Codierung über eine Zeile sagt (siehe `indexAmEnde`). */
+export interface ZeilenIndexEnde {
+  /** Der vorhandene Eintrag, den die Zeile mit einem anderen Index am Ende der Codierung nennt. */
+  eintrag?: PlanDocument;
+  /** Nennt die Datei denselben Plan mit mehreren Indizes: gemeinsamer Schlüssel dieser Zeilen – eine gilt (`geltendeZeile`). */
+  gruppe?: string;
+  /** Vermutlich ein anderer Index eines vorhandenen Eintrags, aber nicht sicher: Die Zeile bleibt neu, mit diesem Hinweis. */
+  hinweis?: string;
+}
+
+/**
+ * Viele Büros führen den Index am Ende der Plancodierung mit („ST-101_a“, in der nächsten Liste „ST-101_b“), ebenso das
+ * mitgelieferte Schema des Pflichtenhefts („…_0001_-“, dann „…_0001_a“). Genau verglichen wären das zwei Pläne. Je Zeile
+ * der Datei: meint sie einen vorhandenen Eintrag mit anderem Index?
+ *
+ * Geraten wird nicht – es müssen alle vier Merkmale zutreffen, je Art (Pläne, Planverzeichnisse) für sich:
+ * 1. In der ganzen Datei endet jede Codierung, neben der ein Index steht, auf einen Trenner und diesen Index.
+ * 2. Die Codierung in KaPlan endet auf den Index des Eintrags, auf den eines seiner Planläufe oder auf „-“.
+ * 3. Davor sind beide gleich und nennen schon einen bestimmten Plan (`nenntPlan`).
+ * 4. Die Titel sind gleich, und kein zweiter Eintrag trägt dieselbe Codierung mit einem anderen Index. (Ein
+ *    Planverzeichnis ohne Titel wird auch ohne erkannt – viele Listen nennen zu ihm nur die Codierung.)
+ * Eine Zahl am Ende kann auch Blatt- oder laufende Nummer sein: Stehen in Datei oder KaPlan irgendwo zwei Zahlen zur
+ * selben Codierung nebeneinander („NK-100_1“, „NK-100_2“), zählt keine als Index, ebenso nicht, wenn nur ein einziger
+ * Plan der Datei eine trägt.
+ *
+ * Nennt die Datei einen Plan mit mehreren Indizes („_-“, „_a“, „_b“ – gleicher Titel, vergleichbar), gehören die Zeilen
+ * zusammen (`gruppe`). Trifft nicht alles zu, bleibt jede Zeile, was sie nach ihrer Codierung ist; wo es trotzdem
+ * naheliegt, nennt ein Hinweis den Eintrag und was dagegen spricht.
+ *
+ * Gesucht wird über gruppierte Codierungen, nicht je Zeile über alle Einträge.
+ */
+export function indexAmEnde(
+  zeilen: readonly (Pick<ZeilenEintrag, 'kind' | 'nummer' | 'titel' | 'index'> & { entfaellt: boolean; beispiel: boolean })[],
+  eintraege: readonly PlanDocument[],
+  runs: readonly PlanRun[],
+): ZeilenIndexEnde[] {
+  const ergebnis: ZeilenIndexEnde[] = zeilen.map(() => ({}));
+  const indizesVon = laufIndizes(runs);
+  const genauVon = codierungsGruppen(eintraege);
+  const zeilenMit = gruppiert(
+    zeilen.flatMap((z, i) => (codierungGeprueft(z.kind) && !z.beispiel ? [i] : [])),
+    (i) => codierungSchluessel(zeilen[i].nummer),
+  );
+
+  for (const kind of ['plan', 'verzeichnis'] as const) {
+    const stellen = zeilen.flatMap((z, i) => (z.kind === kind && !z.beispiel && z.nummer.trim() ? [i] : []));
+    /** Die Codierungen der Datei, die auf ihren Index enden. */
+    const enden = new Map<number, IndexEnde>();
+    let durchgehend = true;
+    for (const i of stellen) {
+      if (zeilen[i].entfaellt) continue;
+      const ende = indexEnde(zeilen[i].nummer, [zeilen[i].index]);
+      if (ende) enden.set(i, ende);
+      else if (indexKern(zeilen[i].index)) durchgehend = false;
+    }
+    const jeStamm = gruppiert(
+      [...enden.keys()].filter((i) => nenntPlan(enden.get(i)!)),
+      (i) => enden.get(i)!.stamm,
+    );
+    if (jeStamm.size === 0) continue;
+    // „ST-101_a entfällt“ neben „ST-101_b“: Den Index am Ende nennt hier nur die andere Zeile
+    for (const i of stellen) {
+      const teile = zeilen[i].entfaellt ? letztesStueck(zeilen[i].nummer) : null;
+      if (teile) jeStamm.get(teile.stamm)?.push(i);
+    }
+    /** Was KaPlan zur selben Codierung führt – `amEintrag`: Das Ende ist sein Index, nicht nur der Form nach einer. */
+    const inKaPlan = gruppiert(
+      eintraege.flatMap((doc) => {
+        if (doc.kind !== kind) return [];
+        const amEintrag = indexEnde(doc.nummer, moeglicheIndizes(doc, indizesVon));
+        const teile = amEintrag ?? letztesStueck(doc.nummer);
+        return teile && nenntPlan(teile) && (amEintrag || KURZES_ENDE.test(teile.ende))
+          ? [{ doc, amEintrag: amEintrag !== null, ...teile }]
+          : [];
+      }),
+      (e) => e.stamm,
+    );
+
+    const zahlen = (enden: readonly (string | undefined)[]) => new Set(enden.flatMap((e) => (e && istZahl(e) ? [Number(e)] : []))).size;
+    const zahlenJeStamm = [...jeStamm.values()].map((l) => zahlen(l.map((i) => enden.get(i)?.ende)));
+    const zahlGilt =
+      zahlenJeStamm.every((n) => n <= 1) &&
+      [...inKaPlan.values()].every((l) => zahlen(l.map((e) => e.ende)) <= 1) &&
+      (kind === 'verzeichnis' || zahlenJeStamm.filter((n) => n > 0).length >= 2);
+
+    for (const [stamm, gruppe] of jeStamm) {
+      const gleiche = inKaPlan.get(stamm) ?? [];
+      const passende = gleiche.flatMap((e) => (e.amEintrag ? [e.doc] : []));
+      const mehrere = gleiche.length > 1;
+      const doc = mehrere ? undefined : passende[0];
+      const codierungen = new Set(gruppe.map((i) => codierungSchluessel(zeilen[i].nummer)));
+      const gleicherTitel = (a: Pick<PlanDocument, 'nummer' | 'titel'>, b: Pick<PlanDocument, 'nummer' | 'titel'>) =>
+        ohneTitel(a) || ohneTitel(b)
+          ? kind === 'verzeichnis' && codierungen.size === 1 && ohneTitel(a) && ohneTitel(b)
+          : gleicherText(a.titel, b.titel);
+      const zahl = gruppe.some((i) => istZahl(enden.get(i)?.ende ?? ''));
+      const erste = zeilen[gruppe[0]];
+      const sicher =
+        durchgehend &&
+        (!zahl || zahlGilt) &&
+        !mehrere &&
+        gruppe.every((i) => gleicherTitel(zeilen[i], doc ?? erste)) &&
+        hoechsterIndex(gruppe.flatMap((i) => (indexKern(zeilen[i].index) && !zeilen[i].entfaellt ? [zeilen[i].index] : []))) !== null &&
+        // Keine Zeile der Gruppe trägt die Codierung eines anderen Eintrags, keine andere Zeile die dieses Eintrags
+        gruppe.every((i) => genauVon(zeilen[i]).every((d) => d === doc)) &&
+        (!doc || (zeilenMit.get(codierungSchluessel(doc.nummer)) ?? []).every((i) => gruppe.includes(i)));
+      if (sicher) {
+        for (const i of gruppe) ergebnis[i] = { eintrag: doc, gruppe: codierungen.size > 1 ? `${kind}:${stamm}` : undefined };
+        continue;
+      }
+      if (passende.length === 0) continue;
+      for (const i of gruppe) {
+        if (!enden.has(i) || genauVon(zeilen[i]).length > 0) continue;
+        const mitTitel = passende.filter((d) => gleicherTitel(zeilen[i], d));
+        const inFrage = mitTitel.length > 0 ? mitTitel : passende;
+        const vermutet = inFrage[hoechsterIndex(inFrage.map((d) => d.index ?? '')) ?? 0];
+        const grund = dagegen({
+          kind,
+          ohneTitel: ohneTitel(zeilen[i]),
+          gleicherTitel: mitTitel.length > 0,
+          durchgehend,
+          zahl,
+          zahlGilt,
+          zahlenInDatei: zahlenJeStamm.some((n) => n > 1),
+          mehrere,
+          genannt: zeilenMit.has(codierungSchluessel(vermutet.nummer)),
+        });
+        if (!grund) continue;
+        const frueher = !indexKern(zeilen[i].index) || (indexVergleich(zeilen[i].index, vermutet.index ?? '') ?? 0) < 0;
+        const was = kind === 'verzeichnis' ? (frueher ? 'eine frühere Ausgabe' : 'die neue Ausgabe') : frueher ? 'ein früherer Index' : 'der neue Index';
+        ergebnis[i] = { hinweis: `Vermutlich ${was} von ${vermutet.nummer.trim()} – ${grund}` };
+      }
+    }
+  }
+  return ergebnis;
+}
+
+/**
+ * Was dagegen spricht, eine Zeile für einen anderen Index des vermuteten Eintrags zu halten (`indexAmEnde`) – leer, wenn
+ * auch der Hinweis geraten wäre: Nennt die Datei den Eintrag selbst, mit anderem Titel oder ohne durchgehenden Index am
+ * Ende, sind es zwei Pläne; ebenso, wenn sie Zahlen zur selben Codierung nebeneinander führt.
+ */
+function dagegen(z: {
+  kind: DocumentKind;
+  ohneTitel: boolean;
+  gleicherTitel: boolean;
+  durchgehend: boolean;
+  zahl: boolean;
+  zahlGilt: boolean;
+  zahlenInDatei: boolean;
+  mehrere: boolean;
+  genannt: boolean;
+}): string {
+  const verzeichnis = z.kind === 'verzeichnis';
+  const zahlUnklar = z.zahl && !z.zahlGilt;
+  if (z.zahl && z.zahlenInDatei) return '';
+  if (!z.gleicherTitel) return !z.durchgehend || zahlUnklar || z.genannt ? '' : z.ohneTitel ? 'der Titel fehlt' : 'der Titel weicht ab';
+  if (!z.durchgehend) {
+    return z.zahl || z.genannt ? '' : `nicht jede Codierung der Liste endet auf ${verzeichnis ? 'ihre Ausgabe' : 'ihren Index'}`;
+  }
+  if (zahlUnklar) return z.genannt ? '' : 'die Zahl am Ende kann auch eine laufende Nummer sein';
+  return z.mehrere ? 'mehrere Einträge passen' : `die Liste nennt mehrere ${verzeichnis ? 'Ausgaben' : 'Indizes'}`;
+}
+
+/**
+ * Planverzeichnisse, die die Liste mit einer anderen Ausgabe am Ende der Codierung nennt („NK-PLV-001_02“, in KaPlan
+ * „NK-PLV-001_01“) – je Name (`codierungSchluessel`) das vorhandene. Ohne das legte der Import zu den neuen Plänen ein
+ * zweites an.
+ *
+ * Hat das Verzeichnis eine eigene Zeile, sagt es ihr Abgleich (`indexAmEnde`) – gleich, ob sie gewählt ist. Nennt es nur
+ * die Spalte „Planverzeichnis“, müssen die Codierungen bis auf die Ausgabe gleich sein, die in KaPlan dort auch am
+ * Eintrag steht, und es darf weder in der Liste noch in KaPlan ein weiteres geben. Steht die Ausgabe in KaPlan nicht am
+ * Eintrag (der Import hat ihn aus der Spalte angelegt), zählen die Pläne: Alle, die den Namen nennen und die KaPlan schon
+ * führt, stehen in diesem Verzeichnis. Eine Zahl braucht beides – „PLV-2026-02“ kann ein zweites Verzeichnis sein.
+ */
+export function verzeichnisseMitAndererAusgabe(
+  zeilen: readonly ImportZeile[],
+  eintraege: readonly PlanDocument[],
+  runs: readonly PlanRun[],
+): Map<string, PlanDocument> {
+  const ergebnis = new Map<string, PlanDocument>();
+  const eigeneZeilen = new Set<string>();
+  for (const { eintrag, abgleich } of zeilen) {
+    if (eintrag.kind !== 'verzeichnis') continue;
+    const name = codierungSchluessel(eintrag.nummer);
+    eigeneZeilen.add(name);
+    if (name && abgleich.vorhanden?.kind === 'verzeichnis') ergebnis.set(name, abgleich.vorhanden);
+  }
+  const jeName = gruppiert(
+    zeilen.filter((z) => z.parentNummer),
+    (z) => codierungSchluessel(z.parentNummer),
+  );
+  if (jeName.size === 0) return ergebnis;
+  const indizesVon = laufIndizes(runs);
+  const jeStamm = (namen: Iterable<string>) =>
+    gruppiert([...namen].flatMap((name) => {
+      const teile = letztesStueck(name);
+      return teile && nenntPlan(teile) ? [{ name, ...teile }] : [];
+    }), (t) => t.stamm);
+  const verzeichnisse = eintraege.filter((d) => d.kind === 'verzeichnis');
+  const nachCodierung = gruppiert(verzeichnisse, (d) => codierungSchluessel(d.nummer));
+  const vorhandene = jeStamm(nachCodierung.keys());
+  for (const [stamm, namen] of jeStamm(new Set([...jeName.keys(), ...eigeneZeilen]))) {
+    const gleiche = vorhandene.get(stamm) ?? [];
+    const [genannt, da] = [namen[0], gleiche[0]];
+    if (namen.length !== 1 || gleiche.length !== 1 || eigeneZeilen.has(genannt.name) || genannt.name === da.name) continue;
+    const doc = nachCodierung.get(da.name)![0];
+    if (!KURZES_ENDE.test(genannt.ende) || !KURZES_ENDE.test(da.ende)) continue;
+    const amEintrag = indexEnde(doc.nummer, moeglicheIndizes(doc, indizesVon)) !== null;
+    const plaene = jeName.get(genannt.name)!.flatMap((z) => (z.abgleich.vorhanden?.kind === 'plan' ? [z.abgleich.vorhanden] : []));
+    const anPlaenen = plaene.length > 0 && plaene.every((p) => p.parentId === doc.id);
+    const zahl = istZahl(genannt.ende) || istZahl(da.ende);
+    if (zahl ? amEintrag && anPlaenen : amEintrag || anPlaenen) ergebnis.set(genannt.name, doc);
+  }
+  return ergebnis;
 }
 
 /** Der aktuelle eigene Planlauf eines Eintrags (istAktuellerLauf) – nur für ihn gibt es einen neuen Index. */
@@ -370,13 +669,19 @@ export function indexNachtragbar(
   return lauf?.status === 'laufend' && ersterSchrittOffen(lauf);
 }
 
-/** Gleicht eine Zeile mit dem Bestand ab (siehe Kopf der Datei). */
+/**
+ * Gleicht eine Zeile mit dem Bestand ab (siehe Kopf der Datei). `amEnde`: der Eintrag, dessen Codierung auf einen
+ * anderen Index endet als die der Zeile (`indexAmEnde`) – er gilt, wenn keiner genau ihre Codierung trägt, und
+ * bekommt sie mit dem neuen Index. Ein älterer Stand der Liste ändert auch die Codierung nicht.
+ */
 export function zeileAbgleichen(
   zeile: ZeilenEintrag,
   eintraege: readonly PlanDocument[],
   runs: readonly PlanRun[],
+  amEnde?: PlanDocument,
 ): ZeilenAbgleich {
-  const doc = vorhandenerEintrag(zeile, eintraege);
+  const genau = vorhandenerEintrag(zeile, eintraege);
+  const doc = genau ?? amEnde;
   if (!doc) return { stand: 'neu', aenderungen: [], laufStarten: false, aelterStand: false, hinweise: [] };
 
   const hinweise: string[] = [];
@@ -426,12 +731,22 @@ export function zeileAbgleichen(
     } else if ((indexVergleich(neuIndex, altIndex) ?? 0) < 0) {
       // Niedriger als in KaPlan: eine ältere Liste – nicht vorgewählt, der Index bleibt
       aelterStand = true;
-      hinweise.push(`${label} ${neuIndex} ist niedriger als ${label} ${altIndex} – ein älterer Stand der Liste`);
+      hinweise.push(aelterText(label, neuIndex, altIndex));
     } else {
       indexNachtrag = indexNachtragbar(doc, eintraege, runs);
       if (!indexNachtrag) indexLauf = aktuellerEigenerLauf(doc, eintraege, runs);
       if (!indexLauf) aenderungen.push({ feld: 'index', label, alt: altIndex || 'ohne', neu: neuIndex });
     }
+  } else if (!genau && !indexKern(neuIndex) && indexKern(altIndex)) {
+    // „…_-“ an einem Plan, der schon einen Index trägt
+    aelterStand = true;
+    hinweise.push(aelterText(INDEX_LABEL[doc.kind], neuIndex || '-', altIndex));
+  }
+  if (!genau && !aelterStand && !schreibweise) {
+    const nummer = zeile.nummer.trim();
+    aenderungen.unshift({ feld: 'nummer', label: NUMMER_LABEL[doc.kind], alt: doc.nummer.trim(), neu: nummer });
+    // Ein Eintrag ohne eigenen Titel heißt wie seine Codierung
+    if (!zeile.titel.trim()) aenderungen.push({ feld: 'titel', label: 'Titel', alt: doc.titel.trim() || '–', neu: nummer });
   }
 
   const eigeneLaeufe = runs.filter((r) => r.documentId === doc.id);
@@ -647,14 +962,23 @@ function namensSuche<T>(
   };
 }
 
-/** Der Bestand des Projekts, wie `importEinordnung` ihn fragt – einmal je Stand aufgebaut, nicht je Haken. */
-export function importBestand(eintraege: readonly PlanDocument[], runs: readonly PlanRun[]) {
+/**
+ * Der Bestand des Projekts, wie `importEinordnung` ihn fragt – einmal je Stand aufgebaut, nicht je Haken.
+ * `andereAusgabe`: die Planverzeichnisse, die die Liste mit einer anderen Ausgabe am Ende der Codierung nennt
+ * (`verzeichnisseMitAndererAusgabe`).
+ */
+export function importBestand(
+  eintraege: readonly PlanDocument[],
+  runs: readonly PlanRun[],
+  andereAusgabe: ReadonlyMap<string, PlanDocument> = new Map(),
+) {
   const derArt = (kind: DocumentKind) => namensSuche(eintraege.filter((d) => d.kind === kind), (d) => d);
+  const verzeichnis = derArt('verzeichnis');
   const nachId = new Map(eintraege.map((d) => [d.id, d]));
   const laufstaende = new Map<ID, ReturnType<typeof verzeichnislaufStand>>();
   return {
     /** Das Planverzeichnis bzw. Planpaket, das eine Zeile nennt. */
-    verzeichnis: derArt('verzeichnis'),
+    verzeichnis: (name: string) => verzeichnis(name) ?? andereAusgabe.get(codierungSchluessel(name)),
     paket: derArt('paket'),
     eintrag: (id: ID | null) => (id ? nachId.get(id) : undefined),
     /** Der Planlauf eines Planverzeichnisses (`verzeichnislaufStand`), je Verzeichnis einmal ermittelt. */
@@ -841,7 +1165,8 @@ export function aenderungenAlsEintrag(aenderungen: readonly FeldAenderung[], zei
   for (const a of aenderungen) {
     if (a.feld === 'eingangSoll') patch.eingangSoll = zeile.eingangSoll;
     else if (a.feld === 'datum') patch.datum = zeile.datum;
-    else patch[a.feld] = zeile[a.feld].trim();
+    // Ein Titel, den die Zeile nicht nennt, folgt der neuen Codierung (zeileAbgleichen)
+    else patch[a.feld] = zeile[a.feld].trim() || zeile.nummer.trim();
   }
   return patch;
 }

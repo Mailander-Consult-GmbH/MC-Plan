@@ -6,7 +6,10 @@
  * (`zeileAbgleichen` in domain/planlisteImport.ts) – „neu“, „ändert“ (Titel,
  * Gewerk, Planungsphase, Eingang Soll …), „neuer Index“ bzw. „neue Ausgabe“
  * (neuer Planlauf über `neuerIndexStarten`, mit dem Eingang Soll der Zeile)
- * oder „unverändert“. Ein Kästchen je Zeile entscheidet, was übernommen wird;
+ * oder „unverändert“. Führt die Liste den Index am Ende der Plancodierung mit
+ * („ST-101_a“, dann „ST-101_b“), erkennt `indexAmEnde` den Plan wieder, und die
+ * Codierung ändert sich mit dem Index; ist das nur zu vermuten, bleibt die Zeile
+ * „neu“ und ein Hinweis sagt es. Ein Kästchen je Zeile entscheidet, was übernommen wird;
  * vorgewählt sind Neues und Änderungen, nicht ein älterer Stand (ein Index
  * früherer Planläufe oder ein niedrigerer als in KaPlan) und keine neue Zeile,
  * die vermutlich kein Plan ist (siehe Prüfungen). Der erste Index eines Plans,
@@ -25,7 +28,9 @@
  * Eine Codierung, die die Datei mehrfach nennt, wird nur einmal übernommen – aus der
  * Zeile mit dem höchsten Index (`geltendeZeile`; lassen sich die Indizes nicht
  * vergleichen, aus der ersten; eine Zeile mit „entfällt“ gilt nur, wenn es keine
- * andere gibt); nichts wird doppelt angelegt.
+ * andere gibt); nichts wird doppelt angelegt. Dasselbe gilt für eine Liste, die alle
+ * Stände eines Plans mit dem Index am Ende der Codierung führt – dort ist ein früherer
+ * Stand nichts Auffälliges und trägt keinen Hinweis, sobald KaPlan den Plan führt.
  *
  * Die Vorschau folgt dem Bestand: Sie wird aus der gelesenen Tabelle und dem
  * aktuellen Stand gerechnet (`auswertung`), auch wenn ein anderes Fenster ihn
@@ -212,10 +217,12 @@ import {
   gewerkDerDatei,
   importBestand,
   importEinordnung,
+  indexAmEnde,
   indexKern,
   neuerIndexEingang,
   nichtInDerDatei,
   schritteOhnePerson,
+  verzeichnisseMitAndererAusgabe,
   zeileAbgleichen,
   type ImportZiel,
   type WenigAngaben,
@@ -621,33 +628,43 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         kind: artLesen(wert(zeile, 'art')).kind,
         nummer: wert(zeile, 'nummer'),
         titel: wert(zeile, 'titel'),
+        index: wert(zeile, 'index'),
+        entfaellt: entfaellt(wert(zeile, 'index')) || entfaellt(wert(zeile, 'eingangSoll')),
         // Die Beispiele der Vorlage gehören nicht zur Liste: Was die Datei sonst führt und mehrfach nennt, sagen die übrigen Zeilen
         beispiel: istPlanBeispiel(wert(zeile, 'nummer'), wert(zeile, 'titel')),
       }));
-      /** Schlüssel einer Zeile, um Wiederholungen in der Datei zu erkennen – Codierung, sonst Titel. */
-      const dateiSchluessel = (e: (typeof inDatei)[number]) =>
-        `${e.beispiel ? 'beispiel' : e.kind === 'paket' ? 'paket' : 'eintrag'}:${codierungSchluessel(e.nummer) || `titel:${e.titel.trim().toLowerCase()}`}`;
+      // Codierungen, die auf ihren Index enden („ST-101_a“, in der nächsten Liste „ST-101_b“)
+      const indexEnden = indexAmEnde(inDatei, vorhandene, data.runs);
+      /** Schlüssel einer Zeile, um Wiederholungen in der Datei zu erkennen – Codierung (ohne einen Index an ihrem Ende), sonst Titel. */
+      const dateiSchluessel = (i: number) => {
+        const e = inDatei[i];
+        if (indexEnden[i].gruppe) return `index:${indexEnden[i].gruppe}`;
+        return `${e.beispiel ? 'beispiel' : e.kind === 'paket' ? 'paket' : 'eintrag'}:${codierungSchluessel(e.nummer) || `titel:${e.titel.trim().toLowerCase()}`}`;
+      };
       /**
        * Nennt die Datei eine Codierung mehrfach, gilt die Zeile mit dem höchsten Index
        * (geltendeZeile); lassen sich die Indizes nicht vergleichen, die erste.
        */
       const zeilenJeSchluessel = new Map<string, number[]>();
-      inDatei.forEach((e, i) => {
-        const k = dateiSchluessel(e);
+      inDatei.forEach((_, i) => {
+        const k = dateiSchluessel(i);
         zeilenJeSchluessel.set(k, [...(zeilenJeSchluessel.get(k) ?? []), i]);
       });
       const geltend = new Map<string, { stelle: number; nachIndex: boolean; auchEntfallen: boolean }>();
       for (const [k, stellen] of zeilenJeSchluessel) {
         if (stellen.length < 2) continue;
-        const angaben = stellen.map((i) => {
-          const index = wert(mitInhalt[i], 'index');
-          return { index, entfaellt: entfaellt(index) || entfaellt(wert(mitInhalt[i], 'eingangSoll')) };
-        });
-        const { stelle, nachIndex } = geltendeZeile(angaben);
+        const angaben = stellen.map((i) => inDatei[i]);
+        const { stelle, nachIndex } = geltendeZeile(angaben, Boolean(indexEnden[stellen[0]].gruppe));
         // Die geltende Zeile nennt den Plan, eine andere nennt ihn entfallen
         const auchEntfallen = !angaben[stelle].entfaellt && angaben.some((a) => a.entfaellt);
         geltend.set(k, { stelle: stellen[stelle], nachIndex, auchEntfallen });
       }
+      /** Führt die Liste alle Ausgaben eines Planverzeichnisses, meint die Spalte „Planverzeichnis“ mit jeder die geltende. */
+      const geltendeAusgabe = new Map<string, string>();
+      inDatei.forEach((e, i) => {
+        const stelle = e.kind === 'verzeichnis' && indexEnden[i].gruppe ? geltend.get(dateiSchluessel(i))?.stelle : undefined;
+        if (stelle !== undefined) geltendeAusgabe.set(codierungSchluessel(e.nummer), inDatei[stelle].nummer);
+      });
       // Mehrfach vergebene Codierungen im Bestand: einmal gruppiert statt je Zeile über alle Einträge
       const gleicheCodierungVon = codierungsGruppen(vorhandene);
       // Zwischenüberschriften, Summen- und Fußzeilen: Zeilen mit auffällig wenig gefüllten Zellen –
@@ -682,7 +699,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         const artRoh = wert(zeile, 'art');
         const { kind: art, bekannt: artBekannt } = artLesen(artRoh);
         const nummer = wert(zeile, 'nummer');
-        const parentNummer = wert(zeile, 'parent');
+        const parentRoh = wert(zeile, 'parent');
+        const parentNummer = geltendeAusgabe.get(codierungSchluessel(parentRoh)) ?? parentRoh;
         const paketName = wert(zeile, 'paket');
         const workflow = wert(zeile, 'workflow');
         const gewerkRoh = wert(zeile, 'gewerk');
@@ -726,10 +744,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           eingangSoll,
           datum: ausgabe,
         };
-        let abgleich = zeileAbgleichen(eintrag, vorhandene, data.runs);
+        const amEnde = indexEnden[i];
+        let abgleich = zeileAbgleichen(eintrag, vorhandene, data.runs, amEnde.eintrag);
         // Ein verbundener Index bricht keinen Planlauf ab und startet keinen an einem Eintrag, den KaPlan ohne Index
-        // führt: Ob es sein erster oder ein neuer ist, sagt die Liste nicht – die Zelle selbst ist leer
+        // führt: Ob es sein erster oder ein neuer ist, sagt die Liste nicht – die Zelle selbst ist leer. Steht er auch
+        // am Ende der Codierung, sagt sie es
         if (
+          !amEnde.eintrag &&
           !wert(selbstGenannt[i], 'index') &&
           !indexKern(abgleich.vorhanden?.index ?? '') &&
           (abgleich.indexLauf || abgleich.abgebrochenerLauf)
@@ -738,8 +759,12 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           abgleich = zeileAbgleichen(eintrag, vorhandene, data.runs);
         }
         // Eine Codierung, die die Datei mehrfach nennt, wird nur aus der geltenden Zeile übernommen
-        const mehrfach = geltend.get(dateiSchluessel(inDatei[i]));
+        const mehrfach = geltend.get(dateiSchluessel(i));
         const wiederholt = Boolean(mehrfach && mehrfach.stelle !== i);
+        // Führt die Liste alle Stände eines Plans, ist ein früherer neben dem geltenden nichts Auffälliges
+        if (wiederholt && amEnde.gruppe && abgleich.aelterStand) {
+          abgleich = { ...abgleich, stand: 'gleich', aenderungen: [], hinweise: [] };
+        }
         if (planEntfaellt) {
           const laeuft =
             abgleich.vorhanden && aktuellerEigenerLauf(abgleich.vorhanden, vorhandene, data.runs)?.status === 'laufend';
@@ -752,6 +777,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           );
         }
         hinweise.push(...abgleich.hinweise);
+        if (amEnde.hinweis) hinweise.push(amEnde.hinweis);
         // Nur für Zeilen, die einen Eintrag anlegen würden: Was KaPlan schon führt, hat der Anwender übernommen
         const wenigAngaben = abgleich.stand === 'neu' ? wenig[i] : null;
         const ohneCodierung =
@@ -776,7 +802,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             ? `die Zeile mit ${art === 'verzeichnis' ? 'der höchsten Ausgabe' : 'dem höchsten Index'} (${wert(mitInhalt[mehrfach.stelle], 'index') || 'ohne'})`
             : 'die erste Zeile – die Angaben zu Index bzw. Ausgabe lassen sich nicht vergleichen'
           : '';
-        if (mehrfach) {
+        if (amEnde.gruppe) {
+          if (wiederholt && abgleich.stand !== 'gleich') {
+            hinweise.push(
+              `${art === 'verzeichnis' ? 'Weitere Ausgabe desselben Planverzeichnisses' : 'Weiterer Index desselben Plans'} – übernommen wird ${geltendeAngabe}`,
+            );
+          }
+        } else if (mehrfach) {
           hinweise.push(
             wiederholt
               ? `Codierung kommt in der Datei mehrfach vor – übernommen wird ${geltendeAngabe}`
@@ -857,7 +889,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     [vorschau, vonHand],
   );
 
-  const bestand = useMemo(() => importBestand(vorhandene, data.runs), [data, project.id]);
+  const bestand = useMemo(() => {
+    const geltende = vorschau.filter((z) => !z.beispiel && !z.wiederholung);
+    return importBestand(vorhandene, data.runs, verzeichnisseMitAndererAusgabe(geltende, vorhandene, data.runs));
+  }, [vorschau, data, project.id]);
   /**
    * Was für die neuen Einträge gilt (`importEinordnung`) – Vorschau und `eintragen` lesen dieselbe. Eine nicht gewählte
    * Zeile zeigt, was gälte, wenn man sie dazunähme.
@@ -887,6 +922,20 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     return verzeichnis?.lauf === 'erster' && !verzeichnis.zeile && !verzeichnis.startzeile && verzeichnis.plaene[0] === z;
   };
 
+  /**
+   * Das Planverzeichnis, das ein neuer Plan nennt, mit der Codierung, die es nach dem Übernehmen trägt – die Liste kann
+   * es mit einer anderen Ausgabe am Ende nennen (`verzeichnisseMitAndererAusgabe`).
+   */
+  const verzeichnisName = (z: Zeile): string => {
+    const doc = einordnungVon(z).verzeichnisVon(z)?.vorhanden;
+    const genannt = codierungSchluessel(z.parentNummer);
+    if (!doc || [doc.nummer, doc.titel].some((name) => codierungSchluessel(name) === genannt)) return z.parentNummer;
+    const umbenannt = vorschau.find(
+      (v) => v.abgleich.vorhanden === doc && gewaehlt.has(v.stelle) && v.abgleich.aenderungen.some((a) => a.feld === 'nummer'),
+    );
+    return umbenannt?.eintrag.nummer ?? doc.nummer;
+  };
+
   /** Alle Hinweise einer Zeile: die zur Zeile selbst und was mit Workflow, Planpaket und Planverzeichnis geschieht. */
   const hinweiseVon = (z: Zeile): string[] => {
     // An einem Beispiel ist nichts zu prüfen
@@ -914,13 +963,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         hinweise.push(`Planverzeichnis „${verzeichnis.name}“ wird angelegt`);
       } else if (verzeichnis.vorhanden && verzeichnis.lauf === 'erster') {
         hinweise.push(
-          `Planverzeichnis „${z.parentNummer}“ startet seinen Planlauf${
+          `Planverzeichnis „${verzeichnisName(z)}“ startet seinen Planlauf${
             verzeichnis.vonPlaenen && verzeichnis.eingangSoll ? ` mit Eingang Soll ${formatDate(verzeichnis.eingangSoll)}` : ''
           }`,
         );
       }
       const beendet = gilt.verzeichnisBeendet(z);
-      if (beendet) hinweise.push(`Der Planlauf von „${z.parentNummer}“ ist ${beendet} – der Plan bekommt einen eigenen`);
+      if (beendet) hinweise.push(`Der Planlauf von „${verzeichnisName(z)}“ ist ${beendet} – der Plan bekommt einen eigenen`);
     }
     return [...hinweise, ...workflow];
   };
@@ -1233,7 +1282,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       indexGestartet += 1;
       if (run.status === 'laufend') abgebrochene += 1;
       mitgegangen += mitgehend(z).length;
-      if (ohnePerson(z)) luecken.push(doc.nummer || doc.titel);
+      if (ohnePerson(z)) luecken.push((patch.nummer ?? doc.nummer) || doc.titel);
     }
 
     const teile: string[] = [];
@@ -1568,7 +1617,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       return (
         <>
           läuft im Verzeichnis mit
-          {z.parentNummer ? <div className="tertiary small">untergeordnet: {z.parentNummer}</div> : null}
+          {z.parentNummer ? <div className="tertiary small">untergeordnet: {verzeichnisName(z)}</div> : null}
         </>
       );
     }
@@ -1580,7 +1629,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         {name}
         {!vorlagen.some((t) => t.id === z.workflowId) ? <span className="tertiary small"> (gewählter Workflow)</span> : null}
         {paket && !z.parentNummer ? <div className="tertiary small">Planpaket: {paket.name}</div> : null}
-        {z.parentNummer ? <div className="tertiary small">untergeordnet: {z.parentNummer}</div> : null}
+        {z.parentNummer ? <div className="tertiary small">untergeordnet: {verzeichnisName(z)}</div> : null}
       </>
     );
   };
