@@ -49,7 +49,11 @@
  * noch darüber, wie viele Angaben eine Zeile üblicherweise hat.
  *
  * Prüfungen je Zeile: unbekannte Art, unbekanntes Gewerk, unlesbares oder
- * ungültiges Datum und eine Codierung, die mehrfach vorkommt. Dazu bei Zeilen,
+ * ungültiges Datum und eine Codierung, die mehrfach vorkommt. Zu einem solchen
+ * Datum sagt der Hinweis, was nötig ist, die orange Leiste einmal, was ohne
+ * Eingang Soll gilt. Gedeutet wird „KW 12“ nicht: Am neuen Eintrag steht es im
+ * Wortlaut in der Bemerkung („Eingang Soll laut Liste: KW 12“), wenn sie es nicht
+ * schon nennt. Dazu bei Zeilen,
  * die einen Eintrag anlegen würden („neu“):
  * - Auffällig wenig Angaben (`auffaelligWenigAngaben` in
  *   domain/planlisteImport.ts – gezählt werden die gefüllten Zellen der Zeile,
@@ -270,6 +274,8 @@ interface Zeile {
   ohneCodierung: boolean;
   /** Die Zeile hat einen Wert in der Spalte „Datum Ausgabe“, ist aber kein Planverzeichnis – er wird nicht übernommen. */
   datumEntfaellt: boolean;
+  /** Neuer Eintrag mit eigenem Planlauf, dessen Eingang Soll kein Datum ist („KW 12“) – KaPlan rechnet seine Termine ab heute. */
+  terminAbHeute: boolean;
 }
 
 const eintraege = (n: number) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`;
@@ -487,7 +493,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
    * führt – ein neu angelegtes Verzeichnis läuft gebündelt, seine Pläne laufen
    * darin mit.
    */
-  const laufArt = (z: Pick<Zeile, 'doc' | 'parentNummer'>): 'kein' | 'mit' | 'eigen' => {
+  const laufArt = (z: { doc: Pick<PlanDocument, 'kind'>; parentNummer: string }): 'kein' | 'mit' | 'eigen' => {
     if (z.doc.kind === 'paket') return 'kein';
     if (z.doc.kind === 'verzeichnis' || !z.parentNummer) return 'eigen';
     const eltern = vorhandenesVerzeichnis(z.parentNummer);
@@ -720,12 +726,15 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         if (gewerkRoh && !gewerke.some((g) => gleichesGewerk(g, gewerkRoh))) {
           hinweise.push(`Gewerk „${gewerkRoh}“ im Projekt unbekannt`);
         }
+        /** Unlesbare und ungültige Datumsangaben der Zeile im Wortlaut der Datei. */
+        const keinDatum: { label: string; roh: string }[] = [];
         /** Datum der Spalte – ein unlesbares oder ungültiges wird nicht übernommen. */
         const datum = (feld: string, label: string): string | null => {
           const roh = wert(zeile, feld);
           const gelesen = datumPruefen(roh);
           if (gelesen.fehler) {
-            hinweise.push(`${label} „${roh}“ ${gelesen.fehler === 'ungueltig' ? 'ungültig' : 'nicht lesbar'} – nicht übernommen`);
+            keinDatum.push({ label, roh: roh.replace(/\s+/g, ' ') });
+            hinweise.push(`${label} „${roh}“ ${gelesen.fehler === 'ungueltig' ? 'gibt es nicht' : 'nicht lesbar – nötig ist TT.MM.JJJJ'}`);
           }
           return gelesen.datum;
         };
@@ -831,6 +840,12 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           hinweise.push(`Workflow „${workflow}“ ist nicht hinterlegt – es gilt der im Dialog gewählte`);
         }
 
+        // „KW 12“ ginge am neuen Eintrag sonst verloren (die Bemerkung geht nur in neue Einträge)
+        const bemerkung = ohneBeispielVermerk(wert(zeile, 'bemerkung'));
+        const lautListe = keinDatum
+          .filter(({ roh }) => /[\p{L}\d]/u.test(roh) && !bemerkung.toLowerCase().includes(roh.toLowerCase()))
+          .map(({ label, roh }) => `${label} laut Liste: ${roh}`);
+
         const waehlbar = abgleich.stand !== 'gleich' && !wiederholt;
         const beispiel = inDatei[i].beispiel && abgleich.stand !== 'index';
         return {
@@ -845,7 +860,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             planungsphase: eintrag.planungsphase,
             eingangSoll,
             datum: ausgabe,
-            bemerkung: ohneBeispielVermerk(wert(zeile, 'bemerkung')),
+            bemerkung: [bemerkung, ...lautListe].filter(Boolean).join('\n'),
           },
           eintrag,
           parentNummer: art === 'plan' ? parentNummer : '',
@@ -862,6 +877,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           entfallen: planEntfaellt,
           ohneCodierung,
           datumEntfaellt,
+          terminAbHeute:
+            abgleich.stand === 'neu' &&
+            keinDatum.some(({ label }) => label === 'Eingang Soll') &&
+            laufArt({ doc: { kind: art }, parentNummer }) === 'eigen',
         };
       });
 
@@ -1708,6 +1727,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                 mitHinweis > 0 ? (
                   <>
                     {mitHinweis === 1 ? 'Eine Zeile' : `${mitHinweis} Zeilen`} mit Hinweisen – bitte vor dem Übernehmen prüfen.
+                    {vorschau.some((z) => z.terminAbHeute && z.waehlbar) ? ' Ohne gültiges Eingang Soll gelten Termine ab heute.' : null}
                     {/* Die Vorauswahl: Der Satz zählt nicht mit, wenn jemand Haken setzt */}
                     {nichtVorgewaehlt > 0
                       ? ` ${nichtVorgewaehlt === 1 ? 'Eine Zeile ist nicht vorgewählt.' : `${nichtVorgewaehlt} Zeilen sind nicht vorgewählt.`}`

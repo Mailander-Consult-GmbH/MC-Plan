@@ -44,7 +44,15 @@ function leseZipVerzeichnis(daten: DataView): ZipEintrag[] {
       break;
     }
   }
-  if (eocd < 0) throw new Error('Die Datei ist keine gültige Excel-Datei (ZIP-Ende fehlt).');
+  if (eocd < 0) {
+    // Dieselbe Kennung am Anfang tragen das alte Excel-Format und eine mit Kennwort gespeicherte .xlsx
+    const altesFormat = daten.byteLength >= 4 && daten.getUint32(0) === 0xd0cf11e0;
+    throw new Error(
+      altesFormat
+        ? 'Die Datei ist im alten Excel-Format (.xls) oder mit einem Kennwort geschützt. Bitte in Excel ohne Kennwort als .xlsx speichern.'
+        : 'Das ist keine Excel-Datei (.xlsx). Lesbar sind .xlsx und .csv.',
+    );
+  }
 
   const anzahl = daten.getUint16(eocd + 10, true);
   let pos = daten.getUint32(eocd + 16, true);
