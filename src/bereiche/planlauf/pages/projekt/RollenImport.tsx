@@ -26,7 +26,12 @@
  * steht in jeder Zeile mit einem Gewerk, das es noch nicht gibt – es entstünde
  * für alle Projekte, und die Schritte fänden die Person nicht („Oberleitung“
  * statt „OLA“); der Hinweis steht in jeder dieser Zeilen. Gewählt wird mit
- * Suche (`FunktionsAuswahl`). Ein Gewerk entsteht nur für eine Funktion.
+ * Suche (`FunktionsAuswahl`). Ein Gewerk entsteht nur für eine Funktion. Was von
+ * Hand gewählt ist, merkt sich das Projekt beim Übernehmen unter Funktion und
+ * Gewerk, wie die Liste sie nennt (`wahlMerken`,
+ * `Project.importSpalten.funktionsWahl`), und der nächste Import wählt es vor –
+ * sichtbar und änderbar, solange das Projekt die Funktion, wie die Liste sie
+ * nennt, selbst nicht führt, die gewählte aber schon.
  *
  * Eine Zeile ohne Gewerk legt bzw. besetzt die übergreifende Funktion – die
  * Vorschau sagt es, wo die Bezeichnung im Projekt auch je Gewerk vorkommt oder
@@ -52,6 +57,10 @@
  * gelten weitere Überschriften („Ansprechpartner“, „Telefon-Nr.“, „PLZ / Ort“),
  * und „Nr.“ ist nur rechts von „Straße“ die Hausnummer – die laufende Nummer der
  * Liste bleibt eine nicht erkannte Spalte.
+ *
+ * Ein senkrecht verbundener Wert – eine Firma über mehrere Personen – gilt für
+ * jede Zeile seines Blocks (`datenZeilen`). Ein verbundener Name ist eine Person
+ * mit mehreren Funktionen, nicht mehrere (`zeilenDerListe`).
  *
  * Hat die Liste keine Spalte „Vorname“, steht in „Name“ meist der volle Name:
  * Er wird je Zeile einmal in Anrede, Vor- und Nachname getrennt
@@ -100,7 +109,7 @@ import {
   type Seite,
   type Zuordnung,
 } from '../../domain/types';
-import { aehnlicheFunktionen, funktionErkennen, vorschlagText } from '../../domain/funktionErkennen';
+import { aehnlicheFunktionen, funktionErkennen, vorschlagText, type Erkannt } from '../../domain/funktionErkennen';
 import {
   anredeWiderspricht,
   nameAbgleichen,
@@ -122,6 +131,7 @@ import {
 import {
   blaetterMitListe,
   blattFuerDialog,
+  datenZeilen,
   desBlatts,
   keineDatenzeilenText,
   kopfSignatur,
@@ -139,6 +149,7 @@ import {
 } from '../../domain/importVorlagen';
 import { GewerkAbzeichen } from '../../../../gemeinsam/FunktionsArten';
 import { artAusText, artInfo, artVon, funktionenVergleich } from '../../../../gemeinsam/funktionskatalog';
+import { funktionsSchluessel as merkSchluessel } from '../../../../gemeinsam/register';
 import { seiteAusText } from '../../components/SeiteAuswahl';
 import { gesammeltAusfuehren, useStore, type Sammlung } from '../../store/store';
 import { today } from '../../../../shared/dates';
@@ -543,6 +554,31 @@ function neueAdressen(
 /** Wahl in der Vorschau: die Person ohne Funktion hinterlegen. */
 const OHNE_FUNKTION = '__ohne__';
 
+/** Felder, die in einer Zeile die Funktion beschreiben – alle übrigen beschreiben die Person. */
+const FUNKTIONS_FELDER = ['art', 'gewerk', 'funktion', 'kuerzel', 'seite'];
+
+/**
+ * Die Zeilen der Liste mit den Werten verbundener Zellen (`datenZeilen`). Ein verbundener Name ist eine Person, die
+ * mehrere Zeilen einnimmt: Jede weitere zählt, wenn sie selbst Funktion oder Gewerk nennt – dann mit der Person, wie
+ * die oberste Zeile sie angibt –, sonst führt sie nur deren Angaben fort (eine zweite Telefonnummer) und entfällt.
+ * Nennt sie selbst einen Vornamen, ist es jemand anderes unter demselben Nachnamen.
+ */
+function zeilenDerListe(t: Tabelle, spalten: Record<string, number>): string[][] {
+  const zurFunktion = new Set(FUNKTIONS_FELDER.map((feld) => spalten[feld]));
+  let oben: string[] = [];
+  return datenZeilen(t).flatMap((zeile, i) => {
+    const eigene = t.zeilen[t.kopfIndex + 1 + i];
+    const selbst = (feld: string) => Boolean(eigene[spalten[feld]]);
+    if (selbst('nachname') || selbst('vorname') || !zeile[spalten.nachname]) {
+      oben = zeile;
+      return [zeile];
+    }
+    if (!zeile[spalten.funktion] || !(selbst('funktion') || selbst('gewerk'))) return [];
+    const breite = Math.max(zeile.length, oben.length);
+    return [Array.from({ length: breite }, (_, s) => (zurFunktion.has(s) ? zeile[s] : oben[s] || zeile[s]) ?? '')];
+  });
+}
+
 interface Zeile {
   /** Gewerk der Funktion; null = übergreifend. */
   gewerk: string | null;
@@ -550,11 +586,16 @@ interface Zeile {
   funktion: string;
   /**
    * Die Zeile legte von sich aus eine neue Funktion an, die kein Workflow nennt
-   * oder in einem Gewerk steht, das es noch nicht gibt: Vorschläge vorhandener
-   * Funktionen („meinten Sie …?“); in der Vorschau steht dann je Zeile eine
-   * Auswahl. undefined = keine Auswahl nötig.
+   * oder in einem Gewerk steht, das es noch nicht gibt – oder für die das Projekt
+   * sich eine Wahl gemerkt hat: Vorschläge vorhandener Funktionen („meinten Sie
+   * …?“); in der Vorschau steht dann je Zeile eine Auswahl. undefined = keine
+   * Auswahl nötig.
    */
   vorschlaege?: Role[];
+  /** Funktion und Gewerk, wie die Datei sie nennt – darunter merkt sich das Projekt die Wahl (`funktionsWahl`). */
+  wieGenannt: string;
+  /** Die gemerkte Wahl (Kennung der Funktion bzw. OHNE_FUNKTION) – sie gilt, bis hier anders gewählt wird; leer = keine. */
+  vorwahl: string;
   /** Die Funktion, die die Zeile anlegt, nennt kein Workflow (nach der Wahl in der Vorschau). */
   ohneWorkflow: boolean;
   kuerzel: string;
@@ -608,7 +649,10 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   // Die gelesene Datei (Datenzeilen und Spalten) und die Wahl je Zeile; die Vorschau entsteht daraus bei jedem Zeichnen
   // `namen`: die Überschrift der Spalte mit den vollen Namen, wenn die Liste keine Spalte „Vorname“ hat – sonst leer
   const [roh, setRoh] = useState<{ zeilen: string[][]; spalten: Record<string, number>; namen: string } | null>(null);
-  /** Je Zeile der Vorschau (Index): Kennung der gewählten Funktion bzw. OHNE_FUNKTION; fehlt = wie erkannt. */
+  /**
+   * Je Zeile der Vorschau (Index) die Wahl in diesem Dialog: Kennung der Funktion, OHNE_FUNKTION oder leer (neue
+   * Funktion anlegen). Fehlt = die gemerkte Wahl (`Zeile.vorwahl`), sonst wie erkannt.
+   */
   const [wahl, setWahl] = useState<Record<number, string>>({});
   /** „Anstehende Schritte bei der bisherigen Person lassen“ – ohne Haken vorbelegt wie im Besetzungsdialog. */
   const [behalten, setBehalten] = useState(false);
@@ -716,7 +760,6 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     setWahl({});
     setBehalten(false);
     const kopf = t.zeilen[t.kopfIndex] ?? [];
-    const zeilen = t.zeilen.slice(t.kopfIndex + 1);
     const spalten = funktionsSpalten(kopf, SPALTEN, zuordnung);
     if (spalten.nachname === undefined) {
       setFehler(
@@ -733,6 +776,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       setFehler(vermutetText(t));
       return;
     }
+    const zeilen = zeilenDerListe(t, spalten);
     if (zeilen.length === 0) {
       setFehler(keineDatenzeilenText(t));
       return;
@@ -759,6 +803,27 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       const neueFunktionen = new Set<string>();
       // Funktionen, deren Seite die Datei schon nennt – maßgeblich ist die erste Angabe
       const seiteGenannt = new Set<string>();
+      // Von sich aus legte die Zeile eine Funktion an, die kein Workflow nennt, oder ein Gewerk, das es noch
+      // nicht gibt (es gälte für alle Projekte – „Oberleitung“ neben „OLA“): Vorschläge und Wahl je Zeile
+      const neuOhneWorkflow = (name: string, g: string | null) =>
+        Boolean(name) && !istEigeneFunktion({ name, gewerk: g }) && !findeRolle(name, g) && !genannt.has(name.trim().toLowerCase());
+      const gewerkUnbekannt = (g: string | null) => g !== null && !data.gewerke.some((x) => gleich(x, g));
+      const wieGenannt = (zeile: string[]) =>
+        merkSchluessel({ name: wert(zeile, 'funktion'), gewerk: wert(zeile, 'gewerk') });
+      const gemerkteWahl = (zeile: string[]) => project.importSpalten?.funktionsWahl?.[wieGenannt(zeile)];
+      // … ebenso, wo beim letzten Import gewählt wurde und das Projekt die Funktion weiter nicht führt: „Planprüfer“ in
+      // „Oberleitung“ meint auch dann „Planprüfer OLA“, wenn es das Gewerk „Oberleitung“ inzwischen gibt
+      const zurWahl = (zeile: string[], { rolle, name, gewerk }: Erkannt) =>
+        neuOhneWorkflow(name, gewerk) ||
+        (Boolean(name) &&
+          !istEigeneFunktion({ name, gewerk }) &&
+          (gewerkUnbekannt(gewerk) || (!rolle && gemerkteWahl(zeile) !== undefined)));
+      /** Die gemerkte Wahl einer Zeile mit Auswahl; leer, wenn es keine gibt oder die Funktion nicht mehr. */
+      const vorwahlVon = (zeile: string[], erkannt: Erkannt): string => {
+        const gemerkte = zurWahl(zeile, erkannt) ? gemerkteWahl(zeile) : undefined;
+        if (gemerkte === '') return OHNE_FUNKTION;
+        return waehlbar.find((r) => merkSchluessel(r) === gemerkte)?.id ?? '';
+      };
       const mitNamen = zeilen.filter((zeile) => wert(zeile, 'nachname'));
       const genannte = mitNamen.map((zeile, index) => ({
         ...nameDerZeile(zeile),
@@ -767,10 +832,11 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
         mobil: wert(zeile, 'mobil'),
         // Die Funktion des Projekts, wie in der Vorschau gewählt oder wie erkannt
         rolle: () => {
-          if (wahl[index]) return rollen.find((r) => r.id === wahl[index]);
           const roh = wert(zeile, 'gewerk');
           const gewerk = !roh || gleich(roh, UEBERGREIFEND) ? null : (data.gewerke.find((g) => gleich(g, roh)) ?? roh);
-          return funktionErkennen(rollen, wert(zeile, 'funktion'), gewerk).rolle;
+          const erkannt = funktionErkennen(rollen, wert(zeile, 'funktion'), gewerk);
+          const gewaehlt = wahl[index] ?? vorwahlVon(zeile, erkannt);
+          return gewaehlt ? rollen.find((r) => r.id === gewaehlt) : erkannt.rolle;
         },
       }));
       const neueAdresse = neueAdressen(kontakte, genannte);
@@ -804,7 +870,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
         // Bezeichnung mit Gewerk oder ein eindeutiges Kürzel (funktionErkennen) – oder wie in der Vorschau gewählt
         const funktionRoh = wert(zeile, 'funktion');
         const erkannt = funktionErkennen(rollen, funktionRoh, gewerkDerZeile);
-        const gewaehlt = wahl[index];
+        const vorwahl = vorwahlVon(zeile, erkannt);
+        const gewaehlt = wahl[index] ?? vorwahl;
         const gewaehlteRolle = gewaehlt && gewaehlt !== OHNE_FUNKTION ? rollen.find((r) => r.id === gewaehlt) : undefined;
         const gewerk = gewaehlteRolle ? gewaehlteRolle.gewerk : erkannt.gewerk;
         const bezeichnung = gewaehlteRolle?.name ?? erkannt.name;
@@ -819,17 +886,9 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
         } else if (gewaehlt !== OHNE_FUNKTION && erkannt.hinweis) {
           hinweise.push(erkannt.hinweis);
         }
-        // Von sich aus legte die Zeile eine Funktion an, die kein Workflow nennt, oder ein Gewerk, das es noch
-        // nicht gibt (es gälte für alle Projekte – „Oberleitung“ neben „OLA“): Vorschläge und Wahl je Zeile
-        const neuOhneWorkflow = (name: string, g: string | null) =>
-          Boolean(name) && !istEigeneFunktion({ name, gewerk: g }) && !findeRolle(name, g) && !genannt.has(name.trim().toLowerCase());
-        const gewerkUnbekannt = (g: string | null) => g !== null && !data.gewerke.some((x) => gleich(x, g));
-        const neuInUnbekanntemGewerk =
-          Boolean(erkannt.name) && !istEigeneFunktion({ name: erkannt.name, gewerk: erkannt.gewerk }) && gewerkUnbekannt(erkannt.gewerk);
-        const vorschlaege =
-          neuOhneWorkflow(erkannt.name, erkannt.gewerk) || neuInUnbekanntemGewerk
-            ? aehnlicheFunktionen(waehlbar, funktionRoh, gewerkDerZeile, wert(zeile, 'kuerzel'), genannt)
-            : undefined;
+        const vorschlaege = zurWahl(zeile, erkannt)
+          ? aehnlicheFunktionen(waehlbar, funktionRoh, gewerkDerZeile, wert(zeile, 'kuerzel'), genannt)
+          : undefined;
         if (erkannt.kuerzelMehrdeutig && !gewaehlt) hinweise.push(`„${funktionRoh}“ ist das Kürzel mehrerer Funktionen`);
 
         // Ein Gewerk entsteht nur für eine Funktion – der Hinweis steht in jeder Zeile, die es anlegte
@@ -983,6 +1042,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           gewerk,
           funktion,
           vorschlaege,
+          wieGenannt: wieGenannt(zeile),
+          vorwahl,
           ohneWorkflow,
           kuerzel: wert(zeile, 'kuerzel'),
           art,
@@ -1068,15 +1129,42 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   };
 
   /**
+   * Was sich das Projekt von der Wahl je Zeile merkt: nur, was in diesem Dialog gewählt wurde. Wählen Zeilen, die die
+   * Funktion gleich nennen, Verschiedenes – oder gilt wieder „Neue Funktion anlegen“ –, gibt es nichts zu merken, und
+   * auch das Bisherige entfällt: Der nächste Import fragt. `null`, wenn sich nichts ändert.
+   */
+  const wahlMerken = (): Record<string, string> | null => {
+    const bisher = project.importSpalten?.funktionsWahl ?? {};
+    const neu = { ...bisher };
+    for (const index of Object.keys(wahl)) {
+      const { wieGenannt } = vorschau[Number(index)];
+      const gewaehlt = new Set(
+        vorschau.flatMap((z, i) => (z.vorschlaege && z.wieGenannt === wieGenannt ? [wahl[i] ?? z.vorwahl] : [])),
+      );
+      const rolle = waehlbar.find((r) => gewaehlt.has(r.id));
+      if (gewaehlt.size === 1 && (rolle || gewaehlt.has(OHNE_FUNKTION))) neu[wieGenannt] = rolle ? merkSchluessel(rolle) : '';
+      else delete neu[wieGenannt];
+    }
+    return JSON.stringify(neu) === JSON.stringify(bisher) ? null : neu;
+  };
+
+  /**
    * Überträgt die Zeilen in den Bestand; liefert die Teile der Abschlussmeldung. Die Vorschau führt dieselbe
    * Funktion auf einer Probe aus (`wechsel`) – was sie ankündigt, kann so nicht von dem abweichen, was geschieht.
    */
   const eintragen: Sammlung<string[]> = ({ addGewerk, addRole, updateRole, addContact, updateContact, updateProject }) => {
-    // Die Zuordnung von Hand merkt sich das Projekt erst jetzt, und nur für die Kopfzeile, die übernommen wird
+    // Die Zuordnung von Hand merkt sich das Projekt erst jetzt, und nur für die Kopfzeile, die übernommen wird –
+    // ebenso die in der Spalte „Funktion“ gewählten Funktionen
     const merken = spaltenMerken(project.importSpalten?.funktionen ?? {}, gemerkt, kopfDerTabelle);
-    if (merken) {
+    const funktionsWahl = wahlMerken();
+    if (merken || funktionsWahl) {
+      const gefuellt = (werte: Record<string, string>) => (Object.keys(werte).length > 0 ? werte : undefined);
       updateProject(project.id, {
-        importSpalten: { ...project.importSpalten, funktionen: Object.keys(merken).length > 0 ? merken : undefined },
+        importSpalten: {
+          ...project.importSpalten,
+          ...(merken ? { funktionen: gefuellt(merken) } : {}),
+          ...(funktionsWahl ? { funktionsWahl: gefuellt(funktionsWahl) } : {}),
+        },
       });
     }
 
@@ -1509,12 +1597,11 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
                             <FunktionsAuswahl
                               aria-label={`Funktion für ${`${z.person.vorname} ${z.person.nachname}`.trim()}`}
                               eintraege={auswahl}
-                              wert={wahl[i] ?? ''}
+                              wert={wahl[i] ?? z.vorwahl}
                               onWahl={(wert) =>
                                 setWahl((w) => {
-                                  const neu = { ...w };
-                                  if (wert) neu[i] = wert;
-                                  else delete neu[i];
+                                  const neu = { ...w, [i]: wert };
+                                  if (wert === z.vorwahl) delete neu[i];
                                   return neu;
                                 })
                               }

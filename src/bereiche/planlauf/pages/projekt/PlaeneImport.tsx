@@ -124,6 +124,12 @@
  * ein anderes Blatt oder eine andere Datei im selben Dialog gilt sie nur
  * weiter, wenn deren Kopfzeile dieselben Überschriften hat, sonst liest der
  * Dialog wieder mit der Zuordnung des Projekts (`blattFuerDialog`).
+ * Senkrecht verbundene Zellen (`datenZeilen`): Ein Gewerk, Datum oder
+ * Planverzeichnis, das die Liste über mehrere Pläne verbindet, gilt für jeden
+ * davon – nicht so Plancodierung und Titel, sie benennen den Plan. Für „auffällig
+ * wenig Angaben“ zählen die verbundenen Werte nur in Zeilen, die Plancodierung und
+ * Titel selbst nennen: Eine Zwischenüberschrift mitten im Block bleibt eine. Ein
+ * verbundener Index löst an einem Eintrag ohne Index keinen neuen Planlauf aus.
  * „Datum Ausgabe“ führen nur Planverzeichnisse (`PlanDocument.datum`): Das
  * Feld heißt in „Spalten zuordnen“ „Datum Ausgabe (nur Planverzeichnisse)“,
  * und hat die Spalte Werte bei Plänen oder Planpaketen, nennt die Vorschau
@@ -176,6 +182,7 @@ import {
   entfaellt,
   geltendeZeile,
   gewerkDerDatei,
+  indexKern,
   nichtInDerDatei,
   schritteOhnePerson,
   zeileAbgleichen,
@@ -186,6 +193,7 @@ import {
 import {
   blaetterMitListe,
   blattFuerDialog,
+  datenZeilen,
   desBlatts,
   keineDatenzeilenText,
   kopfSignatur,
@@ -588,8 +596,12 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         setFehler(LANGFASSUNG_TEXT);
         return;
       }
-      const zeilen = t.zeilen.slice(t.kopfIndex + 1);
       const spalten = planSpalten(kopf, SPALTEN, zuordnung);
+      // Verbundene Zellen gelten für jede Zeile ihres Blocks – außer Plancodierung und Titel, die den Plan benennen
+      const eigene = new Map(
+        datenZeilen(t, [spalten.nummer, spalten.titel]).map((zeile, i) => [zeile, t.zeilen[t.kopfIndex + 1 + i]]),
+      );
+      const zeilen = [...eigene.keys()];
       if (spalten.nummer === undefined && spalten.titel === undefined) {
         setFehler(
           `${t.blatt ? `Auf dem Blatt „${t.blatt}“ weder` : 'Weder'} „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}): ${
@@ -649,11 +661,14 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       // Mehrfach vergebene Codierungen im Bestand: einmal gruppiert statt je Zeile über alle Einträge
       const gleicheCodierungVon = codierungsGruppen(vorhandene);
       // Zwischenüberschriften, Summen- und Fußzeilen: Zeilen mit auffällig wenig gefüllten Zellen –
-      // gezählt über alle Spalten der Datei, auch die keinem Feld zugeordneten
-      const angabenVon = (zeile: string[]) => zeile.filter((zelle) => zelle.trim()).length;
+      // gezählt über alle Spalten der Datei, auch die keinem Feld zugeordneten. Verbundene Werte zählen nur in
+      // Zeilen, die Plancodierung und Titel selbst nennen: „Los 2“ mitten in einem Block bliebe sonst nicht erkannt
+      const gezaehlt = (zeile: string[]) =>
+        [spalten.nummer, spalten.titel].every((s) => s === undefined || zeile[s]) ? zeile : (eigene.get(zeile) ?? zeile);
+      const angabenVon = (zeile: string[]) => gezaehlt(zeile).filter((zelle) => zelle.trim()).length;
       const wenig = auffaelligWenigAngaben(
         mitInhalt.map((zeile) => {
-          const art = wert(zeile, 'art');
+          const art = wert(gezaehlt(zeile), 'art');
           return {
             angaben: angabenVon(zeile),
             artGenannt: Boolean(art) && artLesen(art).bekannt,
@@ -698,7 +713,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         const ausgabe = art === 'verzeichnis' ? datum('datum', 'Datum Ausgabe') : null;
         const datumEntfaellt = art !== 'verzeichnis' && Boolean(wert(zeile, 'datum'));
 
-        const eintrag: ZeilenEintrag = {
+        let eintrag: ZeilenEintrag = {
           kind: art,
           nummer,
           titel: wert(zeile, 'titel'),
@@ -709,7 +724,17 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           eingangSoll,
           datum: ausgabe,
         };
-        const abgleich = zeileAbgleichen(eintrag, vorhandene, data.runs);
+        let abgleich = zeileAbgleichen(eintrag, vorhandene, data.runs);
+        // Ein verbundener Index bricht keinen Planlauf ab und startet keinen an einem Eintrag, den KaPlan ohne Index
+        // führt: Ob es sein erster oder ein neuer ist, sagt die Liste nicht – die Zelle selbst ist leer
+        if (
+          !wert(eigene.get(zeile) ?? zeile, 'index') &&
+          !indexKern(abgleich.vorhanden?.index ?? '') &&
+          (abgleich.indexLauf || abgleich.abgebrochenerLauf)
+        ) {
+          eintrag = { ...eintrag, index: '' };
+          abgleich = zeileAbgleichen(eintrag, vorhandene, data.runs);
+        }
         // Eine Codierung, die die Datei mehrfach nennt, wird nur aus der geltenden Zeile übernommen
         const mehrfach = geltend.get(dateiSchluessel(inDatei[i]));
         const wiederholt = Boolean(mehrfach && mehrfach.stelle !== i);

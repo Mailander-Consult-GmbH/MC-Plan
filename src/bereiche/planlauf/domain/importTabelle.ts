@@ -16,6 +16,9 @@
  *   sie in „Spalten zuordnen“ bestätigt ist – dazu die Sätze, mit denen Zeile
  *   der Überschriften und Meldung das Blatt nennen (`desBlatts`,
  *   `meldungsSchluss`, `keineDatenzeilenText`, `vermutetText`),
+ * - die Zeilen unter der Kopfzeile (`datenZeilen`), in denen ein senkrecht
+ *   verbundener Wert in jeder Zeile seines Blocks steht, wie man ihn in Excel
+ *   liest (der Leser in `src/shared/xlsxLesen.ts` nennt nur die Blöcke),
  * - mit welcher Zuordnung von Hand der Dialog ein Blatt liest (`blattFuerDialog`:
  *   Was im Dialog zugeordnet wurde, gehört zu seiner Kopfzeile, `kopfSignatur`)
  *   und was sich das Projekt davon merkt, wenn der Import übernommen wird
@@ -36,6 +39,8 @@ import {
 export interface ImportTabelle {
   zeilen: string[][];
   nummern?: number[];
+  /** Senkrecht verbundene Zellen des Blatts (`GeleseneTabelle.verbunden`) – für `datenZeilen`. */
+  verbunden?: GeleseneTabelle['verbunden'];
   kopfIndex: number;
   /**
    * Die Kopfzeile ist nur vermutet (Stufe 3 von `kopfzeileFinden`), nicht an einem Pflichtfeld erkannt:
@@ -133,6 +138,7 @@ export function importTabelle(
   return {
     zeilen: blatt.zeilen,
     nummern: blatt.zeilenNummern,
+    verbunden: blatt.verbunden,
     kopfIndex: anWeiteren ?? kopfzeileFinden(blatt.zeilen, felder, gemerkt, pflicht),
     vermutet: !erkannt && anWeiteren === null,
     blatt: blaetter.length > 1 ? blatt.name : '',
@@ -182,6 +188,31 @@ export function blattFuerDialog(
 
 /** Nummer einer Zeile der Tabelle in der Datei. */
 export const zeilenNummer = (t: ImportTabelle, i: number) => t.nummern?.[i] ?? i + 1;
+
+/**
+ * Die Zeilen unter der Kopfzeile. Ein senkrecht verbundener Wert gilt für alle
+ * Zeilen seines Blocks: Die Datei führt ihn nur in der obersten, hier steht er
+ * auch in den übrigen – außer in den Spalten `ohne`. Gefüllt werden nur leere
+ * Zellen vorhandener Zeilen: Ganz leere Zeilen entstehen nicht, auch wenn der
+ * Block bis ans Ende des Blatts reicht, und `t.zeilen` bleibt, wie gelesen. Ein
+ * Block, der schon in oder über der Kopfzeile beginnt, ist eine Überschrift.
+ */
+export function datenZeilen(t: ImportTabelle, ohne: readonly (number | undefined)[] = []): string[][] {
+  const ab = t.kopfIndex + 1;
+  const zeilen = t.zeilen.slice(ab);
+  const stellen = new Map(zeilen.map((_, i) => [zeilenNummer(t, ab + i), i]));
+  for (const { spalte, von, bis } of t.verbunden ?? []) {
+    const oben = stellen.get(von);
+    const wert = oben === undefined || ohne.includes(spalte) ? '' : zeilen[oben][spalte];
+    if (oben === undefined || !wert) continue;
+    for (let i = oben + 1; i < zeilen.length && zeilenNummer(t, ab + i) <= bis; i++) {
+      if (zeilen[i][spalte]) continue;
+      // Kurze Zeilen enden vor der Spalte – ohne Lücken auffüllen
+      zeilen[i] = Array.from({ length: Math.max(zeilen[i].length, spalte + 1) }, (_, s) => (s === spalte ? wert : (zeilen[i][s] ?? '')));
+    }
+  }
+  return zeilen;
+}
 
 /** „ des Blatts „Planliste““ hinter „Überschriften aus Zeile …“ – leer, wenn die Mappe nur ein Blatt zur Wahl stellt. */
 export const desBlatts = (t: ImportTabelle) => (t.blatt ? ` des Blatts „${t.blatt}“` : '');
