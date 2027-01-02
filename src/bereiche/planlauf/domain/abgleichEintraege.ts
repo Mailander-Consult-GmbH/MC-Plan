@@ -27,14 +27,18 @@
  *
  * Alle Funktionen sind rein.
  */
+import { artInfo } from '../../../gemeinsam/funktionskatalog';
+import { formatDate } from '../../../shared/dates';
 import { istErledigt } from './ablauf';
 import { regelnVon } from './mailRegeln';
 import { arbeitAmLauf, FUNKTIONEN_ZEILE, protokollText, RUECKSPRUNG_ZEILE, schrittEntfernt, STATUS_ZEILE } from './protokoll';
 import {
   DOCUMENT_KIND_LABEL,
+  funktionsName,
   hatEigenenPlanlauf,
   istAktuellerLauf,
   RUN_STATUS_LABEL,
+  SEITE_LABEL,
   STEP_STATUS_LABEL,
   type AppData,
   type ID,
@@ -44,6 +48,8 @@ import {
   type ProtokollEintrag,
   type RunStep,
   type SchrittDurchlauf,
+  type Seite,
+  type Zuordnung,
 } from './types';
 
 /* ------------------------------------------------------------------ */
@@ -136,10 +142,54 @@ const FELDNAMEN: Record<string, string> = {
   stand: 'Stand der letzten Ausgabe',
 };
 
-export function feldUnterschiede(a: Record<string, unknown>, b: Record<string, unknown>): string[] {
+/** Eine Angabe in Worten; null: lässt sich nicht kurz sagen. */
+export type Klartext = (feld: string, wert: unknown) => string | null;
+
+/** Längster Wert, den der Abgleich neben dem Feldnamen nennt. */
+const WERT_LAENGE = 40;
+
+/** Angaben, die als Text gespeichert sind und für sich verständlich bleiben. */
+const TEXTFELDER: ReadonlySet<string> = new Set([
+  ...['nummer', 'name', 'titel', 'index', 'gNummer', 'kuerzel', 'gewerk', 'planungsphase', 'betreff'],
+  ...['anrede', 'vorname', 'nachname', 'firma', 'email', 'telefon', 'mobil', 'oe', 'anschrift'],
+  ...['bemerkung', 'notiz', 'beschreibung', 'text'],
+]);
+
+/** Liest Angaben im Klartext, `staende`: wo Einträge und Funktionen nachgeschlagen werden. */
+export function klartextAus(...staende: Pick<AppData, 'documents' | 'roles'>[]): Klartext {
+  const eintraege = new Map(staende.flatMap((d) => d.documents.map((x) => [x.id, x.nummer || x.titel] as const)));
+  const funktionen = new Map(staende.flatMap((d) => d.roles.map((r) => [r.id, funktionsName(r)] as const)));
+  const text = (feld: string, wert: unknown): string | null => {
+    if (feld === 'zuordnungen') {
+      const namen = (wert as Zuordnung[]).map((z) => funktionen.get(z.roleId));
+      return namen.includes(undefined) ? null : namen.sort().join(', ');
+    }
+    if (feld === 'gewerk' && wert === null) return 'übergreifend';
+    if (wert === null || wert === undefined) return '';
+    if (feld === 'parentId' || feld === 'paketId') return eintraege.get(wert as ID) || null;
+    if (feld === 'eingangSoll' || feld === 'datum') return formatDate(wert as ISODate);
+    if (feld === 'kind') return DOCUMENT_KIND_LABEL[wert as PlanDocument['kind']];
+    if (feld === 'seite') return SEITE_LABEL[wert as Seite];
+    if (feld === 'art') return artInfo(wert as string).name;
+    return TEXTFELDER.has(feld) ? (wert as string) : null;
+  };
+  return (feld, wert) => {
+    const t = text(feld, wert)?.trim();
+    return t === undefined || t.length > WERT_LAENGE || t.includes('\n') ? null : t || 'leer';
+  };
+}
+
+/** Die Felder, in denen sich zwei Stände unterscheiden – mit `klartext`, wo er kurz ist, „Telefon: 040 1 → 040 2“. */
+export function feldUnterschiede(a: Record<string, unknown>, b: Record<string, unknown>, klartext?: Klartext): string[] {
   const felder = new Set([...Object.keys(a), ...Object.keys(b)]);
-  const namen = [...felder].filter((k) => stabil(a[k]) !== stabil(b[k])).map((k) => FELDNAMEN[k] ?? k);
-  return [...new Set(namen)];
+  const angaben = [...felder]
+    .filter((k) => stabil(a[k]) !== stabil(b[k]))
+    .map((k) => {
+      const name = FELDNAMEN[k] ?? k;
+      const [alt, neu] = [klartext?.(k, a[k]), klartext?.(k, b[k])];
+      return alt && neu && alt !== neu ? `${name}: ${alt} → ${neu}` : name;
+    });
+  return [...new Set(angaben)];
 }
 
 export const juengster = (werte: (string | null | undefined)[]): string | null =>
@@ -295,8 +345,8 @@ function endendeLaeufe(b: Einheit, s: Einheit): PlanRun[] {
   });
 }
 
-/** Was die Übernahme der Einheit am Bestand ändern würde. */
-function einheitUnterschiede(b: Einheit, s: Einheit): string[] {
+/** Was die Übernahme der Einheit am Bestand ändern würde – die Angaben des obersten Eintrags zuerst, ohne seinen Namen. */
+function einheitUnterschiede(b: Einheit, s: Einheit, klartext: Klartext): string[] {
   const u: string[] = [];
   const bDocs = new Map(b.docs.map((d) => [d.id, d]));
   for (const d of s.docs) {
@@ -304,8 +354,9 @@ function einheitUnterschiede(b: Einheit, s: Einheit): string[] {
     if (alt === d) continue;
     if (!alt) u.push(`${eintragName(d)} nur in der Sicherung`);
     else {
-      const felder = feldUnterschiede(formEintrag(alt), formEintrag(d));
-      if (felder.length) u.push(`${d.id === s.oben.id ? DOCUMENT_KIND_LABEL[d.kind] : eintragName(d)}: ${felder.join(', ')}`);
+      const felder = feldUnterschiede(formEintrag(alt), formEintrag(d), klartext);
+      if (d.id === s.oben.id) u.unshift(...felder);
+      else if (felder.length) u.push(`${eintragName(d)} (${felder.join(', ')})`);
     }
   }
   const bRuns = new Map(b.runs.map((r) => [r.id, r]));
@@ -735,6 +786,7 @@ export function eintraegeVergleichen(
   sRoh: AppData,
   geloescht: (art: 'eintrag' | 'lauf', id: ID) => boolean,
 ): { zeilen: EintragsZeile[]; geloeschteLaeufe: PlanRun[] } {
+  const klartext = klartextAus(bestand, sRoh);
   const bDocs = new Map(bestand.documents.map((d) => [d.id, d]));
   const bLaeufe = new Map(bestand.runs.map((r) => [r.id, r]));
   const geloeschteLaeufe = sRoh.runs.filter((r) => bDocs.has(r.documentId) && !bLaeufe.has(r.id) && geloescht('lauf', r.id));
@@ -788,7 +840,7 @@ export function eintraegeVergleichen(
       const be = gegenstueck(id, se) ?? b;
       // Fehlt dem Bestand der oberste Eintrag, zählt nur, was er davon führt
       const teil = bDocs.has(id) ? se : { ...se, docs: se.docs.filter((d) => bDocs.has(d.id)), runs: se.runs.filter((r) => bDocs.has(r.documentId)) };
-      return { be, unterschiede: einheitUnterschiede(be, teil) };
+      return { be, unterschiede: einheitUnterschiede(be, teil, klartext) };
     };
     let se = weitergefuehrt;
     let { be, unterschiede } = vergleich(se);

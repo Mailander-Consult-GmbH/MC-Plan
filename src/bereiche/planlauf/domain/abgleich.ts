@@ -40,6 +40,7 @@ import {
   eintragName,
   feldUnterschiede,
   anzahl,
+  klartextAus,
   laufName,
   laufZurueckholen,
   laufZuletzt,
@@ -130,7 +131,7 @@ export interface AbgleichElement {
   /** Zuletzt geändert (ISO-Zeitstempel) – null: unbekannt. */
   zuletztBestand: string | null;
   zuletztSicherung: string | null;
-  /** Abweichungen der Sicherung gegenüber dem Bestand (Feldnamen bzw. kurze Sätze). */
+  /** Abweichungen der Sicherung gegenüber dem Bestand („Telefon: 040 1 → 040 2“, Feldnamen bzw. kurze Sätze). */
   unterschiede: string[];
   /** Hinweise zur Übernahme (Zuordnung, Folgen). */
   hinweise: string[];
@@ -444,7 +445,7 @@ const formProjekt = (p: Project) => ohne(p, 'geaendertAm', 'markiert', 'pflichte
 const formFunktion = (r: Role | StandardRolle) => ohne(r, 'id', 'geaendertAm');
 const formKontakt = (c: Contact) => ({
   ...ohne(c, 'geaendertAm'),
-  zuordnungen: c.zuordnungen.map(stabil).sort(),
+  zuordnungen: [...c.zuordnungen].sort((a, b) => stabil(a).localeCompare(stabil(b))),
 });
 const formWorkflow = (t: ProcessTemplate) => ohne(t, 'geaendertAm', 'ablaufGeaendertAm');
 const formVorlage = (t: EmailTemplate) => ohne(t);
@@ -527,6 +528,7 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
   }
 
   const elemente: Record<string, AbgleichElement> = {};
+  const klartext = klartextAus(bestand, s);
   const element = (v: Vorlage, andereNummer = false): AbgleichElement => {
     const vermerk = !v.bestand && v.sicherung ? (vermerke.get(`${LOESCH_ART[v.art]}:${v.id}`) ?? null) : null;
     const zustand: AbgleichZustand = !v.bestand
@@ -593,7 +595,7 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
             bezeichnung: name(x),
             bestand: !!alt,
             sicherung: !!neu,
-            unterschiede: alt && neu ? feldUnterschiede(form(alt), form(neu)) : [],
+            unterschiede: alt && neu ? feldUnterschiede(form(alt), form(neu), klartext) : [],
             zuletztBestand: alt ? zuletzt(alt) : null,
             zuletztSicherung: neu ? zuletzt(neu) : null,
           },
@@ -713,7 +715,7 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
         zusatz: 'Projektdaten',
         bestand: !!bp,
         sicherung: !!sp,
-        unterschiede: bp && sp ? feldUnterschiede(formProjekt(bp), formProjekt(sp)) : [],
+        unterschiede: bp && sp ? feldUnterschiede(formProjekt(bp), formProjekt(sp), klartext) : [],
         zuletztBestand: bp?.geaendertAm ?? null,
         zuletztSicherung: sp?.geaendertAm ?? null,
         warnungen: freieTage ? [`${freieTage} – verschiebt offene Termine.`] : [],
