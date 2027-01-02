@@ -10,7 +10,7 @@
  * Baden-Württembergs (`terminrechnerFeiertage`).
  *
  * In den Zwischenergebnissen lässt sich die Frist eines Schritts ändern – nur
- * für diese Rechnung (`mitFristen`), nicht im Workflow. Sie gehört wie die
+ * für diese Rechnung (`terminMitFristen`), nicht im Workflow. Sie gehört wie die
  * Antworten zum Szenario: „Standardverlauf“ stellt beides zurück.
  *
  * Die Eingaben bleiben für die Dauer der Sitzung gemerkt (`useImmerGemerkt`,
@@ -38,19 +38,17 @@ import {
   hauptLabel,
   imStandardverlauf,
   kalenderSpanne,
-  mitFristen,
   mitWochentag,
   nacharbeitAmZielText,
   planerstellungKnappText,
   schrittBezeichnung,
-  terminBerechnen,
+  terminMitFristen,
   terminDruckHtml,
   terminrechnerFeiertage,
   wahlUebertragen,
   zweigKennung,
   type Richtung,
   type TerminZeile,
-  type TerminrechnerEingabe,
   type TerminrechnerErgebnis,
 } from '../domain/terminrechner';
 import { jahrVon } from '../domain/feiertage';
@@ -107,21 +105,21 @@ export function Terminrechner() {
     return wahl;
   }, [steps, antworten]);
 
-  const gerechnet = useMemo(() => mitFristen(steps, fristen), [steps, fristen]);
-  const eingabe: TerminrechnerEingabe = useMemo(
-    () => ({ steps: gerechnet, richtung, datum, feiertage, szenario, zielStepId: ziel?.id ?? null, heute }),
-    [gerechnet, richtung, datum, feiertage, szenario, ziel, heute],
+  // Eine Antwort bzw. Frist zählt, solange ihre Frage bzw. Zeile zu sehen ist – gemerkt bleibt sie (`fristen`)
+  const { eingabe, ergebnis, fristen: wirksam } = useMemo(
+    () =>
+      terminMitFristen({ steps, richtung, datum, feiertage, szenario, zielStepId: ziel?.id ?? null, heute }, fristen),
+    [steps, richtung, datum, feiertage, szenario, ziel, heute, fristen],
   );
-  const ergebnis = useMemo(() => terminBerechnen(eingabe), [eingabe]);
-  // Eine Antwort bzw. Frist zählt, solange ihre Frage bzw. Zeile zu sehen ist – gemerkt bleibt sie. Ohne Ergebnis gibt
-  // es keine Zeilen; dann zählt jede geänderte Frist, damit sie sich zurückstellen lässt
-  const erreicht = useMemo(() => erreichteSchritte(gerechnet, szenario, feiertage), [gerechnet, szenario, feiertage]);
+  const erreicht = useMemo(
+    () => erreichteSchritte(eingabe.steps, szenario, feiertage),
+    [eingabe, szenario, feiertage],
+  );
   const entscheidungen = entscheidungenVon(steps).filter((s) => erreicht.has(s.id));
   const ankerArt = ergebnis.ankerArt;
   const andereAntworten = entscheidungen.filter((s) => (szenario[s.id] ?? 0) > 0);
-  const andereFristen = geaenderteFristen(steps, fristen).filter(
-    (s) => ergebnis.zustand !== 'ok' || ergebnis.zeilen.some((z) => z.stepId === s.id),
-  );
+  // Ohne Ergebnis gibt es keine Zeilen – dann lässt sich jede gemerkte Frist zurückstellen
+  const andereFristen = geaenderteFristen(steps, ergebnis.zustand === 'ok' ? wirksam : fristen);
   const abweichend = andereAntworten.length > 0 || andereFristen.length > 0;
   const vergleich = useMemo(
     () => (abweichend ? imStandardverlauf(eingabe, ergebnis, steps) : null),
@@ -628,6 +626,8 @@ function ZwischenTabelle({
                 <td className="tr-datum" data-label="Puffer">
                   {z.kritisch ? (
                     <span className="tr-kritisch-text">kritischer Weg</span>
+                  ) : z.puffer === null ? (
+                    '–'
                   ) : (
                     <>
                       {z.puffer} {ein}

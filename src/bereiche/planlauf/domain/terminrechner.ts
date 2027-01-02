@@ -23,8 +23,9 @@
  *
  * Geänderte Fristen gelten nur für die Rechnung: `mitFristen` setzt sie vor ihr
  * in die Schritte ein – je Schritt, also für alle seine Durchläufe –, der
- * Workflow bleibt. Das Datum im Standardverlauf daneben liefert
- * `imStandardverlauf`.
+ * Workflow bleibt. Eingerechnet wird nur, was zu sehen ist: Welche der
+ * gemerkten Fristen zählen, sagt allein `terminMitFristen`. Das Datum im
+ * Standardverlauf daneben liefert `imStandardverlauf`.
  */
 import { addDays, diffArbeitstage, diffDays, formatDate, naechsterArbeitstag, parseISO, today, wochentag } from '../../../shared/dates';
 import { html } from '../../../shared/print';
@@ -93,6 +94,8 @@ export interface TerminrechnerEingabe {
   szenario: Record<ID, number>;
   /** Zielschritt (maßgeblich ist sein letzter Abschluss); null = Ende des Planlaufs. */
   zielStepId: ID | null;
+  /** Schritte, deren Zeile auch steht, wenn sie nicht zum Ziel führen (`terminMitFristen`). */
+  mitZeile?: ReadonlySet<ID>;
   heute?: ISODate;
 }
 
@@ -183,9 +186,9 @@ export interface TerminZeile {
   /** Der Eingang ist der Beginn der Planerstellung (erster Schritt bei Übergabe als Anker). */
   eingangPlanerstellung: boolean;
   fristende: ISODate;
-  /** Spätester Abschluss, der das Ziel noch hält, und der Puffer bis dahin. */
-  spaetestens: ISODate;
-  puffer: number;
+  /** Spätester Abschluss, der das Ziel noch hält, und der Puffer bis dahin; null = hält das Ziel nicht auf (`mitZeile`). */
+  spaetestens: ISODate | null;
+  puffer: number | null;
   /** Auf dem kritischen Weg (kleinster Puffer). */
   kritisch: boolean;
 }
@@ -515,7 +518,7 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
   const zeilen = sim.ausfuehrungen.flatMap((a, i): TerminZeile[] => {
     const spaetestens = cpm.spaetestens[i];
     const puffer = cpm.puffer[i];
-    if (spaetestens === null || puffer === null) return [];
+    if (spaetestens === null && !e.mitZeile?.has(a.stepId)) return [];
     const planung = planerstellung !== null && i === 0 && a.stepId === erster.id && a.durchlauf <= 1;
     return [
       {
@@ -605,6 +608,48 @@ export function planerstellungKnappText(
     voll: `Bei voller Frist ab heute: Übergabe am ${mitWochentag(k.uebergabe)}, ${endeLabel(zielName)} frühestens am`,
     ende: mitWochentag(k.fruehestesEnde),
   };
+}
+
+/**
+ * Rechnet mit den für die Rechnung geänderten Fristen (`fristen`: Schritt →
+ * Arbeitstage) – aber nur mit denen, deren Zeile zu sehen ist: Ein Datum, dessen
+ * geänderte Frist nirgends steht, könnte niemand nachvollziehen. Die übrigen
+ * bleiben gemerkt und zählen wieder, sobald ihre Zeile wieder da ist.
+ * `eingabe` und `fristen` des Ergebnisses sind die, mit denen gerechnet ist.
+ *
+ * Welche Zeilen zu sehen sind, hängt selbst von den Fristen ab (Ausstieg aus
+ * einem parallelen Zweig). Gesucht wird deshalb von allen gemerkten Fristen aus:
+ * Was keine Zeile hat, entfällt, bis alle übrigen eine haben. Käme danach die
+ * Zeile einer entfallenen wieder zum Vorschein, nähme eine Frist sich die eigene
+ * Zeile (ihr Zweig ist so lang, dass ihn der Ausstieg des anderen beendet) –
+ * dann zählt sie, und die Zeile bleibt stehen (`mitZeile`). So hängt das
+ * Ergebnis nur von den Eingaben ab, und ein Feld behält, was man hineintippt.
+ */
+export function terminMitFristen(
+  e: TerminrechnerEingabe,
+  fristen: Record<ID, number>,
+): { eingabe: TerminrechnerEingabe; ergebnis: TerminrechnerErgebnis; fristen: Record<ID, number> } {
+  const geaendert = geaenderteFristen(e.steps, fristen).map((s) => s.id);
+  const mitZeile = new Set<ID>();
+  for (;;) {
+    let zaehlen = geaendert;
+    for (;;) {
+      const gezaehlt = Object.fromEntries(zaehlen.map((id) => [id, fristen[id]]));
+      const eingabe = { ...e, steps: mitFristen(e.steps, gezaehlt), mitZeile };
+      const ergebnis = terminBerechnen(eingabe);
+      const zeilen = new Set(ergebnis.zeilen.map((z) => z.stepId));
+      // Ohne Ergebnis gibt es keine Zeilen – dann zählt nur, was festgehalten ist
+      const sichtbar = zaehlen.filter((id) => (ergebnis.zustand === 'ok' ? zeilen : mitZeile).has(id));
+      if (sichtbar.length < zaehlen.length) {
+        zaehlen = sichtbar;
+        continue;
+      }
+      const wieder = geaendert.filter((id) => zeilen.has(id) && !zaehlen.includes(id) && !mitZeile.has(id));
+      if (wieder.length === 0) return { eingabe, ergebnis, fristen: gezaehlt };
+      for (const id of wieder) mitZeile.add(id);
+      break;
+    }
+  }
 }
 
 /** Das gefragte Datum: rückwärts die Übergabe bzw. der Start, vorwärts der Abschluss am Ziel. */
@@ -756,7 +801,7 @@ export function terminDruckHtml(e: TerminrechnerEingabe, erg: TerminrechnerErgeb
       ].join('');
       const fristende =
         e.richtung === 'rueckwaerts' && z.kritisch ? `spätestens ${mitWochentag(z.fristende)}` : mitWochentag(z.fristende);
-      const puffer = z.kritisch ? 'kritischer Weg' : `${z.puffer} ${ein} (bis ${mitWochentag(z.spaetestens)})`;
+      const puffer = z.kritisch ? 'kritischer Weg' : z.puffer === null ? '–' : `${z.puffer} ${ein} (bis ${mitWochentag(z.spaetestens)})`;
       return `<tr><td class="num">${i + 1}</td><td class="${z.zweig ? 'zweig' : ''}">${schritt}</td><td>${html(
         z.roleName,
       )}</td><td class="num">${z.frist} ${ein}</td><td class="num">${html(mitWochentag(z.eingang))}${
