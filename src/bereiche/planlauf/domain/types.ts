@@ -159,9 +159,17 @@ export interface Project {
    * Von Hand zugeordnete Spalten der Excel-Importe („Spalten zuordnen …“):
    * Schlüssel der Überschrift → Feld, leer = nicht übernehmen (siehe
    * `spaltenZuordnen` in src/shared/xlsxLesen.ts). Fehlt = nur die erkannten
-   * Schreibweisen.
+   * Schreibweisen. Dazu `funktionsWahl`: die im Funktionen-Import von Hand
+   * gewählten Funktionen – Funktion und Gewerk, wie die Liste sie nennt → die
+   * Funktion des Projekts (beides als `funktionsSchluessel`; leer = ohne
+   * Funktion). Sie nennt die Funktion bei Namen und Gewerk, nicht per Kennung:
+   * Wird sie umbenannt, gelöscht oder verschoben, fragt der Import wieder.
    */
-  importSpalten?: { plaene?: Record<string, string>; funktionen?: Record<string, string> };
+  importSpalten?: {
+    plaene?: Record<string, string>;
+    funktionen?: Record<string, string>;
+    funktionsWahl?: Record<string, string>;
+  };
   /** Zeitpunkt der letzten Änderung (ISO-Zeitstempel), vom Store gesetzt. */
   geaendertAm?: string;
 }

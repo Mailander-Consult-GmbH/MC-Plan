@@ -13,8 +13,9 @@
  * 1. Frühere Bezeichnungen bekommen die des Katalogs (`FUNKTIONS_UMBENENNUNGEN`)
  *    – an den Funktionen der Projekte und an allen Stellen, die eine Funktion
  *    nur beim Namen nennen: Schritte und E-Mail-Regeln der Workflows und
- *    Planläufe (samt den Momentaufnahmen erledigter Schritte) und die
- *    Ansprechpartner der Pflichtenhefte.
+ *    Planläufe (samt den Momentaufnahmen erledigter Schritte), die
+ *    Ansprechpartner der Pflichtenhefte und die gemerkte Wahl des
+ *    Funktionen-Imports (`Project.importSpalten.funktionsWahl`).
  * 2. Jede Funktion erhält ihre Art.
  * 3. Die projektübergreifenden Funktionen sind die des Katalogs und die selbst
  *    angelegten.
@@ -62,6 +63,7 @@ import type {
   MailRegel,
   Pflichtenheft,
   ProcessTemplate,
+  Project,
   Role,
   RunStep,
   StandardRolle,
@@ -371,6 +373,24 @@ function pflichtenheftUmstellen(ph: Pflichtenheft, vorher: readonly Role[], nach
   };
 }
 
+/**
+ * Die gemerkte Wahl des Funktionen-Imports nennt die Funktion bei Bezeichnung
+ * und Gewerk – sie folgt der Umbenennung. Entfiel die Funktion zugunsten einer
+ * vorhandenen gleichen Namens, gilt diese.
+ */
+function importWahlUmstellen(p: Project, vorher: readonly Role[], nachher: readonly Role[]): Project {
+  const wahl = p.importSpalten?.funktionsWahl;
+  if (!wahl) return p;
+  const heutige = (funktion: string): string => {
+    const r = vorher.find((x) => schluesselVon(x) === funktion);
+    if (!r) return funktion;
+    return schluesselVon(nachher.find((x) => x.id === r.id) ?? { name: umbenannt(r.name, r.gewerk), gewerk: r.gewerk });
+  };
+  const neu = Object.entries(wahl).map(([genannt, funktion]) => [genannt, heutige(funktion)] as const);
+  if (neu.every(([genannt, funktion]) => funktion === wahl[genannt])) return p;
+  return { ...p, importSpalten: { ...p.importSpalten, funktionsWahl: Object.fromEntries(neu) } };
+}
+
 /* ------------------------------------------------------------------ */
 /* Die Umstellung                                                      */
 /* ------------------------------------------------------------------ */
@@ -456,8 +476,9 @@ export function funktionenAufKatalogUmstellen(
     return steps === run.steps ? run : { ...run, steps };
   });
 
-  // Pflichtenhefte der Projekte
-  const projects = (daten.projects ?? []).map((p) => {
+  // Pflichtenhefte der Projekte und die gemerkte Wahl des Funktionen-Imports
+  const projects = (daten.projects ?? []).map((alt) => {
+    const p = importWahlUmstellen(alt, vorherIn(alt.id), nachherIn(alt.id));
     if (!p.pflichtenheft) return p;
     const pflichtenheft = pflichtenheftUmstellen(p.pflichtenheft, vorherIn(p.id), nachherIn(p.id));
     return pflichtenheft === p.pflichtenheft ? p : { ...p, pflichtenheft };

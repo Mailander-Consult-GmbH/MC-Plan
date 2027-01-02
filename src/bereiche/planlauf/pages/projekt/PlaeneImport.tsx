@@ -124,6 +124,15 @@
  * ein anderes Blatt oder eine andere Datei im selben Dialog gilt sie nur
  * weiter, wenn deren Kopfzeile dieselben Überschriften hat, sonst liest der
  * Dialog wieder mit der Zuordnung des Projekts (`blattFuerDialog`).
+ * Senkrecht verbundene Zellen (`datenZeilen`): Ein Gewerk, Datum oder
+ * Planverzeichnis, das die Liste über mehrere Pläne verbindet, gilt für jeden
+ * davon, ein Titel nur in Zeilen mit eigener Plancodierung; eine Plancodierung
+ * gilt nie für weitere Zeilen. Ob eine Zeile auffällig wenig Angaben hat, sagen
+ * ihre eigenen Zellen – eine Zwischenüberschrift mitten im Block bleibt eine –,
+ * die verbundenen Werte können sie nur entlasten, wenn sie Plancodierung und Titel
+ * hat. Abgewählt wird durch sie kein Plan, der es ohne sie nicht wäre – außer, der
+ * verbundene Wert sagt es selbst (Index „entfällt“ oder ein älterer Stand). Ein
+ * verbundener Index löst an einem Eintrag ohne Index keinen neuen Planlauf aus.
  * „Datum Ausgabe“ führen nur Planverzeichnisse (`PlanDocument.datum`): Das
  * Feld heißt in „Spalten zuordnen“ „Datum Ausgabe (nur Planverzeichnisse)“,
  * und hat die Spalte Werte bei Plänen oder Planpaketen, nennt die Vorschau
@@ -176,6 +185,7 @@ import {
   entfaellt,
   geltendeZeile,
   gewerkDerDatei,
+  indexKern,
   nichtInDerDatei,
   schritteOhnePerson,
   zeileAbgleichen,
@@ -186,6 +196,7 @@ import {
 import {
   blaetterMitListe,
   blattFuerDialog,
+  datenZeilen,
   desBlatts,
   keineDatenzeilenText,
   kopfSignatur,
@@ -588,8 +599,12 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         setFehler(LANGFASSUNG_TEXT);
         return;
       }
-      const zeilen = t.zeilen.slice(t.kopfIndex + 1);
       const spalten = planSpalten(kopf, SPALTEN, zuordnung);
+      // Verbundene Zellen gelten für jede Zeile ihres Blocks – nie die Plancodierung, der Titel nur neben einer eigenen
+      const gilt = (spalte: number, zeile: readonly string[]) =>
+        spalte !== spalten.nummer && (spalte !== spalten.titel || Boolean(zeile[spalten.nummer]));
+      const eigene = new Map(datenZeilen(t, gilt).map((zeile, i) => [zeile, t.zeilen[t.kopfIndex + 1 + i]]));
+      const zeilen = [...eigene.keys()];
       if (spalten.nummer === undefined && spalten.titel === undefined) {
         setFehler(
           `${t.blatt ? `Auf dem Blatt „${t.blatt}“ weder` : 'Weder'} „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}): ${
@@ -651,15 +666,23 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       // Zwischenüberschriften, Summen- und Fußzeilen: Zeilen mit auffällig wenig gefüllten Zellen –
       // gezählt über alle Spalten der Datei, auch die keinem Feld zugeordneten
       const angabenVon = (zeile: string[]) => zeile.filter((zelle) => zelle.trim()).length;
-      const wenig = auffaelligWenigAngaben(
-        mitInhalt.map((zeile) => {
-          const art = wert(zeile, 'art');
-          return {
-            angaben: angabenVon(zeile),
-            artGenannt: Boolean(art) && artLesen(art).bekannt,
-            nummerUndTitel: Boolean(wert(zeile, 'nummer')) && Boolean(wert(zeile, 'titel')),
-          };
-        }),
+      const wenigVon = (gezaehlt: string[][]) =>
+        auffaelligWenigAngaben(
+          gezaehlt.map((zeile) => {
+            const art = wert(zeile, 'art');
+            return {
+              angaben: angabenVon(zeile),
+              artGenannt: Boolean(art) && artLesen(art).bekannt,
+              nummerUndTitel: Boolean(wert(zeile, 'nummer')) && Boolean(wert(zeile, 'titel')),
+            };
+          }),
+        );
+      // Ob eine Zeile auffällt, sagen ihre eigenen Zellen: „Los 2“ mitten in einem Block bleibt eine Überschrift, und
+      // gefüllte Nachbarzeilen machen keinen Plan verdächtig. Verbundene Werte entlasten nur, wer Codierung und Titel hat
+      const selbstGenannt = mitInhalt.map((zeile) => eigene.get(zeile) ?? zeile);
+      const mitVerbundenen = wenigVon(mitInhalt);
+      const wenig = wenigVon(selbstGenannt).map((stufe, i) =>
+        stufe && [spalten.nummer, spalten.titel].every((s) => s === undefined || mitInhalt[i][s]) ? mitVerbundenen[i] : stufe,
       );
       // Führt die Datei sonst eine Plancodierung? Nur dann ist eine Zeile ohne eine Auskunft wert
       const fuehrtCodierung = inDatei.some((e, i) => codierungGeprueft(e.kind) && Boolean(e.nummer) && !wenig[i]);
@@ -698,7 +721,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         const ausgabe = art === 'verzeichnis' ? datum('datum', 'Datum Ausgabe') : null;
         const datumEntfaellt = art !== 'verzeichnis' && Boolean(wert(zeile, 'datum'));
 
-        const eintrag: ZeilenEintrag = {
+        let eintrag: ZeilenEintrag = {
           kind: art,
           nummer,
           titel: wert(zeile, 'titel'),
@@ -709,7 +732,17 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           eingangSoll,
           datum: ausgabe,
         };
-        const abgleich = zeileAbgleichen(eintrag, vorhandene, data.runs);
+        let abgleich = zeileAbgleichen(eintrag, vorhandene, data.runs);
+        // Ein verbundener Index bricht keinen Planlauf ab und startet keinen an einem Eintrag, den KaPlan ohne Index
+        // führt: Ob es sein erster oder ein neuer ist, sagt die Liste nicht – die Zelle selbst ist leer
+        if (
+          !wert(selbstGenannt[i], 'index') &&
+          !indexKern(abgleich.vorhanden?.index ?? '') &&
+          (abgleich.indexLauf || abgleich.abgebrochenerLauf)
+        ) {
+          eintrag = { ...eintrag, index: '' };
+          abgleich = zeileAbgleichen(eintrag, vorhandene, data.runs);
+        }
         // Eine Codierung, die die Datei mehrfach nennt, wird nur aus der geltenden Zeile übernommen
         const mehrfach = geltend.get(dateiSchluessel(inDatei[i]));
         const wiederholt = Boolean(mehrfach && mehrfach.stelle !== i);
@@ -734,7 +767,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           hinweise.unshift('Nur Plancodierung und Titel – bitte prüfen, ob die Zeile ein Plan ist');
         } else if (wenigAngaben === 'keinPlan') {
           hinweise.unshift(
-            angabenVon(zeile) === 1
+            angabenVon(selbstGenannt[i]) === 1
               ? 'Nur eine Angabe – vermutlich Zwischenüberschrift, Summen- oder Fußzeile; nicht vorgewählt'
               : 'Nur zwei Angaben, deutlich weniger als in der Datei üblich – vermutlich Zwischenüberschrift, Summen- oder Fußzeile; nicht vorgewählt',
           );

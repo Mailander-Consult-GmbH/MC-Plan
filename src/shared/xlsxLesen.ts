@@ -18,6 +18,12 @@ export interface GeleseneTabelle {
    * steht (1-basiert) – leere Zeilen fehlen in `zeilen`, zählen hier aber mit.
    */
   zeilenNummern?: number[];
+  /**
+   * Senkrecht verbundene Zellen (Spalte wie in `zeilen`, Zeilen wie in `zeilenNummern`). Ihren Wert trägt nur
+   * die oberste Zeile; die übrigen stehen in `zeilen` leer – gefüllt wird hier nichts, das entscheidet der
+   * jeweilige Import. Von einem Bereich über mehrere Spalten steht hier nur die erste. Nur aus .xlsx.
+   */
+  verbunden?: { spalte: number; von: number; bis: number }[];
 }
 
 /* ----------------------------- ZIP ------------------------------- */
@@ -223,7 +229,12 @@ export async function xlsxLesen(datei: File): Promise<GeleseneTabelle[]> {
       }
     }
 
-    tabellen.push({ name: blatt.name, zeilen, zeilenNummern });
+    const verbunden = Array.from(xml.getElementsByTagNameNS(NS, 'mergeCell')).flatMap((m) => {
+      const [, spalte, von, bis] = /^([A-Z]+)(\d+):[A-Z]+(\d+)$/.exec(m.getAttribute('ref') ?? '') ?? [];
+      return Number(bis) > Number(von) ? [{ spalte: spaltenIndex(spalte), von: Number(von), bis: Number(bis) }] : [];
+    });
+
+    tabellen.push({ name: blatt.name, zeilen, zeilenNummern, verbunden });
   }
   return tabellen;
 }
