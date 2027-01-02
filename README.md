@@ -660,10 +660,17 @@ schlägt „Fachplaner LST“ vor, „Prüfer KIB“ „Planprüfer KIB“; eben
 ausschreibt. Ist kein Gewerk zu erkennen und führt das Projekt die Bezeichnung in mehreren
 („Planer“), nennt der Hinweis nur sie („meinten Sie „Fachplaner“? Bitte das Gewerk in der Spalte
 „Funktion“ wählen“). Das sind Vorschläge – übernommen wird erst, was in der Zeile gewählt ist. Die
-Kurzmeldung nennt danach, wie viele angelegte Funktionen kein Workflow nennt. Personen, die
+Kurzmeldung nennt danach, wie viele angelegte Funktionen kein Workflow nennt. Die Wahl **merkt sich
+das Projekt** beim Übernehmen, auch „Ohne Funktion“, und wählt sie beim nächsten Import für dieselbe
+Angabe in *Funktion* und *Gewerk* vor – sichtbar in der Zeile und dort zu ändern; *Neue Funktion
+anlegen* hebt sie auf. Wählen Zeilen mit derselben Angabe Verschiedenes, merkt es sich nichts, und
+heißt die gewählte Funktion inzwischen anders, steht sie in einem anderen Gewerk oder ist sie
+gelöscht, fragt der Import wieder. Personen, die
 es im Projekt schon gibt, werden aktualisiert; eine leere Zelle oder fehlende Spalte heißt „keine
 Angabe“ und lässt stehen, was bei der Person schon eingetragen ist (Telefon, Firma, Anschrift,
-SharePoint-Links …), mehrere Zeilen derselben Person ergänzen einander. Erkannt wird eine Person
+SharePoint-Links …), mehrere Zeilen derselben Person ergänzen einander. Ein über mehrere Zeilen
+**verbundener Wert** („Firma“ über drei Personen) gilt für jede davon; ein verbundener Name ist eine
+Person mit den Funktionen aller dieser Zeilen. Erkannt wird eine Person
 an ihrer E-Mail; fehlt die E-Mail in der Zeile oder bei der bekannten Person, entscheidet der Name,
 wenn er genau eine Person trifft – im Projekt und in der ganzen Datei, gleich in welcher
 Reihenfolge die Zeilen stehen; trifft er mehrere, entsteht eine neue Person, und die Vorschau
@@ -1146,6 +1153,13 @@ Die **Langfassung eines Exports aus KaPlan** liest der Import nicht: „Diese Da
 eines Exports aus KaPlan – sie führt je Prozessschritt eine Zeile und ist keine Planliste.“ – sonst gälte
 der Eingang einzelner Schritte als Eingang Soll der Pläne. Kurzfassung und Terminmatrix führen je Plan
 eine Zeile und lassen sich einlesen.
+
+**Verbundene Zellen:** Führt die Liste ein Gewerk, ein Datum oder ein Planverzeichnis in einer über
+mehrere Zeilen verbundenen Zelle, gilt der Wert für jeden Plan dieser Zeilen, wie man ihn in Excel liest
+(`datenZeilen` in `domain/importTabelle.ts`) – nicht so *Plancodierung* und *Titel*, sie benennen den
+einzelnen Plan. Eine Zwischenüberschrift mitten im Block bleibt eine, und ein verbundener *Index* bricht
+an einem Plan, den KaPlan ohne Index führt, keinen Planlauf ab. Wer eine solche Liste mit einer früheren
+Fassung eingelesen hat, liest sie noch einmal ein: Die Vorschau zeigt dann nur die nachgetragenen Angaben.
 
 **Gewerk:** Nennt eine neue Zeile kein Gewerk – weil die Spalte fehlt oder die Zelle leer ist –, steht
 neben dem Workflow das Feld **Gewerk für Einträge ohne Angabe** mit den Gewerken des Projekts. Was dort
@@ -2963,8 +2977,8 @@ Was hier an Planläufen eingetragen ist, nimmt der Abgleich nicht ohne Warnung z
 * **„alle wählen“** lässt beide aus, ebenso hier Gelöschtes. Einzeln gewählt, stellen diese Zeilen den
   Stand der Sicherung her, etwa aus einer älteren eigenen.
 * **Pflichtenheft:** Es hat eine eigene Zeile. Wer nur die Projektdaten übernimmt, behält das eigene;
-  die Warnung nennt die Ausgaben, die mit dem Ersetzen verloren gingen. Die gemerkten Spalten der
-  Importe bleiben, geänderte freie Tage nennt die Zeile der Projektdaten beim Namen.
+  die Warnung nennt die Ausgaben, die mit dem Ersetzen verloren gingen. Was sich das
+  Projekt von den Importen merkt, bleibt, geänderte freie Tage nennt die Zeile der Projektdaten beim Namen.
 * **Gelöschtes:** Ein hier gelöschter Plan oder Planlauf kommt nicht mit seinem Verzeichnis oder
   Eintrag zurück, sondern steht in einer eigenen Zeile.
 * **Personen:** Eine Funktion hat auch nach dem Abgleich genau eine Person. Nimmt eine Person der
@@ -4321,7 +4335,8 @@ src/
     xlsx.ts      Erzeugt Excel-Arbeitsmappen ohne externe Abhängigkeit (mit Zellformaten, Filterpfeilen,
                  wiederholten Kopfzeilen und Fußzeile)
     xlsxLesen.ts Liest Excel- und CSV-Listen für die Importe (Zahlenformate aus Nullen wie „00000“
-                 behalten führende Nullen; Kopfzeile in den ersten 15 Zeilen – kopfzeileFinden, auf
+                 behalten führende Nullen; senkrecht verbundene Zellen nennt verbunden, gefüllt
+                 werden sie hier nicht; Kopfzeile in den ersten 15 Zeilen – kopfzeileFinden, auf
                  Wunsch mit Pflichtfeldern: dann zählt ein Kopfblock nicht, und ohne erkannte Zeile
                  vermutet kopfzeileVermuten eine; ob die Zeile erkannt oder nur vermutet ist, sagt
                  kopfzeileErkennen –,
@@ -4478,8 +4493,9 @@ src/
                      erkannt (mitWeiterenErkennen), Tabelle eines Blatts (importTabelle – mit dem
                      Kennzeichen vermutet: eine nur vermutete Kopfzeile liest der Import erst nach
                      der Bestätigung in „Spalten zuordnen“, Meldung vermutetText), mit
-                     welcher Zuordnung von Hand der Dialog ein Blatt liest (blattFuerDialog) und was
-                     sich das Projekt davon beim Übernehmen merkt (spaltenMerken)
+                     welcher Zuordnung von Hand der Dialog ein Blatt liest (blattFuerDialog), was
+                     sich das Projekt davon beim Übernehmen merkt (spaltenMerken) und die Zeilen
+                     unter der Kopfzeile mit den Werten verbundener Zellen (datenZeilen)
         markierung.ts  Stern am Projekt: welche aktiven Projekte ohne ihn fehlen (ohneStern), was
                      dort überfällig ist (ueberfaelligOhneStern), wann ein neues ihn bekommt
                      (neuesProjektMarkieren); Reihenfolge der Projekte (nachProjektnummer)
@@ -4517,7 +4533,8 @@ src/
       store/
         storage.ts   Persistenz (localStorage), Migration, Rohkopie vor der Umstellung, Sicherung
         katalogUmstellung.ts  Umstellung eines Bestands auf den Funktionskatalog (Stammdaten 7):
-                     Umbenennen samt Verweisen, Art, Vorlagen, Funktionen der Projekte, Gewerke
+                     Umbenennen samt Verweisen (auch der gemerkten Wahl des Funktionen-Imports),
+                     Art, Vorlagen, Funktionen der Projekte, Gewerke
         speicherplatz.ts  Schätzung, wie viele Planläufe noch in den Speicher passen (Vorwarnung,
                      Vorschau des Planlisten-Imports, „Alles ersetzen“)
         store.tsx    Zentraler Zustand, alle Schreibzugriffe, Lade- und Speicherzustand; viele
