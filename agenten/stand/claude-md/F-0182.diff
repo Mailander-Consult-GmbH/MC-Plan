@@ -1,0 +1,18 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -898 +898,2 @@
+-    Planlauf danach keine Funktion mehr fände; `updateRole` liefert ihre Zahl für die Kurzmeldung);
++    Planlauf danach keine Funktion mehr fände; `updateRole` liefert ihre Zahl für die Kurzmeldung,
++    `updateStandardRolle` ebenso die der übergreifenden, die bis zum letzten Gewerk den alten Namen nennen);
+@@ -1334,2 +1335,2 @@
+-    Antworten mit „führt zu Nacharbeit“, die den Planlauf oder ihren Zweig beenden oder – ab der
+-    zweiten Antwort – auf einen späteren Schritt des Standardverlaufs führen, Entscheidungen,
++    Antworten mit „führt zu Nacharbeit“, die den Planlauf oder ihren Zweig beenden (sofort oder nach
++    weiteren Aufgaben abseits des Standardverlaufs) oder – ab der zweiten Antwort – auf einen späteren Schritt des Standardverlaufs führen, Entscheidungen,
+@@ -1608,2 +1609,4 @@
+-    (`workflowOptionen`: Projektvarianten zuerst und gekennzeichnet; `zuletztVerwendeterWorkflow`:
+-    der des jüngsten Planlaufs im Projekt) – Eintragsdialog, „Neuer Index“ und Import nutzen sie;
++    (`workflowOptionen`: Projektvarianten zuerst und gekennzeichnet, gleichnamige mit Arbeitstagen, sonst
++    dem Tag der letzten Änderung; `zuletztVerwendeterWorkflow`: der des jüngsten Planlaufs im Projekt) –
++    Eintragsdialog, „Neuer Index“, „Workflow ändern …“ und Import nutzen sie; die freien Namen für
++    „Duplizieren“ und „Für dieses Projekt anpassen …“ liefern `nameDerKopie` und `nameDerVariante`;

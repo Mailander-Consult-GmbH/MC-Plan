@@ -2,10 +2,7 @@
   "status": "aktiv",
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
-  "laufend": {
-    "nr": 14,
-    "seit": "2027-01-02T04:43:09.927Z"
-  },
+  "laufend": null,
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
   "iterationen": [
@@ -307,10 +304,16 @@
       "nr": 14,
       "art": "umsetzung",
       "beginn": "2027-01-02T04:43:09.927Z",
-      "ende": null,
+      "ende": "2027-01-02T11:34:37.451Z",
       "schwerpunkte": {},
-      "zahlen": null,
-      "notiz": "",
+      "zahlen": {
+        "gemeldet": 0,
+        "bestaetigt": 0,
+        "uebernommen": 13,
+        "verworfen": 0,
+        "zurueckgestellt": 0
+      },
+      "notiz": "Umsetzungsrunde ohne Tester: fünf Pakete mit 14 Befunden übernommen (Filter der Planliste, Löschungen beim Abgleich, Termine nach Mitternacht, Excel-Import, Workflows), Noten 1,6 bis 1,9; drei Pakete brauchten eine Nachbesserung, nichts verworfen, keine Störung.",
       "stoerungen": []
     }
   ],

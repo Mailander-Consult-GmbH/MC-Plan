@@ -3975,7 +3975,7 @@
       "iteration": 4,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "zurueckgestellt",
+      "status": "uebernommen",
       "titel": "Gleichnamige Workflows und Projektvarianten entstehen ohne Hinweis – in der Auswahl für neue Planläufe sind sie nicht zu unterscheiden",
       "ansicht": "Projekt · Reiter „Workflows“, Workflows; Auswahl „Workflow“ in „Neuer Eintrag“",
       "art": "bedienung",
@@ -4011,10 +4011,12 @@
         "am": "2026-12-30T17:39:55.381Z"
       },
       "entscheidung": {
-        "was": "zurueckstellen",
-        "grund": "Richtig, aber in dieser Runde kein Platz; dazu gehört die falsche Meldung „Workflow gespeichert.“ (N-90). Nach dem Editor-Paket.",
-        "am": "2026-12-30T17:39:56.178Z"
-      }
+        "was": "umsetzen",
+        "grund": "Runde 14, Paket 5, mit F-0182: nur der stille Teil – freie Namen beim Kopieren und unterscheidbare Auswahl, keine neuen Hinweise.",
+        "am": "2027-01-02T10:57:43.572Z"
+      },
+      "mitPaket": "F-0182",
+      "abgeschlossenAm": "2027-01-02T11:34:18.738Z"
     },
     {
       "id": "F-0059",
@@ -12363,7 +12365,7 @@
       "iteration": 13,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T22:31:02.275Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Funktion in einem Gewerk umbenannt: Workflows suchen weiter den alten Namen, die Meldung sagt nur „Funktion gespeichert.“",
       "ansicht": "Planlaufmanagement · Einstellungen → Funktionen, Dialog der Funktion; Folge im Projekt · Reiter „Funktion“, Karte „Lücken der Zuständigkeit“",
       "art": "bedienung",
@@ -12401,7 +12403,8 @@
         "grund": "Runde 14, Paket 5, mit F-0182: Kurzmeldung beim Umbenennen.",
         "am": "2027-01-02T04:43:10.596Z"
       },
-      "mitPaket": "F-0182"
+      "mitPaket": "F-0182",
+      "abgeschlossenAm": "2027-01-02T11:34:18.738Z"
     },
     {
       "id": "F-0173",
@@ -13086,7 +13089,7 @@
       "iteration": 13,
       "tester": "team",
       "gemeldetAm": "2027-01-01T22:31:02.277Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Ablaufprüfung sagt „Vollständig“, obwohl der Planlauf nach der Nacharbeit vorzeitig als abgeschlossen endet",
       "ansicht": "Workflow-Editor · Ablaufbild, Entscheidung mit Antwort „Nein“",
       "art": "fehler",
@@ -13127,12 +13130,65 @@
         "programmierer": "standard",
         "zweig": "arbeit/F-0182",
         "iteration": 14,
-        "begonnenAm": "2027-01-02T10:57:11.947Z",
+        "begonnenAm": "2027-01-02T10:57:43.635Z",
         "nachbesserungen": 0,
         "zusammen": [
-          "F-0172"
-        ]
-      }
+          "F-0172",
+          "F-0058"
+        ],
+        "zusammenfassung": "Führt „Nein“ zu Nacharbeit und endet der Weg danach nach einer oder mehreren Aufgaben, ohne in den Standardverlauf zurückzukommen, steht der bekannte Hinweis da, statt „Vollständig“; er nennt den Schritt, an dem der Weg endet, und ein Klick öffnet ihn. Im Ablaufbild liegt der Rückweg eines einzelnen Nacharbeitsschritts nicht mehr auf der Linie „Nein“. Wer in den Einstellungen eine Funktion nur in einem Gewerk umbenennt, liest: „Funktion gespeichert – 3 Workflows nennen weiter „Bauvorlageberechtigter“, bis sie in allen Gewerken umbenannt ist.“ Kopien heißen „(Kopie)“, „(Kopie 2)“ …, eine weitere Projektvariante „… (2)“; schon vorhandene gleichnamige unterscheidet die Auswahl für neue Planläufe an den Arbeitstagen, sonst am Änderungstag. Ein Doppelklick auf „Duplizieren“ legt nur eine Kopie an.",
+        "commits": [
+          "08e14928b6c81299c0f299d3736f5c9c3592f971",
+          "8a2e53ee59b4341e3c65d535bd07f1e92fe860b3",
+          "2ff340ea17230113a9b38cab74db5e3342599210",
+          "b3fa4924545f0b93bb94f7343a994e6127169801"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/workflowGraph.ts",
+          "src/bereiche/planlauf/components/WorkflowEditor.tsx",
+          "src/bereiche/planlauf/domain/bestand.ts",
+          "src/bereiche/planlauf/domain/engine.ts",
+          "src/bereiche/planlauf/store/store.tsx",
+          "src/bereiche/planlauf/pages/Funktionen.tsx",
+          "src/bereiche/planlauf/components/workflowAuswahl.ts",
+          "src/bereiche/planlauf/pages/Workflows.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/014/claude-md-F-0182.diff (Vorschlag, nicht übernommen; anwendbar nach F-0126)"
+        ],
+        "offen": "1) An einer weiteren Entscheidung und vor einem parallelen Block auf dem Nacharbeitsweg hört die Prüfung auf: Nein → Nacharbeit → eigene „Erneute Prüfung“ → Ja → Ende bleibt ohne Hinweis. 2) Ablaufbild: Hat der Nacharbeitsschritt selbst mehr als zwei Antworten zurück in den Standardverlauf, bleibt das Bild wie bisher; auf der Karte ist kein Platz für mehr Linien mit Beschriftung. Im Druck lagen die Linien nie übereinander, dort ist nichts geändert. 3) F-0172: Steht neben der umbenannten Funktion eine übergreifende gleichen Namens, bleibt es bei „Funktion gespeichert.“ – dieselbe Regel wie im Projekt. 4) Gleichnamige mit gleichen Schritten, gleichen Arbeitstagen und gleichem Änderungstag lauten in der Auswahl weiter gleich. Der Terminrechner hat eine eigene Auswahl ohne diese Angaben, dort startet kein Planlauf; sie ist unverändert. 5) Von Hand lässt sich im Editor weiter ein vergebener Name eintragen, ohne Hinweis, wie beauftragt. 6) Die Auswahl in „Workflow ändern und neu starten“ war eine eigene und zeigt jetzt wie „Neuer Eintrag“ die Projektvarianten zuerst und gekennzeichnet. 7) N-267 („+ 4 Abweichungen“) nicht mitgenommen: bräuchte ein anderes Wort. 8) Nicht geprüft: Firefox, Safari, Bildschirmleser.",
+        "geliefertAm": "2027-01-02T11:21:13.807Z",
+        "zusammengefuehrt": "08ce994",
+        "claudeMd": "agenten/stand/claude-md/F-0182.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.7,
+        "urteil": "uebernehmen",
+        "begruendung": "Die Ablaufprüfung im Workflow-Editor sagt nicht mehr „Vollständig“, wenn ein Plan nach der Nacharbeit ohne Freigabe als abgeschlossen enden würde; ein Klick auf den Hinweis öffnet den Schritt, an dem der Weg abbricht. In 8.000 nachgestellten Workflows mit rund 15.700 durchgespielten Nacharbeit-Antworten stand der Hinweis genau dann, wenn der Planlauf wirklich vorzeitig endete. Im Ablaufbild sind Hin- und Rückweg der Nacharbeit jetzt zu unterscheiden, Kopien von Workflows bekommen eigene Namen, und gleichnamige lassen sich beim Anlegen eines Plans an Arbeitstagen oder Änderungstag unterscheiden. Wer eine Funktion nur in einem Gewerk umbenennt, erfährt beim Speichern, dass die Workflows noch den alten Namen nennen. Kleine Grenze: Trifft der Nacharbeitsweg auf eine weitere Entscheidung, prüft KaPlan nicht darüber hinaus.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 1.6,
+          "bedienung": 1.8,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-02T11:33:40.536Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0182-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0182-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-02T11:34:18.738Z"
     },
     {
       "id": "F-0183",
