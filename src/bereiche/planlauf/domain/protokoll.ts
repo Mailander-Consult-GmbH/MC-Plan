@@ -82,12 +82,28 @@ export interface ProtokollRahmen {
 const datum = (d: string | null | undefined) => (d ? formatDate(d) : '–');
 
 /**
+ * Anfänge der Protokollzeilen, die nichts am Lauf selbst sagen: Freie Tage gehören dem Projekt, das
+ * Eingang Soll dem Eintrag, die Besetzung den Kontakten, und E-Mails führt der Abgleich ohnehin
+ * zusammen. Geschrieben werden sie mit denselben Konstanten, mit denen `arbeitAmLauf` sie erkennt.
+ */
+const PROJEKT_ZEILE = 'Projekt: ';
+const EINGANG_SOLL_ZEILE = 'Eingang Soll des Eintrags geändert: ';
+const BESETZUNG_ZEILE = 'Zuständigkeit nach der Besetzung geändert: ';
+const EMAIL_ZEILE = 'E-Mail zu „';
+const NICHT_AM_LAUF = [PROJEKT_ZEILE, EINGANG_SOLL_ZEILE, BESETZUNG_ZEILE, EMAIL_ZEILE];
+
+/** Bearbeiter der Protokolleinträge, die die Umstellung auf Fassung 13 selbst schrieb (store/storage.ts). */
+export const UMSTELLUNG_FASSUNG13 = 'KaPlan (Umstellung auf Fassung 13)';
+
+/**
  * Text eines Eintrags für die Anzeige (Karte „Protokoll“, Terminnachweis, Chronik). Früher gespeicherte
  * Einträge zu einem Schritt ohne Funktion heißen „Schritt „X“ ergänzt (, Frist …)“ – hier ohne das
  * Komma, der gespeicherte Eintrag bleibt.
  */
 export const protokollText = (p: Pick<ProtokollEintrag, 'text'>): string =>
   p.text.replace(/^(Schritt „.*“ ergänzt \(), /, '$1');
+
+export const schrittEntfernt = (name: string): string => `Schritt „${name}“ entfernt`;
 
 function antwortText(s: RunStep): string | null {
   if (s.typ !== 'entscheidung' || s.antworten.length === 0) return null;
@@ -307,7 +323,7 @@ export function laufAenderungenProtokollieren(
     if ((s.erinnerungen ?? []).length > (a.erinnerungen ?? []).length) {
       for (const e of s.erinnerungen.slice((a.erinnerungen ?? []).length)) {
         const weg = { outlook: 'Outlook', web: 'Outlook im Web', kopie: 'Zwischenablage', sammel: 'Sammel-E-Mail' }[e.weg];
-        schreibe(`E-Mail zu „${s.name}“ vorbereitet an ${e.kontaktName || e.an || 'unbekannt'} (${weg})`, s.id);
+        schreibe(`${EMAIL_ZEILE}${s.name}“ vorbereitet an ${e.kontaktName || e.an || 'unbekannt'} (${weg})`, s.id);
       }
     }
     if (JSON.stringify(a.verzugZuordnung ?? []) !== JSON.stringify(s.verzugZuordnung ?? [])) {
@@ -334,8 +350,8 @@ export function laufAenderungenProtokollieren(
       });
     }
   }
-  for (const a of alt.steps) if (!neuIds.has(a.id)) schreibe(`Schritt „${a.name}“ entfernt`, null, 'termin');
-  if (besetzung.length > 0) schreibe(`Zuständigkeit nach der Besetzung geändert: ${besetzung.join('; ')}`);
+  for (const a of alt.steps) if (!neuIds.has(a.id)) schreibe(schrittEntfernt(a.name), null, 'termin');
+  if (besetzung.length > 0) schreibe(`${BESETZUNG_ZEILE}${besetzung.join('; ')}`);
 
   // Lauf
   if (alt.basis !== neu.basis && alt.basis && neu.basis && alt.basis.festgelegtAm !== neu.basis.festgelegtAm) {
@@ -378,20 +394,25 @@ export function laufAenderungenProtokollieren(
   return eintraege;
 }
 
-/** Texte zu Projektänderungen, die die Termine laufender Läufe verschieben. */
-export function projektAenderungen(alt: Project, neu: Project): string[] {
-  const texte: string[] = [];
+/** Geänderte freie Tage zweier Stände eines Projekts: „1 freier Tag entfernt (10.11.2026)“ – leer, wenn sie gleich sind. */
+export function freieTageAenderung(alt: Project, neu: Project): string {
   const vorher = new Set(alt.settings.feiertage ?? []);
   const nachher = new Set(neu.settings.feiertage ?? []);
   const dazu = [...nachher].filter((d) => !vorher.has(d)).sort();
   const weg = [...vorher].filter((d) => !nachher.has(d)).sort();
   // Eine Zeile je Speichern, auch wenn ein Dialog viele Tage auf einmal einträgt
-  const teile = [
+  return [
     freieTageText(dazu, 'ergänzt', [...nachher], neu.settings.freieTageNamen),
     freieTageText(weg, 'entfernt', [...vorher], alt.settings.freieTageNamen),
-  ].filter(Boolean);
-  if (teile.length > 0) texte.push(`Projekt: ${teile.join('; ')}`);
-  return texte;
+  ]
+    .filter(Boolean)
+    .join('; ');
+}
+
+/** Texte zu Projektänderungen, die die Termine laufender Läufe verschieben. */
+export function projektAenderungen(alt: Project, neu: Project): string[] {
+  const freieTage = freieTageAenderung(alt, neu);
+  return freieTage ? [`${PROJEKT_ZEILE}${freieTage}`] : [];
 }
 
 /**
@@ -433,6 +454,50 @@ export function freieTageSeitBasis(run: Pick<PlanRun, 'basis' | 'protokoll'>): P
  */
 export function freieTageVorBasis({ basis, protokoll }: Pick<PlanRun, 'basis' | 'protokoll'>): boolean {
   return Boolean(basis && (protokoll ?? []).some((p) => p.zeitpunkt < basis.festgelegtAm && FREIE_TAGE_ZEILE.test(p.text)));
+}
+
+/** Eine umbenannte oder ersetzte Funktion – eine Zeile für mehrere Schritte. */
+export const FUNKTIONEN_ZEILE = /^Funktion von \d+ Schritten geändert: /;
+/** Ein Schritt ist erledigt, übersprungen oder wieder offen – nur solche Zeilen ändern seinen Status. */
+export const STATUS_ZEILE = /^„.*“ (?:erledigt|übersprungen|jetzt (?:erledigt|übersprungen)|wieder geöffnet)/;
+/** Ein Rücksprung oder eine erneute Bearbeitung – eine Zeile, die auch andere Schritte zurücksetzt. */
+export const RUECKSPRUNG_ZEILE = /(?:Rücksprung zu „.*?“|erneute Bearbeitung), Durchlauf (\d+), /;
+
+/**
+ * Was eine Zeile über den Stand ihres Schritts sagt – und ob er noch so ist. Nach einem Abgleich, der
+ * den Stand der Sicherung nahm, stehen die eigenen Zeilen weiter im Protokoll, gelten aber nicht mehr:
+ * Wer an ihnen abliest, wer weiter ist, hielte Zurückgenommenes sonst für Arbeit. Die Wortlaute stehen
+ * in `laufAenderungenProtokollieren` und `abschlussText`; wer sie ändert, zieht die Muster mit. Passt
+ * keines, gilt die Zeile – schlimmstenfalls warnt der Abgleich einmal zu viel.
+ */
+const STAND_ZEILEN: [RegExp, (s: RunStep, wert: string) => boolean][] = [
+  [RUECKSPRUNG_ZEILE, (s, durchlauf) => s.durchlauf >= Number(durchlauf)],
+  [
+    /^„.*?“ (?:erledigt|übersprungen) \(Ist (\d\d\.\d\d\.\d{4})[,)]/,
+    (s, ist) => (istErledigt(s) && datum(s.istDatum) === ist) || s.historie.some((h) => datum(h.ist) === ist),
+  ],
+  [/^Soll von „.*?“ von Hand gesetzt: (\d\d\.\d\d\.\d{4})/, (s, soll) => s.sollManuell && datum(s.sollDatum) === soll],
+  [/^Frist von „.*?“ geändert: .* → (.*)$/, (s, frist) => tageText(s.fristTage) === frist],
+];
+/** Ebenso für das Ende des Laufs selbst. */
+const LAUF_ENDE = /^Planlauf (?:abgebrochen|beendet: )/;
+
+/**
+ * Hat jemand mit dieser Zeile am Planlauf gearbeitet, und steht das im Lauf noch so? Daran liest der
+ * Abgleich mit einer Sicherung ab, welche Seite einen Lauf weitergeführt hat (domain/abgleichEintraege.ts).
+ * Nicht dazu zählen Zeilen eines früheren Abgleichs, einer Umstellung und solche, die nichts am Lauf
+ * selbst sagen (`NICHT_AM_LAUF`).
+ */
+export function arbeitAmLauf(p: ProtokollEintrag, run: Pick<PlanRun, 'steps' | 'status'>): boolean {
+  if (p.quelle === 'import' || p.bearbeiter === UMSTELLUNG_FASSUNG13 || NICHT_AM_LAUF.some((z) => p.text.startsWith(z))) return false;
+  if (LAUF_ENDE.test(p.text)) return run.status === 'abgebrochen';
+  const schritt = p.stepId ? run.steps.find((s) => s.id === p.stepId) : undefined;
+  if (!schritt) return true;
+  for (const [muster, gilt] of STAND_ZEILEN) {
+    const wert = muster.exec(p.text)?.[1];
+    if (wert !== undefined) return gilt(schritt, wert);
+  }
+  return true;
 }
 
 /** „2026“, „2026 und 2027“, „2026, 2027 und 2028“. */
@@ -484,7 +549,6 @@ function freieTageText(tage: string[], was: 'ergänzt' | 'entfernt', kontext: st
   return `${zahl} ${was}: ${teile.join(', ')}`;
 }
 
-const EINGANG_SOLL_ZEILE = 'Eingang Soll des Eintrags geändert: ';
 const eingangSollText = (alt: string | null | undefined, neu: string | null | undefined) =>
   `${EINGANG_SOLL_ZEILE}${datum(alt)} → ${datum(neu)}`;
 

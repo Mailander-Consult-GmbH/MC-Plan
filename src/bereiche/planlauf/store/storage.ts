@@ -47,6 +47,7 @@ import { anstehendeSchritte, istErledigt, statusAbgleichen, verfolgen } from '..
 import { basisplanFestlegen, basisVerlegen, eingangSollDesBasisplans } from '../domain/simulation';
 import { basisNachtragen } from '../domain/bestand';
 import { pflichtenheftFassung20 } from '../domain/pflichtenheft';
+import { UMSTELLUNG_FASSUNG13 } from '../domain/protokoll';
 import { gliedern } from '../domain/workflowGraph';
 import { regelAnNaechste, uebergabeRegeln } from '../domain/mailRegeln';
 import { workflowStandWert } from '../domain/pflichtenheft';
@@ -617,9 +618,6 @@ function mitNacharbeit(antworten: { nacharbeit?: boolean }[]): never {
   return antworten.map((a, i) => ({ ...a, nacharbeit: a.nacharbeit ?? i > 0 })) as never;
 }
 
-/** Bearbeiter der Protokolleinträge, die die Umstellung selbst schreibt. */
-const UMSTELLUNG = 'KaPlan (Umstellung auf Fassung 13)';
-
 /**
  * Erinnerungen ab Fassung 13: Aus der früheren „letzten Erinnerung“ wird ein
  * Eintrag – ohne Person und Durchlauf, weil beides seitdem gewechselt haben
@@ -660,7 +658,7 @@ function wiedereingangSchaetzen(run: PlanRun, heute: string, zeitpunkt: string):
     if (run.status !== 'laufend' || !anstehend.has(s.id)) return s;
     protokoll.push({
       zeitpunkt,
-      bearbeiter: UMSTELLUNG,
+      bearbeiter: UMSTELLUNG_FASSUNG13,
       stepId: s.id,
       text: `Wiedereingang von „${s.name}“ war nicht gespeichert – auf ${formatDate(heute)} gesetzt, bitte prüfen`,
     });

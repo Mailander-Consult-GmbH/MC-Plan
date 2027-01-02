@@ -2910,9 +2910,9 @@ Projekte archiviert sind. **Einspielen** liest eine
 solche Datei – Sicherungen der anderen Bereiche weist es mit Hinweis ab („… bitte dort
 einspielen.“) – und bietet danach **Alles ersetzen** oder **Abgleichen und auswählen**: Der Abgleich
 vergleicht Sicherung und Bestand je Element – übergreifend Gewerke, Funktionen, E-Mail-Vorlagen und
-Workflows, je Projekt Projektdaten, Funktionen, Kontakte, Projekt-Workflows und Einträge samt Plänen
-und Planläufen – und kennzeichnet sie als neu, geändert, gleich, nur im Bestand oder im Bestand
-gelöscht. Gewählte Elemente werden samt Abhängigkeiten übernommen; bei Läufen gleicher Kennung
+Workflows, je Projekt Projektdaten, Pflichtenheft, Funktionen, Kontakte, Projekt-Workflows und
+Einträge samt Plänen und Planläufen – und kennzeichnet sie als neu, geändert, gleich, nur im Bestand
+oder im Bestand gelöscht. Gewählte Elemente werden samt Abhängigkeiten übernommen; bei Läufen gleicher Kennung
 werden Protokoll, frühere Durchläufe und Erinnerungen beider Seiten vereinigt (als geändert gilt ein
 Lauf auch, wenn nur der Verursacher einer erneuten Bearbeitung ein anderer ist). Einträge gleicher
 Codierung mit anderer Kennung gelten als „vermutlich dasselbe“, ein Projekt mit gleicher Kennung und
@@ -2923,6 +2923,43 @@ Eintrag oder einem als Kopie übernommenen Projekt, dessen Funktionen es nennen.
 danach nicht stimmig,
 wird nichts übernommen. Dazu merkt sich der Bestand Löschungen (Löschvermerke) und den
 Änderungszeitpunkt von Projekten, Einträgen, Kontakten, Funktionen und Workflows.
+
+Was hier an Planläufen eingetragen ist, nimmt der Abgleich nicht ohne Warnung zurück:
+
+* **Planläufe:** Je Plan gilt die Seite, die an seinem Planlauf gearbeitet hat – auch innerhalb eines
+  Planverzeichnisses, dessen Pläne einzeln laufen. Haben beide gearbeitet, gilt die Sicherung, und die
+  Zeile nennt, was sie zurücknimmt („Nimmt zurück, was hier eingetragen wurde: „Fachprüfung“ erledigt
+  (Ist 02.02.2027)“). Wer gearbeitet hat, steht im Änderungsprotokoll der Planläufe. Von „Prüfbericht
+  erstellt am …“ bleibt der jüngere Tag. Ausnahme: Haben drei Personen am selben Schritt gearbeitet,
+  liest die Warnung, wer die Sicherungen der beiden anderen übernimmt. Bei der Person, deren Eintrag
+  dabei weicht, kann er danach ohne Warnung entfallen – eine Freigabe-Nr. oder ein Ist ebenso wie ein
+  Soll oder eine Bemerkung.
+* **Gleichzeitig getauscht:** Haben zwei am selben Planlauf gearbeitet und übernimmt danach jede die
+  Sicherung der anderen, sind ihre Stände vertauscht. Beim nächsten Abgleich gilt für beide der zuletzt
+  übernommene; wer seinen dafür aufgibt, liest an der Zeile, was das ersetzt („Ersetzt, was hier gilt:
+  „Fachprüfung“ (erledigt)“). Danach haben beide denselben Stand. Zu dritt geht es nacheinander am
+  schnellsten: Eine übernimmt die Sicherungen der beiden anderen und gibt danach ihre weiter – tauschen
+  alle gleichzeitig, können solche Zeilen mit Warnung immer wiederkehren.
+* **Angaben der Einträge** (Titel, Bemerkung, Planpaket …): Es gilt der jüngere Stand. Haben beide
+  denselben Eintrag geändert, sagt das nur die Zeile mit den Feldnamen, keine Warnung.
+* **„im Bestand weiter“** heißt: Die Sicherung bringt zu diesem Eintrag nichts Neues; ihre Warnung
+  steht gedämpft, solange die Zeile nicht gewählt ist.
+* **„im Bestand später geändert“** heißt: Der Stand hier ist jünger, die Sicherung hat in den genannten
+  Feldern aber etwas anderes, etwa eine Bemerkung der Kollegin – bitte ansehen. Das gibt es bei
+  Einträgen, Kontakten, Funktionen und Workflows.
+* **„alle wählen“** lässt beide aus, ebenso hier Gelöschtes. Einzeln gewählt, stellen diese Zeilen den
+  Stand der Sicherung her, etwa aus einer älteren eigenen.
+* **Pflichtenheft:** Es hat eine eigene Zeile. Wer nur die Projektdaten übernimmt, behält das eigene;
+  die Warnung nennt die Ausgaben, die mit dem Ersetzen verloren gingen. Die gemerkten Spalten der
+  Importe bleiben, geänderte freie Tage nennt die Zeile der Projektdaten beim Namen.
+* **Gelöschtes:** Ein hier gelöschter Plan oder Planlauf kommt nicht mit seinem Verzeichnis oder
+  Eintrag zurück, sondern steht in einer eigenen Zeile.
+* **Personen:** Eine Funktion hat auch nach dem Abgleich genau eine Person. Nimmt eine Person der
+  Sicherung jemandem eine Funktion ab, steht es an ihrer Zeile („übernimmt Planprüfer KIB von Yuki
+  Tanaka“), sie ist nicht vorgewählt, und die Kurzmeldung zählt die neu besetzten Funktionen.
+
+Vorgewählt ist nur Neues, das hier nichts zurücknimmt. Gewählte Zeilen mit Warnung stehen in Rot, der
+Fuß des Dialogs zählt sie.
 
 **Alles ersetzen** stellt den Stand der Sicherung her – auch Projektname, Kontaktdaten und Besetzung
 und den Archivstand ihrer Projekte (eine ältere Sicherung nennt ihn nicht; dann bleibt er, wie er
@@ -4368,7 +4405,9 @@ src/
         personenName.ts  Voller Name in einer Zelle: in Anrede, Vor- und Nachname trennen, mit
                      einer vorhandenen Person abgleichen – Funktionen-Import; Vergleich zweier
                      Namen (namenSchluessel) auch für empfaenger.ts
-        abgleich.ts  Selektiver Abgleich mit einer Sicherung
+        abgleich.ts  Selektiver Abgleich mit einer Sicherung: Elemente, Vorbelegung, Übernehmen
+        abgleichEintraege.ts  Einträge und Planläufe darin: welche Seite gilt, Warnungen, „im
+                     Bestand weiter“
         terminrechner.ts  Späteste Übergabe bzw. Ende des Planlaufs aus einem Workflow (freie
                      Tage: terminrechnerFeiertage)
         workflowGraph.ts  Gliederung, Bearbeitung und Prüfung eines Workflows für den Editor,
