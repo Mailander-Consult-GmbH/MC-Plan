@@ -1,7 +1,9 @@
 /**
  * Projektliste mit Anlage- und Bearbeitungsdialog. Die Kacheln nennen nur
  * Projektnummer, Projektname, Beschreibung und die anderen Bereiche des
- * Projekts. Darunter die im Bereich
+ * Projekts. Trifft die Suche kein Projekt, sucht sie in den Plänen: Die Kachel
+ * nennt dann den gefundenen Plan statt der Beschreibung und öffnet die Planliste
+ * mit derselben Suche. Darunter die im Bereich
  * archivierten Projekte und – grau hinterlegt – Projekte aus anderen Bereichen
  * zum Übernehmen (Projektregister, src/gemeinsam/). Ob ein neues Projekt den
  * Stern bekommt, sagt `neuesProjektMarkieren` (domain/markierung.ts);
@@ -20,7 +22,9 @@ import { projektTitel } from '../../../gemeinsam/register';
 import { vorgabeFeiertage } from '../domain/feiertage';
 import { neuesProjektMarkieren } from '../domain/markierung';
 import { leereStammdaten, type Project } from '../domain/types';
+import { planlisteMitSuche } from '../lib/listenZustand';
 import type { Route } from '../lib/router';
+import { CodierungText, eintragName } from '../components/common';
 import { useErfolgsmeldung } from '../components/useErfolgsmeldung';
 import { useSternUmschalten } from '../components/useSternUmschalten';
 import { useStore } from '../store/store';
@@ -37,10 +41,17 @@ export function Projekte({ navigate }: { navigate: (r: Route) => void }) {
   const [suche, setSuche] = useState('');
   const [dialog, setDialog] = useState<{ project?: Project } | null>(null);
 
+  const passend = nachSuche(data.projects, suche, (p) => [p.name, p.nummer, p.gNummer, p.beschreibung]);
+  // Nur wenn kein Projekt selbst passt: Codierung und Titel der Pläne und Planverzeichnisse. Ein kopierter
+  // Dateiname trägt „.pdf“, die Codierung nicht.
+  const planSuche = suche.trim().replace(/\s*\.pdf$/i, '');
+  const plaene =
+    passend.length === 0 && planSuche
+      ? nachSuche(data.documents.filter((d) => d.kind !== 'paket'), planSuche, (d) => [d.nummer, d.titel])
+      : [];
+  const mitPlan = new Set(plaene.map((d) => d.projectId));
   // Nach der Projektnummer – wie in Seitenleiste und Übersicht
-  const projekte = nachSuche(data.projects, suche, (p) => [p.name, p.nummer, p.gNummer, p.beschreibung]).sort(
-    nachProjektnummer,
-  );
+  const projekte = (plaene.length > 0 ? data.projects.filter((p) => mitPlan.has(p.id)) : passend).sort(nachProjektnummer);
   const archiviert = useArchivierte('planlauf');
   const aktive = projekte.filter((p) => !archiviert.has(p.id));
   const archivierte = projekte.filter((p) => archiviert.has(p.id));
@@ -48,19 +59,30 @@ export function Projekte({ navigate }: { navigate: (r: Route) => void }) {
   const ohneTreffer = useSucheOhneTreffer('planlauf', suche, archivierte.length, ladeZustand === 'ok');
 
   const karte = (p: Project) => {
+    const gefunden = plaene.filter((d) => d.projectId === p.id);
+    const weitere = gefunden.length - 1;
     return (
       <button
         key={p.id}
         type="button"
         className="card card-click gem-kachel"
-        onClick={() => navigate({ view: 'projekt', projectId: p.id, tab: 'uebersicht' })}
+        onClick={() => {
+          if (gefunden.length > 0) planlisteMitSuche(p.id, planSuche);
+          navigate({ view: 'projekt', projectId: p.id, tab: gefunden.length > 0 ? 'plaene' : 'uebersicht' });
+        }}
       >
         <div className="card-pad">
           <div className="row-between" style={{ alignItems: 'flex-start' }}>
             <div style={{ minWidth: 0 }}>
               <div className="mono tertiary">{p.nummer}</div>
               <h2 style={{ marginTop: 2 }}>{p.name}</h2>
-              {p.beschreibung ? (
+              {gefunden.length > 0 ? (
+                // Ungekürzt, auch schmal: Nach der Codierung wurde gesucht
+                <div className="small muted wrap-anywhere" style={{ marginTop: 3 }}>
+                  <CodierungText text={eintragName(gefunden[0])} />
+                  {weitere > 0 ? ` +\u00a0${weitere}\u00a0${weitere === 1 ? 'weiterer' : 'weitere'}` : null}
+                </div>
+              ) : p.beschreibung ? (
                 <div className="small muted truncate" style={{ marginTop: 3 }} title={p.beschreibung}>
                   {p.beschreibung}
                 </div>
@@ -100,7 +122,7 @@ export function Projekte({ navigate }: { navigate: (r: Route) => void }) {
     <div className="stack">
       <div className="row-between wrap">
         <div className="row wrap">
-          <Search value={suche} onChange={setSuche} placeholder="Projekt, Nummer …" />
+          <Search value={suche} onChange={setSuche} placeholder="Projekt, Plan, Nummer …" />
           <span className="small tertiary">
             Mit Stern markierte Projekte erscheinen in Übersicht, Fristen & Erinnerungen und Seitenleiste.
           </span>
