@@ -904,8 +904,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       hinweise.push(
         `Planpaket „${z.paketName}“ gilt nicht – der Plan folgt seinem Planverzeichnis (${paket ? `„${paket.name}“` : 'ohne Planpaket'})`,
       );
-    } else if (paket && entsteht(paket) && (genannt || z.doc.kind === 'verzeichnis')) {
-      hinweise.push(`Planpaket „${paket.name}“ wird angelegt`);
+    } else if (genannt && entsteht(genannt)) {
+      hinweise.push(`Planpaket „${genannt.name}“ wird angelegt`);
     }
     if (verzeichnis && z.parentNummer) {
       if (entsteht(verzeichnis)) {
@@ -1567,10 +1567,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       );
     }
     if (startet !== 'eigen') return '–';
+    // Nennt die Zeile eines neuen Verzeichnisses kein Planpaket, übernimmt es das seiner Pläne
+    const paket = stand === 'neu' && !z.paketName ? einordnungVon(z).paketVon(z) : null;
     return (
       <>
         {name}
         {!vorlagen.some((t) => t.id === z.workflowId) ? <span className="tertiary small"> (gewählter Workflow)</span> : null}
+        {paket && !z.parentNummer ? <div className="tertiary small">Planpaket: {paket.name}</div> : null}
         {z.parentNummer ? <div className="tertiary small">untergeordnet: {z.parentNummer}</div> : null}
       </>
     );
