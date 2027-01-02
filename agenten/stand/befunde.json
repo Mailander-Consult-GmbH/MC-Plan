@@ -9078,7 +9078,7 @@
       "iteration": 9,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: Was KaPlan nicht lesen kann, sagt es – nicht aber, was stattdessen in der Datei stehen muss („KW 12“, „Ende März“, altes .xls)",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ (Hinweise an der Zeile, Meldung zur Datei)",
       "art": "verstaendlichkeit",
@@ -9114,14 +9114,15 @@
         "grund": "Runde 14, Paket 4, mit F-0165: sagen, was in der Datei stehen muss.",
         "am": "2027-01-02T04:43:10.429Z"
       },
-      "mitPaket": "F-0126"
+      "mitPaket": "F-0126",
+      "abgeschlossenAm": "2027-01-02T10:57:11.856Z"
     },
     {
       "id": "F-0126",
       "iteration": 9,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T00:36:45.791Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Vorlage der Planliste: Die vier Beispielzeilen von KaPlan werden beim Einlesen als echte Pläne angelegt und sind sofort überfällig",
       "ansicht": "Projekt · Planliste · Dialog „Pläne aus Excel einlesen“ · „Vorlage“ und Vorschau; Fristen & Erinnerungen",
       "art": "bedienung",
@@ -9162,12 +9163,83 @@
         "zweig": "arbeit/F-0126",
         "iteration": 14,
         "begonnenAm": "2027-01-02T09:32:01.617Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0125",
           "F-0165"
-        ]
-      }
+        ],
+        "zusammenfassung": "Die vier Beispielzeilen der Planlisten-Vorlage sind beim Einlesen erkannt (Codierung und Titel zugleich, auch aus früheren Vorlagen), nicht vorgewählt und als „Beispielzeile der Vorlage“ benannt, aber wählbar; im Funktionen-Import werden die erfundenen Personen (Name und E-Mail zugleich) nicht übernommen, was einmal dasteht. Die Beispieltermine liegen zwei und vier Wochen nach dem Herunterladen. An einem unlesbaren Datum steht, was nötig ist, einmal darüber, was ohne Termin gilt; die Angabe der Liste steht am neuen Eintrag in der Bemerkung. Altes .xls, Kennwort und andere Dateien haben eigene, verständliche Meldungen. Der Hilfetext vor der Dateiwahl hat zwei bis drei statt zwölf Zeilen, „Neuer Eintrag“ in der leeren Planliste ist kein zweiter Hauptknopf. N-297: Ein Plan, dessen gewähltes Planverzeichnis (oder Planpaket) in einem anderen Fenster gelöscht wurde, wird als Einzelplan mit eigenem Planlauf gespeichert.",
+        "commits": [
+          "9598e68fbabff428e86d71b344d9f8d15e63be95",
+          "d505981c1ee993dad07fb3a5e164a4afa215bdb6",
+          "369961b0f626f8e5f930bd650fb308ef3155b24f",
+          "f33d8027176e23d291c9c1fc626b82cbd5242743",
+          "5f6cadb1db086ccb93a80235a674a81fc3bbcab1",
+          "43a4d83c21a557b312b4c1684654b4f772424faf",
+          "cd7a95eaa56b7ba097df3e8aaa4052c7edfb3d07"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/importVorlagen.ts",
+          "src/bereiche/planlauf/pages/projekt/PlaeneImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/RollenImport.tsx",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/shared/xlsxLesen.ts"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/014/claude-md-F-0126.diff (Vorschlag, nicht übernommen)"
+        ],
+        "offen": "1) Das Demoprojekt führt drei Einträge mit Codierung und Titel der Vorlagenbeispiele: Wer seine Kurzfassung in ein anderes Projekt einliest, findet diese drei nicht vorgewählt und als Beispiel benannt. Demodaten blieben auftragsgemäß unverändert. 2) Sind Beispiele in einem Testprojekt schon angelegt, zeigt dieselbe Datei „unverändert“; eine neu heruntergeladene Vorlage hat andere Termine – dann „ändert“ mit „Beispielzeile der Vorlage“, nicht vorgewählt. Ein von Hand geänderter Index gilt als eigene Angabe und ist vorgewählt. 3) Im Funktionen-Import lassen sich die Beispielpersonen nicht wählen (dort gibt es keinen Haken je Zeile), auch nicht mit anderer Funktion, solange Name und E-Mail die der Vorlage sind. 4) Von F-0125 bewusst weggelassen: Sammelkasten und Zusatz in der Kurzmeldung zu fehlendem Eingang Soll, Satz zum Datumsformat im Hilfetext; „29/03/2027“ und „KW 12“ werden weiter nicht gedeutet. 5) Die Kennung am Dateianfang ist bei .xls und .xlsx mit Kennwort dieselbe, deshalb nennt eine Meldung beides; geprüft ist das nur mit der Testdatei 07_alt.xls, die diese Kennung trägt, nicht mit einer in Excel gespeicherten .xls oder Kennwort-Datei. 6) Über N-297 hinaus gilt dasselbe für ein gelöschtes Planpaket. 7) Nicht geprüft: Firefox, Safari, Bildschirmleser. 8) CLAUDE.md: Vorschlag claude-md-F-0126.diff, anwendbar nach F-0161.",
+        "geliefertAm": "2027-01-02T10:51:23.428Z",
+        "zusammengefuehrt": "11671c6",
+        "claudeMd": "agenten/stand/claude-md/F-0126.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.7,
+          "urteil": "nachbessern",
+          "begruendung": "Die Beispiele der Vorlage werden nicht mehr versehentlich als Pläne oder Personen angelegt, auch nicht aus früheren Vorlagen. Falsche Dateien (altes .xls, Kennwort, PDF) bekommen verständliche Meldungen, und der Hilfetext vor der Dateiwahl ist von zwölf auf zwei bis drei Zeilen geschrumpft. Ich habe 185 Listen in 740 Ansichten gegen die bisherige Fassung eingelesen; an echten Zeilen hat sich außer den neuen Texten nichts verschlechtert. Zwei Aussagen stimmen aber noch nicht: In einer fortgeschriebenen Planliste steht „Ohne gültiges Eingang Soll gelten Termine ab heute“ auch über Plänen, die KaPlan schon führt und deren Termin unverändert bleibt. Und wer die Bemerkung einer überschriebenen Beispielzeile ergänzt, hat danach an seinem echten Plan „Beispielzeile – bitte ersetzen oder löschen“ stehen.",
+          "kriterien": {
+            "nutzen": 2,
+            "umsetzung": 2.5,
+            "bedienung": 2.8,
+            "regeltreue": 2.3
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "1. Satz der orangen Leiste (PlaeneImport.tsx, „ Ohne gültiges Eingang Soll gelten Termine ab heute.“): Er gilt nur für neue Einträge, sagt das aber nicht. Nachgestellt mit d/4c_erst.xlsx (vier Pläne, Eingang Soll 26.03.2027 bzw. 15.12.2026), dann d/4e_gemischt.xlsx: AEN-1 („ändert“), AEN-2 („neuer Index“) und AEN-3 („unverändert“) nennen „KW 14“ bzw. „Ende April“, NEU-1 ist neu. Die Leiste zählt vier Zeilen und sagt „Ohne gültiges Eingang Soll gelten Termine ab heute.“; tatsächlich behalten AEN-1 bis AEN-3 den 26.03.2027, nur NEU-1 rechnet ab heute. Das frühere „– nicht übernommen“ an der Zeile, das die vorhandenen richtig beschrieb, ist zugleich entfallen (Bild F-0126-gutachter-datum-gemischt.jpg). Bitte die neuen Einträge nennen, etwa „Für neue Einträge ohne gültiges Eingang Soll gelten Termine ab heute.“ – sonst nichts hinzufügen. README („… sagt, was für neue Planläufe daraus folgt …“) und INVENTAR zitieren den Satz wörtlich, bitte mitziehen.\n2. `ohneBeispielVermerk` (domain/importVorlagen.ts) erkennt den Vermerk nur, wenn die ganze Zelle unverändert ist. Ergänzt oder gekürzt geht er in den echten Plan (d/9_vermerk.xlsx): VER-2 „Beispielzeile – bitte ersetzen oder löschen. Einzelplan mit eigenem Planlauf. Mit Prüfstatik 2 abstimmen.“, VER-3 „Beispielzeile – bitte ersetzen oder löschen. Bitte eilig.“, VER-4 nur der Vermerk ohne Punkt, VER-5 mit Text davor; ebenso die Notiz einer Person im Funktionen-Import (d/f_teilw.xlsx, Mara Testmann). Der Vermerk ist mit dieser Änderung erst in die Planlisten-Vorlage gekommen und fordert dazu auf, den Plan zu löschen; README („den Vermerk … übernimmt KaPlan nicht als Bemerkung“) behauptet das Gegenteil. Bitte: unveränderte Zelle wie bisher leer, sonst nur `BEISPIEL_VERMERK` samt Punkt dahinter herausnehmen und den Rest getrimmt übernehmen. Erwartet: VER-3 „Bitte eilig.“, VER-4 leer, VER-5 „Eilig! Läuft im Verzeichnis mit.“, Mara Testmann „Nur vormittags.“; VER-1 (unverändert) bleibt leer.\n3. Klein, bitte mit erledigen: Der Satz aus 1. fehlt, wenn die neuen Pläne in einem Planverzeichnis mitlaufen, das der Import erst anlegt (`terminAbHeute` prüft nur `laufArt(…) === 'eigen'`). d/4b_nurplv.xlsx: drei Pläne mit „KW 12“ im neuen Verzeichnis VX-PLV-1 – dessen Planlauf startet mit Terminen ab heute, die Vorschau sagt es nicht. Der Satz soll auch dann stehen, wenn der Plan ein Verzeichnis nennt, das weder KaPlan noch eine andere Zeile führt, und kein Plan dieses Verzeichnisses in der Datei ein gültiges Eingang Soll hat (dann gilt das früheste, `eingangVon`).\nDanach prüfen: die vier Dateien oben (agenten/.arbeit/014/gutachter-F-0126/d/), ein Import nur mit neuen und einer nur mit vorhandenen Plänen (Satz fehlt dort weiterhin). Alles Übrige am Paket kann bleiben, wie es ist.",
+          "am": "2027-01-02T10:32:09.390Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.9,
+        "urteil": "uebernehmen",
+        "begruendung": "Die Beispiele der Vorlage werden nicht mehr versehentlich als Pläne oder Personen angelegt. Falsche Dateien bekommen verständliche Meldungen, und der Hilfetext vor der Dateiwahl hat zwei bis drei statt zwölf Zeilen. Die Mängel der ersten Abgabe sind behoben: „Termine ab heute“ bezieht sich jetzt ausdrücklich auf neue Einträge und erschien in 19 nachgestellten Listen nur, wenn wirklich ein Planlauf ab heute beginnt, und am echten Plan bleibt der Vermerk „Beispielzeile – bitte ersetzen oder löschen“ nicht mehr stehen. In seltenen Mischfällen fehlt der Satz; an jeder betroffenen Zeile steht dann trotzdem, welches Datum nicht lesbar ist.",
+        "kriterien": {
+          "nutzen": 1.8,
+          "umsetzung": 2,
+          "bedienung": 1.9,
+          "regeltreue": 1.9
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-02T10:56:32.428Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0126-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0126-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-02T10:57:11.856Z"
     },
     {
       "id": "F-0127",
@@ -11930,7 +12002,7 @@
       "iteration": 11,
       "tester": "team",
       "gemeldetAm": "2027-01-01T11:46:30.287Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Excel-Import: Zwölf Zeilen Hilfetext am Stück, bevor man eine Datei wählt – kaum jemand liest sie, das Wichtige geht unter",
       "ansicht": "Planliste · „Excel-Import …“, Reiter „Funktion“ · „Excel-Import …“, leere Planliste",
       "art": "verstaendlichkeit",
@@ -11966,7 +12038,8 @@
         "grund": "Runde 14, Paket 4: Hilfetext der Importe kürzen.",
         "am": "2027-01-02T04:43:10.370Z"
       },
-      "mitPaket": "F-0126"
+      "mitPaket": "F-0126",
+      "abgeschlossenAm": "2027-01-02T10:57:11.856Z"
     },
     {
       "id": "F-0166",
@@ -12290,7 +12363,7 @@
       "iteration": 13,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T22:31:02.275Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Funktion in einem Gewerk umbenannt: Workflows suchen weiter den alten Namen, die Meldung sagt nur „Funktion gespeichert.“",
       "ansicht": "Planlaufmanagement · Einstellungen → Funktionen, Dialog der Funktion; Folge im Projekt · Reiter „Funktion“, Karte „Lücken der Zuständigkeit“",
       "art": "bedienung",
@@ -12327,7 +12400,8 @@
         "was": "umsetzen",
         "grund": "Runde 14, Paket 5, mit F-0182: Kurzmeldung beim Umbenennen.",
         "am": "2027-01-02T04:43:10.596Z"
-      }
+      },
+      "mitPaket": "F-0182"
     },
     {
       "id": "F-0173",
@@ -13012,7 +13086,7 @@
       "iteration": 13,
       "tester": "team",
       "gemeldetAm": "2027-01-01T22:31:02.277Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Ablaufprüfung sagt „Vollständig“, obwohl der Planlauf nach der Nacharbeit vorzeitig als abgeschlossen endet",
       "ansicht": "Workflow-Editor · Ablaufbild, Entscheidung mit Antwort „Nein“",
       "art": "fehler",
@@ -13048,6 +13122,16 @@
         "was": "umsetzen",
         "grund": "Runde 14, Paket 5: Ablaufprüfung.",
         "am": "2027-01-02T04:43:10.542Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0182",
+        "iteration": 14,
+        "begonnenAm": "2027-01-02T10:57:11.947Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0172"
+        ]
       }
     },
     {

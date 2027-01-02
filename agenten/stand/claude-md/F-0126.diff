@@ -1,0 +1,30 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index a77e855..55d113d 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1429,7 +1429,14 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     einer nicht erkannten Spalte verloren (`nichtErkannteAngaben`), steht die Zeile „Überschriften
+     aus Zeile …“ im orangen Kasten statt in Grau – führt die Liste die Angabe nicht, bleibt sie grau.
+     Die Langfassung des Exports ist keine Planliste (`exportAusKaPlan`, erkannt an „Prozessschritt“
+-    und „Schrittart“): Der Import liest sie nicht, sondern sagt es,
++    und „Schrittart“): Der Import liest sie nicht, sondern sagt es. Die Beispielzeilen der beiden
++    Vorlagen stehen ebenfalls in `domain/importVorlagen.ts`; ob eine gelesene Zeile eine davon ist,
++    sagen allein `istPlanBeispiel` (Codierung und Titel zugleich) und `istFunktionsBeispiel` (Name und
++    E-Mail zugleich) – auch für früher heruntergeladene Vorlagen: Ein geändertes Beispiel braucht
++    daneben seinen bisherigen Schlüssel. Pläne daraus sind in der Vorschau nicht vorgewählt
++    (`Zeile.beispiel`, ohne Hinweise, und sie zählen nicht mit, wo der Import die Datei beurteilt),
++    Funktionen werden nicht übernommen. Ein unlesbares Datum („KW 12“) steht am neuen Eintrag im
++    Wortlaut in der Bemerkung,
+   * `domain/importTabelle.ts` Blatt und Kopfzeile beider Excel-Importe als reine Funktionen: Zur
+     Wahl stehen die Blätter einer Mappe mit mehr als einer Zeile (`blaetterMitListe`; bei mehreren
+     zeigt der Dialog das Feld „Tabellenblatt“, `BlattAuswahl` in `components/SpaltenZuordnen.tsx`);
+@@ -1617,7 +1624,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     oder Art. Dazu `GeloeschtHinweis` für Dialoge, deren Gegenstand ein anderes Fenster inzwischen
+     gelöscht hat (Eintrag, Planpaket, Funktion samt Besetzung, Workflow): im Fuß über den Knöpfen,
+     „Speichern“ ist dann gesperrt, die Eingaben bleiben; ob es so ist, liest der Dialog beim Zeichnen
+-    am Bestand ab (kein Zustand),
++    am Bestand ab (kein Zustand). Ein nur gewähltes Planverzeichnis oder Planpaket, das es nicht mehr
++    gibt, zählt im Eintragsdialog als nicht gewählt (`eltern`, `gewaehltesPaket`),
+   * `components/AuswahlLeiste.tsx` die Leiste der Sammelaktionen der drei Listen mit
+     Mehrfachauswahl (Klassen `.pl-auswahl-…` in `components/auswahl.css`): letztes Element der `Card`
+     mit `data-fokus-liste`, die Knöpfe der Liste als `children`, ein Hinweis darunter als `hinweis`.
