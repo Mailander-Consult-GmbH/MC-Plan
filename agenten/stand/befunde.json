@@ -5818,7 +5818,7 @@
       "iteration": 5,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-30T23:43:40.439Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Abgleich nennt nur, welches Feld abweicht, nicht den alten und neuen Wert – man wählt blind",
       "ansicht": "Dialog „Sicherung abgleichen“; Dialog „Sicherung einspielen“",
       "art": "verstaendlichkeit",
@@ -5856,7 +5856,8 @@
         "was": "umsetzen",
         "grund": "Runde 14, Paket 2, mit F-0180: alte und neue Werte nennen.",
         "am": "2027-01-02T04:43:10.142Z"
-      }
+      },
+      "mitPaket": "F-0180"
     },
     {
       "id": "F-0084",
@@ -9564,7 +9565,7 @@
       "iteration": 9,
       "tester": "team",
       "gemeldetAm": "2027-01-01T00:36:45.793Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Reiter „Planläufe“ zeigt Person, Funktion und Gewerk, findet sie über die Suche aber nicht; Planliste nennt bei einer Suche keine Trefferzahl",
       "ansicht": "Projekt · Reiter „Planläufe“ und „Planliste“, Suche",
       "art": "bedienung",
@@ -9600,14 +9601,15 @@
         "grund": "Runde 14, Paket 1, mit F-0135.",
         "am": "2027-01-02T04:43:10.034Z"
       },
-      "mitPaket": "F-0135"
+      "mitPaket": "F-0135",
+      "abgeschlossenAm": "2027-01-02T05:43:51.077Z"
     },
     {
       "id": "F-0135",
       "iteration": 9,
       "tester": "team",
       "gemeldetAm": "2027-01-01T00:36:45.793Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Planliste lässt sich nicht nach Gewerk oder Stand filtern",
       "ansicht": "Projekt · Reiter „Planliste“",
       "art": "funktion",
@@ -9650,18 +9652,89 @@
         "zweig": "arbeit/F-0135",
         "iteration": 14,
         "begonnenAm": "2027-01-02T04:43:10.649Z",
-        "nachbesserungen": 0,
+        "nachbesserungen": 1,
         "zusammen": [
           "F-0134"
-        ]
-      }
+        ],
+        "zusammenfassung": "Die Planliste lässt sich jetzt nach Gewerk und Stand des Planlaufs filtern (Angekündigt, Laufend, Abgeschlossen, Abgebrochen, Nicht gestartet) – in derselben Filterzeile wie in „Fristen & Erinnerungen“. „Alle LST-Pläne vor dem Eingang“ sind damit mit einem Kästchen gewählt. Die Suche findet, was in der Zeile steht: in „Planläufe“ auch Person, Funktion und Gewerk, in der Planliste auch „Index b“ und „Ausgabe 02“; die Planliste nennt dabei die Trefferzahl. Angekündigte Pläne heißen in der Spalte „Planlauf“ jetzt auch so. Ein früherer eigener Planlauf eines Plans, der im Verzeichnis mitläuft, ist über „Indexstände“ in seinem Dialog zu öffnen.",
+        "commits": [
+          "c04dc5a",
+          "e281c86",
+          "16d45a0",
+          "e8350bd",
+          "ef0d653"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/uebersicht.ts",
+          "src/bereiche/planlauf/pages/projekt/Plaene.tsx",
+          "src/bereiche/planlauf/pages/projekt/Uebersicht.tsx",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/components/auswahl.css",
+          "src/bereiche/planlauf/components/IndexStaende.tsx",
+          "src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx (nur Kommentar)"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/014/claude-md-F-0135.diff (Vorschlag, angewendet nach allen in REIHENFOLGE.txt)"
+        ],
+        "offen": "1. Auch ohne Filter anders als bisher: Ein Plan, der im Verzeichnis mitläuft und früher einen eigenen Lauf hatte, zeigt in der Spalte „Planlauf“ den Lauf des Verzeichnisses statt des alten; und angekündigte Einträge heißen dort „Angekündigt“ statt „Laufend“. 2. Ein überfälliger Eingang heißt im Reiter „Planläufe“ „Überfällig“, in der Planliste weiter „Angekündigt“ (wie in der Prüfung vorgesehen). 3. „Filter zurücksetzen“ hebt auch Suche, Art und „Codierung mehrfach vergeben“ auf, steht in der Filterzeile aber nur, wenn Gewerk oder Planlauf gewählt ist. 4. Nach einem Klick auf „Filter zurücksetzen“ verschwindet der Knopf, und der Tastaturfokus geht verloren; in Fristenliste und „Planläufe“ ist er gleich gebaut (nur am Code gesehen). Nicht angefasst. 5. N-207 bleibt bewusst liegen. 6. 300 Pläne mit je eigenem Planlauf passten im Test nicht in den localStorage; die Zeitmessung nutzt deshalb mitlaufende Pläne.",
+        "geliefertAm": "2027-01-02T05:31:30.736Z",
+        "zusammengefuehrt": "a4d8745",
+        "claudeMd": "agenten/stand/claude-md/F-0135.diff"
+      },
+      "gutachtenVerlauf": [
+        {
+          "note": 2.8,
+          "urteil": "nachbessern",
+          "begruendung": "Die Planliste lässt sich jetzt nach Gewerk und Stand des Planlaufs filtern, und die Suche findet Personen, Funktionen und Gewerke, die in der Zeile stehen. Das tut, was der Befund verlangt: In 2.058 Filterproben an 60 nachgespielten Projekten passte die gefilterte Liste immer zur ungefilterten, und Sammelaktionen wirken nur auf sichtbare Zeilen. Eines geht dabei aber verloren: Lief ein Plan früher selbst und läuft jetzt im Planverzeichnis mit, kommt man an seinen früheren Planlauf samt Nachweisen nirgends mehr heran – bisher öffnete ihn die Spalte „Planlauf“. Außerdem meldet KaPlan nach dem Anlegen eines Plans in einem beendeten Verzeichnis weiterhin, er laufe dort mit, und angekündigte Pläne heißen in der Spalte „Laufend“, fehlen aber unter dem Filter „Laufend“. Alle drei Punkte sind mit wenigen Zeilen zu beheben.",
+          "kriterien": {
+            "nutzen": 1.5,
+            "umsetzung": 3,
+            "bedienung": 2.5,
+            "regeltreue": 2.5
+          },
+          "pruefungen": {
+            "typecheck": true,
+            "build": true,
+            "darstellungen": true,
+            "doku": false
+          },
+          "nachbesserung": "1. FRÜHERER PLANLAUF NICHT MEHR ERREICHBAR (Rückschritt, Pflicht). Die Spalte „Planlauf“ zeigt beim mitlaufenden Plan jetzt zu Recht den Lauf des Verzeichnisses. Damit entfällt aber der einzige Weg zu einem früheren eigenen Lauf: Der Reiter „Planläufe“ führt Läufe mitlaufender Pläne nicht (`eigenstaendigeLaeufe`), und `IndexStaende` erscheint erst ab zwei Ständen – hier ist es fast immer genau einer (28 von 29 Fällen im Zufallsbestand), weil gebündelte Läufe nicht zählen. Nachstellen (Demodaten): a) NK-LST-SP-102 wählen → „Planläufe abbrechen …“ → „Planverzeichnis zuordnen …“ auf NK-KIB-PLV-001; b) NK-KIB-EÜ-001-GR herauslösen → „Neuer Index …“ → „Im Verzeichnis bündeln …“. Über alle Öffner von Planliste, Dialog und „Planläufe“ sind im Fall a bisher 7 von 7 Läufen erreichbar, jetzt 6 von 7. Dabei sagt der Dialog „Neuer Index“ zu: „… bleibt zum Nachschlagen erhalten … beide stehen unter „Indexstände“ am Eintrag.“ Abhilfe in `src/bereiche/planlauf/components/IndexStaende.tsx`: bei einem Plan ohne eigenen Planlauf (`!hatEigenenPlanlauf(doc, data.documents)`) schon ab einem Stand zeigen, sonst wie bisher ab zwei; nicht zeigen, wenn der einzige Stand der gerade geöffnete ist (`offenerLauf`). Einzahl im Kopf beachten (heute „… Planläufe dieses Eintrags, der neueste oben“), in Dialog und Karte. In einer Kopie erprobt: wieder 7 von 7 erreichbar. Zeile und Filter bleiben, wie sie sind.\n\n2. N-277 IST NUR HALB BEHOBEN (Pflicht). Der Hinweis im Dialog stimmt in allen neun geprüften Fällen. Nach „Speichern“ meldet die Kurzmeldung bei abgeschlossenem oder ersatzlos abgebrochenem Verzeichnislauf aber weiter „Plan angelegt – er läuft im Planlauf des Verzeichnisses mit.“ – das Gegenteil dessen, was eben im Hinweis stand. In `speichern` (`Plaene.tsx`, Zweig `!braucheLauf`, `addDocument`) diesen Satz nur bei `verzeichnisLauf?.status === 'laufend'`, sonst das vorhandene „Eintrag angelegt.“\n\n3. SPALTE UND FILTER WIDERSPRECHEN SICH BEI ANGEKÜNDIGTEN (Pflicht, klein). Filter „Angekündigt“: alle Zeilen tragen in der Spalte „Planlauf“ „Laufend“. Filter „Laufend“: Zeilen, in denen „Laufend“ steht, fehlen. Wer den Filter zum ersten Mal benutzt, hält die Liste für unvollständig; der Kommentar an `planlaufZeilen` und der Vorschlag zu CLAUDE.md sagen zudem, beides lese denselben Wert. Einfachste Abhilfe ohne neuen Text: In `laufZelle` bei `stand === 'angekuendigt'` das vorhandene gelbe Kennzeichen „Angekündigt“ (`badge gelb`) statt `RunStatusBadge` zeigen – so steht es auch in „Planläufe“ unter Status. Der Filter bleibt, wie er ist; das Kennzeichen am Titel bleibt ebenfalls, bei 400 px ist die Spalte nicht im Bild.\n\n4. DOKUMENTATION dazu: a) Der graue Zusatz „abgebrochen“ entfällt jetzt bei mitlaufenden Plänen, steht aber noch ohne Ausnahme in README (Absatz zum abgebrochenen Planlauf: „In der Planliste trägt der Eintrag den entsprechenden Zusatz (`Index B → C` bzw. `abgebrochen`)“) und INVENTAR („Einträge, deren Lauf durch einen neuen Index ersetzt oder ersatzlos abgebrochen wurde, tragen einen grauen Zusatz“). b) „Ab dem zweiten Planlauf eines Eintrags …“ zu den Indexständen: README an zwei Stellen, INVENTAR an zwei Stellen, Kopfkommentar von `IndexStaende.tsx`. c) README und INVENTAR zur Spalte „Planlauf“ um „Angekündigt“ ergänzen. d) `claude-md-F-0135.diff` nachziehen und danach wieder nach `REIHENFOLGE.txt` anwenden.",
+          "am": "2027-01-02T05:17:57.147Z"
+        }
+      ],
+      "gutachten": {
+        "note": 1.9,
+        "urteil": "uebernehmen",
+        "begruendung": "Die Planliste lässt sich jetzt nach Gewerk und Stand des Planlaufs filtern – „alle angekündigten LST-Pläne“ sind mit zwei Auswahlen zu sehen und mit einem Haken für die Sammelaktionen gewählt –, und die Suche findet Personen, Funktionen und Gewerke, die in der Zeile stehen. Die vier Mängel aus dem ersten Gutachten sind behoben: Der frühere Planlauf eines Plans, der heute im Verzeichnis mitläuft, ist im Eintrag wieder zu öffnen, die Meldung nach dem Anlegen stimmt, und die Spalte „Planlauf“ nennt dasselbe Wort wie der Filter. Geprüft an 60 nachgespielten Projekten (2.058 Filterproben ohne Abweichung), 242 Einträgen und 353 Planläufen im Vergleich mit der bisherigen Fassung sowie hell, dunkel, auf 400 px und mit eingeklappter Leiste. In der breiten Ansicht steht „Angekündigt“ nun zweimal in der Zeile – das ist doppelt, stört aber nicht.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 2,
+          "bedienung": 2,
+          "regeltreue": 2
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-02T05:43:16.844Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0135-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0135-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-02T05:43:51.077Z"
     },
     {
       "id": "F-0136",
       "iteration": 9,
       "tester": "team",
       "gemeldetAm": "2027-01-01T00:36:45.793Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Abgleich mit einer Sicherung übernimmt den Stern neuer Projekte – danach fehlen andere Projekte in Übersicht, Zähler und Fristenliste",
       "ansicht": "Seitenleiste „Sicherung“ → „Sicherung abgleichen“",
       "art": "fehler",
@@ -9696,7 +9769,8 @@
         "was": "umsetzen",
         "grund": "Runde 14, Paket 2, mit F-0180.",
         "am": "2027-01-02T04:43:10.201Z"
-      }
+      },
+      "mitPaket": "F-0180"
     },
     {
       "id": "F-0137",
@@ -12674,7 +12748,7 @@
       "iteration": 13,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-01T22:31:02.276Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "„Keine Unterschiede“, obwohl die Kollegin Pläne und Vorlagen gelöscht hat – Löschungen kommen beim Abgleich nie an",
       "ansicht": "Dialog „Sicherung abgleichen“ (Vorgabe „Nur Unterschiede“)",
       "art": "fehler",
@@ -12711,6 +12785,17 @@
         "was": "umsetzen",
         "grund": "Runde 14, Paket 2: zweite Stufe des Abgleichs, baut auf F-0178 auf.",
         "am": "2027-01-02T04:43:10.088Z"
+      },
+      "umsetzung": {
+        "programmierer": "schwer",
+        "zweig": "arbeit/F-0180",
+        "iteration": 14,
+        "begonnenAm": "2027-01-02T05:43:51.159Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0083",
+          "F-0136"
+        ]
       }
     },
     {

@@ -1,0 +1,60 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 31d3332..f2f16b8 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -533,12 +533,14 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   Zeichen hängt am Wort davor, wenn beides so nebeneinander in einer Angabe (Titel, Name des
+   Pakets …) einer Zeile steht („Bauabschnitt 1“), sonst zählt es für sich („LST 102“ findet
+   „NK-LST-SP-102“) – deshalb filtert sie die ganze Liste, nicht Zeile für Zeile. `texte` nennt die
+-  Angaben einzeln; was zusammengehört, ist eine (Gewerk und Index in der Planliste – „LST b“ –, Vor-
+-  und Nachname). Alle Suchen des Planlaufmanagements und `fremdeTreffer`
++  Angaben einzeln; was zusammengehört, ist eine (Gewerk und Index in Planliste und „Planläufe“ –
++  „LST b“ –, Vor- und Nachname). Alle Suchen des Planlaufmanagements und `fremdeTreffer`
+   (`src/gemeinsam/ProjektBereiche.tsx`) nutzen sie; `FunktionsAuswahl` teilt die Eingabe selbst,
+   Baubetriebsplanung und Projektsteuerung suchen in ihren eigenen Listen die Eingabe als Ganzes. Die
+   Planliste sucht auch in Planpaket und Planverzeichnis des Eintrags, nicht im Namen des Workflows
+-  („STE“ träfe sonst jeden Eintrag mit „VVBau STE“), die Projektliste auch in der G-Nummer.
++  („STE“ träfe sonst jeden Eintrag mit „VVBau STE“); der Reiter „Planläufe“ sucht auch in Funktion und
++  Person aller anstehenden Schritte, nicht im zuletzt erledigten („Freigabe“ träfe sonst jeden Lauf,
++  der sie hinter sich hat); die Projektliste auch in der G-Nummer.
+   `speicher.ts` verwaltet Rohkopien im `localStorage` (`rohkopieVorEinspielen`,
+   `nachRaeumenSpeichern`), misst den Füllstand (`speicherBelegt`, `speicherFrei` – ohne Rohkopien,
+   `SPEICHER_GRENZE` ist in Chromium gemessen) und hält für einen Store einen Stand, der sich nicht
+@@ -1440,6 +1442,17 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     und ein verbundener Index bricht an einem Eintrag ohne Index keinen Planlauf ab. Ob eine Zeile
+     auffällig wenig Angaben hat (`auffaelligWenigAngaben`), sagen dort ihre eigenen Zellen; verbundene
+     Werte nehmen den Verdacht nur von Zeilen mit Plancodierung und Titel, sie wecken keinen,
++  * `domain/uebersicht.ts` Gliederung und Zeilenwerte der Planlaufliste (auch für den Export) und
++    Planlauf und Stand je Eintrag der Planliste (`pages/projekt/Plaene.tsx`): `planlaufZeilen` ist
++    **die einzige Stelle dafür** – Spalte „Planlauf“, Kennzeichen „Angekündigt“, Farbe der Zeile und
++    der Filter „Planlauf: alle“ (`PLANLAUF_STAENDE`) lesen denselben Wert und zeigen dasselbe Wort
++    (solange „Eingang PLM“ ansteht „Angekündigt“, auch überfällig, nicht „Laufend“). Ein Plan, der im
++    Verzeichnis mitläuft, zählt mit dessen Lauf, auch wenn er früher einen eigenen hatte – dieser ist
++    dann nur über `IndexStaende` im Eintragsdialog zu öffnen; wo die Spalte „–“ zeigt (Verzeichnis
++    mit Plänen einzeln), ist der Stand `null` und steht unter keinem Filterwert. Welcher Lauf eines
++    Eintrags gezeigt wird, sagt `massgeblicherLauf` (ebenda, auch für den Eintragsdialog). Die
++    Filterzeile unter dem Kartenkopf
++    (`.pl-filterzeile` in `components/auswahl.css`) ist dieselbe wie in der Fristenliste,
+   * `domain/planlisteAktionen.ts` die Sammelaktionen der Planliste als reine Funktionen (Dialoge in
+     `components/PlanlisteAktionen.tsx`, Store `dokumenteEingangSoll`, `dokumenteVerzeichnis`):
+     `eingangSollStand`/`eingangSollAendern` (nur solange der erste Schritt offen ist,
+@@ -1613,7 +1626,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     stimmten die Zahlen der Kacheln nicht mehr mit der Liste überein, die sie öffnen. Ein neues
+     Feld im Zustand einer dieser Listen nimmt
+     `useGemerkt`; ein gemerkter Filter, den die Auswahlliste nicht mehr führt, fällt beim Aufbau
+-    auf „alle“ zurück (`filterPruefen` in `pages/Fristen.tsx` und `pages/projekt/Uebersicht.tsx`).
++    auf „alle“ zurück (`filterPruefen` in `pages/Fristen.tsx` und `pages/projekt/Uebersicht.tsx`;
++    das Gewerk der Planliste mit `useWahlNachziehen`, auch solange sie offen ist).
+     Rollposition und Fokus der geöffneten Zeile merkt `App.tsx` beim Öffnen (`stelleMerken` in
+     `gehe`; der Öffner der Zeile trägt `data-lauf-oeffner`) und stellt sie in einem Layout-Effekt
+     **nach** `useNachObenBeiSeitenwechsel` wieder her – `src/shared/scrollen.ts` bleibt dafür
+@@ -1961,7 +1975,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   (`engine.ts`), auch für den Planlisten-Import –: „Nur berichtigen“ ändert dann nur den Eintrag,
+   ein neuer Index startet über `neuerIndexStarten` einen neuen Lauf, der abgebrochene bleibt, wie
+   er ist. Die Läufe eines Eintrags je Index zeigt `IndexStaende`
+-  (`components/IndexStaende.tsx`).
++  (`components/IndexStaende.tsx`) – ab zwei Ständen, bei einem Plan, der im Verzeichnis mitläuft,
++  schon ab einem, sofern der nicht gerade geöffnet ist.
+ * Der Eintragsdialog (`PlanDialog` in `pages/projekt/Plaene.tsx`) bekommt stets den heutigen
+   Eintrag aus dem Bestand: Nachträge am Planlauf (bündeln, herauslösen, einzeln weiterführen,
+   ersatzlos abbrechen) lassen ihn offen, geänderte Felder bleiben stehen, unveränderte übernehmen
