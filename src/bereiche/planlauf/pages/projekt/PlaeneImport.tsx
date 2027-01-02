@@ -108,6 +108,13 @@
  * gedämpft. Die Abschlussmeldung nennt die gestarteten Läufe mit Schritten
  * ohne Person (eigene – Planlaufmanagement – zählen nicht).
  *
+ * Was nur für neue Einträge gilt: Planverzeichnis, Planpaket und Bemerkung eines
+ * vorhandenen Eintrags ändert der Import nicht. Nennt die Liste sie anders
+ * (`nurFuerNeue`), sagt er es: ein anderes Planverzeichnis an der Zeile – sie steht
+ * dann auch da, wenn sonst nichts zu tun ist –, Planpaket und Bemerkung einmal in
+ * Grau unter „Überschriften aus Zeile …“ (wer eigene Notizen führt, sähe sonst jede
+ * Woche dieselben Hinweise).
+ *
  * Übergeordnete Einträge werden über die Spalten „Planpaket“ und
  * „Planverzeichnis“ zugeordnet. In welchem Verzeichnis und Paket ein neuer
  * Eintrag steht, welches Eingang Soll er hat und ob er selbst läuft, sagt allein
@@ -221,6 +228,7 @@ import {
   indexKern,
   neuerIndexEingang,
   nichtInDerDatei,
+  nurFuerNeue,
   schritteOhnePerson,
   verzeichnisseMitAndererAusgabe,
   zeileAbgleichen,
@@ -268,6 +276,8 @@ interface Zeile {
   parentNummer: string;
   /** Name des Planpakets; leer = keinem Paket zugeordnet. */
   paketName: string;
+  /** Die Zelle „Bemerkung“ – ohne das, was KaPlan am neuen Eintrag dazuschreibt. */
+  bemerkungRoh: string;
   /** Name des Workflows aus der Liste; leer = der im Dialog gewählte Workflow. */
   workflow: string;
   /** In der Liste genannter, hinterlegter Workflow; null = der im Dialog gewählte. */
@@ -852,6 +862,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           eintrag,
           parentNummer: art === 'plan' ? parentNummer : '',
           paketName: art === 'paket' ? '' : paketName,
+          bemerkungRoh: bemerkung,
           workflow,
           workflowId: vorlage?.id ?? null,
           workflowUnklar: !workflow || vorlage ? null : mehrdeutig ? 'gibt es mehrfach' : 'ist nicht hinterlegt',
@@ -936,15 +947,29 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     return umbenannt?.eintrag.nummer ?? doc.nummer;
   };
 
+  /** Was die geltenden Zeilen zu vorhandenen Einträgen anders nennen und der Import nicht übernimmt (`nurFuerNeue`), je Stelle. */
+  const nichtUebernommen = useMemo(
+    () => vorschau.map((z) => (z.beispiel || z.wiederholung || z.entfallen ? null : nurFuerNeue(z, bestand))),
+    [vorschau, bestand],
+  );
+
   /** Alle Hinweise einer Zeile: die zur Zeile selbst und was mit Workflow, Planpaket und Planverzeichnis geschieht. */
   const hinweiseVon = (z: Zeile): string[] => {
     // An einem Beispiel ist nichts zu prüfen
-    if (z.beispiel || z.abgleich.stand === 'gleich') return z.hinweise;
+    if (z.beispiel) return z.hinweise;
+    const anders = nichtUebernommen[z.stelle]?.verzeichnis;
+    const eigene = anders
+      ? [
+          ...z.hinweise,
+          `Planverzeichnis laut Liste: ${anders.liste}, in KaPlan: ${anders.kaplan} – bleibt; ändern in der Planliste über „Planverzeichnis zuordnen …“`,
+        ]
+      : z.hinweise;
+    if (z.abgleich.stand === 'gleich') return eigene;
     const workflow = z.workflowUnklar
       ? [`Workflow „${z.workflow}“ ${z.workflowUnklar}${startetNachDialog(z) ? ' – es gilt der im Dialog gewählte' : ''}`]
       : [];
     // Was nicht übernommen wird, legt nichts an
-    if (!z.waehlbar || z.abgleich.stand !== 'neu') return [...z.hinweise, ...workflow];
+    if (!z.waehlbar || z.abgleich.stand !== 'neu') return [...eigene, ...workflow];
     const gilt = einordnungVon(z);
     const verzeichnis = gilt.verzeichnisVon(z);
     const genannt = gilt.genanntesPaket(z);
@@ -1465,6 +1490,15 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       .filter(Boolean)
       .join(' und ');
   })();
+  /** Planpaket und Bemerkung gelten nur für neue Einträge – einmal für die Liste, nicht an jeder Zeile (`nurFuerNeue`). */
+  const nurNeueText = (() => {
+    const anders = nichtUebernommen.filter((n) => n?.paket || n?.bemerkung);
+    if (anders.length === 0) return '';
+    const spalten = [anders.some((n) => n?.paket) ? 'Planpaket' : '', anders.some((n) => n?.bemerkung) ? 'Bemerkung' : ''].filter(Boolean);
+    return `${spalten.join(' und ')} ${spalten.length > 1 ? 'gelten' : 'gilt'} nur für neue Einträge – bei ${
+      anders.length === 1 ? 'einem vorhandenen' : `${anders.length} vorhandenen`
+    } weicht die Liste ab.`;
+  })();
   /**
    * „Spalten zuordnen“ übernommen: Die Zuordnung gilt in diesem Dialog sofort, die Vorschau entsteht neu.
    * Das Projekt merkt sie sich erst, wenn der Import übernommen wird (siehe `uebernehmen`).
@@ -1500,6 +1534,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           Spalte „{datumSpalte}“: gilt nur für Planverzeichnisse – bei {datumEntfaellt} nicht übernommen.
         </span>
       ) : null}
+      {nurNeueText ? <span className="block">{nurNeueText}</span> : null}
     </>
   );
 

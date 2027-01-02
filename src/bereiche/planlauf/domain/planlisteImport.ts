@@ -905,6 +905,8 @@ export interface ImportZeile {
   parentNummer: string;
   /** Das Planpaket, das die Zeile nennt – leer: keines. */
   paketName: string;
+  /** Die Zelle „Bemerkung“, wie sie in der Liste steht. */
+  bemerkungRoh: string;
   abgleich: ZeilenAbgleich;
 }
 
@@ -986,6 +988,48 @@ export function importBestand(
       if (!laufstaende.has(id)) laufstaende.set(id, verzeichnislaufStand(id, runs));
       return laufstaende.get(id)!;
     },
+  };
+}
+
+/**
+ * Was eine Zeile zu einem vorhandenen Eintrag anders nennt als KaPlan und der Import nicht übernimmt: Planverzeichnis
+ * (sein Wechsel betrifft den Planlauf), Planpaket und Bemerkung (sie überschriebe eigene Notizen) gelten nur für neue
+ * Einträge. Die Vorschau sagt es – „unverändert“ allein ließe die Liste für übernommen halten.
+ *
+ * * Eine leere Zelle sagt nichts.
+ * * Das Verzeichnis zählt auch unter einer anderen Ausgabe am Ende seiner Codierung (`verzeichnisseMitAndererAusgabe`).
+ * * Ein Plan im Planverzeichnis folgt dessen Planpaket (`paketVon` in domain/uebersicht.ts) – verglichen wird dieses.
+ *   Nennt die Liste schon ein anderes Verzeichnis, folgt das Paket daraus und zählt nicht noch einmal.
+ * * Die Bemerkung weicht nur ab, wenn die in KaPlan den Text der Liste nicht enthält (ohne Groß-/Kleinschreibung und
+ *   Leerraum): Was KaPlan oder jemand dazugeschrieben hat („Eingang Soll laut Liste: KW 12“), ist keine Abweichung.
+ *
+ * `null`, wenn die Zeile einen neuen Eintrag oder einen früheren Stand nennt.
+ */
+export function nurFuerNeue(
+  z: ImportZeile,
+  bestand: ReturnType<typeof importBestand>,
+): { verzeichnis: { liste: string; kaplan: string } | null; paket: boolean; bemerkung: boolean } | null {
+  const doc = z.abgleich.vorhanden;
+  if (!doc || z.abgleich.aelterStand) return null;
+  const heisst = (d: PlanDocument | undefined, name: string) =>
+    Boolean(d) && [d!.nummer, d!.titel].some((n) => codierungSchluessel(n) === codierungSchluessel(name));
+  const eltern = doc.kind === 'plan' ? bestand.eintrag(doc.parentId) : undefined;
+  const anderswo =
+    doc.kind === 'plan' &&
+    Boolean(z.parentNummer.trim()) &&
+    !heisst(eltern, z.parentNummer) &&
+    (!eltern || bestand.verzeichnis(z.parentNummer) !== eltern);
+  const einzeilig = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
+  return {
+    verzeichnis: anderswo
+      ? { liste: z.parentNummer.trim(), kaplan: eltern ? eltern.nummer.trim() || eltern.titel.trim() : 'ohne' }
+      : null,
+    paket:
+      doc.kind !== 'paket' &&
+      !anderswo &&
+      Boolean(z.paketName.trim()) &&
+      !heisst(bestand.eintrag((eltern ?? doc).paketId), z.paketName),
+    bemerkung: !einzeilig(doc.bemerkung).includes(einzeilig(z.bemerkungRoh)),
   };
 }
 
