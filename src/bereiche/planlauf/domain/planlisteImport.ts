@@ -69,6 +69,7 @@ import {
   ersterSchrittOffen,
   gleichesGewerk,
   kontaktFuerRolleUndGewerk,
+  verzeichnislaufStand,
 } from './engine';
 import { anEigenePerson } from './mailRegeln';
 import { formatDate } from '../../../shared/dates';
@@ -609,10 +610,10 @@ export interface VerzeichnisZiel<Z> extends ImportZiel<Z> {
   plaene: Z[];
   /**
    * Sein Planlauf: `erster` – der Import startet ihn, es hatte noch keinen; `neuer` – eine gewählte Zeile startet an
-   * seiner Stelle einen neuen (neue Ausgabe oder nach einem ersatzlosen Abbruch); `vorhanden` – es hat schon einen;
-   * `einzeln` – seine Pläne laufen einzeln.
+   * seiner Stelle einen neuen (neue Ausgabe oder nach einem ersatzlosen Abbruch); sonst der vorhandene, wie er steht
+   * (`verzeichnislaufStand`); `einzeln` – seine Pläne laufen einzeln.
    */
-  lauf: 'erster' | 'neuer' | 'vorhanden' | 'einzeln';
+  lauf: 'erster' | 'neuer' | PlanRun['status'] | 'einzeln';
   /** Die gewählte Zeile, die den Planlauf eines vorhandenen Verzeichnisses startet. */
   startzeile?: Z;
   /** Sein Eingang Soll – `vonPlaenen`: das früheste seiner neuen Pläne, es selbst nennt keines. */
@@ -648,19 +649,19 @@ function namensSuche<T>(
 
 /** Der Bestand des Projekts, wie `importEinordnung` ihn fragt – einmal je Stand aufgebaut, nicht je Haken. */
 export function importBestand(eintraege: readonly PlanDocument[], runs: readonly PlanRun[]) {
-  const belegt = new Set(runs.filter(belegtEintrag).map((r) => r.documentId));
   const derArt = (kind: DocumentKind) => namensSuche(eintraege.filter((d) => d.kind === kind), (d) => d);
   const nachId = new Map(eintraege.map((d) => [d.id, d]));
+  const laufstaende = new Map<ID, ReturnType<typeof verzeichnislaufStand>>();
   return {
     /** Das Planverzeichnis bzw. Planpaket, das eine Zeile nennt. */
     verzeichnis: derArt('verzeichnis'),
     paket: derArt('paket'),
     eintrag: (id: ID | null) => (id ? nachId.get(id) : undefined),
-    /**
-     * Hatte der Eintrag schon einen Planlauf? Ein ersatzlos abgebrochener startet nicht von selbst neu; überführte und
-     * durch einen neuen Index abgelöste Läufe zählen nicht (`belegtEintrag`).
-     */
-    hatLauf: (id: ID) => belegt.has(id),
+    /** Der Planlauf eines Planverzeichnisses (`verzeichnislaufStand`), je Verzeichnis einmal ermittelt. */
+    laufstand: (id: ID) => {
+      if (!laufstaende.has(id)) laufstaende.set(id, verzeichnislaufStand(id, runs));
+      return laufstaende.get(id)!;
+    },
   };
 }
 
@@ -685,6 +686,9 @@ export function neuerIndexEingang(z: Pick<ImportZeile, 'eintrag' | 'abgleich'>, 
  *   startet und es kein Eingang Soll hat, erhält es ebenso das früheste seiner neuen Pläne (wie im Eintragsdialog).
  * * **Ein Plan folgt dem Planpaket seines Planverzeichnisses.** Nennt seine Zeile ein anderes, gilt es nicht und
  *   entsteht auch nicht – es bliebe leer.
+ * * **Läuft der Planlauf eines vorhandenen Verzeichnisses nicht mehr** und startet ihm keine gewählte Zeile einen neuen,
+ *   bekommt der neue Plan einen eigenen (`verzeichnisBeendet`) – nur im Import, nicht im Eintragsdialog und nicht in
+ *   „Planverzeichnis zuordnen …“.
  * * Ein neuer Plan ohne Datum erhält mit der neuen Ausgabe seines Verzeichnisses deren Eingang Soll
  *   (`neuerIndexStarten`).
  */
@@ -749,9 +753,7 @@ export function importEinordnung<Z extends ImportZeile>(
         ? 'einzeln'
         : startzeile && !startzeile.abgleich.laufStarten
           ? 'neuer'
-          : bestand.hatLauf(vorhanden.id)
-            ? 'vorhanden'
-            : 'erster';
+          : (bestand.laufstand(vorhanden.id) ?? 'erster');
     const eigenes =
       startzeile?.abgleich.stand === 'index'
         ? neuerIndexEingang(startzeile, heute)
@@ -775,18 +777,27 @@ export function importEinordnung<Z extends ImportZeile>(
     return ziel && eingeordnet.get(ziel);
   };
   /**
-   * Läuft der Eintrag einer neuen Zeile selbst? Pakete nie; Pläne eines Verzeichnisses nur, wenn ein vorhandenes seine
-   * Pläne einzeln führt – ein neues läuft gebündelt, seine Pläne laufen darin mit.
+   * Der gemeinsame Planlauf des Verzeichnisses, das ein neuer Plan nennt, ist abgeschlossen bzw. abgebrochen, und keine
+   * gewählte Zeile startet einen neuen: Der Plan gälte sonst ungeprüft als abgeschlossen.
+   */
+  const verzeichnisBeendet = (z: Z): 'abgeschlossen' | 'abgebrochen' | null => {
+    const lauf = z.parentNummer ? verzeichnisVon(z)?.lauf : undefined;
+    return lauf === 'abgeschlossen' || lauf === 'abgebrochen' ? lauf : null;
+  };
+  /**
+   * Läuft der Eintrag einer neuen Zeile selbst? Pakete nie; Pläne eines Verzeichnisses, wenn es seine Pläne einzeln
+   * führt oder sein Planlauf nicht mehr läuft (`verzeichnisBeendet`) – sonst laufen sie darin mit.
    */
   const laufArt = (z: Z): 'kein' | 'mit' | 'eigen' => {
     if (z.eintrag.kind === 'paket') return 'kein';
     if (!z.parentNummer) return 'eigen';
-    return verzeichnisVon(z)?.lauf === 'einzeln' ? 'eigen' : 'mit';
+    return verzeichnisVon(z)?.lauf === 'einzeln' || verzeichnisBeendet(z) ? 'eigen' : 'mit';
   };
   return {
     verzeichnisse: [...eingeordnet.values()],
     /** Das Planverzeichnis, das ein neuer Plan nennt, bzw. das der Zeile selbst. */
     verzeichnisVon,
+    verzeichnisBeendet,
     laufArt,
     /** Das Planpaket, in dem der neue Eintrag steht – bei einem Plan das seines Planverzeichnisses. */
     paketVon: (z: Z): ImportZiel<Z> | null => {

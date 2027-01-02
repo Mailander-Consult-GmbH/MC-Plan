@@ -112,7 +112,9 @@
  * eigenem Planlauf startet ihn beim Import – nach dem in der Datei genannten
  * Workflow, sonst nach dem im Dialog gewählten. Pläne eines gebündelten
  * Verzeichnisses laufen in dessen Lauf mit; ein neues Verzeichnis startet seinen
- * Lauf ebenso.
+ * Lauf ebenso. Läuft der Lauf eines vorhandenen Verzeichnisses nicht mehr und
+ * startet die Liste ihm keinen neuen, bekommt ein neuer Plan einen eigenen
+ * (`verzeichnisBeendet`) – sonst gälte er ungeprüft als abgeschlossen.
  * Das Gewerk steht in der Schreibweise der Gewerkeliste („lst“ wird „LST“).
  *
  * Blatt und Spalten (`domain/importTabelle.ts`): Die Liste darf auf einem
@@ -894,6 +896,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           }`,
         );
       }
+      const beendet = gilt.verzeichnisBeendet(z);
+      if (beendet) hinweise.push(`Der Planlauf von „${z.parentNummer}“ ist ${beendet} – der Plan bekommt einen eigenen`);
     }
     return hinweise;
   };
@@ -1091,7 +1095,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       const parentId = verzeichnis
         ? kennung(verzeichnis, z, { kind: 'verzeichnis', nummer: verzeichnis.name, eingangSoll: verzeichnis.eingangSoll, paketId })
         : null;
-      if (parentId || paketId) updateDocument(eigeneId, { parentId, paketId });
+      if (parentId || paketId) {
+        updateDocument(eigeneId, { parentId, paketId, ...(einordnung.verzeichnisBeendet(z) ? { eigenerLauf: true } : {}) });
+      }
 
       // Ein vorhandenes gebündeltes Verzeichnis ohne Planlauf startet ihn jetzt – sonst liefe der Plan nirgends mit.
       // Steht es selbst in der Liste, startet ihn seine Zeile (unten), nach dem Workflow, den sie nennt

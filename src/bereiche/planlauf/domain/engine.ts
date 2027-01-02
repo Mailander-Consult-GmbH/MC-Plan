@@ -715,6 +715,17 @@ export function abgeschlossenerVerzeichnislauf(verzeichnisId: ID, runs: readonly
 }
 
 /**
+ * Wie es um den gemeinsamen Planlauf eines Planverzeichnisses steht – danach richtet sich, ob ein Plan, der neu
+ * hineinkommt, in ihm mitläuft: Er läuft, ist abgeschlossen oder ersatzlos abgebrochen; `null`, wenn es (noch)
+ * keinen gibt, der es belegt (`belegtEintrag`).
+ */
+export function verzeichnislaufStand(verzeichnisId: ID, runs: readonly PlanRun[]): PlanRun['status'] | null {
+  if (abgeschlossenerVerzeichnislauf(verzeichnisId, runs)) return 'abgeschlossen';
+  if (ersatzlosAbgebrochenerLauf(verzeichnisId, runs)) return 'abgebrochen';
+  return runs.some((r) => r.documentId === verzeichnisId && istAktuellerLauf(r)) ? 'laufend' : null;
+}
+
+/**
  * Eigenständig geführte Planläufe.
  *
  * Maßgeblich ist hatEigenenPlanlauf: Pläne eines gebündelten Verzeichnisses
