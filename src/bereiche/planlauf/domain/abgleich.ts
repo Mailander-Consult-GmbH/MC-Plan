@@ -1139,8 +1139,10 @@ export function mitAbhaengigkeiten(abgleich: Abgleich, gewaehlt: Iterable<string
 /** Das Pflichtenheft eines kopierten Projekts – Workflows und Kontakte unter ihren neuen Kennungen, auch im Stand der Ausgaben. */
 function pflichtenheftKopieren(ph: Pflichtenheft, ids: ReadonlyMap<ID, ID>): Pflichtenheft {
   const neu = (id: ID) => ids.get(id) ?? id;
+  // `wf:<Workflow>` und `ap:<Abschnitt>|<Kontakt>` (`pflichtenheftStand`) – steht dort eine Funktion, bleibt sie
+  const schluesselNeu = (k: string) => k.replace(/^(wf:|ap:.*\|)(.+)$/, (_, vorn: string, id: string) => vorn + neu(id));
   const stand = <S extends Pflichtenheft['stand'] | undefined>(x: S): S =>
-    x ? (Object.fromEntries(Object.entries(x).map(([k, w]) => [k.startsWith('wf:') ? `wf:${neu(k.slice(3))}` : k, w])) as S) : x;
+    x ? (Object.fromEntries(Object.entries(x).map(([k, w]) => [schluesselNeu(k), w])) as S) : x;
   return {
     ...ph,
     workflows: ph.workflows.map((w) => ({ ...w, workflowId: neu(w.workflowId) })),
