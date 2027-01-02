@@ -331,7 +331,13 @@
       },
       "zahlen": null,
       "notiz": "",
-      "stoerungen": []
+      "stoerungen": [],
+      "eindruecke": {
+        "fach": "Beide Seiten tragen einen echten Montagmorgen: In der Fristenliste (40 laufende Planläufe, 46 anstehende Schritte, 3 Projekte) stimmten Reiter, Seitenleiste, Kacheln und Planlauf nach Sammelmahnung, zweiter Mahnung, 16 erledigten Schritten und 5 verschobenen Terminen mit meiner eigenen Zählung überein; Auswahl, Filter und Stelle in der Liste gehen nicht verloren, die E-Mails sind inhaltlich richtig. Der Terminrechner rechnet richtig: 21 von 22 Ergebnissen stimmen auf den Tag mit meiner Gegenrechnung überein, beim letzten (Nachreichung und Nein zugleich in zwei parallelen Zweigen) erklärt die bekannte Blockregel (P-9) den Unterschied; ein Ergebnis gleicht dem dafür angelegten Planlauf in allen 18 Schritten. Seine Schwäche ist nicht die Rechnung, sondern die Auskunft: Eine der drei Fragen des Auftraggebers (kürzere Prüffrist) kann er nicht beantworten, den Vergleich muss man sich merken, und der Ausdruck enthält mehr als gefragt und an einer Stelle zu wenig.",
+        "einstieg": "Der Weg vom leeren Bestand zum laufenden Plan ist kurz und führt von selbst weiter (rund 16 Klicks bis zum zweiten Schritt, jeder Leerzustand nennt den nächsten). Auch morgens sagt die Übersicht zuverlässig, was bei mir liegt, und die Kacheln zählen, was sie dann zeigen. Unsicher wurde ich dort, wo zwei Stellen Verschiedenes sagen: „Demnächst fällig“ in Übersicht und Projekt, die verschickte Versandmail, der eigene Schritt in einem Projekt ohne Stern – und am ersten Tag, weil nichts verrät, was Beispiel ist.",
+        "qualitaet": "Die Planliste ist stabil und schnell: 430 zufällige Folgen ohne Absturz und ohne zweiten aktuellen Planlauf, bei rund 490 Einträgen im Bestand antwortet sie in höchstens 0,21 Sekunden. Was nicht stimmt, ist still: Ein eben gestarteter Planlauf fehlt in Fristen, Übersicht und Export, und der Excel-Import verspricht oder verschweigt an fünf Stellen etwas, was im Bestand anders ankommt. Kein Rückschritt in den Paketen der Runden 13 und 14 gefunden.",
+        "team": "Ein offener Punkt aus den Gutachten der Runde 14, der nicht in das laufende Paket passte, dazu kleine Lücken in der README."
+      }
     }
   ],
   "berichte": [

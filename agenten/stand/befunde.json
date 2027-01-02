@@ -1,5 +1,5 @@
 {
-  "naechsteNummer": 184,
+  "naechsteNummer": 203,
   "befunde": [
     {
       "id": "F-0001",
@@ -13311,6 +13311,399 @@
         "nachher": "agenten/berichte/bilder/F-0183-nachher.jpg"
       },
       "abgeschlossenAm": "2027-01-02T04:16:04.128Z"
+    },
+    {
+      "id": "F-0184",
+      "iteration": 15,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-02T12:04:35.532Z",
+      "status": "gemeldet",
+      "titel": "Terminrechner: „Was, wenn der Prüfer nur drei Arbeitstage braucht?“ lässt sich nicht rechnen – nur über eine dauerhaft angelegte Projektvariante",
+      "ansicht": "Terminrechner",
+      "art": "funktion",
+      "gewicht": "hoch",
+      "beschreibung": "Der Terminrechner nimmt die Fristen des Workflows, wie sie sind; ändern lässt sich nur die Antwort je Entscheidung. Die naheliegende Nachfrage am Telefon – „und wenn der Prüfer schneller ist?“ bzw. „der BVB sagt, er braucht drei Wochen“ – bleibt damit offen. Der einzige Weg im Programm: im Projekt den Workflow mit „Für dieses Projekt anpassen …“ kopieren, dort die Frist ändern, speichern, zurück in den Terminrechner und die Variante wählen. Das sind 8 Bedienschritte für eine Zahl (VVBau STE, BVB-Freigabe bis 20.08.2027: mit 15 AT Fachprüfung Übergabe bis Fr 09.07.2027, mit 3 AT bis Di 27.07.2027). Danach bleibt die Probe als „VVBau STE (Projektvariante)“ stehen und steht im Dialog „Neuer Eintrag“ an erster Stelle der Workflows – wird sie dort gewählt, läuft ein echter Plan mit drei Tagen Prüffrist. Ohne Projekt geht es gar nicht, ohne den übergreifenden Workflow für alle zu ändern.",
+      "schritte": [
+        "Terminrechner: Projekt K2601, Workflow „VVBau STE“, Rückwärts, 20.08.2027, Zielschritt „BVB-Freigabe“ → Fr 09.07.2027",
+        "Versuchen, die Frist der Fachprüfung (15 AT) zu ändern: in „Eingaben“, „Szenario“ und „Zwischenergebnisse“ gibt es kein Feld dafür",
+        "Umweg: Projekt → Reiter „Workflows“ → „Für dieses Projekt anpassen …“ → „Schritte und Fristen“ → Schritt 05 auf 3 → „Speichern“ → Terminrechner → Workflow „VVBau STE (Projektvariante)“ → Di 27.07.2027",
+        "Projekt → Planliste → „Neuer Eintrag“: Die Probe-Variante steht als erste in der Auswahl „Workflow“"
+      ],
+      "erwartet": "Die Frist eines Schritts lässt sich im Terminrechner nur für diese Rechnung ändern, ohne einen Workflow anzulegen oder zu verändern.",
+      "vorschlag": "In „Zwischenergebnisse“ die Zahl in der Spalte „Frist“ zum Eingabefeld machen (wie in „Schritte und Fristen“ des Workflow-Editors) – gilt nur für die Rechnung, kein neuer Dialog, keine neue Karte. Der vorhandene Knopf „Standardverlauf“ (bzw. „Eingaben zurücksetzen“) stellt auch die Fristen zurück; im Druck steht eine geänderte Frist in der Zeile „Szenario“, etwa „Fachprüfung: 3 statt 15 Arbeitstage“.",
+      "bild": "agenten/.arbeit/015/bilder/fach-1.jpg"
+    },
+    {
+      "id": "F-0185",
+      "iteration": 15,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-02T12:04:35.532Z",
+      "status": "gemeldet",
+      "titel": "Terminrechner: Mit Zielschritt führen Tabelle und Ausdruck den ganzen Rest des Planlaufs mit – der Druck wird drei Seiten lang, die Hälfte gehört nicht zur Frage",
+      "ansicht": "Terminrechner · „Zwischenergebnisse“ und „Drucken“",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Wer auf „BVB-Freigabe“ rechnet, bekommt darunter trotzdem alle Schritte bis zum Postversand, grau und mit „nach dem Zielschritt“ in der Spalte „Puffer“: 9 von 18 Zeilen bei „VVBau mit Prüfstatik“, 9 von 15 bei „VVBau STE“, 9 von 13 bei „VVBau ohne Prüfstatik“. Im Ausdruck für den Auftraggeber sind das drei Seiten A4 quer statt zwei: Seite 2 besteht zu drei Vierteln aus Genehmigung, Versand und Plotauftrag mit Daten nach dem gefragten Termin (bis 06.09.2027), auf Seite 3 steht allein die Fußzeile. Der Empfänger fragte nach der Freigabe und liest Termine, die niemand zugesagt hat.",
+      "schritte": [
+        "Terminrechner, ohne Projekt, „VVBau mit Prüfstatik“, Rückwärts, 20.08.2027, Zielschritt „BVB-Freigabe“",
+        "„Zwischenergebnisse“ ansehen: 18 Zeilen, davon 9 „nach dem Zielschritt“",
+        "„Drucken“: 3 Seiten; dieselbe Druckfassung ohne diese Zeilen ergibt 2 Seiten"
+      ],
+      "erwartet": "Tabelle und Druck enden mit dem gewählten Zielschritt.",
+      "vorschlag": "Zeilen „nach dem Zielschritt“ weglassen, am Bildschirm wie im Druck – reine Streichung samt dem Text „nach dem Zielschritt“. Wer den Rest sehen will, wählt „Ende des Planlaufs“.",
+      "bild": "agenten/.arbeit/015/bilder/fach-2.jpg"
+    },
+    {
+      "id": "F-0186",
+      "iteration": 15,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-02T12:04:35.532Z",
+      "status": "gemeldet",
+      "titel": "Terminrechner: Das Ergebnis eines Szenarios steht ohne Bezug da – der Termin im Standardverlauf ist weg, sobald man eine Antwort ändert",
+      "ansicht": "Terminrechner · Karte „Ergebnis“",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "„Was, wenn die Prüfung einmal ablehnt?“ fragt nach dem Unterschied. Mit „Fachprüfung: Nein“ springt das Ergebnis von Do 24.06.2027 auf Fr 23.04.2027, der vorige Termin ist nirgends mehr zu lesen; ich musste ihn aufschreiben und die 41 Arbeitstage Unterschied selbst aus „82 Arbeitstage“ minus „41 Arbeitstage“ bilden. Wer das mit drei Möglichkeiten (Nein, Nachreichung, Prüfstatik Nachreichung) am Telefon tut, verliert den Überblick. Auch der Ausdruck nennt nur das Szenario, nicht den Standardverlauf daneben; für den Vergleich sind zwei Ausdrucke nötig.",
+      "schritte": [
+        "Terminrechner, ohne Projekt, „VVBau mit Prüfstatik“, Rückwärts, 20.08.2027, Zielschritt „BVB-Freigabe“ → Do 24.06.2027, 41 Arbeitstage",
+        "Szenario „Fachprüfung“ auf „Nein“ stellen → Fr 23.04.2027, 82 Arbeitstage",
+        "Den Termin des Standardverlaufs suchen: steht weder in „Ergebnis“ noch im Ausdruck"
+      ],
+      "erwartet": "Bei abweichendem Szenario steht im Ergebnis auch der Termin des Standardverlaufs.",
+      "vorschlag": "Nur bei abweichendem Szenario eine Zeile unter den vorhandenen Angaben: „Im Standardverlauf: Do 24.06.2027 (41 Arbeitstage später)“, dieselbe Zeile im Druck unter „Szenario“. Kein Vergleichsmodus, keine zweite Tabelle. Passt als ein Paket zu Befund 1 – bei geänderter Frist gilt dieselbe Zeile.",
+      "bild": "agenten/.arbeit/015/bilder/fach-3.jpg"
+    },
+    {
+      "id": "F-0187",
+      "iteration": 15,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-02T12:04:35.532Z",
+      "status": "gemeldet",
+      "titel": "Terminrechner: Der Ausdruck zu einem Projekt verschweigt dessen freie Tage – der Empfänger kommt beim Nachzählen auf ein anderes Datum",
+      "ansicht": "Terminrechner · „Drucken“ mit gewähltem Projekt",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Ohne Projekt steht im Druckkopf, wie gezählt ist: „Ohne Projekt (Mo–Fr, Feiertage Baden-Württemberg arbeitsfrei)“. Mit Projekt steht dort nur „Projekt … · Fristen in Arbeitstagen“ – gerade dann aber zählen auch dessen Betriebsruhen. Beispiel K2601 (Betriebsruhe 24.12.2026 bis 05.01.2027): Übergabe Do 10.12.2026, „30 Arbeitstage“, BVB-Freigabe Do 04.02.2027. Wer 30 Arbeitstage mit dem üblichen Kalender Baden-Württembergs nachzählt, landet am Di 26.01.2027, sieben Arbeitstage früher, und findet auf dem Blatt keinen Grund dafür. Die Rechnung ist richtig. Der Terminnachweis nennt die freien Tage seit F-0145, der Bildschirm sagt „35 Feiertage und freie Tage des Projekts werden übersprungen“, nur das Blatt, das hinausgeht, nicht.",
+      "schritte": [
+        "Datum 10.12.2026; Terminrechner, Projekt K2601 mit Betriebsruhe 24.12.2026–05.01.2027, „VVBau STE“, Vorwärts, Übergabe 10.12.2026, Zielschritt „BVB-Freigabe“ → Do 04.02.2027",
+        "„Drucken“: Kopf „Projekt K2601 Ausbaustrecke Lindental · Vorwärts gerechnet · Fristen in Arbeitstagen · Stand 10.12.2026“, kein Wort zur Betriebsruhe",
+        "30 Arbeitstage ab 10.12.2026 mit Feiertagen Baden-Württemberg zählen: 26.01.2027"
+      ],
+      "erwartet": "Das Blatt sagt, welche freien Tage im gerechneten Zeitraum übersprungen sind.",
+      "vorschlag": "Im Druck mit Projekt eine Zeile wie im Terminnachweis mit den freien Tagen zwischen erstem und letztem Datum, hier „Freie Tage: 24.12.2026–05.01.2027, 06.01.2027“ – mit derselben Zusammenfassung zu Zeiträumen, die es dort schon gibt. Am Bildschirm nichts ändern.",
+      "bild": "agenten/.arbeit/015/bilder/fach-4.jpg"
+    },
+    {
+      "id": "F-0188",
+      "iteration": 15,
+      "tester": "fach",
+      "gemeldetAm": "2027-01-02T12:04:35.532Z",
+      "status": "gemeldet",
+      "titel": "Terminrechner: Fast die Hälfte der Fragen unter „Szenario“ ist ohne Wirkung und schiebt die Zwischenergebnisse aus dem Blick",
+      "ansicht": "Terminrechner · Karte „Szenario“",
+      "art": "bedienung",
+      "gewicht": "gering",
+      "beschreibung": "Bei „VVBau mit Prüfstatik“ stehen 9 Entscheidungen untereinander, 4 davon mit „im gewählten Verlauf nicht erreicht“ – trotzdem mit bedienbarer Auswahl. Ich habe alle vier auf „Nein“ gestellt: Das Ergebnis bleibt unverändert (ohne Zielschritt Mi 09.06.2027). Zwei heißen zudem gleich („Prüfung der Nachreichung“). Die Karte ist dadurch so hoch, dass „Zwischenergebnisse“ erst bei rund 1.360 Pixeln beginnt, unter dem ersten Bildschirm.",
+      "schritte": [
+        "Terminrechner, ohne Projekt, „VVBau mit Prüfstatik“, Rückwärts, 20.08.2027, Zielschritt „Ende des Planlaufs“ → Mi 09.06.2027",
+        "Unter „Szenario“ die vier Zeilen „im gewählten Verlauf nicht erreicht“ auf „Nein“ stellen",
+        "Ergebnis bleibt Mi 09.06.2027"
+      ],
+      "erwartet": "Gefragt wird nur, was im gewählten Verlauf vorkommt.",
+      "vorschlag": "Nicht erreichte Entscheidungen weglassen; „Prüfung der Nachreichung“ erscheint, sobald davor „Nachreichung“ gewählt ist. Der Zusatz „im gewählten Verlauf nicht erreicht“ entfällt damit ganz.",
+      "bild": "agenten/.arbeit/015/bilder/fach-5.jpg"
+    },
+    {
+      "id": "F-0189",
+      "iteration": 15,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-02T12:04:35.534Z",
+      "status": "gemeldet",
+      "titel": "Versandmail aus der Übersicht verschickt – das To-Do steht danach unverändert da, niemand sieht, dass sie schon hinaus ist",
+      "ansicht": "Planlaufmanagement · Übersicht, „Meine To-Dos als Planlaufmanagement“, Knopf „Versandmail …“",
+      "art": "verstaendlichkeit",
+      "gewicht": "hoch",
+      "beschreibung": "Auf der Übersicht ist „Versandmail …“ der auffälligste Knopf am To-Do. Ich öffne die E-Mail in Outlook, der Empfänger wird grün, ich schließe mit „Fertig“ – und halte die Aufgabe für erledigt. In der Übersicht steht die Zeile danach genau wie vorher: „Überfällig“, derselbe Knopf „Versandmail …“, kein Vermerk, kein Hinweis im Tooltip. Am nächsten Morgen weiß ich nicht mehr, ob die Unterlagen schon beim Bauvorlageberechtigten sind; auch der Dialog sagt beim zweiten Öffnen nichts davon und bietet wieder „In Outlook öffnen“ an. Zwei gleiche To-Dos untereinander – eines verschickt, eines nicht – sind nicht zu unterscheiden. So geht die E-Mail doppelt hinaus, oder der Schritt bleibt tagelang offen, weil ich den Haken vergessen habe. Dabei weiß KaPlan es: Die Fristenliste zeigt am selben Schritt „Versandmail am 25.01.2027“.",
+      "schritte": [
+        "Demodaten, Übersicht, To-Do „PLM an BVB zur Freigabe“ (NK-KIB-EÜ-003): „Versandmail …“ → „In Outlook öffnen“ → „Fertig“",
+        "Zeile in der Übersicht ansehen: unverändert, gleich wie NK-KIB-EÜ-004, das nicht verschickt wurde",
+        "Am nächsten Tag (Uhr gestellt) neu öffnen: unverändert; „Versandmail …“ noch einmal anklicken – kein Wort von der E-Mail von gestern",
+        "„Fristen & Erinnerungen“: derselbe Schritt trägt unter „Überfällig“ den Vermerk „Versandmail am 25.01.2027“ (Bild: oben Übersicht, unten Fristenliste, derselbe Schritt am selben Tag)"
+      ],
+      "erwartet": "Dort, wo ich die E-Mail verschickt habe, sehe ich, dass sie hinaus ist und nur noch der Haken fehlt.",
+      "vorschlag": "Denselben Vermerk, den die Fristenliste in der Spalte „Status“ zeigt („Versandmail am …“, mit Empfänger im Tooltip), auch in der To-Do-Tabelle der Übersicht unter das Kennzeichen setzen – dieselbe Stelle im Code für beide, kein neuer Text. Das genügt; der Haken steht gleich daneben. Kein Erledigen ohne Nachfrage.",
+      "bild": "agenten/.arbeit/015/bilder/einstieg-1.jpg"
+    },
+    {
+      "id": "F-0190",
+      "iteration": 15,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-02T12:04:35.534Z",
+      "status": "gemeldet",
+      "titel": "„Demnächst fällig“: Die Übersicht zählt 3, im Projekt sind es 1 – Eingänge, die morgen fällig sind, heißen dort „Angekündigt“",
+      "ansicht": "Planlaufmanagement · Übersicht, Kachel und Tabelle „Projekte“; Projekt · Reiter „Planläufe“, Kachel „Demnächst fällige Planläufe“ und Spalte „Status“",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "In der Übersicht steht am Projekt „Demnächst fällig 3“. Ich klicke auf „Projekt öffnen“ und lese „Demnächst fällige Planläufe 1“ – mit drei Plänen, in denen je ein Schritt ansteht. Der Unterschied sind die Pläne vor „Eingang PLM“: Übersicht, Fristenliste und der Planlauf selbst nennen sie „Demnächst fällig“, die Planlaufliste nennt denselben Schritt „Angekündigt“ – auch wenn daneben „morgen fällig“ steht. Bei meinem allerersten Plan stand so 1 gegen 0. Ich habe zuerst einen Fehler bei mir gesucht. Im Alltag ist es schlimmer: Gerade die Lieferungen, denen ich morgen hinterhertelefonieren muss, fehlen in der Kachel und im Filter „Demnächst fällig“ des Projekts. Ist der Eingang einen Tag später überfällig, zählt er auch im Projekt – die Ausnahme gilt nur für „demnächst“.",
+      "schritte": [
+        "Neues Projekt, drei Pläne mit „Eingang Soll“ in den nächsten drei Arbeitstagen anlegen; am ersten „Eingang PLM“ erledigen",
+        "Übersicht: Kachel „Demnächst fällig“ 3, Tabelle „Projekte“ 3; Klick auf die Kachel: die Fristenliste zeigt drei Schritte, alle „Demnächst fällig“",
+        "Übersicht → Projekt öffnen: „Demnächst fällige Planläufe“ 1; zwei Zeilen „Angekündigt“ mit „morgen fällig“ und „in 2 Arbeitstagen“ (Bild)",
+        "Gegenprobe mit einem einzigen frisch angelegten Plan: Übersicht 1, Projekt 0"
+      ],
+      "erwartet": "Dieselbe Beschriftung zählt überall dasselbe; was morgen fällig ist, heißt überall „Demnächst fällig“.",
+      "vorschlag": "Die Ausnahme streichen: Ein ausstehender „Eingang PLM“ innerhalb der Vorlaufzeit gilt im Reiter „Planläufe“ (Status, Filter, Kachel) als „Demnächst fällig“ – so, wie ein überfälliger Eingang dort schon heute „Überfällig“ heißt. „Angekündigt“ bleibt für Eingänge, die noch weiter weg sind; die gelbe Bezeichnung zeigt weiterhin jeden Plan, der noch nicht da ist.",
+      "bild": "agenten/.arbeit/015/bilder/einstieg-2.jpg"
+    },
+    {
+      "id": "F-0191",
+      "iteration": 15,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-02T12:04:35.534Z",
+      "status": "gemeldet",
+      "titel": "„Nichts offen“, obwohl ein Schritt bei mir liegt: Eigene To-Dos in Projekten ohne Stern meldet die Übersicht erst, wenn sie überfällig sind",
+      "ansicht": "Planlaufmanagement · Übersicht, „Meine To-Dos als Planlaufmanagement“ und Hinweiszeile „Nicht enthalten: …“",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Ich habe nicht alle Projekte markiert, damit die Seitenleiste kurz bleibt. In einem Projekt ohne Stern steht „Formale Prüfung“ an, zuständig bin ich, fällig in drei Arbeitstagen. Die Übersicht zeigt „To-Dos 0“ und einen Haken: „Nichts offen – In den markierten Projekten liegt derzeit kein Schritt bei Ihnen.“ Der Satz ist genau genommen richtig, aber er verschweigt, was KaPlan weiß. Die Zeile „Nicht enthalten: 1 Projekt ohne Stern …“ erscheint erst, wenn der Schritt überfällig ist – dann habe ich die Frist schon gerissen. Dass die Übersicht nur markierte Projekte zeigt, ist gewollt und gut erklärt; es geht nur um das, was bei mir selbst liegt. Kommt die Zeile, führt ihr Knopf „Projekte öffnen“ außerdem nur in die Projektliste, wo ich das genannte Projekt noch einmal suchen muss.",
+      "schritte": [
+        "Demodaten und ein weiteres Projekt mit einem Plan (Gewerk KIB, „Eingang Soll“ heute); im Projekt „Eingang PLM“ erledigen – „Formale Prüfung“ liegt jetzt bei mir",
+        "Übersicht: To-Do steht da (4 To-Dos). Unter „Projekte“ den Stern des neuen Projekts wegnehmen – keine Meldung, denn überfällig ist nichts",
+        "Übersicht: 3 To-Dos, kein Wort zum vierten. Sind die übrigen erledigt, steht „Nichts offen“ (Bild oben), im Projekt ohne Stern „Formale Prüfung – in 3 Arbeitstagen – Max Mustermann – Demnächst fällig“ (Bild unten)",
+        "Uhr auf einen Tag nach dem Soll stellen: Erst jetzt „Nicht enthalten: 1 Projekt ohne Stern mit 1 überfälligen Schritt (P-2026-031).“"
+      ],
+      "erwartet": "Liegt etwas bei mir, sagt die Übersicht es vor der Frist, nicht danach.",
+      "vorschlag": "Die vorhandene Zeile „Nicht enthalten: …“ auch zeigen, wenn in einem Projekt ohne Stern ein Schritt bei der angemeldeten Person ansteht – dann z. B. „Nicht enthalten: 1 eigener Schritt in einem Projekt ohne Stern (P-2026-031).“ Fremde Projekte stören dabei nicht, solange dort jemand anderes das Planlaufmanagement ausfüllt. Und die Projektnummer in der Zeile anklickbar machen (führt ins Projekt); der Knopf „Projekte öffnen“ kann dafür entfallen.",
+      "bild": "agenten/.arbeit/015/bilder/einstieg-3.jpg"
+    },
+    {
+      "id": "F-0192",
+      "iteration": 15,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-02T12:04:35.534Z",
+      "status": "gemeldet",
+      "titel": "Einen Plan finden, ohne das Projekt zu kennen, geht nicht: Nummer eingegeben – „Kein Projekt gefunden“ bzw. „Kein Schritt gefunden“",
+      "ansicht": "Planlaufmanagement · Projekte, Suche „Projekt, Nummer …“; Fristen & Erinnerungen, Suche",
+      "art": "funktion",
+      "gewicht": "mittel",
+      "beschreibung": "Ein Prüfer ruft an: „Was ist mit NK-KIB-EÜ-002?“ Das Projekt nennt er nicht. Ich versuche es unter „Projekte“ – das Feld verspricht „Projekt, Nummer …“ – und bekomme „Kein Projekt gefunden – Für diese Suche gibt es keinen Treffer.“ In „Fristen & Erinnerungen“ steht „Kein Schritt gefunden“, weil der Plan schon abgeschlossen ist; ebenso fehlen dort Pläne in Projekten ohne Stern. Eine andere Suche über alles gibt es nicht. Mir bleibt, jedes Projekt zu öffnen und in der Planliste einzeln zu suchen. Die Antwort „keinen Treffer“ klingt zudem so, als gäbe es den Plan nicht.",
+      "schritte": [
+        "Mehrere Projekte; im Demoprojekt gibt es den abgeschlossenen Plan NK-KIB-EÜ-002 „Widerlager Nord“",
+        "„Projekte“, Suche „NK-KIB-EÜ-002“: „Kein Projekt gefunden“ (Bild oben)",
+        "„Fristen & Erinnerungen“, Suche „NK-KIB-EÜ-002“: „Kein Schritt gefunden“ (Bild unten); ebenso ein laufender Plan aus einem Projekt ohne Stern (RS-KIB-001)",
+        "Projekt öffnen → Planliste → dort suchen: gefunden"
+      ],
+      "erwartet": "Die Plannummer führt mich zum Projekt, egal ob der Plan noch läuft und ob das Projekt einen Stern hat.",
+      "vorschlag": "Kein neues Suchfeld: Die Suche der Projektliste findet ein Projekt auch über Codierung und Titel seiner Pläne und Planverzeichnisse. Die Kachel nennt dann statt der Beschreibung den Treffer („NK-KIB-EÜ-002 · Widerlager Nord“, bei mehreren „+ 2 weitere“); ein Klick öffnet die Planliste mit derselben Suche. Platzhalter: „Projekt, Plan, Nummer …“.",
+      "bild": "agenten/.arbeit/015/bilder/einstieg-4.jpg"
+    },
+    {
+      "id": "F-0193",
+      "iteration": 15,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-02T12:04:35.534Z",
+      "status": "gemeldet",
+      "titel": "Erster Tag: Nichts sagt, dass „Ausbaustrecke Nordkreuz“ ein Beispiel ist – und „Zurücksetzen“ löscht die eigenen Projekte und holt das Beispiel zurück",
+      "ansicht": "Planlaufmanagement · Übersicht und Projekte beim ersten Öffnen; Seitenleiste „Zurücksetzen“, Rückfrage „Daten zurücksetzen?“",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Ich öffne KaPlan zum ersten Mal und sehe vier überfällige Schritte in Rot, drei To-Dos für mich und ein Projekt „2026-014 Ausbaustrecke Nordkreuz – Streckenausbau mit Anpassung von Oberleitung, LST und Verkehrsanlagen.“ Ob das ein Projekt der Kollegen ist oder ein Muster, steht nirgends; ich habe mich nicht getraut, es zu löschen. Die Projektsteuerung macht es richtig: Ihre Projekte tragen in der Beschreibung „(Beispielprojekt)“. Auf der Suche nach dem Leermachen lande ich bei „Zurücksetzen“ – dem einzigen Knopf, der danach klingt. Die Rückfrage sagt „Alle lokal gespeicherten Änderungen werden verworfen und der Demodatenbestand wird neu geladen.“ Dass damit alle selbst angelegten Projekte weg sind, liest man aus „Änderungen“ nicht heraus (nachgestellt: fünf eigene und übernommene Projekte weg, das Beispiel wieder da). Der richtige Weg – Projekt → Einstellungen → ganz unten „Projekt löschen“ – funktioniert gut, man muss ihn nur kennen und wissen, dass man darf.",
+      "schritte": [
+        "KaPlan in einem leeren Browser öffnen, „Planlaufmanagement“ → Übersicht und „Projekte“ (Bild oben): kein Hinweis auf ein Beispiel",
+        "Vergleich: „Projektsteuerung“ → „Ersatzneubau einer Eisenbahnüberführung (Beispielprojekt)“",
+        "Ein eigenes Projekt anlegen, in der Seitenleiste „Zurücksetzen“ (Bild unten), bestätigen: Das eigene Projekt ist weg, „Ausbaustrecke Nordkreuz“ wieder da"
+      ],
+      "erwartet": "Beim ersten Blick erkenne ich das Beispiel und weiß, dass ich es löschen darf; die Rückfrage nennt beim Namen, was verloren geht.",
+      "vorschlag": "Zwei Textänderungen, nichts Neues: (a) Beschreibung des Demoprojekts wie in der Projektsteuerung mit „(Beispielprojekt)“ beenden. (b) Rückfrage: „Alle Projekte des Planlaufmanagements in diesem Browser werden gelöscht, auch die selbst angelegten. Danach steht nur noch das Beispielprojekt da.“ (Dass die Rückfrage keine Sicherung anbietet, ist als N-120 schon notiert – zusammen erledigen.)",
+      "bild": "agenten/.arbeit/015/bilder/einstieg-5.jpg"
+    },
+    {
+      "id": "F-0194",
+      "iteration": 15,
+      "tester": "einstieg",
+      "gemeldetAm": "2027-01-02T12:04:35.534Z",
+      "status": "gemeldet",
+      "titel": "KaPlan führt mich als „Max Mustermann“ und schreibt diesen Namen dauerhaft ins Änderungsprotokoll, ohne je nach meinem zu fragen",
+      "ansicht": "Planlaufmanagement · Seitenleiste „Angemeldet als“; Planlauf, Karte „Protokoll“",
+      "art": "verstaendlichkeit",
+      "gewicht": "gering",
+      "beschreibung": "Unten links steht „Angemeldet als Max Mustermann“ – so ordentlich, dass ich es für eine fertige Anmeldung gehalten habe. Ich lege mein Projekt an, starte Planläufe und erledige Schritte; überall steht „Planlaufmanagement – Max Mustermann“. Erst Tage später klicke ich darauf und merke, dass ich den Namen hätte eintragen müssen. Die Zuständigkeiten ziehen danach mit, das Änderungsprotokoll nicht: Alles bis dahin bleibt von „Max Mustermann“ vermerkt. Gerade dort will man später wissen, wer es war.",
+      "schritte": [
+        "Leerer Browser, Projekt und Plan anlegen, „Eingang PLM“ erledigen – kein Hinweis auf den fehlenden Namen",
+        "„Angemeldet als“ anklicken, „Jonas Anfänger“ eintragen, „Übernehmen“",
+        "Planlauf öffnen, Karte „Protokoll“: „Max Mustermann – Planlauf gestartet …“, „Max Mustermann – „Eingang PLM“ erledigt …“ (Bild)"
+      ],
+      "erwartet": "Ich sehe am ersten Tag, dass mein Name noch fehlt.",
+      "vorschlag": "Solange der Vorgabename gilt, steht an derselben Stelle der Seitenleiste statt „Max Mustermann“ die Aufforderung „Namen eintragen“ (ein Klick öffnet wie bisher den Dialog). Keine zusätzliche Zeile, kein Dialog beim Start. Der Baustein ist allen drei Bereichen gemeinsam, die Änderung wirkt also überall. Der Startbildschirm behandelt den Vorgabenamen schon heute als „kein Name“.",
+      "bild": "agenten/.arbeit/015/bilder/einstieg-6.jpg"
+    },
+    {
+      "id": "F-0195",
+      "iteration": 15,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-02T12:04:35.535Z",
+      "status": "gemeldet",
+      "titel": "Zurückgestellter Plan mit neuem Index in ein Planverzeichnis: Der neue Planlauf läuft, fehlt aber in Fristen, Übersicht, Planläufen und Zählern",
+      "ansicht": "Projekt · Planliste, Dialog „Plan bearbeiten“",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Ein Plan, dessen Planlauf ersatzlos abgebrochen ist, bekommt im selben Dialog ein (gebündeltes, laufendes) Planverzeichnis und einen neuen Index. KaPlan fragt „Index geändert“, man wählt „Neuer Index – neuer Planlauf …“, die Meldung heißt „Neuer Planlauf mit Index B gestartet.“ und der neue Planlauf öffnet sich. Danach führt ihn keine Liste: Fristen & Erinnerungen nennt den Plan nicht, Übersicht und Reiter „Planläufe“ zählen 5 laufende Planläufe, im Bestand sind es 6, und die Planliste zeigt am Plan „Angekündigt – im Verzeichnis“, also den Stand des Verzeichnisses. Nur „Plan bearbeiten“ sagt noch „Für diesen Eintrag läuft der Planlauf …“. Die Fristen dieses Plans überwacht niemand mehr, eine Überfälligkeit bleibt unbemerkt. Zum Vergleich: Ist der bisherige Planlauf beim Umhängen noch laufend oder abgeschlossen, ist alles richtig (Kennzeichen „eigener Lauf“, 6 von 6 gezählt). Gefunden mit Zufallsfolgen (Saat 11), danach von Hand zweimal nachgestellt (NK-KIB-EÜ-003 und NK-KIB-EÜ-004). Zweites Bild: qualitaet-1b.jpg (Fristenliste ohne NK-KIB-EÜ-004).",
+      "schritte": [
+        "Demodaten, Projekt 2026-014, Reiter „Planliste“: NK-KIB-EÜ-003 ankreuzen, „Planläufe abbrechen …“, Grund „Plan zurückgestellt“, bestätigen",
+        "Zeile NK-KIB-EÜ-003 anklicken: Planverzeichnis „NK-VA-PLV-001 · Planverzeichnis Verkehrsanlagen“ wählen, Index „A“ durch „B“ ersetzen, „Speichern“",
+        "„Neuer Index – neuer Planlauf …“ wählen, nächsten Dialog mit dem Hauptknopf bestätigen – Meldung „Neuer Planlauf mit Index B gestartet.“",
+        "„Fristen & Erinnerungen“ öffnen: NK-KIB-EÜ-003 steht nicht da; Übersicht „Laufende Planläufe“ 5 statt 6",
+        "Planliste: Zeile zeigt „Angekündigt – im Verzeichnis“ ohne „eigener Lauf“; „Plan bearbeiten“ nennt trotzdem den laufenden „Planlauf NK-KIB-EÜ-003 Index B“"
+      ],
+      "erwartet": "Ein laufender Planlauf steht in Fristen, Übersicht, Planläufen und Export. Entweder behält der Plan hier seinen eigenen Planlauf (wie bei einem laufenden oder abgeschlossenen), oder es entsteht gar keiner.",
+      "vorschlag": "In Plaene.tsx hängt „eigenerLauf“ nur am aktuellen Planlauf des Plans (eigenerAktiverLauf); ein ersatzlos abgebrochener zählt nicht. Startet „Neuer Index – neuer Planlauf …“ einen Lauf für einen Plan in einem gebündelten Verzeichnis, muss eigenerLauf gesetzt werden – am sichersten in neuerIndexStarten selbst. Vorhandene verwaiste Läufe beim Laden erkennen (aktueller Lauf an einem Plan ohne hatEigenenPlanlauf).",
+      "bild": "agenten/.arbeit/015/bilder/qualitaet-1.jpg"
+    },
+    {
+      "id": "F-0196",
+      "iteration": 15,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-02T12:04:35.535Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import mit Planverzeichnis und Planpaket: Die Planpakete entstehen leer, alle Pläne stehen „Ohne Planpaket“ – die Vorschau verspricht das Gegenteil",
+      "ansicht": "Projekt · Planliste, Excel-Import",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Nennt eine Liste je Plan ein Planverzeichnis und ein Planpaket (beides neu), sagt die Vorschau „Planpaket „Brücke Nord“ wird angelegt · Planverzeichnis „BN-PLV-1“ wird angelegt“ und die Meldung „4 Pakete bzw. Verzeichnisse ergänzt“. In der Planliste stehen danach die Pakete mit „noch nichts zugeordnet“, und alle Pläne und Verzeichnisse unter „Ohne Planpaket“. Ein zweites Einlesen hilft nicht (alles „unverändert“), man muss jedes Verzeichnis von Hand zuordnen. Bei einer Büroliste mit 32 Plänen in 4 Verzeichnissen ging so die ganze Gliederung nach Paketen verloren. Dasselbe, wenn ein neuer Plan in ein vorhandenes Verzeichnis mit anderem Paket kommt: Die Vorschau kündigt „Brücke West“ an, der Plan steht unter „Brücke Süd“, „Brücke West“ bleibt leer. Richtig ist es nur, wenn das Verzeichnis selbst als Zeile mit seinem Planpaket in der Datei steht. Zweites Bild: qualitaet-2a.jpg (Vorschau). Dreimal nachgestellt.",
+      "schritte": [
+        "Neues Projekt, Reiter „Planliste“, „Excel-Import“",
+        "Datei mit Plancodierung · Titel · Gewerk · Planpaket · Planverzeichnis · Eingang Soll: „BN-101 | Grundriss Widerlager | KIB | Brücke Nord | BN-PLV-1 | 15.02.2027“, „BN-102 | Schnitt Widerlager | KIB | Brücke Nord | BN-PLV-1 | 15.02.2027“, „BN-201 | Grundriss Überbau | KIB | Brücke Süd | BN-PLV-2 | 22.02.2027“",
+        "Vorschau lesen („Planpaket „Brücke Nord“ wird angelegt“), „3 Einträge übernehmen“",
+        "Planliste: „Brücke Nord – noch nichts zugeordnet“, „Brücke Süd – noch nichts zugeordnet“, „Ohne Planpaket · 5 Einträge“",
+        "Dieselbe Datei noch einmal einlesen: „3 Zeilen: 3 unverändert“"
+      ],
+      "erwartet": "BN-PLV-1 mit seinen Plänen steht unter „Brücke Nord“, BN-PLV-2 unter „Brücke Süd“.",
+      "vorschlag": "Legt der Import ein Planverzeichnis an, erhält es das Planpaket seiner Pläne (findenOderAnlegen in PlaeneImport.tsx setzt paketId: null; gesetzt wird das Paket nur am Plan, der es aber vom Verzeichnis nimmt). Nennen die Pläne eines Verzeichnisses verschiedene Pakete oder gehört ein vorhandenes schon zu einem anderen, in der Vorschau sagen, welches gilt, statt eines anzulegen, das leer bleibt.",
+      "bild": "agenten/.arbeit/015/bilder/qualitaet-2.jpg"
+    },
+    {
+      "id": "F-0197",
+      "iteration": 15,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-02T12:04:35.535Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import: Ein neuer Plan in einem abgeschlossenen Planverzeichnis gilt sofort als „Abgeschlossen“ – die Vorschau sagt „läuft im Verzeichnis mit“",
+      "ansicht": "Projekt · Planliste, Excel-Import",
+      "art": "fehler",
+      "gewicht": "hoch",
+      "beschreibung": "Ein Büro liefert zu einem fertigen Planverzeichnis einen Nachtrag. Der Import legt den neuen Plan an, kündigt „läuft im Verzeichnis mit“ an und meldet „1 Eintrag angelegt.“ In der Planliste steht er danach grün als „Abgeschlossen – im Verzeichnis“, obwohl ihn nie jemand geprüft hat; einen Planlauf gibt es nicht, in den Fristen steht er nicht. Ist der Planlauf des Verzeichnisses ersatzlos abgebrochen, steht der neue Plan ebenso still auf „Abgebrochen“. Im Dialog „Neuer Eintrag“ sagt KaPlan es vorher („Nach dem Speichern gehört dieser Plan zum Planlauf des Verzeichnisses. Der Planlauf … ist am … abgeschlossen.“), nur der Import nicht. Zweites Bild: qualitaet-3a.jpg (Vorschau). Zweimal nachgestellt, dazu einmal mit abgebrochenem Verzeichnis.",
+      "schritte": [
+        "Projekt mit Planverzeichnis AV-PLV-1 und den Plänen AV-1, AV-2 (gebündelt); den Planlauf des Verzeichnisses bis zum Ende erledigen",
+        "„Excel-Import“ mit Plancodierung · Titel · Gewerk · Planverzeichnis · Eingang Soll: AV-1, AV-2 wie bisher, dazu „AV-3 | Nachtrag: Entwässerungsplan | KIB | AV-PLV-1 | 01.03.2027“",
+        "Vorschau: AV-3 „neu – läuft im Verzeichnis mit“, kein Hinweis; „1 Eintrag übernehmen“",
+        "Planliste: AV-3 „Abgeschlossen – im Verzeichnis“; „Fristen & Erinnerungen“ nennt AV-3 nicht"
+      ],
+      "erwartet": "Die Vorschau sagt, dass der Planlauf des Verzeichnisses schon abgeschlossen (bzw. abgebrochen) ist und der neue Plan keinen Planlauf bekommt – oder der Plan erhält einen eigenen.",
+      "vorschlag": "Mindestens ein Hinweis an der Zeile (Satz aus mitlaufHinweis). Besser: Der Plan bekommt bei einem nicht mehr laufenden Verzeichnis einen eigenen Planlauf (eigenerLauf), die Spalte „Workflow“ sagt es, und er ist abwählbar.",
+      "bild": "agenten/.arbeit/015/bilder/qualitaet-3.jpg"
+    },
+    {
+      "id": "F-0198",
+      "iteration": 15,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-02T12:04:35.535Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import, Spalte „Workflow“: Gibt es den Namen auch als Projektvariante, startet still der übergreifende Workflow mit den falschen Fristen",
+      "ansicht": "Projekt · Planliste, Excel-Import",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "„Für dieses Projekt anpassen …“ legt die Projektvariante unter demselben Namen an wie den übergreifenden Workflow. Nennt die Planliste „VVBau STE“ in der Spalte „Workflow“, nimmt der Import den übergreifenden – obwohl das Projekt seine eigene Fassung hat und das Feld „Workflow für Einträge ohne Angabe“ im selben Dialog „VVBau STE (Projektvariante, 21 Schritte)“ vorwählt. Die Vorschau zeigt in der Zeile nur „VVBau STE“, der Unterschied ist nicht zu sehen. Im Versuch startete der erste Schritt mit 10 statt der vereinbarten 25 Arbeitstage. Auch die Schreibweise der Auswahlliste („… (Projektvariante, 28 Schritte)“) hilft nicht, sie gilt als „nicht hinterlegt“. Umfeld von F-0058 (dort wurden Auswahlfeld und Kopiernamen gelöst, nicht der Import); bestand vorher. Zweimal nachgestellt (VVBau mit Prüfstatik, VVBau STE).",
+      "schritte": [
+        "Projekt öffnen, Reiter „Workflows“: an „VVBau STE“ „Für dieses Projekt anpassen …“, unter „Schritte und Fristen“ die Frist von „Eingang PLM“ auf 25 setzen, speichern (Name bleibt „VVBau STE“)",
+        "Reiter „Planliste“, „Excel-Import“: „VP-1 | Signalplan | LST | 15.02.2027 | VVBau STE“ (Spalten Plancodierung · Titel · Gewerk · Eingang Soll · Workflow)",
+        "Vorschau: oben „VVBau STE (Projektvariante, 21 Schritte)“, in der Zeile „VVBau STE“; übernehmen",
+        "Planlauf VP-1 öffnen: „Eingang PLM“ hat 10 Arbeitstage, der übergreifende Workflow gilt"
+      ],
+      "erwartet": "Im Projekt gilt die Projektvariante, wenn ihr Name genannt ist; die Vorschau sagt, welcher der beiden gemeint ist.",
+      "vorschlag": "Den Namen zuerst unter den Projektvarianten suchen, dann unter den übergreifenden (heute vorlagen.find über alle, PlaeneImport.tsx), und in der Vorschau die Beschriftung aus workflowOptionen zeigen, wenn zwei gleich heißen.",
+      "bild": "agenten/.arbeit/015/bilder/qualitaet-4.jpg"
+    },
+    {
+      "id": "F-0199",
+      "iteration": 15,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-02T12:04:35.535Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import: Steht der Index am Ende der Plancodierung, legt jede Fortschreibung die ganze Liste noch einmal an – ohne Hinweis",
+      "ansicht": "Projekt · Planliste, Excel-Import",
+      "art": "bedienung",
+      "gewicht": "mittel",
+      "beschreibung": "Viele Büros führen den Index im Dateinamen und damit in der Plancodierung mit („ST-101_a“, nächste Lieferung „ST-101_b“), oft zusätzlich zur Spalte „Index“. Für KaPlan sind das zwei verschiedene Pläne: Die Vorschau sagt „3 neu“, übernommen stehen ST-101_a und ST-101_b mit gleichem Titel nebeneinander, beide mit laufendem Planlauf. Die alten Planläufe laufen weiter; weder Vorschau noch Meldung weisen darauf hin, auch nicht, dass die bisherigen Pläne in der Datei fehlen. In der nachgebauten Büroliste wuchs der Bestand in vier Lieferungen von 30 auf 60, 66 und 72 Einträge bei gleichbleibender Zahl von Plänen. Zweimal nachgestellt.",
+      "schritte": [
+        "Neues Projekt, „Excel-Import“ mit Plancodierung · Index · Titel · Gewerk · Eingang Soll: „ST-101_a | a | Schaltplan 1 | LST | 15.02.2027“, ebenso ST-102_a, ST-103_a; übernehmen",
+        "Fortgeschriebene Liste einlesen: „ST-101_b | b | Schaltplan 1 | LST | 15.02.2027“, ebenso ST-102_b, ST-103_b",
+        "Vorschau: „3 Zeilen: 3 neu“, kein Hinweis; übernehmen",
+        "Planliste: sechs Pläne, je zwei mit gleichem Titel, alle mit laufendem Planlauf"
+      ],
+      "erwartet": "KaPlan erkennt den Zusammenhang oder weist in der Vorschau darauf hin, bevor die Liste doppelt entsteht.",
+      "vorschlag": "Endet die Codierung einer Zeile auf ihren eigenen Index („_b“, „-b“) und gibt es in KaPlan einen Plan mit gleichem Anfang, der auf seinen Index endet, als neuen Index anbieten – sonst wenigstens ein Hinweis an der Zeile („vermutlich neuer Index von ST-101_a“), nicht vorgewählt. Dasselbe Muster auch für „fehlt in der Datei“ nutzen (verwandt: N-230).",
+      "bild": "agenten/.arbeit/015/bilder/qualitaet-5.jpg"
+    },
+    {
+      "id": "F-0200",
+      "iteration": 15,
+      "tester": "qualitaet",
+      "gemeldetAm": "2027-01-02T12:04:35.535Z",
+      "status": "gemeldet",
+      "titel": "Excel-Import sagt „unverändert“, obwohl die Liste Planverzeichnis, Planpaket oder Bemerkung geändert hat",
+      "ansicht": "Projekt · Planliste, Excel-Import",
+      "art": "verstaendlichkeit",
+      "gewicht": "mittel",
+      "beschreibung": "Die fortgeschriebene Liste hängt FS-2 in ein anderes Planverzeichnis, macht FS-3 zum Einzelplan und trägt Bemerkungen nach („Prüfstatik nachreichen“). Die Vorschau meldet „3 Zeilen: 3 unverändert … schon in der Planliste … Keine Zeile ändert etwas.“, „Übernehmen“ ist gesperrt. Dass der Import diese drei Spalten nur an neuen Plänen einträgt, steht allein in der README. Der Anwender hält die Liste für übernommen; das Planverzeichnis entscheidet aber darüber, in welchem Planlauf ein Plan mitläuft und welche Fristen für ihn gelten. Zweimal nachgestellt (ST-OLA-108 in der nachgebauten Büroliste, FS-2/FS-3).",
+      "schritte": [
+        "Neues Projekt, „Excel-Import“ mit Plancodierung · Index · Titel · Gewerk · Planverzeichnis · Eingang Soll · Bemerkung: FS-1 und FS-2 in FS-PLV-1, FS-3 in FS-PLV-2; übernehmen",
+        "Dieselbe Liste einlesen, FS-2 jetzt in FS-PLV-2 mit Bemerkung „neu im Verzeichnis 2“, FS-3 ohne Planverzeichnis mit Bemerkung „Einzelplan, Prüfstatik nachreichen“",
+        "Vorschau: „3 Zeilen: 3 unverändert“, „Unveränderte Zeilen zeigen (3)“: überall „schon in der Planliste“"
+      ],
+      "erwartet": "Die Zeile nennt die Abweichung, auch wenn der Import sie nicht übernimmt, etwa „Planverzeichnis in der Datei: FS-PLV-2 (in KaPlan FS-PLV-1) – wird nicht übernommen“.",
+      "vorschlag": "An der Zeile einen Hinweis zeigen und sie nicht unter „unverändert“ verstecken, oben zusammengefasst („2 Pläne stehen in der Datei in einem anderen Planverzeichnis“). Eine reine Bemerkung könnte als Änderung zum Ankreuzen angeboten werden. Den Wechsel des Verzeichnisses nicht automatisch vollziehen; er betrifft den Planlauf.",
+      "bild": "agenten/.arbeit/015/bilder/qualitaet-6.jpg"
+    },
+    {
+      "id": "F-0201",
+      "iteration": 15,
+      "tester": "team",
+      "gemeldetAm": "2027-01-02T12:04:35.535Z",
+      "status": "gemeldet",
+      "titel": "Import: Planverzeichnis ohne „Eingang Soll“ startet ab heute, obwohl seine Pläne in derselben Datei ein Datum nennen",
+      "ansicht": "Planliste · „Excel-Import …“",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefund N-301 (Zweitgutachten zu F-0126). Steht ein neues Planverzeichnis als eigene Zeile in der Datei und hat nur dort kein Eingang Soll, seine Pläne aber schon (26.03.2027), dann startet sein Planlauf mit Terminen ab heute. Die Vorschau sagt nichts dazu. Fehlt die Zeile des Verzeichnisses ganz, übernimmt KaPlan dagegen das früheste Eingang Soll seiner Pläne; so beschreibt es auch die README. Dieselbe Liste führt also je nach Schreibweise zu Terminen, die Monate auseinanderliegen, und die Pläne des Verzeichnisses gelten zu früh als überfällig. Dazu die Kleinigkeiten aus N-302 in der README: erlaubte Werte der Spalte „Seite“ und „Pflicht ist nur der Name“ fehlen beim Funktionen-Import, die Reihenfolge „Index/Ausgabe · Titel“ weicht von Vorlage und Dialog ab.",
+      "schritte": [
+        "Liste mit einer Zeile Planverzeichnis ohne Eingang Soll und drei Plänen darin mit Eingang Soll 26.03.2027 anlegen (Muster: agenten/.arbeit/014/gutachter-F-0126/d/)",
+        "Planliste · „Excel-Import …“, Datei wählen, Vorschau ansehen: kein Hinweis am Verzeichnis",
+        "Übernehmen und den Planlauf des Verzeichnisses öffnen: Termine ab heute",
+        "Dieselbe Liste ohne die Zeile des Verzeichnisses in ein leeres Projekt einlesen: Termine ab 26.03.2027"
+      ],
+      "erwartet": "Das Verzeichnis übernimmt in beiden Fällen das früheste Eingang Soll seiner Pläne, und die Vorschau zeigt das Datum an seiner Zeile.",
+      "vorschlag": "Dieselbe Regel (`eingangVon` in PlaeneImport.tsx) auch für neue Verzeichnisse verwenden, die in der Datei stehen und kein Eingang Soll nennen; das Datum schon in der Vorschau zeigen. Kein neuer Text. Zu klären: was gilt, wenn das Verzeichnis eine unlesbare Angabe nennt („KW 12“), und bei Plänen, die nicht übernommen werden.",
+      "bild": null
+    },
+    {
+      "id": "F-0202",
+      "iteration": 15,
+      "tester": "team",
+      "gemeldetAm": "2027-01-02T12:04:35.535Z",
+      "status": "gemeldet",
+      "titel": "Import-Vorschau bei zwei Fenstern: Sie bleibt auf dem alten Stand – „1 geändert.“, obwohl nichts ankommt, und dieselbe Liste legt Pläne doppelt an",
+      "ansicht": "Planliste · „Excel-Import …“, Vorschau",
+      "art": "fehler",
+      "gewicht": "mittel",
+      "beschreibung": "Nebenbefund N-252 und Ergänzung des Testers Qualität (Runde 15, zweimal nachgestellt). Die Vorschau gleicht die Datei beim Lesen ab und rechnet danach nicht neu. Wird im zweiten Fenster ein Plan gelöscht, meldet „Übernehmen“ „1 geändert.“, obwohl es den Plan nicht mehr gibt; nach „Alles ersetzen“ gilt ein fehlender Plan weiter als „unverändert“ und wird nicht angelegt. Liest das andere Fenster inzwischen dieselbe Liste ein, legt das erste alle Pläne ein zweites Mal an.",
+      "schritte": [
+        "Projekt in zwei Fenstern öffnen, im ersten „Excel-Import …“ wählen und eine Liste mit neuen und geänderten Plänen einlesen, Vorschau offen lassen",
+        "Im zweiten Fenster einen der geänderten Pläne löschen; im ersten „Übernehmen“: Meldung „1 geändert.“",
+        "Noch einmal: im zweiten Fenster dieselbe Liste einlesen und übernehmen, danach im ersten „Übernehmen“: Pläne doppelt"
+      ],
+      "erwartet": "Die Vorschau folgt dem Bestand wie die übrigen Dialoge (F-0130); übernommen und gemeldet wird, was beim Klick gilt.",
+      "vorschlag": "Den Abgleich je Zeile aus der gelesenen Datei und dem aktuellen Bestand ableiten statt einmal festzuhalten; die Haken der Person bleiben. Kein neuer Dialog.",
+      "bild": null
     }
   ]
 }
