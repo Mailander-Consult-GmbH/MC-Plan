@@ -220,7 +220,8 @@ export function AbgleichDialog({
     const v = e.vermutlichDasselbe;
     const [hier, dort] = [zeitText(e.zuletztBestand), zeitText(e.zuletztSicherung)];
     const zuletzt = [...(hier ? [`Bestand: ${hier}`] : []), ...(dort ? [`Sicherung: ${dort}`] : [])];
-    const loeschId = e.geloescht ? `${kennung}-${e.schluessel}` : undefined;
+    // Der Schlüssel eines Gewerks ist sein Name – mit Leerzeichen fände `aria-describedby` den Text nicht
+    const loeschId = e.geloescht ? `${kennung}-${encodeURIComponent(e.schluessel)}` : undefined;
     return (
       <li className={`ab-zeile ab-${e.zustand}`} key={e.schluessel}>
         <label className="ab-wahl">
