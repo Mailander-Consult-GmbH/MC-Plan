@@ -140,7 +140,7 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
         <Card>
           <CardHeader
             titel="Projekt archivieren"
-            sub="Nimmt das Projekt aus Übersicht und Seitenleiste – es bleibt erhalten und lässt sich zurückholen"
+            sub="Nimmt das Projekt aus Übersicht, Fristen & Erinnerungen und Seitenleiste – es lässt sich zurückholen"
           />
           <div className="card-pad">
             <ArchivKnopf bereich="planlauf" lokaleId={project.id} />

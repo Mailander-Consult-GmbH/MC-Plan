@@ -183,12 +183,10 @@ function useArchiv(bereich: ProjektBereich, lokaleId: ID): { archiviert: boolean
   };
 }
 
-/**
- * „Archivieren“ im Projekt: nimmt es in diesem Bereich aus Übersicht und
- * Seitenleiste; in den anderen Bereichen bleibt es, wie es ist. Bei einem
- * archivierten Projekt steht stattdessen der `ArchivHinweis` mit „Aus dem
- * Archiv holen“.
- */
+/** Wo ein archiviertes Projekt nicht mehr steht – das Planlaufmanagement nennt auch seine Fristenliste. */
+const archivOrte = (bereich: ProjektBereich) =>
+  bereich === 'planlauf' ? 'Übersicht, Fristen & Erinnerungen und Seitenleiste' : 'Übersicht und Seitenleiste';
+
 /**
  * Ob sich das Projekt hier archivieren lässt – also ob `ArchivKnopf` etwas
  * zeigt: nicht, wenn es schon archiviert ist oder das Register es nicht kennt.
@@ -198,6 +196,12 @@ export function useArchivierbar(bereich: ProjektBereich, lokaleId: ID): boolean 
   return useArchiv(bereich, lokaleId).archiviert === false;
 }
 
+/**
+ * „Archivieren“ im Projekt: nimmt es in diesem Bereich aus Übersicht und
+ * Seitenleiste (`archivOrte`); in den anderen Bereichen bleibt es, wie es ist.
+ * Bei einem archivierten Projekt steht stattdessen der `ArchivHinweis` mit „Aus
+ * dem Archiv holen“.
+ */
 export function ArchivKnopf({ bereich, lokaleId, klein = false }: { bereich: ProjektBereich; lokaleId: ID; klein?: boolean }) {
   const { archiviert, setzen } = useArchiv(bereich, lokaleId);
   const knopf = useRef<HTMLButtonElement>(null);
@@ -213,7 +217,7 @@ export function ArchivKnopf({ bereich, lokaleId, klein = false }: { bereich: Pro
       ref={knopf}
       type="button"
       className={`btn btn-outline ${klein ? 'btn-sm' : ''}`}
-      title="Nimmt das Projekt in diesem Bereich aus Übersicht und Seitenleiste – es bleibt erhalten"
+      title={`Nimmt das Projekt in diesem Bereich aus ${archivOrte(bereich)} – es bleibt erhalten`}
       onClick={() => setzen(true)}
     >
       <Icon name="archiv" size={klein ? 12 : 14} /> Archivieren
@@ -236,7 +240,7 @@ export function ArchivHinweis({ bereich, lokaleId }: { bereich: ProjektBereich; 
   return (
     <Callout icon="🗄">
       <div className="gem-archivhinweis">
-        <span>{`Dieses Projekt ist in ${BEREICH_TITEL[bereich]} archiviert. Es erscheint nicht in Übersicht und Seitenleiste.`}</span>
+        <span>{`Dieses Projekt ist in ${BEREICH_TITEL[bereich]} archiviert. Es erscheint nicht in ${archivOrte(bereich)}.`}</span>
         <button ref={knopf} type="button" className="btn btn-sm btn-outline" onClick={() => setzen(false)}>
           <Icon name="rueckgaengig" size={12} /> Aus dem Archiv holen
         </button>
