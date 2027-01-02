@@ -1291,8 +1291,9 @@ function sackgassen(g: Gliederung, steps: ProcessTemplateStep[]): Sackgasse[] {
  * Mit `vorlagen` meldet sie E-Mail-Regeln, deren Vorlage es nicht mehr gibt
  * (ebenfalls ohne zu sperren).
  * Am Ablauf meldet sie – auch das ohne zu sperren –, was im Planlauf anders
- * endete als gedacht: eine Antwort, die zu Nacharbeit führt und doch den
- * Planlauf oder ihren Zweig beendet (der Planlauf gälte als abgeschlossen)
+ * endete als gedacht: eine Antwort, die zu Nacharbeit führt und doch – sofort
+ * oder nach weiteren Aufgaben, ohne den Standardverlauf wieder zu erreichen –
+ * den Planlauf oder ihren Zweig beendet (der Planlauf gälte als abgeschlossen)
  * oder auf einen späteren Schritt des Standardverlaufs führt (den durchläuft ein
  * Plan auch nach der ersten Antwort),
  * eine Entscheidung, deren Antworten alle dasselbe Ziel haben, Schleifen ohne
@@ -1377,15 +1378,39 @@ export function pruefen(
     const [weg, von] = zweig && k.art === 'schritt' ? [zweig.standard, k.von] : [haupt, block ? steps[block.start].id : k.von];
     return weg.includes(von) && weg.indexOf(eintrittVon(steps, st, k.von, k.nach) as ID) > weg.indexOf(von);
   };
+  const beendet = (k: Kante) => !k.unzulaessig && (k.art === 'ende' || k.art === 'zweigende');
+  /**
+   * Der Übergang, mit dem der Weg ab `k` den Planlauf bzw. den Zweig beendet – über beliebig viele Aufgaben
+   * abseits des Standardverlaufs. `null`, sobald er ihn wieder erreicht (auch weiter hinten: bewusst kurz), im
+   * Kreis führt oder zu einer Entscheidung bzw. in einen Block kommt: Dort wird weiter geprüft oder gearbeitet.
+   */
+  const endeNachAufgaben = (k: Kante): Kante | null => {
+    const gesehen = new Set<Ziel>();
+    let weg = k;
+    while (!beendet(weg)) {
+      if (weg.unzulaessig || gesehen.has(weg.nach)) return null;
+      gesehen.add(weg.nach);
+      const step = steps[st.index.get(weg.nach as ID)!];
+      const block = blockVon(step.id);
+      const standard = block ? g.bloecke[block.id].zweige.flatMap((z) => z.standard) : haupt;
+      if (step.typ === 'entscheidung' || standard.includes(step.id) || (block && block !== blockVon(weg.von))) return null;
+      weg = g.kanten.find((x) => x.von === step.id)!;
+    }
+    return weg;
+  };
   for (const s of steps) {
     if (s.typ !== 'entscheidung' || unerreichbar.has(s.id)) continue;
     const wege = s.antworten.map((a, i) => ({ a, i, k: g.kanten.find((k) => k.von === s.id && k.antwortId === a.id)! }));
-    const beendet = wege.filter(({ a, k }) => a.nacharbeit && !k.unzulaessig && (k.art === 'ende' || k.art === 'zweigende'));
-    for (const { a, i, k } of beendet) {
+    for (const { a, i, k } of wege) {
+      const ende = a.nacharbeit ? endeNachAufgaben(k) : null;
+      if (!ende) continue;
       hinweise.push({
-        stepId: s.id,
-        text: `Entscheidung ${nr(s.id)}: „${antwortText(a, i)}“ bedeutet Nacharbeit, beendet aber den ${
-          k.art === 'ende' ? 'Planlauf – er gälte als abgeschlossen' : 'Zweig – er gälte als erledigt'
+        // Beim letzten Schritt des Wegs steht das „Weiter mit“, das fehlt
+        stepId: ende.von,
+        text: `Entscheidung ${nr(s.id)}: „${antwortText(a, i)}“ bedeutet Nacharbeit, beendet aber ${
+          ende === k ? '' : `nach Schritt ${nr(ende.von)} `
+        }den ${
+          ende.art === 'ende' ? 'Planlauf – er gälte als abgeschlossen' : 'Zweig – er gälte als erledigt'
         }. Bitte „Weiter mit“ wählen oder „führt zu Nacharbeit“ abwählen.`,
         sperrt: false,
       });
@@ -1396,7 +1421,7 @@ export function pruefen(
     const wieErste = (k: Kante) => k.art === art && eintritt(k.nach) === eintritt(nach);
     // Eine Antwort mit eigenen E-Mails wirkt auch dann, wenn alle denselben Weg nehmen
     const eigeneMails = wege.some(({ a }) => (a.mails ?? []).length > 0);
-    if (beendet.length === 0 && !eigeneMails && wege.every(({ k }) => !k.unzulaessig && wieErste(k))) {
+    if (!wege.some(({ a, k }) => a.nacharbeit && beendet(k)) && !eigeneMails && wege.every(({ k }) => !k.unzulaessig && wieErste(k))) {
       const wohin =
         art === 'ende' ? 'beenden den Planlauf' : art === 'zweigende' ? 'beenden den Zweig' : `führen zu Schritt ${nr(eintritt(nach))}`;
       hinweise.push({

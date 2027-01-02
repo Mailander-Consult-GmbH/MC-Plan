@@ -1493,6 +1493,9 @@ function Linien({
     return n * 22;
   };
 
+  // Abweichungen mit Eingang an der linken Kartenseite: Eine Antwort des Standardverlaufs führt zu ihnen
+  const eingangLinks = new Set(kanten.filter((k) => haupt.has(k.von) && !haupt.has(k.nach as ID)).map((k) => k.nach));
+
   const gezeichnet = kanten
     .filter((k) => k.nach !== 'ende' && geo.karten[k.von] && geo.karten[k.nach as ID] && rang.has(k.von) && rang.has(k.nach as ID))
     .map((k) => {
@@ -1506,7 +1509,11 @@ function Linien({
       // Direkt darunter gestapelte Abweichung: senkrecht von Karte zu Karte
       const gestapelt = art === 'abwAbw' && z.t >= q.b && z.t - q.b < 40 && Math.abs(z.l - q.l) < 2;
       const sx = linksRaus ? q.l : q.r;
-      const sy = Math.min(q.t + Y + versetzt(`${k.von}:${linksRaus ? 'l' : 'r'}`), q.b - 8);
+      // Ausgänge neben einem Eingang etwas tiefer – sonst läge der Rückweg eines Nacharbeitsschritts auf dem
+      // Hinweg –, mit Antwort so tief, dass sie unter ihm steht; für mehr als zwei reicht die Karte dann nicht
+      const neben = linksRaus && eingangLinks.has(k.von) ? kanten.filter((x) => x.von === k.von && haupt.has(x.nach as ID)).length : 0;
+      const tiefer = neben === 0 || neben > 2 ? 0 : k.text ? 26 : 16;
+      const sy = Math.min(q.t + Y + tiefer + versetzt(`${k.von}:${linksRaus ? 'l' : 'r'}`), q.b - 8);
       // Rücksprung: führt zu einem Schritt des Standardverlaufs, der nicht später kommt
       const rueck = nachHaupt && rang.get(nach)! <= rang.get(k.von)!;
       // Linien zum selben Ziel teilen sich Bahn und Anschluss (Bündel)
