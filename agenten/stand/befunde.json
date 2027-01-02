@@ -13891,7 +13891,7 @@
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Zurückgestellter Plan mit neuem Index in ein Planverzeichnis: Der neue Planlauf läuft, fehlt aber in Fristen, Übersicht, Planläufen und Zählern",
       "ansicht": "Projekt · Planliste, Dialog „Plan bearbeiten“",
       "art": "fehler",
@@ -13935,15 +13935,70 @@
         "iteration": 15,
         "begonnenAm": "2027-01-02T13:23:26.120Z",
         "nachbesserungen": 0,
-        "zusammen": []
-      }
+        "zusammen": [],
+        "zusammenfassung": "Läuft zu einem Plan in einem gebündelten Planverzeichnis ein Planlauf, ist es jetzt immer sein eigener – gleich, auf welchem Weg beides zusammenkam. Er steht damit in Fristen, Übersicht, Planläufen, Zählern und Export. Bestände, in denen ein solcher Planlauf versteckt war, zeigen ihn nach dem Laden bzw. Einspielen wieder, ohne neue DATEN_VERSION, ohne Protokolleintrag, ohne neuen Änderungszeitpunkt und ohne neuen Text. Umgesetzt als `eigeneLaeufeNachziehen` in domain/bestand.ts, aufgerufen am Ende von `bestandAendern` und in `aufbereiten` (store/storage.ts) vor `zustaendigkeitenNachziehen`.",
+        "commits": [
+          "a287ed850714dc5d7c29a7c8281a47efb647203b",
+          "cb137bd6609cde58736b30da5ef5b7bbbd1f5a3f"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/domain/bestand.ts",
+          "src/bereiche/planlauf/store/storage.ts",
+          "src/bereiche/planlauf/domain/engine.ts (nur Kommentar)",
+          "src/bereiche/planlauf/domain/types.ts (nur Kommentar)"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/015/claude-md-F-0195.diff (Vorschlag; nach F-0184 anwendbar, geprüft)"
+        ],
+        "offen": [
+          "ENTSCHEIDUNG ZUM VORBEHALT: Gefragt ist `status === 'laufend'`, nicht `istAktuellerLauf` wie im Entwurf. Gegenprobe im Prüfskript: Mit `istAktuellerLauf` fallen Pläne mit abgeschlossenem eigenem Lauf beim Laden aus dem Planlauf ihres Verzeichnisses, mit `laufend` nicht. Dieselbe Grenze ziehen `konsistenzVerstoesse` und `einheitUebernehmen` im Abgleich.",
+          "AUSNAHME VON „KEIN PLAN DARF DURCH DAS LADEN HERAUSFALLEN“: In Beständen vor dem 23.09.2026 (Commit fae7ed4, DATEN_VERSION 11) behielt ein später zugeordneter Plan auch einen noch laufenden eigenen Lauf, der damals absichtlich nicht zählte. Am Bestand ist das vom Fehler nicht zu unterscheiden; ein solcher Plan gilt nach dem Laden als Plan mit eigenem Planlauf und lässt sich mit „Im Verzeichnis bündeln …“ zurückführen. Das folgt aus „ein Plan, zu dem ein Planlauf läuft, steht überall“, widerspricht aber dem Wortlaut des zweiten Satzes – bitte ansehen.",
+          "NICHT HEILBAR: Ein versteckter Planlauf, der schon abgeschlossen wurde, bevor diese Fassung geladen wird, bleibt versteckt (nicht vom gewollten Mitlaufen zu unterscheiden; am Eintrag unter „Indexstände“ zu finden). Bekam das Verzeichnis inzwischen eine neue Ausgabe, kann der versteckte Plan deren Eingang Soll und Index übernommen haben – das wird nicht zurückgerechnet.",
+          "ABGLEICH: Arbeiten beide Geräte mit der neuen Fassung, gibt es keinen Unterschied, auch wenn nur eines schon geheilt ist (Sicherungen laufen durch `aufbereiten`). Läuft auf dem zweiten noch das alte Programm, zeigt es dort einen Unterschied „eigener Planlauf“, nicht vorbelegt; er verschwindet mit der Übernahme oder mit der neuen Fassung.",
+          "DIALOG: Vor der Rückfrage steht im Eintragsdialog weiter „Nach dem Speichern läuft dieser Plan im Planlauf des Verzeichnisses mit …“ – das stimmt für „Nur berichtigen“, nicht für „Neuer Index – neuer Planlauf …“. Nicht geändert, weil kein neuer Text gewünscht war.",
+          "NICHT GEGENSTAND: Ein laufender Planlauf an einem Planverzeichnis mit Plänen einzeln oder an einem Planpaket bleibt außen vor. In der Oberfläche ist der Haken gesperrt, sobald es Planläufe gibt; im Code gelesen, über zwei Fenster nicht geprüft.",
+          "GRENZE DES ZUFALLSSKRIPTS: Es ruft die echten Store-Aktionen auf, auch in Lagen, die die Oberfläche sperrt (etwa „Herauslösen“ bei einem Plan mit eigenem Lauf, Wechsel des Hakens am Verzeichnis). Der Eintragsdialog ist darin nachgebildet, nicht bedient. Nicht darin: der Excel-Import und `inEinerAenderung`. Den Import habe ich nur im Code und mit dem Nachstellskript im Browser geprüft, im Zufallslauf nicht. 7.545 Läufe an Plänen mit zwei laufenden Planläufen hat die Sichtbarkeitsprüfung ausgelassen, weil die Übersicht je Eintrag nur einen zeigt; einen solchen Stand räumt die Änderung nicht auf.",
+          "NICHT GEPRÜFT: andere Browser als Chromium; der Export als Datei (nur `berichtBilden`, die Grundlage von Excel und PDF).",
+          "PRÜFSKRIPTE in agenten/.arbeit/015/prog-F-0195/: bau.sh (bündelt alt gegen neu), fuzz.ts (Zufallsfolgen), altbestand.ts (Fassungen 11 bis 23), nachbar.ts (Termine, Nachweis, Chronik, Abgleich), dauer.ts, nachstellen.mjs (Schritte des Befunds und Nachbarwege), ansichten.mjs (vier Darstellungen), fenster.mjs (zwei Fenster, Register, Einspielen), liste.mjs (Zufallsstände in der Oberfläche)."
+        ],
+        "geliefertAm": "2027-01-02T13:47:18.532Z",
+        "zusammengefuehrt": "4038efa",
+        "claudeMd": "agenten/stand/claude-md/F-0195.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.6,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer einen zurückgestellten Plan in einem Zug in ein Planverzeichnis legte und einen neuen Index startete, bekam bisher einen Planlauf, den weder Fristen noch Übersicht noch Export führten; die Terminmatrix zeigte für den Plan sogar die Termine des Verzeichnisses. Jetzt steht ein laufender Planlauf immer dort, wo man ihn verfolgt, und ein schon versteckter erscheint nach dem Laden von selbst wieder. Geprüft habe ich das am Programm vorher und nachher, mit 520 eigenen Zufallsfolgen (16.640 Schritte, in 486 davon entstand der Fehler im alten Programm, in der neuen Fassung in keinem), mit 144 Lagen früherer Planläufe, im Abgleich zweier Geräte und mit zwei Fenstern: Kein Plan fällt aus seinem Verzeichnis, ohne dass zu ihm ein eigener Planlauf läuft. Klein stört, dass der Eintragsdialog vor der Rückfrage weiter ankündigt, der Plan laufe im Planlauf des Verzeichnisses mit, auch wenn man danach den neuen Planlauf wählt.",
+        "kriterien": {
+          "nutzen": 1.5,
+          "umsetzung": 1.5,
+          "bedienung": 2,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-02T14:03:30.660Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0195-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0195-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-02T14:04:09.955Z"
     },
     {
       "id": "F-0196",
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import mit Planverzeichnis und Planpaket: Die Planpakete entstehen leer, alle Pläne stehen „Ohne Planpaket“ – die Vorschau verspricht das Gegenteil",
       "ansicht": "Projekt · Planliste, Excel-Import",
       "art": "fehler",
@@ -13980,14 +14035,15 @@
         "was": "umsetzen",
         "grund": "Die Vorschau verspricht Planpakete, die leer bleiben; ein neues Planverzeichnis übernimmt das Planpaket seiner Pläne.",
         "am": "2027-01-02T12:23:07.576Z"
-      }
+      },
+      "mitPaket": "F-0202"
     },
     {
       "id": "F-0197",
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import: Ein neuer Plan in einem abgeschlossenen Planverzeichnis gilt sofort als „Abgeschlossen“ – die Vorschau sagt „läuft im Verzeichnis mit“",
       "ansicht": "Projekt · Planliste, Excel-Import",
       "art": "fehler",
@@ -14024,14 +14080,15 @@
         "was": "umsetzen",
         "grund": "Ein neuer Plan darf nicht ungeprüft als abgeschlossen gelten. Der Import gibt ihm einen eigenen Planlauf und sagt es an der Zeile; die Regel für die übrigen Wege entscheidet der Auftraggeber (E-030).",
         "am": "2027-01-02T12:23:07.629Z"
-      }
+      },
+      "mitPaket": "F-0202"
     },
     {
       "id": "F-0198",
       "iteration": 15,
       "tester": "qualitaet",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Excel-Import, Spalte „Workflow“: Gibt es den Namen auch als Projektvariante, startet still der übergreifende Workflow mit den falschen Fristen",
       "ansicht": "Projekt · Planliste, Excel-Import",
       "art": "fehler",
@@ -14067,7 +14124,8 @@
         "was": "umsetzen",
         "grund": "Gleichnamiger Workflow: Die Projektvariante geht vor wie in der Auswahl, und KaPlan wählt nie still einen, der nicht gemeint ist.",
         "am": "2027-01-02T12:23:07.688Z"
-      }
+      },
+      "mitPaket": "F-0202"
     },
     {
       "id": "F-0199",
@@ -14159,7 +14217,7 @@
       "iteration": 15,
       "tester": "team",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Import: Planverzeichnis ohne „Eingang Soll“ startet ab heute, obwohl seine Pläne in derselben Datei ein Datum nennen",
       "ansicht": "Planliste · „Excel-Import …“",
       "art": "fehler",
@@ -14194,14 +14252,15 @@
         "was": "umsetzen",
         "grund": "Dieselbe Regel wie für Verzeichnisse, die nicht in der Datei stehen: das früheste Eingang Soll der Pläne.",
         "am": "2027-01-02T12:23:07.862Z"
-      }
+      },
+      "mitPaket": "F-0202"
     },
     {
       "id": "F-0202",
       "iteration": 15,
       "tester": "team",
       "gemeldetAm": "2027-01-02T12:04:35.535Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Import-Vorschau bei zwei Fenstern: Sie bleibt auf dem alten Stand – „1 geändert.“, obwohl nichts ankommt, und dieselbe Liste legt Pläne doppelt an",
       "ansicht": "Planliste · „Excel-Import …“, Vorschau",
       "art": "fehler",
@@ -14234,6 +14293,19 @@
         "was": "umsetzen",
         "grund": "Die Vorschau folgt dem aktuellen Bestand wie die übrigen Dialoge.",
         "am": "2027-01-02T12:23:07.919Z"
+      },
+      "umsetzung": {
+        "programmierer": "schwer",
+        "zweig": "arbeit/F-0202",
+        "iteration": 15,
+        "begonnenAm": "2027-01-02T14:04:21.329Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0196",
+          "F-0201",
+          "F-0197",
+          "F-0198"
+        ]
       }
     }
   ]

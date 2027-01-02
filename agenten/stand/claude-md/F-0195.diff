@@ -1,0 +1,29 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index ed55c2f..66bf3d1 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1875,7 +1875,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+   automatisch `eigeneKontakteSichern`, `zustaendigkeitenNachziehen`, `basisNachtragen` und
+   `recalcRun` für alle Läufe ausgeführt, `protokollNachziehen` schreibt das Änderungsprotokoll und `geaendertAm` wird an
+   geänderten Projekten, Einträgen, Kontakten, Funktionen und Workflows gesetzt (beides entfällt
+-  mit `mutate(fn, { protokoll: false })`). `fn` erhält `{ zeitpunkt, heute, bearbeiter }`. Neue
++  mit `mutate(fn, { protokoll: false })`); zuletzt zieht `eigeneLaeufeNachziehen` das Kennzeichen
++  `eigenerLauf` nach (siehe `hatEigenenPlanlauf` unten). `fn` erhält `{ zeitpunkt, heute, bearbeiter }`. Neue
+   Aktionen als Methode im `StoreValue` ergänzen, nicht an `mutate` vorbei, und möglichst in einem
+   einzigen `mutate`. IDs mit `newId(prefix)`. Ruft ein Vorgang viele Methoden nacheinander auf
+   (Planlisten-Import, „Neuer Index …“ und „Workflow ändern …“ für die Auswahl der Planliste), fasst
+@@ -1982,7 +1983,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+ * `window.planlaufGestartet` nicht umbenennen – `index.html` und `app/index.html` rufen ihn auf.
+ * Ob ein Eintrag einen eigenen Planlauf hat, entscheidet allein `hatEigenenPlanlauf`
+   (`domain/types.ts`): Planverzeichnisse laufen gebündelt oder mit Plänen einzeln, Pläne lassen
+-  sich herauslösen und wieder bündeln. Ob ein Verzeichnis dafür schon einen abgeschlossenen
++  sich herauslösen und wieder bündeln. Läuft zu einem Plan eines gebündelten Verzeichnisses ein
++  Planlauf, ist es sein eigener: `eigeneLaeufeNachziehen` (`domain/bestand.ts`) setzt `eigenerLauf` nach
++  jeder Änderung und beim Laden (`aufbereiten` in `store/storage.ts`) – sonst führte ihn keine Liste.
++  Es ist keine Tat einer Person: kein Eintrag im Änderungsprotokoll, kein neues `geaendertAm`. Gefragt
++  ist `status === 'laufend'`, nicht `istAktuellerLauf` – ein Plan mit abgeschlossenem eigenem Lauf kann
++  im Verzeichnis mitlaufen; dieselbe Grenze zieht `konsistenzVerstoesse` (`domain/abgleich.ts`). Ob ein
++  Verzeichnis fürs Bündeln schon einen abgeschlossenen
+   aktuellen Lauf führt, sagt allein `abgeschlossenerVerzeichnislauf` (`domain/engine.ts`): Dann
+   lehnt `planeBuendeln` ab, und die Ansichten zeigen statt „Pläne wieder bündeln …“ den Satz
+   `BUENDELN_ABGESCHLOSSEN` (`components/BuendelnDialog.tsx`) mit dem Weg über „Neue Ausgabe …“.
