@@ -7663,7 +7663,7 @@
       "iteration": 7,
       "tester": "qualitaet",
       "gemeldetAm": "2026-12-31T14:14:31.766Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Übersicht bei 400 px: To-Dos nennen das Projekt nicht, und in der Tabelle „Projekte“ liegen „Demnächst fällig“ und „Überfällig“ außerhalb des Bildes",
       "ansicht": "Planlaufmanagement · Übersicht, Darstellung 400 px",
       "art": "gestaltung",
@@ -7698,7 +7698,8 @@
         "grund": "Passt in das Paket zur Übersicht (dieselbe Datei): Bei 400 px nennen die To-Dos das Projekt, und „Demnächst fällig“ und „Überfällig“ stehen im Bild.",
         "am": "2027-01-02T12:19:45.858Z"
       },
-      "mitPaket": "F-0189"
+      "mitPaket": "F-0189",
+      "abgeschlossenAm": "2027-01-02T19:10:49.577Z"
     },
     {
       "id": "F-0108",
@@ -13631,7 +13632,7 @@
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Versandmail aus der Übersicht verschickt – das To-Do steht danach unverändert da, niemand sieht, dass sie schon hinaus ist",
       "ansicht": "Planlaufmanagement · Übersicht, „Meine To-Dos als Planlaufmanagement“, Knopf „Versandmail …“",
       "art": "verstaendlichkeit",
@@ -13680,15 +13681,67 @@
           "F-0190",
           "F-0191",
           "F-0107"
-        ]
-      }
+        ],
+        "zusammenfassung": "Wer die Versandmail aus der Übersicht vorbereitet, sieht es danach auch dort am To-Do („Versandmail am …“, ebenso „gemahnt am …“) – wie in der Fristenliste. Ein Eingang, der demnächst fällig ist, heißt jetzt auch im Reiter „Planläufe“ und in der Kurzfassung „Demnächst fällig“ und zählt in der Kachel des Projekts mit; „Angekündigt“ steht nur noch davor. Fehlen Projekte ohne Stern, sagt der Leerzustand „Nichts offen in den markierten Projekten“. Auf dem Telefon nennen die To-Dos ihr Projekt, und in der Tabelle „Projekte“ stehen „Demnächst fällig“ und „Überfällig“ ohne Querrollen im Bild.",
+        "commits": [
+          "aa32ee6978fa60106c8fa6ed5cd4837cf3f7beb8",
+          "8e78f34eb95d7eed2fbc901bc7f5da3c195c7ecb",
+          "65857e1628b9aa51ce40537b8228e0b22788b2d6",
+          "3125d3f488db65a56d1a60b8caebe69fd0f013a3",
+          "a54a3aaaef693d8a269265075ff0fef59e80c94c"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/common.tsx",
+          "src/bereiche/planlauf/pages/Fristen.tsx",
+          "src/bereiche/planlauf/pages/Dashboard.tsx",
+          "src/bereiche/planlauf/domain/uebersicht.ts",
+          "src/bereiche/planlauf/components/PlanlaufListe.tsx",
+          "src/bereiche/planlauf/components/auswahl.css",
+          "src/bereiche/planlauf/domain/email.ts (nur Kommentar)",
+          "src/bereiche/planlauf/pages/projekt/Uebersicht.tsx (nur Kommentar)"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md",
+          "agenten/.arbeit/015/claude-md-F-0189.diff (Vorschlag, nach allen 74 Diffs der REIHENFOLGE.txt anwendbar)"
+        ],
+        "offen": "1. Höhe der To-Do-Karten bei 400 px: bisher 253–275 px, jetzt 254–275 px ohne und 272–293 px mit Vermerk. Der Zuwachs ist eine Zeile; hoch sind die Karten aus einem älteren Grund: In src/shared/global.css setzt „.table th, .table td { padding: 10px 12px; }“ (Zeile 1475) den für gestapelte Tabellen gedachten Abstand „padding: 2px 0“ (Zeile 1466) wieder außer Kraft. Mit dem gedachten Abstand gemessen: 182–203 px ohne, 200–221 px mit Vermerk, und die Texte stünden in einer Flucht mit den Knöpfen. Das betrifft alle gestapelten Tabellen aller Bereiche und ist deshalb nicht geändert – eigener Befund. 2. Zwischen 641 und 1100 px rollt die Tabelle „Projekte“ wie bisher quer; „Überfällig“ liegt bei 700 px nur mit einem extrem langen Projektnamen außerhalb des Bildes. 3. Die Übersicht zählt Schritte, das Projekt Planläufe; bei parallelen Zweigen weichen die Zahlen weiter ab (bekannt). 4. Ein Planpaket, in dem nur spätere Eingänge ausstehen, zeigt weiter „Im Plan“, seine Zeilen „Angekündigt“ – wie bisher. 5. Der Leerzustand „Nichts offen“ der Fristenliste ohne Filter behält seinen Titel; sein Text nennt die markierten Projekte schon. 6. Lange Projektnummern dürfen in der Unterzeile am Bindestrich umbrechen („2026-“ / „031“), wie in der Fristenliste. 7. Einen Statusreport gibt es in KaPlan nicht.",
+        "geliefertAm": "2027-01-02T18:53:15.434Z",
+        "zusammengefuehrt": "b7491cf",
+        "claudeMd": "agenten/stand/claude-md/F-0189.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Wer die Versandmail aus der Übersicht verschickt, sieht jetzt am To-Do selbst, dass sie hinaus ist; der Vermerk verschwindet nach einem Rücksprung oder einem neuen Index und stand in 3.300 durchgespielten Abläufen nie an einem falschen Schritt. Ein Eingang, der in den nächsten Tagen fällig ist, heißt überall „Demnächst fällig“ – Übersicht, Seitenleiste, Fristenliste und Projekt nannten in 110 selbst gebauten Beständen an der Oberfläche dieselbe Zahl, in der Kurzfassung für Excel und PDF ändert sich nur dieses eine Wort (es passt nun zur Farbe der Frist daneben), Termine, Verzug und die übrigen Ausgaben bleiben gleich. „Nichts offen“ gilt ausdrücklich für die markierten Projekte, und auf dem Telefon stehen Projekt und Fristenlage im Bild. Kleine Abstriche: Die Zeilen der To-Do-Liste werden bei normaler Fensterbreite zum Teil etwas höher, und auf dem Telefon führt die Kachel „Laufende Planläufe“ zu einer Tabelle, die diese Zahl je Projekt dort nicht mehr zeigt.",
+        "kriterien": {
+          "nutzen": 2,
+          "umsetzung": 1.5,
+          "bedienung": 2.2,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-02T19:10:09.814Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0189-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0189-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-02T19:10:49.577Z"
     },
     {
       "id": "F-0190",
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Demnächst fällig“: Die Übersicht zählt 3, im Projekt sind es 1 – Eingänge, die morgen fällig sind, heißen dort „Angekündigt“",
       "ansicht": "Planlaufmanagement · Übersicht, Kachel und Tabelle „Projekte“; Projekt · Reiter „Planläufe“, Kachel „Demnächst fällige Planläufe“ und Spalte „Status“",
       "art": "verstaendlichkeit",
@@ -13726,14 +13779,15 @@
         "grund": "Die Übersicht und das Projekt sollen dieselbe Zahl nennen: Ein Eingang, der demnächst fällig ist, heißt überall „Demnächst fällig“ – so wie ein überfälliger schon heute überall „Überfällig“ heißt. Fristen und Verzug ändern sich nicht, wohl aber dieses Wort in der Kurzfassung des Exports.",
         "am": "2027-01-02T12:19:42.822Z"
       },
-      "mitPaket": "F-0189"
+      "mitPaket": "F-0189",
+      "abgeschlossenAm": "2027-01-02T19:10:49.577Z"
     },
     {
       "id": "F-0191",
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Nichts offen“, obwohl ein Schritt bei mir liegt: Eigene To-Dos in Projekten ohne Stern meldet die Übersicht erst, wenn sie überfällig sind",
       "ansicht": "Planlaufmanagement · Übersicht, „Meine To-Dos als Planlaufmanagement“ und Hinweiszeile „Nicht enthalten: …“",
       "art": "verstaendlichkeit",
@@ -13770,14 +13824,15 @@
         "grund": "Nur der Titel ändert sich: „Nichts offen in den markierten Projekten“. Welche Projekte die Übersicht zeigt, bleibt wie entschieden (F-0097).",
         "am": "2027-01-02T12:19:42.878Z"
       },
-      "mitPaket": "F-0189"
+      "mitPaket": "F-0189",
+      "abgeschlossenAm": "2027-01-02T19:10:49.577Z"
     },
     {
       "id": "F-0192",
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Einen Plan finden, ohne das Projekt zu kennen, geht nicht: Nummer eingegeben – „Kein Projekt gefunden“ bzw. „Kein Schritt gefunden“",
       "ansicht": "Planlaufmanagement · Projekte, Suche „Projekt, Nummer …“; Fristen & Erinnerungen, Suche",
       "art": "funktion",
@@ -13814,14 +13869,15 @@
         "was": "umsetzen",
         "grund": "Die vorhandene Projektsuche findet auch Pläne, wenn kein Projekt passt – keine neue Seite, kein neues Suchfeld.",
         "am": "2027-01-02T12:19:42.938Z"
-      }
+      },
+      "mitPaket": "F-0193"
     },
     {
       "id": "F-0193",
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "Erster Tag: Nichts sagt, dass „Ausbaustrecke Nordkreuz“ ein Beispiel ist – und „Zurücksetzen“ löscht die eigenen Projekte und holt das Beispiel zurück",
       "ansicht": "Planlaufmanagement · Übersicht und Projekte beim ersten Öffnen; Seitenleiste „Zurücksetzen“, Rückfrage „Daten zurücksetzen?“",
       "art": "verstaendlichkeit",
@@ -13857,6 +13913,17 @@
         "was": "umsetzen",
         "grund": "Der Name des Demoprojekts sagt, dass es ein Beispiel ist, und die Rückfrage von „Zurücksetzen“, dass auch die eigenen Projekte verloren gehen – ohne neue Hinweise.",
         "am": "2027-01-02T12:19:42.996Z"
+      },
+      "umsetzung": {
+        "programmierer": "standard",
+        "zweig": "arbeit/F-0193",
+        "iteration": 15,
+        "begonnenAm": "2027-01-02T19:11:17.268Z",
+        "nachbesserungen": 0,
+        "zusammen": [
+          "F-0192",
+          "F-0194"
+        ]
       }
     },
     {
@@ -13864,7 +13931,7 @@
       "iteration": 15,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-02T12:04:35.534Z",
-      "status": "geprueft",
+      "status": "in-arbeit",
       "titel": "KaPlan führt mich als „Max Mustermann“ und schreibt diesen Namen dauerhaft ins Änderungsprotokoll, ohne je nach meinem zu fragen",
       "ansicht": "Planlaufmanagement · Seitenleiste „Angemeldet als“; Planlauf, Karte „Protokoll“",
       "art": "verstaendlichkeit",
@@ -13899,7 +13966,8 @@
         "was": "umsetzen",
         "grund": "„Namen eintragen“ statt „Max Mustermann“. Der Baustein ist allen drei Bereichen gemeinsam, deshalb ein eigener Commit, der sich einzeln zurücknehmen lässt.",
         "am": "2027-01-02T12:19:43.056Z"
-      }
+      },
+      "mitPaket": "F-0193"
     },
     {
       "id": "F-0195",

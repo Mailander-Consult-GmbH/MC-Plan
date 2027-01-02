@@ -1,0 +1,50 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index db1b732..1bb5184 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -1161,8 +1161,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     an und entdoppelt nicht. Was davon als **Erinnerung** zählt, sagt allein `erinnerungenVon`
+     (`domain/email.ts`): Erinnerung und Mahnung des laufenden Durchlaufs, dazu Vermerke ohne Anlass
+     aus Beständen vor Fassung 13 – für den Filter „Zuletzt erinnert“ und die Zeile unter dem Status
+-    der Fristenliste („gemahnt am …“, ohne Erinnerung die letzte andere E-Mail, etwa „Versandmail
+-    am …“, auch die am Versandschritt davor vermerkte, `versandmailVermerke`).
++    in Fristenliste und To-Dos der Übersicht (`EmailVermerk` in `components/common.tsx`: „gemahnt
++    am …“, ohne Erinnerung die letzte andere E-Mail, etwa „Versandmail am …“, auch die am Versandschritt davor vermerkte, `versandmailVermerke`).
+     `RunStep.letzteErinnerung` ist dagegen der Zeitpunkt der letzten E-Mail jeder Art. Wie eine
+     vermerkte E-Mail heißt („Erinnerung“, „Mahnung“, „Versandmail“ …), liefert `emailArt`.
+     Solange „ORDNERNAME EINFÜGEN“ (Vorlage „Versand“) im Text steht,
+@@ -1520,7 +1520,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     mit Plänen einzeln), ist der Stand `null` und steht unter keinem Filterwert. Welcher Lauf eines
+     Eintrags gezeigt wird, sagt `massgeblicherLauf` (ebenda, auch für den Eintragsdialog). Die
+     Filterzeile unter dem Kartenkopf
+-    (`.pl-filterzeile` in `components/auswahl.css`) ist dieselbe wie in der Fristenliste,
++    (`.pl-filterzeile` in `components/auswahl.css`) ist dieselbe wie in der Fristenliste. Im Reiter
++    „Planläufe“ geht dagegen die Frist vor: Ein Eingang, der demnächst fällig oder überfällig ist,
++    heißt so wie in Übersicht und Fristenliste, „Angekündigt“ nur davor. Was gilt, sagt allein
++    `statusWert` – Kacheln und Filter (`statusWerte`), Sortierung, Kennzeichen und der Status der
++    Kurzfassung (`statusAnzeige`) fragen ihn,
+   * `domain/planlisteAktionen.ts` die Sammelaktionen der Planliste als reine Funktionen (Dialoge in
+     `components/PlanlisteAktionen.tsx`, Store `dokumenteEingangSoll`, `dokumenteVerzeichnis`):
+     `eingangSollStand`/`eingangSollAendern` (nur solange der erste Schritt offen ist,
+@@ -1635,7 +1639,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     Fristenliste unter „Alle“ und „Überfällig“; demnächst Fälliges nennt sie nicht) und für die
+     Kurzmeldung beim Wegnehmen des Sterns (`components/useSternUmschalten.ts` – darüber schalten
+     Projektliste und Kopfzeile des Projekts). Fehlen Projekte, gelten
+-    Leerzustände und Suche der Fristenliste nur „in den markierten Projekten“. Ob ein neues oder
++    Leerzustände und Suche der Fristenliste nur „in den markierten Projekten“, ebenso „Nichts offen“
++    der To-Dos in der Übersicht. Ob ein neues oder
+     übernommenes Projekt den Stern bekommt, sagt allein `neuesProjektMarkieren`: wenn es das erste
+     aktive ist oder schon ein anderes markiert ist – sonst blendete es alle übrigen aus. Der eigene
+     Kontakt mit der Funktion Planlaufmanagement entsteht auch ohne Stern: `eigeneKontakteSichern`
+@@ -1689,8 +1694,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
+     werden ihre Zeilen zu zweizeiligen Karten (`components/auswahl.css`), sodass „Erinnern“ und der
+     Haken auch im halb breiten Fenster ohne Querrollen im Bild stehen. Bis 640 px Fensterbreite
+     stapelt sie wie andere Listen `.table-stack` aus `global.css` – wer die eine Kartenform ändert,
+-    sieht nach der anderen. In beiden bleibt vom Tabellenkopf der Fristenliste „Alle angezeigten
+-    Schritte auswählen“ mit sichtbarem Text (`.pll-alle`). `CodierungText` (`components/common.tsx`)
++    sieht nach der anderen; die To-Dos nennen ihr Projekt dort in der Unterzeile, und die Tabelle
++    „Projekte“ der Übersicht behält nur die Spalten der Fristenlage (`.pl-projekttabelle`). In beiden
++    Kartenformen bleibt vom Tabellenkopf der Fristenliste „Alle angezeigten Schritte auswählen“ mit sichtbarem Text (`.pll-alle`). `CodierungText` (`components/common.tsx`)
+     gibt langen Codierungen Umbruchstellen hinter den Unterstrichen; „Nummer · Titel“ eines Eintrags
+     liefert `eintragName` (ebenda – ohne Nummer nur der Titel). **Zustand der Listen nach der Rückkehr aus einem Planlauf**
+     (`lib/listenZustand.ts`): Planliste, Reiter „Planläufe“ (samt `PlanlaufListe`) und Fristenliste
