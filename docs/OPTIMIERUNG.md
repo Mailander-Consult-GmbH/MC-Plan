@@ -626,6 +626,9 @@ bestätigen oder anders entscheiden.
 * **Vorschlag:** ein Textmuster („Alle Daten des Bereichs X in diesem Browser werden verworfen …
   „Angemeldet als“ und die anderen Bereiche bleiben unberührt.“) und der Knopf „Aktuellen Stand
   sichern“ in der Rückfrage.
+* **Stand 02.01.2027:** im Planlaufmanagement umgesetzt – die Rückfrage nennt den Bereich, was
+  gelöscht wird, und „Sicherung“, ohne eigenen Knopf (`src/bereiche/planlauf/App.tsx`); die beiden
+  anderen Bereiche sind unverändert.
 * **Entscheidung:** ☐ umsetzen · ☐ später · ☐ nicht umsetzen
 
 ### R-7 · Laden, Speichern und Herunterladen stehen dreimal fast gleich im Code
