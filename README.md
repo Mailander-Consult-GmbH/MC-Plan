@@ -633,7 +633,8 @@ diese Schritte keine zuständige Person.“ Dann die Funktion im Workflow anpass
 neuen Planlauf von Hand eintragen.
 
 **Excel-Import:** Je Zeile *Art · Gewerk · Funktion · Kürzel · Anrede · Vorname · Name · Firma · OE ·
-Telefon · Mobil · Email · Straße · Nr. · PLZ · Ort · Notiz · SharePoint Eingang · SharePoint Ausgang*. Die
+Telefon · Mobil · Email · Straße · Nr. · PLZ · Ort · Notiz · SharePoint Eingang · SharePoint Ausgang*.
+Pflicht ist nur der Name. Die
 Spalte *Art* ist optional (Kurzzeichen oder Name einer Art, etwa „PSV“ oder „Prüfer“): Eine Funktion,
 die der Import anlegt, bekommt sie, ohne Angabe die des Funktionskatalogs; eine vorhandene Funktion
 behält ihre Art, und die Vorschau sagt es, wenn die Datei eine andere nennt. Eine **frühere
@@ -751,7 +752,9 @@ schreibt als die Gewerkeliste („kib“ statt „KIB“), ist dasselbe Gewerk u
 Funktion an. „Übergreifend“ steht für
 Funktionen ohne Gewerkbezug. Eine optionale Spalte
 *Seite* setzt die Seite für den Verzug – bei neuen Funktionen (sonst gilt die Vorbelegung) und bei
-vorhandenen, wenn sie abweicht. Die Vorschau nennt je Zeile die Art, was angelegt wird, wen eine Besetzung
+vorhandenen, wenn sie abweicht. Erlaubt sind „Planer“, „Prüfer“, „Auftraggeber“ (oder „AG“), „PLM“ (oder
+„Planlaufmanagement“) und „nicht festgelegt“ (oder „offen“, „keine“); eine andere Angabe übernimmt der
+Import nicht, und die Vorschau sagt es. Die Vorschau nennt je Zeile die Art, was angelegt wird, wen eine Besetzung
 ersetzt, welche Seite sich ändert, wo eine unvollständige Anschrift nicht übernommen wird und
 welche Zeile eine mehrfach genannte Funktion nicht vergibt. Nennt eine Zeile **kein Gewerk**, legt
 bzw. besetzt sie die übergreifende Funktion; führt das Projekt die Bezeichnung auch je Gewerk (etwa
@@ -971,7 +974,9 @@ Pläne folgen dem Paket ihres Verzeichnisses), **Neues Planpaket aus Auswahl …
   behält ihn – bei einem gebündelten Verzeichnis, dessen Planlauf nicht schon abgeschlossen ist, mit
   dem Weg, ihn danach zu bündeln („… bündeln lassen sie sich danach am Verzeichnis über „Pläne wieder
   bündeln …““); in der Liste trägt er das Kennzeichen *eigener Lauf* –, die übrigen laufen im
-  Planlauf eines gebündelten Verzeichnisses mit (sobald er startet); wer danach keinen Planlauf hat – als Einzelplan oder in einem Verzeichnis mit Plänen
+  Planlauf eines gebündelten Verzeichnisses mit (sobald er startet); ist dieser schon abgeschlossen
+  oder abgebrochen, sagt es der Dialog („1 Plan gehört dann zum Planlauf des Verzeichnisses, der schon
+  abgeschlossen ist“) – einen eigenen bekommt ein solcher Plan nur im Excel-Import; wer danach keinen Planlauf hat – als Einzelplan oder in einem Verzeichnis mit Plänen
   einzeln –, startet ihn im Eintrag. Planverzeichnisse der Auswahl bleiben unverändert.
 * **Eingang Soll …** setzt für die gewählten Einträge ein Datum oder verschiebt ihr Eingang Soll um
   Arbeitstage (höchstens 999, gezählt mit den freien Tagen des Projekts; positiv später, negativ früher). Es
@@ -1093,7 +1098,7 @@ Verzeichnisses erhalten; wer bisher mitlief, führt den Stand des Verzeichnislau
 Planlauf weiter – mit derselben Regel für Eingang Soll und Basisplan wie beim Herauslösen.
 
 **Excel-Import:** Planlisten lassen sich als `.xlsx` oder `.csv` einlesen. Erwartete Spalten:
-*Art · Plancodierung / Name · Index/Ausgabe · Titel · Gewerk · Planungsphase · Planpaket ·
+*Art · Plancodierung / Name · Titel · Index/Ausgabe · Gewerk · Planungsphase · Planpaket ·
 Planverzeichnis · Eingang Soll · Datum Ausgabe · Workflow · Bemerkung* (frühere Schreibweisen wie
 *Name PlanVZ* werden weiter erkannt, ebenso die Überschriften der Kurz- und Langfassung wie
 *Plancode* und üblicher Planlisten wie *Plan-Nr.*, *Plannummer*, *Planinhalt* und *Rev.*). **Bleibt ein
@@ -1171,14 +1176,33 @@ und hat die Spalte Werte bei Plänen oder Planpaketen, nennt die Vorschau unter
 der Zeile der Überschriften, bei wie vielen sie nicht übernommen wird („Spalte „…“: gilt nur für
 Planverzeichnisse – bei … nicht übernommen.“). In *Art* steht Plan (auch leer), Planpaket („Paket“, „PP“)
 oder Planverzeichnis („Verzeichnis“, „PLV“, „PV“, „VZ“, „Plan VZ“). Genannte, aber noch nicht vorhandene
-Planpakete und Planverzeichnisse entstehen beim Import; ein neues Verzeichnis übernimmt das
-früheste *Eingang Soll* seiner Pläne. Verweise auf Pakete und Verzeichnisse gelten über Codierung
+Planpakete und Planverzeichnisse entstehen beim Import (siehe *Planverzeichnis und Planpaket*). Verweise auf Pakete und Verzeichnisse gelten über Codierung
 bzw. Kurzzeichen oder Titel – wie der Abgleich ohne Groß- und Kleinschreibung, mehrfache Leerzeichen
 und „.pdf“ –, auch auf Einträge derselben Datei. **Jeder neue Eintrag mit eigenem
 Planlauf startet ihn beim Import** – auch Zeilen ohne Codierung, ein dabei neu angelegtes
 Planverzeichnis und ein vorhandenes gebündeltes Verzeichnis, das noch nie einen Lauf hatte: nach
 dem in *Workflow* genannten Workflow, sonst nach dem im Dialog unter *Workflow für Einträge ohne
-Angabe* gewählten (vorgewählt ist der zuletzt im Projekt verwendete).
+Angabe* gewählten (vorgewählt ist der zuletzt im Projekt verwendete). Gibt es den genannten Namen
+übergreifend und als Projektvariante, gilt die Projektvariante; die Spalte *Workflow* der Vorschau zeigt
+dann die Beschriftung der Auswahl („VVBau STE (Projektvariante, 21 Schritte)“), die auch in der Liste
+stehen darf. Heißen mehrere Projektvarianten oder mehrere übergreifende so, rät KaPlan nicht: Der Hinweis sagt
+„Workflow „…“ gibt es mehrfach“, und es gilt der im Dialog gewählte (`workflowNachName` in
+`components/workflowAuswahl.ts`).
+
+**Planverzeichnis und Planpaket:** Ein **neues** Planverzeichnis übernimmt, was seine gewählten neuen
+Pläne nennen – das zuerst genannte Planpaket und das früheste *Eingang Soll* –, solange seine eigene
+Zeile nichts Gültiges nennt; gleich, ob es als Zeile in der Liste steht oder erst der Import es anlegt.
+Die Vorschau zeigt beides an seiner Zeile und zieht mit jedem Haken nach. Ein **vorhandenes** Verzeichnis
+bleibt, wo es ist. Ein Plan folgt dem Planpaket seines Verzeichnisses: Nennt seine Zeile ein anderes, gilt
+es nicht und wird auch nicht leer angelegt („Planpaket „Brücke West“ gilt nicht – der Plan folgt seinem
+Planverzeichnis („Brücke Süd“)“). Startet der Import den ersten Planlauf eines vorhandenen Verzeichnisses
+ohne Eingang Soll, erhält es das früheste der neuen Pläne – wie im Dialog *Neuer Eintrag* –, und die Zeile
+sagt es („… startet seinen Planlauf mit Eingang Soll 26.03.2027“). **Ist der Planlauf des Verzeichnisses
+schon abgeschlossen oder abgebrochen** und startet ihm die Liste keinen neuen, bekommt ein neuer Plan
+einen eigenen Planlauf („Der Planlauf von „…“ ist abgeschlossen – der Plan bekommt einen eigenen“) –
+sonst gälte er ungeprüft als abgeschlossen. Nennt die Liste eine neue Ausgabe des Verzeichnisses, läuft
+er in deren Planlauf mit. Was für die neuen Einträge gilt, sagt für Vorschau und Übernehmen allein
+`importEinordnung` (`domain/planlisteImport.ts`).
 
 Die **Langfassung eines Exports aus KaPlan** liest der Import nicht: „Diese Datei ist die Langfassung
 eines Exports aus KaPlan – sie führt je Prozessschritt eine Zeile und ist keine Planliste.“ – sonst gälte
@@ -1238,7 +1262,9 @@ die vermutlich kein Plan ist (siehe unten) –, Unverändertes lässt sich nicht
 eine Codierung mehrfach, gilt die Zeile mit dem höchsten Index; lassen sich die Indizes nicht
 vergleichen (etwa Buchstabe gegen Zahl), die erste – nichts wird doppelt angelegt, und die Hinweise der
 Zeilen nennen die geltende. Eine Zeile, die den Plan entfallen nennt, gilt nur, wenn es keine andere
-gibt (`geltendeZeile`).
+gibt (`geltendeZeile`). Die Vorschau folgt dabei dem aktuellen Stand: Ändert ein anderes Fenster die
+Planliste, während der Dialog offen ist, zeigt sie gleich, was jetzt noch zu übernehmen ist; von Hand
+gesetzte Haken bleiben.
 
 **Pläne, die in der Datei fehlen:** Führt die Liste einen Plan oder ein Planverzeichnis mit laufendem
 Planlauf nicht mehr, steht es über der Tabelle – „In der Datei fehlen … Pläne mit laufendem Planlauf: …“
@@ -1318,9 +1344,9 @@ Codierung, die in der Datei oder in KaPlan mehrfach vorkommt. Ein solches Datum 
 gedeutet; damit es nicht verloren geht, steht es am neuen Eintrag in der Bemerkung („Eingang Soll laut
 Liste: KW 12“), wenn sie es nicht schon nennt. Die orange Leiste über der Tabelle zählt die Zeilen mit
 solchen Hinweisen („… mit Hinweisen – bitte vor dem Übernehmen prüfen.“), sagt, was daraus folgt („Für
-neue Einträge ohne gültiges Eingang Soll gelten Termine ab heute.“ – auch für Pläne in einem
-Planverzeichnis, das erst der Import anlegt, wenn die Datei zu keinem seiner Pläne ein Datum nennt; vorhandene
-Einträge behalten ihr Eingang Soll), und nennt dahinter, wie viele wählbare Zeilen
+neue Einträge ohne gültiges Eingang Soll gelten Termine ab heute.“ – nur, wenn es für eine der Zeilen
+stimmt: ihr Planlauf oder der ihres Planverzeichnisses beginnt mit der Liste, und auch aus den übrigen
+Plänen ergibt sich kein Datum; vorhandene Einträge behalten ihr Eingang Soll), und nennt dahinter, wie viele wählbare Zeilen
 die Vorschau nicht vorgewählt hat („Eine Zeile ist nicht vorgewählt.“ bzw. „… Zeilen sind nicht
 vorgewählt.“ – auffällig wenig Angaben, ein älterer Stand oder „entfällt“; der Satz nennt die Vorauswahl
 und zählt nicht mit, wenn jemand Haken setzt).
@@ -4643,7 +4669,8 @@ src/
                      die Datei nicht nennt (nichtInDerDatei), Gewerk der Datei (gewerkDerDatei),
                      Zeilen mit auffällig
                      wenig Angaben in zwei Stufen (auffaelligWenigAngaben: Zwischenüberschriften und
-                     Summenzeilen; Zeilen nur mit Plancodierung und Titel)
+                     Summenzeilen; Zeilen nur mit Plancodierung und Titel), Planverzeichnis,
+                     Planpaket, Eingang Soll und Planlauf der neuen Einträge (importEinordnung)
         planlisteAktionen.ts  Sammelaktionen der Planliste als reine Funktionen: Eingang Soll setzen
                      bzw. verschieben (eingangSollSetzen – samt den mitlaufenden Plänen eines
                      Verzeichnisses, auch für Eintragsdialog und Import), Planverzeichnis
@@ -4709,7 +4736,8 @@ src/
                      Workflow-Editor samt Empfänger einer E-Mail-Regel, „Schritt anpassen“ und
                      „Schritt einfügen“ im Planlauf),
                      workflowAuswahl.ts (Workflow-Auswahl: Projektvarianten zuerst, zuletzt
-                     verwendeter vorgewählt; angepasste Schritte je Workflow gemerkt),
+                     verwendeter vorgewählt; Workflow aus dem Namen in einer Liste:
+                     workflowNachName; angepasste Schritte je Workflow gemerkt),
                      Verwerfen (Rückfrage „Änderungen verwerfen?“ der Dialoge mit längerer
                      Eingabe; GeloeschtHinweis: in einem anderen Fenster gelöscht) …)
     baubetrieb/  Bereich „Baubetriebsplanung“ (erster Entwurf)

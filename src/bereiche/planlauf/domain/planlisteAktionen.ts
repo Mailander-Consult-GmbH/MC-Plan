@@ -29,7 +29,7 @@
  * Wer danach offene Schritte übernimmt, sagt `domain/zustaendigkeitsMeldung.ts`.
  */
 import { addDays } from '../../../shared/dates';
-import { ersterSchrittOffen } from './engine';
+import { ersterSchrittOffen, verzeichnislaufStand } from './engine';
 import {
   hatEigenenPlanlauf,
   istAktuellerLauf,
@@ -188,6 +188,9 @@ export type VerzeichnisFolge =
   | 'laeuft-mit'
   /** Läuft im Planlauf des Verzeichnisses mit, sobald dieser startet (das Verzeichnis hat noch keinen). */
   | 'wartet'
+  /** Gehört dann zum Planlauf des Verzeichnisses, der nicht mehr läuft – und trägt dessen Stand. */
+  | 'abgeschlossen'
+  | 'abgebrochen'
   /** Braucht einen eigenen Planlauf, hat aber keinen – zu starten im Eintragsdialog. */
   | 'ohne-lauf';
 
@@ -203,6 +206,8 @@ export function verzeichnisStand(
 ): { doc: PlanDocument; folge: VerzeichnisFolge }[] {
   const ziel = verzeichnisId ? daten.documents.find((d) => d.id === verzeichnisId && d.kind === 'verzeichnis') : undefined;
   if (verzeichnisId && !ziel) return [];
+  const laufstand = ziel ? verzeichnislaufStand(ziel.id, daten.runs) : null;
+  const mitlaufend = laufstand === 'laufend' ? ('laeuft-mit' as const) : (laufstand ?? ('wartet' as const));
   return gewaehlteEintraege(daten, ids)
     .filter((doc) => doc.kind === 'plan' && (!ziel || doc.projectId === ziel.projectId))
     .map((doc) => {
@@ -211,8 +216,7 @@ export function verzeichnisStand(
       if (daten.runs.some((r) => r.documentId === doc.id && istAktuellerLauf(r))) return { doc, folge: 'behaelt-lauf' as const };
       // Ein herausgelöster Plan bleibt herausgelöst – auch ohne Lauf
       if (!ziel || !verzeichnisGebuendelt(ziel) || doc.eigenerLauf) return { doc, folge: 'ohne-lauf' as const };
-      const zielLauf = daten.runs.some((r) => r.documentId === ziel.id && istAktuellerLauf(r));
-      return { doc, folge: zielLauf ? ('laeuft-mit' as const) : ('wartet' as const) };
+      return { doc, folge: mitlaufend };
     });
 }
 

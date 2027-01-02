@@ -485,6 +485,8 @@ const FOLGE_TEXT: Record<Exclude<VerzeichnisFolge, 'unveraendert'>, (n: number) 
   'behaelt-lauf': (n) => `${n === 1 ? 'behält seinen' : 'behalten ihren'} eigenen Planlauf`,
   'laeuft-mit': (n) => `${n === 1 ? 'läuft' : 'laufen'} im Planlauf des Verzeichnisses mit`,
   wartet: (n) => `${n === 1 ? 'läuft' : 'laufen'} im Planlauf des Verzeichnisses mit, sobald er startet`,
+  abgeschlossen: (n) => `${n === 1 ? 'gehört' : 'gehören'} dann zum Planlauf des Verzeichnisses, der schon abgeschlossen ist`,
+  abgebrochen: (n) => `${n === 1 ? 'gehört' : 'gehören'} dann zum Planlauf des Verzeichnisses, der abgebrochen ist`,
   'ohne-lauf': (n) =>
     `${n === 1 ? 'hat' : 'haben'} danach keinen Planlauf – starten Sie ihn im Eintrag (Bearbeiten in der Planliste)`,
 };
@@ -599,7 +601,7 @@ export function VerzeichnisZuordnenDialog({
         </div>
         {zuzuordnen > 0 ? (
           <ul className="pli-liste">
-            {(['behaelt-lauf', 'laeuft-mit', 'wartet', 'ohne-lauf'] as const).map((folge) => {
+            {(['behaelt-lauf', 'laeuft-mit', 'wartet', 'abgeschlossen', 'abgebrochen', 'ohne-lauf'] as const).map((folge) => {
               const n = anzahl(folge);
               return n > 0 ? (
                 <li key={folge}>

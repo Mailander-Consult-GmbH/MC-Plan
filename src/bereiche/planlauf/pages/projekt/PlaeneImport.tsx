@@ -27,6 +27,13 @@
  * vergleichen, aus der ersten; eine Zeile mit „entfällt“ gilt nur, wenn es keine
  * andere gibt); nichts wird doppelt angelegt.
  *
+ * Die Vorschau folgt dem Bestand: Sie wird aus der gelesenen Tabelle und dem
+ * aktuellen Stand gerechnet (`auswertung`), auch wenn ein anderes Fenster ihn
+ * ändert, während der Dialog offen ist – sonst legte „übernehmen“ an, was es
+ * inzwischen gibt. Festgehalten ist nur, was jemand von Hand gewählt hat, je
+ * Stelle in der Vorschau: die Haken, die von der Vorwahl abweichen (`vonHand`),
+ * und „Neuen Planlauf starten“ (`ohneNeustart`).
+ *
  * Was die Datei nicht nennt: Pläne und Planverzeichnisse mit laufendem Planlauf,
  * die in der Liste fehlen, obwohl sie zu ihr gehören (`nichtInDerDatei`), und
  * die, die sie mit „entfällt“ nennt, stehen über der Tabelle und in der
@@ -97,10 +104,18 @@
  * ohne Person (eigene – Planlaufmanagement – zählen nicht).
  *
  * Übergeordnete Einträge werden über die Spalten „Planpaket“ und
- * „Planverzeichnis“ zugeordnet. Jeder neue Eintrag mit eigenem Planlauf startet
- * ihn beim Import – nach dem in der Datei genannten Workflow, sonst nach dem
- * im Dialog gewählten. Pläne eines gebündelten Verzeichnisses laufen in dessen
- * Lauf mit; ein beim Import neu angelegtes Verzeichnis startet seinen Lauf ebenso.
+ * „Planverzeichnis“ zugeordnet. In welchem Verzeichnis und Paket ein neuer
+ * Eintrag steht, welches Eingang Soll er hat und ob er selbst läuft, sagt allein
+ * `importEinordnung` (domain/planlisteImport.ts) zu den gewählten Zeilen – die
+ * Vorschau zeigt es, `eintragen` setzt es um. Ein neues Verzeichnis übernimmt
+ * Planpaket und frühestes Eingang Soll seiner Pläne. Jeder neue Eintrag mit
+ * eigenem Planlauf startet ihn beim Import – nach dem in der Datei genannten
+ * Workflow (`workflowNachName`: Projektvarianten zuerst, bei mehreren gleichen
+ * Namens keiner), sonst nach dem im Dialog gewählten. Pläne eines gebündelten
+ * Verzeichnisses laufen in dessen Lauf mit; ein neues Verzeichnis startet seinen
+ * Lauf ebenso. Läuft der Lauf eines vorhandenen Verzeichnisses nicht mehr und
+ * startet die Liste ihm keinen neuen, bekommt ein neuer Plan einen eigenen
+ * (`verzeichnisBeendet`) – sonst gälte er ungeprüft als abgeschlossen.
  * Das Gewerk steht in der Schreibweise der Gewerkeliste („lst“ wird „LST“).
  *
  * Blatt und Spalten (`domain/importTabelle.ts`): Die Liste darf auf einem
@@ -153,7 +168,6 @@ import {
   DOCUMENT_KIND_LABEL,
   INDEX_LABEL,
   hatEigenenPlanlauf,
-  verzeichnisGebuendelt,
   type DocumentKind,
   type ID,
   type PlanDocument,
@@ -178,7 +192,6 @@ import {
   planVorlageLaden,
 } from '../../domain/importVorlagen';
 import {
-  belegtEintrag,
   gewerkWieInListe,
   gewerkeFuerProjekt,
   gleichesGewerk,
@@ -197,10 +210,14 @@ import {
   entfaellt,
   geltendeZeile,
   gewerkDerDatei,
+  importBestand,
+  importEinordnung,
   indexKern,
+  neuerIndexEingang,
   nichtInDerDatei,
   schritteOhnePerson,
   zeileAbgleichen,
+  type ImportZiel,
   type WenigAngaben,
   type ZeilenAbgleich,
   type ZeilenEintrag,
@@ -226,11 +243,18 @@ import { Badge, Callout, Field, Modal, Select, alsKnopf } from '../../../../shar
 import { Icon } from '../../../../shared/icons';
 import { indexWorte } from '../../components/NeuerIndexDialog';
 import { useErfolgsmeldung } from '../../components/useErfolgsmeldung';
-import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
+import {
+  workflowAnzeige,
+  workflowNachName,
+  workflowOptionen,
+  zuletztVerwendeterWorkflow,
+} from '../../components/workflowAuswahl';
 import { BlattAuswahl, SpaltenZuordnen } from '../../components/SpaltenZuordnen';
 import { useAusgangsstand, useVerwerfenFrage } from '../../components/Verwerfen';
 
 interface Zeile {
+  /** Stelle in der Vorschau – sie bleibt, wenn sich der Bestand ändert; an ihr hängt, was von Hand gewählt ist. */
+  stelle: number;
   doc: Omit<PlanDocument, 'id' | 'parentId' | 'paketId'>;
   /** Die Angaben der Zeile, wie sie gelesen wurden – Grundlage des Abgleichs. */
   eintrag: ZeilenEintrag;
@@ -241,10 +265,13 @@ interface Zeile {
   workflow: string;
   /** In der Liste genannter, hinterlegter Workflow; null = der im Dialog gewählte. */
   workflowId: string | null;
+  /** Der genannte Workflow lässt sich nicht zuordnen: nicht hinterlegt, oder mehrere heißen so. */
+  workflowUnklar: 'ist nicht hinterlegt' | 'gibt es mehrfach' | null;
   /**
-   * Hinweise zur Zeile selbst (Lesefehler, doppelte Codierung, auffällig wenig Angaben …). „Schritte
-   * ohne Person“ gehört nicht dazu: Es hängt an Besetzung und gewähltem Workflow, steht einmal über der
-   * Tabelle und an der Zeile gedämpft (`ohnePerson`).
+   * Hinweise zur Zeile selbst (Lesefehler, doppelte Codierung, auffällig wenig Angaben …). Was an der Auswahl
+   * hängt – Planpaket, Planverzeichnis, Workflow –, kommt in `hinweiseVon` dazu. „Schritte ohne Person“ gehört nicht
+   * dazu: Es hängt an Besetzung und gewähltem Workflow, steht einmal über der Tabelle und an der Zeile gedämpft
+   * (`ohnePerson`).
    */
   hinweise: string[];
   abgleich: ZeilenAbgleich;
@@ -274,11 +301,8 @@ interface Zeile {
   ohneCodierung: boolean;
   /** Die Zeile hat einen Wert in der Spalte „Datum Ausgabe“, ist aber kein Planverzeichnis – er wird nicht übernommen. */
   datumEntfaellt: boolean;
-  /**
-   * Das Eingang Soll einer neuen Zeile ist kein Datum („KW 12“), und der Planlauf rechnet deshalb ab heute – ihr eigener
-   * oder der ihres Planverzeichnisses, wenn erst der Import es anlegt und keiner seiner Pläne ein Datum nennt.
-   */
-  terminAbHeute: boolean;
+  /** Das Eingang Soll der Zeile ist kein Datum („KW 12“) – ob ihr Planlauf deshalb ab heute rechnet, sagt `terminAbHeute`. */
+  ohneEingang: boolean;
 }
 
 const eintraege = (n: number) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`;
@@ -401,19 +425,23 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const inputRef = useRef<HTMLInputElement>(null);
   const fehlerRef = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
-  const [fehler, setFehler] = useState('');
+  /** Meldung des Lesens bzw. Übernehmens – was die Auswertung der Tabelle meldet, steht in `auswertung`. */
+  const [meldung, setMeldung] = useState('');
   const [datei, setDatei] = useState('');
-  const [vorschau, setVorschau] = useState<Zeile[]>([]);
-  /** Gewählte Zeilen (Stelle in der Vorschau). */
-  const [gewaehlt, setGewaehlt] = useState<Set<number>>(new Set());
+  /**
+   * Haken der Person, je Stelle in der Vorschau – nur, wo sie von der Vorwahl abweichen. So bleiben sie stehen, wenn
+   * sich der Bestand ändert, und alle übrigen Zeilen folgen ihrer neuen Vorwahl.
+   */
+  const [vonHand, setVonHand] = useState<ReadonlyMap<number, boolean>>(new Map());
   /** Auch die unveränderten Zeilen ohne Hinweis zeigen – sonst stehen nur Änderungen und Hinweise in der Vorschau. */
   const [unveraenderteZeigen, setUnveraenderteZeigen] = useState(false);
-  /** Zeilen mit ersatzlos abgebrochenem Planlauf, die keinen neuen starten – nur der Index wird übernommen. */
-  const [ohneNeustart, setOhneNeustart] = useState<Set<Zeile>>(new Set());
+  /** Zeilen (ihre Stelle) mit ersatzlos abgebrochenem Planlauf, die keinen neuen starten – nur der Index wird übernommen. */
+  const [ohneNeustart, setOhneNeustart] = useState<ReadonlySet<number>>(new Set());
   /** Blätter der Datei, die eine Liste enthalten können – bei mehreren steht das Feld „Tabellenblatt“. */
   const [blaetter, setBlaetter] = useState<GeleseneTabelle[]>([]);
   const [blattIndex, setBlattIndex] = useState(0);
-  const [tabelle, setTabelle] = useState<Tabelle | null>(null);
+  /** Das gelesene Blatt mit seiner Kopfzeile – gezeigt als `tabelle`, wenn es eine Planliste sein kann. */
+  const [gelesen, setGelesen] = useState<Tabelle | null>(null);
   /**
    * Von Hand zugeordnete Spalten: die des Projekts samt dem, was „Spalten zuordnen“ in diesem Dialog geändert
    * hat. Das Projekt merkt sie sich erst mit dem Übernehmen (`spaltenMerken`) – ein abgebrochener Import
@@ -428,16 +456,6 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const [zugeordnetFuer, setZugeordnetFuer] = useState<string | null>(null);
   const [zuordnen, setZuordnen] = useState(false);
 
-  // Eine gelesene Datei allein ist schnell wieder gewählt – gefragt wird nach dem, was an der Vorschau von Hand gemacht ist:
-  // andere Haken als die vorgewählten (alle abgewählt ist keine Auswahl) und zugeordnete Spalten
-  const andereZeilen =
-    gewaehlt.size > 0 && (ohneNeustart.size > 0 || vorschau.some((z, i) => gewaehlt.has(i) !== z.vorgewaehlt));
-  const verwerfen = useVerwerfenFrage({
-    geaendert: useAusgangsstand(gemerkt).geaendert || andereZeilen,
-    text: 'Die Auswahl der Zeilen und die Zuordnung der Spalten gehen verloren.',
-    onClose,
-  });
-
   const vorhandene = data.documents.filter((d) => d.projectId === project.id);
   const vorlagen = data.templates.filter((t) => t.projectId === null || t.projectId === project.id);
   const rollen = data.roles.filter((r) => r.projectId === project.id);
@@ -446,9 +464,14 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
   const vorlage = planVorlageLaden;
 
+  /** Der Workflow, den eine Zeile nennt, und wie ein Workflow in der Vorschau heißt – Namen können doppelt sein. */
+  const genannterWorkflow = workflowNachName(vorlagen);
+  const workflowName = workflowAnzeige(vorlagen);
+
   /** Workflow für Einträge, deren Zeile keinen (hinterlegten) Workflow nennt – vorgewählt der zuletzt verwendete. */
   const [standardId, setStandardId] = useState(() => zuletztVerwendeterWorkflow(data, project.id, vorlagen)?.id ?? '');
-  const standard = vorlagen.find((t) => t.id === standardId);
+  // Löscht ein anderes Fenster den gewählten, gilt wieder die Vorwahl
+  const standard = vorlagen.find((t) => t.id === standardId) ?? zuletztVerwendeterWorkflow(data, project.id, vorlagen);
   /** Der Workflow, nach dem der Planlauf einer Zeile startet. */
   const workflowVon = (z: Pick<Zeile, 'workflowId'>): ProcessTemplate | undefined =>
     vorlagen.find((t) => t.id === z.workflowId) ?? standard;
@@ -462,24 +485,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     return wf && wf.id !== z.abgleich.indexLauf?.templateId ? wf : undefined;
   };
 
-  /**
-   * Gewerk für neue Einträge, deren Zeile keines nennt: das im Dialog gewählte, solange nichts gewählt ist
-   * (`null`) das der Datei (`gewerkDerDatei`). Die Wahl gilt für das gelesene Blatt.
-   */
-  const [gewerkWahl, setGewerkWahl] = useState<string | null>(null);
-  const gewerkVorwahl = gewerkWieInListe(gewerke, gewerkDerDatei(vorschau.filter((z) => !z.beispiel)));
-  /** Neue Zeile ohne Gewerk – für sie gilt das Feld. */
-  const gewerkFehlt = (z: Zeile) => z.abgleich.stand === 'neu' && !z.wiederholung && !z.doc.gewerk;
-  /** Gefragt wird nach dem Gewerk nur für Pläne und Planverzeichnisse, die der Import anlegen soll – ein Planpaket braucht keines. */
-  const gewerkGefragt = vorschau.some(
-    (z, i) => gewerkFehlt(z) && z.doc.kind !== 'paket' && (z.vorgewaehlt || gewaehlt.has(i)),
-  );
-  const standardGewerk = gewerkGefragt ? (gewerkWahl ?? gewerkVorwahl) : '';
-  /** Das Gewerk, das mit einer Zeile gilt: das der Zeile, sonst – nur für neue Einträge – das im Dialog gewählte. */
-  const gewerkVon = (z: Zeile): string => (gewerkFehlt(z) ? standardGewerk : z.doc.gewerk);
-
   /** Startet die Zeile nach einem ersatzlosen Abbruch einen neuen Planlauf (nicht abgewählt)? */
-  const neustart = (z: Zeile) => Boolean(z.abgleich.abgebrochenerLauf) && !ohneNeustart.has(z);
+  const neustart = (z: Zeile) => Boolean(z.abgleich.abgebrochenerLauf) && !ohneNeustart.has(z.stelle);
   /**
    * Workflow des neuen Planlaufs nach einem ersatzlosen Abbruch: der in der
    * Zeile genannte, sonst der des abgebrochenen Laufs (wie beim neuen Index),
@@ -490,44 +497,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     vorlagen.find((t) => t.id === z.abgleich.abgebrochenerLauf?.templateId) ??
     standard;
 
-  /**
-   * Läuft der Eintrag einer neuen Zeile selbst? Pakete nie; Pläne eines
-   * Verzeichnisses nur, wenn ein vorhandenes Verzeichnis seine Pläne einzeln
-   * führt – ein neu angelegtes Verzeichnis läuft gebündelt, seine Pläne laufen
-   * darin mit.
-   */
-  const laufArt = (z: { doc: Pick<PlanDocument, 'kind'>; parentNummer: string }): 'kein' | 'mit' | 'eigen' => {
-    if (z.doc.kind === 'paket') return 'kein';
-    if (z.doc.kind === 'verzeichnis' || !z.parentNummer) return 'eigen';
-    const eltern = vorhandenesVerzeichnis(z.parentNummer);
-    return eltern && !verzeichnisGebuendelt(eltern) ? 'eigen' : 'mit';
-  };
-
-  /**
-   * Trägt ein Eintrag den Namen – als Codierung bzw. Kurzzeichen oder als Titel? Wie beim Abgleich
-   * der Zeilen ohne Groß-/Kleinschreibung und „.pdf“ (codierungSchluessel) – sonst legte
-   * „nk-kib-plv-001“ in der Spalte „Planverzeichnis“ ein zweites Verzeichnis neben „NK-KIB-PLV-001“ an.
-   */
-  const heisst = (e: { nummer: string; titel: string }, name: string) => {
-    const schluessel = codierungSchluessel(name);
-    return (
-      Boolean(schluessel) &&
-      (codierungSchluessel(e.nummer) === schluessel || e.titel.trim().toLowerCase() === name.trim().toLowerCase())
-    );
-  };
-  /** Vorhandenes Planverzeichnis des Projekts, das eine Zeile nennt. */
-  const vorhandenesVerzeichnis = (name: string) =>
-    vorhandene.find((d) => d.kind === 'verzeichnis' && heisst(d, name));
-  /**
-   * Hatte der Eintrag schon einen Planlauf? Ein ersatzlos abgebrochener startet
-   * nicht von selbst neu; überführte und durch einen neuen Index abgelöste Läufe
-   * zählen nicht (belegtEintrag).
-   */
-  const hatLauf = (docId: string) => data.runs.some((r) => r.documentId === docId && belegtEintrag(r));
-
   /** Startet die Zeile einen Planlauf – neuer Eintrag mit eigenem Lauf, vorhandener ohne Lauf, neuer Index? */
   const startetLauf = (z: Zeile): boolean =>
-    (z.abgleich.stand === 'neu' && laufArt(z) === 'eigen') || z.abgleich.laufStarten || z.abgleich.stand === 'index' || neustart(z);
+    (z.abgleich.stand === 'neu' && einordnungVon(z).laufArt(z) === 'eigen') || z.abgleich.laufStarten || z.abgleich.stand === 'index' || neustart(z);
   /** Workflow des neuen Laufs; beim neuen Index ohne anderen Workflow keiner – dann die Schritte des bisherigen. */
   const laufWorkflow = (z: Zeile): ProcessTemplate | undefined =>
     z.abgleich.stand === 'index' ? indexWorkflow(z) : neustart(z) ? neustartWorkflow(z) : workflowVon(z);
@@ -555,27 +527,31 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const ohnePersonText = (o: { anzahl: number; funktionen: string[] }) =>
     `${o.anzahl} ${o.anzahl === 1 ? 'Schritt' : 'Schritte'} ohne Person (${o.funktionen.join(', ')})`;
 
-  const lies = async (f: File) => {
-    setFehler('');
-    setVorschau([]);
-    setGewaehlt(new Set());
+  /** Auswahl und Umschalter beginnen neu – nach dem Lesen einer Datei oder eines Blatts und nach „Spalten zuordnen“. */
+  const neuBeginnen = () => {
+    setMeldung('');
+    setVonHand(new Map());
     setOhneNeustart(new Set());
     setUnveraenderteZeigen(false);
-    setTabelle(null);
+  };
+
+  const lies = async (f: File) => {
+    neuBeginnen();
+    setGelesen(null);
     setBlaetter([]);
     setBlattIndex(0);
     setDatei(f.name);
     try {
       const mitListe = blaetterMitListe(await tabelleLesen(f));
       if (mitListe.length === 0) {
-        setFehler('Die Datei enthält keine Datenzeilen.');
+        setMeldung('Die Datei enthält keine Datenzeilen.');
         return;
       }
       setBlaetter(mitListe);
       // Vorgewählt ist das erste Blatt mit erkannter Kopfzeile – ein Deckblatt vor der Liste wird übersprungen
       blattLesen(mitListe, null);
     } catch (e) {
-      setFehler(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
+      setMeldung(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
     }
   };
 
@@ -586,7 +562,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
    * Überschriften hat – sonst gilt wieder die Zuordnung des Projekts (`blattFuerDialog`).
    */
   const blattLesen = (alle: GeleseneTabelle[], wahl: number | null) => {
-    const gelesen = blattFuerDialog(
+    const blatt = blattFuerDialog(
       alle,
       wahl,
       SPALTEN,
@@ -596,30 +572,23 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       zugeordnetFuer,
       project.importSpalten?.plaene ?? {},
     );
-    if (gelesen.verworfen) {
-      setGemerkt(gelesen.gemerkt);
+    if (blatt.verworfen) {
+      setGemerkt(blatt.gemerkt);
       setZugeordnetFuer(null);
     }
     setGewerkWahl(null);
-    setBlattIndex(gelesen.index);
-    setTabelle(gelesen.tabelle);
-    auswerten(gelesen.tabelle, gelesen.gemerkt);
+    setBlattIndex(blatt.index);
+    setGelesen(blatt.tabelle);
+    neuBeginnen();
   };
 
-  /** Die Vorschau aus der gelesenen Tabelle – nach dem Lesen und nach „Spalten zuordnen“. */
-  const auswerten = (t: Tabelle, zuordnung: GemerkteSpalten) => {
-    setFehler('');
-    setVorschau([]);
-    setGewaehlt(new Set());
-    setOhneNeustart(new Set());
-    setUnveraenderteZeigen(false);
+  /** Die Zeilen der Vorschau aus der gelesenen Tabelle – oder warum es keine gibt. */
+  const auswerten = (t: Tabelle, zuordnung: GemerkteSpalten): { zeilen: Zeile[]; fehler?: string; keineListe?: boolean } => {
     try {
       const kopf = t.zeilen[t.kopfIndex] ?? [];
       if (exportAusKaPlan(kopf) === 'langfassung') {
         // Nur der Satz – ohne Zeile der Überschriften und „Spalten zuordnen …“, die zum Lesen einlüden
-        setTabelle(null);
-        setFehler(LANGFASSUNG_TEXT);
-        return;
+        return { zeilen: [], fehler: LANGFASSUNG_TEXT, keineListe: true };
       }
       const spalten = planSpalten(kopf, SPALTEN, zuordnung);
       // Verbundene Zellen gelten für jede Zeile ihres Blocks – nie die Plancodierung, der Titel nur neben einer eigenen
@@ -628,21 +597,19 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       const eigene = new Map(datenZeilen(t, gilt).map((zeile, i) => [zeile, t.zeilen[t.kopfIndex + 1 + i]]));
       const zeilen = [...eigene.keys()];
       if (spalten.nummer === undefined && spalten.titel === undefined) {
-        setFehler(
-          `${t.blatt ? `Auf dem Blatt „${t.blatt}“ weder` : 'Weder'} „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}): ${
+        return {
+          zeilen: [],
+          fehler: `${t.blatt ? `Auf dem Blatt „${t.blatt}“ weder` : 'Weder'} „Plancodierung“ noch „Titel“ gefunden. Gelesene Überschriften (Zeile ${zeilenNummer(t, t.kopfIndex)}): ${
             kopf.filter((k) => k.trim()).join(', ') || '(keine)'
           }${meldungsSchluss(t)}`,
-        );
-        return;
+        };
       }
       // Eine nur vermutete Kopfzeile liest der Import nicht ohne Rückfrage – auch wenn sie ein Pflichtfeld nennt
       if (t.vermutet) {
-        setFehler(vermutetText(t));
-        return;
+        return { zeilen: [], fehler: vermutetText(t) };
       }
       if (zeilen.length === 0) {
-        setFehler(keineDatenzeilenText(t));
-        return;
+        return { zeilen: [], fehler: keineDatenzeilenText(t) };
       }
 
       const wert = (zeile: string[], feld: string) =>
@@ -650,7 +617,6 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       // Zeilen ohne Codierung und Titel entfallen
       const mitInhalt = zeilen.filter((zeile) => wert(zeile, 'nummer') || wert(zeile, 'titel'));
 
-      // Pakete und Verzeichnisse dürfen in derselben Datei stehen, die sie nennt
       const inDatei = mitInhalt.map((zeile) => ({
         kind: artLesen(wert(zeile, 'art')).kind,
         nummer: wert(zeile, 'nummer'),
@@ -658,9 +624,6 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         // Die Beispiele der Vorlage gehören nicht zur Liste: Was die Datei sonst führt und mehrfach nennt, sagen die übrigen Zeilen
         beispiel: istPlanBeispiel(wert(zeile, 'nummer'), wert(zeile, 'titel')),
       }));
-      const bekannt = (kind: DocumentKind, name: string) =>
-        vorhandene.some((d) => d.kind === kind && heisst(d, name)) ||
-        inDatei.some((e) => !e.beispiel && e.kind === kind && heisst(e, name));
       /** Schlüssel einer Zeile, um Wiederholungen in der Datei zu erkennen – Codierung, sonst Titel. */
       const dateiSchluessel = (e: (typeof inDatei)[number]) =>
         `${e.beispiel ? 'beispiel' : e.kind === 'paket' ? 'paket' : 'eintrag'}:${codierungSchluessel(e.nummer) || `titel:${e.titel.trim().toLowerCase()}`}`;
@@ -714,13 +677,6 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       );
       // Führt die Datei sonst eine Plancodierung? Nur dann ist eine Zeile ohne eine Auskunft wert
       const fuehrtCodierung = inDatei.some((e, i) => codierungGeprueft(e.kind) && Boolean(e.nummer) && !wenig[i] && !e.beispiel);
-
-      /** Planverzeichnisse, für die ein Plan der Datei ein Eingang Soll nennt – ein neu angelegtes übernimmt das früheste. */
-      const verzeichnisseMitTermin = new Set(
-        mitInhalt
-          .filter((zeile) => datumPruefen(wert(zeile, 'eingangSoll')).datum)
-          .map((zeile) => codierungSchluessel(wert(zeile, 'parent'))),
-      );
 
       const ergebnis: Zeile[] = mitInhalt.map((zeile, i) => {
         const artRoh = wert(zeile, 'art');
@@ -830,25 +786,11 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           );
         }
 
-        if (abgleich.stand === 'neu') {
-          if (parentNummer && art !== 'plan') hinweise.push('nur Pläne können einem Planverzeichnis zugeordnet werden');
-          if (paketName && !bekannt('paket', paketName)) hinweise.push(`Planpaket „${paketName}“ wird angelegt`);
-          if (art === 'plan' && parentNummer) {
-            const eltern = vorhandenesVerzeichnis(parentNummer);
-            if (!bekannt('verzeichnis', parentNummer)) {
-              hinweise.push(`Planverzeichnis „${parentNummer}“ wird angelegt`);
-            } else if (eltern && verzeichnisGebuendelt(eltern) && !hatLauf(eltern.id)) {
-              hinweise.push(`Planverzeichnis „${parentNummer}“ startet seinen Planlauf`);
-            }
-          }
+        if (abgleich.stand === 'neu' && parentNummer && art !== 'plan') {
+          hinweise.push('nur Pläne können einem Planverzeichnis zugeordnet werden');
         }
 
-        const vorlage = workflow
-          ? vorlagen.find((t) => t.name.trim().toLowerCase() === workflow.toLowerCase())
-          : undefined;
-        if (workflow && !vorlage && abgleich.stand !== 'gleich') {
-          hinweise.push(`Workflow „${workflow}“ ist nicht hinterlegt – es gilt der im Dialog gewählte`);
-        }
+        const { vorlage, mehrdeutig } = workflow ? genannterWorkflow(workflow) : { vorlage: undefined, mehrdeutig: false };
 
         // „KW 12“ ginge am neuen Eintrag sonst verloren (die Bemerkung geht nur in neue Einträge)
         const bemerkung = ohneBeispielVermerk(wert(zeile, 'bemerkung'));
@@ -856,15 +798,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           .filter(({ roh }) => /[\p{L}\d]/u.test(roh) && !bemerkung.toLowerCase().includes(roh.toLowerCase()))
           .map(({ label, roh }) => `${label} laut Liste: ${roh}`);
 
-        const lauf = laufArt({ doc: { kind: art }, parentNummer });
-        const neuesVerzeichnisOhneTermin =
-          lauf === 'mit' &&
-          !bekannt('verzeichnis', parentNummer) &&
-          !verzeichnisseMitTermin.has(codierungSchluessel(parentNummer));
-
         const waehlbar = abgleich.stand !== 'gleich' && !wiederholt;
         const beispiel = inDatei[i].beispiel && abgleich.stand !== 'index';
         return {
+          stelle: i,
           wiederholung: wiederholt ? `Wiederholung in der Datei – übernommen wird ${geltendeAngabe}` : null,
           doc: {
             projectId: project.id,
@@ -883,6 +820,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           paketName: art === 'paket' ? '' : paketName,
           workflow,
           workflowId: vorlage?.id ?? null,
+          workflowUnklar: !workflow || vorlage ? null : mehrdeutig ? 'gibt es mehrfach' : 'ist nicht hinterlegt',
           // An einem Beispiel ist nichts zu prüfen
           hinweise: beispiel ? [] : hinweise,
           abgleich,
@@ -893,29 +831,137 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           entfallen: planEntfaellt,
           ohneCodierung,
           datumEntfaellt,
-          terminAbHeute:
-            abgleich.stand === 'neu' &&
-            keinDatum.some(({ label }) => label === 'Eingang Soll') &&
-            (lauf === 'eigen' || neuesVerzeichnisOhneTermin),
+          ohneEingang: keinDatum.some(({ label }) => label === 'Eingang Soll'),
         };
       });
 
-      setVorschau(ergebnis);
-      setGewaehlt(new Set(ergebnis.flatMap((z, i) => (z.vorgewaehlt ? [i] : []))));
+      return { zeilen: ergebnis };
     } catch (e) {
-      setFehler(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
+      return { zeilen: [], fehler: e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.' };
     }
   };
 
   /**
-   * Eingang Soll des neuen Index: das der Zeile; ohne Angabe das bisherige,
-   * solange es nicht zurückliegt – sonst wäre der neue Lauf sofort überfällig
-   * (wie im Dialog „Neuer Index“), dann Termine ab heute.
+   * Die Vorschau folgt dem aktuellen Bestand – auch dem, den ein anderes Fenster speichert, während der Dialog offen
+   * ist. Festgehalten legte „übernehmen“ sonst an, was es inzwischen gibt, und änderte, was es nicht mehr gibt.
    */
-  const neuerIndexEingang = (z: Zeile): string | null => {
-    const bisher = z.abgleich.vorhanden?.eingangSoll ?? null;
-    return z.eintrag.eingangSoll ?? (bisher && bisher >= today() ? bisher : null);
+  const auswertung = useMemo(() => (gelesen ? auswerten(gelesen, gemerkt) : null), [gelesen, gemerkt, data]);
+  const vorschau = useMemo(() => auswertung?.zeilen ?? [], [auswertung]);
+  const tabelle = auswertung?.keineListe ? null : gelesen;
+  const fehler = meldung || (auswertung?.fehler ?? '');
+  /** Gewählte Zeilen (Stelle in der Vorschau): die vorgewählten, soweit niemand sie umgeschaltet hat. */
+  const gewaehlt = useMemo(
+    () => new Set(vorschau.flatMap((z, i) => (z.waehlbar && (vonHand.get(i) ?? z.vorgewaehlt) ? [i] : []))),
+    [vorschau, vonHand],
+  );
+
+  const bestand = useMemo(() => importBestand(vorhandene, data.runs), [data, project.id]);
+  /**
+   * Was für die neuen Einträge gilt (`importEinordnung`) – Vorschau und `eintragen` lesen dieselbe. Eine nicht gewählte
+   * Zeile zeigt, was gälte, wenn man sie dazunähme.
+   */
+  const { einordnung, einordnungVon } = useMemo(() => {
+    const einordnen = (zeilen: Zeile[]) => importEinordnung(zeilen, bestand, neustart, today());
+    const gewaehlte = vorschau.filter((z) => gewaehlt.has(z.stelle));
+    const einordnung = einordnen(gewaehlte);
+    const dazu = new Map<Zeile, typeof einordnung>();
+    const einordnungVon = (z: Zeile) => {
+      if (gewaehlt.has(z.stelle) || z.abgleich.stand === 'gleich') return einordnung;
+      if (!dazu.has(z)) dazu.set(z, einordnen([...einordnung.betrifft(z), z].sort((a, b) => a.stelle - b.stelle)));
+      return dazu.get(z)!;
+    };
+    return { einordnung, einordnungVon };
+  }, [vorschau, gewaehlt, ohneNeustart, bestand]);
+  const eingangSollVon = (z: Zeile) => einordnungVon(z).eingangSollVon(z);
+  /** Das Eingang Soll, das ein vorhandenes Planverzeichnis mit seinem ersten Planlauf von den neuen Plänen übernimmt. */
+  const eingangSollVonPlaenen = (z: Zeile) =>
+    z.abgleich.stand === 'aendern' && !z.eintrag.eingangSoll ? eingangSollVon(z) : null;
+
+  /** Startet mit der Zeile ein Planlauf nach dem im Dialog gewählten Workflow – ihr eigener oder der ihres Verzeichnisses? */
+  const startetNachDialog = (z: Zeile): boolean => {
+    if (!standard || !z.waehlbar) return false;
+    if (startetLauf(z)) return laufWorkflow(z) === standard;
+    const verzeichnis = z.abgleich.stand === 'neu' ? einordnungVon(z).verzeichnisVon(z) : undefined;
+    return verzeichnis?.lauf === 'erster' && !verzeichnis.zeile && !verzeichnis.startzeile && verzeichnis.plaene[0] === z;
   };
+
+  /** Alle Hinweise einer Zeile: die zur Zeile selbst und was mit Workflow, Planpaket und Planverzeichnis geschieht. */
+  const hinweiseVon = (z: Zeile): string[] => {
+    // An einem Beispiel ist nichts zu prüfen
+    if (z.beispiel || z.abgleich.stand === 'gleich') return z.hinweise;
+    const workflow = z.workflowUnklar
+      ? [`Workflow „${z.workflow}“ ${z.workflowUnklar}${startetNachDialog(z) ? ' – es gilt der im Dialog gewählte' : ''}`]
+      : [];
+    // Was nicht übernommen wird, legt nichts an
+    if (!z.waehlbar || z.abgleich.stand !== 'neu') return [...z.hinweise, ...workflow];
+    const gilt = einordnungVon(z);
+    const verzeichnis = gilt.verzeichnisVon(z);
+    const genannt = gilt.genanntesPaket(z);
+    const paket = gilt.paketVon(z);
+    const entsteht = (ziel: ImportZiel<Zeile>) => !ziel.vorhanden && !ziel.zeile;
+    const hinweise = [...z.hinweise];
+    if (genannt && genannt !== paket) {
+      hinweise.push(
+        `Planpaket „${z.paketName}“ gilt nicht – der Plan folgt seinem Planverzeichnis (${paket ? `„${paket.name}“` : 'ohne Planpaket'})`,
+      );
+    } else if (genannt && entsteht(genannt)) {
+      hinweise.push(`Planpaket „${genannt.name}“ wird angelegt`);
+    }
+    if (verzeichnis && z.parentNummer) {
+      if (entsteht(verzeichnis)) {
+        hinweise.push(`Planverzeichnis „${verzeichnis.name}“ wird angelegt`);
+      } else if (verzeichnis.vorhanden && verzeichnis.lauf === 'erster') {
+        hinweise.push(
+          `Planverzeichnis „${z.parentNummer}“ startet seinen Planlauf${
+            verzeichnis.vonPlaenen && verzeichnis.eingangSoll ? ` mit Eingang Soll ${formatDate(verzeichnis.eingangSoll)}` : ''
+          }`,
+        );
+      }
+      const beendet = gilt.verzeichnisBeendet(z);
+      if (beendet) hinweise.push(`Der Planlauf von „${z.parentNummer}“ ist ${beendet} – der Plan bekommt einen eigenen`);
+    }
+    return [...hinweise, ...workflow];
+  };
+  /** Die Hinweise je Stelle in der Vorschau. */
+  const hinweise = vorschau.map(hinweiseVon);
+  /**
+   * Die neue Zeile nennt als Eingang Soll kein Datum („KW 12“), und der Planlauf rechnet deshalb ab heute – ihr eigener
+   * oder der, den ihr Planverzeichnis mit dieser Liste ohne Eingang Soll beginnt.
+   */
+  const terminAbHeute = (z: Zeile): boolean => {
+    if (!z.ohneEingang || !z.waehlbar || z.abgleich.stand !== 'neu') return false;
+    const gilt = einordnungVon(z);
+    const art = gilt.laufArt(z);
+    if (art === 'eigen') return !gilt.eingangSollVon(z);
+    const verzeichnis = gilt.verzeichnisVon(z);
+    return art === 'mit' && (verzeichnis?.lauf === 'erster' || verzeichnis?.lauf === 'neuer') && !verzeichnis.eingangSoll;
+  };
+
+  // Eine gelesene Datei allein ist schnell wieder gewählt – gefragt wird nach dem, was an der Vorschau von Hand gemacht ist:
+  // andere Haken als die vorgewählten (alle abgewählt ist keine Auswahl) und zugeordnete Spalten
+  const andereZeilen =
+    gewaehlt.size > 0 && (ohneNeustart.size > 0 || vorschau.some((z, i) => gewaehlt.has(i) !== z.vorgewaehlt));
+  const verwerfen = useVerwerfenFrage({
+    geaendert: useAusgangsstand(gemerkt).geaendert || andereZeilen,
+    text: 'Die Auswahl der Zeilen und die Zuordnung der Spalten gehen verloren.',
+    onClose,
+  });
+
+  /**
+   * Gewerk für neue Einträge, deren Zeile keines nennt: das im Dialog gewählte, solange nichts gewählt ist
+   * (`null`) das der Datei (`gewerkDerDatei`). Die Wahl gilt für das gelesene Blatt.
+   */
+  const [gewerkWahl, setGewerkWahl] = useState<string | null>(null);
+  const gewerkVorwahl = gewerkWieInListe(gewerke, gewerkDerDatei(vorschau.filter((z) => !z.beispiel)));
+  /** Neue Zeile ohne Gewerk – für sie gilt das Feld. */
+  const gewerkFehlt = (z: Zeile) => z.abgleich.stand === 'neu' && !z.wiederholung && !z.doc.gewerk;
+  /** Gefragt wird nach dem Gewerk nur für Pläne und Planverzeichnisse, die der Import anlegen soll – ein Planpaket braucht keines. */
+  const gewerkGefragt = vorschau.some(
+    (z, i) => gewerkFehlt(z) && z.doc.kind !== 'paket' && (z.vorgewaehlt || gewaehlt.has(i)),
+  );
+  const standardGewerk = gewerkGefragt ? (gewerkWahl ?? gewerkVorwahl) : '';
+  /** Das Gewerk, das mit einer Zeile gilt: das der Zeile, sonst – nur für neue Einträge – das im Dialog gewählte. */
+  const gewerkVon = (z: Zeile): string => (gewerkFehlt(z) ? standardGewerk : z.doc.gewerk);
 
   /**
    * Vorhandene Einträge, deren Eingang Soll in der Datei steht – es gilt: Ändert sie zugleich das ihres
@@ -941,7 +987,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     if (vorhanden?.kind !== 'verzeichnis') return [];
     const ausgabe = stand === 'index';
     if (!ausgabe && !aenderungen.some((a) => a.feld === 'eingangSoll')) return [];
-    const neu = ausgabe ? neuerIndexEingang(z) : z.eintrag.eingangSoll;
+    const neu = ausgabe ? neuerIndexEingang(z, today()) : z.eintrag.eingangSoll;
     const plaene = ausgabe
       ? vorhandene.filter((d) => d.kind === 'plan' && d.parentId === vorhanden.id && !hatEigenenPlanlauf(d, vorhandene))
       : plaeneMitEingangSoll(vorhandene, vorhanden);
@@ -959,18 +1005,18 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
    * bleibt mit Datei und Auswahl offen und meldet ihn.
    */
   const uebernehmen = () => {
-    setFehler('');
-    let meldung: string;
+    setMeldung('');
+    let ergebnis: string;
     try {
-      meldung = inEinerAenderung(eintragen);
+      ergebnis = inEinerAenderung(eintragen);
     } catch (e) {
       console.error(e);
-      setFehler('Die Zeilen ließen sich nicht übernehmen – die Planliste ist unverändert.');
+      setMeldung('Die Zeilen ließen sich nicht übernehmen – die Planliste ist unverändert.');
       // Die Meldung steht oben, der Knopf unten: bei einer langen Liste wäre sie nicht zu sehen
       requestAnimationFrame(() => fehlerRef.current?.scrollIntoView({ block: 'center' }));
       return;
     }
-    melden(meldung);
+    melden(ergebnis);
     onClose();
   };
 
@@ -992,27 +1038,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     const reihenfolge = [...neueZeilen].sort((a, b) => (a.parentNummer ? 1 : 0) - (b.parentNummer ? 1 : 0));
     /** Neu angelegter Eintrag je Zeile – die Codierung kann fehlen. */
     const ids = new Map<Zeile, string>();
-    /** In diesem Import angelegte Einträge – auffindbar über Codierung und Titel. */
-    const neue: { id: string; kind: DocumentKind; nummer: string; titel: string }[] = [];
-
     for (const z of reihenfolge) {
-      const id = addDocument({ ...z.doc, gewerk: gewerkVon(z), parentId: null, paketId: null });
-      ids.set(z, id);
-      neue.push({ id, kind: z.doc.kind, nummer: z.doc.nummer, titel: z.doc.titel });
+      ids.set(
+        z,
+        addDocument({ ...z.doc, eingangSoll: eingangSollVon(z), gewerk: gewerkVon(z), parentId: null, paketId: null }),
+      );
     }
 
-    // Ein fehlendes Verzeichnis übernimmt das früheste Eingang Soll der Pläne,
-    // die es nennen – sein Planlauf trägt deren Eingang.
-    // Schlüssel wie bei heisst – „NK-X-PLV-1“ und „nk-x-plv-1“ meinen dasselbe Verzeichnis.
-    const eingangVon = new Map<string, string>();
-    for (const z of neueZeilen) {
-      if (!z.parentNummer || !z.doc.eingangSoll) continue;
-      const schluessel = codierungSchluessel(z.parentNummer);
-      const bisher = eingangVon.get(schluessel);
-      if (!bisher || z.doc.eingangSoll < bisher) eingangVon.set(schluessel, z.doc.eingangSoll);
-    }
-
-    let ergaenzt = 0;
     const gestartet = new Set<string>();
     /** Gestartete Läufe mit Schritten ohne Person – für die Abschlussmeldung. */
     const luecken: string[] = [];
@@ -1043,63 +1075,61 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       if (ohne.anzahl > 0) luecken.push(eintrag.nummer || eintrag.titel);
       addRun(lauf);
     };
-    /** Legt ein in der Liste genanntes, aber noch unbekanntes Paket bzw.
-     *  Verzeichnis an, damit die Zuordnung nicht verloren geht. Ein neues
-     *  Verzeichnis läuft gebündelt und startet seinen Planlauf sofort – nach
-     *  dem Workflow der Zeile, die es nennt. */
-    const findenOderAnlegen = (
-      name: string,
-      kind: 'paket' | 'verzeichnis',
-      gewerk: string,
-      workflow: ProcessTemplate | undefined,
-    ): string => {
-      const vorhandenerEintrag =
-        neue.find((n) => n.kind === kind && heisst(n, name))?.id ??
-        vorhandene.find((d) => d.kind === kind && heisst(d, name))?.id;
-      if (vorhandenerEintrag) return vorhandenerEintrag;
+    /** Pakete und Verzeichnisse, die der Import anlegt, weil die Liste sie nur nennt. */
+    const ergaenzt = new Map<ImportZiel<Zeile>, string>();
+    /**
+     * Die Kennung eines genannten Pakets bzw. Verzeichnisses. Eines, das es noch nicht gibt, entsteht jetzt – mit dem
+     * Gewerk der ersten Zeile, die es nennt, damit die Zuordnung nicht verloren geht.
+     */
+    const kennung = (ziel: ImportZiel<Zeile>, z: Zeile, werte: Partial<PlanDocument> & Pick<PlanDocument, 'kind'>): string => {
+      const schonDa = ziel.vorhanden?.id ?? (ziel.zeile && ids.get(ziel.zeile)) ?? ergaenzt.get(ziel);
+      if (schonDa) return schonDa;
       const neu = {
         projectId: project.id,
-        kind,
         parentId: null,
         paketId: null,
-        nummer: kind === 'verzeichnis' ? name : '',
-        titel: name,
+        nummer: '',
+        titel: ziel.name,
         index: '',
-        gewerk,
+        gewerk: gewerkVon(z),
         planungsphase: '',
-        eingangSoll: kind === 'verzeichnis' ? (eingangVon.get(codierungSchluessel(name)) ?? null) : null,
+        eingangSoll: null,
         datum: null,
         bemerkung: 'beim Import angelegt',
+        ...werte,
       };
       const id = addDocument(neu);
-      neue.push({ id, kind, nummer: neu.nummer, titel: name });
-      ergaenzt += 1;
-      if (kind === 'verzeichnis') laufStarten(id, neu, workflow);
+      ergaenzt.set(ziel, id);
+      // Ein neues Verzeichnis läuft gebündelt und startet seinen Planlauf sofort – nach dem Workflow dieser Zeile
+      if (neu.kind === 'verzeichnis') laufStarten(id, neu, workflowVon(z));
       return id;
     };
 
     for (const z of reihenfolge) {
       const eigeneId = ids.get(z)!;
 
-      // Zuordnungen nachziehen; fehlende Pakete und Verzeichnisse entstehen dabei
-      const parentId = z.parentNummer
-        ? findenOderAnlegen(z.parentNummer, 'verzeichnis', gewerkVon(z), workflowVon(z))
+      // Zuordnungen nachziehen; fehlende Pakete und Verzeichnisse entstehen dabei. Ein Plan steht im Planpaket seines
+      // Verzeichnisses (`importEinordnung`)
+      const paket = einordnung.paketVon(z);
+      const paketId = paket ? kennung(paket, z, { kind: 'paket' }) : null;
+      const verzeichnis = z.parentNummer ? einordnung.verzeichnisVon(z) : undefined;
+      const parentId = verzeichnis
+        ? kennung(verzeichnis, z, { kind: 'verzeichnis', nummer: verzeichnis.name, eingangSoll: verzeichnis.eingangSoll, paketId })
         : null;
-      const paketId = z.paketName ? findenOderAnlegen(z.paketName, 'paket', gewerkVon(z), undefined) : null;
-      if (parentId || paketId) updateDocument(eigeneId, { parentId, paketId });
+      if (parentId || paketId) {
+        updateDocument(eigeneId, { parentId, paketId, ...(einordnung.verzeichnisBeendet(z) ? { eigenerLauf: true } : {}) });
+      }
 
-      // Ein vorhandenes gebündeltes Verzeichnis ohne Planlauf startet ihn jetzt –
-      // sonst liefe der Plan nirgends mit.
-      const eltern = vorhandene.find((d) => d.id === parentId);
-      if (eltern && verzeichnisGebuendelt(eltern) && !hatLauf(eltern.id)) {
+      // Ein vorhandenes gebündeltes Verzeichnis ohne Planlauf startet ihn jetzt – sonst liefe der Plan nirgends mit.
+      // Steht es selbst in der Liste, startet ihn seine Zeile (unten), nach dem Workflow, den sie nennt
+      const eltern = verzeichnis?.vorhanden;
+      if (verzeichnis && eltern && verzeichnis.lauf === 'erster' && !verzeichnis.startzeile && !gestartet.has(eltern.id)) {
+        if (verzeichnis.vonPlaenen) updateDocument(eltern.id, { eingangSoll: verzeichnis.eingangSoll });
         laufStarten(eltern.id, eltern, workflowVon(z));
       }
 
-      // Jeder Eintrag mit eigenem Planlauf startet ihn sofort. Ein im Import neu
-      // angelegtes Verzeichnis ist gebündelt; ein vorhandenes kann seine Pläne
-      // einzeln führen – dann erhält auch dieser Plan einen Lauf.
-      if (!hatEigenenPlanlauf({ kind: z.doc.kind, parentId }, data.documents)) continue;
-      laufStarten(eigeneId, { ...z.doc, gewerk: gewerkVon(z) }, workflowVon(z));
+      // Jeder Eintrag mit eigenem Planlauf startet ihn sofort
+      if (einordnung.laufArt(z) === 'eigen') laufStarten(eigeneId, { ...z.doc, gewerk: gewerkVon(z) }, workflowVon(z));
     }
 
     // Neuer Index bzw. neue Ausgabe (unten): Ein neuer Index mitlaufender Pläne eines
@@ -1138,6 +1168,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         aenderungen = aenderungen.filter((a) => a !== indexAenderung);
       }
       const patch = aenderungenAlsEintrag(aenderungen, z.eintrag);
+      const vonPlaenen = eingangSollVonPlaenen(z);
+      if (vonPlaenen) patch.eingangSoll = vonPlaenen;
       // Ersatzlos abgebrochen, neuer Index: Der abgebrochene Lauf behält das Eingang Soll seines Index
       // (Terminnachweis, wie beim neuen Index), dann startet der neue Planlauf
       const abgebrochen = neustart(z) ? z.abgleich.abgebrochenerLauf : undefined;
@@ -1189,7 +1221,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       const id = neuerIndexStarten(run.id, {
         index: z.eintrag.index,
         grund: `${indexWorte(doc).neu} laut Planliste „${datei}“`,
-        eingangSoll: neuerIndexEingang(z),
+        eingangSoll: neuerIndexEingang(z, today()),
         ablauf,
         eintrag: patch,
         plaene: planIndexMitAusgabe.get(doc.id),
@@ -1216,7 +1248,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     if (mitgegangen > 0) {
       teile.push(`${mitgegangen === 1 ? '1 mitlaufender Plan' : `${mitgegangen} mitlaufende Pläne`} mit geändertem Eingang Soll`);
     }
-    if (ergaenzt > 0) teile.push(`${ergaenzt === 1 ? '1 Paket bzw. Verzeichnis' : `${ergaenzt} Pakete bzw. Verzeichnisse`} ergänzt`);
+    if (ergaenzt.size > 0) {
+      teile.push(`${ergaenzt.size === 1 ? '1 Paket bzw. Verzeichnis' : `${ergaenzt.size} Pakete bzw. Verzeichnisse`} ergänzt`);
+    }
     const laeufe = gestartet.size + indexGestartet;
     if (laeufe > 0) teile.push(`${laeufe} ${laeufe === 1 ? 'Planlauf' : 'Planläufe'} gestartet`);
     const lueckenText =
@@ -1237,7 +1271,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     const entfallen = new Set<PlanDocument>();
     for (const z of vorschau) {
       const { vorhanden } = z.abgleich;
-      const eltern = z.parentNummer ? vorhandenesVerzeichnis(z.parentNummer) : undefined;
+      const eltern = z.parentNummer ? bestand.verzeichnis(z.parentNummer) : undefined;
       if (eltern) genannt.add(eltern.id);
       if (!vorhanden) continue;
       genannt.add(vorhanden.id);
@@ -1255,10 +1289,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const nichtMehrGefuehrt = { ...lautDatei, entfallen: lautDatei.entfallen.filter((d) => !mitNeuemIndex.has(d)) };
 
   /** Unverändert und ohne Hinweis – erscheint erst mit „Unveränderte Zeilen zeigen“. */
-  const ruhig = (z: Zeile) => z.abgleich.stand === 'gleich' && z.hinweise.length === 0;
+  const ruhig = (z: Zeile) => z.abgleich.stand === 'gleich' && hinweise[z.stelle].length === 0;
   const anzahlRuhig = vorschau.filter(ruhig).length;
   /** Zeilen mit Hinweisen zur Zeile selbst – die Besetzung zählt hier nicht, sie steht einmal über der Tabelle. */
-  const mitHinweis = vorschau.filter((z) => z.hinweise.length > 0).length;
+  const mitHinweis = hinweise.filter((h) => h.length > 0).length;
   /** Wählbare Zeilen, die die Vorschau nicht vorgewählt hat (auffällig wenig Angaben, älterer Stand) – die Leiste nennt sie, die Beispiele die Zählzeile. */
   const nichtVorgewaehlt = vorschau.filter((z) => z.waehlbar && !z.vorgewaehlt && !z.beispiel).length;
   const sichtbar = vorschau.flatMap((z, i) => (unveraenderteZeigen || !ruhig(z) ? [{ z, i }] : []));
@@ -1286,7 +1320,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const unbesetzteFunktionen = [...new Set(unbesetzt.flatMap((o) => o.funktionen))];
   /**
    * Passen die gewählten Zeilen voraussichtlich nicht in den Speicher des Browsers: wie viele Planläufe sie
-   * starten – samt denen der Verzeichnisse, die erst der Import anlegt – und für wie viele der Platz reicht.
+   * starten – samt denen der Verzeichnisse, deren Planlauf erst ein Plan startet – und für wie viele der Platz reicht.
    */
   const zuVoll = useMemo(() => {
     const zeilen = vorschau.filter((z, i) => z.waehlbar && gewaehlt.has(i));
@@ -1300,28 +1334,26 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       const workflow = laufWorkflow(z);
       return workflow ? nachWorkflow(workflow) : z.abgleich.indexLauf ? lauflaenge(z.abgleich.indexLauf) : 0;
     });
-    const inDerDatei = neue.filter((z) => z.doc.kind === 'verzeichnis');
-    const verzeichnisse = new Set(
-      neue
-        .filter((z) => laufArt(z) === 'mit' && !vorhandenesVerzeichnis(z.parentNummer))
-        .filter((z) => !inDerDatei.some((v) => heisst(v.doc, z.parentNummer)))
-        .map((z) => codierungSchluessel(z.parentNummer)),
-    );
-    if (standard) verzeichnisse.forEach(() => laeufe.push(nachWorkflow(standard)));
-    const platz = importPlatz({ eintraege: neue.length + verzeichnisse.size, laeufe });
+    // Dazu die Verzeichnisse, deren Planlauf erst ein Plan startet – nach dem Workflow des ersten, der sie nennt
+    const ohneZeile = einordnung.verzeichnisse.filter((v) => v.lauf === 'erster' && !v.zeile && !v.startzeile);
+    for (const v of ohneZeile) {
+      const workflow = workflowVon(v.plaene[0]);
+      if (workflow) laeufe.push(nachWorkflow(workflow));
+    }
+    const platz = importPlatz({ eintraege: neue.length + ohneZeile.filter((v) => !v.vorhanden).length, laeufe });
     return platz === null ? null : { platz, laeufe: laeufe.length };
-  }, [vorschau, gewaehlt, ohneNeustart, standardId, data]);
+  }, [einordnung, standard?.id, data]);
   const waehlbarSichtbar = sichtbar.filter(({ z }) => z.waehlbar).map(({ i }) => i);
   /** Was „Alle übernehmbaren Zeilen wählen“ wählt: ohne die Beispiele der Vorlage – außer, die Datei führt nur sie. */
   const eigene = waehlbarSichtbar.filter((i) => !vorschau[i].beispiel);
   const alle = eigene.length > 0 ? eigene : waehlbarSichtbar;
   const alleSichtbarenGewaehlt = alle.length > 0 && alle.every((i) => gewaehlt.has(i));
   const umschalten = (stellen: number[], an: boolean) =>
-    setGewaehlt((alt) => {
-      const neu = new Set(alt);
+    setVonHand((alt) => {
+      const neu = new Map(alt);
       for (const i of stellen) {
-        if (an) neu.add(i);
-        else neu.delete(i);
+        if (an === vorschau[i].vorgewaehlt) neu.delete(i);
+        else neu.set(i, an);
       }
       return neu;
     });
@@ -1389,13 +1421,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const zuordnungUebernehmen = (ergebnis: { kopfIndex: number; gemerkt: GemerkteSpalten }) => {
     setZuordnen(false);
     setGemerkt(ergebnis.gemerkt);
+    neuBeginnen();
     if (tabelle) {
       // „Zuordnung übernehmen“ bestätigt die gewählte Zeile – auch eine, die der Import nur vermutet hat
       const t = { ...tabelle, kopfIndex: ergebnis.kopfIndex, vermutet: false };
       // Die Zuordnung gehört zu dieser Kopfzeile – für andere Überschriften gilt sie nicht weiter
       setZugeordnetFuer(kopfSignatur(t.zeilen[t.kopfIndex] ?? []));
-      setTabelle(t);
-      auswerten(t, ergebnis.gemerkt);
+      setGelesen(t);
     }
   };
 
@@ -1451,9 +1483,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       );
     }
     const label = vorhanden ? INDEX_LABEL[vorhanden.kind] : 'Index';
-    const eingang = neuerIndexEingang(z);
+    const eingang = neuerIndexEingang(z, today());
     const mitlaufende = mitgehend(z).length;
     const abgebrochen = z.abgleich.abgebrochenerLauf;
+    const vonPlaenen = eingangSollVonPlaenen(z);
     return (
       <>
         <Badge ton={stand === 'index' ? 'purple' : 'orange'}>
@@ -1476,6 +1509,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                 {a.label}: {a.alt} → {a.neu}
               </div>
             ))}
+          {vonPlaenen ? <div>Eingang Soll: – → {formatDate(vonPlaenen)}</div> : null}
           {stand === 'index' ? (
             <div>Eingang Soll des neuen Planlaufs: {eingang ? formatDate(eingang) : 'ohne – Termine ab heute'}</div>
           ) : null}
@@ -1497,8 +1531,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
               onChange={(e) =>
                 setOhneNeustart((alt) => {
                   const neu = new Set(alt);
-                  if (e.target.checked) neu.delete(z);
-                  else neu.add(z);
+                  if (e.target.checked) neu.delete(z.stelle);
+                  else neu.add(z.stelle);
                   return neu;
                 })
               }
@@ -1518,10 +1552,12 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     const { stand, indexLauf, laufStarten } = z.abgleich;
     if (stand === 'index') {
       const wf = indexWorkflow(z);
-      return wf ? wf.name : `wie bisher: ${indexLauf?.templateName ?? '–'}`;
+      return wf ? workflowName(wf) : `wie bisher: ${indexLauf?.templateName ?? '–'}`;
     }
-    if (neustart(z)) return neustartWorkflow(z)?.name ?? '–';
-    const startet = stand === 'neu' ? laufArt(z) : laufStarten ? 'eigen' : 'kein';
+    const workflow = laufWorkflow(z);
+    const name = workflow ? workflowName(workflow) : '–';
+    if (neustart(z)) return name;
+    const startet = stand === 'neu' ? einordnungVon(z).laufArt(z) : laufStarten ? 'eigen' : 'kein';
     if (stand === 'neu' && startet === 'mit') {
       return (
         <>
@@ -1531,10 +1567,13 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       );
     }
     if (startet !== 'eigen') return '–';
+    // Nennt die Zeile eines neuen Verzeichnisses kein Planpaket, übernimmt es das seiner Pläne
+    const paket = stand === 'neu' && !z.paketName ? einordnungVon(z).paketVon(z) : null;
     return (
       <>
-        {workflowVon(z)?.name ?? '–'}
+        {name}
         {!vorlagen.some((t) => t.id === z.workflowId) ? <span className="tertiary small"> (gewählter Workflow)</span> : null}
+        {paket && !z.parentNummer ? <div className="tertiary small">Planpaket: {paket.name}</div> : null}
         {z.parentNummer ? <div className="tertiary small">untergeordnet: {z.parentNummer}</div> : null}
       </>
     );
@@ -1668,7 +1707,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             hint="Nach ihm startet der Planlauf neuer Einträge, deren Zeile keinen Workflow nennt. Vorgewählt ist der zuletzt im Projekt verwendete."
           >
             <Select
-              value={standardId}
+              value={standard?.id ?? ''}
               onChange={setStandardId}
               options={workflowOptionen(vorlagen)}
               aria-label="Workflow für Einträge ohne Angabe"
@@ -1728,7 +1767,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                 mitHinweis > 0 ? (
                   <>
                     {mitHinweis === 1 ? 'Eine Zeile' : `${mitHinweis} Zeilen`} mit Hinweisen – bitte vor dem Übernehmen prüfen.
-                    {vorschau.some((z) => z.terminAbHeute && z.waehlbar) ? ' Für neue Einträge ohne gültiges Eingang Soll gelten Termine ab heute.' : null}
+                    {vorschau.some(terminAbHeute) ? ' Für neue Einträge ohne gültiges Eingang Soll gelten Termine ab heute.' : null}
                     {/* Die Vorauswahl: Der Satz zählt nicht mit, wenn jemand Haken setzt */}
                     {nichtVorgewaehlt > 0
                       ? ` ${nichtVorgewaehlt === 1 ? 'Eine Zeile ist nicht vorgewählt.' : `${nichtVorgewaehlt} Zeilen sind nicht vorgewählt.`}`
@@ -1833,9 +1872,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                     </tr>
                   ) : null}
                   {sichtbar.map(({ z, i }) => {
-                    const hinweise = z.hinweise;
                     /** Schritte ohne Person, wenn die Zeile einen Planlauf startet – gedämpft unter den Hinweisen. */
                     const besetzung = z.beispiel ? null : ohnePerson(z);
+                    const eingangSoll = eingangSollVon(z);
                     const titel = z.waehlbar
                       ? `${z.doc.nummer || z.doc.titel} übernehmen`
                       : z.abgleich.stand === 'gleich'
@@ -1867,9 +1906,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                               </span>
                             ) : null}
                           </div>
-                          {hinweise.length > 0 ? (
+                          {hinweise[i].length > 0 ? (
                             <ul className="mt-1 grid gap-0.5 text-[12px] text-orange-text" aria-label="Hinweise">
-                              {hinweise.map((h) => (
+                              {hinweise[i].map((h) => (
                                 <li key={h} className="flex items-start gap-1.5">
                                   <span className="mt-px shrink-0">
                                     <Icon name="warnung" size={12} />
@@ -1886,7 +1925,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                           {gewerkVon(z) || '–'}
                           {gewerkFehlt(z) && standardGewerk ? <span className="tertiary"> (gewählt)</span> : null}
                         </td>
-                        <td className="small">{z.doc.eingangSoll ? formatDate(z.doc.eingangSoll) : '–'}</td>
+                        <td className="small">{eingangSoll ? formatDate(eingangSoll) : '–'}</td>
                         <td>{abgleichZelle(z)}</td>
                         <td className="small muted">{workflowZelle(z)}</td>
                       </tr>

@@ -1,7 +1,8 @@
 /**
  * Excel-Import der Planliste (`pages/projekt/PlaeneImport.tsx`): die Art einer
- * Zeile, der Abgleich einer Zeile mit dem Bestand und die Prüfung der
- * Besetzung. Reine Funktionen, ohne React.
+ * Zeile, der Abgleich einer Zeile mit dem Bestand, was die neuen Einträge der
+ * gewählten Zeilen voneinander und vom Bestand übernehmen (`importEinordnung`),
+ * und die Prüfung der Besetzung. Reine Funktionen, ohne React.
  *
  * Abgleich (`zeileAbgleichen`): Eine Zeile meint einen vorhandenen Eintrag,
  * wenn er dieselbe Codierung trägt (`codierungSchluessel` – ohne Groß-/
@@ -54,6 +55,7 @@ import {
   INDEX_LABEL,
   hatEigenenPlanlauf,
   istAktuellerLauf,
+  verzeichnisGebuendelt,
   type Contact,
   type DocumentKind,
   type ID,
@@ -67,6 +69,7 @@ import {
   ersterSchrittOffen,
   gleichesGewerk,
   kontaktFuerRolleUndGewerk,
+  verzeichnislaufStand,
 } from './engine';
 import { anEigenePerson } from './mailRegeln';
 import { formatDate } from '../../../shared/dates';
@@ -574,6 +577,262 @@ export function gewerkDerDatei(zeilen: readonly { eintrag: ZeilenEintrag; abglei
   const passt = (z: (typeof zeilen)[number]) =>
     gleichesGewerk(gewerkVon(z), gewerk) || (!z.abgleich.vorhanden && !gewerkVon(z));
   return gewerk && betrachtet.every(passt) ? gewerk : '';
+}
+
+/* ------------------------------------------------------------------ */
+/* Planverzeichnis, Planpaket, Eingang Soll und Planlauf neuer Zeilen  */
+/* ------------------------------------------------------------------ */
+
+/** Was `importEinordnung` von einer Zeile der Datei braucht. */
+export interface ImportZeile {
+  eintrag: ZeilenEintrag;
+  /** Das Planverzeichnis, das die Zeile eines Plans nennt – sonst leer. */
+  parentNummer: string;
+  /** Das Planpaket, das die Zeile nennt – leer: keines. */
+  paketName: string;
+  abgleich: ZeilenAbgleich;
+}
+
+/**
+ * Ein Planpaket bzw. Planverzeichnis, das eine Zeile nennt: ein vorhandenes (`vorhanden`), eine gewählte neue Zeile
+ * der Datei (`zeile`) oder keines von beidem – dann legt der Import es unter `name` an. Innerhalb einer Einordnung
+ * steht für dasselbe Paket bzw. Verzeichnis dasselbe Objekt.
+ */
+export interface ImportZiel<Z> {
+  name: string;
+  vorhanden?: PlanDocument;
+  zeile?: Z;
+}
+
+/** Ein Planverzeichnis mit dem, was danach gilt (siehe `importEinordnung`). */
+export interface VerzeichnisZiel<Z> extends ImportZiel<Z> {
+  /** Die gewählten neuen Pläne, die es nennen – in der Reihenfolge der Datei. */
+  plaene: Z[];
+  /**
+   * Sein Planlauf: `erster` – der Import startet ihn, es hatte noch keinen; `neuer` – eine gewählte Zeile startet an
+   * seiner Stelle einen neuen (neue Ausgabe oder nach einem ersatzlosen Abbruch); sonst der vorhandene, wie er steht
+   * (`verzeichnislaufStand`); `einzeln` – seine Pläne laufen einzeln.
+   */
+  lauf: 'erster' | 'neuer' | PlanRun['status'] | 'einzeln';
+  /** Die gewählte Zeile, die den Planlauf eines vorhandenen Verzeichnisses startet. */
+  startzeile?: Z;
+  /** Sein Eingang Soll – `vonPlaenen`: das früheste seiner neuen Pläne, es selbst nennt keines. */
+  eingangSoll: string | null;
+  vonPlaenen: boolean;
+  /** Sein Planpaket – ihm folgen seine Pläne (`paketVon` in domain/uebersicht.ts). */
+  paket: ImportZiel<Z> | null;
+}
+
+/**
+ * Sucht den ersten Eintrag, der einen Namen trägt – als Codierung bzw. Kurzzeichen oder als Titel, wie beim Abgleich
+ * der Zeilen ohne Groß-/Kleinschreibung und „.pdf“ (`codierungSchluessel`): „nk-kib-plv-001“ in der Spalte
+ * „Planverzeichnis“ meint „NK-KIB-PLV-001“. Einmal aufgebaut, statt je Zeile alle Einträge zu durchsuchen.
+ */
+function namensSuche<T>(
+  eintraege: readonly T[],
+  angaben: (e: T) => { nummer: string; titel: string },
+): (name: string) => T | undefined {
+  const nachCodierung = new Map<string, number>();
+  const nachTitel = new Map<string, number>();
+  eintraege.forEach((e, i) => {
+    const { nummer, titel } = angaben(e);
+    const codierung = codierungSchluessel(nummer);
+    const text = titel.trim().toLowerCase();
+    if (codierung && !nachCodierung.has(codierung)) nachCodierung.set(codierung, i);
+    if (text && !nachTitel.has(text)) nachTitel.set(text, i);
+  });
+  return (name) => {
+    const stellen = [nachCodierung.get(codierungSchluessel(name)), nachTitel.get(name.trim().toLowerCase())];
+    return eintraege[Math.min(...stellen.map((i) => i ?? eintraege.length))];
+  };
+}
+
+/** Der Bestand des Projekts, wie `importEinordnung` ihn fragt – einmal je Stand aufgebaut, nicht je Haken. */
+export function importBestand(eintraege: readonly PlanDocument[], runs: readonly PlanRun[]) {
+  const derArt = (kind: DocumentKind) => namensSuche(eintraege.filter((d) => d.kind === kind), (d) => d);
+  const nachId = new Map(eintraege.map((d) => [d.id, d]));
+  const laufstaende = new Map<ID, ReturnType<typeof verzeichnislaufStand>>();
+  return {
+    /** Das Planverzeichnis bzw. Planpaket, das eine Zeile nennt. */
+    verzeichnis: derArt('verzeichnis'),
+    paket: derArt('paket'),
+    eintrag: (id: ID | null) => (id ? nachId.get(id) : undefined),
+    /** Der Planlauf eines Planverzeichnisses (`verzeichnislaufStand`), je Verzeichnis einmal ermittelt. */
+    laufstand: (id: ID) => {
+      if (!laufstaende.has(id)) laufstaende.set(id, verzeichnislaufStand(id, runs));
+      return laufstaende.get(id)!;
+    },
+  };
+}
+
+/**
+ * Eingang Soll eines neuen Index: das der Zeile; ohne Angabe das bisherige, solange es nicht zurückliegt – sonst wäre
+ * der neue Lauf sofort überfällig (wie im Dialog „Neuer Index“), dann Termine ab heute (`null`).
+ */
+export function neuerIndexEingang(z: Pick<ImportZeile, 'eintrag' | 'abgleich'>, heute: string): string | null {
+  const bisher = z.abgleich.vorhanden?.eingangSoll ?? null;
+  return z.eintrag.eingangSoll ?? (bisher && bisher >= heute ? bisher : null);
+}
+
+/**
+ * Was für die neuen Einträge der gewählten Zeilen gilt: Planverzeichnis, Planpaket, Eingang Soll und ob sie einen
+ * eigenen Planlauf bekommen. **Die einzige Stelle dafür** – Vorschau und Übernehmen (PlaeneImport.tsx) lesen sie, damit
+ * beide dasselbe sagen; mit jedem Haken wird sie neu gerechnet.
+ *
+ * * **Ein neues Planverzeichnis übernimmt, was seine gewählten neuen Pläne nennen:** das früheste Eingang Soll und das
+ *   zuerst genannte Planpaket – gleich, ob es als eigene Zeile in der Datei steht oder erst der Import es anlegt. Was
+ *   seine Zeile selbst nennt, geht vor; ein Datum, das sich nicht lesen lässt („KW 12“), ist keines.
+ * * **Ein vorhandenes Planverzeichnis bleibt, wie es ist**, samt seinem Planpaket. Nur wenn der Import seinen Planlauf
+ *   startet und es kein Eingang Soll hat, erhält es ebenso das früheste seiner neuen Pläne (wie im Eintragsdialog).
+ * * **Ein Plan folgt dem Planpaket seines Planverzeichnisses.** Nennt seine Zeile ein anderes, gilt es nicht und
+ *   entsteht auch nicht – es bliebe leer.
+ * * **Läuft der Planlauf eines vorhandenen Verzeichnisses nicht mehr** und startet ihm keine gewählte Zeile einen neuen,
+ *   bekommt der neue Plan einen eigenen (`verzeichnisBeendet`) – nur im Import, nicht im Eintragsdialog und nicht in
+ *   „Planverzeichnis zuordnen …“.
+ * * Ein neuer Plan ohne Datum erhält mit der neuen Ausgabe seines Verzeichnisses deren Eingang Soll
+ *   (`neuerIndexStarten`).
+ */
+export function importEinordnung<Z extends ImportZeile>(
+  auswahl: readonly Z[],
+  bestand: ReturnType<typeof importBestand>,
+  neustart: (z: Z) => boolean,
+  heute: string,
+) {
+  const neue = auswahl.filter((z) => z.abgleich.stand === 'neu');
+  /** Die neuen Pakete und Verzeichnisse – eine Zeile kann sie nennen. */
+  const neueZiele = neue.filter((z) => z.eintrag.kind !== 'plan');
+  const ziele = (kind: 'verzeichnis' | 'paket') => {
+    const inDatei = namensSuche(neueZiele.filter((z) => z.eintrag.kind === kind), (z) => z.eintrag);
+    const alle = new Map<Z | PlanDocument | string, ImportZiel<Z>>();
+    const ziel = (schluessel: Z | PlanDocument | string, neu: ImportZiel<Z>) => {
+      if (!alle.has(schluessel)) alle.set(schluessel, neu);
+      return alle.get(schluessel)!;
+    };
+    const ausZeile = (zeile: Z) => ziel(zeile, { name: zeile.eintrag.titel || zeile.eintrag.nummer, zeile });
+    const ausBestand = (d: PlanDocument) => ziel(d, { name: d.titel || d.nummer, vorhanden: d });
+    return {
+      ausZeile,
+      ausBestand,
+      /** Was die Datei selbst führt, geht vor. */
+      genannt: (name: string) => {
+        const zeile = inDatei(name);
+        const vorhanden = bestand[kind](name);
+        return zeile ? ausZeile(zeile) : vorhanden ? ausBestand(vorhanden) : ziel(codierungSchluessel(name), { name });
+      },
+    };
+  };
+  const verzeichnisse = ziele('verzeichnis');
+  const pakete = ziele('paket');
+
+  /** Das Planverzeichnis, um das es in einer Zeile geht: das genannte eines neuen Plans, sonst das der Zeile selbst. */
+  const zielVon = (z: Z): ImportZiel<Z> | undefined => {
+    const { stand, vorhanden } = z.abgleich;
+    if (stand !== 'neu') return vorhanden?.kind === 'verzeichnis' ? verzeichnisse.ausBestand(vorhanden) : undefined;
+    if (z.eintrag.kind === 'verzeichnis') return verzeichnisse.ausZeile(z);
+    return z.parentNummer ? verzeichnisse.genannt(z.parentNummer) : undefined;
+  };
+
+  const plaeneJe = new Map<ImportZiel<Z>, Z[]>();
+  /** Zeilen, die den Planlauf eines vorhandenen Verzeichnisses starten. */
+  const startzeilen = new Map<ImportZiel<Z>, Z>();
+  for (const z of auswahl) {
+    const ziel = zielVon(z);
+    if (!ziel) continue;
+    if (!plaeneJe.has(ziel)) plaeneJe.set(ziel, []);
+    if (z.abgleich.stand === 'neu' && z.parentNummer) plaeneJe.get(ziel)!.push(z);
+    if (z.abgleich.stand === 'index' || z.abgleich.laufStarten || neustart(z)) startzeilen.set(ziel, z);
+  }
+
+  const einordnen = (ziel: ImportZiel<Z>, plaene: Z[]): VerzeichnisZiel<Z> => {
+    const { vorhanden, zeile } = ziel;
+    const startzeile = startzeilen.get(ziel);
+    const fruehestes = plaene.flatMap((p) => p.eintrag.eingangSoll ?? []).sort()[0] ?? null;
+    const paketName = zeile?.paketName || (plaene.find((p) => p.paketName)?.paketName ?? '');
+    const paket = vorhanden ? bestand.eintrag(vorhanden.paketId) : undefined;
+    const lauf = !vorhanden
+      ? 'erster'
+      : !verzeichnisGebuendelt(vorhanden)
+        ? 'einzeln'
+        : startzeile && !startzeile.abgleich.laufStarten
+          ? 'neuer'
+          : (bestand.laufstand(vorhanden.id) ?? 'erster');
+    const eigenes =
+      startzeile?.abgleich.stand === 'index'
+        ? neuerIndexEingang(startzeile, heute)
+        : ((zeile ?? startzeile)?.eintrag.eingangSoll ?? vorhanden?.eingangSoll ?? null);
+    const startet = lauf === 'erster' || (lauf === 'neuer' && startzeile?.abgleich.stand !== 'index');
+    const vonPlaenen = startet && !eigenes && fruehestes !== null;
+    return {
+      ...ziel,
+      plaene,
+      lauf,
+      startzeile,
+      eingangSoll: vonPlaenen ? fruehestes : eigenes,
+      vonPlaenen,
+      paket: vorhanden ? (paket ? pakete.ausBestand(paket) : null) : paketName ? pakete.genannt(paketName) : null,
+    };
+  };
+  const eingeordnet = new Map([...plaeneJe].map(([ziel, plaene]) => [ziel, einordnen(ziel, plaene)]));
+
+  const verzeichnisVon = (z: Z): VerzeichnisZiel<Z> | undefined => {
+    const ziel = zielVon(z);
+    return ziel && eingeordnet.get(ziel);
+  };
+  /**
+   * Der gemeinsame Planlauf des Verzeichnisses, das ein neuer Plan nennt, ist abgeschlossen bzw. abgebrochen, und keine
+   * gewählte Zeile startet einen neuen: Der Plan gälte sonst ungeprüft als abgeschlossen.
+   */
+  const verzeichnisBeendet = (z: Z): 'abgeschlossen' | 'abgebrochen' | null => {
+    const lauf = z.parentNummer ? verzeichnisVon(z)?.lauf : undefined;
+    return lauf === 'abgeschlossen' || lauf === 'abgebrochen' ? lauf : null;
+  };
+  /**
+   * Läuft der Eintrag einer neuen Zeile selbst? Pakete nie; Pläne eines Verzeichnisses, wenn es seine Pläne einzeln
+   * führt oder sein Planlauf nicht mehr läuft (`verzeichnisBeendet`) – sonst laufen sie darin mit.
+   */
+  const laufArt = (z: Z): 'kein' | 'mit' | 'eigen' => {
+    if (z.eintrag.kind === 'paket') return 'kein';
+    if (!z.parentNummer) return 'eigen';
+    return verzeichnisVon(z)?.lauf === 'einzeln' || verzeichnisBeendet(z) ? 'eigen' : 'mit';
+  };
+  return {
+    /**
+     * Die gewählten Zeilen, von denen abhängt, was für eine weitere gälte, nähme man sie dazu: bei einem Plan die
+     * übrigen seines Planverzeichnisses, dazu die neuen Pakete und Verzeichnisse, die er nennen kann. So rechnet die
+     * Vorschau eine nicht gewählte Zeile nicht jedes Mal mit der ganzen Datei.
+     */
+    betrifft: (z: Z): readonly Z[] => {
+      if (z.abgleich.stand === 'neu' && z.eintrag.kind === 'verzeichnis') return auswahl;
+      const ziel = zielVon(z);
+      const startzeile = ziel && startzeilen.get(ziel);
+      return [
+        ...neueZiele,
+        ...((ziel && plaeneJe.get(ziel)) ?? []),
+        ...(startzeile ? [startzeile] : []),
+      ];
+    },
+    verzeichnisse: [...eingeordnet.values()],
+    /** Das Planverzeichnis, das ein neuer Plan nennt, bzw. das der Zeile selbst. */
+    verzeichnisVon,
+    verzeichnisBeendet,
+    laufArt,
+    /** Das Planpaket, in dem der neue Eintrag steht – bei einem Plan das seines Planverzeichnisses. */
+    paketVon: (z: Z): ImportZiel<Z> | null => {
+      const verzeichnis = verzeichnisVon(z);
+      return verzeichnis ? verzeichnis.paket : z.paketName ? pakete.genannt(z.paketName) : null;
+    },
+    /** Das Planpaket, das die Zeile nennt – es gilt nur, wenn es auch `paketVon` ist. */
+    genanntesPaket: (z: Z): ImportZiel<Z> | null => (z.paketName ? pakete.genannt(z.paketName) : null),
+    /** Das Eingang Soll des Eintrags: das der Zeile, sonst, was Planverzeichnis und Pläne voneinander übernehmen. */
+    eingangSollVon: (z: Z): string | null => {
+      const verzeichnis = verzeichnisVon(z);
+      if (z.eintrag.eingangSoll || !verzeichnis) return z.eintrag.eingangSoll;
+      const uebernimmt = z.parentNummer
+        ? verzeichnis.startzeile?.abgleich.stand === 'index'
+        : verzeichnis.vonPlaenen && (z === verzeichnis.zeile || z === verzeichnis.startzeile);
+      return uebernimmt ? verzeichnis.eingangSoll : null;
+    },
+  };
 }
 
 /** Die Änderungen als Teil eines Eintrags (für updateDocument, eintragBerichtigen bzw. `eintrag` von neuerIndexStarten). */
