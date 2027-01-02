@@ -857,7 +857,7 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   jeweiligen Seite, mit dem Tag), „vermutlich dasselbe“
   bei gleicher Codierung mit anderer Kennung, Projekt bei abweichender
   Projektnummer „als Kopie“ (das Pflichtenheft der Kopie nennt die Workflows und Kontakte unter
-  ihren neuen Kennungen, `pflichtenheftKopieren`); Abhängigkeiten aus `VERWEISFELDER` werden
+  ihren neuen Kennungen, auch im Stand seiner Ausgaben, `pflichtenheftKopieren`); Abhängigkeiten aus `VERWEISFELDER` werden
   „mitgenommen“ – hier Gelöschtes nur, wenn auch das gelöscht war, was es nennt, oder als Gewerk,
   das hier neu genannt wird. An einem geänderten Element steht je Feld der Wert
   beider Seiten („Telefon: 040 1 → 040 2“, ohne Angabe „leer“), wenn beide höchstens 40 Zeichen
@@ -869,12 +869,14 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   bleibt: ein Projekt samt Inhalt, ein Eintrag samt Planläufen und den dort ebenfalls gelöschten
   Plänen, ein Gewerk samt Funktionen, wenn dort alle gelöscht sind. Die Zeile sagt „Von …
   gelöscht – mit Haken auch hier, samt … laufenden Planläufen.“ (hier Gelöschtes: „Von … gelöscht –
-  mit Haken kommt es zurück.“), warnt mit „Hier danach noch eingetragen: …“ bzw. „Hier danach noch
-  geändert.“ und nennt Folgen: „… Pläne bleiben als Einzelpläne.“, „Hier noch zuständig für …
-  offene Schritte.“, „Hier besetzt mit ….“, „Hier noch im Pflichtenheft ….“, „Hier noch gewählt
-  in ….“. Gewählt löscht `loeschungenUebernehmen` über die Löschfunktionen aus
+  mit Haken kommt es zurück.“), warnt mit „Hier eingetragen, dort nicht bekannt: …“ bzw. „Hier
+  geändert, dort nicht bekannt.“ und nennt Folgen: „… Pläne bleiben als Einzelpläne.“, „Hier noch
+  zuständig für … offene Schritte.“, „Hier besetzt mit ….“, „Hier noch im Pflichtenheft ….“, „Hier
+  noch gewählt in ….“. Was dort bekannt war, sagt `Loeschvermerk.bekannt`: an einem Planlauf die
+  Zeitpunkte seiner Protokollzeilen und sein Stand (`laufStand`), sonst die letzte Änderung; ohne das
+  Feld (Löschungen früherer Fassungen) zählt der Zeitpunkt des Löschens. Gewählt löscht `loeschungenUebernehmen` über die Löschfunktionen aus
   `src/bereiche/planlauf/domain/bestand.ts`; der Löschvermerk übernimmt Zeitpunkt und Person aus der
-  Sicherung, der Fuß zählt „… zu löschen“, die Kurzmeldung „1 Element gelöscht“ bzw. „… Elemente
+  Sicherung und nennt als bekannt, was beide Seiten kannten, der Fuß zählt „… zu löschen“, die Kurzmeldung „1 Element gelöscht“ bzw. „… Elemente
   gelöscht“.
   Der Stern neuer und kopierter Projekte bleibt nur, wenn ihn `neuesProjektMarkieren`
   (`src/bereiche/planlauf/domain/markierung.ts`) gäbe; ohne ihn bekommen sie den eigenen Kontakt

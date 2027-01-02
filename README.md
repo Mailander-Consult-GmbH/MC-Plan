@@ -3016,9 +3016,10 @@ Was hier an Planläufen eingetragen ist, nimmt der Abgleich nicht ohne Warnung z
   mit Haken auch hier, samt 1 laufendem Planlauf.“) und ist nie vorgewählt. Mit Haken wird es hier gelöscht
   wie von Hand, ohne Haken bleibt es, und die Zeile steht beim nächsten Abgleich wieder da. Ein Projekt ist
   eine Zeile samt Inhalt, ein Planverzeichnis eine mit den dort ebenfalls gelöschten Plänen, ein Gewerk eine mit
-  seinen Funktionen. Was hier nach dem Löschen noch geschah, steht als Warnung daran („Hier danach noch
-  eingetragen: …“), dazu, wofür es hier noch gebraucht wird („Hier noch zuständig für 2 offene Schritte.“,
-  „Hier besetzt mit Yuki Tanaka.“).
+  seinen Funktionen. Was hier eingetragen wurde und beim Löschen dort nicht bekannt war, steht als Warnung daran
+  („Hier eingetragen, dort nicht bekannt: …“) – dafür hält KaPlan beim Löschen fest, was es kannte; bei
+  Löschungen aus früheren Fassungen warnt nur, was danach geschah. Dazu steht, wofür es hier noch gebraucht
+  wird („Hier noch zuständig für 2 offene Schritte.“, „Hier besetzt mit Yuki Tanaka.“).
 * **★:** Ein mitgebrachtes Projekt behält seinen Stern, wenn ihn hier auch ein neues bekäme (siehe
   [Übersicht und Markierung von Projekten](#übersicht-und-markierung-von-projekten)) – in einem leeren
   KaPlan auf einem zweiten Gerät also immer.
