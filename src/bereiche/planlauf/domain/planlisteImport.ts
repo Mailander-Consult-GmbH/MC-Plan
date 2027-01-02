@@ -371,19 +371,17 @@ const nenntIndex = (ende: string, index: string) => gleicherIndexStand(ende, ind
 
 const istZahl = (ende: string) => /\d/.test(ende);
 
-/**
- * Je Codierung ohne ihr Ende der eine Eintrag, der dort seinen Index, den eines seiner Planläufe oder „-“ trägt – `null`,
- * wenn mehrere Einträge gleich beginnen oder das Ende etwas anderes ist.
- */
-function eintragJeStamm(eintraege: readonly PlanDocument[], runs: readonly PlanRun[]) {
+/** Je Codierung ohne ihr Ende die Einträge, die so beginnen; `amEnde`: Dort steht ihr Index, der eines ihrer Planläufe oder „-“. */
+function eintraegeJeStamm(eintraege: readonly PlanDocument[], runs: readonly PlanRun[]) {
   const indizes = new Map<ID, string[]>(eintraege.map((d) => [d.id, ['-', d.index ?? '']]));
   for (const r of runs) indizes.get(r.documentId ?? '')?.push(r.index ?? '');
-  const jeStamm = new Map<string, { doc: PlanDocument; ende: string } | null>();
+  const jeStamm = new Map<string, { doc: PlanDocument; ende: string; amEnde: boolean }[]>();
   for (const doc of eintraege) {
     const teile = codierungGeprueft(doc.kind) ? indexEnde(doc.nummer) : null;
     if (!teile) continue;
-    const einziger = !jeStamm.has(teile.stamm) && indizes.get(doc.id)!.some((i) => nenntIndex(teile.ende, i));
-    jeStamm.set(teile.stamm, einziger ? { doc, ende: teile.ende } : null);
+    const gleiche = jeStamm.get(teile.stamm) ?? [];
+    gleiche.push({ doc, ende: teile.ende, amEnde: indizes.get(doc.id)!.some((i) => nenntIndex(teile.ende, i)) });
+    jeStamm.set(teile.stamm, gleiche);
   }
   return jeStamm;
 }
@@ -394,7 +392,7 @@ export interface ZeilenIndexEnde {
   eintrag?: PlanDocument;
   /** Führt die Datei alle Stände des Plans: gemeinsamer Schlüssel dieser Zeilen – die mit dem höchsten Index gilt. */
   gruppe?: string;
-  /** Vermutlich der neue Index eines vorhandenen Eintrags, aber nicht sicher: Die Zeile bleibt neu, mit diesem Hinweis. */
+  /** Vermutlich ein anderer Index eines vorhandenen Eintrags, aber nicht sicher: Die Zeile bleibt neu, mit diesem Hinweis. */
   hinweis?: string;
 }
 
@@ -404,12 +402,16 @@ export interface ZeilenIndexEnde {
  * der Datei: meint sie einen vorhandenen Eintrag mit anderem Index? Nur, wenn alles zutrifft:
  * 1. Ihre Codierung endet auf ihren Index, einen Buchstaben oder „-“; unmittelbar davor steht eine Zahl (`indexEnde`).
  * 2. Genau ein Eintrag in KaPlan trägt davor dieselbe Codierung, von derselben Art; seine endet auf seinen Index, einen
- *    früheren oder „-“ (`eintragJeStamm`).
+ *    früheren oder „-“ (`eintraegeJeStamm`).
  * 3. Die Titel sind gleich (ein Planverzeichnis darf in beiden ohne Titel sein).
  * 4. Die Datei nennt den Plan nur mit diesem einen Index – oder mit allen ab „-“ („_-“, „_a“, „_b“): Dann gehören die
  *    Zeilen zusammen (`gruppe`). „NK-100-A“ neben „NK-100-B“ können zwei Bauteile sein.
  * Sonst bleibt die Zeile neu. Eine Zahl am Ende zählt nie als Index: Sie kann auch Blatt- oder laufende Nummer sein.
- * Liegt ein höherer Index trotzdem nahe – nur der Titel weicht ab, oder nur das Ende ist eine Zahl –, sagt es `hinweis`.
+ *
+ * Den `hinweis` bekommt eine solche Zeile, wenn sie auf ihren Index endet und KaPlan schon Einträge führt, die davor
+ * gleich heißen und es ebenso tun – bei einer Zahl nur, wenn auch der Titel gleich ist und die Datei keine zweite nennt.
+ * Genannt wird der mit dem höchsten Index. Steht ein Plan schon mehrfach in KaPlan, trifft Merkmal 2 erst wieder zu,
+ * wenn die älteren Einträge gelöscht sind.
  */
 export function indexAmEnde(
   zeilen: readonly (Pick<ZeilenEintrag, 'kind' | 'nummer' | 'titel' | 'index'> & { beispiel: boolean })[],
@@ -422,31 +424,39 @@ export function indexAmEnde(
     const teile = codierungGeprueft(z.kind) && !z.beispiel ? indexEnde(z.nummer) : null;
     if (teile) inDatei.set(teile.stamm, [...(inDatei.get(teile.stamm) ?? []), { stelle, ende: teile.ende }]);
   });
-  const inKaPlan = eintragJeStamm(eintraege, runs);
+  const inKaPlan = eintraegeJeStamm(eintraege, runs);
   // Ohne eigenen Titel heißt ein Eintrag wie seine Codierung
   const titelVon = (e: { nummer: string; titel: string }) =>
     codierungSchluessel(e.titel) === codierungSchluessel(e.nummer) ? '' : e.titel.trim().toLowerCase();
+  type Angaben = Pick<ZeilenEintrag, 'kind' | 'nummer' | 'titel'>;
+  const gleicherTitel = (a: Angaben, b: Angaben) => titelVon(a) === titelVon(b) && (a.kind === 'verzeichnis' || titelVon(a) !== '');
 
   for (const [stamm, stellen] of inDatei) {
-    const vorhanden = inKaPlan.get(stamm);
+    const gleiche = inKaPlan.get(stamm) ?? [];
     const genannt = new Set(stellen.map((s) => s.ende));
-    const enden = new Set([...genannt, ...(vorhanden ? [vorhanden.ende] : [])]);
-    if (vorhanden === null || enden.size === 1) continue;
-    const { kind, index } = zeilen[stellen[0].stelle];
-    const alle = [...stellen.map((s) => zeilen[s.stelle]), ...(vorhanden ? [vorhanden.doc] : [])];
-    if (alle.some((e) => e.kind !== kind) || !stellen.every((s) => nenntIndex(s.ende, zeilen[s.stelle].index))) continue;
-    const titel = new Set(alle.map(titelVon));
-    const gleicherTitel = titel.size === 1 && (kind === 'verzeichnis' || !titel.has(''));
-    const zahl = [...enden].some(istZahl);
-
-    if (gleicherTitel && !zahl && (genannt.size === 1 || enden.has('-'))) {
-      const gruppe = genannt.size > 1 ? stamm : undefined;
-      for (const { stelle } of stellen) ergebnis[stelle] = { eintrag: vorhanden?.doc, gruppe };
-    } else if (vorhanden && genannt.size === 1 && (gleicherTitel || !zahl)) {
-      const bisher = vorhanden.doc.index ?? '';
-      if (!indexKern(index) || (indexKern(bisher) && (indexVergleich(index, bisher) ?? 0) <= 0)) continue;
-      const hinweis = `Vermutlich ${kind === 'verzeichnis' ? 'die neue Ausgabe' : 'der neue Index'} von ${vorhanden.doc.nummer.trim()} – bitte prüfen`;
-      for (const { stelle } of stellen) ergebnis[stelle] = { hinweis };
+    const enden = new Set([...genannt, ...gleiche.map((e) => e.ende)]);
+    const alle = [...stellen.map((s) => zeilen[s.stelle]), ...gleiche.map((e) => e.doc)];
+    const sicher =
+      gleiche.length <= 1 &&
+      enden.size > 1 &&
+      (genannt.size === 1 || enden.has('-')) &&
+      ![...enden].some(istZahl) &&
+      stellen.every((s) => nenntIndex(s.ende, zeilen[s.stelle].index)) &&
+      gleiche.every((e) => e.amEnde) &&
+      alle.every((e) => e.kind === alle[0].kind && gleicherTitel(e, alle[0]));
+    for (const { stelle, ende } of stellen) {
+      const z = zeilen[stelle];
+      if (sicher) {
+        ergebnis[stelle] = { eintrag: gleiche[0]?.doc, gruppe: genannt.size > 1 ? stamm : undefined };
+      } else if (nenntIndex(ende, z.index) && !gleiche.some((e) => e.ende === ende)) {
+        const andere = gleiche.flatMap(({ doc, ende: seins, amEnde }) =>
+          amEnde && doc.kind === z.kind && (!istZahl(ende + seins) || (genannt.size === 1 && gleicherTitel(z, doc))) ? [doc] : [],
+        );
+        if (andere.length === 0) continue;
+        const hoechster = andere[geltendeZeile(andere.map((d) => ({ index: d.index ?? '', entfaellt: false })), true).stelle];
+        const was = z.kind === 'verzeichnis' ? 'eine andere Ausgabe' : 'ein anderer Index';
+        ergebnis[stelle] = { hinweis: `Vermutlich ${was} von ${hoechster.nummer.trim()} – bitte prüfen` };
+      }
     }
   }
   return ergebnis;
@@ -477,12 +487,13 @@ export function verzeichnisseMitAndererAusgabe(
     eigeneZeilen.add(name);
     if (name && abgleich.vorhanden?.kind === 'verzeichnis') ergebnis.set(name, abgleich.vorhanden);
   }
-  const inKaPlan = eintragJeStamm(eintraege, runs);
+  const inKaPlan = eintraegeJeStamm(eintraege, runs);
   for (const [stamm, [ende, ...weitere]] of genannt) {
-    const vorhanden = inKaPlan.get(stamm);
+    const [vorhanden, ...andere] = inKaPlan.get(stamm) ?? [];
     const name = stamm + ende;
-    if (!vorhanden || vorhanden.doc.kind !== 'verzeichnis' || weitere.length > 0 || eigeneZeilen.has(name)) continue;
+    if (!vorhanden?.amEnde || andere.length > 0 || weitere.length > 0 || eigeneZeilen.has(name)) continue;
     const { doc } = vorhanden;
+    if (doc.kind !== 'verzeichnis') continue;
     const stehtDarin = (z: ImportZeile) => z.abgleich.vorhanden?.parentId === doc.id && codierungSchluessel(z.parentNummer) === name;
     if (!istZahl(ende + vorhanden.ende) && zeilen.some(stehtDarin)) ergebnis.set(name, doc);
   }
