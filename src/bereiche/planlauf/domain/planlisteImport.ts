@@ -538,7 +538,8 @@ export function indexAmEnde(
         if (!enden.has(i) || genauVon(zeilen[i]).length > 0) continue;
         const mitTitel = passende.filter((d) => gleicherTitel(zeilen[i], d));
         const inFrage = mitTitel.length > 0 ? mitTitel : passende;
-        const vermutet = inFrage[hoechsterIndex(inFrage.map((d) => d.index ?? '')) ?? 0];
+        // Steht der Plan schon mehrfach in KaPlan, nennt der Hinweis den höchsten Stand
+        const vermutet = inFrage[geltendeZeile(inFrage.map((d) => ({ index: d.index, entfaellt: false })), true).stelle];
         const grund = dagegen({
           kind,
           ohneTitel: ohneTitel(zeilen[i]),
@@ -593,10 +594,11 @@ function dagegen(z: {
  * zweites an.
  *
  * Hat das Verzeichnis eine eigene Zeile, sagt es ihr Abgleich (`indexAmEnde`) – gleich, ob sie gewählt ist. Nennt es nur
- * die Spalte „Planverzeichnis“, müssen die Codierungen bis auf die Ausgabe gleich sein, die in KaPlan dort auch am
- * Eintrag steht, und es darf weder in der Liste noch in KaPlan ein weiteres geben. Steht die Ausgabe in KaPlan nicht am
- * Eintrag (der Import hat ihn aus der Spalte angelegt), zählen die Pläne: Alle, die den Namen nennen und die KaPlan schon
- * führt, stehen in diesem Verzeichnis. Eine Zahl braucht beides – „PLV-2026-02“ kann ein zweites Verzeichnis sein.
+ * die Spalte „Planverzeichnis“, müssen die Codierungen bis auf ein kurzes Ende gleich sein, es darf weder in der Liste
+ * noch in KaPlan ein weiteres solches geben, und mindestens ein Plan, der den Namen nennt, muss in KaPlan schon in diesem
+ * Verzeichnis stehen – „…-B“ kann auch ein zweites neben „…-A“ sein. Dazu belegt es der Eintrag, dessen Codierung auf
+ * seine Ausgabe endet, oder (der Import hat ihn aus der Spalte angelegt, ohne Ausgabe) alle Pläne, die KaPlan schon
+ * führt. Eine Zahl braucht beides – „PLV-2026-02“ kann ein zweites Verzeichnis sein.
  */
 export function verzeichnisseMitAndererAusgabe(
   zeilen: readonly ImportZeile[],
@@ -633,9 +635,10 @@ export function verzeichnisseMitAndererAusgabe(
     if (!KURZES_ENDE.test(genannt.ende) || !KURZES_ENDE.test(da.ende)) continue;
     const amEintrag = indexEnde(doc.nummer, moeglicheIndizes(doc, indizesVon)) !== null;
     const plaene = jeName.get(genannt.name)!.flatMap((z) => (z.abgleich.vorhanden?.kind === 'plan' ? [z.abgleich.vorhanden] : []));
-    const anPlaenen = plaene.length > 0 && plaene.every((p) => p.parentId === doc.id);
+    if (!plaene.some((p) => p.parentId === doc.id)) continue;
+    const alle = plaene.every((p) => p.parentId === doc.id);
     const zahl = istZahl(genannt.ende) || istZahl(da.ende);
-    if (zahl ? amEintrag && anPlaenen : amEintrag || anPlaenen) ergebnis.set(genannt.name, doc);
+    if (zahl ? amEintrag && alle : amEintrag || alle) ergebnis.set(genannt.name, doc);
   }
   return ergebnis;
 }
