@@ -112,8 +112,8 @@
  * vorhandenen Eintrags ändert der Import nicht. Nennt die Liste sie anders
  * (`nurFuerNeue`), sagt er es: ein anderes Planverzeichnis an der Zeile – sie steht
  * dann auch da, wenn sonst nichts zu tun ist –, Planpaket und Bemerkung einmal in
- * Grau unter „Überschriften aus Zeile …“ (wer eigene Notizen führt, sähe sonst jede
- * Woche dieselben Hinweise).
+ * Grau unter „Überschriften aus Zeile …“, mit den ersten drei Codierungen (wer eigene
+ * Notizen führt, sähe sonst jede Woche dieselben Hinweise).
  *
  * Übergeordnete Einträge werden über die Spalten „Planpaket“ und
  * „Planverzeichnis“ zugeordnet. In welchem Verzeichnis und Paket ein neuer
@@ -1492,12 +1492,25 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   })();
   /** Planpaket und Bemerkung gelten nur für neue Einträge – einmal für die Liste, nicht an jeder Zeile (`nurFuerNeue`). */
   const nurNeueText = (() => {
-    const anders = nichtUebernommen.filter((n) => n?.paket || n?.bemerkung);
-    if (anders.length === 0) return '';
-    const spalten = [anders.some((n) => n?.paket) ? 'Planpaket' : '', anders.some((n) => n?.bemerkung) ? 'Bemerkung' : ''].filter(Boolean);
-    return `${spalten.join(' und ')} ${spalten.length > 1 ? 'gelten' : 'gilt'} nur für neue Einträge – bei ${
-      anders.length === 1 ? 'einem vorhandenen' : `${anders.length} vorhandenen`
-    } weicht die Liste ab.`;
+    const anders = vorschau.filter((z) => nichtUebernommen[z.stelle]?.paket || nichtUebernommen[z.stelle]?.bemerkung);
+    if (anders.length === 0) return null;
+    const spalten = [
+      anders.some((z) => nichtUebernommen[z.stelle]?.paket) ? 'Planpaket' : '',
+      anders.some((z) => nichtUebernommen[z.stelle]?.bemerkung) ? 'Bemerkung' : '',
+    ].filter(Boolean);
+    return (
+      <span className="block">
+        {spalten.join(' und ')} {spalten.length > 1 ? 'gelten' : 'gilt'} nur für neue Einträge – bei{' '}
+        {anders.length === 1 ? 'einem vorhandenen' : `${anders.length} vorhandenen`} weicht die Liste ab:{' '}
+        {anders.slice(0, 3).map((z, i) => (
+          <Fragment key={z.stelle}>
+            {i > 0 ? ', ' : null}
+            <span className="inline-block max-w-full">{z.eintrag.nummer.trim() || z.eintrag.titel.trim()}</span>
+          </Fragment>
+        ))}
+        {undWeitere(anders.map((z) => z.doc), 3)}.
+      </span>
+    );
   })();
   /**
    * „Spalten zuordnen“ übernommen: Die Zuordnung gilt in diesem Dialog sofort, die Vorschau entsteht neu.
@@ -1534,7 +1547,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           Spalte „{datumSpalte}“: gilt nur für Planverzeichnisse – bei {datumEntfaellt} nicht übernommen.
         </span>
       ) : null}
-      {nurNeueText ? <span className="block">{nurNeueText}</span> : null}
+      {nurNeueText}
     </>
   );
 
