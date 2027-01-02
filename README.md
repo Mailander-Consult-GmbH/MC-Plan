@@ -1270,25 +1270,23 @@ gesetzte Haken bleiben.
 „ST-101_a“, in der nächsten Liste „ST-101_b“, im Pflichtenheft „…_0001_-“ und danach „…_0001_a“. KaPlan
 erkennt den Plan daran wieder (`indexAmEnde` in `domain/planlisteImport.ts`): Die Zeile ist ein neuer Index
 desselben Plans, und die Codierung geht als Änderung mit („Plancodierung: ST-101_a → ST-101_b“); der
-abgelöste Planlauf behält in seinem Namen die frühere. Das gilt nur, wenn alles zusammenkommt:
+abgelöste Planlauf behält in seinem Namen die frühere. Das gilt für jede Zeile für sich, wenn
 
-* Jede Codierung der Liste, deren Zeile einen Index nennt, endet auf ihn. Pläne ohne Index stören nicht.
-* Bis auf den Index ist die Codierung die eines einzigen Eintrags der Planliste, und der trägt dort seinen.
-* Art und Titel sind dieselben.
-* Die Liste nennt den bisherigen Stand nicht als eigenen Plan. Führt sie **alle Stände** eines Plans („_-“,
-  „_a“, „_b“), gilt der höchste; „-“ liegt dabei unter jedem Index.
+* am Ende ihrer Codierung, gleich hinter einer Zahl, ihr Index steht – ein Buchstabe oder „-“,
+* genau ein Eintrag derselben Art davor ebenso heißt und dort seinen Index, einen früheren oder „-“ trägt,
+* die Titel gleich sind und
+* die Liste den Plan nicht auch mit einem anderen Index nennt – außer sie führt alle Stände ab „-“ („_-“, „_a“,
+  „_b“): Dann gilt der höchste.
 
-Eine **Zahl** am Ende kann auch eine laufende Nummer oder ein Blatt sein. Sie gilt nur als Index, wenn bei
-mindestens zwei Plänen der Liste eine steht und weder Liste noch Planliste zur selben Codierung zwei Zahlen
-nebeneinander führen („NK-100_1“, „NK-100_2“). Ist der neue Index nur zu vermuten, bleibt die Zeile **neu**
-und nennt den Grund: „Vermutlich der neue Index von ST-101_a – der Titel weicht ab“. Trifft die Vermutung zu,
-wählt man die Zeile ab und ändert Codierung und Index in der Planliste. Eine ältere Liste, die wieder die
-alte Codierung nennt, ändert nichts.
+Sonst ist die Zeile **neu**. Eine **Zahl** am Ende zählt nie als Index – sie kann auch ein Blatt oder eine
+laufende Nummer sein. Weicht allein der Titel ab oder ist allein das Ende eine Zahl, steht an der Zeile
+„Vermutlich der neue Index von ST-101_a – bitte prüfen“. Trifft das zu, wählt man sie ab und ändert Codierung
+und Index in der Planliste. Eine ältere Liste, die wieder die alte Codierung nennt, ändert nichts.
 
-Für **Planverzeichnisse** mit der Ausgabe am Ende gilt dasselbe. Nennt die Spalte *Planverzeichnis* die neue
-Ausgabe eines vorhandenen, kommen neue Pläne in dieses, und es entsteht kein zweites
-(`verzeichnisseMitAndererAusgabe`). Hat das Verzeichnis keine eigene Zeile in der Liste, müssen vorhandene
-Pläne belegen, dass es dasselbe ist – „…-B“ kann auch ein zweites Verzeichnis neben „…-A“ sein.
+Für **Planverzeichnisse** mit der Ausgabe am Ende gilt dasselbe, auch wenn beide keinen Titel haben. Nennt die
+Spalte *Planverzeichnis* die neue Ausgabe eines vorhandenen, kommen neue Pläne in dieses, und es entsteht kein
+zweites (`verzeichnisseMitAndererAusgabe`) – ohne eigene Zeile des Verzeichnisses nur, wenn ein Plan, der es
+nennt, schon darin steht.
 
 **Was nur für neue Einträge gilt:** *Planverzeichnis*, *Planpaket* und *Bemerkung* ändert der Import an
 vorhandenen Einträgen nicht – ein anderes Verzeichnis wechselte den Planlauf, eine Bemerkung überschriebe
