@@ -63,13 +63,14 @@ import { Callout, Field, Modal, Select, TextArea, TextInput } from '../../../sha
 /** Sonderwert der Workflow-Auswahl: dieselben Schritte wie im bisherigen Lauf. */
 const WIE_BISHER = '';
 
-/** „Index“ bzw. „Ausgabe“ – mit „neuer Index“ / „neue Ausgabe“. */
+/** „Index“ bzw. „Ausgabe“ – mit „neuer Index“ / „neue Ausgabe“, „den neuen“ / „die neue“. */
 export function indexWorte(doc: Pick<PlanDocument, 'kind'> | undefined) {
   const verzeichnis = doc?.kind === 'verzeichnis';
   return {
     label: doc ? INDEX_LABEL[doc.kind] : 'Index',
     neu: verzeichnis ? 'Neue Ausgabe' : 'Neuer Index',
     neuKlein: verzeichnis ? 'neue Ausgabe' : 'neuer Index',
+    denNeuen: verzeichnis ? 'die neue' : 'den neuen',
     anlegen: verzeichnis ? 'Neue Ausgabe anlegen' : 'Neuen Index anlegen',
   };
 }
@@ -131,7 +132,7 @@ export function useNeuerIndexFormular(
     const neu = index.trim();
     if (!neu) return `Bitte ${worte.label} angeben.`;
     if (gleicherIndexStand(neu, bisherIndex) === 'sicher') {
-      return `${worte.label} „${neu}“ gilt schon${neu === bisherIndex ? '' : ` als „${bisherIndex || 'ohne'}“`} – bitte den neuen angeben.`;
+      return `${worte.label} „${neu}“ gilt schon${neu === bisherIndex ? '' : ` als „${bisherIndex || 'ohne'}“`} – bitte ${worte.denNeuen} angeben.`;
     }
     return null;
   };
@@ -464,7 +465,7 @@ export function IndexFrage({
             {neu
               ? `„${neu}“ und „${bisher || 'ohne'}“ sind derselbe Stand, nur anders geschrieben`
               : `Ohne ${worte.label} gibt es keinen neuen Planlauf`}{' '}
-            – {neu ? 'für einen neuen Planlauf' : 'dafür'} im Eintrag {worte.label === 'Index' ? 'den neuen' : 'die neue'}{' '}
+            – {neu ? 'für einen neuen Planlauf' : 'dafür'} im Eintrag {worte.denNeuen}{' '}
             {worte.label} angeben.
           </div>
         )}

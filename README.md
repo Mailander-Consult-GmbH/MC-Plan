@@ -1219,7 +1219,7 @@ an einem Plan, den KaPlan ohne Index führt, keinen Planlauf ab. Wer eine solche
 Fassung eingelesen hat, kann sie noch einmal einlesen: Die Vorschau zeigt dann, was an den vorhandenen
 Plänen nachgetragen wird – Titel, Gewerk, Planungsphase, Eingang Soll und, solange der Plan nicht
 eingegangen ist, der Index. Planverzeichnis, Planpaket und Bemerkung trägt ein Import nur an neuen Plänen
-ein; an vorhandenen holt man sie in der Planliste nach.
+ein; an vorhandenen holt man sie in der Planliste nach (siehe *Was nur für neue Einträge gilt*).
 
 **Gewerk:** Nennt eine neue Zeile kein Gewerk – weil die Spalte fehlt oder die Zelle leer ist –, steht
 neben dem Workflow das Feld **Gewerk für Einträge ohne Angabe** mit den Gewerken des Projekts. Was dort
@@ -1265,6 +1265,43 @@ Zeilen nennen die geltende. Eine Zeile, die den Plan entfallen nennt, gilt nur, 
 gibt (`geltendeZeile`). Die Vorschau folgt dabei dem aktuellen Stand: Ändert ein anderes Fenster die
 Planliste, während der Dialog offen ist, zeigt sie gleich, was jetzt noch zu übernehmen ist; von Hand
 gesetzte Haken bleiben.
+
+**Index am Ende der Plancodierung:** Manche Listen führen den Index in der Codierung mit – heute
+„ST-101_a“, in der nächsten Liste „ST-101_b“, im Pflichtenheft „…_0001_-“ und danach „…_0001_a“. KaPlan
+erkennt den Plan daran wieder (`indexAmEnde` in `domain/planlisteImport.ts`): Die Zeile ist ein neuer Index
+desselben Plans, und die Codierung geht als Änderung mit („Plancodierung: ST-101_a → ST-101_b“); der
+abgelöste Planlauf behält in seinem Namen die frühere. Das gilt für jede Zeile für sich, wenn
+
+* am Ende ihrer Codierung, gleich hinter einer Zahl, ihr Index steht – ein Buchstabe oder „-“,
+* genau ein Eintrag derselben Art davor ebenso heißt und dort seinen Index, einen früheren oder „-“ trägt,
+* die Titel gleich sind und
+* die Liste den Plan nicht auch mit einem anderen Index nennt – außer sie führt alle Stände ab „-“ („_-“, „_a“,
+  „_b“): Dann gilt der höchste.
+
+Sonst ist die Zeile **neu**. Eine **Zahl** am Ende zählt nie als Index – sie kann auch ein Blatt oder eine
+laufende Nummer sein. Führt die Planliste aber schon einen Eintrag, der davor ebenso heißt und dort seinen
+Index trägt, steht an der Zeile „Vermutlich ein anderer Index von ST-101_a – bitte prüfen“ – bei mehreren
+Einträgen der mit dem höchsten Index, bei einer Zahl nur, wenn auch der Titel gleich ist und die Liste keine
+zweite nennt. Trifft das zu, wählt man die Zeile ab und ändert Codierung und Index in der Planliste. Eine
+ältere Liste, die nur die alte Codierung nennt, ändert nichts.
+
+Steht ein Plan **schon mehrfach** da, löscht man in der Planliste die älteren Einträge (ihre Planläufe gehen
+mit). Endet er auf einen Buchstaben, erkennt KaPlan ihn in der nächsten Liste wieder.
+
+Für **Planverzeichnisse** mit der Ausgabe am Ende gilt dasselbe, auch wenn beide keinen Titel haben. Nennt die
+Spalte *Planverzeichnis* die neue Ausgabe eines vorhandenen, kommen neue Pläne in dieses, und es entsteht kein
+zweites (`verzeichnisseMitAndererAusgabe`) – ohne eigene Zeile des Verzeichnisses nur, wenn ein Plan, der es
+nennt, schon darin steht.
+
+**Was nur für neue Einträge gilt:** *Planverzeichnis*, *Planpaket* und *Bemerkung* ändert der Import an
+vorhandenen Einträgen nicht – ein anderes Verzeichnis wechselte den Planlauf, eine Bemerkung überschriebe
+eigene Notizen. Nennt die Liste sie anders, sagt er es (`nurFuerNeue`): Zu einem anderen Planverzeichnis
+steht ein Hinweis an der Zeile, auch wenn sie sonst unverändert ist („Planverzeichnis laut Liste: FS-PLV-2,
+in KaPlan: FS-PLV-1 – bleibt; ändern in der Planliste über „Planverzeichnis zuordnen …““); zu Planpaket und
+Bemerkung steht einmal eine graue Zeile unter „Überschriften aus Zeile …“ mit den ersten drei Codierungen
+(„Planpaket und Bemerkung gelten nur für neue Einträge – bei 5 vorhandenen weicht die Liste ab: FS-2, FS-3,
+FS-4 und 2 weitere.“). Eine leere Zelle sagt nichts, ein Plan im Planverzeichnis folgt dessen Planpaket, und
+steht der Text der Liste schon in der Bemerkung, zählt nicht, was KaPlan oder jemand dazugeschrieben hat.
 
 **Pläne, die in der Datei fehlen:** Führt die Liste einen Plan oder ein Planverzeichnis mit laufendem
 Planlauf nicht mehr, steht es über der Tabelle – „In der Datei fehlen … Pläne mit laufendem Planlauf: …“
@@ -2265,7 +2302,7 @@ ist jeder Workflow des Projekts. Beim laufenden Lauf ist der **Grund des Abbruch
 abgeschlossenen ist der **Anlass der Änderung** freiwillig; **Neuen Planlauf starten** öffnet den
 neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index – ebenso, wenn er dort
 über *Planlauf abbrechen …* entsteht. Derselbe, nur anders geschriebene Index ist kein neuer („Index
-„1“ gilt schon als „01“ – bitte den neuen angeben.“) – ebenso bei *Neuer Index …* für die Auswahl.
+„1“ gilt schon als „01“ – bitte den neuen angeben.“, bei einer Ausgabe „… bitte die neue angeben.“) – ebenso bei *Neuer Index …* für die Auswahl.
 
 * Ein **laufender** Lauf endet als *abgebrochen (neuer Index)* – wie beim Abbruch mit neuem Index.
 * Ein **abgeschlossener** Lauf bleibt abgeschlossen – mit seinem Ist, seinen Soll-Terminen und
@@ -4662,7 +4699,8 @@ src/
                      Regel je Stelle (Text im Editor), doppelte Codierungen der Planliste (für
                      alle Einträge einmal gruppiert), Druckfassung
         planlisteImport.ts  Excel-Import der Planliste: Art lesen, Abgleich einer Zeile mit dem
-                     Bestand (neu, ändert, neuer Index, unverändert), Schritte ohne Person,
+                     Bestand (neu, ändert, neuer Index – auch am Ende der Plancodierung –,
+                     unverändert), was nur für neue Einträge gilt, Schritte ohne Person,
                      Vergleich von Indizes (indexKern: was ein Index ohne Zutaten der Schreibweise
                      meint, gleicherIndexStand, indexVergleich, hoechsterIndex, geltendeZeile), ob
                      der erste Index nachgetragen wird (indexNachtragbar, auch im Eintragsdialog), was
