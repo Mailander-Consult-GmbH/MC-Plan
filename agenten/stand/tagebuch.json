@@ -2,10 +2,7 @@
   "status": "aktiv",
   "beginn": "2026-12-29T22:13:45.000Z",
   "ende": "2027-01-11T04:30:00.000Z",
-  "laufend": {
-    "nr": 13,
-    "seit": "2027-01-01T22:06:29.708Z"
-  },
+  "laufend": null,
   "waechter": "trig_011bA4wZo1eWCQHj7TedLZ3e",
   "berichtsruf": "trig_01JbX7tPBQV6y9VwmAynGvh7",
   "iterationen": [
@@ -281,14 +278,20 @@
       "nr": 13,
       "art": "test",
       "beginn": "2027-01-01T22:06:29.708Z",
-      "ende": null,
+      "ende": "2027-01-02T04:42:42.458Z",
       "schwerpunkte": {
         "fach": "funktionen-projekt",
         "einstieg": "einstellungen",
         "qualitaet": "sicherung"
       },
-      "zahlen": null,
-      "notiz": "",
+      "zahlen": {
+        "gemeldet": 18,
+        "bestaetigt": 18,
+        "uebernommen": 17,
+        "verworfen": 0,
+        "zurueckgestellt": 5
+      },
+      "notiz": "Testrunde zu Funktionen, Einstellungen und Sicherung: 18 Befunde, alle bestätigt, kein Rückschritt aus Runde 11 und 12. Fünf Pakete übernommen (Noten 1,6 bis 1,9); wichtigste: Abgleich zweier Sicherungen verliert keine eigene Arbeit mehr ohne Warnung, und neue Beteiligtenlisten legen niemanden doppelt an.",
       "stoerungen": [],
       "eindruecke": {
         "fach": "Von Hand ist der Wechsel der Mannschaft gut gelöst: Die Rückfragen nennen Personen, Schritte und was gerade ansteht, und danach stimmten alle 19 anstehenden Schritte in Besetzung, Planlauf, Planlaufliste und Fristenliste überein; auch die Projektsteuerung zog nach. Schwach ist der Weg, den ich in der Praxis meistens gehe – die neue Beteiligtenliste als Excel: Vertretungen, neue E-Mail-Adressen und fehlende Zeilen führen still oder ohne Wahl zu falschen Zuständigen. Am schwersten wiegt, dass der Terminnachweis nach einem Bürowechsel den alten Verzug beim neuen Büro nennt.",

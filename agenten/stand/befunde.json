@@ -4308,7 +4308,7 @@
       "iteration": 4,
       "tester": "team",
       "gemeldetAm": "2026-12-30T17:21:51.341Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Vorlagen: Am Feld „Anlass“ steht nicht, dass „Erinnern …“ nur noch Vorlagen mit Anlass Erinnerung und Mahnung anbietet",
       "ansicht": "Einstellungen · Vorlagen – „Vorlage bearbeiten“; Dialog „Erinnern“ mehrerer Schritte",
       "art": "verstaendlichkeit",
@@ -4343,7 +4343,8 @@
         "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
         "am": "2027-01-01T23:04:13.449Z"
       },
-      "mitPaket": "F-0173"
+      "mitPaket": "F-0173",
+      "abgeschlossenAm": "2027-01-02T04:42:34.603Z"
     },
     {
       "id": "F-0065",
@@ -12167,7 +12168,7 @@
       "iteration": 13,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T22:31:02.275Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "„Projekt archivieren“ verschweigt, dass auch die überfälligen Schritte aus „Fristen & Erinnerungen“ verschwinden",
       "ansicht": "Planlaufmanagement · Projekt → Einstellungen, Karte „Projekt archivieren“; Hinweis im archivierten Projekt; Fristen & Erinnerungen",
       "art": "verstaendlichkeit",
@@ -12218,15 +12219,69 @@
           "F-0176",
           "F-0177",
           "F-0064"
-        ]
-      }
+        ],
+        "zusammenfassung": "Wer ein Projekt archivieren will, liest jetzt, dass es auch aus „Fristen & Erinnerungen“ verschwindet. Eigene E-Mail-Vorlagen mit dem Platzhalter „Absender“ nennen ohne eigene Angabe am Projekt die Person unter „Angemeldet als“, in der Vorschau wie in der E-Mail; fehlt auch die, steht „[Absender fehlt]“ da und der Dialog warnt. Im Terminrechner bleiben Zielschritt und Antworten beim Wechsel des Workflows, wenn es sie dort eindeutig gibt. Der Hinweis am Feld „Anlass“ stimmt, und „Alle Bearbeiter sehen alle Projekte.“ ist weg. Insgesamt stehen 37 Wörter weniger in der Oberfläche.",
+        "commits": [
+          "53cc714",
+          "ca6fb49",
+          "b824cb1",
+          "91d4795",
+          "03cd76e",
+          "c6758b2"
+        ],
+        "dateien": [
+          "src/bereiche/planlauf/components/EmailDialog.tsx",
+          "src/bereiche/planlauf/components/SammelErinnern.tsx",
+          "src/bereiche/planlauf/domain/email.ts",
+          "src/bereiche/planlauf/domain/terminrechner.ts",
+          "src/bereiche/planlauf/domain/types.ts",
+          "src/bereiche/planlauf/pages/Projekte.tsx",
+          "src/bereiche/planlauf/pages/Terminrechner.tsx",
+          "src/bereiche/planlauf/pages/Vorlagen.tsx",
+          "src/bereiche/planlauf/pages/projekt/Einstellungen.tsx",
+          "src/gemeinsam/ProjektBereiche.tsx"
+        ],
+        "doku": [
+          "README.md",
+          "docs/INVENTAR.md"
+        ],
+        "offen": "(1) Der Commit b824cb1 (F-0174) besteht den Typecheck für sich allein nicht: Die Zeile `const { data } = useStore();` in Vorlagen.tsx kam durch das Aufteilen erst mit dem Folgecommit 91d4795. Der Zweig als Ganzes ist in Ordnung; beide Commits nur zusammen übernehmen oder zurücknehmen. Nicht umgeschrieben, weil amend ausgeschlossen war. (2) Der Absender gilt je Feld: Steht am Projekt nur der Name, kommt die E-Mail aus „Angemeldet als“; fehlt sie dort, steht „[Absender-E-Mail fehlt]“ mit Warnung im Text, wo bisher nichts stand (im Vergleich 282 von 423 E-Mails aus eigenen Vorlagen). (3) Die Vorschau im Vorlagen-Editor kennt kein Projekt und zeigt immer die Person unter „Angemeldet als“, auch wenn einzelne Projekte einen eigenen Absender haben. (4) Fehlt allein der Absender, verweist die Warnung in „E-Mail für Outlook vorbereiten“ und „Erinnern“ auf „Angemeldet als“ statt auf die Person unter „Funktion“, sonst wäre sie falsch; stand nicht ausdrücklich im Auftrag. Fehlt daneben etwas anderes, nennt sie wie bisher nur die Person. (5) Der Terminrechner behält die Wahl auch, wenn ein Projektwechsel eine Projektvariante wegnimmt. Gleichnamige Schritte zählen nur bei gleicher Funktion: „Prüfung der Nachreichung“ (Prüfstatiker) fällt beim Wechsel zu STE deshalb auf „Ende des Planlaufs“. (6) Nicht geändert, weil außerhalb des Auftrags: Die Projektliste der Projektsteuerung sagt weiter „Alle sehen alle Projekte.“ (pages/Projekte.tsx, Zeile 103), und die Archivtexte der Baubetriebsplanung nennen deren Liste „Termine & Nachhaken“ nicht, in der archivierte Projekte ebenfalls fehlen. Nebenbefunde: N-71 ist mit F-0064 erledigt, sonst nichts mitgenommen. Die Skripte mails.mjs und rechner.mjs brauchen den alten Quellstand im Scratchpad (prog-F-0173/alt).",
+        "geliefertAm": "2027-01-02T04:32:53.166Z",
+        "zusammengefuehrt": "14b5ec2",
+        "claudeMd": "agenten/stand/claude-md/F-0173.diff"
+      },
+      "gutachtenVerlauf": [],
+      "gutachten": {
+        "note": 1.8,
+        "urteil": "uebernehmen",
+        "begruendung": "Sechs kleine Stellen sagen jetzt, was wirklich geschieht: Beim Archivieren steht, dass ein Projekt auch aus „Fristen & Erinnerungen“ verschwindet; der falsche Satz „Alle Bearbeiter sehen alle Projekte.“ ist weg; und im Terminrechner bleiben Zielschritt und Antworten beim Wechsel des Workflows stehen, sodass man nicht mehr zwei verschiedene Termine vergleicht (BVB-Freigabe 19.03. gegen 29.04.2027 statt gegen das Ende des Planlaufs am 18.05.2027). In E-Mails aus eigenen Vorlagen steht ohne Absender am Projekt die Person unter „Angemeldet als“; fehlt auch sie, warnt KaPlan, statt eine leere Zeile zu lassen. Geprüft wurden gut 72.000 E-Mails alt gegen neu (die mitgelieferten Vorlagen überall zeichengleich, die eigenen ebenso, sobald Name und E-Mail am Projekt stehen), 1.838 Wechsel im Terminrechner ohne Abweichung und die geänderten Ansichten in den vier Darstellungen. Nicht ganz rund: Steht am Projekt nur ein Name, ergänzt KaPlan die E-Mail der angemeldeten Person, und die Vorschau einer Vorlage meldet „[Absender fehlt]“ auch dann, wenn der Absender nur am Projekt eingetragen ist – beides selten und gut sichtbar.",
+        "kriterien": {
+          "nutzen": 2.2,
+          "umsetzung": 1.6,
+          "bedienung": 1.8,
+          "regeltreue": 1.5
+        },
+        "pruefungen": {
+          "typecheck": true,
+          "build": true,
+          "darstellungen": true,
+          "doku": true
+        },
+        "nachbesserung": "",
+        "am": "2027-01-02T04:41:58.074Z"
+      },
+      "bilder": {
+        "vorher": "agenten/berichte/bilder/F-0173-vorher.jpg",
+        "nachher": "agenten/berichte/bilder/F-0173-nachher.jpg"
+      },
+      "abgeschlossenAm": "2027-01-02T04:42:34.603Z"
     },
     {
       "id": "F-0174",
       "iteration": 13,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T22:31:02.275Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Gruß mit dem Baustein „Absender“: In der Vorschau steht der Name, in der E-Mail eines neuen Projekts fehlt er ohne Hinweis",
       "ansicht": "Einstellungen → Vorlagen → „Bearbeiten“; Projekt → Einstellungen, Karte „E-Mails“; Dialog „E-Mail für Outlook vorbereiten“",
       "art": "verstaendlichkeit",
@@ -12266,14 +12321,15 @@
         "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
         "am": "2027-01-01T23:04:13.136Z"
       },
-      "mitPaket": "F-0173"
+      "mitPaket": "F-0173",
+      "abgeschlossenAm": "2027-01-02T04:42:34.603Z"
     },
     {
       "id": "F-0175",
       "iteration": 13,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T22:31:02.275Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Projekte: „Alle Bearbeiter sehen alle Projekte.“ trifft nicht zu",
       "ansicht": "Planlaufmanagement · Projekte, Hinweis neben der Suche",
       "art": "verstaendlichkeit",
@@ -12311,14 +12367,15 @@
         "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
         "am": "2027-01-01T23:04:13.199Z"
       },
-      "mitPaket": "F-0173"
+      "mitPaket": "F-0173",
+      "abgeschlossenAm": "2027-01-02T04:42:34.603Z"
     },
     {
       "id": "F-0176",
       "iteration": 13,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T22:31:02.275Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Terminrechner: Wer den Workflow wechselt, verliert still den Zielschritt und vergleicht dann zwei verschiedene Termine",
       "ansicht": "Planlaufmanagement · Terminrechner, Felder „Workflow“ und „Zielschritt“",
       "art": "bedienung",
@@ -12357,14 +12414,15 @@
         "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
         "am": "2027-01-01T23:04:13.279Z"
       },
-      "mitPaket": "F-0173"
+      "mitPaket": "F-0173",
+      "abgeschlossenAm": "2027-01-02T04:42:34.603Z"
     },
     {
       "id": "F-0177",
       "iteration": 13,
       "tester": "einstieg",
       "gemeldetAm": "2027-01-01T22:31:02.275Z",
-      "status": "in-arbeit",
+      "status": "uebernommen",
       "titel": "Vorlagen: „Anlass“ verspricht, die Vorlage werde automatisch vorgeschlagen – für eine eigene Vorlage geschieht das nie",
       "ansicht": "Einstellungen → Vorlagen → „Neue Vorlage“, Feld „Anlass“; Fristen & Erinnerungen → „Erinnern“",
       "art": "verstaendlichkeit",
@@ -12401,7 +12459,8 @@
         "grund": "Kleine Stellen in Einstellungen und Terminrechner, lieber kürzen als ergänzen; ein Paket.",
         "am": "2027-01-01T23:04:13.347Z"
       },
-      "mitPaket": "F-0173"
+      "mitPaket": "F-0173",
+      "abgeschlossenAm": "2027-01-02T04:42:34.603Z"
     },
     {
       "id": "F-0178",

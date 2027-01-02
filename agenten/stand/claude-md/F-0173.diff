@@ -1,0 +1,34 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -407,7 +407,8 @@
+   archivieren“, in Baubetriebsplanung und Projektsteuerung in `pages/ProjektDetail.tsx` im
+   Projektkopf zwischen „Bearbeiten“ und „Löschen“; wer den Knopf einrahmt, fragt mit
+   `useArchivierbar`, ob er etwas zeigt – nicht bei einem archivierten oder dem Register
+-  unbekannten Projekt) und `ArchivHinweis` oben im archivierten
++  unbekannten Projekt; wo das Projekt danach nicht mehr steht, sagen Tooltip und Hinweis mit
++  `archivOrte`, im Planlaufmanagement samt „Fristen & Erinnerungen“) und `ArchivHinweis` oben im archivierten
+   Projekt mit „Aus dem Archiv holen“ (der Tastaturfokus geht vom einen Knopf an den anderen,
+   `fokusNachArchiv`; sind alle Projekte eines Bereichs archiviert, zeigt seine Projektliste
+   „Kein aktives Projekt“ statt „Kein Projekt gefunden“, bei einer Suche mit Treffern nur im Archiv
+@@ -1006,7 +1007,9 @@
+     `nacharbeitAmZiel` nur dazu, dass am Ziel noch nichts vorliegt und mit welchem Schritt es wann so
+     weit ist (`abschlussDerNacharbeit`: gleicher Nachweis und gleiche Funktion; Text für Seite und
+     Druck aus `nacharbeitAmZielText` – „noch keine Freigabe“ nur bei Nachweis „Freigabe-Nr.“, wie
+-    `freigabeVon`); umstellen lässt er sich mit dem Knopf „Auf „…“ rechnen“ im Hinweis. Die
++    `freigabeVon`); umstellen lässt er sich mit dem Knopf „Auf „…“ rechnen“ im Hinweis. Was ein
++    Wechsel des Workflows von Zielschritt und Antworten mitnimmt, sagt allein `wahlUebertragen`
++    (eindeutig gleicher Name, bei gleichnamigen Schritten auch gleiche Funktion; sonst die Vorgabe). Die
+     Eingaben der Seite hält `useImmerGemerkt` (`lib/listenZustand.ts`) – anders als bei den Listen
+     stehen sie bei jedem Einstieg wieder da, bis die Seite neu geladen wird; eine neue Eingabe dort
+     nimmt denselben Hook und fällt auf die Vorgabe zurück, wenn es ihren Wert nicht mehr gibt,
+@@ -1072,6 +1075,10 @@
+     (`NUMMERN`) – geändert wird an der Vorlage, bevor die Werte darin stehen; übriger Text bleibt. Im
+     Betreff steht statt einer fehlenden Plannummer der Titel (`fuelleBetreff`), wenn er den Plan
+     sonst nicht nennt.
++    Was `{{absender}}` und `{{absender.email}}` einsetzen, sagt allein `absenderWerte`
++    (`domain/email.ts`, auch für die Vorschau im Editor): die Angabe des Projekts, sonst die unter
++    „Angemeldet als“ (`absenderVorgabe`, nicht der Vorgabename), sonst `FEHLT_ABSENDER` bzw.
++    `FEHLT_ABSENDER_EMAIL`.
+     Die mitgelieferten Vorlagen enden **ohne Grußformel und ohne `{{absender}}`** (Outlook hängt
+     die Signatur an); ein **geänderter Text** einer mitgelieferten Vorlage braucht eine neue
+     `DATEN_VERSION` und den bisherigen Text in einer Liste wie `VORLAGENTEXTE_BIS_FASSUNG19` bzw.
