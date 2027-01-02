@@ -669,8 +669,9 @@ export interface PlanDocument {
    */
   planlaufModus?: PlanlaufModus;
   /**
-   * Nur Pläne eines gebündelten Verzeichnisses: aus dessen Lauf herausgelöst,
-   * der Plan hat seither einen eigenen Lauf.
+   * Nur Pläne eines gebündelten Verzeichnisses: Der Plan hat einen eigenen Lauf –
+   * aus dem des Verzeichnisses herausgelöst oder mitgebracht. Solange zu ihm
+   * einer läuft, steht es immer hier (`eigeneLaeufeNachziehen` in domain/bestand.ts).
    */
   eigenerLauf?: boolean;
   /**

@@ -649,15 +649,6 @@ export function planlaufAusWorkflow(
 }
 
 /**
- * Eigenständig geführte Planläufe.
- *
- * Maßgeblich ist hatEigenenPlanlauf: Pläne eines gebündelten Verzeichnisses
- * laufen im Lauf des Verzeichnisses mit, ein Verzeichnis mit Plänen einzeln
- * hat selbst keinen Lauf. Läufe, die nach dieser Regel nicht (mehr) zählen –
- * etwa der Lauf eines später zugeordneten Plans –, bleiben erhalten, gelten
- * aber nicht als eigenständig.
- */
-/**
  * Lauf, der nicht abgebrochen, sondern in eine andere Form überführt wurde:
  * aufgeteilt in Einzelläufe, wieder im Verzeichnis gebündelt, mit geändertem
  * Workflow neu gestartet oder durch den Stand einer Sicherung ersetzt. Solche
@@ -723,6 +714,16 @@ export function abgeschlossenerVerzeichnislauf(verzeichnisId: ID, runs: readonly
   return aktuelle.some((r) => r.status === 'laufend') ? undefined : aktuelle.at(-1);
 }
 
+/**
+ * Eigenständig geführte Planläufe.
+ *
+ * Maßgeblich ist hatEigenenPlanlauf: Pläne eines gebündelten Verzeichnisses
+ * laufen im Lauf des Verzeichnisses mit, ein Verzeichnis mit Plänen einzeln
+ * hat selbst keinen Lauf. Ein laufender Planlauf eines Plans zählt immer –
+ * dafür sorgt `eigeneLaeufeNachziehen` (domain/bestand.ts) nach jeder Änderung
+ * und beim Laden. Nicht dazu gehören nur beendete Läufe mitlaufender Pläne;
+ * sie bleiben erhalten (`IndexStaende`).
+ */
 export function eigenstaendigeLaeufe(documents: PlanDocument[], runs: PlanRun[]): PlanRun[] {
   return runs.filter((r) => {
     const doc = documents.find((d) => d.id === r.documentId);
