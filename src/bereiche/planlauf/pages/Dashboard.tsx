@@ -118,13 +118,10 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
         {todos.length === 0 ? (
           <EmptyState
             icon="check"
-            titel="Nichts offen"
-            // Fehlen Projekte ohne Stern, gilt die Aussage nur für die gezeigten
-            text={
-              ohneStern(data.projects, archiviert).length > 0
-                ? 'In den markierten Projekten liegt derzeit kein Schritt bei Ihnen.'
-                : 'Derzeit liegt kein Schritt bei Ihnen.'
-            }
+            // Fehlen Projekte ohne Stern, gilt die Aussage nur für die gezeigten – wie in der Fristenliste schon im Titel
+            {...(ohneStern(data.projects, archiviert).length > 0
+              ? { titel: 'Nichts offen in den markierten Projekten', text: 'Dort liegt derzeit kein Schritt bei Ihnen.' }
+              : { titel: 'Nichts offen', text: 'Derzeit liegt kein Schritt bei Ihnen.' })}
           />
         ) : (
           <div className="table-scroll pl-listenrahmen">
