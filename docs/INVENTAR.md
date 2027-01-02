@@ -852,17 +852,40 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   `src/bereiche/planlauf/domain/abgleich.ts`): ein Baum mit Kästchen –
   „Übergreifend“ (Gewerke, Funktionen, E-Mail-Vorlagen, Workflows) und
   „Projekte“ (Projektdaten, Pflichtenheft, Funktionen, Kontakte,
-  Projekt-Workflows, Eintragseinheiten) –, je Element neu, geändert, gleich, nur im Bestand oder
-  im Bestand gelöscht (Löschvermerke `AppData.geloescht`), „vermutlich dasselbe“
+  Projekt-Workflows, Eintragseinheiten) –, je Element neu, geändert, gleich, nur im Bestand,
+  „im Bestand gelöscht“ oder „in der Sicherung gelöscht“ (Löschvermerke `AppData.geloescht` der
+  jeweiligen Seite, mit dem Tag), „vermutlich dasselbe“
   bei gleicher Codierung mit anderer Kennung, Projekt bei abweichender
-  Projektnummer „als Kopie“; Abhängigkeiten aus `VERWEISFELDER` werden „mitgenommen“.
+  Projektnummer „als Kopie“ (das Pflichtenheft der Kopie nennt die Workflows und Kontakte unter
+  ihren neuen Kennungen, `pflichtenheftKopieren`); Abhängigkeiten aus `VERWEISFELDER` werden
+  „mitgenommen“ – hier Gelöschtes nur, wenn auch das gelöscht war, was es nennt, oder als Gewerk,
+  das hier neu genannt wird. An einem geänderten Element steht je Feld der Wert
+  beider Seiten („Telefon: 040 1 → 040 2“, ohne Angabe „leer“), wenn beide höchstens 40 Zeichen
+  lang sind (`WERT_LAENGE`), sonst der Feldname (`feldUnterschiede`, `klartextAus` in
+  `src/bereiche/planlauf/domain/abgleichEintraege.ts`).
+  Was die Sicherung gelöscht hat und der Bestand noch führt, ermittelt
+  `loeschungenErmitteln` (`src/bereiche/planlauf/domain/abgleichLoeschungen.ts`); verglichen wird
+  das Übrige so, als stünde es dort noch (`verweiseAngleichen`), damit eine Löschung eine Zeile
+  bleibt: ein Projekt samt Inhalt, ein Eintrag samt Planläufen und den dort ebenfalls gelöschten
+  Plänen, ein Gewerk samt Funktionen, wenn dort alle gelöscht sind. Die Zeile sagt „Von …
+  gelöscht – mit Haken auch hier, samt … laufenden Planläufen.“ (hier Gelöschtes: „Von … gelöscht –
+  mit Haken kommt es zurück.“), warnt mit „Hier danach noch eingetragen: …“ bzw. „Hier danach noch
+  geändert.“ und nennt Folgen: „… Pläne bleiben als Einzelpläne.“, „Hier noch zuständig für …
+  offene Schritte.“, „Hier besetzt mit ….“, „Hier noch im Pflichtenheft ….“, „Hier noch gewählt
+  in ….“. Gewählt löscht `loeschungenUebernehmen` über die Löschfunktionen aus
+  `src/bereiche/planlauf/domain/bestand.ts`; der Löschvermerk übernimmt Zeitpunkt und Person aus der
+  Sicherung, der Fuß zählt „… zu löschen“, die Kurzmeldung „1 Element gelöscht“ bzw. „… Elemente
+  gelöscht“.
+  Der Stern neuer und kopierter Projekte bleibt nur, wenn ihn `neuesProjektMarkieren`
+  (`src/bereiche/planlauf/domain/markierung.ts`) gäbe; ohne ihn bekommen sie den eigenen Kontakt
+  (`mitEigenemKontakt`).
   Funktionen ordnet der Abgleich über die Kennung zu, dann über die Kennung
   ohne angehängtes „~Gewerk“ bei gleichem Gewerk (`kennungOhneGewerk` – frühere
   Umstellungen hängten das Gewerk wiederholt an; gilt auch für Löschvermerke),
   zuletzt über Projekt, Name und Gewerk (Hinweis „über Name und Gewerk
   zugeordnet“ – nicht, wenn sich die Kennungen nur um „~Gewerk“ unterscheiden).
-  Fehlende Gewerke ergänzt `verweiseBereinigen` nur, wenn sie mit dem
-  Übernommenen hereinkommen: Ein Gewerk, das im Bestand schon gelöscht war und
+  Fehlende Gewerke ergänzt `verweiseBereinigen` nur, wenn die Sicherung oder eine
+  Funktion sie führt und sie mit dem Übernommenen hereinkommen: Ein Gewerk, das im Bestand schon gelöscht war und
   das Einträge nur noch als Angabe führen, kommt nicht von selbst zurück – nur
   ausdrücklich gewählt oder wenn etwas Hereingekommenes es nennt
   (`gewerkNennungen`: was vorher niemand mit dieser Kennung nannte – eine
@@ -892,7 +915,7 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   den Planläufen folgen, etwas anderes und ist der Bestand jünger, trägt die
   Zeile „im Bestand später geändert“ (`'geaendert'`) – ebenso ein hier jüngerer
   Kontakt, eine solche Funktion oder ein solcher Workflow. „alle wählen“ lässt
-  beide aus, ebenso im Bestand Gelöschtes. Vorgewählt sind neue Elemente –
+  beide aus, ebenso, was eine Seite gelöscht hat. Vorgewählt sind neue Elemente –
   nicht bei abweichender Projektnummer, mit Warnung, wenn der Bestand Pläne
   davon schon führt („Enthält … der Bestand schon führt.“), oder wenn eine
   Person jemandem die Funktion abnimmt („übernimmt … von …“). Hier gelöschte
@@ -902,7 +925,8 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   Spalten und Funktionen der Importe (`importSpalten`) des Bestands stehen. Nach dem Übernehmen hat jede
   Funktion höchstens eine Person (`einePersonJeFunktion`): die ausdrücklich
   gewählte, sonst die des Bestands; der eigene Kontakt behält seine.
-  Ohne Unterschiede: „Keine Unterschiede“. Übernommen wird über `datenAbgleichen`;
+  Ohne Unterschiede: „Keine Unterschiede“; steht etwas nur im Bestand, „Nichts zu übernehmen“ mit
+  „… Elemente stehen nur im Bestand.“ Übernommen wird über `datenAbgleichen`;
   Läufe gleicher Kennung vereinigen Protokoll, Historie und Erinnerungen
   (`laufVereinigen`), „Prüfbericht erstellt am …“ behält den jüngeren Tag.
   Stammt der gespeicherte Stand aus einer neueren Fassung, sind beide Wege
@@ -1655,8 +1679,9 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
 | „Die Sicherung passt voraussichtlich nicht in den Speicher des Browsers. Nach „Alles ersetzen“ stünde sie dann nur in diesem Fenster und wäre nach dem Schließen oder Neuladen wieder weg.“ | Hinweis im Dialog „Sicherung einspielen“ (`passtInDenSpeicher`); er sperrt nichts. |
 | „Nicht gespeichert: Die Sicherung (…) steht nur in diesem Fenster. …“ | „Alles ersetzen“ hat den Bestand ersetzt, er passt aber nicht in den Speicher; gespeichert ist weiter der bisherige Stand. |
 | „Nichts übernommen – der Stand nach dem Abgleich wäre nicht stimmig:“ | „Sicherung abgleichen“: Die Konsistenzprüfung nach `abgleichAnwenden` fand Verstöße, die der Abgleich neu erzeugen würde; die ersten acht werden aufgezählt. |
-| „Abgleich übernommen – ….“ | Kein Fehler: Die gewählten Elemente wurden übernommen und gespeichert (`src/bereiche/planlauf/components/Abgleich.tsx`); dazu gegebenenfalls „… als Abhängigkeit mitgenommen“, „1 Funktion neu besetzt“ bzw. „… Funktionen neu besetzt“ und „… durch die Sicherung ersetzt“. |
+| „Abgleich übernommen – ….“ | Kein Fehler: Die gewählten Elemente wurden übernommen und gespeichert (`src/bereiche/planlauf/components/Abgleich.tsx`); dazu gegebenenfalls „1 Element gelöscht“ bzw. „… Elemente gelöscht“, „… als Abhängigkeit mitgenommen“, „1 Funktion neu besetzt“ bzw. „… Funktionen neu besetzt“ und „… durch die Sicherung ersetzt“. |
 | „Keine Unterschiede“ – „Die Sicherung enthält nichts, was vom Bestand in diesem Browser abweicht.“ | Kein Fehler: Sicherung und Bestand stimmen überein. |
+| „Nichts zu übernehmen“ – „1 Element steht nur im Bestand.“ bzw. „… Elemente stehen nur im Bestand.“ | Kein Fehler: Die Sicherung bringt nichts Neues und hat nichts gelöscht, der Bestand führt aber mehr als sie. |
 
 ### Laufzeit und Technik
 
