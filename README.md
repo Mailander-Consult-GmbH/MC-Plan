@@ -36,8 +36,8 @@ nicht mehr gelesen.
 Dieser Stand ist ein **lauffähiger Prototyp ohne Datenbank**: Alle Daten liegen lokal im Browser
 (`localStorage`). Die Anwendung ist responsiv und als PWA installierbar.
 
-Die Software ist auf die Nutzung durch mehrere Personen ausgelegt – alle sehen alle Projekte, und
-jede Person stellt in der Seitenleiste ein, wer sie ist (eigene Funktion im Projekt:
+Die Software ist auf die Nutzung durch mehrere Personen ausgelegt:
+Jede Person stellt in der Seitenleiste ein, wer sie ist (eigene Funktion im Projekt:
 **Planlaufmanagement**). Solange die
 Daten lokal im Browser liegen, arbeitet allerdings jeder Arbeitsplatz auf einem eigenen Stand; ein
 gemeinsamer Datenbestand setzt den nächsten Schritt – die Anbindung einer Datenbank – voraus. Das Datenmodell ist bereits so geschnitten, dass es später ohne Änderungen an
@@ -2459,6 +2459,12 @@ den gespeicherten Daten stehen sie nicht. Was es inzwischen nicht mehr gibt (Pro
 Zielschritt, Antwort), fällt auf die Vorgabe zurück. **Eingaben zurücksetzen** beginnt neu; der Knopf
 erscheint, sobald etwas eingegeben ist.
 
+Wer den **Workflow wechselt**, um zwei Termine zu vergleichen, behält Zielschritt und gewählte Antworten,
+wenn es sie im neuen Workflow eindeutig gibt: einen Schritt gleichen Namens – führt ihn einer der beiden
+mehrfach, auch mit gleicher Funktion – und darin die Antwort gleichen Textes. Sonst gelten „Ende des
+Planlaufs“ und der Standardverlauf (`wahlUebertragen` in `domain/terminrechner.ts`). Ebenso, wenn eine
+Projektvariante mit dem Wechsel des Projekts entfällt.
+
 ### Fristen & Erinnerungen
 Ein eigener Menüpunkt direkt unter **Übersicht** (Symbol Uhr, auch in der eingeklappten
 Seitenleiste). Sein **Zähler** nennt die überfälligen Schritte der markierten Projekte (ohne
@@ -2881,7 +2887,7 @@ Verzeichnis mit Plänen einzeln fasst diese nur zusammen und hat keine eigene Ze
 Schrittangaben.
 
 ### Übersicht und Markierung von Projekten
-Alle Bearbeiter sehen alle Projekte. Mit ★ markierte Projekte erscheinen in der Übersicht, unter
+Mit ★ markierte Projekte erscheinen in der Übersicht, unter
 *Fristen & Erinnerungen* und in der Seitenleiste (mit der Projektnummer über dem Namen); ohne Markierung werden alle angezeigt –
 archivierte Projekte in keinem Fall (siehe
 [Gemeinsame Projekte](#gemeinsame-projekte)). Seitenleiste, Übersicht und Projektliste ordnen die
@@ -3331,10 +3337,13 @@ schmalen Fenster verkleinert sie die Blätter.
 Fristen zählen stets in Arbeitstagen – Mo–Fr ohne Feiertage und freie Tage –, *Vorlaufzeit
 „Demnächst fällig“ (Arbeitstage)* – „Ein anstehender Schritt gilt als „demnächst fällig“, sobald bis
 zu seinem Soll höchstens so viele Arbeitstage bleiben.“; ganze Tage, höchstens 99, ein geleertes Feld
-gilt beim Verlassen als 0 – und *Feiertage und freie Tage*, siehe unten), die Karte **E-Mails** mit den Absenderangaben und
-dem Verweis auf die Vorlagen (Absendername und Absender-E-Mail gelten für `{{absender}}` und
-`{{absender.email}}` in selbst angelegten Vorlagen – die mitgelieferten verwenden den Absender nicht
-mehr, Ihre Signatur hängt Outlook an) sowie – wie im Reiter *Planläufe* – der **Export**. Unten stehen die Karten **Projekt archivieren** (mit **Archivieren**;
+gilt beim Verlassen als 0 – und *Feiertage und freie Tage*, siehe unten), die Karte
+**E-Mails** mit Absendername und Absender-E-Mail für die Bausteine *Absender* und *Absender-E-Mail*
+eigener Vorlagen (`{{absender}}`, `{{absender.email}}`; die mitgelieferten verwenden sie nicht, die Signatur hängt Outlook an). Bleibt ein
+Feld leer, gilt die Angabe unter *Angemeldet als* – sie steht dann im Feld; gibt es auch dort keine (der
+Vorgabename „Max Mustermann“ zählt nicht), steht „[Absender fehlt]“ bzw. „[Absender-E-Mail fehlt]“ in der
+E-Mail, und die E-Mail-Dialoge weisen darauf hin. Dazu kommt – wie im
+Reiter *Planläufe* – der **Export**. Unten stehen die Karten **Projekt archivieren** (mit **Archivieren**;
 sie steht nur, wenn es etwas zu archivieren gibt – das Projekt also nicht schon archiviert und dem
 Projektregister bekannt ist, siehe [Gemeinsame Projekte](#gemeinsame-projekte)) und
 **Projekt löschen** („Entfernt Pläne, Funktionen und Planläufe dauerhaft“; danach erscheint die
@@ -3416,10 +3425,13 @@ Nummer, steht dort ersatzweise der Titel („Erinnerung: Eingang PLM – Planver
 selbst geschriebene Vorlagen; anderer Text um einen leeren Platzhalter („Plan-Nr.: “) bleibt stehen.
 
 Neben dem Editor zeigt eine Vorschau Betreff und Text mit Beispielwerten (Links anklickbar,
-„ORDNERNAME EINFÜGEN“ rot und fett); auf schmalen Bildschirmen wechselt man zwischen
+„ORDNERNAME EINFÜGEN“ rot und fett; als Absender die Person unter *Angemeldet als*, wie in einem Projekt
+ohne eigenen Absender); auf schmalen Bildschirmen wechselt man zwischen
 „Bearbeiten“ und „Vorschau“. Die
 Vorlagenliste zeigt je Vorlage nur den Namen und den Anlass als farbiges Abzeichen – ohne Anriss
-von Betreff und Text.
+von Betreff und Text. Was der **Anlass** bewirkt, sagt das Feld im Editor: „Vorgewählt wird die oberste
+passende Vorlage; beim Erinnern mehrerer Schritte stehen nur Erinnerungen und Mahnungen zur Wahl.“ Eine
+neue Vorlage steht am Ende der Liste.
 
 Die mitgelieferten Vorlagen („Freundliche Erinnerung“, „Mahnung bei Fristüberschreitung“, „Freigabe
 erteilt“, „Versand / Übergabe“, „Rückmeldung mit Prüfvermerken“, „Sammelerinnerung“,
@@ -4184,8 +4196,9 @@ Angelegt, bearbeitet und gelöscht wird in den Bereichen.
   Planlaufmanagement in den Einstellungen des Projekts (Karte **Projekt archivieren**), in der
   Baubetriebsplanung und in der Projektsteuerung oben im Projekt zwischen **Bearbeiten** und
   **Löschen**; eine Rückfrage gibt es nicht, eine Meldung nennt das Archiv. Ein archiviertes Projekt
-  zeigt oben den Hinweis „Dieses Projekt ist in … archiviert. Es erscheint nicht in Übersicht und
-  Seitenleiste.“ mit **Aus dem Archiv holen** – der Knopf *Archivieren* fehlt dann; der
+  zeigt oben den Hinweis „Dieses Projekt ist in … archiviert. Es erscheint nicht in …“ (im
+  Planlaufmanagement „Übersicht, Fristen & Erinnerungen und Seitenleiste“, sonst „Übersicht und
+  Seitenleiste“) mit **Aus dem Archiv holen** – der Knopf *Archivieren* fehlt dann; der
   Tastaturfokus geht dabei vom einen Knopf an den anderen, statt verloren zu gehen. Sind alle
   Projekte eines Bereichs archiviert, sagt die Projektliste „Kein aktives Projekt“ und verweist
   auf das Archiv darunter. Die Suche der Projektliste geht im Planlaufmanagement über Projektnummer,
