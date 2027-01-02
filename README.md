@@ -1292,9 +1292,11 @@ Codierung und Titel zugleich (`istPlanBeispiel` in `domain/importVorlagen.ts`), 
 heruntergeladenen Vorlagen – wer beim Überschreiben eines davon ändert, hat eine eigene Zeile wie jede
 andere. Ändert jemand an schon angelegten Beispielen den Index, gilt auch das als eigene Angabe
 (neuer Index, vorgewählt). Ein Beispiel trägt keine Hinweise und zählt nicht mit, wenn KaPlan die Datei
-beurteilt. *Alle übernehmbaren Zeilen wählen* nimmt es nur, wenn die Datei nichts anderes führt, und
-den Vermerk „Beispielzeile – bitte ersetzen oder löschen“ übernimmt KaPlan nicht als Bemerkung. Die
-Termine der Beispiele liegen zwei und vier Wochen nach dem Tag des Herunterladens.
+beurteilt. *Alle übernehmbaren Zeilen wählen* nimmt es nur, wenn die Datei nichts anderes führt. Die
+Termine der Beispiele liegen zwei und vier Wochen nach dem Tag des Herunterladens. Bleibt beim
+Überschreiben eines Beispiels dessen Bemerkung stehen, übernimmt KaPlan sie nicht; ist sie ergänzt oder
+gekürzt, geht nur der Vermerk „Beispielzeile – bitte ersetzen oder löschen“ heraus, der übrige Text
+bleibt (`ohneBeispielVermerk`, ebenso für die Notiz im Funktionen-Import).
 
 **Hinweise je Zeile** stehen unter der Bezeichnung: unbekannte Art („Art „…“ unbekannt – als Plan
 gelesen“), ein Gewerk, das das Projekt nicht führt, ein Datum, das sich nicht lesen lässt („Eingang
@@ -1302,8 +1304,10 @@ Soll „KW 12“ nicht lesbar – nötig ist TT.MM.JJJJ“) oder das es nicht gi
 Codierung, die in der Datei oder in KaPlan mehrfach vorkommt. Ein solches Datum wird nicht übernommen und nicht
 gedeutet; damit es nicht verloren geht, steht es am neuen Eintrag in der Bemerkung („Eingang Soll laut
 Liste: KW 12“), wenn sie es nicht schon nennt. Die orange Leiste über der Tabelle zählt die Zeilen mit
-solchen Hinweisen („… mit Hinweisen – bitte vor dem Übernehmen prüfen.“), sagt, was für neue Planläufe
-daraus folgt („Ohne gültiges Eingang Soll gelten Termine ab heute.“), und nennt dahinter, wie viele wählbare Zeilen
+solchen Hinweisen („… mit Hinweisen – bitte vor dem Übernehmen prüfen.“), sagt, was daraus folgt („Für
+neue Einträge ohne gültiges Eingang Soll gelten Termine ab heute.“ – auch für Pläne in einem
+Planverzeichnis, das erst der Import anlegt, wenn die Datei zu keinem seiner Pläne ein Datum nennt; vorhandene
+Einträge behalten ihr Eingang Soll), und nennt dahinter, wie viele wählbare Zeilen
 die Vorschau nicht vorgewählt hat („Eine Zeile ist nicht vorgewählt.“ bzw. „… Zeilen sind nicht
 vorgewählt.“ – auffällig wenig Angaben, ein älterer Stand oder „entfällt“; der Satz nennt die Vorauswahl
 und zählt nicht mit, wenn jemand Haken setzt).
