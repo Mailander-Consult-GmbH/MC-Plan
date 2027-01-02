@@ -1059,6 +1059,15 @@ solange weder das Verzeichnis noch seine Pläne einen Lauf haben. Danach geht es
   noch einmal durchlaufen, starten Sie „Neue Ausgabe …“; danach lassen sich diese Pläne wieder
   bündeln.“
 
+Läuft zu einem Plan in einem gebündelten Verzeichnis ein Planlauf, ist es immer **sein eigener** –
+gleich, auf welchem Weg Planlauf und Verzeichnis zusammenkamen: Er steht in *Fristen &
+Erinnerungen*, in Übersicht, Planläufen, Zählern und Export und lässt sich bündeln wie jeder
+andere. Dafür sorgt `eigeneLaeufeNachziehen` (`domain/bestand.ts`) nach jeder Änderung; ein Stand aus einer
+früheren Fassung, in dem ein solcher Planlauf in keiner Liste stand, zeigt ihn nach dem Laden bzw.
+Einspielen wieder – ohne Eintrag im Änderungsprotokoll. Nur ein laufender Planlauf zählt: Ein Plan,
+der im Verzeichnis mitläuft und früher einen eigenen, inzwischen abgeschlossenen hatte, läuft weiter
+mit.
+
 Beim Herauslösen und Aufteilen übernimmt der Plan den Stand des Verzeichnislaufs: erledigte
 Schritte bleiben erledigt, Start und Termine laufen weiter. Für das **Eingang Soll** gilt
 (`herausgeloesterPlan` in `domain/bestand.ts`): Hat der Plan ein eigenes und ist der Eingang – der
@@ -2273,7 +2282,8 @@ Planliste den berichtigten Index. **Neuer Index – neuer Planlauf …**
 Nach einem **ersatzlosen Abbruch** ändert *Nur berichtigen* nur den Eintrag („Etwa ein
 Schreibfehler: Nur der Eintrag ändert sich, der abgebrochene Planlauf bleibt, wie er ist.“), und
 *Neuer Index – neuer Planlauf …* startet wie im Excel-Import einen neuen Planlauf („Der Planlauf „…“
-bleibt ersatzlos abgebrochen und zum Nachschlagen erhalten.“). **Zurück** speichert nichts. Ohne Index gibt es keinen neuen Planlauf – dann bleibt nur das
+bleibt ersatzlos abgebrochen und zum Nachschlagen erhalten.“). Bekommt der Plan dabei zugleich ein
+gebündeltes Planverzeichnis, ist der neue Planlauf sein eigener. **Zurück** speichert nichts. Ohne Index gibt es keinen neuen Planlauf – dann bleibt nur das
 Berichtigen, ebenso bei demselben, nur anders geschriebenen Index („01“ und „1“). Ist nur die Groß- und
 Kleinschreibung anders oder wird aus „ohne“ eine „0“, ist *Nur berichtigen* der Hauptknopf; der neue
 Index bleibt wählbar.
@@ -4518,7 +4528,9 @@ src/
                      Prüfpunkte, Urteil je Unterlage, Mängel ohne mangelhafte Unterlage
                      (maengelOhneUnterlage), Ergebnis, Vorbelegung,
                      Druckfassung (pruefberichtHtml, PRUEFBERICHT_STIL)
-        bestand.ts   Ablauf von mutate (Basisplan nachtragen: basisNachtragen), Termine ab heute
+        bestand.ts   Ablauf von mutate (Basisplan nachtragen: basisNachtragen; laufender Planlauf
+                     eines Plans im gebündelten Verzeichnis ist sein eigener:
+                     eigeneLaeufeNachziehen, auch beim Laden), Termine ab heute
                      für die Anzeige eines offen gebliebenen Fensters (termineAb), Löschen mit
                      Löschvermerk, Sammelaktionen (auch Soll vorgeben – Datum oder Verschiebung –
                      und zurücknehmen: sollStand, sollVorgeben, sollZuruecknehmen), herausgelöster

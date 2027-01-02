@@ -115,8 +115,11 @@ export function laufAendern(daten: AppData, runId: ID, fn: (run: PlanRun) => Pla
  * Wendet eine Aktion an und zieht alles Abgeleitete nach: die eigene Person
  * in ihren markierten Projekten, Zuständigkeiten aus der Besetzung, den
  * Basisplan bei einem erstmals nachgetragenen Eingang Soll (`basisNachtragen`),
- * Termine aller Läufe, das Änderungsprotokoll der Läufe und den
- * Änderungszeitpunkt geänderter Objekte. `protokoll: false` (Ersetzen, Zurücksetzen, Abgleich)
+ * Termine aller Läufe, das Änderungsprotokoll der Läufe, den
+ * Änderungszeitpunkt geänderter Objekte und zuletzt das Kennzeichen
+ * „eigener Planlauf“ (`eigeneLaeufeNachziehen`) – danach, weil es niemand
+ * geändert hat: Ein Eintrag, den die Aktion nicht berührt, behält seinen
+ * Änderungszeitpunkt. `protokoll: false` (Ersetzen, Zurücksetzen, Abgleich)
  * lässt Protokoll und Änderungszeitpunkte aus. Liefert `alt`, wenn die Aktion
  * nichts ändert.
  */
@@ -131,9 +134,41 @@ export function bestandAendern(
   if (roh === alt) return alt;
   const neu = zustaendigkeitenNachziehen(eigeneKontakteSichern(roh, neueId));
   const gerechnet: AppData = { ...neu, runs: neu.runs.map((r) => laufRechnen(neu, basisNachtragen(neu, r), heute)) };
-  if (optionen.protokoll === false) return gerechnetFuer(gerechnet, heute);
+  if (optionen.protokoll === false) return gerechnetFuer(eigeneLaeufeNachziehen(gerechnet), heute);
   const mitProtokoll = protokollNachziehen(alt, gerechnet, gerechnet.bearbeiter?.name ?? '', zeitpunkt);
-  return gerechnetFuer(geaendertAmSetzen(alt, mitProtokoll, zeitpunkt), heute);
+  return gerechnetFuer(eigeneLaeufeNachziehen(geaendertAmSetzen(alt, mitProtokoll, zeitpunkt)), heute);
+}
+
+/* ------------------------------------------------------------------ */
+/* Laufender Planlauf eines Plans im Planverzeichnis                   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Ein Plan, zu dem ein Planlauf läuft, hat ihn als eigenen: Steht er in einem
+ * gebündelten Planverzeichnis ohne `eigenerLauf`, bekommt er das Kennzeichen.
+ * Sonst führten ihn Fristen, Übersicht, Planläufe und Export nicht
+ * (`hatEigenenPlanlauf`), und niemand verfolgte den Lauf. Zustandsbasiert –
+ * nach jeder Änderung (`bestandAendern`) und beim Laden wie beim Einspielen
+ * einer Sicherung (`aufbereiten` in store/storage.ts) –, damit es für jeden Weg
+ * gilt, auf dem Planlauf und Verzeichnis zusammenkommen.
+ *
+ * Nur ein laufender Planlauf zählt, nicht jeder aktuelle: Ein Plan mit
+ * abgeschlossenem Lauf kann im Planlauf seines Verzeichnisses mitlaufen (ältere
+ * Bestände, ein Plan, der beim Abgleich ohne sein Verzeichnis kam) – er bliebe
+ * sonst nicht darin. Dieselbe Grenze zieht der Abgleich (`konsistenzVerstoesse`).
+ */
+export function eigeneLaeufeNachziehen(daten: AppData): AppData {
+  const laeuft = new Set(daten.runs.filter((r) => r.status === 'laufend').map((r) => r.documentId));
+  const nachId = new Map(daten.documents.map((d) => [d.id, d]));
+  let geaendert = false;
+  const documents = daten.documents.map((d) => {
+    if (d.kind !== 'plan' || !d.parentId || d.eigenerLauf || !laeuft.has(d.id)) return d;
+    const eltern = nachId.get(d.parentId);
+    if (hatEigenenPlanlauf(d, eltern ? [eltern] : [])) return d;
+    geaendert = true;
+    return { ...d, eigenerLauf: true };
+  });
+  return geaendert ? { ...daten, documents } : daten;
 }
 
 /* ------------------------------------------------------------------ */

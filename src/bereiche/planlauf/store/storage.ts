@@ -45,7 +45,7 @@ import {
 import { eigeneKontakteSichern, zustaendigkeitenNachziehen } from '../domain/engine';
 import { anstehendeSchritte, istErledigt, statusAbgleichen, verfolgen } from '../domain/ablauf';
 import { basisplanFestlegen, basisVerlegen, eingangSollDesBasisplans } from '../domain/simulation';
-import { basisNachtragen, gerechnetFuer, laufRechnen } from '../domain/bestand';
+import { basisNachtragen, eigeneLaeufeNachziehen, gerechnetFuer, laufRechnen } from '../domain/bestand';
 import { pflichtenheftFassung20 } from '../domain/pflichtenheft';
 import { UMSTELLUNG_FASSUNG13 } from '../domain/protokoll';
 import { gliedern } from '../domain/workflowGraph';
@@ -204,6 +204,10 @@ export function ladeDaten(): Geladen {
  * nach einer Umstellung, entfallen auf Wunsch) eines zwischenzeitlichen Stands
  * fällt dabei weg, ebenso der Archivstand einer Sicherung (`archiviert`): Er
  * gehört ins Projektregister, nicht in den Bestand (`sicherungLesen`).
+ * Führt ein Stand einen laufenden Planlauf, den keine Liste zeigte, hat sein
+ * Plan ihn danach als eigenen (`eigeneLaeufeNachziehen`) – an jedem Stand, ohne
+ * neue Fassung und ohne Änderungszeitpunkt: Bestand und Sicherung tragen das
+ * Kennzeichen dann beide, und der Abgleich sieht keinen Unterschied.
  */
 function aufbereiten(roh: AppData): AppData {
   const {
@@ -213,7 +217,7 @@ function aufbereiten(roh: AppData): AppData {
   } = roh as AppData & { hinweiseNachUmstellung?: unknown; archiviert?: unknown };
   const gehoben = migriere(daten);
   const stamm = stammdatenAktualisieren({ ...gehoben, geloescht: gehoben.geloescht ?? [] });
-  return durchrechnen(zustaendigkeitenNachziehen(eigenerKontakt(stamm)));
+  return durchrechnen(zustaendigkeitenNachziehen(eigenerKontakt(eigeneLaeufeNachziehen(stamm))));
 }
 
 /** Listen, die ein Bestand der aktuellen Fassung immer führt. */
