@@ -1108,6 +1108,15 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   `useUngespeichert` sie als Schichten: Bei „Zurück“ schließen die unveränderten von oben, und nur
   die oberste mit Änderungen fragt. Eine Adresse, die ein anderes Programm öffnet, fragt nicht
   (`oeffnetProgramm` in `src/shared/speicher.ts`).
+  **In einem anderen Fenster gelöscht** (`GeloeschtHinweis` in
+  `src/bereiche/planlauf/components/Verwerfen.tsx`): Führt der Bestand nicht mehr, was ein Dialog bearbeitet,
+  steht über seinen Knöpfen „… wurde in einem anderen Fenster gelöscht und lässt sich nicht mehr speichern.“
+  (`role="alert"`); „Speichern“ und „Löschen“ sind gesperrt, die Eingaben bleiben stehen. Kommt der
+  Gegenstand zurück, entfällt beides. Er steht in: Eintragsdialog („Dieser Eintrag“; darüber geöffnete
+  Dialoge zum gelöschten Eintrag schließen), „Planpaket bearbeiten“ („Dieses Planpaket“), „Funktion
+  bearbeiten“ in Einstellungen und Projekt sowie Besetzungsdialog einer Funktion („Diese Funktion“) und
+  Workflow-Editor („Dieser Workflow“). `addRun` (`src/bereiche/planlauf/store/store.tsx`) legt keinen
+  Planlauf zu einem Eintrag an, den der Bestand nicht führt.
   Verschwindet das fokussierte Element, bleibt der Fokus im Dialog (`MutationObserver`). Nach dem
   Schließen geht der Fokus an das Element zurück, das ihn vor dem Öffnen hatte
   (`fokusVorDemOeffnen`; kam die Wahl aus einem Aufklappmenü, an dessen Knopf mit
@@ -1174,13 +1183,18 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   Bereichs; ein Reiterwechsel scrollt nicht). Dialoge sind auf `100dvh` begrenzt.
 * **Tageswechsel** (alle Bereiche): `useHeute` (`src/shared/tag.ts`, aufgerufen in `App()` jeder
   `App.tsx`) vergleicht jede Minute sowie bei `visibilitychange` und `focus` den Kalendertag und lässt den
-  Bereich nur bei einem neuen Tag neu zeichnen. Der Bestand wird dabei weder geändert noch gespeichert;
+  Bereich nur bei einem neuen Tag neu zeichnen. Der gespeicherte Bestand bleibt dabei, wie er ist;
   offene Dialoge und ihre Vorbelegungen, Auswahl und Filter sind Zustand der Ansicht und bleiben. Hängt ein
   mit `useMemo` gemerktes Ergebnis am Tag, steht er bei den Abhängigkeiten – etwa in
   `src/bereiche/planlauf/pages/Fristen.tsx`, `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` und
-  `src/bereiche/baubetrieb/pages/Termine.tsx`. Im Planlauf ist „Soll voraussichtlich …“ künftiger Schritte
-  gespeichert (`RunStep.sollDatum`) und folgt erst mit der nächsten Änderung oder dem Neuladen. Der Gruß
-  des Startbildschirms hat seinen eigenen Minutentakt (`src/shell/Start.tsx`).
+  `src/bereiche/baubetrieb/pages/Termine.tsx`. Im Planlaufmanagement hängt auch „Soll voraussichtlich …“
+  künftiger Schritte am Tag, steht aber im Bestand (`RunStep.sollDatum`): Der Store
+  (`src/bereiche/planlauf/store/store.tsx`, ebenfalls mit `useHeute`) gibt den Ansichten in `data` deshalb
+  `termineAb(data, heute)` (`src/bereiche/planlauf/domain/bestand.ts`) – denselben Bestand mit den Läufen ab
+  heute gerechnet, wie nach dem Neuladen. Gerechnet wird nur, wenn der Bestand nicht schon für diesen Tag
+  gerechnet ist (`gerechnetFuer`, vermerkt beim Laden und in `bestandAendern`, nicht gespeichert);
+  Speichern, Änderungen und Registerabgleich arbeiten weiter mit dem Bestand selbst. Der Gruß des
+  Startbildschirms hat seinen eigenen Minutentakt (`src/shell/Start.tsx`).
 * **Suche in Listen** (`nachSuche` in `src/shared/suche.ts`): Die Eingabe zerfällt an Leerraum – auch
   geschütztem – in Wörter; eine Zeile trifft, wenn jedes in ihren Texten vorkommt, ohne Reihenfolge und
   ohne Groß-/Kleinschreibung, ohne Eingabe treffen alle. Ein Wort, das mit einer Ziffer beginnt oder nur
