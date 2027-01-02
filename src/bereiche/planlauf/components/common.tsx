@@ -11,6 +11,7 @@ import {
   type Erinnerung,
   type PlanDocument,
   type PlanRun,
+  type Project,
   type Role,
   type RunStatus,
   type RunStep,
@@ -67,6 +68,19 @@ export function CodierungText({ text }: { text: string }) {
         {teil}
       </Fragment>
     ),
+  );
+}
+
+/**
+ * Projekt in der Unterzeile einer Liste (Fristenliste, schmal „Meine To-Dos“): die Nummer, ohne sie der
+ * Name. Die Nummer trennt der Umbruch nicht am Bindestrich („2026-“ / „014“); ein langer Name ohne
+ * Leerzeichen bricht um, statt die Liste quer rollen zu lassen.
+ */
+export function ProjektKurz({ project }: { project: Pick<Project, 'nummer' | 'name'> }) {
+  return project.nummer ? (
+    <span className="whitespace-nowrap">{project.nummer}</span>
+  ) : (
+    <span className="wrap-anywhere">{project.name}</span>
   );
 }
 

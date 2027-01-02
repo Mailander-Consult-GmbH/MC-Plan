@@ -67,7 +67,7 @@ import { personSchluessel } from '../domain/empfaenger';
 import type { FristFilter, Route } from '../lib/router';
 import { LISTE, useGemerkt, useWiederhergestellt } from '../lib/listenZustand';
 import { useStore } from '../store/store';
-import { AmpelBadge, AmpelPunkt, CodierungText, EmailVermerk, eintragName } from '../components/common';
+import { AmpelBadge, AmpelPunkt, CodierungText, EmailVermerk, ProjektKurz, eintragName } from '../components/common';
 import { Callout, Card, CardHeader, EmptyState, Field, Modal, Search, Segmented, Select, TextInput, beiEnter } from '../../../shared/ui';
 import { useToast } from '../../../shared/toast';
 import { AuswahlLeiste, AuswahlSprung } from '../components/AuswahlLeiste';
@@ -619,7 +619,12 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
                           ) : null}
                           <div className="small tertiary">
                             <CodierungText text={z.doc ? eintragName(z.doc) : z.run.name} />
-                            {gliederung !== 'projekt' ? ` · ${z.project.nummer || z.project.name}` : ''}
+                            {gliederung !== 'projekt' ? (
+                              <>
+                                {' · '}
+                                <ProjektKurz project={z.project} />
+                              </>
+                            ) : null}
                           </div>
                         </td>
                         <td className="small">
