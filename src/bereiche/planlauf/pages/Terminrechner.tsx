@@ -9,16 +9,22 @@
  * die Baden-Württembergs), ohne Projekt ohne die gesetzlichen Feiertage
  * Baden-Württembergs (`terminrechnerFeiertage`).
  *
+ * In den Zwischenergebnissen lässt sich die Frist eines Schritts ändern – nur
+ * für diese Rechnung (`terminMitFristen`), nicht im Workflow. Sie gehört wie die
+ * Antworten zum Szenario: „Standardverlauf“ stellt beides zurück.
+ *
  * Die Eingaben bleiben für die Dauer der Sitzung gemerkt (`useImmerGemerkt`,
  * lib/listenZustand.ts) – wer die Seite verlässt und zurückkommt, findet sie
  * wieder; „Eingaben zurücksetzen“ beginnt neu. Wer den Workflow wechselt,
- * behält Zielschritt und Antworten, soweit es sie dort gibt (`wahlUebertragen`).
+ * behält Zielschritt, Antworten und geänderte Fristen, soweit es die Schritte
+ * dort gibt (`wahlUebertragen`).
  */
 import { useMemo, useRef } from 'react';
 import { istArbeitstag, today } from '../../../shared/dates';
 import { druckeHtml } from '../../../shared/print';
 import { Icon } from '../../../shared/icons';
 import { Badge, Callout, Card, CardHeader, EmptyState, Field, Segmented, Select, TextInput } from '../../../shared/ui';
+import { FristEingabe } from '../components/FristEingabe';
 import {
   ANKER_LABEL,
   ANKER_MIT_ARTIKEL,
@@ -27,20 +33,22 @@ import {
   endeLabel,
   entscheidungenVon,
   erreichteSchritte,
+  geaenderteFristen,
+  hauptDatum,
   hauptLabel,
+  imStandardverlauf,
   kalenderSpanne,
   mitWochentag,
   nacharbeitAmZielText,
   planerstellungKnappText,
   schrittBezeichnung,
-  terminBerechnen,
+  terminMitFristen,
   terminDruckHtml,
   terminrechnerFeiertage,
   wahlUebertragen,
   zweigKennung,
   type Richtung,
   type TerminZeile,
-  type TerminrechnerEingabe,
   type TerminrechnerErgebnis,
 } from '../domain/terminrechner';
 import { jahrVon } from '../domain/feiertage';
@@ -66,18 +74,20 @@ export function Terminrechner() {
   const [datum, setDatum] = useImmerGemerkt(TERMINRECHNER, 'datum', '');
   /** Szenario: Entscheidung → gewählte Antwort (Kennungen; ein geänderter Workflow verschiebt die Reihenfolge). */
   const [antworten, setAntworten] = useImmerGemerkt<Record<ID, ID>>(TERMINRECHNER, 'szenario', {});
+  /** Nur für diese Rechnung geänderte Fristen: Schritt → Arbeitstage. */
+  const [fristen, setFristen] = useImmerGemerkt<Record<ID, number>>(TERMINRECHNER, 'fristen', {});
   const [zielStepId, setZielStepId] = useImmerGemerkt(TERMINRECHNER, 'zielschritt', '');
   const eingabenKarte = useRef<HTMLDivElement>(null);
   const szenarioKarte = useRef<HTMLDivElement>(null);
+  const tabelle = useRef<HTMLDivElement>(null);
 
   const projekt = data.projects.find((p) => p.id === projektId);
   const heute = today();
-  // Feiertage Baden-Württembergs für die Jahre um heute und um das eingegebene Datum – weit genug für
-  // jeden Workflow; mit Projekt nur für die Jahre, in denen es keine Feiertage eingetragen hat
-  const jahrHeute = jahrVon(heute);
-  const jahrDatum = /^\d{4}-/.test(datum) ? jahrVon(datum) : jahrHeute;
-  const vonJahr = Math.max(Math.min(jahrHeute, jahrDatum) - 2, jahrDatum - 10);
-  const bisJahr = Math.min(Math.max(jahrHeute, jahrDatum) + 2, jahrDatum + 10);
+  // Zehn Jahre vor und nach dem eingegebenen Datum – weit genug auch für lange Fristen und mehrere Durchläufe;
+  // mit Projekt kommen die Feiertage Baden-Württembergs nur für die Jahre dazu, in denen es keine eingetragen hat
+  const jahrDatum = jahrVon(/^\d{4}-/.test(datum) ? datum : heute);
+  const vonJahr = jahrDatum - 10;
+  const bisJahr = jahrDatum + 10;
   const projektTage = projekt ? projekt.settings.feiertage : null;
   const feiertage = useMemo(() => terminrechnerFeiertage(projektTage, vonJahr, bisJahr), [projektTage, vonJahr, bisJahr]);
   const workflowsFuer = (p: Project | undefined) =>
@@ -95,24 +105,39 @@ export function Terminrechner() {
     return wahl;
   }, [steps, antworten]);
 
-  const eingabe: TerminrechnerEingabe = useMemo(
-    () => ({ steps, richtung, datum, feiertage, szenario, zielStepId: ziel?.id ?? null, heute }),
-    [steps, richtung, datum, feiertage, szenario, ziel, heute],
+  // Eine Antwort bzw. Frist zählt, solange ihre Frage bzw. Zeile zu sehen ist – gemerkt bleibt sie (`fristen`)
+  const { eingabe, ergebnis, fristen: wirksam } = useMemo(
+    () =>
+      terminMitFristen({ steps, richtung, datum, feiertage, szenario, zielStepId: ziel?.id ?? null, heute }, fristen),
+    [steps, richtung, datum, feiertage, szenario, ziel, heute, fristen],
   );
-  const ergebnis = useMemo(() => terminBerechnen(eingabe), [eingabe]);
   const erreicht = useMemo(
-    () => erreichteSchritte(steps, szenario, feiertage),
-    [steps, szenario, feiertage],
+    () => erreichteSchritte(eingabe.steps, szenario, feiertage),
+    [eingabe, szenario, feiertage],
   );
-  const entscheidungen = entscheidungenVon(steps);
+  const entscheidungen = entscheidungenVon(steps).filter((s) => erreicht.has(s.id));
   const ankerArt = ergebnis.ankerArt;
-  const abweichend = entscheidungen.filter((s) => (szenario[s.id] ?? 0) > 0);
+  const andereAntworten = entscheidungen.filter((s) => (szenario[s.id] ?? 0) > 0);
+  // Ohne Ergebnis gibt es keine Zeilen – dann lässt sich jede gemerkte Frist zurückstellen
+  const andereFristen = geaenderteFristen(steps, ergebnis.zustand === 'ok' ? wirksam : fristen);
+  const abweichend = andereAntworten.length > 0 || andereFristen.length > 0;
+  const vergleich = useMemo(
+    () => (abweichend ? imStandardverlauf(eingabe, ergebnis, steps) : null),
+    [abweichend, eingabe, ergebnis, steps],
+  );
 
-  /** Zielschritt und Antworten in den Workflow mitnehmen, mit dem als Nächstes gerechnet wird. */
+  /** Wieder die Frist des Workflows heißt: nichts geändert – sie folgt ihm auch, wenn er sich später ändert. */
+  const fristSetzen = (schritt: ProcessTemplateStep, tage: number) =>
+    setFristen(({ [schritt.id]: _bisher, ...uebrige }) =>
+      tage === schritt.fristTage ? uebrige : { ...uebrige, [schritt.id]: tage },
+    );
+
+  /** Zielschritt, Antworten und Fristen in den Workflow mitnehmen, mit dem als Nächstes gerechnet wird. */
   const mitnehmen = (neu: ProcessTemplate | undefined) => {
     if (neu === template) return;
-    const wahl = wahlUebertragen(steps, neu?.steps ?? KEINE_SCHRITTE, ziel?.id ?? null, szenario);
+    const wahl = wahlUebertragen(steps, neu?.steps ?? KEINE_SCHRITTE, ziel?.id ?? null, szenario, fristen);
     setAntworten(wahl.antworten);
+    setFristen(wahl.fristen);
     setZielStepId(wahl.zielStepId);
   };
   const workflowWaehlen = (id: string) => {
@@ -131,11 +156,12 @@ export function Terminrechner() {
     richtung !== 'rueckwaerts' ||
     datum !== '' ||
     ziel !== null ||
-    abweichend.length > 0;
+    abweichend;
   const eingabenZuruecksetzen = () => {
     setProjektId('');
     setTemplateId('');
     setAntworten({});
+    setFristen({});
     setZielStepId('');
     setRichtung('rueckwaerts');
     setDatum('');
@@ -145,9 +171,15 @@ export function Terminrechner() {
 
   const standardverlauf = () => {
     setAntworten({});
-    // Auch dieser Knopf verschwindet mit dem Klick – weiter geht es an der ersten Entscheidung
-    szenarioKarte.current?.querySelector('select')?.focus();
+    setFristen({});
+    // Auch dieser Knopf verschwindet mit dem Klick – weiter geht es an der ersten Entscheidung bzw. Frist
+    (szenarioKarte.current?.querySelector('select') ?? tabelle.current?.querySelector('input'))?.focus();
   };
+  const standardKnopf = abweichend ? (
+    <button type="button" className="btn btn-sm btn-outline" onClick={standardverlauf}>
+      Standardverlauf
+    </button>
+  ) : null;
 
   const zielName = ziel ? schrittBezeichnung(ziel, steps) : null;
   const datumLabel =
@@ -173,9 +205,12 @@ export function Terminrechner() {
       workflowName: template.name,
       projektName: projekt ? (projekt.nummer ? `${projekt.nummer} ${projekt.name}` : projekt.name) : null,
       zielName,
-      szenario: abweichend
-        .filter((s) => erreicht.has(s.id))
-        .map((s) => `${schrittBezeichnung(s, steps)}: ${s.antworten[szenario[s.id]]?.text ?? ''}`),
+      szenario: [
+        ...andereAntworten.map((s) => `${schrittBezeichnung(s, steps)}: ${s.antworten[szenario[s.id]].text}`),
+        ...andereFristen.map((s) => `${schrittBezeichnung(s, steps)}: ${fristen[s.id]} statt ${tageText(s.fristTage)}`),
+      ],
+      standardverlauf: vergleich,
+      freieTageNamen: projekt?.settings.freieTageNamen,
     });
     druckeHtml(`Terminrechner – ${template.name}`, html, DRUCK_STIL, { titelAlsDateiname: true });
   };
@@ -183,10 +218,9 @@ export function Terminrechner() {
   return (
     <div className="stack">
       <p className="muted small" style={{ maxWidth: 760 }}>
-        Der Terminrechner rechnet mit den Fristen eines Workflows – rückwärts vom Termin auf der Baustelle bis zur
-        spätesten Übergabe durch den Planer oder vorwärts vom Eingang der Planung bis zum Ende des Planlaufs. Jede
-        Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts; parallele Zweige laufen
-        gleichzeitig.
+        Der Terminrechner rechnet rückwärts vom Termin auf der Baustelle bis zur spätesten Übergabe durch den Planer
+        oder vorwärts vom Eingang der Planung bis zum Ende des Planlaufs. Jede Frist zählt ab dem Abschluss des
+        vorherigen Schritts; parallele Zweige laufen gleichzeitig.
       </p>
 
       <div className="tr-oben">
@@ -277,37 +311,25 @@ export function Terminrechner() {
               <CardHeader
                 titel="Szenario"
                 sub="Antwort je Entscheidung im ersten Durchlauf; Vorgabe ist der Standardverlauf."
-                actions={
-                  abweichend.length > 0 ? (
-                    <button type="button" className="btn btn-sm btn-outline" onClick={standardverlauf}>
-                      Standardverlauf
-                    </button>
-                  ) : null
-                }
+                actions={standardKnopf}
               />
               <div className="tr-szenario" ref={szenarioKarte}>
-                {entscheidungen.map((s) => {
-                  const nichtErreicht = !erreicht.has(s.id);
-                  return (
-                    <div key={s.id} className={`tr-szenario-zeile ${nichtErreicht ? 'tr-nicht-erreicht' : ''}`}>
-                      <div className="tr-szenario-name">
-                        <strong>{s.name}</strong>
-                        <span className="small muted">
-                          {s.roleName}
-                          {nichtErreicht ? ' · im gewählten Verlauf nicht erreicht' : ''}
-                        </span>
-                      </div>
-                      <Select
-                        value={String(szenario[s.id] ?? 0)}
-                        onChange={(v) => setAntworten((alt) => ({ ...alt, [s.id]: s.antworten[Number(v)].id }))}
-                        options={s.antworten.map((a, i) => ({
-                          value: String(i),
-                          label: i === 0 ? `${a.text} (Standardverlauf)` : a.text,
-                        }))}
-                      />
+                {entscheidungen.map((s) => (
+                  <div key={s.id} className="tr-szenario-zeile">
+                    <div className="tr-szenario-name">
+                      <strong>{s.name}</strong>
+                      <span className="small muted">{s.roleName}</span>
                     </div>
-                  );
-                })}
+                    <Select
+                      value={String(szenario[s.id] ?? 0)}
+                      onChange={(v) => setAntworten((alt) => ({ ...alt, [s.id]: s.antworten[Number(v)].id }))}
+                      options={s.antworten.map((a, i) => ({
+                        value: String(i),
+                        label: i === 0 ? `${a.text} (Standardverlauf)` : a.text,
+                      }))}
+                    />
+                  </div>
+                ))}
               </div>
             </Card>
           ) : null}
@@ -331,6 +353,7 @@ export function Terminrechner() {
               template={template}
               datum={datum}
               zielName={zielName}
+              standardverlauf={vergleich?.text ?? null}
               onZiel={setZielStepId}
             />
           </div>
@@ -341,13 +364,17 @@ export function Terminrechner() {
         <Card>
           <CardHeader
             titel="Zwischenergebnisse"
-            sub={
-              richtung === 'rueckwaerts'
-                ? 'In Abschlussreihenfolge; „spätestens“ auf dem kritischen Weg, übrige Schritte mit Puffer.'
-                : 'In Abschlussreihenfolge; Puffer bis zum Ende ohne Verschiebung.'
-            }
+            sub="In Abschlussreihenfolge; geänderte Fristen gelten nur für diese Rechnung."
+            actions={entscheidungen.length === 0 ? standardKnopf : null}
           />
-          <ZwischenTabelle zeilen={ergebnis.zeilen} richtung={richtung} />
+          <div ref={tabelle}>
+            <ZwischenTabelle
+              zeilen={ergebnis.zeilen}
+              richtung={richtung}
+              steps={steps}
+              onFrist={fristSetzen}
+            />
+          </div>
         </Card>
       ) : null}
     </div>
@@ -359,12 +386,15 @@ function ErgebnisInhalt({
   template,
   datum,
   zielName,
+  standardverlauf,
   onZiel,
 }: {
   ergebnis: TerminrechnerErgebnis;
   template: ProcessTemplate | undefined;
   datum: string;
   zielName: string | null;
+  /** Das Datum im Standardverlauf und der Abstand dazu, wenn Antworten oder Fristen abweichen. */
+  standardverlauf: string | null;
   /** Stellt den Zielschritt um – auf den Schritt, mit dem die Nacharbeit abgeschlossen ist. */
   onZiel: (stepId: ID) => void;
 }) {
@@ -423,7 +453,6 @@ function ErgebnisInhalt({
   const nacharbeit = nacharbeitAmZielText(r, zielName);
   const folge = r.nacharbeitAmZiel?.folge;
   const knapp = planerstellungKnappText(r, zielName);
-  const haupt = rueck ? r.anker : r.ende;
   const zeilen: [string, string][] = [];
   if (rueck) {
     zeilen.push([zielName ? `Termin für „${zielName}“` : 'Termin auf der Baustelle', mitWochentag(datum)]);
@@ -450,12 +479,13 @@ function ErgebnisInhalt({
       `${tageText(r.dauer.arbeitstage)} · ${kalenderSpanne(r.dauer.kalendertage)}`,
     ]);
   }
+  if (standardverlauf) zeilen.push(['Im Standardverlauf', standardverlauf]);
 
   return (
     <div className="stack">
       <div className="tr-haupt" ref={hauptFlaeche} tabIndex={-1}>
         <div className="tr-haupt-label">{hauptLabel(r, zielName)}</div>
-        <div className="tr-haupt-datum">{mitWochentag(haupt)}</div>
+        <div className="tr-haupt-datum">{mitWochentag(hauptDatum(r))}</div>
       </div>
       {nacharbeit ? (
         <Callout ton="warn" icon="!" role="status">
@@ -515,12 +545,23 @@ function ErgebnisInhalt({
   );
 }
 
+/**
+ * Die Zeilen sind nach der Ausführung geschlüsselt, nicht nach ihrer Nummer: In
+ * parallelen Zweigen wechselt die Reihenfolge schon beim Tippen einer Frist, das
+ * Feld bliebe sonst stehen und stünde beim anderen Schritt. Geändert wird die
+ * Frist in der ersten Zeile eines Schritts, sie gilt für alle seine Durchläufe.
+ */
 function ZwischenTabelle({
   zeilen,
   richtung,
+  steps,
+  onFrist,
 }: {
   zeilen: TerminZeile[];
   richtung: Richtung;
+  /** Schritte des Workflows mit ihren eigenen Fristen. */
+  steps: ProcessTemplateStep[];
+  onFrist: (schritt: ProcessTemplateStep, tage: number) => void;
 }) {
   const ein = EINHEIT;
   return (
@@ -538,52 +579,65 @@ function ZwischenTabelle({
           </tr>
         </thead>
         <tbody>
-          {zeilen.map((z) => (
-            <tr
-              key={z.nr}
-              className={[z.zweig ? 'tr-zweig' : '', z.kritisch ? 'tr-kritisch' : '', z.ohneBelang ? 'tr-ohne-belang' : '']
-                .filter(Boolean)
-                .join(' ')}
-            >
-              <td className="tr-nr num">{z.nr}</td>
-              <td className="tr-schritt">
-                <div className="tr-schritt-inhalt">
-                  <strong>{z.name}</strong>
-                  <span className="tr-schritt-zusatz">
-                    {z.zweig ? <span className="small muted">{zweigKennung(z)}</span> : null}
-                    {z.durchlauf > 1 ? <Badge ton="purple">{z.durchlauf}. Durchlauf</Badge> : null}
-                    {z.antwort ? <span className="small muted">Antwort: {z.antwort}</span> : null}
-                  </span>
-                </div>
-              </td>
-              <td className="tr-funktion" data-label="Funktion">
-                {z.roleName || '–'}
-              </td>
-              <td className="num" data-label="Frist">
-                {z.frist} {ein}
-              </td>
-              <td className="tr-datum" data-label="Eingang">
-                {mitWochentag(z.eingang)}
-                {z.eingangPlanerstellung ? <div className="small tertiary">Beginn der Planerstellung</div> : null}
-              </td>
-              <td className="tr-datum" data-label="Fristende">
-                {richtung === 'rueckwaerts' && z.kritisch ? <div className="tr-spaetestens">spätestens</div> : null}
-                {mitWochentag(z.fristende)}
-              </td>
-              <td className="tr-datum" data-label="Puffer">
-                {z.ohneBelang ? (
-                  <span className="tertiary">{z.ohneBelang === 'nach_ziel' ? 'nach dem Zielschritt' : 'ohne Einfluss'}</span>
-                ) : z.kritisch ? (
-                  <span className="tr-kritisch-text">kritischer Weg</span>
-                ) : (
-                  <>
-                    {z.puffer} {ein}
-                    <div className="small tertiary">bis {mitWochentag(z.spaetestens)}</div>
-                  </>
-                )}
-              </td>
-            </tr>
-          ))}
+          {zeilen.map((z, i) => {
+            const schritt = steps.find((s) => s.id === z.stepId);
+            const mitFeld = schritt !== undefined && zeilen.findIndex((x) => x.stepId === z.stepId) === i;
+            return (
+              <tr
+                key={`${z.stepId}#${z.durchlauf}`}
+                className={[z.zweig ? 'tr-zweig' : '', z.kritisch ? 'tr-kritisch' : ''].filter(Boolean).join(' ')}
+              >
+                <td className="tr-nr num">{i + 1}</td>
+                <td className="tr-schritt">
+                  <div className="tr-schritt-inhalt">
+                    <strong>{z.name}</strong>
+                    <span className="tr-schritt-zusatz">
+                      {z.zweig ? <span className="small muted">{zweigKennung(z)}</span> : null}
+                      {z.durchlauf > 1 ? <Badge ton="purple">{z.durchlauf}. Durchlauf</Badge> : null}
+                      {z.antwort ? <span className="small muted">Antwort: {z.antwort}</span> : null}
+                    </span>
+                  </div>
+                </td>
+                <td className="tr-funktion" data-label="Funktion">
+                  {z.roleName || '–'}
+                </td>
+                <td className="tr-frist num" data-label="Frist">
+                  {mitFeld ? (
+                    <FristEingabe
+                      wert={z.frist}
+                      label={`Frist von „${schrittBezeichnung(schritt, steps)}“ in Arbeitstagen`}
+                      onWert={(tage) => onFrist(schritt, tage)}
+                      leerBeimVerlassen
+                    />
+                  ) : (
+                    z.frist
+                  )}{' '}
+                  {ein}
+                  {schritt && z.frist !== schritt.fristTage ? <div className="tr-statt">statt {schritt.fristTage}</div> : null}
+                </td>
+                <td className="tr-datum" data-label="Eingang">
+                  {mitWochentag(z.eingang)}
+                  {z.eingangPlanerstellung ? <div className="small tertiary">Beginn der Planerstellung</div> : null}
+                </td>
+                <td className="tr-datum" data-label="Fristende">
+                  {richtung === 'rueckwaerts' && z.kritisch ? <div className="tr-spaetestens">spätestens</div> : null}
+                  {mitWochentag(z.fristende)}
+                </td>
+                <td className="tr-datum" data-label="Puffer">
+                  {z.kritisch ? (
+                    <span className="tr-kritisch-text">kritischer Weg</span>
+                  ) : z.puffer === null ? (
+                    '–'
+                  ) : (
+                    <>
+                      {z.puffer} {ein}
+                      <div className="small tertiary">bis {mitWochentag(z.spaetestens)}</div>
+                    </>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

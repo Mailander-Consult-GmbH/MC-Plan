@@ -20,6 +20,12 @@
  * Szenario: je Entscheidung die Antwort im ersten Durchlauf (Index der
  * Antwort, Vorgabe die erste = Standardverlauf). Ab dem zweiten Durchlauf
  * gelten die Regeln der Simulation (erste Antwort ohne Nacharbeit).
+ *
+ * Geänderte Fristen gelten nur für die Rechnung: `mitFristen` setzt sie vor ihr
+ * in die Schritte ein – je Schritt, also für alle seine Durchläufe –, der
+ * Workflow bleibt. Eingerechnet wird nur, was zu sehen ist: Welche der
+ * gemerkten Fristen zählen, sagt allein `terminMitFristen`. Das Datum im
+ * Standardverlauf daneben liefert `imStandardverlauf`.
  */
 import { addDays, diffArbeitstage, diffDays, formatDate, naechsterArbeitstag, parseISO, today, wochentag } from '../../../shared/dates';
 import { html } from '../../../shared/print';
@@ -31,7 +37,7 @@ import {
   type Ausfuehrung,
   type Simulation,
 } from './simulation';
-import { feiertageEingetragen, feiertageMoBisFr } from './feiertage';
+import { feiertageEingetragen, feiertageMoBisFr, freieTageZwischen } from './feiertage';
 import { istEingangPLM, type ID, type ISODate, type ProcessTemplateStep } from './types';
 import { tageText, tageTextDativ } from './zaehlweise';
 
@@ -88,6 +94,8 @@ export interface TerminrechnerEingabe {
   szenario: Record<ID, number>;
   /** Zielschritt (maßgeblich ist sein letzter Abschluss); null = Ende des Planlaufs. */
   zielStepId: ID | null;
+  /** Schritte, deren Zeile auch steht, wenn sie nicht zum Ziel führen (`terminMitFristen`). */
+  mitZeile?: ReadonlySet<ID>;
   heute?: ISODate;
 }
 
@@ -121,18 +129,19 @@ function gleicherSchritt(
 }
 
 /**
- * Zielschritt und vom Standardverlauf abweichende Antworten beim Wechsel des
- * Workflows (`von` → `nach`): Was es im neuen eindeutig gibt
+ * Zielschritt, vom Standardverlauf abweichende Antworten und geänderte Fristen
+ * beim Wechsel des Workflows (`von` → `nach`): Was es im neuen eindeutig gibt
  * (`gleicherSchritt`, die Antwort gleichen Textes), bleibt gewählt – sonst
  * vergliche man zwei verschiedene Termine. Alles andere fällt auf „Ende des
- * Planlaufs“ ('') bzw. den Standardverlauf zurück.
+ * Planlaufs“ (''), den Standardverlauf bzw. die Frist des Workflows zurück.
  */
 export function wahlUebertragen(
   von: ProcessTemplateStep[],
   nach: ProcessTemplateStep[],
   zielStepId: ID | null,
   szenario: Record<ID, number>,
-): { zielStepId: ID; antworten: Record<ID, ID> } {
+  fristen: Record<ID, number>,
+): { zielStepId: ID; antworten: Record<ID, ID>; fristen: Record<ID, number> } {
   const ziel = von.find((s) => s.id === zielStepId);
   const antworten: Record<ID, ID> = {};
   for (const s of entscheidungenVon(von)) {
@@ -141,12 +150,26 @@ export function wahlUebertragen(
     const gleiche = neu ? neu.antworten.filter((a) => a.text === gewaehlt.text) : [];
     if (neu && gleiche.length === 1) antworten[neu.id] = gleiche[0].id;
   }
-  return { zielStepId: (ziel && gleicherSchritt(ziel, von, nach)?.id) ?? '', antworten };
+  const neueFristen: Record<ID, number> = {};
+  for (const s of geaenderteFristen(von, fristen)) {
+    const neu = gleicherSchritt(s, von, nach);
+    if (neu) neueFristen[neu.id] = fristen[s.id];
+  }
+  return { zielStepId: (ziel && gleicherSchritt(ziel, von, nach)?.id) ?? '', antworten, fristen: neueFristen };
+}
+
+/** Schritte, deren Frist für die Rechnung geändert ist (`fristen`: Schritt → Arbeitstage) und von der des Workflows abweicht. */
+export function geaenderteFristen(steps: ProcessTemplateStep[], fristen: Record<ID, number>): ProcessTemplateStep[] {
+  return steps.filter((s) => (fristen[s.id] ?? s.fristTage) !== s.fristTage);
+}
+
+/** Die Schritte des Workflows mit den geänderten Fristen – nur für die Rechnung. */
+export function mitFristen(steps: ProcessTemplateStep[], fristen: Record<ID, number>): ProcessTemplateStep[] {
+  return steps.map((s) => ({ ...s, fristTage: fristen[s.id] ?? s.fristTage }));
 }
 
 /** Eine Zeile der Zwischenergebnisse – eine Ausführung der Simulation. */
 export interface TerminZeile {
-  nr: number;
   stepId: ID;
   name: string;
   roleName: string;
@@ -163,13 +186,11 @@ export interface TerminZeile {
   /** Der Eingang ist der Beginn der Planerstellung (erster Schritt bei Übergabe als Anker). */
   eingangPlanerstellung: boolean;
   fristende: ISODate;
-  /** Spätester Abschluss, der das Ziel noch hält; null = ohne Belang für das Ziel. */
+  /** Spätester Abschluss, der das Ziel noch hält, und der Puffer bis dahin; null = hält das Ziel nicht auf (`mitZeile`). */
   spaetestens: ISODate | null;
   puffer: number | null;
   /** Auf dem kritischen Weg (kleinster Puffer). */
   kritisch: boolean;
-  /** Ausführung liegt nach dem Zielschritt bzw. hat keinen Einfluss auf ihn. */
-  ohneBelang: 'nach_ziel' | 'ohne_einfluss' | null;
 }
 
 export type TerminZustand = 'ok' | 'kein_datum' | 'ungueltig' | 'leer' | 'schleife' | 'grenze' | 'ziel';
@@ -256,7 +277,7 @@ function antwortFuerSzenario(szenario: Record<ID, number>): AntwortFuer {
 
 /**
  * Schritte, die im gewählten Szenario ausgeführt werden (unabhängig vom
- * Datum) – nicht erreichte Entscheidungen blendet die Szenario-Auswahl ab.
+ * Datum) – nur nach ihren Entscheidungen fragt die Szenario-Auswahl.
  */
 export function erreichteSchritte(
   steps: ProcessTemplateStep[],
@@ -439,7 +460,7 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
   }
   const zielIndex = ziel ? sim.ausfuehrungen.map((a) => a.stepId).lastIndexOf(ziel) : -1;
   // „Nach dem Zielschritt“ liegt nur, was vom Zielschritt aus erreichbar ist –
-  // ein paralleler Nachbarzweig ist „ohne Einfluss“, auch wenn er später gelistet ist.
+  // ein paralleler Nachbarzweig nicht, auch wenn er später gelistet ist.
   const nachZiel = new Set<number>();
   if (zielIndex >= 0) {
     const nachfolger: number[][] = sim.ausfuehrungen.map(() => []);
@@ -493,30 +514,31 @@ export function terminBerechnen(e: TerminrechnerEingabe): TerminrechnerErgebnis 
     }
   }
 
-  const zeilen: TerminZeile[] = sim.ausfuehrungen.map((a, i) => {
+  // Nur, was zum Ziel führt – was danach kommt oder in einem Nachbarzweig läuft, gehört nicht zur Frage
+  const zeilen = sim.ausfuehrungen.flatMap((a, i): TerminZeile[] => {
+    const spaetestens = cpm.spaetestens[i];
+    const puffer = cpm.puffer[i];
+    if (spaetestens === null && !e.mitZeile?.has(a.stepId)) return [];
     const planung = planerstellung !== null && i === 0 && a.stepId === erster.id && a.durchlauf <= 1;
-    const zweige = a.parallel ? (zweigeJeBlock.get(a.parallel.block)?.size ?? null) : null;
-    const ohneBelang: TerminZeile['ohneBelang'] =
-      cpm.spaetestens[i] !== null ? null : nachZiel.has(i) ? 'nach_ziel' : 'ohne_einfluss';
-    return {
-      nr: i + 1,
-      stepId: a.stepId,
-      name: a.name,
-      roleName: a.roleName,
-      zweig: a.parallel ? a.parallel.zweig + 1 : null,
-      zweige,
-      zweigName: a.parallel?.zweigName?.trim() || null,
-      durchlauf: a.durchlauf,
-      antwort: a.antwort,
-      frist: a.frist,
-      eingang: planung ? planerstellung.beginn : a.eingang,
-      eingangPlanerstellung: planung,
-      fristende: a.ist,
-      spaetestens: cpm.spaetestens[i] ?? null,
-      puffer: cpm.puffer[i] ?? null,
-      kritisch: cpm.kritisch[i] ?? false,
-      ohneBelang,
-    };
+    return [
+      {
+        stepId: a.stepId,
+        name: a.name,
+        roleName: a.roleName,
+        zweig: a.parallel ? a.parallel.zweig + 1 : null,
+        zweige: a.parallel ? (zweigeJeBlock.get(a.parallel.block)?.size ?? null) : null,
+        zweigName: a.parallel?.zweigName?.trim() || null,
+        durchlauf: a.durchlauf,
+        antwort: a.antwort,
+        frist: a.frist,
+        eingang: planung ? planerstellung.beginn : a.eingang,
+        eingangPlanerstellung: planung,
+        fristende: a.ist,
+        spaetestens,
+        puffer,
+        kritisch: cpm.kritisch[i],
+      },
+    ];
   });
 
   return {
@@ -588,6 +610,74 @@ export function planerstellungKnappText(
   };
 }
 
+/**
+ * Rechnet mit den für die Rechnung geänderten Fristen (`fristen`: Schritt →
+ * Arbeitstage) – aber nur mit denen, deren Zeile zu sehen ist: Ein Datum, dessen
+ * geänderte Frist nirgends steht, könnte niemand nachvollziehen. Die übrigen
+ * bleiben gemerkt und zählen wieder, sobald ihre Zeile wieder da ist.
+ * `eingabe` und `fristen` des Ergebnisses sind die, mit denen gerechnet ist.
+ *
+ * Welche Zeilen zu sehen sind, hängt selbst von den Fristen ab (Ausstieg aus
+ * einem parallelen Zweig). Gesucht wird deshalb von allen gemerkten Fristen aus:
+ * Was keine Zeile hat, entfällt, bis alle übrigen eine haben. Käme danach die
+ * Zeile einer entfallenen wieder zum Vorschein, nähme eine Frist sich die eigene
+ * Zeile (ihr Zweig ist so lang, dass ihn der Ausstieg des anderen beendet) –
+ * dann zählt sie, und die Zeile bleibt stehen (`mitZeile`). So hängt das
+ * Ergebnis nur von den Eingaben ab, und ein Feld behält, was man hineintippt.
+ */
+export function terminMitFristen(
+  e: TerminrechnerEingabe,
+  fristen: Record<ID, number>,
+): { eingabe: TerminrechnerEingabe; ergebnis: TerminrechnerErgebnis; fristen: Record<ID, number> } {
+  const geaendert = geaenderteFristen(e.steps, fristen).map((s) => s.id);
+  const mitZeile = new Set<ID>();
+  for (;;) {
+    let zaehlen = geaendert;
+    for (;;) {
+      const gezaehlt = Object.fromEntries(zaehlen.map((id) => [id, fristen[id]]));
+      const eingabe = { ...e, steps: mitFristen(e.steps, gezaehlt), mitZeile };
+      const ergebnis = terminBerechnen(eingabe);
+      const zeilen = new Set(ergebnis.zeilen.map((z) => z.stepId));
+      // Ohne Ergebnis gibt es keine Zeilen – dann zählt nur, was festgehalten ist
+      const sichtbar = zaehlen.filter((id) => (ergebnis.zustand === 'ok' ? zeilen : mitZeile).has(id));
+      if (sichtbar.length < zaehlen.length) {
+        zaehlen = sichtbar;
+        continue;
+      }
+      const wieder = geaendert.filter((id) => zeilen.has(id) && !zaehlen.includes(id) && !mitZeile.has(id));
+      if (wieder.length === 0) return { eingabe, ergebnis, fristen: gezaehlt };
+      for (const id of wieder) mitZeile.add(id);
+      break;
+    }
+  }
+}
+
+/** Das gefragte Datum: rückwärts die Übergabe bzw. der Start, vorwärts der Abschluss am Ziel. */
+export function hauptDatum(erg: Pick<TerminrechnerErgebnis, 'richtung' | 'anker' | 'ende'>): ISODate | null {
+  return erg.richtung === 'rueckwaerts' ? erg.anker : erg.ende;
+}
+
+/**
+ * Das gefragte Datum im Standardverlauf – mit den Antworten und Fristen des
+ * Workflows `steps` – neben dem Ergebnis `erg` der Eingabe `e`, für Seite und
+ * Druck: „Do 24.06.2027 · 41 Arbeitstage später“. null ohne Ergebnis und wenn
+ * der Standardverlauf den Zielschritt nicht erreicht.
+ */
+export function imStandardverlauf(
+  e: TerminrechnerEingabe,
+  erg: TerminrechnerErgebnis,
+  steps: ProcessTemplateStep[],
+): { datum: ISODate; text: string } | null {
+  const hier = hauptDatum(erg);
+  const datum = hauptDatum(terminBerechnen({ ...e, steps, szenario: {} }));
+  if (!hier || !datum) return null;
+  const abstand =
+    hier === datum
+      ? 'derselbe Tag'
+      : `${tageText(Math.abs(diffArbeitstage(hier, datum, e.feiertage)))} ${hier < datum ? 'später' : 'früher'}`;
+  return { datum, text: `${mitWochentag(datum)} · ${abstand}` };
+}
+
 /* ------------------------------------------------------------------ */
 /* Druck                                                               */
 /* ------------------------------------------------------------------ */
@@ -596,8 +686,12 @@ export interface TerminDruckKopf {
   workflowName: string;
   projektName: string | null;
   zielName: string | null;
-  /** Abweichende Antworten des Szenarios: „Formale Prüfung: Nein“. */
+  /** Abweichende Antworten und Fristen: „Formale Prüfung: Nein“, „Fachprüfung: 3 statt 15 Arbeitstage“. */
   szenario: string[];
+  /** Das Datum im Standardverlauf (`imStandardverlauf`), wenn Antworten oder Fristen abweichen. */
+  standardverlauf: { datum: ISODate; text: string } | null;
+  /** Bezeichnungen der freien Zeiträume des Projekts (`ProjectSettings.freieTageNamen`). */
+  freieTageNamen: Record<ISODate, string> | undefined;
 }
 
 /** Bezeichnung des Hauptergebnisses (Rückwärts: Anker, vorwärts: Ende). */
@@ -622,7 +716,6 @@ export const DRUCK_STIL = `
   td.zweig { padding-left: 7mm; }
   .klein { font-size: 8pt; color: #6e6e73; }
   .kritisch { font-weight: 600; }
-  .ohne-belang td { color: #8e8e93; }
   .hinweis { border: 1px solid #c7c7cc; border-radius: 2mm; padding: 2mm 3mm; margin-bottom: 4mm; }
 `;
 
@@ -667,6 +760,20 @@ export function terminDruckHtml(e: TerminrechnerEingabe, erg: TerminrechnerErgeb
   }
   if (kopf.szenario.length > 0) kennzahlen.push(kennzahl('Szenario', kopf.szenario.join('; ')));
   else kennzahlen.push(kennzahl('Szenario', 'Standardverlauf'));
+  if (kopf.standardverlauf) kennzahlen.push(kennzahl('Im Standardverlauf', kopf.standardverlauf.text));
+  // Zum Nachzählen: die freien Tage zwischen dem ersten und dem letzten Datum auf dem Blatt (ohne Projekt nennt der Kopf sie)
+  const daten = [
+    e.datum,
+    kopf.standardverlauf?.datum,
+    erg.nacharbeitAmZiel?.folge?.am,
+    erg.vergangenheit?.fruehestesEnde,
+    erg.planerstellungKnapp?.fruehestesEnde,
+    ...erg.zeilen.flatMap((z) => [z.eingang, z.fristende, z.spaetestens]),
+  ]
+    .filter((d): d is ISODate => Boolean(d))
+    .sort();
+  const freieTage = kopf.projektName ? freieTageZwischen(e.feiertage, kopf.freieTageNamen, daten[0], daten[daten.length - 1]) : '';
+  if (freieTage) kennzahlen.push(kennzahl('Freie Tage', freieTage));
 
   const nacharbeit = nacharbeitAmZielText(erg, kopf.zielName);
   const nacharbeitHinweis = nacharbeit
@@ -685,7 +792,7 @@ export function terminDruckHtml(e: TerminrechnerEingabe, erg: TerminrechnerErgeb
       : '';
 
   const zeilen = erg.zeilen
-    .map((z) => {
+    .map((z, i) => {
       const schritt = [
         `<strong>${html(z.name)}</strong>`,
         z.zweig ? `<div class="klein">${html(zweigKennung(z))}</div>` : '',
@@ -694,14 +801,8 @@ export function terminDruckHtml(e: TerminrechnerEingabe, erg: TerminrechnerErgeb
       ].join('');
       const fristende =
         e.richtung === 'rueckwaerts' && z.kritisch ? `spätestens ${mitWochentag(z.fristende)}` : mitWochentag(z.fristende);
-      const puffer = z.ohneBelang
-        ? z.ohneBelang === 'nach_ziel'
-          ? 'nach dem Zielschritt'
-          : 'ohne Einfluss'
-        : z.kritisch
-          ? 'kritischer Weg'
-          : `${z.puffer} ${ein} (bis ${mitWochentag(z.spaetestens)})`;
-      return `<tr class="${z.ohneBelang ? 'ohne-belang' : ''}"><td class="num">${z.nr}</td><td class="${z.zweig ? 'zweig' : ''}">${schritt}</td><td>${html(
+      const puffer = z.kritisch ? 'kritischer Weg' : z.puffer === null ? '–' : `${z.puffer} ${ein} (bis ${mitWochentag(z.spaetestens)})`;
+      return `<tr><td class="num">${i + 1}</td><td class="${z.zweig ? 'zweig' : ''}">${schritt}</td><td>${html(
         z.roleName,
       )}</td><td class="num">${z.frist} ${ein}</td><td class="num">${html(mitWochentag(z.eingang))}${
         z.eingangPlanerstellung ? '<div class="klein">Beginn der Planerstellung</div>' : ''
@@ -715,5 +816,5 @@ ${nacharbeitHinweis}${hinweis}
 <h2>Zwischenergebnisse</h2>
 <table><thead><tr><th>Nr.</th><th>Schritt</th><th>Funktion</th><th>Frist</th><th>Eingang</th><th>Fristende</th><th>Puffer</th></tr></thead>
 <tbody>${zeilen}</tbody></table>
-<div class="fuss">Gerechnet mit den Fristen des Workflows; jede Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts (bei parallelen Zweigen: aller Zweige).</div>`;
+<div class="fuss">Jede Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts (bei parallelen Zweigen: aller Zweige).</div>`;
 }
