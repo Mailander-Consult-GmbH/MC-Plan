@@ -350,10 +350,11 @@ function MailVorlagenDialog({
   onSpeichern: (t: EmailTemplate) => void;
   onClose: () => void;
 }) {
+  const { data } = useStore();
   const toast = useToast();
-  const betreffRef = useRef<BausteinEditorGriff>(null);
   // Vorschau: Beispielwerte, der Absender wie in einer E-Mail (absenderWerte)
   const werte = { ...BEISPIEL_WERTE, ...absenderWerte(data.bearbeiter) };
+  const betreffRef = useRef<BausteinEditorGriff>(null);
   const textRef = useRef<BausteinEditorGriff>(null);
   // Zuletzt bearbeitetes Feld – dort fügen die Knöpfe ein
   const [ziel, setZiel] = useState<Feld>('text');
@@ -434,7 +435,10 @@ Der Soll-Termin ist der {{soll}} ({{frist}}).`,
               <Field label="Name der Vorlage">
                 <TextInput value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
               </Field>
-              <Field label="Anlass" hint="Bestimmt, welche Vorlage automatisch vorgeschlagen wird.">
+              <Field
+                label="Anlass"
+                hint="Vorgewählt wird die oberste passende Vorlage; beim Erinnern mehrerer Schritte stehen nur Erinnerungen und Mahnungen zur Wahl."
+              >
                 <Select
                   value={form.anlass}
                   onChange={(v) => setForm({ ...form, anlass: v as EmailAnlass })}
