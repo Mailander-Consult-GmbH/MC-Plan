@@ -492,7 +492,9 @@ den Schritten ihrer Planläufe und Projekt-Workflows: Projekte starten Planläuf
 übergreifenden Workflows und fänden sonst für diese Schritte keine zuständige Person. Führt ein
 Projekt die neue Bezeichnung im selben Gewerk schon, bleibt seine Funktion, wie sie ist. Die
 Kurzmeldung nennt, wo die Funktion jetzt so heißt („Funktion gespeichert – sie heißt jetzt auch in
-3 Workflows und 2 Projekten „…“.“).
+3 Workflows und 2 Projekten „…“.“). Führen andere Gewerke die alte Bezeichnung noch, ziehen die
+Workflows nicht mit; auch das sagt sie: „Funktion gespeichert – 3 Workflows nennen weiter
+„Bauvorlageberechtigter“, bis sie in allen Gewerken umbenannt ist.“
 
 ### Funktion (im Projekt)
 **Lücken der Zuständigkeit:** Haben offene Schritte laufender Planläufe keine zuständige Person,
@@ -899,7 +901,9 @@ beim Paket und **Codierung** beim Verzeichnis, wo statt *Index* die **Ausgabe** 
 gekennzeichnet („… (Projektvariante, … Schritte)“, Gruppen *Projektvarianten* und *Übergreifende
 Workflows*); vorgewählt ist der **zuletzt im Projekt verwendete** Workflow – der des jüngsten
 Planlaufs, ohne Planlauf die erste Projektvariante (`components/workflowAuswahl.ts`; ebenso im
-Dialog *Neuer Index* und im Excel-Import). Schritte, die über *Individueller Workflow* angepasst
+Dialog *Neuer Index* und im Excel-Import). Lauten zwei Einträge gleich, steht daran auch die Dauer
+im Standardverlauf („… Schritte, 35 Arbeitstage“), ist auch sie gleich, der Tag der letzten Änderung
+(„geändert am …“) – ebenso in *Workflow ändern …*. Schritte, die über *Individueller Workflow* angepasst
 sind, bleiben je Workflow gemerkt, solange der Dialog offen ist: Wer einen anderen Workflow wählt und
 zurückwechselt, findet sie wieder vor; *Auf Workflow zurücksetzen* verwirft sie. Gibt das
 Pflichtenheft eine Plancodierung vor, zeigt
@@ -1619,7 +1623,11 @@ Die **Ablaufprüfung** in der Fußzeile sieht auch, wohin die Antworten führen.
 das Speichern nicht: Eine Antwort, die als Nacharbeit gekennzeichnet ist und doch den Planlauf oder
 ihren Zweig beendet – etwa „Nein“, wenn hinter einer neuen Entscheidung weitere Schritte angehängt
 wurden –, meldet sie mit „Entscheidung …: „…“ bedeutet Nacharbeit, beendet aber den Planlauf – er
-gälte als abgeschlossen. Bitte „Weiter mit“ wählen oder „führt zu Nacharbeit“ abwählen.“ Führt eine
+gälte als abgeschlossen. Bitte „Weiter mit“ wählen oder „führt zu Nacharbeit“ abwählen.“ Dasselbe
+gilt, wenn der Weg erst nach weiteren Aufgaben endet, ohne den Standardverlauf wieder zu erreichen:
+Dann heißt es „… beendet aber nach Schritt … den Planlauf …“, und ein Klick auf den Hinweis öffnet
+diesen Schritt. Führt der Weg über seine Aufgaben in den Standardverlauf zurück oder wird auf ihm noch
+einmal entschieden, steht dort nichts. Führt eine
 spätere Antwort mit Nacharbeit auf einen Schritt, der im Standardverlauf erst noch kommt – etwa
 „Nein“ auf „Rückmeldung an Planer“ am Ende der Liste –, steht dort „Entscheidung …: „…“ bedeutet
 Nacharbeit, führt aber zu Schritt … im Standardverlauf – den durchläuft ein Plan auch nach „…“.“ mit
@@ -1799,11 +1807,13 @@ die neue Fassung an dieser Regel „Vorlage automatisch wählen“.
 Ketten lassen sich duplizieren und als **Projektvariante** abweichend pflegen; Projektvarianten erscheinen nur im Reiter *Workflows* ihres Projekts. Dort tragen die
 projektübergreifenden Workflows **Für dieses Projekt anpassen …** statt *Öffnen* (ebenso der Klick
 auf die Karte): Der Editor („Für dieses Projekt anpassen“, Unterzeile „Kopie von „…“ – wird beim
-Speichern zur Projektvariante · …“) öffnet eine Kopie mit Name und Beschreibung des Originals, und
+Speichern zur Projektvariante · …“) öffnet eine Kopie mit Name und Beschreibung des Originals – gibt
+es im Projekt schon eine Variante dieses Namens, mit „(2)“, „(3)“ … dahinter –, und
 erst *Speichern* legt die Projektvariante an („Projektvariante angelegt.“) – der übergreifende
 Workflow bleibt unverändert. Ein Löschen-Symbol haben übergreifende Workflows im Projekt nicht;
 bearbeitet und gelöscht werden sie nur unter dem Menüpunkt *Workflows*. Projektvarianten öffnet
-*Öffnen*; *Duplizieren* und *Drucken / PDF …* stehen an jeder Karte. Die eigene Rolle im
+*Öffnen*; *Duplizieren* und *Drucken / PDF …* stehen an jeder Karte. Die Kopie heißt „… (Kopie)“,
+jede weitere „… (Kopie 2)“ und so fort, auch die Kopie einer Kopie. Die eigene Rolle im
 Projekt ist **Planlaufmanagement (PLM)**.
 
 ### Nachweise: Freigabe- und Prüfbericht-Nummern
