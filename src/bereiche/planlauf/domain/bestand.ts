@@ -528,6 +528,39 @@ export function kontaktLoeschen(daten: AppData, id: ID, vorgang: Vorgang): AppDa
   };
 }
 
+/** Löscht eine projektübergreifende Funktion mit Vermerk – die Funktionen der Projekte bleiben. */
+export function standardFunktionLoeschen(daten: AppData, id: ID, vorgang: Vorgang): AppData {
+  const rolle = daten.standardRollen.find((r) => r.id === id);
+  if (!rolle) return daten;
+  return {
+    ...daten,
+    standardRollen: daten.standardRollen.filter((r) => r.id !== id),
+    geloescht: [...(daten.geloescht ?? []), loeschvermerk('funktion', id, null, funktionsName(rolle), vorgang)],
+  };
+}
+
+/** Löscht eine E-Mail-Vorlage mit Vermerk. Regeln, die sie nennen, behalten den Verweis (`vorlageFehlt`). */
+export function emailVorlageLoeschen(daten: AppData, id: ID, vorgang: Vorgang): AppData {
+  const vorlage = daten.emailVorlagen.find((x) => x.id === id);
+  if (!vorlage) return daten;
+  return {
+    ...daten,
+    emailVorlagen: daten.emailVorlagen.filter((x) => x.id !== id),
+    geloescht: [...(daten.geloescht ?? []), loeschvermerk('emailVorlage', id, null, vorlage.name, vorgang)],
+  };
+}
+
+/** Löscht einen Workflow mit Vermerk – gestartete Planläufe bleiben unverändert. */
+export function workflowLoeschen(daten: AppData, id: ID, vorgang: Vorgang): AppData {
+  const workflow = daten.templates.find((t) => t.id === id);
+  if (!workflow) return daten;
+  return {
+    ...daten,
+    templates: daten.templates.filter((t) => t.id !== id),
+    geloescht: [...(daten.geloescht ?? []), loeschvermerk('workflow', id, workflow.projectId, workflow.name, vorgang)],
+  };
+}
+
 /** Löscht einen Planlauf mit Vermerk. */
 export function laufLoeschen(daten: AppData, id: ID, vorgang: Vorgang): AppData {
   const lauf = daten.runs.find((r) => r.id === id);

@@ -11,7 +11,7 @@
  * Der Fokus landet dabei in ihm und geht nach dem Schließen an „Einspielen“
  * zurück (die Kandidaten des abgelösten Dialogs, `fokusVorDemOeffnen`).
  */
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import {
   ZUSTAND_LABEL,
   abgleichAnwenden,
@@ -26,7 +26,7 @@ import {
 import type { ID } from '../domain/types';
 import { newId, useStore } from '../store/store';
 import { Callout, EmptyState, Modal } from '../../../shared/ui';
-import { formatDate, today } from '../../../shared/dates';
+import { formatDate, today, toISO } from '../../../shared/dates';
 import { archivierteIds, registerLesen } from '../../../gemeinsam/register';
 import type { Sicherung } from './SicherungEinspielen';
 import { useErfolgsmeldung } from './useErfolgsmeldung';
@@ -39,14 +39,29 @@ const ZUSTAND_FARBE: Record<AbgleichElement['zustand'], string> = {
   gleich: 'green',
   nur_bestand: '',
   geloescht: 'red',
+  sicherung_geloescht: 'red',
 };
 
-/** Zeitpunkt für „zuletzt geändert“ – ohne Angabe „unbekannt“. */
+/** Ein Zeitpunkt in Ortszeit – ohne Angabe leer. */
 function zeitText(iso: string | null): string {
-  if (!iso) return 'unbekannt';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return 'unbekannt';
-  return d.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const d = new Date(iso ?? '');
+  return Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+/** Kennzeichen einer Zeile; auf einer Seite Gelöschtes mit dem Tag. */
+function zustandText(e: AbgleichElement): string {
+  const am = new Date(e.geloescht?.am ?? '');
+  return `${ZUSTAND_LABEL[e.zustand]}${Number.isNaN(am.getTime()) ? '' : ` am ${formatDate(toISO(am))}`}`;
+}
+
+/** Wer etwas gelöscht hat und was der Haken daran ändert. */
+function loeschText(e: AbgleichElement): string {
+  const wer = e.geloescht?.bearbeiter;
+  if (e.zustand === 'geloescht') return wer ? `Von ${wer} gelöscht – mit Haken kommt es zurück.` : 'Mit Haken kommt es zurück.';
+  const samt = e.laufend ? `, samt ${e.laufend === 1 ? '1 laufendem Planlauf' : `${e.laufend} laufenden Planläufen`}` : '';
+  return wer ? `Von ${wer} gelöscht – mit Haken auch hier${samt}.` : `Mit Haken auch hier gelöscht${samt}.`;
 }
 
 /** Text der Quelle für Protokoll und Abbruchgrund, z. B. „Sicherung vom 12.10.2026“. */
@@ -54,8 +69,8 @@ export function quelleText(sicherung: Sicherung): string {
   return sicherung.stand ? `Sicherung vom ${formatDate(sicherung.stand)}` : `Sicherung „${sicherung.datei}“`;
 }
 
-/** Was „alle wählen“ erfasst: nicht, was hier gelöscht ist oder wo der Bestand weiter ist als die Sicherung – das wählt man einzeln. */
-const mitAllen = (e: AbgleichElement) => e.waehlbar && !e.zurueck && e.zustand !== 'geloescht';
+/** Was „alle wählen“ erfasst: nicht, was eine Seite gelöscht hat oder wo der Bestand weiter ist als die Sicherung – das wählt man einzeln. */
+const mitAllen = (e: AbgleichElement) => e.waehlbar && !e.zurueck && !e.geloescht;
 
 /** Kennzeichen einer Zeile, deren Übernahme nur zurücksetzt. */
 const ZURUECK: Record<NonNullable<AbgleichElement['zurueck']>, { text: string; titel: string }> = {
@@ -82,6 +97,7 @@ export function AbgleichDialog({
 }) {
   const { data, datenAbgleichen } = useStore();
   const melden = useErfolgsmeldung();
+  const kennung = useId();
   const [getrennt, setGetrennt] = useState<ID[]>([]);
   const [kopien, setKopien] = useState<ID[]>([]);
   const [nurUnterschiede, setNurUnterschiede] = useState(true);
@@ -109,7 +125,11 @@ export function AbgleichDialog({
   }, [abgleich, gewaehlt, kopien]);
   const direkt = [...alle].filter((k) => gewaehlt.has(k)).length;
   const mitgenommen = alle.size - direkt;
+  const zuLoeschen = [...alle].filter((k) => abgleich.elemente[k].zustand === 'sicherung_geloescht').length;
   const mitWarnung = [...alle].filter((k) => abgleich.elemente[k].warnungen.length > 0).length;
+
+  /** Steht etwas nur im Bestand, sind die Stände nicht gleich – zu übernehmen gibt es trotzdem nichts. */
+  const ohneUnterschiede = abgleich.nurBestand ? 'Nichts zu übernehmen' : 'Keine Unterschiede';
 
   const sichtbar = (e: AbgleichElement) => !nurUnterschiede || e.waehlbar;
   const gruppeSichtbar = (g: AbgleichGruppe) => g.elemente.some(sichtbar);
@@ -181,7 +201,9 @@ export function AbgleichDialog({
       const ergebnis = abgleichAnwenden(d, sicherung.daten, auswahl, newId, archiviert);
       return ergebnis.ok ? ergebnis.daten : d;
     });
-    const teile = [anzahl(probe.uebernommen, 'Element übernommen', 'Elemente übernommen')];
+    const teile: string[] = [];
+    if (probe.uebernommen || !probe.geloescht) teile.push(anzahl(probe.uebernommen, 'Element übernommen', 'Elemente übernommen'));
+    if (probe.geloescht) teile.push(anzahl(probe.geloescht, 'Element gelöscht', 'Elemente gelöscht'));
     if (probe.mitgenommen) teile.push(`${probe.mitgenommen} als Abhängigkeit mitgenommen`);
     if (probe.kopien) teile.push(anzahl(probe.kopien, 'Projekt als Kopie', 'Projekte als Kopie'));
     if (probe.neuBesetzt) teile.push(`${anzahl(probe.neuBesetzt, 'Funktion', 'Funktionen')} neu besetzt`);
@@ -196,9 +218,9 @@ export function AbgleichDialog({
     const imErgebnis = alle.has(e.schluessel);
     const nurMitgenommen = imErgebnis && !direktGewaehlt;
     const v = e.vermutlichDasselbe;
-    const zuletzt: string[] = [];
-    if (e.zustand !== 'neu' && e.zustand !== 'geloescht') zuletzt.push(`Bestand: ${zeitText(e.zuletztBestand)}`);
-    if (e.zustand !== 'nur_bestand') zuletzt.push(`Sicherung: ${zeitText(e.zuletztSicherung)}`);
+    const [hier, dort] = [zeitText(e.zuletztBestand), zeitText(e.zuletztSicherung)];
+    const zuletzt = [...(hier ? [`Bestand: ${hier}`] : []), ...(dort ? [`Sicherung: ${dort}`] : [])];
+    const loeschId = e.geloescht ? `${kennung}-${e.schluessel}` : undefined;
     return (
       <li className={`ab-zeile ab-${e.zustand}`} key={e.schluessel}>
         <label className="ab-wahl">
@@ -206,6 +228,7 @@ export function AbgleichDialog({
             type="checkbox"
             checked={e.waehlbar && !gesperrt && imErgebnis}
             disabled={!e.waehlbar || gesperrt || nurMitgenommen}
+            aria-describedby={loeschId}
             onChange={(ev) => umschalten(e.schluessel, ev.target.checked)}
           />
           <span className="ab-name">
@@ -214,11 +237,7 @@ export function AbgleichDialog({
           </span>
         </label>
         <span className="ab-kennzeichen">
-          <span className={`badge ${ZUSTAND_FARBE[e.zustand]}`}>
-            {e.zustand === 'geloescht' && e.geloescht
-              ? `im Bestand gelöscht am ${formatDate(e.geloescht.am.slice(0, 10))}`
-              : ZUSTAND_LABEL[e.zustand]}
-          </span>
+          <span className={`badge ${ZUSTAND_FARBE[e.zustand]}`}>{zustandText(e)}</span>
           {e.zurueck ? (
             <span className="badge" title={ZURUECK[e.zurueck].titel}>
               {ZURUECK[e.zurueck].text}
@@ -229,15 +248,14 @@ export function AbgleichDialog({
         </span>
         {e.zustand !== 'gleich' || e.unterschiede.length || e.hinweise.length || v ? (
           <div className="ab-details">
-            {/* Das Pflichtenheft trägt keinen eigenen Zeitpunkt */}
-            {e.art !== 'pflichtenheft' ? <div>zuletzt geändert – {zuletzt.join(' · ')}</div> : null}
-            {e.zustand === 'geloescht' && e.geloescht ? (
-              <div className="ab-hinweis">
-                Im Bestand von {e.geloescht.bearbeiter || 'unbekannt'} gelöscht ({zeitText(e.geloescht.am)}) – nur auf
-                ausdrücklichen Wunsch wieder übernehmen.
+            {/* Nicht alles trägt einen Zeitpunkt – Gewerke, Vorlagen und das Pflichtenheft nicht */}
+            {zuletzt.length ? <div>zuletzt geändert – {zuletzt.join(' · ')}</div> : null}
+            {e.geloescht ? (
+              <div id={loeschId} className={imErgebnis && !gesperrt && e.zustand === 'sicherung_geloescht' ? 'text-rot-text' : undefined}>
+                {loeschText(e)}
               </div>
             ) : null}
-            {e.zustand === 'nur_bestand' ? <div>Bleibt unverändert.</div> : null}
+            {e.zustand === 'nur_bestand' && !e.hinweise.length ? <div>Bleibt unverändert.</div> : null}
             {e.unterschiede.length ? <div className="ab-unterschiede">{e.unterschiede.join(' · ')}</div> : null}
             {/* Gedämpft, solange „im Bestand weiter“ nicht gewählt ist: Da ist nichts zu tun */}
             {e.warnungen.map((w) => (
@@ -336,6 +354,7 @@ export function AbgleichDialog({
             {anzahl(direkt, 'Element', 'Elemente')} gewählt
             {mitgenommen ? `, ${mitgenommen} mitgenommen` : ''}
             {kopien.length ? `, ${anzahl(kopien.length, 'Projekt', 'Projekte')} als Kopie` : ''}
+            {zuLoeschen ? <span className="text-rot-text">{`, ${zuLoeschen} zu löschen`}</span> : null}
             {mitWarnung ? <span className="text-rot-text">{`, ${mitWarnung} mit Warnung`}</span> : null}
           </span>
           <span className="spacer" />
@@ -359,7 +378,7 @@ export function AbgleichDialog({
           Nur Unterschiede
         </label>
         <span className="ab-zahl">
-          {abgleich.unterschiede === 0 ? 'Keine Unterschiede' : anzahl(abgleich.unterschiede, 'Unterschied', 'Unterschiede')}
+          {abgleich.unterschiede === 0 ? ohneUnterschiede : anzahl(abgleich.unterschiede, 'Unterschied', 'Unterschiede')}
         </span>
         <span className="spacer" />
         <button type="button" className="btn btn-sm btn-outline" onClick={() => setGewaehlt(new Set(vorbelegung(abgleich)))}>
@@ -387,8 +406,12 @@ export function AbgleichDialog({
       {nichtsZuZeigen ? (
         <EmptyState
           icon="check"
-          titel="Keine Unterschiede"
-          text="Die Sicherung enthält nichts, was vom Bestand in diesem Browser abweicht."
+          titel={ohneUnterschiede}
+          text={
+            abgleich.nurBestand
+              ? `${anzahl(abgleich.nurBestand, 'Element steht', 'Elemente stehen')} nur im Bestand.`
+              : 'Die Sicherung enthält nichts, was vom Bestand in diesem Browser abweicht.'
+          }
         />
       ) : (
         <>

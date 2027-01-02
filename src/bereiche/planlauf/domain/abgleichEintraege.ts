@@ -691,6 +691,15 @@ function ohneNeueEintragung(lauf: PlanRun, nach: PlanRun): string[] {
   return [...status, ...schritte];
 }
 
+/** Die jüngsten Eintragungen des Änderungsprotokolls in Worten: „…; …; … und 4 weitere Einträge“. */
+export function eintragungenText(zeilen: Pick<ProtokollEintrag, 'zeitpunkt' | 'text'>[]): string {
+  const sortiert = [...zeilen].sort((a, b) => (a.zeitpunkt < b.zeitpunkt ? -1 : a.zeitpunkt > b.zeitpunkt ? 1 : 0));
+  // Läufe zweier Indizes tragen dieselbe Zeile, wenn beide betroffen waren
+  const texte = [...new Map(sortiert.map((z) => [`${z.zeitpunkt}|${z.text}`, protokollText(z)])).values()];
+  const mehr = texte.length - 3;
+  return `${texte.slice(-3).join('; ')}${mehr > 0 ? ` und ${anzahl(mehr, 'weiterer Eintrag', 'weitere Einträge')}` : ''}`;
+}
+
 /** Warnungen zu einem Eintrag: was die Übernahme von `ziel` (Eintrag und Planläufe) hier zurücknimmt. */
 function warnungenZu(p: Paar, ziel: PlanDocument, zielLaeufe: Map<ID, PlanRun>, vorlagen: ReadonlySet<ID>, istOben: boolean): string[] {
   const wo = istOben ? '' : ` – ${eintragName(p.b)}`;
@@ -714,17 +723,7 @@ function warnungenZu(p: Paar, ziel: PlanDocument, zielLaeufe: Map<ID, PlanRun>, 
       return !alt || !neu || verschieden(formSchritt(alt), formSchritt(neu));
     });
   });
-  if (zurueck.length) {
-    zurueck.sort((a, b) => (a.zeitpunkt < b.zeitpunkt ? -1 : a.zeitpunkt > b.zeitpunkt ? 1 : 0));
-    // Läufe zweier Indizes tragen dieselbe Zeile, wenn beide betroffen waren
-    const texte = [...new Map(zurueck.map((z) => [`${z.zeitpunkt}|${z.text}`, protokollText(z)])).values()];
-    const mehr = texte.length - 3;
-    warnungen.push(
-      `Nimmt zurück, was hier eingetragen wurde${wo}: ${texte.slice(-3).join('; ')}${
-        mehr > 0 ? ` und ${anzahl(mehr, 'weiterer Eintrag', 'weitere Einträge')}` : ''
-      }.`,
-    );
-  }
+  if (zurueck.length) warnungen.push(`Nimmt zurück, was hier eingetragen wurde${wo}: ${eintragungenText(zurueck)}.`);
 
   const stand = p.bLaeufe.flatMap((lauf) => {
     const nach = zielLaeufe.get(lauf.id);
@@ -795,13 +794,16 @@ export interface EintragsZeile {
 /**
  * Vergleicht die Einträge samt Planläufen. `s` ist die Sicherung in den Kennungen des Bestands, `geloescht`
  * sagt, ob der Bestand einen Eintrag bzw. Planlauf gelöscht hat. Gelöschte Planläufe, deren Eintrag der
- * Bestand noch führt, stehen nicht in den Zeilen, sondern in `geloeschteLaeufe`.
+ * Bestand noch führt, stehen nicht in den Zeilen, sondern in `geloeschteLaeufe`. Umgekehrt sind `ohneLaeufe` die
+ * Planläufe des Bestands, die die Sicherung gelöscht hat: Über sie entscheidet ihre eigene Zeile.
  */
 export function eintraegeVergleichen(
-  bestand: AppData,
+  bestandRoh: AppData,
   sRoh: AppData,
   geloescht: (art: 'eintrag' | 'lauf', id: ID) => boolean,
+  ohneLaeufe: ReadonlySet<ID>,
 ): { zeilen: EintragsZeile[]; geloeschteLaeufe: PlanRun[] } {
+  const bestand = ohneLaeufe.size ? { ...bestandRoh, runs: bestandRoh.runs.filter((r) => !ohneLaeufe.has(r.id)) } : bestandRoh;
   const klartext = klartextAus(bestand, sRoh);
   const bDocs = new Map(bestand.documents.map((d) => [d.id, d]));
   const bLaeufe = new Map(bestand.runs.map((r) => [r.id, r]));
@@ -974,8 +976,17 @@ function laufBeenden(r: PlanRun, v: Vermerk): PlanRun {
   };
 }
 
-/** Übernimmt eine Eintragseinheit samt ihrer Läufe aus der (abgebildeten) Sicherung. */
-export function einheitUebernehmen(d: AppData, b: Einheit | undefined, s: Einheit, v: Vermerk): { daten: AppData; beendet: number } {
+/**
+ * Übernimmt eine Eintragseinheit samt ihrer Läufe aus der (abgebildeten) Sicherung. `ohneLaeufe`: Planläufe, die
+ * eine eigene Zeile haben (`eintraegeVergleichen`) – sie bleiben, solange sie neben dem Übernommenen Platz haben.
+ */
+export function einheitUebernehmen(
+  d: AppData,
+  b: Einheit | undefined,
+  s: Einheit,
+  v: Vermerk,
+  ohneLaeufe: ReadonlySet<ID>,
+): { daten: AppData; beendet: number } {
   const sDocIds = new Set(s.docs.map((x) => x.id));
   const laeuft = new Set(s.runs.filter((r) => r.status === 'laufend').map((r) => r.documentId));
   const verzeichnisse = new Map(d.documents.filter((x) => x.kind === 'verzeichnis').map((x) => [x.id, x]));
@@ -1000,8 +1011,8 @@ export function einheitUebernehmen(d: AppData, b: Einheit | undefined, s: Einhei
   let beendet = 0;
   runs = runs.map((r) => {
     if (sRunIds.has(r.id) || !einheitDocs.has(r.documentId) || !istAktuellerLauf(r)) return r;
-    if (!sDocIds.has(r.documentId)) {
-      // Eintrag nur im Bestand: der Lauf bleibt, solange er der einzige eigenständige ist
+    if (!sDocIds.has(r.documentId) || ohneLaeufe.has(r.id)) {
+      // Eintrag nur im Bestand bzw. Lauf mit eigener Zeile: Er bleibt, solange er der einzige eigenständige ist
       const doc = documents.find((x) => x.id === r.documentId);
       const allein = !runs.some((x) => x.id !== r.id && x.documentId === r.documentId && istAktuellerLauf(x));
       if (doc && hatEigenenPlanlauf(doc, documents) && allein) return r;
