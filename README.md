@@ -944,7 +944,8 @@ Platzhalter im Feld der Codierung.
 Plan angekündigt, aber noch nicht eingegangen – seine Bezeichnung steht in Planliste und
 Planlaufliste **gelb**, in der Planlaufliste trägt er den Status **Angekündigt** (nach ihm lässt sich
 auch filtern und sortieren), in der Planliste das Kennzeichen *Angekündigt* am Titel und in der Spalte
-*Planlauf*. Ist der Eingang überfällig, lautet der Status in der Planlaufliste **Überfällig**, in der
+*Planlauf*. Ist der Eingang demnächst fällig oder überfällig, geht in der Planlaufliste die Frist vor –
+ihr Status lautet **Demnächst fällig** bzw. **Überfällig** wie in Übersicht und Fristenliste –, in der
 Planliste bleibt es bei *Angekündigt*; die Bezeichnung bleibt gelb. Abgeschlossene
 Planläufe stehen in **Grün**, abgebrochene grau.
 
@@ -1455,10 +1456,10 @@ zuständig ist, keinen Zwischenstand – auch wenn zwei Personen ihre Funktionen
 Der erste Reiter eines Projekts, **Planläufe**, zeigt Kennzahlen und die Planlaufliste; die Kacheln
 **Demnächst fällige Planläufe** und **Überfällige Planläufe** zählen wie die Liste Planläufe – ein
 Lauf zählt, sobald einer seiner anstehenden Schritte demnächst fällig bzw. überfällig ist; stehen in einem Lauf mehrere
-an, zählt er einmal (ein Eingang beim Planlaufmanagement gilt, solange er nicht überfällig ist, als
-„Angekündigt“). Ein Klick setzt die übrigen Filter und die Suche zurück, den Statusfilter der Liste
-auf „Demnächst fällig“ bzw. „Überfällig“ und rollt zu ihr – die Liste zeigt dann genau so viele Planläufe, wie
-die Kachel zählt. Je Eintrag
+an, zählt er einmal. Ein ausstehender Eingang beim Planlaufmanagement zählt mit; „Angekündigt“ heißt
+er nur, solange er noch nicht demnächst fällig ist. Ein Klick setzt die übrigen Filter und die Suche
+zurück, den Statusfilter der Liste auf „Demnächst fällig“ bzw. „Überfällig“ und rollt zu ihr – die
+Liste zeigt dann genau so viele Planläufe, wie die Kachel zählt. Je Eintrag
 steht in der Spalte **Aktueller Stand** der zuletzt erledigte Prozessschritt vor dem offenen –
 übersprungene Schritte zählen nicht, und auch nach dem Wiederöffnen eines früheren Schritts liegt er
 nie dahinter; nach einem Rücksprung ist es der zuletzt bis zum Wiedereingang erledigte –, darunter
@@ -2666,9 +2667,9 @@ Auswahl und Stelle (siehe [Planläufe](#planläufe-soll-ist-termine), *Zurück*)
   auf dem Telefon sind die Angaben untereinander gestapelt. Gewerk und Ampelpunkt entfallen in den
   Karten. Maßgeblich ist die Breite der Karte, nicht des Fensters (Grenze bei 900 px): Mit
   ausgeklappter Seitenleiste wechselt die Liste früher als mit eingeklappter. *Meine To-Dos* der
-  Übersicht wechseln an derselben Grenze (Gewerk und Projekt bleiben dort stehen;
-  `.pl-listenrahmen` in `components/auswahl.css`). Lange Codierungen brechen hinter einem Unterstrich
-  um (`CodierungText` in `components/common.tsx`).
+  Übersicht wechseln an derselben Grenze (Gewerk und Projekt bleiben dort stehen, auf dem Telefon das
+  Projekt in der Unterzeile; `.pl-listenrahmen` in `components/auswahl.css`). Lange Codierungen
+  brechen hinter einem Unterstrich um (`CodierungText` in `components/common.tsx`).
 * **Mehrfachauswahl:** Über die Kästchen lassen sich Schritte wählen, mit dem Kästchen im
   Tabellenkopf alle angezeigten – in den Karten steht es mit dem Text „Alle angezeigten Schritte
   auswählen“ über der ersten. Die [Aktionsleiste](#aktionsleiste-der-listen) unten im Fenster nennt
@@ -3059,7 +3060,12 @@ Die Übersicht zeigt Kennzahlen, die eigenen **To-Dos** (*Meine To-Dos als Planl
 anstehenden Schritte, die bei Ihnen selbst liegen – eigener Kontakt, ohne Person die Funktion
 Planlaufmanagement; selbst übernommene ja, abgegebene nicht; ebenso Kachel und Zähler) und
 die laufenden Planläufe nach Projekt gegliedert. An den To-Dos stehen der Erledigt-Haken und am
-eigenen Versandschritt **Versandmail …**; erinnert wird an eigene Schritte nicht. Alle vier
+eigenen Versandschritt **Versandmail …**; erinnert wird an eigene Schritte nicht. Ist die Versandmail
+schon vorbereitet, steht unter dem Status derselbe Vermerk wie in der Fristenliste („Versandmail am …“,
+der Empfänger im Tooltip; `EmailVermerk` in `components/common.tsx`). Liegt kein Schritt bei Ihnen,
+heißt es „Nichts offen“, fehlen Projekte ohne Stern „Nichts offen in den markierten Projekten“. Auf dem
+Telefon nennt die Unterzeile eines To-Dos das Projekt, sobald mehrere gezeigt werden, und die Tabelle
+*Projekte* zeigt allein Projekt, „Demnächst fällig“ und „Überfällig“. Alle vier
 Kacheln führen weiter: **Laufende Planläufe** rollt zur Karte *Projekte*, **To-Dos
 (Planlaufmanagement)** zur Karte *Meine To-Dos als Planlaufmanagement* (die Adresse bleibt, der
 Tastaturfokus geht an die Überschrift der Karte – sie trägt einen Rahmen, bis sie ihn abgibt, auch
@@ -4656,8 +4662,9 @@ src/
                      heißen (abweichendeSchritte), welche ihm fehlen (fehlendeSchritte) und ob der
                      Workflow seit dem Start geändert wurde (folgtFruehererFassung); dafür, wann
                      sich der Ablauf eines Workflows zuletzt geändert hat (ablaufStandNachziehen)
-        uebersicht.ts  Gliederung und Zeilenwerte der Planlaufliste – auch für den Export; Planlauf
-                     und Stand je Eintrag der Planliste (planlaufZeilen)
+        uebersicht.ts  Gliederung und Zeilenwerte der Planlaufliste – auch für den Export –, ihr
+                     Status (statusWert); Planlauf und Stand je Eintrag der Planliste
+                     (planlaufZeilen)
         export.ts    Kurz- und Langfassung für Excel und PDF (Kurzfassung auf Wunsch mit
                      Freigabe-Nr. und Terminen aus dem Terminnachweis); Gemeinsames aller Excel-Blätter
                      des Exports (blattMitFilter)

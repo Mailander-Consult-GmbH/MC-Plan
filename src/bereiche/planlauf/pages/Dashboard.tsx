@@ -8,9 +8,12 @@
  * „Projekte“ bzw. zur Karte „Meine To-Dos als Planlaufmanagement“
  * (`zuAbschnitt`). An den
  * eigenen To-Dos gibt es keine Erinnerung an sich selbst; an einem eigenen
- * Versandschritt steht stattdessen „Versandmail …“. In einem schmalen Rahmen
+ * Versandschritt steht stattdessen „Versandmail …“, und ist sie schon
+ * vorbereitet, sagt es der Vermerk unter dem Status (EmailVermerk, derselbe wie
+ * in der Fristenliste). In einem schmalen Rahmen
  * werden die To-Dos wie die Fristenliste zu Karten (`.pl-listenrahmen` in
- * components/auswahl.css).
+ * components/auswahl.css); auf dem Telefon steht das Projekt in ihrer
+ * Unterzeile, und die Tabelle „Projekte“ zeigt allein die Fristenlage.
  */
 import { eigeneTodos, eigenstaendigeLaeufe, istAktiv, offeneFristen } from '../domain/engine';
 import { mittlererFortschritt } from '../domain/uebersicht';
@@ -21,7 +24,7 @@ import { nachProjektnummer, ohneStern } from '../domain/markierung';
 import { EIGENE_ROLLE, type Project } from '../domain/types';
 import type { Route } from '../lib/router';
 import { useStore } from '../store/store';
-import { AmpelBadge, AmpelPunkt, CodierungText, eintragName } from '../components/common';
+import { AmpelBadge, AmpelPunkt, CodierungText, EmailVermerk, eintragName } from '../components/common';
 import { OhneSternHinweis } from '../components/OhneSternHinweis';
 import { Card, CardHeader, EmptyState, Progress, Stat, alsKlickZeile } from '../../../shared/ui';
 import { SammelErinnern } from '../components/SammelErinnern';
@@ -116,13 +119,10 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
         {todos.length === 0 ? (
           <EmptyState
             icon="check"
-            titel="Nichts offen"
-            // Fehlen Projekte ohne Stern, gilt die Aussage nur für die gezeigten
-            text={
-              ohneStern(data.projects, archiviert).length > 0
-                ? 'In den markierten Projekten liegt derzeit kein Schritt bei Ihnen.'
-                : 'Derzeit liegt kein Schritt bei Ihnen.'
-            }
+            // Fehlen Projekte ohne Stern, gilt die Aussage nur für die gezeigten – wie in der Fristenliste schon im Titel
+            {...(ohneStern(data.projects, archiviert).length > 0
+              ? { titel: 'Nichts offen in den markierten Projekten', text: 'Dort liegt derzeit kein Schritt bei Ihnen.' }
+              : { titel: 'Nichts offen', text: 'Derzeit liegt kein Schritt bei Ihnen.' })}
           />
         ) : (
           <div className="table-scroll pl-listenrahmen">
@@ -156,6 +156,10 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                           const doc = data.documents.find((d) => d.id === f.run.documentId);
                           return <CodierungText text={doc ? eintragName(doc) : f.run.name} />;
                         })()}
+                        {/* Wo schmal die Spalte „Projekt“ entfällt (col-optional), steht es hier – wie in der Fristenliste */}
+                        {projekte.length > 1 ? (
+                          <span className="min-[641px]:hidden"> · {f.project.nummer || f.project.name}</span>
+                        ) : null}
                       </div>
                     </td>
                     <td className="small muted">
@@ -170,6 +174,7 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                     </td>
                     <td>
                       <AmpelBadge ampel={f.ampel} />
+                      <EmailVermerk run={f.run} step={f.step} />
                     </td>
                     <td className="actions">
                       {/* Die To-Dos liegen bei der eigenen Person (eigeneTodos) – keine Erinnerung an sich
@@ -209,16 +214,18 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
           )
         ) : (
           <div className="table-scroll">
-            <table className="table">
+            {/* Auf dem Telefon bleiben Projekt, „Demnächst fällig“ und „Überfällig“ (.pl-projekttabelle in
+                components/auswahl.css); das Projekt öffnet die Zeile selbst */}
+            <table className="table pl-projekttabelle">
               <thead>
                 <tr>
                   <th>Projekt</th>
-                  <th className="zahl">Pläne &amp; Verzeichnisse</th>
-                  <th className="zahl">Laufende Planläufe</th>
+                  <th className="zahl col-optional">Pläne &amp; Verzeichnisse</th>
+                  <th className="zahl col-optional">Laufende Planläufe</th>
                   <th className="zahl">Demnächst fällig</th>
                   <th className="zahl">Überfällig</th>
-                  <th style={{ width: 170 }}>Fortschritt</th>
-                  <th className="actions" />
+                  <th className="col-optional" style={{ width: 170 }}>Fortschritt</th>
+                  <th className="actions col-optional" />
                 </tr>
               </thead>
               <tbody>
@@ -247,21 +254,21 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                           <strong>{project.name}</strong>
                         </div>
                       </td>
-                      <td className={`zahl ${eintraege.length ? '' : 'leer'}`}>{eintraege.length}</td>
-                      <td className={`zahl ${laufendeLaeufe.length ? '' : 'leer'}`}>{laufendeLaeufe.length}</td>
+                      <td className={`zahl col-optional ${eintraege.length ? '' : 'leer'}`}>{eintraege.length}</td>
+                      <td className={`zahl col-optional ${laufendeLaeufe.length ? '' : 'leer'}`}>{laufendeLaeufe.length}</td>
                       <td className={`zahl ${bald ? '' : 'leer'}`} style={{ color: bald ? 'var(--orange-text)' : undefined }}>
                         {bald}
                       </td>
                       <td className={`zahl ${spaet ? '' : 'leer'}`} style={{ color: spaet ? 'var(--rot-text)' : undefined }}>
                         {spaet}
                       </td>
-                      <td>
+                      <td className="col-optional">
                         <span className="row" style={{ gap: 8 }}>
                           <Progress wert={pct} />
                           <span className="small tertiary">{pct}%</span>
                         </span>
                       </td>
-                      <td className="actions">
+                      <td className="actions col-optional">
                         <button
                           type="button"
                           className="btn btn-ghost btn-sm"

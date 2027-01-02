@@ -1,6 +1,6 @@
 /** Fachliche Anzeige-Bausteine, die in mehreren Ansichten gebraucht werden. */
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
-import { emailArt } from '../domain/email';
+import { emailArt, emailsVon, erinnerungenVon, versandmailVermerke } from '../domain/email';
 import { AMPEL_LABEL, type Ampel } from '../domain/engine';
 import {
   DOCUMENT_KIND_LABEL,
@@ -138,6 +138,37 @@ export function zeitpunktTag(iso: string): string {
 export function erinnerungText(e: Erinnerung, run: Pick<PlanRun, 'steps'>, step: Pick<RunStep, 'id' | 'versandAnliegen'>): string {
   const an = e.kontaktName || e.an;
   return `${emailArt(e, run, step)} vorbereitet am ${zeitpunktTag(e.zeitpunkt)}${an ? ` an ${an}` : ''}`;
+}
+
+/**
+ * Unter dem Status eines anstehenden Schritts – in der Fristenliste und an den To-Dos
+ * der Übersicht: die letzte Erinnerung bzw. Mahnung („gemahnt am 31.12.2026 (2×)“ –
+ * gezählt sind die gleicher Art), ohne eine die letzte andere E-Mail („Versandmail
+ * am …“). Die Versandmail steht auch dann da, wenn sie noch am Versandschritt davor
+ * vermerkt wurde („Versandmail …“ vor dem Erledigen, `versandmailVermerke`). Alle mit
+ * Zeitpunkt und Empfänger nennt der Tooltip.
+ */
+export function EmailVermerk({ run, step }: { run: PlanRun; step: RunStep }) {
+  const emails = [...versandmailVermerke(run, step), ...emailsVon(step)].sort((a, b) =>
+    a.zeitpunkt.localeCompare(b.zeitpunkt),
+  );
+  if (emails.length === 0) return null;
+  const erinnerungen = erinnerungenVon(step);
+  const letzte = erinnerungen[erinnerungen.length - 1] ?? emails[emails.length - 1];
+  const gemahnt = letzte.anlass === 'ueberfaellig';
+  const anzahl = erinnerungen.filter((e) => (e.anlass === 'ueberfaellig') === gemahnt).length;
+  const art = erinnerungen.length === 0 ? emailArt(letzte, run, step) : gemahnt ? 'gemahnt' : 'erinnert';
+  return (
+    <div
+      className="tertiary small"
+      title={emails
+        .map((e) => `${emailArt(e, run, step)} am ${zeitpunktText(e.zeitpunkt)}${e.kontaktName || e.an ? ` an ${e.kontaktName || e.an}` : ''}`)
+        .join('\n')}
+    >
+      {art} am {zeitpunktTag(letzte.zeitpunkt)}
+      {anzahl > 1 ? ` (${anzahl}×)` : ''}
+    </div>
+  );
 }
 
 /** Seite, der ein Verzug zugerechnet wird; ohne Seite der Hinweis „Seite fehlt“. */

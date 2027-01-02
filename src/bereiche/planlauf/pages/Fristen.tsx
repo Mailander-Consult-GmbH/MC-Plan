@@ -62,12 +62,12 @@ import { relativText, verschiebungText, zeitrahmen } from '../domain/zaehlweise'
 import { sollStand } from '../domain/bestand';
 import type { EingangSollAenderung } from '../domain/planlisteAktionen';
 import { SEITE_LABEL, type Contact, type PlanDocument, type PlanRun, type Project, type RunStep, type Seite } from '../domain/types';
-import { emailArt, emailsVon, erinnerungenVon, versandmailVermerke } from '../domain/email';
+import { erinnerungenVon } from '../domain/email';
 import { personSchluessel } from '../domain/empfaenger';
 import type { FristFilter, Route } from '../lib/router';
 import { LISTE, useGemerkt, useWiederhergestellt } from '../lib/listenZustand';
 import { useStore } from '../store/store';
-import { AmpelBadge, AmpelPunkt, CodierungText, eintragName, zeitpunktTag, zeitpunktText } from '../components/common';
+import { AmpelBadge, AmpelPunkt, CodierungText, EmailVermerk, eintragName } from '../components/common';
 import { Callout, Card, CardHeader, EmptyState, Field, Modal, Search, Segmented, Select, TextInput, beiEnter } from '../../../shared/ui';
 import { useToast } from '../../../shared/toast';
 import { AuswahlLeiste, AuswahlSprung } from '../components/AuswahlLeiste';
@@ -147,36 +147,6 @@ function erinnertPasst(step: RunStep, filter: ErinnertFilter, jetzt: number): bo
   if (filter === 'letzteWoche') return zuletzt !== null && jetzt - zuletzt <= WOCHE;
   const frist = filter === 'woche' ? WOCHE : 2 * WOCHE;
   return zuletzt === null || jetzt - zuletzt > frist;
-}
-
-/**
- * Unter dem Status: die letzte Erinnerung bzw. Mahnung („gemahnt am 31.12.2026 (2×)“ –
- * gezählt sind die gleicher Art), ohne eine die letzte andere E-Mail („Versandmail
- * am …“). Die Versandmail steht auch dann da, wenn sie noch am Versandschritt davor
- * vermerkt wurde („Versandmail …“ vor dem Erledigen, `versandmailVermerke`). Alle mit
- * Zeitpunkt und Empfänger nennt der Tooltip.
- */
-function EmailVermerk({ run, step }: { run: PlanRun; step: RunStep }) {
-  const emails = [...versandmailVermerke(run, step), ...emailsVon(step)].sort((a, b) =>
-    a.zeitpunkt.localeCompare(b.zeitpunkt),
-  );
-  if (emails.length === 0) return null;
-  const erinnerungen = erinnerungenVon(step);
-  const letzte = erinnerungen[erinnerungen.length - 1] ?? emails[emails.length - 1];
-  const gemahnt = letzte.anlass === 'ueberfaellig';
-  const anzahl = erinnerungen.filter((e) => (e.anlass === 'ueberfaellig') === gemahnt).length;
-  const art = erinnerungen.length === 0 ? emailArt(letzte, run, step) : gemahnt ? 'gemahnt' : 'erinnert';
-  return (
-    <div
-      className="tertiary small"
-      title={emails
-        .map((e) => `${emailArt(e, run, step)} am ${zeitpunktText(e.zeitpunkt)}${e.kontaktName || e.an ? ` an ${e.kontaktName || e.an}` : ''}`)
-        .join('\n')}
-    >
-      {art} am {zeitpunktTag(letzte.zeitpunkt)}
-      {anzahl > 1 ? ` (${anzahl}×)` : ''}
-    </div>
-  );
 }
 
 export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => void; startFilter?: FristFilter }) {

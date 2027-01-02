@@ -99,9 +99,9 @@ export function Uebersicht({
   const massgeblich = massgeblicheLaeufe(data, project.id);
   /**
    * Status eines Laufs als Filterwerte – je anstehendem Schritt seine Ampel,
-   * solange der Eingang beim Planlaufmanagement aussteht „angekündigt“ (ein
-   * überfälliger Eingang zählt als überfällig). Der Filter trifft einen Lauf,
-   * sobald einer seiner Schritte passt.
+   * solange der Eingang beim Planlaufmanagement aussteht „angekündigt“ (ist er
+   * demnächst fällig oder überfällig, zählt die Frist). Der Filter trifft einen
+   * Lauf, sobald einer seiner Schritte passt.
    */
   const statusVon = (r: (typeof laeufe)[number]) =>
     statusWerte(r, anstehendeSchritte(r), vorlaufVon(project));
