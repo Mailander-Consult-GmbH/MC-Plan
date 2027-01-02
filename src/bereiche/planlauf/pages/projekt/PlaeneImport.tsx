@@ -42,6 +42,12 @@
  * die dabei angelegten Pakete und Verzeichnisse fragen danach. An vorhandenen
  * Einträgen ändert ein leeres Gewerk nichts.
  *
+ * Beispiele der Vorlage: Eine Zeile, die in Codierung und Titel einer
+ * Beispielzeile der Vorlage gleicht (`istPlanBeispiel` in domain/importVorlagen.ts),
+ * ist nicht vorgewählt, bleibt aber wählbar. Sie trägt keine Hinweise, zählt in
+ * der Zählzeile für sich und sagt nichts über die Datei – weder über ihr Gewerk
+ * noch darüber, wie viele Angaben eine Zeile üblicherweise hat.
+ *
  * Prüfungen je Zeile: unbekannte Art, unbekanntes Gewerk, unlesbares oder
  * ungültiges Datum und eine Codierung, die mehrfach vorkommt. Dazu bei Zeilen,
  * die einen Eintrag anlegen würden („neu“):
@@ -161,7 +167,9 @@ import {
   PLAN_KOPFZEILE as KOPFZEILE,
   PLAN_SPALTEN as SPALTEN,
   exportAusKaPlan,
+  istPlanBeispiel,
   nichtErkannteAngaben,
+  ohneBeispielVermerk,
   planSpalten,
   planVorlageLaden,
 } from '../../domain/importVorlagen';
@@ -251,6 +259,11 @@ interface Zeile {
    * der Form nach ein Plan, vorgewählt und nur mit Hinweis. Sonst `null`.
    */
   wenigAngaben: WenigAngaben | null;
+  /**
+   * Beispielzeile der Vorlage (`istPlanBeispiel`) – nicht vorgewählt, aber wählbar. Ausnahme: Ein anderer Index als
+   * an einem vorhandenen Eintrag ist von Hand geändert und gilt wie an jeder Zeile.
+   */
+  beispiel: boolean;
   /** Die Liste nennt den Plan entfallen („entfällt“ als Index oder Eingang Soll, `entfaellt`) – nicht vorgewählt. */
   entfallen: boolean;
   /** Neue Zeile ohne Plancodierung in einer Datei, die sonst eine führt – sie bleibt vorgewählt. */
@@ -445,7 +458,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
    * (`null`) das der Datei (`gewerkDerDatei`). Die Wahl gilt für das gelesene Blatt.
    */
   const [gewerkWahl, setGewerkWahl] = useState<string | null>(null);
-  const gewerkVorwahl = gewerkWieInListe(gewerke, gewerkDerDatei(vorschau));
+  const gewerkVorwahl = gewerkWieInListe(gewerke, gewerkDerDatei(vorschau.filter((z) => !z.beispiel)));
   /** Neue Zeile ohne Gewerk – für sie gilt das Feld. */
   const gewerkFehlt = (z: Zeile) => z.abgleich.stand === 'neu' && !z.wiederholung && !z.doc.gewerk;
   /** Gefragt wird nach dem Gewerk nur für Pläne und Planverzeichnisse, die der Import anlegen soll – ein Planpaket braucht keines. */
@@ -633,13 +646,15 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         kind: artLesen(wert(zeile, 'art')).kind,
         nummer: wert(zeile, 'nummer'),
         titel: wert(zeile, 'titel'),
+        // Die Beispiele der Vorlage gehören nicht zur Liste: Was die Datei sonst führt und mehrfach nennt, sagen die übrigen Zeilen
+        beispiel: istPlanBeispiel(wert(zeile, 'nummer'), wert(zeile, 'titel')),
       }));
       const bekannt = (kind: DocumentKind, name: string) =>
         vorhandene.some((d) => d.kind === kind && heisst(d, name)) ||
-        inDatei.some((e) => e.kind === kind && heisst(e, name));
+        inDatei.some((e) => !e.beispiel && e.kind === kind && heisst(e, name));
       /** Schlüssel einer Zeile, um Wiederholungen in der Datei zu erkennen – Codierung, sonst Titel. */
-      const dateiSchluessel = (e: { kind: DocumentKind; nummer: string; titel: string }) =>
-        `${e.kind === 'paket' ? 'paket' : 'eintrag'}:${codierungSchluessel(e.nummer) || `titel:${e.titel.trim().toLowerCase()}`}`;
+      const dateiSchluessel = (e: (typeof inDatei)[number]) =>
+        `${e.beispiel ? 'beispiel' : e.kind === 'paket' ? 'paket' : 'eintrag'}:${codierungSchluessel(e.nummer) || `titel:${e.titel.trim().toLowerCase()}`}`;
       /**
        * Nennt die Datei eine Codierung mehrfach, gilt die Zeile mit dem höchsten Index
        * (geltendeZeile); lassen sich die Indizes nicht vergleichen, die erste.
@@ -666,17 +681,21 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       // Zwischenüberschriften, Summen- und Fußzeilen: Zeilen mit auffällig wenig gefüllten Zellen –
       // gezählt über alle Spalten der Datei, auch die keinem Feld zugeordneten
       const angabenVon = (zeile: string[]) => zeile.filter((zelle) => zelle.trim()).length;
-      const wenigVon = (gezaehlt: string[][]) =>
-        auffaelligWenigAngaben(
-          gezaehlt.map((zeile) => {
-            const art = wert(zeile, 'art');
-            return {
-              angaben: angabenVon(zeile),
-              artGenannt: Boolean(art) && artLesen(art).bekannt,
-              nummerUndTitel: Boolean(wert(zeile, 'nummer')) && Boolean(wert(zeile, 'titel')),
-            };
-          }),
+      const wenigVon = (gezaehlt: string[][]) => {
+        const stufen = auffaelligWenigAngaben(
+          gezaehlt
+            .filter((_, i) => !inDatei[i].beispiel)
+            .map((zeile) => {
+              const art = wert(zeile, 'art');
+              return {
+                angaben: angabenVon(zeile),
+                artGenannt: Boolean(art) && artLesen(art).bekannt,
+                nummerUndTitel: Boolean(wert(zeile, 'nummer')) && Boolean(wert(zeile, 'titel')),
+              };
+            }),
         );
+        return inDatei.map((e) => (e.beispiel ? null : (stufen.shift() ?? null)));
+      };
       // Ob eine Zeile auffällt, sagen ihre eigenen Zellen: „Los 2“ mitten in einem Block bleibt eine Überschrift, und
       // gefüllte Nachbarzeilen machen keinen Plan verdächtig. Verbundene Werte entlasten nur, wer Codierung und Titel hat
       const selbstGenannt = mitInhalt.map((zeile) => eigene.get(zeile) ?? zeile);
@@ -685,7 +704,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         stufe && [spalten.nummer, spalten.titel].every((s) => s === undefined || mitInhalt[i][s]) ? mitVerbundenen[i] : stufe,
       );
       // Führt die Datei sonst eine Plancodierung? Nur dann ist eine Zeile ohne eine Auskunft wert
-      const fuehrtCodierung = inDatei.some((e, i) => codierungGeprueft(e.kind) && Boolean(e.nummer) && !wenig[i]);
+      const fuehrtCodierung = inDatei.some((e, i) => codierungGeprueft(e.kind) && Boolean(e.nummer) && !wenig[i] && !e.beispiel);
 
       const ergebnis: Zeile[] = mitInhalt.map((zeile, i) => {
         const artRoh = wert(zeile, 'art');
@@ -813,6 +832,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         }
 
         const waehlbar = abgleich.stand !== 'gleich' && !wiederholt;
+        const beispiel = inDatei[i].beispiel && abgleich.stand !== 'index';
         return {
           wiederholung: wiederholt ? `Wiederholung in der Datei – übernommen wird ${geltendeAngabe}` : null,
           doc: {
@@ -825,18 +845,20 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             planungsphase: eintrag.planungsphase,
             eingangSoll,
             datum: ausgabe,
-            bemerkung: wert(zeile, 'bemerkung'),
+            bemerkung: ohneBeispielVermerk(wert(zeile, 'bemerkung')),
           },
           eintrag,
           parentNummer: art === 'plan' ? parentNummer : '',
           paketName: art === 'paket' ? '' : paketName,
           workflow,
           workflowId: vorlage?.id ?? null,
-          hinweise,
+          // An einem Beispiel ist nichts zu prüfen
+          hinweise: beispiel ? [] : hinweise,
           abgleich,
           waehlbar,
-          vorgewaehlt: waehlbar && !abgleich.aelterStand && wenigAngaben !== 'keinPlan' && !planEntfaellt,
+          vorgewaehlt: waehlbar && !beispiel && !abgleich.aelterStand && wenigAngaben !== 'keinPlan' && !planEntfaellt,
           wenigAngaben,
+          beispiel,
           entfallen: planEntfaellt,
           ohneCodierung,
           datumEntfaellt,
@@ -1202,8 +1224,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const anzahlRuhig = vorschau.filter(ruhig).length;
   /** Zeilen mit Hinweisen zur Zeile selbst – die Besetzung zählt hier nicht, sie steht einmal über der Tabelle. */
   const mitHinweis = vorschau.filter((z) => z.hinweise.length > 0).length;
-  /** Wählbare Zeilen, die die Vorschau nicht vorgewählt hat (auffällig wenig Angaben, älterer Stand) – die Leiste nennt sie. */
-  const nichtVorgewaehlt = vorschau.filter((z) => z.waehlbar && !z.vorgewaehlt).length;
+  /** Wählbare Zeilen, die die Vorschau nicht vorgewählt hat (auffällig wenig Angaben, älterer Stand) – die Leiste nennt sie, die Beispiele die Zählzeile. */
+  const nichtVorgewaehlt = vorschau.filter((z) => z.waehlbar && !z.vorgewaehlt && !z.beispiel).length;
   const sichtbar = vorschau.flatMap((z, i) => (unveraenderteZeigen || !ruhig(z) ? [{ z, i }] : []));
   const anzahlGewaehlt = vorschau.filter((z, i) => z.waehlbar && gewaehlt.has(i)).length;
   /** Zeilen, deren Index nur vermutlich derselbe ist wie in KaPlan (`gleicherIndexStand`: „A“ und „a“) – einmal über der Tabelle genannt. */
@@ -1255,7 +1277,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     return platz === null ? null : { platz, laeufe: laeufe.length };
   }, [vorschau, gewaehlt, ohneNeustart, standardId, data]);
   const waehlbarSichtbar = sichtbar.filter(({ z }) => z.waehlbar).map(({ i }) => i);
-  const alleSichtbarenGewaehlt = waehlbarSichtbar.length > 0 && waehlbarSichtbar.every((i) => gewaehlt.has(i));
+  /** Was „Alle übernehmbaren Zeilen wählen“ wählt: ohne die Beispiele der Vorlage – außer, die Datei führt nur sie. */
+  const eigene = waehlbarSichtbar.filter((i) => !vorschau[i].beispiel);
+  const alle = eigene.length > 0 ? eigene : waehlbarSichtbar;
+  const alleSichtbarenGewaehlt = alle.length > 0 && alle.every((i) => gewaehlt.has(i));
   const umschalten = (stellen: number[], an: boolean) =>
     setGewaehlt((alt) => {
       const neu = new Set(alt);
@@ -1267,13 +1292,14 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     });
   /**
    * Zeilen je Stand – Wiederholungen einer Codierung der Datei und neue Zeilen, die vermutlich kein Plan
-   * sind (nicht vorgewählt), zählen für sich; „ohne Plancodierung“ und „nur mit Plancodierung und Titel“
+   * sind, und die Beispiele der Vorlage (beides nicht vorgewählt) zählen für sich; „ohne Plancodierung“ und „nur mit Plancodierung und Titel“
    * sind Teile der neuen.
    */
   const wiederholt = (z: Zeile) => !z.waehlbar && z.abgleich.stand !== 'gleich';
   const auffaellig = (z: Zeile) => z.wenigAngaben === 'keinPlan' && !wiederholt(z);
+  const beispiele = vorschau.filter((z) => z.beispiel && z.waehlbar).length;
   const zaehle = (stand: ZeilenAbgleich['stand']) =>
-    vorschau.filter((z) => z.abgleich.stand === stand && !wiederholt(z) && !auffaellig(z)).length;
+    vorschau.filter((z) => z.abgleich.stand === stand && !wiederholt(z) && !auffaellig(z) && !(z.beispiel && z.waehlbar)).length;
   const ohneCodierung = vorschau.filter((z) => z.ohneCodierung && !wiederholt(z)).length;
   const nurNummerUndTitel = vorschau.filter((z) => z.wenigAngaben === 'nurNummerUndTitel' && !wiederholt(z)).length;
   const davon = [
@@ -1287,6 +1313,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     { n: zaehle('gleich'), text: 'unverändert' },
     { n: vorschau.filter(wiederholt).length, text: 'doppelt in der Datei' },
     { n: vorschau.filter(auffaellig).length, text: 'mit auffällig wenig Angaben (nicht vorgewählt)' },
+    { n: beispiele, text: `${beispiele === 1 ? 'Beispielzeile' : 'Beispielzeilen'} der Vorlage (nicht vorgewählt)` },
   ].filter((s) => s.n > 0);
 
   // Spalten der gelesenen Kopfzeile, die kein Feld treffen – die Vorschau nennt sie
@@ -1371,7 +1398,15 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           {schreibweise === 'vermutlich' ? 'gilt als derselbe Stand' : 'derselbe Stand'}
         </div>
       ) : null;
-    if (stand === 'neu') return <Badge ton="blue">neu</Badge>;
+    const beispiel = z.beispiel ? <div className="tertiary small">Beispielzeile der Vorlage</div> : null;
+    if (stand === 'neu') {
+      return (
+        <>
+          <Badge ton="blue">neu</Badge>
+          {beispiel}
+        </>
+      );
+    }
     if (stand === 'gleich') {
       return (
         <>
@@ -1389,7 +1424,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         <Badge ton={stand === 'index' ? 'purple' : 'orange'}>
           {stand === 'index' ? indexWorte(vorhanden).neuKlein : 'ändert'}
         </Badge>
-        {z.abgleich.aelterStand ? <div className="tertiary small">älterer Stand – nicht vorgewählt</div> : null}
+        {z.abgleich.aelterStand ? <div className="tertiary small">älterer Stand – nicht vorgewählt</div> : beispiel}
         <div className="small" style={{ marginTop: 4 }}>
           {stand === 'index' ? (
             <div>
@@ -1752,7 +1787,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                           className="pli-kaestchen"
                           checked={alleSichtbarenGewaehlt}
                           disabled={waehlbarSichtbar.length === 0}
-                          onChange={() => umschalten(waehlbarSichtbar, !alleSichtbarenGewaehlt)}
+                          onChange={() => umschalten(alleSichtbarenGewaehlt ? waehlbarSichtbar : alle, !alleSichtbarenGewaehlt)}
                           aria-label="Alle übernehmbaren Zeilen wählen"
                         />
                       </label>
@@ -1779,7 +1814,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
                   {sichtbar.map(({ z, i }) => {
                     const hinweise = z.hinweise;
                     /** Schritte ohne Person, wenn die Zeile einen Planlauf startet – gedämpft unter den Hinweisen. */
-                    const besetzung = ohnePerson(z);
+                    const besetzung = z.beispiel ? null : ohnePerson(z);
                     const titel = z.waehlbar
                       ? `${z.doc.nummer || z.doc.titel} übernehmen`
                       : z.abgleich.stand === 'gleich'

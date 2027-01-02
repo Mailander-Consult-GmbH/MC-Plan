@@ -33,6 +33,11 @@
  * sichtbar und änderbar, solange das Projekt die Funktion, wie die Liste sie
  * nennt, selbst nicht führt, die gewählte aber schon.
  *
+ * Die erfundenen Personen der Vorlage (`istFunktionsBeispiel`) übernimmt der
+ * Import nicht – einen Haken je Zeile gibt es hier nicht. Wie viele es sind,
+ * steht einmal über der Vorschau; führt die Datei nur sie, statt der Vorschau
+ * ein Satz.
+ *
  * Eine Zeile ohne Gewerk legt bzw. besetzt die übergreifende Funktion – die
  * Vorschau sagt es, wo die Bezeichnung im Projekt auch je Gewerk vorkommt oder
  * neu ist (etwa „Planprüfer“ ohne Gewerk): Dann ist es oft ein Versehen.
@@ -145,6 +150,8 @@ import {
   ROLLEN_KOPFZEILE as KOPFZEILE,
   ROLLEN_SPALTEN,
   funktionsSpalten,
+  istFunktionsBeispiel,
+  ohneBeispielVermerk,
   rollenVorlageLaden,
 } from '../../domain/importVorlagen';
 import { GewerkAbzeichen } from '../../../../gemeinsam/FunktionsArten';
@@ -648,7 +655,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   const [datei, setDatei] = useState('');
   // Die gelesene Datei (Datenzeilen und Spalten) und die Wahl je Zeile; die Vorschau entsteht daraus bei jedem Zeichnen
   // `namen`: die Überschrift der Spalte mit den vollen Namen, wenn die Liste keine Spalte „Vorname“ hat – sonst leer
-  const [roh, setRoh] = useState<{ zeilen: string[][]; spalten: Record<string, number>; namen: string } | null>(null);
+  // `beispiele`: so viele Beispielzeilen der Vorlage sind schon herausgenommen (`istFunktionsBeispiel`)
+  const [roh, setRoh] = useState<{ zeilen: string[][]; spalten: Record<string, number>; namen: string; beispiele: number } | null>(null);
   /**
    * Je Zeile der Vorschau (Index) die Wahl in diesem Dialog: Kennung der Funktion, OHNE_FUNKTION oder leer (neue
    * Funktion anlegen). Fehlt = die gemerkte Wahl (`Zeile.vorwahl`), sonst wie erkannt.
@@ -776,12 +784,26 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       setFehler(vermutetText(t));
       return;
     }
-    const zeilen = zeilenDerListe(t, spalten);
-    if (zeilen.length === 0) {
+    const alle = zeilenDerListe(t, spalten);
+    if (alle.length === 0) {
       setFehler(keineDatenzeilenText(t));
       return;
     }
-    setRoh({ zeilen, spalten, namen: spalten.vorname === undefined ? kopf[spalten.nachname].trim() : '' });
+    // Je Zeile gibt es hier keinen Haken: Die erfundenen Personen der Vorlage bleiben draußen, und das steht einmal da
+    const zeilen = alle.filter((zeile) => {
+      const wert = (feld: string) => zeile[spalten[feld]] ?? '';
+      return !istFunktionsBeispiel(`${wert('vorname')} ${wert('nachname')}`, wert('email'));
+    });
+    if (!zeilen.some((zeile) => zeile[spalten.nachname]?.trim()) && zeilen.length < alle.length) {
+      setFehler('Die Datei enthält nur die Beispielzeilen der Vorlage.');
+      return;
+    }
+    setRoh({
+      zeilen,
+      spalten,
+      namen: spalten.vorname === undefined ? kopf[spalten.nachname].trim() : '',
+      beispiele: alle.length - zeilen.length,
+    });
   };
 
   /** Die Vorschau aus den Zeilen der Datei und der Wahl je Zeile; `namen`: Überschrift der Spalte, deren volle Namen getrennt werden. */
@@ -982,7 +1004,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           anschrift:
             anschriftZelle ||
             anschriftBauen(wert(zeile, 'strasse'), wert(zeile, 'hausnummer'), wert(zeile, 'plz'), wert(zeile, 'ort')),
-          notiz: wert(zeile, 'notiz'),
+          notiz: ohneBeispielVermerk(wert(zeile, 'notiz')),
           ...(wert(zeile, 'sharepointEingang') ? { sharepointEingang: wert(zeile, 'sharepointEingang') } : {}),
           ...(wert(zeile, 'sharepointAusgang') ? { sharepointAusgang: wert(zeile, 'sharepointAusgang') } : {}),
         };
@@ -1469,6 +1491,13 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
               ) : (
                 ' · alle Spalten erkannt'
               )}
+              {roh?.beispiele ? (
+                <span className="block">
+                  {roh.beispiele === 1
+                    ? 'Eine Beispielzeile der Vorlage wird nicht übernommen.'
+                    : `${roh.beispiele} Beispielzeilen der Vorlage werden nicht übernommen.`}
+                </span>
+              ) : null}
             </span>
             <button type="button" className="btn btn-sm" onClick={() => setZuordnen(true)}>
               Spalten zuordnen …
