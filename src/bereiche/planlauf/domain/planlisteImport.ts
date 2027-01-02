@@ -598,7 +598,8 @@ function dagegen(z: {
  * noch in KaPlan ein weiteres solches geben, und mindestens ein Plan, der den Namen nennt, muss in KaPlan schon in diesem
  * Verzeichnis stehen – „…-B“ kann auch ein zweites neben „…-A“ sein. Dazu belegt es der Eintrag, dessen Codierung auf
  * seine Ausgabe endet, oder (der Import hat ihn aus der Spalte angelegt, ohne Ausgabe) alle Pläne, die KaPlan schon
- * führt. Eine Zahl braucht beides – „PLV-2026-02“ kann ein zweites Verzeichnis sein.
+ * führt, und mindestens zwei – ein einzelner kann das Verzeichnis gewechselt haben. Eine Zahl braucht den Eintrag und
+ * alle Pläne: „PLV-2026-02“ kann ein zweites Verzeichnis sein.
  */
 export function verzeichnisseMitAndererAusgabe(
   zeilen: readonly ImportZeile[],
@@ -638,7 +639,7 @@ export function verzeichnisseMitAndererAusgabe(
     if (!plaene.some((p) => p.parentId === doc.id)) continue;
     const alle = plaene.every((p) => p.parentId === doc.id);
     const zahl = istZahl(genannt.ende) || istZahl(da.ende);
-    if (zahl ? amEintrag && alle : amEintrag || alle) ergebnis.set(genannt.name, doc);
+    if (zahl ? amEintrag && alle : amEintrag || (alle && plaene.length > 1)) ergebnis.set(genannt.name, doc);
   }
   return ergebnis;
 }

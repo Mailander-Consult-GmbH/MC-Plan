@@ -1592,7 +1592,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             .filter((a) => stand !== 'index' || a.feld !== 'eingangSoll')
             .map((a) => (
               <div key={a.feld}>
-                {a.label}: {a.alt} → {a.neu}
+                {a.label}: {a.alt} →{a.feld === 'nummer' ? '\u00a0' : ' '}
+                {a.neu}
               </div>
             ))}
           {vonPlaenen ? <div>Eingang Soll: – → {formatDate(vonPlaenen)}</div> : null}
