@@ -1279,9 +1279,14 @@ abgelöste Planlauf behält in seinem Namen die frühere. Das gilt für jede Zei
   „_b“): Dann gilt der höchste.
 
 Sonst ist die Zeile **neu**. Eine **Zahl** am Ende zählt nie als Index – sie kann auch ein Blatt oder eine
-laufende Nummer sein. Weicht allein der Titel ab oder ist allein das Ende eine Zahl, steht an der Zeile
-„Vermutlich der neue Index von ST-101_a – bitte prüfen“. Trifft das zu, wählt man sie ab und ändert Codierung
-und Index in der Planliste. Eine ältere Liste, die wieder die alte Codierung nennt, ändert nichts.
+laufende Nummer sein. Führt die Planliste aber schon einen Eintrag, der davor ebenso heißt und dort seinen
+Index trägt, steht an der Zeile „Vermutlich ein anderer Index von ST-101_a – bitte prüfen“ – bei mehreren
+Einträgen der mit dem höchsten Index, bei einer Zahl nur, wenn auch der Titel gleich ist und die Liste keine
+zweite nennt. Trifft das zu, wählt man die Zeile ab und ändert Codierung und Index in der Planliste. Eine
+ältere Liste, die nur die alte Codierung nennt, ändert nichts.
+
+Steht ein Plan **schon mehrfach** da, löscht man in der Planliste die älteren Einträge (ihre Planläufe gehen
+mit). Endet er auf einen Buchstaben, erkennt KaPlan ihn in der nächsten Liste wieder.
 
 Für **Planverzeichnisse** mit der Ausgabe am Ende gilt dasselbe, auch wenn beide keinen Titel haben. Nennt die
 Spalte *Planverzeichnis* die neue Ausgabe eines vorhandenen, kommen neue Pläne in dieses, und es entsteht kein
@@ -1293,10 +1298,10 @@ vorhandenen Einträgen nicht – ein anderes Verzeichnis wechselte den Planlauf,
 eigene Notizen. Nennt die Liste sie anders, sagt er es (`nurFuerNeue`): Zu einem anderen Planverzeichnis
 steht ein Hinweis an der Zeile, auch wenn sie sonst unverändert ist („Planverzeichnis laut Liste: FS-PLV-2,
 in KaPlan: FS-PLV-1 – bleibt; ändern in der Planliste über „Planverzeichnis zuordnen …““); zu Planpaket und
-Bemerkung steht einmal eine graue Zeile unter „Überschriften aus Zeile …“ („Planpaket und Bemerkung gelten
-nur für neue Einträge – bei 3 vorhandenen weicht die Liste ab.“). Eine leere Zelle sagt nichts, ein Plan im
-Planverzeichnis folgt dessen Planpaket, und steht der Text der Liste schon in der Bemerkung, zählt nicht,
-was KaPlan oder jemand dazugeschrieben hat.
+Bemerkung steht einmal eine graue Zeile unter „Überschriften aus Zeile …“ mit den ersten drei Codierungen
+(„Planpaket und Bemerkung gelten nur für neue Einträge – bei 5 vorhandenen weicht die Liste ab: FS-2, FS-3,
+FS-4 und 2 weitere.“). Eine leere Zelle sagt nichts, ein Plan im Planverzeichnis folgt dessen Planpaket, und
+steht der Text der Liste schon in der Bemerkung, zählt nicht, was KaPlan oder jemand dazugeschrieben hat.
 
 **Pläne, die in der Datei fehlen:** Führt die Liste einen Plan oder ein Planverzeichnis mit laufendem
 Planlauf nicht mehr, steht es über der Tabelle – „In der Datei fehlen … Pläne mit laufendem Planlauf: …“
