@@ -368,8 +368,9 @@ function FunktionsDialog({
     };
     if (funktion) {
       // Eine Umbenennung zieht die übergreifenden Workflows und die Kopien der Funktion in den
-      // Projekten mit – sonst fänden neue Planläufe dort keine zuständige Person
-      const { workflows, projekte } = updateStandardRolle(funktion.id, werte);
+      // Projekten mit – sonst fänden neue Planläufe dort keine zuständige Person. Solange ein anderes
+      // Gewerk die Bezeichnung führt, geschieht das nicht; auch das sagt die Kurzmeldung (wie im Projekt)
+      const { workflows, projekte, workflowsMitAlterBezeichnung: weiter } = updateStandardRolle(funktion.id, werte);
       const mitgezogen = [
         workflows > 0 ? `${workflows} ${workflows === 1 ? 'Workflow' : 'Workflows'}` : '',
         projekte > 0 ? `${projekte} ${projekte === 1 ? 'Projekt' : 'Projekten'}` : '',
@@ -377,7 +378,9 @@ function FunktionsDialog({
       toast(
         mitgezogen.length > 0
           ? `Funktion gespeichert – sie heißt jetzt auch in ${mitgezogen.join(' und ')} „${werte.name.trim()}“.`
-          : 'Funktion gespeichert.',
+          : weiter > 0
+            ? `Funktion gespeichert – ${weiter === 1 ? '1 Workflow nennt' : `${weiter} Workflows nennen`} weiter „${funktion.name}“, bis sie in allen Gewerken umbenannt ist.`
+            : 'Funktion gespeichert.',
       );
     } else {
       addStandardRolle(werte);

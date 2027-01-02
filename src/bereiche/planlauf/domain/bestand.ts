@@ -461,27 +461,29 @@ export function funktionAendern(daten: AppData, id: ID, patch: Partial<Role>): A
 }
 
 /**
- * Workflows, aus denen das Projekt Planläufe startet (übergreifende und eigene)
- * und die nach dem Umbenennen einer Projektfunktion weiter ihre alte Bezeichnung
- * nennen, obwohl das Projekt dafür keine Funktion mehr hat: Der nächste Planlauf
+ * Workflows, die nach dem Umbenennen einer Funktion weiter ihre alte Bezeichnung
+ * nennen, obwohl es dafür keine Funktion mehr gibt: Der nächste Planlauf
  * daraus stünde für diese Schritte ohne zuständige Person da, E-Mail-Regeln „an
- * Funktion“ ohne Empfänger. `funktionAendern` lässt die übergreifenden Workflows
- * bewusst stehen (sie gelten für alle Projekte) und die des Projekts, solange
- * ein anderes Gewerk die Bezeichnung weiterführt – die Oberfläche nennt die
- * Folge deshalb beim Speichern.
+ * Funktion“ ohne Empfänger. Im Projekt sind das die Workflows, aus denen es
+ * Planläufe startet (übergreifende und eigene): `funktionAendern` lässt die
+ * übergreifenden bewusst stehen (sie gelten für alle Projekte) und die des
+ * Projekts, solange ein anderes Gewerk die Bezeichnung weiterführt. In den
+ * Einstellungen sind es die übergreifenden: Sie ziehen in `standardFunktionAendern`
+ * erst mit, wenn kein Gewerk mehr die Bezeichnung führt – bis dahin trifft es jedes
+ * neue Projekt. Die Oberfläche nennt beides beim Speichern.
  *
- * `nachher` ist der Bestand nach `funktionAendern`, `alt` die Funktion davor.
- * Leer, wenn die Funktion nicht umbenannt wurde oder für ihr Gewerk weiter eine
- * Funktion der alten Bezeichnung gilt (etwa die übergreifende gleichen Namens).
+ * `nachher` ist der Bestand nach `funktionAendern` bzw. `standardFunktionAendern`,
+ * `alt` die Funktion davor. Leer, wenn die Funktion nicht umbenannt wurde oder für
+ * ihr Gewerk weiter eine Funktion der alten Bezeichnung gilt (etwa die übergreifende
+ * gleichen Namens).
  */
-export function workflowsMitAlterBezeichnung(nachher: AppData, alt: Role): ProcessTemplate[] {
-  const neu = nachher.roles.find((r) => r.id === alt.id);
-  if (!neu || !umbenannt(alt.name, neu.name)) return [];
-  const rollen = nachher.roles.filter((r) => r.projectId === alt.projectId);
-  if (rolleFuerSchritt(rollen, alt.name, alt.gewerk ?? '')) return [];
+export function workflowsMitAlterBezeichnung(nachher: AppData, alt: Role | StandardRolle): ProcessTemplate[] {
+  const projectId = 'projectId' in alt ? alt.projectId : null;
+  const rollen = projectId === null ? nachher.standardRollen : nachher.roles.filter((r) => r.projectId === projectId);
+  const neu = rollen.find((r) => r.id === alt.id);
+  if (!neu || !umbenannt(alt.name, neu.name) || rolleFuerSchritt(rollen, alt.name, alt.gewerk ?? '')) return [];
   return nachher.templates.filter(
-    (t) =>
-      (t.projectId === null || t.projectId === alt.projectId) && t.steps.some((s) => gleicherName(s.roleName, alt.name)),
+    (t) => (t.projectId === null || t.projectId === projectId) && t.steps.some((s) => gleicherName(s.roleName, alt.name)),
   );
 }
 

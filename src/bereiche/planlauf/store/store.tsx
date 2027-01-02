@@ -194,9 +194,13 @@ interface StoreValue {
   addStandardRolle: (r: Omit<StandardRolle, 'id'>) => ID;
   /**
    * Liefert, was eine Umbenennung mitgezogen hat (siehe standardFunktionAendern): die Zahl der
-   * übergreifenden Workflows und die der Projekte, deren Kopie der Funktion jetzt ebenso heißt.
+   * übergreifenden Workflows und die der Projekte, deren Kopie der Funktion jetzt ebenso heißt –
+   * dazu die Zahl der Workflows, die weiter die alte Bezeichnung nennen (`workflowsMitAlterBezeichnung`).
    */
-  updateStandardRolle: (id: ID, patch: Partial<StandardRolle>) => { workflows: number; projekte: number };
+  updateStandardRolle: (
+    id: ID,
+    patch: Partial<StandardRolle>,
+  ) => { workflows: number; projekte: number; workflowsMitAlterBezeichnung: number };
   deleteStandardRolle: (id: ID) => void;
   /* Projektfunktionen */
   addRole: (r: Omit<Role, 'id'>) => ID;
@@ -886,6 +890,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
     },
     updateStandardRolle: (id, patch) =>
       mitErgebnis((d) => {
+        const alt = d.standardRollen.find((r) => r.id === id);
         const daten = standardFunktionAendern(d, id, patch);
         return {
           daten,
@@ -893,6 +898,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
             workflows: daten.templates.filter((t, i) => t.projectId === null && t !== d.templates[i]).length,
             // Projekte, nicht Funktionen: Je Projekt können mehrere mitziehen (eine je Gewerk)
             projekte: new Set(daten.roles.filter((r, i) => r !== d.roles[i]).map((r) => r.projectId)).size,
+            workflowsMitAlterBezeichnung: alt ? workflowsMitAlterBezeichnung(daten, alt).length : 0,
           },
         };
       }),
