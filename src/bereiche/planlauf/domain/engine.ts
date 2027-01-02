@@ -515,7 +515,7 @@ export function funktionenFuerGewerk(rollen: Role[], gewerk: string): string[] {
  * `zustaendigeRolle`: Dort springt die besetzte übergreifende Funktion ein,
  * wenn die des Gewerks niemand ausfüllt.
  */
-export function rolleFuerSchritt(rollen: Role[], roleName: string, gewerk: string): Role | undefined {
+export function rolleFuerSchritt<T extends Pick<Role, 'name' | 'gewerk'>>(rollen: T[], roleName: string, gewerk: string): T | undefined {
   const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const passende = rollen.filter((r) => gleich(r.name, roleName));
   return passende.find((r) => rolleDesGewerks(r, gewerk)) ?? passende.find((r) => r.gewerk === null);
