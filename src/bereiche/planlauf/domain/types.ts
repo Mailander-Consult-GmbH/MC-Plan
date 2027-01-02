@@ -1408,6 +1408,13 @@ export interface Loeschvermerk {
   /** ISO-Zeitstempel. */
   am: string;
   bearbeiter: string;
+  /**
+   * Was beim Löschen bekannt war (Zeitpunkte in Millisekunden): an einem Planlauf die seiner Protokollzeilen und
+   * sein Stand (`laufStand`), sonst die letzte Änderung (`geaendertAm`). Was eine andere Person darüber hinaus
+   * eingetragen hat, nennt ihr der Abgleich, bevor sie die Löschung übernimmt. Fehlt an älteren Vermerken –
+   * dort zählt `am`.
+   */
+  bekannt?: (number | string)[];
 }
 
 /* ------------------------------------------------------------------ */

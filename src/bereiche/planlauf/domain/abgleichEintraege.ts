@@ -31,6 +31,7 @@ import { artInfo } from '../../../gemeinsam/funktionskatalog';
 import { formatDate } from '../../../shared/dates';
 import { istErledigt } from './ablauf';
 import { regelnVon } from './mailRegeln';
+import { pruefsumme } from './pflichtenheft';
 import { arbeitAmLauf, FUNKTIONEN_ZEILE, protokollText, RUECKSPRUNG_ZEILE, schrittEntfernt, STATUS_ZEILE } from './protokoll';
 import {
   DOCUMENT_KIND_LABEL,
@@ -243,6 +244,9 @@ const formLauf = (r: PlanRun) => ({
   steps: r.steps.map(formSchritt),
 });
 
+/** Der Stand eines Laufs als Prüfsumme – gleich heißt: Beide Seiten stehen gleich da, auch wenn jede auf eigenem Weg dorthin kam. */
+export const laufStand = (r: PlanRun): string => pruefsumme(stabil(formLauf(r)));
+
 /** Ein früherer Durchlauf im Vergleich – auch, wer die erneute Bearbeitung verursacht hat: Das lässt sich nachträglich ändern. */
 const historieSchluessel = (h: Pick<SchrittDurchlauf, 'durchlauf' | 'blockDurchgang' | 'beendetAm' | 'oeffnungSeite'>) =>
   `${h.durchlauf}|${h.blockDurchgang}|${h.beendetAm}|${h.oeffnungSeite ?? ''}`;
@@ -313,12 +317,12 @@ export function einheitenVon(daten: AppData, fuerSich: (d: PlanDocument) => bool
   return einheiten;
 }
 
-export function einheitZusatz(e: Einheit): string {
+export function einheitZusatz(e: Einheit, mitLaufenden = true): string {
   const teile: string[] = [];
   const plaene = e.docs.filter((d) => d.id !== e.oben.id).length;
   if (e.oben.kind === 'verzeichnis') teile.push(anzahl(plaene, 'Plan', 'Pläne'));
   if (e.oben.kind !== 'paket') {
-    const laufend = e.runs.filter((r) => r.status === 'laufend').length;
+    const laufend = mitLaufenden ? e.runs.filter((r) => r.status === 'laufend').length : 0;
     teile.push(`${anzahl(e.runs.length, 'Planlauf', 'Planläufe')}${laufend ? ` (${laufend} laufend)` : ''}`);
   }
   return teile.join(', ');

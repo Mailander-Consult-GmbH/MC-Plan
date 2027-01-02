@@ -6,6 +6,7 @@
  */
 import { addDays, formatDate, today } from '../../../shared/dates';
 import { aktuelleSchritte, istErledigt } from './ablauf';
+import { laufStand } from './abgleichEintraege';
 import { aenderungenAufLauf, schrittStatusSetzen, type Abschluss, type Aenderung } from './abschluss';
 import {
   eigeneKontakteSichern,
@@ -239,19 +240,22 @@ export function geaendertAmSetzen(alt: AppData, neu: AppData, zeitpunkt: string)
 /** Ein Löschvermerk (für den Abgleich mit Sicherungen). */
 export function loeschvermerk(
   art: Loeschvermerk['art'],
-  id: ID,
+  was: { id: ID; geaendertAm?: string },
   projectId: ID | null,
   bezeichnung: string,
   vorgang: Vorgang,
+  bekannt: Loeschvermerk['bekannt'] = was.geaendertAm ? [Date.parse(was.geaendertAm)] : [],
 ): Loeschvermerk {
-  return { id, art, projectId, bezeichnung, am: vorgang.zeitpunkt, bearbeiter: vorgang.bearbeiter };
+  return { id: was.id, art, projectId, bezeichnung, am: vorgang.zeitpunkt, bearbeiter: vorgang.bearbeiter, bekannt };
 }
 
 const eintragName = (d: Pick<PlanDocument, 'nummer' | 'titel'>) => [d.nummer, d.titel].filter(Boolean).join(' – ');
 
-/** Vermerke für gelöschte Läufe. */
+/** Vermerke für gelöschte Läufe – mit ihren Protokollzeilen und ihrem Stand. */
 function laufVermerke(runs: PlanRun[], vorgang: Vorgang): Loeschvermerk[] {
-  return runs.map((r) => loeschvermerk('lauf', r.id, r.projectId, r.name, vorgang));
+  return runs.map((r) =>
+    loeschvermerk('lauf', r, r.projectId, r.name, vorgang, [...new Set(r.protokoll.map((p) => Date.parse(p.zeitpunkt))), laufStand(r)]),
+  );
 }
 
 /**
@@ -263,12 +267,12 @@ export function projektLoeschen(daten: AppData, id: ID, vorgang: Vorgang): AppDa
   if (!projekt) return daten;
   const imProjekt = <T extends { projectId: ID | null }>(x: T) => x.projectId === id;
   const vermerke: Loeschvermerk[] = [
-    loeschvermerk('projekt', id, id, [projekt.nummer, projekt.name].filter(Boolean).join(' '), vorgang),
-    ...daten.roles.filter(imProjekt).map((r) => loeschvermerk('funktion', r.id, id, funktionsName(r), vorgang)),
-    ...daten.contacts.filter(imProjekt).map((c) => loeschvermerk('kontakt', c.id, id, kontaktName(c), vorgang)),
-    ...daten.documents.filter(imProjekt).map((d) => loeschvermerk('eintrag', d.id, id, eintragName(d), vorgang)),
+    loeschvermerk('projekt', projekt, id, [projekt.nummer, projekt.name].filter(Boolean).join(' '), vorgang),
+    ...daten.roles.filter(imProjekt).map((r) => loeschvermerk('funktion', r, id, funktionsName(r), vorgang)),
+    ...daten.contacts.filter(imProjekt).map((c) => loeschvermerk('kontakt', c, id, kontaktName(c), vorgang)),
+    ...daten.documents.filter(imProjekt).map((d) => loeschvermerk('eintrag', d, id, eintragName(d), vorgang)),
     ...laufVermerke(daten.runs.filter(imProjekt), vorgang),
-    ...daten.templates.filter(imProjekt).map((t) => loeschvermerk('workflow', t.id, id, t.name, vorgang)),
+    ...daten.templates.filter(imProjekt).map((t) => loeschvermerk('workflow', t, id, t.name, vorgang)),
   ];
   return {
     ...daten,
@@ -301,9 +305,9 @@ export function gewerkLoeschen(daten: AppData, name: string, vorgang: Vorgang): 
     ),
     geloescht: [
       ...(daten.geloescht ?? []),
-      ...(gewerk ? [loeschvermerk('gewerk', gewerk, null, gewerk, vorgang)] : []),
-      ...standard.map((r) => loeschvermerk('funktion', r.id, null, funktionsName(r), vorgang)),
-      ...rollen.map((r) => loeschvermerk('funktion', r.id, r.projectId, funktionsName(r), vorgang)),
+      ...(gewerk ? [loeschvermerk('gewerk', { id: gewerk }, null, gewerk, vorgang)] : []),
+      ...standard.map((r) => loeschvermerk('funktion', r, null, funktionsName(r), vorgang)),
+      ...rollen.map((r) => loeschvermerk('funktion', r, r.projectId, funktionsName(r), vorgang)),
     ],
   };
 }
@@ -318,7 +322,7 @@ export function funktionLoeschen(daten: AppData, id: ID, vorgang: Vorgang): AppD
     contacts: daten.contacts.map((c) =>
       c.zuordnungen.some((z) => z.roleId === id) ? { ...c, zuordnungen: c.zuordnungen.filter((z) => z.roleId !== id) } : c,
     ),
-    geloescht: [...(daten.geloescht ?? []), loeschvermerk('funktion', id, rolle.projectId, funktionsName(rolle), vorgang)],
+    geloescht: [...(daten.geloescht ?? []), loeschvermerk('funktion', rolle, rolle.projectId, funktionsName(rolle), vorgang)],
   };
 }
 
@@ -524,7 +528,7 @@ export function kontaktLoeschen(daten: AppData, id: ID, vorgang: Vorgang): AppDa
           }
         : r,
     ),
-    geloescht: [...(daten.geloescht ?? []), loeschvermerk('kontakt', id, kontakt.projectId, kontaktName(kontakt), vorgang)],
+    geloescht: [...(daten.geloescht ?? []), loeschvermerk('kontakt', kontakt, kontakt.projectId, kontaktName(kontakt), vorgang)],
   };
 }
 
@@ -535,7 +539,7 @@ export function standardFunktionLoeschen(daten: AppData, id: ID, vorgang: Vorgan
   return {
     ...daten,
     standardRollen: daten.standardRollen.filter((r) => r.id !== id),
-    geloescht: [...(daten.geloescht ?? []), loeschvermerk('funktion', id, null, funktionsName(rolle), vorgang)],
+    geloescht: [...(daten.geloescht ?? []), loeschvermerk('funktion', rolle, null, funktionsName(rolle), vorgang)],
   };
 }
 
@@ -546,7 +550,7 @@ export function emailVorlageLoeschen(daten: AppData, id: ID, vorgang: Vorgang): 
   return {
     ...daten,
     emailVorlagen: daten.emailVorlagen.filter((x) => x.id !== id),
-    geloescht: [...(daten.geloescht ?? []), loeschvermerk('emailVorlage', id, null, vorlage.name, vorgang)],
+    geloescht: [...(daten.geloescht ?? []), loeschvermerk('emailVorlage', vorlage, null, vorlage.name, vorgang)],
   };
 }
 
@@ -557,7 +561,7 @@ export function workflowLoeschen(daten: AppData, id: ID, vorgang: Vorgang): AppD
   return {
     ...daten,
     templates: daten.templates.filter((t) => t.id !== id),
-    geloescht: [...(daten.geloescht ?? []), loeschvermerk('workflow', id, workflow.projectId, workflow.name, vorgang)],
+    geloescht: [...(daten.geloescht ?? []), loeschvermerk('workflow', workflow, workflow.projectId, workflow.name, vorgang)],
   };
 }
 
@@ -652,7 +656,7 @@ export function eintraegeLoeschen(
       ...(daten.geloescht ?? []),
       ...[...weg].map((id) => {
         const d = nachId.get(id)!;
-        return loeschvermerk('eintrag', id, d.projectId, eintragName(d), vorgang);
+        return loeschvermerk('eintrag', d, d.projectId, eintragName(d), vorgang);
       }),
       ...laufVermerke(geloeschteLaeufe, vorgang),
     ],

@@ -4,10 +4,15 @@
  *
  * Gelöscht ist, was in der Sicherung fehlt **und** dort einen Löschvermerk hat (`AppData.geloescht`); was nur
  * fehlt, bleibt „nur im Bestand“. Eine Löschung ist nie vorgewählt, „alle wählen“ lässt sie aus, und die Zeile
- * sagt vorher, was mitgeht: laufende Planläufe, hier danach noch Eingetragenes, wo das Gelöschte hier noch
- * verwendet wird. Gelöscht wird mit den Funktionen aus `domain/bestand.ts`, also mit denselben Folgen wie von
- * Hand – ein Verzeichnis und seine Pläne in einem Aufruf, sonst würden die Pläne zu Einzelplänen. Der
- * Löschvermerk nennt, wer es zuerst gelöscht hat und wann: So sagt es auch der Abgleich mit einer dritten Person.
+ * sagt vorher, was mitgeht: laufende Planläufe, hier Eingetragenes, das beim Löschen nicht bekannt war, wo das
+ * Gelöschte hier noch verwendet wird. Gelöscht wird mit den Funktionen aus `domain/bestand.ts`, also mit denselben
+ * Folgen wie von Hand – ein Verzeichnis und seine Pläne in einem Aufruf, sonst würden die Pläne zu Einzelplänen.
+ * Der Löschvermerk nennt, wer es zuerst gelöscht hat und wann: So sagt es auch der Abgleich mit einer dritten Person.
+ *
+ * Was beim Löschen bekannt war, steht im Löschvermerk (`bekannt`). An einem Planlauf zählt jede Protokollzeile für
+ * sich, nicht die jüngste je Person: So stimmt es auch, wenn zwei gleich heißen oder auf zwei Geräten arbeiten
+ * und wenn ihre Uhren auseinandergehen. Steht er hier wie dort beim Löschen, ist nichts zu nennen. An allem Übrigen
+ * zählt `geaendertAm` – war die Änderung dort jünger, bleibt eine ältere von hier ungenannt.
  *
  * Was zusammengehört, ist eine Zeile: ein Projekt samt Inhalt, ein Planverzeichnis samt den Plänen, die dort
  * ebenfalls gelöscht sind, ein Gewerk samt seinen Funktionen. Ein Gewerk lässt sich nur so löschen, wenn die
@@ -16,7 +21,7 @@
  * Alle Funktionen sind rein.
  */
 import type { ElementArt } from './abgleich';
-import { anzahl, einheitZusatz, eintragungenText, juengster, laufZuletzt } from './abgleichEintraege';
+import { anzahl, einheitZusatz, eintragName, eintragungenText, juengster, laufStand, laufZuletzt } from './abgleichEintraege';
 import { istErledigt } from './ablauf';
 import {
   eintraegeLoeschen,
@@ -42,6 +47,7 @@ import {
   type Loeschvermerk,
   type PlanDocument,
   type PlanRun,
+  type ProtokollEintrag,
 } from './types';
 
 /** Löschvermerke der Sicherung nach `<Art>:<Kennung>`, in den Kennungen des Bestands. */
@@ -52,15 +58,15 @@ export interface Loeschung {
   art: ElementArt;
   id: ID;
   vermerk: Loeschvermerk;
-  /** Was mitgeht, z. B. „3 Pläne, 1 Planlauf (1 laufend)“. */
+  /** Was mitgeht, z. B. „3 Pläne, 1 Planlauf“ – wie viele davon laufen, sagt `laufend`. */
   zusatz: string;
-  /** Hier zuletzt geändert, samt dem, was mitgeht – was hier kurz vor dem Löschen dort geschah, kannte sie womöglich nicht. */
+  /** Hier zuletzt geändert, samt dem, was mitgeht. */
   zuletzt: string | null;
   /** Nur Einträge: die Kennungen, die mitgehen (der Eintrag selbst und dort ebenfalls gelöschte Pläne). */
   eintraege: ID[];
   /** Laufende Planläufe, die mitgehen (ein Planlauf selbst steht im `zusatz`). */
   laufend: number;
-  /** Hier nach der Löschung noch Eingetragenes. */
+  /** Hier Eingetragenes, das beim Löschen dort nicht bekannt war. */
   warnungen: string[];
   /** Wo es hier noch verwendet wird. */
   hinweise: string[];
@@ -75,6 +81,8 @@ export interface Loeschungen {
   laeufe: Set<ID>;
 }
 
+const GEAENDERT = 'Hier geändert, dort nicht bekannt.';
+
 const norm = (s: string | null) => (s ?? '').trim().toLowerCase();
 
 /** Was die Sicherung (`s`, in den Kennungen des Bestands) gelöscht hat und der Bestand noch führt. */
@@ -84,9 +92,38 @@ export function loeschungenErmitteln(bestand: AppData, s: AppData, vermerke: Ver
   const laeufe: Loeschungen['laeufe'] = new Set();
   if (vermerke.size === 0) return { zeilen, mitGewerk, laeufe };
 
-  const merken = (art: ElementArt, id: ID, vermerk: Loeschvermerk, was: Partial<Loeschung> & { laeufe?: PlanRun[]; geaendertAm?: (string | undefined)[] } = {}) => {
-    const { laeufe: mit = [], geaendertAm = [], ...rest } = was;
-    const danach = mit.flatMap((r) => r.protokoll.filter((p) => p.zeitpunkt > vermerk.am && arbeitAmLauf(p, r)));
+  /** Arbeit am Planlauf, die beim Löschen nicht bekannt war – ohne Vermerk kannte die Sicherung ihn gar nicht. */
+  const unbekannteArbeit = (r: PlanRun): ProtokollEintrag[] => {
+    const v = vermerke.get(`lauf:${r.id}`);
+    const bekannt = new Set(v?.bekannt);
+    if (bekannt.has(laufStand(r))) return [];
+    const kannte = (p: ProtokollEintrag) => v !== undefined && (v.bekannt ? bekannt.has(Date.parse(p.zeitpunkt)) : p.zeitpunkt <= v.am);
+    return r.protokoll.filter((p) => !kannte(p) && arbeitAmLauf(p, r));
+  };
+  /** Hier geändert, ohne dass es beim Löschen bekannt war. */
+  const unbekanntGeaendert = (art: Loeschvermerk['art'], x: { id: ID; geaendertAm?: string }): boolean => {
+    if (!x.geaendertAm) return false;
+    const v = vermerke.get(`${art}:${x.id}`);
+    return !v || (v.bekannt ? v.bekannt.every((z) => Date.parse(x.geaendertAm!) > Number(z)) : x.geaendertAm > v.am);
+  };
+  const merken = (
+    art: ElementArt,
+    id: ID,
+    vermerk: Loeschvermerk,
+    was: Partial<Loeschung> & {
+      laeufe?: PlanRun[];
+      /** Einträge, die die Sicherung nie kannte – sie stehen für ihre Planläufe. */
+      neu?: PlanDocument[];
+      geaendertAm?: (string | undefined)[];
+      geaendert?: boolean;
+    } = {},
+  ) => {
+    const { laeufe: mit = [], neu = [], geaendertAm = [], geaendert = false, ...rest } = was;
+    const neue = new Set(neu.map((d) => d.id));
+    const unbekannt = [
+      ...neu.map((d) => ({ zeitpunkt: d.geaendertAm ?? '', text: eintragName(d) })),
+      ...mit.filter((r) => !neue.has(r.documentId)).flatMap(unbekannteArbeit),
+    ];
     zeilen.set(`${art}:${id}`, {
       art,
       id,
@@ -95,11 +132,7 @@ export function loeschungenErmitteln(bestand: AppData, s: AppData, vermerke: Ver
       zuletzt: juengster([...geaendertAm, ...mit.map(laufZuletzt)]),
       eintraege: [],
       laufend: mit.filter((r) => r.status === 'laufend').length,
-      warnungen: danach.length
-        ? [`Hier danach noch eingetragen: ${eintragungenText(danach)}.`]
-        : geaendertAm.some((x) => x && x > vermerk.am)
-          ? ['Hier danach noch geändert.']
-          : [],
+      warnungen: unbekannt.length ? [`Hier eingetragen, dort nicht bekannt: ${eintragungenText(unbekannt)}.`] : geaendert ? [GEAENDERT] : [],
       hinweise: [],
       ...rest,
     });
@@ -117,11 +150,19 @@ export function loeschungenErmitteln(bestand: AppData, s: AppData, vermerke: Ver
   for (const [p, vermerk] of entfallen('projekt', bestand.projects, s.projects)) {
     const im = <T extends { projectId: ID | null }>(x: T) => x.projectId === p.id;
     const [docs, runs] = [bestand.documents.filter(im), bestand.runs.filter(im)];
-    const laufend = runs.filter((r) => r.status === 'laufend').length;
+    const [roles, contacts, templates] = [bestand.roles.filter(im), bestand.contacts.filter(im), bestand.templates.filter(im)];
     merken('projekt', p.id, vermerk, {
-      zusatz: `${anzahl(docs.length, 'Eintrag', 'Einträge')}, ${anzahl(runs.length, 'Planlauf', 'Planläufe')}${laufend ? ` (${laufend} laufend)` : ''}`,
+      zusatz: `${anzahl(docs.length, 'Eintrag', 'Einträge')}, ${anzahl(runs.length, 'Planlauf', 'Planläufe')}`,
       laeufe: runs,
-      geaendertAm: [p, ...docs, ...bestand.roles.filter(im), ...bestand.contacts.filter(im), ...bestand.templates.filter(im)].map((x) => x.geaendertAm),
+      neu: docs.filter((d) => !vermerke.has(`eintrag:${d.id}`)),
+      geaendertAm: [p, ...docs, ...roles, ...contacts, ...templates].map((x) => x.geaendertAm),
+      geaendert:
+        unbekanntGeaendert('projekt', p) ||
+        docs.some((x) => unbekanntGeaendert('eintrag', x)) ||
+        roles.some((x) => unbekanntGeaendert('funktion', x)) ||
+        // Den eigenen Kontakt führt jede Person selbst
+        contacts.some((x) => !x.eigen && unbekanntGeaendert('kontakt', x)) ||
+        templates.some((x) => unbekanntGeaendert('workflow', x)),
     });
   }
   const sProjekte = new Set(s.projects.map((p) => p.id));
@@ -142,10 +183,11 @@ export function loeschungenErmitteln(bestand: AppData, s: AppData, vermerke: Ver
     const runs = bestand.runs.filter((r) => ids.has(r.documentId));
     const bleiben = bestand.documents.filter((d) => d.parentId === oben.id && !ids.has(d.id)).length;
     merken('eintrag', oben.id, vermerk, {
-      zusatz: einheitZusatz({ oben, docs, runs }),
+      zusatz: einheitZusatz({ oben, docs, runs }, false),
       eintraege: [...ids],
       laeufe: runs,
       geaendertAm: docs.map((d) => d.geaendertAm),
+      geaendert: docs.some((d) => unbekanntGeaendert('eintrag', d)),
       hinweise: bleiben ? [bleiben === 1 ? '1 Plan bleibt als Einzelplan.' : `${bleiben} Pläne bleiben als Einzelpläne.`] : [],
     });
   }
@@ -167,6 +209,7 @@ export function loeschungenErmitteln(bestand: AppData, s: AppData, vermerke: Ver
       .reduce((n, r) => n + r.steps.filter((x) => x.contactId === c.id && !istErledigt(x)).length, 0);
     merken('kontakt', c.id, vermerk, {
       geaendertAm: [c.geaendertAm],
+      geaendert: unbekanntGeaendert('kontakt', c),
       hinweise: offen ? [`Hier noch zuständig für ${anzahl(offen, 'offenen Schritt', 'offene Schritte')}.`] : [],
     });
   }
@@ -175,6 +218,7 @@ export function loeschungenErmitteln(bestand: AppData, s: AppData, vermerke: Ver
     const person = bestand.contacts.find((c) => c.zuordnungen.some((z) => z.roleId === r.id));
     merken('funktion', r.id, vermerk, {
       geaendertAm: [r.geaendertAm],
+      geaendert: unbekanntGeaendert('funktion', r),
       hinweise: person ? [`Hier besetzt mit ${kontaktName(person)}.`] : [],
     });
   }
@@ -184,6 +228,7 @@ export function loeschungenErmitteln(bestand: AppData, s: AppData, vermerke: Ver
     const pflichtenhefte = bestand.projects.filter((p) => p.pflichtenheft?.workflows.some((w) => w.workflowId === t.id));
     merken('workflow', t.id, vermerk, {
       geaendertAm: [t.geaendertAm],
+      geaendert: unbekanntGeaendert('workflow', t),
       hinweise: pflichtenhefte.length ? [`Hier noch im Pflichtenheft ${pflichtenhefte.map((p) => p.nummer || p.name).join(', ')}.`] : [],
     });
   }
@@ -215,7 +260,7 @@ export function loeschungenErmitteln(bestand: AppData, s: AppData, vermerke: Ver
     const besetzt = projektfunktionen.filter((r) => bestand.contacts.some((c) => c.zuordnungen.some((z) => z.roleId === r.id))).length;
     merken('gewerk', g, vermerk, {
       zusatz: zahl ? `mit ${anzahl(zahl, 'Funktion', 'Funktionen')}` : '',
-      warnungen: mit.some((l) => l.warnungen.length > 0) ? ['Hier danach noch geändert.'] : [],
+      warnungen: mit.some((l) => l.warnungen.length > 0) ? [GEAENDERT] : [],
       hinweise: besetzt ? [`Hier ${besetzt === 1 ? 'ist 1 Funktion' : `sind ${besetzt} Funktionen`} besetzt.`] : [],
     });
     for (const l of mit) {
@@ -226,7 +271,7 @@ export function loeschungenErmitteln(bestand: AppData, s: AppData, vermerke: Ver
   return { zeilen, mitGewerk, laeufe };
 }
 
-/** Löscht das Gewählte auch im Bestand. */
+/** Löscht das Gewählte auch im Bestand. Der Löschvermerk hält fest, was beiden Seiten bekannt war – hier wie dort. */
 export function loeschungenUebernehmen(
   daten: AppData,
   gewaehlt: Loeschung[],
@@ -251,7 +296,8 @@ export function loeschungenUebernehmen(
     ...d,
     geloescht: d.geloescht.map((v, i) => {
       const dort = i < bisher ? undefined : vermerke.get(`${v.art}:${v.id}`);
-      return dort ? { ...v, am: dort.am, bearbeiter: dort.bearbeiter } : v;
+      if (!dort) return v;
+      return { ...v, am: dort.am, bearbeiter: dort.bearbeiter, bekannt: [...new Set([...(v.bekannt ?? []), ...(dort.bekannt ?? [])])] };
     }),
   };
 }
