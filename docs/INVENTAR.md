@@ -857,7 +857,8 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   jeweiligen Seite, mit dem Tag), „vermutlich dasselbe“
   bei gleicher Codierung mit anderer Kennung, Projekt bei abweichender
   Projektnummer „als Kopie“ (das Pflichtenheft der Kopie nennt die Workflows und Kontakte unter
-  ihren neuen Kennungen, auch im Stand seiner Ausgaben, `pflichtenheftKopieren`); Abhängigkeiten aus `VERWEISFELDER` werden
+  ihren neuen Kennungen, auch im Stand seiner Ausgaben, `pflichtenheftKopieren`); Abhängigkeiten
+  aus `VERWEISFELDER` werden
   „mitgenommen“ – hier Gelöschtes nur, wenn auch das gelöscht war, was es nennt, oder als Gewerk,
   das hier neu genannt wird. An einem geänderten Element steht je Feld der Wert
   beider Seiten („Telefon: 040 1 → 040 2“, ohne Angabe „leer“), wenn beide höchstens 40 Zeichen
@@ -874,10 +875,11 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   zuständig für … offene Schritte.“, „Hier besetzt mit ….“, „Hier noch im Pflichtenheft ….“, „Hier
   noch gewählt in ….“. Was dort bekannt war, sagt `Loeschvermerk.bekannt`: an einem Planlauf die
   Zeitpunkte seiner Protokollzeilen und sein Stand (`laufStand`), sonst die letzte Änderung; ohne das
-  Feld (Löschungen früherer Fassungen) zählt der Zeitpunkt des Löschens. Gewählt löscht `loeschungenUebernehmen` über die Löschfunktionen aus
+  Feld (Löschungen früherer Fassungen) zählt der Zeitpunkt des Löschens. Gewählt löscht
+  `loeschungenUebernehmen` über die Löschfunktionen aus
   `src/bereiche/planlauf/domain/bestand.ts`; der Löschvermerk übernimmt Zeitpunkt und Person aus der
-  Sicherung und nennt als bekannt, was beide Seiten kannten, der Fuß zählt „… zu löschen“, die Kurzmeldung „1 Element gelöscht“ bzw. „… Elemente
-  gelöscht“.
+  Sicherung und nennt als bekannt, was eine der beiden Seiten kannte; der Fuß zählt „… zu löschen“,
+  die Kurzmeldung „1 Element gelöscht“ bzw. „… Elemente gelöscht“.
   Der Stern neuer und kopierter Projekte bleibt nur, wenn ihn `neuesProjektMarkieren`
   (`src/bereiche/planlauf/domain/markierung.ts`) gäbe; ohne ihn bekommen sie den eigenen Kontakt
   (`mitEigenemKontakt`).
