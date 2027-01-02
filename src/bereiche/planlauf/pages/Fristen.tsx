@@ -482,7 +482,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
           }
         />
         {zeilen.length > 0 ? (
-          <div className="pl-fristen-filter" role="group" aria-label="Filter">
+          <div className="pl-filterzeile" role="group" aria-label="Filter">
             <Icon name="filter" size={14} />
             {projekte.length > 1 ? (
               <Select

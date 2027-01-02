@@ -8,6 +8,8 @@
  * Abgebrochene Läufe stehen gesammelt am Ende. Je Eintrag zählt allein sein
  * aktueller Lauf (istAktuellerLauf); ein abgeschlossener Lauf, an dessen
  * Stelle ein neuer Index trat, steht nur noch unter „Indexstände“ am Eintrag.
+ *
+ * Dazu Planlauf und Stand je Eintrag der Planliste (planlaufZeilen).
  */
 import {
   AMPEL_LABEL,
@@ -439,6 +441,91 @@ export function standAnzeige(stand: Stand): { text: string; ton: StatusTon } | n
   if (stand.status === 'laufend' && stand.ampel) return { text: AMPEL_LABEL[stand.ampel], ton: AMPEL_TON[stand.ampel] };
   if (stand.status) return { text: RUN_STATUS_LABEL[stand.status], ton: RUN_STATUS_TON[stand.status] };
   return null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Spalte „Planlauf“ und Filter der Planliste                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Maßgeblicher Planlauf eines Eintrags: der aktuelle (istAktuellerLauf –
+ * laufend, sonst abgeschlossen), sonst der zuletzt abgebrochene, sonst der
+ * zuletzt durch einen neuen Index ersetzte (dessen Nachfolger gelöscht wurde).
+ * Überführte Läufe (aufgeteilt, gebündelt, neu gestartet, aus einer Sicherung)
+ * zählen nicht – an ihre Stelle ist ein anderer Lauf getreten. Neue Läufe
+ * werden stets angehängt; die Reihenfolge im Bestand ist die zeitliche.
+ */
+export function massgeblicherLauf(runs: PlanRun[], documentId: ID): PlanRun | undefined {
+  const laeufe = runs.filter((r) => r.documentId === documentId && !laufUeberfuehrt(r)).reverse();
+  return (
+    laeufe.find((r) => istAktuellerLauf(r) && r.status === 'laufend') ??
+    laeufe.find(istAktuellerLauf) ??
+    laeufe.find((r) => r.status === 'abgebrochen') ??
+    laeufe[0]
+  );
+}
+
+/** Stand des Planlaufs in der Planliste – „angekündigt“ ist ein laufender Lauf vor dem Eingang beim Planlaufmanagement. */
+export type PlanlaufStand = 'angekuendigt' | RunStatus | 'ohne';
+
+/** Die Stände in den Wörtern der Zeile – Auswahl des Filters „Planlauf: alle“. */
+export const PLANLAUF_STAENDE: { value: PlanlaufStand; label: string }[] = [
+  { value: 'angekuendigt', label: 'Angekündigt' },
+  { value: 'laufend', label: RUN_STATUS_LABEL.laufend },
+  { value: 'abgeschlossen', label: RUN_STATUS_LABEL.abgeschlossen },
+  { value: 'abgebrochen', label: RUN_STATUS_LABEL.abgebrochen },
+  { value: 'ohne', label: 'Nicht gestartet' },
+];
+
+/** Was die Planliste zum Planlauf eines Eintrags zeigt. */
+export interface PlanlaufZeile {
+  /** Der Lauf, auf den die Spalte „Planlauf“ verweist. */
+  run: PlanRun | undefined;
+  /** Es ist der Lauf des Verzeichnisses, in dem der Plan mitläuft. */
+  mitlaufend: boolean;
+  /**
+   * Der Stand, nach dem gefiltert wird. `null`, wo die Spalte „–“ zeigt: ein
+   * Verzeichnis mit Plänen einzeln und ein Plan, dessen gebündeltes Verzeichnis
+   * keinen Lauf hat – sie haben selbst keinen Planlauf, der starten könnte.
+   */
+  stand: PlanlaufStand | null;
+}
+
+/**
+ * Planlauf und Stand je Eintrag der Planliste (Pläne und Planverzeichnisse) –
+ * die einzige Stelle dafür: Spalte „Planlauf“, Kennzeichen „Angekündigt“, Farbe
+ * der Zeile und der Filter „Planlauf: alle“ lesen denselben Wert und können
+ * sich nicht widersprechen. Ein Plan, der im Verzeichnis mitläuft, zählt mit
+ * dessen Lauf – auch wenn er früher einen eigenen hatte; nur wenn das
+ * Verzeichnis keinen hat, steht jener weiter da.
+ */
+export function planlaufZeilen(documents: PlanDocument[], runs: PlanRun[], projectId: ID): Map<ID, PlanlaufZeile> {
+  const jeEintrag = new Map<ID, PlanRun[]>();
+  for (const r of runs) {
+    const laeufe = jeEintrag.get(r.documentId);
+    if (laeufe) laeufe.push(r);
+    else jeEintrag.set(r.documentId, [r]);
+  }
+  const laufVon = (id: ID) => massgeblicherLauf(jeEintrag.get(id) ?? [], id);
+  const standVonLauf = (run: PlanRun): PlanlaufStand =>
+    wartetAufEingang(run, aktuelleSchritte(run)) ? 'angekuendigt' : run.status;
+  return new Map(
+    documents
+      .filter((d) => d.projectId === projectId && d.kind !== 'paket')
+      .map((d) => {
+        const eigenstaendig = hatEigenenPlanlauf(d, documents);
+        const verzeichnisLauf = !eigenstaendig && d.kind === 'plan' && d.parentId ? laufVon(d.parentId) : undefined;
+        const run = verzeichnisLauf ?? laufVon(d.id);
+        return [
+          d.id,
+          {
+            run,
+            mitlaufend: verzeichnisLauf !== undefined,
+            stand: run ? standVonLauf(run) : eigenstaendig ? 'ohne' : null,
+          },
+        ];
+      }),
+  );
 }
 
 /* ------------------------------------------------------------------ */
