@@ -123,16 +123,19 @@ npm run preview  # Produktionsbuild lokal ansehen
 npm run typecheck
 ```
 
-Beim ersten Start wird ein Demodatenbestand mit einem Projekt samt Funktionen, Besetzungen, Plänen
-und laufenden Planläufen geladen. Über **Zurücksetzen** (unten in der Seitenleiste) lässt sich
-dieser Stand jederzeit wiederherstellen („Angemeldet als“ samt E-Mail-Nachfrage bleibt), über **Sicherung** der gesamte Bestand als JSON sichern
-und über **Einspielen** eine solche Sicherung wieder laden. Vor dem Einspielen nennt eine Rückfrage
-Projekte, Pläne und Planläufe der Sicherung und bietet an, den jetzigen Stand vorher zu sichern –
-denn er wird vollständig ersetzt. Sicherungen älterer Fassungen werden dabei auf den aktuellen Stand
-gehoben. *Angemeldet als* bleibt erhalten, es sei denn, der Name aus der Sicherung wird ausdrücklich
-übernommen – er gilt dann in allen Bereichen. Archivierte Projekte sind danach wieder archiviert; was
-für Projekte gilt, die auch ein anderer Bereich führt, steht unter
-[Sicherung, Abgleich und Hinweise](#sicherung-abgleich-und-hinweise).
+Beim ersten Start wird ein Demodatenbestand mit einem Projekt („Beispielprojekt Nordkreuz“) samt
+Funktionen, Besetzungen, Plänen und laufenden Planläufen geladen. Über **Zurücksetzen** (unten in der
+Seitenleiste) lässt sich dieser Stand jederzeit wiederherstellen – die Rückfrage sagt, was dabei
+verloren geht: alle Projekte, Workflows, Funktionen und Vorlagen des Planlaufmanagements, auch die
+eigenen. „Angemeldet als“ samt E-Mail-Nachfrage und die anderen Bereiche bleiben. Ein vorhandener
+Bestand behält den früheren Namen des Projekts („Ausbaustrecke Nordkreuz“). Über **Sicherung** lässt
+sich der gesamte Bestand als JSON sichern und über **Einspielen** eine solche Sicherung wieder
+laden. Vor dem Einspielen nennt eine Rückfrage Projekte, Pläne und Planläufe der Sicherung und
+bietet an, den jetzigen Stand vorher zu sichern – denn er wird vollständig ersetzt. Sicherungen
+älterer Fassungen werden dabei auf den aktuellen Stand gehoben. *Angemeldet als* bleibt erhalten, es
+sei denn, der Name aus der Sicherung wird ausdrücklich übernommen – er gilt dann in allen Bereichen.
+Archivierte Projekte sind danach wieder archiviert; was für Projekte gilt, die auch ein anderer
+Bereich führt, steht unter [Sicherung, Abgleich und Hinweise](#sicherung-abgleich-und-hinweise).
 
 ## Veröffentlichen (GitHub Pages)
 
@@ -259,11 +262,11 @@ Platz des Rollbalkens bleibt dafür stets frei, auch wenn eine Seite nicht rollt
 und `.content-inner` in `src/shared/global.css`, Variablen `--arbeitsbreite` und `--seitenrand`).
 
 Der **Fenstertitel** nennt im Planlaufmanagement die Ansicht, damit sich Tabs, Verlauf und
-Lesezeichen unterscheiden lassen: im Projekt Projektnummer und Name („2026-014 Ausbaustrecke
+Lesezeichen unterscheiden lassen: im Projekt Projektnummer und Name („2026-014 Beispielprojekt
 Nordkreuz – KaPlan“, in allen Reitern; ohne Nummer nur der Name), im Planlauf dessen Name, auf der
 Übersicht „Planlaufmanagement – KaPlan“, sonst der Titel der Kopfzeile (etwa „Fristen &
 Erinnerungen – KaPlan“). Im eigenen Fenster der installierten App steht „KaPlan“ vorn („KaPlan –
-2026-014 Ausbaustrecke Nordkreuz“) – Chromium zeigt in der Fensterleiste einer App nur Titel, die
+2026-014 Beispielprojekt Nordkreuz“) – Chromium zeigt in der Fensterleiste einer App nur Titel, die
 mit ihrem Namen beginnen, sonst allein den Namen. Auf der Bereichsauswahl, in Baubetriebsplanung und
 Projektsteuerung bleibt er „KaPlan“ (`fensterTitel` in `src/bereiche/planlauf/App.tsx`; gesetzt
 wird er nur, wenn er sich ändert – der Druck als PDF leiht sich den Fenstertitel als Dateinamen und
@@ -2040,6 +2043,8 @@ und für die Dauer der Sitzung: Jeder andere Einstieg – Menü, Reiter, Kachel 
 beginnt mit der Vorgabe (so zeigt die Fristenliste nach einem Klick auf eine Kachel genau die
 gezählten Schritte), und nach einem Neuladen der Seite ist nichts mehr gemerkt. *Zurück* im
 Planlauf öffnet die Fristenliste mit dem Statusfilter in der Adresse, mit dem sie verlassen wurde.
+Eine Ausnahme: Hat die Suche unter *Projekte* einen Plan gefunden, öffnet die Kachel die Planliste mit
+derselben Suche (siehe [Übersicht und Markierung von Projekten](#übersicht-und-markierung-von-projekten)).
 Der Zustand steht weder in der Adresse noch im Bestand
 (`src/bereiche/planlauf/lib/listenZustand.ts`).
 
@@ -3001,7 +3006,7 @@ Kopfzeile; sie bleibt beim Scrollen stehen und wiederholt sich auf jeder Druckse
 quer auf Seitenbreite mit „Seite 2 von 5“ in der Fußzeile.
 
 Die **Kurzfassung in Excel** nennt in A1 das Projekt mit Projektnummer („Projekt: 2026-014 ·
-Ausbaustrecke Nordkreuz“) und in A2 den Stand und die Zahl der Planläufe („Stand: TT.MM.JJJJ ·
+Beispielprojekt Nordkreuz“) und in A2 den Stand und die Zahl der Planläufe („Stand: TT.MM.JJJJ ·
 49 laufend · 47 abgeschlossen (grün) · 2 abgebrochen (grau) · 18 mitlaufende Pläne“). Darunter steht
 je Zeile der Planlaufliste eine Zeile mit den Spalten *Planpaket* („ohne Planpaket“, wenn keines) · *Plancode* ·
 *Index/Ausgabe* · *Titel* · *Gewerk* · *Aktueller Stand* · *Datum* · *Nächster Schritt* · *Frist* ·
@@ -3039,6 +3044,12 @@ Namen in der Kopfzeile und Beschreibungen der Projektkacheln stehen ganz im Tool
 „Kein Projekt markiert“ erscheint nach derselben Regel – wenn es nicht archivierte Projekte gibt und
 keines davon markiert ist; das gilt ebenso in den Übersichten der anderen Bereiche. Sind alle Projekte
 archiviert, sagt die Karte *Projekte* „Kein aktives Projekt“.
+
+Die **Suche unter *Projekte*** findet auch Pläne: Passt kein Projekt, sucht sie in Codierung und Titel
+aller Pläne und Planverzeichnisse – auch mit dem „.pdf“ eines kopierten Dateinamens am Ende. Die
+Kachel nennt dann statt der Beschreibung den ersten gefundenen Eintrag und die Zahl der übrigen
+(„NK-KIB-EÜ-002 · Widerlager Nord + 2 weitere“); ein Klick öffnet die Planliste des Projekts mit
+derselben Suche.
 
 Was die Markierung ausblendet, verschweigt das Planlaufmanagement nicht: Ist in einem aktiven Projekt
 ohne Stern etwas **überfällig**, nennt eine Zeile unter den Kacheln der Übersicht – und in der
@@ -3078,8 +3089,8 @@ Person automatisch das **Planlaufmanagement** und ist damit für dessen Schritte
 **Funktion** wird es deshalb nicht eigens geführt.
 
 ### Angemeldet als
-Unten links in der Seitenleiste stehen der eigene Name (bis zur Anmeldung je Person „Max
-Mustermann“), die Nachfrage nach E-Mails und das **Farbschema** (automatisch, hell oder dunkel).
+Unten links in der Seitenleiste stehen der eigene Name („Namen eintragen“, solange keiner
+eingetragen ist), die Nachfrage nach E-Mails und das **Farbschema** (automatisch, hell oder dunkel).
 Im Planlaufmanagement zeigt der Dialog dazu freiwillig **E-Mail**, **Telefon** und **Anschrift**
 („E-Mail, Telefon und Anschrift übernimmt das Planlaufmanagement in Ihren Kontakt der markierten
 Projekte – etwa für das Pflichtenheft.“): Sie stehen im eigenen Kontakt jedes markierten Projekts,
@@ -4215,7 +4226,8 @@ anderes Fenster denselben Bereich, lädt der Store dessen Stand nach (`useFremde
 ## Angemeldet als – für alle Bereiche
 
 Unten in der Seitenleiste jedes Bereichs steht **Angemeldet als** mit Name und
-Kürzel. Der Dialog dazu fragt den Namen (Vor- und Nachname) und das **Farbschema** ab – beides
+Kürzel – solange keiner eingetragen ist, „Namen eintragen“ mit einem Personensymbol. Der Dialog
+dazu fragt den Namen (Vor- und Nachname) und das **Farbschema** ab – beides
 gilt in allen Bereichen: Wer seinen Namen einmal einträgt, ist überall dieselbe Person. Im
 Planlaufmanagement fragt er dazu freiwillig **E-Mail** und **Telefon** (nebeneinander, schmal
 untereinander) und die **Anschrift** ab – nur dort wirken sie, nur dort zeigt der Dialog sie
@@ -4231,7 +4243,8 @@ KaPlan folgt der Einstellung des Betriebssystems und einem Wechsel dort sofort),
 Skript im Kopf der `index.html` liest die Wahl, bevor die Anwendung startet). Das Farbschema gehört
 zum Gerät: Es steht nur in `kaplan-benutzer.v1`, nicht im Bestand der Bereiche, und kommt deshalb
 nicht mit einer Sicherung. Bis zur Anmeldung über SSO ist das eine Angabe ohne Kennwort; sie liegt
-lokal im Browser (Schlüssel `kaplan-benutzer.v1`). Ohne Eintrag gilt „Max Mustermann“; beim ersten
+lokal im Browser (Schlüssel `kaplan-benutzer.v1`). Ohne Eintrag gilt „Max Mustermann“ – das Feld *Name*
+ist dann leer, und wer es leer übernimmt, bleibt dabei; beim ersten
 Start nach dem Umstieg übernimmt KaPlan den ersten selbst eingetragenen Namen der Bereiche
 (Planlaufmanagement, Projektsteuerung, Baubetriebsplanung);
 die Vorgaben und der Demoname „Lena Roth“ der Projektsteuerung zählen dabei nicht als selbst
@@ -4366,7 +4379,9 @@ Angelegt, bearbeitet und gelöscht wird in den Bereichen.
   Tastaturfokus geht dabei vom einen Knopf an den anderen, statt verloren zu gehen. Sind alle
   Projekte eines Bereichs archiviert, sagt die Projektliste „Kein aktives Projekt“ und verweist
   auf das Archiv darunter. Die Suche der Projektliste geht im Planlaufmanagement über Projektnummer,
-  Name, G-Nummer und Beschreibung – ebenso im Abschnitt *Archiv* und, in allen drei Bereichen, unter
+  Name, G-Nummer und Beschreibung, passt danach kein Projekt, über die Pläne
+  ([Übersicht und Markierung von Projekten](#übersicht-und-markierung-von-projekten)) – beides ebenso im
+  Abschnitt *Archiv*; nach Projektnummer, Name, G-Nummer und Beschreibung filtert sie in allen drei Bereichen auch
   *Projekte aus anderen Bereichen*. Findet sie nichts, heißt es „Kein Projekt
   gefunden“ – ohne den Knopf *Neues Projekt*, den es nur ohne Suchbegriff gibt –, und bei Treffern
   allein im Archiv „Kein aktives Projekt gefunden“. Trifft die Suche nur Projekte unter *Projekte
@@ -4741,7 +4756,8 @@ src/
                      Dauer der Sitzung (useGemerkt) – steht nach der Rückkehr aus einem Planlauf
                      wieder da (rueckkehrIn), samt Rollposition und Fokus der geöffneten Zeile;
                      ebenso die Eingaben des Terminrechners, dort bei jedem Einstieg
-                     (useImmerGemerkt)
+                     (useImmerGemerkt); planlisteMitSuche belegt die Planliste mit der Suche
+                     der Projektliste vor
       pages/         Ansichten (Übersicht, Fristen, Projekte, Workflows, Funktionen, Vorlagen,
                      Terminrechner, Projektreiter; projekt/pflichtenheft/ der Reiter
                      „Pflichtenheft“ mit Assistent, Ausgabe-Dialog und Prüfliste (Pruefliste.tsx),

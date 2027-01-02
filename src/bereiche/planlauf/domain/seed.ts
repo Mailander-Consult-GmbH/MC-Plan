@@ -708,7 +708,8 @@ export function seedData(): AppData {
     id: projectId,
     nummer: '2026-014',
     gNummer: 'G.011604711',
-    name: 'Ausbaustrecke Nordkreuz',
+    // Der Name sagt, dass es ein Beispiel ist – vorn, weil die Seitenleiste lange Namen kürzt
+    name: 'Beispielprojekt Nordkreuz',
     markiert: true,
     beschreibung: 'Streckenausbau mit Anpassung von Oberleitung, LST und Verkehrsanlagen.',
     stammdaten: {

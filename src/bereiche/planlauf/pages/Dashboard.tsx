@@ -24,7 +24,7 @@ import { nachProjektnummer, ohneStern } from '../domain/markierung';
 import { EIGENE_ROLLE, type Project } from '../domain/types';
 import type { Route } from '../lib/router';
 import { useStore } from '../store/store';
-import { AmpelBadge, AmpelPunkt, CodierungText, EmailVermerk, eintragName } from '../components/common';
+import { AmpelBadge, AmpelPunkt, CodierungText, EmailVermerk, ProjektKurz, eintragName } from '../components/common';
 import { OhneSternHinweis } from '../components/OhneSternHinweis';
 import { Card, CardHeader, EmptyState, Progress, Stat, alsKlickZeile } from '../../../shared/ui';
 import { SammelErinnern } from '../components/SammelErinnern';
@@ -158,7 +158,10 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
                         })()}
                         {/* Wo schmal die Spalte „Projekt“ entfällt (col-optional), steht es hier – wie in der Fristenliste */}
                         {projekte.length > 1 ? (
-                          <span className="min-[641px]:hidden"> · {f.project.nummer || f.project.name}</span>
+                          <span className="min-[641px]:hidden">
+                            {' · '}
+                            <ProjektKurz project={f.project} />
+                          </span>
                         ) : null}
                       </div>
                     </td>

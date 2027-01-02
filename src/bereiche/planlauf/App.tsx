@@ -365,7 +365,7 @@ export function App() {
       {zuruecksetzenDialog ? (
         <ConfirmDialog
           titel="Daten zurücksetzen?"
-          text="Alle lokal gespeicherten Änderungen werden verworfen und der Demodatenbestand wird neu geladen."
+          text="Alle Projekte, Workflows, Funktionen und Vorlagen des Planlaufmanagements werden gelöscht, auch Ihre eigenen. Danach steht nur noch das Mitgelieferte da, darunter das Beispielprojekt. Was Sie behalten möchten, sichern Sie vorher über „Sicherung“."
           bestaetigenLabel="Zurücksetzen"
           onConfirm={() => {
             zuruecksetzen();

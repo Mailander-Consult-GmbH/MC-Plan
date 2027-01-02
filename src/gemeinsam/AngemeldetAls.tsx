@@ -2,7 +2,8 @@
  * „Angemeldet als“ – unten in der Seitenleiste jedes Bereichs: Name und
  * Kürzel der angemeldeten Person, ein Klick öffnet den Dialog mit Name und
  * Farbschema (automatisch, hell, dunkel). Was hier eingetragen wird, gilt in
- * allen Bereichen (benutzer.ts).
+ * allen Bereichen (benutzer.ts). Solange niemand einen Namen eingetragen hat
+ * (`STANDARD_NAME`), steht dort „Namen eintragen“, und das Feld „Name“ ist leer.
  *
  * Ein Bereich kann einen Hinweis zum Namen mitgeben (was er damit tut) und
  * eine eigene Einstellung als Haken (`zusatz`, etwa die E-Mail-Nachfrage des
@@ -16,8 +17,9 @@
  */
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Icon } from '../shared/icons';
 import { Field, Modal, Segmented, TextArea, TextInput, beiEnter } from '../shared/ui';
-import { benutzerAendern, initialen, useBenutzer, type Farbschema } from './benutzer';
+import { STANDARD_NAME, benutzerAendern, initialen, useBenutzer, type Farbschema } from './benutzer';
 import './gemeinsam.css';
 
 /** Eigene Einstellung eines Bereichs im Dialog – ein Haken. */
@@ -57,6 +59,7 @@ export function AngemeldetAls({
   zusatz?: AnmeldungZusatz;
 }) {
   const benutzer = useBenutzer();
+  const ohneName = benutzer.name === STANDARD_NAME;
   const [offen, setOffen] = useState(false);
   useEffect(() => {
     const oeffnen = () => setOffen(true);
@@ -71,6 +74,8 @@ export function AngemeldetAls({
         type="button"
         className="bearbeiter gem-angemeldet"
         onClick={() => setOffen(true)}
+        // Auch in der eingeklappten Leiste, die nur das Symbol zeigt
+        aria-label={ohneName ? 'Angemeldet als: Namen eintragen' : undefined}
         title={
           kontaktHinweis !== undefined
             ? 'Name, Kontaktdaten und Farbschema – gelten in allen Bereichen'
@@ -78,11 +83,11 @@ export function AngemeldetAls({
         }
       >
         <span className="avatar">
-          {initialen(benutzer.name)}
+          {ohneName ? <Icon name="person" size={15} /> : initialen(benutzer.name)}
         </span>
         <span className="gem-angemeldet-text">
           <span className="gem-angemeldet-label">Angemeldet als</span>
-          <strong className="truncate">{benutzer.name}</strong>
+          <strong className="truncate">{ohneName ? 'Namen eintragen' : benutzer.name}</strong>
         </span>
       </button>
       {/* Über ein Portal auf Seitenebene – in der Seitenleiste bliebe der Dialog in deren Rahmen gefangen */}
@@ -109,7 +114,8 @@ export function BenutzerDialog({
   onClose: () => void;
 }) {
   const benutzer = useBenutzer();
-  const [name, setName] = useState(benutzer.name);
+  // Der Vorgabename steht nicht im Feld – wer es leer lässt, behält ihn (benutzerAendern)
+  const [name, setName] = useState(benutzer.name === STANDARD_NAME ? '' : benutzer.name);
   const [email, setEmail] = useState(benutzer.email);
   const [telefon, setTelefon] = useState(benutzer.telefon);
   const [anschrift, setAnschrift] = useState(benutzer.anschrift);

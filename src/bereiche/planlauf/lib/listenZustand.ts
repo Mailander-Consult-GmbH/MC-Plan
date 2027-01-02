@@ -8,7 +8,9 @@
  * Wiederhergestellt wird **nur bei dieser Rückkehr** (`rueckkehrIn`). Jeder
  * andere Einstieg – Menü, Reiter, Kachel der Übersicht – beginnt mit der
  * Vorgabe: Die Kacheln öffnen die Fristenliste mit genau der gezählten Menge,
- * ein gemerkter Filter verfälschte sie.
+ * ein gemerkter Filter verfälschte sie. Eine Ausnahme gibt es: Findet die Suche
+ * unter „Projekte“ einen Plan, öffnet die Kachel die Planliste mit derselben
+ * Suche (`planlisteMitSuche`).
  *
  * Der Zustand bleibt Zustand der Ansicht: Er steht nicht in der Adresse, nicht
  * im Bestand und nicht im localStorage, sondern in einer Modulvariablen – ein
@@ -50,9 +52,14 @@ export function herkunftsListe(route: Route): string | null {
 /**
  * Rückkehr aus einem Planlauf in die Liste, aus der er geöffnet wurde – über
  * „Zurück“ im Planlauf oder über den Browser: der Schlüssel dieser Liste,
- * sonst `null` (dann beginnt die Liste mit der Vorgabe).
+ * sonst `null` (dann beginnt die Liste mit der Vorgabe). Ebenso die Planliste,
+ * die die Projektliste mit ihrer Suche vorbelegt hat (`planlisteMitSuche`).
  */
 export function rueckkehrIn(route: Route, wechsel: Wechsel): string | null {
+  // Ohne Treffer der Suche führt aus der Projektliste nichts unmittelbar in die Planliste
+  if (wechsel.art === 'oberflaeche' && wechsel.vorher?.view === 'projekte' && route.view === 'projekt' && route.tab === 'plaene') {
+    return listeVon(route);
+  }
   if (wechsel.art !== 'zurueck' && wechsel.art !== 'browser') return null;
   const liste = listeVon(route);
   return liste !== null && wechsel.vorher !== null && herkunftsListe(wechsel.vorher) === liste ? liste : null;
@@ -75,6 +82,15 @@ const gemerkt = new Map<string, Map<string, unknown>>();
 /** Der gemerkte Wert eines Felds – etwa der Statusfilter der Fristenliste für „Zurück“ im Planlauf. */
 export function gemerkterWert<T>(liste: string, feld: string): T | undefined {
   return gemerkt.get(liste)?.get(feld) as T | undefined;
+}
+
+/**
+ * Belegt die Planliste eines Projekts mit dieser Suche vor, alles Übrige steht auf
+ * der Vorgabe – unmittelbar bevor die Projektliste sie zu einem gefundenen Plan öffnet.
+ */
+export function planlisteMitSuche(projectId: ID, suche: string): void {
+  gemerkt.set(LISTE.plaene(projectId), new Map([['suche', suche]]));
+  stelleVergessen(LISTE.plaene(projectId));
 }
 
 /**
