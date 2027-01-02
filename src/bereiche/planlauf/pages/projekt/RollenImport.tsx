@@ -69,11 +69,20 @@
  * Personen –, entscheidet der Name, wer gemeint ist (`personenZuordnen`), und
  * jede dieser Zeilen trägt den Hinweis dazu.
  *
+ * Stellt ein Büro seine Adressen um, ist eine andere E-Mail trotzdem dieselbe
+ * Person, wenn außer dem vollen Namen auch Funktion, Mobilnummer oder Firma
+ * stimmt (`neueAdressen`): Sie behält, was die Liste nicht nennt, kein Schritt
+ * wechselt, und der Hinweis nennt beide Adressen. Steht eine Funktion mit
+ * mehreren Personen in der Liste – die Vertretung unter der Hauptperson –,
+ * behält sie, wer sie heute hat, sonst bekommt sie die erste Zeile.
+ *
  * Gehen mit dem Import offene Schritte laufender Planläufe an eine andere
  * Person, sagt es ein Kasten über der Vorschau, mit demselben Kästchen für die
- * anstehenden wie beim Besetzen von Hand. Gerechnet wird nicht eigens: Die
- * Vorschau führt `eintragen` auf einer Probe aus und fragt `besetzungsWechsel`
- * (domain/besetzung.ts). Übernommen wird in einer Änderung (`inEinerAenderung`).
+ * anstehenden wie beim Besetzen von Hand. Er nennt auch, wen die Liste ersetzt,
+ * sonst aber nicht führt, obwohl ihm Funktionen bleiben. Gerechnet wird nicht
+ * eigens: Die Vorschau führt `eintragen` auf einer Probe aus und fragt
+ * `besetzungsWechsel` (domain/besetzung.ts). Übernommen wird in einer Änderung
+ * (`inEinerAenderung`).
  */
 import { useMemo, useRef, useState } from 'react';
 import {
@@ -217,12 +226,14 @@ const UMLAUTE: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss'
 /** Eine Zelle, die mehrere Personen nennt: „Brandt / Falk“, „Kern und Lenz“. */
 const MEHRERE_PERSONEN = /[/&+;\n]|\s(?:und|u\.)\s/i;
 
+/** Ein abgekürzter Vorname: „T“, „Th.“. */
+const abgekuerzt = (wort: string) => wort.length === 1 || wort.endsWith('.');
+
 /**
  * Nennt `kurz` dieselben Vornamen wie `lang` – gleich („Thomas“), abgekürzt
  * („T.“, „Hans P.“) oder ohne einen einzelnen Buchstaben („Thomas“ für „Thomas M.“)?
  */
 function gleicheVornamen(kurz: readonly string[], lang: readonly string[]): boolean {
-  const abgekuerzt = (wort: string) => wort.length === 1 || wort.endsWith('.');
   return (
     kurz.every((w, i) => w === lang[i] || (abgekuerzt(w) && lang[i]?.startsWith(w.replace('.', '')))) &&
     (kurz.every(abgekuerzt) || lang.slice(kurz.length).every(abgekuerzt))
@@ -324,6 +335,9 @@ function personenKennungen(kontakte: readonly Contact[], getrennt: boolean): Map
 /** Was eine Zeile zur Person nennt – daran wird sie erkannt. */
 type NameMitEmail = PersonenName & Pick<Person, 'email'>;
 
+/** Die E-Mail zum Vergleich: ohne Leerzeichen am Rand und ohne Groß-/Kleinschreibung. */
+const adresse = (p: Pick<Person, 'email'>) => p.email.trim().toLowerCase();
+
 /**
  * Ordnet die Zeilen einer Datei Personen zu – vorhandenen des Projekts und
  * anderen Zeilen der Datei. Wer eine E-Mail nennt, ist die Person mit dieser
@@ -334,7 +348,8 @@ type NameMitEmail = PersonenName & Pick<Person, 'email'>;
  * nicht „eine andere Person“. Sonst hielte eine Dublette ohne E-Mail die
  * Funktion und die offenen Schritte der vorhandenen Person. Trifft der Name
  * mehrere Personen, ist die Zeile nicht zuzuordnen (`mehrdeutig`) und ergibt
- * eine neue Person.
+ * eine neue Person. Wen die Liste unter einer neuen Adresse führt, hat in
+ * `kontakte` schon diese (`neueAdressen`).
  *
  * Eine E-Mail mehrerer Personen (`geteilt`): Stehen unter ihr in `zeilen` – den
  * Zeilen der Datei – oder schon im Projekt verschiedene Namen (`verschiedene`),
@@ -362,7 +377,6 @@ function personenZuordnen(
 ) {
   const schluessel = getrennt ? (p: PersonenName) => namenSchluessel(p.vorname, p.nachname) : nameVon;
   const genau = (p: PersonenName) => `${p.anrede.trim().toLowerCase()} ${nameVon(p)}`;
-  const adresse = (p: Pick<Person, 'email'>) => p.email.trim().toLowerCase();
   // Jeder Name wird nur einmal zerlegt
   const zerlegt = new Map<string, NameInWorten>();
   const worteVon = ({ anrede, vorname, nachname }: PersonenName): NameInWorten => {
@@ -477,6 +491,55 @@ function personenZuordnen(
   return zuordnen;
 }
 
+/** Die Ziffern einer Telefonnummer ohne Vorwahl des Landes: „+49 (0)171 300“ wie „0171/300“. */
+const ziffern = (nummer: string) => nummer.replace(/\D/g, '').replace(/^0+/, '').replace(/^490?/, '');
+
+/**
+ * Personen des Projekts, die die Liste unter einer neuen E-Mail-Adresse führt (Kontakt → neue Adresse). Dieselbe
+ * Person ist es nur, wenn
+ * * im Projekt niemand sonst ihren vollen Namen trägt (mit ausgeschriebenem Vornamen; Titel, Umlaute und Zusätze
+ *   in Klammern zählen wie in `inWorten` nicht) und die Anrede nicht widerspricht,
+ * * die Liste bei diesem Namen genau eine Adresse nennt und die bisherige nicht mehr – auch nicht in einer Kurzform,
+ * * eine ihrer Zeilen dazu eine Funktion nennt, die sie heute ausfüllt, ihre Mobilnummer oder ihre Firma.
+ *
+ * Sonst bleibt es dabei, dass eine andere E-Mail eine andere Person ist. Die eigene Person heißt und schreibt wie
+ * unter „Angemeldet als“. Die Reihenfolge der Zeilen spielt keine Rolle.
+ */
+function neueAdressen(
+  kontakte: readonly Contact[],
+  zeilen: readonly (NameMitEmail & Pick<Person, 'firma' | 'mobil'> & { rolle: () => Role | undefined })[],
+): Map<ID, string> {
+  const knapp = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase();
+  const mitWorten = <T extends PersonenName>(p: T) => {
+    const worte = inWorten(p);
+    return { ...p, worte, name: `${worte.vor.join(' ')}|${worte.nach.join(' ')}` };
+  };
+  const genannte = zeilen.map(mitWorten);
+  const bekannte = kontakte.map(mitWorten);
+  const ergebnis = new Map<ID, string>();
+  for (const c of bekannte) {
+    const bisher = adresse(c);
+    if (!bisher || c.eigen || c.worte.vor.every(abgekuerzt)) continue;
+    if (bekannte.some((b) => b !== c && b.name === c.name)) continue;
+    const sieKoennteEsSein = (z: NameInWorten) => istKurzform(z, c.worte) || istKurzform(c.worte, z);
+    if (genannte.some((z) => adresse(z) === bisher && sieKoennteEsSein(z.worte))) continue;
+    const ihre = genannte.filter((z) => z.name === c.name && !anredeWiderspricht(z.worte.anrede, c.worte.anrede));
+    const adressen = new Set(ihre.map(adresse).filter(Boolean));
+    const [neu] = adressen;
+    // „–“ oder „folgt“ ist keine neue Adresse
+    if (adressen.size !== 1 || !neu.includes('@')) continue;
+    const mobil = ziffern(c.mobil);
+    const passt = ihre.some(
+      (z) =>
+        (mobil.length > 6 && ziffern(z.mobil) === mobil) ||
+        (knapp(c.firma) !== '' && knapp(z.firma) === knapp(c.firma)) ||
+        c.zuordnungen.some((x) => x.roleId === z.rolle()?.id),
+    );
+    if (passt) ergebnis.set(c.id, neu);
+  }
+  return ergebnis;
+}
+
 /** Wahl in der Vorschau: die Person ohne Funktion hinterlegen. */
 const OHNE_FUNKTION = '__ohne__';
 
@@ -524,9 +587,9 @@ interface Zeile {
    */
   artUnbekannt?: string;
   /**
-   * Die Funktion steht weiter unten in der Datei noch einmal mit einer anderen
-   * Person. Eine Funktion hat genau eine Person – es gilt die letzte Zeile;
-   * diese hier hinterlegt ihre Person ohne die Funktion.
+   * Die Funktion steht in einer anderen Zeile der Datei mit der Person, die sie
+   * behält bzw. bekommt (siehe `inhaber`) – eine Funktion hat genau eine. Diese
+   * Zeile hinterlegt ihre Person ohne die Funktion.
    */
   ueberholt: boolean;
   hinweis: string;
@@ -591,6 +654,12 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   /** Vorhandene Funktion des Projekts zu Bezeichnung und Gewerk. */
   const findeRolle = (name: string, gewerk: string | null) =>
     rollen.find((r) => gleich(r.name, name) && (r.gewerk ?? '') === (gewerk ?? ''));
+
+  /** Wer die Funktion einer Zeile im Projekt heute ausfüllt. */
+  const heutigePerson = (z: { funktion: string; gewerk: string | null }) => {
+    const rolle = findeRolle(z.funktion, z.gewerk);
+    return rolle && kontakte.find((c) => c.zuordnungen.some((x) => x.roleId === rolle.id));
+  };
 
   const lies = async (f: File) => {
     setFehler('');
@@ -691,16 +760,30 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       // Funktionen, deren Seite die Datei schon nennt – maßgeblich ist die erste Angabe
       const seiteGenannt = new Set<string>();
       const mitNamen = zeilen.filter((zeile) => wert(zeile, 'nachname'));
+      const genannte = mitNamen.map((zeile, index) => ({
+        ...nameDerZeile(zeile),
+        email: wert(zeile, 'email'),
+        firma: wert(zeile, 'firma'),
+        mobil: wert(zeile, 'mobil'),
+        // Die Funktion des Projekts, wie in der Vorschau gewählt oder wie erkannt
+        rolle: () => {
+          if (wahl[index]) return rollen.find((r) => r.id === wahl[index]);
+          const roh = wert(zeile, 'gewerk');
+          const gewerk = !roh || gleich(roh, UEBERGREIFEND) ? null : (data.gewerke.find((g) => gleich(g, roh)) ?? roh);
+          return funktionErkennen(rollen, wert(zeile, 'funktion'), gewerk).rolle;
+        },
+      }));
+      const neueAdresse = neueAdressen(kontakte, genannte);
       const zuordnen = personenZuordnen(
-        kontakte,
+        kontakte.map((c) => ({ ...c, email: neueAdresse.get(c.id) ?? c.email })),
         kennungen,
         Boolean(namen),
-        mitNamen.map((zeile) => ({ email: wert(zeile, 'email'), ...nameDerZeile(zeile) })),
+        genannte,
       );
       // Wie die Personen heißen, die das Projekt oder eine frühere Zeile der Datei nennt
       const bekannteNamen = new Map<string, PersonenName>();
-      // Ihre Firma laut einer früheren Zeile der Datei
-      const bekannteFirmen = new Map<string, string>();
+      // Ihre E-Mail und Firma, wie sie das Projekt oder eine frühere Zeile der Datei nennt
+      const bekannteAngaben = new Map<string, Pick<Person, 'email' | 'firma'>>();
       // Personen, für die eine frühere Zeile der Datei schon eine vollständige Anschrift nennt
       const anschriftGenannt = new Set<string>();
 
@@ -874,15 +957,18 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
         } else {
           bekannteNamen.set(zuordnung.kennung, name);
         }
-        // Die Firma der Zeile ersetzt die bisherige – ohne E-Mail womöglich die eines anderen gleichen Namens
-        const firmaBisher = (bekannteFirmen.get(zuordnung.kennung) ?? kontakt?.firma ?? '').trim();
-        const knapp = (firma: string) => firma.replace(/\s+/g, ' ');
-        if (person.firma) {
-          if (firmaBisher && !gleich(knapp(firmaBisher), knapp(person.firma))) {
-            hinweise.push(`Firma ändert sich: „${firmaBisher}“ → „${person.firma}“`);
-          }
-          bekannteFirmen.set(zuordnung.kennung, person.firma);
-        }
+        // E-Mail (siehe `neueAdressen`) und Firma der Zeile ersetzen die bisherigen – die Firma ohne E-Mail womöglich
+        // die eines anderen gleichen Namens
+        const bisherig = bekannteAngaben.get(zuordnung.kennung) ?? { email: kontakt?.email ?? '', firma: kontakt?.firma ?? '' };
+        const knapp = (text: string) => text.replace(/\s+/g, ' ');
+        const aendertSich = (feld: 'email' | 'firma') =>
+          Boolean(person[feld] && bisherig[feld].trim()) && !gleich(knapp(bisherig[feld]), knapp(person[feld]));
+        if (aendertSich('email')) hinweise.push(`E-Mail ändert sich: „${bisherig.email.trim()}“ → „${person.email}“`);
+        if (aendertSich('firma')) hinweise.push(`Firma ändert sich: „${bisherig.firma.trim()}“ → „${person.firma}“`);
+        bekannteAngaben.set(zuordnung.kennung, {
+          email: person.email || bisherig.email,
+          firma: person.firma || bisherig.firma,
+        });
 
         // Teilangabe zur Anschrift: Sie füllt nur eine leere Anschrift (siehe Zeile.anschriftVoll)
         const anschriftVoll = strasseUndOrt || Boolean(anschriftZelle);
@@ -914,12 +1000,17 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
         };
       });
 
-      // Wer die Funktion bekommt: Nennt die Datei dieselbe Funktion in mehreren Zeilen mit verschiedenen
-      // Personen, gilt die letzte Zeile (wie bei den Kontaktdaten – spätere Angaben gelten). Sonst hielten
-      // nach dem Import zwei Personen die Funktion, und Liste wie offene Schritte zeigten nur die erste.
-      const letztePerson = new Map<string, string>();
+      // Wer die Funktion bekommt: Nennt die Datei dieselbe Funktion in mehreren Zeilen mit verschiedenen Personen –
+      // meist steht die Vertretung unter der Hauptperson –, behält sie, wer sie heute hat; steht er nicht dabei, gilt
+      // die erste Zeile. Sonst hielten nach dem Import zwei Personen die Funktion, und Liste wie offene Schritte
+      // zeigten nur die erste.
+      const inhaber = new Map<string, string>();
       for (const z of ergebnis) {
-        if (z.funktion) letztePerson.set(`${z.funktion.toLowerCase()}|${z.gewerk ?? ''}`, z.personKennung);
+        if (!z.funktion) continue;
+        const heutige = heutigePerson(z);
+        if (!inhaber.has(funktionSchluessel(z)) || (heutige && kennungen.get(heutige.id) === z.personKennung)) {
+          inhaber.set(funktionSchluessel(z), z.personKennung);
+        }
       }
       // Art je neuer Funktion: die erste gültige Angabe der Datei (wie beim Übernehmen)
       const artGenannt = genannteArten(ergebnis);
@@ -934,14 +1025,15 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
               }`,
             );
           }
-          if (letztePerson.get(`${z.funktion.toLowerCase()}|${z.gewerk ?? ''}`) !== z.personKennung) {
-            hinweise.push('Funktion steht weiter unten mit einer anderen Person – es gilt die letzte Zeile');
+          const bisher = heutigePerson(z);
+          const kennung = inhaber.get(funktionSchluessel(z))!;
+          if (kennung !== z.personKennung) {
+            const { vorname, nachname } = bekannteNamen.get(kennung) ?? findeKontakt(kennung)!;
+            const name = `${vorname} ${nachname}`.trim();
+            const bleibt = bisher !== undefined && kennungen.get(bisher.id) === kennung;
+            hinweise.push(bleibt ? `Funktion bleibt bei ${name}` : `Funktion geht an ${name}`);
             return { ...z, ueberholt: true, hinweis: hinweise.join('; ') };
           }
-          const vorhandeneRolle = findeRolle(z.funktion, z.gewerk);
-          const bisher = vorhandeneRolle
-            ? kontakte.find((c) => c.zuordnungen.some((x) => x.roleId === vorhandeneRolle.id))
-            : undefined;
           const ersetzt = bisher !== undefined && kennungen.get(bisher.id) !== z.personKennung;
           if (ersetzt) hinweise.push(`ersetzt ${bisher.vorname} ${bisher.nachname} in dieser Funktion`);
           return { ...z, hinweis: hinweise.join('; '), nurErsetzt: ersetzt && hinweise.length === 1 };
@@ -1049,7 +1141,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
         eintrag.person.anschrift = anschrift;
         eintrag.anschriftVoll = z.anschriftVoll;
       }
-      // Eine Funktion, die weiter unten an eine andere Person geht, vergibt diese Zeile nicht (siehe Zeile.ueberholt)
+      // Eine Funktion, die in der Datei eine andere Person hat, vergibt diese Zeile nicht (siehe Zeile.ueberholt)
       if (z.funktion && !z.ueberholt) {
         const roleId = rolleIds.get(`${z.funktion.toLowerCase()}|${z.gewerk ?? ''}`);
         if (roleId && !eintrag.zuordnungen.some((x) => x.roleId === roleId)) {
@@ -1140,6 +1232,18 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     // Die Vorschau hängt allein an diesen dreien – sie entsteht bei jedem Zeichnen neu, die Probe nur mit ihnen
   }, [data, roh, wahl]);
   const zahlen = wechselZahlen(wechsel);
+  // Wen die Datei in einer Funktion ersetzt, sonst aber nicht nennt (auch nicht als neue Person gleichen Namens),
+  // obwohl ihm Funktionen bleiben – meist ist er ausgeschieden, und die Liste hat eine davon vergessen
+  const vergeben = new Set(vorschau.filter((z) => z.funktion && !z.ueberholt).map((z) => findeRolle(z.funktion, z.gewerk)?.id));
+  const name = (p: Pick<Person, 'vorname' | 'nachname'>) => namenSchluessel(p.vorname, p.nachname);
+  const inDerDatei = new Set(vorschau.flatMap((z) => [z.personKennung, name(z.person)]));
+  const nichtInDerDatei = kontakte.flatMap((c) => {
+    const seine = rollen.filter((r) => c.zuordnungen.some((x) => x.roleId === r.id));
+    const uebrig = seine.filter((r) => !vergeben.has(r.id));
+    if (c.eigen || inDerDatei.has(kennungen.get(c.id) ?? '') || inDerDatei.has(name(c))) return [];
+    if (uebrig.length === 0 || uebrig.length === seine.length) return [];
+    return [`${`${c.vorname} ${c.nachname}`.trim()} (bleibt ${uebrig.map(funktionsName).join(', ')})`];
+  });
   /** So viele anstehende Schritte bleiben mit dem Haken bei der bisherigen Person. */
   const bleiben = behalten ? zahlen.anstehend : 0;
 
@@ -1331,7 +1435,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
                 {zahlen.anstehend > 0
                   ? ` – ${zahlen.anstehend === 1 ? '1 davon steht' : `${zahlen.anstehend} davon stehen`} gerade an`
                   : ''}
-                .
+                .{nichtInDerDatei.length > 0 ? ` Ersetzt, aber nicht in der Liste: ${nichtInDerDatei.join('; ')}.` : ''}
                 {zahlen.anstehend > 0 ? (
                   <div style={{ marginTop: 8 }}>
                     <label className="checkbox">
